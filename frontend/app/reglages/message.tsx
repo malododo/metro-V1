@@ -161,7 +161,7 @@ export default function MessageSettings() {
         ) : null}
       </Group>
 
-      <Group footer="Une courte phrase, différente chaque jour, quand rien d’autre n’est écrit sur le trait.">
+      <Group title="Pensée du jour" footer="Une courte phrase, différente chaque jour, quand rien d’autre n’est écrit sur le trait.">
         <ToggleRow icon="quote" tint={TINT.indigo} label="Pensée du jour" value={!!d?.quote_of_day} onChange={(x) => m.patchDevice({ quote_of_day: x }, { quote_of_day: x })} testID="quote-toggle" />
       </Group>
 

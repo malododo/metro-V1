@@ -362,7 +362,7 @@ export default function Dashboard() {
           <Row testID="row-sound" icon="volume-2" tint={TINT.orange} label="Son" value={RING[device?.sound?.ringtone ?? "bips"]} onPress={() => router.push("/reglages/son")} />
         </Group>
 
-        <Group title="Maison">
+        <Group title={m.profileKey === "work" ? "Au bureau" : "À la maison"}>
           <Row testID="journey-settings-row" icon="map-pin" tint={TINT.teal} label="Trajet" value={profile?.station?.name ?? "À choisir"} onPress={m.editJourney} />
           <Row testID="row-sleep" icon="moon" tint={TINT.indigo} label="Veille" value={sleepValue} onPress={() => router.push("/reglages/veille")} />
         </Group>

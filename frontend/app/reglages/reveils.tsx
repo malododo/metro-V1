@@ -14,7 +14,7 @@ export default function AlarmSettings() {
   const current = edit == null ? DEFAULT_ALARM : (list[edit] ?? newAlarm(list));
   return (
     <SubPage title="Réveils" testID="settings-alarms">
-      <Group footer="Le réveil est enregistré dans l’objet : il sonne même sans Wi‑Fi. Sur l’objet : appui court = répéter, appui long = arrêter.">
+      <Group title="Sur l’objet" footer="Le réveil est enregistré dans l’objet : il sonne même sans Wi‑Fi. Sur l’objet : appui court = répéter, appui long = arrêter.">
         <AlarmsCard
           alarms={list}
           live={m.v?.alarms}

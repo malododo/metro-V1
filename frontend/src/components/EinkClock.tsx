@@ -247,7 +247,7 @@ function FlipClock({ hour, minute, date, alarm }: { hour: number; minute: number
   const dg = [Math.floor(hour / 10), hour % 10, Math.floor(minute / 10), minute % 10];
   const card = (n: number, i: number) => (
     <View key={i} style={{ width: cw, height: ch, borderRadius: 16 * f, backgroundColor: colors.einkInk, alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
-      <Text style={{ fontFamily: "Inter-Bold", fontSize: 92, lineHeight: 100, letterSpacing: -3, color: colors.einkBg, includeFontPadding: false }}>{n}</Text>
+      <Text style={{ fontFamily: "Inter-Bold", fontSize: 80, lineHeight: 92, letterSpacing: -2, color: colors.einkBg, includeFontPadding: false }}>{n}</Text>
       <View style={{ position: "absolute", left: 0, right: 0, top: ch / 2 - 2 * f, height: 4 * f, backgroundColor: colors.einkBg }} />
       <View style={{ position: "absolute", left: -3 * f, top: ch / 2 - 9 * f, width: 6 * f, height: 18 * f, backgroundColor: colors.einkBg }} />
       <View style={{ position: "absolute", right: -3 * f, top: ch / 2 - 9 * f, width: 6 * f, height: 18 * f, backgroundColor: colors.einkBg }} />

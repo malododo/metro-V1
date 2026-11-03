@@ -47,7 +47,7 @@ export default function DeviceSettings() {
 
   return (
     <SubPage title="Objet" testID="settings-device">
-      <Group footer={!vd?.paired ? "Téléversez le programme dans l’objet, puis rejoignez le Wi‑Fi « Quai-dheure » avec votre téléphone pour le connecter." : undefined}>
+      <Group title="État" footer={!vd?.paired ? "Téléversez le programme dans l’objet, puis rejoignez le Wi‑Fi « Quai-dheure » avec votre téléphone pour le connecter." : undefined}>
         <Row icon={vd?.paired && vd.online !== false ? "wifi" : "wifi-off"} tint={vd?.paired && vd.online !== false ? TINT.green : TINT.gray} label={status} value={ago(vd?.last_seen ?? d?.last_seen)} />
         <Row testID="row-battery" icon="battery-medium" tint={TINT.green} label="Batterie" value={d?.battery_level != null ? `${d.battery_level} %` : undefined} onPress={() => router.push("/reglages/batterie")} />
       </Group>

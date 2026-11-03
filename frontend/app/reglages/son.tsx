@@ -53,7 +53,7 @@ export default function SoundSettings() {
         <Row testID="sound-test" icon="volume-2" tint={TINT.blue} label={sent ? "Envoyé : écoutez l’objet" : "Écouter sur l’objet"} chevron={false} onPress={sent ? undefined : test} />
       </Group>
 
-      <Group footer="Un petit clic confirme chaque appui sur le bouton de l’objet.">
+      <Group title="Bouton" footer="Un petit clic confirme chaque appui sur le bouton de l’objet.">
         <ToggleRow icon="mouse-pointer-click" tint={TINT.gray} label="Clic du bouton" value={snd.button_beep} onChange={(x) => set({ button_beep: x })} testID="sound-beep" />
       </Group>
 

@@ -67,7 +67,7 @@ export default function NotificationSettings() {
         />
       </Group>
 
-      <Group>
+      <Group title="Essai">
         <Row
           testID="notif-test"
           label={sent ? "Envoyée" : "Envoyer une notification d’essai"}
