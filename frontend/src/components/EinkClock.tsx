@@ -23,6 +23,8 @@ export type ClockData = {
   month: number; // 0-11
   alarm?: Alarm | null;
   weather?: { min: number; max: number; now?: number | null; icon: string } | null;
+  sun?: { rise: string; set: string } | null;
+  moon?: { index: number; illumination: number } | null;
 };
 
 // Heure locale affichée par l'objet : on part de l'heure envoyée par le serveur (epoch + décalage) si on l'a
@@ -297,6 +299,19 @@ export function EinkBattery({ level }: { level: number }) {
   );
 }
 
+// Phase de la lune, en haut à droite du calendrier (comme drawMoon de l'objet, en plus simple)
+function Moon({ index, illumination }: { index: number; illumination: number }) {
+  const { colors } = useTheme();
+  const r = 9.5;
+  const dark = index === 0 ? 1 : index === 4 ? 0 : 1 - illumination;
+  const waxing = index < 4;
+  return (
+    <View style={{ position: "absolute", top: 18, right: 6, width: r * 2, height: r * 2, borderRadius: r, borderWidth: 1, borderColor: colors.einkInk, overflow: "hidden" }} testID="eink-moon">
+      <View style={{ position: "absolute", top: 0, bottom: 0, [waxing ? "left" : "right"]: 0, width: `${Math.round(dark * 100)}%`, backgroundColor: colors.einkInk }} />
+    </View>
+  );
+}
+
 // ------------------------------------------------------------------ les 6 écrans horloge
 export function EinkClockScreen({ style, data, options }: { style: ClockStyle; data: ClockData; options?: ClockOptions }) {
   const s = useStyles();
@@ -305,7 +320,8 @@ export function EinkClockScreen({ style, data, options }: { style: ClockStyle; d
   const date = `${DAYS[data.weekday]} ${data.day} ${MONTHS[data.month]}`;
   const al = o.show_alarm ? alarmLine(data.alarm) : "";
   const wx = o.show_weather && data.weather?.now != null ? `${data.weather.now}°` : "";
-  const info = [o.show_date ? date : "", wx].filter(Boolean).join("  ·  ");
+  const sun = o.show_sun && data.sun ? `Soleil ${data.sun.rise} · ${data.sun.set}` : "";
+  const info = [o.show_date ? date : "", wx, sun].filter(Boolean).join("  ·  ");
 
   if (style === "words") {
     const [hours, mins] = frenchTime(data.hour, data.minute);
@@ -332,6 +348,7 @@ export function EinkClockScreen({ style, data, options }: { style: ClockStyle; d
           {data.hour}:{pad(data.minute)}
         </Text>
         {al ? <Text style={[s.small, { marginTop: 2 }]}>{al}</Text> : null}
+        {o.show_moon !== false && data.moon ? <Moon index={data.moon.index} illumination={data.moon.illumination} /> : null}
       </View>
     );
   }

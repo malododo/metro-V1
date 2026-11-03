@@ -9,12 +9,15 @@ import { captureRef } from "react-native-view-shot";
 
 import { alertLabels, CLOCK_STYLES, DashboardView, DisplayMode } from "@/src/api";
 import type { ScreenCorners } from "@/src/api";
+import { hm } from "@/src/agenda";
+import { daysUntil, sortByNext, whenLabel } from "@/src/birthdays";
 import { EinkPreview } from "@/src/components/EinkPreview";
 import { Group, Row, TINT, useGrouped } from "@/src/components/IosList";
 import { DemoLabel, PrimaryButton, Segmented } from "@/src/components/ui";
 import { storage } from "@/src/utils/storage";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
 import { useMetro } from "@/src/useMetro";
+import { useAgenda } from "@/src/usePhone";
 
 type UiState = "ok" | "no_metro" | "offline" | "nowifi" | "network";
 
@@ -122,9 +125,22 @@ export default function Dashboard() {
   const alarmValue = on.length === 0 ? "Aucun" : on.length === 1 ? on[0].time : `${on.length} actifs`;
   const msg = v?.message ?? device?.message;
   const pausedLeft = v?.pause_minutes_left ?? null;
-  const sleepValue = pausedLeft != null ? `Pause ${pausedLeft} min` : toggles?.screen === false ? "Écran éteint" : "Non";
+  const sleepValue = v?.away ? "En voyage" : pausedLeft != null ? `Pause ${pausedLeft} min` : toggles?.screen === false ? "Écran éteint" : "Non";
   const d = v?.device;
   const battery = v?.device.paired ? v.battery : undefined;
+
+  // Agenda et anniversaires : le prochain, en une ligne
+  const agenda = useAgenda();
+  const nextEvent = agenda.data?.events.find((e) => e.end > Date.now());
+  const isToday = (t: number) => new Date(t).toDateString() === new Date().toDateString();
+  const agendaSub = !agenda.data?.linked
+    ? undefined
+    : nextEvent
+      ? `${isToday(nextEvent.start) ? "" : new Date(nextEvent.start).toDateString() === new Date(Date.now() + 86400000).toDateString() ? "Demain " : ""}${nextEvent.allDay ? "" : `${hm(nextEvent.start)} · `}${nextEvent.title}`
+      : "Rien de prévu";
+  const nextBday = sortByNext(device?.birthdays ?? [])[0];
+  const bdayValue = nextBday ? `${nextBday.name} · ${whenLabel(daysUntil(nextBday)).toLowerCase()}` : "Ajouter";
+  const away = v?.away ?? null;
 
   return (
     <View style={[s.screen, { backgroundColor: g.page, paddingTop: insets.top }]} testID="dashboard-screen">
@@ -162,6 +178,16 @@ export default function Dashboard() {
               <Lucide name="x" size={20} color={colors.onWarning} />
             </Pressable>
           </View>
+        ) : null}
+
+        {away ? (
+          <Pressable style={[s.banner, { backgroundColor: TINT.teal }]} testID="away-banner" onPress={() => router.push("/reglages/veille")}>
+            <Lucide name="plane" size={20} color="#FFFFFF" />
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text style={s.bannerTitle}>Bon voyage</Text>
+              <Text style={s.bannerSub}>{away.text}. L’écran se rallume tout seul.</Text>
+            </View>
+          </Pressable>
         ) : null}
 
         {battery?.low && battery.level != null ? (
@@ -235,6 +261,19 @@ export default function Dashboard() {
             value={{ none: "Coins droits", soft: "Coins arrondis", round: "Très arrondis" }[(m.device?.screen_corners ?? "soft") as ScreenCorners]}
             onPress={() => router.push("/reglages/ecran")}
           />
+        </Group>
+
+        <Group>
+          <Row
+            testID="row-agenda"
+            icon="calendar-days"
+            tint={TINT.pink}
+            label="Agenda"
+            sub={agendaSub}
+            value={agenda.data?.linked ? undefined : "Relier"}
+            onPress={() => router.push("/reglages/agenda")}
+          />
+          <Row testID="row-birthdays" icon="cake" tint={TINT.purple} label="Anniversaires" value={bdayValue} onPress={() => router.push("/reglages/anniversaires")} />
         </Group>
 
         <Group>

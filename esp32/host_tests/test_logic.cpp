@@ -203,6 +203,25 @@ int main() {
     CHECK(secondsToNextRingAll(al, 3, sun, OFF, sun + 300, &w) == 300 && w == -1);  // la répétition passe avant
   }
 
+  {  // minutes recalculées par l'objet entre deux synchros (même règle que le serveur)
+    long now = 1800000000L;
+    long ep[4] = {now - 120, now + 4 * 60 + 10, now + 9 * 60, now + 15 * 60};
+    int m = 0, l = 0;
+    CHECK(localDeparture(ep, 4, now, 5, true, &m, &l) == 2 && m == 9 && l == 4);   // la rame de 4 min est trop proche à pied
+    CHECK(localDeparture(ep, 4, now, 5, false, &m, &l) == 1 && m == 4 && l == -1);  // sans marche : la prochaine
+    CHECK(localDeparture(ep, 4, now + 20 * 60, 5, true, &m, &l) == -1);             // plus aucun passage
+    CHECK(localDeparture(ep, 4, now, 30, true, &m, &l) == 3 && m == 15 && l == 0);  // aucune n'est attrapable : la dernière
+  }
+  {  // boutons
+    CHECK(buttonEvent(1, 100) == BTN_SHORT && buttonEvent(1, 1500) == BTN_LONG && buttonEvent(1, 5000) == BTN_VERYLONG);
+    CHECK(buttonEvent(2, 100) == BTN_DOUBLE && buttonEvent(3, 100) == BTN_TRIPLE && buttonEvent(0, 0) == BTN_NONE);
+  }
+  {  // QR code : motifs de repérage aux trois coins, module sombre, trop long refusé
+    QrCode q;
+    CHECK(qrEncode("QUAIDHEURE:ABC123", q));
+    CHECK(q.m[0][0] && q.m[0][6] && q.m[6][0] && !q.m[1][1] && q.m[2][2] && q.m[0][24] && q.m[24][0] && q.m[17][8]);
+    CHECK(!qrEncode("cette phrase est bien trop longue pour un QR v2", q));
+  }
   printf(fails ? "ECHECS: %d\n" : "logic.h : tous les tests passent\n", fails);
   return fails ? 1 : 0;
 }

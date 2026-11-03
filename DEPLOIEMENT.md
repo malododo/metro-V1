@@ -86,8 +86,20 @@ En secours, ou sur un iPhone : ouvre l'adresse de `metro-app` dans le navigateur
 
 ## 6. Relier l'objet au serveur
 
-Dans l'appli : **Réglages → Code ESP32 prêt à flasher**. Le fichier téléchargé contient déjà l'adresse de ton serveur
+Dans l'appli : **Réglages → Programme de l'objet**. Le fichier téléchargé contient déjà l'adresse de ton serveur
 et le code de ton objet. Il se téléverse dans la FireBeetle avec l'IDE Arduino, depuis un ordinateur (voir `esp32/GUIDE.md`).
+Choisis **Partition Scheme → Minimal SPIFFS (1.9MB APP with OTA)** : les versions suivantes arriveront ensuite par le Wi-Fi.
+
+## 7. Ce qui tourne tout seul sur GitHub (onglet Actions)
+
+- **Tests** : à chaque envoi, les calculs du serveur, la logique de l'objet et les types de l'appli sont vérifiés.
+- **Programme de l'objet** : à chaque changement du programme, GitHub le compile et le range dans `esp32/build/`.
+  Render le sert ensuite à l'objet ; dans l'appli, **Réglages → Mise à jour, QR code, bouton** affiche une pastille rouge
+  quand une nouvelle version existe. Un toucher, et l'objet se met à jour à sa prochaine connexion.
+- **Serveur éveillé** et **APK Android** : comme avant.
+
+Facultatif, sur Render (`metro-api` → **Environment**) : `PIN_SALT`, une phrase au hasard, rend les codes PIN de
+l'appli encore plus difficiles à deviner. À choisir **avant** de mettre un code PIN (sinon il faudra le refaire).
 
 ## En cas de souci
 

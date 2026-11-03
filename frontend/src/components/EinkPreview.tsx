@@ -34,7 +34,11 @@ export function EinkPreview({ view, fallback, unavailableStatus, editor, frameRe
   // Mode Horloge : l'heure, la date, et le réveil s'il est actif — rien d'autre
   const clockMode = !!view && view.display_mode === "clock" && !editor && !unavailableStatus;
   // « Fond noir » : réglage propre à chaque mode
-  const dark = !!view && !editor && (clockMode ? !!view.clock_options?.dark : !!view.transport_dark);
+  const night = !!view?.sun?.night && device?.auto_dark === "sun"; // fond noir du coucher au lever du soleil
+  const dark = !!view && !editor && ((clockMode ? !!view.clock_options?.dark : !!view.transport_dark) || night);
+  const away = !!view?.away && !editor && !unavailableStatus;
+  // pastille en haut des horloges : le message du téléphone, sinon la bande du jour
+  const pill = (view?.message?.text && (view.message.minutes_left ?? 1) > 0 ? view.message.text : null) ?? view?.day_band ?? null;
 
   return (
     <View
@@ -52,19 +56,35 @@ export function EinkPreview({ view, fallback, unavailableStatus, editor, frameRe
           { left: (w - DESIGN_W) / 2, top: (w / (800 / 480) - DESIGN_H) / 2, transform: [{ scale: k }] },
         ]}
       >
-      {clockMode && view ? (
+      {away && view?.away ? (
+        <View style={s.night} testID="eink-away">
+          <Text style={s.awayTitle}>Bon voyage</Text>
+          <Text style={s.nightDate}>{view.away.text}</Text>
+        </View>
+      ) : clockMode && view ? (
         <View style={{ flex: 1 }} testID="eink-clock-mode">
           {view.toggles.screen && view.pause_minutes_left == null ? (
             <EinkClockScreen
               style={view.clock_style ?? "digital"}
               options={view.clock_options}
-              data={clockData(view.clock?.epoch, view.clock?.utc_offset, view.alarm, view.weather?.day ? {
-                min: view.weather.day.min, max: view.weather.day.max, now: view.weather.temperature, icon: view.weather.day.icon,
-              } : null)}
+              data={{
+                ...clockData(view.clock?.epoch, view.clock?.utc_offset, view.alarm, view.weather?.day ? {
+                  min: view.weather.day.min, max: view.weather.day.max, now: view.weather.temperature, icon: view.weather.day.icon,
+                } : null),
+                sun: view.sun ?? null,
+                moon: view.moon ?? null,
+              }}
             />
           ) : (
             <Text style={s.nightWake}>{view.pause_minutes_left != null ? `Quai d’heure · en pause encore ${view.pause_minutes_left} min` : "Quai d’heure · en veille"}</Text>
           )}
+          {pill ? (
+            <View style={[s.pill, { backgroundColor: colors.einkInk }]} testID="eink-pill">
+              <Text style={[s.pillText, { color: colors.einkBg }]} numberOfLines={1}>
+                {pill}
+              </Text>
+            </View>
+          ) : null}
         </View>
       ) : off && view?.pause_minutes_left != null ? (
         <View style={s.night} testID="eink-paused">
@@ -230,6 +250,9 @@ const useStyles = makeStyles((c) => ({
   },
   canvas: { position: "absolute", width: DESIGN_W, height: DESIGN_H, padding: 15 },
   night: { flex: 1, alignItems: "center", justifyContent: "center", gap: 4 },
+  pill: { position: "absolute", top: -4, left: -2, height: 13, borderRadius: 6.5, paddingHorizontal: 6, justifyContent: "center", maxWidth: 250 },
+  pillText: { fontFamily: fonts.semibold, fontSize: 6.5 },
+  awayTitle: { fontFamily: fonts.bold, fontSize: 22, color: c.einkInk },
   nightTime: { fontFamily: fonts.bold, fontSize: 64, lineHeight: 70, letterSpacing: -3, color: c.einkInk },
   nightDate: { fontFamily: fonts.regular, fontSize: 14, color: c.einkInk },
   nightWake: { position: "absolute", bottom: 0, fontFamily: fonts.regular, fontSize: 11, color: c.einkInk },

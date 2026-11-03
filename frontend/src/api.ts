@@ -46,6 +46,8 @@ export type ClockOptions = {
   numerals: "none" | "quarters" | "all";
   digits: "segments" | "thin";
   leading_zero: boolean;
+  show_sun?: boolean; // « Soleil 7:58 · 17:12 » sous l'heure
+  show_moon?: boolean; // phase de la lune sur le calendrier
 };
 export const DEFAULT_CLOCK_OPTIONS: ClockOptions = {
   dark: false,
@@ -56,6 +58,8 @@ export const DEFAULT_CLOCK_OPTIONS: ClockOptions = {
   numerals: "none",
   digits: "segments",
   leading_zero: true,
+  show_sun: false,
+  show_moon: true,
 };
 // Même ordre que le bouton de l'objet (appui long)
 export const CLOCK_STYLES: { style: ClockStyle; label: string; desc: string }[] = [
@@ -162,7 +166,7 @@ export type Profile = {
   transport_count?: number | null; // 1, 2 ou 3 transports à l'écran (les premiers de la liste)
   stop_order?: string[]; // "main" puis les ids des arrêts, dans l'ordre de l'écran
 };
-export type WidgetType = "station" | "next" | "leave" | "following" | "clock" | "weather" | "alerts" | "text" | "transit" | "velib";
+export type WidgetType = "station" | "next" | "leave" | "following" | "clock" | "weather" | "alerts" | "text" | "transit" | "velib" | "agenda";
 // Widgets de transport qui peuvent suivre un arrêt précis (réglage « stop » : "main" ou l'id d'un arrêt ajouté)
 export const STOP_WIDGETS: WidgetType[] = ["station", "next", "leave", "following"];
 export type Widget = { id: string; type: WidgetType; x: number; y: number; w: number; h: number; settings: Record<string, any> };
@@ -188,13 +192,14 @@ export const WIDGET_META: Record<WidgetType, { label: string; icon: any; desc: s
   weather: { label: "Météo", icon: "cloud-sun", desc: "Maintenant, la journée ou heure par heure", tint: "#5856D6" },
   alerts: { label: "Info trafic", icon: "triangle-alert", desc: "Travaux et perturbations sur vos lignes", tint: "#FF3B30" },
   velib: { label: "Vélib’", icon: "bike", desc: "Les vélos disponibles à une station", tint: "#34C759" },
+  agenda: { label: "Agenda", icon: "calendar", desc: "Vos prochains rendez-vous", tint: "#FF2D55" },
   text: { label: "Message", icon: "type", desc: "Un mot affiché en permanence", tint: "#AF52DE" },
   station: { label: "Station", icon: "map-pin", desc: "Ligne, station et direction", tint: "#8E8E93" },
   leave: { label: "Départ", icon: "footprints", desc: "Quand partir de chez vous", tint: "#8E8E93" },
   following: { label: "Départs suivants", icon: "list-ordered", desc: "Les métros suivants", tint: "#8E8E93" },
 };
 // Ce que l'on propose dans une case (les autres types restent affichés s'ils existent déjà)
-export const PICKABLE: WidgetType[] = ["transit", "next", "clock", "weather", "alerts", "velib", "text"];
+export const PICKABLE: WidgetType[] = ["transit", "next", "clock", "weather", "agenda", "alerts", "velib", "text"];
 
 // Dispositions prêtes sur la grille 2 × 4 : [x, y, largeur, hauteur] par case, de haut en bas
 export type LayoutTemplate = { id: string; label: string; slots: [number, number, number, number][] };
@@ -230,6 +235,8 @@ export const SCREEN_PRESETS: ScreenPreset[] = [
     ] },
   { id: "weekend", label: "Week-end", icon: "sun", tint: "#FF9500",
     widgets: () => [P("clock", 0, 0, 2, 2, { show_date: true }), P("weather", 0, 2, 2, 1, { mode: "hourly" }), P("next", 0, 3, 2, 1, { stop: "main" })] },
+  { id: "agenda", label: "Agenda", icon: "calendar", tint: "#FF2D55",
+    widgets: () => [P("next", 0, 0, 2, 2, { stop: "main" }), P("agenda", 0, 2, 1, 2), P("clock", 1, 2, 1, 1, { show_date: true }), P("weather", 1, 3, 1, 1, { mode: "now" })] },
   { id: "bike", label: "Vélo", icon: "bike", tint: "#34C759",
     widgets: () => [P("velib", 0, 0, 1, 2), P("weather", 1, 0, 1, 2, { mode: "now" }), P("transit", 0, 2, 2, 1, { count: 2 }), P("clock", 0, 3, 1, 1), P("alerts", 1, 3, 1, 1, { scope: "line" })] },
 ];
@@ -356,7 +363,26 @@ export type Device = {
   message?: DeviceMessage | null;
   members?: Member[];
   battery_estimate?: BatteryEstimate;
+  auto_dark?: AutoDark;
+  clean_minutes?: CleanMinutes;
+  birthdays?: Birthday[];
+  birthday_display?: BirthdayDisplay;
+  agenda?: AgendaEvent[];
+  agenda_on_screen?: boolean;
+  agenda_updated?: string | null;
+  away_until?: string | null; // « 2026-11-10 » : écran éteint jusqu'à ce jour
+  away_alarms?: boolean;
+  firmware_update?: boolean;
+  firmware_version?: number | null;
+  firmware_latest?: number | null;
+  pin_set?: boolean;
 };
+export type AutoDark = "off" | "sun";
+export type CleanMinutes = 15 | 60 | 240;
+export type BirthdayDisplay = "wake" | "day" | "never";
+export type Birthday = { id: string; name: string; day: number; month: number; year?: number | null };
+export type AgendaEvent = { title: string; start: number; end?: number | null; all_day: boolean };
+export type AgendaItem = { time: string; day: string; title: string; label: string };
 export type ClockView = { epoch: number; utc_offset: number; time: string; date: string; city: string; timezone: string };
 export type DashboardView = {
   display_mode?: DisplayMode;
@@ -411,6 +437,12 @@ export type DashboardView = {
       })
     | null;
   demo: boolean;
+  day_band?: string | null;
+  agenda_next?: AgendaItem[];
+  birthdays_today?: { name: string; age?: number | null }[];
+  sun?: { rise: string; set: string; night: boolean } | null;
+  moon?: { age: number; index: number; name: string; illumination: number } | null;
+  away?: { until: number; text: string } | null;
   device: { battery_level: number | null; wifi_ok: boolean | null; last_seen: string | null; online: boolean | null; paired: boolean };
 };
 
@@ -421,15 +453,41 @@ export function walkMinutes(distanceM: number, pace: Pace) {
   return Math.max(1, Math.ceil((distanceM * 1.3) / ((PACE_KMH[pace] * 1000) / 60)));
 }
 
+// Code PIN de l'objet (facultatif) : gardé dans le trousseau du téléphone, un par objet, envoyé à chaque requête.
+export class PinError extends Error {
+  locked: boolean;
+  constructor(locked: boolean) {
+    super(locked ? "PIN_LOCKED" : "PIN_REQUIRED");
+    this.locked = locked;
+  }
+}
+const pinMem: Record<string, string> = {};
+export async function getPin(id: string) {
+  if (pinMem[id] == null) pinMem[id] = String((await storage.secureGet(`pin_${id}`, "")) ?? "");
+  return pinMem[id];
+}
+export async function setPin(id: string, pin: string) {
+  pinMem[id] = pin;
+  if (pin) await storage.secureSet(`pin_${id}`, pin);
+  else await storage.secureRemove(`pin_${id}`);
+}
+export function isPinError(e: unknown): e is PinError {
+  return e instanceof PinError || (e as any)?.message === "PIN_REQUIRED" || (e as any)?.message === "PIN_LOCKED";
+}
+
 export async function api<T = any>(path: string, init?: RequestInit): Promise<T> {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), 15000);
   try {
+    const pin = deviceIdMem ? await getPin(deviceIdMem) : "";
     const res = await fetch(`${BASE}${path}`, {
       ...init,
       signal: ctrl.signal,
-      headers: { "Content-Type": "application/json", ...(init?.headers || {}) },
+      headers: { "Content-Type": "application/json", ...(pin ? { "X-Pin": pin } : {}), ...(init?.headers || {}) },
     });
+    const guarded = path.startsWith("/devices") || path.startsWith("/dashboard");
+    if (guarded && res.status === 403) throw new PinError(false);
+    if (guarded && res.status === 429) throw new PinError(true);
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     return (await res.json()) as T;
   } finally {
@@ -497,6 +555,7 @@ export async function fetchDevice(): Promise<Device> {
     await cacheDevice(d);
     return d;
   } catch (e) {
+    if (isPinError(e)) throw e; // l'accueil demande le code
     const c = await loadCachedDevice();
     if (c) return c;
     throw e;
@@ -504,7 +563,7 @@ export async function fetchDevice(): Promise<Device> {
 }
 
 export function useDevice() {
-  return useQuery({ queryKey: ["device"], queryFn: fetchDevice, staleTime: 30000 });
+  return useQuery({ queryKey: ["device"], queryFn: fetchDevice, staleTime: 30000, retry: (n: number, e: unknown) => !isPinError(e) && n < 2 });
 }
 
 export async function updateDevice(body: {
@@ -528,6 +587,17 @@ export async function updateDevice(body: {
   message_text?: string; // "" = effacer
   message_minutes?: number;
   message_sender?: string;
+  auto_dark?: AutoDark;
+  clean_minutes?: CleanMinutes;
+  birthdays?: Birthday[];
+  birthday_display?: BirthdayDisplay;
+  agenda?: AgendaEvent[];
+  agenda_on_screen?: boolean;
+  away_until?: string; // "" = fin de l'absence
+  away_alarms?: boolean;
+  show_qr?: boolean;
+  firmware_update?: boolean;
+  new_pin?: string; // "" = retirer le code
 }) {
   const id = await ensureDeviceId();
   const d = await api<Device>(`/devices/${id}`, { method: "PUT", body: JSON.stringify(body) });
@@ -582,17 +652,81 @@ export function weatherIcon(code?: number | null) {
 
 
 // ---------- partage avec la famille : plusieurs téléphones règlent le même objet
-export async function joinDevice(code: string, name: string): Promise<Device> {
+export async function joinDevice(code: string, name: string, pin = ""): Promise<Device> {
   const id = code.trim().toUpperCase();
   if (!/^[A-Z0-9]{6}$/.test(id)) throw new Error("Code à 6 caractères");
-  const d = await api<Device>(`/devices/${id}/members`, { method: "POST", body: JSON.stringify({ name }) });
+  if (pin) await setPin(id, pin);
+  // l'écran déjà réglé sur ce téléphone reste dans « Mes écrans » (pas celui, vide, d'une première ouverture)
+  const cur = queryClient.getQueryData<Device>(["device"]);
+  if (cur?.profiles?.home?.station || cur?.profiles?.work?.station) await rememberDevice(await ensureDeviceId());
+  const prev = deviceIdMem;
+  deviceIdMem = id; // pour que le code PIN de cet objet parte avec la requête
+  let d: Device;
+  try {
+    d = await api<Device>(`/devices/${id}/members`, { method: "POST", body: JSON.stringify({ name }) });
+  } catch (e) {
+    deviceIdMem = prev;
+    throw e;
+  }
+  await rememberDevice(id);
+  await activateDevice(id, d);
+  return d;
+}
+
+// ---------- plusieurs objets (salon, chambre, bureau…) : la liste est gardée sur ce téléphone
+export type MyDevice = { id: string; name: string };
+export async function myDevices(): Promise<MyDevice[]> {
+  const raw = await storage.getItem("my_devices", "[]");
+  let list: MyDevice[] = [];
+  try {
+    list = JSON.parse(String(raw));
+  } catch {}
+  const cur = await ensureDeviceId();
+  if (!list.some((x) => x.id === cur)) list.unshift({ id: cur, name: "Mon écran" });
+  return list;
+}
+async function saveMyDevices(list: MyDevice[]) {
+  await storage.setItem("my_devices", JSON.stringify(list));
+  queryClient.setQueryData(["myDevices"], list);
+}
+export async function rememberDevice(id: string, name?: string) {
+  const list = await myDevices();
+  if (!list.some((x) => x.id === id)) list.push({ id, name: name || `Écran ${list.length + 1}` });
+  await saveMyDevices(list);
+}
+export async function renameMyDevice(id: string, name: string) {
+  await saveMyDevices((await myDevices()).map((x) => (x.id === id ? { ...x, name: name.trim() || x.name } : x)));
+}
+export async function forgetMyDevice(id: string) {
+  await saveMyDevices((await myDevices()).filter((x) => x.id !== id));
+}
+async function activateDevice(id: string, d?: Device) {
   await storage.setItem("device_id", id);
   deviceIdMem = id;
   queryClient.setQueryData(["deviceId"], id);
-  queryClient.setQueryData(["device"], d);
-  await cacheDevice(d);
+  if (d) {
+    queryClient.setQueryData(["device"], d);
+    await cacheDevice(d);
+  } else {
+    queryClient.removeQueries({ queryKey: ["device"] });
+    await storage.removeItem("device_cache");
+  }
+  await storage.removeItem("dash_cache");
   queryClient.invalidateQueries();
-  return d;
+}
+export async function switchDevice(id: string) {
+  await rememberDevice(id);
+  await activateDevice(id);
+}
+// Nouvel objet : un nouveau code, comme au premier lancement
+export async function newDevice(name: string) {
+  const id = Array.from({ length: 6 }, () => ALPHABET[Math.floor(Math.random() * ALPHABET.length)]).join("");
+  await rememberDevice(id, name);
+  await activateDevice(id);
+  return id;
+}
+export function useMyDevices() {
+  return useQuery({ queryKey: ["myDevices"], queryFn: myDevices, staleTime: Infinity });
 }
 
 export async function addMember(name: string) {

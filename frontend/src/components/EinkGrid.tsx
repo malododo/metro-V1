@@ -29,7 +29,8 @@ export function EinkGrid({
   const items: ResolvedWidget[] = slotOrder((view?.widgets ?? []).filter((w) => !w.hidden));
   const k = width / SCREEN_W;
   const order = new Map(items.map((w, i) => [w.id, i + 1]));
-  const message = view?.message?.text && (view.message.minutes_left ?? 1) > 0 ? view.message.text : null;
+  // sur le trait : le message du téléphone, sinon la bande du jour (anniversaire, prochain rendez-vous)
+  const message = (view?.message?.text && (view.message.minutes_left ?? 1) > 0 ? view.message.text : null) ?? view?.day_band ?? null;
   return (
     <View style={{ width, height, overflow: "hidden" }} testID="eink-grid">
       <View

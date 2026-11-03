@@ -1,5 +1,5 @@
-from fastapi import FastAPI, APIRouter, HTTPException, Request
-from fastapi.responses import PlainTextResponse
+from fastapi import FastAPI, APIRouter, HTTPException, Request, Header
+from fastapi.responses import FileResponse, PlainTextResponse
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
@@ -20,7 +20,7 @@ import httpx
 import asyncio
 from contextlib import asynccontextmanager
 
-from transit import (quota_interval, precip_text, BATTERY_DISPLAY, CLOCK_STYLES, MAIN_ID, MAX_ALARMS, MODE_META, RER_CODES, append_battery_log,
+from transit import (quota_interval, precip_text, sun_times, moon_phase, birthdays_on, birthday_text, upcoming_events, event_label, BATTERY_DISPLAY, CLOCK_STYLES, MAIN_ID, MAX_ALARMS, MODE_META, RER_CODES, append_battery_log,
                      battery_estimate, battery_shown, battery_view, clean_order, line_label, local_day_number,
                      message_left_minutes, mock_headway, next_alarm, next_screen, normalize_days, order_entries, shown_count,
                      pause_remaining_minutes, scheduled_screen, soonest, summarize_departures, traffic_adjusted,
@@ -164,7 +164,7 @@ GRID_COLS, GRID_ROWS = 2, 4
 
 class Widget(BaseModel):
     id: str = Field(min_length=1, max_length=40)
-    type: Literal["station", "next", "leave", "following", "clock", "weather", "alerts", "text", "transit", "velib"]
+    type: Literal["station", "next", "leave", "following", "clock", "weather", "alerts", "text", "transit", "velib", "agenda"]
     x: int = Field(ge=0, le=GRID_COLS - 1)
     y: int = Field(ge=0, le=GRID_ROWS - 1)
     w: int = Field(ge=1, le=GRID_COLS)
@@ -344,6 +344,8 @@ class ClockOptions(BaseModel):
     numerals: Literal["none", "quarters", "all"] = "none"  # chiffres du cadran : aucun, 12·3·6·9, tous
     digits: Literal["segments", "thin"] = "segments"  # chiffres de l'horloge numérique : épais ou fins
     leading_zero: bool = True               # « 07:05 » ou « 7:05 »
+    show_sun: bool = False                  # lever et coucher du soleil sous l'heure
+    show_moon: bool = True                  # phase de la lune sur le calendrier
 
 
 class ScreenSchedule(BaseModel):
@@ -364,6 +366,23 @@ class Message(BaseModel):
     text: str = Field(min_length=1, max_length=80)
     until: str
     sender: str = Field(default="", max_length=30)
+
+
+class Birthday(BaseModel):
+    """Anniversaire ajouté dans l'appli (l'année est facultative : elle sert à afficher l'âge)."""
+    id: str = Field(min_length=1, max_length=40)
+    name: str = Field(min_length=1, max_length=40)
+    day: int = Field(ge=1, le=31)
+    month: int = Field(ge=1, le=12)
+    year: Optional[int] = Field(default=None, ge=1900, le=2100)
+
+
+class AgendaEvent(BaseModel):
+    """Rendez-vous lu dans l'agenda du téléphone (titre et horaire seulement), pour l'écran de l'objet."""
+    title: str = Field(min_length=1, max_length=80)
+    start: int                      # secondes depuis 1970
+    end: Optional[int] = None
+    all_day: bool = False
 
 
 class Member(BaseModel):
@@ -397,6 +416,20 @@ class Device(BaseDocument):
     message: Optional[Message] = None
     battery_log: List[List[Any]] = Field(default_factory=list)  # [[iso, %], …] pour estimer l'autonomie
     members: List[Member] = Field(default_factory=list, max_length=10)
+    # écran : fond noir automatique, nettoyage anti-traces, bandeau du jour
+    auto_dark: Literal["off", "sun"] = "off"          # « sun » : fond noir du coucher au lever du soleil
+    clean_minutes: Literal[15, 60, 240] = 60          # rafraîchissement complet (anti-traces) toutes les N minutes
+    birthdays: List[Birthday] = Field(default_factory=list, max_length=300)
+    birthday_display: Literal["wake", "day", "never"] = "wake"  # au réveil (1 h), toute la journée, jamais
+    agenda: List[AgendaEvent] = Field(default_factory=list, max_length=40)
+    agenda_on_screen: bool = True                     # prochain rendez-vous posé sur le trait de l'écran
+    agenda_updated: Optional[str] = None
+    away_until: Optional[str] = None                  # mode absence : « 2026-11-10 » (écran éteint jusqu'à ce jour)
+    away_alarms: bool = False                         # les réveils sonnent-ils pendant l'absence ?
+    show_qr_until: Optional[str] = None               # QR code d'appairage affiché sur l'objet jusqu'à cette date
+    firmware_update: bool = False                     # mise à jour du programme demandée depuis l'appli
+    firmware_version: Optional[int] = None            # version annoncée par l'objet
+    pin_hash: Optional[str] = None                    # code PIN facultatif pour régler l'objet (haché)
     created_at: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
 
     @model_validator(mode="before")
@@ -430,6 +463,17 @@ class DeviceUpdate(BaseModel):
     transport_dark: Optional[bool] = None
     screen_corners: Optional[Literal["none", "soft", "round"]] = None
     refresh_minutes: Optional[Literal[1, 2, 5]] = None
+    auto_dark: Optional[Literal["off", "sun"]] = None
+    clean_minutes: Optional[Literal[15, 60, 240]] = None
+    birthdays: Optional[List[Birthday]] = Field(default=None, max_length=300)
+    birthday_display: Optional[Literal["wake", "day", "never"]] = None
+    agenda: Optional[List[AgendaEvent]] = Field(default=None, max_length=40)
+    agenda_on_screen: Optional[bool] = None
+    away_until: Optional[str] = Field(default=None, pattern=r"^(\d{4}-\d{2}-\d{2})?$")  # "" : fin de l'absence
+    away_alarms: Optional[bool] = None
+    show_qr: Optional[bool] = None
+    firmware_update: Optional[bool] = None
+    new_pin: Optional[str] = Field(default=None, pattern=r"^(\d{4})?$")  # "" : retirer le code
     pause_minutes: Optional[int] = Field(default=None, ge=0, le=2880)  # 0 = reprendre ; n = pause de n minutes
     alarm: Optional[Alarm] = None  # ancien format : remplace le premier réveil
     alarms: Optional[List[Alarm]] = Field(default=None, max_length=MAX_ALARMS)
@@ -469,6 +513,8 @@ class SyncIn(BaseModel):
     wifi_ok: bool = True
     display_mode: Optional[Literal["transport", "clock"]] = None
     clock_style: Optional[Literal["digital", "classic", "analog", "words", "grid", "calendar", "alarm"]] = None
+    toggle_profile: bool = False                     # double appui : Domicile <-> Travail
+    firmware: Optional[int] = Field(default=None, ge=0, le=100000)  # version du programme de l'objet
 
 
 # ---------------------------------------------------------------- helpers
@@ -1109,16 +1155,138 @@ async def velib_nearby(lat: float, lon: float):
     return {"demo": demo, "stations": out}
 
 
+# ---------------------------------------------------------------- agenda, anniversaires, soleil, absence
+def agenda_view(events: list, now: datetime, tz, limit: int = 4) -> list:
+    """Prochains rendez-vous, prêts à dessiner : « 14:30 », « Demain », titre."""
+    out = []
+    for e in upcoming_events(events, int(now.timestamp()), 36 * 3600, limit):
+        start = datetime.fromtimestamp(e["start"], tz)
+        today = now.astimezone(tz).date()
+        day = "" if start.date() == today else ("Demain" if start.date() == today + timedelta(days=1) else start.strftime("%d/%m"))
+        out.append({"time": "" if e.get("all_day") else f"{start.hour}:{start.minute:02d}", "day": day,
+                    "title": e["title"], "label": event_label(e, now, tz)})
+    return out
+
+
+def wake_time_today(dev: Device, local: datetime) -> datetime:
+    """Heure du réveil d'aujourd'hui (ou 7:00 sans réveil) : début de la fenêtre « au réveil »."""
+    best = None
+    for a in dev.alarms:
+        if a.enabled and local.weekday() in a.days:
+            h, m = map(int, a.time.split(":"))
+            t = local.replace(hour=h, minute=m, second=0, microsecond=0)
+            best = t if best is None or t < best else best
+    return best or local.replace(hour=7, minute=0, second=0, microsecond=0)
+
+
+def day_band(dev: Device, now: datetime, tz) -> Optional[str]:
+    """Petit texte du jour posé sur le trait de l'écran : un anniversaire, sinon le prochain rendez-vous d'aujourd'hui."""
+    local = now.astimezone(tz)
+    if dev.birthday_display != "never":
+        txt = birthday_text(birthdays_on([b.model_dump() for b in dev.birthdays], local.date()))
+        if txt:
+            start = wake_time_today(dev, local)
+            if dev.birthday_display == "day" or start <= local < start + timedelta(hours=1):
+                return txt
+    if dev.agenda_on_screen:
+        for e in upcoming_events([x.model_dump() for x in dev.agenda], int(now.timestamp()), 12 * 3600, 3):
+            st = datetime.fromtimestamp(e["start"], tz)
+            if st.date() == local.date() and (e.get("all_day") or st >= local - timedelta(minutes=10)):
+                return event_label(e, now, tz)
+    return None
+
+
+def sun_view(p: Profile, now: datetime) -> Optional[dict]:
+    src = p.address or p.station
+    if not src:
+        return None
+    tz = ZoneInfo(p.timezone)
+    rise, sset = sun_times(src.lat, src.lon, now.astimezone(tz).date(), tz)
+    if not rise or not sset:
+        return None
+    local = now.astimezone(tz)
+    return {"rise": f"{rise.hour}:{rise.minute:02d}", "set": f"{sset.hour}:{sset.minute:02d}", "night": not (rise <= local < sset)}
+
+
+def away_view(dev: Device, now: datetime, tz) -> Optional[dict]:
+    """Mode absence : écran éteint jusqu'au jour du retour (inclus le retour au matin)."""
+    if not dev.away_until:
+        return None
+    try:
+        back = datetime.fromisoformat(dev.away_until).replace(tzinfo=tz, hour=6)
+    except ValueError:
+        return None
+    if now >= back:
+        return None
+    days = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"]
+    months = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"]
+    return {"until": int(back.timestamp()), "text": f"De retour le {days[back.weekday()]} {back.day} {months[back.month - 1]}"}
+
+
+FIRMWARE_DIR = ROOT_DIR.parent / "esp32" / "build"
+
+
+def firmware_latest() -> Optional[int]:
+    """Version du programme compilé par GitHub (esp32/build/version.txt), None s'il n'y en a pas encore."""
+    try:
+        return int((FIRMWARE_DIR / "version.txt").read_text().strip())
+    except (OSError, ValueError):
+        return None
+
+
+PIN_SALT = os.environ.get("PIN_SALT", "quai-d-heure")
+_pin_fails: dict[str, list] = {}
+
+
+def pin_hash(device_id: str, pin: str) -> str:
+    return hashlib.sha256(f"{PIN_SALT}:{device_id}:{pin}".encode()).hexdigest()
+
+
+def check_pin(dev: Device, x_pin: Optional[str]) -> None:
+    """Code PIN facultatif : sans lui, on ne peut ni lire ni régler l'objet depuis l'appli. 10 erreurs → 10 min de pause."""
+    if not dev.pin_hash:
+        return
+    fails = [t for t in _pin_fails.get(dev.device_id, []) if t > time.time() - 600]
+    if len(fails) >= 10:
+        raise HTTPException(429, "Too many attempts")
+    if not x_pin or pin_hash(dev.device_id, x_pin) != dev.pin_hash:
+        if x_pin:
+            _pin_fails[dev.device_id] = fails + [time.time()]
+        raise HTTPException(403, "PIN required")
+
+
+_unknown_hits: dict[str, list] = {}
+
+
+def note_unknown_code(ip: str) -> None:
+    """Quelqu'un essaie des codes au hasard : au-delà de 30 codes inconnus en 10 min, on le fait patienter."""
+    hits = [t for t in _unknown_hits.get(ip, []) if t > time.time() - 600] + [time.time()]
+    _unknown_hits[ip] = hits
+    if len(hits) > 30:
+        raise HTTPException(429, "Too many attempts")
+
+
+def caller_ip(request: Optional[Request]) -> str:
+    try:
+        return (request.headers.get("x-forwarded-for") or request.client.host or "").split(",")[0].strip()
+    except Exception:
+        return "?"
+
+
 # ---------------------------------------------------------------- devices
-async def load_device(device_id: str) -> Device:
+async def load_device(device_id: str, request: Optional[Request] = None) -> Device:
     doc = await db.devices.find_one({"device_id": device_id.upper()})
     if not doc:
+        if request is not None:
+            note_unknown_code(caller_ip(request))
         raise HTTPException(404, "Device not found")
     return Device.from_mongo(doc)
 
 
 def device_public(d: Device) -> dict:
-    out = d.model_dump(exclude={"id", "battery_log"})
+    out = d.model_dump(exclude={"id", "battery_log", "pin_hash"})
+    out["pin_set"] = bool(d.pin_hash)
+    out["firmware_latest"] = firmware_latest()
     out["battery_estimate"] = battery_estimate(d.battery_log, datetime.now(PARIS))
     return out
 
@@ -1143,7 +1311,7 @@ def manual_screen_change(dev: Device, mode: str, now: datetime) -> None:
 
 
 @api_router.post("/devices/{device_id}")
-async def register_device(device_id: str):
+async def register_device(device_id: str, x_pin: Optional[str] = Header(default=None)):
     device_id = device_id.upper()
     if not re.fullmatch(r"[A-Z0-9]{6}", device_id):
         raise HTTPException(400, "Invalid pairing code")
@@ -1152,24 +1320,39 @@ async def register_device(device_id: str):
         dev = Device(device_id=device_id)
         await db.devices.insert_one(dev.to_mongo())
         doc = await db.devices.find_one({"device_id": device_id})
-    return device_public(Device.from_mongo(doc))
+    dev = Device.from_mongo(doc)
+    check_pin(dev, x_pin)
+    return device_public(dev)
 
 
 @api_router.get("/devices/{device_id}")
-async def get_device(device_id: str):
-    return device_public(await load_device(device_id))
+async def get_device(device_id: str, request: Request = None, x_pin: Optional[str] = Header(default=None)):
+    dev = await load_device(device_id, request)
+    check_pin(dev, x_pin)
+    return device_public(dev)
 
 
 @api_router.put("/devices/{device_id}")
-async def update_device(device_id: str, body: DeviceUpdate):
-    dev = await load_device(device_id)
+async def update_device(device_id: str, body: DeviceUpdate, request: Request = None, x_pin: Optional[str] = Header(default=None)):
+    dev = await load_device(device_id, request)
+    check_pin(dev, x_pin)
     if body.active_profile:
         dev.active_profile = body.active_profile
     now = datetime.now(PARIS)
     for k in ("auto_switch", "work_start", "work_end", "clock_style", "battery_display", "clock_options", "transport_dark",
-              "screen_corners", "refresh_minutes"):
+              "screen_corners", "refresh_minutes", "auto_dark", "clean_minutes", "birthdays", "birthday_display",
+              "agenda_on_screen", "away_alarms", "firmware_update"):
         if getattr(body, k) is not None:
             setattr(dev, k, getattr(body, k))
+    if body.agenda is not None:  # envoyé par le téléphone qui a relié son agenda
+        dev.agenda = body.agenda
+        dev.agenda_updated = now.isoformat()
+    if body.away_until is not None:
+        dev.away_until = body.away_until or None
+    if body.show_qr:
+        dev.show_qr_until = (now + timedelta(minutes=3)).isoformat()
+    if body.new_pin is not None:
+        dev.pin_hash = pin_hash(dev.device_id, body.new_pin) if body.new_pin else None
     if body.screen_schedule is not None:
         dev.screen_schedule = body.screen_schedule
         dev.screen_override_until = None
@@ -1359,6 +1542,7 @@ async def widget_data(w: Widget, p: Profile, view: dict, now: datetime, station_
         if w.type == "next":
             return {"minutes": e["minutes"], "time": e["time"], "mode": e["mode"], "stop": e["id"], "line": e["line"],
                     "station": e.get("station"), "direction": e.get("direction"), "state": e.get("state", "ok"),
+                    "epochs": e.get("epochs", []), "walk": e.get("walk", 0), "use_walk": e.get("use_walk", False),
                     "leave": e["leave"] if p.toggles.walking else None,
                     "following": e["following"][:count] if p.toggles.departures else []}
         if w.type == "leave":
@@ -1374,6 +1558,7 @@ async def widget_data(w: Widget, p: Profile, view: dict, now: datetime, station_
         return {"minutes": view.get("next_minutes"), "time": view.get("next_time"),
                 "station": view.get("station"), "direction": view.get("direction"),
                 "state": "ok" if view.get("next_minutes") is not None else "no_service",
+                **{k: ((view.get("transit") or [{}])[0].get(k)) for k in ("epochs", "walk", "use_walk")},
                 "mode": (view.get("line") or {}).get("mode", "metro"), "line": view.get("line"),
                 "leave": view.get("leave_in_minutes") if p.toggles.walking else None,
                 "following": (view.get("following_all") or [])[: int(s.get("count", 2))] if p.toggles.departures else []}
@@ -1404,6 +1589,8 @@ async def widget_data(w: Widget, p: Profile, view: dict, now: datetime, station_
         return {"scope": s.get("scope", "line"), "items": items[:3]}
     if w.type == "text":
         return {"text": str(s.get("text", ""))}
+    if w.type == "agenda":
+        return {"events": agenda_view(view.get("_dev_agenda") or [], now, ZoneInfo(p.timezone), 4)}
     if w.type == "transit":
         allx = view.get("transit") or []
         entries = allx[: profile_shown_count(p)] if p.transport_count else visible_entries(allx)
@@ -1541,10 +1728,19 @@ async def build_view(dev: Device, profile_key: str, layout: Optional[str] = None
     if reason:  # réveils qui avancent quand le trafic est perturbé
         view["alarms"], view["alarm"] = alarms_view(dev, now, p.timezone, reason)
 
+    view["_dev_agenda"] = [e.model_dump() for e in dev.agenda]
     view["widgets"] = []
     for w in widgets:
         view["widgets"].append({**w.model_dump(), "hidden": widget_hidden(w, p.toggles),
                                 "data": await widget_data(w, p, view, now, station_alerts or [])})
+    view.pop("_dev_agenda", None)
+    tz = ZoneInfo(p.timezone)
+    view["day_band"] = day_band(dev, now, tz)
+    view["agenda_next"] = agenda_view([e.model_dump() for e in dev.agenda], now, tz, 3)
+    view["birthdays_today"] = birthdays_on([b.model_dump() for b in dev.birthdays], now.astimezone(tz).date())
+    view["sun"] = sun_view(p, now)
+    view["moon"] = moon_phase(now.astimezone(tz))
+    view["away"] = away_view(dev, now, tz)
 
     last_seen = dev.last_seen
     online = None
@@ -1557,8 +1753,10 @@ async def build_view(dev: Device, profile_key: str, layout: Optional[str] = None
 
 @api_router.get("/dashboard/{device_id}")
 async def dashboard(device_id: str, profile: Optional[Literal["home", "work"]] = None,
-                    layout: Optional[Literal["week", "weekend"]] = None):
-    dev = await load_device(device_id)
+                    layout: Optional[Literal["week", "weekend"]] = None, request: Request = None,
+                    x_pin: Optional[str] = Header(default=None)):
+    dev = await load_device(device_id, request)
+    check_pin(dev, x_pin)
     view = await build_view(dev, profile or dev.active_profile, layout)
     view.setdefault("device", {"battery_level": dev.battery_level, "wifi_ok": dev.wifi_ok,
                                "last_seen": dev.last_seen, "online": None, "paired": dev.last_seen is not None})
@@ -1571,6 +1769,15 @@ async def cities():
 
 
 SKETCH_HEADERS = ("logic.h", "widgets_minimal.h", "clock_alarm.h")
+
+
+@api_router.get("/esp32/firmware.bin")
+async def esp32_firmware():
+    """Programme compilé par GitHub (Actions › Programme de l'objet), téléchargé par l'objet pour se mettre à jour."""
+    path = FIRMWARE_DIR / "firmware.bin"
+    if not path.exists():
+        raise HTTPException(404, "No firmware built yet")
+    return FileResponse(str(path), media_type="application/octet-stream")
 
 
 @api_router.get("/esp32/sketch/{device_id}")
@@ -1614,6 +1821,13 @@ def battery_payload(dev: Device) -> dict:
 
 
 async def display_payload(dev: Device) -> dict:
+    out = await _display_payload(dev)
+    if out.get("away"):  # mode absence : l'écran montre seulement la date du retour
+        out["screen_on"] = False
+    return out
+
+
+async def _display_payload(dev: Device) -> dict:
     now = datetime.now(PARIS)
     key = effective_profile(dev, now)
     p = dev.profiles.get(key) or Profile()
@@ -1621,10 +1835,25 @@ async def display_payload(dev: Device) -> dict:
     mode, style, nxt_switch = effective_screen(dev, now)
     left = message_left_minutes(dev.message.model_dump() if dev.message else None, now)
     alarms, first = alarms_view(dev, now, p.timezone)
+    tz = ZoneInfo(p.timezone)
+    away = away_view(dev, now, tz)
+    if away and not dev.away_alarms:  # absence : les réveils se taisent (sauf si l'on a choisi de les garder)
+        alarms = [{**a, "enabled": False} for a in alarms]
+        first = {**first, "enabled": False}
+    sun = sun_view(p, now)
+    night = bool(sun and sun["night"] and dev.auto_dark == "sun")  # fond noir du coucher au lever du soleil
+    latest = firmware_latest()
+    want_update = dev.firmware_update and latest is not None and (dev.firmware_version or 0) < latest
     common = {"profile": key, "clock_style": style, "battery": battery_payload(dev),
-              "screen": {"corners": SCREEN_CORNERS[dev.screen_corners], "refresh": dev.refresh_minutes * 60},
+              "screen": {"corners": SCREEN_CORNERS[dev.screen_corners], "refresh": dev.refresh_minutes * 60,
+                         "clean": dev.clean_minutes},
               "clock_options": dev.clock_options.model_dump(),
-              "dark": dev.clock_options.dark if mode == "clock" else dev.transport_dark,
+              "dark": (dev.clock_options.dark if mode == "clock" else dev.transport_dark) or night,
+              "sun": sun, "moon": moon_phase(now.astimezone(tz)),
+              "day_band": day_band(dev, now, tz),
+              "away": away,
+              "qr": f"QUAIDHEURE:{dev.device_id}" if dev.show_qr_until and pause_remaining_minutes(dev.show_qr_until, now) is not None else None,
+              "update": {"version": latest, "path": "/esp32/firmware.bin"} if want_update else None,
               "paused": paused is not None, "pause_minutes_left": paused,
               "clock": clock_view(now, p.timezone), "alarm": first, "alarms": alarms,
               # prochain changement d'écran prévu : l'objet se synchronise à ce moment-là
@@ -1698,6 +1927,14 @@ async def device_sync(device_id: str, body: SyncIn):
     """Un seul aller-retour par cycle pour l'objet (au lieu de status + mode + display) : moins de Wi-Fi, moins de batterie."""
     dev = await load_device(device_id)
     extra = {}
+    if body.toggle_profile:  # double appui sur le bouton : Domicile <-> Travail
+        extra["active_profile"] = "work" if dev.active_profile == "home" else "home"
+        dev.active_profile = extra["active_profile"]
+    if body.firmware is not None:
+        extra["firmware_version"] = body.firmware
+        latest = firmware_latest()
+        if dev.firmware_update and latest is not None and body.firmware >= latest:
+            extra["firmware_update"] = False  # mise à jour faite
     if body.display_mode:  # écran changé avec le bouton de l'objet : prioritaire sur le planning jusqu'au prochain changement
         manual_screen_change(dev, body.display_mode, datetime.now(PARIS))
         extra = {"display_mode": dev.display_mode, "screen_override_until": dev.screen_override_until}
@@ -1709,9 +1946,10 @@ async def device_sync(device_id: str, body: SyncIn):
 
 # ---------------------------------------------------------------- partage de l'objet (famille)
 @api_router.post("/devices/{device_id}/members")
-async def add_member(device_id: str, body: MemberIn):
+async def add_member(device_id: str, body: MemberIn, request: Request = None, x_pin: Optional[str] = Header(default=None)):
     """Un téléphone rejoint l'objet avec son code : il pourra le régler lui aussi."""
-    dev = await load_device(device_id)
+    dev = await load_device(device_id, request)
+    check_pin(dev, x_pin)
     name = body.name.strip()
     if not any(m.name == name for m in dev.members):
         if len(dev.members) >= 10:
@@ -1722,8 +1960,9 @@ async def add_member(device_id: str, body: MemberIn):
 
 
 @api_router.delete("/devices/{device_id}/members/{name}")
-async def remove_member(device_id: str, name: str):
+async def remove_member(device_id: str, name: str, x_pin: Optional[str] = Header(default=None)):
     dev = await load_device(device_id)
+    check_pin(dev, x_pin)
     dev.members = [m for m in dev.members if m.name != name]
     await db.devices.update_one({"_id": ObjectId(dev.id)}, {"$set": {"members": [m.model_dump() for m in dev.members]}})
     return device_public(dev)

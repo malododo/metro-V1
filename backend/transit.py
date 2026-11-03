@@ -36,7 +36,8 @@ def parse_hhmm(s: str) -> tuple[int, int]:
 
 
 def minutes_until(dep_time: datetime, now: datetime) -> int:
-    return max(0, math.floor((dep_time - now).total_seconds() / 60))
+    # à la seconde près (sans les fractions) : exactement le calcul que refait l'objet entre deux synchros
+    return max(0, math.floor((dep_time - now.replace(microsecond=0)).total_seconds() / 60))
 
 
 def summarize_departures(deps: list[dict], now: datetime, walk_total: int, use_walk: bool, following: int = 4) -> dict:
@@ -62,6 +63,10 @@ def summarize_departures(deps: list[dict], now: datetime, walk_total: int, use_w
         "leave": max(0, m - walk_total) if use_walk else None,
         "following": [hhmm(d["time"]) for d in deps[idx + 1: idx + 1 + following]],
         "skipped": hhmm(deps[idx - 1]["time"]) if idx > 0 else None,
+        # pour l'objet : les heures de passage elles-mêmes, il recompte les minutes chaque minute entre deux synchros
+        "epochs": [int(d["time"].timestamp()) for d in deps[:10]],
+        "walk": walk_total,
+        "use_walk": use_walk,
     }
 
 
@@ -356,3 +361,85 @@ def precip_text(hours: list) -> Optional[str]:
         if word:
             return f"{word} en ce moment" if i == 0 else f"{word} vers {t.hour}h"
     return None
+
+
+# ---------------------------------------------------------------- soleil et lune (calculs locaux, sans service)
+def sun_times(lat: float, lon: float, day, tz) -> tuple[Optional[datetime], Optional[datetime]]:
+    """Lever et coucher du soleil (algorithme NOAA simplifié, précis à ~1 min). None l'été au-delà du cercle polaire."""
+    from datetime import date as _date, time as _time, timezone as _utc
+    n = day.timetuple().tm_yday
+    out = []
+    for rising in (True, False):
+        lng_hour = lon / 15
+        t = n + ((6 if rising else 18) - lng_hour) / 24
+        m = 0.9856 * t - 3.289
+        l = (m + 1.916 * math.sin(math.radians(m)) + 0.020 * math.sin(math.radians(2 * m)) + 282.634) % 360
+        ra = math.degrees(math.atan(0.91764 * math.tan(math.radians(l)))) % 360
+        ra = (ra + (math.floor(l / 90) * 90 - math.floor(ra / 90) * 90)) / 15
+        sin_dec = 0.39782 * math.sin(math.radians(l))
+        cos_dec = math.cos(math.asin(sin_dec))
+        cos_h = (math.cos(math.radians(90.833)) - sin_dec * math.sin(math.radians(lat))) / (cos_dec * math.cos(math.radians(lat)))
+        if not -1 <= cos_h <= 1:
+            out.append(None)
+            continue
+        h = (360 - math.degrees(math.acos(cos_h))) if rising else math.degrees(math.acos(cos_h))
+        local_t = h / 15 + ra - 0.06571 * t - 6.622
+        ut = (local_t - lng_hour) % 24
+        base = datetime.combine(day, _time(0), tzinfo=_utc.utc) + timedelta(hours=ut)
+        out.append(base.astimezone(tz))
+    return out[0], out[1]
+
+
+MOON_NAMES = ["Nouvelle lune", "Premier croissant", "Premier quartier", "Lune gibbeuse", "Pleine lune",
+              "Lune gibbeuse", "Dernier quartier", "Dernier croissant"]
+
+
+def moon_phase(when: datetime) -> dict:
+    """Phase de la lune : âge en jours (0 à 29,5), indice 0–7 et nom. Référence : nouvelle lune du 6 janvier 2000."""
+    ref = datetime(2000, 1, 6, 18, 14, tzinfo=when.tzinfo or None)
+    age = ((when - ref).total_seconds() / 86400) % 29.530588853
+    idx = int((age / 29.530588853) * 8 + 0.5) % 8
+    return {"age": round(age, 1), "index": idx, "name": MOON_NAMES[idx],
+            "illumination": round((1 - math.cos(2 * math.pi * age / 29.530588853)) / 2, 2)}
+
+
+# ---------------------------------------------------------------- anniversaires et agenda
+def birthdays_on(birthdays: list[dict], day) -> list[dict]:
+    """Anniversaires du jour (29 février fêté le 28 les années non bissextiles), avec l'âge si l'année est connue."""
+    leap = day.year % 4 == 0 and (day.year % 100 != 0 or day.year % 400 == 0)
+    out = []
+    for b in birthdays:
+        d, m = b["day"], b["month"]
+        if m == 2 and d == 29 and not leap:
+            d = 28
+        if d == day.day and m == day.month:
+            age = day.year - b["year"] if b.get("year") else None
+            out.append({"name": b["name"], "age": age})
+    return out
+
+
+def birthday_text(found: list[dict]) -> Optional[str]:
+    """« Anniversaire de Léa · 30 ans », ou « Anniversaires : Léa, Tom »."""
+    if not found:
+        return None
+    if len(found) == 1:
+        b = found[0]
+        return f"Anniversaire de {b['name']}" + (f" · {b['age']} ans" if b["age"] else "")
+    return "Anniversaires : " + ", ".join(b["name"] for b in found[:3])
+
+
+def upcoming_events(events: list[dict], now_ts: int, horizon_s: int = 36 * 3600, limit: int = 5) -> list[dict]:
+    """Événements pas encore terminés, du plus proche au plus lointain, dans l'horizon donné."""
+    keep = [e for e in events if (e.get("end") or e["start"] + 3600) > now_ts and e["start"] <= now_ts + horizon_s]
+    return sorted(keep, key=lambda e: (not e.get("all_day", False), e["start"]))[:limit]
+
+
+def event_label(e: dict, now: datetime, tz) -> str:
+    """« 14:30 · Dentiste », « Demain 9:00 · Réunion », « Aujourd'hui · Fête des voisins »."""
+    start = datetime.fromtimestamp(e["start"], tz)
+    today = now.astimezone(tz).date()
+    day = "" if start.date() == today else ("Demain " if start.date() == today + timedelta(days=1) else start.strftime("%d/%m "))
+    if e.get("all_day"):
+        when = day.strip() or "Aujourd'hui"
+        return f"{when} · {e['title']}"
+    return f"{day}{start.hour}:{start.minute:02d} · {e['title']}"

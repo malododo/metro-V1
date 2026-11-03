@@ -4,7 +4,7 @@ import { useRouter } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 import { useState } from "react";
 
-import { BACKEND, ProfileKey, updateDevice, useDevice } from "@/src/api";
+import { BACKEND, ProfileKey, updateDevice, useDevice, useMyDevices } from "@/src/api";
 import { CheckRow, Group, Row, SubPage, TINT, ToggleRow } from "@/src/components/IosList";
 import { QuietHoursSheet } from "@/src/components/QuietHoursSheet";
 import { startDraft } from "@/src/draft";
@@ -24,6 +24,8 @@ export default function Settings() {
   const [switchOpen, setSwitchOpen] = useState(false);
   const code = device?.device_id ?? "——————";
   const members = device?.members ?? [];
+  const { data: screens = [] } = useMyDevices();
+  const newer = device?.firmware_latest != null && (device.firmware_version == null || device.firmware_version < device.firmware_latest);
 
   const copy = async () => {
     await Clipboard.setStringAsync(code);
@@ -47,6 +49,20 @@ export default function Settings() {
           sub="Prêt à téléverser, code et adresse déjà remplis"
           onPress={() => WebBrowser.openBrowserAsync(`${BACKEND}/api/esp32/sketch/${code}`)}
         />
+        <Row
+          testID="row-device"
+          icon="monitor-cog"
+          tint={newer ? TINT.red : TINT.gray}
+          label="Mise à jour, QR code, bouton"
+          badge={newer ? 1 : undefined}
+          onPress={() => router.push("/reglages/objet")}
+        />
+      </Group>
+
+      <Group>
+        <Row testID="row-screens" icon="monitor-smartphone" tint={TINT.blue} label="Mes écrans" value={screens.length > 1 ? `${screens.length}` : undefined} onPress={() => router.push("/reglages/objets")} />
+        <Row testID="row-pin" icon="lock" tint={TINT.green} label="Code PIN" value={device?.pin_set ? "Activé" : "Non"} onPress={() => router.push("/reglages/code")} />
+        <Row testID="row-notifications" icon="bell" tint={TINT.red} label="Notifications" onPress={() => router.push("/reglages/notifications")} />
       </Group>
 
       <Group title="Apparence de l’appli">
@@ -82,6 +98,7 @@ export default function Settings() {
             />
           );
         })}
+        <Row testID="row-walk-measure" icon="footprints" tint={TINT.teal} label="Mesurer mon temps de marche" onPress={() => router.push("/reglages/marche")} />
       </Group>
 
       <Group>

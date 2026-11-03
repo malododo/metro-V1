@@ -23,6 +23,7 @@ import {
 import { clockData } from "@/src/components/EinkClock";
 import { stopRows } from "@/src/components/StopsCard";
 import { startDraft, startExtraDraft } from "@/src/draft";
+import { refreshWidget } from "@/src/widget";
 
 export function useMetro() {
   const router = useRouter();
@@ -37,6 +38,7 @@ export function useMetro() {
     queryFn: async () => {
       const d = await api<DashboardView>(`/dashboard/${device!.device_id}?profile=${profileKey}`);
       cacheDashboard(["dashboard", device!.device_id, profileKey], d); // pour le prochain démarrage
+      refreshWidget(d).catch(() => undefined); // widget Android de l'écran d'accueil
       return d;
     },
     refetchInterval: (q) => {
@@ -126,12 +128,16 @@ export function useMetro() {
   };
   const refresh = () => Promise.all([dash.refetch(), qc.invalidateQueries({ queryKey: ["device"] })]);
 
-  const clockInfo = clockData(
-    v?.clock?.epoch,
-    v?.clock?.utc_offset,
-    device?.alarm ?? v?.alarm,
-    v?.weather?.day ? { min: v.weather.day.min, max: v.weather.day.max, now: v.weather.temperature, icon: v.weather.day.icon } : null,
-  );
+  const clockInfo = {
+    ...clockData(
+      v?.clock?.epoch,
+      v?.clock?.utc_offset,
+      device?.alarm ?? v?.alarm,
+      v?.weather?.day ? { min: v.weather.day.min, max: v.weather.day.max, now: v.weather.temperature, icon: v.weather.day.icon } : null,
+    ),
+    sun: v?.sun ?? null,
+    moon: v?.moon ?? null,
+  };
 
   return {
     device,

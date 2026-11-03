@@ -2,6 +2,7 @@
 // ou une disposition puis ce que montre chaque case. Chaque widget s'adapte tout seul à sa case.
 import { useQuery } from "@tanstack/react-query";
 import * as Linking from "expo-linking";
+import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import { Pressable, ScrollView, Share, Text, TextInput, View } from "react-native";
 
@@ -84,6 +85,7 @@ function Thumb({ t, on, onPress }: { t: LayoutTemplate; on: boolean; onPress: ()
 }
 
 export default function ScreenEditor() {
+  const router = useRouter();
   const s = useStyles();
   const { colors } = useTheme();
   const g = useGrouped();
@@ -239,6 +241,8 @@ export default function ScreenEditor() {
         );
       case "transit":
         return <Row label="Ordre et choix" sub="Réglages › Transport › Mes transports" chevron={false} />;
+      case "agenda":
+        return <Row testID="widget-agenda-row" label="Agenda du téléphone" sub="Calendriers et rappels" onPress={() => router.push("/reglages/agenda")} />;
       default:
         return null;
     }

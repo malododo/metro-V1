@@ -32,9 +32,16 @@ Sans bouton, l'affichage se change depuis l'appli. Sans buzzer, le réveil s'aff
 
 1. Arduino IDE → gestionnaire de cartes : installer **esp32** (Espressif). Carte : « FireBeetle-ESP32 » (ou « ESP32 Dev Module »).
 2. Gestionnaire de bibliothèques : **GxEPD2**, **U8g2_for_Adafruit_GFX** (installe Adafruit GFX), **ArduinoJson** (version 7), **WiFiManager** (tzapu).
-3. Dans l'appli : Réglages → « Code ESP32 prêt à flasher » (il contient déjà votre code d'appairage). Ouvrez-le, téléversez-le.
-4. Au premier démarrage, rejoignez le réseau Wi-Fi **Quai-dheure** avec votre téléphone et choisissez votre Wi-Fi.
+3. Outils → **Partition Scheme → « Minimal SPIFFS (1.9MB APP with OTA/190KB SPIFFS) »**. Indispensable une fois :
+   c'est ce qui permet ensuite les mises à jour par le Wi-Fi.
+4. Dans l'appli : Réglages → « Programme de l'objet » (il contient déjà votre code d'appairage). Ouvrez-le, téléversez-le.
+5. Au premier démarrage, rejoignez le réseau Wi-Fi **Quai-dheure** avec votre téléphone et choisissez votre Wi-Fi.
    Pour changer de Wi-Fi plus tard : maintenez le bouton BOOT de la carte 3 s en la branchant.
+
+**Mises à jour par le Wi-Fi** : à chaque changement du programme, GitHub le compile (Actions → « Programme de l'objet »).
+L'appli affiche alors une pastille rouge dans Réglages → « Mise à jour, QR code, bouton ». Un toucher sur « Mettre à jour
+l'objet » : à sa prochaine connexion, l'objet télécharge la nouvelle version, l'installe et redémarre (environ 1 minute).
+Si la mise à jour échoue (coupure, place insuffisante), l'ancienne version reste en place.
 
 ## 3. Utilisation
 
@@ -93,6 +100,8 @@ le cadran à aiguilles se place au centre de l'écran.
 
 - **Bouton, appui court** : Transport ⇄ Horloge. L'appli suit.
 - **Bouton, appui long** (en mode Horloge) : cadran suivant (Numérique → Classique → Aiguilles → En lettres → Grille → Calendrier → Chevet).
+- **Deux appuis** : Domicile ⇄ Travail. **Trois appuis** : le QR code d'appairage (3 min), qu'un proche scanne avec l'appli.
+  **Appui de 4 s** : tout recharger et redessiner.
 - **Réveil qui sonne** : appui court = répéter (durée réglable), appui long = arrêter. Sans appui, il s'arrête seul après 2 min.
 - **Réveil progressif** (activé par défaut) : un bip doux, puis 2, puis 3 bips plus forts toutes les 20 s, puis la sonnerie complète.
 - Le réveil est enregistré dans l'objet : il sonne même sans Wi-Fi, et pendant une pause ou les heures calmes.
@@ -106,6 +115,17 @@ le cadran à aiguilles se place au centre de l'écran.
 - **Widgets** (« Sur mesure ») : le widget « Un transport » suit le métro, le RER ou le bus de votre choix ;
   **Vélib'** donne vélos, vélos électriques et places libres de la station la plus proche (ou celle choisie).
 - **Pause** (dans l'appli : 30 min, 1 h, 3 h) : l'écran se met en veille puis reprend tout seul.
+- **Absence** (Veille → « Je pars en voyage ») : « Bon voyage · De retour le mardi 10 novembre ». Écran figé, réveils
+  coupés (sauf si on les garde), une connexion par heure seulement ; tout reprend le matin du retour.
+- **Bande du jour** : un mot discret posé sur le trait (en haut des horloges) quand il n'y a pas de message :
+  « Anniversaire de Léa · 30 ans » pendant l'heure qui suit votre premier réveil (ou toute la journée),
+  sinon le prochain rendez-vous du jour (« 14:30 · Dentiste »), lu dans l'agenda du téléphone.
+- **Widget Agenda** (Sur mesure, ou modèle « Agenda ») : l'heure du prochain rendez-vous en grand, son titre, puis les suivants.
+- **Fond noir la nuit** : du coucher au lever du soleil chez vous (calculé chaque jour). **Netteté de l'encre** : un
+  rafraîchissement complet toutes les 15 min, 1 h ou 4 h efface les traces. **Lune** sur le cadran Calendrier,
+  **lever et coucher du soleil** sous l'heure (Numérique, Classique, En lettres).
+- **Minutes recalculées par l'objet** : il reçoit l'heure exacte des passages et décompte lui-même chaque minute. Sans
+  Wi-Fi, l'écran reste juste jusqu'à 20 minutes.
 - **Batterie** : une petite icône à barres en haut à droite, sans pourcentage (une seule barre : à recharger).
   Dans l'appli, « Batterie sur l'écran » : toujours, seulement si faible, ou jamais.
 
@@ -134,7 +154,10 @@ Avec le Wi-Fi, elle est recalée à chaque synchronisation.
 ## 6. Ce qui a été vérifié
 
 Le programme a été compilé et exécuté **sur un ordinateur** avec des bibliothèques simulées et de vraies réponses du serveur :
-le mode Transport à 1, 2 et 3 transports, les 4 cadrans et leurs options, le fond noir, la batterie, le bouton, la sonnerie progressive, la répétition, plusieurs réveils, le réveil avancé,
-l'écran selon l'heure, le message, le widget Vélib', la pause, la veille, le mode hors ligne.
-Il n'a pas encore tourné sur votre carte réelle. Si Arduino signale une erreur de compilation ou si un branchement ne donne
+le mode Transport à 1, 2 et 3 transports, les cadrans et leurs options, le fond noir, la batterie, le bouton (1, 2, 3 appuis,
+appui long et très long), la sonnerie progressive, la répétition, plusieurs réveils, le réveil avancé, l'écran selon
+l'heure, le message, la bande du jour, le widget Agenda, la lune, le soleil, l'absence, le QR code (relu par un lecteur
+de QR codes), les minutes recalculées sans Wi-Fi, la demande de mise à jour, le widget Vélib', la pause, la veille.
+GitHub le compile désormais avec la vraie chaîne ESP32 (Actions → « Programme de l'objet ») : si cette étape est rouge,
+le message d'erreur s'y trouve. Il n'a pas encore tourné sur votre carte réelle. Si Arduino signale une erreur de compilation ou si un branchement ne donne
 rien, envoyez-moi le message exact.

@@ -26,6 +26,8 @@ export const TINT = {
   indigo: "#5856D6",
   gray: "#8E8E93",
   teal: "#30B0C7",
+  pink: "#FF2D55",
+  yellow: "#FFCC00",
 };
 
 export function Group({ title, footer, children, testID }: { title?: string; footer?: string; children: React.ReactNode; testID?: string }) {
@@ -67,6 +69,7 @@ export function Row({
   right,
   chevron = true,
   danger,
+  badge,
   testID,
 }: {
   icon?: string;
@@ -78,6 +81,7 @@ export function Row({
   right?: React.ReactNode;
   chevron?: boolean;
   danger?: boolean;
+  badge?: number; // pastille rouge, comme une mise à jour dans Réglages d'iPhone
   testID?: string;
 }) {
   const s = useStyles();
@@ -99,6 +103,11 @@ export function Row({
         <Text style={s.value} numberOfLines={1}>
           {value}
         </Text>
+      ) : null}
+      {badge ? (
+        <View style={s.badge}>
+          <Text style={s.badgeText}>{badge}</Text>
+        </View>
       ) : null}
       {right}
       {onPress && chevron && !right ? <Lucide name="chevron-right" size={18} color={colors.border} /> : null}
@@ -163,6 +172,8 @@ const useStyles = makeStyles((c) => ({
   label: { fontFamily: fonts.regular, fontSize: 17, color: c.onSurface },
   sub: { fontFamily: fonts.regular, fontSize: 13, color: c.muted },
   value: { fontFamily: fonts.regular, fontSize: 17, color: c.muted, maxWidth: "50%" },
+  badge: { minWidth: 22, height: 22, borderRadius: 11, paddingHorizontal: 6, backgroundColor: "#FF3B30", alignItems: "center", justifyContent: "center" },
+  badgeText: { fontFamily: fonts.semibold, fontSize: 13, color: "#FFFFFF" },
   back: { height: 44, paddingHorizontal: 8, flexDirection: "row", alignItems: "center", alignSelf: "flex-start" },
   backText: { fontFamily: fonts.regular, fontSize: 17, color: c.brandPrimary },
   title: { fontFamily: fonts.bold, fontSize: 34, letterSpacing: -0.8, color: c.onSurface, paddingHorizontal: 4, marginTop: 4 },

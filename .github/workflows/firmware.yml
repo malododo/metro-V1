@@ -1,0 +1,53 @@
+# Compile le programme de l'objet à chaque changement, et le publie pour la mise à jour par Wi-Fi :
+# esp32/build/firmware.bin + version.txt (numéro de compilation). Le serveur le propose ensuite dans l'appli
+# (Réglages › Mise à jour, QR code, bouton). Rien à régler.
+# Schéma de partition : « Minimal SPIFFS (1.9MB APP with OTA) », le même que pour le premier téléversement par câble.
+name: Programme de l'objet
+on:
+  push:
+    branches: [main]
+    paths: ["esp32/metro_display/**", ".github/workflows/firmware.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: firmware
+  cancel-in-progress: true
+
+jobs:
+  compiler:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: arduino/setup-arduino-cli@v2
+      - name: Carte ESP32 et bibliothèques
+        run: |
+          arduino-cli config init --overwrite
+          arduino-cli config add board_manager.additional_urls https://espressif.github.io/arduino-esp32/package_esp32_index.json
+          arduino-cli core update-index
+          arduino-cli core install esp32:esp32
+          arduino-cli lib update-index
+          arduino-cli lib install GxEPD2 U8g2_for_Adafruit_GFX ArduinoJson WiFiManager "Adafruit GFX Library"
+      - name: Compiler
+        run: |
+          arduino-cli compile \
+            --fqbn "esp32:esp32:esp32:PartitionScheme=min_spiffs" \
+            --build-property "compiler.cpp.extra_flags=-DFW_VERSION=${{ github.run_number }}" \
+            --warnings default \
+            --output-dir out \
+            esp32/metro_display
+          ls -la out
+      - name: Publier pour la mise à jour par Wi-Fi
+        run: |
+          mkdir -p esp32/build
+          cp out/metro_display.ino.bin esp32/build/firmware.bin
+          echo "${{ github.run_number }}" > esp32/build/version.txt
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add esp32/build
+          git commit -m "Programme de l'objet n°${{ github.run_number }} (mise à jour par Wi-Fi)" || exit 0
+          git pull --rebase origin main
+          git push

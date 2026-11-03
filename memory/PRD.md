@@ -117,6 +117,19 @@ Mobile app "Metro" (Expo + FastAPI + MongoDB): companion app for a wall-mounted 
 - **Faster start**: `primeFromCache()` seeds device + last dashboard from storage before first render and pings `/health`; `TransitLoader` (train on a line) replaces spinners; workflow `keepalive.yml` pings the server every 10 min 6 h–midnight.
 - **Settings**: rewritten as grouped lists (Objet, Apparence, Domicile et travail, Trajets, Famille → `reglages/partage`); new page `reglages/ecran` (Affichage: corners, refresh, battery).
 
+## Iteration 13 (2026-11-03) — agenda, birthdays, polish
+- **Agenda** (`src/agenda.ts`, `app/reglages/agenda.tsx`): expo-calendar reads the phone's calendars (choice of calendars), list grouped by day, local reminders 0/1/2/3 h before (+ all-day at 8:00) via expo-notifications; titles and times of the next 36 h are sent to `Device.agenda` (max 40). Server: `agenda_view`, `agenda_next`, `day_band`, widget `agenda` (strip/tiles, firmware `drawAgendaW`), preset « Agenda ».
+- **Birthdays** (`src/birthdays.ts`, `app/reglages/anniversaires.tsx`): `Device.birthdays` (max 300, Feb 29 → 28), add sheet (month chips + day grid + optional year), import from contacts (expo-contacts), morning notification at 9:00; on the object the day band shows « Anniversaire de Léa · 30 ans » for 1 h after the first alarm (`birthday_display` wake|day|never), birthday before agenda.
+- **Day band**: payload `day_band` written on the footer rule (transport) or as the top pill (clocks) when there is no phone message.
+- **Screen settings**: `auto_dark` (black from sunset to sunrise, NOAA sun times at home), `clean_minutes` 15/60/240 (full refresh against ghosting), clock options `show_sun` and `show_moon` (moon phase on the calendar dial).
+- **Away mode**: `away_until` (month grid sheet in Veille) → « Bon voyage · De retour le … », screen off, alarms muted unless `away_alarms`, object syncs hourly.
+- **Object**: minutes recomputed locally from `epochs` between syncs (works offline up to 20 min); buttons: double press Domicile⇄Travail, triple press QR code, 4 s reload; OTA via `HTTPUpdate` from `/api/esp32/firmware.bin` (built by `firmware.yml`, `FW_VERSION` = run number); deep-sleep persistence in LittleFS.
+- **Pairing QR** (own QR V2-M encoder in `logic.h`, `QUAIDHEURE:<id>`): shown by the object (triple press or app), scanned with expo-camera in Famille or on the welcome screen.
+- **Several objects** (« Mes écrans », list kept on the phone), **PIN** (4 digits, `X-Pin` header, sha256 with `PIN_SALT`, 10 failures → 10 min lock, unknown-code throttling), **walking time measured** with a stopwatch (`walk_adjust`).
+- **Morning traffic notification** (expo-background-task, best effort ≥ 15 min, window = first alarm −1 h … +1 h 30), **Android home-screen widget** (react-native-android-widget, times not minutes so it stays right between updates; the APK workflow rebuilds without it if that library fails to compile).
+- **Home**: new group Agenda (next event as subtitle) + Anniversaires (next one). Settings: Mise à jour/QR/bouton (red badge when an update exists), Mes écrans, Code PIN, Notifications, Mesurer mon temps de marche.
+- **CI**: `tests.yml` (backend unit tests, API tests against a MongoDB service — informational, C++ logic tests, TypeScript — informational), `firmware.yml` (arduino-cli, Minimal SPIFFS partition, commits `esp32/build/firmware.bin` + `version.txt`).
+
 ## Backlog
 - P1: Test the firmware on the real board (it was compiled and run on a PC against simulated libraries and real server payloads only)
-- P2: Departure alert on the phone; Transilien and tram; optional DS3231 clock module for an accurate alarm without any Wi-Fi for days
+- P2: Door-to-door trip and « leave now » notifications (declined for now); Transilien and tram; optional DS3231 clock module for an accurate alarm without any Wi-Fi for days

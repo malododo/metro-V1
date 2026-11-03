@@ -11,7 +11,15 @@
       "supportsTablet": true,
       "bundleIdentifier": "com.emergent.metroeink.cero7c",
       "infoPlist": {
-        "NSLocationWhenInUseUsageDescription": "Trouver les stations de métro les plus proches"
+        "NSLocationWhenInUseUsageDescription": "Trouver les stations de métro les plus proches",
+        "NSCalendarsUsageDescription": "Afficher vos prochains rendez-vous sur l’écran et vous les rappeler avant de partir",
+        "NSCalendarsFullAccessUsageDescription": "Afficher vos prochains rendez-vous sur l’écran et vous les rappeler avant de partir",
+        "NSContactsUsageDescription": "Retrouver les anniversaires enregistrés dans vos contacts",
+        "NSCameraUsageDescription": "Scanner le QR code affiché sur l’écran Quai d’heure",
+        "UIBackgroundModes": [
+          "fetch",
+          "processing"
+        ]
       }
     },
     "android": {
@@ -22,7 +30,17 @@
       "package": "com.emergent.metroeink.cero7c",
       "permissions": [
         "ACCESS_COARSE_LOCATION",
-        "ACCESS_FINE_LOCATION"
+        "ACCESS_FINE_LOCATION",
+        "READ_CALENDAR",
+        "READ_CONTACTS",
+        "CAMERA",
+        "POST_NOTIFICATIONS",
+        "RECEIVE_BOOT_COMPLETED"
+      ],
+      "blockedPermissions": [
+        "android.permission.RECORD_AUDIO",
+        "android.permission.WRITE_CONTACTS",
+        "android.permission.WRITE_CALENDAR"
       ]
     },
     "web": {
@@ -57,7 +75,54 @@
           "locationWhenInUsePermission": "Trouver les stations de métro les plus proches"
         }
       ],
-      "expo-sharing"
+      "expo-sharing",
+      [
+        "expo-calendar",
+        {
+          "calendarPermission": "Afficher vos prochains rendez-vous sur l’écran et vous les rappeler avant de partir"
+        }
+      ],
+      [
+        "expo-contacts",
+        {
+          "contactsPermission": "Retrouver les anniversaires enregistrés dans vos contacts"
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Scanner le QR code affiché sur l’écran Quai d’heure",
+          "recordAudioAndroid": false,
+          "barcodeScannerEnabled": true
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/images/notification-icon.png",
+          "color": "#0A84FF"
+        }
+      ],
+      "expo-background-task",
+      [
+        "react-native-android-widget",
+        {
+          "widgets": [
+            {
+              "name": "QuaiDheure",
+              "label": "Quai d’heure",
+              "description": "Votre prochain départ et l’heure à laquelle partir",
+              "minWidth": "250dp",
+              "minHeight": "110dp",
+              "targetCellWidth": 4,
+              "targetCellHeight": 2,
+              "previewImage": "./assets/images/widget-preview.png",
+              "updatePeriodMillis": 1800000,
+              "resizeMode": "horizontal|vertical"
+            }
+          ]
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true

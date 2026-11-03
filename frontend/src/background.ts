@@ -1,0 +1,112 @@
+// Travail en arrière-plan (Android décide du moment, au mieux toutes les 15 min) et à chaque ouverture de l'appli :
+// rappels de l'agenda, anniversaires, alerte trafic du matin et widget de l'écran d'accueil.
+// Ce fichier est importé tout en haut de l'appli (index.js) : la tâche doit être déclarée avant tout le reste.
+import * as BackgroundTask from "expo-background-task";
+import * as TaskManager from "expo-task-manager";
+import { Platform } from "react-native";
+
+import { syncAgenda } from "@/src/agenda";
+import { alertLabels, api, DashboardView, Device, ensureDeviceId } from "@/src/api";
+import { scheduleBirthdays } from "@/src/birthdays";
+import { loadNotifPrefs, notifyNow } from "@/src/notify";
+import { queryClient } from "@/src/query-client";
+import { storage } from "@/src/utils/storage";
+import { refreshWidget } from "@/src/widget";
+
+const TASK = "quai-dheure-sync";
+
+async function cachedDevice(): Promise<Device | null> {
+  try {
+    const raw = await storage.getItem("device_cache", "");
+    return raw ? (JSON.parse(String(raw)) as Device) : null;
+  } catch {
+    return null;
+  }
+}
+
+// Fenêtre du matin : de 1 h avant le premier réveil du jour à 1 h 30 après (6:00 – 9:30 sans réveil)
+export function morningWindow(dev: Device | null, now = new Date()): [number, number] {
+  const wd = (now.getDay() + 6) % 7; // lundi = 0, comme sur le serveur
+  let first: number | null = null;
+  for (const a of dev?.alarms ?? []) {
+    if (!a.enabled || !a.days.includes(wd)) continue;
+    const [h, m] = a.time.split(":").map(Number);
+    const t = h * 60 + m;
+    if (first == null || t < first) first = t;
+  }
+  return first == null ? [6 * 60, 9 * 60 + 30] : [first - 60, first + 90];
+}
+
+async function morningTraffic(dev: Device | null, view: DashboardView | null) {
+  const prefs = await loadNotifPrefs();
+  if (!prefs.traffic || !dev || !view) return;
+  const now = new Date();
+  const weekend = now.getDay() === 0 || now.getDay() === 6;
+  if (weekend && !prefs.traffic_weekend) return;
+  const [a, b] = morningWindow(dev, now);
+  const mins = now.getHours() * 60 + now.getMinutes();
+  if (mins < a || mins > b) return;
+  const today = now.toISOString().slice(0, 10);
+  let seen: { day: string; ids: string[] } = { day: today, ids: [] };
+  try {
+    const s = JSON.parse(String(await storage.getItem("traffic_notified", "{}")));
+    if (s.day === today) seen = s;
+  } catch {}
+  const fresh = (view.alerts ?? []).filter((x) => !x.upcoming && !seen.ids.includes(x.id));
+  if (!fresh.length) return;
+  const x = fresh[0];
+  const what = x.kind === "travaux" ? "Travaux" : "Trafic perturbé";
+  const lines = alertLabels(x);
+  await notifyNow(`${what}${lines ? ` · ${lines}` : ""}`, x.text.length > 160 ? `${x.text.slice(0, 157)}…` : x.text, "traffic", { url: "/dashboard" });
+  seen.ids.push(...fresh.map((f) => f.id));
+  await storage.setItem("traffic_notified", JSON.stringify(seen));
+}
+
+let running: Promise<void> | null = null;
+// Tout remettre à jour. `view` : le tableau de bord déjà chargé par l'appli (sinon on le demande au serveur).
+export function syncAll(view?: DashboardView | null) {
+  if (running) return running;
+  running = (async () => {
+    try {
+      const id = await ensureDeviceId();
+      const dev = await cachedDevice();
+      let v = view ?? null;
+      // le tableau de bord que l'appli vient de charger, s'il a moins de 2 min (évite une requête de plus)
+      const recent = queryClient
+        .getQueryCache()
+        .findAll({ queryKey: ["dashboard"] })
+        .sort((x: { state: { dataUpdatedAt: number } }, y: { state: { dataUpdatedAt: number } }) => y.state.dataUpdatedAt - x.state.dataUpdatedAt)[0];
+      if (!v && recent?.state.data && Date.now() - recent.state.dataUpdatedAt < 120000) v = recent.state.data as DashboardView;
+      if (!v && dev) v = await api<DashboardView>(`/dashboard/${id}?profile=${dev.active_profile ?? "home"}`).catch(() => null);
+      await syncAgenda().catch(() => undefined);
+      if (dev) await scheduleBirthdays(dev.birthdays ?? []).catch(() => undefined);
+      await morningTraffic(dev, v).catch(() => undefined);
+      if (v) await refreshWidget(v).catch(() => undefined);
+    } finally {
+      running = null;
+    }
+  })();
+  return running;
+}
+
+if (Platform.OS !== "web") {
+  try {
+    TaskManager.defineTask(TASK, async () => {
+      try {
+        await syncAll();
+        return BackgroundTask.BackgroundTaskResult.Success;
+      } catch {
+        return BackgroundTask.BackgroundTaskResult.Failed;
+      }
+    });
+  } catch {}
+}
+
+export async function registerBackground() {
+  if (Platform.OS === "web") return;
+  try {
+    const status = await BackgroundTask.getStatusAsync();
+    if (status !== BackgroundTask.BackgroundTaskStatus.Available) return;
+    if (!(await TaskManager.isTaskRegisteredAsync(TASK))) await BackgroundTask.registerTaskAsync(TASK, { minimumInterval: 15 });
+  } catch {}
+}

@@ -5,6 +5,8 @@
 
 const int PX = 40, PY = 30, GAP = 40, BANNER_H = 48;
 void drawBigTime(int hour, int minute, int cx, int y, int dw, int dh, int t);  // clock_alarm.h
+void drawPairing();  // metro_display.ino
+void drawAway();
 void centerText(int cx, int y, const String& s, const uint8_t* font);
 float ROW_F[4] = {0.25, 0.25, 0.25, 0.25};  // fixé par drawWidgets() selon la disposition
 int gridH = H - 2 * PY;
@@ -517,6 +519,38 @@ void drawVelibW(JsonObject st, Fmt f, int x, int y, int w, int h) {
   tileDetail(t, f, x, y, w, h, String("dont ") + eb + (eb > 1 ? " électriques" : " électrique"));
 }
 
+// Agenda : les prochains rendez-vous (lus dans l'agenda du téléphone)
+void drawAgendaW(JsonObject d, Fmt f, int x, int y, int w, int h) {
+  JsonArray ev = d["events"];
+  if (f == F_STRIP) {
+    if (!ev.size()) return;  // rien de prévu : rien à dire
+    JsonObject e = ev[0];
+    String when = String((const char*)(e["day"] | "")) + (e["day"] == "" ? "" : " ") + (const char*)(e["time"] | "");
+    when.trim();
+    int ww = when.length() ? textWidth(when.c_str(), u8g2_font_helvB24_tf) + 14 : 0;
+    if (ww) text(x, stripBase(y, h), when.c_str(), u8g2_font_helvB24_tf);
+    line(x + ww, stripBase(y, h), w - ww, String((const char*)(e["title"] | "")), u8g2_font_helvR18_tf);
+    return;
+  }
+  Tile t = tileOf(f, h);
+  tileLabel(t, x, y, w, "Agenda");
+  if (!ev.size()) { line(x, y + t.value - 8, w, "Rien de prévu", f == F_SMALL ? u8g2_font_helvB18_tf : u8g2_font_helvB24_tf); return; }
+  JsonObject e0 = ev[0];
+  String t0 = String((const char*)(e0["time"] | ""));
+  String d0 = String((const char*)(e0["day"] | ""));
+  if (t0.length()) tileValue(t, x, y, t0, d0.length() ? d0.c_str() : "");
+  else line(x, y + t.value - 8, w, d0.length() ? d0 : String("Aujourd'hui"), u8g2_font_helvB24_tf);
+  tileDetail(t, f, x, y, w, h, String((const char*)(e0["title"] | "")));
+  // haute ou grande case : les rendez-vous suivants, une ligne chacun
+  int k = 1;
+  for (size_t i = 1; i < ev.size() && f != F_SMALL && f != F_WIDE; i++, k++) {
+    JsonObject e = ev[i];
+    String when = String((const char*)(e["day"] | "")) + " " + (const char*)(e["time"] | "");
+    when.trim();
+    tileDetail(t, f, x, y, w, h, when + "  ·  " + (const char*)(e["title"] | ""), k);
+  }
+}
+
 void drawTextW(JsonObject d, Fmt f, int x, int y, int w, int h) {
   String s = d["text"] | "";
   if (f == F_STRIP) { line(x, stripBase(y, h), w, s, u8g2_font_helvB24_tf); return; }
@@ -555,6 +589,7 @@ void drawWidget(JsonObject wd, bool footer) {
   else if (type == "alerts") drawAlertsW(d, f, x, y, w, h);
   else if (type == "velib") drawVelibW(d["station"], f, x, y, w, h);
   else if (type == "text") drawTextW(d, f, x, y, w, h);
+  else if (type == "agenda") drawAgendaW(d, f, x, y, w, h);
   else {  // anciens widgets (station, départ, suivants) : une ligne claire
     String s = type == "station" ? String((const char*)(d["station"] | ""))
              : type == "leave" ? leaveText(d["minutes"]) : "Puis " + joinTimes(d["times"], "  ·  ");
@@ -599,7 +634,9 @@ void drawMessageOnRule(int y, const String& msg) {
 }
 
 void drawWidgets(JsonDocument& d) {
-  bool msg = messageActive(time(nullptr));
+  // texte posé sur le trait : le message du téléphone, sinon le bandeau du jour (anniversaire, prochain rendez-vous)
+  String ruleText = messageActive(time(nullptr)) ? String(gMsg) : String(gBand);
+  bool msg = ruleText.length() > 0;
   JsonObject a = d["alert_banner"];
   bool alert = !a.isNull();
   JsonArray ws = d["widgets"];
@@ -624,7 +661,7 @@ void drawWidgets(JsonDocument& d) {
   int ruleY = footer ? rowTop(3) + 1 : H - PY - BANNER_H / 2 + 6;
   if (alert) drawAlertBand(ruleY, a);
   else if ((footer && !footEmpty) || msg) display.fillRect(PX, ruleY, W - 2 * PX, 2, INK);
-  if (msg) drawMessageOnRule(alert ? ruleY - 32 : ruleY, String(gMsg));
+  if (msg) drawMessageOnRule(alert ? ruleY - 32 : ruleY, ruleText);
 }
 
 // Mode nuit doux : grande heure + météo de demain

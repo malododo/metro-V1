@@ -175,18 +175,42 @@ int nextAlarmIndex(time_t now) {
   return w;
 }
 
-// ------------------------------------------------------------------ bouton : 0 rien, 1 appui court, 2 appui long (≥ 1,2 s)
+// ------------------------------------------------------------------ bouton
+// Court : Transport <-> Horloge · Long (1,2 s) : cadran suivant · Double : Domicile <-> Travail
+// Triple : QR code d'appairage · Très long (4 s) : tout redessiner et resynchroniser. Codes : voir buttonEvent (logic.h).
+uint32_t holdButton() {  // durée d'un appui déjà commencé (ms)
+  uint32_t t0 = millis();
+  while (digitalRead(PIN_BUTTON) == LOW && millis() - t0 < 6000) delay(10);
+  return millis() - t0;
+}
+
+int morePresses(int presses) {  // autres appuis rapprochés après un appui court
+  for (;;) {
+    uint32_t t0 = millis();
+    while (digitalRead(PIN_BUTTON) != LOW && millis() - t0 < 450) delay(10);
+    if (digitalRead(PIN_BUTTON) != LOW) return presses;
+    delay(30);
+    holdButton();
+    presses++;
+    if (presses >= 3) return presses;
+  }
+}
+
 int pollButton() {
   if (PIN_BUTTON < 0 || digitalRead(PIN_BUTTON) != LOW) return 0;
-  uint32_t t0 = millis();
   delay(30);  // anti-rebond
   if (digitalRead(PIN_BUTTON) != LOW) return 0;
-  while (digitalRead(PIN_BUTTON) == LOW && millis() - t0 < 1200) delay(10);
-  if (digitalRead(PIN_BUTTON) == LOW) {
-    while (digitalRead(PIN_BUTTON) == LOW) delay(10);
-    return 2;
-  }
-  return 1;
+  uint32_t held = holdButton() + 30;
+  if (held >= 1200) return buttonEvent(1, held);
+  return buttonEvent(morePresses(1), held);
+}
+
+// Réveillé par le bouton (veille profonde) : l'appui a déjà eu lieu, on écoute s'il y en a d'autres
+int pressesAfterWake() {
+  if (PIN_BUTTON < 0) return BTN_SHORT;
+  uint32_t held = digitalRead(PIN_BUTTON) == LOW ? holdButton() : 0;
+  if (held >= 1200) return buttonEvent(1, held);
+  return buttonEvent(morePresses(1), held);
 }
 
 void screenChanged() {
@@ -195,12 +219,27 @@ void screenChanged() {
   lastSignature = "";
 }
 
-// Appui court : Transport <-> Horloge. Appui long en mode Horloge : style d'horloge suivant.
 void onButton(int ev) {
-  if (ev == 1) nextScreen(gMode, gStyle);
-  else if (ev == 2) {
+  if (ev == BTN_SHORT) nextScreen(gMode, gStyle);
+  else if (ev == BTN_LONG) {
     if (gMode != MODE_CLOCK) return;
     gStyle = nextClockStyle(gStyle);
+  } else if (ev == BTN_DOUBLE) {  // Domicile <-> Travail : le serveur bascule à la prochaine synchro (tout de suite)
+    gProfilePending = true;
+    gForceFull = true;
+    lastSignature = "";
+    return;
+  } else if (ev == BTN_TRIPLE) {  // QR code pour ajouter un téléphone
+    gQrUntil = time(nullptr) + 180;
+    gForceFull = true;
+    lastSignature = "";
+    return;
+  } else if (ev == BTN_VERYLONG) {  // tout redessiner, tout recharger
+    gLastSync = 0;
+    gHaveDoc = false;
+    gForceFull = true;
+    lastSignature = "";
+    return;
   }
   screenChanged();
 }
@@ -322,8 +361,8 @@ String alarmLine(time_t now) {
 bool messageActive(time_t now) { return gMsg[0] && gMsgUntil > now; }
 
 void drawMessagePill(int x, int y, int maxW) {
-  if (!messageActive(time(nullptr))) return;
-  String t = gMsg;
+  String t = messageActive(time(nullptr)) ? String(gMsg) : String(gBand);  // message, sinon anniversaire / rendez-vous
+  if (!t.length()) return;
   u8g2.setFont(u8g2_font_helvB14_tf);
   while (t.length() > 1 && u8g2.getUTF8Width(t.c_str()) > maxW - 28) popUtf8(t);
   int w = u8g2.getUTF8Width(t.c_str()) + 28;
@@ -339,6 +378,7 @@ void drawMessagePill(int x, int y, int maxW) {
 String infoLine(time_t now, const struct tm& lt) {
   String out = gClockOpts.date ? dateLong(lt) : String("");
   if (gClockOpts.weather && gWxValid) out += (out.length() ? "  ·  " : "") + String(gWxNow) + "°";
+  if (gClockOpts.sun && gSunValid) out += (out.length() ? "  ·  " : "") + String("Soleil ") + gSunRise + " · " + gSunSet;
   return out;
 }
 
@@ -506,6 +546,23 @@ void drawGridClock(time_t, const struct tm& lt) {
     }
 }
 
+// Lune : disque, partie éclairée selon la phase (0 nouvelle … 4 pleine … 7)
+void drawMoon(int cx, int cy, int r, int phase) {
+  display.fillCircle(cx, cy, r, INK);
+  display.fillCircle(cx, cy, r - 2, PAPER);
+  if (phase == 4) return;                     // pleine lune : disque clair cerclé
+  if (phase == 0) { display.fillCircle(cx, cy, r, INK); return; }
+  float k = cosf(phase * 3.14159f / 4);       // 1 → -1 : forme du terminateur
+  bool waxing = phase < 4;
+  for (int dy = -r + 2; dy <= r - 2; dy++) {
+    int half = (int)sqrtf((float)(r - 2) * (r - 2) - dy * dy);
+    int edge = (int)(half * k);
+    // partie sombre : du bord non éclairé jusqu'au terminateur
+    if (waxing) display.fillRect(cx - half, cy + dy, half + edge + 1 > 0 ? half + edge + 1 : 0, 1, INK);
+    else display.fillRect(cx - edge, cy + dy, half + edge + 1 > 0 ? half + edge + 1 : 0, 1, INK);
+  }
+}
+
 // ------------------------------------------------------------------ 6. calendrier : le jour en grand
 void drawCalendarClock(time_t now, const struct tm& lt) {
   centerText(W / 2, 112, DAYS_CAP[mondayFirst(lt)], u8g2_font_helvR24_tf);
@@ -514,6 +571,7 @@ void drawCalendarClock(time_t now, const struct tm& lt) {
   centerText(W / 2, 392, hhmmStr(lt.tm_hour, lt.tm_min), u8g2_font_logisoso42_tf);
   String al = gClockOpts.alarm ? alarmLine(now) : String("");
   if (al.length()) centerText(W / 2, 440, al, u8g2_font_helvR18_tf);
+  if (gClockOpts.moon && gMoon >= 0) drawMoon(W - M - 34, 74, 22, gMoon);  // phase de la lune, discrète, en haut à droite
 }
 
 // ------------------------------------------------------------------ 3. horloge + réveil (horloge de chevet)
@@ -568,6 +626,8 @@ void drawClockScreen(JsonDocument&) {
     drawBatteryCorner();
     return;
   }
+  if (gQrUntil > now) { drawPairing(); return; }
+  if (gAwayUntil > now) { drawAway(); return; }
   struct tm lt;
   localTm(now, gUtcOffset, &lt);
   if (gStyle == STYLE_ANALOG) drawAnalogClock(now, lt);
@@ -591,7 +651,8 @@ void showClock(bool full) {
                gScreenOn + "|" + (gPausedUntil > now) + "|" + (batteryShown(gBatSetting, lv) ? batteryBars(lv) : -1) +
                "|" + gWxValid + gWxMin + gWxMax + gWxNow + "|" + (messageActive(now) ? gMsg : "") + "|" + gClockOpts.dark +
                gClockOpts.date + gClockOpts.weather + gClockOpts.alarm + gClockOpts.ticks + gClockOpts.thin +
-               gClockOpts.numerals + gClockOpts.zero + "|" + gCorner;
+               gClockOpts.numerals + gClockOpts.zero + "|" + gCorner + "|" + gBand + gClockOpts.sun + gClockOpts.moon + gMoon +
+               "|" + (gQrUntil > now) + (gAwayUntil > now);
   if (sig == lastSignature && !full) return;
   lastSignature = sig;
   JsonDocument none;

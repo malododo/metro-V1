@@ -7,6 +7,8 @@
 #include <stdint.h>
 #include <stdio.h>
 #include <time.h>
+#include <string.h>
+#include <stdlib.h>
 
 const int MAX_ALARMS = 4;
 
@@ -223,6 +225,8 @@ struct ClockOpts {
   uint8_t numerals = 0;   // 0 aucun, 1 12·3·6·9, 2 tous (cadran)
   bool thin = false;      // chiffres fins (horloge numérique)
   bool zero = true;       // « 07:05 » plutôt que « 7:05 »
+  bool sun = false;       // lever et coucher du soleil sous l'heure
+  bool moon = true;       // phase de la lune (calendrier)
 };
 
 // ------------------------------------------------------------------ batterie
@@ -280,6 +284,133 @@ inline void formatCountdown(long seconds, char* buf, int n) {
   if (m < 60) snprintf(buf, n, "dans %ld min", m);
   else if (m < 24 * 60) snprintf(buf, n, "dans %ld h %02ld", m / 60, m % 60);
   else snprintf(buf, n, "dans %ld j", m / (24 * 60));
+}
+
+// ------------------------------------------------------------------ minutes recalculées par l'objet
+// Le serveur envoie les heures de passage (secondes depuis 1970) ; entre deux synchros, l'objet recompte lui-même
+// les minutes chaque minute, avec exactement la règle du serveur (transit.summarize_departures) :
+// on saute les rames qu'on ne peut plus attraper à pied, sinon on garde la dernière.
+// Renvoie l'indice de la rame recommandée (-1 : plus aucun passage), minutes et « partir dans ».
+inline int localDeparture(const long* epochs, int n, long now, int walk, bool useWalk, int* minutes, int* leave) {
+  int first = 0;
+  while (first < n && epochs[first] < now - 30) first++;  // passages déjà partis
+  if (first >= n) return -1;
+  int idx = first;
+  auto until = [&](int k) { long d = epochs[k] - now; return d <= 0 ? 0 : (int)(d / 60); };
+  if (useWalk) {
+    idx = n - 1;
+    for (int k = first; k < n; k++)
+      if (until(k) >= walk) { idx = k; break; }
+  }
+  *minutes = until(idx);
+  *leave = useWalk ? (*minutes - walk > 0 ? *minutes - walk : 0) : -1;
+  return idx;
+}
+
+// ------------------------------------------------------------------ boutons : un, deux ou trois appuis
+// presses : appuis courts rapprochés (< 450 ms entre deux) ; heldMs : durée du dernier appui.
+// 1 court, 2 long (≥ 1,2 s), 3 très long (≥ 4 s), 4 double, 5 triple.
+enum : uint8_t { BTN_NONE = 0, BTN_SHORT = 1, BTN_LONG = 2, BTN_VERYLONG = 3, BTN_DOUBLE = 4, BTN_TRIPLE = 5 };
+inline uint8_t buttonEvent(int presses, uint32_t heldMs) {
+  if (presses <= 0) return BTN_NONE;
+  if (presses == 1 && heldMs >= 4000) return BTN_VERYLONG;
+  if (presses == 1 && heldMs >= 1200) return BTN_LONG;
+  if (presses == 2) return BTN_DOUBLE;
+  if (presses >= 3) return BTN_TRIPLE;
+  return BTN_SHORT;
+}
+
+// ------------------------------------------------------------------ QR code (version 2, correction M, mode octet)
+// Assez pour « QUAIDHEURE:ABC123 » (26 caractères au plus). Construction d'après la norme ISO/IEC 18004
+// (même méthode que le générateur de Project Nayuki) : données, Reed-Solomon, motifs fixes, masque 0.
+struct QrCode { static const int N = 25; uint8_t m[N][N]; };  // 1 = module noir
+
+inline uint8_t qrMul(uint8_t a, uint8_t b) {
+  uint8_t r = 0;
+  for (int i = 7; i >= 0; i--) {
+    r = (uint8_t)((r << 1) ^ ((r >> 7) * 0x1D));
+    if ((b >> i) & 1) r ^= a;
+  }
+  return r;
+}
+
+inline bool qrEncode(const char* text, QrCode& q) {
+  const int N = QrCode::N, DATA = 28, ECC = 16;
+  int len = (int)strlen(text);
+  if (len > 26) return false;
+  uint8_t cw[DATA + ECC] = {0};
+  int bit = 0;
+  auto put = [&](uint32_t v, int nbits) {
+    for (int i = nbits - 1; i >= 0; i--, bit++) if ((v >> i) & 1) cw[bit >> 3] |= (uint8_t)(0x80 >> (bit & 7));
+  };
+  put(0x4, 4);                               // mode octet
+  put((uint32_t)len, 8);
+  for (int i = 0; i < len; i++) put((uint8_t)text[i], 8);
+  int room = DATA * 8 - bit;
+  put(0, room < 4 ? room : 4);               // fin
+  if (bit & 7) put(0, 8 - (bit & 7));
+  for (uint8_t pad = 0xEC; bit < DATA * 8; pad ^= 0xEC ^ 0x11) put(pad, 8);
+  // correction d'erreurs (Reed-Solomon, 16 octets)
+  uint8_t gen[ECC] = {0};
+  gen[ECC - 1] = 1;
+  uint8_t root = 1;
+  for (int i = 0; i < ECC; i++) {
+    for (int j = 0; j < ECC; j++) {
+      gen[j] = qrMul(gen[j], root);
+      if (j + 1 < ECC) gen[j] ^= gen[j + 1];
+    }
+    root = qrMul(root, 0x02);
+  }
+  uint8_t* ecc = cw + DATA;
+  for (int i = 0; i < DATA; i++) {
+    uint8_t f = cw[i] ^ ecc[0];
+    for (int j = 0; j < ECC - 1; j++) ecc[j] = ecc[j + 1];
+    ecc[ECC - 1] = 0;
+    for (int j = 0; j < ECC; j++) ecc[j] ^= qrMul(gen[j], f);
+  }
+  // motifs fixes
+  bool fn[N][N] = {};
+  memset(q.m, 0, sizeof(q.m));
+  auto set = [&](int x, int y, bool dark) { q.m[y][x] = dark; fn[y][x] = true; };
+  for (int i = 0; i < N; i++) { set(6, i, i % 2 == 0); set(i, 6, i % 2 == 0); }
+  const int fc[3][2] = {{3, 3}, {N - 4, 3}, {3, N - 4}};
+  for (auto& c : fc)
+    for (int dy = -4; dy <= 4; dy++)
+      for (int dx = -4; dx <= 4; dx++) {
+        int x = c[0] + dx, y = c[1] + dy, d = abs(dx) > abs(dy) ? abs(dx) : abs(dy);
+        if (x >= 0 && x < N && y >= 0 && y < N) set(x, y, d != 2 && d != 4);
+      }
+  for (int dy = -2; dy <= 2; dy++)
+    for (int dx = -2; dx <= 2; dx++) set(18 + dx, 18 + dy, (abs(dx) > abs(dy) ? abs(dx) : abs(dy)) != 1);
+  // informations de format (correction M = 0, masque 0)
+  int data = 0 << 3 | 0, rem = data;
+  for (int i = 0; i < 10; i++) rem = (rem << 1) ^ ((rem >> 9) * 0x537);
+  int fb = ((data << 10) | rem) ^ 0x5412;
+  auto fbit = [&](int i) { return ((fb >> i) & 1) != 0; };
+  for (int i = 0; i <= 5; i++) set(8, i, fbit(i));
+  set(8, 7, fbit(6));
+  set(8, 8, fbit(7));
+  set(7, 8, fbit(8));
+  for (int i = 9; i < 15; i++) set(14 - i, 8, fbit(i));
+  for (int i = 0; i < 8; i++) set(N - 1 - i, 8, fbit(i));
+  for (int i = 8; i < 15; i++) set(8, N - 15 + i, fbit(i));
+  set(8, N - 8, true);
+  // données en zigzag, puis masque 0 ((x + y) pair)
+  int i = 0, total = (DATA + ECC) * 8;
+  for (int right = N - 1; right >= 1; right -= 2) {
+    if (right == 6) right = 5;
+    for (int vert = 0; vert < N; vert++)
+      for (int j = 0; j < 2; j++) {
+        int x = right - j;
+        bool up = ((right + 1) & 2) == 0;
+        int y = up ? N - 1 - vert : vert;
+        if (fn[y][x]) continue;
+        bool dark = i < total && ((cw[i >> 3] >> (7 - (i & 7))) & 1);
+        i++;
+        q.m[y][x] = dark ^ ((x + y) % 2 == 0);
+      }
+  }
+  return true;
 }
 
 #endif

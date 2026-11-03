@@ -301,3 +301,30 @@ class TestPrecip(unittest.TestCase):
         self.assertEqual(t.precip_text([(h0, 80)]), "Pluie en ce moment")
         self.assertEqual(t.precip_text([(h0, 1), (h0 + timedelta(hours=1), 73)]), "Neige vers 15h")
         self.assertIsNone(t.precip_text([(h0, 0), (h0, 3)]))
+
+
+class TestSunMoonBirthdays(unittest.TestCase):
+    def test_sun_times_paris(self):
+        from datetime import date
+        rise, sset = t.sun_times(48.8566, 2.3522, date(2026, 6, 21), ZoneInfo("Europe/Paris"))
+        self.assertEqual((rise.hour, sset.hour), (5, 21))  # ~5:47 et ~21:58
+        rise, sset = t.sun_times(48.8566, 2.3522, date(2026, 12, 21), ZoneInfo("Europe/Paris"))
+        self.assertEqual((rise.hour, sset.hour), (8, 16))  # ~8:42 et ~16:56
+
+    def test_moon_phase_full_and_new(self):
+        P = ZoneInfo("Europe/Paris")
+        self.assertEqual(t.moon_phase(datetime(2024, 1, 25, 18, tzinfo=P))["name"], "Pleine lune")
+        self.assertEqual(t.moon_phase(datetime(2024, 1, 11, 12, tzinfo=P))["name"], "Nouvelle lune")
+
+    def test_birthdays(self):
+        from datetime import date
+        bs = [{"name": "Léa", "day": 3, "month": 11, "year": 1996}, {"name": "Tom", "day": 29, "month": 2}]
+        self.assertEqual(t.birthday_text(t.birthdays_on(bs, date(2026, 11, 3))), "Anniversaire de Léa · 30 ans")
+        self.assertEqual(t.birthday_text(t.birthdays_on(bs, date(2027, 2, 28))), "Anniversaire de Tom")  # année non bissextile
+        self.assertIsNone(t.birthday_text(t.birthdays_on(bs, date(2026, 11, 4))))
+
+    def test_upcoming_events(self):
+        now = 1_800_000_000
+        ev = [{"title": "Passé", "start": now - 7200, "end": now - 3600}, {"title": "B", "start": now + 7200},
+              {"title": "A", "start": now + 600}, {"title": "Loin", "start": now + 3 * 86400}]
+        self.assertEqual([e["title"] for e in t.upcoming_events(ev, now)], ["A", "B"])

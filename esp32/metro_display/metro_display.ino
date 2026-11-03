@@ -35,6 +35,10 @@
 #include <U8g2_for_Adafruit_GFX.h>
 #include <WiFiManager.h>   // bibliothèque "WiFiManager" (tzapu) : portail Wi-Fi sans modifier le code
 #include <Preferences.h>
+#ifndef HOST_HARNESS
+#include <HTTPUpdate.h>    // mise à jour du programme sans câble
+#include <LittleFS.h>      // sur batterie : la dernière réponse du serveur est gardée pendant la veille profonde
+#endif
 #include <sys/time.h>
 #include <time.h>
 #include "driver/rtc_io.h"
@@ -46,7 +50,11 @@
 // « Quai-dheure ». Connectez-y votre téléphone, choisissez votre Wi-Fi et validez.
 // Pour recommencer : maintenez le bouton BOOT pendant 3 s au démarrage.
 const char* DEFAULT_PAIRING_CODE = "{{PAIRING_CODE}}";
-const char* API_BASE       = "{{API_BASE}}";      // ex. https://xxx.emergent.host/api
+const char* DEFAULT_API_BASE = "{{API_BASE}}";    // ex. https://metro-api-xxxx.onrender.com/api
+String API_BASE;                                  // gardée dans la carte : un programme mis à jour à distance la retrouve
+#ifndef FW_VERSION
+#define FW_VERSION 0                              // numéro donné par GitHub (Actions › Programme de l'objet) ; 0 = téléversé à la main
+#endif
 const char* SETUP_AP_NAME  = "Quai-dheure";
 const int   RESET_BUTTON_PIN = 0;                // bouton BOOT de l'ESP32
 char PAIRING_CODE[7] = "";
@@ -55,7 +63,7 @@ const uint32_t REFRESH_SECONDS     = 60;   // mode Transports : fréquence de mi
 const uint32_t LOW_POWER_REFRESH   = 180;  // batterie sous LOW_POWER_LEVEL % : mises à jour espacées pour tenir plus longtemps
 const int      LOW_POWER_LEVEL     = 15;
 const bool     USE_DEEP_SLEEP      = false; // true sur batterie : veille profonde entre deux mises à jour (rafraîchissement complet à chaque réveil)
-const int      FULL_REFRESH_EVERY  = 30;   // en mode secteur : un rafraîchissement complet toutes les N mises à jour (anti-rémanence)
+const int      FULL_REFRESH_EVERY  = 30;   // (ancien réglage, remplacé par « Nettoyage de l'écran » dans l'appli)
 const uint32_t CLOCK_SYNC_SECONDS  = 900;  // mode Horloge : le Wi-Fi n'est utilisé que toutes les 15 min (réglage de l'heure et du réveil)
 const uint32_t ALARM_MAX_SECONDS   = 120;  // durée maximale de la sonnerie
 
@@ -134,7 +142,20 @@ RTC_DATA_ATTR bool     gWxValid = false;         // météo du jour, pour l'horl
 RTC_DATA_ATTR int      gWxMin = 0, gWxMax = 0, gWxNow = 0;
 RTC_DATA_ATTR char     gWxIcon[12] = "sun";
 RTC_DATA_ATTR uint8_t  gCorner = 24;             // rayon des coins arrondis de l'écran (px), réglé dans l'appli
-RTC_DATA_ATTR uint16_t gRefreshSec = 60;         // mode Transport : une mise à jour toutes les 1, 2 ou 5 min
+RTC_DATA_ATTR uint16_t gRefreshSec = 60;         // mode Transport : connexion au serveur toutes les 1, 2 ou 5 min
+RTC_DATA_ATTR uint16_t gCleanMin = 60;           // rafraîchissement complet (anti-traces) toutes les N minutes
+RTC_DATA_ATTR time_t   gLastFull = 0;
+RTC_DATA_ATTR char     gBand[96] = "";           // bandeau du jour : anniversaire ou prochain rendez-vous
+RTC_DATA_ATTR time_t   gAwayUntil = 0;           // mode absence
+RTC_DATA_ATTR char     gAwayText[64] = "";
+RTC_DATA_ATTR time_t   gQrUntil = 0;             // QR code d'appairage affiché jusqu'à…
+RTC_DATA_ATTR bool     gProfilePending = false;  // double appui : Domicile <-> Travail, à envoyer au serveur
+RTC_DATA_ATTR bool     gSunValid = false;        // lever / coucher du soleil, phase de lune (horloges)
+RTC_DATA_ATTR char     gSunRise[6] = "", gSunSet[6] = "";
+RTC_DATA_ATTR int8_t   gMoon = -1;
+JsonDocument gLastDoc;                           // dernière réponse du serveur : les minutes sont recalculées dessus
+bool gHaveDoc = false;
+String gUpdatePath = "";                         // mise à jour du programme demandée (chemin sur le serveur)
 AlarmCfg gAlarms[MAX_ALARMS];                    // réveils, enregistrés dans la mémoire de la carte
 int gAlarmCount = 0;
 int gRingIdx = 0;                                // réveil en train de sonner
@@ -205,8 +226,13 @@ void drawDisplay(JsonDocument& d) {
   setColors(d["dark"] | false);  // fond noir en mode Transport (réglage de l'appli)
   display.fillScreen(PAPER);
   const char* state = d["state"] | "ok";
-  if (strcmp(state, "not_configured") == 0) {
-    drawMessage("Quai d'heure", "Ouvrez l'app Quai d'heure pour choisir votre station.");
+  time_t now = time(nullptr);
+  if (gQrUntil > now) {
+    drawPairing();
+  } else if (gAwayUntil > now) {
+    drawAway();
+  } else if (strcmp(state, "not_configured") == 0) {
+    drawPairing();
   } else if (!(d["screen_on"] | true)) {
     if (d["paused"] | false) text(M, H - M, pauseLine(time(nullptr)).c_str(), u8g2_font_helvR14_tf);  // pause rapide
     else if (!d["night"].isNull()) drawNight(d["night"]);                                              // mode nuit doux
@@ -217,6 +243,33 @@ void drawDisplay(JsonDocument& d) {
     drawMessage("Quai d'heure", "Rien à afficher : activez au moins une information dans l'app.");
   }
   drawBatteryCorner();
+}
+
+// ------------------------------------------------------------------ appairage par QR code, absence
+// QR code « QUAIDHEURE:ABC123 » : dans l'appli, Réglages › Famille › Scanner l'écran.
+void drawQr(const char* txt, int x, int y, int scale) {
+  QrCode q;
+  if (!qrEncode(txt, q)) return;
+  display.fillRect(x - 4 * scale, y - 4 * scale, (QrCode::N + 8) * scale, (QrCode::N + 8) * scale, GxEPD_WHITE);  // marge blanche
+  for (int r = 0; r < QrCode::N; r++)
+    for (int c = 0; c < QrCode::N; c++)
+      if (q.m[r][c]) display.fillRect(x + c * scale, y + r * scale, scale, scale, GxEPD_BLACK);
+}
+
+void drawPairing() {
+  setColors(false);
+  display.fillScreen(PAPER);
+  String payload = String("QUAIDHEURE:") + PAIRING_CODE;
+  drawQr(payload.c_str(), 96, 103, 11);               // 275 px, à gauche
+  text(460, 170, "Quai d'heure", u8g2_font_helvB24_tf);
+  text(460, 214, "Scannez avec l'appli", u8g2_font_helvR18_tf);
+  text(460, 244, "Réglages > Famille", u8g2_font_helvR18_tf);
+  text(460, 318, PAIRING_CODE, u8g2_font_logisoso42_tf);
+}
+
+void drawAway() {
+  centerText(W / 2, 226, "Bon voyage", u8g2_font_helvB24_tf);
+  centerText(W / 2, 270, String(gAwayText), u8g2_font_helvR18_tf);
 }
 
 // ------------------------------------------------------------------ réseau
@@ -270,7 +323,7 @@ int syncServer(JsonDocument& doc) {
   WiFiClientSecure client;
   client.setInsecure();  // simplification : pas de vérification du certificat
   HTTPClient http;
-  String url = String(API_BASE) + "/device/" + PAIRING_CODE + "/sync";
+  String url = API_BASE + "/device/" + PAIRING_CODE + "/sync";
   if (!http.begin(client, url)) return -1;
   http.setTimeout(10000);
   http.addHeader("Content-Type", "application/json");
@@ -280,6 +333,8 @@ int syncServer(JsonDocument& doc) {
   if (gModePending)
     body += String(",\"display_mode\":\"") + (gMode == MODE_CLOCK ? "clock" : "transport") +
             "\",\"clock_style\":\"" + styleName(gStyle) + "\"";
+  if (gProfilePending) body += ",\"toggle_profile\":true";
+  body += String(",\"firmware\":") + FW_VERSION;
   body += "}";
   int code = http.POST(body);
   if (code == 200 && deserializeJson(doc, http.getString())) code = -2;
@@ -327,6 +382,8 @@ void applyServerState(JsonDocument& d) {
     const char* nu = co["numerals"] | "none";
     gClockOpts.numerals = nu[0] == 'q' ? 1 : (nu[0] == 'a' ? 2 : 0);
     gClockOpts.zero = co["leading_zero"] | true;
+    gClockOpts.sun = co["show_sun"] | false;
+    gClockOpts.moon = co["show_moon"] | true;
   }
   int left = d["pause_minutes_left"] | 0;
   gPausedUntil = (d["paused"] | false) && left > 0 ? time(nullptr) + (time_t)left * 60 : 0;
@@ -337,7 +394,22 @@ void applyServerState(JsonDocument& d) {
     gCorner = (uint8_t)(c < 0 ? 0 : (c > 60 ? 60 : c));
     int rs = scr["refresh"] | 60;
     gRefreshSec = (uint16_t)(rs < 60 ? 60 : (rs > 600 ? 600 : rs));
+    int cl = scr["clean"] | 60;
+    gCleanMin = (uint16_t)(cl < 15 ? 15 : (cl > 240 ? 240 : cl));
   }
+  gModePending = false;
+  gProfilePending = false;
+  strlcpy(gBand, d["day_band"] | "", sizeof(gBand));
+  JsonObject aw = d["away"];
+  gAwayUntil = aw.isNull() ? 0 : (time_t)(aw["until"] | 0L);
+  strlcpy(gAwayText, aw.isNull() ? "" : (aw["text"] | ""), sizeof(gAwayText));
+  if (!d["qr"].isNull()) { if (gQrUntil < time(nullptr)) gQrUntil = time(nullptr) + 180; }
+  JsonObject sun = d["sun"];
+  gSunValid = !sun.isNull();
+  if (gSunValid) { strlcpy(gSunRise, sun["rise"] | "", sizeof(gSunRise)); strlcpy(gSunSet, sun["set"] | "", sizeof(gSunSet)); }
+  gMoon = d["moon"].isNull() ? -1 : (int8_t)(d["moon"]["index"] | -1);
+  JsonObject up = d["update"];
+  gUpdatePath = up.isNull() ? String("") : String((const char*)(up["path"] | ""));
 
   JsonObject wx = d["weather"];  // envoyée avec l'horloge + réveil
   if (!wx.isNull() && !wx["day"].isNull()) {
@@ -351,7 +423,6 @@ void applyServerState(JsonDocument& d) {
   // Écran : la réponse tient déjà compte d'un changement fait avec le bouton (envoyé dans la requête)
   uint8_t m = strcmp(d["display_mode"] | "transport", "clock") == 0 ? MODE_CLOCK : MODE_TRANSPORT;
   uint8_t st = styleFromName(d["clock_style"] | "digital");
-  gModePending = false;
   if (m != gMode || (m == MODE_CLOCK && st != gStyle)) {
     gForceFull = true;
     lastSignature = "";
@@ -412,7 +483,80 @@ String transportSignature(JsonDocument& d) {
   sig += batteryShown(gBatSetting, lv) ? batteryBars(lv) : -1;
   sig += String("|") + gCorner;
   sig += messageActive(time(nullptr)) ? gMsg : "";
+  sig += String("|") + gBand + "|" + (gAwayUntil > time(nullptr)) + (gQrUntil > time(nullptr));
   return sig;
+}
+
+// ------------------------------------------------------------------ mise à jour du programme sans câble
+// Demandée dans l'appli (Réglages › Objet › Mettre à jour) : l'objet télécharge le programme compilé par GitHub.
+#ifdef HOST_HARNESS
+bool g_ota_called = false;
+void runUpdate() { g_ota_called = true; gUpdatePath = ""; }
+#else
+void runUpdate() {
+  showMessage("Mise à jour…", "Ne débranchez pas l'objet : il redémarre tout seul.", true);
+  WiFiClientSecure client;
+  client.setInsecure();
+  httpUpdate.rebootOnUpdate(true);
+  t_httpUpdate_return r = httpUpdate.update(client, API_BASE + gUpdatePath);
+  gUpdatePath = "";
+  if (r != HTTP_UPDATE_OK) showMessage("Mise à jour impossible", "Nouvel essai à la prochaine demande.", true);
+}
+#endif
+
+// Sur batterie (veille profonde), la mémoire vive s'efface : la dernière réponse est gardée dans la carte.
+// Une écriture par synchro (toutes les 1 à 5 min), lue à chaque réveil pour recompter les minutes sans Wi-Fi.
+void saveLastDoc() {
+#ifndef HOST_HARNESS
+  if (!USE_DEEP_SLEEP || !LittleFS.begin(true)) return;
+  File f = LittleFS.open("/last.json", "w");
+  if (f) { serializeJson(gLastDoc, f); f.close(); }
+#endif
+}
+
+void loadLastDoc() {
+#ifndef HOST_HARNESS
+  if (!USE_DEEP_SLEEP || !LittleFS.begin(true) || !LittleFS.exists("/last.json")) return;
+  File f = LittleFS.open("/last.json", "r");
+  if (f && !deserializeJson(gLastDoc, f)) gHaveDoc = true;
+  if (f) f.close();
+#endif
+}
+
+// Minutes recalculées sur la dernière réponse du serveur (heures de passage + temps de marche)
+void refreshEntry(JsonObject e, time_t now) {
+  JsonArray ep = e["epochs"];
+  if (ep.isNull() || ep.size() == 0) return;
+  long t[10];
+  int n = 0;
+  for (JsonVariant v : ep) { if (n < 10) t[n++] = (long)(v | 0L); }
+  int minutes = 0, leave = -1;
+  int idx = localDeparture(t, n, (long)now, e["walk"] | 0, e["use_walk"] | false, &minutes, &leave);
+  if (idx < 0) { e["state"] = "no_service"; e["minutes"] = nullptr; return; }
+  char buf[8];
+  struct tm lt;
+  localTm((time_t)t[idx], gUtcOffset, &lt);
+  snprintf(buf, sizeof(buf), "%d:%02d", lt.tm_hour, lt.tm_min);
+  e["minutes"] = minutes;
+  e["time"] = String(buf);
+  if (leave >= 0 && !e["leave"].isNull()) e["leave"] = leave;
+  int keep = e["following"].size();  // même nombre de passages suivants qu'envoyé par le serveur
+  if (keep > 0) {
+    JsonArray f = e["following"].to<JsonArray>();
+    for (int k = idx + 1; k < n && k <= idx + keep; k++) {
+      localTm((time_t)t[k], gUtcOffset, &lt);
+      snprintf(buf, sizeof(buf), "%d:%02d", lt.tm_hour, lt.tm_min);
+      f.add(String(buf));
+    }
+  }
+}
+
+void refreshDepartures(JsonDocument& d, time_t now) {
+  for (JsonVariant w : d["widgets"].as<JsonArray>()) {
+    String type = w["type"] | "";
+    if (type == "transit") for (JsonVariant e : w["data"]["entries"].as<JsonArray>()) refreshEntry(e, now);
+    else if (type == "next") refreshEntry(w["data"], now);
+  }
 }
 
 // Sans réseau : l'horloge continue avec l'heure interne ; sinon un message
@@ -433,27 +577,34 @@ void updateOnce(bool full) {
     gForceFull = false;
     full = false;
   }
-  // Les horloges n'ont besoin du réseau que toutes les CLOCK_SYNC_SECONDS (heure, réveil, météo).
-  bool needNet = gMode == MODE_TRANSPORT || gModePending || !timeIsValid(now) ||
-                 (now - gLastSync) > (time_t)CLOCK_SYNC_SECONDS ||
+  // Le réseau seulement quand il le faut : les horloges toutes les CLOCK_SYNC_SECONDS, les transports selon le réglage
+  // de l'appli (1, 2 ou 5 min). Entre deux, l'objet recompte lui-même les minutes à partir des heures de passage.
+  bool transportDue = gMode == MODE_TRANSPORT && (!gHaveDoc || (now - gLastSync) >= (time_t)gRefreshSec - 5);
+  bool needNet = transportDue || gModePending || gProfilePending || !timeIsValid(now) ||
+                 (gMode == MODE_CLOCK && (now - gLastSync) > (time_t)CLOCK_SYNC_SECONDS) ||
                  (gNextSwitch > 0 && now >= gNextSwitch) ||           // « écran selon l'heure »
                  (gMsgUntil > 0 && now >= gMsgUntil);                 // fin du message
-  if (!needNet) return;
-  if (!connectWifi()) {
-    offlineFallback(full, "Pas de Wi-Fi", "Vérifiez votre réseau. Nouvel essai dans 1 min.");
-    return;
+  bool stale = gHaveDoc && gMode == MODE_TRANSPORT && (now - gLastSync) < 20 * 60;  // réponse récente : utilisable sans réseau
+  if (needNet) {
+    int code = -1;
+    if (connectWifi()) code = syncServer(gLastDoc);
+    if (code == 404) {
+      gHaveDoc = false;
+      showMessage("Code inconnu", "Ouvrez l'app Quai d'heure pour vérifier le code d'appairage.", full);
+      return;
+    }
+    if (code == 200) {
+      gHaveDoc = true;
+      applyServerState(gLastDoc);
+      saveLastDoc();
+      if (gUpdatePath.length()) runUpdate();  // mise à jour demandée dans l'appli
+    } else if (!stale) {
+      gHaveDoc = false;
+      offlineFallback(full, code == -1 ? "Pas de Wi-Fi" : "Serveur injoignable", "Nouvel essai dans 1 min.");
+      return;
+    }
+    // sans réseau mais avec une réponse récente : on continue avec elle (les minutes restent justes)
   }
-  JsonDocument doc;
-  int code = syncServer(doc);
-  if (code == 404) {
-    showMessage("Code inconnu", "Ouvrez l'app Quai d'heure pour vérifier le code d'appairage.", full);
-    return;
-  }
-  if (code != 200) {
-    offlineFallback(full, "Serveur injoignable", "Nouvel essai dans 1 min.");
-    return;
-  }
-  applyServerState(doc);
 
   bool f = full || gForceFull;
   gForceFull = false;
@@ -461,22 +612,23 @@ void updateOnce(bool full) {
     showClock(f);
     return;
   }
-  String sig = transportSignature(doc);
+  if (!gHaveDoc) return;
+  refreshDepartures(gLastDoc, now);
+  String sig = transportSignature(gLastDoc);
   if (sig == lastSignature && !f) return;  // rien n'a changé : on n'use pas l'écran
   lastSignature = sig;
-  render(f, drawDisplay, doc);
+  render(f, drawDisplay, gLastDoc);
 }
 
 // Secondes avant la prochaine mise à jour : les horloges se calent sur le début de chaque minute
 uint32_t cycleSeconds() {
   time_t now = time(nullptr);
   uint32_t secs;
-  if (gMode == MODE_CLOCK && timeIsValid(now)) secs = secondsToNextMinute(now) + 1;
-  else {
-    int lv = batteryLevel();
-    secs = gRefreshSec >= REFRESH_SECONDS ? gRefreshSec : REFRESH_SECONDS;                // réglage de l'appli
-    if (lv >= 0 && lv < LOW_POWER_LEVEL && secs < LOW_POWER_REFRESH) secs = LOW_POWER_REFRESH;  // batterie faible
-  }
+  if (timeIsValid(now)) secs = secondsToNextMinute(now) + 1;  // les minutes changent au début de chaque minute
+  else secs = REFRESH_SECONDS;
+  int lv = batteryLevel();
+  if (gMode == MODE_TRANSPORT && lv >= 0 && lv < LOW_POWER_LEVEL && secs < LOW_POWER_REFRESH) secs = LOW_POWER_REFRESH;  // batterie faible
+  if (gAwayUntil > now) secs = (uint32_t)(gAwayUntil - now < 3600 ? gAwayUntil - now + 1 : 3600);  // absence : rien à afficher
   if (gNextSwitch > now && (uint32_t)(gNextSwitch - now) < secs) secs = (uint32_t)(gNextSwitch - now) + 1;  // changement d'écran prévu
   return secs;
 }
@@ -510,13 +662,25 @@ void sleepCycle() {
 void setup() {
   Serial.begin(115200);
   prefs.begin("metro", false);
-  String saved = prefs.getString("code", DEFAULT_PAIRING_CODE);
+  // code d'appairage : celui saisi dans le portail Wi-Fi, sinon celui écrit dans le programme (gardé pour les mises à jour)
+  String saved = prefs.getString("code", "");
+  if (DEFAULT_PAIRING_CODE[0] != '{' && saved != DEFAULT_PAIRING_CODE) {  // programme téléchargé pour ce code : il l'emporte
+    saved = DEFAULT_PAIRING_CODE;
+    prefs.putString("code", saved);
+  }
   saved.toCharArray(PAIRING_CODE, sizeof(PAIRING_CODE));
+  // programme téléchargé depuis l'appli : l'adresse y est écrite ; programme mis à jour à distance : on reprend celle gardée
+  if (DEFAULT_API_BASE[0] != '{') {
+    API_BASE = DEFAULT_API_BASE;
+    if (prefs.getString("api", "") != API_BASE) prefs.putString("api", API_BASE);
+  } else {
+    API_BASE = prefs.getString("api", "");
+  }
   loadAlarms();
 
   if (PIN_BUTTON >= 0) pinMode(PIN_BUTTON, INPUT_PULLUP);
   buzzerBegin();
-  if (esp_sleep_get_wakeup_cause() == ESP_SLEEP_WAKEUP_EXT0) onButton(1);  // réveillé par le bouton : écran suivant
+  if (esp_sleep_get_wakeup_cause() == ESP_SLEEP_WAKEUP_EXT0) onButton(pressesAfterWake());  // réveillé par le bouton
 
   // Bouton BOOT maintenu 3 s au démarrage : efface le Wi-Fi enregistré
   pinMode(RESET_BUTTON_PIN, INPUT_PULLUP);
@@ -536,6 +700,7 @@ void setup() {
   u8g2.setBackgroundColor(PAPER);
 
   if (USE_DEEP_SLEEP) {
+    loadLastDoc();
     gBootCount++;
     updateOnce(true);
     sleepCycle();
@@ -543,7 +708,9 @@ void setup() {
 }
 
 void loop() {
-  bool full = (updateCount % FULL_REFRESH_EVERY) == 0;
+  time_t now = time(nullptr);
+  bool full = updateCount == 0 || (timeIsValid(now) && now - gLastFull >= (time_t)gCleanMin * 60);  // nettoyage anti-traces
+  if (full) gLastFull = now;
   updateOnce(full);
   updateCount++;
   idleWait(cycleSeconds());  // surveille le bouton et le réveil pendant l'attente

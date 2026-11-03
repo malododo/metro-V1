@@ -3,8 +3,11 @@ import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import { Pressable, Share, Text, TextInput, View } from "react-native";
 
-import { addMember, joinDevice, Member, removeMember, useDevice } from "@/src/api";
+import { addMember, isPinError, joinDevice, Member, removeMember, updateDevice, useDevice } from "@/src/api";
 import { Group, Row, SubPage, TINT, useGrouped } from "@/src/components/IosList";
+import { PinPad } from "@/src/components/PinPad";
+import { QrScanner } from "@/src/components/QrScanner";
+import { Sheet } from "@/src/components/Sheet";
 import { storage } from "@/src/utils/storage";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
 
@@ -19,6 +22,10 @@ export default function FamilySettings() {
   const [name, setName] = useState("");
   const [joinCode, setJoinCode] = useState("");
   const [msg, setMsg] = useState<string | null>(null);
+  const [scan, setScan] = useState(false);
+  const [needPin, setNeedPin] = useState<string | null>(null); // code de l'objet protégé par un PIN
+  const [pinErr, setPinErr] = useState<string | null>(null);
+  const [qrSent, setQrSent] = useState(false);
   useEffect(() => {
     storage.getItem("member_name", "").then((v: unknown) => typeof v === "string" && setName(v)).catch(() => undefined);
   }, []);
@@ -29,16 +36,25 @@ export default function FamilySettings() {
     await addMember(n).catch(() => undefined);
     await Share.share({ message: `Rejoins notre écran Quai d’heure : app Quai d’heure › Réglages › Partager avec la famille, puis saisis le code ${code}.` }).catch(() => undefined);
   };
-  const join = async () => {
+  const join = async (code = joinCode, pin = "") => {
     setMsg(null);
     try {
       const n = name.trim() || "Moi";
       await storage.setItem("member_name", n);
-      await joinDevice(joinCode, n);
+      await joinDevice(code, n, pin);
       setJoinCode("");
-      router.replace("/dashboard");
-    } catch {
+      setNeedPin(null);
+      router.replace("/");
+      return true;
+    } catch (e) {
+      if (isPinError(e)) {
+        if ((e as any).locked) setPinErr("Trop d’essais. Réessayez dans 10 minutes.");
+        else if (pin) setPinErr("Code incorrect");
+        setNeedPin(code);
+        return false;
+      }
       setMsg("Code introuvable. Vérifiez les 6 caractères.");
+      return false;
     }
   };
 
@@ -68,7 +84,24 @@ export default function FamilySettings() {
         <Row testID="family-share-button" icon="share" tint={TINT.blue} label="Inviter quelqu’un" value={code} onPress={invite} />
       </Group>
 
-      <Group title="Rejoindre l’objet d’un proche" footer={msg ?? "Rejoindre un objet remplace celui de ce téléphone."}>
+      <Group footer="Le QR code reste 3 minutes sur l’écran de l’objet. Trois appuis sur son bouton l’affichent aussi.">
+        <Row
+          testID="family-show-qr"
+          icon="qr-code"
+          tint={TINT.purple}
+          label="Afficher le QR code sur l’objet"
+          value={qrSent ? "Affiché" : undefined}
+          chevron={false}
+          onPress={() => {
+            updateDevice({ show_qr: true }).catch(() => undefined);
+            setQrSent(true);
+            setTimeout(() => setQrSent(false), 180000);
+          }}
+        />
+      </Group>
+
+      <Group title="Rejoindre l’écran d’un proche" footer={msg ?? "L’écran rejoint s’ajoute à « Mes écrans » : vous passez de l’un à l’autre dans Réglages."}>
+        <Row testID="family-scan" icon="scan-qr-code" tint={TINT.blue} label="Scanner son QR code" onPress={() => setScan(true)} />
         <View style={s.inputRow}>
           <TextInput
             testID="family-join-input"
@@ -79,11 +112,24 @@ export default function FamilySettings() {
             autoCapitalize="characters"
             style={[s.input, { backgroundColor: g.page }]}
           />
-          <Pressable testID="family-join-button" onPress={join} disabled={joinCode.length !== 6} style={[s.go, joinCode.length !== 6 && { opacity: 0.4 }]}>
+          <Pressable testID="family-join-button" onPress={() => join()} disabled={joinCode.length !== 6} style={[s.go, joinCode.length !== 6 && { opacity: 0.4 }]}>
             <Text style={s.goText}>Rejoindre</Text>
           </Pressable>
         </View>
       </Group>
+      <QrScanner
+        visible={scan}
+        onClose={() => setScan(false)}
+        onCode={(code) => {
+          setScan(false);
+          join(code);
+        }}
+      />
+      <Sheet visible={!!needPin} title="" onClose={() => { setNeedPin(null); setPinErr(null); }} testID="family-pin-sheet">
+        <View style={{ paddingBottom: 12 }}>
+          <PinPad title="Code de l’écran" sub="Cet écran est protégé par un code à 4 chiffres." error={pinErr} onDone={(pin) => join(needPin ?? "", pin)} />
+        </View>
+      </Sheet>
     </SubPage>
   );
 }

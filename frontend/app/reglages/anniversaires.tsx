@@ -1,0 +1,288 @@
+// Réglages › Anniversaires : la liste triée par date à venir, l'ajout en deux gestes (ou depuis les contacts),
+// et comment l'objet l'affiche le jour venu (au réveil, toute la journée, ou jamais).
+import Lucide from "@react-native-vector-icons/lucide";
+import { useEffect, useMemo, useState } from "react";
+import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
+
+import { Birthday, BirthdayDisplay } from "@/src/api";
+import {
+  ageAt,
+  ContactBirthday,
+  contactBirthdays,
+  dateLabel,
+  DAYS_IN_MONTH,
+  daysUntil,
+  MONTHS_SHORT,
+  newBirthdayId,
+  nextOccurrence,
+  scheduleBirthdays,
+  sortByNext,
+  whenLabel,
+} from "@/src/birthdays";
+import { CheckRow, Group, Row, SubPage, TINT, ToggleRow, useGrouped } from "@/src/components/IosList";
+import { Initials, Sheet } from "@/src/components/Sheet";
+import { PrimaryButton } from "@/src/components/ui";
+import { askNotifications } from "@/src/notify";
+import { fonts, makeStyles, useTheme } from "@/src/theme";
+import { useMetro } from "@/src/useMetro";
+import { useNotifPrefs } from "@/src/usePhone";
+
+const DISPLAY: { v: BirthdayDisplay; label: string; sub: string }[] = [
+  { v: "wake", label: "Au réveil", sub: "Pendant une heure après votre réveil" },
+  { v: "day", label: "Toute la journée", sub: "Sur le trait, jusqu’à minuit" },
+  { v: "never", label: "Jamais", sub: "Seulement dans l’appli" },
+];
+const WEEKDAYS = ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"];
+
+export default function BirthdaysSettings() {
+  const s = useStyles();
+  const g = useGrouped();
+  const { colors } = useTheme();
+  const m = useMetro();
+  const { prefs, set } = useNotifPrefs();
+  const list = useMemo(() => sortByNext(m.device?.birthdays ?? []), [m.device?.birthdays]);
+  const [edit, setEdit] = useState<Birthday | null>(null);
+  const [importing, setImporting] = useState<ContactBirthday[] | null>(null);
+  const [importMsg, setImportMsg] = useState<string | null>(null);
+
+  const save = (next: Birthday[]) => {
+    m.patchDevice({ birthdays: next }, { birthdays: next });
+    scheduleBirthdays(next).catch(() => undefined);
+  };
+  const upsert = (b: Birthday) => {
+    const all = m.device?.birthdays ?? [];
+    save(all.some((x) => x.id === b.id) ? all.map((x) => (x.id === b.id ? b : x)) : [...all, b]);
+    setEdit(null);
+  };
+  const remove = (id: string) => {
+    save((m.device?.birthdays ?? []).filter((x) => x.id !== id));
+    setEdit(null);
+  };
+  const openImport = async () => {
+    setImportMsg(null);
+    const found = await contactBirthdays();
+    if (found == null) return setImportMsg("Accès aux contacts refusé : autorisez-le dans les réglages du téléphone.");
+    const have = new Set((m.device?.birthdays ?? []).map((b) => `${b.name.toLowerCase()}|${b.day}|${b.month}`));
+    const fresh = found.filter((c) => !have.has(`${c.name.toLowerCase()}|${c.day}|${c.month}`));
+    if (!fresh.length) return setImportMsg(found.length ? "Tous les anniversaires de vos contacts sont déjà là." : "Aucun contact n’a de date d’anniversaire.");
+    setImporting(fresh);
+  };
+
+  const next = list[0];
+  const nextIn = next ? daysUntil(next) : 0;
+  const nextDate = next ? nextOccurrence(next) : null;
+  const nextAge = next && nextDate ? ageAt(next, nextDate) : null;
+
+  return (
+    <SubPage title="Anniversaires" testID="settings-birthdays">
+      {next && nextDate ? (
+        <View style={[s.hero, { backgroundColor: g.card }]} testID="birthday-next">
+          <View style={s.heroIcon}>
+            <Lucide name="cake" size={26} color="#FFFFFF" />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={s.heroOver}>{nextIn === 0 ? "Aujourd’hui" : "Prochain anniversaire"}</Text>
+            <Text style={s.heroName} numberOfLines={1}>
+              {next.name}
+            </Text>
+            <Text style={s.heroSub}>
+              {WEEKDAYS[nextDate.getDay()][0].toUpperCase() + WEEKDAYS[nextDate.getDay()].slice(1)} {dateLabel(next)}
+              {nextAge ? ` · ${nextAge} ans` : ""}
+            </Text>
+          </View>
+          <View style={s.countdown}>
+            {nextIn === 0 ? <Lucide name="party-popper" size={28} color={TINT.pink} /> : <Text style={s.countNum}>{nextIn}</Text>}
+            {nextIn ? <Text style={s.countUnit}>{nextIn > 1 ? "jours" : "jour"}</Text> : null}
+          </View>
+        </View>
+      ) : (
+        <View style={[s.hero, s.heroEmpty, { backgroundColor: g.card }]}>
+          <View style={s.heroIcon}>
+            <Lucide name="cake" size={26} color="#FFFFFF" />
+          </View>
+          <Text style={s.emptyTitle}>N’oubliez plus un anniversaire</Text>
+          <Text style={s.emptyText}>Le jour venu, « Anniversaire de Léa · 30 ans » s’écrit en petit sur l’écran, et votre téléphone vous le rappelle le matin.</Text>
+        </View>
+      )}
+
+      <Group title={list.length ? `À venir · ${list.length}` : undefined} footer={importMsg ?? undefined}>
+        {list.slice(0, 60).map((b) => {
+          const n = daysUntil(b);
+          const age = ageAt(b, nextOccurrence(b));
+          return (
+            <Pressable key={b.id} testID={`birthday-${b.id}`} onPress={() => setEdit(b)} style={({ pressed }) => [s.row, pressed && { backgroundColor: colors.surfaceTertiary }]}>
+              <Initials name={b.name} tint={n === 0 ? TINT.pink : undefined} />
+              <View style={{ flex: 1, gap: 2 }}>
+                <Text style={s.name} numberOfLines={1}>
+                  {b.name}
+                </Text>
+                <Text style={s.sub}>
+                  {dateLabel(b)}
+                  {age ? ` · ${age} ans` : ""}
+                </Text>
+              </View>
+              <Text style={[s.when, n === 0 && { color: TINT.pink, fontFamily: fonts.semibold }]}>{whenLabel(n)}</Text>
+            </Pressable>
+          );
+        })}
+        <Row testID="birthday-add" icon="plus" tint={TINT.pink} label="Ajouter un anniversaire" chevron={false} onPress={() => setEdit({ id: newBirthdayId(), name: "", day: new Date().getDate(), month: new Date().getMonth() + 1, year: null })} />
+        <Row testID="birthday-import" icon="contact" tint={TINT.gray} label="Importer depuis les contacts" chevron={false} onPress={openImport} />
+      </Group>
+
+      <Group title="Sur l’écran, le jour venu" footer="Un rendez-vous de l’agenda peut aussi s’y écrire : l’anniversaire passe avant.">
+        {DISPLAY.map((d) => (
+          <CheckRow key={d.v} testID={`birthday-display-${d.v}`} label={d.label} sub={d.sub} selected={(m.device?.birthday_display ?? "wake") === d.v} onPress={() => m.patchDevice({ birthday_display: d.v }, { birthday_display: d.v })} />
+        ))}
+      </Group>
+
+      <Group footer="Les rappels sont programmés sur ce téléphone : chaque personne qui partage l’objet choisit les siens.">
+        <ToggleRow
+          icon="bell"
+          tint={TINT.red}
+          label="Me prévenir le matin"
+          sub="À 9 h, le jour de l’anniversaire"
+          value={prefs?.birthdays ?? true}
+          onChange={async (x) => {
+            await set({ birthdays: x });
+            if (x) await askNotifications();
+            scheduleBirthdays(m.device?.birthdays ?? []).catch(() => undefined);
+          }}
+          testID="birthday-notify"
+        />
+      </Group>
+
+      <BirthdaySheet value={edit} existing={!!edit && (m.device?.birthdays ?? []).some((b) => b.id === edit.id)} onClose={() => setEdit(null)} onSave={upsert} onDelete={remove} />
+      <ImportSheet
+        list={importing}
+        onClose={() => setImporting(null)}
+        onAdd={(picked) => {
+          save([...(m.device?.birthdays ?? []), ...picked.map(({ contactId: _c, ...b }) => b)].slice(0, 300));
+          setImporting(null);
+        }}
+      />
+    </SubPage>
+  );
+}
+
+// Ajouter ou modifier : prénom, mois, jour, année facultative (pour l'âge)
+function BirthdaySheet({ value, existing, onClose, onSave, onDelete }: { value: Birthday | null; existing: boolean; onClose: () => void; onSave: (b: Birthday) => void; onDelete: (id: string) => void }) {
+  const s = useStyles();
+  const g = useGrouped();
+  const { colors } = useTheme();
+  const [b, setB] = useState<Birthday | null>(value);
+  useEffect(() => setB(value), [value]);
+  if (!b) return null;
+  const maxDay = DAYS_IN_MONTH[b.month - 1];
+  const day = Math.min(b.day, maxDay);
+  const yearOk = !b.year || (b.year >= 1900 && b.year <= new Date().getFullYear());
+  const ok = b.name.trim().length > 0 && yearOk;
+  return (
+    <Sheet visible={!!value} title={existing ? "Anniversaire" : "Nouvel anniversaire"} onClose={onClose} testID="birthday-sheet">
+      <View style={{ gap: 16 }}>
+        <TextInput
+          testID="birthday-name"
+          value={b.name}
+          onChangeText={(t: string) => setB({ ...b, name: t.slice(0, 40) })}
+          placeholder="Prénom"
+          placeholderTextColor={colors.muted}
+          autoFocus={!existing}
+          style={[s.input, { backgroundColor: g.page }]}
+        />
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+          {MONTHS_SHORT.map((mo, i) => (
+            <Pressable key={mo} testID={`birthday-month-${i + 1}`} onPress={() => setB({ ...b, month: i + 1, day: Math.min(b.day, DAYS_IN_MONTH[i]) })} style={[s.chip, { backgroundColor: g.page }, b.month === i + 1 && { backgroundColor: colors.brandPrimary }]}>
+              <Text style={[s.chipText, b.month === i + 1 && { color: colors.onBrandPrimary, fontFamily: fonts.semibold }]}>{mo}</Text>
+            </Pressable>
+          ))}
+        </ScrollView>
+        <View style={s.days}>
+          {Array.from({ length: maxDay }, (_, i) => i + 1).map((d) => (
+            <Pressable key={d} testID={`birthday-day-${d}`} onPress={() => setB({ ...b, day: d })} style={s.dayCell}>
+              <View style={[s.dayDot, day === d && { backgroundColor: colors.brandPrimary }]}>
+                <Text style={[s.dayText, day === d && { color: colors.onBrandPrimary, fontFamily: fonts.semibold }]}>{d}</Text>
+              </View>
+            </Pressable>
+          ))}
+        </View>
+        <TextInput
+          testID="birthday-year"
+          value={b.year ? String(b.year) : ""}
+          onChangeText={(t: string) => {
+            const y = parseInt(t.replace(/\D/g, "").slice(0, 4), 10);
+            setB({ ...b, year: Number.isFinite(y) ? y : null });
+          }}
+          placeholder="Année de naissance (facultatif, pour l’âge)"
+          placeholderTextColor={colors.muted}
+          keyboardType="number-pad"
+          style={[s.input, { backgroundColor: g.page }, !yearOk && { color: colors.error }]}
+        />
+        <PrimaryButton testID="birthday-save" label="Enregistrer" disabled={!ok} onPress={() => onSave({ ...b, name: b.name.trim(), day })} />
+        {existing ? (
+          <Pressable testID="birthday-delete" onPress={() => onDelete(b.id)} style={{ alignSelf: "center", padding: 8 }}>
+            <Text style={{ fontFamily: fonts.regular, fontSize: 16, color: colors.error }}>Supprimer</Text>
+          </Pressable>
+        ) : null}
+      </View>
+    </Sheet>
+  );
+}
+
+// Import depuis les contacts : tout est coché, on décoche ce qu'on ne veut pas
+function ImportSheet({ list, onClose, onAdd }: { list: ContactBirthday[] | null; onClose: () => void; onAdd: (b: ContactBirthday[]) => void }) {
+  const s = useStyles();
+  const g = useGrouped();
+  const { colors } = useTheme();
+  const [off, setOff] = useState<string[]>([]);
+  useEffect(() => setOff([]), [list]);
+  if (!list) return null;
+  const picked = list.filter((c) => !off.includes(c.id));
+  return (
+    <Sheet visible={!!list} title="Vos contacts" onClose={onClose} testID="birthday-import-sheet">
+      <View style={{ gap: 14 }}>
+        <View style={[s.importCard, { backgroundColor: g.page }]}>
+          {list.map((c, i) => {
+            const on = !off.includes(c.id);
+            return (
+              <Pressable key={c.id} onPress={() => setOff(on ? [...off, c.id] : off.filter((x) => x !== c.id))} style={[s.row, i < list.length - 1 && s.divider]}>
+                <Initials name={c.name} />
+                <View style={{ flex: 1 }}>
+                  <Text style={s.name}>{c.name}</Text>
+                  <Text style={s.sub}>{dateLabel(c)}</Text>
+                </View>
+                <Lucide name={on ? "circle-check" : "circle"} size={22} color={on ? colors.brandPrimary : colors.border} />
+              </Pressable>
+            );
+          })}
+        </View>
+        <PrimaryButton testID="birthday-import-add" label={picked.length ? `Ajouter ${picked.length} anniversaire${picked.length > 1 ? "s" : ""}` : "Rien à ajouter"} disabled={!picked.length} onPress={() => onAdd(picked)} />
+      </View>
+    </Sheet>
+  );
+}
+
+const useStyles = makeStyles((c) => ({
+  hero: { marginTop: 20, borderRadius: 16, padding: 18, flexDirection: "row", alignItems: "center", gap: 14 },
+  heroEmpty: { flexDirection: "column", alignItems: "center", paddingVertical: 24, gap: 10 },
+  heroIcon: { width: 52, height: 52, borderRadius: 14, backgroundColor: TINT.pink, alignItems: "center", justifyContent: "center" },
+  heroOver: { fontFamily: fonts.semibold, fontSize: 12, color: TINT.pink, textTransform: "uppercase", letterSpacing: 0.4 },
+  heroName: { fontFamily: fonts.bold, fontSize: 22, letterSpacing: -0.4, color: c.onSurface, marginTop: 1 },
+  heroSub: { fontFamily: fonts.regular, fontSize: 14, color: c.muted, marginTop: 1 },
+  countdown: { alignItems: "center", minWidth: 52 },
+  countNum: { fontFamily: fonts.bold, fontSize: 30, letterSpacing: -1, color: c.onSurface },
+  countUnit: { fontFamily: fonts.regular, fontSize: 12, color: c.muted, marginTop: -2 },
+  emptyTitle: { fontFamily: fonts.bold, fontSize: 20, letterSpacing: -0.4, color: c.onSurface, textAlign: "center" },
+  emptyText: { fontFamily: fonts.regular, fontSize: 14, lineHeight: 20, color: c.muted, textAlign: "center" },
+  row: { minHeight: 58, paddingHorizontal: 16, paddingVertical: 8, flexDirection: "row", alignItems: "center", gap: 12 },
+  divider: { borderBottomWidth: 1, borderBottomColor: c.divider },
+  name: { fontFamily: fonts.medium, fontSize: 16, color: c.onSurface },
+  sub: { fontFamily: fonts.regular, fontSize: 13, color: c.muted },
+  when: { fontFamily: fonts.regular, fontSize: 15, color: c.muted },
+  input: { minHeight: 48, borderRadius: 12, paddingHorizontal: 14, fontFamily: fonts.regular, fontSize: 17, color: c.onSurface },
+  chip: { height: 36, paddingHorizontal: 14, borderRadius: 18, alignItems: "center", justifyContent: "center" },
+  chipText: { fontFamily: fonts.regular, fontSize: 15, color: c.onSurface },
+  days: { flexDirection: "row", flexWrap: "wrap" },
+  dayCell: { width: `${100 / 7}%`, height: 44, alignItems: "center", justifyContent: "center" },
+  dayDot: { width: 38, height: 38, borderRadius: 19, alignItems: "center", justifyContent: "center" },
+  dayText: { fontFamily: fonts.regular, fontSize: 17, color: c.onSurface },
+  importCard: { borderRadius: 14, overflow: "hidden" },
+}));

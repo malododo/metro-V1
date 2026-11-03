@@ -387,6 +387,27 @@ function VelibW(c: Ctx, st: any, f: Fmt, x: number, y: number, w: number, h: num
   return [...out, tileValue(c, t, x, y, String(n), "vélos"), tileDetail(c, t, f, x, y, w, h, `dont ${st.ebike} ${st.ebike > 1 ? "électriques" : "électrique"}`)];
 }
 
+// Agenda (comme drawAgendaW de l'objet) : l'heure du prochain rendez-vous en grand, son titre dessous, puis les suivants
+function AgendaW(c: Ctx, d: any, f: Fmt, x: number, y: number, w: number, h: number): React.ReactNode[] {
+  const ev: { time: string; day: string; title: string }[] = d.events ?? [];
+  if (f === "strip") {
+    if (!ev.length) return [];
+    const e = ev[0];
+    const when = `${e.day ?? ""} ${e.time ?? ""}`.trim();
+    const ww = when ? textW(when, "B24") + 14 : 0;
+    return [...(ww ? [T(c, x, stripBase(y, h), when, "B24")] : []), T(c, x + ww, stripBase(y, h), e.title, "R18", { w: w - ww })];
+  }
+  const t = tileOf(f, h);
+  const out = tileLabel(c, t, x, y, w, "Agenda");
+  if (!ev.length) return [...out, T(c, x, y + t.value - 8, "Rien de prévu", f === "small" ? "B18" : "B24", { w })];
+  const e0 = ev[0];
+  out.push(e0.time ? tileValue(c, t, x, y, e0.time, e0.day || undefined) : T(c, x, y + t.value - 8, e0.day || "Aujourd’hui", "B24", { w }));
+  out.push(tileDetail(c, t, f, x, y, w, h, e0.title));
+  if (f !== "small" && f !== "wide")
+    ev.slice(1).forEach((e, i) => out.push(tileDetail(c, t, f, x, y, w, h, `${`${e.day ?? ""} ${e.time ?? ""}`.trim()}  ·  ${e.title}`, i + 1)));
+  return out;
+}
+
 function TextW(c: Ctx, d: any, f: Fmt, x: number, y: number, w: number, h: number): React.ReactNode[] {
   const s = d.text ?? "";
   if (f === "strip") return [T(c, x, stripBase(y, h), s, "B24", { w })];
@@ -420,6 +441,7 @@ function Widget(c: Ctx, wd: ResolvedWidget, footer: boolean, rowTop: (y: number)
     case "alerts": return AlertsW(c, d, f, x, y, w, h);
     case "velib": return VelibW(c, d.station, f, x, y, w, h);
     case "text": return TextW(c, d, f, x, y, w, h);
+    case "agenda": return AgendaW(c, d, f, x, y, w, h);
     case "station":
       return [Badge(c, x, y + 20, f === "strip" ? 14 : 20, d.line?.code ?? "?", mode(d)), T(c, x + 52, y + 29, d.station ?? "", "B24", { w: w - 52 }), ...(f !== "strip" ? [dir(c, x, y + 70, w, d, "R18")] : [])];
     default: {

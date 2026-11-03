@@ -1,0 +1,73 @@
+# Vérifications automatiques à chaque envoi sur GitHub (onglet « Actions ») :
+#  1. Serveur : tests de calcul (soleil, lune, anniversaires, agenda, minutes…), puis l'API complète sur une base MongoDB de test.
+#  2. Objet : la logique du programme (réveils, boutons, minutes recalculées, QR code) compilée et testée sur ordinateur.
+#  3. Appli : vérification des types TypeScript.
+# Les étapes marquées « informatif » signalent un problème sans bloquer le reste.
+name: Tests
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["esp32/build/**", "*.zip"]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  serveur:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      mongo:
+        image: mongo:7
+        ports: ["27017:27017"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Installer
+        run: pip install -r backend/requirements.txt pytest requests
+      - name: Tests de calcul
+        working-directory: backend
+        run: python -m pytest -q tests/test_transit_unit.py
+      - name: Lancer le serveur (données de démonstration, sans clé PRIM)
+        working-directory: backend
+        env:
+          MONGO_URL: mongodb://localhost:27017
+          DB_NAME: ci
+        run: |
+          nohup python -m uvicorn server:app --port 8001 > server.log 2>&1 &
+          for i in $(seq 1 30); do curl -fs http://localhost:8001/health && break; sleep 1; done
+      - name: Tests de l'API (informatif)
+        continue-on-error: true
+        working-directory: backend
+        env:
+          EXPO_BACKEND_URL: http://localhost:8001
+        run: python -m pytest -q tests --ignore=tests/test_transit_unit.py --ignore=tests/seed_ui_device.py
+      - name: Journal du serveur
+        if: always()
+        run: tail -n 60 backend/server.log || true
+
+  objet:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Logique du programme (sur ordinateur)
+        working-directory: esp32/host_tests
+        run: g++ -std=c++17 -I ../metro_display test_logic.cpp -o test_logic && ./test_logic
+
+  appli:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Installer
+        working-directory: frontend
+        run: yarn install --ignore-scripts
+      - name: Types TypeScript (informatif)
+        continue-on-error: true
+        working-directory: frontend
+        run: npx tsc --noEmit

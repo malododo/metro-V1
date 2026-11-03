@@ -1,15 +1,19 @@
 import { QueryClientProvider } from "@tanstack/react-query";
 import { useFonts } from "expo-font";
-import { Stack } from "expo-router";
+import * as Notifications from "expo-notifications";
+import { router, Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
-import { useEffect, useState } from "react";
-import { LogBox, StyleSheet } from "react-native";
+import React, { useEffect, useState } from "react";
+import { AppState, LogBox, Platform, StyleSheet } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 
 import { ErrorBoundary } from "@/src/components/error-boundary";
-import { primeFromCache } from "@/src/api";
+import { ensureDeviceId, isPinError, primeFromCache, setPin, useDevice } from "@/src/api";
+import { registerBackground, syncAll } from "@/src/background";
+import { PinScreen } from "@/src/components/PinPad";
+import { setupNotifications } from "@/src/notify";
 import { queryClient } from "@/src/query-client";
 import { loadThemePreference, useTheme } from "@/src/theme";
 
@@ -23,13 +27,59 @@ function ThemedStack() {
   return (
     <>
       <StatusBar style={scheme === "dark" ? "light" : "dark"} />
-      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.surface }, animation: "slide_from_right" }} />
+      <PinGate>
+        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.surface }, animation: "slide_from_right" }} />
+      </PinGate>
     </>
   );
 }
 
+// L'objet a un code PIN que ce téléphone ne connaît pas : on le demande avant tout le reste
+function PinGate({ children }: { children: React.ReactNode }) {
+  const { error, refetch } = useDevice();
+  if (!isPinError(error)) return <>{children}</>;
+  return (
+    <PinScreen
+      locked={!!(error as any).locked}
+      onCode={async (code) => {
+        await setPin(await ensureDeviceId(), code);
+        const r = await refetch();
+        if (isPinError(r.error)) return false;
+        queryClient.invalidateQueries();
+        return true;
+      }}
+    />
+  );
+}
+
+// À chaque retour dans l'appli : agenda, anniversaires et widget remis à jour (sans bloquer l'affichage)
+function useForegroundSync() {
+  useEffect(() => {
+    if (Platform.OS === "web") return;
+    setupNotifications().then(registerBackground).catch(() => undefined);
+    const t = setTimeout(() => syncAll().catch(() => undefined), 1500);
+    const sub = AppState.addEventListener("change", (st) => {
+      if (st === "active") syncAll().catch(() => undefined);
+    });
+    // Toucher une notification ouvre la bonne page (agenda, anniversaires…)
+    let tap: { remove: () => void } | undefined;
+    try {
+      tap = Notifications.addNotificationResponseReceivedListener((r) => {
+        const url = r.notification.request.content.data?.url;
+        if (typeof url === "string" && url.startsWith("/")) router.push(url as any);
+      });
+    } catch {}
+    return () => {
+      clearTimeout(t);
+      sub.remove();
+      tap?.remove();
+    };
+  }, []);
+}
+
 export default function RootLayout() {
   const [prefLoaded, setPrefLoaded] = useState(false);
+  useForegroundSync();
   const [fontsLoaded, fontError] = useFonts({
     "Inter-Regular": require("../assets/fonts/Inter-Regular.ttf"),
     "Inter-Medium": require("../assets/fonts/Inter-Medium.ttf"),
