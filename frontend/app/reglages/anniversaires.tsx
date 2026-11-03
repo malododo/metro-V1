@@ -198,7 +198,7 @@ function BirthdaySheet({ value, existing, onClose, onSave, onDelete }: { value: 
         <View style={s.days}>
           {Array.from({ length: maxDay }, (_, i) => i + 1).map((d) => (
             <Pressable key={d} testID={`birthday-day-${d}`} onPress={() => setB({ ...b, day: d })} style={s.dayCell}>
-              <View style={[s.dayDot, day === d && { backgroundColor: colors.brandPrimary }]}>
+              <View collapsable={false} style={[s.dayDot, { backgroundColor: day === d ? colors.brandPrimary : "transparent" }]}>
                 <Text style={[s.dayText, day === d && { color: colors.onBrandPrimary, fontFamily: fonts.semibold }]}>{d}</Text>
               </View>
             </Pressable>

@@ -108,6 +108,39 @@ const uint32_t ALARM_MAX_SECONDS   = 120;  // durée maximale de la sonnerie
 GxEPD2_BW<GxEPD2_750_T7, GxEPD2_750_T7::HEIGHT> display(GxEPD2_750_T7(EPD_CS, EPD_DC, EPD_RST, EPD_BUSY));
 U8G2_FOR_ADAFRUIT_GFX u8g2;
 
+// Polices de l'écran (appli › Affichage › Police) : le texte en 3 tailles, normal et gras.
+// Les grands chiffres (minutes, heure) restent en Logisoso, la police des chiffres de l'objet.
+const uint8_t *F_R14 = u8g2_font_helvR14_tf, *F_R18 = u8g2_font_helvR18_tf, *F_R24 = u8g2_font_helvR24_tf;
+const uint8_t *F_B14 = u8g2_font_helvB14_tf, *F_B18 = u8g2_font_helvB18_tf, *F_B24 = u8g2_font_helvB24_tf;
+enum : uint8_t { FONT_HELV = 0, FONT_MODERNE = 1, FONT_CLASSIQUE = 2, FONT_MACHINE = 3, FONT_LUCIDA = 4 };
+uint8_t fontFromName(const char* s) {
+  if (!s) return FONT_HELV;
+  if (s[0] == 'm' && s[1] == 'o') return FONT_MODERNE;
+  if (s[0] == 'c') return FONT_CLASSIQUE;
+  if (s[0] == 'm') return FONT_MACHINE;
+  if (s[0] == 'l') return FONT_LUCIDA;
+  return FONT_HELV;
+}
+void setScreenFont(uint8_t f) {
+  switch (f) {
+    case FONT_MODERNE:   // FreeUniversal : géométrique, aérée
+      F_R14 = u8g2_font_fur14_tf; F_R18 = u8g2_font_fur17_tf; F_R24 = u8g2_font_fur25_tf;
+      F_B14 = u8g2_font_fub14_tf; F_B18 = u8g2_font_fub17_tf; F_B24 = u8g2_font_fub25_tf; break;
+    case FONT_CLASSIQUE: // New Century Schoolbook : à empattements, pour une chambre
+      F_R14 = u8g2_font_ncenR14_tf; F_R18 = u8g2_font_ncenR18_tf; F_R24 = u8g2_font_ncenR24_tf;
+      F_B14 = u8g2_font_ncenB14_tf; F_B18 = u8g2_font_ncenB18_tf; F_B24 = u8g2_font_ncenB24_tf; break;
+    case FONT_MACHINE:   // Inconsolata : chasse fixe, comme un tableau des départs
+      F_R14 = u8g2_font_inr16_mf; F_R18 = u8g2_font_inr19_mf; F_R24 = u8g2_font_inr24_mf;
+      F_B14 = u8g2_font_inb16_mf; F_B18 = u8g2_font_inb19_mf; F_B24 = u8g2_font_inb24_mf; break;
+    case FONT_LUCIDA:    // Lucida Sans : très lisible de loin
+      F_R14 = u8g2_font_luRS14_tf; F_R18 = u8g2_font_luRS18_tf; F_R24 = u8g2_font_luRS24_tf;
+      F_B14 = u8g2_font_luBS14_tf; F_B18 = u8g2_font_luBS18_tf; F_B24 = u8g2_font_luBS24_tf; break;
+    default:             // Helvetica
+      F_R14 = u8g2_font_helvR14_tf; F_R18 = u8g2_font_helvR18_tf; F_R24 = u8g2_font_helvR24_tf;
+      F_B14 = u8g2_font_helvB14_tf; F_B18 = u8g2_font_helvB18_tf; F_B24 = u8g2_font_helvB24_tf;
+  }
+}
+
 // Couleurs du dessin : encre et papier. Le « fond noir » (réglage de l'appli) les échange.
 uint16_t INK = GxEPD_BLACK, PAPER = GxEPD_WHITE;
 void setColors(bool dark) {
@@ -153,6 +186,17 @@ RTC_DATA_ATTR bool     gProfilePending = false;  // double appui : Domicile <-> 
 RTC_DATA_ATTR bool     gSunValid = false;        // lever / coucher du soleil, phase de lune (horloges)
 RTC_DATA_ATTR char     gSunRise[6] = "", gSunSet[6] = "";
 RTC_DATA_ATTR int8_t   gMoon = -1;
+RTC_DATA_ATTR uint8_t  gFont = FONT_HELV;        // police de l'écran
+RTC_DATA_ATTR uint8_t  gBoard = 0;               // style de l'écran Transport : 0 épuré, 1 tableau, 2 Londres
+RTC_DATA_ATTR uint8_t  gBatStyle = 0;            // forme de la batterie : 0 barres, 1 jauge, 2 chiffres, 3 anneau
+RTC_DATA_ATTR bool     gBatPercent = false;      // « 58 % » à côté de l'icône
+RTC_DATA_ATTR uint8_t  gTone = 0;                // sonnerie (TONE_… dans logic.h)
+RTC_DATA_ATTR uint8_t  gVolume = 5;              // volume de 1 à 5 (5 : le plus fort)
+RTC_DATA_ATTR bool     gButtonBeep = false;      // petit clic à chaque appui
+RTC_DATA_ATTR bool     gChime = false;           // carillon des heures
+RTC_DATA_ATTR int16_t  gChimeStart = 480, gChimeEnd = 1260;  // minutes depuis minuit
+RTC_DATA_ATTR long     gLastChime = -1;          // heure (depuis 1970) du dernier carillon
+RTC_DATA_ATTR long     gLastSoundTest = 0;       // « Écouter sur l'objet » déjà joué
 JsonDocument gLastDoc;                           // dernière réponse du serveur : les minutes sont recalculées dessus
 bool gHaveDoc = false;
 String gUpdatePath = "";                         // mise à jour du programme demandée (chemin sur le serveur)
@@ -214,8 +258,8 @@ void iconWeather(const char* icon, int x, int y, int k = 1) {
 // ------------------------------------------------------------------ écran principal
 void drawMessage(const char* title, const char* sub) {
   display.fillScreen(PAPER);
-  text(M, 220, title, u8g2_font_helvB24_tf);
-  text(M, 265, sub, u8g2_font_helvR18_tf);
+  text(M, 220, title, F_B24);
+  text(M, 265, sub, F_R18);
 }
 
 #include "widgets_minimal.h"
@@ -234,11 +278,13 @@ void drawDisplay(JsonDocument& d) {
   } else if (strcmp(state, "not_configured") == 0) {
     drawPairing();
   } else if (!(d["screen_on"] | true)) {
-    if (d["paused"] | false) text(M, H - M, pauseLine(time(nullptr)).c_str(), u8g2_font_helvR14_tf);  // pause rapide
+    if (d["paused"] | false) text(M, H - M, pauseLine(time(nullptr)).c_str(), F_R14);  // pause rapide
     else if (!d["night"].isNull()) drawNight(d["night"]);                                              // mode nuit doux
-    else text(M, H - M, "Quai d'heure · en veille", u8g2_font_helvR14_tf);                                     // heures calmes
+    else text(M, H - M, "Quai d'heure · en veille", F_R14);                                     // heures calmes
   } else if (d["widgets"].size() > 0) {
-    drawWidgets(d);
+    if (gBoard == 1 && !(d["custom_layout"] | false)) drawBoard(d);        // tableau des départs
+    else if (gBoard == 2 && !(d["custom_layout"] | false)) drawLondon(d);  // matrice londonienne (fond noir)
+    else drawWidgets(d);
   } else {
     drawMessage("Quai d'heure", "Rien à afficher : activez au moins une information dans l'app.");
   }
@@ -261,15 +307,15 @@ void drawPairing() {
   display.fillScreen(PAPER);
   String payload = String("QUAIDHEURE:") + PAIRING_CODE;
   drawQr(payload.c_str(), 96, 103, 11);               // 275 px, à gauche
-  text(460, 170, "Quai d'heure", u8g2_font_helvB24_tf);
-  text(460, 214, "Scannez avec l'appli", u8g2_font_helvR18_tf);
-  text(460, 244, "Réglages > Famille", u8g2_font_helvR18_tf);
+  text(460, 170, "Quai d'heure", F_B24);
+  text(460, 214, "Scannez avec l'appli", F_R18);
+  text(460, 244, "Réglages > Famille", F_R18);
   text(460, 318, PAIRING_CODE, u8g2_font_logisoso42_tf);
 }
 
 void drawAway() {
-  centerText(W / 2, 226, "Bon voyage", u8g2_font_helvB24_tf);
-  centerText(W / 2, 270, String(gAwayText), u8g2_font_helvR18_tf);
+  centerText(W / 2, 226, "Bon voyage", F_B24);
+  centerText(W / 2, 270, String(gAwayText), F_R18);
 }
 
 // ------------------------------------------------------------------ réseau
@@ -397,6 +443,35 @@ void applyServerState(JsonDocument& d) {
     int cl = scr["clean"] | 60;
     gCleanMin = (uint16_t)(cl < 15 ? 15 : (cl > 240 ? 240 : cl));
   }
+  if (!scr.isNull()) {
+    uint8_t f = fontFromName(scr["font"] | "helvetica");
+    if (f != gFont) { gFont = f; setScreenFont(f); }
+  }
+  const char* ts = d["transport_style"] | "epure";
+  gBoard = ts[0] == 't' ? 1 : (ts[0] == 'l' ? 2 : 0);
+  const char* bs = d["battery"]["style"] | "barres";
+  gBatStyle = bs[0] == 'j' ? 1 : (bs[0] == 'c' ? 2 : (bs[0] == 'a' ? 3 : 0));
+  gBatPercent = d["battery"]["percent"] | false;
+  JsonObject snd = d["sound"];
+  if (!snd.isNull()) {
+    uint8_t tone = toneFromName(snd["ringtone"] | "bips");
+    int vol = snd["volume"] | 5;
+    if (tone != gTone || vol != gVolume) {  // gardés dans la carte : le réveil sonne pareil sans Wi-Fi
+      gTone = tone;
+      gVolume = (uint8_t)(vol < 1 ? 1 : (vol > 5 ? 5 : vol));
+      prefs.putUChar("tone", gTone);
+      prefs.putUChar("vol", gVolume);
+    }
+    gButtonBeep = snd["button_beep"] | false;
+    gChime = snd["hourly_chime"] | false;
+    gChimeStart = hhmmToMin(snd["chime_start"] | "08:00");
+    gChimeEnd = hhmmToMin(snd["chime_end"] | "21:00");
+  }
+  long test = d["sound_test"] | 0L;
+  if (test > 0 && test != gLastSoundTest) {  // « Écouter sur l'objet » : une seule fois
+    gLastSoundTest = test;
+    playTone(gTone, 6000, false);
+  }
   gModePending = false;
   gProfilePending = false;
   strlcpy(gBand, d["day_band"] | "", sizeof(gBand));
@@ -472,7 +547,7 @@ void showMessage(const char* title, const char* sub, bool full) {
 // (sinon l'écran serait redessiné à chaque requête même quand rien n'a changé)
 String transportSignature(JsonDocument& d) {
   String sig, part;
-  const char* keys[] = {"state", "screen_on", "paused", "night", "widgets", "alert_banner", "dark"};
+  const char* keys[] = {"state", "screen_on", "paused", "night", "widgets", "alert_banner", "dark", "transport_style", "screen"};
   for (const char* k : keys) {
     part = "";
     serializeJson(d[k], part);
@@ -481,6 +556,7 @@ String transportSignature(JsonDocument& d) {
   }
   int lv = batteryLevel();
   sig += batteryShown(gBatSetting, lv) ? batteryBars(lv) : -1;
+  sig += String("|") + gBatStyle + gBatPercent + (gBatStyle == 0 && !gBatPercent ? String("") : String(lv));  // formes au pourcentage près
   sig += String("|") + gCorner;
   sig += messageActive(time(nullptr)) ? gMsg : "";
   sig += String("|") + gBand + "|" + (gAwayUntil > time(nullptr)) + (gQrUntil > time(nullptr));
@@ -662,6 +738,9 @@ void sleepCycle() {
 void setup() {
   Serial.begin(115200);
   prefs.begin("metro", false);
+  gTone = prefs.getUChar("tone", gTone);   // sonnerie et volume gardés dans la carte
+  gVolume = prefs.getUChar("vol", gVolume);
+  setScreenFont(gFont);
   // code d'appairage : celui saisi dans le portail Wi-Fi, sinon celui écrit dans le programme (gardé pour les mises à jour)
   String saved = prefs.getString("code", "");
   if (DEFAULT_PAIRING_CODE[0] != '{' && saved != DEFAULT_PAIRING_CODE) {  // programme téléchargé pour ce code : il l'emporte
@@ -712,6 +791,7 @@ void loop() {
   bool full = updateCount == 0 || (timeIsValid(now) && now - gLastFull >= (time_t)gCleanMin * 60);  // nettoyage anti-traces
   if (full) gLastFull = now;
   updateOnce(full);
+  maybeChime(time(nullptr));  // carillon des heures, si choisi
   updateCount++;
   idleWait(cycleSeconds());  // surveille le bouton et le réveil pendant l'attente
 }

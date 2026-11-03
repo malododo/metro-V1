@@ -76,7 +76,8 @@ int main() {
     uint8_t m = MODE_TRANSPORT, st = STYLE_WORDS;
     nextScreen(m, st); CHECK(m == MODE_CLOCK && st == STYLE_WORDS);
     nextScreen(m, st); CHECK(m == MODE_TRANSPORT && st == STYLE_WORDS);
-    CHECK(nextClockStyle(STYLE_DIGITAL) == STYLE_CLASSIC && nextClockStyle(STYLE_CLASSIC) == STYLE_ANALOG && nextClockStyle(STYLE_ANALOG) == STYLE_WORDS);
+    CHECK(nextClockStyle(STYLE_DIGITAL) == STYLE_CLASSIC && nextClockStyle(STYLE_CLASSIC) == STYLE_FLIP && nextClockStyle(STYLE_FLIP) == STYLE_ANALOG &&
+        nextClockStyle(STYLE_ANALOG) == STYLE_STATION && nextClockStyle(STYLE_STATION) == STYLE_WORDS);
     CHECK(styleFromName("classic") == STYLE_CLASSIC && strcmp(styleName(STYLE_CLASSIC), "classic") == 0);
     CHECK(nextClockStyle(STYLE_WORDS) == STYLE_GRID && nextClockStyle(STYLE_GRID) == STYLE_CALENDAR);
     CHECK(nextClockStyle(STYLE_CALENDAR) == STYLE_ALARM && nextClockStyle(STYLE_ALARM) == STYLE_DIGITAL);
@@ -222,6 +223,12 @@ int main() {
     CHECK(q.m[0][0] && q.m[0][6] && q.m[6][0] && !q.m[1][1] && q.m[2][2] && q.m[0][24] && q.m[24][0] && q.m[17][8]);
     CHECK(!qrEncode("cette phrase est bien trop longue pour un QR v2", q));
   }
+  // sonneries : notes, volume progressif, carillon des heures, « 08:30 »
+  CHECK(ringtoneFreq(TONE_QUAI, 0, false) == 880 && ringtoneFreq(TONE_QUAI, 330, false) == 698 && ringtoneFreq(TONE_QUAI, 1400, false) == 0);
+  CHECK(ringtoneFreq(TONE_BIPS, 0, false) == 2400 && toneFromName("carillon") == TONE_CARILLON && toneFromName("pulsation") == TONE_PULSATION);
+  CHECK(ringVolume(0, true, 5) == 1 && ringVolume(61000, true, 5) == 5 && ringVolume(0, false, 3) == 3 && ringVolume(90000, true, 2) == 2);
+  CHECK(chimeNow(8, 0, 480, 1260) && !chimeNow(21, 0, 480, 1260) && chimeNow(23, 0, 1320, 360) && hhmmToMin("08:30") == 510);
+  CHECK(styleFromName("flip") == STYLE_FLIP && styleFromName("station") == STYLE_STATION && styleFromName("classic") == STYLE_CLASSIC);
   printf(fails ? "ECHECS: %d\n" : "logic.h : tous les tests passent\n", fails);
   return fails ? 1 : 0;
 }

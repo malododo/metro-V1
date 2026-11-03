@@ -94,7 +94,7 @@ export function MonthGrid({ value, onChange, min, testID }: { value: string | nu
             const isToday = key === ymd(today);
             return (
               <Pressable key={i} style={s.cell} disabled={past} onPress={() => onChange(key)} testID={`${testID}-${key}`}>
-                <View style={[s.dayDot, sel && { backgroundColor: colors.brandPrimary }]}>
+                <View collapsable={false} style={[s.dayDot, { backgroundColor: sel ? colors.brandPrimary : "transparent" }]}>
                   <Text style={[s.dayText, past && { color: colors.border }, isToday && !sel && { color: colors.brandPrimary, fontFamily: fonts.semibold }, sel && { color: colors.onBrandPrimary, fontFamily: fonts.semibold }]}>
                     {d}
                   </Text>

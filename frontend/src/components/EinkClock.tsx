@@ -6,7 +6,7 @@ import React from "react";
 import { Text, View } from "react-native";
 
 import { Alarm, ClockOptions, ClockStyle, DEFAULT_CLOCK_OPTIONS } from "@/src/api";
-import { fonts, makeStyles, useTheme } from "@/src/theme";
+import { inkFonts, makeStyles, useTheme } from "@/src/theme";
 
 export const DESIGN_W = 345;
 export const DESIGN_H = 207;
@@ -188,7 +188,7 @@ export function AnalogDial({ hour, minute, r, ticks = "all", numerals = "none" }
                   left: r + Math.sin(a) * rr - 12,
                   top: r - Math.cos(a) * rr - (big ? 7.5 : 5.5),
                   textAlign: "center",
-                  fontFamily: big ? fonts.bold : fonts.regular,
+                  fontFamily: big ? inkFonts.bold : inkFonts.regular,
                   fontSize: big ? 11 : 8,
                   lineHeight: big ? 15 : 11,
                   color: ink,
@@ -267,7 +267,7 @@ function GridClock({ hour, minute }: { hour: number; minute: number }) {
                 top: Y0 + r * DY - (on ? 6 : 5),
                 width: 16,
                 textAlign: "center",
-                fontFamily: on ? fonts.bold : fonts.regular,
+                fontFamily: on ? inkFonts.bold : inkFonts.regular,
                 fontSize: on ? 8.5 : 6.5,
                 lineHeight: on ? 12 : 10,
                 color: on ? colors.einkBg : colors.einkInk,
@@ -427,17 +427,17 @@ export function EinkClockScreen({ style, data, options }: { style: ClockStyle; d
 const useStyles = makeStyles((c) => ({
   fill: { flex: 1 },
   analog: { flex: 1, flexDirection: "row", alignItems: "center", gap: 24, paddingLeft: 4 },
-  dayBig: { fontFamily: fonts.bold, fontSize: 18, color: c.einkInk },
-  words: { fontFamily: fonts.bold, fontSize: 34, lineHeight: 40, letterSpacing: -1, color: c.einkInk },
-  dateBig: { fontFamily: fonts.regular, fontSize: 16, color: c.einkInk },
-  classic: { fontFamily: fonts.bold, fontSize: 104, lineHeight: 112, letterSpacing: -6, color: c.einkInk },
-  calDay: { fontFamily: fonts.bold, fontSize: 52, lineHeight: 58, letterSpacing: -2, color: c.einkInk },
+  dayBig: { fontFamily: inkFonts.bold, fontSize: 18, color: c.einkInk },
+  words: { fontFamily: inkFonts.bold, fontSize: 34, lineHeight: 40, letterSpacing: -1, color: c.einkInk },
+  dateBig: { fontFamily: inkFonts.regular, fontSize: 16, color: c.einkInk },
+  classic: { fontFamily: inkFonts.bold, fontSize: 104, lineHeight: 112, letterSpacing: -6, color: c.einkInk },
+  calDay: { fontFamily: inkFonts.bold, fontSize: 52, lineHeight: 58, letterSpacing: -2, color: c.einkInk },
   chevetRule: { position: "absolute", left: 2, right: 2, bottom: 26, height: 1 },
   chevetFoot: { position: "absolute", left: 2, right: 2, bottom: 2, flexDirection: "row", justifyContent: "space-between", alignItems: "flex-end" },
-  chevetLabel: { fontFamily: fonts.regular, fontSize: 11, color: c.einkInk },
-  calTime: { fontFamily: fonts.bold, fontSize: 20, lineHeight: 24, color: c.einkInk },
-  small: { fontFamily: fonts.regular, fontSize: 11, color: c.einkInk },
-  alarmTime: { fontFamily: fonts.bold, fontSize: 16, color: c.einkInk },
+  chevetLabel: { fontFamily: inkFonts.regular, fontSize: 11, color: c.einkInk },
+  calTime: { fontFamily: inkFonts.bold, fontSize: 20, lineHeight: 24, color: c.einkInk },
+  small: { fontFamily: inkFonts.regular, fontSize: 11, color: c.einkInk },
+  alarmTime: { fontFamily: inkFonts.bold, fontSize: 16, color: c.einkInk },
   battery: { position: "absolute", top: 4, right: 14, flexDirection: "row", alignItems: "center", gap: 4 },
   batteryBody: { width: 15, height: 7, borderWidth: 1, borderRadius: 1, flexDirection: "row", gap: 1, padding: 1 },
   batteryBar: { width: 1.6, height: "100%" },

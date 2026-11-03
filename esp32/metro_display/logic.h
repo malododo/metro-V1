@@ -106,11 +106,14 @@ inline bool timeIsValid(time_t t) { return t > 1700000000L; }  // novembre 2023
 
 // ------------------------------------------------------------------ deux modes : Transport et Horloge
 // Appui court : Transport <-> Horloge. Appui long en mode Horloge : cadran suivant
-// (numérique -> classique -> aiguilles -> en lettres -> grille -> calendrier -> chevet). Même ordre que transit.py côté serveur.
+// (numérique -> classique -> palettes -> aiguilles -> gare -> en lettres -> grille -> calendrier -> chevet).
+// Même ordre que transit.py côté serveur.
 enum : uint8_t { MODE_TRANSPORT = 0, MODE_CLOCK = 1 };
-enum : uint8_t { STYLE_DIGITAL = 0, STYLE_ANALOG = 1, STYLE_ALARM = 2, STYLE_WORDS = 3, STYLE_GRID = 4, STYLE_CALENDAR = 5, STYLE_CLASSIC = 6 };
-const int STYLE_COUNT = 7;
-const uint8_t STYLE_CYCLE[STYLE_COUNT] = {STYLE_DIGITAL, STYLE_CLASSIC, STYLE_ANALOG, STYLE_WORDS, STYLE_GRID, STYLE_CALENDAR, STYLE_ALARM};
+enum : uint8_t { STYLE_DIGITAL = 0, STYLE_ANALOG = 1, STYLE_ALARM = 2, STYLE_WORDS = 3, STYLE_GRID = 4, STYLE_CALENDAR = 5, STYLE_CLASSIC = 6,
+                 STYLE_FLIP = 7, STYLE_STATION = 8 };
+const int STYLE_COUNT = 9;
+const uint8_t STYLE_CYCLE[STYLE_COUNT] = {STYLE_DIGITAL, STYLE_CLASSIC, STYLE_FLIP, STYLE_ANALOG, STYLE_STATION, STYLE_WORDS, STYLE_GRID,
+                                          STYLE_CALENDAR, STYLE_ALARM};
 
 inline void nextScreen(uint8_t& mode, uint8_t&) { mode = (mode == MODE_CLOCK) ? MODE_TRANSPORT : MODE_CLOCK; }
 
@@ -128,6 +131,8 @@ inline const char* styleName(uint8_t style) {
     case STYLE_GRID: return "grid";
     case STYLE_CALENDAR: return "calendar";
     case STYLE_CLASSIC: return "classic";
+    case STYLE_FLIP: return "flip";
+    case STYLE_STATION: return "station";
     default: return "digital";
   }
 }
@@ -139,6 +144,8 @@ inline uint8_t styleFromName(const char* s) {
   if (s[0] == 'w') return STYLE_WORDS;                  // "words"
   if (s[0] == 'g') return STYLE_GRID;                   // "grid"
   if (s[0] == 'c' && s[1] == 'l') return STYLE_CLASSIC; // "classic"
+  if (s[0] == 'f') return STYLE_FLIP;                   // "flip"
+  if (s[0] == 's') return STYLE_STATION;                // "station"
   if (s[0] == 'c') return STYLE_CALENDAR;               // "calendar"
   return STYLE_DIGITAL;
 }
@@ -275,6 +282,73 @@ inline int alarmTone(uint32_t elapsedMs, bool gentle) {
   for (int b = 0; b < beeps; b++)
     if (ph >= (uint32_t)b * 240 && ph < (uint32_t)b * 240 + 120) return stage + 1;
   return 0;
+}
+
+// ------------------------------------------------------------------ sonneries (buzzer passif)
+// Chaque sonnerie est une petite boucle de notes { fréquence en Hz (0 = silence), durée en ms }.
+enum : uint8_t { TONE_BIPS = 0, TONE_CARILLON = 1, TONE_OISEAUX = 2, TONE_MONTEE = 3, TONE_QUAI = 4, TONE_PULSATION = 5 };
+const int TONE_COUNT = 6;
+struct Note { uint16_t f, ms; };
+const Note TONE_CARILLON_N[] = {{659, 380}, {523, 380}, {587, 380}, {392, 700}, {0, 300}, {392, 380}, {587, 380}, {659, 380}, {523, 700}, {0, 1400}};
+const Note TONE_OISEAUX_N[] = {{3200, 40}, {3800, 40}, {4300, 50}, {0, 90}, {3400, 40}, {4100, 60}, {0, 90}, {3600, 40}, {4400, 70}, {0, 900}};
+const Note TONE_MONTEE_N[] = {{523, 150}, {659, 150}, {784, 150}, {1047, 260}, {0, 700}};
+const Note TONE_QUAI_N[] = {{880, 320}, {698, 320}, {523, 520}, {0, 1600}};  // « ding-dang-dong » (motif original)
+const Note TONE_PULSATION_N[] = {{1800, 90}, {0, 60}, {2200, 90}, {0, 60}, {1800, 90}, {0, 60}, {2200, 90}, {0, 700}};
+
+inline uint8_t toneFromName(const char* s) {
+  if (!s) return TONE_BIPS;
+  if (s[0] == 'c') return TONE_CARILLON;
+  if (s[0] == 'o') return TONE_OISEAUX;
+  if (s[0] == 'm') return TONE_MONTEE;
+  if (s[0] == 'q') return TONE_QUAI;
+  if (s[0] == 'p') return TONE_PULSATION;
+  return TONE_BIPS;
+}
+
+template <int N>
+inline int noteAt(const Note (&n)[N], uint32_t ms) {
+  uint32_t total = 0;
+  for (int i = 0; i < N; i++) total += n[i].ms;
+  uint32_t t = total ? ms % total : 0;
+  for (int i = 0; i < N; i++) {
+    if (t < n[i].ms) return n[i].f;
+    t -= n[i].ms;
+  }
+  return 0;
+}
+
+// Fréquence à jouer à l'instant ms (0 : silence). Bips : le motif du réveil progressif (1, 2, 3 puis 4 bips).
+inline int ringtoneFreq(uint8_t tone, uint32_t ms, bool gentle) {
+  switch (tone) {
+    case TONE_CARILLON: return noteAt(TONE_CARILLON_N, ms);
+    case TONE_OISEAUX: return noteAt(TONE_OISEAUX_N, ms);
+    case TONE_MONTEE: return noteAt(TONE_MONTEE_N, ms);
+    case TONE_QUAI: return noteAt(TONE_QUAI_N, ms);
+    case TONE_PULSATION: return noteAt(TONE_PULSATION_N, ms);
+    default: return alarmTone(ms, gentle) ? 2400 : 0;
+  }
+}
+
+// Volume de 1 à maxVol (5 au plus) : réveil progressif = on commence à 1 et on monte d'un cran toutes les 15 s
+inline int ringVolume(uint32_t ms, bool gentle, int maxVol) {
+  if (maxVol < 1) maxVol = 1;
+  if (maxVol > 5) maxVol = 5;
+  if (!gentle) return maxVol;
+  int v = 1 + (int)(ms / 15000);  // le plus fort au bout d'une minute
+  return v < maxVol ? v : maxVol;
+}
+
+// « 08:30 » -> 510 (minutes depuis minuit)
+inline int hhmmToMin(const char* s) {
+  if (!s || strlen(s) < 5) return 0;
+  return ((s[0] - '0') * 10 + (s[1] - '0')) * 60 + (s[3] - '0') * 10 + (s[4] - '0');
+}
+
+// Carillon des heures : à l'heure pile, entre start et end (minutes depuis minuit, fin exclue)
+inline bool chimeNow(int hour, int minute, int startMin, int endMin) {
+  if (minute != 0) return false;
+  int m = hour * 60;
+  return startMin <= endMin ? (m >= startMin && m < endMin) : (m >= startMin || m < endMin);
 }
 
 // Écrit « dans 7 h 39 » / « dans 12 min » dans buf

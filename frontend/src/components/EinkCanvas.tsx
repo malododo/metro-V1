@@ -6,7 +6,7 @@ import React from "react";
 import { Text, View } from "react-native";
 
 import { Alert, MODE_WORD, ResolvedWidget, TransitEntry, TransitMode } from "@/src/api";
-import { fonts, useTheme } from "@/src/theme";
+import { inkFonts, useTheme } from "@/src/theme";
 
 export const SCREEN_W = 800;
 export const SCREEN_H = 480;
@@ -22,7 +22,7 @@ type FontKey = "R14" | "B14" | "R18" | "B18" | "R24" | "B24" | "N42" | "N58" | "
 const CAP: Record<FontKey, number> = { R14: 14, B14: 14, R18: 18, B18: 18, R24: 24, B24: 24, N42: 42, N58: 58, N92: 92 };
 const fontSize = (f: FontKey) => CAP[f] / 0.727; // taille Inter dont les capitales mesurent CAP px
 const fontStyle = (f: FontKey, ink: string) => ({
-  fontFamily: f[0] === "R" ? fonts.regular : fonts.bold,
+  fontFamily: f[0] === "R" ? inkFonts.regular : inkFonts.bold,
   fontSize: fontSize(f),
   lineHeight: fontSize(f) * 1.21,
   letterSpacing: f[0] === "N" ? -fontSize(f) * 0.05 : 0, // chiffres resserrés, comme la police Logisoso de l'objet

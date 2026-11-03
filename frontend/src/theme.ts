@@ -93,34 +93,103 @@ const inverted: { light: ThemeColors; dark: ThemeColors } = {
 const EinkInvertContext = createContext(false);
 export const EinkInvert = EinkInvertContext.Provider;
 
+// Police de l'appli : choisie dans Réglages › Apparence (chargée à la demande, Inter par défaut)
+export type AppFont = "inter" | "system" | "manrope" | "dmsans" | "nunito" | "plex" | "grotesk";
 export const fonts = {
   regular: "Inter-Regular",
   medium: "Inter-Medium",
   semibold: "Inter-SemiBold",
   bold: "Inter-Bold",
 };
+const FONT_PREFIX: Record<AppFont, string | null> = {
+  inter: "Inter",
+  system: null, // police du téléphone (Roboto sur Android)
+  manrope: "Manrope",
+  dmsans: "DMSans",
+  nunito: "Nunito",
+  plex: "Plex",
+  grotesk: "Grotesk",
+};
+function applyFont(f: AppFont) {
+  const p = FONT_PREFIX[f];
+  fonts.regular = p ? `${p}-Regular` : "sans-serif";
+  fonts.medium = p ? `${p}-Medium` : "sans-serif-medium";
+  fonts.semibold = p ? `${p}-SemiBold` : "sans-serif-medium";
+  fonts.bold = p ? `${p}-Bold` : "sans-serif";
+}
 
-// ---- Manual override (Auto / Light / Dark), persisted locally
+// Polices de l'aperçu de l'écran e-ink : indépendantes de la police de l'appli
+export const inkFonts = { regular: "Inter-Regular", medium: "Inter-Medium", semibold: "Inter-SemiBold", bold: "Inter-Bold" };
+
+// Couleur de l'appli (Réglages › Apparence) : remplace le bleu partout, en clair comme en sombre
+export type Accent = "bleu" | "indigo" | "violet" | "rose" | "rouge" | "orange" | "vert" | "menthe" | "graphite" | "or";
+export const ACCENTS: Record<Accent, { label: string; light: string; dark: string; secret?: boolean }> = {
+  bleu: { label: "Bleu", light: "#0A84FF", dark: "#0A84FF" },
+  indigo: { label: "Indigo", light: "#5856D6", dark: "#5E5CE6" },
+  violet: { label: "Violet", light: "#AF52DE", dark: "#BF5AF2" },
+  rose: { label: "Rose", light: "#FF2D55", dark: "#FF375F" },
+  rouge: { label: "Rouge", light: "#E8352B", dark: "#FF453A" },
+  orange: { label: "Orange", light: "#F28A00", dark: "#FF9F0A" },
+  vert: { label: "Vert", light: "#28A745", dark: "#30D158" },
+  menthe: { label: "Menthe", light: "#00A6A0", dark: "#63E6E2" },
+  graphite: { label: "Graphite", light: "#3A3A3C", dark: "#AEAEB2" },
+  or: { label: "Or", light: "#B8860B", dark: "#E6B422", secret: true }, // à débloquer (À propos)
+};
+const hexA = (hex: string, a: number) => {
+  const n = parseInt(hex.slice(1), 16);
+  return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
+};
+
+// ---- Réglages d'apparence (thème, couleur, police), gardés sur le téléphone
 let preference: ThemePreference = "auto";
+let accent: Accent = "bleu";
+let appFont: AppFont = "inter";
+let version = 0; // change à chaque réglage : les styles mémorisés sont recalculés
 const listeners = new Set<() => void>();
 const PREF_KEY = "theme_pref";
+const notify = () => {
+  version++;
+  listeners.forEach((l) => l());
+};
 
 export function getThemePreference() {
   return preference;
 }
+export function getAccent() {
+  return accent;
+}
+export function getAppFont() {
+  return appFont;
+}
 
 export function setThemePreference(p: ThemePreference) {
   preference = p;
-  listeners.forEach((l) => l());
+  notify();
   storage.setItem(PREF_KEY, p);
+}
+export function setAccent(a: Accent) {
+  accent = a;
+  notify();
+  storage.setItem("accent_pref", a);
+}
+// La police doit être chargée avant d'être utilisée (voir loadAppFont dans src/appFonts.ts)
+export function setAppFontApplied(f: AppFont) {
+  appFont = f;
+  applyFont(f);
+  notify();
+  storage.setItem("font_pref", f);
 }
 
 export async function loadThemePreference() {
   const p = (await storage.getItem(PREF_KEY, "auto")) as string | null;
-  if (p === "light" || p === "dark" || p === "auto") {
-    preference = p;
-    listeners.forEach((l) => l());
-  }
+  if (p === "light" || p === "dark" || p === "auto") preference = p;
+  const a = (await storage.getItem("accent_pref", "bleu")) as string | null;
+  if (a && a in ACCENTS) accent = a as Accent;
+  notify();
+}
+export async function storedAppFont(): Promise<AppFont> {
+  const f = (await storage.getItem("font_pref", "inter")) as string | null;
+  return f && f in FONT_PREFIX ? (f as AppFont) : "inter";
 }
 
 function subscribe(l: () => void) {
@@ -133,16 +202,37 @@ function subscribe(l: () => void) {
 export function useThemePreference() {
   return useSyncExternalStore(subscribe, getThemePreference, getThemePreference);
 }
+const getVersion = () => version;
+export function useAppearance() {
+  useSyncExternalStore(subscribe, getVersion, getVersion);
+  return { accent, appFont, preference };
+}
+
+const cache = new Map<string, ThemeColors>();
+function paletteFor(scheme: ColorScheme, invert: boolean): ThemeColors {
+  const key = `${scheme}|${invert}|${accent}|${appFont}`;
+  let c = cache.get(key);
+  if (!c) {
+    const base = (invert ? inverted : themes)[scheme];
+    const a = ACCENTS[accent][scheme];
+    const onA = accent === "graphite" && scheme === "dark" ? "#111111" : "#FFFFFF";
+    c = { ...base, brand: a, brandPrimary: a, info: a, borderStrong: a, onBrand: onA, onBrandPrimary: onA, brandHalo: hexA(a, 0.12) };
+    cache.set(key, c);
+  }
+  return c;
+}
 
 export function useTheme(): { scheme: ColorScheme; colors: ThemeColors } {
   const system = useColorScheme();
   const pref = useThemePreference();
+  useSyncExternalStore(subscribe, getVersion, getVersion);
   const scheme: ColorScheme = pref === "auto" ? (system === "dark" ? "dark" : "light") : pref;
   const invert = useContext(EinkInvertContext);
-  return { scheme, colors: (invert ? inverted : themes)[scheme] };
+  return { scheme, colors: paletteFor(scheme, invert) };
 }
 
-// (React Native 0.88 n'exporte plus StyleSheet.NamedStyles)
+
+
 export function makeStyles<T extends Record<string, ViewStyle | TextStyle | ImageStyle>>(factory: (colors: ThemeColors) => T): () => T {
   return function useStyles(): T {
     const { colors } = useTheme();

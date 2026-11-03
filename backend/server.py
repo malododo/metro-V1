@@ -158,8 +158,22 @@ class Alarm(BaseModel):
         return normalize_days(v)
 
 
-WIDGET_TYPES = ("station", "next", "leave", "following", "clock", "weather", "alerts", "text", "transit", "velib")
-GRID_COLS, GRID_ROWS = 2, 4
+WIDGET_TYPES = ("station", "next", "leave", "following", "clock", "weather", "alerts", "text", "transit", "velib", "agenda")
+# Grille de l'écran : 4 colonnes × 4 rangées (une case de l'ancienne grille 2 × 4 = 2 colonnes d'aujourd'hui)
+GRID_COLS, GRID_ROWS = 4, 4
+
+
+def migrate_widgets(data: Any) -> Any:
+    """Dispositions enregistrées sur l'ancienne grille à 2 colonnes : x et largeur doublés (même dessin au pixel près)."""
+    if not isinstance(data, dict) or data.get("grid_cols") == GRID_COLS:
+        return data
+    out = dict(data)
+    for k in ("widgets", "widgets_weekend"):
+        ws = out.get(k)
+        if isinstance(ws, list):
+            out[k] = [{**w, "x": int(w.get("x", 0)) * 2, "w": int(w.get("w", 1)) * 2} if isinstance(w, dict) else w for w in ws]
+    out["grid_cols"] = GRID_COLS
+    return out
 
 
 class Widget(BaseModel):
@@ -180,9 +194,9 @@ def default_widgets(p: "Profile") -> List[Widget]:
     """Mode Transport par défaut : 1, 2 ou 3 transports (mise en page dédiée à chaque nombre) + heure et météo en bas."""
     city = CITIES.get(p.timezone, "Paris")
     return [
-        Widget(id="transit", type="transit", x=0, y=0, w=2, h=3, settings={"count": profile_shown_count(p)}),
-        Widget(id="clock", type="clock", x=0, y=3, w=1, h=1, settings={"city": city, "timezone": p.timezone}),
-        Widget(id="weather", type="weather", x=1, y=3, w=1, h=1, settings={"mode": p.weather_mode}),
+        Widget(id="transit", type="transit", x=0, y=0, w=4, h=3, settings={"count": profile_shown_count(p)}),
+        Widget(id="clock", type="clock", x=0, y=3, w=2, h=1, settings={"city": city, "timezone": p.timezone}),
+        Widget(id="weather", type="weather", x=2, y=3, w=2, h=1, settings={"mode": p.weather_mode}),
     ]
 
 
@@ -247,6 +261,12 @@ class Profile(BaseModel):
     main_visible: bool = True  # le trajet principal est-il affiché dans le tableau des transports ?
     transport_count: Optional[int] = Field(default=None, ge=1, le=3)  # 1, 2 ou 3 transports à l'écran (les premiers de la liste)
     stop_order: List[str] = Field(default_factory=list)  # ordre d'affichage : "main" puis les ids des arrêts
+    grid_cols: int = 2  # 4 : disposition déjà sur la grille 4 × 4 (sinon convertie au chargement)
+
+    @model_validator(mode="before")
+    @classmethod
+    def _grid(cls, data):
+        return migrate_widgets(data)
 
     @field_validator("extras")
     @classmethod
@@ -385,6 +405,25 @@ class AgendaEvent(BaseModel):
     all_day: bool = False
 
 
+class Sound(BaseModel):
+    """Son de l'objet (buzzer) : sonnerie des réveils, volume, bip des boutons, carillon des heures."""
+    ringtone: Literal["bips", "carillon", "oiseaux", "montee", "quai", "pulsation"] = "bips"
+    volume: int = Field(default=5, ge=1, le=5)
+    button_beep: bool = False
+    hourly_chime: bool = False
+    chime_start: str = Field(default="08:00", pattern=r"^([01]\d|2[0-3]):[0-5]\d$")
+    chime_end: str = Field(default="21:00", pattern=r"^([01]\d|2[0-3]):[0-5]\d$")
+
+
+class DailyMessage(BaseModel):
+    """Message qui revient chaque jour sur une plage horaire (« Bonne journée ! » de 7 h à 9 h en semaine)."""
+    enabled: bool = False
+    text: str = Field(default="", max_length=80)
+    start: str = Field(default="07:00", pattern=r"^([01]\d|2[0-3]):[0-5]\d$")
+    end: str = Field(default="09:00", pattern=r"^([01]\d|2[0-3]):[0-5]\d$")
+    days: List[int] = Field(default_factory=lambda: [0, 1, 2, 3, 4])
+
+
 class Member(BaseModel):
     """Téléphone qui partage l'objet (famille, colocation)."""
     name: str = Field(min_length=1, max_length=30)
@@ -402,7 +441,7 @@ class Device(BaseDocument):
     work_start: str = Field(default="17:00", pattern=r"^([01]\d|2[0-3]):[0-5]\d$")
     work_end: str = Field(default="20:00", pattern=r"^([01]\d|2[0-3]):[0-5]\d$")
     display_mode: Literal["transport", "clock"] = "transport"
-    clock_style: Literal["digital", "classic", "analog", "words", "grid", "calendar", "alarm"] = "digital"
+    clock_style: Literal["digital", "classic", "flip", "analog", "station", "words", "grid", "calendar", "alarm"] = "digital"
     battery_display: Literal["always", "low", "never"] = "always"
     clock_options: ClockOptions = Field(default_factory=ClockOptions)
     transport_dark: bool = False  # fond noir en mode Transport
@@ -430,6 +469,16 @@ class Device(BaseDocument):
     firmware_update: bool = False                     # mise à jour du programme demandée depuis l'appli
     firmware_version: Optional[int] = None            # version annoncée par l'objet
     pin_hash: Optional[str] = None                    # code PIN facultatif pour régler l'objet (haché)
+    # apparence de l'écran, batterie, son, messages
+    screen_font: Literal["helvetica", "moderne", "classique", "machine", "lucida"] = "helvetica"
+    transport_style: Literal["epure", "tableau", "londres"] = "epure"  # Paris épuré, tableau des départs, matrice londonienne
+    battery_style: Literal["barres", "jauge", "chiffres", "anneau"] = "barres"
+    battery_percent: bool = False                     # « 58 % » à côté de l'icône
+    sound: Sound = Field(default_factory=Sound)
+    sound_test_at: Optional[int] = None               # « Écouter sur l'objet » : joué une fois à la prochaine connexion
+    message_daily: DailyMessage = Field(default_factory=DailyMessage)
+    quote_of_day: bool = False                        # une courte pensée sur le trait, quand rien d'autre n'y est écrit
+    message_history: List[str] = Field(default_factory=list, max_length=8)
     created_at: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
 
     @model_validator(mode="before")
@@ -457,7 +506,7 @@ class DeviceUpdate(BaseModel):
     work_start: Optional[str] = Field(default=None, pattern=r"^([01]\d|2[0-3]):[0-5]\d$")
     work_end: Optional[str] = Field(default=None, pattern=r"^([01]\d|2[0-3]):[0-5]\d$")
     display_mode: Optional[Literal["transport", "clock"]] = None
-    clock_style: Optional[Literal["digital", "classic", "analog", "words", "grid", "calendar", "alarm"]] = None
+    clock_style: Optional[Literal["digital", "classic", "flip", "analog", "station", "words", "grid", "calendar", "alarm"]] = None
     battery_display: Optional[Literal["always", "low", "never"]] = None
     clock_options: Optional[ClockOptions] = None
     transport_dark: Optional[bool] = None
@@ -481,15 +530,30 @@ class DeviceUpdate(BaseModel):
     message_text: Optional[str] = Field(default=None, max_length=80)  # "" = effacer
     message_minutes: Optional[int] = Field(default=None, ge=1, le=1440)
     message_sender: Optional[str] = Field(default=None, max_length=30)
+    message_forever: Optional[bool] = None  # jusqu'à ce qu'on l'efface
+    screen_font: Optional[Literal["helvetica", "moderne", "classique", "machine", "lucida"]] = None
+    transport_style: Optional[Literal["epure", "tableau", "londres"]] = None
+    battery_style: Optional[Literal["barres", "jauge", "chiffres", "anneau"]] = None
+    battery_percent: Optional[bool] = None
+    sound: Optional[Sound] = None
+    sound_test: Optional[bool] = None
+    message_daily: Optional[DailyMessage] = None
+    quote_of_day: Optional[bool] = None
 
 
 class SharedLayout(BaseModel):
     widgets: List[Widget]
+    grid_cols: int = 2
+
+    @model_validator(mode="before")
+    @classmethod
+    def _grid(cls, data):
+        return migrate_widgets(data)
 
     @field_validator("widgets")
     @classmethod
     def _v(cls, ws):
-        Profile(widgets=ws)  # same layout validation
+        Profile(widgets=ws, grid_cols=GRID_COLS)  # same layout validation
         return ws
 
 
@@ -500,7 +564,7 @@ class StatusIn(BaseModel):
 
 class ModeIn(BaseModel):
     display_mode: Literal["transport", "clock"]
-    clock_style: Optional[Literal["digital", "classic", "analog", "words", "grid", "calendar", "alarm"]] = None
+    clock_style: Optional[Literal["digital", "classic", "flip", "analog", "station", "words", "grid", "calendar", "alarm"]] = None
 
 
 class MemberIn(BaseModel):
@@ -512,7 +576,7 @@ class SyncIn(BaseModel):
     battery_level: Optional[int] = Field(default=None, ge=0, le=100)
     wifi_ok: bool = True
     display_mode: Optional[Literal["transport", "clock"]] = None
-    clock_style: Optional[Literal["digital", "classic", "analog", "words", "grid", "calendar", "alarm"]] = None
+    clock_style: Optional[Literal["digital", "classic", "flip", "analog", "station", "words", "grid", "calendar", "alarm"]] = None
     toggle_profile: bool = False                     # double appui : Domicile <-> Travail
     firmware: Optional[int] = Field(default=None, ge=0, le=100000)  # version du programme de l'objet
 
@@ -1193,6 +1257,11 @@ def day_band(dev: Device, now: datetime, tz) -> Optional[str]:
             st = datetime.fromtimestamp(e["start"], tz)
             if st.date() == local.date() and (e.get("all_day") or st >= local - timedelta(minutes=10)):
                 return event_label(e, now, tz)
+    special = SPECIAL_DAYS.get((local.month, local.day))  # petites surprises du calendrier
+    if special:
+        return special
+    if dev.quote_of_day:
+        return quote_of_day(local.date())
     return None
 
 
@@ -1341,7 +1410,8 @@ async def update_device(device_id: str, body: DeviceUpdate, request: Request = N
     now = datetime.now(PARIS)
     for k in ("auto_switch", "work_start", "work_end", "clock_style", "battery_display", "clock_options", "transport_dark",
               "screen_corners", "refresh_minutes", "auto_dark", "clean_minutes", "birthdays", "birthday_display",
-              "agenda_on_screen", "away_alarms", "firmware_update"):
+              "agenda_on_screen", "away_alarms", "firmware_update", "screen_font", "transport_style", "battery_style",
+              "battery_percent", "sound", "message_daily", "quote_of_day"):
         if getattr(body, k) is not None:
             setattr(dev, k, getattr(body, k))
     if body.agenda is not None:  # envoyé par le téléphone qui a relié son agenda
@@ -1351,6 +1421,8 @@ async def update_device(device_id: str, body: DeviceUpdate, request: Request = N
         dev.away_until = body.away_until or None
     if body.show_qr:
         dev.show_qr_until = (now + timedelta(minutes=3)).isoformat()
+    if body.sound_test:
+        dev.sound_test_at = int(now.timestamp())
     if body.new_pin is not None:
         dev.pin_hash = pin_hash(dev.device_id, body.new_pin) if body.new_pin else None
     if body.screen_schedule is not None:
@@ -1365,9 +1437,12 @@ async def update_device(device_id: str, body: DeviceUpdate, request: Request = N
         dev.alarms = body.alarms
         dev.alarm = body.alarms[0] if body.alarms else Alarm()
     if body.message_text is not None:
-        dev.message = (Message(text=body.message_text.strip(), sender=(body.message_sender or "").strip(),
-                               until=(now + timedelta(minutes=body.message_minutes or 180)).isoformat())
-                       if body.message_text.strip() else None)
+        txt = body.message_text.strip()
+        minutes = 60 * 24 * 365 if body.message_forever else (body.message_minutes or 180)
+        dev.message = (Message(text=txt, sender=(body.message_sender or "").strip(),
+                               until=(now + timedelta(minutes=minutes)).isoformat()) if txt else None)
+        if txt:  # derniers messages, pour les renvoyer d'un geste
+            dev.message_history = ([txt] + [m for m in dev.message_history if m != txt])[:8]
     if body.pause_minutes is not None:
         dev.paused_until = (datetime.now(PARIS) + timedelta(minutes=body.pause_minutes)).isoformat() if body.pause_minutes else None
     if body.alarm is not None:  # ancien format : un seul réveil
@@ -1594,7 +1669,8 @@ async def widget_data(w: Widget, p: Profile, view: dict, now: datetime, station_
     if w.type == "transit":
         allx = view.get("transit") or []
         entries = allx[: profile_shown_count(p)] if p.transport_count else visible_entries(allx)
-        cap = (3 if w.w == 2 else 2) if w.h >= 3 else (2 if w.h == 2 or w.w == 2 else 1)  # ce que la case peut montrer lisiblement
+        wide = w.w >= 3  # toute la largeur (ou presque)
+        cap = (3 if wide else 2) if w.h >= 3 else (2 if w.h == 2 or wide else 1)  # ce que la case peut montrer lisiblement
         n = max(1, min(int(s.get("count", 3)), len(entries) or 1, cap))
         out = []
         for e in entries[:n]:
@@ -1634,8 +1710,8 @@ async def build_view(dev: Device, profile_key: str, layout: Optional[str] = None
     view["battery"] = {**battery_view(dev.battery_level), "estimate": battery_estimate(dev.battery_log, now)}
     view["clock"] = clock_view(now, p.timezone)
     view["alarms"], view["alarm"] = alarms_view(dev, now, p.timezone)
-    left = message_left_minutes(dev.message.model_dump() if dev.message else None, now)
-    view["message"] = {**dev.message.model_dump(), "minutes_left": left} if left is not None else None
+    view["message"] = effective_message(dev, now, ZoneInfo(p.timezone))
+    view["message_history"] = dev.message_history
     walk_total = max(1, p.walk_auto + p.walk_adjust) + p.margin
     view["walk"] = {"minutes": max(1, p.walk_auto + p.walk_adjust), "margin": p.margin,
                     "pace": p.pace, "total": walk_total}
@@ -1801,7 +1877,7 @@ async def share_layout(body: SharedLayout):
         code = "".join(_s.choice(alphabet) for _ in range(6))
         if not await db.shared_layouts.find_one({"code": code}):
             break
-    await db.shared_layouts.insert_one({"code": code, "widgets": [w.model_dump() for w in body.widgets],
+    await db.shared_layouts.insert_one({"code": code, "widgets": [w.model_dump() for w in body.widgets], "grid_cols": GRID_COLS,
                                         "created_at": datetime.now(timezone.utc).isoformat()})
     return {"code": code}
 
@@ -1811,13 +1887,59 @@ async def get_layout(code: str):
     doc = await db.shared_layouts.find_one({"code": code.upper()}, {"_id": 0})
     if not doc:
         raise HTTPException(404, "Layout not found")
-    return {"code": doc["code"], "widgets": doc["widgets"]}
+    return {"code": doc["code"], "widgets": migrate_widgets(doc)["widgets"], "grid_cols": GRID_COLS}
 
 
 def battery_payload(dev: Device) -> dict:
-    """Ce que l'objet dessine pour la batterie (icône à 5 barres) et si l'appli doit avertir."""
+    """Ce que l'objet dessine pour la batterie (forme choisie) et si l'appli doit avertir."""
     return {**battery_view(dev.battery_level), "show": battery_shown(dev.battery_display, dev.battery_level),
-            "display": dev.battery_display}
+            "display": dev.battery_display, "style": dev.battery_style, "percent": dev.battery_percent}
+
+
+# Pensées du jour (une par jour, la même pour tout le monde) et petites surprises du calendrier
+QUOTES = [
+    "Rien ne sert de courir, il faut partir à point.", "Le voyage est la récompense.", "Un pas après l'autre.",
+    "Petit à petit, l'oiseau fait son nid.", "Aujourd'hui est un bon jour.", "Prends le temps de respirer.",
+    "Chaque jour est une page blanche.", "Souris, c'est contagieux.", "Fais de ton mieux, c'est assez.",
+    "Le meilleur est à venir.", "La patience est une gare où l'on attend le bonheur.", "Il n'est jamais trop tard.",
+    "Une tasse de café et c'est reparti.", "Doucement, mais sûrement.", "Qui va lentement va sûrement.",
+    "Ose, tout simplement.", "Le soleil revient toujours.", "Un sourire coûte moins cher que l'électricité.",
+    "Ce qui compte, c'est le chemin.", "Merci d'être là.", "Bonne humeur à bord.", "Le quai est à toi.",
+]
+SPECIAL_DAYS = {(1, 1): "Bonne année !", (2, 14): "Joyeuse Saint-Valentin", (4, 1): "Attention aux poissons...",
+                (6, 21): "Fête de la musique", (7, 14): "Bon 14 juillet !", (10, 31): "Joyeux Halloween",
+                (12, 24): "Joyeux réveillon", (12, 25): "Joyeux Noël", (12, 31): "Bon réveillon !"}
+
+
+def quote_of_day(day) -> str:
+    return QUOTES[(day.toordinal() * 7) % len(QUOTES)]
+
+
+def daily_message_now(dev: Device, now: datetime, tz) -> Optional[str]:
+    m = dev.message_daily
+    if not m.enabled or not m.text.strip():
+        return None
+    local = now.astimezone(tz)
+    if local.weekday() not in m.days:
+        return None
+    return m.text.strip() if in_quiet(local, m.start, m.end) else None
+
+
+def effective_message(dev: Device, now: datetime, tz) -> Optional[dict]:
+    """Le message du téléphone, sinon le message de chaque jour s'il est l'heure."""
+    left = message_left_minutes(dev.message.model_dump() if dev.message else None, now)
+    if left is not None:
+        return {"text": dev.message.text, "sender": dev.message.sender, "until": dev.message.until,
+                "minutes_left": min(left, 1440), "forever": left > 60 * 24 * 7}
+    daily = daily_message_now(dev, now, tz)
+    if not daily:
+        return None
+    local = now.astimezone(tz)
+    eh, em = map(int, dev.message_daily.end.split(":"))
+    end = local.replace(hour=eh, minute=em, second=0, microsecond=0)
+    if end <= local:
+        end += timedelta(days=1)
+    return {"text": daily, "sender": "", "daily": True, "minutes_left": max(1, int((end - local).total_seconds() // 60))}
 
 
 async def display_payload(dev: Device) -> dict:
@@ -1846,7 +1968,11 @@ async def _display_payload(dev: Device) -> dict:
     want_update = dev.firmware_update and latest is not None and (dev.firmware_version or 0) < latest
     common = {"profile": key, "clock_style": style, "battery": battery_payload(dev),
               "screen": {"corners": SCREEN_CORNERS[dev.screen_corners], "refresh": dev.refresh_minutes * 60,
-                         "clean": dev.clean_minutes},
+                         "clean": dev.clean_minutes, "font": dev.screen_font},
+              "transport_style": dev.transport_style,
+              "sound": dev.sound.model_dump(),
+              # « Écouter sur l'objet » : rejouée une fois (l'objet garde la date de la dernière écoute)
+              "sound_test": dev.sound_test_at if dev.sound_test_at and now.timestamp() - dev.sound_test_at < 300 else None,
               "clock_options": dev.clock_options.model_dump(),
               "dark": (dev.clock_options.dark if mode == "clock" else dev.transport_dark) or night,
               "sun": sun, "moon": moon_phase(now.astimezone(tz)),
@@ -1858,7 +1984,7 @@ async def _display_payload(dev: Device) -> dict:
               "clock": clock_view(now, p.timezone), "alarm": first, "alarms": alarms,
               # prochain changement d'écran prévu : l'objet se synchronise à ce moment-là
               "next_switch": int(nxt_switch.timestamp()) if nxt_switch else None,
-              "message": {"text": dev.message.text, "sender": dev.message.sender, "minutes_left": left} if left is not None else None}
+              "message": effective_message(dev, now, tz)}
     if mode == "clock":
         # Mode horloge : pas d'appel PRIM. Les heures calmes ne coupent pas l'horloge (c'est déjà l'affichage de nuit) ;
         # l'interrupteur « Écran » et la pause rapide, si.
@@ -1909,6 +2035,7 @@ async def _display_payload(dev: Device) -> dict:
         "weather_hourly": wx.get("hourly", []) if t["weather"] else [],
         "show": {"time": t["time"], "weather": t["weather"], "departures": t["departures"], "walking": t["walking"]},
         "grid": {"cols": GRID_COLS, "rows": GRID_ROWS},
+        "custom_layout": bool(v.get("widgets_custom")),  # disposition « Sur mesure » : le style de tableau ne s'applique pas
         "widgets": [{k: w[k] for k in ("type", "x", "y", "w", "h", "data")}
                     for w in v.get("widgets", []) if not w["hidden"]],
         "alert_banner": ({k: v["alert_banner"][k] for k in ("kind", "title", "text", "line_codes")}

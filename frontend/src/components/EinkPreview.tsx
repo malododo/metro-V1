@@ -6,7 +6,7 @@ import { batteryShown, CORNER_PX, DashboardView, Line, ScreenCorners, useDevice,
 import { clockData, EinkBattery, EinkClockScreen } from "@/src/components/EinkClock";
 import { EinkGrid } from "@/src/components/EinkGrid";
 import { LineBadge } from "@/src/components/ui";
-import { EinkInvert, fonts, makeStyles, useTheme } from "@/src/theme";
+import { EinkInvert, inkFonts, makeStyles, useTheme } from "@/src/theme";
 
 type Props = {
   view?: DashboardView;
@@ -237,8 +237,8 @@ function WeatherFooter({ view, hourlyMax }: { view: DashboardView; hourlyMax: nu
 
 const useStyles = makeStyles((c) => ({
   weatherRow: { flexDirection: "row", alignItems: "center", gap: 8, flexShrink: 1 },
-  wxLabel: { fontFamily: fonts.regular, fontSize: 11, color: c.einkInk },
-  city: { fontFamily: fonts.regular, fontSize: 11, color: c.einkInk },
+  wxLabel: { fontFamily: inkFonts.regular, fontSize: 11, color: c.einkInk },
+  city: { fontFamily: inkFonts.regular, fontSize: 11, color: c.einkInk },
   frame: {
     width: "100%",
     aspectRatio: 800 / 480,
@@ -251,31 +251,31 @@ const useStyles = makeStyles((c) => ({
   canvas: { position: "absolute", width: DESIGN_W, height: DESIGN_H, padding: 15 },
   night: { flex: 1, alignItems: "center", justifyContent: "center", gap: 4 },
   pill: { position: "absolute", top: -4, left: -2, height: 13, borderRadius: 6.5, paddingHorizontal: 6, justifyContent: "center", maxWidth: 250 },
-  pillText: { fontFamily: fonts.semibold, fontSize: 6.5 },
-  awayTitle: { fontFamily: fonts.bold, fontSize: 22, color: c.einkInk },
-  nightTime: { fontFamily: fonts.bold, fontSize: 64, lineHeight: 70, letterSpacing: -3, color: c.einkInk },
-  nightDate: { fontFamily: fonts.regular, fontSize: 14, color: c.einkInk },
-  nightWake: { position: "absolute", bottom: 0, fontFamily: fonts.regular, fontSize: 11, color: c.einkInk },
+  pillText: { fontFamily: inkFonts.semibold, fontSize: 6.5 },
+  awayTitle: { fontFamily: inkFonts.bold, fontSize: 22, color: c.einkInk },
+  nightTime: { fontFamily: inkFonts.bold, fontSize: 64, lineHeight: 70, letterSpacing: -3, color: c.einkInk },
+  nightDate: { fontFamily: inkFonts.regular, fontSize: 14, color: c.einkInk },
+  nightWake: { position: "absolute", bottom: 0, fontFamily: inkFonts.regular, fontSize: 11, color: c.einkInk },
   route: { flexDirection: "row", alignItems: "center", gap: 8, height: 24 },
-  station: { flex: 1, fontFamily: fonts.semibold, fontSize: 16, color: c.einkInk },
-  direction: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 19, color: c.einkInk },
+  station: { flex: 1, fontFamily: inkFonts.semibold, fontSize: 16, color: c.einkInk },
+  direction: { fontFamily: inkFonts.regular, fontSize: 13, lineHeight: 19, color: c.einkInk },
   guidance: { flex: 1, justifyContent: "flex-start", overflow: "hidden" },
   recommended: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", height: 56 },
-  big: { fontFamily: fonts.bold, fontSize: 48, lineHeight: 56, letterSpacing: -2, color: c.einkInk },
-  label: { fontFamily: fonts.regular, fontSize: 12, color: c.einkInk },
-  depTime: { fontFamily: fonts.semibold, fontSize: 20, color: c.einkInk },
-  leave: { fontFamily: fonts.semibold, fontSize: 20, lineHeight: 25, color: c.einkInk },
-  then: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 22, color: c.einkInk },
+  big: { fontFamily: inkFonts.bold, fontSize: 48, lineHeight: 56, letterSpacing: -2, color: c.einkInk },
+  label: { fontFamily: inkFonts.regular, fontSize: 12, color: c.einkInk },
+  depTime: { fontFamily: inkFonts.semibold, fontSize: 20, color: c.einkInk },
+  leave: { fontFamily: inkFonts.semibold, fontSize: 20, lineHeight: 25, color: c.einkInk },
+  then: { fontFamily: inkFonts.regular, fontSize: 13, lineHeight: 22, color: c.einkInk },
   unavailable: { flex: 1, justifyContent: "center", gap: 6 },
-  dash: { fontFamily: fonts.semibold, fontSize: 32, color: c.einkInk },
-  status: { fontFamily: fonts.regular, fontSize: 14, color: c.einkInk },
-  small: { fontFamily: fonts.regular, fontSize: 13, color: c.einkInk },
+  dash: { fontFamily: inkFonts.semibold, fontSize: 32, color: c.einkInk },
+  status: { fontFamily: inkFonts.regular, fontSize: 14, color: c.einkInk },
+  small: { fontFamily: inkFonts.regular, fontSize: 13, color: c.einkInk },
   center: { flex: 1, justifyContent: "center", gap: 6 },
-  offTitle: { fontFamily: fonts.semibold, fontSize: 28, color: c.einkInk },
-  offSub: { fontFamily: fonts.regular, fontSize: 13, color: c.einkInk },
+  offTitle: { fontFamily: inkFonts.semibold, fontSize: 28, color: c.einkInk },
+  offSub: { fontFamily: inkFonts.regular, fontSize: 13, color: c.einkInk },
   separator: { height: 1, backgroundColor: c.einkInk },
   footer: { height: 24, flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between" },
-  clock: { fontFamily: fonts.semibold, fontSize: 14, color: c.einkInk, flexShrink: 1, marginRight: 8 },
+  clock: { fontFamily: inkFonts.semibold, fontSize: 14, color: c.einkInk, flexShrink: 1, marginRight: 8 },
   weather: { flexDirection: "row", alignItems: "center", gap: 3, flexShrink: 0 },
-  temp: { fontFamily: fonts.regular, fontSize: 13, color: c.einkInk },
+  temp: { fontFamily: inkFonts.regular, fontSize: 13, color: c.einkInk },
 }));

@@ -31,16 +31,16 @@
       "permissions": [
         "ACCESS_COARSE_LOCATION",
         "ACCESS_FINE_LOCATION",
-        "READ_CALENDAR",
-        "READ_CONTACTS",
         "CAMERA",
         "POST_NOTIFICATIONS",
-        "RECEIVE_BOOT_COMPLETED"
+        "READ_CALENDAR",
+        "READ_CONTACTS",
+        "RECEIVE_BOOT_COMPLETED",
+        "WRITE_CALENDAR",
+        "WRITE_CONTACTS"
       ],
       "blockedPermissions": [
-        "android.permission.RECORD_AUDIO",
-        "android.permission.WRITE_CONTACTS",
-        "android.permission.WRITE_CALENDAR"
+        "android.permission.RECORD_AUDIO"
       ]
     },
     "web": {

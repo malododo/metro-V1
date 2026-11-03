@@ -1,8 +1,8 @@
 // Briques « à la Réglages d'iPhone » : listes groupées, lignes avec pastille d'icône, coches, interrupteurs, sous-pages.
 import Lucide from "@react-native-vector-icons/lucide";
 import { useRouter } from "expo-router";
-import React from "react";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import React, { useEffect, useRef, useState } from "react";
+import { Animated, Easing, Modal, Pressable, ScrollView, Text, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Toggle } from "@/src/components/ui";
@@ -140,6 +140,148 @@ export function CheckRow({ label, sub, selected, onPress, testID }: { label: str
   );
 }
 
+// Menu déroulant façon iOS : la valeur à droite avec ⌃⌄ ; un toucher ouvre une petite carte juste sous la ligne.
+export type MenuOption<T> = { value: T; label: string; sub?: string; icon?: string };
+export function MenuRow<T extends string | number>({
+  icon,
+  tint,
+  label,
+  sub,
+  value,
+  valueLabel,
+  options,
+  onChange,
+  testID,
+}: {
+  icon?: string;
+  tint?: string;
+  label: string;
+  sub?: string;
+  value: T;
+  valueLabel?: string;
+  options: MenuOption<T>[];
+  onChange: (v: T) => void;
+  testID?: string;
+}) {
+  const { colors } = useTheme();
+  const ref = useRef<View>(null);
+  const [anchor, setAnchor] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
+  const cur = options.find((o) => o.value === value);
+  const open = () => ref.current?.measureInWindow((x: number, y: number, w: number, h: number) => setAnchor({ x, y, w, h }));
+  return (
+    <View ref={ref} collapsable={false}>
+      <Row
+        testID={testID}
+        icon={icon}
+        tint={tint}
+        label={label}
+        sub={sub}
+        value={valueLabel ?? cur?.label ?? ""}
+        onPress={open}
+        right={<Lucide name="chevrons-up-down" size={15} color={colors.muted} />}
+      />
+      <PopMenu
+        anchor={anchor}
+        options={options}
+        value={value}
+        testID={testID}
+        onClose={() => setAnchor(null)}
+        onSelect={(v) => {
+          setAnchor(null);
+          if (v !== value) onChange(v);
+        }}
+      />
+    </View>
+  );
+}
+
+export function PopMenu<T extends string | number>({
+  anchor,
+  options,
+  value,
+  onSelect,
+  onClose,
+  testID,
+}: {
+  anchor: { x: number; y: number; w: number; h: number } | null;
+  options: MenuOption<T>[];
+  value?: T;
+  onSelect: (v: T) => void;
+  onClose: () => void;
+  testID?: string;
+}) {
+  const s = useStyles();
+  const { colors, scheme } = useTheme();
+  const win = useWindowDimensions();
+  const a = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (anchor) {
+      a.setValue(0);
+      Animated.timing(a, { toValue: 1, duration: 170, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
+    }
+  }, [anchor, a]);
+  if (!anchor) return null;
+  const W = 252;
+  const itemH = options.some((o) => o.sub) ? 58 : 46;
+  const H = Math.min(options.length * itemH, win.height * 0.55);
+  const left = Math.max(12, Math.min(anchor.x + anchor.w - W - 12, win.width - W - 12));
+  const below = anchor.y + anchor.h + H + 24 < win.height;
+  const top = below ? anchor.y + anchor.h - 6 : Math.max(24, anchor.y - H + 6);
+  return (
+    <Modal visible transparent animationType="none" statusBarTranslucent navigationBarTranslucent onRequestClose={onClose}>
+      <Pressable style={{ flex: 1 }} onPress={onClose} testID={testID ? `${testID}-backdrop` : undefined}>
+        <Animated.View
+          style={[
+            s.menu,
+            { left, top, width: W, maxHeight: H, backgroundColor: scheme === "dark" ? "#2C2C2E" : "#FFFFFF" },
+            {
+              opacity: a,
+              transform: [
+                { translateY: a.interpolate({ inputRange: [0, 1], outputRange: [below ? -10 : 10, 0] }) },
+                { scale: a.interpolate({ inputRange: [0, 1], outputRange: [0.92, 1] }) },
+              ],
+            },
+          ]}
+        >
+          <ScrollView bounces={false} showsVerticalScrollIndicator={false}>
+            {options.map((o, i) => (
+              <Pressable
+                key={String(o.value)}
+                testID={testID ? `${testID}-${o.value}` : undefined}
+                onPress={() => onSelect(o.value)}
+                style={({ pressed }: { pressed: boolean }) => [s.menuItem, { minHeight: itemH }, i > 0 && { borderTopWidth: 0.5, borderTopColor: colors.divider }, pressed && { backgroundColor: colors.surfaceTertiary }]}
+              >
+                <View style={{ width: 22 }}>{o.value === value ? <Lucide name="check" size={17} color={colors.onSurface} /> : null}</View>
+                <View style={{ flex: 1 }}>
+                  <Text style={s.menuLabel} numberOfLines={1}>
+                    {o.label}
+                  </Text>
+                  {o.sub ? (
+                    <Text style={s.menuSub} numberOfLines={1}>
+                      {o.sub}
+                    </Text>
+                  ) : null}
+                </View>
+                {o.icon ? <Lucide name={o.icon as any} size={18} color={colors.onSurface} /> : null}
+              </Pressable>
+            ))}
+          </ScrollView>
+        </Animated.View>
+      </Pressable>
+    </Modal>
+  );
+}
+
+// Section qui ne se monte qu'après l'animation d'ouverture de la page (aperçus lourds : la page glisse sans à-coups)
+export function AfterTransition({ children, height }: { children: React.ReactNode; height: number }) {
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => setReady(true), 280);
+    return () => clearTimeout(t);
+  }, []);
+  return ready ? <>{children}</> : <View style={{ height }} />;
+}
+
 // Sous-page : bouton retour, grand titre, contenu défilant sur fond groupé
 export function SubPage({ title, back = "Accueil", children, testID }: { title: string; back?: string; children: React.ReactNode; testID?: string }) {
   const s = useStyles();
@@ -174,6 +316,10 @@ const useStyles = makeStyles((c) => ({
   value: { fontFamily: fonts.regular, fontSize: 17, color: c.muted, maxWidth: "50%" },
   badge: { minWidth: 22, height: 22, borderRadius: 11, paddingHorizontal: 6, backgroundColor: "#FF3B30", alignItems: "center", justifyContent: "center" },
   badgeText: { fontFamily: fonts.semibold, fontSize: 13, color: "#FFFFFF" },
+  menu: { position: "absolute", borderRadius: 14, overflow: "hidden", shadowColor: "#000", shadowOpacity: 0.18, shadowRadius: 24, shadowOffset: { width: 0, height: 8 }, elevation: 12 },
+  menuItem: { paddingHorizontal: 14, flexDirection: "row", alignItems: "center", gap: 6 },
+  menuLabel: { fontFamily: fonts.regular, fontSize: 17, color: c.onSurface },
+  menuSub: { fontFamily: fonts.regular, fontSize: 13, color: c.muted, marginTop: 1 },
   back: { height: 44, paddingHorizontal: 8, flexDirection: "row", alignItems: "center", alignSelf: "flex-start" },
   backText: { fontFamily: fonts.regular, fontSize: 17, color: c.brandPrimary },
   title: { fontFamily: fonts.bold, fontSize: 34, letterSpacing: -0.8, color: c.onSurface, paddingHorizontal: 4, marginTop: 4 },
