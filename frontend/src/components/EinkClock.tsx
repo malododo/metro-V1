@@ -5,7 +5,7 @@ import Lucide from "@react-native-vector-icons/lucide";
 import React from "react";
 import { Text, View } from "react-native";
 
-import { Alarm, ClockOptions, ClockStyle, DAY_LETTERS, DEFAULT_CLOCK_OPTIONS } from "@/src/api";
+import { Alarm, ClockOptions, ClockStyle, DEFAULT_CLOCK_OPTIONS } from "@/src/api";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
 
 export const DESIGN_W = 345;
@@ -209,7 +209,7 @@ export function AnalogDial({ hour, minute, r, ticks = "all", numerals = "none" }
 }
 
 // ------------------------------------------------------------------ grille de lettres (même grille que logic.h)
-export const GRID_ROWS = ["ILAESTBDEUX", "QUATRETROIS", "NEUFUNESEPT", "HUITSIXCINQ", "DIXMIDIONZE", "MINUITHEURE", "SMOINSLEDIX", "ETKQUARTBLO", "VINGT-CINQS", "ETADEMIEMNP"];
+export const GRID_ROWS = ["ILAESTBDEUX", "QUATRETROIS", "NEUFUNESEPT", "HUITSIXCINQ", "DIXMIDIONZE", "MINUITXEPLA", "HEURESMOINS", "LEETQUARTKO", "VINGT-CINQU", "ETDEMIEDIXP"];
 
 // Mots allumés [ligne, colonne, longueur], dans l'ordre de lecture (comme gridWords() sur l'objet)
 export function gridWords(hour: number, minute: number): [number, number, number][] {
@@ -227,15 +227,14 @@ export function gridWords(hour: number, minute: number): [number, number, number
   if (h === 0) out.push([5, 0, 6]);
   else if (h === 12) out.push([4, 3, 4]);
   else {
-    out.push(HOURS[h % 12], [5, 6, 5]);
-    if (h % 12 !== 1) out.push([6, 0, 1]);
+    out.push(HOURS[h % 12], [6, 0, h % 12 === 1 ? 5 : 6]); // HEURE(S), d'un seul tenant
   }
   const k = before ? 60 - m5 : m5;
-  if (before) out.push([6, 1, 5]);
-  if (k === 15) out.push(before ? [6, 6, 2] : [7, 0, 2], [7, 3, 5]);
-  else if (k === 30) out.push([9, 0, 2], [9, 3, noon ? 4 : 5]);
+  if (before) out.push([6, 6, 5]);
+  if (k === 15) out.push(before ? [7, 0, 2] : [7, 2, 2], [7, 4, 5]);
+  else if (k === 30) out.push([9, 0, 2], [9, 2, noon ? 4 : 5]);
   else if (k === 5) out.push([8, 6, 4]);
-  else if (k === 10) out.push([6, 8, 3]);
+  else if (k === 10) out.push([9, 7, 3]);
   else if (k === 20) out.push([8, 0, 5]);
   else if (k === 25) out.push([8, 0, 10]);
   return out;
@@ -286,10 +285,8 @@ export function EinkBattery({ level }: { level: number }) {
   const s = useStyles();
   const { colors } = useTheme();
   const bars = Math.min(5, Math.round(Math.max(0, Math.min(100, level)) / 20));
-  const low = level <= 20;
   return (
     <View style={s.battery} testID="eink-battery" accessibilityLabel={`Batterie ${level} %`}>
-      {low ? <Text style={s.batteryText}>Batterie faible · {level} %</Text> : null}
       <View style={[s.batteryBody, { borderColor: colors.einkInk }]}>
         {Array.from({ length: bars }).map((_, i) => (
           <View key={i} style={[s.batteryBar, { backgroundColor: colors.einkInk }]} />
@@ -326,18 +323,15 @@ export function EinkClockScreen({ style, data, options }: { style: ClockStyle; d
   if (style === "grid") return <GridClock hour={data.hour} minute={data.minute} />;
 
   if (style === "calendar") {
-    const foot = [o.show_weather && data.weather?.now != null ? `${data.weather.now}°` : "", al].filter(Boolean).join("  ·  ");
-    const hh = o.leading_zero ? pad(data.hour) : String(data.hour);
     return (
       <View style={[s.fill, { alignItems: "center", justifyContent: "center" }]} testID="eink-clock-calendar">
         <Text style={s.dateBig}>{DAYS[data.weekday][0].toUpperCase() + DAYS[data.weekday].slice(1)}</Text>
         <Text style={s.calDay}>{data.day}</Text>
         <Text style={s.dateBig}>{MONTHS[data.month]}</Text>
-        <View style={[s.calRule, { backgroundColor: colors.einkInk }]} />
-        <Text style={s.calTime}>
-          {hh}:{pad(data.minute)}
+        <Text style={[s.calTime, { marginTop: 14 }]}>
+          {data.hour}:{pad(data.minute)}
         </Text>
-        {foot ? <Text style={[s.small, { marginTop: 2 }]}>{foot}</Text> : null}
+        {al ? <Text style={[s.small, { marginTop: 2 }]}>{al}</Text> : null}
       </View>
     );
   }
@@ -363,6 +357,7 @@ export function EinkClockScreen({ style, data, options }: { style: ClockStyle; d
     );
 
   if (style === "alarm") {
+    // Comme l'écran Transport : sous le trait, le réveil à gauche et la météo du jour à droite
     const a = data.alarm;
     const on = !!a?.enabled && !!a.days.length;
     const shown = a?.adjusted?.time ?? a?.time ?? "07:00";
@@ -371,32 +366,20 @@ export function EinkClockScreen({ style, data, options }: { style: ClockStyle; d
       <View style={s.fill} testID="eink-clock-alarm">
         <View style={{ alignItems: "center", marginTop: 6 }}>
           <SevenSegTime hour={data.hour} minute={data.minute} w={34} h={66} t={o.digits === "thin" ? 2 : 5} zero={o.leading_zero} />
-          {o.show_date ? <Text style={[s.small, { marginTop: 6 }]}>{date}</Text> : null}
+          <Text style={[s.small, { marginTop: 8 }]}>{date}</Text>
         </View>
-        <View style={s.alarmRow}>
-          <View style={{ gap: 1 }}>
-            <Text style={s.label}>Réveil</Text>
-            <Text style={s.alarmTime}>{on ? hm(ah, am) : "Désactivé"}</Text>
-            {on ? <Text style={s.label}>{countdown(a?.next_in_minutes)}{a?.adjusted ? " · avancé" : ""}</Text> : null}
-            <View style={s.days}>
-              {DAY_LETTERS.map((l, i) => (
-                <View key={i} style={{ alignItems: "center", gap: 2 }}>
-                  <Text style={s.dayLetter}>{l}</Text>
-                  <View style={[s.dayDot, { borderColor: colors.einkInk }, on && a?.days.includes(i) ? { backgroundColor: colors.einkInk } : null]} />
-                </View>
-              ))}
-            </View>
-          </View>
+        <View style={[s.chevetRule, { backgroundColor: colors.einkInk }]} />
+        <View style={s.chevetFoot}>
+          <Text style={s.chevetLabel}>
+            {on ? (a?.adjusted ? "Réveil avancé " : "Réveil ") : "Pas de réveil"}
+            {on ? <Text style={s.alarmTime}>{hm(ah, am)}</Text> : null}
+          </Text>
           {data.weather ? (
-            <View style={{ gap: 1 }}>
-              <Text style={s.label}>Aujourd’hui</Text>
-              <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
-                <Lucide name={ICON[data.weather.icon] ?? "sun"} size={14} color={colors.einkInk} />
-                <Text style={s.alarmTime}>
-                  {data.weather.min}° / {data.weather.max}°
-                </Text>
-              </View>
-              {data.weather.now != null ? <Text style={s.label}>Maintenant {data.weather.now}°</Text> : null}
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
+              <Lucide name={ICON[data.weather.icon] ?? "sun"} size={13} color={colors.einkInk} />
+              <Text style={s.alarmTime}>
+                {data.weather.min}° / {data.weather.max}°
+              </Text>
             </View>
           ) : null}
         </View>
@@ -420,17 +403,13 @@ const useStyles = makeStyles((c) => ({
   words: { fontFamily: fonts.bold, fontSize: 34, lineHeight: 40, letterSpacing: -1, color: c.einkInk },
   dateBig: { fontFamily: fonts.regular, fontSize: 16, color: c.einkInk },
   calDay: { fontFamily: fonts.bold, fontSize: 52, lineHeight: 58, letterSpacing: -2, color: c.einkInk },
-  calRule: { width: 34, height: 1.5, marginVertical: 6 },
+  chevetRule: { position: "absolute", left: 2, right: 2, bottom: 26, height: 1 },
+  chevetFoot: { position: "absolute", left: 2, right: 2, bottom: 2, flexDirection: "row", justifyContent: "space-between", alignItems: "flex-end" },
+  chevetLabel: { fontFamily: fonts.regular, fontSize: 11, color: c.einkInk },
   calTime: { fontFamily: fonts.bold, fontSize: 20, lineHeight: 24, color: c.einkInk },
   small: { fontFamily: fonts.regular, fontSize: 11, color: c.einkInk },
-  label: { fontFamily: fonts.regular, fontSize: 9, color: c.einkInk },
-  alarmRow: { flexDirection: "row", justifyContent: "space-around", marginTop: 10 },
   alarmTime: { fontFamily: fonts.bold, fontSize: 16, color: c.einkInk },
-  days: { flexDirection: "row", gap: 5, marginTop: 4 },
-  dayLetter: { fontFamily: fonts.regular, fontSize: 8, color: c.einkInk },
-  dayDot: { width: 5, height: 5, borderRadius: 3, borderWidth: 1 },
   battery: { position: "absolute", top: 4, right: 14, flexDirection: "row", alignItems: "center", gap: 4 },
-  batteryText: { fontFamily: fonts.regular, fontSize: 8, color: c.einkInk },
   batteryBody: { width: 15, height: 7, borderWidth: 1, borderRadius: 1, flexDirection: "row", gap: 1, padding: 1 },
   batteryBar: { width: 1.6, height: "100%" },
   batteryTip: { width: 1.5, height: 3, marginLeft: -3 },

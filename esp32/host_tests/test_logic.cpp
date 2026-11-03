@@ -93,16 +93,16 @@ int main() {
         return out;
       };
       for (int r = 0; r < 10; r++) CHECK(strlen(GRID_ROWS[r]) == 11);
-      CHECK(said(13, 44) == "IL EST DEUX HEURE S MOINS LE QUART");
-      CHECK(said(7, 15) == "IL EST SEPT HEURE S ET QUART");
+      CHECK(said(13, 44) == "IL EST DEUX HEURES MOINS LE QUART");
+      CHECK(said(7, 15) == "IL EST SEPT HEURES ET QUART");
       CHECK(said(1, 25) == "IL EST UNE HEURE VINGT-CINQ");
       CHECK(said(12, 30) == "IL EST MIDI ET DEMI");
       CHECK(said(23, 58) == "IL EST MINUIT");
-      CHECK(said(9, 30) == "IL EST NEUF HEURE S ET DEMIE");
-      CHECK(said(10, 50) == "IL EST ONZE HEURE S MOINS DIX");
-      CHECK(said(4, 40) == "IL EST CINQ HEURE S MOINS VINGT");
-      CHECK(said(6, 5) == "IL EST SIX HEURE S CINQ");
-      CHECK(said(22, 10) == "IL EST DIX HEURE S DIX");
+      CHECK(said(9, 30) == "IL EST NEUF HEURES ET DEMIE");
+      CHECK(said(10, 50) == "IL EST ONZE HEURES MOINS DIX");
+      CHECK(said(4, 40) == "IL EST CINQ HEURES MOINS VINGT");
+      CHECK(said(6, 5) == "IL EST SIX HEURES CINQ");
+      CHECK(said(22, 10) == "IL EST DIX HEURES DIX");
       for (int h = 0; h < 24; h++)
         for (int m = 0; m < 60; m++) {  // jamais deux mots qui se chevauchent
           GridWord w[8];
@@ -111,6 +111,7 @@ int main() {
           for (int i = 0; i < n; i++) {
             uint16_t bits = (uint16_t)(((1u << w[i].n) - 1) << w[i].c);
             CHECK((used[w[i].r] & bits) == 0 && w[i].c + w[i].n <= 11);
+            if (i) CHECK(w[i].r > w[i - 1].r || (w[i].r == w[i - 1].r && w[i].c > w[i - 1].c));  // ordre de lecture
             used[w[i].r] |= bits;
           }
         }

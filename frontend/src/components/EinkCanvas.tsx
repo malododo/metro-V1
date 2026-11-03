@@ -1,0 +1,479 @@
+// L'écran Transport et les cases « Sur mesure », dessinés dans l'espace de l'écran (800 × 480 px)
+// avec exactement les mêmes positions que l'objet (esp32/metro_display/widgets_minimal.h).
+// L'aperçu de l'appli est donc fidèle au pixel près ; seules les polices diffèrent (Inter au lieu de Helvetica / Logisoso).
+import Lucide from "@react-native-vector-icons/lucide";
+import React from "react";
+import { Text, View } from "react-native";
+
+import { Alert, MODE_WORD, ResolvedWidget, TransitEntry, TransitMode } from "@/src/api";
+import { fonts, useTheme } from "@/src/theme";
+
+export const SCREEN_W = 800;
+export const SCREEN_H = 480;
+const PX = 40;
+const PY = 30;
+const GAP = 40;
+const VG = 12;
+const BANNER_H = 48;
+const COL_W = (SCREEN_W - 2 * PX - GAP) / 2;
+
+// ------------------------------------------------------------------ primitives (police, texte à la ligne de base, pastille)
+type FontKey = "R14" | "B14" | "R18" | "B18" | "R24" | "B24" | "N42" | "N58" | "N92";
+const CAP: Record<FontKey, number> = { R14: 14, B14: 14, R18: 18, B18: 18, R24: 24, B24: 24, N42: 42, N58: 58, N92: 92 };
+const fontSize = (f: FontKey) => CAP[f] / 0.727; // taille Inter dont les capitales mesurent CAP px
+const fontStyle = (f: FontKey, ink: string) => ({
+  fontFamily: f[0] === "R" ? fonts.regular : fonts.bold,
+  fontSize: fontSize(f),
+  lineHeight: fontSize(f) * 1.21,
+  letterSpacing: f[0] === "N" ? -fontSize(f) * 0.05 : 0, // chiffres resserrés, comme la police Logisoso de l'objet
+  color: ink,
+  includeFontPadding: false,
+});
+// largeur approximative d'un texte (pour placer « min » ou une pastille), en px de l'écran
+const textW = (s: string, f: FontKey) => s.length * fontSize(f) * (f[0] === "N" ? 0.5 : f[0] === "B" ? 0.6 : 0.55);
+
+type Ctx = { ink: string; paper: string };
+let K = 0;
+const key = () => `k${K++}`;
+
+// Texte : (x, y) = début de la ligne de base, comme u8g2.drawUTF8 ; align droite/centre dans [x - w, x] / [x - w/2, x + w/2]
+function T(c: Ctx, x: number, y: number, s: React.ReactNode, f: FontKey, opts: { w?: number; align?: "left" | "right" | "center"; lines?: number; lh?: number } = {}) {
+  const fs = fontSize(f);
+  const w = opts.w ?? SCREEN_W;
+  const align = opts.align ?? "left";
+  const left = align === "right" ? x - w : align === "center" ? x - w / 2 : x;
+  const lh = opts.lh ?? fs * 1.21;
+  return (
+    <Text
+      key={key()}
+      numberOfLines={opts.lines ?? 1}
+      style={[fontStyle(f, c.ink), { position: "absolute", left, top: y - fs * 0.969 - (lh - fs * 1.21) / 2, width: w, textAlign: align, lineHeight: lh }]}
+    >
+      {s}
+    </Text>
+  );
+}
+// Un texte dans un autre (même ligne de base) : « 6 » + « min »
+function S(c: Ctx, s: React.ReactNode, f: FontKey) {
+  return <Text style={fontStyle(f, c.ink)}>{s}</Text>;
+}
+
+function badgeW(r: number, code: string, mode: TransitMode) {
+  const bw = 2 * r;
+  const tw = textW(code, r > 20 ? "B18" : "B14");
+  return mode === "bus" && tw + 22 > bw ? tw + 22 : bw;
+}
+// Pastille de ligne : ronde (métro), carré arrondi (RER), allongée (bus) ; (x, cy) = bord gauche, centre vertical
+function Badge(c: Ctx, x: number, cy: number, r: number, code: string, mode: TransitMode) {
+  const w = badgeW(r, code, mode);
+  return (
+    <View
+      key={key()}
+      style={{
+        position: "absolute", left: x, top: cy - r, width: w, height: 2 * r, backgroundColor: c.ink,
+        borderRadius: mode === "metro" ? r : mode === "rer" ? 7 : r / 2 + 2, alignItems: "center", justifyContent: "center",
+      }}
+    >
+      <Text style={[fontStyle(r > 20 ? "B18" : "B14", c.paper), { lineHeight: undefined }]} numberOfLines={1}>
+        {code}
+      </Text>
+    </View>
+  );
+}
+const Rule = (c: Ctx, y: number) => <View key={key()} style={{ position: "absolute", left: PX, top: y, width: SCREEN_W - 2 * PX, height: 2, backgroundColor: c.ink }} />;
+
+const ICON: Record<string, any> = { sun: "sun", "cloud-sun": "cloud-sun", cloud: "cloud", fog: "cloud-fog", rain: "cloud-rain", snow: "cloud-snow", storm: "cloud-lightning" };
+const Icon = (c: Ctx, name: string, x: number, y: number, k = 1) => (
+  <View key={key()} style={{ position: "absolute", left: x, top: y }}>
+    <Lucide name={ICON[name] ?? "sun"} size={30 * k} color={c.ink} strokeWidth={k > 1 ? 2.2 : 2.5} />
+  </View>
+);
+
+// ------------------------------------------------------------------ textes communs
+const leaveText = (m: number | null | undefined) => (m == null ? "" : m <= 0 ? "Partez maintenant" : `Partir dans ${m} min`);
+const ok = (e: Partial<TransitEntry>) => (e.state ?? "ok") === "ok" && e.minutes != null;
+// « Puis 6:15 · 6:18 » : les deux passages suivants, ou rien
+function thenText(e: Partial<TransitEntry>) {
+  const f = (e.following ?? []).slice(0, 2);
+  return f.length ? `Puis ${f.join("  ·  ")}` : "";
+}
+const mode = (e: any): TransitMode => e?.line?.mode ?? e?.mode ?? "metro";
+// « → La Défense » ; rien quand on suit les deux directions
+const dir = (c: Ctx, x: number, y: number, w: number, e: Partial<TransitEntry>, f: FontKey) =>
+  e.direction ? T(c, x, y, `→ ${e.direction}`, f, { w }) : null;
+function minutes(c: Ctx, x: number, y: number, e: Partial<TransitEntry>, f: FontKey, unit: FontKey) {
+  return T(c, x - 2, y, ok(e) ? <>{e.minutes}{S(c, " min", unit)}</> : "-", f);
+}
+
+// ------------------------------------------------------------------ 1 transport : la maquette Figma
+function TransitOne(c: Ctx, e: Partial<TransitEntry>, x: number, y: number, w: number, h: number) {
+  const m = mode(e);
+  const out: React.ReactNode[] = [];
+  const good = ok(e);
+  if (h >= 300) {
+    if (h > 370) { y += (h - 345) / 2; h = 345; }
+    const bw = badgeW(22, e.line?.code ?? "?", m);
+    out.push(Badge(c, x, y + 22, 22, e.line?.code ?? "?", m), T(c, x + bw + 14, y + 31, e.station ?? "", "B24", { w: w - bw - 64 }), dir(c, x, y + 74, w, e, "R18"));
+    const yb = y + 206;
+    out.push(minutes(c, x, yb, e, "N92", "B24"));
+    if (!good) return [...out, T(c, x, yb + 64, "Aucun départ pour le moment", "B24", { w })];
+    if (e.time) out.push(T(c, x + w, yb - 60, `Prochain ${MODE_WORD[m]}`, "R18", { w: 300, align: "right" }), T(c, x + w, yb, e.time, "N42", { w: 300, align: "right" }));
+    let ly = yb + 64;
+    if (e.leave != null) { out.push(T(c, x, ly, leaveText(e.leave), "B24", { w })); ly += 42; }
+    const then = thenText(e);
+    if (then && ly <= y + h) out.push(T(c, x, ly, then, "R18", { w }));
+    return out;
+  }
+  const bw = badgeW(17, e.line?.code ?? "?", m);
+  out.push(Badge(c, x, y + 17, 17, e.line?.code ?? "?", m), T(c, x + bw + 12, y + 24, e.station ?? "", "B18", { w: w - bw - 12 }));
+  const yb = y + 104;
+  out.push(minutes(c, x, yb, e, "N58", "B18"));
+  if (!good) return [...out, T(c, x, yb + 36, "Aucun départ", "B18", { w })];
+  if (e.time) out.push(T(c, x + w, yb - 34, `Prochain ${MODE_WORD[m]}`, "R14", { w: 300, align: "right" }), T(c, x + w, yb, e.time, "B24", { w: 200, align: "right" }));
+  let ly = yb + 38;
+  if (e.leave != null) { out.push(T(c, x, ly, leaveText(e.leave), "B18", { w })); ly += 28; }
+  const then = thenText(e);
+  if (then && ly <= y + h) out.push(T(c, x, ly, then, "R14", { w }));
+  return out;
+}
+
+// Un arrêt en colonne (moitié de largeur)
+function StopColumn(c: Ctx, e: Partial<TransitEntry>, cx: number, y: number, cw: number, h: number, reserveRight = 0) {
+  const roomy = h >= 300;
+  const r = roomy ? 18 : 15;
+  const m = mode(e);
+  const bw = badgeW(r, e.line?.code ?? "?", m);
+  const out: React.ReactNode[] = [Badge(c, cx, y + r, r, e.line?.code ?? "?", m), T(c, cx + bw + 12, y + r + 7, e.station ?? "", "B18", { w: cw - bw - 12 - reserveRight })];
+  if (roomy) out.push(dir(c, cx, y + 66, cw, e, "R14"));
+  const yb = roomy ? y + 206 : y + 100;
+  out.push(minutes(c, cx, yb, e, roomy ? "N92" : "N58", roomy ? "B24" : "B18"));
+  if (!ok(e)) return [...out, T(c, cx, yb + 40, "Aucun départ", "B18", { w: cw })];
+  let ly = yb + (roomy ? 64 : 36);
+  if (e.leave != null) {
+    const l = leaveText(e.leave);
+    out.push(T(c, cx, ly, l, roomy && textW(l, "B24") <= cw ? "B24" : "B18", { w: cw }));
+    ly += roomy ? 40 : 28;
+  }
+  const then = thenText(e);
+  if (then && ly <= y + h) out.push(T(c, cx, ly, then, roomy ? "R18" : "R14", { w: cw }));
+  return out;
+}
+
+// 3 transports : à gauche la pastille, la station et « Partir dans … » ; à droite les minutes, seules
+function TransitRows(c: Ctx, es: Partial<TransitEntry>[], x: number, y: number, w: number, h: number) {
+  const rows = Math.min(es.length, 3);
+  const rh = Math.min(130, Math.floor(h / rows));
+  const top = y + (h - rh * rows) / 2;
+  const r = 22;
+  const colW = Math.max(2 * r, ...es.slice(0, rows).map((e) => badgeW(r, e.line?.code ?? "?", mode(e))));
+  const RIGHT_W = 200;
+  return es.slice(0, rows).flatMap((e, i) => {
+    const cy = top + i * rh + rh / 2;
+    const tx = x + colW + 18;
+    const tw = w - RIGHT_W - colW - 18;
+    const good = ok(e);
+    const cap = !good ? "Aucun départ" : e.leave != null ? leaveText(e.leave) : "";
+    return [
+      Badge(c, x, cy - 12, r, e.line?.code ?? "?", mode(e)),
+      T(c, tx, cy - 3, e.station ?? "", "B24", { w: tw }),
+      cap ? T(c, tx, cy + 29, cap, "R18", { w: tw }) : null,
+      T(c, x + w, cy + 22, good ? <>{e.minutes}{S(c, " min", "B18")}</> : "-", "N58", { w: RIGHT_W, align: "right" }),
+    ];
+  });
+}
+
+function Transit(c: Ctx, es: Partial<TransitEntry>[], x: number, y: number, w: number, h: number) {
+  if (!es.length) return [T(c, x, y + 60, "Aucun transport choisi", "R18", { w })];
+  if (es.length === 1) return TransitOne(c, es[0], x, y, w, h);
+  if (es.length === 2) {
+    const cw = (w - GAP) / 2;
+    return [...StopColumn(c, es[0], x, y, cw, h), ...StopColumn(c, es[1], x + cw + GAP, y, cw, h, 50)];
+  }
+  return TransitRows(c, es, x, y, w, h);
+}
+
+// ------------------------------------------------------------------ cases « Sur mesure » : légende, valeur, détail
+export type Fmt = "strip" | "small" | "wide" | "tall" | "large";
+export function fmtOf(gy: number, gw: number, gh: number, footer: boolean): Fmt {
+  if (footer && gy === 3) return "strip";
+  if (gh === 1) return gw === 2 ? "wide" : "small";
+  return gw === 2 ? "large" : "tall";
+}
+type Tile = { label: number; value: number; detail: number; step: number; fLabel: FontKey; fValue: FontKey; fUnit: FontKey; fDetail: FontKey; r: number; cap: number };
+function tileOf(f: Fmt, h = 999): Tile {
+  if (f === "tall" && h < 160) return { label: 20, value: 88, detail: 116, step: 24, fLabel: "B18", fValue: "N58", fUnit: "B18", fDetail: "R14", r: 15, cap: 58 };
+  if (f === "small" || f === "wide") return { label: 18, value: 72, detail: 98, step: 24, fLabel: "B14", fValue: "N42", fUnit: "B18", fDetail: "R14", r: 12, cap: 42 };
+  if (f === "tall") return { label: 22, value: 104, detail: 140, step: 32, fLabel: "B18", fValue: "N58", fUnit: "B18", fDetail: "R18", r: 15, cap: 58 };
+  return { label: 22, value: 140, detail: 182, step: 34, fLabel: "B18", fValue: "N92", fUnit: "B24", fDetail: "R18", r: 15, cap: 92 };
+}
+function tileLabel(c: Ctx, t: Tile, x: number, y: number, w: number, s: string, line?: { code: string; mode: TransitMode }) {
+  const out: React.ReactNode[] = [];
+  let dx = 0;
+  if (line) { out.push(Badge(c, x, y + t.label - (t.r > 12 ? 6 : 5), t.r, line.code, line.mode)); dx = badgeW(t.r, line.code, line.mode) + 10; }
+  out.push(T(c, x + dx, y + t.label, s, t.fLabel, { w: w - dx }));
+  return out;
+}
+const tileValue = (c: Ctx, t: Tile, x: number, y: number, v: string, unit?: string) =>
+  T(c, x - 2, y + t.value, unit ? <>{v}{S(c, ` ${unit}`, t.fUnit)}</> : v, t.fValue);
+function tileDetail(c: Ctx, t: Tile, f: Fmt, x: number, y: number, w: number, h: number, s: string, k = 0) {
+  if (!s) return null;
+  if (f === "wide" && k === 0) return T(c, x + w, y + t.value, s, "R18", { w: w / 2, align: "right" });
+  const by = y + t.detail + k * t.step;
+  return by > y + h ? null : T(c, x, by, s, t.fDetail, { w });
+}
+function tileStop(c: Ctx, f: Fmt, x: number, y: number, w: number, h: number, e: Partial<TransitEntry>, withThen: boolean) {
+  const t = tileOf(f, h);
+  const good = ok(e);
+  const cap = !good ? "Aucun départ" : e.leave != null ? leaveText(e.leave) : thenText(e);
+  return [
+    ...tileLabel(c, t, x, y, w, e.station ?? "", { code: e.line?.code ?? "?", mode: mode(e) }),
+    tileValue(c, t, x, y, good ? String(e.minutes) : "-", good ? "min" : undefined),
+    tileDetail(c, t, f, x, y, w, h, cap),
+    withThen && f !== "wide" && e.leave != null ? tileDetail(c, t, f, x, y, w, h, thenText(e), 1) : null,
+  ];
+}
+const stripBase = (y: number, h: number) => y + h - 8;
+
+function TransitW(c: Ctx, es: Partial<TransitEntry>[], f: Fmt, x: number, y: number, w: number, h: number): React.ReactNode[] {
+  if (!es.length) return [T(c, x, y + 40, "Aucun transport choisi", "R18", { w })];
+  if (f === "strip") {
+    const base = stripBase(y, h);
+    let cx = x;
+    const out: React.ReactNode[] = [];
+    for (const e of es) {
+      if (cx > x + w - 140) break;
+      out.push(Badge(c, cx, base - 9, 14, e.line?.code ?? "?", mode(e)));
+      cx += badgeW(14, e.line?.code ?? "?", mode(e)) + 10;
+      const s = ok(e) ? `${e.minutes} min` : "-";
+      out.push(T(c, cx, base, s, "B24", { w: 200 }));
+      cx += textW(s, "B24") + 36;
+    }
+    return out;
+  }
+  if (f === "large") return Transit(c, es, x, y, w, h);
+  if (f === "small") return tileStop(c, f, x, y, w, h, es[0], false);
+  if (f === "wide") {
+    const k = Math.min(es.length, 2);
+    const cw = (w - GAP) / k;
+    return es.slice(0, k).flatMap((e, i) => tileStop(c, k === 1 ? "wide" : "small", x + i * (cw + GAP), y, cw, h, e, false));
+  }
+  const k = Math.min(es.length, 3);
+  if (k === 1) return h >= 300 ? StopColumn(c, es[0], x, y, w, h, x > PX ? 50 : 0) : tileStop(c, "tall", x, y, w, h, es[0], true);
+  const sh = Math.floor(h / k);
+  return es.slice(0, k).flatMap((e, i) => tileStop(c, sh >= 136 ? "tall" : "small", x, y + i * sh, w, sh, e, false));
+}
+
+function NextW(c: Ctx, d: any, f: Fmt, x: number, y: number, w: number, h: number): React.ReactNode[] {
+  if (f === "large") return TransitOne(c, d, x, y, w, h);
+  if (f === "strip") {
+    const base = stripBase(y, h);
+    const bw = badgeW(14, d.line?.code ?? "?", mode(d)) + 12;
+    const out: React.ReactNode[] = [Badge(c, x, base - 9, 14, d.line?.code ?? "?", mode(d))];
+    if (!ok(d)) return [...out, T(c, x + bw, base, "Aucun départ", "R18", { w: w - bw })];
+    const m = `${d.minutes} min`;
+    out.push(T(c, x + bw, base, m, "B24", { w: 200 }));
+    if (d.leave != null) out.push(T(c, x + bw + textW(m, "B24") + 16, base, leaveText(d.leave), "R18", { w: w - bw - textW(m, "B24") - 16 }));
+    return out;
+  }
+  if (f === "tall" && h >= 300) return StopColumn(c, d, x, y, w, h, x > PX ? 50 : 0);
+  return tileStop(c, f, x, y, w, h, d, true);
+}
+
+function ClockW(c: Ctx, d: any, f: Fmt, x: number, y: number, w: number, h: number, right: boolean): React.ReactNode[] {
+  const t = d.time ?? "";
+  const city = d.city && d.city !== "Paris" ? d.city : "";
+  const date = d.show_date ? (d.date ?? "") : "";
+  const label = city || date;
+  const detail = city ? date : "";
+  if (f === "strip") {
+    const base = stripBase(y, h);
+    if (right) return [T(c, x + w, base, <>{label ? S(c, `${label}   `, "R18") : null}{t}</>, "B24", { w, align: "right" })];
+    return [T(c, x, base, <>{t}{label ? S(c, `   ${label}`, "R18") : null}</>, "B24", { w })];
+  }
+  const tl = tileOf(f, h);
+  return [...(label ? tileLabel(c, tl, x, y, w, label) : []), tileValue(c, tl, x, y, t), tileDetail(c, tl, f, x, y, w, h, detail)];
+}
+
+type WxItem = { label: string; icon: string; t: string };
+function wxItems(d: any, max: number): WxItem[] {
+  const wx = d.weather;
+  if (!wx) return [];
+  if (d.mode === "day" && wx.day) return [{ label: "", icon: wx.day.icon, t: `${wx.day.min}° / ${wx.day.max}°` }];
+  if (d.mode === "halves") return (wx.halves ?? []).slice(0, 2).map((h: any, i: number) => ({ label: i === 0 ? "Matin" : "Ap.-midi", icon: h.icon, t: `${h.temperature}°` }));
+  if (d.mode === "hourly") return (wx.hourly ?? []).slice(0, max).map((h: any) => ({ label: h.label, icon: h.icon, t: `${h.temperature}°` }));
+  return [{ label: "", icon: wx.icon, t: `${wx.temperature}°` }];
+}
+function WeatherLine(c: Ctx, d: any, max: number, x: number, base: number, w: number, right: boolean, fT: FontKey, fL: FontKey) {
+  let items = wxItems(d, max);
+  const itemW = (it: WxItem) => (it.label ? textW(it.label, fL) + 8 : 0) + 36 + textW(it.t, fT);
+  let total = 0;
+  while (items.length) {
+    total = items.reduce((a, it, i) => a + itemW(it) + (i ? 26 : 0), 0);
+    if (total <= w || items.length === 1) break;
+    items = items.slice(0, -1);
+  }
+  let cx = right ? x + w - total : x;
+  return items.flatMap((it) => {
+    const out: React.ReactNode[] = [];
+    if (it.label) { out.push(T(c, cx, base, it.label, fL, { w: 120 })); cx += textW(it.label, fL) + 8; }
+    out.push(Icon(c, it.icon, cx, base - (fT === "B24" ? 27 : 24)));
+    cx += 36;
+    out.push(T(c, cx, base, it.t, fT, { w: 160 }));
+    cx += textW(it.t, fT) + 26;
+    return out;
+  });
+}
+
+function WeatherW(c: Ctx, d: any, f: Fmt, x: number, y: number, w: number, h: number, right: boolean): React.ReactNode[] {
+  const wx = d.weather;
+  if (f === "strip") return WeatherLine(c, d, 6, x, stripBase(y, h), w, right, "B24", "R18");
+  const t = tileOf(f, h);
+  const out: React.ReactNode[] = d.here ? [] : tileLabel(c, t, x, y, w, d.city ?? "");
+  if (!wx) return [...out, T(c, x, y + t.value, "Indisponible", "R18", { w })];
+  const k = f === "large" ? 2 : 1;
+  out.push(Icon(c, wx.icon ?? "sun", x, y + t.value - t.cap / 2 - 15 * k, k), tileValue(c, t, x + 36 * k + 12, y, `${wx.temperature}°`));
+  if (!d.mode || d.mode === "now" || d.mode === "day") {
+    if (wx.day) out.push(tileDetail(c, t, f, x, y, w, h, `${wx.day.min}° / ${wx.day.max}°`));
+    return out;
+  }
+  if (f === "small") return out;
+  if (f === "wide") return [...out, ...WeatherLine(c, d, 3, x + w / 2, y + t.value, w / 2, true, "B18", "R14")];
+  return [...out, ...WeatherLine(c, d, 6, x, y + t.detail + 6, w, false, "B18", "R14")];
+}
+
+function AlertsW(c: Ctx, d: any, f: Fmt, x: number, y: number, w: number, h: number): React.ReactNode[] {
+  const a = d.items?.[0];
+  const head = a ? `${a.kind === "travaux" ? "Travaux" : "Perturbation"}${a.line_labels?.length ? ` · ${a.line_labels[0]}` : ""}` : "Trafic normal";
+  if (f === "strip") {
+    const base = stripBase(y, h);
+    if (!a) return []; // trafic normal : rien à dire
+    return [
+      <View key={key()} style={{ position: "absolute", left: x, top: base - 24 }}>
+        <Lucide name="triangle-alert" size={24} color={c.ink} />
+      </View>,
+      T(c, x + 32, base, `${head} · ${a.text}`, "B18", { w: w - 32 }),
+    ];
+  }
+  const t = tileOf(f, h);
+  const small = f === "small" || f === "wide";
+  const vy = y + t.label + (small ? 34 : 44);
+  const out = [...tileLabel(c, t, x, y, w, "Info trafic"), T(c, x, vy, head, f === "small" ? "B18" : "B24", { w })];
+  if (!a) return out;
+  const lh = small ? 22 : 28;
+  const lines = Math.floor((y + h - vy - 8) / lh);
+  if (lines > 0) out.push(T(c, x, vy + lh + 4, a.text, small ? "R14" : "R18", { w, lines, lh }));
+  return out;
+}
+
+function VelibW(c: Ctx, st: any, f: Fmt, x: number, y: number, w: number, h: number): React.ReactNode[] {
+  if (!st) return [T(c, x, y + 30, "Vélib’ : choisissez une station", "R14", { w })];
+  const n = (st.mechanical ?? 0) + (st.ebike ?? 0);
+  if (f === "strip") return [T(c, x, stripBase(y, h), <>{`${n} vélos`}{S(c, `   dont ${st.ebike} élec.`, "R18")}</>, "B24", { w })];
+  const t = tileOf(f, h);
+  const out = tileLabel(c, t, x, y, w, "Vélib’");
+  if (st.ok === false) return [...out, T(c, x, y + t.value, "Station fermée", "B24", { w })];
+  return [...out, tileValue(c, t, x, y, String(n), "vélos"), tileDetail(c, t, f, x, y, w, h, `dont ${st.ebike} ${st.ebike > 1 ? "électriques" : "électrique"}`)];
+}
+
+function TextW(c: Ctx, d: any, f: Fmt, x: number, y: number, w: number, h: number): React.ReactNode[] {
+  const s = d.text ?? "";
+  if (f === "strip") return [T(c, x, stripBase(y, h), s, "B24", { w })];
+  const big = f === "large" || f === "tall";
+  const font: FontKey = big ? "B24" : "B18";
+  const lh = big ? 38 : 30;
+  const cap = big ? 24 : 18;
+  const lines = Math.max(1, Math.floor((h - 6) / lh));
+  const need = Math.min(lines, Math.floor(textW(s, font) / (w - 30)) + 1);
+  const t = tileOf(f, h);
+  const vc = y + t.value - t.cap / 2;
+  const top = Math.max(y, vc - (need * lh) / 2);
+  return [T(c, x, top + cap + (lh - cap) / 2, s, font, { w, lines, lh })];
+}
+
+function Widget(c: Ctx, wd: ResolvedWidget, footer: boolean, rowTop: (y: number) => number, rowsH: (y: number, h: number) => number): React.ReactNode[] {
+  const x = PX + wd.x * (COL_W + GAP);
+  let y = rowTop(wd.y);
+  const w = wd.w * COL_W + (wd.w - 1) * GAP;
+  let h = rowsH(wd.y, wd.h);
+  if (wd.y > 0) { y += VG; h -= VG; }
+  if (wd.y + wd.h < 4) h -= VG;
+  const f = fmtOf(wd.y, wd.w, wd.h, footer);
+  const right = wd.x === 1 && wd.w === 1;
+  const d = wd.data ?? {};
+  switch (wd.type) {
+    case "transit": return TransitW(c, d.entries ?? [], f, x, y, w, h);
+    case "next": return NextW(c, d, f, x, y, w, h);
+    case "clock": return ClockW(c, d, f, x, y, w, h, right);
+    case "weather": return WeatherW(c, d, f, x, y, w, h, right);
+    case "alerts": return AlertsW(c, d, f, x, y, w, h);
+    case "velib": return VelibW(c, d.station, f, x, y, w, h);
+    case "text": return TextW(c, d, f, x, y, w, h);
+    case "station":
+      return [Badge(c, x, y + 20, f === "strip" ? 14 : 20, d.line?.code ?? "?", mode(d)), T(c, x + 52, y + 29, d.station ?? "", "B24", { w: w - 52 }), ...(f !== "strip" ? [dir(c, x, y + 70, w, d, "R18")] : [])];
+    default: {
+      const s = wd.type === "leave" ? leaveText(d.minutes) : `Puis ${(d.times ?? []).join("  ·  ")}`;
+      return [T(c, right ? x + w : x, f === "strip" ? stripBase(y, h) : y + 30, s, "B24", { w, align: right ? "right" : "left" })];
+    }
+  }
+}
+
+// Perturbation : le trait du pied de page devient un bandeau noir pleine largeur, texte blanc
+function AlertBand(c: Ctx, y: number, a: Alert) {
+  return (
+    <View key={key()} style={{ position: "absolute", left: PX, top: y - 20, width: SCREEN_W - 2 * PX, height: 32, backgroundColor: c.ink, flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 14 }}>
+      <Lucide name="triangle-alert" size={20} color={c.paper} />
+      <Text numberOfLines={1} style={[fontStyle("B14", c.paper), { flex: 1, lineHeight: undefined }]}>
+        {`${a.kind === "travaux" ? "Travaux · " : ""}${a.text}`}
+      </Text>
+    </View>
+  );
+}
+// Message du téléphone : posé au milieu du trait, en gras, sans cadre
+function MessageOnRule(c: Ctx, y: number, msg: string) {
+  return (
+    <View key={key()} style={{ position: "absolute", left: 0, width: SCREEN_W, top: y - 14, height: 28, alignItems: "center" }}>
+      <Text numberOfLines={1} style={[fontStyle("B18", c.ink), { maxWidth: SCREEN_W - 2 * PX - 120, backgroundColor: c.paper, paddingHorizontal: 16 }]}>
+        {msg}
+      </Text>
+    </View>
+  );
+}
+
+// ------------------------------------------------------------------ l'écran entier (sans la batterie, dessinée par l'aperçu)
+export function TransportScreen({ widgets, banner, message, overlay }: {
+  widgets: ResolvedWidget[];
+  banner?: Alert | null;
+  message?: string | null;
+  overlay?: (rect: { id: string; left: number; top: number; width: number; height: number }) => React.ReactNode;
+}) {
+  const { colors } = useTheme();
+  const c: Ctx = { ink: colors.einkInk, paper: colors.einkBg };
+  K = 0;
+  const strip = widgets.some((w) => w.y === 3 && w.h === 1);
+  const other = widgets.some((w) => !(w.y === 3 && w.h === 1) && w.y + w.h > 3);
+  const footer = strip && !other;
+  const gridH = SCREEN_H - 2 * PY - (!footer && (banner || message) ? BANNER_H : 0);
+  const rowsF = footer ? [0.28, 0.28, 0.29, 0.15] : [0.25, 0.25, 0.25, 0.25];
+  const sumF = (a: number, b: number) => rowsF.slice(a, b).reduce((p, q) => p + q, 0);
+  const rowTop = (y: number) => PY + Math.floor(sumF(0, y) * gridH);
+  const rowsH = (y: number, h: number) => Math.floor(sumF(y, y + h) * gridH);
+  const ruleY = footer ? rowTop(3) + 1 : SCREEN_H - PY - BANNER_H / 2 + 6;
+
+  // pied de page vide (seulement « Info trafic » et tout va bien) : pas de trait seul, le contenu se centre en hauteur
+  const footEmpty = footer && widgets.filter((w) => w.y === 3).every((w) => w.type === "alerts" && !(w.data?.items ?? []).length);
+  const shift = footEmpty && !banner ? rowsH(3, 1) / 2 : 0;
+  const nodes: React.ReactNode[] = widgets.flatMap((wd) => Widget(c, wd, footer, (y) => rowTop(y) + shift, rowsH));
+  if (banner) nodes.push(AlertBand(c, ruleY, banner));
+  else if ((footer && !footEmpty) || message) nodes.push(Rule(c, ruleY));
+  if (message) nodes.push(MessageOnRule(c, banner ? ruleY - 32 : ruleY, message));
+  // cases numérotées (éditeur « Sur mesure »)
+  if (overlay)
+    for (const wd of widgets) {
+      let y = rowTop(wd.y) + shift;
+      let h = rowsH(wd.y, wd.h);
+      if (wd.y > 0) { y += VG; h -= VG; }
+      if (wd.y + wd.h < 4) h -= VG;
+      nodes.push(<React.Fragment key={`o-${wd.id}`}>{overlay({ id: wd.id, left: PX + wd.x * (COL_W + GAP), top: y, width: wd.w * COL_W + (wd.w - 1) * GAP, height: h })}</React.Fragment>);
+    }
+  return <View style={{ width: SCREEN_W, height: SCREEN_H }}>{nodes}</View>;
+}

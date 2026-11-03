@@ -334,7 +334,7 @@ class ClockOptions(BaseModel):
     show_date: bool = True
     show_weather: bool = False              # température du moment (le style « chevet » l'affiche toujours)
     show_alarm: bool = True                 # prochain réveil
-    ticks: Literal["all", "hours", "none"] = "all"     # graduations du cadran à aiguilles
+    ticks: Literal["all", "hours", "none"] = "hours"     # graduations du cadran à aiguilles
     numerals: Literal["none", "quarters", "all"] = "none"  # chiffres du cadran : aucun, 12·3·6·9, tous
     digits: Literal["segments", "thin"] = "segments"  # chiffres de l'horloge numérique : épais ou fins
     leading_zero: bool = True               # « 07:05 » ou « 7:05 »
@@ -1335,6 +1335,7 @@ async def widget_data(w: Widget, p: Profile, view: dict, now: datetime, station_
             return {"station": e["station"], "line": e["line"], "direction": e["direction"], "stop": e["id"]}
         if w.type == "next":
             return {"minutes": e["minutes"], "time": e["time"], "mode": e["mode"], "stop": e["id"], "line": e["line"],
+                    "station": e.get("station"), "direction": e.get("direction"), "state": e.get("state", "ok"),
                     "leave": e["leave"] if p.toggles.walking else None,
                     "following": e["following"][:count] if p.toggles.departures else []}
         if w.type == "leave":
@@ -1348,6 +1349,8 @@ async def widget_data(w: Widget, p: Profile, view: dict, now: datetime, station_
         return {"station": view.get("station"), "line": view.get("line"), "direction": view.get("direction")}
     if w.type == "next":
         return {"minutes": view.get("next_minutes"), "time": view.get("next_time"),
+                "station": view.get("station"), "direction": view.get("direction"),
+                "state": "ok" if view.get("next_minutes") is not None else "no_service",
                 "mode": (view.get("line") or {}).get("mode", "metro"), "line": view.get("line"),
                 "leave": view.get("leave_in_minutes") if p.toggles.walking else None,
                 "following": (view.get("following_all") or [])[: int(s.get("count", 2))] if p.toggles.departures else []}
@@ -1370,7 +1373,8 @@ async def widget_data(w: Widget, p: Profile, view: dict, now: datetime, station_
         else:
             wx = view.get("weather")
             city = (p.address.city.split(" ", 1)[-1] if p.address and p.address.city else "") or "Domicile"
-        return {"mode": mode, "city": city, "weather": wx}
+        here = not (s.get("lat") is not None and s.get("lon") is not None)  # météo de chez soi : pas besoin d'écrire la ville
+        return {"mode": mode, "city": city, "here": here, "weather": wx}
     if w.type == "alerts":
         items = station_alerts if s.get("scope") == "station" else view.get("alerts", [])
         return {"scope": s.get("scope", "line"), "items": items[:3]}
@@ -1379,7 +1383,7 @@ async def widget_data(w: Widget, p: Profile, view: dict, now: datetime, station_
     if w.type == "transit":
         allx = view.get("transit") or []
         entries = allx[: profile_shown_count(p)] if p.transport_count else visible_entries(allx)
-        cap = 3 if w.h >= 3 else (2 if w.h == 2 or w.w == 2 else 1)  # autant de transports que la case peut en montrer
+        cap = (3 if w.w == 2 else 2) if w.h >= 3 else (2 if w.h == 2 or w.w == 2 else 1)  # ce que la case peut montrer lisiblement
         n = max(1, min(int(s.get("count", 3)), len(entries) or 1, cap))
         out = []
         for e in entries[:n]:

@@ -139,7 +139,7 @@ bool gForceFull = false;                         // prochain affichage en rafra�
 String lastSignature = "";
 uint32_t updateCount = 0;
 
-const int W = 800, H = 480, M = 36;  // marges
+const int W = 800, H = 480, M = 40;  // marges
 
 // ------------------------------------------------------------------ petits outils de dessin
 void text(int x, int y, const char* s, const uint8_t* font, bool alignRight = false) {
@@ -153,35 +153,38 @@ int textWidth(const char* s, const uint8_t* font) {
   return u8g2.getUTF8Width(s);
 }
 
-// Icônes météo simples (taille ~28 px), (x, y) = coin haut gauche
-void iconSun(int x, int y) {
-  int cx = x + 14, cy = y + 14;
-  display.drawCircle(cx, cy, 6, INK);
-  display.drawCircle(cx, cy, 7, INK);
+// Icônes météo simples (taille ~28 px × k), (x, y) = coin haut gauche ; k = 2 pour les grandes cases
+void thickLine(int x0, int y0, int x1, int y1, int k) {
+  for (int i = 0; i < k; i++) { display.drawLine(x0 + i, y0, x1 + i, y1, INK); display.drawLine(x0, y0 + i, x1, y1 + i, INK); }
+}
+void iconSun(int x, int y, int k = 1) {
+  int cx = x + 14 * k, cy = y + 14 * k;
+  for (int r = 6 * k; r <= 7 * k + (k - 1); r++) display.drawCircle(cx, cy, r, INK);
   for (int i = 0; i < 8; i++) {
     float a = i * PI / 4;
-    display.drawLine(cx + cos(a) * 10, cy + sin(a) * 10, cx + cos(a) * 13, cy + sin(a) * 13, INK);
+    thickLine(cx + cos(a) * 10 * k, cy + sin(a) * 10 * k, cx + cos(a) * 13 * k, cy + sin(a) * 13 * k, k);
   }
 }
-void iconCloud(int x, int y) {
-  display.fillCircle(x + 9, y + 17, 6, INK);
-  display.fillCircle(x + 16, y + 12, 8, INK);
-  display.fillCircle(x + 22, y + 17, 6, INK);
-  display.fillRect(x + 9, y + 17, 13, 6, INK);
-  display.fillCircle(x + 9, y + 17, 4, PAPER);
-  display.fillCircle(x + 16, y + 12, 6, PAPER);
-  display.fillCircle(x + 22, y + 17, 4, PAPER);
-  display.fillRect(x + 9, y + 15, 13, 6, PAPER);
+void iconCloud(int x, int y, int k = 1) {
+  display.fillCircle(x + 9 * k, y + 17 * k, 6 * k, INK);
+  display.fillCircle(x + 16 * k, y + 12 * k, 8 * k, INK);
+  display.fillCircle(x + 22 * k, y + 17 * k, 6 * k, INK);
+  display.fillRect(x + 9 * k, y + 17 * k, 13 * k, 6 * k, INK);
+  int t = k == 1 ? 2 : 3;  // épaisseur du contour
+  display.fillCircle(x + 9 * k, y + 17 * k, 6 * k - t, PAPER);
+  display.fillCircle(x + 16 * k, y + 12 * k, 8 * k - t, PAPER);
+  display.fillCircle(x + 22 * k, y + 17 * k, 6 * k - t, PAPER);
+  display.fillRect(x + 9 * k, y + 15 * k, 13 * k, 6 * k + (k == 1 ? 0 : 2 * k - t - 1), PAPER);
 }
-void iconWeather(const char* icon, int x, int y) {
+void iconWeather(const char* icon, int x, int y, int k = 1) {
   String s = icon ? icon : "sun";
-  if (s == "sun") { iconSun(x, y); return; }
-  if (s == "cloud-sun") { iconSun(x - 4, y - 5); display.fillRect(x + 2, y + 8, 26, 18, PAPER); iconCloud(x + 2, y + 2); return; }
-  iconCloud(x, y);
-  if (s == "rain")  for (int i = 0; i < 3; i++) display.drawLine(x + 8 + i * 6, y + 25, x + 5 + i * 6, y + 31, INK);
-  if (s == "snow")  for (int i = 0; i < 3; i++) display.fillCircle(x + 8 + i * 6, y + 28, 1, INK);
-  if (s == "storm") { display.drawLine(x + 16, y + 23, x + 12, y + 29, INK); display.drawLine(x + 12, y + 29, x + 17, y + 29, INK); display.drawLine(x + 17, y + 29, x + 13, y + 35, INK); }
-  if (s == "fog")   for (int i = 0; i < 2; i++) display.drawLine(x + 4, y + 26 + i * 4, x + 26, y + 26 + i * 4, INK);
+  if (s == "sun") { iconSun(x, y, k); return; }
+  if (s == "cloud-sun") { iconSun(x - 4 * k, y - 5 * k, k); display.fillRect(x + 2 * k, y + 8 * k, 26 * k, 18 * k, PAPER); iconCloud(x + 2 * k, y + 2 * k, k); return; }
+  iconCloud(x, y, k);
+  if (s == "rain")  for (int i = 0; i < 3; i++) thickLine(x + (8 + i * 6) * k, y + 25 * k, x + (5 + i * 6) * k, y + 31 * k, k);
+  if (s == "snow")  for (int i = 0; i < 3; i++) display.fillCircle(x + (8 + i * 6) * k, y + 28 * k, k, INK);
+  if (s == "storm") { thickLine(x + 16 * k, y + 23 * k, x + 12 * k, y + 29 * k, k); thickLine(x + 12 * k, y + 29 * k, x + 17 * k, y + 29 * k, k); thickLine(x + 17 * k, y + 29 * k, x + 13 * k, y + 35 * k, k); }
+  if (s == "fog")   for (int i = 0; i < 2; i++) thickLine(x + 4 * k, y + (26 + i * 4) * k, x + 26 * k, y + (26 + i * 4) * k, k);
 }
 
 // ------------------------------------------------------------------ écran principal
@@ -315,7 +318,7 @@ void applyServerState(JsonDocument& d) {
     gClockOpts.date = co["show_date"] | true;
     gClockOpts.weather = co["show_weather"] | false;
     gClockOpts.alarm = co["show_alarm"] | true;
-    const char* tk = co["ticks"] | "all";
+    const char* tk = co["ticks"] | "hours";
     gClockOpts.ticks = tk[0] == 'h' ? 1 : (tk[0] == 'n' ? 2 : 0);
     gClockOpts.thin = strcmp(co["digits"] | "segments", "thin") == 0;
     const char* nu = co["numerals"] | "none";

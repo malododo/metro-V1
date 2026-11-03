@@ -134,6 +134,10 @@ def test_transit_widget_size_rules(s, dev):
     assert put(one_row).status_code == 200
     v = s.get(f"{API}/dashboard/{dev}", params={"profile": "home"}).json()
     assert len(next(w for w in v["widgets"] if w["type"] == "transit")["data"]["entries"]) <= 2
+    column = [{"id": "t", "type": "transit", "x": 0, "y": 0, "w": 1, "h": 4, "settings": {"count": 3}}]  # colonne : 2 au plus, lisibles
+    assert put(column).status_code == 200
+    v = s.get(f"{API}/dashboard/{dev}", params={"profile": "home"}).json()
+    assert len(next(w for w in v["widgets"] if w["type"] == "transit")["data"]["entries"]) == 2
     put(None)
 
 

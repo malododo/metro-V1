@@ -211,7 +211,7 @@ int batteryLevel() {
   return liPoPercent((int)analogReadMilliVolts(BATTERY_PIN) * 2);  // pont diviseur 1:2
 }
 
-// Icône à 5 barres ; « Batterie faible · 12 % » seulement quand il faut recharger. right = bord droit, y = haut.
+// Icône à 5 barres, sans texte. right = bord droit, y = haut.
 void drawBattery(int right, int y, int level) {
   if (!batteryShown(gBatSetting, level)) return;
   const int bw = 34, bh = 16;
@@ -221,8 +221,7 @@ void drawBattery(int right, int y, int level) {
   display.fillRect(x + bw, y + 5, 3, bh - 10, INK);  // borne
   int bars = batteryBars(level);
   for (int i = 0; i < bars; i++) display.fillRect(x + 4 + i * 6, y + 4, 4, bh - 8, INK);
-  if (level <= LOW_BATTERY)  // minimaliste : le texte n'apparaît que quand il faut recharger
-    text(x - 10, y + bh - 2, (String("Batterie faible · ") + level + " %").c_str(), u8g2_font_helvR14_tf, true);
+  // pas de pourcentage : les barres suffisent (une seule barre = à recharger)
 }
 
 void drawBatteryCorner() { drawBattery(W - M, 12, batteryLevel()); }
@@ -462,56 +461,43 @@ void drawCalendarClock(time_t now, const struct tm& lt) {
   centerText(W / 2, 112, DAYS_CAP[mondayFirst(lt)], u8g2_font_helvR24_tf);
   centerText(W / 2, 250, String(lt.tm_mday), u8g2_font_logisoso92_tn);
   centerText(W / 2, 298, MONTHS_LONG[lt.tm_mon], u8g2_font_helvR24_tf);
-  display.fillRect(W / 2 - 40, 330, 80, 3, INK);
-  String t = String(gClockOpts.zero && lt.tm_hour < 10 ? "0" : "") + hhmmStr(lt.tm_hour, lt.tm_min);
-  centerText(W / 2, 398, t, u8g2_font_logisoso42_tf);
-  String foot = (gClockOpts.weather && gWxValid) ? String(gWxNow) + "°" : String("");
+  centerText(W / 2, 392, hhmmStr(lt.tm_hour, lt.tm_min), u8g2_font_logisoso42_tf);
   String al = gClockOpts.alarm ? alarmLine(now) : String("");
-  if (al.length()) foot += (foot.length() ? "  ·  " : "") + al;
-  if (foot.length()) centerText(W / 2, 444, foot, u8g2_font_helvR18_tf);
+  if (al.length()) centerText(W / 2, 440, al, u8g2_font_helvR18_tf);
 }
 
 // ------------------------------------------------------------------ 3. horloge + réveil (horloge de chevet)
+// La grande heure et la date ; sous le trait, comme l'écran Transport : le réveil à gauche, la météo à droite.
 void drawAlarmClock(time_t now, const struct tm& lt) {
-  drawBigTime(lt.tm_hour, lt.tm_min, W / 2, 46, 92, 176, 14);
-  centerText(W / 2, 266, dateLong(lt), u8g2_font_helvR18_tf);
-
-  // Colonne gauche : le réveil (heure, compte à rebours, jours actifs en points pleins)
-  const int lx = 96, base = 340;
+  drawBigTime(lt.tm_hour, lt.tm_min, W / 2, 50, 92, 176, 14);
+  centerText(W / 2, 278, dateLong(lt), u8g2_font_helvR18_tf);
+  const int ruleY = 388, base = 444;
+  display.fillRect(M, ruleY, W - 2 * M, 2, INK);
   int ai = nextAlarmIndex(now);
-  text(lx, base - 34, "Réveil", u8g2_font_helvR14_tf);
+  String al;
   if (gSnoozeUntil > now) {
     struct tm st;
     localTm(gSnoozeUntil, gUtcOffset, &st);
-    text(lx, base, hhmmStr(st.tm_hour, st.tm_min).c_str(), u8g2_font_helvB24_tf);
-    text(lx, base + 32, "Répétition en cours", u8g2_font_helvR14_tf);
+    al = hhmmStr(st.tm_hour, st.tm_min);
+    text(M, base, "Répétition", u8g2_font_helvR18_tf);
   } else if (ai >= 0) {
     int h, m;
     nextRingHM(gAlarms[ai], now, &h, &m);
-    text(lx, base, hhmmStr(h, m).c_str(), u8g2_font_helvB24_tf);
-    char cd[24];
-    formatCountdown(secondsToNextRing(gAlarms[ai], now, gUtcOffset, 0), cd, sizeof(cd));
+    al = hhmmStr(h, m);
     bool early = gAlarms[ai].adjDay >= dayNumber(now, gUtcOffset);
-    text(lx, base + 32, early ? (String(cd) + " · avancé, trafic perturbé").c_str() : cd, u8g2_font_helvR14_tf);
+    text(M, base, early ? "Réveil avancé" : "Réveil", u8g2_font_helvR18_tf);
   } else {
-    text(lx, base, "Désactivé", u8g2_font_helvB24_tf);
+    text(M, base, "Pas de réveil", u8g2_font_helvR18_tf);
   }
-  for (int d = 0; d < 7; d++) {  // L M M J V S D : jours où un réveil sonne
-    int x = lx + d * 30;
-    bool on = false;
-    for (int i = 0; i < gAlarmCount; i++) on = on || (gAlarms[i].enabled && alarmDayOn(gAlarms[i], d));
-    text(x + 7 - textWidth(DAY_LETTER[d], u8g2_font_helvR14_tf) / 2, base + 76, DAY_LETTER[d], u8g2_font_helvR14_tf);
-    if (on) display.fillCircle(x + 7, base + 92, 5, INK);
-    else display.drawCircle(x + 7, base + 92, 5, INK);
+  if (al.length()) {
+    int lw = textWidth(gSnoozeUntil > now ? "Répétition" : (ai >= 0 && gAlarms[ai].adjDay >= dayNumber(now, gUtcOffset) ? "Réveil avancé" : "Réveil"), u8g2_font_helvR18_tf);
+    text(M + lw + 12, base, al.c_str(), u8g2_font_helvB24_tf);
   }
-
-  // Colonne droite : météo du jour (dernière valeur reçue du serveur)
-  const int rx = 480;
   if (gWxValid) {
-    text(rx, base - 34, "Aujourd'hui", u8g2_font_helvR14_tf);
-    iconWeather(gWxIcon, rx, base - 20);
-    text(rx + 40, base, (String(gWxMin) + "° / " + gWxMax + "°").c_str(), u8g2_font_helvB24_tf);
-    text(rx, base + 32, (String("Maintenant ") + gWxNow + "°").c_str(), u8g2_font_helvR14_tf);
+    String t = String(gWxMin) + "° / " + gWxMax + "°";
+    int tw = textWidth(t.c_str(), u8g2_font_helvB24_tf);
+    text(W - M, base, t.c_str(), u8g2_font_helvB24_tf, true);
+    iconWeather(gWxIcon, W - M - tw - 40, base - 27);
   }
 }
 

@@ -96,6 +96,16 @@ Mobile app "Metro" (Expo + FastAPI + MongoDB): companion app for a wall-mounted 
 - Transit widget shows up to 3 entries (h ≥ 3), 2 (h = 2 or wide), else 1. New devices: `transport_count = 1`.
 - Tests: `test_iter9_modes.py::test_new_clock_styles`, updated unit/grid/alarm tests, `test_logic.cpp` (grid words, no overlap).
 
+## Iteration 11 (2026-11-03) — screen redesign after the owner's Figma mock-up
+- **One grammar for the e-ink screen** (`widgets_minimal.h`): 40 px margins, left alignment, whitespace instead of frames, a single rule above the footer, 5 text styles (logisoso92/58/42, helvB24/18, helvR18/14, helvB14).
+- **Transport mode**: 1 transport = the Figma card (badge + station, direction, minutes, « Prochain métro 6:12 » right, « Partir dans », « Puis 6:15 · 6:18 », rule, time left / weather right). 2 = two columns in the same order (`drawStopColumn`). 3 = rows (station + « Partir dans » left, minutes right). « Les deux directions » is no longer written.
+- **Footer**: time (helvB24) left, weather right. Disruption = full-width black band replacing the rule; phone message = bold text centred on the rule. Battery: bars only, never a percentage.
+- **Sur mesure tiles**: one anatomy (label, big value, detail) via `Tile`/`tileOf()`; format from grid position `fmtOf(gy, gw, gh, footer)` (strip only in the footer row). Tall boxes ≥ 300 px use the column layout; a 1-wide column shows at most 2 transports (server `cap`). Weather of home has no label (`here`), clock has no label, Vélib' shows « Vélib' » + « dont N électriques ». Empty footer (only « Info trafic » with no disruption) → no rule, content centred.
+- **App preview = object**: new `EinkCanvas.tsx` draws the screen in 800 × 480 px with the same coordinates as the firmware, scaled in `EinkGrid`; `EinkWidget.tsx`, `formatOf`, `rowFractions` removed. Verified by rendering both (firmware harness and the TSX through react-dom) side by side.
+- **Clocks**: Chevet = big time, date, rule, alarm left / weather right; Calendrier without rule or weather, time without leading zero; analog default ticks « hours »; word grid redrawn so HEURES is one word (`GRID_ROWS` rows 5–9).
+- `next` widget data now carries `station`, `direction`, `state`; weather widget data `here`.
+- Reviewed twice by an independent design-review agent; most of its points applied.
+
 ## Backlog
 - P1: Test the firmware on the real board (it was compiled and run on a PC against simulated libraries and real server payloads only)
 - P2: Departure alert on the phone; Transilien and tram; optional DS3231 clock module for an accurate alarm without any Wi-Fi for days

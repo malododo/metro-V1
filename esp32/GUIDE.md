@@ -44,11 +44,12 @@ Sans bouton, l'affichage se change depuis l'appli. Sans buzzer, le réveil s'aff
 
 | Nombre | Mise en page |
 |---|---|
-| 1 (par défaut) | Très grandes minutes au centre, la station et la direction en haut, « Partir dans… » et les passages suivants à droite |
-| 2 | Deux colonnes côte à côte, une par transport |
-| 3 | Trois lignes, une par transport |
+| 1 (par défaut) | La maquette Figma : ligne et station, direction, les minutes en très grand, « Prochain métro 6:12 » à droite, « Partir dans 1 min », « Puis 6:15 · 6:18 » |
+| 2 | Deux colonnes, chacune dans le même ordre |
+| 3 | Trois rangées : station et « Partir dans … » à gauche, les minutes à droite |
 
-En bas : l'heure et la météo (désactivables). Option **fond noir**.
+En bas, sous un trait : l'heure à gauche, la météo à droite (désactivables). Option **fond noir**.
+Une perturbation sur vos lignes transforme le trait en **bandeau noir** ; un message du téléphone s'écrit **au milieu du trait**.
 
 4e choix, **Sur mesure** : une disposition prête, puis le contenu de chaque case (numérotées dans l'appli) :
 
@@ -63,8 +64,9 @@ En bas : l'heure et la météo (désactivables). Option **fond noir**.
 | Colonnes + bandeau | deux colonnes, une ligne en bas |
 | Quatre cases | 2 × 2 |
 
-Chaque widget (transports, un transport, heure, météo, info trafic, Vélib', message) **s'adapte à la taille de sa case** :
-bandeau (une ligne), petite, large, haute ou grande. L'objet et l'aperçu de l'appli suivent les mêmes règles.
+Chaque case suit la même anatomie : **une légende** (la station, « Vélib' »…), **la valeur en grand** juste dessous, **un détail**.
+Les cases d'une même rangée ont donc leurs légendes et leurs valeurs alignées. Chaque widget s'adapte à sa case :
+pied de page (une ligne), petite, large, haute ou grande. L'aperçu de l'appli est dessiné avec les mêmes positions que l'objet.
 
 **Horloge** — 6 cadrans au choix :
 
@@ -75,7 +77,7 @@ bandeau (une ligne), petite, large, haute ou grande. L'objet et l'aperçu de l'a
 | En lettres | « il est / sept heures / et quart », arrondi aux 5 minutes |
 | Grille | Une grille de lettres où les mots de l'heure s'allument (« IL EST SIX HEURES CINQ ») |
 | Calendrier | Le jour du mois en très grand, le mois et l'heure dessous |
-| Chevet | L'heure, le prochain réveil et la météo du jour |
+| Chevet | La grande heure et la date ; sous le trait, le réveil à gauche et la météo du jour à droite |
 
 Options de l'horloge : **fond noir**, **date**, **météo**, **prochain réveil** (selon le cadran). Sans aucune info à côté,
 le cadran à aiguilles se place au centre de l'écran.
@@ -91,11 +93,11 @@ le cadran à aiguilles se place au centre de l'écran.
   Il faut que l'objet ait pu se connecter au moins une fois dans la nuit (toutes les 15 min en mode horloge).
 - **Écran selon l'heure** : par exemple Transports de 7 h à 9 h en semaine, votre horloge le reste du temps. Un appui sur
   le bouton reste prioritaire jusqu'au prochain changement prévu.
-- **Message** envoyé depuis l'appli : une ligne discrète avec une enveloppe (pastille en haut des horloges).
+- **Message** envoyé depuis l'appli : écrit au milieu du trait du pied de page (pastille en haut des horloges).
 - **Widgets** (« Sur mesure ») : le widget « Un transport » suit le métro, le RER ou le bus de votre choix ;
   **Vélib'** donne vélos, vélos électriques et places libres de la station la plus proche (ou celle choisie).
 - **Pause** (dans l'appli : 30 min, 1 h, 3 h) : l'écran se met en veille puis reprend tout seul.
-- **Batterie** : une petite icône discrète en haut à droite ; le texte « Batterie faible · 12 % » n'apparaît que sous 20 %.
+- **Batterie** : une petite icône à barres en haut à droite, sans pourcentage (une seule barre : à recharger).
   Dans l'appli, « Batterie sur l'écran » : toujours, seulement si faible, ou jamais.
 
 ## 4. Vélib'

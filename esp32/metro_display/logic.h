@@ -169,7 +169,7 @@ inline void frenchTime(int hour, int minute, char* line2, int n2, char* line3, i
 // 10 lignes de 11 lettres : les mots de l'heure (arrondie aux 5 minutes) s'allument, comme frenchTime().
 const char* const GRID_ROWS[10] = {
   "ILAESTBDEUX", "QUATRETROIS", "NEUFUNESEPT", "HUITSIXCINQ", "DIXMIDIONZE",
-  "MINUITHEURE", "SMOINSLEDIX", "ETKQUARTBLO", "VINGT-CINQS", "ETADEMIEMNP"};
+  "MINUITXEPLA", "HEURESMOINS", "LEETQUARTKO", "VINGT-CINQU", "ETDEMIEDIXP"};
 
 struct GridWord { int8_t r, c, n; };  // un mot allumé : ligne, colonne, nombre de lettres
 
@@ -193,20 +193,19 @@ inline int gridWords(int hour, int minute, GridWord out[8]) {
   else if (h == 12) gridAdd(out, k, 4, 3, 4);  // MIDI
   else {
     gridAdd(out, k, HOURS[h % 12][0], HOURS[h % 12][1], HOURS[h % 12][2]);
-    gridAdd(out, k, 5, 6, 5);                  // HEURE
-    if (h % 12 != 1) gridAdd(out, k, 6, 0, 1); // S (début de la ligne suivante)
+    gridAdd(out, k, 6, 0, h % 12 == 1 ? 5 : 6);  // HEURE(S), d'un seul tenant
   }
   int m = before ? 60 - m5 : m5;
-  if (before) gridAdd(out, k, 6, 1, 5);        // MOINS
+  if (before) gridAdd(out, k, 6, 6, 5);        // MOINS
   if (m == 15) {
-    if (before) gridAdd(out, k, 6, 6, 2);      // LE
-    else gridAdd(out, k, 7, 0, 2);             // ET
-    gridAdd(out, k, 7, 3, 5);                  // QUART
+    if (before) gridAdd(out, k, 7, 0, 2);      // LE
+    else gridAdd(out, k, 7, 2, 2);             // ET
+    gridAdd(out, k, 7, 4, 5);                  // QUART
   } else if (m == 30) {
     gridAdd(out, k, 9, 0, 2);                  // ET
-    gridAdd(out, k, 9, 3, noon ? 4 : 5);       // DEMI(E)
+    gridAdd(out, k, 9, 2, noon ? 4 : 5);       // DEMI(E)
   } else if (m == 5) gridAdd(out, k, 8, 6, 4); // CINQ
-  else if (m == 10) gridAdd(out, k, 6, 8, 3);  // DIX
+  else if (m == 10) gridAdd(out, k, 9, 7, 3);  // DIX
   else if (m == 20) gridAdd(out, k, 8, 0, 5);  // VINGT
   else if (m == 25) gridAdd(out, k, 8, 0, 10); // VINGT-CINQ
   return k;
@@ -218,7 +217,7 @@ struct ClockOpts {
   bool date = true;
   bool weather = false;
   bool alarm = true;
-  uint8_t ticks = 0;      // 0 toutes, 1 heures, 2 aucune (cadran)
+  uint8_t ticks = 1;      // 0 toutes, 1 heures, 2 aucune (cadran)
   uint8_t numerals = 0;   // 0 aucun, 1 12·3·6·9, 2 tous (cadran)
   bool thin = false;      // chiffres fins (horloge numérique)
   bool zero = true;       // « 07:05 » plutôt que « 7:05 »

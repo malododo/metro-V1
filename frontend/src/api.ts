@@ -52,7 +52,7 @@ export const DEFAULT_CLOCK_OPTIONS: ClockOptions = {
   show_date: true,
   show_weather: false,
   show_alarm: true,
-  ticks: "all",
+  ticks: "hours",
   numerals: "none",
   digits: "segments",
   leading_zero: true,
@@ -181,7 +181,7 @@ export const WIDGET_META: Record<WidgetType, { label: string; icon: any; desc: s
   clock: { label: "Heure", icon: "clock", desc: "L’heure, d’ici ou d’ailleurs" },
   weather: { label: "Météo", icon: "cloud-sun", desc: "Maintenant, la journée ou heure par heure" },
   alerts: { label: "Info trafic", icon: "triangle-alert", desc: "Travaux et perturbations sur vos lignes" },
-  velib: { label: "Vélib’", icon: "bike", desc: "Vélos et places libres à une station" },
+  velib: { label: "Vélib’", icon: "bike", desc: "Les vélos disponibles à une station" },
   text: { label: "Message", icon: "type", desc: "Un mot affiché en permanence" },
   station: { label: "Station", icon: "map-pin", desc: "Ligne, station et direction" },
   leave: { label: "Départ", icon: "footprints", desc: "Quand partir de chez vous" },
@@ -209,21 +209,7 @@ export function templateOf(ws: Widget[] | null | undefined): LayoutTemplate | nu
   return LAYOUTS.find((t) => t.slots.map(key).sort().join("|") === have) ?? null;
 }
 
-// Hauteur des rangées : un bandeau fin en bas seulement si la dernière rangée ne contient que des bandeaux
-// (même règle que drawWidgets() sur l'objet), sinon 4 rangées égales
-export function rowFractions(ws: { y: number; h: number }[]): number[] {
-  const strip = ws.some((w) => w.y === 3 && w.h === 1);
-  const other = ws.some((w) => !(w.y === 3 && w.h === 1) && w.y + w.h > 3);
-  return strip && !other ? [0.25, 0.3, 0.3, 0.15] : [0.25, 0.25, 0.25, 0.25];
-}
-// Format d'une case, comme sur l'objet (fmtOf) : bandeau, petit, large, haut, grand
-export type WidgetFormat = "strip" | "small" | "wide" | "tall" | "large";
-export function formatOf(w: { y: number; w: number; h: number }, rows: number[]): WidgetFormat {
-  const frac = rows.slice(w.y, w.y + w.h).reduce((a, b) => a + b, 0);
-  if (frac < 0.212) return "strip";
-  if (frac < 0.354) return w.w === 2 ? "wide" : "small";
-  return w.w === 2 ? "large" : "tall";
-}
+// Le format de chaque case (bandeau, petite, large, haute, grande) est calculé par EinkCanvas.fmtOf, comme sur l'objet.
 
 export const PRESET_CITIES: City[] = [
   ["Paris", 48.8566, 2.3522, "Europe/Paris"],
