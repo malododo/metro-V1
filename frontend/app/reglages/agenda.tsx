@@ -45,7 +45,7 @@ export default function AgendaSettings() {
   const m = useMetro();
   const { data, isLoading, resync } = useAgenda();
   const { prefs, set } = useNotifPrefs();
-  const [denied, setDenied] = useState(false);
+  const [denied, setDenied] = useState<"denied" | "error" | null>(null);
   const [notifOk, setNotifOk] = useState(true);
   const [busy, setBusy] = useState(false);
   const [more, setMore] = useState(false);
@@ -60,9 +60,9 @@ export default function AgendaSettings() {
 
   const link = async () => {
     setBusy(true);
-    const ok = await linkAgenda();
-    setDenied(!ok);
-    if (ok) {
+    const r = await linkAgenda();
+    setDenied(r === "ok" ? null : r);
+    if (r === "ok") {
       if ((prefs?.agenda_lead ?? 60) > 0) setNotifOk(await askNotifications());
       await resync();
     }
@@ -105,9 +105,13 @@ export default function AgendaSettings() {
           <PrimaryButton testID="agenda-link" label={isLoading ? "…" : "Relier mon agenda"} loading={busy} onPress={link} />
           <Text style={s.heroNote}>Google Agenda, Samsung Calendar, Outlook… tout agenda synchronisé sur ce téléphone.</Text>
         </View>
-        {denied ? (
+        {denied === "denied" ? (
           <Group footer="Le téléphone a refusé l’accès à l’agenda. Autorisez « Agenda » pour Quai d’heure dans les réglages du téléphone.">
-            <Row testID="agenda-open-settings" icon="settings" tint={TINT.gray} label="Ouvrir les réglages du téléphone" onPress={() => Linking.openSettings()} />
+            <Row testID="agenda-open-settings" icon="settings" tint={TINT.gray} label="Ouvrir les réglages" onPress={() => Linking.openSettings()} />
+          </Group>
+        ) : denied === "error" ? (
+          <Group footer="Le téléphone n’a pas pu ouvrir l’agenda. Réessayez dans un instant.">
+            <Row testID="agenda-retry" icon="rotate-cw" tint={TINT.gray} label="Réessayer" chevron={false} onPress={link} />
           </Group>
         ) : null}
       </SubPage>

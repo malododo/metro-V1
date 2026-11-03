@@ -1,7 +1,9 @@
 // Agenda du téléphone : on lit les rendez-vous des calendriers choisis (Google, Samsung, Outlook… tout ce qui est
 // synchronisé sur le téléphone), on programme les rappels 1, 2 ou 3 h avant, et on envoie à l'objet le titre et
 // l'heure des 36 prochaines heures (rien d'autre : ni lieu, ni notes, ni invités).
-import * as Calendar from "expo-calendar";
+// API « classique » d'expo-calendar : depuis le SDK 55, la racine « expo-calendar » expose une nouvelle API à classes,
+// et ces fonctions n'y marchent plus (elles échouent au lancement). Elles restent dans « expo-calendar/legacy ».
+import * as Calendar from "expo-calendar/legacy";
 import { Platform } from "react-native";
 
 import { AgendaEvent, api, ensureDeviceId } from "@/src/api";
@@ -28,16 +30,17 @@ export async function agendaLinked(): Promise<boolean> {
   }
 }
 
-// Premier geste : l'autorisation du téléphone. Renvoie false si elle est refusée.
-export async function linkAgenda(): Promise<boolean> {
-  if (Platform.OS === "web") return false;
+// Premier geste : l'autorisation du téléphone. « denied » si elle est refusée, « error » si le téléphone n'a pas répondu.
+export async function linkAgenda(): Promise<"ok" | "denied" | "error"> {
+  if (Platform.OS === "web") return "error";
   try {
-    const r = await Calendar.requestCalendarPermissionsAsync();
-    if (!r.granted) return false;
+    const cur = await Calendar.getCalendarPermissionsAsync();
+    const r = cur.granted ? cur : await Calendar.requestCalendarPermissionsAsync();
+    if (!r.granted) return "denied";
     await storage.setItem("agenda_linked", true);
-    return true;
+    return "ok";
   } catch {
-    return false;
+    return "error";
   }
 }
 

@@ -1,5 +1,6 @@
 // Anniversaires : prochaine date, âge, rappels du matin et import depuis les contacts du téléphone.
-import * as Contacts from "expo-contacts";
+// API « classique » d'expo-contacts (la racine du paquet expose une nouvelle API à classes où ces fonctions échouent)
+import * as Contacts from "expo-contacts/legacy";
 import { Platform } from "react-native";
 
 import type { Birthday } from "@/src/api";
