@@ -52,7 +52,7 @@ export default function Dashboard() {
   const { device, profile, v, dash } = m;
   const [refreshing, setRefreshing] = useState(false);
   const previewRef = useRef<any>(null);
-  const titleRef = useRef<View>(null);
+  const titleRef = useRef<any>(null); // vue native (measureInWindow)
   const [titleMenu, setTitleMenu] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
   const [shareMsg, setShareMsg] = useState<string | null>(null);
   const [seenAlerts, setSeenAlerts] = useState<string[] | null>(null);

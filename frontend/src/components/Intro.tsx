@@ -87,7 +87,7 @@ export function Intro({ ready, onDone }: { ready: boolean; onDone: () => void })
 
 const st = StyleSheet.create({
   root: { flex: 1 },
-  fill: { ...StyleSheet.absoluteFillObject, alignItems: "center", justifyContent: "center" },
+  fill: { position: "absolute", left: 0, right: 0, top: 0, bottom: 0, alignItems: "center", justifyContent: "center" },
   bottom: { position: "absolute", bottom: 86, alignItems: "center", gap: 10 },
   track: { position: "absolute", left: 0, right: 0, height: 2, borderRadius: 1, backgroundColor: "rgba(255,255,255,0.35)" },
   stop: { position: "absolute", width: 8, height: 8, borderRadius: 4, borderWidth: 2, borderColor: "rgba(255,255,255,0.6)" },

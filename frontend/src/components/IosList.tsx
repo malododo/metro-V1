@@ -164,7 +164,7 @@ export function MenuRow<T extends string | number>({
   testID?: string;
 }) {
   const { colors } = useTheme();
-  const ref = useRef<View>(null);
+  const ref = useRef<any>(null); // vue native (measureInWindow)
   const [anchor, setAnchor] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
   const cur = options.find((o) => o.value === value);
   const open = () => ref.current?.measureInWindow((x: number, y: number, w: number, h: number) => setAnchor({ x, y, w, h }));
