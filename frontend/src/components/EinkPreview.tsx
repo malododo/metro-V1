@@ -60,12 +60,12 @@ export function EinkPreview({ view, fallback, unavailableStatus, editor, frameRe
               } : null)}
             />
           ) : (
-            <Text style={s.nightWake}>{view.pause_minutes_left != null ? `Metro · en pause encore ${view.pause_minutes_left} min` : "Metro · en veille"}</Text>
+            <Text style={s.nightWake}>{view.pause_minutes_left != null ? `Quai d’heure · en pause encore ${view.pause_minutes_left} min` : "Quai d’heure · en veille"}</Text>
           )}
         </View>
       ) : off && view?.pause_minutes_left != null ? (
         <View style={s.night} testID="eink-paused">
-          <Text style={s.nightWake}>Metro · en pause encore {view.pause_minutes_left} min</Text>
+          <Text style={s.nightWake}>Quai d’heure · en pause encore {view.pause_minutes_left} min</Text>
         </View>
       ) : off && view?.night ? (
         <View style={s.night} testID="eink-night">

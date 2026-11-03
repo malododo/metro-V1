@@ -34,7 +34,7 @@ export default function Settings() {
     await storage.setItem("member_name", name);
     await addMember(name).catch(() => undefined);
     await Share.share({
-      message: `Rejoins notre écran Metro : ouvre l’app Metro > Réglages > Rejoindre un objet, puis saisis le code ${code}.`,
+      message: `Rejoins notre écran Quai d’heure : ouvre l’app Quai d’heure > Réglages > Rejoindre un objet, puis saisis le code ${code}.`,
     }).catch(() => undefined);
   };
   const join = async () => {
@@ -80,7 +80,7 @@ export default function Settings() {
             </PressableScale>
           </View>
         </View>
-        <Text style={s.help}>Saisissez ce code sur votre écran Metro pour l’appairer. L’écran lit :</Text>
+        <Text style={s.help}>Saisissez ce code sur votre écran Quai d’heure pour l’appairer. L’écran lit :</Text>
         <Text style={s.url} selectable testID="display-endpoint">
           {`${BACKEND}/api/display/${code}`}
         </Text>
@@ -102,7 +102,7 @@ export default function Settings() {
           <Text style={s.sketchText}>Code ESP32 prêt à flasher</Text>
         </PressableScale>
         <Text style={s.help}>
-          Code et adresse déjà remplis. Au premier démarrage, rejoignez le Wi‑Fi « Metro-Setup » depuis votre téléphone pour connecter l’écran. Téléversez avec Arduino IDE (écran Waveshare 7,5&quot; V2).
+          Code et adresse déjà remplis. Au premier démarrage, rejoignez le Wi‑Fi « Quai-dheure » depuis votre téléphone pour connecter l’écran. Téléversez avec Arduino IDE (écran Waveshare 7,5&quot; V2).
         </Text>
 
         <Text style={s.section}>Apparence</Text>

@@ -120,7 +120,7 @@ export default function Dashboard() {
         return;
       }
       const uri = await captureRef(previewRef, { format: "png", quality: 1, result: "tmpfile" });
-      await Sharing.shareAsync(uri, { mimeType: "image/png", dialogTitle: "Mon écran Metro" });
+      await Sharing.shareAsync(uri, { mimeType: "image/png", dialogTitle: "Mon écran Quai d’heure" });
     } catch {
       setShareMsg("Impossible");
       setTimeout(() => setShareMsg(null), 3000);

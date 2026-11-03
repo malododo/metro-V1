@@ -266,7 +266,7 @@ export default function ScreenEditor() {
       const r = await api<{ code: string }>("/layouts", { method: "POST", body: JSON.stringify({ widgets: layout }) });
       setShareCode(r.code);
       const link = Linking.createURL("/import", { queryParams: { code: r.code } });
-      await Share.share({ message: `Ma disposition d’écran Metro : code ${r.code}\n${link}` });
+      await Share.share({ message: `Ma disposition d’écran Quai d’heure : code ${r.code}\n${link}` });
     } catch {
       setMsg("Partage impossible");
     }

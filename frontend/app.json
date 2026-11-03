@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Metro",
+    "name": "Quai d'heure",
     "slug": "frontend",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -29,8 +29,8 @@
       "bundler": "metro",
       "output": "single",
       "favicon": "./assets/images/favicon.png",
-      "name": "Metro",
-      "shortName": "Metro",
+      "name": "Quai d'heure",
+      "shortName": "Quai d'heure",
       "themeColor": "#000000",
       "backgroundColor": "#FFFFFF"
     },

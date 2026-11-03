@@ -1,5 +1,5 @@
 /*
-  Metro — écran e-ink 7,5" (800×480) pour ESP32
+  Quai d'heure — écran e-ink 7,5" (800×480) pour ESP32
   ------------------------------------------------
   Matériel : Waveshare 7.5" e-Paper V2 noir/blanc (GxEPD2_750_T7)
              + FireBeetle ESP32 / FireBeetle 2 ESP32-E (réglage par défaut), carte "Waveshare e-Paper ESP32 Driver Board"
@@ -23,7 +23,7 @@
 
   À modifier : rien d'obligatoire. Le code d'appairage et l'URL sont déjà remplis si vous avez
   téléchargé ce fichier depuis l'app (Réglages > Code ESP32). Le Wi-Fi se règle depuis votre
-  téléphone grâce au réseau « Metro-Setup » (bibliothèque WiFiManager de tzapu à installer).
+  téléphone grâce au réseau « Quai-dheure » (bibliothèque WiFiManager de tzapu à installer).
 */
 
 #include <WiFi.h>
@@ -42,11 +42,11 @@
 
 // ------------------------------------------------------------------ réglages
 // Plus besoin de saisir le Wi-Fi ici : au premier démarrage, l'écran crée le réseau
-// « Metro-Setup ». Connectez-y votre téléphone, choisissez votre Wi-Fi et validez.
+// « Quai-dheure ». Connectez-y votre téléphone, choisissez votre Wi-Fi et validez.
 // Pour recommencer : maintenez le bouton BOOT pendant 3 s au démarrage.
 const char* DEFAULT_PAIRING_CODE = "{{PAIRING_CODE}}";
 const char* API_BASE       = "{{API_BASE}}";      // ex. https://xxx.emergent.host/api
-const char* SETUP_AP_NAME  = "Metro-Setup";
+const char* SETUP_AP_NAME  = "Quai-dheure";
 const int   RESET_BUTTON_PIN = 0;                // bouton BOOT de l'ESP32
 char PAIRING_CODE[7] = "";
 
@@ -200,15 +200,15 @@ void drawDisplay(JsonDocument& d) {
   display.fillScreen(PAPER);
   const char* state = d["state"] | "ok";
   if (strcmp(state, "not_configured") == 0) {
-    drawMessage("Metro", "Ouvrez l'app Metro pour choisir votre station.");
+    drawMessage("Quai d'heure", "Ouvrez l'app Quai d'heure pour choisir votre station.");
   } else if (!(d["screen_on"] | true)) {
     if (d["paused"] | false) text(M, H - M, pauseLine(time(nullptr)).c_str(), u8g2_font_helvR14_tf);  // pause rapide
     else if (!d["night"].isNull()) drawNight(d["night"]);                                              // mode nuit doux
-    else text(M, H - M, "Metro · en veille", u8g2_font_helvR14_tf);                                     // heures calmes
+    else text(M, H - M, "Quai d'heure · en veille", u8g2_font_helvR14_tf);                                     // heures calmes
   } else if (d["widgets"].size() > 0) {
     drawWidgets(d);
   } else {
-    drawMessage("Metro", "Rien à afficher : activez au moins une information dans l'app.");
+    drawMessage("Quai d'heure", "Rien à afficher : activez au moins une information dans l'app.");
   }
   drawBatteryCorner();
 }
@@ -233,15 +233,15 @@ bool connectWifi() {
     return WiFi.status() == WL_CONNECTED;
   }
 
-  // Aucun Wi-Fi enregistré (première utilisation ou bouton BOOT maintenu au démarrage) : portail « Metro-Setup »
+  // Aucun Wi-Fi enregistré (première utilisation ou bouton BOOT maintenu au démarrage) : portail « Quai-dheure »
   WiFiManager wm;
-  WiFiManagerParameter codeParam("code", "Code d'appairage (dans l'app Metro > Réglages)", PAIRING_CODE, 6);
+  WiFiManagerParameter codeParam("code", "Code d'appairage (dans l'app Quai d'heure > Réglages)", PAIRING_CODE, 6);
   wm.addParameter(&codeParam);
-  wm.setTitle("Metro");
+  wm.setTitle("Quai d'heure");
   wm.setConfigPortalTimeout(300);  // 5 min puis nouvel essai
   wm.setAPCallback([](WiFiManager*) {
     showMessage("Configurer le Wi-Fi",
-                "Sur votre téléphone, rejoignez le réseau « Metro-Setup », puis choisissez votre Wi-Fi.", true);
+                "Sur votre téléphone, rejoignez le réseau « Quai-dheure », puis choisissez votre Wi-Fi.", true);
   });
   auto saveCode = [&codeParam]() {
     String c = String(codeParam.getValue());
@@ -414,7 +414,7 @@ void updateOnce(bool full) {
   JsonDocument doc;
   int code = syncServer(doc);
   if (code == 404) {
-    showMessage("Code inconnu", "Ouvrez l'app Metro pour vérifier le code d'appairage.", full);
+    showMessage("Code inconnu", "Ouvrez l'app Quai d'heure pour vérifier le code d'appairage.", full);
     return;
   }
   if (code != 200) {

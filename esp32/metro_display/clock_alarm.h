@@ -456,10 +456,10 @@ void drawAlarmClock(time_t now, const struct tm& lt) {
 
 // ------------------------------------------------------------------ choix de l'écran horloge
 String pauseLine(time_t now) {
-  if (gPausedUntil <= now) return "Metro · en veille";
+  if (gPausedUntil <= now) return "Quai d'heure · en veille";
   struct tm pt;
   localTm(gPausedUntil, gUtcOffset, &pt);
-  return String("Metro · en pause jusqu'à ") + hhmmStr(pt.tm_hour, pt.tm_min);
+  return String("Quai d'heure · en pause jusqu'à ") + hhmmStr(pt.tm_hour, pt.tm_min);
 }
 
 void drawClockScreen(JsonDocument&) {

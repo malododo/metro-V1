@@ -161,7 +161,7 @@ def test_sketch(s):
     r = s.get(f"{API}/esp32/sketch/ABC123")
     assert r.status_code == 200
     t = r.text
-    assert "WiFiManager" in t and "Metro-Setup" in t and "drawWidgets" in t
+    assert "WiFiManager" in t and "Quai-dheure" in t and "drawWidgets" in t
     assert '#include "widgets.h"' not in t
     assert "ABC123" in t and "{{PAIRING_CODE}}" not in t and "{{API_BASE}}" not in t
 

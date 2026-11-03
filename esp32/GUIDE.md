@@ -33,7 +33,7 @@ Sans bouton, l'affichage se change depuis l'appli. Sans buzzer, le réveil s'aff
 1. Arduino IDE → gestionnaire de cartes : installer **esp32** (Espressif). Carte : « FireBeetle-ESP32 » (ou « ESP32 Dev Module »).
 2. Gestionnaire de bibliothèques : **GxEPD2**, **U8g2_for_Adafruit_GFX** (installe Adafruit GFX), **ArduinoJson** (version 7), **WiFiManager** (tzapu).
 3. Dans l'appli : Réglages → « Code ESP32 prêt à flasher » (il contient déjà votre code d'appairage). Ouvrez-le, téléversez-le.
-4. Au premier démarrage, rejoignez le réseau Wi-Fi **Metro-Setup** avec votre téléphone et choisissez votre Wi-Fi.
+4. Au premier démarrage, rejoignez le réseau Wi-Fi **Quai-dheure** avec votre téléphone et choisissez votre Wi-Fi.
    Pour changer de Wi-Fi plus tard : maintenez le bouton BOOT de la carte 3 s en la branchant.
 
 ## 3. Utilisation

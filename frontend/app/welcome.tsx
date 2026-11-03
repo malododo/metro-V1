@@ -28,9 +28,9 @@ export default function Welcome() {
         ]}
       >
         <Text style={s.name} testID="welcome-app-name">
-          Metro
+          Quai d’heure
         </Text>
-        <Text style={s.tagline}>Votre prochain métro, en un coup d’œil.</Text>
+        <Text style={s.tagline}>Arrivez sur le quai pile à l’heure.</Text>
       </Animated.View>
       <View style={[s.actions, { paddingBottom: Math.max(insets.bottom, 14) + 8 }]}>
         <PrimaryButton
