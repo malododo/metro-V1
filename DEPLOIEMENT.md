@@ -58,6 +58,9 @@ Chaque fois que le code change sur GitHub, Render redéploie tout seul.
 **Offre Free : le serveur s'endort.** Sans aucune visite pendant 15 minutes, Render le met en veille ; la visite
 suivante le réveille en une minute environ. Si l'appli affiche « Pas de connexion », attends une minute et touche
 « Réessayer ». Une fois l'objet branché, il interroge le serveur chaque minute, ce qui le garde éveillé.
+Le dépôt contient aussi **Actions → Serveur éveillé** : un petit appel toutes les 10 minutes de 6 h à minuit, qui
+garde le serveur réveillé sans rien faire (il utilise la variable `BACKEND_URL` déjà créée pour l'APK).
+L'appli affiche de toute façon tout de suite les dernières données connues, puis se met à jour.
 Pour passer au serveur toujours allumé : `metro-api` → **Settings** → **Instance Type** → **Starter**
 (ou remplace `plan: free` par `plan: starter` dans `render.yaml`).
 

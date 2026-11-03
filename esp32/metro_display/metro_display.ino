@@ -31,6 +31,7 @@
 #include <HTTPClient.h>
 #include <ArduinoJson.h>
 #include <GxEPD2_BW.h>
+#include <Adafruit_GFX.h>    // GFXcanvas1 : image hors écran (horloge classique)
 #include <U8g2_for_Adafruit_GFX.h>
 #include <WiFiManager.h>   // bibliothèque "WiFiManager" (tzapu) : portail Wi-Fi sans modifier le code
 #include <Preferences.h>
@@ -132,6 +133,8 @@ RTC_DATA_ATTR uint8_t  gBatSetting = BAT_ALWAYS; // affichage de la batterie (to
 RTC_DATA_ATTR bool     gWxValid = false;         // météo du jour, pour l'horloge + réveil (gardée entre deux synchros)
 RTC_DATA_ATTR int      gWxMin = 0, gWxMax = 0, gWxNow = 0;
 RTC_DATA_ATTR char     gWxIcon[12] = "sun";
+RTC_DATA_ATTR uint8_t  gCorner = 24;             // rayon des coins arrondis de l'écran (px), réglé dans l'appli
+RTC_DATA_ATTR uint16_t gRefreshSec = 60;         // mode Transport : une mise à jour toutes les 1, 2 ou 5 min
 AlarmCfg gAlarms[MAX_ALARMS];                    // réveils, enregistrés dans la mémoire de la carte
 int gAlarmCount = 0;
 int gRingIdx = 0;                                // réveil en train de sonner
@@ -328,6 +331,13 @@ void applyServerState(JsonDocument& d) {
   int left = d["pause_minutes_left"] | 0;
   gPausedUntil = (d["paused"] | false) && left > 0 ? time(nullptr) + (time_t)left * 60 : 0;
   gBatSetting = batterySettingFromName(d["battery"]["display"] | "always");  // réglage choisi dans l'app
+  JsonObject scr = d["screen"];  // coins arrondis, fréquence de mise à jour
+  if (!scr.isNull()) {
+    int c = scr["corners"] | 24;
+    gCorner = (uint8_t)(c < 0 ? 0 : (c > 60 ? 60 : c));
+    int rs = scr["refresh"] | 60;
+    gRefreshSec = (uint16_t)(rs < 60 ? 60 : (rs > 600 ? 600 : rs));
+  }
 
   JsonObject wx = d["weather"];  // envoyée avec l'horloge + réveil
   if (!wx.isNull() && !wx["day"].isNull()) {
@@ -351,11 +361,26 @@ void applyServerState(JsonDocument& d) {
 }
 
 // ------------------------------------------------------------------ cycle
+// Coins arrondis : les quatre coins sont noircis, comme le bord d'un écran de téléphone
+void drawCorners() {
+  int r = gCorner;
+  if (r <= 0) return;
+  for (int dy = 0; dy < r; dy++) {
+    float yy = r - dy - 0.5f;
+    int inside = (int)(r - sqrtf((float)r * r - yy * yy) + 0.5f);  // largeur hors de l'arc sur cette ligne
+    if (inside <= 0) continue;
+    display.fillRect(0, dy, inside, 1, GxEPD_BLACK);
+    display.fillRect(W - inside, dy, inside, 1, GxEPD_BLACK);
+    display.fillRect(0, H - 1 - dy, inside, 1, GxEPD_BLACK);
+    display.fillRect(W - inside, H - 1 - dy, inside, 1, GxEPD_BLACK);
+  }
+}
+
 void render(bool full, void (*draw)(JsonDocument&), JsonDocument& doc) {
   if (full) display.setFullWindow();
   else display.setPartialWindow(0, 0, W, H);
   display.firstPage();
-  do { draw(doc); } while (display.nextPage());
+  do { draw(doc); drawCorners(); } while (display.nextPage());
   display.powerOff();
 }
 
@@ -385,6 +410,7 @@ String transportSignature(JsonDocument& d) {
   }
   int lv = batteryLevel();
   sig += batteryShown(gBatSetting, lv) ? batteryBars(lv) : -1;
+  sig += String("|") + gCorner;
   sig += messageActive(time(nullptr)) ? gMsg : "";
   return sig;
 }
@@ -448,7 +474,8 @@ uint32_t cycleSeconds() {
   if (gMode == MODE_CLOCK && timeIsValid(now)) secs = secondsToNextMinute(now) + 1;
   else {
     int lv = batteryLevel();
-    secs = (lv >= 0 && lv < LOW_POWER_LEVEL) ? LOW_POWER_REFRESH : REFRESH_SECONDS;
+    secs = gRefreshSec >= REFRESH_SECONDS ? gRefreshSec : REFRESH_SECONDS;                // réglage de l'appli
+    if (lv >= 0 && lv < LOW_POWER_LEVEL && secs < LOW_POWER_REFRESH) secs = LOW_POWER_REFRESH;  // batterie faible
   }
   if (gNextSwitch > now && (uint32_t)(gNextSwitch - now) < secs) secs = (uint32_t)(gNextSwitch - now) + 1;  // changement d'écran prévu
   return secs;

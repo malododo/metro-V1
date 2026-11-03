@@ -1,19 +1,19 @@
 import { Redirect } from "expo-router";
-import { ActivityIndicator, Text, View } from "react-native";
+import { Text, View } from "react-native";
 
 import { useDevice } from "@/src/api";
+import { TransitLoader } from "@/src/components/TransitLoader";
 import { PrimaryButton } from "@/src/components/ui";
-import { fonts, makeStyles, useTheme } from "@/src/theme";
+import { fonts, makeStyles } from "@/src/theme";
 
 export default function Index() {
   const { data, isLoading, isError, refetch, isFetching } = useDevice();
-  const { colors } = useTheme();
   const s = useStyles();
 
   if (isLoading) {
     return (
       <View style={s.center} testID="boot-loading">
-        <ActivityIndicator color={colors.muted} />
+        <TransitLoader />
       </View>
     );
   }

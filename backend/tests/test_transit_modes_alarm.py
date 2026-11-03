@@ -109,10 +109,13 @@ def test_transit_in_display_payload(s, dev):
 
 
 def test_extras_limit_and_duplicates(s, dev):
-    extras = [extra_from(s, "bus", f"y{i}") for i in range(4)]
+    extras = [extra_from(s, "metro", f"y{i}") for i in range(7)]  # plusieurs lignes du même mode : permis
+    assert s.put(f"{API}/devices/{dev}", json={"profile_key": "home", "profile": {"extras": extras}}).status_code == 200
+    extras = [extra_from(s, "bus", f"y{i}") for i in range(8)]
     assert s.put(f"{API}/devices/{dev}", json={"profile_key": "home", "profile": {"extras": extras}}).status_code == 422
     dup = [extra_from(s, "bus", "same"), extra_from(s, "rer", "same")]
     assert s.put(f"{API}/devices/{dev}", json={"profile_key": "home", "profile": {"extras": dup}}).status_code == 422
+    s.put(f"{API}/devices/{dev}", json={"profile_key": "home", "profile": {"extras": []}})
 
 
 def test_transit_widget_size_rules(s, dev):

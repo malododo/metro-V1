@@ -71,8 +71,16 @@ def test_transport_dark(s, dev):
     s.put(f"{API}/devices/{dev}", json={"transport_dark": False})
 
 
-@pytest.mark.parametrize("style", ["grid", "calendar"])
+@pytest.mark.parametrize("style", ["grid", "calendar", "classic"])
 def test_new_clock_styles(s, dev, style):
     assert s.put(f"{API}/devices/{dev}", json={"display_mode": "clock", "clock_style": style}).status_code == 200
     assert s.get(f"{API}/display/{dev}").json()["clock_style"] == style
     s.put(f"{API}/devices/{dev}", json={"display_mode": "transport", "clock_style": "digital"})
+
+
+def test_screen_corners_and_refresh(s, dev):
+    assert s.put(f"{API}/devices/{dev}", json={"screen_corners": "round", "refresh_minutes": 5}).status_code == 200
+    d = s.get(f"{API}/display/{dev}").json()
+    assert d["screen"] == {"corners": 44, "refresh": 300}
+    assert s.put(f"{API}/devices/{dev}", json={"refresh_minutes": 3}).status_code == 422
+    s.put(f"{API}/devices/{dev}", json={"screen_corners": "soft", "refresh_minutes": 1})

@@ -304,6 +304,9 @@ function wxItems(d: any, max: number): WxItem[] {
   return [{ label: "", icon: wx.icon, t: `${wx.temperature}°` }];
 }
 function WeatherLine(c: Ctx, d: any, max: number, x: number, base: number, w: number, right: boolean, fT: FontKey, fL: FontKey) {
+  return weatherLine(c, d, max, x, base, w, right, fT, fL).nodes;
+}
+function weatherLine(c: Ctx, d: any, max: number, x: number, base: number, w: number, right: boolean, fT: FontKey, fL: FontKey) {
   let items = wxItems(d, max);
   const itemW = (it: WxItem) => (it.label ? textW(it.label, fL) + 8 : 0) + 36 + textW(it.t, fT);
   let total = 0;
@@ -313,7 +316,7 @@ function WeatherLine(c: Ctx, d: any, max: number, x: number, base: number, w: nu
     items = items.slice(0, -1);
   }
   let cx = right ? x + w - total : x;
-  return items.flatMap((it) => {
+  const nodes = items.flatMap((it) => {
     const out: React.ReactNode[] = [];
     if (it.label) { out.push(T(c, cx, base, it.label, fL, { w: 120 })); cx += textW(it.label, fL) + 8; }
     out.push(Icon(c, it.icon, cx, base - (fT === "B24" ? 27 : 24)));
@@ -322,11 +325,19 @@ function WeatherLine(c: Ctx, d: any, max: number, x: number, base: number, w: nu
     cx += textW(it.t, fT) + 26;
     return out;
   });
+  return { nodes, total: items.length ? total : 0 };
 }
 
 function WeatherW(c: Ctx, d: any, f: Fmt, x: number, y: number, w: number, h: number, right: boolean): React.ReactNode[] {
   const wx = d.weather;
-  if (f === "strip") return WeatherLine(c, d, 6, x, stripBase(y, h), w, right, "B24", "R18");
+  const precip: string = d.precip ?? ""; // « Pluie vers 17h »
+  if (f === "strip") {
+    const base = stripBase(y, h);
+    const pw = precip ? textW(precip, "R18") + 24 : 0;
+    const { nodes, total } = weatherLine(c, d, 6, right ? x + pw : x, base, w - pw, right, "B24", "R18");
+    if (!pw || !total) return nodes;
+    return [...nodes, right ? T(c, x + w - total - 24, base, precip, "R18", { w: 300, align: "right" }) : T(c, x + total + 24, base, precip, "R18", { w: 300 })];
+  }
   const t = tileOf(f, h);
   const out: React.ReactNode[] = d.here ? [] : tileLabel(c, t, x, y, w, d.city ?? "");
   if (!wx) return [...out, T(c, x, y + t.value, "Indisponible", "R18", { w })];
@@ -334,6 +345,7 @@ function WeatherW(c: Ctx, d: any, f: Fmt, x: number, y: number, w: number, h: nu
   out.push(Icon(c, wx.icon ?? "sun", x, y + t.value - t.cap / 2 - 15 * k, k), tileValue(c, t, x + 36 * k + 12, y, `${wx.temperature}°`));
   if (!d.mode || d.mode === "now" || d.mode === "day") {
     if (wx.day) out.push(tileDetail(c, t, f, x, y, w, h, `${wx.day.min}° / ${wx.day.max}°`));
+    if (precip && f !== "wide") out.push(tileDetail(c, t, f, x, y, w, h, precip, 1));
     return out;
   }
   if (f === "small") return out;

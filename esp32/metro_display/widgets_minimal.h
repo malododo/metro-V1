@@ -411,9 +411,9 @@ void drawClockW(JsonObject d, Fmt f, int x, int y, int w, int h, bool right) {
 }
 
 // Météo : « ☀ 9° », puis la journée ou les heures
-void weatherItems(JsonObject d, int maxItems, int x, int base, int w, bool right, const uint8_t* fT, const uint8_t* fL) {
+int weatherItems(JsonObject d, int maxItems, int x, int base, int w, bool right, const uint8_t* fT, const uint8_t* fL) {
   JsonObject wx = d["weather"];
-  if (wx.isNull()) return;
+  if (wx.isNull()) return 0;
   String mode = d["mode"] | "now";
   struct Item { String label; const char* icon; String t; };
   Item items[6]; int n = 0;
@@ -437,11 +437,22 @@ void weatherItems(JsonObject d, int maxItems, int x, int base, int w, bool right
     text(cx, base, items[i].t.c_str(), fT);
     cx += textWidth(items[i].t.c_str(), fT) + 26;
   }
+  return total;
 }
 
 void drawWeatherW(JsonObject d, Fmt f, int x, int y, int w, int h, bool right) {
   JsonObject wx = d["weather"];
-  if (f == F_STRIP) { weatherItems(d, 6, x, stripBase(y, h), w, right, u8g2_font_helvB24_tf, u8g2_font_helvR18_tf); return; }
+  String precip = String((const char*)(d["precip"] | ""));  // « Pluie vers 17h »
+  if (f == F_STRIP) {
+    int base = stripBase(y, h);
+    int pw = precip.length() ? textWidth(precip.c_str(), u8g2_font_helvR18_tf) + 24 : 0;
+    int tw = weatherItems(d, 6, right ? x + pw : x, base, w - pw, right, u8g2_font_helvB24_tf, u8g2_font_helvR18_tf);
+    if (pw && tw) {
+      if (right) text(x + w - tw - 24, base, precip.c_str(), u8g2_font_helvR18_tf, true);
+      else text(x + tw + 24, base, precip.c_str(), u8g2_font_helvR18_tf);
+    }
+    return;
+  }
   Tile t = tileOf(f);
   if (!(d["here"] | false)) tileLabel(t, x, y, w, String((const char*)(d["city"] | "")));  // chez soi : pas de légende
   if (wx.isNull()) { line(x, y + t.value, w, "Indisponible", u8g2_font_helvR18_tf); return; }
@@ -453,6 +464,7 @@ void drawWeatherW(JsonObject d, Fmt f, int x, int y, int w, int h, bool right) {
   if (mode == "now" || mode == "day") {
     JsonObject dd = wx["day"];
     if (!dd.isNull()) tileDetail(t, f, x, y, w, h, String((int)dd["min"]) + "° / " + String((int)dd["max"]) + "°");
+    if (precip.length() && f != F_WIDE) tileDetail(t, f, x, y, w, h, precip, 1);
     return;
   }
   // heures ou demi-journées : une ligne d'icônes sous la valeur (à droite dans une case large)

@@ -32,10 +32,10 @@ export default function ClockSettings() {
 
       <Group title="Affichage" footer={style === "grid" ? "La grille reste seule à l’écran, pour être lisible de loin." : undefined}>
         <ToggleRow icon="moon" tint={TINT.indigo} label="Fond noir" value={o.dark} onChange={(x) => set({ dark: x })} testID="clock-opt-dark" />
-        {["digital", "analog", "words"].includes(style) ? <ToggleRow label="Date" value={o.show_date} onChange={(x) => set({ show_date: x })} testID="clock-opt-date" /> : null}
-        {["digital", "analog", "words"].includes(style) ? <ToggleRow label="Météo" value={o.show_weather} onChange={(x) => set({ show_weather: x })} testID="clock-opt-weather" /> : null}
+        {["digital", "classic", "analog", "words"].includes(style) ? <ToggleRow label="Date" value={o.show_date} onChange={(x) => set({ show_date: x })} testID="clock-opt-date" /> : null}
+        {["digital", "classic", "analog", "words"].includes(style) ? <ToggleRow label="Météo" value={o.show_weather} onChange={(x) => set({ show_weather: x })} testID="clock-opt-weather" /> : null}
         {style !== "grid" && style !== "alarm" ? <ToggleRow label="Prochain réveil" value={o.show_alarm} onChange={(x) => set({ show_alarm: x })} testID="clock-opt-alarm" /> : null}
-        {["digital", "alarm"].includes(style) ? <ToggleRow label="Zéro devant l’heure" sub={o.leading_zero ? "07:05" : "7:05"} value={o.leading_zero} onChange={(x) => set({ leading_zero: x })} testID="clock-opt-zero" /> : null}
+        {["digital", "classic", "alarm"].includes(style) ? <ToggleRow label="Zéro devant l’heure" sub={o.leading_zero ? "07:05" : "7:05"} value={o.leading_zero} onChange={(x) => set({ leading_zero: x })} testID="clock-opt-zero" /> : null}
       </Group>
 
       {style === "digital" || style === "alarm" ? (

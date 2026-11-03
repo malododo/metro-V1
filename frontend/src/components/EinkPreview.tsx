@@ -2,7 +2,7 @@ import Lucide from "@react-native-vector-icons/lucide";
 import React from "react";
 import { Text, View } from "react-native";
 
-import { batteryShown, DashboardView, Line, weatherIcon } from "@/src/api";
+import { batteryShown, CORNER_PX, DashboardView, Line, ScreenCorners, useDevice, weatherIcon } from "@/src/api";
 import { clockData, EinkBattery, EinkClockScreen } from "@/src/components/EinkClock";
 import { EinkGrid } from "@/src/components/EinkGrid";
 import { LineBadge } from "@/src/components/ui";
@@ -25,6 +25,9 @@ export function EinkPreview({ view, fallback, unavailableStatus, editor, frameRe
   const t = view?.toggles;
   const off = view && !unavailableStatus && !view.screen_on && !editor;
   const [w, setW] = React.useState(DESIGN_W);
+  const { data: device } = useDevice();
+  // coins arrondis : même rayon que sur l'objet (800 px de large), à l'échelle de l'aperçu
+  const radius = Math.max(6, (CORNER_PX[(device?.screen_corners ?? "soft") as ScreenCorners] * w) / 800);
   const k = w / DESIGN_W;
   const hourlyMax = view && view.city !== "Paris" ? 3 : 4;
   const gridMode = !!editor || (!!view?.widgets && !off && !unavailableStatus);
@@ -37,7 +40,7 @@ export function EinkPreview({ view, fallback, unavailableStatus, editor, frameRe
     <View
       ref={frameRef}
       collapsable={false}
-      style={[s.frame, dark && { backgroundColor: colors.einkInk }]}
+      style={[s.frame, { borderRadius: radius }, dark && { backgroundColor: colors.einkInk }]}
       testID="eink-preview"
       onLayout={(e: { nativeEvent: { layout: { width: number } } }) => setW(e.nativeEvent.layout.width)}
     >

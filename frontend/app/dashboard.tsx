@@ -8,6 +8,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { captureRef } from "react-native-view-shot";
 
 import { alertLabels, CLOCK_STYLES, DashboardView, DisplayMode } from "@/src/api";
+import type { ScreenCorners } from "@/src/api";
 import { EinkPreview } from "@/src/components/EinkPreview";
 import { Group, Row, TINT, useGrouped } from "@/src/components/IosList";
 import { DemoLabel, PrimaryButton, Segmented } from "@/src/components/ui";
@@ -226,6 +227,14 @@ export default function Dashboard() {
           <Row testID="row-transport" icon="train-front" tint={TINT.blue} label="Transport" value={transportValue} onPress={() => router.push("/reglages/transport")} />
           <Row testID="row-clock" icon="clock" tint={TINT.orange} label="Horloge" value={clockValue} onPress={() => router.push("/reglages/horloge")} />
           <Row testID="row-schedule" icon="calendar-clock" tint={TINT.purple} label="Selon l’heure" value={scheduleValue} onPress={() => router.push("/reglages/planning")} />
+          <Row
+            testID="row-screen-look"
+            icon="rectangle-horizontal"
+            tint={TINT.gray}
+            label="Affichage"
+            value={{ none: "Coins droits", soft: "Coins arrondis", round: "Très arrondis" }[(m.device?.screen_corners ?? "soft") as ScreenCorners]}
+            onPress={() => router.push("/reglages/ecran")}
+          />
         </Group>
 
         <Group>

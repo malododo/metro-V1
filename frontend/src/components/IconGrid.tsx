@@ -1,0 +1,74 @@
+// Choix par icônes, comme le Centre de contrôle : une pastille de couleur et deux ou trois mots, rien de plus.
+import Lucide from "@react-native-vector-icons/lucide";
+import { Modal, Pressable, Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+
+import { useGrouped } from "@/src/components/IosList";
+import { fonts, makeStyles, useTheme } from "@/src/theme";
+
+export type IconOption<T extends string> = { value: T; label: string; icon: string; tint: string };
+
+export function IconTile({ icon, label, tint, on, onPress, testID, width = 76 }: {
+  icon: string;
+  label: string;
+  tint: string;
+  on?: boolean;
+  onPress: () => void;
+  testID?: string;
+  width?: number;
+}) {
+  const s = useStyles();
+  const { colors } = useTheme();
+  const g = useGrouped();
+  return (
+    <Pressable testID={testID} onPress={onPress} style={({ pressed }: { pressed: boolean }) => [s.tile, { width, opacity: pressed ? 0.6 : 1 }]}>
+      <View style={[s.tileIcon, { backgroundColor: on ? tint : g.card, borderColor: on ? tint : g.card }]}>
+        <Lucide name={icon as any} size={24} color={on ? "#FFFFFF" : tint} />
+      </View>
+      <Text style={[s.tileLabel, on && { color: colors.onSurface, fontFamily: fonts.semibold }]} numberOfLines={2}>
+        {label}
+      </Text>
+    </Pressable>
+  );
+}
+
+// Feuille du bas avec une grille d'icônes (3 par ligne)
+export function IconSheet<T extends string>({ visible, title, options, value, onClose, onSelect, testID }: {
+  visible: boolean;
+  title: string;
+  options: IconOption<T>[];
+  value?: T;
+  onClose: () => void;
+  onSelect: (v: T) => void;
+  testID: string;
+}) {
+  const s = useStyles();
+  const insets = useSafeAreaInsets();
+  const g = useGrouped();
+  return (
+    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+      <Pressable style={s.backdrop} onPress={onClose} testID={`${testID}-backdrop`}>
+        <Pressable style={[s.sheet, { backgroundColor: g.page, paddingBottom: insets.bottom + 20 }]} testID={testID}>
+          <View style={s.grabber} />
+          <Text style={s.title}>{title}</Text>
+          <View style={s.grid}>
+            {options.map((o) => (
+              <IconTile key={o.value} testID={`${testID}-option-${o.value}`} icon={o.icon} label={o.label} tint={o.tint} on={o.value === value} onPress={() => onSelect(o.value)} width={96} />
+            ))}
+          </View>
+        </Pressable>
+      </Pressable>
+    </Modal>
+  );
+}
+
+const useStyles = makeStyles((c) => ({
+  tile: { alignItems: "center", gap: 7 },
+  tileIcon: { width: 60, height: 60, borderRadius: 16, borderWidth: 2, alignItems: "center", justifyContent: "center" },
+  tileLabel: { fontFamily: fonts.medium, fontSize: 12, lineHeight: 15, color: c.muted, textAlign: "center" },
+  backdrop: { flex: 1, backgroundColor: c.backdrop, justifyContent: "flex-end" },
+  sheet: { borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingHorizontal: 20, paddingTop: 12, gap: 18 },
+  grabber: { alignSelf: "center", width: 36, height: 5, borderRadius: 100, backgroundColor: c.border },
+  title: { fontFamily: fonts.bold, fontSize: 22, letterSpacing: -0.5, color: c.onSurface, textAlign: "center" },
+  grid: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", rowGap: 18, columnGap: 8 },
+}));

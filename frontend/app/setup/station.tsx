@@ -2,8 +2,9 @@ import Lucide from "@react-native-vector-icons/lucide";
 import { useQuery } from "@tanstack/react-query";
 import { Redirect, useRouter } from "expo-router";
 import { useState } from "react";
-import { ActivityIndicator, Pressable, ScrollView, Text, View } from "react-native";
+import { Pressable, ScrollView, Text, View } from "react-native";
 
+import { TransitLoader } from "@/src/components/TransitLoader";
 import { api, MODE_LABEL, Station, TRANSIT_MODES, TransitMode, walkMinutes } from "@/src/api";
 import { DemoLabel, LineBadge, PrimaryButton, SelectionCircle, SetupScaffold } from "@/src/components/ui";
 import { draft } from "@/src/draft";
@@ -72,7 +73,11 @@ export default function StationStep() {
       </View>
       <ScrollView contentContainerStyle={s.content} showsVerticalScrollIndicator={false}>
         {q.data?.demo ? <DemoLabel /> : null}
-        {q.isLoading ? <ActivityIndicator color={colors.muted} style={{ marginTop: 32 }} testID="station-loading" /> : null}
+        {q.isLoading ? (
+          <View style={{ marginTop: 40 }}>
+            <TransitLoader label="Recherche des lignes…" testID="station-loading" />
+          </View>
+        ) : null}
         {q.isError ? (
           <View style={s.empty} testID="station-error">
             <Text style={s.emptyText}>Impossible de charger les stations.</Text>

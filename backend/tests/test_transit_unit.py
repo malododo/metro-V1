@@ -137,10 +137,10 @@ class Screens(unittest.TestCase):
 
     def test_long_press_cycles_clock_styles(self):
         seen, st = [], "digital"
-        for _ in range(6):
+        for _ in range(7):
             st = t.next_clock_style(st)
             seen.append(st)
-        self.assertEqual(seen, ["analog", "words", "grid", "calendar", "alarm", "digital"])
+        self.assertEqual(seen, ["classic", "analog", "words", "grid", "calendar", "alarm", "digital"])
         self.assertEqual(t.next_clock_style("???"), "digital")
 
     def test_shown_count(self):
@@ -291,3 +291,13 @@ class MessageAndVelib(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestPrecip(unittest.TestCase):
+    def test_first_shower_in_the_next_hours(self):
+        h0 = datetime(2026, 11, 3, 14)
+        hours = [(h0 + timedelta(hours=i), c) for i, c in enumerate([2, 3, 61, 63, 3])]
+        self.assertEqual(t.precip_text(hours), "Pluie vers 16h")
+        self.assertEqual(t.precip_text([(h0, 80)]), "Pluie en ce moment")
+        self.assertEqual(t.precip_text([(h0, 1), (h0 + timedelta(hours=1), 73)]), "Neige vers 15h")
+        self.assertIsNone(t.precip_text([(h0, 0), (h0, 3)]))

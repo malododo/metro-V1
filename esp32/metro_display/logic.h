@@ -104,11 +104,11 @@ inline bool timeIsValid(time_t t) { return t > 1700000000L; }  // novembre 2023
 
 // ------------------------------------------------------------------ deux modes : Transport et Horloge
 // Appui court : Transport <-> Horloge. Appui long en mode Horloge : cadran suivant
-// (numérique -> aiguilles -> en lettres -> grille -> calendrier -> chevet). Même ordre que transit.py côté serveur.
+// (numérique -> classique -> aiguilles -> en lettres -> grille -> calendrier -> chevet). Même ordre que transit.py côté serveur.
 enum : uint8_t { MODE_TRANSPORT = 0, MODE_CLOCK = 1 };
-enum : uint8_t { STYLE_DIGITAL = 0, STYLE_ANALOG = 1, STYLE_ALARM = 2, STYLE_WORDS = 3, STYLE_GRID = 4, STYLE_CALENDAR = 5 };
-const int STYLE_COUNT = 6;
-const uint8_t STYLE_CYCLE[STYLE_COUNT] = {STYLE_DIGITAL, STYLE_ANALOG, STYLE_WORDS, STYLE_GRID, STYLE_CALENDAR, STYLE_ALARM};
+enum : uint8_t { STYLE_DIGITAL = 0, STYLE_ANALOG = 1, STYLE_ALARM = 2, STYLE_WORDS = 3, STYLE_GRID = 4, STYLE_CALENDAR = 5, STYLE_CLASSIC = 6 };
+const int STYLE_COUNT = 7;
+const uint8_t STYLE_CYCLE[STYLE_COUNT] = {STYLE_DIGITAL, STYLE_CLASSIC, STYLE_ANALOG, STYLE_WORDS, STYLE_GRID, STYLE_CALENDAR, STYLE_ALARM};
 
 inline void nextScreen(uint8_t& mode, uint8_t&) { mode = (mode == MODE_CLOCK) ? MODE_TRANSPORT : MODE_CLOCK; }
 
@@ -125,6 +125,7 @@ inline const char* styleName(uint8_t style) {
     case STYLE_WORDS: return "words";
     case STYLE_GRID: return "grid";
     case STYLE_CALENDAR: return "calendar";
+    case STYLE_CLASSIC: return "classic";
     default: return "digital";
   }
 }
@@ -135,6 +136,7 @@ inline uint8_t styleFromName(const char* s) {
   if (s[0] == 'a' && s[1] == 'l') return STYLE_ALARM;   // "alarm"
   if (s[0] == 'w') return STYLE_WORDS;                  // "words"
   if (s[0] == 'g') return STYLE_GRID;                   // "grid"
+  if (s[0] == 'c' && s[1] == 'l') return STYLE_CLASSIC; // "classic"
   if (s[0] == 'c') return STYLE_CALENDAR;               // "calendar"
   return STYLE_DIGITAL;
 }

@@ -387,6 +387,17 @@ export function EinkClockScreen({ style, data, options }: { style: ClockStyle; d
     );
   }
 
+  if (style === "classic")
+    return (
+      <View style={[s.fill, { alignItems: "center", justifyContent: "center" }]} testID="eink-clock-classic">
+        <Text style={s.classic}>
+          {o.leading_zero ? pad(data.hour) : data.hour}:{pad(data.minute)}
+        </Text>
+        {info ? <Text style={[s.dateBig, { marginTop: 2 }]}>{info}</Text> : null}
+        {al ? <Text style={[s.small, { marginTop: 6 }]}>{al}</Text> : null}
+      </View>
+    );
+
   return (
     <View style={[s.fill, { alignItems: "center", justifyContent: "center" }]} testID="eink-clock-digital">
       <SevenSegTime hour={data.hour} minute={data.minute} w={50} h={100} t={o.digits === "thin" ? 2.5 : 7} zero={o.leading_zero} />
@@ -402,6 +413,7 @@ const useStyles = makeStyles((c) => ({
   dayBig: { fontFamily: fonts.bold, fontSize: 18, color: c.einkInk },
   words: { fontFamily: fonts.bold, fontSize: 34, lineHeight: 40, letterSpacing: -1, color: c.einkInk },
   dateBig: { fontFamily: fonts.regular, fontSize: 16, color: c.einkInk },
+  classic: { fontFamily: fonts.bold, fontSize: 104, lineHeight: 112, letterSpacing: -6, color: c.einkInk },
   calDay: { fontFamily: fonts.bold, fontSize: 52, lineHeight: 58, letterSpacing: -2, color: c.einkInk },
   chevetRule: { position: "absolute", left: 2, right: 2, bottom: 26, height: 1 },
   chevetFoot: { position: "absolute", left: 2, right: 2, bottom: 2, flexDirection: "row", justifyContent: "space-between", alignItems: "flex-end" },

@@ -6,6 +6,7 @@ import {
   Alarm,
   api,
   BatteryDisplay,
+  cacheDashboard,
   ClockStyle,
   DashboardView,
   DEFAULT_SCHEDULE,
@@ -33,7 +34,11 @@ export function useMetro() {
   const dash = useQuery({
     queryKey: ["dashboard", device?.device_id, profileKey],
     enabled: !!device,
-    queryFn: () => api<DashboardView>(`/dashboard/${device!.device_id}?profile=${profileKey}`),
+    queryFn: async () => {
+      const d = await api<DashboardView>(`/dashboard/${device!.device_id}?profile=${profileKey}`);
+      cacheDashboard(["dashboard", device!.device_id, profileKey], d); // pour le prochain démarrage
+      return d;
+    },
     refetchInterval: (q) => {
       const l = q.state.data?.leave_in_minutes;
       return l != null && l <= 3 ? 20000 : 60000;

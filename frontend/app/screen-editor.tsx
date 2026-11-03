@@ -1,5 +1,5 @@
-// Réglages › Transport › Sur mesure : on choisit une disposition prête, puis ce que montre chaque case.
-// Plus de glisser-déposer ni de tailles à régler : chaque widget s'adapte tout seul à sa case.
+// Réglages › Transport › Sur mesure : un modèle complet en un geste (Minimal, Transport, Info trafic…),
+// ou une disposition puis ce que montre chaque case. Chaque widget s'adapte tout seul à sa case.
 import { useQuery } from "@tanstack/react-query";
 import * as Linking from "expo-linking";
 import { useEffect, useState } from "react";
@@ -15,6 +15,8 @@ import {
   MAIN_STOP_ID,
   MODE_LABEL,
   PICKABLE,
+  SCREEN_PRESETS,
+  ScreenPreset,
   templateOf,
   updateDevice,
   useDevice,
@@ -28,6 +30,7 @@ import {
 import { CitySheet } from "@/src/components/CitySheet";
 import { slotOrder } from "@/src/components/EinkGrid";
 import { EinkPreview } from "@/src/components/EinkPreview";
+import { IconSheet, IconTile } from "@/src/components/IconGrid";
 import { Group, Row, SubPage, ToggleRow, useGrouped } from "@/src/components/IosList";
 import { OptionSheet } from "@/src/components/OptionSheet";
 import { Segmented } from "@/src/components/ui";
@@ -148,6 +151,14 @@ export default function ScreenEditor() {
     save(next);
   };
 
+  // Modèle complet : la disposition et son contenu
+  const [presetOn, setPresetOn] = useState<string | null>(null);
+  const applyPreset = (p: ScreenPreset) => {
+    setSel(null);
+    setPresetOn(p.id);
+    save(p.widgets());
+  };
+
   const stopOptions =
     profile?.station && profile.line
       ? [
@@ -265,10 +276,17 @@ export default function ScreenEditor() {
         </Group>
       ) : null}
 
+      <Text style={s.groupTitle}>Modèles</Text>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, paddingHorizontal: 4 }}>
+        {SCREEN_PRESETS.map((p) => (
+          <IconTile key={p.id} testID={`preset-${p.id}`} icon={p.icon} label={p.label} tint={p.tint} on={presetOn === p.id} onPress={() => applyPreset(p)} />
+        ))}
+      </ScrollView>
+
       <Text style={s.groupTitle}>Disposition</Text>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10, paddingHorizontal: 4 }}>
         {LAYOUTS.map((t) => (
-          <Thumb key={t.id} t={t} on={current?.id === t.id} onPress={() => applyTemplate(t)} />
+          <Thumb key={t.id} t={t} on={current?.id === t.id} onPress={() => (setPresetOn(null), applyTemplate(t))} />
         ))}
       </ScrollView>
       {!current && layout ? <Text style={s.footer}>Disposition personnalisée. Choisissez un modèle pour repartir sur une base simple.</Text> : null}
@@ -278,7 +296,7 @@ export default function ScreenEditor() {
           <Row
             testID={`slot-${i + 1}`}
             icon={WIDGET_META[w.type].icon}
-            tint={sel === w.id ? colors.brandPrimary : "#8E8E93"}
+            tint={WIDGET_META[w.type].tint}
             label={WIDGET_META[w.type].label}
             value="Changer"
             onPress={() => (setSel(w.id), setSheet("type"))}
@@ -320,15 +338,16 @@ export default function ScreenEditor() {
         />
       </Group>
 
-      <OptionSheet<WidgetType>
+      <IconSheet<WidgetType>
         testID="widget-type-sheet"
         visible={sheet === "type"}
-        title={`Que montrer dans la case ${selW ? ordered.indexOf(selW) + 1 : ""} ?`}
+        title={`Case ${selW ? ordered.indexOf(selW) + 1 : ""}`}
         value={(selW?.type ?? "transit") as WidgetType}
-        options={PICKABLE.map((t) => ({ value: t, label: `${WIDGET_META[t].label} — ${WIDGET_META[t].desc}` }))}
+        options={PICKABLE.map((t) => ({ value: t, label: WIDGET_META[t].label, icon: WIDGET_META[t].icon, tint: WIDGET_META[t].tint }))}
         onClose={() => setSheet(null)}
         onSelect={(t) => {
           setSheet(null);
+          setPresetOn(null);
           if (selW && t !== selW.type) patch(selW.id, { type: t, settings: defaults(t) });
         }}
       />

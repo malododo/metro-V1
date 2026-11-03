@@ -1,4 +1,4 @@
-// Mode Transport : la liste de vos métros, RER et bus. Les N premiers (N = 1, 2 ou 3) sont sur l'écran,
+// Mode Transport : la liste de vos métros, RER et bus (autant que vous voulez de chaque). Les N premiers (N = 1, 2 ou 3) sont sur l'écran,
 // les autres attendent « en réserve ». En mode « Modifier », des flèches changent l'ordre (donc ce qui est affiché).
 import Lucide from "@react-native-vector-icons/lucide";
 import React, { useState } from "react";
@@ -133,7 +133,7 @@ export function StopsCard({
       {rows.slice(count).map((r, k) => row(r, count + k))}
       <PressableScale testID="add-extra-row" style={[s.add, extras.length >= MAX_EXTRAS && { opacity: 0.4 }]} onPress={onAdd} disabled={extras.length >= MAX_EXTRAS}>
         <Lucide name="plus" size={18} color={colors.brandPrimary} />
-        <Text style={s.addText}>Ajouter un métro, RER ou bus</Text>
+        <Text style={s.addText}>Chercher une autre ligne</Text>
       </PressableScale>
     </View>
   );

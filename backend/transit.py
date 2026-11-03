@@ -137,7 +137,7 @@ def clean_order(order: Any, valid_ids: set[str]) -> list[str]:
 
 # ------------------------------------------------------------------ deux modes : Transport et Horloge
 # Horloges : numérique, à aiguilles, en toutes lettres, chevet (réveil + météo). Même ordre que logic.h (objet).
-CLOCK_STYLES = ("digital", "analog", "words", "grid", "calendar", "alarm")
+CLOCK_STYLES = ("digital", "classic", "analog", "words", "grid", "calendar", "alarm")
 
 
 def next_screen(mode: str, style: str) -> tuple[str, str]:
@@ -345,3 +345,14 @@ def quota_interval(daily_quota: int, used: int, seconds_left: float, active_keys
     if budget <= 0:
         return None
     return int(max(floor, min(ceiling, seconds_left * max(1, active_keys) / budget)))
+
+
+def precip_text(hours: list) -> Optional[str]:
+    """« Pluie vers 17h », « Pluie en ce moment », « Neige vers 9h » : la première averse des 12 prochaines heures."""
+    for i, (t, code) in enumerate(hours):
+        code = int(code)
+        word = ("Orage" if code >= 95 else "Neige" if 71 <= code <= 77 or code in (85, 86)
+                else "Pluie" if 51 <= code <= 67 or 80 <= code <= 82 else None)
+        if word:
+            return f"{word} en ce moment" if i == 0 else f"{word} vers {t.hour}h"
+    return None

@@ -355,6 +355,56 @@ void drawDigitalClock(time_t now, const struct tm& lt) {
   if (al.length()) centerText(W / 2, info.length() ? y : top + 236 + 70, al, u8g2_font_helvR18_tf);
 }
 
+// ------------------------------------------------------------------ 1 bis. horloge classique : de vrais chiffres
+// La plus grande police de l'écran (92 px) dessinée deux fois plus grande, bords lissés (algorithme Scale2x) :
+// des chiffres d'environ 180 px de haut, sans l'effet « sept segments ».
+#ifdef HOST_HARNESS
+void drawText2x(int x, int base, const char* s, const uint8_t* font) { u8g2.drawUTF8x2(x, base, s, font); }
+#else
+void drawText2x(int x, int base, const char* s, const uint8_t* font) {
+  u8g2.setFont(font);
+  int asc = u8g2.getFontAscent(), desc = -u8g2.getFontDescent();
+  int w = u8g2.getUTF8Width(s) + 4, h = asc + desc + 4;
+  GFXcanvas1 cv(w, h);  // le texte est d'abord dessiné en petit, hors écran
+  cv.fillScreen(0);
+  u8g2.begin(cv);
+  u8g2.setFontMode(1);
+  u8g2.setForegroundColor(1);
+  u8g2.setBackgroundColor(0);
+  u8g2.setFont(font);
+  u8g2.drawUTF8(2, asc + 2, s);
+  u8g2.begin(display);
+  u8g2.setFontMode(1);
+  u8g2.setForegroundColor(INK);
+  u8g2.setBackgroundColor(PAPER);
+  auto P = [&](int i, int j) -> bool { return i >= 0 && j >= 0 && i < w && j < h && cv.getPixel(i, j); };
+  int ox = x - 4, oy = base - 2 * (asc + 2);
+  for (int j = 0; j < h; j++)
+    for (int i = 0; i < w; i++) {
+      bool p = P(i, j), A = P(i, j - 1), B = P(i + 1, j), C = P(i - 1, j), D = P(i, j + 1);
+      bool e0 = (C == A && C != D && A != B) ? A : p, e1 = (A == B && A != C && B != D) ? B : p;
+      bool e2 = (D == C && D != B && C != A) ? C : p, e3 = (B == D && B != A && D != C) ? D : p;
+      if (e0) display.drawPixel(ox + 2 * i, oy + 2 * j, INK);
+      if (e1) display.drawPixel(ox + 2 * i + 1, oy + 2 * j, INK);
+      if (e2) display.drawPixel(ox + 2 * i, oy + 2 * j + 1, INK);
+      if (e3) display.drawPixel(ox + 2 * i + 1, oy + 2 * j + 1, INK);
+    }
+}
+#endif
+
+void drawClassicClock(time_t now, const struct tm& lt) {
+  String t = String(gClockOpts.zero && lt.tm_hour < 10 ? "0" : "") + hhmmStr(lt.tm_hour, lt.tm_min);
+  String info = infoLine(now, lt);
+  String al = gClockOpts.alarm ? alarmLine(now) : String("");
+  int lines = (info.length() ? 1 : 0) + (al.length() ? 1 : 0);
+  int base = lines == 0 ? 332 : lines == 1 ? 300 : 280;  // l'heure reste centrée quand on retire des lignes
+  int tw = 2 * textWidth(t.c_str(), u8g2_font_logisoso92_tn);
+  drawText2x((W - tw) / 2, base, t.c_str(), u8g2_font_logisoso92_tn);
+  int y = base + 62;
+  if (info.length()) { centerText(W / 2, y, info, u8g2_font_helvR24_tf); y += 46; }
+  if (al.length()) centerText(W / 2, y, al, u8g2_font_helvR18_tf);
+}
+
 // ------------------------------------------------------------------ 4. l'heure en toutes lettres
 void drawWordsClock(time_t now, const struct tm& lt) {
   char l2[24], l3[24];
@@ -525,6 +575,7 @@ void drawClockScreen(JsonDocument&) {
   else if (gStyle == STYLE_WORDS) drawWordsClock(now, lt);
   else if (gStyle == STYLE_GRID) drawGridClock(now, lt);
   else if (gStyle == STYLE_CALENDAR) drawCalendarClock(now, lt);
+  else if (gStyle == STYLE_CLASSIC) drawClassicClock(now, lt);
   else drawDigitalClock(now, lt);
   drawMessagePill(M, 8, W - 2 * M - 190);  // la batterie occupe le coin droit
   drawBatteryCorner();
@@ -540,7 +591,7 @@ void showClock(bool full) {
                gScreenOn + "|" + (gPausedUntil > now) + "|" + (batteryShown(gBatSetting, lv) ? batteryBars(lv) : -1) +
                "|" + gWxValid + gWxMin + gWxMax + gWxNow + "|" + (messageActive(now) ? gMsg : "") + "|" + gClockOpts.dark +
                gClockOpts.date + gClockOpts.weather + gClockOpts.alarm + gClockOpts.ticks + gClockOpts.thin +
-               gClockOpts.numerals + gClockOpts.zero;
+               gClockOpts.numerals + gClockOpts.zero + "|" + gCorner;
   if (sig == lastSignature && !full) return;
   lastSignature = sig;
   JsonDocument none;

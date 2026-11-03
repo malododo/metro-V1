@@ -106,6 +106,17 @@ Mobile app "Metro" (Expo + FastAPI + MongoDB): companion app for a wall-mounted 
 - `next` widget data now carries `station`, `direction`, `state`; weather widget data `here`.
 - Reviewed twice by an independent design-review agent; most of its points applied.
 
+## Iteration 12 (2026-11-03) — owner feedback round
+- **Rounded corners**: `Device.screen_corners` none|soft|round → payload `screen.corners` (0/24/44 px); firmware `drawCorners()` paints the four corners black in `render()`; app preview frame uses the same radius (`CORNER_PX`).
+- **Refresh rate**: `Device.refresh_minutes` 1|2|5 → payload `screen.refresh`; `cycleSeconds()` uses it (low battery still forces ≥ 180 s).
+- **Classic clock** (`classic`, 7th dial after digital): real digits, logisoso92 drawn ×2 with Scale2x smoothing through a `GFXcanvas1` (`drawText2x`); harness renders it via `drawUTF8x2` (`-DHOST_HARNESS`).
+- **Rain alert**: `weather_view` adds `precip` (« Pluie vers 17h », `transit.precip_text`); weather widget sends it when `Profile.rain_alert`; footer strip shows it left of the temperature, tiles below min/max.
+- **More lines**: `MAX_EXTRAS` 7 (8 lines), any mix of modes; Transport page « À proximité » (`NearbyLines.tsx`) lists nearby lines of all modes with a + and a direction sheet. Server caches nearby/directions 24 h (PRIM quota).
+- **Presets back** (« Modèles », `SCREEN_PRESETS`): Minimal, Transport, Info trafic, Voyage, Week-end, Vélo — layout + content in one tap.
+- **Widget picker**: `IconSheet` grid (icon + 1–2 words) instead of a list with descriptions; `WIDGET_META.tint`.
+- **Faster start**: `primeFromCache()` seeds device + last dashboard from storage before first render and pings `/health`; `TransitLoader` (train on a line) replaces spinners; workflow `keepalive.yml` pings the server every 10 min 6 h–midnight.
+- **Settings**: rewritten as grouped lists (Objet, Apparence, Domicile et travail, Trajets, Famille → `reglages/partage`); new page `reglages/ecran` (Affichage: corners, refresh, battery).
+
 ## Backlog
 - P1: Test the firmware on the real board (it was compiled and run on a PC against simulated libraries and real server payloads only)
 - P2: Departure alert on the phone; Transilien and tram; optional DS3231 clock module for an accurate alarm without any Wi-Fi for days

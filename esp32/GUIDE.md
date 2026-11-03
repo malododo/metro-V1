@@ -50,6 +50,14 @@ Sans bouton, l'affichage se change depuis l'appli. Sans buzzer, le réveil s'aff
 
 En bas, sous un trait : l'heure à gauche, la météo à droite (désactivables). Option **fond noir**.
 Une perturbation sur vos lignes transforme le trait en **bandeau noir** ; un message du téléphone s'écrit **au milieu du trait**.
+Si de la pluie est annoncée dans les 12 h, « Pluie vers 17h » s'affiche à côté de la météo (réglable).
+
+**Plusieurs lignes** : jusqu'à 8 (trajet principal + 7), autant de métros, de RER ou de bus que vous voulez.
+L'appli propose les lignes proches de chez vous, à ajouter d'un geste (Transport › À proximité).
+
+**Modèles** (Sur mesure) : Minimal, Transport, Info trafic, Voyage, Week-end, Vélo — un écran complet en un geste.
+
+**Affichage** : coins arrondis dessinés sur l'écran (droits, ~5 mm ou ~9 mm), mise à jour toutes les 1, 2 ou 5 min.
 
 4e choix, **Sur mesure** : une disposition prête, puis le contenu de chaque case (numérotées dans l'appli) :
 
@@ -72,7 +80,8 @@ pied de page (une ligne), petite, large, haute ou grande. L'aperçu de l'appli e
 
 | Cadran | Ce qu'il affiche |
 |---|---|
-| Numérique | L'heure en grands chiffres (épais ou fins), avec ou sans zéro devant l'heure |
+| Numérique | L'heure en chiffres de réveil à segments (épais ou fins), avec ou sans zéro devant l'heure |
+| Classique | L'heure en vrais chiffres, très grands (la police de 92 px agrandie deux fois, bords lissés) |
 | Aiguilles | Un cadran centré ; chiffres (aucun, 12-3-6-9, tous) et graduations au choix |
 | En lettres | « il est / sept heures / et quart », arrondi aux 5 minutes |
 | Grille | Une grille de lettres où les mots de l'heure s'allument (« IL EST SIX HEURES CINQ ») |
@@ -83,7 +92,7 @@ Options de l'horloge : **fond noir**, **date**, **météo**, **prochain réveil*
 le cadran à aiguilles se place au centre de l'écran.
 
 - **Bouton, appui court** : Transport ⇄ Horloge. L'appli suit.
-- **Bouton, appui long** (en mode Horloge) : cadran suivant (Numérique → Aiguilles → En lettres → Grille → Calendrier → Chevet).
+- **Bouton, appui long** (en mode Horloge) : cadran suivant (Numérique → Classique → Aiguilles → En lettres → Grille → Calendrier → Chevet).
 - **Réveil qui sonne** : appui court = répéter (durée réglable), appui long = arrêter. Sans appui, il s'arrête seul après 2 min.
 - **Réveil progressif** (activé par défaut) : un bip doux, puis 2, puis 3 bips plus forts toutes les 20 s, puis la sonnerie complète.
 - Le réveil est enregistré dans l'objet : il sonne même sans Wi-Fi, et pendant une pause ou les heures calmes.

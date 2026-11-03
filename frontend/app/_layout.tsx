@@ -9,6 +9,7 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 
 import { ErrorBoundary } from "@/src/components/error-boundary";
+import { primeFromCache } from "@/src/api";
 import { queryClient } from "@/src/query-client";
 import { loadThemePreference, useTheme } from "@/src/theme";
 
@@ -39,7 +40,8 @@ export default function RootLayout() {
   });
 
   useEffect(() => {
-    loadThemePreference().finally(() => setPrefLoaded(true));
+    // thème + dernières données connues (affichées tout de suite, sans attendre le serveur)
+    Promise.all([loadThemePreference(), primeFromCache().catch(() => undefined)]).finally(() => setPrefLoaded(true));
   }, []);
 
   const ready = (fontsLoaded || !!fontError) && prefLoaded;

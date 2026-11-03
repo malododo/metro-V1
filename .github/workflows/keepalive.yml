@@ -1,0 +1,17 @@
+# Garde le serveur Render éveillé (offre gratuite : il s'endort après 15 min sans visite et met ~1 min à repartir).
+# Un simple appel à /health toutes les 10 minutes, de 6 h à minuit (heure de Paris). Rien à régler :
+# il utilise la variable BACKEND_URL déjà créée pour l'APK (Settings › Secrets and variables › Actions › Variables).
+name: Serveur éveillé
+on:
+  schedule:
+    - cron: "*/10 5-22 * * *"   # UTC : 6 h – minuit à Paris l'hiver
+  workflow_dispatch:
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Réveiller le serveur
+        run: |
+          if [ -z "${{ vars.BACKEND_URL }}" ]; then echo "Variable BACKEND_URL absente"; exit 0; fi
+          curl -fsS --max-time 90 "${{ vars.BACKEND_URL }}/health" || true

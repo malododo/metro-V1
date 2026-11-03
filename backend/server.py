@@ -20,7 +20,7 @@ import httpx
 import asyncio
 from contextlib import asynccontextmanager
 
-from transit import (quota_interval, BATTERY_DISPLAY, CLOCK_STYLES, MAIN_ID, MAX_ALARMS, MODE_META, RER_CODES, append_battery_log,
+from transit import (quota_interval, precip_text, BATTERY_DISPLAY, CLOCK_STYLES, MAIN_ID, MAX_ALARMS, MODE_META, RER_CODES, append_battery_log,
                      battery_estimate, battery_shown, battery_view, clean_order, line_label, local_day_number,
                      message_left_minutes, mock_headway, next_alarm, next_screen, normalize_days, order_entries, shown_count,
                      pause_remaining_minutes, scheduled_screen, soonest, summarize_departures, traffic_adjusted,
@@ -112,6 +112,11 @@ class Station(BaseModel):
     lon: float
     distance_m: float = 0
     lines: List[Line] = []
+
+
+MAX_EXTRAS = 7  # 8 lignes en tout avec le trajet principal
+
+SCREEN_CORNERS = {"none": 0, "soft": 24, "round": 44}  # rayon des coins de l'écran, en pixels (≈ 5 et 9 mm sur le 7,5")
 
 
 class Toggles(BaseModel):
@@ -237,7 +242,8 @@ class Profile(BaseModel):
     widgets_weekend: Optional[List[Widget]] = None
     weekend_enabled: bool = False
     night_mode: bool = True
-    extras: List[ExtraStop] = Field(default_factory=list, max_length=3)
+    extras: List[ExtraStop] = Field(default_factory=list, max_length=MAX_EXTRAS)  # plusieurs métros, RER ou bus, sans limite par mode
+    rain_alert: bool = True  # « Pluie vers 17h » à côté de la météo
     main_visible: bool = True  # le trajet principal est-il affiché dans le tableau des transports ?
     transport_count: Optional[int] = Field(default=None, ge=1, le=3)  # 1, 2 ou 3 transports à l'écran (les premiers de la liste)
     stop_order: List[str] = Field(default_factory=list)  # ordre d'affichage : "main" puis les ids des arrêts
@@ -377,10 +383,12 @@ class Device(BaseDocument):
     work_start: str = Field(default="17:00", pattern=r"^([01]\d|2[0-3]):[0-5]\d$")
     work_end: str = Field(default="20:00", pattern=r"^([01]\d|2[0-3]):[0-5]\d$")
     display_mode: Literal["transport", "clock"] = "transport"
-    clock_style: Literal["digital", "analog", "words", "grid", "calendar", "alarm"] = "digital"
+    clock_style: Literal["digital", "classic", "analog", "words", "grid", "calendar", "alarm"] = "digital"
     battery_display: Literal["always", "low", "never"] = "always"
     clock_options: ClockOptions = Field(default_factory=ClockOptions)
     transport_dark: bool = False  # fond noir en mode Transport
+    screen_corners: Literal["none", "soft", "round"] = "soft"  # coins arrondis dessinés sur l'écran
+    refresh_minutes: Literal[1, 2, 5] = 1  # mode Transport : fréquence de mise à jour (batterie)
     paused_until: Optional[str] = None  # pause rapide : l'écran reste éteint jusqu'à cette date (réveil non concerné)
     alarm: Alarm = Field(default_factory=Alarm)  # ancien champ : copie du premier réveil, gardé pour compatibilité
     alarms: List[Alarm] = Field(default_factory=lambda: [Alarm()], max_length=MAX_ALARMS)
@@ -416,10 +424,12 @@ class DeviceUpdate(BaseModel):
     work_start: Optional[str] = Field(default=None, pattern=r"^([01]\d|2[0-3]):[0-5]\d$")
     work_end: Optional[str] = Field(default=None, pattern=r"^([01]\d|2[0-3]):[0-5]\d$")
     display_mode: Optional[Literal["transport", "clock"]] = None
-    clock_style: Optional[Literal["digital", "analog", "words", "grid", "calendar", "alarm"]] = None
+    clock_style: Optional[Literal["digital", "classic", "analog", "words", "grid", "calendar", "alarm"]] = None
     battery_display: Optional[Literal["always", "low", "never"]] = None
     clock_options: Optional[ClockOptions] = None
     transport_dark: Optional[bool] = None
+    screen_corners: Optional[Literal["none", "soft", "round"]] = None
+    refresh_minutes: Optional[Literal[1, 2, 5]] = None
     pause_minutes: Optional[int] = Field(default=None, ge=0, le=2880)  # 0 = reprendre ; n = pause de n minutes
     alarm: Optional[Alarm] = None  # ancien format : remplace le premier réveil
     alarms: Optional[List[Alarm]] = Field(default=None, max_length=MAX_ALARMS)
@@ -446,7 +456,7 @@ class StatusIn(BaseModel):
 
 class ModeIn(BaseModel):
     display_mode: Literal["transport", "clock"]
-    clock_style: Optional[Literal["digital", "analog", "words", "grid", "calendar", "alarm"]] = None
+    clock_style: Optional[Literal["digital", "classic", "analog", "words", "grid", "calendar", "alarm"]] = None
 
 
 class MemberIn(BaseModel):
@@ -458,7 +468,7 @@ class SyncIn(BaseModel):
     battery_level: Optional[int] = Field(default=None, ge=0, le=100)
     wifi_ok: bool = True
     display_mode: Optional[Literal["transport", "clock"]] = None
-    clock_style: Optional[Literal["digital", "analog", "words", "grid", "calendar", "alarm"]] = None
+    clock_style: Optional[Literal["digital", "classic", "analog", "words", "grid", "calendar", "alarm"]] = None
 
 
 # ---------------------------------------------------------------- helpers
@@ -903,7 +913,10 @@ def weather_view(raw: dict) -> dict:
                      for (t, temp, code) in hours if t.date() == target and t.hour == hour]
     start = now.replace(minute=0, second=0, microsecond=0)
     out["hourly"] = [{"label": f"{t.hour}h", **_wx(temp, code)} for t, temp, code in hours if t >= start][:8]
+    out["precip"] = precip_text([(t, code) for t, temp, code in hours if start <= t < start + timedelta(hours=12)])
     return out
+
+
 
 
 # ---------------------------------------------------------------- traffic alerts
@@ -1153,7 +1166,8 @@ async def update_device(device_id: str, body: DeviceUpdate):
     if body.active_profile:
         dev.active_profile = body.active_profile
     now = datetime.now(PARIS)
-    for k in ("auto_switch", "work_start", "work_end", "clock_style", "battery_display", "clock_options", "transport_dark"):
+    for k in ("auto_switch", "work_start", "work_end", "clock_style", "battery_display", "clock_options", "transport_dark",
+              "screen_corners", "refresh_minutes"):
         if getattr(body, k) is not None:
             setattr(dev, k, getattr(body, k))
     if body.screen_schedule is not None:
@@ -1226,9 +1240,13 @@ async def device_mode(device_id: str, body: ModeIn):
 async def stations_nearby(lat: float, lon: float, mode: Literal["metro", "rer", "bus"] = "metro"):
     demo = prim_key() is None
     stations: List[Station] = []
-    if not demo:
+    key = f"nearby:{round(lat, 3)}:{round(lon, 3)}:{mode}"  # les arrêts ne bougent pas : un appel PRIM par jour suffit
+    if not demo and (hit := cache_get(key)) is not None:
+        stations = hit
+    elif not demo:
         try:
             stations = await prim_nearby(lat, lon, mode)
+            cache_set(key, stations, 86400)
         except Exception as e:
             logger.warning("PRIM nearby (%s) failed: %s", mode, e)
             demo = True
@@ -1243,8 +1261,13 @@ async def station_directions(station_id: str, line_id: str):
     if station_id.startswith("mock:") or line_id.startswith("mock:") or prim_key() is None:
         code = line_id.split(":")[-1]
         return {"demo": True, "directions": MOCK_LINES.get(code, ("", "", []))[2]}
+    key = f"dirs:{station_id}:{line_id}"
+    if (hit := cache_get(key)) is not None:
+        return {"demo": False, "directions": hit}
     try:
-        return {"demo": False, "directions": await prim_directions(station_id, line_id)}
+        dirs = await prim_directions(station_id, line_id)
+        cache_set(key, dirs, 86400)
+        return {"demo": False, "directions": dirs}
     except Exception as e:
         logger.warning("PRIM directions failed: %s", e)
         raise HTTPException(502, "Directions unavailable")
@@ -1374,7 +1397,8 @@ async def widget_data(w: Widget, p: Profile, view: dict, now: datetime, station_
             wx = view.get("weather")
             city = (p.address.city.split(" ", 1)[-1] if p.address and p.address.city else "") or "Domicile"
         here = not (s.get("lat") is not None and s.get("lon") is not None)  # météo de chez soi : pas besoin d'écrire la ville
-        return {"mode": mode, "city": city, "here": here, "weather": wx}
+        return {"mode": mode, "city": city, "here": here, "weather": wx,
+                "precip": (wx or {}).get("precip") if p.rain_alert else None}
     if w.type == "alerts":
         items = station_alerts if s.get("scope") == "station" else view.get("alerts", [])
         return {"scope": s.get("scope", "line"), "items": items[:3]}
@@ -1598,6 +1622,7 @@ async def display_payload(dev: Device) -> dict:
     left = message_left_minutes(dev.message.model_dump() if dev.message else None, now)
     alarms, first = alarms_view(dev, now, p.timezone)
     common = {"profile": key, "clock_style": style, "battery": battery_payload(dev),
+              "screen": {"corners": SCREEN_CORNERS[dev.screen_corners], "refresh": dev.refresh_minutes * 60},
               "clock_options": dev.clock_options.model_dump(),
               "dark": dev.clock_options.dark if mode == "clock" else dev.transport_dark,
               "paused": paused is not None, "pause_minutes_left": paused,

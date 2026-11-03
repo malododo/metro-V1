@@ -34,9 +34,9 @@ export type ExtraStop = {
   visible?: boolean; // false : gardé, mais pas affiché sur l'écran
 };
 export const MAIN_STOP_ID = "main";
-export const MAX_EXTRAS = 3;
+export const MAX_EXTRAS = 7; // 8 lignes en tout, autant de métros, RER ou bus qu'on veut
 export type DisplayMode = "transport" | "clock";
-export type ClockStyle = "digital" | "analog" | "words" | "grid" | "calendar" | "alarm";
+export type ClockStyle = "digital" | "classic" | "analog" | "words" | "grid" | "calendar" | "alarm";
 export type ClockOptions = {
   dark: boolean;
   show_date: boolean;
@@ -59,7 +59,8 @@ export const DEFAULT_CLOCK_OPTIONS: ClockOptions = {
 };
 // Même ordre que le bouton de l'objet (appui long)
 export const CLOCK_STYLES: { style: ClockStyle; label: string; desc: string }[] = [
-  { style: "digital", label: "Numérique", desc: "Grands chiffres" },
+  { style: "digital", label: "Numérique", desc: "Chiffres de réveil, à segments" },
+  { style: "classic", label: "Classique", desc: "De vrais chiffres, en très grand" },
   { style: "analog", label: "Aiguilles", desc: "Un cadran classique" },
   { style: "words", label: "En lettres", desc: "« six heures et quart »" },
   { style: "grid", label: "Grille", desc: "Les mots de l’heure s’allument" },
@@ -67,6 +68,10 @@ export const CLOCK_STYLES: { style: ClockStyle; label: string; desc: string }[] 
   { style: "alarm", label: "Chevet", desc: "L’heure, le réveil et la météo" },
 ];
 export type BatteryDisplay = "always" | "low" | "never";
+// Coins de l'écran de l'objet : rayon en pixels (800 × 480 px pour 163 × 98 mm)
+export type ScreenCorners = "none" | "soft" | "round";
+export const CORNER_PX: Record<ScreenCorners, number> = { none: 0, soft: 24, round: 44 };
+export type RefreshMinutes = 1 | 2 | 5;
 export const LOW_BATTERY = 20; // %, même seuil que le serveur et l'objet
 export function batteryShown(display: BatteryDisplay | undefined, level: number | null | undefined) {
   if (level == null || display === "never") return false;
@@ -151,6 +156,7 @@ export type Profile = {
   widgets_weekend?: Widget[] | null;
   weekend_enabled?: boolean;
   night_mode?: boolean;
+  rain_alert?: boolean; // « Pluie vers 17h » à côté de la météo
   extras?: ExtraStop[];
   main_visible?: boolean;
   transport_count?: number | null; // 1, 2 ou 3 transports à l'écran (les premiers de la liste)
@@ -175,17 +181,17 @@ export type City = { city: string; country?: string; lat: number; lon: number; t
 export const GRID_COLS = 2;
 export const GRID_ROWS = 4;
 
-export const WIDGET_META: Record<WidgetType, { label: string; icon: any; desc: string }> = {
-  transit: { label: "Mes transports", icon: "train-front", desc: "Vos métros, RER et bus, dans votre ordre" },
-  next: { label: "Un transport", icon: "timer", desc: "Les minutes d’un seul métro, RER ou bus" },
-  clock: { label: "Heure", icon: "clock", desc: "L’heure, d’ici ou d’ailleurs" },
-  weather: { label: "Météo", icon: "cloud-sun", desc: "Maintenant, la journée ou heure par heure" },
-  alerts: { label: "Info trafic", icon: "triangle-alert", desc: "Travaux et perturbations sur vos lignes" },
-  velib: { label: "Vélib’", icon: "bike", desc: "Les vélos disponibles à une station" },
-  text: { label: "Message", icon: "type", desc: "Un mot affiché en permanence" },
-  station: { label: "Station", icon: "map-pin", desc: "Ligne, station et direction" },
-  leave: { label: "Départ", icon: "footprints", desc: "Quand partir de chez vous" },
-  following: { label: "Départs suivants", icon: "list-ordered", desc: "Les métros suivants" },
+export const WIDGET_META: Record<WidgetType, { label: string; icon: any; desc: string; tint: string }> = {
+  transit: { label: "Mes transports", icon: "train-front", desc: "Vos métros, RER et bus, dans votre ordre", tint: "#0A84FF" },
+  next: { label: "Un transport", icon: "timer", desc: "Les minutes d’un seul métro, RER ou bus", tint: "#30B0C7" },
+  clock: { label: "Heure", icon: "clock", desc: "L’heure, d’ici ou d’ailleurs", tint: "#FF9500" },
+  weather: { label: "Météo", icon: "cloud-sun", desc: "Maintenant, la journée ou heure par heure", tint: "#5856D6" },
+  alerts: { label: "Info trafic", icon: "triangle-alert", desc: "Travaux et perturbations sur vos lignes", tint: "#FF3B30" },
+  velib: { label: "Vélib’", icon: "bike", desc: "Les vélos disponibles à une station", tint: "#34C759" },
+  text: { label: "Message", icon: "type", desc: "Un mot affiché en permanence", tint: "#AF52DE" },
+  station: { label: "Station", icon: "map-pin", desc: "Ligne, station et direction", tint: "#8E8E93" },
+  leave: { label: "Départ", icon: "footprints", desc: "Quand partir de chez vous", tint: "#8E8E93" },
+  following: { label: "Départs suivants", icon: "list-ordered", desc: "Les métros suivants", tint: "#8E8E93" },
 };
 // Ce que l'on propose dans une case (les autres types restent affichés s'ils existent déjà)
 export const PICKABLE: WidgetType[] = ["transit", "next", "clock", "weather", "alerts", "velib", "text"];
@@ -202,6 +208,32 @@ export const LAYOUTS: LayoutTemplate[] = [
   { id: "columns_strip", label: "Colonnes + bandeau", slots: [[0, 0, 1, 3], [1, 0, 1, 3], [0, 3, 2, 1]] },
   { id: "four", label: "Quatre cases", slots: [[0, 0, 1, 2], [1, 0, 1, 2], [0, 2, 1, 2], [1, 2, 1, 2]] },
 ];
+// Modèles d'écran complets : une disposition et son contenu, en un geste (page « Sur mesure »)
+export type ScreenPreset = { id: string; label: string; icon: string; tint: string; widgets: () => Widget[] };
+const P = (type: WidgetType, x: number, y: number, w: number, h: number, settings: Record<string, any> = {}): Widget => ({
+  id: `${type}-${Math.random().toString(36).slice(2, 8)}`,
+  type, x, y, w, h, settings,
+});
+export const SCREEN_PRESETS: ScreenPreset[] = [
+  { id: "minimal", label: "Minimal", icon: "minus", tint: "#1C1C1E", widgets: () => [P("next", 0, 0, 2, 4, { stop: "main" })] },
+  { id: "transport", label: "Transport", icon: "train-front", tint: "#0A84FF",
+    widgets: () => [P("transit", 0, 0, 2, 3, { count: 3 }), P("clock", 0, 3, 1, 1), P("weather", 1, 3, 1, 1, { mode: "now" })] },
+  { id: "traffic", label: "Info trafic", icon: "triangle-alert", tint: "#FF3B30",
+    widgets: () => [P("transit", 0, 0, 2, 2, { count: 2 }), P("alerts", 0, 2, 2, 1, { scope: "line" }), P("clock", 0, 3, 1, 1), P("weather", 1, 3, 1, 1, { mode: "now" })] },
+  { id: "travel", label: "Voyage", icon: "globe", tint: "#30B0C7",
+    widgets: () => [
+      P("next", 0, 0, 2, 2, { stop: "main" }),
+      P("clock", 0, 2, 1, 1, { city: "New York", timezone: "America/New_York" }),
+      P("clock", 1, 2, 1, 1, { city: "Tokyo", timezone: "Asia/Tokyo" }),
+      P("clock", 0, 3, 1, 1),
+      P("weather", 1, 3, 1, 1, { mode: "now" }),
+    ] },
+  { id: "weekend", label: "Week-end", icon: "sun", tint: "#FF9500",
+    widgets: () => [P("clock", 0, 0, 2, 2, { show_date: true }), P("weather", 0, 2, 2, 1, { mode: "hourly" }), P("next", 0, 3, 2, 1, { stop: "main" })] },
+  { id: "bike", label: "Vélo", icon: "bike", tint: "#34C759",
+    widgets: () => [P("velib", 0, 0, 1, 2), P("weather", 1, 0, 1, 2, { mode: "now" }), P("transit", 0, 2, 2, 1, { count: 2 }), P("clock", 0, 3, 1, 1), P("alerts", 1, 3, 1, 1, { scope: "line" })] },
+];
+
 export function templateOf(ws: Widget[] | null | undefined): LayoutTemplate | null {
   if (!ws) return LAYOUTS[0];
   const key = (r: number[]) => r.join(",");
@@ -314,6 +346,8 @@ export type Device = {
   battery_display?: BatteryDisplay;
   clock_options?: ClockOptions;
   transport_dark?: boolean;
+  screen_corners?: ScreenCorners;
+  refresh_minutes?: RefreshMinutes;
   paused_until?: string | null;
   alarm?: Alarm;
   alarms?: Alarm[];
@@ -432,6 +466,26 @@ async function loadCachedDevice(): Promise<Device | null> {
   }
 }
 
+// Démarrage instantané : on affiche tout de suite les dernières données connues ; le serveur répond ensuite.
+// (Offre gratuite de Render : le serveur s'endort après 15 min et met jusqu'à une minute à se réveiller.)
+export async function primeFromCache() {
+  if (BACKEND) fetch(`${BACKEND}/health`).catch(() => undefined); // on le réveille dès l'ouverture
+  const d = await loadCachedDevice();
+  if (!d) return;
+  queryClient.setQueryData(["device"], d, { updatedAt: 1 }); // « périmé » : rechargé aussitôt en arrière-plan
+  const raw = await storage.getItem("dash_cache", "");
+  if (!raw || typeof raw !== "string") return;
+  try {
+    const { key, data } = JSON.parse(raw);
+    if (Array.isArray(key) && data) queryClient.setQueryData(key, data, { updatedAt: 1 });
+  } catch {
+    // cache illisible : on attend le serveur
+  }
+}
+export function cacheDashboard(key: unknown[], data: DashboardView) {
+  storage.setItem("dash_cache", JSON.stringify({ key, data })).catch(() => undefined);
+}
+
 export function useDeviceId() {
   return useQuery({ queryKey: ["deviceId"], queryFn: ensureDeviceId, staleTime: Infinity });
 }
@@ -465,6 +519,8 @@ export async function updateDevice(body: {
   battery_display?: BatteryDisplay;
   clock_options?: ClockOptions;
   transport_dark?: boolean;
+  screen_corners?: ScreenCorners;
+  refresh_minutes?: RefreshMinutes;
   pause_minutes?: number; // 0 = reprendre
   alarm?: Alarm;
   alarms?: Alarm[];

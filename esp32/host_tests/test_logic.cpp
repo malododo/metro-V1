@@ -76,7 +76,8 @@ int main() {
     uint8_t m = MODE_TRANSPORT, st = STYLE_WORDS;
     nextScreen(m, st); CHECK(m == MODE_CLOCK && st == STYLE_WORDS);
     nextScreen(m, st); CHECK(m == MODE_TRANSPORT && st == STYLE_WORDS);
-    CHECK(nextClockStyle(STYLE_DIGITAL) == STYLE_ANALOG && nextClockStyle(STYLE_ANALOG) == STYLE_WORDS);
+    CHECK(nextClockStyle(STYLE_DIGITAL) == STYLE_CLASSIC && nextClockStyle(STYLE_CLASSIC) == STYLE_ANALOG && nextClockStyle(STYLE_ANALOG) == STYLE_WORDS);
+    CHECK(styleFromName("classic") == STYLE_CLASSIC && strcmp(styleName(STYLE_CLASSIC), "classic") == 0);
     CHECK(nextClockStyle(STYLE_WORDS) == STYLE_GRID && nextClockStyle(STYLE_GRID) == STYLE_CALENDAR);
     CHECK(nextClockStyle(STYLE_CALENDAR) == STYLE_ALARM && nextClockStyle(STYLE_ALARM) == STYLE_DIGITAL);
     CHECK(styleFromName("grid") == STYLE_GRID && styleFromName("calendar") == STYLE_CALENDAR);
@@ -118,7 +119,7 @@ int main() {
     }
     CHECK(styleFromName("analog") == STYLE_ANALOG && styleFromName("alarm") == STYLE_ALARM && styleFromName("words") == STYLE_WORDS);
     CHECK(styleFromName(nullptr) == STYLE_DIGITAL && styleFromName("???") == STYLE_DIGITAL);
-    for (uint8_t k = 0; k < 4; k++) CHECK(styleFromName(styleName(k)) == k);
+    for (uint8_t k = 0; k < STYLE_COUNT; k++) CHECK(styleFromName(styleName(k)) == k);
   }
   // ---- l'heure en toutes lettres
   {

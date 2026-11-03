@@ -6,6 +6,7 @@ import { Text, View } from "react-native";
 import { PACE_LABEL } from "@/src/api";
 import { EinkPreview } from "@/src/components/EinkPreview";
 import { CheckRow, Group, Row, SubPage, TINT, ToggleRow } from "@/src/components/IosList";
+import { NearbyLines } from "@/src/components/NearbyLines";
 import { StopsCard } from "@/src/components/StopsCard";
 import { fonts, makeStyles } from "@/src/theme";
 import { useMetro } from "@/src/useMetro";
@@ -60,6 +61,8 @@ export default function TransportSettings() {
         </View>
       ) : null}
 
+      {p ? <NearbyLines profile={p} onAdd={(x) => m.patchProfile({ extras: [...(p.extras ?? []), x] })} /> : null}
+
       <Group title="Informations">
         <ToggleRow
           label="Temps de marche"
@@ -69,6 +72,7 @@ export default function TransportSettings() {
           testID="toggle-walking"
         />
         <ToggleRow label="Passages suivants" value={!!t?.departures} onChange={(x) => m.setToggle("departures", x)} testID="toggle-departures" />
+        <ToggleRow label="Pluie annoncée" sub="« Pluie vers 17h » à côté de la météo" value={p?.rain_alert ?? true} onChange={(x) => m.patchProfile({ rain_alert: x })} testID="toggle-rain" />
         <ToggleRow
           label="Heure et météo en bas"
           value={!!t?.time && !!t?.weather}
