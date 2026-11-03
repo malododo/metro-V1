@@ -6,6 +6,7 @@ import { Pressable, Text, TextInput, View } from "react-native";
 import { Alarm, DAY_LETTERS, DeviceMessage, MAX_ALARMS, ScreenSchedule } from "@/src/api";
 import { alarmSummary } from "@/src/components/AlarmSheet";
 import { countdown } from "@/src/components/EinkClock";
+import { useGrouped } from "@/src/components/IosList";
 import { PressableScale, Toggle } from "@/src/components/ui";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
 
@@ -24,9 +25,10 @@ export function AlarmsCard({
   onAdd: () => void;
 }) {
   const s = useStyles();
+  const g = useGrouped();
   const { colors } = useTheme();
   return (
-    <View style={s.card} testID="alarms-card">
+    <View style={[s.card, { backgroundColor: g.card }]} testID="alarms-card">
       {alarms.map((a, i) => {
         const v = live?.find((x) => x.id === a.id);
         const early = v?.adjusted;
@@ -75,12 +77,13 @@ export function ScheduleCard({
   onEditHours: () => void;
 }) {
   const s = useStyles();
+  const g = useGrouped();
   const { colors } = useTheme();
   const toggleDay = (d: number) =>
     onChange({ ...schedule, days: schedule.days.includes(d) ? schedule.days.filter((x) => x !== d) : [...schedule.days, d].sort() });
   const next = schedule.next_switch ? new Date(schedule.next_switch) : null;
   return (
-    <View style={s.card} testID="schedule-card">
+    <View style={[s.card, { backgroundColor: g.card }]} testID="schedule-card">
       <View style={[s.row, schedule.enabled && s.divider]}>
         <View style={{ flex: 1, gap: 2, paddingVertical: 10 }}>
           <Text style={s.label}>Écran selon l’heure</Text>
@@ -104,7 +107,7 @@ export function ScheduleCard({
             {DAY_LETTERS.map((l, d) => {
               const on = schedule.days.includes(d);
               return (
-                <Pressable key={d} testID={`schedule-day-${d}`} onPress={() => toggleDay(d)} style={[s.day, on && { backgroundColor: colors.brandPrimary }]}>
+                <Pressable key={d} testID={`schedule-day-${d}`} onPress={() => toggleDay(d)} style={[s.day, { backgroundColor: g.page }, on && { backgroundColor: colors.brandPrimary }]}>
                   <Text style={[s.dayText, on && { color: colors.onBrand }]}>{l}</Text>
                 </Pressable>
               );
@@ -140,12 +143,13 @@ export function MessageCard({
   onClear: () => void;
 }) {
   const s = useStyles();
+  const g = useGrouped();
   const { colors } = useTheme();
   const [text, setText] = useState("");
   const [minutes, setMinutes] = useState(180);
   if (message?.text)
     return (
-      <View style={s.card} testID="message-card">
+      <View style={[s.card, { backgroundColor: g.card }]} testID="message-card">
         <View style={[s.row, { paddingVertical: 12, alignItems: "flex-start" }]}>
           <View style={s.bubble}>
             <Lucide name="message-square" size={16} color={colors.onBrand} />
@@ -171,7 +175,7 @@ export function MessageCard({
     setText("");
   };
   return (
-    <View style={s.card} testID="message-card">
+    <View style={[s.card, { backgroundColor: g.card }]} testID="message-card">
       <View style={{ padding: 12, gap: 10 }}>
         <TextInput
           testID="message-input"
@@ -179,13 +183,13 @@ export function MessageCard({
           onChangeText={(t: string) => setText(t.slice(0, 80))}
           placeholder="Un mot à afficher sur l’objet…"
           placeholderTextColor={colors.muted}
-          style={s.input}
+          style={[s.input, { backgroundColor: g.page }]}
           returnKeyType="send"
           onSubmitEditing={send}
         />
         <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
           {DURATIONS.map((d) => (
-            <Pressable key={d.m} testID={`message-duration-${d.m}`} onPress={() => setMinutes(d.m)} style={[s.chip, minutes === d.m && { backgroundColor: colors.onSurface }]}>
+            <Pressable key={d.m} testID={`message-duration-${d.m}`} onPress={() => setMinutes(d.m)} style={[s.chip, { backgroundColor: g.page }, minutes === d.m && { backgroundColor: colors.onSurface }]}>
               <Text style={[s.chipText, minutes === d.m && { color: colors.surface }]}>{d.label}</Text>
             </Pressable>
           ))}
@@ -200,7 +204,7 @@ export function MessageCard({
 }
 
 const useStyles = makeStyles((c) => ({
-  card: { borderRadius: 20, backgroundColor: c.surfaceSecondary, overflow: "hidden" },
+  card: { borderRadius: 12, backgroundColor: c.surfaceSecondary, overflow: "hidden" },
   row: { minHeight: 56, paddingHorizontal: 16, flexDirection: "row", alignItems: "center", gap: 10 },
   divider: { borderBottomWidth: 1, borderBottomColor: c.divider },
   body: { flex: 1, flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 8 },

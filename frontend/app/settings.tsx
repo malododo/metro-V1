@@ -6,12 +6,14 @@ import { useState } from "react";
 import { Share, ScrollView, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { addMember, BACKEND, joinDevice, Member, ProfileKey, removeMember, updateDevice, useDevice } from "@/src/api";
+import { addMember, BACKEND, BatteryDisplay, joinDevice, Member, ProfileKey, removeMember, updateDevice, useDevice } from "@/src/api";
 import { storage } from "@/src/utils/storage";
+import { useGrouped } from "@/src/components/IosList";
 import { QuietHoursSheet } from "@/src/components/QuietHoursSheet";
 import { PressableScale, Segmented, StepNav, Toggle } from "@/src/components/ui";
 import { startDraft } from "@/src/draft";
 import { fonts, makeStyles, setThemePreference, ThemePreference, useTheme, useThemePreference } from "@/src/theme";
+import { useMetro } from "@/src/useMetro";
 
 export default function Settings() {
   const s = useStyles();
@@ -19,6 +21,8 @@ export default function Settings() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { data: device } = useDevice();
+  const g = useGrouped();
+  const metro = useMetro();
   const pref = useThemePreference();
   const [copied, setCopied] = useState(false);
   const [switchOpen, setSwitchOpen] = useState(false);
@@ -63,13 +67,13 @@ export default function Settings() {
   };
 
   return (
-    <View style={[s.screen, { paddingTop: insets.top }]} testID="settings-screen">
+    <View style={[s.screen, { paddingTop: insets.top, backgroundColor: g.page }]} testID="settings-screen">
       <StepNav />
       <ScrollView contentContainerStyle={[s.content, { paddingBottom: insets.bottom + 24 }]} showsVerticalScrollIndicator={false}>
         <Text style={s.title}>Réglages</Text>
 
         <Text style={s.section}>Code d’appairage</Text>
-        <View style={s.card}>
+        <View style={[s.card, { backgroundColor: g.card }]}>
           <View style={s.codeRow}>
             <Text style={s.code} testID="pairing-code">
               {code}
@@ -117,8 +121,20 @@ export default function Settings() {
           ]}
         />
 
+        <Text style={s.section}>Batterie sur l’écran de l’objet</Text>
+        <Segmented<BatteryDisplay>
+          testID="battery-display"
+          value={device?.battery_display ?? "always"}
+          onChange={metro.setBatteryDisplay}
+          options={[
+            { value: "always", label: "Toujours" },
+            { value: "low", label: "Si faible" },
+            { value: "never", label: "Jamais" },
+          ]}
+        />
+
         <Text style={s.section}>Bascule Domicile / Travail</Text>
-        <View style={s.card}>
+        <View style={[s.card, { backgroundColor: g.card }]}>
           <View style={[s.row, s.rowDivider]}>
             <View style={{ flex: 1, gap: 2 }}>
               <Text style={s.rowLabel}>Bascule automatique</Text>
@@ -139,7 +155,7 @@ export default function Settings() {
         </View>
 
         <Text style={s.section}>Partager avec la famille</Text>
-        <View style={s.card} testID="family-card">
+        <View style={[s.card, { backgroundColor: g.card }]} testID="family-card">
           <View style={[s.row, s.rowDivider]}>
             <Text style={s.rowLabel}>Votre prénom</Text>
             <TextInput
@@ -188,7 +204,7 @@ export default function Settings() {
         </Text>
 
         <Text style={s.section}>Trajets</Text>
-        <View style={s.card}>
+        <View style={[s.card, { backgroundColor: g.card }]}>
           {(["home", "work"] as ProfileKey[]).map((k, i) => {
             const p = device?.profiles[k];
             return (

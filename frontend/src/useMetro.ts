@@ -1,0 +1,160 @@
+// État et actions partagés par l'accueil et les pages de réglages (même cache react-query partout).
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useRouter } from "expo-router";
+
+import {
+  Alarm,
+  api,
+  BatteryDisplay,
+  ClockStyle,
+  DashboardView,
+  DEFAULT_SCHEDULE,
+  Device,
+  DisplayMode,
+  MAX_EXTRAS,
+  Profile,
+  ProfileKey,
+  ScreenSchedule,
+  Toggles,
+  updateDevice,
+  useDevice,
+} from "@/src/api";
+import { clockData } from "@/src/components/EinkClock";
+import { stopRows } from "@/src/components/StopsCard";
+import { startDraft, startExtraDraft } from "@/src/draft";
+
+export function useMetro() {
+  const router = useRouter();
+  const qc = useQueryClient();
+  const { data: device } = useDevice();
+  const profileKey: ProfileKey = device?.active_profile ?? "home";
+  const profile: Profile | undefined = device?.profiles[profileKey];
+
+  const dash = useQuery({
+    queryKey: ["dashboard", device?.device_id, profileKey],
+    enabled: !!device,
+    queryFn: () => api<DashboardView>(`/dashboard/${device!.device_id}?profile=${profileKey}`),
+    refetchInterval: (q) => {
+      const l = q.state.data?.leave_in_minutes;
+      return l != null && l <= 3 ? 20000 : 60000;
+    },
+    retry: 1,
+  });
+  const v = dash.data;
+
+  const patchProfile = async (patch: Partial<Profile>) => {
+    if (!device) return;
+    qc.setQueryData(["device"], { ...device, profiles: { ...device.profiles, [profileKey]: { ...device.profiles[profileKey], ...patch } } });
+    try {
+      await updateDevice({ profile_key: profileKey, profile: patch });
+    } catch {
+      qc.invalidateQueries({ queryKey: ["device"] });
+    } finally {
+      dash.refetch();
+    }
+  };
+
+  // Réglages de l'objet : mis à jour tout de suite à l'écran, puis enregistrés
+  const patchDevice = async (local: Partial<Device>, body: Parameters<typeof updateDevice>[0]) => {
+    if (!device) return;
+    qc.setQueryData(["device"], { ...device, ...local });
+    try {
+      await updateDevice(body);
+    } catch {
+      qc.invalidateQueries({ queryKey: ["device"] });
+    } finally {
+      dash.refetch();
+    }
+  };
+
+  const setScreen = (mode: DisplayMode, style: ClockStyle) =>
+    patchDevice({ display_mode: mode, clock_style: style }, { display_mode: mode, clock_style: style });
+
+  const alarms: Alarm[] = device?.alarms?.length ? device.alarms : device?.alarm ? [device.alarm] : [];
+  const saveAlarms = (list: Alarm[]) => patchDevice({ alarms: list, alarm: list[0] }, { alarms: list });
+
+  const schedule: ScreenSchedule = {
+    ...DEFAULT_SCHEDULE,
+    ...(device?.screen_schedule ?? {}),
+    next_switch: v?.screen_schedule?.next_switch,
+    override: v?.screen_schedule?.override,
+  };
+  const setSchedule = (sc: ScreenSchedule) => {
+    const clean = { enabled: sc.enabled, start: sc.start, end: sc.end, days: sc.days };
+    patchDevice({ screen_schedule: clean }, { screen_schedule: clean });
+  };
+
+  const sendMessage = (text: string, minutes: number) =>
+    patchDevice(
+      { message: { text, until: new Date(Date.now() + minutes * 60000).toISOString(), minutes_left: minutes } },
+      { message_text: text, message_minutes: minutes },
+    );
+  const clearMessage = () => patchDevice({ message: null }, { message_text: "" });
+  const setBatteryDisplay = (b: BatteryDisplay) => patchDevice({ battery_display: b }, { battery_display: b });
+  const pause = (minutes: number) =>
+    patchDevice({ paused_until: minutes ? new Date(Date.now() + minutes * 60000).toISOString() : null }, { pause_minutes: minutes });
+
+  const setToggle = (k: keyof Toggles, val: boolean) => {
+    if (profile) patchProfile({ toggles: { ...profile.toggles, [k]: val } });
+  };
+
+  const extras = profile?.extras ?? [];
+  const addExtra = () => {
+    if (!profile || extras.length >= MAX_EXTRAS) return;
+    startExtraDraft(profileKey, profile);
+    router.push("/setup/station");
+  };
+  const editJourney = () => {
+    if (!device) return;
+    startDraft(profileKey, profile);
+    router.push(`/setup/address?profile=${profileKey}`);
+  };
+  const switchProfile = async (k: ProfileKey) => {
+    if (!device || k === profileKey) return;
+    if (!device.profiles[k]?.station) {
+      startDraft(k, device.profiles[k]);
+      router.push(`/setup/address?profile=${k}`);
+      return;
+    }
+    qc.setQueryData(["device"], { ...device, active_profile: k });
+    await updateDevice({ active_profile: k }).catch(() => {});
+  };
+  const refresh = () => Promise.all([dash.refetch(), qc.invalidateQueries({ queryKey: ["device"] })]);
+
+  const clockInfo = clockData(
+    v?.clock?.epoch,
+    v?.clock?.utc_offset,
+    device?.alarm ?? v?.alarm,
+    v?.weather?.day ? { min: v.weather.day.min, max: v.weather.day.max, now: v.weather.temperature, icon: v.weather.day.icon } : null,
+  );
+
+  return {
+    device,
+    profile,
+    profileKey,
+    dash,
+    v,
+    mode: (device?.display_mode ?? "transport") as DisplayMode,
+    clockStyle: (device?.clock_style ?? "digital") as ClockStyle,
+    count: profile?.transport_count ?? v?.transport_count ?? 1,
+    rowsCount: stopRows(profile).length,
+    custom: !!profile?.widgets,
+    alarms,
+    schedule,
+    clockInfo,
+    patchProfile,
+    patchDevice,
+    setScreen,
+    saveAlarms,
+    setSchedule,
+    sendMessage,
+    clearMessage,
+    setBatteryDisplay,
+    pause,
+    setToggle,
+    addExtra,
+    editJourney,
+    switchProfile,
+    refresh,
+  };
+}

@@ -5,6 +5,7 @@ import React, { useState } from "react";
 import { Text, View } from "react-native";
 
 import { ExtraStop, MAIN_STOP_ID, MAX_EXTRAS, MODE_LABEL, Profile, TransitEntry } from "@/src/api";
+import { useGrouped } from "@/src/components/IosList";
 import { LineBadge, PressableScale } from "@/src/components/ui";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
 
@@ -55,6 +56,7 @@ export function StopsCard({
   onEditMain: () => void;
 }) {
   const s = useStyles();
+  const g = useGrouped();
   const { colors } = useTheme();
   const rows = stopRows(profile, transit);
   const [editing, setEditing] = useState(false);
@@ -111,7 +113,7 @@ export function StopsCard({
   };
 
   return (
-    <View style={s.card} testID="extras-card">
+    <View style={[s.card, { backgroundColor: g.card }]} testID="extras-card">
       <View style={s.head}>
         <Text style={s.headText} testID="stops-summary">
           Sur l’écran
@@ -138,7 +140,7 @@ export function StopsCard({
 }
 
 const useStyles = makeStyles((c) => ({
-  card: { borderRadius: 20, backgroundColor: c.surfaceSecondary, overflow: "hidden" },
+  card: { borderRadius: 12, backgroundColor: c.surfaceSecondary, overflow: "hidden" },
   head: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 4, flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
   headText: { fontFamily: fonts.regular, fontSize: 13, color: c.muted },
   edit: { fontFamily: fonts.semibold, fontSize: 15, color: c.brandPrimary },
