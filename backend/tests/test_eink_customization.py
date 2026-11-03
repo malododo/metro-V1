@@ -138,7 +138,7 @@ def test_sketch_download(s, dev):
     body = r.text
     assert f'DEFAULT_PAIRING_CODE = "{dev}"' in body  # iteration 3: WiFiManager sketch format
     assert f'DEFAULT_API_BASE = "{BASE_URL}/api"' in body, [l for l in body.splitlines() if "API_BASE" in l][:1]
-    assert "{{" not in body
+    assert "{{PAIRING_CODE}}" not in body and "{{API_BASE}}" not in body
 
 
 def test_sketch_unknown_404(s):

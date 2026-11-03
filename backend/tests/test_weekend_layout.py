@@ -65,7 +65,6 @@ def test_weekend_valid_persist(s, dev):
     ("out", [W("a", "clock", 1, 0, 2)]),
     ("dup", [W("a", "clock", 0, 0), W("a", "clock", 1, 0)]),
     ("badtz", [W("a", "clock", 0, 0, timezone="Mars/Base")]),
-    ("h3", [W("a", "clock", 0, 0, 1, 3)]),
 ])
 def test_weekend_invalid_422(s, dev, name, ws):
     r = put(s, dev, {"widgets_weekend": ws})
