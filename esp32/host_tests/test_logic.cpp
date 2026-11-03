@@ -1,3 +1,5 @@
+#include <string>
+#include <cstring>
 #include <cstdio>
 #include <cstring>
 #include <cstdlib>
@@ -75,7 +77,44 @@ int main() {
     nextScreen(m, st); CHECK(m == MODE_CLOCK && st == STYLE_WORDS);
     nextScreen(m, st); CHECK(m == MODE_TRANSPORT && st == STYLE_WORDS);
     CHECK(nextClockStyle(STYLE_DIGITAL) == STYLE_ANALOG && nextClockStyle(STYLE_ANALOG) == STYLE_WORDS);
-    CHECK(nextClockStyle(STYLE_WORDS) == STYLE_ALARM && nextClockStyle(STYLE_ALARM) == STYLE_DIGITAL);
+    CHECK(nextClockStyle(STYLE_WORDS) == STYLE_GRID && nextClockStyle(STYLE_GRID) == STYLE_CALENDAR);
+    CHECK(nextClockStyle(STYLE_CALENDAR) == STYLE_ALARM && nextClockStyle(STYLE_ALARM) == STYLE_DIGITAL);
+    CHECK(styleFromName("grid") == STYLE_GRID && styleFromName("calendar") == STYLE_CALENDAR);
+    CHECK(strcmp(styleName(STYLE_GRID), "grid") == 0 && strcmp(styleName(STYLE_CALENDAR), "calendar") == 0);
+    {  // grille de lettres : les mots allumés se lisent dans l'ordre
+      auto said = [](int h, int m) {
+        GridWord w[8];
+        int n = gridWords(h, m, w);
+        std::string out;
+        for (int i = 0; i < n; i++) {
+          if (i) out += ' ';
+          out += std::string(GRID_ROWS[w[i].r] + w[i].c, w[i].n);
+        }
+        return out;
+      };
+      for (int r = 0; r < 10; r++) CHECK(strlen(GRID_ROWS[r]) == 11);
+      CHECK(said(13, 44) == "IL EST DEUX HEURE S MOINS LE QUART");
+      CHECK(said(7, 15) == "IL EST SEPT HEURE S ET QUART");
+      CHECK(said(1, 25) == "IL EST UNE HEURE VINGT-CINQ");
+      CHECK(said(12, 30) == "IL EST MIDI ET DEMI");
+      CHECK(said(23, 58) == "IL EST MINUIT");
+      CHECK(said(9, 30) == "IL EST NEUF HEURE S ET DEMIE");
+      CHECK(said(10, 50) == "IL EST ONZE HEURE S MOINS DIX");
+      CHECK(said(4, 40) == "IL EST CINQ HEURE S MOINS VINGT");
+      CHECK(said(6, 5) == "IL EST SIX HEURE S CINQ");
+      CHECK(said(22, 10) == "IL EST DIX HEURE S DIX");
+      for (int h = 0; h < 24; h++)
+        for (int m = 0; m < 60; m++) {  // jamais deux mots qui se chevauchent
+          GridWord w[8];
+          int n = gridWords(h, m, w);
+          uint16_t used[10] = {0};
+          for (int i = 0; i < n; i++) {
+            uint16_t bits = (uint16_t)(((1u << w[i].n) - 1) << w[i].c);
+            CHECK((used[w[i].r] & bits) == 0 && w[i].c + w[i].n <= 11);
+            used[w[i].r] |= bits;
+          }
+        }
+    }
     CHECK(styleFromName("analog") == STYLE_ANALOG && styleFromName("alarm") == STYLE_ALARM && styleFromName("words") == STYLE_WORDS);
     CHECK(styleFromName(nullptr) == STYLE_DIGITAL && styleFromName("???") == STYLE_DIGITAL);
     for (uint8_t k = 0; k < 4; k++) CHECK(styleFromName(styleName(k)) == k);

@@ -5,7 +5,9 @@
 // Inséré automatiquement dans metro_display.ino lors du téléchargement depuis l'app.
 
 const int PX = 36, PY = 28, GAP = 28, BANNER_H = 46;
-const float ROW_F[4] = {0.25, 0.3, 0.3, 0.15};
+void drawBigTime(int hour, int minute, int cx, int y, int dw, int dh, int t);  // clock_alarm.h
+void centerText(int cx, int y, const String& s, const uint8_t* font);
+float ROW_F[4] = {0.25, 0.25, 0.25, 0.25};  // fixé par drawWidgets() selon la disposition
 int gridH = H - 2 * PY;
 
 int rowTop(int y) { float t = 0; for (int i = 0; i < y; i++) t += ROW_F[i]; return PY + (int)(t * gridH); }
@@ -185,12 +187,13 @@ void drawTransitTwo(JsonArray entries, int x, int y, int w, int h) {
     int r = 17;
     int bw = badge(cx, y + r, r, e["line"]["code"] | "?", e["line"]["mode"] | "metro");
     line(cx + bw + 12, y + r + 7, cw - bw - 12, String((const char*)(e["station"] | "")), u8g2_font_helvB18_tf);
-    directionLine(cx, y + 2 * r + 34, cw, e, u8g2_font_helvR14_tf);
-    int base = y + h - 96;
-    bigMinutes(cx, base, e, u8g2_font_logisoso58_tf, u8g2_font_helvB18_tf);
-    if (e["minutes"].isNull()) { line(cx, base + 44, cw, "Aucun départ", u8g2_font_helvR14_tf); continue; }
-    if (!e["leave"].isNull()) line(cx, base + 44, cw, leaveText(e["leave"]), u8g2_font_helvB18_tf);
-    line(cx, base + 78, cw, followingText(e), u8g2_font_helvR14_tf);
+    bool roomy = h >= 300;  // case basse (moitié d'écran) : l'essentiel seulement
+    if (roomy) directionLine(cx, y + 2 * r + 34, cw, e, u8g2_font_helvR14_tf);
+    int base = roomy ? y + h - 96 : y + h - 40;
+    bigMinutes(cx, base, e, roomy ? u8g2_font_logisoso58_tf : u8g2_font_logisoso42_tf, u8g2_font_helvB18_tf);
+    if (e["minutes"].isNull()) { line(cx, base + 30, cw, "Aucun départ", u8g2_font_helvR14_tf); continue; }
+    if (!e["leave"].isNull()) line(cx, base + (roomy ? 44 : 30), cw, leaveText(e["leave"]), roomy ? u8g2_font_helvB18_tf : u8g2_font_helvR14_tf);
+    if (roomy) line(cx, base + 78, cw, followingText(e), u8g2_font_helvR14_tf);
   }
 }
 
@@ -252,110 +255,235 @@ void drawTransit(JsonArray entries, int x, int y, int w, int h) {
   }
 }
 
-// Vélib' : station la plus proche (ou choisie), vélos mécaniques, électriques et places libres
-void drawVelib(JsonObject st, int x, int y, int w, int h, bool footer) {
-  int bottom = y + h - 6;
-  if (st.isNull()) { line(x, footer ? bottom : y + h / 2, w, "Vélib' indisponible", u8g2_font_helvR14_tf); return; }
+// ------------------------------------------------------------------ widgets qui s'adaptent à leur case
+// Cinq formats selon la case : bandeau (une ligne), petit (1 colonne, 1 rangée), large (2 colonnes, 1 rangée),
+// haut (1 colonne, 2+ rangées) et grand (2 colonnes, 2+ rangées). Peu de texte : l'essentiel, en grand.
+enum Fmt : uint8_t { F_STRIP, F_SMALL, F_WIDE, F_TALL, F_LARGE };
+
+Fmt fmtOf(int gw, int h) {
+  if (h < 90) return F_STRIP;
+  if (h < 150) return gw == 2 ? F_WIDE : F_SMALL;
+  return gw == 2 ? F_LARGE : F_TALL;
+}
+
+bool entryOk(JsonVariant minutes, const char* state = "ok") { return !minutes.isNull() && String(state) == "ok"; }
+
+// Un arrêt dans une case : pastille + nom en haut, minutes en grand en bas, une info discrète à droite
+void drawStopBox(int x, int y, int w, int h, const char* code, const char* mode, const String& title, JsonVariant minutes,
+                 const String& caption, bool ok) {
+  int r = h >= 150 ? 18 : 15;
+  if (h < 200) {  // case moyenne : nom et minutes groupés, centrés en hauteur (pas collés au bas)
+    int blk = 2 * r + (h >= 150 ? 84 : 64);
+    if (h > blk) { y += (h - blk) / 2; h = blk; }
+  }
+  int bw = badge(x, y + r, r, code, mode);
+  line(x + bw + 10, y + r + 6, w - bw - 10, title, h >= 150 ? u8g2_font_helvB18_tf : u8g2_font_helvB14_tf);
+  const uint8_t* big = h >= 200 ? u8g2_font_logisoso92_tn : (h >= 150 ? u8g2_font_logisoso58_tf : u8g2_font_logisoso42_tf);
+  int base = h >= 200 ? y + h / 2 + 52 : y + h - 8;  // grande case : les minutes au milieu, pas tout en bas
+  String num = ok ? String((int)minutes) : String("-");
+  u8g2.setFont(big);
+  int wn = u8g2.getUTF8Width(num.c_str());
+  u8g2.drawUTF8(x - 2, base, num.c_str());
+  if (ok) text(x + wn + 8, base, "min", h >= 150 ? u8g2_font_helvB18_tf : u8g2_font_helvB14_tf);
+  if (caption.length()) {
+    if (h >= 200) line(x, base + 32, w, caption, u8g2_font_helvR14_tf);
+    else line(x + wn + 60, base, w - wn - 60, caption, u8g2_font_helvR14_tf, true);
+  }
+}
+
+String entryCaption(JsonObject e) {
+  if (!entryOk(e["minutes"], e["state"] | "ok")) return "Aucun départ";
+  if (!e["leave"].isNull()) return leaveText(e["leave"]);
+  return String((const char*)(e["time"] | ""));
+}
+
+void drawTransitFmt(JsonArray entries, Fmt f, int x, int y, int w, int h) {
+  int n = entries.size();
+  if (!n) { line(x, y + h / 2 + 8, w, "Aucun transport choisi", u8g2_font_helvR14_tf); return; }
+  if (f == F_LARGE) { drawTransit(entries, x, y, w, h); return; }
+  if (f == F_STRIP) {  // « [1] 4 min   [A] 9 min »
+    int cx = x, base = y + h - 8;
+    for (JsonObject e : entries) {
+      if (cx > x + w - 120) break;
+      cx += badge(cx, base - 10, 13, e["line"]["code"] | "?", e["line"]["mode"] | "metro") + 10;
+      String t = entryOk(e["minutes"], e["state"] | "ok") ? String((int)e["minutes"]) + " min" : String("-");
+      text(cx, base, t.c_str(), u8g2_font_helvB18_tf);
+      cx += textWidth(t.c_str(), u8g2_font_helvB18_tf) + 34;
+    }
+    return;
+  }
+  int k = f == F_SMALL ? 1 : (n < 3 ? n : 3);
+  for (int i = 0; i < k; i++) {
+    JsonObject e = entries[i];
+    int bx = x, by = y, bw = w, bh = h;
+    if (f == F_WIDE) { bw = (w - GAP) / k; bx = x + i * (bw + GAP); }
+    if (f == F_TALL) { bh = h / k; by = y + i * bh; if (i < k - 1) bh -= 14; }
+    drawStopBox(bx, by, bw, bh, e["line"]["code"] | "?", e["line"]["mode"] | "metro", String((const char*)(e["station"] | "")),
+                e["minutes"], entryCaption(e), entryOk(e["minutes"], e["state"] | "ok"));
+  }
+}
+
+// « 10:56 » en grand, au format de la case (chiffres « sept segments » de l'horloge pour les grandes cases)
+void drawClockFmt(JsonObject d, Fmt f, int x, int y, int w, int h) {
+  String t = d["time"] | "";
+  String city = d["city"] | "";
+  String sub = city == "Paris" ? String("") : city;
+  if (d["show_date"] | false) sub += (sub.length() ? " · " : "") + String((const char*)(d["date"] | ""));
+  if (f == F_STRIP) { line(x, y + h - 8, w, t + (sub.length() ? "  " + sub : ""), u8g2_font_helvB18_tf); return; }
+  if (f == F_LARGE) {
+    const char* tc = t.c_str();
+    const char* colon = strchr(tc, ':');
+    int hh = atoi(tc), mm = colon ? atoi(colon + 1) : 0;
+    int dh = h - (sub.length() ? 70 : 30);
+    if (dh > 200) dh = 200;
+    int top = y + (h - dh - (sub.length() ? 50 : 0)) / 2;
+    drawBigTime(hh, mm, x + w / 2, top, dh / 2, dh, dh / 13 + 2);
+    if (sub.length()) centerText(x + w / 2, top + dh + 46, sub, u8g2_font_helvR18_tf);
+    return;
+  }
+  const uint8_t* big = f == F_TALL || f == F_WIDE ? u8g2_font_logisoso58_tf : u8g2_font_logisoso42_tf;
+  int base = y + h / 2 + (f == F_SMALL ? 14 : 26);
+  if (f == F_WIDE) {
+    text(x, base, t.c_str(), big);
+    if (sub.length()) line(x + w / 2, base, w / 2, sub, u8g2_font_helvR18_tf, true);
+    return;
+  }
+  text(x, base, t.c_str(), big);
+  if (sub.length()) line(x, base + 32, w, sub, u8g2_font_helvR14_tf);
+}
+
+void drawWeatherFmt(JsonObject d, Fmt f, int x, int y, int w, int h, bool right) {
+  JsonObject wx = d["weather"];
+  if (f == F_STRIP) { weatherText(d, w > 400 ? 6 : 3, true, x, y + h - 8, right, w); return; }
+  if (wx.isNull()) return;
+  String temp = String((int)wx["temperature"]) + "°";
+  const uint8_t* big = f == F_SMALL ? u8g2_font_logisoso42_tf : u8g2_font_logisoso58_tf;
+  int base = f == F_SMALL || f == F_WIDE ? y + h / 2 + 18 : (f == F_TALL ? y + h / 2 + 10 : y + 90);  // haute case : centrée
+  iconWeather(wx["icon"] | "sun", x, base - (f == F_SMALL ? 34 : 46));
+  text(x + 50, base, temp.c_str(), big);
+  String mode = d["mode"] | "now";
+  if (mode == "now" && f == F_SMALL) return;
+  if (mode == "now") {  // le détail de la journée sous la température
+    JsonObject dd = wx["day"];
+    if (!dd.isNull()) {
+      String t = String((int)dd["min"]) + "° / " + String((int)dd["max"]) + "°";
+      if (f == F_WIDE) line(x + w / 2, base, w / 2, t, u8g2_font_helvR18_tf, true);
+      else line(x, base + 40, w, t, u8g2_font_helvR18_tf);
+    }
+    return;
+  }
+  if (f == F_WIDE) weatherText(d, 3, true, x + w / 2 - 20, base, false, w / 2 + 20);
+  else weatherText(d, f == F_LARGE ? 5 : 2, true, x, base + 54, false, w);
+}
+
+void drawAlertsFmt(JsonObject d, Fmt f, int x, int y, int w, int h) {
+  JsonArray items = d["items"];
+  bool any = items.size() > 0;
+  String head = any ? String(items[0]["kind"] == "travaux" ? "Travaux" : "Perturbation") : String("Trafic normal");
+  JsonArray labels = any ? items[0]["line_labels"].as<JsonArray>() : JsonArray();
+  if (any && labels.size()) head += String(" · ") + (const char*)labels[0];
+  if (f == F_STRIP) {
+    int ty = y + h - 8;
+    if (!any) { line(x, ty, w, head, u8g2_font_helvR14_tf); return; }  // tout va bien : pas de triangle d'alerte
+    display.fillTriangle(x + 9, ty - 17, x, ty, x + 18, ty, INK);
+    line(x + 28, ty, w - 28, head + " · " + (const char*)(items[0]["text"] | ""), u8g2_font_helvR14_tf);
+    return;
+  }
+  line(x, y + 26, w, head, u8g2_font_helvB18_tf);
+  if (!any) return;
+  int lines = (h - 50) / 24;
+  drawWrapped(x, y + 56, w, 24, lines < 1 ? 1 : lines, String((const char*)(items[0]["text"] | "")), u8g2_font_helvR14_tf);
+}
+
+void drawVelibFmt(JsonObject st, Fmt f, int x, int y, int w, int h) {
+  if (st.isNull()) { line(x, y + h - 8, w, "Vélib' : choisissez une station", u8g2_font_helvR14_tf); return; }
   int mech = st["mechanical"] | 0, eb = st["ebike"] | 0, docks = st["docks"] | 0;
-  String bikes = String(mech) + " vélos · " + eb + " élec.";
-  if (footer) { line(x, bottom, w, String("Vélib' ") + bikes, u8g2_font_helvB18_tf); return; }
-  line(x, y + 24, w, String("Vélib' · ") + (const char*)(st["name"] | ""), u8g2_font_helvR14_tf);
-  if (!(st["ok"] | true)) { line(x, y + h / 2 + 14, w, "Station fermée", u8g2_font_helvB24_tf); return; }
-  line(x, y + h / 2 + 14, w, bikes, h > 120 ? u8g2_font_helvB24_tf : u8g2_font_helvB18_tf);
-  line(x, y + h / 2 + 46, w, String(docks) + " places libres", u8g2_font_helvR14_tf);
+  if (f == F_STRIP) { line(x, y + h - 8, w, String("Vélib' ") + mech + " vélos · " + eb + " élec.", u8g2_font_helvB18_tf); return; }
+  if (!(st["ok"] | true)) { line(x, y + h / 2 + 10, w, "Station fermée", u8g2_font_helvB24_tf); return; }
+  line(x, y + 22, w, String((const char*)(st["name"] | "Vélib'")), u8g2_font_helvR14_tf);
+  const uint8_t* big = f == F_SMALL ? u8g2_font_logisoso42_tf : u8g2_font_logisoso58_tf;
+  int base = f == F_SMALL || f == F_WIDE ? y + h - 10 : y + h / 2 + 26;
+  String n = String(mech + eb);
+  text(x, base, n.c_str(), big);
+  int nx = x + textWidth(n.c_str(), big) + 10;
+  text(nx, base, "vélos", u8g2_font_helvB18_tf);
+  String det = String(eb) + " élec. · " + docks + " places";
+  if (f == F_SMALL) return;
+  if (f == F_WIDE) line(x + w / 2, base, w / 2, det, u8g2_font_helvR14_tf, true);
+  else line(x, base + 34, w, det, u8g2_font_helvR14_tf);
+}
+
+void drawTextFmt(JsonObject d, Fmt f, int x, int y, int w, int h) {
+  String t = d["text"] | "";
+  if (f == F_STRIP) { line(x, y + h - 8, w, t, u8g2_font_helvB18_tf); return; }
+  const uint8_t* font = f == F_LARGE ? u8g2_font_helvB24_tf : u8g2_font_helvB18_tf;
+  int lh = f == F_LARGE ? 36 : 28;
+  int lines = (h - 16) / lh;
+  if (lines < 1) lines = 1;
+  u8g2.setFont(font);  // centré verticalement : on compte d'abord les lignes nécessaires
+  int need = u8g2.getUTF8Width(t.c_str()) / (w > 40 ? w - 20 : 1) + 1;
+  if (need > lines) need = lines;
+  drawWrapped(x, y + (h - need * lh) / 2 + lh - 6, w, lh, lines, t, font);
 }
 
 void drawWidget(JsonObject wd) {
   int gx = wd["x"], gy = wd["y"], gw = wd["w"], gh = wd["h"];
   int x = PX + gx * (COL_W + GAP), y = rowTop(gy);
   int w = gw * COL_W + (gw - 1) * GAP, h = rowsH(gy, gh);
+  if (gy > 0) { y += 10; h -= 10; }        // un peu d'air entre deux cases superposées
+  if (gy + gh < 4) h -= 10;
   String type = wd["type"] | "";
   JsonObject d = wd["data"];
+  Fmt f = fmtOf(gw, h);
   bool right = gx == 1 && gw == 1;
-  bool footer = gy == 3 && gh == 1;
-  int bottom = y + h - 6;
 
-  if (type == "transit" && !footer) { drawTransit(d["entries"].as<JsonArray>(), x, y, w, h); return; }
-  if (type == "velib") { drawVelib(d["station"], x, y, w, h, footer); return; }
+  if (type == "transit") { drawTransitFmt(d["entries"].as<JsonArray>(), f, x, y, w, h); return; }
+  if (type == "clock") { drawClockFmt(d, f, x, y, w, h); return; }
+  if (type == "weather") { drawWeatherFmt(d, f, x, y, w, h, right); return; }
+  if (type == "alerts") { drawAlertsFmt(d, f, x, y, w, h); return; }
+  if (type == "velib") { drawVelibFmt(d["station"], f, x, y, w, h); return; }
+  if (type == "text") { drawTextFmt(d, f, x, y, w, h); return; }
 
-  if (footer) {  // une seule ligne discrète
-    String s;
-    if (type == "clock") {
-      s = String((const char*)(d["time"] | ""));
-      String city = d["city"] | "Paris";
-      if (city != "Paris") s += "  " + city;
-      if (d["show_date"] | false) s += String("  ·  ") + (const char*)(d["date"] | "");
-    } else if (type == "weather") { weatherText(d, gw == 2 ? 6 : 3, true, x, bottom, right, w); return; }
-    else if (type == "next") s = d["minutes"].isNull() ? String("Prochain -") : String("Prochain ") + (int)d["minutes"] + " min · " + (const char*)(d["time"] | "");
-    else if (type == "leave") s = leaveText(d["minutes"]);
-    else if (type == "following") s = "Puis " + joinTimes(d["times"], " · ");
-    else if (type == "station") s = String((const char*)(d["station"] | ""));
-    else if (type == "alerts") s = d["items"].size() ? String((const char*)d["items"][0]["text"]) : String("Trafic normal");
-    else if (type == "text") s = String((const char*)(d["text"] | ""));
-    else if (type == "transit") {
-      JsonVariant e0 = d["entries"][0];
-      s = e0.isNull() ? String("-") : String((const char*)(e0["line"]["code"] | "")) + "  " + (e0["minutes"].isNull() ? String("-") : String((int)e0["minutes"]) + " min");
-    }
-    line(x, bottom, w, s, u8g2_font_helvB18_tf, right);
-    return;
-  }
-
-  if (type == "station") {
+  if (type == "next") {  // un seul arrêt
+    bool ok = !d["minutes"].isNull();
+    String cap = !ok ? String("Aucun départ") : (!d["leave"].isNull() ? leaveText(d["leave"]) : String((const char*)(d["time"] | "")));
     const char* code = d["line"]["code"] | "?";
-    int r = 24;
-    int bw = badge(x, y + r, r, code, d["line"]["mode"] | "metro");
-    line(x + bw + 14, y + r + 10, w - bw - 14, String((const char*)(d["station"] | "")), gw == 2 ? u8g2_font_helvB24_tf : u8g2_font_helvB18_tf);
-    String dir = d["direction"].isNull() ? "Les deux directions" : String((const char*)d["direction"]);
-    drawArrow(x, y + 2 * r + 32);
-    line(x + 30, y + 2 * r + 32, w - 30, dir, u8g2_font_helvR18_tf);
+    const char* mode = d["line"]["mode"] | (d["mode"] | "metro");
+    if (f == F_STRIP) {
+      int base = y + h - 8;
+      int bw = badge(x, base - 10, 13, code, mode);
+      line(x + bw + 10, base, w - bw - 10, ok ? String((int)d["minutes"]) + " min · " + cap : cap, u8g2_font_helvB18_tf);
+      return;
+    }
+    if (f == F_LARGE) {
+      int base = y + h / 2 + 46;
+      int bw = badge(x, y + 20, 20, code, mode);
+      line(x + bw + 14, y + 28, w - bw - 14, String("Prochain ") + modeWord(mode) + " · " + (const char*)(d["time"] | ""), u8g2_font_helvB18_tf);
+      String mins = ok ? String((int)d["minutes"]) : String("-");
+      u8g2.setFont(u8g2_font_logisoso92_tn);
+      u8g2.drawUTF8(x - 4, base, mins.c_str());
+      int wn = u8g2.getUTF8Width(mins.c_str());
+      if (ok) text(x + wn + 10, base, "min", u8g2_font_helvB24_tf);
+      if (!d["leave"].isNull()) text(x + w, base - 40, leaveText(d["leave"]).c_str(), u8g2_font_helvB24_tf, true);
+      if (d["following"].size()) line(x + w / 2, base, w / 2, "Puis " + joinTimes(d["following"], ", "), u8g2_font_helvR18_tf, true);
+      return;
+    }
+    drawStopBox(x, y, w, h, code, mode, String("Prochain ") + modeWord(mode), d["minutes"], cap, ok);
     return;
   }
 
-  if (type == "next" && gh == 2) {  // bloc principal, comme l'écran d'origine
-    String mins = d["minutes"].isNull() ? String("-") : String((int)d["minutes"]);
-    int base = y + 100;
-    if (gw == 1 && !d["line"].isNull()) {  // demi-largeur (ex. « prochain RER » à côté de « prochain bus ») : on dit lequel
-      int bw = badge(x, y + 16, 15, d["line"]["code"] | "?", d["line"]["mode"] | "metro");
-      line(x + bw + 10, y + 22, w - bw - 10, String("Prochain ") + modeWord(d["mode"] | "metro") + "  " + (const char*)(d["time"] | ""),
-           u8g2_font_helvR14_tf);
-      base = y + 134;
-    }
-    u8g2.setFont(u8g2_font_logisoso92_tn);
-    u8g2.drawUTF8(x - 4, base, mins.c_str());
-    text(x + u8g2.getUTF8Width(mins.c_str()) + 10, base, "min", u8g2_font_helvB24_tf);
-    if (gw == 2) {
-      text(x + w, y + 40, (String("Prochain ") + modeWord(d["mode"] | "metro")).c_str(), u8g2_font_helvR14_tf, true);
-      text(x + w, y + 84, d["time"] | "", u8g2_font_helvB24_tf, true);
-    }
-    int ly = base + 50;
-    if (!d["leave"].isNull()) { line(x, ly, w, leaveText(d["leave"]), u8g2_font_helvB24_tf); ly += 44; }
-    if (d["following"].size()) line(x, ly, w, "Puis " + joinTimes(d["following"], "   ·   "), u8g2_font_helvR18_tf);
+  // anciens widgets (station, départ, suivants) : une ligne claire, au format de la case
+  String s;
+  if (type == "station") s = String((const char*)(d["station"] | ""));
+  else if (type == "leave") s = leaveText(d["minutes"]);
+  else if (type == "following") s = "Puis " + joinTimes(d["times"], " · ");
+  if (type == "station" && f != F_STRIP) {
+    int bw = badge(x, y + 22, 22, d["line"]["code"] | "?", d["line"]["mode"] | "metro");
+    line(x + bw + 14, y + 30, w - bw - 14, s, u8g2_font_helvB24_tf);
+    directionLine(x, y + 80, w, d, u8g2_font_helvR18_tf);
     return;
   }
-
-  // lignes du milieu : petite étiquette + valeur
-  bool tall = gh == 2;
-  const uint8_t* big = tall ? u8g2_font_logisoso58_tf : u8g2_font_logisoso42_tf;
-  int ly = y + 30, vy = y + (tall ? 110 : 90);
-  if (type == "next") { line(x, ly, w, String("Prochain ") + modeWord(d["mode"] | "metro") + "  " + (const char*)(d["time"] | ""), u8g2_font_helvR14_tf); line(x, vy, w, d["minutes"].isNull() ? String("-") : String((int)d["minutes"]) + " min", big); }
-  else if (type == "leave") { line(x, ly, w, "Partir dans", u8g2_font_helvR14_tf); line(x, vy, w, d["minutes"].isNull() ? String("-") : ((int)d["minutes"] <= 0 ? String("Maintenant") : String((int)d["minutes"]) + " min"), big); }
-  else if (type == "following") { line(x, ly, w, "Puis", u8g2_font_helvR14_tf); line(x, vy - 10, w, joinTimes(d["times"], "  ·  "), u8g2_font_helvB24_tf); }
-  else if (type == "clock") {
-    String sub = String((const char*)(d["city"] | ""));
-    if (d["show_date"] | false) sub += String(" · ") + (const char*)(d["date"] | "");
-    line(x, vy - 20, w, String((const char*)(d["time"] | "")), big);
-    line(x, vy + 18, w, sub, u8g2_font_helvR14_tf);
-  } else if (type == "weather") {
-    line(x, ly, w, String((const char*)(d["city"] | "")), u8g2_font_helvR14_tf);
-    weatherText(d, gw == 2 ? 5 : 3, true, x, vy - 12, false, w);
-  } else if (type == "alerts") {
-    JsonArray items = d["items"];
-    if (!items.size()) { line(x, ly, w, "Info trafic", u8g2_font_helvR14_tf); line(x, vy - 20, w, "Trafic normal", u8g2_font_helvB18_tf); return; }
-    line(x, ly, w, String(items[0]["kind"] == "travaux" ? "Travaux" : "Perturbation"), u8g2_font_helvR14_tf);
-    drawWrapped(x, ly + 30, w, 22, tall ? 8 : 3, String((const char*)(items[0]["text"] | "")), u8g2_font_helvR14_tf);
-  } else if (type == "text") {
-    drawWrapped(x, ly + 10, w, 32, tall ? 6 : 3, String((const char*)(d["text"] | "")), u8g2_font_helvB24_tf);
-  }
+  line(x, f == F_STRIP ? y + h - 8 : y + h / 2 + 12, w, s, f == F_STRIP ? u8g2_font_helvB18_tf : u8g2_font_helvB24_tf, right);
 }
 
 // Alerte trafic : une ligne discrète avec un petit triangle (plus de bandeau noir)
@@ -383,13 +511,16 @@ void drawWidgets(JsonDocument& d) {
   bool banner = msg || !d["alert_banner"].isNull();
   gridH = H - 2 * PY - (banner ? BANNER_H : 0);
   JsonArray ws = d["widgets"];
-  bool footerRow = false, spans = false;
+  // Bandeau fin en bas seulement si la dernière rangée ne contient que des bandeaux (sinon 4 rangées égales)
+  bool strip = false, other = false;
   for (JsonObject wd : ws) {
     int y = wd["y"], h = wd["h"];
-    if (y == 3) footerRow = true;
-    if (y < 3 && y + h > 3) spans = true;
+    if (y == 3 && h == 1) strip = true;
+    else if (y + h > 3) other = true;
   }
-  (void)footerRow; (void)spans;  // plus de trait au-dessus du pied de page : l'espace suffit
+  bool footer = strip && !other;
+  const float FOOT[4] = {0.25, 0.3, 0.3, 0.15}, EVEN[4] = {0.25, 0.25, 0.25, 0.25};
+  for (int i = 0; i < 4; i++) ROW_F[i] = footer ? FOOT[i] : EVEN[i];
   for (JsonObject wd : ws) drawWidget(wd);
   if (msg) drawMessageBanner();
   else if (banner) drawAlertBanner(d["alert_banner"]);

@@ -30,25 +30,33 @@ export default function ClockSettings() {
         ))}
       </Group>
 
-      <Group title="Options">
+      <Group title="Affichage" footer={style === "grid" ? "La grille reste seule à l’écran, pour être lisible de loin." : undefined}>
         <ToggleRow icon="moon" tint={TINT.indigo} label="Fond noir" value={o.dark} onChange={(x) => set({ dark: x })} testID="clock-opt-dark" />
-        {style !== "alarm" ? <ToggleRow label="Date" value={o.show_date} onChange={(x) => set({ show_date: x })} testID="clock-opt-date" /> : null}
-        {style !== "alarm" ? <ToggleRow label="Météo" value={o.show_weather} onChange={(x) => set({ show_weather: x })} testID="clock-opt-weather" /> : null}
-        <ToggleRow label="Prochain réveil" value={o.show_alarm} onChange={(x) => set({ show_alarm: x })} testID="clock-opt-alarm" />
+        {["digital", "analog", "words"].includes(style) ? <ToggleRow label="Date" value={o.show_date} onChange={(x) => set({ show_date: x })} testID="clock-opt-date" /> : null}
+        {["digital", "analog", "words", "calendar"].includes(style) ? <ToggleRow label="Météo" value={o.show_weather} onChange={(x) => set({ show_weather: x })} testID="clock-opt-weather" /> : null}
+        {style !== "grid" && style !== "alarm" ? <ToggleRow label="Prochain réveil" value={o.show_alarm} onChange={(x) => set({ show_alarm: x })} testID="clock-opt-alarm" /> : null}
+        {["digital", "calendar", "alarm"].includes(style) ? <ToggleRow label="Zéro devant l’heure" sub={o.leading_zero ? "07:05" : "7:05"} value={o.leading_zero} onChange={(x) => set({ leading_zero: x })} testID="clock-opt-zero" /> : null}
       </Group>
 
-      {style === "digital" ? (
+      {style === "digital" || style === "alarm" ? (
         <Group title="Chiffres">
           <CheckRow label="Épais" selected={o.digits === "segments"} onPress={() => set({ digits: "segments" })} />
           <CheckRow label="Fins" selected={o.digits === "thin"} onPress={() => set({ digits: "thin" })} />
         </Group>
       ) : null}
       {style === "analog" ? (
-        <Group title="Graduations">
-          <CheckRow label="Toutes" selected={o.ticks === "all"} onPress={() => set({ ticks: "all" })} />
-          <CheckRow label="Heures seulement" selected={o.ticks === "hours"} onPress={() => set({ ticks: "hours" })} />
-          <CheckRow label="Aucune" selected={o.ticks === "none"} onPress={() => set({ ticks: "none" })} />
-        </Group>
+        <>
+          <Group title="Chiffres du cadran">
+            <CheckRow label="Aucun" selected={o.numerals === "none"} onPress={() => set({ numerals: "none" })} />
+            <CheckRow label="12, 3, 6 et 9" selected={o.numerals === "quarters"} onPress={() => set({ numerals: "quarters" })} />
+            <CheckRow label="Tous" selected={o.numerals === "all"} onPress={() => set({ numerals: "all" })} />
+          </Group>
+          <Group title="Graduations">
+            <CheckRow label="Toutes" selected={o.ticks === "all"} onPress={() => set({ ticks: "all" })} />
+            <CheckRow label="Heures seulement" selected={o.ticks === "hours"} onPress={() => set({ ticks: "hours" })} />
+            <CheckRow label="Aucune" selected={o.ticks === "none"} onPress={() => set({ ticks: "none" })} />
+          </Group>
+        </>
       ) : null}
     </SubPage>
   );

@@ -318,6 +318,9 @@ void applyServerState(JsonDocument& d) {
     const char* tk = co["ticks"] | "all";
     gClockOpts.ticks = tk[0] == 'h' ? 1 : (tk[0] == 'n' ? 2 : 0);
     gClockOpts.thin = strcmp(co["digits"] | "segments", "thin") == 0;
+    const char* nu = co["numerals"] | "none";
+    gClockOpts.numerals = nu[0] == 'q' ? 1 : (nu[0] == 'a' ? 2 : 0);
+    gClockOpts.zero = co["leading_zero"] | true;
   }
   int left = d["pause_minutes_left"] | 0;
   gPausedUntil = (d["paused"] | false) && left > 0 ? time(nullptr) + (time_t)left * 60 : 0;

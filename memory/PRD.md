@@ -86,6 +86,16 @@ Mobile app "Metro" (Expo + FastAPI + MongoDB): companion app for a wall-mounted 
 - **App**: dashboard rebuilt around a `ModeSwitch` (Transport / Horloge). Transport: "Que montrer à l'écran ?" tiles Un seul / Deux / Trois / **Sur mesure** (= widget editor, active when `profile.widgets` is set; picking 1–3 resets widgets after a confirming second tap), list "Sur l'écran / En réserve" (reorder to choose), fond noir, walking / next departures / footer toggles, link to the widget editor ("Composer avec des widgets", kept). Horloge: 4 dial thumbnails rendered live + options (`ModePanels.tsx`). `ScreenPicker.tsx` and `SCREENS` removed. Preview inverts colours via `EinkInvert` context.
 - Tests: `test_transit_unit.py` (41), `test_iter9_modes.py` (API), `esp32/host_tests/test_logic.cpp` (two modes, French time).
 
+## Iteration 10 (2026-11-03) — clocks and widgets redesign
+- **6 dials**: new `grid` (word clock: 10×11 letter grid `GRID_ROWS`, lit words as black pills, `gridWords()` in `logic.h` and `EinkClock.tsx`) and `calendar` (big day of month, month, time). Cycle digital → analog → words → grid → calendar → alarm.
+- **Clock options**: `numerals` none|quarters|all (analog), `leading_zero` (digital/alarm). Analog dial centred when no side info; info column vertically centred. Narrow « 1 » in seven-segment digits.
+- **Layouts**: 8 ready templates in the app (`LAYOUTS` in `api.ts`): Grand + 2 infos, Grand + bandeau, Plein écran, Deux moitiés, Grand + 2 cases, Deux colonnes, Colonnes + bandeau, Quatre cases. `Widget.h` 1–4 for every type. Row heights: footer strip rows (0.25/0.3/0.3/0.15) only when row 3 holds 1-high strips, otherwise equal.
+- **Adaptive widgets**: each widget draws one of 5 formats from its box size (`fmtOf()` firmware / `formatOf()` app): strip, small, wide, tall, large. Medium boxes group name + minutes and centre them; 10 px vertical air between stacked boxes.
+- **Editor** (`screen-editor.tsx`, « Sur mesure »): template thumbnails, numbered slots on the live preview, one settings group per slot (« Case N · taille »), type sheet; drag editor removed. Changing template keeps slot contents in order.
+- **Horloge page**: dial list with live preview, options shown only when relevant to the dial.
+- Transit widget shows up to 3 entries (h ≥ 3), 2 (h = 2 or wide), else 1. New devices: `transport_count = 1`.
+- Tests: `test_iter9_modes.py::test_new_clock_styles`, updated unit/grid/alarm tests, `test_logic.cpp` (grid words, no overlap).
+
 ## Backlog
 - P1: Test the firmware on the real board (it was compiled and run on a PC against simulated libraries and real server payloads only)
 - P2: Departure alert on the phone; Transilien and tram; optional DS3231 clock module for an accurate alarm without any Wi-Fi for days

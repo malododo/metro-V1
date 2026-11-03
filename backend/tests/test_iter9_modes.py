@@ -55,7 +55,8 @@ def test_transport_count_validation(s, dev):
 
 
 def test_clock_options_and_words_style(s, dev):
-    o = {"dark": True, "show_date": False, "show_weather": True, "show_alarm": False, "ticks": "hours", "digits": "thin"}
+    o = {"dark": True, "show_date": False, "show_weather": True, "show_alarm": False, "ticks": "hours", "numerals": "quarters",
+         "digits": "thin", "leading_zero": False}
     assert s.put(f"{API}/devices/{dev}", json={"display_mode": "clock", "clock_style": "words", "clock_options": o}).status_code == 200
     d = s.get(f"{API}/display/{dev}").json()
     assert d["clock_style"] == "words" and d["clock_options"] == o and d["dark"] is True
@@ -68,3 +69,10 @@ def test_transport_dark(s, dev):
     d = s.get(f"{API}/display/{dev}").json()
     assert d["display_mode"] == "transport" and d["dark"] is True
     s.put(f"{API}/devices/{dev}", json={"transport_dark": False})
+
+
+@pytest.mark.parametrize("style", ["grid", "calendar"])
+def test_new_clock_styles(s, dev, style):
+    assert s.put(f"{API}/devices/{dev}", json={"display_mode": "clock", "clock_style": style}).status_code == 200
+    assert s.get(f"{API}/display/{dev}").json()["clock_style"] == style
+    s.put(f"{API}/devices/{dev}", json={"display_mode": "transport", "clock_style": "digital"})

@@ -1,14 +1,13 @@
+// Aperçu d'un widget sur l'écran e-ink. Chaque widget s'adapte au format de sa case, comme sur l'objet
+// (widgets_minimal.h) : bandeau (une ligne), petit, large, haut, grand. Peu de texte : l'essentiel, en grand.
 import Lucide from "@react-native-vector-icons/lucide";
 import React from "react";
 import { Text, View } from "react-native";
 
-import { MODE_WORD, ResolvedWidget, TransitEntry, TransitMode, WIDGET_META } from "@/src/api";
+import { MODE_WORD, ResolvedWidget, TransitEntry, TransitMode, WIDGET_META, WidgetFormat } from "@/src/api";
+import { SevenSegTime } from "@/src/components/EinkClock";
 import { LineBadge } from "@/src/components/ui";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
-
-// One clear typographic system (mirrors the original Figma e-ink screen):
-// header = station row, hero = big minutes, middle = label + value, footer = one quiet line.
-export type Variant = "header" | "hero" | "middle" | "tall" | "footer";
 
 const ICON: Record<string, any> = {
   sun: "sun",
@@ -20,220 +19,270 @@ const ICON: Record<string, any> = {
   storm: "cloud-lightning",
 };
 
-export function variantOf(w: ResolvedWidget): Variant {
-  if (w.y === 3 && w.h === 1) return "footer";
-  if (w.type === "station" && w.h === 1) return "header";
-  if (w.type === "next" && w.h === 2) return "hero";
-  return w.h === 2 ? "tall" : "middle";
+function leaveText(m?: number | null) {
+  if (m == null) return "";
+  return m <= 0 ? "Partez maintenant" : `Partir dans ${m} min`;
 }
 
-export function EinkWidget({ w, alignRight }: { w: ResolvedWidget; alignRight?: boolean }) {
+const okEntry = (e: TransitEntry) => e.state === "ok" && e.minutes != null;
+const caption = (e: TransitEntry) => (!okEntry(e) ? "Aucun départ" : e.leave != null ? leaveText(e.leave) : (e.time ?? ""));
+
+export function EinkWidget({ w, fmt, alignRight, compact }: { w: ResolvedWidget; fmt: WidgetFormat; alignRight?: boolean; compact?: boolean }) {
   const s = useStyles();
   const { colors } = useTheme();
-  const ink = colors.einkInk;
   const d = w.data;
-  const v = variantOf(w);
-  const wide = w.w === 2;
-
   if (!d)
     return (
       <View style={s.center}>
-        <Lucide name={WIDGET_META[w.type].icon} size={14} color={ink} />
-        <Text style={s.label}>{WIDGET_META[w.type].label}</Text>
+        <Lucide name={WIDGET_META[w.type].icon} size={14} color={colors.einkInk} />
+        <Text style={s.small}>{WIDGET_META[w.type].label}</Text>
       </View>
     );
-
-  // ---------- plusieurs transports : un tableau épuré (pastille, station, direction, minutes)
-  if (w.type === "transit" && v !== "footer") return <TransitBoard entries={d.entries ?? []} />;
-  if (w.type === "velib") return <View style={v === "footer" ? s.footer : { flex: 1 }}><VelibBody d={d} footer={v === "footer"} /></View>;
-
-  // ---------- footer: one discreet line, aligned to its column edge
-  if (v === "footer") {
-    let content: React.ReactNode = null;
-    if (w.type === "clock")
-      content = (
-        <Text style={s.foot} numberOfLines={1}>
-          {d.time}
-          {d.city && d.city !== "Paris" ? <Text style={s.footSoft}> {d.city}</Text> : null}
-          {d.show_date ? <Text style={s.footSoft}> · {d.date}</Text> : null}
-        </Text>
-      );
-    else if (w.type === "weather") content = <WeatherLine d={d} max={wide ? 6 : 3} />;
-    else if (w.type === "next")
-      content = <Text style={s.foot} numberOfLines={1}>{d.minutes != null ? `Prochain ${d.minutes} min · ${d.time}` : "Prochain —"}</Text>;
-    else if (w.type === "leave")
-      content = <Text style={s.foot} numberOfLines={1}>{leaveText(d.minutes)}</Text>;
-    else if (w.type === "following")
-      content = <Text style={s.foot} numberOfLines={1}>Puis {d.times?.length ? d.times.join(" · ") : "—"}</Text>;
-    else if (w.type === "station")
-      content = (
-        <View style={s.row}>
-          {d.line ? <LineBadge line={d.line} mono /> : null}
-          <Text style={s.foot} numberOfLines={1}>{d.station}</Text>
-        </View>
-      );
-    else if (w.type === "alerts")
-      content = <Text style={s.footSoft} numberOfLines={1}>{d.items?.length ? `⚠ ${d.items[0].text}` : "Trafic normal"}</Text>;
-    else if (w.type === "text") content = <Text style={s.foot} numberOfLines={1}>{d.text}</Text>;
-    else if (w.type === "transit") {
-      const e0: TransitEntry | undefined = d.entries?.[0];
-      content = (
-        <Text style={s.foot} numberOfLines={1}>
-          {e0 ? `${e0.line.code}  ${e0.minutes != null ? `${e0.minutes} min` : "—"}` : "—"}
-        </Text>
-      );
-    }
-    return <View style={[s.footer, alignRight && { alignItems: "flex-end" }]}>{content}</View>;
-  }
-
-  // ---------- header: line + station, direction underneath
-  if (w.type === "station")
-    return (
-      <View style={{ gap: 2 }}>
-        <View style={s.row}>
-          {d.line ? <LineBadge line={d.line} mono /> : null}
-          <Text style={[s.stationName, !wide && { fontSize: 14 }]} numberOfLines={1}>
-            {d.station ?? "—"}
-          </Text>
-        </View>
-        <Text style={s.direction} numberOfLines={v === "tall" ? 2 : 1}>
-          {d.direction ? `→ ${d.direction}` : "↔ Les deux directions"}
-        </Text>
-      </View>
-    );
-
-  // ---------- hero: the original big "next metro" block
-  if (v === "hero") {
-    const big = wide ? 48 : 38;
-    return (
-      <View style={{ flex: 1, justifyContent: "center" }} testID="eink-hero">
-        <View style={[s.row, { justifyContent: "space-between", alignItems: "center" }]}>
-          <Text style={[s.huge, { fontSize: big, lineHeight: big + 6 }]} testID="eink-next-minutes">
-            {d.minutes ?? "—"} min
-          </Text>
-          {wide ? (
-            <View style={{ gap: 2, alignItems: "flex-end" }}>
-              <Text style={s.label}>Prochain {MODE_WORD[(d.mode as TransitMode) ?? "metro"]}</Text>
-              <Text style={s.value20} testID="eink-next-time">{d.time ?? "—"}</Text>
-            </View>
-          ) : null}
-        </View>
-        {!wide ? (
-          <View style={s.row}>
-            {d.line ? <LineBadge line={d.line} mono /> : null}
-            <Text style={s.label}>Prochain {MODE_WORD[(d.mode as TransitMode) ?? "metro"]} · {d.time ?? "—"}</Text>
-          </View>
-        ) : null}
-        {d.leave !== undefined && d.leave !== null ? (
-          <Text style={[s.value20, !wide && { fontSize: 16 }]} testID="eink-leave-in">
-            {leaveText(d.leave)}
-          </Text>
-        ) : null}
-        {wide && d.following?.length ? (
-          <Text style={s.then} numberOfLines={1} testID="eink-following">
-            Puis {d.following.join("   ·   ")}
-          </Text>
-        ) : null}
-      </View>
-    );
-  }
-
-  const tall = v === "tall";
-  const valueSize = tall ? 44 : 26;
-  const value = (t: string, id?: string) => (
-    <Text style={[s.huge, { fontSize: valueSize, lineHeight: valueSize + 5 }]} numberOfLines={1} testID={id}>
-      {t}
-    </Text>
-  );
-
   switch (w.type) {
-    case "next":
-      return (
-        <View style={s.block}>
-          <Text style={s.label}>Prochain {MODE_WORD[(d.mode as TransitMode) ?? "metro"]}{d.time ? ` · ${d.time}` : ""}</Text>
-          {value(`${d.minutes ?? "—"} min`, "eink-next-minutes")}
-        </View>
-      );
-    case "leave":
-      return (
-        <View style={s.block}>
-          <Text style={s.label}>Partir dans</Text>
-          {value(d.minutes == null ? "—" : d.minutes === 0 ? "Maintenant" : `${d.minutes} min`, "eink-leave-in")}
-        </View>
-      );
-    case "following":
-      return (
-        <View style={s.block}>
-          <Text style={s.label}>Puis</Text>
-          <Text style={[s.value20, { fontSize: tall ? 22 : 17 }]} numberOfLines={tall ? 3 : 1} testID="eink-following">
-            {d.times?.length ? d.times.join("  ·  ") : "—"}
-          </Text>
-        </View>
-      );
-    case "clock":
-      return (
-        <View style={s.block}>
-          {value(d.time, "eink-clock")}
-          <Text style={s.label} numberOfLines={1}>
-            {d.city}
-            {d.show_date ? ` · ${d.date}` : ""}
-          </Text>
-        </View>
-      );
-    case "weather": {
-      const wx = d.weather;
-      return (
-        <View style={s.block} testID="eink-weather">
-          <Text style={s.label} numberOfLines={1}>{d.city}</Text>
-          {!wx ? (
-            <Text style={s.value20}>—</Text>
-          ) : d.mode === "now" || !d.mode ? (
-            <View style={s.row}>
-              <Lucide name={ICON[wx.icon] ?? "sun"} size={tall ? 34 : 20} color={ink} />
-              {value(`${wx.temperature}°`)}
-            </View>
-          ) : (
-            <WeatherLine d={d} max={tall ? (wide ? 6 : 3) : wide ? 4 : 2} big={wide} />
-          )}
-        </View>
-      );
+    case "transit":
+      return <TransitFmt entries={d.entries ?? []} fmt={fmt} compact={compact} />;
+    case "next": {
+      const mode = (d.line?.mode ?? d.mode ?? "metro") as TransitMode;
+      const cap = d.minutes == null ? "Aucun départ" : d.leave != null ? leaveText(d.leave) : (d.time ?? "");
+      if (fmt === "strip")
+        return (
+          <View style={s.strip}>
+            {d.line ? <LineBadge line={d.line} mono /> : null}
+            <Text style={s.stripText} numberOfLines={1}>
+              {d.minutes != null ? `${d.minutes} min · ${cap}` : cap}
+            </Text>
+          </View>
+        );
+      return <StopBox fmt={fmt} line={d.line} title={`Prochain ${MODE_WORD[mode]}`} minutes={d.minutes} caption={cap} following={fmt === "large" ? d.following : undefined} />;
     }
+    case "clock":
+      return <ClockFmt d={d} fmt={fmt} />;
+    case "weather":
+      return <WeatherFmt d={d} fmt={fmt} alignRight={alignRight} />;
     case "alerts": {
       const a = d.items?.[0];
+      const head = a ? `${a.kind === "travaux" ? "Travaux" : "Perturbation"}${a.line_labels?.length ? ` · ${a.line_labels[0]}` : ""}` : "Trafic normal";
+      if (fmt === "strip")
+        return (
+          <View style={s.strip} testID="eink-alerts">
+            {a ? <Lucide name="triangle-alert" size={11} color={colors.einkInk} /> : null}
+            <Text style={a ? s.small : s.small} numberOfLines={1}>
+              {a ? `${head} · ${a.text}` : head}
+            </Text>
+          </View>
+        );
       return (
-        <View style={[s.block, { justifyContent: "flex-start" }]} testID="eink-alerts">
-          <Text style={s.label}>
-            {a ? `${a.kind === "travaux" ? "Travaux" : "Perturbation"}${a.line_codes?.length ? ` · M${a.line_codes.join(", M")}` : ""}` : "Info trafic"}
+        <View style={{ flex: 1, gap: 3 }} testID="eink-alerts">
+          <Text style={s.title} numberOfLines={1}>
+            {head}
           </Text>
-          <Text style={[s.then, { lineHeight: 15 }]} numberOfLines={tall ? 6 : 2}>
-            {a ? a.text : "Trafic normal"}
-          </Text>
+          {a ? (
+            <Text style={s.small} numberOfLines={fmt === "small" || fmt === "wide" ? 3 : 9}>
+              {a.text}
+            </Text>
+          ) : null}
         </View>
       );
     }
+    case "velib":
+      return <VelibFmt d={d} fmt={fmt} />;
     case "text":
       return (
-        <View style={s.block}>
-          <Text style={[s.value20, { fontSize: tall ? 22 : 15, lineHeight: tall ? 28 : 19 }]} numberOfLines={tall ? 4 : 2}>
+        <View style={{ flex: 1, justifyContent: fmt === "strip" ? "flex-end" : "center" }}>
+          <Text style={fmt === "strip" ? s.stripText : [s.title, { fontSize: fmt === "large" ? 18 : 13, lineHeight: fmt === "large" ? 24 : 17 }]} numberOfLines={fmt === "strip" ? 1 : 5}>
             {d.text}
           </Text>
         </View>
       );
+    default: {
+      // anciens widgets (station, départ, départs suivants) : une ligne claire
+      const t = w.type === "station" ? d.station : w.type === "leave" ? leaveText(d.minutes) : `Puis ${(d.times ?? []).join(" · ")}`;
+      return (
+        <View style={[s.strip, fmt !== "strip" && { alignItems: "center" }]}>
+          {w.type === "station" && d.line ? <LineBadge line={d.line} mono /> : null}
+          <Text style={fmt === "strip" ? s.stripText : s.title} numberOfLines={1}>
+            {t}
+          </Text>
+        </View>
+      );
+    }
   }
-  return null;
 }
 
-export function VelibBody({ d, footer }: { d: any; footer?: boolean }) {
+// Un arrêt dans une case : pastille + nom en haut, minutes en grand, une info discrète
+function StopBox({ fmt, line, title, minutes, caption: cap, following }: {
+  fmt: WidgetFormat;
+  line?: any;
+  title: string;
+  minutes?: number | null;
+  caption: string;
+  following?: string[];
+}) {
+  const s = useStyles();
+  const big = fmt === "large" ? 52 : fmt === "tall" ? 34 : 24;
+  const roomy = fmt === "large" || fmt === "tall";
+  return (
+    <View style={{ flex: 1, justifyContent: roomy ? "space-around" : "center", gap: roomy ? 0 : 6 }}>
+      <View style={s.row}>
+        {line ? <LineBadge line={line} mono /> : null}
+        <Text style={[s.title, !roomy && { fontSize: 10 }]} numberOfLines={1}>
+          {title}
+        </Text>
+      </View>
+      <View style={roomy ? undefined : [s.row, { alignItems: "flex-end", justifyContent: "space-between" }]}>
+        <Text style={[s.huge, { fontSize: big, lineHeight: big + 4 }]} numberOfLines={1}>
+          {minutes ?? "–"}
+          {minutes != null ? <Text style={[s.unit, !roomy && { fontSize: 10 }]}> min</Text> : null}
+        </Text>
+        <Text style={[s.small, roomy ? null : { marginBottom: 3, flexShrink: 1 }]} numberOfLines={1}>
+          {cap}
+          {following?.length ? `   ·   puis ${following.join(", ")}` : ""}
+        </Text>
+      </View>
+    </View>
+  );
+}
+
+function TransitFmt({ entries, fmt, compact }: { entries: TransitEntry[]; fmt: WidgetFormat; compact?: boolean }) {
+  const s = useStyles();
+  if (!entries.length)
+    return (
+      <View style={s.center}>
+        <Text style={s.small}>Aucun transport choisi</Text>
+      </View>
+    );
+  if (fmt === "large") return <TransitBoard entries={entries} compact={compact} />;
+  if (fmt === "strip")
+    return (
+      <View style={[s.strip, { gap: 14 }]}>
+        {entries.slice(0, 2).map((e) => (
+          <View key={e.id} style={s.row}>
+            <LineBadge line={e.line} mono />
+            <Text style={s.stripText}>{okEntry(e) ? `${e.minutes} min` : "–"}</Text>
+          </View>
+        ))}
+      </View>
+    );
+  const k = fmt === "small" ? 1 : Math.min(entries.length, 3);
+  return (
+    <View style={{ flex: 1, flexDirection: fmt === "wide" ? "row" : "column", gap: 10 }}>
+      {entries.slice(0, k).map((e) => (
+        <View key={e.id} style={{ flex: 1 }}>
+          <StopBox fmt={fmt === "tall" && k > 1 ? "small" : fmt} line={e.line} title={e.station} minutes={okEntry(e) ? e.minutes : null} caption={caption(e)} />
+        </View>
+      ))}
+    </View>
+  );
+}
+
+function ClockFmt({ d, fmt }: { d: any; fmt: WidgetFormat }) {
+  const s = useStyles();
+  const sub = [d.city && d.city !== "Paris" ? d.city : "", d.show_date ? d.date : ""].filter(Boolean).join(" · ");
+  if (fmt === "strip")
+    return (
+      <View style={s.strip}>
+        <Text style={s.stripText} numberOfLines={1}>
+          {d.time}
+          {sub ? <Text style={s.small}>  {sub}</Text> : null}
+        </Text>
+      </View>
+    );
+  if (fmt === "large") {
+    const [hh, mm] = String(d.time ?? "0:00").split(":").map(Number);
+    return (
+      <View style={[s.center, { gap: 8 }]} testID="eink-clock">
+        <SevenSegTime hour={hh} minute={mm} w={30} h={60} t={4.5} />
+        {sub ? <Text style={s.small}>{sub}</Text> : null}
+      </View>
+    );
+  }
+  const big = fmt === "small" ? 24 : 32;
+  return (
+    <View style={[{ flex: 1, justifyContent: "center" }, fmt === "wide" && { flexDirection: "row", alignItems: "center", justifyContent: "space-between" }]} testID="eink-clock">
+      <Text style={[s.huge, { fontSize: big, lineHeight: big + 4 }]}>{d.time}</Text>
+      {sub ? <Text style={s.small}>{sub}</Text> : null}
+    </View>
+  );
+}
+
+function WeatherFmt({ d, fmt, alignRight }: { d: any; fmt: WidgetFormat; alignRight?: boolean }) {
+  const s = useStyles();
+  const { colors } = useTheme();
+  const wx = d.weather;
+  if (!wx) return null;
+  const items: { label?: string; icon: string; t: string }[] =
+    d.mode === "day" && wx.day
+      ? [{ icon: wx.day.icon, t: `${wx.day.min}° / ${wx.day.max}°` }]
+      : d.mode === "halves" && wx.halves?.length
+        ? wx.halves.map((h: any, i: number) => ({ label: i === 0 ? "Matin" : "Ap.-midi", icon: h.icon, t: `${h.temperature}°` }))
+        : d.mode === "hourly" && wx.hourly?.length
+          ? wx.hourly.map((h: any) => ({ label: h.label, icon: h.icon, t: `${h.temperature}°` }))
+          : [];
+  const Line = ({ max }: { max: number }) => (
+    <View style={[s.row, { gap: 10 }]}>
+      {items.slice(0, max).map((it, i) => (
+        <View key={i} style={s.row}>
+          {it.label ? <Text style={s.small}>{it.label}</Text> : null}
+          <Lucide name={ICON[it.icon] ?? "sun"} size={12} color={colors.einkInk} />
+          <Text style={s.stripText}>{it.t}</Text>
+        </View>
+      ))}
+    </View>
+  );
+  if (fmt === "strip")
+    return (
+      <View style={[s.strip, alignRight && { justifyContent: "flex-end" }]} testID="eink-weather">
+        {items.length ? <Line max={3} /> : (
+          <>
+            <Lucide name={ICON[wx.icon] ?? "sun"} size={12} color={colors.einkInk} />
+            <Text style={s.stripText}>{wx.temperature}°</Text>
+          </>
+        )}
+      </View>
+    );
+  const big = fmt === "small" ? 24 : 34;
+  const day = wx.day ? `${wx.day.min}° / ${wx.day.max}°` : "";
+  return (
+    <View style={[{ flex: 1, justifyContent: "center", gap: 4 }, fmt === "wide" && { flexDirection: "row", alignItems: "center", justifyContent: "space-between" }]} testID="eink-weather">
+      <View style={s.row}>
+        <Lucide name={ICON[wx.icon] ?? "sun"} size={fmt === "small" ? 18 : 24} color={colors.einkInk} />
+        <Text style={[s.huge, { fontSize: big, lineHeight: big + 4 }]}>{wx.temperature}°</Text>
+      </View>
+      {fmt === "small" ? null : items.length ? <Line max={fmt === "large" ? 5 : fmt === "wide" ? 3 : 2} /> : day ? <Text style={s.small}>{day}</Text> : null}
+    </View>
+  );
+}
+
+function VelibFmt({ d, fmt }: { d: any; fmt: WidgetFormat }) {
   const s = useStyles();
   const st = d?.station;
-  if (!st) return <Text style={s.label}>Vélib’ · choisissez une station</Text>;
-  const bikes = `${st.mechanical} vélos · ${st.ebike} élec.`;
-  if (footer) return <Text style={s.foot} numberOfLines={1}>Vélib’ {bikes}</Text>;
+  if (!st) return <Text style={s.small}>Vélib’ : choisissez une station</Text>;
+  if (fmt === "strip")
+    return (
+      <View style={s.strip}>
+        <Text style={s.stripText} numberOfLines={1}>
+          Vélib’ {st.mechanical} vélos · {st.ebike} élec.
+        </Text>
+      </View>
+    );
+  if (!st.ok) return <Text style={s.title}>Station fermée</Text>;
+  const big = fmt === "small" ? 24 : 32;
   return (
-    <View style={{ flex: 1, justifyContent: "center", gap: 1 }} testID="eink-velib">
-      <Text style={s.label} numberOfLines={1}>Vélib’ · {st.name}</Text>
-      <Text style={[s.value20, { fontSize: 17 }]} numberOfLines={1}>{st.ok ? bikes : "Station fermée"}</Text>
-      <Text style={s.label}>{st.docks} places libres</Text>
+    <View style={{ flex: 1, justifyContent: "space-between" }} testID="eink-velib">
+      <Text style={s.small} numberOfLines={1}>
+        {st.name}
+      </Text>
+      <View style={fmt === "wide" ? [s.row, { justifyContent: "space-between", alignItems: "flex-end" }] : undefined}>
+        <Text style={[s.huge, { fontSize: big, lineHeight: big + 4 }]}>
+          {st.mechanical + st.ebike}
+          <Text style={s.unit}> vélos</Text>
+        </Text>
+        {fmt === "small" ? null : (
+          <Text style={s.small}>
+            {st.ebike} élec. · {st.docks} places
+          </Text>
+        )}
+      </View>
     </View>
   );
 }
@@ -260,23 +309,24 @@ function following(e: TransitEntry) {
   return e.following?.length ? `${e.time ?? ""}  ·  puis ${e.following.join(", ")}` : (e.time ?? "");
 }
 
-export function TransitBoard({ entries }: { entries: TransitEntry[] }) {
+// Grande case : 1 transport en très grand, 2 côte à côte, 3 l'un sous l'autre
+// compact : case d'une demi-hauteur d'écran, l'essentiel seulement
+export function TransitBoard({ entries, compact }: { entries: TransitEntry[]; compact?: boolean }) {
   const s = useStyles();
   if (!entries.length)
     return (
       <View style={s.center}>
-        <Text style={s.label}>Aucun transport choisi</Text>
+        <Text style={s.small}>Aucun transport choisi</Text>
       </View>
     );
-  // 1 transport : une seule information, en très grand
   if (entries.length === 1) {
     const e = entries[0];
-    const ok = e.state === "ok" && e.minutes != null;
+    const ok = okEntry(e);
     return (
       <View style={{ flex: 1, justifyContent: "space-between" }} testID="eink-transit-one">
         <StopHead e={e} />
-        <View style={{ flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between", marginBottom: 14 }}>
-          <Text style={s.oneBig} testID={`eink-transit-minutes-${e.id}`}>
+        <View style={{ flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between", marginBottom: compact ? 2 : 14 }}>
+          <Text style={[s.oneBig, compact && { fontSize: 40, lineHeight: 44 }]} testID={`eink-transit-minutes-${e.id}`}>
             {ok ? e.minutes : "–"}
             {ok ? <Text style={s.value20}> min</Text> : null}
           </Text>
@@ -294,23 +344,30 @@ export function TransitBoard({ entries }: { entries: TransitEntry[] }) {
       </View>
     );
   }
-  // 2 transports : deux colonnes, rien d'autre
   if (entries.length === 2)
     return (
       <View style={{ flex: 1, flexDirection: "row", gap: 24 }} testID="eink-transit-two">
         {entries.map((e) => {
-          const ok = e.state === "ok" && e.minutes != null;
+          const ok = okEntry(e);
           return (
-            <View key={e.id} style={{ flex: 1, justifyContent: "space-between", paddingBottom: 6 }}>
-              <StopHead e={e} />
+            <View key={e.id} style={{ flex: 1, justifyContent: "space-between", paddingBottom: compact ? 0 : 6 }}>
+              {compact ? (
+                <View style={s.row}>
+                  <LineBadge line={e.line} mono />
+                  <Text style={s.tTitle} numberOfLines={1}>
+                    {e.station}
+                  </Text>
+                </View>
+              ) : (
+                <StopHead e={e} />
+              )}
               <View>
-                <Text style={s.twoBig} testID={`eink-transit-minutes-${e.id}`}>
+                <Text style={[s.twoBig, compact && { fontSize: 28, lineHeight: 32 }]} testID={`eink-transit-minutes-${e.id}`}>
                   {ok ? e.minutes : "–"}
                   {ok ? <Text style={s.foot}> min</Text> : null}
                 </Text>
-                {ok && e.leave != null ? <Text style={s.foot}>{leaveText(e.leave)}</Text> : null}
-                <Text style={s.label} numberOfLines={1}>
-                  {ok ? following(e) : "Aucun départ"}
+                <Text style={s.small} numberOfLines={1}>
+                  {caption(e)}
                 </Text>
               </View>
             </View>
@@ -321,8 +378,7 @@ export function TransitBoard({ entries }: { entries: TransitEntry[] }) {
   return (
     <View style={{ flex: 1, justifyContent: "space-evenly" }} testID="eink-transit">
       {entries.map((e) => {
-        const ok = e.state === "ok" && e.minutes != null;
-        const caption = !ok ? "Aucun départ" : e.leave != null ? leaveText(e.leave) : (e.time ?? "");
+        const ok = okEntry(e);
         return (
           <View key={e.id} style={s.tRow} testID={`eink-transit-${e.id}`}>
             <LineBadge line={e.line} mono />
@@ -337,10 +393,10 @@ export function TransitBoard({ entries }: { entries: TransitEntry[] }) {
             <View style={{ alignItems: "flex-end" }}>
               <Text style={s.tBig} testID={`eink-transit-minutes-${e.id}`}>
                 {ok ? e.minutes : "–"}
-                {ok ? <Text style={s.label}> min</Text> : null}
+                {ok ? <Text style={s.small}> min</Text> : null}
               </Text>
-              <Text style={s.label} numberOfLines={1}>
-                {caption}
+              <Text style={s.small} numberOfLines={1}>
+                {caption(e)}
               </Text>
             </View>
           </View>
@@ -350,50 +406,22 @@ export function TransitBoard({ entries }: { entries: TransitEntry[] }) {
   );
 }
 
-function leaveText(m?: number | null) {
-  if (m == null) return "Partir dans —";
-  return m <= 0 ? "Partez maintenant" : `Partir dans ${m} min`;
-}
-
-function WeatherLine({ d, max, big }: { d: any; max: number; big?: boolean }) {
-  const s = useStyles();
-  const { colors } = useTheme();
-  const wx = d.weather;
-  if (!wx) return <Text style={s.foot}>—</Text>;
-  const size = big ? 16 : 14;
-  const Item = ({ label, icon, t }: { label?: string; icon: string; t: string }) => (
-    <View style={s.row}>
-      {label ? <Text style={s.footSoft}>{label}</Text> : null}
-      <Lucide name={ICON[icon] ?? "sun"} size={size} color={colors.einkInk} />
-      <Text style={[s.foot, big && { fontSize: 16 }]}>{t}</Text>
-    </View>
-  );
-  let items: React.ReactNode;
-  if (d.mode === "day" && wx.day) items = <Item icon={wx.day.icon} t={`${wx.day.min}° / ${wx.day.max}°`} />;
-  else if (d.mode === "halves" && wx.halves?.length)
-    items = wx.halves.map((h: any, i: number) => <Item key={i} label={i === 0 ? "Matin" : "Ap.-midi"} icon={h.icon} t={`${h.temperature}°`} />);
-  else if (d.mode === "hourly" && wx.hourly?.length)
-    items = wx.hourly.slice(0, max).map((h: any, i: number) => <Item key={i} label={h.label} icon={h.icon} t={`${h.temperature}°`} />);
-  else items = <Item icon={wx.icon} t={`${wx.temperature}°`} />;
-  return <View style={[s.row, { gap: 10 }]}>{items}</View>;
-}
-
 const useStyles = makeStyles((c) => ({
   center: { flex: 1, alignItems: "center", justifyContent: "center", gap: 2 },
   row: { flexDirection: "row", alignItems: "center", gap: 6 },
-  block: { flex: 1, justifyContent: "center", gap: 1 },
-  footer: { flex: 1, justifyContent: "flex-end" },
-  label: { fontFamily: fonts.regular, fontSize: 11, color: c.einkInk },
+  strip: { flex: 1, flexDirection: "row", alignItems: "flex-end", gap: 6, paddingBottom: 1 },
+  stripText: { fontFamily: fonts.semibold, fontSize: 13, color: c.einkInk },
+  small: { fontFamily: fonts.regular, fontSize: 10.5, lineHeight: 14, color: c.einkInk },
+  title: { fontFamily: fonts.semibold, fontSize: 13, color: c.einkInk, flexShrink: 1 },
+  unit: { fontFamily: fonts.semibold, fontSize: 13, letterSpacing: 0, color: c.einkInk },
   foot: { fontFamily: fonts.semibold, fontSize: 14, color: c.einkInk },
-  footSoft: { fontFamily: fonts.regular, fontSize: 12, color: c.einkInk },
   tRow: { flexDirection: "row", alignItems: "center", gap: 10 },
   tTitle: { fontFamily: fonts.semibold, fontSize: 15, color: c.einkInk },
   oneBig: { fontFamily: fonts.bold, fontSize: 64, lineHeight: 68, letterSpacing: -2, color: c.einkInk },
   twoBig: { fontFamily: fonts.bold, fontSize: 40, lineHeight: 44, letterSpacing: -1.5, color: c.einkInk },
   tBig: { fontFamily: fonts.bold, fontSize: 30, lineHeight: 32, letterSpacing: -1, color: c.einkInk },
-  stationName: { flex: 1, fontFamily: fonts.semibold, fontSize: 16, color: c.einkInk },
   direction: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 17, color: c.einkInk },
-  huge: { fontFamily: fonts.bold, letterSpacing: -1.5, color: c.einkInk },
+  huge: { fontFamily: fonts.bold, letterSpacing: -1, color: c.einkInk },
   value20: { fontFamily: fonts.semibold, fontSize: 20, lineHeight: 25, color: c.einkInk },
   then: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 22, color: c.einkInk },
 }));

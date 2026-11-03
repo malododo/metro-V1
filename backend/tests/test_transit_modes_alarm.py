@@ -121,15 +121,19 @@ def test_transit_widget_size_rules(s, dev):
 
     ok = [{"id": "t", "type": "transit", "x": 0, "y": 0, "w": 2, "h": 3, "settings": {"count": 2}}]
     assert put(ok).status_code == 200
-    too_tall = [{"id": "n", "type": "next", "x": 0, "y": 0, "w": 2, "h": 3, "settings": {}}]
-    assert put(too_tall).status_code == 422
+    tall_next = [{"id": "n", "type": "next", "x": 0, "y": 0, "w": 2, "h": 4, "settings": {}}]  # tout widget s'adapte à sa case
+    assert put(tall_next).status_code == 200
     bad_count = [{"id": "t", "type": "transit", "x": 0, "y": 0, "w": 2, "h": 2, "settings": {"count": 9}}]
     assert put(bad_count).status_code == 422
-    # le nombre de lignes affichées est limité par la hauteur du widget
+    # le nombre de transports affichés dépend de la case : 1 dans une petite case, 2 dans un bandeau large
+    small = [{"id": "t", "type": "transit", "x": 0, "y": 0, "w": 1, "h": 1, "settings": {"count": 3}}]
+    assert put(small).status_code == 200
+    v = s.get(f"{API}/dashboard/{dev}", params={"profile": "home"}).json()
+    assert len(next(w for w in v["widgets"] if w["type"] == "transit")["data"]["entries"]) == 1
     one_row = [{"id": "t", "type": "transit", "x": 0, "y": 0, "w": 2, "h": 1, "settings": {"count": 3}}]
     assert put(one_row).status_code == 200
     v = s.get(f"{API}/dashboard/{dev}", params={"profile": "home"}).json()
-    assert len(next(w for w in v["widgets"] if w["type"] == "transit")["data"]["entries"]) == 1
+    assert len(next(w for w in v["widgets"] if w["type"] == "transit")["data"]["entries"]) <= 2
     put(None)
 
 

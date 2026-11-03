@@ -103,17 +103,18 @@ inline bool timeIsValid(time_t t) { return t > 1700000000L; }  // novembre 2023
 
 
 // ------------------------------------------------------------------ deux modes : Transport et Horloge
-// Appui court : Transport <-> Horloge. Appui long en mode Horloge : style suivant
-// (numérique -> aiguilles -> en toutes lettres -> chevet). Même logique que transit.py côté serveur.
+// Appui court : Transport <-> Horloge. Appui long en mode Horloge : cadran suivant
+// (numérique -> aiguilles -> en lettres -> grille -> calendrier -> chevet). Même ordre que transit.py côté serveur.
 enum : uint8_t { MODE_TRANSPORT = 0, MODE_CLOCK = 1 };
-enum : uint8_t { STYLE_DIGITAL = 0, STYLE_ANALOG = 1, STYLE_ALARM = 2, STYLE_WORDS = 3 };
-const uint8_t STYLE_CYCLE[4] = {STYLE_DIGITAL, STYLE_ANALOG, STYLE_WORDS, STYLE_ALARM};
+enum : uint8_t { STYLE_DIGITAL = 0, STYLE_ANALOG = 1, STYLE_ALARM = 2, STYLE_WORDS = 3, STYLE_GRID = 4, STYLE_CALENDAR = 5 };
+const int STYLE_COUNT = 6;
+const uint8_t STYLE_CYCLE[STYLE_COUNT] = {STYLE_DIGITAL, STYLE_ANALOG, STYLE_WORDS, STYLE_GRID, STYLE_CALENDAR, STYLE_ALARM};
 
 inline void nextScreen(uint8_t& mode, uint8_t&) { mode = (mode == MODE_CLOCK) ? MODE_TRANSPORT : MODE_CLOCK; }
 
 inline uint8_t nextClockStyle(uint8_t style) {
-  for (int i = 0; i < 4; i++)
-    if (STYLE_CYCLE[i] == style) return STYLE_CYCLE[(i + 1) % 4];
+  for (int i = 0; i < STYLE_COUNT; i++)
+    if (STYLE_CYCLE[i] == style) return STYLE_CYCLE[(i + 1) % STYLE_COUNT];
   return STYLE_DIGITAL;
 }
 
@@ -122,6 +123,8 @@ inline const char* styleName(uint8_t style) {
     case STYLE_ANALOG: return "analog";
     case STYLE_ALARM: return "alarm";
     case STYLE_WORDS: return "words";
+    case STYLE_GRID: return "grid";
+    case STYLE_CALENDAR: return "calendar";
     default: return "digital";
   }
 }
@@ -131,6 +134,8 @@ inline uint8_t styleFromName(const char* s) {
   if (s[0] == 'a' && s[1] == 'n') return STYLE_ANALOG;  // "analog"
   if (s[0] == 'a' && s[1] == 'l') return STYLE_ALARM;   // "alarm"
   if (s[0] == 'w') return STYLE_WORDS;                  // "words"
+  if (s[0] == 'g') return STYLE_GRID;                   // "grid"
+  if (s[0] == 'c') return STYLE_CALENDAR;               // "calendar"
   return STYLE_DIGITAL;
 }
 
@@ -160,6 +165,53 @@ inline void frenchTime(int hour, int minute, char* line2, int n2, char* line3, i
   }
 }
 
+// ------------------------------------------------------------------ grille de lettres
+// 10 lignes de 11 lettres : les mots de l'heure (arrondie aux 5 minutes) s'allument, comme frenchTime().
+const char* const GRID_ROWS[10] = {
+  "ILAESTBDEUX", "QUATRETROIS", "NEUFUNESEPT", "HUITSIXCINQ", "DIXMIDIONZE",
+  "MINUITHEURE", "SMOINSLEDIX", "ETKQUARTBLO", "VINGT-CINQS", "ETADEMIEMNP"};
+
+struct GridWord { int8_t r, c, n; };  // un mot allumé : ligne, colonne, nombre de lettres
+
+inline void gridAdd(GridWord* w, int& k, int r, int c, int n) { w[k].r = r; w[k].c = c; w[k].n = n; k++; }
+
+// Mots allumés, dans l'ordre de lecture (au plus 8). Renvoie leur nombre.
+inline int gridWords(int hour, int minute, GridWord out[8]) {
+  int k = 0;
+  gridAdd(out, k, 0, 0, 2);  // IL
+  gridAdd(out, k, 0, 3, 3);  // EST
+  int m5 = ((minute + 2) / 5) * 5;
+  int h = hour;
+  if (m5 == 60) { m5 = 0; h = (h + 1) % 24; }
+  bool before = m5 > 30;
+  if (before) h = (h + 1) % 24;
+  // {ligne, colonne, longueur} des heures 1 à 11
+  static const int8_t HOURS[12][3] = {{0, 0, 0}, {2, 4, 3}, {0, 7, 4}, {1, 6, 5}, {1, 0, 6}, {3, 7, 4},
+                                      {3, 4, 3}, {2, 7, 4}, {3, 0, 4}, {2, 0, 4}, {4, 0, 3}, {4, 7, 4}};
+  bool noon = (h == 0 || h == 12);
+  if (h == 0) gridAdd(out, k, 5, 0, 6);        // MINUIT
+  else if (h == 12) gridAdd(out, k, 4, 3, 4);  // MIDI
+  else {
+    gridAdd(out, k, HOURS[h % 12][0], HOURS[h % 12][1], HOURS[h % 12][2]);
+    gridAdd(out, k, 5, 6, 5);                  // HEURE
+    if (h % 12 != 1) gridAdd(out, k, 6, 0, 1); // S (début de la ligne suivante)
+  }
+  int m = before ? 60 - m5 : m5;
+  if (before) gridAdd(out, k, 6, 1, 5);        // MOINS
+  if (m == 15) {
+    if (before) gridAdd(out, k, 6, 6, 2);      // LE
+    else gridAdd(out, k, 7, 0, 2);             // ET
+    gridAdd(out, k, 7, 3, 5);                  // QUART
+  } else if (m == 30) {
+    gridAdd(out, k, 9, 0, 2);                  // ET
+    gridAdd(out, k, 9, 3, noon ? 4 : 5);       // DEMI(E)
+  } else if (m == 5) gridAdd(out, k, 8, 6, 4); // CINQ
+  else if (m == 10) gridAdd(out, k, 6, 8, 3);  // DIX
+  else if (m == 20) gridAdd(out, k, 8, 0, 5);  // VINGT
+  else if (m == 25) gridAdd(out, k, 8, 0, 10); // VINGT-CINQ
+  return k;
+}
+
 // ------------------------------------------------------------------ personnalisation de l'horloge
 struct ClockOpts {
   bool dark = false;      // fond noir
@@ -167,7 +219,9 @@ struct ClockOpts {
   bool weather = false;
   bool alarm = true;
   uint8_t ticks = 0;      // 0 toutes, 1 heures, 2 aucune (cadran)
+  uint8_t numerals = 0;   // 0 aucun, 1 12·3·6·9, 2 tous (cadran)
   bool thin = false;      // chiffres fins (horloge numérique)
+  bool zero = true;       // « 07:05 » plutôt que « 7:05 »
 };
 
 // ------------------------------------------------------------------ batterie

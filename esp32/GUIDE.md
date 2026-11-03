@@ -50,21 +50,38 @@ Sans bouton, l'affichage se change depuis l'appli. Sans buzzer, le réveil s'aff
 
 En bas : l'heure et la météo (désactivables). Option **fond noir**.
 
-4e choix, **Sur mesure** : vous placez vous-même les widgets (prochain RER, bus, Vélib', météo, heure, départs…) avec l'éditeur de l'appli.
+4e choix, **Sur mesure** : une disposition prête, puis le contenu de chaque case (numérotées dans l'appli) :
 
-**Horloge** — 4 cadrans au choix :
+| Disposition | Cases |
+|---|---|
+| Grand + 2 infos (par défaut) | une grande case, deux petites en bas |
+| Grand + bandeau | une grande case, une ligne en bas |
+| Plein écran | une seule case |
+| Deux moitiés | haut / bas |
+| Grand + 2 cases | une demi-case en haut, deux en bas |
+| Deux colonnes | gauche / droite |
+| Colonnes + bandeau | deux colonnes, une ligne en bas |
+| Quatre cases | 2 × 2 |
+
+Chaque widget (transports, un transport, heure, météo, info trafic, Vélib', message) **s'adapte à la taille de sa case** :
+bandeau (une ligne), petite, large, haute ou grande. L'objet et l'aperçu de l'appli suivent les mêmes règles.
+
+**Horloge** — 6 cadrans au choix :
 
 | Cadran | Ce qu'il affiche |
 |---|---|
-| Numérique | L'heure en grands chiffres (épais ou fins) |
-| Aiguilles | Un cadran (toutes les graduations, les heures seulement ou aucune) |
+| Numérique | L'heure en grands chiffres (épais ou fins), avec ou sans zéro devant l'heure |
+| Aiguilles | Un cadran centré ; chiffres (aucun, 12-3-6-9, tous) et graduations au choix |
 | En lettres | « il est / sept heures / et quart », arrondi aux 5 minutes |
+| Grille | Une grille de lettres où les mots de l'heure s'allument (« IL EST SIX HEURES CINQ ») |
+| Calendrier | Le jour du mois en très grand, le mois et l'heure dessous |
 | Chevet | L'heure, le prochain réveil et la météo du jour |
 
-Options de l'horloge : **fond noir**, **date**, **météo**, **prochain réveil**.
+Options de l'horloge : **fond noir**, **date**, **météo**, **prochain réveil** (selon le cadran). Sans aucune info à côté,
+le cadran à aiguilles se place au centre de l'écran.
 
 - **Bouton, appui court** : Transport ⇄ Horloge. L'appli suit.
-- **Bouton, appui long** (en mode Horloge) : cadran suivant (Numérique → Aiguilles → En lettres → Chevet).
+- **Bouton, appui long** (en mode Horloge) : cadran suivant (Numérique → Aiguilles → En lettres → Grille → Calendrier → Chevet).
 - **Réveil qui sonne** : appui court = répéter (durée réglable), appui long = arrêter. Sans appui, il s'arrête seul après 2 min.
 - **Réveil progressif** (activé par défaut) : un bip doux, puis 2, puis 3 bips plus forts toutes les 20 s, puis la sonnerie complète.
 - Le réveil est enregistré dans l'objet : il sonne même sans Wi-Fi, et pendant une pause ou les heures calmes.
@@ -75,8 +92,8 @@ Options de l'horloge : **fond noir**, **date**, **météo**, **prochain réveil*
 - **Écran selon l'heure** : par exemple Transports de 7 h à 9 h en semaine, votre horloge le reste du temps. Un appui sur
   le bouton reste prioritaire jusqu'au prochain changement prévu.
 - **Message** envoyé depuis l'appli : une ligne discrète avec une enveloppe (pastille en haut des horloges).
-- **Widgets** (pour aller plus loin, « Composer avec des widgets » dans l'appli) : sur l'écran Transport, chaque widget « Prochain départ », « Station », « Partir dans » ou « Départs suivants »
-  peut suivre le métro, le RER ou le bus de votre choix. Nouveau widget **Vélib'** (vélos, vélos électriques, places libres).
+- **Widgets** (« Sur mesure ») : le widget « Un transport » suit le métro, le RER ou le bus de votre choix ;
+  **Vélib'** donne vélos, vélos électriques et places libres de la station la plus proche (ou celle choisie).
 - **Pause** (dans l'appli : 30 min, 1 h, 3 h) : l'écran se met en veille puis reprend tout seul.
 - **Batterie** : une petite icône discrète en haut à droite ; le texte « Batterie faible · 12 % » n'apparaît que sous 20 %.
   Dans l'appli, « Batterie sur l'écran » : toujours, seulement si faible, ou jamais.

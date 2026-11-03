@@ -137,7 +137,7 @@ def clean_order(order: Any, valid_ids: set[str]) -> list[str]:
 
 # ------------------------------------------------------------------ deux modes : Transport et Horloge
 # Horloges : numérique, à aiguilles, en toutes lettres, chevet (réveil + météo). Même ordre que logic.h (objet).
-CLOCK_STYLES = ("digital", "analog", "words", "alarm")
+CLOCK_STYLES = ("digital", "analog", "words", "grid", "calendar", "alarm")
 
 
 def next_screen(mode: str, style: str) -> tuple[str, str]:

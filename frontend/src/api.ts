@@ -36,14 +36,16 @@ export type ExtraStop = {
 export const MAIN_STOP_ID = "main";
 export const MAX_EXTRAS = 3;
 export type DisplayMode = "transport" | "clock";
-export type ClockStyle = "digital" | "analog" | "words" | "alarm";
+export type ClockStyle = "digital" | "analog" | "words" | "grid" | "calendar" | "alarm";
 export type ClockOptions = {
   dark: boolean;
   show_date: boolean;
   show_weather: boolean;
   show_alarm: boolean;
   ticks: "all" | "hours" | "none";
+  numerals: "none" | "quarters" | "all";
   digits: "segments" | "thin";
+  leading_zero: boolean;
 };
 export const DEFAULT_CLOCK_OPTIONS: ClockOptions = {
   dark: false,
@@ -51,13 +53,18 @@ export const DEFAULT_CLOCK_OPTIONS: ClockOptions = {
   show_weather: false,
   show_alarm: true,
   ticks: "all",
+  numerals: "none",
   digits: "segments",
+  leading_zero: true,
 };
+// Même ordre que le bouton de l'objet (appui long)
 export const CLOCK_STYLES: { style: ClockStyle; label: string; desc: string }[] = [
   { style: "digital", label: "Numérique", desc: "Grands chiffres" },
-  { style: "analog", label: "Aiguilles", desc: "Cadran" },
-  { style: "words", label: "En lettres", desc: "« sept heures et quart »" },
-  { style: "alarm", label: "Chevet", desc: "Réveil et météo" },
+  { style: "analog", label: "Aiguilles", desc: "Un cadran classique" },
+  { style: "words", label: "En lettres", desc: "« six heures et quart »" },
+  { style: "grid", label: "Grille", desc: "Les mots de l’heure s’allument" },
+  { style: "calendar", label: "Calendrier", desc: "Le jour en grand" },
+  { style: "alarm", label: "Chevet", desc: "L’heure, le réveil et la météo" },
 ];
 export type BatteryDisplay = "always" | "low" | "never";
 export const LOW_BATTERY = 20; // %, même seuil que le serveur et l'objet
@@ -169,17 +176,54 @@ export const GRID_COLS = 2;
 export const GRID_ROWS = 4;
 
 export const WIDGET_META: Record<WidgetType, { label: string; icon: any; desc: string }> = {
-  station: { label: "Station", icon: "train-front", desc: "Ligne, station et direction" },
-  next: { label: "Prochain métro", icon: "timer", desc: "Minutes avant le prochain passage" },
+  transit: { label: "Mes transports", icon: "train-front", desc: "Vos métros, RER et bus, dans votre ordre" },
+  next: { label: "Un transport", icon: "timer", desc: "Les minutes d’un seul métro, RER ou bus" },
+  clock: { label: "Heure", icon: "clock", desc: "L’heure, d’ici ou d’ailleurs" },
+  weather: { label: "Météo", icon: "cloud-sun", desc: "Maintenant, la journée ou heure par heure" },
+  alerts: { label: "Info trafic", icon: "triangle-alert", desc: "Travaux et perturbations sur vos lignes" },
+  velib: { label: "Vélib’", icon: "bike", desc: "Vélos et places libres à une station" },
+  text: { label: "Message", icon: "type", desc: "Un mot affiché en permanence" },
+  station: { label: "Station", icon: "map-pin", desc: "Ligne, station et direction" },
   leave: { label: "Départ", icon: "footprints", desc: "Quand partir de chez vous" },
-  following: { label: "Départs suivants", icon: "list-ordered", desc: "Les 1 à 4 métros suivants" },
-  clock: { label: "Horloge", icon: "clock", desc: "Heure de n’importe quelle ville" },
-  weather: { label: "Météo", icon: "cloud-sun", desc: "Météo de chez vous ou d’une ville" },
-  alerts: { label: "Info trafic", icon: "triangle-alert", desc: "Travaux et perturbations" },
-  text: { label: "Texte", icon: "type", desc: "Un message libre" },
-  transit: { label: "Transports", icon: "list", desc: "Les métros, RER et bus que vous avez choisis" },
-  velib: { label: "Vélib'", icon: "bike", desc: "Vélos et places libres à une station" },
+  following: { label: "Départs suivants", icon: "list-ordered", desc: "Les métros suivants" },
 };
+// Ce que l'on propose dans une case (les autres types restent affichés s'ils existent déjà)
+export const PICKABLE: WidgetType[] = ["transit", "next", "clock", "weather", "alerts", "velib", "text"];
+
+// Dispositions prêtes sur la grille 2 × 4 : [x, y, largeur, hauteur] par case, de haut en bas
+export type LayoutTemplate = { id: string; label: string; slots: [number, number, number, number][] };
+export const LAYOUTS: LayoutTemplate[] = [
+  { id: "big_two", label: "Grand + 2 infos", slots: [[0, 0, 2, 3], [0, 3, 1, 1], [1, 3, 1, 1]] },
+  { id: "big_strip", label: "Grand + bandeau", slots: [[0, 0, 2, 3], [0, 3, 2, 1]] },
+  { id: "one", label: "Plein écran", slots: [[0, 0, 2, 4]] },
+  { id: "halves", label: "Deux moitiés", slots: [[0, 0, 2, 2], [0, 2, 2, 2]] },
+  { id: "top_two", label: "Grand + 2 cases", slots: [[0, 0, 2, 2], [0, 2, 1, 2], [1, 2, 1, 2]] },
+  { id: "columns", label: "Deux colonnes", slots: [[0, 0, 1, 4], [1, 0, 1, 4]] },
+  { id: "columns_strip", label: "Colonnes + bandeau", slots: [[0, 0, 1, 3], [1, 0, 1, 3], [0, 3, 2, 1]] },
+  { id: "four", label: "Quatre cases", slots: [[0, 0, 1, 2], [1, 0, 1, 2], [0, 2, 1, 2], [1, 2, 1, 2]] },
+];
+export function templateOf(ws: Widget[] | null | undefined): LayoutTemplate | null {
+  if (!ws) return LAYOUTS[0];
+  const key = (r: number[]) => r.join(",");
+  const have = ws.map((w) => key([w.x, w.y, w.w, w.h])).sort().join("|");
+  return LAYOUTS.find((t) => t.slots.map(key).sort().join("|") === have) ?? null;
+}
+
+// Hauteur des rangées : un bandeau fin en bas seulement si la dernière rangée ne contient que des bandeaux
+// (même règle que drawWidgets() sur l'objet), sinon 4 rangées égales
+export function rowFractions(ws: { y: number; h: number }[]): number[] {
+  const strip = ws.some((w) => w.y === 3 && w.h === 1);
+  const other = ws.some((w) => !(w.y === 3 && w.h === 1) && w.y + w.h > 3);
+  return strip && !other ? [0.25, 0.3, 0.3, 0.15] : [0.25, 0.25, 0.25, 0.25];
+}
+// Format d'une case, comme sur l'objet (fmtOf) : bandeau, petit, large, haut, grand
+export type WidgetFormat = "strip" | "small" | "wide" | "tall" | "large";
+export function formatOf(w: { y: number; w: number; h: number }, rows: number[]): WidgetFormat {
+  const frac = rows.slice(w.y, w.y + w.h).reduce((a, b) => a + b, 0);
+  if (frac < 0.212) return "strip";
+  if (frac < 0.354) return w.w === 2 ? "wide" : "small";
+  return w.w === 2 ? "large" : "tall";
+}
 
 export const PRESET_CITIES: City[] = [
   ["Paris", 48.8566, 2.3522, "Europe/Paris"],

@@ -163,7 +163,7 @@ class Widget(BaseModel):
     x: int = Field(ge=0, le=GRID_COLS - 1)
     y: int = Field(ge=0, le=GRID_ROWS - 1)
     w: int = Field(ge=1, le=GRID_COLS)
-    h: int = Field(ge=1, le=3)  # 3 lignes : seulement pour le widget « transit »
+    h: int = Field(ge=1, le=GRID_ROWS)  # chaque widget s'adapte à la taille de sa case
     settings: dict[str, Any] = Field(default_factory=dict)
 
 
@@ -274,8 +274,6 @@ class Profile(BaseModel):
             if w.id in ids:
                 raise ValueError("Duplicate widget id")
             ids.add(w.id)
-            if w.h > 2 and w.type != "transit":
-                raise ValueError(f"Widget {w.id} is too tall")
             if w.x + w.w > GRID_COLS or w.y + w.h > GRID_ROWS:
                 raise ValueError(f"Widget {w.id} is out of the screen")
             for cx in range(w.x, w.x + w.w):
@@ -337,7 +335,9 @@ class ClockOptions(BaseModel):
     show_weather: bool = False              # température du moment (le style « chevet » l'affiche toujours)
     show_alarm: bool = True                 # prochain réveil
     ticks: Literal["all", "hours", "none"] = "all"     # graduations du cadran à aiguilles
+    numerals: Literal["none", "quarters", "all"] = "none"  # chiffres du cadran : aucun, 12·3·6·9, tous
     digits: Literal["segments", "thin"] = "segments"  # chiffres de l'horloge numérique : épais ou fins
+    leading_zero: bool = True               # « 07:05 » ou « 7:05 »
 
 
 class ScreenSchedule(BaseModel):
@@ -377,7 +377,7 @@ class Device(BaseDocument):
     work_start: str = Field(default="17:00", pattern=r"^([01]\d|2[0-3]):[0-5]\d$")
     work_end: str = Field(default="20:00", pattern=r"^([01]\d|2[0-3]):[0-5]\d$")
     display_mode: Literal["transport", "clock"] = "transport"
-    clock_style: Literal["digital", "analog", "words", "alarm"] = "digital"
+    clock_style: Literal["digital", "analog", "words", "grid", "calendar", "alarm"] = "digital"
     battery_display: Literal["always", "low", "never"] = "always"
     clock_options: ClockOptions = Field(default_factory=ClockOptions)
     transport_dark: bool = False  # fond noir en mode Transport
@@ -416,7 +416,7 @@ class DeviceUpdate(BaseModel):
     work_start: Optional[str] = Field(default=None, pattern=r"^([01]\d|2[0-3]):[0-5]\d$")
     work_end: Optional[str] = Field(default=None, pattern=r"^([01]\d|2[0-3]):[0-5]\d$")
     display_mode: Optional[Literal["transport", "clock"]] = None
-    clock_style: Optional[Literal["digital", "analog", "words", "alarm"]] = None
+    clock_style: Optional[Literal["digital", "analog", "words", "grid", "calendar", "alarm"]] = None
     battery_display: Optional[Literal["always", "low", "never"]] = None
     clock_options: Optional[ClockOptions] = None
     transport_dark: Optional[bool] = None
@@ -446,7 +446,7 @@ class StatusIn(BaseModel):
 
 class ModeIn(BaseModel):
     display_mode: Literal["transport", "clock"]
-    clock_style: Optional[Literal["digital", "analog", "words", "alarm"]] = None
+    clock_style: Optional[Literal["digital", "analog", "words", "grid", "calendar", "alarm"]] = None
 
 
 class MemberIn(BaseModel):
@@ -458,7 +458,7 @@ class SyncIn(BaseModel):
     battery_level: Optional[int] = Field(default=None, ge=0, le=100)
     wifi_ok: bool = True
     display_mode: Optional[Literal["transport", "clock"]] = None
-    clock_style: Optional[Literal["digital", "analog", "words", "alarm"]] = None
+    clock_style: Optional[Literal["digital", "analog", "words", "grid", "calendar", "alarm"]] = None
 
 
 # ---------------------------------------------------------------- helpers
@@ -1379,7 +1379,8 @@ async def widget_data(w: Widget, p: Profile, view: dict, now: datetime, station_
     if w.type == "transit":
         allx = view.get("transit") or []
         entries = allx[: profile_shown_count(p)] if p.transport_count else visible_entries(allx)
-        n = max(1, min(int(s.get("count", 3)), len(entries) or 1, w.h))
+        cap = 3 if w.h >= 3 else (2 if w.h == 2 or w.w == 2 else 1)  # autant de transports que la case peut en montrer
+        n = max(1, min(int(s.get("count", 3)), len(entries) or 1, cap))
         out = []
         for e in entries[:n]:
             e = dict(e)

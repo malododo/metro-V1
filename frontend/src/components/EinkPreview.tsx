@@ -4,7 +4,7 @@ import { Text, View } from "react-native";
 
 import { batteryShown, DashboardView, Line, weatherIcon } from "@/src/api";
 import { clockData, EinkBattery, EinkClockScreen } from "@/src/components/EinkClock";
-import { EditorProps, EinkGrid } from "@/src/components/EinkGrid";
+import { EinkGrid } from "@/src/components/EinkGrid";
 import { LineBadge } from "@/src/components/ui";
 import { EinkInvert, fonts, makeStyles, useTheme } from "@/src/theme";
 
@@ -12,7 +12,7 @@ type Props = {
   view?: DashboardView;
   fallback: { station?: string; line?: Line | null; direction?: string | null };
   unavailableStatus?: string; // when set, renders the "— min" unavailable layout
-  editor?: Omit<EditorProps, "scale">;
+  editor?: { selected?: string | null }; // page « Disposition » : numéros des cases, case choisie en évidence
   frameRef?: React.Ref<any>;
 };
 
@@ -83,7 +83,7 @@ export function EinkPreview({ view, fallback, unavailableStatus, editor, frameRe
           <Text style={s.nightWake}>Reprise à {view.night.wake}</Text>
         </View>
       ) : gridMode ? (
-        <EinkGrid view={view} editor={editor ? { ...editor, scale: k } : undefined} width={DESIGN_W} height={DESIGN_H} />
+        <EinkGrid view={view} numbered={!!editor} selected={editor?.selected} width={DESIGN_W} height={DESIGN_H} />
       ) : (
       <>
       <View style={s.route}>

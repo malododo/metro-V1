@@ -59,7 +59,7 @@ W = lambda i, t, x, y, w=1, h=1, **st: {"id": i, "type": t, "x": x, "y": y, "w":
     ("bad_scope", [W("al", "alerts", 0, 0, scope="city")]),
     ("text_121", [W("t", "text", 0, 0, text="x" * 121)]),
     ("bad_type", [W("t", "foo", 0, 0)]),
-    ("h3", [W("t", "next", 0, 0, 1, 3)]),
+    ("h5", [W("t", "next", 0, 0, 1, 5)]),
     ("bad_lat", [W("w", "weather", 0, 0, lat=120, lon=0)]),
 ])
 def test_invalid_layouts_422(s, dev, name, widgets):
