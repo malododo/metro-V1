@@ -3,7 +3,7 @@ import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
 
 import { CLOCK_STYLES, DAY_LETTERS } from "@/src/api";
-import { Group, Row, SubPage, ToggleRow, useGrouped } from "@/src/components/IosList";
+import { Group, Row, SubPage, TINT, ToggleRow, useGrouped } from "@/src/components/IosList";
 import { QuietHoursSheet } from "@/src/components/QuietHoursSheet";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
 import { useMetro } from "@/src/useMetro";
@@ -28,9 +28,9 @@ export default function PlanningSettings() {
 
   return (
     <SubPage title="Écran selon l’heure" testID="settings-planning">
-      <Group footer={footer}>
-        <ToggleRow label="Changer d’écran tout seul" value={sc.enabled} onChange={(v) => m.setSchedule({ ...sc, enabled: v })} testID="schedule-toggle" />
-        {sc.enabled ? <Row testID="schedule-hours-row" label="Transport de" value={`${sc.start} – ${sc.end}`} onPress={() => setOpen(true)} /> : null}
+      <Group title="Planning" footer={footer}>
+        <ToggleRow icon="calendar-clock" tint={TINT.teal} label="Changer d’écran tout seul" value={sc.enabled} onChange={(v) => m.setSchedule({ ...sc, enabled: v })} testID="schedule-toggle" />
+        {sc.enabled ? <Row testID="schedule-hours-row" icon="train-front" tint={TINT.blue} label="Transport de" value={`${sc.start} – ${sc.end}`} onPress={() => setOpen(true)} /> : null}
         {sc.enabled ? (
           <View style={s.days}>
             {DAY_LETTERS.map((l, d) => {

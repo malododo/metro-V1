@@ -2,7 +2,7 @@
 // et comment l'objet l'affiche le jour venu (au réveil, toute la journée, ou jamais).
 import Lucide from "@react-native-vector-icons/lucide";
 import { useEffect, useMemo, useState } from "react";
-import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { Linking, Pressable, Text, TextInput, View } from "react-native";
 
 import { Birthday, BirthdayDisplay } from "@/src/api";
 import {
@@ -12,14 +12,14 @@ import {
   dateLabel,
   DAYS_IN_MONTH,
   daysUntil,
-  MONTHS_SHORT,
+  MONTHS,
   newBirthdayId,
   nextOccurrence,
   scheduleBirthdays,
   sortByNext,
   whenLabel,
 } from "@/src/birthdays";
-import { CheckRow, Group, Row, SubPage, TINT, ToggleRow, useGrouped } from "@/src/components/IosList";
+import { Group, MenuRow, Row, SubPage, TINT, ToggleRow, useGrouped } from "@/src/components/IosList";
 import { Initials, Sheet } from "@/src/components/Sheet";
 import { PrimaryButton } from "@/src/components/ui";
 import { askNotifications } from "@/src/notify";
@@ -61,7 +61,11 @@ export default function BirthdaysSettings() {
   const openImport = async () => {
     setImportMsg(null);
     const found = await contactBirthdays();
-    if (found == null) return setImportMsg("Accès aux contacts refusé : autorisez-le dans les réglages du téléphone.");
+    if (found === "denied") {
+      setImportMsg("Accès aux contacts refusé : autorisez-le dans les réglages du téléphone (Autorisations › Contacts).");
+      return Linking.openSettings().catch(() => undefined);
+    }
+    if (found === "error") return setImportMsg("Le téléphone n’a pas pu lire vos contacts. Réessayez dans un instant.");
     const have = new Set((m.device?.birthdays ?? []).map((b) => `${b.name.toLowerCase()}|${b.day}|${b.month}`));
     const fresh = found.filter((c) => !have.has(`${c.name.toLowerCase()}|${c.day}|${c.month}`));
     if (!fresh.length) return setImportMsg(found.length ? "Tous les anniversaires de vos contacts sont déjà là." : "Aucun contact n’a de date d’anniversaire.");
@@ -129,13 +133,16 @@ export default function BirthdaysSettings() {
         <Row testID="birthday-import" icon="contact" tint={TINT.gray} label="Importer depuis les contacts" chevron={false} onPress={openImport} />
       </Group>
 
-      <Group title="Sur l’écran, le jour venu" footer="Un rendez-vous de l’agenda peut aussi s’y écrire : l’anniversaire passe avant.">
-        {DISPLAY.map((d) => (
-          <CheckRow key={d.v} testID={`birthday-display-${d.v}`} label={d.label} sub={d.sub} selected={(m.device?.birthday_display ?? "wake") === d.v} onPress={() => m.patchDevice({ birthday_display: d.v }, { birthday_display: d.v })} />
-        ))}
-      </Group>
-
-      <Group footer="Les rappels sont programmés sur ce téléphone : chaque personne qui partage l’objet choisit les siens.">
+      <Group title="Le jour venu" footer="Sur l’écran, l’anniversaire passe avant un rendez-vous de l’agenda. Les rappels sont programmés sur ce téléphone : chaque personne qui partage l’objet choisit les siens.">
+        <MenuRow
+          testID="birthday-display"
+          icon="monitor"
+          tint={TINT.blue}
+          label="Sur l’écran"
+          value={m.device?.birthday_display ?? "wake"}
+          options={DISPLAY.map((d) => ({ value: d.v, label: d.label, sub: d.sub }))}
+          onChange={(v) => m.patchDevice({ birthday_display: v }, { birthday_display: v })}
+        />
         <ToggleRow
           icon="bell"
           tint={TINT.red}
@@ -173,6 +180,7 @@ function BirthdaySheet({ value, existing, onClose, onSave, onDelete }: { value: 
   useEffect(() => setB(value), [value]);
   if (!b) return null;
   const maxDay = DAYS_IN_MONTH[b.month - 1];
+  const setMonth = (mo: number) => setB({ ...b, month: mo, day: Math.min(b.day, DAYS_IN_MONTH[mo - 1]) });
   const day = Math.min(b.day, maxDay);
   const yearOk = !b.year || (b.year >= 1900 && b.year <= new Date().getFullYear());
   const ok = b.name.trim().length > 0 && yearOk;
@@ -188,13 +196,19 @@ function BirthdaySheet({ value, existing, onClose, onSave, onDelete }: { value: 
           autoFocus={!existing}
           style={[s.input, { backgroundColor: g.page }]}
         />
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
-          {MONTHS_SHORT.map((mo, i) => (
-            <Pressable key={mo} testID={`birthday-month-${i + 1}`} onPress={() => setB({ ...b, month: i + 1, day: Math.min(b.day, DAYS_IN_MONTH[i]) })} style={[s.chip, { backgroundColor: g.page }, b.month === i + 1 && { backgroundColor: colors.brandPrimary }]}>
-              <Text style={[s.chipText, b.month === i + 1 && { color: colors.onBrandPrimary, fontFamily: fonts.semibold }]}>{mo}</Text>
+        <View style={s.monthHead}>
+          <Text style={s.monthTitle} testID="birthday-month">
+            {MONTHS[b.month - 1]}
+          </Text>
+          <View style={{ flexDirection: "row", gap: 18 }}>
+            <Pressable testID="birthday-month-prev" hitSlop={10} onPress={() => setMonth(b.month === 1 ? 12 : b.month - 1)}>
+              <Lucide name="chevron-left" size={22} color={colors.brandPrimary} />
             </Pressable>
-          ))}
-        </ScrollView>
+            <Pressable testID="birthday-month-next" hitSlop={10} onPress={() => setMonth(b.month === 12 ? 1 : b.month + 1)}>
+              <Lucide name="chevron-right" size={22} color={colors.brandPrimary} />
+            </Pressable>
+          </View>
+        </View>
         <View style={s.days}>
           {Array.from({ length: maxDay }, (_, i) => i + 1).map((d) => (
             <Pressable key={d} testID={`birthday-day-${d}`} onPress={() => setB({ ...b, day: d })} style={s.dayCell}>
@@ -278,11 +292,11 @@ const useStyles = makeStyles((c) => ({
   sub: { fontFamily: fonts.regular, fontSize: 13, color: c.muted },
   when: { fontFamily: fonts.regular, fontSize: 15, color: c.muted },
   input: { minHeight: 48, borderRadius: 12, paddingHorizontal: 14, fontFamily: fonts.regular, fontSize: 17, color: c.onSurface },
-  chip: { height: 36, paddingHorizontal: 14, borderRadius: 18, alignItems: "center", justifyContent: "center" },
-  chipText: { fontFamily: fonts.regular, fontSize: 15, color: c.onSurface },
+  monthHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 4 },
+  monthTitle: { fontFamily: fonts.semibold, fontSize: 17, color: c.onSurface, textTransform: "capitalize" },
   days: { flexDirection: "row", flexWrap: "wrap" },
   dayCell: { width: `${100 / 7}%`, height: 44, alignItems: "center", justifyContent: "center" },
-  dayDot: { width: 38, height: 38, borderRadius: 19, alignItems: "center", justifyContent: "center" },
+  dayDot: { width: 38, height: 38, borderRadius: 19, overflow: "hidden", alignItems: "center", justifyContent: "center" },
   dayText: { fontFamily: fonts.regular, fontSize: 17, color: c.onSurface },
   importCard: { borderRadius: 14, overflow: "hidden" },
 }));

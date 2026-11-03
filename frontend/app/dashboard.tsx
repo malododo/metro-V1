@@ -1,61 +1,45 @@
-// Accueil : l'aperçu de l'écran, le mode, puis des réglages rangés comme dans Réglages d'iPhone (une page par sujet).
+// Accueil : le nom de l'écran (balayez l'aperçu pour passer d'un écran à l'autre), l'aperçu, le mode,
+// puis les réglages rangés par thème, comme dans Réglages d'iPhone.
 import Lucide from "@react-native-vector-icons/lucide";
+import { useQuery } from "@tanstack/react-query";
 import * as Sharing from "expo-sharing";
 import { useRouter } from "expo-router";
-import { useEffect, useRef, useState } from "react";
-import { Platform, Pressable, RefreshControl, ScrollView, Text, View } from "react-native";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Animated, PanResponder, Platform, Pressable, RefreshControl, ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { captureRef } from "react-native-view-shot";
 
-import { alertLabels, CLOCK_STYLES, DashboardView, DisplayMode } from "@/src/api";
-import type { ScreenCorners } from "@/src/api";
 import { hm } from "@/src/agenda";
+import { alertLabels, api, CLOCK_STYLES, DashboardView, DisplayMode, switchDevice, useMyDevices } from "@/src/api";
+import type { ScreenCorners } from "@/src/api";
 import { daysUntil, sortByNext, whenLabel } from "@/src/birthdays";
 import { EinkPreview } from "@/src/components/EinkPreview";
-import { Group, Row, TINT, useGrouped } from "@/src/components/IosList";
+import { Group, PopMenu, Row, TINT, useGrouped } from "@/src/components/IosList";
 import { DemoLabel, PrimaryButton, Segmented } from "@/src/components/ui";
+import { replaceScheduled } from "@/src/notify";
 import { storage } from "@/src/utils/storage";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
 import { useMetro } from "@/src/useMetro";
+import { usePlace } from "@/src/usePlace";
 import { useAgenda } from "@/src/usePhone";
 
 type UiState = "ok" | "no_metro" | "offline" | "nowifi" | "network";
 
-const RECOVERY: Record<Exclude<UiState, "ok">, { icon: any; title: string; desc: string; status: string }> = {
-  no_metro: {
-    icon: "train-front",
-    title: "Aucun départ trouvé",
-    desc: "Aucun départ dans cette direction.\nRéessayez dans un moment.",
-    status: "Aucune information de départ",
-  },
-  offline: {
-    icon: "monitor-off",
-    title: "Écran hors ligne",
-    desc: "Impossible de joindre votre écran.\nVérifiez qu’il est allumé et à proximité.",
-    status: "Aperçu en pause · Écran hors ligne",
-  },
-  nowifi: {
-    icon: "wifi-off",
-    title: "Pas de Wi‑Fi",
-    desc: "Votre écran n’est pas connecté au Wi‑Fi.\nVérifiez votre réseau, puis réessayez.",
-    status: "Aperçu en pause · Pas de Wi‑Fi",
-  },
-  network: {
-    icon: "wifi-off",
-    title: "Pas de connexion",
-    desc: "Votre téléphone est hors ligne.\nVérifiez votre connexion, puis réessayez.",
-    status: "Aperçu indisponible · Hors connexion",
-  },
+const RECOVERY: Record<Exclude<UiState, "ok">, { title: string; desc: string; status: string }> = {
+  no_metro: { title: "Aucun départ trouvé", desc: "Aucun départ dans cette direction.\nRéessayez dans un moment.", status: "Aucune information de départ" },
+  offline: { title: "Écran hors ligne", desc: "Impossible de joindre votre écran.\nVérifiez qu’il est allumé et à proximité.", status: "Aperçu en pause · Écran hors ligne" },
+  nowifi: { title: "Pas de Wi‑Fi", desc: "Votre écran n’est pas connecté au Wi‑Fi.\nVérifiez votre réseau, puis réessayez.", status: "Aperçu en pause · Pas de Wi‑Fi" },
+  network: { title: "Pas de connexion", desc: "Votre téléphone est hors ligne.\nVérifiez votre connexion, puis réessayez.", status: "Aperçu indisponible · Hors connexion" },
 };
 
 function ago(iso: string | null) {
   if (!iso) return "Jamais connecté";
   const m = Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 60000));
-  if (m < 1) return "Mis à jour à l’instant";
-  if (m < 60) return `Mis à jour il y a ${m} min`;
+  if (m < 1) return "à l’instant";
+  if (m < 60) return `il y a ${m} min`;
   const h = Math.floor(m / 60);
-  if (h < 24) return `Mis à jour il y a ${h} h`;
-  return `Mis à jour il y a ${Math.floor(h / 24)} j`;
+  if (h < 24) return `il y a ${h} h`;
+  return `il y a ${Math.floor(h / 24)} j`;
 }
 
 export default function Dashboard() {
@@ -68,8 +52,14 @@ export default function Dashboard() {
   const { device, profile, v, dash } = m;
   const [refreshing, setRefreshing] = useState(false);
   const previewRef = useRef<any>(null);
+  const titleRef = useRef<View>(null);
+  const [titleMenu, setTitleMenu] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
   const [shareMsg, setShareMsg] = useState<string | null>(null);
   const [seenAlerts, setSeenAlerts] = useState<string[] | null>(null);
+  const [remindAt, setRemindAt] = useState<string | null>(null);
+  const { data: screens = [] } = useMyDevices();
+  const cur = screens.findIndex((x) => x.id === device?.device_id);
+  const screenName = screens[cur]?.name ?? "Mon écran";
 
   useEffect(() => {
     storage.getItem("seen_alerts", "[]").then((x) => {
@@ -86,6 +76,30 @@ export default function Dashboard() {
     storage.setItem("seen_alerts", JSON.stringify(next));
   };
   const newAlert = seenAlerts ? v?.alerts?.find((a) => !seenAlerts.includes(a.id)) : undefined;
+
+  // Balayer l'aperçu : écran suivant / précédent (comme les pages de l'écran d'accueil d'iPhone)
+  const slide = useRef(new Animated.Value(0)).current;
+  const go = async (dir: number) => {
+    if (screens.length < 2 || cur < 0) return;
+    const next = screens[(cur + dir + screens.length) % screens.length];
+    Animated.timing(slide, { toValue: -dir * 40, duration: 120, useNativeDriver: true }).start(async () => {
+      slide.setValue(dir * 40);
+      await switchDevice(next.id);
+      Animated.spring(slide, { toValue: 0, useNativeDriver: true, speed: 20, bounciness: 4 }).start();
+    });
+  };
+  const pan = useMemo(
+    () =>
+      PanResponder.create({
+        onMoveShouldSetPanResponder: (_e, gs) => screens.length > 1 && Math.abs(gs.dx) > 18 && Math.abs(gs.dx) > Math.abs(gs.dy) * 1.6,
+        onPanResponderRelease: (_e, gs) => {
+          if (gs.dx < -50) go(1);
+          else if (gs.dx > 50) go(-1);
+        },
+      }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [screens.length, cur],
+  );
 
   const sharePreview = async () => {
     setShareMsg(null);
@@ -116,8 +130,31 @@ export default function Dashboard() {
     setRefreshing(false);
   };
 
-  // Valeurs résumées à droite de chaque ligne
+  // « Partez » seulement à la maison ; « Rentrer » seulement au travail (trajet retour réglé dans Réglages › Trajets)
+  const work = device?.profiles.work;
+  const place = usePlace(profile?.address ?? profile?.station, work?.address ?? work?.station);
+  const hour = new Date().getHours();
   const toggles = profile?.toggles;
+  const leaveIn = v?.leave_in_minutes;
+  const showLeave =
+    state === "ok" && !!v && !!toggles?.walking && leaveIn != null && leaveIn <= 10 && v.screen_on && (place === "home" || (place === "unknown" && hour >= 5 && hour < 10));
+  const workDash = useQuery({
+    queryKey: ["dashboard", device?.device_id, "work"],
+    enabled: !!device && place === "work" && !!work?.station,
+    queryFn: () => api<DashboardView>(`/dashboard/${device!.device_id}?profile=work`),
+    refetchInterval: 60000,
+  });
+  const back = place === "work" ? workDash.data : undefined;
+  const remind = async () => {
+    if (!v || leaveIn == null) return;
+    const at = new Date(Date.now() + Math.max(0, leaveIn - 0.25) * 60000);
+    await replaceScheduled("leave-", [
+      { id: "leave-now", title: "C’est l’heure de partir", body: `${v.line?.code ? `${v.line.code} · ` : ""}${v.station ?? ""} · départ à ${v.next_time}`, date: at, channel: "traffic" },
+    ]);
+    setRemindAt(hm(at.getTime()));
+  };
+
+  // Valeurs résumées à droite de chaque ligne
   const transportValue = m.custom ? "Sur mesure" : `${m.count} transport${m.count > 1 ? "s" : ""}`;
   const clockValue = CLOCK_STYLES.find((c) => c.style === m.clockStyle)?.label ?? "";
   const scheduleValue = m.schedule.enabled ? `${m.schedule.start}–${m.schedule.end}` : "Non";
@@ -128,6 +165,7 @@ export default function Dashboard() {
   const sleepValue = v?.away ? "En voyage" : pausedLeft != null ? `Pause ${pausedLeft} min` : toggles?.screen === false ? "Écran éteint" : "Non";
   const d = v?.device;
   const battery = v?.device.paired ? v.battery : undefined;
+  const RING: Record<string, string> = { bips: "Bips", carillon: "Carillon", oiseaux: "Oiseaux", montee: "Montée", quai: "Quai", pulsation: "Pulsation" };
 
   // Agenda et anniversaires : le prochain, en une ligne
   const agenda = useAgenda();
@@ -145,22 +183,52 @@ export default function Dashboard() {
   return (
     <View style={[s.screen, { backgroundColor: g.page, paddingTop: insets.top }]} testID="dashboard-screen">
       <View style={s.header}>
-        <Segmented
-          testID="profile-switch"
-          value={m.profileKey}
-          onChange={m.switchProfile}
-          options={[
-            { value: "home", label: "Domicile" },
-            { value: "work", label: "Travail" },
-          ]}
-        />
+        <Pressable
+          testID="screen-title"
+          ref={titleRef}
+          collapsable={false}
+          onPress={() => titleRef.current?.measureInWindow((x: number, y: number, w: number, h: number) => setTitleMenu({ x, y, w: 264, h }))}
+          style={s.titleBtn}
+          hitSlop={6}
+        >
+          <Text style={s.title} numberOfLines={1}>
+            {screenName}
+          </Text>
+          <Lucide name="chevron-down" size={22} color={colors.muted} />
+        </Pressable>
+        <Pressable testID="open-settings" onPress={() => router.push("/settings")} hitSlop={10} style={[s.gear, { backgroundColor: g.card }]}>
+          <Lucide name="settings" size={20} color={colors.onSurface} />
+        </Pressable>
       </View>
+      <PopMenu
+        anchor={titleMenu}
+        testID="screens-menu"
+        value={device?.device_id}
+        options={[...screens.map((x) => ({ value: x.id, label: x.name, sub: `Code ${x.id}` })), { value: "__add", label: "Ajouter un écran", icon: "plus" }]}
+        onClose={() => setTitleMenu(null)}
+        onSelect={(id) => {
+          setTitleMenu(null);
+          if (id === "__add") router.push("/reglages/objets");
+          else if (id !== device?.device_id) switchDevice(String(id));
+        }}
+      />
+
       <ScrollView
         contentContainerStyle={[s.content, { paddingBottom: insets.bottom + 32 }]}
         showsVerticalScrollIndicator={false}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.muted} />}
         testID="dashboard-scroll"
       >
+        {away ? (
+          <Pressable style={[s.banner, { backgroundColor: TINT.teal }]} testID="away-banner" onPress={() => router.push("/reglages/veille")}>
+            <Lucide name="plane" size={20} color="#FFFFFF" />
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text style={s.bannerTitle}>Bon voyage</Text>
+              <Text style={s.bannerSub}>{away.text}. L’écran se rallume tout seul.</Text>
+            </View>
+          </Pressable>
+        ) : null}
+
         {newAlert ? (
           <View style={s.trafficBanner} testID="new-traffic-alert-banner">
             <Lucide name="triangle-alert" size={20} color={colors.onWarning} />
@@ -180,49 +248,69 @@ export default function Dashboard() {
           </View>
         ) : null}
 
-        {away ? (
-          <Pressable style={[s.banner, { backgroundColor: TINT.teal }]} testID="away-banner" onPress={() => router.push("/reglages/veille")}>
-            <Lucide name="plane" size={20} color="#FFFFFF" />
-            <View style={{ flex: 1, gap: 2 }}>
-              <Text style={s.bannerTitle}>Bon voyage</Text>
-              <Text style={s.bannerSub}>{away.text}. L’écran se rallume tout seul.</Text>
-            </View>
-          </Pressable>
-        ) : null}
-
         {battery?.low && battery.level != null ? (
-          <View style={[s.trafficBanner, { alignItems: "center" }]} testID="low-battery-banner">
+          <Pressable style={[s.trafficBanner, { alignItems: "center" }]} testID="low-battery-banner" onPress={() => router.push("/reglages/batterie")}>
             <Lucide name="battery-low" size={20} color={colors.onWarning} />
             <View style={{ flex: 1, gap: 2 }}>
               <Text style={s.bannerTitle}>Batterie à {battery.level} %</Text>
               <Text style={s.bannerSub}>Rechargez l’objet bientôt. Il espace déjà ses mises à jour pour tenir.</Text>
             </View>
+          </Pressable>
+        ) : null}
+
+        {showLeave && v ? (
+          <View style={[s.banner, { backgroundColor: colors.brandPrimary }]} testID="leave-now-banner">
+            <Lucide name="footprints" size={20} color={colors.onBrandPrimary} />
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text style={s.bannerTitle}>{leaveIn! <= 0 ? "Partez maintenant" : `Partir dans ${leaveIn} min`}</Text>
+              <Text style={s.bannerSub}>
+                {v.line?.code ? `${v.line.code} · ` : ""}départ à {v.next_time} · {v.walk.minutes} min à pied
+              </Text>
+            </View>
+            {leaveIn! > 0 ? (
+              <Pressable testID="leave-remind" onPress={remindAt ? undefined : remind} style={s.bannerBtn} hitSlop={6}>
+                <Lucide name={remindAt ? "bell-ring" : "bell"} size={15} color={colors.brandPrimary} />
+                <Text style={[s.bannerBtnText, { color: colors.brandPrimary }]}>{remindAt ? remindAt : "Me prévenir"}</Text>
+              </Pressable>
+            ) : null}
           </View>
         ) : null}
 
-        {state === "ok" && v && toggles?.walking && v.leave_in_minutes != null && v.leave_in_minutes <= 2 ? (
-          <View style={s.banner} testID="leave-now-banner">
-            <Lucide name="footprints" size={20} color={colors.onBrandPrimary} />
+        {back && back.next_minutes != null ? (
+          <View style={[s.banner, { backgroundColor: TINT.indigo }]} testID="go-home-card">
+            <Lucide name="house" size={20} color="#FFFFFF" />
             <View style={{ flex: 1, gap: 2 }}>
-              <Text style={s.bannerTitle}>{v.leave_in_minutes === 0 ? "Partez maintenant" : `Partir dans ${v.leave_in_minutes} min`}</Text>
+              <Text style={s.bannerTitle}>
+                Rentrer · {back.line?.code ? `${back.line.code} ` : ""}dans {back.next_minutes} min
+              </Text>
               <Text style={s.bannerSub}>
-                Départ à {v.next_time} · {v.walk.minutes} min à pied
+                {back.station} · départ à {back.next_time}
+                {back.leave_in_minutes != null ? ` · ${back.leave_in_minutes <= 0 ? "partez maintenant" : `partir dans ${back.leave_in_minutes} min`}` : ""}
               </Text>
             </View>
           </View>
         ) : null}
 
-        <EinkPreview
-          frameRef={previewRef}
-          view={v}
-          fallback={{ station: profile?.station?.name, line: profile?.line, direction: profile?.both_directions ? null : profile?.direction }}
-          unavailableStatus={rec?.status}
-        />
+        <Animated.View {...pan.panHandlers} style={{ transform: [{ translateX: slide }] }}>
+          <EinkPreview
+            frameRef={previewRef}
+            view={v}
+            fallback={{ station: profile?.station?.name, line: profile?.line, direction: profile?.both_directions ? null : profile?.direction }}
+            unavailableStatus={rec?.status}
+          />
+        </Animated.View>
+        {screens.length > 1 ? (
+          <View style={s.dots}>
+            {screens.map((x, i) => (
+              <View key={x.id} style={[s.dot, { backgroundColor: i === cur ? colors.onSurface : colors.border }]} />
+            ))}
+          </View>
+        ) : null}
 
         <View style={s.tipRow}>
           <View style={s.tip}>
             <Text style={s.tipText} numberOfLines={1} testID="dashboard-tip">
-              {v?.skipped && toggles?.walking && v.screen_on ? `${v.skipped} · trop tard, prochain à ${v.next_time}` : "Tirer pour actualiser"}
+              {screens.length > 1 ? "Balayez l’aperçu pour changer d’écran" : "Tirer pour actualiser"}
             </Text>
             {v?.demo ? <DemoLabel /> : null}
           </View>
@@ -258,30 +346,23 @@ export default function Dashboard() {
             icon="rectangle-horizontal"
             tint={TINT.gray}
             label="Affichage"
-            value={{ none: "Coins droits", soft: "Coins arrondis", round: "Très arrondis" }[(m.device?.screen_corners ?? "soft") as ScreenCorners]}
+            value={{ none: "Coins droits", soft: "Coins arrondis", round: "Très arrondis" }[(device?.screen_corners ?? "soft") as ScreenCorners]}
             onPress={() => router.push("/reglages/ecran")}
           />
         </Group>
 
-        <Group>
-          <Row
-            testID="row-agenda"
-            icon="calendar-days"
-            tint={TINT.pink}
-            label="Agenda"
-            sub={agendaSub}
-            value={agenda.data?.linked ? undefined : "Relier"}
-            onPress={() => router.push("/reglages/agenda")}
-          />
+        <Group title="Au quotidien">
+          <Row testID="row-agenda" icon="calendar-days" tint={TINT.pink} label="Agenda" sub={agendaSub} value={agenda.data?.linked ? undefined : "Relier"} onPress={() => router.push("/reglages/agenda")} />
           <Row testID="row-birthdays" icon="cake" tint={TINT.purple} label="Anniversaires" value={bdayValue} onPress={() => router.push("/reglages/anniversaires")} />
+          <Row testID="row-message" icon="message-square" tint={TINT.green} label="Messages" value={msg?.text ? msg.text : "Aucun"} onPress={() => router.push("/reglages/message")} />
         </Group>
 
-        <Group>
+        <Group title="Réveil et son">
           <Row testID="row-alarms" icon="alarm-clock" tint={TINT.red} label="Réveils" value={alarmValue} onPress={() => router.push("/reglages/reveils")} />
-          <Row testID="row-message" icon="message-square" tint={TINT.green} label="Message" value={msg?.text ? msg.text : "Aucun"} onPress={() => router.push("/reglages/message")} />
+          <Row testID="row-sound" icon="volume-2" tint={TINT.orange} label="Son" value={RING[device?.sound?.ringtone ?? "bips"]} onPress={() => router.push("/reglages/son")} />
         </Group>
 
-        <Group>
+        <Group title="Maison">
           <Row testID="journey-settings-row" icon="map-pin" tint={TINT.teal} label="Trajet" value={profile?.station?.name ?? "À choisir"} onPress={m.editJourney} />
           <Row testID="row-sleep" icon="moon" tint={TINT.indigo} label="Veille" value={sleepValue} onPress={() => router.push("/reglages/veille")} />
         </Group>
@@ -301,15 +382,16 @@ export default function Dashboard() {
           </Group>
         ) : null}
 
-        <Group>
+        <Group title="Objet">
           <Row
             testID="device-status-card"
-            icon={!d?.paired ? "monitor" : d?.wifi_ok === false || state === "offline" ? "wifi-off" : "wifi"}
-            tint={TINT.gray}
-            label={!d?.paired ? "Objet non relié" : state === "offline" ? "Objet hors ligne" : d?.wifi_ok === false ? "Wi‑Fi déconnecté" : "Objet"}
-            sub={!d?.paired ? `Code ${device?.device_id ?? "—"} · touchez pour le relier` : `${ago(d?.last_seen ?? null)}${d?.battery_level != null ? ` · ${batteryNote(v, state === "offline" || state === "nowifi")}` : ""}`}
+            icon={!d?.paired ? "monitor" : d?.wifi_ok === false || state === "offline" ? "wifi-off" : "monitor-check"}
+            tint={d?.paired && state !== "offline" ? TINT.green : TINT.gray}
+            label={!d?.paired ? "Pas encore relié" : state === "offline" ? "Hors ligne" : d?.wifi_ok === false ? "Wi‑Fi déconnecté" : "Connecté"}
+            sub={!d?.paired ? `Code ${device?.device_id ?? "—"} · programme, QR code, mise à jour` : `Mis à jour ${ago(d?.last_seen ?? null)}`}
             value={d?.paired && d.battery_level != null ? `${d.battery_level} %` : undefined}
-            onPress={() => router.push("/settings")}
+            badge={device?.firmware_latest != null && (device.firmware_version ?? 0) < device.firmware_latest && !device.firmware_update ? 1 : undefined}
+            onPress={() => router.push("/reglages/objet")}
           />
         </Group>
       </ScrollView>
@@ -317,29 +399,25 @@ export default function Dashboard() {
   );
 }
 
-// « ≈ 9 jours d'autonomie », « En charge », « À recharger »…
-function batteryNote(view: DashboardView | undefined, stale: boolean) {
-  const level = view?.device.battery_level;
-  const e = view?.battery?.estimate;
-  if (stale) return "Dernier niveau connu";
-  if (e?.charging) return "En charge";
-  if (e?.days_left != null) return e.days_left >= 1 ? `≈ ${Math.round(e.days_left)} j d’autonomie` : `≈ ${e.hours_left} h d’autonomie`;
-  if (level != null && level <= 20) return "À recharger";
-  return "Autonomie : calcul en cours";
-}
-
 const useStyles = makeStyles((c) => ({
   screen: { flex: 1 },
-  header: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 12 },
+  header: { paddingHorizontal: 20, paddingTop: 10, paddingBottom: 10, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 },
+  titleBtn: { flexDirection: "row", alignItems: "center", gap: 6, flexShrink: 1 },
+  title: { fontFamily: fonts.bold, fontSize: 32, letterSpacing: -0.8, color: c.onSurface, flexShrink: 1 },
+  gear: { width: 38, height: 38, borderRadius: 19, alignItems: "center", justifyContent: "center" },
   content: { paddingHorizontal: 16 },
+  dots: { flexDirection: "row", justifyContent: "center", gap: 6, paddingTop: 10 },
+  dot: { width: 7, height: 7, borderRadius: 4 },
   tipRow: { height: 36, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   tip: { flexDirection: "row", alignItems: "center", gap: 8, flex: 1 },
   tipText: { fontFamily: fonts.regular, fontSize: 12, color: c.muted, flexShrink: 1 },
   share: { height: 32, minWidth: 32, alignItems: "flex-end", justifyContent: "center" },
-  banner: { flexDirection: "row", alignItems: "center", gap: 12, borderRadius: 14, backgroundColor: c.brandPrimary, paddingHorizontal: 16, paddingVertical: 12, marginBottom: 12 },
+  banner: { flexDirection: "row", alignItems: "center", gap: 12, borderRadius: 14, paddingHorizontal: 16, paddingVertical: 12, marginBottom: 12 },
+  bannerBtn: { flexDirection: "row", alignItems: "center", gap: 5, backgroundColor: "#FFFFFF", borderRadius: 16, paddingHorizontal: 11, height: 32 },
+  bannerBtnText: { fontFamily: fonts.semibold, fontSize: 13 },
   trafficBanner: { flexDirection: "row", alignItems: "flex-start", gap: 12, borderRadius: 14, backgroundColor: c.warning, paddingHorizontal: 16, paddingVertical: 12, marginBottom: 12 },
-  bannerTitle: { fontFamily: fonts.semibold, fontSize: 17, color: c.onBrandPrimary },
-  bannerSub: { fontFamily: fonts.regular, fontSize: 13, color: c.onBrandPrimary },
+  bannerTitle: { fontFamily: fonts.semibold, fontSize: 17, color: "#FFFFFF" },
+  bannerSub: { fontFamily: fonts.regular, fontSize: 13, color: "#FFFFFF" },
   dismissBtn: { width: 44, height: 44, marginTop: -10, marginRight: -10, alignItems: "center", justifyContent: "center" },
   recovery: { paddingTop: 24, gap: 12 },
   recTitle: { fontFamily: fonts.bold, fontSize: 24, color: c.onSurface, textAlign: "center" },

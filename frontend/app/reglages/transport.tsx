@@ -1,11 +1,10 @@
 // Réglages › Transport : combien de transports sur l'écran (ou sa disposition sur mesure), lesquels, et les infos affichées.
 import { useRouter } from "expo-router";
-import { useState } from "react";
-import { Text, View } from "react-native";
+import { Alert, Text, View } from "react-native";
 
-import { PACE_LABEL } from "@/src/api";
+import { BoardStyle, PACE_LABEL } from "@/src/api";
 import { EinkPreview } from "@/src/components/EinkPreview";
-import { CheckRow, Group, Row, SubPage, TINT, ToggleRow } from "@/src/components/IosList";
+import { AfterTransition, Group, MenuOption, MenuRow, SubPage, TINT, ToggleRow } from "@/src/components/IosList";
 import { NearbyLines } from "@/src/components/NearbyLines";
 import { StopsCard } from "@/src/components/StopsCard";
 import { fonts, makeStyles } from "@/src/theme";
@@ -16,41 +15,70 @@ const COUNTS = [
   { n: 2, label: "Deux transports", sub: "Côte à côte" },
   { n: 3, label: "Trois transports", sub: "L’un sous l’autre" },
 ];
+// Styles inspirés des afficheurs d'autres réseaux (écran Transport par défaut)
+const STYLES: MenuOption<BoardStyle>[] = [
+  { value: "epure", label: "Paris épuré", sub: "Grandes minutes, le style de base" },
+  { value: "tableau", label: "Tableau des départs", sub: "Lignes, destinations, minutes en colonne" },
+  { value: "londres", label: "Londres", sub: "Matrice lumineuse sur fond noir" },
+];
 
 export default function TransportSettings() {
   const m = useMetro();
   const s = useStyles();
   const router = useRouter();
-  const [confirm, setConfirm] = useState<number | null>(null);
   const p = m.profile;
   const t = p?.toggles;
   const walkMin = p ? Math.max(1, p.walk_auto + p.walk_adjust) : 0;
 
-  const pick = (n: number) => {
-    if (m.custom && confirm !== n) return setConfirm(n); // ne pas perdre une disposition sur mesure par erreur
-    setConfirm(null);
+  const apply = (n: number) => {
     m.patchProfile({ transport_count: n, widgets: null });
     if (m.mode !== "transport") m.setScreen("transport", m.clockStyle);
   };
+  const pick = (n: number | "custom") => {
+    if (n === "custom") return router.push("/screen-editor");
+    // ne pas perdre une disposition sur mesure par erreur
+    if (m.custom)
+      return Alert.alert("Remplacer la disposition sur mesure ?", `L’écran affichera ${COUNTS[n - 1].label.toLowerCase()}, sans vos widgets.`, [
+        { text: "Annuler", style: "cancel" },
+        { text: "Remplacer", style: "destructive", onPress: () => apply(n) },
+      ]);
+    apply(n);
+  };
+  const countOptions: MenuOption<number | "custom">[] = [
+    ...COUNTS.map((c) => ({ value: c.n, label: c.label, sub: c.n > m.rowsCount ? `Ajoutez-en ${c.n - m.rowsCount} plus bas` : c.sub })),
+    { value: "custom", label: "Sur mesure", sub: "Vos widgets, où vous voulez" },
+  ];
 
   return (
     <SubPage title="Transport" testID="settings-transport">
       <View style={{ marginTop: 16 }}>
-        <EinkPreview view={m.mode === "transport" ? m.v : undefined} fallback={{ station: p?.station?.name, line: p?.line, direction: p?.both_directions ? null : p?.direction }} />
+        <AfterTransition height={210}>
+          <EinkPreview view={m.mode === "transport" ? m.v : undefined} fallback={{ station: p?.station?.name, line: p?.line, direction: p?.both_directions ? null : p?.direction }} />
+        </AfterTransition>
       </View>
 
-      <Group title="Sur l’écran" footer={confirm ? `Touchez encore « ${COUNTS[confirm - 1].label} » pour remplacer votre disposition sur mesure.` : undefined}>
-        {COUNTS.map((c) => (
-          <CheckRow
-            key={c.n}
-            testID={`transport-count-${c.n}`}
-            label={c.label}
-            sub={c.n > m.rowsCount ? `${c.sub} · ajoutez-en ${c.n - m.rowsCount} ci-dessous` : c.sub}
-            selected={!m.custom && m.count === c.n}
-            onPress={() => pick(c.n)}
+      <Group title="Sur l’écran" footer={m.custom ? "Disposition sur mesure : le style et le nombre se règlent case par case dans l’éditeur." : "Les styles « Tableau » et « Londres » s’inspirent des afficheurs d’autres réseaux."}>
+        <MenuRow
+          testID="transport-count"
+          icon="layout-grid"
+          tint={TINT.blue}
+          label="Affichage"
+          value={m.custom ? "custom" : m.count}
+          options={countOptions}
+          onChange={pick}
+        />
+        {!m.custom ? (
+          <MenuRow
+            testID="transport-style"
+            icon="tv-minimal"
+            tint={TINT.orange}
+            label="Style"
+            value={m.device?.transport_style ?? "epure"}
+            options={STYLES}
+            onChange={(st) => m.patchDevice({ transport_style: st }, { transport_style: st })}
           />
-        ))}
-        <Row testID="transport-count-custom" label="Sur mesure" sub="Vos widgets, placés où vous voulez" value={m.custom ? "Activé" : undefined} onPress={() => router.push("/screen-editor")} />
+        ) : null}
+        <ToggleRow icon="moon" tint={TINT.indigo} label="Fond noir" value={!!m.device?.transport_dark} onChange={(x) => m.patchDevice({ transport_dark: x }, { transport_dark: x })} testID="toggle-transport-dark" />
       </Group>
 
       {p ? (
@@ -79,10 +107,6 @@ export default function TransportSettings() {
           onChange={(x) => p && m.patchProfile({ toggles: { ...p.toggles, time: x, weather: x } })}
           testID="toggle-footer"
         />
-      </Group>
-
-      <Group>
-        <ToggleRow icon="moon" tint={TINT.indigo} label="Fond noir" value={!!m.device?.transport_dark} onChange={(x) => m.patchDevice({ transport_dark: x }, { transport_dark: x })} testID="toggle-transport-dark" />
       </Group>
     </SubPage>
   );

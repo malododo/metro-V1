@@ -15,6 +15,9 @@ import { registerBackground, syncAll } from "@/src/background";
 import { PinScreen } from "@/src/components/PinPad";
 import { setupNotifications } from "@/src/notify";
 import { queryClient } from "@/src/query-client";
+import { restoreAppFont } from "@/src/appFonts";
+import { loadIcon, watchIconChange } from "@/src/appIcons";
+import { loadSecrets } from "@/src/secrets";
 import { loadThemePreference, useTheme } from "@/src/theme";
 
 // Disable logbox errors etc so that users can see the app
@@ -28,7 +31,11 @@ function ThemedStack() {
     <>
       <StatusBar style={scheme === "dark" ? "light" : "dark"} />
       <PinGate>
-        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.surface }, animation: "slide_from_right" }} />
+        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.surface }, animation: "slide_from_right", freezeOnBlur: true }}>
+          <Stack.Screen name="index" options={{ animation: "fade" }} />
+          <Stack.Screen name="dashboard" options={{ animation: "fade" }} />
+          <Stack.Screen name="welcome" options={{ animation: "fade" }} />
+        </Stack>
       </PinGate>
     </>
   );
@@ -91,7 +98,15 @@ export default function RootLayout() {
 
   useEffect(() => {
     // thème + dernières données connues (affichées tout de suite, sans attendre le serveur)
-    Promise.all([loadThemePreference(), primeFromCache().catch(() => undefined)]).finally(() => setPrefLoaded(true));
+    // (+ police, icône et secrets choisis : l'appli s'ouvre directement avec la bonne apparence)
+    Promise.all([
+      loadThemePreference(),
+      restoreAppFont().catch(() => undefined),
+      loadIcon().catch(() => undefined),
+      loadSecrets().catch(() => undefined),
+      primeFromCache().catch(() => undefined),
+    ]).finally(() => setPrefLoaded(true));
+    return watchIconChange();
   }, []);
 
   const ready = (fontsLoaded || !!fontError) && prefLoaded;

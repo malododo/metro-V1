@@ -1,5 +1,6 @@
 // Réglages › Transport › Sur mesure : un modèle complet en un geste (Minimal, Transport, Info trafic…),
 // ou une disposition puis ce que montre chaque case. Chaque widget s'adapte tout seul à sa case.
+import Lucide from "@react-native-vector-icons/lucide";
 import { useQuery } from "@tanstack/react-query";
 import * as Linking from "expo-linking";
 import { useRouter } from "expo-router";
@@ -11,6 +12,8 @@ import {
   City,
   DashboardView,
   ExtraStop,
+  GRID_COLS,
+  GRID_ROWS,
   LAYOUTS,
   LayoutTemplate,
   MAIN_STOP_ID,
@@ -26,28 +29,46 @@ import {
   WeatherMode,
   Widget,
   WIDGET_META,
+  WIDGET_SIZES,
   WidgetType,
 } from "@/src/api";
 import { CitySheet } from "@/src/components/CitySheet";
 import { slotOrder } from "@/src/components/EinkGrid";
 import { EinkPreview } from "@/src/components/EinkPreview";
 import { IconSheet, IconTile } from "@/src/components/IconGrid";
-import { Group, Row, SubPage, ToggleRow, useGrouped } from "@/src/components/IosList";
+import { Group, MenuRow, Row, SubPage, TINT, ToggleRow, useGrouped } from "@/src/components/IosList";
 import { OptionSheet } from "@/src/components/OptionSheet";
 import { Segmented } from "@/src/components/ui";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
 
-const FILL: WidgetType[] = ["transit", "clock", "weather", "alerts", "velib", "text"];
+const FILL: WidgetType[] = ["transit", "clock", "weather", "agenda", "alerts", "velib"];
 const defaults = (t: WidgetType): Record<string, any> =>
   t === "weather" ? { mode: "now" } : t === "next" ? { stop: MAIN_STOP_ID } : t === "text" ? { text: "Bonne journée !" } : {};
+
+// ---- grille 4 × 4 : place libre, tailles possibles, déplacements
+const cellsOf = (w: { x: number; y: number; w: number; h: number }) => {
+  const out: string[] = [];
+  for (let x = w.x; x < w.x + w.w; x++) for (let y = w.y; y < w.y + w.h; y++) out.push(`${x},${y}`);
+  return out;
+};
+function fits(all: Widget[], id: string | null, r: { x: number; y: number; w: number; h: number }) {
+  if (r.x < 0 || r.y < 0 || r.x + r.w > GRID_COLS || r.y + r.h > GRID_ROWS) return false;
+  const taken = new Set(all.filter((w) => w.id !== id).flatMap(cellsOf));
+  return cellsOf(r).every((c) => !taken.has(c));
+}
+// Première place libre pour une case de cette taille (de haut en bas, de gauche à droite)
+function freeSpot(all: Widget[], id: string | null, w: number, h: number) {
+  for (let y = 0; y + h <= GRID_ROWS; y++) for (let x = 0; x + w <= GRID_COLS; x++) if (fits(all, id, { x, y, w, h })) return { x, y };
+  return null;
+}
+// Combien de transports une case peut montrer lisiblement (même règle que le serveur)
+const transitCap = (w: Widget) => (w.h >= 3 ? (w.w >= 3 ? 3 : 2) : w.h === 2 || w.w >= 3 ? 2 : 1);
 const newId = (t: string) => `${t}-${Math.random().toString(36).slice(2, 8)}`;
 
-// Format d'une case, en mots
+// Taille d'une case, en mots : « Carrée · 2 × 2 »
 function sizeLabel(w: Widget) {
-  if (w.w === 2 && w.h >= 3) return "grande";
-  if (w.h === 1 && w.y === 3) return "bandeau";
-  if (w.w === 2) return w.h >= 2 ? "demi-écran" : "large";
-  return w.h >= 3 ? "colonne" : w.h === 2 ? "moyenne" : "petite";
+  const named = WIDGET_SIZES.find((z) => z.w === w.w && z.h === w.h)?.label;
+  return `${named ? `${named} · ` : ""}${w.w} × ${w.h}`;
 }
 
 // Vignette d'une disposition : les cases dessinées à l'échelle
@@ -67,9 +88,9 @@ function Thumb({ t, on, onPress }: { t: LayoutTemplate; on: boolean; onPress: ()
             key={i}
             style={{
               position: "absolute",
-              left: P + (x * (W - 2 * P)) / 2 + (x ? 1.5 : 0),
+              left: P + (x * (W - 2 * P)) / GRID_COLS + (x ? 1.5 : 0),
               top: P + sum(0, y) * (H - 2 * P) + (y ? 1.5 : 0),
-              width: (w * (W - 2 * P)) / 2 - (w === 1 ? 1.5 : 0),
+              width: (w * (W - 2 * P)) / GRID_COLS - (x + w < GRID_COLS ? 1.5 : 0) - (x ? 1.5 : 0),
               height: sum(y, y + h) * (H - 2 * P) - 1.5,
               borderRadius: 3,
               backgroundColor: on ? colors.brandPrimary : colors.surfaceTertiary,
@@ -102,7 +123,7 @@ export default function ScreenEditor() {
   });
   const [layout, setLayout] = useState<Widget[] | null>(null);
   const [sel, setSel] = useState<string | null>(null);
-  const [sheet, setSheet] = useState<null | "type" | "stop" | "velib" | "weather" | "city">(null);
+  const [sheet, setSheet] = useState<null | "type" | "add" | "stop" | "velib" | "weather" | "city">(null);
   const [msg, setMsg] = useState<string | null>(null);
   const [importCode, setImportCode] = useState("");
 
@@ -134,6 +155,37 @@ export default function ScreenEditor() {
   const current = templateOf(layout);
   const selW = ordered.find((w) => w.id === sel) ?? null;
   const patch = (id: string, p: Partial<Widget>) => save((layout ?? []).map((w) => (w.id === id ? { ...w, ...p } : w)));
+  // Taille : à la même place si elle tient, sinon à la première place libre
+  const resize = (wd: Widget, w: number, h: number) => {
+    const all = layout ?? [];
+    const spot = fits(all, wd.id, { x: wd.x, y: wd.y, w, h }) ? { x: wd.x, y: wd.y } : freeSpot(all, wd.id, w, h);
+    if (!spot) return setMsg("Pas assez de place : réduisez ou retirez une autre case");
+    const next = all.map((x) => (x.id === wd.id ? { ...x, ...spot, w, h } : x));
+    if (wd.type === "transit") {
+      const nw = next.find((x) => x.id === wd.id)!;
+      nw.settings = { ...nw.settings, count: Math.min(Number(nw.settings.count ?? 3), transitCap(nw)) };
+    }
+    save(next);
+  };
+  const move = (wd: Widget, dx: number, dy: number) => {
+    const r = { x: wd.x + dx, y: wd.y + dy, w: wd.w, h: wd.h };
+    if (fits(layout ?? [], wd.id, r)) patch(wd.id, { x: r.x, y: r.y });
+  };
+  const sizeOptions = (wd: Widget) =>
+    WIDGET_SIZES.filter((z) => (z.w === wd.w && z.h === wd.h) || freeSpot(layout ?? [], wd.id, z.w, z.h)).map((z) => ({
+      value: `${z.w}x${z.h}`,
+      label: z.label,
+      sub: `${z.w} × ${z.h}`,
+    }));
+  const addCase = (t: WidgetType) => {
+    const all = layout ?? [];
+    for (const [w, h] of [[2, 2], [2, 1], [1, 2], [1, 1]] as [number, number][]) {
+      const spot = freeSpot(all, null, w, h);
+      if (spot) return save([...all, { id: newId(t), type: t, ...spot, w, h, settings: defaults(t) }]);
+    }
+    setMsg("L’écran est plein : réduisez ou retirez une case");
+  };
+  const removeCase = (wd: Widget) => save((layout ?? []).filter((x) => x.id !== wd.id));
   const setSetting = (id: string, st: Record<string, any>) => {
     const w = layout?.find((x) => x.id === id);
     if (w) patch(id, { settings: { ...w.settings, ...st } });
@@ -185,7 +237,7 @@ export default function ScreenEditor() {
   const shareLayout = async () => {
     if (!layout) return;
     try {
-      const r = await api<{ code: string }>("/layouts", { method: "POST", body: JSON.stringify({ widgets: layout }) });
+      const r = await api<{ code: string }>("/layouts", { method: "POST", body: JSON.stringify({ widgets: layout, grid_cols: GRID_COLS }) });
       const link = Linking.createURL("/import", { queryParams: { code: r.code } });
       await Share.share({ message: `Ma disposition d’écran Quai d’heure : code ${r.code}\n${link}` });
     } catch {
@@ -208,7 +260,11 @@ export default function ScreenEditor() {
   const settingRows = (w: Widget) => {
     switch (w.type) {
       case "next":
-        return <Row testID="widget-stop-row" label="Transport" value={stopLabel(w.settings.stop)} onPress={() => (setSel(w.id), setSheet("stop"))} />;
+        return [
+          <Row key="stop" testID="widget-stop-row" label="Transport" value={stopLabel(w.settings.stop)} onPress={() => (setSel(w.id), setSheet("stop"))} />,
+          <ToggleRow key="leave" label="« Partir dans … »" value={w.settings.show_leave !== false} onChange={(v) => setSetting(w.id, { show_leave: v })} testID={`widget-leave-${w.id}`} />,
+          ...(w.h >= 2 ? [<ToggleRow key="then" label="Passages suivants" value={w.settings.show_then !== false} onChange={(v) => setSetting(w.id, { show_then: v })} testID={`widget-then-${w.id}`} />] : []),
+        ];
       case "velib":
         return <Row testID="widget-velib-row" label="Station" value={w.settings.name || "La plus proche"} onPress={() => (setSel(w.id), setSheet("velib"))} />;
       case "weather":
@@ -239,8 +295,24 @@ export default function ScreenEditor() {
             />
           </View>
         );
-      case "transit":
-        return <Row label="Ordre et choix" sub="Réglages › Transport › Mes transports" chevron={false} />;
+      case "transit": {
+        const cap = transitCap(w);
+        return [
+          ...(cap > 1
+            ? [
+                <MenuRow
+                  key="count"
+                  testID={`widget-count-${w.id}`}
+                  label="Transports affichés"
+                  value={Math.min(Number(w.settings.count ?? 3), cap)}
+                  options={Array.from({ length: cap }, (_, i) => ({ value: i + 1, label: `${i + 1}` }))}
+                  onChange={(n) => setSetting(w.id, { count: n })}
+                />,
+              ]
+            : []),
+          <Row key="order" label="Ordre et choix" sub="Réglages › Transport › Mes transports" chevron={false} />,
+        ];
+      }
       case "agenda":
         return <Row testID="widget-agenda-row" label="Agenda du téléphone" sub="Calendriers et rappels" onPress={() => router.push("/reglages/agenda")} />;
       default:
@@ -296,7 +368,7 @@ export default function ScreenEditor() {
       {!current && layout ? <Text style={s.footer}>Disposition personnalisée. Choisissez un modèle pour repartir sur une base simple.</Text> : null}
 
       {ordered.map((w, i) => (
-        <Group key={w.id} title={`Case ${i + 1} · ${sizeLabel(w)}`}>
+        <Group key={w.id} title={`Case ${i + 1}`}>
           <Row
             testID={`slot-${i + 1}`}
             icon={WIDGET_META[w.type].icon}
@@ -305,9 +377,40 @@ export default function ScreenEditor() {
             value="Changer"
             onPress={() => (setSel(w.id), setSheet("type"))}
           />
+          <MenuRow
+            testID={`slot-size-${i + 1}`}
+            label="Taille"
+            value={`${w.w}x${w.h}`}
+            valueLabel={sizeLabel(w)}
+            options={sizeOptions(w)}
+            onChange={(v) => {
+              const [nw, nh] = String(v).split("x").map(Number);
+              resize(w, nw, nh);
+            }}
+          />
+          <Row
+            testID={`slot-move-${i + 1}`}
+            label="Déplacer"
+            right={
+              <View style={s.arrows}>
+                {([["arrow-left", -1, 0], ["arrow-up", 0, -1], ["arrow-down", 0, 1], ["arrow-right", 1, 0]] as [string, number, number][]).map(([ic, dx, dy]) => {
+                  const can = fits(layout ?? [], w.id, { x: w.x + dx, y: w.y + dy, w: w.w, h: w.h });
+                  return (
+                    <Pressable key={ic} testID={`slot-${i + 1}-${ic}`} disabled={!can} onPress={() => move(w, dx, dy)} hitSlop={6} style={[s.arrow, { backgroundColor: g.page }, !can && { opacity: 0.3 }]}>
+                      <Lucide name={ic as any} size={17} color={colors.brandPrimary} />
+                    </Pressable>
+                  );
+                })}
+              </View>
+            }
+          />
           {settingRows(w)}
+          {ordered.length > 1 ? <Row testID={`slot-remove-${i + 1}`} label="Retirer cette case" danger chevron={false} onPress={() => removeCase(w)} /> : null}
         </Group>
       ))}
+      <Group footer="Chaque case s’adapte à sa taille : le texte se raccourcit, les chiffres rapetissent, rien ne déborde.">
+        <Row testID="add-case" icon="plus" tint={TINT.blue} label="Ajouter une case" chevron={false} onPress={() => (setSel(null), setSheet("add"))} />
+      </Group>
 
       <Group title="Partager">
         <Row testID="share-layout" label="Envoyer cette disposition" onPress={shareLayout} />
@@ -353,6 +456,19 @@ export default function ScreenEditor() {
           setSheet(null);
           setPresetOn(null);
           if (selW && t !== selW.type) patch(selW.id, { type: t, settings: defaults(t) });
+        }}
+      />
+      <IconSheet<WidgetType>
+        testID="widget-add-sheet"
+        visible={sheet === "add"}
+        title="Nouvelle case"
+        value={"" as WidgetType}
+        options={PICKABLE.map((t) => ({ value: t, label: WIDGET_META[t].label, icon: WIDGET_META[t].icon, tint: WIDGET_META[t].tint }))}
+        onClose={() => setSheet(null)}
+        onSelect={(t) => {
+          setSheet(null);
+          setPresetOn(null);
+          addCase(t);
         }}
       />
       <OptionSheet<string>
@@ -416,6 +532,8 @@ const useStyles = makeStyles((c) => ({
   thumb: { width: 70, height: 44, borderRadius: 10, borderWidth: 2, padding: 0 },
   thumbLabel: { fontFamily: fonts.regular, fontSize: 11, lineHeight: 13, color: c.muted, textAlign: "center" },
   inputRow: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 16, paddingVertical: 8 },
+  arrows: { flexDirection: "row", gap: 8 },
+  arrow: { width: 34, height: 34, borderRadius: 10, alignItems: "center", justifyContent: "center" },
   input: { flex: 1, minHeight: 40, borderRadius: 10, paddingHorizontal: 12, fontFamily: fonts.regular, fontSize: 16, color: c.onSurface },
   go: { height: 40, paddingHorizontal: 14, borderRadius: 10, backgroundColor: c.brandPrimary, alignItems: "center", justifyContent: "center" },
   goText: { fontFamily: fonts.semibold, fontSize: 15, color: c.onBrandPrimary },

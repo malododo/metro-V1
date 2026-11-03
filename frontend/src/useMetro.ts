@@ -91,10 +91,11 @@ export function useMetro() {
     patchDevice({ screen_schedule: clean }, { screen_schedule: clean });
   };
 
-  const sendMessage = (text: string, minutes: number) =>
+  // minutes = 0 : sans fin (jusqu'à ce qu'on l'efface)
+  const sendMessage = (text: string, minutes: number, sender = "") =>
     patchDevice(
-      { message: { text, until: new Date(Date.now() + minutes * 60000).toISOString(), minutes_left: minutes } },
-      { message_text: text, message_minutes: minutes },
+      { message: { text, sender, until: new Date(Date.now() + (minutes || 525600) * 60000).toISOString(), minutes_left: minutes || 1440, forever: !minutes } },
+      minutes ? { message_text: text, message_minutes: minutes, message_sender: sender } : { message_text: text, message_forever: true, message_sender: sender },
     );
   const clearMessage = () => patchDevice({ message: null }, { message_text: "" });
   const setBatteryDisplay = (b: BatteryDisplay) => patchDevice({ battery_display: b }, { battery_display: b });

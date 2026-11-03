@@ -134,7 +134,7 @@ const useStyles = makeStyles((c) => ({
   weekRow: { flexDirection: "row" },
   weekDay: { flex: 1, textAlign: "center", fontFamily: fonts.semibold, fontSize: 12, color: c.muted, paddingVertical: 4 },
   cell: { flex: 1, height: 44, alignItems: "center", justifyContent: "center" },
-  dayDot: { width: 38, height: 38, borderRadius: 19, alignItems: "center", justifyContent: "center" },
+  dayDot: { width: 38, height: 38, borderRadius: 19, overflow: "hidden", alignItems: "center", justifyContent: "center" },
   dayText: { fontFamily: fonts.regular, fontSize: 18, color: c.onSurface },
   initials: { backgroundColor: c.surfaceTertiary, alignItems: "center", justifyContent: "center" },
   initialsText: { fontFamily: fonts.semibold, color: c.onSurfaceTertiary },

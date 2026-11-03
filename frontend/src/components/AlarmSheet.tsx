@@ -4,6 +4,7 @@ import { Modal, Pressable, ScrollView, Text, TextInput, View } from "react-nativ
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Alarm, DAY_LETTERS, DAY_NAMES, TRAFFIC_ADVANCE_OPTIONS } from "@/src/api";
+import { MenuRow } from "@/src/components/IosList";
 import { PressableScale, PrimaryButton, Toggle } from "@/src/components/ui";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
 
@@ -164,35 +165,21 @@ export function AlarmSheet({
             <View style={s.row}>
               <View style={{ flex: 1, gap: 2, paddingVertical: 10 }}>
                 <Text style={s.rowLabel}>Réveil progressif</Text>
-                <Text style={s.hint}>Commence par un bip doux, puis plus fort toutes les 20 s</Text>
+                <Text style={s.hint}>Commence tout doux, puis plus fort toutes les 15 s</Text>
               </View>
               <Toggle testID="alarm-gentle-toggle" value={a.gentle ?? true} onChange={(v) => setA({ ...a, gentle: v })} />
             </View>
           </View>
           <View style={s.card}>
-            <View style={{ padding: 16, gap: 10 }}>
-              <View style={{ gap: 2 }}>
-                <Text style={s.rowLabel}>Plus tôt si le trafic est perturbé</Text>
-                <Text style={s.hint}>
-                  Si une de vos lignes affichées est perturbée, le réveil sonne plus tôt et l’objet dit pourquoi.
-                </Text>
-              </View>
-              <View style={s.chips} testID="alarm-traffic-advance">
-                {TRAFFIC_ADVANCE_OPTIONS.map((m) => {
-                  const on = (a.traffic_advance ?? 0) === m;
-                  return (
-                    <Pressable
-                      key={m}
-                      testID={`alarm-traffic-${m}`}
-                      onPress={() => setA({ ...a, traffic_advance: m })}
-                      style={[s.chip, on && { backgroundColor: colors.brandPrimary }]}
-                    >
-                      <Text style={[s.chipText, on && { color: colors.onBrand }]}>{m === 0 ? "Non" : `${m} min`}</Text>
-                    </Pressable>
-                  );
-                })}
-              </View>
-            </View>
+            <MenuRow
+              testID="alarm-traffic-advance"
+              label="Si le trafic est perturbé"
+              sub="Le réveil sonne plus tôt et l’objet dit pourquoi"
+              value={a.traffic_advance ?? 0}
+              valueLabel={(a.traffic_advance ?? 0) ? `${a.traffic_advance} min plus tôt` : "Non"}
+              options={TRAFFIC_ADVANCE_OPTIONS.map((m) => ({ value: m, label: m === 0 ? "Ne rien changer" : `${m} min plus tôt` }))}
+              onChange={(m) => setA({ ...a, traffic_advance: m })}
+            />
           </View>
           <Text style={s.hint}>Sur l’objet : appui court = répéter, appui long = arrêter.</Text>
 
@@ -210,9 +197,6 @@ const useStyles = makeStyles((c) => ({
   titleRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   delete: { flexDirection: "row", alignItems: "center", gap: 6, height: 36 },
   input: { flex: 1, marginLeft: 16, textAlign: "right", fontFamily: fonts.regular, fontSize: 17, color: c.onSurface },
-  chips: { flexDirection: "row", gap: 6, flexWrap: "wrap" },
-  chip: { height: 34, paddingHorizontal: 12, borderRadius: 17, backgroundColor: c.surface, alignItems: "center", justifyContent: "center" },
-  chipText: { fontFamily: fonts.medium, fontSize: 14, color: c.onSurface },
   grabber: { alignSelf: "center", width: 36, height: 5, borderRadius: 100, backgroundColor: c.border },
   title: { fontFamily: fonts.bold, fontSize: 24, letterSpacing: -0.6, color: c.onSurface },
   desc: { fontFamily: fonts.regular, fontSize: 15, lineHeight: 21, color: c.muted },

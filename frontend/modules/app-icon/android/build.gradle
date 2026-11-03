@@ -1,0 +1,16 @@
+// Module local : change l'icône de l'appli sur l'écran d'accueil d'Android (alias d'activité, voir plugins/app-icons.js)
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'expo.modules.appicon'
+version = '1.0.0'
+
+android {
+  namespace "expo.modules.appicon"
+  defaultConfig {
+    versionCode 1
+    versionName "1.0.0"
+  }
+}

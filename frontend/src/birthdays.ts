@@ -70,23 +70,34 @@ export async function scheduleBirthdays(list: Birthday[]) {
 
 // Contacts du téléphone qui ont une date d'anniversaire
 export type ContactBirthday = Birthday & { contactId: string };
-export async function contactBirthdays(): Promise<ContactBirthday[] | null> {
-  if (Platform.OS === "web") return null;
+// « denied » : l'autorisation n'est pas donnée ; « error » : le téléphone n'a pas pu lire les contacts.
+export async function contactBirthdays(): Promise<ContactBirthday[] | "denied" | "error"> {
+  if (Platform.OS === "web") return "error";
   try {
-    const p = await Contacts.requestPermissionsAsync();
-    if (!p.granted) return null;
-    const { data } = await Contacts.getContactsAsync({ fields: [Contacts.Fields.Birthday, Contacts.Fields.FirstName, Contacts.Fields.Name] });
-    const out: ContactBirthday[] = [];
-    for (const c of data as any[]) {
-      const bd = c.birthday;
-      if (!bd || bd.day == null || bd.month == null) continue;
-      const name = (c.firstName || c.name || "").trim().slice(0, 40);
-      if (!name) continue;
-      // expo-contacts : mois de 0 à 11, comme les dates JavaScript
-      out.push({ id: `c${c.id}`.slice(0, 40), contactId: String(c.id), name, day: bd.day, month: bd.month + 1, year: bd.year && bd.year > 1900 ? bd.year : null });
-    }
-    return sortByNext(out) as ContactBirthday[];
+    const cur = await Contacts.getPermissionsAsync();
+    const p = cur.granted ? cur : await Contacts.requestPermissionsAsync();
+    if (!p.granted) return "denied";
   } catch {
-    return null;
+    return "denied";
   }
+  let data: any[] = [];
+  try {
+    data = (await Contacts.getContactsAsync({ fields: [Contacts.Fields.Birthday, Contacts.Fields.FirstName, Contacts.Fields.Name] })).data as any[];
+  } catch {
+    try {
+      data = (await Contacts.getContactsAsync({ fields: [Contacts.Fields.Birthday] })).data as any[]; // certains téléphones refusent les champs de nom
+    } catch {
+      return "error";
+    }
+  }
+  const out: ContactBirthday[] = [];
+  for (const c of data) {
+    const bd = c.birthday;
+    if (!bd || bd.day == null || bd.month == null) continue;
+    const name = String(c.firstName || c.name || "").trim().slice(0, 40);
+    if (!name) continue;
+    // expo-contacts : mois de 0 à 11, comme les dates JavaScript
+    out.push({ id: `c${c.id}`.slice(0, 40), contactId: String(c.id), name, day: bd.day, month: bd.month + 1, year: bd.year && bd.year > 1900 ? bd.year : null });
+  }
+  return sortByNext(out) as ContactBirthday[];
 }

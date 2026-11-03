@@ -1,22 +1,25 @@
 import { Redirect } from "expo-router";
+import { useCallback, useState } from "react";
 import { Text, View } from "react-native";
 
 import { useDevice } from "@/src/api";
-import { TransitLoader } from "@/src/components/TransitLoader";
+import { Intro } from "@/src/components/Intro";
 import { PrimaryButton } from "@/src/components/ui";
 import { fonts, makeStyles } from "@/src/theme";
+
+// L'animation d'ouverture ne se joue qu'une fois par lancement
+let introPlayed = false;
 
 export default function Index() {
   const { data, isLoading, isError, refetch, isFetching } = useDevice();
   const s = useStyles();
+  const [intro, setIntro] = useState(!introPlayed);
+  const finish = useCallback(() => {
+    introPlayed = true;
+    setIntro(false);
+  }, []);
 
-  if (isLoading) {
-    return (
-      <View style={s.center} testID="boot-loading">
-        <TransitLoader />
-      </View>
-    );
-  }
+  if (intro || isLoading) return <Intro ready={!isLoading} onDone={finish} />;
   if (isError || !data) {
     return (
       <View style={[s.center, { paddingHorizontal: 24, gap: 16 }]} testID="boot-error">

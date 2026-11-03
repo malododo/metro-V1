@@ -5,9 +5,11 @@ import React from "react";
 
 import type { DashboardView } from "@/src/api";
 import { storage } from "@/src/utils/storage";
-import { QuaiWidget, WidgetData } from "./QuaiWidget";
+import { WidgetData, WIDGETS } from "./QuaiWidget";
 
 export const WIDGET_NAME = "QuaiDheure";
+const DAYS = ["Dimanche", "Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi"];
+const MONTHS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
 
 const hm = (t: number) => {
   const d = new Date(t);
@@ -20,6 +22,18 @@ export function widgetData(v: DashboardView | null, at = Date.now()): WidgetData
   const times = [v.next_time, ...(v.following ?? [])].filter(Boolean) as string[];
   const ev = v.agenda_next?.find((e) => !e.day);
   const note = v.birthdays_today?.length ? `Anniversaire de ${v.birthdays_today[0].name}` : ev ? `${ev.time ? `${ev.time} ` : ""}${ev.title}` : null;
+  const now = new Date(at);
+  const today = (v.agenda_next ?? []).filter((e) => !e.day).map((e) => ({ time: e.time, title: e.title }));
+  const bd = v.birthdays_today?.[0];
+  const wx = v.weather;
+  // état de chaque ligne affichée : perturbée si une alerte en cours la cite
+  const seen = new Set<string>();
+  const lines = [v.line, ...(v.transit ?? []).map((t) => t.line)]
+    .filter((l): l is NonNullable<typeof l> => !!l && !seen.has(l.code) && !!seen.add(l.code))
+    .map((l) => {
+      const al = (v.alerts ?? []).find((x) => !x.upcoming && x.line_codes?.includes(l.code));
+      return { code: l.code, color: l.color, text_color: l.text_color, ok: !al, text: al ? (al.kind === "travaux" ? "travaux" : al.title || "perturbé") : "normal" };
+    });
   return {
     line: v.line ?? null,
     station: v.station,
@@ -29,6 +43,11 @@ export function widgetData(v: DashboardView | null, at = Date.now()): WidgetData
     note,
     updated: hm(at),
     empty: v.state === "no_metro" ? "Aucun départ pour le moment." : null,
+    day: `${DAYS[now.getDay()]} ${now.getDate()} ${MONTHS[now.getMonth()]}`,
+    weather: wx?.temperature != null ? `${Math.round(wx.temperature)}°${wx.day ? ` · ${wx.day.min}° / ${wx.day.max}°` : ""}` : null,
+    events: today,
+    birthday: bd ? `Anniversaire de ${bd.name}${bd.age ? ` · ${bd.age} ans` : ""}` : null,
+    lines,
   };
 }
 
@@ -44,5 +63,7 @@ export async function refreshWidget(v: DashboardView) {
   if (Platform.OS !== "android") return;
   const d = widgetData(v);
   await storage.setItem("widget_data", JSON.stringify(d));
-  await requestWidgetUpdate({ widgetName: WIDGET_NAME, renderWidget: () => React.createElement(QuaiWidget, { d }), widgetNotFound: () => undefined });
+  for (const [name, W] of Object.entries(WIDGETS)) {
+    await requestWidgetUpdate({ widgetName: name, renderWidget: () => React.createElement(W, { d }), widgetNotFound: () => undefined }).catch(() => undefined);
+  }
 }

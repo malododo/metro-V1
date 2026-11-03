@@ -79,7 +79,9 @@ GitHub fabrique l'APK sur ses propres machines : pas besoin d'ordinateur ni de c
    (« Sources inconnues ») : accepte, puis **Installer**.
 
 Pour une nouvelle version de l'appli : relance **Run workflow**, puis installe le nouvel APK par-dessus
-(tes réglages sont gardés : ils sont sur le serveur).
+(tes réglages sont gardés : ils sont sur le serveur). Chaque APK prend 0,1 de plus (1.5, 1.6…) :
+le numéro est dans Réglages › À propos. Après le changement d'icône (Réglages › Apparence), Android peut mettre
+quelques secondes à afficher la nouvelle icône sur l'écran d'accueil.
 
 En secours, ou sur un iPhone : ouvre l'adresse de `metro-app` dans le navigateur et ajoute-la à l'écran d'accueil
 (Chrome : menu ⋮ → « Ajouter à l'écran d'accueil » ; Safari : Partager → « Sur l'écran d'accueil »).

@@ -6,7 +6,7 @@ import { batteryShown, CORNER_PX, DashboardView, Line, ScreenCorners, useDevice,
 import { clockData, EinkBattery, EinkClockScreen } from "@/src/components/EinkClock";
 import { EinkGrid } from "@/src/components/EinkGrid";
 import { LineBadge } from "@/src/components/ui";
-import { EinkInvert, inkFonts, makeStyles, useTheme } from "@/src/theme";
+import { EinkInvert, inkFonts, makeStyles, setInkFont, useTheme } from "@/src/theme";
 
 type Props = {
   view?: DashboardView;
@@ -16,7 +16,21 @@ type Props = {
   frameRef?: React.Ref<any>;
 };
 
-export function EinkPreview({ view, fallback, unavailableStatus, editor, frameRef }: Props) {
+// Mémorisé : l'aperçu (lourd) ne se redessine que si ses données changent, pas à chaque rendu de la page
+export const EinkPreview = React.memo(
+  EinkPreviewInner,
+  (a, b) =>
+    a.view === b.view &&
+    a.unavailableStatus === b.unavailableStatus &&
+    !!a.editor === !!b.editor &&
+    a.editor?.selected === b.editor?.selected &&
+    a.frameRef === b.frameRef &&
+    a.fallback.station === b.fallback.station &&
+    a.fallback.line === b.fallback.line &&
+    a.fallback.direction === b.fallback.direction,
+);
+
+function EinkPreviewInner({ view, fallback, unavailableStatus, editor, frameRef }: Props) {
   const s = useStyles();
   const { colors } = useTheme();
   const station = view?.station ?? fallback.station ?? "—";
@@ -35,7 +49,10 @@ export function EinkPreview({ view, fallback, unavailableStatus, editor, frameRe
   const clockMode = !!view && view.display_mode === "clock" && !editor && !unavailableStatus;
   // « Fond noir » : réglage propre à chaque mode
   const night = !!view?.sun?.night && device?.auto_dark === "sun"; // fond noir du coucher au lever du soleil
-  const dark = !!view && !editor && ((clockMode ? !!view.clock_options?.dark : !!view.transport_dark) || night);
+  // style de l'écran Transport (tableau, matrice londonienne) : seulement pour l'écran par défaut
+  const board = !editor && !view?.widgets_custom ? (device?.transport_style ?? "epure") : "epure";
+  setInkFont(device?.screen_font ?? "helvetica");
+  const dark = !!view && !editor && ((clockMode ? !!view.clock_options?.dark : !!view.transport_dark) || night) && board !== "londres";
   const away = !!view?.away && !editor && !unavailableStatus;
   // pastille en haut des horloges : le message du téléphone, sinon la bande du jour
   const pill = (view?.message?.text && (view.message.minutes_left ?? 1) > 0 ? view.message.text : null) ?? view?.day_band ?? null;
@@ -106,7 +123,7 @@ export function EinkPreview({ view, fallback, unavailableStatus, editor, frameRe
           <Text style={s.nightWake}>Reprise à {view.night.wake}</Text>
         </View>
       ) : gridMode ? (
-        <EinkGrid view={view} numbered={!!editor} selected={editor?.selected} width={DESIGN_W} height={DESIGN_H} />
+        <EinkGrid view={view} numbered={!!editor} selected={editor?.selected} width={DESIGN_W} height={DESIGN_H} board={board} />
       ) : (
       <>
       <View style={s.route}>
@@ -175,7 +192,7 @@ export function EinkPreview({ view, fallback, unavailableStatus, editor, frameRe
       </>
       )}
       {view && !editor && !unavailableStatus && batteryShown(view.battery_display, view.battery?.level) ? (
-        <EinkBattery level={view.battery!.level!} />
+        <EinkBattery level={view.battery!.level!} shape={device?.battery_style} percent={device?.battery_percent} />
       ) : null}
       </View>
       </EinkInvert>
@@ -250,7 +267,7 @@ const useStyles = makeStyles((c) => ({
   },
   canvas: { position: "absolute", width: DESIGN_W, height: DESIGN_H, padding: 15 },
   night: { flex: 1, alignItems: "center", justifyContent: "center", gap: 4 },
-  pill: { position: "absolute", top: -4, left: -2, height: 13, borderRadius: 6.5, paddingHorizontal: 6, justifyContent: "center", maxWidth: 250 },
+  pill: { position: "absolute", top: -11, alignSelf: "center", height: 13, borderRadius: 6.5, paddingHorizontal: 6, justifyContent: "center", maxWidth: 230 },
   pillText: { fontFamily: inkFonts.semibold, fontSize: 6.5 },
   awayTitle: { fontFamily: inkFonts.bold, fontSize: 22, color: c.einkInk },
   nightTime: { fontFamily: inkFonts.bold, fontSize: 64, lineHeight: 70, letterSpacing: -3, color: c.einkInk },

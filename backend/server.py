@@ -341,6 +341,9 @@ def _check_settings(t: str, s: dict):
     if t == "velib" and s.get("station_id") is not None:
         if not isinstance(s["station_id"], str) or len(s["station_id"]) > 40:
             raise ValueError("Invalid Vélib' station")
+    for k in ("show_leave", "show_then"):
+        if k in s and not isinstance(s[k], bool):
+            raise ValueError(f"{k} must be true or false")
     if t == "alerts" and s.get("scope", "line") not in ("line", "station"):
         raise ValueError("Invalid alerts scope")
     if t == "text" and (not isinstance(s.get("text", ""), str) or len(s.get("text", "")) > 120):
@@ -1608,6 +1611,16 @@ def stop_entry(view: dict, s: dict) -> Optional[dict]:
 
 
 async def widget_data(w: Widget, p: Profile, view: dict, now: datetime, station_alerts: List[dict]) -> dict:
+    d = await _widget_data(w, p, view, now, station_alerts)
+    if w.type == "next":  # options de la case : « Partir dans » et passages suivants, affichés ou non
+        if w.settings.get("show_leave") is False:
+            d = {**d, "leave": None, "use_walk": False}
+        if w.settings.get("show_then") is False:
+            d = {**d, "following": []}
+    return d
+
+
+async def _widget_data(w: Widget, p: Profile, view: dict, now: datetime, station_alerts: List[dict]) -> dict:
     s = w.settings
     e = stop_entry(view, s) if w.type in ("station", "next", "leave", "following") else None
     if e is not None:  # widget réglé sur un métro, RER ou bus ajouté

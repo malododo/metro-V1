@@ -53,6 +53,21 @@ jobs:
           if [ -z "${{ vars.BACKEND_URL }}" ]; then
             echo "::error::Ajoute la variable BACKEND_URL (Settings → Secrets and variables → Actions → Variables)"; exit 1
           fi
+      # Numéro de version : +0,1 à chaque APK (n°5 → 1.5, n°6 → 1.6…), affiché dans Réglages › À propos
+      - name: Numéro de version
+        working-directory: frontend
+        run: |
+          node -e '
+            const fs = require("fs"); const n = Number(process.env.RUN);
+            const app = JSON.parse(fs.readFileSync("app.json", "utf8"));
+            app.expo.version = ((10 + n) / 10).toFixed(1);
+            app.expo.android.versionCode = n;
+            fs.writeFileSync("app.json", JSON.stringify(app, null, 2) + "\n");
+            console.log("Version", app.expo.version);
+            fs.appendFileSync(process.env.GITHUB_ENV, "APP_VERSION=" + app.expo.version + "\n");
+          '
+        env:
+          RUN: ${{ github.run_number }}
       - name: Installer les dépendances
         working-directory: frontend
         run: |
@@ -67,9 +82,9 @@ jobs:
         run: |
           npx expo prebuild --platform android --no-install
           cd android && ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a
-      # Plan B : si la bibliothèque du widget Android ne compile pas avec cette version de React Native,
-      # on compile l'appli sans le widget (tout le reste est identique).
-      - name: Compiler sans le widget (seulement si l'étape précédente a échoué)
+      # Plan B : si le widget Android ou le module d'icône ne compilent pas avec cette version de React Native,
+      # on compile l'appli sans eux (tout le reste est identique).
+      - name: Compiler sans le widget ni le choix d'icône (seulement si l'étape précédente a échoué)
         if: steps.build.outcome == 'failure'
         working-directory: frontend
         env:
@@ -87,6 +102,6 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: apk-${{ github.run_number }}
-          name: Metro (Android) n°${{ github.run_number }}
-          body: ${{ env.NO_WIDGET == '1' && 'Ouvre cette page sur ton téléphone Android et touche Metro.apk pour l''installer. (Compilé sans le widget d''écran d''accueil.)' || 'Ouvre cette page sur ton téléphone Android et touche Metro.apk pour l''installer.' }}
+          name: Quai d'heure ${{ env.APP_VERSION }} (Android)
+          body: ${{ env.NO_WIDGET == '1' && 'Ouvre cette page sur ton téléphone Android et touche Metro.apk pour l''installer. (Compilé sans les widgets ni le choix d''icône.)' || 'Ouvre cette page sur ton téléphone Android et touche Metro.apk pour l''installer.' }}
           files: Metro.apk

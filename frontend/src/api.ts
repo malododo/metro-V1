@@ -36,7 +36,7 @@ export type ExtraStop = {
 export const MAIN_STOP_ID = "main";
 export const MAX_EXTRAS = 7; // 8 lignes en tout, autant de métros, RER ou bus qu'on veut
 export type DisplayMode = "transport" | "clock";
-export type ClockStyle = "digital" | "classic" | "analog" | "words" | "grid" | "calendar" | "alarm";
+export type ClockStyle = "digital" | "classic" | "flip" | "analog" | "station" | "words" | "grid" | "calendar" | "alarm";
 export type ClockOptions = {
   dark: boolean;
   show_date: boolean;
@@ -65,7 +65,9 @@ export const DEFAULT_CLOCK_OPTIONS: ClockOptions = {
 export const CLOCK_STYLES: { style: ClockStyle; label: string; desc: string }[] = [
   { style: "digital", label: "Numérique", desc: "Chiffres de réveil, à segments" },
   { style: "classic", label: "Classique", desc: "De vrais chiffres, en très grand" },
+  { style: "flip", label: "Palettes", desc: "Les volets d’un tableau d’aéroport" },
   { style: "analog", label: "Aiguilles", desc: "Un cadran classique" },
+  { style: "station", label: "Gare", desc: "L’horloge des quais, en bâtons" },
   { style: "words", label: "En lettres", desc: "« six heures et quart »" },
   { style: "grid", label: "Grille", desc: "Les mots de l’heure s’allument" },
   { style: "calendar", label: "Calendrier", desc: "Le jour en grand" },
@@ -105,7 +107,7 @@ export function newAlarm(existing: Alarm[]): Alarm {
 }
 export type ScreenSchedule = { enabled: boolean; start: string; end: string; days: number[]; next_switch?: string | null; override?: boolean };
 export const DEFAULT_SCHEDULE: ScreenSchedule = { enabled: false, start: "07:00", end: "09:00", days: [0, 1, 2, 3, 4] };
-export type DeviceMessage = { text: string; until?: string; sender?: string; minutes_left?: number | null };
+export type DeviceMessage = { text: string; until?: string; sender?: string; minutes_left?: number | null; forever?: boolean; daily?: boolean };
 export type Member = { name: string; joined_at: string };
 export type BatteryEstimate = { hours_left: number | null; days_left: number | null; per_day: number | null; charging: boolean };
 export type VelibStation = {
@@ -182,7 +184,7 @@ export type Alert = {
 };
 export type ResolvedWidget = Widget & { hidden: boolean; data: any };
 export type City = { city: string; country?: string; lat: number; lon: number; timezone: string };
-export const GRID_COLS = 2;
+export const GRID_COLS = 4; // grille de l'écran : 4 colonnes × 4 rangées
 export const GRID_ROWS = 4;
 
 export const WIDGET_META: Record<WidgetType, { label: string; icon: any; desc: string; tint: string }> = {
@@ -199,23 +201,47 @@ export const WIDGET_META: Record<WidgetType, { label: string; icon: any; desc: s
   following: { label: "Départs suivants", icon: "list-ordered", desc: "Les métros suivants", tint: "#8E8E93" },
 };
 // Ce que l'on propose dans une case (les autres types restent affichés s'ils existent déjà)
-export const PICKABLE: WidgetType[] = ["transit", "next", "clock", "weather", "agenda", "alerts", "velib", "text"];
+// (le message s'écrit depuis Accueil › Messages : plus de case « texte »)
+export const PICKABLE: WidgetType[] = ["transit", "next", "clock", "weather", "agenda", "alerts", "velib"];
+// Tailles proposées pour une case (largeur × hauteur, grille 4 × 4), de la plus petite à la plus grande
+export const WIDGET_SIZES: { w: number; h: number; label: string }[] = [
+  { w: 1, h: 1, label: "Mini" },
+  { w: 2, h: 1, label: "Petite" },
+  { w: 1, h: 2, label: "Étroite" },
+  { w: 2, h: 2, label: "Carrée" },
+  { w: 4, h: 1, label: "Bandeau" },
+  { w: 3, h: 2, label: "Large" },
+  { w: 2, h: 3, label: "Haute" },
+  { w: 4, h: 2, label: "Demi-écran" },
+  { w: 2, h: 4, label: "Colonne" },
+  { w: 3, h: 3, label: "Grande" },
+  { w: 4, h: 3, label: "Très grande" },
+  { w: 4, h: 4, label: "Plein écran" },
+];
 
 // Dispositions prêtes sur la grille 2 × 4 : [x, y, largeur, hauteur] par case, de haut en bas
 export type LayoutTemplate = { id: string; label: string; slots: [number, number, number, number][] };
 export const LAYOUTS: LayoutTemplate[] = [
-  { id: "big_two", label: "Grand + 2 infos", slots: [[0, 0, 2, 3], [0, 3, 1, 1], [1, 3, 1, 1]] },
-  { id: "big_strip", label: "Grand + bandeau", slots: [[0, 0, 2, 3], [0, 3, 2, 1]] },
-  { id: "one", label: "Plein écran", slots: [[0, 0, 2, 4]] },
-  { id: "halves", label: "Deux moitiés", slots: [[0, 0, 2, 2], [0, 2, 2, 2]] },
-  { id: "top_two", label: "Grand + 2 cases", slots: [[0, 0, 2, 2], [0, 2, 1, 2], [1, 2, 1, 2]] },
-  { id: "columns", label: "Deux colonnes", slots: [[0, 0, 1, 4], [1, 0, 1, 4]] },
-  { id: "columns_strip", label: "Colonnes + bandeau", slots: [[0, 0, 1, 3], [1, 0, 1, 3], [0, 3, 2, 1]] },
-  { id: "four", label: "Quatre cases", slots: [[0, 0, 1, 2], [1, 0, 1, 2], [0, 2, 1, 2], [1, 2, 1, 2]] },
+  { id: "big_two", label: "Grand + 2 infos", slots: [[0, 0, 4, 3], [0, 3, 2, 1], [2, 3, 2, 1]] },
+  { id: "big_strip", label: "Grand + bandeau", slots: [[0, 0, 4, 3], [0, 3, 4, 1]] },
+  { id: "one", label: "Plein écran", slots: [[0, 0, 4, 4]] },
+  { id: "halves", label: "Deux moitiés", slots: [[0, 0, 4, 2], [0, 2, 4, 2]] },
+  { id: "top_two", label: "Grand + 2 cases", slots: [[0, 0, 4, 2], [0, 2, 2, 2], [2, 2, 2, 2]] },
+  { id: "columns", label: "Deux colonnes", slots: [[0, 0, 2, 4], [2, 0, 2, 4]] },
+  { id: "columns_strip", label: "Colonnes + bandeau", slots: [[0, 0, 2, 3], [2, 0, 2, 3], [0, 3, 4, 1]] },
+  { id: "four", label: "Quatre cases", slots: [[0, 0, 2, 2], [2, 0, 2, 2], [0, 2, 2, 2], [2, 2, 2, 2]] },
+  { id: "mosaic", label: "Mosaïque", slots: [[0, 0, 3, 2], [3, 0, 1, 1], [3, 1, 1, 1], [0, 2, 2, 2], [2, 2, 2, 2]] },
+  { id: "side", label: "Grand + colonne", slots: [[0, 0, 3, 4], [3, 0, 1, 2], [3, 2, 1, 2]] },
 ];
 // Modèles d'écran complets : une disposition et son contenu, en un geste (page « Sur mesure »)
 export type ScreenPreset = { id: string; label: string; icon: string; tint: string; widgets: () => Widget[] };
+// Modèles dessinés en demi-écrans (x et largeur sur 2 colonnes), convertis pour la grille 4 × 4
 const P = (type: WidgetType, x: number, y: number, w: number, h: number, settings: Record<string, any> = {}): Widget => ({
+  id: `${type}-${Math.random().toString(36).slice(2, 8)}`,
+  type, x: x * 2, y, w: w * 2, h, settings,
+});
+// Même chose, directement sur la grille 4 × 4
+const Q = (type: WidgetType, x: number, y: number, w: number, h: number, settings: Record<string, any> = {}): Widget => ({
   id: `${type}-${Math.random().toString(36).slice(2, 8)}`,
   type, x, y, w, h, settings,
 });
@@ -237,6 +263,8 @@ export const SCREEN_PRESETS: ScreenPreset[] = [
     widgets: () => [P("clock", 0, 0, 2, 2, { show_date: true }), P("weather", 0, 2, 2, 1, { mode: "hourly" }), P("next", 0, 3, 2, 1, { stop: "main" })] },
   { id: "agenda", label: "Agenda", icon: "calendar", tint: "#FF2D55",
     widgets: () => [P("next", 0, 0, 2, 2, { stop: "main" }), P("agenda", 0, 2, 1, 2), P("clock", 1, 2, 1, 1, { show_date: true }), P("weather", 1, 3, 1, 1, { mode: "now" })] },
+  { id: "mosaic", label: "Mosaïque", icon: "layout-grid", tint: "#5856D6",
+    widgets: () => [Q("transit", 0, 0, 3, 2, { count: 2 }), Q("clock", 3, 0, 1, 1), Q("weather", 3, 1, 1, 1, { mode: "now" }), Q("agenda", 0, 2, 2, 2), Q("alerts", 2, 2, 2, 2, { scope: "line" })] },
   { id: "bike", label: "Vélo", icon: "bike", tint: "#34C759",
     widgets: () => [P("velib", 0, 0, 1, 2), P("weather", 1, 0, 1, 2, { mode: "now" }), P("transit", 0, 2, 2, 1, { count: 2 }), P("clock", 0, 3, 1, 1), P("alerts", 1, 3, 1, 1, { scope: "line" })] },
 ];
@@ -338,6 +366,14 @@ export const CITIES: { timezone: string; city: string }[] = [
 export function cityName(tz?: string) {
   return CITIES.find((c) => c.timezone === tz)?.city ?? "Paris";
 }
+export type ScreenFont = "helvetica" | "moderne" | "classique" | "machine" | "lucida";
+export type BoardStyle = "epure" | "tableau" | "londres";
+export type BatteryShape = "barres" | "jauge" | "chiffres" | "anneau";
+export type Ringtone = "bips" | "carillon" | "oiseaux" | "montee" | "quai" | "pulsation";
+export type Sound = { ringtone: Ringtone; volume: number; button_beep: boolean; hourly_chime: boolean; chime_start: string; chime_end: string };
+export const DEFAULT_SOUND: Sound = { ringtone: "bips", volume: 5, button_beep: false, hourly_chime: false, chime_start: "08:00", chime_end: "21:00" };
+export type DailyMessage = { enabled: boolean; text: string; start: string; end: string; days: number[] };
+export const DEFAULT_DAILY: DailyMessage = { enabled: false, text: "", start: "07:00", end: "09:00", days: [0, 1, 2, 3, 4] };
 export type Device = {
   device_id: string;
   active_profile: ProfileKey;
@@ -376,6 +412,14 @@ export type Device = {
   firmware_version?: number | null;
   firmware_latest?: number | null;
   pin_set?: boolean;
+  screen_font?: ScreenFont;
+  transport_style?: BoardStyle;
+  battery_style?: BatteryShape;
+  battery_percent?: boolean;
+  sound?: Sound;
+  message_daily?: DailyMessage;
+  quote_of_day?: boolean;
+  message_history?: string[];
 };
 export type AutoDark = "off" | "sun";
 export type CleanMinutes = 15 | 60 | 240;
@@ -410,6 +454,7 @@ export type DashboardView = {
   widgets?: ResolvedWidget[];
   night?: { time: string; date: string; wake: string; label?: string; tomorrow?: { min: number; max: number; icon: string } | null } | null;
   widgets_custom?: boolean;
+  message_history?: string[];
   layout?: "week" | "weekend";
   weekend_enabled?: boolean;
   alerts?: Alert[];
@@ -599,6 +644,15 @@ export async function updateDevice(body: {
   show_qr?: boolean;
   firmware_update?: boolean;
   new_pin?: string; // "" = retirer le code
+  message_forever?: boolean;
+  screen_font?: ScreenFont;
+  transport_style?: BoardStyle;
+  battery_style?: BatteryShape;
+  battery_percent?: boolean;
+  sound?: Sound;
+  sound_test?: boolean;
+  message_daily?: DailyMessage;
+  quote_of_day?: boolean;
 }) {
   const id = await ensureDeviceId();
   const d = await api<Device>(`/devices/${id}`, { method: "PUT", body: JSON.stringify(body) });

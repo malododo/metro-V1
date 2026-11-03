@@ -6,7 +6,7 @@ import { Linking, Pressable, Text, View } from "react-native";
 
 import { hm, linkAgenda, PhoneEvent, setChosenCalendars, unlinkAgenda } from "@/src/agenda";
 import { SCREEN_PRESETS } from "@/src/api";
-import { CheckRow, Group, Row, SubPage, TINT, ToggleRow, useGrouped } from "@/src/components/IosList";
+import { Group, MenuRow, Row, SubPage, TINT, ToggleRow, useGrouped } from "@/src/components/IosList";
 import { PrimaryButton } from "@/src/components/ui";
 import { askNotifications, notificationsAllowed } from "@/src/notify";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
@@ -170,9 +170,16 @@ export default function AgendaSettings() {
         title="Rappels sur ce téléphone"
         footer={!notifOk && lead ? "Les notifications sont coupées pour Quai d’heure : autorisez-les dans les réglages du téléphone." : "Une notification avant chaque rendez-vous, avec l’heure et le lieu."}
       >
-        {LEADS.map((l) => (
-          <CheckRow key={l.v} testID={`agenda-lead-${l.v}`} label={l.label} selected={lead === l.v} onPress={() => setLead(l.v)} />
-        ))}
+        <MenuRow
+          testID="agenda-lead"
+          icon="bell"
+          tint={TINT.red}
+          label="Rappel"
+          value={lead}
+          valueLabel={lead ? LEADS.find((l) => l.v === lead)?.label : "Aucun"}
+          options={LEADS.map((l) => ({ value: l.v, label: l.label }))}
+          onChange={(v) => setLead(v as 0 | 60 | 120 | 180)}
+        />
         <ToggleRow label="Journées entières" sub="Un rappel à 8 h le jour même" value={prefs?.agenda_all_day ?? true} onChange={async (x) => { await set({ agenda_all_day: x }); resync(); }} testID="agenda-all-day" />
         {!notifOk && lead ? <Row testID="agenda-notif-settings" label="Autoriser les notifications" onPress={() => Linking.openSettings()} /> : null}
       </Group>

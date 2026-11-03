@@ -1,107 +1,92 @@
-// Réglages : l'objet, l'appli, la bascule Domicile / Travail, les trajets et le partage. Tout en listes, façon iPhone.
-import * as Clipboard from "expo-clipboard";
+// Réglages : l'objet, l'apparence de l'appli, les trajets, la famille et « À propos ». Tout en listes, façon iPhone.
+import Lucide from "@react-native-vector-icons/lucide";
+import Constants from "expo-constants";
+import * as Haptics from "expo-haptics";
+import { Image } from "expo-image";
 import { useRouter } from "expo-router";
-import * as WebBrowser from "expo-web-browser";
-import { useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { Pressable, Text, View } from "react-native";
 
-import { BACKEND, ProfileKey, updateDevice, useDevice, useMyDevices } from "@/src/api";
-import { CheckRow, Group, Row, SubPage, TINT, ToggleRow } from "@/src/components/IosList";
-import { QuietHoursSheet } from "@/src/components/QuietHoursSheet";
+import { ProfileKey, updateDevice, useMyDevices } from "@/src/api";
+import { APP_FONTS } from "@/src/appFonts";
+import { getIcon, iconImage, subscribeIcon } from "@/src/appIcons";
+import { Group, MenuRow, Row, SubPage, TINT, ToggleRow, useGrouped } from "@/src/components/IosList";
 import { startDraft } from "@/src/draft";
-import { setThemePreference, ThemePreference, useThemePreference } from "@/src/theme";
-
-const THEMES: { v: ThemePreference; label: string }[] = [
-  { v: "auto", label: "Automatique" },
-  { v: "light", label: "Clair" },
-  { v: "dark", label: "Sombre" },
-];
+import { unlockGold, useGold } from "@/src/secrets";
+import { ACCENTS, fonts, makeStyles, useAppearance, useTheme } from "@/src/theme";
+import { useMetro } from "@/src/useMetro";
+import { placeEnabled } from "@/src/usePlace";
+import { storage } from "@/src/utils/storage";
 
 export default function Settings() {
+  const s = useStyles();
+  const g = useGrouped();
   const router = useRouter();
-  const { data: device } = useDevice();
-  const pref = useThemePreference();
-  const [copied, setCopied] = useState(false);
-  const [switchOpen, setSwitchOpen] = useState(false);
-  const code = device?.device_id ?? "——————";
-  const members = device?.members ?? [];
+  const { colors } = useTheme();
+  const m = useMetro();
+  const device = m.device;
   const { data: screens = [] } = useMyDevices();
-  const newer = device?.firmware_latest != null && (device.firmware_version == null || device.firmware_version < device.firmware_latest);
+  const { accent, appFont } = useAppearance();
+  const icon = useSyncExternalStore(subscribeIcon, getIcon, getIcon);
+  const gold = useGold();
+  const [placeAware, setPlaceAware] = useState(true);
+  const [taps, setTaps] = useState(0);
+  const tapTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => {
+    placeEnabled().then(setPlaceAware);
+  }, []);
 
-  const copy = async () => {
-    await Clipboard.setStringAsync(code);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
-  };
+  const members = device?.members ?? [];
+  const name = screens.find((x) => x.id === device?.device_id)?.name ?? "Mon écran";
+  const newer = device?.firmware_latest != null && (device.firmware_version == null || device.firmware_version < device.firmware_latest);
+  const paired = device?.last_seen != null;
+  const version = Constants.expoConfig?.version ?? "1.0";
+  const fontLabel = APP_FONTS.find((f) => f.key === appFont)?.label ?? "Inter";
   const edit = (k: ProfileKey) => {
     startDraft(k, device?.profiles[k]);
     router.push(`/setup/address?profile=${k}`);
   };
+  const home = device?.profiles.home;
+  const work = device?.profiles.work;
+  const atWork = device?.active_profile === "work";
+
+  // 7 touchers sur la version : la ligne d'or (couleur et icône dorées)
+  const tapVersion = () => {
+    if (tapTimer.current) clearTimeout(tapTimer.current);
+    tapTimer.current = setTimeout(() => setTaps(0), 1500);
+    const n = taps + 1;
+    setTaps(n);
+    if (n >= 7 && !gold) {
+      unlockGold();
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => undefined);
+    } else if (n >= 3 && !gold) Haptics.selectionAsync().catch(() => undefined);
+  };
+  const versionValue = !gold && taps >= 3 && taps < 7 ? `Encore ${7 - taps}…` : gold && taps >= 7 ? "Ligne d’or débloquée" : version;
 
   return (
     <SubPage title="Réglages" testID="settings-screen">
-      <Group title="Objet" footer="Au premier démarrage, rejoignez le Wi‑Fi « Quai-dheure » avec votre téléphone pour connecter l’écran.">
-        <Row testID="copy-pairing-code-button" icon="key-round" tint={TINT.blue} label="Code d’appairage" value={copied ? "Copié" : code} onPress={copy} chevron={false} />
-        <Row
-          testID="download-esp32-sketch-button"
-          icon="cpu"
-          tint={TINT.gray}
-          label="Programme de l’objet"
-          sub="Prêt à téléverser, code et adresse déjà remplis"
-          onPress={() => WebBrowser.openBrowserAsync(`${BACKEND}/api/esp32/sketch/${code}`)}
-        />
-        <Row
-          testID="row-device"
-          icon="monitor-cog"
-          tint={newer ? TINT.red : TINT.gray}
-          label="Mise à jour, QR code, bouton"
-          badge={newer ? 1 : undefined}
-          onPress={() => router.push("/reglages/objet")}
-        />
-      </Group>
+      <Pressable testID="row-device-card" onPress={() => router.push("/reglages/objet")} style={({ pressed }: { pressed: boolean }) => [s.card, { backgroundColor: pressed ? colors.surfaceTertiary : g.card }]}>
+        <View style={[s.cardIcon, { backgroundColor: colors.onSurface }]}>
+          <Lucide name="tablet" size={26} color={g.card} />
+        </View>
+        <View style={{ flex: 1, gap: 2 }}>
+          <Text style={s.cardName} numberOfLines={1}>
+            {name}
+          </Text>
+          <Text style={s.cardSub} numberOfLines={1}>
+            {paired ? `Code ${device?.device_id ?? ""}` : "Pas encore relié"}
+          </Text>
+        </View>
+        {newer ? (
+          <View style={s.badge}>
+            <Text style={s.badgeText}>1</Text>
+          </View>
+        ) : null}
+        <Lucide name="chevron-right" size={18} color={colors.border} />
+      </Pressable>
 
-      <Group>
+      <Group title="Objets">
         <Row testID="row-screens" icon="monitor-smartphone" tint={TINT.blue} label="Mes écrans" value={screens.length > 1 ? `${screens.length}` : undefined} onPress={() => router.push("/reglages/objets")} />
-        <Row testID="row-pin" icon="lock" tint={TINT.green} label="Code PIN" value={device?.pin_set ? "Activé" : "Non"} onPress={() => router.push("/reglages/code")} />
-        <Row testID="row-notifications" icon="bell" tint={TINT.red} label="Notifications" onPress={() => router.push("/reglages/notifications")} />
-      </Group>
-
-      <Group title="Apparence de l’appli">
-        {THEMES.map((t) => (
-          <CheckRow key={t.v} testID={`theme-${t.v}`} label={t.label} selected={pref === t.v} onPress={() => setThemePreference(t.v)} />
-        ))}
-      </Group>
-
-      <Group title="Domicile et travail" footer="En semaine (hors jours fériés), l’écran montre le trajet Travail sur cette plage.">
-        <ToggleRow
-          icon="arrow-left-right"
-          tint={TINT.teal}
-          label="Bascule automatique"
-          value={!!device?.auto_switch}
-          onChange={(v) => updateDevice({ auto_switch: v }).catch(() => undefined)}
-          testID="auto-switch-toggle"
-        />
-        <Row testID="auto-switch-hours-row" label="Horaires Travail" value={`${device?.work_start ?? "17:00"} – ${device?.work_end ?? "20:00"}`} onPress={() => setSwitchOpen(true)} />
-      </Group>
-
-      <Group title="Trajets">
-        {(["home", "work"] as ProfileKey[]).map((k) => {
-          const p = device?.profiles[k];
-          return (
-            <Row
-              key={k}
-              testID={`edit-journey-${k}`}
-              icon={k === "home" ? "house" : "briefcase"}
-              tint={k === "home" ? TINT.green : TINT.orange}
-              label={k === "home" ? "Domicile" : "Travail"}
-              sub={p?.station ? `${p.station.name} · ${p.address?.label ?? ""}` : "Non configuré"}
-              onPress={() => edit(k)}
-            />
-          );
-        })}
-        <Row testID="row-walk-measure" icon="footprints" tint={TINT.teal} label="Mesurer mon temps de marche" onPress={() => router.push("/reglages/marche")} />
-      </Group>
-
-      <Group>
         <Row
           testID="row-family"
           icon="users"
@@ -112,18 +97,97 @@ export default function Settings() {
         />
       </Group>
 
-      <QuietHoursSheet
-        visible={switchOpen}
-        title="Horaires Travail"
-        description="Les jours de semaine (hors jours fériés), l’écran montre le trajet Travail sur cette plage, puis revient à Domicile."
-        start={device?.work_start ?? "17:00"}
-        end={device?.work_end ?? "20:00"}
-        onClose={() => setSwitchOpen(false)}
-        onSave={(a, b) => {
-          setSwitchOpen(false);
-          updateDevice({ work_start: a, work_end: b }).catch(() => undefined);
-        }}
-      />
+      <Group title="Appli">
+        <Pressable testID="row-appearance" onPress={() => router.push("/reglages/apparence")} style={({ pressed }: { pressed: boolean }) => [s.row, pressed && { backgroundColor: colors.surfaceTertiary }]}>
+          <Image source={iconImage(icon)} style={s.rowIcon} contentFit="contain" />
+          <Text style={s.rowLabel}>Apparence</Text>
+          <Text style={s.rowValue} numberOfLines={1}>
+            {ACCENTS[accent].label} · {fontLabel}
+          </Text>
+          <Lucide name="chevron-right" size={18} color={colors.border} />
+        </Pressable>
+        <Row testID="row-notifications" icon="bell" tint={TINT.red} label="Notifications" onPress={() => router.push("/reglages/notifications")} />
+        <Row testID="row-pin" icon="lock" tint={TINT.green} label="Code PIN" value={device?.pin_set ? "Activé" : "Non"} onPress={() => router.push("/reglages/code")} />
+      </Group>
+
+      <Group
+        title="Trajets"
+        footer={
+          atWork
+            ? "Cet écran est au bureau : il montre le trajet du retour. « Partez » apparaît quand vous êtes près de lui."
+            : "« Partez » n’apparaît qu’à la maison, quand il est l’heure. Au travail, l’accueil propose « Rentrer » avec le trajet du retour."
+        }
+      >
+        <MenuRow
+          testID="screen-place"
+          icon="map-pinned"
+          tint={TINT.indigo}
+          label="Cet écran est"
+          value={device?.active_profile ?? "home"}
+          options={[
+            { value: "home", label: "À la maison", sub: "Il montre le trajet depuis chez vous" },
+            { value: "work", label: "Au travail", sub: "Il montre le trajet du retour" },
+          ]}
+          onChange={(k) => {
+            if (device?.auto_switch) updateDevice({ auto_switch: false }).catch(() => undefined);
+            m.switchProfile(k);
+          }}
+        />
+        <Row
+          testID="edit-journey-home"
+          icon="house"
+          tint={TINT.green}
+          label="Depuis la maison"
+          sub={home?.station ? `${home.station.name}${home.address?.label ? ` · ${home.address.label}` : ""}` : "Non configuré"}
+          onPress={() => edit("home")}
+        />
+        <Row
+          testID="edit-journey-work"
+          icon="briefcase"
+          tint={TINT.orange}
+          label="Depuis le travail"
+          sub={work?.station ? `${work.station.name}${work.address?.label ? ` · ${work.address.label}` : ""}` : "Facultatif · ajouter le trajet retour"}
+          onPress={() => edit("work")}
+        />
+        <Row testID="row-walk-measure" icon="footprints" tint={TINT.teal} label="Temps de marche" value={home?.station ? `${Math.max(1, home.walk_auto + home.walk_adjust)} min` : undefined} onPress={() => router.push("/reglages/marche")} />
+        <ToggleRow
+          icon="locate"
+          tint={TINT.blue}
+          label="Selon où je suis"
+          sub="Utilise la position du téléphone"
+          value={placeAware}
+          onChange={(v) => {
+            setPlaceAware(v);
+            storage.setItem("place_aware", v);
+          }}
+          testID="place-aware-toggle"
+        />
+      </Group>
+
+      <Group title="À propos" footer={gold ? "Fait avec soin, d’un quai à l’autre. ✦" : "Fait avec soin, d’un quai à l’autre."}>
+        <Pressable testID="row-version" onPress={tapVersion} style={s.row}>
+          <View style={[s.tile, { backgroundColor: gold ? "#B8860B" : TINT.gray }]}>
+            <Lucide name={gold ? "sparkles" : "info"} size={17} color="#FFFFFF" />
+          </View>
+          <Text style={s.rowLabel}>Version de l’appli</Text>
+          <Text style={s.rowValue}>{versionValue}</Text>
+        </Pressable>
+        <Row icon="cpu" tint={TINT.gray} label="Programme de l’objet" value={device?.firmware_version != null ? `n° ${device.firmware_version}` : "—"} onPress={() => router.push("/reglages/objet")} />
+      </Group>
     </SubPage>
   );
 }
+
+const useStyles = makeStyles((c) => ({
+  card: { marginTop: 20, borderRadius: 14, minHeight: 74, paddingHorizontal: 16, flexDirection: "row", alignItems: "center", gap: 14 },
+  cardIcon: { width: 50, height: 50, borderRadius: 25, alignItems: "center", justifyContent: "center" },
+  cardName: { fontFamily: fonts.semibold, fontSize: 19, color: c.onSurface, letterSpacing: -0.3 },
+  cardSub: { fontFamily: fonts.regular, fontSize: 14, color: c.muted },
+  badge: { minWidth: 22, height: 22, borderRadius: 11, paddingHorizontal: 6, backgroundColor: "#FF3B30", alignItems: "center", justifyContent: "center" },
+  badgeText: { fontFamily: fonts.semibold, fontSize: 13, color: "#FFFFFF" },
+  row: { minHeight: 48, paddingHorizontal: 16, flexDirection: "row", alignItems: "center", gap: 12 },
+  rowIcon: { width: 29, height: 29 },
+  tile: { width: 29, height: 29, borderRadius: 7, alignItems: "center", justifyContent: "center" },
+  rowLabel: { fontFamily: fonts.regular, fontSize: 17, color: c.onSurface },
+  rowValue: { flex: 1, textAlign: "right", fontFamily: fonts.regular, fontSize: 17, color: c.muted },
+}));

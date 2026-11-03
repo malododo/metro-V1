@@ -64,9 +64,21 @@ L'appli propose les lignes proches de chez vous, à ajouter d'un geste (Transpor
 
 **Modèles** (Sur mesure) : Minimal, Transport, Info trafic, Voyage, Week-end, Vélo — un écran complet en un geste.
 
-**Affichage** : coins arrondis dessinés sur l'écran (droits, ~5 mm ou ~9 mm), mise à jour toutes les 1, 2 ou 5 min.
+**Style de l'écran Transport** (Transport › Style), inspiré des afficheurs d'autres réseaux :
 
-4e choix, **Sur mesure** : une disposition prête, puis le contenu de chaque case (numérotées dans l'appli) :
+| Style | Ce qu'il affiche |
+|---|---|
+| Paris épuré (par défaut) | La mise en page ci-dessus, grandes minutes |
+| Tableau des départs | Une ligne par départ : pastille de ligne, destination, minutes alignées en colonne, comme un quai de gare |
+| Londres | La matrice lumineuse du métro de Londres : fond noir, « 1  La Défense      3 min », l'heure en grand dessous |
+
+**Affichage** : police de l'écran (Helvetica, Moderne, Classique, Tableau à chasse fixe, Lucida — les grands chiffres
+gardent leur dessin), coins arrondis dessinés sur l'écran (droits, ~5 mm ou ~9 mm), mise à jour toutes les 1, 2 ou 5 min.
+
+4e choix, **Sur mesure** : l'écran est une grille de **4 × 4 cases**. Chaque case se règle à la taille voulue
+(1 × 1, 2 × 1, 1 × 2, 2 × 2, 3 × 2, 2 × 3, 4 × 1… jusqu'à l'écran entier), se déplace avec des flèches, et son texte
+s'adapte : dans une case étroite, les minutes rapetissent puis perdent leur unité plutôt que de déborder.
+Les anciennes dispositions (grille 2 colonnes) sont converties automatiquement. Dispositions prêtes :
 
 | Disposition | Cases |
 |---|---|
@@ -83,13 +95,15 @@ Chaque case suit la même anatomie : **une légende** (la station, « Vélib' »
 Les cases d'une même rangée ont donc leurs légendes et leurs valeurs alignées. Chaque widget s'adapte à sa case :
 pied de page (une ligne), petite, large, haute ou grande. L'aperçu de l'appli est dessiné avec les mêmes positions que l'objet.
 
-**Horloge** — 6 cadrans au choix :
+**Horloge** — 9 cadrans au choix :
 
 | Cadran | Ce qu'il affiche |
 |---|---|
 | Numérique | L'heure en chiffres de réveil à segments (épais ou fins), avec ou sans zéro devant l'heure |
 | Classique | L'heure en vrais chiffres, très grands (la police de 92 px agrandie deux fois, bords lissés) |
+| Palettes | Les volets d'un tableau d'aéroport : chaque chiffre sur sa plaque noire fendue en son milieu |
 | Aiguilles | Un cadran centré ; chiffres (aucun, 12-3-6-9, tous) et graduations au choix |
+| Gare | L'horloge des quais : bâtons épais, aiguilles droites, aucun chiffre |
 | En lettres | « il est / sept heures / et quart », arrondi aux 5 minutes |
 | Grille | Une grille de lettres où les mots de l'heure s'allument (« IL EST SIX HEURES CINQ ») |
 | Calendrier | Le jour du mois en très grand, le mois et l'heure dessous |
@@ -99,11 +113,15 @@ Options de l'horloge : **fond noir**, **date**, **météo**, **prochain réveil*
 le cadran à aiguilles se place au centre de l'écran.
 
 - **Bouton, appui court** : Transport ⇄ Horloge. L'appli suit.
-- **Bouton, appui long** (en mode Horloge) : cadran suivant (Numérique → Classique → Aiguilles → En lettres → Grille → Calendrier → Chevet).
+- **Bouton, appui long** (en mode Horloge) : cadran suivant (Numérique → Classique → Palettes → Aiguilles → Gare → En lettres → Grille → Calendrier → Chevet).
 - **Deux appuis** : Domicile ⇄ Travail. **Trois appuis** : le QR code d'appairage (3 min), qu'un proche scanne avec l'appli.
   **Appui de 4 s** : tout recharger et redessiner.
 - **Réveil qui sonne** : appui court = répéter (durée réglable), appui long = arrêter. Sans appui, il s'arrête seul après 2 min.
-- **Réveil progressif** (activé par défaut) : un bip doux, puis 2, puis 3 bips plus forts toutes les 20 s, puis la sonnerie complète.
+- **Son** (Accueil › Son) : 6 sonneries (Bips, Carillon, Oiseaux, Montée, Quai — le jingle des annonces —, Pulsation),
+  volume en 5 crans, « Écouter sur l'objet » pour l'essayer, petit clic à chaque appui du bouton (option),
+  **carillon** discret à chaque heure pleine sur une plage choisie (9 h – 21 h par défaut).
+- **Réveil progressif** (activé par défaut) : il commence au volume le plus bas et monte d'un cran toutes les 15 s,
+  jusqu'au volume choisi.
 - Le réveil est enregistré dans l'objet : il sonne même sans Wi-Fi, et pendant une pause ou les heures calmes.
 - **Jusqu'à 4 réveils** (semaine, week-end…), chacun avec ses jours, sa répétition et son réveil progressif.
 - **Réveil plus tôt si le trafic est perturbé** (option par réveil : 10, 15, 20 ou 30 min). Si une de vos lignes affichées
@@ -111,7 +129,9 @@ le cadran à aiguilles se place au centre de l'écran.
   Il faut que l'objet ait pu se connecter au moins une fois dans la nuit (toutes les 15 min en mode horloge).
 - **Écran selon l'heure** : par exemple Transports de 7 h à 9 h en semaine, votre horloge le reste du temps. Un appui sur
   le bouton reste prioritaire jusqu'au prochain changement prévu.
-- **Message** envoyé depuis l'appli : écrit au milieu du trait du pied de page (pastille en haut des horloges).
+- **Message** (Accueil › Messages, le seul endroit pour en écrire) : écrit au milieu du trait du pied de page (pastille
+  centrée en haut des horloges). Durée au choix (30 min à « sans fin »), signature, derniers messages en un geste,
+  **message de chaque jour** (ex. « Pense à tes clés » de 7 h à 9 h en semaine) et **pensée du jour** quand il n'y a rien d'autre.
 - **Widgets** (« Sur mesure ») : le widget « Un transport » suit le métro, le RER ou le bus de votre choix ;
   **Vélib'** donne vélos, vélos électriques et places libres de la station la plus proche (ou celle choisie).
 - **Pause** (dans l'appli : 30 min, 1 h, 3 h) : l'écran se met en veille puis reprend tout seul.
@@ -126,8 +146,8 @@ le cadran à aiguilles se place au centre de l'écran.
   **lever et coucher du soleil** sous l'heure (Numérique, Classique, En lettres).
 - **Minutes recalculées par l'objet** : il reçoit l'heure exacte des passages et décompte lui-même chaque minute. Sans
   Wi-Fi, l'écran reste juste jusqu'à 20 minutes.
-- **Batterie** : une petite icône à barres en haut à droite, sans pourcentage (une seule barre : à recharger).
-  Dans l'appli, « Batterie sur l'écran » : toujours, seulement si faible, ou jamais.
+- **Batterie** (Objet › Batterie, ou Affichage › Batterie) : 4 formes comme sur iPhone — barres, jauge, chiffres, anneau —,
+  pourcentage à côté en option ; affichée toujours, seulement si faible, ou jamais.
 
 ## 4. Vélib'
 

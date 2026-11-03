@@ -13,11 +13,16 @@ export type PhoneEvent = { id: string; title: string; start: number; end: number
 
 const HOUR = 3600 * 1000;
 
+// Relié si le téléphone l'autorise — même quand l'autorisation a été donnée dans les réglages du téléphone,
+// sans passer par le bouton de l'appli. Seul « Délier l'agenda » le coupe volontairement.
 export async function agendaLinked(): Promise<boolean> {
   if (Platform.OS === "web") return false;
-  if (!(await storage.getItem("agenda_linked", false))) return false;
+  const flag = await storage.getItem("agenda_linked", null as boolean | null);
+  if (flag === false) return false;
   try {
-    return (await Calendar.getCalendarPermissionsAsync()).granted;
+    const ok = (await Calendar.getCalendarPermissionsAsync()).granted;
+    if (ok && flag == null) await storage.setItem("agenda_linked", true);
+    return ok;
   } catch {
     return false;
   }

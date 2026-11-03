@@ -41,6 +41,7 @@ jobs:
             esp32/metro_display
           ls -la out
       - name: Publier pour la mise à jour par Wi-Fi
+        if: github.ref == 'refs/heads/main'
         run: |
           mkdir -p esp32/build
           cp out/metro_display.ino.bin esp32/build/firmware.bin

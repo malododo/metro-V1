@@ -119,10 +119,47 @@
               "previewImage": "./assets/images/widget-preview.png",
               "updatePeriodMillis": 1800000,
               "resizeMode": "horizontal|vertical"
+            },
+            {
+              "name": "QuaiDepart",
+              "label": "Prochain départ",
+              "description": "Votre prochain départ, en très grand",
+              "minWidth": "110dp",
+              "minHeight": "110dp",
+              "targetCellWidth": 2,
+              "targetCellHeight": 2,
+              "previewImage": "./assets/images/widget-depart.png",
+              "updatePeriodMillis": 1800000,
+              "resizeMode": "horizontal|vertical"
+            },
+            {
+              "name": "QuaiJournee",
+              "label": "Ma journée",
+              "description": "Météo, rendez-vous et anniversaires du jour",
+              "minWidth": "250dp",
+              "minHeight": "110dp",
+              "targetCellWidth": 4,
+              "targetCellHeight": 2,
+              "previewImage": "./assets/images/widget-journee.png",
+              "updatePeriodMillis": 1800000,
+              "resizeMode": "horizontal|vertical"
+            },
+            {
+              "name": "QuaiTrafic",
+              "label": "Info trafic",
+              "description": "L’état de vos lignes",
+              "minWidth": "250dp",
+              "minHeight": "50dp",
+              "targetCellWidth": 4,
+              "targetCellHeight": 1,
+              "previewImage": "./assets/images/widget-trafic.png",
+              "updatePeriodMillis": 1800000,
+              "resizeMode": "horizontal|vertical"
             }
           ]
         }
-      ]
+      ],
+      "./plugins/app-icons"
     ],
     "experiments": {
       "typedRoutes": true

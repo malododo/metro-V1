@@ -3,7 +3,7 @@ import type { WidgetTaskHandlerProps } from "react-native-android-widget";
 
 import { api, DashboardView, Device, ensureDeviceId } from "@/src/api";
 import { storage } from "@/src/utils/storage";
-import { QuaiWidget } from "./QuaiWidget";
+import { QuaiWidget, WIDGETS } from "./QuaiWidget";
 import { lastWidgetData, widgetData } from "./index";
 
 async function fresh() {
@@ -21,14 +21,15 @@ async function fresh() {
 }
 
 export async function widgetTaskHandler(props: WidgetTaskHandlerProps) {
+  const W = WIDGETS[props.widgetInfo.widgetName] ?? QuaiWidget;
   switch (props.widgetAction) {
     case "WIDGET_ADDED":
     case "WIDGET_RESIZED":
-      props.renderWidget(<QuaiWidget d={await lastWidgetData()} />);
-      props.renderWidget(<QuaiWidget d={await fresh()} />);
+      props.renderWidget(<W d={await lastWidgetData()} />);
+      props.renderWidget(<W d={await fresh()} />);
       break;
     case "WIDGET_UPDATE":
-      props.renderWidget(<QuaiWidget d={await fresh()} />);
+      props.renderWidget(<W d={await fresh()} />);
       break;
     default:
       break;

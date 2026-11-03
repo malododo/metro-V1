@@ -1,20 +1,27 @@
-// Réglages › Horloge : le cadran et ses options, avec l'aperçu en direct.
-import { View } from "react-native";
+// Réglages › Horloge : la galerie des cadrans (comme les cadrans d'une montre), leurs options en petits menus, l'aperçu en direct.
+import { Pressable, ScrollView, Text, View } from "react-native";
 
-import { CLOCK_STYLES, ClockOptions, DEFAULT_CLOCK_OPTIONS } from "@/src/api";
+import { CLOCK_STYLES, ClockOptions, ClockStyle, DEFAULT_CLOCK_OPTIONS } from "@/src/api";
 import { EinkClockScreen } from "@/src/components/EinkClock";
-import { CheckRow, Group, SubPage, TINT, ToggleRow } from "@/src/components/IosList";
+import { AfterTransition, Group, MenuRow, SubPage, TINT, ToggleRow, useGrouped } from "@/src/components/IosList";
 import { MiniCanvas } from "@/src/components/ModePanels";
+import { fonts, makeStyles, useTheme } from "@/src/theme";
 import { useMetro } from "@/src/useMetro";
+
+const WITH_INFO: ClockStyle[] = ["digital", "classic", "flip", "analog", "station", "words"];
 
 export default function ClockSettings() {
   const m = useMetro();
+  const s = useStyles();
+  const g = useGrouped();
+  const { colors } = useTheme();
   const o: ClockOptions = { ...DEFAULT_CLOCK_OPTIONS, ...(m.device?.clock_options ?? {}) };
   const set = (patch: Partial<ClockOptions>) => {
     const next = { ...o, ...patch };
     m.patchDevice({ clock_options: next }, { clock_options: next });
   };
   const style = m.clockStyle;
+  const cur = CLOCK_STYLES.find((c) => c.style === style);
 
   return (
     <SubPage title="Horloge" testID="settings-clock">
@@ -24,44 +31,82 @@ export default function ClockSettings() {
         </MiniCanvas>
       </View>
 
-      <Group title="Cadran">
-        {CLOCK_STYLES.map((c) => (
-          <CheckRow key={c.style} testID={`clock-style-${c.style}`} label={c.label} sub={c.desc} selected={c.style === style} onPress={() => m.setScreen("clock", c.style)} />
-        ))}
+      <Group title="Cadran" footer={cur ? `${cur.label} : ${cur.desc}` : undefined}>
+        <AfterTransition height={128}>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.gallery} testID="clock-gallery">
+            {CLOCK_STYLES.map((c) => {
+              const on = c.style === style;
+              return (
+                <Pressable key={c.style} testID={`clock-style-${c.style}`} onPress={() => m.setScreen("clock", c.style)} style={s.thumbCell}>
+                  <View style={[s.thumb, { borderColor: on ? colors.brandPrimary : g.page }]}>
+                    <MiniCanvas dark={o.dark}>
+                      <EinkClockScreen style={c.style} data={m.clockInfo} options={{ ...o, show_weather: false, show_sun: false }} />
+                    </MiniCanvas>
+                  </View>
+                  <Text style={[s.thumbLabel, on && { color: colors.brandPrimary, fontFamily: fonts.semibold }]}>{c.label}</Text>
+                </Pressable>
+              );
+            })}
+          </ScrollView>
+        </AfterTransition>
       </Group>
 
-      <Group title="Affichage" footer={style === "grid" ? "La grille reste seule à l’écran, pour être lisible de loin." : undefined}>
+      <Group title="Sur le cadran" footer={style === "grid" ? "La grille reste seule à l’écran, pour être lisible de loin." : undefined}>
         <ToggleRow icon="moon" tint={TINT.indigo} label="Fond noir" value={o.dark} onChange={(x) => set({ dark: x })} testID="clock-opt-dark" />
-        {["digital", "classic", "analog", "words"].includes(style) ? <ToggleRow label="Date" value={o.show_date} onChange={(x) => set({ show_date: x })} testID="clock-opt-date" /> : null}
-        {["digital", "classic", "analog", "words"].includes(style) ? <ToggleRow label="Météo" value={o.show_weather} onChange={(x) => set({ show_weather: x })} testID="clock-opt-weather" /> : null}
+        {WITH_INFO.includes(style) ? <ToggleRow label="Date" value={o.show_date} onChange={(x) => set({ show_date: x })} testID="clock-opt-date" /> : null}
+        {["digital", "classic", "analog", "station", "words"].includes(style) ? <ToggleRow label="Météo" value={o.show_weather} onChange={(x) => set({ show_weather: x })} testID="clock-opt-weather" /> : null}
         {style !== "grid" && style !== "alarm" ? <ToggleRow label="Prochain réveil" value={o.show_alarm} onChange={(x) => set({ show_alarm: x })} testID="clock-opt-alarm" /> : null}
         {["digital", "classic", "words"].includes(style) ? (
           <ToggleRow label="Lever et coucher du soleil" sub={m.v?.sun ? `Soleil ${m.v.sun.rise} · ${m.v.sun.set}` : undefined} value={!!o.show_sun} onChange={(x) => set({ show_sun: x })} testID="clock-opt-sun" />
         ) : null}
         {style === "calendar" ? <ToggleRow label="Phase de la lune" value={o.show_moon !== false} onChange={(x) => set({ show_moon: x })} testID="clock-opt-moon" /> : null}
         {["digital", "classic", "alarm"].includes(style) ? <ToggleRow label="Zéro devant l’heure" sub={o.leading_zero ? "07:05" : "7:05"} value={o.leading_zero} onChange={(x) => set({ leading_zero: x })} testID="clock-opt-zero" /> : null}
+        {style === "digital" || style === "alarm" ? (
+          <MenuRow
+            testID="clock-opt-digits"
+            label="Chiffres"
+            value={o.digits}
+            options={[
+              { value: "segments", label: "Épais", sub: "Segments de réveil" },
+              { value: "thin", label: "Fins", sub: "Trait léger" },
+            ]}
+            onChange={(v) => set({ digits: v })}
+          />
+        ) : null}
+        {style === "analog" ? (
+          <MenuRow
+            testID="clock-opt-numerals"
+            label="Chiffres du cadran"
+            value={o.numerals}
+            options={[
+              { value: "none", label: "Aucun" },
+              { value: "quarters", label: "12, 3, 6 et 9" },
+              { value: "all", label: "Tous" },
+            ]}
+            onChange={(v) => set({ numerals: v })}
+          />
+        ) : null}
+        {style === "analog" ? (
+          <MenuRow
+            testID="clock-opt-ticks"
+            label="Graduations"
+            value={o.ticks}
+            options={[
+              { value: "all", label: "Toutes" },
+              { value: "hours", label: "Heures seulement" },
+              { value: "none", label: "Aucune" },
+            ]}
+            onChange={(v) => set({ ticks: v })}
+          />
+        ) : null}
       </Group>
-
-      {style === "digital" || style === "alarm" ? (
-        <Group title="Chiffres">
-          <CheckRow label="Épais" selected={o.digits === "segments"} onPress={() => set({ digits: "segments" })} />
-          <CheckRow label="Fins" selected={o.digits === "thin"} onPress={() => set({ digits: "thin" })} />
-        </Group>
-      ) : null}
-      {style === "analog" ? (
-        <>
-          <Group title="Chiffres du cadran">
-            <CheckRow label="Aucun" selected={o.numerals === "none"} onPress={() => set({ numerals: "none" })} />
-            <CheckRow label="12, 3, 6 et 9" selected={o.numerals === "quarters"} onPress={() => set({ numerals: "quarters" })} />
-            <CheckRow label="Tous" selected={o.numerals === "all"} onPress={() => set({ numerals: "all" })} />
-          </Group>
-          <Group title="Graduations">
-            <CheckRow label="Toutes" selected={o.ticks === "all"} onPress={() => set({ ticks: "all" })} />
-            <CheckRow label="Heures seulement" selected={o.ticks === "hours"} onPress={() => set({ ticks: "hours" })} />
-            <CheckRow label="Aucune" selected={o.ticks === "none"} onPress={() => set({ ticks: "none" })} />
-          </Group>
-        </>
-      ) : null}
     </SubPage>
   );
 }
+
+const useStyles = makeStyles((c) => ({
+  gallery: { paddingHorizontal: 12, paddingVertical: 14, gap: 10 },
+  thumbCell: { alignItems: "center", gap: 6 },
+  thumb: { width: 132, borderRadius: 12, borderWidth: 2.5, overflow: "hidden" },
+  thumbLabel: { fontFamily: fonts.regular, fontSize: 13, color: c.muted },
+}));

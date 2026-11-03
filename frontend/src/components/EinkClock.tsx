@@ -210,6 +210,68 @@ export function AnalogDial({ hour, minute, r, ticks = "all", numerals = "none" }
   );
 }
 
+// ------------------------------------------------------------------ horloge de gare (comme drawAnalogClock(…, station) sur l'objet)
+// Bâtons épais, aiguilles droites avec une petite queue, aucun chiffre. Dimensions de l'objet × r / 196.
+function Baton({ size, deg, from, to, w }: { size: number; deg: number; from: number; to: number; w: number }) {
+  const { colors } = useTheme();
+  const r = size / 2;
+  return (
+    <Rotated size={size} deg={deg}>
+      <View style={{ position: "absolute", left: r - w / 2, top: r - to, width: w, height: to - from, backgroundColor: colors.einkInk }} />
+    </Rotated>
+  );
+}
+
+export function StationDial({ hour, minute, r }: { hour: number; minute: number; r: number }) {
+  const { colors } = useTheme();
+  const f = r / 196;
+  const size = 2 * r;
+  return (
+    <View style={{ width: size, height: size }} accessibilityLabel={`${hour} h ${pad(minute)}`}>
+      {Array.from({ length: 60 }).map((_, i) =>
+        i % 5 === 0 ? <Baton key={i} size={size} deg={i * 6} from={r - 44 * f} to={r - 4 * f} w={13 * f} /> : <Baton key={i} size={size} deg={i * 6} from={r - 16 * f} to={r - 4 * f} w={5 * f} />,
+      )}
+      <Baton size={size} deg={((hour % 12) + minute / 60) * 30} from={-36 * f} to={r * 0.62} w={24 * f} />
+      <Baton size={size} deg={minute * 6} from={-46 * f} to={r * 0.92} w={17 * f} />
+      <View style={{ position: "absolute", left: r - 9 * f, top: r - 9 * f, width: 18 * f, height: 18 * f, borderRadius: 9 * f, backgroundColor: colors.einkInk }} />
+    </View>
+  );
+}
+
+// ------------------------------------------------------------------ palettes (comme drawFlipClock sur l'objet)
+// Chaque chiffre sur sa plaque noire fendue en son milieu, deux points entre les heures et les minutes.
+function FlipClock({ hour, minute, date, alarm }: { hour: number; minute: number; date?: string; alarm?: string }) {
+  const { colors } = useTheme();
+  const f = 345 / 800;
+  const cw = 160 * f, ch = 228 * f, gap = 12 * f, mid = 44 * f;
+  const dg = [Math.floor(hour / 10), hour % 10, Math.floor(minute / 10), minute % 10];
+  const card = (n: number, i: number) => (
+    <View key={i} style={{ width: cw, height: ch, borderRadius: 16 * f, backgroundColor: colors.einkInk, alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
+      <Text style={{ fontFamily: "Inter-Bold", fontSize: 92, lineHeight: 100, letterSpacing: -3, color: colors.einkBg, includeFontPadding: false }}>{n}</Text>
+      <View style={{ position: "absolute", left: 0, right: 0, top: ch / 2 - 2 * f, height: 4 * f, backgroundColor: colors.einkBg }} />
+      <View style={{ position: "absolute", left: -3 * f, top: ch / 2 - 9 * f, width: 6 * f, height: 18 * f, backgroundColor: colors.einkBg }} />
+      <View style={{ position: "absolute", right: -3 * f, top: ch / 2 - 9 * f, width: 6 * f, height: 18 * f, backgroundColor: colors.einkBg }} />
+    </View>
+  );
+  const dot = { width: 14 * f, height: 14 * f, borderRadius: 7 * f, backgroundColor: colors.einkInk };
+  return (
+    <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }} testID="eink-clock-flip">
+      <View style={{ flexDirection: "row", alignItems: "center", gap }}>
+        {card(dg[0], 0)}
+        {card(dg[1], 1)}
+        <View style={{ width: mid - 2 * gap, alignItems: "center", gap: 72 * f - 14 * f }}>
+          <View style={dot} />
+          <View style={dot} />
+        </View>
+        {card(dg[2], 2)}
+        {card(dg[3], 3)}
+      </View>
+      {date ? <Text style={{ marginTop: 10, fontFamily: inkFonts.regular, fontSize: 16, color: colors.einkInk }}>{date}</Text> : null}
+      {alarm ? <Text style={{ marginTop: 4, fontFamily: inkFonts.regular, fontSize: 11, color: colors.einkInk }}>{alarm}</Text> : null}
+    </View>
+  );
+}
+
 // ------------------------------------------------------------------ grille de lettres (même grille que logic.h)
 export const GRID_ROWS = ["ILAESTBDEUX", "QUATRETROIS", "NEUFUNESEPT", "HUITSIXCINQ", "DIXMIDIONZE", "MINUITXEPLA", "HEURESMOINS", "LEETQUARTKO", "VINGT-CINQU", "ETDEMIEDIXP"];
 
@@ -283,18 +345,60 @@ function GridClock({ hour, minute }: { hour: number; minute: number }) {
 }
 
 // ------------------------------------------------------------------ batterie (coin en haut à droite)
-export function EinkBattery({ level }: { level: number }) {
+export type BatteryShape = "barres" | "jauge" | "chiffres" | "anneau";
+// Icône de batterie, dans la forme choisie (même dessin que drawBattery de l'objet). k : échelle (1 = aperçu de l'écran)
+export function BatteryIcon({ level, shape = "barres", percent, color, paper, k = 1 }: { level: number; shape?: BatteryShape; percent?: boolean; color: string; paper: string; k?: number }) {
+  const pct = Math.max(0, Math.min(100, Math.round(level)));
+  const bars = Math.min(5, Math.round(pct / 20));
+  const label = percent && shape !== "chiffres" ? (
+    <Text style={{ fontFamily: inkFonts.bold, fontSize: 6.5 * k, color, marginRight: 3 * k }}>{pct} %</Text>
+  ) : null;
+  if (shape === "anneau") {
+    const r = 4.5 * k;
+    const n = Math.round((pct / 100) * 24);
+    return (
+      <View style={{ flexDirection: "row", alignItems: "center" }}>
+        {label}
+        <View style={{ width: 2 * r + 2 * k, height: 2 * r + 2 * k }}>
+          <View style={{ position: "absolute", left: k, top: k, width: 2 * r, height: 2 * r, borderRadius: r, borderWidth: 0.5 * k, borderColor: color }} />
+          {Array.from({ length: n }).map((_, i) => {
+            const a = (i / 24) * 2 * Math.PI - Math.PI / 2;
+            return <View key={i} style={{ position: "absolute", left: r + k + Math.cos(a) * r * 0.78 - 0.9 * k, top: r + k + Math.sin(a) * r * 0.78 - 0.9 * k, width: 1.8 * k, height: 1.8 * k, borderRadius: k, backgroundColor: color }} />;
+          })}
+        </View>
+      </View>
+    );
+  }
+  if (shape === "chiffres")
+    return (
+      <View style={{ flexDirection: "row", alignItems: "center" }}>
+        <View style={{ width: 17 * k, height: 8.5 * k, borderRadius: 2.2 * k, backgroundColor: color, alignItems: "center", justifyContent: "center" }}>
+          <Text style={{ fontFamily: inkFonts.bold, fontSize: 6 * k, color: paper, includeFontPadding: false }}>{pct}</Text>
+        </View>
+        <View style={{ width: 1.3 * k, height: 3 * k, backgroundColor: color, marginLeft: 0.3 * k }} />
+      </View>
+    );
+  return (
+    <View style={{ flexDirection: "row", alignItems: "center" }}>
+      {label}
+      <View style={{ width: 15 * k, height: 7 * k, borderWidth: k, borderRadius: k, borderColor: color, flexDirection: "row", gap: k, padding: k }}>
+        {shape === "jauge" ? (
+          <View style={{ width: `${pct}%`, height: "100%", backgroundColor: color }} />
+        ) : (
+          Array.from({ length: bars }).map((_, i) => <View key={i} style={{ width: 1.6 * k, height: "100%", backgroundColor: color }} />)
+        )}
+      </View>
+      <View style={{ width: 1.5 * k, height: 3 * k, marginLeft: 0, backgroundColor: color }} />
+    </View>
+  );
+}
+
+export function EinkBattery({ level, shape, percent }: { level: number; shape?: BatteryShape; percent?: boolean }) {
   const s = useStyles();
   const { colors } = useTheme();
-  const bars = Math.min(5, Math.round(Math.max(0, Math.min(100, level)) / 20));
   return (
     <View style={s.battery} testID="eink-battery" accessibilityLabel={`Batterie ${level} %`}>
-      <View style={[s.batteryBody, { borderColor: colors.einkInk }]}>
-        {Array.from({ length: bars }).map((_, i) => (
-          <View key={i} style={[s.batteryBar, { backgroundColor: colors.einkInk }]} />
-        ))}
-      </View>
-      <View style={[s.batteryTip, { backgroundColor: colors.einkInk }]} />
+      <BatteryIcon level={level} shape={shape} percent={percent} color={colors.einkInk} paper={colors.einkBg} />
     </View>
   );
 }
@@ -312,7 +416,7 @@ function Moon({ index, illumination }: { index: number; illumination: number }) 
   );
 }
 
-// ------------------------------------------------------------------ les 6 écrans horloge
+// ------------------------------------------------------------------ les 9 écrans horloge
 export function EinkClockScreen({ style, data, options }: { style: ClockStyle; data: ClockData; options?: ClockOptions }) {
   const s = useStyles();
   const { colors } = useTheme();
@@ -353,11 +457,13 @@ export function EinkClockScreen({ style, data, options }: { style: ClockStyle; d
     );
   }
 
+  if (style === "flip") return <FlipClock hour={data.hour} minute={data.minute} date={o.show_date ? date : undefined} alarm={al || undefined} />;
+
   const side = o.show_date || !!wx || !!al;
-  if (style === "analog")
+  if (style === "analog" || style === "station")
     return (
-      <View style={[s.analog, !side && { justifyContent: "center", paddingLeft: 0 }]} testID="eink-clock-analog">
-        <AnalogDial hour={data.hour} minute={data.minute} r={84} ticks={o.ticks} numerals={o.numerals} />
+      <View style={[s.analog, !side && { justifyContent: "center", paddingLeft: 0 }]} testID={`eink-clock-${style}`}>
+        {style === "station" ? <StationDial hour={data.hour} minute={data.minute} r={84} /> : <AnalogDial hour={data.hour} minute={data.minute} r={84} ticks={o.ticks} numerals={o.numerals} />}
         <View style={{ gap: 2 }}>
           {o.show_date ? (
             <>

@@ -15,14 +15,20 @@ const PY = 30;
 const GAP = 40;
 const VG = 12;
 const BANNER_H = 48;
-const COL_W = (SCREEN_W - 2 * PX - GAP) / 2;
+// Grille 4 × 4 (deux colonnes = une colonne de l'ancienne grille 2 × 4)
+export const COLS = 4;
+const CW = (SCREEN_W - 2 * PX - (COLS - 1) * GAP) / COLS;
+export const cellX = (gx: number) => PX + gx * (CW + GAP);
+export const cellW = (gw: number) => gw * CW + (gw - 1) * GAP;
 
 // ------------------------------------------------------------------ primitives (police, texte à la ligne de base, pastille)
 type FontKey = "R14" | "B14" | "R18" | "B18" | "R24" | "B24" | "N42" | "N58" | "N92";
 const CAP: Record<FontKey, number> = { R14: 14, B14: 14, R18: 18, B18: 18, R24: 24, B24: 24, N42: 42, N58: 58, N92: 92 };
 const fontSize = (f: FontKey) => CAP[f] / 0.727; // taille Inter dont les capitales mesurent CAP px
+const GENERIC = new Set(["serif", "monospace", "sans-serif"]);
 const fontStyle = (f: FontKey, ink: string) => ({
-  fontFamily: f[0] === "R" ? inkFonts.regular : inkFonts.bold,
+  fontFamily: f[0] === "N" ? "Inter-Bold" : f[0] === "R" ? inkFonts.regular : inkFonts.bold, // grands chiffres : toujours la même police
+  ...(GENERIC.has(inkFonts.bold) && f[0] === "B" ? { fontWeight: "700" as const } : null),
   fontSize: fontSize(f),
   lineHeight: fontSize(f) * 1.21,
   letterSpacing: f[0] === "N" ? -fontSize(f) * 0.05 : 0, // chiffres resserrés, comme la police Logisoso de l'objet
@@ -37,7 +43,7 @@ let K = 0;
 const key = () => `k${K++}`;
 
 // Texte : (x, y) = début de la ligne de base, comme u8g2.drawUTF8 ; align droite/centre dans [x - w, x] / [x - w/2, x + w/2]
-function T(c: Ctx, x: number, y: number, s: React.ReactNode, f: FontKey, opts: { w?: number; align?: "left" | "right" | "center"; lines?: number; lh?: number } = {}) {
+function T(c: Ctx, x: number, y: number, s: React.ReactNode, f: FontKey, opts: { w?: number; align?: "left" | "right" | "center"; lines?: number; lh?: number; mono?: boolean } = {}) {
   const fs = fontSize(f);
   const w = opts.w ?? SCREEN_W;
   const align = opts.align ?? "left";
@@ -47,7 +53,7 @@ function T(c: Ctx, x: number, y: number, s: React.ReactNode, f: FontKey, opts: {
     <Text
       key={key()}
       numberOfLines={opts.lines ?? 1}
-      style={[fontStyle(f, c.ink), { position: "absolute", left, top: y - fs * 0.969 - (lh - fs * 1.21) / 2, width: w, textAlign: align, lineHeight: lh }]}
+      style={[fontStyle(f, c.ink), opts.mono ? { fontFamily: "monospace", fontWeight: "700" as const, letterSpacing: 0 } : null, { position: "absolute", left, top: y - fs * 0.969 - (lh - fs * 1.21) / 2, width: w, textAlign: align, lineHeight: lh }]}
     >
       {s}
     </Text>
@@ -101,8 +107,20 @@ const mode = (e: any): TransitMode => e?.line?.mode ?? e?.mode ?? "metro";
 // « → La Défense » ; rien quand on suit les deux directions
 const dir = (c: Ctx, x: number, y: number, w: number, e: Partial<TransitEntry>, f: FontKey) =>
   e.direction ? T(c, x, y, `→ ${e.direction}`, f, { w }) : null;
+// Largeur de la case en cours de dessin : les grands chiffres passent de 92 à 58 puis 42 px, et sans l'unité s'il le faut
+let TILE_W = 0;
+const NUM_STEPS: FontKey[] = ["N92", "N58", "N42"];
+function shrink(num: string, f: FontKey, unit: string | undefined, fUnit: FontKey): [FontKey, string | undefined] {
+  let i = NUM_STEPS.indexOf(f);
+  if (!TILE_W || i < 0) return [f, unit];
+  const need = (ff: FontKey) => textW(num, ff) + (unit ? 10 + textW(unit, fUnit) : 0);
+  while (i < 2 && need(NUM_STEPS[i]) > TILE_W) i++;
+  return [NUM_STEPS[i], need(NUM_STEPS[i]) > TILE_W ? undefined : unit];
+}
 function minutes(c: Ctx, x: number, y: number, e: Partial<TransitEntry>, f: FontKey, unit: FontKey) {
-  return T(c, x - 2, y, ok(e) ? <>{e.minutes}{S(c, " min", unit)}</> : "-", f);
+  if (!ok(e)) return T(c, x - 2, y, "-", f);
+  const [ff, u] = shrink(String(e.minutes), f, "min", unit);
+  return T(c, x - 2, y, u ? <>{e.minutes}{S(c, ` ${u}`, unit)}</> : String(e.minutes), ff);
 }
 
 // ------------------------------------------------------------------ 1 transport : la maquette Figma
@@ -196,8 +214,8 @@ function Transit(c: Ctx, es: Partial<TransitEntry>[], x: number, y: number, w: n
 export type Fmt = "strip" | "small" | "wide" | "tall" | "large";
 export function fmtOf(gy: number, gw: number, gh: number, footer: boolean): Fmt {
   if (footer && gy === 3) return "strip";
-  if (gh === 1) return gw === 2 ? "wide" : "small";
-  return gw === 2 ? "large" : "tall";
+  if (gh === 1) return gw >= 3 ? "wide" : "small";
+  return gw >= 3 ? "large" : "tall";
 }
 type Tile = { label: number; value: number; detail: number; step: number; fLabel: FontKey; fValue: FontKey; fUnit: FontKey; fDetail: FontKey; r: number; cap: number };
 function tileOf(f: Fmt, h = 999): Tile {
@@ -213,8 +231,10 @@ function tileLabel(c: Ctx, t: Tile, x: number, y: number, w: number, s: string, 
   out.push(T(c, x + dx, y + t.label, s, t.fLabel, { w: w - dx }));
   return out;
 }
-const tileValue = (c: Ctx, t: Tile, x: number, y: number, v: string, unit?: string) =>
-  T(c, x - 2, y + t.value, unit ? <>{v}{S(c, ` ${unit}`, t.fUnit)}</> : v, t.fValue);
+const tileValue = (c: Ctx, t: Tile, x: number, y: number, v: string, unit?: string) => {
+  const [f, u] = shrink(v, t.fValue, unit, t.fUnit);
+  return T(c, x - 2, y + t.value, u ? <>{v}{S(c, ` ${u}`, t.fUnit)}</> : v, f);
+};
 function tileDetail(c: Ctx, t: Tile, f: Fmt, x: number, y: number, w: number, h: number, s: string, k = 0) {
   if (!s) return null;
   if (f === "wide" && k === 0) return T(c, x + w, y + t.value, s, "R18", { w: w / 2, align: "right" });
@@ -380,11 +400,11 @@ function AlertsW(c: Ctx, d: any, f: Fmt, x: number, y: number, w: number, h: num
 function VelibW(c: Ctx, st: any, f: Fmt, x: number, y: number, w: number, h: number): React.ReactNode[] {
   if (!st) return [T(c, x, y + 30, "Vélib’ : choisissez une station", "R14", { w })];
   const n = (st.mechanical ?? 0) + (st.ebike ?? 0);
-  if (f === "strip") return [T(c, x, stripBase(y, h), <>{`${n} vélos`}{S(c, `   dont ${st.ebike} élec.`, "R18")}</>, "B24", { w })];
+  if (f === "strip") return [T(c, x, stripBase(y, h), <>{`${n} ${n > 1 ? "vélos" : "vélo"}`}{S(c, `   dont ${st.ebike} élec.`, "R18")}</>, "B24", { w })];
   const t = tileOf(f, h);
   const out = tileLabel(c, t, x, y, w, "Vélib’");
   if (st.ok === false) return [...out, T(c, x, y + t.value, "Station fermée", "B24", { w })];
-  return [...out, tileValue(c, t, x, y, String(n), "vélos"), tileDetail(c, t, f, x, y, w, h, `dont ${st.ebike} ${st.ebike > 1 ? "électriques" : "électrique"}`)];
+  return [...out, tileValue(c, t, x, y, String(n), n > 1 ? "vélos" : "vélo"), tileDetail(c, t, f, x, y, w, h, `dont ${st.ebike} ${st.ebike > 1 ? "électriques" : "électrique"}`)];
 }
 
 // Agenda (comme drawAgendaW de l'objet) : l'heure du prochain rendez-vous en grand, son titre dessous, puis les suivants
@@ -424,14 +444,22 @@ function TextW(c: Ctx, d: any, f: Fmt, x: number, y: number, w: number, h: numbe
 }
 
 function Widget(c: Ctx, wd: ResolvedWidget, footer: boolean, rowTop: (y: number) => number, rowsH: (y: number, h: number) => number): React.ReactNode[] {
-  const x = PX + wd.x * (COL_W + GAP);
+  TILE_W = cellW(wd.w);
+  try {
+    return WidgetIn(c, wd, footer, rowTop, rowsH);
+  } finally {
+    TILE_W = 0;
+  }
+}
+function WidgetIn(c: Ctx, wd: ResolvedWidget, footer: boolean, rowTop: (y: number) => number, rowsH: (y: number, h: number) => number): React.ReactNode[] {
+  const x = cellX(wd.x);
   let y = rowTop(wd.y);
-  const w = wd.w * COL_W + (wd.w - 1) * GAP;
+  const w = cellW(wd.w);
   let h = rowsH(wd.y, wd.h);
   if (wd.y > 0) { y += VG; h -= VG; }
   if (wd.y + wd.h < 4) h -= VG;
   const f = fmtOf(wd.y, wd.w, wd.h, footer);
-  const right = wd.x === 1 && wd.w === 1;
+  const right = wd.x > 0 && wd.x + wd.w === COLS && wd.w <= 2; // case collée au bord droit : contenu aligné à droite
   const d = wd.data ?? {};
   switch (wd.type) {
     case "transit": return TransitW(c, d.entries ?? [], f, x, y, w, h);
@@ -473,16 +501,80 @@ function MessageOnRule(c: Ctx, y: number, msg: string) {
   );
 }
 
+// ------------------------------------------------------------------ styles de l'écran Transport (comme drawBoard / drawLondon de l'objet)
+export type BoardStyle = "epure" | "tableau" | "londres";
+const box = (c: Ctx, x: number, y: number, w: number, h: number) => (
+  <View key={key()} style={{ position: "absolute", left: x, top: y, width: w, height: h, backgroundColor: c.ink }} />
+);
+function boardData(widgets: ResolvedWidget[]) {
+  const es: Partial<TransitEntry>[] = widgets.find((w) => w.type === "transit")?.data?.entries ?? [];
+  const clk: string = widgets.find((w) => w.type === "clock")?.data?.time ?? "";
+  const t = widgets.find((w) => w.type === "weather")?.data?.weather?.temperature;
+  return { es, clk, tmp: t != null ? `${Math.round(t)}°` : "" };
+}
+// Tableau des départs : une rangée par ligne, la destination en grand, les minutes puis l'heure à droite
+function Board(c: Ctx, widgets: ResolvedWidget[]) {
+  const { es, clk, tmp } = boardData(widgets);
+  const W = SCREEN_W;
+  const n = Math.min(es.length, 4);
+  const out: React.ReactNode[] = [
+    T(c, PX, PY + 22, "Prochains départs", "B18", { w: 400 }),
+    T(c, W - PX, PY + 22, `${clk}${tmp ? `   ${tmp}` : ""}`, "B18", { w: 300, align: "right" }),
+    box(c, PX, PY + 36, W - 2 * PX, 3),
+  ];
+  if (!n) return [...out, T(c, PX, PY + 110, "Aucun transport choisi", "R18", { w: 600 })];
+  const top = PY + 39;
+  const rh = Math.min(120, Math.floor((SCREEN_H - PY - top) / Math.max(3, n)));
+  es.slice(0, n).forEach((e, i) => {
+    const y = top + i * rh;
+    const cy = y + rh / 2;
+    const good = ok(e);
+    const code = e.line?.code ?? "?";
+    out.push(Badge(c, PX, cy - 14, 20, code, mode(e)));
+    const bw = badgeW(20, code, mode(e)) + 16;
+    const tw = W - 2 * PX - bw - 92 - 150;
+    out.push(T(c, PX + bw, cy - 4, e.direction ?? e.station ?? "", "B24", { w: tw }));
+    out.push(T(c, PX + bw, cy + 24, `${e.station ?? ""}${good && e.leave != null ? `  ·  ${leaveText(e.leave)}` : ""}`, "R14", { w: tw }));
+    const unitW = good ? textW("min", "B18") + 6 : 0;
+    out.push(T(c, W - PX - 92 - unitW - 6, cy + 18, good ? String(e.minutes) : "-", "N42", { w: 150, align: "right" }));
+    if (good) out.push(T(c, W - PX - 92 - 6, cy + 18, "min", "B18", { w: 60, align: "right" }));
+    if (good && e.time) out.push(T(c, W - PX, cy + 18, e.time, "R18", { w: 90, align: "right" }));
+    if (i < n - 1) out.push(<View key={key()} style={{ position: "absolute", left: PX, top: y + rh - 1, width: W - 2 * PX, height: 1, backgroundColor: c.ink }} />);
+  });
+  return out;
+}
+// Matrice de points (métro de Londres) : fond noir, chasse fixe, l'heure au centre en bas
+function London(c: Ctx, widgets: ResolvedWidget[]) {
+  const { es, clk } = boardData(widgets);
+  const n = Math.min(es.length, 3);
+  const top = 118 - (n < 3 ? 0 : 20);
+  const out: React.ReactNode[] = [<View key={key()} style={{ position: "absolute", left: 0, top: 0, width: SCREEN_W, height: SCREEN_H, backgroundColor: c.paper }} />];
+  if (!n) out.push(T(c, PX, top, "Aucun transport choisi", "B24", { w: 700, mono: true }));
+  es.slice(0, n).forEach((e, i) => {
+    const y = top + i * 64;
+    const m = mode(e);
+    const tag = m === "rer" ? `RER ${e.line?.code}` : m === "bus" ? `Bus ${e.line?.code}` : `M${e.line?.code}`;
+    const right = ok(e) ? (e.minutes === 0 ? "À quai" : `${e.minutes} min`) : "--";
+    out.push(T(c, PX, y, `${tag}  ${e.direction ?? e.station ?? ""}`, "B24", { w: SCREEN_W - 2 * PX - 170, mono: true }));
+    out.push(T(c, SCREEN_W - PX, y, right, "B24", { w: 160, align: "right", mono: true }));
+  });
+  if (clk) out.push(T(c, SCREEN_W / 2, SCREEN_H - 70, clk, "N42", { w: 400, align: "center", mono: true }));
+  return out;
+}
+
 // ------------------------------------------------------------------ l'écran entier (sans la batterie, dessinée par l'aperçu)
-export function TransportScreen({ widgets, banner, message, overlay }: {
+export function TransportScreen({ widgets, banner, message, overlay, board = "epure" }: {
   widgets: ResolvedWidget[];
   banner?: Alert | null;
   message?: string | null;
   overlay?: (rect: { id: string; left: number; top: number; width: number; height: number }) => React.ReactNode;
+  board?: BoardStyle; // style choisi (écran par défaut seulement, pas « Sur mesure »)
 }) {
   const { colors } = useTheme();
   const c: Ctx = { ink: colors.einkInk, paper: colors.einkBg };
   K = 0;
+  if (board === "tableau") return <View style={{ width: SCREEN_W, height: SCREEN_H }}>{Board(c, widgets)}</View>;
+  if (board === "londres") return <View style={{ width: SCREEN_W, height: SCREEN_H }}>{London({ ink: colors.einkBg, paper: colors.einkInk }, widgets)}</View>;
   const strip = widgets.some((w) => w.y === 3 && w.h === 1);
   const other = widgets.some((w) => !(w.y === 3 && w.h === 1) && w.y + w.h > 3);
   const footer = strip && !other;
@@ -507,7 +599,7 @@ export function TransportScreen({ widgets, banner, message, overlay }: {
       let h = rowsH(wd.y, wd.h);
       if (wd.y > 0) { y += VG; h -= VG; }
       if (wd.y + wd.h < 4) h -= VG;
-      nodes.push(<React.Fragment key={`o-${wd.id}`}>{overlay({ id: wd.id, left: PX + wd.x * (COL_W + GAP), top: y, width: wd.w * COL_W + (wd.w - 1) * GAP, height: h })}</React.Fragment>);
+      nodes.push(<React.Fragment key={`o-${wd.id}`}>{overlay({ id: wd.id, left: cellX(wd.x), top: y, width: cellW(wd.w), height: h })}</React.Fragment>);
     }
   return <View style={{ width: SCREEN_W, height: SCREEN_H }}>{nodes}</View>;
 }

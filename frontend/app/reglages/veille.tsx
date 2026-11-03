@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { View } from "react-native";
 
-import { CheckRow, Group, Row, SubPage, TINT, ToggleRow } from "@/src/components/IosList";
+import { Group, MenuRow, Row, SubPage, TINT, ToggleRow } from "@/src/components/IosList";
 import { QuietHoursSheet } from "@/src/components/QuietHoursSheet";
 import { MonthGrid, Sheet } from "@/src/components/Sheet";
 import { PrimaryButton } from "@/src/components/ui";
@@ -27,17 +27,26 @@ export default function SleepSettings() {
   const tomorrow = new Date(Date.now() + 86400000);
   return (
     <SubPage title="Veille" testID="settings-sleep">
-      <Group>
-        <ToggleRow label="Écran allumé" value={!!p?.toggles.screen} onChange={(x) => m.setToggle("screen", x)} testID="toggle-screen" />
-      </Group>
-
-      <Group title="Pause" footer="L’écran se met en veille puis reprend tout seul. Le réveil reste actif.">
+      <Group title="Écran" footer="Une pause met l’écran en veille puis il reprend tout seul. Le réveil reste actif.">
+        <ToggleRow icon="power" tint={TINT.green} label="Écran allumé" value={!!p?.toggles.screen} onChange={(x) => m.setToggle("screen", x)} testID="toggle-screen" />
         {left != null ? (
-          <Row testID="pause-resume" label="Reprendre maintenant" sub={`En pause encore ${left} min`} onPress={() => m.pause(0)} chevron={false} />
+          <Row testID="pause-resume" icon="play" tint={TINT.orange} label="Reprendre maintenant" sub={`En pause encore ${left} min`} onPress={() => m.pause(0)} chevron={false} />
         ) : (
-          [30, 60, 180].map((min) => (
-            <CheckRow key={min} testID={`pause-${min}`} label={min < 60 ? `${min} minutes` : `${min / 60} heure${min > 60 ? "s" : ""}`} selected={false} onPress={() => m.pause(min)} />
-          ))
+          <MenuRow
+            testID="pause"
+            icon="pause"
+            tint={TINT.orange}
+            label="Pause"
+            value={0}
+            valueLabel="Choisir"
+            options={[
+              { value: 30, label: "30 minutes" },
+              { value: 60, label: "1 heure" },
+              { value: 180, label: "3 heures" },
+              { value: 480, label: "8 heures", sub: "Une nuit ou une journée" },
+            ]}
+            onChange={(min) => m.pause(min)}
+          />
         )}
       </Group>
 
@@ -56,8 +65,8 @@ export default function SleepSettings() {
         <ToggleRow label="Garder les réveils" sub="Sinon, ils se taisent pendant l’absence" value={!!m.device?.away_alarms} onChange={(x) => m.patchDevice({ away_alarms: x }, { away_alarms: x })} testID="away-alarms" />
       </Group>
 
-      <Group title="La nuit">
-        <Row testID="quiet-hours-row" label="Heures calmes" value={`${p?.quiet_start ?? "00:00"} – ${p?.quiet_end ?? "06:00"}`} onPress={() => setOpen(true)} />
+      <Group title="La nuit" footer="Pendant les heures calmes, l’écran se repose : il affiche « en veille », ou l’horloge de nuit si vous la gardez.">
+        <Row testID="quiet-hours-row" icon="moon" tint={TINT.indigo} label="Heures calmes" value={`${p?.quiet_start ?? "00:00"} – ${p?.quiet_end ?? "06:00"}`} onPress={() => setOpen(true)} />
         <ToggleRow
           label="Horloge la nuit"
           sub="L’heure et la météo de demain pendant les heures calmes"

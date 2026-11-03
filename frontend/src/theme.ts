@@ -94,7 +94,7 @@ const EinkInvertContext = createContext(false);
 export const EinkInvert = EinkInvertContext.Provider;
 
 // Police de l'appli : choisie dans Réglages › Apparence (chargée à la demande, Inter par défaut)
-export type AppFont = "inter" | "system" | "manrope" | "dmsans" | "nunito" | "plex" | "grotesk";
+export type AppFont = "inter" | "system" | "manrope" | "dmsans" | "nunito" | "plex";
 export const fonts = {
   regular: "Inter-Regular",
   medium: "Inter-Medium",
@@ -108,7 +108,6 @@ const FONT_PREFIX: Record<AppFont, string | null> = {
   dmsans: "DMSans",
   nunito: "Nunito",
   plex: "Plex",
-  grotesk: "Grotesk",
 };
 function applyFont(f: AppFont) {
   const p = FONT_PREFIX[f];
@@ -118,8 +117,22 @@ function applyFont(f: AppFont) {
   fonts.bold = p ? `${p}-Bold` : "sans-serif";
 }
 
-// Polices de l'aperçu de l'écran e-ink : indépendantes de la police de l'appli
+// Polices de l'aperçu de l'écran e-ink : celles de l'objet (Réglages › Affichage › Police), approchées par celles du téléphone
 export const inkFonts = { regular: "Inter-Regular", medium: "Inter-Medium", semibold: "Inter-SemiBold", bold: "Inter-Bold" };
+const INK_FAMILIES: Record<string, [string, string]> = {
+  helvetica: ["Inter-Regular", "Inter-Bold"],
+  moderne: ["Manrope-Regular", "Manrope-Bold"],
+  classique: ["serif", "serif"],
+  machine: ["monospace", "monospace"],
+  lucida: ["sans-serif", "sans-serif"],
+};
+export function setInkFont(name: string) {
+  const [r, b] = INK_FAMILIES[name] ?? INK_FAMILIES.helvetica;
+  inkFonts.regular = r;
+  inkFonts.medium = r;
+  inkFonts.semibold = b;
+  inkFonts.bold = b;
+}
 
 // Couleur de l'appli (Réglages › Apparence) : remplace le bleu partout, en clair comme en sombre
 export type Accent = "bleu" | "indigo" | "violet" | "rose" | "rouge" | "orange" | "vert" | "menthe" | "graphite" | "or";

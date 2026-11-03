@@ -4,7 +4,7 @@ import React from "react";
 import { Text, View } from "react-native";
 
 import { DashboardView, ResolvedWidget } from "@/src/api";
-import { SCREEN_H, SCREEN_W, TransportScreen } from "@/src/components/EinkCanvas";
+import { BoardStyle, SCREEN_H, SCREEN_W, TransportScreen } from "@/src/components/EinkCanvas";
 import { fonts, useTheme } from "@/src/theme";
 
 // Ordre de lecture des cases : de haut en bas, puis de gauche à droite
@@ -18,7 +18,9 @@ export function EinkGrid({
   height,
   numbered,
   selected,
+  board,
 }: {
+  board?: BoardStyle;
   view?: DashboardView;
   width: number;
   height: number;
@@ -47,6 +49,7 @@ export function EinkGrid({
           widgets={items}
           banner={numbered ? null : view?.alert_banner}
           message={numbered ? null : message}
+          board={board}
           overlay={
             numbered
               ? (r) => {
