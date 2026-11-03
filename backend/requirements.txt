@@ -1,0 +1,9 @@
+# Paquets nécessaires au serveur (hébergement Render ou autre)
+fastapi==0.110.1
+uvicorn[standard]==0.25.0
+motor==3.7.1
+pymongo==4.18.2
+pydantic>=2.6.4,<3
+python-dotenv>=1.0.1
+httpx>=0.27,<1
+tzdata>=2024.2

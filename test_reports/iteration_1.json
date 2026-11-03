@@ -1,0 +1,48 @@
+{
+  "summary": "First full test run of the Metro app (backend and Expo web frontend, 375x667 viewport). Backend: 25 of 28 pytest cases pass. Real PRIM data works (demo=false): Châtelet coordinates return Les Halles/Châtelet/Pont Neuf, walk_minutes follows the formula, directions are real, the dashboard and display show live departures, weather appears, quiet hours and toggles work, status updates are applied and 404 is returned for unknown ids. The 3 failures: (1) a PUT with an invalid profile value returns 500 instead of 422; (2) an invalid quiet_start like 'abc' is saved and then the dashboard and display for that device return 500 until it is fixed; (3) battery rounding uses Python banker's rounding, so 50->40 while 70->80. Frontend: everything requested works. That covers the full onboarding (welcome -> address search '12 rue de la ferronnerie' -> suggestion -> 3 stations with line badges -> direction -> walking stepper/pace/margin slider -> Terminer -> dashboard). It also covers toggles kept after reload, the quiet hours sheet (23:00–06:30 saved), Travail opening the work setup, switching between Domicile and Travail with each journey kept, and the settings screen (code 5C4V9P, copy puts it on the clipboard and shows 'Copié', Sombre gives a #111 background that stays after reload). Error states checked: 'Pas de Wi-Fi' after wifi_ok=false and recovery via Réessayer, 'Écran non appairé' for a new device, the quiet hours and Écran-off previews, and editing a journey with the address prefilled. Main UI bug: the 'Puis HH:MM · HH:MM' line in the e-ink preview is cut off and overlaps the separator. No deprecated Expo packages were found and SafeAreaView comes from react-native-safe-area-context.",
+  "backend_issues": {
+    "critical": [
+      {"endpoint": "PUT /api/devices/{id} -> GET /api/dashboard/{id}, GET /api/display/{id}", "issue": "Quiet hours are not validated. PUT with profile.quiet_start='abc' is saved, and afterwards every dashboard and display call for that device returns 500 (ValueError in in_quiet, server.py:182), which breaks the ESP32 until the value is fixed. Validate the HH:MM format in Profile (regex) and/or make in_quiet tolerate bad values.", "priority": "HIGH"}
+    ],
+    "minor": [
+      {"endpoint": "PUT /api/devices/{id}", "issue": "An invalid profile field (e.g. pace='sprint') raises a pydantic ValidationError inside the handler (server.py:446) and returns 500 instead of 422. Catch ValidationError and raise HTTPException(422)."},
+      {"endpoint": "POST /api/device/{id}/status", "issue": "Battery rounding uses round(), which rounds halves to even: 10->0, 30->40, 50->40, 70->80, 90->80. Use int(math.floor(level/20 + 0.5))*20 so halves always round the same way. 67->60 is correct."},
+      {"endpoint": "startup/shutdown", "issue": "@app.on_event is deprecated in FastAPI; use a lifespan handler instead."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "EinkPreview", "issue": "At a 375px viewport, the fixed 800/480 aspect ratio plus guidance{flex:1, overflow:hidden} cuts off the 'Puis 22:26 · 22:30' line (eink-following), which is drawn over the separator. Seen on both home and work profiles, in light and dark mode. Reduce the font sizes or spacing, or scale the content to the preview width. Reference: /app/frontend/src/components/EinkPreview.tsx:69-71,100-112", "testID": "eink-following", "priority": "MEDIUM"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Dashboard error state 'Pas de Wi-Fi'", "issues": ["The description breaks the word 'Wi-Fi' across lines ('Wi-' / 'Fi.') at 375px. Use a non-breaking hyphen (\\u2011)."]},
+      {"screen": "Dashboard", "issues": ["The 'HH:MM · Trop tard, prochain à HH:MM' tip still shows during quiet hours or when Écran is off, while the preview shows 'Heures calmes'. It should be hidden in those cases.", "The '⇄ Les deux directions' glyph looks like '≠' at the small e-ink preview font size."]},
+      {"screen": "Setup/walking", "issues": ["The custom margin slider (walking-margin-slider) has no accessibilityRole='adjustable' and no accessibilityValue, so screen readers and the keyboard cannot use it.", "The guidance text ('Partez de chez vous X min…') is below the fold at 667px height and is only visible after scrolling."]},
+      {"screen": "Setup/address", "issues": ["The clear (x) icon seems to sit at or past the right edge of the rounded search input (x≈358 vs input edge ≈351)."]}
+    ],
+    "react_native_issues": []
+  },
+  "test_report_links": ["/app/backend/tests/test_metro_api.py", "/app/test_reports/pytest/pytest_results.xml"],
+  "action_items": [
+    "Validate quiet_start/quiet_end as HH:MM (00-23:00-59) in Profile, and make in_quiet tolerate bad values so a bad PUT cannot break /api/display for the ESP32",
+    "In PUT /api/devices/{id}, catch pydantic ValidationError from Profile.model_validate and return 422",
+    "Fix battery rounding so halves always round the same way (50->60, 30->40, 10->20)",
+    "EinkPreview: make the 'Puis …' departures line fit inside the preview card at mobile widths (it is currently cut off and overlaps the separator)",
+    "Hide the 'Trop tard' tip when the screen is off or during quiet hours; use a non-breaking hyphen in 'Wi‑Fi'",
+    "Add an accessibility role and value to the custom margin slider"
+  ],
+  "critical_code_review_comments": [
+    "server.py:129 DeviceUpdate.profile is dict[str, Any] and is merged without a field whitelist; unknown keys are dropped by pydantic, which is fine, but invalid values cause a 500",
+    "dashboard.tsx:77-78 has redundant branches (both set state='network')",
+    "There is no auth on PUT /api/devices/{id}: anyone who knows the 6-character code can change the configuration (acceptable per the no-login spec, but note it)",
+    "frontend/.env uses EXPO_PUBLIC_BACKEND_URL, not EXPO_BACKEND_URL; the tests read it from there"
+  ],
+  "updated_files": ["/app/backend/tests/test_metro_api.py (new)"],
+  "success_rate": {"backend": "89% (25/28)", "frontend": "95% (all requested flows pass; 1 visual clipping bug)"},
+  "seed_data_creation": "Created device 5C4V9P through the UI onboarding: home = Les Halles line 4 -> Bagneux - Lucie Aubrac (pace fast, margin 5); work = Bir-Hakeim line 6, both directions. Home quiet hours are set to 23:00–06:30 and battery is at 40% with wifi_ok true. The T***** devices created by pytest were deleted. ABC123 was left untouched.",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Run: EXPO_BACKEND_URL=$(grep EXPO_PUBLIC_BACKEND_URL /app/frontend/.env | cut -d= -f2) pytest /app/backend/tests/test_metro_api.py. For the web UI, set the device with page.add_init_script(\"localStorage.setItem('device_id', JSON.stringify('5C4V9P'))\") before goto, because setting it after load gets overwritten. The quiet-hours sheet slides in, so wait about 1.5s or use dispatch_event('click') on its buttons.",
+  "rca_of_issue": "Dashboard/display 500: Profile.quiet_start is a plain str with no format check, so in_quiet() fails on s.split(':'). PUT 500: Profile.model_validate raises ValidationError inside the handler and FastAPI only turns request-body errors into 422. Battery: Python round() rounds halves to even."
+}

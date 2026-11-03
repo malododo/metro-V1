@@ -1,0 +1,293 @@
+"""Tests unitaires hors ligne (aucun serveur ni base nécessaire).
+
+Lancer :  python -m unittest backend/tests/test_transit_unit.py   (depuis la racine du projet)
+"""
+import sys
+import unittest
+from datetime import datetime, timedelta
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+import transit as t  # noqa: E402
+
+PARIS = ZoneInfo("Europe/Paris")
+NOW = datetime(2026, 11, 2, 7, 0, 0, tzinfo=PARIS)  # un lundi
+
+
+def deps(*minutes, dest="X"):
+    return [{"time": NOW + timedelta(minutes=m), "destination": dest} for m in minutes]
+
+
+class SummarizeDepartures(unittest.TestCase):
+    def test_no_departures(self):
+        r = t.summarize_departures([], NOW, 5, True)
+        self.assertEqual(r["state"], "no_service")
+        self.assertIsNone(r["minutes"])
+        self.assertEqual(r["following"], [])
+
+    def test_without_walking_takes_first(self):
+        r = t.summarize_departures(deps(2, 6, 10), NOW, 5, False)
+        self.assertEqual((r["minutes"], r["time"], r["leave"], r["skipped"]), (2, "7:02", None, None))
+        self.assertEqual(r["following"], ["7:06", "7:10"])
+
+    def test_walking_skips_unreachable(self):
+        r = t.summarize_departures(deps(2, 6, 10, 14), NOW, 5, True)
+        self.assertEqual((r["minutes"], r["leave"], r["skipped"]), (6, 1, "7:02"))
+        self.assertEqual(r["following"], ["7:10", "7:14"])
+
+    def test_walking_keeps_last_when_none_reachable(self):
+        r = t.summarize_departures(deps(1, 2, 3), NOW, 10, True)
+        self.assertEqual((r["minutes"], r["leave"]), (3, 0))
+
+    def test_following_limit(self):
+        r = t.summarize_departures(deps(5, 6, 7, 8, 9, 10, 11), NOW, 5, True, following=2)
+        self.assertEqual(len(r["following"]), 2)
+
+    def test_past_departure_clamped_to_zero(self):
+        d = [{"time": NOW - timedelta(seconds=20), "destination": "X"}]
+        self.assertEqual(t.summarize_departures(d, NOW, 1, False)["minutes"], 0)
+
+
+class NextAlarm(unittest.TestCase):
+    base = {"enabled": True, "time": "07:00", "days": [0, 1, 2, 3, 4]}
+
+    def test_disabled(self):
+        self.assertIsNone(t.next_alarm({**self.base, "enabled": False}, NOW))
+
+    def test_no_days(self):
+        self.assertIsNone(t.next_alarm({**self.base, "days": []}, NOW))
+
+    def test_same_time_rings_tomorrow_not_now(self):
+        n = t.next_alarm(self.base, NOW)  # lundi 7:00 pile → déjà passé, donc mardi
+        self.assertEqual((n.weekday(), n.hour, n.minute), (1, 7, 0))
+
+    def test_later_today(self):
+        n = t.next_alarm({**self.base, "time": "07:30"}, NOW)
+        self.assertEqual((n.day, n.hour, n.minute), (2, 7, 30))
+
+    def test_skips_weekend(self):
+        friday_evening = datetime(2026, 11, 6, 20, 0, tzinfo=PARIS)
+        n = t.next_alarm(self.base, friday_evening)
+        self.assertEqual((n.weekday(), n.day), (0, 9))  # lundi 9
+
+    def test_single_day_next_week(self):
+        n = t.next_alarm({**self.base, "days": [0]}, NOW)
+        self.assertEqual(n.day, 9)
+
+    def test_dst_change_keeps_wall_clock(self):
+        # nuit du changement d'heure d'octobre 2026 (dimanche 25) : 7:00 reste 7:00 locale
+        sat = datetime(2026, 10, 24, 22, 0, tzinfo=PARIS)
+        n = t.next_alarm({"enabled": True, "time": "07:00", "days": [6]}, sat)
+        self.assertEqual((n.day, n.hour, n.utcoffset()), (25, 7, timedelta(hours=1)))
+
+
+class Misc(unittest.TestCase):
+    def test_parse_hhmm(self):
+        self.assertEqual(t.parse_hhmm("06:05"), (6, 5))
+        for bad in ("6:05", "24:00", "12:60", "", "ab:cd"):
+            with self.assertRaises(ValueError):
+                t.parse_hhmm(bad)
+
+    def test_normalize_days(self):
+        self.assertEqual(t.normalize_days([4, 0, 0, 2]), [0, 2, 4])
+        for bad in ([7], [-1], ["1"], [True], "0123"):
+            with self.assertRaises(ValueError):
+                t.normalize_days(bad)
+
+    def test_walk_for_stop(self):
+        self.assertEqual(t.walk_for_stop(400, 4.8), 7)   # ceil(400*1.3 / 80)
+        self.assertEqual(t.walk_for_stop(10, 4.8), 1)
+        self.assertEqual(t.walk_for_stop(400, 4.8, 12), 12)
+
+    def test_mock_headway_ranges(self):
+        for seed in range(50):
+            self.assertIn(t.mock_headway("metro", seed), (3, 4, 5))
+            self.assertIn(t.mock_headway("rer", seed), (6, 7, 8))
+            self.assertIn(t.mock_headway("bus", seed), (5, 6, 7, 8))
+
+
+class StopSelection(unittest.TestCase):
+    ents = [{"id": "main"}, {"id": "x1"}, {"id": "x2"}]
+
+    def test_order_follows_list_and_keeps_unknown_last(self):
+        self.assertEqual([e["id"] for e in t.order_entries(self.ents, ["x2", "main"])], ["x2", "main", "x1"])
+        self.assertEqual([e["id"] for e in t.order_entries(self.ents, None)], ["main", "x1", "x2"])
+        self.assertEqual([e["id"] for e in t.order_entries(self.ents, ["zzz"])], ["main", "x1", "x2"])
+
+    def test_visible_filters_and_never_empty(self):
+        e = [{"id": "a", "visible": False}, {"id": "b", "visible": True}, {"id": "c"}]
+        self.assertEqual([x["id"] for x in t.visible_entries(e)], ["b", "c"])
+        allhidden = [{"id": "a", "visible": False}, {"id": "b", "visible": False}]
+        self.assertEqual([x["id"] for x in t.visible_entries(allhidden)], ["a"])
+        self.assertEqual(t.visible_entries([]), [])
+
+    def test_clean_order(self):
+        self.assertEqual(t.clean_order(["x1", "x1", "nope", "main"], {"main", "x1"}), ["x1", "main"])
+        for bad in ("main", [1], None):
+            with self.assertRaises(ValueError):
+                t.clean_order(bad, {"main"})
+
+
+class Screens(unittest.TestCase):
+    def test_button_toggles_mode_and_keeps_style(self):
+        self.assertEqual(t.next_screen("transport", "words"), ("clock", "words"))
+        self.assertEqual(t.next_screen("clock", "analog"), ("transport", "analog"))
+
+    def test_long_press_cycles_clock_styles(self):
+        seen, st = [], "digital"
+        for _ in range(4):
+            st = t.next_clock_style(st)
+            seen.append(st)
+        self.assertEqual(seen, ["analog", "words", "alarm", "digital"])
+        self.assertEqual(t.next_clock_style("???"), "digital")
+
+    def test_shown_count(self):
+        self.assertEqual(t.shown_count(None, [True]), 1)
+        self.assertEqual(t.shown_count(2, [True, False, True]), 2)
+        self.assertEqual(t.shown_count(3, [True]), 1)          # pas plus que d'arrêts
+        self.assertEqual(t.shown_count(None, [True, True, True]), 3)
+        self.assertEqual(t.shown_count(None, [False, False]), 1)
+
+
+class Battery(unittest.TestCase):
+    def test_bars(self):
+        self.assertEqual([t.battery_view(v)["bars"] for v in (0, 9, 10, 20, 40, 60, 80, 100)], [0, 0, 1, 1, 2, 3, 4, 5])
+        self.assertEqual(t.battery_view(None), {"level": None, "bars": None, "low": False})
+        self.assertEqual(t.battery_view(150)["level"], 100)
+
+    def test_low(self):
+        self.assertTrue(t.battery_view(20)["low"])
+        self.assertFalse(t.battery_view(40)["low"])
+
+    def test_shown_rules(self):
+        self.assertTrue(t.battery_shown("always", 80))
+        self.assertFalse(t.battery_shown("low", 80))
+        self.assertTrue(t.battery_shown("low", 20))
+        self.assertFalse(t.battery_shown("never", 0))
+        self.assertFalse(t.battery_shown("always", None))
+
+
+class Pause(unittest.TestCase):
+    def test_remaining(self):
+        end = (NOW + timedelta(minutes=59, seconds=10)).isoformat()
+        self.assertEqual(t.pause_remaining_minutes(end, NOW), 60)
+        self.assertIsNone(t.pause_remaining_minutes((NOW - timedelta(seconds=1)).isoformat(), NOW))
+        self.assertIsNone(t.pause_remaining_minutes(None, NOW))
+        self.assertIsNone(t.pause_remaining_minutes("pas une date", NOW))
+
+    def test_naive_date_is_read_in_local_time(self):
+        self.assertEqual(t.pause_remaining_minutes("2026-11-02T08:00:00", NOW), 60)
+
+
+class TrafficAlarm(unittest.TestCase):
+    def test_advance_when_disrupted(self):
+        nxt = NOW + timedelta(hours=8)  # 15:00
+        a = t.traffic_adjusted(nxt, 15, "Trafic perturbé", NOW)
+        self.assertEqual((a["time"], a["minute"], a["reason"]), ("14:45", 14 * 60 + 45, "Trafic perturbé"))
+        self.assertEqual(a["day"], t.local_day_number(nxt))
+
+    def test_no_advance_cases(self):
+        nxt = NOW + timedelta(hours=8)
+        self.assertIsNone(t.traffic_adjusted(nxt, 15, None, NOW))         # pas de perturbation
+        self.assertIsNone(t.traffic_adjusted(nxt, 0, "x", NOW))           # option coupée
+        self.assertIsNone(t.traffic_adjusted(NOW + timedelta(hours=13), 15, "x", NOW))  # trop loin
+        self.assertIsNone(t.traffic_adjusted(NOW + timedelta(minutes=10), 15, "x", NOW))  # trop tard
+        self.assertIsNone(t.traffic_adjusted(None, 15, "x", NOW))
+
+    def test_local_day_number_matches_firmware(self):
+        # 2 nov. 2026 00:30 Paris = 1 nov. 23:30 UTC : le jour local est bien le 2
+        d = datetime(2026, 11, 2, 0, 30, tzinfo=PARIS)
+        self.assertEqual(t.local_day_number(d), (datetime(2026, 11, 2).toordinal() - datetime(1970, 1, 1).toordinal()))
+
+    def test_soonest(self):
+        a = {"next": (NOW + timedelta(hours=9)).isoformat(), "adjusted": None}
+        b = {"next": (NOW + timedelta(hours=10)).isoformat(), "adjusted": {"ring": (NOW + timedelta(hours=8)).isoformat()}}
+        c = {"next": None}
+        self.assertIs(t.soonest([a, b, c]), b)
+        self.assertIsNone(t.soonest([c]))
+
+
+class Schedule(unittest.TestCase):
+    sched = {"start": "07:00", "end": "09:00", "days": [0, 1, 2, 3, 4]}
+
+    def test_window(self):
+        self.assertTrue(t.in_window(datetime(2026, 11, 2, 7, 0, tzinfo=PARIS), "07:00", "09:00", [0]))
+        self.assertFalse(t.in_window(datetime(2026, 11, 2, 9, 0, tzinfo=PARIS), "07:00", "09:00", [0]))
+        self.assertFalse(t.in_window(datetime(2026, 11, 7, 8, 0, tzinfo=PARIS), "07:00", "09:00", [0, 1, 2, 3, 4]))  # samedi
+        # plage qui passe minuit (vendredi 22:00 → 02:00)
+        self.assertTrue(t.in_window(datetime(2026, 11, 7, 1, 0, tzinfo=PARIS), "22:00", "02:00", [4]))
+        self.assertFalse(t.in_window(datetime(2026, 11, 8, 1, 0, tzinfo=PARIS), "22:00", "02:00", [4]))
+        self.assertFalse(t.in_window(datetime(2026, 11, 2, 8, 0, tzinfo=PARIS), "08:00", "08:00", [0]))
+
+    def test_scheduled_screen_and_next_switch(self):
+        self.assertEqual(t.scheduled_screen(self.sched, datetime(2026, 11, 2, 6, 10, tzinfo=PARIS)),
+                         ("clock", datetime(2026, 11, 2, 7, 0, tzinfo=PARIS)))
+        self.assertEqual(t.scheduled_screen(self.sched, datetime(2026, 11, 2, 8, 59, tzinfo=PARIS)),
+                         ("transport", datetime(2026, 11, 2, 9, 0, tzinfo=PARIS)))
+        # vendredi soir : prochain changement lundi 7:00
+        self.assertEqual(t.scheduled_screen(self.sched, datetime(2026, 11, 6, 20, 0, tzinfo=PARIS))[1],
+                         datetime(2026, 11, 9, 7, 0, tzinfo=PARIS))
+        self.assertEqual(t.scheduled_screen({**self.sched, "days": []}, NOW), ("clock", None))
+        # plage presque toute la journée : le court passage à l'horloge (23:59 → 00:00) est bien trouvé
+        allday = {"start": "00:00", "end": "23:59", "days": list(range(7))}
+        self.assertEqual(t.scheduled_screen(allday, datetime(2026, 11, 2, 23, 30, tzinfo=PARIS)),
+                         ("transport", datetime(2026, 11, 2, 23, 59, tzinfo=PARIS)))
+
+
+class BatteryEstimate(unittest.TestCase):
+    def log(self, *pairs):
+        return [[(NOW + timedelta(hours=h)).isoformat(), lv] for h, lv in pairs]
+
+    def test_linear_discharge(self):
+        e = t.battery_estimate(self.log((0, 80), (12, 74), (24, 68), (36, 62)), NOW)
+        self.assertEqual(e["per_day"], 12.0)
+        self.assertAlmostEqual(e["days_left"], 62 / 12, places=1)
+        self.assertFalse(e["charging"])
+
+    def test_only_current_discharge_counts(self):
+        # décharge rapide, recharge à 100, puis décharge lente : seule la dernière compte
+        e = t.battery_estimate(self.log((0, 60), (6, 30), (8, 100), (20, 97), (32, 94), (44, 91)), NOW)
+        self.assertEqual(e["per_day"], 6.0)
+
+    def test_not_enough_data_or_charging(self):
+        self.assertIsNone(t.battery_estimate(self.log((0, 80), (1, 79), (2, 78)), NOW)["days_left"])  # trop court
+        self.assertIsNone(t.battery_estimate([], NOW)["days_left"])
+        self.assertTrue(t.battery_estimate(self.log((0, 50), (12, 45), (13, 60)), NOW)["charging"])
+        self.assertIsNone(t.battery_estimate([["pas une date", 3], ["x", None]], NOW)["days_left"])
+
+    def test_append_throttled(self):
+        log = t.append_battery_log([], NOW, 80)
+        log = t.append_battery_log(log, NOW + timedelta(minutes=10), 79)   # trop tôt, peu de variation
+        log = t.append_battery_log(log, NOW + timedelta(minutes=12), 70)   # gros changement : gardé
+        log = t.append_battery_log(log, NOW + timedelta(minutes=50), 70)
+        self.assertEqual([lv for _, lv in log], [80, 70, 70])
+        big = []
+        for i in range(500):
+            big = t.append_battery_log(big, NOW + timedelta(hours=i), 50)
+        self.assertEqual(len(big), t.BATTERY_LOG_MAX)
+
+
+class MessageAndVelib(unittest.TestCase):
+    def test_message(self):
+        self.assertEqual(t.message_left_minutes({"text": "Coucou", "until": (NOW + timedelta(minutes=30)).isoformat()}, NOW), 30)
+        self.assertIsNone(t.message_left_minutes({"text": "", "until": (NOW + timedelta(minutes=30)).isoformat()}, NOW))
+        self.assertIsNone(t.message_left_minutes({"text": "x", "until": (NOW - timedelta(minutes=1)).isoformat()}, NOW))
+        self.assertIsNone(t.message_left_minutes(None, NOW))
+
+    def test_velib_view(self):
+        info = {"station_id": 213688169, "name": "Bastille - Rue de la Roquette", "lat": 48.85, "lon": 2.37}
+        status = {"num_bikes_available_types": [{"mechanical": 4}, {"ebike": 2}], "num_docks_available": 17,
+                  "is_renting": 1, "is_installed": 1}
+        v = t.velib_view(info, status)
+        self.assertEqual((v["id"], v["mechanical"], v["ebike"], v["docks"], v["ok"]), ("213688169", 4, 2, 17, True))
+        self.assertFalse(t.velib_view(info, None)["ok"])
+        self.assertFalse(t.velib_view(info, {**status, "is_renting": 0})["ok"])
+
+    def test_line_label(self):
+        self.assertEqual([t.line_label("A", "rer"), t.line_label("69", "bus"), t.line_label("14", "metro")], ["RER A", "Bus 69", "M14"])
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,0 +1,4 @@
+# Pour lancer les tests en local : pip install -r requirements-dev.txt
+-r requirements.txt
+pytest>=8.0.0
+requests>=2.31.0

@@ -1,0 +1,333 @@
+"""Logique pure (sans FastAPI ni Mongo) : choix du départ à recommander, réveil, durées.
+
+Ce module n'importe que la bibliothèque standard, afin d'être testable seul
+(`python -m unittest backend/tests/test_transit_unit.py`).
+"""
+from __future__ import annotations
+
+import math
+import re
+from datetime import datetime, timedelta
+from typing import Any, Optional
+
+MODES = ("metro", "rer", "bus")
+
+# Ids de modes physiques Navitia (PRIM / Île-de-France Mobilités) et rayon de recherche autour de l'adresse.
+# Si un id ne correspond pas à vos données, c'est ici (et seulement ici) qu'il faut le changer.
+MODE_META = {
+    "metro": {"label": "Métro", "filter": "physical_mode.id=physical_mode:Metro", "radius": 2500, "headway": (3, 3)},
+    "rer": {"label": "RER", "filter": "physical_mode.id=physical_mode:RapidTransit", "radius": 3500, "headway": (6, 6)},
+    "bus": {"label": "Bus", "filter": "physical_mode.id=physical_mode:Bus", "radius": 800, "headway": (5, 8)},
+}
+RER_CODES = frozenset("ABCDE")
+
+HHMM_RE = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
+
+
+def hhmm(dt: datetime) -> str:
+    return f"{dt.hour}:{dt.minute:02d}"
+
+
+def parse_hhmm(s: str) -> tuple[int, int]:
+    if not HHMM_RE.match(s or ""):
+        raise ValueError("Invalid HH:MM")
+    h, m = s.split(":")
+    return int(h), int(m)
+
+
+def minutes_until(dep_time: datetime, now: datetime) -> int:
+    return max(0, math.floor((dep_time - now).total_seconds() / 60))
+
+
+def summarize_departures(deps: list[dict], now: datetime, walk_total: int, use_walk: bool, following: int = 4) -> dict:
+    """Choisit le départ à recommander parmi `deps` (triés, déjà filtrés par direction).
+
+    Avec le temps de marche activé, on saute les départs qu'on ne peut plus attraper
+    (minutes < temps de marche + marge) ; on garde le dernier si aucun n'est atteignable.
+    """
+    if not deps:
+        return {"state": "no_service", "minutes": None, "time": None, "destination": None,
+                "leave": None, "following": [], "skipped": None}
+    idx = 0
+    if use_walk:
+        found = next((i for i, d in enumerate(deps) if minutes_until(d["time"], now) >= walk_total), None)
+        idx = len(deps) - 1 if found is None else found
+    rec = deps[idx]
+    m = minutes_until(rec["time"], now)
+    return {
+        "state": "ok",
+        "minutes": m,
+        "time": hhmm(rec["time"]),
+        "destination": rec.get("destination", ""),
+        "leave": max(0, m - walk_total) if use_walk else None,
+        "following": [hhmm(d["time"]) for d in deps[idx + 1: idx + 1 + following]],
+        "skipped": hhmm(deps[idx - 1]["time"]) if idx > 0 else None,
+    }
+
+
+def mock_headway(mode: str, seed: int) -> int:
+    lo, hi = MODE_META.get(mode, MODE_META["metro"])["headway"]
+    return lo + (seed % 3 if lo == hi else seed % (hi - lo + 1))
+
+
+# ------------------------------------------------------------------ réveil
+def next_alarm(alarm: dict[str, Any], now: datetime) -> Optional[datetime]:
+    """Prochaine sonnerie (aware, même fuseau que `now`), ou None si le réveil est coupé."""
+    if not alarm.get("enabled"):
+        return None
+    days = {int(d) for d in (alarm.get("days") or [])}
+    if not days:
+        return None
+    h, m = parse_hhmm(alarm.get("time", "07:00"))
+    for add in range(0, 8):
+        day = (now + timedelta(days=add)).date()
+        cand = datetime(day.year, day.month, day.day, h, m, tzinfo=now.tzinfo)
+        if cand > now and cand.weekday() in days:
+            return cand
+    return None
+
+
+def normalize_days(days: Any) -> list[int]:
+    if not isinstance(days, (list, tuple, set)):
+        raise ValueError("days must be a list")
+    out = set()
+    for d in days:
+        if isinstance(d, bool) or not isinstance(d, int) or not 0 <= d <= 6:
+            raise ValueError("days must be integers between 0 (lundi) and 6 (dimanche)")
+        out.add(d)
+    return sorted(out)
+
+
+def walk_for_stop(distance_m: float, pace_kmh: float, manual_minutes: int = 0) -> int:
+    """Minutes de marche : valeur manuelle si > 0, sinon calcul (même formule que l'appli)."""
+    if manual_minutes and manual_minutes > 0:
+        return manual_minutes
+    speed_m_per_min = pace_kmh * 1000 / 60
+    return max(1, math.ceil(distance_m * 1.3 / speed_m_per_min))
+
+
+# ------------------------------------------------------------------ choix des transports affichés
+MAIN_ID = "main"
+
+
+def order_entries(entries: list[dict], order: list[str] | None) -> list[dict]:
+    """Trie les entrées selon `order` (liste d'ids). Les ids inconnus restent à la fin, dans leur ordre d'origine."""
+    rank = {sid: i for i, sid in enumerate(order or [])}
+    return sorted(entries, key=lambda e: rank.get(e["id"], len(rank)))  # tri stable
+
+
+def visible_entries(entries: list[dict]) -> list[dict]:
+    """Entrées à afficher. Si tout est masqué, on garde la première pour ne jamais montrer un écran vide."""
+    shown = [e for e in entries if e.get("visible", True)]
+    return shown or entries[:1]
+
+
+def clean_order(order: Any, valid_ids: set[str]) -> list[str]:
+    """Nettoie une liste d'ordre : uniquement des ids connus, sans doublon."""
+    if not isinstance(order, (list, tuple)):
+        raise ValueError("order must be a list")
+    out: list[str] = []
+    for sid in order:
+        if not isinstance(sid, str):
+            raise ValueError("order must contain strings")
+        if sid in valid_ids and sid not in out:
+            out.append(sid)
+    return out
+
+
+# ------------------------------------------------------------------ deux modes : Transport et Horloge
+# Horloges : numérique, à aiguilles, en toutes lettres, chevet (réveil + météo). Même ordre que logic.h (objet).
+CLOCK_STYLES = ("digital", "analog", "words", "alarm")
+
+
+def next_screen(mode: str, style: str) -> tuple[str, str]:
+    """Appui court sur le bouton : Transport ↔ Horloge (le style d'horloge choisi est conservé)."""
+    return ("transport" if mode == "clock" else "clock"), style
+
+
+def next_clock_style(style: str) -> str:
+    """Appui long en mode Horloge : style suivant."""
+    i = CLOCK_STYLES.index(style) if style in CLOCK_STYLES else -1
+    return CLOCK_STYLES[(i + 1) % len(CLOCK_STYLES)]
+
+
+def shown_count(transport_count: Optional[int], visible_flags: list[bool]) -> int:
+    """Nombre de transports à l'écran : choix 1, 2 ou 3 de l'appli, sinon (anciens réglages) les arrêts cochés."""
+    if transport_count:
+        return max(1, min(3, transport_count, len(visible_flags) or 1))
+    return max(1, min(3, sum(1 for v in visible_flags if v)))
+
+
+# ------------------------------------------------------------------ batterie
+BATTERY_DISPLAY = ("always", "low", "never")
+LOW_BATTERY = 20  # en %
+
+
+def battery_view(level: int | None) -> dict:
+    """Niveau par paliers de 20 % → 0 à 5 barres. `low` : à recharger bientôt."""
+    if level is None:
+        return {"level": None, "bars": None, "low": False}
+    lv = max(0, min(100, int(level)))
+    return {"level": lv, "bars": min(5, int(lv / 20 + 0.5)), "low": lv <= LOW_BATTERY}
+
+
+def battery_shown(setting: str, level: int | None) -> bool:
+    """Doit-on dessiner la batterie sur l'écran de l'objet ?"""
+    if level is None or setting == "never":
+        return False
+    return setting == "always" or level <= LOW_BATTERY
+
+
+# ------------------------------------------------------------------ pause rapide
+def pause_remaining_minutes(paused_until: str | None, now: datetime) -> Optional[int]:
+    """Minutes restantes de pause (arrondi au-dessus), ou None si aucune pause n'est active."""
+    if not paused_until:
+        return None
+    try:
+        end = datetime.fromisoformat(paused_until)
+    except ValueError:
+        return None
+    if end.tzinfo is None:
+        end = end.replace(tzinfo=now.tzinfo)
+    left = (end - now).total_seconds()
+    return math.ceil(left / 60) if left > 0 else None
+
+
+# ------------------------------------------------------------------ plusieurs réveils
+MAX_ALARMS = 4
+TRAFFIC_LOOKAHEAD_H = 12  # on n'avance un réveil que s'il sonne dans les 12 h
+
+
+def local_day_number(dt: datetime) -> int:
+    """Numéro de jour local (secondes locales depuis 1970 / 86400), comme dayNumber() du programme de l'objet."""
+    return (int(dt.timestamp()) + int(dt.utcoffset().total_seconds())) // 86400
+
+
+def traffic_adjusted(nxt: Optional[datetime], advance_min: int, reason: Optional[str], now: datetime) -> Optional[dict]:
+    """Réveil avancé quand le trafic est perturbé : renvoie {time, day, minute, reason} ou None."""
+    if not nxt or not reason or advance_min <= 0:
+        return None
+    if (nxt - now).total_seconds() > TRAFFIC_LOOKAHEAD_H * 3600:
+        return None
+    adj = nxt - timedelta(minutes=advance_min)
+    if adj <= now:  # trop tard pour avancer : on garde l'heure prévue
+        return None
+    return {"time": hhmm(adj), "ring": adj.isoformat(), "day": local_day_number(adj), "minute": adj.hour * 60 + adj.minute,
+            "reason": reason}
+
+
+def soonest(views: list[dict]) -> Optional[dict]:
+    """Le réveil actif qui sonnera le plus tôt (heure avancée comprise)."""
+    def key(v):
+        adj = v.get("adjusted")
+        return datetime.fromisoformat(adj["ring"] if adj else v["next"])
+    active = [v for v in views if v.get("next")]
+    return min(active, key=key) if active else None
+
+
+# ------------------------------------------------------------------ écran selon l'heure
+def in_window(now_local: datetime, start: str, end: str, days: list[int]) -> bool:
+    """Vrai si now est dans [start, end[ un jour de `days` (une plage peut passer minuit : elle compte pour le jour de début)."""
+    sh, sm = parse_hhmm(start)
+    eh, em = parse_hhmm(end)
+    s, e = sh * 60 + sm, eh * 60 + em
+    m = now_local.hour * 60 + now_local.minute
+    wd = now_local.weekday()
+    if s == e:
+        return False
+    if s < e:
+        return wd in days and s <= m < e
+    return (wd in days and m >= s) or (((wd - 1) % 7) in days and m < e)
+
+
+def scheduled_screen(sched: dict, now_local: datetime) -> tuple[str, Optional[datetime]]:
+    """Écran prévu par le planning (« transport » dans la plage, « clock » sinon) et la date du prochain changement."""
+    on = in_window(now_local, sched["start"], sched["end"], sched["days"])
+    # Les seuls moments où l'écran peut changer : l'heure de début ou de fin, chaque jour. On teste les 8 prochains jours.
+    base = now_local.replace(hour=0, minute=0, second=0, microsecond=0)
+    cands = []
+    for d in range(9):
+        day = base + timedelta(days=d)
+        for hm in (sched["start"], sched["end"]):
+            h, m = parse_hhmm(hm)
+            cands.append(day.replace(hour=h, minute=m))
+    nxt = next((c for c in sorted(cands) if c > now_local and in_window(c, sched["start"], sched["end"], sched["days"]) != on), None)
+    return ("transport" if on else "clock"), nxt
+
+
+# ------------------------------------------------------------------ autonomie de la batterie
+BATTERY_LOG_MAX = 400
+
+
+def battery_estimate(log: list, now: datetime) -> dict:
+    """Estime l'autonomie à partir de l'historique [(iso, niveau %)].
+
+    On ne garde que la décharge en cours (depuis la dernière recharge), puis on calcule la pente (régression
+    linéaire). Il faut au moins 6 h d'historique et 3 points de baisse pour annoncer quelque chose.
+    """
+    pts = []
+    for iso, lv in log or []:
+        try:
+            pts.append((datetime.fromisoformat(iso), float(lv)))
+        except (TypeError, ValueError):
+            continue
+    pts.sort()
+    if len(pts) < 2:
+        return {"hours_left": None, "days_left": None, "per_day": None, "charging": False}
+    charging = pts[-1][1] > pts[-2][1] + 2
+    seg = [pts[-1]]
+    for p in reversed(pts[:-1]):
+        if p[1] + 2 < seg[0][1]:  # le niveau remontait : c'était une recharge, la décharge commence après
+            break
+        seg.insert(0, p)
+    span_h = (seg[-1][0] - seg[0][0]).total_seconds() / 3600
+    drop = seg[0][1] - seg[-1][1]
+    if charging or len(seg) < 3 or span_h < 6 or drop < 3:
+        return {"hours_left": None, "days_left": None, "per_day": None, "charging": charging}
+    t0 = seg[0][0]
+    xs = [(p[0] - t0).total_seconds() / 3600 for p in seg]
+    ys = [p[1] for p in seg]
+    mx, my = sum(xs) / len(xs), sum(ys) / len(ys)
+    den = sum((x - mx) ** 2 for x in xs)
+    slope = sum((x - mx) * (y - my) for x, y in zip(xs, ys)) / den if den else 0  # % par heure (négatif)
+    if slope >= -0.01:
+        return {"hours_left": None, "days_left": None, "per_day": None, "charging": False}
+    hours = ys[-1] / -slope
+    return {"hours_left": round(hours), "days_left": round(hours / 24, 1), "per_day": round(-slope * 24, 1), "charging": False}
+
+
+def append_battery_log(log: list, now: datetime, level: int, min_gap_min: int = 30) -> list:
+    """Ajoute un point au plus toutes les 30 min (ou tout de suite si le niveau bouge de 5 points)."""
+    log = list(log or [])
+    if log:
+        try:
+            last_t, last_lv = datetime.fromisoformat(log[-1][0]), log[-1][1]
+            if (now - last_t).total_seconds() < min_gap_min * 60 and abs(level - last_lv) < 5:
+                return log
+        except (TypeError, ValueError):
+            log = []
+    log.append([now.isoformat(), int(level)])
+    return log[-BATTERY_LOG_MAX:]
+
+
+# ------------------------------------------------------------------ message envoyé depuis le téléphone
+def message_left_minutes(msg: Optional[dict], now: datetime) -> Optional[int]:
+    if not msg or not msg.get("text"):
+        return None
+    return pause_remaining_minutes(msg.get("until"), now)
+
+
+# ------------------------------------------------------------------ Vélib' (open data GBFS, sans clé)
+def velib_view(info: dict, status: Optional[dict]) -> dict:
+    """Station Vélib' : nom, vélos mécaniques, vélos électriques, places libres."""
+    mech = ebike = 0
+    for t in (status or {}).get("num_bikes_available_types", []) or []:
+        mech += int(t.get("mechanical", 0) or 0)
+        ebike += int(t.get("ebike", 0) or 0)
+    ok = bool(status) and bool(status.get("is_renting", 1)) and bool(status.get("is_installed", 1))
+    return {"id": str(info.get("station_id")), "name": info.get("name", ""), "lat": info.get("lat"), "lon": info.get("lon"),
+            "mechanical": mech, "ebike": ebike, "docks": int((status or {}).get("num_docks_available", 0) or 0), "ok": ok}
+
+
+def line_label(code: str, mode: str) -> str:
+    return {"rer": f"RER {code}", "bus": f"Bus {code}"}.get(mode, f"M{code}")

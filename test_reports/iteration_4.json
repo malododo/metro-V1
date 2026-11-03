@@ -1,0 +1,41 @@
+{
+  "summary": "Iteration 4 tested: weekend layout backend (widgets_weekend validation, weekend_enabled, dashboard ?layout=week|weekend, null fallback, display rule), editor presets (5), drag & drop, tap-to-select, Week-end switch + toggle + preset-weekend persistence, phone traffic banner dismiss + persistence, and no separator lines on the dashboard e-ink preview. Backend 14/15 passed (the only failure is minor: no 'layout' key when the device is not configured). Old suites still pass (81/81). Every requested frontend flow passed on a 375x667 web viewport with device TSTSC1. Test day was Friday, so the automatic Sat/Sun switch was only checked through code review and the weekday/forced paths. No deprecated Expo packages detected; GestureHandlerRootView wraps the app.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "GET /api/dashboard/{id}?layout=weekend", "issue": "When the device is not configured, build_view returns before setting view['layout'] and view['weekend_enabled'], so 'layout' is missing from the response (server.py:784-786 vs 827-830). The editor waits for dash.data.layout === layoutKey (screen-editor.tsx:156), but it never gets it in that case."},
+      {"endpoint": "build_view weekend detection", "issue": "weekend_now uses Paris time (now.weekday()), not the profile timezone (p.timezone). A profile in another timezone switches layout at Paris midnight. Reference: server.py:827"}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "EinkPreview bottom row + e-ink alert banner", "issue": "When the alert banner shows on the e-ink preview (no alerts widget placed), it overlaps the bottom row content. Text such as 'Paris' under the clock or 'Les deux directions' in a 1x1 station widget is partly cut off (seen in the editor with the Classic and Week-end presets).", "testID": "eink-alert-banner", "priority": "LOW"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "dashboard", "issues": ["dismiss-traffic-alert-button is 20x22px. hitSlop=10 helps on native but has no effect on web; use a 44x44 box."]},
+      {"screen": "screen-editor", "issues": ["Preset chips are 36px tall (below 44pt).", "Pan gesture uses minDistance(4) with no long-press activation, inside KeyboardAwareScrollView. On a real phone, a vertical swipe that starts on the preview (almost full width) will drag a widget instead of scrolling the page. Consider Gesture.Pan().activateAfterLongPress(200-300) or simultaneousWithExternalGesture/failOffsetY.", "Starting a drag also selects the widget (onStart -> onSelect), so the widget panel opens after every move. Acceptable, but different from the spec where only a tap selects."]}
+    ],
+    "react_native_issues": []
+  },
+  "test_report_links": ["/app/backend/tests/test_weekend_layout.py", "/app/test_reports/pytest/pytest_iter4.xml"],
+  "action_items": [
+    "Optional: set view['layout'] and view['weekend_enabled'] before the not_configured early return in build_view (server.py:784)",
+    "Optional: compute weekend_now in the profile timezone",
+    "Consider activateAfterLongPress on the editor Pan gesture so the page can still scroll on native",
+    "Make dismiss-traffic-alert-button and preset chips at least 44px",
+    "Keep the e-ink banner from overlapping the bottom row text (or reserve its height)"
+  ],
+  "critical_code_review_comments": [
+    "Preset ids get a Date.now() suffix (station-xxxx), so preset widget ids change every time a preset is applied. This is fine for validation but the ids are not stable.",
+    "save() in screen-editor is optimistic and rolls back on error: good.",
+    "Weekend editor falls back to profile.widgets when widgets_weekend is null; the first edit copies the layout into widgets_weekend: correct."
+  ],
+  "updated_files": ["/app/backend/tests/test_weekend_layout.py"],
+  "success_rate": {"backend": "93% (14/15), regression 81/81", "frontend": "100% of requested flows"},
+  "seed_data_creation": "Random T***** test devices were created by the pytest suites. TSTSC1 was changed during UI tests and then restored to its original widgets, widgets_weekend and weekend_enabled. The browser localStorage seen_alerts holds the 2 current alert ids (test browser only).",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Preset widget ids are suffixed (e.g. clock-mvvj7qpl); match on type, not id. Drag works on web with mouse down / 15 move steps / up on editor-widget-*. TSTSC1 has 2 line alerts, and after dismissing one the banner shows the next unseen alert. Run the backend with EXPO_BACKEND_URL exported (pytest uses xdist).",
+  "rca_of_issue": ""
+}

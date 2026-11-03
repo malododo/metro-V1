@@ -1,0 +1,54 @@
+{
+  "summary": "Iteration 5: tested the minimalist e-ink redesign, presets, night mode, layout sharing (editor and /import route), auto Domicile/Travail switch and French holidays. Backend: 13/14 pytest pass. The one failure is a new bug: a 'next' widget count is not validated, which makes the dashboard return 500. Frontend: the default dashboard preview looks like the original at 375 and 390 (header, hero, one thin separator, clock left and weather right). Night mode preview, the night toggle, share code, the import sheet, the bad-code message, the /import redirect and the Settings auto-switch all work. Problems: the night 'Demain' weather shows the wrong day after midnight, the weekend preset overflows, the classic preset's hero text overlaps the separator, and the station direction is clipped in the editor grid.",
+  "backend_issues": {
+    "critical": [
+      {"endpoint": "PUT /api/devices/{id}, POST /api/layouts -> GET /api/dashboard/{id}", "issue": "_check_settings validates 'count' only for 'following', not for 'next'. widget_data calls int(s.get('count', 2)) for 'next', so settings {count:'abc'} are accepted (200) and then GET /api/dashboard returns 500. A shared layout carrying such settings breaks the dashboard of anyone who imports it. Reproduced. Reference: server.py:244 and :798", "priority": "HIGH"},
+      {"endpoint": "GET /api/dashboard, /api/display (night.tomorrow)", "issue": "night.tomorrow always uses Open-Meteo daily[1]. During quiet hours after midnight (the default window 00:00-06:00 is entirely after midnight), 'Demain' shows the day after the wake-up day, e.g. at 02:00 Saturday it shows Sunday. After midnight it should use daily[0]. Reference: server.py:587 and :912", "priority": "HIGH"}
+    ],
+    "minor": [
+      {"endpoint": "POST /api/layouts", "issue": "No unique index on shared_layouts.code. After 5 collisions the loop still inserts a duplicate code. Shared layouts have no TTL or rate limit. `import secrets` is inside the function."},
+      {"endpoint": "general", "issue": "server.py is 1035 lines (>700). Split it into modules: weather, prim, layouts, devices."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "EinkWidget weather (weekend preset: halves 1x1, hourly 2x1)", "issue": "Content overflows the widget. 1x1 'Matin/Ap.-midi': the 15° is cut by about 34px at 375 width. Hourly 2x1: the '3h 8°' item is cut by about 41px. WeatherLine max items do not fit in non-footer cells.", "testID": "eink-widget-weather-*", "priority": "MEDIUM"},
+      {"component": "EinkWidget hero, 1-column (classic preset)", "issue": "The 1-column hero (x=0, w=1, h=2) also renders 'Puis …', which duplicates the separate following widget. The 'Puis' line touches or crosses the footer separator in the dashboard preview and is clipped in the editor.", "testID": "eink-following", "priority": "MEDIUM"},
+      {"component": "Station header in the editor grid (screen-editor)", "issue": "'↔ Les deux directions' overflows the 1-row station cell by about 8px and is visibly cut by the widget below in all presets (also 2px in the dashboard preview). The default-layout hero 'Puis …' line is also cut at the bottom in the editor.", "testID": "editor-widget-station*", "priority": "LOW"},
+      {"component": "Footer next widget (weekend preset, right column)", "issue": "'Prochain 5 min · 23…' is truncated with an ellipsis in a 1-column footer.", "testID": "eink-widget-next-*", "priority": "LOW"}
+    ],
+    "integration_issues": [
+      {"flow": "/import?code=", "issue": "Failed once (stayed on /import, layout not applied) in 1 of 5 runs, right after a bad-code attempt in the editor. Could not reproduce in 4 later runs. Possibly flaky.", "affected_testIDs": ["import-layout-screen"]}
+    ],
+    "design_issues": [
+      {"screen": "screen-editor import sheet", "issues": ["'Code introuvable' (editor-message) renders under the grid behind the dimmed backdrop while the sheet stays open, so the error is hard to see. Show it inside the sheet."]},
+      {"screen": "import.tsx error state", "issues": ["'Disposition introuvable' has no button to go back or retry (dead end on deep link)."]},
+      {"screen": "settings auto switch", "issues": ["The Horaires Travail sheet reuses QuietHoursSheet testIDs (quiet-hours-sheet, quiet-start-plus…), which makes them ambiguous. There is also no hint when the Travail journey is not configured (auto switch then does nothing)."]}
+    ],
+    "react_native_issues": []
+  },
+  "test_report_links": ["/app/backend/tests/test_iter5_night_share_switch.py", "/app/test_reports/pytest/pytest_iter5.xml"],
+  "action_items": [
+    "Validate 'count' for the 'next' widget in _check_settings (int 1-4, not bool) so a bad count returns 422 instead of a dashboard 500. Also guard int() in widget_data.",
+    "Night mode: compute 'tomorrow' relative to the wake-up day (use daily[0] when the local hour is before quiet_end or past midnight, otherwise daily[1]).",
+    "Limit WeatherLine items to what fits for non-footer 1x1 and 2x1 cells (halves in 1x1 = compact or stacked; hourly 2x1 = max 4) and clip overflow.",
+    "1-column hero: drop the 'Puis' line (or keep it only when no following widget is present) so it doesn't hit the separator.",
+    "Editor grid: let the station header fit its 1-row cell (smaller direction font, or hide the direction when the cell is short).",
+    "Show the import error inside the import sheet. Add a back button to the import.tsx error state.",
+    "Add a unique index on shared_layouts.code."
+  ],
+  "critical_code_review_comments": [
+    "server.py:798 int(s.get('count', 2)) for the 'next' type has no validation (confirmed 500).",
+    "server.py:587 tomorrow is fixed to daily[1], which is wrong for post-midnight quiet hours.",
+    "screen-editor.tsx:228 Share.share after setShareCode: on web without navigator.share it may reject and show 'Partage impossible' even though the code was created (did not happen in headless Chromium here).",
+    "import.tsx always writes the 'widgets' (week) field, even if the user intended the weekend layout.",
+    "No deprecated Expo packages (expo-av, expo-barcode-scanner, expo-background-fetch) found."
+  ],
+  "updated_files": ["/app/backend/tests/test_iter5_night_share_switch.py"],
+  "success_rate": {"backend": "93% (13/14)", "frontend": "~85% (all requested flows work; layout overflow on the weekend and classic presets)"},
+  "seed_data_creation": "Temp device TSTAS5 (auto-switch test, reset to auto_switch false and widgets null). Shared layout codes created in shared_layouts (e.g. 276EKX, HAZM5D, P7D79P). TSTSC1 restored: quiet 00:00-06:00, night_mode true, auto_switch false, work 17:00-20:00, widgets null (widgets_weekend left untouched, it was not null before testing).",
+  "retest_needed": true,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Run pytest with -n 0 (pytest.ini enables xdist; parallel runs race on TSTSC1 state). Paris time at test was Fri 30 Oct 2026 23:4x. The night test uses a quiet window around now. Use page.request (not urllib, Cloudflare 403) for API calls inside browser scripts. The import sheet needs a wait of about 1.5s for its slide-in animation before clicking confirm.",
+  "rca_of_issue": "Dashboard 500: Widget settings for 'next' bypass _check_settings, and widget_data casts count with int(). Night tomorrow: weather_view sets tomorrow=daily[1] regardless of whether the current time is before or after midnight within the quiet window."
+}

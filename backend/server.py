@@ -1,0 +1,1637 @@
+from fastapi import FastAPI, APIRouter, HTTPException, Request
+from fastapi.responses import PlainTextResponse
+from dotenv import load_dotenv
+from starlette.middleware.cors import CORSMiddleware
+from motor.motor_asyncio import AsyncIOMotorClient
+from pydantic import field_validator, model_validator, ValidationError, BaseModel, Field, BeforeValidator, ConfigDict
+from typing import Annotated, Any, List, Optional, Literal
+from datetime import datetime, timezone, timedelta
+from zoneinfo import ZoneInfo
+from pathlib import Path
+from bson import ObjectId
+import unicodedata
+import hashlib
+import logging
+import math
+import time
+import re
+import os
+import httpx
+import asyncio
+from contextlib import asynccontextmanager
+
+from transit import (BATTERY_DISPLAY, CLOCK_STYLES, MAIN_ID, MAX_ALARMS, MODE_META, RER_CODES, append_battery_log,
+                     battery_estimate, battery_shown, battery_view, clean_order, line_label, local_day_number,
+                     message_left_minutes, mock_headway, next_alarm, next_screen, normalize_days, order_entries, shown_count,
+                     pause_remaining_minutes, scheduled_screen, soonest, summarize_departures, traffic_adjusted,
+                     velib_view, visible_entries, walk_for_stop)
+
+ROOT_DIR = Path(__file__).parent
+load_dotenv(ROOT_DIR / '.env')
+
+mongo_url = os.environ['MONGO_URL']
+client = AsyncIOMotorClient(mongo_url)
+db = client[os.environ['DB_NAME']]
+
+PARIS = ZoneInfo("Europe/Paris")
+PRIM_BASE = "https://prim.iledefrance-mobilites.fr/marketplace"
+PACE_KMH = {"relaxed": 3.5, "normal": 4.8, "fast": 6.0}
+CITIES = {
+    "Europe/Paris": "Paris", "Europe/London": "Londres", "America/New_York": "New York",
+    "America/Toronto": "Montréal", "America/Los_Angeles": "Los Angeles", "America/Sao_Paulo": "São Paulo",
+    "Asia/Hong_Kong": "Hong Kong", "Asia/Shanghai": "Shanghai", "Asia/Tokyo": "Tokyo",
+    "Asia/Singapore": "Singapour", "Asia/Dubai": "Dubaï", "Australia/Sydney": "Sydney",
+}
+
+logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(name)s - %(levelname)s - %(message)s')
+logger = logging.getLogger(__name__)
+
+@asynccontextmanager
+async def lifespan(_app):
+    await db.devices.create_index("device_id", unique=True)
+    await db.shared_layouts.create_index("code", unique=True)
+    yield
+    client.close()
+
+
+app = FastAPI(lifespan=lifespan)
+
+
+@app.get("/health", include_in_schema=False)
+@app.head("/health", include_in_schema=False)
+async def health():
+    return {"status": "ok"}
+
+
+api_router = APIRouter(prefix="/api")
+
+
+def prim_key() -> Optional[str]:
+    k = os.environ.get("PRIM_API_KEY", "").strip()
+    return k or None
+
+
+# ---------------------------------------------------------------- Mongo models
+PyObjectId = Annotated[str, BeforeValidator(lambda v: str(v) if isinstance(v, ObjectId) else v)]
+
+
+class BaseDocument(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+    id: Optional[PyObjectId] = Field(default=None, alias="_id")
+
+    def to_mongo(self) -> dict:
+        d = self.model_dump(by_alias=True, exclude={"id"})
+        if self.id:
+            d["_id"] = ObjectId(self.id)
+        return d
+
+    @classmethod
+    def from_mongo(cls, doc: dict):
+        return cls.model_validate(doc) if doc else None
+
+
+class Line(BaseModel):
+    id: str
+    code: str
+    color: str = "#000000"
+    text_color: str = "#FFFFFF"
+    mode: Literal["metro", "rer", "bus"] = "metro"
+
+
+class Address(BaseModel):
+    label: str
+    city: str = ""
+    lat: float
+    lon: float
+
+
+class Station(BaseModel):
+    id: str
+    name: str
+    lat: float
+    lon: float
+    distance_m: float = 0
+    lines: List[Line] = []
+
+
+class Toggles(BaseModel):
+    screen: bool = True
+    time: bool = True
+    weather: bool = True
+    departures: bool = True
+    walking: bool = True
+
+
+HHMM_PATTERN = r"^([01]\d|2[0-3]):[0-5]\d$"
+
+
+class ExtraStop(BaseModel):
+    """Un arrêt supplémentaire (métro, RER ou bus) affiché en plus du trajet principal."""
+    id: str = Field(min_length=1, max_length=40)
+    station: Station
+    line: Line
+    direction: Optional[str] = None  # terminus, None quand les deux directions
+    both_directions: bool = False
+    walk_minutes: int = Field(default=0, ge=0, le=90)  # 0 = calculé depuis la distance
+    visible: bool = True  # False : gardé en réserve, mais pas affiché sur l'écran
+
+
+class Alarm(BaseModel):
+    """Réveil de l'objet. Indépendant de l'écran éteint et des heures calmes (mode pause)."""
+    id: str = Field(default="a1", min_length=1, max_length=20)
+    label: str = Field(default="", max_length=30)  # « Semaine », « Week-end »…
+    enabled: bool = False
+    time: str = Field(default="07:00", pattern=HHMM_PATTERN)
+    days: List[int] = Field(default_factory=lambda: [0, 1, 2, 3, 4])  # 0 = lundi … 6 = dimanche
+    snooze_minutes: int = Field(default=9, ge=1, le=30)
+    gentle: bool = True  # réveil progressif : les bips commencent doux et rapprochés, puis s'intensifient
+    traffic_advance: int = Field(default=0, ge=0, le=60)  # minutes d'avance si le trafic est perturbé (0 = non)
+
+    @field_validator("days")
+    @classmethod
+    def _days(cls, v):
+        return normalize_days(v)
+
+
+WIDGET_TYPES = ("station", "next", "leave", "following", "clock", "weather", "alerts", "text", "transit", "velib")
+GRID_COLS, GRID_ROWS = 2, 4
+
+
+class Widget(BaseModel):
+    id: str = Field(min_length=1, max_length=40)
+    type: Literal["station", "next", "leave", "following", "clock", "weather", "alerts", "text", "transit", "velib"]
+    x: int = Field(ge=0, le=GRID_COLS - 1)
+    y: int = Field(ge=0, le=GRID_ROWS - 1)
+    w: int = Field(ge=1, le=GRID_COLS)
+    h: int = Field(ge=1, le=3)  # 3 lignes : seulement pour le widget « transit »
+    settings: dict[str, Any] = Field(default_factory=dict)
+
+
+def profile_shown_count(p: "Profile") -> int:
+    return shown_count(p.transport_count, [p.main_visible] + [x.visible for x in p.extras])
+
+
+def default_widgets(p: "Profile") -> List[Widget]:
+    """Mode Transport par défaut : 1, 2 ou 3 transports (mise en page dédiée à chaque nombre) + heure et météo en bas."""
+    city = CITIES.get(p.timezone, "Paris")
+    return [
+        Widget(id="transit", type="transit", x=0, y=0, w=2, h=3, settings={"count": profile_shown_count(p)}),
+        Widget(id="clock", type="clock", x=0, y=3, w=1, h=1, settings={"city": city, "timezone": p.timezone}),
+        Widget(id="weather", type="weather", x=1, y=3, w=1, h=1, settings={"mode": p.weather_mode}),
+    ]
+
+
+def easter(year: int):
+    a, b, c = year % 19, year // 100, year % 100
+    d, e = b // 4, b % 4
+    f = (b + 8) // 25
+    g = (b - f + 1) // 3
+    h = (19 * a + b - d - g + 15) % 30
+    i, k = c // 4, c % 4
+    l = (32 + 2 * e + 2 * i - h - k) % 7
+    m = (a + 11 * h + 22 * l) // 451
+    month = (h + l - 7 * m + 114) // 31
+    day = ((h + l - 7 * m + 114) % 31) + 1
+    return datetime(year, month, day).date()
+
+
+def is_french_holiday(d) -> bool:
+    fixed = {(1, 1), (5, 1), (5, 8), (7, 14), (8, 15), (11, 1), (11, 11), (12, 25)}
+    if (d.month, d.day) in fixed:
+        return True
+    e = easter(d.year)
+    return d in (e + timedelta(days=1), e + timedelta(days=39), e + timedelta(days=50))
+
+
+def is_rest_day(d) -> bool:
+    return d.weekday() >= 5 or is_french_holiday(d)
+
+
+def effective_profile(dev: "Device", now: datetime) -> str:
+    """Auto switch: show the Travail journey during the chosen evening window on working days."""
+    if (dev.auto_switch and dev.profiles.get("work") and dev.profiles["work"].station
+            and not is_rest_day(now.date()) and in_quiet(now, dev.work_start, dev.work_end)):
+        return "work"
+    if dev.auto_switch and dev.profiles.get("home") and dev.profiles["home"].station:
+        return "home"
+    return dev.active_profile
+
+
+class Profile(BaseModel):
+    address: Optional[Address] = None
+    station: Optional[Station] = None
+    line: Optional[Line] = None
+    direction: Optional[str] = None  # terminus name, None when both
+    both_directions: bool = False
+    walk_auto: int = 0
+    walk_adjust: int = 0
+    pace: Literal["relaxed", "normal", "fast"] = "normal"
+    margin: int = 1
+    toggles: Toggles = Field(default_factory=Toggles)
+    quiet_start: str = Field(default="00:00", pattern=r"^([01]\d|2[0-3]):[0-5]\d$")
+    quiet_end: str = Field(default="06:00", pattern=r"^([01]\d|2[0-3]):[0-5]\d$")
+    timezone: str = "Europe/Paris"
+    weather_mode: Literal["now", "day", "halves", "hourly"] = "now"
+    departures_count: int = Field(default=2, ge=2, le=3)
+    widgets: Optional[List[Widget]] = None
+    widgets_weekend: Optional[List[Widget]] = None
+    weekend_enabled: bool = False
+    night_mode: bool = True
+    extras: List[ExtraStop] = Field(default_factory=list, max_length=3)
+    main_visible: bool = True  # le trajet principal est-il affiché dans le tableau des transports ?
+    transport_count: Optional[int] = Field(default=None, ge=1, le=3)  # 1, 2 ou 3 transports à l'écran (les premiers de la liste)
+    stop_order: List[str] = Field(default_factory=list)  # ordre d'affichage : "main" puis les ids des arrêts
+
+    @field_validator("extras")
+    @classmethod
+    def _extras(cls, xs):
+        ids = [x.id for x in xs]
+        if len(set(ids)) != len(ids) or MAIN_ID in ids:
+            raise ValueError("Duplicate extra stop id")
+        return xs
+
+    @model_validator(mode="after")
+    def _clean_stop_order(self):
+        self.stop_order = clean_order(self.stop_order, {MAIN_ID, *(x.id for x in self.extras)})
+        return self
+
+    @field_validator("timezone")
+    @classmethod
+    def _tz(cls, v):
+        valid_tz(v)
+        return v
+
+    @field_validator("widgets", "widgets_weekend")
+    @classmethod
+    def _layout(cls, ws):
+        if ws is None:
+            return ws
+        if len(ws) > GRID_COLS * GRID_ROWS:
+            raise ValueError("Too many widgets")
+        taken = set()
+        ids = set()
+        for w in ws:
+            if w.id in ids:
+                raise ValueError("Duplicate widget id")
+            ids.add(w.id)
+            if w.h > 2 and w.type != "transit":
+                raise ValueError(f"Widget {w.id} is too tall")
+            if w.x + w.w > GRID_COLS or w.y + w.h > GRID_ROWS:
+                raise ValueError(f"Widget {w.id} is out of the screen")
+            for cx in range(w.x, w.x + w.w):
+                for cy in range(w.y, w.y + w.h):
+                    if (cx, cy) in taken:
+                        raise ValueError(f"Widget {w.id} overlaps another widget")
+                    taken.add((cx, cy))
+            s = w.settings
+            try:
+                _check_settings(w.type, s)
+            except (TypeError, ValueError, KeyError) as e:
+                raise ValueError(f"Invalid settings for {w.id}: {e}")
+        return ws
+
+
+def _check_settings(t: str, s: dict):
+    if t == "clock" and s.get("timezone"):
+        if not isinstance(s["timezone"], str):
+            raise ValueError("Invalid timezone")
+        valid_tz(s["timezone"])
+    if t == "clock" and "city" in s and s["city"] is not None and not isinstance(s["city"], str):
+        raise ValueError("Invalid city")
+    if t == "weather" and s.get("mode", "now") not in ("now", "day", "halves", "hourly"):
+        raise ValueError("Invalid weather mode")
+    if t == "weather" and s.get("lat") is not None:
+        if not (-90 <= float(s["lat"]) <= 90 and -180 <= float(s["lon"]) <= 180):
+            raise ValueError("Invalid coordinates")
+    if t in ("following", "next"):
+        c = s.get("count", 2)
+        if isinstance(c, bool) or not isinstance(c, (int, float)) or not (1 <= int(c) <= 4):
+            raise ValueError("Departures count must be 1-4")
+    if t == "transit":
+        c = s.get("count", 3)
+        if isinstance(c, bool) or not isinstance(c, (int, float)) or not (1 <= int(c) <= 3):
+            raise ValueError("Transit count must be 1-3")
+    if t in ("station", "next", "leave", "following") and s.get("stop") is not None:
+        if not isinstance(s["stop"], str) or not 1 <= len(s["stop"]) <= 40:
+            raise ValueError("Invalid stop")  # "main" ou l'id d'un arrêt ajouté (métro, RER, bus)
+    if t == "velib" and s.get("station_id") is not None:
+        if not isinstance(s["station_id"], str) or len(s["station_id"]) > 40:
+            raise ValueError("Invalid Vélib' station")
+    if t == "alerts" and s.get("scope", "line") not in ("line", "station"):
+        raise ValueError("Invalid alerts scope")
+    if t == "text" and (not isinstance(s.get("text", ""), str) or len(s.get("text", "")) > 120):
+        raise ValueError("Text too long")
+
+
+def valid_tz(v: str):
+    try:
+        ZoneInfo(v)
+    except Exception:
+        raise ValueError("Unsupported timezone")
+
+
+class ClockOptions(BaseModel):
+    """Personnalisation du mode Horloge."""
+    dark: bool = False                      # fond noir, chiffres blancs
+    show_date: bool = True
+    show_weather: bool = False              # température du moment (le style « chevet » l'affiche toujours)
+    show_alarm: bool = True                 # prochain réveil
+    ticks: Literal["all", "hours", "none"] = "all"     # graduations du cadran à aiguilles
+    digits: Literal["segments", "thin"] = "segments"  # chiffres de l'horloge numérique : épais ou fins
+
+
+class ScreenSchedule(BaseModel):
+    """Écran selon l'heure : Transports dans la plage, horloge (style choisi) le reste du temps."""
+    enabled: bool = False
+    start: str = Field(default="07:00", pattern=HHMM_PATTERN)
+    end: str = Field(default="09:00", pattern=HHMM_PATTERN)
+    days: List[int] = Field(default_factory=lambda: [0, 1, 2, 3, 4])
+
+    @field_validator("days")
+    @classmethod
+    def _days(cls, v):
+        return normalize_days(v)
+
+
+class Message(BaseModel):
+    """Petit message envoyé depuis le téléphone, affiché sur l'objet jusqu'à `until`."""
+    text: str = Field(min_length=1, max_length=80)
+    until: str
+    sender: str = Field(default="", max_length=30)
+
+
+class Member(BaseModel):
+    """Téléphone qui partage l'objet (famille, colocation)."""
+    name: str = Field(min_length=1, max_length=30)
+    joined_at: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
+
+
+class Device(BaseDocument):
+    device_id: str
+    active_profile: Literal["home", "work"] = "home"
+    profiles: dict[str, Profile] = Field(default_factory=lambda: {"home": Profile(transport_count=1), "work": Profile(transport_count=1)})  # nouvel objet : un seul transport par défaut
+    battery_level: Optional[int] = None
+    wifi_ok: Optional[bool] = None
+    last_seen: Optional[str] = None
+    auto_switch: bool = False
+    work_start: str = Field(default="17:00", pattern=r"^([01]\d|2[0-3]):[0-5]\d$")
+    work_end: str = Field(default="20:00", pattern=r"^([01]\d|2[0-3]):[0-5]\d$")
+    display_mode: Literal["transport", "clock"] = "transport"
+    clock_style: Literal["digital", "analog", "words", "alarm"] = "digital"
+    battery_display: Literal["always", "low", "never"] = "always"
+    clock_options: ClockOptions = Field(default_factory=ClockOptions)
+    transport_dark: bool = False  # fond noir en mode Transport
+    paused_until: Optional[str] = None  # pause rapide : l'écran reste éteint jusqu'à cette date (réveil non concerné)
+    alarm: Alarm = Field(default_factory=Alarm)  # ancien champ : copie du premier réveil, gardé pour compatibilité
+    alarms: List[Alarm] = Field(default_factory=lambda: [Alarm()], max_length=MAX_ALARMS)
+    screen_schedule: ScreenSchedule = Field(default_factory=ScreenSchedule)
+    screen_override_until: Optional[str] = None  # écran choisi à la main : prioritaire sur le planning jusqu'à cette date
+    message: Optional[Message] = None
+    battery_log: List[List[Any]] = Field(default_factory=list)  # [[iso, %], …] pour estimer l'autonomie
+    members: List[Member] = Field(default_factory=list, max_length=10)
+    created_at: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
+
+    @model_validator(mode="before")
+    @classmethod
+    def _migrate_alarm(cls, data):
+        # Objets enregistrés avant les réveils multiples : leur réveil unique devient le premier de la liste
+        if isinstance(data, dict) and not data.get("alarms") and data.get("alarm"):
+            data = {**data, "alarms": [data["alarm"]]}
+        return data
+
+    @field_validator("alarms")
+    @classmethod
+    def _alarm_ids(cls, v):
+        ids = [a.id for a in v]
+        if len(set(ids)) != len(ids):
+            raise ValueError("Duplicate alarm id")
+        return v
+
+
+class DeviceUpdate(BaseModel):
+    active_profile: Optional[Literal["home", "work"]] = None
+    profile_key: Optional[Literal["home", "work"]] = None
+    profile: Optional[dict[str, Any]] = None
+    auto_switch: Optional[bool] = None
+    work_start: Optional[str] = Field(default=None, pattern=r"^([01]\d|2[0-3]):[0-5]\d$")
+    work_end: Optional[str] = Field(default=None, pattern=r"^([01]\d|2[0-3]):[0-5]\d$")
+    display_mode: Optional[Literal["transport", "clock"]] = None
+    clock_style: Optional[Literal["digital", "analog", "words", "alarm"]] = None
+    battery_display: Optional[Literal["always", "low", "never"]] = None
+    clock_options: Optional[ClockOptions] = None
+    transport_dark: Optional[bool] = None
+    pause_minutes: Optional[int] = Field(default=None, ge=0, le=2880)  # 0 = reprendre ; n = pause de n minutes
+    alarm: Optional[Alarm] = None  # ancien format : remplace le premier réveil
+    alarms: Optional[List[Alarm]] = Field(default=None, max_length=MAX_ALARMS)
+    screen_schedule: Optional[ScreenSchedule] = None
+    message_text: Optional[str] = Field(default=None, max_length=80)  # "" = effacer
+    message_minutes: Optional[int] = Field(default=None, ge=1, le=1440)
+    message_sender: Optional[str] = Field(default=None, max_length=30)
+
+
+class SharedLayout(BaseModel):
+    widgets: List[Widget]
+
+    @field_validator("widgets")
+    @classmethod
+    def _v(cls, ws):
+        Profile(widgets=ws)  # same layout validation
+        return ws
+
+
+class StatusIn(BaseModel):
+    battery_level: Optional[int] = Field(default=None, ge=0, le=100)  # None : carte sans mesure de batterie
+    wifi_ok: bool = True
+
+
+class ModeIn(BaseModel):
+    display_mode: Literal["transport", "clock"]
+    clock_style: Optional[Literal["digital", "analog", "words", "alarm"]] = None
+
+
+class MemberIn(BaseModel):
+    name: str = Field(min_length=1, max_length=30)
+
+
+class SyncIn(BaseModel):
+    """Une seule requête par cycle pour l'objet : état (batterie, Wi-Fi), changement local d'écran, puis lecture."""
+    battery_level: Optional[int] = Field(default=None, ge=0, le=100)
+    wifi_ok: bool = True
+    display_mode: Optional[Literal["transport", "clock"]] = None
+    clock_style: Optional[Literal["digital", "analog", "words", "alarm"]] = None
+
+
+# ---------------------------------------------------------------- helpers
+_cache: dict[str, tuple[float, Any]] = {}
+
+
+def cache_get(key):
+    v = _cache.get(key)
+    if v and v[0] > time.time():
+        return v[1]
+    return None
+
+
+def cache_set(key, value, ttl):
+    _cache[key] = (time.time() + ttl, value)
+
+
+def haversine_m(lat1, lon1, lat2, lon2) -> float:
+    r = 6371000
+    p1, p2 = math.radians(lat1), math.radians(lat2)
+    dp, dl = math.radians(lat2 - lat1), math.radians(lon2 - lon1)
+    a = math.sin(dp / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(dl / 2) ** 2
+    return 2 * r * math.asin(math.sqrt(a))
+
+
+def walk_minutes(distance_m: float, pace: str = "normal") -> int:
+    speed_m_per_min = PACE_KMH[pace] * 1000 / 60
+    return max(1, math.ceil(distance_m * 1.3 / speed_m_per_min))
+
+
+def norm(s: str) -> str:
+    s = re.sub(r"\(.*?\)", "", s or "")
+    s = unicodedata.normalize("NFKD", s).encode("ascii", "ignore").decode().lower()
+    return re.sub(r"[^a-z0-9]", "", s)
+
+
+def same_direction(a: str, b: str) -> bool:
+    na, nb = norm(a), norm(b)
+    return bool(na and nb) and (na in nb or nb in na)
+
+
+def hhmm(dt: datetime) -> str:
+    return f"{dt.hour}:{dt.minute:02d}"
+
+
+def in_quiet(now: datetime, start: str, end: str) -> bool:
+    def m(s):
+        h, mi = s.split(":")
+        return int(h) * 60 + int(mi)
+    cur, s, e = now.hour * 60 + now.minute, m(start), m(end)
+    if s == e:
+        return False
+    return s <= cur < e if s < e else (cur >= s or cur < e)
+
+
+def hex_color(c: Optional[str], default: str) -> str:
+    if not c:
+        return default
+    return c if c.startswith("#") else f"#{c}"
+
+
+# ---------------------------------------------------------------- mock data
+MOCK_LINES = {
+    "1": ("#FFCD00", "#111111", ["La Défense", "Château de Vincennes"]),
+    "2": ("#003CA6", "#FFFFFF", ["Porte Dauphine", "Nation"]),
+    "3": ("#837902", "#FFFFFF", ["Pont de Levallois-Bécon", "Gallieni"]),
+    "4": ("#CF009E", "#FFFFFF", ["Porte de Clignancourt", "Bagneux-Lucie Aubrac"]),
+    "5": ("#FF7E2E", "#111111", ["Bobigny-Pablo Picasso", "Place d'Italie"]),
+    "6": ("#6ECA97", "#111111", ["Charles de Gaulle-Étoile", "Nation"]),
+    "7": ("#FA9ABA", "#111111", ["La Courneuve-8 Mai 1945", "Villejuif-Louis Aragon", "Mairie d'Ivry"]),
+    "8": ("#E19BDF", "#111111", ["Balard", "Pointe du Lac"]),
+    "9": ("#B6BD00", "#111111", ["Pont de Sèvres", "Mairie de Montreuil"]),
+    "10": ("#C9910D", "#111111", ["Boulogne-Pont de Saint-Cloud", "Gare d'Austerlitz"]),
+    "11": ("#704B1C", "#FFFFFF", ["Châtelet", "Rosny-Bois-Perrier"]),
+    "12": ("#007852", "#FFFFFF", ["Mairie d'Issy", "Mairie d'Aubervilliers"]),
+    "13": ("#6EC4E8", "#111111", ["Saint-Denis-Université", "Les Courtilles", "Châtillon-Montrouge"]),
+    "14": ("#62259D", "#FFFFFF", ["Saint-Denis Pleyel", "Aéroport d'Orly"]),
+}
+
+MOCK_STATIONS = [
+    ("Châtelet", 48.8584, 2.3470, ["1", "4", "7", "11", "14"]),
+    ("Les Halles", 48.8625, 2.3462, ["4"]),
+    ("Hôtel de Ville", 48.8573, 2.3520, ["1", "11"]),
+    ("Louvre-Rivoli", 48.8608, 2.3409, ["1"]),
+    ("Palais Royal-Musée du Louvre", 48.8624, 2.3363, ["1", "7"]),
+    ("Tuileries", 48.8645, 2.3297, ["1"]),
+    ("Concorde", 48.8656, 2.3212, ["1", "8", "12"]),
+    ("Franklin D. Roosevelt", 48.8689, 2.3098, ["1", "9"]),
+    ("Charles de Gaulle-Étoile", 48.8738, 2.2950, ["1", "2", "6"]),
+    ("Saint-Paul", 48.8552, 2.3608, ["1"]),
+    ("Bastille", 48.8531, 2.3691, ["1", "5", "8"]),
+    ("Gare de Lyon", 48.8443, 2.3730, ["1", "14"]),
+    ("Nation", 48.8483, 2.3958, ["1", "2", "6", "9"]),
+    ("République", 48.8674, 2.3636, ["3", "5", "8", "9", "11"]),
+    ("Gare du Nord", 48.8809, 2.3553, ["4", "5"]),
+    ("Gare de l'Est", 48.8761, 2.3582, ["4", "5", "7"]),
+    ("Opéra", 48.8710, 2.3315, ["3", "7", "8"]),
+    ("Saint-Lazare", 48.8754, 2.3254, ["3", "12", "13", "14"]),
+    ("Montparnasse-Bienvenüe", 48.8421, 2.3211, ["4", "6", "12", "13"]),
+    ("Odéon", 48.8520, 2.3387, ["4", "10"]),
+    ("Saint-Michel", 48.8535, 2.3440, ["4"]),
+    ("Cité", 48.8550, 2.3470, ["4"]),
+    ("Arts et Métiers", 48.8653, 2.3561, ["3", "11"]),
+    ("Rambuteau", 48.8611, 2.3532, ["11"]),
+    ("Étienne Marcel", 48.8637, 2.3488, ["4"]),
+    ("Sentier", 48.8674, 2.3473, ["3"]),
+    ("Pigalle", 48.8821, 2.3373, ["2", "12"]),
+    ("Belleville", 48.8723, 2.3767, ["2", "11"]),
+    ("La Défense", 48.8919, 2.2380, ["1"]),
+    ("Bercy", 48.8401, 2.3794, ["6", "14"]),
+    ("Place d'Italie", 48.8310, 2.3555, ["5", "6", "7"]),
+    ("Invalides", 48.8610, 2.3146, ["8", "13"]),
+]
+
+
+# RER et bus de démonstration (utilisés sans clé PRIM)
+MOCK_LINES.update({
+    "A": ("#E2231A", "#FFFFFF", ["Marne-la-Vallée Chessy", "Cergy le Haut", "Poissy", "Boissy-Saint-Léger"]),
+    "B": ("#5291CE", "#FFFFFF", ["Aéroport Charles de Gaulle 2", "Saint-Rémy-lès-Chevreuse", "Mitry-Claye", "Robinson"]),
+    "C": ("#FFCE00", "#111111", ["Versailles Château Rive Gauche", "Pontoise", "Massy-Palaiseau", "Juvisy"]),
+    "D": ("#00814F", "#FFFFFF", ["Creil", "Melun", "Malesherbes", "Villiers-le-Bel"]),
+    "E": ("#BD76A1", "#FFFFFF", ["Haussmann Saint-Lazare", "Chelles-Gournay", "Tournan", "Villiers-sur-Marne"]),
+    "21": ("#2E7D32", "#FFFFFF", ["Gare Saint-Lazare", "Stade Charléty"]),
+    "38": ("#2E7D32", "#FFFFFF", ["Porte d'Orléans", "Gare du Nord"]),
+    "69": ("#2E7D32", "#FFFFFF", ["Champ de Mars", "Gambetta"]),
+    "72": ("#2E7D32", "#FFFFFF", ["Hôtel de Ville", "Parc de Saint-Cloud"]),
+    "91": ("#2E7D32", "#FFFFFF", ["Gare Montparnasse", "Bastille"]),
+    "96": ("#2E7D32", "#FFFFFF", ["Gare Montparnasse", "Porte des Lilas"]),
+})
+MOCK_MODE = {**{c: "rer" for c in "ABCDE"}, **{c: "bus" for c in ("21", "38", "69", "72", "91", "96")}}
+
+MOCK_RER_STATIONS = [
+    ("Châtelet-Les Halles", 48.8610, 2.3470, ["A", "B", "D"]),
+    ("Gare de Lyon", 48.8443, 2.3730, ["A", "D"]),
+    ("Gare du Nord", 48.8809, 2.3553, ["B", "D", "E"]),
+    ("Auber", 48.8723, 2.3294, ["A"]),
+    ("Nation", 48.8483, 2.3958, ["A"]),
+    ("Charles de Gaulle-Étoile", 48.8738, 2.2950, ["A"]),
+    ("Saint-Michel-Notre-Dame", 48.8535, 2.3440, ["B", "C"]),
+    ("Gare d'Austerlitz", 48.8420, 2.3650, ["C"]),
+    ("Magenta", 48.8826, 2.3606, ["E"]),
+    ("Denfert-Rochereau", 48.8339, 2.3324, ["B"]),
+]
+MOCK_BUS_STOPS = [
+    ("Hôtel de Ville", 48.8566, 2.3522, ["72", "69"]),
+    ("Châtelet", 48.8584, 2.3470, ["21", "38", "72"]),
+    ("Gare Saint-Lazare", 48.8754, 2.3254, ["21"]),
+    ("Gare du Nord", 48.8809, 2.3553, ["38"]),
+    ("Gare Montparnasse", 48.8421, 2.3211, ["91", "96"]),
+    ("Bastille", 48.8531, 2.3691, ["69", "91"]),
+    ("République", 48.8674, 2.3636, ["96"]),
+    ("Saint-Michel", 48.8535, 2.3440, ["21", "38"]),
+    ("Place d'Italie", 48.8310, 2.3555, ["21", "91"]),
+    ("Gambetta", 48.8653, 2.3984, ["69", "96"]),
+]
+
+
+def mock_line(code: str) -> Line:
+    c, t, _ = MOCK_LINES[code]
+    return Line(id=f"mock:line:{code}", code=code, color=c, text_color=t, mode=MOCK_MODE.get(code, "metro"))
+
+
+def mock_nearby(lat, lon, mode: str = "metro") -> List[Station]:
+    source = {"metro": MOCK_STATIONS, "rer": MOCK_RER_STATIONS, "bus": MOCK_BUS_STOPS}[mode]
+    prefix = "mock:" if mode == "metro" else f"mock:{mode}:"
+    out = []
+    for name, slat, slon, lines in source:
+        out.append(Station(id=f"{prefix}{norm(name)}", name=name, lat=slat, lon=slon,
+                           distance_m=round(haversine_m(lat, lon, slat, slon)),
+                           lines=[mock_line(c) for c in dict.fromkeys(lines)]))
+    out.sort(key=lambda s: s.distance_m)
+    return out[:3]
+
+
+def mock_departures(station_id: str, line_code: str, direction: Optional[str], now: datetime) -> List[dict]:
+    termini = MOCK_LINES.get(line_code, ("", "", ["Terminus"]))[2]
+    dirs = [direction] if direction else termini[:2]
+    deps = []
+    for d in dirs:
+        seed = int(hashlib.md5(f"{station_id}{line_code}{d}".encode()).hexdigest(), 16)
+        headway = mock_headway(MOCK_MODE.get(line_code, "metro"), seed)
+        offset = seed % headway
+        base = now.replace(second=0, microsecond=0)
+        minute_of_day = base.hour * 60 + base.minute
+        first = minute_of_day + ((offset - minute_of_day) % headway)
+        for i in range(6):
+            t = base + timedelta(minutes=first - minute_of_day + i * headway)
+            deps.append({"time": t, "destination": d})
+    deps.sort(key=lambda x: x["time"])
+    return deps
+
+
+# ---------------------------------------------------------------- PRIM
+async def prim_get(path: str, params: Optional[dict] = None) -> dict:
+    async with httpx.AsyncClient(timeout=10) as hc:
+        r = await hc.get(f"{PRIM_BASE}{path}", params=params,
+                         headers={"apikey": prim_key(), "Accept": "application/json"})
+        r.raise_for_status()
+        return r.json()
+
+
+async def prim_station_lines(stop_area_id: str, mode: str = "metro", loose: bool = False) -> List[Line]:
+    """Lignes d'un arrêt pour un mode. `loose` : sans filtre de mode physique (repli RER, on garde A à E)."""
+    key = f"lines:{mode}:{int(loose)}:{stop_area_id}"
+    if (c := cache_get(key)) is not None:
+        return c
+    params = {"count": 40, "depth": 0}
+    if not loose:
+        params["filter"] = MODE_META[mode]["filter"]
+    data = await prim_get(f"/v2/navitia/stop_areas/{stop_area_id}/lines", params)
+    lines = [Line(id=l["id"], code=l.get("code", "?"),
+                  color=hex_color(l.get("color"), "#000000"),
+                  text_color=hex_color(l.get("text_color"), "#FFFFFF"), mode=mode)
+             for l in data.get("lines", [])]
+    if loose:
+        lines = [l for l in lines if l.code in RER_CODES]
+    lines.sort(key=lambda l: (len(l.code), l.code))
+    cache_set(key, lines, 86400)
+    return lines
+
+
+async def _stations_from_places(data: dict, lat, lon, mode: str, loose: bool = False) -> List[Station]:
+    out: List[Station] = []
+    for p in data.get("places_nearby", []):
+        sa = p.get("stop_area")
+        if not sa:
+            continue
+        slat, slon = float(sa["coord"]["lat"]), float(sa["coord"]["lon"])
+        lines = await prim_station_lines(sa["id"], mode, loose)
+        if not lines:
+            continue
+        out.append(Station(id=sa["id"], name=sa.get("name", p.get("name")), lat=slat, lon=slon,
+                           distance_m=round(haversine_m(lat, lon, slat, slon)), lines=lines))
+        if len(out) == 3:
+            break
+    out.sort(key=lambda s: s.distance_m)
+    return out
+
+
+async def prim_nearby(lat, lon, mode: str = "metro") -> List[Station]:
+    meta = MODE_META[mode]
+    params = {"type[]": "stop_area", "filter": meta["filter"], "distance": meta["radius"],
+              "count": 15 if mode == "bus" else 10, "depth": 1}
+    out = await _stations_from_places(await prim_get(f"/v2/navitia/coord/{lon};{lat}/places_nearby", params), lat, lon, mode)
+    if not out and mode == "rer":
+        # Repli : l'id du mode physique RER n'est pas reconnu → on cherche tous les arrêts et on garde les lignes A à E
+        loose = {k: v for k, v in params.items() if k != "filter"}
+        loose["count"] = 25
+        out = await _stations_from_places(await prim_get(f"/v2/navitia/coord/{lon};{lat}/places_nearby", loose),
+                                          lat, lon, mode, loose=True)
+    return out
+
+
+async def prim_directions(station_id: str, line_id: str) -> List[str]:
+    data = await prim_get(f"/v2/navitia/stop_areas/{station_id}/lines/{line_id}/routes", {"depth": 1})
+    names = []
+    for r in data.get("routes", []):
+        d = r.get("direction", {})
+        n = (d.get("stop_area") or {}).get("name") or d.get("name") or r.get("name")
+        n = re.sub(r"\s*\(.*?\)\s*$", "", n or "").strip()
+        if n and not any(norm(n) == norm(x) for x in names):
+            names.append(n)
+    return names
+
+
+def parse_iso(s: str) -> datetime:
+    return datetime.fromisoformat(s.replace("Z", "+00:00")).astimezone(PARIS)
+
+
+async def prim_departures(station_id: str, line_id: str) -> List[dict]:
+    key = f"deps:{station_id}:{line_id}"
+    if (c := cache_get(key)) is not None:
+        return c
+    deps: List[dict] = []
+    sa_num = station_id.split(":")[-1]
+    line_num = line_id.split(":")[-1]
+    try:
+        data = await prim_get("/stop-monitoring", {"MonitoringRef": f"STIF:StopArea:SP:{sa_num}:",
+                                                   "LineRef": f"STIF:Line::{line_num}:"})
+        deliveries = data.get("Siri", {}).get("ServiceDelivery", {}).get("StopMonitoringDelivery", [])
+        for dl in deliveries:
+            for v in dl.get("MonitoredStopVisit", []):
+                mvj = v.get("MonitoredVehicleJourney", {})
+                if line_num not in (mvj.get("LineRef", {}) or {}).get("value", line_num):
+                    continue
+                call = mvj.get("MonitoredCall", {})
+                t = call.get("ExpectedDepartureTime") or call.get("ExpectedArrivalTime") or call.get("AimedDepartureTime")
+                if not t:
+                    continue
+                dest = ""
+                for k in ("DestinationName", "DirectionName"):
+                    vals = mvj.get(k) or []
+                    if vals:
+                        dest = vals[0].get("value", "")
+                        break
+                if not dest and call.get("DestinationDisplay"):
+                    dest = call["DestinationDisplay"][0].get("value", "")
+                deps.append({"time": parse_iso(t), "destination": dest})
+    except Exception as e:
+        logger.warning("stop-monitoring failed: %s", e)
+    if not deps:
+        data = await prim_get(f"/v2/navitia/stop_areas/{station_id}/lines/{line_id}/departures",
+                              {"count": 12, "data_freshness": "realtime", "depth": 0})
+        for d in data.get("departures", []):
+            t = d["stop_date_time"]["departure_date_time"]
+            dt = datetime.strptime(t, "%Y%m%dT%H%M%S").replace(tzinfo=PARIS)
+            deps.append({"time": dt, "destination": d.get("display_informations", {}).get("direction", "")})
+    deps.sort(key=lambda x: x["time"])
+    cache_set(key, deps, 30)
+    return deps
+
+
+# ---------------------------------------------------------------- weather
+def weather_icon(code: int) -> str:
+    if code == 0:
+        return "sun"
+    if code <= 2:
+        return "cloud-sun"
+    if code == 3:
+        return "cloud"
+    if code in (45, 48):
+        return "fog"
+    if 71 <= code <= 77 or code in (85, 86):
+        return "snow"
+    if code >= 95:
+        return "storm"
+    return "rain"
+
+
+def _wx(temp, code) -> dict:
+    return {"temperature": round(temp), "weather_code": int(code), "icon": weather_icon(int(code))}
+
+
+async def get_weather(lat: float, lon: float) -> Optional[dict]:
+    key = f"wx:{round(lat, 2)}:{round(lon, 2)}"
+    if (c := cache_get(key)) is not None:
+        return c
+    try:
+        async with httpx.AsyncClient(timeout=8) as hc:
+            r = await hc.get("https://api.open-meteo.com/v1/forecast",
+                             params={"latitude": lat, "longitude": lon,
+                                     "current": "temperature_2m,weather_code",
+                                     "hourly": "temperature_2m,weather_code",
+                                     "daily": "temperature_2m_max,temperature_2m_min,weather_code",
+                                     "forecast_days": 2, "timezone": "auto"})
+            r.raise_for_status()
+            j = r.json()
+            tz = ZoneInfo(j.get("timezone") or "Europe/Paris")
+            cur = j["current"]
+            w = _wx(cur["temperature_2m"], cur["weather_code"])
+            d = j["daily"]
+            w["tomorrow"] = {"min": round(d["temperature_2m_min"][1]), "max": round(d["temperature_2m_max"][1]),
+                             "weather_code": int(d["weather_code"][1]), "icon": weather_icon(int(d["weather_code"][1]))}
+            w["day"] = {"min": round(d["temperature_2m_min"][0]), "max": round(d["temperature_2m_max"][0]),
+                        "weather_code": int(d["weather_code"][0]), "icon": weather_icon(int(d["weather_code"][0]))}
+            w["_tz"] = str(tz)
+            w["_hours"] = [(datetime.fromisoformat(t).replace(tzinfo=tz).isoformat(), temp, code)
+                           for t, temp, code in zip(j["hourly"]["time"], j["hourly"]["temperature_2m"], j["hourly"]["weather_code"])]
+            cache_set(key, w, 600)
+            return w
+    except Exception as e:
+        logger.warning("weather failed: %s", e)
+        return None
+
+
+def weather_view(raw: dict) -> dict:
+    """Public weather payload; hours/halves are computed in the weather location's local time."""
+    tz = ZoneInfo(raw.get("_tz", "Europe/Paris"))
+    now = datetime.now(tz)
+    hours = [(datetime.fromisoformat(t), temp, code) for t, temp, code in raw["_hours"]]
+    target = now.date() + (timedelta(days=1) if now.hour >= 18 else timedelta())  # evening → tomorrow
+    out = {k: v for k, v in raw.items() if not k.startswith("_")}
+    out["halves"] = [{"label": label, **_wx(temp, code)}
+                     for label, hour in (("Matin", 9), ("Après-midi", 15))
+                     for (t, temp, code) in hours if t.date() == target and t.hour == hour]
+    start = now.replace(minute=0, second=0, microsecond=0)
+    out["hourly"] = [{"label": f"{t.hour}h", **_wx(temp, code)} for t, temp, code in hours if t >= start][:8]
+    return out
+
+
+# ---------------------------------------------------------------- traffic alerts
+def _strip_html(s: str) -> str:
+    return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", s or "")).strip()
+
+
+def _alert_from(d: dict) -> Optional[dict]:
+    status = d.get("status")
+    upcoming = False
+    if status == "future":
+        # Only keep works/disruptions starting within the next 48 h
+        begins = [p.get("begin") for p in d.get("application_periods", []) or [] if p.get("begin")]
+        try:
+            first = min(datetime.strptime(b, "%Y%m%dT%H%M%S").replace(tzinfo=PARIS) for b in begins)
+        except ValueError:
+            return None
+        if first - datetime.now(PARIS) > timedelta(hours=48):
+            return None
+        upcoming = True
+    elif status != "active":
+        return None
+    tags = [t.lower() for t in d.get("tags", []) or []]
+    if any(t in ("ascenseur", "escalier mécanique", "escalator") for t in tags):
+        return None
+    msgs = d.get("messages", []) or []
+    title = next((m["text"] for m in msgs if "title" in (m.get("channel", {}).get("types") or [])), None)
+    sms = next((m["text"] for m in msgs if "sms" in (m.get("channel", {}).get("types") or [])), None)
+    web = next((m["text"] for m in msgs if "web" in (m.get("channel", {}).get("types") or [])), None)
+    text = _strip_html(sms or web or title or "")
+    if not text and not title:
+        return None
+    cause = (d.get("cause") or "").lower()
+    kind = "travaux" if "travaux" in cause or "travaux" in tags else "perturbation"
+    effect = (d.get("severity") or {}).get("effect", "")
+    lines = [io["pt_object"]["id"] for io in d.get("impacted_objects", []) or []
+             if io.get("pt_object", {}).get("embedded_type") == "line"]
+    return {"id": d.get("id"), "kind": kind, "effect": effect, "severity": (d.get("severity") or {}).get("name", ""),
+            "title": _strip_html(title) if title else ("Travaux" if kind == "travaux" else "Perturbation"),
+            "text": text[:240], "lines": lines, "upcoming": upcoming,
+            "priority": (d.get("severity") or {}).get("priority", 100) + (1000 if upcoming else 0)}
+
+
+async def _line_alerts(line: Line) -> List[dict]:
+    key = f"line_alerts:{line.id}"
+    if (c := cache_get(key)) is not None:
+        return c
+    data = await prim_get(f"/v2/navitia/lines/{line.id}/line_reports", {"depth": 1, "count": 100})
+    out = []
+    for d in data.get("disruptions", []):
+        a = _alert_from(d)
+        if a:
+            a["line_codes"] = [line.code]
+            a["line_labels"] = [line_label(line.code, line.mode)]  # « RER A », « Bus 69 », « M14 »
+            out.append(a)
+    cache_set(key, out, 120)
+    return out
+
+
+def _dedupe_alerts(out: List[dict]) -> List[dict]:
+    out.sort(key=lambda a: a["priority"])
+    seen, uniq = set(), []
+    for a in out:
+        if a["text"] not in seen:
+            seen.add(a["text"])
+            uniq.append(a)
+    return uniq[:5]
+
+
+async def lines_alerts(lines: List[Line]) -> List[dict]:
+    """Alertes de toutes les lignes affichées (trajet principal + métros, RER et bus ajoutés)."""
+    lines = [l for l in {l.id: l for l in lines}.values() if not l.id.startswith("mock:")]
+    if prim_key() is None or not lines:
+        return []
+    try:
+        res = await asyncio.gather(*[_line_alerts(l) for l in lines], return_exceptions=True)
+        return _dedupe_alerts([a for r in res if isinstance(r, list) for a in r])
+    except Exception as e:
+        logger.warning("alerts failed: %s", e)
+        return []
+
+
+def shown_lines(p: "Profile") -> List[Line]:
+    """Lignes affichées sur l'écran (pour les alertes et le réveil selon le trafic)."""
+    if p.transport_count and p.line:
+        by_id = {MAIN_ID: p.line, **{x.id: x.line for x in p.extras}}
+        order = clean_order(p.stop_order, set(by_id)) + [k for k in by_id if k not in p.stop_order]
+        return [by_id[k] for k in order[: profile_shown_count(p)]]
+    out = [p.line] if p.line and p.main_visible else []
+    out += [x.line for x in p.extras if x.visible]
+    return out or ([p.line] if p.line else [])
+
+
+def disruption_reason(alerts: List[dict]) -> Optional[str]:
+    """Texte court quand une ligne affichée est perturbée maintenant (les travaux à venir ne comptent pas)."""
+    now_alerts = [a for a in alerts if not a.get("upcoming") and a.get("kind") == "perturbation"]
+    if not now_alerts:
+        return None
+    labels = list(dict.fromkeys(l for a in now_alerts for l in a.get("line_labels", a.get("line_codes", []))))
+    return "Trafic perturbé" + (f" · {', '.join(labels[:2])}" if labels else "")
+
+
+async def get_alerts(station: Station, line: Line, scope: str) -> List[dict]:
+    if prim_key() is None or station.id.startswith("mock:"):
+        return []
+    try:
+        lines = [line] if scope == "line" else ([line] + [l for l in station.lines if l.id != line.id])
+        out: List[dict] = []
+        for l in lines:
+            out.extend(await _line_alerts(l))
+        out.sort(key=lambda a: a["priority"])
+        seen, uniq = set(), []
+        for a in out:
+            if a["text"] not in seen:
+                seen.add(a["text"])
+                uniq.append(a)
+        return uniq[:5]
+    except Exception as e:
+        logger.warning("alerts failed: %s", e)
+        return []
+
+
+# ---------------------------------------------------------------- Vélib' (open data GBFS, sans clé)
+VELIB_BASE = os.environ.get("VELIB_GBFS_BASE", "https://velib-metropole-opendata.smovengo.cloud/opendata/Velib_Metropole")
+MOCK_VELIB = [
+    ("16107", "Benjamin Godard - Victor Hugo", 48.8656, 2.2754), ("11104", "Charonne - Robert et Sonia Delaunay", 48.8554, 2.3926),
+    ("12109", "Nation - Fabre d'Églantine", 48.8476, 2.3962), ("4005", "Hôtel de Ville", 48.8567, 2.3518),
+    ("1001", "Châtelet - Rivoli", 48.8590, 2.3470), ("11025", "Bastille - Roquette", 48.8540, 2.3712),
+    ("12001", "Gare de Lyon - Diderot", 48.8455, 2.3740), ("5110", "Place Monge", 48.8427, 2.3523),
+]
+
+
+async def velib_feed(name: str, ttl: int) -> List[dict]:
+    key = f"velib:{name}"
+    if (c := cache_get(key)) is not None:
+        return c
+    async with httpx.AsyncClient(timeout=8) as hc:
+        r = await hc.get(f"{VELIB_BASE}/{name}.json")
+        r.raise_for_status()
+        stations = r.json()["data"]["stations"]
+    cache_set(key, stations, ttl)
+    return stations
+
+
+def mock_velib(station_id: str) -> Optional[dict]:
+    for sid, name, lat, lon in MOCK_VELIB:
+        if sid == station_id:
+            seed = int(hashlib.md5(f"{sid}{datetime.now(PARIS):%Y%m%d%H}".encode()).hexdigest(), 16)
+            return {"id": sid, "name": name, "lat": lat, "lon": lon, "mechanical": seed % 9, "ebike": (seed // 9) % 5,
+                    "docks": 4 + (seed // 45) % 18, "ok": True, "demo": True}
+    return None
+
+
+async def velib_station(station_id: str) -> Optional[dict]:
+    try:
+        info = {str(x["station_id"]): x for x in await velib_feed("station_information", 3600)}
+        status = {str(x["station_id"]): x for x in await velib_feed("station_status", 60)}
+        if station_id in info:
+            return velib_view(info[station_id], status.get(station_id))
+    except Exception as e:
+        logger.warning("Vélib' indisponible : %s", e)
+    return mock_velib(station_id)
+
+
+@api_router.get("/velib/nearby")
+async def velib_nearby(lat: float, lon: float):
+    """Les 3 stations Vélib' les plus proches, avec les vélos disponibles."""
+    demo = False
+    try:
+        info = await velib_feed("station_information", 3600)
+        status = {str(x["station_id"]): x for x in await velib_feed("station_status", 60)}
+        near = sorted(info, key=lambda x: haversine_m(lat, lon, x["lat"], x["lon"]))[:3]
+        out = [velib_view(x, status.get(str(x["station_id"]))) for x in near]
+    except Exception as e:
+        logger.warning("Vélib' indisponible, données de démonstration : %s", e)
+        demo = True
+        near = sorted(MOCK_VELIB, key=lambda m: haversine_m(lat, lon, m[2], m[3]))[:3]
+        out = [mock_velib(m[0]) for m in near]
+    for v in out:
+        v["distance_m"] = round(haversine_m(lat, lon, v["lat"], v["lon"]))
+        v["walk_minutes"] = walk_minutes(v["distance_m"])
+    return {"demo": demo, "stations": out}
+
+
+# ---------------------------------------------------------------- devices
+async def load_device(device_id: str) -> Device:
+    doc = await db.devices.find_one({"device_id": device_id.upper()})
+    if not doc:
+        raise HTTPException(404, "Device not found")
+    return Device.from_mongo(doc)
+
+
+def device_public(d: Device) -> dict:
+    out = d.model_dump(exclude={"id", "battery_log"})
+    out["battery_estimate"] = battery_estimate(d.battery_log, datetime.now(PARIS))
+    return out
+
+
+def effective_screen(dev: Device, now: datetime) -> tuple[str, str, Optional[datetime]]:
+    """Écran à afficher maintenant : choix manuel, ou planning « écran selon l'heure » (sauf choix manuel récent)."""
+    sch = dev.screen_schedule
+    if not sch.enabled:
+        return dev.display_mode, dev.clock_style, None
+    mode, nxt = scheduled_screen(sch.model_dump(), now.astimezone(PARIS))
+    if dev.screen_override_until and pause_remaining_minutes(dev.screen_override_until, now) is not None:
+        return dev.display_mode, dev.clock_style, nxt
+    return mode, dev.clock_style, nxt
+
+
+def manual_screen_change(dev: Device, mode: str, now: datetime) -> None:
+    """Choix à la main (appli ou bouton) : il reste prioritaire jusqu'au prochain changement prévu par le planning."""
+    dev.display_mode = mode
+    if dev.screen_schedule.enabled:
+        _, nxt = scheduled_screen(dev.screen_schedule.model_dump(), now.astimezone(PARIS))
+        dev.screen_override_until = nxt.isoformat() if nxt else None
+
+
+@api_router.post("/devices/{device_id}")
+async def register_device(device_id: str):
+    device_id = device_id.upper()
+    if not re.fullmatch(r"[A-Z0-9]{6}", device_id):
+        raise HTTPException(400, "Invalid pairing code")
+    doc = await db.devices.find_one({"device_id": device_id})
+    if not doc:
+        dev = Device(device_id=device_id)
+        await db.devices.insert_one(dev.to_mongo())
+        doc = await db.devices.find_one({"device_id": device_id})
+    return device_public(Device.from_mongo(doc))
+
+
+@api_router.get("/devices/{device_id}")
+async def get_device(device_id: str):
+    return device_public(await load_device(device_id))
+
+
+@api_router.put("/devices/{device_id}")
+async def update_device(device_id: str, body: DeviceUpdate):
+    dev = await load_device(device_id)
+    if body.active_profile:
+        dev.active_profile = body.active_profile
+    now = datetime.now(PARIS)
+    for k in ("auto_switch", "work_start", "work_end", "clock_style", "battery_display", "clock_options", "transport_dark"):
+        if getattr(body, k) is not None:
+            setattr(dev, k, getattr(body, k))
+    if body.screen_schedule is not None:
+        dev.screen_schedule = body.screen_schedule
+        dev.screen_override_until = None
+    if body.display_mode is not None:
+        manual_screen_change(dev, body.display_mode, now)
+    if body.alarms is not None:
+        ids = [a.id for a in body.alarms]
+        if len(set(ids)) != len(ids):
+            raise HTTPException(422, "Duplicate alarm id")
+        dev.alarms = body.alarms
+        dev.alarm = body.alarms[0] if body.alarms else Alarm()
+    if body.message_text is not None:
+        dev.message = (Message(text=body.message_text.strip(), sender=(body.message_sender or "").strip(),
+                               until=(now + timedelta(minutes=body.message_minutes or 180)).isoformat())
+                       if body.message_text.strip() else None)
+    if body.pause_minutes is not None:
+        dev.paused_until = (datetime.now(PARIS) + timedelta(minutes=body.pause_minutes)).isoformat() if body.pause_minutes else None
+    if body.alarm is not None:  # ancien format : un seul réveil
+        dev.alarm = body.alarm
+        dev.alarms = [body.alarm.model_copy(update={"id": dev.alarms[0].id if dev.alarms else body.alarm.id})] + dev.alarms[1:]
+    if body.profile_key and body.profile is not None:
+        current = dev.profiles.get(body.profile_key, Profile(transport_count=1)).model_dump()
+        current.update(body.profile)
+        try:
+            dev.profiles[body.profile_key] = Profile.model_validate(current)
+        except ValidationError as e:
+            raise HTTPException(422, e.errors(include_url=False, include_context=False))
+    await db.devices.replace_one({"_id": ObjectId(dev.id)}, dev.to_mongo())
+    return device_public(dev)
+
+
+async def record_status(dev: Device, battery_level: Optional[int], wifi_ok: bool, extra: Optional[dict] = None) -> Optional[int]:
+    """Enregistre l'état envoyé par l'objet. Renvoie le niveau de batterie arrondi par paliers de 20 %."""
+    if battery_level is None:  # carte sans mesure : on garde la dernière valeur connue
+        level = dev.battery_level
+    else:
+        level = int(math.floor(battery_level / 20 + 0.5) * 20)
+    update = {"battery_level": level, "wifi_ok": wifi_ok, "last_seen": datetime.now(timezone.utc).isoformat(), **(extra or {})}
+    if battery_level is not None:  # valeur brute (non arrondie) pour estimer l'autonomie
+        update["battery_log"] = append_battery_log(dev.battery_log, datetime.now(PARIS), battery_level)
+    await db.devices.update_one({"_id": ObjectId(dev.id)}, {"$set": update})
+    for k, v in update.items():
+        setattr(dev, k, v)
+    return level
+
+
+@api_router.post("/device/{device_id}/status")
+async def device_status(device_id: str, body: StatusIn):
+    dev = await load_device(device_id)
+    level = await record_status(dev, body.battery_level, body.wifi_ok)
+    return {"ok": True, "battery_level": level, "wifi_ok": body.wifi_ok}
+
+
+@api_router.post("/device/{device_id}/mode")
+async def device_mode(device_id: str, body: ModeIn):
+    """Appelé par le bouton de l'objet pour changer d'affichage (Transports ↔ Horloge)."""
+    dev = await load_device(device_id)
+    manual_screen_change(dev, body.display_mode, datetime.now(PARIS))
+    update = {"display_mode": dev.display_mode, "screen_override_until": dev.screen_override_until}
+    if body.clock_style:
+        update["clock_style"] = body.clock_style
+    await db.devices.update_one({"_id": ObjectId(dev.id)}, {"$set": update})
+    return {"ok": True, **{k: v for k, v in update.items() if k != "screen_override_until"}}
+
+
+# ---------------------------------------------------------------- stations
+@api_router.get("/stations/nearby")
+async def stations_nearby(lat: float, lon: float, mode: Literal["metro", "rer", "bus"] = "metro"):
+    demo = prim_key() is None
+    stations: List[Station] = []
+    if not demo:
+        try:
+            stations = await prim_nearby(lat, lon, mode)
+        except Exception as e:
+            logger.warning("PRIM nearby (%s) failed: %s", mode, e)
+            demo = True
+    if demo:
+        stations = mock_nearby(lat, lon, mode)
+    return {"demo": demo, "mode": mode, "stations": [
+        {**s.model_dump(), "walk_minutes": walk_minutes(s.distance_m)} for s in stations]}
+
+
+@api_router.get("/stations/directions")
+async def station_directions(station_id: str, line_id: str):
+    if station_id.startswith("mock:") or line_id.startswith("mock:") or prim_key() is None:
+        code = line_id.split(":")[-1]
+        return {"demo": True, "directions": MOCK_LINES.get(code, ("", "", []))[2]}
+    try:
+        return {"demo": False, "directions": await prim_directions(station_id, line_id)}
+    except Exception as e:
+        logger.warning("PRIM directions failed: %s", e)
+        raise HTTPException(502, "Directions unavailable")
+
+
+# ---------------------------------------------------------------- dashboard
+DAYS_FR = ["lun.", "mar.", "mer.", "jeu.", "ven.", "sam.", "dim."]
+MONTHS_FR = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."]
+
+
+async def fetch_stop_departures(station: Station, line: Line, direction: Optional[str], both: bool,
+                                now: datetime) -> tuple[List[dict], bool]:
+    """Départs à venir d'un arrêt (PRIM, repli démo). Renvoie (départs filtrés par direction, démo ?)."""
+    demo = prim_key() is None or station.id.startswith("mock:")
+    deps: List[dict] = []
+    if not demo:
+        try:
+            deps = await prim_departures(station.id, line.id)
+        except Exception as e:
+            logger.warning("PRIM departures failed: %s", e)
+            demo = True
+    if demo:
+        deps = mock_departures(station.id, line.code, None if both else direction, now)
+    if not both and direction:
+        deps = [d for d in deps if same_direction(d["destination"], direction)]
+    deps = [d for d in deps if d["time"] >= now - timedelta(seconds=30)]
+    return deps, demo
+
+
+def transit_entry(entry_id: str, station: Station, line: Line, direction: Optional[str], both: bool,
+                  summ: dict, walk_total: int, demo: bool) -> dict:
+    return {"id": entry_id, "mode": line.mode, "line": line.model_dump(), "station": station.name,
+            "direction": None if both else direction, "walk_total": walk_total, "demo": demo, **summ}
+
+
+def clock_view(now: datetime, tz: str) -> dict:
+    local = now.astimezone(ZoneInfo(tz))
+    return {"epoch": int(now.timestamp()), "utc_offset": int(local.utcoffset().total_seconds()),
+            "time": hhmm(local), "date": f"{DAYS_FR[local.weekday()]} {local.day} {MONTHS_FR[local.month - 1]}",
+            "city": CITIES.get(tz, tz.split("/")[-1].replace("_", " ")), "timezone": tz}
+
+
+def alarm_view(a: Alarm, now: datetime, tz: str, reason: Optional[str] = None) -> dict:
+    local = now.astimezone(ZoneInfo(tz))
+    nxt = next_alarm(a.model_dump(), local)
+    adj = traffic_adjusted(nxt, a.traffic_advance, reason, local) if nxt else None
+    ring = datetime.fromisoformat(adj["ring"]) if adj else nxt
+    return {**a.model_dump(), "next": nxt.isoformat() if nxt else None, "adjusted": adj,
+            "next_in_minutes": int((ring - local).total_seconds() // 60) if ring else None}
+
+
+def alarms_view(dev: Device, now: datetime, tz: str, reason: Optional[str] = None) -> tuple[list, dict]:
+    """Tous les réveils + celui qui sonnera le plus tôt (pour l'écran et le résumé de l'appli)."""
+    views = [alarm_view(a, now, tz, reason) for a in dev.alarms]
+    first = soonest(views) or (views[0] if views else alarm_view(Alarm(), now, tz))
+    return views, first
+
+
+def needs_traffic(dev: Device, now: datetime) -> bool:
+    """Faut-il regarder le trafic pour avancer un réveil ? (un réveil concerné sonne dans les 12 h)"""
+    for a in dev.alarms:
+        if a.enabled and a.traffic_advance:
+            nxt = next_alarm(a.model_dump(), now.astimezone(PARIS))
+            if nxt and (nxt - now).total_seconds() <= 12 * 3600:
+                return True
+    return False
+
+
+def widget_hidden(w: Widget, t: Toggles) -> bool:
+    return ((w.type == "clock" and not t.time) or (w.type == "weather" and not t.weather)
+            or (w.type == "following" and not t.departures) or (w.type == "leave" and not t.walking))
+
+
+def stop_entry(view: dict, s: dict) -> Optional[dict]:
+    """Entrée du tableau pour l'arrêt choisi dans le widget (None : trajet principal)."""
+    sid = s.get("stop")
+    if not sid or sid == MAIN_ID:
+        return None
+    return next((e for e in view.get("transit") or [] if e["id"] == sid), None)
+
+
+async def widget_data(w: Widget, p: Profile, view: dict, now: datetime, station_alerts: List[dict]) -> dict:
+    s = w.settings
+    e = stop_entry(view, s) if w.type in ("station", "next", "leave", "following") else None
+    if e is not None:  # widget réglé sur un métro, RER ou bus ajouté
+        count = int(s.get("count", 2))
+        if w.type == "station":
+            return {"station": e["station"], "line": e["line"], "direction": e["direction"], "stop": e["id"]}
+        if w.type == "next":
+            return {"minutes": e["minutes"], "time": e["time"], "mode": e["mode"], "stop": e["id"], "line": e["line"],
+                    "leave": e["leave"] if p.toggles.walking else None,
+                    "following": e["following"][:count] if p.toggles.departures else []}
+        if w.type == "leave":
+            return {"minutes": e["leave"] if p.toggles.walking else None, "stop": e["id"]}
+        return {"times": e["following"][:count], "stop": e["id"]}
+    if w.type == "velib":
+        sid = s.get("station_id")
+        v = await velib_station(sid) if sid else None
+        return {"station_id": sid, "station": v} if v else {"station_id": sid, "station": None}
+    if w.type == "station":
+        return {"station": view.get("station"), "line": view.get("line"), "direction": view.get("direction")}
+    if w.type == "next":
+        return {"minutes": view.get("next_minutes"), "time": view.get("next_time"),
+                "mode": (view.get("line") or {}).get("mode", "metro"), "line": view.get("line"),
+                "leave": view.get("leave_in_minutes") if p.toggles.walking else None,
+                "following": (view.get("following_all") or [])[: int(s.get("count", 2))] if p.toggles.departures else []}
+    if w.type == "leave":
+        return {"minutes": view.get("leave_in_minutes") if p.toggles.walking else None}
+    if w.type == "following":
+        return {"times": (view.get("following_all") or [])[: int(s.get("count", 2))]}
+    if w.type == "clock":
+        tz = s.get("timezone") or p.timezone
+        local = now.astimezone(ZoneInfo(tz))
+        return {"time": hhmm(local), "city": s.get("city") or CITIES.get(tz, tz.split("/")[-1].replace("_", " ")),
+                "date": f"{DAYS_FR[local.weekday()]} {local.day} {MONTHS_FR[local.month - 1]}",
+                "show_date": bool(s.get("show_date", False))}
+    if w.type == "weather":
+        mode = s.get("mode", "now")
+        if s.get("lat") is not None and s.get("lon") is not None:
+            raw = await get_weather(float(s["lat"]), float(s["lon"])) if p.toggles.weather else None
+            wx = weather_view(raw) if raw else None
+            city = s.get("city", "")
+        else:
+            wx = view.get("weather")
+            city = (p.address.city.split(" ", 1)[-1] if p.address and p.address.city else "") or "Domicile"
+        return {"mode": mode, "city": city, "weather": wx}
+    if w.type == "alerts":
+        items = station_alerts if s.get("scope") == "station" else view.get("alerts", [])
+        return {"scope": s.get("scope", "line"), "items": items[:3]}
+    if w.type == "text":
+        return {"text": str(s.get("text", ""))}
+    if w.type == "transit":
+        allx = view.get("transit") or []
+        entries = allx[: profile_shown_count(p)] if p.transport_count else visible_entries(allx)
+        n = max(1, min(int(s.get("count", 3)), len(entries) or 1, w.h))
+        out = []
+        for e in entries[:n]:
+            e = dict(e)
+            if not p.toggles.departures:
+                e["following"] = []
+            out.append(e)
+        return {"entries": out}
+    return {}
+
+
+async def build_view(dev: Device, profile_key: str, layout: Optional[str] = None) -> dict:
+    p = dev.profiles.get(profile_key) or Profile()
+    now = datetime.now(PARIS)
+    view: dict[str, Any] = {
+        "profile": profile_key, "configured": bool(p.station and p.line),
+        "now": now.isoformat(), "time": hhmm(now.astimezone(ZoneInfo(p.timezone))),
+        "timezone": p.timezone, "city": CITIES.get(p.timezone, "Paris"),
+        "weather_mode": p.weather_mode, "departures_count": p.departures_count,
+        "demo": False, "state": "ok", "toggles": p.toggles.model_dump(),
+        "quiet_start": p.quiet_start, "quiet_end": p.quiet_end,
+        "quiet_now": in_quiet(now, p.quiet_start, p.quiet_end),
+    }
+    paused = pause_remaining_minutes(dev.paused_until, now)
+    view["pause_minutes_left"] = paused
+    view["screen_on"] = p.toggles.screen and not view["quiet_now"] and paused is None
+    mode, style, nxt_switch = effective_screen(dev, now)
+    view["display_mode"] = mode
+    view["clock_style"] = style
+    view["clock_options"] = dev.clock_options.model_dump()
+    view["transport_dark"] = dev.transport_dark
+    view["transport_count"] = profile_shown_count(p) if p.station else 1
+    view["screen_schedule"] = {**dev.screen_schedule.model_dump(), "next_switch": nxt_switch.isoformat() if nxt_switch else None,
+                               "override": dev.screen_override_until is not None and
+                               pause_remaining_minutes(dev.screen_override_until, now) is not None}
+    view["battery_display"] = dev.battery_display
+    view["battery"] = {**battery_view(dev.battery_level), "estimate": battery_estimate(dev.battery_log, now)}
+    view["clock"] = clock_view(now, p.timezone)
+    view["alarms"], view["alarm"] = alarms_view(dev, now, p.timezone)
+    left = message_left_minutes(dev.message.model_dump() if dev.message else None, now)
+    view["message"] = {**dev.message.model_dump(), "minutes_left": left} if left is not None else None
+    walk_total = max(1, p.walk_auto + p.walk_adjust) + p.margin
+    view["walk"] = {"minutes": max(1, p.walk_auto + p.walk_adjust), "margin": p.margin,
+                    "pace": p.pace, "total": walk_total}
+    if not view["configured"]:
+        view["state"] = "not_configured"
+        view["layout"] = layout or "week"
+        view["weekend_enabled"] = p.weekend_enabled
+        return view
+    view["station"] = p.station.name
+    view["line"] = p.line.model_dump()
+    view["direction"] = None if p.both_directions else p.direction
+
+    use_walk = p.toggles.walking
+
+    # Choix de la disposition (aucune E/S) …
+    weekend_now = is_rest_day(now.date())
+    use_weekend = layout == "weekend" or (layout is None and p.weekend_enabled and weekend_now)
+    view["layout"] = "weekend" if use_weekend else "week"
+    view["weekend_enabled"] = p.weekend_enabled
+    if use_weekend:
+        base = p.widgets if p.widgets is not None else default_widgets(p)
+        widgets = p.widgets_weekend if p.widgets_weekend is not None else base
+    else:
+        widgets = p.widgets if p.widgets is not None else default_widgets(p)
+    view["widgets_custom"] = p.widgets is not None
+    has_alert_widget = any(w.type == "alerts" for w in widgets)
+    wants_station_alerts = any(w.type == "alerts" and w.settings.get("scope") == "station" for w in widgets)
+    lat = p.address.lat if p.address else p.station.lat
+    lon = p.address.lon if p.address else p.station.lon
+
+    async def extra_entry(x: ExtraStop) -> dict:
+        """Arrêt supplémentaire (RER, bus, autre métro), avec son propre temps de marche."""
+        wt = walk_for_stop(x.station.distance_m, PACE_KMH[p.pace], x.walk_minutes) + p.margin
+        xdeps, xdemo = await fetch_stop_departures(x.station, x.line, x.direction, x.both_directions, now)
+        xs = summarize_departures(xdeps, now, wt, use_walk, 4)
+        return {**transit_entry(x.id, x.station, x.line, x.direction, x.both_directions, xs, wt, xdemo), "visible": x.visible}
+
+    async def weather_data() -> Optional[dict]:
+        if not p.toggles.weather:
+            return None
+        raw = await get_weather(lat, lon)
+        return weather_view(raw) if raw else None
+
+    async def nothing() -> None:
+        return None
+
+    # … puis tous les appels réseau en parallèle : départs, arrêts supplémentaires, météo, alertes
+    (deps, demo), extras, wx, line_alerts, station_alerts = await asyncio.gather(
+        fetch_stop_departures(p.station, p.line, p.direction, p.both_directions, now),
+        asyncio.gather(*[extra_entry(x) for x in p.extras]),
+        weather_data(),
+        lines_alerts(shown_lines(p)),  # toutes les lignes affichées ; en bandeau quand aucun widget « alertes » n'est placé
+        get_alerts(p.station, p.line, "station") if wants_station_alerts else nothing(),
+    )
+
+    summ = summarize_departures(deps, now, walk_total, use_walk, 4)
+    if summ["state"] == "no_service":
+        view["state"] = "no_metro"
+    else:
+        view["next_minutes"] = summ["minutes"]
+        view["next_time"] = summ["time"]
+        view["next_destination"] = summ["destination"]
+        view["leave_in_minutes"] = summ["leave"]
+        view["following"] = summ["following"][: p.departures_count]
+        view["following_all"] = summ["following"]
+        view["skipped"] = summ["skipped"]
+
+    main_entry = {**transit_entry(MAIN_ID, p.station, p.line, p.direction, p.both_directions, summ, walk_total, demo),
+                  "visible": p.main_visible}
+    view["transit"] = order_entries([main_entry, *extras], p.stop_order)
+    if p.transport_count:  # les N premiers de la liste sont à l'écran
+        n = profile_shown_count(p)
+        for k, e in enumerate(view["transit"]):
+            e["visible"] = k < n
+    view["demo"] = demo or any(e["demo"] for e in extras)
+    view["weather"] = wx
+
+    # Gentle night mode: clock + tomorrow's weather during quiet hours
+    if view["quiet_now"] and p.night_mode and p.toggles.screen:
+        local = now.astimezone(ZoneInfo(p.timezone))
+        upcoming_today = local.hour < 12  # after midnight, the "next day" is today
+        view["night"] = {"time": hhmm(local), "date": f"{DAYS_FR[local.weekday()]} {local.day} {MONTHS_FR[local.month - 1]}",
+                         "tomorrow": (wx or {}).get("day" if upcoming_today else "tomorrow"),
+                         "label": "Aujourd'hui" if upcoming_today else "Demain", "wake": p.quiet_end}
+
+    view["alerts"] = line_alerts
+    view["alert_banner"] = line_alerts[0] if line_alerts and not has_alert_widget else None
+    reason = disruption_reason(line_alerts)
+    view["disruption"] = reason
+    if reason:  # réveils qui avancent quand le trafic est perturbé
+        view["alarms"], view["alarm"] = alarms_view(dev, now, p.timezone, reason)
+
+    view["widgets"] = []
+    for w in widgets:
+        view["widgets"].append({**w.model_dump(), "hidden": widget_hidden(w, p.toggles),
+                                "data": await widget_data(w, p, view, now, station_alerts or [])})
+
+    last_seen = dev.last_seen
+    online = None
+    if last_seen:
+        online = (datetime.now(timezone.utc) - datetime.fromisoformat(last_seen)) < timedelta(minutes=15)
+    view["device"] = {"battery_level": dev.battery_level, "wifi_ok": dev.wifi_ok,
+                      "last_seen": last_seen, "online": online, "paired": last_seen is not None}
+    return view
+
+
+@api_router.get("/dashboard/{device_id}")
+async def dashboard(device_id: str, profile: Optional[Literal["home", "work"]] = None,
+                    layout: Optional[Literal["week", "weekend"]] = None):
+    dev = await load_device(device_id)
+    view = await build_view(dev, profile or dev.active_profile, layout)
+    view.setdefault("device", {"battery_level": dev.battery_level, "wifi_ok": dev.wifi_ok,
+                               "last_seen": dev.last_seen, "online": None, "paired": dev.last_seen is not None})
+    return view
+
+
+@api_router.get("/cities")
+async def cities():
+    return [{"timezone": k, "city": v} for k, v in CITIES.items()]
+
+
+SKETCH_HEADERS = ("logic.h", "widgets_minimal.h", "clock_alarm.h")
+
+
+@api_router.get("/esp32/sketch/{device_id}")
+async def esp32_sketch(device_id: str, request: Request):
+    dev = await load_device(device_id)
+    proto = request.headers.get("x-forwarded-proto", request.url.scheme).split(",")[0]
+    host = request.headers.get("x-forwarded-host") or request.headers.get("host")
+    folder = ROOT_DIR.parent / "esp32" / "metro_display"
+    src = (folder / "metro_display.ino").read_text(encoding="utf-8")
+    for header in SKETCH_HEADERS:  # un seul fichier autonome à téléverser
+        src = src.replace(f'#include "{header}"', (folder / header).read_text(encoding="utf-8"))
+    src = src.replace("{{PAIRING_CODE}}", dev.device_id).replace("{{API_BASE}}", f"{proto}://{host}/api")
+    return PlainTextResponse(src, headers={"Content-Disposition": 'attachment; filename="metro_display.ino"'})
+
+
+@api_router.post("/layouts")
+async def share_layout(body: SharedLayout):
+    alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+    import secrets as _s
+    for _ in range(5):
+        code = "".join(_s.choice(alphabet) for _ in range(6))
+        if not await db.shared_layouts.find_one({"code": code}):
+            break
+    await db.shared_layouts.insert_one({"code": code, "widgets": [w.model_dump() for w in body.widgets],
+                                        "created_at": datetime.now(timezone.utc).isoformat()})
+    return {"code": code}
+
+
+@api_router.get("/layouts/{code}")
+async def get_layout(code: str):
+    doc = await db.shared_layouts.find_one({"code": code.upper()}, {"_id": 0})
+    if not doc:
+        raise HTTPException(404, "Layout not found")
+    return {"code": doc["code"], "widgets": doc["widgets"]}
+
+
+def battery_payload(dev: Device) -> dict:
+    """Ce que l'objet dessine pour la batterie (icône à 5 barres) et si l'appli doit avertir."""
+    return {**battery_view(dev.battery_level), "show": battery_shown(dev.battery_display, dev.battery_level),
+            "display": dev.battery_display}
+
+
+async def display_payload(dev: Device) -> dict:
+    now = datetime.now(PARIS)
+    key = effective_profile(dev, now)
+    p = dev.profiles.get(key) or Profile()
+    paused = pause_remaining_minutes(dev.paused_until, now)
+    mode, style, nxt_switch = effective_screen(dev, now)
+    left = message_left_minutes(dev.message.model_dump() if dev.message else None, now)
+    alarms, first = alarms_view(dev, now, p.timezone)
+    common = {"profile": key, "clock_style": style, "battery": battery_payload(dev),
+              "clock_options": dev.clock_options.model_dump(),
+              "dark": dev.clock_options.dark if mode == "clock" else dev.transport_dark,
+              "paused": paused is not None, "pause_minutes_left": paused,
+              "clock": clock_view(now, p.timezone), "alarm": first, "alarms": alarms,
+              # prochain changement d'écran prévu : l'objet se synchronise à ce moment-là
+              "next_switch": int(nxt_switch.timestamp()) if nxt_switch else None,
+              "message": {"text": dev.message.text, "sender": dev.message.sender, "minutes_left": left} if left is not None else None}
+    if mode == "clock":
+        # Mode horloge : pas d'appel PRIM. Les heures calmes ne coupent pas l'horloge (c'est déjà l'affichage de nuit) ;
+        # l'interrupteur « Écran » et la pause rapide, si.
+        out = {"display_mode": "clock", "state": "ok", "screen_on": p.toggles.screen and paused is None,
+               "demo": False, **common}
+        if (style == "alarm" or dev.clock_options.show_weather) and p.toggles.weather and (p.address or p.station):
+            src = p.address or p.station
+            raw = await get_weather(src.lat, src.lon)
+            wx = weather_view(raw) if raw else None
+            out["weather"] = {k: wx.get(k) for k in ("temperature", "icon", "day")} if wx else None
+        if needs_traffic(dev, now) and p.station and p.line:  # la nuit aussi : un réveil peut avancer si le trafic est perturbé
+            reason = disruption_reason(await lines_alerts(shown_lines(p)))
+            if reason:
+                out["alarms"], out["alarm"] = alarms_view(dev, now, p.timezone, reason)
+                out["disruption"] = reason
+        return out
+
+    v = await build_view(dev, key)
+    t = v["toggles"]
+    wx = v.get("weather") or {}
+    return {
+        "display_mode": "transport",
+        **common,
+        "alarm": v["alarm"],
+        "alarms": v["alarms"],
+        "disruption": v.get("disruption"),
+        "night": v.get("night"),
+        "time": v["time"],
+        "screen_on": v["screen_on"],
+        "quiet_end": v["quiet_end"],
+        "state": v["state"],
+        "station": v.get("station"),
+        "line": (v.get("line") or {}).get("code"),
+        "line_color": (v.get("line") or {}).get("color"),
+        "direction": v.get("direction") or ("both" if v.get("configured") else None),
+        "next_minutes": v.get("next_minutes"),
+        "next_time": v.get("next_time"),
+        "leave_in_minutes": v.get("leave_in_minutes") if t["walking"] else None,
+        "next_departures": v.get("following", []) if t["departures"] else [],
+        "city": v["city"],
+        "timezone": v["timezone"],
+        "temperature": wx.get("temperature") if t["weather"] else None,
+        "weather_code": wx.get("weather_code") if t["weather"] else None,
+        "weather_icon": wx.get("icon") if t["weather"] else None,
+        "weather_mode": v["weather_mode"],
+        "weather_day": wx.get("day") if t["weather"] else None,
+        "weather_halves": wx.get("halves", []) if t["weather"] else [],
+        "weather_hourly": wx.get("hourly", []) if t["weather"] else [],
+        "show": {"time": t["time"], "weather": t["weather"], "departures": t["departures"], "walking": t["walking"]},
+        "grid": {"cols": GRID_COLS, "rows": GRID_ROWS},
+        "widgets": [{k: w[k] for k in ("type", "x", "y", "w", "h", "data")}
+                    for w in v.get("widgets", []) if not w["hidden"]],
+        "alert_banner": ({k: v["alert_banner"][k] for k in ("kind", "title", "text", "line_codes")}
+                         if v.get("alert_banner") else None),
+        "demo": v["demo"],
+    }
+
+
+@api_router.get("/display/{device_id}")
+async def display(device_id: str):
+    return await display_payload(await load_device(device_id))
+
+
+@api_router.post("/device/{device_id}/sync")
+async def device_sync(device_id: str, body: SyncIn):
+    """Un seul aller-retour par cycle pour l'objet (au lieu de status + mode + display) : moins de Wi-Fi, moins de batterie."""
+    dev = await load_device(device_id)
+    extra = {}
+    if body.display_mode:  # écran changé avec le bouton de l'objet : prioritaire sur le planning jusqu'au prochain changement
+        manual_screen_change(dev, body.display_mode, datetime.now(PARIS))
+        extra = {"display_mode": dev.display_mode, "screen_override_until": dev.screen_override_until}
+        if body.clock_style:
+            extra["clock_style"] = body.clock_style
+    await record_status(dev, body.battery_level, body.wifi_ok, extra)
+    return await display_payload(dev)
+
+
+# ---------------------------------------------------------------- partage de l'objet (famille)
+@api_router.post("/devices/{device_id}/members")
+async def add_member(device_id: str, body: MemberIn):
+    """Un téléphone rejoint l'objet avec son code : il pourra le régler lui aussi."""
+    dev = await load_device(device_id)
+    name = body.name.strip()
+    if not any(m.name == name for m in dev.members):
+        if len(dev.members) >= 10:
+            raise HTTPException(422, "Too many members")
+        dev.members.append(Member(name=name))
+        await db.devices.update_one({"_id": ObjectId(dev.id)}, {"$set": {"members": [m.model_dump() for m in dev.members]}})
+    return device_public(dev)
+
+
+@api_router.delete("/devices/{device_id}/members/{name}")
+async def remove_member(device_id: str, name: str):
+    dev = await load_device(device_id)
+    dev.members = [m for m in dev.members if m.name != name]
+    await db.devices.update_one({"_id": ObjectId(dev.id)}, {"$set": {"members": [m.model_dump() for m in dev.members]}})
+    return device_public(dev)
+
+
+app.include_router(api_router)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_credentials=True,
+    allow_origins=["*"],
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+

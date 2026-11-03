@@ -1,0 +1,517 @@
+/*
+  Metro — écran e-ink 7,5" (800×480) pour ESP32
+  ------------------------------------------------
+  Matériel : Waveshare 7.5" e-Paper V2 noir/blanc (GxEPD2_750_T7)
+             + FireBeetle ESP32 / FireBeetle 2 ESP32-E (réglage par défaut), carte "Waveshare e-Paper ESP32 Driver Board"
+             ou un ESP32 classique (voir BOARD plus bas).
+  Optionnel : un bouton (appui court : Transport <-> Horloge ; appui long en mode Horloge : cadran suivant ;
+              pendant le réveil : appui court = répéter, appui long = arrêter)
+              et un buzzer passif (sonnerie du réveil, progressive si activée dans l'app).
+
+  Câblage FireBeetle (noms écrits sur la carte) :
+    Écran e-Paper (HAT 8 broches) :  VCC → 3V3 · GND → GND · DIN → MOSI · CLK → SCK
+                                     CS → D7 · DC → D2 · RST → D3 · BUSY → A1
+    Bouton  : entre D4 et GND (la FireBeetle 2 ESP32-E a déjà un bouton sur D4)
+    Buzzer passif : broche + → MISO, broche − → GND
+    Batterie Li-Po : sur le connecteur JST de la carte (vérifier la polarité +/− avant de brancher)
+
+  Bibliothèques (Arduino IDE > Gestionnaire de bibliothèques) :
+    - GxEPD2                 (Jean-Marc Zingg)
+    - U8g2_for_Adafruit_GFX  (olikraus)     → polices avec accents (é, è, ô…)
+    - ArduinoJson            (Benoit Blanchon, v7)
+  Carte : "ESP32 Dev Module" (paquet esp32 by Espressif).
+
+  À modifier : rien d'obligatoire. Le code d'appairage et l'URL sont déjà remplis si vous avez
+  téléchargé ce fichier depuis l'app (Réglages > Code ESP32). Le Wi-Fi se règle depuis votre
+  téléphone grâce au réseau « Metro-Setup » (bibliothèque WiFiManager de tzapu à installer).
+*/
+
+#include <WiFi.h>
+#include <WiFiClientSecure.h>
+#include <HTTPClient.h>
+#include <ArduinoJson.h>
+#include <GxEPD2_BW.h>
+#include <U8g2_for_Adafruit_GFX.h>
+#include <WiFiManager.h>   // bibliothèque "WiFiManager" (tzapu) : portail Wi-Fi sans modifier le code
+#include <Preferences.h>
+#include <sys/time.h>
+#include <time.h>
+#include "driver/rtc_io.h"
+#include "esp_sleep.h"
+#include "logic.h"
+
+// ------------------------------------------------------------------ réglages
+// Plus besoin de saisir le Wi-Fi ici : au premier démarrage, l'écran crée le réseau
+// « Metro-Setup ». Connectez-y votre téléphone, choisissez votre Wi-Fi et validez.
+// Pour recommencer : maintenez le bouton BOOT pendant 3 s au démarrage.
+const char* DEFAULT_PAIRING_CODE = "{{PAIRING_CODE}}";
+const char* API_BASE       = "{{API_BASE}}";      // ex. https://xxx.emergent.host/api
+const char* SETUP_AP_NAME  = "Metro-Setup";
+const int   RESET_BUTTON_PIN = 0;                // bouton BOOT de l'ESP32
+char PAIRING_CODE[7] = "";
+
+const uint32_t REFRESH_SECONDS     = 60;   // mode Transports : fréquence de mise à jour
+const uint32_t LOW_POWER_REFRESH   = 180;  // batterie sous LOW_POWER_LEVEL % : mises à jour espacées pour tenir plus longtemps
+const int      LOW_POWER_LEVEL     = 15;
+const bool     USE_DEEP_SLEEP      = false; // true sur batterie : veille profonde entre deux mises à jour (rafraîchissement complet à chaque réveil)
+const int      FULL_REFRESH_EVERY  = 30;   // en mode secteur : un rafraîchissement complet toutes les N mises à jour (anti-rémanence)
+const uint32_t CLOCK_SYNC_SECONDS  = 900;  // mode Horloge : le Wi-Fi n'est utilisé que toutes les 15 min (réglage de l'heure et du réveil)
+const uint32_t ALARM_MAX_SECONDS   = 120;  // durée maximale de la sonnerie
+
+// ------------------------------------------------------------------ câblage
+#define BOARD_FIREBEETLE        1   // FireBeetle ESP32 (DFR0478) ou FireBeetle 2 ESP32-E (DFR0654)
+#define BOARD_WAVESHARE_DRIVER  2   // carte "Waveshare e-Paper ESP32 Driver Board"
+#define BOARD_GENERIC           3   // ESP32 classique câblé à la main
+#define BOARD BOARD_FIREBEETLE
+
+#if BOARD == BOARD_FIREBEETLE
+  #define EPD_SCK  18   // SCK
+  #define EPD_MOSI 23   // MOSI
+  #define EPD_CS   13   // D7
+  #define EPD_DC   25   // D2
+  #define EPD_RST  26   // D3
+  #define EPD_BUSY 39   // A1 (entrée seule)
+  #define PIN_BUTTON 27 // D4 (bouton, vers GND)
+  #define PIN_BUZZER 19 // MISO (buzzer passif)
+  #define BATTERY_PIN 36 // A0 : tension batterie via un pont diviseur 1:2 (-1 pour désactiver)
+#elif BOARD == BOARD_WAVESHARE_DRIVER
+  #define EPD_CS   15
+  #define EPD_DC   27
+  #define EPD_RST  26
+  #define EPD_BUSY 25
+  #define EPD_SCK  13
+  #define EPD_MOSI 14
+  #define PIN_BUTTON 0  // bouton BOOT
+  #define PIN_BUZZER -1 // à choisir selon votre montage (-1 : pas de buzzer)
+  #define BATTERY_PIN -1
+#else
+  #define EPD_CS   5
+  #define EPD_DC   17
+  #define EPD_RST  16
+  #define EPD_BUSY 4
+  #define EPD_SCK  18
+  #define EPD_MOSI 23
+  #define PIN_BUTTON 0  // bouton BOOT
+  #define PIN_BUZZER 22
+  #define BATTERY_PIN -1
+#endif
+
+GxEPD2_BW<GxEPD2_750_T7, GxEPD2_750_T7::HEIGHT> display(GxEPD2_750_T7(EPD_CS, EPD_DC, EPD_RST, EPD_BUSY));
+U8G2_FOR_ADAFRUIT_GFX u8g2;
+
+// Couleurs du dessin : encre et papier. Le « fond noir » (réglage de l'appli) les échange.
+uint16_t INK = GxEPD_BLACK, PAPER = GxEPD_WHITE;
+void setColors(bool dark) {
+  INK = dark ? GxEPD_WHITE : GxEPD_BLACK;
+  PAPER = dark ? GxEPD_BLACK : GxEPD_WHITE;
+  u8g2.setForegroundColor(INK);
+  u8g2.setBackgroundColor(PAPER);
+}
+
+Preferences prefs;
+
+// Ces variables survivent à la veille profonde (RTC) ; elles valent leur valeur initiale à la mise sous tension.
+// Écrans : MODE_TRANSPORT ou MODE_CLOCK + un style d'horloge (STYLE_DIGITAL / STYLE_ANALOG / STYLE_ALARM), voir logic.h.
+RTC_DATA_ATTR uint32_t gBootCount = 0;
+RTC_DATA_ATTR uint8_t  gMode = MODE_TRANSPORT;   // écran en cours
+RTC_DATA_ATTR uint8_t  gStyle = STYLE_DIGITAL;   // style d'horloge
+RTC_DATA_ATTR bool     gModePending = false;     // un changement fait avec le bouton reste à envoyer au serveur
+RTC_DATA_ATTR int      gUtcOffset = 3600;        // décalage horaire local en secondes (donné par le serveur)
+RTC_DATA_ATTR time_t   gLastSync = 0;            // dernière synchronisation réussie avec le serveur
+RTC_DATA_ATTR long     gLastRing[MAX_ALARMS] = {-1, -1, -1, -1};  // jour de la dernière sonnerie de chaque réveil
+RTC_DATA_ATTR time_t   gSnoozeUntil = 0;         // heure de la prochaine répétition (0 : aucune)
+RTC_DATA_ATTR int      gSnoozeIdx = 0;           // réveil répété
+RTC_DATA_ATTR time_t   gNextSwitch = 0;          // « écran selon l'heure » : prochain changement prévu (0 : aucun)
+RTC_DATA_ATTR char     gMsg[84] = "";            // message envoyé depuis le téléphone
+RTC_DATA_ATTR time_t   gMsgUntil = 0;
+RTC_DATA_ATTR char     gTrafficReason[48] = "";  // pourquoi un réveil est avancé
+RTC_DATA_ATTR ClockOpts gClockOpts;              // personnalisation de l'horloge (fond noir, date, météo…)
+RTC_DATA_ATTR bool     gScreenOn = true;         // interrupteur « Écran » de l'app
+RTC_DATA_ATTR time_t   gPausedUntil = 0;         // pause rapide demandée dans l'app (0 : aucune)
+RTC_DATA_ATTR uint8_t  gBatSetting = BAT_ALWAYS; // affichage de la batterie (toujours / si faible / jamais)
+RTC_DATA_ATTR bool     gWxValid = false;         // météo du jour, pour l'horloge + réveil (gardée entre deux synchros)
+RTC_DATA_ATTR int      gWxMin = 0, gWxMax = 0, gWxNow = 0;
+RTC_DATA_ATTR char     gWxIcon[12] = "sun";
+AlarmCfg gAlarms[MAX_ALARMS];                    // réveils, enregistrés dans la mémoire de la carte
+int gAlarmCount = 0;
+int gRingIdx = 0;                                // réveil en train de sonner
+bool gForceFull = false;                         // prochain affichage en rafraîchissement complet
+String lastSignature = "";
+uint32_t updateCount = 0;
+
+const int W = 800, H = 480, M = 36;  // marges
+
+// ------------------------------------------------------------------ petits outils de dessin
+void text(int x, int y, const char* s, const uint8_t* font, bool alignRight = false) {
+  u8g2.setFont(font);
+  if (alignRight) x -= u8g2.getUTF8Width(s);
+  u8g2.drawUTF8(x, y, s);
+}
+
+int textWidth(const char* s, const uint8_t* font) {
+  u8g2.setFont(font);
+  return u8g2.getUTF8Width(s);
+}
+
+// Icônes météo simples (taille ~28 px), (x, y) = coin haut gauche
+void iconSun(int x, int y) {
+  int cx = x + 14, cy = y + 14;
+  display.drawCircle(cx, cy, 6, INK);
+  display.drawCircle(cx, cy, 7, INK);
+  for (int i = 0; i < 8; i++) {
+    float a = i * PI / 4;
+    display.drawLine(cx + cos(a) * 10, cy + sin(a) * 10, cx + cos(a) * 13, cy + sin(a) * 13, INK);
+  }
+}
+void iconCloud(int x, int y) {
+  display.fillCircle(x + 9, y + 17, 6, INK);
+  display.fillCircle(x + 16, y + 12, 8, INK);
+  display.fillCircle(x + 22, y + 17, 6, INK);
+  display.fillRect(x + 9, y + 17, 13, 6, INK);
+  display.fillCircle(x + 9, y + 17, 4, PAPER);
+  display.fillCircle(x + 16, y + 12, 6, PAPER);
+  display.fillCircle(x + 22, y + 17, 4, PAPER);
+  display.fillRect(x + 9, y + 15, 13, 6, PAPER);
+}
+void iconWeather(const char* icon, int x, int y) {
+  String s = icon ? icon : "sun";
+  if (s == "sun") { iconSun(x, y); return; }
+  if (s == "cloud-sun") { iconSun(x - 4, y - 5); display.fillRect(x + 2, y + 8, 26, 18, PAPER); iconCloud(x + 2, y + 2); return; }
+  iconCloud(x, y);
+  if (s == "rain")  for (int i = 0; i < 3; i++) display.drawLine(x + 8 + i * 6, y + 25, x + 5 + i * 6, y + 31, INK);
+  if (s == "snow")  for (int i = 0; i < 3; i++) display.fillCircle(x + 8 + i * 6, y + 28, 1, INK);
+  if (s == "storm") { display.drawLine(x + 16, y + 23, x + 12, y + 29, INK); display.drawLine(x + 12, y + 29, x + 17, y + 29, INK); display.drawLine(x + 17, y + 29, x + 13, y + 35, INK); }
+  if (s == "fog")   for (int i = 0; i < 2; i++) display.drawLine(x + 4, y + 26 + i * 4, x + 26, y + 26 + i * 4, INK);
+}
+
+// ------------------------------------------------------------------ écran principal
+void drawMessage(const char* title, const char* sub) {
+  display.fillScreen(PAPER);
+  text(M, 220, title, u8g2_font_helvB24_tf);
+  text(M, 265, sub, u8g2_font_helvR18_tf);
+}
+
+#include "widgets_minimal.h"
+#include "clock_alarm.h"
+
+// Écran Transports, à partir de la réponse du serveur
+void drawDisplay(JsonDocument& d) {
+  setColors(d["dark"] | false);  // fond noir en mode Transport (réglage de l'appli)
+  display.fillScreen(PAPER);
+  const char* state = d["state"] | "ok";
+  if (strcmp(state, "not_configured") == 0) {
+    drawMessage("Metro", "Ouvrez l'app Metro pour choisir votre station.");
+  } else if (!(d["screen_on"] | true)) {
+    if (d["paused"] | false) text(M, H - M, pauseLine(time(nullptr)).c_str(), u8g2_font_helvR14_tf);  // pause rapide
+    else if (!d["night"].isNull()) drawNight(d["night"]);                                              // mode nuit doux
+    else text(M, H - M, "Metro · en veille", u8g2_font_helvR14_tf);                                     // heures calmes
+  } else if (d["widgets"].size() > 0) {
+    drawWidgets(d);
+  } else {
+    drawMessage("Metro", "Rien à afficher : activez au moins une information dans l'app.");
+  }
+  drawBatteryCorner();
+}
+
+// ------------------------------------------------------------------ réseau
+void showMessage(const char* title, const char* sub, bool full);
+bool portalShown = false;
+
+bool connectWifi() {
+  if (WiFi.status() == WL_CONNECTED) return true;
+  WiFi.mode(WIFI_STA);
+
+  if (WiFi.SSID().length() > 0) {
+    // Un Wi-Fi est déjà enregistré : on s'y reconnecte sans ouvrir le portail
+    // (un portail bloquerait l'écran, l'horloge et le réveil pendant 5 minutes).
+    WiFi.begin();
+    uint32_t t0 = millis();
+    while (WiFi.status() != WL_CONNECTED && millis() - t0 < 15000) {
+      if (alarmShouldRing()) return false;  // la sonnerie passe avant le Wi-Fi
+      delay(250);
+    }
+    return WiFi.status() == WL_CONNECTED;
+  }
+
+  // Aucun Wi-Fi enregistré (première utilisation ou bouton BOOT maintenu au démarrage) : portail « Metro-Setup »
+  WiFiManager wm;
+  WiFiManagerParameter codeParam("code", "Code d'appairage (dans l'app Metro > Réglages)", PAIRING_CODE, 6);
+  wm.addParameter(&codeParam);
+  wm.setTitle("Metro");
+  wm.setConfigPortalTimeout(300);  // 5 min puis nouvel essai
+  wm.setAPCallback([](WiFiManager*) {
+    showMessage("Configurer le Wi-Fi",
+                "Sur votre téléphone, rejoignez le réseau « Metro-Setup », puis choisissez votre Wi-Fi.", true);
+  });
+  auto saveCode = [&codeParam]() {
+    String c = String(codeParam.getValue());
+    c.trim();
+    c.toUpperCase();
+    if (c.length() == 6) {
+      c.toCharArray(PAIRING_CODE, sizeof(PAIRING_CODE));
+      prefs.putString("code", c);
+    }
+  };
+  wm.setSaveParamsCallback(saveCode);
+  wm.setSaveConfigCallback(saveCode);
+  return wm.autoConnect(SETUP_AP_NAME);
+}
+
+// ------------------------------------------------------------------ une seule requête par cycle
+// POST /device/{code}/sync : envoie l'état (batterie, Wi-Fi, écran choisi avec le bouton) et reçoit de quoi dessiner.
+// Remplace les 3 requêtes d'avant (status, mode, display) : moins de temps en Wi-Fi, donc moins de batterie.
+int syncServer(JsonDocument& doc) {
+  WiFiClientSecure client;
+  client.setInsecure();  // simplification : pas de vérification du certificat
+  HTTPClient http;
+  String url = String(API_BASE) + "/device/" + PAIRING_CODE + "/sync";
+  if (!http.begin(client, url)) return -1;
+  http.setTimeout(10000);
+  http.addHeader("Content-Type", "application/json");
+  String body = "{\"wifi_ok\":true";
+  int pct = batteryLevel();
+  if (pct >= 0) body += String(",\"battery_level\":") + pct;
+  if (gModePending)
+    body += String(",\"display_mode\":\"") + (gMode == MODE_CLOCK ? "clock" : "transport") +
+            "\",\"clock_style\":\"" + styleName(gStyle) + "\"";
+  body += "}";
+  int code = http.POST(body);
+  if (code == 200 && deserializeJson(doc, http.getString())) code = -2;
+  http.end();
+  return code;
+}
+
+// Reprend ce que dit le serveur : heure, réveil, écran choisi, pause, batterie, météo
+void applyServerState(JsonDocument& d) {
+  JsonObject clk = d["clock"];
+  if (!clk.isNull()) {
+    gUtcOffset = clk["utc_offset"] | gUtcOffset;
+    time_t srv = (time_t)(clk["epoch"] | 0L);
+    time_t now = time(nullptr);
+    if (srv > 0 && (!timeIsValid(now) || labs((long)(now - srv)) > 2)) setSystemTime(srv);  // l'heure vient du serveur : pas besoin de NTP
+    gLastSync = time(nullptr);
+  }
+
+  if (!d["alarms"].isNull()) applyAlarms(d["alarms"].as<JsonArray>(), d["disruption"] | "");
+  else if (!d["alarm"].isNull()) {  // serveur plus ancien : un seul réveil
+    AlarmCfg one = parseAlarm(d["alarm"]);
+    setAlarms(&one, 1, "");
+  }
+
+  JsonObject msg = d["message"];  // message envoyé depuis le téléphone
+  if (!msg.isNull() && (msg["minutes_left"] | 0) > 0) {
+    strlcpy(gMsg, msg["text"] | "", sizeof(gMsg));
+    gMsgUntil = time(nullptr) + (time_t)(msg["minutes_left"] | 0) * 60;
+  } else {
+    gMsg[0] = 0;
+    gMsgUntil = 0;
+  }
+  gNextSwitch = (time_t)(d["next_switch"] | 0L);
+
+  gScreenOn = d["screen_on"] | true;
+  JsonObject co = d["clock_options"];
+  if (!co.isNull()) {
+    gClockOpts.dark = co["dark"] | false;
+    gClockOpts.date = co["show_date"] | true;
+    gClockOpts.weather = co["show_weather"] | false;
+    gClockOpts.alarm = co["show_alarm"] | true;
+    const char* tk = co["ticks"] | "all";
+    gClockOpts.ticks = tk[0] == 'h' ? 1 : (tk[0] == 'n' ? 2 : 0);
+    gClockOpts.thin = strcmp(co["digits"] | "segments", "thin") == 0;
+  }
+  int left = d["pause_minutes_left"] | 0;
+  gPausedUntil = (d["paused"] | false) && left > 0 ? time(nullptr) + (time_t)left * 60 : 0;
+  gBatSetting = batterySettingFromName(d["battery"]["display"] | "always");  // réglage choisi dans l'app
+
+  JsonObject wx = d["weather"];  // envoyée avec l'horloge + réveil
+  if (!wx.isNull() && !wx["day"].isNull()) {
+    gWxValid = true;
+    gWxMin = wx["day"]["min"] | 0;
+    gWxMax = wx["day"]["max"] | 0;
+    gWxNow = wx["temperature"] | gWxMin;
+    strlcpy(gWxIcon, wx["day"]["icon"] | "sun", sizeof(gWxIcon));
+  }
+
+  // Écran : la réponse tient déjà compte d'un changement fait avec le bouton (envoyé dans la requête)
+  uint8_t m = strcmp(d["display_mode"] | "transport", "clock") == 0 ? MODE_CLOCK : MODE_TRANSPORT;
+  uint8_t st = styleFromName(d["clock_style"] | "digital");
+  gModePending = false;
+  if (m != gMode || (m == MODE_CLOCK && st != gStyle)) {
+    gForceFull = true;
+    lastSignature = "";
+  }
+  gMode = m;
+  gStyle = st;
+}
+
+// ------------------------------------------------------------------ cycle
+void render(bool full, void (*draw)(JsonDocument&), JsonDocument& doc) {
+  if (full) display.setFullWindow();
+  else display.setPartialWindow(0, 0, W, H);
+  display.firstPage();
+  do { draw(doc); } while (display.nextPage());
+  display.powerOff();
+}
+
+JsonDocument msgDoc;
+void drawMsgDoc(JsonDocument& d) { setColors(false); drawMessage(d["t"], d["s"]); drawBatteryCorner(); }
+
+void showMessage(const char* title, const char* sub, bool full) {
+  String sig = String(title) + sub;
+  if (sig == lastSignature) return;
+  lastSignature = sig;
+  msgDoc.clear();
+  msgDoc["t"] = title;
+  msgDoc["s"] = sub;
+  render(full, drawMsgDoc, msgDoc);
+}
+
+// Empreinte de ce qui est réellement dessiné : on ignore l'heure exacte du serveur, le compte à rebours du réveil…
+// (sinon l'écran serait redessiné à chaque requête même quand rien n'a changé)
+String transportSignature(JsonDocument& d) {
+  String sig, part;
+  const char* keys[] = {"state", "screen_on", "paused", "night", "widgets", "alert_banner", "dark"};
+  for (const char* k : keys) {
+    part = "";
+    serializeJson(d[k], part);
+    sig += part;
+    sig += '|';
+  }
+  int lv = batteryLevel();
+  sig += batteryShown(gBatSetting, lv) ? batteryBars(lv) : -1;
+  sig += messageActive(time(nullptr)) ? gMsg : "";
+  return sig;
+}
+
+// Sans réseau : l'horloge continue avec l'heure interne ; sinon un message
+void offlineFallback(bool full, const char* title, const char* sub) {
+  if (gMode == MODE_CLOCK && timeIsValid(time(nullptr))) {
+    showClock(full || gForceFull);
+    gForceFull = false;
+    return;
+  }
+  showMessage(title, sub, full);
+}
+
+void updateOnce(bool full) {
+  time_t now = time(nullptr);
+  // Horloges : on dessine tout de suite avec l'heure interne (réaction immédiate au bouton), le réseau vient après.
+  if (gMode == MODE_CLOCK && timeIsValid(now)) {
+    showClock(full || gForceFull);
+    gForceFull = false;
+    full = false;
+  }
+  // Les horloges n'ont besoin du réseau que toutes les CLOCK_SYNC_SECONDS (heure, réveil, météo).
+  bool needNet = gMode == MODE_TRANSPORT || gModePending || !timeIsValid(now) ||
+                 (now - gLastSync) > (time_t)CLOCK_SYNC_SECONDS ||
+                 (gNextSwitch > 0 && now >= gNextSwitch) ||           // « écran selon l'heure »
+                 (gMsgUntil > 0 && now >= gMsgUntil);                 // fin du message
+  if (!needNet) return;
+  if (!connectWifi()) {
+    offlineFallback(full, "Pas de Wi-Fi", "Vérifiez votre réseau. Nouvel essai dans 1 min.");
+    return;
+  }
+  JsonDocument doc;
+  int code = syncServer(doc);
+  if (code == 404) {
+    showMessage("Code inconnu", "Ouvrez l'app Metro pour vérifier le code d'appairage.", full);
+    return;
+  }
+  if (code != 200) {
+    offlineFallback(full, "Serveur injoignable", "Nouvel essai dans 1 min.");
+    return;
+  }
+  applyServerState(doc);
+
+  bool f = full || gForceFull;
+  gForceFull = false;
+  if (gMode == MODE_CLOCK) {  // nouvelles infos (réveil, météo…) : redessiné seulement si quelque chose a changé
+    showClock(f);
+    return;
+  }
+  String sig = transportSignature(doc);
+  if (sig == lastSignature && !f) return;  // rien n'a changé : on n'use pas l'écran
+  lastSignature = sig;
+  render(f, drawDisplay, doc);
+}
+
+// Secondes avant la prochaine mise à jour : les horloges se calent sur le début de chaque minute
+uint32_t cycleSeconds() {
+  time_t now = time(nullptr);
+  uint32_t secs;
+  if (gMode == MODE_CLOCK && timeIsValid(now)) secs = secondsToNextMinute(now) + 1;
+  else {
+    int lv = batteryLevel();
+    secs = (lv >= 0 && lv < LOW_POWER_LEVEL) ? LOW_POWER_REFRESH : REFRESH_SECONDS;
+  }
+  if (gNextSwitch > now && (uint32_t)(gNextSwitch - now) < secs) secs = (uint32_t)(gNextSwitch - now) + 1;  // changement d'écran prévu
+  return secs;
+}
+
+// Veille profonde jusqu'à la prochaine mise à jour, en restant éveillé si le réveil approche
+void sleepCycle() {
+  uint32_t secs = cycleSeconds();
+  for (int guard = 0; guard < 3; guard++) {
+    time_t now = time(nullptr);
+    long toRing = timeIsValid(now) ? secondsToNextRingAll(gAlarms, gAlarmCount, now, gUtcOffset, gSnoozeUntil) : -1;
+    if (toRing >= 0 && toRing <= 12) {   // sonnerie imminente : on attend éveillé
+      idleWait((uint32_t)toRing + 130);
+      continue;
+    }
+    if (toRing > 12 && toRing <= (long)secs + 15) secs = (uint32_t)toRing - 10;  // réveil 10 s avant
+    break;
+  }
+  if (gForceFull) updateOnce(true);  // bouton ou sonnerie : on redessine avant de dormir
+  if (secs < 1) secs = 1;
+  display.hibernate();
+  WiFi.disconnect(true);
+  esp_sleep_enable_timer_wakeup((uint64_t)secs * 1000000ULL);
+  if (PIN_BUTTON >= 0 && rtc_gpio_is_valid_gpio((gpio_num_t)PIN_BUTTON)) {  // le bouton réveille la carte
+    rtc_gpio_pullup_en((gpio_num_t)PIN_BUTTON);
+    rtc_gpio_pulldown_dis((gpio_num_t)PIN_BUTTON);
+    esp_sleep_enable_ext0_wakeup((gpio_num_t)PIN_BUTTON, 0);
+  }
+  esp_deep_sleep_start();
+}
+
+void setup() {
+  Serial.begin(115200);
+  prefs.begin("metro", false);
+  String saved = prefs.getString("code", DEFAULT_PAIRING_CODE);
+  saved.toCharArray(PAIRING_CODE, sizeof(PAIRING_CODE));
+  loadAlarms();
+
+  if (PIN_BUTTON >= 0) pinMode(PIN_BUTTON, INPUT_PULLUP);
+  buzzerBegin();
+  if (esp_sleep_get_wakeup_cause() == ESP_SLEEP_WAKEUP_EXT0) onButton(1);  // réveillé par le bouton : écran suivant
+
+  // Bouton BOOT maintenu 3 s au démarrage : efface le Wi-Fi enregistré
+  pinMode(RESET_BUTTON_PIN, INPUT_PULLUP);
+  uint32_t t0 = millis();
+  while (digitalRead(RESET_BUTTON_PIN) == LOW && millis() - t0 < 3000) delay(10);
+  if (digitalRead(RESET_BUTTON_PIN) == LOW) {
+    WiFiManager wm;
+    wm.resetSettings();
+  }
+  SPI.end();
+  SPI.begin(EPD_SCK, -1, EPD_MOSI, EPD_CS);
+  display.init(115200, true, 2, false);
+  display.setRotation(0);
+  u8g2.begin(display);
+  u8g2.setFontMode(1);
+  u8g2.setForegroundColor(INK);
+  u8g2.setBackgroundColor(PAPER);
+
+  if (USE_DEEP_SLEEP) {
+    gBootCount++;
+    updateOnce(true);
+    sleepCycle();
+  }
+}
+
+void loop() {
+  bool full = (updateCount % FULL_REFRESH_EVERY) == 0;
+  updateOnce(full);
+  updateCount++;
+  idleWait(cycleSeconds());  // surveille le bouton et le réveil pendant l'attente
+}

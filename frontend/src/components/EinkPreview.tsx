@@ -1,0 +1,255 @@
+import Lucide from "@react-native-vector-icons/lucide";
+import React from "react";
+import { Text, View } from "react-native";
+
+import { batteryShown, DashboardView, Line, weatherIcon } from "@/src/api";
+import { clockData, EinkBattery, EinkClockScreen } from "@/src/components/EinkClock";
+import { EditorProps, EinkGrid } from "@/src/components/EinkGrid";
+import { LineBadge } from "@/src/components/ui";
+import { EinkInvert, fonts, makeStyles, useTheme } from "@/src/theme";
+
+type Props = {
+  view?: DashboardView;
+  fallback: { station?: string; line?: Line | null; direction?: string | null };
+  unavailableStatus?: string; // when set, renders the "— min" unavailable layout
+  editor?: Omit<EditorProps, "scale">;
+  frameRef?: React.Ref<any>;
+};
+
+export function EinkPreview({ view, fallback, unavailableStatus, editor, frameRef }: Props) {
+  const s = useStyles();
+  const { colors } = useTheme();
+  const station = view?.station ?? fallback.station ?? "—";
+  const line = view?.line ?? fallback.line;
+  const direction = view ? view.direction : fallback.direction;
+  const t = view?.toggles;
+  const off = view && !unavailableStatus && !view.screen_on && !editor;
+  const [w, setW] = React.useState(DESIGN_W);
+  const k = w / DESIGN_W;
+  const hourlyMax = view && view.city !== "Paris" ? 3 : 4;
+  const gridMode = !!editor || (!!view?.widgets && !off && !unavailableStatus);
+  // Mode Horloge : l'heure, la date, et le réveil s'il est actif — rien d'autre
+  const clockMode = !!view && view.display_mode === "clock" && !editor && !unavailableStatus;
+  // « Fond noir » : réglage propre à chaque mode
+  const dark = !!view && !editor && (clockMode ? !!view.clock_options?.dark : !!view.transport_dark);
+
+  return (
+    <View
+      ref={frameRef}
+      collapsable={false}
+      style={[s.frame, dark && { backgroundColor: colors.einkInk }]}
+      testID="eink-preview"
+      onLayout={(e: { nativeEvent: { layout: { width: number } } }) => setW(e.nativeEvent.layout.width)}
+    >
+      <EinkInvert value={dark}>
+      <View
+        style={[
+          s.canvas,
+          gridMode && { padding: 0 },
+          { left: (w - DESIGN_W) / 2, top: (w / (800 / 480) - DESIGN_H) / 2, transform: [{ scale: k }] },
+        ]}
+      >
+      {clockMode && view ? (
+        <View style={{ flex: 1 }} testID="eink-clock-mode">
+          {view.toggles.screen && view.pause_minutes_left == null ? (
+            <EinkClockScreen
+              style={view.clock_style ?? "digital"}
+              options={view.clock_options}
+              data={clockData(view.clock?.epoch, view.clock?.utc_offset, view.alarm, view.weather?.day ? {
+                min: view.weather.day.min, max: view.weather.day.max, now: view.weather.temperature, icon: view.weather.day.icon,
+              } : null)}
+            />
+          ) : (
+            <Text style={s.nightWake}>{view.pause_minutes_left != null ? `Metro · en pause encore ${view.pause_minutes_left} min` : "Metro · en veille"}</Text>
+          )}
+        </View>
+      ) : off && view?.pause_minutes_left != null ? (
+        <View style={s.night} testID="eink-paused">
+          <Text style={s.nightWake}>Metro · en pause encore {view.pause_minutes_left} min</Text>
+        </View>
+      ) : off && view?.night ? (
+        <View style={s.night} testID="eink-night">
+          <Text style={s.nightTime}>{view.night.time}</Text>
+          <Text style={s.nightDate}>{view.night.date}</Text>
+          {view.night.tomorrow ? (
+            <View style={s.weather}>
+              <Text style={s.nightDate}>{view.night.label ?? "Demain"}</Text>
+              <Lucide name={(NIGHT_ICON[view.night.tomorrow.icon] ?? "sun") as any} size={14} color={colors.einkInk} />
+              <Text style={s.nightDate}>
+                {view.night.tomorrow.min}° / {view.night.tomorrow.max}°
+              </Text>
+            </View>
+          ) : null}
+          <Text style={s.nightWake}>Reprise à {view.night.wake}</Text>
+        </View>
+      ) : gridMode ? (
+        <EinkGrid view={view} editor={editor ? { ...editor, scale: k } : undefined} width={DESIGN_W} height={DESIGN_H} />
+      ) : (
+      <>
+      <View style={s.route}>
+        {line ? <LineBadge line={line} mono /> : null}
+        <Text style={s.station} numberOfLines={1} testID="eink-station">
+          {station}
+        </Text>
+      </View>
+      <Text style={s.direction} numberOfLines={1} testID="eink-direction">
+        {direction ? `→ ${direction}` : "↔ Les deux directions"}
+      </Text>
+
+      {off ? (
+        <View style={s.center} testID="eink-screen-off">
+          <Text style={s.offTitle}>{view.quiet_now ? "Heures calmes" : "Écran éteint"}</Text>
+          <Text style={s.offSub}>
+            {view.quiet_now ? `Reprise à ${view.quiet_end}` : "Activez l'écran pour afficher les départs"}
+          </Text>
+        </View>
+      ) : unavailableStatus || !view || view.next_minutes == null ? (
+        <View style={s.unavailable}>
+          <Text style={s.dash}>— min</Text>
+          <Text style={s.status} testID="eink-status">
+            {unavailableStatus ?? "Aucune information de départ"}
+          </Text>
+          <Text style={s.small}>Partir dans — · Prochains départs —</Text>
+        </View>
+      ) : (
+        <View style={s.guidance}>
+          <View style={s.recommended}>
+            <Text style={s.big} testID="eink-next-minutes">
+              {view.next_minutes} min
+            </Text>
+            <View style={{ gap: 3 }}>
+              <Text style={s.label}>Prochain {line?.mode === "rer" ? "RER" : line?.mode === "bus" ? "bus" : "métro"}</Text>
+              <Text style={s.depTime} testID="eink-next-time">
+                {view.next_time}
+              </Text>
+            </View>
+          </View>
+          {t?.walking && view.leave_in_minutes != null ? (
+            <Text style={s.leave} testID="eink-leave-in">
+              {view.leave_in_minutes === 0 ? "Partez maintenant" : `Partir dans ${view.leave_in_minutes} min`}
+            </Text>
+          ) : null}
+          {t?.departures && view.following && view.following.length ? (
+            <Text style={s.then} testID="eink-following">
+              Puis {view.following.join("   ·   ")}
+            </Text>
+          ) : null}
+        </View>
+      )}
+
+      <View style={s.separator} />
+      <View style={s.footer}>
+        {unavailableStatus ? (
+          <Text style={s.clock}>Heure indisponible</Text>
+        ) : (
+          <Text style={s.clock} testID="eink-clock" numberOfLines={1}>
+            {t?.time && !off ? view?.time : ""}
+            {t?.time && !off && view && view.city !== "Paris" ? <Text style={s.city}> {view.city}</Text> : null}
+          </Text>
+        )}
+        {!unavailableStatus && !off && t?.weather && view?.weather ? <WeatherFooter view={view} hourlyMax={hourlyMax} /> : null}
+      </View>
+      </>
+      )}
+      {view && !editor && !unavailableStatus && batteryShown(view.battery_display, view.battery?.level) ? (
+        <EinkBattery level={view.battery!.level!} />
+      ) : null}
+      </View>
+      </EinkInvert>
+    </View>
+  );
+}
+
+const DESIGN_W = 345;
+const NIGHT_ICON: Record<string, string> = {
+  sun: "sun",
+  "cloud-sun": "cloud-sun",
+  cloud: "cloud",
+  fog: "cloud-fog",
+  rain: "cloud-rain",
+  snow: "cloud-snow",
+  storm: "cloud-lightning",
+};
+const DESIGN_H = 207;
+
+const ICON: Record<string, any> = {
+  sun: "sun",
+  "cloud-sun": "cloud-sun",
+  cloud: "cloud",
+  fog: "cloud-fog",
+  rain: "cloud-rain",
+  snow: "cloud-snow",
+  storm: "cloud-lightning",
+};
+
+function Chunk({ label, icon, temp }: { label?: string; icon?: string; temp: string }) {
+  const s = useStyles();
+  const { colors } = useTheme();
+  return (
+    <View style={s.weather}>
+      {label ? <Text style={s.wxLabel}>{label}</Text> : null}
+      <Lucide name={ICON[icon ?? "sun"] ?? "sun"} size={14} color={colors.einkInk} />
+      <Text style={s.temp}>{temp}</Text>
+    </View>
+  );
+}
+
+function WeatherFooter({ view, hourlyMax }: { view: DashboardView; hourlyMax: number }) {
+  const s = useStyles();
+  const w = view.weather!;
+  const mode = view.weather_mode;
+  let body: React.ReactNode;
+  if (mode === "day" && w.day) body = <Chunk label="Auj." icon={w.day.icon} temp={`${w.day.min}° / ${w.day.max}°`} />;
+  else if (mode === "halves" && w.halves?.length)
+    body = w.halves.map((h, i) => <Chunk key={i} label={i === 0 ? "Matin" : "Ap.-midi"} icon={h.icon} temp={`${h.temperature}°`} />);
+  else if (mode === "hourly" && w.hourly?.length)
+    body = w.hourly.slice(0, hourlyMax).map((h, i) => <Chunk key={i} label={h.label} icon={h.icon} temp={`${h.temperature}°`} />);
+  else body = <Chunk icon={w.icon ?? weatherIcon(w.weather_code)} temp={`${w.temperature}°`} />;
+  return (
+    <View style={s.weatherRow} testID="eink-weather">
+      {body}
+    </View>
+  );
+}
+
+const useStyles = makeStyles((c) => ({
+  weatherRow: { flexDirection: "row", alignItems: "center", gap: 8, flexShrink: 1 },
+  wxLabel: { fontFamily: fonts.regular, fontSize: 11, color: c.einkInk },
+  city: { fontFamily: fonts.regular, fontSize: 11, color: c.einkInk },
+  frame: {
+    width: "100%",
+    aspectRatio: 800 / 480,
+    backgroundColor: c.einkBg,
+    borderColor: c.einkInk,
+    borderWidth: 1,
+    borderRadius: 20,
+    overflow: "hidden",
+  },
+  canvas: { position: "absolute", width: DESIGN_W, height: DESIGN_H, padding: 15 },
+  night: { flex: 1, alignItems: "center", justifyContent: "center", gap: 4 },
+  nightTime: { fontFamily: fonts.bold, fontSize: 64, lineHeight: 70, letterSpacing: -3, color: c.einkInk },
+  nightDate: { fontFamily: fonts.regular, fontSize: 14, color: c.einkInk },
+  nightWake: { position: "absolute", bottom: 0, fontFamily: fonts.regular, fontSize: 11, color: c.einkInk },
+  route: { flexDirection: "row", alignItems: "center", gap: 8, height: 24 },
+  station: { flex: 1, fontFamily: fonts.semibold, fontSize: 16, color: c.einkInk },
+  direction: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 19, color: c.einkInk },
+  guidance: { flex: 1, justifyContent: "flex-start", overflow: "hidden" },
+  recommended: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", height: 56 },
+  big: { fontFamily: fonts.bold, fontSize: 48, lineHeight: 56, letterSpacing: -2, color: c.einkInk },
+  label: { fontFamily: fonts.regular, fontSize: 12, color: c.einkInk },
+  depTime: { fontFamily: fonts.semibold, fontSize: 20, color: c.einkInk },
+  leave: { fontFamily: fonts.semibold, fontSize: 20, lineHeight: 25, color: c.einkInk },
+  then: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 22, color: c.einkInk },
+  unavailable: { flex: 1, justifyContent: "center", gap: 6 },
+  dash: { fontFamily: fonts.semibold, fontSize: 32, color: c.einkInk },
+  status: { fontFamily: fonts.regular, fontSize: 14, color: c.einkInk },
+  small: { fontFamily: fonts.regular, fontSize: 13, color: c.einkInk },
+  center: { flex: 1, justifyContent: "center", gap: 6 },
+  offTitle: { fontFamily: fonts.semibold, fontSize: 28, color: c.einkInk },
+  offSub: { fontFamily: fonts.regular, fontSize: 13, color: c.einkInk },
+  separator: { height: 1, backgroundColor: c.einkInk },
+  footer: { height: 24, flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between" },
+  clock: { fontFamily: fonts.semibold, fontSize: 14, color: c.einkInk, flexShrink: 1, marginRight: 8 },
+  weather: { flexDirection: "row", alignItems: "center", gap: 3, flexShrink: 0 },
+  temp: { fontFamily: fonts.regular, fontSize: 13, color: c.einkInk },
+}));

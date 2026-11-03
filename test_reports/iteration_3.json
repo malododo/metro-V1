@@ -1,0 +1,50 @@
+{
+  "summary": "Iteration 3: widget grid (2x4) e-ink customization, world cities, traffic alerts, share preview, ESP32 WiFiManager sketch. Backend: 80/81 pytest passed (new file test_widgets_grid.py plus regression tests from iterations 1-2). All requested validations return 422: overlap, out of bounds, duplicate ids, bad timezone, bad mode, count 0/5, bad scope, text over 120 chars, bad type, h=3, bad lat. Also verified: a valid layout persists; widgets:null restores the 6 default widgets; clock data.time follows Asia/Tokyo; the Hong Kong weather widget uses Hong Kong local hours and differs from Paris; toggles set hidden and /display leaves hidden widgets out; display has grid {2,4} and alert_banner is null when an alerts widget is placed; station-scope alerts combine the lines 1/4/7/11/14 at Châtelet; the sketch contains WiFiManager, Metro-Setup and drawWidgets, has widgets.h inlined and the pairing code filled. One failure: a non-scalar widget setting (count:[1]) returns 500 instead of 422. Frontend (375x667) flows all work: customize-screen-row and settings-customize-screen-button open /screen-editor with 8 editor-cell-x-y. Also verified: the add sheet (8 types), selecting a widget, resize (1x1/1x2/2x2, plus the 'Pas assez de place' message), move (plus the 'Cette case est déjà prise' message), delete, city sheet search Tokyo/Hong Kong → city-option-0 (the clock gets timezone Asia/Tokyo from geocoding, weather shows Tokyo hours 7h/8h/9h), city-option-home resets the weather location, show-date toggle, weather mode sheet, count-4, alerts scope station, text input (maxLength 120, saved on blur), and editor-reset-button. All of these persist to the API and show on the dashboard preview. Toggling Heure off hides the clock in the preview (opacity 0.35 in the editor). The traffic-alerts-card shows real PRIM alerts. share-preview-row shows 'Disponible sur téléphone' on web. Main issue: the black alert banner is drawn over the bottom of row 4, on both the app preview and the ESP32, so the clock city/date and weather temperature are cut off. No deprecated Expo packages detected.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "PUT /api/devices/{id}", "issue": "A widget setting with a non-scalar value (e.g. following settings.count=[1], or weather lat={} / count=null) makes the Profile._layout validator raise TypeError from int()/float(). Pydantic does not convert TypeError, so the API returns 500 Internal Server Error instead of 422. RCA: server.py:192-194 call int()/float() on raw values. Fix: wrap the per-widget settings checks in try/except (TypeError, ValueError) and raise ValueError, or use typed settings models."},
+      {"endpoint": "GET /api/dashboard/{id} alerts (scope station)", "issue": "Station scope returns line-wide line_reports for every line at the station (e.g. 'M4 travaux… arrêt non desservi à Saint-Michel' for a Châtelet user). Items are not filtered to the station itself. This is acceptable, but the label 'Ma station' suggests station-specific alerts."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Dashboard e-ink preview + ESP32 render", "issues": [
+        "The alert banner (EinkGrid.tsx:80 absolute bottom 20px; widgets.h:158 fillRect H-46) overlaps the bottom of row-4 widgets. The clock city/date line and the weather temperature ('10°') are cut off (seen in the dashboard screenshot). On the device, the clock subtitle at y+96 and the second line of following times are covered. Either keep the banner space (shrink row 4 when alert_banner != null) or draw the banner only over empty cells.",
+        "The screen-editor preview never shows the banner (EinkGrid.tsx:55, banner hidden when editor), so the user cannot see that it will cover row 4."
+      ]},
+      {"screen": "Screen editor widgets", "issues": [
+        "A 1x1 following widget with count 4 truncates the 4th time ('23:07 · 23:10 · 23:11 ·…') in the preview. Suggest wrapping onto 2 lines like the firmware does, or limiting 1x1 to 3.",
+        "A 1x1 weather widget in hourly mode with a world city does not show the city name in the preview, so the user cannot tell it is Tokyo weather."
+      ]},
+      {"screen": "Dashboard share row", "issues": ["When 'Disponible sur téléphone' is shown, 'Partager l’aperçu' wraps onto 2 lines, and the message never clears."]}
+    ],
+    "react_native_issues": [
+      {"component": "Keyboard handling", "issue": "There is no KeyboardAvoidingView in the screen editor (the widget-text-input sits at the bottom of a ScrollView) or in the CitySheet bottom-sheet modal (city-search-input + results list). On iOS the keyboard can cover the text field and the search results. Reference: /app/frontend/app/screen-editor.tsx:315, /app/frontend/src/components/CitySheet.tsx:57"}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_widgets_grid.py", "/app/backend/tests/test_eink_customization.py", "/app/backend/tests/test_metro_api.py", "/app/test_reports/pytest/pytest_iteration3.xml"],
+  "action_items": [
+    "Return 422 rather than 500 for non-numeric or non-scalar widget settings (server.py:191-198: catch TypeError).",
+    "Fix the alert banner overlapping row 4 in EinkGrid.tsx and widgets.h drawAlertBanner (keep its space or shrink the last row). Consider showing the banner in the editor preview.",
+    "Add KeyboardAvoidingView (behavior='padding' on iOS) to the screen-editor and CitySheet modal.",
+    "Optional: in the save() error path of screen-editor.tsx:93-100, revert the layout to the last saved state (the optimistic layout is currently kept even when the PUT fails).",
+    "Optional: drawAlertBanner truncation (widgets.h:164) removes 4 bytes per loop. This can split UTF-8 multi-byte characters (é, à) and render garbage. Trim on character boundaries."
+  ],
+  "critical_code_review_comments": [
+    "server.py:192-194: int()/float() on unvalidated settings causes a 500 on list/dict/null values.",
+    "screen-editor.tsx save(): optimistic update with no rollback on error; only a message is shown.",
+    "The text widget saves only onBlur. If the user leaves the screen with the back button without blurring, the edit may be lost on native.",
+    "widgets.h:164: byte-based UTF-8 truncation.",
+    "metro_display.ino:367-373: the reset uses GPIO0 (BOOT). Holding it during power-up enters download mode, so the user must press it just after boot. The comment 'maintenu 3 s au démarrage' could mislead users."
+  ],
+  "updated_files": ["/app/backend/tests/test_widgets_grid.py (new)", "/app/backend/tests/test_eink_customization.py (updated 3 assertions to the new spec: any valid IANA tz accepted, hourly up to 8, DEFAULT_PAIRING_CODE in the sketch)"],
+  "success_rate": {"backend": "98.8% (80/81)", "frontend": "100% of tested flows functional; design issues listed"},
+  "seed_data_creation": "Created test device TSTSC1 (Châtelet with 5 station lines, line 1, both directions; widgets reset to default at the end) and several T***** random devices from pytest. ABC123 was not modified.",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Use device TSTSC1 for station-scope alert tests (its station.lines are filled). Run pytest with '-n 0' because tests use module fixtures in order. City search goes client-side to geocoding-api.open-meteo.com; city-option-home only appears for weather widgets. Alerts scope options have testIDs widget-alerts-scope-line / widget-alerts-scope-station. Weather mode options: widget-weather-mode-sheet-option-{now|day|halves|hourly}.",
+  "rca_of_issue": "500 on PUT widgets: Profile._layout validator calls int(s.get('count')) / float(s['lat']). A list value raises TypeError, which Pydantic v2 does not wrap into ValidationError, so the API returns 500 (backend.err.log: 'TypeError: int() argument must be ... not list'). Reproduce: PUT /api/devices/X {profile_key:'home', profile:{widgets:[{id:'f',type:'following',x:0,y:0,w:1,h:1,settings:{count:[1]}}]}}."
+}

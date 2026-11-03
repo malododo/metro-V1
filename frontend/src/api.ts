@@ -1,0 +1,528 @@
+import { useQuery } from "@tanstack/react-query";
+
+import { queryClient } from "@/src/query-client";
+import { storage } from "@/src/utils/storage";
+
+export const BACKEND = process.env.EXPO_PUBLIC_BACKEND_URL;
+const BASE = `${BACKEND}/api`;
+
+export type ProfileKey = "home" | "work";
+export type Pace = "relaxed" | "normal" | "fast";
+export type TransitMode = "metro" | "rer" | "bus";
+export const TRANSIT_MODES: TransitMode[] = ["metro", "rer", "bus"];
+export const MODE_LABEL: Record<TransitMode, string> = { metro: "Métro", rer: "RER", bus: "Bus" };
+export const MODE_WORD: Record<TransitMode, string> = { metro: "métro", rer: "RER", bus: "bus" };
+export type Line = { id: string; code: string; color: string; text_color: string; mode?: TransitMode };
+export type Address = { label: string; city: string; lat: number; lon: number };
+export type Station = {
+  id: string;
+  name: string;
+  lat: number;
+  lon: number;
+  distance_m: number;
+  lines: Line[];
+  walk_minutes?: number;
+};
+// Arrêt supplémentaire (métro, RER ou bus) affiché en plus du trajet principal
+export type ExtraStop = {
+  id: string;
+  station: Station;
+  line: Line;
+  direction: string | null;
+  both_directions: boolean;
+  walk_minutes: number; // 0 = calculé depuis la distance
+  visible?: boolean; // false : gardé, mais pas affiché sur l'écran
+};
+export const MAIN_STOP_ID = "main";
+export const MAX_EXTRAS = 3;
+export type DisplayMode = "transport" | "clock";
+export type ClockStyle = "digital" | "analog" | "words" | "alarm";
+export type ClockOptions = {
+  dark: boolean;
+  show_date: boolean;
+  show_weather: boolean;
+  show_alarm: boolean;
+  ticks: "all" | "hours" | "none";
+  digits: "segments" | "thin";
+};
+export const DEFAULT_CLOCK_OPTIONS: ClockOptions = {
+  dark: false,
+  show_date: true,
+  show_weather: false,
+  show_alarm: true,
+  ticks: "all",
+  digits: "segments",
+};
+export const CLOCK_STYLES: { style: ClockStyle; label: string; desc: string }[] = [
+  { style: "digital", label: "Numérique", desc: "Grands chiffres" },
+  { style: "analog", label: "Aiguilles", desc: "Cadran" },
+  { style: "words", label: "En lettres", desc: "« sept heures et quart »" },
+  { style: "alarm", label: "Chevet", desc: "Réveil et météo" },
+];
+export type BatteryDisplay = "always" | "low" | "never";
+export const LOW_BATTERY = 20; // %, même seuil que le serveur et l'objet
+export function batteryShown(display: BatteryDisplay | undefined, level: number | null | undefined) {
+  if (level == null || display === "never") return false;
+  return display !== "low" || level <= LOW_BATTERY;
+}
+export type AlarmAdjusted = { time: string; ring: string; day: number; minute: number; reason: string };
+export type Alarm = {
+  id?: string;
+  label?: string; // « Semaine », « Week-end »…
+  traffic_advance?: number; // minutes d'avance si le trafic est perturbé (0 = non)
+  adjusted?: AlarmAdjusted | null; // calculé par le serveur : réveil avancé aujourd'hui
+  enabled: boolean;
+  time: string; // "HH:MM"
+  days: number[]; // 0 = lundi … 6 = dimanche
+  snooze_minutes: number;
+  gentle?: boolean; // réveil progressif
+  next?: string | null;
+  next_in_minutes?: number | null;
+};
+export const DEFAULT_ALARM: Alarm = { id: "a1", label: "", enabled: false, time: "07:00", days: [0, 1, 2, 3, 4], snooze_minutes: 9, gentle: true, traffic_advance: 0 };
+export const MAX_ALARMS = 4;
+export const TRAFFIC_ADVANCE_OPTIONS = [0, 10, 15, 20, 30];
+export function newAlarm(existing: Alarm[]): Alarm {
+  let n = existing.length + 1;
+  while (existing.some((a) => a.id === `a${n}`)) n++;
+  return { ...DEFAULT_ALARM, id: `a${n}`, enabled: true };
+}
+export type ScreenSchedule = { enabled: boolean; start: string; end: string; days: number[]; next_switch?: string | null; override?: boolean };
+export const DEFAULT_SCHEDULE: ScreenSchedule = { enabled: false, start: "07:00", end: "09:00", days: [0, 1, 2, 3, 4] };
+export type DeviceMessage = { text: string; until?: string; sender?: string; minutes_left?: number | null };
+export type Member = { name: string; joined_at: string };
+export type BatteryEstimate = { hours_left: number | null; days_left: number | null; per_day: number | null; charging: boolean };
+export type VelibStation = {
+  id: string;
+  name: string;
+  lat: number;
+  lon: number;
+  mechanical: number;
+  ebike: number;
+  docks: number;
+  ok: boolean;
+  distance_m?: number;
+  walk_minutes?: number;
+  demo?: boolean;
+};
+export const DAY_LETTERS = ["L", "M", "M", "J", "V", "S", "D"];
+export const DAY_NAMES = ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi", "Dimanche"];
+export type TransitEntry = {
+  id: string;
+  mode: TransitMode;
+  line: Line;
+  station: string;
+  direction: string | null;
+  state: "ok" | "no_service";
+  minutes: number | null;
+  time: string | null;
+  destination?: string | null;
+  leave: number | null;
+  following: string[];
+  walk_total: number;
+  demo?: boolean;
+  visible?: boolean;
+};
+export type Toggles = { screen: boolean; time: boolean; weather: boolean; departures: boolean; walking: boolean };
+export type Profile = {
+  address: Address | null;
+  station: Station | null;
+  line: Line | null;
+  direction: string | null;
+  both_directions: boolean;
+  walk_auto: number;
+  walk_adjust: number;
+  pace: Pace;
+  margin: number;
+  toggles: Toggles;
+  quiet_start: string;
+  quiet_end: string;
+  timezone: string;
+  weather_mode: WeatherMode;
+  departures_count: number;
+  widgets: Widget[] | null;
+  widgets_weekend?: Widget[] | null;
+  weekend_enabled?: boolean;
+  night_mode?: boolean;
+  extras?: ExtraStop[];
+  main_visible?: boolean;
+  transport_count?: number | null; // 1, 2 ou 3 transports à l'écran (les premiers de la liste)
+  stop_order?: string[]; // "main" puis les ids des arrêts, dans l'ordre de l'écran
+};
+export type WidgetType = "station" | "next" | "leave" | "following" | "clock" | "weather" | "alerts" | "text" | "transit" | "velib";
+// Widgets de transport qui peuvent suivre un arrêt précis (réglage « stop » : "main" ou l'id d'un arrêt ajouté)
+export const STOP_WIDGETS: WidgetType[] = ["station", "next", "leave", "following"];
+export type Widget = { id: string; type: WidgetType; x: number; y: number; w: number; h: number; settings: Record<string, any> };
+export type Alert = {
+  id: string;
+  kind: "travaux" | "perturbation";
+  title: string;
+  text: string;
+  line_codes?: string[];
+  line_labels?: string[]; // « RER A », « Bus 69 », « M14 »
+  severity: string;
+  upcoming?: boolean;
+};
+export type ResolvedWidget = Widget & { hidden: boolean; data: any };
+export type City = { city: string; country?: string; lat: number; lon: number; timezone: string };
+export const GRID_COLS = 2;
+export const GRID_ROWS = 4;
+
+export const WIDGET_META: Record<WidgetType, { label: string; icon: any; desc: string }> = {
+  station: { label: "Station", icon: "train-front", desc: "Ligne, station et direction" },
+  next: { label: "Prochain métro", icon: "timer", desc: "Minutes avant le prochain passage" },
+  leave: { label: "Départ", icon: "footprints", desc: "Quand partir de chez vous" },
+  following: { label: "Départs suivants", icon: "list-ordered", desc: "Les 1 à 4 métros suivants" },
+  clock: { label: "Horloge", icon: "clock", desc: "Heure de n’importe quelle ville" },
+  weather: { label: "Météo", icon: "cloud-sun", desc: "Météo de chez vous ou d’une ville" },
+  alerts: { label: "Info trafic", icon: "triangle-alert", desc: "Travaux et perturbations" },
+  text: { label: "Texte", icon: "type", desc: "Un message libre" },
+  transit: { label: "Transports", icon: "list", desc: "Les métros, RER et bus que vous avez choisis" },
+  velib: { label: "Vélib'", icon: "bike", desc: "Vélos et places libres à une station" },
+};
+
+export const PRESET_CITIES: City[] = [
+  ["Paris", 48.8566, 2.3522, "Europe/Paris"],
+  ["Londres", 51.5074, -0.1278, "Europe/London"],
+  ["Berlin", 52.52, 13.405, "Europe/Berlin"],
+  ["Madrid", 40.4168, -3.7038, "Europe/Madrid"],
+  ["Rome", 41.9028, 12.4964, "Europe/Rome"],
+  ["Amsterdam", 52.3676, 4.9041, "Europe/Amsterdam"],
+  ["Bruxelles", 50.8503, 4.3517, "Europe/Brussels"],
+  ["Genève", 46.2044, 6.1432, "Europe/Zurich"],
+  ["Lisbonne", 38.7223, -9.1393, "Europe/Lisbon"],
+  ["Istanbul", 41.0082, 28.9784, "Europe/Istanbul"],
+  ["Moscou", 55.7558, 37.6173, "Europe/Moscow"],
+  ["Casablanca", 33.5731, -7.5898, "Africa/Casablanca"],
+  ["Alger", 36.7538, 3.0588, "Africa/Algiers"],
+  ["Tunis", 36.8065, 10.1815, "Africa/Tunis"],
+  ["Dakar", 14.7167, -17.4677, "Africa/Dakar"],
+  ["Le Caire", 30.0444, 31.2357, "Africa/Cairo"],
+  ["Lagos", 6.5244, 3.3792, "Africa/Lagos"],
+  ["Nairobi", -1.2921, 36.8219, "Africa/Nairobi"],
+  ["Johannesburg", -26.2041, 28.0473, "Africa/Johannesburg"],
+  ["Dubaï", 25.2048, 55.2708, "Asia/Dubai"],
+  ["Mumbai", 19.076, 72.8777, "Asia/Kolkata"],
+  ["New Delhi", 28.6139, 77.209, "Asia/Kolkata"],
+  ["Bangkok", 13.7563, 100.5018, "Asia/Bangkok"],
+  ["Singapour", 1.3521, 103.8198, "Asia/Singapore"],
+  ["Hong Kong", 22.3193, 114.1694, "Asia/Hong_Kong"],
+  ["Shanghai", 31.2304, 121.4737, "Asia/Shanghai"],
+  ["Pékin", 39.9042, 116.4074, "Asia/Shanghai"],
+  ["Séoul", 37.5665, 126.978, "Asia/Seoul"],
+  ["Tokyo", 35.6762, 139.6503, "Asia/Tokyo"],
+  ["Sydney", -33.8688, 151.2093, "Australia/Sydney"],
+  ["Melbourne", -37.8136, 144.9631, "Australia/Melbourne"],
+  ["Auckland", -36.8485, 174.7633, "Pacific/Auckland"],
+  ["New York", 40.7128, -74.006, "America/New_York"],
+  ["Montréal", 45.5019, -73.5674, "America/Toronto"],
+  ["Toronto", 43.6532, -79.3832, "America/Toronto"],
+  ["Chicago", 41.8781, -87.6298, "America/Chicago"],
+  ["Los Angeles", 34.0522, -118.2437, "America/Los_Angeles"],
+  ["San Francisco", 37.7749, -122.4194, "America/Los_Angeles"],
+  ["Mexico", 19.4326, -99.1332, "America/Mexico_City"],
+  ["São Paulo", -23.5505, -46.6333, "America/Sao_Paulo"],
+  ["Rio de Janeiro", -22.9068, -43.1729, "America/Sao_Paulo"],
+  ["Buenos Aires", -34.6037, -58.3816, "America/Argentina/Buenos_Aires"],
+  ["Lima", -12.0464, -77.0428, "America/Lima"],
+].map(([city, lat, lon, timezone]) => ({ city: city as string, lat: lat as number, lon: lon as number, timezone: timezone as string }));
+
+// Any city in the world (Open-Meteo geocoding, free, no key)
+export async function searchCity(q: string): Promise<City[]> {
+  const res = await fetch(
+    `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=8&language=fr&format=json`,
+  );
+  if (!res.ok) throw new Error("city search failed");
+  const j = await res.json();
+  return (j.results || [])
+    .filter((r: any) => r.timezone)
+    .map((r: any) => ({
+      city: r.name,
+      country: [r.admin1, r.country ?? r.country_code].filter(Boolean).join(", "),
+      lat: r.latitude,
+      lon: r.longitude,
+      timezone: r.timezone,
+    }));
+}
+export type WeatherMode = "now" | "day" | "halves" | "hourly";
+export type WeatherPoint = { label?: string; temperature: number; weather_code: number; icon: string };
+export const WEATHER_MODE_LABEL: Record<WeatherMode, string> = {
+  now: "Maintenant",
+  day: "Journée (min / max)",
+  halves: "Matin et après-midi",
+  hourly: "Heure par heure",
+};
+export const CITIES: { timezone: string; city: string }[] = [
+  { timezone: "Europe/Paris", city: "Paris" },
+  { timezone: "Europe/London", city: "Londres" },
+  { timezone: "America/New_York", city: "New York" },
+  { timezone: "America/Toronto", city: "Montréal" },
+  { timezone: "America/Los_Angeles", city: "Los Angeles" },
+  { timezone: "America/Sao_Paulo", city: "São Paulo" },
+  { timezone: "Asia/Hong_Kong", city: "Hong Kong" },
+  { timezone: "Asia/Shanghai", city: "Shanghai" },
+  { timezone: "Asia/Tokyo", city: "Tokyo" },
+  { timezone: "Asia/Singapore", city: "Singapour" },
+  { timezone: "Asia/Dubai", city: "Dubaï" },
+  { timezone: "Australia/Sydney", city: "Sydney" },
+];
+export function cityName(tz?: string) {
+  return CITIES.find((c) => c.timezone === tz)?.city ?? "Paris";
+}
+export type Device = {
+  device_id: string;
+  active_profile: ProfileKey;
+  profiles: Record<ProfileKey, Profile>;
+  battery_level: number | null;
+  wifi_ok: boolean | null;
+  last_seen: string | null;
+  auto_switch?: boolean;
+  work_start?: string;
+  work_end?: string;
+  display_mode?: DisplayMode;
+  clock_style?: ClockStyle;
+  battery_display?: BatteryDisplay;
+  clock_options?: ClockOptions;
+  transport_dark?: boolean;
+  paused_until?: string | null;
+  alarm?: Alarm;
+  alarms?: Alarm[];
+  screen_schedule?: ScreenSchedule;
+  screen_override_until?: string | null;
+  message?: DeviceMessage | null;
+  members?: Member[];
+  battery_estimate?: BatteryEstimate;
+};
+export type ClockView = { epoch: number; utc_offset: number; time: string; date: string; city: string; timezone: string };
+export type DashboardView = {
+  display_mode?: DisplayMode;
+  clock_style?: ClockStyle;
+  battery_display?: BatteryDisplay;
+  clock_options?: ClockOptions;
+  transport_dark?: boolean;
+  transport_count?: number;
+  battery?: { level: number | null; bars: number | null; low: boolean; estimate?: BatteryEstimate };
+  pause_minutes_left?: number | null;
+  alarms?: Alarm[];
+  screen_schedule?: ScreenSchedule;
+  message?: DeviceMessage | null;
+  disruption?: string | null;
+  clock?: ClockView;
+  alarm?: Alarm;
+  transit?: TransitEntry[];
+  profile: ProfileKey;
+  configured: boolean;
+  time: string;
+  city: string;
+  timezone: string;
+  weather_mode: WeatherMode;
+  departures_count: number;
+  widgets?: ResolvedWidget[];
+  night?: { time: string; date: string; wake: string; label?: string; tomorrow?: { min: number; max: number; icon: string } | null } | null;
+  widgets_custom?: boolean;
+  layout?: "week" | "weekend";
+  weekend_enabled?: boolean;
+  alerts?: Alert[];
+  alert_banner?: Alert | null;
+  state: "ok" | "no_metro" | "not_configured";
+  toggles: Toggles;
+  quiet_start: string;
+  quiet_end: string;
+  quiet_now: boolean;
+  screen_on: boolean;
+  walk: { minutes: number; margin: number; pace: Pace; total: number };
+  station?: string;
+  line?: Line;
+  direction?: string | null;
+  next_minutes?: number;
+  next_time?: string;
+  leave_in_minutes?: number | null;
+  following?: string[];
+  skipped?: string | null;
+  weather?:
+    | (WeatherPoint & {
+        day?: { min: number; max: number; weather_code: number; icon: string };
+        halves?: WeatherPoint[];
+        hourly?: WeatherPoint[];
+      })
+    | null;
+  demo: boolean;
+  device: { battery_level: number | null; wifi_ok: boolean | null; last_seen: string | null; online: boolean | null; paired: boolean };
+};
+
+export const PACE_KMH: Record<Pace, number> = { relaxed: 3.5, normal: 4.8, fast: 6 };
+export const PACE_LABEL: Record<Pace, string> = { relaxed: "Tranquille", normal: "Normale", fast: "Rapide" };
+
+export function walkMinutes(distanceM: number, pace: Pace) {
+  return Math.max(1, Math.ceil((distanceM * 1.3) / ((PACE_KMH[pace] * 1000) / 60)));
+}
+
+export async function api<T = any>(path: string, init?: RequestInit): Promise<T> {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 15000);
+  try {
+    const res = await fetch(`${BASE}${path}`, {
+      ...init,
+      signal: ctrl.signal,
+      headers: { "Content-Type": "application/json", ...(init?.headers || {}) },
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return (await res.json()) as T;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+// ---------- device id + local cache
+const ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+let deviceIdMem: string | null = null;
+
+export async function ensureDeviceId(): Promise<string> {
+  if (deviceIdMem) return deviceIdMem;
+  let id = await storage.getItem("device_id", "");
+  if (!id || typeof id !== "string") {
+    id = Array.from({ length: 6 }, () => ALPHABET[Math.floor(Math.random() * ALPHABET.length)]).join("");
+    await storage.setItem("device_id", id);
+  }
+  deviceIdMem = id;
+  return id;
+}
+
+async function cacheDevice(d: Device) {
+  await storage.setItem("device_cache", JSON.stringify(d));
+}
+
+async function loadCachedDevice(): Promise<Device | null> {
+  const s = await storage.getItem("device_cache", "");
+  if (!s || typeof s !== "string") return null;
+  try {
+    return JSON.parse(s) as Device;
+  } catch {
+    return null;
+  }
+}
+
+export function useDeviceId() {
+  return useQuery({ queryKey: ["deviceId"], queryFn: ensureDeviceId, staleTime: Infinity });
+}
+
+export async function fetchDevice(): Promise<Device> {
+  const id = await ensureDeviceId();
+  try {
+    const d = await api<Device>(`/devices/${id}`, { method: "POST" });
+    await cacheDevice(d);
+    return d;
+  } catch (e) {
+    const c = await loadCachedDevice();
+    if (c) return c;
+    throw e;
+  }
+}
+
+export function useDevice() {
+  return useQuery({ queryKey: ["device"], queryFn: fetchDevice, staleTime: 30000 });
+}
+
+export async function updateDevice(body: {
+  active_profile?: ProfileKey;
+  profile_key?: ProfileKey;
+  profile?: Partial<Profile>;
+  auto_switch?: boolean;
+  work_start?: string;
+  work_end?: string;
+  display_mode?: DisplayMode;
+  clock_style?: ClockStyle;
+  battery_display?: BatteryDisplay;
+  clock_options?: ClockOptions;
+  transport_dark?: boolean;
+  pause_minutes?: number; // 0 = reprendre
+  alarm?: Alarm;
+  alarms?: Alarm[];
+  screen_schedule?: ScreenSchedule;
+  message_text?: string; // "" = effacer
+  message_minutes?: number;
+  message_sender?: string;
+}) {
+  const id = await ensureDeviceId();
+  const d = await api<Device>(`/devices/${id}`, { method: "PUT", body: JSON.stringify(body) });
+  queryClient.setQueryData(["device"], d);
+  await cacheDevice(d);
+  return d;
+}
+
+// ---------- address (api-adresse.data.gouv.fr, no key)
+export type AddressResult = Address & { id: string; street: string };
+
+function toAddress(f: any): AddressResult {
+  const p = f.properties;
+  return {
+    id: p.id ?? `${f.geometry.coordinates.join(",")}`,
+    street: p.name,
+    label: p.name,
+    city: [p.postcode, p.city].filter(Boolean).join(" "),
+    lon: f.geometry.coordinates[0],
+    lat: f.geometry.coordinates[1],
+  };
+}
+
+export async function searchAddress(q: string): Promise<AddressResult[]> {
+  const res = await fetch(
+    `https://api-adresse.data.gouv.fr/search/?q=${encodeURIComponent(q)}&limit=5&autocomplete=1`,
+  );
+  if (!res.ok) throw new Error("search failed");
+  const j = await res.json();
+  return (j.features || []).map(toAddress);
+}
+
+export async function reverseAddress(lat: number, lon: number): Promise<AddressResult> {
+  try {
+    const res = await fetch(`https://api-adresse.data.gouv.fr/reverse/?lon=${lon}&lat=${lat}&limit=1`);
+    const j = await res.json();
+    if (j.features?.length) return { ...toAddress(j.features[0]), lat, lon };
+  } catch {}
+  return { id: "me", street: "Ma position", label: "Ma position", city: "", lat, lon };
+}
+
+export function weatherIcon(code?: number | null) {
+  if (code == null) return "sun" as const;
+  if (code === 0) return "sun" as const;
+  if (code <= 2) return "cloud-sun" as const;
+  if (code === 3) return "cloud" as const;
+  if (code === 45 || code === 48) return "cloud-fog" as const;
+  if ((code >= 71 && code <= 77) || code === 85 || code === 86) return "cloud-snow" as const;
+  if (code >= 95) return "cloud-lightning" as const;
+  return "cloud-rain" as const;
+}
+
+
+// ---------- partage avec la famille : plusieurs téléphones règlent le même objet
+export async function joinDevice(code: string, name: string): Promise<Device> {
+  const id = code.trim().toUpperCase();
+  if (!/^[A-Z0-9]{6}$/.test(id)) throw new Error("Code à 6 caractères");
+  const d = await api<Device>(`/devices/${id}/members`, { method: "POST", body: JSON.stringify({ name }) });
+  await storage.setItem("device_id", id);
+  deviceIdMem = id;
+  queryClient.setQueryData(["deviceId"], id);
+  queryClient.setQueryData(["device"], d);
+  await cacheDevice(d);
+  queryClient.invalidateQueries();
+  return d;
+}
+
+export async function addMember(name: string) {
+  const id = await ensureDeviceId();
+  const d = await api<Device>(`/devices/${id}/members`, { method: "POST", body: JSON.stringify({ name }) });
+  queryClient.setQueryData(["device"], d);
+  return d;
+}
+
+export async function removeMember(name: string) {
+  const id = await ensureDeviceId();
+  const d = await api<Device>(`/devices/${id}/members/${encodeURIComponent(name)}`, { method: "DELETE" });
+  queryClient.setQueryData(["device"], d);
+  return d;
+}
+
+export function alertLabels(a: Alert) {
+  return a.line_labels?.length ? a.line_labels.join(", ") : a.line_codes?.length ? `M${a.line_codes.join(", M")}` : "";
+}

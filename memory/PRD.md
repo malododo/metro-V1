@@ -1,0 +1,91 @@
+# Metro — PRD
+
+## Original problem statement
+Mobile app "Metro" (Expo + FastAPI + MongoDB): companion app for a wall-mounted ESP32 e-ink display that shows the next metro. The app sets what the display shows. The UI copies the attached Figma file (.fig, 20 screens, light and dark), with labels in French. Flow: Welcome → address (api-adresse.data.gouv.fr + location) → 3 nearest stations → direction → walking time (pace, margin) → dashboard (e-ink preview, toggles, quiet hours, device card) → Domicile/Travail switch, pull to refresh, error states. Data: PRIM IDFM (PRIM_API_KEY, demo fallback), Open-Meteo, refresh every 60 s. Device API: GET /api/display/{id}, POST /api/device/{id}/status. No accounts.
+
+## User choices
+- Has a PRIM key (saved as PRIM_API_KEY, real data live)
+- Domicile and Travail are two separately configured journeys
+- Theme follows the phone, with a manual Auto/Clair/Sombre choice in settings
+
+## Architecture
+- Backend: `server.py`. Handles devices, profiles and quiet hours. Pulls PRIM data (Navitia places_nearby, lines and routes; SIRI stop-monitoring for departures, with Navitia departures as a fallback) and Open-Meteo weather, with in-memory caches. Falls back to mock data when no key is set.
+- Frontend: expo-router screens `welcome`, `setup/{address,station,direction,walking}`, `dashboard` and `settings`. Uses the Inter font and Lucide icons. Theme tokens come from the Figma file.
+- Pairing code: 6 characters, generated on the phone and stored locally. Settings are kept in MongoDB and cached locally.
+
+## Implemented (2026-10-30)
+- All 20 Figma screens and states built in French
+- Real PRIM stations, directions and departures, plus real weather
+- ESP32 display and status endpoints; battery rounded to 20 % steps; screen turned off during quiet hours
+- Input checks: quiet hours must be HH:MM, invalid values return 422
+- Tested: 25 of 28 backend tests passed in the first run (the 3 failures are fixed), all frontend flows passed
+
+## Iteration 2 (2026-10-30)
+- ESP32 sketch at `/app/esp32/metro_display/metro_display.ino` (Waveshare 7.5" V2, GxEPD2 + U8g2 + ArduinoJson). Downloaded pre-filled from `GET /api/esp32/sketch/{code}`; button in Réglages.
+- Per-journey display options: clock time zone (12 cities), weather mode (now / day / morning+afternoon / hourly), 2 or 3 next departures. Shown in the preview and in the `/display` JSON.
+- Blue "Partir dans X min / Partez maintenant" banner from 2 min before; refresh every 20 s when close.
+- The e-ink preview now scales to any screen width.
+
+## Iteration 3 (2026-10-30)
+- E-ink screen is now a grid of 2×4 widgets (station, next metro, leave time, next departures 1-4, clock for any city, weather for home or any city with 4 modes, traffic info, free text). Editor at /screen-editor: tap a cell to add, select a widget to resize, move, delete or set it up.
+- World cities: ~43 preset cities plus a search over every city (Open-Meteo geocoding), each with its own weather.
+- Traffic alerts from PRIM line_reports (works and disruptions; elevator outages excluded; upcoming ones within 48 h). Shown in a dashboard card, the traffic widget, and an automatic banner on the e-ink when no traffic widget is placed (rows shrink to make room).
+- Share the preview as an image (react-native-view-shot + expo-sharing, native only).
+- ESP32: WiFiManager portal "Metro-Setup" (no Wi-Fi in code), pairing code editable in the portal, BOOT button resets Wi-Fi, widget rendering (widgets.h is inlined when downloaded).
+
+## Iteration 4 (2026-10-30)
+- Minimalist e-ink again: no separator lines between widgets, more breathing room (app preview + ESP32).
+- Editor: long-press and drag to move a widget; tap to edit; one-tap presets (Minimal, Classique, Info trafic, Voyage · 3 villes, Week-end).
+- Separate weekend layout (widgets_weekend + weekend_enabled), used automatically on Saturday and Sunday.
+- Phone banner for each new traffic alert, which can be dismissed (remembered locally).
+
+## Iteration 5 (2026-10-30)
+- E-ink redesigned to the original minimalist hierarchy: header (line + station + direction), a large "hero" block for the next metro (minutes, time, leave, then next departures), and a quiet footer line (clock | weather) under a single thin separator. Rows are 25/30/30/15 %. Same in the app preview (EinkWidget.tsx) and on the ESP32 (widgets_minimal.h).
+- Gentle night mode (night_mode, on by default): during quiet hours, a big clock, the date and tomorrow's weather.
+- Layout sharing: POST /api/layouts → 6-character code; GET /api/layouts/{code}; Partager/Importer in the editor; deep link /import?code=.
+- Automatic Domicile/Travail switch (auto_switch, work_start, work_end) on working days, used by /display.
+- French public holidays (including Easter-based dates) count as weekend days for the weekend layout and the auto switch.
+
+## Iteration 6 (2026-11-02)
+- **RER and Paris buses**: `GET /api/stations/nearby?mode=metro|rer|bus` (PRIM physical modes in `backend/transit.py` → `MODE_META`; if the RER id is not recognised the search falls back to lines A–E). `Line.mode` drives the badge shape: round (metro), rounded square (RER), wide rounded rectangle (bus). Demo data for RER and buses when no PRIM key is set.
+- **Several stops on one screen**: `Profile.extras` (up to 3 `ExtraStop`: station, line, direction, own walking time). Dashboard → "Transports affichés" → "Ajouter un RER ou un bus" (same setup flow, tabs Métro / RER / Bus, no walking step). New widget `transit` (1–3 rows, only widget allowed 3 rows tall) and a default layout "Transports" when extras exist. `view.transit` lists every stop with minutes, leave-in and following times. The `next` widget now carries `mode` ("Prochain RER", "Prochain bus").
+- **Clock mode**: `Device.display_mode` = `transport` | `clock`. Dashboard → "Affichage", or the physical button on the object (`POST /api/device/{code}/mode`). In clock mode `/display` skips PRIM and weather (lean payload) and the object keeps time itself; quiet hours do not blank it (only the "Écran" switch does).
+- **Alarm** (`Device.alarm`: enabled, time, days, snooze_minutes), independent from pause (quiet hours / screen off). Stored in the object's memory, so it rings without Wi-Fi. Short press = snooze, long press = stop. Next ring is shown in the app (`alarm.next`, `next_in_minutes`).
+- **ESP32 firmware** split in four files inlined on download: `metro_display.ino`, `logic.h` (pure logic, unit-tested on a PC; was `alarm_logic.h`), `widgets_minimal.h` (screens), `clock_alarm.h` (clock, alarm, button, buzzer). Pins for FireBeetle ESP32 / FireBeetle 2 ESP32-E (`BOARD`), button on D4, passive buzzer on MISO, battery voltage on A0 (omitted when not readable → `battery_level` is optional). No more Wi-Fi portal when a network is already saved (it would block the alarm). Clock refreshes on the minute; in clock mode the Wi-Fi is used every 15 min only.
+- Design: lighter traffic alert (small triangle instead of a black bar), transit board without separators, large thin 7-segment clock.
+- Removed the unused `widgets.h`.
+- Tests: `backend/tests/test_transit_unit.py` (offline), `backend/tests/test_transit_modes_alarm.py` (API).
+
+## Iteration 7 (2026-11-02)
+- **Choose which stops appear on the screen**: `Profile.main_visible`, `ExtraStop.visible`, `Profile.stop_order` (["main", "x1", …], cleaned on save; "main" is a reserved id). `view.transit` is returned in that order with `visible`; the `transit` widget only shows visible stops (never empty: the first one is kept). Default layout = transit board as soon as 2+ stops are visible. App: "Transports affichés" card with a visibility switch, up/down arrows and live minutes for each stop (`StopsCard.tsx`).
+- **Three clock screens**: `Device.clock_style` = `digital` | `analog` | `alarm` (clock + alarm + today's weather). The physical button cycles Transports → digital → analog → alarm (`next_screen()` in `transit.py`, `nextScreen()` in `logic.h`, same order); long press returns to Transports. App: "Écran de l'objet" picker with live thumbnails (`ScreenPicker.tsx`, `EinkClock.tsx`), also used in the preview.
+- **Battery**: `battery_view()` (0–5 bars, low ≤ 20 %), `Device.battery_display` = `always` | `low` | `never`. The object draws an icon + percentage in the top-right corner (from its own reading, Li-Po curve `liPoPercent()`), "Batterie faible" when low; the app shows the percentage, a low-battery banner and the setting. Automatic low-power mode on the object under 15 % (Transports refresh every 3 min).
+- **Quick pause**: `DeviceUpdate.pause_minutes` (0 = resume) → `Device.paused_until`; `view.pause_minutes_left`. Screen off until then (alarm still rings). App: chips 30 min / 1 h / 3 h / Reprendre.
+- **Gentle alarm**: `Alarm.gentle` (default true): 1 soft beep, then 2, 3 louder every 20 s, then the full pattern (`alarmTone()` in `logic.h`, buzzer volume through PWM duty).
+- **Optimisation**: `POST /api/device/{code}/sync` = status + button change + display payload in one request (the object made 3 before; `/status`, `/mode`, `/display` are kept). `build_view` runs departures, extra stops, weather and alerts in parallel (`asyncio.gather`). The object's redraw signature now ignores volatile fields (server epoch, alarm countdown), so the e-ink is not refreshed when nothing visible changed; no more NTP request (time comes from the server); the old single-screen layout code was removed from the firmware.
+- Tests: `backend/tests/test_transit_unit.py` (27 offline tests), `backend/tests/test_iter7_screens_battery.py` (API), `esp32/host_tests/test_logic.cpp`.
+
+## Iteration 8 (2026-11-02)
+- **Widgets per stop**: `station`, `next`, `leave`, `following` accept `settings.stop` ("main" or an extra stop id), so the screen can show e.g. "next RER A" next to "next bus 69" without the full transit board. Unknown stop → falls back to the main trip. `next` data now carries `line` (the object draws the badge in half-width blocks). Editor: "Transport" row. The widget editor itself was never removed; it is now reachable from "Écran de l'objet → Choisir les widgets".
+- **Traffic alerts for every displayed line** (`lines_alerts(shown_lines(p))`, in parallel) with readable labels `line_labels` ("RER A", "Bus 69", "M14").
+- **Alarm earlier when traffic is disrupted**: `Alarm.traffic_advance` (0–60 min). `disruption_reason()` (current disruptions only, not upcoming works) → `alarm_view()` adds `adjusted` {time, ring, day, minute, reason} when the ring is within 12 h. Checked at night too (clock mode, only when such an alarm is due). Object: `AlarmCfg.adjDay/adjMin`, rings once at the earlier time, shows the reason.
+- **Several alarms**: `Device.alarms` (max 4, unique ids, label); `alarm` kept as a mirror of the first one and migrated automatically (model_validator before). Object keeps up to 4 in flash (`a{i}_…` keys, old `al_…` keys migrated).
+- **Screen by time of day**: `Device.screen_schedule` {enabled, start, end, days}; `effective_screen()`; manual change (app or button) wins until the next boundary (`screen_override_until`). Payload `next_switch` (epoch): the object syncs exactly then.
+- **Vélib'**: GBFS open data (`VELIB_GBFS_BASE`, default smovengo.cloud URL, not verified from the dev environment), `GET /api/velib/nearby`, widget `velib` (mechanical / e-bikes / docks), demo fallback.
+- **Message from the phone**: `message_text` / `message_minutes` / `message_sender` → `Device.message`; black pill on clocks, bottom banner on Transports (replaces the traffic banner while active).
+- **Battery autonomy**: `Device.battery_log` (raw %, at most every 30 min, 400 points, hidden from the API) → `battery_estimate()` (linear regression on the current discharge, needs ≥ 6 h and ≥ 3 points; detects charging). Shown in the device card ("≈ 9 j d'autonomie").
+- **Family sharing**: `Device.members`, `POST/DELETE /api/devices/{code}/members`; app Settings → invite (share sheet) / join with a code (switches the phone to that object).
+- UI: transport list gets a "Modifier" mode (arrows, switches, delete only while editing), new cards `DashboardCards.tsx` (alarms, schedule, message).
+- Tests: `test_transit_unit.py` (40), `test_iter8_widgets_alarms_family.py` (API), `esp32/host_tests/test_logic.cpp` (multi-alarm, earlier alarm).
+
+## Iteration 9 (2026-11-02) — minimal redesign, two modes
+- **Two modes only**: `Transport` and `Horloge`. Button short press toggles them (`next_screen()` / `nextScreen()`), long press in clock mode cycles the dial (`next_clock_style()` / `nextClockStyle()`: digital → analog → words → alarm).
+- **Transport mode: 1, 2 or 3 transports** — `Profile.transport_count` (1–3; new devices default to 1, `None` = legacy per-stop visibility). The first N stops of `stop_order` are shown (`shown_count()`), each count with its own layout on the object (`drawTransitOne` hero minutes, `drawTransitTwo` two columns, 3 = rows) and in the app preview (`TransitBoard`). `Device.transport_dark` (white on black).
+- **Clock mode customisation**: new `words` dial (French time in words rounded to 5 min, `frenchTime()` in `logic.h` and `EinkClock.tsx`); `Device.clock_options` {dark, show_date, show_weather, show_alarm, ticks all|hours|none, digits segments|thin}; payload `clock_options` + `dark` (per mode). Firmware draws with `INK`/`PAPER` colours swapped by `setColors()`.
+- **Minimal screens**: battery icon only (text only when ≤ 20 %), no footer separator, discreet message line, larger type.
+- **App**: dashboard rebuilt around a `ModeSwitch` (Transport / Horloge). Transport: "Que montrer à l'écran ?" tiles Un seul / Deux / Trois / **Sur mesure** (= widget editor, active when `profile.widgets` is set; picking 1–3 resets widgets after a confirming second tap), list "Sur l'écran / En réserve" (reorder to choose), fond noir, walking / next departures / footer toggles, link to the widget editor ("Composer avec des widgets", kept). Horloge: 4 dial thumbnails rendered live + options (`ModePanels.tsx`). `ScreenPicker.tsx` and `SCREENS` removed. Preview inverts colours via `EinkInvert` context.
+- Tests: `test_transit_unit.py` (41), `test_iter9_modes.py` (API), `esp32/host_tests/test_logic.cpp` (two modes, French time).
+
+## Backlog
+- P1: Test the firmware on the real board (it was compiled and run on a PC against simulated libraries and real server payloads only)
+- P2: Departure alert on the phone; Transilien and tram; optional DS3231 clock module for an accurate alarm without any Wi-Fi for days

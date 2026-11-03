@@ -1,0 +1,45 @@
+{
+  "summary": "Iteration 2: e-ink customization (timezone/weather_mode/departures_count), display payload, ESP32 sketch download, 'Partez' banner, and settings sketch button. Backend: 57/57 pytest passed (new file test_eink_customization.py + iteration_1 regression). Frontend (375x667 & 390x844): the timezone sheet (all 12 cities), weather-mode sheet (now/day/halves/hourly), departure pills 2/3, preview updates (city label, weather chunks, up to 3 'Puis' times), changes kept after reload, leave-now-banner ('Partez dans 1 min' and 'Partez maintenant' both seen with real PRIM data, hidden when walking is off), and the settings download-esp32-sketch-button (opens a new page) all work. Main issue: the e-ink preview overflows at 375px width. The 'Puis' line is cut off by the separator. In hourly mode with a non-Paris city, the clock+city wraps onto 2 lines, overlaps the 'Puis' line, and the 4th hourly chunk is cut off. No deprecated Expo packages detected.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "GET /api/dashboard/{id}, /api/display/{id}", "issue": "Hourly weather labels ('22h','23h','0h') are always in Paris hours, but the clock shows the chosen timezone (e.g. Hong Kong 5:36 next to '22h 23h 0h 1h'). This is confusing on the e-ink. Either label the hours in the chosen timezone or state clearly that the weather is for Paris."},
+      {"endpoint": "GET /api/dashboard/{id} weather.halves", "issue": "halves always returns today's 09:00/15:00, even late in the evening (tested at 22:35 → past values). Consider showing tomorrow's morning/afternoon after ~15h/18h."},
+      {"endpoint": "GET /api/dashboard/{id}", "issue": "time format is H:MM with no leading zero ('5:34'). This works, but clients and tests must not assume HH:MM."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "EinkPreview (375px width)", "issue": "The guidance block is 94px tall but its content is 103px (big 56 + leave 25 + Puis 22). With walking on and following shown, the 'Puis …' line is cut off by the separator. It is fine at 390px. Reference: /app/frontend/src/components/EinkPreview.tsx:150-156", "testID": "eink-following", "priority": "HIGH"},
+      {"component": "EinkPreview footer – hourly + non-Paris city", "issue": "The clock Text ('5:36 Hong Kong') wraps onto 2 lines (34px tall in a 24px footer) and overlaps the 'Puis' line. The weather row scrollWidth is 239 but its width is 210, so the 4th hourly chunk ('1h 9°') is cut off at the right edge. Suggestions: numberOfLines={1} on the clock, flexShrink, show 3 chunks on narrow screens, or a smaller font. Reference: EinkPreview.tsx:82-87,134", "testID": "eink-clock / eink-weather", "priority": "HIGH"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Dashboard – Options d’affichage", "issues": ["departures-count-2/3 pills are 44x36. Their height is below the 44pt minimum touch target.", "Banner wording 'Partez dans 1 min' and e-ink wording 'Partir dans 1 min' differ. Pick one."]},
+      {"screen": "Dashboard (reload)", "issues": ["Before device data loads, the dashboard briefly shows every toggle OFF and the preview as '— min' / station '—'. Consider a skeleton or loading state instead."]}
+    ],
+    "react_native_issues": []
+  },
+  "test_report_links": ["/app/backend/tests/test_eink_customization.py", "/app/backend/tests/test_metro_api.py", "/app/backend/tests/seed_ui_device.py", "/app/test_reports/pytest/pytest_results_iter2.xml"],
+  "action_items": [
+    "Fix the EinkPreview overflow at 375px: give the guidance block enough height (or reduce the big/leave font/lineHeight), and keep the footer clock on one line (numberOfLines=1 + flexShrink). Limit or shrink the hourly chunks so all 4 fit (EinkPreview.tsx).",
+    "Hourly weather labels: use the selected timezone's hours, or keep Paris hours but say so on screen.",
+    "Optional: after mid-afternoon, show tomorrow's morning/afternoon in halves mode.",
+    "Optional: patchProfile in dashboard.tsx has try/finally with no catch. A failed PUT leaves the optimistic value in place and causes an unhandled rejection. Add a rollback and an error toast.",
+    "Optional: departures-count pills: raise the height to 44."
+  ],
+  "critical_code_review_comments": [
+    "server.py: validation is correct. Invalid timezone, weather_mode and departures_count values (null, 1, 4, 2.5, 'abc', true, 'Europe/Berlin') all return 422, and invalid updates are not saved. '3' as a string is coerced to 3 (lax mode, acceptable).",
+    "esp32_sketch: Content-Disposition attachment is set, PAIRING_CODE is replaced (uppercased even when a lowercase code is requested), API_BASE = public https URL + /api, and an unknown code returns 404. HEAD is not supported (405 JSON). That's fine for browsers.",
+    "metro_display.ino: in updateOnce, the 'nothing changed' check compares the whole JSON, which includes 'time' (changes every minute), so the check never skips a refresh. Harmless but pointless. On the real 800px panel, hourly mode with 4 chunks plus 'Los Angeles' next to the clock may be tight; check on hardware.",
+    "Backend log has old 500s (PUT /devices/TTZMM5, GET /dashboard/TDD124, pydantic literal_error) from before the 422 handling was added. They do not reproduce now.",
+    "The uvicorn WatchFiles reloader watches /app/backend/tests, so editing test files restarts the backend (a 502 was seen once during testing)."
+  ],
+  "updated_files": ["/app/backend/tests/test_eink_customization.py (new)", "/app/backend/tests/seed_ui_device.py (new helper)"],
+  "success_rate": {"backend": "100% (57/57)", "frontend": "~85% (all flows work; 2 visual overflow bugs in the e-ink preview at 375px)"},
+  "seed_data_creation": "Created test devices: TUIQA2 (Les Halles line 4, both directions, walk 3 + 1 margin, Paris/now/2 restored), plus random T***** devices from pytest. ABC123 was not modified.",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "For UI tests, set localStorage device_id = JSON.stringify('TUIQA2') before opening /dashboard; run 'python backend/tests/seed_ui_device.py TUIQA2' to reset it. Les Halles line 4 with walk_total 4 often triggers leave_in ≤ 2 → banner. The backend formats times as H:MM. Run pytest with the default pytest.ini (xdist -n is configured).",
+  "rca_of_issue": "Preview overflow: the frame uses aspectRatio 800/480, so at 327px inner width it is 196px tall. Fixed sections (padding 32 + route 24 + direction 19 + separator 1 + footer 24) leave about 94px for guidance, but big(56) + leave(25) + then(22) = 103px. In hourly mode, the footer row has clock+city plus 4 chunks that don't fit in 293px, so the clock Text wraps."
+}

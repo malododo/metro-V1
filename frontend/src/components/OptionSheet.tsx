@@ -1,0 +1,66 @@
+import Lucide from "@react-native-vector-icons/lucide";
+import { Modal, Pressable, ScrollView, Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+
+import { fonts, makeStyles, useTheme } from "@/src/theme";
+
+export function OptionSheet<T extends string>({
+  visible,
+  title,
+  options,
+  value,
+  onClose,
+  onSelect,
+  testID,
+}: {
+  visible: boolean;
+  title: string;
+  options: { value: T; label: string }[];
+  value: T;
+  onClose: () => void;
+  onSelect: (v: T) => void;
+  testID: string;
+}) {
+  const s = useStyles();
+  const { colors } = useTheme();
+  const insets = useSafeAreaInsets();
+  return (
+    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+      <Pressable style={s.backdrop} onPress={onClose} testID={`${testID}-backdrop`}>
+        <Pressable style={[s.sheet, { paddingBottom: insets.bottom + 16 }]} testID={testID}>
+          <View style={s.grabber} />
+          <Text style={s.title}>{title}</Text>
+          <ScrollView style={{ maxHeight: 420 }} showsVerticalScrollIndicator={false}>
+            <View style={s.card}>
+              {options.map((o, i) => {
+                const active = o.value === value;
+                return (
+                  <Pressable
+                    key={o.value}
+                    testID={`${testID}-option-${o.value}`}
+                    onPress={() => onSelect(o.value)}
+                    style={[s.row, i < options.length - 1 && s.divider]}
+                  >
+                    <Text style={[s.label, active && { fontFamily: fonts.semibold }]}>{o.label}</Text>
+                    {active ? <Lucide name="check" size={18} color={colors.brandPrimary} /> : null}
+                  </Pressable>
+                );
+              })}
+            </View>
+          </ScrollView>
+        </Pressable>
+      </Pressable>
+    </Modal>
+  );
+}
+
+const useStyles = makeStyles((c) => ({
+  backdrop: { flex: 1, backgroundColor: c.backdrop, justifyContent: "flex-end" },
+  sheet: { backgroundColor: c.surface, borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingHorizontal: 24, paddingTop: 12, gap: 16 },
+  grabber: { alignSelf: "center", width: 36, height: 5, borderRadius: 100, backgroundColor: c.border },
+  title: { fontFamily: fonts.bold, fontSize: 24, letterSpacing: -0.6, color: c.onSurface },
+  card: { borderRadius: 20, backgroundColor: c.surfaceSecondary, overflow: "hidden" },
+  row: { minHeight: 52, paddingHorizontal: 16, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  divider: { borderBottomWidth: 1, borderBottomColor: c.divider },
+  label: { fontFamily: fonts.regular, fontSize: 17, color: c.onSurface },
+}));

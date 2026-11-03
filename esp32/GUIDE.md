@@ -1,0 +1,112 @@
+# Metro — guide de montage de l'objet (FireBeetle ESP32 + écran e-ink 7,5")
+
+## 1. Câblage
+
+Les noms ci-dessous sont ceux **écrits sur la carte FireBeetle**.
+
+| Écran e-Paper (connecteur 8 broches) | FireBeetle |
+|---|---|
+| VCC | 3V3 |
+| GND | GND |
+| DIN | MOSI |
+| CLK | SCK |
+| CS | D7 |
+| DC | D2 |
+| RST | D3 |
+| BUSY | A1 |
+
+| Option | Branchement |
+|---|---|
+| Bouton (change l'affichage, répète / arrête le réveil) | entre **D4** et **GND** (certaines FireBeetle, comme la 2 ESP32-E, ont déjà un bouton sur D4) |
+| Buzzer **passif** (sonnerie du réveil) | broche + sur **MISO**, broche − sur **GND** |
+| Batterie Li-Po | sur le connecteur JST de la carte. **Vérifiez la polarité +/− avant de brancher** : elle varie d'un fabricant à l'autre. |
+
+Sans bouton, l'affichage se change depuis l'appli. Sans buzzer, le réveil s'affiche mais ne sonne pas.
+
+> BUSY est branché sur A1 (GPIO 39). Si votre carte n'a pas cette broche, utilisez une autre entrée libre et changez `EPD_BUSY`.
+>
+> Si votre carte n'est pas une FireBeetle, changez `#define BOARD` en haut de `metro_display.ino`
+> (`BOARD_WAVESHARE_DRIVER` ou `BOARD_GENERIC`) et adaptez les numéros de broches de cette section.
+
+## 2. Installation
+
+1. Arduino IDE → gestionnaire de cartes : installer **esp32** (Espressif). Carte : « FireBeetle-ESP32 » (ou « ESP32 Dev Module »).
+2. Gestionnaire de bibliothèques : **GxEPD2**, **U8g2_for_Adafruit_GFX** (installe Adafruit GFX), **ArduinoJson** (version 7), **WiFiManager** (tzapu).
+3. Dans l'appli : Réglages → « Code ESP32 prêt à flasher » (il contient déjà votre code d'appairage). Ouvrez-le, téléversez-le.
+4. Au premier démarrage, rejoignez le réseau Wi-Fi **Metro-Setup** avec votre téléphone et choisissez votre Wi-Fi.
+   Pour changer de Wi-Fi plus tard : maintenez le bouton BOOT de la carte 3 s en la branchant.
+
+## 3. Utilisation
+
+**Deux modes** (choisis dans l'appli, ou avec le bouton de l'objet) :
+
+**Transport** — vos métros, RER et bus, dans votre ordre. Vous choisissez dans l'appli combien en afficher :
+
+| Nombre | Mise en page |
+|---|---|
+| 1 (par défaut) | Très grandes minutes au centre, la station et la direction en haut, « Partir dans… » et les passages suivants à droite |
+| 2 | Deux colonnes côte à côte, une par transport |
+| 3 | Trois lignes, une par transport |
+
+En bas : l'heure et la météo (désactivables). Option **fond noir**.
+
+4e choix, **Sur mesure** : vous placez vous-même les widgets (prochain RER, bus, Vélib', météo, heure, départs…) avec l'éditeur de l'appli.
+
+**Horloge** — 4 cadrans au choix :
+
+| Cadran | Ce qu'il affiche |
+|---|---|
+| Numérique | L'heure en grands chiffres (épais ou fins) |
+| Aiguilles | Un cadran (toutes les graduations, les heures seulement ou aucune) |
+| En lettres | « il est / sept heures / et quart », arrondi aux 5 minutes |
+| Chevet | L'heure, le prochain réveil et la météo du jour |
+
+Options de l'horloge : **fond noir**, **date**, **météo**, **prochain réveil**.
+
+- **Bouton, appui court** : Transport ⇄ Horloge. L'appli suit.
+- **Bouton, appui long** (en mode Horloge) : cadran suivant (Numérique → Aiguilles → En lettres → Chevet).
+- **Réveil qui sonne** : appui court = répéter (durée réglable), appui long = arrêter. Sans appui, il s'arrête seul après 2 min.
+- **Réveil progressif** (activé par défaut) : un bip doux, puis 2, puis 3 bips plus forts toutes les 20 s, puis la sonnerie complète.
+- Le réveil est enregistré dans l'objet : il sonne même sans Wi-Fi, et pendant une pause ou les heures calmes.
+- **Jusqu'à 4 réveils** (semaine, week-end…), chacun avec ses jours, sa répétition et son réveil progressif.
+- **Réveil plus tôt si le trafic est perturbé** (option par réveil : 10, 15, 20 ou 30 min). Si une de vos lignes affichées
+  est perturbée dans les 12 h avant la sonnerie, l'objet sonne plus tôt et écrit pourquoi (« Plus tôt : Trafic perturbé · RER A »).
+  Il faut que l'objet ait pu se connecter au moins une fois dans la nuit (toutes les 15 min en mode horloge).
+- **Écran selon l'heure** : par exemple Transports de 7 h à 9 h en semaine, votre horloge le reste du temps. Un appui sur
+  le bouton reste prioritaire jusqu'au prochain changement prévu.
+- **Message** envoyé depuis l'appli : une ligne discrète avec une enveloppe (pastille en haut des horloges).
+- **Widgets** (pour aller plus loin, « Composer avec des widgets » dans l'appli) : sur l'écran Transport, chaque widget « Prochain départ », « Station », « Partir dans » ou « Départs suivants »
+  peut suivre le métro, le RER ou le bus de votre choix. Nouveau widget **Vélib'** (vélos, vélos électriques, places libres).
+- **Pause** (dans l'appli : 30 min, 1 h, 3 h) : l'écran se met en veille puis reprend tout seul.
+- **Batterie** : une petite icône discrète en haut à droite ; le texte « Batterie faible · 12 % » n'apparaît que sous 20 %.
+  Dans l'appli, « Batterie sur l'écran » : toujours, seulement si faible, ou jamais.
+
+## 4. Vélib'
+
+Les disponibilités viennent de l'open data Vélib' Métropole (format GBFS, sans clé). L'adresse utilisée par le serveur est
+`https://velib-metropole-opendata.smovengo.cloud/opendata/Velib_Metropole` : je n'ai pas pu la vérifier d'ici. Si elle ne
+répond pas, le serveur affiche des données de démonstration (marquées « démo » dans l'appli) ; corrigez-la alors avec la
+variable d'environnement `VELIB_GBFS_BASE` du serveur.
+
+## 5. Sur batterie
+
+- Les horloges n'utilisent le Wi-Fi que toutes les 15 min. Elles consomment bien moins que l'écran Transports.
+- À chaque mise à jour, l'objet ne fait plus qu'**une seule requête** au serveur (au lieu de trois), et ne redessine l'écran
+  que si quelque chose a vraiment changé.
+- **Mode économie automatique** : sous 15 % de batterie, l'écran Transports se met à jour toutes les 3 min au lieu de chaque minute
+  (`LOW_POWER_LEVEL`, `LOW_POWER_REFRESH`).
+- Pour aller plus loin, passez `USE_DEEP_SLEEP` à `true` dans `metro_display.ino` : la carte dort entre deux mises à jour et le
+  bouton la réveille. L'écran est alors rafraîchi entièrement à chaque réveil ; Waveshare conseille de ne pas descendre sous
+  ~3 minutes entre deux rafraîchissements complets (`REFRESH_SECONDS` à 180).
+
+Le pourcentage est estimé depuis la tension de la batterie (courbe Li-Po approchée) : il peut varier de quelques points.
+Sans Wi-Fi pendant plusieurs jours, l'heure interne peut dériver de quelques minutes par nuit en veille profonde.
+Avec le Wi-Fi, elle est recalée à chaque synchronisation.
+
+## 6. Ce qui a été vérifié
+
+Le programme a été compilé et exécuté **sur un ordinateur** avec des bibliothèques simulées et de vraies réponses du serveur :
+le mode Transport à 1, 2 et 3 transports, les 4 cadrans et leurs options, le fond noir, la batterie, le bouton, la sonnerie progressive, la répétition, plusieurs réveils, le réveil avancé,
+l'écran selon l'heure, le message, le widget Vélib', la pause, la veille, le mode hors ligne.
+Il n'a pas encore tourné sur votre carte réelle. Si Arduino signale une erreur de compilation ou si un branchement ne donne
+rien, envoyez-moi le message exact.
