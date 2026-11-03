@@ -25,7 +25,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Installer
-        run: pip install -r backend/requirements.txt pytest requests
+        run: pip install -r backend/requirements.txt pytest pytest-xdist requests
       - name: Tests de calcul
         working-directory: backend
         run: python -m pytest -q tests/test_transit_unit.py

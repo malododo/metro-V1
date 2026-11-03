@@ -85,7 +85,7 @@ const Rule = (c: Ctx, y: number) => <View key={key()} style={{ position: "absolu
 const ICON: Record<string, any> = { sun: "sun", "cloud-sun": "cloud-sun", cloud: "cloud", fog: "cloud-fog", rain: "cloud-rain", snow: "cloud-snow", storm: "cloud-lightning" };
 const Icon = (c: Ctx, name: string, x: number, y: number, k = 1) => (
   <View key={key()} style={{ position: "absolute", left: x, top: y }}>
-    <Lucide name={ICON[name] ?? "sun"} size={30 * k} color={c.ink} strokeWidth={k > 1 ? 2.2 : 2.5} />
+    <Lucide name={ICON[name] ?? "sun"} size={30 * k} color={c.ink} />
   </View>
 );
 

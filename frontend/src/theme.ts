@@ -1,7 +1,7 @@
 // Design tokens extracted from the Metro Figma file (light + dark).
 // A plain key is a background; its `on` partner is the text/icon color on it.
 import { createContext, useContext, useMemo, useSyncExternalStore } from "react";
-import { StyleSheet, useColorScheme } from "react-native";
+import { ImageStyle, StyleSheet, TextStyle, useColorScheme, ViewStyle } from "react-native";
 
 import { storage } from "@/src/utils/storage";
 
@@ -116,7 +116,7 @@ export function setThemePreference(p: ThemePreference) {
 }
 
 export async function loadThemePreference() {
-  const p = await storage.getItem(PREF_KEY, "auto");
+  const p = (await storage.getItem(PREF_KEY, "auto")) as string | null;
   if (p === "light" || p === "dark" || p === "auto") {
     preference = p;
     listeners.forEach((l) => l());
@@ -142,9 +142,8 @@ export function useTheme(): { scheme: ColorScheme; colors: ThemeColors } {
   return { scheme, colors: (invert ? inverted : themes)[scheme] };
 }
 
-export function makeStyles<T extends StyleSheet.NamedStyles<T> | StyleSheet.NamedStyles<any>>(
-  factory: (colors: ThemeColors) => T & StyleSheet.NamedStyles<any>,
-): () => T {
+// (React Native 0.88 n'exporte plus StyleSheet.NamedStyles)
+export function makeStyles<T extends Record<string, ViewStyle | TextStyle | ImageStyle>>(factory: (colors: ThemeColors) => T): () => T {
   return function useStyles(): T {
     const { colors } = useTheme();
     return useMemo(() => StyleSheet.create(factory(colors)), [colors]);
