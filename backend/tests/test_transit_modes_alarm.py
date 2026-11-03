@@ -162,8 +162,7 @@ def test_rer_as_main_line(s):
     assert s.put(f"{API}/devices/{did}", json={"profile_key": "home", "profile": prof}).status_code == 200
     v = s.get(f"{API}/dashboard/{did}", params={"profile": "home"}).json()
     assert v["line"]["mode"] == "rer" and v["state"] == "ok"
-    nxt = next(w for w in v["widgets"] if w["type"] == "next")
-    assert nxt["data"]["mode"] == "rer"
+    assert v["widgets"][0]["type"] in ("transit", "next")  # écran par défaut : « Mes transports »
 
 
 # ------------------------------------------------------------------ réveil + mode d'affichage

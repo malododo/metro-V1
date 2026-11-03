@@ -37,11 +37,13 @@ jobs:
         run: |
           nohup python -m uvicorn server:app --port 8001 > server.log 2>&1 &
           for i in $(seq 1 30); do curl -fs http://localhost:8001/health && break; sleep 1; done
+          EXPO_BACKEND_URL=http://localhost:8001 python tests/seed_ui_device.py ABC123  # appareil de référence des tests
       - name: Tests de l'API (informatif)
         continue-on-error: true
         working-directory: backend
         env:
           EXPO_BACKEND_URL: http://localhost:8001
+          EXPO_PUBLIC_BACKEND_URL: http://localhost:8001
         run: python -m pytest -q tests --ignore=tests/test_transit_unit.py --ignore=tests/seed_ui_device.py
       - name: Journal du serveur
         if: always()

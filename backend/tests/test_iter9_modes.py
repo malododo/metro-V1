@@ -59,7 +59,7 @@ def test_clock_options_and_words_style(s, dev):
          "digits": "thin", "leading_zero": False}
     assert s.put(f"{API}/devices/{dev}", json={"display_mode": "clock", "clock_style": "words", "clock_options": o}).status_code == 200
     d = s.get(f"{API}/display/{dev}").json()
-    assert d["clock_style"] == "words" and d["clock_options"] == o and d["dark"] is True
+    assert d["clock_style"] == "words" and {k: d["clock_options"][k] for k in o} == o and d["dark"] is True
     assert s.put(f"{API}/devices/{dev}", json={"clock_options": {**o, "ticks": "x"}}).status_code == 422
     s.put(f"{API}/devices/{dev}", json={"display_mode": "transport"})
 
@@ -81,6 +81,6 @@ def test_new_clock_styles(s, dev, style):
 def test_screen_corners_and_refresh(s, dev):
     assert s.put(f"{API}/devices/{dev}", json={"screen_corners": "round", "refresh_minutes": 5}).status_code == 200
     d = s.get(f"{API}/display/{dev}").json()
-    assert d["screen"] == {"corners": 44, "refresh": 300}
+    assert d["screen"] == {"corners": 44, "refresh": 300, "clean": 60}
     assert s.put(f"{API}/devices/{dev}", json={"refresh_minutes": 3}).status_code == 422
     s.put(f"{API}/devices/{dev}", json={"screen_corners": "soft", "refresh_minutes": 1})

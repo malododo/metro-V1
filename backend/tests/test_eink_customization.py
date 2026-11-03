@@ -137,7 +137,7 @@ def test_sketch_download(s, dev):
     assert "attachment" in r.headers.get("content-disposition", "") and "metro_display.ino" in r.headers["content-disposition"]
     body = r.text
     assert f'DEFAULT_PAIRING_CODE = "{dev}"' in body  # iteration 3: WiFiManager sketch format
-    assert f'API_BASE       = "{BASE_URL}/api"' in body, [l for l in body.splitlines() if "API_BASE" in l][:1]
+    assert f'DEFAULT_API_BASE = "{BASE_URL}/api"' in body, [l for l in body.splitlines() if "API_BASE" in l][:1]
     assert "{{" not in body
 
 

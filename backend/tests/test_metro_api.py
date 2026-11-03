@@ -97,6 +97,8 @@ class TestDevices:
 # Stations
 class TestStations:
     def test_nearby_real(self, nearby):
+        if nearby["demo"]:
+            pytest.skip("sans clé PRIM : données de démonstration")
         assert nearby["demo"] is False
         assert len(nearby["stations"]) == 3
         for st in nearby["stations"]:
@@ -113,6 +115,8 @@ class TestStations:
         r = s.get(f"{API}/stations/directions", params={"station_id": st["id"], "line_id": st["lines"][0]["id"]}, timeout=30)
         assert r.status_code == 200
         j = r.json()
+        if j["demo"]:
+            pytest.skip("sans clé PRIM : données de démonstration")
         assert j["demo"] is False and isinstance(j["directions"], list) and len(j["directions"]) >= 1
         print("directions", st["name"], st["lines"][0]["code"], j["directions"])
 
@@ -129,6 +133,8 @@ class TestDashboard:
     def test_configured_dashboard(self, s, configured_dev):
         j = s.get(f"{API}/dashboard/{configured_dev}?profile=home", timeout=30).json()
         print("dashboard:", {k: j.get(k) for k in ("state", "next_minutes", "leave_in_minutes", "following", "skipped", "weather", "quiet_now", "screen_on", "demo")})
+        if j.get("demo"):
+            pytest.skip("sans clé PRIM : données de démonstration")
         assert j["configured"] is True and j["demo"] is False
         assert j["state"] in ("ok", "no_metro")
         if j["state"] == "ok":

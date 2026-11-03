@@ -502,7 +502,7 @@ let deviceIdMem: string | null = null;
 export async function ensureDeviceId(): Promise<string> {
   if (deviceIdMem) return deviceIdMem;
   const saved = await storage.getItem("device_id", "");
-  let id = typeof saved === "string" ? saved : "";
+  let id: string = typeof saved === "string" ? saved : "";
   if (!id) {
     id = Array.from({ length: 6 }, () => ALPHABET[Math.floor(Math.random() * ALPHABET.length)]).join("");
     await storage.setItem("device_id", id);
