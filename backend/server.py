@@ -20,7 +20,7 @@ import httpx
 import asyncio
 from contextlib import asynccontextmanager
 
-from transit import (BATTERY_DISPLAY, CLOCK_STYLES, MAIN_ID, MAX_ALARMS, MODE_META, RER_CODES, append_battery_log,
+from transit import (quota_interval, BATTERY_DISPLAY, CLOCK_STYLES, MAIN_ID, MAX_ALARMS, MODE_META, RER_CODES, append_battery_log,
                      battery_estimate, battery_shown, battery_view, clean_order, line_label, local_day_number,
                      message_left_minutes, mock_headway, next_alarm, next_screen, normalize_days, order_entries, shown_count,
                      pause_remaining_minutes, scheduled_screen, soonest, summarize_departures, traffic_adjusted,
@@ -465,9 +465,10 @@ class SyncIn(BaseModel):
 _cache: dict[str, tuple[float, Any]] = {}
 
 
-def cache_get(key):
+def cache_get(key, stale: bool = False):
+    """Valeur en cache encore valable ; `stale=True` : même périmée (secours quand le quota PRIM est atteint)."""
     v = _cache.get(key)
-    if v and v[0] > time.time():
+    if v and (stale or v[0] > time.time()):
         return v[1]
     return None
 
@@ -652,7 +653,60 @@ def mock_departures(station_id: str, line_code: str, direction: Optional[str], n
 
 
 # ---------------------------------------------------------------- PRIM
+# Quotas PRIM par jour (jetons créés depuis mars 2024 : 1000 par API). Relevables si PRIM vous accorde plus.
+PRIM_QUOTAS = {"passages": int(os.environ.get("PRIM_QUOTA_PASSAGES", "1000")),
+               "navitia": int(os.environ.get("PRIM_QUOTA_NAVITIA", "1000"))}
+_prim_usage: dict = {"day": None, "passages": 0, "navitia": 0}
+_prim_active: dict[str, dict[str, float]] = {"passages": {}, "navitia": {}}
+
+
+def prim_family(path: str) -> str:
+    return "passages" if path.startswith("/stop-monitoring") else "navitia"
+
+
+async def prim_usage_today() -> str:
+    """Compteurs du jour, relus dans la base au changement de jour (ils survivent ainsi à un redémarrage du serveur)."""
+    day = datetime.now(PARIS).date().isoformat()
+    if _prim_usage["day"] != day:
+        _prim_usage.update(day=day, passages=0, navitia=0)
+        try:
+            for fam in ("passages", "navitia"):
+                doc = await db.prim_usage.find_one({"_id": f"{day}:{fam}"})
+                if doc:
+                    _prim_usage[fam] = int(doc.get("n", 0))
+        except Exception as e:
+            logger.warning("prim usage read failed: %s", e)
+    return day
+
+
+def seconds_left_today() -> float:
+    now = datetime.now(PARIS)
+    midnight = (now + timedelta(days=1)).replace(hour=0, minute=0, second=0, microsecond=0)
+    return max(60.0, (midnight - now).total_seconds())
+
+
+async def prim_ttl(family: str, key: str, floor: int) -> Optional[int]:
+    """Durée de cache de cette donnée, allongée si besoin pour tenir le quota du jour. None = quota épuisé."""
+    await prim_usage_today()
+    now = time.time()
+    active = _prim_active[family]
+    active[key] = now
+    for k, t in list(active.items()):  # données demandées dans la dernière heure
+        if now - t > 3600:
+            del active[k]
+    return quota_interval(PRIM_QUOTAS[family], _prim_usage[family], seconds_left_today(), len(active), floor=floor)
+
+
 async def prim_get(path: str, params: Optional[dict] = None) -> dict:
+    fam = prim_family(path)
+    day = await prim_usage_today()
+    _prim_usage[fam] += 1
+    if _prim_usage[fam] == int(PRIM_QUOTAS[fam] * 0.9):
+        logger.warning("PRIM %s : 90 %% du quota du jour utilisé", fam)
+    try:
+        await db.prim_usage.update_one({"_id": f"{day}:{fam}"}, {"$inc": {"n": 1}}, upsert=True)
+    except Exception as e:
+        logger.warning("prim usage write failed: %s", e)
     async with httpx.AsyncClient(timeout=10) as hc:
         r = await hc.get(f"{PRIM_BASE}{path}", params=params,
                          headers={"apikey": prim_key(), "Accept": "application/json"})
@@ -732,7 +786,11 @@ async def prim_departures(station_id: str, line_id: str) -> List[dict]:
     key = f"deps:{station_id}:{line_id}"
     if (c := cache_get(key)) is not None:
         return c
+    ttl = await prim_ttl("passages", key, 30)
+    if ttl is None:  # quota du jour atteint : derniers horaires connus (les passages déjà partis sont filtrés ensuite)
+        return cache_get(key, stale=True) or []
     deps: List[dict] = []
+    errors = 0
     sa_num = station_id.split(":")[-1]
     line_num = line_id.split(":")[-1]
     try:
@@ -758,16 +816,25 @@ async def prim_departures(station_id: str, line_id: str) -> List[dict]:
                     dest = call["DestinationDisplay"][0].get("value", "")
                 deps.append({"time": parse_iso(t), "destination": dest})
     except Exception as e:
+        errors += 1
         logger.warning("stop-monitoring failed: %s", e)
-    if not deps:
-        data = await prim_get(f"/v2/navitia/stop_areas/{station_id}/lines/{line_id}/departures",
-                              {"count": 12, "data_freshness": "realtime", "depth": 0})
-        for d in data.get("departures", []):
-            t = d["stop_date_time"]["departure_date_time"]
-            dt = datetime.strptime(t, "%Y%m%dT%H%M%S").replace(tzinfo=PARIS)
-            deps.append({"time": dt, "destination": d.get("display_informations", {}).get("direction", "")})
+    if not deps and await prim_ttl("navitia", key, 30) is not None:
+        try:
+            data = await prim_get(f"/v2/navitia/stop_areas/{station_id}/lines/{line_id}/departures",
+                                  {"count": 12, "data_freshness": "realtime", "depth": 0})
+            for d in data.get("departures", []):
+                t = d["stop_date_time"]["departure_date_time"]
+                dt = datetime.strptime(t, "%Y%m%dT%H%M%S").replace(tzinfo=PARIS)
+                deps.append({"time": dt, "destination": d.get("display_informations", {}).get("direction", "")})
+        except Exception as e:
+            errors += 1
+            logger.warning("navitia departures failed: %s", e)
+    if not deps and (old := cache_get(key, stale=True)):  # erreur ou quota : on garde les derniers horaires connus
+        return old
+    if not deps and errors:
+        raise RuntimeError("PRIM injoignable ou jeton refusé")  # l'appelant passe en démo, signalé comme tel
     deps.sort(key=lambda x: x["time"])
-    cache_set(key, deps, 30)
+    cache_set(key, deps, ttl)
     return deps
 
 
@@ -884,7 +951,15 @@ async def _line_alerts(line: Line) -> List[dict]:
     key = f"line_alerts:{line.id}"
     if (c := cache_get(key)) is not None:
         return c
-    data = await prim_get(f"/v2/navitia/lines/{line.id}/line_reports", {"depth": 1, "count": 100})
+    ttl = await prim_ttl("navitia", key, 300)  # l'info trafic change peu : au plus toutes les 5 min
+    if ttl is None:
+        return cache_get(key, stale=True) or []
+    try:
+        data = await prim_get(f"/v2/navitia/lines/{line.id}/line_reports", {"depth": 1, "count": 100})
+    except Exception:
+        if (old := cache_get(key, stale=True)) is not None:
+            return old
+        raise
     out = []
     for d in data.get("disruptions", []):
         a = _alert_from(d)
@@ -892,7 +967,7 @@ async def _line_alerts(line: Line) -> List[dict]:
             a["line_codes"] = [line.code]
             a["line_labels"] = [line_label(line.code, line.mode)]  # « RER A », « Bus 69 », « M14 »
             out.append(a)
-    cache_set(key, out, 120)
+    cache_set(key, out, ttl)
     return out
 
 

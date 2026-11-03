@@ -331,3 +331,17 @@ def velib_view(info: dict, status: Optional[dict]) -> dict:
 
 def line_label(code: str, mode: str) -> str:
     return {"rer": f"RER {code}", "bus": f"Bus {code}"}.get(mode, f"M{code}")
+
+
+# ------------------------------------------------------------------ quota PRIM
+def quota_interval(daily_quota: int, used: int, seconds_left: float, active_keys: int,
+                   floor: int = 30, ceiling: int = 3600, reserve: float = 0.1) -> Optional[int]:
+    """Durée minimale (s) entre deux appels PRIM pour une même donnée, pour finir la journée sans dépasser le quota.
+
+    `active_keys` = nombre de données différentes demandées en ce moment (arrêts, lignes…), qui se partagent le budget.
+    On garde `reserve` (10 %) pour l'appli (recherche de stations, réglages). None = quota épuisé : ne plus appeler.
+    """
+    budget = daily_quota * (1 - reserve) - used
+    if budget <= 0:
+        return None
+    return int(max(floor, min(ceiling, seconds_left * max(1, active_keys) / budget)))

@@ -18,6 +18,10 @@ services:
         value: metro
       - key: PRIM_API_KEY    # clé gratuite Île-de-France Mobilités (sans elle : horaires de démonstration)
         sync: false
+      - key: PRIM_QUOTA_PASSAGES   # requêtes par jour autorisées par PRIM (1000 pour les jetons récents)
+        value: "1000"
+      - key: PRIM_QUOTA_NAVITIA
+        value: "1000"
 
   - type: web
     name: metro-app
