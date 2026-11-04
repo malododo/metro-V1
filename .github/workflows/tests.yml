@@ -71,6 +71,13 @@ jobs:
       - name: Installer
         working-directory: frontend
         run: yarn install --ignore-scripts
+      - name: Versions compatibles
+        working-directory: frontend
+        run: |
+          node -e 'const m=require("expo/bundledNativeModules.json"); for (const k of ["react-native-svg","expo-image-picker","expo-image-manipulator","expo-application","expo-updates","expo-file-system","expo-sensors"]) console.log("VERSION", k, m[k]);'
+          ls node_modules/expo-contacts/build | head -30; ls node_modules/expo-calendar/build | head -30
+          grep -rn "throw\|deprecat" node_modules/expo-contacts/build/index.js 2>/dev/null | head -5
+          cat node_modules/expo-contacts/package.json | grep -A12 '"exports"' | head -20
       - name: Types TypeScript (informatif)
         continue-on-error: true
         working-directory: frontend
