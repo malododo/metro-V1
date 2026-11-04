@@ -32,7 +32,7 @@ export default function Appearance() {
   const fontLabel = APP_FONTS.find((f) => f.key === appFont)?.label ?? "Inter";
 
   return (
-    <SubPage title="Apparence" back="Réglages" testID="settings-appearance">
+    <SubPage title="Apparence" testID="settings-appearance">
       <View style={[s.hero, { backgroundColor: g.card }]}>
         <Image source={iconImage(icon)} style={s.heroIcon} contentFit="contain" />
         <Text style={s.heroName}>Quai d’heure</Text>

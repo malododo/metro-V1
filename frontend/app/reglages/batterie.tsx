@@ -27,7 +27,7 @@ export default function BatterySettings() {
   const autonomy = est?.charging ? "En charge" : est?.days_left != null ? (est.days_left >= 1 ? `≈ ${Math.round(est.days_left)} jours` : `≈ ${est.hours_left} h`) : "Calcul en cours";
 
   return (
-    <SubPage title="Batterie" back="Objet" testID="settings-battery">
+    <SubPage title="Batterie" testID="settings-battery">
       <View style={[s.hero, { backgroundColor: g.card }]}>
         <BatteryIcon level={level} shape={shape} percent={!!d?.battery_percent} color={colors.onSurface} paper={g.card} k={4.2} />
         <Text style={s.level}>{d?.battery_level != null ? `${d.battery_level} %` : "Objet pas encore relié"}</Text>

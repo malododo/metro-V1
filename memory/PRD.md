@@ -140,6 +140,11 @@ Mobile app "Metro" (Expo + FastAPI + MongoDB): companion app for a wall-mounted 
 - **Phone widgets**: Prochain départ (2 × 2), Ma journée (4 × 2), Info trafic (4 × 1) besides the original 4 × 2.
 - **Fluidity**: `freezeOnBlur`, memoised e-ink preview, heavy previews mounted after the page transition.
 
+## Iteration 14b (2026-11-04) — owner feedback
+- **Agenda and contacts really fixed**: since Expo SDK 55 the root of `expo-calendar` / `expo-contacts` exposes the new class-based API and the old functions throw at runtime (caught → « accès refusé » / « impossible de lire »). Imports now come from `expo-calendar/legacy` and `expo-contacts/legacy`; errors and refusals are told apart.
+- **One settings list**: no more gear + separate Réglages page. Home is the single list, like iOS Settings: Écran (Transport, Horloge, Selon l'heure, Affichage, Veille) · Au quotidien (Trajets, Agenda, Anniversaires, Messages) · Réveil et son · Objet (état, Batterie, Famille, Code PIN) · Appli (Apparence, Notifications) · À propos (Version). « Mes écrans » lives in the screen-name menu; `/settings` redirects home; new page `reglages/trajets`.
+- **No duplicates**: Batterie has its own row and page only (removed from Affichage and Objet); the « Bande du jour » rows of Affichage are gone (set in Agenda, Anniversaires, Messages).
+
 ## Backlog
 - P1: Test the firmware on the real board (it was compiled and run on a PC against simulated libraries and real server payloads only)
 - P2: Door-to-door trip and « leave now » notifications (declined for now); Transilien and tram; optional DS3231 clock module for an accurate alarm without any Wi-Fi for days

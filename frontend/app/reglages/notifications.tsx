@@ -28,7 +28,7 @@ export default function NotificationSettings() {
   const lead = prefs?.agenda_lead ?? 60;
 
   return (
-    <SubPage title="Notifications" back="Réglages" testID="settings-notifications">
+    <SubPage title="Notifications" testID="settings-notifications">
       {!allowed ? (
         <Group footer="Les notifications de Quai d’heure sont coupées sur ce téléphone.">
           <Row testID="notif-allow" icon="bell-off" tint={TINT.red} label="Autoriser les notifications" onPress={async () => { await turnOn(); if (!(await notificationsAllowed())) Linking.openSettings(); }} />

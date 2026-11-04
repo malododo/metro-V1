@@ -1,7 +1,6 @@
 // Accueil › Objet : l'état de l'écran (connexion, batterie), son code, son programme et ses mises à jour par le Wi‑Fi,
 // le QR code d'appairage et ce que fait son bouton.
 import * as Clipboard from "expo-clipboard";
-import { useRouter } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 import { useState } from "react";
 import { Text, View } from "react-native";
@@ -32,7 +31,6 @@ function ago(iso: string | null | undefined) {
 
 export default function DeviceSettings() {
   const s = useStyles();
-  const router = useRouter();
   const m = useMetro();
   const d = m.device;
   const vd = m.v?.device;
@@ -49,7 +47,6 @@ export default function DeviceSettings() {
     <SubPage title="Objet" testID="settings-device">
       <Group title="État" footer={!vd?.paired ? "Téléversez le programme dans l’objet, puis rejoignez le Wi‑Fi « Quai-dheure » avec votre téléphone pour le connecter." : undefined}>
         <Row icon={vd?.paired && vd.online !== false ? "wifi" : "wifi-off"} tint={vd?.paired && vd.online !== false ? TINT.green : TINT.gray} label={status} value={ago(vd?.last_seen ?? d?.last_seen)} />
-        <Row testID="row-battery" icon="battery-medium" tint={TINT.green} label="Batterie" value={d?.battery_level != null ? `${d.battery_level} %` : undefined} onPress={() => router.push("/reglages/batterie")} />
       </Group>
 
       <Group title="Appairage" footer="Le QR code reste 3 minutes sur l’écran. Un proche le scanne dans l’appli pour régler l’objet avec vous.">
@@ -97,7 +94,7 @@ export default function DeviceSettings() {
           testID="firmware-update"
           icon="download"
           tint={newer ? TINT.red : TINT.gray}
-          label={newer && !pending ? "Mettre à jour l’objet" : "Mise à jour"}
+          label={newer && !pending ? "Mettre à jour" : "Mise à jour"}
           badge={newer && !pending ? 1 : undefined}
           value={latest == null ? "—" : pending ? "Demandée" : newer ? `Version ${latest}` : "À jour"}
           chevron={false}

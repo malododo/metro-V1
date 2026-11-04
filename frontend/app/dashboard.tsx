@@ -11,8 +11,8 @@ import { captureRef } from "react-native-view-shot";
 
 import { hm } from "@/src/agenda";
 import { alertLabels, api, CLOCK_STYLES, DashboardView, DisplayMode, switchDevice, useMyDevices } from "@/src/api";
-import type { ScreenCorners } from "@/src/api";
 import { daysUntil, sortByNext, whenLabel } from "@/src/birthdays";
+import { AppearanceRow, VersionRow } from "@/src/components/AppRows";
 import { EinkPreview } from "@/src/components/EinkPreview";
 import { Group, PopMenu, Row, TINT, useGrouped } from "@/src/components/IosList";
 import { DemoLabel, PrimaryButton, Segmented } from "@/src/components/ui";
@@ -165,6 +165,8 @@ export default function Dashboard() {
   const sleepValue = v?.away ? "En voyage" : pausedLeft != null ? `Pause ${pausedLeft} min` : toggles?.screen === false ? "Écran éteint" : "Non";
   const d = v?.device;
   const battery = v?.device.paired ? v.battery : undefined;
+  const FONT_LABEL: Record<string, string> = { helvetica: "Helvetica", moderne: "Moderne", classique: "Classique", machine: "Tableau", lucida: "Lucida" };
+  const SHAPE_LABEL: Record<string, string> = { barres: "Barres", jauge: "Jauge", chiffres: "Chiffres", anneau: "Anneau" };
   const RING: Record<string, string> = { bips: "Bips", carillon: "Carillon", oiseaux: "Oiseaux", montee: "Montée", quai: "Quai", pulsation: "Pulsation" };
 
   // Agenda et anniversaires : le prochain, en une ligne
@@ -196,15 +198,12 @@ export default function Dashboard() {
           </Text>
           <Lucide name="chevron-down" size={22} color={colors.muted} />
         </Pressable>
-        <Pressable testID="open-settings" onPress={() => router.push("/settings")} hitSlop={10} style={[s.gear, { backgroundColor: g.card }]}>
-          <Lucide name="settings" size={20} color={colors.onSurface} />
-        </Pressable>
       </View>
       <PopMenu
         anchor={titleMenu}
         testID="screens-menu"
         value={device?.device_id}
-        options={[...screens.map((x) => ({ value: x.id, label: x.name, sub: `Code ${x.id}` })), { value: "__add", label: "Ajouter un écran", icon: "plus" }]}
+        options={[...screens.map((x) => ({ value: x.id, label: x.name, sub: `Code ${x.id}` })), { value: "__add", label: "Mes écrans…", sub: "Ajouter, renommer", icon: "monitor-smartphone" }]}
         onClose={() => setTitleMenu(null)}
         onSelect={(id) => {
           setTitleMenu(null);
@@ -341,17 +340,12 @@ export default function Dashboard() {
           <Row testID="row-transport" icon="train-front" tint={TINT.blue} label="Transport" value={transportValue} onPress={() => router.push("/reglages/transport")} />
           <Row testID="row-clock" icon="clock" tint={TINT.orange} label="Horloge" value={clockValue} onPress={() => router.push("/reglages/horloge")} />
           <Row testID="row-schedule" icon="calendar-clock" tint={TINT.purple} label="Selon l’heure" value={scheduleValue} onPress={() => router.push("/reglages/planning")} />
-          <Row
-            testID="row-screen-look"
-            icon="rectangle-horizontal"
-            tint={TINT.gray}
-            label="Affichage"
-            value={{ none: "Coins droits", soft: "Coins arrondis", round: "Très arrondis" }[(device?.screen_corners ?? "soft") as ScreenCorners]}
-            onPress={() => router.push("/reglages/ecran")}
-          />
+          <Row testID="row-screen-look" icon="rectangle-horizontal" tint={TINT.gray} label="Affichage" value={FONT_LABEL[device?.screen_font ?? "helvetica"]} onPress={() => router.push("/reglages/ecran")} />
+          <Row testID="row-sleep" icon="moon" tint={TINT.indigo} label="Veille" value={sleepValue} onPress={() => router.push("/reglages/veille")} />
         </Group>
 
         <Group title="Au quotidien">
+          <Row testID="journey-settings-row" icon="map-pin" tint={TINT.teal} label="Trajets" value={profile?.station?.name ?? "À choisir"} onPress={() => router.push("/reglages/trajets")} />
           <Row testID="row-agenda" icon="calendar-days" tint={TINT.pink} label="Agenda" sub={agendaSub} value={agenda.data?.linked ? undefined : "Relier"} onPress={() => router.push("/reglages/agenda")} />
           <Row testID="row-birthdays" icon="cake" tint={TINT.purple} label="Anniversaires" value={bdayValue} onPress={() => router.push("/reglages/anniversaires")} />
           <Row testID="row-message" icon="message-square" tint={TINT.green} label="Messages" value={msg?.text ? msg.text : "Aucun"} onPress={() => router.push("/reglages/message")} />
@@ -360,11 +354,6 @@ export default function Dashboard() {
         <Group title="Réveil et son">
           <Row testID="row-alarms" icon="alarm-clock" tint={TINT.red} label="Réveils" value={alarmValue} onPress={() => router.push("/reglages/reveils")} />
           <Row testID="row-sound" icon="volume-2" tint={TINT.orange} label="Son" value={RING[device?.sound?.ringtone ?? "bips"]} onPress={() => router.push("/reglages/son")} />
-        </Group>
-
-        <Group title={m.profileKey === "work" ? "Au bureau" : "À la maison"}>
-          <Row testID="journey-settings-row" icon="map-pin" tint={TINT.teal} label="Trajet" value={profile?.station?.name ?? "À choisir"} onPress={m.editJourney} />
-          <Row testID="row-sleep" icon="moon" tint={TINT.indigo} label="Veille" value={sleepValue} onPress={() => router.push("/reglages/veille")} />
         </Group>
 
         {v?.alerts?.length ? (
@@ -388,11 +377,29 @@ export default function Dashboard() {
             icon={!d?.paired ? "monitor" : d?.wifi_ok === false || state === "offline" ? "wifi-off" : "monitor-check"}
             tint={d?.paired && state !== "offline" ? TINT.green : TINT.gray}
             label={!d?.paired ? "Pas encore relié" : state === "offline" ? "Hors ligne" : d?.wifi_ok === false ? "Wi‑Fi déconnecté" : "Connecté"}
-            sub={!d?.paired ? `Code ${device?.device_id ?? "—"} · programme, QR code, mise à jour` : `Mis à jour ${ago(d?.last_seen ?? null)}`}
-            value={d?.paired && d.battery_level != null ? `${d.battery_level} %` : undefined}
+            sub={!d?.paired ? `Code ${device?.device_id ?? "—"} · programme, QR code, mise à jour` : `Mis à jour ${ago(d?.last_seen ?? null)} · code, mise à jour, bouton`}
             badge={device?.firmware_latest != null && (device.firmware_version ?? 0) < device.firmware_latest && !device.firmware_update ? 1 : undefined}
             onPress={() => router.push("/reglages/objet")}
           />
+          <Row
+            testID="row-battery"
+            icon={(d?.battery_level ?? 100) < 20 ? "battery-low" : "battery-medium"}
+            tint={(d?.battery_level ?? 100) < 20 ? TINT.red : TINT.green}
+            label="Batterie"
+            value={d?.paired && d.battery_level != null ? `${d.battery_level} %` : SHAPE_LABEL[device?.battery_style ?? "barres"]}
+            onPress={() => router.push("/reglages/batterie")}
+          />
+          <Row testID="row-family" icon="users" tint={TINT.purple} label="Famille" value={device?.members?.length ? `${device.members.length}` : "Partager"} onPress={() => router.push("/reglages/partage")} />
+          <Row testID="row-pin" icon="lock" tint={TINT.gray} label="Code PIN" value={device?.pin_set ? "Activé" : "Non"} onPress={() => router.push("/reglages/code")} />
+        </Group>
+
+        <Group title="Appli">
+          <AppearanceRow />
+          <Row testID="row-notifications" icon="bell" tint={TINT.red} label="Notifications" onPress={() => router.push("/reglages/notifications")} />
+        </Group>
+
+        <Group title="À propos" footer="Fait avec soin, d’un quai à l’autre.">
+          <VersionRow />
         </Group>
       </ScrollView>
     </View>
@@ -401,10 +408,9 @@ export default function Dashboard() {
 
 const useStyles = makeStyles((c) => ({
   screen: { flex: 1 },
-  header: { paddingHorizontal: 20, paddingTop: 10, paddingBottom: 10, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 },
+  header: { minHeight: 58, paddingHorizontal: 20, paddingTop: 10, paddingBottom: 10, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 },
   titleBtn: { flexDirection: "row", alignItems: "center", gap: 6, flexShrink: 1 },
   title: { fontFamily: fonts.bold, fontSize: 32, letterSpacing: -0.8, color: c.onSurface, flexShrink: 1 },
-  gear: { width: 38, height: 38, borderRadius: 19, alignItems: "center", justifyContent: "center" },
   content: { paddingHorizontal: 16 },
   dots: { flexDirection: "row", justifyContent: "center", gap: 6, paddingTop: 10 },
   dot: { width: 7, height: 7, borderRadius: 4 },

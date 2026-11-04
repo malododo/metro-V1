@@ -59,7 +59,7 @@ export default function FamilySettings() {
   };
 
   return (
-    <SubPage title="Famille" back="Réglages" testID="settings-family">
+    <SubPage title="Famille" testID="settings-family">
       <Group title="Votre prénom">
         <View style={s.inputRow}>
           <TextInput

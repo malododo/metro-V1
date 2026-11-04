@@ -62,7 +62,7 @@ export default function WalkMeasure() {
   const clock = `${Math.floor(elapsed / 60)}:${String(elapsed % 60).padStart(2, "0")}`;
 
   return (
-    <SubPage title="Temps de marche" back="Réglages" testID="settings-walk">
+    <SubPage title="Temps de marche" back="Trajets" testID="settings-walk">
       <View style={[s.card, { backgroundColor: g.card }]}>
         <Text style={s.station} numberOfLines={1}>
           {p?.line ? `${p.line.code} · ` : ""}

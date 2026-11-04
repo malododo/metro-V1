@@ -59,7 +59,7 @@ export default function PinSettings() {
   };
 
   return (
-    <SubPage title="Code PIN" back="Réglages" testID="settings-pin">
+    <SubPage title="Code PIN" testID="settings-pin">
       <View style={[s.hero, { backgroundColor: g.card }]}>
         <View style={s.icon}>
           <Lucide name={on ? "lock" : "lock-open"} size={26} color="#FFFFFF" />
