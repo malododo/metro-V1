@@ -40,7 +40,7 @@ export default function NotificationSettings() {
         footer={`Si une de vos lignes est perturbée entre ${hhmm(a)} et ${hhmm(b)} (une heure avant votre premier réveil, jusqu’à 1 h 30 après). Android choisit le moment exact : au mieux toutes les 15 minutes.`}
       >
         <ToggleRow icon="triangle-alert" tint={TINT.orange} label="Alerte trafic" value={!!prefs?.traffic} onChange={async (x) => { await set({ traffic: x }); if (x) turnOn(); }} testID="notif-traffic" />
-        {prefs?.traffic ? <ToggleRow label="Aussi le week-end" value={!!prefs?.traffic_weekend} onChange={(x) => set({ traffic_weekend: x })} testID="notif-traffic-weekend" /> : null}
+        {prefs?.traffic ? <ToggleRow icon="calendar-range" tint={TINT.purple} label="Aussi le week-end" value={!!prefs?.traffic_weekend} onChange={(x) => set({ traffic_weekend: x })} testID="notif-traffic-weekend" /> : null}
       </Group>
 
       <Group title="La veille et le soir" footer="La veille vers 19 h : les grèves et travaux prévus demain sur vos lignes (le vendredi : tout le week-end). Dernier métro : quand l’appli voit, le soir, que vous n’êtes pas chez vous (horaires habituels, à quelques minutes près).">
@@ -73,7 +73,7 @@ export default function NotificationSettings() {
       </Group>
 
       <Group title="Essai">
-        <Row
+        <Row icon="send" tint={TINT.blue}
           testID="notif-test"
           label={sent ? "Envoyée" : "Envoyer une notification d’essai"}
           chevron={false}

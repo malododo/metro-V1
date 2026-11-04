@@ -51,7 +51,7 @@ export default function BatterySettings() {
             );
           })}
         </View>
-        <ToggleRow label="Pourcentage à côté" value={!!d?.battery_percent} onChange={(x) => m.patchDevice({ battery_percent: x }, { battery_percent: x })} testID="battery-percent" />
+        <ToggleRow icon="percent" tint={TINT.green} label="Pourcentage à côté" value={!!d?.battery_percent} onChange={(x) => m.patchDevice({ battery_percent: x }, { battery_percent: x })} testID="battery-percent" />
       </Group>
 
       <Group title="Affichage" footer="« Si faible » : l’icône n’apparaît que sous 20 %, quand il est temps de recharger.">

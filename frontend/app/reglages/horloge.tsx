@@ -53,16 +53,16 @@ export default function ClockSettings() {
 
       <Group title="Sur le cadran" footer={style === "grid" ? "La grille reste seule à l’écran, pour être lisible de loin." : undefined}>
         <ToggleRow icon="moon" tint={TINT.indigo} label="Fond noir" value={o.dark} onChange={(x) => set({ dark: x })} testID="clock-opt-dark" />
-        {WITH_INFO.includes(style) ? <ToggleRow label="Date" value={o.show_date} onChange={(x) => set({ show_date: x })} testID="clock-opt-date" /> : null}
-        {["digital", "classic", "analog", "station", "words"].includes(style) ? <ToggleRow label="Météo" value={o.show_weather} onChange={(x) => set({ show_weather: x })} testID="clock-opt-weather" /> : null}
-        {style !== "grid" && style !== "alarm" ? <ToggleRow label="Prochain réveil" value={o.show_alarm} onChange={(x) => set({ show_alarm: x })} testID="clock-opt-alarm" /> : null}
+        {WITH_INFO.includes(style) ? <ToggleRow icon="calendar" tint={TINT.red} label="Date" value={o.show_date} onChange={(x) => set({ show_date: x })} testID="clock-opt-date" /> : null}
+        {["digital", "classic", "analog", "station", "words"].includes(style) ? <ToggleRow icon="cloud-sun" tint={TINT.blue} label="Météo" value={o.show_weather} onChange={(x) => set({ show_weather: x })} testID="clock-opt-weather" /> : null}
+        {style !== "grid" && style !== "alarm" ? <ToggleRow icon="alarm-clock" tint={TINT.orange} label="Prochain réveil" value={o.show_alarm} onChange={(x) => set({ show_alarm: x })} testID="clock-opt-alarm" /> : null}
         {["digital", "classic", "words"].includes(style) ? (
-          <ToggleRow label="Lever et coucher du soleil" sub={m.v?.sun ? `Soleil ${m.v.sun.rise} · ${m.v.sun.set}` : undefined} value={!!o.show_sun} onChange={(x) => set({ show_sun: x })} testID="clock-opt-sun" />
+          <ToggleRow icon="sunrise" tint={TINT.yellow} label="Lever et coucher du soleil" sub={m.v?.sun ? `Soleil ${m.v.sun.rise} · ${m.v.sun.set}` : undefined} value={!!o.show_sun} onChange={(x) => set({ show_sun: x })} testID="clock-opt-sun" />
         ) : null}
-        {style === "calendar" ? <ToggleRow label="Phase de la lune" value={o.show_moon !== false} onChange={(x) => set({ show_moon: x })} testID="clock-opt-moon" /> : null}
-        {["digital", "classic", "alarm"].includes(style) ? <ToggleRow label="Zéro devant l’heure" sub={o.leading_zero ? "07:05" : "7:05"} value={o.leading_zero} onChange={(x) => set({ leading_zero: x })} testID="clock-opt-zero" /> : null}
+        {style === "calendar" ? <ToggleRow icon="moon-star" tint={TINT.indigo} label="Phase de la lune" value={o.show_moon !== false} onChange={(x) => set({ show_moon: x })} testID="clock-opt-moon" /> : null}
+        {["digital", "classic", "alarm"].includes(style) ? <ToggleRow icon="hash" tint={TINT.gray} label="Zéro devant l’heure" sub={o.leading_zero ? "07:05" : "7:05"} value={o.leading_zero} onChange={(x) => set({ leading_zero: x })} testID="clock-opt-zero" /> : null}
         {style === "digital" || style === "alarm" ? (
-          <MenuRow
+          <MenuRow icon="type" tint={TINT.gray}
             testID="clock-opt-digits"
             label="Chiffres"
             value={o.digits}
@@ -74,7 +74,7 @@ export default function ClockSettings() {
           />
         ) : null}
         {style === "analog" ? (
-          <MenuRow
+          <MenuRow icon="clock-3" tint={TINT.gray}
             testID="clock-opt-numerals"
             label="Chiffres du cadran"
             value={o.numerals}
@@ -87,7 +87,7 @@ export default function ClockSettings() {
           />
         ) : null}
         {style === "analog" ? (
-          <MenuRow
+          <MenuRow icon="ruler" tint={TINT.gray}
             testID="clock-opt-ticks"
             label="Graduations"
             value={o.ticks}

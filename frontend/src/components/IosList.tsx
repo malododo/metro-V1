@@ -283,24 +283,45 @@ export function AfterTransition({ children, height }: { children: React.ReactNod
 }
 
 // Sous-page : bouton retour, grand titre, contenu défilant sur fond groupé
-export function SubPage({ title, back = "Réglages", children, testID }: { title: string; back?: string; children: React.ReactNode; testID?: string }) {
+// Sous-page à la manière d'iPhone : grand titre qui, en défilant, se range au centre de la barre (avec un trait fin) ;
+// tiré vers le bas, il grossit un peu. Le bouton retour nomme la page d'où l'on vient.
+export function SubPage({ title, back = "Réglages", children, testID, right }: { title: string; back?: string; children: React.ReactNode; testID?: string; right?: React.ReactNode }) {
   const params = useLocalSearchParams<{ from?: string }>();
-  if (params?.from === "home") back = "Accueil"; // page ouverte depuis l'accueil (bouton rond, « Aujourd'hui »…)
+  if (params?.from === "home") back = "Accueil"; // page ouverte depuis l'accueil (tuile, bouton rond, « Aujourd'hui »…)
+  else if (params?.from === "ecran") back = "Écran"; // depuis « Réglages de l'écran »
   const s = useStyles();
   const g = useGrouped();
   const { colors } = useTheme();
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const y = useRef(new Animated.Value(0)).current;
+  const small = y.interpolate({ inputRange: [26, 46], outputRange: [0, 1], extrapolate: "clamp" });
+  const grow = y.interpolate({ inputRange: [-120, 0], outputRange: [1.1, 1], extrapolate: "clamp" });
+  const fade = y.interpolate({ inputRange: [0, 40], outputRange: [1, 0], extrapolate: "clamp" });
   return (
     <View style={{ flex: 1, backgroundColor: g.page, paddingTop: insets.top }} testID={testID}>
-      <Pressable testID="subpage-back" onPress={() => (router.canGoBack() ? router.back() : router.replace("/dashboard"))} style={s.back} hitSlop={10}>
-        <Lucide name="chevron-left" size={24} color={colors.brandPrimary} />
-        <Text style={s.backText}>{back}</Text>
-      </Pressable>
-      <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: insets.bottom + 32 }} showsVerticalScrollIndicator={false}>
-        <Text style={s.title}>{title}</Text>
+      <View style={s.nav}>
+        <Pressable testID="subpage-back" onPress={() => (router.canGoBack() ? router.back() : router.replace("/dashboard"))} style={s.back} hitSlop={10}>
+          <Lucide name="chevron-left" size={24} color={colors.brandPrimary} />
+          <Text style={s.backText} numberOfLines={1}>
+            {back}
+          </Text>
+        </Pressable>
+        <Animated.Text style={[s.navTitle, { opacity: small }]} numberOfLines={1} pointerEvents="none">
+          {title}
+        </Animated.Text>
+        {right ? <View style={s.navRight}>{right}</View> : null}
+        <Animated.View style={[s.navLine, { opacity: small }]} />
+      </View>
+      <Animated.ScrollView
+        contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: insets.bottom + 32 }}
+        showsVerticalScrollIndicator={false}
+        scrollEventThrottle={16}
+        onScroll={Animated.event([{ nativeEvent: { contentOffset: { y } } }], { useNativeDriver: true })}
+      >
+        <Animated.Text style={[s.title, { opacity: fade, transform: [{ scale: grow }], transformOrigin: "left center" } as any]}>{title}</Animated.Text>
         {children}
-      </ScrollView>
+      </Animated.ScrollView>
     </View>
   );
 }
@@ -322,7 +343,11 @@ const useStyles = makeStyles((c) => ({
   menuItem: { paddingHorizontal: 14, flexDirection: "row", alignItems: "center", gap: 6 },
   menuLabel: { fontFamily: fonts.regular, fontSize: 17, color: c.onSurface },
   menuSub: { fontFamily: fonts.regular, fontSize: 13, color: c.muted, marginTop: 1 },
-  back: { height: 44, paddingHorizontal: 8, flexDirection: "row", alignItems: "center", alignSelf: "flex-start" },
+  nav: { height: 44, justifyContent: "center" },
+  navTitle: { position: "absolute", left: 96, right: 96, textAlign: "center", fontFamily: fonts.semibold, fontSize: 17, color: c.onSurface },
+  navRight: { position: "absolute", right: 16, top: 0, bottom: 0, justifyContent: "center" },
+  navLine: { position: "absolute", left: 0, right: 0, bottom: 0, height: 1, backgroundColor: c.divider },
+  back: { height: 44, maxWidth: 140, paddingHorizontal: 8, flexDirection: "row", alignItems: "center", alignSelf: "flex-start" },
   backText: { fontFamily: fonts.regular, fontSize: 17, color: c.brandPrimary },
   title: { fontFamily: fonts.bold, fontSize: 34, letterSpacing: -0.8, color: c.onSurface, paddingHorizontal: 4, marginTop: 4 },
 }));

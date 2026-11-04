@@ -306,21 +306,6 @@ function NextW(c: Ctx, d: any, f: Fmt, x: number, y: number, w: number, h: numbe
   return tileStop(c, f, x, y, w, h, d, true);
 }
 
-function ClockW(c: Ctx, d: any, f: Fmt, x: number, y: number, w: number, h: number, right: boolean): React.ReactNode[] {
-  const t = d.time ?? "";
-  const city = d.city && d.city !== "Paris" ? d.city : "";
-  const date = d.show_date ? (d.date ?? "") : "";
-  const label = city || date;
-  const detail = city ? date : "";
-  if (f === "strip") {
-    const base = stripBase(y, h);
-    if (right) return [T(c, x + w, base, <>{label ? S(c, `${label}   `, "R18") : null}{t}</>, "B24", { w, align: "right" })];
-    return [T(c, x, base, <>{t}{label ? S(c, `   ${label}`, "R18") : null}</>, "B24", { w })];
-  }
-  const tl = tileOf(f, h);
-  return [...(label ? tileLabel(c, tl, x, y, w, label) : []), tileValue(c, tl, x, y, t), tileDetail(c, tl, f, x, y, w, h, detail)];
-}
-
 type WxItem = { label: string; icon: string; t: string };
 function wxItems(d: any, max: number): WxItem[] {
   const wx = d.weather;
@@ -355,6 +340,85 @@ function weatherLine(c: Ctx, d: any, max: number, x: number, base: number, w: nu
   return { nodes, total: items.length ? total : 0 };
 }
 
+// ------------------------------------------------------------------ les cases : une seule anatomie (comme cardHead de l'objet)
+// En-tête : pictogramme + NOM en capitales grasses (précision à droite), un trait fin dans les cases hautes,
+// puis une valeur en grand ou une liste. Mêmes positions que esp32/metro_display/widgets_minimal.h.
+const HEAD_B = 18;
+const HEAD_RULE = 28;
+const TALL_H = 150;
+const rowStep = () => (BIG ? 38 : 30);
+const GLYPH: Record<string, any> = { c: "calendar", b: "cake", s: "sun", h: "clock", a: "triangle-alert", v: "bike" };
+// texte sur une ligne, coupé à la largeur (comme line() de l'objet) ; right : aligné à droite dans [x, x + w]
+const L = (c: Ctx, x: number, y: number, w: number, s: React.ReactNode, f: FontKey, right = false) =>
+  right ? T(c, x + w, y, s, f, { w, align: "right" }) : T(c, x, y, s, f, { w });
+// texte libre aligné à droite sur x (comme text(…, true))
+const R = (c: Ctx, x: number, y: number, s: string, f: FontKey) => T(c, x, y, s, f, { w: Math.max(60, textW(s, f) + 40), align: "right" });
+function cardHead(c: Ctx, out: React.ReactNode[], x: number, y: number, w: number, h: number, g: string, label: string, right = "") {
+  let rw = right ? textW(right, "R14") : 0;
+  if (rw > w / 2) rw = w / 2;
+  let lx = x;
+  if (g) {
+    out.push(
+      <View key={key()} style={{ position: "absolute", left: x, top: y + HEAD_B - 16 }}>
+        <Lucide name={GLYPH[g]} size={16} color={c.ink} />
+      </View>,
+    );
+    lx += 22;
+  }
+  out.push(L(c, lx, y + HEAD_B, w - (lx - x) - (rw ? rw + 12 : 0), label.toUpperCase(), "B14"));
+  if (rw) out.push(L(c, x + w - rw, y + HEAD_B, rw, right, "R14", true));
+  if (h >= TALL_H) out.push(<View key={key()} style={{ position: "absolute", left: x, top: y + HEAD_RULE, width: w, height: 1, backgroundColor: c.ink }} />);
+  return y + (h >= TALL_H ? HEAD_RULE : HEAD_B);
+}
+const cardEmpty = (c: Ctx, x: number, y: number, w: number, h: number, top: number, s: string) =>
+  L(c, x, h >= TALL_H ? top + 34 : y + 50, w, s, h >= TALL_H ? "R18" : "B18");
+// grands chiffres : 92 → 58 → 42 px selon la largeur de la case
+function bigFont(s: string, f: FontKey): FontKey {
+  return shrink(s, f, undefined, "B18")[0];
+}
+const big = (c: Ctx, x: number, base: number, s: string, f: FontKey) => T(c, x - 2, base, s, f);
+const capPx = (f: FontKey) => CAP[f];
+
+// ------------------------------------------------------------------ Heure
+function ClockW(c: Ctx, d: any, f: Fmt, x: number, y: number, w: number, h: number, right: boolean): React.ReactNode[] {
+  const t: string = d.time ?? "";
+  const city: string = d.city ?? "";
+  const date: string = d.date ?? "";
+  const away = !!city && city !== "Paris";
+  if (f === "strip") {
+    const label = away ? city : d.show_date ? date : "";
+    const base = stripBase(y, h);
+    if (right) return [T(c, x + w, base, <>{label ? S(c, `${label}   `, "R18") : null}{t}</>, "B24", { w, align: "right" })];
+    return [T(c, x, base, <>{t}{label ? S(c, `   ${label}`, "R18") : null}</>, "B24", { w })];
+  }
+  const out: React.ReactNode[] = [];
+  const narrow = w < 300;
+  if (h < TALL_H) {
+    cardHead(c, out, x, y, w, h, "h", away ? city : d.show_date ? date : "Heure");
+    out.push(big(c, x, y + 72, t, bigFont(t, "N42")));
+    if (away && d.show_date && !narrow) out.push(L(c, x + w / 2, y + 72, w / 2, date, "R18", true));
+    return out;
+  }
+  const wide = w >= 450;
+  const top = cardHead(c, out, x, y, w, h, "h", away ? city : "Heure", narrow || wide ? "" : date);
+  const fn = bigFont(t, h >= 200 && !narrow ? "N92" : "N58");
+  const cap = capPx(fn);
+  const base = top + 16 + cap;
+  out.push(big(c, x, base, t, fn));
+  if (narrow && base + 30 <= y + h) out.push(L(c, x, base + 30, w, date, "R14"));
+  if (wide) {
+    const dl: string = d.date_long || date;
+    const sp = dl.indexOf(" ");
+    const day = sp > 0 ? dl.slice(0, sp) : dl;
+    const rest = sp > 0 ? dl.slice(sp + 1) : "";
+    out.push(L(c, x + w / 2, base - cap / 2, w / 2, day.charAt(0).toUpperCase() + day.slice(1), "B24", true));
+    out.push(L(c, x + w / 2, base - cap / 2 + 32, w / 2, rest, "R18", true));
+  }
+  return out;
+}
+
+// ------------------------------------------------------------------ Météo
+const deg = (v: any) => `${Math.round(Number(v))}°`;
 function WeatherW(c: Ctx, d: any, f: Fmt, x: number, y: number, w: number, h: number, right: boolean): React.ReactNode[] {
   const wx = d.weather;
   const precip: string = d.precip ?? ""; // « Pluie vers 17h »
@@ -365,77 +429,188 @@ function WeatherW(c: Ctx, d: any, f: Fmt, x: number, y: number, w: number, h: nu
     if (!pw || !total) return nodes;
     return [...nodes, right ? T(c, x + w - total - 24, base, precip, "R18", { w: 300, align: "right" }) : T(c, x + total + 24, base, precip, "R18", { w: 300 })];
   }
-  const t = tileOf(f, h);
-  const out: React.ReactNode[] = d.here ? [] : tileLabel(c, t, x, y, w, d.city ?? "");
-  if (!wx) return [...out, T(c, x, y + t.value, "Indisponible", "R18", { w })];
-  const k = f === "large" ? 2 : 1;
-  out.push(Icon(c, wx.icon ?? "sun", x, y + t.value - t.cap / 2 - 15 * k, k), tileValue(c, t, x + 36 * k + 12, y, `${wx.temperature}°`));
-  if (!d.mode || d.mode === "now" || d.mode === "day") {
-    if (wx.day) out.push(tileDetail(c, t, f, x, y, w, h, `${wx.day.min}° / ${wx.day.max}°`));
-    if (precip && f !== "wide") out.push(tileDetail(c, t, f, x, y, w, h, precip, 1));
+  const out: React.ReactNode[] = [];
+  const tall = h >= TALL_H;
+  const narrow = w < 300;
+  const wide = w >= 450;
+  const mode: string = d.mode ?? "now";
+  const city: string = d.city ?? "";
+  const top = cardHead(c, out, x, y, w, h, "s", d.here ? "Météo" : city, d.here && tall && !narrow ? city : "");
+  if (!wx) return [...out, cardEmpty(c, x, y, w, h, top, "Météo indisponible")];
+  const range = wx.day ? `${deg(wx.day.min)} / ${deg(wx.day.max)}` : "";
+  const temp = deg(wx.temperature);
+  if (!tall) {
+    out.push(Icon(c, wx.icon ?? "sun", x, y + 36), big(c, x + 40, y + 72, temp, "N42"));
+    if (narrow) return out;
+    if (mode === "hourly" && wide) return [...out, ...WeatherLine(c, d, 4, x + w / 2, y + 72, w / 2, true, "B18", "R14")];
+    if (range) out.push(L(c, x + w / 2, y + 50, w / 2, range, "R18", true));
+    if (precip) out.push(L(c, x + w / 2, y + 72, w / 2, precip, "R14", true));
     return out;
   }
-  if (f === "small") return out;
-  if (f === "wide") return [...out, ...WeatherLine(c, d, 3, x + w / 2, y + t.value, w / 2, true, "B18", "R14")];
-  return [...out, ...WeatherLine(c, d, 6, x, y + t.detail + 6, w, false, "B18", "R14")];
+  let heroB: number;
+  if (narrow) {
+    heroB = top + 56;
+    out.push(Icon(c, wx.icon ?? "sun", x, heroB - 36), big(c, x + 40, heroB, temp, "N42"));
+    if (range) { heroB += 28; out.push(L(c, x, heroB, w, range, "R18")); }
+    if (precip && heroB + 22 <= y + h) { heroB += 22; out.push(L(c, x, heroB, w, precip, "R14")); }
+  } else {
+    heroB = top + 72;
+    out.push(Icon(c, wx.icon ?? "sun", x, top + 14, 2), big(c, x + 72, heroB, temp, "N58"));
+    if (range) out.push(L(c, x + w / 2, top + 36, w / 2, range, "R18", true));
+    if (precip) out.push(L(c, x + w / 2, top + 62, w / 2, precip, "R14", true));
+  }
+  const hours: any[] = (mode === "halves" ? wx.halves : wx.hourly) ?? [];
+  const skip = mode === "halves" ? 0 : 1;
+  const n = hours.length - skip;
+  if (n <= 0) return out;
+  const label = (it: any, i: number) => (mode === "halves" ? (i === 0 ? "Matin" : "Ap.-midi") : (it.label ?? ""));
+  if (wide) {
+    const by = heroB + 32;
+    if (by + 60 > y + h + 4) return out;
+    const cols = Math.min(Math.floor(w / 80), n, 8);
+    const cw = Math.floor(w / cols);
+    for (let i = 0; i < cols; i++) {
+      const it = hours[i + skip];
+      const cx = x + i * cw + Math.floor(cw / 2);
+      out.push(T(c, cx, by, label(it, i), "R14", { w: cw, align: "center" }), Icon(c, it.icon ?? "sun", cx - 15, by + 6), T(c, cx, by + 60, deg(it.temperature), "B18", { w: cw, align: "center" }));
+    }
+    return out;
+  }
+  const lc = textW(mode === "halves" ? "Ap.-midi" : "00h", "R18") + 10;
+  for (let i = 0, b = heroB + (narrow ? 38 : 44); i < n && b <= y + h; i++, b += BIG ? 38 : 34) {
+    const it = hours[i + skip];
+    out.push(L(c, x, b, lc, label(it, i), "R18"), Icon(c, it.icon ?? "sun", x + (narrow ? lc : w / 2 - 15), b - 24), R(c, x + w, b, deg(it.temperature), "B18"));
+  }
+  return out;
 }
 
+// ------------------------------------------------------------------ Info trafic
 function AlertsW(c: Ctx, d: any, f: Fmt, x: number, y: number, w: number, h: number): React.ReactNode[] {
-  const a = d.items?.[0];
-  const head = a ? `${a.kind === "travaux" ? "Travaux" : "Perturbation"}${a.line_labels?.length ? ` · ${a.line_labels[0]}` : ""}` : "Trafic normal";
+  const items: any[] = d.items ?? [];
+  const n = items.length;
+  const head = (a: any) => `${a.kind === "travaux" ? "Travaux" : "Perturbation"}${a.line_labels?.length ? ` · ${a.line_labels[0]}` : ""}`;
   if (f === "strip") {
     const base = stripBase(y, h);
-    if (!a) return []; // trafic normal : rien à dire
+    if (!n) return []; // trafic normal : rien à dire
     return [
       <View key={key()} style={{ position: "absolute", left: x, top: base - 24 }}>
         <Lucide name="triangle-alert" size={24} color={c.ink} />
       </View>,
-      T(c, x + 32, base, `${head} · ${a.text}`, "B18", { w: w - 32 }),
+      T(c, x + 32, base, `${head(items[0])} · ${items[0].text}`, "B18", { w: w - 32 }),
     ];
   }
-  const t = tileOf(f, h);
-  const small = f === "small" || f === "wide";
-  const vy = y + t.label + (small ? 34 : 44);
-  const out = [...tileLabel(c, t, x, y, w, "Info trafic"), T(c, x, vy, head, f === "small" ? "B18" : "B24", { w })];
-  if (!a) return out;
-  const lh = small ? 22 : 28;
-  const lines = Math.floor((y + h - vy - 8) / lh);
-  if (lines > 0) out.push(T(c, x, vy + lh + 4, a.text, small ? "R14" : "R18", { w, lines, lh }));
+  const out: React.ReactNode[] = [];
+  const tall = h >= TALL_H;
+  const narrow = w < 300;
+  const top = cardHead(c, out, x, y, w, h, "a", "Info trafic", tall && n ? `${n} en cours` : "");
+  if (!n) {
+    out.push(L(c, x, tall ? top + 34 : y + 50, w, "Trafic normal", "B18"));
+    if (tall) out.push(L(c, x, top + 60, w, "sur vos lignes", "R14"));
+    return out;
+  }
+  if (!tall) return [...out, L(c, x, y + 50, w, head(items[0]), "B18"), L(c, x, y + 74, w, items[0].text ?? "", "R14")];
+  const ft: FontKey = narrow ? "R14" : "R18";
+  const lh = narrow ? 22 : 26;
+  let b = top + 30;
+  for (let i = 0; i < n && b <= y + h; i++) {
+    out.push(L(c, x, b, w, head(items[i]), "B18"));
+    const lines = Math.min(3, Math.floor((y + h - b) / lh));
+    if (lines <= 0) break;
+    const need = Math.min(lines, Math.ceil(textW(items[i].text ?? "", ft) / w));
+    out.push(T(c, x, b + lh, items[i].text ?? "", ft, { w, lines, lh }));
+    b = b + lh + need * lh + 12;
+  }
   return out;
 }
 
+// ------------------------------------------------------------------ Vélib'
 function VelibW(c: Ctx, st: any, f: Fmt, x: number, y: number, w: number, h: number): React.ReactNode[] {
   if (!st) return [T(c, x, y + 30, "Vélib’ : choisissez une station", "R14", { w })];
-  const n = (st.mechanical ?? 0) + (st.ebike ?? 0);
-  if (f === "strip") return [T(c, x, stripBase(y, h), <>{`${n} ${n > 1 ? "vélos" : "vélo"}`}{S(c, `   dont ${st.ebike} élec.`, "R18")}</>, "B24", { w })];
-  const t = tileOf(f, h);
-  const out = tileLabel(c, t, x, y, w, "Vélib’");
-  if (st.ok === false) return [...out, T(c, x, y + t.value, "Station fermée", "B24", { w })];
-  return [...out, tileValue(c, t, x, y, String(n), n > 1 ? "vélos" : "vélo"), tileDetail(c, t, f, x, y, w, h, `dont ${st.ebike} ${st.ebike > 1 ? "électriques" : "électrique"}`)];
-}
-
-// Agenda (comme drawAgendaW de l'objet) : l'heure du prochain rendez-vous en grand, son titre dessous, puis les suivants
-function AgendaW(c: Ctx, d: any, f: Fmt, x: number, y: number, w: number, h: number): React.ReactNode[] {
-  const ev: { time: string; day: string; title: string }[] = d.events ?? [];
-  if (f === "strip") {
-    if (!ev.length) return [];
-    const e = ev[0];
-    const when = `${e.day ?? ""} ${e.time ?? ""}`.trim();
-    const ww = when ? textW(when, "B24") + 14 : 0;
-    return [...(ww ? [T(c, x, stripBase(y, h), when, "B24")] : []), T(c, x + ww, stripBase(y, h), e.title, "R18", { w: w - ww })];
+  const mech = st.mechanical ?? 0;
+  const eb = st.ebike ?? 0;
+  const n = mech + eb;
+  if (f === "strip") return [T(c, x, stripBase(y, h), <>{`${n} ${n > 1 ? "vélos" : "vélo"}`}{S(c, `   dont ${eb} élec.`, "R18")}</>, "B24", { w })];
+  const out: React.ReactNode[] = [];
+  const tall = h >= TALL_H;
+  const narrow = w < 300;
+  const top = cardHead(c, out, x, y, w, h, "v", "Vélib’", tall && !narrow ? (st.name ?? "") : "");
+  if (st.ok === false) return [...out, cardEmpty(c, x, y, w, h, top, "Station fermée")];
+  const unit = n > 1 ? "vélos" : "vélo";
+  const base = tall ? top + 72 : y + 72;
+  const [fn, u] = shrink(String(n), tall ? "N58" : "N42", unit, "B18");
+  out.push(T(c, x - 2, base, u ? <>{n}{S(c, ` ${u}`, "B18")}</> : String(n), fn));
+  if (!tall) {
+    if (!narrow) out.push(L(c, x + w / 2, y + 72, w / 2, `dont ${eb} élec.`, "R18", true));
+    return out;
   }
-  const t = tileOf(f, h);
-  const out = tileLabel(c, t, x, y, w, "Agenda");
-  if (!ev.length) return [...out, T(c, x, y + t.value - 8, "Rien de prévu", f === "small" ? "B18" : "B24", { w })];
-  const e0 = ev[0];
-  out.push(e0.time ? tileValue(c, t, x, y, e0.time, e0.day || undefined) : T(c, x, y + t.value - 8, e0.day || "Aujourd’hui", "B24", { w }));
-  out.push(tileDetail(c, t, f, x, y, w, h, e0.title));
-  if (f !== "small" && f !== "wide")
-    ev.slice(1).forEach((e, i) => out.push(tileDetail(c, t, f, x, y, w, h, `${`${e.day ?? ""} ${e.time ?? ""}`.trim()}  ·  ${e.title}`, i + 1)));
+  const rows: [string, number][] = [
+    [narrow ? "Méca." : "Mécaniques", mech],
+    [narrow ? "Élec." : "Électriques", eb],
+    [narrow ? "Places" : "Places libres", st.docks ?? 0],
+  ];
+  rows.forEach(([lb, v], i) => {
+    const b = base + 40 + i * rowStep();
+    if (b <= y + h) out.push(L(c, x, b, w - 50, lb, narrow ? "R14" : "R18"), R(c, x + w, b, String(v), "B18"));
+  });
   return out;
 }
 
-// Anniversaires (comme drawBirthdayW de l'objet) : le jour J, le prénom en grand ; sinon les jours qui restent
+// ------------------------------------------------------------------ Agenda : une liste, jour par jour
+const agendaWhen = (e: any) => (e.time ? (e.day ? `${e.day} ${e.time}` : e.time) : e.day || "Aujourd’hui");
+function AgendaW(c: Ctx, d: any, f: Fmt, x: number, y: number, w: number, h: number): React.ReactNode[] {
+  const ev: any[] = d.events ?? [];
+  if (f === "strip") {
+    if (!ev.length) return [];
+    const when = agendaWhen(ev[0]);
+    const ww = textW(when, "B24") + 14;
+    return [T(c, x, stripBase(y, h), when, "B24"), T(c, x + ww, stripBase(y, h), ev[0].title, "R18", { w: w - ww })];
+  }
+  const out: React.ReactNode[] = [];
+  const tall = h >= TALL_H;
+  const narrow = w < 300;
+  const top = cardHead(c, out, x, y, w, h, "c", "Agenda", tall && !narrow ? (d.today ?? "") : "");
+  if (!ev.length) return [...out, cardEmpty(c, x, y, w, h, top, "Rien de prévu")];
+  if (!tall) {
+    const e = ev[0];
+    const when = agendaWhen(e);
+    if (narrow) return [...out, L(c, x, y + 50, w, when, "B24"), L(c, x, y + 74, w, e.title, "R14")];
+    const ww = Math.min(textW(when, "B24") + 12, w / 2);
+    out.push(L(c, x, y + 50, ww - 12, when, "B24"), L(c, x + ww, y + 50, w - ww, e.title, "R18"));
+    if (ev.length > 1) out.push(L(c, x, y + 76, w, `${agendaWhen(ev[1])}  ·  ${ev[1].title}`, "R14"));
+    return out;
+  }
+  let b = top + rowStep();
+  const colT = textW("00:00", "B18") + 14;
+  let cur = "";
+  let started = false;
+  for (const e of ev) {
+    const dd: string = e.day ?? "";
+    if (!started && dd) { out.push(L(c, x, b, w, "Rien aujourd’hui", "R14")); b += 26; }
+    started = true;
+    if (dd !== cur) {
+      b += 4;
+      if (b + 26 + (narrow ? 22 : 0) > y + h) break;
+      out.push(L(c, x, b, w, dd.toUpperCase(), "B14"));
+      b += 26;
+      cur = dd;
+    }
+    if (narrow) {
+      if (b + 22 > y + h) break;
+      out.push(L(c, x, b, w, e.time || "Journée", "B18"), L(c, x, b + 22, w, e.title, "R14"));
+      b += 50;
+    } else {
+      if (b > y + h) break;
+      if (e.time) out.push(L(c, x, b, colT - 8, e.time, "B18"));
+      else out.push(<View key={key()} style={{ position: "absolute", left: x + 1, top: b - 11, width: 8, height: 8, borderRadius: 4, backgroundColor: c.ink }} />);
+      const tx = e.time ? colT : 20;
+      out.push(L(c, x + tx, b, w - tx, e.title, "R18"));
+      b += rowStep();
+    }
+  }
+  return out;
+}
+
+// ------------------------------------------------------------------ Anniversaires : le jour J en grand, puis la liste
 const MO = ["janv.", "févr.", "mars", "avril", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."];
 function bdayWhen(b: any) {
   if (b.days === 0) return "aujourd’hui";
@@ -451,18 +626,46 @@ function BirthdayW(c: Ctx, d: any, f: Fmt, x: number, y: number, w: number, h: n
     const s = `${b.days === 0 ? `Anniversaire de ${b.name}` : `${b.name} · ${bdayWhen(b)}`}${b.age ? ` · ${b.age} ans` : ""}`;
     return [T(c, x, stripBase(y, h), s, "B24", { w })];
   }
-  const t = tileOf(f, h);
-  const out = tileLabel(c, t, x, y, w, "Anniversaire");
-  if (!nx.length) return [...out, T(c, x, y + t.value - 8, "Aucun à venir", f === "small" ? "B18" : "B24", { w })];
-  const b = nx[0];
-  if (b.days === 0) {
-    out.push(T(c, x, y + t.value - 8, b.name, "B24", { w }));
-    out.push(tileDetail(c, t, f, x, y, w, h, b.age ? `${b.age} ans aujourd’hui` : "C’est aujourd’hui"));
-  } else {
-    out.push(tileValue(c, t, x, y, String(b.days), b.days > 1 ? "jours" : "jour"));
-    out.push(tileDetail(c, t, f, x, y, w, h, `${b.name}${b.age ? ` · ${b.age} ans` : ""}`));
+  const out: React.ReactNode[] = [];
+  const tall = h >= TALL_H;
+  const narrow = w < 300;
+  const top = cardHead(c, out, x, y, w, h, "b", "Anniversaires");
+  if (!nx.length) return [...out, cardEmpty(c, x, y, w, h, top, "Aucun à venir")];
+  const b0 = nx[0];
+  if (!tall) {
+    const when = bdayWhen(b0);
+    const age = b0.age ? `${b0.age} ans` : "";
+    if (narrow) return [...out, L(c, x, y + 50, w, b0.name, "B24"), L(c, x, y + 74, w, age ? `${when} · ${age}` : when, "R14")];
+    const ww = Math.min(textW(when, "R18"), w / 2);
+    out.push(L(c, x, y + 50, w - ww - 14, b0.name, "B24"), L(c, x + w - ww, y + 50, ww, when, "R18", true));
+    const sub = `${age}${nx[1] ? `${age ? "   ·   " : ""}Puis ${nx[1].name}, ${bdayWhen(nx[1])}` : ""}`;
+    out.push(L(c, x, y + 76, w, sub, "R14"));
+    return out;
   }
-  if (f !== "small" && f !== "wide") nx.slice(1).forEach((o, i) => out.push(tileDetail(c, t, f, x, y, w, h, `${o.name}  ·  ${bdayWhen(o)}`, i + 1)));
+  let b = top + rowStep();
+  let i = 0;
+  if (b0.days === 0) {
+    out.push(L(c, x, top + 40, w, b0.name, "B24"), L(c, x, top + 68, w, b0.age ? `${b0.age} ans aujourd’hui` : "C’est aujourd’hui !", narrow ? "R14" : "R18"));
+    b = top + 108;
+    i = 1;
+  }
+  for (; i < nx.length; i++) {
+    const o = nx[i];
+    const when = bdayWhen(o);
+    if (narrow) {
+      if (b + 22 > y + h) break;
+      out.push(L(c, x, b, w, o.name, "B18"), L(c, x, b + 22, w, `${when}${o.age ? ` · ${o.age} ans` : ""}`, "R14"));
+      b += 50;
+    } else {
+      if (b > y + h) break;
+      const nw = w - textW(when, "R18") - 14;
+      const used = textW(o.name, "B18");
+      out.push(L(c, x, b, nw, o.name, "B18"));
+      if (o.age && used + 10 + textW(`${o.age} ans`, "R14") <= nw) out.push(T(c, x + used + 10, b, `${o.age} ans`, "R14", { w: 80 }));
+      out.push(R(c, x + w, b, when, "R18"));
+      b += rowStep();
+    }
+  }
   return out;
 }
 

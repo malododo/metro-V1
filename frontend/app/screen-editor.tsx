@@ -261,15 +261,15 @@ export default function ScreenEditor() {
     switch (w.type) {
       case "next":
         return [
-          <Row key="stop" testID="widget-stop-row" label="Transport" value={stopLabel(w.settings.stop)} onPress={() => (setSel(w.id), setSheet("stop"))} />,
-          <ToggleRow key="leave" label="« Partir dans … »" value={w.settings.show_leave !== false} onChange={(v) => setSetting(w.id, { show_leave: v })} testID={`widget-leave-${w.id}`} />,
-          ...(w.h >= 2 ? [<ToggleRow key="then" label="Passages suivants" value={w.settings.show_then !== false} onChange={(v) => setSetting(w.id, { show_then: v })} testID={`widget-then-${w.id}`} />] : []),
+          <Row icon="train-front" tint={TINT.blue} key="stop" testID="widget-stop-row" label="Transport" value={stopLabel(w.settings.stop)} onPress={() => (setSel(w.id), setSheet("stop"))} />,
+          <ToggleRow icon="footprints" tint={TINT.green} key="leave" label="« Partir dans … »" value={w.settings.show_leave !== false} onChange={(v) => setSetting(w.id, { show_leave: v })} testID={`widget-leave-${w.id}`} />,
+          ...(w.h >= 2 ? [<ToggleRow icon="list-ordered" tint={TINT.blue} key="then" label="Passages suivants" value={w.settings.show_then !== false} onChange={(v) => setSetting(w.id, { show_then: v })} testID={`widget-then-${w.id}`} />] : []),
         ];
       case "velib":
-        return <Row testID="widget-velib-row" label="Station" value={w.settings.name || "La plus proche"} onPress={() => (setSel(w.id), setSheet("velib"))} />;
+        return <Row icon="map-pin" tint={TINT.red} testID="widget-velib-row" label="Station" value={w.settings.name || "La plus proche"} onPress={() => (setSel(w.id), setSheet("velib"))} />;
       case "weather":
         return (
-          <Row
+          <Row icon="cloud-sun" tint={TINT.indigo}
             testID="widget-weather-mode-row"
             label="Affichage"
             value={WEATHER_MODE_LABEL[(w.settings.mode ?? "now") as WeatherMode]}
@@ -278,8 +278,8 @@ export default function ScreenEditor() {
         );
       case "clock":
         return [
-          <Row key="city" testID="widget-city-row" label="Ville" value={w.settings.city ?? "Ici"} onPress={() => (setSel(w.id), setSheet("city"))} />,
-          <ToggleRow key="date" label="Date" value={!!w.settings.show_date} onChange={(v) => setSetting(w.id, { show_date: v })} testID={`widget-date-${w.id}`} />,
+          <Row icon="globe" tint={TINT.teal} key="city" testID="widget-city-row" label="Ville" value={w.settings.city ?? "Ici"} onPress={() => (setSel(w.id), setSheet("city"))} />,
+          <ToggleRow icon="calendar" tint={TINT.red} key="date" label="Date" value={!!w.settings.show_date} onChange={(v) => setSetting(w.id, { show_date: v })} testID={`widget-date-${w.id}`} />,
         ];
       case "text":
         return (
@@ -300,7 +300,7 @@ export default function ScreenEditor() {
         return [
           ...(cap > 1
             ? [
-                <MenuRow
+                <MenuRow icon="list" tint={TINT.blue}
                   key="count"
                   testID={`widget-count-${w.id}`}
                   label="Transports affichés"
@@ -310,11 +310,11 @@ export default function ScreenEditor() {
                 />,
               ]
             : []),
-          <Row key="order" label="Ordre et choix" sub="Réglages › Transport › Mes transports" chevron={false} />,
+          <Row icon="arrow-up-down" tint={TINT.gray} key="order" label="Ordre et choix" sub="Réglages › Transport › Mes transports" chevron={false} />,
         ];
       }
       case "agenda":
-        return <Row testID="widget-agenda-row" label="Agenda du téléphone" sub="Calendriers et rappels" onPress={() => router.push("/reglages/agenda")} />;
+        return <Row icon="calendar-days" tint={TINT.pink} testID="widget-agenda-row" label="Agenda du téléphone" sub="Calendriers et rappels" onPress={() => router.push("/reglages/agenda")} />;
       default:
         return null;
     }
@@ -343,7 +343,7 @@ export default function ScreenEditor() {
 
       {layoutKey === "weekend" ? (
         <Group footer="Coupé : le week-end, l’écran garde la disposition de la semaine.">
-          <ToggleRow
+          <ToggleRow icon="calendar-range" tint={TINT.purple}
             testID="weekend-enabled-toggle"
             label="Disposition propre au week-end"
             value={!!profile?.weekend_enabled}
@@ -377,7 +377,7 @@ export default function ScreenEditor() {
             value="Changer"
             onPress={() => (setSel(w.id), setSheet("type"))}
           />
-          <MenuRow
+          <MenuRow icon="scaling" tint={TINT.gray}
             testID={`slot-size-${i + 1}`}
             label="Taille"
             value={`${w.w}x${w.h}`}
@@ -388,7 +388,7 @@ export default function ScreenEditor() {
               resize(w, nw, nh);
             }}
           />
-          <Row
+          <Row icon="move" tint={TINT.gray}
             testID={`slot-move-${i + 1}`}
             label="Déplacer"
             right={
@@ -413,7 +413,7 @@ export default function ScreenEditor() {
       </Group>
 
       <Group title="Partager">
-        <Row testID="share-layout" label="Envoyer cette disposition" onPress={shareLayout} />
+        <Row icon="share" tint={TINT.blue} testID="share-layout" label="Envoyer cette disposition" onPress={shareLayout} />
         <View style={s.inputRow}>
           <TextInput
             testID="import-layout-code"

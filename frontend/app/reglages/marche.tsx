@@ -106,7 +106,7 @@ export default function WalkMeasure() {
 
       <Group title="Pour « Partir dans »" footer="Votre marge s’ajoute à ce temps pour calculer « Partir dans … ». Elle se règle dans Trajet.">
         <Row icon="footprints" tint={TINT.teal} label="Temps utilisé" value={`${estimated} min`} />
-        {p && p.walk_adjust !== 0 ? <Row testID="walk-reset" label="Revenir à l’estimation" value={`${Math.max(1, p.walk_auto)} min`} chevron={false} onPress={() => m.patchProfile({ walk_adjust: 0 })} /> : null}
+        {p && p.walk_adjust !== 0 ? <Row icon="rotate-ccw" tint={TINT.blue} testID="walk-reset" label="Revenir à l’estimation" value={`${Math.max(1, p.walk_auto)} min`} chevron={false} onPress={() => m.patchProfile({ walk_adjust: 0 })} /> : null}
       </Group>
     </SubPage>
   );

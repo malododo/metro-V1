@@ -1,6 +1,7 @@
 // État et actions partagés par l'accueil et les pages de réglages (même cache react-query partout).
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
+import { useEffect, useRef } from "react";
 
 import {
   Alarm,
@@ -42,11 +43,22 @@ export function useMetro() {
       return d;
     },
     refetchInterval: (q) => {
+      if (q.state.error) return 5000; // hors connexion : on réessaie tout seul, sans bouton
       const l = q.state.data?.leave_in_minutes;
       return l != null && l <= 3 ? 20000 : 60000;
     },
-    retry: 1,
+    retry: 2,
+    retryDelay: (n) => Math.min(1500 * (n + 1), 5000),
   });
+  // Connexion revenue : on relit aussi l'objet (ses réglages ont pu changer ailleurs)
+  const wasDown = useRef(false);
+  useEffect(() => {
+    if (dash.isError) wasDown.current = true;
+    else if (wasDown.current && dash.isSuccess) {
+      wasDown.current = false;
+      qc.invalidateQueries({ queryKey: ["device"] });
+    }
+  }, [dash.isError, dash.isSuccess, qc]);
   const v = dash.data;
 
   const patchProfile = async (patch: Partial<Profile>) => {

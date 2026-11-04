@@ -151,14 +151,18 @@ le cadran à aiguilles se place au centre de l'écran.
   **lever et coucher du soleil** sous l'heure (Numérique, Classique, En lettres).
 - **Minutes recalculées par l'objet** : il reçoit l'heure exacte des passages et décompte lui-même chaque minute. Sans
   Wi-Fi, l'écran reste juste jusqu'à 20 minutes.
-- **Batterie** (Réglages › Batterie) : la courbe heure par heure sur les deux dernières charges, 4 formes comme sur
+- **Batterie** (Écran › Batterie) : la courbe heure par heure sur les deux dernières charges, 4 formes comme sur
   iPhone — barres, jauge, chiffres, anneau —, pourcentage à côté en option ; affichée toujours, si faible, ou jamais.
-- **Photo de la semaine** (Réglages › Photo) : une photo du téléphone, convertie par le serveur en noir et blanc
+- **Photo de la semaine** (Écran › Photo de la semaine) : une photo du téléphone, convertie par le serveur en noir et blanc
   pointillé (800 × 480, 48 000 octets), gardée dans la carte ; affichée la nuit (heures calmes), le week-end ou toujours.
-- **Dessin** (Réglages › Dessin, ou Messages) : un dessin fait du doigt, affiché à la place de l'écran pendant 30 min
+- **Dessin** (Écran › Dessin, ou Messages) : un dessin fait du doigt, affiché à la place de l'écran pendant 30 min
   à 24 h. Il passe avant la photo.
-- **Case « Anniversaires »** (Sur mesure) et **Transport › Sous les départs** : l'agenda, les anniversaires, ou les
-  deux sous les départs, en un geste. Le mot du jour sur le trait ne répète pas une case déjà à l'écran.
+- **Les cases « Sur mesure »** ont toutes la même allure : un petit pictogramme et leur NOM en capitales, un trait fin
+  dans les cases hautes, puis une valeur en grand ou une liste. Chacune s'adapte à sa taille : l'agenda devient une
+  liste jour par jour (« DEMAIN », « VEN. 6 »), les anniversaires une liste (le jour J en grand), la météo une colonne
+  heure par heure, le Vélib' le détail mécaniques / électriques / places.
+- **Transport › Avec les départs** : les départs à gauche, l'agenda ou les anniversaires (ou les deux) à droite, l'heure
+  et la météo en bas, en un geste. Le mot du jour sur le trait ne répète pas une case déjà à l'écran.
 - **Taille du texte** (Affichage) : « Grande » donne à chaque texte la taille au-dessus (les grands chiffres ne
   changent pas). L'écran à encre n'a pas de rétroéclairage : il n'y a pas de luminosité à régler.
 

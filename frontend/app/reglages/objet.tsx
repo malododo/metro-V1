@@ -100,7 +100,7 @@ export default function DeviceSettings() {
           chevron={false}
           onPress={newer && !pending ? () => m.patchDevice({ firmware_update: true }, { firmware_update: true }) : undefined}
         />
-        {pending ? <Row testID="firmware-cancel" label="Annuler la mise à jour" chevron={false} onPress={() => m.patchDevice({ firmware_update: false }, { firmware_update: false })} /> : null}
+        {pending ? <Row icon="circle-x" tint={TINT.gray} testID="firmware-cancel" label="Annuler la mise à jour" chevron={false} onPress={() => m.patchDevice({ firmware_update: false }, { firmware_update: false })} /> : null}
         <Row
           testID="download-esp32-sketch-button"
           icon="cpu"

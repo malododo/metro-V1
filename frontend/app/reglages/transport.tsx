@@ -53,14 +53,14 @@ export default function TransportSettings() {
       ? "agenda"
       : types === "birthday,clock,transit,weather"
         ? "anniv"
-        : types === "agenda,birthday,transit"
+        : types === "agenda,birthday,clock,transit,weather"
           ? "journee"
           : "autre";
   const UNDER: MenuOption<Under>[] = [
     { value: "heure", label: "L’heure et la météo", sub: "L’écran de base" },
-    { value: "agenda", label: "L’agenda", sub: "Le prochain rendez-vous, puis l’heure et la météo" },
-    { value: "anniv", label: "Les anniversaires", sub: "Le prochain, puis l’heure et la météo" },
-    { value: "journee", label: "Agenda et anniversaires", sub: "Côte à côte, sous deux départs" },
+    { value: "agenda", label: "L’agenda", sub: "À droite des départs, la liste du jour et des suivants" },
+    { value: "anniv", label: "Les anniversaires", sub: "À droite des départs, le prochain en grand" },
+    { value: "journee", label: "Agenda et anniversaires", sub: "L’agenda au-dessus, l’anniversaire du jour dessous" },
   ];
   const setUnder = (u: Under) => {
     if (u === "autre") return;
@@ -97,7 +97,7 @@ export default function TransportSettings() {
           testID="transport-under"
           icon="rows-3"
           tint={TINT.pink}
-          label="Sous les départs"
+          label="Avec les départs"
           value={under}
           valueLabel={{ heure: "Heure, météo", agenda: "Agenda", anniv: "Anniversaires", journee: "Les deux", autre: "Sur mesure" }[under]}
           options={UNDER}
@@ -128,16 +128,16 @@ export default function TransportSettings() {
       {p ? <NearbyLines profile={p} onAdd={(x) => m.patchProfile({ extras: [...(p.extras ?? []), x] })} /> : null}
 
       <Group title="Informations">
-        <ToggleRow
+        <ToggleRow icon="footprints" tint={TINT.green}
           label="Temps de marche"
           sub={p ? `${walkMin} min + ${p.margin} min de marge · ${PACE_LABEL[p.pace]}` : undefined}
           value={!!t?.walking}
           onChange={(x) => m.setToggle("walking", x)}
           testID="toggle-walking"
         />
-        <ToggleRow label="Passages suivants" value={!!t?.departures} onChange={(x) => m.setToggle("departures", x)} testID="toggle-departures" />
-        <ToggleRow label="Pluie annoncée" sub="« Pluie vers 17h » à côté de la météo" value={p?.rain_alert ?? true} onChange={(x) => m.patchProfile({ rain_alert: x })} testID="toggle-rain" />
-        <ToggleRow
+        <ToggleRow icon="list-ordered" tint={TINT.blue} label="Passages suivants" value={!!t?.departures} onChange={(x) => m.setToggle("departures", x)} testID="toggle-departures" />
+        <ToggleRow icon="cloud-rain" tint={TINT.teal} label="Pluie annoncée" sub="« Pluie vers 17h » à côté de la météo" value={p?.rain_alert ?? true} onChange={(x) => m.patchProfile({ rain_alert: x })} testID="toggle-rain" />
+        <ToggleRow icon="panel-bottom" tint={TINT.gray}
           label="Heure et météo en bas"
           value={!!t?.time && !!t?.weather}
           onChange={(x) => p && m.patchProfile({ toggles: { ...p.toggles, time: x, weather: x } })}

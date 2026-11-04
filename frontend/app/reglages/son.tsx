@@ -63,7 +63,7 @@ export default function SoundSettings() {
 
       <Group title="Carillon" footer="Deux notes douces à chaque heure pile, seulement sur cette plage.">
         <ToggleRow icon="bell-ring" tint={TINT.orange} label="Sonner les heures" value={snd.hourly_chime} onChange={(x) => set({ hourly_chime: x })} testID="sound-chime" />
-        {snd.hourly_chime ? <Row testID="sound-chime-hours" label="Plage" value={`${snd.chime_start} – ${snd.chime_end}`} onPress={() => setHours(true)} /> : null}
+        {snd.hourly_chime ? <Row icon="clock" tint={TINT.orange} testID="sound-chime-hours" label="Plage" value={`${snd.chime_start} – ${snd.chime_end}`} onPress={() => setHours(true)} /> : null}
       </Group>
 
       <QuietHoursSheet

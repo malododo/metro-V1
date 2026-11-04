@@ -3,6 +3,23 @@ export type Release = { version: string; date: string; title: string; items: str
 
 export const CHANGELOG: Release[] = [
   {
+    version: "1.8",
+    date: "4 novembre 2026",
+    title: "L’écran d’un côté, l’appli de l’autre",
+    items: [
+      "Accueil : Transport et Horloge en grandes tuiles, « Tous les réglages de l’écran » juste dessous. La roue crantée (qui tourne) ne garde que l’appli.",
+      "Refonte des cases de l’écran : un même en-tête avec pictogramme, un trait fin, puis une valeur ou une liste — chaque case s’adapte à sa taille.",
+      "Agenda en liste, jour par jour ; anniversaires en liste, le jour J en grand ; météo complète en colonne, heure par heure.",
+      "Nouveaux modèles : les départs à gauche, l’agenda ou les anniversaires à droite, l’heure et la météo en bas. Nouveau modèle « Météo ».",
+      "La case Météo ne s’éteint plus quand « Heure et météo en bas » est coupé.",
+      "Compte avec e-mail : vos écrans vous suivent sur un autre téléphone ; partage d’un écran par e-mail, sans code PIN.",
+      "Horaires : une page dit si le serveur a les vrais horaires ou la démo, pourquoi, et comment corriger ; les arrêts choisis en démo passent tout seuls aux vrais.",
+      "Reconnexion automatique : plus de bouton « Réessayer », l’appli réessaie seule et dit quand le serveur se réveille.",
+      "« Aujourd’hui » ne montre que la journée ; la suite est dans « À venir ».",
+      "Icônes sur toutes les lignes de réglages, grands titres qui se rangent dans la barre en défilant.",
+    ],
+  },
+  {
     version: "1.7",
     date: "4 novembre 2026",
     title: "Un accueil calme, l'écran à votre image",

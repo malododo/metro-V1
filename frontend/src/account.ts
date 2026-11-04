@@ -1,0 +1,99 @@
+// Compte Quai d'heure (facultatif) : un e-mail et un mot de passe pour retrouver ses écrans sur un autre téléphone
+// et les partager avec ses proches. Les réglages des écrans restent sur le serveur, liés à leur code.
+import { useQuery } from "@tanstack/react-query";
+
+import { api, ensureDeviceId, getPin, getToken, linkToAccount, myDevices, queryClientRef, rememberDevice, setToken } from "@/src/api";
+
+export type AccountDevice = { id: string; name: string };
+export type SharedDevice = { id: string; name: string; by: string };
+export type Account = { email: string; name: string; created_at?: string; devices: AccountDevice[]; shared: SharedDevice[]; prefs: Record<string, any> };
+
+export async function fetchAccount(): Promise<Account | null> {
+  if (!(await getToken())) return null;
+  try {
+    return await api<Account>("/account");
+  } catch (e: any) {
+    if (e?.status === 401) {
+      await setToken(null); // mot de passe changé ailleurs, ou compte supprimé
+      return null;
+    }
+    throw e;
+  }
+}
+export function useAccount() {
+  return useQuery({ queryKey: ["account"], queryFn: fetchAccount, staleTime: 60000 });
+}
+
+// Après la connexion : les écrans de ce téléphone rejoignent le compte, ceux du compte arrivent sur ce téléphone
+async function syncDevices(acc: Account): Promise<Account> {
+  let out = acc;
+  const local = await myDevices();
+  for (const d of local) {
+    if (acc.devices.some((x) => x.id === d.id)) continue;
+    try {
+      out = (await linkToAccount(d.id, d.name)) ?? out;
+    } catch {
+      // écran inconnu du serveur (jamais configuré) ou protégé par un autre code : on le laisse
+    }
+  }
+  for (const d of [...out.devices, ...out.shared]) await rememberDevice(d.id, d.name);
+  queryClientRef().setQueryData(["account"], out);
+  return out;
+}
+
+async function enter(path: string, body: Record<string, string>) {
+  const r = await api<{ token: string; account: Account }>(path, { method: "POST", body: JSON.stringify(body) });
+  await setToken(r.token);
+  return syncDevices(r.account);
+}
+export const signup = (email: string, password: string, name: string) => enter("/account/signup", { email, password, name });
+export const login = (email: string, password: string) => enter("/account/login", { email, password });
+
+export async function logout() {
+  await setToken(null);
+  queryClientRef().setQueryData(["account"], null);
+}
+
+export async function renameAccount(name: string) {
+  const acc = await api<Account>("/account", { method: "PUT", body: JSON.stringify({ name }) });
+  queryClientRef().setQueryData(["account"], acc);
+  return acc;
+}
+
+export async function changePassword(old: string, next: string) {
+  const r = await api<{ token: string }>("/account/password", { method: "POST", body: JSON.stringify({ old, new: next }) });
+  await setToken(r.token);
+}
+
+export async function deleteAccount(email: string, password: string) {
+  await api("/account/delete", { method: "POST", body: JSON.stringify({ email, password }) });
+  await logout();
+}
+
+export async function relinkThisPhone() {
+  const acc = await fetchAccount();
+  return acc ? syncDevices(acc) : null;
+}
+
+export async function unlinkDevice(id: string) {
+  const acc = await api<Account>(`/account/devices/${id}`, { method: "DELETE" });
+  queryClientRef().setQueryData(["account"], acc);
+  return acc;
+}
+
+// Partager l'écran en cours avec quelqu'un, par son e-mail (il le verra dans son appli une fois connecté)
+export async function shareByEmail(email: string) {
+  const id = await ensureDeviceId();
+  const d = await api(`/devices/${id}/share`, { method: "POST", body: JSON.stringify({ email }), headers: { "X-Pin": await getPin(id) } });
+  queryClientRef().setQueryData(["device"], d);
+  return d;
+}
+export async function stopSharing(email: string) {
+  const id = await ensureDeviceId();
+  const d = await api(`/devices/${id}/share/${encodeURIComponent(email)}`, { method: "DELETE" });
+  queryClientRef().setQueryData(["device"], d);
+  return d;
+}
+
+export const initials = (name: string, email: string) =>
+  (name.trim() || email).split(/[\s.@_-]+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join("") || "?";

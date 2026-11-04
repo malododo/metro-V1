@@ -147,7 +147,7 @@ export default function MessageSettings() {
                 style={[s.input, { backgroundColor: g.page }]}
               />
             </View>
-            <Row testID="daily-hours" label="Horaires" value={`${daily.start} – ${daily.end}`} onPress={() => setHours(true)} />
+            <Row icon="clock" tint={TINT.orange} testID="daily-hours" label="Horaires" value={`${daily.start} – ${daily.end}`} onPress={() => setHours(true)} />
             <View style={s.days}>
               {DAY_LETTERS.map((l, i) => {
                 const on = daily.days.includes(i);

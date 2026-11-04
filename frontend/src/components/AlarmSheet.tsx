@@ -4,7 +4,7 @@ import { Modal, Pressable, ScrollView, Text, TextInput, View } from "react-nativ
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Alarm, DAY_LETTERS, DAY_NAMES, TRAFFIC_ADVANCE_OPTIONS } from "@/src/api";
-import { MenuRow } from "@/src/components/IosList";
+import { MenuRow, TINT } from "@/src/components/IosList";
 import { PressableScale, PrimaryButton, Toggle } from "@/src/components/ui";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
 
@@ -171,7 +171,7 @@ export function AlarmSheet({
             </View>
           </View>
           <View style={s.card}>
-            <MenuRow
+            <MenuRow icon="triangle-alert" tint={TINT.orange}
               testID="alarm-traffic-advance"
               label="Si le trafic est perturbé"
               sub="Le réveil sonne plus tôt et l’objet dit pourquoi"
