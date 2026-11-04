@@ -1,20 +1,21 @@
-// Accueil « calme » : une seule carte du moment (Partez, Rentrer, perturbation…), l'aperçu de l'écran (balayez pour
-// passer d'un écran à l'autre), Transport / Horloge, 4 boutons ronds et la journée. Les réglages : roue crantée.
+// Accueil = l'objet : une seule carte du moment (Partez, Rentrer, perturbation…), l'aperçu de l'écran (balayez pour
+// passer d'un écran à l'autre), Transport / Horloge (ce qui est affiché, et leurs réglages en grand), 4 boutons ronds,
+// Aujourd'hui puis À venir. La roue crantée ouvre les réglages de l'appli (compte, apparence, notifications…).
 import Lucide from "@react-native-vector-icons/lucide";
 import { useQuery } from "@tanstack/react-query";
 import * as Sharing from "expo-sharing";
-import { useRouter } from "expo-router";
-import React, { useEffect, useMemo, useRef, useState } from "react";
-import { Animated, Easing, PanResponder, Platform, Pressable, RefreshControl, ScrollView, Text, View } from "react-native";
+import { useFocusEffect, useRouter } from "expo-router";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ActivityIndicator, Animated, Easing, PanResponder, Platform, Pressable, RefreshControl, ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { captureRef } from "react-native-view-shot";
 
 import { hm } from "@/src/agenda";
-import { alertLabels, api, DashboardView, DEFAULT_CLOCK_OPTIONS, DisplayMode, switchDevice, useMyDevices, weatherIcon } from "@/src/api";
+import { alertLabels, api, CLOCK_STYLES, DashboardView, DEFAULT_CLOCK_OPTIONS, DisplayMode, SCREEN_PRESETS, switchDevice, useMyDevices, weatherIcon } from "@/src/api";
 import { ageAt, daysUntil, nextOccurrence, sortByNext, whenLabel } from "@/src/birthdays";
 import { EinkPreview } from "@/src/components/EinkPreview";
 import { PopMenu, TINT, useGrouped } from "@/src/components/IosList";
-import { DemoLabel, PressableScale, PrimaryButton, Segmented } from "@/src/components/ui";
+import { DemoLabel, PressableScale, Segmented } from "@/src/components/ui";
 import { loadNotifPrefs, replaceScheduled } from "@/src/notify";
 import { storage } from "@/src/utils/storage";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
@@ -24,11 +25,12 @@ import { useAgenda } from "@/src/usePhone";
 
 type UiState = "ok" | "no_metro" | "offline" | "nowifi" | "network";
 
-const RECOVERY: Record<Exclude<UiState, "ok">, { title: string; desc: string; status: string }> = {
-  no_metro: { title: "Aucun départ trouvé", desc: "Aucun départ dans cette direction.\nRéessayez dans un moment.", status: "Aucune information de départ" },
-  offline: { title: "Écran hors ligne", desc: "Impossible de joindre votre écran.\nVérifiez qu’il est allumé et à proximité.", status: "Aperçu en pause · Écran hors ligne" },
-  nowifi: { title: "Pas de Wi‑Fi", desc: "Votre écran n’est pas connecté au Wi‑Fi.\nVérifiez votre réseau, puis réessayez.", status: "Aperçu en pause · Pas de Wi‑Fi" },
-  network: { title: "Pas de connexion", desc: "Votre téléphone est hors ligne.\nVérifiez votre connexion, puis réessayez.", status: "Aperçu indisponible · Hors connexion" },
+// Rien à toucher : l'appli réessaie toute seule (toutes les 5 s) et tout revient dès que le serveur répond.
+const RECOVERY: Record<Exclude<UiState, "ok">, { icon: string; title: string; desc: string; status: string }> = {
+  no_metro: { icon: "train-front", title: "Aucun départ trouvé", desc: "Aucun départ dans cette direction pour le moment.", status: "Aucune information de départ" },
+  offline: { icon: "monitor-off", title: "Écran hors ligne", desc: "Il ne s’est pas connecté depuis un moment : est-il allumé ?", status: "Aperçu en pause · Écran hors ligne" },
+  nowifi: { icon: "wifi-off", title: "Pas de Wi‑Fi sur l’écran", desc: "Il réessaie tout seul. Vérifiez la box si ça dure.", status: "Aperçu en pause · Pas de Wi‑Fi" },
+  network: { icon: "refresh-cw", title: "Reconnexion…", desc: "", status: "Dernier aperçu connu · reconnexion" },
 };
 
 function ago(iso: string | null) {
@@ -57,6 +59,26 @@ export default function Dashboard() {
   const [seenAlerts, setSeenAlerts] = useState<string[] | null>(null);
   const [remindAt, setRemindAt] = useState<string | null>(null);
   const { data: screens = [] } = useMyDevices();
+  // La roue crantée tourne quand on l'ouvre, et revient en place au retour
+  const spin = useRef(new Animated.Value(0)).current;
+  useFocusEffect(
+    useCallback(() => {
+      Animated.spring(spin, { toValue: 0, useNativeDriver: true, speed: 8, bounciness: 6 }).start();
+    }, [spin]),
+  );
+  const openSettings = () => {
+    Animated.timing(spin, { toValue: 1, duration: 420, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
+    setTimeout(() => router.push("/settings"), 120);
+  };
+  // Hors connexion : depuis quand (le texte change si ça dure : serveur qui se réveille, puis réseau du téléphone)
+  const [lostAt, setLostAt] = useState<number | null>(null);
+  const [, tick] = useState(0);
+  useEffect(() => {
+    if (!dash.isError) return setLostAt(null);
+    setLostAt((t) => t ?? Date.now());
+    const i = setInterval(() => tick((n) => n + 1), 5000);
+    return () => clearInterval(i);
+  }, [dash.isError]);
   const cur = screens.findIndex((x) => x.id === device?.device_id);
   const screenName = screens[cur]?.name ?? "Mon écran";
 
@@ -122,6 +144,8 @@ export default function Dashboard() {
   else if (v?.device.paired && v.device.wifi_ok === false) state = "nowifi";
   else if (v?.state === "no_metro") state = "no_metro";
   const rec = state !== "ok" ? RECOVERY[state] : null;
+  const lostFor = lostAt ? (Date.now() - lostAt) / 1000 : 0;
+  const netDesc = lostFor < 15 ? "Le serveur ne répond pas encore, l’appli réessaie toute seule." : lostFor < 90 ? "Le serveur se réveille : ça peut prendre une minute." : "Toujours rien : vérifiez le Wi‑Fi ou les données du téléphone.";
 
   const refresh = async () => {
     setRefreshing(true);
@@ -191,13 +215,22 @@ export default function Dashboard() {
     } else m.patchDevice({ transport_dark: !dark }, { transport_dark: !dark });
   };
 
-  // « Aujourd'hui » : le prochain rendez-vous, l'anniversaire qui vient, la météo
+  // « Aujourd'hui » : les rendez-vous du jour, les anniversaires du jour, la météo ; « À venir » : la suite
   const agenda = useAgenda();
-  const nextEvent = agenda.data?.events.find((e) => e.end > Date.now());
   const isToday = (t: number) => new Date(t).toDateString() === new Date().toDateString();
-  const nextBday = sortByNext(device?.birthdays ?? [])[0];
+  const upcoming = (agenda.data?.events ?? []).filter((e) => e.end > Date.now());
+  const todayEvents = upcoming.filter((e) => isToday(e.start) || (e.allDay && e.start <= Date.now())).slice(0, 4);
+  const soonEvents = upcoming.filter((e) => !todayEvents.includes(e)).slice(0, 3);
+  const sortedB = sortByNext(device?.birthdays ?? []);
+  const bdayToday = sortedB.filter((b) => daysUntil(b) === 0);
+  const nextBday = sortedB.find((b) => daysUntil(b) > 0);
   const bdayIn = nextBday ? daysUntil(nextBday) : null;
   const bdayAge = nextBday ? ageAt(nextBday, nextOccurrence(nextBday)) : null;
+  const preset = m.custom ? SCREEN_PRESETS.find((x) => {
+    const want = x.widgets().map((w) => `${w.type}${w.x}${w.y}${w.w}${w.h}`).sort().join("|");
+    return want === (profile?.widgets ?? []).map((w) => `${w.type}${w.x}${w.y}${w.w}${w.h}`).sort().join("|");
+  }) : undefined;
+  const transportSub = m.custom ? (preset?.label ?? "Sur mesure") : `${m.count} transport${m.count > 1 ? "s" : ""}${profile?.station ? ` · ${profile.station.name}` : ""}`;
   const wx = v?.weather;
   const away = v?.away ?? null;
   const battery = v?.device.paired ? v.battery : undefined;
@@ -261,8 +294,10 @@ export default function Dashboard() {
           </Text>
           <Lucide name="chevron-down" size={22} color={colors.muted} />
         </Pressable>
-        <PressableScale testID="open-settings" onPress={() => router.push("/settings")} hitSlop={10} style={[s.gear, { backgroundColor: g.card }]}>
-          <Lucide name="settings" size={21} color={colors.onSurface} />
+        <PressableScale testID="open-settings" onPress={openSettings} hitSlop={10} style={[s.gear, { backgroundColor: g.card }]}>
+          <Animated.View style={{ transform: [{ rotate: spin.interpolate({ inputRange: [0, 1], outputRange: ["0deg", "180deg"] }) }] }}>
+            <Lucide name="settings" size={21} color={colors.onSurface} />
+          </Animated.View>
         </PressableScale>
       </View>
       <PopMenu
@@ -332,7 +367,11 @@ export default function Dashboard() {
               <Text style={s.tipText} numberOfLines={1} testID="dashboard-tip">
                 {screens.length > 1 ? "Balayez l’aperçu pour changer d’écran" : "Tirez pour actualiser"}
               </Text>
-              {v?.demo ? <DemoLabel /> : null}
+              {v?.demo ? (
+                <Pressable testID="demo-why" onPress={() => router.push("/reglages/serveur?from=home")} hitSlop={8}>
+                  <DemoLabel />
+                </Pressable>
+              ) : null}
             </View>
             <Pressable testID="share-preview-row" onPress={sharePreview} hitSlop={10} style={s.share}>
               {shareMsg ? <Text style={s.tipText}>{shareMsg}</Text> : <Lucide name="share" size={16} color={colors.brandPrimary} />}
@@ -353,12 +392,49 @@ export default function Dashboard() {
         </Appear>
 
         {rec ? (
-          <View style={s.recovery} testID={`dashboard-state-${state}`}>
-            <Text style={s.recTitle}>{rec.title}</Text>
-            <Text style={s.recDesc}>{rec.desc}</Text>
-            <PrimaryButton testID="dashboard-retry-button" label="Réessayer" loading={refreshing} onPress={refresh} />
+          <View style={[s.status, { backgroundColor: g.card }]} testID={`dashboard-state-${state}`}>
+            {state === "network" ? <ActivityIndicator color={colors.muted} /> : <Lucide name={rec.icon as any} size={20} color={colors.muted} />}
+            <View style={{ flex: 1, gap: 1 }}>
+              <Text style={s.statusTitle}>{rec.title}</Text>
+              <Text style={s.statusDesc}>{state === "network" ? netDesc : rec.desc}</Text>
+            </View>
           </View>
         ) : null}
+
+        <Appear delay={135}>
+          <View style={s.tiles}>
+            <ScreenTile
+              testID="tile-transport"
+              icon="train-front"
+              tint={TINT.blue}
+              title="Transport"
+              sub={transportSub}
+              live={m.mode === "transport"}
+              onPress={() => router.push("/reglages/transport?from=home")}
+            />
+            <ScreenTile
+              testID="tile-clock"
+              icon="clock"
+              tint={TINT.orange}
+              title="Horloge"
+              sub={CLOCK_STYLES.find((c) => c.style === m.clockStyle)?.label ?? ""}
+              live={m.mode === "clock"}
+              onPress={() => router.push("/reglages/horloge?from=home")}
+            />
+          </View>
+          <PressableScale testID="open-screen-settings" onPress={() => router.push("/mon-ecran")} scaleTo={0.98} style={[s.allRow, { backgroundColor: g.card }]}>
+            <View style={[s.allIcon, { backgroundColor: TINT.gray }]}>
+              <Lucide name="sliders-horizontal" size={17} color="#FFFFFF" />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={s.allTitle}>Tous les réglages de l’écran</Text>
+              <Text style={s.allSub} numberOfLines={1}>
+                Affichage, réveils, son, photo, batterie…
+              </Text>
+            </View>
+            <Lucide name="chevron-right" size={18} color={colors.muted} />
+          </PressableScale>
+        </Appear>
 
         <Appear delay={160}>
           <View style={s.quick}>
@@ -378,28 +454,34 @@ export default function Dashboard() {
         <Appear delay={210}>
           <Text style={s.sectionTitle}>Aujourd’hui</Text>
           <View style={[s.list, { backgroundColor: g.card }]}>
-            <TodayRow
-              testID="today-agenda"
-              icon="calendar-days"
-              tint={TINT.pink}
-              label={
-                !agenda.data?.linked
-                  ? "Relier mon agenda"
-                  : nextEvent
-                    ? `${nextEvent.allDay ? "" : `${hm(nextEvent.start)} · `}${nextEvent.title}`
-                    : "Rien de prévu"
-              }
-              value={nextEvent && !isToday(nextEvent.start) ? "demain" : nextEvent && !nextEvent.allDay ? inMinutes(nextEvent.start) : undefined}
-              onPress={() => router.push("/reglages/agenda?from=home")}
-            />
-            <TodayRow
-              testID="today-birthday"
-              icon="cake"
-              tint={TINT.purple}
-              label={nextBday ? (bdayIn === 0 ? `${nextBday.name}${bdayAge ? ` a ${bdayAge} ans` : " fête son anniversaire"}` : nextBday.name) : "Ajouter un anniversaire"}
-              value={nextBday && bdayIn != null ? whenLabel(bdayIn).toLowerCase() : undefined}
-              onPress={() => router.push("/reglages/anniversaires?from=home")}
-            />
+            {!agenda.data?.linked ? (
+              <TodayRow testID="today-agenda" icon="calendar-days" tint={TINT.pink} label="Relier mon agenda" onPress={() => router.push("/reglages/agenda?from=home")} />
+            ) : todayEvents.length ? (
+              todayEvents.map((e, i) => (
+                <TodayRow
+                  key={`${e.title}-${e.start}`}
+                  testID={i === 0 ? "today-agenda" : `today-agenda-${i}`}
+                  icon="calendar-days"
+                  tint={TINT.pink}
+                  label={`${e.allDay ? "" : `${hm(e.start)} · `}${e.title}`}
+                  value={e.allDay ? "journée" : e.start <= Date.now() ? "en cours" : inMinutes(e.start)}
+                  onPress={() => router.push("/reglages/agenda?from=home")}
+                />
+              ))
+            ) : (
+              <TodayRow testID="today-agenda" icon="calendar-days" tint={TINT.pink} label="Rien de prévu aujourd’hui" onPress={() => router.push("/reglages/agenda?from=home")} />
+            )}
+            {bdayToday.map((b) => (
+              <TodayRow
+                key={b.name}
+                testID="today-birthday"
+                icon="cake"
+                tint={TINT.purple}
+                label={`${b.name}${ageAt(b, nextOccurrence(b)) ? ` a ${ageAt(b, nextOccurrence(b))} ans` : " fête son anniversaire"}`}
+                value="aujourd’hui"
+                onPress={() => router.push("/reglages/anniversaires?from=home")}
+              />
+            ))}
             {wx ? (
               <TodayRow
                 testID="today-weather"
@@ -412,6 +494,37 @@ export default function Dashboard() {
             ) : null}
           </View>
         </Appear>
+
+        {soonEvents.length || nextBday ? (
+          <Appear delay={250}>
+            <Text style={s.sectionTitle}>À venir</Text>
+            <View style={[s.list, { backgroundColor: g.card }]}>
+              {soonEvents.map((e, i) => (
+                <TodayRow
+                  key={`${e.title}-${e.start}`}
+                  testID={`soon-agenda-${i}`}
+                  icon="calendar"
+                  tint={TINT.pink}
+                  label={e.title}
+                  value={dayLabel(e.start, e.allDay)}
+                  onPress={() => router.push("/reglages/agenda?from=home")}
+                  last={!nextBday && i === soonEvents.length - 1}
+                />
+              ))}
+              {nextBday ? (
+                <TodayRow
+                  testID="soon-birthday"
+                  icon="cake"
+                  tint={TINT.purple}
+                  label={`${nextBday.name}${bdayAge ? ` · ${bdayAge} ans` : ""}`}
+                  value={bdayIn != null ? whenLabel(bdayIn).toLowerCase() : undefined}
+                  onPress={() => router.push("/reglages/anniversaires?from=home")}
+                  last
+                />
+              ) : null}
+            </View>
+          </Appear>
+        ) : null}
       </ScrollView>
     </View>
   );
@@ -426,6 +539,42 @@ function lastMetroTime(now: Date) {
   t.setDate(t.getDate() + 1);
   t.setHours(weekendNight ? 1 : 0, 40, 0, 0);
   return t;
+}
+
+const WD = ["dim.", "lun.", "mar.", "mer.", "jeu.", "ven.", "sam."];
+function dayLabel(t: number, allDay: boolean) {
+  const d = new Date(t);
+  const tomorrow = new Date();
+  tomorrow.setDate(tomorrow.getDate() + 1);
+  const day = d.toDateString() === tomorrow.toDateString() ? "demain" : `${WD[d.getDay()]} ${d.getDate()}`;
+  return allDay ? day : `${day} ${hm(t)}`;
+}
+
+// Grande tuile de réglage de l'écran (Transport, Horloge) : la teinte de l'icône, ce qui est réglé, « À l'écran »
+function ScreenTile({ icon, tint, title, sub, live, onPress, testID }: { icon: string; tint: string; title: string; sub: string; live: boolean; onPress: () => void; testID: string }) {
+  const s = useStyles();
+  const g = useGrouped();
+  const { colors } = useTheme();
+  return (
+    <PressableScale testID={testID} onPress={onPress} scaleTo={0.96} style={[s.tile, { backgroundColor: g.card }]}>
+      <View style={s.tileTop}>
+        <View style={[s.tileIcon, { backgroundColor: tint }]}>
+          <Lucide name={icon as any} size={19} color="#FFFFFF" />
+        </View>
+        {live ? (
+          <View style={[s.live, { backgroundColor: tint }]}>
+            <Text style={s.liveText}>À l’écran</Text>
+          </View>
+        ) : (
+          <Lucide name="chevron-right" size={18} color={colors.muted} />
+        )}
+      </View>
+      <Text style={s.tileTitle}>{title}</Text>
+      <Text style={s.tileSub} numberOfLines={1}>
+        {sub}
+      </Text>
+    </PressableScale>
+  );
 }
 
 function inMinutes(t: number) {
@@ -500,9 +649,21 @@ const useStyles = makeStyles((c) => ({
   tip: { flexDirection: "row", alignItems: "center", gap: 8, flex: 1 },
   tipText: { fontFamily: fonts.regular, fontSize: 12, color: c.muted, flexShrink: 1 },
   share: { height: 30, minWidth: 30, alignItems: "flex-end", justifyContent: "center" },
-  recovery: { paddingTop: 10, gap: 12 },
-  recTitle: { fontFamily: fonts.bold, fontSize: 24, color: c.onSurface, textAlign: "center" },
-  recDesc: { fontFamily: fonts.regular, fontSize: 15, lineHeight: 21, color: c.muted, textAlign: "center" },
+  status: { flexDirection: "row", alignItems: "center", gap: 12, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 11 },
+  statusTitle: { fontFamily: fonts.semibold, fontSize: 15, color: c.onSurface },
+  statusDesc: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 17, color: c.muted },
+  tiles: { flexDirection: "row", gap: 12 },
+  tile: { flex: 1, borderRadius: 18, padding: 14, gap: 2, minHeight: 108 },
+  tileTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 10 },
+  tileIcon: { width: 34, height: 34, borderRadius: 10, alignItems: "center", justifyContent: "center" },
+  live: { borderRadius: 10, paddingHorizontal: 8, height: 20, alignItems: "center", justifyContent: "center" },
+  liveText: { fontFamily: fonts.semibold, fontSize: 11, color: "#FFFFFF" },
+  tileTitle: { fontFamily: fonts.semibold, fontSize: 17, color: c.onSurface },
+  tileSub: { fontFamily: fonts.regular, fontSize: 13, color: c.muted },
+  allRow: { marginTop: 12, flexDirection: "row", alignItems: "center", gap: 12, borderRadius: 14, paddingHorizontal: 14, minHeight: 58 },
+  allIcon: { width: 29, height: 29, borderRadius: 7, alignItems: "center", justifyContent: "center" },
+  allTitle: { fontFamily: fonts.regular, fontSize: 16, color: c.onSurface },
+  allSub: { fontFamily: fonts.regular, fontSize: 12, color: c.muted },
   quick: { flexDirection: "row", justifyContent: "space-between", paddingTop: 4 },
   quickCell: { width: "24%", alignItems: "center", gap: 7 },
   quickCircle: { width: 62, height: 62, borderRadius: 31, alignItems: "center", justifyContent: "center" },

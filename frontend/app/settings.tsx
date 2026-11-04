@@ -1,91 +1,73 @@
-// Réglages (roue crantée de l'accueil) : toute la liste, rangée par thème, comme Réglages d'iPhone.
-import { useRouter } from "expo-router";
-
-import { CLOCK_STYLES } from "@/src/api";
-import { AppearanceRow } from "@/src/components/AppRows";
-import { Group, Row, SubPage, TINT } from "@/src/components/IosList";
-import { useMetro } from "@/src/useMetro";
-import { daysUntil, sortByNext, whenLabel } from "@/src/birthdays";
+// Réglages (roue crantée de l'accueil) : ceux de l'appli seulement — compte, apparence, notifications, écrans du
+// téléphone, état des horaires, à propos. Ce que montre l'objet se règle depuis l'accueil (« Écran »).
+import Lucide from "@react-native-vector-icons/lucide";
 import Constants from "expo-constants";
+import { useRouter } from "expo-router";
+import { Text, View } from "react-native";
 
-const FONT_LABEL: Record<string, string> = { helvetica: "Helvetica", moderne: "Moderne", classique: "Classique", machine: "Tableau", lucida: "Lucida" };
-const RING: Record<string, string> = {
-  bips: "Bips", carillon: "Carillon", oiseaux: "Oiseaux", montee: "Montée", quai: "Quai", pulsation: "Pulsation",
-  elise: "Lettre à Élise", joie: "Ode à la joie", aube: "Au matin", valse: "Gran Vals",
-};
-const PHOTO_WHEN: Record<string, string> = { night: "La nuit", weekend: "Le week-end", always: "Toujours", off: "Non" };
-
-function ago(iso: string | null | undefined) {
-  if (!iso) return "jamais connecté";
-  const m = Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 60000));
-  if (m < 1) return "à l’instant";
-  if (m < 60) return `il y a ${m} min`;
-  const h = Math.floor(m / 60);
-  return h < 24 ? `il y a ${h} h` : `il y a ${Math.floor(h / 24)} j`;
-}
+import { useServerStatus, useMyDevices } from "@/src/api";
+import { initials, useAccount } from "@/src/account";
+import { AppearanceRow } from "@/src/components/AppRows";
+import { Group, Row, SubPage, TINT, useGrouped } from "@/src/components/IosList";
+import { PressableScale } from "@/src/components/ui";
+import { fonts, makeStyles, useTheme } from "@/src/theme";
 
 export default function Settings() {
+  const s = useStyles();
+  const g = useGrouped();
   const router = useRouter();
-  const m = useMetro();
-  const { device, profile, v } = m;
-  const d = v?.device;
-
-  const transportValue = m.custom ? "Sur mesure" : `${m.count} transport${m.count > 1 ? "s" : ""}`;
-  const clockValue = CLOCK_STYLES.find((c) => c.style === m.clockStyle)?.label ?? "";
-  const scheduleValue = m.schedule.enabled ? `${m.schedule.start}–${m.schedule.end}` : "Non";
-  const on = m.alarms.filter((a) => a.enabled);
-  const alarmValue = on.length === 0 ? "Aucun" : on.length === 1 ? on[0].time : `${on.length} actifs`;
-  const pausedLeft = v?.pause_minutes_left ?? null;
-  const sleepValue = v?.away ? "En voyage" : pausedLeft != null ? `Pause ${pausedLeft} min` : profile?.toggles.screen === false ? "Écran éteint" : "Non";
-  const nextBday = sortByNext(device?.birthdays ?? [])[0];
-  const msg = v?.message ?? device?.message;
-  const newer = device?.firmware_latest != null && (device.firmware_version ?? 0) < device.firmware_latest && !device.firmware_update;
-  const level = d?.paired ? d.battery_level : null;
+  const { colors } = useTheme();
+  const { data: acc } = useAccount();
+  const { data: st, isError: stErr } = useServerStatus();
+  const { data: screens = [] } = useMyDevices();
+  const live = st?.live;
 
   return (
     <SubPage title="Réglages" back="Accueil" testID="settings-screen">
-      <Group title="Écran">
-        <Row testID="row-transport" icon="train-front" tint={TINT.blue} label="Transport" value={transportValue} onPress={() => router.push("/reglages/transport")} />
-        <Row testID="row-clock" icon="clock" tint={TINT.orange} label="Horloge" value={clockValue} onPress={() => router.push("/reglages/horloge")} />
-        <Row testID="row-schedule" icon="calendar-clock" tint={TINT.purple} label="Selon l’heure" value={scheduleValue} onPress={() => router.push("/reglages/planning")} />
-        <Row testID="row-screen-look" icon="rectangle-horizontal" tint={TINT.gray} label="Affichage" value={FONT_LABEL[device?.screen_font ?? "helvetica"]} onPress={() => router.push("/reglages/ecran")} />
-        <Row testID="row-photo" icon="image" tint={TINT.teal} label="Photo de la semaine" value={device?.photo_version ? PHOTO_WHEN[device.photo_when ?? "off"] : "Choisir"} onPress={() => router.push("/reglages/photo")} />
-        <Row testID="row-sleep" icon="moon" tint={TINT.indigo} label="Veille" value={sleepValue} onPress={() => router.push("/reglages/veille")} />
-      </Group>
-
-      <Group title="Au quotidien">
-        <Row testID="journey-settings-row" icon="map-pin" tint={TINT.teal} label="Trajets" value={profile?.station?.name ?? "À choisir"} onPress={() => router.push("/reglages/trajets")} />
-        <Row testID="row-agenda" icon="calendar-days" tint={TINT.pink} label="Agenda" onPress={() => router.push("/reglages/agenda")} />
-        <Row testID="row-birthdays" icon="cake" tint={TINT.purple} label="Anniversaires" value={nextBday ? `${nextBday.name} · ${whenLabel(daysUntil(nextBday)).toLowerCase()}` : "Ajouter"} onPress={() => router.push("/reglages/anniversaires")} />
-        <Row testID="row-message" icon="message-square" tint={TINT.green} label="Messages" value={msg?.text ? msg.text : "Aucun"} onPress={() => router.push("/reglages/message")} />
-        <Row testID="row-drawing" icon="pencil" tint={TINT.yellow} label="Dessin" value="Envoyer" onPress={() => router.push("/reglages/dessin")} />
-      </Group>
-
-      <Group title="Réveil et son">
-        <Row testID="row-alarms" icon="alarm-clock" tint={TINT.red} label="Réveils" value={alarmValue} onPress={() => router.push("/reglages/reveils")} />
-        <Row testID="row-sound" icon="volume-2" tint={TINT.orange} label="Son" value={RING[device?.sound?.ringtone ?? "bips"]} onPress={() => router.push("/reglages/son")} />
-      </Group>
-
-      <Group title="Objet">
-        <Row
-          testID="device-status-card"
-          icon={!d?.paired ? "monitor" : d?.wifi_ok === false || d?.online === false ? "wifi-off" : "monitor-check"}
-          tint={d?.paired && d?.online !== false ? TINT.green : TINT.gray}
-          label={!d?.paired ? "Pas encore relié" : d?.online === false ? "Hors ligne" : d?.wifi_ok === false ? "Wi‑Fi déconnecté" : "Connecté"}
-          sub={!d?.paired ? `Code ${device?.device_id ?? "—"} · programme, QR code` : `Mis à jour ${ago(d?.last_seen)} · code, mise à jour, bouton`}
-          badge={newer ? 1 : undefined}
-          onPress={() => router.push("/reglages/objet")}
-        />
-        <Row testID="row-battery" icon={level != null && level < 20 ? "battery-low" : "battery-medium"} tint={level != null && level < 20 ? TINT.red : TINT.green} label="Batterie" value={level != null ? `${level} %` : undefined} onPress={() => router.push("/reglages/batterie")} />
-        <Row testID="row-family" icon="users" tint={TINT.purple} label="Famille" value={device?.members?.length ? `${device.members.length}` : "Partager"} onPress={() => router.push("/reglages/partage")} />
-        <Row testID="row-pin" icon="lock" tint={TINT.gray} label="Code PIN" value={device?.pin_set ? "Activé" : "Non"} onPress={() => router.push("/reglages/code")} />
-      </Group>
+      <PressableScale testID="row-account" onPress={() => router.push("/reglages/compte")} scaleTo={0.98} style={[s.account, { backgroundColor: g.card }]}>
+        <View style={[s.avatar, { backgroundColor: acc ? colors.brandPrimary : colors.surfaceTertiary }]}>
+          {acc ? <Text style={s.avatarText}>{initials(acc.name, acc.email)}</Text> : <Lucide name="user-round" size={30} color={colors.muted} />}
+        </View>
+        <View style={{ flex: 1, gap: 2 }}>
+          <Text style={s.accName} numberOfLines={1}>
+            {acc ? acc.name || acc.email : "Se connecter"}
+          </Text>
+          <Text style={s.accSub} numberOfLines={2}>
+            {acc ? `${acc.email} · écrans et partage` : "Retrouvez vos écrans sur un autre téléphone et partagez-les"}
+          </Text>
+        </View>
+        <Lucide name="chevron-right" size={18} color={colors.border} />
+      </PressableScale>
 
       <Group title="Appli">
         <AppearanceRow />
         <Row testID="row-notifications" icon="bell" tint={TINT.red} label="Notifications" onPress={() => router.push("/reglages/notifications")} />
+        <Row testID="row-screens" icon="monitor-smartphone" tint={TINT.blue} label="Mes écrans" value={`${screens.length}`} onPress={() => router.push("/reglages/objets")} />
+      </Group>
+
+      <Group title="Serveur" footer={live === false ? "Les minutes affichées sont inventées : touchez pour voir pourquoi et comment corriger." : undefined}>
+        <Row
+          testID="row-server"
+          icon={live ? "radio-tower" : "flask-conical"}
+          tint={live ? TINT.green : live === false ? TINT.orange : TINT.gray}
+          label="Horaires"
+          value={stErr ? "Injoignable" : st ? (live ? "Temps réel" : "Démo") : "…"}
+          onPress={() => router.push("/reglages/serveur")}
+        />
+      </Group>
+
+      <Group footer="Ce que montre l’objet (transport, horloge, réveils, son, batterie…) se règle depuis l’accueil.">
+        <Row testID="row-screen-settings" icon="sliders-horizontal" tint={TINT.gray} label="Réglages de l’écran" onPress={() => router.push("/mon-ecran")} />
         <Row testID="row-about" icon="info" tint={TINT.gray} label="À propos" value={Constants.expoConfig?.version ?? ""} onPress={() => router.push("/reglages/apropos")} />
       </Group>
     </SubPage>
   );
 }
+
+const useStyles = makeStyles((c) => ({
+  account: { marginTop: 18, borderRadius: 16, padding: 14, flexDirection: "row", alignItems: "center", gap: 14 },
+  avatar: { width: 60, height: 60, borderRadius: 30, alignItems: "center", justifyContent: "center" },
+  avatarText: { fontFamily: fonts.semibold, fontSize: 22, color: c.onBrandPrimary },
+  accName: { fontFamily: fonts.semibold, fontSize: 20, color: c.onSurface, letterSpacing: -0.3 },
+  accSub: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 17, color: c.muted },
+}));

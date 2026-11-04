@@ -184,8 +184,8 @@ export default function AgendaSettings() {
           options={LEADS.map((l) => ({ value: l.v, label: l.label }))}
           onChange={(v) => setLead(v as 0 | 60 | 120 | 180)}
         />
-        <ToggleRow label="Journées entières" sub="Un rappel à 8 h le jour même" value={prefs?.agenda_all_day ?? true} onChange={async (x) => { await set({ agenda_all_day: x }); resync(); }} testID="agenda-all-day" />
-        {!notifOk && lead ? <Row testID="agenda-notif-settings" label="Autoriser les notifications" onPress={() => Linking.openSettings()} /> : null}
+        <ToggleRow icon="sun-medium" tint={TINT.orange} label="Journées entières" sub="Un rappel à 8 h le jour même" value={prefs?.agenda_all_day ?? true} onChange={async (x) => { await set({ agenda_all_day: x }); resync(); }} testID="agenda-all-day" />
+        {!notifOk && lead ? <Row icon="bell" tint={TINT.red} testID="agenda-notif-settings" label="Autoriser les notifications" onPress={() => Linking.openSettings()} /> : null}
       </Group>
 
       <Group title="Sur l’objet" footer="Le jour même, « 14:30 Dentiste » s’écrit en petit sur le trait de l’écran. Un anniversaire passe avant.">

@@ -11,6 +11,11 @@ from pathlib import Path
 from bson import ObjectId
 import unicodedata
 import hashlib
+import hmac
+import base64
+import json
+import secrets
+from contextvars import ContextVar
 import logging
 import math
 import time
@@ -50,6 +55,8 @@ logger = logging.getLogger(__name__)
 async def lifespan(_app):
     await db.devices.create_index("device_id", unique=True)
     await db.shared_layouts.create_index("code", unique=True)
+    await db.accounts.create_index("email", unique=True)
+    await account_secret()
     yield
     client.close()
 
@@ -433,6 +440,13 @@ class Member(BaseModel):
     joined_at: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
 
 
+class Share(BaseModel):
+    """Écran partagé avec un compte, par son e-mail : il apparaît dans l'appli de cette personne (sans code PIN)."""
+    email: str
+    by: str = ""                                     # prénom de qui a partagé
+    at: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
+
+
 class Device(BaseDocument):
     device_id: str
     active_profile: Literal["home", "work"] = "home"
@@ -458,6 +472,8 @@ class Device(BaseDocument):
     message: Optional[Message] = None
     battery_log: List[List[Any]] = Field(default_factory=list)  # [[iso, %], …] pour estimer l'autonomie
     members: List[Member] = Field(default_factory=list, max_length=10)
+    account_ids: List[str] = Field(default_factory=list)          # comptes qui ont relié cet écran (code PIN vérifié)
+    shares: List[Share] = Field(default_factory=list, max_length=20)  # partagé par e-mail
     # écran : fond noir automatique, nettoyage anti-traces, bandeau du jour
     auto_dark: Literal["off", "sun"] = "off"          # « sun » : fond noir du coucher au lever du soleil
     clean_minutes: Literal[15, 60, 240] = 60          # rafraîchissement complet (anti-traces) toutes les N minutes
@@ -791,6 +807,12 @@ PRIM_QUOTAS = {"passages": int(os.environ.get("PRIM_QUOTA_PASSAGES", "1000")),
                "navitia": int(os.environ.get("PRIM_QUOTA_NAVITIA", "1000"))}
 _prim_usage: dict = {"day": None, "passages": 0, "navitia": 0}
 _prim_active: dict[str, dict[str, float]] = {"passages": {}, "navitia": {}}
+# Dernier appel à PRIM : réussi ou non, et pourquoi (affiché dans l'appli : « Horaires en temps réel »)
+_prim_last: dict = {"ok": None, "at": None, "status": None, "error": None}
+
+
+def note_prim(ok: bool, status: Optional[int] = None, error: Optional[str] = None) -> None:
+    _prim_last.update(ok=ok, at=datetime.now(PARIS).isoformat(), status=status, error=error)
 
 
 def prim_family(path: str) -> str:
@@ -840,11 +862,23 @@ async def prim_get(path: str, params: Optional[dict] = None) -> dict:
         await db.prim_usage.update_one({"_id": f"{day}:{fam}"}, {"$inc": {"n": 1}}, upsert=True)
     except Exception as e:
         logger.warning("prim usage write failed: %s", e)
-    async with httpx.AsyncClient(timeout=10) as hc:
-        r = await hc.get(f"{PRIM_BASE}{path}", params=params,
-                         headers={"apikey": prim_key(), "Accept": "application/json"})
-        r.raise_for_status()
-        return r.json()
+    try:
+        async with httpx.AsyncClient(timeout=10) as hc:
+            r = await hc.get(f"{PRIM_BASE}{path}", params=params,
+                             headers={"apikey": prim_key(), "Accept": "application/json"})
+    except Exception as e:
+        note_prim(False, None, "PRIM injoignable")
+        raise
+    if r.status_code in (401, 403):
+        note_prim(False, r.status_code, "Clé refusée par PRIM")
+    elif r.status_code == 429:
+        note_prim(False, r.status_code, "Quota PRIM du jour atteint")
+    elif r.status_code >= 400:
+        note_prim(False, r.status_code, f"Erreur PRIM {r.status_code}")
+    else:
+        note_prim(True, r.status_code)
+    r.raise_for_status()
+    return r.json()
 
 
 async def prim_station_lines(stop_area_id: str, mode: str = "metro", loose: bool = False) -> List[Line]:
@@ -1234,13 +1268,19 @@ async def velib_nearby(lat: float, lon: float):
 
 
 # ---------------------------------------------------------------- agenda, anniversaires, soleil, absence
-def agenda_view(events: list, now: datetime, tz, limit: int = 4) -> list:
-    """Prochains rendez-vous, prêts à dessiner : « 14:30 », « Demain », titre."""
+DAYS_SHORT = ["lun.", "mar.", "mer.", "jeu.", "ven.", "sam.", "dim."]
+
+
+def agenda_view(events: list, now: datetime, tz, limit: int = 4, hours: int = 36) -> list:
+    """Prochains rendez-vous, prêts à dessiner : « 14:30 », « Demain » (ou « jeu. 6 »), titre."""
     out = []
-    for e in upcoming_events(events, int(now.timestamp()), 36 * 3600, limit):
+    found = upcoming_events(events, int(now.timestamp()), hours * 3600, 60)
+    found.sort(key=lambda e: (datetime.fromtimestamp(e["start"], tz).date(), not e.get("all_day", False), e["start"]))
+    for e in found[:limit]:
         start = datetime.fromtimestamp(e["start"], tz)
         today = now.astimezone(tz).date()
-        day = "" if start.date() == today else ("Demain" if start.date() == today + timedelta(days=1) else start.strftime("%d/%m"))
+        day = "" if start.date() == today else ("Demain" if start.date() == today + timedelta(days=1)
+                                                 else f"{DAYS_SHORT[start.weekday()]} {start.day}")
         out.append({"time": "" if e.get("all_day") else f"{start.hour}:{start.minute:02d}", "day": day,
                     "title": e["title"], "label": event_label(e, now, tz)})
     return out
@@ -1327,8 +1367,12 @@ def pin_hash(device_id: str, pin: str) -> str:
 
 
 def check_pin(dev: Device, x_pin: Optional[str]) -> None:
-    """Code PIN facultatif : sans lui, on ne peut ni lire ni régler l'objet depuis l'appli. 10 erreurs → 10 min de pause."""
+    """Code PIN facultatif : sans lui, on ne peut ni lire ni régler l'objet depuis l'appli. 10 erreurs → 10 min de pause.
+    Un compte qui a relié l'écran (ou avec qui il est partagé) n'a pas besoin du code."""
     if not dev.pin_hash:
+        return
+    acc = CALLER.get()
+    if acc and (acc["a"] in dev.account_ids or any(sh.email == acc["e"] for sh in dev.shares)):
         return
     fails = [t for t in _pin_fails.get(dev.device_id, []) if t > time.time() - 600]
     if len(fails) >= 10:
@@ -1368,7 +1412,7 @@ async def load_device(device_id: str, request: Optional[Request] = None) -> Devi
 
 
 def device_public(d: Device) -> dict:
-    out = d.model_dump(exclude={"id", "battery_log", "pin_hash"})
+    out = d.model_dump(exclude={"id", "battery_log", "pin_hash", "account_ids"})
     out["pin_set"] = bool(d.pin_hash)
     out["firmware_latest"] = firmware_latest()
     out["battery_estimate"] = battery_estimate(d.battery_log, datetime.now(PARIS))
@@ -1550,6 +1594,8 @@ async def station_directions(station_id: str, line_id: str):
 # ---------------------------------------------------------------- dashboard
 DAYS_FR = ["lun.", "mar.", "mer.", "jeu.", "ven.", "sam.", "dim."]
 MONTHS_FR = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."]
+DAYS_LONG = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"]
+MONTHS_LONG = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"]
 
 
 async def fetch_stop_departures(station: Station, line: Line, direction: Optional[str], both: bool,
@@ -1569,6 +1615,62 @@ async def fetch_stop_departures(station: Station, line: Line, direction: Optiona
         deps = [d for d in deps if same_direction(d["destination"], direction)]
     deps = [d for d in deps if d["time"] >= now - timedelta(seconds=30)]
     return deps, demo
+
+
+_upgrade_tried: dict[str, float] = {}
+
+
+async def _real_stop(station: Station, line: Line, direction: Optional[str], both: bool):
+    """Équivalent réel (PRIM) d'un arrêt choisi en démo : même nom (ou le plus proche avec la même ligne)."""
+    mode = line.mode or "metro"
+    near = await prim_nearby(station.lat, station.lon, mode)
+    cands = [st for st in near if any(l.code == line.code for l in st.lines)]
+    if not cands:
+        return None
+    st = next((c for c in cands if norm(c.name) == norm(station.name)), cands[0])
+    ln = next(l for l in st.lines if l.code == line.code)
+    new_dir, new_both = direction, both
+    if direction and not both:
+        try:
+            dirs = await prim_directions(st.id, ln.id)
+        except Exception:
+            dirs = []
+        match = next((d for d in dirs if same_direction(d, direction) or norm(d) == norm(direction)), None)
+        new_dir, new_both = (match, False) if match else (None, True)
+    return st, ln, new_dir, new_both
+
+
+async def upgrade_demo_stops(dev: Device) -> bool:
+    """La clé PRIM vient d'être ajoutée : les arrêts choisis en démo deviennent les vrais arrêts, sans rien refaire.
+    Une tentative toutes les 30 min au plus par objet ; True si quelque chose a changé (et a été enregistré)."""
+    if prim_key() is None:
+        return False
+    todo = [(k, p) for k, p in dev.profiles.items()
+            if (p.station and p.station.id.startswith("mock:")) or any(x.station.id.startswith("mock:") for x in p.extras)]
+    if not todo or time.time() - _upgrade_tried.get(dev.device_id, 0) < 1800:
+        return False
+    _upgrade_tried[dev.device_id] = time.time()
+    changed = False
+    try:
+        for _, p in todo:
+            if p.station and p.line and p.station.id.startswith("mock:"):
+                r = await _real_stop(p.station, p.line, p.direction, p.both_directions)
+                if r:
+                    p.station, p.line, p.direction, p.both_directions = r
+                    changed = True
+            for x in p.extras:
+                if x.station.id.startswith("mock:"):
+                    r = await _real_stop(x.station, x.line, x.direction, x.both_directions)
+                    if r:
+                        x.station, x.line, x.direction, x.both_directions = r
+                        changed = True
+    except Exception as e:
+        logger.warning("demo upgrade failed: %s", e)
+    if changed:
+        await db.devices.update_one({"device_id": dev.device_id},
+                                    {"$set": {"profiles": {k: p.model_dump(by_alias=True) for k, p in dev.profiles.items()}}})
+        logger.info("arrêts de démo remplacés par les vrais pour %s", dev.device_id)
+    return changed
 
 
 def transit_entry(entry_id: str, station: Station, line: Line, direction: Optional[str], both: bool,
@@ -1610,7 +1712,10 @@ def needs_traffic(dev: Device, now: datetime) -> bool:
     return False
 
 
-def widget_hidden(w: Widget, t: Toggles) -> bool:
+def widget_hidden(w: Widget, t: Toggles, custom: bool = False) -> bool:
+    """Interrupteurs de l'écran par défaut (heure et météo en bas…). Une case placée à la main reste toujours visible."""
+    if custom:
+        return False
     return ((w.type == "clock" and not t.time) or (w.type == "weather" and not t.weather)
             or (w.type == "following" and not t.departures) or (w.type == "leave" and not t.walking))
 
@@ -1672,11 +1777,12 @@ async def _widget_data(w: Widget, p: Profile, view: dict, now: datetime, station
         local = now.astimezone(ZoneInfo(tz))
         return {"time": hhmm(local), "city": s.get("city") or CITIES.get(tz, tz.split("/")[-1].replace("_", " ")),
                 "date": f"{DAYS_FR[local.weekday()]} {local.day} {MONTHS_FR[local.month - 1]}",
+                "date_long": f"{DAYS_LONG[local.weekday()]} {local.day} {MONTHS_LONG[local.month - 1]}",
                 "show_date": bool(s.get("show_date", False))}
     if w.type == "weather":
         mode = s.get("mode", "now")
         if s.get("lat") is not None and s.get("lon") is not None:
-            raw = await get_weather(float(s["lat"]), float(s["lon"])) if p.toggles.weather else None
+            raw = await get_weather(float(s["lat"]), float(s["lon"]))
             wx = weather_view(raw) if raw else None
             city = s.get("city", "")
         else:
@@ -1691,9 +1797,10 @@ async def _widget_data(w: Widget, p: Profile, view: dict, now: datetime, station
     if w.type == "text":
         return {"text": str(s.get("text", ""))}
     if w.type == "agenda":
-        return {"events": agenda_view(view.get("_dev_agenda") or [], now, ZoneInfo(p.timezone), 4)}
+        return {"events": agenda_view(view.get("_dev_agenda") or [], now, ZoneInfo(p.timezone), 8, 72),
+                "today": f"{DAYS_SHORT[now.astimezone(ZoneInfo(p.timezone)).weekday()]} {now.astimezone(ZoneInfo(p.timezone)).day}"}
     if w.type == "birthday":
-        return {"next": next_birthdays(view.get("_dev_birthdays") or [], now.astimezone(ZoneInfo(p.timezone)).date(), 3)}
+        return {"next": next_birthdays(view.get("_dev_birthdays") or [], now.astimezone(ZoneInfo(p.timezone)).date(), 6)}
     if w.type == "transit":
         allx = view.get("transit") or []
         entries = allx[: profile_shown_count(p)] if p.transport_count else visible_entries(allx)
@@ -1778,8 +1885,7 @@ async def build_view(dev: Device, profile_key: str, layout: Optional[str] = None
         return {**transit_entry(x.id, x.station, x.line, x.direction, x.both_directions, xs, wt, xdemo), "visible": x.visible}
 
     async def weather_data() -> Optional[dict]:
-        if not p.toggles.weather:
-            return None
+        # toujours calculée : les cases Météo, l'horloge et « Aujourd'hui » en ont besoin, même sans le pied de page
         raw = await get_weather(lat, lon)
         return weather_view(raw) if raw else None
 
@@ -1836,7 +1942,7 @@ async def build_view(dev: Device, profile_key: str, layout: Optional[str] = None
     view["_dev_birthdays"] = [b.model_dump() for b in dev.birthdays]
     view["widgets"] = []
     for w in widgets:
-        view["widgets"].append({**w.model_dump(), "hidden": widget_hidden(w, p.toggles),
+        view["widgets"].append({**w.model_dump(), "hidden": widget_hidden(w, p.toggles, p.widgets is not None),
                                 "data": await widget_data(w, p, view, now, station_alerts or [])})
     view.pop("_dev_agenda", None)
     view.pop("_dev_birthdays", None)
@@ -1865,10 +1971,40 @@ async def dashboard(device_id: str, profile: Optional[Literal["home", "work"]] =
                     x_pin: Optional[str] = Header(default=None)):
     dev = await load_device(device_id, request)
     check_pin(dev, x_pin)
+    await upgrade_demo_stops(dev)
     view = await build_view(dev, profile or dev.active_profile, layout)
     view.setdefault("device", {"battery_level": dev.battery_level, "wifi_ok": dev.wifi_ok,
                                "last_seen": dev.last_seen, "online": None, "paired": dev.last_seen is not None})
     return view
+
+
+_status_check: dict = {"at": 0.0}
+
+
+@api_router.get("/status")
+async def server_status(check: bool = False):
+    """État du serveur pour l'appli : horaires en temps réel (clé PRIM présente et acceptée) ou démonstration.
+    `check=1` : un petit appel à PRIM pour vérifier la clé tout de suite (au plus une fois par minute)."""
+    has_key = prim_key() is not None
+    if has_key and check and time.time() - _status_check["at"] > 60:
+        _status_check["at"] = time.time()
+        try:
+            await prim_get("/v2/navitia/coord/2.347;48.8584/places_nearby",
+                           {"type[]": "stop_area", "distance": 300, "count": 1, "depth": 0})
+        except Exception:
+            pass  # noté par prim_get
+    db_ok = True
+    try:
+        await db.devices.find_one({"device_id": "______"})
+    except Exception:
+        db_ok = False
+    await prim_usage_today()
+    live = has_key and _prim_last["ok"] is not False
+    return {"live": live, "prim_key": has_key, "prim_ok": _prim_last["ok"], "prim_at": _prim_last["at"],
+            "prim_error": None if not has_key else _prim_last["error"],
+            "reason": ("Clé PRIM absente sur le serveur" if not has_key else _prim_last["error"]),
+            "usage": {"passages": _prim_usage["passages"], "navitia": _prim_usage["navitia"]},
+            "quota": PRIM_QUOTAS, "db": db_ok, "firmware": firmware_latest()}
 
 
 @api_router.get("/cities")
@@ -2170,7 +2306,7 @@ async def _display_payload(dev: Device) -> dict:
         # l'interrupteur « Écran » et la pause rapide, si.
         out = {"display_mode": "clock", "state": "ok", "screen_on": p.toggles.screen and paused is None,
                "demo": False, **common}
-        if (style == "alarm" or dev.clock_options.show_weather) and p.toggles.weather and (p.address or p.station):
+        if (style == "alarm" or dev.clock_options.show_weather) and (p.address or p.station):
             src = p.address or p.station
             raw = await get_weather(src.lat, src.lon)
             wx = weather_view(raw) if raw else None
@@ -2249,6 +2385,7 @@ async def device_sync(device_id: str, body: SyncIn):
         if body.clock_style:
             extra["clock_style"] = body.clock_style
     await record_status(dev, body.battery_level, body.wifi_ok, extra)
+    await upgrade_demo_stops(dev)
     return await display_payload(dev)
 
 
@@ -2276,7 +2413,278 @@ async def remove_member(device_id: str, name: str, x_pin: Optional[str] = Header
     return device_public(dev)
 
 
+# ---------------------------------------------------------------- comptes (e-mail + mot de passe)
+# Un compte garde la liste de vos écrans (pour les retrouver sur un autre téléphone) et permet de les partager par e-mail.
+# Mots de passe : scrypt salé. Jeton : signé (HMAC) avec un secret tiré au hasard et gardé dans la base.
+CALLER: ContextVar[Optional[dict]] = ContextVar("caller", default=None)  # compte de la requête en cours
+_SECRET: dict = {"v": None}
+_login_fails: dict[str, list] = {}
+EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+TOKEN_DAYS = 365
+
+
+async def account_secret() -> bytes:
+    if _SECRET["v"] is None:
+        doc = await db.settings.find_one({"_id": "account_secret"})
+        if not doc:
+            await db.settings.update_one({"_id": "account_secret"}, {"$set": {"v": secrets.token_hex(32)}}, upsert=True)
+            doc = await db.settings.find_one({"_id": "account_secret"})
+        _SECRET["v"] = bytes.fromhex(doc["v"])
+    return _SECRET["v"]
+
+
+def _b64(b: bytes) -> str:
+    return base64.urlsafe_b64encode(b).decode().rstrip("=")
+
+
+def make_token(aid: str, email: str, ver: int) -> str:
+    body = _b64(json.dumps({"a": aid, "e": email, "v": ver, "x": int(time.time()) + TOKEN_DAYS * 86400}).encode())
+    return f"{body}.{hmac.new(_SECRET['v'], body.encode(), hashlib.sha256).hexdigest()}"
+
+
+def read_token(tok: Optional[str]) -> Optional[dict]:
+    """Contenu du jeton s'il est authentique et pas expiré, sinon None (sans accès à la base)."""
+    if not tok or _SECRET["v"] is None or "." not in tok:
+        return None
+    body, sig = tok.rsplit(".", 1)
+    if not hmac.compare_digest(sig, hmac.new(_SECRET["v"], body.encode(), hashlib.sha256).hexdigest()):
+        return None
+    try:
+        d = json.loads(base64.urlsafe_b64decode(body + "=" * (-len(body) % 4)))
+    except Exception:
+        return None
+    return d if d.get("x", 0) > time.time() else None
+
+
+def hash_password(pw: str) -> str:
+    salt = secrets.token_bytes(16)
+    return "scrypt$" + salt.hex() + "$" + hashlib.scrypt(pw.encode(), salt=salt, n=2 ** 14, r=8, p=1, dklen=32).hex()
+
+
+def password_ok(pw: str, stored: str) -> bool:
+    try:
+        _, salt, h = stored.split("$")
+        return hmac.compare_digest(hashlib.scrypt(pw.encode(), salt=bytes.fromhex(salt), n=2 ** 14, r=8, p=1, dklen=32).hex(), h)
+    except Exception:
+        return False
+
+
+def clean_email(e: str) -> str:
+    e = (e or "").strip().lower()
+    if len(e) > 120 or not EMAIL_RE.match(e):
+        raise HTTPException(422, "Adresse e-mail invalide")
+    return e
+
+
+class SignupIn(BaseModel):
+    email: str
+    password: str = Field(min_length=8, max_length=200)
+    name: str = Field(min_length=1, max_length=40)
+
+
+class LoginIn(BaseModel):
+    email: str
+    password: str = Field(max_length=200)
+
+
+class AccountUpdate(BaseModel):
+    name: Optional[str] = Field(default=None, min_length=1, max_length=40)
+    prefs: Optional[dict] = None                     # apparence, notifications… (petit dictionnaire libre)
+
+
+class PasswordIn(BaseModel):
+    old: str = Field(max_length=200)
+    new: str = Field(min_length=8, max_length=200)
+
+
+class AccountDeviceIn(BaseModel):
+    device_id: str
+    name: str = Field(default="", max_length=40)
+
+
+class ShareIn(BaseModel):
+    email: str
+
+
+async def current_account(authorization: Optional[str]) -> dict:
+    await account_secret()
+    tok = authorization[7:] if authorization and authorization.lower().startswith("bearer ") else None
+    t = read_token(tok)
+    if not t:
+        raise HTTPException(401, "Connexion nécessaire")
+    acc = await db.accounts.find_one({"_id": ObjectId(t["a"])})
+    if not acc or acc.get("ver", 0) != t.get("v", 0):
+        raise HTTPException(401, "Connexion nécessaire")
+    return acc
+
+
+async def account_public(acc: dict) -> dict:
+    owned = acc.get("devices", [])
+    shared = []
+    async for doc in db.devices.find({"shares.email": acc["email"]}, {"device_id": 1, "shares": 1}):
+        if any(d["id"] == doc["device_id"] for d in owned):
+            continue
+        by = next((sh.get("by", "") for sh in doc.get("shares", []) if sh.get("email") == acc["email"]), "")
+        shared.append({"id": doc["device_id"], "name": f"Écran de {by}" if by else "Écran partagé", "by": by})
+    return {"email": acc["email"], "name": acc.get("name", ""), "created_at": acc.get("created_at"),
+            "devices": [{"id": d["id"], "name": d.get("name") or "Mon écran"} for d in owned],
+            "shared": shared, "prefs": acc.get("prefs", {})}
+
+
+def _auth_out(acc: dict) -> dict:
+    return {"token": make_token(str(acc["_id"]), acc["email"], acc.get("ver", 0))}
+
+
+@api_router.post("/account/signup")
+async def signup(body: SignupIn):
+    await account_secret()
+    email = clean_email(body.email)
+    if await db.accounts.find_one({"email": email}):
+        raise HTTPException(409, "Un compte existe déjà avec cette adresse")
+    doc = {"email": email, "name": body.name.strip(), "pw": hash_password(body.password), "ver": 0,
+           "created_at": datetime.now(timezone.utc).isoformat(), "devices": [], "prefs": {}}
+    res = await db.accounts.insert_one(doc)
+    acc = await db.accounts.find_one({"_id": res.inserted_id})
+    return {**_auth_out(acc), "account": await account_public(acc)}
+
+
+@api_router.post("/account/login")
+async def login(body: LoginIn):
+    await account_secret()
+    email = clean_email(body.email)
+    fails = [t for t in _login_fails.get(email, []) if t > time.time() - 600]
+    if len(fails) >= 10:
+        raise HTTPException(429, "Trop d'essais : réessayez dans 10 minutes")
+    acc = await db.accounts.find_one({"email": email})
+    if not acc or not password_ok(body.password, acc.get("pw", "")):
+        _login_fails[email] = fails + [time.time()]
+        raise HTTPException(401, "E-mail ou mot de passe incorrect")
+    _login_fails.pop(email, None)
+    return {**_auth_out(acc), "account": await account_public(acc)}
+
+
+@api_router.get("/account")
+async def get_account(authorization: Optional[str] = Header(default=None)):
+    return await account_public(await current_account(authorization))
+
+
+@api_router.put("/account")
+async def update_account(body: AccountUpdate, authorization: Optional[str] = Header(default=None)):
+    acc = await current_account(authorization)
+    upd = {}
+    if body.name is not None:
+        upd["name"] = body.name.strip()
+    if body.prefs is not None:
+        if len(json.dumps(body.prefs)) > 4000:
+            raise HTTPException(422, "Préférences trop longues")
+        upd["prefs"] = body.prefs
+    if upd:
+        await db.accounts.update_one({"_id": acc["_id"]}, {"$set": upd})
+        acc.update(upd)
+    return await account_public(acc)
+
+
+@api_router.post("/account/password")
+async def change_password(body: PasswordIn, authorization: Optional[str] = Header(default=None)):
+    acc = await current_account(authorization)
+    if not password_ok(body.old, acc.get("pw", "")):
+        raise HTTPException(401, "Mot de passe actuel incorrect")
+    ver = acc.get("ver", 0) + 1  # les autres téléphones devront se reconnecter
+    await db.accounts.update_one({"_id": acc["_id"]}, {"$set": {"pw": hash_password(body.new), "ver": ver}})
+    acc["ver"] = ver
+    return _auth_out(acc)
+
+
+@api_router.post("/account/delete")
+async def delete_account(body: LoginIn, authorization: Optional[str] = Header(default=None)):
+    acc = await current_account(authorization)
+    if clean_email(body.email) != acc["email"] or not password_ok(body.password, acc.get("pw", "")):
+        raise HTTPException(401, "Mot de passe incorrect")
+    aid = str(acc["_id"])
+    for d in acc.get("devices", []):
+        doc = await db.devices.find_one({"device_id": d["id"]})
+        if doc:
+            await db.devices.update_one({"device_id": d["id"]}, {"$set": {"account_ids": [x for x in doc.get("account_ids", []) if x != aid]}})
+    await db.accounts.delete_one({"_id": acc["_id"]})
+    return {"deleted": True}
+
+
+@api_router.post("/account/devices")
+async def link_device(body: AccountDeviceIn, request: Request = None, authorization: Optional[str] = Header(default=None),
+                      x_pin: Optional[str] = Header(default=None)):
+    """Relie un écran au compte (avec son code PIN s'il en a un) : on le retrouvera sur tous ses téléphones."""
+    acc = await current_account(authorization)
+    dev = await load_device(body.device_id, request)
+    check_pin(dev, x_pin)
+    aid = str(acc["_id"])
+    if aid not in dev.account_ids:
+        dev.account_ids.append(aid)
+        await db.devices.update_one({"_id": ObjectId(dev.id)}, {"$set": {"account_ids": dev.account_ids[-20:]}})
+    devices = [d for d in acc.get("devices", []) if d["id"] != dev.device_id]
+    old = next((d for d in acc.get("devices", []) if d["id"] == dev.device_id), None)
+    devices.append({"id": dev.device_id, "name": body.name.strip() or (old or {}).get("name") or "Mon écran"})
+    acc["devices"] = devices[-20:]
+    await db.accounts.update_one({"_id": acc["_id"]}, {"$set": {"devices": acc["devices"]}})
+    return await account_public(acc)
+
+
+@api_router.delete("/account/devices/{device_id}")
+async def unlink_device(device_id: str, authorization: Optional[str] = Header(default=None)):
+    """Retire un écran du compte ; si on l'avait reçu en partage, le partage s'arrête."""
+    acc = await current_account(authorization)
+    device_id = device_id.upper()
+    aid = str(acc["_id"])
+    acc["devices"] = [d for d in acc.get("devices", []) if d["id"] != device_id]
+    await db.accounts.update_one({"_id": acc["_id"]}, {"$set": {"devices": acc["devices"]}})
+    doc = await db.devices.find_one({"device_id": device_id})
+    if doc:
+        await db.devices.update_one({"device_id": device_id}, {"$set": {
+            "account_ids": [x for x in doc.get("account_ids", []) if x != aid],
+            "shares": [sh for sh in doc.get("shares", []) if sh.get("email") != acc["email"]]}})
+    return await account_public(acc)
+
+
+@api_router.post("/devices/{device_id}/share")
+async def share_device(device_id: str, body: ShareIn, request: Request = None, x_pin: Optional[str] = Header(default=None),
+                       authorization: Optional[str] = Header(default=None)):
+    """Partage l'écran avec quelqu'un, par son e-mail : il apparaît dans son appli dès qu'il se connecte."""
+    dev = await load_device(device_id, request)
+    check_pin(dev, x_pin)
+    email = clean_email(body.email)
+    by = ""
+    t = read_token(authorization[7:]) if authorization and authorization.lower().startswith("bearer ") else None
+    if t:
+        me = await db.accounts.find_one({"_id": ObjectId(t["a"])})
+        by = (me or {}).get("name", "")
+        if me and me["email"] == email:
+            raise HTTPException(422, "C'est votre propre adresse")
+    if not any(sh.email == email for sh in dev.shares):
+        if len(dev.shares) >= 20:
+            raise HTTPException(422, "Trop de partages")
+        dev.shares.append(Share(email=email, by=by))
+        await db.devices.update_one({"_id": ObjectId(dev.id)}, {"$set": {"shares": [sh.model_dump() for sh in dev.shares]}})
+    return device_public(dev)
+
+
+@api_router.delete("/devices/{device_id}/share/{email}")
+async def unshare_device(device_id: str, email: str, request: Request = None, x_pin: Optional[str] = Header(default=None)):
+    dev = await load_device(device_id, request)
+    check_pin(dev, x_pin)
+    email = email.strip().lower()
+    dev.shares = [sh for sh in dev.shares if sh.email != email]
+    await db.devices.update_one({"_id": ObjectId(dev.id)}, {"$set": {"shares": [sh.model_dump() for sh in dev.shares]}})
+    return device_public(dev)
+
+
 app.include_router(api_router)
+
+
+@app.middleware("http")
+async def account_context(request: Request, call_next):
+    """Le jeton du compte (en-tête Authorization), lu une fois par requête : check_pin s'en sert."""
+    auth = request.headers.get("authorization") or ""
+    CALLER.set(read_token(auth[7:]) if auth.lower().startswith("bearer ") else None)
+    return await call_next(request)
 
 app.add_middleware(
     CORSMiddleware,

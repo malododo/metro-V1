@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Pressable, Share, Text, TextInput, View } from "react-native";
 
 import { addMember, isPinError, joinDevice, Member, removeMember, updateDevice, useDevice } from "@/src/api";
+import { shareByEmail, stopSharing, useAccount } from "@/src/account";
 import { Group, Row, SubPage, TINT, useGrouped } from "@/src/components/IosList";
 import { PinPad } from "@/src/components/PinPad";
 import { QrScanner } from "@/src/components/QrScanner";
@@ -26,6 +27,20 @@ export default function FamilySettings() {
   const [needPin, setNeedPin] = useState<string | null>(null); // code de l'objet protégé par un PIN
   const [pinErr, setPinErr] = useState<string | null>(null);
   const [qrSent, setQrSent] = useState(false);
+  const { data: acc } = useAccount();
+  const shares = device?.shares ?? [];
+  const [email, setEmail] = useState("");
+  const [shareMsg, setShareMsg] = useState<string | null>(null);
+  const share = async () => {
+    setShareMsg(null);
+    try {
+      await shareByEmail(email.trim());
+      setShareMsg(`Partagé : ${email.trim()} le verra dans son appli une fois connecté.`);
+      setEmail("");
+    } catch (e: any) {
+      setShareMsg(e?.status ? String(e.message) : "Pas de connexion : réessayez.");
+    }
+  };
   useEffect(() => {
     storage.getItem("member_name", "").then((v: unknown) => typeof v === "string" && setName(v)).catch(() => undefined);
   }, []);
@@ -59,7 +74,42 @@ export default function FamilySettings() {
   };
 
   return (
-    <SubPage title="Famille" testID="settings-family">
+    <SubPage title="Famille et partage" testID="settings-family">
+      <Group
+        title="Partager par e-mail"
+        footer={acc ? (shareMsg ?? "La personne retrouve cet écran dans son appli (avec un compte Quai d’heure), sans code PIN.") : "Avec un compte, partagez cet écran avec quelqu’un en écrivant simplement son e-mail."}
+      >
+        {acc ? (
+          <>
+            {shares.map((sh) => (
+              <Row key={sh.email} testID={`share-${sh.email}`} icon="user-round" tint={TINT.purple} label={sh.email} right={
+                <Pressable testID={`share-remove-${sh.email}`} onPress={() => stopSharing(sh.email).catch(() => undefined)} hitSlop={8}>
+                  <Text style={[s.action, { color: colors.error }]}>Retirer</Text>
+                </Pressable>
+              } />
+            ))}
+            <View style={s.inputRow}>
+              <TextInput
+                testID="share-email-input"
+                value={email}
+                onChangeText={setEmail}
+                placeholder="E-mail de la personne"
+                placeholderTextColor={colors.muted}
+                autoCapitalize="none"
+                autoCorrect={false}
+                keyboardType="email-address"
+                style={[s.input, { backgroundColor: g.page }]}
+              />
+              <Pressable testID="share-email-button" onPress={share} disabled={!/\S+@\S+\.\S+/.test(email)} style={[s.go, !/\S+@\S+\.\S+/.test(email) && { opacity: 0.4 }]}>
+                <Text style={s.goText}>Partager</Text>
+              </Pressable>
+            </View>
+          </>
+        ) : (
+          <Row testID="share-need-account" icon="user-round" tint={TINT.blue} label="Créer un compte ou se connecter" onPress={() => router.push("/reglages/compte")} />
+        )}
+      </Group>
+
       <Group title="Votre prénom">
         <View style={s.inputRow}>
           <TextInput

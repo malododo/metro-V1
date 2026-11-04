@@ -2,6 +2,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useQuery } from "@tanstack/react-query";
 
 import { queryClient } from "@/src/query-client";
+export const queryClientRef = () => queryClient;
 import { storage } from "@/src/utils/storage";
 import { setTileConfig } from "@/modules/app-icon";
 
@@ -267,12 +268,15 @@ export const SCREEN_PRESETS: ScreenPreset[] = [
     widgets: () => [P("clock", 0, 0, 2, 2, { show_date: true }), P("weather", 0, 2, 2, 1, { mode: "hourly" }), P("next", 0, 3, 2, 1, { stop: "main" })] },
   { id: "agenda", label: "Agenda", icon: "calendar", tint: "#FF2D55",
     widgets: () => [P("next", 0, 0, 2, 2, { stop: "main" }), P("agenda", 0, 2, 1, 2), P("clock", 1, 2, 1, 1, { show_date: true }), P("weather", 1, 3, 1, 1, { mode: "now" })] },
+  // Les départs à gauche, la journée à droite (une liste claire), l'heure et la météo en bas
   { id: "departs_agenda", label: "Départs + agenda", icon: "calendar-clock", tint: "#FF2D55",
-    widgets: () => [Q("transit", 0, 0, 4, 2, { count: 2 }), Q("agenda", 0, 2, 4, 1), Q("clock", 0, 3, 2, 1), Q("weather", 2, 3, 2, 1, { mode: "now" })] },
+    widgets: () => [Q("transit", 0, 0, 2, 3, { count: 2 }), Q("agenda", 2, 0, 2, 3), Q("clock", 0, 3, 2, 1), Q("weather", 2, 3, 2, 1, { mode: "now" })] },
   { id: "departs_anniv", label: "Départs + anniversaires", icon: "cake", tint: "#AF52DE",
-    widgets: () => [Q("transit", 0, 0, 4, 2, { count: 2 }), Q("birthday", 0, 2, 4, 1), Q("clock", 0, 3, 2, 1), Q("weather", 2, 3, 2, 1, { mode: "now" })] },
+    widgets: () => [Q("transit", 0, 0, 2, 3, { count: 2 }), Q("birthday", 2, 0, 2, 3), Q("clock", 0, 3, 2, 1), Q("weather", 2, 3, 2, 1, { mode: "now" })] },
   { id: "journee", label: "Ma journée", icon: "sun-medium", tint: "#FF9500",
-    widgets: () => [Q("transit", 0, 0, 4, 2, { count: 2 }), Q("agenda", 0, 2, 2, 2), Q("birthday", 2, 2, 2, 2)] },
+    widgets: () => [Q("transit", 0, 0, 2, 3, { count: 2 }), Q("agenda", 2, 0, 2, 2), Q("birthday", 2, 2, 2, 1), Q("clock", 0, 3, 2, 1), Q("weather", 2, 3, 2, 1, { mode: "now" })] },
+  { id: "meteo", label: "Météo", icon: "cloud-sun", tint: "#5856D6",
+    widgets: () => [Q("transit", 0, 0, 2, 4, { count: 2 }), Q("weather", 2, 0, 2, 4, { mode: "hourly" })] },
   { id: "mosaic", label: "Mosaïque", icon: "layout-grid", tint: "#5856D6",
     widgets: () => [Q("transit", 0, 0, 3, 2, { count: 2 }), Q("clock", 3, 0, 1, 1), Q("weather", 3, 1, 1, 1, { mode: "now" }), Q("agenda", 0, 2, 2, 2), Q("alerts", 2, 2, 2, 2, { scope: "line" })] },
   { id: "bike", label: "Vélo", icon: "bike", tint: "#34C759",
@@ -409,6 +413,7 @@ export type Device = {
   screen_override_until?: string | null;
   message?: DeviceMessage | null;
   members?: Member[];
+  shares?: { email: string; by: string; at: string }[]; // partagé par e-mail avec ces comptes
   battery_estimate?: BatteryEstimate;
   auto_dark?: AutoDark;
   clean_minutes?: CleanMinutes;
@@ -546,24 +551,68 @@ export function isPinError(e: unknown): e is PinError {
   return e instanceof PinError || (e as any)?.message === "PIN_REQUIRED" || (e as any)?.message === "PIN_LOCKED";
 }
 
+// Compte (facultatif) : son jeton est gardé dans le trousseau et envoyé à chaque requête.
+let tokenMem: string | null | undefined;
+export async function getToken(): Promise<string | null> {
+  if (tokenMem === undefined) tokenMem = String((await storage.secureGet("account_token", "")) ?? "") || null;
+  return tokenMem;
+}
+export async function setToken(t: string | null) {
+  tokenMem = t;
+  if (t) await storage.secureSet("account_token", t);
+  else await storage.secureRemove("account_token");
+}
+// Erreur du serveur avec son message (« E-mail ou mot de passe incorrect »…)
+export class ApiError extends Error {
+  status: number;
+  constructor(status: number, message: string) {
+    super(message);
+    this.status = status;
+  }
+}
+
 export async function api<T = any>(path: string, init?: RequestInit): Promise<T> {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), 15000);
   try {
     const pin = deviceIdMem ? await getPin(deviceIdMem) : "";
+    const tok = await getToken();
     const res = await fetch(`${BASE}${path}`, {
       ...init,
       signal: ctrl.signal,
-      headers: { "Content-Type": "application/json", ...(pin ? { "X-Pin": pin } : {}), ...(init?.headers || {}) },
+      headers: { "Content-Type": "application/json", ...(pin ? { "X-Pin": pin } : {}), ...(tok ? { Authorization: `Bearer ${tok}` } : {}), ...(init?.headers || {}) },
     });
     const guarded = path.startsWith("/devices") || path.startsWith("/dashboard");
     if (guarded && res.status === 403) throw new PinError(false);
     if (guarded && res.status === 429) throw new PinError(true);
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    if (!res.ok) {
+      let detail = "";
+      try {
+        const j = await res.json();
+        detail = typeof j?.detail === "string" ? j.detail : "";
+      } catch {}
+      throw new ApiError(res.status, detail || `HTTP ${res.status}`);
+    }
     return (await res.json()) as T;
   } finally {
     clearTimeout(timer);
   }
+}
+
+// État du serveur : horaires en temps réel (clé PRIM acceptée) ou démonstration
+export type ServerStatus = {
+  live: boolean;
+  prim_key: boolean;
+  prim_ok: boolean | null;
+  prim_at: string | null;
+  reason: string | null;
+  usage: { passages: number; navitia: number };
+  quota: { passages: number; navitia: number };
+  db: boolean;
+};
+export const fetchStatus = (check = false) => api<ServerStatus>(`/status${check ? "?check=true" : ""}`);
+export function useServerStatus() {
+  return useQuery({ queryKey: ["status"], queryFn: () => fetchStatus(false), staleTime: 60000, retry: 2 });
 }
 
 // ---------- device id + local cache
@@ -717,6 +766,7 @@ export async function forgetEverything() {
   if (deviceIdMem) await storage.secureRemove(`pin_${deviceIdMem}`).catch(() => undefined);
   for (const k of Object.keys(pinMem)) delete pinMem[k];
   deviceIdMem = null;
+  await setToken(null).catch(() => undefined); // déconnecté du compte (le compte, lui, reste)
   await AsyncStorage.clear();
   queryClient.clear();
 }
@@ -800,14 +850,23 @@ export async function myDevices(): Promise<MyDevice[]> {
   if (!list.some((x) => x.id === cur)) list.unshift({ id: cur, name: "Mon écran" });
   return list;
 }
-async function saveMyDevices(list: MyDevice[]) {
+export async function saveMyDevices(list: MyDevice[]) {
   await storage.setItem("my_devices", JSON.stringify(list));
   queryClient.setQueryData(["myDevices"], list);
 }
 export async function rememberDevice(id: string, name?: string) {
   const list = await myDevices();
-  if (!list.some((x) => x.id === id)) list.push({ id, name: name || `Écran ${list.length + 1}` });
+  const isNew = !list.some((x) => x.id === id);
+  if (isNew) list.push({ id, name: name || `Écran ${list.length + 1}` });
   await saveMyDevices(list);
+  if (isNew) linkToAccount(id, list.find((x) => x.id === id)?.name).catch(() => undefined);
+}
+// Connecté à un compte : chaque écran ajouté sur ce téléphone y est relié (on le retrouvera partout)
+export async function linkToAccount(id: string, name?: string) {
+  if (!(await getToken())) return null;
+  const acc = await api(`/account/devices`, { method: "POST", body: JSON.stringify({ device_id: id, name: name ?? "" }), headers: { "X-Pin": await getPin(id) } });
+  queryClient.setQueryData(["account"], acc);
+  return acc;
 }
 export async function renameMyDevice(id: string, name: string) {
   await saveMyDevices((await myDevices()).map((x) => (x.id === id ? { ...x, name: name.trim() || x.name } : x)));

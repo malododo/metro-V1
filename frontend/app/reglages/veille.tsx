@@ -57,17 +57,17 @@ export default function SleepSettings() {
         {away ? (
           <>
             <Row testID="away-active" icon="plane" tint={TINT.teal} label="En voyage" sub={`De retour le ${longDate(awayUntil!)}`} onPress={() => { setBack(awayUntil); setTrip(true); }} />
-            <Row testID="away-end" label="Je suis rentré" chevron={false} onPress={() => m.patchDevice({ away_until: null }, { away_until: "" })} />
+            <Row icon="house" tint={TINT.green} testID="away-end" label="Je suis rentré" chevron={false} onPress={() => m.patchDevice({ away_until: null }, { away_until: "" })} />
           </>
         ) : (
           <Row testID="away-start" icon="plane" tint={TINT.teal} label="Je pars en voyage" onPress={() => { setBack(null); setTrip(true); }} />
         )}
-        <ToggleRow label="Garder les réveils" sub="Sinon, ils se taisent pendant l’absence" value={!!m.device?.away_alarms} onChange={(x) => m.patchDevice({ away_alarms: x }, { away_alarms: x })} testID="away-alarms" />
+        <ToggleRow icon="alarm-clock" tint={TINT.orange} label="Garder les réveils" sub="Sinon, ils se taisent pendant l’absence" value={!!m.device?.away_alarms} onChange={(x) => m.patchDevice({ away_alarms: x }, { away_alarms: x })} testID="away-alarms" />
       </Group>
 
       <Group title="La nuit" footer="Pendant les heures calmes, l’écran se repose : il affiche « en veille », ou l’horloge de nuit si vous la gardez.">
         <Row testID="quiet-hours-row" icon="moon" tint={TINT.indigo} label="Heures calmes" value={`${p?.quiet_start ?? "00:00"} – ${p?.quiet_end ?? "06:00"}`} onPress={() => setOpen(true)} />
-        <ToggleRow
+        <ToggleRow icon="moon" tint={TINT.indigo}
           label="Horloge la nuit"
           sub="L’heure et la météo de demain pendant les heures calmes"
           value={p?.night_mode ?? true}

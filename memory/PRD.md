@@ -155,6 +155,14 @@ Mobile app "Metro" (Expo + FastAPI + MongoDB): companion app for a wall-mounted 
 - **Android**: Quick Settings tile « Pause de l'écran » (`PauseTileService` in the local module), 6 recentred icon designs × 8 colours, 4 public-domain classical ringtones, evening alert for tomorrow's strikes/works (`begins` on upcoming alerts), last-metro card and reminder (usual Paris times), 2 s opening, spring press animations, `ios_from_right` transitions.
 - **Fix**: `/device/{id}/sync` lost the profile toggle and firmware version when the screen was also changed with the button.
 
+## Iteration 16 (2026-11-04) — device vs app, widget redesign, accounts
+- **Two places**: home = the device (Transport / Horloge tiles open their settings, « Tous les réglages de l'écran » → `app/mon-ecran.tsx`); the gear (spins) = the app only (`app/settings.tsx`: account, appearance, notifications, my screens, server status, about). Sub-pages say « ‹ Accueil » / « ‹ Écran » (`?from=`), large titles collapse into the nav bar on scroll.
+- **Widget redesign** (firmware `cardHead` + `EinkCanvas.tsx` mirror): one anatomy for every case — 16 px pictogram + UPPERCASE name (+ detail right), 1 px rule in tall cases (h ≥ 150), then a value or a list (row step 30, 38 in « Grand »). Agenda = day-grouped list (server: 72 h, 8 events, `today`, « jeu. 6 »), birthdays = list (D-day big), weather = hero + min/max + hourly list (columns when wide), Vélib' = detail rows, clock = header + big time (+ « Mardi / 3 novembre » when wide, `date_long`). New presets: transit left 2×3 + agenda/birthdays right + clock/weather footer; « Météo ».
+- **Fixes**: weather data always computed (the « Heure et météo en bas » toggle no longer blanks weather cases/clock); toggles never hide hand-placed cases.
+- **Server status**: `GET /api/status[?check=true]` (key present, last PRIM call ok/refused/quota, usage, DB); app page « Horaires » with fix steps; demo stops (`mock:`) are upgraded to real PRIM stops automatically once a key exists (`upgrade_demo_stops`, at most every 30 min).
+- **Accounts**: `/api/account/{signup,login,password,delete,devices}`, `GET/PUT /api/account`, scrypt passwords, HMAC token (secret generated in `db.settings`), `Device.account_ids` + `Device.shares` (e-mail sharing, PIN bypass for linked/invited accounts via the `CALLER` context var set by a middleware). App: `src/account.ts`, `app/reglages/compte.tsx`, sharing in Famille. No password-reset e-mail (no mail service).
+- **App**: automatic reconnection (5 s retries, soft status card, no « Réessayer »), « Aujourd'hui » = today only + « À venir », icons on every settings row, changelog 1.8.
+
 ## Backlog
 - P1: Test the firmware on the real board (it was compiled and run on a PC against simulated libraries and real server payloads only)
 - P2: Door-to-door trip and « leave now » notifications (declined for now); Transilien and tram; optional DS3231 clock module for an accurate alarm without any Wi-Fi for days
