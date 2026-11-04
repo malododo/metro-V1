@@ -62,6 +62,7 @@ jobs:
             const app = JSON.parse(fs.readFileSync("app.json", "utf8"));
             app.expo.version = ((10 + n) / 10).toFixed(1);
             app.expo.android.versionCode = n;
+            app.expo.extra = { ...(app.expo.extra || {}), buildDate: new Date().toISOString() };  // Réglages › À propos
             fs.writeFileSync("app.json", JSON.stringify(app, null, 2) + "\n");
             console.log("Version", app.expo.version);
             fs.appendFileSync(process.env.GITHUB_ENV, "APP_VERSION=" + app.expo.version + "\n");

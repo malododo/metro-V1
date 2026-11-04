@@ -83,6 +83,7 @@ const uint32_t ALARM_MAX_SECONDS   = 120;  // durée maximale de la sonnerie
   #define PIN_BUTTON 27 // D4 (bouton, vers GND)
   #define PIN_BUZZER 19 // MISO (buzzer passif)
   #define BATTERY_PIN 36 // A0 : tension batterie via un pont diviseur 1:2 (-1 pour désactiver)
+  #define LIGHT_PIN 34   // A2 : capteur de lumière facultatif (photorésistance vers 3,3 V, 10 kΩ vers GND)
 #elif BOARD == BOARD_WAVESHARE_DRIVER
   #define EPD_CS   15
   #define EPD_DC   27
@@ -93,6 +94,7 @@ const uint32_t ALARM_MAX_SECONDS   = 120;  // durée maximale de la sonnerie
   #define PIN_BUTTON 0  // bouton BOOT
   #define PIN_BUZZER -1 // à choisir selon votre montage (-1 : pas de buzzer)
   #define BATTERY_PIN -1
+  #define LIGHT_PIN -1
 #else
   #define EPD_CS   5
   #define EPD_DC   17
@@ -103,6 +105,7 @@ const uint32_t ALARM_MAX_SECONDS   = 120;  // durée maximale de la sonnerie
   #define PIN_BUTTON 0  // bouton BOOT
   #define PIN_BUZZER 22
   #define BATTERY_PIN -1
+  #define LIGHT_PIN -1
 #endif
 
 GxEPD2_BW<GxEPD2_750_T7, GxEPD2_750_T7::HEIGHT> display(GxEPD2_750_T7(EPD_CS, EPD_DC, EPD_RST, EPD_BUSY));
@@ -121,7 +124,7 @@ uint8_t fontFromName(const char* s) {
   if (s[0] == 'l') return FONT_LUCIDA;
   return FONT_HELV;
 }
-void setScreenFont(uint8_t f) {
+void setScreenFont(uint8_t f, bool big = false) {
   switch (f) {
     case FONT_MODERNE:   // FreeUniversal : géométrique, aérée
       F_R14 = u8g2_font_fur14_tf; F_R18 = u8g2_font_fur17_tf; F_R24 = u8g2_font_fur25_tf;
@@ -138,6 +141,10 @@ void setScreenFont(uint8_t f) {
     default:             // Helvetica
       F_R14 = u8g2_font_helvR14_tf; F_R18 = u8g2_font_helvR18_tf; F_R24 = u8g2_font_helvR24_tf;
       F_B14 = u8g2_font_helvB14_tf; F_B18 = u8g2_font_helvB18_tf; F_B24 = u8g2_font_helvB24_tf;
+  }
+  if (big) {  // « Grand » : chaque texte prend la taille au-dessus (les grands chiffres ne changent pas)
+    F_R14 = F_R18; F_B14 = F_B18;
+    F_R18 = F_R24; F_B18 = F_B24;
   }
 }
 
@@ -197,6 +204,12 @@ RTC_DATA_ATTR bool     gChime = false;           // carillon des heures
 RTC_DATA_ATTR int16_t  gChimeStart = 480, gChimeEnd = 1260;  // minutes depuis minuit
 RTC_DATA_ATTR long     gLastChime = -1;          // heure (depuis 1970) du dernier carillon
 RTC_DATA_ATTR long     gLastSoundTest = 0;       // « Écouter sur l'objet » déjà joué
+RTC_DATA_ATTR bool     gBigText = false;         // taille du texte « Grand »
+RTC_DATA_ATTR bool     gLightSensor = false;     // capteur de lumière branché : fond noir quand la pièce est sombre
+RTC_DATA_ATTR bool     gRoomDark = false;
+RTC_DATA_ATTR uint8_t  gPicKind = 0;             // image à montrer : 0 aucune, 1 photo de la semaine, 2 dessin du téléphone
+RTC_DATA_ATTR long     gPicVer = 0;              // version de l'image (pour ne la télécharger qu'une fois)
+RTC_DATA_ATTR char     gPicPath[56] = "";
 JsonDocument gLastDoc;                           // dernière réponse du serveur : les minutes sont recalculées dessus
 bool gHaveDoc = false;
 String gUpdatePath = "";                         // mise à jour du programme demandée (chemin sur le serveur)
@@ -262,12 +275,28 @@ void drawMessage(const char* title, const char* sub) {
   text(M, 265, sub, F_R18);
 }
 
+// Pièce sombre ? (capteur facultatif ; hystérésis pour ne pas basculer sans cesse au crépuscule)
+#ifdef HOST_HARNESS
+extern int g_light_raw;
+#endif
+bool roomDark() {
+  if (!gLightSensor || LIGHT_PIN < 0) return false;
+#ifdef HOST_HARNESS
+  int v = g_light_raw;
+#else
+  int v = analogRead(LIGHT_PIN);
+#endif
+  if (gRoomDark && v > 900) gRoomDark = false;
+  else if (!gRoomDark && v < 500) gRoomDark = true;
+  return gRoomDark;
+}
+
 #include "widgets_minimal.h"
 #include "clock_alarm.h"
 
 // Écran Transports, à partir de la réponse du serveur
 void drawDisplay(JsonDocument& d) {
-  setColors(d["dark"] | false);  // fond noir en mode Transport (réglage de l'appli)
+  setColors((d["dark"] | false) || gRoomDark);  // fond noir en mode Transport (réglage de l'appli, ou pièce sombre)
   display.fillScreen(PAPER);
   const char* state = d["state"] | "ok";
   time_t now = time(nullptr);
@@ -445,7 +474,17 @@ void applyServerState(JsonDocument& d) {
   }
   if (!scr.isNull()) {
     uint8_t f = fontFromName(scr["font"] | "helvetica");
-    if (f != gFont) { gFont = f; setScreenFont(f); }
+    bool big = strcmp(scr["size"] | "normal", "grand") == 0;
+    if (f != gFont || big != gBigText) { gFont = f; gBigText = big; setScreenFont(f, big); }
+    gLightSensor = scr["light_sensor"] | false;
+  }
+  JsonObject pic = d["picture"];  // photo de la semaine ou dessin du téléphone
+  if (pic.isNull()) {
+    gPicKind = 0;
+  } else {
+    gPicKind = strcmp(pic["kind"] | "photo", "drawing") == 0 ? 2 : 1;
+    gPicVer = pic["v"] | 0L;
+    strlcpy(gPicPath, pic["path"] | "", sizeof(gPicPath));
   }
   const char* ts = d["transport_style"] | "epure";
   gBoard = ts[0] == 't' ? 1 : (ts[0] == 'l' ? 2 : 0);
@@ -560,6 +599,7 @@ String transportSignature(JsonDocument& d) {
   sig += String("|") + gCorner;
   sig += messageActive(time(nullptr)) ? gMsg : "";
   sig += String("|") + gBand + "|" + (gAwayUntil > time(nullptr)) + (gQrUntil > time(nullptr));
+  sig += String("|") + roomDark() + gBigText;
   return sig;
 }
 
@@ -597,6 +637,92 @@ void loadLastDoc() {
   if (f && !deserializeJson(gLastDoc, f)) gHaveDoc = true;
   if (f) f.close();
 #endif
+}
+
+// ------------------------------------------------------------------ photo de la semaine, dessin du téléphone
+// Image 1 bit de 800 × 480 (48 000 octets) préparée par le serveur, gardée dans la carte (/pic.bin) :
+// téléchargée une seule fois par version, elle reste à l'écran sans consommer (l'encre garde l'image).
+const size_t PIC_BYTES = (size_t)W * H / 8;
+uint8_t* gPicBuf = nullptr;
+#ifdef HOST_HARNESS
+extern std::vector<uint8_t> g_test_pic;
+bool pictureCached() { return g_test_pic.size() == PIC_BYTES; }
+bool downloadPicture() { return pictureCached(); }
+bool loadPicture() {
+  if (!pictureCached()) return false;
+  gPicBuf = (uint8_t*)malloc(PIC_BYTES);
+  if (gPicBuf) memcpy(gPicBuf, g_test_pic.data(), PIC_BYTES);
+  return gPicBuf != nullptr;
+}
+#else
+bool pictureCached() {
+  return LittleFS.begin(true) && LittleFS.exists("/pic.bin") && prefs.getLong("picv", 0) == gPicVer && prefs.getUChar("pick", 0) == gPicKind;
+}
+bool downloadPicture() {
+  if (pictureCached()) return true;
+  if (!gPicPath[0] || !LittleFS.begin(true)) return false;
+  WiFiClientSecure client;
+  client.setInsecure();
+  HTTPClient http;
+  if (!http.begin(client, API_BASE + gPicPath)) return false;
+  http.setTimeout(15000);
+  bool ok = false;
+  if (http.GET() == 200) {
+    File f = LittleFS.open("/pic.tmp", "w");
+    WiFiClient* st = http.getStreamPtr();
+    uint8_t buf[512];
+    size_t got = 0;
+    uint32_t t0 = millis();
+    while (f && got < PIC_BYTES && millis() - t0 < 20000) {
+      size_t n = st->available();
+      if (!n) { if (!http.connected()) break; delay(2); continue; }
+      int r = st->readBytes(buf, n < sizeof(buf) ? n : sizeof(buf));
+      if (r <= 0) break;
+      f.write(buf, r);
+      got += r;
+    }
+    if (f) f.close();
+    ok = got == PIC_BYTES;
+    if (ok) {
+      LittleFS.remove("/pic.bin");
+      LittleFS.rename("/pic.tmp", "/pic.bin");
+      prefs.putLong("picv", gPicVer);
+      prefs.putUChar("pick", gPicKind);
+    }
+  }
+  http.end();
+  return ok;
+}
+bool loadPicture() {
+  if (!pictureCached()) return false;
+  File f = LittleFS.open("/pic.bin", "r");
+  if (!f) return false;
+  gPicBuf = (uint8_t*)malloc(PIC_BYTES);
+  bool ok = gPicBuf && f.read(gPicBuf, PIC_BYTES) == PIC_BYTES;
+  f.close();
+  if (!ok && gPicBuf) { free(gPicBuf); gPicBuf = nullptr; }
+  return ok;
+}
+#endif
+
+void drawPictureDoc(JsonDocument&) {
+  setColors(false);
+  display.fillScreen(GxEPD_WHITE);
+  if (gPicBuf) display.drawBitmap(0, 0, gPicBuf, W, H, GxEPD_BLACK);
+}
+
+// Montre l'image si elle est demandée et prête ; false : on dessine l'écran habituel
+bool showPicture(bool full) {
+  time_t now = time(nullptr);
+  if (!gPicKind || gPausedUntil > now || gAwayUntil > now || gQrUntil > now) return false;
+  String sig = String("pic|") + gPicKind + "|" + gPicVer + "|" + gCorner;
+  if (sig == lastSignature && !full) return true;
+  if (!loadPicture()) return false;
+  lastSignature = sig;
+  render(full, drawPictureDoc, gLastDoc);
+  free(gPicBuf);
+  gPicBuf = nullptr;
+  return true;
 }
 
 // Minutes recalculées sur la dernière réponse du serveur (heures de passage + temps de marche)
@@ -648,7 +774,7 @@ void offlineFallback(bool full, const char* title, const char* sub) {
 void updateOnce(bool full) {
   time_t now = time(nullptr);
   // Horloges : on dessine tout de suite avec l'heure interne (réaction immédiate au bouton), le réseau vient après.
-  if (gMode == MODE_CLOCK && timeIsValid(now)) {
+  if (gMode == MODE_CLOCK && timeIsValid(now) && !gPicKind) {
     showClock(full || gForceFull);
     gForceFull = false;
     full = false;
@@ -673,6 +799,7 @@ void updateOnce(bool full) {
       gHaveDoc = true;
       applyServerState(gLastDoc);
       saveLastDoc();
+      if (gPicKind) downloadPicture();         // nouvelle photo ou nouveau dessin : une seule fois par version
       if (gUpdatePath.length()) runUpdate();  // mise à jour demandée dans l'appli
     } else if (!stale) {
       gHaveDoc = false;
@@ -684,6 +811,7 @@ void updateOnce(bool full) {
 
   bool f = full || gForceFull;
   gForceFull = false;
+  if (showPicture(f)) return;  // photo de la semaine ou dessin : à la place de l'écran habituel
   if (gMode == MODE_CLOCK) {  // nouvelles infos (réveil, météo…) : redessiné seulement si quelque chose a changé
     showClock(f);
     return;
@@ -740,7 +868,7 @@ void setup() {
   prefs.begin("metro", false);
   gTone = prefs.getUChar("tone", gTone);   // sonnerie et volume gardés dans la carte
   gVolume = prefs.getUChar("vol", gVolume);
-  setScreenFont(gFont);
+  setScreenFont(gFont, gBigText);
   // code d'appairage : celui saisi dans le portail Wi-Fi, sinon celui écrit dans le programme (gardé pour les mises à jour)
   String saved = prefs.getString("code", "");
   if (DEFAULT_PAIRING_CODE[0] != '{' && saved != DEFAULT_PAIRING_CODE) {  // programme téléchargé pour ce code : il l'emporte

@@ -4,7 +4,7 @@ import { View } from "react-native";
 
 import { CleanMinutes, RefreshMinutes, ScreenCorners, ScreenFont } from "@/src/api";
 import { EinkPreview } from "@/src/components/EinkPreview";
-import { AfterTransition, Group, MenuOption, MenuRow, SubPage, TINT, ToggleRow } from "@/src/components/IosList";
+import { AfterTransition, Group, MenuOption, MenuRow, Row, SubPage, TINT, ToggleRow } from "@/src/components/IosList";
 import { useMetro } from "@/src/useMetro";
 
 const SCREEN_FONTS: MenuOption<ScreenFont>[] = [
@@ -44,10 +44,22 @@ export default function ScreenSettings() {
 
       <Group title="Écran" footer="La police vaut pour tous les textes de l’écran ; les grands chiffres gardent leur dessin. Les coins sont dessinés en noir : l’écran paraît arrondi dans son cadre. Le mot du jour en bas de l’écran se règle dans Agenda, Anniversaires et Messages.">
         <MenuRow testID="screen-font" icon="type" tint={TINT.gray} label="Police" value={d?.screen_font ?? "helvetica"} options={SCREEN_FONTS} onChange={(f) => m.patchDevice({ screen_font: f }, { screen_font: f })} />
+        <MenuRow
+          testID="screen-text-size"
+          icon="a-large-small"
+          tint={TINT.orange}
+          label="Taille du texte"
+          value={d?.screen_text ?? "normal"}
+          options={[
+            { value: "normal", label: "Normale", sub: "Le texte d’origine" },
+            { value: "grand", label: "Grande", sub: "Chaque texte une taille au-dessus" },
+          ]}
+          onChange={(v) => m.patchDevice({ screen_text: v }, { screen_text: v })}
+        />
         <MenuRow testID="screen-corners" icon="square-dashed" tint={TINT.blue} label="Coins" value={d?.screen_corners ?? "soft"} options={CORNERS} onChange={(c) => m.patchDevice({ screen_corners: c }, { screen_corners: c })} />
       </Group>
 
-      <Group title="La nuit" footer={sun ? `Ce soir : fond noir de ${sun.set} à ${sun.rise}, d’après le soleil chez vous. Plus doux dans une chambre.` : "Plus doux dans une chambre."}>
+      <Group title="La nuit" footer={`${sun ? `Ce soir : fond noir de ${sun.set} à ${sun.rise}, d’après le soleil chez vous. ` : ""}Capteur de lumière : une photorésistance sur la broche A2 de l’objet (voir le guide de montage).`}>
         <ToggleRow
           icon="sunset"
           tint={TINT.indigo}
@@ -57,6 +69,19 @@ export default function ScreenSettings() {
           onChange={(x) => m.patchDevice({ auto_dark: x ? "sun" : "off" }, { auto_dark: x ? "sun" : "off" })}
           testID="auto-dark"
         />
+        <ToggleRow
+          icon="lightbulb"
+          tint={TINT.yellow}
+          label="Capteur de lumière"
+          sub="Fond noir quand la pièce est sombre"
+          value={!!d?.light_sensor}
+          onChange={(x) => m.patchDevice({ light_sensor: x }, { light_sensor: x })}
+          testID="light-sensor"
+        />
+      </Group>
+
+      <Group title="Luminosité" footer="L’écran à encre n’a pas de lumière : il se lit comme une page, à la lumière de la pièce, et ne consomme rien pour garder l’image. Pour la nuit, le fond noir et le capteur de lumière font le travail.">
+        <Row icon="sun-dim" tint={TINT.gray} label="Rétroéclairage" value="Aucun" />
       </Group>
 
       <Group title="Encre" footer="L’horloge change chaque minute. Un écran e-ink garde de légères traces : l’objet le redessine entièrement (un bref clignotement) pour les effacer. Batterie faible : il espace tout seul ses mises à jour.">

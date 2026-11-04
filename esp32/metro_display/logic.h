@@ -286,14 +286,34 @@ inline int alarmTone(uint32_t elapsedMs, bool gentle) {
 
 // ------------------------------------------------------------------ sonneries (buzzer passif)
 // Chaque sonnerie est une petite boucle de notes { fréquence en Hz (0 = silence), durée en ms }.
-enum : uint8_t { TONE_BIPS = 0, TONE_CARILLON = 1, TONE_OISEAUX = 2, TONE_MONTEE = 3, TONE_QUAI = 4, TONE_PULSATION = 5 };
-const int TONE_COUNT = 6;
+enum : uint8_t { TONE_BIPS = 0, TONE_CARILLON = 1, TONE_OISEAUX = 2, TONE_MONTEE = 3, TONE_QUAI = 4, TONE_PULSATION = 5,
+                 TONE_ELISE = 6, TONE_JOIE = 7, TONE_AUBE = 8, TONE_VALSE = 9 };
+const int TONE_COUNT = 10;
 struct Note { uint16_t f, ms; };
 const Note TONE_CARILLON_N[] = {{659, 380}, {523, 380}, {587, 380}, {392, 700}, {0, 300}, {392, 380}, {587, 380}, {659, 380}, {523, 700}, {0, 1400}};
 const Note TONE_OISEAUX_N[] = {{3200, 40}, {3800, 40}, {4300, 50}, {0, 90}, {3400, 40}, {4100, 60}, {0, 90}, {3600, 40}, {4400, 70}, {0, 900}};
 const Note TONE_MONTEE_N[] = {{523, 150}, {659, 150}, {784, 150}, {1047, 260}, {0, 700}};
 const Note TONE_QUAI_N[] = {{880, 320}, {698, 320}, {523, 520}, {0, 1600}};  // « ding-dang-dong » (motif original)
 const Note TONE_PULSATION_N[] = {{1800, 90}, {0, 60}, {2200, 90}, {0, 60}, {1800, 90}, {0, 60}, {2200, 90}, {0, 700}};
+// Airs classiques du domaine public, une octave plus haut (le buzzer chante mieux dans l'aigu)
+// Beethoven, « Lettre à Élise » (début)
+const Note TONE_ELISE_N[] = {{1319, 170}, {0, 15}, {1245, 170}, {0, 15}, {1319, 170}, {0, 15}, {1245, 170}, {0, 15}, {1319, 170}, {0, 15},
+                             {988, 170}, {0, 15}, {1175, 170}, {0, 15}, {1047, 170}, {0, 15}, {880, 420}, {0, 120},
+                             {523, 170}, {0, 15}, {659, 170}, {0, 15}, {880, 170}, {0, 15}, {988, 420}, {0, 120},
+                             {659, 170}, {0, 15}, {831, 170}, {0, 15}, {988, 170}, {0, 15}, {1047, 420}, {0, 1300}};
+// Beethoven, « Ode à la joie »
+const Note TONE_JOIE_N[] = {{1319, 280}, {0, 25}, {1319, 280}, {0, 25}, {1397, 280}, {0, 25}, {1568, 280}, {0, 25},
+                            {1568, 280}, {0, 25}, {1397, 280}, {0, 25}, {1319, 280}, {0, 25}, {1175, 280}, {0, 25},
+                            {1047, 280}, {0, 25}, {1047, 280}, {0, 25}, {1175, 280}, {0, 25}, {1319, 280}, {0, 25},
+                            {1319, 420}, {0, 20}, {1175, 140}, {0, 20}, {1175, 560}, {0, 1300}};
+// Grieg, « Au matin » (Peer Gynt) : la flûte du lever de soleil
+const Note TONE_AUBE_N[] = {{1568, 230}, {1319, 230}, {1175, 230}, {1047, 230}, {1175, 230}, {1319, 230},
+                            {1568, 230}, {1319, 230}, {1175, 230}, {1047, 230}, {1175, 160}, {1319, 160}, {1175, 160}, {1319, 160},
+                            {1568, 300}, {1319, 230}, {1568, 300}, {1760, 300}, {1319, 300}, {1760, 300}, {1568, 300},
+                            {1319, 300}, {1175, 300}, {1047, 700}, {0, 1400}};
+// Tárrega, « Gran Vals » : l'air que tout le monde connaît
+const Note TONE_VALSE_N[] = {{1319, 140}, {1175, 140}, {740, 280}, {831, 280}, {1109, 140}, {988, 140}, {587, 280}, {659, 280},
+                             {988, 140}, {880, 140}, {554, 280}, {659, 280}, {880, 560}, {0, 1300}};
 
 inline uint8_t toneFromName(const char* s) {
   if (!s) return TONE_BIPS;
@@ -302,6 +322,10 @@ inline uint8_t toneFromName(const char* s) {
   if (s[0] == 'm') return TONE_MONTEE;
   if (s[0] == 'q') return TONE_QUAI;
   if (s[0] == 'p') return TONE_PULSATION;
+  if (s[0] == 'e') return TONE_ELISE;
+  if (s[0] == 'j') return TONE_JOIE;
+  if (s[0] == 'a') return TONE_AUBE;
+  if (s[0] == 'v') return TONE_VALSE;
   return TONE_BIPS;
 }
 
@@ -325,6 +349,10 @@ inline int ringtoneFreq(uint8_t tone, uint32_t ms, bool gentle) {
     case TONE_MONTEE: return noteAt(TONE_MONTEE_N, ms);
     case TONE_QUAI: return noteAt(TONE_QUAI_N, ms);
     case TONE_PULSATION: return noteAt(TONE_PULSATION_N, ms);
+    case TONE_ELISE: return noteAt(TONE_ELISE_N, ms);
+    case TONE_JOIE: return noteAt(TONE_JOIE_N, ms);
+    case TONE_AUBE: return noteAt(TONE_AUBE_N, ms);
+    case TONE_VALSE: return noteAt(TONE_VALSE_N, ms);
     default: return alarmTone(ms, gentle) ? 2400 : 0;
   }
 }

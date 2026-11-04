@@ -24,6 +24,14 @@ class AppIconModule : Module() {
       true
     }
 
+    // Tuile « Pause de l'écran » : adresse du serveur, code de l'objet, code PIN (vide : aucun)
+    Function("setTileConfig") { api: String, device: String, pin: String ->
+      val ctx = appContext.reactContext ?: return@Function false
+      ctx.getSharedPreferences("quai_tile", android.content.Context.MODE_PRIVATE).edit()
+        .putString("api", api).putString("device", device).putString("pin", pin).apply()
+      true
+    }
+
     Function("getIcon") { all: List<String>, fallback: String ->
       val ctx = appContext.reactContext ?: return@Function fallback
       val pm = ctx.packageManager

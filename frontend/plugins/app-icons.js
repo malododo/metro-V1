@@ -4,8 +4,8 @@ const fs = require("fs");
 const path = require("path");
 const { AndroidConfig, withAndroidManifest, withDangerousMod } = require("expo/config-plugins");
 
-const COLORS = { nuit: "#000000", bleu: "#0A84FF", vert: "#1E9E57", corail: "#FF5A4E", or: "#B8860B" };
-const DESIGNS = ["quai", "rame", "ticket", "ligne"];
+const COLORS = { nuit: "#000000", bleu: "#0A84FF", vert: "#1E9E57", corail: "#FF5A4E", violet: "#62259D", orange: "#F07D00", rose: "#E8438B", menthe: "#00A88E", or: "#B8860B" };
+const DESIGNS = ["quai", "rame", "ticket", "ligne", "pastille", "depart"];
 const DEFAULT = "quai_nuit";
 function variants() {
   const out = [];

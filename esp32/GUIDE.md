@@ -28,6 +28,10 @@ Sans bouton, l'affichage se change depuis l'appli. Sans buzzer, le réveil s'aff
 > Si votre carte n'est pas une FireBeetle, changez `#define BOARD` en haut de `metro_display.ino`
 > (`BOARD_WAVESHARE_DRIVER` ou `BOARD_GENERIC`) et adaptez les numéros de broches de cette section.
 
+**Capteur de lumière (facultatif)** : une photorésistance (LDR) entre le 3,3 V et la broche **A2** (GPIO 34),
+et une résistance de 10 kΩ entre A2 et GND. Puis Réglages › Affichage › Capteur de lumière : l'écran passe en fond
+noir quand la pièce est sombre (et revient en clair quand elle s'éclaire).
+
 ## 2. Installation
 
 1. Arduino IDE → gestionnaire de cartes : installer **esp32** (Espressif). Carte : « FireBeetle-ESP32 » (ou « ESP32 Dev Module »).
@@ -117,7 +121,8 @@ le cadran à aiguilles se place au centre de l'écran.
 - **Deux appuis** : Domicile ⇄ Travail. **Trois appuis** : le QR code d'appairage (3 min), qu'un proche scanne avec l'appli.
   **Appui de 4 s** : tout recharger et redessiner.
 - **Réveil qui sonne** : appui court = répéter (durée réglable), appui long = arrêter. Sans appui, il s'arrête seul après 2 min.
-- **Son** (Accueil › Son) : 6 sonneries (Bips, Carillon, Oiseaux, Montée, Quai — le jingle des annonces —, Pulsation),
+- **Son** (Réglages › Son) : 10 sonneries (Bips, Carillon, Oiseaux, Montée, Quai, Pulsation, et quatre airs classiques
+  du domaine public : « Au matin » de Grieg, « Lettre à Élise » et « Ode à la joie » de Beethoven, « Gran Vals » de Tárrega),
   volume en 5 crans, « Écouter sur l'objet » pour l'essayer, petit clic à chaque appui du bouton (option),
   **carillon** discret à chaque heure pleine sur une plage choisie (9 h – 21 h par défaut).
 - **Réveil progressif** (activé par défaut) : il commence au volume le plus bas et monte d'un cran toutes les 15 s,
@@ -146,8 +151,16 @@ le cadran à aiguilles se place au centre de l'écran.
   **lever et coucher du soleil** sous l'heure (Numérique, Classique, En lettres).
 - **Minutes recalculées par l'objet** : il reçoit l'heure exacte des passages et décompte lui-même chaque minute. Sans
   Wi-Fi, l'écran reste juste jusqu'à 20 minutes.
-- **Batterie** (Objet › Batterie, ou Affichage › Batterie) : 4 formes comme sur iPhone — barres, jauge, chiffres, anneau —,
-  pourcentage à côté en option ; affichée toujours, seulement si faible, ou jamais.
+- **Batterie** (Réglages › Batterie) : la courbe heure par heure sur les deux dernières charges, 4 formes comme sur
+  iPhone — barres, jauge, chiffres, anneau —, pourcentage à côté en option ; affichée toujours, si faible, ou jamais.
+- **Photo de la semaine** (Réglages › Photo) : une photo du téléphone, convertie par le serveur en noir et blanc
+  pointillé (800 × 480, 48 000 octets), gardée dans la carte ; affichée la nuit (heures calmes), le week-end ou toujours.
+- **Dessin** (Réglages › Dessin, ou Messages) : un dessin fait du doigt, affiché à la place de l'écran pendant 30 min
+  à 24 h. Il passe avant la photo.
+- **Case « Anniversaires »** (Sur mesure) et **Transport › Sous les départs** : l'agenda, les anniversaires, ou les
+  deux sous les départs, en un geste. Le mot du jour sur le trait ne répète pas une case déjà à l'écran.
+- **Taille du texte** (Affichage) : « Grande » donne à chaque texte la taille au-dessus (les grands chiffres ne
+  changent pas). L'écran à encre n'a pas de rétroéclairage : il n'y a pas de luminosité à régler.
 
 ## 4. Vélib'
 

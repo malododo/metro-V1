@@ -97,8 +97,10 @@ export type NotifPrefs = {
   birthdays: boolean; // le matin à 9 h
   traffic: boolean; // trafic du matin
   traffic_weekend: boolean;
+  traffic_eve?: boolean; // la veille au soir : grèves et travaux de demain (ou du week-end) sur vos lignes
+  last_metro?: boolean; // le soir, loin de la maison : dernier métro dans 30 min
 };
-export const DEFAULT_NOTIF: NotifPrefs = { agenda_lead: 60, agenda_all_day: true, birthdays: true, traffic: false, traffic_weekend: false };
+export const DEFAULT_NOTIF: NotifPrefs = { agenda_lead: 60, agenda_all_day: true, birthdays: true, traffic: false, traffic_weekend: false, traffic_eve: true, last_metro: false };
 export async function loadNotifPrefs(): Promise<NotifPrefs> {
   try {
     return { ...DEFAULT_NOTIF, ...JSON.parse(String(await storage.getItem("notif_prefs", "{}"))) };

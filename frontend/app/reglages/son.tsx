@@ -1,4 +1,4 @@
-// Accueil › Son : la sonnerie des réveils, le volume, le clic des boutons et le carillon des heures.
+// Réglages › Son : la sonnerie des réveils, le volume, le clic des boutons et le carillon des heures.
 // « Écouter sur l'objet » joue la sonnerie à sa prochaine connexion (moins d'une minute en mode Transport).
 import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
@@ -16,6 +16,10 @@ export const RINGTONES: { value: Ringtone; label: string; sub: string }[] = [
   { value: "montee", label: "Montée", sub: "Un arpège qui réveille en douceur" },
   { value: "oiseaux", label: "Oiseaux", sub: "Des gazouillis aigus" },
   { value: "pulsation", label: "Pulsation", sub: "Deux tons rapides" },
+  { value: "aube", label: "Au matin", sub: "Grieg, le lever du soleil" },
+  { value: "elise", label: "Lettre à Élise", sub: "Beethoven" },
+  { value: "joie", label: "Ode à la joie", sub: "Beethoven" },
+  { value: "valse", label: "Gran Vals", sub: "Tárrega, l’air que tout le monde connaît" },
 ];
 
 export default function SoundSettings() {
@@ -38,7 +42,7 @@ export default function SoundSettings() {
 
   return (
     <SubPage title="Son" testID="settings-sound">
-      <Group title="Réveil" footer="Gardés dans l’objet : le réveil sonne pareil, même sans Wi‑Fi. Le réveil progressif part du plus doux et monte jusqu’à ce volume en une minute.">
+      <Group title="Réveil" footer="Gardés dans l’objet : le réveil sonne pareil, même sans Wi‑Fi. Le réveil progressif part du plus doux et monte jusqu’à ce volume en une minute. L’objet a un petit buzzer : il joue des mélodies note par note, pas les sonneries du téléphone.">
         <MenuRow testID="sound-ringtone" icon="music" tint={TINT.red} label="Sonnerie" value={snd.ringtone} options={RINGTONES} onChange={(v) => set({ ringtone: v })} />
         <View style={s.volume}>
           <Text style={s.volLabel}>Volume</Text>

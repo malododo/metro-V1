@@ -573,6 +573,45 @@ void drawAgendaW(JsonObject d, Fmt f, int x, int y, int w, int h) {
   }
 }
 
+// Anniversaires : le jour J, le prénom en grand ; sinon les jours qui restent, puis les suivants
+String bdayWhen(JsonObject b) {
+  static const char* MO[12] = {"janv.", "févr.", "mars", "avril", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."};
+  int days = b["days"] | 0, m = b["month"] | 1;
+  if (days == 0) return "aujourd'hui";
+  if (days == 1) return "demain";
+  if (days < 7) return String("dans ") + days + " j";
+  return String((int)(b["day"] | 1)) + " " + MO[(m < 1 || m > 12) ? 0 : m - 1];
+}
+void drawBirthdayW(JsonObject d, Fmt f, int x, int y, int w, int h) {
+  JsonArray nx = d["next"];
+  if (f == F_STRIP) {
+    if (!nx.size()) return;
+    JsonObject b = nx[0];
+    int age = b["age"] | 0, days = b["days"] | 0;
+    String s = days == 0 ? String("Anniversaire de ") + (const char*)(b["name"] | "") : String((const char*)(b["name"] | "")) + " · " + bdayWhen(b);
+    if (age) s += String(" · ") + age + " ans";
+    line(x, stripBase(y, h), w, s, F_B24);
+    return;
+  }
+  Tile t = tileOf(f, h);
+  tileLabel(t, x, y, w, "Anniversaire");
+  if (!nx.size()) { line(x, y + t.value - 8, w, "Aucun à venir", f == F_SMALL ? F_B18 : F_B24); return; }
+  JsonObject b = nx[0];
+  int age = b["age"] | 0, days = b["days"] | 0;
+  String name = b["name"] | "";
+  if (days == 0) {
+    line(x, y + t.value - 8, w, name, F_B24);
+    tileDetail(t, f, x, y, w, h, age ? String(age) + " ans aujourd'hui" : String("C'est aujourd'hui"));
+  } else {
+    tileValue(t, x, y, String(days), days > 1 ? "jours" : "jour");
+    tileDetail(t, f, x, y, w, h, name + (age ? String(" · ") + age + " ans" : String("")));
+  }
+  for (size_t i = 1; i < nx.size() && f != F_SMALL && f != F_WIDE; i++) {
+    JsonObject o = nx[i];
+    tileDetail(t, f, x, y, w, h, String((const char*)(o["name"] | "")) + "  ·  " + bdayWhen(o), (int)i);
+  }
+}
+
 void drawTextW(JsonObject d, Fmt f, int x, int y, int w, int h) {
   String s = d["text"] | "";
   if (f == F_STRIP) { line(x, stripBase(y, h), w, s, F_B24); return; }
@@ -618,6 +657,7 @@ void drawWidgetIn(JsonObject wd, bool footer) {
   else if (type == "velib") drawVelibW(d["station"], f, x, y, w, h);
   else if (type == "text") drawTextW(d, f, x, y, w, h);
   else if (type == "agenda") drawAgendaW(d, f, x, y, w, h);
+  else if (type == "birthday") drawBirthdayW(d, f, x, y, w, h);
   else {  // anciens widgets (station, départ, suivants) : une ligne claire
     String s = type == "station" ? String((const char*)(d["station"] | ""))
              : type == "leave" ? leaveText(d["minutes"]) : "Puis " + joinTimes(d["times"], "  ·  ");

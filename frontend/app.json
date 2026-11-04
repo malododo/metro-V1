@@ -105,6 +105,14 @@
       ],
       "expo-background-task",
       [
+        "expo-image-picker",
+        {
+          "photosPermission": "Choisir la photo de la semaine affichée sur l’écran",
+          "cameraPermission": "Prendre la photo de la semaine affichée sur l’écran",
+          "microphonePermission": false
+        }
+      ],
+      [
         "react-native-android-widget",
         {
           "widgets": [

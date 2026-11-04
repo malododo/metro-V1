@@ -1,0 +1,129 @@
+// Réglages › À propos : la version (et sa date), les nouveautés de chaque mise à jour, le support,
+// et « Réinitialiser l'appli ». Le petit secret de la version est toujours là (7 touchers).
+import Lucide from "@react-native-vector-icons/lucide";
+import Constants from "expo-constants";
+import { Image } from "expo-image";
+import { useRouter } from "expo-router";
+import { useState, useSyncExternalStore } from "react";
+import { Alert, Linking, Pressable, Text, View } from "react-native";
+
+import { forgetEverything, useDevice } from "@/src/api";
+import { getIcon, iconImage, subscribeIcon } from "@/src/appIcons";
+import { VersionRow } from "@/src/components/AppRows";
+import { Group, Row, SubPage, TINT, useGrouped } from "@/src/components/IosList";
+import { CHANGELOG } from "@/src/changelog";
+import { useGold } from "@/src/secrets";
+import { fonts, makeStyles, useTheme } from "@/src/theme";
+
+const SUPPORT_PHONE = "0634081684";
+const SUPPORT_MAIL = "matthewbressishum@gmail.com";
+
+export default function About() {
+  const s = useStyles();
+  const g = useGrouped();
+  const router = useRouter();
+  const { colors } = useTheme();
+  const { data: device } = useDevice();
+  const icon = useSyncExternalStore(subscribeIcon, getIcon, getIcon);
+  const gold = useGold();
+  const [open, setOpen] = useState<string | null>(CHANGELOG[0]?.version ?? null);
+  const version = Constants.expoConfig?.version ?? "1.0";
+  const built = (Constants.expoConfig?.extra as { buildDate?: string } | undefined)?.buildDate;
+  const builtLabel = built ? new Date(built).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" }) : CHANGELOG[0]?.date;
+
+  const mail = () =>
+    Linking.openURL(
+      `mailto:${SUPPORT_MAIL}?subject=${encodeURIComponent(`Quai d’heure ${version}`)}&body=${encodeURIComponent(`\n\n—\nVersion ${version} · objet ${device?.device_id ?? "?"} · programme n° ${device?.firmware_version ?? "?"}`)}`,
+    ).catch(() => undefined);
+  const reset = () =>
+    Alert.alert(
+      "Réinitialiser l’appli ?",
+      "Ce téléphone oublie vos écrans, l’apparence et les rappels. Les objets gardent leurs réglages : pour en retrouver un, saisissez son code ou scannez son QR code.",
+      [
+        { text: "Annuler", style: "cancel" },
+        {
+          text: "Réinitialiser",
+          style: "destructive",
+          onPress: async () => {
+            await forgetEverything();
+            router.replace("/");
+          },
+        },
+      ],
+    );
+
+  return (
+    <SubPage title="À propos" back="Réglages" testID="settings-about">
+      <View style={[s.hero, { backgroundColor: g.card }]}>
+        <Image source={iconImage(icon)} style={s.heroIcon} contentFit="contain" />
+        <Text style={s.heroName}>Quai d’heure</Text>
+        <Text style={s.heroSub}>
+          Version {version}
+          {builtLabel ? ` · ${builtLabel}` : ""}
+        </Text>
+      </View>
+
+      <Group footer={gold ? "Vous avez trouvé la ligne d’or. ✦" : "Fait avec soin, d’un quai à l’autre."}>
+        <VersionRow />
+        <Row icon="cpu" tint={TINT.gray} label="Programme de l’objet" value={device?.firmware_version != null ? `n° ${device.firmware_version}` : "—"} onPress={() => router.push("/reglages/objet")} />
+      </Group>
+
+      <Group title="Nouveautés">
+        {CHANGELOG.map((r) => {
+          const on = open === r.version;
+          return (
+            <View key={r.version}>
+              <Pressable testID={`release-${r.version}`} onPress={() => setOpen(on ? null : r.version)} style={({ pressed }: { pressed: boolean }) => [s.release, pressed && { backgroundColor: colors.surfaceTertiary }]}>
+                <View style={[s.vTag, { backgroundColor: r.version === version ? colors.brandPrimary : colors.surfaceTertiary }]}>
+                  <Text style={[s.vText, { color: r.version === version ? colors.onBrandPrimary : colors.onSurface }]}>{r.version}</Text>
+                </View>
+                <View style={{ flex: 1, gap: 1 }}>
+                  <Text style={s.relTitle} numberOfLines={2}>
+                    {r.title}
+                  </Text>
+                  <Text style={s.relDate}>{r.date}</Text>
+                </View>
+                <Lucide name={on ? "chevron-up" : "chevron-down"} size={18} color={colors.muted} />
+              </Pressable>
+              {on ? (
+                <View style={s.items}>
+                  {r.items.map((it, i) => (
+                    <View key={i} style={s.item}>
+                      <View style={[s.bullet, { backgroundColor: colors.brandPrimary }]} />
+                      <Text style={s.itemText}>{it}</Text>
+                    </View>
+                  ))}
+                </View>
+              ) : null}
+            </View>
+          );
+        })}
+      </Group>
+
+      <Group title="Support" footer="Un souci, une idée ? Écrivez-nous : la version et le code de l’objet sont ajoutés au message.">
+        <Row testID="support-call" icon="phone" tint={TINT.green} label="Appeler" value="06 34 08 16 84" onPress={() => Linking.openURL(`tel:${SUPPORT_PHONE}`).catch(() => undefined)} />
+        <Row testID="support-mail" icon="mail" tint={TINT.blue} label="Écrire un e-mail" onPress={mail} />
+      </Group>
+
+      <Group footer="Les réglages des objets restent enregistrés : seule l’appli de ce téléphone repart de zéro.">
+        <Row testID="reset-app" label="Réinitialiser l’appli" danger chevron={false} onPress={reset} />
+      </Group>
+    </SubPage>
+  );
+}
+
+const useStyles = makeStyles((c) => ({
+  hero: { marginTop: 20, borderRadius: 16, paddingVertical: 22, alignItems: "center", gap: 4 },
+  heroIcon: { width: 76, height: 76, marginBottom: 8 },
+  heroName: { fontFamily: fonts.semibold, fontSize: 20, color: c.onSurface, letterSpacing: -0.3 },
+  heroSub: { fontFamily: fonts.regular, fontSize: 14, color: c.muted },
+  release: { minHeight: 58, paddingHorizontal: 16, paddingVertical: 8, flexDirection: "row", alignItems: "center", gap: 12 },
+  vTag: { minWidth: 44, height: 28, borderRadius: 14, paddingHorizontal: 8, alignItems: "center", justifyContent: "center" },
+  vText: { fontFamily: fonts.semibold, fontSize: 14 },
+  relTitle: { fontFamily: fonts.medium, fontSize: 16, color: c.onSurface },
+  relDate: { fontFamily: fonts.regular, fontSize: 13, color: c.muted },
+  items: { paddingLeft: 72, paddingRight: 16, paddingBottom: 12, gap: 8 },
+  item: { flexDirection: "row", gap: 10, alignItems: "flex-start" },
+  bullet: { width: 6, height: 6, borderRadius: 3, marginTop: 7 },
+  itemText: { flex: 1, fontFamily: fonts.regular, fontSize: 14, lineHeight: 20, color: c.onSurface },
+}));

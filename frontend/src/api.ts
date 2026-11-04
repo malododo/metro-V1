@@ -1,7 +1,9 @@
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useQuery } from "@tanstack/react-query";
 
 import { queryClient } from "@/src/query-client";
 import { storage } from "@/src/utils/storage";
+import { setTileConfig } from "@/modules/app-icon";
 
 export const BACKEND = process.env.EXPO_PUBLIC_BACKEND_URL;
 const BASE = `${BACKEND}/api`;
@@ -168,7 +170,7 @@ export type Profile = {
   transport_count?: number | null; // 1, 2 ou 3 transports à l'écran (les premiers de la liste)
   stop_order?: string[]; // "main" puis les ids des arrêts, dans l'ordre de l'écran
 };
-export type WidgetType = "station" | "next" | "leave" | "following" | "clock" | "weather" | "alerts" | "text" | "transit" | "velib" | "agenda";
+export type WidgetType = "station" | "next" | "leave" | "following" | "clock" | "weather" | "alerts" | "text" | "transit" | "velib" | "agenda" | "birthday";
 // Widgets de transport qui peuvent suivre un arrêt précis (réglage « stop » : "main" ou l'id d'un arrêt ajouté)
 export const STOP_WIDGETS: WidgetType[] = ["station", "next", "leave", "following"];
 export type Widget = { id: string; type: WidgetType; x: number; y: number; w: number; h: number; settings: Record<string, any> };
@@ -181,6 +183,7 @@ export type Alert = {
   line_labels?: string[]; // « RER A », « Bus 69 », « M14 »
   severity: string;
   upcoming?: boolean;
+  begins?: number | null; // début (secondes) d'une perturbation à venir
 };
 export type ResolvedWidget = Widget & { hidden: boolean; data: any };
 export type City = { city: string; country?: string; lat: number; lon: number; timezone: string };
@@ -195,6 +198,7 @@ export const WIDGET_META: Record<WidgetType, { label: string; icon: any; desc: s
   alerts: { label: "Info trafic", icon: "triangle-alert", desc: "Travaux et perturbations sur vos lignes", tint: "#FF3B30" },
   velib: { label: "Vélib’", icon: "bike", desc: "Les vélos disponibles à une station", tint: "#34C759" },
   agenda: { label: "Agenda", icon: "calendar", desc: "Vos prochains rendez-vous", tint: "#FF2D55" },
+  birthday: { label: "Anniversaires", icon: "cake", desc: "Le prochain anniversaire, puis les suivants", tint: "#AF52DE" },
   text: { label: "Message", icon: "type", desc: "Un mot affiché en permanence", tint: "#AF52DE" },
   station: { label: "Station", icon: "map-pin", desc: "Ligne, station et direction", tint: "#8E8E93" },
   leave: { label: "Départ", icon: "footprints", desc: "Quand partir de chez vous", tint: "#8E8E93" },
@@ -202,7 +206,7 @@ export const WIDGET_META: Record<WidgetType, { label: string; icon: any; desc: s
 };
 // Ce que l'on propose dans une case (les autres types restent affichés s'ils existent déjà)
 // (le message s'écrit depuis Accueil › Messages : plus de case « texte »)
-export const PICKABLE: WidgetType[] = ["transit", "next", "clock", "weather", "agenda", "alerts", "velib"];
+export const PICKABLE: WidgetType[] = ["transit", "next", "agenda", "birthday", "clock", "weather", "alerts", "velib"];
 // Tailles proposées pour une case (largeur × hauteur, grille 4 × 4), de la plus petite à la plus grande
 export const WIDGET_SIZES: { w: number; h: number; label: string }[] = [
   { w: 1, h: 1, label: "Mini" },
@@ -263,6 +267,12 @@ export const SCREEN_PRESETS: ScreenPreset[] = [
     widgets: () => [P("clock", 0, 0, 2, 2, { show_date: true }), P("weather", 0, 2, 2, 1, { mode: "hourly" }), P("next", 0, 3, 2, 1, { stop: "main" })] },
   { id: "agenda", label: "Agenda", icon: "calendar", tint: "#FF2D55",
     widgets: () => [P("next", 0, 0, 2, 2, { stop: "main" }), P("agenda", 0, 2, 1, 2), P("clock", 1, 2, 1, 1, { show_date: true }), P("weather", 1, 3, 1, 1, { mode: "now" })] },
+  { id: "departs_agenda", label: "Départs + agenda", icon: "calendar-clock", tint: "#FF2D55",
+    widgets: () => [Q("transit", 0, 0, 4, 2, { count: 2 }), Q("agenda", 0, 2, 4, 1), Q("clock", 0, 3, 2, 1), Q("weather", 2, 3, 2, 1, { mode: "now" })] },
+  { id: "departs_anniv", label: "Départs + anniversaires", icon: "cake", tint: "#AF52DE",
+    widgets: () => [Q("transit", 0, 0, 4, 2, { count: 2 }), Q("birthday", 0, 2, 4, 1), Q("clock", 0, 3, 2, 1), Q("weather", 2, 3, 2, 1, { mode: "now" })] },
+  { id: "journee", label: "Ma journée", icon: "sun-medium", tint: "#FF9500",
+    widgets: () => [Q("transit", 0, 0, 4, 2, { count: 2 }), Q("agenda", 0, 2, 2, 2), Q("birthday", 2, 2, 2, 2)] },
   { id: "mosaic", label: "Mosaïque", icon: "layout-grid", tint: "#5856D6",
     widgets: () => [Q("transit", 0, 0, 3, 2, { count: 2 }), Q("clock", 3, 0, 1, 1), Q("weather", 3, 1, 1, 1, { mode: "now" }), Q("agenda", 0, 2, 2, 2), Q("alerts", 2, 2, 2, 2, { scope: "line" })] },
   { id: "bike", label: "Vélo", icon: "bike", tint: "#34C759",
@@ -369,7 +379,8 @@ export function cityName(tz?: string) {
 export type ScreenFont = "helvetica" | "moderne" | "classique" | "machine" | "lucida";
 export type BoardStyle = "epure" | "tableau" | "londres";
 export type BatteryShape = "barres" | "jauge" | "chiffres" | "anneau";
-export type Ringtone = "bips" | "carillon" | "oiseaux" | "montee" | "quai" | "pulsation";
+export type Ringtone = "bips" | "carillon" | "oiseaux" | "montee" | "quai" | "pulsation" | "elise" | "joie" | "aube" | "valse";
+export type PhotoWhen = "off" | "night" | "weekend" | "always";
 export type Sound = { ringtone: Ringtone; volume: number; button_beep: boolean; hourly_chime: boolean; chime_start: string; chime_end: string };
 export const DEFAULT_SOUND: Sound = { ringtone: "bips", volume: 5, button_beep: false, hourly_chime: false, chime_start: "08:00", chime_end: "21:00" };
 export type DailyMessage = { enabled: boolean; text: string; start: string; end: string; days: number[] };
@@ -420,6 +431,13 @@ export type Device = {
   message_daily?: DailyMessage;
   quote_of_day?: boolean;
   message_history?: string[];
+  photo_when?: PhotoWhen;
+  photo_version?: number | null;
+  drawing_until?: string | null;
+  drawing_version?: number | null;
+  screen_text?: "normal" | "grand";
+  light_sensor?: boolean;
+  battery_history?: [number, number][]; // un point par heure [secondes, %], 2 recharges au plus
 };
 export type AutoDark = "off" | "sun";
 export type CleanMinutes = 15 | 60 | 240;
@@ -479,9 +497,11 @@ export type DashboardView = {
         day?: { min: number; max: number; weather_code: number; icon: string };
         halves?: WeatherPoint[];
         hourly?: WeatherPoint[];
+        precip?: string | null; // « Pluie vers 17h »
       })
     | null;
   demo: boolean;
+  picture?: { kind: "photo" | "drawing"; v: number; path: string } | null;
   day_band?: string | null;
   agenda_next?: AgendaItem[];
   birthdays_today?: { name: string; age?: number | null }[];
@@ -515,6 +535,12 @@ export async function setPin(id: string, pin: string) {
   pinMem[id] = pin;
   if (pin) await storage.secureSet(`pin_${id}`, pin);
   else await storage.secureRemove(`pin_${id}`);
+  syncTile().catch(() => undefined);
+}
+// Tuile « Pause de l'écran » du volet rapide d'Android : l'objet en cours et son code PIN
+export async function syncTile() {
+  const id = await ensureDeviceId();
+  setTileConfig(BASE, id, await getPin(id));
 }
 export function isPinError(e: unknown): e is PinError {
   return e instanceof PinError || (e as any)?.message === "PIN_REQUIRED" || (e as any)?.message === "PIN_LOCKED";
@@ -653,12 +679,46 @@ export async function updateDevice(body: {
   sound_test?: boolean;
   message_daily?: DailyMessage;
   quote_of_day?: boolean;
+  photo_when?: PhotoWhen;
+  screen_text?: "normal" | "grand";
+  light_sensor?: boolean;
 }) {
   const id = await ensureDeviceId();
   const d = await api<Device>(`/devices/${id}`, { method: "PUT", body: JSON.stringify(body) });
   queryClient.setQueryData(["device"], d);
   await cacheDevice(d);
   return d;
+}
+
+// ---------- photo de la semaine, dessin du téléphone (convertis en noir et blanc par le serveur)
+async function deviceCall(path: string, method: "PUT" | "DELETE", body?: unknown) {
+  const id = await ensureDeviceId();
+  const d = await api<Device>(`/devices/${id}${path}`, { method, body: body ? JSON.stringify(body) : undefined });
+  queryClient.setQueryData(["device"], d);
+  queryClient.invalidateQueries({ queryKey: ["dashboard"] });
+  await cacheDevice(d);
+  return d;
+}
+export const uploadPhoto = (image: string, when?: Exclude<PhotoWhen, "off">) => deviceCall("/photo", "PUT", { image, when });
+export const removePhoto = () => deviceCall("/photo", "DELETE");
+export type Stroke = { points: number[]; width: 1 | 2 | 3 | 4 };
+export const sendDrawing = (strokes: Stroke[], minutes: number) => deviceCall("/drawing", "PUT", { strokes, minutes });
+export const removeDrawing = () => deviceCall("/drawing", "DELETE");
+export async function pictureSource(kind: "photo" | "drawing", v?: number | null) {
+  const id = await ensureDeviceId();
+  const pin = await getPin(id);
+  return { uri: `${BASE}/devices/${id}/picture/${kind}.png?v=${v ?? 0}`, headers: pin ? { "X-Pin": pin } : undefined };
+}
+
+// ---------- réinitialiser l'appli : ce téléphone oublie tout (l'objet garde ses réglages, sur le serveur)
+export async function forgetEverything() {
+  const list = await myDevices().catch(() => [] as MyDevice[]);
+  for (const x of list) await storage.secureRemove(`pin_${x.id}`).catch(() => undefined);
+  if (deviceIdMem) await storage.secureRemove(`pin_${deviceIdMem}`).catch(() => undefined);
+  for (const k of Object.keys(pinMem)) delete pinMem[k];
+  deviceIdMem = null;
+  await AsyncStorage.clear();
+  queryClient.clear();
 }
 
 // ---------- address (api-adresse.data.gouv.fr, no key)
@@ -772,6 +832,7 @@ async function activateDevice(id: string, d?: Device) {
 export async function switchDevice(id: string) {
   await rememberDevice(id);
   await activateDevice(id);
+  syncTile().catch(() => undefined);
 }
 // Nouvel objet : un nouveau code, comme au premier lancement
 export async function newDevice(name: string) {

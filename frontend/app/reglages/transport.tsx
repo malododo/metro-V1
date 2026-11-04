@@ -2,7 +2,7 @@
 import { useRouter } from "expo-router";
 import { Alert, Text, View } from "react-native";
 
-import { BoardStyle, PACE_LABEL } from "@/src/api";
+import { BoardStyle, PACE_LABEL, SCREEN_PRESETS, Widget } from "@/src/api";
 import { EinkPreview } from "@/src/components/EinkPreview";
 import { AfterTransition, Group, MenuOption, MenuRow, SubPage, TINT, ToggleRow } from "@/src/components/IosList";
 import { NearbyLines } from "@/src/components/NearbyLines";
@@ -44,6 +44,32 @@ export default function TransportSettings() {
       ]);
     apply(n);
   };
+  // Sous les départs : l'heure et la météo, ou l'agenda, ou les anniversaires (une disposition prête, modifiable ensuite)
+  type Under = "heure" | "agenda" | "anniv" | "journee" | "autre";
+  const types = (m.profile?.widgets ?? []).map((w: Widget) => w.type).sort().join(",");
+  const under: Under = !m.custom
+    ? "heure"
+    : types === "agenda,clock,transit,weather"
+      ? "agenda"
+      : types === "birthday,clock,transit,weather"
+        ? "anniv"
+        : types === "agenda,birthday,transit"
+          ? "journee"
+          : "autre";
+  const UNDER: MenuOption<Under>[] = [
+    { value: "heure", label: "L’heure et la météo", sub: "L’écran de base" },
+    { value: "agenda", label: "L’agenda", sub: "Le prochain rendez-vous, puis l’heure et la météo" },
+    { value: "anniv", label: "Les anniversaires", sub: "Le prochain, puis l’heure et la météo" },
+    { value: "journee", label: "Agenda et anniversaires", sub: "Côte à côte, sous deux départs" },
+  ];
+  const setUnder = (u: Under) => {
+    if (u === "autre") return;
+    if (u === "heure") return apply(Math.min(m.count, 3) || 1);
+    const id = u === "agenda" ? "departs_agenda" : u === "anniv" ? "departs_anniv" : "journee";
+    const ws = SCREEN_PRESETS.find((x) => x.id === id)!.widgets().map((w) => (w.type === "transit" ? { ...w, settings: { ...w.settings, count: Math.max(1, Math.min(2, m.rowsCount)) } } : w));
+    m.patchProfile({ widgets: ws });
+    if (m.mode !== "transport") m.setScreen("transport", m.clockStyle);
+  };
   const countOptions: MenuOption<number | "custom">[] = [
     ...COUNTS.map((c) => ({ value: c.n, label: c.label, sub: c.n > m.rowsCount ? `Ajoutez-en ${c.n - m.rowsCount} plus bas` : c.sub })),
     { value: "custom", label: "Sur mesure", sub: "Vos widgets, où vous voulez" },
@@ -57,7 +83,7 @@ export default function TransportSettings() {
         </AfterTransition>
       </View>
 
-      <Group title="Sur l’écran" footer={m.custom ? "Disposition sur mesure : le style et le nombre se règlent case par case dans l’éditeur." : "Les styles « Tableau » et « Londres » s’inspirent des afficheurs d’autres réseaux."}>
+      <Group title="Sur l’écran" footer={m.custom ? "Disposition sur mesure : chaque case se règle dans l’éditeur (Affichage › Sur mesure), avec ses tailles et son contenu." : "Les styles « Tableau » et « Londres » s’inspirent des afficheurs d’autres réseaux."}>
         <MenuRow
           testID="transport-count"
           icon="layout-grid"
@@ -66,6 +92,16 @@ export default function TransportSettings() {
           value={m.custom ? "custom" : m.count}
           options={countOptions}
           onChange={pick}
+        />
+        <MenuRow
+          testID="transport-under"
+          icon="rows-3"
+          tint={TINT.pink}
+          label="Sous les départs"
+          value={under}
+          valueLabel={{ heure: "Heure, météo", agenda: "Agenda", anniv: "Anniversaires", journee: "Les deux", autre: "Sur mesure" }[under]}
+          options={UNDER}
+          onChange={setUnder}
         />
         {!m.custom ? (
           <MenuRow

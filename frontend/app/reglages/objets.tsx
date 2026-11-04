@@ -31,7 +31,7 @@ export default function MyScreens() {
   };
 
   return (
-    <SubPage title="Mes écrans" testID="settings-screens">
+    <SubPage title="Mes écrans" back="Accueil" testID="settings-screens">
       <Group title="Sur ce téléphone" footer="Chaque écran garde son trajet, ses réveils et son affichage. Touchez-en un pour le régler.">
         {list.map((d) => (
           <Pressable key={d.id} testID={`screen-${d.id}`} onPress={() => go(d.id)} style={({ pressed }) => [s.row, pressed && { backgroundColor: colors.surfaceTertiary }]}>

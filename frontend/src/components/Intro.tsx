@@ -1,4 +1,4 @@
-// Ouverture de l'appli (≈ 1 s) : le pictogramme de l'icône choisie, sur sa couleur, et une rame qui file sur la ligne.
+// Ouverture de l'appli (≈ 2 s) : le pictogramme de l'icône choisie, sur sa couleur, et une rame qui file sur la ligne.
 // Prend le relais de l'écran de démarrage d'Android, puis s'efface en fondu vers l'accueil.
 import { Image } from "expo-image";
 import { useEffect, useRef, useState } from "react";
@@ -8,7 +8,7 @@ import { getIcon, ICON_COLORS, ICON_GLYPHS, iconParts } from "@/src/appIcons";
 import { introLine } from "@/src/secrets";
 import { fonts, useTheme } from "@/src/theme";
 
-const MIN_MS = 1000;
+const MIN_MS = 2000;
 const TRACK = 168;
 const TRAIN = 30;
 const GLYPH = 218; // même taille que l'image de l'écran de démarrage : pas de saut entre les deux

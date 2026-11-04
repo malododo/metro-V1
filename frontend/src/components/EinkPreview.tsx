@@ -2,7 +2,10 @@ import Lucide from "@react-native-vector-icons/lucide";
 import React from "react";
 import { Text, View } from "react-native";
 
-import { batteryShown, CORNER_PX, DashboardView, Line, ScreenCorners, useDevice, weatherIcon } from "@/src/api";
+import { Image } from "expo-image";
+
+import { BACKEND, batteryShown, CORNER_PX, DashboardView, getPin, Line, ScreenCorners, useDevice, weatherIcon } from "@/src/api";
+import { setInkTextSize } from "@/src/components/EinkCanvas";
 import { clockData, EinkBattery, EinkClockScreen } from "@/src/components/EinkClock";
 import { EinkGrid } from "@/src/components/EinkGrid";
 import { LineBadge } from "@/src/components/ui";
@@ -52,6 +55,13 @@ function EinkPreviewInner({ view, fallback, unavailableStatus, editor, frameRef 
   // style de l'écran Transport (tableau, matrice londonienne) : seulement pour l'écran par défaut
   const board = !editor && !view?.widgets_custom ? (device?.transport_style ?? "epure") : "epure";
   setInkFont(device?.screen_font ?? "helvetica");
+  setInkTextSize(device?.screen_text);
+  // photo de la semaine ou dessin du téléphone : l'image 1 bit telle que l'objet l'affiche
+  const picture = !editor && !unavailableStatus ? view?.picture : null;
+  const [pin, setPinState] = React.useState<string | null>(null);
+  React.useEffect(() => {
+    if (device?.device_id) getPin(device.device_id).then(setPinState);
+  }, [device?.device_id]);
   const dark = !!view && !editor && ((clockMode ? !!view.clock_options?.dark : !!view.transport_dark) || night) && board !== "londres";
   const away = !!view?.away && !editor && !unavailableStatus;
   // pastille en haut des horloges : le message du téléphone, sinon la bande du jour
@@ -73,7 +83,15 @@ function EinkPreviewInner({ view, fallback, unavailableStatus, editor, frameRef 
           { left: (w - DESIGN_W) / 2, top: (w / (800 / 480) - DESIGN_H) / 2, transform: [{ scale: k }] },
         ]}
       >
-      {away && view?.away ? (
+      {picture && device && pin != null ? (
+        <Image
+          testID="eink-picture"
+          source={{ uri: `${BACKEND}/api/devices/${device.device_id}/picture/${picture.kind}.png?v=${picture.v}`, headers: pin ? { "X-Pin": pin } : undefined }}
+          style={s.picture}
+          contentFit="cover"
+          cachePolicy="memory-disk"
+        />
+      ) : away && view?.away ? (
         <View style={s.night} testID="eink-away">
           <Text style={s.awayTitle}>Bon voyage</Text>
           <Text style={s.nightDate}>{view.away.text}</Text>
@@ -266,6 +284,7 @@ const useStyles = makeStyles((c) => ({
     overflow: "hidden",
   },
   canvas: { position: "absolute", width: DESIGN_W, height: DESIGN_H, padding: 15 },
+  picture: { position: "absolute", left: 0, top: 0, width: DESIGN_W, height: DESIGN_H },
   night: { flex: 1, alignItems: "center", justifyContent: "center", gap: 4 },
   pill: { position: "absolute", top: -11, alignSelf: "center", height: 13, borderRadius: 6.5, paddingHorizontal: 6, justifyContent: "center", maxWidth: 230 },
   pillText: { fontFamily: inkFonts.semibold, fontSize: 6.5 },

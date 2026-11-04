@@ -226,6 +226,9 @@ int main() {
   // sonneries : notes, volume progressif, carillon des heures, « 08:30 »
   CHECK(ringtoneFreq(TONE_QUAI, 0, false) == 880 && ringtoneFreq(TONE_QUAI, 330, false) == 698 && ringtoneFreq(TONE_QUAI, 1400, false) == 0);
   CHECK(ringtoneFreq(TONE_BIPS, 0, false) == 2400 && toneFromName("carillon") == TONE_CARILLON && toneFromName("pulsation") == TONE_PULSATION);
+  CHECK(toneFromName("elise") == TONE_ELISE && toneFromName("joie") == TONE_JOIE && toneFromName("aube") == TONE_AUBE && toneFromName("valse") == TONE_VALSE);
+  CHECK(ringtoneFreq(TONE_ELISE, 0, false) == 1319 && ringtoneFreq(TONE_ELISE, 175, false) == 0 && ringtoneFreq(TONE_ELISE, 190, false) == 1245);
+  CHECK(ringtoneFreq(TONE_JOIE, 0, false) == 1319 && ringtoneFreq(TONE_VALSE, 145, false) == 1175 && ringtoneFreq(TONE_AUBE, 0, false) == 1568);
   CHECK(ringVolume(0, true, 5) == 1 && ringVolume(61000, true, 5) == 5 && ringVolume(0, false, 3) == 3 && ringVolume(90000, true, 2) == 2);
   CHECK(chimeNow(8, 0, 480, 1260) && !chimeNow(21, 0, 480, 1260) && chimeNow(23, 0, 1320, 360) && hhmmToMin("08:30") == 510);
   CHECK(styleFromName("flip") == STYLE_FLIP && styleFromName("station") == STYLE_STATION && styleFromName("classic") == STYLE_CLASSIC);

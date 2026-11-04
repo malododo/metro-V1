@@ -759,7 +759,7 @@ void drawFlipClock(time_t now, const struct tm& lt) {
 }
 
 void drawClockScreen(JsonDocument&) {
-  setColors(gClockOpts.dark);
+  setColors(gClockOpts.dark || gRoomDark);  // fond noir choisi, ou pièce sombre (capteur de lumière)
   display.fillScreen(PAPER);
   time_t now = time(nullptr);
   if (!gScreenOn || gPausedUntil > now) {  // interrupteur « Écran » coupé, ou pause rapide
@@ -795,7 +795,7 @@ void showClock(bool full) {
                "|" + gWxValid + gWxMin + gWxMax + gWxNow + "|" + (messageActive(now) ? gMsg : "") + "|" + gClockOpts.dark +
                gClockOpts.date + gClockOpts.weather + gClockOpts.alarm + gClockOpts.ticks + gClockOpts.thin +
                gClockOpts.numerals + gClockOpts.zero + "|" + gCorner + "|" + gBand + gClockOpts.sun + gClockOpts.moon + gMoon +
-               "|" + (gQrUntil > now) + (gAwayUntil > now) + "|" + gFont + gBatStyle + gBatPercent;
+               "|" + (gQrUntil > now) + (gAwayUntil > now) + "|" + gFont + gBatStyle + gBatPercent + "|" + roomDark() + gBigText;
   if (sig == lastSignature && !full) return;
   lastSignature = sig;
   JsonDocument none;

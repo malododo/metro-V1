@@ -62,6 +62,39 @@ async function morningTraffic(dev: Device | null, view: DashboardView | null) {
   await storage.setItem("traffic_notified", JSON.stringify(seen));
 }
 
+// La veille au soir (18 h – 22 h 30) : grèves et travaux qui commencent demain (le vendredi : tout le week-end)
+export function eveningWindow(now = new Date()) {
+  const mins = now.getHours() * 60 + now.getMinutes();
+  return mins >= 18 * 60 && mins <= 22 * 60 + 30;
+}
+export function startsTomorrow(begins: number | null | undefined, now = new Date()) {
+  if (!begins) return false;
+  const start = new Date(now);
+  start.setHours(24, 0, 0, 0); // demain 0 h
+  const end = new Date(start);
+  end.setDate(end.getDate() + (now.getDay() === 5 ? 2 : 1)); // vendredi : samedi et dimanche
+  const t = begins * 1000;
+  return t >= start.getTime() && t < end.getTime();
+}
+async function eveningTraffic(view: DashboardView | null) {
+  const prefs = await loadNotifPrefs();
+  if (prefs.traffic_eve === false || !view || !eveningWindow()) return;
+  const today = new Date().toISOString().slice(0, 10);
+  let seen: { day: string; ids: string[] } = { day: today, ids: [] };
+  try {
+    const s = JSON.parse(String(await storage.getItem("eve_notified", "{}")));
+    if (s.day === today) seen = s;
+  } catch {}
+  const soon = (view.alerts ?? []).filter((x) => x.upcoming && startsTomorrow(x.begins) && !seen.ids.includes(x.id));
+  if (!soon.length) return;
+  const x = soon[0];
+  const lines = alertLabels(x);
+  const when = new Date().getDay() === 5 ? "Ce week-end" : "Demain";
+  await notifyNow(`${when} · ${x.kind === "travaux" ? "travaux" : "perturbation prévue"}${lines ? ` · ${lines}` : ""}`, x.text.length > 160 ? `${x.text.slice(0, 157)}…` : x.text, "traffic", { url: "/dashboard" });
+  seen.ids.push(...soon.map((f) => f.id));
+  await storage.setItem("eve_notified", JSON.stringify(seen));
+}
+
 let running: Promise<void> | null = null;
 // Tout remettre à jour. `view` : le tableau de bord déjà chargé par l'appli (sinon on le demande au serveur).
 export function syncAll(view?: DashboardView | null) {
@@ -81,6 +114,7 @@ export function syncAll(view?: DashboardView | null) {
       await syncAgenda().catch(() => undefined);
       if (dev) await scheduleBirthdays(dev.birthdays ?? []).catch(() => undefined);
       await morningTraffic(dev, v).catch(() => undefined);
+      await eveningTraffic(v).catch(() => undefined);
       if (v) await refreshWidget(v).catch(() => undefined);
     } finally {
       running = null;

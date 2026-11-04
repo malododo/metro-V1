@@ -262,7 +262,7 @@ def scheduled_screen(sched: dict, now_local: datetime) -> tuple[str, Optional[da
 
 
 # ------------------------------------------------------------------ autonomie de la batterie
-BATTERY_LOG_MAX = 400
+BATTERY_LOG_MAX = 1500  # ~1 mois à un point par 30 min
 
 
 def battery_estimate(log: list, now: datetime) -> dict:
@@ -416,6 +416,55 @@ def birthdays_on(birthdays: list[dict], day) -> list[dict]:
         if d == day.day and m == day.month:
             age = day.year - b["year"] if b.get("year") else None
             out.append({"name": b["name"], "age": age})
+    return out
+
+
+def next_birthdays(birthdays: list[dict], day, limit: int = 3) -> list[dict]:
+    """Prochains anniversaires (aujourd'hui compris) : nom, âge atteint, jours restants, date."""
+    from datetime import date as _date
+    out = []
+    for b in birthdays:
+        for y in (day.year, day.year + 1):
+            leap = y % 4 == 0 and (y % 100 != 0 or y % 400 == 0)
+            d = 28 if (b["month"] == 2 and b["day"] == 29 and not leap) else b["day"]
+            try:
+                when = _date(y, b["month"], d)
+            except ValueError:
+                break
+            if when >= day:
+                out.append({"name": b["name"], "age": (y - b["year"]) if b.get("year") else None,
+                            "days": (when - day).days, "day": when.day, "month": when.month})
+                break
+    return sorted(out, key=lambda x: (x["days"], x["name"]))[:limit]
+
+
+def battery_history(log: list, now: datetime, max_cycles: int = 2, max_days: int = 30) -> list:
+    """Courbe de la batterie : un point par heure [epoch, %], sur les 2 dernières charges au plus."""
+    pts = []
+    for iso, lv in log or []:
+        try:
+            pts.append((datetime.fromisoformat(iso), int(lv)))
+        except (TypeError, ValueError):
+            continue
+    pts = sorted(p for p in pts if (now - p[0]).total_seconds() <= max_days * 86400)
+    hourly: dict = {}
+    for t, lv in pts:  # le dernier relevé de chaque heure
+        hourly[t.replace(minute=0, second=0, microsecond=0)] = lv
+    out = [[int(t.timestamp()), lv] for t, lv in sorted(hourly.items())]
+    # recharges : une montée continue d'au moins 10 points ; on garde la décharge en cours et la précédente
+    charges, i = [], 1
+    while i < len(out):
+        if out[i][1] > out[i - 1][1] + 2:
+            j = i
+            while j + 1 < len(out) and out[j + 1][1] > out[j][1] + 2:
+                j += 1
+            if out[j][1] - out[i - 1][1] >= 10:
+                charges.append(i)
+            i = j + 1
+        else:
+            i += 1
+    if len(charges) >= max_cycles:
+        out = out[max(0, charges[-max_cycles] - 1):]
     return out
 
 

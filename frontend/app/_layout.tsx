@@ -10,7 +10,7 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 
 import { ErrorBoundary } from "@/src/components/error-boundary";
-import { ensureDeviceId, isPinError, primeFromCache, setPin, useDevice } from "@/src/api";
+import { ensureDeviceId, isPinError, primeFromCache, setPin, syncTile, useDevice } from "@/src/api";
 import { registerBackground, syncAll } from "@/src/background";
 import { PinScreen } from "@/src/components/PinPad";
 import { setupNotifications } from "@/src/notify";
@@ -31,7 +31,7 @@ function ThemedStack() {
     <>
       <StatusBar style={scheme === "dark" ? "light" : "dark"} />
       <PinGate>
-        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.surface }, animation: "slide_from_right", freezeOnBlur: true }}>
+        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.surface }, animation: "ios_from_right", freezeOnBlur: true }}>
           <Stack.Screen name="index" options={{ animation: "fade" }} />
           <Stack.Screen name="dashboard" options={{ animation: "fade" }} />
           <Stack.Screen name="welcome" options={{ animation: "fade" }} />
@@ -64,6 +64,7 @@ function useForegroundSync() {
   useEffect(() => {
     if (Platform.OS === "web") return;
     setupNotifications().then(registerBackground).catch(() => undefined);
+    syncTile().catch(() => undefined); // tuile « Pause de l'écran » d'Android
     const t = setTimeout(() => syncAll().catch(() => undefined), 1500);
     const sub = AppState.addEventListener("change", (st) => {
       if (st === "active") syncAll().catch(() => undefined);

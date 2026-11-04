@@ -24,7 +24,14 @@ export const cellW = (gw: number) => gw * CW + (gw - 1) * GAP;
 // ------------------------------------------------------------------ primitives (police, texte à la ligne de base, pastille)
 type FontKey = "R14" | "B14" | "R18" | "B18" | "R24" | "B24" | "N42" | "N58" | "N92";
 const CAP: Record<FontKey, number> = { R14: 14, B14: 14, R18: 18, B18: 18, R24: 24, B24: 24, N42: 42, N58: 58, N92: 92 };
-const fontSize = (f: FontKey) => CAP[f] / 0.727; // taille Inter dont les capitales mesurent CAP px
+// Taille du texte « Grand » (Réglages › Affichage) : chaque texte prend la taille au-dessus, comme sur l'objet
+let BIG = false;
+export function setInkTextSize(size?: string | null) {
+  BIG = size === "grand";
+}
+const BIGGER: Partial<Record<FontKey, number>> = { R14: 18, B14: 18, R18: 24, B18: 24 };
+const capOf = (f: FontKey) => (BIG ? (BIGGER[f] ?? CAP[f]) : CAP[f]);
+const fontSize = (f: FontKey) => capOf(f) / 0.727; // taille Inter dont les capitales mesurent CAP px
 const GENERIC = new Set(["serif", "monospace", "sans-serif"]);
 const fontStyle = (f: FontKey, ink: string) => ({
   fontFamily: f[0] === "N" ? "Inter-Bold" : f[0] === "R" ? inkFonts.regular : inkFonts.bold, // grands chiffres : toujours la même police
@@ -428,6 +435,37 @@ function AgendaW(c: Ctx, d: any, f: Fmt, x: number, y: number, w: number, h: num
   return out;
 }
 
+// Anniversaires (comme drawBirthdayW de l'objet) : le jour J, le prénom en grand ; sinon les jours qui restent
+const MO = ["janv.", "févr.", "mars", "avril", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."];
+function bdayWhen(b: any) {
+  if (b.days === 0) return "aujourd’hui";
+  if (b.days === 1) return "demain";
+  if (b.days < 7) return `dans ${b.days} j`;
+  return `${b.day} ${MO[(b.month ?? 1) - 1] ?? ""}`;
+}
+function BirthdayW(c: Ctx, d: any, f: Fmt, x: number, y: number, w: number, h: number): React.ReactNode[] {
+  const nx: any[] = d.next ?? [];
+  if (f === "strip") {
+    if (!nx.length) return [];
+    const b = nx[0];
+    const s = `${b.days === 0 ? `Anniversaire de ${b.name}` : `${b.name} · ${bdayWhen(b)}`}${b.age ? ` · ${b.age} ans` : ""}`;
+    return [T(c, x, stripBase(y, h), s, "B24", { w })];
+  }
+  const t = tileOf(f, h);
+  const out = tileLabel(c, t, x, y, w, "Anniversaire");
+  if (!nx.length) return [...out, T(c, x, y + t.value - 8, "Aucun à venir", f === "small" ? "B18" : "B24", { w })];
+  const b = nx[0];
+  if (b.days === 0) {
+    out.push(T(c, x, y + t.value - 8, b.name, "B24", { w }));
+    out.push(tileDetail(c, t, f, x, y, w, h, b.age ? `${b.age} ans aujourd’hui` : "C’est aujourd’hui"));
+  } else {
+    out.push(tileValue(c, t, x, y, String(b.days), b.days > 1 ? "jours" : "jour"));
+    out.push(tileDetail(c, t, f, x, y, w, h, `${b.name}${b.age ? ` · ${b.age} ans` : ""}`));
+  }
+  if (f !== "small" && f !== "wide") nx.slice(1).forEach((o, i) => out.push(tileDetail(c, t, f, x, y, w, h, `${o.name}  ·  ${bdayWhen(o)}`, i + 1)));
+  return out;
+}
+
 function TextW(c: Ctx, d: any, f: Fmt, x: number, y: number, w: number, h: number): React.ReactNode[] {
   const s = d.text ?? "";
   if (f === "strip") return [T(c, x, stripBase(y, h), s, "B24", { w })];
@@ -470,6 +508,7 @@ function WidgetIn(c: Ctx, wd: ResolvedWidget, footer: boolean, rowTop: (y: numbe
     case "velib": return VelibW(c, d.station, f, x, y, w, h);
     case "text": return TextW(c, d, f, x, y, w, h);
     case "agenda": return AgendaW(c, d, f, x, y, w, h);
+    case "birthday": return BirthdayW(c, d, f, x, y, w, h);
     case "station":
       return [Badge(c, x, y + 20, f === "strip" ? 14 : 20, d.line?.code ?? "?", mode(d)), T(c, x + 52, y + 29, d.station ?? "", "B24", { w: w - 52 }), ...(f !== "strip" ? [dir(c, x, y + 70, w, d, "R18")] : [])];
     default: {

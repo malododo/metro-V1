@@ -145,6 +145,16 @@ Mobile app "Metro" (Expo + FastAPI + MongoDB): companion app for a wall-mounted 
 - **One settings list**: no more gear + separate Réglages page. Home is the single list, like iOS Settings: Écran (Transport, Horloge, Selon l'heure, Affichage, Veille) · Au quotidien (Trajets, Agenda, Anniversaires, Messages) · Réveil et son · Objet (état, Batterie, Famille, Code PIN) · Appli (Apparence, Notifications) · À propos (Version). « Mes écrans » lives in the screen-name menu; `/settings` redirects home; new page `reglages/trajets`.
 - **No duplicates**: Batterie has its own row and page only (removed from Affichage and Objet); the « Bande du jour » rows of Affichage are gone (set in Agenda, Anniversaires, Messages).
 
+## Iteration 15 (2026-11-04) — calm home, widgets, photo & drawing
+- **Home « calme »** (design A chosen by the owner): one moment card (away, new disruption, Partez + « Me prévenir », Rentrer, last metro, low battery), the preview, Transport / Horloge (iOS sliding segmented control), 4 round quick buttons (Message, Pause 1 h / Reprendre, Réveil on/off, Fond noir), « Aujourd'hui » (next event, next birthday, weather). All settings back behind the gear (`app/settings.tsx`), pages opened from home show « ‹ Accueil » (`?from=home`).
+- **Screen widgets**: new `birthday` widget (server `next_birthdays`, firmware `drawBirthdayW`, preview `BirthdayW`), presets « Départs + agenda », « Départs + anniversaires », « Ma journée », Transport › « Sous les départs » quick choice; the day band skips what a case already shows.
+- **Photo of the week / drawing**: `PUT/DELETE /devices/{id}/photo|drawing`, Pillow converts to 1-bit (Floyd–Steinberg) 800×480, `GET /esp32/picture/{id}/{kind}` (48 000 bytes), payload `picture` {kind, v, path}; firmware caches `/pic.bin` in LittleFS per version and draws it with `drawBitmap` instead of the usual screen (drawing > photo; photo night = quiet hours, weekend, always).
+- **Battery curve**: `battery_history` (one point per hour, last two charges) drawn with react-native-svg.
+- **Screen**: text size « Grande » (`screen_text`, firmware fonts one step up), optional light sensor on A2 (`light_sensor`, hysteresis) → dark background; no brightness (e-ink has no backlight).
+- **About**: version + build date, changelog (`src/changelog.ts`), support (phone, e-mail with version and object code), reset (forgets everything on this phone).
+- **Android**: Quick Settings tile « Pause de l'écran » (`PauseTileService` in the local module), 6 recentred icon designs × 8 colours, 4 public-domain classical ringtones, evening alert for tomorrow's strikes/works (`begins` on upcoming alerts), last-metro card and reminder (usual Paris times), 2 s opening, spring press animations, `ios_from_right` transitions.
+- **Fix**: `/device/{id}/sync` lost the profile toggle and firmware version when the screen was also changed with the button.
+
 ## Backlog
 - P1: Test the firmware on the real board (it was compiled and run on a PC against simulated libraries and real server payloads only)
 - P2: Door-to-door trip and « leave now » notifications (declined for now); Transilien and tram; optional DS3231 clock module for an accurate alarm without any Wi-Fi for days

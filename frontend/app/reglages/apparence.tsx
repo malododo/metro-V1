@@ -87,7 +87,6 @@ export default function Appearance() {
           })}
         </View>
         <View style={s.dotsRow}>
-          <Text style={s.dotsLabel}>Couleur</Text>
           <View style={s.dots}>
             {colorsFor(design, gold).map((c) => {
               const on = c === color;
@@ -133,16 +132,15 @@ const useStyles = makeStyles((c) => ({
   swatchRing: { width: 44, height: 44, borderRadius: 22, borderWidth: 2.5, alignItems: "center", justifyContent: "center" },
   swatch: { width: 34, height: 34, borderRadius: 17, alignItems: "center", justifyContent: "center" },
   swatchLabel: { fontFamily: fonts.regular, fontSize: 12, color: c.muted },
-  icons: { flexDirection: "row", justifyContent: "space-between", paddingHorizontal: 14, paddingTop: 16, paddingBottom: 10 },
-  iconCell: { alignItems: "center", gap: 6, width: "24%" },
+  icons: { flexDirection: "row", flexWrap: "wrap", paddingHorizontal: 8, paddingTop: 16, paddingBottom: 6, rowGap: 14 },
+  iconCell: { alignItems: "center", gap: 6, width: "33.33%" },
   iconRing: { padding: 3, borderRadius: 20, borderWidth: 2.5 },
-  iconImg: { width: 58, height: 58 },
+  iconImg: { width: 64, height: 64 },
   iconLabel: { fontFamily: fonts.regular, fontSize: 13, color: c.muted },
-  dotsRow: { minHeight: 52, paddingHorizontal: 16, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  dotsLabel: { fontFamily: fonts.regular, fontSize: 17, color: c.onSurface },
-  dots: { flexDirection: "row", gap: 10 },
-  dotRing: { width: 34, height: 34, borderRadius: 17, borderWidth: 2, alignItems: "center", justifyContent: "center" },
-  dot: { width: 24, height: 24, borderRadius: 12 },
+  dotsRow: { paddingHorizontal: 12, paddingVertical: 12 },
+  dots: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: 6 },
+  dotRing: { width: 32, height: 32, borderRadius: 16, borderWidth: 2, alignItems: "center", justifyContent: "center" },
+  dot: { width: 22, height: 22, borderRadius: 11 },
   fontRow: { minHeight: 60, paddingHorizontal: 16, paddingVertical: 8, flexDirection: "row", alignItems: "center", gap: 12 },
   fontName: { fontFamily: fonts.medium, fontSize: 17, color: c.onSurface },
   fontSub: { fontFamily: fonts.regular, fontSize: 13, color: c.muted },

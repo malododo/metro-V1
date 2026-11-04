@@ -4,6 +4,7 @@ import { requireOptionalNativeModule } from "expo-modules-core";
 const Native = requireOptionalNativeModule<{
   setIcon(chosen: string, all: string[]): boolean;
   getIcon(all: string[], fallback: string): string;
+  setTileConfig(api: string, device: string, pin: string): boolean;
 }>("AppIcon");
 
 export const appIconAvailable = !!Native;
@@ -22,4 +23,11 @@ export function getAppIcon(all: string[], fallback: string): string {
   } catch {
     return fallback;
   }
+}
+
+// Tuile « Pause de l'écran » du volet rapide d'Android
+export function setTileConfig(api: string, device: string, pin: string) {
+  try {
+    if (Native) Native.setTileConfig(api, device, pin);
+  } catch {}
 }

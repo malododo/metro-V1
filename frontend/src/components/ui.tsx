@@ -1,37 +1,48 @@
 import Lucide from "@react-native-vector-icons/lucide";
 import { useRouter } from "expo-router";
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Animated, Pressable, StyleProp, Text, View, ViewStyle } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import type { Line } from "@/src/api";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
 
+// Bouton qui s'enfonce un peu sous le doigt et revient avec un léger rebond (comme sur iPhone)
+const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 export function PressableScale({
   children,
   style,
   onPress,
+  onLongPress,
   disabled,
   testID,
   hitSlop,
+  scaleTo = 0.96,
 }: {
   children: React.ReactNode;
   style?: StyleProp<ViewStyle>;
   onPress?: () => void;
+  onLongPress?: () => void;
   disabled?: boolean;
   testID?: string;
   hitSlop?: number;
+  scaleTo?: number;
 }) {
+  const a = useRef(new Animated.Value(1)).current;
+  const to = (v: number) => Animated.spring(a, { toValue: v, useNativeDriver: true, speed: 40, bounciness: v === 1 ? 8 : 0 }).start();
   return (
-    <Pressable
+    <AnimatedPressable
       testID={testID}
       onPress={onPress}
+      onLongPress={onLongPress}
       disabled={disabled}
       hitSlop={hitSlop}
-      style={({ pressed }) => [style, pressed && !disabled ? { opacity: 0.7, transform: [{ scale: 0.98 }] } : null]}
+      onPressIn={() => !disabled && to(scaleTo)}
+      onPressOut={() => to(1)}
+      style={[style, { transform: [{ scale: a }] }]}
     >
       {children}
-    </Pressable>
+    </AnimatedPressable>
   );
 }
 
@@ -116,6 +127,7 @@ export function Toggle({ value, onChange, testID }: { value: boolean; onChange: 
   );
 }
 
+// Contrôle segmenté façon iOS : une pastille qui glisse d'une option à l'autre
 export function Segmented<T extends string>({
   options,
   value,
@@ -128,17 +140,34 @@ export function Segmented<T extends string>({
   testID: string;
 }) {
   const s = useStyles();
+  const { scheme } = useTheme();
+  const [w, setW] = useState(0);
+  const idx = Math.max(0, options.findIndex((o) => o.value === value));
+  const x = useRef(new Animated.Value(idx)).current;
+  useEffect(() => {
+    Animated.spring(x, { toValue: idx, useNativeDriver: true, speed: 16, bounciness: 5 }).start();
+  }, [idx, x]);
+  const segW = w ? (w - 6) / options.length : 0;
+  const last = Math.max(1, options.length - 1);
   return (
-    <View style={s.segmented} testID={testID}>
+    <View
+      style={[s.segmented, { backgroundColor: scheme === "dark" ? "rgba(118,118,128,0.24)" : "rgba(118,118,128,0.12)" }]}
+      testID={testID}
+      onLayout={(e: { nativeEvent: { layout: { width: number } } }) => setW(e.nativeEvent.layout.width)}
+    >
+      {segW ? (
+        <Animated.View
+          style={[
+            s.segPill,
+            { width: segW, backgroundColor: scheme === "dark" ? "#636366" : "#FFFFFF" },
+            { transform: [{ translateX: x.interpolate({ inputRange: [0, last], outputRange: [0, segW * last] }) }] },
+          ]}
+        />
+      ) : null}
       {options.map((o) => {
         const active = o.value === value;
         return (
-          <Pressable
-            key={o.value}
-            testID={`${testID}-${o.value}`}
-            onPress={() => onChange(o.value)}
-            style={[s.segment, active && s.segmentActive]}
-          >
+          <Pressable key={o.value} testID={`${testID}-${o.value}`} onPress={() => onChange(o.value)} style={s.segment} accessibilityRole="button" accessibilityState={{ selected: active }}>
             <Text style={[s.segmentLabel, active && s.segmentLabelActive]} numberOfLines={1}>
               {o.label}
             </Text>
@@ -261,11 +290,11 @@ const useStyles = makeStyles((c) => ({
     shadowOffset: { width: 0, height: 2 },
     elevation: 2,
   },
-  segmented: { flexDirection: "row", height: 54, borderRadius: 20, padding: 3, gap: 3, backgroundColor: c.surfaceSecondary },
-  segment: { flex: 1, height: 48, borderRadius: 17, alignItems: "center", justifyContent: "center" },
-  segmentActive: { backgroundColor: c.brandPrimary },
-  segmentLabel: { fontFamily: fonts.regular, fontSize: 17, color: c.muted },
-  segmentLabelActive: { fontFamily: fonts.semibold, color: c.onBrandPrimary },
+  segmented: { flexDirection: "row", height: 40, borderRadius: 11, padding: 3 },
+  segPill: { position: "absolute", left: 3, top: 3, bottom: 3, borderRadius: 8, shadowColor: "#000", shadowOpacity: 0.12, shadowRadius: 4, shadowOffset: { width: 0, height: 2 }, elevation: 2 },
+  segment: { flex: 1, alignItems: "center", justifyContent: "center" },
+  segmentLabel: { fontFamily: fonts.medium, fontSize: 15, color: c.onSurface },
+  segmentLabelActive: { fontFamily: fonts.semibold },
   batteryRow: { flexDirection: "row", gap: 3 },
   batterySeg: { width: 6, height: 15, borderRadius: 1, borderWidth: 1 },
   nav: { height: 64, paddingHorizontal: 12, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },

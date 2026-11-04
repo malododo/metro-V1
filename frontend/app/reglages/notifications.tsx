@@ -43,6 +43,11 @@ export default function NotificationSettings() {
         {prefs?.traffic ? <ToggleRow label="Aussi le week-end" value={!!prefs?.traffic_weekend} onChange={(x) => set({ traffic_weekend: x })} testID="notif-traffic-weekend" /> : null}
       </Group>
 
+      <Group title="La veille et le soir" footer="La veille vers 19 h : les grèves et travaux prévus demain sur vos lignes (le vendredi : tout le week-end). Dernier métro : quand l’appli voit, le soir, que vous n’êtes pas chez vous (horaires habituels, à quelques minutes près).">
+        <ToggleRow icon="calendar-x" tint={TINT.orange} label="Grèves et travaux" sub="Ceux de demain, la veille vers 19 h" value={prefs?.traffic_eve ?? true} onChange={async (x) => { await set({ traffic_eve: x }); if (x) turnOn(); }} testID="notif-traffic-eve" />
+        <ToggleRow icon="moon-star" tint={TINT.indigo} label="Dernier métro" sub="30 min avant, si vous êtes sorti" value={!!prefs?.last_metro} onChange={async (x) => { await set({ last_metro: x }); if (x) turnOn(); }} testID="notif-last-metro" />
+      </Group>
+
       <Group title="Agenda et anniversaires">
         <Row
           testID="notif-agenda"

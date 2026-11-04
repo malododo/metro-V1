@@ -264,9 +264,30 @@ class BatteryEstimate(unittest.TestCase):
         log = t.append_battery_log(log, NOW + timedelta(minutes=50), 70)
         self.assertEqual([lv for _, lv in log], [80, 70, 70])
         big = []
-        for i in range(500):
+        for i in range(t.BATTERY_LOG_MAX + 100):
             big = t.append_battery_log(big, NOW + timedelta(hours=i), 50)
         self.assertEqual(len(big), t.BATTERY_LOG_MAX)
+
+    def test_history_hourly_two_cycles(self):
+        log, lv = [], 100
+        for h in range(24 * 10):  # 10 jours, une recharge tous les 3 jours
+            log.append([(NOW + timedelta(hours=h)).isoformat(), lv])
+            log.append([(NOW + timedelta(hours=h, minutes=30)).isoformat(), lv])
+            lv = 100 if h % 72 == 71 else lv - 1
+        hist = t.battery_history(log, NOW + timedelta(hours=24 * 10))
+        ups = [i for i in range(1, len(hist)) if hist[i][1] >= hist[i - 1][1] + 10]
+        self.assertLessEqual(len(ups), 2)
+        self.assertTrue(all(b[0] - a[0] >= 3600 for a, b in zip(hist, hist[1:])))
+
+
+class NextBirthdays(unittest.TestCase):
+    def test_order_and_age(self):
+        from datetime import date
+        bs = [{"name": "A", "day": 5, "month": 1}, {"name": "B", "day": 3, "month": 11, "year": 1990}, {"name": "C", "day": 2, "month": 11}]
+        out = t.next_birthdays(bs, date(2026, 11, 3))
+        self.assertEqual([b["name"] for b in out], ["B", "A", "C"])
+        self.assertEqual((out[0]["days"], out[0]["age"]), (0, 36))
+        self.assertEqual(out[2]["days"], 364)
 
 
 class MessageAndVelib(unittest.TestCase):

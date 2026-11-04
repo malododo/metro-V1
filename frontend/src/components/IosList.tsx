@@ -1,6 +1,6 @@
 // Briques « à la Réglages d'iPhone » : listes groupées, lignes avec pastille d'icône, coches, interrupteurs, sous-pages.
 import Lucide from "@react-native-vector-icons/lucide";
-import { useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import React, { useEffect, useRef, useState } from "react";
 import { Animated, Easing, Modal, Pressable, ScrollView, Text, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -283,7 +283,9 @@ export function AfterTransition({ children, height }: { children: React.ReactNod
 }
 
 // Sous-page : bouton retour, grand titre, contenu défilant sur fond groupé
-export function SubPage({ title, back = "Accueil", children, testID }: { title: string; back?: string; children: React.ReactNode; testID?: string }) {
+export function SubPage({ title, back = "Réglages", children, testID }: { title: string; back?: string; children: React.ReactNode; testID?: string }) {
+  const params = useLocalSearchParams<{ from?: string }>();
+  if (params?.from === "home") back = "Accueil"; // page ouverte depuis l'accueil (bouton rond, « Aujourd'hui »…)
   const s = useStyles();
   const g = useGrouped();
   const { colors } = useTheme();

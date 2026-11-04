@@ -1,5 +1,5 @@
 from fastapi import FastAPI, APIRouter, HTTPException, Request, Header
-from fastapi.responses import FileResponse, PlainTextResponse
+from fastapi.responses import FileResponse, PlainTextResponse, Response
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
@@ -20,7 +20,7 @@ import httpx
 import asyncio
 from contextlib import asynccontextmanager
 
-from transit import (quota_interval, precip_text, sun_times, moon_phase, birthdays_on, birthday_text, upcoming_events, event_label, BATTERY_DISPLAY, CLOCK_STYLES, MAIN_ID, MAX_ALARMS, MODE_META, RER_CODES, append_battery_log,
+from transit import (quota_interval, precip_text, sun_times, moon_phase, birthdays_on, birthday_text, next_birthdays, battery_history, upcoming_events, event_label, BATTERY_DISPLAY, CLOCK_STYLES, MAIN_ID, MAX_ALARMS, MODE_META, RER_CODES, append_battery_log,
                      battery_estimate, battery_shown, battery_view, clean_order, line_label, local_day_number,
                      message_left_minutes, mock_headway, next_alarm, next_screen, normalize_days, order_entries, shown_count,
                      pause_remaining_minutes, scheduled_screen, soonest, summarize_departures, traffic_adjusted,
@@ -158,7 +158,7 @@ class Alarm(BaseModel):
         return normalize_days(v)
 
 
-WIDGET_TYPES = ("station", "next", "leave", "following", "clock", "weather", "alerts", "text", "transit", "velib", "agenda")
+WIDGET_TYPES = ("station", "next", "leave", "following", "clock", "weather", "alerts", "text", "transit", "velib", "agenda", "birthday")
 # Grille de l'écran : 4 colonnes × 4 rangées (une case de l'ancienne grille 2 × 4 = 2 colonnes d'aujourd'hui)
 GRID_COLS, GRID_ROWS = 4, 4
 
@@ -178,7 +178,7 @@ def migrate_widgets(data: Any) -> Any:
 
 class Widget(BaseModel):
     id: str = Field(min_length=1, max_length=40)
-    type: Literal["station", "next", "leave", "following", "clock", "weather", "alerts", "text", "transit", "velib", "agenda"]
+    type: Literal["station", "next", "leave", "following", "clock", "weather", "alerts", "text", "transit", "velib", "agenda", "birthday"]
     x: int = Field(ge=0, le=GRID_COLS - 1)
     y: int = Field(ge=0, le=GRID_ROWS - 1)
     w: int = Field(ge=1, le=GRID_COLS)
@@ -410,7 +410,7 @@ class AgendaEvent(BaseModel):
 
 class Sound(BaseModel):
     """Son de l'objet (buzzer) : sonnerie des réveils, volume, bip des boutons, carillon des heures."""
-    ringtone: Literal["bips", "carillon", "oiseaux", "montee", "quai", "pulsation"] = "bips"
+    ringtone: Literal["bips", "carillon", "oiseaux", "montee", "quai", "pulsation", "elise", "joie", "aube", "valse"] = "bips"
     volume: int = Field(default=5, ge=1, le=5)
     button_beep: bool = False
     hourly_chime: bool = False
@@ -482,6 +482,13 @@ class Device(BaseDocument):
     message_daily: DailyMessage = Field(default_factory=DailyMessage)
     quote_of_day: bool = False                        # une courte pensée sur le trait, quand rien d'autre n'y est écrit
     message_history: List[str] = Field(default_factory=list, max_length=8)
+    # photo de la semaine et dessin envoyé du téléphone (image 1 bit gardée dans la collection « pictures »)
+    photo_when: Literal["off", "night", "weekend", "always"] = "off"
+    photo_version: Optional[int] = None
+    drawing_until: Optional[str] = None
+    drawing_version: Optional[int] = None
+    screen_text: Literal["normal", "grand"] = "normal"   # taille du texte de l'écran
+    light_sensor: bool = False                          # fond noir quand la pièce est sombre (capteur de lumière branché)
     created_at: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
 
     @model_validator(mode="before")
@@ -542,6 +549,9 @@ class DeviceUpdate(BaseModel):
     sound_test: Optional[bool] = None
     message_daily: Optional[DailyMessage] = None
     quote_of_day: Optional[bool] = None
+    photo_when: Optional[Literal["off", "night", "weekend", "always"]] = None
+    screen_text: Optional[Literal["normal", "grand"]] = None
+    light_sensor: Optional[bool] = None
 
 
 class SharedLayout(BaseModel):
@@ -1070,6 +1080,7 @@ def _alert_from(d: dict) -> Optional[dict]:
     return {"id": d.get("id"), "kind": kind, "effect": effect, "severity": (d.get("severity") or {}).get("name", ""),
             "title": _strip_html(title) if title else ("Travaux" if kind == "travaux" else "Perturbation"),
             "text": text[:240], "lines": lines, "upcoming": upcoming,
+            "begins": int(first.timestamp()) if upcoming else None,
             "priority": (d.get("severity") or {}).get("priority", 100) + (1000 if upcoming else 0)}
 
 
@@ -1246,16 +1257,17 @@ def wake_time_today(dev: Device, local: datetime) -> datetime:
     return best or local.replace(hour=7, minute=0, second=0, microsecond=0)
 
 
-def day_band(dev: Device, now: datetime, tz) -> Optional[str]:
-    """Petit texte du jour posé sur le trait de l'écran : un anniversaire, sinon le prochain rendez-vous d'aujourd'hui."""
+def day_band(dev: Device, now: datetime, tz, shown: tuple = ()) -> Optional[str]:
+    """Petit texte du jour posé sur le trait de l'écran : un anniversaire, sinon le prochain rendez-vous d'aujourd'hui.
+    `shown` : cases déjà à l'écran (« agenda », « birthday ») : on ne répète pas ce qu'elles disent."""
     local = now.astimezone(tz)
-    if dev.birthday_display != "never":
+    if dev.birthday_display != "never" and "birthday" not in shown:
         txt = birthday_text(birthdays_on([b.model_dump() for b in dev.birthdays], local.date()))
         if txt:
             start = wake_time_today(dev, local)
             if dev.birthday_display == "day" or start <= local < start + timedelta(hours=1):
                 return txt
-    if dev.agenda_on_screen:
+    if dev.agenda_on_screen and "agenda" not in shown:
         for e in upcoming_events([x.model_dump() for x in dev.agenda], int(now.timestamp()), 12 * 3600, 3):
             st = datetime.fromtimestamp(e["start"], tz)
             if st.date() == local.date() and (e.get("all_day") or st >= local - timedelta(minutes=10)):
@@ -1360,6 +1372,7 @@ def device_public(d: Device) -> dict:
     out["pin_set"] = bool(d.pin_hash)
     out["firmware_latest"] = firmware_latest()
     out["battery_estimate"] = battery_estimate(d.battery_log, datetime.now(PARIS))
+    out["battery_history"] = battery_history(d.battery_log, datetime.now(PARIS))
     return out
 
 
@@ -1414,7 +1427,7 @@ async def update_device(device_id: str, body: DeviceUpdate, request: Request = N
     for k in ("auto_switch", "work_start", "work_end", "clock_style", "battery_display", "clock_options", "transport_dark",
               "screen_corners", "refresh_minutes", "auto_dark", "clean_minutes", "birthdays", "birthday_display",
               "agenda_on_screen", "away_alarms", "firmware_update", "screen_font", "transport_style", "battery_style",
-              "battery_percent", "sound", "message_daily", "quote_of_day"):
+              "battery_percent", "sound", "message_daily", "quote_of_day", "photo_when", "screen_text", "light_sensor"):
         if getattr(body, k) is not None:
             setattr(dev, k, getattr(body, k))
     if body.agenda is not None:  # envoyé par le téléphone qui a relié son agenda
@@ -1679,6 +1692,8 @@ async def _widget_data(w: Widget, p: Profile, view: dict, now: datetime, station
         return {"text": str(s.get("text", ""))}
     if w.type == "agenda":
         return {"events": agenda_view(view.get("_dev_agenda") or [], now, ZoneInfo(p.timezone), 4)}
+    if w.type == "birthday":
+        return {"next": next_birthdays(view.get("_dev_birthdays") or [], now.astimezone(ZoneInfo(p.timezone)).date(), 3)}
     if w.type == "transit":
         allx = view.get("transit") or []
         entries = allx[: profile_shown_count(p)] if p.transport_count else visible_entries(allx)
@@ -1818,13 +1833,17 @@ async def build_view(dev: Device, profile_key: str, layout: Optional[str] = None
         view["alarms"], view["alarm"] = alarms_view(dev, now, p.timezone, reason)
 
     view["_dev_agenda"] = [e.model_dump() for e in dev.agenda]
+    view["_dev_birthdays"] = [b.model_dump() for b in dev.birthdays]
     view["widgets"] = []
     for w in widgets:
         view["widgets"].append({**w.model_dump(), "hidden": widget_hidden(w, p.toggles),
                                 "data": await widget_data(w, p, view, now, station_alerts or [])})
     view.pop("_dev_agenda", None)
+    view.pop("_dev_birthdays", None)
     tz = ZoneInfo(p.timezone)
-    view["day_band"] = day_band(dev, now, tz)
+    shown = tuple(w["type"] for w in view["widgets"] if not w["hidden"])
+    view["day_band"] = day_band(dev, now, tz, shown)
+    view["picture"] = picture_now(dev, p, now, tz)
     view["agenda_next"] = agenda_view([e.model_dump() for e in dev.agenda], now, tz, 3)
     view["birthdays_today"] = birthdays_on([b.model_dump() for b in dev.birthdays], now.astimezone(tz).date())
     view["sun"] = sun_view(p, now)
@@ -1867,6 +1886,152 @@ async def esp32_firmware():
     if not path.exists():
         raise HTTPException(404, "No firmware built yet")
     return FileResponse(str(path), media_type="application/octet-stream")
+
+
+# ---------------------------------------------------------------- photo de la semaine, dessin du téléphone
+# L'image est convertie ici en 1 bit (noir ou blanc, tramage de Floyd-Steinberg) : 800 × 480 points = 48 000 octets,
+# 1 = encre, 8 points par octet, poids fort à gauche (comme drawBitmap de l'objet). Un aperçu PNG pour l'appli.
+PIC_W, PIC_H = 800, 480
+
+
+class PhotoIn(BaseModel):
+    image: str = Field(min_length=100, max_length=9_000_000)  # JPEG ou PNG en base64
+    when: Optional[Literal["night", "weekend", "always"]] = None
+
+
+class Stroke(BaseModel):
+    points: List[int] = Field(min_length=2, max_length=4000)  # x0, y0, x1, y1… de 0 à 1000 (x) et 0 à 600 (y)
+    width: int = Field(default=2, ge=1, le=4)
+
+
+class DrawingIn(BaseModel):
+    strokes: List[Stroke] = Field(min_length=1, max_length=300)
+    minutes: int = Field(default=120, ge=5, le=1440)
+
+
+def _ink(img) -> tuple[bytes, bytes]:
+    """Image (mode L, 800 × 480) → (bits pour l'objet, PNG d'aperçu)."""
+    import io
+    from PIL import Image, ImageOps
+    bw = img.convert("1")  # tramage
+    ink = bw.point(lambda v: 0 if v else 255).convert("1", dither=Image.Dither.NONE)  # 1 = noir
+    png = io.BytesIO()
+    bw.save(png, "PNG", optimize=True)
+    return ink.tobytes(), png.getvalue()
+
+
+def photo_bits(data: bytes) -> tuple[bytes, bytes]:
+    import io
+    from PIL import Image, ImageEnhance, ImageOps
+    img = Image.open(io.BytesIO(data))
+    img = ImageOps.exif_transpose(img).convert("L")
+    img = ImageOps.fit(img, (PIC_W, PIC_H), Image.LANCZOS)
+    img = ImageOps.autocontrast(img, cutoff=1)
+    img = ImageEnhance.Contrast(img).enhance(1.15)  # l'encre aime le contraste
+    return _ink(img)
+
+
+def drawing_bits(strokes: List[Stroke]) -> tuple[bytes, bytes]:
+    from PIL import Image, ImageDraw
+    img = Image.new("L", (PIC_W, PIC_H), 255)
+    d = ImageDraw.Draw(img)
+    k = PIC_W / 1000
+    for st in strokes:
+        pts = [(st.points[i] * k, st.points[i + 1] * k) for i in range(0, len(st.points) - 1, 2)]
+        w = {1: 4, 2: 8, 3: 14, 4: 22}[st.width]
+        if len(pts) == 1:
+            pts = pts * 2
+        d.line(pts, fill=0, width=w, joint="curve")
+        for x, y in (pts[0], pts[-1]):  # bouts arrondis
+            d.ellipse((x - w / 2, y - w / 2, x + w / 2, y + w / 2), fill=0)
+    return _ink(img)
+
+
+async def save_picture(dev: Device, kind: str, bits: bytes, png: bytes) -> int:
+    v = int(time.time())
+    await db.pictures.update_one({"device_id": dev.device_id, "kind": kind},
+                                 {"$set": {"device_id": dev.device_id, "kind": kind, "bits": bits, "png": png, "v": v}}, upsert=True)
+    return v
+
+
+def picture_now(dev: Device, p: "Profile", now: datetime, tz) -> Optional[dict]:
+    """Image à montrer maintenant : le dessin (pendant sa durée), sinon la photo selon le moment choisi."""
+    if dev.drawing_version and dev.drawing_until and pause_remaining_minutes(dev.drawing_until, now) is not None:
+        return {"kind": "drawing", "v": dev.drawing_version, "path": f"/esp32/picture/{dev.device_id}/drawing"}
+    if not dev.photo_version or dev.photo_when == "off":
+        return None
+    local = now.astimezone(tz)
+    show = (dev.photo_when == "always"
+            or (dev.photo_when == "weekend" and local.weekday() >= 5)
+            or (dev.photo_when == "night" and in_quiet(now, p.quiet_start, p.quiet_end)))
+    return {"kind": "photo", "v": dev.photo_version, "path": f"/esp32/picture/{dev.device_id}/photo"} if show else None
+
+
+@api_router.put("/devices/{device_id}/photo")
+async def put_photo(device_id: str, body: PhotoIn, request: Request = None, x_pin: Optional[str] = Header(default=None)):
+    import base64
+    dev = await load_device(device_id, request)
+    check_pin(dev, x_pin)
+    try:
+        bits, png = photo_bits(base64.b64decode(body.image.split(",")[-1]))
+    except Exception:
+        raise HTTPException(422, "Image illisible")
+    v = await save_picture(dev, "photo", bits, png)
+    upd = {"photo_version": v, "photo_when": body.when or (dev.photo_when if dev.photo_when != "off" else "night")}
+    await db.devices.update_one({"_id": ObjectId(dev.id)}, {"$set": upd})
+    for k, val in upd.items():
+        setattr(dev, k, val)
+    return device_public(dev)
+
+
+@api_router.delete("/devices/{device_id}/photo")
+async def delete_photo(device_id: str, request: Request = None, x_pin: Optional[str] = Header(default=None)):
+    dev = await load_device(device_id, request)
+    check_pin(dev, x_pin)
+    await db.devices.update_one({"_id": ObjectId(dev.id)}, {"$set": {"photo_version": None, "photo_when": "off"}})
+    dev.photo_version, dev.photo_when = None, "off"
+    return device_public(dev)
+
+
+@api_router.put("/devices/{device_id}/drawing")
+async def put_drawing(device_id: str, body: DrawingIn, request: Request = None, x_pin: Optional[str] = Header(default=None)):
+    dev = await load_device(device_id, request)
+    check_pin(dev, x_pin)
+    bits, png = drawing_bits(body.strokes)
+    v = await save_picture(dev, "drawing", bits, png)
+    until = (datetime.now(PARIS) + timedelta(minutes=body.minutes)).isoformat()
+    await db.devices.update_one({"_id": ObjectId(dev.id)}, {"$set": {"drawing_version": v, "drawing_until": until}})
+    dev.drawing_version, dev.drawing_until = v, until
+    return device_public(dev)
+
+
+@api_router.delete("/devices/{device_id}/drawing")
+async def delete_drawing(device_id: str, request: Request = None, x_pin: Optional[str] = Header(default=None)):
+    dev = await load_device(device_id, request)
+    check_pin(dev, x_pin)
+    await db.devices.update_one({"_id": ObjectId(dev.id)}, {"$set": {"drawing_until": None}})
+    dev.drawing_until = None
+    return device_public(dev)
+
+
+@api_router.get("/devices/{device_id}/picture/{kind}.png")
+async def picture_png(device_id: str, kind: Literal["photo", "drawing"], request: Request = None, x_pin: Optional[str] = Header(default=None)):
+    """Aperçu (tel que l'objet le dessinera) pour l'appli."""
+    dev = await load_device(device_id, request)
+    check_pin(dev, x_pin)
+    doc = await db.pictures.find_one({"device_id": dev.device_id, "kind": kind})
+    if not doc:
+        raise HTTPException(404, "No picture")
+    return Response(content=bytes(doc["png"]), media_type="image/png", headers={"Cache-Control": "no-cache"})
+
+
+@api_router.get("/esp32/picture/{device_id}/{kind}")
+async def esp32_picture(device_id: str, kind: Literal["photo", "drawing"]):
+    """Image 1 bit pour l'objet (48 000 octets)."""
+    doc = await db.pictures.find_one({"device_id": device_id.upper(), "kind": kind})
+    if not doc:
+        raise HTTPException(404, "No picture")
+    return Response(content=bytes(doc["bits"]), media_type="application/octet-stream")
 
 
 @api_router.get("/esp32/sketch/{device_id}")
@@ -1981,7 +2146,9 @@ async def _display_payload(dev: Device) -> dict:
     want_update = dev.firmware_update and latest is not None and (dev.firmware_version or 0) < latest
     common = {"profile": key, "clock_style": style, "battery": battery_payload(dev),
               "screen": {"corners": SCREEN_CORNERS[dev.screen_corners], "refresh": dev.refresh_minutes * 60,
-                         "clean": dev.clean_minutes, "font": dev.screen_font},
+                         "clean": dev.clean_minutes, "font": dev.screen_font,
+                         "size": dev.screen_text, "light_sensor": dev.light_sensor},
+              "picture": picture_now(dev, p, now, tz),
               "transport_style": dev.transport_style,
               "sound": dev.sound.model_dump(),
               # « Écouter sur l'objet » : rejouée une fois (l'objet garde la date de la dernière écoute)
@@ -2048,6 +2215,7 @@ async def _display_payload(dev: Device) -> dict:
         "weather_hourly": wx.get("hourly", []) if t["weather"] else [],
         "show": {"time": t["time"], "weather": t["weather"], "departures": t["departures"], "walking": t["walking"]},
         "grid": {"cols": GRID_COLS, "rows": GRID_ROWS},
+        "day_band": v.get("day_band"),  # sans répéter une case Agenda ou Anniversaire déjà à l'écran
         "custom_layout": bool(v.get("widgets_custom")),  # disposition « Sur mesure » : le style de tableau ne s'applique pas
         "widgets": [{k: w[k] for k in ("type", "x", "y", "w", "h", "data")}
                     for w in v.get("widgets", []) if not w["hidden"]],
@@ -2077,7 +2245,7 @@ async def device_sync(device_id: str, body: SyncIn):
             extra["firmware_update"] = False  # mise à jour faite
     if body.display_mode:  # écran changé avec le bouton de l'objet : prioritaire sur le planning jusqu'au prochain changement
         manual_screen_change(dev, body.display_mode, datetime.now(PARIS))
-        extra = {"display_mode": dev.display_mode, "screen_override_until": dev.screen_override_until}
+        extra.update({"display_mode": dev.display_mode, "screen_override_until": dev.screen_override_until})
         if body.clock_style:
             extra["clock_style"] = body.clock_style
     await record_status(dev, body.battery_level, body.wifi_ok, extra)

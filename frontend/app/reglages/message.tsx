@@ -1,6 +1,7 @@
 // Accueil › Messages : un mot sur l'écran (pour un moment ou sans fin), un message qui revient chaque matin,
 // les derniers envoyés, et une pensée du jour quand rien d'autre n'est écrit.
 import Lucide from "@react-native-vector-icons/lucide";
+import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
 
@@ -21,6 +22,7 @@ const untilMidnight = () => {
 };
 
 export default function MessageSettings() {
+  const router = useRouter();
   const s = useStyles();
   const g = useGrouped();
   const { colors } = useTheme();
@@ -116,6 +118,10 @@ export default function MessageSettings() {
         <View style={s.sendRow}>
           <PrimaryButton testID="message-send" label="Afficher sur l’écran" disabled={!text.trim()} onPress={() => send()} />
         </View>
+      </Group>
+
+      <Group title="Dessin" footer="Un petit dessin du bout du doigt, affiché sur l’écran pour un moment.">
+        <Row testID="message-drawing" icon="pencil" tint={TINT.yellow} label="Envoyer un dessin" onPress={() => router.push("/reglages/dessin")} />
       </Group>
 
       {history.length ? (
