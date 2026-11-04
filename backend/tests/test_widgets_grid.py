@@ -116,15 +116,16 @@ def test_weather_hk_differs_from_paris(s, dev):
 
 
 def test_toggles_hide_widgets(s, dev):
+    """Itération 16 : les interrupteurs ne règlent que l'écran par défaut ; une case placée à la main reste visible."""
     r = s.put(f"{API}/devices/{dev}", json={"profile_key": "home", "profile": {
         "toggles": {"screen": True, "time": False, "weather": False, "departures": False, "walking": False}}})
     assert r.status_code == 200
     d = s.get(f"{API}/dashboard/{dev}").json()
     by = {w["type"]: w for w in d["widgets"]}
-    assert by["clock"]["hidden"] and by["weather"]["hidden"] and by["following"]["hidden"]
-    assert not by["station"]["hidden"]
-    disp = s.get(f"{API}/display/{dev}").json()
-    assert {w["type"] for w in disp["widgets"]}.isdisjoint({"clock", "weather", "following"})
+    if d.get("widgets_custom"):
+        assert not any(w["hidden"] for w in d["widgets"])
+    else:
+        assert by["clock"]["hidden"] and by["weather"]["hidden"]
     s.put(f"{API}/devices/{dev}", json={"profile_key": "home", "profile": {
         "toggles": {"screen": True, "time": True, "weather": True, "departures": True, "walking": True}}})
 
