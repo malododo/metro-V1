@@ -1,0 +1,140 @@
+"""Réseaux GTFS (Nancy, Nice) : un petit réseau fabriqué à la main, et un flux temps réel encodé à la main."""
+import io
+import zipfile
+from datetime import datetime, timedelta
+
+from gtfs import PARIS, Gtfs, parse_trip_updates
+
+
+def make_zip(files: dict) -> bytes:
+    b = io.BytesIO()
+    with zipfile.ZipFile(b, "w") as z:
+        for k, v in files.items():
+            z.writestr(k, v)
+    return b.getvalue()
+
+
+# ligne T1 : A → B → C (sens 0) ; une course partielle A → B (sens 0, « B ») ; retour C → A (sens 1)
+GTFS = make_zip({
+    "routes.txt": "route_id,route_short_name,route_long_name,route_type,route_color,route_text_color\nT1,T1,A - C,0,E2231A,FFFFFF\n12,12,Bus douze,3,,\n",
+    "stops.txt": "stop_id,stop_name,stop_lat,stop_lon,location_type,parent_station\n"
+                 "PA,Gare A,48.690,6.180,1,\nA1,Gare A,48.6901,6.1801,0,PA\nA2,Gare A,48.6902,6.1802,0,PA\n"
+                 "B1,Place B,48.695,6.185,0,\nC1,Centre C,48.700,6.190,0,\nX1,Seul,48.8,6.3,0,\n",
+    "trips.txt": "route_id,service_id,trip_id,trip_headsign,direction_id\n"
+                 "T1,S,t1,Centre C,0\nT1,S,t2,Centre C,0\nT1,S,t3,Place B,0\nT1,S,t4,Gare A,1\nT1,W,t5,Centre C,0\n12,S,b1,Place B,0\n",
+    "calendar.txt": "service_id,monday,tuesday,wednesday,thursday,friday,saturday,sunday,start_date,end_date\n"
+                    "S,1,1,1,1,1,1,1,20260101,20271231\nW,0,0,0,0,0,1,1,20260101,20271231\n",
+    "calendar_dates.txt": "service_id,date,exception_type\nS,20261225,2\n",
+    "stop_times.txt": "trip_id,arrival_time,departure_time,stop_id,stop_sequence\n"
+                      "t1,08:00:00,08:00:00,A1,1\nt1,08:05:00,08:05:00,B1,2\nt1,08:10:00,08:10:00,C1,3\n"
+                      "t2,08:20:00,08:20:00,A1,1\nt2,08:25:00,08:25:00,B1,2\nt2,08:30:00,08:30:00,C1,3\n"
+                      "t3,08:12:00,08:12:00,A2,1\nt3,08:17:00,08:17:00,B1,2\n"
+                      "t4,08:02:00,08:02:00,C1,1\nt4,08:12:00,08:12:00,A2,2\n"
+                      "t5,08:40:00,08:40:00,A1,1\nt5,08:50:00,08:50:00,C1,3\n"
+                      "b1,08:03:00,08:03:00,A1,1\nb1,08:09:00,08:09:00,B1,2\n",
+})
+
+
+def varint(n: int) -> bytes:
+    out = b""
+    while True:
+        c = n & 0x7F
+        n >>= 7
+        if n:
+            out += bytes([c | 0x80])
+        else:
+            return out + bytes([c])
+
+
+def fld(num: int, v) -> bytes:
+    if isinstance(v, int):
+        return varint(num << 3) + varint(v)
+    if isinstance(v, str):
+        v = v.encode()
+    return varint(num << 3 | 2) + varint(len(v)) + v
+
+
+def feed(updates: dict) -> bytes:
+    """{trip_id: [(stop_id, epoch, skipped)]} → FeedMessage."""
+    out = fld(1, fld(1, "2.0") + fld(3, 1794093311))  # header
+    for i, (trip, stops) in enumerate(updates.items()):
+        tu = fld(1, fld(1, trip) + fld(5, "T1"))
+        for sid, t, skipped in stops:
+            stu = fld(1, 3) + fld(4, sid) + fld(3, fld(1, 30) + fld(2, t))
+            if skipped:
+                stu += fld(5, 1)
+            tu += fld(2, stu)
+        out += fld(2, fld(1, f"e{i}") + fld(3, tu))
+    return out
+
+
+def at(h, m, d=11):  # mercredi 11 novembre 2026
+    return datetime(2026, 11, d, h, m, tzinfo=PARIS)
+
+
+def test_load_and_lines():
+    g = Gtfs(GTFS)
+    assert set(g.stations) == {"PA", "B1", "C1"}  # X1 n'a aucun passage
+    assert g.stations["PA"]["children"] == ["A1", "A2"]
+    lines = g.station_lines("PA")
+    assert [l["code"] for l in lines] == ["12", "T1"]
+    assert lines[1]["mode"] == "tram" and lines[1]["color"] == "#E2231A"
+    assert lines[0]["mode"] == "bus" and lines[0]["color"] == "#000000"
+    assert [l["code"] for l in g.station_lines("PA", "tram")] == ["T1"]
+
+
+def test_nearby_search_route_stations():
+    g = Gtfs(GTFS)
+    near = g.nearby(48.6905, 6.1805, "tram")
+    assert near[0]["id"] == "PA" and near[0]["distance_m"] < 100
+    assert [s["id"] for s in g.search("centre")] == ["C1"]
+    assert [s["id"] for s in g.search("gare")] == ["PA"]
+    assert g.search("z") == []
+    assert [s["name"] for s in g.route_stations("T1")] == ["Centre C", "Gare A", "Place B"]
+
+
+def test_departures_schedule_and_realtime():
+    g = Gtfs(GTFS)
+    now = at(7, 58)
+    deps = g.departures("PA", "T1", now)
+    assert [d["time"].strftime("%H:%M") for d in deps] == ["08:00", "08:12", "08:12", "08:20"]  # t1, t3 (A2), t4 retour, t2
+    assert deps[0]["destination"] == "Centre C" and not deps[0]["realtime"]
+    # temps réel : t1 a 3 min de retard à A1
+    rt = parse_trip_updates(feed({"t1": [("A1", int(at(8, 3).timestamp()), False)]}))
+    deps = g.departures("PA", "T1", now, rt)
+    assert deps[0]["time"].strftime("%H:%M") == "08:03" and deps[0]["realtime"]
+    # le samedi, la course t5 (service W) roule aussi
+    sat = g.departures("PA", "T1", at(8, 35, 14))
+    assert [d["time"].strftime("%H:%M") for d in sat] == ["08:40"]
+    # Noël : service S retiré
+    assert g.departures("PA", "T1", datetime(2026, 12, 25, 7, 58, tzinfo=PARIS)) == []
+
+
+def test_after_midnight_trips():
+    z = make_zip({
+        "routes.txt": "route_id,route_short_name,route_type\nN,N1,3\n",
+        "stops.txt": "stop_id,stop_name,stop_lat,stop_lon\nS1,Nuit,48,6\n",
+        "trips.txt": "route_id,service_id,trip_id,trip_headsign,direction_id\nN,S,n1,Fin,0\n",
+        "calendar.txt": "service_id,monday,tuesday,wednesday,thursday,friday,saturday,sunday,start_date,end_date\nS,1,1,1,1,1,1,1,20260101,20271231\n",
+        "stop_times.txt": "trip_id,arrival_time,departure_time,stop_id,stop_sequence\nn1,24:30:00,24:30:00,S1,1\n",
+    })
+    g = Gtfs(z)
+    deps = g.departures("S1", "N", at(0, 20))
+    assert deps and deps[0]["time"] == at(0, 30)
+
+
+def test_direction_groups_and_journeys():
+    g = Gtfs(GTFS)
+    groups = g.direction_groups("PA", "T1")
+    assert groups[0]["name"] == "Centre C" and groups[0]["partial"] == ["Place B"]
+    assert groups[1]["name"] == "Gare A"
+    js = g.journeys("PA", "C1", at(7, 58))
+    assert [(j["dep"].strftime("%H:%M"), j["arr"].strftime("%H:%M")) for j in js] == [("08:00", "08:10"), ("08:20", "08:30")]
+    assert js[0]["line"]["code"] == "T1"
+    assert g.journeys("C1", "PA", at(7, 58))[0]["dep"].strftime("%H:%M") == "08:02"  # le retour, dans l'autre sens
+
+
+def test_rt_skipped_and_garbage():
+    rt = parse_trip_updates(feed({"t1": [("A1", 100, True), ("B1", 200, False)], "t9": []}))
+    assert rt == {"t1": {"B1": 200}}
+    assert parse_trip_updates(b"") == {}

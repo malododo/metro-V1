@@ -378,3 +378,42 @@ class TestAlertText:
 
     def test_latin1_only(self):  # les polices de l'objet n'ont que le Latin-1
         assert all(ord(ch) < 256 for ch in t.short_alert(self.LONG) + t.tiny_alert(self.LONG))
+
+
+# ---------------------------------------------------------------- 4.0 : deux sens par ligne
+from transit import direction_names, group_by_geometry, make_groups, matches_direction  # noqa: E402
+
+
+def test_line12_partial_terminus_joins_its_direction():
+    # Abbesses, ligne 12 : Mairie d'Aubervilliers (nord-est), Jules Joffrin (terminus partiel, nord-est), Mairie d'Issy (sud-ouest)
+    groups = group_by_geometry(48.8844, 2.3384, [("Mairie d'Aubervilliers", 48.9135, 2.3820), ("Jules Joffrin", 48.8925, 2.3445),
+                                                 ("Mairie d'Issy", 48.8245, 2.2735)])
+    assert [g["name"] for g in groups] == ["Mairie d'Aubervilliers", "Mairie d'Issy"]
+    assert groups[0]["partial"] == ["Jules Joffrin"] and groups[1]["partial"] == []
+
+
+def test_rer_a_branches_stay_in_their_direction():
+    # Auber, RER A : trois branches à l'ouest, deux à l'est
+    groups = group_by_geometry(48.8728, 2.3292, [("Cergy le Haut", 49.0485, 2.0115), ("Poissy", 48.9330, 2.0457),
+                                                 ("Saint-Germain-en-Laye", 48.8985, 2.0938), ("Boissy-Saint-Léger", 48.7520, 2.5110),
+                                                 ("Marne-la-Vallée Chessy", 48.8698, 2.7831)])
+    names = {g["name"]: set(g["names"]) for g in groups}
+    assert set(names) == {"Cergy le Haut", "Marne-la-Vallée Chessy"}
+    assert names["Cergy le Haut"] == {"Cergy le Haut", "Poissy", "Saint-Germain-en-Laye"}
+    assert names["Marne-la-Vallée Chessy"] == {"Marne-la-Vallée Chessy", "Boissy-Saint-Léger"}
+
+
+def test_two_directions_untouched_and_missing_coords():
+    g = group_by_geometry(48.85, 2.35, [("Nation", 48.848, 2.396), ("Porte Dauphine", 48.871, 2.276)])
+    assert [x["name"] for x in g] == ["Nation", "Porte Dauphine"]
+    g = make_groups([[("A", None, None), ("a", None, None), ("B", None, None)]])
+    assert g == [{"name": "A", "names": ["A", "B"], "partial": ["B"]}]
+
+
+def test_matches_direction_group():
+    names = direction_names("Mairie d'Aubervilliers", ["Mairie d'Aubervilliers", "Jules Joffrin"])
+    assert names == ["Mairie d'Aubervilliers", "Jules Joffrin"]
+    assert matches_direction("Jules Joffrin", names)
+    assert matches_direction("Mairie d'Aubervilliers (Aubervilliers)", names)
+    assert not matches_direction("Mairie d'Issy", names)
+    assert not matches_direction("", names)

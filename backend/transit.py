@@ -589,3 +589,80 @@ def tiny_alert(text: str, limit: int = 72) -> str:
         return s
     cut = s[:limit]
     return _trim_words(cut[:cut.rfind(" ")] if " " in cut else cut)
+
+
+# ---------------------------------------------------------------- directions : deux sens par ligne
+# Un métro a deux sens. Les terminus partiels (« Jules Joffrin » sur la 12) appartiennent au sens de leur terminus
+# principal ; les branches (RER A : Cergy, Poissy, Saint-Germain) aussi, mais restent proposées une à une.
+def _dnorm(s: str) -> str:
+    import unicodedata
+    s = unicodedata.normalize("NFKD", s or "").encode("ascii", "ignore").decode().lower()
+    return re.sub(r"[^a-z0-9]", "", s)
+
+
+def _bearing(lat0: float, lon0: float, lat: float, lon: float) -> float:
+    """Cap (radians) de (lat0, lon0) vers (lat, lon), assez juste à l'échelle d'une ville."""
+    dx = (lon - lon0) * math.cos(math.radians(lat0))
+    dy = lat - lat0
+    return math.atan2(dx, dy)
+
+
+def _dist(lat0: float, lon0: float, lat: float, lon: float) -> float:
+    dx = (lon - lon0) * math.cos(math.radians(lat0)) * 111320
+    dy = (lat - lat0) * 110540
+    return math.hypot(dx, dy)
+
+
+def make_groups(buckets: list[list[tuple[str, Optional[float], Optional[float]]]], lat0: Optional[float] = None,
+                lon0: Optional[float] = None) -> list[dict]:
+    """[[(nom, lat, lon), …] par sens] → [{name, names, partial}] : le terminus le plus lointain d'abord."""
+    out = []
+    for b in buckets:
+        uniq: dict[str, tuple[str, Optional[float], Optional[float]]] = {}
+        for n, la, lo in b:
+            if n and _dnorm(n) not in uniq:
+                uniq[_dnorm(n)] = (n, la, lo)
+        items = list(uniq.values())
+        if not items:
+            continue
+        if lat0 is not None and all(la is not None for _, la, _ in items):
+            items.sort(key=lambda t: -_dist(lat0, lon0, t[1], t[2]))
+        names = [n for n, _, _ in items]
+        out.append({"name": names[0], "names": names, "partial": names[1:]})
+    return out
+
+
+def group_by_geometry(lat0: float, lon0: float, dirs: list[tuple[str, float, float]]) -> list[dict]:
+    """Sans autre indice : les deux terminus les plus éloignés l'un de l'autre font les deux sens, chaque autre
+    destination rejoint celui dont la direction (vue de la station) est la plus proche."""
+    pts = [(n, la, lo) for n, la, lo in dirs if la is not None and lo is not None]
+    if len(pts) <= 2 or len(pts) != len(dirs):
+        return make_groups([[d] for d in dirs], lat0, lon0)
+    a, b = max(((p, q) for i, p in enumerate(pts) for q in pts[i + 1:]), key=lambda pq: _dist(pq[0][1], pq[0][2], pq[1][1], pq[1][2]))
+    ba, bb = _bearing(lat0, lon0, a[1], a[2]), _bearing(lat0, lon0, b[1], b[2])
+
+    def gap(x, y):
+        d = abs(x - y) % (2 * math.pi)
+        return min(d, 2 * math.pi - d)
+    ga, gb = [a], [b]
+    for p in pts:
+        if p in (a, b):
+            continue
+        bp = _bearing(lat0, lon0, p[1], p[2])
+        (ga if gap(bp, ba) <= gap(bp, bb) else gb).append(p)
+    return make_groups([ga, gb], lat0, lon0)
+
+
+def direction_names(direction: Optional[str], group: Optional[list[str]]) -> list[str]:
+    names = [n for n in ([direction] if direction else []) + list(group or []) if n]
+    return list(dict.fromkeys(names))
+
+
+def matches_direction(dest: str, names: list[str]) -> bool:
+    """Un passage va-t-il dans ce sens ? (« Mairie d'Issy » ≈ « Mairie d'Issy (Issy-les-Moulineaux) »)"""
+    nd = _dnorm(dest)
+    for n in names:
+        nn = _dnorm(n)
+        if nd and nn and (nd in nn or nn in nd):
+            return True
+    return False

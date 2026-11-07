@@ -29,7 +29,7 @@ from transit import (clean_alert_text, short_alert, tiny_alert, quota_interval, 
                      battery_estimate, battery_shown, battery_view, clean_order, line_label, local_day_number,
                      message_left_minutes, mock_headway, next_alarm, next_screen, normalize_days, order_entries, shown_count,
                      pause_remaining_minutes, scheduled_screen, soonest, summarize_departures, traffic_adjusted,
-                     velib_view, visible_entries, walk_for_stop)
+                     velib_view, visible_entries, walk_for_stop, make_groups, group_by_geometry, direction_names, matches_direction)
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
@@ -168,6 +168,19 @@ class ExtraStop(BaseModel):
     both_directions: bool = False
     walk_minutes: int = Field(default=0, ge=0, le=90)  # 0 = calculé depuis la distance
     visible: bool = True  # False : gardé en réserve, mais pas affiché sur l'écran
+    place_id: Optional[str] = Field(default=None, max_length=20)  # lieu d'où l'on part (Domicile, Travail, Vacances…)
+    direction_group: List[str] = Field(default_factory=list, max_length=8)  # tous les terminus de ce sens (« Jules Joffrin »)
+
+
+class Place(BaseModel):
+    """Un lieu d'où l'on part : Domicile, Travail, Maison de vacances… Les départs de tous les lieux vont sur le même écran."""
+    id: str = Field(min_length=1, max_length=20)
+    name: str = Field(min_length=1, max_length=30)
+    icon: str = Field(default="map-pin", max_length=24)
+    address: Address
+
+
+MAX_PLACES = 8
 
 
 class Alarm(BaseModel):
@@ -273,6 +286,8 @@ class Profile(BaseModel):
     line: Optional[Line] = None
     direction: Optional[str] = None  # terminus name, None when both
     both_directions: bool = False
+    direction_group: List[str] = Field(default_factory=list, max_length=8)  # tous les terminus de ce sens
+    place_id: Optional[str] = Field(default="home", max_length=20)  # lieu du trajet principal
     walk_auto: int = 0
     walk_adjust: int = 0
     pace: Literal["relaxed", "normal", "fast"] = "normal"
@@ -471,6 +486,71 @@ class Share(BaseModel):
     at: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
 
 
+def migrate_places(data: Any) -> Any:
+    """4.0 : un seul écran, des départs de plusieurs lieux. Domicile et Travail deviennent des lieux ; les lignes du
+    profil Travail rejoignent la liste de l'écran (marquées « Travail ») au lieu d'un second écran qui prenait la place
+    du premier aux heures de bureau. Fait une fois (places_v = 1)."""
+    if not isinstance(data, dict) or data.get("places_v"):
+        return data
+    data = dict(data)
+    if not isinstance(data.get("profiles"), dict) or "home" not in data["profiles"]:  # nouvel objet : rien à réunir
+        data["places_v"] = 1
+        return data
+    profs = dict(data.get("profiles") or {})
+    home = dict(profs.get("home") or {})
+    work = dict(profs.get("work") or {})
+    places = [p for p in (data.get("places") or []) if isinstance(p, dict)]
+    have = {p.get("id") for p in places}
+    if home.get("address") and "home" not in have:
+        places.append({"id": "home", "name": "Domicile", "icon": "house", "address": home["address"]})
+    if work.get("address") and "work" not in have:
+        places.append({"id": "work", "name": "Travail", "icon": "briefcase", "address": work["address"]})
+
+    def dump(x):
+        return x.model_dump() if hasattr(x, "model_dump") else dict(x)
+    extras = [dump(x) for x in (home.get("extras") or [])]
+    for x in extras:
+        x.setdefault("place_id", "home")
+    if work.get("station") and work.get("line"):
+        wst = dump(work["station"])
+        wline = dump(work["line"])
+        if not (home.get("station") and home.get("line")):  # seul le travail était réglé : il devient le trajet principal
+            for k in ("address", "station", "line", "direction", "both_directions", "walk_auto", "walk_adjust", "pace", "margin"):
+                if k in work:
+                    home[k] = work[k]
+            home["place_id"] = "work"
+        else:
+            walk = max(0, min(90, int(work.get("walk_auto") or 0) + int(work.get("walk_adjust") or 0)))
+            extras.append({"id": "travail", "station": wst, "line": wline, "direction": work.get("direction"),
+                           "both_directions": bool(work.get("both_directions")), "walk_minutes": walk, "visible": True,
+                           "place_id": "work"})
+        for x in work.get("extras") or []:
+            x = dump(x)
+            x["place_id"] = "work"
+            x["id"] = f"w{x.get('id', '')}"[:40]
+            extras.append(x)
+    # sans doublon (même arrêt, même ligne, même sens), 7 lignes en plus du trajet principal au plus
+    seen, uniq = set(), []
+    main_key = (dump(home["station"]).get("id"), dump(home["line"]).get("id"), home.get("direction")) if home.get("station") and home.get("line") else None
+    for x in extras:
+        try:
+            k = (dump(x["station"]).get("id"), dump(x["line"]).get("id"), x.get("direction"))
+        except (KeyError, TypeError):
+            continue
+        if k in seen or k == main_key:
+            continue
+        seen.add(k)
+        uniq.append(x)
+    home["extras"] = uniq[:MAX_EXTRAS]
+    profs["home"] = home
+    data["profiles"] = profs
+    data["places"] = places[:MAX_PLACES]
+    data["places_v"] = 1
+    data["active_profile"] = "home"
+    data["auto_switch"] = False
+    return data
+
+
 class Device(BaseDocument):
     device_id: str
     active_profile: Literal["home", "work"] = "home"
@@ -525,7 +605,9 @@ class Device(BaseDocument):
     quote_of_day: bool = False                        # une courte pensée sur le trait, quand rien d'autre n'y est écrit
     message_history: List[str] = Field(default_factory=list, max_length=8)
     # photo de la semaine et dessin envoyé du téléphone (image 1 bit gardée dans la collection « pictures »)
-    photo_when: Literal["off", "night", "weekend", "always"] = "off"
+    photo_when: Literal["off", "night", "weekend", "always", "pause", "range"] = "off"
+    photo_start: str = Field(default="22:00", pattern=r"^([01]\d|2[0-3]):[0-5]\d$")  # « range » : de … à …
+    photo_end: str = Field(default="07:00", pattern=r"^([01]\d|2[0-3]):[0-5]\d$")
     photo_version: Optional[int] = None
     drawing_until: Optional[str] = None
     drawing_version: Optional[int] = None
@@ -536,7 +618,16 @@ class Device(BaseDocument):
     music_band: bool = False                            # « En écoute » : bandeau du morceau lancé sur le téléphone
     music_seconds: Literal[30, 60, 120, 240] = 60       # combien de temps le bandeau reste
     now_playing: Optional[dict] = None                  # {title, artist, app, at} : dernier morceau (relayé par le téléphone)
+    places: List[Place] = Field(default_factory=list, max_length=MAX_PLACES)  # lieux d'où l'on part (4.0)
+    places_v: int = 0                                   # 1 : lieux et lignes réunis sur un seul écran (migration 4.0)
+    follow_phone_alarm: bool = False                    # l'objet suit le prochain réveil de l'appli Horloge du téléphone
+    phone_alarm: Optional[dict] = None                  # {at, synced} : dernier réveil du téléphone reçu
     created_at: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
+
+    @model_validator(mode="before")
+    @classmethod
+    def _migrate_places(cls, data):
+        return migrate_places(data)
 
     @model_validator(mode="before")
     @classmethod
@@ -598,7 +689,11 @@ class DeviceUpdate(BaseModel):
     sound_test: Optional[bool] = None
     message_daily: Optional[DailyMessage] = None
     quote_of_day: Optional[bool] = None
-    photo_when: Optional[Literal["off", "night", "weekend", "always"]] = None
+    photo_when: Optional[Literal["off", "night", "weekend", "always", "pause", "range"]] = None
+    photo_start: Optional[str] = Field(default=None, pattern=r"^([01]\d|2[0-3]):[0-5]\d$")
+    photo_end: Optional[str] = Field(default=None, pattern=r"^([01]\d|2[0-3]):[0-5]\d$")
+    places: Optional[List[Place]] = Field(default=None, max_length=MAX_PLACES)
+    follow_phone_alarm: Optional[bool] = None
     screen_text: Optional[Literal["normal", "grand"]] = None
     light_sensor: Optional[bool] = None
     music_band: Optional[bool] = None
@@ -642,7 +737,7 @@ class SyncIn(BaseModel):
     wifi_ok: bool = True
     display_mode: Optional[Literal["transport", "clock"]] = None
     clock_style: Optional[Literal["digital", "classic", "flip", "analog", "station", "words", "grid", "calendar", "alarm"]] = None
-    toggle_profile: bool = False                     # double appui : Domicile <-> Travail
+    toggle_profile: bool = False                     # double appui sur le bouton : pause d'une heure (ou reprise)
     firmware: Optional[int] = Field(default=None, ge=0, le=100000)  # version du programme de l'objet
 
 
@@ -860,6 +955,17 @@ def mock_nearby(lat, lon, mode: str = "metro") -> List[Station]:
                            lines=[mock_line(c) for c in dict.fromkeys(lines)]))
     out.sort(key=lambda s: s.distance_m)
     return out[:3]
+
+
+def mock_all_stations() -> List[Station]:
+    """Toutes les stations de démonstration (métro, RER, bus, tram), pour la recherche sans clé PRIM."""
+    out: dict[str, Station] = {}
+    for mode, source in (("metro", MOCK_STATIONS), ("rer", MOCK_RER_STATIONS), ("bus", MOCK_BUS_STOPS), ("tram", MOCK_TRAM_STOPS)):
+        prefix = "mock:" if mode == "metro" else f"mock:{mode}:"
+        for name, slat, slon, lines in source:
+            sid = f"{prefix}{norm(name)}"
+            out.setdefault(sid, Station(id=sid, name=name, lat=slat, lon=slon, lines=[mock_line(c) for c in dict.fromkeys(lines)]))
+    return list(out.values())
 
 
 def mock_departures(station_id: str, line_code: str, direction: Optional[str], now: datetime) -> List[dict]:
@@ -1089,8 +1195,13 @@ async def prim_departures(station_id: str, line_id: str) -> List[dict]:
 # théoriques et temps réel quand le réseau le publie). Lausanne (tl) et toute la Suisse : transport.opendata.ch (sans clé).
 NETWORKS = {
     "idf": {"label": "Île-de-France", "center": (48.857, 2.352), "radius_km": 70},
-    "nancy": {"label": "Nancy · Stan", "center": (48.692, 6.184), "radius_km": 25, "provider": "navitia", "coverage": "fr-ne"},
-    "nice": {"label": "Nice · Lignes d'Azur", "center": (43.703, 7.266), "radius_km": 30, "provider": "navitia", "coverage": "fr-se"},
+    # Nancy et Nice : données ouvertes GTFS (horaires prévus) + GTFS-RT (temps réel), publiées sans clé
+    "nancy": {"label": "Nancy · Stan", "center": (48.692, 6.184), "radius_km": 25, "provider": "gtfs",
+              "static": "https://transport.data.gouv.fr/resources/83710/download",
+              "rt": "https://proxy.transport.data.gouv.fr/resource/fluo-stan-nancy-gtfs-rt-trip-update"},
+    "nice": {"label": "Nice · Lignes d'Azur", "center": (43.703, 7.266), "radius_km": 30, "provider": "gtfs",
+             "static": "https://chouette.enroute.mobi/api/v1/datas/OpendataRLA/gtfs.zip",
+             "rt": "https://ara-api.enroute.mobi/rla/gtfs/trip-updates"},
     "lausanne": {"label": "Lausanne · tl", "center": (46.520, 6.633), "radius_km": 25, "provider": "ch"},
 }
 NAVITIA_BASE = "https://api.navitia.io/v1"
@@ -1104,6 +1215,91 @@ def network_at(lat: float, lon: float) -> str:
         if d <= n["radius_km"] and d < dist:
             best, dist = k, d
     return best
+
+
+# ---------------------------------------------------------------- GTFS (Nancy, Nice) : chargé à la demande, gardé un jour
+_GTFS: dict[str, tuple[float, Any]] = {}
+_GTFS_LOCKS: dict[str, asyncio.Lock] = {}
+UA = {"User-Agent": "QuaiDheure/4.0 (github.com/malododo/metro-V1)"}
+
+
+class GtfsLoading(RuntimeError):
+    pass
+
+
+_GTFS_TASKS: dict[str, asyncio.Task] = {}
+GTFS_WAIT = 20  # secondes d'attente côté appli pendant le premier chargement (sinon « loading », l'appli redemande)
+
+
+async def gtfs_net(net: str, wait: float = 30):
+    """Le réseau en mémoire (téléchargé et lu au premier usage, puis chaque jour). Pendant le premier chargement
+    (une trentaine de secondes sur un petit serveur), on attend au plus `wait` secondes, puis GtfsLoading."""
+    hit = _GTFS.get(net)
+    if hit and time.time() - hit[0] < 86400:
+        return hit[1]
+    if hit:  # un jour plus tard : rechargé en arrière-plan, l'ancien sert en attendant
+        if net not in _GTFS_TASKS or _GTFS_TASKS[net].done():
+            _GTFS_TASKS[net] = asyncio.create_task(_gtfs_load(net))
+        return hit[1]
+    if net not in _GTFS_TASKS or _GTFS_TASKS[net].done():
+        _GTFS_TASKS[net] = asyncio.create_task(_gtfs_load(net))
+    if wait <= 0:
+        raise GtfsLoading(net)
+    try:
+        return await asyncio.wait_for(asyncio.shield(_GTFS_TASKS[net]), wait)
+    except asyncio.TimeoutError:
+        raise GtfsLoading(net)
+
+
+async def _gtfs_load(net: str):
+    from gtfs import Gtfs
+    lock = _GTFS_LOCKS.setdefault(net, asyncio.Lock())
+    async with lock:
+        hit = _GTFS.get(net)
+        if hit and time.time() - hit[0] < 86400:
+            return hit[1]
+        try:
+            async with httpx.AsyncClient(timeout=90, follow_redirects=True, headers=UA) as c:
+                r = await c.get(NETWORKS[net]["static"])
+            r.raise_for_status()
+            g = await asyncio.to_thread(Gtfs, r.content)
+            _GTFS[net] = (time.time(), g)
+            logger.info("GTFS %s : %d stations, %d lignes", net, len(g.stations), len(g.routes))
+            return g
+        except Exception as e:  # noqa: BLE001
+            if hit:  # on garde l'ancien jusqu'au prochain essai (dans 1 h)
+                _GTFS[net] = (time.time() - 86400 + 3600, hit[1])
+                return hit[1]
+            raise RuntimeError(f"GTFS {net} indisponible : {e}") from e
+
+
+async def gtfs_rt(net: str) -> dict:
+    """Heures réelles du réseau (GTFS-RT), relues toutes les 30 s au plus ; {} si le flux ne répond pas."""
+    from gtfs import parse_trip_updates
+    key = f"gtfsrt:{net}"
+    if (c := cache_get(key)) is not None:
+        return c
+    try:
+        async with httpx.AsyncClient(timeout=10, follow_redirects=True, headers=UA) as c:
+            r = await c.get(NETWORKS[net]["rt"])
+        r.raise_for_status()
+        rt = await asyncio.to_thread(parse_trip_updates, r.content)
+    except Exception as e:  # noqa: BLE001
+        logger.warning("GTFS-RT %s : %s", net, e)
+        rt = cache_get(key, stale=True) or {}
+    cache_set(key, rt, 30)
+    return rt
+
+
+def gtfs_line(net: str, r: dict) -> Line:
+    return Line(id=f"gtfs:{net}:{r['id']}", code=r["code"] or "?", color=r["color"], text_color=r["text_color"], mode=r["mode"])
+
+
+def gtfs_ids(station_id: str, line_id: Optional[str] = None) -> tuple[str, str, Optional[str]]:
+    """« gtfs:nice:place_101376 » → ("nice", "place_101376", route)."""
+    _, net, sid = station_id.split(":", 2)
+    rid = line_id.split(":", 2)[2] if line_id else None
+    return net, sid, rid
 
 
 def navitia_key() -> Optional[str]:
@@ -1152,7 +1348,12 @@ async def other_nearby(net: str, lat: float, lon: float, mode: str) -> dict:
     stations: List[Station] = []
     demo = False
     try:
-        if meta.get("provider") == "ch":
+        if meta.get("provider") == "gtfs":
+            g = await gtfs_net(net, GTFS_WAIT)
+            for st in g.nearby(lat, lon, mode, radius=1500 if mode in ("tram", "metro", "rer") else 900):
+                stations.append(Station(id=f"gtfs:{net}:{st['id']}", name=st["name"], lat=st["lat"], lon=st["lon"],
+                                        distance_m=st["distance_m"], lines=[gtfs_line(net, r) for r in st["lines"]]))
+        elif meta.get("provider") == "ch":
             data = await ch_get("/locations", {"x": lat, "y": lon, "type": "station"})
             for st in (data.get("stations") or [])[:12]:
                 if not st.get("id") or not st.get("coordinate", {}).get("x"):
@@ -1196,6 +1397,8 @@ async def other_nearby(net: str, lat: float, lon: float, mode: str) -> dict:
                     break
         else:
             demo = True
+    except GtfsLoading:  # premier chargement des horaires de ce réseau : l'appli redemande dans quelques secondes
+        return {"demo": False, "loading": True, "mode": mode, "network": net, "network_label": meta["label"], "stations": []}
     except Exception as e:  # noqa: BLE001
         logger.warning("nearby %s failed: %s", net, e)
         demo = True
@@ -1220,6 +1423,13 @@ async def other_departures(station_id: str, line_id: str) -> List[dict]:
     key = f"deps:{station_id}:{line_id}"
     if (c := cache_get(key)) is not None:
         return c
+    if station_id.startswith("gtfs:"):
+        net, sid, rid = gtfs_ids(station_id, line_id)
+        g = await gtfs_net(net, wait=0)  # pendant le tout premier chargement : pas d'attente (l'écran réessaie dans 1 min)
+        deps = g.departures(sid, rid, datetime.now(PARIS), await gtfs_rt(net))
+        deps = [{"time": d["time"], "destination": d["destination"]} for d in deps]
+        cache_set(key, deps, 30)
+        return deps
     kind, cov, sid = _parse_station(station_id)
     deps: List[dict] = []
     if kind == "ch":
@@ -1229,9 +1439,14 @@ async def other_departures(station_id: str, line_id: str) -> List[dict]:
             if (e.get("category") or "") != cat or str(e.get("number") or "") != num:
                 continue
             st = e.get("stop") or {}
-            t = (st.get("prognosis") or {}).get("departure") or st.get("departure")
+            t = (st.get("prognosis") or {}).get("departure")
             if t:
-                deps.append({"time": ch_time(t), "destination": e.get("to", "")})
+                when = ch_time(t)
+            elif st.get("departure"):  # pas de prévision : l'heure prévue, plus le retard annoncé s'il y en a un
+                when = ch_time(st["departure"]) + timedelta(minutes=int(st.get("delay") or 0))
+            else:
+                continue
+            deps.append({"time": when, "destination": e.get("to", "")})
     else:
         if not navitia_key():
             raise RuntimeError("NAVITIA_API_KEY manquante")
@@ -1249,6 +1464,14 @@ async def other_departures(station_id: str, line_id: str) -> List[dict]:
 
 
 async def other_directions(station_id: str, line_id: str) -> dict:
+    if station_id.startswith("gtfs:"):
+        try:
+            net, sid, rid = gtfs_ids(station_id, line_id)
+            groups = (await gtfs_net(net)).direction_groups(sid, rid)
+            return {"demo": False, "directions": [g["name"] for g in groups], "groups": groups}
+        except Exception as e:  # noqa: BLE001
+            logger.warning("directions %s failed: %s", station_id, e)
+            return {"demo": True, "directions": [], "groups": []}
     if station_id.startswith("nav:") and not navitia_key():
         return {"demo": True, "directions": []}
     try:
@@ -1256,7 +1479,8 @@ async def other_directions(station_id: str, line_id: str) -> dict:
     except Exception as e:  # noqa: BLE001
         logger.warning("directions %s failed: %s", station_id, e)
         return {"demo": True, "directions": []}
-    return {"demo": False, "directions": list(dict.fromkeys(d["destination"] for d in deps if d["destination"]))[:6]}
+    names = list(dict.fromkeys(d["destination"] for d in deps if d["destination"]))[:6]
+    return {"demo": False, "directions": names, "groups": [{"name": n, "names": [n], "partial": []} for n in names]}
 
 
 # ---------------------------------------------------------------- grandes gares : trains au départ (style « Gare »)
@@ -1934,7 +2158,32 @@ async def load_device(device_id: str, request: Optional[Request] = None) -> Devi
         if request is not None:
             note_unknown_code(caller_ip(request))
         raise HTTPException(404, "Device not found")
-    return Device.from_mongo(doc)
+    dev = Device.from_mongo(doc)
+    if not doc.get("places_v"):  # lieux 4.0 : migration enregistrée une fois
+        upd: dict[str, Any] = {"places": [x.model_dump() for x in dev.places], "places_v": 1}
+        if isinstance(doc.get("profiles"), dict) and "home" in doc["profiles"]:
+            upd.update({"active_profile": "home", "auto_switch": False, "profiles.home": dev.profiles["home"].model_dump(by_alias=True)})
+        await db.devices.update_one({"_id": ObjectId(dev.id)}, {"$set": upd})
+    return dev
+
+
+async def save_diff(dev: Device, before: dict) -> None:
+    """Enregistre seulement ce qui a changé (champ par champ, profil par profil). Deux réglages envoyés en même temps
+    (l'agenda du téléphone et une ligne ajoutée, par exemple) ne s'effacent plus l'un l'autre."""
+    after = dev.to_mongo()
+    sets: dict[str, Any] = {}
+    for k, v in after.items():
+        if k == "_id":
+            continue
+        old = before.get(k)
+        if k == "profiles" and isinstance(v, dict) and isinstance(old, dict):
+            for pk, pv in v.items():
+                if old.get(pk) != pv:
+                    sets[f"profiles.{pk}"] = pv
+        elif old != v:
+            sets[k] = v
+    if sets:
+        await db.devices.update_one({"_id": ObjectId(dev.id)}, {"$set": sets})
 
 
 def device_public(d: Device) -> dict:
@@ -1991,6 +2240,7 @@ async def get_device(device_id: str, request: Request = None, x_pin: Optional[st
 async def update_device(device_id: str, body: DeviceUpdate, request: Request = None, x_pin: Optional[str] = Header(default=None)):
     dev = await load_device(device_id, request)
     check_pin(dev, x_pin)
+    before = dev.to_mongo()
     if body.active_profile:
         dev.active_profile = body.active_profile
     now = datetime.now(PARIS)
@@ -1998,7 +2248,7 @@ async def update_device(device_id: str, body: DeviceUpdate, request: Request = N
               "screen_corners", "refresh_minutes", "auto_dark", "clean_minutes", "birthdays", "birthday_display",
               "agenda_on_screen", "away_alarms", "firmware_update", "screen_font", "transport_style", "london_light", "gare", "battery_style",
               "battery_percent", "sound", "message_daily", "quote_of_day", "photo_when", "screen_text", "light_sensor",
-              "music_band", "music_seconds", "card_style"):
+              "music_band", "music_seconds", "card_style", "photo_start", "photo_end", "follow_phone_alarm"):
         if getattr(body, k) is not None:
             setattr(dev, k, getattr(body, k))
     if body.agenda is not None:  # envoyé par le téléphone qui a relié son agenda
@@ -2042,7 +2292,9 @@ async def update_device(device_id: str, body: DeviceUpdate, request: Request = N
             dev.profiles[body.profile_key] = Profile.model_validate(current)
         except ValidationError as e:
             raise HTTPException(422, e.errors(include_url=False, include_context=False))
-    await db.devices.replace_one({"_id": ObjectId(dev.id)}, dev.to_mongo())
+    if body.places is not None:
+        set_places(dev, body.places)
+    await save_diff(dev, before)
     return device_public(dev)
 
 
@@ -2104,23 +2356,664 @@ async def stations_nearby(lat: float, lon: float, mode: Literal["metro", "rer", 
         {**s.model_dump(), "walk_minutes": walk_minutes(s.distance_m)} for s in stations]}
 
 
+async def prim_direction_groups(station_id: str, line_id: str, lat: Optional[float] = None, lon: Optional[float] = None) -> List[dict]:
+    """Les deux sens d'une ligne à une station (PRIM). Les terminus partiels (« Jules Joffrin » sur la 12) rejoignent leur sens :
+    d'abord par le sens indiqué par les données (direction_type), sinon par quai (un quai = un sens), sinon par la géographie."""
+    key = f"dgroups:{station_id}:{line_id}"
+    if (hit := cache_get(key)) is not None:
+        return hit
+    data = await prim_get(f"/v2/navitia/stop_areas/{station_id}/lines/{line_id}/routes", {"depth": 2})
+    routes = []
+    for r in data.get("routes", []):
+        d = r.get("direction", {}) or {}
+        sa = d.get("stop_area") or {}
+        n = re.sub(r"\s*\(.*?\)\s*$", "", sa.get("name") or d.get("name") or r.get("name") or "").strip()
+        co = sa.get("coord") or {}
+        try:
+            la, lo = float(co["lat"]), float(co["lon"])
+        except (KeyError, TypeError, ValueError):
+            la = lo = None
+        if n:
+            routes.append((n, (r.get("direction_type") or "").lower(), la, lo))
+    groups: List[dict] = []
+    types = {t for _, t, _, _ in routes}
+    if len(types) == 2 and "" not in types:
+        tlist = sorted(types)
+        groups = make_groups([[(n, la, lo) for n, t, la, lo in routes if t == tt] for tt in tlist], lat, lon)
+    if not groups and len({n for n, *_ in routes}) > 2:
+        try:  # un quai par sens : les destinations qui partent du même quai vont dans le même sens
+            sps = (await prim_get(f"/v2/navitia/stop_areas/{station_id}/lines/{line_id}/stop_points", {"depth": 0})).get("stop_points", [])
+            if 2 <= len(sps) <= 4:
+                buckets = []
+                for sp in sps:
+                    rr = await prim_get(f"/v2/navitia/stop_points/{sp['id']}/lines/{line_id}/routes", {"depth": 2})
+                    names = set()
+                    for r in rr.get("routes", []):
+                        d = r.get("direction", {}) or {}
+                        names.add(re.sub(r"\s*\(.*?\)\s*$", "", (d.get("stop_area") or {}).get("name") or d.get("name") or "").strip())
+                    buckets.append({x for x in names if x})
+                if all(buckets) and not any(a & b for i, a in enumerate(buckets) for b in buckets[i + 1:]):
+                    coords = {n: (la, lo) for n, _, la, lo in routes}
+                    groups = make_groups([[(n, *coords.get(n, (None, None))) for n in sorted(b)] for b in buckets], lat, lon)
+        except Exception as e:  # noqa: BLE001
+            logger.info("direction groups by stop point failed: %s", e)
+    if not groups:
+        if lat is None:
+            try:
+                sa = (await prim_get(f"/v2/navitia/stop_areas/{station_id}", {"depth": 0})).get("stop_areas", [{}])[0]
+                lat, lon = float(sa["coord"]["lat"]), float(sa["coord"]["lon"])
+            except Exception:  # noqa: BLE001
+                lat = lon = None
+        dirs = [(n, la, lo) for n, _, la, lo in routes]
+        groups = group_by_geometry(lat, lon, dirs) if lat is not None else make_groups([[d] for d in dirs])
+    cache_set(key, groups, 7 * 86400)
+    return groups
+
+
+BRANCHED_METRO = {"7", "13"}  # lignes à deux branches : un ancien choix de terminus n'est pas élargi
+
+
+async def departure_names(station: Station, line: Line, direction: Optional[str], group: List[str]) -> List[str]:
+    """Terminus acceptés pour un sens. Anciens réglages (sans groupe) d'un métro parisien : on ajoute les terminus
+    partiels du même sens (Jules Joffrin avec Mairie d'Aubervilliers), pour ne plus perdre de passages."""
+    names = direction_names(direction, group)
+    if group or not direction or line.mode != "metro" or line.code in BRANCHED_METRO or prim_key() is None \
+            or station.id.startswith(("mock:", "ch:", "nav:", "gtfs:")):
+        return names
+    try:
+        for g in await prim_direction_groups(station.id, line.id, station.lat, station.lon):
+            if matches_direction(direction, [g["name"]]):
+                return direction_names(direction, g["names"])
+    except Exception as e:  # noqa: BLE001
+        logger.info("direction group lookup failed: %s", e)
+    return names
+
+
 @api_router.get("/stations/directions")
-async def station_directions(station_id: str, line_id: str):
-    if station_id.startswith(("ch:", "nav:")):
+async def station_directions(station_id: str, line_id: str, lat: Optional[float] = None, lon: Optional[float] = None):
+    if station_id.startswith(("ch:", "nav:", "gtfs:")):
         return await other_directions(station_id, line_id)
     if station_id.startswith("mock:") or line_id.startswith("mock:") or prim_key() is None:
         code = line_id.split(":", 2)[2] if line_id.startswith("mock:line:") else line_id.split(":")[-1]
-        return {"demo": True, "directions": MOCK_LINES.get(code, ("", "", []))[2]}
-    key = f"dirs:{station_id}:{line_id}"
-    if (hit := cache_get(key)) is not None:
-        return {"demo": False, "directions": hit}
+        dirs = MOCK_LINES.get(code, ("", "", []))[2]
+        return {"demo": True, "directions": dirs, "groups": [{"name": n, "names": [n], "partial": []} for n in dirs]}
     try:
-        dirs = await prim_directions(station_id, line_id)
-        cache_set(key, dirs, 86400)
-        return {"demo": False, "directions": dirs}
+        groups = await prim_direction_groups(station_id, line_id, lat, lon)
+        return {"demo": False, "directions": [g["name"] for g in groups], "groups": groups}
     except Exception as e:
         logger.warning("PRIM directions failed: %s", e)
         raise HTTPException(502, "Directions unavailable")
+
+
+# ---------------------------------------------------------------- 4.0 : lieux, lignes de l'écran, recherche, itinéraire
+def set_places(dev: Device, places: List[Place]) -> None:
+    ids = [p.id for p in places]
+    if len(set(ids)) != len(ids):
+        raise HTTPException(422, "Duplicate place id")
+    dev.places = list(places)[:MAX_PLACES]
+    home = dev.profiles.setdefault("home", Profile(transport_count=1))
+    if dev.places:
+        home.address = dev.places[0].address  # le premier lieu donne la météo et l'heure du soleil
+    valid = set(ids)
+    for x in home.extras:
+        if x.place_id and x.place_id not in valid:
+            x.place_id = None
+    if home.place_id and home.place_id not in valid:
+        home.place_id = None
+
+
+class PlaceIn(BaseModel):
+    name: str = Field(min_length=1, max_length=30)
+    icon: str = Field(default="map-pin", max_length=24)
+    address: Address
+
+
+@api_router.put("/devices/{device_id}/places/{place_id}")
+async def put_place(device_id: str, place_id: str, body: PlaceIn, request: Request = None, x_pin: Optional[str] = Header(default=None)):
+    """Ajoute ou modifie un lieu (Domicile, Travail, Maison de vacances…). Appeler deux fois revient au même."""
+    if not re.fullmatch(r"[A-Za-z0-9_-]{1,20}", place_id):
+        raise HTTPException(400, "Invalid place id")
+    dev = await load_device(device_id, request)
+    check_pin(dev, x_pin)
+    before = dev.to_mongo()
+    pl = Place(id=place_id, **body.model_dump())
+    places = list(dev.places)
+    i = next((k for k, p in enumerate(places) if p.id == place_id), None)
+    if i is None:
+        if len(places) >= MAX_PLACES:
+            raise HTTPException(409, "Too many places")
+        places.append(pl)
+    else:
+        places[i] = pl
+    set_places(dev, places)
+    await save_diff(dev, before)
+    return device_public(dev)
+
+
+@api_router.delete("/devices/{device_id}/places/{place_id}")
+async def delete_place(device_id: str, place_id: str, request: Request = None, x_pin: Optional[str] = Header(default=None)):
+    """Retire un lieu ; ses lignes restent à l'écran (sans lieu)."""
+    dev = await load_device(device_id, request)
+    check_pin(dev, x_pin)
+    before = dev.to_mongo()
+    set_places(dev, [p for p in dev.places if p.id != place_id])
+    await save_diff(dev, before)
+    return device_public(dev)
+
+
+class LineIn(BaseModel):
+    id: str = Field(min_length=1, max_length=40)
+    station: Station
+    line: Line
+    direction: Optional[str] = None
+    both_directions: bool = False
+    direction_group: List[str] = Field(default_factory=list, max_length=8)
+    walk_minutes: int = Field(default=0, ge=0, le=90)  # 0 : calculé depuis la distance au lieu
+    place_id: Optional[str] = Field(default=None, max_length=20)
+    visible: bool = True
+
+
+class LinePatch(BaseModel):
+    """Champs à changer (absents ou null : inchangés). place_id "" : retirer le lieu."""
+    direction: Optional[str] = None
+    both_directions: Optional[bool] = None
+    direction_group: Optional[List[str]] = Field(default=None, max_length=8)
+    walk_minutes: Optional[int] = Field(default=None, ge=0, le=90)
+    place_id: Optional[str] = Field(default=None, max_length=20)
+    visible: Optional[bool] = None
+
+
+def _set_main(p: Profile, body: "LineIn", place: Optional[Place]) -> None:
+    p.station, p.line = body.station, body.line
+    p.direction = None if body.both_directions else body.direction
+    p.both_directions = body.both_directions
+    p.direction_group = [] if body.both_directions else body.direction_group
+    p.place_id = body.place_id
+    if p.address is None:
+        p.address = place.address if place else Address(label=body.station.name, lat=body.station.lat, lon=body.station.lon)
+    p.walk_auto = body.walk_minutes or walk_minutes(body.station.distance_m, p.pace)
+    p.walk_adjust = 0
+    p.main_visible = body.visible
+
+
+@api_router.post("/devices/{device_id}/lines")
+async def add_line(device_id: str, body: LineIn, request: Request = None, x_pin: Optional[str] = Header(default=None)):
+    """Ajoute une ligne à l'écran (ou la remplace si son id existe déjà : renvoyer la même demande ne crée pas de doublon).
+    La toute première ligne devient le trajet principal."""
+    dev = await load_device(device_id, request)
+    check_pin(dev, x_pin)
+    before = dev.to_mongo()
+    p = dev.profiles.setdefault("home", Profile(transport_count=1))
+    place = next((x for x in dev.places if x.id == body.place_id), None)
+    if body.id == MAIN_ID or not (p.station and p.line):
+        _set_main(p, body, place)
+    else:
+        x = ExtraStop(id=body.id, station=body.station, line=body.line, direction=None if body.both_directions else body.direction,
+                      both_directions=body.both_directions, direction_group=[] if body.both_directions else body.direction_group,
+                      walk_minutes=body.walk_minutes, place_id=body.place_id, visible=body.visible)
+        i = next((k for k, e in enumerate(p.extras) if e.id == body.id), None)
+        if i is not None:
+            p.extras[i] = x
+        elif len(p.extras) >= MAX_EXTRAS:
+            raise HTTPException(409, "Too many lines")
+        else:
+            p.extras.append(x)
+    await save_diff(dev, before)
+    return device_public(dev)
+
+
+@api_router.put("/devices/{device_id}/lines/{line_id}")
+async def patch_line(device_id: str, line_id: str, body: LinePatch, request: Request = None, x_pin: Optional[str] = Header(default=None)):
+    dev = await load_device(device_id, request)
+    check_pin(dev, x_pin)
+    before = dev.to_mongo()
+    p = dev.profiles.setdefault("home", Profile(transport_count=1))
+    # None : inchangé ; place_id "" : sans lieu
+    data = {k: v for k, v in body.model_dump().items() if v is not None}
+    if data.get("place_id") == "":
+        data["place_id"] = None
+    if line_id == MAIN_ID:
+        if "both_directions" in data:
+            p.both_directions = bool(data["both_directions"])
+        if "direction" in data:
+            p.direction = data["direction"]
+        if "direction_group" in data:
+            p.direction_group = data["direction_group"] or []
+        if p.both_directions:
+            p.direction, p.direction_group = None, []
+        if data.get("walk_minutes"):
+            p.walk_adjust = data["walk_minutes"] - p.walk_auto
+        if "place_id" in data:
+            p.place_id = data["place_id"]
+        if "visible" in data:
+            p.main_visible = bool(data["visible"])
+    else:
+        x = next((e for e in p.extras if e.id == line_id), None)
+        if x is None:
+            raise HTTPException(404, "Line not found")
+        for k, v in data.items():
+            if k == "direction_group":
+                v = v or []
+            setattr(x, k, v)
+        if x.both_directions:
+            x.direction, x.direction_group = None, []
+    await save_diff(dev, before)
+    return device_public(dev)
+
+
+@api_router.delete("/devices/{device_id}/lines/{line_id}")
+async def delete_line(device_id: str, line_id: str, request: Request = None, x_pin: Optional[str] = Header(default=None)):
+    """Retire une ligne. Retirer le trajet principal : la ligne suivante prend sa place."""
+    dev = await load_device(device_id, request)
+    check_pin(dev, x_pin)
+    before = dev.to_mongo()
+    p = dev.profiles.setdefault("home", Profile(transport_count=1))
+    if line_id == MAIN_ID:
+        if p.extras:
+            x = p.extras.pop(0)
+            p.station, p.line, p.direction, p.both_directions = x.station, x.line, x.direction, x.both_directions
+            p.direction_group, p.place_id, p.main_visible = x.direction_group, x.place_id, x.visible
+            p.walk_auto = x.walk_minutes or walk_minutes(x.station.distance_m, p.pace)
+            p.walk_adjust = 0
+            p.stop_order = [i for i in p.stop_order if i != x.id]
+        else:
+            p.station = p.line = None
+            p.direction, p.both_directions, p.direction_group = None, False, []
+    else:
+        p.extras = [e for e in p.extras if e.id != line_id]
+        p.stop_order = [i for i in p.stop_order if i != line_id]
+    await save_diff(dev, before)
+    return device_public(dev)
+
+
+class OrderIn(BaseModel):
+    order: List[str] = Field(max_length=MAX_EXTRAS + 1)
+
+
+@api_router.put("/devices/{device_id}/lines_order")
+async def lines_order(device_id: str, body: OrderIn, request: Request = None, x_pin: Optional[str] = Header(default=None)):
+    dev = await load_device(device_id, request)
+    check_pin(dev, x_pin)
+    before = dev.to_mongo()
+    p = dev.profiles.setdefault("home", Profile(transport_count=1))
+    p.stop_order = clean_order(body.order, {MAIN_ID, *(e.id for e in p.extras)})
+    await save_diff(dev, before)
+    return device_public(dev)
+
+
+# ---------------------------------------------------------------- réveil du téléphone (envoyé par l'appli, même fermée)
+PHONE_ALARM_ID = "telephone"
+
+
+class PhoneAlarmIn(BaseModel):
+    at: Optional[int] = None       # prochain réveil de l'appli Horloge (epoch en ms) ; None : aucun
+    follow: Optional[bool] = None  # suivre (ou ne plus suivre) le réveil du téléphone
+
+
+def phone_alarm_list(alarms: List[Alarm], at: Optional[datetime]) -> Optional[List[Alarm]]:
+    """Le réveil « Téléphone » de l'objet, calé sur le prochain réveil du téléphone (None : rien à changer)."""
+    i = next((k for k, a in enumerate(alarms) if a.id == PHONE_ALARM_ID), None)
+    if at is None:
+        if i is None or not alarms[i].enabled:
+            return None
+        return [a.model_copy(update={"enabled": False}) if k == i else a for k, a in enumerate(alarms)]
+    t = f"{at.hour:02d}:{at.minute:02d}"
+    day = at.weekday()
+    cur = alarms[i] if i is not None else None
+    if cur and cur.enabled and cur.time == t and cur.days == [day]:
+        return None
+    base = cur.model_dump() if cur else Alarm().model_dump()
+    a = Alarm(**{**base, "id": PHONE_ALARM_ID, "label": "Téléphone", "enabled": True, "time": t, "days": [day]})
+    if i is not None:
+        return [a if k == i else x for k, x in enumerate(alarms)]
+    if len(alarms) >= MAX_ALARMS:
+        return None
+    return [*alarms, a]
+
+
+@api_router.post("/devices/{device_id}/phone_alarm")
+async def phone_alarm(device_id: str, body: PhoneAlarmIn, request: Request = None, x_pin: Optional[str] = Header(default=None)):
+    """Appelé par le téléphone dès que son prochain réveil change (récepteur Android, même appli fermée)."""
+    dev = await load_device(device_id, request)
+    check_pin(dev, x_pin)
+    before = dev.to_mongo()
+    if body.follow is not None:
+        dev.follow_phone_alarm = body.follow
+    now = datetime.now(PARIS)
+    if not dev.follow_phone_alarm:
+        if body.follow is False:
+            dev.alarms = [a for a in dev.alarms if a.id != PHONE_ALARM_ID]
+            dev.alarm = dev.alarms[0] if dev.alarms else Alarm()
+    else:
+        tz = ZoneInfo((dev.profiles.get("home") or Profile()).timezone)
+        at = datetime.fromtimestamp(body.at / 1000, tz) if body.at else None
+        new = phone_alarm_list(dev.alarms, at)
+        if new is not None:
+            dev.alarms = new
+            dev.alarm = new[0]
+        dev.phone_alarm = {"at": at.isoformat() if at else None, "synced": now.isoformat()}
+    await save_diff(dev, before)
+    return {"ok": True, "follow": dev.follow_phone_alarm, "phone_alarm": dev.phone_alarm,
+            "alarms": [a.model_dump() for a in dev.alarms]}
+
+
+# ---------------------------------------------------------------- recherche de stations et de lignes (partout)
+def navitia_mode(pm: Any) -> Optional[str]:
+    """Mode physique Navitia (« physical_mode:Metro », « RapidTransit », « Tramway »…) → mode de l'appli."""
+    s = (pm.get("id") or pm.get("name") or "") if isinstance(pm, dict) else str(pm or "")
+    s = s.lower()
+    if "metro" in s or "métro" in s or "funicular" in s:
+        return "metro"
+    if "rapidtransit" in s or "rer" in s or "train" in s or "localtrain" in s:
+        return "rer"
+    if "tram" in s:
+        return "tram"
+    if "bus" in s or "coach" in s:
+        return "bus"
+    return None
+
+
+def navitia_line(l: dict) -> Optional[Line]:
+    modes = [navitia_mode(m) for m in (l.get("physical_modes") or [])] + [navitia_mode(l.get("commercial_mode") or {})]
+    mode = next((m for m in modes if m), None)
+    if not mode or not l.get("id"):
+        return None
+    code = l.get("code") or (l.get("name") or "?")[:5]
+    if mode == "rer" and code.upper().startswith("RER "):
+        code = code[4:]
+    return Line(id=l["id"], code=code[:6], color=hex_color(l.get("color"), "#000000"), text_color=hex_color(l.get("text_color"), "#FFFFFF"), mode=mode)
+
+
+def clean_place(name: str) -> str:
+    return re.sub(r"\s*\(.*?\)\s*$", "", name or "").strip()
+
+
+LINE_QUERY = re.compile(r"^\s*(?:ligne|line|rer|bus|tram|tramway|m[ée]tro|m|t)?\s*([a-z]?\d{1,3}[a-z]?|[a-e])\s*$", re.I)
+
+
+async def prim_all_lines(stop_area_id: str) -> List[Line]:
+    key = f"alllines:{stop_area_id}"
+    if (c := cache_get(key)) is not None:
+        return c
+    data = await prim_get(f"/v2/navitia/stop_areas/{stop_area_id}/lines", {"count": 60, "depth": 1})
+    lines = [x for x in (navitia_line(l) for l in data.get("lines", [])) if x]
+    order = {"metro": 0, "rer": 1, "tram": 2, "bus": 3}
+    lines.sort(key=lambda l: (order.get(l.mode, 9), len(l.code), l.code))
+    cache_set(key, lines, 86400)
+    return lines
+
+
+async def _search_idf(q: str) -> tuple[list, list]:
+    if prim_key() is None:
+        n = norm(q)
+        hits = [s for s in mock_all_stations() if n in norm(s.name)]
+        return [{"id": s.id, "name": s.name, "city": "Paris", "lat": s.lat, "lon": s.lon, "network": "idf",
+                 "network_label": "Île-de-France", "modes": sorted({l.mode for l in s.lines}), "lines": [l.model_dump() for l in s.lines]}
+                for s in hits[:8]], []
+    stations, lines = [], []
+    data = await prim_get("/v2/navitia/places", {"q": q, "type[]": "stop_area", "count": 8, "depth": 2})
+    for pl in data.get("places", []):
+        sa = pl.get("stop_area") or {}
+        if not sa.get("id"):
+            continue
+        city = next((a.get("name") for a in sa.get("administrative_regions") or [] if a.get("name")), "")
+        ls = [x for x in (navitia_line(l) for l in sa.get("lines") or []) if x]
+        modes = sorted({m for m in (navitia_mode(x) for x in sa.get("physical_modes") or []) if m} | {l.mode for l in ls})
+        stations.append({"id": sa["id"], "name": clean_place(sa.get("name", "")), "city": city,
+                         "lat": float(sa["coord"]["lat"]), "lon": float(sa["coord"]["lon"]), "network": "idf",
+                         "network_label": "Île-de-France", "modes": modes, "lines": [l.model_dump() for l in ls]})
+    if LINE_QUERY.match(q):
+        data = await prim_get("/v2/navitia/pt_objects", {"q": q, "type[]": "line", "count": 6, "depth": 1})
+        for o in data.get("pt_objects", []):
+            ln = navitia_line(o.get("line") or {})
+            if ln:
+                lines.append({**ln.model_dump(), "name": (o.get("line") or {}).get("name", ""), "network": "idf", "network_label": "Île-de-France"})
+    return stations, lines
+
+
+async def _search_gtfs(net: str, q: str) -> tuple[list, list]:
+    g = await gtfs_net(net)
+    label = NETWORKS[net]["label"]
+    stations = [{"id": f"gtfs:{net}:{s['id']}", "name": s["name"], "city": label.split(" ·")[0], "lat": s["lat"], "lon": s["lon"],
+                 "network": net, "network_label": label, "modes": sorted({r["mode"] for r in s["lines"]}),
+                 "lines": [gtfs_line(net, r).model_dump() for r in s["lines"]]} for s in g.search(q, 6)]
+    lines = []
+    m = LINE_QUERY.match(q)
+    if m:
+        codes = {m.group(1).upper().lstrip("0"), norm(q).upper().lstrip("0")}
+        for r in g.routes.values():
+            if r["code"].upper().lstrip("0") in codes:
+                lines.append({**gtfs_line(net, r).model_dump(), "name": r["name"], "network": net, "network_label": label})
+    return stations, lines
+
+
+async def _search_ch(q: str) -> tuple[list, list]:
+    data = await ch_get("/locations", {"query": q, "type": "station"})
+    out = []
+    for st in (data.get("stations") or [])[:5]:
+        co = st.get("coordinate") or {}
+        if not st.get("id") or not co.get("x"):
+            continue
+        out.append({"id": f"ch:{st['id']}", "name": st.get("name", ""), "city": "Suisse", "lat": float(co["x"]), "lon": float(co["y"]),
+                    "network": "lausanne", "network_label": "Suisse", "modes": [], "lines": []})
+    return out, []
+
+
+@api_router.get("/stations/search")
+async def stations_search(q: str, lat: Optional[float] = None, lon: Optional[float] = None):
+    """N'importe quelle station ou ligne, par son nom, son numéro ou sa ville : Île-de-France (PRIM), Nancy et Nice
+    (données ouvertes), Suisse. Les stations les plus proches de vous d'abord, à nom égal."""
+    q = q.strip()[:60]
+    if len(norm(q)) < 2:
+        return {"stations": [], "lines": [], "demo": prim_key() is None}
+    key = f"search:{norm(q)}"
+    hit = cache_get(key)
+    if hit is None:
+        jobs = [_search_idf(q)]
+        for net, meta in NETWORKS.items():
+            if meta.get("provider") == "gtfs" and (net in _GTFS or (lat is not None and network_at(lat, lon) == net)):
+                jobs.append(_search_gtfs(net, q))
+        if len(norm(q)) >= 3:
+            jobs.append(_search_ch(q))
+        res = await asyncio.gather(*[asyncio.wait_for(j, 20) for j in jobs], return_exceptions=True)
+        stations, lines = [], []
+        for r in res:
+            if isinstance(r, Exception):
+                logger.info("search: %s", r)
+                continue
+            stations += r[0]
+            lines += r[1]
+        hit = {"stations": stations, "lines": lines}
+        cache_set(key, hit, 86400 if stations or lines else 600)
+    stations = [dict(s) for s in hit["stations"]]
+    n = norm(q)
+    for s in stations:
+        s["distance_m"] = round(haversine_m(lat, lon, s["lat"], s["lon"])) if lat is not None else None
+    # le nom qui commence par la recherche, puis le plus proche
+    stations.sort(key=lambda s: (0 if norm(s["name"]).startswith(n) else 1, s["distance_m"] if s["distance_m"] is not None else 0))
+    return {"stations": stations[:12], "lines": hit["lines"][:8], "demo": prim_key() is None}
+
+
+@api_router.get("/stations/lines")
+async def station_lines(station_id: str, lat: Optional[float] = None, lon: Optional[float] = None, name: str = "",
+                        slat: Optional[float] = None, slon: Optional[float] = None):
+    """Toutes les lignes d'une station trouvée par la recherche (métro, RER, tram, bus), avec la distance depuis le lieu."""
+    lines: List[Line] = []
+    demo = False
+    try:
+        if station_id.startswith("gtfs:"):
+            net, sid, _ = gtfs_ids(station_id)
+            g = await gtfs_net(net)
+            st = g.stations.get(sid) or {}
+            lines = [gtfs_line(net, r) for r in g.station_lines(sid)]
+            name, slat, slon = st.get("name", name), st.get("lat", slat), st.get("lon", slon)
+        elif station_id.startswith("ch:"):
+            board = await ch_get("/stationboard", {"id": station_id[3:], "limit": 60})
+            seen: dict[str, Line] = {}
+            for e in board.get("stationboard") or []:
+                ln = ch_line(e.get("category", ""), str(e.get("number") or ""))
+                seen.setdefault(ln.id, ln)
+            lines = sorted(seen.values(), key=lambda l: (l.mode, len(l.code), l.code))
+            sta = board.get("station") or {}
+            co = sta.get("coordinate") or {}
+            name = sta.get("name") or name
+            if co.get("x"):
+                slat, slon = float(co["x"]), float(co["y"])
+        elif station_id.startswith("mock:") or prim_key() is None:
+            demo = True
+            st = next((s for s in mock_all_stations() if s.id == station_id), None)
+            if st:
+                lines, name, slat, slon = st.lines, st.name, st.lat, st.lon
+        else:
+            lines = await prim_all_lines(station_id)
+            if slat is None:
+                sa = (await prim_get(f"/v2/navitia/stop_areas/{station_id}", {"depth": 0})).get("stop_areas", [{}])[0]
+                name = clean_place(sa.get("name") or name)
+                slat, slon = float(sa["coord"]["lat"]), float(sa["coord"]["lon"])
+    except Exception as e:  # noqa: BLE001
+        logger.warning("station lines %s failed: %s", station_id, e)
+        raise HTTPException(502, "Lines unavailable")
+    dist = round(haversine_m(lat, lon, slat, slon)) if lat is not None and slat is not None else 0
+    st = Station(id=station_id, name=name or "Station", lat=slat or 0, lon=slon or 0, distance_m=dist, lines=lines)
+    return {"demo": demo, "station": {**st.model_dump(), "walk_minutes": walk_minutes(dist) if dist else 0}}
+
+
+@api_router.get("/lines/stations")
+async def line_stations(line_id: str):
+    """Les stations d'une ligne (choisie par son numéro dans la recherche)."""
+    try:
+        if line_id.startswith("gtfs:"):
+            net, rid = line_id.split(":", 2)[1:]
+            g = await gtfs_net(net)
+            return {"stations": [{**s, "id": f"gtfs:{net}:{s['id']}"} for s in g.route_stations(rid)]}
+        if line_id.startswith(("mock:", "ch:")) or prim_key() is None:
+            return {"stations": []}
+        key = f"linestops:{line_id}"
+        if (c := cache_get(key)) is not None:
+            return {"stations": c}
+        data = await prim_get(f"/v2/navitia/lines/{line_id}/stop_areas", {"count": 200, "depth": 1})
+        out = [{"id": sa["id"], "name": clean_place(sa.get("name", "")), "lat": float(sa["coord"]["lat"]), "lon": float(sa["coord"]["lon"])}
+               for sa in data.get("stop_areas", []) if sa.get("coord")]
+        out.sort(key=lambda s: norm(s["name"]))
+        cache_set(key, out, 7 * 86400)
+        return {"stations": out}
+    except Exception as e:  # noqa: BLE001
+        logger.warning("line stations %s failed: %s", line_id, e)
+        raise HTTPException(502, "Stations unavailable")
+
+
+# ---------------------------------------------------------------- itinéraire entre deux stations (téléphone)
+def _hm(dt: datetime) -> str:
+    return f"{dt.hour}:{dt.minute:02d}"
+
+
+def _nav_dt(s: str) -> datetime:
+    return datetime.strptime(s, "%Y%m%dT%H%M%S").replace(tzinfo=PARIS)
+
+
+def parse_navitia_journeys(data: dict) -> List[dict]:
+    out = []
+    for j in data.get("journeys", [])[:5]:
+        legs = []
+        for sec in j.get("sections", []):
+            t, dur = sec.get("type"), int(sec.get("duration") or 0)
+            if t == "public_transport":
+                di = sec.get("display_informations") or {}
+                mode = navitia_mode(di.get("physical_mode") or "") or navitia_mode(di.get("commercial_mode") or "") or "bus"
+                code = di.get("code") or di.get("label") or "?"
+                legs.append({"kind": "ride", "minutes": max(1, round(dur / 60)),
+                             "line": {"code": code[:6], "color": hex_color(di.get("color"), "#000000"),
+                                      "text_color": hex_color(di.get("text_color"), "#FFFFFF"), "mode": mode},
+                             "from": clean_place((sec.get("from") or {}).get("name", "")), "to": clean_place((sec.get("to") or {}).get("name", "")),
+                             "dep": _hm(_nav_dt(sec["departure_date_time"])), "arr": _hm(_nav_dt(sec["arrival_date_time"])),
+                             "direction": clean_place(di.get("direction", "")), "stops": max(0, len(sec.get("stop_date_times") or []) - 1)})
+            elif t in ("street_network", "transfer", "crow_fly") and dur >= 60:
+                legs.append({"kind": "walk", "minutes": round(dur / 60), "to": clean_place((sec.get("to") or {}).get("name", ""))})
+            elif t == "waiting" and dur >= 60:
+                legs.append({"kind": "wait", "minutes": round(dur / 60)})
+        if not any(l["kind"] == "ride" for l in legs):
+            continue
+        dep, arr = _nav_dt(j["departure_date_time"]), _nav_dt(j["arrival_date_time"])
+        out.append({"dep": _hm(dep), "arr": _hm(arr), "dep_ts": int(dep.timestamp()), "minutes": round(int(j.get("duration") or 0) / 60),
+                    "transfers": int(j.get("nb_transfers") or 0), "legs": legs})
+    return out
+
+
+def parse_ch_connections(data: dict) -> List[dict]:
+    out = []
+    for c in (data.get("connections") or [])[:5]:
+        legs = []
+        for sec in c.get("sections") or []:
+            jr = sec.get("journey")
+            if jr:
+                ln = ch_line(jr.get("category", ""), str(jr.get("number") or ""))
+                d0, d1 = ch_time(sec["departure"]["departure"]), ch_time(sec["arrival"]["arrival"])
+                legs.append({"kind": "ride", "minutes": max(1, round((d1 - d0).total_seconds() / 60)),
+                             "line": {"code": ln.code, "color": "#000000", "text_color": "#FFFFFF", "mode": ln.mode},
+                             "from": (sec["departure"].get("station") or {}).get("name", ""), "to": (sec["arrival"].get("station") or {}).get("name", ""),
+                             "dep": _hm(d0), "arr": _hm(d1), "direction": jr.get("to", ""), "stops": max(0, len(jr.get("passList") or []) - 2)})
+            elif sec.get("walk"):
+                m = round(int((sec["walk"] or {}).get("duration") or 0) / 60)
+                if m:
+                    legs.append({"kind": "walk", "minutes": m, "to": (sec["arrival"].get("station") or {}).get("name", "")})
+        if not legs:
+            continue
+        d0, d1 = ch_time(c["from"]["departure"]), ch_time(c["to"]["arrival"])
+        out.append({"dep": _hm(d0), "arr": _hm(d1), "dep_ts": int(d0.timestamp()), "minutes": round((d1 - d0).total_seconds() / 60),
+                    "transfers": int(c.get("transfers") or 0), "legs": legs})
+    return out
+
+
+@api_router.get("/journey")
+async def journey(from_id: str, to_id: str, from_name: str = "", to_name: str = ""):
+    """Itinéraire d'une station à l'autre, avec les prochains départs : Île-de-France (calculateur PRIM, correspondances
+    comprises), Suisse, et trajets directs à Nancy et Nice."""
+    key = f"journey:{from_id}:{to_id}"
+    if (c := cache_get(key)) is not None:
+        return c
+    now = datetime.now(PARIS)
+    res: dict[str, Any] = {"journeys": [], "demo": False, "source": ""}
+    try:
+        if from_id.startswith("gtfs:") and to_id.startswith("gtfs:"):
+            n1, s1, _ = gtfs_ids(from_id)
+            n2, s2, _ = gtfs_ids(to_id)
+            if n1 != n2:
+                raise HTTPException(422, "Different networks")
+            g = await gtfs_net(n1)
+            out = []
+            for j in g.journeys(s1, s2, now):
+                m = max(1, round((j["arr"] - j["dep"]).total_seconds() / 60))
+                out.append({"dep": _hm(j["dep"]), "arr": _hm(j["arr"]), "dep_ts": int(j["dep"].timestamp()), "minutes": m, "transfers": 0,
+                            "legs": [{"kind": "ride", "minutes": m, "line": {k: j["line"][k] for k in ("code", "color", "text_color", "mode")},
+                                      "from": g.stations[s1]["name"], "to": g.stations[s2]["name"], "dep": _hm(j["dep"]), "arr": _hm(j["arr"]),
+                                      "direction": j["direction"], "stops": 0}]})
+            res.update(journeys=out, source="gtfs", direct_only=True)
+        elif from_id.startswith("ch:") and to_id.startswith("ch:"):
+            data = await ch_get("/connections", {"from": from_id[3:], "to": to_id[3:], "limit": 4})
+            res.update(journeys=parse_ch_connections(data), source="ch")
+        elif from_id.startswith(("ch:", "gtfs:", "nav:")) or to_id.startswith(("ch:", "gtfs:", "nav:")):
+            raise HTTPException(422, "Different networks")
+        elif prim_key() is None or from_id.startswith("mock:") or to_id.startswith("mock:"):
+            m = 18
+            res.update(demo=True, source="demo", journeys=[{"dep": _hm(now + timedelta(minutes=k)), "arr": _hm(now + timedelta(minutes=k + m)),
+                       "dep_ts": int((now + timedelta(minutes=k)).timestamp()), "minutes": m, "transfers": 0,
+                       "legs": [{"kind": "ride", "minutes": m, "line": {"code": "1", "color": "#FFCD00", "text_color": "#111111", "mode": "metro"},
+                                 "from": from_name or "Départ", "to": to_name or "Arrivée", "dep": _hm(now + timedelta(minutes=k)),
+                                 "arr": _hm(now + timedelta(minutes=k + m)), "direction": "Château de Vincennes", "stops": 7}]}
+                      for k in (3, 7, 11)])
+        else:
+            if await prim_ttl("navitia", key, 60) is None:
+                raise HTTPException(429, "Quota")
+            data = await prim_get("/v2/navitia/journeys", {"from": from_id, "to": to_id, "count": 4, "data_freshness": "realtime",
+                                                          "datetime": now.strftime("%Y%m%dT%H%M%S"), "depth": 1})
+            res.update(journeys=parse_navitia_journeys(data), source="idfm")
+    except HTTPException:
+        raise
+    except Exception as e:  # noqa: BLE001
+        logger.warning("journey %s → %s failed: %s", from_id, to_id, e)
+        raise HTTPException(502, "Journey unavailable")
+    cache_set(key, res, 60)
+    return res
 
 
 # ---------------------------------------------------------------- dashboard
@@ -2131,11 +3024,11 @@ MONTHS_LONG = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet",
 
 
 async def fetch_stop_departures(station: Station, line: Line, direction: Optional[str], both: bool,
-                                now: datetime) -> tuple[List[dict], bool]:
+                                now: datetime, group: Optional[List[str]] = None) -> tuple[List[dict], bool]:
     """Départs à venir d'un arrêt (PRIM, repli démo). Renvoie (départs filtrés par direction, démo ?)."""
     demo = prim_key() is None or station.id.startswith("mock:")
     deps: List[dict] = []
-    if station.id.startswith(("ch:", "nav:")):  # autres réseaux
+    if station.id.startswith(("ch:", "nav:", "gtfs:")):  # autres réseaux
         try:
             deps, demo = await other_departures(station.id, line.id), False
         except Exception as e:  # noqa: BLE001
@@ -2157,7 +3050,8 @@ async def fetch_stop_departures(station: Station, line: Line, direction: Optiona
         key = line.id.split(":", 2)[2] if line.id.startswith("mock:line:") else line.code
         deps = mock_departures(station.id, key, None if both else direction, now)
     if not both and direction:
-        deps = [d for d in deps if same_direction(d["destination"], direction)]
+        names = await departure_names(station, line, direction, group or []) if not demo else [direction]
+        deps = [d for d in deps if matches_direction(d["destination"], names)]
     deps = [d for d in deps if d["time"] >= now - timedelta(seconds=30)]
     return deps, demo
 
@@ -2166,8 +3060,25 @@ _upgrade_tried: dict[str, float] = {}
 
 
 async def _real_stop(station: Station, line: Line, direction: Optional[str], both: bool):
-    """Équivalent réel (PRIM) d'un arrêt choisi en démo : même nom (ou le plus proche avec la même ligne)."""
+    """Équivalent réel d'un arrêt choisi en démo (PRIM, ou données ouvertes de Nancy et Nice) : même nom, sinon le plus
+    proche avec la même ligne."""
     mode = line.mode or "metro"
+    net = network_at(station.lat, station.lon)
+    if NETWORKS.get(net, {}).get("provider") == "gtfs":
+        try:
+            g = await gtfs_net(net, wait=0)
+        except GtfsLoading:
+            return None
+        for st in g.nearby(station.lat, station.lon, mode, radius=1500):
+            r = next((r for r in st["lines"] if r["code"].lstrip("0").upper() == line.code.lstrip("0").upper()), None)
+            if r:
+                groups = g.direction_groups(st["id"], r["id"])
+                match = next((gp["name"] for gp in groups if direction and matches_direction(direction, gp["names"])), None)
+                return (Station(id=f"gtfs:{net}:{st['id']}", name=st["name"], lat=st["lat"], lon=st["lon"], distance_m=station.distance_m,
+                                lines=[gtfs_line(net, x) for x in st["lines"]]), gtfs_line(net, r), match, both or not match)
+        return None
+    if prim_key() is None:
+        return None
     near = await prim_nearby(station.lat, station.lon, mode)
     cands = [st for st in near if any(l.code == line.code for l in st.lines)]
     if not cands:
@@ -2188,10 +3099,12 @@ async def _real_stop(station: Station, line: Line, direction: Optional[str], bot
 async def upgrade_demo_stops(dev: Device) -> bool:
     """La clé PRIM vient d'être ajoutée : les arrêts choisis en démo deviennent les vrais arrêts, sans rien refaire.
     Une tentative toutes les 30 min au plus par objet ; True si quelque chose a changé (et a été enregistré)."""
-    if prim_key() is None:
-        return False
+    def upgradable(st: Station) -> bool:  # démo + une vraie source disponible (clé PRIM, ou données ouvertes du réseau)
+        if not st.id.startswith("mock:"):
+            return False
+        return NETWORKS.get(network_at(st.lat, st.lon), {}).get("provider") == "gtfs" or prim_key() is not None
     todo = [(k, p) for k, p in dev.profiles.items()
-            if (p.station and p.station.id.startswith("mock:")) or any(x.station.id.startswith("mock:") for x in p.extras)]
+            if (p.station and upgradable(p.station)) or any(upgradable(x.station) for x in p.extras)]
     if not todo or time.time() - _upgrade_tried.get(dev.device_id, 0) < 300:
         return False
     _upgrade_tried[dev.device_id] = time.time()
@@ -2468,12 +3381,15 @@ async def build_view(dev: Device, profile_key: str, layout: Optional[str] = None
     lat = p.address.lat if p.address else p.station.lat
     lon = p.address.lon if p.address else p.station.lon
 
+    place_names = {pl.id: pl.name for pl in dev.places}
+
     async def extra_entry(x: ExtraStop) -> dict:
         """Arrêt supplémentaire (RER, bus, autre métro), avec son propre temps de marche."""
         wt = walk_for_stop(x.station.distance_m, PACE_KMH[p.pace], x.walk_minutes) + p.margin
-        xdeps, xdemo = await fetch_stop_departures(x.station, x.line, x.direction, x.both_directions, now)
+        xdeps, xdemo = await fetch_stop_departures(x.station, x.line, x.direction, x.both_directions, now, x.direction_group)
         xs = summarize_departures(xdeps, now, wt, use_walk, 4)
-        return {**transit_entry(x.id, x.station, x.line, x.direction, x.both_directions, xs, wt, xdemo), "visible": x.visible}
+        return {**transit_entry(x.id, x.station, x.line, x.direction, x.both_directions, xs, wt, xdemo), "visible": x.visible,
+                "place_id": x.place_id, "place": place_names.get(x.place_id or "")}
 
     async def weather_data() -> Optional[dict]:
         # toujours calculée : les cases Météo, l'horloge et « Aujourd'hui » en ont besoin, même sans le pied de page
@@ -2485,7 +3401,7 @@ async def build_view(dev: Device, profile_key: str, layout: Optional[str] = None
 
     # … puis tous les appels réseau en parallèle : départs, arrêts supplémentaires, météo, alertes
     (deps, demo), extras, wx, line_alerts, station_alerts = await asyncio.gather(
-        fetch_stop_departures(p.station, p.line, p.direction, p.both_directions, now),
+        fetch_stop_departures(p.station, p.line, p.direction, p.both_directions, now, p.direction_group),
         asyncio.gather(*[extra_entry(x) for x in p.extras]),
         weather_data(),
         lines_alerts(shown_lines(p)),  # toutes les lignes affichées ; en bandeau quand aucun widget « alertes » n'est placé
@@ -2505,7 +3421,7 @@ async def build_view(dev: Device, profile_key: str, layout: Optional[str] = None
         view["skipped"] = summ["skipped"]
 
     main_entry = {**transit_entry(MAIN_ID, p.station, p.line, p.direction, p.both_directions, summ, walk_total, demo),
-                  "visible": p.main_visible}
+                  "visible": p.main_visible, "place_id": p.place_id, "place": place_names.get(p.place_id or "")}
     view["transit"] = order_entries([main_entry, *extras], p.stop_order)
     if p.transport_count:  # les N premiers de la liste sont à l'écran
         n = profile_shown_count(p)
@@ -2632,7 +3548,7 @@ PIC_W, PIC_H = 800, 480
 
 class PhotoIn(BaseModel):
     image: str = Field(min_length=100, max_length=9_000_000)  # JPEG ou PNG en base64
-    when: Optional[Literal["night", "weekend", "always"]] = None
+    when: Optional[Literal["night", "weekend", "always", "pause", "range"]] = None
 
 
 class Stroke(BaseModel):
@@ -2721,10 +3637,15 @@ def picture_now(dev: Device, p: "Profile", now: datetime, tz) -> Optional[dict]:
     if not dev.photo_version or dev.photo_when == "off":
         return None
     local = now.astimezone(tz)
+    paused = pause_remaining_minutes(dev.paused_until, now) is not None
     show = (dev.photo_when == "always"
             or (dev.photo_when == "weekend" and local.weekday() >= 5)
-            or (dev.photo_when == "night" and in_quiet(now, p.quiet_start, p.quiet_end)))
-    return {"kind": "photo", "v": dev.photo_version, "path": f"/esp32/picture/{dev.device_id}/photo"} if show else None
+            or (dev.photo_when == "night" and in_quiet(local, p.quiet_start, p.quiet_end))
+            or (dev.photo_when == "range" and in_quiet(local, dev.photo_start, dev.photo_end))
+            or (dev.photo_when == "pause" and paused))
+    # « pause » : l'objet montre la photo pendant la pause (au lieu de l'écran blanc)
+    return ({"kind": "photo", "v": dev.photo_version, "path": f"/esp32/picture/{dev.device_id}/photo", "pause": paused}
+            if show else None)
 
 
 class NowPlayingIn(BaseModel):
@@ -3129,9 +4050,11 @@ async def device_sync(device_id: str, body: SyncIn):
     """Un seul aller-retour par cycle pour l'objet (au lieu de status + mode + display) : moins de Wi-Fi, moins de batterie."""
     dev = await load_device(device_id)
     extra = {}
-    if body.toggle_profile:  # double appui sur le bouton : Domicile <-> Travail
-        extra["active_profile"] = "work" if dev.active_profile == "home" else "home"
-        dev.active_profile = extra["active_profile"]
+    if body.toggle_profile:  # double appui : pause d'une heure, ou reprise (un seul écran pour tous les lieux depuis la 4.0)
+        now_p = datetime.now(PARIS)
+        paused = pause_remaining_minutes(dev.paused_until, now_p) is not None
+        dev.paused_until = None if paused else (now_p + timedelta(minutes=60)).isoformat()
+        extra["paused_until"] = dev.paused_until
     if body.firmware is not None:
         extra["firmware_version"] = body.firmware
         latest = firmware_latest()
