@@ -3,6 +3,26 @@ export type Release = { version: string; date: string; title: string; items: str
 
 export const CHANGELOG: Release[] = [
   {
+    version: "3.5",
+    date: "7 novembre 2026",
+    title: "Plus simple, plus juste",
+    items: [
+      "L’accueil en deux parties : ce que montre votre écran, et ce que seul le téléphone fait (me prévenir, alertes, widgets, réveils).",
+      "« Gérer mes départs » sur l’accueil : vos lieux et vos lignes sur une seule page claire.",
+      "Balayez l’aperçu pour passer des départs à l’horloge.",
+      "Page Transport refaite : choisissez un style d’après son image, puis seulement ses options. Ajouter l’agenda ne bascule plus en « sur mesure ».",
+      "Sur mesure : les cases tremblent comme sur un téléphone ; glissez-les, tirez leur coin pour les agrandir, « − » pour retirer, « + Ajouter » sous l’aperçu.",
+      "Horaires : actualisés toutes les 30 s dans l’appli, plus jamais d’horaires inventés quand le serveur a sa clé (il réessaie et garde les derniers vrais horaires).",
+      "Météo : une deuxième source si la première ne répond pas — l’heure et la météo reviennent en bas de l’écran.",
+      "Écran : un seul texte en bas (message, sinon perturbation, sinon musique ou mot du jour) : plus de textes qui se chevauchent.",
+      "Fond noir : l’écran est entièrement rafraîchi quand il change (plus de traces) ; le bouton montre aussi le fond noir de la nuit.",
+      "Réveils : le réveil du téléphone est proposé dès l’ouverture, « Suivre le réveil du téléphone » et « Aussi sur le téléphone » à l’enregistrement.",
+      "Trois widgets de plus pour le téléphone : Quand partir, Mes lignes, Réveil de l’écran ; tous s’ajoutent d’un geste depuis la page Widgets.",
+      "Langue directement dans Réglages. L’ouverture prend votre icône et votre couleur, sans logo par défaut.",
+      "Corrections : aperçu des horloges décalé, pastille coupée, heures de la gare tronquées, gares de démonstration signalées.",
+    ],
+  },
+  {
     version: "3.0",
     date: "7 novembre 2026",
     title: "La grande mise à jour",

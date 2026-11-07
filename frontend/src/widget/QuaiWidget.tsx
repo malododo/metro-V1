@@ -4,6 +4,9 @@
 //  · QuaiDepart (2 × 2) : le prochain départ seul, en très grand
 //  · QuaiJournee (4 × 2) : la journée — météo, rendez-vous et anniversaire
 //  · QuaiTrafic (4 × 1) : l'état de vos lignes
+//  · QuaiPartir (2 × 2) : l'heure à laquelle partir (temps de marche compris)        — téléphone seulement
+//  · QuaiLignes (4 × 2) : jusqu'à 3 lignes, chacune avec ses deux prochains passages — téléphone seulement
+//  · QuaiReveil (2 × 1) : le prochain réveil de l'écran                               — téléphone seulement
 import { FlexWidget, TextWidget } from "react-native-android-widget";
 
 export type WidgetLine = { code: string; color: string; text_color: string };
@@ -23,6 +26,13 @@ export type WidgetData = {
   birthday?: string | null;
   // widget Trafic
   lines?: (WidgetLine & { ok: boolean; text: string })[];
+  // widget Partir
+  leaveAt?: string | null; // « 8:27 »
+  walk?: number | null; // minutes à pied
+  // widget Lignes
+  multi?: { line: WidgetLine; station: string; direction: string | null; times: string[] }[];
+  // widget Réveil
+  alarm?: { time: string; when: string; label: string } | null;
 };
 
 const INK = "#000000";
@@ -155,7 +165,64 @@ export function TraficWidget({ d }: { d: WidgetData }) {
   );
 }
 
+// 2 × 2 : quand partir (le téléphone sait où vous êtes et combien de temps il faut pour marcher)
+export function PartirWidget({ d }: { d: WidgetData }) {
+  if (d.empty) return <Empty text={d.empty} />;
+  return (
+    <FlexWidget clickAction="OPEN_APP" style={{ ...card, flexDirection: "column", justifyContent: "space-between" }}>
+      <TextWidget text="Partez à" style={{ fontSize: 13, color: MUTED, fontWeight: "600" }} />
+      <TextWidget text={d.leaveAt ?? d.times[0] ?? "—"} style={{ fontSize: 42, color: INK, fontWeight: "700" }} />
+      <FlexWidget style={{ flexDirection: "row", alignItems: "center", width: "match_parent" }}>
+        {d.line ? <Badge line={d.line} size={12} /> : null}
+        <TextWidget
+          text={`${d.line ? "  " : ""}${d.times[0] ? `départ ${d.times[0]}` : ""}${d.walk ? ` · ${d.walk} min à pied` : ""}`}
+          style={{ fontSize: 12, color: MUTED }}
+          maxLines={1}
+          truncate="END"
+        />
+      </FlexWidget>
+    </FlexWidget>
+  );
+}
+
+// 4 × 2 : mes lignes, chacune avec ses prochains passages
+export function LignesWidget({ d }: { d: WidgetData }) {
+  const rows = (d.multi ?? []).slice(0, 3);
+  if (!rows.length) return <Empty text={d.empty ?? "Choisissez vos lignes dans l’appli."} />;
+  return (
+    <FlexWidget clickAction="OPEN_APP" style={{ ...card, paddingVertical: 12, flexDirection: "column", justifyContent: "space-around" }}>
+      {rows.map((r, i) => (
+        <FlexWidget key={i} style={{ flexDirection: "row", alignItems: "center", width: "match_parent" }}>
+          <Badge line={r.line} size={12} />
+          <FlexWidget style={{ flex: 1, marginLeft: 8 }}>
+            <TextWidget text={r.station} style={{ fontSize: 13, color: INK, fontWeight: "600" }} maxLines={1} truncate="END" />
+            <TextWidget text={r.direction ? `→ ${r.direction}` : "les deux sens"} style={{ fontSize: 11, color: MUTED }} maxLines={1} truncate="END" />
+          </FlexWidget>
+          <TextWidget text={r.times.slice(0, 2).join("  ") || "—"} style={{ fontSize: 17, color: INK, fontWeight: "700" }} />
+        </FlexWidget>
+      ))}
+    </FlexWidget>
+  );
+}
+
+// 2 × 1 : le prochain réveil de l'écran
+export function ReveilWidget({ d }: { d: WidgetData }) {
+  const a = d.alarm;
+  return (
+    <FlexWidget clickAction="OPEN_APP" style={{ ...card, paddingVertical: 10, flexDirection: "row", alignItems: "center" }}>
+      <TextWidget text="⏰" style={{ fontSize: 22, marginRight: 10 }} />
+      <FlexWidget style={{ flex: 1 }}>
+        <TextWidget text={a ? a.time : "Aucun réveil"} style={{ fontSize: a ? 26 : 15, color: INK, fontWeight: "700" }} />
+        <TextWidget text={a ? `${a.when}${a.label ? ` · ${a.label}` : ""}` : "Réglez-le dans l’appli"} style={{ fontSize: 12, color: MUTED }} maxLines={1} truncate="END" />
+      </FlexWidget>
+    </FlexWidget>
+  );
+}
+
 export const WIDGETS: Record<string, (p: { d: WidgetData }) => any> = {
+  QuaiPartir: PartirWidget,
+  QuaiLignes: LignesWidget,
+  QuaiReveil: ReveilWidget,
   QuaiDheure: QuaiWidget,
   QuaiDepart: DepartWidget,
   QuaiJournee: JourneeWidget,

@@ -3,6 +3,7 @@
 // Aujourd'hui puis À venir. La roue crantée ouvre les réglages de l'appli (compte, apparence, notifications…).
 import Lucide from "@react-native-vector-icons/lucide";
 import { useQuery } from "@tanstack/react-query";
+import * as Haptics from "expo-haptics";
 import * as Sharing from "expo-sharing";
 import { useFocusEffect, useRouter } from "expo-router";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -15,6 +16,9 @@ import { ALERT_COLORS, ALERT_LEVEL_LABEL, alertLabels, api, CLOCK_STYLES, Dashbo
 import { ageAt, daysUntil, nextOccurrence, sortByNext, whenLabel } from "@/src/birthdays";
 import { EinkPreview } from "@/src/components/EinkPreview";
 import { PopMenu, TINT, useGrouped } from "@/src/components/IosList";
+import { nextPhoneAlarm } from "@/modules/app-icon";
+import { iosAlert } from "@/src/components/Dialog";
+import { followAvailable, followingPhone, phoneAlarmFor, setFollowingPhone } from "@/src/phoneAlarm";
 import { Sheet } from "@/src/components/Sheet";
 import { Tip } from "@/src/components/Tip";
 import { t } from "@/src/i18n";
@@ -99,31 +103,45 @@ export default function Dashboard() {
     setSeenAlerts(next);
     storage.setItem("seen_alerts", JSON.stringify(next));
   };
+  const [phoneOffer, setPhoneOffer] = useState<{ at: number; label: string } | null>(null);
+  useEffect(() => {
+    if (!followAvailable()) return;
+    storage.getItem("phone_alarm_offer", "").then(async (done) => {
+      if (String(done) === "done" || (await followingPhone())) return;
+      const at = nextPhoneAlarm();
+      if (at) setPhoneOffer({ at, label: new Date(at).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }) });
+    });
+  }, []);
   const [info, setInfo] = useState<{ title: string; full?: string; tint: string; icon: string } | null>(null);
   const newAlert = seenAlerts ? v?.alerts?.find((a) => !seenAlerts.includes(a.id)) : undefined;
 
   // Balayer l'aperçu : écran suivant / précédent (comme les pages de l'écran d'accueil d'iPhone)
   const slide = useRef(new Animated.Value(0)).current;
-  const go = async (dir: number) => {
-    if (screens.length < 2 || cur < 0) return;
-    const next = screens[(cur + dir + screens.length) % screens.length];
-    Animated.timing(slide, { toValue: -dir * 40, duration: 120, useNativeDriver: true }).start(async () => {
-      slide.setValue(dir * 40);
-      await switchDevice(next.id);
+  // Balayer l'aperçu : Transport ⇄ Horloge (l'écran affiché change aussitôt). Les objets se changent par le titre.
+  const live = useRef({ mode: m.mode, clockStyle: m.clockStyle, setScreen: m.setScreen });
+  live.current = { mode: m.mode, clockStyle: m.clockStyle, setScreen: m.setScreen };
+  const swipe = (to: DisplayMode) => {
+    const L = live.current;
+    if (L.mode === to) return;
+    const dir = to === "clock" ? 1 : -1;
+    Haptics.selectionAsync().catch(() => undefined);
+    Animated.timing(slide, { toValue: -dir * 50, duration: 120, useNativeDriver: true }).start(() => {
+      slide.setValue(dir * 50);
+      L.setScreen(to, L.clockStyle);
       Animated.spring(slide, { toValue: 0, useNativeDriver: true, speed: 20, bounciness: 4 }).start();
     });
   };
   const pan = useMemo(
     () =>
       PanResponder.create({
-        onMoveShouldSetPanResponder: (_e, gs) => screens.length > 1 && Math.abs(gs.dx) > 18 && Math.abs(gs.dx) > Math.abs(gs.dy) * 1.6,
+        onMoveShouldSetPanResponder: (_e, gs) => Math.abs(gs.dx) > 18 && Math.abs(gs.dx) > Math.abs(gs.dy) * 1.6,
         onPanResponderRelease: (_e, gs) => {
-          if (gs.dx < -50) go(1);
-          else if (gs.dx > 50) go(-1);
+          if (gs.dx < -50) swipe("clock");
+          else if (gs.dx > 50) swipe("transport");
         },
       }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [screens.length, cur],
+    [],
   );
 
   const sharePreview = async () => {
@@ -169,7 +187,7 @@ export default function Dashboard() {
     queryKey: ["dashboard", device?.device_id, "work"],
     enabled: !!device && place === "work" && !!work?.station,
     queryFn: () => api<DashboardView>(`/dashboard/${device!.device_id}?profile=work`),
-    refetchInterval: 60000,
+    refetchInterval: 30000,
   });
   const back = place === "work" ? workDash.data : undefined;
   const remind = async () => {
@@ -211,12 +229,24 @@ export default function Dashboard() {
     m.saveAlarms(m.alarms.map((a, i) => (i === 0 ? { ...a, enabled: !a.enabled } : a)));
   };
   const pausedLeft = v?.pause_minutes_left ?? null;
-  const dark = m.mode === "clock" ? !!device?.clock_options?.dark : !!device?.transport_dark;
-  const toggleDark = () => {
+  // Fond noir : celui choisi, ou celui de la nuit (du coucher au lever du soleil) — le bouton montre ce que l'écran affiche
+  const darkSet = m.mode === "clock" ? !!device?.clock_options?.dark : !!device?.transport_dark;
+  const nightDark = !!v?.sun?.night && device?.auto_dark === "sun";
+  const dark = darkSet || nightDark;
+  const setDark = (on: boolean) => {
     if (m.mode === "clock") {
-      const o = { ...DEFAULT_CLOCK_OPTIONS, ...(device?.clock_options ?? {}), dark: !dark };
+      const o = { ...DEFAULT_CLOCK_OPTIONS, ...(device?.clock_options ?? {}), dark: on };
       m.patchDevice({ clock_options: o }, { clock_options: o });
-    } else m.patchDevice({ transport_dark: !dark }, { transport_dark: !dark });
+    } else m.patchDevice({ transport_dark: on }, { transport_dark: on });
+  };
+  const toggleDark = () => {
+    if (darkSet) return setDark(false);
+    if (nightDark)
+      return iosAlert("Fond noir de la nuit", "L’écran passe en fond noir du coucher au lever du soleil. Le garder blanc la nuit ?", [
+        { text: "Annuler", style: "cancel" },
+        { text: "Garder blanc", onPress: () => m.patchDevice({ auto_dark: "off" }, { auto_dark: "off" }) },
+      ]);
+    setDark(true);
   };
 
   // « Aujourd'hui » : les rendez-vous du jour, les anniversaires du jour, la météo ; « À venir » : la suite
@@ -281,6 +311,27 @@ export default function Dashboard() {
     });
   if (battery?.low && battery.level != null)
     cards.push({ key: "battery", tint: TINT.orange, icon: "battery-low", title: `Batterie à ${battery.level} %`, sub: "Rechargez l’objet bientôt. Il espace déjà ses mises à jour pour tenir.", onPress: () => router.push("/reglages/batterie?from=home") });
+  // Premier lancement : le téléphone a déjà un réveil → le proposer à l'objet (sans tout ressaisir)
+  if (phoneOffer && !cards.length)
+    cards.push({
+      key: "phone-alarm",
+      tint: TINT.orange,
+      icon: "alarm-clock",
+      title: `${t("Votre téléphone sonne à")} ${phoneOffer.label}`,
+      sub: t("L’objet peut sonner en même temps, et suivre vos changements."),
+      action: {
+        label: t("Oui"),
+        icon: "check",
+        onPress: () => {
+          const next = phoneAlarmFor(m.alarms, phoneOffer.at);
+          if (next) m.saveAlarms(next);
+          setFollowingPhone(true);
+          storage.setItem("phone_alarm_offer", "done");
+          setPhoneOffer(null);
+        },
+      },
+      onClose: () => (storage.setItem("phone_alarm_offer", "done"), setPhoneOffer(null)),
+    });
   const card = cards[0];
 
   return (
@@ -361,6 +412,10 @@ export default function Dashboard() {
           icon="monitor-smartphone"
           text="En haut, ce qu’affiche votre écran au mur, à l’identique. Transport et Horloge règlent l’écran ; la roue crantée règle l’appli (compte, apparence, alertes)."
         />
+        <View style={s.sectionHead}>
+          <Lucide name="monitor" size={15} color={colors.muted} />
+          <Text style={s.sectionHeadText}>{t("Sur votre écran")}</Text>
+        </View>
         <Appear delay={60}>
           <Animated.View {...pan.panHandlers} style={{ transform: [{ translateX: slide }] }}>
             <EinkPreview
@@ -371,17 +426,15 @@ export default function Dashboard() {
               unavailableStatus={rec?.status}
             />
           </Animated.View>
-          {screens.length > 1 ? (
-            <View style={s.dots}>
-              {screens.map((x, i) => (
-                <View key={x.id} style={[s.dot, { backgroundColor: i === cur ? colors.onSurface : colors.border }]} />
-              ))}
-            </View>
-          ) : null}
+          <View style={s.dots}>
+            {(["transport", "clock"] as DisplayMode[]).map((x) => (
+              <View key={x} style={[s.dot, { backgroundColor: x === m.mode ? colors.onSurface : colors.border }]} />
+            ))}
+          </View>
           <View style={s.tipRow}>
             <View style={s.tip}>
               <Text style={s.tipText} numberOfLines={1} testID="dashboard-tip">
-                {screens.length > 1 ? "Balayez l’aperçu pour changer d’écran" : "Tirez pour actualiser"}
+                {t(m.mode === "transport" ? "Balayez vers la gauche pour l’horloge" : "Balayez vers la droite pour les départs")}
               </Text>
               {v?.demo ? (
                 <Pressable testID="demo-why" onPress={() => router.push("/reglages/serveur?from=home")} hitSlop={8}>
@@ -438,6 +491,18 @@ export default function Dashboard() {
               onPress={() => router.push("/reglages/horloge?from=home")}
             />
           </View>
+          <PressableScale testID="open-departures" onPress={() => router.push("/departs")} scaleTo={0.98} style={[s.allRow, { backgroundColor: g.card }]}>
+            <View style={[s.allIcon, { backgroundColor: TINT.teal }]}>
+              <Lucide name="map-pin" size={17} color="#FFFFFF" />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={s.allTitle}>{t("Gérer mes départs")}</Text>
+              <Text style={s.allSub} numberOfLines={1}>
+                {profile?.station?.name ? `${profile.station.name}${(profile.extras ?? []).length ? ` + ${(profile.extras ?? []).length} ${t((profile.extras ?? []).length > 1 ? "autres lignes" : "autre ligne")}` : ""}` : t("Domicile, travail, lignes")}
+              </Text>
+            </View>
+            <Lucide name="chevron-right" size={18} color={colors.muted} />
+          </PressableScale>
           <PressableScale testID="open-screen-settings" onPress={() => router.push("/mon-ecran")} scaleTo={0.98} style={[s.allRow, { backgroundColor: g.card }]}>
             <View style={[s.allIcon, { backgroundColor: TINT.gray }]}>
               <Lucide name="sliders-horizontal" size={17} color="#FFFFFF" />
@@ -464,6 +529,27 @@ export default function Dashboard() {
             />
             <QuickButton testID="quick-alarm" icon="alarm-clock" label={firstAlarm ? `Réveil ${firstAlarm.time}` : "Réveil"} on={alarmOn} onPress={toggleAlarm} onLongPress={() => router.push("/reglages/reveils?from=home")} />
             <QuickButton testID="quick-dark" icon="moon" label="Fond noir" on={dark} onPress={toggleDark} />
+          </View>
+        </Appear>
+
+        <View style={[s.sectionHead, { marginTop: 22 }]}>
+          <Lucide name="smartphone" size={15} color={colors.muted} />
+          <Text style={s.sectionHeadText}>{t("Sur votre téléphone")}</Text>
+        </View>
+        <Appear delay={185}>
+          <View style={s.phoneGrid}>
+            <PhoneCard
+              testID="phone-leave"
+              icon="bell-ring"
+              tint={colors.brandPrimary}
+              title={t("Me prévenir")}
+              sub={remindAt ? `${t("à")} ${remindAt}` : v?.next_time ? `${t("départ")} ${v.next_time}` : t("quand partir")}
+              on={!!remindAt}
+              onPress={remindAt || leaveIn == null ? () => router.push("/reglages/notifications?from=home") : remind}
+            />
+            <PhoneCard testID="phone-alerts" icon="triangle-alert" tint={TINT.red} title={t("Alertes trafic")} sub={t("matin et veille")} onPress={() => router.push("/reglages/notifications?from=home")} />
+            <PhoneCard testID="phone-widgets" icon="layout-dashboard" tint={TINT.indigo} title={t("Widgets")} sub={t("écran d’accueil")} onPress={() => router.push("/widgets")} />
+            <PhoneCard testID="phone-alarms" icon="alarm-clock" tint={TINT.orange} title={t("Réveils")} sub={t("liés au téléphone")} onPress={() => router.push("/reglages/reveils?from=home")} />
           </View>
         </Appear>
 
@@ -649,6 +735,24 @@ function QuickButton({ icon, label, on, onPress, onLongPress, testID }: { icon: 
   );
 }
 
+function PhoneCard({ icon, tint, title, sub, on, onPress, testID }: { icon: string; tint: string; title: string; sub: string; on?: boolean; onPress: () => void; testID: string }) {
+  const s = useStyles();
+  const g = useGrouped();
+  return (
+    <PressableScale testID={testID} onPress={onPress} scaleTo={0.96} style={[s.phoneCard, { backgroundColor: on ? tint : g.card }]}>
+      <View style={[s.phoneIcon, { backgroundColor: on ? "rgba(255,255,255,0.25)" : tint }]}>
+        <Lucide name={icon as any} size={17} color="#FFFFFF" />
+      </View>
+      <Text style={[s.phoneTitle, on && { color: "#FFFFFF" }]} numberOfLines={1}>
+        {title}
+      </Text>
+      <Text style={[s.phoneSub, on && { color: "rgba(255,255,255,0.85)" }]} numberOfLines={1}>
+        {sub}
+      </Text>
+    </PressableScale>
+  );
+}
+
 function TodayRow({ icon, tint, label, value, onPress, last, testID, bar }: { icon: string; tint: string; label: string; value?: string; onPress?: () => void; last?: boolean; testID: string; bar?: string }) {
   const s = useStyles();
   const { colors } = useTheme();
@@ -679,6 +783,13 @@ const useStyles = makeStyles((c) => ({
   dismissBtn: { width: 32, height: 32, alignItems: "center", justifyContent: "center" },
   dots: { flexDirection: "row", justifyContent: "center", gap: 6, paddingTop: 10 },
   dot: { width: 7, height: 7, borderRadius: 4 },
+  sectionHead: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 4, marginTop: 10, marginBottom: -4 },
+  sectionHeadText: { fontFamily: fonts.semibold, fontSize: 13, color: c.muted, textTransform: "uppercase", letterSpacing: 0.6 },
+  phoneGrid: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
+  phoneCard: { width: "48%", flexGrow: 1, borderRadius: 18, padding: 14, gap: 4 },
+  phoneIcon: { width: 30, height: 30, borderRadius: 9, alignItems: "center", justifyContent: "center", marginBottom: 6 },
+  phoneTitle: { fontFamily: fonts.semibold, fontSize: 16, color: c.onSurface },
+  phoneSub: { fontFamily: fonts.regular, fontSize: 13, color: c.muted },
   todayBar: { position: "absolute", left: 0, top: 10, bottom: 10, width: 4, borderTopRightRadius: 3, borderBottomRightRadius: 3 },
   levelPill: { alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 6, borderRadius: 100, paddingHorizontal: 10, paddingVertical: 5 },
   levelText: { fontFamily: fonts.semibold, fontSize: 13, color: "#FFFFFF" },

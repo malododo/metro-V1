@@ -31,26 +31,19 @@ export default function AlarmSettings() {
   };
   return (
     <SubPage title="Réveils" testID="settings-alarms">
-      <Group title="Sur l’objet" footer="Le réveil est enregistré dans l’objet : il sonne même sans Wi‑Fi. Sur l’objet : appui court = répéter, appui long = arrêter.">
-        <AlarmsCard
-          alarms={list}
-          live={m.v?.alarms}
-          onToggle={(i, on) => m.saveAlarms(list.map((a, k) => (k === i ? { ...a, enabled: on } : a)))}
-          onOpen={(i) => setEdit(i)}
-          onAdd={() => setEdit(list.length)}
-        />
-      </Group>
       {followAvailable() ? (
         <Group
-          title="Réveil du téléphone"
-          footer="L’objet garde un réveil « Téléphone » à l’heure du prochain réveil de votre appli Horloge, remis à jour à chaque ouverture de l’appli. (Android ne laisse lire que le prochain réveil, pas toute la liste.) Dans l’autre sens : ouvrez un réveil ci-dessus, puis « Créer aussi sur le téléphone »."
+          title="Réveils du téléphone"
+          footer="Android ne donne que le prochain réveil de l’appli Horloge. « Suivre » le recopie sur l’objet tout seul ; dans l’autre sens, « Aussi sur le téléphone » dans chaque réveil."
         >
           <Row testID="alarm-phone-next" icon="smartphone" tint={TINT.gray} label="Prochain réveil du téléphone" value={nextLabel} chevron={false} />
+          <Row testID="alarm-phone-import" icon="download" tint={TINT.blue} label="Reprendre ce réveil sur l’objet" chevron={false} onPress={phoneNext ? applyPhone : undefined} />
           <ToggleRow
             testID="alarm-follow-phone"
             icon="link"
             tint={TINT.green}
             label="Suivre le réveil du téléphone"
+            sub="Toujours le même que sur le téléphone"
             value={follow}
             onChange={(on) => {
               setFollow(on);
@@ -60,6 +53,15 @@ export default function AlarmSettings() {
           />
         </Group>
       ) : null}
+      <Group title="Sur l’objet" footer="Le réveil est enregistré dans l’objet : il sonne même sans Wi‑Fi. Sur l’objet : appui court = répéter, appui long = arrêter.">
+        <AlarmsCard
+          alarms={list}
+          live={m.v?.alarms}
+          onToggle={(i, on) => m.saveAlarms(list.map((a, k) => (k === i ? { ...a, enabled: on } : a)))}
+          onOpen={(i) => setEdit(i)}
+          onAdd={() => setEdit(list.length)}
+        />
+      </Group>
       <AlarmSheet
         visible={edit != null}
         alarm={current}

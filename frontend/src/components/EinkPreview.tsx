@@ -15,7 +15,7 @@ type Props = {
   view?: DashboardView;
   fallback: { station?: string; line?: Line | null; direction?: string | null };
   unavailableStatus?: string; // when set, renders the "— min" unavailable layout
-  editor?: { selected?: string | null; onSelect?: (id: string) => void; onMove?: (id: string, x: number, y: number) => void; onResize?: (id: string, w: number, h: number) => void }; // page « Sur mesure » : cases à faire glisser
+  editor?: { selected?: string | null; onSelect?: (id: string) => void; onMove?: (id: string, x: number, y: number) => void; onResize?: (id: string, w: number, h: number) => void; onRemove?: (id: string) => void }; // page « Sur mesure » : cases à faire glisser
   frameRef?: React.Ref<any>;
   showPicture?: boolean; // accueil : la photo ou le dessin affiché par l'objet
 };
@@ -49,7 +49,8 @@ function EinkPreviewInner({ view, fallback, unavailableStatus, editor, frameRef,
   const radius = Math.max(6, (CORNER_PX[(device?.screen_corners ?? "soft") as ScreenCorners] * w) / 800);
   const k = w / DESIGN_W;
   const hourlyMax = view && view.city !== "Paris" ? 3 : 4;
-  const gridMode = !!editor || (!!view?.widgets && !off && !unavailableStatus);
+  // (le mode Horloge a ses propres marges, comme sur l'objet : pas de grille, sinon tout remonte de 15 px)
+  const gridMode = !!editor || (!!view?.widgets && !off && !unavailableStatus && view.display_mode !== "clock");
   // Mode Horloge : l'heure, la date, et le réveil s'il est actif — rien d'autre
   const clockMode = !!view && view.display_mode === "clock" && !editor && !unavailableStatus;
   // « Fond noir » : réglage propre à chaque mode
@@ -152,7 +153,7 @@ function EinkPreviewInner({ view, fallback, unavailableStatus, editor, frameRef,
           width={DESIGN_W}
           height={DESIGN_H}
           board={board}
-          edit={editor?.onMove && editor.onResize && editor.onSelect ? { onSelect: editor.onSelect, onMove: editor.onMove, onResize: editor.onResize, scale: k } : undefined}
+          edit={editor?.onMove && editor.onResize && editor.onSelect ? { onSelect: editor.onSelect, onMove: editor.onMove, onResize: editor.onResize, onRemove: editor.onRemove, scale: k } : undefined}
         />
       ) : (
       <>

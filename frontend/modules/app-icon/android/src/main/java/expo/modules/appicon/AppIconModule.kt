@@ -140,6 +140,21 @@ class AppIconModule : Module() {
       }
     }
 
+    // Proposer d'ajouter un widget sur l'écran d'accueil (Android 8+ ; le lanceur affiche sa fenêtre)
+    // name : « QuaiLignes » (widgets de l'appli, classe <paquet>.widget.<nom>) ou un nom de classe complet
+    Function("pinWidget") { name: String ->
+      val ctx = appContext.reactContext ?: return@Function false
+      if (android.os.Build.VERSION.SDK_INT < 26) return@Function false
+      try {
+        val mgr = ctx.getSystemService(android.appwidget.AppWidgetManager::class.java) ?: return@Function false
+        if (!mgr.isRequestPinAppWidgetSupported) return@Function false
+        val cls = if (name.contains(".")) name else ctx.packageName + ".widget." + name
+        mgr.requestPinAppWidget(ComponentName(ctx, cls), null, null)
+      } catch (e: Exception) {
+        false
+      }
+    }
+
     Function("getIcon") { all: List<String>, fallback: String ->
       val ctx = appContext.reactContext ?: return@Function fallback
       val pm = ctx.packageManager

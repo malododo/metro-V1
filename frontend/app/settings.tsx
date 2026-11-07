@@ -10,11 +10,13 @@ import { useServerStatus, useMyDevices } from "@/src/api";
 import { useAccount } from "@/src/account";
 import { Avatar } from "@/src/components/Avatar";
 import { AppearanceRow } from "@/src/components/AppRows";
-import { Group, Row, SubPage, TINT, useGrouped } from "@/src/components/IosList";
+import { Group, MenuRow, Row, SubPage, TINT, useGrouped } from "@/src/components/IosList";
+import { getLang, getLangPref, LANG_LABEL, LangPref, setLangPref, useLang } from "@/src/i18n";
 import { PressableScale } from "@/src/components/ui";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
 
 export default function Settings() {
+  useLang();
   const s = useStyles();
   const g = useGrouped();
   const router = useRouter();
@@ -47,6 +49,16 @@ export default function Settings() {
 
       <Group title="Appli">
         <AppearanceRow />
+        <MenuRow
+          testID="row-language"
+          icon="languages"
+          tint={TINT.blue}
+          label="Langue"
+          value={getLangPref()}
+          options={(Object.keys(LANG_LABEL) as LangPref[]).map((k) => ({ value: k, label: LANG_LABEL[k], sub: k === "auto" ? LANG_LABEL[getLang()] : undefined }))}
+          onChange={(v: LangPref) => setLangPref(v)}
+        />
+        <Row testID="row-widgets" icon="layout-dashboard" tint={TINT.indigo} label="Widgets" value="Écran d’accueil" onPress={() => router.push("/widgets")} />
         <Row testID="row-notifications" icon="bell" tint={TINT.red} label="Notifications" onPress={() => router.push("/reglages/notifications")} />
         <Row testID="row-screens" icon="monitor-smartphone" tint={TINT.blue} label="Mes écrans" value={`${screens.length}`} onPress={() => router.push("/reglages/objets")} />
       </Group>

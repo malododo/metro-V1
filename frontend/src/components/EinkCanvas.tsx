@@ -1109,18 +1109,18 @@ function Gare(c: Ctx, widgets: ResolvedWidget[], g: GareView | undefined) {
   const out: React.ReactNode[] = [hline(c, 0, 0, W, 66), T(inv, PX, 44, "Départs", "B24", { w: 200 })];
   const hx = PX + textW("Départs", "B24") + 16;
   const CLK_R = W - PX - 56;
-  out.push(T(inv, hx, 43, g?.name ?? "Choisissez une gare", "R18", { w: CLK_R - hx - 90 }));
+  out.push(L(inv, hx, 43, CLK_R - hx - 90, `${g?.name ?? "Choisissez une gare"}${g?.demo ? " · démo" : ""}`, "R18"));
   if (clk) out.push(T(inv, CLK_R, 44, clk, "B24", { w: 100, align: "right" }));
   const rows = g?.rows ?? [];
   if (!rows.length) return [...out, T(c, PX, 160, g ? "Aucun départ pour le moment" : "Choisissez une gare dans l’appli (Transport › Style)", "R18", { w: W - 2 * PX })];
-  const X_TRAIN = PX + 96, X_DEST = PX + 236, X_VOIE = W - PX - 190, H_ROW = 45;
+  const X_TRAIN = PX + 104, X_DEST = PX + 240, X_VOIE = W - PX - 186, H_ROW = 45;
   out.push(T(c, PX, 92, "Heure", "R14", { w: 90 }), T(c, X_TRAIN, 92, "Train", "R14", { w: 120 }), T(c, X_DEST, 92, "Destination", "R14", { w: 200 }), T(c, X_VOIE, 92, "Voie", "R14", { w: 80 }));
   rows.slice(0, 8).forEach((r, i) => {
     const y = 104 + i * H_ROW;
     const base = y + 34;
-    out.push(T(c, PX, base, r.time, "B24", { w: 96 }));
-    out.push(T(c, X_TRAIN, base - 10, r.type, "B14", { w: X_DEST - X_TRAIN - 10 }), T(c, X_TRAIN, base + 8, r.number, "R14", { w: X_DEST - X_TRAIN - 10 }));
-    out.push(T(c, X_DEST, base, r.dest, "B24", { w: X_VOIE - X_DEST - 14 }));
+    out.push(T(c, PX, base, r.time, "B24", { w: 120 }));
+    out.push(L(c, X_TRAIN, base - 10, X_DEST - X_TRAIN - 10, r.type, "B14"), L(c, X_TRAIN, base + 8, X_DEST - X_TRAIN - 10, r.number, "R14"));
+    out.push(L(c, X_DEST, base, X_VOIE - X_DEST - 14, r.dest, "B24"));
     if (r.platform) {
       const vw = Math.max(40, textW(r.platform, "B18") + 16);
       out.push(<View key={key()} style={{ position: "absolute", left: X_VOIE, top: y + 10, width: vw, height: 32, borderRadius: 5, borderWidth: 1, borderColor: c.ink }} />);

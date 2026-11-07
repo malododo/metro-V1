@@ -57,12 +57,12 @@
       [
         "expo-splash-screen",
         {
-          "image": "./assets/images/splash-image.png",
-          "imageWidth": 200,
+          "image": "./assets/images/splash-blank.png",
+          "imageWidth": 64,
           "resizeMode": "contain",
           "backgroundColor": "#FFFFFF",
           "dark": {
-            "image": "./assets/images/splash-image.png",
+            "image": "./assets/images/splash-blank.png",
             "backgroundColor": "#111111"
           }
         }
@@ -165,6 +165,42 @@
               "targetCellWidth": 4,
               "targetCellHeight": 1,
               "previewImage": "./assets/images/widget-trafic.png",
+              "updatePeriodMillis": 1800000,
+              "resizeMode": "horizontal|vertical"
+            },
+            {
+              "name": "QuaiPartir",
+              "label": "Quand partir",
+              "description": "L’heure à laquelle partir, temps de marche compris",
+              "minWidth": "110dp",
+              "minHeight": "110dp",
+              "targetCellWidth": 2,
+              "targetCellHeight": 2,
+              "previewImage": "./assets/images/widget-partir.png",
+              "updatePeriodMillis": 1800000,
+              "resizeMode": "horizontal|vertical"
+            },
+            {
+              "name": "QuaiLignes",
+              "label": "Mes lignes",
+              "description": "Jusqu’à 3 lignes et leurs prochains passages",
+              "minWidth": "250dp",
+              "minHeight": "110dp",
+              "targetCellWidth": 4,
+              "targetCellHeight": 2,
+              "previewImage": "./assets/images/widget-lignes.png",
+              "updatePeriodMillis": 1800000,
+              "resizeMode": "horizontal|vertical"
+            },
+            {
+              "name": "QuaiReveil",
+              "label": "Réveil de l’écran",
+              "description": "Le prochain réveil de votre objet",
+              "minWidth": "110dp",
+              "minHeight": "50dp",
+              "targetCellWidth": 2,
+              "targetCellHeight": 1,
+              "previewImage": "./assets/images/widget-reveil.png",
               "updatePeriodMillis": 1800000,
               "resizeMode": "horizontal|vertical"
             }

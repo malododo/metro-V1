@@ -14,6 +14,7 @@ const Native = requireOptionalNativeModule<{
   nextPhoneAlarm(): number;
   setPhoneAlarm(hour: number, minute: number, days: number[], label: string): boolean;
   openAddAccount(): boolean;
+  pinWidget(name: string): boolean;
 }>("AppIcon");
 
 const call = <T,>(f: () => T, fallback: T): T => {
@@ -91,3 +92,6 @@ export function openAppSettings() {
     return false;
   }
 }
+
+// Ajouter un widget sur l'écran d'accueil (le lanceur demande confirmation) ; false : à poser à la main
+export const pinWidget = (name: string) => call(() => (Native?.pinWidget ? Native.pinWidget(name) : false), false);

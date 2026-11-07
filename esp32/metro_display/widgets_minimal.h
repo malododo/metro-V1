@@ -1314,6 +1314,9 @@ void drawWidgets(JsonDocument& d) {
   bool msg = ruleText.length() > 0;
   JsonObject a = d["alert_banner"];
   bool alert = !a.isNull();
+  // une seule chose en bas : un message du téléphone, sinon la perturbation, sinon la musique ou le mot du jour
+  if (messageActive(time(nullptr))) alert = false;
+  else if (alert) { msg = false; ruleText = ""; }
   JsonArray ws = d["widgets"];
   // Pied de page (heure, météo… sous un trait) quand la dernière rangée ne contient que des bandeaux
   bool strip = false, other = false;
@@ -1490,7 +1493,8 @@ void drawGare(JsonDocument& d) {
   String clk = boardClock(d);
   int cw = clk.length() ? textWidth(clk.c_str(), F_B24) : 0;
   const int CLK_R = W - PX - 56;  // la batterie se dessine dans le coin
-  line(hx, 43, CLK_R - hx - cw - 20, String((const char*)(g["name"] | "Choisissez une gare")), F_R18);
+  String gname = String((const char*)(g["name"] | "Choisissez une gare")) + ((g["demo"] | false) ? " · démo" : "");
+  line(hx, 43, CLK_R - hx - cw - 20, gname, F_R18);
   if (clk.length()) text(CLK_R, 44, clk.c_str(), F_B24, true);
   setColors(dk);
   JsonArray rows = g["rows"];
@@ -1498,7 +1502,7 @@ void drawGare(JsonDocument& d) {
     line(PX, 160, W - 2 * PX, g.isNull() ? String("Choisissez une gare dans l'appli (Transport › Style)") : String("Aucun départ pour le moment"), F_R18);
     return;
   }
-  const int X_TRAIN = PX + 96, X_DEST = PX + 236, X_VOIE = W - PX - 190, H_ROW = 45;
+  const int X_TRAIN = PX + 104, X_DEST = PX + 240, X_VOIE = W - PX - 186, H_ROW = 45;
   text(PX, 92, "Heure", F_R14);
   text(X_TRAIN, 92, "Train", F_R14);
   text(X_DEST, 92, "Destination", F_R14);

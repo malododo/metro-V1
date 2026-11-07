@@ -194,6 +194,17 @@ le cadran à aiguilles se place au centre de l'écran.
 - **Réveil** : un son du téléphone (MP3, WAV, FLAC, OGG ; 12 s au plus) peut servir de sonnerie, et l'objet peut suivre le
   prochain réveil de l'appli Horloge du téléphone.
 - **Dessin** : en plein écran (le téléphone en paysage) et avec du texte qu'on place du doigt.
+- **Version 3.5 — un écran plus juste** :
+  - **Une seule chose en bas de l'écran** : le message envoyé depuis le téléphone passe avant tout, puis une perturbation
+    de vos lignes, puis la musique ou le mot du jour. Plus de bandeaux qui se chevauchent.
+  - **Fond noir sans traces** : quand l'écran passe du blanc au noir (ou l'inverse, y compris la nuit), il se rafraîchit
+    entièrement une fois, pour ne pas laisser d'image fantôme.
+  - **Horaires** : si PRIM ne répond pas une fois, le serveur réessaie puis garde les derniers horaires reçus au lieu
+    d'afficher des minutes de démonstration. **Météo** : si Open-Meteo ne répond pas, le serveur prend MET Norway (institut
+    météo norvégien, gratuit, sans clé), puis la dernière météo connue — l'heure et la météo restent en bas de l'écran.
+  - **Gare** : colonnes recalées (rien n'est coupé) et « · démo » dans le titre tant que la clé SNCF manque.
+  - **Vérifier le serveur depuis GitHub** : onglet *Actions* › *Diagnostic* › *Run workflow* : il affiche l'état de PRIM,
+    de la météo et des clés facultatives du serveur en ligne.
 
 ### Clés à ajouter dans Render (facultatives)
 

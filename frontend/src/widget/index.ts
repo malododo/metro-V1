@@ -35,7 +35,20 @@ export function widgetData(v: DashboardView | null, at = Date.now()): WidgetData
       const al = (v.alerts ?? []).find((x) => !x.upcoming && x.line_codes?.includes(l.code));
       return { code: l.code, color: l.color, text_color: l.text_color, ok: !al, text: al ? (al.kind === "travaux" ? "travaux" : al.title || "perturbé") : "normal" };
     });
+  const leaveMin = v.leave_in_minutes != null && v.toggles?.walking ? v.leave_in_minutes : null;
+  const multi = (v.transit ?? [])
+    .filter((e) => e.visible !== false && e.line)
+    .slice(0, 3)
+    .map((e) => ({ line: { code: e.line.code, color: e.line.color, text_color: e.line.text_color }, station: e.station, direction: e.direction, times: [e.time, ...(e.following ?? [])].filter(Boolean) as string[] }));
+  const nextAlarm = (v.alarms ?? []).filter((a) => a.enabled && a.next_in_minutes != null).sort((a, b) => (a.next_in_minutes ?? 0) - (b.next_in_minutes ?? 0))[0];
+  const alarm = nextAlarm
+    ? { time: nextAlarm.time, label: nextAlarm.label ?? "", when: (nextAlarm.next_in_minutes ?? 0) < (24 - now.getHours()) * 60 - now.getMinutes() ? "aujourd’hui" : (nextAlarm.next_in_minutes ?? 0) < (48 - now.getHours()) * 60 ? "demain" : `dans ${Math.round((nextAlarm.next_in_minutes ?? 0) / 1440)} jours` }
+    : null;
   return {
+    leaveAt: leaveMin != null ? hm(at + leaveMin * 60000) : null,
+    walk: v.walk?.total ?? null,
+    multi,
+    alarm,
     line: v.line ?? null,
     station: v.station,
     direction: v.direction ?? null,

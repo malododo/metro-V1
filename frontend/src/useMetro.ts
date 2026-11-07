@@ -44,8 +44,10 @@ export function useMetro() {
     },
     refetchInterval: (q) => {
       if (q.state.error) return 5000; // hors connexion : on réessaie tout seul, sans bouton
+      // toutes les 30 s dans l'appli (15 s quand il faut bientôt partir) : le serveur garde les horaires réels en
+      // mémoire, ces relectures ne coûtent rien en quota et les minutes restent justes à la seconde près
       const l = q.state.data?.leave_in_minutes;
-      return l != null && l <= 3 ? 20000 : 60000;
+      return l != null && l <= 5 ? 15000 : 30000;
     },
     retry: 2,
     retryDelay: (n) => Math.min(1500 * (n + 1), 5000),

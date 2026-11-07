@@ -39,7 +39,8 @@ import { IconSheet, IconTile } from "@/src/components/IconGrid";
 import { Group, MenuRow, Row, SubPage, TINT, ToggleRow, useGrouped } from "@/src/components/IosList";
 import { OptionSheet } from "@/src/components/OptionSheet";
 import { MonthGrid, Sheet } from "@/src/components/Sheet";
-import { Segmented } from "@/src/components/ui";
+import { PressableScale, Segmented } from "@/src/components/ui";
+import { t } from "@/src/i18n";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
 
 const FILL: WidgetType[] = ["transit", "clock", "weather", "agenda", "alerts", "velib"];
@@ -176,30 +177,6 @@ export default function ScreenEditor() {
     const r = { x: wd.x + dx, y: wd.y + dy, w: wd.w, h: wd.h };
     if (fits(layout ?? [], wd.id, r)) patch(wd.id, { x: r.x, y: r.y });
   };
-  // gestes sur l'aperçu : fonctions stables (l'aperçu est mémorisé), qui lisent toujours la disposition à jour
-  const live = React.useRef({ layout, resize, save, setMsg });
-  live.current = { layout, resize, save, setMsg };
-  const grid = React.useMemo(
-    () => ({
-      onSelect: (id: string) => setSel(id),
-      onMove: (id: string, x: number, y: number) => {
-        const all = live.current.layout ?? [];
-        const wd = all.find((w) => w.id === id);
-        if (!wd) return;
-        const r = { x, y, w: wd.w, h: wd.h };
-        if (fits(all, id, r)) live.current.save(all.map((w) => (w.id === id ? { ...w, x, y } : w)));
-        else live.current.setMsg("Une autre case est déjà là");
-      },
-      onResize: (id: string, w: number, h: number) => {
-        const all = live.current.layout ?? [];
-        const wd = all.find((x) => x.id === id);
-        if (!wd) return;
-        if (fits(all, id, { x: wd.x, y: wd.y, w, h })) live.current.resize(wd, w, h);
-        else live.current.setMsg("Pas assez de place de ce côté");
-      },
-    }),
-    [],
-  );
   const sizeOptions = (wd: Widget) =>
     WIDGET_SIZES.filter((z) => (z.w === wd.w && z.h === wd.h) || freeSpot(layout ?? [], wd.id, z.w, z.h)).map((z) => ({
       value: `${z.w}x${z.h}`,
@@ -215,6 +192,35 @@ export default function ScreenEditor() {
     setMsg("L’écran est plein : réduisez ou retirez une case");
   };
   const removeCase = (wd: Widget) => save((layout ?? []).filter((x) => x.id !== wd.id));
+  // gestes sur l'aperçu : fonctions stables (l'aperçu est mémorisé), qui lisent toujours la disposition à jour
+  const live = React.useRef({ layout, resize, save, setMsg, removeCase });
+  live.current = { layout, resize, save, setMsg, removeCase };
+  const grid = React.useMemo(
+    () => ({
+      onSelect: (id: string) => setSel(id),
+      onMove: (id: string, x: number, y: number) => {
+        const all = live.current.layout ?? [];
+        const wd = all.find((w) => w.id === id);
+        if (!wd) return;
+        const r = { x, y, w: wd.w, h: wd.h };
+        if (fits(all, id, r)) live.current.save(all.map((w) => (w.id === id ? { ...w, x, y } : w)));
+        else live.current.setMsg("Une autre case est déjà là");
+      },
+      onRemove: (id: string) => {
+        const wd = (live.current.layout ?? []).find((w) => w.id === id);
+        if (wd) live.current.removeCase(wd);
+        setSel(null);
+      },
+      onResize: (id: string, w: number, h: number) => {
+        const all = live.current.layout ?? [];
+        const wd = all.find((x) => x.id === id);
+        if (!wd) return;
+        if (fits(all, id, { x: wd.x, y: wd.y, w, h })) live.current.resize(wd, w, h);
+        else live.current.setMsg("Pas assez de place de ce côté");
+      },
+    }),
+    [],
+  );
   const setSetting = (id: string, st: Record<string, any>) => {
     const w = layout?.find((x) => x.id === id);
     if (w) patch(id, { settings: { ...w.settings, ...st } });
@@ -455,7 +461,13 @@ export default function ScreenEditor() {
           ]}
         />
         <EinkPreview view={dash.data} fallback={{}} editor={{ selected: sel, ...grid }} />
-        <Text style={s.dragHint}>Faites glisser une case pour la déplacer ; tirez sa poignée pour l’agrandir.</Text>
+        <View style={s.hintRow}>
+          <Text style={s.dragHint}>{t("Glissez une case pour la déplacer, tirez son coin pour l’agrandir, « − » pour la retirer.")}</Text>
+          <PressableScale testID="editor-add" onPress={() => setSheet("add")} scaleTo={0.92} style={[s.fab, { backgroundColor: colors.brandPrimary }]} hitSlop={8}>
+            <Lucide name="plus" size={17} color={colors.onBrandPrimary} />
+            <Text style={[s.fabText, { color: colors.onBrandPrimary }]}>{t("Ajouter")}</Text>
+          </PressableScale>
+        </View>
         {msg ? <Text style={s.msg}>{msg}</Text> : null}
       </View>
 
@@ -554,7 +566,7 @@ export default function ScreenEditor() {
         <Row
           testID="reset-layout"
           label="Revenir à l’affichage simple"
-          sub="1, 2 ou 3 transports, réglés dans la page Transport"
+          sub="1 à 4 transports, réglés dans la page Transport"
           danger
           chevron={false}
           onPress={() => updateDevice({ profile_key: profileKey, profile: { [field]: null } }).then(() => {
@@ -655,7 +667,10 @@ export default function ScreenEditor() {
 }
 
 const useStyles = makeStyles((c) => ({
-  dragHint: { fontFamily: fonts.regular, fontSize: 13, color: c.muted, textAlign: "center" },
+  hintRow: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 4 },
+  fab: { flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 14, height: 36, borderRadius: 18 },
+  fabText: { fontFamily: fonts.semibold, fontSize: 15 },
+  dragHint: { flex: 1, fontFamily: fonts.regular, fontSize: 13, lineHeight: 17, color: c.muted },
   groupTitle: { marginTop: 22, paddingHorizontal: 16, paddingBottom: 8, fontFamily: fonts.regular, fontSize: 13, color: c.muted, textTransform: "uppercase", letterSpacing: 0.3 },
   footer: { paddingHorizontal: 16, paddingTop: 8, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: c.muted },
   msg: { fontFamily: fonts.medium, fontSize: 14, color: c.error, textAlign: "center" },

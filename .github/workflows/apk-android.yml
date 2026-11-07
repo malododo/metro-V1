@@ -53,15 +53,15 @@ jobs:
           if [ -z "${{ vars.BACKEND_URL }}" ]; then
             echo "::error::Ajoute la variable BACKEND_URL (Settings → Secrets and variables → Actions → Variables)"; exit 1
           fi
-      # Numéro de version : +0,1 à chaque APK (n°5 → 1.5 … n°9 → 1.9), puis la grande mise à jour 3.0 (n°10 → 3.0,
-      # n°11 → 3.1…), affiché dans Réglages › À propos
+      # Numéro de version : +0,1 à chaque APK (n°5 → 1.5 … n°9 → 1.9), puis 3.0 (n°10) et 3.5 (n°11, puis 3.6…),
+      # affiché dans Réglages › À propos
       - name: Numéro de version
         working-directory: frontend
         run: |
           node -e '
             const fs = require("fs"); const n = Number(process.env.RUN);
             const app = JSON.parse(fs.readFileSync("app.json", "utf8"));
-            app.expo.version = n >= 10 ? `3.${n - 10}` : ((10 + n) / 10).toFixed(1);
+            app.expo.version = n >= 11 ? `3.${n - 6}` : n === 10 ? "3.0" : ((10 + n) / 10).toFixed(1);  // n°11 → 3.5
             app.expo.android.versionCode = n;
             app.expo.extra = { ...(app.expo.extra || {}), buildDate: new Date().toISOString() };  // Réglages › À propos
             fs.writeFileSync("app.json", JSON.stringify(app, null, 2) + "\n");

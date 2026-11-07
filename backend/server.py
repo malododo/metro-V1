@@ -1395,11 +1395,65 @@ async def get_weather(lat: float, lon: float) -> Optional[dict]:
             w["_tz"] = str(tz)
             w["_hours"] = [(datetime.fromisoformat(t).replace(tzinfo=tz).isoformat(), temp, code)
                            for t, temp, code in zip(j["hourly"]["time"], j["hourly"]["temperature_2m"], j["hourly"]["weather_code"])]
-            cache_set(key, w, 600)
+            cache_set(key, w, 900)
+            _wx_last.update(ok=True, at=time.time(), source="open-meteo", error=None)
             return w
     except Exception as e:
-        logger.warning("weather failed: %s", e)
+        logger.warning("weather (open-meteo) failed: %s", e)
+        _wx_last.update(ok=False, at=time.time(), error=str(e)[:120])
+    # repli : la météo norvégienne (MET Norway, sans clé), puis la dernière météo connue
+    try:
+        w = await met_norway(lat, lon)
+        if w:
+            cache_set(key, w, 900)
+            _wx_last.update(ok=True, at=time.time(), source="met.no", error=None)
+            return w
+    except Exception as e:  # noqa: BLE001
+        logger.warning("weather (met.no) failed: %s", e)
+    return cache_get(key, stale=True)
+
+
+_wx_last: dict = {"ok": None, "at": None, "source": None, "error": None}
+# symbole MET Norway → code météo OMM (celui d'Open-Meteo, pour les mêmes pictogrammes)
+MET_CODES = [("thunder", 95), ("snow", 71), ("sleet", 66), ("heavyrain", 65), ("rainshowers", 80), ("lightrain", 61), ("rain", 63),
+             ("fog", 45), ("partlycloudy", 2), ("cloudy", 3), ("fair", 1), ("clearsky", 0)]
+
+
+def met_code(symbol: str) -> int:
+    s = (symbol or "").split("_")[0]
+    return next((c for k, c in MET_CODES if k in s), 3)
+
+
+async def met_norway(lat: float, lon: float) -> Optional[dict]:
+    async with httpx.AsyncClient(timeout=10) as hc:
+        r = await hc.get("https://api.met.no/weatherapi/locationforecast/2.0/compact",
+                         params={"lat": round(lat, 3), "lon": round(lon, 3)},
+                         headers={"User-Agent": "QuaiDheure/3.5 github.com/malododo/metro-V1"})
+    r.raise_for_status()
+    ts = r.json()["properties"]["timeseries"]
+    tz = PARIS
+    hours = []
+    for t in ts[:48]:
+        at = datetime.fromisoformat(t["time"].replace("Z", "+00:00")).astimezone(tz)
+        det = t["data"]["instant"]["details"]
+        sym = ((t["data"].get("next_1_hours") or t["data"].get("next_6_hours") or {}).get("summary") or {}).get("symbol_code", "")
+        hours.append((at.replace(tzinfo=None).replace(tzinfo=tz).isoformat(), det.get("air_temperature"), met_code(sym)))
+    if not hours:
         return None
+    w = _wx(hours[0][1], hours[0][2])
+    today = datetime.now(tz).date()
+
+    def day(d):
+        hs = [h for h in hours if datetime.fromisoformat(h[0]).date() == d]
+        if not hs:
+            return None
+        code = max(hs, key=lambda h: h[2])[2]
+        return {"min": round(min(h[1] for h in hs)), "max": round(max(h[1] for h in hs)), "weather_code": code, "icon": weather_icon(code)}
+    w["day"] = day(today) or {"min": round(hours[0][1]), "max": round(hours[0][1]), "weather_code": hours[0][2], "icon": weather_icon(hours[0][2])}
+    w["tomorrow"] = day(today + timedelta(days=1)) or w["day"]
+    w["_tz"] = str(tz)
+    w["_hours"] = hours
+    return w
 
 
 def weather_view(raw: dict) -> dict:
@@ -2088,11 +2142,17 @@ async def fetch_stop_departures(station: Station, line: Line, direction: Optiona
             logger.warning("departures %s failed: %s", station.id, e)
             deps, demo = [], True
     elif not demo:
-        try:
-            deps = await prim_departures(station.id, line.id)
-        except Exception as e:
-            logger.warning("PRIM departures failed: %s", e)
-            demo = True
+        # PRIM en panne un instant : on réessaie une fois, puis on garde les derniers horaires réels connus.
+        # Jamais d'horaires inventés quand la clé existe (au pire : « horaires indisponibles »).
+        for attempt in range(2):
+            try:
+                deps = await prim_departures(station.id, line.id)
+                break
+            except Exception as e:  # noqa: BLE001
+                logger.warning("PRIM departures failed (%s): %s", attempt + 1, e)
+                deps = cache_get(f"deps:{station.id}:{line.id}", stale=True) or []
+                if attempt == 0:
+                    await asyncio.sleep(0.6)
     if demo:
         key = line.id.split(":", 2)[2] if line.id.startswith("mock:line:") else line.code
         deps = mock_departures(station.id, key, None if both else direction, now)
@@ -2132,7 +2192,7 @@ async def upgrade_demo_stops(dev: Device) -> bool:
         return False
     todo = [(k, p) for k, p in dev.profiles.items()
             if (p.station and p.station.id.startswith("mock:")) or any(x.station.id.startswith("mock:") for x in p.extras)]
-    if not todo or time.time() - _upgrade_tried.get(dev.device_id, 0) < 1800:
+    if not todo or time.time() - _upgrade_tried.get(dev.device_id, 0) < 300:
         return False
     _upgrade_tried[dev.device_id] = time.time()
     changed = False
@@ -2534,13 +2594,17 @@ async def server_status(check: bool = False):
         await db.devices.find_one({"device_id": "______"})
     except Exception:
         db_ok = False
+    if check:
+        await get_weather(48.857, 2.352)  # vérifie aussi la météo (Open-Meteo, sinon MET Norway)
     await prim_usage_today()
     live = has_key and _prim_last["ok"] is not False
     return {"live": live, "prim_key": has_key, "prim_ok": _prim_last["ok"], "prim_at": _prim_last["at"],
             "prim_error": None if not has_key else _prim_last["error"],
             "reason": ("Clé PRIM absente sur le serveur" if not has_key else _prim_last["error"]),
             "usage": {"passages": _prim_usage["passages"], "navitia": _prim_usage["navitia"]},
-            "quota": PRIM_QUOTAS, "db": db_ok, "firmware": firmware_latest()}
+            "quota": PRIM_QUOTAS, "db": db_ok, "firmware": firmware_latest(),
+            "weather": {k: v for k, v in _wx_last.items()},
+            "keys": {"sncf": bool(sncf_key()), "navitia": bool(navitia_key()), "mail": mail_ready()}}
 
 
 @api_router.get("/cities")

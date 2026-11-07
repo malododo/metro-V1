@@ -234,6 +234,7 @@ AlarmCfg gAlarms[MAX_ALARMS];                    // réveils, enregistrés dans 
 int gAlarmCount = 0;
 int gRingIdx = 0;                                // réveil en train de sonner
 bool gForceFull = false;                         // prochain affichage en rafraîchissement complet
+RTC_DATA_ATTR bool gDarkDrawn = false;           // fond noir à l'écran en ce moment
 String lastSignature = "";
 uint32_t updateCount = 0;
 
@@ -882,6 +883,12 @@ void updateOnce(bool full) {
 
   bool f = full || gForceFull;
   gForceFull = false;
+  // passage du fond blanc au fond noir (ou l'inverse) : rafraîchissement complet, sinon l'encre garde des traces
+  bool dk = gHaveDoc && ((gLastDoc["dark"] | false) || (gMode == MODE_TRANSPORT && gRoomDark));
+  if (dk != gDarkDrawn) {
+    f = true;
+    gDarkDrawn = dk;
+  }
   if (showPicture(f)) return;  // photo de la semaine ou dessin : à la place de l'écran habituel
   if (gMode == MODE_CLOCK) {  // nouvelles infos (réveil, météo…) : redessiné seulement si quelque chose a changé
     showClock(f);
