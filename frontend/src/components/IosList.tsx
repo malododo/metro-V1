@@ -6,6 +6,7 @@ import { Animated, Easing, Modal, Pressable, ScrollView, Text, useWindowDimensio
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Toggle } from "@/src/components/ui";
+import { t } from "@/src/i18n";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
 
 // Fond de page gris et cartes blanches (inversé en sombre), comme Réglages
@@ -36,7 +37,7 @@ export function Group({ title, footer, children, testID }: { title?: string; foo
   const items = React.Children.toArray(children).filter(Boolean);
   return (
     <View style={s.group} testID={testID}>
-      {title ? <Text style={s.groupTitle}>{title}</Text> : null}
+      {title ? <Text style={s.groupTitle}>{t(title)}</Text> : null}
       <View style={[s.card, { backgroundColor: g.card }]}>
         {items.map((child, i) => (
           <View key={i}>
@@ -45,7 +46,7 @@ export function Group({ title, footer, children, testID }: { title?: string; foo
           </View>
         ))}
       </View>
-      {footer ? <Text style={s.footer}>{footer}</Text> : null}
+      {footer ? <Text style={s.footer}>{t(footer)}</Text> : null}
     </View>
   );
 }
@@ -91,17 +92,17 @@ export function Row({
       {icon ? <Icon name={icon} tint={tint} /> : null}
       <View style={{ flex: 1, gap: 2, paddingVertical: sub ? 10 : 0 }}>
         <Text style={[s.label, danger && { color: colors.error }]} numberOfLines={1}>
-          {label}
+          {t(label)}
         </Text>
         {sub ? (
           <Text style={s.sub} numberOfLines={2}>
-            {sub}
+            {t(sub)}
           </Text>
         ) : null}
       </View>
       {value ? (
         <Text style={s.value} numberOfLines={1}>
-          {value}
+          {t(value)}
         </Text>
       ) : null}
       {badge ? (
@@ -254,11 +255,11 @@ export function PopMenu<T extends string | number>({
                 <View style={{ width: 22 }}>{o.value === value ? <Lucide name="check" size={17} color={colors.onSurface} /> : null}</View>
                 <View style={{ flex: 1 }}>
                   <Text style={s.menuLabel} numberOfLines={1}>
-                    {o.label}
+                    {t(o.label)}
                   </Text>
                   {o.sub ? (
                     <Text style={s.menuSub} numberOfLines={1}>
-                      {o.sub}
+                      {t(o.sub)}
                     </Text>
                   ) : null}
                 </View>
@@ -304,11 +305,11 @@ export function SubPage({ title, back = "Réglages", children, testID, right }: 
         <Pressable testID="subpage-back" onPress={() => (router.canGoBack() ? router.back() : router.replace("/dashboard"))} style={s.back} hitSlop={10}>
           <Lucide name="chevron-left" size={24} color={colors.brandPrimary} />
           <Text style={s.backText} numberOfLines={1}>
-            {back}
+            {t(back)}
           </Text>
         </Pressable>
         <Animated.Text style={[s.navTitle, { opacity: small }]} numberOfLines={1} pointerEvents="none">
-          {title}
+          {t(title)}
         </Animated.Text>
         {right ? <View style={s.navRight}>{right}</View> : null}
         <Animated.View style={[s.navLine, { opacity: small }]} />
@@ -319,7 +320,7 @@ export function SubPage({ title, back = "Réglages", children, testID, right }: 
         scrollEventThrottle={16}
         onScroll={Animated.event([{ nativeEvent: { contentOffset: { y } } }], { useNativeDriver: true })}
       >
-        <Animated.Text style={[s.title, { opacity: fade, transform: [{ scale: grow }], transformOrigin: "left center" } as any]}>{title}</Animated.Text>
+        <Animated.Text style={[s.title, { opacity: fade, transform: [{ scale: grow }], transformOrigin: "left center" } as any]}>{t(title)}</Animated.Text>
         {children}
       </Animated.ScrollView>
     </View>

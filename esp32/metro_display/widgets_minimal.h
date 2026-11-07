@@ -112,7 +112,8 @@ String joinTimes(JsonArray a, const char* sep) {
 int badgeWidth(int r, const char* code, const char* mode) {
   u8g2.setFont(r > 20 ? F_B18 : F_B14);
   int bw = 2 * r;
-  if (String(mode ? mode : "metro") == "bus" && u8g2.getUTF8Width(code) + 22 > bw) bw = u8g2.getUTF8Width(code) + 22;
+  String m = mode ? mode : "metro";
+  if (m == "bus" || m == "tram") bw = u8g2.getUTF8Width(code) + (r > 20 ? 24 : 18) > bw ? u8g2.getUTF8Width(code) + (r > 20 ? 24 : 18) : bw + r / 2;
   return bw;
 }
 
@@ -121,8 +122,14 @@ int badge(int x, int cy, int r, const char* code, const char* mode = "metro") {
   u8g2.setFont(r > 20 ? F_B18 : F_B14);
   int tw = u8g2.getUTF8Width(code);
   int bw = badgeWidth(r, code, mode);
+  if (m == "tram") {  // tramway : le numéro entre deux barres, comme sur les plans d'Île-de-France
+    display.fillRect(x, cy - r, bw, 4, INK);
+    display.fillRect(x, cy + r - 4, bw, 4, INK);
+    u8g2.drawUTF8(x + bw / 2 - tw / 2, cy + (r > 20 ? 9 : 7), code);
+    return bw;
+  }
   if (m == "metro") display.fillCircle(x + r, cy, r, INK);
-  else display.fillRoundRect(x, cy - r, bw, 2 * r, m == "rer" ? 7 : r / 2 + 2, INK);
+  else display.fillRoundRect(x, cy - r, bw, 2 * r, m == "rer" ? 7 : 4, INK);  // RER : carré arrondi ; bus : rectangle
   u8g2.setForegroundColor(PAPER);
   u8g2.setBackgroundColor(INK);
   u8g2.drawUTF8(x + bw / 2 - tw / 2, cy + (r > 20 ? 9 : 7), code);
@@ -134,7 +141,7 @@ int badge(int x, int cy, int r, const char* code, const char* mode = "metro") {
 // Mot affiché dans « Prochain … » selon le mode de la ligne
 const char* modeWord(const char* mode) {
   String m = mode ? mode : "metro";
-  return m == "rer" ? "RER" : (m == "bus" ? "bus" : "métro");
+  return m == "rer" ? "RER" : (m == "bus" ? "bus" : (m == "tram" ? "tram" : "métro"));
 }
 
 // Flèche « → » de 22 px (en-tête de station), y = ligne de base du texte
@@ -284,9 +291,10 @@ void drawTransitTwo(JsonArray entries, int x, int y, int w, int h) {
 // ---------------------------------------------------------------- 3 transports : trois rangées
 // À gauche la pastille, la station et « Partir dans … » ; à droite les minutes, seules.
 void drawTransitRows(JsonArray entries, int x, int y, int w, int h) {
-  int rows = entries.size() < 3 ? entries.size() : 3;
+  int rows = entries.size() < 4 ? entries.size() : 4;
   int rh = h / rows;
   if (rh > 130) rh = 130;
+  bool tight = rows >= 4;  // quatre rangées : minutes un cran plus petites
   int top = y + (h - rh * rows) / 2;
   int r = 22, colW = 2 * r;  // la colonne de texte démarre au même endroit sur toutes les rangées
   for (int i = 0; i < rows; i++) {
@@ -302,11 +310,11 @@ void drawTransitRows(JsonArray entries, int x, int y, int w, int h) {
     int tx = x + colW + 18, tw = w - RIGHT_W - colW - 18;
     line(tx, cy - 3, tw, String((const char*)(e["station"] | "")), F_B24);
     String cap = !ok ? String("Aucun départ") : (!e["leave"].isNull() ? leaveText(e["leave"]) : String(""));
-    if (cap.length()) line(tx, cy + 29, tw, cap, F_R18);
+    if (cap.length()) line(tx, cy + (tight ? 24 : 29), tw, cap, tight ? F_R14 : F_R18);
     String num = ok ? String((int)e["minutes"]) : String("-");
     int wMin = ok ? textWidth("min", F_B18) + 8 : 0;
-    int base = cy + 22;
-    text(x + w - wMin, base, num.c_str(), u8g2_font_logisoso58_tf, true);
+    int base = cy + (tight ? 16 : 22);
+    text(x + w - wMin, base, num.c_str(), tight ? u8g2_font_logisoso42_tf : u8g2_font_logisoso58_tf, true);
     if (ok) text(x + w, base, "min", F_B18, true);
   }
 }
@@ -551,6 +559,25 @@ void glyph(char g, int x, int y, uint16_t INK = ::INK, uint16_t PAPER = ::PAPER)
     case 'm':  // lune (ciel)
       display.fillCircle(x + 8, y + 8, 7, INK);
       display.fillCircle(x + 11, y + 6, 6, PAPER);
+      break;
+    case 'q':  // guillemets (pensée du jour)
+      display.fillCircle(x + 4, y + 6, 3, INK);
+      display.fillCircle(x + 12, y + 6, 3, INK);
+      display.fillTriangle(x + 1, y + 7, x + 7, y + 7, x + 2, y + 14, INK);
+      display.fillTriangle(x + 9, y + 7, x + 15, y + 7, x + 10, y + 14, INK);
+      break;
+    case 'w':  // vent (qualité de l'air)
+      display.fillRect(x, y + 4, 11, 2, INK);
+      display.fillRect(x, y + 8, 15, 2, INK);
+      display.fillRect(x, y + 12, 9, 2, INK);
+      display.fillCircle(x + 12, y + 3, 2, INK);
+      break;
+    case 't':  // case cochée (à faire)
+      display.drawRect(x, y + 1, 15, 15, INK);
+      display.drawRect(x + 1, y + 2, 13, 13, INK);
+      display.drawLine(x + 3, y + 8, x + 6, y + 12, INK);
+      display.drawLine(x + 6, y + 12, x + 12, y + 4, INK);
+      display.drawLine(x + 4, y + 8, x + 7, y + 12, INK);
       break;
     case 'v':  // vélo
       display.drawCircle(x + 3, y + 11, 3, INK);
@@ -994,6 +1021,75 @@ void drawCountdownW(JsonObject d, Fmt f, int x, int y, int w, int h) {
   }
 }
 
+// ---------------------------------------------------------------- Cases « liste » préparées par le serveur
+// Pensée du jour, qualité de l'air, jours fériés et vacances, choses à faire : un en-tête, puis un paragraphe,
+// ou une valeur en mots (« Bon ») avec son détail, puis des lignes (gauche · droite, case à cocher pour « À faire »).
+void checkBox(int x, int base, bool done) {
+  display.drawRect(x, base - 15, 16, 16, INK);
+  if (done) {
+    display.drawLine(x + 3, base - 7, x + 6, base - 3, INK);
+    display.drawLine(x + 6, base - 3, x + 13, base - 12, INK);
+    display.drawLine(x + 4, base - 7, x + 7, base - 3, INK);
+  }
+}
+void drawListW(JsonObject d, Fmt f, int x, int y, int w, int h) {
+  if (f == F_STRIP) { line(x, stripBase(y, h), w, String((const char*)(d["strip"] | "")), F_B24); return; }
+  bool tall = h >= TALL_H, narrow = w < 300;
+  const char* gs = d["g"] | "c";
+  int top = cardHead(x, y, w, h, gs[0], String((const char*)(d["label"] | "")), narrow ? String("") : String((const char*)(d["right"] | "")));
+  String para = d["para"] | "", hero = d["hero"] | "", heroSub = d["heroSub"] | "";
+  JsonArray rows = d["rows"];
+  if (!para.length() && !hero.length() && rows.size() == 0) { cardEmpty(x, y, w, h, top, d["empty"] | "Rien pour le moment"); return; }
+  if (para.length()) {  // un texte qui court sur plusieurs lignes
+    const uint8_t* font = narrow ? F_R14 : (tall ? F_B24 : F_B18);
+    int lh = narrow ? 22 : (tall ? 36 : 27), first = tall ? top + (narrow ? 30 : 38) : y + 50;
+    int maxLines = (y + h - first) / lh + 1;
+    // un mot plus large que la case (case étroite) : coupé avec un trait d'union
+    String fit = "", word = "";
+    for (size_t i = 0; i <= para.length(); i++) {
+      char ch = i < para.length() ? para[i] : ' ';
+      if (ch != ' ') { word += ch; continue; }
+      while (word.length() > 5 && textWidth(word.c_str(), font) > w) {
+        size_t k = word.length() - 3;  // au moins 3 lettres passent à la ligne
+        while (k > 2 && textWidth((word.substring(0, k) + "-").c_str(), font) > w) k--;
+        while (k > 2 && (word[k] & 0xC0) == 0x80) k--;  // pas au milieu d'une lettre accentuée
+        fit += word.substring(0, k) + "- ";
+        word = word.substring(k);
+      }
+      fit += word + " ";
+      word = "";
+    }
+    fit.trim();
+    drawWrapped(x, first, w, lh, maxLines < 1 ? 1 : maxLines, fit, font);
+    return;
+  }
+  int b;
+  if (hero.length()) {
+    if (!tall) {
+      line(x, y + 50, w, hero, F_B24);
+      if (heroSub.length()) line(x, y + 74, w, heroSub, F_R14);
+      return;
+    }
+    line(x, top + 40, w, hero, F_B24);
+    b = top + 40;
+    if (heroSub.length()) { line(x, top + 68, w, heroSub, narrow ? F_R14 : F_R18); b = top + 68; }
+    b += rowStep() + 6;
+  } else b = tall ? top + rowStep() + 4 : y + 50;
+  const uint8_t* fr = narrow || !tall ? F_R14 : F_R18;
+  for (JsonObject r : rows) {
+    if (b > y + h) break;
+    int lx = x;
+    if (!r["c"].isNull()) { checkBox(x, b, (int)r["c"] == 1); lx += 26; }
+    String rt = r["r"] | "";
+    int rw = rt.length() ? textWidth(rt.c_str(), fr) : 0;
+    if (rw > (w - (lx - x)) / 2) rw = (w - (lx - x)) / 2;
+    line(lx, b, w - (lx - x) - (rw ? rw + 12 : 0), String((const char*)(r["l"] | "")), (int)(r["c"] | 0) == 1 ? F_R14 : (tall ? F_B18 : F_B14));
+    if (rw) line(x + w - rw, b, rw, rt, fr, true);
+    if ((int)(r["c"] | 0) == 1) display.fillRect(lx, b - 6, textWidth((const char*)(r["l"] | ""), F_R14) < w - (lx - x) ? textWidth((const char*)(r["l"] | ""), F_R14) : w - (lx - x), 1, INK);
+    b += tall ? rowStep() : 24;
+  }
+}
+
 // Texte centré sur cx, sans sortir de [x0, x1]
 void centerIn(int cx, int base, const String& s, const uint8_t* font, int x0, int x1) {
   int tw = textWidth(s.c_str(), font);
@@ -1147,6 +1243,7 @@ void drawWidgetIn(JsonObject wd, bool footer) {
   else if (type == "countdown") drawCountdownW(d, f, x, y, w, h);
   else if (type == "month") drawMonthW(d, f, x, y, w, h);
   else if (type == "sky") drawSkyW(d, f, x, y, w, h);
+  else if (type == "quote" || type == "air" || type == "holiday" || type == "todo") drawListW(d, f, x, y, w, h);
   else {  // anciens widgets (station, départ, suivants) : une ligne claire
     String s = type == "station" ? String((const char*)(d["station"] | ""))
              : type == "leave" ? leaveText(d["minutes"]) : "Puis " + joinTimes(d["times"], "  ·  ");
@@ -1263,8 +1360,23 @@ String boardTemp(JsonDocument& d) {
   return String("");
 }
 
-// Tableau des départs (gares suisses, métro de Tokyo) : une rangée par ligne, séparées d'un filet ;
-// la destination en grand, la station et « partir dans » dessous, les minutes à droite, l'heure de passage tout à droite.
+// Tableau des départs (gares suisses, métro de Tokyo) : 1 à 4 transports, la mise en page suit le nombre.
+// 1 : tout l'écran (minutes en très grand, passages suivants dessous) ; 2 : deux grandes rangées ;
+// 3 ou 4 : une rangée par ligne, la destination en grand, les minutes puis l'heure à droite.
+String destOf(JsonObject e) {
+  return e["direction"].isNull() ? String((const char*)(e["station"] | "")) : String((const char*)(e["direction"] | ""));
+}
+String subOf(JsonObject e, bool ok) {
+  String sub = String((const char*)(e["station"] | ""));
+  if (ok && !e["leave"].isNull()) sub += String("  ·  ") + leaveText(e["leave"]);
+  return sub;
+}
+String thenOf(JsonObject e, int n) {
+  JsonArray f = e["following"];
+  String s = "";
+  for (int i = 0; i < (int)f.size() && i < n; i++) { if (i) s += "  ·  "; s += f[i].as<const char*>(); }
+  return s.length() ? String("Puis ") + s : s;
+}
 void drawBoard(JsonDocument& d) {
   JsonArray es = boardEntries(d);
   int n = es.size() < 4 ? es.size() : 4;
@@ -1274,8 +1386,48 @@ void drawBoard(JsonDocument& d) {
   text(W - PX, PY + 22, head.c_str(), F_B18, true);
   display.fillRect(PX, PY + 36, W - 2 * PX, 3, INK);
   if (!n) { line(PX, PY + 110, W - 2 * PX, "Aucun transport choisi", F_R18); return; }
-  int top = PY + 39, rh = (H - PY - top) / (n < 3 ? 3 : n);
-  if (rh > 120) rh = 120;
+  int top = PY + 39, avail = H - PY - top;
+  if (n == 1) {  // un seul transport : il prend tout l'écran
+    JsonObject e = es[0];
+    bool ok = entryOkE(e);
+    int bw = badge(PX, top + 50, 26, e["line"]["code"] | "?", e["line"]["mode"] | "metro") + 18;
+    line(PX + bw, top + 60, W - 2 * PX - bw, destOf(e), F_B24);
+    line(PX, top + 104, W - 2 * PX, subOf(e, ok), F_R18);
+    display.fillRect(PX, top + 124, W - 2 * PX, 1, INK);
+    String num = ok ? String((int)e["minutes"]) : String("-");
+    text(PX, top + 262, num.c_str(), u8g2_font_logisoso92_tn);
+    if (ok) text(PX + textWidth(num.c_str(), u8g2_font_logisoso92_tn) + 10, top + 262, "min", F_B24);
+    if (ok && !e["time"].isNull()) {
+      text(W - PX, top + 196, "Départ", F_R18, true);
+      text(W - PX, top + 262, e["time"] | "", u8g2_font_logisoso58_tf, true);
+    }
+    String then = thenOf(e, 3);
+    if (then.length()) line(PX, top + 330, W - 2 * PX, then, F_R24);
+    return;
+  }
+  if (n == 2) {  // deux grandes rangées
+    int rh = avail / 2;
+    for (int i = 0; i < 2; i++) {
+      JsonObject e = es[i];
+      bool ok = entryOkE(e);
+      int y = top + i * rh;
+      const int RIGHT = 230;
+      int bw = badge(PX, y + 44, 22, e["line"]["code"] | "?", e["line"]["mode"] | "metro") + 16;
+      int tw = W - 2 * PX - bw - RIGHT;
+      line(PX + bw, y + 53, tw, destOf(e), F_B24);
+      line(PX, y + 92, W - 2 * PX - RIGHT, subOf(e, ok), F_R18);
+      String then = thenOf(e, 3);
+      if (then.length()) line(PX, y + 132, W - 2 * PX - RIGHT, then, F_R18);
+      String num = ok ? String((int)e["minutes"]) : String("-");
+      int unitW = ok ? textWidth("min", F_B24) + 8 : 0;
+      text(W - PX - unitW, y + 100, num.c_str(), u8g2_font_logisoso58_tf, true);
+      if (ok) text(W - PX, y + 100, "min", F_B24, true);
+      if (ok && !e["time"].isNull()) text(W - PX, y + 136, (String("à ") + (const char*)(e["time"] | "")).c_str(), F_R18, true);
+      if (i == 0) display.fillRect(PX, y + rh - 1, W - 2 * PX, 1, INK);
+    }
+    return;
+  }
+  int rh = avail / n;
   for (int i = 0; i < n; i++) {
     JsonObject e = es[i];
     int y = top + i * rh, cy = y + rh / 2;
@@ -1283,11 +1435,8 @@ void drawBoard(JsonDocument& d) {
     int bw = badge(PX, cy - 14, 20, e["line"]["code"] | "?", e["line"]["mode"] | "metro") + 16;
     const int TIME_W = 92, MIN_W = 150;
     int tw = W - 2 * PX - bw - TIME_W - MIN_W;
-    String dest = e["direction"].isNull() ? String((const char*)(e["station"] | "")) : String((const char*)(e["direction"] | ""));
-    line(PX + bw, cy - 4, tw, dest, F_B24);
-    String sub = String((const char*)(e["station"] | ""));
-    if (ok && !e["leave"].isNull()) sub += String("  ·  ") + leaveText(e["leave"]);
-    line(PX + bw, cy + 24, tw, sub, F_R14);
+    line(PX + bw, cy - 4, tw, destOf(e), F_B24);
+    line(PX + bw, cy + 24, tw, subOf(e, ok), F_R14);
     String num = ok ? String((int)e["minutes"]) : String("-");
     int unitW = ok ? textWidth("min", F_B18) + 6 : 0;
     text(W - PX - TIME_W - unitW - 6, cy + 18, num.c_str(), u8g2_font_logisoso42_tf, true);
@@ -1297,34 +1446,89 @@ void drawBoard(JsonDocument& d) {
   }
 }
 
-// Matrice de points (métro de Londres) : fond noir, chasse fixe, « 1  Nation      5 min » puis l'heure au centre.
+// Matrice de points (métro de Londres) : chasse fixe, « M1  Nation      5 min » puis l'heure au centre.
+// 1 à 4 transports ; fond noir (comme à Londres) ou blanc.
 void drawLondon(JsonDocument& d) {
-  setColors(true);
+  bool dark = !(d["london_light"] | false);
+  setColors(dark);
   display.fillScreen(PAPER);
   JsonArray es = boardEntries(d);
-  int n = es.size() < 3 ? es.size() : 3;
+  int n = es.size() < 4 ? es.size() : 4;
   const uint8_t* f = u8g2_font_inb24_mf;
-  int lh = 64, top = 118 - (n < 3 ? 0 : 20);
+  int lh = n >= 4 ? 62 : 64;
+  int top = n <= 2 ? 130 : (n == 3 ? 98 : 84);
   if (!n) line(PX, top, W - 2 * PX, "Aucun transport choisi", f);
   for (int i = 0; i < n; i++) {
     JsonObject e = es[i];
     bool ok = entryOkE(e);
     int y = top + i * lh;
-    // « M1 », « RER A », « Bus 69 » puis la destination, les minutes à droite
+    // « M1 », « RER A », « Bus 69 », « T3a » puis la destination, les minutes à droite
     String mode = String((const char*)(e["line"]["mode"] | "metro"));
     String code = String((const char*)(e["line"]["code"] | ""));
-    String tag = mode == "rer" ? "RER " + code : (mode == "bus" ? "Bus " + code : "M" + code);
+    String tag = mode == "rer" ? "RER " + code : (mode == "bus" ? "Bus " + code : (mode == "tram" ? code : "M" + code));
     tag += "  ";
     text(PX, y, tag.c_str(), f);
     int nx = PX + textWidth(tag.c_str(), f);
-    String dest = e["direction"].isNull() ? String((const char*)(e["station"] | "")) : String((const char*)(e["direction"] | ""));
     String right = ok ? (int(e["minutes"]) == 0 ? String("À quai") : String((int)e["minutes"]) + " min") : String("--");
     int rw = textWidth(right.c_str(), f);
-    line(nx, y, W - 2 * PX - (nx - PX) - rw - 24, dest, f);
+    line(nx, y, W - 2 * PX - (nx - PX) - rw - 24, destOf(e), f);
     text(W - PX, y, right.c_str(), f, true);
   }
   String clk = boardClock(d);
   if (clk.length()) centerText(W / 2, H - 70, clk, u8g2_font_inb42_mn);
+}
+
+// Gare : le tableau des départs d'une grande gare (TGV, TER, Intercités…), comme sur les quais.
+// Heure, train, destination, voie, état (« à l'heure », « +10 », « Supprimé »).
+void drawGare(JsonDocument& d) {
+  JsonObject g = d["gare"];
+  bool dk = INK == GxEPD_WHITE;  // fond noir choisi : l'en-tête s'inverse aussi
+  display.fillRect(0, 0, W, 66, INK);
+  setColors(!dk);
+  text(PX, 44, "Départs", F_B24);
+  int hx = PX + textWidth("Départs", F_B24) + 16;
+  String clk = boardClock(d);
+  int cw = clk.length() ? textWidth(clk.c_str(), F_B24) : 0;
+  const int CLK_R = W - PX - 56;  // la batterie se dessine dans le coin
+  line(hx, 43, CLK_R - hx - cw - 20, String((const char*)(g["name"] | "Choisissez une gare")), F_R18);
+  if (clk.length()) text(CLK_R, 44, clk.c_str(), F_B24, true);
+  setColors(dk);
+  JsonArray rows = g["rows"];
+  if (rows.isNull() || rows.size() == 0) {
+    line(PX, 160, W - 2 * PX, g.isNull() ? String("Choisissez une gare dans l'appli (Transport › Style)") : String("Aucun départ pour le moment"), F_R18);
+    return;
+  }
+  const int X_TRAIN = PX + 96, X_DEST = PX + 236, X_VOIE = W - PX - 190, H_ROW = 45;
+  text(PX, 92, "Heure", F_R14);
+  text(X_TRAIN, 92, "Train", F_R14);
+  text(X_DEST, 92, "Destination", F_R14);
+  text(X_VOIE, 92, "Voie", F_R14);
+  int n = rows.size() < 8 ? rows.size() : 8;
+  for (int i = 0; i < n; i++) {
+    JsonObject r = rows[i];
+    int y = 104 + i * H_ROW, base = y + 34;
+    bool cancelled = r["cancelled"] | false;
+    text(PX, base, r["time"] | "", F_B24);
+    line(X_TRAIN, base - 10, X_DEST - X_TRAIN - 10, String((const char*)(r["type"] | "")), F_B14);
+    line(X_TRAIN, base + 8, X_DEST - X_TRAIN - 10, String((const char*)(r["number"] | "")), F_R14);
+    line(X_DEST, base, X_VOIE - X_DEST - 14, String((const char*)(r["dest"] | "")), F_B24);
+    String voie = String((const char*)(r["platform"] | ""));
+    if (voie.length()) {
+      int vw = textWidth(voie.c_str(), F_B18) + 16;
+      display.drawRoundRect(X_VOIE, y + 10, vw < 40 ? 40 : vw, 32, 5, INK);
+      centerText(X_VOIE + (vw < 40 ? 40 : vw) / 2, base - 1, voie, F_B18);
+    }
+    int delay = r["delay"] | 0;
+    String st = cancelled ? String("Supprimé") : (delay > 0 ? String("+") + delay + " min" : String("à l'heure"));
+    if (cancelled || delay > 0) {
+      int sw = textWidth(st.c_str(), F_B14) + 14;
+      display.fillRoundRect(W - PX - sw, y + 12, sw, 26, 13, INK);
+      setColors(!dk);
+      text(W - PX - 7, base - 4, st.c_str(), F_B14, true);
+      setColors(dk);
+    } else text(W - PX, base - 4, st.c_str(), F_R14, true);
+    if (i < n - 1) display.fillRect(PX, y + H_ROW, W - 2 * PX, 1, INK);
+  }
 }
 
 // Mode nuit doux : grande heure + météo de demain

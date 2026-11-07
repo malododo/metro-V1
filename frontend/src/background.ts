@@ -9,6 +9,7 @@ import { syncAgenda } from "@/src/agenda";
 import { alertLabels, api, DashboardView, Device, ensureDeviceId } from "@/src/api";
 import { scheduleBirthdays } from "@/src/birthdays";
 import { loadNotifPrefs, notifyNow } from "@/src/notify";
+import { syncPhoneAlarm } from "@/src/phoneAlarm";
 import { queryClient } from "@/src/query-client";
 import { storage } from "@/src/utils/storage";
 import { refreshWidget } from "@/src/widget";
@@ -112,6 +113,7 @@ export function syncAll(view?: DashboardView | null) {
       if (!v && recent?.state.data && Date.now() - recent.state.dataUpdatedAt < 120000) v = recent.state.data as DashboardView;
       if (!v && dev) v = await api<DashboardView>(`/dashboard/${id}?profile=${dev.active_profile ?? "home"}`).catch(() => null);
       await syncAgenda().catch(() => undefined);
+      if (await syncPhoneAlarm(dev).catch(() => false)) queryClient.invalidateQueries({ queryKey: ["device"] });
       if (dev) await scheduleBirthdays(dev.birthdays ?? []).catch(() => undefined);
       await morningTraffic(dev, v).catch(() => undefined);
       await eveningTraffic(v).catch(() => undefined);

@@ -208,7 +208,7 @@ RTC_DATA_ATTR bool     gSunValid = false;        // lever / coucher du soleil, p
 RTC_DATA_ATTR char     gSunRise[6] = "", gSunSet[6] = "";
 RTC_DATA_ATTR int8_t   gMoon = -1;
 RTC_DATA_ATTR uint8_t  gFont = FONT_HELV;        // police de l'écran
-RTC_DATA_ATTR uint8_t  gBoard = 0;               // style de l'écran Transport : 0 épuré, 1 tableau, 2 Londres
+RTC_DATA_ATTR uint8_t  gBoard = 0;               // style de l'écran Transport : 0 épuré, 1 tableau, 2 Londres, 3 gare
 RTC_DATA_ATTR uint8_t  gBatStyle = 0;            // forme de la batterie : 0 barres, 1 jauge, 2 chiffres, 3 anneau
 RTC_DATA_ATTR bool     gBatPercent = false;      // « 58 % » à côté de l'icône
 RTC_DATA_ATTR uint8_t  gTone = 0;                // sonnerie (TONE_… dans logic.h)
@@ -225,6 +225,8 @@ RTC_DATA_ATTR bool     gRoomDark = false;
 RTC_DATA_ATTR uint8_t  gPicKind = 0;             // image à montrer : 0 aucune, 1 photo de la semaine, 2 dessin du téléphone
 RTC_DATA_ATTR long     gPicVer = 0;              // version de l'image (pour ne la télécharger qu'une fois)
 RTC_DATA_ATTR char     gPicPath[56] = "";
+RTC_DATA_ATTR long     gSndVer = 0;              // son de réveil envoyé du téléphone (/snd.bin)
+RTC_DATA_ATTR char     gSndPath[64] = "";
 JsonDocument gLastDoc;                           // dernière réponse du serveur : les minutes sont recalculées dessus
 bool gHaveDoc = false;
 String gUpdatePath = "";                         // mise à jour du programme demandée (chemin sur le serveur)
@@ -326,8 +328,9 @@ void drawDisplay(JsonDocument& d) {
     else if (!d["night"].isNull()) drawNight(d["night"]);                                              // mode nuit doux
     else text(M, H - M, "Quai d'heure · en veille", F_R14);                                     // heures calmes
   } else if (d["widgets"].size() > 0) {
-    if (gBoard == 1 && !(d["custom_layout"] | false)) drawBoard(d);        // tableau des départs
-    else if (gBoard == 2 && !(d["custom_layout"] | false)) drawLondon(d);  // matrice londonienne (fond noir)
+    if (gBoard == 3) drawGare(d);                                           // grande gare : trains au départ
+    else if (gBoard == 1 && !(d["custom_layout"] | false)) drawBoard(d);   // tableau des départs
+    else if (gBoard == 2 && !(d["custom_layout"] | false)) drawLondon(d);  // matrice londonienne (fond noir ou blanc)
     else drawWidgets(d);
   } else {
     drawMessage("Quai d'heure", "Rien à afficher : activez au moins une information dans l'app.");
@@ -511,7 +514,7 @@ void applyServerState(JsonDocument& d) {
     strlcpy(gPicPath, pic["path"] | "", sizeof(gPicPath));
   }
   const char* ts = d["transport_style"] | "epure";
-  gBoard = ts[0] == 't' ? 1 : (ts[0] == 'l' ? 2 : 0);
+  gBoard = ts[0] == 't' ? 1 : (ts[0] == 'l' ? 2 : (ts[0] == 'g' ? 3 : 0));
   const char* bs = d["battery"]["style"] | "barres";
   gBatStyle = bs[0] == 'j' ? 1 : (bs[0] == 'c' ? 2 : (bs[0] == 'a' ? 3 : 0));
   gBatPercent = d["battery"]["percent"] | false;
@@ -525,6 +528,8 @@ void applyServerState(JsonDocument& d) {
       prefs.putUChar("tone", gTone);
       prefs.putUChar("vol", gVolume);
     }
+    gSndVer = snd["file_v"] | 0L;
+    strlcpy(gSndPath, snd["file"] | "", sizeof(gSndPath));
     gButtonBeep = snd["button_beep"] | false;
     gChime = snd["hourly_chime"] | false;
     gChimeStart = hhmmToMin(snd["chime_start"] | "08:00");
@@ -610,7 +615,7 @@ void showMessage(const char* title, const char* sub, bool full) {
 // (sinon l'écran serait redessiné à chaque requête même quand rien n'a changé)
 String transportSignature(JsonDocument& d) {
   String sig, part;
-  const char* keys[] = {"state", "screen_on", "paused", "night", "widgets", "alert_banner", "dark", "transport_style", "screen"};
+  const char* keys[] = {"state", "screen_on", "paused", "night", "widgets", "alert_banner", "dark", "transport_style", "screen", "gare", "london_light"};
   for (const char* k : keys) {
     part = "";
     serializeJson(d[k], part);
@@ -681,6 +686,45 @@ bool loadPicture() {
   return gPicBuf != nullptr;
 }
 #else
+bool soundCached() {
+  return gSndPath[0] && LittleFS.begin(true) && LittleFS.exists("/snd.bin") && prefs.getLong("sndv", 0) == gSndVer;
+}
+// Son de réveil (au plus 12 s, 96 000 octets) : téléchargé une fois par version
+bool downloadSound() {
+  if (soundCached()) return true;
+  if (!gSndPath[0] || !LittleFS.begin(true)) return false;
+  WiFiClientSecure client;
+  client.setInsecure();
+  HTTPClient http;
+  if (!http.begin(client, API_BASE + gSndPath)) return false;
+  http.setTimeout(15000);
+  bool ok = false;
+  int len = 0;
+  if (http.GET() == 200 && (len = http.getSize()) > 0 && len <= 96000) {
+    File f = LittleFS.open("/snd.tmp", "w");
+    WiFiClient* st = http.getStreamPtr();
+    uint8_t buf[512];
+    int got = 0;
+    uint32_t t0 = millis();
+    while (f && got < len && millis() - t0 < 30000) {
+      size_t n = st->available();
+      if (!n) { if (!http.connected()) break; delay(2); continue; }
+      int r = st->readBytes(buf, n < sizeof(buf) ? n : sizeof(buf));
+      if (r <= 0) break;
+      f.write(buf, r);
+      got += r;
+    }
+    if (f) f.close();
+    ok = got == len;
+    if (ok) {
+      LittleFS.remove("/snd.bin");
+      LittleFS.rename("/snd.tmp", "/snd.bin");
+      prefs.putLong("sndv", gSndVer);
+    }
+  }
+  http.end();
+  return ok;
+}
 bool pictureCached() {
   return LittleFS.begin(true) && LittleFS.exists("/pic.bin") && prefs.getLong("picv", 0) == gPicVer && prefs.getUChar("pick", 0) == gPicKind;
 }
@@ -826,6 +870,7 @@ void updateOnce(bool full) {
       applyServerState(gLastDoc);
       saveLastDoc();
       if (gPicKind) downloadPicture();         // nouvelle photo ou nouveau dessin : une seule fois par version
+      if (gSndPath[0]) downloadSound();        // son de réveil envoyé du téléphone : une fois par version
       if (gUpdatePath.length()) runUpdate();  // mise à jour demandée dans l'appli
     } else if (!stale) {
       gHaveDoc = false;

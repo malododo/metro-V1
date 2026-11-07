@@ -4,6 +4,8 @@
 // API « classique » d'expo-calendar : depuis le SDK 55, la racine « expo-calendar » expose une nouvelle API à classes,
 // et ces fonctions n'y marchent plus (elles échouent au lancement). Elles restent dans « expo-calendar/legacy ».
 import * as Calendar from "expo-calendar/legacy";
+
+import { eventColors } from "@/modules/app-icon";
 import { Platform } from "react-native";
 
 import { AgendaEvent, api, ensureDeviceId } from "@/src/api";
@@ -11,7 +13,7 @@ import { loadNotifPrefs, NotifPrefs, Planned, replaceScheduled } from "@/src/not
 import { storage } from "@/src/utils/storage";
 
 export type PhoneCalendar = { id: string; title: string; color: string; source: string };
-export type PhoneEvent = { id: string; title: string; start: number; end: number; allDay: boolean; calendarId: string; location?: string };
+export type PhoneEvent = { id: string; title: string; start: number; end: number; allDay: boolean; calendarId: string; location?: string; color?: string };
 
 const HOUR = 3600 * 1000;
 
@@ -69,6 +71,18 @@ export async function phoneCalendars(): Promise<PhoneCalendar[]> {
   }
 }
 
+// Comptes retirés de l'appli (leurs agendas ne s'affichent plus nulle part) ; « Ajouter un compte » les remet
+export async function hiddenAccounts(): Promise<string[]> {
+  try {
+    return JSON.parse(String((await storage.getItem("agenda_hidden_accounts", "[]")) || "[]"));
+  } catch {
+    return [];
+  }
+}
+export async function setHiddenAccounts(list: string[]) {
+  await storage.setItem("agenda_hidden_accounts", JSON.stringify(list));
+}
+
 // Calendriers choisis (null : tous)
 export async function chosenCalendars(): Promise<string[] | null> {
   try {
@@ -93,7 +107,8 @@ function localDay(d: string | Date) {
 export async function upcomingEvents(days = 7): Promise<PhoneEvent[]> {
   if (!(await agendaLinked())) return [];
   try {
-    const all = await phoneCalendars();
+    const hidden = await hiddenAccounts();
+    const all = (await phoneCalendars()).filter((c) => !hidden.includes(c.source));
     const chosen = await chosenCalendars();
     const ids = all.map((c) => c.id).filter((id) => !chosen || chosen.includes(id));
     if (!ids.length) return [];
@@ -108,6 +123,9 @@ export async function upcomingEvents(days = 7): Promise<PhoneEvent[]> {
       if (end < now) continue; // déjà terminé
       out.push({ id: String(e.id), title: (e.title || "Sans titre").trim(), start, end, allDay, calendarId: String(e.calendarId), location: e.location || undefined });
     }
+    // la couleur de chaque événement (choisie dans Google Agenda), sinon celle de son agenda
+    const cols = eventColors(out.map((e) => e.id));
+    for (const e of out) e.color = cols[e.id] || all.find((c) => c.id === e.calendarId)?.color;
     return out.sort((a, b) => a.start - b.start || Number(b.allDay) - Number(a.allDay));
   } catch {
     return [];

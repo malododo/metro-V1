@@ -6,6 +6,7 @@ import { ActivityIndicator, Animated, Pressable, StyleProp, Text, View, ViewStyl
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import type { Line } from "@/src/api";
+import { t } from "@/src/i18n";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
 
 // Bouton qui s'enfonce un peu sous le doigt et revient avec un léger rebond (comme sur iPhone)
@@ -64,7 +65,7 @@ export function PrimaryButton({
   const { colors } = useTheme();
   return (
     <PressableScale testID={testID} onPress={onPress} disabled={disabled || loading} style={[s.primary, (disabled || loading) && { opacity: 0.4 }]}>
-      {loading ? <ActivityIndicator color={colors.onBrandPrimary} /> : <Text style={s.primaryLabel}>{label}</Text>}
+      {loading ? <ActivityIndicator color={colors.onBrandPrimary} /> : <Text style={s.primaryLabel}>{t(label)}</Text>}
     </PressableScale>
   );
 }
@@ -77,12 +78,14 @@ export function LineBadge({ line, mono, dim, testID }: { line: Line; mono?: bool
       testID={testID}
       style={[
         s.badge,
-        // pastille ronde (métro), carré arrondi (RER), rectangle arrondi plus large (bus)
-        line.mode === "rer" ? { borderRadius: 6 } : line.mode === "bus" ? { borderRadius: 8, paddingHorizontal: 8 } : null,
-        { backgroundColor: mono ? colors.einkInk : line.color, opacity: dim ? 0.3 : 1 },
+        // pastille ronde (métro), carré arrondi (RER), rectangle (bus), numéro entre deux barres (tram)
+        line.mode === "rer" ? { borderRadius: 6 } : line.mode === "bus" ? { borderRadius: 3, paddingHorizontal: 9, minWidth: 40 } : null,
+        line.mode === "tram"
+          ? { borderRadius: 0, paddingHorizontal: 6, backgroundColor: "transparent", borderTopWidth: 3, borderBottomWidth: 3, borderColor: mono ? colors.einkInk : line.color, opacity: dim ? 0.3 : 1 }
+          : { backgroundColor: mono ? colors.einkInk : line.color, opacity: dim ? 0.3 : 1 },
       ]}
     >
-      <Text style={[s.badgeText, { color: mono ? colors.einkBg : line.text_color }]} numberOfLines={1}>
+      <Text style={[s.badgeText, { color: line.mode === "tram" ? (mono ? colors.einkInk : colors.onSurface) : mono ? colors.einkBg : line.text_color }]} numberOfLines={1}>
         {line.code}
       </Text>
     </View>
@@ -173,7 +176,7 @@ export function Segmented<T extends string>({
         return (
           <Pressable key={o.value} testID={`${testID}-${o.value}`} onPress={() => onChange(o.value)} style={s.segment} accessibilityRole="button" accessibilityState={{ selected: active }}>
             <Text style={[s.segmentLabel, active && s.segmentLabelActive]} numberOfLines={1}>
-              {o.label}
+              {t(o.label)}
             </Text>
           </Pressable>
         );

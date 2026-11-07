@@ -1,0 +1,204 @@
+// Langues de l'appli : français (d'origine), anglais, italien, allemand, chinois.
+// Le texte français sert de clé : t("Réglages") → « Settings ». Une phrase sans traduction reste en français.
+// Les composants communs (listes, boutons, fenêtres, bulles d'aide) traduisent leurs textes tout seuls.
+// L'écran de l'objet reste en français (ses polices n'ont que l'alphabet latin).
+import { useSyncExternalStore } from "react";
+
+import { storage } from "@/src/utils/storage";
+
+export type Lang = "fr" | "en" | "it" | "de" | "zh";
+export type LangPref = "auto" | Lang;
+export const LANG_LABEL: Record<LangPref, string> = { auto: "Automatique", fr: "Français", en: "English", it: "Italiano", de: "Deutsch", zh: "中文" };
+
+// [anglais, italien, allemand, chinois]
+const D: Record<string, [string, string, string, string]> = {
+  "Réglages": ["Settings", "Impostazioni", "Einstellungen", "设置"],
+  "Accueil": ["Home", "Home", "Start", "首页"],
+  "Écran": ["Screen", "Schermo", "Bildschirm", "屏幕"],
+  "Appli": ["App", "App", "App", "应用"],
+  "Transport": ["Transit", "Trasporti", "Verkehr", "交通"],
+  "Horloge": ["Clock", "Orologio", "Uhr", "时钟"],
+  "Aujourd’hui": ["Today", "Oggi", "Heute", "今天"],
+  "À venir": ["Coming up", "In arrivo", "Demnächst", "即将到来"],
+  "À l’écran": ["On screen", "Sullo schermo", "Angezeigt", "显示中"],
+  "Tous les réglages de l’écran": ["All screen settings", "Tutte le impostazioni dello schermo", "Alle Bildschirmeinstellungen", "所有屏幕设置"],
+  "Affichage, réveils, son, photo, batterie…": ["Display, alarms, sound, photo, battery…", "Display, sveglie, suono, foto, batteria…", "Anzeige, Wecker, Ton, Foto, Akku…", "显示、闹钟、声音、照片、电池…"],
+  "Rien de prévu aujourd’hui": ["Nothing planned today", "Niente in programma oggi", "Heute nichts geplant", "今天没有安排"],
+  "Relier mon agenda": ["Connect my calendar", "Collega il mio calendario", "Meinen Kalender verbinden", "连接我的日历"],
+  "Compte": ["Account", "Account", "Konto", "账户"],
+  "Apparence": ["Appearance", "Aspetto", "Darstellung", "外观"],
+  "Notifications": ["Notifications", "Notifiche", "Mitteilungen", "通知"],
+  "Mes écrans": ["My screens", "I miei schermi", "Meine Bildschirme", "我的屏幕"],
+  "Horaires": ["Timetables", "Orari", "Fahrpläne", "时刻表"],
+  "Réglages de l’écran": ["Screen settings", "Impostazioni schermo", "Bildschirmeinstellungen", "屏幕设置"],
+  "À propos": ["About", "Informazioni", "Über", "关于"],
+  "Langue": ["Language", "Lingua", "Sprache", "语言"],
+  "Automatique": ["Automatic", "Automatica", "Automatisch", "自动"],
+  "Thème": ["Theme", "Tema", "Design", "主题"],
+  "Couleur de l’appli": ["App color", "Colore dell’app", "App-Farbe", "应用颜色"],
+  "Police de l’appli": ["App font", "Carattere dell’app", "App-Schrift", "应用字体"],
+  "Icône de l’appli": ["App icon", "Icona dell’app", "App-Symbol", "应用图标"],
+  "Selon l’heure": ["By time of day", "In base all’ora", "Nach Uhrzeit", "按时间"],
+  "Affichage": ["Display", "Visualizzazione", "Anzeige", "显示"],
+  "Photo de la semaine": ["Photo of the week", "Foto della settimana", "Foto der Woche", "本周照片"],
+  "Veille": ["Sleep", "Riposo", "Ruhezustand", "休眠"],
+  "Trajets": ["Journeys", "Tragitti", "Wege", "行程"],
+  "Agenda": ["Calendar", "Agenda", "Kalender", "日历"],
+  "Anniversaires": ["Birthdays", "Compleanni", "Geburtstage", "生日"],
+  "Messages": ["Messages", "Messaggi", "Nachrichten", "消息"],
+  "Dessin": ["Drawing", "Disegno", "Zeichnung", "绘画"],
+  "Musique": ["Music", "Musica", "Musik", "音乐"],
+  "Réveils": ["Alarms", "Sveglie", "Wecker", "闹钟"],
+  "Son": ["Sound", "Suono", "Ton", "声音"],
+  "Batterie": ["Battery", "Batteria", "Akku", "电池"],
+  "Famille et partage": ["Family & sharing", "Famiglia e condivisione", "Familie & Teilen", "家人与共享"],
+  "Code PIN": ["PIN code", "Codice PIN", "PIN-Code", "PIN 码"],
+  "Au quotidien": ["Every day", "Ogni giorno", "Im Alltag", "日常"],
+  "Réveil et son": ["Alarm & sound", "Sveglia e suono", "Wecker & Ton", "闹钟与声音"],
+  "L’objet": ["The device", "Il dispositivo", "Das Gerät", "设备"],
+  "Sur l’écran": ["On the screen", "Sullo schermo", "Auf dem Bildschirm", "屏幕上"],
+  "Style": ["Style", "Stile", "Stil", "样式"],
+  "Fond noir": ["Black background", "Sfondo nero", "Schwarzer Hintergrund", "黑色背景"],
+  "Fond blanc": ["White background", "Sfondo bianco", "Weißer Hintergrund", "白色背景"],
+  "Gare": ["Station", "Stazione", "Bahnhof", "火车站"],
+  "Choisir une gare": ["Choose a station", "Scegli una stazione", "Bahnhof wählen", "选择车站"],
+  "Mes lieux": ["My places", "I miei luoghi", "Meine Orte", "我的地点"],
+  "Mes transports": ["My lines", "Le mie linee", "Meine Linien", "我的线路"],
+  "Domicile": ["Home", "Casa", "Zuhause", "家"],
+  "Travail": ["Work", "Lavoro", "Arbeit", "工作"],
+  "Modifier": ["Edit", "Modifica", "Ändern", "修改"],
+  "Ajouter": ["Add", "Aggiungi", "Hinzufügen", "添加"],
+  "Pas encore renseigné": ["Not set yet", "Non ancora impostato", "Noch nicht festgelegt", "尚未设置"],
+  "+ Ajouter une ligne": ["+ Add a line", "+ Aggiungi una linea", "+ Linie hinzufügen", "+ 添加线路"],
+  "Informations": ["Information", "Informazioni", "Informationen", "信息"],
+  "Temps de marche": ["Walking time", "Tempo a piedi", "Gehzeit", "步行时间"],
+  "Passages suivants": ["Next departures", "Prossime partenze", "Nächste Abfahrten", "后续班次"],
+  "Pluie annoncée": ["Rain forecast", "Pioggia prevista", "Regen angesagt", "降雨预报"],
+  "Heure et météo en bas": ["Time & weather at the bottom", "Ora e meteo in basso", "Uhrzeit & Wetter unten", "底部显示时间和天气"],
+  "À côté": ["Beside", "Accanto", "Daneben", "旁边"],
+  "Annuler": ["Cancel", "Annulla", "Abbrechen", "取消"],
+  "OK": ["OK", "OK", "OK", "好"],
+  "Enregistrer": ["Save", "Salva", "Speichern", "保存"],
+  "Supprimer": ["Delete", "Elimina", "Löschen", "删除"],
+  "Retirer": ["Remove", "Rimuovi", "Entfernen", "移除"],
+  "Fermer": ["Close", "Chiudi", "Schließen", "关闭"],
+  "Envoyer": ["Send", "Invia", "Senden", "发送"],
+  "Commencer": ["Get started", "Inizia", "Los geht’s", "开始"],
+  "Passer": ["Skip", "Salta", "Überspringen", "跳过"],
+  "Suivant": ["Next", "Avanti", "Weiter", "下一步"],
+  "C’est parti": ["Let’s go", "Andiamo", "Los geht’s", "开始吧"],
+  "Oui": ["Yes", "Sì", "Ja", "是"],
+  "Non": ["No", "No", "Nein", "否"],
+  "Activé": ["On", "Attivo", "An", "已开启"],
+  "Aucun": ["None", "Nessuno", "Keiner", "无"],
+  "Créer un compte": ["Create account", "Crea account", "Konto erstellen", "创建账户"],
+  "Se connecter": ["Sign in", "Accedi", "Anmelden", "登录"],
+  "Se déconnecter": ["Sign out", "Esci", "Abmelden", "退出登录"],
+  "Mot de passe oublié ?": ["Forgot password?", "Password dimenticata?", "Passwort vergessen?", "忘记密码？"],
+  "Créer mon compte": ["Create my account", "Crea il mio account", "Mein Konto erstellen", "创建我的账户"],
+  "Me connecter": ["Sign me in", "Accedi", "Anmelden", "登录"],
+  "Recevoir un code": ["Get a code", "Ricevi un codice", "Code erhalten", "获取验证码"],
+  "Changer le mot de passe": ["Change password", "Cambia password", "Passwort ändern", "修改密码"],
+  "Déconnecter les autres appareils": ["Sign out other devices", "Disconnetti gli altri dispositivi", "Andere Geräte abmelden", "退出其他设备"],
+  "Supprimer le compte": ["Delete account", "Elimina account", "Konto löschen", "删除账户"],
+  "Confirmez votre e-mail": ["Confirm your e-mail", "Conferma la tua e-mail", "E-Mail bestätigen", "确认您的邮箱"],
+  "Confirmer": ["Confirm", "Conferma", "Bestätigen", "确认"],
+  "Renvoyer un code": ["Resend a code", "Invia di nuovo il codice", "Code erneut senden", "重新发送验证码"],
+  "Profil": ["Profile", "Profilo", "Profil", "个人资料"],
+  "Couleur": ["Color", "Colore", "Farbe", "颜色"],
+  "Partagés avec moi": ["Shared with me", "Condivisi con me", "Mit mir geteilt", "与我共享"],
+  "Crédits": ["Credits", "Riconoscimenti", "Mitwirkende", "致谢"],
+  "Nouveautés": ["What’s new", "Novità", "Neuigkeiten", "新功能"],
+  "Revoir la présentation": ["Watch the intro again", "Rivedi la presentazione", "Einführung ansehen", "重新查看介绍"],
+  "Comptes": ["Accounts", "Account", "Konten", "账户"],
+  "Ajouter un compte": ["Add an account", "Aggiungi un account", "Konto hinzufügen", "添加账户"],
+  "Agendas affichés": ["Shown calendars", "Calendari mostrati", "Angezeigte Kalender", "显示的日历"],
+  "Votre son": ["Your sound", "Il tuo suono", "Dein Ton", "您的声音"],
+  "Ajouter un son du téléphone": ["Add a sound from the phone", "Aggiungi un suono dal telefono", "Ton vom Telefon hinzufügen", "从手机添加声音"],
+  "Réveil du téléphone": ["Phone alarm", "Sveglia del telefono", "Telefonwecker", "手机闹钟"],
+  "Suivre le réveil du téléphone": ["Follow the phone alarm", "Segui la sveglia del telefono", "Telefonwecker folgen", "跟随手机闹钟"],
+  "Créer aussi sur le téléphone": ["Also create on the phone", "Crea anche sul telefono", "Auch auf dem Telefon anlegen", "同时在手机上创建"],
+  "Information": ["Information", "Informazione", "Information", "信息"],
+  "Trafic perturbé": ["Disrupted service", "Traffico perturbato", "Störung", "运营受阻"],
+  "Trafic très perturbé": ["Severe disruption", "Traffico molto perturbato", "Schwere Störung", "严重受阻"],
+  "Trafic interrompu": ["No service", "Traffico interrotto", "Verkehr unterbrochen", "运营中断"],
+  "Sur mesure": ["Custom", "Personalizzato", "Individuell", "自定义"],
+  "Modèles": ["Templates", "Modelli", "Vorlagen", "模板"],
+  "Disposition": ["Layout", "Disposizione", "Anordnung", "布局"],
+  "Faites glisser une case pour la déplacer ; tirez sa poignée pour l’agrandir.": ["Drag a tile to move it; pull its handle to resize it.", "Trascina un riquadro per spostarlo; tira la maniglia per ingrandirlo.", "Kachel ziehen zum Verschieben, am Griff ziehen zum Vergrößern.", "拖动方块即可移动，拖动手柄即可调整大小。"],
+  "En haut, ce qu’affiche votre écran au mur, à l’identique. Transport et Horloge règlent l’écran ; la roue crantée règle l’appli (compte, apparence, alertes).": ["At the top, exactly what your wall screen shows. Transit and Clock set up the screen; the gear sets up the app (account, appearance, alerts).", "In alto, esattamente ciò che mostra lo schermo a parete. Trasporti e Orologio regolano lo schermo; l’ingranaggio regola l’app (account, aspetto, avvisi).", "Oben genau das, was Ihr Wandbildschirm zeigt. Verkehr und Uhr stellen den Bildschirm ein; das Zahnrad die App (Konto, Darstellung, Hinweise).", "上方完整显示墙上屏幕的内容。“交通”和“时钟”用于设置屏幕；齿轮用于设置应用（账户、外观、提醒）。"],
+  "Commencez par vos lieux : votre domicile (et votre travail), puis ajoutez les lignes que vous prenez. Touchez un lieu pour le changer.": ["Start with your places: home (and work), then add the lines you take. Tap a place to change it.", "Inizia dai tuoi luoghi: casa (e lavoro), poi aggiungi le linee che prendi. Tocca un luogo per cambiarlo.", "Beginnen Sie mit Ihren Orten: Zuhause (und Arbeit), dann fügen Sie Ihre Linien hinzu. Tippen Sie auf einen Ort, um ihn zu ändern.", "先设置地点：家（和公司），再添加常坐的线路。点按地点即可修改。"],
+  // présentation
+  "Bienvenue sur Quai d’heure": ["Welcome to Quai d’heure", "Benvenuto su Quai d’heure", "Willkommen bei Quai d’heure", "欢迎使用 Quai d’heure"],
+  "Un écran au mur qui vous montre l’essentiel d’un coup d’œil, et une appli pour tout régler.": ["A wall screen that shows what matters at a glance, and an app to set everything up.", "Uno schermo a parete che mostra l’essenziale a colpo d’occhio, e un’app per regolare tutto.", "Ein Wandbildschirm, der das Wichtigste auf einen Blick zeigt, und eine App für alle Einstellungen.", "一块挂在墙上的屏幕，一眼看到重要信息；一个应用负责所有设置。"],
+  "L’objet : voir, sans rien toucher": ["The device: see, without touching", "Il dispositivo: guardare, senza toccare", "Das Gerät: sehen, ohne zu berühren", "设备：一看即知，无需触碰"],
+  "L’appli : régler, être prévenu, partager": ["The app: set up, get alerts, share", "L’app: regolare, essere avvisati, condividere", "Die App: einstellen, informiert werden, teilen", "应用：设置、提醒、共享"],
+  "L’objet, au mur": ["The device, on the wall", "Il dispositivo, a parete", "Das Gerät, an der Wand", "墙上的设备"],
+  "Il se met à jour tout seul. Un regard avant de sortir suffit.": ["It updates by itself. One glance before leaving is enough.", "Si aggiorna da solo. Basta uno sguardo prima di uscire.", "Es aktualisiert sich selbst. Ein Blick vor dem Losgehen genügt.", "它会自动更新。出门前看一眼就够了。"],
+  "Vos prochains passages, en minutes": ["Your next departures, in minutes", "Le prossime partenze, in minuti", "Ihre nächsten Abfahrten, in Minuten", "下一班车，按分钟显示"],
+  "L’heure, la météo, votre journée": ["Time, weather, your day", "Ora, meteo, la tua giornata", "Uhrzeit, Wetter, Ihr Tag", "时间、天气、您的一天"],
+  "Le réveil, même sans Wi‑Fi": ["The alarm, even without Wi‑Fi", "La sveglia, anche senza Wi‑Fi", "Der Wecker, auch ohne WLAN", "闹钟，即使没有 Wi‑Fi"],
+  "L’appli, dans la poche": ["The app, in your pocket", "L’app, in tasca", "Die App, in der Tasche", "口袋里的应用"],
+  "Tout ce qui demande un téléphone : le détail, les rappels, les réglages.": ["Everything that needs a phone: details, reminders, settings.", "Tutto ciò che richiede un telefono: dettagli, promemoria, impostazioni.", "Alles, was ein Telefon braucht: Details, Erinnerungen, Einstellungen.", "需要手机完成的一切：详情、提醒、设置。"],
+  "Les perturbations en entier": ["Full disruption details", "Le perturbazioni per intero", "Störungen im Detail", "完整的运营异常信息"],
+  "Agenda, anniversaires, rappels": ["Calendar, birthdays, reminders", "Agenda, compleanni, promemoria", "Kalender, Geburtstage, Erinnerungen", "日历、生日、提醒"],
+  "Partager l’écran avec vos proches": ["Share the screen with your family", "Condividi lo schermo con i tuoi cari", "Den Bildschirm mit Ihren Liebsten teilen", "与家人共享屏幕"],
+  "Vos lieux et vos départs": ["Your places and departures", "I tuoi luoghi e partenze", "Ihre Orte und Abfahrten", "您的地点和出发"],
+  "Votre adresse, puis votre ligne et votre direction : trois étapes, et c’est prêt.": ["Your address, then your line and direction: three steps and you’re done.", "Il tuo indirizzo, poi linea e direzione: tre passi ed è pronto.", "Ihre Adresse, dann Linie und Richtung: drei Schritte, fertig.", "填写地址，再选线路和方向：三步完成。"],
+  "Domicile et travail, à changer quand vous voulez": ["Home and work, change them anytime", "Casa e lavoro, da cambiare quando vuoi", "Zuhause und Arbeit, jederzeit änderbar", "家和公司，随时可改"],
+  "Jusqu’à 8 métros, RER, trams ou bus": ["Up to 8 metro, train, tram or bus lines", "Fino a 8 linee di metro, treno, tram o bus", "Bis zu 8 U-Bahn-, S-Bahn-, Tram- oder Buslinien", "最多 8 条地铁、快线、电车或公交线路"],
+  "Le temps de marche est calculé pour vous": ["Walking time is worked out for you", "Il tempo a piedi è calcolato per te", "Die Gehzeit wird für Sie berechnet", "步行时间自动计算"],
+  "Faites-le vôtre": ["Make it yours", "Rendilo tuo", "Machen Sie es zu Ihrem", "打造专属于您的屏幕"],
+  "Des styles d’afficheurs, des cases à glisser, des polices, une photo, un dessin, votre musique.": ["Board styles, tiles to drag, fonts, a photo, a drawing, your music.", "Stili di tabellone, riquadri da trascinare, caratteri, una foto, un disegno, la tua musica.", "Anzeigestile, verschiebbare Kacheln, Schriften, ein Foto, eine Zeichnung, Ihre Musik.", "多种显示样式、可拖动的方块、字体、照片、绘画、您的音乐。"],
+  "Glissez et agrandissez les cases": ["Drag and resize tiles", "Trascina e ingrandisci i riquadri", "Kacheln ziehen und vergrößern", "拖动并调整方块大小"],
+  "Polices et en-têtes au choix": ["Fonts and headers of your choice", "Caratteri e intestazioni a scelta", "Schriften und Überschriften nach Wahl", "自选字体与标题样式"],
+  "Le morceau en cours, un instant": ["The song playing, for a moment", "Il brano in ascolto, per un attimo", "Der laufende Titel, kurz eingeblendet", "正在播放的歌曲，短暂显示"],
+};
+const IDX: Record<Exclude<Lang, "fr">, number> = { en: 0, it: 1, de: 2, zh: 3 };
+
+function deviceLang(): Lang {
+  try {
+    const loc = Intl.DateTimeFormat().resolvedOptions().locale.toLowerCase();
+    for (const l of ["en", "it", "de", "zh"] as Lang[]) if (loc.startsWith(l)) return l;
+  } catch {}
+  return "fr";
+}
+
+let pref: LangPref = "auto";
+let lang: Lang = "fr";
+let ver = 0;
+const subs = new Set<() => void>();
+export function getLang() {
+  return lang;
+}
+export function getLangPref() {
+  return pref;
+}
+export function setLangPref(p: LangPref) {
+  pref = p;
+  lang = p === "auto" ? deviceLang() : p;
+  ver++;
+  subs.forEach((f) => f());
+  storage.setItem("lang_pref", p).catch(() => undefined);
+}
+export async function loadLang() {
+  const p = String((await storage.getItem("lang_pref", "auto")) || "auto") as LangPref;
+  pref = p in LANG_LABEL ? p : "auto";
+  lang = pref === "auto" ? deviceLang() : pref;
+  ver++;
+}
+export function useLang() {
+  useSyncExternalStore(
+    (f) => (subs.add(f), () => subs.delete(f)),
+    () => ver,
+    () => ver,
+  );
+  return lang;
+}
+
+// Traduction d'un texte français (les autres valeurs passent telles quelles)
+export function t<T>(s: T): T {
+  if (lang === "fr" || typeof s !== "string") return s;
+  const row = D[s];
+  return (row ? row[IDX[lang]] : s) as T;
+}

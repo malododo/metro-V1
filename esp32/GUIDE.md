@@ -182,6 +182,35 @@ le cadran à aiguilles se place au centre de l'écran.
 - **Taille du texte** (Affichage) : « Grande » donne à chaque texte la taille au-dessus (les grands chiffres ne
   changent pas). L'écran à encre n'a pas de rétroéclairage : il n'y a pas de luminosité à régler.
 
+- **Version 3.0 — styles de l'écran Transport** : *Tableau des départs* et *Londres* de 1 à 4 transports (un seul : il
+  prend tout l'écran avec les passages suivants ; deux : deux grandes rangées ; quatre : rangées serrées). *Londres* existe
+  sur fond noir ou blanc. Nouveau style **Gare** : les 8 prochains trains d'une grande gare (heure, train, destination, voie,
+  retard, « Supprimé »).
+- **Réseaux** : Île-de-France (métro, RER, **tous les trams et bus**), **Nancy** (Stan), **Nice** (Lignes d'Azur),
+  **Lausanne** (tl) et toute la Suisse. Le réseau se choisit tout seul d'après l'adresse. Pastilles : rond (métro), carré
+  arrondi (RER), **rectangle (bus)**, numéro entre deux barres (tram).
+- **Cases « Sur mesure »** : on les fait glisser et on les agrandit directement sur l'aperçu. Nouvelles cases : *Pensée du
+  jour*, *Qualité de l'air* (indice européen et pollens), *Fériés et vacances* (zone A, B ou C), *À faire* (liste cochable).
+- **Réveil** : un son du téléphone (MP3, WAV, FLAC, OGG ; 12 s au plus) peut servir de sonnerie, et l'objet peut suivre le
+  prochain réveil de l'appli Horloge du téléphone.
+- **Dessin** : en plein écran (le téléphone en paysage) et avec du texte qu'on place du doigt.
+
+### Clés à ajouter dans Render (facultatives)
+
+| Variable | À quoi elle sert | Où l'obtenir |
+|---|---|---|
+| `RESEND_API_KEY` (+ `MAIL_FROM`) | E-mails du compte : code de confirmation, mot de passe oublié, alerte de connexion | resend.com, offre gratuite (100 e-mails/jour) ; `MAIL_FROM` = « Quai d'heure <bonjour@votre-domaine> » une fois le domaine vérifié |
+| `SNCF_API_KEY` | Style **Gare** en France (trains en temps réel) ; sans elle, horaires de démonstration | numerique.sncf.com › API SNCF, gratuite |
+| `NAVITIA_API_KEY` | Horaires de **Nancy** et **Nice** ; sans elle, arrêts de démonstration | navitia.io, offre gratuite |
+| `KEEP_AWAKE` | `0` pour couper le réveil automatique du serveur (voir ci-dessous) | — |
+
+La Suisse (Lausanne, gares suisses), la qualité de l'air et les vacances scolaires n'ont besoin d'aucune clé.
+
+**Serveur toujours éveillé** : sur l'offre gratuite, Render endort le serveur après 15 min sans visite (≈ 50 s pour repartir).
+Le serveur se rend désormais visite lui-même toutes les 10 min (adresse publique `RENDER_EXTERNAL_URL`, donnée par Render) :
+une seule instance gratuite tient dans les 750 h offertes par mois. Si Render le refuse un jour, l'offre « Starter »
+(≈ 7 $/mois) supprime la mise en veille.
+
 ## 4. Vélib'
 
 Les disponibilités viennent de l'open data Vélib' Métropole (format GBFS, sans clé). L'adresse utilisée par le serveur est
@@ -204,7 +233,27 @@ Le pourcentage est estimé depuis la tension de la batterie (courbe Li-Po approc
 Sans Wi-Fi pendant plusieurs jours, l'heure interne peut dériver de quelques minutes par nuit en veille profonde.
 Avec le Wi-Fi, elle est recalée à chaque synchronisation.
 
-## 6. Ce qui a été vérifié
+## 6. Option : haut-parleur et chargeur à induction (étude)
+
+**Haut-parleur (pour les sons du téléphone)**. Le buzzer passif joue les sons envoyés (8 000 échantillons/s par modulation
+de largeur d'impulsion) mais le rendu reste grêle. Pour un vrai son : un petit ampli I2S **MAX98357A** (≈ 4 €) et un
+haut-parleur 4 Ω 3 W de 28–40 mm (≈ 3 €), branchés sur BCLK, LRC, DIN (3 broches libres de l'ESP32) et 5 V. Le programme
+devra alors envoyer le son par I2S plutôt que par PWM (quelques dizaines de lignes, non faites tant que le montage n'existe pas).
+
+**Chargeur à induction sur le dessus**. Faisable, avec trois précautions :
+
+| Point | Choix conseillé |
+|---|---|
+| Module | **Émetteur Qi 15 W** en carte nue (≈ 10–15 €, bobine de 45–50 mm) |
+| Alimentation | **Séparée**, USB-C PD 20 W ou 9 V/2 A : ni l'ESP32 ni sa batterie ne peuvent fournir 15 W |
+| Chaleur | Bobine à au moins 15 mm de l'écran e-ink (il n'aime pas dépasser 40 °C), plaque d'alu ou fentes d'aération |
+| Épaisseur | +8 à 10 mm de boîtier ; dessus plat de 2–3 mm de plastique (pas de métal au-dessus de la bobine) |
+| Interférences | Écart d'au moins 5 cm entre la bobine et l'antenne Wi-Fi de l'ESP32, câble d'alimentation torsadé |
+
+Coût total : ≈ 25–30 € (module, chargeur secteur, câble). Le plus simple : un seul câble USB-C qui entre dans l'objet, un
+petit séparateur qui alimente d'un côté le chargeur Qi, de l'autre le chargeur de batterie de l'ESP32.
+
+## 7. Ce qui a été vérifié
 
 Le programme a été compilé et exécuté **sur un ordinateur** avec des bibliothèques simulées et de vraies réponses du serveur :
 le mode Transport à 1, 2 et 3 transports, les cadrans et leurs options, le fond noir, la batterie, le bouton (1, 2, 3 appuis,

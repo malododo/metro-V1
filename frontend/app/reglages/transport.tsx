@@ -1,26 +1,34 @@
 // Réglages › Transport : combien de transports sur l'écran (ou sa disposition sur mesure), lesquels, et les infos affichées.
+import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
-import { Text, View } from "react-native";
+import { useState } from "react";
+import { Text, TextInput, View } from "react-native";
 
 import { iosAlert } from "@/src/components/Dialog";
-import { BoardStyle, PACE_LABEL, SCREEN_PRESETS, Widget } from "@/src/api";
+import { api, BoardStyle, PACE_LABEL, SCREEN_PRESETS, Widget } from "@/src/api";
+import { Sheet } from "@/src/components/Sheet";
 import { EinkPreview } from "@/src/components/EinkPreview";
-import { AfterTransition, Group, MenuOption, MenuRow, SubPage, TINT, ToggleRow } from "@/src/components/IosList";
+import { AfterTransition, Group, MenuOption, MenuRow, Row, SubPage, TINT, ToggleRow } from "@/src/components/IosList";
 import { NearbyLines } from "@/src/components/NearbyLines";
 import { StopsCard } from "@/src/components/StopsCard";
-import { fonts, makeStyles } from "@/src/theme";
+import { Tip } from "@/src/components/Tip";
+import { PrimaryButton } from "@/src/components/ui";
+import { startDraft } from "@/src/draft";
+import { fonts, makeStyles, useTheme } from "@/src/theme";
 import { useMetro } from "@/src/useMetro";
 
 const COUNTS = [
   { n: 1, label: "Un transport", sub: "Très grandes minutes, « Partez dans… »" },
   { n: 2, label: "Deux transports", sub: "Côte à côte" },
   { n: 3, label: "Trois transports", sub: "L’un sous l’autre" },
+  { n: 4, label: "Quatre transports", sub: "Quatre rangées serrées" },
 ];
 // Styles inspirés des afficheurs d'autres réseaux (écran Transport par défaut)
 const STYLES: MenuOption<BoardStyle>[] = [
   { value: "epure", label: "Paris épuré", sub: "Grandes minutes, le style de base" },
   { value: "tableau", label: "Tableau des départs", sub: "Lignes, destinations, minutes en colonne" },
-  { value: "londres", label: "Londres", sub: "Matrice lumineuse sur fond noir" },
+  { value: "londres", label: "Londres", sub: "Matrice lumineuse, fond noir ou blanc" },
+  { value: "gare", label: "Gare", sub: "Les trains au départ d’une grande gare" },
 ];
 
 export default function TransportSettings() {
@@ -30,6 +38,16 @@ export default function TransportSettings() {
   const p = m.profile;
   const t = p?.toggles;
   const walkMin = p ? Math.max(1, p.walk_auto + p.walk_adjust) : 0;
+  const { colors } = useTheme();
+  const style = m.device?.transport_style ?? "epure";
+  const [gareSheet, setGareSheet] = useState(false);
+  const [q, setQ] = useState("");
+  const gares = useQuery({
+    queryKey: ["gares", q.trim()],
+    enabled: gareSheet,
+    queryFn: () => api<{ gares: { id: string; name: string }[]; realtime: boolean }>(`/gares?q=${encodeURIComponent(q.trim())}`),
+    staleTime: 3600000,
+  });
 
   const apply = (n: number) => {
     m.patchProfile({ transport_count: n, widgets: null });
@@ -112,10 +130,42 @@ export default function TransportSettings() {
             label="Style"
             value={m.device?.transport_style ?? "epure"}
             options={STYLES}
-            onChange={(st) => m.patchDevice({ transport_style: st }, { transport_style: st })}
+            onChange={(st) => {
+              m.patchDevice({ transport_style: st }, { transport_style: st });
+              if (st === "gare" && !m.device?.gare) setGareSheet(true);
+            }}
           />
         ) : null}
+        {!m.custom && style === "londres" ? (
+          <ToggleRow icon="sun" tint={TINT.yellow} label="Fond blanc" value={!!m.device?.london_light} onChange={(x) => m.patchDevice({ london_light: x }, { london_light: x })} testID="toggle-london-light" />
+        ) : null}
+        {!m.custom && style === "gare" ? (
+          <Row testID="transport-gare" icon="train-front" tint={TINT.indigo} label="Gare" value={m.device?.gare?.name ?? "Choisir"} onPress={() => setGareSheet(true)} />
+        ) : null}
         <ToggleRow icon="moon" tint={TINT.indigo} label="Fond noir" value={!!m.device?.transport_dark} onChange={(x) => m.patchDevice({ transport_dark: x }, { transport_dark: x })} testID="toggle-transport-dark" />
+      </Group>
+
+      <Tip id="transport-lieux" icon="map-pin" text="Commencez par vos lieux : votre domicile (et votre travail), puis ajoutez les lignes que vous prenez. Touchez un lieu pour le changer." />
+      <Group title="Mes lieux" footer="Chaque lieu a son adresse, sa ligne principale et sa direction. L’écran passe tout seul de l’un à l’autre aux heures de trajet.">
+        {(["home", "work"] as const).map((k) => {
+          const pr = m.device?.profiles?.[k];
+          const set = !!pr?.station;
+          return (
+            <Row
+              key={k}
+              testID={`place-${k}`}
+              icon={k === "home" ? "house" : "briefcase"}
+              tint={k === "home" ? TINT.blue : TINT.orange}
+              label={k === "home" ? "Domicile" : "Travail"}
+              sub={set ? `${pr?.address?.label ?? pr?.station?.name} · ${pr?.line?.code ? `ligne ${pr.line.code}` : ""}${pr?.direction ? ` → ${pr.direction}` : ""}` : "Pas encore renseigné"}
+              value={set ? "Modifier" : "Ajouter"}
+              onPress={() => {
+                startDraft(k, pr);
+                router.push(`/setup/address?profile=${k}`);
+              }}
+            />
+          );
+        })}
       </Group>
 
       {p ? (
@@ -123,10 +173,43 @@ export default function TransportSettings() {
           <Text style={s.groupTitle}>Mes transports</Text>
           <StopsCard profile={p} transit={m.v?.transit} count={m.custom ? 3 : m.count} onPatch={m.patchProfile} onAdd={m.addExtra} onEditMain={m.editJourney} />
           <Text style={s.footer}>Les premiers de la liste s’affichent. « Modifier l’ordre » pour en changer.</Text>
+          <View style={{ marginTop: 12 }}>
+            <PrimaryButton testID="transport-add-big" label="+ Ajouter une ligne" onPress={m.addExtra} />
+          </View>
         </View>
       ) : null}
 
       {p ? <NearbyLines profile={p} onAdd={(x) => m.patchProfile({ extras: [...(p.extras ?? []), x] })} /> : null}
+
+      <Sheet visible={gareSheet} title="Choisir une gare" onClose={() => setGareSheet(false)} testID="gare-sheet">
+        <View style={{ gap: 12 }}>
+          <TextInput
+            testID="gare-search"
+            value={q}
+            onChangeText={setQ}
+            placeholder="Paris, Lyon, Lausanne…"
+            placeholderTextColor={colors.muted}
+            style={s.search}
+          />
+          <Group footer={gares.data && !gares.data.realtime ? "Horaires de démonstration pour les gares françaises tant que la clé SNCF n’est pas ajoutée au serveur (voir le guide). Suisse : horaires réels." : undefined}>
+            {(gares.data?.gares ?? []).map((g) => (
+              <Row
+                key={g.id}
+                testID={`gare-${g.id}`}
+                icon={g.id.startsWith("ch:") ? "mountain-snow" : "train-front"}
+                tint={TINT.indigo}
+                label={g.name}
+                chevron={false}
+                right={m.device?.gare?.id === g.id ? <Text style={{ color: colors.brandPrimary, fontFamily: fonts.semibold }}>✓</Text> : undefined}
+                onPress={() => {
+                  m.patchDevice({ gare: g, transport_style: "gare" }, { gare: g, transport_style: "gare" });
+                  setGareSheet(false);
+                }}
+              />
+            ))}
+          </Group>
+        </View>
+      </Sheet>
 
       <Group title="Informations">
         <ToggleRow icon="footprints" tint={TINT.green}
@@ -150,6 +233,7 @@ export default function TransportSettings() {
 }
 
 const useStyles = makeStyles((c) => ({
+  search: { height: 46, borderRadius: 12, paddingHorizontal: 14, backgroundColor: c.surfaceSecondary, fontFamily: fonts.regular, fontSize: 17, color: c.onSurface },
   groupTitle: { marginTop: 22, paddingHorizontal: 16, paddingBottom: 6, fontFamily: fonts.regular, fontSize: 13, color: c.muted, textTransform: "uppercase", letterSpacing: 0.3 },
   footer: { paddingHorizontal: 16, paddingTop: 6, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: c.muted },
 }));

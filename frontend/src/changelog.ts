@@ -3,6 +3,26 @@ export type Release = { version: string; date: string; title: string; items: str
 
 export const CHANGELOG: Release[] = [
   {
+    version: "3.0",
+    date: "7 novembre 2026",
+    title: "La grande mise à jour",
+    items: [
+      "Une vraie ouverture : la couleur choisie s’ouvre depuis le centre, puis l’accueil apparaît. Plus d’écran noir imposé.",
+      "Une présentation au premier lancement (et dans Réglages) : ce que fait l’objet, ce que fait l’appli, comment démarrer. Des bulles d’aide la première fois sur les pages importantes.",
+      "Vos lieux plus simples : Domicile et Travail en haut de la page Transport, un gros bouton pour ajouter une ligne.",
+      "Écran : Tableau des départs et Londres de 1 à 4 transports, Londres sur fond blanc, et un nouveau style « Gare » (trains au départ d’une grande gare).",
+      "Nouveaux réseaux : tous les trams et bus d’Île-de-France, Nancy, Nice, Lausanne. Pastille rectangulaire pour les bus, barres pour les trams.",
+      "Sur mesure : faites glisser les cases et agrandissez-les directement sur l’aperçu. Quatre nouvelles cases : pensée du jour, qualité de l’air, fériés et vacances, à faire.",
+      "Info trafic : touchez le bandeau pour lire le message en entier ; la couleur fonce avec la gravité (rose, rouge, rouge foncé, noir).",
+      "Agenda : retirez les comptes que vous ne voulez pas voir, ajoutez-en ; les couleurs de Google Agenda s’affichent.",
+      "Réveils : votre propre son (MP3, WAV…), et l’objet peut suivre le réveil du téléphone ou en créer un dans l’Horloge.",
+      "Widget « Compte à rebours » : les minutes avant votre métro défilent toutes seules jusqu’à zéro, puis passent au suivant.",
+      "Dessin en plein écran, avec du texte à placer du doigt. Langues : anglais, italien, allemand, chinois. Une 10e couleur : Moka.",
+      "Compte : code de confirmation par e-mail, mot de passe oublié, déconnexion des autres appareils. Le site présente le projet et montre vos passages.",
+      "Le serveur reste éveillé : plus d’attente de 50 secondes à l’ouverture.",
+    ],
+  },
+  {
     version: "1.9",
     date: "4 novembre 2026",
     title: "En écoute, et des cases plus belles",

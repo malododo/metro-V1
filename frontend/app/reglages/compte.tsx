@@ -6,7 +6,7 @@ import { useState } from "react";
 import { Text, TextInput, View } from "react-native";
 
 import { switchDevice, useDevice } from "@/src/api";
-import { changePassword, deleteAccount, login, logout, relinkThisPhone, renameAccount, signup, unlinkDevice, updateProfile, useAccount } from "@/src/account";
+import { changePassword, deleteAccount, login, logout, logoutOthers, relinkThisPhone, renameAccount, resendVerify, resetConfirm, resetRequest, signup, unlinkDevice, updateProfile, useAccount, verifyEmail } from "@/src/account";
 import { Avatar } from "@/src/components/Avatar";
 import { Wheel, WheelGroup } from "@/src/components/Wheel";
 import * as ImageManipulator from "expo-image-manipulator";
@@ -61,18 +61,31 @@ function SignIn() {
   const g = useGrouped();
   const { colors } = useTheme();
   const router = useRouter();
-  const [mode, setMode] = useState<"login" | "signup">("signup");
+  const [mode, setMode] = useState<"login" | "signup" | "reset">("signup");
+  const [code, setCode] = useState("");
+  const [sent, setSent] = useState(false);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [pw, setPw] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
-  const ok = /\S+@\S+\.\S+/.test(email) && pw.length >= (mode === "signup" ? 8 : 1) && (mode === "login" || name.trim().length > 0);
+  const mailOk = /\S+@\S+\.\S+/.test(email);
+  const ok =
+    mode === "reset"
+      ? mailOk && (!sent || (code.trim().length >= 6 && pw.length >= 8))
+      : mailOk && pw.length >= (mode === "signup" ? 8 : 1) && (mode === "login" || name.trim().length > 0);
   const go = async () => {
     setErr(null);
     setBusy(true);
     try {
-      if (mode === "signup") await signup(email.trim(), pw, name.trim());
+      if (mode === "reset" && !sent) {
+        const r = await resetRequest(email);
+        setSent(true);
+        setErr(r.mail_ready ? "Si un compte existe avec cette adresse, un code vient d’y être envoyé." : "L’envoi d’e-mails n’est pas encore activé sur le serveur (clé Resend à ajouter).");
+        return;
+      }
+      if (mode === "reset") await resetConfirm(email, code, pw);
+      else if (mode === "signup") await signup(email.trim(), pw, name.trim());
       else await login(email.trim(), pw);
       router.back();
     } catch (e) {
@@ -88,29 +101,105 @@ function SignIn() {
           <Lucide name="user-round" size={30} color={colors.onBrandPrimary} />
         </View>
         <Text style={s.heroTitle}>Votre compte Quai d’heure</Text>
-        <Text style={s.heroText}>Vos écrans vous suivent sur un nouveau téléphone, et vous pouvez les partager avec vos proches par e-mail.</Text>
+        <Text style={s.heroText}>Facultatif, mais bien pratique :</Text>
+        <View style={s.perks}>
+          {[
+            ["smartphone", "Vos écrans et réglages vous suivent sur un nouveau téléphone"],
+            ["users", "Partagez un écran avec vos proches, par e-mail"],
+            ["globe", "Vos prochains passages sur le site, depuis un ordinateur"],
+            ["cake", "Votre anniversaire et votre profil sur vos écrans"],
+          ].map(([icon, label]) => (
+            <View key={icon} style={s.perk}>
+              <Lucide name={icon as any} size={18} color={colors.brandPrimary} />
+              <Text style={s.perkText}>{label}</Text>
+            </View>
+          ))}
+        </View>
       </View>
       <View style={{ marginTop: 18 }}>
         <Segmented
           testID="account-mode"
           value={mode}
-          onChange={(m) => (setMode(m), setErr(null))}
+          onChange={(m) => (setMode(m), setErr(null), setSent(false))}
           options={[
             { value: "signup", label: "Créer un compte" },
             { value: "login", label: "Se connecter" },
           ]}
         />
       </View>
-      <Group footer={err ?? (mode === "signup" ? "8 caractères minimum. Votre e-mail sert à vous connecter et à recevoir des partages." : undefined)}>
-        {mode === "signup" ? <Field icon="user" value={name} onChange={(t) => setName(t.slice(0, 40))} placeholder="Prénom" testID="account-name" /> : null}
-        <Field icon="mail" value={email} onChange={setEmail} placeholder="E-mail" keyboard="email-address" testID="account-email" />
-        <Field icon="lock" value={pw} onChange={setPw} placeholder="Mot de passe" secure testID="account-password" />
-      </Group>
+      {mode === "reset" ? (
+        <Group
+          title="Mot de passe oublié"
+          footer={err ?? (sent ? "Entrez le code reçu par e-mail et votre nouveau mot de passe (8 caractères minimum)." : "Un code à 6 chiffres vous sera envoyé par e-mail.")}
+        >
+          <Field icon="mail" value={email} onChange={setEmail} placeholder="E-mail" keyboard="email-address" testID="account-email" />
+          {sent ? <Field icon="hash" value={code} onChange={(t) => setCode(t.replace(/\D/g, "").slice(0, 6))} placeholder="Code reçu" testID="account-code" /> : null}
+          {sent ? <Field icon="lock" value={pw} onChange={setPw} placeholder="Nouveau mot de passe" secure testID="account-password" /> : null}
+        </Group>
+      ) : (
+        <Group footer={err ?? (mode === "signup" ? "8 caractères minimum. Un code de confirmation arrive par e-mail." : undefined)}>
+          {mode === "signup" ? <Field icon="user" value={name} onChange={(t) => setName(t.slice(0, 40))} placeholder="Prénom" testID="account-name" /> : null}
+          <Field icon="mail" value={email} onChange={setEmail} placeholder="E-mail" keyboard="email-address" testID="account-email" />
+          <Field icon="lock" value={pw} onChange={setPw} placeholder="Mot de passe" secure testID="account-password" />
+        </Group>
+      )}
       <View style={{ marginTop: 16 }}>
-        <PrimaryButton testID="account-go" label={mode === "signup" ? "Créer mon compte" : "Me connecter"} disabled={!ok} loading={busy} onPress={go} />
+        <PrimaryButton
+          testID="account-go"
+          label={mode === "signup" ? "Créer mon compte" : mode === "login" ? "Me connecter" : sent ? "Changer le mot de passe" : "Recevoir un code"}
+          disabled={!ok}
+          loading={busy}
+          onPress={go}
+        />
       </View>
-      <Text style={s.note}>Mot de passe oublié ? Écrivez-nous depuis Réglages › À propos. Vos écrans restent accessibles avec leur code.</Text>
+      {mode === "login" ? (
+        <Text style={[s.note, { color: colors.brandPrimary }]} onPress={() => (setMode("reset"), setErr(null), setSent(false), setPw(""))} testID="account-forgot">
+          Mot de passe oublié ?
+        </Text>
+      ) : mode === "reset" ? (
+        <Text style={[s.note, { color: colors.brandPrimary }]} onPress={() => (setMode("login"), setErr(null))}>
+          Retour à la connexion
+        </Text>
+      ) : null}
     </>
+  );
+}
+
+// Confirmer l'e-mail : le code à 6 chiffres reçu à l'inscription (ou renvoyé)
+function VerifyCard({ mailReady }: { mailReady: boolean }) {
+  const [code, setCode] = useState("");
+  const [msg, setMsg] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  return (
+    <Group
+      title="Confirmez votre e-mail"
+      footer={msg ?? (mailReady ? "Un code à 6 chiffres vous a été envoyé. Il sert aussi à récupérer votre compte si vous oubliez le mot de passe." : "L’envoi d’e-mails n’est pas encore activé sur le serveur : ajoutez la clé Resend dans Render (voir le guide).")}
+    >
+      <Field icon="hash" value={code} onChange={(t) => setCode(t.replace(/\D/g, "").slice(0, 6))} placeholder="Code reçu" testID="account-verify-code" />
+      <Row
+        testID="account-verify-go"
+        icon="badge-check"
+        tint={TINT.blue}
+        label={busy ? "Vérification…" : "Confirmer"}
+        chevron={false}
+        onPress={() => {
+          if (code.length < 6) return;
+          setBusy(true);
+          verifyEmail(code)
+            .then(() => setMsg(null))
+            .catch((e) => setMsg(e?.status === 400 ? "Code incorrect ou expiré." : "Pas de connexion au serveur."))
+            .finally(() => setBusy(false));
+        }}
+      />
+      <Row
+        testID="account-verify-resend"
+        icon="mail"
+        tint={TINT.gray}
+        label="Renvoyer un code"
+        chevron={false}
+        onPress={() => resendVerify().then((r) => setMsg(r.sent ? "Nouveau code envoyé." : "Envoi impossible pour le moment.")).catch(() => setMsg("Pas de connexion au serveur."))}
+      />
+    </Group>
   );
 }
 
@@ -202,6 +291,8 @@ function Profile() {
           </Text>
         ) : null}
       </View>
+
+      {!acc.email_verified ? <VerifyCard mailReady={!!acc.mail_ready} /> : null}
 
       <Group title="Profil">
         <View style={s.field}>
@@ -316,6 +407,19 @@ function Profile() {
 
       <Group>
         <Row testID="account-password" icon="key-round" tint={TINT.gray} label="Changer le mot de passe" onPress={() => (setMsg(null), setOld(""), setNw(""), setPwSheet(true))} />
+        <Row
+          testID="account-logout-others"
+          icon="shield-check"
+          tint={TINT.green}
+          label="Déconnecter les autres appareils"
+          chevron={false}
+          onPress={() =>
+            iosAlert("Déconnecter les autres appareils ?", "Les autres téléphones et le site devront se reconnecter. Celui-ci reste connecté.", [
+              { text: "Annuler", style: "cancel" },
+              { text: "Déconnecter", style: "destructive", onPress: () => logoutOthers().then(() => iosAlert("C’est fait", "Seul ce téléphone reste connecté.")).catch(() => undefined) },
+            ])
+          }
+        />
         <Row testID="account-logout" icon="log-out" tint={TINT.gray} label="Se déconnecter" chevron={false} onPress={() => logout().then(() => router.back())} />
       </Group>
       <Group footer="Supprime le compte et ses liens. Les écrans gardent leurs réglages et restent accessibles avec leur code.">
@@ -373,6 +477,9 @@ function Profile() {
 }
 
 const useStyles = makeStyles((c) => ({
+  perks: { alignSelf: "stretch", gap: 10, marginTop: 6 },
+  perk: { flexDirection: "row", alignItems: "center", gap: 10 },
+  perkText: { flex: 1, fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: c.onSurface },
   hero: { marginTop: 18, borderRadius: 18, paddingVertical: 22, paddingHorizontal: 22, alignItems: "center", gap: 6 },
   heroIcon: { width: 60, height: 60, borderRadius: 30, alignItems: "center", justifyContent: "center", marginBottom: 6 },
   heroTitle: { fontFamily: fonts.semibold, fontSize: 20, color: c.onSurface, letterSpacing: -0.3, textAlign: "center" },

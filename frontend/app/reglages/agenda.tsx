@@ -4,7 +4,10 @@ import Lucide from "@react-native-vector-icons/lucide";
 import { useEffect, useState } from "react";
 import { Linking, Pressable, Text, View } from "react-native";
 
-import { hm, linkAgenda, PhoneEvent, setChosenCalendars, unlinkAgenda } from "@/src/agenda";
+import { openAddAccount } from "@/modules/app-icon";
+import { hm, linkAgenda, PhoneEvent, setChosenCalendars, setHiddenAccounts, unlinkAgenda } from "@/src/agenda";
+import { iosAlert } from "@/src/components/Dialog";
+import { Sheet } from "@/src/components/Sheet";
 import { SCREEN_PRESETS } from "@/src/api";
 import { Group, MenuRow, Row, SubPage, TINT, ToggleRow, useGrouped } from "@/src/components/IosList";
 import { PrimaryButton } from "@/src/components/ui";
@@ -46,6 +49,7 @@ export default function AgendaSettings() {
   const { data, isLoading, resync } = useAgenda();
   const { prefs, set } = useNotifPrefs();
   const [denied, setDenied] = useState<"denied" | "error" | null>(null);
+  const [addSheet, setAddSheet] = useState(false);
   const [notifOk, setNotifOk] = useState(true);
   const [busy, setBusy] = useState(false);
   const [more, setMore] = useState(false);
@@ -128,6 +132,7 @@ export default function AgendaSettings() {
     else days.push({ title: t, items: [e] });
   }
   const firstTimed = (data?.events ?? []).find((e) => !e.allDay && e.end > Date.now()); // « Dans 2 h 20 » : seulement le prochain
+  const accounts = Array.from(new Set((data?.calendars ?? []).map((c) => c.source)));
   const colorOf = (id: string) => data?.calendars.find((c) => c.id === id)?.color ?? colors.muted;
   const chosen = data?.chosen;
   const lead = prefs?.agenda_lead ?? 60;
@@ -139,7 +144,7 @@ export default function AgendaSettings() {
           <Group key={d.title} title={d.title} testID={`agenda-day-${i}`}>
             {d.items.map((e) => (
               <View key={`${e.id}${e.start}`} style={s.event}>
-                <View style={[s.bar, { backgroundColor: colorOf(e.calendarId) }]} />
+                <View style={[s.bar, { backgroundColor: e.color || colorOf(e.calendarId) }]} />
                 <View style={{ flex: 1, gap: 2 }}>
                   <Text style={s.eventTitle} numberOfLines={1}>
                     {e.title}
@@ -200,8 +205,62 @@ export default function AgendaSettings() {
         <Row testID="agenda-preset" icon="layout-grid" tint={TINT.pink} label="Écran « Agenda »" sub="Départs, rendez-vous, heure et météo" value={applied ? "Appliqué" : undefined} onPress={applyAgendaPreset} chevron={!applied} />
       </Group>
 
+      <Group title="Comptes" footer="Retirez un compte pour ne plus voir ses agendas, ni dans l’appli ni sur l’écran. « Ajouter un compte » le remet.">
+        {accounts.map((a) => (
+          <Row
+            key={a}
+            testID={`agenda-account-${a}`}
+            icon={/gmail|google/i.test(a) ? "mail" : "user-round"}
+            tint={TINT.blue}
+            label={a || "Ce téléphone"}
+            sub={`${data!.calendars.filter((c) => c.source === a).length} agenda(s)`}
+            chevron={false}
+            right={
+              <Pressable
+                testID={`agenda-account-remove-${a}`}
+                hitSlop={10}
+                onPress={() =>
+                  iosAlert(`Retirer ${a || "ce compte"} ?`, "Ses agendas ne s’afficheront plus. Vous pourrez le remettre avec « Ajouter un compte ».", [
+                    { text: "Annuler", style: "cancel" },
+                    { text: "Retirer", style: "destructive", onPress: () => setHiddenAccounts([...(data?.hidden ?? []), a]).then(() => resync()) },
+                  ])
+                }
+              >
+                <Lucide name="circle-minus" size={22} color={colors.error} />
+              </Pressable>
+            }
+          />
+        ))}
+        <Row testID="agenda-add-account" icon="plus" tint={TINT.green} label="Ajouter un compte" onPress={() => setAddSheet(true)} />
+      </Group>
+
+      <Sheet visible={addSheet} title="Ajouter un compte" onClose={() => setAddSheet(false)} testID="agenda-add-sheet">
+        <Group footer="Un nouveau compte Google s’ajoute dans les réglages du téléphone ; revenez ensuite ici.">
+          {(data?.hidden ?? []).map((a) => (
+            <Row
+              key={a}
+              testID={`agenda-readd-${a}`}
+              icon="rotate-ccw"
+              tint={TINT.blue}
+              label={a || "Ce téléphone"}
+              sub="Remettre ce compte"
+              chevron={false}
+              onPress={() => setHiddenAccounts((data?.hidden ?? []).filter((x) => x !== a)).then(() => (setAddSheet(false), resync()))}
+            />
+          ))}
+          <Row
+            testID="agenda-new-account"
+            icon="user-plus"
+            tint={TINT.green}
+            label="Nouveau compte Google"
+            sub="Gmail, Google Agenda…"
+            onPress={() => (setAddSheet(false), openAddAccount() || Linking.openSettings())}
+          />
+        </Group>
+      </Sheet>
+
       {data?.calendars.length ? (
-        <Group title="Calendriers" footer="Seuls le titre et l’heure des 36 prochaines heures sont envoyés à l’objet. Ni lieu, ni notes, ni invités.">
+        <Group title="Agendas affichés" footer="Seuls le titre et l’heure des 36 prochaines heures sont envoyés à l’objet. Ni lieu, ni notes, ni invités.">
           {data.calendars.map((c) => {
             const on = !chosen || chosen.includes(c.id);
             return (

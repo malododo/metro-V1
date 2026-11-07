@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="qh_countdown_desc">Les minutes avant votre prochain métro, qui défilent jusqu’à zéro</string>
+  <string name="qh_countdown_label">Compte à rebours</string>
+</resources>

@@ -15,7 +15,7 @@ type Props = {
   view?: DashboardView;
   fallback: { station?: string; line?: Line | null; direction?: string | null };
   unavailableStatus?: string; // when set, renders the "— min" unavailable layout
-  editor?: { selected?: string | null }; // page « Disposition » : numéros des cases, case choisie en évidence
+  editor?: { selected?: string | null; onSelect?: (id: string) => void; onMove?: (id: string, x: number, y: number) => void; onResize?: (id: string, w: number, h: number) => void }; // page « Sur mesure » : cases à faire glisser
   frameRef?: React.Ref<any>;
   showPicture?: boolean; // accueil : la photo ou le dessin affiché par l'objet
 };
@@ -145,7 +145,15 @@ function EinkPreviewInner({ view, fallback, unavailableStatus, editor, frameRef,
           <Text style={s.nightWake}>Reprise à {view.night.wake}</Text>
         </View>
       ) : gridMode ? (
-        <EinkGrid view={view} numbered={!!editor} selected={editor?.selected} width={DESIGN_W} height={DESIGN_H} board={board} />
+        <EinkGrid
+          view={view}
+          numbered={!!editor}
+          selected={editor?.selected}
+          width={DESIGN_W}
+          height={DESIGN_H}
+          board={board}
+          edit={editor?.onMove && editor.onResize && editor.onSelect ? { onSelect: editor.onSelect, onMove: editor.onMove, onResize: editor.onResize, scale: k } : undefined}
+        />
       ) : (
       <>
       <View style={s.route}>

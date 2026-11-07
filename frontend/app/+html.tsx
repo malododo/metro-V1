@@ -4,9 +4,11 @@ import type { PropsWithChildren } from "react";
 
 export default function Root({ children }: PropsWithChildren) {
   return (
-    <html lang="en" style={{ height: "100%" }}>
+    <html lang="fr" style={{ height: "100%" }}>
       <head>
         <meta charSet="utf-8" />
+        <title>Quai d’heure · l’heure du prochain métro, au mur</title>
+        <meta name="description" content="Un écran à encre qui affiche vos prochains passages, l’heure et votre journée, et une appli pour tout régler." />
         <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
         <meta
           name="viewport"

@@ -1,6 +1,7 @@
 // Réglages (roue crantée de l'accueil) : ceux de l'appli seulement — compte, apparence, notifications, écrans du
 // téléphone, état des horaires, à propos. Ce que montre l'objet se règle depuis l'accueil (« Écran »).
 import Lucide from "@react-native-vector-icons/lucide";
+import { resetTips } from "@/src/components/Tip";
 import Constants from "expo-constants";
 import { useRouter } from "expo-router";
 import { Text, View } from "react-native";
@@ -63,6 +64,7 @@ export default function Settings() {
 
       <Group footer="Ce que montre l’objet (transport, horloge, réveils, son, batterie…) se règle depuis l’accueil.">
         <Row testID="row-screen-settings" icon="sliders-horizontal" tint={TINT.gray} label="Réglages de l’écran" onPress={() => router.push("/mon-ecran")} />
+        <Row testID="row-tutorial" icon="graduation-cap" tint={TINT.green} label="Revoir la présentation" onPress={() => resetTips().then(() => router.push("/tutoriel"))} />
         <Row testID="row-about" icon="info" tint={TINT.gray} label="À propos" value={Constants.expoConfig?.version ?? ""} onPress={() => router.push("/reglages/apropos")} />
       </Group>
     </SubPage>

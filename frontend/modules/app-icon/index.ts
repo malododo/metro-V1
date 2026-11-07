@@ -9,7 +9,34 @@ const Native = requireOptionalNativeModule<{
   musicAccess(): boolean;
   openMusicAccess(): boolean;
   openAppSettings(): boolean;
+  setCountdown(title: string, sub: string, times: number[]): boolean;
+  eventColors(ids: string[]): Record<string, string>;
+  nextPhoneAlarm(): number;
+  setPhoneAlarm(hour: number, minute: number, days: number[], label: string): boolean;
+  openAddAccount(): boolean;
 }>("AppIcon");
+
+const call = <T,>(f: () => T, fallback: T): T => {
+  try {
+    return f();
+  } catch {
+    return fallback;
+  }
+};
+// Widget « Compte à rebours » d'Android : les heures des prochains passages (ms)
+export const setCountdown = (title: string, sub: string, times: number[]) =>
+  call(() => (Native?.setCountdown ? Native.setCountdown(title, sub, times) : false), false);
+// Couleurs des événements de l'agenda (Google Agenda)
+export const eventColors = (ids: string[]): Record<string, string> => call(() => (Native?.eventColors ? Native.eventColors(ids) : {}), {});
+// Réveils du téléphone : lire le prochain, en créer un dans l'appli Horloge
+export const phoneAlarmsAvailable = () => !!Native?.nextPhoneAlarm;
+export const nextPhoneAlarm = (): number | null => call(() => {
+  const t = Native?.nextPhoneAlarm ? Native.nextPhoneAlarm() : -1;
+  return t > 0 ? t : null;
+}, null);
+export const setPhoneAlarm = (hour: number, minute: number, days: number[], label: string) =>
+  call(() => (Native?.setPhoneAlarm ? Native.setPhoneAlarm(hour, minute, days, label) : false), false);
+export const openAddAccount = () => call(() => (Native?.openAddAccount ? Native.openAddAccount() : false), false);
 
 export const appIconAvailable = !!Native;
 

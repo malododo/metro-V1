@@ -19,6 +19,7 @@ import { queryClient } from "@/src/query-client";
 import { restoreAppFont } from "@/src/appFonts";
 import { loadIcon, watchIconChange } from "@/src/appIcons";
 import { loadSecrets } from "@/src/secrets";
+import { loadLang, useLang } from "@/src/i18n";
 import { loadThemePreference, useTheme } from "@/src/theme";
 
 // Disable logbox errors etc so that users can see the app
@@ -28,17 +29,19 @@ SplashScreen.preventAutoHideAsync().catch(() => {});
 
 function ThemedStack() {
   const { scheme, colors } = useTheme();
+  const lang = useLang(); // changer de langue redessine toute l'appli
   return (
-    <>
+    <React.Fragment key={lang}>
       <StatusBar style={scheme === "dark" ? "light" : "dark"} />
       <PinGate>
         <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.surface }, animation: "ios_from_right", freezeOnBlur: true }}>
           <Stack.Screen name="index" options={{ animation: "fade" }} />
           <Stack.Screen name="dashboard" options={{ animation: "fade" }} />
           <Stack.Screen name="welcome" options={{ animation: "fade" }} />
+          <Stack.Screen name="tutoriel" options={{ animation: "fade" }} />
         </Stack>
       </PinGate>
-    </>
+    </React.Fragment>
   );
 }
 
@@ -103,6 +106,7 @@ export default function RootLayout() {
     // (+ police, icône et secrets choisis : l'appli s'ouvre directement avec la bonne apparence)
     Promise.all([
       loadThemePreference(),
+      loadLang().catch(() => undefined),
       restoreAppFont().catch(() => undefined),
       loadIcon().catch(() => undefined),
       loadSecrets().catch(() => undefined),

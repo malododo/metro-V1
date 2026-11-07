@@ -57,8 +57,25 @@ async def lifespan(_app):
     await db.shared_layouts.create_index("code", unique=True)
     await db.accounts.create_index("email", unique=True)
     await account_secret()
+    task = asyncio.create_task(keep_awake()) if os.environ.get("RENDER_EXTERNAL_URL") and os.environ.get("KEEP_AWAKE", "1") != "0" else None
     yield
+    if task:
+        task.cancel()
     client.close()
+
+
+async def keep_awake():
+    """Offre gratuite de Render : le serveur s'endort après 15 min sans visite et met ~50 s à repartir. Il se rend
+    visite lui-même toutes les 10 min par son adresse publique : l'appli trouve toujours un serveur éveillé.
+    (Une seule instance gratuite tient dans les 750 h offertes par mois. KEEP_AWAKE=0 pour couper.)"""
+    url = os.environ["RENDER_EXTERNAL_URL"].rstrip("/") + "/health"
+    while True:
+        await asyncio.sleep(600)
+        try:
+            async with httpx.AsyncClient(timeout=30) as c:
+                await c.get(url)
+        except Exception as e:  # noqa: BLE001
+            logger.info("keep_awake: %s", e)
 
 
 app = FastAPI(lifespan=lifespan)
@@ -102,7 +119,12 @@ class Line(BaseModel):
     code: str
     color: str = "#000000"
     text_color: str = "#FFFFFF"
-    mode: Literal["metro", "rer", "bus"] = "metro"
+    mode: Literal["metro", "rer", "bus", "tram"] = "metro"
+
+
+class GareChoice(BaseModel):
+    id: str = Field(max_length=40)
+    name: str = Field(max_length=60)
 
 
 class Address(BaseModel):
@@ -166,7 +188,7 @@ class Alarm(BaseModel):
 
 
 WIDGET_TYPES = ("station", "next", "leave", "following", "clock", "weather", "alerts", "text", "transit", "velib", "agenda", "birthday",
-                "countdown", "month", "sky")
+                "countdown", "month", "sky", "quote", "air", "holiday", "todo")
 # Grille de l'écran : 4 colonnes × 4 rangées (une case de l'ancienne grille 2 × 4 = 2 colonnes d'aujourd'hui)
 GRID_COLS, GRID_ROWS = 4, 4
 
@@ -187,7 +209,7 @@ def migrate_widgets(data: Any) -> Any:
 class Widget(BaseModel):
     id: str = Field(min_length=1, max_length=40)
     type: Literal["station", "next", "leave", "following", "clock", "weather", "alerts", "text", "transit", "velib", "agenda", "birthday",
-                  "countdown", "month", "sky"]
+                  "countdown", "month", "sky", "quote", "air", "holiday", "todo"]
     x: int = Field(ge=0, le=GRID_COLS - 1)
     y: int = Field(ge=0, le=GRID_ROWS - 1)
     w: int = Field(ge=1, le=GRID_COLS)
@@ -268,7 +290,7 @@ class Profile(BaseModel):
     extras: List[ExtraStop] = Field(default_factory=list, max_length=MAX_EXTRAS)  # plusieurs métros, RER ou bus, sans limite par mode
     rain_alert: bool = True  # « Pluie vers 17h » à côté de la météo
     main_visible: bool = True  # le trajet principal est-il affiché dans le tableau des transports ?
-    transport_count: Optional[int] = Field(default=None, ge=1, le=3)  # 1, 2 ou 3 transports à l'écran (les premiers de la liste)
+    transport_count: Optional[int] = Field(default=None, ge=1, le=4)  # 1 à 4 transports à l'écran (les premiers de la liste)
     stop_order: List[str] = Field(default_factory=list)  # ordre d'affichage : "main" puis les ids des arrêts
     grid_cols: int = 2  # 4 : disposition déjà sur la grille 4 × 4 (sinon convertie au chargement)
 
@@ -419,7 +441,7 @@ class AgendaEvent(BaseModel):
 
 class Sound(BaseModel):
     """Son de l'objet (buzzer) : sonnerie des réveils, volume, bip des boutons, carillon des heures."""
-    ringtone: Literal["bips", "carillon", "oiseaux", "montee", "quai", "pulsation", "elise", "joie", "aube", "valse"] = "bips"
+    ringtone: Literal["bips", "carillon", "oiseaux", "montee", "quai", "pulsation", "elise", "joie", "aube", "valse", "fichier"] = "bips"
     volume: int = Field(default=5, ge=1, le=5)
     button_beep: bool = False
     hourly_chime: bool = False
@@ -492,7 +514,9 @@ class Device(BaseDocument):
     pin_hash: Optional[str] = None                    # code PIN facultatif pour régler l'objet (haché)
     # apparence de l'écran, batterie, son, messages
     screen_font: Literal["helvetica", "moderne", "classique", "machine", "lucida", "journal", "dactylo", "elegante", "pixel"] = "helvetica"
-    transport_style: Literal["epure", "tableau", "londres"] = "epure"  # Paris épuré, tableau des départs, matrice londonienne
+    transport_style: Literal["epure", "tableau", "londres", "gare"] = "epure"  # Paris épuré, tableau des départs, matrice londonienne, grande gare
+    london_light: bool = False  # style Londres sur fond blanc
+    gare: Optional[GareChoice] = None  # style « Gare » : la gare suivie
     battery_style: Literal["barres", "jauge", "chiffres", "anneau"] = "barres"
     battery_percent: bool = False                     # « 58 % » à côté de l'icône
     sound: Sound = Field(default_factory=Sound)
@@ -507,7 +531,8 @@ class Device(BaseDocument):
     drawing_version: Optional[int] = None
     screen_text: Literal["normal", "grand"] = "normal"   # taille du texte de l'écran
     light_sensor: bool = False                          # fond noir quand la pièce est sombre (capteur de lumière branché)
-    card_style: Literal["discret", "noir"] = "discret"  # en-têtes des cases : discrets (trait fin) ou bandeau noir
+    card_style: Literal["discret", "noir"] = "discret"
+    sound_file: Optional[dict] = None  # son de réveil envoyé du téléphone : {name, v, seconds}  # en-têtes des cases : discrets (trait fin) ou bandeau noir
     music_band: bool = False                            # « En écoute » : bandeau du morceau lancé sur le téléphone
     music_seconds: Literal[30, 60, 120, 240] = 60       # combien de temps le bandeau reste
     now_playing: Optional[dict] = None                  # {title, artist, app, at} : dernier morceau (relayé par le téléphone)
@@ -564,7 +589,9 @@ class DeviceUpdate(BaseModel):
     message_sender: Optional[str] = Field(default=None, max_length=30)
     message_forever: Optional[bool] = None  # jusqu'à ce qu'on l'efface
     screen_font: Optional[Literal["helvetica", "moderne", "classique", "machine", "lucida", "journal", "dactylo", "elegante", "pixel"]] = None
-    transport_style: Optional[Literal["epure", "tableau", "londres"]] = None
+    transport_style: Optional[Literal["epure", "tableau", "londres", "gare"]] = None
+    london_light: Optional[bool] = None
+    gare: Optional[GareChoice] = None
     battery_style: Optional[Literal["barres", "jauge", "chiffres", "anneau"]] = None
     battery_percent: Optional[bool] = None
     sound: Optional[Sound] = None
@@ -749,6 +776,49 @@ MOCK_LINES.update({
 })
 MOCK_MODE = {**{c: "rer" for c in "ABCDE"}, **{c: "bus" for c in ("21", "38", "69", "72", "91", "96")}}
 
+MOCK_LINES.update({
+    "T1": ("#2E67B1", "#FFFFFF", ["Asnières-Quatre Routes", "Noisy-le-Sec"]),
+    "T2": ("#C04191", "#FFFFFF", ["Pont de Bezons", "Porte de Versailles"]),
+    "T3a": ("#F28E42", "#111111", ["Pont du Garigliano", "Porte de Vincennes"]),
+    "T3b": ("#00A754", "#FFFFFF", ["Porte de Vincennes", "Porte Dauphine"]),
+    "nice:T1": ("#D2001D", "#FFFFFF", ["Henri Sappia", "Hôpital Pasteur"]),
+    "nice:T2": ("#0080C8", "#FFFFFF", ["Port Lympia", "CADAM"]),
+    "nice:15": ("#7AB800", "#111111", ["Saint-Roch", "Valrose"]),
+    "nancy:T1": ("#E4002B", "#FFFFFF", ["Essey Mouzimpré", "Vandœuvre CHU Brabois"]),
+    "nancy:T4": ("#00A0DF", "#FFFFFF", ["Houdemont", "Laxou Champ-le-Bœuf"]),
+    "lausanne:M2": ("#E3001B", "#FFFFFF", ["Croisettes", "Lausanne-Ouchy"]),
+    "lausanne:M1": ("#00A0E2", "#FFFFFF", ["Lausanne-Flon", "Renens"]),
+    "lausanne:9": ("#8A2D8D", "#FFFFFF", ["Prilly-Église", "Lutry-Corniche"]),
+})
+MOCK_MODE.update({"T1": "tram", "T2": "tram", "T3a": "tram", "T3b": "tram", "nice:T1": "tram", "nice:T2": "tram",
+                  "nice:15": "bus", "nancy:T1": "tram", "nancy:T4": "bus", "lausanne:M2": "metro", "lausanne:M1": "metro",
+                  "lausanne:9": "bus"})
+MOCK_TRAM_STOPS = [
+    ("Porte de Versailles", 48.8327, 2.2878, ["T2", "T3a"]),
+    ("Porte de Vincennes", 48.8469, 2.4107, ["T3a", "T3b"]),
+    ("La Défense", 48.8919, 2.2380, ["T2"]),
+    ("Saint-Denis Gare", 48.9357, 2.3436, ["T1"]),
+]
+MOCK_CITY = {
+    "nice": [("Masséna", 43.6977, 7.2700, ["nice:T1"]), ("Jean Médecin", 43.7010, 7.2680, ["nice:T1", "nice:15"]),
+             ("Garibaldi", 43.7012, 7.2804, ["nice:T1", "nice:T2"])],
+    "nancy": [("Point Central", 48.6921, 6.1803, ["nancy:T1", "nancy:T4"]), ("Gare", 48.6897, 6.1747, ["nancy:T1"]),
+              ("Saint-Georges", 48.6940, 6.1880, ["nancy:T1"])],
+    "lausanne": [("Lausanne-Flon", 46.5210, 6.6300, ["lausanne:M1", "lausanne:M2"]), ("Lausanne, gare", 46.5167, 6.6293, ["lausanne:M2"]),
+                 ("Saint-François", 46.5196, 6.6347, ["lausanne:9"])],
+}
+
+
+def mock_nearby_city(net: str, lat: float, lon: float, mode: str) -> List[Station]:
+    out = []
+    for name, slat, slon, codes in MOCK_CITY.get(net, []):
+        lines = [mock_line(c) for c in codes if MOCK_MODE.get(c, "metro") == mode]
+        if lines:
+            out.append(Station(id=f"mock:{net}:{norm(name)}", name=name, lat=slat, lon=slon,
+                               distance_m=round(haversine_m(lat, lon, slat, slon)), lines=lines))
+    return sorted(out, key=lambda s: s.distance_m)[:3]
+
+
 MOCK_RER_STATIONS = [
     ("Châtelet-Les Halles", 48.8610, 2.3470, ["A", "B", "D"]),
     ("Gare de Lyon", 48.8443, 2.3730, ["A", "D"]),
@@ -777,11 +847,11 @@ MOCK_BUS_STOPS = [
 
 def mock_line(code: str) -> Line:
     c, t, _ = MOCK_LINES[code]
-    return Line(id=f"mock:line:{code}", code=code, color=c, text_color=t, mode=MOCK_MODE.get(code, "metro"))
+    return Line(id=f"mock:line:{code}", code=code.split(":")[-1], color=c, text_color=t, mode=MOCK_MODE.get(code, "metro"))
 
 
 def mock_nearby(lat, lon, mode: str = "metro") -> List[Station]:
-    source = {"metro": MOCK_STATIONS, "rer": MOCK_RER_STATIONS, "bus": MOCK_BUS_STOPS}[mode]
+    source = {"metro": MOCK_STATIONS, "rer": MOCK_RER_STATIONS, "bus": MOCK_BUS_STOPS, "tram": MOCK_TRAM_STOPS}[mode]
     prefix = "mock:" if mode == "metro" else f"mock:{mode}:"
     out = []
     for name, slat, slon, lines in source:
@@ -922,7 +992,7 @@ async def _stations_from_places(data: dict, lat, lon, mode: str, loose: bool = F
             continue
         out.append(Station(id=sa["id"], name=sa.get("name", p.get("name")), lat=slat, lon=slon,
                            distance_m=round(haversine_m(lat, lon, slat, slon)), lines=lines))
-        if len(out) == 3:
+        if len(out) == (5 if mode in ("bus", "tram") else 3):  # tous les bus et trams autour, pas seulement 3 arrêts
             break
     out.sort(key=lambda s: s.distance_m)
     return out
@@ -931,7 +1001,7 @@ async def _stations_from_places(data: dict, lat, lon, mode: str, loose: bool = F
 async def prim_nearby(lat, lon, mode: str = "metro") -> List[Station]:
     meta = MODE_META[mode]
     params = {"type[]": "stop_area", "filter": meta["filter"], "distance": meta["radius"],
-              "count": 15 if mode == "bus" else 10, "depth": 1}
+              "count": 25 if mode in ("bus", "tram") else 10, "depth": 1}
     out = await _stations_from_places(await prim_get(f"/v2/navitia/coord/{lon};{lat}/places_nearby", params), lat, lon, mode)
     if not out and mode == "rer":
         # Repli : l'id du mode physique RER n'est pas reconnu → on cherche tous les arrêts et on garde les lignes A à E
@@ -1014,6 +1084,271 @@ async def prim_departures(station_id: str, line_id: str) -> List[dict]:
     return deps
 
 
+# ---------------------------------------------------------------- autres réseaux : Nancy, Nice, Lausanne, trams IDF
+# Île-de-France : PRIM. Nancy (Stan) et Nice (Lignes d'Azur) : navitia.io (clé gratuite NAVITIA_API_KEY, horaires
+# théoriques et temps réel quand le réseau le publie). Lausanne (tl) et toute la Suisse : transport.opendata.ch (sans clé).
+NETWORKS = {
+    "idf": {"label": "Île-de-France", "center": (48.857, 2.352), "radius_km": 70},
+    "nancy": {"label": "Nancy · Stan", "center": (48.692, 6.184), "radius_km": 25, "provider": "navitia", "coverage": "fr-ne"},
+    "nice": {"label": "Nice · Lignes d'Azur", "center": (43.703, 7.266), "radius_km": 30, "provider": "navitia", "coverage": "fr-se"},
+    "lausanne": {"label": "Lausanne · tl", "center": (46.520, 6.633), "radius_km": 25, "provider": "ch"},
+}
+NAVITIA_BASE = "https://api.navitia.io/v1"
+CH_BASE = "https://transport.opendata.ch/v1"
+
+
+def network_at(lat: float, lon: float) -> str:
+    best, dist = "idf", 1e9
+    for k, n in NETWORKS.items():
+        d = haversine_m(lat, lon, *n["center"]) / 1000
+        if d <= n["radius_km"] and d < dist:
+            best, dist = k, d
+    return best
+
+
+def navitia_key() -> Optional[str]:
+    return os.environ.get("NAVITIA_API_KEY") or None
+
+
+async def navitia_get(cov: str, path: str, params: dict) -> dict:
+    async with httpx.AsyncClient(timeout=12) as c:
+        r = await c.get(f"{NAVITIA_BASE}/coverage/{cov}{path}", params=params, headers={"Authorization": navitia_key() or ""})
+    r.raise_for_status()
+    return r.json()
+
+
+async def ch_get(path: str, params: dict) -> dict:
+    async with httpx.AsyncClient(timeout=12) as c:
+        r = await c.get(f"{CH_BASE}{path}", params=params)
+    r.raise_for_status()
+    return r.json()
+
+
+CH_MODES = {"M": "metro", "T": "tram", "TRAM": "tram", "B": "bus", "BUS": "bus", "NFB": "bus", "S": "rer", "R": "rer",
+            "RE": "rer", "IR": "rer", "IC": "rer", "ICE": "rer", "TGV": "rer", "EC": "rer", "PE": "rer"}
+
+
+def ch_time(t: str) -> datetime:
+    """« 2026-11-07T19:30:00+0100 » (transport.opendata.ch) → datetime avec fuseau."""
+    try:
+        return datetime.strptime(t, "%Y-%m-%dT%H:%M:%S%z")
+    except ValueError:
+        return datetime.fromisoformat(t)
+
+
+def ch_line(cat: str, num: str) -> Line:
+    mode = CH_MODES.get((cat or "").upper(), "bus")
+    code = f"M{num}" if mode == "metro" and num and not num.upper().startswith("M") else (num or cat or "?")
+    if mode == "rer" and cat and num and not num.startswith(cat):
+        code = f"{cat}{num}" if len(cat) + len(num) <= 5 else cat
+    return Line(id=f"ch:{cat}:{num}", code=code[:6], mode=mode, color="#000000", text_color="#FFFFFF")
+
+
+async def other_nearby(net: str, lat: float, lon: float, mode: str) -> dict:
+    meta = NETWORKS[net]
+    key = f"nearby:{net}:{round(lat, 3)}:{round(lon, 3)}:{mode}"
+    if (hit := cache_get(key)) is not None:
+        return {"demo": False, "mode": mode, "network": net, "network_label": meta["label"], "stations": hit}
+    stations: List[Station] = []
+    demo = False
+    try:
+        if meta.get("provider") == "ch":
+            data = await ch_get("/locations", {"x": lat, "y": lon, "type": "station"})
+            for st in (data.get("stations") or [])[:12]:
+                if not st.get("id") or not st.get("coordinate", {}).get("x"):
+                    continue
+                board = await ch_get("/stationboard", {"id": st["id"], "limit": 40})
+                lines = {}
+                for e in board.get("stationboard") or []:
+                    ln = ch_line(e.get("category", ""), str(e.get("number") or ""))
+                    if ln.mode == mode:
+                        lines.setdefault(ln.id, ln)
+                if not lines:
+                    continue
+                slat, slon = float(st["coordinate"]["x"]), float(st["coordinate"]["y"])
+                stations.append(Station(id=f"ch:{st['id']}", name=st.get("name", ""), lat=slat, lon=slon,
+                                        distance_m=round(haversine_m(lat, lon, slat, slon)),
+                                        lines=sorted(lines.values(), key=lambda l: (len(l.code), l.code))))
+                if len(stations) == 5:
+                    break
+        elif navitia_key():
+            cov = meta["coverage"]
+            pm = {"metro": "Metro", "tram": "Tramway", "bus": "Bus", "rer": "Train"}[mode]
+            data = await navitia_get(cov, f"/coord/{lon};{lat}/places_nearby",
+                                     {"type[]": "stop_area", "distance": 1500, "count": 25, "depth": 1,
+                                      "filter": f"physical_mode.id=physical_mode:{pm}"})
+            for pl in data.get("places_nearby", []):
+                sa = pl.get("stop_area")
+                if not sa:
+                    continue
+                ld = await navitia_get(cov, f"/stop_areas/{sa['id']}/lines", {"count": 40, "depth": 0,
+                                                                              "filter": f"physical_mode.id=physical_mode:{pm}"})
+                lines = [Line(id=f"nav:{cov}:{l['id']}", code=l.get("code") or l.get("name", "?")[:5],
+                              color=hex_color(l.get("color"), "#000000"), text_color=hex_color(l.get("text_color"), "#FFFFFF"),
+                              mode=mode) for l in ld.get("lines", [])]
+                if not lines:
+                    continue
+                slat, slon = float(sa["coord"]["lat"]), float(sa["coord"]["lon"])
+                stations.append(Station(id=f"nav:{cov}:{sa['id']}", name=sa.get("name", ""), lat=slat, lon=slon,
+                                        distance_m=round(haversine_m(lat, lon, slat, slon)),
+                                        lines=sorted(lines, key=lambda l: (len(l.code), l.code))))
+                if len(stations) == 5:
+                    break
+        else:
+            demo = True
+    except Exception as e:  # noqa: BLE001
+        logger.warning("nearby %s failed: %s", net, e)
+        demo = True
+    if demo:
+        stations = mock_nearby_city(net, lat, lon, mode)
+    else:
+        stations.sort(key=lambda s: s.distance_m)
+        cache_set(key, [s for s in stations], 86400)
+    return {"demo": demo, "mode": mode, "network": net, "network_label": meta["label"], "stations": [
+        {**s.model_dump(), "walk_minutes": walk_minutes(s.distance_m)} for s in stations]}
+
+
+def _parse_station(station_id: str) -> tuple[str, str, str]:
+    """« nav:fr-se:stop_area:XXX » → ("nav", "fr-se", "stop_area:XXX") ; « ch:8501120 » → ("ch", "", "8501120")."""
+    if station_id.startswith("nav:"):
+        _, cov, rest = station_id.split(":", 2)
+        return "nav", cov, rest
+    return "ch", "", station_id.split(":", 1)[1]
+
+
+async def other_departures(station_id: str, line_id: str) -> List[dict]:
+    key = f"deps:{station_id}:{line_id}"
+    if (c := cache_get(key)) is not None:
+        return c
+    kind, cov, sid = _parse_station(station_id)
+    deps: List[dict] = []
+    if kind == "ch":
+        _, cat, num = line_id.split(":", 2)
+        data = await ch_get("/stationboard", {"id": sid, "limit": 60})
+        for e in data.get("stationboard") or []:
+            if (e.get("category") or "") != cat or str(e.get("number") or "") != num:
+                continue
+            st = e.get("stop") or {}
+            t = (st.get("prognosis") or {}).get("departure") or st.get("departure")
+            if t:
+                deps.append({"time": ch_time(t), "destination": e.get("to", "")})
+    else:
+        if not navitia_key():
+            raise RuntimeError("NAVITIA_API_KEY manquante")
+        lid = line_id.split(":", 2)[2]
+        data = await navitia_get(cov, f"/stop_areas/{sid}/lines/{lid}/departures",
+                                 {"count": 12, "data_freshness": "realtime", "depth": 0})
+        tz = ZoneInfo("Europe/Paris")
+        for d in data.get("departures", []):
+            t = d["stop_date_time"]["departure_date_time"]
+            deps.append({"time": datetime.strptime(t, "%Y%m%dT%H%M%S").replace(tzinfo=tz),
+                         "destination": d.get("display_informations", {}).get("direction", "")})
+    deps.sort(key=lambda x: x["time"])
+    cache_set(key, deps, 30)
+    return deps
+
+
+async def other_directions(station_id: str, line_id: str) -> dict:
+    if station_id.startswith("nav:") and not navitia_key():
+        return {"demo": True, "directions": []}
+    try:
+        deps = await other_departures(station_id, line_id)
+    except Exception as e:  # noqa: BLE001
+        logger.warning("directions %s failed: %s", station_id, e)
+        return {"demo": True, "directions": []}
+    return {"demo": False, "directions": list(dict.fromkeys(d["destination"] for d in deps if d["destination"]))[:6]}
+
+
+# ---------------------------------------------------------------- grandes gares : trains au départ (style « Gare »)
+# France : API SNCF (clé gratuite SNCF_API_KEY, numericable.sncf.com). Suisse : transport.opendata.ch (sans clé).
+GARES = [
+    ("sncf:87686006", "Paris Gare de Lyon"), ("sncf:87391003", "Paris Montparnasse"), ("sncf:87271007", "Paris Nord"),
+    ("sncf:87113001", "Paris Est"), ("sncf:87384008", "Paris Saint-Lazare"), ("sncf:87547000", "Paris Austerlitz"),
+    ("sncf:87723197", "Lyon Part-Dieu"), ("sncf:87751008", "Marseille Saint-Charles"), ("sncf:87286005", "Lille Flandres"),
+    ("sncf:87223263", "Lille Europe"), ("sncf:87581009", "Bordeaux Saint-Jean"), ("sncf:87611004", "Toulouse Matabiau"),
+    ("sncf:87481002", "Nantes"), ("sncf:87471003", "Rennes"), ("sncf:87212027", "Strasbourg"),
+    ("sncf:87773002", "Montpellier Saint-Roch"), ("sncf:87141002", "Nancy"), ("sncf:87756056", "Nice-Ville"),
+    ("ch:8501120", "Lausanne"), ("ch:8501008", "Genève"), ("ch:8503000", "Zürich HB"),
+]
+DEMO_TRAINS = [("TGV INOUI", "Marseille Saint-Charles"), ("TER", "Dijon Ville"), ("OUIGO", "Lyon Part-Dieu"),
+               ("TGV INOUI", "Montpellier Saint-Roch"), ("Intercités", "Clermont-Ferrand"), ("TER", "Montereau"),
+               ("TGV Lyria", "Genève"), ("Frecciarossa", "Milano Centrale")]
+
+
+def sncf_key() -> Optional[str]:
+    return os.environ.get("SNCF_API_KEY") or None
+
+
+def demo_gare_rows(gid: str, now: datetime) -> List[dict]:
+    seed = int(hashlib.md5(gid.encode()).hexdigest(), 16)
+    base = now.astimezone(PARIS).replace(second=0, microsecond=0)
+    rows = []
+    for i, (kind, dest) in enumerate(DEMO_TRAINS):
+        t = base + timedelta(minutes=4 + i * 9 + (seed >> i) % 5)
+        delay = 10 if (seed >> (i + 3)) % 7 == 0 else 0
+        rows.append({"time": hhmm(t), "type": kind, "number": str(6000 + (seed >> (2 * i)) % 900), "dest": dest,
+                     "platform": "" if i > 4 else str(1 + (seed >> i) % 19), "delay": delay, "cancelled": i == 6 and seed % 3 == 0})
+    return rows
+
+
+async def gare_rows(gid: str, now: datetime) -> tuple[List[dict], bool]:
+    """Les 8 prochains trains au départ (heure, type, numéro, destination, voie, retard, supprimé)."""
+    key = f"gare:{gid}"
+    if (c := cache_get(key)) is not None:
+        return c, False
+    rows: List[dict] = []
+    try:
+        if gid.startswith("ch:"):
+            data = await ch_get("/stationboard", {"id": gid[3:], "limit": 12, "transportations[]": "train"})
+            for e in data.get("stationboard") or []:
+                st = e.get("stop") or {}
+                dep = ch_time(st["departure"]) if st.get("departure") else None
+                if not dep:
+                    continue
+                rows.append({"time": hhmm(dep), "type": e.get("category", ""), "number": str(e.get("number") or ""),
+                             "dest": e.get("to", ""), "platform": ((st.get("prognosis") or {}).get("platform") or st.get("platform") or ""),
+                             "delay": int(st.get("delay") or 0), "cancelled": False})
+        elif sncf_key():
+            async with httpx.AsyncClient(timeout=12) as c:
+                r = await c.get(f"https://api.sncf.com/v1/coverage/sncf/stop_areas/stop_area:SNCF:{gid[5:]}/departures",
+                                params={"count": 12, "data_freshness": "realtime", "depth": 1}, auth=(sncf_key(), ""))
+            r.raise_for_status()
+            for d in r.json().get("departures", []):
+                di, sd = d.get("display_informations", {}), d.get("stop_date_time", {})
+                t = datetime.strptime(sd["departure_date_time"], "%Y%m%dT%H%M%S")
+                base = datetime.strptime(sd.get("base_departure_date_time") or sd["departure_date_time"], "%Y%m%dT%H%M%S")
+                dest = re.sub(r"\s*\(.*\)$", "", di.get("direction", ""))
+                rows.append({"time": hhmm(base), "type": di.get("commercial_mode", ""), "number": di.get("headsign", ""),
+                             "dest": dest, "platform": "", "delay": max(0, round((t - base).total_seconds() / 60)), "cancelled": False})
+        else:
+            return demo_gare_rows(gid, now), True
+    except Exception as e:  # noqa: BLE001
+        logger.warning("gare %s failed: %s", gid, e)
+        return demo_gare_rows(gid, now), True
+    rows = [{**r, "dest": r["dest"][:40], "type": r["type"][:14]} for r in rows[:8]]
+    cache_set(key, rows, 60)
+    return rows, False
+
+
+@api_router.get("/gares")
+async def list_gares(q: str = ""):
+    """Grandes gares proposées (style « Gare ») ; avec une clé SNCF, toutes les gares de France par leur nom."""
+    qn = norm(q)
+    out = [{"id": i, "name": n} for i, n in GARES if not qn or qn in norm(n)]
+    if len(qn) >= 3 and sncf_key():
+        try:
+            async with httpx.AsyncClient(timeout=10) as c:
+                r = await c.get("https://api.sncf.com/v1/coverage/sncf/places", params={"q": q, "type[]": "stop_area", "count": 10},
+                                auth=(sncf_key(), ""))
+            for pl in r.json().get("places", []):
+                sid = pl.get("id", "").split(":")[-1]
+                if sid.isdigit() and not any(o["id"] == f"sncf:{sid}" for o in out):
+                    out.append({"id": f"sncf:{sid}", "name": pl.get("name", "")})
+        except Exception as e:  # noqa: BLE001
+            logger.info("recherche de gare : %s", e)
+    return {"gares": out[:20], "realtime": bool(sncf_key())}
+
+
 # ---------------------------------------------------------------- weather
 def weather_icon(code: int) -> str:
     if code == 0:
@@ -1090,6 +1425,20 @@ def _strip_html(s: str) -> str:
     return clean_alert_text(s)  # balises et entités (« P&#233;riode » → « Période »)
 
 
+def alert_level(effect: str, kind: str, upcoming: bool) -> int:
+    """Gravité pour l'appli : 0 info ou travaux à venir (rose), 1 perturbation (rouge), 2 très perturbé (rouge foncé),
+    3 trafic interrompu (noir)."""
+    if upcoming:
+        return 0
+    if effect == "NO_SERVICE":
+        return 3
+    if effect == "SIGNIFICANT_DELAYS":
+        return 2
+    if effect in ("REDUCED_SERVICE", "MODIFIED_SERVICE", "DETOUR") or kind == "perturbation":
+        return 1
+    return 0
+
+
 def _alert_from(d: dict) -> Optional[dict]:
     status = d.get("status")
     upcoming = False
@@ -1120,9 +1469,10 @@ def _alert_from(d: dict) -> Optional[dict]:
     effect = (d.get("severity") or {}).get("effect", "")
     lines = [io["pt_object"]["id"] for io in d.get("impacted_objects", []) or []
              if io.get("pt_object", {}).get("embedded_type") == "line"]
+    level = alert_level(effect, kind, upcoming)
     return {"id": d.get("id"), "kind": kind, "effect": effect, "severity": (d.get("severity") or {}).get("name", ""),
-            "title": _strip_html(title) if title else ("Travaux" if kind == "travaux" else "Perturbation"),
-            "text": text[:240], "short": short_alert(text), "tiny": tiny_alert(text), "lines": lines, "upcoming": upcoming,
+            "level": level, "title": _strip_html(title) if title else ("Travaux" if kind == "travaux" else "Perturbation"),
+            "text": text[:240], "full": text[:2000], "short": short_alert(text), "tiny": tiny_alert(text), "lines": lines, "upcoming": upcoming,
             "begins": int(first.timestamp()) if upcoming else None,
             "priority": (d.get("severity") or {}).get("priority", 100) + (1000 if upcoming else 0)}
 
@@ -1278,6 +1628,103 @@ async def velib_nearby(lat: float, lon: float):
 
 # ---------------------------------------------------------------- agenda, anniversaires, soleil, absence
 DAYS_SHORT = ["lun.", "mar.", "mer.", "jeu.", "ven.", "sam.", "dim."]
+
+
+AQI_LEVELS = [(20, "Bon"), (40, "Correct"), (60, "Moyen"), (80, "Médiocre"), (100, "Mauvais"), (10_000, "Très mauvais")]
+POLLENS = {"grass_pollen": "Graminées", "birch_pollen": "Bouleau", "alder_pollen": "Aulne", "olive_pollen": "Olivier",
+           "ragweed_pollen": "Ambroisie", "mugwort_pollen": "Armoise"}
+
+
+async def air_view(lat: float, lon: float) -> dict:
+    """Qualité de l'air (indice européen, Open-Meteo, sans clé) et pollens présents."""
+    key = f"air:{round(lat, 2)}:{round(lon, 2)}"
+    if (c := cache_get(key)) is not None:
+        return c
+    out = {"label": "Qualité de l'air", "g": "w", "empty": "Indisponible pour le moment"}
+    try:
+        async with httpx.AsyncClient(timeout=8) as hc:
+            r = await hc.get("https://air-quality-api.open-meteo.com/v1/air-quality",
+                             params={"latitude": lat, "longitude": lon, "timezone": "auto",
+                                     "current": "european_aqi,pm2_5,pm10," + ",".join(POLLENS)})
+        cur = r.json().get("current") or {}
+        aqi = cur.get("european_aqi")
+        if aqi is not None:
+            word = next(w for lim, w in AQI_LEVELS if aqi <= lim)
+            rows = []
+            for k, name in POLLENS.items():
+                v = cur.get(k)
+                if v and v >= 10:  # grains/m³ : au-dessus de 10, ça se sent
+                    rows.append({"l": name, "r": "élevé" if v >= 50 else "moyen"})
+            pm = cur.get("pm2_5")
+            out = {"label": "Qualité de l'air", "g": "w", "right": f"indice {round(aqi)}", "hero": word,
+                   "heroSub": f"Indice {round(aqi)}" + (f" · PM2,5 {round(pm)} µg/m³" if pm is not None else ""),
+                   "rows": rows or [{"l": "Pollens", "r": "faibles"}], "strip": f"Air : {word.lower()} ({round(aqi)})"
+                   + (f" · {rows[0]['l']} {rows[0]['r']}" if rows else "")}
+        cache_set(key, out, 1800)
+    except Exception as e:  # noqa: BLE001
+        logger.info("air quality failed: %s", e)
+    return out
+
+
+HOLIDAY_NAMES = {(1, 1): "Jour de l'an", (5, 1): "Fête du travail", (5, 8): "Victoire 1945", (7, 14): "Fête nationale",
+                 (8, 15): "Assomption", (11, 1): "Toussaint", (11, 11): "Armistice", (12, 25): "Noël"}
+
+
+def french_holidays(year: int) -> list:
+    e = easter(year)
+    out = [(datetime(year, m, d).date(), n) for (m, d), n in HOLIDAY_NAMES.items()]
+    out += [(e + timedelta(days=1), "Lundi de Pâques"), (e + timedelta(days=39), "Ascension"), (e + timedelta(days=50), "Lundi de Pentecôte")]
+    return sorted(out)
+
+
+def _in_days(n: int) -> str:
+    return "aujourd'hui" if n == 0 else "demain" if n == 1 else f"dans {n} jours"
+
+
+async def school_holidays(zone: str, today) -> list:
+    """Vacances scolaires (zone A, B ou C) : calendrier officiel de l'Éducation nationale, gardé une journée."""
+    key = f"vacances:{zone}:{today.isoformat()}"
+    if (c := cache_get(key)) is not None:
+        return c
+    out = []
+    try:
+        async with httpx.AsyncClient(timeout=10) as hc:
+            r = await hc.get("https://data.education.gouv.fr/api/explore/v2.1/catalog/datasets/fr-en-calendrier-scolaire/records",
+                             params={"where": f'zones="Zone {zone}" and end_date>="{today.isoformat()}"',
+                                     "order_by": "start_date", "limit": 20, "select": "description,start_date,end_date,population"})
+        seen = set()
+        for rec in r.json().get("results", []):
+            if rec.get("population") not in (None, "-", "Élèves"):
+                continue
+            start = datetime.fromisoformat(rec["start_date"][:19]).date() + timedelta(days=1)  # « fin des cours » le vendredi soir
+            name = rec.get("description", "Vacances")
+            if name in seen:
+                continue
+            seen.add(name)
+            out.append((start, name))
+        cache_set(key, out, 86400)
+    except Exception as e:  # noqa: BLE001
+        logger.info("vacances scolaires : %s", e)
+    return out
+
+
+async def holiday_view(today, zone: str) -> dict:
+    zone = zone if zone in ("A", "B", "C") else "C"
+    days = [(d, n) for d, n in french_holidays(today.year) + french_holidays(today.year + 1) if d >= today][:3]
+    for d, n in await school_holidays(zone, today):
+        if d >= today - timedelta(days=16):
+            days.append((d, n))
+    days.sort()
+    rows = [{"l": n, "r": _in_days((d - today).days) if d >= today else "en cours"} for d, n in days[:5]]
+    first = days[0] if days else None
+    out = {"label": "Fériés et vacances", "g": "c", "right": f"zone {zone}", "rows": rows[1:] if first else [],
+           "empty": "Rien à venir"}
+    if first:
+        n = (first[0] - today).days
+        out["hero"] = first[1]
+        out["heroSub"] = f"{DAYS_LONG[first[0].weekday()]} {first[0].day} {MONTHS_FR[first[0].month - 1]} · {_in_days(n)}" if n >= 0 else "en cours"
+        out["strip"] = f"{first[1]} {_in_days(n)}" if n >= 0 else f"{first[1]} : en cours"
+    return out
 
 
 def countdown_view(s: dict, today) -> dict:
@@ -1495,7 +1942,7 @@ async def update_device(device_id: str, body: DeviceUpdate, request: Request = N
     now = datetime.now(PARIS)
     for k in ("auto_switch", "work_start", "work_end", "clock_style", "battery_display", "clock_options", "transport_dark",
               "screen_corners", "refresh_minutes", "auto_dark", "clean_minutes", "birthdays", "birthday_display",
-              "agenda_on_screen", "away_alarms", "firmware_update", "screen_font", "transport_style", "battery_style",
+              "agenda_on_screen", "away_alarms", "firmware_update", "screen_font", "transport_style", "london_light", "gare", "battery_style",
               "battery_percent", "sound", "message_daily", "quote_of_day", "photo_when", "screen_text", "light_sensor",
               "music_band", "music_seconds", "card_style"):
         if getattr(body, k) is not None:
@@ -1581,7 +2028,10 @@ async def device_mode(device_id: str, body: ModeIn):
 
 # ---------------------------------------------------------------- stations
 @api_router.get("/stations/nearby")
-async def stations_nearby(lat: float, lon: float, mode: Literal["metro", "rer", "bus"] = "metro"):
+async def stations_nearby(lat: float, lon: float, mode: Literal["metro", "rer", "bus", "tram"] = "metro"):
+    net = network_at(lat, lon)
+    if net != "idf":  # Nancy, Nice, Lausanne… : leur propre source d'horaires
+        return await other_nearby(net, lat, lon, mode)
     demo = prim_key() is None
     stations: List[Station] = []
     key = f"nearby:{round(lat, 3)}:{round(lon, 3)}:{mode}"  # les arrêts ne bougent pas : un appel PRIM par jour suffit
@@ -1602,8 +2052,10 @@ async def stations_nearby(lat: float, lon: float, mode: Literal["metro", "rer", 
 
 @api_router.get("/stations/directions")
 async def station_directions(station_id: str, line_id: str):
+    if station_id.startswith(("ch:", "nav:")):
+        return await other_directions(station_id, line_id)
     if station_id.startswith("mock:") or line_id.startswith("mock:") or prim_key() is None:
-        code = line_id.split(":")[-1]
+        code = line_id.split(":", 2)[2] if line_id.startswith("mock:line:") else line_id.split(":")[-1]
         return {"demo": True, "directions": MOCK_LINES.get(code, ("", "", []))[2]}
     key = f"dirs:{station_id}:{line_id}"
     if (hit := cache_get(key)) is not None:
@@ -1629,14 +2081,21 @@ async def fetch_stop_departures(station: Station, line: Line, direction: Optiona
     """Départs à venir d'un arrêt (PRIM, repli démo). Renvoie (départs filtrés par direction, démo ?)."""
     demo = prim_key() is None or station.id.startswith("mock:")
     deps: List[dict] = []
-    if not demo:
+    if station.id.startswith(("ch:", "nav:")):  # autres réseaux
+        try:
+            deps, demo = await other_departures(station.id, line.id), False
+        except Exception as e:  # noqa: BLE001
+            logger.warning("departures %s failed: %s", station.id, e)
+            deps, demo = [], True
+    elif not demo:
         try:
             deps = await prim_departures(station.id, line.id)
         except Exception as e:
             logger.warning("PRIM departures failed: %s", e)
             demo = True
     if demo:
-        deps = mock_departures(station.id, line.code, None if both else direction, now)
+        key = line.id.split(":", 2)[2] if line.id.startswith("mock:line:") else line.code
+        deps = mock_departures(station.id, key, None if both else direction, now)
     if not both and direction:
         deps = [d for d in deps if same_direction(d["destination"], direction)]
     deps = [d for d in deps if d["time"] >= now - timedelta(seconds=30)]
@@ -1827,6 +2286,22 @@ async def _widget_data(w: Widget, p: Profile, view: dict, now: datetime, station
                 "today": f"{DAYS_SHORT[now.astimezone(ZoneInfo(p.timezone)).weekday()]} {now.astimezone(ZoneInfo(p.timezone)).day}"}
     if w.type == "countdown":
         return countdown_view(s, now.astimezone(ZoneInfo(p.timezone)).date())
+    if w.type == "quote":
+        q = quote_of_day(now.astimezone(ZoneInfo(p.timezone)).date())
+        return {"label": "Pensée du jour", "g": "q", "para": q, "strip": q}
+    if w.type == "air":
+        src = p.address or p.station
+        return await air_view(src.lat, src.lon) if src else {"label": "Qualité de l'air", "g": "w", "empty": "Ajoutez votre adresse"}
+    if w.type == "holiday":
+        return await holiday_view(now.astimezone(ZoneInfo(p.timezone)).date(), str(s.get("zone") or "C"))
+    if w.type == "todo":
+        items = [i for i in (s.get("items") or []) if isinstance(i, dict) and str(i.get("t", "")).strip()][:8]
+        left = [i for i in items if not i.get("done")]
+        title = str(s.get("title") or "À faire")[:24]
+        rows = [{"l": str(i["t"])[:40], "c": 1 if i.get("done") else 0} for i in left + [i for i in items if i.get("done")]]
+        return {"label": title, "g": "t", "right": f"{len(left)} restant{'s' if len(left) > 1 else ''}" if items else "",
+                "rows": rows, "empty": "Ajoutez des choses à faire dans l'appli",
+                "strip": (f"{title} : " + ", ".join(str(i["t"]) for i in left[:4])) if left else f"{title} : tout est fait"}
     if w.type == "month":
         local = now.astimezone(ZoneInfo(p.timezone)).date()
         marks = set()
@@ -1861,7 +2336,7 @@ async def _widget_data(w: Widget, p: Profile, view: dict, now: datetime, station
         allx = view.get("transit") or []
         entries = allx[: profile_shown_count(p)] if p.transport_count else visible_entries(allx)
         wide = w.w >= 3  # toute la largeur (ou presque)
-        cap = (3 if wide else 2) if w.h >= 3 else (2 if w.h == 2 or wide else 1)  # ce que la case peut montrer lisiblement
+        cap = (4 if wide else 2) if w.h >= 3 else (2 if w.h == 2 or wide else 1)  # ce que la case peut montrer lisiblement
         n = max(1, min(int(s.get("count", 3)), len(entries) or 1, cap))
         out = []
         for e in entries[:n]:
@@ -2007,6 +2482,10 @@ async def build_view(dev: Device, profile_key: str, layout: Optional[str] = None
     view["day_band"] = day_band(dev, now, tz, shown)
     view["picture"] = picture_now(dev, p, now, tz)
     view["music"] = music_now(dev, now)
+    view["london_light"] = dev.london_light
+    if dev.transport_style == "gare" and dev.gare:  # aperçu du style « Gare » dans l'appli
+        rows, gdemo = await gare_rows(dev.gare.id, now)
+        view["gare"] = {"name": dev.gare.name, "rows": rows, "demo": gdemo}
     view["agenda_next"] = agenda_view([e.model_dump() for e in dev.agenda], now, tz, 3)
     view["birthdays_today"] = birthdays_on([b.model_dump() for b in dev.birthdays], now.astimezone(tz).date())
     view["sun"] = sun_view(p, now)
@@ -2097,9 +2576,17 @@ class Stroke(BaseModel):
     width: int = Field(default=2, ge=1, le=4)
 
 
+class DrawText(BaseModel):
+    t: str = Field(min_length=1, max_length=40)
+    x: int = Field(ge=0, le=1000)  # coin haut gauche, mêmes coordonnées que les traits (0–1000 × 0–600)
+    y: int = Field(ge=0, le=600)
+    size: int = Field(default=2, ge=1, le=4)
+
+
 class DrawingIn(BaseModel):
-    strokes: List[Stroke] = Field(min_length=1, max_length=300)
+    strokes: List[Stroke] = Field(default_factory=list, max_length=300)
     minutes: int = Field(default=120, ge=5, le=1440)
+    texts: List[DrawText] = Field(default_factory=list, max_length=12)  # mots écrits au clavier, placés du doigt
 
 
 def _ink(img) -> tuple[bytes, bytes]:
@@ -2124,7 +2611,20 @@ def photo_bits(data: bytes) -> tuple[bytes, bytes]:
     return _ink(img)
 
 
-def drawing_bits(strokes: List[Stroke]) -> tuple[bytes, bytes]:
+def _draw_font(px: int):
+    from PIL import ImageFont
+    for path in ("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", "DejaVuSans-Bold.ttf"):
+        try:
+            return ImageFont.truetype(path, px)
+        except Exception:  # noqa: BLE001
+            pass
+    try:
+        return ImageFont.load_default(size=px)  # Pillow ≥ 10.1 : police vectorielle intégrée
+    except TypeError:
+        return ImageFont.load_default()
+
+
+def drawing_bits(strokes: List[Stroke], texts: Optional[List["DrawText"]] = None) -> tuple[bytes, bytes]:
     from PIL import Image, ImageDraw
     img = Image.new("L", (PIC_W, PIC_H), 255)
     d = ImageDraw.Draw(img)
@@ -2137,6 +2637,9 @@ def drawing_bits(strokes: List[Stroke]) -> tuple[bytes, bytes]:
         d.line(pts, fill=0, width=w, joint="curve")
         for x, y in (pts[0], pts[-1]):  # bouts arrondis
             d.ellipse((x - w / 2, y - w / 2, x + w / 2, y + w / 2), fill=0)
+    for tx in texts or []:  # hauteur des lettres : 40, 64, 96 ou 140 (sur 1000 de large)
+        px = round({1: 40, 2: 64, 3: 96, 4: 140}[tx.size] * k)
+        d.text((tx.x * k, tx.y * k), tx.t, fill=0, font=_draw_font(px))
     return _ink(img)
 
 
@@ -2228,7 +2731,9 @@ async def delete_photo(device_id: str, request: Request = None, x_pin: Optional[
 async def put_drawing(device_id: str, body: DrawingIn, request: Request = None, x_pin: Optional[str] = Header(default=None)):
     dev = await load_device(device_id, request)
     check_pin(dev, x_pin)
-    bits, png = drawing_bits(body.strokes)
+    if not body.strokes and not body.texts:
+        raise HTTPException(422, "Dessin vide")
+    bits, png = drawing_bits(body.strokes, body.texts)
     v = await save_picture(dev, "drawing", bits, png)
     until = (datetime.now(PARIS) + timedelta(minutes=body.minutes)).isoformat()
     await db.devices.update_one({"_id": ObjectId(dev.id)}, {"$set": {"drawing_version": v, "drawing_until": until}})
@@ -2263,6 +2768,90 @@ async def esp32_picture(device_id: str, kind: Literal["photo", "drawing"]):
     if not doc:
         raise HTTPException(404, "No picture")
     return Response(content=bytes(doc["bits"]), media_type="application/octet-stream")
+
+
+class SoundFileIn(BaseModel):
+    name: str = Field(min_length=1, max_length=30)
+    audio: str = Field(max_length=12_000_000)  # fichier audio en base64 (MP3, WAV, FLAC, OGG)
+
+
+SND_RATE, SND_MAX_S = 8000, 12
+
+
+def _resample(x: list, rate: int, out_rate: int = SND_RATE) -> list:
+    if rate == out_rate or not x:
+        return x
+    step, n = rate / out_rate, int(len(x) * out_rate / rate)
+    return [x[min(int(i * step), len(x) - 1)] for i in range(n)]
+
+
+def sound_pcm(raw: bytes) -> bytes:
+    """Fichier audio → 8 000 échantillons/s, 8 bits non signés, mono, au plus 12 s, silence du début retiré, normalisé."""
+    import array
+    if raw[:4] == b"RIFF":
+        import io
+        import wave
+        with wave.open(io.BytesIO(raw)) as w:
+            ch, sw, rate = w.getnchannels(), w.getsampwidth(), w.getframerate()
+            frames = w.readframes(min(w.getnframes(), rate * (SND_MAX_S + 5)))
+        if sw == 1:
+            data = [(b - 128) * 256 for b in frames]
+        elif sw == 2:
+            data = array.array("h", frames).tolist()
+        else:
+            raise ValueError("format WAV non pris en charge")
+        mono = [sum(data[i:i + ch]) // ch for i in range(0, len(data) - ch + 1, ch)]
+        samples = _resample(mono, rate)
+    else:
+        import miniaudio
+        dec = miniaudio.decode(raw, output_format=miniaudio.SampleFormat.SIGNED16, nchannels=1, sample_rate=SND_RATE)
+        samples = dec.samples.tolist()
+    peak0 = max((abs(v) for v in samples), default=0)
+    start = next((i for i, v in enumerate(samples) if abs(v) > peak0 * 0.05), 0)
+    samples = samples[start:start + SND_RATE * SND_MAX_S]
+    if len(samples) < SND_RATE // 4:
+        raise ValueError("son trop court")
+    peak = max(abs(v) for v in samples) or 1
+    return bytes(max(0, min(255, 128 + int(v * 120 / peak))) for v in samples)
+
+
+@api_router.put("/devices/{device_id}/sound_file")
+async def put_sound_file(device_id: str, body: SoundFileIn, x_pin: Optional[str] = Header(default=None)):
+    """Son de réveil choisi sur le téléphone : converti pour le buzzer de l'objet, qui le télécharge une fois."""
+    dev = await load_device(device_id)
+    check_pin(dev, x_pin)
+    try:
+        pcm = sound_pcm(base64.b64decode(body.audio.split(",")[-1]))
+    except Exception as e:  # noqa: BLE001
+        logger.info("son illisible : %s", e)
+        raise HTTPException(422, "Fichier audio illisible : essayez un MP3 ou un WAV")
+    v = int(time.time())
+    await db.sounds.update_one({"device_id": dev.device_id}, {"$set": {"pcm": pcm, "v": v}}, upsert=True)
+    dev.sound_file = {"name": body.name.strip()[:30], "v": v, "seconds": round(len(pcm) / SND_RATE, 1)}
+    dev.sound.ringtone = "fichier"
+    await db.devices.update_one({"device_id": dev.device_id}, {"$set": {"sound_file": dev.sound_file, "sound": dev.sound.model_dump()}})
+    return device_public(dev)
+
+
+@api_router.delete("/devices/{device_id}/sound_file")
+async def delete_sound_file(device_id: str, x_pin: Optional[str] = Header(default=None)):
+    dev = await load_device(device_id)
+    check_pin(dev, x_pin)
+    await db.sounds.delete_one({"device_id": dev.device_id})
+    if dev.sound.ringtone == "fichier":
+        dev.sound.ringtone = "bips"
+    upd = {"sound_file": None, "sound": dev.sound.model_dump()}
+    dev.sound_file = None
+    await db.devices.update_one({"device_id": dev.device_id}, {"$set": upd})
+    return device_public(dev)
+
+
+@api_router.get("/esp32/sound/{device_id}")
+async def esp32_sound(device_id: str):
+    doc = await db.sounds.find_one({"device_id": device_id.upper()})
+    if not doc:
+        raise HTTPException(404, "No sound")
+    return Response(content=bytes(doc["pcm"]), media_type="application/octet-stream")
 
 
 @api_router.get("/esp32/sketch/{device_id}")
@@ -2381,8 +2970,9 @@ async def _display_payload(dev: Device) -> dict:
                          "size": dev.screen_text, "light_sensor": dev.light_sensor, "cards": dev.card_style},
               "picture": picture_now(dev, p, now, tz),
               "music": music_now(dev, now),
-              "transport_style": dev.transport_style,
-              "sound": dev.sound.model_dump(),
+              "transport_style": dev.transport_style, "london_light": dev.london_light,
+              "sound": {**dev.sound.model_dump(), **({"file": f"/esp32/sound/{dev.device_id}", "file_v": dev.sound_file["v"]}
+                                                       if dev.sound.ringtone == "fichier" and dev.sound_file else {})},
               # « Écouter sur l'objet » : rejouée une fois (l'objet garde la date de la dernière écoute)
               "sound_test": dev.sound_test_at if dev.sound_test_at and now.timestamp() - dev.sound_test_at < 300 else None,
               "clock_options": dev.clock_options.model_dump(),
@@ -2417,6 +3007,12 @@ async def _display_payload(dev: Device) -> dict:
     v = await build_view(dev, key)
     t = v["toggles"]
     wx = v.get("weather") or {}
+    if dev.transport_style == "gare":  # grande gare : les trains au départ
+        if dev.gare:
+            rows, gdemo = await gare_rows(dev.gare.id, now)
+            common["gare"] = {"name": dev.gare.name, "rows": rows, "demo": gdemo}
+        else:
+            common["gare"] = None
     return {
         "display_mode": "transport",
         **common,
@@ -2574,6 +3170,66 @@ def clean_email(e: str) -> str:
     return e
 
 
+MAIL_FROM = os.environ.get("MAIL_FROM", "Quai d'heure <onboarding@resend.dev>")
+
+
+def mail_ready() -> bool:
+    return bool(os.environ.get("RESEND_API_KEY"))
+
+
+async def send_mail(to: str, subject: str, text: str) -> bool:
+    """E-mail par Resend (clé RESEND_API_KEY dans Render, offre gratuite : 100 par jour). Sans clé : rien n'est envoyé."""
+    key = os.environ.get("RESEND_API_KEY")
+    if not key:
+        logger.info("mail non envoyé (pas de RESEND_API_KEY) : %s", subject)
+        return False
+    html = "<div style=\"font-family:-apple-system,Segoe UI,Roboto,sans-serif;font-size:16px;line-height:1.5;color:#111\">" + \
+        "".join(f"<p>{p}</p>" for p in text.split("\n\n")) + "<p style=\"color:#888;font-size:13px\">Quai d'heure</p></div>"
+    try:
+        async with httpx.AsyncClient(timeout=15) as c:
+            r = await c.post("https://api.resend.com/emails", headers={"Authorization": f"Bearer {key}"},
+                             json={"from": MAIL_FROM, "to": [to], "subject": subject, "text": text, "html": html})
+        if r.status_code >= 300:
+            logger.warning("mail refusé %s : %s", r.status_code, r.text[:200])
+        return r.status_code < 300
+    except Exception as e:  # noqa: BLE001
+        logger.warning("mail impossible : %s", e)
+        return False
+
+
+def new_code() -> dict:
+    """Code à 6 chiffres, valable 30 min, gardé haché."""
+    code = f"{secrets.randbelow(1_000_000):06d}"
+    return {"h": hashlib.sha256(code.encode()).hexdigest(), "x": time.time() + 1800, "n": 0, "code": code}
+
+
+def code_ok(stored: Optional[dict], code: str) -> bool:
+    return bool(stored and stored.get("x", 0) > time.time() and stored.get("n", 0) < 5
+                and hmac.compare_digest(stored.get("h", ""), hashlib.sha256((code or "").strip().encode()).hexdigest()))
+
+
+async def send_verify_code(acc: dict) -> bool:
+    c = new_code()
+    await db.accounts.update_one({"_id": acc["_id"]}, {"$set": {"verify": {k: v for k, v in c.items() if k != "code"}}})
+    return await send_mail(acc["email"], f"{c['code']} : votre code Quai d'heure",
+                           f"Bonjour {acc.get('name', '')},\n\nVoici le code pour confirmer votre adresse : <b>{c['code']}</b>\n\n"
+                           "Il est valable 30 minutes. Si vous n'avez pas créé de compte, ignorez ce message.")
+
+
+class CodeIn(BaseModel):
+    code: str = Field(min_length=4, max_length=12)
+
+
+class ResetRequestIn(BaseModel):
+    email: str
+
+
+class ResetConfirmIn(BaseModel):
+    email: str
+    code: str = Field(min_length=4, max_length=12)
+    password: str = Field(min_length=8, max_length=200)
+
+
 class SignupIn(BaseModel):
     email: str
     password: str = Field(min_length=8, max_length=200)
@@ -2640,7 +3296,8 @@ async def account_public(acc: dict) -> dict:
             "devices": [{"id": d["id"], "name": d.get("name") or "Mon écran"} for d in owned],
             "shared": shared, "prefs": acc.get("prefs", {}),
             "avatar": acc.get("avatar"), "birthday": acc.get("birthday"), "city": acc.get("city", ""),
-            "bio": acc.get("bio", ""), "color": acc.get("color")}
+            "bio": acc.get("bio", ""), "color": acc.get("color"),
+            "email_verified": bool(acc.get("verified")), "mail_ready": mail_ready()}
 
 
 def avatar_jpeg(b64: str) -> str:
@@ -2686,6 +3343,7 @@ async def signup(body: SignupIn):
            "created_at": datetime.now(timezone.utc).isoformat(), "devices": [], "prefs": {}}
     res = await db.accounts.insert_one(doc)
     acc = await db.accounts.find_one({"_id": res.inserted_id})
+    await send_verify_code(acc)
     return {**_auth_out(acc), "account": await account_public(acc)}
 
 
@@ -2701,7 +3359,73 @@ async def login(body: LoginIn):
         _login_fails[email] = fails + [time.time()]
         raise HTTPException(401, "E-mail ou mot de passe incorrect")
     _login_fails.pop(email, None)
+    if acc.get("verified"):  # prévenir d'une connexion (on la voit si ce n'est pas nous)
+        asyncio.create_task(send_mail(email, "Nouvelle connexion à votre compte Quai d'heure",
+                                      f"Bonjour {acc.get('name', '')},\n\nUn téléphone vient de se connecter à votre compte "
+                                      f"(le {datetime.now(PARIS).strftime('%d/%m à %H:%M')}).\n\nSi ce n'est pas vous : "
+                                      "changez votre mot de passe dans l'appli (Compte), puis « Déconnecter les autres appareils »."))
     return {**_auth_out(acc), "account": await account_public(acc)}
+
+
+@api_router.post("/account/verify")
+async def verify_email(body: CodeIn, authorization: Optional[str] = Header(default=None)):
+    acc = await current_account(authorization)
+    v = acc.get("verify")
+    if not code_ok(v, body.code):
+        if v:
+            await db.accounts.update_one({"_id": acc["_id"]}, {"$inc": {"verify.n": 1}})
+        raise HTTPException(400, "Code incorrect ou expiré")
+    await db.accounts.update_one({"_id": acc["_id"]}, {"$set": {"verified": True}, "$unset": {"verify": ""}})
+    acc["verified"] = True
+    return await account_public(acc)
+
+
+@api_router.post("/account/verify/send")
+async def verify_resend(authorization: Optional[str] = Header(default=None)):
+    acc = await current_account(authorization)
+    if acc.get("verified"):
+        return {"sent": False, "verified": True}
+    return {"sent": await send_verify_code(acc), "mail_ready": mail_ready()}
+
+
+@api_router.post("/account/reset/request")
+async def reset_request(body: ResetRequestIn):
+    """Mot de passe oublié : un code par e-mail. La réponse est la même que le compte existe ou non."""
+    email = clean_email(body.email)
+    acc = await db.accounts.find_one({"email": email})
+    if acc and (acc.get("reset") or {}).get("t", 0) < time.time() - 60:  # au plus un e-mail par minute
+        c = new_code()
+        await db.accounts.update_one({"_id": acc["_id"]}, {"$set": {"reset": {**{k: v for k, v in c.items() if k != "code"}, "t": time.time()}}})
+        await send_mail(email, f"{c['code']} : réinitialiser votre mot de passe",
+                        f"Bonjour {acc.get('name', '')},\n\nVoici votre code pour choisir un nouveau mot de passe : <b>{c['code']}</b>\n\n"
+                        "Il est valable 30 minutes. Si vous n'avez rien demandé, ignorez ce message : votre mot de passe ne change pas.")
+    return {"ok": True, "mail_ready": mail_ready()}
+
+
+@api_router.post("/account/reset/confirm")
+async def reset_confirm(body: ResetConfirmIn):
+    email = clean_email(body.email)
+    acc = await db.accounts.find_one({"email": email})
+    r = (acc or {}).get("reset")
+    if not acc or not code_ok(r, body.code):
+        if acc and r:
+            await db.accounts.update_one({"_id": acc["_id"]}, {"$inc": {"reset.n": 1}})
+        raise HTTPException(400, "Code incorrect ou expiré")
+    ver = acc.get("ver", 0) + 1  # tous les téléphones connectés doivent se reconnecter
+    await db.accounts.update_one({"_id": acc["_id"]}, {"$set": {"pw": hash_password(body.password), "ver": ver, "verified": True},
+                                                       "$unset": {"reset": ""}})
+    acc.update(ver=ver, verified=True)
+    return {**_auth_out(acc), "account": await account_public(acc)}
+
+
+@api_router.post("/account/logout_others")
+async def logout_others(authorization: Optional[str] = Header(default=None)):
+    """Déconnecte tous les autres téléphones (et le site) ; celui-ci reçoit un nouveau jeton."""
+    acc = await current_account(authorization)
+    ver = acc.get("ver", 0) + 1
+    await db.accounts.update_one({"_id": acc["_id"]}, {"$set": {"ver": ver}})
+    acc["ver"] = ver
+    return _auth_out(acc)
 
 
 @api_router.get("/account")

@@ -11,10 +11,10 @@ const BASE = `${BACKEND}/api`;
 
 export type ProfileKey = "home" | "work";
 export type Pace = "relaxed" | "normal" | "fast";
-export type TransitMode = "metro" | "rer" | "bus";
-export const TRANSIT_MODES: TransitMode[] = ["metro", "rer", "bus"];
-export const MODE_LABEL: Record<TransitMode, string> = { metro: "Métro", rer: "RER", bus: "Bus" };
-export const MODE_WORD: Record<TransitMode, string> = { metro: "métro", rer: "RER", bus: "bus" };
+export type TransitMode = "metro" | "rer" | "bus" | "tram";
+export const TRANSIT_MODES: TransitMode[] = ["metro", "rer", "tram", "bus"];
+export const MODE_LABEL: Record<TransitMode, string> = { metro: "Métro", rer: "RER", bus: "Bus", tram: "Tram" };
+export const MODE_WORD: Record<TransitMode, string> = { metro: "métro", rer: "RER", bus: "bus", tram: "tram" };
 export type Line = { id: string; code: string; color: string; text_color: string; mode?: TransitMode };
 export type Address = { label: string; city: string; lat: number; lon: number };
 export type Station = {
@@ -171,7 +171,7 @@ export type Profile = {
   transport_count?: number | null; // 1, 2 ou 3 transports à l'écran (les premiers de la liste)
   stop_order?: string[]; // "main" puis les ids des arrêts, dans l'ordre de l'écran
 };
-export type WidgetType = "station" | "next" | "leave" | "following" | "clock" | "weather" | "alerts" | "text" | "transit" | "velib" | "agenda" | "birthday" | "countdown" | "month" | "sky";
+export type WidgetType = "station" | "next" | "leave" | "following" | "clock" | "weather" | "alerts" | "text" | "transit" | "velib" | "agenda" | "birthday" | "countdown" | "month" | "sky" | "quote" | "air" | "holiday" | "todo";
 // Widgets de transport qui peuvent suivre un arrêt précis (réglage « stop » : "main" ou l'id d'un arrêt ajouté)
 export const STOP_WIDGETS: WidgetType[] = ["station", "next", "leave", "following"];
 export type Widget = { id: string; type: WidgetType; x: number; y: number; w: number; h: number; settings: Record<string, any> };
@@ -187,7 +187,12 @@ export type Alert = {
   begins?: number | null; // début (secondes) d'une perturbation à venir
   tiny?: string; // encore plus court (une seule ligne)
   short?: string; // version courte pour l'écran (« Mar.–sam. 4h30–6h, trafic interrompu… »)
+  full?: string; // le message en entier
+  level?: 0 | 1 | 2 | 3; // gravité : info, perturbé, très perturbé, interrompu
 };
+// Plus c'est grave, plus c'est foncé : rose, rouge, rouge foncé, noir
+export const ALERT_COLORS = ["#E8457A", "#E0362C", "#9E1B1B", "#1C1C1E"];
+export const ALERT_LEVEL_LABEL = ["Information", "Trafic perturbé", "Trafic très perturbé", "Trafic interrompu"];
 export type ResolvedWidget = Widget & { hidden: boolean; data: any };
 export type City = { city: string; country?: string; lat: number; lon: number; timezone: string };
 export const GRID_COLS = 4; // grille de l'écran : 4 colonnes × 4 rangées
@@ -205,6 +210,10 @@ export const WIDGET_META: Record<WidgetType, { label: string; icon: any; desc: s
   countdown: { label: "Compte à rebours", icon: "hourglass", desc: "Vacances, mariage, concert : les jours qui restent", tint: "#FF9500" },
   month: { label: "Mois", icon: "calendar-range", desc: "Le calendrier du mois, aujourd’hui entouré", tint: "#FF2D55" },
   sky: { label: "Ciel", icon: "sunrise", desc: "Lever et coucher du soleil, durée du jour, lune", tint: "#5856D6" },
+  quote: { label: "Pensée du jour", icon: "quote", desc: "Une phrase courte, nouvelle chaque matin", tint: "#AF52DE" },
+  air: { label: "Qualité de l’air", icon: "wind", desc: "L’indice du jour et les pollens présents", tint: "#30B0C7" },
+  holiday: { label: "Fériés et vacances", icon: "party-popper", desc: "Le prochain jour férié, les vacances de votre zone", tint: "#34C759" },
+  todo: { label: "À faire", icon: "list-checks", desc: "Une petite liste à cocher depuis l’appli", tint: "#FF3B30" },
   text: { label: "Message", icon: "type", desc: "Un mot affiché en permanence", tint: "#AF52DE" },
   station: { label: "Station", icon: "map-pin", desc: "Ligne, station et direction", tint: "#8E8E93" },
   leave: { label: "Départ", icon: "footprints", desc: "Quand partir de chez vous", tint: "#8E8E93" },
@@ -212,7 +221,7 @@ export const WIDGET_META: Record<WidgetType, { label: string; icon: any; desc: s
 };
 // Ce que l'on propose dans une case (les autres types restent affichés s'ils existent déjà)
 // (le message s'écrit depuis Accueil › Messages : plus de case « texte »)
-export const PICKABLE: WidgetType[] = ["transit", "next", "agenda", "birthday", "clock", "weather", "alerts", "velib", "countdown", "month", "sky"];
+export const PICKABLE: WidgetType[] = ["transit", "next", "agenda", "birthday", "clock", "weather", "alerts", "velib", "countdown", "month", "sky", "todo", "holiday", "air", "quote"];
 // Tailles proposées pour une case (largeur × hauteur, grille 4 × 4), de la plus petite à la plus grande
 export const WIDGET_SIZES: { w: number; h: number; label: string }[] = [
   { w: 1, h: 1, label: "Mini" },
@@ -390,9 +399,9 @@ export function cityName(tz?: string) {
   return CITIES.find((c) => c.timezone === tz)?.city ?? "Paris";
 }
 export type ScreenFont = "helvetica" | "moderne" | "classique" | "machine" | "lucida" | "journal" | "dactylo" | "elegante" | "pixel";
-export type BoardStyle = "epure" | "tableau" | "londres";
+export type BoardStyle = "epure" | "tableau" | "londres" | "gare";
 export type BatteryShape = "barres" | "jauge" | "chiffres" | "anneau";
-export type Ringtone = "bips" | "carillon" | "oiseaux" | "montee" | "quai" | "pulsation" | "elise" | "joie" | "aube" | "valse";
+export type Ringtone = "bips" | "carillon" | "oiseaux" | "montee" | "quai" | "pulsation" | "elise" | "joie" | "aube" | "valse" | "fichier";
 export type PhotoWhen = "off" | "night" | "weekend" | "always";
 export type Sound = { ringtone: Ringtone; volume: number; button_beep: boolean; hourly_chime: boolean; chime_start: string; chime_end: string };
 export const DEFAULT_SOUND: Sound = { ringtone: "bips", volume: 5, button_beep: false, hourly_chime: false, chime_start: "08:00", chime_end: "21:00" };
@@ -439,6 +448,8 @@ export type Device = {
   pin_set?: boolean;
   screen_font?: ScreenFont;
   transport_style?: BoardStyle;
+  london_light?: boolean;
+  gare?: { id: string; name: string } | null;
   battery_style?: BatteryShape;
   battery_percent?: boolean;
   sound?: Sound;
@@ -453,6 +464,7 @@ export type Device = {
   light_sensor?: boolean;
   music_band?: boolean; // « En écoute » : la musique du téléphone sur l'écran
   card_style?: "discret" | "noir"; // en-têtes des cases
+  sound_file?: { name: string; v: number; seconds: number } | null; // son de réveil envoyé du téléphone
   music_seconds?: 30 | 60 | 120 | 240;
   now_playing?: { title: string; artist: string; app: string; at: string } | null;
   battery_history?: [number, number][]; // un point par heure [secondes, %], 2 recharges au plus
@@ -495,6 +507,8 @@ export type DashboardView = {
   weekend_enabled?: boolean;
   alerts?: Alert[];
   alert_banner?: Alert | null;
+  london_light?: boolean; // style Londres sur fond blanc
+  gare?: { name: string; rows: { time: string; type: string; number: string; dest: string; platform: string; delay: number; cancelled: boolean }[]; demo?: boolean } | null;
   state: "ok" | "no_metro" | "not_configured";
   toggles: Toggles;
   quiet_start: string;
@@ -742,6 +756,8 @@ export async function updateDevice(body: {
   message_forever?: boolean;
   screen_font?: ScreenFont;
   transport_style?: BoardStyle;
+  london_light?: boolean;
+  gare?: { id: string; name: string } | null;
   battery_style?: BatteryShape;
   battery_percent?: boolean;
   sound?: Sound;
@@ -774,8 +790,12 @@ async function deviceCall(path: string, method: "PUT" | "DELETE", body?: unknown
 export const uploadPhoto = (image: string, when?: Exclude<PhotoWhen, "off">) => deviceCall("/photo", "PUT", { image, when });
 export const removePhoto = () => deviceCall("/photo", "DELETE");
 export type Stroke = { points: number[]; width: 1 | 2 | 3 | 4 };
-export const sendDrawing = (strokes: Stroke[], minutes: number) => deviceCall("/drawing", "PUT", { strokes, minutes });
+export type DrawingText = { t: string; x: number; y: number; size: 1 | 2 | 3 | 4 };
+export const sendDrawing = (strokes: Stroke[], minutes: number, texts: DrawingText[] = []) => deviceCall("/drawing", "PUT", { strokes, minutes, texts });
 export const removeDrawing = () => deviceCall("/drawing", "DELETE");
+// Son de réveil choisi sur le téléphone (MP3, WAV…) : converti par le serveur pour le buzzer de l'objet
+export const uploadSoundFile = (name: string, audio: string) => deviceCall("/sound_file", "PUT", { name, audio });
+export const removeSoundFile = () => deviceCall("/sound_file", "DELETE");
 export async function pictureSource(kind: "photo" | "drawing", v?: number | null) {
   const id = await ensureDeviceId();
   const pin = await getPin(id);
@@ -809,13 +829,31 @@ function toAddress(f: any): AddressResult {
   };
 }
 
+// France : la Base Adresse Nationale ; ailleurs (Lausanne…) : Photon (OpenStreetMap), sans clé
+async function searchWorld(q: string): Promise<AddressResult[]> {
+  try {
+    const res = await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=5&lang=fr`);
+    const j = await res.json();
+    return (j.features || [])
+      .filter((f: any) => f.properties?.countrycode && f.properties.countrycode !== "FR")
+      .map((f: any) => {
+        const p = f.properties;
+        const street = [p.housenumber, p.street ?? p.name].filter(Boolean).join(" ") || p.name || p.city;
+        return { id: `osm:${p.osm_type}${p.osm_id}`, street, label: street, city: [p.postcode, p.city ?? p.name, p.country].filter(Boolean).join(" "), lon: f.geometry.coordinates[0], lat: f.geometry.coordinates[1] };
+      });
+  } catch {
+    return [];
+  }
+}
 export async function searchAddress(q: string): Promise<AddressResult[]> {
-  const res = await fetch(
-    `https://api-adresse.data.gouv.fr/search/?q=${encodeURIComponent(q)}&limit=5&autocomplete=1`,
-  );
-  if (!res.ok) throw new Error("search failed");
-  const j = await res.json();
-  return (j.features || []).map(toAddress);
+  const [fr, world] = await Promise.all([
+    fetch(`https://api-adresse.data.gouv.fr/search/?q=${encodeURIComponent(q)}&limit=5&autocomplete=1`)
+      .then(async (res) => (res.ok ? ((await res.json()).features || []).map(toAddress) : []))
+      .catch(() => [] as AddressResult[]),
+    searchWorld(q),
+  ]);
+  if (!fr.length && !world.length) throw new Error("search failed");
+  return [...fr, ...world].slice(0, 7);
 }
 
 export async function reverseAddress(lat: number, lon: number): Promise<AddressResult> {

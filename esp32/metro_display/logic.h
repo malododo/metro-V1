@@ -287,8 +287,8 @@ inline int alarmTone(uint32_t elapsedMs, bool gentle) {
 // ------------------------------------------------------------------ sonneries (buzzer passif)
 // Chaque sonnerie est une petite boucle de notes { fréquence en Hz (0 = silence), durée en ms }.
 enum : uint8_t { TONE_BIPS = 0, TONE_CARILLON = 1, TONE_OISEAUX = 2, TONE_MONTEE = 3, TONE_QUAI = 4, TONE_PULSATION = 5,
-                 TONE_ELISE = 6, TONE_JOIE = 7, TONE_AUBE = 8, TONE_VALSE = 9 };
-const int TONE_COUNT = 10;
+                 TONE_ELISE = 6, TONE_JOIE = 7, TONE_AUBE = 8, TONE_VALSE = 9, TONE_FICHIER = 10 };
+const int TONE_COUNT = 10;  // sonneries intégrées (TONE_FICHIER : le son envoyé depuis le téléphone)
 struct Note { uint16_t f, ms; };
 const Note TONE_CARILLON_N[] = {{659, 380}, {523, 380}, {587, 380}, {392, 700}, {0, 300}, {392, 380}, {587, 380}, {659, 380}, {523, 700}, {0, 1400}};
 const Note TONE_OISEAUX_N[] = {{3200, 40}, {3800, 40}, {4300, 50}, {0, 90}, {3400, 40}, {4100, 60}, {0, 90}, {3600, 40}, {4400, 70}, {0, 900}};
@@ -326,6 +326,7 @@ inline uint8_t toneFromName(const char* s) {
   if (s[0] == 'j') return TONE_JOIE;
   if (s[0] == 'a') return TONE_AUBE;
   if (s[0] == 'v') return TONE_VALSE;
+  if (s[0] == 'f') return TONE_FICHIER;
   return TONE_BIPS;
 }
 

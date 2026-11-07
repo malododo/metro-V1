@@ -11,10 +11,13 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { captureRef } from "react-native-view-shot";
 
 import { hm } from "@/src/agenda";
-import { alertLabels, api, CLOCK_STYLES, DashboardView, DEFAULT_CLOCK_OPTIONS, DisplayMode, SCREEN_PRESETS, switchDevice, useMyDevices, weatherIcon } from "@/src/api";
+import { ALERT_COLORS, ALERT_LEVEL_LABEL, alertLabels, api, CLOCK_STYLES, DashboardView, DEFAULT_CLOCK_OPTIONS, DisplayMode, SCREEN_PRESETS, switchDevice, useMyDevices, weatherIcon } from "@/src/api";
 import { ageAt, daysUntil, nextOccurrence, sortByNext, whenLabel } from "@/src/birthdays";
 import { EinkPreview } from "@/src/components/EinkPreview";
 import { PopMenu, TINT, useGrouped } from "@/src/components/IosList";
+import { Sheet } from "@/src/components/Sheet";
+import { Tip } from "@/src/components/Tip";
+import { t } from "@/src/i18n";
 import { DemoLabel, PressableScale, Segmented } from "@/src/components/ui";
 import { loadNotifPrefs, replaceScheduled } from "@/src/notify";
 import { storage } from "@/src/utils/storage";
@@ -96,6 +99,7 @@ export default function Dashboard() {
     setSeenAlerts(next);
     storage.setItem("seen_alerts", JSON.stringify(next));
   };
+  const [info, setInfo] = useState<{ title: string; full?: string; tint: string; icon: string } | null>(null);
   const newAlert = seenAlerts ? v?.alerts?.find((a) => !seenAlerts.includes(a.id)) : undefined;
 
   // Balayer l'aperçu : écran suivant / précédent (comme les pages de l'écran d'accueil d'iPhone)
@@ -236,14 +240,15 @@ export default function Dashboard() {
   const battery = v?.device.paired ? v.battery : undefined;
 
   // Une seule carte du moment, la plus utile
-  type Card = { key: string; tint: string; icon: string; title: string; sub: string; action?: { label: string; icon: string; done?: string | null; onPress?: () => void }; onPress?: () => void; onClose?: () => void };
+  type Card = { key: string; tint: string; icon: string; title: string; sub: string; full?: string; action?: { label: string; icon: string; done?: string | null; onPress?: () => void }; onPress?: () => void; onClose?: () => void };
   const cards: Card[] = [];
   if (away) cards.push({ key: "away", tint: TINT.teal, icon: "plane", title: "Bon voyage", sub: `${away.text}. L’écran se rallume tout seul.`, onPress: () => router.push("/reglages/veille?from=home") });
   if (newAlert)
     cards.push({
       key: "alert",
-      tint: TINT.orange,
-      icon: "triangle-alert",
+      tint: ALERT_COLORS[newAlert.level ?? (newAlert.kind === "travaux" ? 0 : 1)],
+      icon: (newAlert.level ?? 1) >= 3 ? "octagon-x" : newAlert.kind === "travaux" ? "construction" : "triangle-alert",
+      full: newAlert.full || newAlert.text,
       title: `${newAlert.kind === "travaux" ? "Travaux" : "Perturbation"}${alertLabels(newAlert) ? ` · ${alertLabels(newAlert)}` : ""}${newAlert.upcoming ? " · à venir" : ""}`,
       sub: newAlert.short || newAlert.text,
       onClose: () => dismissAlert(newAlert.id),
@@ -321,7 +326,12 @@ export default function Dashboard() {
       >
         {card ? (
           <Appear key={card.key} delay={0}>
-            <Pressable onPress={card.onPress} disabled={!card.onPress} style={[s.card, { backgroundColor: card.tint }]} testID={`moment-${card.key}`}>
+            <Pressable
+              onPress={card.full ? () => setInfo(card) : card.onPress}
+              disabled={!card.onPress && !card.full}
+              style={[s.card, { backgroundColor: card.tint }]}
+              testID={`moment-${card.key}`}
+            >
               <Lucide name={card.icon as any} size={21} color="#FFFFFF" />
               <View style={{ flex: 1, gap: 2 }}>
                 <Text style={s.cardTitle} numberOfLines={1}>
@@ -346,6 +356,11 @@ export default function Dashboard() {
           </Appear>
         ) : null}
 
+        <Tip
+          id="dashboard-roles"
+          icon="monitor-smartphone"
+          text="En haut, ce qu’affiche votre écran au mur, à l’identique. Transport et Horloge règlent l’écran ; la roue crantée règle l’appli (compte, apparence, alertes)."
+        />
         <Appear delay={60}>
           <Animated.View {...pan.panHandlers} style={{ transform: [{ translateX: slide }] }}>
             <EinkPreview
@@ -428,9 +443,9 @@ export default function Dashboard() {
               <Lucide name="sliders-horizontal" size={17} color="#FFFFFF" />
             </View>
             <View style={{ flex: 1 }}>
-              <Text style={s.allTitle}>Tous les réglages de l’écran</Text>
+              <Text style={s.allTitle}>{t("Tous les réglages de l’écran")}</Text>
               <Text style={s.allSub} numberOfLines={1}>
-                Affichage, réveils, son, photo, batterie…
+                {t("Affichage, réveils, son, photo, batterie…")}
               </Text>
             </View>
             <Lucide name="chevron-right" size={18} color={colors.muted} />
@@ -453,7 +468,7 @@ export default function Dashboard() {
         </Appear>
 
         <Appear delay={210}>
-          <Text style={s.sectionTitle}>Aujourd’hui</Text>
+          <Text style={s.sectionTitle}>{t("Aujourd’hui")}</Text>
           <View style={[s.list, { backgroundColor: g.card }]}>
             {!agenda.data?.linked ? (
               <TodayRow testID="today-agenda" icon="calendar-days" tint={TINT.pink} label="Relier mon agenda" onPress={() => router.push("/reglages/agenda?from=home")} />
@@ -464,6 +479,7 @@ export default function Dashboard() {
                   testID={i === 0 ? "today-agenda" : `today-agenda-${i}`}
                   icon="calendar-days"
                   tint={TINT.pink}
+                  bar={e.color}
                   label={`${e.allDay ? "" : `${hm(e.start)} · `}${e.title}`}
                   value={e.allDay ? "journée" : e.start <= Date.now() ? "en cours" : inMinutes(e.start)}
                   onPress={() => router.push("/reglages/agenda?from=home")}
@@ -498,7 +514,7 @@ export default function Dashboard() {
 
         {soonEvents.length || nextBday ? (
           <Appear delay={250}>
-            <Text style={s.sectionTitle}>À venir</Text>
+            <Text style={s.sectionTitle}>{t("À venir")}</Text>
             <View style={[s.list, { backgroundColor: g.card }]}>
               {soonEvents.map((e, i) => (
                 <TodayRow
@@ -506,6 +522,7 @@ export default function Dashboard() {
                   testID={`soon-agenda-${i}`}
                   icon="calendar"
                   tint={TINT.pink}
+                  bar={e.color}
                   label={e.title}
                   value={dayLabel(e.start, e.allDay)}
                   onPress={() => router.push("/reglages/agenda?from=home")}
@@ -527,6 +544,21 @@ export default function Dashboard() {
           </Appear>
         ) : null}
       </ScrollView>
+      <Sheet visible={!!info} title={info?.title ?? ""} onClose={() => setInfo(null)} testID="moment-sheet">
+        {info ? (
+          <View style={{ gap: 14, paddingBottom: 8 }}>
+            {newAlert && info.title.startsWith(newAlert.kind === "travaux" ? "Travaux" : "Perturbation") ? (
+              <View style={[s.levelPill, { backgroundColor: info.tint }]}>
+                <Lucide name={info.icon as any} size={15} color="#FFFFFF" />
+                <Text style={s.levelText}>{t(ALERT_LEVEL_LABEL[newAlert.level ?? 1])}</Text>
+              </View>
+            ) : null}
+            <Text style={s.infoText} selectable>
+              {info.full}
+            </Text>
+          </View>
+        ) : null}
+      </Sheet>
     </View>
   );
 }
@@ -564,13 +596,13 @@ function ScreenTile({ icon, tint, title, sub, live, onPress, testID }: { icon: s
         </View>
         {live ? (
           <View style={[s.live, { backgroundColor: tint }]}>
-            <Text style={s.liveText}>À l’écran</Text>
+            <Text style={s.liveText}>{t("À l’écran")}</Text>
           </View>
         ) : (
           <Lucide name="chevron-right" size={18} color={colors.muted} />
         )}
       </View>
-      <Text style={s.tileTitle}>{title}</Text>
+      <Text style={s.tileTitle}>{t(title)}</Text>
       <Text style={s.tileSub} numberOfLines={1}>
         {sub}
       </Text>
@@ -617,14 +649,15 @@ function QuickButton({ icon, label, on, onPress, onLongPress, testID }: { icon: 
   );
 }
 
-function TodayRow({ icon, tint, label, value, onPress, last, testID }: { icon: string; tint: string; label: string; value?: string; onPress?: () => void; last?: boolean; testID: string }) {
+function TodayRow({ icon, tint, label, value, onPress, last, testID, bar }: { icon: string; tint: string; label: string; value?: string; onPress?: () => void; last?: boolean; testID: string; bar?: string }) {
   const s = useStyles();
   const { colors } = useTheme();
   return (
     <Pressable testID={testID} onPress={onPress} disabled={!onPress} style={({ pressed }: { pressed: boolean }) => [s.today, !last && s.todayLine, pressed && onPress ? { backgroundColor: colors.surfaceTertiary } : null]}>
-      <Lucide name={icon as any} size={20} color={tint} />
+      {bar ? <View style={[s.todayBar, { backgroundColor: bar }]} /> : null}
+      <Lucide name={icon as any} size={20} color={bar || tint} />
       <Text style={s.todayLabel} numberOfLines={1}>
-        {label}
+        {t(label)}
       </Text>
       {value ? <Text style={s.todayValue}>{value}</Text> : null}
     </Pressable>
@@ -646,6 +679,10 @@ const useStyles = makeStyles((c) => ({
   dismissBtn: { width: 32, height: 32, alignItems: "center", justifyContent: "center" },
   dots: { flexDirection: "row", justifyContent: "center", gap: 6, paddingTop: 10 },
   dot: { width: 7, height: 7, borderRadius: 4 },
+  todayBar: { position: "absolute", left: 0, top: 10, bottom: 10, width: 4, borderTopRightRadius: 3, borderBottomRightRadius: 3 },
+  levelPill: { alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 6, borderRadius: 100, paddingHorizontal: 10, paddingVertical: 5 },
+  levelText: { fontFamily: fonts.semibold, fontSize: 13, color: "#FFFFFF" },
+  infoText: { fontFamily: fonts.regular, fontSize: 16, lineHeight: 23, color: c.onSurface },
   tipRow: { height: 30, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   tip: { flexDirection: "row", alignItems: "center", gap: 8, flex: 1 },
   tipText: { fontFamily: fonts.regular, fontSize: 12, color: c.muted, flexShrink: 1 },

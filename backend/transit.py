@@ -17,7 +17,8 @@ MODES = ("metro", "rer", "bus")
 MODE_META = {
     "metro": {"label": "Métro", "filter": "physical_mode.id=physical_mode:Metro", "radius": 2500, "headway": (3, 3)},
     "rer": {"label": "RER", "filter": "physical_mode.id=physical_mode:RapidTransit", "radius": 3500, "headway": (6, 6)},
-    "bus": {"label": "Bus", "filter": "physical_mode.id=physical_mode:Bus", "radius": 800, "headway": (5, 8)},
+    "bus": {"label": "Bus", "filter": "physical_mode.id=physical_mode:Bus", "radius": 1000, "headway": (5, 8)},
+    "tram": {"label": "Tram", "filter": "physical_mode.id=physical_mode:Tramway", "radius": 1500, "headway": (5, 7)},
 }
 RER_CODES = frozenset("ABCDE")
 
@@ -158,9 +159,9 @@ def next_clock_style(style: str) -> str:
 
 
 def shown_count(transport_count: Optional[int], visible_flags: list[bool]) -> int:
-    """Nombre de transports à l'écran : choix 1, 2 ou 3 de l'appli, sinon (anciens réglages) les arrêts cochés."""
+    """Nombre de transports à l'écran : choix 1 à 4 de l'appli, sinon (anciens réglages) les arrêts cochés."""
     if transport_count:
-        return max(1, min(3, transport_count, len(visible_flags) or 1))
+        return max(1, min(4, transport_count, len(visible_flags) or 1))
     return max(1, min(3, sum(1 for v in visible_flags if v)))
 
 

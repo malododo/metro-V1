@@ -69,6 +69,12 @@ export default function About() {
         <Row icon="cpu" tint={TINT.gray} label="Programme de l’objet" value={device?.firmware_version != null ? `n° ${device.firmware_version}` : "—"} onPress={() => router.push("/reglages/objet")} />
       </Group>
 
+      <Group title="Crédits" footer="Application réalisée avec l’aide de l’IA.">
+        <Row testID="credit-matthew" icon="lightbulb" tint={TINT.orange} label="Matthew" sub="Conception · a eu l’idée du projet" chevron={false} />
+        <Row testID="credit-raphael" icon="pencil-ruler" tint={TINT.indigo} label="Raphaël" sub="Conception · a eu l’idée du projet" chevron={false} />
+        <Row testID="credit-ia" icon="sparkles" tint={TINT.purple} label="Avec l’aide de l’IA" sub="Code de l’appli, du serveur et de l’objet" chevron={false} />
+      </Group>
+
       <Group title="Nouveautés">
         {CHANGELOG.map((r) => {
           const on = open === r.version;

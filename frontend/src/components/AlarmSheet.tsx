@@ -3,8 +3,10 @@ import { useEffect, useState } from "react";
 import { Modal, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { setPhoneAlarm } from "@/modules/app-icon";
 import { Alarm, DAY_LETTERS, DAY_NAMES, TRAFFIC_ADVANCE_OPTIONS } from "@/src/api";
-import { MenuRow, TINT } from "@/src/components/IosList";
+import { followAvailable } from "@/src/phoneAlarm";
+import { MenuRow, Row, TINT } from "@/src/components/IosList";
 import { PressableScale, PrimaryButton, Toggle } from "@/src/components/ui";
 import { Wheel, WheelGroup } from "@/src/components/Wheel";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
@@ -194,6 +196,18 @@ export function AlarmSheet({
               onChange={(m) => setA({ ...a, traffic_advance: m })}
             />
           </View>
+          {followAvailable() ? (
+            <View style={s.card}>
+              <Row
+                icon="smartphone"
+                tint={TINT.blue}
+                testID="alarm-phone-create"
+                label="Créer aussi sur le téléphone"
+                sub="Ouvre l’appli Horloge avec cette heure et ces jours"
+                onPress={() => setPhoneAlarm(h, m, a.days, a.label || "Quai d’heure")}
+              />
+            </View>
+          ) : null}
           <Text style={s.hint}>Sur l’objet : appui court = répéter, appui long = arrêter.</Text>
 
           <PrimaryButton testID="alarm-save-button" label="Enregistrer" onPress={() => onSave(a)} />

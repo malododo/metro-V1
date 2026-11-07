@@ -3,6 +3,7 @@
 import React, { useEffect, useRef, useSyncExternalStore } from "react";
 import { Animated, Easing, Modal, Pressable, Text, View } from "react-native";
 
+import { t } from "@/src/i18n";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
 
 export type DialogButton = { text: string; style?: "default" | "cancel" | "destructive"; onPress?: () => void };
@@ -52,8 +53,8 @@ export function DialogHost() {
           style={[s.card, { backgroundColor: card, transform: [{ scale: a.interpolate({ inputRange: [0, 1], outputRange: [1.12, 1] }) }] }]}
         >
           <View style={s.body}>
-            <Text style={s.title}>{d.title}</Text>
-            {d.message ? <Text style={s.message}>{d.message}</Text> : null}
+            <Text style={s.title}>{t(d.title)}</Text>
+            {d.message ? <Text style={s.message}>{t(d.message)}</Text> : null}
           </View>
           <View style={[s.buttons, row && { flexDirection: "row" }]}>
             {btns.map((b, i) => (
@@ -69,7 +70,7 @@ export function DialogHost() {
                 ]}
               >
                 <Text style={[s.btnText, { color: b.style === "destructive" ? "#FF3B30" : colors.brandPrimary }, b.style === "cancel" && { fontFamily: fonts.semibold }]}>
-                  {b.text}
+                  {t(b.text)}
                 </Text>
               </Pressable>
             ))}

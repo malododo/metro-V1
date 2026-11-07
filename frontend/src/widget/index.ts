@@ -4,6 +4,7 @@ import { requestWidgetUpdate } from "react-native-android-widget";
 import React from "react";
 
 import type { DashboardView } from "@/src/api";
+import { setCountdown } from "@/modules/app-icon";
 import { storage } from "@/src/utils/storage";
 import { WidgetData, WIDGETS } from "./QuaiWidget";
 
@@ -59,8 +60,22 @@ export async function lastWidgetData(): Promise<WidgetData> {
   return widgetData(null);
 }
 
+// « 8:12 » → l'heure exacte (aujourd'hui, ou demain si elle vient de passer depuis plus de 2 h : passage après minuit)
+export function epochOf(hm: string, at = Date.now()): number | null {
+  const m = /^(\d{1,2}):(\d{2})$/.exec(hm || "");
+  if (!m) return null;
+  const d = new Date(at);
+  d.setHours(Number(m[1]), Number(m[2]), 0, 0);
+  if (d.getTime() < at - 2 * 3600000) d.setDate(d.getDate() + 1);
+  return d.getTime();
+}
+
 export async function refreshWidget(v: DashboardView) {
   if (Platform.OS !== "android") return;
+  // widget « Compte à rebours » (natif) : les minutes défilent toutes seules jusqu'au passage, puis le suivant
+  const times = [v.next_time, ...(v.following ?? [])].map((t) => epochOf(t ?? "")).filter((t): t is number => t != null);
+  const title = [v.line?.code ? (/^\d/.test(v.line.code) ? `M${v.line.code}` : v.line.code) : null, v.station].filter(Boolean).join(" · ");
+  setCountdown(title || "Quai d’heure", v.direction ? `→ ${v.direction}` : "", times);
   const d = widgetData(v);
   await storage.setItem("widget_data", JSON.stringify(d));
   for (const [name, W] of Object.entries(WIDGETS)) {

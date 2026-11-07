@@ -22,6 +22,12 @@ services:
         value: "1000"
       - key: PRIM_QUOTA_NAVITIA
         value: "1000"
+      - key: RESEND_API_KEY  # e-mails du compte (codes, mot de passe oublié) — facultatif
+        sync: false
+      - key: SNCF_API_KEY    # style « Gare » en temps réel — facultatif
+        sync: false
+      - key: NAVITIA_API_KEY # horaires de Nancy et Nice — facultatif
+        sync: false
 
   - type: web
     name: metro-app

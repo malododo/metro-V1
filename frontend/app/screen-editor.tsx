@@ -4,7 +4,7 @@ import Lucide from "@react-native-vector-icons/lucide";
 import { useQuery } from "@tanstack/react-query";
 import * as Linking from "expo-linking";
 import { useRouter } from "expo-router";
-import { useEffect, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Pressable, ScrollView, Share, Text, TextInput, View } from "react-native";
 
 import {
@@ -63,7 +63,10 @@ function freeSpot(all: Widget[], id: string | null, w: number, h: number) {
   return null;
 }
 // Combien de transports une case peut montrer lisiblement (même règle que le serveur)
-const transitCap = (w: Widget) => (w.h >= 3 ? (w.w >= 3 ? 3 : 2) : w.h === 2 || w.w >= 3 ? 2 : 1);
+const transitCap = (w: Widget) => (w.h >= 3 ? (w.w >= 3 ? 4 : 2) : w.h === 2 || w.w >= 3 ? 2 : 1);
+// Peu de choix d'abord (les plus sobres) ; « Tous » montre le reste
+const ESSENTIAL_PRESETS = ["minimal", "transport", "agenda", "calendrier", "douceur", "journee"];
+const ESSENTIAL_LAYOUTS = ["one", "big_two", "halves", "four"];
 const newId = (t: string) => `${t}-${Math.random().toString(36).slice(2, 8)}`;
 
 // Taille d'une case, en mots : « Carrée · 2 × 2 »
@@ -127,6 +130,7 @@ export default function ScreenEditor() {
   const [sheet, setSheet] = useState<null | "type" | "add" | "stop" | "velib" | "weather" | "city" | "countdown">(null);
   const [msg, setMsg] = useState<string | null>(null);
   const [importCode, setImportCode] = useState("");
+  const [allModels, setAllModels] = useState(false);
 
   const strip = (w: any): Widget => ({ id: w.id, type: w.type, x: w.x, y: w.y, w: w.w, h: w.h, settings: w.settings ?? {} });
   useEffect(() => {
@@ -172,6 +176,30 @@ export default function ScreenEditor() {
     const r = { x: wd.x + dx, y: wd.y + dy, w: wd.w, h: wd.h };
     if (fits(layout ?? [], wd.id, r)) patch(wd.id, { x: r.x, y: r.y });
   };
+  // gestes sur l'aperçu : fonctions stables (l'aperçu est mémorisé), qui lisent toujours la disposition à jour
+  const live = React.useRef({ layout, resize, save, setMsg });
+  live.current = { layout, resize, save, setMsg };
+  const grid = React.useMemo(
+    () => ({
+      onSelect: (id: string) => setSel(id),
+      onMove: (id: string, x: number, y: number) => {
+        const all = live.current.layout ?? [];
+        const wd = all.find((w) => w.id === id);
+        if (!wd) return;
+        const r = { x, y, w: wd.w, h: wd.h };
+        if (fits(all, id, r)) live.current.save(all.map((w) => (w.id === id ? { ...w, x, y } : w)));
+        else live.current.setMsg("Une autre case est déjà là");
+      },
+      onResize: (id: string, w: number, h: number) => {
+        const all = live.current.layout ?? [];
+        const wd = all.find((x) => x.id === id);
+        if (!wd) return;
+        if (fits(all, id, { x: wd.x, y: wd.y, w, h })) live.current.resize(wd, w, h);
+        else live.current.setMsg("Pas assez de place de ce côté");
+      },
+    }),
+    [],
+  );
   const sizeOptions = (wd: Widget) =>
     WIDGET_SIZES.filter((z) => (z.w === wd.w && z.h === wd.h) || freeSpot(layout ?? [], wd.id, z.w, z.h)).map((z) => ({
       value: `${z.w}x${z.h}`,
@@ -344,6 +372,66 @@ export default function ScreenEditor() {
         return <Row icon="calendar-days" tint={TINT.pink} key="month" label="Points sous les jours" sub="Rendez-vous de l’agenda et anniversaires" chevron={false} />;
       case "sky":
         return <Row icon="sunrise" tint={TINT.yellow} key="sky" label="Lever, coucher, lune" sub="Calculés pour l’adresse de Trajets" chevron={false} />;
+      case "quote":
+        return <Row icon="quote" tint={TINT.purple} key="quote" label="Une pensée par jour" sub="Courte, douce, change à minuit" chevron={false} />;
+      case "air":
+        return <Row icon="wind" tint={TINT.teal} key="air" label="Qualité de l’air et pollens" sub="Indice européen pour l’adresse de Trajets" chevron={false} />;
+      case "holiday":
+        return (
+          <MenuRow
+            key="zone"
+            icon="map"
+            tint={TINT.green}
+            testID={`widget-holiday-zone-${w.id}`}
+            label="Zone des vacances"
+            value={String(w.settings.zone ?? "C")}
+            options={[
+              { value: "A", label: "Zone A", sub: "Lyon, Bordeaux, Grenoble…" },
+              { value: "B", label: "Zone B", sub: "Lille, Nancy, Nice, Marseille…" },
+              { value: "C", label: "Zone C", sub: "Paris, Créteil, Versailles, Toulouse…" },
+            ]}
+            onChange={(z) => setSetting(w.id, { zone: z })}
+          />
+        );
+      case "todo": {
+        const items: { t: string; done?: boolean }[] = w.settings.items ?? [];
+        const save = (next: { t: string; done?: boolean }[]) => setSetting(w.id, { items: next.slice(0, 8) });
+        return [
+          ...items.map((it, i) => (
+            <Row
+              key={`todo-${i}`}
+              testID={`widget-todo-${w.id}-${i}`}
+              icon={it.done ? "square-check" : "square"}
+              tint={it.done ? TINT.green : TINT.gray}
+              label={it.t}
+              chevron={false}
+              onPress={() => save(items.map((x, k) => (k === i ? { ...x, done: !x.done } : x)))}
+              right={
+                <Pressable hitSlop={10} onPress={() => save(items.filter((_, k) => k !== i))} testID={`widget-todo-del-${w.id}-${i}`}>
+                  <Lucide name="x" size={18} color={colors.muted} />
+                </Pressable>
+              }
+            />
+          )),
+          items.length < 8 ? (
+            <View key="todo-add" style={s.inputRow}>
+              <TextInput
+                testID={`widget-todo-add-${w.id}`}
+                placeholder="Ajouter : pain, rendre le livre…"
+                placeholderTextColor={colors.muted}
+                maxLength={40}
+                style={[s.input, { backgroundColor: g.page }]}
+                onSubmitEditing={(e: { nativeEvent: { text: string } }) => {
+                  const t = e.nativeEvent.text.trim();
+                  if (t) save([...items, { t }]);
+                }}
+                blurOnSubmit={false}
+              />
+            </View>
+          ) : null,
+          <Row key="todo-hint" icon="info" tint={TINT.gray} label="Touchez une ligne pour la cocher" sub="Elle se barre sur l’écran" chevron={false} />,
+        ];
+      }
       default:
         return null;
     }
@@ -366,7 +454,8 @@ export default function ScreenEditor() {
             { value: "weekend", label: "Week-end" },
           ]}
         />
-        <EinkPreview view={dash.data} fallback={{}} editor={{ selected: sel }} />
+        <EinkPreview view={dash.data} fallback={{}} editor={{ selected: sel, ...grid }} />
+        <Text style={s.dragHint}>Faites glisser une case pour la déplacer ; tirez sa poignée pour l’agrandir.</Text>
         {msg ? <Text style={s.msg}>{msg}</Text> : null}
       </View>
 
@@ -383,14 +472,15 @@ export default function ScreenEditor() {
 
       <Text style={s.groupTitle}>Modèles</Text>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, paddingHorizontal: 4 }}>
-        {SCREEN_PRESETS.map((p) => (
+        {SCREEN_PRESETS.filter((p) => allModels || ESSENTIAL_PRESETS.includes(p.id) || presetOn === p.id).map((p) => (
           <IconTile key={p.id} testID={`preset-${p.id}`} icon={p.icon} label={p.label} tint={p.tint} on={presetOn === p.id} onPress={() => applyPreset(p)} />
         ))}
+        <IconTile testID="preset-more" icon={allModels ? "chevrons-left" : "ellipsis"} label={allModels ? "Moins" : "Tous"} tint={TINT.gray} on={false} onPress={() => setAllModels(!allModels)} />
       </ScrollView>
 
       <Text style={s.groupTitle}>Disposition</Text>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10, paddingHorizontal: 4 }}>
-        {LAYOUTS.map((t) => (
+        {LAYOUTS.filter((t) => allModels || ESSENTIAL_LAYOUTS.includes(t.id) || current?.id === t.id).map((t) => (
           <Thumb key={t.id} t={t} on={current?.id === t.id} onPress={() => (setPresetOn(null), applyTemplate(t))} />
         ))}
       </ScrollView>
@@ -565,6 +655,7 @@ export default function ScreenEditor() {
 }
 
 const useStyles = makeStyles((c) => ({
+  dragHint: { fontFamily: fonts.regular, fontSize: 13, color: c.muted, textAlign: "center" },
   groupTitle: { marginTop: 22, paddingHorizontal: 16, paddingBottom: 8, fontFamily: fonts.regular, fontSize: 13, color: c.muted, textTransform: "uppercase", letterSpacing: 0.3 },
   footer: { paddingHorizontal: 16, paddingTop: 8, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: c.muted },
   msg: { fontFamily: fonts.medium, fontSize: 14, color: c.error, textAlign: "center" },

@@ -29,8 +29,8 @@ void buzzerBegin() {
 }
 
 // Une note : fréquence en Hz (0 = silence) et volume de 1 à 5
+static int curF = 0, curV = 0;
 void buzzerTone(int freq, int volume) {
-  static int curF = 0, curV = 0;
   if (PIN_BUZZER < 0) return;
   if (freq <= 0) volume = 0;
   if (volume < 0) volume = 0;
@@ -54,8 +54,75 @@ void buzzerTone(int freq, int volume) {
 }
 void buzzerSet(int volume) { buzzerTone(volume ? ALARM_FREQ : 0, volume); }  // ancien bip
 
+// ------------------------------------------------------------------ son envoyé depuis le téléphone (/snd.bin)
+// 8 000 échantillons par seconde, 8 bits : joués en faisant varier le rapport cyclique d'une porteuse à 62,5 kHz
+// (inaudible). Un buzzer passif rend un son grêle mais reconnaissable ; un petit haut-parleur fait bien mieux.
+const uint32_t SND_RATE = 8000;
+bool soundCached();
+int pollButton();
+void pcmCarrier(bool on) {
+  if (PIN_BUZZER < 0) return;
+#if defined(ESP_ARDUINO_VERSION_MAJOR) && ESP_ARDUINO_VERSION_MAJOR >= 3
+  ledcChangeFrequency(PIN_BUZZER, on ? 62500 : ALARM_FREQ, 8);
+  ledcWrite(PIN_BUZZER, 0);
+#else
+  ledcChangeFrequency(BUZZER_CHANNEL, on ? 62500 : ALARM_FREQ, 8);
+  ledcWrite(BUZZER_CHANNEL, 0);
+#endif
+  curF = 0;  // la prochaine note réécrit fréquence et volume
+  curV = -1;
+}
+inline void pcmWrite(uint8_t sample, int volume) {
+  int v = 128 + ((int)sample - 128) * (volume < 1 ? 1 : volume) / 5;
+  v = v < 0 ? 0 : (v > 255 ? 255 : v);
+#if defined(ESP_ARDUINO_VERSION_MAJOR) && ESP_ARDUINO_VERSION_MAJOR >= 3
+  ledcWrite(PIN_BUZZER, (uint32_t)v / 2);
+#else
+  ledcWrite(BUZZER_CHANNEL, (uint32_t)v / 2);
+#endif
+}
+#ifdef HOST_HARNESS
+bool soundCached() { return false; }
+bool downloadSound() { return false; }
+int playSoundSlice(uint32_t& pos, uint32_t ms, int volume) { delay(ms); return 0; }
+#else
+// Joue `ms` millisecondes du son à partir de pos (le son reboucle). Renvoie l'événement du bouton (0 : rien).
+int playSoundSlice(uint32_t& pos, uint32_t ms, int volume) {
+  if (!soundCached()) { delay(ms); return 0; }
+  File f = LittleFS.open("/snd.bin", "r");
+  if (!f || f.size() < 800) { if (f) f.close(); delay(ms); return 0; }
+  uint32_t size = f.size();
+  f.seek(pos % size);
+  uint8_t buf[256];
+  uint32_t t0 = millis();
+  uint32_t next = micros();
+  int ev = 0;
+  while (millis() - t0 < ms && !ev) {
+    int n = f.read(buf, sizeof(buf));
+    if (n <= 0) { f.seek(0); pos = 0; continue; }
+    for (int i = 0; i < n; i++) {
+      while ((int32_t)(micros() - next) < 0) {}
+      pcmWrite(buf[i], volume);
+      next += 1000000 / SND_RATE;
+    }
+    pos += n;
+    ev = pollButton();
+  }
+  f.close();
+  return ev;
+}
+#endif
+
 // Joue la sonnerie choisie pendant ms (écoute depuis l'appli, carillon des heures)
 void playTone(uint8_t tone, uint32_t ms, bool gentle) {
+  if (tone == TONE_FICHIER && soundCached()) {
+    uint32_t pos = 0;
+    pcmCarrier(true);
+    playSoundSlice(pos, ms, gVolume);
+    pcmCarrier(false);
+    buzzerTone(0, 0);
+    return;
+  }
   uint32_t t0 = millis();
   while (millis() - t0 < ms) {
     uint32_t e = millis() - t0;
@@ -849,22 +916,29 @@ void ringAlarm(int idx) {
   time_t now = time(nullptr);
   gLastRing[idx] = dayNumber(now, gUtcOffset);
   gSnoozeUntil = 0;
-  buzzerTone(ringtoneFreq(gTone, 0, a.gentle), ringVolume(0, a.gentle, gVolume));  // le son commence pendant le rafraîchissement
+  bool file = gTone == TONE_FICHIER && soundCached();
+  if (!file) buzzerTone(ringtoneFreq(gTone, 0, a.gentle), ringVolume(0, a.gentle, gVolume));  // le son commence pendant le rafraîchissement
   JsonDocument none;
   render(false, drawAlarmScreen, none);
-  uint32_t start = millis();
+  if (file) pcmCarrier(true);
+  uint32_t start = millis(), pos = 0;
   while (millis() - start < ALARM_MAX_SECONDS * 1000UL) {
     uint32_t e = millis() - start;
-    buzzerTone(ringtoneFreq(gTone, e, a.gentle), ringVolume(e, a.gentle, gVolume));
-    int ev = pollButton();
+    int ev;
+    if (file) ev = playSoundSlice(pos, 250, ringVolume(e, a.gentle, gVolume));
+    else {
+      buzzerTone(ringtoneFreq(gTone, e, a.gentle), ringVolume(e, a.gentle, gVolume));
+      ev = pollButton();
+    }
     if (ev == 1) {  // répéter
       gSnoozeUntil = time(nullptr) + (time_t)a.snooze * 60;
       gSnoozeIdx = idx;
       break;
     }
     if (ev == 2) break;  // arrêter
-    delay(10);
+    if (!file) delay(10);
   }
+  if (file) pcmCarrier(false);
   buzzerSet(0);
   lastSignature = "";
   gForceFull = true;

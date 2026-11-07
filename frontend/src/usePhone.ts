@@ -1,7 +1,7 @@
 // Données qui vivent sur le téléphone (agenda, réglages des notifications), partagées entre les pages via react-query.
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 
-import { agendaLinked, chosenCalendars, phoneCalendars, syncAgenda, upcomingEvents } from "@/src/agenda";
+import { agendaLinked, chosenCalendars, hiddenAccounts, phoneCalendars, syncAgenda, upcomingEvents } from "@/src/agenda";
 import { loadNotifPrefs, NotifPrefs, saveNotifPrefs } from "@/src/notify";
 
 export function useAgenda() {
@@ -11,9 +11,9 @@ export function useAgenda() {
     staleTime: 60000,
     queryFn: async () => {
       const linked = await agendaLinked();
-      if (!linked) return { linked, events: [], calendars: [], chosen: null as string[] | null };
-      const [events, calendars, chosen] = await Promise.all([upcomingEvents(7), phoneCalendars(), chosenCalendars()]);
-      return { linked, events, calendars, chosen };
+      if (!linked) return { linked, events: [], calendars: [], allCalendars: [], hidden: [] as string[], chosen: null as string[] | null };
+      const [events, allCalendars, chosen, hidden] = await Promise.all([upcomingEvents(7), phoneCalendars(), chosenCalendars(), hiddenAccounts()]);
+      return { linked, events, calendars: allCalendars.filter((c) => !hidden.includes(c.source)), allCalendars, hidden, chosen };
     },
   });
   // après un changement : on relit l'agenda, on reprogramme les rappels et on prévient l'objet

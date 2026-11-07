@@ -18,6 +18,8 @@ export type Account = {
   city?: string;
   bio?: string;
   color?: string | null;
+  email_verified?: boolean;
+  mail_ready?: boolean; // le serveur sait envoyer des e-mails (clé Resend)
 };
 
 export async function fetchAccount(): Promise<Account | null> {
@@ -121,3 +123,23 @@ export async function stopSharing(email: string) {
 
 export const initials = (name: string, email: string) =>
   (name.trim() || email).split(/[\s.@_-]+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join("") || "?";
+
+// E-mail confirmé par un code à 6 chiffres
+export async function verifyEmail(code: string) {
+  const acc = await api<Account>("/account/verify", { method: "POST", body: JSON.stringify({ code: code.trim() }) });
+  queryClientRef().setQueryData(["account"], acc);
+  return acc;
+}
+export const resendVerify = () => api<{ sent: boolean; mail_ready?: boolean }>("/account/verify/send", { method: "POST" });
+
+// Mot de passe oublié : un code par e-mail, puis le nouveau mot de passe
+export const resetRequest = (email: string) =>
+  api<{ ok: boolean; mail_ready: boolean }>("/account/reset/request", { method: "POST", body: JSON.stringify({ email: email.trim() }) });
+export const resetConfirm = (email: string, code: string, password: string) =>
+  enter("/account/reset/confirm", { email: email.trim(), code: code.trim(), password });
+
+// Déconnecter tous les autres téléphones (et le site)
+export async function logoutOthers() {
+  const r = await api<{ token: string }>("/account/logout_others", { method: "POST" });
+  await setToken(r.token);
+}

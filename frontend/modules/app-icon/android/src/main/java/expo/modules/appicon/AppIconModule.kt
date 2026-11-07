@@ -69,6 +69,77 @@ class AppIconModule : Module() {
       }
     }
 
+    // Widget « Compte à rebours » : titre (« M14 · Bibliothèque »), détail, heures de passage (ms depuis 1970)
+    Function("setCountdown") { title: String, sub: String, times: List<Double> ->
+      val ctx = appContext.reactContext ?: return@Function false
+      CountdownWidget.save(ctx, title, sub, times)
+      true
+    }
+
+    // Couleur de chaque événement (celle choisie dans Google Agenda, sinon celle de son agenda)
+    Function("eventColors") { ids: List<String> ->
+      val ctx = appContext.reactContext ?: return@Function emptyMap<String, String>()
+      val out = HashMap<String, String>()
+      val clean = ids.mapNotNull { it.toLongOrNull() }.take(300)
+      if (clean.isEmpty()) return@Function out
+      try {
+        ctx.contentResolver.query(
+          android.provider.CalendarContract.Events.CONTENT_URI,
+          arrayOf(android.provider.CalendarContract.Events._ID, android.provider.CalendarContract.Events.DISPLAY_COLOR),
+          android.provider.CalendarContract.Events._ID + " IN (" + clean.joinToString(",") + ")", null, null
+        )?.use { c ->
+          while (c.moveToNext()) {
+            val col = c.getInt(1)
+            out[c.getLong(0).toString()] = String.format("#%06X", 0xFFFFFF and col)
+          }
+        }
+      } catch (e: Exception) {}
+      out
+    }
+
+    // Prochain réveil réglé dans l'appli Horloge du téléphone (ms depuis 1970), -1 s'il n'y en a pas
+    Function("nextPhoneAlarm") {
+      val ctx = appContext.reactContext ?: return@Function -1.0
+      val am = ctx.getSystemService(android.content.Context.ALARM_SERVICE) as android.app.AlarmManager
+      am.nextAlarmClock?.triggerTime?.toDouble() ?: -1.0
+    }
+
+    // Créer ce réveil aussi dans l'appli Horloge du téléphone (jours : 0 = lundi … 6 = dimanche)
+    Function("setPhoneAlarm") { hour: Int, minute: Int, days: List<Int>, label: String ->
+      val ctx = appContext.reactContext ?: return@Function false
+      try {
+        val i = android.content.Intent(android.provider.AlarmClock.ACTION_SET_ALARM)
+          .putExtra(android.provider.AlarmClock.EXTRA_HOUR, hour)
+          .putExtra(android.provider.AlarmClock.EXTRA_MINUTES, minute)
+          .putExtra(android.provider.AlarmClock.EXTRA_MESSAGE, label)
+          .putExtra(android.provider.AlarmClock.EXTRA_SKIP_UI, false)
+        if (days.isNotEmpty()) {
+          val map = intArrayOf(java.util.Calendar.MONDAY, java.util.Calendar.TUESDAY, java.util.Calendar.WEDNESDAY, java.util.Calendar.THURSDAY,
+            java.util.Calendar.FRIDAY, java.util.Calendar.SATURDAY, java.util.Calendar.SUNDAY)
+          i.putExtra(android.provider.AlarmClock.EXTRA_DAYS, ArrayList(days.filter { it in 0..6 }.map { map[it] }))
+        }
+        i.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+        ctx.startActivity(i)
+        true
+      } catch (e: Exception) {
+        false
+      }
+    }
+
+    // Ajouter un compte (Google…) au téléphone : ouvre l'écran d'Android
+    Function("openAddAccount") {
+      val ctx = appContext.reactContext ?: return@Function false
+      try {
+        val i = android.content.Intent(android.provider.Settings.ACTION_ADD_ACCOUNT)
+        i.putExtra(android.provider.Settings.EXTRA_ACCOUNT_TYPES, arrayOf("com.google"))
+        i.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+        ctx.startActivity(i)
+        true
+      } catch (e: Exception) {
+        false
+      }
+    }
+
     Function("getIcon") { all: List<String>, fallback: String ->
       val ctx = appContext.reactContext ?: return@Function fallback
       val pm = ctx.packageManager

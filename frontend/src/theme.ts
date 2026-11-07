@@ -143,7 +143,7 @@ export function setInkFont(name: string) {
 }
 
 // Couleur de l'appli (Réglages › Apparence) : remplace le bleu partout, en clair comme en sombre
-export type Accent = "bleu" | "indigo" | "violet" | "rose" | "rouge" | "orange" | "vert" | "menthe" | "graphite" | "or";
+export type Accent = "bleu" | "indigo" | "violet" | "rose" | "rouge" | "orange" | "vert" | "menthe" | "graphite" | "moka" | "or";
 export const ACCENTS: Record<Accent, { label: string; light: string; dark: string; secret?: boolean }> = {
   bleu: { label: "Bleu", light: "#0A84FF", dark: "#0A84FF" },
   indigo: { label: "Indigo", light: "#5856D6", dark: "#5E5CE6" },
@@ -154,6 +154,7 @@ export const ACCENTS: Record<Accent, { label: string; light: string; dark: strin
   vert: { label: "Vert", light: "#28A745", dark: "#30D158" },
   menthe: { label: "Menthe", light: "#00A6A0", dark: "#63E6E2" },
   graphite: { label: "Graphite", light: "#3A3A3C", dark: "#AEAEB2" },
+  moka: { label: "Moka", light: "#A2845E", dark: "#AC8E68" },
   or: { label: "Or", light: "#B8860B", dark: "#E6B422", secret: true }, // à débloquer (À propos)
 };
 const hexA = (hex: string, a: number) => {

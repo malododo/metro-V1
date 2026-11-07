@@ -7,6 +7,7 @@ import { Pressable, Text, View } from "react-native";
 import { APP_FONTS, chooseAppFont, loadAllAppFonts } from "@/src/appFonts";
 import { chooseIcon, colorsFor, getIcon, ICON_COLORS, ICON_DESIGNS, iconImage, iconParts, iconSwitchSupported, subscribeIcon } from "@/src/appIcons";
 import { Group, MenuRow, SubPage, TINT, useGrouped } from "@/src/components/IosList";
+import { getLangPref, LANG_LABEL, LangPref, setLangPref, useLang } from "@/src/i18n";
 import { useGold } from "@/src/secrets";
 import { Accent, ACCENTS, fonts, makeStyles, setAccent, setThemePreference, ThemePreference, useAppearance, useTheme } from "@/src/theme";
 
@@ -21,6 +22,8 @@ export default function Appearance() {
   const g = useGrouped();
   const { colors, scheme } = useTheme();
   const { accent, appFont, preference } = useAppearance();
+  useLang();
+  const langPref = getLangPref();
   const gold = useGold();
   const icon = useSyncExternalStore(subscribeIcon, getIcon, getIcon);
   const { design, color } = iconParts(icon);
@@ -43,6 +46,15 @@ export default function Appearance() {
 
       <Group title="Thème">
         <MenuRow testID="theme-menu" icon={scheme === "dark" ? "moon" : "sun"} tint={TINT.indigo} label="Apparence" value={preference} options={THEMES} onChange={(v) => setThemePreference(v)} />
+        <MenuRow
+          testID="lang-menu"
+          icon="languages"
+          tint={TINT.blue}
+          label="Langue"
+          value={langPref}
+          options={(Object.keys(LANG_LABEL) as LangPref[]).map((k) => ({ value: k, label: LANG_LABEL[k] }))}
+          onChange={(v: LangPref) => setLangPref(v)}
+        />
       </Group>
 
       <Group title="Couleur de l’appli" footer={gold ? "Vous avez trouvé la ligne d’or." : "Boutons, liens et réglages actifs prennent cette couleur."}>
