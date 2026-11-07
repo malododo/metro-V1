@@ -175,11 +175,9 @@ export function EinkGrid({
   const items: ResolvedWidget[] = slotOrder((view?.widgets ?? []).filter((w) => !w.hidden));
   const k = width / SCREEN_W;
   const order = new Map(items.map((w, i) => [w.id, i + 1]));
-  // sur le trait : le message du téléphone, sinon la bande du jour (anniversaire, prochain rendez-vous)
-  // une seule chose en bas, comme sur l'objet : message du téléphone > perturbation > musique ou mot du jour
-  const phoneMsg = !!(view?.message?.text && (view.message.minutes_left ?? 1) > 0);
-  const banner = phoneMsg ? null : view?.alert_banner;
-  const message = banner ? null : bandText(view);
+  // en bas, comme sur l'objet : la perturbation (bandeau noir) et le message ou le mot du jour (sur un trait), ensemble
+  const banner = view?.alert_banner;
+  const message = bandText(view);
   return (
     <View style={{ width, height, overflow: "hidden" }} testID="eink-grid">
       <View

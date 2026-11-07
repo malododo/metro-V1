@@ -285,7 +285,7 @@ int nextAlarmIndex(time_t now) {
 }
 
 // ------------------------------------------------------------------ bouton
-// Court : Transport <-> Horloge · Long (1,2 s) : cadran suivant · Double : Domicile <-> Travail
+// Court : Transport <-> Horloge · Long (1,2 s) : cadran suivant · Double : pause d'une heure (ou reprise)
 // Triple : QR code d'appairage · Très long (4 s) : tout redessiner et resynchroniser. Codes : voir buttonEvent (logic.h).
 uint32_t holdButton() {  // durée d'un appui déjà commencé (ms)
   uint32_t t0 = millis();
@@ -334,7 +334,7 @@ void onButton(int ev) {
   else if (ev == BTN_LONG) {
     if (gMode != MODE_CLOCK) return;
     gStyle = nextClockStyle(gStyle);
-  } else if (ev == BTN_DOUBLE) {  // Domicile <-> Travail : le serveur bascule à la prochaine synchro (tout de suite)
+  } else if (ev == BTN_DOUBLE) {  // pause d'une heure, ou reprise : le serveur s'en charge à la synchro (tout de suite)
     gProfilePending = true;
     gForceFull = true;
     lastSignature = "";
@@ -543,25 +543,60 @@ void drawMessagePill(int cx, int y, int maxW) {
   u8g2.setBackgroundColor(PAPER);
 }
 
-// Ligne d'infos sous l'heure, selon les options : « lundi 2 novembre · 11° » puis « Réveil 6:45 »
-String infoLine(time_t now, const struct tm& lt) {
-  String out = gClockOpts.date ? dateLong(lt) : String("");
-  if (gClockOpts.weather && gWxValid) out += (out.length() ? "  ·  " : "") + String(gWxNow) + "°";
-  if (gClockOpts.sun && gSunValid) out += (out.length() ? "  ·  " : "") + String("Soleil ") + gSunRise + " · " + gSunSet;
-  return out;
+// ------------------------------------------------------------------ informations sous l'heure (4.0)
+// Deux lignes au plus, qui tiennent toujours dans la largeur : « lundi 2 novembre · 11° » puis « Réveil 6:45 · Soleil 7:40 – 17:20 ».
+// Le message du téléphone (ou le mot du jour) va tout en bas, posé sur un trait, comme sur l'écran Transport.
+const char* SEP = "  ·  ";
+void clockInfo(time_t now, const struct tm& lt, String& l1, String& l2) {
+  l1 = gClockOpts.date ? dateLong(lt) : String("");
+  if (gClockOpts.weather && gWxValid) l1 += (l1.length() ? SEP : "") + String(gWxNow) + "°";
+  l2 = gClockOpts.alarm ? alarmLine(now) : String("");
+  if (gClockOpts.sun && gSunValid) l2 += (l2.length() ? SEP : "") + String("Soleil ") + gSunRise + " · " + gSunSet;
+}
+
+// Texte centré qui tient dans la largeur : la police demandée, sinon plus petite, sinon coupé à la fin d'un mot
+void centerFit(int cx, int y, const String& s, const uint8_t* f, int maxW) {
+  const uint8_t* g = textWidth(s.c_str(), f) <= maxW ? f : smallerFont(f);
+  String t = textWidth(s.c_str(), g) <= maxW ? s : cutToWidth(s, maxW);
+  centerText(cx, y, t, g);
+}
+
+const int CLOCK_MSG_H = 66;  // hauteur réservée en bas pour le message
+int clockMsgH() {
+  bool music;
+  return bandText(&music).length() ? CLOCK_MSG_H : 0;
+}
+void drawClockMessage(int y) {  // sur un trait, en gras : lisible de loin
+  bool music;
+  String t = bandText(&music);
+  if (!t.length()) return;
+  display.fillRect(M, y, W - 2 * M, 2, INK);
+  int nw = music ? 22 : 0;
+  int maxW = W - 2 * M - 120 - nw;
+  const uint8_t* f = textWidth(t.c_str(), F_B24) <= maxW ? F_B24 : F_B18;
+  u8g2.setFont(f);
+  t = cutToWidth(t, maxW);
+  int tw = u8g2.getUTF8Width(t.c_str()) + nw;
+  int x = (W - tw) / 2;
+  display.fillRect(x - 18, y - 20, tw + 36, 40, PAPER);
+  if (music) noteGlyph(x, y + 9, INK);
+  u8g2.drawUTF8(x + nw, y + (f == F_B24 ? 11 : 9), t.c_str());
 }
 
 // ------------------------------------------------------------------ 1. horloge numérique
 void drawDigitalClock(time_t now, const struct tm& lt) {
-  String info = infoLine(now, lt);
-  String al = gClockOpts.alarm ? alarmLine(now) : String("");
-  int lines = (info.length() ? 1 : 0) + (al.length() ? 1 : 0);
-  int top = lines == 0 ? 122 : lines == 1 ? 96 : 78;  // l'heure reste centrée quand on retire des lignes
+  String l1, l2;
+  clockInfo(now, lt, l1, l2);
+  int area = H - clockMsgH();
+  int info = (l1.length() ? 50 : 0) + (l2.length() ? 40 : 0);
+  int dh = 236;
+  if (dh + info + 30 > area - 36) dh = area - 36 - info - 30;  // chiffres un peu moins hauts s'il le faut
+  int top = (area - dh - info - (info ? 10 : 0)) / 2;
   bool thin = gClockOpts.thin;
-  drawBigTime(lt.tm_hour, lt.tm_min, W / 2, top, thin ? 118 : 120, 236, thin ? 7 : 18);
-  int y = top + 236 + 78;
-  if (info.length()) { centerText(W / 2, y, info, F_R24); y += 50; }
-  if (al.length()) centerText(W / 2, info.length() ? y : top + 236 + 70, al, F_R18);
+  drawBigTime(lt.tm_hour, lt.tm_min, W / 2, top, (thin ? 118 : 120) * dh / 236, dh, (thin ? 7 : 18) * dh / 236 < 5 ? 5 : (thin ? 7 : 18) * dh / 236);
+  int y = top + dh + 52;
+  if (l1.length()) { centerFit(W / 2, y, l1, F_R24, W - 2 * M); y += 40; }
+  if (l2.length()) centerFit(W / 2, y, l2, F_R18, W - 2 * M);
 }
 
 // ------------------------------------------------------------------ 1 bis. horloge classique : de vrais chiffres
@@ -610,30 +645,34 @@ void drawText2x(int x, int base, const char* s, const uint8_t* font, uint16_t co
 
 void drawClassicClock(time_t now, const struct tm& lt) {
   String t = String(gClockOpts.zero && lt.tm_hour < 10 ? "0" : "") + hhmmStr(lt.tm_hour, lt.tm_min);
-  String info = infoLine(now, lt);
-  String al = gClockOpts.alarm ? alarmLine(now) : String("");
-  int lines = (info.length() ? 1 : 0) + (al.length() ? 1 : 0);
-  int base = lines == 0 ? 332 : lines == 1 ? 300 : 280;  // l'heure reste centrée quand on retire des lignes
+  String l1, l2;
+  clockInfo(now, lt, l1, l2);
+  int area = H - clockMsgH();
+  int info = (l1.length() ? 54 : 0) + (l2.length() ? 40 : 0);
+  int base = (area - 184 - info) / 2 + 184;  // chiffres de 184 px, centrés avec leurs lignes
   int tw = 2 * textWidth(t.c_str(), u8g2_font_logisoso92_tn);
   drawText2x((W - tw) / 2, base, t.c_str(), u8g2_font_logisoso92_tn);
-  int y = base + 62;
-  if (info.length()) { centerText(W / 2, y, info, F_R24); y += 46; }
-  if (al.length()) centerText(W / 2, y, al, F_R18);
+  int y = base + 54;
+  if (l1.length()) { centerFit(W / 2, y, l1, F_R24, W - 2 * M); y += 40; }
+  if (l2.length()) centerFit(W / 2, y, l2, F_R18, W - 2 * M);
 }
 
 // ------------------------------------------------------------------ 4. l'heure en toutes lettres
 void drawWordsClock(time_t now, const struct tm& lt) {
-  char l2[24], l3[24];
-  frenchTime(lt.tm_hour, lt.tm_min, l2, sizeof l2, l3, sizeof l3);
-  String info = infoLine(now, lt);
-  String al = gClockOpts.alarm ? alarmLine(now) : String("");
-  int y = info.length() || al.length() ? 132 : 160;
+  char w2[24], w3[24];
+  frenchTime(lt.tm_hour, lt.tm_min, w2, sizeof w2, w3, sizeof w3);
+  String l1, l2;
+  clockInfo(now, lt, l1, l2);
+  int area = H - clockMsgH();
+  int info = (l1.length() ? 52 : 0) + (l2.length() ? 36 : 0);
+  int block = 24 + 170 + info;
+  int y = (area - block) / 2 + 24;
   centerText(W / 2, y, "il est", F_R24);
-  centerText(W / 2, y + 86, String(l2), u8g2_font_logisoso58_tf);
-  centerText(W / 2, y + 170, String(l3), u8g2_font_logisoso58_tf);
-  String foot = info;
-  if (al.length()) foot += (foot.length() ? "  ·  " : "") + al;
-  if (foot.length()) centerText(W / 2, H - 34, foot, F_R18);
+  centerFit(W / 2, y + 86, String(w2), u8g2_font_logisoso58_tf, W - 2 * M);
+  centerFit(W / 2, y + 170, String(w3), u8g2_font_logisoso58_tf, W - 2 * M);
+  int b = y + 170 + 52;
+  if (l1.length()) { centerFit(W / 2, b, l1, F_R18, W - 2 * M); b += 36; }
+  if (l2.length()) centerFit(W / 2, b, l2, F_R18, W - 2 * M);
 }
 
 // ------------------------------------------------------------------ 2. horloge à aiguilles
@@ -663,8 +702,10 @@ void baton(int cx, int cy, float angle, int from, int to, int w) {
 void drawAnalogClock(time_t now, const struct tm& lt, bool station = false) {
   String al = gClockOpts.alarm ? alarmLine(now) : String("");
   bool wx = gClockOpts.weather && gWxValid;
-  int infoH = (gClockOpts.date ? 96 : 0) + (wx ? 44 : 0) + (al.length() ? 30 : 0);
-  const int r = 196, cy = H / 2;
+  bool sun = gClockOpts.sun && gSunValid;
+  int infoH = (gClockOpts.date ? 96 : 0) + (wx ? 44 : 0) + (al.length() ? 34 : 0) + (sun ? 34 : 0);
+  int area = H - clockMsgH();
+  const int r = area / 2 - 14 < 196 ? area / 2 - 14 : 196, cy = area / 2;  // message en bas : un cadran un peu plus petit
   const int cx = infoH ? 250 : W / 2;  // sans informations à droite, le cadran est au centre de l'écran
   if (station) {
     for (int i = 0; i < 60; i++) {  // 12 bâtons épais pour les heures, 48 fins pour les minutes
@@ -703,8 +744,8 @@ void drawAnalogClock(time_t now, const struct tm& lt, bool station = false) {
   }
 
   if (!infoH) return;
-  const int tx = 500;  // colonne de droite, centrée verticalement : jour, date, météo, réveil
-  int y = H / 2 - infoH / 2 + 26;
+  const int tx = 500;  // colonne de droite, centrée verticalement : jour, date, météo, réveil, soleil
+  int y = cy - infoH / 2 + 26;
   if (gClockOpts.date) {
     text(tx, y, DAYS_CAP[mondayFirst(lt)], F_B24);
     text(tx, y + 38, (String(lt.tm_mday) + " " + MONTHS_LONG[lt.tm_mon]).c_str(), F_R24);
@@ -715,7 +756,8 @@ void drawAnalogClock(time_t now, const struct tm& lt, bool station = false) {
     text(tx + 40, y, (String(gWxNow) + "°").c_str(), F_R18);
     y += 44;
   }
-  if (al.length()) text(tx, y, al.c_str(), F_R18);
+  if (al.length()) { line(tx, y, W - M - tx, al, F_R18); y += 34; }
+  if (sun) line(tx, y, W - M - tx, String("Soleil ") + gSunRise + " · " + gSunSet, F_R18);
 }
 
 // ------------------------------------------------------------------ 5. grille de lettres
@@ -766,48 +808,66 @@ void drawMoon(int cx, int cy, int r, int phase) {
 
 // ------------------------------------------------------------------ 6. calendrier : le jour en grand
 void drawCalendarClock(time_t now, const struct tm& lt) {
-  centerText(W / 2, 112, DAYS_CAP[mondayFirst(lt)], F_R24);
-  centerText(W / 2, 250, String(lt.tm_mday), u8g2_font_logisoso92_tn);
-  centerText(W / 2, 298, MONTHS_LONG[lt.tm_mon], F_R24);
-  centerText(W / 2, 392, hhmmStr(lt.tm_hour, lt.tm_min), u8g2_font_logisoso42_tf);
-  String al = gClockOpts.alarm ? alarmLine(now) : String("");
-  if (al.length()) centerText(W / 2, 440, al, F_R18);
+  String l1, l2;
+  clockInfo(now, lt, l1, l2);
+  bool small = clockMsgH() > 0;  // message en bas : tout remonte un peu
+  int k = small ? 26 : 0;
+  centerText(W / 2, 112 - k, DAYS_CAP[mondayFirst(lt)], F_R24);
+  centerText(W / 2, 250 - k, String(lt.tm_mday), u8g2_font_logisoso92_tn);
+  centerText(W / 2, 298 - k, MONTHS_LONG[lt.tm_mon], F_R24);
+  centerText(W / 2, 384 - 2 * k, hhmmStr(lt.tm_hour, lt.tm_min), u8g2_font_logisoso42_tf);
+  if (l2.length()) centerFit(W / 2, 430 - 2 * k - (small ? 4 : 0), l2, F_R18, W - 2 * M);
+  if (gClockOpts.weather && gWxValid) {  // la météo du moment, discrète, en haut à gauche
+    iconWeather(gWxIcon, M + 4, 52);
+    text(M + 44, 76, (String(gWxNow) + "°").c_str(), F_R18);
+  }
   if (gClockOpts.moon && gMoon >= 0) drawMoon(W - M - 34, 74, 22, gMoon);  // phase de la lune, discrète, en haut à droite
 }
 
 // ------------------------------------------------------------------ 3. horloge + réveil (horloge de chevet)
-// La grande heure et la date ; sous le trait, comme l'écran Transport : le réveil à gauche, la météo à droite.
+// La grande heure et la date ; sous le trait : le réveil à gauche, le soleil au milieu, la météo à droite.
+// Le message du téléphone se pose sur le trait.
 void drawAlarmClock(time_t now, const struct tm& lt) {
-  drawBigTime(lt.tm_hour, lt.tm_min, W / 2, 50, 92, 176, 14);
-  centerText(W / 2, 278, dateLong(lt), F_R18);
-  const int ruleY = 388, base = 444;
+  drawBigTime(lt.tm_hour, lt.tm_min, W / 2, 44, 108, 208, 15);
+  if (gClockOpts.date) centerText(W / 2, 302, dateLong(lt), F_R24);
+  const int ruleY = 356, base = 424;
   display.fillRect(M, ruleY, W - 2 * M, 2, INK);
   int ai = nextAlarmIndex(now);
-  String al;
+  String lab, al;
   if (gSnoozeUntil > now) {
     struct tm st;
     localTm(gSnoozeUntil, gUtcOffset, &st);
+    lab = "Répétition";
     al = hhmmStr(st.tm_hour, st.tm_min);
-    text(M, base, "Répétition", F_R18);
   } else if (ai >= 0) {
     int h, m;
     nextRingHM(gAlarms[ai], now, &h, &m);
+    lab = gAlarms[ai].adjDay >= dayNumber(now, gUtcOffset) ? "Réveil avancé" : "Réveil";
     al = hhmmStr(h, m);
-    bool early = gAlarms[ai].adjDay >= dayNumber(now, gUtcOffset);
-    text(M, base, early ? "Réveil avancé" : "Réveil", F_R18);
   } else {
-    text(M, base, "Pas de réveil", F_R18);
+    lab = "Pas de réveil";
   }
-  if (al.length()) {
-    int lw = textWidth(gSnoozeUntil > now ? "Répétition" : (ai >= 0 && gAlarms[ai].adjDay >= dayNumber(now, gUtcOffset) ? "Réveil avancé" : "Réveil"), F_R18);
-    text(M + lw + 12, base, al.c_str(), F_B24);
-  }
+  text(M, base, lab.c_str(), F_R18);
+  int lx = M + textWidth(lab.c_str(), F_R18) + 12;
+  if (al.length()) text(lx, base, al.c_str(), F_B24);
+  int left = lx + (al.length() ? textWidth(al.c_str(), F_B24) : 0), right = W - M;
   if (gWxValid) {
     String t = String(gWxMin) + "° / " + gWxMax + "°";
     int tw = textWidth(t.c_str(), F_B24);
     text(W - M, base, t.c_str(), F_B24, true);
     iconWeather(gWxIcon, W - M - tw - 40, base - 27);
+    right = W - M - tw - 48;
   }
+  if (gClockOpts.sun && gSunValid) {  // lever et coucher, au milieu s'il y a la place
+    String sun = String(gSunRise) + " · " + gSunSet;
+    int sw = textWidth(sun.c_str(), F_R18) + 36;  // le petit soleil devant
+    if (right - left > sw + 40) {
+      int sx = (left + right - sw) / 2;
+      iconWeather("sun", sx, base - 25);
+      text(sx + 36, base, sun.c_str(), F_R18);
+    }
+  }
+  drawClockMessage(ruleY);  // le message, posé sur le trait
 }
 
 // ------------------------------------------------------------------ choix de l'écran horloge
@@ -820,12 +880,16 @@ String pauseLine(time_t now) {
 
 // Palettes (tableaux d'aéroport à volets) : chaque chiffre sur sa plaque noire, fendue en son milieu
 void drawFlipClock(time_t now, const struct tm& lt) {
-  String al = gClockOpts.alarm ? alarmLine(now) : String("");
-  bool date = gClockOpts.date;
-  const int cw = 160, ch = 228, gap = 12, mid = 44;
+  String l1, l2;
+  clockInfo(now, lt, l1, l2);
+  int area = H - clockMsgH();
+  const int cw = 160, gap = 12, mid = 44;
+  int info = (l1.length() ? 50 : 0) + (l2.length() ? 38 : 0);
+  int ch = 228;
+  if (ch + info + 30 > area - 20) ch = area - 50 - info;
+  if (ch < 200) ch = 200;
   int total = 4 * cw + 2 * gap + mid;
-  int infoH = (date ? 54 : 0) + (al.length() ? 36 : 0);
-  int x0 = (W - total) / 2, y0 = (H - ch - infoH) / 2 + 8;
+  int x0 = (W - total) / 2, y0 = (area - ch - info) / 2 + 2;
   int dg[4] = {lt.tm_hour / 10, lt.tm_hour % 10, lt.tm_min / 10, lt.tm_min % 10};
   for (int i = 0; i < 4; i++) {
     int x = x0 + i * (cw + gap) + (i >= 2 ? mid - gap : 0);
@@ -841,8 +905,8 @@ void drawFlipClock(time_t now, const struct tm& lt) {
   display.fillCircle(cx, y0 + ch / 2 - 36, 7, INK);
   display.fillCircle(cx, y0 + ch / 2 + 36, 7, INK);
   int y = y0 + ch + 44;
-  if (date) { centerText(W / 2, y, dateLong(lt), F_R24); y += 40; }
-  if (al.length()) centerText(W / 2, y, al, F_R18);
+  if (l1.length()) { centerFit(W / 2, y, l1, F_R24, W - 2 * M); y += 38; }
+  if (l2.length()) centerFit(W / 2, y, l2, F_R18, W - 2 * M);
 }
 
 void drawClockScreen(JsonDocument&) {
@@ -867,7 +931,9 @@ void drawClockScreen(JsonDocument&) {
   else if (gStyle == STYLE_FLIP) drawFlipClock(now, lt);
   else if (gStyle == STYLE_STATION) drawAnalogClock(now, lt, true);
   else drawDigitalClock(now, lt);
-  drawMessagePill(W / 2, 10, W - 2 * 130);  // centrée : la batterie occupe le coin droit
+  // le message en bas, sur un trait (la grille de lettres prend tout l'écran : une petite pastille sous la grille)
+  if (gStyle == STYLE_GRID) drawMessagePill(W / 2, H - 38, W - 2 * 130);
+  else if (gStyle != STYLE_ALARM) drawClockMessage(H - 44);
   drawBatteryCorner();
 }
 

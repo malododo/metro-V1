@@ -1213,6 +1213,7 @@ void drawSkyW(JsonObject d, Fmt f, int x, int y, int w, int h) {
 
 const int VG = 12;  // demi-espace vertical entre deux cases superposées
 int gShiftY = 0;    // décalage vertical de tout le contenu (pied de page vide)
+int gFootShift = 0; // pied de page descendu (message + perturbation au-dessus de l'heure et de la météo)
 
 void drawWidgetIn(JsonObject wd, bool footer);
 void drawWidget(JsonObject wd, bool footer) {
@@ -1221,7 +1222,7 @@ void drawWidget(JsonObject wd, bool footer) {
 }
 void drawWidgetIn(JsonObject wd, bool footer) {
   int gx = wd["x"], gy = wd["y"], gw = wd["w"], gh = wd["h"];
-  int x = PX + gx * (CW + GAP), y = rowTop(gy) + gShiftY;
+  int x = PX + gx * (CW + GAP), y = rowTop(gy) + gShiftY + (footer && gy == 3 ? gFootShift : 0);
   int w = gw * CW + (gw - 1) * GAP, h = rowsH(gy, gh);
   if (gy > 0) { y += VG; h -= VG; }
   if (gy + gh < 4) h -= VG;
@@ -1307,16 +1308,27 @@ void drawMessageOnRule(int y, const String& msg, bool music = false) {
   u8g2.drawUTF8(x + nw, y + 9, s.c_str());
 }
 
+// Bas des styles Tableau, Londres et Gare : la perturbation en bandeau noir tout en bas, le message posé sur un trait
+// juste au-dessus. Hauteur à réserver sous le contenu :
+int bandsReserve(bool alert, bool msg) { return (alert ? 44 : 0) + (msg ? 38 : 0); }
+void drawBands(JsonObject a, bool alert, const String& msg, bool music) {
+  const int bottom = H - 14;
+  if (alert) drawAlertBand(bottom - 12, a, false);                      // bandeau de 32 px qui finit en « bottom »
+  if (msg.length()) {
+    int ry = alert ? bottom - 52 : bottom - 16;
+    display.fillRect(PX, ry, W - 2 * PX, 2, INK);
+    drawMessageOnRule(ry, msg, music);
+  }
+}
+
 void drawWidgets(JsonDocument& d) {
-  // texte posé sur le trait : le message du téléphone, sinon le bandeau du jour (anniversaire, prochain rendez-vous)
+  // texte posé sur le trait : le message du téléphone, sinon la musique, sinon le mot du jour (anniversaire, rendez-vous)
   bool music;
   String ruleText = bandText(&music);
   bool msg = ruleText.length() > 0;
   JsonObject a = d["alert_banner"];
   bool alert = !a.isNull();
-  // une seule chose en bas : un message du téléphone, sinon la perturbation, sinon la musique ou le mot du jour
-  if (messageActive(time(nullptr))) alert = false;
-  else if (alert) { msg = false; ruleText = ""; }
+  // 4.0 : la perturbation ET le message — le message au-dessus, le bandeau noir de la perturbation en dessous
   JsonArray ws = d["widgets"];
   // Pied de page (heure, météo… sous un trait) quand la dernière rangée ne contient que des bandeaux
   bool strip = false, other = false;
@@ -1326,7 +1338,10 @@ void drawWidgets(JsonDocument& d) {
     else if (y + h > 3) other = true;
   }
   bool footer = strip && !other;
-  gridH = H - 2 * PY - (!footer && (msg || alert) ? BANNER_H : 0);
+  bool both = msg && alert;
+  int reserve = footer ? (both ? 48 : 0) : (msg || alert ? BANNER_H : 0) + (both ? 44 : 0);
+  gridH = H - 2 * PY - reserve;
+  gFootShift = footer && both ? 48 : 0;
   const float FOOT[4] = {0.28, 0.28, 0.29, 0.15}, EVEN[4] = {0.25, 0.25, 0.25, 0.25};
   for (int i = 0; i < 4; i++) ROW_F[i] = footer ? FOOT[i] : EVEN[i];
   // pied de page vide (seulement « Info trafic » et tout va bien) : pas de trait seul, le contenu se centre en hauteur
@@ -1336,10 +1351,15 @@ void drawWidgets(JsonDocument& d) {
   gShiftY = footEmpty && !alert ? rowsH(3, 1) / 2 : 0;
   for (JsonObject wd : ws) drawWidget(wd, footer);
   gShiftY = 0;
-  int ruleY = footer ? rowTop(3) + 1 : H - PY - BANNER_H / 2 + 6;
-  if (alert) drawAlertBand(ruleY, a, !footer);
+  int ruleY = footer ? rowTop(3) + 1 + gFootShift : H - PY - BANNER_H / 2 + 6;
+  if (alert) drawAlertBand(ruleY, a, !footer && !both);
   else if ((footer && !footEmpty) || msg) display.fillRect(PX, ruleY, W - 2 * PX, 2, INK);
-  if (msg) drawMessageOnRule(alert ? ruleY - 32 : ruleY, ruleText, music);
+  if (msg && alert) {  // le message sur son propre trait, au-dessus du bandeau
+    int my = footer ? rowTop(3) + 16 : ruleY - 44;
+    display.fillRect(PX, my, W - 2 * PX, 2, INK);
+    drawMessageOnRule(my, ruleText, music);
+  } else if (msg) drawMessageOnRule(ruleY, ruleText, music);
+  gFootShift = 0;
 }
 
 // ---------------------------------------------------------------- styles de l'écran Transport (hors « Sur mesure »)
@@ -1380,16 +1400,26 @@ String thenOf(JsonObject e, int n) {
   for (int i = 0; i < (int)f.size() && i < n; i++) { if (i) s += "  ·  "; s += f[i].as<const char*>(); }
   return s.length() ? String("Puis ") + s : s;
 }
+// Message et perturbation en bas des styles Tableau, Londres et Gare (comme sur l'écran épuré)
+int boardBands(JsonDocument& d) {
+  bool music;
+  String msg = bandText(&music);
+  JsonObject a = d["alert_banner"];
+  drawBands(a, !a.isNull(), msg, music);
+  return bandsReserve(!a.isNull(), msg.length() > 0);
+}
+
 void drawBoard(JsonDocument& d) {
   JsonArray es = boardEntries(d);
   int n = es.size() < 4 ? es.size() : 4;
+  int reserve = boardBands(d);
   text(PX, PY + 22, "Prochains départs", F_B18);
   String clk = boardClock(d), tmp = boardTemp(d);
   String head = clk + (tmp.length() ? String("   ") + tmp : String(""));
   text(W - PX, PY + 22, head.c_str(), F_B18, true);
   display.fillRect(PX, PY + 36, W - 2 * PX, 3, INK);
   if (!n) { line(PX, PY + 110, W - 2 * PX, "Aucun transport choisi", F_R18); return; }
-  int top = PY + 39, avail = H - PY - top;
+  int top = PY + 39, avail = H - PY - top - (reserve ? reserve - 16 : 0);
   if (n == 1) {  // un seul transport : il prend tout l'écran
     JsonObject e = es[0];
     bool ok = entryOkE(e);
@@ -1405,7 +1435,7 @@ void drawBoard(JsonDocument& d) {
       text(W - PX, top + 262, e["time"] | "", u8g2_font_logisoso58_tf, true);
     }
     String then = thenOf(e, 3);
-    if (then.length()) line(PX, top + 330, W - 2 * PX, then, F_R24);
+    if (then.length() && top + 336 <= H - 14 - reserve) line(PX, top + 330, W - 2 * PX, then, F_R24);
     return;
   }
   if (n == 2) {  // deux grandes rangées
@@ -1458,8 +1488,9 @@ void drawLondon(JsonDocument& d) {
   JsonArray es = boardEntries(d);
   int n = es.size() < 4 ? es.size() : 4;
   const uint8_t* f = u8g2_font_inb24_mf;
-  int lh = n >= 4 ? 62 : 64;
-  int top = n <= 2 ? 130 : (n == 3 ? 98 : 84);
+  int reserve = boardBands(d);
+  int lh = n >= 4 ? (reserve > 50 ? 54 : 62) : 64;
+  int top = (n <= 2 ? 130 : (n == 3 ? 98 : 84)) - reserve / 3;
   if (!n) line(PX, top, W - 2 * PX, "Aucun transport choisi", f);
   for (int i = 0; i < n; i++) {
     JsonObject e = es[i];
@@ -1478,7 +1509,7 @@ void drawLondon(JsonDocument& d) {
     text(W - PX, y, right.c_str(), f, true);
   }
   String clk = boardClock(d);
-  if (clk.length()) centerText(W / 2, H - 70, clk, u8g2_font_inb42_mn);
+  if (clk.length()) centerText(W / 2, H - 70 - reserve, clk, u8g2_font_inb42_mn);
 }
 
 // Gare : le tableau des départs d'une grande gare (TGV, TER, Intercités…), comme sur les quais.
@@ -1498,6 +1529,7 @@ void drawGare(JsonDocument& d) {
   if (clk.length()) text(CLK_R, 44, clk.c_str(), F_B24, true);
   setColors(dk);
   JsonArray rows = g["rows"];
+  int reserve = boardBands(d);
   if (rows.isNull() || rows.size() == 0) {
     line(PX, 160, W - 2 * PX, g.isNull() ? String("Choisissez une gare dans l'appli (Transport › Style)") : String("Aucun départ pour le moment"), F_R18);
     return;
@@ -1507,7 +1539,9 @@ void drawGare(JsonDocument& d) {
   text(X_TRAIN, 92, "Train", F_R14);
   text(X_DEST, 92, "Destination", F_R14);
   text(X_VOIE, 92, "Voie", F_R14);
+  int fit = (H - 14 - reserve - 104) / H_ROW;  // une rangée de moins par bandeau en bas
   int n = rows.size() < 8 ? rows.size() : 8;
+  if (n > fit) n = fit;
   for (int i = 0; i < n; i++) {
     JsonObject r = rows[i];
     int y = 104 + i * H_ROW, base = y + 34;

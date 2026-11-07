@@ -2,13 +2,14 @@
 import { Pressable, ScrollView, Text, View } from "react-native";
 
 import { CLOCK_STYLES, ClockOptions, ClockStyle, DEFAULT_CLOCK_OPTIONS } from "@/src/api";
-import { EinkClockScreen } from "@/src/components/EinkClock";
+import { EinkClockScaled } from "@/src/components/EinkClockCanvas";
+import { bandText } from "@/src/components/EinkGrid";
 import { AfterTransition, Group, MenuRow, SubPage, TINT, ToggleRow, useGrouped } from "@/src/components/IosList";
 import { MiniCanvas } from "@/src/components/ModePanels";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
 import { useMetro } from "@/src/useMetro";
 
-const WITH_INFO: ClockStyle[] = ["digital", "classic", "flip", "analog", "station", "words"];
+const WITH_INFO: ClockStyle[] = ["digital", "classic", "flip", "analog", "station", "words", "alarm"];
 
 export default function ClockSettings() {
   const m = useMetro();
@@ -26,8 +27,8 @@ export default function ClockSettings() {
   return (
     <SubPage title="Horloge" testID="settings-clock">
       <View style={{ marginTop: 16, borderRadius: 16, overflow: "hidden" }}>
-        <MiniCanvas dark={o.dark}>
-          <EinkClockScreen style={style} data={m.clockInfo} options={o} />
+        <MiniCanvas dark={o.dark} bare>
+          <EinkClockScaled width={345} height={207} style={style} data={m.clockInfo} options={o} message={bandText(m.v)} />
         </MiniCanvas>
       </View>
 
@@ -39,8 +40,8 @@ export default function ClockSettings() {
               return (
                 <Pressable key={c.style} testID={`clock-style-${c.style}`} onPress={() => m.setScreen("clock", c.style)} style={s.thumbCell}>
                   <View style={[s.thumb, { borderColor: on ? colors.brandPrimary : g.page }]}>
-                    <MiniCanvas dark={o.dark}>
-                      <EinkClockScreen style={c.style} data={m.clockInfo} options={{ ...o, show_weather: false, show_sun: false }} />
+                    <MiniCanvas dark={o.dark} bare>
+                      <EinkClockScaled width={345} height={207} style={c.style} data={m.clockInfo} options={{ ...o, show_weather: false, show_sun: false }} />
                     </MiniCanvas>
                   </View>
                   <Text style={[s.thumbLabel, on && { color: colors.brandPrimary, fontFamily: fonts.semibold }]}>{c.label}</Text>
@@ -54,9 +55,9 @@ export default function ClockSettings() {
       <Group title="Sur le cadran" footer={style === "grid" ? "La grille reste seule à l’écran, pour être lisible de loin." : undefined}>
         <ToggleRow icon="moon" tint={TINT.indigo} label="Fond noir" value={o.dark} onChange={(x) => set({ dark: x })} testID="clock-opt-dark" />
         {WITH_INFO.includes(style) ? <ToggleRow icon="calendar" tint={TINT.red} label="Date" value={o.show_date} onChange={(x) => set({ show_date: x })} testID="clock-opt-date" /> : null}
-        {["digital", "classic", "analog", "station", "words"].includes(style) ? <ToggleRow icon="cloud-sun" tint={TINT.blue} label="Météo" value={o.show_weather} onChange={(x) => set({ show_weather: x })} testID="clock-opt-weather" /> : null}
+        {["digital", "classic", "analog", "station", "words", "flip", "calendar"].includes(style) ? <ToggleRow icon="cloud-sun" tint={TINT.blue} label="Météo" value={o.show_weather} onChange={(x) => set({ show_weather: x })} testID="clock-opt-weather" /> : null}
         {style !== "grid" && style !== "alarm" ? <ToggleRow icon="alarm-clock" tint={TINT.orange} label="Prochain réveil" value={o.show_alarm} onChange={(x) => set({ show_alarm: x })} testID="clock-opt-alarm" /> : null}
-        {["digital", "classic", "words"].includes(style) ? (
+        {["digital", "classic", "words", "flip", "analog", "station", "calendar", "alarm"].includes(style) ? (
           <ToggleRow icon="sunrise" tint={TINT.yellow} label="Lever et coucher du soleil" sub={m.v?.sun ? `Soleil ${m.v.sun.rise} · ${m.v.sun.set}` : undefined} value={!!o.show_sun} onChange={(x) => set({ show_sun: x })} testID="clock-opt-sun" />
         ) : null}
         {style === "calendar" ? <ToggleRow icon="moon-star" tint={TINT.indigo} label="Phase de la lune" value={o.show_moon !== false} onChange={(x) => set({ show_moon: x })} testID="clock-opt-moon" /> : null}

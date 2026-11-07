@@ -6,7 +6,8 @@ import { Image } from "expo-image";
 
 import { BACKEND, batteryShown, CORNER_PX, DashboardView, getPin, Line, ScreenCorners, useDevice, weatherIcon } from "@/src/api";
 import { setInkCards, setInkTextSize } from "@/src/components/EinkCanvas";
-import { clockData, EinkBattery, EinkClockScreen } from "@/src/components/EinkClock";
+import { clockData, EinkBattery } from "@/src/components/EinkClock";
+import { EinkClockScaled } from "@/src/components/EinkClockCanvas";
 import { bandText, EinkGrid } from "@/src/components/EinkGrid";
 import { LineBadge } from "@/src/components/ui";
 import { EinkInvert, inkFonts, makeStyles, setInkFont, useTheme } from "@/src/theme";
@@ -69,7 +70,7 @@ function EinkPreviewInner({ view, fallback, unavailableStatus, editor, frameRef,
   }, [device?.device_id]);
   const dark = !!view && !editor && ((clockMode ? !!view.clock_options?.dark : !!view.transport_dark) || night) && board !== "londres";
   const away = !!view?.away && !editor && !unavailableStatus;
-  // pastille en haut des horloges : le message du téléphone, sinon la bande du jour
+  // en bas des horloges : le message du téléphone, sinon la musique, sinon la bande du jour
   const pill = bandText(view);
 
   return (
@@ -84,7 +85,7 @@ function EinkPreviewInner({ view, fallback, unavailableStatus, editor, frameRef,
       <View
         style={[
           s.canvas,
-          gridMode && { padding: 0 },
+          (gridMode || clockMode) && { padding: 0 },
           { left: (w - DESIGN_W) / 2, top: (w / (800 / 480) - DESIGN_H) / 2, transform: [{ scale: k }] },
         ]}
       >
@@ -104,9 +105,13 @@ function EinkPreviewInner({ view, fallback, unavailableStatus, editor, frameRef,
       ) : clockMode && view ? (
         <View style={{ flex: 1 }} testID="eink-clock-mode">
           {view.toggles.screen && view.pause_minutes_left == null ? (
-            <EinkClockScreen
+            // dessinée dans l'espace de l'écran (800 × 480), comme sur l'objet : le message en bas, sur un trait
+            <EinkClockScaled
+              width={DESIGN_W}
+              height={DESIGN_H}
               style={view.clock_style ?? "digital"}
               options={view.clock_options}
+              message={pill}
               data={{
                 ...clockData(view.clock?.epoch, view.clock?.utc_offset, view.alarm, view.weather?.day ? {
                   min: view.weather.day.min, max: view.weather.day.max, now: view.weather.temperature, icon: view.weather.day.icon,
@@ -116,15 +121,8 @@ function EinkPreviewInner({ view, fallback, unavailableStatus, editor, frameRef,
               }}
             />
           ) : (
-            <Text style={s.nightWake}>{view.pause_minutes_left != null ? `Quai d’heure · en pause encore ${view.pause_minutes_left} min` : "Quai d’heure · en veille"}</Text>
+            <Text style={[s.nightWake, { left: 15, bottom: 12 }]}>{view.pause_minutes_left != null ? `Quai d’heure · en pause encore ${view.pause_minutes_left} min` : "Quai d’heure · en veille"}</Text>
           )}
-          {pill ? (
-            <View style={[s.pill, { backgroundColor: colors.einkInk }]} testID="eink-pill">
-              <Text style={[s.pillText, { color: colors.einkBg }]} numberOfLines={1}>
-                {pill}
-              </Text>
-            </View>
-          ) : null}
         </View>
       ) : off && view?.pause_minutes_left != null ? (
         <View style={s.night} testID="eink-paused">

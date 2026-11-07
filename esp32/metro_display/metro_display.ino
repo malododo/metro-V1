@@ -203,7 +203,8 @@ RTC_DATA_ATTR time_t   gMusicUntil = 0;          // le bandeau s'efface à cette
 RTC_DATA_ATTR time_t   gAwayUntil = 0;           // mode absence
 RTC_DATA_ATTR char     gAwayText[64] = "";
 RTC_DATA_ATTR time_t   gQrUntil = 0;             // QR code d'appairage affiché jusqu'à…
-RTC_DATA_ATTR bool     gProfilePending = false;  // double appui : Domicile <-> Travail, à envoyer au serveur
+RTC_DATA_ATTR bool     gProfilePending = false;  // double appui : pause d'une heure (ou reprise), à envoyer au serveur
+RTC_DATA_ATTR bool     gPicPause = false;        // la photo s'affiche aussi pendant la pause (réglage « Pendant la pause »)
 RTC_DATA_ATTR bool     gSunValid = false;        // lever / coucher du soleil, phase de lune (horloges)
 RTC_DATA_ATTR char     gSunRise[6] = "", gSunSet[6] = "";
 RTC_DATA_ATTR int8_t   gMoon = -1;
@@ -509,8 +510,10 @@ void applyServerState(JsonDocument& d) {
   JsonObject pic = d["picture"];  // photo de la semaine ou dessin du téléphone
   if (pic.isNull()) {
     gPicKind = 0;
+    gPicPause = false;
   } else {
     gPicKind = strcmp(pic["kind"] | "photo", "drawing") == 0 ? 2 : 1;
+    gPicPause = pic["pause"] | false;
     gPicVer = pic["v"] | 0L;
     strlcpy(gPicPath, pic["path"] | "", sizeof(gPicPath));
   }
@@ -785,7 +788,7 @@ void drawPictureDoc(JsonDocument&) {
 // Montre l'image si elle est demandée et prête ; false : on dessine l'écran habituel
 bool showPicture(bool full) {
   time_t now = time(nullptr);
-  if (!gPicKind || gPausedUntil > now || gAwayUntil > now || gQrUntil > now) return false;
+  if (!gPicKind || (gPausedUntil > now && !gPicPause) || gAwayUntil > now || gQrUntil > now) return false;
   String sig = String("pic|") + gPicKind + "|" + gPicVer + "|" + gCorner;
   if (sig == lastSignature && !full) return true;
   if (!loadPicture()) return false;

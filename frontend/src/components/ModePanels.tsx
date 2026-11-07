@@ -6,7 +6,7 @@ import { DESIGN_H, DESIGN_W } from "@/src/components/EinkClock";
 import { EinkInvert, makeStyles, useTheme } from "@/src/theme";
 
 // ------------------------------------------------------------------ vignette e-ink (mise à l'échelle)
-export function MiniCanvas({ children, dark, testID }: { children: React.ReactNode; dark?: boolean; testID?: string }) {
+export function MiniCanvas({ children, dark, testID, bare }: { children: React.ReactNode; dark?: boolean; testID?: string; bare?: boolean }) {
   const s = useStyles();
   const { colors } = useTheme();
   const [w, setW] = useState(0);
@@ -24,7 +24,7 @@ export function MiniCanvas({ children, dark, testID }: { children: React.ReactNo
             position: "absolute",
             width: DESIGN_W,
             height: DESIGN_H,
-            padding: 15,
+            padding: bare ? 0 : 15,
             left: (w - DESIGN_W) / 2,
             top: (w / (800 / 480) - DESIGN_H) / 2,
             transform: [{ scale: k }],

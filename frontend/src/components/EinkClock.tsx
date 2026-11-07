@@ -67,7 +67,7 @@ export function frenchTime(hour: number, minute: number): [string, string] {
 }
 const hm = (h: number, m: number) => `${h}:${pad(m)}`;
 
-function alarmLine(a?: Alarm | null) {
+export function alarmLine(a?: Alarm | null) {
   if (!a?.enabled || !a.days.length) return "";
   const [h, m] = a.time.split(":").map(Number);
   return `Réveil ${hm(h, m)}`;
@@ -148,6 +148,7 @@ export function AnalogDial({ hour, minute, r, ticks = "all", numerals = "none" }
   const { colors } = useTheme();
   const ink = colors.einkInk;
   const size = 2 * r;
+  const f = r / 84; // dessiné pour un cadran de 84 px ; l'aperçu à l'échelle de l'écran (r = 196) agrandit tout
   const hand = (len: number, w: number, tail: number) => ({
     position: "absolute" as const,
     left: r - w / 2,
@@ -163,8 +164,8 @@ export function AnalogDial({ hour, minute, r, ticks = "all", numerals = "none" }
         const major = i % 15 === 0;
         const mid = i % 5 === 0;
         if (ticks === "hours" && !mid) return null;
-        const len = major ? r * 0.1 : mid ? r * 0.06 : 1.5;
-        const w = major ? 3 : mid ? 2 : 1.5;
+        const len = major ? r * 0.1 : mid ? r * 0.06 : 1.5 * f;
+        const w = (major ? 3 : mid ? 2 : 1.5) * f;
         return (
           <Rotated key={i} size={size} deg={i * 6}>
             <View style={{ position: "absolute", left: r - w / 2, top: 1, width: w, height: len, borderRadius: w / 2, backgroundColor: ink }} />
@@ -176,7 +177,7 @@ export function AnalogDial({ hour, minute, r, ticks = "all", numerals = "none" }
         : Array.from({ length: 12 }).map((_, k) => {
             const n = k + 1;
             if (numerals === "quarters" && n % 3) return null;
-            const rr = r - (ticks === "none" ? 13 : 22);
+            const rr = r - (ticks === "none" ? 13 : 22) * f;
             const a = (n * Math.PI) / 6;
             const big = n % 3 === 0;
             return (
@@ -184,13 +185,13 @@ export function AnalogDial({ hour, minute, r, ticks = "all", numerals = "none" }
                 key={n}
                 style={{
                   position: "absolute",
-                  width: 24,
-                  left: r + Math.sin(a) * rr - 12,
-                  top: r - Math.cos(a) * rr - (big ? 7.5 : 5.5),
+                  width: 24 * f,
+                  left: r + Math.sin(a) * rr - 12 * f,
+                  top: r - Math.cos(a) * rr - (big ? 7.5 : 5.5) * f,
                   textAlign: "center",
                   fontFamily: big ? inkFonts.bold : inkFonts.regular,
-                  fontSize: big ? 11 : 8,
-                  lineHeight: big ? 15 : 11,
+                  fontSize: (big ? 11 : 8) * f,
+                  lineHeight: (big ? 15 : 11) * f,
                   color: ink,
                 }}
               >
@@ -199,13 +200,13 @@ export function AnalogDial({ hour, minute, r, ticks = "all", numerals = "none" }
             );
           })}
       <Rotated size={size} deg={((hour % 12) + minute / 60) * 30}>
-        <View style={hand(r * 0.52, 6, 7)} />
+        <View style={hand(r * 0.52, 6 * f, 7 * f)} />
       </Rotated>
       <Rotated size={size} deg={minute * 6}>
-        <View style={hand(r * 0.82, 4, 8)} />
+        <View style={hand(r * 0.82, 4 * f, 8 * f)} />
       </Rotated>
-      <View style={{ position: "absolute", left: r - 4.5, top: r - 4.5, width: 9, height: 9, borderRadius: 5, backgroundColor: ink }} />
-      <View style={{ position: "absolute", left: r - 1.25, top: r - 1.25, width: 2.5, height: 2.5, borderRadius: 2, backgroundColor: colors.einkBg }} />
+      <View style={{ position: "absolute", left: r - 4.5 * f, top: r - 4.5 * f, width: 9 * f, height: 9 * f, borderRadius: 5 * f, backgroundColor: ink }} />
+      <View style={{ position: "absolute", left: r - 1.25 * f, top: r - 1.25 * f, width: 2.5 * f, height: 2.5 * f, borderRadius: 2 * f, backgroundColor: colors.einkBg }} />
     </View>
   );
 }

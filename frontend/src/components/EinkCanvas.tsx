@@ -22,8 +22,8 @@ export const cellX = (gx: number) => PX + gx * (CW + GAP);
 export const cellW = (gw: number) => gw * CW + (gw - 1) * GAP;
 
 // ------------------------------------------------------------------ primitives (police, texte à la ligne de base, pastille)
-type FontKey = "R14" | "B14" | "R18" | "B18" | "R24" | "B24" | "N42" | "N58" | "N92";
-const CAP: Record<FontKey, number> = { R14: 14, B14: 14, R18: 18, B18: 18, R24: 24, B24: 24, N42: 42, N58: 58, N92: 92 };
+export type FontKey = "R14" | "B14" | "R18" | "B18" | "R24" | "B24" | "N42" | "N58" | "N92" | "N150" | "N184";
+const CAP: Record<FontKey, number> = { R14: 14, B14: 14, R18: 18, B18: 18, R24: 24, B24: 24, N42: 42, N58: 58, N92: 92, N150: 150, N184: 184 };
 // Taille du texte « Grand » (Réglages › Affichage) : chaque texte prend la taille au-dessus, comme sur l'objet
 let BIG = false;
 export function setInkTextSize(size?: string | null) {
@@ -38,7 +38,7 @@ const BIGGER: Partial<Record<FontKey, number>> = { R14: 18, B14: 18, R18: 24, B1
 const capOf = (f: FontKey) => (BIG ? (BIGGER[f] ?? CAP[f]) : CAP[f]);
 const fontSize = (f: FontKey) => capOf(f) / 0.727; // taille Inter dont les capitales mesurent CAP px
 const GENERIC = new Set(["serif", "monospace", "sans-serif"]);
-const fontStyle = (f: FontKey, ink: string) => ({
+export const fontStyle = (f: FontKey, ink: string) => ({
   fontFamily: f[0] === "N" ? "Inter-Bold" : f[0] === "R" ? inkFonts.regular : inkFonts.bold, // grands chiffres : toujours la même police
   ...(GENERIC.has(inkFonts.bold) && f[0] === "B" ? { fontWeight: "700" as const } : null),
   fontSize: fontSize(f),
@@ -48,14 +48,17 @@ const fontStyle = (f: FontKey, ink: string) => ({
   includeFontPadding: false,
 });
 // largeur approximative d'un texte (pour placer « min » ou une pastille), en px de l'écran
-const textW = (s: string, f: FontKey) => s.length * fontSize(f) * (f[0] === "N" ? 0.5 : f[0] === "B" ? 0.6 : 0.55);
+export const textW = (s: string, f: FontKey) => s.length * fontSize(f) * (f[0] === "N" ? 0.5 : f[0] === "B" ? 0.6 : 0.55);
 
-type Ctx = { ink: string; paper: string };
+export type Ctx = { ink: string; paper: string };
 let K = 0;
-const key = () => `k${K++}`;
+export const key = () => `k${K++}`;
+export const resetKeys = () => {
+  K = 0;
+};
 
 // Texte : (x, y) = début de la ligne de base, comme u8g2.drawUTF8 ; align droite/centre dans [x - w, x] / [x - w/2, x + w/2]
-function T(c: Ctx, x: number, y: number, s: React.ReactNode, f: FontKey, opts: { w?: number; align?: "left" | "right" | "center"; lines?: number; lh?: number; mono?: boolean } = {}) {
+export function T(c: Ctx, x: number, y: number, s: React.ReactNode, f: FontKey, opts: { w?: number; align?: "left" | "right" | "center"; lines?: number; lh?: number; mono?: boolean } = {}) {
   const fs = fontSize(f);
   const w = opts.w ?? SCREEN_W;
   const align = opts.align ?? "left";
@@ -73,7 +76,7 @@ function T(c: Ctx, x: number, y: number, s: React.ReactNode, f: FontKey, opts: {
   );
 }
 // Un texte dans un autre (même ligne de base) : « 6 » + « min »
-function S(c: Ctx, s: React.ReactNode, f: FontKey) {
+export function S(c: Ctx, s: React.ReactNode, f: FontKey) {
   return <Text style={fontStyle(f, c.ink)}>{s}</Text>;
 }
 
@@ -108,10 +111,10 @@ function Badge(c: Ctx, x: number, cy: number, r: number, code: string, mode: Tra
     </View>
   );
 }
-const Rule = (c: Ctx, y: number) => <View key={key()} style={{ position: "absolute", left: PX, top: y, width: SCREEN_W - 2 * PX, height: 2, backgroundColor: c.ink }} />;
+export const Rule = (c: Ctx, y: number) => <View key={key()} style={{ position: "absolute", left: PX, top: y, width: SCREEN_W - 2 * PX, height: 2, backgroundColor: c.ink }} />;
 
 const ICON: Record<string, any> = { sun: "sun", "cloud-sun": "cloud-sun", cloud: "cloud", fog: "cloud-fog", rain: "cloud-rain", snow: "cloud-snow", storm: "cloud-lightning" };
-const Icon = (c: Ctx, name: string, x: number, y: number, k = 1) => (
+export const Icon = (c: Ctx, name: string, x: number, y: number, k = 1) => (
   <View key={key()} style={{ position: "absolute", left: x, top: y }}>
     <Lucide name={ICON[name] ?? "sun"} size={30 * k} color={c.ink} />
   </View>
@@ -367,7 +370,7 @@ const GLYPH: Record<string, any> = { c: "calendar", b: "cake", s: "sun", h: "clo
 // texte sur une ligne (comme line() de l'objet) : une taille en dessous s'il ne tient pas, sinon coupé à la fin
 // d'un mot, sans points de suspension ; right : aligné à droite dans [x, x + w]
 const SMALLER: Partial<Record<FontKey, FontKey>> = { B24: "B18", B18: "B14", R24: "R18", R18: "R14" };
-function fitText(s: string, f: FontKey, w: number): [string, FontKey] {
+export function fitText(s: string, f: FontKey, w: number): [string, FontKey] {
   if (textW(s, f) <= w) return [s, f];
   const sm = SMALLER[f];
   if (sm && textW(s, sm) <= w) return [s, sm];
@@ -697,8 +700,10 @@ function BirthdayW(c: Ctx, d: any, f: Fmt, x: number, y: number, w: number, h: n
       if (b > y + h) break;
       const nw = w - textW(when, "R18") - 14;
       const used = textW(o.name, "B18");
-      out.push(L(c, x, b, nw, o.name, "B18"));
-      if (o.age && used + 10 + textW(`${o.age} ans`, "R14") <= nw) out.push(T(c, x + used + 10, b, `${o.age} ans`, "R14", { w: 80 }));
+      // l'âge suit le prénom dans le même texte (jamais l'un sur l'autre, quelle que soit la police)
+      if (o.age && used + 10 + textW(`${o.age} ans`, "R14") <= nw)
+        out.push(T(c, x, b, <>{o.name}{S(c, `  ${o.age} ans`, "R14")}</>, "B18", { w: nw }));
+      else out.push(L(c, x, b, nw, o.name, "B18"));
       out.push(R(c, x + w, b, when, "R18"));
       b += rowStep();
     }
@@ -997,6 +1002,21 @@ function MessageOnRule(c: Ctx, y: number, msg: string) {
   );
 }
 
+// Bas des styles Tableau, Londres et Gare : la perturbation en bandeau noir tout en bas, le message sur un trait
+// juste au-dessus (drawBands de l'objet). Renvoie la hauteur réservée.
+type Bands = { banner?: Alert | null; message?: string | null };
+const bandsReserve = (b: Bands) => (b.banner ? 44 : 0) + (b.message ? 38 : 0);
+function BandsNodes(c: Ctx, b: Bands): React.ReactNode[] {
+  const bottom = SCREEN_H - 14;
+  const out: React.ReactNode[] = [];
+  if (b.banner) out.push(AlertBand(c, bottom - 12, b.banner, false));
+  if (b.message) {
+    const ry = b.banner ? bottom - 52 : bottom - 16;
+    out.push(Rule(c, ry), MessageOnRule(c, ry, b.message));
+  }
+  return out;
+}
+
 // ------------------------------------------------------------------ styles de l'écran Transport (comme drawBoard / drawLondon de l'objet)
 export type BoardStyle = "epure" | "tableau" | "londres" | "gare";
 const box = (c: Ctx, x: number, y: number, w: number, h: number) => (
@@ -1013,18 +1033,20 @@ const subOf = (e: Partial<TransitEntry>, good: boolean) => `${e.station ?? ""}${
 const thenOf = (e: Partial<TransitEntry>, n: number) => ((e.following ?? []).length ? `Puis ${(e.following ?? []).slice(0, n).join("  ·  ")}` : "");
 const hline = (c: Ctx, x: number, y: number, w: number, h = 1) => <View key={key()} style={{ position: "absolute", left: x, top: y, width: w, height: h, backgroundColor: c.ink }} />;
 // Tableau des départs : 1 à 4 transports (1 : tout l'écran ; 2 : deux grandes rangées ; 3-4 : une rangée par ligne)
-function Board(c: Ctx, widgets: ResolvedWidget[]) {
+function Board(c: Ctx, widgets: ResolvedWidget[], bands: Bands = {}) {
   const { es, clk, tmp } = boardData(widgets);
   const W = SCREEN_W;
   const n = Math.min(es.length, 4);
+  const reserve = bandsReserve(bands);
   const out: React.ReactNode[] = [
+    ...BandsNodes(c, bands),
     T(c, PX, PY + 22, "Prochains départs", "B18", { w: 400 }),
     T(c, W - PX, PY + 22, `${clk}${tmp ? `   ${tmp}` : ""}`, "B18", { w: 300, align: "right" }),
     box(c, PX, PY + 36, W - 2 * PX, 3),
   ];
   if (!n) return [...out, T(c, PX, PY + 110, "Aucun transport choisi", "R18", { w: 600 })];
   const top = PY + 39;
-  const avail = SCREEN_H - PY - top;
+  const avail = SCREEN_H - PY - top - (reserve ? reserve - 16 : 0);
   if (n === 1) {
     const e = es[0];
     const good = ok(e);
@@ -1040,7 +1062,7 @@ function Board(c: Ctx, widgets: ResolvedWidget[]) {
       out.push(T(c, W - PX, top + 262, e.time, "N58", { w: 260, align: "right" }));
     }
     const then = thenOf(e, 3);
-    if (then) out.push(T(c, PX, top + 330, then, "R24", { w: W - 2 * PX }));
+    if (then && top + 336 <= SCREEN_H - 14 - reserve) out.push(T(c, PX, top + 330, then, "R24", { w: W - 2 * PX }));
     return out;
   }
   if (n === 2) {
@@ -1082,12 +1104,13 @@ function Board(c: Ctx, widgets: ResolvedWidget[]) {
   return out;
 }
 // Matrice de points (métro de Londres) : chasse fixe, 1 à 4 transports, l'heure au centre en bas ; fond noir ou blanc
-function London(c: Ctx, widgets: ResolvedWidget[]) {
+function London(c: Ctx, widgets: ResolvedWidget[], bands: Bands = {}) {
   const { es, clk } = boardData(widgets);
   const n = Math.min(es.length, 4);
-  const top = n <= 2 ? 130 : n === 3 ? 98 : 84;
-  const lh = n >= 4 ? 62 : 64;
-  const out: React.ReactNode[] = [<View key={key()} style={{ position: "absolute", left: 0, top: 0, width: SCREEN_W, height: SCREEN_H, backgroundColor: c.paper }} />];
+  const reserve = bandsReserve(bands);
+  const top = (n <= 2 ? 130 : n === 3 ? 98 : 84) - Math.floor(reserve / 3);
+  const lh = n >= 4 ? (reserve > 50 ? 54 : 62) : 64;
+  const out: React.ReactNode[] = [<View key={key()} style={{ position: "absolute", left: 0, top: 0, width: SCREEN_W, height: SCREEN_H, backgroundColor: c.paper }} />, ...BandsNodes(c, bands)];
   if (!n) out.push(T(c, PX, top, "Aucun transport choisi", "B24", { w: 700, mono: true }));
   es.slice(0, n).forEach((e, i) => {
     const y = top + i * lh;
@@ -1097,12 +1120,12 @@ function London(c: Ctx, widgets: ResolvedWidget[]) {
     out.push(T(c, PX, y, `${tag}  ${destOf(e)}`, "B24", { w: SCREEN_W - 2 * PX - 170, mono: true }));
     out.push(T(c, SCREEN_W - PX, y, right, "B24", { w: 160, align: "right", mono: true }));
   });
-  if (clk) out.push(T(c, SCREEN_W / 2, SCREEN_H - 70, clk, "N42", { w: 400, align: "center", mono: true }));
+  if (clk) out.push(T(c, SCREEN_W / 2, SCREEN_H - 70 - reserve, clk, "N42", { w: 400, align: "center", mono: true }));
   return out;
 }
 // Grande gare : trains au départ (heure, train, destination, voie, état)
 export type GareView = { name: string; rows: { time: string; type: string; number: string; dest: string; platform: string; delay: number; cancelled: boolean }[]; demo?: boolean } | null;
-function Gare(c: Ctx, widgets: ResolvedWidget[], g: GareView | undefined) {
+function Gare(c: Ctx, widgets: ResolvedWidget[], g: GareView | undefined, bands: Bands = {}) {
   const W = SCREEN_W;
   const inv: Ctx = { ink: c.paper, paper: c.ink };
   const { clk } = boardData(widgets);
@@ -1112,10 +1135,13 @@ function Gare(c: Ctx, widgets: ResolvedWidget[], g: GareView | undefined) {
   out.push(L(inv, hx, 43, CLK_R - hx - 90, `${g?.name ?? "Choisissez une gare"}${g?.demo ? " · démo" : ""}`, "R18"));
   if (clk) out.push(T(inv, CLK_R, 44, clk, "B24", { w: 100, align: "right" }));
   const rows = g?.rows ?? [];
+  const reserve = bandsReserve(bands);
+  out.push(...BandsNodes(c, bands));
   if (!rows.length) return [...out, T(c, PX, 160, g ? "Aucun départ pour le moment" : "Choisissez une gare dans l’appli (Transport › Style)", "R18", { w: W - 2 * PX })];
   const X_TRAIN = PX + 104, X_DEST = PX + 240, X_VOIE = W - PX - 186, H_ROW = 45;
   out.push(T(c, PX, 92, "Heure", "R14", { w: 90 }), T(c, X_TRAIN, 92, "Train", "R14", { w: 120 }), T(c, X_DEST, 92, "Destination", "R14", { w: 200 }), T(c, X_VOIE, 92, "Voie", "R14", { w: 80 }));
-  rows.slice(0, 8).forEach((r, i) => {
+  const nRows = Math.min(rows.length, 8, Math.floor((SCREEN_H - 14 - reserve - 104) / H_ROW));
+  rows.slice(0, nRows).forEach((r, i) => {
     const y = 104 + i * H_ROW;
     const base = y + 34;
     out.push(T(c, PX, base, r.time, "B24", { w: 120 }));
@@ -1132,7 +1158,7 @@ function Gare(c: Ctx, widgets: ResolvedWidget[], g: GareView | undefined) {
       out.push(<View key={key()} style={{ position: "absolute", left: W - PX - sw, top: y + 12, width: sw, height: 26, borderRadius: 13, backgroundColor: c.ink }} />);
       out.push(T(inv, W - PX - 7, base - 4, st, "B14", { w: sw, align: "right" }));
     } else out.push(T(c, W - PX, base - 4, st, "R14", { w: 120, align: "right" }));
-    if (i < Math.min(rows.length, 8) - 1) out.push(hline(c, PX, y + H_ROW, W - 2 * PX));
+    if (i < nRows - 1) out.push(hline(c, PX, y + H_ROW, W - 2 * PX));
   });
   return out;
 }
@@ -1150,26 +1176,34 @@ export function TransportScreen({ widgets, banner, message, overlay, board = "ep
   const { colors } = useTheme();
   const c: Ctx = { ink: colors.einkInk, paper: colors.einkBg };
   K = 0;
-  if (board === "tableau") return <View style={{ width: SCREEN_W, height: SCREEN_H }}>{Board(c, widgets)}</View>;
-  if (board === "londres") return <View style={{ width: SCREEN_W, height: SCREEN_H }}>{London(londonLight ? c : { ink: colors.einkBg, paper: colors.einkInk }, widgets)}</View>;
-  if (board === "gare") return <View style={{ width: SCREEN_W, height: SCREEN_H }}>{Gare(c, widgets, gare)}</View>;
+  const bands = { banner, message };
+  if (board === "tableau") return <View style={{ width: SCREEN_W, height: SCREEN_H }}>{Board(c, widgets, bands)}</View>;
+  if (board === "londres") return <View style={{ width: SCREEN_W, height: SCREEN_H }}>{London(londonLight ? c : { ink: colors.einkBg, paper: colors.einkInk }, widgets, bands)}</View>;
+  if (board === "gare") return <View style={{ width: SCREEN_W, height: SCREEN_H }}>{Gare(c, widgets, gare, bands)}</View>;
   const strip = widgets.some((w) => w.y === 3 && w.h === 1);
   const other = widgets.some((w) => !(w.y === 3 && w.h === 1) && w.y + w.h > 3);
   const footer = strip && !other;
-  const gridH = SCREEN_H - 2 * PY - (!footer && (banner || message) ? BANNER_H : 0);
+  // 4.0 : la perturbation ET le message (le message au-dessus, sur son trait ; le bandeau noir dessous)
+  const both = !!banner && !!message;
+  const reserve = footer ? (both ? 48 : 0) : (banner || message ? BANNER_H : 0) + (both ? 44 : 0);
+  const footShift = footer && both ? 48 : 0;
+  const gridH = SCREEN_H - 2 * PY - reserve;
   const rowsF = footer ? [0.28, 0.28, 0.29, 0.15] : [0.25, 0.25, 0.25, 0.25];
   const sumF = (a: number, b: number) => rowsF.slice(a, b).reduce((p, q) => p + q, 0);
   const rowTop = (y: number) => PY + Math.floor(sumF(0, y) * gridH);
   const rowsH = (y: number, h: number) => Math.floor(sumF(y, y + h) * gridH);
-  const ruleY = footer ? rowTop(3) + 1 : SCREEN_H - PY - BANNER_H / 2 + 6;
+  const ruleY = footer ? rowTop(3) + 1 + footShift : SCREEN_H - PY - BANNER_H / 2 + 6;
 
   // pied de page vide (seulement « Info trafic » et tout va bien) : pas de trait seul, le contenu se centre en hauteur
   const footEmpty = footer && widgets.filter((w) => w.y === 3).every((w) => w.type === "alerts" && !(w.data?.items ?? []).length);
   const shift = footEmpty && !banner ? rowsH(3, 1) / 2 : 0;
-  const nodes: React.ReactNode[] = widgets.flatMap((wd) => Widget(c, wd, footer, (y) => rowTop(y) + shift, rowsH));
-  if (banner) nodes.push(AlertBand(c, ruleY, banner, !footer));
+  const nodes: React.ReactNode[] = widgets.flatMap((wd) => Widget(c, wd, footer, (y) => rowTop(y) + shift + (footer && y === 3 ? footShift : 0), rowsH));
+  if (banner) nodes.push(AlertBand(c, ruleY, banner, !footer && !both));
   else if ((footer && !footEmpty) || message) nodes.push(Rule(c, ruleY));
-  if (message) nodes.push(MessageOnRule(c, banner ? ruleY - 32 : ruleY, message));
+  if (message && banner) {
+    const my = footer ? rowTop(3) + 16 : ruleY - 44;
+    nodes.push(Rule(c, my), MessageOnRule(c, my, message));
+  } else if (message) nodes.push(MessageOnRule(c, ruleY, message));
   // cases numérotées (éditeur « Sur mesure »)
   if (overlay)
     for (const wd of widgets) {
