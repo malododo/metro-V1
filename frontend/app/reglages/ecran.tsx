@@ -13,6 +13,10 @@ const SCREEN_FONTS: MenuOption<ScreenFont>[] = [
   { value: "classique", label: "Classique", sub: "À empattements, pour une chambre" },
   { value: "machine", label: "Tableau", sub: "Chasse fixe, comme les afficheurs" },
   { value: "lucida", label: "Lucida", sub: "Très lisible de loin" },
+  { value: "journal", label: "Journal", sub: "Times, la une d’un quotidien" },
+  { value: "elegante", label: "Élégante", sub: "Empattements fins, pour un salon" },
+  { value: "dactylo", label: "Machine à écrire", sub: "Courier, lettre après lettre" },
+  { value: "pixel", label: "Pixel", sub: "Les pixels d’un vieil ordinateur" },
 ];
 const CORNERS: MenuOption<ScreenCorners>[] = [
   { value: "none", label: "Droits", sub: "L’écran tel quel" },
@@ -57,6 +61,18 @@ export default function ScreenSettings() {
           onChange={(v) => m.patchDevice({ screen_text: v }, { screen_text: v })}
         />
         <MenuRow testID="screen-corners" icon="square-dashed" tint={TINT.blue} label="Coins" value={d?.screen_corners ?? "soft"} options={CORNERS} onChange={(c) => m.patchDevice({ screen_corners: c }, { screen_corners: c })} />
+        <MenuRow
+          testID="screen-cards"
+          icon="panel-top"
+          tint={TINT.indigo}
+          label="En-têtes"
+          value={d?.card_style ?? "discret"}
+          options={[
+            { value: "discret", label: "Discrets", sub: "Le nom de la case, puis un trait fin" },
+            { value: "noir", label: "Bandeau noir", sub: "Le nom en blanc sur un bandeau, plus graphique" },
+          ]}
+          onChange={(v: "discret" | "noir") => m.patchDevice({ card_style: v }, { card_style: v })}
+        />
       </Group>
 
       <Group title="La nuit" footer={`${sun ? `Ce soir : fond noir de ${sun.set} à ${sun.rise}, d’après le soleil chez vous. ` : ""}Capteur de lumière : une photorésistance sur la broche A2 de l’objet (voir le guide de montage).`}>

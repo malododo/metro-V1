@@ -25,12 +25,47 @@ void popUtf8(String& s) {
   s.remove(i);
 }
 
-// Texte sur une ligne, tronqué proprement, aligné à gauche ou à droite dans [x, x+w]
+// Police juste en dessous, dans la même famille (pour faire tenir un texte plutôt que le couper)
+const uint8_t* smallerFont(const uint8_t* f) {
+  if (f == F_B24) return F_B18;
+  if (f == F_B18) return F_B14;
+  if (f == F_R24) return F_R18;
+  if (f == F_R18) return F_R14;
+  return nullptr;
+}
+
+// Coupe un texte trop long à la fin d'un mot, sans points de suspension (police déjà choisie)
+String cutToWidth(String s, int w) {
+  if (u8g2.getUTF8Width(s.c_str()) <= w) return s;
+  int full = s.length();
+  while (s.length() > 1 && u8g2.getUTF8Width(s.c_str()) > w) popUtf8(s);
+  int sp = s.lastIndexOf(' ');
+  if (sp > full / 3) s.remove(sp);  // on finit sur un mot entier
+  while (s.length() > 1 && strchr(" ,;:-·", s[s.length() - 1])) s.remove(s.length() - 1);
+  static const char* dangling[] = {" et", " de", " du", " des", " la", " le", " les", " à", " au", " entre", " pour", " sur", " en", " par"};
+  for (bool again = true; again;) {  // pas de mot de liaison qui pend à la fin
+    again = false;
+    for (const char* dw : dangling) {
+      int n = strlen(dw), L = s.length();
+      if (L > n + 2 && strcmp(s.c_str() + L - n, dw) == 0) { s.remove(L - n); again = true; }
+    }
+  }
+  if (s.length() > 2 && (uint8_t)s[s.length() - 1] == 0xC2) s.remove(s.length() - 1);  // « · » coupé en deux
+  return s;
+}
+
+// Texte sur une ligne, aligné à gauche ou à droite dans [x, x+w] : une taille en dessous s'il ne tient pas,
+// et en dernier recours coupé à la fin d'un mot (jamais de « ... »)
 void line(int x, int y, int w, String s, const uint8_t* font, bool right = false) {
   u8g2.setFont(font);
-  bool cut = false;
-  while (s.length() > 1 && u8g2.getUTF8Width((s + (cut ? "..." : "")).c_str()) > w) { popUtf8(s); cut = true; }
-  if (cut) s += "...";
+  if (u8g2.getUTF8Width(s.c_str()) > w) {
+    const uint8_t* sm = smallerFont(font);
+    if (sm) {
+      u8g2.setFont(sm);
+      if (u8g2.getUTF8Width(s.c_str()) > w) u8g2.setFont(font);
+    }
+  }
+  s = cutToWidth(s, w);
   int tx = right ? x + w - u8g2.getUTF8Width(s.c_str()) : x;
   u8g2.drawUTF8(tx, y, s.c_str());
 }
@@ -471,8 +506,8 @@ String upperFr(const String& s) {
   return o;
 }
 
-// Pictogrammes des en-têtes (16 × 16), (x, y) = coin haut gauche
-void glyph(char g, int x, int y) {
+// Pictogrammes des en-têtes (16 × 16), (x, y) = coin haut gauche ; INK = trait, PAPER = fond (inversés sur bandeau noir)
+void glyph(char g, int x, int y, uint16_t INK = ::INK, uint16_t PAPER = ::PAPER) {
   switch (g) {
     case 'c':  // agenda
       display.fillRect(x, y + 2, 16, 14, INK);
@@ -506,6 +541,17 @@ void glyph(char g, int x, int y) {
       display.fillRect(x + 7, y + 5, 2, 6, PAPER);
       display.fillRect(x + 7, y + 12, 2, 2, PAPER);
       break;
+    case 'g':  // sablier (compte à rebours)
+      display.fillTriangle(x + 2, y, x + 14, y, x + 8, y + 8, INK);
+      display.fillTriangle(x + 2, y + 16, x + 14, y + 16, x + 8, y + 8, INK);
+      display.fillRect(x + 1, y, 14, 2, INK);
+      display.fillRect(x + 1, y + 14, 14, 2, INK);
+      display.fillTriangle(x + 5, y + 3, x + 11, y + 3, x + 8, y + 6, PAPER);
+      break;
+    case 'm':  // lune (ciel)
+      display.fillCircle(x + 8, y + 8, 7, INK);
+      display.fillCircle(x + 11, y + 6, 6, PAPER);
+      break;
     case 'v':  // vélo
       display.drawCircle(x + 3, y + 11, 3, INK);
       display.drawCircle(x + 13, y + 11, 3, INK);
@@ -524,11 +570,20 @@ int cardHead(int x, int y, int w, int h, char g, const String& label, const Stri
   int rw = right.length() ? textWidth(right.c_str(), F_R14) : 0;
   if (rw > w / 2) rw = w / 2;
   int lx = x;
-  if (g) { glyph(g, x, y + HEAD_B - 16); lx += 22; }
+  bool black = gCardsBlack;  // style « bandeau noir » : l'en-tête en blanc sur un bandeau, sans trait
+  if (black) {
+    display.fillRoundRect(x - 6, y - 1, w + 12, 26, 4, INK);
+    u8g2.setForegroundColor(PAPER);
+    u8g2.setBackgroundColor(INK);
+  }
+  if (g) { glyph(g, x, y + HEAD_B - 16, black ? PAPER : INK, black ? INK : PAPER); lx += 22; }
   line(lx, y + HEAD_B, w - (lx - x) - (rw ? rw + 12 : 0), upperFr(label), F_B14);
   if (rw) line(x + w - rw, y + HEAD_B, rw, right, F_R14, true);
-  if (h >= TALL_H) display.fillRect(x, y + HEAD_RULE, w, 1, INK);
-  return y + (h >= TALL_H ? HEAD_RULE : HEAD_B);
+  if (black) {
+    u8g2.setForegroundColor(INK);
+    u8g2.setBackgroundColor(PAPER);
+  } else if (h >= TALL_H) display.fillRect(x, y + HEAD_RULE, w, 1, INK);
+  return y + (h >= TALL_H ? HEAD_RULE : HEAD_B + (black ? 6 : 0));
 }
 
 // Texte d'attente d'une case vide (« Rien de prévu ») : à la place de la valeur
@@ -672,6 +727,10 @@ void drawWeatherW(JsonObject d, Fmt f, int x, int y, int w, int h, bool right) {
 }
 
 // ---------------------------------------------------------------- Info trafic
+String alertText(JsonObject a) {  // la version courte du serveur, sinon le texte complet
+  const char* s = a["short"] | "";
+  return String(*s ? s : (const char*)(a["text"] | ""));
+}
 void drawAlertsW(JsonObject d, Fmt f, int x, int y, int w, int h) {
   JsonArray items = d["items"];
   int n = items.size();
@@ -687,7 +746,7 @@ void drawAlertsW(JsonObject d, Fmt f, int x, int y, int w, int h) {
     display.fillTriangle(x + 11, base - 21, x, base, x + 22, base, INK);
     display.fillRect(x + 10, base - 14, 2, 8, PAPER);
     display.fillRect(x + 10, base - 4, 2, 2, PAPER);
-    line(x + 32, base, w - 32, head(items[0]) + " · " + (const char*)(items[0]["text"] | ""), F_B18);
+    line(x + 32, base, w - 32, head(items[0]) + " · " + alertText(items[0]), F_B18);
     return;
   }
   bool tall = h >= TALL_H, narrow = w < 300;
@@ -699,7 +758,7 @@ void drawAlertsW(JsonObject d, Fmt f, int x, int y, int w, int h) {
   }
   if (!tall) {
     line(x, y + 50, w, head(items[0]), F_B18);
-    line(x, y + 74, w, String((const char*)(items[0]["text"] | "")), F_R14);
+    line(x, y + 74, w, alertText(items[0]), F_R14);
     return;
   }
   int b = top + 30;
@@ -710,7 +769,7 @@ void drawAlertsW(JsonObject d, Fmt f, int x, int y, int w, int h) {
     int lines = (y + h - b) / lh;
     if (lines > 3) lines = 3;
     if (lines <= 0) break;
-    b = drawWrapped(x, b + lh, w, lh, lines, String((const char*)(items[i]["text"] | "")), ft) + 12;
+    b = drawWrapped(x, b + lh, w, lh, lines, alertText(items[i]), ft) + 12;
   }
 }
 
@@ -900,6 +959,162 @@ void drawTextW(JsonObject d, Fmt f, int x, int y, int w, int h) {
   drawWrapped(x, top + cap + (lh - cap) / 2, w, lh, lines, s, font);
 }
 
+
+// ---------------------------------------------------------------- Compte à rebours : « Vacances » dans 12 jours
+void drawCountdownW(JsonObject d, Fmt f, int x, int y, int w, int h) {
+  String title = d["title"] | "Compte à rebours";
+  String date = d["date"] | "";
+  JsonVariant dv = d["days"];
+  int days = dv | 0;
+  if (f == F_STRIP) {
+    if (dv.isNull()) return;
+    String s = days == 0 ? title + " : aujourd'hui !" : (days > 0 ? title + (days == 1 ? " demain" : String(" dans ") + days + " jours") : title + " : passé");
+    line(x, stripBase(y, h), w, s, F_B24);
+    return;
+  }
+  bool tall = h >= TALL_H, narrow = w < 300;
+  int top = cardHead(x, y, w, h, 'g', title, narrow ? String("") : date);
+  if (dv.isNull()) { cardEmpty(x, y, w, h, top, "Choisissez une date"); return; }
+  if (days <= 0) {
+    line(x, tall ? top + 44 : y + 52, w, days == 0 ? "C'est aujourd'hui !" : "C'est passé", F_B24);
+    if (tall && date.length()) line(x, top + 74, w, date, F_R18);
+    return;
+  }
+  const char* unit = days > 1 ? "jours" : "jour";
+  String n = String(days);
+  int base = tall ? top + 16 + (h >= 200 && !narrow ? 92 : 58) : y + 72;
+  const uint8_t* fn = shrinkDigits(n, tall ? (h >= 200 && !narrow ? u8g2_font_logisoso92_tn : u8g2_font_logisoso58_tf) : u8g2_font_logisoso42_tf, unit, F_B24);
+  int vw = bigNum(x, base, n, fn);
+  if (*unit) text(x + vw + 10, base, unit, tall ? F_B24 : F_B18);
+  if (tall && narrow && date.length() && base + 30 <= y + h) line(x, base + 30, w, date, F_R14);
+  if (tall && !narrow && days >= 7 && base + 36 <= y + h) {  // « soit 1 semaine et 5 jours »
+    int wk = days / 7, dd = days % 7;
+    String s = String("soit ") + wk + (wk > 1 ? " semaines" : " semaine") + (dd ? String(" et ") + dd + (dd > 1 ? " jours" : " jour") : String(""));
+    line(x, base + 36, w, s, F_R18);
+  }
+}
+
+// Texte centré sur cx, sans sortir de [x0, x1]
+void centerIn(int cx, int base, const String& s, const uint8_t* font, int x0, int x1) {
+  int tw = textWidth(s.c_str(), font);
+  int tx = cx - tw / 2;
+  if (tx < x0) tx = x0;
+  if (tx + tw > x1) tx = x1 - tw;
+  text(tx, base, s.c_str(), font);
+}
+
+// ---------------------------------------------------------------- Mois : le calendrier, aujourd'hui en rond plein
+void drawMonthW(JsonObject d, Fmt f, int x, int y, int w, int h) {
+  int today = d["today"] | 1, first = d["first_weekday"] | 0, n = d["days"] | 30;
+  JsonArray marks = d["marks"], bds = d["birthdays"];
+  auto marked = [&](int day) {
+    for (JsonVariant v : marks) if ((int)v == day) return true;
+    for (JsonVariant v : bds) if ((int)v == day) return true;
+    return false;
+  };
+  static const char* L[7] = {"L", "M", "M", "J", "V", "S", "D"};
+  String label = d["label"] | "";
+  if (f == F_STRIP) { line(x, stripBase(y, h), w, label, F_B24); return; }
+  bool tall = h >= TALL_H;
+  int top = cardHead(x, y, w, h, 'c', label);
+  int cw = w / 7;
+  const uint8_t* fd = cw >= 40 ? F_R18 : F_R14;
+  if (!tall) {  // petite case : la semaine en cours
+    int col = (first + today - 1) % 7, start = today - col;
+    int base = y + 66;
+    for (int i = 0; i < 7; i++) {
+      int day = start + i, cx = x + i * cw + cw / 2;
+      centerIn(cx, y + 40, L[i], F_R14, x, x + w);
+      if (day < 1 || day > n) continue;
+      if (day == today) { display.fillCircle(cx, base - 7, 14, INK); u8g2.setForegroundColor(PAPER); u8g2.setBackgroundColor(INK); }
+      centerIn(cx, base, String(day), F_B18, x, x + w);
+      if (day == today) { u8g2.setForegroundColor(INK); u8g2.setBackgroundColor(PAPER); }
+      else if (marked(day)) display.fillCircle(cx, base + 6, 2, INK);
+    }
+    return;
+  }
+  int rows = (first + n + 6) / 7;
+  int lettersB = top + 22;
+  int rh = (y + h - lettersB - 6) / rows;
+  if (rh > 40) rh = 40;
+  for (int i = 0; i < 7; i++) centerIn(x + i * cw + cw / 2, lettersB, L[i], F_B14, x, x + w);
+  for (int day = 1; day <= n; day++) {
+    int pos = first + day - 1, r = pos / 7, c = pos % 7;
+    int cx = x + c * cw + cw / 2, base = lettersB + (r + 1) * rh;
+    if (day == today) {
+      int rad = (rh < cw ? rh : cw) / 2 - 1;
+      if (rad > 16) rad = 16;
+      display.fillCircle(cx, base - 7, rad, INK);
+      u8g2.setForegroundColor(PAPER);
+      u8g2.setBackgroundColor(INK);
+      centerIn(cx, base, String(day), fd, x, x + w);
+      u8g2.setForegroundColor(INK);
+      u8g2.setBackgroundColor(PAPER);
+    } else {
+      centerIn(cx, base, String(day), fd, x, x + w);
+      if (marked(day)) display.fillCircle(cx, base + 5, 2, INK);
+    }
+  }
+}
+
+// ---------------------------------------------------------------- Ciel : lever et coucher du soleil, durée du jour, lune
+void drawMoon(int cx, int cy, int r, int phase);  // clock_alarm.h
+void drawSkyW(JsonObject d, Fmt f, int x, int y, int w, int h) {
+  JsonObject sun = d["sun"], moon = d["moon"];
+  String rise = sun["rise"] | "", set = sun["set"] | "";
+  int delta = d["delta"] | 0;
+  String len = d["day_length"] | "";
+  if (f == F_STRIP) {
+    if (sun.isNull()) return;
+    line(x, stripBase(y, h), w, String("Soleil ") + rise + " - " + set + (len.length() ? String(" · ") + len : String("")), F_B24);
+    return;
+  }
+  bool tall = h >= TALL_H, narrow = w < 300;
+  int top = cardHead(x, y, w, h, 'm', "Ciel", tall && !narrow ? String((const char*)(moon["name"] | "")) : String(""));
+  if (sun.isNull()) { cardEmpty(x, y, w, h, top, "Choisissez une adresse"); return; }
+  if (!tall) {
+    line(x, y + 50, w, narrow ? rise + " - " + set : String("Lever ") + rise + "   Coucher " + set, F_B18);
+    if (len.length()) line(x, y + 74, w, String("Jour : ") + len, F_R14);
+    return;
+  }
+  int base;
+  if (w >= 450) {  // large : les deux heures en grand, côte à côte
+    base = top + 70;
+    line(x, top + 24, w / 2 - 10, "Lever", F_R14);
+    bigNum(x, base, rise, u8g2_font_logisoso42_tf);
+    line(x + w / 2, top + 24, w / 2 - 10, "Coucher", F_R14);
+    bigNum(x + w / 2, base, set, u8g2_font_logisoso42_tf);
+  } else if (narrow) {  // étroite : l'étiquette au-dessus de chaque heure
+    base = top + 22;
+    line(x, base, w, "Lever", F_R14);
+    base += 28;
+    line(x, base, w, rise, F_B24);
+    base += 26;
+    line(x, base, w, "Coucher", F_R14);
+    base += 28;
+    line(x, base, w, set, F_B24);
+  } else {  // une ligne chacune
+    base = top + 34;
+    int lw = textWidth("Coucher ", F_R18) + 6;
+    line(x, base, lw, "Lever", F_R18);
+    line(x + lw, base, w - lw, rise, F_B24);
+    base += 34;
+    line(x, base, lw, "Coucher", F_R18);
+    line(x + lw, base, w - lw, set, F_B24);
+  }
+  int b = base + 34;
+  if (len.length() && b <= y + h) {
+    String s = String("Jour : ") + len;
+    if (delta) s += String(" (") + (delta > 0 ? "+" : "") + delta + " min)";
+    line(x, b, w - 60, s, F_R18);
+  }
+  if (!moon.isNull()) {  // la phase de la lune, en haut à droite (sous le reste dans une case étroite)
+    int r = narrow ? 14 : 20;
+    int cx = narrow ? x + r : x + w - r, cy = narrow ? b + 14 + r : top + 10 + r;
+    if (cy + r <= y + h) drawMoon(cx, cy, r, moon["index"] | 0);
+  }
+}
+
 const int VG = 12;  // demi-espace vertical entre deux cases superposées
 int gShiftY = 0;    // décalage vertical de tout le contenu (pied de page vide)
 
@@ -929,6 +1144,9 @@ void drawWidgetIn(JsonObject wd, bool footer) {
   else if (type == "text") drawTextW(d, f, x, y, w, h);
   else if (type == "agenda") drawAgendaW(d, f, x, y, w, h);
   else if (type == "birthday") drawBirthdayW(d, f, x, y, w, h);
+  else if (type == "countdown") drawCountdownW(d, f, x, y, w, h);
+  else if (type == "month") drawMonthW(d, f, x, y, w, h);
+  else if (type == "sky") drawSkyW(d, f, x, y, w, h);
   else {  // anciens widgets (station, départ, suivants) : une ligne claire
     String s = type == "station" ? String((const char*)(d["station"] | ""))
              : type == "leave" ? leaveText(d["minutes"]) : "Puis " + joinTimes(d["times"], "  ·  ");
@@ -943,38 +1161,59 @@ void drawWidgetIn(JsonObject wd, bool footer) {
 }
 
 bool messageActive(time_t now);  // défini dans clock_alarm.h
+String bandText(bool* music);
+void noteGlyph(int x, int base, uint16_t c);
 
 // Perturbation : le trait du pied de page devient un bandeau noir pleine largeur, texte blanc.
 // Message du téléphone : posé au milieu du trait, en gras, sans cadre.
-void drawAlertBand(int y, JsonObject a) {
+// Le texte court du serveur (« Mar.–sam. 4h30–6h, trafic interrompu… ») ; sur deux lignes s'il y a la place.
+void drawAlertBand(int y, JsonObject a, bool canGrow) {
   y -= 4;  // un peu d'air au-dessus du pied de page
-  display.fillRect(PX, y - 16, W - 2 * PX, 32, INK);
-  int tx = PX + 14, cy = y;
+  const char* txt = a["short"] | "";
+  if (!*txt) txt = a["text"] | "";
+  String head = String(a["kind"] == "travaux" ? "Travaux · " : "");  // le triangle dit « perturbation »
+  String s = head + txt;
+  int tw = W - 2 * PX - 58;
+  bool two = canGrow && textWidth(s.c_str(), F_B14) > tw;
+  const uint8_t* f1 = F_B14;
+  if (!two && textWidth(s.c_str(), F_B14) > tw) {  // une seule ligne : la première version qui tient en entier
+    const char* tiny = a["tiny"] | "";
+    String t = String(*tiny ? tiny : txt);
+    String cand[5] = {s, head + t, head + t, t, t};
+    const uint8_t* fs[5] = {F_R14, F_B14, F_R14, F_B14, F_R14};
+    s = t; f1 = F_R14;  // à défaut : la plus courte, coupée à la fin d'un mot
+    for (int i = 0; i < 5; i++)
+      if (textWidth(cand[i].c_str(), fs[i]) <= tw) { s = cand[i]; f1 = fs[i]; break; }
+  }
+  int top = two ? y - 26 : y - 16, hh = two ? 44 : 32;
+  display.fillRect(PX, top, W - 2 * PX, hh, INK);
+  int tx = PX + 14, cy = top + hh / 2;
   display.fillTriangle(tx + 9, cy - 9, tx, cy + 8, tx + 18, cy + 8, PAPER);
   display.fillRect(tx + 8, cy - 3, 2, 6, INK);
-  String s = String(a["kind"] == "travaux" ? "Travaux · " : "") + (const char*)(a["text"] | "");  // le triangle dit « perturbation »
   u8g2.setForegroundColor(PAPER);
   u8g2.setBackgroundColor(INK);
-  line(tx + 30, cy + 6, W - 2 * PX - 58, s, F_B14);
+  if (two) drawWrapped(tx + 30, top + 19, tw, 18, 2, s, F_B14);
+  else line(tx + 30, y + 6, tw, s, f1);
   u8g2.setForegroundColor(INK);
   u8g2.setBackgroundColor(PAPER);
 }
 
-void drawMessageOnRule(int y, const String& msg) {
-  String s = msg;
-  int maxW = W - 2 * PX - 120;
-  u8g2.setFont(F_B18);
-  bool cut = false;
-  while (s.length() > 1 && u8g2.getUTF8Width((s + (cut ? "..." : "")).c_str()) > maxW) { popUtf8(s); cut = true; }
-  if (cut) s += "...";
-  int tw = u8g2.getUTF8Width(s.c_str());
-  display.fillRect((W - tw) / 2 - 16, y - 14, tw + 32, 28, PAPER);  // coupe le trait
-  u8g2.drawUTF8((W - tw) / 2, y + 9, s.c_str());
+void drawMessageOnRule(int y, const String& msg, bool music = false) {
+  int nw = music ? 20 : 0;  // la note de musique devant le titre
+  int maxW = W - 2 * PX - 120 - nw;
+  u8g2.setFont(textWidth(msg.c_str(), F_B18) > maxW ? F_B14 : F_B18);
+  String s = cutToWidth(msg, maxW);
+  int tw = u8g2.getUTF8Width(s.c_str()) + nw;
+  int x = (W - tw) / 2;
+  display.fillRect(x - 16, y - 14, tw + 32, 28, PAPER);  // coupe le trait
+  if (music) noteGlyph(x, y + 8, INK);
+  u8g2.drawUTF8(x + nw, y + 9, s.c_str());
 }
 
 void drawWidgets(JsonDocument& d) {
   // texte posé sur le trait : le message du téléphone, sinon le bandeau du jour (anniversaire, prochain rendez-vous)
-  String ruleText = messageActive(time(nullptr)) ? String(gMsg) : String(gBand);
+  bool music;
+  String ruleText = bandText(&music);
   bool msg = ruleText.length() > 0;
   JsonObject a = d["alert_banner"];
   bool alert = !a.isNull();
@@ -998,9 +1237,9 @@ void drawWidgets(JsonDocument& d) {
   for (JsonObject wd : ws) drawWidget(wd, footer);
   gShiftY = 0;
   int ruleY = footer ? rowTop(3) + 1 : H - PY - BANNER_H / 2 + 6;
-  if (alert) drawAlertBand(ruleY, a);
+  if (alert) drawAlertBand(ruleY, a, !footer);
   else if ((footer && !footEmpty) || msg) display.fillRect(PX, ruleY, W - 2 * PX, 2, INK);
-  if (msg) drawMessageOnRule(alert ? ruleY - 32 : ruleY, ruleText);
+  if (msg) drawMessageOnRule(alert ? ruleY - 32 : ruleY, ruleText, music);
 }
 
 // ---------------------------------------------------------------- styles de l'écran Transport (hors « Sur mesure »)

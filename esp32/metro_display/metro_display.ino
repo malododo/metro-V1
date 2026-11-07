@@ -115,13 +115,13 @@ U8G2_FOR_ADAFRUIT_GFX u8g2;
 // Les grands chiffres (minutes, heure) restent en Logisoso, la police des chiffres de l'objet.
 const uint8_t *F_R14 = u8g2_font_helvR14_tf, *F_R18 = u8g2_font_helvR18_tf, *F_R24 = u8g2_font_helvR24_tf;
 const uint8_t *F_B14 = u8g2_font_helvB14_tf, *F_B18 = u8g2_font_helvB18_tf, *F_B24 = u8g2_font_helvB24_tf;
-enum : uint8_t { FONT_HELV = 0, FONT_MODERNE = 1, FONT_CLASSIQUE = 2, FONT_MACHINE = 3, FONT_LUCIDA = 4 };
+enum : uint8_t { FONT_HELV = 0, FONT_MODERNE = 1, FONT_CLASSIQUE = 2, FONT_MACHINE = 3, FONT_LUCIDA = 4,
+                 FONT_JOURNAL = 5, FONT_DACTYLO = 6, FONT_ELEGANTE = 7, FONT_PIXEL = 8 };
 uint8_t fontFromName(const char* s) {
   if (!s) return FONT_HELV;
-  if (s[0] == 'm' && s[1] == 'o') return FONT_MODERNE;
-  if (s[0] == 'c') return FONT_CLASSIQUE;
-  if (s[0] == 'm') return FONT_MACHINE;
-  if (s[0] == 'l') return FONT_LUCIDA;
+  static const char* names[] = {"helvetica", "moderne", "classique", "machine", "lucida", "journal", "dactylo", "elegante", "pixel"};
+  for (uint8_t i = 0; i < 9; i++)
+    if (strcmp(s, names[i]) == 0) return i;
   return FONT_HELV;
 }
 void setScreenFont(uint8_t f, bool big = false) {
@@ -138,6 +138,18 @@ void setScreenFont(uint8_t f, bool big = false) {
     case FONT_LUCIDA:    // Lucida Sans : très lisible de loin
       F_R14 = u8g2_font_luRS14_tf; F_R18 = u8g2_font_luRS18_tf; F_R24 = u8g2_font_luRS24_tf;
       F_B14 = u8g2_font_luBS14_tf; F_B18 = u8g2_font_luBS18_tf; F_B24 = u8g2_font_luBS24_tf; break;
+    case FONT_JOURNAL:   // Times : la une d'un journal
+      F_R14 = u8g2_font_timR14_tf; F_R18 = u8g2_font_timR18_tf; F_R24 = u8g2_font_timR24_tf;
+      F_B14 = u8g2_font_timB14_tf; F_B18 = u8g2_font_timB18_tf; F_B24 = u8g2_font_timB24_tf; break;
+    case FONT_DACTYLO:   // Courier : la machine à écrire
+      F_R14 = u8g2_font_courR14_tf; F_R18 = u8g2_font_courR18_tf; F_R24 = u8g2_font_courR24_tf;
+      F_B14 = u8g2_font_courB14_tf; F_B18 = u8g2_font_courB18_tf; F_B24 = u8g2_font_courB24_tf; break;
+    case FONT_ELEGANTE:  // Lucida Bright : à empattements fins, élégante
+      F_R14 = u8g2_font_lubR14_tf; F_R18 = u8g2_font_lubR18_tf; F_R24 = u8g2_font_lubR24_tf;
+      F_B14 = u8g2_font_lubB14_tf; F_B18 = u8g2_font_lubB18_tf; F_B24 = u8g2_font_lubB24_tf; break;
+    case FONT_PIXEL:     // ProFont : les pixels d'un vieil ordinateur (pas de gras)
+      F_R14 = u8g2_font_profont15_tf; F_R18 = u8g2_font_profont22_tf; F_R24 = u8g2_font_profont29_tf;
+      F_B14 = u8g2_font_profont15_tf; F_B18 = u8g2_font_profont22_tf; F_B24 = u8g2_font_profont29_tf; break;
     default:             // Helvetica
       F_R14 = u8g2_font_helvR14_tf; F_R18 = u8g2_font_helvR18_tf; F_R24 = u8g2_font_helvR24_tf;
       F_B14 = u8g2_font_helvB14_tf; F_B18 = u8g2_font_helvB18_tf; F_B24 = u8g2_font_helvB24_tf;
@@ -186,6 +198,8 @@ RTC_DATA_ATTR uint16_t gRefreshSec = 60;         // mode Transport : connexion a
 RTC_DATA_ATTR uint16_t gCleanMin = 60;           // rafraîchissement complet (anti-traces) toutes les N minutes
 RTC_DATA_ATTR time_t   gLastFull = 0;
 RTC_DATA_ATTR char     gBand[96] = "";           // bandeau du jour : anniversaire ou prochain rendez-vous
+RTC_DATA_ATTR char     gMusic[84] = "";          // « En écoute » : morceau lancé sur le téléphone (« Titre · Artiste »)
+RTC_DATA_ATTR time_t   gMusicUntil = 0;          // le bandeau s'efface à cette heure
 RTC_DATA_ATTR time_t   gAwayUntil = 0;           // mode absence
 RTC_DATA_ATTR char     gAwayText[64] = "";
 RTC_DATA_ATTR time_t   gQrUntil = 0;             // QR code d'appairage affiché jusqu'à…
@@ -205,6 +219,7 @@ RTC_DATA_ATTR int16_t  gChimeStart = 480, gChimeEnd = 1260;  // minutes depuis m
 RTC_DATA_ATTR long     gLastChime = -1;          // heure (depuis 1970) du dernier carillon
 RTC_DATA_ATTR long     gLastSoundTest = 0;       // « Écouter sur l'objet » déjà joué
 RTC_DATA_ATTR bool     gBigText = false;         // taille du texte « Grand »
+RTC_DATA_ATTR bool     gCardsBlack = false;      // en-têtes des cases en bandeau noir (Affichage › Cases)
 RTC_DATA_ATTR bool     gLightSensor = false;     // capteur de lumière branché : fond noir quand la pièce est sombre
 RTC_DATA_ATTR bool     gRoomDark = false;
 RTC_DATA_ATTR uint8_t  gPicKind = 0;             // image à montrer : 0 aucune, 1 photo de la semaine, 2 dessin du téléphone
@@ -442,6 +457,14 @@ void applyServerState(JsonDocument& d) {
     gMsg[0] = 0;
     gMsgUntil = 0;
   }
+  JsonObject mus = d["music"];  // musique du téléphone : un bandeau le temps choisi dans l'appli
+  if (!mus.isNull() && (long)(mus["until"] | 0L) > (long)time(nullptr)) {
+    strlcpy(gMusic, mus["text"] | "", sizeof(gMusic));
+    gMusicUntil = (time_t)(mus["until"] | 0L);
+  } else {
+    gMusic[0] = 0;
+    gMusicUntil = 0;
+  }
   gNextSwitch = (time_t)(d["next_switch"] | 0L);
 
   gScreenOn = d["screen_on"] | true;
@@ -476,6 +499,7 @@ void applyServerState(JsonDocument& d) {
     uint8_t f = fontFromName(scr["font"] | "helvetica");
     bool big = strcmp(scr["size"] | "normal", "grand") == 0;
     if (f != gFont || big != gBigText) { gFont = f; gBigText = big; setScreenFont(f, big); }
+    gCardsBlack = strcmp(scr["cards"] | "discret", "noir") == 0;
     gLightSensor = scr["light_sensor"] | false;
   }
   JsonObject pic = d["picture"];  // photo de la semaine ou dessin du téléphone
@@ -598,6 +622,8 @@ String transportSignature(JsonDocument& d) {
   sig += String("|") + gBatStyle + gBatPercent + (gBatStyle == 0 && !gBatPercent ? String("") : String(lv));  // formes au pourcentage près
   sig += String("|") + gCorner;
   sig += messageActive(time(nullptr)) ? gMsg : "";
+  sig += musicActive(time(nullptr)) ? gMusic : "";
+  sig += gCardsBlack ? "|noir" : "";
   sig += String("|") + gBand + "|" + (gAwayUntil > time(nullptr)) + (gQrUntil > time(nullptr));
   sig += String("|") + roomDark() + gBigText;
   return sig;

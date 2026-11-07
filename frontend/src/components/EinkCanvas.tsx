@@ -29,6 +29,11 @@ let BIG = false;
 export function setInkTextSize(size?: string | null) {
   BIG = size === "grand";
 }
+// En-têtes des cases en bandeau noir (Affichage › Cases), comme gCardsBlack de l'objet
+let CARDS_BLACK = false;
+export function setInkCards(style?: string | null) {
+  CARDS_BLACK = style === "noir";
+}
 const BIGGER: Partial<Record<FontKey, number>> = { R14: 18, B14: 18, R18: 24, B18: 24 };
 const capOf = (f: FontKey) => (BIG ? (BIGGER[f] ?? CAP[f]) : CAP[f]);
 const fontSize = (f: FontKey) => capOf(f) / 0.727; // taille Inter dont les capitales mesurent CAP px
@@ -60,6 +65,7 @@ function T(c: Ctx, x: number, y: number, s: React.ReactNode, f: FontKey, opts: {
     <Text
       key={key()}
       numberOfLines={opts.lines ?? 1}
+      ellipsizeMode={(opts.lines ?? 1) === 1 ? "clip" : "tail"}
       style={[fontStyle(f, c.ink), opts.mono ? { fontFamily: "monospace", fontWeight: "700" as const, letterSpacing: 0 } : null, { position: "absolute", left, top: y - fs * 0.969 - (lh - fs * 1.21) / 2, width: w, textAlign: align, lineHeight: lh }]}
     >
       {s}
@@ -347,16 +353,36 @@ const HEAD_B = 18;
 const HEAD_RULE = 28;
 const TALL_H = 150;
 const rowStep = () => (BIG ? 38 : 30);
-const GLYPH: Record<string, any> = { c: "calendar", b: "cake", s: "sun", h: "clock", a: "triangle-alert", v: "bike" };
-// texte sur une ligne, coupé à la largeur (comme line() de l'objet) ; right : aligné à droite dans [x, x + w]
-const L = (c: Ctx, x: number, y: number, w: number, s: React.ReactNode, f: FontKey, right = false) =>
-  right ? T(c, x + w, y, s, f, { w, align: "right" }) : T(c, x, y, s, f, { w });
+const GLYPH: Record<string, any> = { c: "calendar", b: "cake", s: "sun", h: "clock", a: "triangle-alert", v: "bike", g: "hourglass", m: "moon" };
+// texte sur une ligne (comme line() de l'objet) : une taille en dessous s'il ne tient pas, sinon coupé à la fin
+// d'un mot, sans points de suspension ; right : aligné à droite dans [x, x + w]
+const SMALLER: Partial<Record<FontKey, FontKey>> = { B24: "B18", B18: "B14", R24: "R18", R18: "R14" };
+function fitText(s: string, f: FontKey, w: number): [string, FontKey] {
+  if (textW(s, f) <= w) return [s, f];
+  const sm = SMALLER[f];
+  if (sm && textW(s, sm) <= w) return [s, sm];
+  let t = s;
+  while (t.length > 1 && textW(t, f) > w) t = t.slice(0, -1);
+  const sp = t.lastIndexOf(" ");
+  if (sp > s.length / 3) t = t.slice(0, sp);
+  t = t.replace(/[\s,;:·-]+$/, "");
+  while (/ (et|de|du|des|la|le|les|à|au|entre|pour|sur|en|par)$/i.test(t)) t = t.replace(/ \S+$/, "").replace(/[\s,;:·-]+$/, "");
+  return [t, f];
+}
+const L = (c: Ctx, x: number, y: number, w: number, s: React.ReactNode, f: FontKey, right = false) => {
+  let ff = f;
+  if (typeof s === "string") [s, ff] = fitText(s, f, w);
+  return right ? T(c, x + w, y, s, ff, { w, align: "right" }) : T(c, x, y, s, ff, { w });
+};
 // texte libre aligné à droite sur x (comme text(…, true))
 const R = (c: Ctx, x: number, y: number, s: string, f: FontKey) => T(c, x, y, s, f, { w: Math.max(60, textW(s, f) + 40), align: "right" });
-function cardHead(c: Ctx, out: React.ReactNode[], x: number, y: number, w: number, h: number, g: string, label: string, right = "") {
+function cardHead(c0: Ctx, out: React.ReactNode[], x: number, y: number, w: number, h: number, g: string, label: string, right = "") {
   let rw = right ? textW(right, "R14") : 0;
   if (rw > w / 2) rw = w / 2;
   let lx = x;
+  const black = CARDS_BLACK;
+  const c = black ? { ink: c0.paper, paper: c0.ink } : c0;
+  if (black) out.push(<View key={key()} style={{ position: "absolute", left: x - 6, top: y - 1, width: w + 12, height: 26, borderRadius: 4, backgroundColor: c0.ink }} />);
   if (g) {
     out.push(
       <View key={key()} style={{ position: "absolute", left: x, top: y + HEAD_B - 16 }}>
@@ -367,8 +393,8 @@ function cardHead(c: Ctx, out: React.ReactNode[], x: number, y: number, w: numbe
   }
   out.push(L(c, lx, y + HEAD_B, w - (lx - x) - (rw ? rw + 12 : 0), label.toUpperCase(), "B14"));
   if (rw) out.push(L(c, x + w - rw, y + HEAD_B, rw, right, "R14", true));
-  if (h >= TALL_H) out.push(<View key={key()} style={{ position: "absolute", left: x, top: y + HEAD_RULE, width: w, height: 1, backgroundColor: c.ink }} />);
-  return y + (h >= TALL_H ? HEAD_RULE : HEAD_B);
+  if (!black && h >= TALL_H) out.push(<View key={key()} style={{ position: "absolute", left: x, top: y + HEAD_RULE, width: w, height: 1, backgroundColor: c.ink }} />);
+  return y + (h >= TALL_H ? HEAD_RULE : HEAD_B + (black ? 6 : 0));
 }
 const cardEmpty = (c: Ctx, x: number, y: number, w: number, h: number, top: number, s: string) =>
   L(c, x, h >= TALL_H ? top + 34 : y + 50, w, s, h >= TALL_H ? "R18" : "B18");
@@ -496,7 +522,7 @@ function AlertsW(c: Ctx, d: any, f: Fmt, x: number, y: number, w: number, h: num
       <View key={key()} style={{ position: "absolute", left: x, top: base - 24 }}>
         <Lucide name="triangle-alert" size={24} color={c.ink} />
       </View>,
-      T(c, x + 32, base, `${head(items[0])} · ${items[0].text}`, "B18", { w: w - 32 }),
+      L(c, x + 32, base, w - 32, `${head(items[0])} · ${items[0].short || items[0].text}`, "B18"),
     ];
   }
   const out: React.ReactNode[] = [];
@@ -508,7 +534,7 @@ function AlertsW(c: Ctx, d: any, f: Fmt, x: number, y: number, w: number, h: num
     if (tall) out.push(L(c, x, top + 60, w, "sur vos lignes", "R14"));
     return out;
   }
-  if (!tall) return [...out, L(c, x, y + 50, w, head(items[0]), "B18"), L(c, x, y + 74, w, items[0].text ?? "", "R14")];
+  if (!tall) return [...out, L(c, x, y + 50, w, head(items[0]), "B18"), L(c, x, y + 74, w, items[0].short || items[0].text || "", "R14")];
   const ft: FontKey = narrow ? "R14" : "R18";
   const lh = narrow ? 22 : 26;
   let b = top + 30;
@@ -516,8 +542,9 @@ function AlertsW(c: Ctx, d: any, f: Fmt, x: number, y: number, w: number, h: num
     out.push(L(c, x, b, w, head(items[i]), "B18"));
     const lines = Math.min(3, Math.floor((y + h - b) / lh));
     if (lines <= 0) break;
-    const need = Math.min(lines, Math.ceil(textW(items[i].text ?? "", ft) / w));
-    out.push(T(c, x, b + lh, items[i].text ?? "", ft, { w, lines, lh }));
+    const txt: string = items[i].short || items[i].text || "";
+    const need = Math.min(lines, Math.ceil(textW(txt, ft) / w));
+    out.push(T(c, x, b + lh, txt, ft, { w, lines, lh }));
     b = b + lh + need * lh + 12;
   }
   return out;
@@ -669,6 +696,142 @@ function BirthdayW(c: Ctx, d: any, f: Fmt, x: number, y: number, w: number, h: n
   return out;
 }
 
+
+// ------------------------------------------------------------------ Compte à rebours (comme drawCountdownW de l'objet)
+function CountdownW(c: Ctx, d: any, f: Fmt, x: number, y: number, w: number, h: number): React.ReactNode[] {
+  const title: string = d.title || "Compte à rebours";
+  const date: string = d.date ?? "";
+  const days: number | null = d.days ?? null;
+  if (f === "strip") {
+    if (days == null) return [];
+    const s = days === 0 ? `${title} : aujourd’hui !` : days > 0 ? `${title}${days === 1 ? " demain" : ` dans ${days} jours`}` : `${title} : passé`;
+    return [L(c, x, stripBase(y, h), w, s, "B24")];
+  }
+  const out: React.ReactNode[] = [];
+  const tall = h >= TALL_H;
+  const narrow = w < 300;
+  const top = cardHead(c, out, x, y, w, h, "g", title, narrow ? "" : date);
+  if (days == null) return [...out, cardEmpty(c, x, y, w, h, top, "Choisissez une date")];
+  if (days <= 0) {
+    out.push(L(c, x, tall ? top + 44 : y + 52, w, days === 0 ? "C’est aujourd’hui !" : "C’est passé", "B24"));
+    if (tall && date) out.push(L(c, x, top + 74, w, date, "R18"));
+    return out;
+  }
+  const big = h >= 200 && !narrow;
+  const base = tall ? top + 16 + (big ? 92 : 58) : y + 72;
+  const [fn, u] = shrink(String(days), tall ? (big ? "N92" : "N58") : "N42", days > 1 ? "jours" : "jour", "B24");
+  out.push(T(c, x - 2, base, u ? <>{days}{S(c, ` ${u}`, tall ? "B24" : "B18")}</> : String(days), fn));
+  if (tall && narrow && date && base + 30 <= y + h) out.push(L(c, x, base + 30, w, date, "R14"));
+  if (tall && !narrow && days >= 7 && base + 36 <= y + h) {
+    const wk = Math.floor(days / 7);
+    const dd = days % 7;
+    out.push(L(c, x, base + 36, w, `soit ${wk} semaine${wk > 1 ? "s" : ""}${dd ? ` et ${dd} jour${dd > 1 ? "s" : ""}` : ""}`, "R18"));
+  }
+  return out;
+}
+
+// ------------------------------------------------------------------ Mois (comme drawMonthW de l'objet)
+const centerIn = (c: Ctx, cx: number, base: number, s: string, f: FontKey, x0: number, x1: number) => {
+  const tw = textW(s, f);
+  const tx = Math.min(Math.max(cx - tw / 2, x0), x1 - tw);
+  return T(c, tx, base, s, f, { w: tw + 8 });
+};
+function MonthW(c: Ctx, d: any, f: Fmt, x: number, y: number, w: number, h: number): React.ReactNode[] {
+  const today: number = d.today ?? 1;
+  const first: number = d.first_weekday ?? 0;
+  const n: number = d.days ?? 30;
+  const marks = new Set<number>([...(d.marks ?? []), ...(d.birthdays ?? [])]);
+  const LET = ["L", "M", "M", "J", "V", "S", "D"];
+  if (f === "strip") return [L(c, x, stripBase(y, h), w, d.label ?? "", "B24")];
+  const out: React.ReactNode[] = [];
+  const tall = h >= TALL_H;
+  const top = cardHead(c, out, x, y, w, h, "c", d.label ?? "");
+  const cw = w / 7;
+  const fd: FontKey = cw >= 40 ? "R18" : "R14";
+  const dot = (cx: number, cy: number, r: number, fill: string) => (
+    <View key={key()} style={{ position: "absolute", left: cx - r, top: cy - r, width: 2 * r, height: 2 * r, borderRadius: r, backgroundColor: fill }} />
+  );
+  const inv = { ink: c.paper, paper: c.ink };
+  if (!tall) {
+    const col = (first + today - 1) % 7;
+    const base = y + 66;
+    for (let i = 0; i < 7; i++) {
+      const day = today - col + i;
+      const cx = x + i * cw + cw / 2;
+      out.push(centerIn(c, cx, y + 40, LET[i], "R14", x, x + w));
+      if (day < 1 || day > n) continue;
+      if (day === today) out.push(dot(cx, base - 7, 14, c.ink), centerIn(inv, cx, base, String(day), "B18", x, x + w));
+      else {
+        out.push(centerIn(c, cx, base, String(day), "B18", x, x + w));
+        if (marks.has(day)) out.push(dot(cx, base + 6, 2, c.ink));
+      }
+    }
+    return out;
+  }
+  const rows = Math.floor((first + n + 6) / 7);
+  const lettersB = top + 22;
+  const rh = Math.min(40, Math.floor((y + h - lettersB - 6) / rows));
+  LET.forEach((l, i) => out.push(centerIn(c, x + i * cw + cw / 2, lettersB, l, "B14", x, x + w)));
+  for (let day = 1; day <= n; day++) {
+    const pos = first + day - 1;
+    const cx = x + (pos % 7) * cw + cw / 2;
+    const base = lettersB + (Math.floor(pos / 7) + 1) * rh;
+    if (day === today) out.push(dot(cx, base - 7, Math.min(16, Math.floor(Math.min(rh, cw) / 2) - 1), c.ink), centerIn(inv, cx, base, String(day), fd, x, x + w));
+    else {
+      out.push(centerIn(c, cx, base, String(day), fd, x, x + w));
+      if (marks.has(day)) out.push(dot(cx, base + 5, 2, c.ink));
+    }
+  }
+  return out;
+}
+
+// ------------------------------------------------------------------ Ciel (comme drawSkyW de l'objet)
+function SkyW(c: Ctx, d: any, f: Fmt, x: number, y: number, w: number, h: number): React.ReactNode[] {
+  const sun = d.sun;
+  const moon = d.moon;
+  const len: string = d.day_length ?? "";
+  const delta: number = d.delta ?? 0;
+  if (f === "strip") return sun ? [L(c, x, stripBase(y, h), w, `Soleil ${sun.rise} - ${sun.set}${len ? ` · ${len}` : ""}`, "B24")] : [];
+  const out: React.ReactNode[] = [];
+  const tall = h >= TALL_H;
+  const narrow = w < 300;
+  const top = cardHead(c, out, x, y, w, h, "m", "Ciel", tall && !narrow ? (moon?.name ?? "") : "");
+  if (!sun) return [...out, cardEmpty(c, x, y, w, h, top, "Choisissez une adresse")];
+  if (!tall) {
+    out.push(L(c, x, y + 50, w, narrow ? `${sun.rise} - ${sun.set}` : `Lever ${sun.rise}   Coucher ${sun.set}`, "B18"));
+    if (len) out.push(L(c, x, y + 74, w, `Jour : ${len}`, "R14"));
+    return out;
+  }
+  let base: number;
+  if (w >= 450) {
+    base = top + 70;
+    out.push(L(c, x, top + 24, w / 2 - 10, "Lever", "R14"), big(c, x, base, sun.rise, "N42"), L(c, x + w / 2, top + 24, w / 2 - 10, "Coucher", "R14"), big(c, x + w / 2, base, sun.set, "N42"));
+  } else if (narrow) {
+    base = top + 22;
+    out.push(L(c, x, base, w, "Lever", "R14"), L(c, x, base + 28, w, sun.rise, "B24"), L(c, x, base + 54, w, "Coucher", "R14"), L(c, x, base + 82, w, sun.set, "B24"));
+    base += 82;
+  } else {
+    base = top + 34;
+    const lw = textW("Coucher ", "R18") + 6;
+    out.push(L(c, x, base, lw, "Lever", "R18"), L(c, x + lw, base, w - lw, sun.rise, "B24"), L(c, x, base + 34, lw, "Coucher", "R18"), L(c, x + lw, base + 34, w - lw, sun.set, "B24"));
+    base += 34;
+  }
+  const b = base + 34;
+  if (len && b <= y + h) out.push(L(c, x, b, w - 60, `Jour : ${len}${delta ? ` (${delta > 0 ? "+" : ""}${delta} min)` : ""}`, "R18"));
+  if (moon) {
+    const r = narrow ? 14 : 20;
+    const cx = narrow ? x + r : x + w - r;
+    const cy = narrow ? b + 14 + r : top + 10 + r;
+    if (cy + r <= y + h)
+      out.push(
+        <View key={key()} style={{ position: "absolute", left: cx - r, top: cy - r }}>
+          <Lucide name={moon.index === 4 ? "circle" : "moon"} size={2 * r} color={c.ink} />
+        </View>,
+      );
+  }
+  return out;
+}
+
 function TextW(c: Ctx, d: any, f: Fmt, x: number, y: number, w: number, h: number): React.ReactNode[] {
   const s = d.text ?? "";
   if (f === "strip") return [T(c, x, stripBase(y, h), s, "B24", { w })];
@@ -712,6 +875,9 @@ function WidgetIn(c: Ctx, wd: ResolvedWidget, footer: boolean, rowTop: (y: numbe
     case "text": return TextW(c, d, f, x, y, w, h);
     case "agenda": return AgendaW(c, d, f, x, y, w, h);
     case "birthday": return BirthdayW(c, d, f, x, y, w, h);
+    case "countdown": return CountdownW(c, d, f, x, y, w, h);
+    case "month": return MonthW(c, d, f, x, y, w, h);
+    case "sky": return SkyW(c, d, f, x, y, w, h);
     case "station":
       return [Badge(c, x, y + 20, f === "strip" ? 14 : 20, d.line?.code ?? "?", mode(d)), T(c, x + 52, y + 29, d.station ?? "", "B24", { w: w - 52 }), ...(f !== "strip" ? [dir(c, x, y + 70, w, d, "R18")] : [])];
     default: {
@@ -721,13 +887,25 @@ function WidgetIn(c: Ctx, wd: ResolvedWidget, footer: boolean, rowTop: (y: numbe
   }
 }
 
-// Perturbation : le trait du pied de page devient un bandeau noir pleine largeur, texte blanc
-function AlertBand(c: Ctx, y: number, a: Alert) {
+// Perturbation : le trait du pied de page devient un bandeau noir pleine largeur, texte blanc (texte court du serveur,
+// sur deux lignes quand il y a la place, comme drawAlertBand de l'objet)
+function AlertBand(c: Ctx, y: number, a: Alert, canGrow: boolean) {
+  const head = a.kind === "travaux" ? "Travaux · " : "";
+  let s = `${head}${a.short || a.text}`;
+  const tw = SCREEN_W - 2 * PX - 58;
+  const two = canGrow && textW(s, "B14") > tw;
+  let f1: FontKey = "B14";
+  if (!two && textW(s, "B14") > tw) {
+    const t = a.tiny || a.short || a.text;
+    const cands: [string, FontKey][] = [[s, "R14"], [head + t, "B14"], [head + t, "R14"], [t, "B14"], [t, "R14"]];
+    [s, f1] = cands.find(([x, f]) => textW(x, f) <= tw) ?? [t, "R14"];
+  }
+  const top = two ? y - 30 : y - 20;
   return (
-    <View key={key()} style={{ position: "absolute", left: PX, top: y - 20, width: SCREEN_W - 2 * PX, height: 32, backgroundColor: c.ink, flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 14 }}>
+    <View key={key()} style={{ position: "absolute", left: PX, top, width: SCREEN_W - 2 * PX, height: two ? 44 : 32, backgroundColor: c.ink, flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 14 }}>
       <Lucide name="triangle-alert" size={20} color={c.paper} />
-      <Text numberOfLines={1} style={[fontStyle("B14", c.paper), { flex: 1, lineHeight: undefined }]}>
-        {`${a.kind === "travaux" ? "Travaux · " : ""}${a.text}`}
+      <Text numberOfLines={two ? 2 : 1} ellipsizeMode="clip" style={[fontStyle(f1, c.paper), { flex: 1, lineHeight: two ? 18 : undefined }]}>
+        {s}
       </Text>
     </View>
   );
@@ -831,7 +1009,7 @@ export function TransportScreen({ widgets, banner, message, overlay, board = "ep
   const footEmpty = footer && widgets.filter((w) => w.y === 3).every((w) => w.type === "alerts" && !(w.data?.items ?? []).length);
   const shift = footEmpty && !banner ? rowsH(3, 1) / 2 : 0;
   const nodes: React.ReactNode[] = widgets.flatMap((wd) => Widget(c, wd, footer, (y) => rowTop(y) + shift, rowsH));
-  if (banner) nodes.push(AlertBand(c, ruleY, banner));
+  if (banner) nodes.push(AlertBand(c, ruleY, banner, !footer));
   else if ((footer && !footEmpty) || message) nodes.push(Rule(c, ruleY));
   if (message) nodes.push(MessageOnRule(c, banner ? ruleY - 32 : ruleY, message));
   // cases numérotées (éditeur « Sur mesure »)

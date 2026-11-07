@@ -6,7 +6,19 @@ import { api, ensureDeviceId, getPin, getToken, linkToAccount, myDevices, queryC
 
 export type AccountDevice = { id: string; name: string };
 export type SharedDevice = { id: string; name: string; by: string };
-export type Account = { email: string; name: string; created_at?: string; devices: AccountDevice[]; shared: SharedDevice[]; prefs: Record<string, any> };
+export type Account = {
+  email: string;
+  name: string;
+  created_at?: string;
+  devices: AccountDevice[];
+  shared: SharedDevice[];
+  prefs: Record<string, any>;
+  avatar?: string | null; // photo (data URL, 256 px)
+  birthday?: { day: number; month: number; year?: number | null } | null;
+  city?: string;
+  bio?: string;
+  color?: string | null;
+};
 
 export async function fetchAccount(): Promise<Account | null> {
   if (!(await getToken())) return null;
@@ -55,7 +67,19 @@ export async function logout() {
 }
 
 export async function renameAccount(name: string) {
-  const acc = await api<Account>("/account", { method: "PUT", body: JSON.stringify({ name }) });
+  return updateProfile({ name });
+}
+// Profil : photo (base64, réduite par le serveur), anniversaire (ajouté à ses écrans), ville, petit mot, couleur
+export async function updateProfile(patch: {
+  name?: string;
+  avatar?: string;
+  birthday?: { day: number; month: number; year?: number | null };
+  clear_birthday?: boolean;
+  city?: string;
+  bio?: string;
+  color?: string;
+}) {
+  const acc = await api<Account>("/account", { method: "PUT", body: JSON.stringify(patch), timeout: 45000 });
   queryClientRef().setQueryData(["account"], acc);
   return acc;
 }

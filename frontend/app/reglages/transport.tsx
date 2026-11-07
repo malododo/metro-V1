@@ -1,7 +1,8 @@
 // Réglages › Transport : combien de transports sur l'écran (ou sa disposition sur mesure), lesquels, et les infos affichées.
 import { useRouter } from "expo-router";
-import { Alert, Text, View } from "react-native";
+import { Text, View } from "react-native";
 
+import { iosAlert } from "@/src/components/Dialog";
 import { BoardStyle, PACE_LABEL, SCREEN_PRESETS, Widget } from "@/src/api";
 import { EinkPreview } from "@/src/components/EinkPreview";
 import { AfterTransition, Group, MenuOption, MenuRow, SubPage, TINT, ToggleRow } from "@/src/components/IosList";
@@ -38,7 +39,7 @@ export default function TransportSettings() {
     if (n === "custom") return router.push("/screen-editor");
     // ne pas perdre une disposition sur mesure par erreur
     if (m.custom)
-      return Alert.alert("Remplacer la disposition sur mesure ?", `L’écran affichera ${COUNTS[n - 1].label.toLowerCase()}, sans vos widgets.`, [
+      return iosAlert("Remplacer la disposition sur mesure ?", `L’écran affichera ${COUNTS[n - 1].label.toLowerCase()}, sans vos widgets.`, [
         { text: "Annuler", style: "cancel" },
         { text: "Remplacer", style: "destructive", onPress: () => apply(n) },
       ]);
@@ -97,7 +98,7 @@ export default function TransportSettings() {
           testID="transport-under"
           icon="rows-3"
           tint={TINT.pink}
-          label="Avec les départs"
+          label="À côté"
           value={under}
           valueLabel={{ heure: "Heure, météo", agenda: "Agenda", anniv: "Anniversaires", journee: "Les deux", autre: "Sur mesure" }[under]}
           options={UNDER}

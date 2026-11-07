@@ -6,6 +6,7 @@ import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import React, { useEffect, useState } from "react";
 import { AppState, LogBox, Platform, StyleSheet } from "react-native";
+import { DialogHost } from "@/src/components/Dialog";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 
@@ -124,6 +125,7 @@ export default function RootLayout() {
         <QueryClientProvider client={queryClient}>
           <KeyboardProvider>
             <ThemedStack />
+            <DialogHost />
           </KeyboardProvider>
         </QueryClientProvider>
       </ErrorBoundary>

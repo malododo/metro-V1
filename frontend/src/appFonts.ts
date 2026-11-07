@@ -1,10 +1,5 @@
 // Polices de l'appli (Réglages › Apparence › Police) : chargées seulement quand on les choisit.
 import * as Font from "expo-font";
-import { DMSans_400Regular, DMSans_500Medium, DMSans_600SemiBold, DMSans_700Bold } from "@expo-google-fonts/dm-sans";
-import { IBMPlexSans_400Regular, IBMPlexSans_500Medium, IBMPlexSans_600SemiBold, IBMPlexSans_700Bold } from "@expo-google-fonts/ibm-plex-sans";
-import { Manrope_400Regular, Manrope_500Medium, Manrope_600SemiBold, Manrope_700Bold } from "@expo-google-fonts/manrope";
-import { Nunito_400Regular, Nunito_500Medium, Nunito_600SemiBold, Nunito_700Bold } from "@expo-google-fonts/nunito";
-
 import { AppFont, setAppFontApplied, storedAppFont } from "@/src/theme";
 
 export const APP_FONTS: { key: AppFont; label: string; sub: string; family: string }[] = [
@@ -14,18 +9,68 @@ export const APP_FONTS: { key: AppFont; label: string; sub: string; family: stri
   { key: "dmsans", label: "DM Sans", sub: "Moderne et compacte", family: "DMSans-Medium" },
   { key: "nunito", label: "Nunito", sub: "Arrondie, chaleureuse", family: "Nunito-Medium" },
   { key: "plex", label: "IBM Plex Sans", sub: "L’esprit signalétique", family: "Plex-Medium" },
+  { key: "outfit", label: "Outfit", sub: "Ronde et graphique", family: "Outfit-Medium" },
+  { key: "jakarta", label: "Plus Jakarta Sans", sub: "Élégante et moderne", family: "Jakarta-Medium" },
+  { key: "grotesk", label: "Space Grotesk", sub: "Technique, avec du caractère", family: "Grotesk-Medium" },
+  { key: "fraunces", label: "Fraunces", sub: "À empattements, comme un magazine", family: "Fraunces-Medium" },
 ];
 
-const FILES: Partial<Record<AppFont, Record<string, any>>> = {
-  manrope: { "Manrope-Regular": Manrope_400Regular, "Manrope-Medium": Manrope_500Medium, "Manrope-SemiBold": Manrope_600SemiBold, "Manrope-Bold": Manrope_700Bold },
-  dmsans: { "DMSans-Regular": DMSans_400Regular, "DMSans-Medium": DMSans_500Medium, "DMSans-SemiBold": DMSans_600SemiBold, "DMSans-Bold": DMSans_700Bold },
-  nunito: { "Nunito-Regular": Nunito_400Regular, "Nunito-Medium": Nunito_500Medium, "Nunito-SemiBold": Nunito_600SemiBold, "Nunito-Bold": Nunito_700Bold },
-  plex: { "Plex-Regular": IBMPlexSans_400Regular, "Plex-Medium": IBMPlexSans_500Medium, "Plex-SemiBold": IBMPlexSans_600SemiBold, "Plex-Bold": IBMPlexSans_700Bold },
+// Seulement les 4 graisses utilisées (importer le paquet entier embarquait les 18 graisses, italiques comprises :
+// plusieurs Mo de polices inutiles dans l'appli)
+const FILES: Partial<Record<AppFont, () => Record<string, any>>> = {
+  manrope: () => ({
+    "Manrope-Regular": require("@expo-google-fonts/manrope/400Regular/Manrope_400Regular.ttf"),
+    "Manrope-Medium": require("@expo-google-fonts/manrope/500Medium/Manrope_500Medium.ttf"),
+    "Manrope-SemiBold": require("@expo-google-fonts/manrope/600SemiBold/Manrope_600SemiBold.ttf"),
+    "Manrope-Bold": require("@expo-google-fonts/manrope/700Bold/Manrope_700Bold.ttf"),
+  }),
+  dmsans: () => ({
+    "DMSans-Regular": require("@expo-google-fonts/dm-sans/400Regular/DMSans_400Regular.ttf"),
+    "DMSans-Medium": require("@expo-google-fonts/dm-sans/500Medium/DMSans_500Medium.ttf"),
+    "DMSans-SemiBold": require("@expo-google-fonts/dm-sans/600SemiBold/DMSans_600SemiBold.ttf"),
+    "DMSans-Bold": require("@expo-google-fonts/dm-sans/700Bold/DMSans_700Bold.ttf"),
+  }),
+  nunito: () => ({
+    "Nunito-Regular": require("@expo-google-fonts/nunito/400Regular/Nunito_400Regular.ttf"),
+    "Nunito-Medium": require("@expo-google-fonts/nunito/500Medium/Nunito_500Medium.ttf"),
+    "Nunito-SemiBold": require("@expo-google-fonts/nunito/600SemiBold/Nunito_600SemiBold.ttf"),
+    "Nunito-Bold": require("@expo-google-fonts/nunito/700Bold/Nunito_700Bold.ttf"),
+  }),
+  plex: () => ({
+    "Plex-Regular": require("@expo-google-fonts/ibm-plex-sans/400Regular/IBMPlexSans_400Regular.ttf"),
+    "Plex-Medium": require("@expo-google-fonts/ibm-plex-sans/500Medium/IBMPlexSans_500Medium.ttf"),
+    "Plex-SemiBold": require("@expo-google-fonts/ibm-plex-sans/600SemiBold/IBMPlexSans_600SemiBold.ttf"),
+    "Plex-Bold": require("@expo-google-fonts/ibm-plex-sans/700Bold/IBMPlexSans_700Bold.ttf"),
+  }),
+  outfit: () => ({
+    "Outfit-Regular": require("@expo-google-fonts/outfit/400Regular/Outfit_400Regular.ttf"),
+    "Outfit-Medium": require("@expo-google-fonts/outfit/500Medium/Outfit_500Medium.ttf"),
+    "Outfit-SemiBold": require("@expo-google-fonts/outfit/600SemiBold/Outfit_600SemiBold.ttf"),
+    "Outfit-Bold": require("@expo-google-fonts/outfit/700Bold/Outfit_700Bold.ttf"),
+  }),
+  jakarta: () => ({
+    "Jakarta-Regular": require("@expo-google-fonts/plus-jakarta-sans/400Regular/PlusJakartaSans_400Regular.ttf"),
+    "Jakarta-Medium": require("@expo-google-fonts/plus-jakarta-sans/500Medium/PlusJakartaSans_500Medium.ttf"),
+    "Jakarta-SemiBold": require("@expo-google-fonts/plus-jakarta-sans/600SemiBold/PlusJakartaSans_600SemiBold.ttf"),
+    "Jakarta-Bold": require("@expo-google-fonts/plus-jakarta-sans/700Bold/PlusJakartaSans_700Bold.ttf"),
+  }),
+  grotesk: () => ({
+    "Grotesk-Regular": require("@expo-google-fonts/space-grotesk/400Regular/SpaceGrotesk_400Regular.ttf"),
+    "Grotesk-Medium": require("@expo-google-fonts/space-grotesk/500Medium/SpaceGrotesk_500Medium.ttf"),
+    "Grotesk-SemiBold": require("@expo-google-fonts/space-grotesk/600SemiBold/SpaceGrotesk_600SemiBold.ttf"),
+    "Grotesk-Bold": require("@expo-google-fonts/space-grotesk/700Bold/SpaceGrotesk_700Bold.ttf"),
+  }),
+  fraunces: () => ({
+    "Fraunces-Regular": require("@expo-google-fonts/fraunces/400Regular/Fraunces_400Regular.ttf"),
+    "Fraunces-Medium": require("@expo-google-fonts/fraunces/500Medium/Fraunces_500Medium.ttf"),
+    "Fraunces-SemiBold": require("@expo-google-fonts/fraunces/600SemiBold/Fraunces_600SemiBold.ttf"),
+    "Fraunces-Bold": require("@expo-google-fonts/fraunces/700Bold/Fraunces_700Bold.ttf"),
+  }),
 };
 
 export async function loadAppFont(f: AppFont) {
   const files = FILES[f];
-  if (files) await Font.loadAsync(files);
+  if (files) await Font.loadAsync(files());
 }
 // Toutes les polices de la liste, pour les aperçus de la page Police
 export async function loadAllAppFonts() {

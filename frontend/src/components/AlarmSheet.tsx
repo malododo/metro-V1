@@ -6,10 +6,13 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Alarm, DAY_LETTERS, DAY_NAMES, TRAFFIC_ADVANCE_OPTIONS } from "@/src/api";
 import { MenuRow, TINT } from "@/src/components/IosList";
 import { PressableScale, PrimaryButton, Toggle } from "@/src/components/ui";
+import { Wheel, WheelGroup } from "@/src/components/Wheel";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
 
 const pad = (n: number) => String(n).padStart(2, "0");
 const wrap = (n: number, mod: number) => ((n % mod) + mod) % mod;
+const HOURS = Array.from({ length: 24 }, (_, i) => pad(i));
+const MINUTES = Array.from({ length: 60 }, (_, i) => pad(i));
 
 // « 07:00 · lun–ven » — résumé affiché dans le tableau de bord
 export function alarmSummary(a?: Alarm | null) {
@@ -61,6 +64,15 @@ function Stepper({
   );
 }
 
+function RowIcon({ name, tint }: { name: string; tint: string }) {
+  const s = useStyles();
+  return (
+    <View style={[s.rowIcon, { backgroundColor: tint }]}>
+      <Lucide name={name as any} size={17} color="#FFFFFF" />
+    </View>
+  );
+}
+
 export function AlarmSheet({
   visible,
   alarm,
@@ -108,6 +120,7 @@ export function AlarmSheet({
 
           <View style={s.card}>
             <View style={s.row}>
+              <RowIcon name="tag" tint={TINT.gray} />
               <Text style={s.rowLabel}>Nom</Text>
               <TextInput
                 testID="alarm-label-input"
@@ -120,18 +133,16 @@ export function AlarmSheet({
             </View>
             <View style={s.divider} />
             <View style={s.row}>
-              <Text style={s.rowLabel}>Activer le réveil</Text>
+              <RowIcon name="alarm-clock" tint={TINT.red} />
+              <Text style={[s.rowLabel, { flex: 1 }]}>Activer le réveil</Text>
               <Toggle testID="alarm-enabled-toggle" value={a.enabled} onChange={(v) => setA({ ...a, enabled: v })} />
             </View>
             <View style={s.divider} />
-            <View style={s.row}>
-              <Text style={s.rowLabel}>Heure</Text>
-              <View style={s.stepper}>
-                <Stepper testID="alarm-hour" value={pad(h)} onMinus={() => setTime(h - 1, m)} onPlus={() => setTime(h + 1, m)} width={34} />
-                <Text style={s.value}>:</Text>
-                <Stepper testID="alarm-minute" value={pad(m)} onMinus={() => setTime(h, m - 5)} onPlus={() => setTime(h, m + 5)} width={34} />
-              </View>
-            </View>
+            <WheelGroup>
+              <Wheel testID="alarm-hour" labels={HOURS} value={h} onChange={(v) => setTime(v, m)} />
+              <Text style={s.colon}>:</Text>
+              <Wheel testID="alarm-minute" labels={MINUTES} value={m} onChange={(v) => setTime(h, v)} />
+            </WheelGroup>
             <View style={s.divider} />
             <View style={[s.row, { gap: 6 }]}>
               {DAY_LETTERS.map((letter, d) => {
@@ -151,7 +162,8 @@ export function AlarmSheet({
             </View>
             <View style={s.divider} />
             <View style={s.row}>
-              <Text style={s.rowLabel}>Répétition</Text>
+              <RowIcon name="repeat" tint={TINT.orange} />
+              <Text style={[s.rowLabel, { flex: 1 }]}>Répétition</Text>
               <Stepper
                 testID="alarm-snooze"
                 value={`${a.snooze_minutes} min`}
@@ -163,6 +175,7 @@ export function AlarmSheet({
           </View>
           <View style={s.card}>
             <View style={s.row}>
+              <RowIcon name="volume-1" tint={TINT.green} />
               <View style={{ flex: 1, gap: 2, paddingVertical: 10 }}>
                 <Text style={s.rowLabel}>Réveil progressif</Text>
                 <Text style={s.hint}>Commence tout doux, puis plus fort toutes les 15 s</Text>
@@ -203,7 +216,9 @@ const useStyles = makeStyles((c) => ({
   hint: { fontFamily: fonts.regular, fontSize: 13, color: c.muted },
   card: { borderRadius: 20, backgroundColor: c.surfaceSecondary },
   divider: { height: 1, backgroundColor: c.divider, marginLeft: 16 },
-  row: { minHeight: 64, paddingHorizontal: 16, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  row: { minHeight: 56, paddingHorizontal: 16, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 },
+  rowIcon: { width: 29, height: 29, borderRadius: 7, alignItems: "center", justifyContent: "center" },
+  colon: { fontFamily: fonts.semibold, fontSize: 30, color: c.onSurface, marginTop: -4 },
   rowLabel: { fontFamily: fonts.regular, fontSize: 17, color: c.onSurface },
   stepper: { flexDirection: "row", alignItems: "center", gap: 6 },
   stepBtn: { width: 40, height: 40, borderRadius: 14, backgroundColor: c.surface, alignItems: "center", justifyContent: "center" },

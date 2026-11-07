@@ -396,7 +396,7 @@ MOON_NAMES = ["Nouvelle lune", "Premier croissant", "Premier quartier", "Lune gi
 
 
 def moon_phase(when: datetime) -> dict:
-    """Phase de la lune : âge en jours (0 à 29,5), indice 0–7 et nom. Référence : nouvelle lune du 6 janvier 2000."""
+    """Phase de la lune : âge en jours (0 à 29,5), indice 0-7 et nom. Référence : nouvelle lune du 6 janvier 2000."""
     ref = datetime(2000, 1, 6, 18, 14, tzinfo=when.tzinfo or None)
     age = ((when - ref).total_seconds() / 86400) % 29.530588853
     idx = int((age / 29.530588853) * 8 + 0.5) % 8
@@ -493,3 +493,98 @@ def event_label(e: dict, now: datetime, tz) -> str:
         when = day.strip() or "Aujourd'hui"
         return f"{when} · {e['title']}"
     return f"{day}{start.hour}:{start.minute:02d} · {e['title']}"
+
+
+# ---------------------------------------------------------------- info trafic : texte propre et version courte
+import html as _html
+
+_DAYS_FULL = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"]
+_DAYS_ABBR = ["lun.", "mar.", "mer.", "jeu.", "ven.", "sam.", "dim."]
+_MONTHS_FULL = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre",
+                "novembre", "décembre"]
+_MONTHS_ABBR = ["janv.", "févr.", "mars", "avril", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."]
+
+
+def clean_alert_text(s: str) -> str:
+    """Texte d'une perturbation sans HTML ni entités (« P&#233;riode » → « Période »), espaces normalisés."""
+    s = s or ""
+    for _ in range(2):  # parfois encodé deux fois (« &amp;#233; »)
+        s = _html.unescape(s)
+    s = re.sub(r"<[^>]+>", " ", s)
+    s = s.replace(" ", " ").replace("’", "'")
+    return re.sub(r"\s+", " ", s).strip()
+
+
+def _days_run(m: "re.Match") -> str:
+    found = [d for d in re.findall(r"[a-zé]+", m.group(0).lower()) if d in _DAYS_FULL]
+    idx = [_DAYS_FULL.index(d) for d in found]
+    if len(idx) >= 3 and idx == list(range(idx[0], idx[0] + len(idx))):
+        return f"{_DAYS_ABBR[idx[0]]}-{_DAYS_ABBR[idx[-1]]}"
+    if len(idx) == 2:
+        return f"{_DAYS_ABBR[idx[0]]} et {_DAYS_ABBR[idx[1]]}"
+    return ", ".join(_DAYS_ABBR[i] for i in idx)
+
+
+def _num_date(m: "re.Match") -> str:
+    d, mo = int(m.group(1) or m.group(3)), int(m.group(2) or m.group(4))
+    return f"{d} {_MONTHS_ABBR[mo - 1]}" if 1 <= d <= 31 and 1 <= mo <= 12 else m.group(0)
+
+
+def short_alert(text: str, limit: int = 110) -> str:
+    """Version courte pour l'écran : jours, mois et heures abrégés, formules raccourcies, coupée à une phrase ou un mot.
+    « Période : les mardi, mercredi, jeudi, vendredi, samedi de 04h30 à 06h00 » → « mar.-sam. 4h30-6h »."""
+    s = clean_alert_text(text)
+    s = re.sub(r"(?i)\b(pour (plus d'|en savoir plus)|plus d'informations?|retrouvez|consultez)\b.*$", "", s).strip()
+    s = re.sub(r"(?i)\bp[ée]riode\s*:\s*", "", s)
+    s = re.sub(r"(?i)\bmotif\s*:\s*", "", s)
+    days = "|".join(_DAYS_FULL)
+    s = re.sub(rf"(?i)\b(?:les |le )?(?:(?:{days})s?(?:, | et | )?){{2,}}", lambda m: _days_run(m) + " ", s)
+    s = re.sub(rf"(?i)\b(?:les |le )({days})s?\b", lambda m: _DAYS_ABBR[_DAYS_FULL.index(m.group(1).lower())], s)
+    s = re.sub(r"\b(\d{1,2})/(\d{1,2})/\d{2,4}\b|\b(\d\d)/(\d\d)\b", _num_date, s)  # « 03/11/2026 » → « 3 nov. »
+    for full, ab in zip(_MONTHS_FULL, _MONTHS_ABBR):
+        s = re.sub(rf"(?i)\b{full}\b", ab, s)
+    s = re.sub(r"\b(\d{1,2}) ([a-zéû]+\.?) (\d{4})\b", r"\1 \2", s)  # l'année en cours est sous-entendue
+    s = re.sub(r"(?i)\bdu (\d{1,2}) au (\d{1,2}) ([a-zéû]+\.?)", r"\1-\2 \3", s)
+    s = re.sub(r"(?i)\bdu (\d{1,2} [a-zéû]+\.?) au (\d{1,2} [a-zéû]+\.?)", r"\1-\2", s)
+    s = re.sub(r"\b0?(\d{1,2})h00\b", r"\1h", s)
+    s = re.sub(r"\b0(\d)h(\d\d)\b", r"\1h\2", s)
+    s = re.sub(r"(?i)\bde (\d{1,2}h\d*) à (\d{1,2}h\d*)", r"\1-\2", s)
+    s = re.sub(r"(?i)\bà partir de\b", "dès", s)
+    s = re.sub(r"(?i)\ble trafic est (interrompu|perturbé|ralenti)", r"trafic \1", s)
+    s = re.sub(r"(?i)\bentre les stations\b", "entre", s)
+    s = re.sub(r"(?i),? en raison d(?:e |')(?:la |l'|des |du |un |une )?([^.,;]+)", r" (\1)", s)
+    s = re.sub(r"\b(\d{1,2}) ([a-zéû]+\.?)-(\d{1,2}) \2", r"\1-\3 \2", s)
+    s = re.sub(r"\s+([,.;:])", r"\1", re.sub(r"\s+", " ", s)).strip(" ,;:-")
+    if s:
+        s = s[0].upper() + s[1:]
+    if len(s) <= limit:
+        return s
+    # coupe propre : à la fin d'une phrase si possible, sinon à un mot
+    cut = s[:limit]
+    ends = [m.start() for m in re.finditer(r"[.;] (?=[A-ZÀ-Ý])", cut)]
+    if ends and ends[-1] >= limit * 0.5:
+        return cut[:ends[-1] + 1].strip()
+    return _trim_words(cut[:cut.rfind(" ")] if " " in cut else cut)
+
+
+_DANGLING = {"et", "de", "du", "des", "la", "le", "les", "à", "au", "aux", "entre", "pour", "sur", "en", "par", "vers", "d'", "l'"}
+
+
+def _trim_words(s: str) -> str:
+    """Pas de mot de liaison qui pend à la fin (« … entre Saint-Lazare et »)."""
+    s = s.rstrip(" ,;:-")
+    while " " in s and s.rsplit(" ", 1)[1].lower() in _DANGLING:
+        s = s.rsplit(" ", 1)[0].rstrip(" ,;:-")
+    return s
+
+
+def tiny_alert(text: str, limit: int = 72) -> str:
+    """Encore plus court, pour une seule ligne : sans parenthèses, puis sans la dernière précision."""
+    s = re.sub(r"\s*\([^)]*\)", "", short_alert(text, 400)).strip()
+    s = re.split(r"(?<=[.;])\s(?=[A-ZÀ-Ý])", s)[0].rstrip(".;")
+    while len(s) > limit and ", " in s:
+        s = s[:s.rfind(", ")]
+    if len(s) <= limit:
+        return s
+    cut = s[:limit]
+    return _trim_words(cut[:cut.rfind(" ")] if " " in cut else cut)

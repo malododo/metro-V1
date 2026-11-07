@@ -2,6 +2,7 @@
 // affichée par l'objet la nuit, le week-end ou tout le temps. L'encre la garde sans consommer.
 import Lucide from "@react-native-vector-icons/lucide";
 import { Image } from "expo-image";
+import * as ImageManipulator from "expo-image-manipulator";
 import * as ImagePicker from "expo-image-picker";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, Text, View } from "react-native";
@@ -15,6 +16,15 @@ const WHEN: MenuOption<Exclude<PhotoWhen, "off">>[] = [
   { value: "weekend", label: "Le week-end", sub: "Samedi et dimanche" },
   { value: "always", label: "Toujours", sub: "Un cadre photo" },
 ];
+
+async function shrink(uri: string): Promise<string> {
+  const ctx = ImageManipulator.ImageManipulator.manipulate(uri);
+  ctx.resize({ width: 1200 });
+  const img = await ctx.renderAsync();
+  const out = await img.saveAsync({ compress: 0.75, format: ImageManipulator.SaveFormat.JPEG, base64: true });
+  if (!out.base64) throw new Error("photo");
+  return out.base64;
+}
 
 export default function Photo() {
   const s = useStyles();
@@ -35,15 +45,22 @@ export default function Photo() {
   const pick = async (camera: boolean) => {
     setErr(null);
     try {
-      const opts: ImagePicker.ImagePickerOptions = { mediaTypes: ["images"], allowsEditing: true, aspect: [5, 3], quality: 0.8, base64: true };
+      const opts: ImagePicker.ImagePickerOptions = { mediaTypes: ["images"], allowsEditing: true, aspect: [5, 3], quality: 0.7 };
       if (camera) {
         const p = await ImagePicker.requestCameraPermissionsAsync();
         if (!p.granted) return setErr("Autorisez l’appareil photo pour Quai d’heure dans les réglages du téléphone.");
       }
       const r = camera ? await ImagePicker.launchCameraAsync(opts) : await ImagePicker.launchImageLibraryAsync(opts);
-      if (r.canceled || !r.assets?.[0]?.base64) return;
+      const asset = r.canceled ? null : r.assets?.[0];
+      if (!asset?.uri) return;
       setBusy(true);
-      await uploadPhoto(r.assets[0].base64, when);
+      // 1200 px de large suffisent (l'écran en fait 800) : un envoi léger, même en 4G et sur un serveur qui se réveille
+      const b64 = await shrink(asset.uri);
+      try {
+        await uploadPhoto(b64, when);
+      } catch {
+        await uploadPhoto(b64, when); // un second essai (serveur endormi)
+      }
     } catch {
       setErr("La photo n’a pas pu être envoyée. Réessayez.");
     } finally {
@@ -90,7 +107,7 @@ export default function Photo() {
 }
 
 const useStyles = makeStyles((c) => ({
-  frame: { marginTop: 20, borderRadius: 16, overflow: "hidden", aspectRatio: 5 / 3 },
+  frame: { marginTop: 20, width: "100%", borderRadius: 16, overflow: "hidden", aspectRatio: 5 / 3 },
   image: { width: "100%", height: "100%" },
   empty: { flex: 1, alignItems: "center", justifyContent: "center", gap: 8, paddingHorizontal: 28 },
   emptyTitle: { fontFamily: fonts.semibold, fontSize: 17, color: c.onSurface },

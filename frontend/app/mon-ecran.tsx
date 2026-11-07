@@ -9,7 +9,10 @@ import { Group, Row, SubPage, TINT } from "@/src/components/IosList";
 import { fonts, makeStyles } from "@/src/theme";
 import { useMetro } from "@/src/useMetro";
 
-const FONT_LABEL: Record<string, string> = { helvetica: "Helvetica", moderne: "Moderne", classique: "Classique", machine: "Tableau", lucida: "Lucida" };
+const FONT_LABEL: Record<string, string> = {
+  helvetica: "Helvetica", moderne: "Moderne", classique: "Classique", machine: "Tableau", lucida: "Lucida",
+  journal: "Journal", elegante: "Élégante", dactylo: "Machine à écrire", pixel: "Pixel",
+};
 const RING: Record<string, string> = {
   bips: "Bips", carillon: "Carillon", oiseaux: "Oiseaux", montee: "Montée", quai: "Quai", pulsation: "Pulsation",
   elise: "Lettre à Élise", joie: "Ode à la joie", aube: "Au matin", valse: "Gran Vals",
@@ -63,6 +66,7 @@ export default function ScreenSettings() {
         <Row testID="row-birthdays" icon="cake" tint={TINT.purple} label="Anniversaires" value={nextBday ? `${nextBday.name} · ${whenLabel(daysUntil(nextBday)).toLowerCase()}` : "Ajouter"} onPress={() => go("/reglages/anniversaires")} />
         <Row testID="row-message" icon="message-square" tint={TINT.green} label="Messages" value={msg?.text ? msg.text : "Aucun"} onPress={() => go("/reglages/message")} />
         <Row testID="row-drawing" icon="pencil" tint={TINT.yellow} label="Dessin" value="Envoyer" onPress={() => go("/reglages/dessin")} />
+        <Row testID="row-music" icon="music" tint={TINT.pink} label="Musique" value={device?.music_band ? "Oui" : "Non"} onPress={() => go("/reglages/musique")} />
       </Group>
 
       <Group title="Réveil et son">

@@ -5,9 +5,9 @@ import { Text, View } from "react-native";
 import { Image } from "expo-image";
 
 import { BACKEND, batteryShown, CORNER_PX, DashboardView, getPin, Line, ScreenCorners, useDevice, weatherIcon } from "@/src/api";
-import { setInkTextSize } from "@/src/components/EinkCanvas";
+import { setInkCards, setInkTextSize } from "@/src/components/EinkCanvas";
 import { clockData, EinkBattery, EinkClockScreen } from "@/src/components/EinkClock";
-import { EinkGrid } from "@/src/components/EinkGrid";
+import { bandText, EinkGrid } from "@/src/components/EinkGrid";
 import { LineBadge } from "@/src/components/ui";
 import { EinkInvert, inkFonts, makeStyles, setInkFont, useTheme } from "@/src/theme";
 
@@ -17,6 +17,7 @@ type Props = {
   unavailableStatus?: string; // when set, renders the "— min" unavailable layout
   editor?: { selected?: string | null }; // page « Disposition » : numéros des cases, case choisie en évidence
   frameRef?: React.Ref<any>;
+  showPicture?: boolean; // accueil : la photo ou le dessin affiché par l'objet
 };
 
 // Mémorisé : l'aperçu (lourd) ne se redessine que si ses données changent, pas à chaque rendu de la page
@@ -28,12 +29,13 @@ export const EinkPreview = React.memo(
     !!a.editor === !!b.editor &&
     a.editor?.selected === b.editor?.selected &&
     a.frameRef === b.frameRef &&
+    a.showPicture === b.showPicture &&
     a.fallback.station === b.fallback.station &&
     a.fallback.line === b.fallback.line &&
     a.fallback.direction === b.fallback.direction,
 );
 
-function EinkPreviewInner({ view, fallback, unavailableStatus, editor, frameRef }: Props) {
+function EinkPreviewInner({ view, fallback, unavailableStatus, editor, frameRef, showPicture }: Props) {
   const s = useStyles();
   const { colors } = useTheme();
   const station = view?.station ?? fallback.station ?? "—";
@@ -56,8 +58,10 @@ function EinkPreviewInner({ view, fallback, unavailableStatus, editor, frameRef 
   const board = !editor && !view?.widgets_custom ? (device?.transport_style ?? "epure") : "epure";
   setInkFont(device?.screen_font ?? "helvetica");
   setInkTextSize(device?.screen_text);
+  setInkCards(device?.card_style);
   // photo de la semaine ou dessin du téléphone : l'image 1 bit telle que l'objet l'affiche
-  const picture = !editor && !unavailableStatus ? view?.picture : null;
+  // (seulement sur l'accueil : dans les réglages, on voit la disposition que l'on règle)
+  const picture = showPicture && !editor && !unavailableStatus ? view?.picture : null;
   const [pin, setPinState] = React.useState<string | null>(null);
   React.useEffect(() => {
     if (device?.device_id) getPin(device.device_id).then(setPinState);
@@ -65,7 +69,7 @@ function EinkPreviewInner({ view, fallback, unavailableStatus, editor, frameRef 
   const dark = !!view && !editor && ((clockMode ? !!view.clock_options?.dark : !!view.transport_dark) || night) && board !== "londres";
   const away = !!view?.away && !editor && !unavailableStatus;
   // pastille en haut des horloges : le message du téléphone, sinon la bande du jour
-  const pill = (view?.message?.text && (view.message.minutes_left ?? 1) > 0 ? view.message.text : null) ?? view?.day_band ?? null;
+  const pill = bandText(view);
 
   return (
     <View

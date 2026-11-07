@@ -3,6 +3,22 @@ export type Release = { version: string; date: string; title: string; items: str
 
 export const CHANGELOG: Release[] = [
   {
+    version: "1.9",
+    date: "4 novembre 2026",
+    title: "En écoute, et des cases plus belles",
+    items: [
+      "« En écoute » : la musique lancée sur le téléphone (Spotify, Deezer, YouTube Music, Apple Music…) s’affiche une minute en bas de l’écran, puis s’efface. Un nouveau morceau la remet.",
+      "Info trafic et travaux en entier : un résumé court à la place des « … » (dates en clair, sans codes bizarres), sur deux lignes si besoin.",
+      "Trois nouvelles cases : compte à rebours, calendrier du mois (vos rendez-vous et anniversaires marqués), lever et coucher du soleil avec la lune.",
+      "En-têtes des cases au choix : discrets ou en bandeau noir. Deux modèles en plus : « Calendrier » et « Douceur ».",
+      "Quatre polices en plus sur l’écran (Journal, Dactylo, Élégante, Pixel) et dans l’appli (Outfit, Plus Jakarta Sans, Space Grotesk, Fraunces).",
+      "Profil : photo, anniversaire (il apparaît sur vos écrans et ceux partagés), ville, quelques mots et une couleur.",
+      "Photo de la semaine réparée : elle est réduite sur le téléphone avant l’envoi et prend toute la largeur.",
+      "Réveil : roues des heures et minutes façon iPhone, une icône par ligne. Fenêtres de confirmation façon iPhone partout.",
+      "Plus léger et plus sobre : polices inutiles retirées de l’appli, plus aucune requête quand l’appli est en arrière-plan, petit retour haptique sur les interrupteurs et les roues.",
+    ],
+  },
+  {
     version: "1.8",
     date: "4 novembre 2026",
     title: "L’écran d’un côté, l’appli de l’autre",

@@ -7,6 +7,13 @@ import { DashboardView, ResolvedWidget } from "@/src/api";
 import { BoardStyle, SCREEN_H, SCREEN_W, TransportScreen } from "@/src/components/EinkCanvas";
 import { fonts, useTheme } from "@/src/theme";
 
+// Sur le trait / dans la pastille : le message du téléphone, sinon la musique en cours, sinon la bande du jour
+export function bandText(view?: DashboardView | null): string | null {
+  if (view?.message?.text && (view.message.minutes_left ?? 1) > 0) return view.message.text;
+  if (view?.music?.text && view.music.until * 1000 > Date.now()) return `♪ ${view.music.text}`;
+  return view?.day_band ?? null;
+}
+
 // Ordre de lecture des cases : de haut en bas, puis de gauche à droite
 export function slotOrder<T extends { x: number; y: number }>(ws: T[]): T[] {
   return [...ws].sort((a, b) => a.y - b.y || a.x - b.x);
@@ -32,7 +39,7 @@ export function EinkGrid({
   const k = width / SCREEN_W;
   const order = new Map(items.map((w, i) => [w.id, i + 1]));
   // sur le trait : le message du téléphone, sinon la bande du jour (anniversaire, prochain rendez-vous)
-  const message = (view?.message?.text && (view.message.minutes_left ?? 1) > 0 ? view.message.text : null) ?? view?.day_band ?? null;
+  const message = bandText(view);
   return (
     <View style={{ width, height, overflow: "hidden" }} testID="eink-grid">
       <View

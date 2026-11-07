@@ -1,3 +1,4 @@
+import * as Haptics from "expo-haptics";
 import Lucide from "@react-native-vector-icons/lucide";
 import { useRouter } from "expo-router";
 import React, { useEffect, useRef, useState } from "react";
@@ -115,7 +116,10 @@ export function Toggle({ value, onChange, testID }: { value: boolean; onChange: 
   return (
     <Pressable
       testID={testID}
-      onPress={() => onChange(!value)}
+      onPress={() => {
+        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => undefined);
+        onChange(!value);
+      }}
       accessibilityRole="switch"
       accessibilityState={{ checked: value }}
       style={s.toggleHit}

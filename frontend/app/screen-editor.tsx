@@ -38,6 +38,7 @@ import { EinkPreview } from "@/src/components/EinkPreview";
 import { IconSheet, IconTile } from "@/src/components/IconGrid";
 import { Group, MenuRow, Row, SubPage, TINT, ToggleRow, useGrouped } from "@/src/components/IosList";
 import { OptionSheet } from "@/src/components/OptionSheet";
+import { MonthGrid, Sheet } from "@/src/components/Sheet";
 import { Segmented } from "@/src/components/ui";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
 
@@ -123,7 +124,7 @@ export default function ScreenEditor() {
   });
   const [layout, setLayout] = useState<Widget[] | null>(null);
   const [sel, setSel] = useState<string | null>(null);
-  const [sheet, setSheet] = useState<null | "type" | "add" | "stop" | "velib" | "weather" | "city">(null);
+  const [sheet, setSheet] = useState<null | "type" | "add" | "stop" | "velib" | "weather" | "city" | "countdown">(null);
   const [msg, setMsg] = useState<string | null>(null);
   const [importCode, setImportCode] = useState("");
 
@@ -315,6 +316,34 @@ export default function ScreenEditor() {
       }
       case "agenda":
         return <Row icon="calendar-days" tint={TINT.pink} testID="widget-agenda-row" label="Agenda du téléphone" sub="Calendriers et rappels" onPress={() => router.push("/reglages/agenda")} />;
+      case "countdown":
+        return [
+          <View key="title" style={s.inputRow}>
+            <TextInput
+              testID={`widget-countdown-title-${w.id}`}
+              defaultValue={w.settings.title ?? ""}
+              maxLength={30}
+              placeholder="Vacances, mariage, concert…"
+              placeholderTextColor={colors.muted}
+              style={[s.input, { backgroundColor: g.page }]}
+              onEndEditing={(e: { nativeEvent: { text: string } }) => setSetting(w.id, { title: e.nativeEvent.text.trim() })}
+            />
+          </View>,
+          <Row
+            key="date"
+            icon="calendar"
+            tint={TINT.red}
+            testID={`widget-countdown-date-${w.id}`}
+            label="Date"
+            value={w.settings.date ? new Date(`${w.settings.date}T12:00:00`).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" }) : "Choisir"}
+            onPress={() => (setSel(w.id), setSheet("countdown"))}
+          />,
+          <ToggleRow key="yearly" icon="repeat" tint={TINT.purple} label="Chaque année" value={!!w.settings.yearly} onChange={(v) => setSetting(w.id, { yearly: v })} testID={`widget-countdown-yearly-${w.id}`} />,
+        ];
+      case "month":
+        return <Row icon="calendar-days" tint={TINT.pink} key="month" label="Points sous les jours" sub="Rendez-vous de l’agenda et anniversaires" chevron={false} />;
+      case "sky":
+        return <Row icon="sunrise" tint={TINT.yellow} key="sky" label="Lever, coucher, lune" sub="Calculés pour l’adresse de Trajets" chevron={false} />;
       default:
         return null;
     }
@@ -511,6 +540,17 @@ export default function ScreenEditor() {
           if (selW) setSetting(selW.id, { mode: m });
         }}
       />
+      <Sheet visible={sheet === "countdown"} title="Date du compte à rebours" onClose={() => setSheet(null)} testID="widget-countdown-sheet">
+        <MonthGrid
+          testID="countdown-month"
+          value={(selW?.settings.date as string) ?? null}
+          min={new Date()}
+          onChange={(d: string) => {
+            setSheet(null);
+            if (selW) setSetting(selW.id, { date: d });
+          }}
+        />
+      </Sheet>
       <CitySheet
         visible={sheet === "city"}
         title="Heure de…"

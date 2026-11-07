@@ -6,7 +6,8 @@ import { useRouter } from "expo-router";
 import { Text, View } from "react-native";
 
 import { useServerStatus, useMyDevices } from "@/src/api";
-import { initials, useAccount } from "@/src/account";
+import { useAccount } from "@/src/account";
+import { Avatar } from "@/src/components/Avatar";
 import { AppearanceRow } from "@/src/components/AppRows";
 import { Group, Row, SubPage, TINT, useGrouped } from "@/src/components/IosList";
 import { PressableScale } from "@/src/components/ui";
@@ -25,15 +26,19 @@ export default function Settings() {
   return (
     <SubPage title="Réglages" back="Accueil" testID="settings-screen">
       <PressableScale testID="row-account" onPress={() => router.push("/reglages/compte")} scaleTo={0.98} style={[s.account, { backgroundColor: g.card }]}>
-        <View style={[s.avatar, { backgroundColor: acc ? colors.brandPrimary : colors.surfaceTertiary }]}>
-          {acc ? <Text style={s.avatarText}>{initials(acc.name, acc.email)}</Text> : <Lucide name="user-round" size={30} color={colors.muted} />}
-        </View>
+        {acc ? (
+          <Avatar acc={acc} size={60} />
+        ) : (
+          <View style={[s.avatar, { backgroundColor: colors.surfaceTertiary }]}>
+            <Lucide name="user-round" size={30} color={colors.muted} />
+          </View>
+        )}
         <View style={{ flex: 1, gap: 2 }}>
           <Text style={s.accName} numberOfLines={1}>
             {acc ? acc.name || acc.email : "Se connecter"}
           </Text>
           <Text style={s.accSub} numberOfLines={2}>
-            {acc ? `${acc.email} · écrans et partage` : "Retrouvez vos écrans sur un autre téléphone et partagez-les"}
+            {acc ? acc.bio || `${acc.email} · écrans et partage` : "Retrouvez vos écrans sur un autre téléphone et partagez-les"}
           </Text>
         </View>
         <Lucide name="chevron-right" size={18} color={colors.border} />

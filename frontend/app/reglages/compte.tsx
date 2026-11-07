@@ -3,14 +3,24 @@
 import Lucide from "@react-native-vector-icons/lucide";
 import { useRouter } from "expo-router";
 import { useState } from "react";
-import { Alert, Text, TextInput, View } from "react-native";
+import { Text, TextInput, View } from "react-native";
 
 import { switchDevice, useDevice } from "@/src/api";
-import { changePassword, deleteAccount, initials, login, logout, relinkThisPhone, renameAccount, signup, unlinkDevice, useAccount } from "@/src/account";
+import { changePassword, deleteAccount, login, logout, relinkThisPhone, renameAccount, signup, unlinkDevice, updateProfile, useAccount } from "@/src/account";
+import { Avatar } from "@/src/components/Avatar";
+import { Wheel, WheelGroup } from "@/src/components/Wheel";
+import * as ImageManipulator from "expo-image-manipulator";
+import * as ImagePicker from "expo-image-picker";
+import { iosAlert } from "@/src/components/Dialog";
 import { Group, Row, SubPage, TINT, useGrouped } from "@/src/components/IosList";
 import { Sheet } from "@/src/components/Sheet";
-import { PrimaryButton, Segmented } from "@/src/components/ui";
+import { PressableScale, PrimaryButton, Segmented } from "@/src/components/ui";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
+
+const MONTHS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
+const DAYS = Array.from({ length: 31 }, (_, i) => String(i + 1));
+const YEARS = [0, ...Array.from({ length: 100 }, (_, i) => new Date().getFullYear() - i)];
+const AVATAR_COLORS = ["#0A84FF", "#FF2D55", "#FF9500", "#34C759", "#AF52DE", "#30B0C7", "#5856D6", "#1C1C1E"];
 
 const errText = (e: any) =>
   e?.status === 401 ? "E-mail ou mot de passe incorrect" : e?.status ? String(e.message) : "Pas de connexion au serveur : réessayez dans un instant.";
@@ -119,7 +129,33 @@ function Profile() {
   const [msg, setMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [synced, setSynced] = useState(false);
+  const [city, setCity] = useState(acc?.city ?? "");
+  const [bio, setBio] = useState(acc?.bio ?? "");
+  const [bdSheet, setBdSheet] = useState(false);
+  const [bd, setBd] = useState({ day: 1, month: 1, year: 0 });
+  const [photoBusy, setPhotoBusy] = useState(false);
   if (!acc) return null;
+
+  const pickPhoto = async () => {
+    try {
+      const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], allowsEditing: true, aspect: [1, 1], quality: 0.8 });
+      const uri = r.canceled ? null : r.assets?.[0]?.uri;
+      if (!uri) return;
+      setPhotoBusy(true);
+      const ctx = ImageManipulator.ImageManipulator.manipulate(uri);
+      ctx.resize({ width: 512 });
+      const img = await (await ctx.renderAsync()).saveAsync({ compress: 0.8, format: ImageManipulator.SaveFormat.JPEG, base64: true });
+      if (img.base64) await updateProfile({ avatar: img.base64 });
+    } catch {
+      // annulé ou image illisible : rien ne change
+    } finally {
+      setPhotoBusy(false);
+    }
+  };
+  const saveBirthday = async () => {
+    setBdSheet(false);
+    await updateProfile({ birthday: { day: bd.day, month: bd.month, year: bd.year || null } }).catch(() => undefined);
+  };
 
   const savePw = async () => {
     setBusy(true);
@@ -152,11 +188,19 @@ function Profile() {
   return (
     <>
       <View style={[s.hero, { backgroundColor: g.card }]}>
-        <View style={[s.avatar, { backgroundColor: colors.brandPrimary }]}>
-          <Text style={s.avatarText}>{initials(acc.name, acc.email)}</Text>
-        </View>
+        <PressableScale testID="account-photo" onPress={pickPhoto} scaleTo={0.94} style={{ marginBottom: 6 }}>
+          <Avatar acc={acc} size={84} />
+          <View style={[s.camera, { backgroundColor: colors.brandPrimary, borderColor: g.card }]}>
+            <Lucide name={photoBusy ? "loader" : "camera"} size={14} color="#FFFFFF" />
+          </View>
+        </PressableScale>
         <Text style={s.heroTitle}>{acc.name || acc.email}</Text>
-        <Text style={s.heroText}>{acc.email}</Text>
+        <Text style={s.heroText}>{acc.bio || acc.email}</Text>
+        {acc.avatar ? (
+          <Text style={[s.link, { color: colors.error }]} onPress={() => updateProfile({ avatar: "" }).catch(() => undefined)}>
+            Retirer la photo
+          </Text>
+        ) : null}
       </View>
 
       <Group title="Profil">
@@ -175,7 +219,56 @@ function Profile() {
           />
         </View>
         <Row icon="mail" tint={TINT.blue} label="E-mail" value={acc.email} chevron={false} />
+        <Row
+          testID="account-birthday"
+          icon="cake"
+          tint={TINT.purple}
+          label="Anniversaire"
+          value={acc.birthday ? `${acc.birthday.day} ${MONTHS[acc.birthday.month - 1]}${acc.birthday.year ? ` ${acc.birthday.year}` : ""}` : "Ajouter"}
+          onPress={() => (setBd(acc.birthday ? { day: acc.birthday.day, month: acc.birthday.month, year: acc.birthday.year ?? 0 } : { day: 1, month: 1, year: 0 }), setBdSheet(true))}
+        />
+        <View style={s.field}>
+          <View style={[s.tileIcon, { backgroundColor: TINT.teal }]}>
+            <Lucide name="map-pin" size={17} color="#FFFFFF" />
+          </View>
+          <TextInput
+            testID="account-city"
+            value={city}
+            onChangeText={(t: string) => setCity(t.slice(0, 40))}
+            onEndEditing={() => city.trim() !== (acc.city ?? "") && updateProfile({ city: city.trim() }).catch(() => undefined)}
+            placeholder="Ville"
+            placeholderTextColor={colors.muted}
+            style={s.input}
+          />
+        </View>
+        <View style={s.field}>
+          <View style={[s.tileIcon, { backgroundColor: TINT.green }]}>
+            <Lucide name="quote" size={17} color="#FFFFFF" />
+          </View>
+          <TextInput
+            testID="account-bio"
+            value={bio}
+            onChangeText={(t: string) => setBio(t.slice(0, 80))}
+            onEndEditing={() => bio.trim() !== (acc.bio ?? "") && updateProfile({ bio: bio.trim() }).catch(() => undefined)}
+            placeholder="Un petit mot sur vous"
+            placeholderTextColor={colors.muted}
+            style={s.input}
+          />
+        </View>
       </Group>
+      <Text style={s.note}>Votre anniversaire s’ajoute aux écrans de votre compte et à ceux qu’on vous partage : vos proches le verront le jour venu.</Text>
+
+      {!acc.avatar ? (
+        <Group title="Couleur">
+          <View style={s.colors}>
+            {AVATAR_COLORS.map((c) => (
+              <PressableScale key={c} testID={`account-color-${c}`} onPress={() => updateProfile({ color: c }).catch(() => undefined)} scaleTo={0.85} style={[s.dotRing, (acc.color ?? AVATAR_COLORS[0]) === c && { borderColor: c }]}>
+                <View style={[s.dot, { backgroundColor: c }]} />
+              </PressableScale>
+            ))}
+          </View>
+        </Group>
+      ) : null}
 
       <Group title="Mes écrans" footer="Touchez un écran pour l’afficher. Ceux de ce téléphone sont reliés au compte tout seuls.">
         {acc.devices.map((d) => (
@@ -207,7 +300,7 @@ function Profile() {
                 <Text
                   style={[s.action, { color: colors.error }]}
                   onPress={() =>
-                    Alert.alert("Ne plus suivre cet écran ?", "Il disparaît de votre compte. La personne qui l’a partagé pourra vous le repartager.", [
+                    iosAlert("Ne plus suivre cet écran ?", "Il disparaît de votre compte. La personne qui l’a partagé pourra vous le repartager.", [
                       { text: "Annuler", style: "cancel" },
                       { text: "Ne plus suivre", style: "destructive", onPress: () => unlinkDevice(d.id).catch(() => undefined) },
                     ])
@@ -229,6 +322,31 @@ function Profile() {
         <Row testID="account-delete" label="Supprimer le compte" danger chevron={false} onPress={() => (setMsg(null), setOld(""), setDelSheet(true))} />
       </Group>
 
+      <Sheet
+        visible={bdSheet}
+        title="Votre anniversaire"
+        onClose={() => setBdSheet(false)}
+        testID="account-birthday-sheet"
+        right={
+          acc.birthday ? (
+            <Text style={[s.link, { color: colors.error }]} onPress={() => (setBdSheet(false), updateProfile({ clear_birthday: true }).catch(() => undefined))}>
+              Retirer
+            </Text>
+          ) : undefined
+        }
+      >
+        <View style={[s.sheetCard, { backgroundColor: g.page, paddingVertical: 6 }]}>
+          <WheelGroup>
+            <Wheel testID="bd-day" width={60} labels={DAYS} value={bd.day - 1} onChange={(i) => setBd({ ...bd, day: i + 1 })} />
+            <Wheel testID="bd-month" width={140} labels={MONTHS} value={bd.month - 1} onChange={(i) => setBd({ ...bd, month: i + 1 })} />
+            <Wheel testID="bd-year" width={84} labels={YEARS.map((y) => (y ? String(y) : "—"))} value={Math.max(0, YEARS.indexOf(bd.year))} onChange={(i) => setBd({ ...bd, year: YEARS[i] })} />
+          </WheelGroup>
+        </View>
+        <Text style={s.note}>L’année est facultative (« — ») : elle sert à afficher l’âge.</Text>
+        <View style={{ marginTop: 14 }}>
+          <PrimaryButton testID="bd-save" label="Enregistrer" onPress={saveBirthday} />
+        </View>
+      </Sheet>
       <Sheet visible={pwSheet} title="Nouveau mot de passe" onClose={() => setPwSheet(false)} testID="account-password-sheet">
         <View style={[s.sheetCard, { backgroundColor: g.page }]}>
           <Field icon="lock" value={old} onChange={setOld} placeholder="Mot de passe actuel" secure testID="pw-old" />
@@ -266,5 +384,10 @@ const useStyles = makeStyles((c) => ({
   note: { paddingHorizontal: 16, paddingTop: 12, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: c.muted },
   action: { fontFamily: fonts.regular, fontSize: 17 },
   tileIcon: { width: 29, height: 29, borderRadius: 7, alignItems: "center", justifyContent: "center" },
+  camera: { position: "absolute", right: -2, bottom: -2, width: 28, height: 28, borderRadius: 14, borderWidth: 3, alignItems: "center", justifyContent: "center" },
+  link: { fontFamily: fonts.medium, fontSize: 14, paddingTop: 4 },
+  colors: { flexDirection: "row", flexWrap: "wrap", gap: 8, paddingHorizontal: 14, paddingVertical: 12 },
+  dotRing: { width: 36, height: 36, borderRadius: 18, borderWidth: 2.5, borderColor: "transparent", alignItems: "center", justifyContent: "center" },
+  dot: { width: 26, height: 26, borderRadius: 13 },
   sheetCard: { borderRadius: 12, marginTop: 6 },
 }));

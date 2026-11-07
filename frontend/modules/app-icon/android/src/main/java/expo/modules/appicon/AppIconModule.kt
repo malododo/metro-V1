@@ -32,6 +32,43 @@ class AppIconModule : Module() {
       true
     }
 
+    // « En écoute » : relayer la musique du téléphone vers l'objet (il faut aussi l'accès aux notifications)
+    Function("setMusicEnabled") { on: Boolean ->
+      val ctx = appContext.reactContext ?: return@Function false
+      ctx.getSharedPreferences("quai_tile", android.content.Context.MODE_PRIVATE).edit().putBoolean("music", on).apply()
+      true
+    }
+
+    Function("musicAccess") {
+      val ctx = appContext.reactContext ?: return@Function false
+      val enabled = android.provider.Settings.Secure.getString(ctx.contentResolver, "enabled_notification_listeners") ?: ""
+      enabled.contains(ctx.packageName)
+    }
+
+    Function("openMusicAccess") {
+      val ctx = appContext.reactContext ?: return@Function false
+      try {
+        val i = android.content.Intent("android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS")
+        i.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+        ctx.startActivity(i)
+        true
+      } catch (e: Exception) {
+        false
+      }
+    }
+
+    Function("openAppSettings") {
+      val ctx = appContext.reactContext ?: return@Function false
+      try {
+        val i = android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.parse("package:" + ctx.packageName))
+        i.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+        ctx.startActivity(i)
+        true
+      } catch (e: Exception) {
+        false
+      }
+    }
+
     Function("getIcon") { all: List<String>, fallback: String ->
       val ctx = appContext.reactContext ?: return@Function fallback
       val pm = ctx.packageManager

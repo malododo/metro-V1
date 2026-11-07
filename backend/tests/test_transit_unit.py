@@ -349,3 +349,32 @@ class TestSunMoonBirthdays(unittest.TestCase):
         ev = [{"title": "Passé", "start": now - 7200, "end": now - 3600}, {"title": "B", "start": now + 7200},
               {"title": "A", "start": now + 600}, {"title": "Loin", "start": now + 3 * 86400}]
         self.assertEqual([e["title"] for e in t.upcoming_events(ev, now)], ["A", "B"])
+
+
+class TestAlertText:
+    LONG = ("P&#233;riode : les mardi, mercredi, jeudi, vendredi, samedi de 04h30 à 06h00, le trafic est interrompu "
+            "entre les stations Auber et Nanterre-Préfecture en raison de travaux de modernisation. "
+            "Des bus de remplacement sont mis en place. Pour plus d'informations, consultez le site.")
+
+    def test_entities_and_tags(self):
+        assert t.clean_alert_text("P&amp;#233;riode <b>travaux</b>") == "Période travaux"
+
+    def test_short(self):
+        s = t.short_alert(self.LONG)
+        assert s.startswith("Mar.-sam. 4h30-6h, trafic interrompu entre Auber et Nanterre-Préfecture")
+        assert "&#" not in s and "informations" not in s and len(s) <= 110
+
+    def test_tiny_one_line(self):
+        tiny = t.tiny_alert(self.LONG)
+        assert tiny == "Mar.-sam. 4h30-6h, trafic interrompu entre Auber et Nanterre-Préfecture"
+
+    def test_months_and_no_dangling_word(self):
+        assert t.short_alert("Du 3 novembre 2026 au 28 novembre 2026, à partir de 21h00, fermeture.") == "3-28 nov., dès 21h, fermeture."
+        assert not t.short_alert("Trafic perturbé. Bus de remplacement entre Saint-Lazare et Gare du Nord.", 60).endswith(" et")
+
+    def test_numeric_dates(self):
+        assert t.short_alert("Du 03/11/2026 au 07/11/2026, de 22h00 à 06h00, travaux.") == "3-7 nov., 22h-6h, travaux."
+        assert "1/2" in t.short_alert("Ligne 1/2 : trafic")
+
+    def test_latin1_only(self):  # les polices de l'objet n'ont que le Latin-1
+        assert all(ord(ch) < 256 for ch in t.short_alert(self.LONG) + t.tiny_alert(self.LONG))

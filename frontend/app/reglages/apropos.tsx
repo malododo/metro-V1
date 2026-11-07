@@ -5,11 +5,12 @@ import Constants from "expo-constants";
 import { Image } from "expo-image";
 import { useRouter } from "expo-router";
 import { useState, useSyncExternalStore } from "react";
-import { Alert, Linking, Pressable, Text, View } from "react-native";
+import { Linking, Pressable, Text, View } from "react-native";
 
 import { forgetEverything, useDevice } from "@/src/api";
 import { getIcon, iconImage, subscribeIcon } from "@/src/appIcons";
 import { VersionRow } from "@/src/components/AppRows";
+import { iosAlert } from "@/src/components/Dialog";
 import { Group, Row, SubPage, TINT, useGrouped } from "@/src/components/IosList";
 import { CHANGELOG } from "@/src/changelog";
 import { useGold } from "@/src/secrets";
@@ -36,7 +37,7 @@ export default function About() {
       `mailto:${SUPPORT_MAIL}?subject=${encodeURIComponent(`Quai d’heure ${version}`)}&body=${encodeURIComponent(`\n\n—\nVersion ${version} · objet ${device?.device_id ?? "?"} · programme n° ${device?.firmware_version ?? "?"}`)}`,
     ).catch(() => undefined);
   const reset = () =>
-    Alert.alert(
+    iosAlert(
       "Réinitialiser l’appli ?",
       "Ce téléphone oublie vos écrans, l’apparence et les rappels. Les objets gardent leurs réglages : pour en retrouver un, saisissez son code ou scannez son QR code.",
       [

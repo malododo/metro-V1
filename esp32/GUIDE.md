@@ -66,7 +66,8 @@ Si de la pluie est annoncée dans les 12 h, « Pluie vers 17h » s'affiche à c�
 **Plusieurs lignes** : jusqu'à 8 (trajet principal + 7), autant de métros, de RER ou de bus que vous voulez.
 L'appli propose les lignes proches de chez vous, à ajouter d'un geste (Transport › À proximité).
 
-**Modèles** (Sur mesure) : Minimal, Transport, Info trafic, Voyage, Week-end, Vélo — un écran complet en un geste.
+**Modèles** (Sur mesure) : Minimal, Transport, Info trafic, Voyage, Week-end, Agenda, Ma journée, Calendrier, Douceur,
+Météo, Mosaïque, Vélo — un écran complet en un geste.
 
 **Style de l'écran Transport** (Transport › Style), inspiré des afficheurs d'autres réseaux :
 
@@ -76,8 +77,8 @@ L'appli propose les lignes proches de chez vous, à ajouter d'un geste (Transpor
 | Tableau des départs | Une ligne par départ : pastille de ligne, destination, minutes alignées en colonne, comme un quai de gare |
 | Londres | La matrice lumineuse du métro de Londres : fond noir, « 1  La Défense      3 min », l'heure en grand dessous |
 
-**Affichage** : police de l'écran (Helvetica, Moderne, Classique, Tableau à chasse fixe, Lucida — les grands chiffres
-gardent leur dessin), coins arrondis dessinés sur l'écran (droits, ~5 mm ou ~9 mm), mise à jour toutes les 1, 2 ou 5 min.
+**Affichage** : police de l'écran (Helvetica, Moderne, Classique, Tableau à chasse fixe, Lucida, Journal, Dactylo,
+Élégante, Pixel — les grands chiffres gardent leur dessin), coins arrondis dessinés sur l'écran (droits, ~5 mm ou ~9 mm), mise à jour toutes les 1, 2 ou 5 min.
 
 4e choix, **Sur mesure** : l'écran est une grille de **4 × 4 cases**. Chaque case se règle à la taille voulue
 (1 × 1, 2 × 1, 1 × 2, 2 × 2, 3 × 2, 2 × 3, 4 × 1… jusqu'à l'écran entier), se déplace avec des flèches, et son texte
@@ -161,8 +162,23 @@ le cadran à aiguilles se place au centre de l'écran.
   dans les cases hautes, puis une valeur en grand ou une liste. Chacune s'adapte à sa taille : l'agenda devient une
   liste jour par jour (« DEMAIN », « VEN. 6 »), les anniversaires une liste (le jour J en grand), la météo une colonne
   heure par heure, le Vélib' le détail mécaniques / électriques / places.
-- **Transport › Avec les départs** : les départs à gauche, l'agenda ou les anniversaires (ou les deux) à droite, l'heure
+- **Transport › À côté** : les départs à gauche, l'agenda ou les anniversaires (ou les deux) à droite, l'heure
   et la météo en bas, en un geste. Le mot du jour sur le trait ne répète pas une case déjà à l'écran.
+- **En-têtes des cases** (Affichage › En-têtes) : discrets (le nom puis un trait fin) ou **bandeau noir** (le nom en
+  blanc sur un bandeau arrondi).
+- **Trois cases de plus** : **compte à rebours** (« Vacances · dans 12 jours », une date choisie, chaque année en option),
+  **calendrier du mois** (aujourd'hui en noir, vos rendez-vous et anniversaires soulignés), **soleil et lune** (lever,
+  coucher, durée du jour, gagnée ou perdue depuis la veille, phase de la lune).
+- **Info trafic sans « … »** : le serveur prépare un résumé court du message (« Travaux : du 3 au 7 nov., 22h-6h,
+  trafic interrompu entre Auber et Nation ») ; le bandeau noir passe sur deux lignes s'il y a la place, sinon le texte
+  est raccourci au mot près, jamais coupé au milieu.
+- **En écoute** (Écran › Musique) : le morceau lancé sur le téléphone s'écrit sur le trait (« ♪ Titre · Artiste »)
+  pendant 30 s à 4 min (1 min par défaut), puis s'efface ; un nouveau morceau le remet. Il marche avec toutes les applis
+  de musique d'Android (Spotify, Deezer, YouTube Music, Apple Music…) : l'appli lit le lecteur affiché dans les
+  notifications. Il faut lui donner « l'accès aux notifications » (un bouton y mène) ; sur Android 13 et plus, pour une
+  appli installée depuis un APK, il faut d'abord toucher ⋮ › « Autoriser les paramètres restreints » dans la fiche de
+  l'appli. Seuls le titre et l'artiste sont envoyés, et seulement si l'option est activée. L'objet l'affiche à sa
+  prochaine connexion (en général moins d'une minute).
 - **Taille du texte** (Affichage) : « Grande » donne à chaque texte la taille au-dessus (les grands chiffres ne
   changent pas). L'écran à encre n'a pas de rétroéclairage : il n'y a pas de luminosité à régler.
 

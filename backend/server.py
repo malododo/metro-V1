@@ -25,7 +25,7 @@ import httpx
 import asyncio
 from contextlib import asynccontextmanager
 
-from transit import (quota_interval, precip_text, sun_times, moon_phase, birthdays_on, birthday_text, next_birthdays, battery_history, upcoming_events, event_label, BATTERY_DISPLAY, CLOCK_STYLES, MAIN_ID, MAX_ALARMS, MODE_META, RER_CODES, append_battery_log,
+from transit import (clean_alert_text, short_alert, tiny_alert, quota_interval, precip_text, sun_times, moon_phase, birthdays_on, birthday_text, next_birthdays, battery_history, upcoming_events, event_label, BATTERY_DISPLAY, CLOCK_STYLES, MAIN_ID, MAX_ALARMS, MODE_META, RER_CODES, append_battery_log,
                      battery_estimate, battery_shown, battery_view, clean_order, line_label, local_day_number,
                      message_left_minutes, mock_headway, next_alarm, next_screen, normalize_days, order_entries, shown_count,
                      pause_remaining_minutes, scheduled_screen, soonest, summarize_departures, traffic_adjusted,
@@ -165,7 +165,8 @@ class Alarm(BaseModel):
         return normalize_days(v)
 
 
-WIDGET_TYPES = ("station", "next", "leave", "following", "clock", "weather", "alerts", "text", "transit", "velib", "agenda", "birthday")
+WIDGET_TYPES = ("station", "next", "leave", "following", "clock", "weather", "alerts", "text", "transit", "velib", "agenda", "birthday",
+                "countdown", "month", "sky")
 # Grille de l'écran : 4 colonnes × 4 rangées (une case de l'ancienne grille 2 × 4 = 2 colonnes d'aujourd'hui)
 GRID_COLS, GRID_ROWS = 4, 4
 
@@ -185,7 +186,8 @@ def migrate_widgets(data: Any) -> Any:
 
 class Widget(BaseModel):
     id: str = Field(min_length=1, max_length=40)
-    type: Literal["station", "next", "leave", "following", "clock", "weather", "alerts", "text", "transit", "velib", "agenda", "birthday"]
+    type: Literal["station", "next", "leave", "following", "clock", "weather", "alerts", "text", "transit", "velib", "agenda", "birthday",
+                  "countdown", "month", "sky"]
     x: int = Field(ge=0, le=GRID_COLS - 1)
     y: int = Field(ge=0, le=GRID_ROWS - 1)
     w: int = Field(ge=1, le=GRID_COLS)
@@ -489,7 +491,7 @@ class Device(BaseDocument):
     firmware_version: Optional[int] = None            # version annoncée par l'objet
     pin_hash: Optional[str] = None                    # code PIN facultatif pour régler l'objet (haché)
     # apparence de l'écran, batterie, son, messages
-    screen_font: Literal["helvetica", "moderne", "classique", "machine", "lucida"] = "helvetica"
+    screen_font: Literal["helvetica", "moderne", "classique", "machine", "lucida", "journal", "dactylo", "elegante", "pixel"] = "helvetica"
     transport_style: Literal["epure", "tableau", "londres"] = "epure"  # Paris épuré, tableau des départs, matrice londonienne
     battery_style: Literal["barres", "jauge", "chiffres", "anneau"] = "barres"
     battery_percent: bool = False                     # « 58 % » à côté de l'icône
@@ -505,6 +507,10 @@ class Device(BaseDocument):
     drawing_version: Optional[int] = None
     screen_text: Literal["normal", "grand"] = "normal"   # taille du texte de l'écran
     light_sensor: bool = False                          # fond noir quand la pièce est sombre (capteur de lumière branché)
+    card_style: Literal["discret", "noir"] = "discret"  # en-têtes des cases : discrets (trait fin) ou bandeau noir
+    music_band: bool = False                            # « En écoute » : bandeau du morceau lancé sur le téléphone
+    music_seconds: Literal[30, 60, 120, 240] = 60       # combien de temps le bandeau reste
+    now_playing: Optional[dict] = None                  # {title, artist, app, at} : dernier morceau (relayé par le téléphone)
     created_at: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
 
     @model_validator(mode="before")
@@ -557,7 +563,7 @@ class DeviceUpdate(BaseModel):
     message_minutes: Optional[int] = Field(default=None, ge=1, le=1440)
     message_sender: Optional[str] = Field(default=None, max_length=30)
     message_forever: Optional[bool] = None  # jusqu'à ce qu'on l'efface
-    screen_font: Optional[Literal["helvetica", "moderne", "classique", "machine", "lucida"]] = None
+    screen_font: Optional[Literal["helvetica", "moderne", "classique", "machine", "lucida", "journal", "dactylo", "elegante", "pixel"]] = None
     transport_style: Optional[Literal["epure", "tableau", "londres"]] = None
     battery_style: Optional[Literal["barres", "jauge", "chiffres", "anneau"]] = None
     battery_percent: Optional[bool] = None
@@ -568,6 +574,9 @@ class DeviceUpdate(BaseModel):
     photo_when: Optional[Literal["off", "night", "weekend", "always"]] = None
     screen_text: Optional[Literal["normal", "grand"]] = None
     light_sensor: Optional[bool] = None
+    music_band: Optional[bool] = None
+    card_style: Optional[Literal["discret", "noir"]] = None
+    music_seconds: Optional[Literal[30, 60, 120, 240]] = None
 
 
 class SharedLayout(BaseModel):
@@ -1078,7 +1087,7 @@ def weather_view(raw: dict) -> dict:
 
 # ---------------------------------------------------------------- traffic alerts
 def _strip_html(s: str) -> str:
-    return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", s or "")).strip()
+    return clean_alert_text(s)  # balises et entités (« P&#233;riode » → « Période »)
 
 
 def _alert_from(d: dict) -> Optional[dict]:
@@ -1113,7 +1122,7 @@ def _alert_from(d: dict) -> Optional[dict]:
              if io.get("pt_object", {}).get("embedded_type") == "line"]
     return {"id": d.get("id"), "kind": kind, "effect": effect, "severity": (d.get("severity") or {}).get("name", ""),
             "title": _strip_html(title) if title else ("Travaux" if kind == "travaux" else "Perturbation"),
-            "text": text[:240], "lines": lines, "upcoming": upcoming,
+            "text": text[:240], "short": short_alert(text), "tiny": tiny_alert(text), "lines": lines, "upcoming": upcoming,
             "begins": int(first.timestamp()) if upcoming else None,
             "priority": (d.get("severity") or {}).get("priority", 100) + (1000 if upcoming else 0)}
 
@@ -1269,6 +1278,22 @@ async def velib_nearby(lat: float, lon: float):
 
 # ---------------------------------------------------------------- agenda, anniversaires, soleil, absence
 DAYS_SHORT = ["lun.", "mar.", "mer.", "jeu.", "ven.", "sam.", "dim."]
+
+
+def countdown_view(s: dict, today) -> dict:
+    """Compte à rebours : « Vacances » dans 12 jours (date choisie dans l'appli, chaque année si `yearly`)."""
+    title = str(s.get("title") or "Compte à rebours").translate({0x2019: "'", 0x2018: "'", 0x2013: "-", 0x2014: "-"})[:30]
+    try:
+        target = datetime.strptime(str(s.get("date", "")), "%Y-%m-%d").date()
+    except ValueError:
+        return {"title": title, "days": None, "date": ""}
+    if s.get("yearly") and target < today:
+        try:
+            target = target.replace(year=today.year if target.replace(year=today.year) >= today else today.year + 1)
+        except ValueError:  # 29 février
+            target = target.replace(year=today.year + 1, day=28)
+    days = (target - today).days
+    return {"title": title, "days": days, "date": f"{DAYS_SHORT[target.weekday()]} {target.day} {MONTHS_FR[target.month - 1]}"}
 
 
 def agenda_view(events: list, now: datetime, tz, limit: int = 4, hours: int = 36) -> list:
@@ -1471,7 +1496,8 @@ async def update_device(device_id: str, body: DeviceUpdate, request: Request = N
     for k in ("auto_switch", "work_start", "work_end", "clock_style", "battery_display", "clock_options", "transport_dark",
               "screen_corners", "refresh_minutes", "auto_dark", "clean_minutes", "birthdays", "birthday_display",
               "agenda_on_screen", "away_alarms", "firmware_update", "screen_font", "transport_style", "battery_style",
-              "battery_percent", "sound", "message_daily", "quote_of_day", "photo_when", "screen_text", "light_sensor"):
+              "battery_percent", "sound", "message_daily", "quote_of_day", "photo_when", "screen_text", "light_sensor",
+              "music_band", "music_seconds", "card_style"):
         if getattr(body, k) is not None:
             setattr(dev, k, getattr(body, k))
     if body.agenda is not None:  # envoyé par le téléphone qui a relié son agenda
@@ -1799,6 +1825,36 @@ async def _widget_data(w: Widget, p: Profile, view: dict, now: datetime, station
     if w.type == "agenda":
         return {"events": agenda_view(view.get("_dev_agenda") or [], now, ZoneInfo(p.timezone), 8, 72),
                 "today": f"{DAYS_SHORT[now.astimezone(ZoneInfo(p.timezone)).weekday()]} {now.astimezone(ZoneInfo(p.timezone)).day}"}
+    if w.type == "countdown":
+        return countdown_view(s, now.astimezone(ZoneInfo(p.timezone)).date())
+    if w.type == "month":
+        local = now.astimezone(ZoneInfo(p.timezone)).date()
+        marks = set()
+        for e in view.get("_dev_agenda") or []:
+            d = datetime.fromtimestamp(e["start"], ZoneInfo(p.timezone)).date()
+            if d.year == local.year and d.month == local.month:
+                marks.add(d.day)
+        bdays = [b["day"] for b in view.get("_dev_birthdays") or [] if b["month"] == local.month]
+        first = local.replace(day=1)
+        nxt = (first + timedelta(days=32)).replace(day=1)
+        return {"year": local.year, "month": local.month, "today": local.day, "first_weekday": first.weekday(),
+                "days": (nxt - first).days, "label": f"{MONTHS_LONG[local.month - 1]} {local.year}",
+                "marks": sorted(marks), "birthdays": sorted(set(bdays))}
+    if w.type == "sky":
+        sun = sun_view(p, now)
+        tz = ZoneInfo(p.timezone)
+        moon = moon_phase(now.astimezone(tz))
+        out = {"sun": sun, "moon": moon}
+        if sun:
+            src = p.address or p.station
+            rise, sset = sun_times(src.lat, src.lon, now.astimezone(tz).date(), tz)
+            mins = int((sset - rise).total_seconds() // 60)
+            out["day_length"] = f"{mins // 60} h {mins % 60:02d}"
+            y_rise, y_set = sun_times(src.lat, src.lon, now.astimezone(tz).date() - timedelta(days=1), tz)
+            if y_rise and y_set:
+                delta = mins - int((y_set - y_rise).total_seconds() // 60)
+                out["delta"] = delta  # minutes de jour gagnées (+) ou perdues (-) depuis hier
+        return out
     if w.type == "birthday":
         return {"next": next_birthdays(view.get("_dev_birthdays") or [], now.astimezone(ZoneInfo(p.timezone)).date(), 6)}
     if w.type == "transit":
@@ -1950,6 +2006,7 @@ async def build_view(dev: Device, profile_key: str, layout: Optional[str] = None
     shown = tuple(w["type"] for w in view["widgets"] if not w["hidden"])
     view["day_band"] = day_band(dev, now, tz, shown)
     view["picture"] = picture_now(dev, p, now, tz)
+    view["music"] = music_now(dev, now)
     view["agenda_next"] = agenda_view([e.model_dump() for e in dev.agenda], now, tz, 3)
     view["birthdays_today"] = birthdays_on([b.model_dump() for b in dev.birthdays], now.astimezone(tz).date())
     view["sun"] = sun_view(p, now)
@@ -2101,6 +2158,44 @@ def picture_now(dev: Device, p: "Profile", now: datetime, tz) -> Optional[dict]:
             or (dev.photo_when == "weekend" and local.weekday() >= 5)
             or (dev.photo_when == "night" and in_quiet(now, p.quiet_start, p.quiet_end)))
     return {"kind": "photo", "v": dev.photo_version, "path": f"/esp32/picture/{dev.device_id}/photo"} if show else None
+
+
+class NowPlayingIn(BaseModel):
+    title: str = Field(min_length=1, max_length=120)
+    artist: str = Field(default="", max_length=120)
+    app: str = Field(default="", max_length=40)
+
+
+def music_text(np: dict) -> str:
+    """« Titre · Artiste » en Latin-1 (les polices de l'objet), 80 caractères au plus."""
+    t = clean_alert_text(f"{np.get('title', '')}{' · ' + np['artist'] if np.get('artist') else ''}")
+    t = t.translate({0x2013: "-", 0x2014: "-", 0x2019: "'", 0x2018: "'", 0x201C: '"', 0x201D: '"', 0x2026: "..."})
+    return "".join(ch if ord(ch) < 256 else "?" for ch in t)[:80]
+
+
+def music_now(dev: Device, now: datetime) -> Optional[dict]:
+    """Le morceau lancé il y a moins de `music_seconds` : bandeau « En écoute » sur l'écran, puis il s'efface."""
+    np = dev.now_playing
+    if not dev.music_band or not np or not np.get("at"):
+        return None
+    try:
+        start = datetime.fromisoformat(np["at"])
+    except ValueError:
+        return None
+    until = start + timedelta(seconds=dev.music_seconds)
+    if now >= until:
+        return None
+    return {"text": music_text(np), "app": np.get("app", ""), "until": int(until.timestamp())}
+
+
+@api_router.put("/devices/{device_id}/now_playing")
+async def now_playing(device_id: str, body: NowPlayingIn, request: Request = None, x_pin: Optional[str] = Header(default=None)):
+    """Le téléphone signale un nouveau morceau (Spotify, Deezer, Apple Music… : toute appli de musique d'Android)."""
+    dev = await load_device(device_id, request)
+    check_pin(dev, x_pin)
+    np = {"title": body.title.strip(), "artist": body.artist.strip(), "app": body.app.strip(), "at": datetime.now(PARIS).isoformat()}
+    await db.devices.update_one({"_id": ObjectId(dev.id)}, {"$set": {"now_playing": np}})
+    return {"ok": True, "shown": dev.music_band}
 
 
 @api_router.put("/devices/{device_id}/photo")
@@ -2283,8 +2378,9 @@ async def _display_payload(dev: Device) -> dict:
     common = {"profile": key, "clock_style": style, "battery": battery_payload(dev),
               "screen": {"corners": SCREEN_CORNERS[dev.screen_corners], "refresh": dev.refresh_minutes * 60,
                          "clean": dev.clean_minutes, "font": dev.screen_font,
-                         "size": dev.screen_text, "light_sensor": dev.light_sensor},
+                         "size": dev.screen_text, "light_sensor": dev.light_sensor, "cards": dev.card_style},
               "picture": picture_now(dev, p, now, tz),
+              "music": music_now(dev, now),
               "transport_style": dev.transport_style,
               "sound": dev.sound.model_dump(),
               # « Écouter sur l'objet » : rejouée une fois (l'objet garde la date de la dernière écoute)
@@ -2355,7 +2451,9 @@ async def _display_payload(dev: Device) -> dict:
         "custom_layout": bool(v.get("widgets_custom")),  # disposition « Sur mesure » : le style de tableau ne s'applique pas
         "widgets": [{k: w[k] for k in ("type", "x", "y", "w", "h", "data")}
                     for w in v.get("widgets", []) if not w["hidden"]],
-        "alert_banner": ({k: v["alert_banner"][k] for k in ("kind", "title", "text", "line_codes")}
+        "alert_banner": ({**{k: v["alert_banner"].get(k) for k in ("kind", "title", "text", "line_codes")},
+                          "short": v["alert_banner"].get("short") or short_alert(v["alert_banner"].get("text", "")),
+                          "tiny": v["alert_banner"].get("tiny") or tiny_alert(v["alert_banner"].get("text", ""))}
                          if v.get("alert_banner") else None),
         "demo": v["demo"],
     }
@@ -2487,9 +2585,21 @@ class LoginIn(BaseModel):
     password: str = Field(max_length=200)
 
 
+class BirthdayIn(BaseModel):
+    day: int = Field(ge=1, le=31)
+    month: int = Field(ge=1, le=12)
+    year: Optional[int] = Field(default=None, ge=1900, le=2100)
+
+
 class AccountUpdate(BaseModel):
     name: Optional[str] = Field(default=None, min_length=1, max_length=40)
     prefs: Optional[dict] = None                     # apparence, notifications… (petit dictionnaire libre)
+    avatar: Optional[str] = Field(default=None, max_length=6_000_000)  # photo (base64) ; "" : la retirer
+    birthday: Optional[BirthdayIn] = None            # son anniversaire : il s'ajoute aux écrans du compte et partagés
+    clear_birthday: bool = False
+    city: Optional[str] = Field(default=None, max_length=40)
+    bio: Optional[str] = Field(default=None, max_length=80)  # un petit mot sur soi
+    color: Optional[str] = Field(default=None, pattern=r"^#[0-9A-Fa-f]{6}$")
 
 
 class PasswordIn(BaseModel):
@@ -2528,7 +2638,38 @@ async def account_public(acc: dict) -> dict:
         shared.append({"id": doc["device_id"], "name": f"Écran de {by}" if by else "Écran partagé", "by": by})
     return {"email": acc["email"], "name": acc.get("name", ""), "created_at": acc.get("created_at"),
             "devices": [{"id": d["id"], "name": d.get("name") or "Mon écran"} for d in owned],
-            "shared": shared, "prefs": acc.get("prefs", {})}
+            "shared": shared, "prefs": acc.get("prefs", {}),
+            "avatar": acc.get("avatar"), "birthday": acc.get("birthday"), "city": acc.get("city", ""),
+            "bio": acc.get("bio", ""), "color": acc.get("color")}
+
+
+def avatar_jpeg(b64: str) -> str:
+    """Photo de profil : carrée, 256 px, en JPEG (une vingtaine de Ko), prête à afficher (data URL)."""
+    import base64
+    import io
+    from PIL import Image, ImageOps
+    img = Image.open(io.BytesIO(base64.b64decode(b64.split(",")[-1])))
+    img = ImageOps.fit(ImageOps.exif_transpose(img).convert("RGB"), (256, 256), Image.LANCZOS)
+    out = io.BytesIO()
+    img.save(out, "JPEG", quality=82)
+    return "data:image/jpeg;base64," + base64.b64encode(out.getvalue()).decode()
+
+
+async def spread_birthday(acc: dict) -> None:
+    """Son anniversaire sur tous ses écrans (et ceux qu'on lui a partagés) : une ligne « acc-… » par écran, tenue à jour."""
+    aid = f"acc-{acc['_id']}"[:40]
+    b = acc.get("birthday")
+    ids = [d["id"] for d in acc.get("devices", [])]
+    async for doc in db.devices.find({"shares.email": acc["email"]}, {"device_id": 1}):
+        ids.append(doc["device_id"])
+    for did in dict.fromkeys(ids):
+        doc = await db.devices.find_one({"device_id": did})
+        if not doc:
+            continue
+        lst = [x for x in doc.get("birthdays", []) if x.get("id") != aid]
+        if b and acc.get("name"):
+            lst.append({"id": aid, "name": acc["name"][:40], "day": b["day"], "month": b["month"], "year": b.get("year")})
+        await db.devices.update_one({"device_id": did}, {"$set": {"birthdays": lst[-300:]}})
 
 
 def _auth_out(acc: dict) -> dict:
@@ -2578,9 +2719,23 @@ async def update_account(body: AccountUpdate, authorization: Optional[str] = Hea
         if len(json.dumps(body.prefs)) > 4000:
             raise HTTPException(422, "Préférences trop longues")
         upd["prefs"] = body.prefs
+    if body.avatar is not None:
+        try:
+            upd["avatar"] = avatar_jpeg(body.avatar) if body.avatar else None
+        except Exception:
+            raise HTTPException(422, "Image illisible")
+    if body.birthday is not None:
+        upd["birthday"] = body.birthday.model_dump()
+    if body.clear_birthday:
+        upd["birthday"] = None
+    for k in ("city", "bio", "color"):
+        if getattr(body, k) is not None:
+            upd[k] = getattr(body, k).strip()
     if upd:
         await db.accounts.update_one({"_id": acc["_id"]}, {"$set": upd})
         acc.update(upd)
+    if "birthday" in upd or "name" in upd:
+        await spread_birthday(acc)
     return await account_public(acc)
 
 
@@ -2625,6 +2780,8 @@ async def link_device(body: AccountDeviceIn, request: Request = None, authorizat
     devices.append({"id": dev.device_id, "name": body.name.strip() or (old or {}).get("name") or "Mon écran"})
     acc["devices"] = devices[-20:]
     await db.accounts.update_one({"_id": acc["_id"]}, {"$set": {"devices": acc["devices"]}})
+    if acc.get("birthday"):
+        await spread_birthday(acc)
     return await account_public(acc)
 
 

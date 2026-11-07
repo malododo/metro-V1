@@ -245,7 +245,7 @@ export default function Dashboard() {
       tint: TINT.orange,
       icon: "triangle-alert",
       title: `${newAlert.kind === "travaux" ? "Travaux" : "Perturbation"}${alertLabels(newAlert) ? ` · ${alertLabels(newAlert)}` : ""}${newAlert.upcoming ? " · à venir" : ""}`,
-      sub: newAlert.text,
+      sub: newAlert.short || newAlert.text,
       onClose: () => dismissAlert(newAlert.id),
     });
   if (showLeave && v)
@@ -349,6 +349,7 @@ export default function Dashboard() {
         <Appear delay={60}>
           <Animated.View {...pan.panHandlers} style={{ transform: [{ translateX: slide }] }}>
             <EinkPreview
+              showPicture
               frameRef={previewRef}
               view={v}
               fallback={{ station: profile?.station?.name, line: profile?.line, direction: profile?.both_directions ? null : profile?.direction }}

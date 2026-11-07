@@ -439,19 +439,39 @@ String alarmLine(time_t now) {
 // ------------------------------------------------------------------ message envoyé depuis le téléphone
 // Une pastille noire, texte blanc, en haut à gauche des horloges (en bas de l'écran Transports, voir drawDisplay)
 bool messageActive(time_t now) { return gMsg[0] && gMsgUntil > now; }
+bool musicActive(time_t now) { return gMusic[0] && gMusicUntil > now; }
+
+// Texte posé sur le trait (ou dans la pastille des horloges) : le message, sinon la musique, sinon la bande du jour
+String bandText(bool* music) {
+  time_t now = time(nullptr);
+  *music = false;
+  if (messageActive(now)) return String(gMsg);
+  if (musicActive(now)) { *music = true; return String(gMusic); }
+  return String(gBand);
+}
+
+// Petite note de musique (13 px de haut), (x, base) = bas gauche
+void noteGlyph(int x, int base, uint16_t c) {
+  display.fillCircle(x + 3, base - 3, 3, c);
+  display.fillRect(x + 5, base - 14, 2, 12, c);
+  display.fillTriangle(x + 7, base - 14, x + 12, base - 10, x + 7, base - 9, c);
+}
 
 // Pastille centrée en haut (loin des coins arrondis et de la batterie)
 void drawMessagePill(int cx, int y, int maxW) {
-  String t = messageActive(time(nullptr)) ? String(gMsg) : String(gBand);  // message, sinon anniversaire / rendez-vous
+  bool music;
+  String t = bandText(&music);  // message, sinon musique, sinon anniversaire / rendez-vous
   if (!t.length()) return;
+  int nw = music ? 18 : 0;
   u8g2.setFont(F_B14);
-  while (t.length() > 1 && u8g2.getUTF8Width(t.c_str()) > maxW - 28) popUtf8(t);
-  int w = u8g2.getUTF8Width(t.c_str()) + 28;
+  t = cutToWidth(t, maxW - 28 - nw);
+  int w = u8g2.getUTF8Width(t.c_str()) + 28 + nw;
   int x = cx - w / 2;
   display.fillRoundRect(x, y, w, 30, 15, INK);
+  if (music) noteGlyph(x + 14, y + 22, PAPER);
   u8g2.setForegroundColor(PAPER);
   u8g2.setBackgroundColor(INK);
-  u8g2.drawUTF8(x + 14, y + 21, t.c_str());
+  u8g2.drawUTF8(x + 14 + nw, y + 21, t.c_str());
   u8g2.setForegroundColor(INK);
   u8g2.setBackgroundColor(PAPER);
 }
@@ -792,7 +812,7 @@ void showClock(bool full) {
   int lv = batteryLevel();
   String sig = String("clk|") + gStyle + "|" + lt.tm_hour + ":" + lt.tm_min + "|" + alarmLine(now) + "|" +
                gScreenOn + "|" + (gPausedUntil > now) + "|" + (batteryShown(gBatSetting, lv) ? batteryBars(lv) : -1) +
-               "|" + gWxValid + gWxMin + gWxMax + gWxNow + "|" + (messageActive(now) ? gMsg : "") + "|" + gClockOpts.dark +
+               "|" + gWxValid + gWxMin + gWxMax + gWxNow + "|" + (messageActive(now) ? gMsg : "") + (musicActive(now) ? gMusic : "") + "|" + gClockOpts.dark +
                gClockOpts.date + gClockOpts.weather + gClockOpts.alarm + gClockOpts.ticks + gClockOpts.thin +
                gClockOpts.numerals + gClockOpts.zero + "|" + gCorner + "|" + gBand + gClockOpts.sun + gClockOpts.moon + gMoon +
                "|" + (gQrUntil > now) + (gAwayUntil > now) + "|" + gFont + gBatStyle + gBatPercent + "|" + roomDark() + gBigText;

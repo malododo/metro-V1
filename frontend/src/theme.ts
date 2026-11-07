@@ -94,7 +94,7 @@ const EinkInvertContext = createContext(false);
 export const EinkInvert = EinkInvertContext.Provider;
 
 // Police de l'appli : choisie dans Réglages › Apparence (chargée à la demande, Inter par défaut)
-export type AppFont = "inter" | "system" | "manrope" | "dmsans" | "nunito" | "plex";
+export type AppFont = "inter" | "system" | "manrope" | "dmsans" | "nunito" | "plex" | "outfit" | "jakarta" | "grotesk" | "fraunces";
 export const fonts = {
   regular: "Inter-Regular",
   medium: "Inter-Medium",
@@ -108,6 +108,10 @@ const FONT_PREFIX: Record<AppFont, string | null> = {
   dmsans: "DMSans",
   nunito: "Nunito",
   plex: "Plex",
+  outfit: "Outfit",
+  jakarta: "Jakarta",
+  grotesk: "Grotesk",
+  fraunces: "Fraunces",
 };
 function applyFont(f: AppFont) {
   const p = FONT_PREFIX[f];
@@ -125,6 +129,10 @@ const INK_FAMILIES: Record<string, [string, string]> = {
   classique: ["serif", "serif"],
   machine: ["monospace", "monospace"],
   lucida: ["sans-serif", "sans-serif"],
+  journal: ["serif", "serif"],
+  dactylo: ["monospace", "monospace"],
+  elegante: ["serif", "serif"],
+  pixel: ["monospace", "monospace"],
 };
 export function setInkFont(name: string) {
   const [r, b] = INK_FAMILIES[name] ?? INK_FAMILIES.helvetica;

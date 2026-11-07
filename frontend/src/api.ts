@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { queryClient } from "@/src/query-client";
 export const queryClientRef = () => queryClient;
 import { storage } from "@/src/utils/storage";
-import { setTileConfig } from "@/modules/app-icon";
+import { setMusicEnabled, setTileConfig } from "@/modules/app-icon";
 
 export const BACKEND = process.env.EXPO_PUBLIC_BACKEND_URL;
 const BASE = `${BACKEND}/api`;
@@ -171,7 +171,7 @@ export type Profile = {
   transport_count?: number | null; // 1, 2 ou 3 transports à l'écran (les premiers de la liste)
   stop_order?: string[]; // "main" puis les ids des arrêts, dans l'ordre de l'écran
 };
-export type WidgetType = "station" | "next" | "leave" | "following" | "clock" | "weather" | "alerts" | "text" | "transit" | "velib" | "agenda" | "birthday";
+export type WidgetType = "station" | "next" | "leave" | "following" | "clock" | "weather" | "alerts" | "text" | "transit" | "velib" | "agenda" | "birthday" | "countdown" | "month" | "sky";
 // Widgets de transport qui peuvent suivre un arrêt précis (réglage « stop » : "main" ou l'id d'un arrêt ajouté)
 export const STOP_WIDGETS: WidgetType[] = ["station", "next", "leave", "following"];
 export type Widget = { id: string; type: WidgetType; x: number; y: number; w: number; h: number; settings: Record<string, any> };
@@ -185,6 +185,8 @@ export type Alert = {
   severity: string;
   upcoming?: boolean;
   begins?: number | null; // début (secondes) d'une perturbation à venir
+  tiny?: string; // encore plus court (une seule ligne)
+  short?: string; // version courte pour l'écran (« Mar.–sam. 4h30–6h, trafic interrompu… »)
 };
 export type ResolvedWidget = Widget & { hidden: boolean; data: any };
 export type City = { city: string; country?: string; lat: number; lon: number; timezone: string };
@@ -200,6 +202,9 @@ export const WIDGET_META: Record<WidgetType, { label: string; icon: any; desc: s
   velib: { label: "Vélib’", icon: "bike", desc: "Les vélos disponibles à une station", tint: "#34C759" },
   agenda: { label: "Agenda", icon: "calendar", desc: "Vos prochains rendez-vous", tint: "#FF2D55" },
   birthday: { label: "Anniversaires", icon: "cake", desc: "Le prochain anniversaire, puis les suivants", tint: "#AF52DE" },
+  countdown: { label: "Compte à rebours", icon: "hourglass", desc: "Vacances, mariage, concert : les jours qui restent", tint: "#FF9500" },
+  month: { label: "Mois", icon: "calendar-range", desc: "Le calendrier du mois, aujourd’hui entouré", tint: "#FF2D55" },
+  sky: { label: "Ciel", icon: "sunrise", desc: "Lever et coucher du soleil, durée du jour, lune", tint: "#5856D6" },
   text: { label: "Message", icon: "type", desc: "Un mot affiché en permanence", tint: "#AF52DE" },
   station: { label: "Station", icon: "map-pin", desc: "Ligne, station et direction", tint: "#8E8E93" },
   leave: { label: "Départ", icon: "footprints", desc: "Quand partir de chez vous", tint: "#8E8E93" },
@@ -207,7 +212,7 @@ export const WIDGET_META: Record<WidgetType, { label: string; icon: any; desc: s
 };
 // Ce que l'on propose dans une case (les autres types restent affichés s'ils existent déjà)
 // (le message s'écrit depuis Accueil › Messages : plus de case « texte »)
-export const PICKABLE: WidgetType[] = ["transit", "next", "agenda", "birthday", "clock", "weather", "alerts", "velib"];
+export const PICKABLE: WidgetType[] = ["transit", "next", "agenda", "birthday", "clock", "weather", "alerts", "velib", "countdown", "month", "sky"];
 // Tailles proposées pour une case (largeur × hauteur, grille 4 × 4), de la plus petite à la plus grande
 export const WIDGET_SIZES: { w: number; h: number; label: string }[] = [
   { w: 1, h: 1, label: "Mini" },
@@ -275,6 +280,10 @@ export const SCREEN_PRESETS: ScreenPreset[] = [
     widgets: () => [Q("transit", 0, 0, 2, 3, { count: 2 }), Q("birthday", 2, 0, 2, 3), Q("clock", 0, 3, 2, 1), Q("weather", 2, 3, 2, 1, { mode: "now" })] },
   { id: "journee", label: "Ma journée", icon: "sun-medium", tint: "#FF9500",
     widgets: () => [Q("transit", 0, 0, 2, 3, { count: 2 }), Q("agenda", 2, 0, 2, 2), Q("birthday", 2, 2, 2, 1), Q("clock", 0, 3, 2, 1), Q("weather", 2, 3, 2, 1, { mode: "now" })] },
+  { id: "calendrier", label: "Calendrier", icon: "calendar-range", tint: "#FF2D55",
+    widgets: () => [Q("transit", 0, 0, 2, 2, { count: 1 }), Q("month", 2, 0, 2, 4), Q("clock", 0, 2, 2, 1, { show_date: true }), Q("weather", 0, 3, 2, 1, { mode: "now" })] },
+  { id: "douceur", label: "Douceur", icon: "sunrise", tint: "#FF9500",
+    widgets: () => [Q("clock", 0, 0, 2, 2, { show_date: true }), Q("sky", 2, 0, 2, 2), Q("countdown", 0, 2, 2, 2, { title: "Vacances d'été", date: "2026-07-04", yearly: true }), Q("weather", 2, 2, 2, 2, { mode: "hourly" })] },
   { id: "meteo", label: "Météo", icon: "cloud-sun", tint: "#5856D6",
     widgets: () => [Q("transit", 0, 0, 2, 4, { count: 2 }), Q("weather", 2, 0, 2, 4, { mode: "hourly" })] },
   { id: "mosaic", label: "Mosaïque", icon: "layout-grid", tint: "#5856D6",
@@ -380,7 +389,7 @@ export const CITIES: { timezone: string; city: string }[] = [
 export function cityName(tz?: string) {
   return CITIES.find((c) => c.timezone === tz)?.city ?? "Paris";
 }
-export type ScreenFont = "helvetica" | "moderne" | "classique" | "machine" | "lucida";
+export type ScreenFont = "helvetica" | "moderne" | "classique" | "machine" | "lucida" | "journal" | "dactylo" | "elegante" | "pixel";
 export type BoardStyle = "epure" | "tableau" | "londres";
 export type BatteryShape = "barres" | "jauge" | "chiffres" | "anneau";
 export type Ringtone = "bips" | "carillon" | "oiseaux" | "montee" | "quai" | "pulsation" | "elise" | "joie" | "aube" | "valse";
@@ -442,6 +451,10 @@ export type Device = {
   drawing_version?: number | null;
   screen_text?: "normal" | "grand";
   light_sensor?: boolean;
+  music_band?: boolean; // « En écoute » : la musique du téléphone sur l'écran
+  card_style?: "discret" | "noir"; // en-têtes des cases
+  music_seconds?: 30 | 60 | 120 | 240;
+  now_playing?: { title: string; artist: string; app: string; at: string } | null;
   battery_history?: [number, number][]; // un point par heure [secondes, %], 2 recharges au plus
 };
 export type AutoDark = "off" | "sun";
@@ -507,6 +520,7 @@ export type DashboardView = {
     | null;
   demo: boolean;
   picture?: { kind: "photo" | "drawing"; v: number; path: string } | null;
+  music?: { text: string; app: string; until: number } | null; // « En écoute » : bandeau du morceau en cours
   day_band?: string | null;
   agenda_next?: AgendaItem[];
   birthdays_today?: { name: string; age?: number | null }[];
@@ -546,6 +560,12 @@ export async function setPin(id: string, pin: string) {
 export async function syncTile() {
   const id = await ensureDeviceId();
   setTileConfig(BASE, id, await getPin(id));
+  const d = queryClient.getQueryData<Device>(["device"]);
+  if (d) setMusicEnabled(!!d.music_band); // « En écoute » : le téléphone relaie la musique seulement si c'est activé
+}
+export async function sendNowPlaying(title: string, artist: string, app: string) {
+  const id = await ensureDeviceId();
+  return api(`/devices/${id}/now_playing`, { method: "PUT", body: JSON.stringify({ title, artist, app }) });
 }
 export function isPinError(e: unknown): e is PinError {
   return e instanceof PinError || (e as any)?.message === "PIN_REQUIRED" || (e as any)?.message === "PIN_LOCKED";
@@ -571,9 +591,9 @@ export class ApiError extends Error {
   }
 }
 
-export async function api<T = any>(path: string, init?: RequestInit): Promise<T> {
+export async function api<T = any>(path: string, init?: RequestInit & { timeout?: number }): Promise<T> {
   const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), 15000);
+  const timer = setTimeout(() => ctrl.abort(), init?.timeout ?? 15000);
   try {
     const pin = deviceIdMem ? await getPin(deviceIdMem) : "";
     const tok = await getToken();
@@ -731,6 +751,9 @@ export async function updateDevice(body: {
   photo_when?: PhotoWhen;
   screen_text?: "normal" | "grand";
   light_sensor?: boolean;
+  music_band?: boolean;
+  music_seconds?: 30 | 60 | 120 | 240;
+  card_style?: "discret" | "noir";
 }) {
   const id = await ensureDeviceId();
   const d = await api<Device>(`/devices/${id}`, { method: "PUT", body: JSON.stringify(body) });
@@ -742,7 +765,7 @@ export async function updateDevice(body: {
 // ---------- photo de la semaine, dessin du téléphone (convertis en noir et blanc par le serveur)
 async function deviceCall(path: string, method: "PUT" | "DELETE", body?: unknown) {
   const id = await ensureDeviceId();
-  const d = await api<Device>(`/devices/${id}${path}`, { method, body: body ? JSON.stringify(body) : undefined });
+  const d = await api<Device>(`/devices/${id}${path}`, { method, body: body ? JSON.stringify(body) : undefined, timeout: 45000 });
   queryClient.setQueryData(["device"], d);
   queryClient.invalidateQueries({ queryKey: ["dashboard"] });
   await cacheDevice(d);
