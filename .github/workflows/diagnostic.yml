@@ -1,0 +1,15 @@
+# Diagnostic ponctuel du serveur (état de PRIM, quotas, météo) : lancé à la main, n'affiche aucun secret.
+name: Diagnostic serveur
+on:
+  workflow_dispatch:
+jobs:
+  status:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: État du serveur
+        run: |
+          B="${{ vars.BACKEND_URL }}"
+          curl -sS --max-time 90 "$B/health"; echo
+          curl -sS --max-time 90 "$B/api/status?check=true"; echo
+          curl -sS --max-time 60 "$B/api/stations/nearby?lat=48.8848&lon=2.3384&mode=metro" | head -c 1500; echo
