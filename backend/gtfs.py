@@ -308,6 +308,11 @@ class Gtfs:
             self.st_secs[s] = array("i", (a[j] for j in order))
             self.st_trip[s] = array("i", (tr[j] for j in order))
             self.stop_routes[s] = {self.trip_route[k] for k in self.st_trip[s]}
+        # lignes dont les courses ont bien deux sens (direction_id 0 et 1)
+        seen_dir: dict[int, set] = defaultdict(set)
+        for k, rk in enumerate(self.trip_route):
+            seen_dir[rk].add(self.trip_dir[k])
+        self._two_way = {rk for rk, ds in seen_dir.items() if len(ds) > 1}
         # stations sans aucun passage : inutiles
         self.stations = {k: v for k, v in self.stations.items() if any(c in self.st_secs for c in v["children"])}
         self._norm = {k: norm(v["name"]) for k, v in self.stations.items()}
@@ -449,6 +454,8 @@ class Gtfs:
             for k in self.st_trip.get(c, ()):
                 if self.trip_route[k] == rk and self.trip_head[k]:
                     by_dir[self.trip_dir[k]][self.trip_head[k]] += 1
+        if len(by_dir) == 1 and rk not in self._two_way:  # sens non renseignés (Milan) : un choix par terminus
+            return [{"name": n, "names": [n], "partial": []} for n, _ in next(iter(by_dir.values())).most_common()]
         groups = []
         for d in sorted(by_dir):
             names = [n for n, _ in by_dir[d].most_common()]

@@ -224,3 +224,17 @@ def test_same_name_stops_merged():
     assert [l["code"] for l in ix.station_lines("P2")] == ["C9", "C10"]
     sub = Gtfs(z, keep={"P2"})
     assert sorted(sub.stations) == ["P1"] and sub.departures("P2", "C9", at(7, 58))
+
+
+def test_routes_without_direction_ids():
+    z = make_zip({
+        "routes.txt": "route_id,route_short_name,route_type\nM,1,1\n",
+        "stops.txt": "stop_id,stop_name,stop_lat,stop_lon\nS1,Duomo,45.46,9.19\nS2,Sesto,45.54,9.23\nS3,Rho,45.52,9.08\n",
+        "trips.txt": "route_id,service_id,trip_id,trip_headsign\nM,S,a,Sesto\nM,S,b,Rho\nM,S,c,Sesto\n",
+        "calendar.txt": "service_id,monday,tuesday,wednesday,thursday,friday,saturday,sunday,start_date,end_date\nS,1,1,1,1,1,1,1,20260101,20271231\n",
+        "stop_times.txt": "trip_id,arrival_time,departure_time,stop_id,stop_sequence\na,08:00:00,08:00:00,S1,1\na,08:10:00,08:10:00,S2,2\n"
+                          "b,08:02:00,08:02:00,S1,1\nb,08:12:00,08:12:00,S3,2\nc,08:05:00,08:05:00,S1,1\nc,08:15:00,08:15:00,S2,2\n",
+    })
+    g = Gtfs(z)
+    assert g.routes["M"]["code"] == "M1"
+    assert [x["name"] for x in g.direction_groups("S1", "M")] == ["Sesto", "Rho"]  # deux choix, pas un sens et son « partiel »
