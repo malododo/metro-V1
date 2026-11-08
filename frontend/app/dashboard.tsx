@@ -591,12 +591,6 @@ export default function Dashboard() {
       <Sheet visible={!!info} title={info?.title ?? ""} onClose={() => setInfo(null)} testID="moment-sheet">
         {info ? (
           <View style={{ gap: 14, paddingBottom: 8 }}>
-            {false ? (
-              <View style={[s.levelPill, { backgroundColor: info.tint }]}>
-                <Lucide name={info.icon as any} size={15} color="#FFFFFF" />
-                <Text style={s.levelText}>{t(ALERT_LEVEL_LABEL[newAlert.level ?? 1])}</Text>
-              </View>
-            ) : null}
             <Text style={s.infoText} selectable>
               {info.full}
             </Text>

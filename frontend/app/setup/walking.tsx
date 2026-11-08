@@ -2,7 +2,7 @@ import Lucide from "@react-native-vector-icons/lucide";
 import { useQueryClient } from "@tanstack/react-query";
 import { Redirect, useRouter } from "expo-router";
 import { useState } from "react";
-import { ScrollView, View } from "react-native";
+import { GestureResponderEvent, ScrollView, View } from "react-native";
 import { Text } from "@/src/components/TText";
 
 import { haversine } from "@/src/geo";

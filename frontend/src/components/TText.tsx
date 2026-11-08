@@ -8,12 +8,15 @@ import { t } from "@/src/i18n";
 
 const tr = (c: React.ReactNode): React.ReactNode => (typeof c === "string" ? t(c) : c);
 
-export const Text = React.forwardRef<RNText, TextProps>(function Text(props, ref) {
-  const { children, ...rest } = props;
-  if (Array.isArray(children)) return React.createElement(RNText, { ...rest, ref }, ...children.map(tr));
-  return React.createElement(RNText, { ...rest, ref }, tr(children));
+export const Text = React.forwardRef<RNText, TextProps>(function Text({ children, ...rest }, ref) {
+  // Children.map garde des clés stables quand il y a plusieurs enfants (texte + éléments)
+  return (
+    <RNText ref={ref} {...rest}>
+      {typeof children === "string" ? t(children) : React.Children.map(children, tr)}
+    </RNText>
+  );
 });
 
-export const TextInput = React.forwardRef<RNTextInput, TextInputProps>(function TextInput(props, ref) {
-  return React.createElement(RNTextInput, { ...props, ref, placeholder: props.placeholder ? t(props.placeholder) : props.placeholder });
+export const TextInput = React.forwardRef<RNTextInput, TextInputProps>(function TextInput({ placeholder, ...rest }, ref) {
+  return <RNTextInput ref={ref} {...rest} placeholder={placeholder ? t(placeholder) : placeholder} />;
 });
