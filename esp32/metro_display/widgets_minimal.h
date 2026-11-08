@@ -178,6 +178,20 @@ void directionLine(int x, int y, int w, JsonObject e, const uint8_t* font) {
 
 bool entryOk(JsonVariant minutes, const char* state = "ok") { return !minutes.isNull() && String(state) == "ok"; }
 bool entryOkE(JsonObject e) { return entryOk(e["minutes"], e["state"] | "ok"); }
+// 5.0 : un passage à plus de 99 min s'affiche à son heure (« 21:06 ») ; « 728 min » ne voulait rien dire
+bool entryFar(JsonObject e) { return entryOkE(e) && (int)e["minutes"] >= 100; }
+String minNum(JsonObject e) {
+  if (!entryOkE(e)) return String("-");
+  return entryFar(e) ? String((const char*)(e["time"] | "--:--")) : String((int)e["minutes"]);
+}
+const char* minUnit(JsonObject e) { return entryOkE(e) && !entryFar(e) ? "min" : ""; }
+String minWithUnit(JsonObject e) { const char* u = minUnit(e); return *u ? minNum(e) + " " + u : minNum(e); }
+String leaveText(JsonVariant m);
+// « Partir dans 4 min », ou pour un passage lointain « Partir à 20:58 »
+String leaveTextE(JsonObject e) {
+  if (entryFar(e)) return e["leave_at"].isNull() ? String("Prochain à ") + (const char*)(e["time"] | "") : String("Partir à ") + (const char*)(e["leave_at"] | "");
+  return leaveText(e["leave"]);
+}
 
 // Grands chiffres qui tiennent dans la case : 92 -> 58 -> 42 px, et sans l'unité s'il le faut (cases étroites)
 const uint8_t* shrinkDigits(const String& num, const uint8_t* f, const char*& unit, const uint8_t* fUnit) {
@@ -194,8 +208,8 @@ const uint8_t* shrinkDigits(const String& num, const uint8_t* f, const char*& un
 // « 6 min » : le nombre en très grand, « min » à côté ; renvoie la largeur totale
 int minutesText(int x, int base, JsonObject e, const uint8_t* font, const uint8_t* unit) {
   bool ok = entryOkE(e);
-  String num = ok ? String((int)e["minutes"]) : String("-");
-  const char* u = ok ? "min" : "";
+  String num = minNum(e);
+  const char* u = minUnit(e);
   font = shrinkDigits(num, font, u, unit);
   u8g2.setFont(font);
   int wNum = u8g2.getUTF8Width(num.c_str());
@@ -241,7 +255,7 @@ void drawTransitOne(JsonObject e, int x, int y, int w, int h) {
       text(x + w, yb, e["time"] | "", u8g2_font_logisoso42_tf, true);
     }
     int ly = yb + 64;
-    if (!e["leave"].isNull()) { line(x, ly, w, leaveText(e["leave"]), F_B24); ly += 42; }
+    if (!e["leave"].isNull()) { line(x, ly, w, leaveTextE(e), F_B24); ly += 42; }
     String then = thenText(e);
     if (then.length() && ly <= y + h) line(x, ly, w, then, F_R18);
     return;
@@ -257,7 +271,7 @@ void drawTransitOne(JsonObject e, int x, int y, int w, int h) {
     text(x + w, yb, e["time"] | "", F_B24, true);
   }
   int ly = yb + 38;
-  if (!e["leave"].isNull()) { line(x, ly, w, leaveText(e["leave"]), F_B18); ly += 28; }
+  if (!e["leave"].isNull()) { line(x, ly, w, leaveTextE(e), F_B18); ly += 28; }
   String then = thenText(e);
   if (then.length() && ly <= y + h) line(x, ly, w, then, F_R14);
 }
@@ -274,7 +288,7 @@ void drawStopColumn(JsonObject e, int cx, int y, int cw, int h, int reserveRight
   if (!entryOkE(e)) { line(cx, yb + 40, cw, "Aucun départ", F_B18); return; }
   int ly = yb + (roomy ? 64 : 36);
   if (!e["leave"].isNull()) {
-    String l = leaveText(e["leave"]);
+    String l = leaveTextE(e);
     line(cx, ly, cw, l, roomy ? fitFont(l, cw, F_B24, F_B18) : F_B18);
     ly += roomy ? 40 : 28;
   }
@@ -309,13 +323,13 @@ void drawTransitRows(JsonArray entries, int x, int y, int w, int h) {
     badge(x, cy - 12, r, e["line"]["code"] | "?", e["line"]["mode"] | "metro");
     int tx = x + colW + 18, tw = w - RIGHT_W - colW - 18;
     line(tx, cy - 3, tw, String((const char*)(e["station"] | "")), F_B24);
-    String cap = !ok ? String("Aucun départ") : (!e["leave"].isNull() ? leaveText(e["leave"]) : String(""));
+    String cap = !ok ? String("Aucun départ") : (!e["leave"].isNull() ? leaveTextE(e) : String(""));
     if (cap.length()) line(tx, cy + (tight ? 24 : 29), tw, cap, tight ? F_R14 : F_R18);
-    String num = ok ? String((int)e["minutes"]) : String("-");
-    int wMin = ok ? textWidth("min", F_B18) + 8 : 0;
+    String num = minNum(e);
+    int wMin = *minUnit(e) ? textWidth("min", F_B18) + 8 : 0;
     int base = cy + (tight ? 16 : 22);
     text(x + w - wMin, base, num.c_str(), tight ? u8g2_font_logisoso42_tf : u8g2_font_logisoso58_tf, true);
-    if (ok) text(x + w, base, "min", F_B18, true);
+    if (*minUnit(e)) text(x + w, base, "min", F_B18, true);
   }
 }
 
@@ -400,8 +414,8 @@ void tileStop(Fmt f, int x, int y, int w, int h, JsonObject e, bool withThen) {
   Tile t = tileOf(f, h);
   bool ok = entryOkE(e);
   tileLabel(t, x, y, w, String((const char*)(e["station"] | "")), e["line"]["code"] | "?", e["line"]["mode"] | "metro");
-  tileValue(t, x, y, ok ? String((int)e["minutes"]) : String("-"), ok ? "min" : "");
-  String cap = !ok ? String("Aucun départ") : (!e["leave"].isNull() ? leaveText(e["leave"]) : thenText(e));
+  tileValue(t, x, y, minNum(e), minUnit(e));
+  String cap = !ok ? String("Aucun départ") : (!e["leave"].isNull() ? leaveTextE(e) : thenText(e));
   tileDetail(t, f, x, y, w, h, cap);
   if (withThen && f != F_WIDE && !e["leave"].isNull()) tileDetail(t, f, x, y, w, h, thenText(e), 1);
 }
@@ -417,7 +431,7 @@ void drawTransitW(JsonArray entries, Fmt f, int x, int y, int w, int h) {
     for (JsonObject e : entries) {
       if (cx > x + w - 140) break;
       cx += badge(cx, base - 9, 14, e["line"]["code"] | "?", e["line"]["mode"] | "metro") + 10;
-      String t = entryOkE(e) ? String((int)e["minutes"]) + " min" : String("-");
+      String t = minWithUnit(e);
       text(cx, base, t.c_str(), F_B24);
       cx += textWidth(t.c_str(), F_B24) + 36;
     }
@@ -443,10 +457,10 @@ void drawNextW(JsonObject d, Fmt f, int x, int y, int w, int h) {
     int base = stripBase(y, h);
     int bw = badge(x, base - 9, 14, d["line"]["code"] | "?", d["line"]["mode"] | "metro") + 12;
     if (!entryOkE(d)) { line(x + bw, base, w - bw, "Aucun départ", F_R18); return; }
-    String m = String((int)d["minutes"]) + " min";
+    String m = minWithUnit(d);
     text(x + bw, base, m.c_str(), F_B24);
     int mw = textWidth(m.c_str(), F_B24) + 16;
-    if (!d["leave"].isNull()) line(x + bw + mw, base, w - bw - mw, leaveText(d["leave"]), F_R18);
+    if (!d["leave"].isNull()) line(x + bw + mw, base, w - bw - mw, leaveTextE(d), F_R18);
     return;
   }
   if (f == F_TALL && h >= 300) { drawStopColumn(d, x, y, w, h, x > PX ? 50 : 0); return; }
@@ -1391,7 +1405,7 @@ String destOf(JsonObject e) {
 }
 String subOf(JsonObject e, bool ok) {
   String sub = String((const char*)(e["station"] | ""));
-  if (ok && !e["leave"].isNull()) sub += String("  ·  ") + leaveText(e["leave"]);
+  if (ok && !e["leave"].isNull()) sub += String("  ·  ") + leaveTextE(e);
   return sub;
 }
 String thenOf(JsonObject e, int n) {
@@ -1427,9 +1441,9 @@ void drawBoard(JsonDocument& d) {
     line(PX + bw, top + 60, W - 2 * PX - bw, destOf(e), F_B24);
     line(PX, top + 104, W - 2 * PX, subOf(e, ok), F_R18);
     display.fillRect(PX, top + 124, W - 2 * PX, 1, INK);
-    String num = ok ? String((int)e["minutes"]) : String("-");
+    String num = minNum(e);
     text(PX, top + 262, num.c_str(), u8g2_font_logisoso92_tn);
-    if (ok) text(PX + textWidth(num.c_str(), u8g2_font_logisoso92_tn) + 10, top + 262, "min", F_B24);
+    if (*minUnit(e)) text(PX + textWidth(num.c_str(), u8g2_font_logisoso92_tn) + 10, top + 262, "min", F_B24);
     if (ok && !e["time"].isNull()) {
       text(W - PX, top + 196, "Départ", F_R18, true);
       text(W - PX, top + 262, e["time"] | "", u8g2_font_logisoso58_tf, true);
@@ -1451,10 +1465,10 @@ void drawBoard(JsonDocument& d) {
       line(PX, y + 92, W - 2 * PX - RIGHT, subOf(e, ok), F_R18);
       String then = thenOf(e, 3);
       if (then.length()) line(PX, y + 132, W - 2 * PX - RIGHT, then, F_R18);
-      String num = ok ? String((int)e["minutes"]) : String("-");
-      int unitW = ok ? textWidth("min", F_B24) + 8 : 0;
+      String num = minNum(e);
+      int unitW = *minUnit(e) ? textWidth("min", F_B24) + 8 : 0;
       text(W - PX - unitW, y + 100, num.c_str(), u8g2_font_logisoso58_tf, true);
-      if (ok) text(W - PX, y + 100, "min", F_B24, true);
+      if (*minUnit(e)) text(W - PX, y + 100, "min", F_B24, true);
       if (ok && !e["time"].isNull()) text(W - PX, y + 136, (String("à ") + (const char*)(e["time"] | "")).c_str(), F_R18, true);
       if (i == 0) display.fillRect(PX, y + rh - 1, W - 2 * PX, 1, INK);
     }
@@ -1470,10 +1484,10 @@ void drawBoard(JsonDocument& d) {
     int tw = W - 2 * PX - bw - TIME_W - MIN_W;
     line(PX + bw, cy - 4, tw, destOf(e), F_B24);
     line(PX + bw, cy + 24, tw, subOf(e, ok), F_R14);
-    String num = ok ? String((int)e["minutes"]) : String("-");
-    int unitW = ok ? textWidth("min", F_B18) + 6 : 0;
+    String num = minNum(e);
+    int unitW = *minUnit(e) ? textWidth("min", F_B18) + 6 : 0;
     text(W - PX - TIME_W - unitW - 6, cy + 18, num.c_str(), u8g2_font_logisoso42_tf, true);
-    if (ok) text(W - PX - TIME_W - 6, cy + 18, "min", F_B18, true);
+    if (*minUnit(e)) text(W - PX - TIME_W - 6, cy + 18, "min", F_B18, true);
     if (ok && !e["time"].isNull()) text(W - PX, cy + 18, e["time"] | "", F_R18, true);
     if (i < n - 1) display.fillRect(PX, y + rh - 1, W - 2 * PX, 1, INK);
   }
@@ -1503,7 +1517,7 @@ void drawLondon(JsonDocument& d) {
     tag += "  ";
     text(PX, y, tag.c_str(), f);
     int nx = PX + textWidth(tag.c_str(), f);
-    String right = ok ? (int(e["minutes"]) == 0 ? String("À quai") : String((int)e["minutes"]) + " min") : String("--");
+    String right = ok ? (int(e["minutes"]) == 0 ? String("À quai") : minWithUnit(e)) : String("--");
     int rw = textWidth(right.c_str(), f);
     line(nx, y, W - 2 * PX - (nx - PX) - rw - 24, destOf(e), f);
     text(W - PX, y, right.c_str(), f, true);

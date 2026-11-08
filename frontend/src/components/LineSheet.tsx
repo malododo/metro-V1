@@ -6,7 +6,7 @@ import React from "react";
 import { View } from "react-native";
 import { Text } from "@/src/components/TText";
 
-import { Device, ExtraStop, Line, MAIN_STOP_ID, patchLine, Place, removeLine, Station } from "@/src/api";
+import { Device, ExtraStop, Line, MAIN_STOP_ID, patchLine, Place, removeLine, Station, useDevice } from "@/src/api";
 import { iosAlert } from "@/src/components/Dialog";
 import { Group, MenuRow, Row, TINT, ToggleRow } from "@/src/components/IosList";
 import { Sheet } from "@/src/components/Sheet";
@@ -40,10 +40,13 @@ export function screenLines(d?: Device | null): ScreenLine[] {
 
 const WALK_OPTIONS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 12, 15, 20, 25, 30];
 
-export function LineSheet({ line, places, onClose }: { line: ScreenLine | null; places: Place[]; onClose: () => void }) {
+export function LineSheet({ line: opened, places, onClose }: { line: ScreenLine | null; places: Place[]; onClose: () => void }) {
   const s = useStyles();
   const { colors } = useTheme();
   const router = useRouter();
+  const { data: dev } = useDevice();
+  // la ligne telle qu'elle est maintenant (et pas telle qu'à l'ouverture) : « Depuis », la marche… changent sous les yeux
+  const line = opened ? (screenLines(dev).find((l) => l.id === opened.id) ?? opened) : null;
   if (!line) return <Sheet visible={false} title="" onClose={onClose}>{null}</Sheet>;
   const changeDirection = () => {
     // même parcours que pour ajouter une ligne : la ligne garde son identifiant, elle est simplement remplacée

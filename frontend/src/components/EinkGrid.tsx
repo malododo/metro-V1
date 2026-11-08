@@ -34,25 +34,13 @@ export type GridEdit = {
 };
 const COL_STEP = cellW(2) - cellW(1);
 const ROW_STEP = (SCREEN_H - 60) / 4;
-// Une case en mode « modifier » (comme l'écran d'accueil d'un iPhone ou d'HyperOS) : elle tremble un peu,
-// on la fait glisser (elle se cale sur la grille, sa future place est dessinée en pointillés), la poignée l'agrandit,
-// le « − » la retire.
+// Une case en mode « modifier » (comme l'écran d'accueil d'un iPhone ou d'HyperOS) : on la fait glisser (elle se cale
+// sur la grille, sa future place est dessinée en pointillés, posée sur une autre elles échangent leur place), la grosse
+// poignée l'agrandit, un toucher ouvre ses réglages (taille, contenu, la retirer).
 function DragTile({ r, wd, on, edit, colors }: { r: { left: number; top: number; width: number; height: number }; wd: ResolvedWidget; on: boolean; edit: GridEdit; colors: any }) {
   const [off, setOff] = useState({ dx: 0, dy: 0, dw: 0, dh: 0 });
   const cur = useRef(edit);
   cur.current = edit;
-  const wob = useRef(new Animated.Value(0)).current;
-  React.useEffect(() => {
-    const loop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(wob, { toValue: 1, duration: 140 + (wd.x + wd.y) * 15, useNativeDriver: true }),
-        Animated.timing(wob, { toValue: -1, duration: 280, useNativeDriver: true }),
-        Animated.timing(wob, { toValue: 0, duration: 140, useNativeDriver: true }),
-      ]),
-    );
-    loop.start();
-    return () => loop.stop();
-  }, [wob, wd.x, wd.y]);
   const make = (resize: boolean) =>
     PanResponder.create({
       onStartShouldSetPanResponder: () => true,
@@ -86,7 +74,6 @@ function DragTile({ r, wd, on, edit, colors }: { r: { left: number; top: number;
   // place visée (cases entières), dessinée sous la case qu'on déplace
   const sx = Math.round(off.dx / COL_STEP), sy = Math.round(off.dy / ROW_STEP);
   const sw = Math.max(1, Math.min(4, wd.w + Math.round(off.dw / COL_STEP))), sh = Math.max(1, Math.min(4, wd.h + Math.round(off.dh / ROW_STEP)));
-  const rot = wob.interpolate({ inputRange: [-1, 1], outputRange: ["-0.5deg", "0.5deg"] });
   return (
     <>
       {lifted ? (
@@ -123,7 +110,7 @@ function DragTile({ r, wd, on, edit, colors }: { r: { left: number; top: number;
           shadowOpacity: lifted ? 0.3 : 0,
           shadowRadius: 18,
           elevation: lifted ? 10 : 0,
-          transform: lifted ? [{ scale: 1.03 }] : [{ rotate: rot }],
+          transform: [{ scale: lifted ? 1.03 : 1 }],
         }}
       >
         {(wd as any).pending ? (
@@ -132,26 +119,13 @@ function DragTile({ r, wd, on, edit, colors }: { r: { left: number; top: number;
             {r.height > 120 ? <Text numberOfLines={1} style={{ fontFamily: fonts.semibold, fontSize: 26, color: colors.brandPrimary }}>{WIDGET_META[wd.type]?.label}</Text> : null}
           </View>
         ) : null}
-        {cur.current.onRemove ? (
-          <Pressable
-            testID={`eink-remove-${wd.id}`}
-            onPress={() => {
-              Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => undefined);
-              cur.current.onRemove?.(wd.id);
-            }}
-            hitSlop={14}
-            style={{ position: "absolute", top: -20, left: -20, width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center", backgroundColor: "#8E8E93", borderWidth: 4, borderColor: "#FFFFFF" }}
-          >
-            <View style={{ width: 16, height: 4, borderRadius: 2, backgroundColor: "#FFFFFF" }} />
-          </Pressable>
-        ) : null}
         <View
           {...handle.panHandlers}
           testID={`eink-resize-${wd.id}`}
-          hitSlop={{ top: 22, left: 22, right: 22, bottom: 22 }}
-          style={{ position: "absolute", right: -18, bottom: -18, width: 36, height: 36, borderRadius: 18, backgroundColor: on ? colors.brandPrimary : "#8E8E93", borderWidth: 4, borderColor: "#FFFFFF", alignItems: "center", justifyContent: "center" }}
+          hitSlop={{ top: 40, left: 40, right: 40, bottom: 40 }}
+          style={{ position: "absolute", right: -30, bottom: -30, width: 60, height: 60, borderRadius: 30, backgroundColor: on ? colors.brandPrimary : "#8E8E93", borderWidth: 6, borderColor: "#FFFFFF", alignItems: "center", justifyContent: "center" }}
         >
-          <View style={{ width: 10, height: 10, borderRightWidth: 3, borderBottomWidth: 3, borderColor: "#FFFFFF" }} />
+          <View style={{ width: 18, height: 18, borderRightWidth: 5, borderBottomWidth: 5, borderColor: "#FFFFFF" }} />
         </View>
         {lifted && (off.dw || off.dh) ? (
           <View style={{ position: "absolute", alignSelf: "center", top: "40%", paddingHorizontal: 12, paddingVertical: 4, borderRadius: 12, backgroundColor: colors.brandPrimary }}>
@@ -208,6 +182,7 @@ export function EinkGrid({
           board={board}
           londonLight={!!view?.london_light}
           gare={view?.gare}
+          uniform={!!numbered}
           empty={
             edit?.onAdd
               ? (cell) => (

@@ -193,11 +193,18 @@ class Alarm(BaseModel):
     snooze_minutes: int = Field(default=9, ge=1, le=30)
     gentle: bool = True  # réveil progressif : les bips commencent doux et rapprochés, puis s'intensifient
     traffic_advance: int = Field(default=0, ge=0, le=60)  # minutes d'avance si le trafic est perturbé (0 = non)
+    held: bool = False  # 5.0 : mis en attente pendant que l'objet suit le réveil du téléphone (rallumé ensuite)
 
     @field_validator("days")
     @classmethod
     def _days(cls, v):
         return normalize_days(v)
+
+    @model_validator(mode="after")
+    def _held(self):
+        if self.enabled and self.held:
+            self.held = False  # rallumé à la main : il n'est plus en attente
+        return self
 
 
 WIDGET_TYPES = ("station", "next", "leave", "following", "clock", "weather", "alerts", "text", "transit", "velib", "agenda", "birthday",
@@ -2668,7 +2675,7 @@ def phone_alarm_list(alarms: List[Alarm], at: Optional[datetime]) -> Optional[Li
         return [a if k == i else x for k, x in enumerate(alarms)]
     if len(alarms) >= MAX_ALARMS:
         return None
-    return [*alarms, a]
+    return [a, *alarms]  # en tête : c'est lui que l'accueil et l'horloge annoncent
 
 
 @api_router.post("/devices/{device_id}/phone_alarm")
@@ -2680,10 +2687,17 @@ async def phone_alarm(device_id: str, body: PhoneAlarmIn, request: Request = Non
     if body.follow is not None:
         dev.follow_phone_alarm = body.follow
     now = datetime.now(PARIS)
+    if body.follow is True:
+        # 5.0 : l'objet sonne comme le téléphone, et seulement comme lui. Les autres réveils allumés sont mis en
+        # attente (sinon l'écran annonçait « Réveil 6:45 » quand le téléphone sonnait à 7:00), puis rallumés si l'on
+        # arrête de suivre le téléphone.
+        dev.alarms = [a.model_copy(update={"enabled": False, "held": True}) if a.id != PHONE_ALARM_ID and a.enabled else a
+                      for a in dev.alarms]
     if not dev.follow_phone_alarm:
         if body.follow is False:
-            dev.alarms = [a for a in dev.alarms if a.id != PHONE_ALARM_ID]
-            dev.alarm = dev.alarms[0] if dev.alarms else Alarm()
+            dev.alarms = [a.model_copy(update={"enabled": True, "held": False}) if a.held else a
+                          for a in dev.alarms if a.id != PHONE_ALARM_ID] or [Alarm()]
+            dev.alarm = dev.alarms[0]
     else:
         tz = ZoneInfo((dev.profiles.get("home") or Profile()).timezone)
         at = datetime.fromtimestamp(body.at / 1000, tz) if body.at else None
@@ -2911,9 +2925,23 @@ def _nav_dt(s: str) -> datetime:
     return datetime.strptime(s, "%Y%m%dT%H%M%S").replace(tzinfo=PARIS)
 
 
+NAV_KIND = {"best": "Conseillé", "rapid": "Le plus rapide", "fastest": "Le plus rapide", "comfort": "Moins de correspondances",
+            "less_fallback_walk": "Moins de marche", "non_pt_walk": "À pied", "car": "Voiture"}
+
+
+def navitia_disruptions(data: dict) -> dict:
+    """Perturbations citées par les trajets : id → texte court (pour signaler l'étape touchée)."""
+    out = {}
+    for d in data.get("disruptions") or []:
+        msg = next((m.get("text") for m in d.get("messages") or [] if m.get("text")), "") or (d.get("severity") or {}).get("name", "")
+        out[d.get("id") or d.get("disruption_id") or ""] = short_alert(clean_alert_text(msg)) if msg else "Perturbation"
+    return out
+
+
 def parse_navitia_journeys(data: dict) -> List[dict]:
+    dis = navitia_disruptions(data)
     out = []
-    for j in data.get("journeys", [])[:5]:
+    for j in data.get("journeys", [])[:6]:
         legs = []
         for sec in j.get("sections", []):
             t, dur = sec.get("type"), int(sec.get("duration") or 0)
@@ -2921,12 +2949,22 @@ def parse_navitia_journeys(data: dict) -> List[dict]:
                 di = sec.get("display_informations") or {}
                 mode = navitia_mode(di.get("physical_mode") or "") or navitia_mode(di.get("commercial_mode") or "") or "bus"
                 code = di.get("code") or di.get("label") or "?"
+                sdt = sec.get("stop_date_times") or []
+                stops = []
+                for x in sdt[:60]:
+                    when = x.get("departure_date_time") or x.get("arrival_date_time")
+                    if when:
+                        d = _nav_dt(when)
+                        stops.append({"name": clean_place((x.get("stop_point") or {}).get("name", "")), "time": _hm(d), "ts": int(d.timestamp())})
+                note = next((dis[l.get("id")] for l in di.get("links") or [] if l.get("type") == "disruption" and l.get("id") in dis), None)
+                d0, d1 = _nav_dt(sec["departure_date_time"]), _nav_dt(sec["arrival_date_time"])
                 legs.append({"kind": "ride", "minutes": max(1, round(dur / 60)),
                              "line": {"code": code[:6], "color": hex_color(di.get("color"), "#000000"),
                                       "text_color": hex_color(di.get("text_color"), "#FFFFFF"), "mode": mode},
                              "from": clean_place((sec.get("from") or {}).get("name", "")), "to": clean_place((sec.get("to") or {}).get("name", "")),
-                             "dep": _hm(_nav_dt(sec["departure_date_time"])), "arr": _hm(_nav_dt(sec["arrival_date_time"])),
-                             "direction": clean_place(di.get("direction", "")), "stops": max(0, len(sec.get("stop_date_times") or []) - 1)})
+                             "dep": _hm(d0), "arr": _hm(d1), "dep_ts": int(d0.timestamp()), "arr_ts": int(d1.timestamp()),
+                             "direction": clean_place(di.get("direction", "")), "stops": max(0, len(sdt) - 1), "stop_list": stops,
+                             "disruption": note})
             elif t in ("street_network", "transfer", "crow_fly") and dur >= 60:
                 legs.append({"kind": "walk", "minutes": round(dur / 60), "to": clean_place((sec.get("to") or {}).get("name", ""))})
             elif t == "waiting" and dur >= 60:
@@ -2934,8 +2972,12 @@ def parse_navitia_journeys(data: dict) -> List[dict]:
         if not any(l["kind"] == "ride" for l in legs):
             continue
         dep, arr = _nav_dt(j["departure_date_time"]), _nav_dt(j["arrival_date_time"])
-        out.append({"dep": _hm(dep), "arr": _hm(arr), "dep_ts": int(dep.timestamp()), "minutes": round(int(j.get("duration") or 0) / 60),
-                    "transfers": int(j.get("nb_transfers") or 0), "legs": legs})
+        co2 = (j.get("co2_emission") or {}).get("value")
+        out.append({"dep": _hm(dep), "arr": _hm(arr), "dep_ts": int(dep.timestamp()), "arr_ts": int(arr.timestamp()),
+                    "minutes": round(int(j.get("duration") or 0) / 60), "transfers": int(j.get("nb_transfers") or 0),
+                    "walk_minutes": round(int((j.get("durations") or {}).get("walking") or 0) / 60),
+                    "co2_g": round(co2) if isinstance(co2, (int, float)) else None,
+                    "label": NAV_KIND.get(j.get("type") or ""), "disrupted": any(l.get("disruption") for l in legs), "legs": legs})
     return out
 
 
@@ -2959,20 +3001,37 @@ def parse_ch_connections(data: dict) -> List[dict]:
         if not legs:
             continue
         d0, d1 = ch_time(c["from"]["departure"]), ch_time(c["to"]["arrival"])
-        out.append({"dep": _hm(d0), "arr": _hm(d1), "dep_ts": int(d0.timestamp()), "minutes": round((d1 - d0).total_seconds() / 60),
-                    "transfers": int(c.get("transfers") or 0), "legs": legs})
+        out.append({"dep": _hm(d0), "arr": _hm(d1), "dep_ts": int(d0.timestamp()), "arr_ts": int(d1.timestamp()),
+                    "minutes": round((d1 - d0).total_seconds() / 60), "transfers": int(c.get("transfers") or 0),
+                    "walk_minutes": sum(l["minutes"] for l in legs if l["kind"] == "walk"), "co2_g": None, "label": None,
+                    "disrupted": False, "legs": legs})
     return out
 
 
+JOURNEY_AVOID = {"bus": ["physical_mode:Bus", "physical_mode:Coach"], "rer": ["physical_mode:RapidTransit", "physical_mode:LocalTrain", "physical_mode:Train"],
+                 "tram": ["physical_mode:Tramway"], "metro": ["physical_mode:Metro"]}
+
+
 @api_router.get("/journey")
-async def journey(from_id: str, to_id: str, from_name: str = "", to_name: str = ""):
-    """Itinéraire d'une station à l'autre, avec les prochains départs : Île-de-France (calculateur PRIM, correspondances
-    comprises), Suisse, et trajets directs à Nancy et Nice."""
-    key = f"journey:{from_id}:{to_id}"
+async def journey(from_id: str, to_id: str, from_name: str = "", to_name: str = "", at: str = "", arrive: bool = False,
+                  profile: Literal["best", "fast", "less_walk", "less_transfers", "accessible"] = "best", avoid: str = "", count: int = 5):
+    """Itinéraire d'un point à l'autre : Île-de-France (calculateur PRIM, correspondances comprises), Suisse, et trajets
+    directs des réseaux GTFS. `at` (« 2026-11-08T08:30 », heure de Paris) avec `arrive` : partir à / arriver avant.
+    `profile` : plus rapide, moins de marche, moins de correspondances, accessible ; `avoid` : bus,rer,tram,metro."""
+    now = datetime.now(PARIS)
+    when = now
+    if at:
+        try:
+            when = datetime.fromisoformat(at)
+            when = when.replace(tzinfo=PARIS) if when.tzinfo is None else when.astimezone(PARIS)
+        except ValueError:
+            raise HTTPException(422, "Bad time")
+    count = max(1, min(count, 6))
+    avoid_l = sorted({a for a in avoid.split(",") if a in JOURNEY_AVOID})
+    key = f"journey:{from_id}:{to_id}:{when.strftime('%Y%m%d%H%M') if at else 'now'}:{int(arrive)}:{profile}:{','.join(avoid_l)}"
     if (c := cache_get(key)) is not None:
         return c
-    now = datetime.now(PARIS)
-    res: dict[str, Any] = {"journeys": [], "demo": False, "source": ""}
+    res: dict[str, Any] = {"journeys": [], "demo": False, "source": "", "at": when.isoformat(), "arrive": arrive}
     try:
         if from_id.startswith("gtfs:") and to_id.startswith("gtfs:"):
             n1, s1, _ = gtfs_ids(from_id)
@@ -2980,32 +3039,61 @@ async def journey(from_id: str, to_id: str, from_name: str = "", to_name: str = 
             if n1 != n2:
                 raise HTTPException(422, "Different networks")
             g = await gtfs_net(n1)
+            start = when - timedelta(hours=2) if arrive else when
+            found = g.journeys(s1, s2, start, limit=12 if arrive else count)
+            if arrive:
+                found = [j for j in found if j["arr"] <= when][-count:]
             out = []
-            for j in g.journeys(s1, s2, now):
+            for j in found:
                 m = max(1, round((j["arr"] - j["dep"]).total_seconds() / 60))
-                out.append({"dep": _hm(j["dep"]), "arr": _hm(j["arr"]), "dep_ts": int(j["dep"].timestamp()), "minutes": m, "transfers": 0,
+                out.append({"dep": _hm(j["dep"]), "arr": _hm(j["arr"]), "dep_ts": int(j["dep"].timestamp()), "arr_ts": int(j["arr"].timestamp()),
+                            "minutes": m, "transfers": 0, "walk_minutes": 0, "co2_g": None, "label": None, "disrupted": False,
                             "legs": [{"kind": "ride", "minutes": m, "line": {k: j["line"][k] for k in ("code", "color", "text_color", "mode")},
                                       "from": g.stations[s1]["name"], "to": g.stations[s2]["name"], "dep": _hm(j["dep"]), "arr": _hm(j["arr"]),
-                                      "direction": j["direction"], "stops": 0}]})
+                                      "dep_ts": int(j["dep"].timestamp()), "arr_ts": int(j["arr"].timestamp()),
+                                      "direction": j["direction"], "stops": 0, "stop_list": [], "disruption": None}]})
             res.update(journeys=out, source="gtfs", direct_only=True)
         elif from_id.startswith("ch:") and to_id.startswith("ch:"):
-            data = await ch_get("/connections", {"from": from_id[3:], "to": to_id[3:], "limit": 4})
+            local = when.astimezone(ZoneInfo("Europe/Zurich"))
+            data = await ch_get("/connections", {"from": from_id[3:], "to": to_id[3:], "limit": count, "date": local.strftime("%Y-%m-%d"),
+                                                 "time": local.strftime("%H:%M"), "isArrivalTime": 1 if arrive else 0})
             res.update(journeys=parse_ch_connections(data), source="ch")
         elif from_id.startswith(("ch:", "gtfs:", "nav:")) or to_id.startswith(("ch:", "gtfs:", "nav:")):
             raise HTTPException(422, "Different networks")
         elif prim_key() is None or from_id.startswith("mock:") or to_id.startswith("mock:"):
             m = 18
-            res.update(demo=True, source="demo", journeys=[{"dep": _hm(now + timedelta(minutes=k)), "arr": _hm(now + timedelta(minutes=k + m)),
-                       "dep_ts": int((now + timedelta(minutes=k)).timestamp()), "minutes": m, "transfers": 0,
-                       "legs": [{"kind": "ride", "minutes": m, "line": {"code": "1", "color": "#FFCD00", "text_color": "#111111", "mode": "metro"},
-                                 "from": from_name or "Départ", "to": to_name or "Arrivée", "dep": _hm(now + timedelta(minutes=k)),
-                                 "arr": _hm(now + timedelta(minutes=k + m)), "direction": "Château de Vincennes", "stops": 7}]}
+            base = when - timedelta(minutes=m + 12) if arrive else when
+            res.update(demo=True, source="demo", journeys=[{"dep": _hm(base + timedelta(minutes=k)), "arr": _hm(base + timedelta(minutes=k + m)),
+                       "dep_ts": int((base + timedelta(minutes=k)).timestamp()), "arr_ts": int((base + timedelta(minutes=k + m)).timestamp()),
+                       "minutes": m, "transfers": 0, "walk_minutes": 4, "co2_g": 52, "label": "Conseillé" if k == 3 else None, "disrupted": False,
+                       "legs": [{"kind": "walk", "minutes": 3, "to": from_name or "Départ"},
+                                {"kind": "ride", "minutes": m - 4, "line": {"code": "1", "color": "#FFCD00", "text_color": "#111111", "mode": "metro"},
+                                 "from": from_name or "Départ", "to": to_name or "Arrivée", "dep": _hm(base + timedelta(minutes=k + 3)),
+                                 "arr": _hm(base + timedelta(minutes=k + m - 1)), "dep_ts": int((base + timedelta(minutes=k + 3)).timestamp()),
+                                 "arr_ts": int((base + timedelta(minutes=k + m - 1)).timestamp()), "direction": "Château de Vincennes", "stops": 7,
+                                 "stop_list": [{"name": f"Station {i + 1}", "time": _hm(base + timedelta(minutes=k + 3 + 2 * i)),
+                                                "ts": int((base + timedelta(minutes=k + 3 + 2 * i)).timestamp())} for i in range(8)],
+                                 "disruption": None},
+                                {"kind": "walk", "minutes": 1, "to": to_name or "Arrivée"}]}
                       for k in (3, 7, 11)])
         else:
             if await prim_ttl("navitia", key, 60) is None:
                 raise HTTPException(429, "Quota")
-            data = await prim_get("/v2/navitia/journeys", {"from": from_id, "to": to_id, "count": 4, "data_freshness": "realtime",
-                                                          "datetime": now.strftime("%Y%m%dT%H%M%S"), "depth": 1})
+            params: dict[str, Any] = {"from": from_id, "to": to_id, "count": count, "data_freshness": "realtime",
+                                      "datetime": when.strftime("%Y%m%dT%H%M%S"), "datetime_represents": "arrival" if arrive else "departure",
+                                      "depth": 1}
+            if profile == "fast":
+                params["walking_speed"] = 1.4
+            elif profile == "less_walk":
+                params["max_walking_duration_to_pt"] = 420
+            elif profile == "less_transfers":
+                params["max_nb_transfers"] = 1
+            elif profile == "accessible":
+                params["wheelchair"] = "true"
+            forb = [u for a in avoid_l for u in JOURNEY_AVOID[a]]
+            if forb:
+                params["forbidden_uris[]"] = forb
+            data = await prim_get("/v2/navitia/journeys", params)
             res.update(journeys=parse_navitia_journeys(data), source="idfm")
     except HTTPException:
         raise

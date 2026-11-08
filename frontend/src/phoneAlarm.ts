@@ -74,5 +74,5 @@ export function phoneAlarmFor(list: Alarm[], at: number | null): Alarm[] | null 
   const a: Alarm = { ...DEFAULT_ALARM, ...(cur ?? {}), id: PHONE_ALARM_ID, label: "Téléphone", enabled: true, time, days: [day] };
   if (i >= 0) return list.map((x, k) => (k === i ? a : x));
   if (list.length >= MAX_ALARMS) return null;
-  return [...list, a];
+  return [a, ...list];
 }

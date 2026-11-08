@@ -123,7 +123,7 @@ export default function Departures() {
                       </Pressable>
                     </View>
                   ) : e && e.state === "ok" && e.minutes != null ? (
-                    <Text style={s.min}>{e.minutes}<Text style={s.minUnit}> min</Text></Text>
+                    (e.far ? <Text style={s.min}>{e.time}</Text> : <Text style={s.min}>{e.minutes}<Text style={s.minUnit}> min</Text></Text>)
                   ) : (
                     <Lucide name="chevron-right" size={18} color={colors.border} />
                   )}

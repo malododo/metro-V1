@@ -68,6 +68,9 @@ def summarize_departures(deps: list[dict], now: datetime, walk_total: int, use_w
         "epochs": [int(d["time"].timestamp()) for d in deps[:10]],
         "walk": walk_total,
         "use_walk": use_walk,
+        # 5.0 : passage lointain (≥ 100 min) — l'écran affiche l'heure et « Partir à … » au lieu de « 728 min »
+        "far": m >= 100,
+        "leave_at": hhmm(rec["time"] - timedelta(minutes=walk_total)) if use_walk and m >= 100 else None,
     }
 
 

@@ -104,6 +104,7 @@ export type Alarm = {
   days: number[]; // 0 = lundi … 6 = dimanche
   snooze_minutes: number;
   gentle?: boolean; // réveil progressif
+  held?: boolean; // en attente pendant que l'objet suit le réveil du téléphone
   next?: string | null;
   next_in_minutes?: number | null;
 };
@@ -148,6 +149,8 @@ export type TransitEntry = {
   leave: number | null;
   following: string[];
   walk_total: number;
+  far?: boolean; // passage à plus de 99 min : on montre l'heure
+  leave_at?: string | null; // « 20:58 » pour un passage lointain
   demo?: boolean;
   visible?: boolean;
   place?: string | null; // nom du lieu d'où l'on part
@@ -1089,7 +1092,9 @@ async function enqueue(op: Op, optimistic?: (d: Device) => Device) {
   }
   // la même demande déjà en attente (même ligne, même lieu) : seule la dernière compte
   const i = q.findIndex((o) => o.key === op.key && o.method === op.method);
-  if (i >= 0 && op.method !== "DELETE") q[i] = op;
+  // (deux changements d'une même ligne à la suite — lieu puis visibilité… — se cumulent au lieu de s'écraser)
+  if (i >= 0 && op.method === "PUT" && q[i].body && op.body && typeof q[i].body === "object") q[i] = { ...op, body: { ...(q[i].body as object), ...(op.body as object) } };
+  else if (i >= 0 && op.method !== "DELETE") q[i] = op;
   else q.push(op);
   await saveOps();
   notify();
@@ -1184,14 +1189,51 @@ export const searchStations = (q: string, lat?: number, lon?: number) =>
 export const stationLines = (stationId: string, lat?: number, lon?: number, name = "") =>
   api<{ demo: boolean; station: Station }>(`/stations/lines?station_id=${encodeURIComponent(stationId)}${lat != null ? `&lat=${lat}&lon=${lon}` : ""}&name=${encodeURIComponent(name)}`, { timeout: 30000 });
 export const lineStations = (lineId: string) => api<{ stations: { id: string; name: string; lat: number; lon: number }[] }>(`/lines/stations?line_id=${encodeURIComponent(lineId)}`, { timeout: 30000 });
+export type JourneyStop = { name: string; time: string; ts: number };
 export type JourneyLeg =
-  | { kind: "ride"; minutes: number; line: { code: string; color: string; text_color: string; mode: TransitMode }; from: string; to: string; dep: string; arr: string; direction: string; stops: number }
+  | {
+      kind: "ride";
+      minutes: number;
+      line: { code: string; color: string; text_color: string; mode: TransitMode };
+      from: string;
+      to: string;
+      dep: string;
+      arr: string;
+      dep_ts?: number;
+      arr_ts?: number;
+      direction: string;
+      stops: number;
+      stop_list?: JourneyStop[];
+      disruption?: string | null;
+    }
   | { kind: "walk"; minutes: number; to?: string }
   | { kind: "wait"; minutes: number };
-export type Journey = { dep: string; arr: string; dep_ts: number; minutes: number; transfers: number; legs: JourneyLeg[] };
-export const fetchJourney = (fromId: string, toId: string, fromName = "", toName = "") =>
+export type Journey = {
+  dep: string;
+  arr: string;
+  dep_ts: number;
+  arr_ts?: number;
+  minutes: number;
+  transfers: number;
+  walk_minutes?: number;
+  co2_g?: number | null;
+  label?: string | null;
+  disrupted?: boolean;
+  legs: JourneyLeg[];
+};
+export type JourneyProfile = "best" | "fast" | "less_walk" | "less_transfers" | "accessible";
+export type JourneyOpts = { at?: Date | null; arrive?: boolean; profile?: JourneyProfile; avoid?: string[] };
+const isoLocal = (d: Date) => {
+  const p = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
+};
+export const fetchJourney = (fromId: string, toId: string, fromName = "", toName = "", o: JourneyOpts = {}) =>
   api<{ journeys: Journey[]; demo: boolean; source: string; direct_only?: boolean }>(
-    `/journey?from_id=${encodeURIComponent(fromId)}&to_id=${encodeURIComponent(toId)}&from_name=${encodeURIComponent(fromName)}&to_name=${encodeURIComponent(toName)}`,
+    `/journey?from_id=${encodeURIComponent(fromId)}&to_id=${encodeURIComponent(toId)}&from_name=${encodeURIComponent(fromName)}&to_name=${encodeURIComponent(toName)}` +
+      (o.at ? `&at=${encodeURIComponent(isoLocal(o.at))}` : "") +
+      (o.arrive ? "&arrive=true" : "") +
+      (o.profile && o.profile !== "best" ? `&profile=${o.profile}` : "") +
+      (o.avoid?.length ? `&avoid=${o.avoid.join(",")}` : ""),
     { timeout: 30000 },
   );
 export type DirectionGroup = { name: string; names: string[]; partial: string[] };

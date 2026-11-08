@@ -123,6 +123,13 @@ export const Icon = (c: Ctx, name: string, x: number, y: number, k = 1) => (
 // ------------------------------------------------------------------ textes communs
 const leaveText = (m: number | null | undefined) => (m == null ? "" : m <= 0 ? "Partez maintenant" : `Partir dans ${m} min`);
 const ok = (e: Partial<TransitEntry>) => (e.state ?? "ok") === "ok" && e.minutes != null;
+// 5.0 (comme l'objet) : un passage à plus de 99 min s'affiche à son heure, « Partir à … » au lieu de « Partir dans 724 min »
+const far = (e: Partial<TransitEntry>) => ok(e) && (e.minutes ?? 0) >= 100;
+const minNum = (e: Partial<TransitEntry>) => (!ok(e) ? "-" : far(e) ? (e.time ?? "--:--") : String(e.minutes));
+const minUnit = (e: Partial<TransitEntry>) => (ok(e) && !far(e) ? "min" : "");
+const minWithUnit = (e: Partial<TransitEntry>) => (minUnit(e) ? `${minNum(e)} min` : minNum(e));
+const leaveTextE = (e: Partial<TransitEntry>) =>
+  far(e) ? ((e as any).leave_at ? `Partir à ${(e as any).leave_at}` : `Prochain à ${e.time ?? ""}`) : leaveText(e.leave);
 // « Puis 6:15 · 6:18 » : les deux passages suivants, ou rien
 function thenText(e: Partial<TransitEntry>) {
   const f = (e.following ?? []).slice(0, 2);
@@ -144,8 +151,9 @@ function shrink(num: string, f: FontKey, unit: string | undefined, fUnit: FontKe
 }
 function minutes(c: Ctx, x: number, y: number, e: Partial<TransitEntry>, f: FontKey, unit: FontKey) {
   if (!ok(e)) return T(c, x - 2, y, "-", f);
-  const [ff, u] = shrink(String(e.minutes), f, "min", unit);
-  return T(c, x - 2, y, u ? <>{e.minutes}{S(c, ` ${u}`, unit)}</> : String(e.minutes), ff);
+  const num = minNum(e);
+  const [ff, u] = shrink(num, f, minUnit(e) || undefined, unit);
+  return T(c, x - 2, y, u ? <>{num}{S(c, ` ${u}`, unit)}</> : num, ff);
 }
 
 // ------------------------------------------------------------------ 1 transport : la maquette Figma
@@ -162,7 +170,7 @@ function TransitOne(c: Ctx, e: Partial<TransitEntry>, x: number, y: number, w: n
     if (!good) return [...out, T(c, x, yb + 64, "Aucun départ pour le moment", "B24", { w })];
     if (e.time) out.push(T(c, x + w, yb - 60, `Prochain ${MODE_WORD[m]}`, "R18", { w: 300, align: "right" }), T(c, x + w, yb, e.time, "N42", { w: 300, align: "right" }));
     let ly = yb + 64;
-    if (e.leave != null) { out.push(T(c, x, ly, leaveText(e.leave), "B24", { w })); ly += 42; }
+    if (e.leave != null) { out.push(T(c, x, ly, leaveTextE(e), "B24", { w })); ly += 42; }
     const then = thenText(e);
     if (then && ly <= y + h) out.push(T(c, x, ly, then, "R18", { w }));
     return out;
@@ -174,7 +182,7 @@ function TransitOne(c: Ctx, e: Partial<TransitEntry>, x: number, y: number, w: n
   if (!good) return [...out, T(c, x, yb + 36, "Aucun départ", "B18", { w })];
   if (e.time) out.push(T(c, x + w, yb - 34, `Prochain ${MODE_WORD[m]}`, "R14", { w: 300, align: "right" }), T(c, x + w, yb, e.time, "B24", { w: 200, align: "right" }));
   let ly = yb + 38;
-  if (e.leave != null) { out.push(T(c, x, ly, leaveText(e.leave), "B18", { w })); ly += 28; }
+  if (e.leave != null) { out.push(T(c, x, ly, leaveTextE(e), "B18", { w })); ly += 28; }
   const then = thenText(e);
   if (then && ly <= y + h) out.push(T(c, x, ly, then, "R14", { w }));
   return out;
@@ -193,7 +201,7 @@ function StopColumn(c: Ctx, e: Partial<TransitEntry>, cx: number, y: number, cw:
   if (!ok(e)) return [...out, T(c, cx, yb + 40, "Aucun départ", "B18", { w: cw })];
   let ly = yb + (roomy ? 64 : 36);
   if (e.leave != null) {
-    const l = leaveText(e.leave);
+    const l = leaveTextE(e);
     out.push(T(c, cx, ly, l, roomy && textW(l, "B24") <= cw ? "B24" : "B18", { w: cw }));
     ly += roomy ? 40 : 28;
   }
@@ -216,12 +224,12 @@ function TransitRows(c: Ctx, es: Partial<TransitEntry>[], x: number, y: number, 
     const tx = x + colW + 18;
     const tw = w - RIGHT_W - colW - 18;
     const good = ok(e);
-    const cap = !good ? "Aucun départ" : e.leave != null ? leaveText(e.leave) : "";
+    const cap = !good ? "Aucun départ" : e.leave != null ? leaveTextE(e) : "";
     return [
       Badge(c, x, cy - 12, r, e.line?.code ?? "?", mode(e)),
       T(c, tx, cy - 3, e.station ?? "", "B24", { w: tw }),
       cap ? T(c, tx, cy + (tight ? 24 : 29), cap, tight ? "R14" : "R18", { w: tw }) : null,
-      T(c, x + w, cy + (tight ? 16 : 22), good ? <>{e.minutes}{S(c, " min", "B18")}</> : "-", tight ? "N42" : "N58", { w: RIGHT_W, align: "right" }),
+      T(c, x + w, cy + (tight ? 16 : 22), good ? (minUnit(e) ? <>{e.minutes}{S(c, " min", "B18")}</> : minNum(e)) : "-", tight ? "N42" : "N58", { w: RIGHT_W, align: "right" }),
     ];
   });
 }
@@ -270,10 +278,10 @@ function tileDetail(c: Ctx, t: Tile, f: Fmt, x: number, y: number, w: number, h:
 function tileStop(c: Ctx, f: Fmt, x: number, y: number, w: number, h: number, e: Partial<TransitEntry>, withThen: boolean) {
   const t = tileOf(f, h);
   const good = ok(e);
-  const cap = !good ? "Aucun départ" : e.leave != null ? leaveText(e.leave) : thenText(e);
+  const cap = !good ? "Aucun départ" : e.leave != null ? leaveTextE(e) : thenText(e);
   return [
     ...tileLabel(c, t, x, y, w, e.station ?? "", { code: e.line?.code ?? "?", mode: mode(e) }),
-    tileValue(c, t, x, y, good ? String(e.minutes) : "-", good ? "min" : undefined),
+    tileValue(c, t, x, y, minNum(e), minUnit(e) || undefined),
     tileDetail(c, t, f, x, y, w, h, cap),
     withThen && f !== "wide" && e.leave != null ? tileDetail(c, t, f, x, y, w, h, thenText(e), 1) : null,
   ];
@@ -290,7 +298,7 @@ function TransitW(c: Ctx, es: Partial<TransitEntry>[], f: Fmt, x: number, y: num
       if (cx > x + w - 140) break;
       out.push(Badge(c, cx, base - 9, 14, e.line?.code ?? "?", mode(e)));
       cx += badgeW(14, e.line?.code ?? "?", mode(e)) + 10;
-      const s = ok(e) ? `${e.minutes} min` : "-";
+      const s = minWithUnit(e);
       out.push(T(c, cx, base, s, "B24", { w: 200 }));
       cx += textW(s, "B24") + 36;
     }
@@ -316,9 +324,9 @@ function NextW(c: Ctx, d: any, f: Fmt, x: number, y: number, w: number, h: numbe
     const bw = badgeW(14, d.line?.code ?? "?", mode(d)) + 12;
     const out: React.ReactNode[] = [Badge(c, x, base - 9, 14, d.line?.code ?? "?", mode(d))];
     if (!ok(d)) return [...out, T(c, x + bw, base, "Aucun départ", "R18", { w: w - bw })];
-    const m = `${d.minutes} min`;
+    const m = minWithUnit(d);
     out.push(T(c, x + bw, base, m, "B24", { w: 200 }));
-    if (d.leave != null) out.push(T(c, x + bw + textW(m, "B24") + 16, base, leaveText(d.leave), "R18", { w: w - bw - textW(m, "B24") - 16 }));
+    if (d.leave != null) out.push(T(c, x + bw + textW(m, "B24") + 16, base, leaveTextE(d), "R18", { w: w - bw - textW(m, "B24") - 16 }));
     return out;
   }
   if (f === "tall" && h >= 300) return StopColumn(c, d, x, y, w, h, x > PX ? 50 : 0);
@@ -1031,7 +1039,7 @@ function boardData(widgets: ResolvedWidget[]) {
   return { es, clk, tmp: t != null ? `${Math.round(t)}°` : "" };
 }
 const destOf = (e: Partial<TransitEntry>) => e.direction ?? e.station ?? "";
-const subOf = (e: Partial<TransitEntry>, good: boolean) => `${e.station ?? ""}${good && e.leave != null ? `  ·  ${leaveText(e.leave)}` : ""}`;
+const subOf = (e: Partial<TransitEntry>, good: boolean) => `${e.station ?? ""}${good && e.leave != null ? `  ·  ${leaveTextE(e)}` : ""}`;
 const thenOf = (e: Partial<TransitEntry>, n: number) => ((e.following ?? []).length ? `Puis ${(e.following ?? []).slice(0, n).join("  ·  ")}` : "");
 const hline = (c: Ctx, x: number, y: number, w: number, h = 1) => <View key={key()} style={{ position: "absolute", left: x, top: y, width: w, height: h, backgroundColor: c.ink }} />;
 // Tableau des départs : 1 à 4 transports (1 : tout l'écran ; 2 : deux grandes rangées ; 3-4 : une rangée par ligne)
@@ -1058,7 +1066,7 @@ function Board(c: Ctx, widgets: ResolvedWidget[], bands: Bands = {}) {
     out.push(T(c, PX + bw, top + 60, destOf(e), "B24", { w: W - 2 * PX - bw }));
     out.push(T(c, PX, top + 104, subOf(e, good), "R18", { w: W - 2 * PX }));
     out.push(hline(c, PX, top + 124, W - 2 * PX));
-    out.push(T(c, PX, top + 262, good ? <>{e.minutes}{S(c, " min", "B24")}</> : "-", "N92", { w: 400 }));
+    out.push(T(c, PX, top + 262, good ? (minUnit(e) ? <>{e.minutes}{S(c, " min", "B24")}</> : minNum(e)) : "-", "N92", { w: 400 }));
     if (good && e.time) {
       out.push(T(c, W - PX, top + 196, "Départ", "R18", { w: 200, align: "right" }));
       out.push(T(c, W - PX, top + 262, e.time, "N58", { w: 260, align: "right" }));
@@ -1080,7 +1088,7 @@ function Board(c: Ctx, widgets: ResolvedWidget[], bands: Bands = {}) {
       out.push(T(c, PX, y + 92, subOf(e, good), "R18", { w: W - 2 * PX - RIGHT }));
       const then = thenOf(e, 3);
       if (then) out.push(T(c, PX, y + 132, then, "R18", { w: W - 2 * PX - RIGHT }));
-      out.push(T(c, W - PX, y + 100, good ? <>{e.minutes}{S(c, " min", "B24")}</> : "-", "N58", { w: RIGHT, align: "right" }));
+      out.push(T(c, W - PX, y + 100, good ? (minUnit(e) ? <>{e.minutes}{S(c, " min", "B24")}</> : minNum(e)) : "-", "N58", { w: RIGHT, align: "right" }));
       if (good && e.time) out.push(T(c, W - PX, y + 136, `à ${e.time}`, "R18", { w: RIGHT, align: "right" }));
       if (i === 0) out.push(hline(c, PX, y + rh - 1, W - 2 * PX));
     });
@@ -1097,9 +1105,9 @@ function Board(c: Ctx, widgets: ResolvedWidget[], bands: Bands = {}) {
     const tw = W - 2 * PX - bw - 92 - 150;
     out.push(T(c, PX + bw, cy - 4, destOf(e), "B24", { w: tw }));
     out.push(T(c, PX + bw, cy + 24, subOf(e, good), "R14", { w: tw }));
-    const unitW = good ? textW("min", "B18") + 6 : 0;
-    out.push(T(c, W - PX - 92 - unitW - 6, cy + 18, good ? String(e.minutes) : "-", "N42", { w: 150, align: "right" }));
-    if (good) out.push(T(c, W - PX - 92 - 6, cy + 18, "min", "B18", { w: 60, align: "right" }));
+    const unitW = minUnit(e) ? textW("min", "B18") + 6 : 0;
+    out.push(T(c, W - PX - 92 - unitW - 6, cy + 18, minNum(e), "N42", { w: 150, align: "right" }));
+    if (minUnit(e)) out.push(T(c, W - PX - 92 - 6, cy + 18, "min", "B18", { w: 60, align: "right" }));
     if (good && e.time) out.push(T(c, W - PX, cy + 18, e.time, "R18", { w: 90, align: "right" }));
     if (i < n - 1) out.push(hline(c, PX, y + rh - 1, W - 2 * PX));
   });
@@ -1118,7 +1126,7 @@ function London(c: Ctx, widgets: ResolvedWidget[], bands: Bands = {}) {
     const y = top + i * lh;
     const m = mode(e);
     const tag = m === "rer" ? `RER ${e.line?.code}` : m === "bus" ? `Bus ${e.line?.code}` : m === "tram" ? `${e.line?.code}` : `M${e.line?.code}`;
-    const right = ok(e) ? (e.minutes === 0 ? "À quai" : `${e.minutes} min`) : "--";
+    const right = ok(e) ? (e.minutes === 0 ? "À quai" : minWithUnit(e)) : "--";
     out.push(T(c, PX, y, `${tag}  ${destOf(e)}`, "B24", { w: SCREEN_W - 2 * PX - 170, mono: true }));
     out.push(T(c, SCREEN_W - PX, y, right, "B24", { w: 160, align: "right", mono: true }));
   });
@@ -1166,7 +1174,7 @@ function Gare(c: Ctx, widgets: ResolvedWidget[], g: GareView | undefined, bands:
 }
 
 // ------------------------------------------------------------------ l'écran entier (sans la batterie, dessinée par l'aperçu)
-export function TransportScreen({ widgets, banner, message, overlay, empty, board = "epure", londonLight = false, gare }: {
+export function TransportScreen({ widgets, banner, message, overlay, empty, board = "epure", londonLight = false, gare, uniform = false }: {
   widgets: ResolvedWidget[];
   banner?: Alert | null;
   message?: string | null;
@@ -1175,6 +1183,7 @@ export function TransportScreen({ widgets, banner, message, overlay, empty, boar
   board?: BoardStyle; // style choisi (écran par défaut seulement, pas « Sur mesure »)
   londonLight?: boolean; // style Londres sur fond blanc
   gare?: GareView; // style « Gare »
+  uniform?: boolean; // éditeur : 4 rangées égales (les gestes tombent pile sur les cases)
 }) {
   const { colors } = useTheme();
   const c: Ctx = { ink: colors.einkInk, paper: colors.einkBg };
@@ -1185,7 +1194,7 @@ export function TransportScreen({ widgets, banner, message, overlay, empty, boar
   if (board === "gare") return <View style={{ width: SCREEN_W, height: SCREEN_H }}>{Gare(c, widgets, gare, bands)}</View>;
   const strip = widgets.some((w) => w.y === 3 && w.h === 1);
   const other = widgets.some((w) => !(w.y === 3 && w.h === 1) && w.y + w.h > 3);
-  const footer = strip && !other;
+  const footer = strip && !other && !uniform;
   // 4.0 : la perturbation ET le message (le message au-dessus, sur son trait ; le bandeau noir dessous)
   const both = !!banner && !!message;
   const reserve = footer ? (both ? 48 : 0) : (banner || message ? BANNER_H : 0) + (both ? 44 : 0);

@@ -6,7 +6,7 @@ import { useQuery } from "@tanstack/react-query";
 import * as Linking from "expo-linking";
 import { useRouter } from "expo-router";
 import React, { useEffect, useMemo, useState } from "react";
-import { Pressable, ScrollView, Share, View } from "react-native";
+import { Pressable, ScrollView, Share, useWindowDimensions, View } from "react-native";
 import { Text, TextInput } from "@/src/components/TText";
 
 import {
@@ -35,7 +35,8 @@ import {
 import { CitySheet } from "@/src/components/CitySheet";
 import { slotOrder } from "@/src/components/EinkGrid";
 import { EinkPreview } from "@/src/components/EinkPreview";
-import { IconSheet, IconTile } from "@/src/components/IconGrid";
+import { IconSheet } from "@/src/components/IconGrid";
+import { LayoutThumb } from "@/src/components/LayoutThumb";
 import { Group, MenuRow, Row, SubPage, TINT, ToggleRow, useGrouped } from "@/src/components/IosList";
 import { OptionSheet } from "@/src/components/OptionSheet";
 import { MonthGrid, Sheet } from "@/src/components/Sheet";
@@ -65,7 +66,6 @@ function freeSpot(all: Widget[], id: string | null, w: number, h: number) {
 // Combien de transports une case peut montrer lisiblement (même règle que le serveur)
 const transitCap = (w: Widget) => (w.h >= 3 ? (w.w >= 3 ? 4 : 2) : w.h === 2 || w.w >= 3 ? 2 : 1);
 // Peu de choix d'abord (les plus sobres) ; « Tous » montre le reste
-const ESSENTIAL_PRESETS = ["minimal", "transport", "agenda", "calendrier", "douceur", "journee"];
 const newId = (t: string) => `${t}-${Math.random().toString(36).slice(2, 8)}`;
 
 // Taille d'une case, en mots : « Carrée · 2 × 2 »
@@ -131,7 +131,9 @@ export default function ScreenEditor() {
   const [addAt, setAddAt] = useState<{ x: number; y: number } | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const [importCode, setImportCode] = useState("");
-  const [allModels, setAllModels] = useState(false);
+  const [tab, setTab] = useState<"cases" | "modeles">("cases");
+  const { width: screenW } = useWindowDimensions();
+  const modelW = (Math.min(screenW, 520) - 32 - 12) / 2; // deux modèles par rangée
 
   const strip = (w: any): Widget => ({ id: w.id, type: w.type, x: w.x, y: w.y, w: w.w, h: w.h, settings: w.settings ?? {} });
   const own = layoutKey === "weekend" ? (profile?.widgets_weekend ?? profile?.widgets) : profile?.widgets;
@@ -211,9 +213,22 @@ export default function ScreenEditor() {
         const all = live.current.layout ?? [];
         const wd = all.find((w) => w.id === id);
         if (!wd) return;
+        x = Math.max(0, Math.min(GRID_COLS - wd.w, x));
+        y = Math.max(0, Math.min(GRID_ROWS - wd.h, y));
         const r = { x, y, w: wd.w, h: wd.h };
-        if (fits(all, id, r)) live.current.save(all.map((w) => (w.id === id ? { ...w, x, y } : w)));
-        else live.current.setMsg("Une autre case est déjà là");
+        if (fits(all, id, r)) return live.current.save(all.map((w) => (w.id === id ? { ...w, x, y } : w)));
+        // posée sur une autre case : les deux échangent leur place quand c'est possible (comme sur un téléphone)
+        const hit = all.filter((o) => o.id !== id && o.x < r.x + r.w && r.x < o.x + o.w && o.y < r.y + r.h && r.y < o.y + o.h);
+        if (hit.length === 1) {
+          const o = hit[0];
+          const others = all.filter((q) => q.id !== id && q.id !== o.id);
+          const oNew = { x: wd.x, y: wd.y, w: o.w, h: o.h };
+          const free = (a: typeof r, list: Widget[]) => a.x >= 0 && a.y >= 0 && a.x + a.w <= GRID_COLS && a.y + a.h <= GRID_ROWS && list.every((q) => !(q.x < a.x + a.w && a.x < q.x + q.w && q.y < a.y + a.h && a.y < q.y + q.h));
+          if (free(r, others) && free(oNew, [...others, { ...wd, ...r }])) {
+            return live.current.save(all.map((w) => (w.id === id ? { ...w, x, y } : w.id === o.id ? { ...w, x: oNew.x, y: oNew.y } : w)));
+          }
+        }
+        live.current.setMsg("Pas de place ici : réduisez ou déplacez d’abord l’autre case");
       },
       onRemove: (id: string) => {
         const wd = (live.current.layout ?? []).find((w) => w.id === id);
@@ -231,7 +246,7 @@ export default function ScreenEditor() {
         const wd = all.find((x) => x.id === id);
         if (!wd) return;
         if (fits(all, id, { x: wd.x, y: wd.y, w, h })) live.current.resize(wd, w, h);
-        else live.current.setMsg("Pas assez de place de ce côté");
+        else live.current.setMsg("Pas assez de place : déplacez d’abord la case qui gêne");
       },
     }),
     [],
@@ -250,12 +265,21 @@ export default function ScreenEditor() {
       ...dash.data,
       widgets: layout.map((w) => {
         const r = got.get(w.id);
-        return r && r.type === w.type ? { ...r, x: w.x, y: w.y, w: w.w, h: w.h, settings: w.settings } : { ...w, hidden: false, data: null, pending: true };
+        // une case masquée sur l'objet (Info trafic sans perturbation…) reste visible ici : sinon on croit la place
+        // libre, et déplacer ou agrandir une autre case échoue sans raison apparente (« Une autre case est déjà là »)
+        if (r && r.type === w.type) return { ...r, x: w.x, y: w.y, w: w.w, h: w.h, settings: w.settings, hidden: false, pending: !!r.hidden };
+        return { ...w, hidden: false, data: null, pending: true };
       }),
     } as DashboardView;
   }, [dash.data, layout]);
   // une feuille secondaire (station, météo…) se ferme : on revient aux réglages de la case
   const backToCase = () => setSheet(selW ? "case" : null);
+  // le message sous l'aperçu s'efface tout seul
+  useEffect(() => {
+    if (!msg) return;
+    const h = setTimeout(() => setMsg(null), 3500);
+    return () => clearTimeout(h);
+  }, [msg]);
 
   // Modèle complet : la disposition et son contenu
   const [presetOn, setPresetOn] = useState<string | null>(null);
@@ -507,29 +531,57 @@ export default function ScreenEditor() {
         </Group>
       ) : null}
 
-      <Text style={s.groupTitle}>{t("Modèles")}</Text>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, paddingHorizontal: 4 }}>
-        {SCREEN_PRESETS.filter((p) => allModels || ESSENTIAL_PRESETS.includes(p.id) || presetOn === p.id).map((p) => (
-          <IconTile key={p.id} testID={`preset-${p.id}`} icon={p.icon} label={t(p.label)} tint={p.tint} on={presetOn === p.id} onPress={() => applyPreset(p)} />
-        ))}
-        <IconTile testID="preset-more" icon={allModels ? "chevrons-left" : "ellipsis"} label={t(allModels ? "Moins" : "Tous")} tint={TINT.gray} on={false} onPress={() => setAllModels(!allModels)} />
-      </ScrollView>
-
-      <Group title="Cases" footer="Chaque case s’adapte à sa taille : le texte se raccourcit, les chiffres rapetissent, rien ne déborde.">
-        {ordered.map((w, i) => (
-          <Row
-            key={w.id}
-            testID={`slot-${i + 1}`}
-            icon={WIDGET_META[w.type].icon}
-            tint={WIDGET_META[w.type].tint}
-            label={WIDGET_META[w.type].label}
-            sub={caseSub(w)}
-            value={`${w.w} × ${w.h}`}
-            onPress={() => openCase(w.id)}
-          />
-        ))}
-        <Row testID="add-case" icon="plus" tint={TINT.blue} label="Ajouter une case" chevron={false} onPress={() => (setSel(null), setAddAt(null), setSheet("add"))} />
-      </Group>
+      <View style={{ height: 22 }} />
+      <Segmented
+        testID="editor-tab"
+        value={tab}
+        onChange={(v: "cases" | "modeles") => setTab(v)}
+        options={[
+          { value: "cases", label: t("Mes cases") },
+          { value: "modeles", label: t("Modèles") },
+        ]}
+      />
+      {tab === "modeles" ? (
+        <View style={s.models} testID="models">
+          {SCREEN_PRESETS.map((p) => {
+            const on = presetOn === p.id;
+            return (
+              <Pressable
+                key={p.id}
+                testID={`preset-${p.id}`}
+                onPress={() => {
+                  applyPreset(p);
+                  setTab("cases");
+                  setMsg(null);
+                }}
+                style={({ pressed }: { pressed: boolean }) => [s.model, { backgroundColor: g.card, opacity: pressed ? 0.7 : 1 }]}
+              >
+                <LayoutThumb widgets={p.widgets()} width={modelW - 20} on={on} />
+                <View style={s.modelLabelRow}>
+                  <Lucide name={p.icon as any} size={14} color={p.tint} />
+                  <Text style={s.modelLabel} numberOfLines={1}>{t(p.label)}</Text>
+                </View>
+              </Pressable>
+            );
+          })}
+        </View>
+      ) : (
+        <Group footer="Chaque case s’adapte à sa taille : le texte se raccourcit, les chiffres rapetissent, rien ne déborde.">
+          {ordered.map((w, i) => (
+            <Row
+              key={w.id}
+              testID={`slot-${i + 1}`}
+              icon={WIDGET_META[w.type].icon}
+              tint={WIDGET_META[w.type].tint}
+              label={WIDGET_META[w.type].label}
+              sub={caseSub(w)}
+              value={`${w.w} × ${w.h}`}
+              onPress={() => openCase(w.id)}
+            />
+          ))}
+          <Row testID="add-case" icon="plus" tint={TINT.blue} label="Ajouter une case" chevron={false} onPress={() => (setSel(null), setAddAt(null), setSheet("add"))} />
+        </Group>
+      )}
 
       <Group title="Partager">
         <Row icon="share" tint={TINT.blue} testID="share-layout" label="Envoyer cet écran" onPress={shareLayout} />
@@ -701,6 +753,10 @@ export default function ScreenEditor() {
 }
 
 const useStyles = makeStyles((c) => ({
+  models: { marginTop: 12, flexDirection: "row", flexWrap: "wrap", gap: 12 },
+  model: { borderRadius: 18, padding: 10, gap: 8, width: "48%" },
+  modelLabelRow: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 2 },
+  modelLabel: { flex: 1, fontFamily: fonts.medium, fontSize: 14, color: c.onSurface },
   hintRow: { flexDirection: "row", alignItems: "flex-start", gap: 8, paddingHorizontal: 4 },
   dragHint: { flex: 1, fontFamily: fonts.regular, fontSize: 13, lineHeight: 17, color: c.muted },
   groupTitle: { marginTop: 22, paddingHorizontal: 16, paddingBottom: 8, fontFamily: fonts.regular, fontSize: 13, color: c.muted, textTransform: "uppercase", letterSpacing: 0.3 },

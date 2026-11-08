@@ -46,7 +46,9 @@ export function AlarmsCard({
                   </Text>
                 </View>
                 <Text style={[s.sub, early ? { color: colors.warning } : null]} numberOfLines={1} testID={i === 0 ? "alarm-summary" : undefined}>
-                  {!a.enabled
+                  {a.held
+                    ? "En attente · l’objet suit le téléphone"
+                    : !a.enabled
                     ? "Désactivé"
                     : early
                       ? `Avancé de ${a.traffic_advance} min · ${early.reason}`

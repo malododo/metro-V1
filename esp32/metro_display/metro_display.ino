@@ -816,6 +816,12 @@ void refreshEntry(JsonObject e, time_t now) {
   e["minutes"] = minutes;
   e["time"] = String(buf);
   if (leave >= 0 && !e["leave"].isNull()) e["leave"] = leave;
+  // passage lointain (≥ 100 min) : l'écran montre l'heure, et « Partir à … » plutôt que « Partir dans 724 min »
+  if (minutes >= 100 && (e["use_walk"] | false)) {
+    localTm((time_t)(t[idx] - (long)(e["walk"] | 0) * 60L), gUtcOffset, &lt);
+    snprintf(buf, sizeof(buf), "%d:%02d", lt.tm_hour, lt.tm_min);
+    e["leave_at"] = String(buf);
+  } else e.remove("leave_at");
   int keep = e["following"].size();  // même nombre de passages suivants qu'envoyé par le serveur
   if (keep > 0) {
     JsonArray f = e["following"].to<JsonArray>();

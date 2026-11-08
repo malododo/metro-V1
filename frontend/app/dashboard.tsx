@@ -11,7 +11,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { captureRef } from "react-native-view-shot";
 
 import { hm } from "@/src/agenda";
-import { ALERT_COLORS, alertLabels, ALERT_LEVEL_LABEL, CLOCK_STYLES, DEFAULT_CLOCK_OPTIONS, DisplayMode, SCREEN_PRESETS, switchDevice, useMyDevices, weatherIcon } from "@/src/api";
+import { ALERT_COLORS, alertLabels, ALERT_LEVEL_LABEL, CLOCK_STYLES, removeDrawing, DEFAULT_CLOCK_OPTIONS, DisplayMode, SCREEN_PRESETS, switchDevice, useMyDevices, weatherIcon } from "@/src/api";
 import { ageAt, daysUntil, nextOccurrence, sortByNext } from "@/src/birthdays";
 import { EinkPreview } from "@/src/components/EinkPreview";
 import { PopMenu, TINT, useGrouped } from "@/src/components/IosList";
@@ -23,7 +23,9 @@ import { Sheet } from "@/src/components/Sheet";
 import { Tip } from "@/src/components/Tip";
 import { locale, t } from "@/src/i18n";
 import { PressableScale } from "@/src/components/ui";
+import { HomeTabs } from "@/src/components/HomeTabs";
 import { ScreenPager } from "@/src/components/ScreenPager";
+import { LineBadge } from "@/src/components/ui";
 import { loadNotifPrefs, replaceScheduled } from "@/src/notify";
 import { storage } from "@/src/utils/storage";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
@@ -98,6 +100,11 @@ export default function Dashboard() {
     storage.setItem("seen_alerts_v2", JSON.stringify(next));
   };
   const [alertsOpen, setAlertsOpen] = useState(false);
+  // page de l'accueil (Écran / Téléphone), retrouvée à la prochaine ouverture
+  const [homePage, setHomePage] = useState(0);
+  useEffect(() => {
+    storage.getItem("home_page", "0").then((x) => setHomePage(String(x) === "1" ? 1 : 0));
+  }, []);
   const wink = useMemo(() => dayWink(), []);
   const [phoneOffer, setPhoneOffer] = useState<{ at: number; label: string } | null>(null);
   useEffect(() => {
@@ -156,7 +163,7 @@ export default function Dashboard() {
   const toggles = profile?.toggles;
   const herePlace = place === "home" ? myPlaces[0]?.id ?? "home" : place === "work" ? myPlaces[1]?.id : place === "unknown" && hour >= 5 && hour < 10 ? myPlaces[0]?.id ?? "home" : null;
   const here = (v?.transit ?? [])
-    .filter((e) => e.state === "ok" && e.leave != null && e.minutes != null && (e.place_id ?? "home") === herePlace)
+    .filter((e) => e.state === "ok" && e.leave != null && e.minutes != null && !e.far && (e.place_id ?? "home") === herePlace)
     .sort((a, b) => (a.leave ?? 99) - (b.leave ?? 99))[0];
   const leaveIn = here?.leave ?? null;
   const showLeave = state === "ok" && !!v && !!toggles?.walking && !!here && leaveIn != null && leaveIn <= 10 && v.screen_on;
@@ -199,6 +206,12 @@ export default function Dashboard() {
     m.saveAlarms(m.alarms.map((a, i) => (i === 0 ? { ...a, enabled: !a.enabled } : a)));
   };
   const pausedLeft = v?.pause_minutes_left ?? null;
+  const drawingOn = v?.picture?.kind === "drawing";
+  const [toast, setToast] = useState<string | null>(null);
+  const flash = (x: string) => {
+    setToast(x);
+    setTimeout(() => setToast(null), 2600);
+  };
   // Fond noir : celui choisi, ou celui de la nuit (du coucher au lever du soleil) — le bouton montre ce que l'écran affiche
   const darkSet = m.mode === "clock" ? !!device?.clock_options?.dark : !!device?.transport_dark;
   const nightDark = !!v?.sun?.night && device?.auto_dark === "sun";
@@ -279,114 +292,40 @@ export default function Dashboard() {
       },
       onClose: () => (storage.setItem("phone_alarm_offer", "done"), setPhoneOffer(null)),
     });
-  const card = cards[0];
+  const card = cards.find((c) => c.key !== "away" && c.key !== "battery");
+  const screenCard = cards.find((c) => c.key === "away" || c.key === "battery");
+  // le bandeau que l'écran affiche vraiment (pas de bandeau pour le tableau, Londres et l'horloge grille)
+  const noBand = m.mode === "clock" ? m.clockStyle === "grid" : !m.custom && ["tableau", "londres"].includes(device?.transport_style ?? "");
+  const screenAlert = !noBand && state === "ok" ? v?.alert_banner ?? null : null;
 
-  return (
-    <View style={[s.screen, { backgroundColor: g.page, paddingTop: insets.top }]} testID="dashboard-screen">
-      <View style={s.header}>
-        <Pressable
-          testID="screen-title"
-          ref={titleRef}
-          collapsable={false}
-          onPress={() => titleRef.current?.measureInWindow((x: number, y: number, w: number, h: number) => setTitleMenu({ x, y, w: 264, h }))}
-          style={s.titleBtn}
-          hitSlop={6}
-        >
-          <Text style={s.title} numberOfLines={1}>
-            {screenName}
-          </Text>
-          <Lucide name="chevron-down" size={22} color={colors.muted} />
-        </Pressable>
-        <PressableScale testID="open-settings" onPress={openSettings} hitSlop={10} style={[s.gear, { backgroundColor: g.card }]}>
-          <Animated.View style={{ transform: [{ rotate: spin.interpolate({ inputRange: [0, 1], outputRange: ["0deg", "180deg"] }) }] }}>
-            <Lucide name="settings" size={21} color={colors.onSurface} />
-          </Animated.View>
-        </PressableScale>
-      </View>
-      {wink ? (
-        <Text style={[s.wink, { color: colors.brandPrimary }]} testID="day-wink" numberOfLines={2}>
-          {t(wink)}
-        </Text>
+  // ---------------------------------------------------------------- page « Écran » : ce que montre l'objet au mur
+  const screenPage = (
+    <>
+      {screenAlert ? (
+        <Appear key={`screen-alert-${screenAlert.title}`} delay={0}>
+          <Pressable onPress={() => setAlertsOpen(true)} style={[s.screenAlert, { backgroundColor: colors.einkInk }]} testID="screen-alert">
+            <Lucide name="triangle-alert" size={18} color={colors.einkBg} />
+            <View style={{ flex: 1, gap: 1 }}>
+              <Text style={[s.screenAlertCap, { color: colors.einkBg }]}>{t("Affiché sur l’écran")}</Text>
+              <Text style={[s.screenAlertText, { color: colors.einkBg }]} numberOfLines={2}>
+                {screenAlert.short || screenAlert.text}
+              </Text>
+            </View>
+            <Lucide name="chevron-right" size={18} color={colors.einkBg} />
+          </Pressable>
+        </Appear>
       ) : null}
-      <PopMenu
-        anchor={titleMenu}
-        testID="screens-menu"
-        value={device?.device_id}
-        options={[...screens.map((x) => ({ value: x.id, label: x.name, sub: `Code ${x.id}` })), { value: "__add", label: "Mes écrans…", sub: "Ajouter, renommer", icon: "monitor-smartphone" }]}
-        onClose={() => setTitleMenu(null)}
-        onSelect={(id) => {
-          setTitleMenu(null);
-          if (id === "__add") router.push("/reglages/objets?from=home");
-          else if (id !== device?.device_id) switchDevice(String(id));
-        }}
-      />
-
-      <ScrollView
-        contentContainerStyle={[s.content, { paddingBottom: insets.bottom + 32 }]}
-        showsVerticalScrollIndicator={false}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.muted} />}
-        testID="dashboard-scroll"
-      >
-        {newAlert ? (
-          <Appear key={`alert-${newAlert.id}`} delay={0}>
-            <Pressable onPress={() => setAlertsOpen(true)} style={[s.card, { backgroundColor: ALERT_COLORS[newAlert.level ?? (newAlert.kind === "travaux" ? 0 : 1)] }]} testID="moment-alert">
-              <Lucide name={((newAlert.level ?? 1) >= 3 ? "octagon-x" : newAlert.kind === "travaux" ? "construction" : "triangle-alert") as any} size={22} color="#FFFFFF" />
-              <View style={{ flex: 1, gap: 2 }}>
-                <Text style={s.cardTitle} numberOfLines={1}>
-                  {`${t(newAlert.kind === "travaux" ? "Travaux" : "Perturbation")}${alertLabels(newAlert) ? ` · ${alertLabels(newAlert)}` : ""}${newAlert.upcoming ? ` · ${t("à venir")}` : ""}`}
-                  {allAlerts.length > 1 ? <Text style={s.cardMore}>{`  +${allAlerts.length - 1}`}</Text> : null}
-                </Text>
-                <Text style={s.cardSub} numberOfLines={2}>
-                  {newAlert.short || newAlert.text}
-                </Text>
-              </View>
-              <Pressable testID="dismiss-traffic-alert-button" style={s.dismissBtn} onPress={() => dismissAlert(newAlert.id)} hitSlop={8}>
-                <Lucide name="x" size={20} color="#FFFFFF" />
-              </Pressable>
-            </Pressable>
-          </Appear>
-        ) : null}
-        {card ? (
-          <Appear key={card.key} delay={0}>
-            <Pressable
-              onPress={card.full ? () => setInfo(card) : card.onPress}
-              disabled={!card.onPress && !card.full}
-              style={[s.card, { backgroundColor: card.tint }]}
-              testID={`moment-${card.key}`}
-            >
-              <Lucide name={card.icon as any} size={21} color="#FFFFFF" />
-              <View style={{ flex: 1, gap: 2 }}>
-                <Text style={s.cardTitle} numberOfLines={1}>
-                  {card.title}
-                </Text>
-                <Text style={s.cardSub} numberOfLines={2}>
-                  {card.sub}
-                </Text>
-              </View>
-              {card.action ? (
-                <PressableScale testID={`moment-${card.key}-action`} onPress={card.action.done ? undefined : card.action.onPress} style={s.cardBtn} hitSlop={6}>
-                  <Lucide name={card.action.done ? "bell-ring" : (card.action.icon as any)} size={15} color={card.tint} />
-                  <Text style={[s.cardBtnText, { color: card.tint }]}>{card.action.done ?? card.action.label}</Text>
-                </PressableScale>
-              ) : null}
-              {card.onClose ? (
-                <Pressable testID="dismiss-traffic-alert-button" style={s.dismissBtn} onPress={card.onClose} hitSlop={8}>
-                  <Lucide name="x" size={20} color="#FFFFFF" />
-                </Pressable>
-              ) : null}
-            </Pressable>
-          </Appear>
-        ) : null}
-
-        <Tip
-          id="dashboard-roles"
-          icon="monitor-smartphone"
-          text="En haut, ce qu’affiche votre écran au mur, à l’identique. Transport et Horloge règlent l’écran ; la roue crantée règle l’appli (compte, apparence, alertes)."
-        />
-        <View style={s.sectionHead}>
-          <Lucide name="monitor" size={15} color={colors.muted} />
-          <Text style={s.sectionHeadText}>{t("Sur votre écran")}</Text>
-        </View>
+      {screenCard ? (
+        <Appear key={screenCard.key} delay={0}>
+          <Pressable onPress={screenCard.onPress} disabled={!screenCard.onPress} style={[s.card, { backgroundColor: screenCard.tint }]} testID={`moment-${screenCard.key}`}>
+            <Lucide name={screenCard.icon as any} size={21} color="#FFFFFF" />
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text style={s.cardTitle} numberOfLines={1}>{screenCard.title}</Text>
+              <Text style={s.cardSub} numberOfLines={2}>{screenCard.sub}</Text>
+            </View>
+          </Pressable>
+        </Appear>
+      ) : null}
         <Appear delay={60}>
           <ScreenPager
             mode={m.mode}
@@ -426,6 +365,16 @@ export default function Dashboard() {
           </View>
         ) : null}
 
+
+      {rec ? (
+        <View style={[s.status, { backgroundColor: g.card }]} testID={`dashboard-state-${state}`}>
+          {state === "network" ? <ActivityIndicator color={colors.muted} /> : <Lucide name={rec.icon as any} size={20} color={colors.muted} />}
+          <View style={{ flex: 1, gap: 1 }}>
+            <Text style={s.statusTitle}>{rec.title}</Text>
+            <Text style={s.statusDesc}>{state === "network" ? netDesc : rec.desc}</Text>
+          </View>
+        </View>
+      ) : null}
         <Appear delay={135}>
           <View style={s.tiles}>
             <ScreenTile
@@ -477,7 +426,23 @@ export default function Dashboard() {
 
         <Appear delay={160}>
           <View style={s.quick}>
-            <QuickButton testID="quick-message" icon="message-square" label={v?.message?.text ? "Message ✓" : "Message"} on={!!v?.message?.text} onPress={() => router.push("/reglages/message?from=home")} />
+            {/* allumé : un toucher retire le message (ou le dessin) de l'écran ; appui long : le modifier */}
+            <QuickButton
+              testID="quick-message"
+              icon={v?.message?.text ? "message-square-x" : "message-square"}
+              label={v?.message?.text ? "Retirer" : "Message"}
+              on={!!v?.message?.text && !v?.message?.daily}
+              onPress={v?.message?.text && !v?.message?.daily ? () => (m.clearMessage(), flash("Message retiré de l’écran")) : () => router.push("/reglages/message?from=home")}
+              onLongPress={() => router.push("/reglages/message?from=home")}
+            />
+            <QuickButton
+              testID="quick-drawing"
+              icon={drawingOn ? "eraser" : "pencil"}
+              label={drawingOn ? "Effacer" : "Dessin"}
+              on={drawingOn}
+              onPress={drawingOn ? () => (removeDrawing().then(() => m.refresh()).catch(() => undefined), flash("Dessin effacé de l’écran")) : () => router.push("/reglages/dessin?from=home")}
+              onLongPress={() => router.push("/reglages/dessin?from=home")}
+            />
             <QuickButton
               testID="quick-pause"
               icon={pausedLeft != null ? "play" : "pause"}
@@ -488,12 +453,67 @@ export default function Dashboard() {
             <QuickButton testID="quick-alarm" icon="alarm-clock" label={firstAlarm ? `Réveil ${firstAlarm.time}` : "Réveil"} on={alarmOn} onPress={toggleAlarm} onLongPress={() => router.push("/reglages/reveils?from=home")} />
             <QuickButton testID="quick-dark" icon="moon" label="Fond noir" on={dark} onPress={toggleDark} />
           </View>
+          {toast ? <Text style={[s.toast, { color: colors.brandPrimary }]}>{t(toast)}</Text> : null}
         </Appear>
 
-        <View style={[s.sectionHead, { marginTop: 22 }]}>
-          <Lucide name="smartphone" size={15} color={colors.muted} />
-          <Text style={s.sectionHeadText}>{t("Sur votre téléphone")}</Text>
-        </View>
+    </>
+  );
+
+  // ---------------------------------------------------------------- page « Téléphone » : ce que seul le téléphone fait
+  const phonePage = (
+    <>
+        {newAlert ? (
+          <Appear key={`alert-${newAlert.id}`} delay={0}>
+            <Pressable onPress={() => setAlertsOpen(true)} style={[s.card, { backgroundColor: ALERT_COLORS[newAlert.level ?? (newAlert.kind === "travaux" ? 0 : 1)] }]} testID="moment-alert">
+              <Lucide name={((newAlert.level ?? 1) >= 3 ? "octagon-x" : newAlert.kind === "travaux" ? "construction" : "triangle-alert") as any} size={22} color="#FFFFFF" />
+              <View style={{ flex: 1, gap: 2 }}>
+                <Text style={s.cardTitle} numberOfLines={1}>
+                  {`${t(newAlert.kind === "travaux" ? "Travaux" : "Perturbation")}${alertLabels(newAlert) ? ` · ${alertLabels(newAlert)}` : ""}${newAlert.upcoming ? ` · ${t("à venir")}` : ""}`}
+                  {allAlerts.length > 1 ? <Text style={s.cardMore}>{`  +${allAlerts.length - 1}`}</Text> : null}
+                </Text>
+                <Text style={s.cardSub} numberOfLines={2}>
+                  {newAlert.short || newAlert.text}
+                </Text>
+              </View>
+              <Pressable testID="dismiss-traffic-alert-button" style={s.dismissBtn} onPress={() => dismissAlert(newAlert.id)} hitSlop={8}>
+                <Lucide name="x" size={20} color="#FFFFFF" />
+              </Pressable>
+            </Pressable>
+          </Appear>
+        ) : null}
+        {card ? (
+          <Appear key={card.key} delay={0}>
+            <Pressable
+              onPress={card.full ? () => setInfo(card) : card.onPress}
+              disabled={!card.onPress && !card.full}
+              style={[s.card, { backgroundColor: card.tint }]}
+              testID={`moment-${card.key}`}
+            >
+              <Lucide name={card.icon as any} size={21} color="#FFFFFF" />
+              <View style={{ flex: 1, gap: 2 }}>
+                <Text style={s.cardTitle} numberOfLines={1}>
+                  {card.title}
+                </Text>
+                <Text style={s.cardSub} numberOfLines={2}>
+                  {card.sub}
+                </Text>
+              </View>
+              {card.action ? (
+                <PressableScale testID={`moment-${card.key}-action`} onPress={card.action.done ? undefined : card.action.onPress} style={s.cardBtn} hitSlop={6}>
+                  <Lucide name={card.action.done ? "bell-ring" : (card.action.icon as any)} size={15} color={card.tint} />
+                  <Text style={[s.cardBtnText, { color: card.tint }]}>{card.action.done ?? card.action.label}</Text>
+                </PressableScale>
+              ) : null}
+              {card.onClose ? (
+                <Pressable testID="dismiss-traffic-alert-button" style={s.dismissBtn} onPress={card.onClose} hitSlop={8}>
+                  <Lucide name="x" size={20} color="#FFFFFF" />
+                </Pressable>
+              ) : null}
+            </Pressable>
+          </Appear>
+        ) : null}
+
+      <PhoneLines v={v} onOpen={() => setAlertsOpen(true)} />
         <Appear delay={185}>
           {/* ce que seul le téléphone fait : un trajet, être prévenu, être alerté, des widgets */}
           <PressableScale testID="phone-journey" onPress={() => router.push("/itineraire" as any)} scaleTo={0.98} style={[s.journeyCard, { backgroundColor: colors.brandPrimary }]}>
@@ -568,7 +588,70 @@ export default function Dashboard() {
           </View>
         </Appear>
 
-      </ScrollView>
+    </>
+  );
+
+  return (
+    <View style={[s.screen, { backgroundColor: g.page, paddingTop: insets.top }]} testID="dashboard-screen">
+      <View style={s.header}>
+        <Pressable
+          testID="screen-title"
+          ref={titleRef}
+          collapsable={false}
+          onPress={() => titleRef.current?.measureInWindow((x: number, y: number, w: number, h: number) => setTitleMenu({ x, y, w: 264, h }))}
+          style={s.titleBtn}
+          hitSlop={6}
+        >
+          <Text style={s.title} numberOfLines={1}>
+            {screenName}
+          </Text>
+          <Lucide name="chevron-down" size={22} color={colors.muted} />
+        </Pressable>
+        <PressableScale testID="open-settings" onPress={openSettings} hitSlop={10} style={[s.gear, { backgroundColor: g.card }]}>
+          <Animated.View style={{ transform: [{ rotate: spin.interpolate({ inputRange: [0, 1], outputRange: ["0deg", "180deg"] }) }] }}>
+            <Lucide name="settings" size={21} color={colors.onSurface} />
+          </Animated.View>
+        </PressableScale>
+      </View>
+      {wink ? (
+        <Text style={[s.wink, { color: colors.brandPrimary }]} testID="day-wink" numberOfLines={2}>
+          {t(wink)}
+        </Text>
+      ) : null}
+      <PopMenu
+        anchor={titleMenu}
+        testID="screens-menu"
+        value={device?.device_id}
+        options={[...screens.map((x) => ({ value: x.id, label: x.name, sub: `Code ${x.id}` })), { value: "__add", label: "Mes écrans…", sub: "Ajouter, renommer", icon: "monitor-smartphone" }]}
+        onClose={() => setTitleMenu(null)}
+        onSelect={(id) => {
+          setTitleMenu(null);
+          if (id === "__add") router.push("/reglages/objets?from=home");
+          else if (id !== device?.device_id) switchDevice(String(id));
+        }}
+      />
+
+      <HomeTabs
+        tabs={[
+          { key: "ecran", label: t("Écran"), icon: "monitor" },
+          { key: "telephone", label: t("Téléphone"), icon: "smartphone" },
+        ]}
+        index={homePage}
+        onChange={(i) => {
+          setHomePage(i);
+          storage.setItem("home_page", String(i));
+        }}
+        render={(i) => (
+          <ScrollView
+            contentContainerStyle={[s.content, { paddingBottom: insets.bottom + 110 }]}
+            showsVerticalScrollIndicator={false}
+            refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.muted} />}
+            testID={i === 0 ? "dashboard-scroll" : "phone-scroll"}
+          >
+            {i === 0 ? screenPage : phonePage}
+          </ScrollView>
+        )}
+      />
       <Sheet visible={alertsOpen} title={t("Info trafic")} onClose={() => setAlertsOpen(false)} testID="alerts-sheet">
         <View style={{ gap: 18, paddingBottom: 8 }}>
           {allAlerts.map((a) => (
@@ -649,6 +732,53 @@ function inMinutes(t: number) {
 }
 
 // Entrée douce : chaque bloc arrive en fondu, légèrement de bas en haut, l'un après l'autre
+// « État de vos lignes » (page Téléphone) : chaque ligne suivie, son état en direct (normal, perturbée, travaux à venir) —
+// le détail complet que l'écran au mur, faute de place, ne peut pas donner.
+function PhoneLines({ v, onOpen }: { v: any; onOpen: () => void }) {
+  const s = useStyles();
+  const g = useGrouped();
+  const { colors } = useTheme();
+  const seen = new Set<string>();
+  const rows = ((v?.transit ?? []) as any[])
+    .filter((e) => e.line && !seen.has(e.line.code) && !!seen.add(e.line.code))
+    .slice(0, 6)
+    .map((e) => {
+      const al = ((v?.alerts ?? []) as any[]).filter((a) => a.line_codes?.includes(e.line.code)).sort((a, b) => (b.level ?? 1) - (a.level ?? 1));
+      const now = al.find((a) => !a.upcoming);
+      const soon = al.find((a) => a.upcoming);
+      const level = now ? (now.level ?? (now.kind === "travaux" ? 0 : 1)) : -1;
+      return {
+        e,
+        color: now ? ALERT_COLORS[level] : soon ? TINT.orange : TINT.green,
+        state: now ? `${t(now.kind === "travaux" ? "Travaux" : "Perturbée")} · ${now.short || now.text}` : soon ? `${t("Travaux à venir")} · ${soon.short || soon.text}` : t("Trafic normal"),
+      };
+    });
+  if (!rows.length) return null;
+  const bad = rows.filter((r) => r.color !== TINT.green).length;
+  return (
+    <Appear delay={40}>
+      <Pressable onPress={onOpen} style={({ pressed }: { pressed: boolean }) => [s.lines, { backgroundColor: g.card, opacity: pressed ? 0.85 : 1 }]} testID="phone-lines">
+        <View style={s.linesHead}>
+          <Lucide name="activity" size={17} color={bad ? TINT.orange : TINT.green} />
+          <Text style={s.linesTitle}>{t(bad ? "Vos lignes · à surveiller" : "Vos lignes · tout roule")}</Text>
+          <Text style={s.linesTime}>{v?.time ?? ""}</Text>
+        </View>
+        {rows.map((r) => (
+          <View key={r.e.line.code} style={s.lineRow}>
+            <LineBadge line={r.e.line} />
+            <View style={{ flex: 1, gap: 1 }}>
+              <Text style={s.lineName} numberOfLines={1}>{r.e.station}{r.e.direction ? ` → ${r.e.direction}` : ""}</Text>
+              <Text style={s.lineState} numberOfLines={1}>{r.state}</Text>
+            </View>
+            <View style={[s.stateDot, { backgroundColor: r.color }]} />
+          </View>
+        ))}
+        <View style={{ height: 6 }} />
+      </Pressable>
+    </Appear>
+  );
+}
+
 function Appear({ children, delay }: { children: React.ReactNode; delay: number }) {
   const a = useRef(new Animated.Value(0)).current;
   useEffect(() => {
@@ -768,8 +898,20 @@ const useStyles = makeStyles((c) => ({
   allTitle: { fontFamily: fonts.regular, fontSize: 16, color: c.onSurface },
   allSub: { fontFamily: fonts.regular, fontSize: 12, color: c.muted },
   quick: { flexDirection: "row", justifyContent: "space-between", paddingTop: 4 },
-  quickCell: { width: "24%", alignItems: "center", gap: 7 },
-  quickCircle: { width: 62, height: 62, borderRadius: 31, alignItems: "center", justifyContent: "center" },
+  quickCell: { width: "19.5%", alignItems: "center", gap: 7 },
+  quickCircle: { width: 56, height: 56, borderRadius: 28, alignItems: "center", justifyContent: "center" },
+  toast: { textAlign: "center", fontFamily: fonts.semibold, fontSize: 13.5, marginTop: 10 },
+  screenAlert: { borderRadius: 16, paddingHorizontal: 14, paddingVertical: 12, flexDirection: "row", alignItems: "center", gap: 12 },
+  screenAlertCap: { fontFamily: fonts.medium, fontSize: 11.5, opacity: 0.7, textTransform: "uppercase", letterSpacing: 0.5 },
+  screenAlertText: { fontFamily: fonts.semibold, fontSize: 14.5, lineHeight: 19 },
+  lines: { borderRadius: 18, overflow: "hidden" },
+  linesHead: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 16, paddingTop: 14, paddingBottom: 6 },
+  linesTitle: { flex: 1, fontFamily: fonts.semibold, fontSize: 16, color: c.onSurface },
+  linesTime: { fontFamily: fonts.regular, fontSize: 12.5, color: c.muted },
+  lineRow: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 10 },
+  lineName: { fontFamily: fonts.medium, fontSize: 15, color: c.onSurface },
+  lineState: { fontFamily: fonts.regular, fontSize: 13, color: c.muted },
+  stateDot: { width: 9, height: 9, borderRadius: 5 },
   quickLabel: { fontFamily: fonts.regular, fontSize: 12, color: c.muted },
   sectionTitle: { paddingHorizontal: 16, paddingBottom: 6, paddingTop: 4, fontFamily: fonts.regular, fontSize: 13, color: c.muted, textTransform: "uppercase", letterSpacing: 0.3 },
   list: { borderRadius: 12, overflow: "hidden" },
