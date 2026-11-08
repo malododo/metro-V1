@@ -481,6 +481,15 @@ class MessageItem(BaseModel):
     at: float = 0
 
 
+class GoogleLink(BaseModel):
+    """6.0 : Google Tasks relié (par le serveur : l'écran affiche une liste sans passer par le téléphone).
+    Le jeton reste ici, jamais renvoyé à l'appli."""
+    refresh_token: str = ""
+    email: str = ""
+    lists: List[dict] = Field(default_factory=list)  # [{id, title}]
+    at: float = 0
+
+
 class MailItem(BaseModel):
     """Un mail reçu sur le téléphone (notification) : seulement l'expéditeur et l'objet, jamais le contenu."""
     key: str = Field(min_length=1, max_length=120)
@@ -632,6 +641,7 @@ class Device(BaseDocument):
     messages_on: bool = False   # 6.0 : messages reliés (WhatsApp, SMS, Telegram, Signal…)
     messages_text: bool = True  # le texte du dernier message sur l'écran (sinon : qui, et combien)
     messages: List[MessageItem] = Field(default_factory=list, max_length=30)
+    google: Optional[GoogleLink] = None  # 6.0 : Google Tasks (case « À faire »)
     screen_corners: Literal["none", "soft", "round"] = "soft"  # coins arrondis dessinés sur l'écran
     refresh_minutes: Literal[1, 2, 5] = 1  # mode Transport : fréquence de mise à jour (batterie)
     paused_until: Optional[str] = None  # pause rapide : l'écran reste éteint jusqu'à cette date (réveil non concerné)
@@ -2434,8 +2444,9 @@ async def save_diff(dev: Device, before: dict) -> None:
 
 
 def device_public(d: Device) -> dict:
-    out = d.model_dump(exclude={"id", "battery_log", "pin_hash", "account_ids"})
+    out = d.model_dump(exclude={"id", "battery_log", "pin_hash", "account_ids", "google"})
     out["pin_set"] = bool(d.pin_hash)
+    out["google"] = {"linked": True, "email": d.google.email, "lists": d.google.lists} if d.google and d.google.refresh_token else {"linked": False}
     out["firmware_latest"] = firmware_latest()
     out["battery_estimate"] = battery_estimate(d.battery_log, datetime.now(PARIS))
     out["battery_history"] = battery_history(d.battery_log, datetime.now(PARIS))
@@ -3670,6 +3681,28 @@ async def _widget_data(w: Widget, p: Profile, view: dict, now: datetime, station
         return await air_view(src.lat, src.lon) if src else {"label": "Qualité de l'air", "g": "w", "empty": "Ajoutez votre adresse"}
     if w.type == "holiday":
         return await holiday_view(now.astimezone(ZoneInfo(p.timezone)).date(), str(s.get("zone") or "C"))
+    if w.type == "todo" and s.get("source") == "google":
+        title = str(s.get("title") or "À faire")[:24]
+        got = await google_tasks(view.get("_dev_google"), view.get("_dev_id"), str(s.get("list") or "@default"))
+        if got is None:
+            return {"label": title, "g": "t", "rows": [], "empty": "Reliez Google Tasks dans l'appli" if not view.get("_dev_google") else "Google Tasks injoignable pour le moment",
+                    "strip": f"{title} : Google Tasks à relier"}
+        local = now.astimezone(ZoneInfo(p.timezone)).date()
+
+        def due(d: Optional[str]) -> str:
+            if not d:
+                return ""
+            try:
+                dd = datetime.fromisoformat(d.replace("Z", "+00:00")).date()
+            except ValueError:
+                return ""
+            k = (dd - local).days
+            return "en retard" if k < 0 else "auj." if k == 0 else "demain" if k == 1 else DAYS_SHORT[dd.weekday()] if k < 7 else f"{dd.day}/{dd.month}"
+
+        rows = [{"l": screen_text(i["title"])[:40], "c": 0, **({"r": due(i.get("due"))} if due(i.get("due")) else {})} for i in got[:8]]
+        return {"label": title, "g": "t", "right": f"{len(got)} restante{'s' if len(got) > 1 else ''}" if got else "",
+                "rows": rows, "empty": "Tout est fait",
+                "strip": (f"{title} : " + ", ".join(r["l"] for r in rows[:4])) if rows else f"{title} : tout est fait"}
     if w.type == "todo":
         items = [i for i in (s.get("items") or []) if isinstance(i, dict) and str(i.get("t", "")).strip()][:8]
         left = [i for i in items if not i.get("done")]
@@ -3932,6 +3965,8 @@ async def build_view(dev: Device, profile_key: str, layout: Optional[str] = None
     view["_dev_mail"] = [m.model_dump() for m in dev.mail]
     view["_mail_on"] = dev.mail_on
     view["_dev_messages"] = [m.model_dump() for m in dev.messages]
+    view["_dev_google"] = dev.google.refresh_token if dev.google else None
+    view["_dev_id"] = dev.device_id
     view["_messages_on"] = dev.messages_on
     view["_messages_text"] = dev.messages_text
     view["widgets"] = []
@@ -3942,7 +3977,7 @@ async def build_view(dev: Device, profile_key: str, layout: Optional[str] = None
     view.pop("_dev_birthdays", None)
     view.pop("_dev_mail", None)
     view.pop("_mail_on", None)
-    for k in ("_dev_messages", "_messages_on", "_messages_text"):
+    for k in ("_dev_messages", "_messages_on", "_messages_text", "_dev_google", "_dev_id"):
         view.pop(k, None)
     tz = ZoneInfo(p.timezone)
     shown = tuple(w["type"] for w in view["widgets"] if not w["hidden"])
@@ -4011,7 +4046,7 @@ async def server_status(check: bool = False):
             "usage": {"passages": _prim_usage["passages"], "navitia": _prim_usage["navitia"]},
             "quota": PRIM_QUOTAS, "db": db_ok, "firmware": firmware_latest(),
             "weather": {k: v for k, v in _wx_last.items()},
-            "keys": {"sncf": bool(sncf_key()), "navitia": bool(navitia_key()), "mail": mail_ready()}}
+            "keys": {"sncf": bool(sncf_key()), "navitia": bool(navitia_key()), "mail": mail_ready(), "google": google_ready()}}
 
 
 @api_router.get("/cities")
@@ -4228,6 +4263,185 @@ async def mail_clear(device_id: str, request: Request = None, x_pin: Optional[st
     check_pin(dev, x_pin)
     await db.devices.update_one({"_id": ObjectId(dev.id)}, {"$set": {"mail": []}})
     return {"ok": True, "unread": 0}
+
+
+# ---------------------------------------------------------------- Google Tasks (6.0)
+# Le serveur relie le compte Google (OAuth « application Web ») : GOOGLE_CLIENT_ID et GOOGLE_CLIENT_SECRET dans Render,
+# adresse de retour autorisée : <PUBLIC_URL>/api/google/callback. L'appli ouvre la page de Google ; au retour, le serveur
+# garde le jeton (jamais envoyé à l'appli) et lit la liste choisie pour la case « À faire » (lecture seule).
+GOOGLE_SCOPE = "https://www.googleapis.com/auth/tasks.readonly openid email"
+GOOGLE_AUTH = "https://accounts.google.com/o/oauth2/v2/auth"
+GOOGLE_TOKEN = "https://oauth2.googleapis.com/token"
+GOOGLE_TASKS = "https://tasks.googleapis.com/tasks/v1"
+_google_states: dict = {}   # état OAuth -> (appareil, expiration)
+_google_access: dict = {}   # appareil -> (jeton d'accès, expiration)
+_google_cache: dict = {}    # (appareil, liste) -> (heure, tâches)
+
+
+def google_ready() -> bool:
+    return bool(os.environ.get("GOOGLE_CLIENT_ID") and os.environ.get("GOOGLE_CLIENT_SECRET"))
+
+
+def public_url(request: Optional[Request]) -> str:
+    env = os.environ.get("PUBLIC_URL", "").rstrip("/")
+    if env:
+        return env
+    if request is not None:
+        proto = request.headers.get("x-forwarded-proto") or request.url.scheme
+        return f"{proto}://{request.headers.get('host') or request.url.netloc}"
+    return "https://metro-api-tsrm.onrender.com"
+
+
+async def google_access_token(device_id: str, refresh: str) -> Optional[str]:
+    tok = _google_access.get(device_id)
+    if tok and tok[1] > time.time() + 60:
+        return tok[0]
+    try:
+        async with httpx.AsyncClient(timeout=10) as c:
+            r = await c.post(GOOGLE_TOKEN, data={"client_id": os.environ.get("GOOGLE_CLIENT_ID", ""), "client_secret": os.environ.get("GOOGLE_CLIENT_SECRET", ""),
+                                                 "refresh_token": refresh, "grant_type": "refresh_token"})
+        if r.status_code != 200:
+            logger.warning("Google : jeton refusé (%s)", r.status_code)
+            return None
+        j = r.json()
+        _google_access[device_id] = (j["access_token"], time.time() + int(j.get("expires_in", 3600)))
+        return j["access_token"]
+    except Exception as e:
+        logger.warning("Google : jeton injoignable (%s)", e)
+        return None
+
+
+async def google_get(device_id: str, refresh: str, path: str, params: Optional[dict] = None) -> Optional[dict]:
+    tok = await google_access_token(device_id, refresh)
+    if not tok:
+        return None
+    try:
+        async with httpx.AsyncClient(timeout=10) as c:
+            r = await c.get(f"{GOOGLE_TASKS}{path}", params=params or {}, headers={"Authorization": f"Bearer {tok}"})
+        return r.json() if r.status_code == 200 else None
+    except Exception:
+        return None
+
+
+async def google_tasks(refresh: Optional[str], device_id: Optional[str], list_id: str) -> Optional[List[dict]]:
+    """Les tâches à faire d'une liste Google (5 min de cache) ; None si non relié ou injoignable."""
+    if not refresh or not device_id:
+        return None
+    key = (device_id, list_id)
+    hit = _google_cache.get(key)
+    if hit and time.time() - hit[0] < 300:
+        return hit[1]
+    j = await google_get(device_id, refresh, f"/lists/{list_id}/tasks", {"showCompleted": "false", "showHidden": "false", "maxResults": "40"})
+    if j is None:
+        return hit[1] if hit else None
+    items = [{"title": t.get("title", "").strip(), "due": t.get("due")} for t in j.get("items", []) if t.get("title", "").strip() and not t.get("parent")]
+    # d'abord ce qui a une date (la plus proche), puis le reste dans l'ordre de la liste
+    items.sort(key=lambda t: (t["due"] is None, t["due"] or ""))
+    _google_cache[key] = (time.time(), items)
+    return items
+
+
+@api_router.post("/devices/{device_id}/google/link")
+async def google_link(device_id: str, request: Request = None, x_pin: Optional[str] = Header(default=None)):
+    """Ouvre le lien avec Google Tasks : l'adresse de la page de Google, à ouvrir dans le navigateur du téléphone."""
+    dev = await load_device(device_id, request)
+    check_pin(dev, x_pin)
+    if not google_ready():
+        raise HTTPException(503, "Google Tasks n'est pas configuré sur le serveur (GOOGLE_CLIENT_ID et GOOGLE_CLIENT_SECRET dans Render)")
+    state = secrets.token_urlsafe(24)
+    now = time.time()
+    for k in [k for k, v in _google_states.items() if v[1] < now]:
+        _google_states.pop(k, None)
+    _google_states[state] = (dev.device_id, now + 900)
+    from urllib.parse import urlencode
+    q = urlencode({"client_id": os.environ["GOOGLE_CLIENT_ID"], "redirect_uri": f"{public_url(request)}/api/google/callback", "response_type": "code",
+                   "scope": GOOGLE_SCOPE, "access_type": "offline", "prompt": "consent", "include_granted_scopes": "true", "state": state})
+    return {"url": f"{GOOGLE_AUTH}?{q}"}
+
+
+def google_page(title: str, text: str, ok: bool) -> Response:
+    back = "frontend://reglages/taches" + ("?linked=1" if ok else "")
+    html = f"""<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Quai d'heure</title><style>body{{font-family:-apple-system,system-ui,sans-serif;background:#F2F2F7;margin:0;display:flex;min-height:100vh;align-items:center;justify-content:center}}
+.c{{background:#fff;border-radius:22px;padding:32px 24px;max-width:340px;text-align:center;margin:16px}}h1{{font-size:24px;margin:12px 0 8px}}p{{color:#6b6b70;line-height:1.45}}
+a{{display:block;margin-top:22px;background:#0A84FF;color:#fff;text-decoration:none;font-weight:600;padding:14px;border-radius:26px}}</style></head>
+<body><div class="c"><div style="font-size:44px">{'✓' if ok else '!'}</div><h1>{title}</h1><p>{text}</p><a href="{back}">Revenir dans l'appli</a></div>
+<script>setTimeout(function(){{location.href="{back}"}},600)</script></body></html>"""
+    return Response(content=html, media_type="text/html; charset=utf-8")
+
+
+@api_router.get("/google/callback")
+async def google_callback(request: Request, code: str = "", state: str = "", error: str = ""):
+    """Retour de Google : on échange le code contre un jeton, on lit les listes, puis on renvoie vers l'appli."""
+    entry = _google_states.pop(state, None)
+    if error or not code or not entry or entry[1] < time.time():
+        return google_page("Pas relié", "Google n'a pas donné son accord, ou le lien a expiré. Recommencez depuis l'appli.", False)
+    device_id = entry[0]
+    try:
+        async with httpx.AsyncClient(timeout=12) as c:
+            r = await c.post(GOOGLE_TOKEN, data={"code": code, "client_id": os.environ.get("GOOGLE_CLIENT_ID", ""), "client_secret": os.environ.get("GOOGLE_CLIENT_SECRET", ""),
+                                                 "redirect_uri": f"{public_url(request)}/api/google/callback", "grant_type": "authorization_code"})
+        j = r.json()
+    except Exception:
+        return google_page("Pas relié", "Google ne répond pas. Réessayez dans un instant.", False)
+    refresh = j.get("refresh_token")
+    if r.status_code != 200 or not refresh:
+        return google_page("Pas relié", "Google a refusé le lien. Réessayez depuis l'appli.", False)
+    _google_access[device_id] = (j.get("access_token", ""), time.time() + int(j.get("expires_in", 3600)))
+    email = ""
+    try:  # l'adresse du compte, pour l'afficher (dans le jeton d'identité, sans autre appel)
+        payload = j.get("id_token", "").split(".")[1]
+        email = json.loads(base64.urlsafe_b64decode(payload + "=" * (-len(payload) % 4))).get("email", "")
+    except Exception:
+        pass
+    lists = await google_get(device_id, refresh, "/users/@me/lists", {"maxResults": "50"})
+    ls = [{"id": x["id"], "title": x.get("title", "")} for x in (lists or {}).get("items", [])]
+    dev = await load_device(device_id)
+    before = dev.model_dump()
+    dev.google = GoogleLink(refresh_token=refresh, email=email[:120], lists=ls[:50], at=time.time())
+    await save_diff(dev, before)
+    return google_page("Google Tasks est relié", "Choisissez la liste à afficher dans la case « À faire ».", True)
+
+
+@api_router.get("/devices/{device_id}/google")
+async def google_status(device_id: str, request: Request = None, x_pin: Optional[str] = Header(default=None)):
+    """État du lien, et les listes (relues à chaque fois : une liste créée depuis apparaît)."""
+    dev = await load_device(device_id, request)
+    check_pin(dev, x_pin)
+    if not dev.google or not dev.google.refresh_token:
+        return {"linked": False, "ready": google_ready()}
+    lists = await google_get(dev.device_id, dev.google.refresh_token, "/users/@me/lists", {"maxResults": "50"})
+    if lists is not None:
+        ls = [{"id": x["id"], "title": x.get("title", "")} for x in lists.get("items", [])]
+        if ls != dev.google.lists:
+            await db.devices.update_one({"_id": ObjectId(dev.id)}, {"$set": {"google.lists": ls}})
+            dev.google.lists = ls
+    return {"linked": True, "ready": google_ready(), "email": dev.google.email, "lists": dev.google.lists, "reachable": lists is not None}
+
+
+@api_router.get("/devices/{device_id}/google/tasks")
+async def google_tasks_list(device_id: str, list: str = "@default", request: Request = None, x_pin: Optional[str] = Header(default=None)):
+    dev = await load_device(device_id, request)
+    check_pin(dev, x_pin)
+    got = await google_tasks(dev.google.refresh_token if dev.google else None, dev.device_id, list)
+    return {"tasks": got or [], "ok": got is not None}
+
+
+@api_router.delete("/devices/{device_id}/google")
+async def google_unlink(device_id: str, request: Request = None, x_pin: Optional[str] = Header(default=None)):
+    dev = await load_device(device_id, request)
+    check_pin(dev, x_pin)
+    if dev.google and dev.google.refresh_token:
+        try:  # on rend aussi l'accès chez Google
+            async with httpx.AsyncClient(timeout=8) as c:
+                await c.post("https://oauth2.googleapis.com/revoke", params={"token": dev.google.refresh_token})
+        except Exception:
+            pass
+    _google_access.pop(dev.device_id, None)
+    for k in [k for k in _google_cache if k[0] == dev.device_id]:
+        _google_cache.pop(k, None)
+    await db.devices.update_one({"_id": ObjectId(dev.id)}, {"$set": {"google": None}})
+    return {"ok": True}
 
 
 class MessageIn(BaseModel):

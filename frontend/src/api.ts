@@ -479,6 +479,7 @@ export type Device = {
   messages_on?: boolean; // 6.0 : messages reliés (WhatsApp, SMS…)
   messages_text?: boolean; // le texte du dernier message sur l'écran
   messages?: MessageItem[];
+  google?: { linked: boolean; email?: string; lists?: { id: string; title: string }[] }; // 6.0 : Google Tasks relié
   screen_corners?: ScreenCorners;
   refresh_minutes?: RefreshMinutes;
   paused_until?: string | null;

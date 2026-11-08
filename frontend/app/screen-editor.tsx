@@ -36,6 +36,7 @@ import {
 } from "@/src/api";
 import { CitySheet } from "@/src/components/CitySheet";
 import { slotOrder } from "@/src/components/EinkGrid";
+import { useGoogle } from "@/src/googleTasks";
 import { Box, planLayout } from "@/src/gridLayout";
 import { EinkPreview } from "@/src/components/EinkPreview";
 import { IconSheet } from "@/src/components/IconGrid";
@@ -118,6 +119,7 @@ export default function ScreenEditor() {
   const { colors } = useTheme();
   const g = useGrouped();
   const { data: device } = useDevice();
+  const google = useGoogle();
   const profileKey = device?.active_profile ?? "home";
   const profile = device?.profiles[profileKey];
   const params = useLocalSearchParams<{ screen?: string }>();
@@ -499,7 +501,41 @@ export default function ScreenEditor() {
       case "todo": {
         const items: { t: string; done?: boolean }[] = w.settings.items ?? [];
         const save = (next: { t: string; done?: boolean }[]) => setSetting(w.id, { items: next.slice(0, 8) });
+        const fromGoogle = w.settings.source === "google";
+        const src = (
+          <View key="todo-src" style={s.inputRow}>
+            <Segmented
+              testID={`widget-todo-source-${w.id}`}
+              value={fromGoogle ? "google" : "app"}
+              onChange={(v) => setSetting(w.id, { source: v })}
+              options={[
+                { value: "app", label: t("Dans l’appli") },
+                { value: "google", label: "Google Tasks" },
+              ]}
+            />
+          </View>
+        );
+        if (fromGoogle) {
+          const lists = google.data?.lists ?? [];
+          if (!google.data?.linked)
+            return [src, <Row key="todo-g-link" icon="link" tint={TINT.orange} testID="widget-todo-google-link" label="Relier Google Tasks" sub="Puis choisissez la liste à afficher" onPress={() => (setSheet(null), router.push("/reglages/taches"))} />];
+          return [
+            src,
+            ...lists.map((l) => (
+              <Row
+                key={`todo-l-${l.id}`}
+                icon={w.settings.list === l.id ? "circle-check" : "circle"}
+                tint={w.settings.list === l.id ? TINT.orange : TINT.gray}
+                label={l.title || "Sans nom"}
+                chevron={false}
+                onPress={() => setSetting(w.id, { source: "google", list: l.id, title: (l.title || "À faire").slice(0, 24) })}
+              />
+            )),
+            <Row key="todo-g-hint" icon="info" tint={TINT.gray} label="Cochez vos tâches dans Google Tasks" sub="L’écran relit la liste toutes les cinq minutes" chevron={false} />,
+          ];
+        }
         return [
+          src,
           ...items.map((it, i) => (
             <Row
               key={`todo-${i}`}
