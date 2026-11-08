@@ -6,19 +6,19 @@ import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
 import Lucide from "@react-native-vector-icons/lucide";
 import React, { useState } from "react";
-import { View } from "react-native";
+import { useWindowDimensions, View } from "react-native";
 import { Text, TextInput } from "@/src/components/TText";
 
-import { api, BoardStyle, DashboardView, SCREEN_PRESETS, Widget } from "@/src/api";
-import { EinkGrid } from "@/src/components/EinkGrid";
+import { api, BoardStyle, SCREEN_PRESETS, Widget } from "@/src/api";
 import { iosAlert } from "@/src/components/Dialog";
 import { EinkPreview } from "@/src/components/EinkPreview";
 import { AfterTransition, Group, MenuOption, MenuRow, Row, SubPage, TINT, ToggleRow } from "@/src/components/IosList";
 import { Sheet } from "@/src/components/Sheet";
+import { StyleArt } from "@/src/components/StyleArt";
 import { stopRows } from "@/src/components/StopsCard";
 import { PressableScale, Segmented } from "@/src/components/ui";
 import { t } from "@/src/i18n";
-import { EinkInvert, fonts, makeStyles, useTheme } from "@/src/theme";
+import { fonts, makeStyles, useTheme } from "@/src/theme";
 import { useMetro } from "@/src/useMetro";
 
 type StyleKey = BoardStyle | "custom";
@@ -39,26 +39,22 @@ const BESIDE: MenuOption<Beside>[] = [
 const BESIDE_SHORT: Record<Beside, string> = { rien: "Rien", agenda: "Agenda", anniv: "Anniversaires", journee: "Les deux" };
 const BESIDE_PRESET: Record<Exclude<Beside, "rien">, string> = { agenda: "departs_agenda", anniv: "departs_anniv", journee: "journee" };
 
-// Une ligne de la liste des styles : l'écran en miniature (avec vos vraies lignes), son nom, ce qu'il montre
-function StyleRow({ k, label, sub, on, onPress, view }: { k: StyleKey; label: string; sub: string; on: boolean; onPress: () => void; view?: DashboardView }) {
+// Une carte de la galerie des styles : un dessin qui donne l'esprit du style, son nom, une ligne
+function StyleCard({ k, label, sub, on, onPress, w }: { k: StyleKey; label: string; sub: string; on: boolean; onPress: () => void; w: number }) {
   const s = useStyles();
-  const { colors } = useTheme();
-  const w = 116, h = Math.round((w * 480) / 800);
-  const dark = k === "londres" ? !view?.london_light : !!view?.transport_dark;
+  const { colors, scheme } = useTheme();
   return (
-    <PressableScale testID={`style-${k}`} onPress={onPress} scaleTo={0.98} style={s.styleRow}>
-      <View style={[s.thumb, { width: w, height: h, borderColor: on ? colors.brandPrimary : colors.border, borderWidth: on ? 2 : 1, backgroundColor: dark ? colors.einkInk : colors.einkBg }]}>
-        <View pointerEvents="none" style={{ position: "absolute", left: 0, top: 0 }}>
-          <EinkInvert value={dark && k !== "londres"}>
-            {view?.widgets ? <EinkGrid view={view} width={w} height={h} board={k === "custom" ? "epure" : k} numbered={k === "custom" && !view.widgets_custom} /> : null}
-          </EinkInvert>
-        </View>
+    <PressableScale testID={`style-${k}`} onPress={onPress} scaleTo={0.97} style={{ width: w }}>
+      <View style={[s.art, { borderColor: on ? colors.brandPrimary : "transparent" }]}>
+        <StyleArt k={k} width={w - 6} dark={scheme === "dark"} />
+        {on ? (
+          <View style={[s.artCheck, { backgroundColor: colors.brandPrimary }]}>
+            <Lucide name="check" size={13} color="#FFFFFF" />
+          </View>
+        ) : null}
       </View>
-      <View style={{ flex: 1, gap: 2 }}>
-        <Text style={[s.styleLabel, on && { color: colors.brandPrimary }]} numberOfLines={1}>{t(label)}</Text>
-        <Text style={s.styleRowSub} numberOfLines={2}>{t(sub)}</Text>
-      </View>
-      {on ? <Lucide name="check" size={20} color={colors.brandPrimary} /> : <Lucide name="chevron-right" size={18} color={colors.border} />}
+      <Text style={[s.artLabel, on && { color: colors.brandPrimary }]} numberOfLines={1}>{t(label)}</Text>
+      <Text style={s.artSub} numberOfLines={2}>{t(sub)}</Text>
     </PressableScale>
   );
 }
@@ -124,6 +120,8 @@ export default function TransportSettings() {
 
   const [gareSheet, setGareSheet] = useState(false);
   const [styleSheet, setStyleSheet] = useState(false);
+  const [gridW, setGridW] = useState(0);
+  const { width: winW } = useWindowDimensions();
   const [q, setQ] = useState("");
   const gares = useQuery({
     queryKey: ["gares", q.trim()],
@@ -202,15 +200,15 @@ export default function TransportSettings() {
       </Group>
 
       <Sheet visible={styleSheet} title="Style de l’écran" onClose={() => setStyleSheet(false)} testID="style-sheet">
-        <View style={{ gap: 4 }}>
+        <View style={s.artGrid} onLayout={(e) => setGridW(Math.floor(e.nativeEvent.layout.width))}>
           {STYLES.map((x) => (
-            <StyleRow
+            <StyleCard
               key={x.key}
+              w={Math.floor(((gridW || Math.min(winW, 520) - 40) - 12) / 2)}
               k={x.key}
               label={x.label}
               sub={x.sub}
               on={x.key === style}
-              view={m.v}
               onPress={() => {
                 setStyleSheet(false);
                 if (x.key === style && x.key !== "custom") return;
@@ -251,6 +249,11 @@ export default function TransportSettings() {
 const useStyles = makeStyles((c) => ({
   groupTitle: { marginTop: 22, paddingHorizontal: 16, paddingBottom: 8, fontFamily: fonts.regular, fontSize: 13, color: c.muted, textTransform: "uppercase", letterSpacing: 0.3 },
   thumb: { borderRadius: 8, overflow: "hidden" },
+  artGrid: { flexDirection: "row", flexWrap: "wrap", gap: 12, rowGap: 16, paddingBottom: 4 },
+  art: { borderRadius: 16, borderWidth: 3, overflow: "hidden" },
+  artCheck: { position: "absolute", right: 7, top: 7, width: 22, height: 22, borderRadius: 11, alignItems: "center", justifyContent: "center" },
+  artLabel: { fontFamily: fonts.semibold, fontSize: 15.5, color: c.onSurface, marginTop: 7 },
+  artSub: { fontFamily: fonts.regular, fontSize: 12.5, lineHeight: 16, color: c.muted, marginTop: 1 },
   styleRow: { flexDirection: "row", alignItems: "center", gap: 14, paddingVertical: 8, paddingHorizontal: 2 },
   styleLabel: { fontFamily: fonts.semibold, fontSize: 16.5, color: c.onSurface },
   styleRowSub: { fontFamily: fonts.regular, fontSize: 13.5, lineHeight: 18, color: c.muted },

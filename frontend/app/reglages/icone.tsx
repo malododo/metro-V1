@@ -1,6 +1,5 @@
 // Réglages › Icône : l'icône de l'appli sur l'écran d'accueil (6 dessins, 8 couleurs), vue comme sur le téléphone.
 import { Image } from "expo-image";
-import { LinearGradient } from "expo-linear-gradient";
 import { useSyncExternalStore } from "react";
 import { Pressable, View } from "react-native";
 import { Text } from "@/src/components/TText";
@@ -17,29 +16,30 @@ export default function IconSettings() {
   const gold = useGold();
   const icon = useSyncExternalStore(subscribeIcon, getIcon, getIcon);
   const { design, color } = iconParts(icon);
-  const wall = scheme === "dark" ? ["#1F2B47", "#2F2746", "#45302F"] : ["#A9C3F0", "#D3C2EE", "#F6D2C8"];
   const label = ICON_DESIGNS.find((d) => d.key === design);
 
   return (
     <SubPage title="Icône" testID="settings-icon">
-      {/* l'écran d'accueil du téléphone, avec l'icône choisie au milieu de ses voisines */}
-      <LinearGradient colors={wall as [string, string, string]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={s.wall}>
+      {/* l'icône en grand, posée sur le même fond gris que la galerie des widgets : sobre, comme le reste de l'appli */}
+      <View style={[s.stage, { backgroundColor: scheme === "dark" ? "#1C1C1E" : "#E9E9EE" }]} testID="icon-stage">
         <View style={s.homeRow}>
-          {[0, 1, 2, 3].map((i) =>
-            i === 1 ? (
+          {[0, 1, 2, 3, 4].map((i) =>
+            i === 2 ? (
               <View key={i} style={s.app}>
-                <Image source={iconImage(icon)} style={s.appIcon} contentFit="contain" />
-                <Text style={s.appName} numberOfLines={1}>Quai d’heure</Text>
+                <View style={s.appShadow}>
+                  <Image source={iconImage(icon)} style={s.appIcon} contentFit="contain" />
+                </View>
+                <Text style={[s.appName, { color: colors.onSurface }]} numberOfLines={1}>Quai d’heure</Text>
               </View>
             ) : (
-              <View key={i} style={s.app}>
-                <View style={[s.ghost, { backgroundColor: scheme === "dark" ? "rgba(255,255,255,0.14)" : "rgba(255,255,255,0.55)" }]} />
-                <View style={[s.ghostName, { backgroundColor: scheme === "dark" ? "rgba(255,255,255,0.18)" : "rgba(255,255,255,0.6)" }]} />
+              <View key={i} style={[s.side, { opacity: i === 0 || i === 4 ? 0.45 : 1 }]}>
+                <View style={[s.ghost, { backgroundColor: scheme === "dark" ? "rgba(255,255,255,0.10)" : "rgba(120,120,128,0.16)" }]} />
+                <View style={[s.ghostName, { backgroundColor: scheme === "dark" ? "rgba(255,255,255,0.10)" : "rgba(120,120,128,0.16)" }]} />
               </View>
             ),
           )}
         </View>
-      </LinearGradient>
+      </View>
       <Text style={s.caption}>{label ? `${t(label.label)} · ${t(ICON_COLORS[color]?.label ?? "")}` : ""}</Text>
       <Text style={s.captionSub}>{label ? t(label.sub) : ""}</Text>
 
@@ -87,13 +87,15 @@ export default function IconSettings() {
 }
 
 const useStyles = makeStyles((c) => ({
-  wall: { marginTop: 18, borderRadius: 26, paddingVertical: 26, paddingHorizontal: 12 },
-  homeRow: { flexDirection: "row", justifyContent: "space-around" },
-  app: { width: 72, alignItems: "center", gap: 7 },
-  appIcon: { width: 60, height: 60 },
-  appName: { fontFamily: fonts.medium, fontSize: 12, color: "#FFFFFF", textShadowColor: "rgba(0,0,0,0.35)", textShadowRadius: 3 },
-  ghost: { width: 60, height: 60, borderRadius: 16 },
-  ghostName: { width: 44, height: 8, borderRadius: 4, marginTop: 3 },
+  stage: { marginTop: 18, borderRadius: 26, paddingVertical: 30, paddingHorizontal: 8, overflow: "hidden" },
+  homeRow: { flexDirection: "row", justifyContent: "center", alignItems: "flex-start", gap: 14 },
+  app: { width: 96, alignItems: "center", gap: 9 },
+  appShadow: { borderRadius: 22, shadowColor: "#000", shadowOpacity: 0.22, shadowRadius: 16, shadowOffset: { width: 0, height: 8 }, elevation: 8 },
+  appIcon: { width: 88, height: 88 },
+  appName: { fontFamily: fonts.semibold, fontSize: 13.5 },
+  side: { alignItems: "center", gap: 8, marginTop: 14 },
+  ghost: { width: 56, height: 56, borderRadius: 15 },
+  ghostName: { width: 40, height: 7, borderRadius: 4, marginTop: 4 },
   caption: { marginTop: 12, textAlign: "center", fontFamily: fonts.semibold, fontSize: 17, color: c.onSurface },
   captionSub: { textAlign: "center", fontFamily: fonts.regular, fontSize: 14, color: c.muted, marginTop: 2 },
   icons: { flexDirection: "row", flexWrap: "wrap", paddingHorizontal: 8, paddingTop: 16, paddingBottom: 10, rowGap: 14 },
