@@ -1,4 +1,4 @@
-// Chercher n'importe quelle station, ligne ou ville : métro, RER, tram, bus — en Île-de-France, à Nancy, à Nice, en Suisse.
+// Chercher n'importe quelle station, ligne ou ville : métro, RER, tram, bus — Île-de-France, Nancy, Nice, Menton, Lyon, Marseille, Milan, Suisse.
 // Une station → ses lignes → la direction → elle s'ajoute à l'écran (avec le temps de marche depuis le lieu choisi).
 import Lucide from "@react-native-vector-icons/lucide";
 import { useQuery } from "@tanstack/react-query";
@@ -117,7 +117,7 @@ export default function Search() {
         {!deb ? (
           <View style={s.hint}>
             <Lucide name="map" size={34} color={colors.border} />
-            <Text style={s.hintText}>{t("Essayez « Abbesses », « 12 », « RER B », « T3a », « Nancy » ou « Lausanne ».")}</Text>
+            <Text style={s.hintText}>{t("Essayez « Abbesses », « RER B », « Washington Foch », « Bellecour », « Duomo » ou « Lyon ».")}</Text>
           </View>
         ) : null}
         {res.isFetching && !stations.length ? <ActivityIndicator color={colors.muted} style={{ marginTop: 30 }} /> : null}

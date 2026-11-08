@@ -94,7 +94,7 @@ export default function JourneyPage() {
     queryKey: ["journey", from?.id, to?.id, at?.getTime() ?? 0, when.mode, profile, avoid.join(",")],
     enabled: !!from && !!to && from.id !== to.id,
     queryFn: () => fetchJourney(from!.id, to!.id, from!.name, to!.name, { at, arrive: !later && when.mode === "arrive", profile, avoid }),
-    refetchInterval: when.mode === "now" && !later ? 60000 : false,
+    refetchInterval: (qq) => (qq.state.data?.loading ? 6000 : when.mode === "now" && !later ? 60000 : false),
   });
   useEffect(() => {
     if (!q.isSuccess || !from || !to) return;
@@ -204,7 +204,8 @@ export default function JourneyPage() {
       {from && to && from.id === to.id ? <Text style={s.lead} testID="journey-same">{t("Vous y êtes déjà ! Le trajet le plus rapide : ne pas bouger.")}</Text> : null}
       {q.isLoading ? <ActivityIndicator color={colors.muted} style={{ marginTop: 30 }} /> : null}
       {q.isError ? <Text style={s.lead}>{t("Itinéraire indisponible entre ces deux points (réseaux différents, ou serveur injoignable).")}</Text> : null}
-      {q.isSuccess && !js.length ? <Text style={s.lead}>{t(q.data?.direct_only ? "Aucun trajet direct à cette heure (ici, seuls les trajets sans correspondance sont calculés)." : "Aucun trajet trouvé à cette heure.")}</Text> : null}
+      {q.data?.loading ? <Text style={s.lead}>{t("Lecture des horaires de ce réseau, une petite minute…")}</Text> : null}
+      {q.isSuccess && !js.length && !q.data?.loading ? <Text style={s.lead}>{t(q.data?.direct_only ? "Aucun trajet direct à cette heure (ici, seuls les trajets sans correspondance sont calculés)." : "Aucun trajet trouvé à cette heure.")}</Text> : null}
 
       {js.map((j, i) => (
         <JourneyCard

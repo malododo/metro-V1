@@ -137,10 +137,10 @@ class Screens(unittest.TestCase):
 
     def test_long_press_cycles_clock_styles(self):
         seen, st = [], "digital"
-        for _ in range(9):
+        for _ in range(12):
             st = t.next_clock_style(st)
             seen.append(st)
-        self.assertEqual(seen, ["classic", "flip", "analog", "station", "words", "grid", "calendar", "alarm", "digital"])
+        self.assertEqual(seen, ["classic", "stack", "dots", "flip", "analog", "station", "sun", "words", "grid", "calendar", "alarm", "digital"])
         self.assertEqual(t.next_clock_style("???"), "digital")
 
     def test_shown_count(self):
@@ -234,6 +234,19 @@ class Schedule(unittest.TestCase):
         allday = {"start": "00:00", "end": "23:59", "days": list(range(7))}
         self.assertEqual(t.scheduled_screen(allday, datetime(2026, 11, 2, 23, 30, tzinfo=PARIS)),
                          ("transport", datetime(2026, 11, 2, 23, 59, tzinfo=PARIS)))
+
+    def test_schedule_three_screens(self):
+        # 5.0 : Transports 7–9 h en semaine, Maison 18–22 h tous les jours, l'horloge le reste du temps
+        sch = {**self.sched, "screen": "transport", "other": "clock",
+               "slots": [{"start": "18:00", "end": "22:00", "days": list(range(7)), "screen": "home"}]}
+        self.assertEqual(t.scheduled_screen(sch, datetime(2026, 11, 2, 8, 0, tzinfo=PARIS)),
+                         ("transport", datetime(2026, 11, 2, 9, 0, tzinfo=PARIS)))
+        self.assertEqual(t.scheduled_screen(sch, datetime(2026, 11, 2, 12, 0, tzinfo=PARIS)),
+                         ("clock", datetime(2026, 11, 2, 18, 0, tzinfo=PARIS)))
+        self.assertEqual(t.scheduled_screen(sch, datetime(2026, 11, 7, 19, 0, tzinfo=PARIS)),  # samedi soir
+                         ("home", datetime(2026, 11, 7, 22, 0, tzinfo=PARIS)))
+        # en dehors des plages : la Maison au lieu de l'horloge
+        self.assertEqual(t.scheduled_screen({**self.sched, "other": "home"}, datetime(2026, 11, 2, 12, 0, tzinfo=PARIS))[0], "home")
 
 
 class BatteryEstimate(unittest.TestCase):

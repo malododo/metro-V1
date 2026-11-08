@@ -1228,7 +1228,7 @@ const isoLocal = (d: Date) => {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
 };
 export const fetchJourney = (fromId: string, toId: string, fromName = "", toName = "", o: JourneyOpts = {}) =>
-  api<{ journeys: Journey[]; demo: boolean; source: string; direct_only?: boolean }>(
+  api<{ journeys: Journey[]; demo: boolean; source: string; direct_only?: boolean; loading?: boolean }>(
     `/journey?from_id=${encodeURIComponent(fromId)}&to_id=${encodeURIComponent(toId)}&from_name=${encodeURIComponent(fromName)}&to_name=${encodeURIComponent(toName)}` +
       (o.at ? `&at=${encodeURIComponent(isoLocal(o.at))}` : "") +
       (o.arrive ? "&arrive=true" : "") +

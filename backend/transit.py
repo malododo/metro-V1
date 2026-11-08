@@ -147,7 +147,9 @@ def clean_order(order: Any, valid_ids: set[str]) -> list[str]:
 # ------------------------------------------------------------------ deux modes : Transport et Horloge
 # Horloges : même ordre que logic.h (appui long sur le bouton de l'objet).
 # « flip » : palettes façon tableau d'aéroport ; « station » : horloge de gare (aiguilles en bâton).
-CLOCK_STYLES = ("digital", "classic", "flip", "analog", "station", "words", "grid", "calendar", "alarm")
+CLOCK_STYLES = ("digital", "classic", "stack", "dots", "flip", "analog", "station", "sun", "words", "grid", "calendar", "alarm")
+# cadrans arrivés avec la 5.0 (programme n°18) : « stack » empilé, « dots » points lumineux, « sun » course du soleil
+NEW_CLOCK_STYLES = ("stack", "dots", "sun")
 
 
 def next_screen(mode: str, style: str) -> tuple[str, str]:
@@ -251,18 +253,30 @@ def in_window(now_local: datetime, start: str, end: str, days: list[int]) -> boo
 
 
 def scheduled_screen(sched: dict, now_local: datetime) -> tuple[str, Optional[datetime]]:
-    """Écran prévu par le planning (« transport » dans la plage, « clock » sinon) et la date du prochain changement."""
-    on = in_window(now_local, sched["start"], sched["end"], sched["days"])
-    # Les seuls moments où l'écran peut changer : l'heure de début ou de fin, chaque jour. On teste les 8 prochains jours.
+    """Écran prévu par le programme et la date du prochain changement. La plage principale (start, end, days → screen,
+    « transport » par défaut), puis jusqu'à deux plages de plus (slots) ; « other » (l'horloge par défaut) en dehors."""
+    slots = [{"start": sched["start"], "end": sched["end"], "days": sched["days"], "screen": sched.get("screen") or "transport"},
+             *(sched.get("slots") or [])]
+    other = sched.get("other") or "clock"
+
+    def screen_at(t: datetime) -> str:
+        for sl in slots:
+            if in_window(t, sl["start"], sl["end"], sl["days"]):
+                return sl["screen"]
+        return other
+
+    cur = screen_at(now_local)
+    # Les seuls moments où l'écran peut changer : les heures de début ou de fin, chaque jour. On teste les 8 prochains jours.
     base = now_local.replace(hour=0, minute=0, second=0, microsecond=0)
-    cands = []
+    cands = set()
     for d in range(9):
         day = base + timedelta(days=d)
-        for hm in (sched["start"], sched["end"]):
-            h, m = parse_hhmm(hm)
-            cands.append(day.replace(hour=h, minute=m))
-    nxt = next((c for c in sorted(cands) if c > now_local and in_window(c, sched["start"], sched["end"], sched["days"]) != on), None)
-    return ("transport" if on else "clock"), nxt
+        for sl in slots:
+            for hm in (sl["start"], sl["end"]):
+                h, m = parse_hhmm(hm)
+                cands.add(day.replace(hour=h, minute=m))
+    nxt = next((c for c in sorted(cands) if c > now_local and screen_at(c) != cur), None)
+    return cur, nxt
 
 
 # ------------------------------------------------------------------ autonomie de la batterie
