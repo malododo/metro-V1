@@ -86,10 +86,20 @@ jobs:
           npx expo prebuild --platform android --no-install
           node scripts/shrink-android.js
           cd android && ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a -Pandroid.enableMinifyInReleaseBuilds=true -Pandroid.enableProguardInReleaseBuilds=true -Pandroid.enableShrinkResourcesInReleaseBuilds=true
+      # Si l'élagage R8 bloque la compilation : même appli, sans élagage (un APK plus gros, mais un APK)
+      - name: Compiler sans élagage (seulement si l'étape précédente a échoué)
+        id: build2
+        if: steps.build.outcome == 'failure'
+        continue-on-error: true
+        working-directory: frontend
+        env:
+          NODE_ENV: production
+        run: |
+          cd android && ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a
       # Plan B : si le widget Android ou le module d'icône ne compilent pas avec cette version de React Native,
       # on compile l'appli sans eux (tout le reste est identique).
-      - name: Compiler sans le widget ni le choix d'icône (seulement si l'étape précédente a échoué)
-        if: steps.build.outcome == 'failure'
+      - name: Compiler sans le widget ni le choix d'icône (seulement si les étapes précédentes ont échoué)
+        if: steps.build.outcome == 'failure' && steps.build2.outcome == 'failure'
         working-directory: frontend
         env:
           NODE_ENV: production
@@ -98,8 +108,7 @@ jobs:
           yarn install
           rm -rf android
           npx expo prebuild --platform android --no-install
-          node scripts/shrink-android.js
-          cd android && ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a -Pandroid.enableMinifyInReleaseBuilds=true -Pandroid.enableProguardInReleaseBuilds=true -Pandroid.enableShrinkResourcesInReleaseBuilds=true
+          cd android && ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a
           echo "NO_WIDGET=1" >> "$GITHUB_ENV"
       - name: Renommer
         run: |

@@ -68,7 +68,7 @@ export default function PlanningSettings() {
     <SubPage title="Programme des écrans" testID="settings-planning">
       <Text style={s.lead}>{t("L’objet change d’écran tout seul selon l’heure. Le bouton reste libre : après un appui, le programme reprend au changement suivant.")}</Text>
       <Group>
-        <ToggleRow icon="calendar-clock" tint={TINT.purple} label="Programme" value={sc.enabled} onChange={(v) => m.setSchedule({ ...sc, enabled: v })} testID="schedule-toggle" />
+        <ToggleRow icon="calendar-clock" tint={TINT.purple} label="Changer d’écran tout seul" value={sc.enabled} onChange={(v) => m.setSchedule({ ...sc, enabled: v })} testID="schedule-toggle" />
       </Group>
 
       {sc.enabled ? (

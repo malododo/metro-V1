@@ -171,7 +171,7 @@ def test_alarm_defaults_and_roundtrip(s):
     d = s.post(f"{API}/devices/{did}").json()
     assert d["display_mode"] == "transport"
     assert d["alarm"] == {"id": "a1", "label": "", "enabled": False, "time": "07:00", "days": [0, 1, 2, 3, 4],
-                          "snooze_minutes": 9, "gentle": True, "traffic_advance": 0}
+                          "snooze_minutes": 9, "gentle": True, "traffic_advance": 0, "held": False}
     alarm = {"enabled": True, "time": "06:45", "days": [4, 0, 0, 2], "snooze_minutes": 5}
     r = s.put(f"{API}/devices/{did}", json={"alarm": alarm})
     assert r.status_code == 200, r.text
