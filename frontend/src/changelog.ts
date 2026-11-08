@@ -19,7 +19,7 @@ export const CHANGELOG: Release[] = [
       "Temps de marche mesuré depuis votre lieu : une station lointaine ne compte plus « 4 min à pied ».",
       "Styles de l’écran dessinés, feuilles qu’on ferme d’un glissement, clavier qui ne cache plus ce qu’on écrit, galeries qui avancent d’une carte à la fois.",
       "Réglages : une recherche (« réveil », « WhatsApp »…), votre pas dans le compte, une icône sur fond sobre.",
-      "Quatre nouvelles langues : espagnol, portugais, russe et hindi.",
+      "Deux nouvelles langues : espagnol et portugais (Brésil).",
     ],
   },
   {

@@ -1112,6 +1112,8 @@ void drawListW(JsonObject d, Fmt f, int x, int y, int w, int h) {
   const uint8_t* fr = narrow || !tall ? F_R14 : F_R18;
   for (JsonObject r : rows) {
     if (b > y + h) break;
+    // 6.0 : un mail ou un message tient sur deux lignes (nom, puis texte) ; s'il n'en reste qu'une, on s'arrête là
+    if (tall && String((const char*)(r["s"] | "")).length() && b + 24 > y + h) break;
     int lx = x;
     if (!r["c"].isNull()) { checkBox(x, b, (int)r["c"] == 1); lx += 26; }
     String rt = r["r"] | "";

@@ -857,12 +857,15 @@ def walk_minutes(distance_m: float, pace: str = "normal") -> int:
 WALK_MAX_M = 2500
 
 
-def walk_from(origin, station, pace: str, manual: int = 0) -> tuple[int, bool]:
+def walk_from(origin, station, pace: str, manual: int = 0, known: int = 0) -> tuple[int, bool]:
     """Minutes de marche d'un lieu jusqu'à un arrêt, mesurées ici : la distance envoyée par le téléphone peut venir
     d'une recherche faite ailleurs (une station choisie à l'autre bout de la France comptait 4 min de marche).
-    Renvoie (minutes, à pied ?) ; (0, False) quand l'arrêt est trop loin du lieu pour y aller à pied."""
+    Renvoie (minutes, à pied ?) ; (0, False) quand l'arrêt est trop loin du lieu pour y aller à pied.
+    origin None (aucun vrai lieu connu) : on garde le temps déjà connu (known), sinon la distance de l'arrêt."""
     if manual and manual > 0:
         return manual, True
+    if origin is None and known and known > 0:
+        return known, True
     if origin is not None and station is not None and station.lat is not None and origin.lat is not None:
         d = haversine_m(origin.lat, origin.lon, station.lat, station.lon)
     else:
@@ -3851,11 +3854,17 @@ async def build_view(dev: Device, profile_key: str, layout: Optional[str] = None
 
     def origin_of(pid: Optional[str]):
         pl = places_by_id.get(pid or "")
-        return pl.address if pl else p.address
+        if pl:
+            return pl.address
+        # sans lieu, l'adresse peut n'être que la station principale recopiée : ce n'est pas d'où l'on part
+        a = p.address
+        if a is None or (p.station is not None and p.station.lat is not None and abs(a.lat - p.station.lat) < 1e-6 and abs(a.lon - p.station.lon) < 1e-6):
+            return None
+        return a
 
     if view["configured"]:
         # temps de marche du trajet principal : réglé à la main (ajusté), sinon mesuré depuis son lieu
-        mw, main_on_foot = walk_from(origin_of(p.place_id), p.station, p.pace, (p.walk_auto + p.walk_adjust) if p.walk_adjust else 0)
+        mw, main_on_foot = walk_from(origin_of(p.place_id), p.station, p.pace, (p.walk_auto + p.walk_adjust) if p.walk_adjust else 0, p.walk_auto)
         walk_total = max(1, mw) + p.margin
         view["walk"] = {"minutes": max(1, mw), "margin": p.margin, "pace": p.pace, "total": walk_total, "on_foot": main_on_foot}
     if not view["configured"]:
@@ -3895,7 +3904,7 @@ async def build_view(dev: Device, profile_key: str, layout: Optional[str] = None
 
     async def extra_entry(x: ExtraStop) -> dict:
         """Arrêt supplémentaire (RER, bus, autre métro), avec son propre temps de marche."""
-        xw, on_foot = walk_from(origin_of(x.place_id), x.station, p.pace, x.walk_minutes)
+        xw, on_foot = walk_from(origin_of(x.place_id), x.station, p.pace, x.walk_minutes, walk_for_stop(x.station.distance_m, PACE_KMH[p.pace], 0))
         wt = xw + p.margin
         xdeps, xdemo = await fetch_stop_departures(x.station, x.line, x.direction, x.both_directions, now, x.direction_group)
         xs = summarize_departures(xdeps, now, wt, use_walk and on_foot, 4)

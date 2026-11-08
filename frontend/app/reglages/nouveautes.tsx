@@ -17,7 +17,7 @@ const NEWS: { icon: string; tint: string; title: string; text: string; go?: stri
   { icon: "leaf", tint: TINT.teal, title: "Itinéraire serein", text: "Ce que coûte un départ raté, les correspondances trop justes, et un réveil calculé pour votre trajet.", go: "/itineraire" },
   { icon: "calendar-clock", tint: TINT.purple, title: "Un cadran pour les horaires", text: "Le programme des écrans se règle d’un doigt, sur 24 heures.", go: "/reglages/planning" },
   { icon: "layout-grid", tint: TINT.indigo, title: "L’écran Maison en cadres", text: "Chaque case dans son cadre, pour tout lire d’un coup d’œil.", go: "/screen-editor?screen=home" },
-  { icon: "languages", tint: TINT.pink, title: "Quatre nouvelles langues", text: "Español, Português, Русский et हिन्दी." },
+  { icon: "languages", tint: TINT.pink, title: "Deux nouvelles langues", text: "Español et Português." },
 ];
 
 export default function WhatsNew() {
