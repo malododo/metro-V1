@@ -121,7 +121,7 @@ export default function Photo() {
                     </View>
                     <View style={{ flex: 1, gap: 1 }}>
                       <Text style={[s.optLabel, on && { fontFamily: fonts.semibold }]}>{t(w.label)}</Text>
-                      <Text style={s.optSub}>{w.value === "range" && on ? `${t("Chaque jour, de")} ${device?.photo_start ?? "20:00"} ${t("à")} ${device?.photo_end ?? "23:00"}` : t(w.sub)}</Text>
+                      <Text style={s.optSub}>{w.value === "range" && on ? `Chaque jour, de ${device?.photo_start ?? "20:00"} à ${device?.photo_end ?? "23:00"}` : t(w.sub)}</Text>
                     </View>
                     {on ? <Lucide name="check" size={20} color={colors.brandPrimary} /> : null}
                   </Pressable>
