@@ -194,6 +194,7 @@ class Alarm(BaseModel):
     gentle: bool = True  # réveil progressif : les bips commencent doux et rapprochés, puis s'intensifient
     traffic_advance: int = Field(default=0, ge=0, le=60)  # minutes d'avance si le trafic est perturbé (0 = non)
     held: bool = False  # 5.0 : mis en attente pendant que l'objet suit le réveil du téléphone (rallumé ensuite)
+    once: Optional[str] = Field(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$")  # 6.0 : une seule fois, ce jour-là (réveil d'un trajet)
 
     @field_validator("days")
     @classmethod
@@ -3563,8 +3564,12 @@ def alarm_view(a: Alarm, now: datetime, tz: str, reason: Optional[str] = None) -
     nxt = next_alarm(a.model_dump(), local)
     adj = traffic_adjusted(nxt, a.traffic_advance, reason, local) if nxt else None
     ring = datetime.fromisoformat(adj["ring"]) if adj else nxt
-    return {**a.model_dump(), "next": nxt.isoformat() if nxt else None, "adjusted": adj,
-            "next_in_minutes": int((ring - local).total_seconds() // 60) if ring else None}
+    out = {**a.model_dump(), "next": nxt.isoformat() if nxt else None, "adjusted": adj,
+           "next_in_minutes": int((ring - local).total_seconds() // 60) if ring else None}
+    if a.once:  # l'objet ne connaît que les jours de la semaine : ce jour-là seulement, et coupé une fois passé
+        out["days"] = [nxt.weekday()] if nxt else []
+        out["enabled"] = bool(a.enabled and nxt and (nxt - local).total_seconds() < 6 * 86400)
+    return out
 
 
 def alarms_view(dev: Device, now: datetime, tz: str, reason: Optional[str] = None) -> tuple[list, dict]:

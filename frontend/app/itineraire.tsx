@@ -13,13 +13,14 @@ import { ActivityIndicator, Modal, Pressable, ScrollView, Share, View } from "re
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { fetchJourney, Journey, JourneyLeg, JourneyProfile, searchAddress, searchStations, SearchStation, TransitMode, useDevice } from "@/src/api";
-import { SubPage, useGrouped } from "@/src/components/IosList";
+import { SubPage, ToggleRow, useGrouped } from "@/src/components/IosList";
 import { Sheet } from "@/src/components/Sheet";
 import { Text, TextInput } from "@/src/components/TText";
 import { LineBadge, PressableScale, Segmented } from "@/src/components/ui";
 import { Wheel, WheelGroup } from "@/src/components/Wheel";
 import { locale, t } from "@/src/i18n";
 import { askNotifications, replaceScheduled } from "@/src/notify";
+import { Calm, CALM_LABEL, calmLine, calmOf, wakeFor } from "@/src/calm";
 import { PLACE_TINT } from "@/src/places";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
 import { useMetro } from "@/src/useMetro";
@@ -51,7 +52,7 @@ const sameDay = (a: Date, b: Date) => a.toDateString() === b.toDateString();
 const coordEnd = (name: string, lat: number, lon: number, extra: Partial<End> = {}): End => ({ id: `${lon.toFixed(5)};${lat.toFixed(5)}`, name, ...extra });
 
 export default function JourneyPage() {
-  const params = useLocalSearchParams<{ from?: string; to?: string }>();
+  const params = useLocalSearchParams<{ from?: string; to?: string; pick?: string; here?: string }>();
   const s = useStyles();
   const g = useGrouped();
   const { colors } = useTheme();
@@ -69,7 +70,7 @@ export default function JourneyPage() {
   };
   const [from, setFrom] = useState<End | null>(() => parse(params.from));
   const [to, setTo] = useState<End | null>(() => parse(params.to));
-  const [picking, setPicking] = useState<"from" | "to" | null>(null);
+  const [picking, setPicking] = useState<"from" | "to" | null>(params.pick === "to" ? "to" : null);
   const [pickQuery, setPickQuery] = useState("");
   const [when, setWhen] = useState<When>({ mode: "now", at: new Date() });
   const [profile, setProfile] = useState<JourneyProfile>("best");
@@ -80,6 +81,7 @@ export default function JourneyPage() {
   const [openJ, setOpenJ] = useState<number>(0);
   const [later, setLater] = useState<Date | null>(null); // « Plus tard » : après le dernier trajet affiché
   const [toast, setToast] = useState<string | null>(null);
+  const [plan, setPlan] = useState<Journey | null>(null); // « Réveil pour ce trajet »
   const flash = (x: string) => {
     setToast(x);
     setTimeout(() => setToast(null), 3000);
@@ -92,10 +94,23 @@ export default function JourneyPage() {
         } catch {}
       });
   }, []);
-  // par défaut : du premier lieu au deuxième (Domicile → Travail)
+  // ouvert depuis l'accueil (« Où allez-vous ? », un lieu) : on part d'ici, là où est le téléphone
   useEffect(() => {
-    if (!from && places[0]) setFrom(placeEnd(places[0]));
-    if (!to && places[1]) setTo(placeEnd(places[1]));
+    if (params.here !== "1" || params.from) return;
+    (async () => {
+      try {
+        const perm = await Location.getForegroundPermissionsAsync();
+        if (!perm.granted) return;
+        const pos = (await Location.getLastKnownPositionAsync({ maxAge: 10 * 60000 })) ?? (await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }));
+        setFrom(coordEnd(t("Ma position"), pos.coords.latitude, pos.coords.longitude, { icon: "locate" }));
+      } catch {}
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  // par défaut : du premier lieu au deuxième (Domicile → Travail) ; vers un lieu choisi : depuis un autre de vos lieux
+  useEffect(() => {
+    if (!from && places[0]) setFrom(placeEnd(places.find((p) => !to || placeEnd(p).id !== to.id) ?? places[0]));
+    if (!to && places[1] && params.pick !== "to") setTo(placeEnd(places[1]));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [places.length]);
 
@@ -224,6 +239,8 @@ export default function JourneyPage() {
         <JourneyCard
           key={`${j.dep_ts}-${i}`}
           j={j}
+          calm={calmOf(js, i)}
+          onPlan={() => setPlan(j)}
           open={openJ === i}
           onPress={() => setOpenJ(openJ === i ? -1 : i)}
           first={i === 0}
@@ -280,6 +297,7 @@ export default function JourneyPage() {
         }}
         onClose={() => setPicking(null)}
       />
+      <WakePlan j={plan} dest={to?.name ?? ""} onClose={() => setPlan(null)} onDone={(msg) => (setPlan(null), flash(msg))} />
       <TimeSheet visible={sheet === "time"} value={when} onClose={() => setSheet(null)} onSave={(w) => (setWhen(w), setSheet(null))} />
       <Sheet visible={sheet === "options"} title={t("Options")} onClose={() => setSheet(null)} testID="journey-options-sheet">
         <Text style={s.sheetHead}>{t("Trajet")}</Text>
@@ -369,8 +387,8 @@ function HeroHead({ j, arrive }: { j: Journey; arrive: boolean }) {
   );
 }
 
-function JourneyCard({ j, open, onPress, first, arrive, onScreen, onRemind, onWake, onShare }: {
-  j: Journey; open: boolean; onPress: () => void; first: boolean; arrive: boolean; onScreen: () => void; onRemind: () => void; onWake: () => void; onShare: () => void;
+function JourneyCard({ j, calm, onPlan, open, onPress, first, arrive, onScreen, onRemind, onWake, onShare }: {
+  j: Journey; calm: Calm; onPlan: () => void; open: boolean; onPress: () => void; first: boolean; arrive: boolean; onScreen: () => void; onRemind: () => void; onWake: () => void; onShare: () => void;
 }) {
   const s = useStyles();
   const g = useGrouped();
@@ -415,6 +433,20 @@ function JourneyCard({ j, open, onPress, first, arrive, onScreen, onRemind, onWa
           .filter(Boolean)
           .join(" · ")}
       </Text>
+      {/* Serein, juste ou tendu : ce que coûte un départ raté, ou la correspondance qui se joue à la minute */}
+      <View style={s.calmRow} testID="journey-calm">
+        <View style={[s.calmPill, { backgroundColor: calmColor(colors, calm.level) + "1F" }]}>
+          <View style={[s.calmDot, { backgroundColor: calmColor(colors, calm.level) }]} />
+          <Text style={[s.calmLabel, { color: calmColor(colors, calm.level) }]}>{t(CALM_LABEL[calm.level])}</Text>
+        </View>
+        {calmLine(calm) ? <Text style={s.calmText} numberOfLines={1}>{calmLine(calm)}</Text> : null}
+      </View>
+      {first && j.dep_ts * 1000 - Date.now() > 50 * 60000 ? (
+        <PressableScale testID="journey-plan" onPress={onPlan} scaleTo={0.97} style={[s.planBtn, { backgroundColor: colors.brandHalo }]}>
+          <Lucide name="alarm-clock" size={17} color={colors.brandPrimary} />
+          <Text style={[s.planText, { color: colors.brandPrimary }]}>{t("Régler mon réveil pour ce trajet")}</Text>
+        </PressableScale>
+      ) : null}
       {open ? (
         <View style={s.steps}>
           {j.legs.map((l, k) =>
@@ -465,6 +497,91 @@ function JourneyCard({ j, open, onPress, first, arrive, onScreen, onRemind, onWa
         </View>
       ) : null}
     </PressableScale>
+  );
+}
+
+const calmColor = (c: any, l: Calm["level"]) => (l === "calm" ? c.success : l === "tight" ? c.warning : c.error);
+
+// Réveil pour ce trajet : on part de l'heure du trajet et on remonte (la marge, le temps de se préparer) jusqu'à l'heure
+// du réveil, qui se règle sur l'objet pour ce jour-là seulement. Rien de tel dans une appli de cartes : elle n'a pas de
+// réveil sur la table de nuit.
+const PREPS = [20, 30, 45, 60];
+const MARGINS = [0, 5, 10, 15];
+const PLAN_KEY = "wake_plan_v1";
+function WakePlan({ j, dest, onClose, onDone }: { j: Journey | null; dest: string; onClose: () => void; onDone: (msg: string) => void }) {
+  const s = useStyles();
+  const { colors } = useTheme();
+  const m = useMetro();
+  const [prep, setPrep] = useState(45);
+  const [margin, setMargin] = useState(5);
+  const [remind, setRemind] = useState(true);
+  useEffect(() => {
+    storage.getItem(PLAN_KEY, "").then((x) => {
+      try {
+        const v = JSON.parse(String(x));
+        if (PREPS.includes(v.prep)) setPrep(v.prep);
+        if (MARGINS.includes(v.margin)) setMargin(v.margin);
+      } catch {}
+    });
+  }, []);
+  if (!j) return <Sheet visible={false} title="" onClose={onClose}>{null}</Sheet>;
+  const wake = wakeFor(j.dep_ts, prep, margin);
+  const leave = new Date((j.dep_ts - margin * 60) * 1000);
+  const dayWord = sameDay(wake, new Date()) ? t("aujourd’hui") : sameDay(wake, new Date(Date.now() + 86400000)) ? t("demain") : wake.toLocaleDateString(locale(), { weekday: "long", day: "numeric" });
+  const tooLate = wake.getTime() < Date.now() + 2 * 60000;
+  const save = async () => {
+    storage.setItem(PLAN_KEY, JSON.stringify({ prep, margin }));
+    const today = new Date();
+    const keep = m.alarms.filter((a) => a.id !== "trip" && !(a.once && a.once < `${today.getFullYear()}-${pad(today.getMonth() + 1)}-${pad(today.getDate())}`));
+    if (keep.length >= 4) return onDone("Quatre réveils au plus : libérez-en un dans Réveils");
+    const once = `${wake.getFullYear()}-${pad(wake.getMonth() + 1)}-${pad(wake.getDate())}`;
+    m.saveAlarms([...keep, { id: "trip", label: "Trajet", enabled: true, time: `${pad(wake.getHours())}:${pad(wake.getMinutes())}`, days: [(wake.getDay() + 6) % 7], once, snooze_minutes: 9, gentle: true, traffic_advance: 10 }]);
+    if (remind && (await askNotifications()))
+      await replaceScheduled("trip-leave-", [{ id: "trip-leave-1", title: t("C’est l’heure de partir"), body: `${j.dep} → ${j.arr} · ${dest}`, date: new Date(leave.getTime() - 60000), channel: "traffic" }]);
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => undefined);
+    onDone(`${t("Réveil à")} ${hhmm(wake)} · ${dayWord}`);
+  };
+  const Step = ({ icon, label, value, big }: { icon: string; label: string; value: string; big?: boolean }) => (
+    <View style={s.planStep}>
+      <View style={[s.planIcon, { backgroundColor: big ? colors.brandPrimary : colors.surfaceTertiary }]}>
+        <Lucide name={icon as any} size={16} color={big ? colors.onBrandPrimary : colors.onSurface} />
+      </View>
+      <Text style={[s.planLabel, big && { fontFamily: fonts.semibold }]}>{t(label)}</Text>
+      <Text style={[s.planValue, big && s.planValueBig]}>{value}</Text>
+    </View>
+  );
+  const Chips = ({ list, value, onPick, unit, testID }: { list: number[]; value: number; onPick: (n: number) => void; unit: string; testID: string }) => (
+    <View style={s.chips}>
+      {list.map((n) => (
+        <Pressable key={n} testID={`${testID}-${n}`} onPress={() => (Haptics.selectionAsync().catch(() => undefined), onPick(n))} style={[s.chip, { backgroundColor: value === n ? colors.brandPrimary : colors.surfaceTertiary }]}>
+          <Text style={[s.chipText, { color: value === n ? colors.onBrandPrimary : colors.onSurface }]}>{n ? `${n} ${unit}` : t("Aucune")}</Text>
+        </Pressable>
+      ))}
+    </View>
+  );
+  return (
+    <Sheet visible={!!j} title={t("Réveil pour ce trajet")} onClose={onClose} testID="journey-plan-sheet">
+      <View style={s.planTimeline}>
+        <Step icon="alarm-clock" label="Réveil" value={`${hhmm(wake)}`} big />
+        <View style={[s.planRail, { backgroundColor: colors.border }]} />
+        <Step icon="coffee" label="Se préparer" value={`${prep} min`} />
+        <View style={[s.planRail, { backgroundColor: colors.border }]} />
+        <Step icon="door-open" label={margin ? "Partir (avec la marge)" : "Partir"} value={hhmm(leave)} />
+        <View style={[s.planRail, { backgroundColor: colors.border }]} />
+        <Step icon="map-pin" label={dest || "Arrivée"} value={j.arr} />
+      </View>
+      <Text style={s.sheetHead}>{t("Pour me préparer")}</Text>
+      <Chips list={PREPS} value={prep} onPick={setPrep} unit="min" testID="plan-prep" />
+      <Text style={[s.sheetHead, { marginTop: 8 }]}>{t("Marge en plus")}</Text>
+      <Chips list={MARGINS} value={margin} onPick={setMargin} unit="min" testID="plan-margin" />
+      <View style={{ marginTop: 6, marginHorizontal: -16 }}>
+        <ToggleRow icon="bell" tint={colors.brandPrimary} label="Me prévenir pour partir" value={remind} onChange={setRemind} testID="plan-remind" />
+      </View>
+      <Text style={s.sheetNote}>{t("Le réveil sonne sur l’objet ce jour-là seulement, puis s’efface. Si le trafic est perturbé, il sonne 10 min plus tôt.")}</Text>
+      <PressableScale testID="plan-save" onPress={save} disabled={tooLate} scaleTo={0.97} style={[s.planSave, { backgroundColor: tooLate ? colors.border : colors.brandPrimary }]}>
+        <Text style={[s.planSaveText, { color: colors.onBrandPrimary }]}>{tooLate ? t("Trop tard pour ce réveil") : `${t("Réveil à")} ${hhmm(wake)} · ${dayWord}`}</Text>
+      </PressableScale>
+    </Sheet>
   );
 }
 
@@ -678,6 +795,22 @@ function PickRow({ icon, tint, title, sub, onPress }: { icon: string; tint: stri
 }
 
 const useStyles = makeStyles((c) => ({
+  calmRow: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 8 },
+  calmPill: { flexDirection: "row", alignItems: "center", gap: 5, height: 22, paddingHorizontal: 8, borderRadius: 11 },
+  calmDot: { width: 6, height: 6, borderRadius: 3 },
+  calmLabel: { fontFamily: fonts.semibold, fontSize: 12.5 },
+  calmText: { flex: 1, fontFamily: fonts.regular, fontSize: 13, color: c.muted },
+  planBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, height: 42, borderRadius: 21, marginTop: 12 },
+  planText: { fontFamily: fonts.semibold, fontSize: 15 },
+  planTimeline: { paddingVertical: 4, marginBottom: 6 },
+  planStep: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 36 },
+  planIcon: { width: 30, height: 30, borderRadius: 15, alignItems: "center", justifyContent: "center" },
+  planLabel: { flex: 1, fontFamily: fonts.regular, fontSize: 15.5, color: c.onSurface },
+  planValue: { fontFamily: fonts.semibold, fontSize: 16, color: c.onSurface, fontVariant: ["tabular-nums"] },
+  planValueBig: { fontFamily: fonts.bold, fontSize: 30, letterSpacing: -0.6 },
+  planRail: { width: 2, height: 10, marginLeft: 14, borderRadius: 1 },
+  planSave: { height: 50, borderRadius: 25, alignItems: "center", justifyContent: "center", marginTop: 12 },
+  planSaveText: { fontFamily: fonts.semibold, fontSize: 16.5 },
   lead: { marginTop: 18, paddingHorizontal: 4, fontFamily: fonts.regular, fontSize: 15, lineHeight: 21, color: c.muted },
   foot: { marginTop: 10, paddingHorizontal: 4, fontFamily: fonts.regular, fontSize: 12.5, color: c.muted, textAlign: "center" },
   head: { marginTop: 20, marginBottom: 8, paddingHorizontal: 4, fontFamily: fonts.semibold, fontSize: 13, color: c.muted, textTransform: "uppercase", letterSpacing: 0.4 },

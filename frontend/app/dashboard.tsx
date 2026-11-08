@@ -555,37 +555,51 @@ export default function Dashboard() {
           </Appear>
         ) : null}
 
+        <Appear delay={60}>
+          {/* l'itinéraire au centre de la page : « Où allez-vous ? », vos lieux et vos trajets favoris en un toucher */}
+          <View style={[s.goCard, { backgroundColor: g.card }]} testID="phone-journey-card">
+            <View style={s.goHead}>
+              <Lucide name="route" size={16} color={colors.brandPrimary} />
+              <Text style={[s.goCap, { color: colors.brandPrimary }]}>{t("Itinéraire")}</Text>
+            </View>
+            <Text style={[s.goTitle, { color: colors.onSurface }]}>{t("Où allez-vous ?")}</Text>
+            <PressableScale testID="phone-journey" onPress={() => router.push({ pathname: "/itineraire", params: { pick: "to", here: "1" } } as any)} scaleTo={0.98} style={[s.goField, { backgroundColor: g.page }]}>
+              <Lucide name="search" size={18} color="#8E8E93" />
+              <Text style={s.goFieldText} numberOfLines={1}>{t("Une adresse, une station, un lieu…")}</Text>
+            </PressableScale>
+            {myPlaces.length || favTrips.length ? (
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.goChips} style={{ marginHorizontal: -18 }}>
+                {myPlaces.slice(0, 4).map((p: any) => (
+                  <PressableScale
+                    key={p.id}
+                    testID={`go-place-${p.id}`}
+                    scaleTo={0.94}
+                    onPress={() => router.push({ pathname: "/itineraire", params: { here: "1", to: JSON.stringify({ id: `${p.address.lon.toFixed(5)};${p.address.lat.toFixed(5)}`, name: p.name, icon: p.icon, sub: p.address.label }) } } as any)}
+                    style={[s.goChip, { backgroundColor: colors.brandHalo }]}
+                  >
+                    <Lucide name={(p.icon ?? "map-pin") as any} size={14} color={colors.brandPrimary} />
+                    <Text style={[s.goChipText, { color: colors.brandPrimary }]} numberOfLines={1}>{p.name}</Text>
+                  </PressableScale>
+                ))}
+                {favTrips.map(([a, b]: any[], i: number) => (
+                  <PressableScale
+                    key={`${a.id}-${b.id}`}
+                    testID={`fav-trip-${i}`}
+                    scaleTo={0.94}
+                    onPress={() => router.push({ pathname: "/itineraire", params: { from: JSON.stringify(a), to: JSON.stringify(b) } } as any)}
+                    style={[s.goChip, { backgroundColor: colors.brandHalo }]}
+                  >
+                    <Lucide name="star" size={14} color={colors.brandPrimary} />
+                    <Text style={[s.goChipText, { color: colors.brandPrimary }]} numberOfLines={1}>{`${a.name} → ${b.name}`}</Text>
+                  </PressableScale>
+                ))}
+              </ScrollView>
+            ) : null}
+          </View>
+        </Appear>
+
       <PhoneLines v={v} onOpen={() => setAlertsOpen(true)} />
         <Appear delay={185}>
-          {/* ce que seul le téléphone fait : un trajet, être prévenu, être alerté, des widgets */}
-          <PressableScale testID="phone-journey" onPress={() => router.push("/itineraire" as any)} scaleTo={0.98} style={[s.journeyCard, { backgroundColor: colors.brandPrimary }]}>
-            <View style={s.journeyIcon}>
-              <Lucide name="route" size={22} color={colors.brandPrimary} />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Text style={[s.journeyTitle, { color: colors.onBrandPrimary }]}>{t("Itinéraire")}</Text>
-              <Text style={[s.journeySub, { color: colors.onBrandPrimary }]} numberOfLines={1}>
-                {myPlaces.length > 1 ? `${myPlaces[0].name} → ${myPlaces[1].name}` : t("D’une station à une autre, avec les départs")}
-              </Text>
-            </View>
-            <Lucide name="chevron-right" size={20} color={colors.onBrandPrimary} />
-          </PressableScale>
-          {favTrips.length ? (
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.favs} style={{ marginHorizontal: -16 }}>
-              {favTrips.map(([a, b]: any[], i: number) => (
-                <PressableScale
-                  key={`${a.id}-${b.id}`}
-                  testID={`fav-trip-${i}`}
-                  onPress={() => router.push({ pathname: "/itineraire", params: { from: JSON.stringify(a), to: JSON.stringify(b) } } as any)}
-                  scaleTo={0.95}
-                  style={[s.fav, { backgroundColor: g.card }]}
-                >
-                  <Lucide name="star" size={14} color={colors.brandPrimary} />
-                  <Text style={s.favText} numberOfLines={1}>{`${a.name} → ${b.name}`}</Text>
-                </PressableScale>
-              ))}
-            </ScrollView>
-          ) : null}
           <View style={s.phoneGrid}>
             <PhoneCard
               testID="phone-leave"
@@ -596,8 +610,8 @@ export default function Dashboard() {
               on={!!remindAt}
               onPress={remindAt || leaveIn == null ? () => router.push("/reglages/notifications?from=home") : remind}
             />
-            <PhoneCard testID="phone-alerts" icon="triangle-alert" tint={TINT.red} title={t("Alertes trafic")} sub={allAlerts.length ? `${allAlerts.length} ${t(allAlerts.length > 1 ? "en cours" : "en cours")}` : t("matin et veille")} onPress={() => (allAlerts.length ? setAlertsOpen(true) : router.push("/reglages/notifications?from=home"))} />
-            <PhoneCard testID="phone-widgets" icon="layout-dashboard" tint={TINT.indigo} title={t("Widgets")} sub={t("écran d’accueil")} onPress={() => router.push("/widgets")} />
+            <PhoneCard testID="phone-alerts" icon="triangle-alert" tint={TINT.red} title={t("Trafic")} sub={allAlerts.length ? `${allAlerts.length} ${t(allAlerts.length > 1 ? "en cours" : "en cours")}` : t("matin et veille")} onPress={() => (allAlerts.length ? setAlertsOpen(true) : router.push("/reglages/notifications?from=home"))} />
+            <PhoneCard testID="phone-widgets" icon="layout-dashboard" tint={TINT.indigo} title={t("Widgets")} sub={t("sur l’accueil")} onPress={() => router.push("/widgets")} />
           </View>
         </Appear>
 
@@ -941,7 +955,7 @@ function PhoneCard({ icon, tint, title, sub, on, onPress, testID }: { icon: stri
       <View style={[s.phoneIcon, { backgroundColor: on ? "rgba(255,255,255,0.25)" : tint }]}>
         <Lucide name={icon as any} size={17} color="#FFFFFF" />
       </View>
-      <Text style={[s.phoneTitle, on && { color: "#FFFFFF" }]} numberOfLines={2}>
+      <Text style={[s.phoneTitle, on && { color: "#FFFFFF" }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
         {title}
       </Text>
       <Text style={[s.phoneSub, on && { color: "rgba(255,255,255,0.85)" }]} numberOfLines={1}>
@@ -1008,6 +1022,15 @@ const useStyles = makeStyles((c) => ({
   alertHead: { flexDirection: "row", alignItems: "center", gap: 10 },
   alertLines: { flex: 1, fontFamily: fonts.semibold, fontSize: 15, color: c.onSurface },
   journeyCard: { flexDirection: "row", alignItems: "center", gap: 14, borderRadius: 18, paddingHorizontal: 16, paddingVertical: 14, marginBottom: 10 },
+  goCard: { borderRadius: 24, padding: 18, paddingBottom: 16, marginBottom: 14, gap: 4 },
+  goHead: { flexDirection: "row", alignItems: "center", gap: 6 },
+  goCap: { fontFamily: fonts.semibold, fontSize: 13.5, letterSpacing: 0.2 },
+  goTitle: { fontFamily: fonts.bold, fontSize: 28, letterSpacing: -0.6, marginTop: 2, marginBottom: 10 },
+  goField: { flexDirection: "row", alignItems: "center", gap: 10, height: 52, borderRadius: 16, paddingHorizontal: 14 },
+  goFieldText: { flex: 1, fontFamily: fonts.regular, fontSize: 16, color: "#8E8E93" },
+  goChips: { paddingHorizontal: 18, gap: 8, paddingTop: 12 },
+  goChip: { flexDirection: "row", alignItems: "center", gap: 6, height: 34, paddingHorizontal: 13, borderRadius: 17, maxWidth: 240 },
+  goChipText: { fontFamily: fonts.semibold, fontSize: 14, flexShrink: 1 },
   journeyIcon: { width: 42, height: 42, borderRadius: 21, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center" },
   journeyTitle: { fontFamily: fonts.semibold, fontSize: 18 },
   journeySub: { fontFamily: fonts.regular, fontSize: 13.5, opacity: 0.9 },
@@ -1016,9 +1039,9 @@ const useStyles = makeStyles((c) => ({
   sectionHead: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 4, marginTop: 10, marginBottom: -4 },
   sectionHeadText: { fontFamily: fonts.semibold, fontSize: 13, color: c.muted, textTransform: "uppercase", letterSpacing: 0.6 },
   phoneGrid: { flexDirection: "row", gap: 10 },
-  phoneCard: { flex: 1, minWidth: 0, borderRadius: 18, padding: 14, gap: 4 },
+  phoneCard: { flex: 1, minWidth: 0, borderRadius: 18, paddingVertical: 14, paddingHorizontal: 12, gap: 4 },
   phoneIcon: { width: 30, height: 30, borderRadius: 9, alignItems: "center", justifyContent: "center", marginBottom: 6 },
-  phoneTitle: { fontFamily: fonts.semibold, fontSize: 15, lineHeight: 19, color: c.onSurface },
+  phoneTitle: { fontFamily: fonts.semibold, fontSize: 14, lineHeight: 18, color: c.onSurface },
   phoneSub: { fontFamily: fonts.regular, fontSize: 13, color: c.muted },
   todayBar: { position: "absolute", left: 0, top: 10, bottom: 10, width: 4, borderTopRightRadius: 3, borderBottomRightRadius: 3 },
   levelPill: { alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 6, borderRadius: 100, paddingHorizontal: 10, paddingVertical: 5 },

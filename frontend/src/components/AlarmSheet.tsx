@@ -11,6 +11,7 @@ import { followAvailable } from "@/src/phoneAlarm";
 import { MenuRow, TINT } from "@/src/components/IosList";
 import { PressableScale, PrimaryButton, Toggle } from "@/src/components/ui";
 import { Wheel, WheelGroup } from "@/src/components/Wheel";
+import { locale, t } from "@/src/i18n";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
 
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -26,6 +27,12 @@ export function alarmSummary(a?: Alarm | null) {
 }
 
 function daysLabel(a: Alarm) {
+  if (a.once) {
+    // réveil d'un trajet : une seule fois, ce jour-là
+    const d = new Date(`${a.once}T12:00:00`);
+    const tomorrow = new Date(Date.now() + 86400000).toDateString() === d.toDateString();
+    return tomorrow ? t("demain seulement") : `${t("le")} ${d.toLocaleDateString(locale(), { weekday: "short", day: "numeric" })}`;
+  }
   const days = JSON.stringify(a.days);
   const label =
     a.days.length === 7

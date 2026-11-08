@@ -116,6 +116,7 @@ export type Alarm = {
   snooze_minutes: number;
   gentle?: boolean; // réveil progressif
   held?: boolean; // en attente pendant que l'objet suit le réveil du téléphone
+  once?: string | null; // 6.0 : « AAAA-MM-JJ » : une seule fois (réveil d'un trajet)
   next?: string | null;
   next_in_minutes?: number | null;
 };

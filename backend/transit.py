@@ -81,9 +81,18 @@ def mock_headway(mode: str, seed: int) -> int:
 
 # ------------------------------------------------------------------ réveil
 def next_alarm(alarm: dict[str, Any], now: datetime) -> Optional[datetime]:
-    """Prochaine sonnerie (aware, même fuseau que `now`), ou None si le réveil est coupé."""
+    """Prochaine sonnerie (aware, même fuseau que `now`), ou None si le réveil est coupé.
+    6.0 : un réveil « once » (date AAAA-MM-JJ, celui d'un trajet) ne sonne que ce jour-là."""
     if not alarm.get("enabled"):
         return None
+    if alarm.get("once"):
+        try:
+            d = datetime.strptime(str(alarm["once"]), "%Y-%m-%d").date()
+        except ValueError:
+            return None
+        h, m = parse_hhmm(alarm.get("time", "07:00"))
+        cand = datetime(d.year, d.month, d.day, h, m, tzinfo=now.tzinfo)
+        return cand if cand > now else None
     days = {int(d) for d in (alarm.get("days") or [])}
     if not days:
         return None
