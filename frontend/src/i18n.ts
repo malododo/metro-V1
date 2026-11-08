@@ -267,8 +267,14 @@ function translate(s: string, i: number, deep: boolean): string {
     const mm = p.re.exec(core);
     if (mm) return m[1] + p.out[i].replace(/\{(\d)\}/g, (_, n) => translate(mm[Number(n) + 1] ?? "", i, false)) + m[3];
   }
-  // « Bleu · Inter », « Réglages › Écran » : chaque morceau
-  for (const sep of [" · ", " › ", " — ", " – "]) {
+  // « · 8 novembre », « → Travail » : le signe reste, le reste se traduit
+  const lead = /^([·→›•–—]\s*)([\s\S]+)$/.exec(core);
+  if (lead) {
+    const rest = translate(lead[2], i, true);
+    if (rest !== lead[2]) return m[1] + lead[1] + rest + m[3];
+  }
+  // « Bleu · Inter », « Réglages › Écran », « Domicile → Travail » : chaque morceau
+  for (const sep of [" · ", " › ", " → ", " — ", " – ", ", "]) {
     if (core.includes(sep)) {
       const parts = core.split(sep);
       const out = parts.map((x) => translate(x, i, true));
