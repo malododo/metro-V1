@@ -1,8 +1,12 @@
-"""Réseaux publiés en GTFS + GTFS-RT, sans clé (Nancy · Stan, Nice · Lignes d'Azur).
+"""Réseaux publiés en GTFS + GTFS-RT, sans clé (Nancy, Nice, Menton, Lyon, Marseille, Milan…).
 
-Les horaires prévus viennent du fichier GTFS (zip, ~7 Mo, rechargé chaque jour) ; les heures réelles du flux GTFS-RT
+Les horaires prévus viennent du fichier GTFS (zip, rechargé chaque jour) ; les heures réelles du flux GTFS-RT
 « TripUpdates » (quelques ko, relu toutes les 30 s). Tout est gardé en mémoire de façon compacte : pour chaque arrêt,
-deux tableaux (heure de départ en secondes, numéro de course), triés par heure.
+deux tableaux (heure de départ en secondes, numéro de course), triés par heure. Pour les gros réseaux (Lyon, Milan :
+300 Mo une fois décompressés), seuls les arrêts demandés sont gardés (`keep`).
+
+Un index léger de toutes les stations (nom, position, lignes, terminus de chaque sens) est préparé à part
+(`build_index`, chaque semaine par GitHub) : la recherche et les arrêts proches marchent sans charger le réseau.
 
 Fonctions pures (sans réseau) : faciles à tester avec un petit GTFS fabriqué à la main.
 """
@@ -65,11 +69,27 @@ def _rows(z: zipfile.ZipFile, name: str) -> Iterable[list[str]]:
         yield from r
 
 
-class Gtfs:
-    """Un réseau chargé en mémoire."""
+def _has_headsigns(z: zipfile.ZipFile) -> bool:
+    it = _rows(z, "trips.txt")
+    head = next(it, [])
+    if "trip_headsign" not in head:
+        return False
+    i = head.index("trip_headsign")
+    n = filled = 0
+    for r in it:
+        n += 1
+        filled += bool(i < len(r) and r[i].strip())
+        if n >= 300:
+            break
+    return filled * 2 >= n
 
-    def __init__(self, data: bytes):
-        z = zipfile.ZipFile(io.BytesIO(data))
+
+class Gtfs:
+    """Un réseau chargé en mémoire (tout, ou seulement les stations de `keep`)."""
+
+    def __init__(self, data, keep: Optional[Iterable[str]] = None):
+        z = zipfile.ZipFile(io.BytesIO(data) if isinstance(data, (bytes, bytearray)) else data)
+        self.keep: Optional[set[str]] = None if keep is None else set(keep)
         # lignes
         self.routes: dict[str, dict] = {}
         it = _rows(z, "routes.txt")
@@ -107,6 +127,39 @@ class Gtfs:
                 pn, plat, plon = parents.get(key, (name, lat, lon))
                 self.stations[key] = {"id": key, "name": pn or name, "lat": plat, "lon": plon, "children": []}
             self.stations[key]["children"].append(sid)
+        # gros réseau : seulement les quais des stations demandées (un premier passage sur les horaires)
+        kept: Optional[set[str]] = None
+        if self.keep is not None:
+            kept = set()
+            for k, st in self.stations.items():
+                if k in self.keep or any(c in self.keep for c in st["children"]):
+                    kept.update(st["children"])
+        heads = _has_headsigns(z)
+        last_stop: dict[str, tuple[int, str]] = {}  # course → (heure, quai) du dernier arrêt, si les terminus manquent
+        pre: Optional[list[tuple[str, int, str]]] = [] if kept is not None else None
+        if kept is not None or not heads:
+            it = _rows(z, "stop_times.txt")
+            head = next(it, [])
+            ix = {h: i for i, h in enumerate(head)}
+            i_trip, i_dep, i_arr, i_stop = ix.get("trip_id"), ix.get("departure_time"), ix.get("arrival_time"), ix.get("stop_id")
+            for r in it:
+                try:
+                    s = r[i_stop]
+                    if kept is not None and s not in kept and heads:
+                        continue
+                    t = r[i_dep] or r[i_arr]
+                    if not t:
+                        continue
+                    sec, tid = secs(t), r[i_trip]
+                    if not heads:
+                        lt = last_stop.get(tid)
+                        if lt is None or sec >= lt[0]:
+                            last_stop[tid] = (sec, s)
+                    if pre is not None and s in kept:
+                        pre.append((tid, sec, s))
+                except (IndexError, ValueError, TypeError):
+                    continue
+        need = {x[0] for x in pre} if pre is not None else None
         # courses
         self.trip_ids: list[str] = []
         self.trip_index: dict[str, int] = {}
@@ -122,14 +175,17 @@ class Gtfs:
         for r in it:
             g = lambda k, d="": r[ix[k]] if k in ix and ix[k] < len(r) else d  # noqa: E731
             rid = g("route_id")
-            if rid not in route_ix:
+            if rid not in route_ix or (need is not None and g("trip_id") not in need):
                 continue
             self.trip_index[g("trip_id")] = len(self.trip_ids)
             self.trip_ids.append(g("trip_id"))
             self.trip_route.append(route_ix[rid])
             d = g("direction_id", "0")
             self.trip_dir.append(int(d) if d in ("0", "1") else 0)
-            self.trip_head.append(g("trip_headsign"))
+            hs = g("trip_headsign").strip()
+            if not hs and g("trip_id") in last_stop:  # pas de terminus écrit : le nom du dernier arrêt de la course
+                hs = self.stops.get(last_stop[g("trip_id")][1], ("",))[0]
+            self.trip_head.append(hs)
             self.trip_service.append(g("service_id"))
         # calendrier
         self.calendar: dict[str, tuple[str, int, int]] = {}  # service → (jours "1111100", début, fin)
@@ -155,7 +211,14 @@ class Gtfs:
         # horaires : pour chaque quai, (départ, course) triés par heure
         st_secs: dict[str, array] = defaultdict(lambda: array("i"))
         st_trip: dict[str, array] = defaultdict(lambda: array("i"))
-        it = _rows(z, "stop_times.txt")
+        subset = pre is not None
+        for tid, sec, s in pre or ():
+            k = self.trip_index.get(tid)
+            if k is not None:
+                st_secs[s].append(sec)
+                st_trip[s].append(k)
+        pre = None
+        it = iter(()) if subset else _rows(z, "stop_times.txt")
         head = next(it, [])
         ix = {h: i for i, h in enumerate(head)}
         i_trip, i_dep, i_arr, i_stop = ix.get("trip_id"), ix.get("departure_time"), ix.get("arrival_time"), ix.get("stop_id")
@@ -288,7 +351,10 @@ class Gtfs:
             if (k, s) in seen:
                 continue
             seen.add((k, s))
-            real = (rt or {}).get(self.trip_ids[k], {}).get(s)
+            tu = (rt or {}).get(self.trip_ids[k]) or {}
+            real = tu.get(s)
+            if not real and (d := tu.get(f"~d:{s}", tu.get("~d"))) is not None and abs(d) < 4 * 3600:
+                real = int(when.timestamp()) + d  # le flux ne donne que le retard
             t = datetime.fromtimestamp(real, PARIS) if real else when
             out.append({"time": t, "destination": self.trip_head[k] or self.routes[route_id]["name"], "direction_id": self.trip_dir[k],
                         "realtime": bool(real)})
@@ -333,6 +399,63 @@ class Gtfs:
         return out
 
 
+# ---------------------------------------------------------------------- index léger des stations
+def build_index(g: Gtfs) -> dict:
+    """Ce qu'il faut pour chercher une station, trouver les arrêts proches et choisir un sens, sans les horaires :
+    routes [id, numéro, nom, mode, couleur, texte] ; stations [id, nom, lat, lon, [[route, [terminus sens 0], [sens 1]]…]]."""
+    rix = {rid: i for i, rid in enumerate(g.route_list)}
+    used: set[int] = set()
+    stations = []
+    for sid, st in g.stations.items():
+        lines = []
+        for r in g.station_lines(sid):
+            lines.append([rix[r["id"]], *[gp["names"][:4] for gp in g.direction_groups(sid, r["id"])]])
+            used.add(rix[r["id"]])
+        if lines:
+            stations.append([sid, st["name"], round(st["lat"], 5), round(st["lon"], 5), lines])
+    routes = [[r["id"], r["code"], r["name"], r["mode"], r["color"], r["text_color"]] for r in (g.routes[x] for x in g.route_list)]
+    return {"routes": routes, "stations": stations}
+
+
+class StopIndex:
+    """L'index d'un réseau (voir build_index) : mêmes réponses que Gtfs pour la recherche, les arrêts proches, les lignes
+    d'une station et ses sens — sans rien charger d'autre."""
+
+    def __init__(self, data: dict):
+        self.meta = {k: v for k, v in data.items() if k not in ("routes", "stations")}
+        self.route_list = [r[0] for r in data["routes"]]
+        self.routes = {r[0]: {"id": r[0], "code": r[1], "name": r[2], "mode": r[3], "color": r[4], "text_color": r[5]} for r in data["routes"]}
+        self.stations: dict[str, dict] = {}
+        self.lines: dict[str, list] = {}
+        for sid, name, lat, lon, lines in data["stations"]:
+            self.stations[sid] = {"id": sid, "name": name, "lat": lat, "lon": lon}
+            self.lines[sid] = lines
+        self._norm = {k: norm(v["name"]) for k, v in self.stations.items()}
+
+    def station_lines(self, station_id: str, mode: Optional[str] = None) -> list[dict]:
+        out = [self.routes[self.route_list[x[0]]] for x in self.lines.get(station_id, [])]
+        if mode:
+            out = [r for r in out if r["mode"] == mode]
+        return sorted(out, key=lambda r: (len(r["code"]), r["code"]))
+
+    def direction_groups(self, station_id: str, route_id: str) -> list[dict]:
+        for x in self.lines.get(station_id, []):
+            if self.route_list[x[0]] == route_id:
+                return [{"name": names[0], "names": names, "partial": names[1:]} for names in x[1:] if names]
+        return []
+
+    def route_stations(self, route_id: str) -> list[dict]:
+        if route_id not in self.routes:
+            return []
+        k = self.route_list.index(route_id)
+        out = [{"id": sid, "name": st["name"], "lat": st["lat"], "lon": st["lon"]}
+               for sid, st in self.stations.items() if any(x[0] == k for x in self.lines[sid])]
+        return sorted(out, key=lambda s: norm(s["name"]))
+
+    nearby = Gtfs.nearby
+    search = Gtfs.search
+
+
 # ---------------------------------------------------------------------- GTFS-RT (protobuf, décodé à la main)
 def _varint(b: bytes, i: int) -> tuple[int, int]:
     x = shift = 0
@@ -368,8 +491,13 @@ def _fields(b: bytes):
         yield f, wt, v
 
 
+def _int64(v: int) -> int:
+    return v - (1 << 64) if v >= 1 << 63 else v
+
+
 def parse_trip_updates(data: bytes) -> dict[str, dict[str, int]]:
-    """FeedMessage GTFS-RT → {trip_id: {stop_id: heure (epoch)}} (départ, sinon arrivée ; heure absolue seulement)."""
+    """FeedMessage GTFS-RT → {trip_id: {stop_id: heure (epoch)}} (départ, sinon arrivée). Quand le flux ne donne qu'un
+    retard (en secondes), il est rangé sous « ~d:<stop_id> » ; le retard de toute la course sous « ~d »."""
     out: dict[str, dict[str, int]] = {}
     for f, wt, ent in _fields(data):
         if f != 2 or wt != 2:  # entity
@@ -378,13 +506,16 @@ def parse_trip_updates(data: bytes) -> dict[str, dict[str, int]]:
             if f2 != 3 or wt2 != 2:  # trip_update
                 continue
             trip_id, stops = None, {}
+            last_delay = None
             for f3, wt3, v in _fields(tu):
                 if f3 == 1 and wt3 == 2:  # trip
                     for f4, wt4, v4 in _fields(v):
                         if f4 == 1 and wt4 == 2:
                             trip_id = v4.decode("utf-8", "replace")
+                elif f3 == 5 and wt3 == 0:  # delay de toute la course
+                    stops["~d"] = _int64(v)
                 elif f3 == 2 and wt3 == 2:  # stop_time_update
-                    sid, arr, dep, skipped = None, None, None, False
+                    sid, arr, dep, skipped, delay = None, None, None, False, None
                     for f4, wt4, v4 in _fields(v):
                         if f4 == 4 and wt4 == 2:
                             sid = v4.decode("utf-8", "replace")
@@ -393,6 +524,8 @@ def parse_trip_updates(data: bytes) -> dict[str, dict[str, int]]:
                             for f5, wt5, v5 in _fields(v4):
                                 if f5 == 2 and wt5 == 0:
                                     t = v5
+                                elif f5 == 1 and wt5 == 0 and (delay is None or f4 == 3):
+                                    delay = _int64(v5)
                             if f4 == 2:
                                 arr = t
                             else:
@@ -402,6 +535,11 @@ def parse_trip_updates(data: bytes) -> dict[str, dict[str, int]]:
                     t = dep or arr
                     if sid and t and not skipped:
                         stops[sid] = t
+                    elif sid and delay is not None and not skipped:
+                        stops[f"~d:{sid}"] = delay
+                        last_delay = delay
+            if last_delay is not None and "~d" not in stops:
+                stops["~d"] = last_delay
             if trip_id and stops:
                 out.setdefault(trip_id, {}).update(stops)
     return out

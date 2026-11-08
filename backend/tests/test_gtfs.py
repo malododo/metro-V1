@@ -3,7 +3,7 @@ import io
 import zipfile
 from datetime import datetime, timedelta
 
-from gtfs import PARIS, Gtfs, parse_trip_updates
+from gtfs import PARIS, Gtfs, StopIndex, build_index, parse_trip_updates
 
 
 def make_zip(files: dict) -> bytes:
@@ -138,3 +138,56 @@ def test_rt_skipped_and_garbage():
     rt = parse_trip_updates(feed({"t1": [("A1", 100, True), ("B1", 200, False)], "t9": []}))
     assert rt == {"t1": {"B1": 200}}
     assert parse_trip_updates(b"") == {}
+
+
+def test_subset_keeps_only_requested_stations():
+    full, part = Gtfs(GTFS), Gtfs(GTFS, keep={"C1"})
+    assert set(part.stations) == {"C1"} and part.keep == {"C1"}
+    assert len(part.trip_ids) < len(full.trip_ids)  # seules les courses qui passent à C1
+    now = at(7, 58)
+    assert [d["time"] for d in part.departures("C1", "T1", now)] == [d["time"] for d in full.departures("C1", "T1", now)]
+    # une station enfant demandée par son quai : toute la station est gardée
+    assert set(Gtfs(GTFS, keep={"A2"}).stations) == {"PA"}
+
+
+def test_index_matches_full_network():
+    g = Gtfs(GTFS)
+    data = build_index(g)
+    import json
+    ix = StopIndex(json.loads(json.dumps(data)))
+    assert set(ix.stations) == set(g.stations)
+    assert [l["code"] for l in ix.station_lines("PA")] == ["12", "T1"]
+    assert [l["code"] for l in ix.station_lines("PA", "tram")] == ["T1"]
+    assert ix.direction_groups("PA", "T1") == g.direction_groups("PA", "T1")
+    assert [s["id"] for s in ix.search("centre")] == ["C1"]
+    assert ix.nearby(48.6905, 6.1805, "tram")[0]["id"] == "PA"
+    assert [s["name"] for s in ix.route_stations("T1")] == ["Centre C", "Gare A", "Place B"]
+
+
+def test_missing_headsigns_use_last_stop():
+    z = make_zip({
+        "routes.txt": "route_id,route_short_name,route_type\nL,7,3\n",
+        "stops.txt": "stop_id,stop_name,stop_lat,stop_lon\nS1,Début,48,6\nS2,Milieu,48.01,6\nS3,Terminus Nord,48.02,6\n",
+        "trips.txt": "route_id,service_id,trip_id,direction_id\nL,S,x1,0\n",
+        "calendar.txt": "service_id,monday,tuesday,wednesday,thursday,friday,saturday,sunday,start_date,end_date\nS,1,1,1,1,1,1,1,20260101,20271231\n",
+        "stop_times.txt": "trip_id,arrival_time,departure_time,stop_id,stop_sequence\nx1,08:00:00,08:00:00,S1,1\nx1,08:05:00,08:05:00,S2,2\nx1,08:09:00,08:09:00,S3,3\n",
+    })
+    for g in (Gtfs(z), Gtfs(z, keep={"S1"})):
+        assert g.departures("S1", "L", at(7, 58))[0]["destination"] == "Terminus Nord"
+        assert g.direction_groups("S1", "L")[0]["name"] == "Terminus Nord"
+
+
+def test_rt_delay_only():
+    def stu_delay(sid, delay):
+        enc = varint(delay if delay >= 0 else delay + (1 << 64))
+        return fld(2, fld(1, 3) + fld(4, sid) + fld(3, varint(1 << 3) + enc))
+    tu = fld(1, fld(1, "t1")) + stu_delay("A1", 120)
+    rt = parse_trip_updates(fld(1, fld(1, "2.0")) + fld(2, fld(1, "e") + fld(3, tu)))
+    assert rt == {"t1": {"~d:A1": 120, "~d": 120}}
+    g = Gtfs(GTFS)
+    deps = g.departures("PA", "T1", at(7, 58), rt)
+    assert deps[0]["time"].strftime("%H:%M") == "08:02" and deps[0]["realtime"]
+    # en avance (retard négatif)
+    tu = fld(1, fld(1, "t1")) + stu_delay("A1", -60)
+    rt = parse_trip_updates(fld(1, fld(1, "2.0")) + fld(2, fld(1, "e") + fld(3, tu)))
+    assert rt["t1"]["~d:A1"] == -60

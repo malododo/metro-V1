@@ -1,0 +1,31 @@
+{
+  "_doc": "Réseaux lus en données ouvertes (GTFS + temps réel GTFS-RT quand il existe). « static » : premier lien qui répond. « subset » : gros réseau, seuls les arrêts utilisés sont gardés en mémoire. Index des arrêts : backend/data/stops/<réseau>.json.gz, refait chaque semaine par .github/workflows/stops.yml.",
+  "nancy": {
+    "label": "Nancy · Stan", "city": "Nancy", "center": [48.692, 6.184], "radius_km": 25,
+    "static": ["https://transport.data.gouv.fr/resources/83710/download"],
+    "rt": "https://proxy.transport.data.gouv.fr/resource/fluo-stan-nancy-gtfs-rt-trip-update"
+  },
+  "nice": {
+    "label": "Nice · Lignes d'Azur", "city": "Nice", "center": [43.703, 7.266], "radius_km": 22,
+    "static": ["https://chouette.enroute.mobi/api/v1/datas/OpendataRLA/gtfs.zip"],
+    "rt": "https://ara-api.enroute.mobi/rla/gtfs/trip-updates"
+  },
+  "zest": {
+    "label": "Menton · Zest", "city": "Menton", "center": [43.776, 7.497], "radius_km": 14,
+    "static": ["https://www.data.gouv.fr/api/1/datasets/r/72609821-2459-47fb-a63b-3dbbc0d96c92"],
+    "rt": "https://proxy.transport.data.gouv.fr/resource/zest-menton-riviera-gtfs-rt-trip-update"
+  },
+  "lyon": {
+    "label": "Lyon · TCL", "city": "Lyon", "center": [45.760, 4.850], "radius_km": 30, "subset": true,
+    "static": ["https://www.data.gouv.fr/api/1/datasets/r/abebedc6-28cf-4e2e-9c64-db57a40156f8"],
+    "live": "grandlyon"
+  },
+  "marseille": {
+    "label": "Marseille · RTM", "city": "Marseille", "center": [43.296, 5.381], "radius_km": 25,
+    "static": ["https://app.mecatran.com/utw/ws/gtfsfeed/static/mamp-rtm?apiKey=16421b08630a7d065c6d250051780f484b673659"]
+  },
+  "milan": {
+    "label": "Milano · ATM", "city": "Milano", "center": [45.464, 9.190], "radius_km": 30, "subset": true,
+    "static": ["https://dati.comune.milano.it/gtfs.zip", "https://files.mobilitydatabase.org/mdb-2666/latest.zip"]
+  }
+}
