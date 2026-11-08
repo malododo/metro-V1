@@ -24,7 +24,7 @@ export default function Widgets() {
   const { width } = useWindowDimensions();
   const [msg, setMsg] = useState<string | null>(null);
   const [page, setPage] = useState(0);
-  const scroller = useRef<ScrollView>(null);
+  const scroller = useRef<any>(null);
   const d = useMemo(() => previewData(m.v ? widgetData(m.v) : null), [m.v]);
   const cardW = Math.min(width, 520) - 48;
   const step = cardW + 12;

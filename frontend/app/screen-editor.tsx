@@ -560,7 +560,7 @@ export default function ScreenEditor() {
         ) : (
           <Segmented
             testID="layout-switch"
-            value={layoutKey}
+            value={layoutKey as "week" | "weekend"}
             onChange={(k: "week" | "weekend") => {
               if (k === layoutKey) return;
               setSel(null);

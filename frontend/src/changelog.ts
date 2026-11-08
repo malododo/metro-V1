@@ -3,6 +3,27 @@ export type Release = { version: string; date: string; title: string; items: str
 
 export const CHANGELOG: Release[] = [
   {
+    version: "5.0",
+    date: "8 novembre 2026",
+    title: "La maison, et la ville",
+    items: [
+      "Écran Maison : un troisième écran pour la vie de la maison — agenda, tâches du jour (poubelles, plantes…), mails, anniversaires, et un transport si vous voulez. Le bouton de l’objet y passe après l’horloge.",
+      "Accueil en deux pages, comme la Galerie : « Écran » (ce que montre l’objet) et « Téléphone » (ce que seul le téléphone fait), d’un glissement.",
+      "Itinéraire repensé : partir maintenant, partir à, arriver avant ; plus rapide, moins de marche, moins de correspondances, accessible ; éviter le bus, le RER… Le trajet sur l’écran, un rappel pour partir, un réveil deux arrêts avant de descendre, les favoris.",
+      "Choisir un lieu sans que le clavier cache rien, avec la ville et les lignes de chaque station (fini « Les Abbesses » de Gagny), ou une adresse exacte, ou « Ma position ».",
+      "Trois nouveaux cadrans — Empilé, Points, Soleil — dans une galerie qu’on fait défiler comme des cadrans de montre.",
+      "Programme des écrans (ex-« Écran selon l’heure ») : jusqu’à trois plages, chacune avec son écran et ses jours, une frise de la journée.",
+      "Mails sur l’écran : l’expéditeur et l’objet des mails non lus (Gmail, Outlook…), jamais le texte.",
+      "Nouvelles villes : Menton (Zest), Lyon, Marseille, Milan, et tous les arrêts de Nancy et Nice (« Washington Foch » trouvé). Temps réel quand le réseau le publie.",
+      "Sur mesure corrigé : les cases se déplacent et s’échangent sans erreur, les Modèles ont leur onglet.",
+      "Bandeaux à leur place : dans la colonne des horloges à aiguilles et de la gare, jamais sur la grille, ni sur Tableau et Londres.",
+      "Réveil : quand l’objet suit le téléphone, ses autres réveils attendent (plus de double sonnerie). « Depuis » d’une station enfin pris en compte, et plus de « 728 min » : au-delà d’1 h 40, l’heure s’affiche.",
+      "Message et Dessin s’effacent d’un toucher depuis l’accueil ; Photo : on choisit quand avant de choisir la photo ; réglages rangés par famille ; Confidentialité et Nouveautés dans les réglages de l’appli.",
+      "Une ouverture propre à chaque icône, des transitions qui suivent le doigt, une appli plus légère.",
+      "Et de nouveaux clins d’œil à trouver…",
+    ],
+  },
+  {
     version: "4.0",
     date: "8 novembre 2026",
     title: "Vos lieux, partout",

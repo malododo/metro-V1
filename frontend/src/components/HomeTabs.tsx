@@ -64,11 +64,17 @@ export function HomeTabs({ tabs, index, onChange, render }: { tabs: HomeTab[]; i
     <View style={{ flex: 1 }}>
       <View style={{ flex: 1, overflow: "hidden" }} {...pan.panHandlers}>
         <Animated.View style={{ flex: 1, flexDirection: "row", width: W * tabs.length, transform: [{ translateX: x }] }}>
-          {tabs.map((tb, i) => (
-            <View key={tb.key} style={{ width: W, flex: 1 }} testID={`home-page-${tb.key}`}>
-              {seen.has(i) ? render(i) : null}
-            </View>
-          ))}
+          {tabs.map((tb, i) => {
+            // pendant le geste, la page qui part recule un peu et pâlit, celle qui arrive s'avance (comme les pages d'iOS)
+            const range = [-(i + 1) * W, -i * W, -(i - 1) * W];
+            const scale = x.interpolate({ inputRange: range, outputRange: [0.94, 1, 0.94], extrapolate: "clamp" });
+            const opacity = x.interpolate({ inputRange: range, outputRange: [0.45, 1, 0.45], extrapolate: "clamp" });
+            return (
+              <Animated.View key={tb.key} style={{ width: W, flex: 1, opacity, transform: [{ scale }] }} testID={`home-page-${tb.key}`}>
+                {seen.has(i) ? render(i) : null}
+              </Animated.View>
+            );
+          })}
         </Animated.View>
       </View>
       {/* barre flottante : une pastille, l'onglet actif en couleur, qui glisse avec la page */}

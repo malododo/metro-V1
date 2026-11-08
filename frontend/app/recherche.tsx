@@ -32,6 +32,10 @@ const GHOSTS: Record<string, string> = {
   voie934: "Voie 9 ¾ : c’est à Londres, gare de King’s Cross. Prenez de l’élan vers le mur entre les voies 9 et 10.",
   zazie: "Zazie voulait tant prendre le métro… il était en grève. Ici, il roule : choisissez votre ligne.",
   nullepart: "Direction Nulle part : très demandée le lundi matin. Aucune ligne ne la dessert, heureusement.",
+  // 5.0 : de nouvelles villes, de nouveaux fantômes
+  ficelle: "La « ficelle » de la rue Terme, à Lyon (1862), fut l’un des tout premiers funiculaires du monde. Son tunnel sert aujourd’hui aux voitures.",
+  quai934: "Voie 9 ¾ : c’est à Londres, gare de King’s Cross. Prenez de l’élan vers le mur entre les voies 9 et 10.",
+  atlantide: "Atlantide : station engloutie, desservie par aucune ligne. Essayez plutôt « Vieux-Port », à Marseille.",
 };
 const norm = (s: string) => s.normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]/g, "");
 const km = (m: number | null) => (m == null ? "" : m < 950 ? `${Math.max(50, Math.round(m / 50) * 50)} m` : `${(m / 1000).toFixed(m < 10000 ? 1 : 0).replace(".", ",")} km`);

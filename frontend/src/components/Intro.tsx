@@ -1,11 +1,14 @@
 // Ouverture de l'appli (≈ 2 s) : le pictogramme de l'icône choisie, sur sa couleur, et une rame qui file sur la ligne.
 // Prend le relais de l'écran de démarrage d'Android, puis s'efface en fondu vers l'accueil.
+// 5.0 : chaque icône a son entrée — l'horloge du quai tourne jusqu'à l'heure, la rame arrive en gare, le ticket est
+// poinçonné, la ligne se trace, la pastille « M » s'allume, l'afficheur clignote avant de se fixer. L'animation attend
+// que l'image soit prête (plus d'icône qui apparaît d'un coup après coup).
 import { Image } from "expo-image";
 import { useEffect, useRef, useState } from "react";
 import { Animated, Easing, StyleSheet, View } from "react-native";
 import { Text } from "@/src/components/TText";
 
-import { getIcon, ICON_COLORS, ICON_GLYPHS, iconParts } from "@/src/appIcons";
+import { getIcon, ICON_COLORS, ICON_GLYPHS, IconDesign, iconParts } from "@/src/appIcons";
 import { introLine } from "@/src/secrets";
 import { ACCENTS, fonts, getAccent, useTheme } from "@/src/theme";
 
@@ -27,11 +30,22 @@ export function Intro({ ready, onDone }: { ready: boolean; onDone: () => void })
   const [slow, setSlow] = useState(0);
   const [line] = useState(() => introLine());
   const done = useRef(false);
+  const [loaded, setLoaded] = useState(false);
+  // l'image tarde (premier lancement) : on n'attend pas plus de 400 ms
+  useEffect(() => {
+    const h = setTimeout(() => setLoaded(true), 400);
+    return () => clearTimeout(h);
+  }, []);
+  useEffect(() => {
+    if (!loaded) return;
+    // le pictogramme se pose à sa façon (voir ENTRY), une fois l'image prête
+    const ease = design === "pastille" ? Easing.out(Easing.back(2.2)) : design === "depart" ? Easing.linear : Easing.out(Easing.cubic);
+    Animated.timing(appear, { toValue: 1, duration: design === "depart" ? 620 : design === "quai" ? 700 : 520, delay: 80, easing: ease, useNativeDriver: true }).start();
+  }, [loaded, appear, design]);
 
   useEffect(() => {
-    // un disque de couleur qui s'ouvre depuis le centre, puis le pictogramme qui se pose
+    // un disque de couleur qui s'ouvre depuis le centre
     Animated.timing(reveal, { toValue: 1, duration: 520, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
-    Animated.timing(appear, { toValue: 1, duration: 420, delay: 140, easing: Easing.out(Easing.back(1.4)), useNativeDriver: true }).start();
     const loop = Animated.loop(
       Animated.sequence([
         Animated.timing(train, { toValue: 1, duration: 900, easing: Easing.inOut(Easing.cubic), useNativeDriver: true }),
@@ -73,13 +87,8 @@ export function Intro({ ready, onDone }: { ready: boolean; onDone: () => void })
           pointerEvents="none"
           style={[st.disc, { backgroundColor: bg, transform: [{ scale: reveal.interpolate({ inputRange: [0, 1], outputRange: [0.05, 1] }) }] }]}
         />
-        <Animated.View
-          style={{
-            opacity: appear,
-            transform: [{ scale: Animated.add(appear.interpolate({ inputRange: [0, 1], outputRange: [0.6, 1] }), out.interpolate({ inputRange: [0, 1], outputRange: [0, 0.25] })) }],
-          }}
-        >
-          <Image source={ICON_GLYPHS[design]} style={{ width: GLYPH, height: GLYPH }} contentFit="contain" />
+        <Animated.View style={entry(design, appear, out)}>
+          <Image source={ICON_GLYPHS[design]} style={{ width: GLYPH, height: GLYPH }} contentFit="contain" onLoad={() => setLoaded(true)} onDisplay={() => setLoaded(true)} />
         </Animated.View>
         <Animated.View style={[st.bottom, { opacity: appear }]}>
           <View style={{ width: TRACK, height: 16, justifyContent: "center" }}>
@@ -101,6 +110,28 @@ export function Intro({ ready, onDone }: { ready: boolean; onDone: () => void })
       </Animated.View>
     </View>
   );
+}
+
+// L'entrée propre à chaque icône (a : 0 → 1), plus le petit envol de la sortie (o : 0 → 1)
+function entry(design: IconDesign, a: Animated.Value, o: Animated.Value) {
+  const grow = o.interpolate({ inputRange: [0, 1], outputRange: [0, 0.25] });
+  const opacity = a.interpolate({ inputRange: [0, 0.25, 1], outputRange: [0, 1, 1] });
+  switch (design) {
+    case "quai": // l'horloge tourne jusqu'à l'heure
+      return { opacity, transform: [{ rotate: a.interpolate({ inputRange: [0, 1], outputRange: ["-90deg", "0deg"] }) }, { scale: Animated.add(a.interpolate({ inputRange: [0, 1], outputRange: [0.75, 1] }), grow) }] };
+    case "rame": // la rame entre en gare : elle arrive du bas et freine
+      return { opacity, transform: [{ translateY: a.interpolate({ inputRange: [0, 1], outputRange: [140, 0] }) }, { scale: Animated.add(a.interpolate({ inputRange: [0, 1], outputRange: [0.9, 1] }), grow) }] };
+    case "ticket": // le ticket glisse dans le composteur, se redresse
+      return { opacity, transform: [{ translateX: a.interpolate({ inputRange: [0, 1], outputRange: [-120, 0] }) }, { rotate: a.interpolate({ inputRange: [0, 0.7, 1], outputRange: ["-14deg", "3deg", "0deg"] }) }, { scale: Animated.add(1, grow) }] };
+    case "ligne": // la ligne se trace de gauche à droite
+      return { opacity: a.interpolate({ inputRange: [0, 0.4, 1], outputRange: [0, 1, 1] }), transform: [{ translateX: a.interpolate({ inputRange: [0, 1], outputRange: [-60, 0] }) }, { scaleX: a.interpolate({ inputRange: [0, 1], outputRange: [0.4, 1] }) }, { scale: Animated.add(1, grow) }] };
+    case "pastille": // la pastille s'allume d'un coup, avec un rebond
+      return { opacity, transform: [{ scale: Animated.add(a.interpolate({ inputRange: [0, 1], outputRange: [0.3, 1] }), grow) }] };
+    case "depart": // l'afficheur clignote, puis reste allumé
+      return { opacity: a.interpolate({ inputRange: [0, 0.15, 0.3, 0.45, 0.6, 1], outputRange: [0, 1, 0.2, 1, 0.4, 1] }), transform: [{ scale: Animated.add(1, grow) }] };
+    default:
+      return { opacity, transform: [{ scale: Animated.add(a.interpolate({ inputRange: [0, 1], outputRange: [0.6, 1] }), grow) }] };
+  }
 }
 
 const st = StyleSheet.create({

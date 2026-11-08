@@ -41,7 +41,7 @@ export default function ClockSettings() {
   const side = (screenW - cardW) / 2;
   const startIndex = Math.max(0, CLOCK_STYLES.findIndex((c) => c.style === current));
   const [focus, setFocus] = useState(startIndex);
-  const scroller = useRef<ScrollView>(null);
+  const scroller = useRef<any>(null);
   useEffect(() => {
     const h = setTimeout(() => scroller.current?.scrollTo({ x: startIndex * step, animated: false }), 30);
     return () => clearTimeout(h);

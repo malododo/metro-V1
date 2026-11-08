@@ -5,6 +5,7 @@
 // Île-de-France (calculateur d'IDFM, temps réel), Suisse, trajets directs des réseaux en données ouvertes.
 import Lucide from "@react-native-vector-icons/lucide";
 import { useQuery } from "@tanstack/react-query";
+import { useLocalSearchParams } from "expo-router";
 import * as Haptics from "expo-haptics";
 import * as Location from "expo-location";
 import React, { useEffect, useMemo, useState } from "react";
@@ -50,6 +51,7 @@ const sameDay = (a: Date, b: Date) => a.toDateString() === b.toDateString();
 const coordEnd = (name: string, lat: number, lon: number, extra: Partial<End> = {}): End => ({ id: `${lon.toFixed(5)};${lat.toFixed(5)}`, name, ...extra });
 
 export default function JourneyPage() {
+  const params = useLocalSearchParams<{ from?: string; to?: string }>();
   const s = useStyles();
   const g = useGrouped();
   const { colors } = useTheme();
@@ -57,8 +59,16 @@ export default function JourneyPage() {
   const { data: device } = useDevice();
   const places = device?.places ?? [];
   const home = places[0]?.address ?? device?.profiles?.home?.address ?? null;
-  const [from, setFrom] = useState<End | null>(null);
-  const [to, setTo] = useState<End | null>(null);
+  // ouvert depuis un favori de l'accueil : départ et arrivée déjà choisis
+  const parse = (x?: string): End | null => {
+    try {
+      return x ? (JSON.parse(x) as End) : null;
+    } catch {
+      return null;
+    }
+  };
+  const [from, setFrom] = useState<End | null>(() => parse(params.from));
+  const [to, setTo] = useState<End | null>(() => parse(params.to));
   const [picking, setPicking] = useState<"from" | "to" | null>(null);
   const [pickQuery, setPickQuery] = useState("");
   const [when, setWhen] = useState<When>({ mode: "now", at: new Date() });
@@ -90,9 +100,11 @@ export default function JourneyPage() {
   }, [places.length]);
 
   const at = later ?? (when.mode === "now" ? null : when.at);
+  // une heure déjà passée : la machine à remonter le temps est en panne (clin d'œil)
+  const past = when.mode !== "now" && !later && when.at.getTime() < Date.now() - 2 * 60000;
   const q = useQuery({
     queryKey: ["journey", from?.id, to?.id, at?.getTime() ?? 0, when.mode, profile, avoid.join(",")],
-    enabled: !!from && !!to && from.id !== to.id,
+    enabled: !!from && !!to && from.id !== to.id && !past,
     queryFn: () => fetchJourney(from!.id, to!.id, from!.name, to!.name, { at, arrive: !later && when.mode === "arrive", profile, avoid }),
     refetchInterval: (qq) => (qq.state.data?.loading ? 6000 : when.mode === "now" && !later ? 60000 : false),
   });
@@ -146,7 +158,7 @@ export default function JourneyPage() {
           </Pressable>
           {from && to ? (
             <Pressable testID="journey-fav" onPress={toggleFav} hitSlop={8} style={[s.round, { backgroundColor: fav ? colors.brandHalo : colors.surfaceTertiary }]}>
-              <Lucide name="star" size={17} color={fav ? colors.brandPrimary : colors.onSurface} fill={fav ? colors.brandPrimary : "transparent"} />
+              <Lucide name="star" size={17} color={fav ? colors.brandPrimary : colors.onSurface} />
             </Pressable>
           ) : null}
         </View>
@@ -201,6 +213,7 @@ export default function JourneyPage() {
         </>
       ) : null}
 
+      {past ? <Text style={s.lead} testID="journey-past">{t("Pas encore de machine à remonter le temps : cette heure est passée. Choisissez une heure à venir.")}</Text> : null}
       {from && to && from.id === to.id ? <Text style={s.lead} testID="journey-same">{t("Vous y êtes déjà ! Le trajet le plus rapide : ne pas bouger.")}</Text> : null}
       {q.isLoading ? <ActivityIndicator color={colors.muted} style={{ marginTop: 30 }} /> : null}
       {q.isError ? <Text style={s.lead}>{t("Itinéraire indisponible entre ces deux points (réseaux différents, ou serveur injoignable).")}</Text> : null}

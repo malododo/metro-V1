@@ -69,18 +69,25 @@ export function ScreenPager({ mode, onChange, renderPage, left, right, testID, h
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [],
   );
-  const TW = n === 3 ? 88 : 104;
+  const TW = n === 3 ? 78 : 104;
   const knob = x.interpolate({ inputRange: PAGES.map((_, i) => -i * w).reverse(), outputRange: PAGES.map((_, i) => i * TW).reverse(), extrapolate: "clamp" });
 
   return (
     <View testID={testID}>
       <View style={{ overflow: "hidden", borderRadius: 4 }} onLayout={(e) => setW(Math.round(e.nativeEvent.layout.width))} {...pan.panHandlers}>
         <Animated.View style={{ flexDirection: "row", width: w * n, transform: [{ translateX: x }] }}>
-          {PAGES.map((p) => (
-            <View key={p} style={{ width: w }} testID={`pager-${p}`}>
-              {renderPage(p)}
-            </View>
-          ))}
+          {PAGES.map((p, i) => {
+            const range = [-(i + 1) * w, -i * w, -(i - 1) * w];
+            return (
+              <Animated.View
+                key={p}
+                style={{ width: w, opacity: x.interpolate({ inputRange: range, outputRange: [0.4, 1, 0.4], extrapolate: "clamp" }), transform: [{ scale: x.interpolate({ inputRange: range, outputRange: [0.92, 1, 0.92], extrapolate: "clamp" }) }] }}
+                testID={`pager-${p}`}
+              >
+                {renderPage(p)}
+              </Animated.View>
+            );
+          })}
         </Animated.View>
       </View>
       <View style={s.bar}>

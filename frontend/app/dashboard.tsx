@@ -219,6 +219,17 @@ export default function Dashboard() {
     m.saveAlarms(m.alarms.map((a, i) => (i === 0 ? { ...a, enabled: !a.enabled } : a)));
   };
   const pausedLeft = v?.pause_minutes_left ?? null;
+  // trajets favoris de l'itinéraire (étoile), en raccourcis sur la page Téléphone
+  const [favTrips, setFavTrips] = useState<any[]>([]);
+  useFocusEffect(
+    useCallback(() => {
+      storage.getItem("journey_favs_v1", "[]").then((x) => {
+        try {
+          setFavTrips(JSON.parse(String(x)).slice(0, 6));
+        } catch {}
+      });
+    }, []),
+  );
   const drawingOn = v?.picture?.kind === "drawing";
   const [toast, setToast] = useState<string | null>(null);
   const flash = (x: string) => {
@@ -357,7 +368,7 @@ export default function Dashboard() {
               v?.demo ? (
                 <Pressable testID="demo-why" onPress={() => router.push("/reglages/serveur?from=home")} hitSlop={8} style={[s.demoPill, { backgroundColor: TINT.orange + "22" }]}>
                   <Lucide name="flask-conical" size={14} color={TINT.orange} />
-                  <Text style={[s.demoText, { color: TINT.orange }]}>{t("Démo")}</Text>
+                  {homeOn ? null : <Text style={[s.demoText, { color: TINT.orange }]}>{t("Démo")}</Text>}
                 </Pressable>
               ) : null
             }
@@ -477,21 +488,7 @@ export default function Dashboard() {
     <>
         {newAlert ? (
           <Appear key={`alert-${newAlert.id}`} delay={0}>
-            <Pressable onPress={() => setAlertsOpen(true)} style={[s.card, { backgroundColor: ALERT_COLORS[newAlert.level ?? (newAlert.kind === "travaux" ? 0 : 1)] }]} testID="moment-alert">
-              <Lucide name={((newAlert.level ?? 1) >= 3 ? "octagon-x" : newAlert.kind === "travaux" ? "construction" : "triangle-alert") as any} size={22} color="#FFFFFF" />
-              <View style={{ flex: 1, gap: 2 }}>
-                <Text style={s.cardTitle} numberOfLines={1}>
-                  {`${t(newAlert.kind === "travaux" ? "Travaux" : "Perturbation")}${alertLabels(newAlert) ? ` · ${alertLabels(newAlert)}` : ""}${newAlert.upcoming ? ` · ${t("à venir")}` : ""}`}
-                  {allAlerts.length > 1 ? <Text style={s.cardMore}>{`  +${allAlerts.length - 1}`}</Text> : null}
-                </Text>
-                <Text style={s.cardSub} numberOfLines={2}>
-                  {newAlert.short || newAlert.text}
-                </Text>
-              </View>
-              <Pressable testID="dismiss-traffic-alert-button" style={s.dismissBtn} onPress={() => dismissAlert(newAlert.id)} hitSlop={8}>
-                <Lucide name="x" size={20} color="#FFFFFF" />
-              </Pressable>
-            </Pressable>
+            <PhoneAlert a={newAlert} more={allAlerts.length - 1} v={v} onOpen={() => setAlertsOpen(true)} onDismiss={() => dismissAlert(newAlert.id)} onRoute={() => router.push("/itineraire" as any)} />
           </Appear>
         ) : null}
         {card ? (
@@ -541,6 +538,22 @@ export default function Dashboard() {
             </View>
             <Lucide name="chevron-right" size={20} color={colors.onBrandPrimary} />
           </PressableScale>
+          {favTrips.length ? (
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.favs} style={{ marginHorizontal: -16 }}>
+              {favTrips.map(([a, b]: any[], i: number) => (
+                <PressableScale
+                  key={`${a.id}-${b.id}`}
+                  testID={`fav-trip-${i}`}
+                  onPress={() => router.push({ pathname: "/itineraire", params: { from: JSON.stringify(a), to: JSON.stringify(b) } } as any)}
+                  scaleTo={0.95}
+                  style={[s.fav, { backgroundColor: g.card }]}
+                >
+                  <Lucide name="star" size={14} color={colors.brandPrimary} />
+                  <Text style={s.favText} numberOfLines={1}>{`${a.name} → ${b.name}`}</Text>
+                </PressableScale>
+              ))}
+            </ScrollView>
+          ) : null}
           <View style={s.phoneGrid}>
             <PhoneCard
               testID="phone-leave"
@@ -741,6 +754,65 @@ function inMinutes(t: number) {
 // Entrée douce : chaque bloc arrive en fondu, légèrement de bas en haut, l'un après l'autre
 // « État de vos lignes » (page Téléphone) : chaque ligne suivie, son état en direct (normal, perturbée, travaux à venir) —
 // le détail complet que l'écran au mur, faute de place, ne peut pas donner.
+// L'alerte trafic côté téléphone : rien à voir avec le bandeau noir de l'écran. Une carte « en direct » : la couleur de
+// la gravité sur le côté, les vraies pastilles des lignes touchées, le message, et de quoi agir (un autre trajet, le
+// détail, l'écarter).
+function PhoneAlert({ a, more, v, onOpen, onDismiss, onRoute }: { a: any; more: number; v: any; onOpen: () => void; onDismiss: () => void; onRoute: () => void }) {
+  const s = useStyles();
+  const g = useGrouped();
+  const { colors } = useTheme();
+  const level = a.level ?? (a.kind === "travaux" ? 0 : 1);
+  const tint = ALERT_COLORS[level];
+  const lines = ((a.line_codes ?? []) as string[])
+    .map((code) => ((v?.transit ?? []) as any[]).find((e) => e.line?.code === code)?.line ?? { id: code, code, color: tint, text_color: "#FFFFFF", mode: "metro" })
+    .slice(0, 4);
+  const pulse = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (a.upcoming) return;
+    const loop = Animated.loop(Animated.sequence([
+      Animated.timing(pulse, { toValue: 1, duration: 900, easing: Easing.out(Easing.quad), useNativeDriver: true }),
+      Animated.timing(pulse, { toValue: 0, duration: 0, useNativeDriver: true }),
+    ]));
+    loop.start();
+    return () => loop.stop();
+  }, [a.upcoming, pulse]);
+  const label = level >= 3 ? "Interrompu" : a.kind === "travaux" ? (a.upcoming ? "Travaux à venir" : "Travaux") : "Perturbation";
+  return (
+    <Pressable onPress={onOpen} style={({ pressed }: { pressed: boolean }) => [s.alert, { backgroundColor: g.card, opacity: pressed ? 0.9 : 1 }]} testID="moment-alert">
+      <View style={[s.alertSide, { backgroundColor: tint }]} />
+      <View style={{ flex: 1, gap: 8 }}>
+        <View style={s.alertTop}>
+          <View style={s.alertLive}>
+            {!a.upcoming ? (
+              <Animated.View style={[s.alertPulse, { backgroundColor: tint, opacity: pulse.interpolate({ inputRange: [0, 1], outputRange: [0.5, 0] }), transform: [{ scale: pulse.interpolate({ inputRange: [0, 1], outputRange: [1, 2.6] }) }] }]} />
+            ) : null}
+            <View style={[s.alertDot, { backgroundColor: tint }]} />
+          </View>
+          <Text style={[s.alertKind, { color: tint }]}>{t(label)}</Text>
+          {lines.map((l: any) => (
+            <LineBadge key={l.code} line={l} />
+          ))}
+          <View style={{ flex: 1 }} />
+          {more > 0 ? <Text style={s.alertMore}>{`+${more}`}</Text> : null}
+          <Pressable testID="dismiss-traffic-alert-button" onPress={onDismiss} hitSlop={10}>
+            <Lucide name="x" size={18} color={colors.muted} />
+          </Pressable>
+        </View>
+        <Text style={s.alertText} numberOfLines={3}>{a.short || a.text}</Text>
+        <View style={s.alertActions}>
+          <PressableScale testID="alert-route" onPress={onRoute} scaleTo={0.95} style={[s.alertBtn, { backgroundColor: tint }]}>
+            <Lucide name="route" size={14} color="#FFFFFF" />
+            <Text style={[s.alertBtnText, { color: "#FFFFFF" }]}>{t("Autre trajet")}</Text>
+          </PressableScale>
+          <PressableScale testID="alert-details" onPress={onOpen} scaleTo={0.95} style={[s.alertBtn, { backgroundColor: colors.surfaceTertiary }]}>
+            <Text style={[s.alertBtnText, { color: colors.onSurface }]}>{t("Détails")}</Text>
+          </PressableScale>
+        </View>
+      </View>
+    </Pressable>
+  );
+}
+
 function PhoneLines({ v, onOpen }: { v: any; onOpen: () => void }) {
   const s = useStyles();
   const g = useGrouped();
@@ -863,6 +935,21 @@ const useStyles = makeStyles((c) => ({
   cardBtn: { flexDirection: "row", alignItems: "center", gap: 5, backgroundColor: "#FFFFFF", borderRadius: 16, paddingHorizontal: 11, height: 32 },
   cardBtnText: { fontFamily: fonts.semibold, fontSize: 13 },
   dismissBtn: { width: 32, height: 32, alignItems: "center", justifyContent: "center" },
+  alert: { flexDirection: "row", gap: 12, borderRadius: 18, padding: 14, paddingLeft: 0, overflow: "hidden" },
+  favs: { paddingHorizontal: 16, gap: 8, paddingTop: 10 },
+  fav: { flexDirection: "row", alignItems: "center", gap: 6, height: 36, paddingHorizontal: 14, borderRadius: 18, maxWidth: 260 },
+  favText: { fontFamily: fonts.semibold, fontSize: 14, color: c.onSurface, flexShrink: 1 },
+  alertSide: { width: 5, borderRadius: 3, marginLeft: 8 },
+  alertTop: { flexDirection: "row", alignItems: "center", gap: 8 },
+  alertLive: { width: 10, height: 10, alignItems: "center", justifyContent: "center" },
+  alertPulse: { position: "absolute", width: 10, height: 10, borderRadius: 5 },
+  alertDot: { width: 8, height: 8, borderRadius: 4 },
+  alertKind: { fontFamily: fonts.semibold, fontSize: 13.5, textTransform: "uppercase", letterSpacing: 0.3 },
+  alertMore: { fontFamily: fonts.semibold, fontSize: 13, color: c.muted },
+  alertText: { fontFamily: fonts.medium, fontSize: 15.5, lineHeight: 21, color: c.onSurface },
+  alertActions: { flexDirection: "row", gap: 8 },
+  alertBtn: { flexDirection: "row", alignItems: "center", gap: 5, height: 32, paddingHorizontal: 13, borderRadius: 16 },
+  alertBtnText: { fontFamily: fonts.semibold, fontSize: 13.5 },
   demoPill: { flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 8, height: 26, borderRadius: 13 },
   demoText: { fontFamily: fonts.semibold, fontSize: 12.5 },
   cardMore: { fontFamily: fonts.semibold, fontSize: 13, color: "rgba(255,255,255,0.85)" },

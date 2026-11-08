@@ -84,7 +84,8 @@ jobs:
           NODE_ENV: production
         run: |
           npx expo prebuild --platform android --no-install
-          cd android && ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a
+          node scripts/shrink-android.js
+          cd android && ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a -Pandroid.enableMinifyInReleaseBuilds=true -Pandroid.enableProguardInReleaseBuilds=true -Pandroid.enableShrinkResourcesInReleaseBuilds=true
       # Plan B : si le widget Android ou le module d'icône ne compilent pas avec cette version de React Native,
       # on compile l'appli sans eux (tout le reste est identique).
       - name: Compiler sans le widget ni le choix d'icône (seulement si l'étape précédente a échoué)
@@ -97,10 +98,13 @@ jobs:
           yarn install
           rm -rf android
           npx expo prebuild --platform android --no-install
-          cd android && ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a
+          node scripts/shrink-android.js
+          cd android && ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a -Pandroid.enableMinifyInReleaseBuilds=true -Pandroid.enableProguardInReleaseBuilds=true -Pandroid.enableShrinkResourcesInReleaseBuilds=true
           echo "NO_WIDGET=1" >> "$GITHUB_ENV"
       - name: Renommer
-        run: cp frontend/android/app/build/outputs/apk/release/app-release.apk Metro.apk
+        run: |
+          cp frontend/android/app/build/outputs/apk/release/app-release.apk Metro.apk
+          echo "Taille de l'APK : $(du -h Metro.apk | cut -f1)"
       - name: Publier dans « Releases »
         uses: softprops/action-gh-release@v2
         with:

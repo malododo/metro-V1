@@ -13,6 +13,8 @@ export function dayWink(d = new Date()): string | null {
     "24/12": "Joyeux réveillon. Pensez au dernier métro !",
     "25/12": "Joyeux Noël.",
     "31/12": "Dernier soir de l’année : le métro roule souvent toute la nuit.",
+    "1/5": "1er mai : souvent moins de métros aujourd’hui. Vérifiez vos départs avant de partir.",
+    "21/12": "Le jour le plus court de l’année : le cadran Soleil n’a jamais été aussi pressé.",
   };
   return fixed[key] ?? null;
 }
