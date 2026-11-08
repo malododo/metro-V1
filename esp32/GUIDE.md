@@ -206,7 +206,7 @@ le cadran à aiguilles se place au centre de l'écran.
   - **Vérifier le serveur depuis GitHub** : onglet *Actions* › *Diagnostic* › *Run workflow* : il affiche l'état de PRIM,
     de la météo et des clés facultatives du serveur en ligne.
 
-### Nouveautés de la 4.0 (programme de l'objet n°16)
+### Nouveautés de la 4.0 (programme de l'objet n°17)
 
   - **Le message en bas, partout** : dans tous les styles (épuré, tableau, Londres, gare, sur mesure) et sur toutes les
     horloges sauf la grille, le message du téléphone s'écrit en grand sur un trait en bas de l'écran. S'il y a aussi une
