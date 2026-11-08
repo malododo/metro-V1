@@ -73,11 +73,19 @@ int main() {
 
   // ---- deux modes (comme next_screen / next_clock_style du serveur)
   {
-    uint8_t m = MODE_TRANSPORT, st = STYLE_WORDS;
-    nextScreen(m, st); CHECK(m == MODE_CLOCK && st == STYLE_WORDS);
-    nextScreen(m, st); CHECK(m == MODE_TRANSPORT && st == STYLE_WORDS);
-    CHECK(nextClockStyle(STYLE_DIGITAL) == STYLE_CLASSIC && nextClockStyle(STYLE_CLASSIC) == STYLE_FLIP && nextClockStyle(STYLE_FLIP) == STYLE_ANALOG &&
-        nextClockStyle(STYLE_ANALOG) == STYLE_STATION && nextClockStyle(STYLE_STATION) == STYLE_WORDS);
+    uint8_t m = MODE_TRANSPORT;
+    nextScreen(m, false); CHECK(m == MODE_CLOCK);
+    nextScreen(m, false); CHECK(m == MODE_TRANSPORT);
+    nextScreen(m, true); CHECK(m == MODE_CLOCK);  // écran Maison activé : trois écrans
+    nextScreen(m, true); CHECK(m == MODE_HOME && isBoard(m));
+    nextScreen(m, true); CHECK(m == MODE_TRANSPORT);
+    m = MODE_HOME; nextScreen(m, false); CHECK(m == MODE_TRANSPORT);  // Maison désactivée entre-temps
+    CHECK(modeFromName("home") == MODE_HOME && modeFromName("clock") == MODE_CLOCK && modeFromName("transport") == MODE_TRANSPORT);
+    CHECK(strcmp(modeName(MODE_HOME), "home") == 0 && !isBoard(MODE_CLOCK));
+    CHECK(nextClockStyle(STYLE_DIGITAL) == STYLE_CLASSIC && nextClockStyle(STYLE_CLASSIC) == STYLE_STACK && nextClockStyle(STYLE_STACK) == STYLE_DOTS &&
+        nextClockStyle(STYLE_DOTS) == STYLE_FLIP && nextClockStyle(STYLE_FLIP) == STYLE_ANALOG &&
+        nextClockStyle(STYLE_ANALOG) == STYLE_STATION && nextClockStyle(STYLE_STATION) == STYLE_SUN && nextClockStyle(STYLE_SUN) == STYLE_WORDS);
+    CHECK(styleFromName("stack") == STYLE_STACK && styleFromName("dots") == STYLE_DOTS && styleFromName("sun") == STYLE_SUN);
     CHECK(styleFromName("classic") == STYLE_CLASSIC && strcmp(styleName(STYLE_CLASSIC), "classic") == 0);
     CHECK(nextClockStyle(STYLE_WORDS) == STYLE_GRID && nextClockStyle(STYLE_GRID) == STYLE_CALENDAR);
     CHECK(nextClockStyle(STYLE_CALENDAR) == STYLE_ALARM && nextClockStyle(STYLE_ALARM) == STYLE_DIGITAL);

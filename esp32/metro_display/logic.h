@@ -104,18 +104,33 @@ inline long secondsToNextRingAll(const AlarmCfg* a, int n, time_t nowUtc, int of
 inline bool timeIsValid(time_t t) { return t > 1700000000L; }  // novembre 2023
 
 
-// ------------------------------------------------------------------ deux modes : Transport et Horloge
-// Appui court : Transport <-> Horloge. Appui long en mode Horloge : cadran suivant
-// (numérique -> classique -> palettes -> aiguilles -> gare -> en lettres -> grille -> calendrier -> chevet).
-// Même ordre que transit.py côté serveur.
-enum : uint8_t { MODE_TRANSPORT = 0, MODE_CLOCK = 1 };
+// ------------------------------------------------------------------ trois écrans : Transports, Horloge, Maison
+// Appui court : Transports -> Horloge -> Maison (si l'écran Maison est activé dans l'appli) -> Transports.
+// Appui long en mode Horloge : cadran suivant (numérique -> classique -> empilé -> points -> palettes -> aiguilles -> gare
+// -> soleil -> en lettres -> grille -> calendrier -> chevet). Même ordre que transit.py côté serveur.
+enum : uint8_t { MODE_TRANSPORT = 0, MODE_CLOCK = 1, MODE_HOME = 2 };
 enum : uint8_t { STYLE_DIGITAL = 0, STYLE_ANALOG = 1, STYLE_ALARM = 2, STYLE_WORDS = 3, STYLE_GRID = 4, STYLE_CALENDAR = 5, STYLE_CLASSIC = 6,
-                 STYLE_FLIP = 7, STYLE_STATION = 8 };
-const int STYLE_COUNT = 9;
-const uint8_t STYLE_CYCLE[STYLE_COUNT] = {STYLE_DIGITAL, STYLE_CLASSIC, STYLE_FLIP, STYLE_ANALOG, STYLE_STATION, STYLE_WORDS, STYLE_GRID,
-                                          STYLE_CALENDAR, STYLE_ALARM};
+                 STYLE_FLIP = 7, STYLE_STATION = 8, STYLE_STACK = 9, STYLE_DOTS = 10, STYLE_SUN = 11 };
+const int STYLE_COUNT = 12;
+const uint8_t STYLE_CYCLE[STYLE_COUNT] = {STYLE_DIGITAL, STYLE_CLASSIC, STYLE_STACK, STYLE_DOTS, STYLE_FLIP, STYLE_ANALOG, STYLE_STATION,
+                                          STYLE_SUN, STYLE_WORDS, STYLE_GRID, STYLE_CALENDAR, STYLE_ALARM};
 
-inline void nextScreen(uint8_t& mode, uint8_t&) { mode = (mode == MODE_CLOCK) ? MODE_TRANSPORT : MODE_CLOCK; }
+// Écran de tableau (Transports ou Maison : des cases envoyées par le serveur) plutôt qu'une horloge
+inline bool isBoard(uint8_t mode) { return mode != MODE_CLOCK; }
+
+inline void nextScreen(uint8_t& mode, bool homeOn) {
+  if (mode == MODE_TRANSPORT) mode = MODE_CLOCK;
+  else if (mode == MODE_CLOCK && homeOn) mode = MODE_HOME;
+  else mode = MODE_TRANSPORT;
+}
+
+inline const char* modeName(uint8_t mode) { return mode == MODE_CLOCK ? "clock" : (mode == MODE_HOME ? "home" : "transport"); }
+inline uint8_t modeFromName(const char* s) {
+  if (!s) return MODE_TRANSPORT;
+  if (s[0] == 'c') return MODE_CLOCK;
+  if (s[0] == 'h') return MODE_HOME;
+  return MODE_TRANSPORT;
+}
 
 inline uint8_t nextClockStyle(uint8_t style) {
   for (int i = 0; i < STYLE_COUNT; i++)
@@ -133,6 +148,9 @@ inline const char* styleName(uint8_t style) {
     case STYLE_CLASSIC: return "classic";
     case STYLE_FLIP: return "flip";
     case STYLE_STATION: return "station";
+    case STYLE_STACK: return "stack";
+    case STYLE_DOTS: return "dots";
+    case STYLE_SUN: return "sun";
     default: return "digital";
   }
 }
@@ -145,6 +163,9 @@ inline uint8_t styleFromName(const char* s) {
   if (s[0] == 'g') return STYLE_GRID;                   // "grid"
   if (s[0] == 'c' && s[1] == 'l') return STYLE_CLASSIC; // "classic"
   if (s[0] == 'f') return STYLE_FLIP;                   // "flip"
+  if (s[0] == 's' && s[1] == 't' && s[2] == 'a' && s[3] == 'c') return STYLE_STACK;  // "stack"
+  if (s[0] == 's' && s[1] == 'u') return STYLE_SUN;     // "sun"
+  if (s[0] == 'd' && s[1] == 'o') return STYLE_DOTS;    // "dots"
   if (s[0] == 's') return STYLE_STATION;                // "station"
   if (s[0] == 'c') return STYLE_CALENDAR;               // "calendar"
   return STYLE_DIGITAL;

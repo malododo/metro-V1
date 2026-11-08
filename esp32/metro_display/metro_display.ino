@@ -174,7 +174,8 @@ Preferences prefs;
 // Ces variables survivent à la veille profonde (RTC) ; elles valent leur valeur initiale à la mise sous tension.
 // Écrans : MODE_TRANSPORT ou MODE_CLOCK + un style d'horloge (STYLE_DIGITAL / STYLE_ANALOG / STYLE_ALARM), voir logic.h.
 RTC_DATA_ATTR uint32_t gBootCount = 0;
-RTC_DATA_ATTR uint8_t  gMode = MODE_TRANSPORT;   // écran en cours
+RTC_DATA_ATTR uint8_t  gMode = MODE_TRANSPORT;   // écran en cours (Transports, Horloge ou Maison)
+RTC_DATA_ATTR bool     gHomeOn = false;          // écran Maison activé dans l'appli : le bouton passe par trois écrans
 RTC_DATA_ATTR uint8_t  gStyle = STYLE_DIGITAL;   // style d'horloge
 RTC_DATA_ATTR bool     gModePending = false;     // un changement fait avec le bouton reste à envoyer au serveur
 RTC_DATA_ATTR int      gUtcOffset = 3600;        // décalage horaire local en secondes (donné par le serveur)
@@ -426,7 +427,7 @@ int syncServer(JsonDocument& doc) {
   int pct = batteryLevel();
   if (pct >= 0) body += String(",\"battery_level\":") + pct;
   if (gModePending)
-    body += String(",\"display_mode\":\"") + (gMode == MODE_CLOCK ? "clock" : "transport") +
+    body += String(",\"display_mode\":\"") + modeName(gMode) +
             "\",\"clock_style\":\"" + styleName(gStyle) + "\"";
   if (gProfilePending) body += ",\"toggle_profile\":true";
   body += String(",\"firmware\":") + FW_VERSION;
@@ -568,7 +569,8 @@ void applyServerState(JsonDocument& d) {
   }
 
   // Écran : la réponse tient déjà compte d'un changement fait avec le bouton (envoyé dans la requête)
-  uint8_t m = strcmp(d["display_mode"] | "transport", "clock") == 0 ? MODE_CLOCK : MODE_TRANSPORT;
+  uint8_t m = modeFromName(d["display_mode"] | "transport");
+  gHomeOn = d["home_on"] | false;
   uint8_t st = styleFromName(d["clock_style"] | "digital");
   if (m != gMode || (m == MODE_CLOCK && st != gStyle)) {
     gForceFull = true;
@@ -861,12 +863,12 @@ void updateOnce(bool full) {
   }
   // Le réseau seulement quand il le faut : les horloges toutes les CLOCK_SYNC_SECONDS, les transports selon le réglage
   // de l'appli (1, 2 ou 5 min). Entre deux, l'objet recompte lui-même les minutes à partir des heures de passage.
-  bool transportDue = gMode == MODE_TRANSPORT && (!gHaveDoc || (now - gLastSync) >= (time_t)gRefreshSec - 5);
+  bool transportDue = isBoard(gMode) && (!gHaveDoc || (now - gLastSync) >= (time_t)gRefreshSec - 5);
   bool needNet = transportDue || gModePending || gProfilePending || !timeIsValid(now) ||
                  (gMode == MODE_CLOCK && (now - gLastSync) > (time_t)CLOCK_SYNC_SECONDS) ||
                  (gNextSwitch > 0 && now >= gNextSwitch) ||           // « écran selon l'heure »
                  (gMsgUntil > 0 && now >= gMsgUntil);                 // fin du message
-  bool stale = gHaveDoc && gMode == MODE_TRANSPORT && (now - gLastSync) < 20 * 60;  // réponse récente : utilisable sans réseau
+  bool stale = gHaveDoc && isBoard(gMode) && (now - gLastSync) < 20 * 60;  // réponse récente : utilisable sans réseau
   if (needNet) {
     int code = -1;
     if (connectWifi()) code = syncServer(gLastDoc);
@@ -893,7 +895,7 @@ void updateOnce(bool full) {
   bool f = full || gForceFull;
   gForceFull = false;
   // passage du fond blanc au fond noir (ou l'inverse) : rafraîchissement complet, sinon l'encre garde des traces
-  bool dk = gHaveDoc && ((gLastDoc["dark"] | false) || (gMode == MODE_TRANSPORT && gRoomDark));
+  bool dk = gHaveDoc && ((gLastDoc["dark"] | false) || (isBoard(gMode) && gRoomDark));
   if (dk != gDarkDrawn) {
     f = true;
     gDarkDrawn = dk;
@@ -918,7 +920,7 @@ uint32_t cycleSeconds() {
   if (timeIsValid(now)) secs = secondsToNextMinute(now) + 1;  // les minutes changent au début de chaque minute
   else secs = REFRESH_SECONDS;
   int lv = batteryLevel();
-  if (gMode == MODE_TRANSPORT && lv >= 0 && lv < LOW_POWER_LEVEL && secs < LOW_POWER_REFRESH) secs = LOW_POWER_REFRESH;  // batterie faible
+  if (isBoard(gMode) && lv >= 0 && lv < LOW_POWER_LEVEL && secs < LOW_POWER_REFRESH) secs = LOW_POWER_REFRESH;  // batterie faible
   if (gAwayUntil > now) secs = (uint32_t)(gAwayUntil - now < 3600 ? gAwayUntil - now + 1 : 3600);  // absence : rien à afficher
   if (gNextSwitch > now && (uint32_t)(gNextSwitch - now) < secs) secs = (uint32_t)(gNextSwitch - now) + 1;  // changement d'écran prévu
   return secs;

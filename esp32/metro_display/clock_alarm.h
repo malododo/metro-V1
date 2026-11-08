@@ -330,7 +330,7 @@ void screenChanged() {
 
 void onButton(int ev) {
   clickBeep();
-  if (ev == BTN_SHORT) nextScreen(gMode, gStyle);
+  if (ev == BTN_SHORT) nextScreen(gMode, gHomeOn);
   else if (ev == BTN_LONG) {
     if (gMode != MODE_CLOCK) return;
     gStyle = nextClockStyle(gStyle);
@@ -562,9 +562,40 @@ void centerFit(int cx, int y, const String& s, const uint8_t* f, int maxW) {
 }
 
 const int CLOCK_MSG_H = 66;  // hauteur réservée en bas pour le message
+// Où va le message sur chaque cadran (5.0) : en bas sur un trait (la plupart), dans la colonne de droite (aiguilles,
+// gare, empilé : le cadran garde toute sa taille), sous la courbe (soleil), jamais sur la grille de lettres.
+bool msgInColumn() { return gStyle == STYLE_ANALOG || gStyle == STYLE_STATION || gStyle == STYLE_STACK; }
+bool msgNever() { return gStyle == STYLE_GRID; }
 int clockMsgH() {
   bool music;
+  if (msgInColumn() || msgNever() || gStyle == STYLE_SUN) return 0;
   return bandText(&music).length() ? CLOCK_MSG_H : 0;
+}
+
+// Le message en bloc dans une colonne (cadrans à aiguilles, empilé) : un petit trait, puis deux ou trois lignes en gras.
+// Renvoie la hauteur prise (0 sans message).
+int columnMessageH(int w) {
+  bool music;
+  String t = bandText(&music);
+  if (!t.length()) return 0;
+  int n = 1, lw = 0;
+  for (int i = 0, start = 0; i <= (int)t.length(); i++) {  // nombre de lignes, en coupant aux espaces
+    if (i == (int)t.length() || t[i] == ' ') {
+      int ww = textWidth(t.substring(start, i).c_str(), F_B18);
+      if (lw && lw + ww > w) { n++; lw = ww; } else lw += ww;
+      start = i;
+    }
+  }
+  return 22 + (n > 3 ? 3 : n) * 28;
+}
+void drawColumnMessage(int x, int y, int w) {
+  bool music;
+  String t = bandText(&music);
+  if (!t.length()) return;
+  display.fillRect(x, y, 36, 3, INK);
+  int nx = x;
+  if (music) { noteGlyph(x, y + 40, INK); nx += 22; }
+  drawWrapped(nx, y + 40, w - (nx - x), 28, 3, t, F_B18);
 }
 void drawClockMessage(int y) {  // sur un trait, en gras : lisible de loin
   bool music;
@@ -703,7 +734,10 @@ void drawAnalogClock(time_t now, const struct tm& lt, bool station = false) {
   String al = gClockOpts.alarm ? alarmLine(now) : String("");
   bool wx = gClockOpts.weather && gWxValid;
   bool sun = gClockOpts.sun && gSunValid;
+  const int colW = W - M - 500;
+  int msgH = columnMessageH(colW);
   int infoH = (gClockOpts.date ? 96 : 0) + (wx ? 44 : 0) + (al.length() ? 34 : 0) + (sun ? 34 : 0);
+  if (msgH) infoH += (infoH ? 18 : 0) + msgH;
   int area = H - clockMsgH();
   const int r = area / 2 - 14 < 196 ? area / 2 - 14 : 196, cy = area / 2;  // message en bas : un cadran un peu plus petit
   const int cx = infoH ? 250 : W / 2;  // sans informations à droite, le cadran est au centre de l'écran
@@ -757,7 +791,8 @@ void drawAnalogClock(time_t now, const struct tm& lt, bool station = false) {
     y += 44;
   }
   if (al.length()) { line(tx, y, W - M - tx, al, F_R18); y += 34; }
-  if (sun) line(tx, y, W - M - tx, String("Soleil ") + gSunRise + " · " + gSunSet, F_R18);
+  if (sun) { line(tx, y, W - M - tx, String("Soleil ") + gSunRise + " · " + gSunSet, F_R18); y += 34; }
+  if (msgH) drawColumnMessage(tx, y - 18 + (y > cy - infoH / 2 + 26 ? 10 : -8), colW);
 }
 
 // ------------------------------------------------------------------ 5. grille de lettres
@@ -909,6 +944,126 @@ void drawFlipClock(time_t now, const struct tm& lt) {
   if (l2.length()) centerFit(W / 2, y, l2, F_R18, W - 2 * M);
 }
 
+// ------------------------------------------------------------------ 5.0 · empilé : les heures au-dessus des minutes
+// Deux grands nombres l'un sur l'autre, alignés à gauche ; à droite, le jour, la date, la météo, le réveil et le message.
+void drawStackClock(time_t now, const struct tm& lt) {
+  // toujours deux chiffres l'un sur l'autre (« 06 » sur « 05 ») : les deux nombres ont la même largeur
+  String hh = String(lt.tm_hour < 10 ? "0" : "") + lt.tm_hour, mm = String(lt.tm_min < 10 ? "0" : "") + lt.tm_min;
+  const uint8_t* big = u8g2_font_logisoso92_tn;
+  int wh = textWidth(hh.c_str(), big), wm = textWidth(mm.c_str(), big);
+  int tw = 2 * (wh > wm ? wh : wm);
+  int x = M + 24, b1 = 26 + 184, b2 = b1 + 18 + 184;  // deux lignes de 184 px (police doublée)
+  drawText2x(x, b1, hh.c_str(), big);
+  drawText2x(x, b2, mm.c_str(), big);
+  int cx = x + tw + 56, cw = W - M - cx;
+  display.fillRect(cx - 28, 46, 3, H - 92, INK);  // un trait vertical sépare l'heure des informations
+  int y = 92;
+  if (gClockOpts.date) {
+    line(cx, y, cw, DAYS_CAP[mondayFirst(lt)], F_B24);
+    line(cx, y + 38, cw, String(lt.tm_mday) + " " + MONTHS_LONG[lt.tm_mon], F_R24);
+    y += 92;
+  }
+  if (gClockOpts.weather && gWxValid) {
+    iconWeather(gWxIcon, cx, y - 22);
+    text(cx + 40, y, (String(gWxNow) + "°  " + gWxMin + "° / " + gWxMax + "°").c_str(), F_R18);
+    y += 44;
+  }
+  String al = gClockOpts.alarm ? alarmLine(now) : String("");
+  if (al.length()) { line(cx, y, cw, al, F_R18); y += 34; }
+  if (gClockOpts.sun && gSunValid) { line(cx, y, cw, String("Soleil ") + gSunRise + " · " + gSunSet, F_R18); y += 34; }
+  int mh = columnMessageH(cw);
+  if (mh) drawColumnMessage(cx, y > H - 40 - mh ? y : H - 40 - mh, cw);
+}
+
+// ------------------------------------------------------------------ 5.0 · points : chiffres en matrice de points
+// Chaque chiffre sur une matrice de 5 × 7 points ; les points éteints restent en minuscules repères (comme un panneau).
+const uint8_t DOT_FONT[10][7] = {
+  {0x0E, 0x11, 0x13, 0x15, 0x19, 0x11, 0x0E}, {0x04, 0x0C, 0x04, 0x04, 0x04, 0x04, 0x0E}, {0x0E, 0x11, 0x01, 0x02, 0x04, 0x08, 0x1F},
+  {0x1F, 0x02, 0x04, 0x02, 0x01, 0x11, 0x0E}, {0x02, 0x06, 0x0A, 0x12, 0x1F, 0x02, 0x02}, {0x1F, 0x10, 0x1E, 0x01, 0x01, 0x11, 0x0E},
+  {0x06, 0x08, 0x10, 0x1E, 0x11, 0x11, 0x0E}, {0x1F, 0x01, 0x02, 0x04, 0x08, 0x08, 0x08}, {0x0E, 0x11, 0x11, 0x0E, 0x11, 0x11, 0x0E},
+  {0x0E, 0x11, 0x11, 0x0F, 0x01, 0x02, 0x0C}};
+void dotDigit(int x, int y, int d, int step, int r) {
+  for (int row = 0; row < 7; row++)
+    for (int col = 0; col < 5; col++) {
+      int cx = x + col * step + step / 2, cy = y + row * step + step / 2;
+      if (DOT_FONT[d][row] & (0x10 >> col)) display.fillCircle(cx, cy, r, INK);
+      else display.fillCircle(cx, cy, 1, INK);
+    }
+}
+void drawDotsClock(time_t now, const struct tm& lt) {
+  String l1, l2;
+  clockInfo(now, lt, l1, l2);
+  int area = H - clockMsgH();
+  int info = (l1.length() ? 50 : 0) + (l2.length() ? 40 : 0);
+  int step = 28;
+  if (7 * step + info + 40 > area) step = (area - info - 40) / 7;
+  int r = step * 2 / 5;
+  int dw = 5 * step, gap = step, colon = 2 * step;
+  int d[4] = {lt.tm_hour / 10, lt.tm_hour % 10, lt.tm_min / 10, lt.tm_min % 10};
+  bool skip = !gClockOpts.zero && lt.tm_hour < 10;
+  int total = (skip ? 3 : 4) * dw + (skip ? 2 : 3) * gap + colon;
+  int x = (W - total) / 2, y = (area - 7 * step - info) / 2;
+  for (int i = skip ? 1 : 0; i < 4; i++) {
+    if (i == 2) {
+      display.fillCircle(x + colon / 2 - gap / 2, y + 2 * step + step / 2, r, INK);
+      display.fillCircle(x + colon / 2 - gap / 2, y + 4 * step + step / 2, r, INK);
+      x += colon;
+    }
+    dotDigit(x, y, d[i], step, r);
+    x += dw + gap;
+  }
+  int b = y + 7 * step + 46;
+  if (l1.length()) { centerFit(W / 2, b, l1, F_R24, W - 2 * M); b += 40; }
+  if (l2.length()) centerFit(W / 2, b, l2, F_R18, W - 2 * M);
+}
+
+// ------------------------------------------------------------------ 5.0 · soleil : la course du jour
+// Une grande courbe du lever au coucher : le soleil y avance au fil de la journée (la lune, la nuit), l'heure dessous.
+int hmToMin(const char* s) {
+  int h = 0, m = 0;
+  if (!s || sscanf(s, "%d:%d", &h, &m) != 2) return -1;
+  return h * 60 + m;
+}
+void drawSunClock(time_t now, const struct tm& lt) {
+  const int cx = W / 2, hy = 236, rx = 300, ry = 190;  // demi-ellipse posée sur l'horizon
+  int rise = gSunValid ? hmToMin(gSunRise) : 7 * 60, set = gSunValid ? hmToMin(gSunSet) : 19 * 60;
+  if (rise < 0 || set <= rise) { rise = 7 * 60; set = 19 * 60; }
+  int nowM = lt.tm_hour * 60 + lt.tm_min;
+  bool day = nowM >= rise && nowM < set;
+  float f = day ? (float)(nowM - rise) / (set - rise) : 0;
+  for (int k = 0; k <= 90; k++) {  // la courbe : en pointillés, en trait plein pour le chemin déjà fait
+    float a = PI * k / 90;
+    int px = cx - (int)(rx * cosf(a)), py = hy - (int)(ry * sinf(a));
+    if (day && k <= f * 90) display.fillCircle(px, py, 3, INK);
+    else if (k % 3 == 0) display.fillCircle(px, py, 2, INK);
+  }
+  display.fillRect(M, hy, W - 2 * M, 2, INK);  // l'horizon
+  if (day) {
+    float a = PI * f;
+    int sx = cx - (int)(rx * cosf(a)), sy = hy - (int)(ry * sinf(a));
+    display.fillCircle(sx, sy, 22, PAPER);
+    display.fillCircle(sx, sy, 15, INK);
+    for (int k = 0; k < 8; k++) {
+      float b = k * PI / 4;
+      display.drawLine(sx + (int)(19 * cosf(b)), sy + (int)(19 * sinf(b)), sx + (int)(25 * cosf(b)), sy + (int)(25 * sinf(b)), INK);
+    }
+  } else {
+    drawMoon(cx, hy - ry / 2 - 6, 26, gMoon >= 0 ? gMoon : 4);
+    int toRise = nowM < rise ? rise - nowM : 24 * 60 - nowM + rise;
+    String t = String("Lever dans ") + (toRise >= 60 ? String(toRise / 60) + " h " + (toRise % 60 < 10 ? "0" : "") + toRise % 60
+                                                     : String(toRise) + " min");
+    centerText(cx, hy - 26, t, F_R18);
+  }
+  if (gSunValid) {
+    text(cx - rx - 30, hy + 30, gSunRise, F_B18);
+    text(cx + rx + 30, hy + 30, gSunSet, F_B18, true);
+  }
+  drawBigTime(lt.tm_hour, lt.tm_min, cx, hy + 24, 66, 124, 11);
+  bool music;
+  if (bandText(&music).length()) drawClockMessage(H - 34);
+  else if (gClockOpts.date) centerFit(cx, H - 26, dateLong(lt) + (gClockOpts.weather && gWxValid ? String(SEP) + gWxNow + "°" : String("")), F_R18, W - 2 * M);
+}
+
 void drawClockScreen(JsonDocument&) {
   setColors(gClockOpts.dark || gRoomDark);  // fond noir choisi, ou pièce sombre (capteur de lumière)
   display.fillScreen(PAPER);
@@ -930,10 +1085,13 @@ void drawClockScreen(JsonDocument&) {
   else if (gStyle == STYLE_CLASSIC) drawClassicClock(now, lt);
   else if (gStyle == STYLE_FLIP) drawFlipClock(now, lt);
   else if (gStyle == STYLE_STATION) drawAnalogClock(now, lt, true);
+  else if (gStyle == STYLE_STACK) drawStackClock(now, lt);
+  else if (gStyle == STYLE_DOTS) drawDotsClock(now, lt);
+  else if (gStyle == STYLE_SUN) drawSunClock(now, lt);
   else drawDigitalClock(now, lt);
-  // le message en bas, sur un trait (la grille de lettres prend tout l'écran : une petite pastille sous la grille)
-  if (gStyle == STYLE_GRID) drawMessagePill(W / 2, H - 38, W - 2 * 130);
-  else if (gStyle != STYLE_ALARM) drawClockMessage(H - 44);
+  // le message en bas, sur un trait — sauf la grille de lettres (rien : elle prend tout l'écran), le chevet (sur son
+  // trait), les cadrans qui le posent dans leur colonne (aiguilles, gare, empilé) et le soleil (sous sa courbe)
+  if (!msgNever() && !msgInColumn() && gStyle != STYLE_ALARM && gStyle != STYLE_SUN) drawClockMessage(H - 44);
   drawBatteryCorner();
 }
 

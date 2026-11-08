@@ -4100,6 +4100,15 @@ class MailIn(BaseModel):
 
 
 MAIL_DAYS = 3  # un mail non lu plus vieux que ça ne s'affiche plus
+SCREEN_CHARS = {"’": "'", "‘": "'", "“": '"', "”": '"', "–": "-", "—": "-", "→": "->", "⇒": "->", "…": "...", "€": "EUR", "\u00a0": " "}
+
+
+def screen_text(s: str) -> str:
+    """Texte venu d'ailleurs (mails) pour l'écran : les caractères que ses polices n'ont pas sont remplacés ou ôtés
+    (émojis, flèches, guillemets courbes)."""
+    s = unicodedata.normalize("NFC", s or "")
+    out = "".join(SCREEN_CHARS.get(c, c if ord(c) <= 0xFF and (c.isprintable() or c == " ") else "") for c in s)
+    return re.sub(r"\s+", " ", out).strip()
 
 
 def mail_clean(items: List[MailItem], now: float) -> List[MailItem]:
@@ -4112,7 +4121,7 @@ async def mail_add(device_id: str, body: MailIn, request: Request = None, x_pin:
     dev = await load_device(device_id, request)
     check_pin(dev, x_pin)
     now = time.time()
-    item = MailItem(key=body.key, sender=body.sender.strip()[:60], subject=re.sub(r"\s+", " ", body.subject).strip()[:120], app=body.app.strip()[:40], at=now)
+    item = MailItem(key=body.key, sender=screen_text(body.sender)[:60], subject=screen_text(body.subject)[:120], app=body.app.strip()[:40], at=now)
     items = mail_clean([m for m in dev.mail if m.key != body.key], now) + [item]
     await db.devices.update_one({"_id": ObjectId(dev.id)}, {"$set": {"mail": [m.model_dump() for m in items], "mail_on": True}})
     return {"ok": True, "unread": len(items)}

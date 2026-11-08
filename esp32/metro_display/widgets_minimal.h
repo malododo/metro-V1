@@ -593,6 +593,19 @@ void glyph(char g, int x, int y, uint16_t INK = ::INK, uint16_t PAPER = ::PAPER)
       display.drawLine(x + 6, y + 12, x + 12, y + 4, INK);
       display.drawLine(x + 4, y + 8, x + 7, y + 12, INK);
       break;
+    case 'e':  // enveloppe (mails)
+      display.drawRect(x, y + 2, 16, 12, INK);
+      display.drawRect(x + 1, y + 3, 14, 10, INK);
+      display.drawLine(x + 1, y + 3, x + 8, y + 9, INK);
+      display.drawLine(x + 15, y + 3, x + 8, y + 9, INK);
+      display.drawLine(x + 2, y + 3, x + 8, y + 8, INK);
+      display.drawLine(x + 14, y + 3, x + 8, y + 8, INK);
+      break;
+    case 'k':  // maison (tâches de la maison)
+      display.fillTriangle(x + 8, y, x - 1, y + 8, x + 17, y + 8, INK);
+      display.fillRect(x + 2, y + 8, 12, 8, INK);
+      display.fillRect(x + 6, y + 10, 4, 6, PAPER);
+      break;
     case 'v':  // vélo
       display.drawCircle(x + 3, y + 11, 3, INK);
       display.drawCircle(x + 13, y + 11, 3, INK);
@@ -1097,7 +1110,19 @@ void drawListW(JsonObject d, Fmt f, int x, int y, int w, int h) {
     String rt = r["r"] | "";
     int rw = rt.length() ? textWidth(rt.c_str(), fr) : 0;
     if (rw > (w - (lx - x)) / 2) rw = (w - (lx - x)) / 2;
-    line(lx, b, w - (lx - x) - (rw ? rw + 12 : 0), String((const char*)(r["l"] | "")), (int)(r["c"] | 0) == 1 ? F_R14 : (tall ? F_B18 : F_B14));
+    const uint8_t* fl = (int)(r["c"] | 0) == 1 ? F_R14 : (tall ? F_B18 : F_B14);
+    int room = w - (lx - x) - (rw ? rw + 12 : 0);
+    String lt = String((const char*)(r["l"] | ""));
+    line(lx, b, room, lt, fl);
+    String sub = r["s"] | "";  // mails : l'objet, sous l'expéditeur (case haute) ou à sa suite
+    if (sub.length() && tall) {
+      b += 24;
+      if (b <= y + h) line(lx, b, w - (lx - x), sub, F_R14);
+      b += 4;
+    } else if (sub.length()) {
+      int used = textWidth(lt.c_str(), fl) + 12;
+      if (used < room - 40) line(lx + used, b, room - used, sub, fr);
+    }
     if (rw) line(x + w - rw, b, rw, rt, fr, true);
     if ((int)(r["c"] | 0) == 1) display.fillRect(lx, b - 6, textWidth((const char*)(r["l"] | ""), F_R14) < w - (lx - x) ? textWidth((const char*)(r["l"] | ""), F_R14) : w - (lx - x), 1, INK);
     b += tall ? rowStep() : 24;
@@ -1258,7 +1283,7 @@ void drawWidgetIn(JsonObject wd, bool footer) {
   else if (type == "countdown") drawCountdownW(d, f, x, y, w, h);
   else if (type == "month") drawMonthW(d, f, x, y, w, h);
   else if (type == "sky") drawSkyW(d, f, x, y, w, h);
-  else if (type == "quote" || type == "air" || type == "holiday" || type == "todo") drawListW(d, f, x, y, w, h);
+  else if (type == "quote" || type == "air" || type == "holiday" || type == "todo" || type == "mail" || type == "chores") drawListW(d, f, x, y, w, h);
   else {  // anciens widgets (station, départ, suivants) : une ligne claire
     String s = type == "station" ? String((const char*)(d["station"] | ""))
              : type == "leave" ? leaveText(d["minutes"]) : "Puis " + joinTimes(d["times"], "  ·  ");
@@ -1416,6 +1441,7 @@ String thenOf(JsonObject e, int n) {
 }
 // Message et perturbation en bas des styles Tableau, Londres et Gare (comme sur l'écran épuré)
 int boardBands(JsonDocument& d) {
+  if (gBoard == 1 || gBoard == 2) return 0;  // Tableau et Londres : des tableaux fixes, sans bandeau ni message
   bool music;
   String msg = bandText(&music);
   JsonObject a = d["alert_banner"];
