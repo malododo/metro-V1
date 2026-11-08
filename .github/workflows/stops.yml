@@ -6,6 +6,8 @@ name: Index des stations
 on:
   schedule:
     - cron: "17 3 * * 1"
+  push:
+    paths: ["backend/networks.json", "backend/tools/build_stop_index.py", ".github/workflows/stops.yml"]
   workflow_dispatch:
     inputs:
       nets:
