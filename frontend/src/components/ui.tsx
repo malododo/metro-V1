@@ -2,7 +2,8 @@ import * as Haptics from "expo-haptics";
 import Lucide from "@react-native-vector-icons/lucide";
 import { useRouter } from "expo-router";
 import React, { useEffect, useRef, useState } from "react";
-import { ActivityIndicator, Animated, Pressable, StyleProp, Text, View, ViewStyle } from "react-native";
+import { ActivityIndicator, Animated, Pressable, StyleProp, View, ViewStyle } from "react-native";
+import { Text } from "@/src/components/TText";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import type { Line } from "@/src/api";

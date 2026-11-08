@@ -3,7 +3,8 @@
 import Lucide from "@react-native-vector-icons/lucide";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useRef, useState } from "react";
-import { Animated, Dimensions, Pressable, ScrollView, Text, View } from "react-native";
+import { Animated, Dimensions, Pressable, View } from "react-native";
+import { Text } from "@/src/components/TText";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { PrimaryButton } from "@/src/components/ui";

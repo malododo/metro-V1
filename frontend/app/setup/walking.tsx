@@ -2,7 +2,8 @@ import Lucide from "@react-native-vector-icons/lucide";
 import { useQueryClient } from "@tanstack/react-query";
 import { Redirect, useRouter } from "expo-router";
 import { useState } from "react";
-import { GestureResponderEvent, ScrollView, Text, View } from "react-native";
+import { ScrollView, View } from "react-native";
+import { Text } from "@/src/components/TText";
 
 import { haversine } from "@/src/geo";
 import { PACE_LABEL, Pace, updateDevice, walkMinutes } from "@/src/api";
@@ -49,6 +50,8 @@ export default function WalkingStep() {
           line: draft.line,
           direction: draft.direction,
           both_directions: draft.both_directions,
+          direction_group: draft.direction_group ?? [],
+          place_id: draft.placeId ?? "home",
           walk_auto: auto,
           walk_adjust: minutes - auto,
           pace,

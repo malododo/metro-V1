@@ -1,6 +1,7 @@
 import Lucide from "@react-native-vector-icons/lucide";
 import { useState, useEffect } from "react";
-import { Modal, Pressable, Text, View } from "react-native";
+import { Modal, Pressable, View } from "react-native";
+import { Text } from "@/src/components/TText";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { PressableScale, PrimaryButton } from "@/src/components/ui";

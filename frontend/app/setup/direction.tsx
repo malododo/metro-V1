@@ -2,9 +2,11 @@ import Lucide from "@react-native-vector-icons/lucide";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Redirect, useRouter } from "expo-router";
 import { useState } from "react";
-import { ActivityIndicator, Pressable, ScrollView, Text, View } from "react-native";
+import { ActivityIndicator, Pressable, ScrollView, View } from "react-native";
+import { Text } from "@/src/components/TText";
 
-import { api, Line, MAX_EXTRAS, updateDevice, useDevice } from "@/src/api";
+import { addLine, DirectionGroup, fetchDirections, Line, MAX_EXTRAS, useDevice } from "@/src/api";
+import { t } from "@/src/i18n";
 import { LineBadge, PrimaryButton, SelectionCircle, SetupScaffold, Toggle } from "@/src/components/ui";
 import { draft } from "@/src/draft";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
@@ -24,52 +26,46 @@ export default function DirectionStep() {
   const q = useQuery({
     queryKey: ["directions", station?.id, line?.id],
     enabled: !!station && !!line,
-    queryFn: () =>
-      api<{ demo: boolean; directions: string[] }>(
-        `/stations/directions?station_id=${encodeURIComponent(station!.id)}&line_id=${encodeURIComponent(line!.id)}`,
-      ),
+    queryFn: () => fetchDirections(station!.id, line!.id, station!.lat, station!.lon),
   });
+  // 4.0 : un choix par sens (la 12 : deux, pas trois) ; « Jules Joffrin » s'ajoute au sens « Mairie d'Aubervilliers »
+  const [branch, setBranch] = useState<string | null>(null);
 
   if (!station || !line) return <Redirect href="/" />;
-  const dirs = q.data?.directions ?? [];
+  const groups: DirectionGroup[] = q.data?.groups ?? (q.data?.directions ?? []).map((n) => ({ name: n, names: [n], partial: [] }));
+  const group = groups.find((g) => g.name === direction) ?? null;
 
+  const chosenDirection = both ? null : branch ?? direction;
+  const chosenGroup = both ? [] : branch ? [branch] : group?.names ?? (direction ? [direction] : []);
   const next = async () => {
     draft.line = line;
     draft.both_directions = both;
-    draft.direction = both ? null : direction;
+    draft.direction = chosenDirection;
+    draft.direction_group = chosenGroup;
     if (!draft.extra) {
       router.push("/setup/walking");
       return;
     }
-    // Arrêt supplémentaire : on l'ajoute au profil et on revient au tableau de bord
-    const current = device.data?.profiles[draft.profileKey]?.extras ?? [];
-    if (current.length >= MAX_EXTRAS || saving) return;
+    // Ligne ajoutée à l'écran : enregistrée tout de suite sur le téléphone, envoyée au serveur (et renvoyée s'il ne
+    // répond pas) — on ne perd plus rien, même avec un réseau lent
+    const current = device.data?.profiles.home?.extras ?? [];
+    if (!draft.lineId && current.length >= MAX_EXTRAS && device.data?.profiles.home?.station) return;
+    if (saving) return;
     setSaving(true);
-    try {
-      await updateDevice({
-        profile_key: draft.profileKey,
-        profile: {
-          extras: [
-            ...current,
-            {
-              id: `x${Date.now().toString(36)}`,
-              station: { ...station, walk_minutes: undefined },
-              line,
-              direction: both ? null : direction,
-              both_directions: both,
-              walk_minutes: 0,
-            },
-          ],
-        },
-      });
-      qc.invalidateQueries({ queryKey: ["dashboard"] });
-      if (router.canDismiss()) router.dismissAll();
-      router.replace("/dashboard");
-    } catch {
-      // l'utilisateur peut simplement réessayer
-    } finally {
-      setSaving(false);
-    }
+    addLine({
+      id: draft.lineId ?? `x${Date.now().toString(36)}`,
+      station: { ...station, walk_minutes: undefined },
+      line,
+      direction: chosenDirection,
+      both_directions: both,
+      direction_group: chosenGroup,
+      walk_minutes: 0,
+      place_id: draft.placeId,
+    }).catch(() => undefined);
+    qc.invalidateQueries({ queryKey: ["dashboard"] });
+    if (router.canDismiss()) router.dismissAll();
+    router.replace("/departs");
+    setSaving(false);
   };
 
   return (
@@ -117,7 +113,8 @@ export default function DirectionStep() {
               <Text style={s.emptyText}>Directions indisponibles. Touchez pour réessayer.</Text>
             </Pressable>
           ) : null}
-          {dirs.map((d, i) => {
+          {groups.map((g, i) => {
+            const d = g.name;
             const active = !both && d === direction;
             return (
               <Pressable
@@ -126,6 +123,7 @@ export default function DirectionStep() {
                 onPress={() => {
                   setBoth(false);
                   setDirection(d);
+                  setBranch(null);
                 }}
                 style={[
                   s.option,
@@ -140,9 +138,31 @@ export default function DirectionStep() {
                   size={24}
                   color={active ? colors.brandPrimary : colors.onSurface}
                 />
-                <Text style={s.terminus} numberOfLines={2}>
-                  {d}
-                </Text>
+                <View style={{ flex: 1, gap: 4 }}>
+                  <Text style={s.terminus} numberOfLines={2}>
+                    {d}
+                  </Text>
+                  {g.partial.length ? (
+                    <Text style={s.partial} numberOfLines={2}>
+                      {t("Aussi les trains vers")} {g.partial.join(", ")}
+                    </Text>
+                  ) : null}
+                  {active && g.partial.length ? (
+                    // branches (RER A, ligne 13…) : on peut ne garder qu'un terminus
+                    <View style={s.branches}>
+                      {[null, ...g.names].map((b) => {
+                        const on = branch === b;
+                        return (
+                          <Pressable key={b ?? "all"} onPress={() => setBranch(b)} style={[s.branch, { backgroundColor: on ? colors.brandPrimary : colors.surfaceTertiary }]} hitSlop={4}>
+                            <Text style={[s.branchText, { color: on ? colors.onBrandPrimary : colors.onSurface }]} numberOfLines={1}>
+                              {b ? `${t("Seulement")} ${b}` : t("Tous")}
+                            </Text>
+                          </Pressable>
+                        );
+                      })}
+                    </View>
+                  ) : null}
+                </View>
                 <SelectionCircle selected={active} />
               </Pressable>
             );
@@ -172,7 +192,11 @@ const useStyles = makeStyles((c) => ({
     alignItems: "center",
     gap: 12,
   },
-  terminus: { flex: 1, fontFamily: fonts.semibold, fontSize: 17, lineHeight: 24, color: c.onSurface },
+  terminus: { fontFamily: fonts.semibold, fontSize: 17, lineHeight: 24, color: c.onSurface },
+  partial: { fontFamily: fonts.regular, fontSize: 14, lineHeight: 19, color: c.muted },
+  branches: { flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 6 },
+  branch: { paddingHorizontal: 10, height: 28, borderRadius: 14, justifyContent: "center", maxWidth: 220 },
+  branchText: { fontFamily: fonts.medium, fontSize: 13 },
   bothRow: { height: 56, paddingHorizontal: 4, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   bothLabel: { fontFamily: fonts.regular, fontSize: 17, color: c.onSurface },
   empty: { paddingVertical: 24, alignItems: "center" },

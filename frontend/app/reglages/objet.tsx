@@ -3,7 +3,8 @@
 import * as Clipboard from "expo-clipboard";
 import * as WebBrowser from "expo-web-browser";
 import { useState } from "react";
-import { Text, View } from "react-native";
+import { View } from "react-native";
+import { Text } from "@/src/components/TText";
 
 import { BACKEND } from "@/src/api";
 import { Group, Row, SubPage, TINT } from "@/src/components/IosList";

@@ -1,6 +1,7 @@
 import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, Pressable, Text, View } from "react-native";
+import { ActivityIndicator, Pressable, View } from "react-native";
+import { Text } from "@/src/components/TText";
 
 import { api, fetchDevice, updateDevice, Widget } from "@/src/api";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
@@ -36,7 +37,7 @@ export default function ImportLayout() {
         <ActivityIndicator color={colors.muted} />
       ) : (
         <>
-          <Text style={s.text}>Disposition introuvable. Vérifiez le lien ou le code.</Text>
+          <Text style={s.text}>Écran introuvable. Vérifiez le lien ou le code.</Text>
           <Pressable testID="import-back-button" style={s.back} onPress={() => router.replace("/")}>
             <Text style={s.backText}>Retour</Text>
           </Pressable>

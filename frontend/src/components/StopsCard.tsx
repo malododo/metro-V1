@@ -2,7 +2,8 @@
 // les autres attendent « en réserve ». En mode « Modifier », des flèches changent l'ordre (donc ce qui est affiché).
 import Lucide from "@react-native-vector-icons/lucide";
 import React, { useState } from "react";
-import { Text, View } from "react-native";
+import { View } from "react-native";
+import { Text } from "@/src/components/TText";
 
 import { ExtraStop, MAIN_STOP_ID, MAX_EXTRAS, MODE_LABEL, Profile, TransitEntry } from "@/src/api";
 import { useGrouped } from "@/src/components/IosList";

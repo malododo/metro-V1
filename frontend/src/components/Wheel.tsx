@@ -1,7 +1,8 @@
 // Roue de sélection à la manière d'iPhone : on fait défiler, la valeur se cale au centre (heures, jours, mois, années)
 import * as Haptics from "expo-haptics";
 import React, { useEffect, useRef, useState } from "react";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { Pressable, ScrollView, View } from "react-native";
+import { Text } from "@/src/components/TText";
 
 import { fonts, makeStyles } from "@/src/theme";
 

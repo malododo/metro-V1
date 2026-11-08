@@ -1,13 +1,15 @@
 // Cartes du tableau de bord : réveils, écran selon l'heure, message pour l'objet.
 import Lucide from "@react-native-vector-icons/lucide";
 import React, { useState } from "react";
-import { Pressable, Text, TextInput, View } from "react-native";
+import { Pressable, View } from "react-native";
+import { Text, TextInput } from "@/src/components/TText";
 
 import { Alarm, DAY_LETTERS, DeviceMessage, MAX_ALARMS, ScreenSchedule } from "@/src/api";
 import { alarmSummary } from "@/src/components/AlarmSheet";
 import { countdown } from "@/src/components/EinkClock";
 import { useGrouped } from "@/src/components/IosList";
 import { PressableScale, Toggle } from "@/src/components/ui";
+import { t } from "@/src/i18n";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
 
 // ------------------------------------------------------------------ réveils (jusqu'à 4)
@@ -37,9 +39,12 @@ export function AlarmsCard({
             <PressableScale testID={i === 0 ? "alarm-row" : `alarm-open-${i}`} style={s.body} onPress={() => onOpen(i)}>
               <Text style={[s.time, !a.enabled && { color: colors.muted }]}>{early ? early.time : a.time}</Text>
               <View style={{ flex: 1 }}>
-                <Text style={s.label} numberOfLines={1}>
-                  {a.label || "Réveil"}
-                </Text>
+                <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
+                  {a.id === "telephone" ? <Lucide name="smartphone" size={14} color={colors.muted} /> : null}
+                  <Text style={s.label} numberOfLines={1}>
+                    {a.id === "telephone" ? t("Comme le téléphone") : a.label || t("Réveil")}
+                  </Text>
+                </View>
                 <Text style={[s.sub, early ? { color: colors.warning } : null]} numberOfLines={1} testID={i === 0 ? "alarm-summary" : undefined}>
                   {!a.enabled
                     ? "Désactivé"

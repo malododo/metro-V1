@@ -2,6 +2,16 @@
   <!-- créer un réveil dans l'appli Horloge du téléphone (intention ACTION_SET_ALARM) -->
   <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
   <application>
+    <!-- Réveil du téléphone suivi par l'objet : Android prévient dès que le prochain réveil change (PhoneAlarmReceiver.kt) -->
+    <receiver android:name="expo.modules.appicon.PhoneAlarmReceiver" android:exported="false">
+      <intent-filter>
+        <action android:name="android.app.action.NEXT_ALARM_CLOCK_CHANGED" />
+        <action android:name="android.intent.action.BOOT_COMPLETED" />
+        <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+        <action android:name="android.intent.action.TIME_SET" />
+        <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+      </intent-filter>
+    </receiver>
     <!-- Widget « Compte à rebours » (CountdownWidget.kt) -->
     <receiver
       android:name="expo.modules.appicon.CountdownWidget"

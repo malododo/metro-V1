@@ -1,6 +1,7 @@
 import { Redirect } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
-import { Platform, Text, View } from "react-native";
+import { Platform, View } from "react-native";
+import { Text } from "@/src/components/TText";
 
 import { useDevice } from "@/src/api";
 import { Intro } from "@/src/components/Intro";

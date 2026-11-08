@@ -3,6 +3,28 @@ export type Release = { version: string; date: string; title: string; items: str
 
 export const CHANGELOG: Release[] = [
   {
+    version: "4.0",
+    date: "8 novembre 2026",
+    title: "Vos lieux, partout",
+    items: [
+      "Lieux libres : Domicile, Travail, Maison de vacances… chacun avec ses lignes, toutes affichées sur le même écran. Ajouter, renommer, changer d’icône en un geste.",
+      "Enregistrement fiable : chaque changement est gardé sur le téléphone et renvoyé au serveur jusqu’à ce qu’il soit reçu. Plus de lieux ni de stations perdus.",
+      "Recherche partout : n’importe quelle station, ligne ou ville (métro, RER, tram, bus), pas seulement autour de chez vous.",
+      "Itinéraire : les prochains trajets entre deux stations ou deux lieux, avec les heures de départ et d’arrivée.",
+      "Ligne 12 (et les autres) : deux directions, plus trois. Les terminus partiels sont regroupés avec leur direction.",
+      "Horaires justes à Nancy et Nice (temps réel, sans clé), retards pris en compte à Lausanne.",
+      "Réveils reliés à l’Horloge du téléphone, comme l’agenda : l’objet suit chaque changement, même appli fermée.",
+      "Écran : le message s’affiche en bas, en grand, dans tous les styles et sur toutes les horloges, à côté du bandeau de perturbation. Horloges réorganisées quand tout est affiché (réveil, soleil, météo).",
+      "Sur mesure repensé : touchez « + » sur une place libre, la case se pose là et ses réglages s’ouvrent aussitôt. Toutes les tailles, de 1 × 1 à 4 × 4.",
+      "Accueil : bandeau de perturbation de retour, balayage Transport ⇄ Horloge fluide, « Aujourd’hui » seulement, de vrais outils du téléphone (itinéraire, me prévenir, alertes, widgets).",
+      "Vraies vignettes des styles et des horloges, page Widgets avec des aperçus à leur vraie taille, et de nouveaux aperçus dans le choix des widgets d’Android.",
+      "Photo : choisissez quand elle s’affiche (écran éteint, pendant une pause, de telle à telle heure, le week-end, toujours).",
+      "Apparence (thème, couleur principale, police) et Icône séparées ; la couleur principale peut aussi teinter les pastilles des réglages.",
+      "Toute l’appli traduite en anglais, italien, allemand et chinois. Anniversaires à venir d’abord, tous les autres d’un toucher. « Autres réglages » plus courts.",
+      "Et quelques clins d’œil à trouver…",
+    ],
+  },
+  {
     version: "3.5",
     date: "7 novembre 2026",
     title: "Plus simple, plus juste",

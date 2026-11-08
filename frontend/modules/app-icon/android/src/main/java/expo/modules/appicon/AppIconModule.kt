@@ -104,6 +104,21 @@ class AppIconModule : Module() {
       am.nextAlarmClock?.triggerTime?.toDouble() ?: -1.0
     }
 
+    // Suivre le réveil du téléphone : le récepteur envoie chaque changement au serveur, même appli fermée.
+    // Renvoie aussitôt l'heure actuelle (true : envoyée). À appeler hors du fil principal côté JS (AsyncFunction).
+    AsyncFunction("setAlarmFollow") { on: Boolean ->
+      val ctx = appContext.reactContext ?: return@AsyncFunction false
+      val p = ctx.getSharedPreferences("quai_tile", android.content.Context.MODE_PRIVATE)
+      p.edit().putBoolean("follow_alarm", on).remove("alarm_sent").apply()
+      if (on) PhoneAlarmReceiver.send(ctx.applicationContext, true) else true
+    }
+
+    // Dernier envoi réussi du réveil du téléphone (ms depuis 1970), 0 : jamais
+    Function("alarmSyncedAt") {
+      val ctx = appContext.reactContext ?: return@Function 0.0
+      ctx.getSharedPreferences("quai_tile", android.content.Context.MODE_PRIVATE).getLong("alarm_synced", 0L).toDouble()
+    }
+
     // Créer ce réveil aussi dans l'appli Horloge du téléphone (jours : 0 = lundi … 6 = dimanche)
     Function("setPhoneAlarm") { hour: Int, minute: Int, days: List<Int>, label: String ->
       val ctx = appContext.reactContext ?: return@Function false

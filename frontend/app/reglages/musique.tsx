@@ -3,7 +3,8 @@
 // Android ne donne la lecture en cours qu'aux applis autorisées à « l'accès aux notifications » : on l'explique pas à pas.
 import Lucide from "@react-native-vector-icons/lucide";
 import { useEffect, useState } from "react";
-import { AppState, Text, View } from "react-native";
+import { AppState, View } from "react-native";
+import { Text } from "@/src/components/TText";
 
 import { musicAccess, musicAvailable, openAppSettings, openMusicAccess, setMusicEnabled } from "@/modules/app-icon";
 import { sendNowPlaying, updateDevice, useDevice } from "@/src/api";

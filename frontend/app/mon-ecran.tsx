@@ -1,11 +1,11 @@
 // Réglages de l'écran (depuis l'accueil) : tout ce que fait l'objet — ce qu'il affiche, la journée, réveils et son,
 // et l'objet lui-même (connexion, batterie, famille, code). Les réglages de l'appli sont derrière la roue crantée.
 import { useRouter } from "expo-router";
-import { Text } from "react-native";
+import { Text } from "@/src/components/TText";
 
-import { CLOCK_STYLES } from "@/src/api";
 import { daysUntil, sortByNext, whenLabel } from "@/src/birthdays";
 import { Group, Row, SubPage, TINT } from "@/src/components/IosList";
+import { t } from "@/src/i18n";
 import { fonts, makeStyles } from "@/src/theme";
 import { useMetro } from "@/src/useMetro";
 
@@ -17,7 +17,7 @@ const RING: Record<string, string> = {
   bips: "Bips", carillon: "Carillon", oiseaux: "Oiseaux", montee: "Montée", quai: "Quai", pulsation: "Pulsation",
   elise: "Lettre à Élise", joie: "Ode à la joie", aube: "Au matin", valse: "Gran Vals",
 };
-const PHOTO_WHEN: Record<string, string> = { night: "La nuit", weekend: "Le week-end", always: "Toujours", off: "Non" };
+const PHOTO_WHEN: Record<string, string> = { night: "La nuit", weekend: "Le week-end", always: "Toujours", pause: "En pause", range: "Selon l’heure", off: "Non" };
 
 function ago(iso: string | null | undefined) {
   if (!iso) return "jamais connecté";
@@ -36,8 +36,6 @@ export default function ScreenSettings() {
   const d = v?.device;
   const go = (path: string) => router.push(`${path}?from=ecran` as any);
 
-  const transportValue = m.custom ? "Sur mesure" : `${m.count} transport${m.count > 1 ? "s" : ""}`;
-  const clockValue = CLOCK_STYLES.find((c) => c.style === m.clockStyle)?.label ?? "";
   const scheduleValue = m.schedule.enabled ? `${m.schedule.start}–${m.schedule.end}` : "Non";
   const on = m.alarms.filter((a) => a.enabled);
   const alarmValue = on.length === 0 ? "Aucun" : on.length === 1 ? on[0].time : `${on.length} actifs`;
@@ -49,19 +47,17 @@ export default function ScreenSettings() {
   const level = d?.paired ? d.battery_level : null;
 
   return (
-    <SubPage title="Écran" back="Accueil" testID="screen-settings">
-      <Text style={s.lead}>Tout ce que fait l’objet : ce qu’il affiche, votre journée, ses réveils et lui-même.</Text>
-      <Group title="Ce qu’il affiche">
-        <Row testID="row-transport" icon="train-front" tint={TINT.blue} label="Transport" value={transportValue} onPress={() => go("/reglages/transport")} />
-        <Row testID="row-clock" icon="clock" tint={TINT.orange} label="Horloge" value={clockValue} onPress={() => go("/reglages/horloge")} />
+    <SubPage title="Autres réglages" back="Accueil" testID="screen-settings">
+      <Text style={s.lead}>{t("Le reste de ce que fait l’objet. Transport, Horloge et vos départs se règlent depuis l’accueil.")}</Text>
+      <Group title="Affichage">
         <Row testID="row-schedule" icon="calendar-clock" tint={TINT.purple} label="Selon l’heure" value={scheduleValue} onPress={() => go("/reglages/planning")} />
         <Row testID="row-screen-look" icon="rectangle-horizontal" tint={TINT.gray} label="Affichage" value={FONT_LABEL[device?.screen_font ?? "helvetica"]} onPress={() => go("/reglages/ecran")} />
-        <Row testID="row-photo" icon="image" tint={TINT.teal} label="Photo de la semaine" value={device?.photo_version ? PHOTO_WHEN[device.photo_when ?? "off"] : "Choisir"} onPress={() => go("/reglages/photo")} />
+        <Row testID="row-photo" icon="image" tint={TINT.teal} label="Photo" value={device?.photo_version ? PHOTO_WHEN[device.photo_when ?? "off"] : "Choisir"} onPress={() => go("/reglages/photo")} />
         <Row testID="row-sleep" icon="moon" tint={TINT.indigo} label="Veille" value={sleepValue} onPress={() => go("/reglages/veille")} />
       </Group>
 
       <Group title="Au quotidien">
-        <Row testID="journey-settings-row" icon="map-pin" tint={TINT.teal} label="Trajets" value={profile?.station?.name ?? "À choisir"} onPress={() => go("/reglages/trajets")} />
+        <Row testID="journey-settings-row" icon="footprints" tint={TINT.teal} label="Marche et heures calmes" value={profile?.station?.name ? undefined : "À choisir"} onPress={() => go("/reglages/trajets")} />
         <Row testID="row-agenda" icon="calendar-days" tint={TINT.pink} label="Agenda" onPress={() => go("/reglages/agenda")} />
         <Row testID="row-birthdays" icon="cake" tint={TINT.purple} label="Anniversaires" value={nextBday ? `${nextBday.name} · ${whenLabel(daysUntil(nextBday)).toLowerCase()}` : "Ajouter"} onPress={() => go("/reglages/anniversaires")} />
         <Row testID="row-message" icon="message-square" tint={TINT.green} label="Messages" value={msg?.text ? msg.text : "Aucun"} onPress={() => go("/reglages/message")} />

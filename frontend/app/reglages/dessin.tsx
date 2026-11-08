@@ -2,7 +2,8 @@
 // Le serveur le trace en noir sur blanc (800 × 480) ; l'objet l'affiche à la place de l'écran habituel.
 import Lucide from "@react-native-vector-icons/lucide";
 import { useMemo, useRef, useState } from "react";
-import { Dimensions, Modal, PanResponder, Pressable, Text, TextInput, View } from "react-native";
+import { Dimensions, Modal, PanResponder, Pressable, View } from "react-native";
+import { Text, TextInput } from "@/src/components/TText";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Path } from "react-native-svg";
 

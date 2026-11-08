@@ -1,28 +1,29 @@
-// Accueil = l'objet : une seule carte du moment (Partez, Rentrer, perturbation…), l'aperçu de l'écran (balayez pour
-// passer d'un écran à l'autre), Transport / Horloge (ce qui est affiché, et leurs réglages en grand), 4 boutons ronds,
-// Aujourd'hui puis À venir. La roue crantée ouvre les réglages de l'appli (compte, apparence, notifications…).
+// Accueil : le bandeau des perturbations (tant qu'il y en a), une carte du moment (Partez…), l'aperçu de l'écran en deux
+// pages qui suivent le doigt (Transport, Horloge), les réglages de l'écran, 4 boutons ronds ; puis ce que seul le téléphone
+// fait (itinéraire, me prévenir, alertes, widgets) et Aujourd'hui. La roue crantée ouvre les réglages de l'appli.
 import Lucide from "@react-native-vector-icons/lucide";
-import { useQuery } from "@tanstack/react-query";
-import * as Haptics from "expo-haptics";
 import * as Sharing from "expo-sharing";
 import { useFocusEffect, useRouter } from "expo-router";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ActivityIndicator, Animated, Easing, PanResponder, Platform, Pressable, RefreshControl, ScrollView, Text, View } from "react-native";
+import { ActivityIndicator, Animated, Easing, Platform, Pressable, RefreshControl, ScrollView, View } from "react-native";
+import { Text } from "@/src/components/TText";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { captureRef } from "react-native-view-shot";
 
 import { hm } from "@/src/agenda";
-import { ALERT_COLORS, ALERT_LEVEL_LABEL, alertLabels, api, CLOCK_STYLES, DashboardView, DEFAULT_CLOCK_OPTIONS, DisplayMode, SCREEN_PRESETS, switchDevice, useMyDevices, weatherIcon } from "@/src/api";
-import { ageAt, daysUntil, nextOccurrence, sortByNext, whenLabel } from "@/src/birthdays";
+import { ALERT_COLORS, alertLabels, ALERT_LEVEL_LABEL, CLOCK_STYLES, DEFAULT_CLOCK_OPTIONS, DisplayMode, SCREEN_PRESETS, switchDevice, useMyDevices, weatherIcon } from "@/src/api";
+import { ageAt, daysUntil, nextOccurrence, sortByNext } from "@/src/birthdays";
 import { EinkPreview } from "@/src/components/EinkPreview";
 import { PopMenu, TINT, useGrouped } from "@/src/components/IosList";
 import { nextPhoneAlarm } from "@/modules/app-icon";
 import { iosAlert } from "@/src/components/Dialog";
-import { followAvailable, followingPhone, phoneAlarmFor, setFollowingPhone } from "@/src/phoneAlarm";
+import { dayWink } from "@/src/easter";
+import { followAvailable, followingPhone, setFollowingPhone } from "@/src/phoneAlarm";
 import { Sheet } from "@/src/components/Sheet";
 import { Tip } from "@/src/components/Tip";
-import { t } from "@/src/i18n";
-import { DemoLabel, PressableScale, Segmented } from "@/src/components/ui";
+import { locale, t } from "@/src/i18n";
+import { PressableScale } from "@/src/components/ui";
+import { ScreenPager } from "@/src/components/ScreenPager";
 import { loadNotifPrefs, replaceScheduled } from "@/src/notify";
 import { storage } from "@/src/utils/storage";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
@@ -40,15 +41,6 @@ const RECOVERY: Record<Exclude<UiState, "ok">, { icon: string; title: string; de
   network: { icon: "refresh-cw", title: "Reconnexion…", desc: "", status: "Dernier aperçu connu · reconnexion" },
 };
 
-function ago(iso: string | null) {
-  if (!iso) return "Jamais connecté";
-  const m = Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 60000));
-  if (m < 1) return "à l’instant";
-  if (m < 60) return `il y a ${m} min`;
-  const h = Math.floor(m / 60);
-  if (h < 24) return `il y a ${h} h`;
-  return `il y a ${Math.floor(h / 24)} j`;
-}
 
 export default function Dashboard() {
   const s = useStyles();
@@ -63,7 +55,7 @@ export default function Dashboard() {
   const titleRef = useRef<any>(null); // vue native (measureInWindow)
   const [titleMenu, setTitleMenu] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
   const [shareMsg, setShareMsg] = useState<string | null>(null);
-  const [seenAlerts, setSeenAlerts] = useState<string[] | null>(null);
+  const [seenAlerts, setSeenAlerts] = useState<Record<string, number> | null>(null);
   const [remindAt, setRemindAt] = useState<string | null>(null);
   const { data: screens = [] } = useMyDevices();
   // La roue crantée tourne quand on l'ouvre, et revient en place au retour
@@ -89,59 +81,41 @@ export default function Dashboard() {
   const cur = screens.findIndex((x) => x.id === device?.device_id);
   const screenName = screens[cur]?.name ?? "Mon écran";
 
+  // Perturbations : le bandeau reste en haut tant qu'il y en a une ; « × » le cache 8 heures (pas pour toujours)
   useEffect(() => {
-    storage.getItem("seen_alerts", "[]").then((x) => {
+    storage.getItem("seen_alerts_v2", "{}").then((x) => {
       try {
         setSeenAlerts(JSON.parse(String(x)));
       } catch {
-        setSeenAlerts([]);
+        setSeenAlerts({});
       }
     });
   }, []);
   const dismissAlert = (id: string) => {
-    const next = [...(seenAlerts ?? []), id].slice(-50);
+    const now = Date.now();
+    const next = Object.fromEntries(Object.entries({ ...(seenAlerts ?? {}), [id]: now }).filter(([, t0]) => now - t0 < 7 * 86400000));
     setSeenAlerts(next);
-    storage.setItem("seen_alerts", JSON.stringify(next));
+    storage.setItem("seen_alerts_v2", JSON.stringify(next));
   };
+  const [alertsOpen, setAlertsOpen] = useState(false);
+  const wink = useMemo(() => dayWink(), []);
   const [phoneOffer, setPhoneOffer] = useState<{ at: number; label: string } | null>(null);
   useEffect(() => {
     if (!followAvailable()) return;
     storage.getItem("phone_alarm_offer", "").then(async (done) => {
       if (String(done) === "done" || (await followingPhone())) return;
       const at = nextPhoneAlarm();
-      if (at) setPhoneOffer({ at, label: new Date(at).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }) });
+      if (at) setPhoneOffer({ at, label: new Date(at).toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit" }) });
     });
   }, []);
   const [info, setInfo] = useState<{ title: string; full?: string; tint: string; icon: string } | null>(null);
-  const newAlert = seenAlerts ? v?.alerts?.find((a) => !seenAlerts.includes(a.id)) : undefined;
+  const allAlerts = [...(v?.alerts ?? [])].sort((a, b) => (b.level ?? 1) - (a.level ?? 1));
+  const newAlert = allAlerts.find((a) => !(seenAlerts?.[a.id] && Date.now() - seenAlerts[a.id] < 8 * 3600000));
 
-  // Balayer l'aperçu : écran suivant / précédent (comme les pages de l'écran d'accueil d'iPhone)
-  const slide = useRef(new Animated.Value(0)).current;
-  // Balayer l'aperçu : Transport ⇄ Horloge (l'écran affiché change aussitôt). Les objets se changent par le titre.
-  const live = useRef({ mode: m.mode, clockStyle: m.clockStyle, setScreen: m.setScreen });
-  live.current = { mode: m.mode, clockStyle: m.clockStyle, setScreen: m.setScreen };
-  const swipe = (to: DisplayMode) => {
-    const L = live.current;
-    if (L.mode === to) return;
-    const dir = to === "clock" ? 1 : -1;
-    Haptics.selectionAsync().catch(() => undefined);
-    Animated.timing(slide, { toValue: -dir * 50, duration: 120, useNativeDriver: true }).start(() => {
-      slide.setValue(dir * 50);
-      L.setScreen(to, L.clockStyle);
-      Animated.spring(slide, { toValue: 0, useNativeDriver: true, speed: 20, bounciness: 4 }).start();
-    });
-  };
-  const pan = useMemo(
-    () =>
-      PanResponder.create({
-        onMoveShouldSetPanResponder: (_e, gs) => Math.abs(gs.dx) > 18 && Math.abs(gs.dx) > Math.abs(gs.dy) * 1.6,
-        onPanResponderRelease: (_e, gs) => {
-          if (gs.dx < -50) swipe("clock");
-          else if (gs.dx > 50) swipe("transport");
-        },
-      }),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [],
+  // Aperçu en deux pages (Transport, Horloge) qui suivent le doigt ; chaque page montre son écran tel quel
+  const views = useMemo(
+    () => ({ transport: v ? { ...v, display_mode: "transport" as DisplayMode } : v, clock: v ? { ...v, display_mode: "clock" as DisplayMode } : v }),
+    [v],
   );
 
   const sharePreview = async () => {
@@ -175,26 +149,22 @@ export default function Dashboard() {
     setRefreshing(false);
   };
 
-  // « Partez » seulement à la maison ; « Rentrer » seulement au travail (trajet retour réglé dans Réglages › Trajets)
-  const work = device?.profiles.work;
-  const place = usePlace(profile?.address ?? profile?.station, work?.address ?? work?.station);
+  // « Partez » : la prochaine ligne du lieu où vous êtes (Domicile le matin, Travail le soir…)
+  const myPlaces = device?.places ?? [];
+  const place = usePlace(myPlaces[0]?.address ?? profile?.address ?? profile?.station, myPlaces[1]?.address);
   const hour = new Date().getHours();
   const toggles = profile?.toggles;
-  const leaveIn = v?.leave_in_minutes;
-  const showLeave =
-    state === "ok" && !!v && !!toggles?.walking && leaveIn != null && leaveIn <= 10 && v.screen_on && (place === "home" || (place === "unknown" && hour >= 5 && hour < 10));
-  const workDash = useQuery({
-    queryKey: ["dashboard", device?.device_id, "work"],
-    enabled: !!device && place === "work" && !!work?.station,
-    queryFn: () => api<DashboardView>(`/dashboard/${device!.device_id}?profile=work`),
-    refetchInterval: 30000,
-  });
-  const back = place === "work" ? workDash.data : undefined;
+  const herePlace = place === "home" ? myPlaces[0]?.id ?? "home" : place === "work" ? myPlaces[1]?.id : place === "unknown" && hour >= 5 && hour < 10 ? myPlaces[0]?.id ?? "home" : null;
+  const here = (v?.transit ?? [])
+    .filter((e) => e.state === "ok" && e.leave != null && e.minutes != null && (e.place_id ?? "home") === herePlace)
+    .sort((a, b) => (a.leave ?? 99) - (b.leave ?? 99))[0];
+  const leaveIn = here?.leave ?? null;
+  const showLeave = state === "ok" && !!v && !!toggles?.walking && !!here && leaveIn != null && leaveIn <= 10 && v.screen_on;
   const remind = async () => {
-    if (!v || leaveIn == null) return;
+    if (!here || leaveIn == null) return;
     const at = new Date(Date.now() + Math.max(0, leaveIn - 0.25) * 60000);
     await replaceScheduled("leave-", [
-      { id: "leave-now", title: "C’est l’heure de partir", body: `${v.line?.code ? `${v.line.code} · ` : ""}${v.station ?? ""} · départ à ${v.next_time}`, date: at, channel: "traffic" },
+      { id: "leave-now", title: t("C’est l’heure de partir"), body: `${here.line?.code ? `${here.line.code} · ` : ""}${here.station ?? ""} · ${t("départ à")} ${here.time}`, date: at, channel: "traffic" },
     ]);
     setRemindAt(hm(at.getTime()));
   };
@@ -254,12 +224,8 @@ export default function Dashboard() {
   const isToday = (t: number) => new Date(t).toDateString() === new Date().toDateString();
   const upcoming = (agenda.data?.events ?? []).filter((e) => e.end > Date.now());
   const todayEvents = upcoming.filter((e) => isToday(e.start) || (e.allDay && e.start <= Date.now())).slice(0, 4);
-  const soonEvents = upcoming.filter((e) => !todayEvents.includes(e)).slice(0, 3);
   const sortedB = sortByNext(device?.birthdays ?? []);
   const bdayToday = sortedB.filter((b) => daysUntil(b) === 0);
-  const nextBday = sortedB.find((b) => daysUntil(b) > 0);
-  const bdayIn = nextBday ? daysUntil(nextBday) : null;
-  const bdayAge = nextBday ? ageAt(nextBday, nextOccurrence(nextBday)) : null;
   const preset = m.custom ? SCREEN_PRESETS.find((x) => {
     const want = x.widgets().map((w) => `${w.type}${w.x}${w.y}${w.w}${w.h}`).sort().join("|");
     return want === (profile?.widgets ?? []).map((w) => `${w.type}${w.x}${w.y}${w.w}${w.h}`).sort().join("|");
@@ -273,32 +239,14 @@ export default function Dashboard() {
   type Card = { key: string; tint: string; icon: string; title: string; sub: string; full?: string; action?: { label: string; icon: string; done?: string | null; onPress?: () => void }; onPress?: () => void; onClose?: () => void };
   const cards: Card[] = [];
   if (away) cards.push({ key: "away", tint: TINT.teal, icon: "plane", title: "Bon voyage", sub: `${away.text}. L’écran se rallume tout seul.`, onPress: () => router.push("/reglages/veille?from=home") });
-  if (newAlert)
-    cards.push({
-      key: "alert",
-      tint: ALERT_COLORS[newAlert.level ?? (newAlert.kind === "travaux" ? 0 : 1)],
-      icon: (newAlert.level ?? 1) >= 3 ? "octagon-x" : newAlert.kind === "travaux" ? "construction" : "triangle-alert",
-      full: newAlert.full || newAlert.text,
-      title: `${newAlert.kind === "travaux" ? "Travaux" : "Perturbation"}${alertLabels(newAlert) ? ` · ${alertLabels(newAlert)}` : ""}${newAlert.upcoming ? " · à venir" : ""}`,
-      sub: newAlert.short || newAlert.text,
-      onClose: () => dismissAlert(newAlert.id),
-    });
-  if (showLeave && v)
+  if (showLeave && here)
     cards.push({
       key: "leave",
       tint: colors.brandPrimary,
       icon: "footprints",
-      title: leaveIn! <= 0 ? "Partez maintenant" : `Partez dans ${leaveIn} min`,
-      sub: `${v.line?.code ? `${v.line.code} · ` : ""}départ à ${v.next_time} · ${v.walk.minutes} min à pied`,
-      action: leaveIn! > 0 ? { label: "Me prévenir", icon: "bell", done: remindAt, onPress: remind } : undefined,
-    });
-  if (back && back.next_minutes != null)
-    cards.push({
-      key: "back",
-      tint: TINT.indigo,
-      icon: "house",
-      title: `Rentrer · ${back.line?.code ? `${back.line.code} ` : ""}dans ${back.next_minutes} min`,
-      sub: `${back.station} · départ à ${back.next_time}${back.leave_in_minutes != null ? ` · ${back.leave_in_minutes <= 0 ? "partez maintenant" : `partir dans ${back.leave_in_minutes} min`}` : ""}`,
+      title: leaveIn! <= 0 ? t("Partez maintenant") : `${t("Partez dans")} ${leaveIn} min`,
+      sub: `${here.line?.code ? `${here.line.code} · ` : ""}${here.station} · ${t("départ à")} ${here.time}${here.place ? ` · ${here.place}` : ""}`,
+      action: leaveIn! > 0 ? { label: t("Me prévenir"), icon: "bell", done: remindAt, onPress: remind } : undefined,
     });
   if (showLastMetro)
     cards.push({
@@ -323,8 +271,7 @@ export default function Dashboard() {
         label: t("Oui"),
         icon: "check",
         onPress: () => {
-          const next = phoneAlarmFor(m.alarms, phoneOffer.at);
-          if (next) m.saveAlarms(next);
+          // relié comme l'agenda : l'objet suit désormais chaque changement de l'appli Horloge
           setFollowingPhone(true);
           storage.setItem("phone_alarm_offer", "done");
           setPhoneOffer(null);
@@ -356,6 +303,11 @@ export default function Dashboard() {
           </Animated.View>
         </PressableScale>
       </View>
+      {wink ? (
+        <Text style={[s.wink, { color: colors.brandPrimary }]} testID="day-wink" numberOfLines={2}>
+          {t(wink)}
+        </Text>
+      ) : null}
       <PopMenu
         anchor={titleMenu}
         testID="screens-menu"
@@ -375,6 +327,25 @@ export default function Dashboard() {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.muted} />}
         testID="dashboard-scroll"
       >
+        {newAlert ? (
+          <Appear key={`alert-${newAlert.id}`} delay={0}>
+            <Pressable onPress={() => setAlertsOpen(true)} style={[s.card, { backgroundColor: ALERT_COLORS[newAlert.level ?? (newAlert.kind === "travaux" ? 0 : 1)] }]} testID="moment-alert">
+              <Lucide name={((newAlert.level ?? 1) >= 3 ? "octagon-x" : newAlert.kind === "travaux" ? "construction" : "triangle-alert") as any} size={22} color="#FFFFFF" />
+              <View style={{ flex: 1, gap: 2 }}>
+                <Text style={s.cardTitle} numberOfLines={1}>
+                  {`${t(newAlert.kind === "travaux" ? "Travaux" : "Perturbation")}${alertLabels(newAlert) ? ` · ${alertLabels(newAlert)}` : ""}${newAlert.upcoming ? ` · ${t("à venir")}` : ""}`}
+                  {allAlerts.length > 1 ? <Text style={s.cardMore}>{`  +${allAlerts.length - 1}`}</Text> : null}
+                </Text>
+                <Text style={s.cardSub} numberOfLines={2}>
+                  {newAlert.short || newAlert.text}
+                </Text>
+              </View>
+              <Pressable testID="dismiss-traffic-alert-button" style={s.dismissBtn} onPress={() => dismissAlert(newAlert.id)} hitSlop={8}>
+                <Lucide name="x" size={20} color="#FFFFFF" />
+              </Pressable>
+            </Pressable>
+          </Appear>
+        ) : null}
         {card ? (
           <Appear key={card.key} delay={0}>
             <Pressable
@@ -417,46 +388,31 @@ export default function Dashboard() {
           <Text style={s.sectionHeadText}>{t("Sur votre écran")}</Text>
         </View>
         <Appear delay={60}>
-          <Animated.View {...pan.panHandlers} style={{ transform: [{ translateX: slide }] }}>
-            <EinkPreview
-              showPicture
-              frameRef={previewRef}
-              view={v}
-              fallback={{ station: profile?.station?.name, line: profile?.line, direction: profile?.both_directions ? null : profile?.direction }}
-              unavailableStatus={rec?.status}
-            />
-          </Animated.View>
-          <View style={s.dots}>
-            {(["transport", "clock"] as DisplayMode[]).map((x) => (
-              <View key={x} style={[s.dot, { backgroundColor: x === m.mode ? colors.onSurface : colors.border }]} />
-            ))}
-          </View>
-          <View style={s.tipRow}>
-            <View style={s.tip}>
-              <Text style={s.tipText} numberOfLines={1} testID="dashboard-tip">
-                {t(m.mode === "transport" ? "Balayez vers la gauche pour l’horloge" : "Balayez vers la droite pour les départs")}
-              </Text>
-              {v?.demo ? (
-                <Pressable testID="demo-why" onPress={() => router.push("/reglages/serveur?from=home")} hitSlop={8}>
-                  <DemoLabel />
+          <ScreenPager
+            mode={m.mode}
+            onChange={(to) => m.setScreen(to, m.clockStyle)}
+            renderPage={(p) => (
+              <EinkPreview
+                showPicture
+                frameRef={p === m.mode ? previewRef : undefined}
+                view={views[p]}
+                fallback={{ station: profile?.station?.name, line: profile?.line, direction: profile?.both_directions ? null : profile?.direction }}
+                unavailableStatus={rec?.status}
+              />
+            )}
+            left={
+              v?.demo ? (
+                <Pressable testID="demo-why" onPress={() => router.push("/reglages/serveur?from=home")} hitSlop={8} style={[s.demoPill, { backgroundColor: TINT.orange + "22" }]}>
+                  <Lucide name="flask-conical" size={14} color={TINT.orange} />
+                  <Text style={[s.demoText, { color: TINT.orange }]}>{t("Démo")}</Text>
                 </Pressable>
-              ) : null}
-            </View>
-            <Pressable testID="share-preview-row" onPress={sharePreview} hitSlop={10} style={s.share}>
-              {shareMsg ? <Text style={s.tipText}>{shareMsg}</Text> : <Lucide name="share" size={16} color={colors.brandPrimary} />}
-            </Pressable>
-          </View>
-        </Appear>
-
-        <Appear delay={110}>
-          <Segmented<DisplayMode>
-            testID="mode-switch"
-            value={m.mode}
-            onChange={(x) => m.setScreen(x, m.clockStyle)}
-            options={[
-              { value: "transport", label: "Transport" },
-              { value: "clock", label: "Horloge" },
-            ]}
+              ) : null
+            }
+            right={
+              <Pressable testID="share-preview-row" onPress={sharePreview} hitSlop={10} style={s.share}>
+                {shareMsg ? <Text style={s.tipText}>{shareMsg}</Text> : <Lucide name="share" size={18} color={colors.brandPrimary} />}
+              </Pressable>
+            }
           />
         </Appear>
 
@@ -498,7 +454,9 @@ export default function Dashboard() {
             <View style={{ flex: 1 }}>
               <Text style={s.allTitle}>{t("Gérer mes départs")}</Text>
               <Text style={s.allSub} numberOfLines={1}>
-                {profile?.station?.name ? `${profile.station.name}${(profile.extras ?? []).length ? ` + ${(profile.extras ?? []).length} ${t((profile.extras ?? []).length > 1 ? "autres lignes" : "autre ligne")}` : ""}` : t("Domicile, travail, lignes")}
+                {myPlaces.length
+                  ? `${myPlaces.slice(0, 3).map((p) => p.name).join(", ")}${myPlaces.length > 3 ? "…" : ""} · ${1 + (profile?.extras ?? []).length} ${t((profile?.extras ?? []).length ? "lignes" : "ligne")}`
+                  : profile?.station?.name ?? t("Vos lieux et vos lignes")}
               </Text>
             </View>
             <Lucide name="chevron-right" size={18} color={colors.muted} />
@@ -508,9 +466,9 @@ export default function Dashboard() {
               <Lucide name="sliders-horizontal" size={17} color="#FFFFFF" />
             </View>
             <View style={{ flex: 1 }}>
-              <Text style={s.allTitle}>{t("Tous les réglages de l’écran")}</Text>
+              <Text style={s.allTitle}>{t("Autres réglages")}</Text>
               <Text style={s.allSub} numberOfLines={1}>
-                {t("Affichage, réveils, son, photo, batterie…")}
+                {t("Réveils, son, photo, affichage, batterie…")}
               </Text>
             </View>
             <Lucide name="chevron-right" size={18} color={colors.muted} />
@@ -537,19 +495,31 @@ export default function Dashboard() {
           <Text style={s.sectionHeadText}>{t("Sur votre téléphone")}</Text>
         </View>
         <Appear delay={185}>
+          {/* ce que seul le téléphone fait : un trajet, être prévenu, être alerté, des widgets */}
+          <PressableScale testID="phone-journey" onPress={() => router.push("/itineraire" as any)} scaleTo={0.98} style={[s.journeyCard, { backgroundColor: colors.brandPrimary }]}>
+            <View style={s.journeyIcon}>
+              <Lucide name="route" size={22} color={colors.brandPrimary} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={[s.journeyTitle, { color: colors.onBrandPrimary }]}>{t("Itinéraire")}</Text>
+              <Text style={[s.journeySub, { color: colors.onBrandPrimary }]} numberOfLines={1}>
+                {myPlaces.length > 1 ? `${myPlaces[0].name} → ${myPlaces[1].name}` : t("D’une station à une autre, avec les départs")}
+              </Text>
+            </View>
+            <Lucide name="chevron-right" size={20} color={colors.onBrandPrimary} />
+          </PressableScale>
           <View style={s.phoneGrid}>
             <PhoneCard
               testID="phone-leave"
               icon="bell-ring"
-              tint={colors.brandPrimary}
+              tint={TINT.orange}
               title={t("Me prévenir")}
-              sub={remindAt ? `${t("à")} ${remindAt}` : v?.next_time ? `${t("départ")} ${v.next_time}` : t("quand partir")}
+              sub={remindAt ? `${t("à")} ${remindAt}` : here?.time ? `${t("départ")} ${here.time}` : t("quand partir")}
               on={!!remindAt}
               onPress={remindAt || leaveIn == null ? () => router.push("/reglages/notifications?from=home") : remind}
             />
-            <PhoneCard testID="phone-alerts" icon="triangle-alert" tint={TINT.red} title={t("Alertes trafic")} sub={t("matin et veille")} onPress={() => router.push("/reglages/notifications?from=home")} />
+            <PhoneCard testID="phone-alerts" icon="triangle-alert" tint={TINT.red} title={t("Alertes trafic")} sub={allAlerts.length ? `${allAlerts.length} ${t(allAlerts.length > 1 ? "en cours" : "en cours")}` : t("matin et veille")} onPress={() => (allAlerts.length ? setAlertsOpen(true) : router.push("/reglages/notifications?from=home"))} />
             <PhoneCard testID="phone-widgets" icon="layout-dashboard" tint={TINT.indigo} title={t("Widgets")} sub={t("écran d’accueil")} onPress={() => router.push("/widgets")} />
-            <PhoneCard testID="phone-alarms" icon="alarm-clock" tint={TINT.orange} title={t("Réveils")} sub={t("liés au téléphone")} onPress={() => router.push("/reglages/reveils?from=home")} />
           </View>
         </Appear>
 
@@ -598,42 +568,30 @@ export default function Dashboard() {
           </View>
         </Appear>
 
-        {soonEvents.length || nextBday ? (
-          <Appear delay={250}>
-            <Text style={s.sectionTitle}>{t("À venir")}</Text>
-            <View style={[s.list, { backgroundColor: g.card }]}>
-              {soonEvents.map((e, i) => (
-                <TodayRow
-                  key={`${e.title}-${e.start}`}
-                  testID={`soon-agenda-${i}`}
-                  icon="calendar"
-                  tint={TINT.pink}
-                  bar={e.color}
-                  label={e.title}
-                  value={dayLabel(e.start, e.allDay)}
-                  onPress={() => router.push("/reglages/agenda?from=home")}
-                  last={!nextBday && i === soonEvents.length - 1}
-                />
-              ))}
-              {nextBday ? (
-                <TodayRow
-                  testID="soon-birthday"
-                  icon="cake"
-                  tint={TINT.purple}
-                  label={`${nextBday.name}${bdayAge ? ` · ${bdayAge} ans` : ""}`}
-                  value={bdayIn != null ? whenLabel(bdayIn).toLowerCase() : undefined}
-                  onPress={() => router.push("/reglages/anniversaires?from=home")}
-                  last
-                />
-              ) : null}
-            </View>
-          </Appear>
-        ) : null}
       </ScrollView>
+      <Sheet visible={alertsOpen} title={t("Info trafic")} onClose={() => setAlertsOpen(false)} testID="alerts-sheet">
+        <View style={{ gap: 18, paddingBottom: 8 }}>
+          {allAlerts.map((a) => (
+            <View key={a.id} style={{ gap: 8 }}>
+              <View style={s.alertHead}>
+                <View style={[s.levelPill, { backgroundColor: ALERT_COLORS[a.level ?? (a.kind === "travaux" ? 0 : 1)] }]}>
+                  <Lucide name={((a.level ?? 1) >= 3 ? "octagon-x" : a.kind === "travaux" ? "construction" : "triangle-alert") as any} size={14} color="#FFFFFF" />
+                  <Text style={s.levelText}>{t(ALERT_LEVEL_LABEL[a.level ?? 1])}</Text>
+                </View>
+                <Text style={s.alertLines} numberOfLines={1}>{alertLabels(a)}</Text>
+              </View>
+              <Text style={s.infoText} selectable>
+                {a.full || a.text}
+              </Text>
+            </View>
+          ))}
+          {!allAlerts.length ? <Text style={s.infoText}>{t("Tout roule sur vos lignes.")}</Text> : null}
+        </View>
+      </Sheet>
       <Sheet visible={!!info} title={info?.title ?? ""} onClose={() => setInfo(null)} testID="moment-sheet">
         {info ? (
           <View style={{ gap: 14, paddingBottom: 8 }}>
-            {newAlert && info.title.startsWith(newAlert.kind === "travaux" ? "Travaux" : "Perturbation") ? (
+            {false ? (
               <View style={[s.levelPill, { backgroundColor: info.tint }]}>
                 <Lucide name={info.icon as any} size={15} color="#FFFFFF" />
                 <Text style={s.levelText}>{t(ALERT_LEVEL_LABEL[newAlert.level ?? 1])}</Text>
@@ -660,14 +618,6 @@ function lastMetroTime(now: Date) {
   return t;
 }
 
-const WD = ["dim.", "lun.", "mar.", "mer.", "jeu.", "ven.", "sam."];
-function dayLabel(t: number, allDay: boolean) {
-  const d = new Date(t);
-  const tomorrow = new Date();
-  tomorrow.setDate(tomorrow.getDate() + 1);
-  const day = d.toDateString() === tomorrow.toDateString() ? "demain" : `${WD[d.getDay()]} ${d.getDate()}`;
-  return allDay ? day : `${day} ${hm(t)}`;
-}
 
 // Grande tuile de réglage de l'écran (Transport, Horloge) : la teinte de l'icône, ce qui est réglé, « À l'écran »
 function ScreenTile({ icon, tint, title, sub, live, onPress, testID }: { icon: string; tint: string; title: string; sub: string; live: boolean; onPress: () => void; testID: string }) {
@@ -743,7 +693,7 @@ function PhoneCard({ icon, tint, title, sub, on, onPress, testID }: { icon: stri
       <View style={[s.phoneIcon, { backgroundColor: on ? "rgba(255,255,255,0.25)" : tint }]}>
         <Lucide name={icon as any} size={17} color="#FFFFFF" />
       </View>
-      <Text style={[s.phoneTitle, on && { color: "#FFFFFF" }]} numberOfLines={1}>
+      <Text style={[s.phoneTitle, on && { color: "#FFFFFF" }]} numberOfLines={2}>
         {title}
       </Text>
       <Text style={[s.phoneSub, on && { color: "rgba(255,255,255,0.85)" }]} numberOfLines={1}>
@@ -770,6 +720,7 @@ function TodayRow({ icon, tint, label, value, onPress, last, testID, bar }: { ic
 
 const useStyles = makeStyles((c) => ({
   screen: { flex: 1 },
+  wink: { marginTop: -6, marginBottom: 4, paddingHorizontal: 20, fontFamily: fonts.medium, fontSize: 14, lineHeight: 19 },
   header: { minHeight: 58, paddingHorizontal: 20, paddingTop: 10, paddingBottom: 10, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 },
   titleBtn: { flexDirection: "row", alignItems: "center", gap: 6, flexShrink: 1 },
   title: { fontFamily: fonts.bold, fontSize: 32, letterSpacing: -0.8, color: c.onSurface, flexShrink: 1 },
@@ -781,14 +732,23 @@ const useStyles = makeStyles((c) => ({
   cardBtn: { flexDirection: "row", alignItems: "center", gap: 5, backgroundColor: "#FFFFFF", borderRadius: 16, paddingHorizontal: 11, height: 32 },
   cardBtnText: { fontFamily: fonts.semibold, fontSize: 13 },
   dismissBtn: { width: 32, height: 32, alignItems: "center", justifyContent: "center" },
+  demoPill: { flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 8, height: 26, borderRadius: 13 },
+  demoText: { fontFamily: fonts.semibold, fontSize: 12.5 },
+  cardMore: { fontFamily: fonts.semibold, fontSize: 13, color: "rgba(255,255,255,0.85)" },
+  alertHead: { flexDirection: "row", alignItems: "center", gap: 10 },
+  alertLines: { flex: 1, fontFamily: fonts.semibold, fontSize: 15, color: c.onSurface },
+  journeyCard: { flexDirection: "row", alignItems: "center", gap: 14, borderRadius: 18, paddingHorizontal: 16, paddingVertical: 14, marginBottom: 10 },
+  journeyIcon: { width: 42, height: 42, borderRadius: 21, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center" },
+  journeyTitle: { fontFamily: fonts.semibold, fontSize: 18 },
+  journeySub: { fontFamily: fonts.regular, fontSize: 13.5, opacity: 0.9 },
   dots: { flexDirection: "row", justifyContent: "center", gap: 6, paddingTop: 10 },
   dot: { width: 7, height: 7, borderRadius: 4 },
   sectionHead: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 4, marginTop: 10, marginBottom: -4 },
   sectionHeadText: { fontFamily: fonts.semibold, fontSize: 13, color: c.muted, textTransform: "uppercase", letterSpacing: 0.6 },
-  phoneGrid: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
-  phoneCard: { width: "48%", flexGrow: 1, borderRadius: 18, padding: 14, gap: 4 },
+  phoneGrid: { flexDirection: "row", gap: 10 },
+  phoneCard: { flex: 1, minWidth: 0, borderRadius: 18, padding: 14, gap: 4 },
   phoneIcon: { width: 30, height: 30, borderRadius: 9, alignItems: "center", justifyContent: "center", marginBottom: 6 },
-  phoneTitle: { fontFamily: fonts.semibold, fontSize: 16, color: c.onSurface },
+  phoneTitle: { fontFamily: fonts.semibold, fontSize: 15, lineHeight: 19, color: c.onSurface },
   phoneSub: { fontFamily: fonts.regular, fontSize: 13, color: c.muted },
   todayBar: { position: "absolute", left: 0, top: 10, bottom: 10, width: 4, borderTopRightRadius: 3, borderBottomRightRadius: 3 },
   levelPill: { alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 6, borderRadius: 100, paddingHorizontal: 10, paddingVertical: 5 },

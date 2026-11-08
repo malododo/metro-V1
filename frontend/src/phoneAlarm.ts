@@ -1,9 +1,11 @@
-// Réveils du téléphone ⇄ réveils de l'objet.
-// Android ne laisse lire que le PROCHAIN réveil réglé dans l'appli Horloge (pas la liste) : avec « Suivre le réveil
-// du téléphone », l'objet garde un réveil « Téléphone » calé dessus, remis à jour à chaque ouverture de l'appli
-// et en arrière-plan. Dans l'autre sens, un réveil de l'objet peut être créé aussi dans l'appli Horloge.
-import { nextPhoneAlarm, phoneAlarmsAvailable } from "@/modules/app-icon";
-import { Alarm, api, DEFAULT_ALARM, Device, ensureDeviceId, MAX_ALARMS } from "@/src/api";
+// Réveils du téléphone ⇄ réveils de l'objet, reliés comme l'agenda.
+// Android ne laisse lire que le PROCHAIN réveil de l'appli Horloge (pas la liste). Une fois relié, un récepteur
+// Android (PhoneAlarmReceiver.kt) envoie ce réveil au serveur dès qu'il change, même appli fermée ; le serveur cale
+// dessus le réveil « Téléphone » de l'objet. L'appli renvoie aussi l'heure à chaque ouverture (filet de sécurité).
+// Dans l'autre sens, un réveil de l'objet peut être créé aussi dans l'appli Horloge (« Aussi sur le téléphone »).
+import { alarmFollowNative, alarmSyncedAt, nextPhoneAlarm, phoneAlarmsAvailable, setAlarmFollow } from "@/modules/app-icon";
+import { Alarm, cacheDevice, DEFAULT_ALARM, Device, MAX_ALARMS, postPhoneAlarm } from "@/src/api";
+import { queryClient } from "@/src/query-client";
 import { storage } from "@/src/utils/storage";
 
 export const PHONE_ALARM_ID = "telephone";
@@ -12,13 +14,52 @@ export const followAvailable = phoneAlarmsAvailable;
 export async function followingPhone(): Promise<boolean> {
   return String(await storage.getItem("follow_phone_alarm", "0")) === "1";
 }
-export async function setFollowingPhone(on: boolean) {
+
+// Le serveur répond avec la liste des réveils à jour : on la met tout de suite dans l'appli
+function applyServer(r: { follow: boolean; phone_alarm: Device["phone_alarm"]; alarms: Alarm[] }) {
+  const dev = queryClient.getQueryData<Device>(["device"]);
+  if (!dev) return;
+  const next = { ...dev, alarms: r.alarms, alarm: r.alarms[0] ?? dev.alarm, follow_phone_alarm: r.follow, phone_alarm: r.phone_alarm };
+  queryClient.setQueryData(["device"], next);
+  cacheDevice(next).catch(() => undefined);
+}
+
+// Relier (ou délier) l'Horloge du téléphone. true : c'est fait côté serveur.
+export async function setFollowingPhone(on: boolean): Promise<boolean> {
   await storage.setItem("follow_phone_alarm", on ? "1" : "0");
+  let ok = false;
+  try {
+    applyServer(await postPhoneAlarm({ follow: on, at: on ? nextPhoneAlarm() : null }));
+    ok = true;
+  } catch {
+    ok = false;
+  }
+  // le récepteur Android prend le relais (il renvoie l'heure tout de suite, puis à chaque changement)
+  await setAlarmFollow(on);
+  return ok;
+}
+
+// À chaque ouverture de l'appli et en arrière-plan : l'heure du prochain réveil, et le lien rétabli si besoin
+// (réinstallation, ou réveil suivi seulement par l'appli avant la 4.0)
+export async function syncPhoneAlarm(dev: Device | null): Promise<boolean> {
+  if (!dev || !followAvailable() || !(await followingPhone())) return false;
+  if (alarmFollowNative() && !alarmSyncedAt()) setAlarmFollow(true).catch(() => false);
+  const r = await postPhoneAlarm({ at: nextPhoneAlarm(), ...(dev.follow_phone_alarm ? {} : { follow: true }) });
+  applyServer(r);
+  return true;
+}
+
+// Dernière synchronisation : celle du serveur (envoyée par le récepteur ou l'appli), sinon celle du téléphone
+export function lastPhoneSync(dev?: Device | null): number | null {
+  const s = dev?.phone_alarm?.synced ? Date.parse(dev.phone_alarm.synced) : NaN;
+  const n = alarmSyncedAt();
+  const best = Math.max(Number.isFinite(s) ? s : 0, n ?? 0);
+  return best > 0 ? best : null;
 }
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
-// Le réveil « Téléphone » à écrire dans la liste (null : rien à changer)
+// Le réveil « Téléphone » à écrire dans la liste (null : rien à changer) — même règle que le serveur
 export function phoneAlarmFor(list: Alarm[], at: number | null): Alarm[] | null {
   const i = list.findIndex((a) => a.id === PHONE_ALARM_ID);
   if (at == null) {
@@ -34,14 +75,4 @@ export function phoneAlarmFor(list: Alarm[], at: number | null): Alarm[] | null 
   if (i >= 0) return list.map((x, k) => (k === i ? a : x));
   if (list.length >= MAX_ALARMS) return null;
   return [...list, a];
-}
-
-// À chaque ouverture et en arrière-plan
-export async function syncPhoneAlarm(dev: Device | null): Promise<boolean> {
-  if (!dev || !followAvailable() || !(await followingPhone())) return false;
-  const next = phoneAlarmFor(dev.alarms ?? [], nextPhoneAlarm());
-  if (!next) return false;
-  const id = await ensureDeviceId();
-  await api(`/devices/${id}`, { method: "PUT", body: JSON.stringify({ alarms: next, alarm: next[0] }) });
-  return true;
 }

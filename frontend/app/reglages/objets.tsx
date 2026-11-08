@@ -2,7 +2,8 @@
 import Lucide from "@react-native-vector-icons/lucide";
 import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
-import { Pressable, Text, TextInput, View } from "react-native";
+import { Pressable, View } from "react-native";
+import { Text, TextInput } from "@/src/components/TText";
 
 import { forgetMyDevice, MyDevice, newDevice, renameMyDevice, switchDevice, useDevice, useMyDevices } from "@/src/api";
 import { Group, Row, SubPage, TINT, useGrouped } from "@/src/components/IosList";

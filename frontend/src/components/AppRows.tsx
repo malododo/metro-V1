@@ -1,4 +1,4 @@
-// Lignes « Appli » et « À propos » de l'accueil : l'apparence (avec l'icône choisie) et la version
+// Lignes « Appli » et « À propos » des réglages : l'icône, l'apparence et la version
 // (7 touchers : la ligne d'or).
 import Lucide from "@react-native-vector-icons/lucide";
 import Constants from "expo-constants";
@@ -6,26 +6,50 @@ import * as Haptics from "expo-haptics";
 import { Image } from "expo-image";
 import { useRouter } from "expo-router";
 import { useRef, useState, useSyncExternalStore } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Pressable, View } from "react-native";
+import { Text } from "@/src/components/TText";
 
 import { APP_FONTS } from "@/src/appFonts";
-import { getIcon, iconImage, subscribeIcon } from "@/src/appIcons";
+import { getIcon, ICON_COLORS, ICON_DESIGNS, iconImage, iconParts, subscribeIcon } from "@/src/appIcons";
+import { t } from "@/src/i18n";
 import { unlockGold, useGold } from "@/src/secrets";
 import { ACCENTS, fonts, makeStyles, useAppearance, useTheme } from "@/src/theme";
 
+// « Icône » : l'icône choisie, son dessin et sa couleur
+export function IconRow() {
+  const s = useStyles();
+  const router = useRouter();
+  const { colors } = useTheme();
+  const icon = useSyncExternalStore(subscribeIcon, getIcon, getIcon);
+  const { design, color } = iconParts(icon);
+  const d = ICON_DESIGNS.find((x) => x.key === design);
+  return (
+    <Pressable testID="row-icon" onPress={() => router.push("/reglages/icone" as any)} style={({ pressed }: { pressed: boolean }) => [s.row, pressed && { backgroundColor: colors.surfaceTertiary }]}>
+      <Image source={iconImage(icon)} style={s.icon} contentFit="contain" />
+      <Text style={s.label}>{t("Icône")}</Text>
+      <Text style={s.value} numberOfLines={1}>
+        {d ? `${t(d.label)} · ${t(ICON_COLORS[color]?.label ?? "")}` : ""}
+      </Text>
+      <Lucide name="chevron-right" size={18} color={colors.border} />
+    </Pressable>
+  );
+}
+
+// « Apparence » : thème, couleur principale, police
 export function AppearanceRow() {
   const s = useStyles();
   const router = useRouter();
   const { colors } = useTheme();
   const { accent, appFont } = useAppearance();
-  const icon = useSyncExternalStore(subscribeIcon, getIcon, getIcon);
   const fontLabel = APP_FONTS.find((f) => f.key === appFont)?.label ?? "Inter";
   return (
     <Pressable testID="row-appearance" onPress={() => router.push("/reglages/apparence")} style={({ pressed }: { pressed: boolean }) => [s.row, pressed && { backgroundColor: colors.surfaceTertiary }]}>
-      <Image source={iconImage(icon)} style={s.icon} contentFit="contain" />
-      <Text style={s.label}>Apparence</Text>
+      <View style={[s.tile, { backgroundColor: colors.brandPrimary }]}>
+        <Lucide name="palette" size={17} color={colors.onBrandPrimary} />
+      </View>
+      <Text style={s.label}>{t("Apparence")}</Text>
       <Text style={s.value} numberOfLines={1}>
-        {ACCENTS[accent].label} · {fontLabel}
+        {t(ACCENTS[accent].label)} · {fontLabel}
       </Text>
       <Lucide name="chevron-right" size={18} color={colors.border} />
     </Pressable>

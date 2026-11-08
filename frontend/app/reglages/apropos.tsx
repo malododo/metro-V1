@@ -4,8 +4,10 @@ import Lucide from "@react-native-vector-icons/lucide";
 import Constants from "expo-constants";
 import { Image } from "expo-image";
 import { useRouter } from "expo-router";
-import { useState, useSyncExternalStore } from "react";
-import { Linking, Pressable, Text, View } from "react-native";
+import * as Haptics from "expo-haptics";
+import { useRef, useState, useSyncExternalStore } from "react";
+import { Animated, Easing, Linking, Pressable, View } from "react-native";
+import { Text } from "@/src/components/TText";
 
 import { forgetEverything, useDevice } from "@/src/api";
 import { getIcon, iconImage, subscribeIcon } from "@/src/appIcons";
@@ -13,11 +15,15 @@ import { VersionRow } from "@/src/components/AppRows";
 import { iosAlert } from "@/src/components/Dialog";
 import { Group, Row, SubPage, TINT, useGrouped } from "@/src/components/IosList";
 import { CHANGELOG } from "@/src/changelog";
+import { announce } from "@/src/easter";
+import { locale, t } from "@/src/i18n";
 import { useGold } from "@/src/secrets";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
 
 const SUPPORT_PHONE = "0634081684";
 const SUPPORT_MAIL = "matthewbressishum@gmail.com";
+
+const SHOWN = 3;
 
 export default function About() {
   const s = useStyles();
@@ -28,9 +34,19 @@ export default function About() {
   const icon = useSyncExternalStore(subscribeIcon, getIcon, getIcon);
   const gold = useGold();
   const [open, setOpen] = useState<string | null>(CHANGELOG[0]?.version ?? null);
+  const [allReleases, setAllReleases] = useState(false); // les 3 dernières versions, « … » pour les autres
+  const spin = useRef(new Animated.Value(0)).current;
+  const [said, setSaid] = useState<string | null>(null);
+  const roll = () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy).catch(() => undefined);
+    spin.setValue(0);
+    Animated.timing(spin, { toValue: 1, duration: 900, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
+    setSaid(announce());
+    setTimeout(() => setSaid(null), 3500);
+  };
   const version = Constants.expoConfig?.version ?? "1.0";
   const built = (Constants.expoConfig?.extra as { buildDate?: string } | undefined)?.buildDate;
-  const builtLabel = built ? new Date(built).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" }) : CHANGELOG[0]?.date;
+  const builtLabel = built ? new Date(built).toLocaleDateString(locale(), { day: "numeric", month: "long", year: "numeric" }) : CHANGELOG[0]?.date;
 
   const mail = () =>
     Linking.openURL(
@@ -56,7 +72,13 @@ export default function About() {
   return (
     <SubPage title="À propos" back="Réglages" testID="settings-about">
       <View style={[s.hero, { backgroundColor: g.card }]}>
-        <Image source={iconImage(icon)} style={s.heroIcon} contentFit="contain" />
+        {/* clin d'œil : une longue pression fait faire un tour à l'icône, avec une annonce de quai */}
+        <Pressable testID="about-icon" onLongPress={roll} delayLongPress={450}>
+          <Animated.View style={{ transform: [{ rotate: spin.interpolate({ inputRange: [0, 1], outputRange: ["0deg", "360deg"] }) }] }}>
+            <Image source={iconImage(icon)} style={s.heroIcon} contentFit="contain" />
+          </Animated.View>
+        </Pressable>
+        {said ? <Text style={[s.said, { color: colors.brandPrimary }]}>« {t(said)} »</Text> : null}
         <Text style={s.heroName}>Quai d’heure</Text>
         <Text style={s.heroSub}>
           Version {version}
@@ -76,7 +98,7 @@ export default function About() {
       </Group>
 
       <Group title="Nouveautés">
-        {CHANGELOG.map((r) => {
+        {(allReleases ? CHANGELOG : CHANGELOG.slice(0, SHOWN)).map((r) => {
           const on = open === r.version;
           return (
             <View key={r.version}>
@@ -105,6 +127,16 @@ export default function About() {
             </View>
           );
         })}
+        {CHANGELOG.length > SHOWN ? (
+          <Pressable testID="releases-more" onPress={() => setAllReleases(!allReleases)} style={({ pressed }: { pressed: boolean }) => [s.more, pressed && { backgroundColor: colors.surfaceTertiary }]}>
+            <View style={[s.moreDots, { backgroundColor: colors.surfaceTertiary }]}>
+              <Lucide name={allReleases ? "chevron-up" : "ellipsis"} size={18} color={colors.muted} />
+            </View>
+            <Text style={[s.moreText, { color: colors.brandPrimary }]}>
+              {allReleases ? t("Moins de versions") : `${t("Versions précédentes")} (${CHANGELOG.length - SHOWN})`}
+            </Text>
+          </Pressable>
+        ) : null}
       </Group>
 
       <Group title="Support" footer="Un souci, une idée ? Écrivez-nous : la version et le code de l’objet sont ajoutés au message.">
@@ -120,6 +152,10 @@ export default function About() {
 }
 
 const useStyles = makeStyles((c) => ({
+  said: { fontFamily: fonts.medium, fontSize: 14, marginTop: -4, marginBottom: 4 },
+  more: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, minHeight: 52 },
+  moreDots: { width: 44, height: 26, borderRadius: 8, alignItems: "center", justifyContent: "center" },
+  moreText: { fontFamily: fonts.medium, fontSize: 16 },
   hero: { marginTop: 20, borderRadius: 16, paddingVertical: 22, alignItems: "center", gap: 4 },
   heroIcon: { width: 76, height: 76, marginBottom: 8 },
   heroName: { fontFamily: fonts.semibold, fontSize: 20, color: c.onSurface, letterSpacing: -0.3 },

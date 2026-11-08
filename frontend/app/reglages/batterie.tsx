@@ -1,7 +1,8 @@
 // Accueil › Batterie : la courbe heure par heure (deux dernières charges), la forme de l'icône (comme sur iPhone :
 // barres, jauge, chiffres, anneau), le pourcentage, quand l'afficher, et l'autonomie estimée.
 import { useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Pressable, View } from "react-native";
+import { Text } from "@/src/components/TText";
 import Svg, { Circle, Line as SvgLine, Path } from "react-native-svg";
 
 import { BatteryDisplay, BatteryShape } from "@/src/api";

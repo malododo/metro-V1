@@ -2,7 +2,8 @@
 // téléchargement de l'appli Android (à venir), et l'espace personnel (prochains passages de ses écrans).
 import Lucide from "@react-native-vector-icons/lucide";
 import { useRouter } from "expo-router";
-import { Pressable, ScrollView, Text, useWindowDimensions, View } from "react-native";
+import { Pressable, ScrollView, useWindowDimensions, View } from "react-native";
+import { Text } from "@/src/components/TText";
 
 import { fonts, makeStyles, useTheme } from "@/src/theme";
 

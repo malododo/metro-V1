@@ -12,6 +12,8 @@ const Native = requireOptionalNativeModule<{
   setCountdown(title: string, sub: string, times: number[]): boolean;
   eventColors(ids: string[]): Record<string, string>;
   nextPhoneAlarm(): number;
+  setAlarmFollow(on: boolean): Promise<boolean>;
+  alarmSyncedAt(): number;
   setPhoneAlarm(hour: number, minute: number, days: number[], label: string): boolean;
   openAddAccount(): boolean;
   pinWidget(name: string): boolean;
@@ -33,6 +35,19 @@ export const eventColors = (ids: string[]): Record<string, string> => call(() =>
 export const phoneAlarmsAvailable = () => !!Native?.nextPhoneAlarm;
 export const nextPhoneAlarm = (): number | null => call(() => {
   const t = Native?.nextPhoneAlarm ? Native.nextPhoneAlarm() : -1;
+  return t > 0 ? t : null;
+}, null);
+// Suivre le réveil du téléphone en arrière-plan (récepteur Android) ; renvoie true si l'heure est partie au serveur
+export const alarmFollowNative = () => !!Native?.setAlarmFollow;
+export async function setAlarmFollow(on: boolean): Promise<boolean> {
+  try {
+    return Native?.setAlarmFollow ? await Native.setAlarmFollow(on) : false;
+  } catch {
+    return false;
+  }
+}
+export const alarmSyncedAt = (): number | null => call(() => {
+  const t = Native?.alarmSyncedAt ? Native.alarmSyncedAt() : 0;
   return t > 0 ? t : null;
 }, null);
 export const setPhoneAlarm = (hour: number, minute: number, days: number[], label: string) =>

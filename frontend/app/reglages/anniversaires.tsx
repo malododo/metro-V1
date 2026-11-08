@@ -2,7 +2,8 @@
 // et comment l'objet l'affiche le jour venu (au réveil, toute la journée, ou jamais).
 import Lucide from "@react-native-vector-icons/lucide";
 import { useEffect, useMemo, useState } from "react";
-import { Linking, Pressable, Text, TextInput, View } from "react-native";
+import { Linking, Pressable, View } from "react-native";
+import { Text, TextInput } from "@/src/components/TText";
 
 import { Birthday, BirthdayDisplay } from "@/src/api";
 import {
@@ -37,7 +38,6 @@ const WEEKDAYS = ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi",
 export default function BirthdaysSettings() {
   const s = useStyles();
   const g = useGrouped();
-  const { colors } = useTheme();
   const m = useMetro();
   const { prefs, set } = useNotifPrefs();
   const list = useMemo(() => sortByNext(m.device?.birthdays ?? []), [m.device?.birthdays]);
@@ -72,6 +72,24 @@ export default function BirthdaysSettings() {
     setImporting(fresh);
   };
 
+  // l'accueil de la page : les 5 prochains (ou tous ceux du mois qui vient s'il y en a plus), le reste dans « Tous »
+  const soon = useMemo(() => {
+    const month = list.filter((b) => daysUntil(b) <= 31);
+    return list.slice(0, Math.max(5, Math.min(month.length, 8)));
+  }, [list]);
+  const [all, setAll] = useState(false);
+  // la liste complète, par mois à venir (« Novembre », « Décembre »…)
+  const byMonth = useMemo(() => {
+    const out: [string, Birthday[]][] = [];
+    for (const b of list) {
+      const d = nextOccurrence(b);
+      const label = `${MONTHS[d.getMonth()][0].toUpperCase()}${MONTHS[d.getMonth()].slice(1)}${d.getFullYear() !== new Date().getFullYear() ? ` ${d.getFullYear()}` : ""}`;
+      const last = out[out.length - 1];
+      if (last && last[0] === label) last[1].push(b);
+      else out.push([label, [b]]);
+    }
+    return out;
+  }, [list]);
   const next = list[0];
   const nextIn = next ? daysUntil(next) : 0;
   const nextDate = next ? nextOccurrence(next) : null;
@@ -109,26 +127,13 @@ export default function BirthdaysSettings() {
         </View>
       )}
 
-      <Group title={list.length ? `À venir · ${list.length}` : undefined} footer={importMsg ?? undefined}>
-        {list.slice(0, 60).map((b) => {
-          const n = daysUntil(b);
-          const age = ageAt(b, nextOccurrence(b));
-          return (
-            <Pressable key={b.id} testID={`birthday-${b.id}`} onPress={() => setEdit(b)} style={({ pressed }) => [s.row, pressed && { backgroundColor: colors.surfaceTertiary }]}>
-              <Initials name={b.name} tint={n === 0 ? TINT.pink : undefined} />
-              <View style={{ flex: 1, gap: 2 }}>
-                <Text style={s.name} numberOfLines={1}>
-                  {b.name}
-                </Text>
-                <Text style={s.sub}>
-                  {dateLabel(b)}
-                  {age ? ` · ${age} ans` : ""}
-                </Text>
-              </View>
-              <Text style={[s.when, n === 0 && { color: TINT.pink, fontFamily: fonts.semibold }]}>{whenLabel(n)}</Text>
-            </Pressable>
-          );
-        })}
+      <Group title={soon.length ? "Bientôt" : undefined} footer={importMsg ?? undefined}>
+        {soon.map((b) => (
+          <BirthdayRow key={b.id} b={b} onPress={() => setEdit(b)} />
+        ))}
+        {list.length > soon.length ? (
+          <Row testID="birthday-all" icon="list" tint={TINT.pink} label="Tous les anniversaires" value={`${list.length}`} onPress={() => setAll(true)} />
+        ) : null}
         <Row testID="birthday-add" icon="plus" tint={TINT.pink} label="Ajouter un anniversaire" chevron={false} onPress={() => setEdit({ id: newBirthdayId(), name: "", day: new Date().getDate(), month: new Date().getMonth() + 1, year: null })} />
         <Row testID="birthday-import" icon="contact" tint={TINT.gray} label="Importer depuis les contacts" chevron={false} onPress={openImport} />
       </Group>
@@ -158,6 +163,18 @@ export default function BirthdaysSettings() {
         />
       </Group>
 
+      <Sheet visible={all} title={`Anniversaires · ${list.length}`} onClose={() => setAll(false)} testID="birthday-all-sheet">
+        {byMonth.map(([label, items]) => (
+          <View key={label} style={{ marginBottom: 6 }}>
+            <Text style={s.monthSection}>{label}</Text>
+            <View style={[s.monthCard, { backgroundColor: g.page }]}>
+              {items.map((b) => (
+                <BirthdayRow key={b.id} b={b} onPress={() => (setAll(false), setTimeout(() => setEdit(b), 350))} />
+              ))}
+            </View>
+          </View>
+        ))}
+      </Sheet>
       <BirthdaySheet value={edit} existing={!!edit && (m.device?.birthdays ?? []).some((b) => b.id === edit.id)} onClose={() => setEdit(null)} onSave={upsert} onDelete={remove} />
       <ImportSheet
         list={importing}
@@ -168,6 +185,29 @@ export default function BirthdaysSettings() {
         }}
       />
     </SubPage>
+  );
+}
+
+// Une personne : initiales, prénom, date (et l'âge qu'elle aura), dans combien de jours
+function BirthdayRow({ b, onPress }: { b: Birthday; onPress: () => void }) {
+  const s = useStyles();
+  const { colors } = useTheme();
+  const n = daysUntil(b);
+  const age = ageAt(b, nextOccurrence(b));
+  return (
+    <Pressable testID={`birthday-${b.id}`} onPress={onPress} style={({ pressed }) => [s.row, pressed && { backgroundColor: colors.surfaceTertiary }]}>
+      <Initials name={b.name} tint={n === 0 ? TINT.pink : undefined} />
+      <View style={{ flex: 1, gap: 2 }}>
+        <Text style={s.name} numberOfLines={1}>
+          {b.name}
+        </Text>
+        <Text style={s.sub}>
+          {dateLabel(b)}
+          {age ? ` · ${age} ans` : ""}
+        </Text>
+      </View>
+      <Text style={[s.when, n === 0 && { color: TINT.pink, fontFamily: fonts.semibold }]}>{whenLabel(n)}</Text>
+    </Pressable>
   );
 }
 
@@ -275,6 +315,8 @@ function ImportSheet({ list, onClose, onAdd }: { list: ContactBirthday[] | null;
 }
 
 const useStyles = makeStyles((c) => ({
+  monthSection: { paddingHorizontal: 4, paddingTop: 10, paddingBottom: 6, fontFamily: fonts.semibold, fontSize: 15, color: c.muted },
+  monthCard: { borderRadius: 14, overflow: "hidden" },
   hero: { marginTop: 20, borderRadius: 16, padding: 18, flexDirection: "row", alignItems: "center", gap: 14 },
   heroEmpty: { flexDirection: "column", alignItems: "center", paddingVertical: 24, gap: 10 },
   heroIcon: { width: 52, height: 52, borderRadius: 14, backgroundColor: TINT.pink, alignItems: "center", justifyContent: "center" },

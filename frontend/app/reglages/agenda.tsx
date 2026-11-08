@@ -2,7 +2,8 @@
 // et ce que l'objet en affiche. Seuls le titre et l'heure quittent le téléphone.
 import Lucide from "@react-native-vector-icons/lucide";
 import { useEffect, useState } from "react";
-import { Linking, Pressable, Text, View } from "react-native";
+import { Linking, Pressable, View } from "react-native";
+import { Text } from "@/src/components/TText";
 
 import { openAddAccount } from "@/modules/app-icon";
 import { hm, linkAgenda, PhoneEvent, setChosenCalendars, setHiddenAccounts, unlinkAgenda } from "@/src/agenda";

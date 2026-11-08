@@ -1,6 +1,7 @@
 // Rond de profil : la photo si elle existe, sinon les initiales sur la couleur choisie
 import { Image } from "expo-image";
-import { Text, View } from "react-native";
+import { View } from "react-native";
+import { Text } from "@/src/components/TText";
 
 import { Account, initials } from "@/src/account";
 import { fonts, useTheme } from "@/src/theme";

@@ -3,14 +3,16 @@
 import Lucide from "@react-native-vector-icons/lucide";
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { Linking, Text, View } from "react-native";
+import { Linking, View } from "react-native";
+import { Text } from "@/src/components/TText";
 
 import { fetchStatus, ServerStatus, useServerStatus } from "@/src/api";
 import { Group, Row, SubPage, TINT, useGrouped } from "@/src/components/IosList";
 import { PrimaryButton } from "@/src/components/ui";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
+import { locale } from "@/src/i18n";
 
-const at = (iso: string | null) => (iso ? new Date(iso).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }) : "");
+const at = (iso: string | null) => (iso ? new Date(iso).toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit" }) : "");
 
 export default function ServerPage() {
   const s = useStyles();

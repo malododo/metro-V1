@@ -4,10 +4,13 @@
 // 3. « Mes départs » (lieux et lignes) a sa propre page : on ne mélange plus l'allure de l'écran et les trajets.
 import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
+import Lucide from "@react-native-vector-icons/lucide";
 import React, { useState } from "react";
-import { ScrollView, Text, TextInput, View } from "react-native";
+import { useWindowDimensions, View } from "react-native";
+import { Text, TextInput } from "@/src/components/TText";
 
-import { api, BoardStyle, SCREEN_PRESETS, Widget } from "@/src/api";
+import { api, BoardStyle, DashboardView, SCREEN_PRESETS, Widget } from "@/src/api";
+import { EinkGrid } from "@/src/components/EinkGrid";
 import { iosAlert } from "@/src/components/Dialog";
 import { EinkPreview } from "@/src/components/EinkPreview";
 import { AfterTransition, Group, MenuOption, MenuRow, Row, SubPage, TINT, ToggleRow } from "@/src/components/IosList";
@@ -15,7 +18,7 @@ import { Sheet } from "@/src/components/Sheet";
 import { stopRows } from "@/src/components/StopsCard";
 import { PressableScale, Segmented } from "@/src/components/ui";
 import { t } from "@/src/i18n";
-import { fonts, makeStyles, useTheme } from "@/src/theme";
+import { EinkInvert, fonts, makeStyles, useTheme } from "@/src/theme";
 import { useMetro } from "@/src/useMetro";
 
 type StyleKey = BoardStyle | "custom";
@@ -33,82 +36,36 @@ const BESIDE: MenuOption<Beside>[] = [
   { value: "anniv", label: "Les anniversaires", sub: "Le prochain en grand" },
   { value: "journee", label: "Agenda et anniversaires", sub: "L’un au-dessus de l’autre" },
 ];
+const BESIDE_SHORT: Record<Beside, string> = { rien: "Rien", agenda: "Agenda", anniv: "Anniversaires", journee: "Les deux" };
 const BESIDE_PRESET: Record<Exclude<Beside, "rien">, string> = { agenda: "departs_agenda", anniv: "departs_anniv", journee: "journee" };
 
-// Petite image de chaque style (pas besoin de lire pour choisir)
-function Thumb({ k, on }: { k: StyleKey; on: boolean }) {
+// Chaque style montré tel que l'écran l'afficherait, avec vos vraies lignes (un vrai aperçu en miniature)
+function StyleCard({ k, label, on, onPress, view, w }: { k: StyleKey; label: string; on: boolean; onPress: () => void; view?: DashboardView; w: number }) {
   const s = useStyles();
   const { colors } = useTheme();
-  const ink = "#111111";
-  const paper = "#F7F6F2";
-  const bar = (w: number | string, h = 3, extra: object = {}) => <View style={[{ width: w as any, height: h, borderRadius: 2, backgroundColor: ink }, extra]} />;
-  let body: React.ReactNode;
-  if (k === "epure")
-    body = (
-      <View style={{ flex: 1, padding: 7, gap: 4 }}>
-        {bar("55%", 4)}
-        <Text style={{ fontFamily: fonts.bold, fontSize: 22, lineHeight: 24, color: ink }}>7</Text>
-        <View style={{ flex: 1 }} />
-        {bar("100%", 1)}
-        <View style={{ flexDirection: "row", justifyContent: "space-between" }}>{bar(14)}{bar(10)}</View>
-      </View>
-    );
-  else if (k === "tableau")
-    body = (
-      <View style={{ flex: 1, padding: 7, gap: 5 }}>
-        {[0, 1, 2].map((i) => (
-          <View key={i} style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
-            <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: ink }} />
-            {bar(30)}
-            <View style={{ flex: 1 }} />
-            <Text style={{ fontFamily: fonts.bold, fontSize: 9, color: ink }}>{[4, 9, 15][i]}</Text>
+  const h = Math.round((w * 480) / 800);
+  const dark = k === "londres" ? !view?.london_light : !!view?.transport_dark;
+  return (
+    <PressableScale testID={`style-${k}`} onPress={onPress} scaleTo={0.96} style={{ width: w, gap: 7 }}>
+      <View style={[s.thumb, { width: w, height: h, borderColor: on ? colors.brandPrimary : colors.border, borderWidth: on ? 2.5 : 1, backgroundColor: dark ? colors.einkInk : colors.einkBg }]}>
+        <View pointerEvents="none" style={{ position: "absolute", left: 0, top: 0 }}>
+          <EinkInvert value={dark && k !== "londres"}>
+            {view?.widgets ? (
+              <EinkGrid view={view} width={w} height={h} board={k === "custom" ? "epure" : k} numbered={k === "custom" && !view.widgets_custom} />
+            ) : null}
+          </EinkInvert>
+        </View>
+        {on ? (
+          <View style={[s.check, { backgroundColor: colors.brandPrimary }]}>
+            <Lucide name="check" size={13} color={colors.onBrandPrimary} />
           </View>
-        ))}
+        ) : null}
       </View>
-    );
-  else if (k === "londres")
-    body = (
-      <View style={{ flex: 1, padding: 7, gap: 5, backgroundColor: ink }}>
-        {[0, 1, 2].map((i) => (
-          <View key={i} style={{ flexDirection: "row", gap: 3 }}>
-            {bar(10, 3, { backgroundColor: "#FFB000" })}
-            {bar(28, 3, { backgroundColor: "#FFB000" })}
-            <View style={{ flex: 1 }} />
-            {bar(10, 3, { backgroundColor: "#FFB000" })}
-          </View>
-        ))}
-      </View>
-    );
-  else if (k === "gare")
-    body = (
-      <View style={{ flex: 1 }}>
-        <View style={{ height: 11, backgroundColor: ink, paddingHorizontal: 5, justifyContent: "center" }}>{bar(22, 2, { backgroundColor: paper })}</View>
-        <View style={{ padding: 5, gap: 4 }}>
-          {[0, 1, 2].map((i) => (
-            <View key={i} style={{ flexDirection: "row", gap: 3, alignItems: "center" }}>
-              {bar(9)}
-              {bar(26)}
-              <View style={{ flex: 1 }} />
-              <View style={{ width: 7, height: 6, borderWidth: 1, borderColor: ink, borderRadius: 1 }} />
-            </View>
-          ))}
-        </View>
-      </View>
-    );
-  else
-    body = (
-      <View style={{ flex: 1, padding: 6, gap: 4 }}>
-        <View style={{ flex: 1, flexDirection: "row", gap: 4 }}>
-          <View style={[s.tile, { flex: 2 }]} />
-          <View style={[s.tile, { flex: 1 }]} />
-        </View>
-        <View style={{ flex: 1, flexDirection: "row", gap: 4 }}>
-          <View style={[s.tile, { flex: 1 }]} />
-          <View style={[s.tile, { flex: 2 }]} />
-        </View>
-      </View>
-    );
-  return <View style={[s.thumb, { backgroundColor: k === "londres" ? ink : paper, borderColor: on ? colors.brandPrimary : colors.border, borderWidth: on ? 2.5 : 1 }]}>{body}</View>;
+      <Text style={[s.styleLabel, on && { color: colors.brandPrimary }]} numberOfLines={1}>
+        {t(label)}
+      </Text>
+    </PressableScale>
+  );
 }
 
 export default function TransportSettings() {
@@ -148,7 +105,7 @@ export default function TransportSettings() {
       if (k === "gare" && !m.device?.gare) setGareSheet(true);
     };
     if (style === "custom")
-      return iosAlert("Quitter la disposition sur mesure ?", "L’écran reprend ce style ; vos cases sur mesure sont remplacées.", [
+      return iosAlert("Quitter l’écran sur mesure ?", "L’écran reprend ce style ; vos cases sur mesure sont remplacées.", [
         { text: "Annuler", style: "cancel" },
         { text: "Changer", style: "destructive", onPress: go },
       ]);
@@ -179,6 +136,8 @@ export default function TransportSettings() {
     staleTime: 3600000,
   });
   const cur = STYLES.find((x) => x.key === style)!;
+  const { width: winW } = useWindowDimensions();
+  const thumbW = Math.floor((winW - 32 - 12) / 2);
   const counts = ["1", "2", "3", "4"].slice(0, maxCount);
 
   return (
@@ -190,32 +149,27 @@ export default function TransportSettings() {
       </View>
 
       <Text style={s.groupTitle}>{t("Style de l’écran")}</Text>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.styles}>
-        {STYLES.map((x) => (
-          <PressableScale key={x.key} testID={`style-${x.key}`} onPress={() => (x.key === style && x.key !== "custom" ? undefined : applyStyle(x.key))} scaleTo={0.95} style={s.styleCard}>
-            <Thumb k={x.key} on={x.key === style} />
-            <Text style={[s.styleLabel, x.key === style && { color: colors.brandPrimary }]} numberOfLines={1}>
-              {t(x.label)}
-            </Text>
-          </PressableScale>
-        ))}
-      </ScrollView>
+      <AfterTransition height={520}>
+        <View style={s.styles}>
+          {STYLES.map((x) => (
+            <StyleCard key={x.key} k={x.key} label={x.label} on={x.key === style} view={m.v} w={thumbW} onPress={() => (x.key === style && x.key !== "custom" ? undefined : applyStyle(x.key))} />
+          ))}
+        </View>
+      </AfterTransition>
       <Text style={s.styleSub}>{t(cur.sub)}</Text>
 
       <Group title={t(cur.label)}>
         {style !== "custom" && style !== "gare" ? (
           <View style={s.countRow}>
-            <Text style={s.countLabel}>{t("Transports à l’écran")}</Text>
-            <View style={{ width: maxCount * 52 }}>
-              <Segmented testID="transport-count" value={String(Math.min(count, maxCount))} onChange={(v) => setCount(Number(v))} options={counts.map((c) => ({ value: c, label: c }))} />
-            </View>
+            <Text style={s.countLabel}>{t("Lignes à l’écran")}</Text>
+            <Segmented testID="transport-count" value={String(Math.min(count, maxCount))} onChange={(v) => setCount(Number(v))} options={counts.map((c) => ({ value: c, label: c }))} />
           </View>
         ) : null}
         {style !== "custom" && style !== "gare" && count > rows && rows > 0 ? (
           <Row icon="info" tint={TINT.gray} label={`Ajoutez ${count - rows} ligne${count - rows > 1 ? "s" : ""} pour en voir ${count}`} chevron={false} onPress={() => router.push("/departs")} />
         ) : null}
         {style === "epure" ? (
-          <MenuRow testID="transport-beside" icon="columns-2" tint={TINT.pink} label="À droite des départs" value={beside ?? "rien"} options={BESIDE} onChange={setBeside} />
+          <MenuRow testID="transport-beside" icon="columns-2" tint={TINT.pink} label="À droite" value={beside ?? "rien"} valueLabel={BESIDE_SHORT[beside ?? "rien"]} options={BESIDE} onChange={setBeside} />
         ) : null}
         {style === "londres" ? (
           <ToggleRow icon="sun" tint={TINT.yellow} label="Fond blanc" value={!!m.device?.london_light} onChange={(x) => m.patchDevice({ london_light: x }, { london_light: x })} testID="toggle-london-light" />
@@ -289,14 +243,13 @@ export default function TransportSettings() {
 
 const useStyles = makeStyles((c) => ({
   groupTitle: { marginTop: 22, paddingHorizontal: 16, paddingBottom: 8, fontFamily: fonts.regular, fontSize: 13, color: c.muted, textTransform: "uppercase", letterSpacing: 0.3 },
-  styles: { gap: 10, paddingHorizontal: 2, paddingBottom: 2 },
-  styleCard: { width: 100, alignItems: "center", gap: 6 },
-  thumb: { width: 100, height: 62, borderRadius: 12, overflow: "hidden", borderWidth: 2.5 },
-  tile: { borderRadius: 3, backgroundColor: "#111111" },
-  styleLabel: { fontFamily: fonts.semibold, fontSize: 13, color: c.onSurface },
+  styles: { flexDirection: "row", flexWrap: "wrap", gap: 12, rowGap: 16 },
+  thumb: { borderRadius: 12, overflow: "hidden" },
+  check: { position: "absolute", right: 6, top: 6, width: 22, height: 22, borderRadius: 11, alignItems: "center", justifyContent: "center" },
+  styleLabel: { fontFamily: fonts.semibold, fontSize: 14, color: c.onSurface, paddingLeft: 2 },
   styleSub: { paddingHorizontal: 16, paddingTop: 8, fontFamily: fonts.regular, fontSize: 13, color: c.muted },
-  countRow: { minHeight: 56, paddingHorizontal: 16, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 },
-  countLabel: { flex: 1, fontFamily: fonts.regular, fontSize: 17, color: c.onSurface },
+  countRow: { paddingHorizontal: 16, paddingVertical: 12, gap: 10 },
+  countLabel: { fontFamily: fonts.regular, fontSize: 17, color: c.onSurface },
   note: { paddingHorizontal: 16, paddingTop: 6, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: c.muted },
   search: { height: 46, borderRadius: 12, paddingHorizontal: 14, backgroundColor: c.surfaceSecondary, fontFamily: fonts.regular, fontSize: 17, color: c.onSurface },
 }));

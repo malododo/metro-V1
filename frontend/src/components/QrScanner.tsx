@@ -2,7 +2,8 @@
 import Lucide from "@react-native-vector-icons/lucide";
 import { CameraView, useCameraPermissions } from "expo-camera";
 import { useEffect, useRef } from "react";
-import { Linking, Modal, Pressable, Text, View } from "react-native";
+import { Linking, Modal, Pressable, View } from "react-native";
+import { Text } from "@/src/components/TText";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { PrimaryButton } from "@/src/components/ui";

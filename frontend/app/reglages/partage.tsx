@@ -1,7 +1,8 @@
 // Réglages › Partager avec la famille : inviter quelqu'un (il reçoit le code) ou rejoindre l'objet d'un proche.
 import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
-import { Pressable, Share, Text, TextInput, View } from "react-native";
+import { Pressable, Share, View } from "react-native";
+import { Text, TextInput } from "@/src/components/TText";
 
 import { addMember, isPinError, joinDevice, Member, removeMember, updateDevice, useDevice } from "@/src/api";
 import { shareByEmail, stopSharing, useAccount } from "@/src/account";

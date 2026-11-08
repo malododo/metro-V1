@@ -1,11 +1,13 @@
-// Réglages › Transport › Sur mesure : un modèle complet en un geste (Minimal, Transport, Info trafic…),
-// ou une disposition puis ce que montre chaque case. Chaque widget s'adapte tout seul à sa case.
+// Réglages › Transport › Sur mesure : l'écran comme l'écran d'accueil d'un téléphone. On touche une place libre
+// (« + ») pour y poser une case, on touche une case pour la régler (ce qu'elle montre, sa taille, ses options),
+// on la fait glisser pour la déplacer. Ou un modèle complet en un geste. Chaque case s'adapte à sa taille.
 import Lucide from "@react-native-vector-icons/lucide";
 import { useQuery } from "@tanstack/react-query";
 import * as Linking from "expo-linking";
 import { useRouter } from "expo-router";
-import React, { useEffect, useState } from "react";
-import { Pressable, ScrollView, Share, Text, TextInput, View } from "react-native";
+import React, { useEffect, useMemo, useState } from "react";
+import { Pressable, ScrollView, Share, View } from "react-native";
+import { Text, TextInput } from "@/src/components/TText";
 
 import {
   api,
@@ -14,14 +16,12 @@ import {
   ExtraStop,
   GRID_COLS,
   GRID_ROWS,
-  LAYOUTS,
-  LayoutTemplate,
   MAIN_STOP_ID,
   MODE_LABEL,
   PICKABLE,
+  ResolvedWidget,
   SCREEN_PRESETS,
   ScreenPreset,
-  templateOf,
   updateDevice,
   useDevice,
   VelibStation,
@@ -39,11 +39,10 @@ import { IconSheet, IconTile } from "@/src/components/IconGrid";
 import { Group, MenuRow, Row, SubPage, TINT, ToggleRow, useGrouped } from "@/src/components/IosList";
 import { OptionSheet } from "@/src/components/OptionSheet";
 import { MonthGrid, Sheet } from "@/src/components/Sheet";
-import { PressableScale, Segmented } from "@/src/components/ui";
-import { t } from "@/src/i18n";
+import { Segmented } from "@/src/components/ui";
+import { locale, t } from "@/src/i18n";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
 
-const FILL: WidgetType[] = ["transit", "clock", "weather", "agenda", "alerts", "velib"];
 const defaults = (t: WidgetType): Record<string, any> =>
   t === "weather" ? { mode: "now" } : t === "next" ? { stop: MAIN_STOP_ID } : t === "text" ? { text: "Bonne journée !" } : {};
 
@@ -67,7 +66,6 @@ function freeSpot(all: Widget[], id: string | null, w: number, h: number) {
 const transitCap = (w: Widget) => (w.h >= 3 ? (w.w >= 3 ? 4 : 2) : w.h === 2 || w.w >= 3 ? 2 : 1);
 // Peu de choix d'abord (les plus sobres) ; « Tous » montre le reste
 const ESSENTIAL_PRESETS = ["minimal", "transport", "agenda", "calendrier", "douceur", "journee"];
-const ESSENTIAL_LAYOUTS = ["one", "big_two", "halves", "four"];
 const newId = (t: string) => `${t}-${Math.random().toString(36).slice(2, 8)}`;
 
 // Taille d'une case, en mots : « Carrée · 2 × 2 »
@@ -76,37 +74,37 @@ function sizeLabel(w: Widget) {
   return `${named ? `${named} · ` : ""}${w.w} × ${w.h}`;
 }
 
-// Vignette d'une disposition : les cases dessinées à l'échelle
-function Thumb({ t, on, onPress }: { t: LayoutTemplate; on: boolean; onPress: () => void }) {
+// Taille d'une case : une petite grille 4 × 4, comme le choix de la taille d'un tableau. Toucher la case
+// (colonne, rangée) donne la taille colonne × rangée ; les tailles qui ne tiennent nulle part sont grisées.
+function SizePicker({ w, h, can, onPick }: { w: number; h: number; can: (w: number, h: number) => boolean; onPick: (w: number, h: number) => void }) {
   const s = useStyles();
   const { colors } = useTheme();
-  const g = useGrouped();
-  const W = 64, H = 38, P = 3;
-  const strip = t.slots.some(([, y, , h]) => y === 3 && h === 1) && !t.slots.some(([, y, , h]) => !(y === 3 && h === 1) && y + h > 3);
-  const rows = strip ? [0.25, 0.3, 0.3, 0.15] : [0.25, 0.25, 0.25, 0.25];
-  const sum = (a: number, b: number) => rows.slice(a, b).reduce((x, y) => x + y, 0);
   return (
-    <Pressable testID={`layout-${t.id}`} onPress={onPress} style={s.thumbWrap}>
-      <View style={[s.thumb, { backgroundColor: g.card, borderColor: on ? colors.brandPrimary : g.card }]}>
-        {t.slots.map(([x, y, w, h], i) => (
-          <View
-            key={i}
-            style={{
-              position: "absolute",
-              left: P + (x * (W - 2 * P)) / GRID_COLS + (x ? 1.5 : 0),
-              top: P + sum(0, y) * (H - 2 * P) + (y ? 1.5 : 0),
-              width: (w * (W - 2 * P)) / GRID_COLS - (x + w < GRID_COLS ? 1.5 : 0) - (x ? 1.5 : 0),
-              height: sum(y, y + h) * (H - 2 * P) - 1.5,
-              borderRadius: 3,
-              backgroundColor: on ? colors.brandPrimary : colors.surfaceTertiary,
-            }}
-          />
-        ))}
-      </View>
-      <Text style={[s.thumbLabel, on && { color: colors.brandPrimary }]} numberOfLines={2}>
-        {t.label}
-      </Text>
-    </Pressable>
+    <View style={s.sizeGrid} testID="size-picker">
+      {[1, 2, 3, 4].map((r) => (
+        <View key={r} style={s.sizeRow}>
+          {[1, 2, 3, 4].map((c) => {
+            const inside = c <= w && r <= h;
+            const ok = can(c, r);
+            return (
+              <Pressable
+                key={c}
+                testID={`size-${c}x${r}`}
+                disabled={!ok}
+                onPress={() => onPick(c, r)}
+                hitSlop={2}
+                style={[
+                  s.sizeCell,
+                  { backgroundColor: inside ? colors.brandPrimary : colors.surfaceTertiary },
+                  !ok && !inside && { opacity: 0.35 },
+                  c === w && r === h && s.sizeCorner,
+                ]}
+              />
+            );
+          })}
+        </View>
+      ))}
+    </View>
   );
 }
 
@@ -126,20 +124,19 @@ export default function ScreenEditor() {
     enabled: !!device,
     queryFn: () => api<DashboardView>(`/dashboard/${device!.device_id}?profile=${profileKey}&layout=${layoutKey}`),
   });
-  const [layout, setLayout] = useState<Widget[] | null>(null);
+  // la disposition modifiée ici (null : celle du profil, sinon celle que l'écran affiche par défaut)
+  const [edited, setLayout] = useState<Widget[] | null>(null);
   const [sel, setSel] = useState<string | null>(null);
-  const [sheet, setSheet] = useState<null | "type" | "add" | "stop" | "velib" | "weather" | "city" | "countdown">(null);
+  const [sheet, setSheet] = useState<null | "case" | "add" | "stop" | "velib" | "weather" | "city" | "countdown">(null);
+  const [addAt, setAddAt] = useState<{ x: number; y: number } | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const [importCode, setImportCode] = useState("");
   const [allModels, setAllModels] = useState(false);
 
   const strip = (w: any): Widget => ({ id: w.id, type: w.type, x: w.x, y: w.y, w: w.w, h: w.h, settings: w.settings ?? {} });
-  useEffect(() => {
-    if (layout) return;
-    const own = layoutKey === "weekend" ? (profile?.widgets_weekend ?? profile?.widgets) : profile?.widgets;
-    if (own) setLayout(own.map(strip));
-    else if (dash.data?.widgets) setLayout(dash.data.widgets.map(strip));
-  }, [profile, dash.data, layout, layoutKey]);
+  const own = layoutKey === "weekend" ? (profile?.widgets_weekend ?? profile?.widgets) : profile?.widgets;
+  const base = useMemo(() => (own ? own.map(strip) : dash.data?.widgets ? dash.data.widgets.map(strip) : null), [own, dash.data]);
+  const layout = edited ?? base;
   useEffect(() => {
     if (!msg) return;
     const t = setTimeout(() => setMsg(null), 2500);
@@ -158,7 +155,6 @@ export default function ScreenEditor() {
     }
   };
   const ordered = slotOrder(layout ?? []);
-  const current = templateOf(layout);
   const selW = ordered.find((w) => w.id === sel) ?? null;
   const patch = (id: string, p: Partial<Widget>) => save((layout ?? []).map((w) => (w.id === id ? { ...w, ...p } : w)));
   // Taille : à la même place si elle tient, sinon à la première place libre
@@ -173,28 +169,41 @@ export default function ScreenEditor() {
     }
     save(next);
   };
-  const move = (wd: Widget, dx: number, dy: number) => {
-    const r = { x: wd.x + dx, y: wd.y + dy, w: wd.w, h: wd.h };
-    if (fits(layout ?? [], wd.id, r)) patch(wd.id, { x: r.x, y: r.y });
+  const canSize = (wd: Widget, w: number, h: number) => (w === wd.w && h === wd.h) || !!freeSpot(layout ?? [], wd.id, w, h);
+  // Ouvre les réglages d'une case (après la fermeture d'une autre feuille : on laisse finir son animation)
+  const openCase = (id: string, delay = 0) => {
+    setSel(id);
+    if (delay) setTimeout(() => setSheet("case"), delay);
+    else setSheet("case");
   };
-  const sizeOptions = (wd: Widget) =>
-    WIDGET_SIZES.filter((z) => (z.w === wd.w && z.h === wd.h) || freeSpot(layout ?? [], wd.id, z.w, z.h)).map((z) => ({
-      value: `${z.w}x${z.h}`,
-      label: z.label,
-      sub: `${z.w} × ${z.h}`,
-    }));
-  const addCase = (t: WidgetType) => {
+  // Nouvelle case : à la place touchée (la plus grande taille qui y tient), sinon à la première place libre ;
+  // ses réglages s'ouvrent aussitôt, inutile de la retoucher
+  const addCase = (t: WidgetType, at: { x: number; y: number } | null) => {
     const all = layout ?? [];
-    for (const [w, h] of [[2, 2], [2, 1], [1, 2], [1, 1]] as [number, number][]) {
-      const spot = freeSpot(all, null, w, h);
-      if (spot) return save([...all, { id: newId(t), type: t, ...spot, w, h, settings: defaults(t) }]);
-    }
-    setMsg("L’écran est plein : réduisez ou retirez une case");
+    const sizes: [number, number][] = [[2, 2], [2, 1], [1, 2], [1, 1]];
+    let spot: { x: number; y: number; w: number; h: number } | null = null;
+    if (at)
+      for (const [w, h] of sizes) {
+        for (const [ox, oy] of [[0, 0], [-1, 0], [0, -1], [-1, -1]]) {
+          const r = { x: at.x + ox, y: at.y + oy, w, h };
+          if (r.x + w > at.x && r.y + h > at.y && fits(all, null, r)) { spot = r; break; }
+        }
+        if (spot) break;
+      }
+    if (!spot)
+      for (const [w, h] of sizes) {
+        const f = freeSpot(all, null, w, h);
+        if (f) { spot = { ...f, w, h }; break; }
+      }
+    if (!spot) return setMsg("L’écran est plein : réduisez ou retirez une case");
+    const id = newId(t);
+    save([...all, { id, type: t, ...spot, settings: defaults(t) }]);
+    openCase(id, 380);
   };
   const removeCase = (wd: Widget) => save((layout ?? []).filter((x) => x.id !== wd.id));
   // gestes sur l'aperçu : fonctions stables (l'aperçu est mémorisé), qui lisent toujours la disposition à jour
-  const live = React.useRef({ layout, resize, save, setMsg, removeCase });
-  live.current = { layout, resize, save, setMsg, removeCase };
+  const live = React.useRef({ layout, resize, save, setMsg, removeCase, openCase });
+  live.current = { layout, resize, save, setMsg, removeCase, openCase };
   const grid = React.useMemo(
     () => ({
       onSelect: (id: string) => setSel(id),
@@ -211,6 +220,12 @@ export default function ScreenEditor() {
         if (wd) live.current.removeCase(wd);
         setSel(null);
       },
+      onTap: (id: string) => live.current.openCase(id),
+      onAdd: (x: number, y: number) => {
+        setSel(null);
+        setAddAt({ x, y });
+        setSheet("add");
+      },
       onResize: (id: string, w: number, h: number) => {
         const all = live.current.layout ?? [];
         const wd = all.find((x) => x.id === id);
@@ -225,20 +240,22 @@ export default function ScreenEditor() {
     const w = layout?.find((x) => x.id === id);
     if (w) patch(id, { settings: { ...w.settings, ...st } });
   };
-
-  // Nouvelle disposition : on garde le contenu des cases dans l'ordre, on complète avec des widgets utiles
-  const applyTemplate = (t: LayoutTemplate) => {
-    const prev = ordered;
-    const used = new Set<WidgetType>();
-    const next = t.slots.map(([x, y, w, h], i) => {
-      const old = prev[i];
-      const type = old?.type ?? FILL.find((f) => !used.has(f) && !prev.some((p) => p.type === f)) ?? "clock";
-      used.add(type);
-      return { id: old?.id ?? newId(type), type, x, y, w, h, settings: old?.settings ?? defaults(type) };
-    });
-    setSel(null);
-    save(next);
-  };
+  // L'aperçu suit la disposition du téléphone tout de suite (le serveur renvoie ensuite le contenu des cases) :
+  // une case déplacée ou agrandie bouge sous le doigt, une case nouvelle montre son icône le temps d'arriver
+  const preview = useMemo(() => {
+    if (!dash.data) return dash.data;
+    if (!layout) return dash.data;
+    const got = new Map<string, ResolvedWidget>((dash.data.widgets ?? []).map((w) => [w.id, w] as [string, ResolvedWidget]));
+    return {
+      ...dash.data,
+      widgets: layout.map((w) => {
+        const r = got.get(w.id);
+        return r && r.type === w.type ? { ...r, x: w.x, y: w.y, w: w.w, h: w.h, settings: w.settings } : { ...w, hidden: false, data: null, pending: true };
+      }),
+    } as DashboardView;
+  }, [dash.data, layout]);
+  // une feuille secondaire (station, météo…) se ferme : on revient aux réglages de la case
+  const backToCase = () => setSheet(selW ? "case" : null);
 
   // Modèle complet : la disposition et son contenu
   const [presetOn, setPresetOn] = useState<string | null>(null);
@@ -274,7 +291,7 @@ export default function ScreenEditor() {
     try {
       const r = await api<{ code: string }>("/layouts", { method: "POST", body: JSON.stringify({ widgets: layout, grid_cols: GRID_COLS }) });
       const link = Linking.createURL("/import", { queryParams: { code: r.code } });
-      await Share.share({ message: `Ma disposition d’écran Quai d’heure : code ${r.code}\n${link}` });
+      await Share.share({ message: `Mon écran Quai d’heure : code ${r.code}\n${link}` });
     } catch {
       setMsg("Partage impossible");
     }
@@ -292,6 +309,17 @@ export default function ScreenEditor() {
     }
   };
 
+  // Une ligne sous le nom de la case : ce qu'elle montre déjà
+  const caseSub = (w: Widget): string | undefined => {
+    const st = w.settings ?? {};
+    if (w.type === "next") return stopLabel(st.stop);
+    if (w.type === "weather") return WEATHER_MODE_LABEL[(st.mode ?? "now") as WeatherMode];
+    if (w.type === "clock") return st.city ?? undefined;
+    if (w.type === "velib") return st.name || undefined;
+    if (w.type === "countdown") return st.title || undefined;
+    if (w.type === "transit") return `${Math.min(Number(st.count ?? 3), transitCap(w))} ${t("transports")}`;
+    return undefined;
+  };
   const settingRows = (w: Widget) => {
     switch (w.type) {
       case "next":
@@ -345,11 +373,11 @@ export default function ScreenEditor() {
                 />,
               ]
             : []),
-          <Row icon="arrow-up-down" tint={TINT.gray} key="order" label="Ordre et choix" sub="Réglages › Transport › Mes transports" chevron={false} />,
+          <Row icon="arrow-up-down" tint={TINT.teal} key="order" testID="widget-transit-order" label="Lignes et ordre" sub="Mes départs" onPress={() => (setSheet(null), router.push("/departs"))} />,
         ];
       }
       case "agenda":
-        return <Row icon="calendar-days" tint={TINT.pink} testID="widget-agenda-row" label="Agenda du téléphone" sub="Calendriers et rappels" onPress={() => router.push("/reglages/agenda")} />;
+        return <Row icon="calendar-days" tint={TINT.pink} testID="widget-agenda-row" label="Agenda du téléphone" sub="Calendriers et rappels" onPress={() => (setSheet(null), router.push("/reglages/agenda"))} />;
       case "countdown":
         return [
           <View key="title" style={s.inputRow}>
@@ -369,7 +397,7 @@ export default function ScreenEditor() {
             tint={TINT.red}
             testID={`widget-countdown-date-${w.id}`}
             label="Date"
-            value={w.settings.date ? new Date(`${w.settings.date}T12:00:00`).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" }) : "Choisir"}
+            value={w.settings.date ? new Date(`${w.settings.date}T12:00:00`).toLocaleDateString(locale(), { day: "numeric", month: "long", year: "numeric" }) : "Choisir"}
             onPress={() => (setSel(w.id), setSheet("countdown"))}
           />,
           <ToggleRow key="yearly" icon="repeat" tint={TINT.purple} label="Chaque année" value={!!w.settings.yearly} onChange={(v) => setSetting(w.id, { yearly: v })} testID={`widget-countdown-yearly-${w.id}`} />,
@@ -377,11 +405,11 @@ export default function ScreenEditor() {
       case "month":
         return <Row icon="calendar-days" tint={TINT.pink} key="month" label="Points sous les jours" sub="Rendez-vous de l’agenda et anniversaires" chevron={false} />;
       case "sky":
-        return <Row icon="sunrise" tint={TINT.yellow} key="sky" label="Lever, coucher, lune" sub="Calculés pour l’adresse de Trajets" chevron={false} />;
+        return <Row icon="sunrise" tint={TINT.yellow} key="sky" label="Lever, coucher, lune" sub="Calculés pour votre premier lieu" chevron={false} />;
       case "quote":
         return <Row icon="quote" tint={TINT.purple} key="quote" label="Une pensée par jour" sub="Courte, douce, change à minuit" chevron={false} />;
       case "air":
-        return <Row icon="wind" tint={TINT.teal} key="air" label="Qualité de l’air et pollens" sub="Indice européen pour l’adresse de Trajets" chevron={false} />;
+        return <Row icon="wind" tint={TINT.teal} key="air" label="Qualité de l’air et pollens" sub="Indice européen pour votre premier lieu" chevron={false} />;
       case "holiday":
         return (
           <MenuRow
@@ -456,108 +484,68 @@ export default function ScreenEditor() {
             setLayoutKey(k);
           }}
           options={[
-            { value: "week", label: "Semaine" },
-            { value: "weekend", label: "Week-end" },
+            { value: "week", label: t("Semaine") },
+            { value: "weekend", label: t("Week-end") },
           ]}
         />
-        <EinkPreview view={dash.data} fallback={{}} editor={{ selected: sel, ...grid }} />
+        <EinkPreview view={preview} fallback={{}} editor={{ selected: sel, ...grid }} />
         <View style={s.hintRow}>
-          <Text style={s.dragHint}>{t("Glissez une case pour la déplacer, tirez son coin pour l’agrandir, « − » pour la retirer.")}</Text>
-          <PressableScale testID="editor-add" onPress={() => setSheet("add")} scaleTo={0.92} style={[s.fab, { backgroundColor: colors.brandPrimary }]} hitSlop={8}>
-            <Lucide name="plus" size={17} color={colors.onBrandPrimary} />
-            <Text style={[s.fabText, { color: colors.onBrandPrimary }]}>{t("Ajouter")}</Text>
-          </PressableScale>
+          <Lucide name="hand" size={15} color={colors.muted} />
+          <Text style={s.dragHint}>{t("Touchez « + » pour ajouter une case, une case pour la régler. Glissez-la pour la déplacer, tirez son coin pour l’agrandir.")}</Text>
         </View>
-        {msg ? <Text style={s.msg}>{msg}</Text> : null}
+        {msg ? <Text style={s.msg}>{t(msg)}</Text> : null}
       </View>
 
       {layoutKey === "weekend" ? (
-        <Group footer="Coupé : le week-end, l’écran garde la disposition de la semaine.">
+        <Group footer="Coupé : le week-end, l’écran garde les cases de la semaine.">
           <ToggleRow icon="calendar-range" tint={TINT.purple}
             testID="weekend-enabled-toggle"
-            label="Disposition propre au week-end"
+            label="Écran différent le week-end"
             value={!!profile?.weekend_enabled}
             onChange={(v) => updateDevice({ profile_key: profileKey, profile: { weekend_enabled: v } }).catch(() => setMsg("Enregistrement impossible"))}
           />
         </Group>
       ) : null}
 
-      <Text style={s.groupTitle}>Modèles</Text>
+      <Text style={s.groupTitle}>{t("Modèles")}</Text>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, paddingHorizontal: 4 }}>
         {SCREEN_PRESETS.filter((p) => allModels || ESSENTIAL_PRESETS.includes(p.id) || presetOn === p.id).map((p) => (
-          <IconTile key={p.id} testID={`preset-${p.id}`} icon={p.icon} label={p.label} tint={p.tint} on={presetOn === p.id} onPress={() => applyPreset(p)} />
+          <IconTile key={p.id} testID={`preset-${p.id}`} icon={p.icon} label={t(p.label)} tint={p.tint} on={presetOn === p.id} onPress={() => applyPreset(p)} />
         ))}
-        <IconTile testID="preset-more" icon={allModels ? "chevrons-left" : "ellipsis"} label={allModels ? "Moins" : "Tous"} tint={TINT.gray} on={false} onPress={() => setAllModels(!allModels)} />
+        <IconTile testID="preset-more" icon={allModels ? "chevrons-left" : "ellipsis"} label={t(allModels ? "Moins" : "Tous")} tint={TINT.gray} on={false} onPress={() => setAllModels(!allModels)} />
       </ScrollView>
 
-      <Text style={s.groupTitle}>Disposition</Text>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10, paddingHorizontal: 4 }}>
-        {LAYOUTS.filter((t) => allModels || ESSENTIAL_LAYOUTS.includes(t.id) || current?.id === t.id).map((t) => (
-          <Thumb key={t.id} t={t} on={current?.id === t.id} onPress={() => (setPresetOn(null), applyTemplate(t))} />
-        ))}
-      </ScrollView>
-      {!current && layout ? <Text style={s.footer}>Disposition personnalisée. Choisissez un modèle pour repartir sur une base simple.</Text> : null}
-
-      {ordered.map((w, i) => (
-        <Group key={w.id} title={`Case ${i + 1}`}>
+      <Group title="Cases" footer="Chaque case s’adapte à sa taille : le texte se raccourcit, les chiffres rapetissent, rien ne déborde.">
+        {ordered.map((w, i) => (
           <Row
+            key={w.id}
             testID={`slot-${i + 1}`}
             icon={WIDGET_META[w.type].icon}
             tint={WIDGET_META[w.type].tint}
             label={WIDGET_META[w.type].label}
-            value="Changer"
-            onPress={() => (setSel(w.id), setSheet("type"))}
+            sub={caseSub(w)}
+            value={`${w.w} × ${w.h}`}
+            onPress={() => openCase(w.id)}
           />
-          <MenuRow icon="scaling" tint={TINT.gray}
-            testID={`slot-size-${i + 1}`}
-            label="Taille"
-            value={`${w.w}x${w.h}`}
-            valueLabel={sizeLabel(w)}
-            options={sizeOptions(w)}
-            onChange={(v) => {
-              const [nw, nh] = String(v).split("x").map(Number);
-              resize(w, nw, nh);
-            }}
-          />
-          <Row icon="move" tint={TINT.gray}
-            testID={`slot-move-${i + 1}`}
-            label="Déplacer"
-            right={
-              <View style={s.arrows}>
-                {([["arrow-left", -1, 0], ["arrow-up", 0, -1], ["arrow-down", 0, 1], ["arrow-right", 1, 0]] as [string, number, number][]).map(([ic, dx, dy]) => {
-                  const can = fits(layout ?? [], w.id, { x: w.x + dx, y: w.y + dy, w: w.w, h: w.h });
-                  return (
-                    <Pressable key={ic} testID={`slot-${i + 1}-${ic}`} disabled={!can} onPress={() => move(w, dx, dy)} hitSlop={6} style={[s.arrow, { backgroundColor: g.page }, !can && { opacity: 0.3 }]}>
-                      <Lucide name={ic as any} size={17} color={colors.brandPrimary} />
-                    </Pressable>
-                  );
-                })}
-              </View>
-            }
-          />
-          {settingRows(w)}
-          {ordered.length > 1 ? <Row testID={`slot-remove-${i + 1}`} label="Retirer cette case" danger chevron={false} onPress={() => removeCase(w)} /> : null}
-        </Group>
-      ))}
-      <Group footer="Chaque case s’adapte à sa taille : le texte se raccourcit, les chiffres rapetissent, rien ne déborde.">
-        <Row testID="add-case" icon="plus" tint={TINT.blue} label="Ajouter une case" chevron={false} onPress={() => (setSel(null), setSheet("add"))} />
+        ))}
+        <Row testID="add-case" icon="plus" tint={TINT.blue} label="Ajouter une case" chevron={false} onPress={() => (setSel(null), setAddAt(null), setSheet("add"))} />
       </Group>
 
       <Group title="Partager">
-        <Row icon="share" tint={TINT.blue} testID="share-layout" label="Envoyer cette disposition" onPress={shareLayout} />
+        <Row icon="share" tint={TINT.blue} testID="share-layout" label="Envoyer cet écran" onPress={shareLayout} />
         <View style={s.inputRow}>
           <TextInput
             testID="import-layout-code"
             value={importCode}
-            onChangeText={(t: string) => setImportCode(t.slice(0, 6))}
+            onChangeText={(v: string) => setImportCode(v.slice(0, 6))}
             autoCapitalize="characters"
-            placeholder="Code reçu (6 caractères)"
+            placeholder={t("Code reçu (6 caractères)")}
             placeholderTextColor={colors.muted}
             style={[s.input, { flex: 1, backgroundColor: g.page }]}
             onSubmitEditing={importLayout}
           />
           <Pressable testID="import-layout-confirm" onPress={importLayout} style={[s.go, { opacity: importCode.length === 6 ? 1 : 0.4 }]}>
-            <Text style={s.goText}>Importer</Text>
+            <Text style={s.goText}>{t("Importer")}</Text>
           </Pressable>
         </View>
       </Group>
@@ -576,30 +564,76 @@ export default function ScreenEditor() {
         />
       </Group>
 
-      <IconSheet<WidgetType>
-        testID="widget-type-sheet"
-        visible={sheet === "type"}
-        title={`Case ${selW ? ordered.indexOf(selW) + 1 : ""}`}
-        value={(selW?.type ?? "transit") as WidgetType}
-        options={PICKABLE.map((t) => ({ value: t, label: WIDGET_META[t].label, icon: WIDGET_META[t].icon, tint: WIDGET_META[t].tint }))}
-        onClose={() => setSheet(null)}
-        onSelect={(t) => {
-          setSheet(null);
-          setPresetOn(null);
-          if (selW && t !== selW.type) patch(selW.id, { type: t, settings: defaults(t) });
-        }}
-      />
+      {/* Réglages d'une case : ce qu'elle montre, sa taille, ses options */}
+      <Sheet visible={sheet === "case" && !!selW} title={selW ? `${t("Case")} ${ordered.indexOf(selW) + 1}` : ""} onClose={() => setSheet(null)} testID="case-sheet">
+        {selW ? (
+          <>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.types} testID="case-types">
+              {PICKABLE.map((ty) => {
+                const on = ty === selW.type;
+                const meta = WIDGET_META[ty];
+                return (
+                  <Pressable
+                    key={ty}
+                    testID={`case-type-${ty}`}
+                    onPress={() => {
+                      if (on) return;
+                      setPresetOn(null);
+                      patch(selW.id, { type: ty, settings: defaults(ty) });
+                    }}
+                    style={s.typeCell}
+                  >
+                    <View style={[s.typeIcon, { backgroundColor: on ? meta.tint : colors.surfaceTertiary }]}>
+                      <Lucide name={meta.icon} size={22} color={on ? "#FFFFFF" : meta.tint} />
+                    </View>
+                    <Text numberOfLines={2} style={[s.typeLabel, on && { color: colors.onSurface, fontFamily: fonts.semibold }]}>{t(meta.label)}</Text>
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
+            <Text style={s.desc}>{t(WIDGET_META[selW.type].desc)}</Text>
+
+            <View style={s.sizeBox}>
+              <View style={{ flex: 1, gap: 4 }}>
+                <Text style={s.sizeTitle}>{t("Taille")}</Text>
+                <Text style={s.sizeValue}>{sizeLabel(selW)}</Text>
+                <Text style={s.sizeHint}>{t("Touchez la grille : largeur × hauteur, sur les 4 × 4 places de l’écran.")}</Text>
+              </View>
+              <SizePicker w={selW.w} h={selW.h} can={(w, h) => canSize(selW, w, h)} onPick={(w, h) => resize(selW, w, h)} />
+            </View>
+
+            {(() => {
+              const rows = settingRows(selW);
+              return rows && (!Array.isArray(rows) || rows.length) ? <Group>{rows}</Group> : null;
+            })()}
+            <Group>
+              <Row
+                testID="case-remove"
+                label="Retirer cette case"
+                danger
+                chevron={false}
+                onPress={() => {
+                  removeCase(selW);
+                  setSheet(null);
+                  setSel(null);
+                }}
+              />
+            </Group>
+          </>
+        ) : null}
+      </Sheet>
       <IconSheet<WidgetType>
         testID="widget-add-sheet"
         visible={sheet === "add"}
-        title="Nouvelle case"
+        title={t("Nouvelle case")}
         value={"" as WidgetType}
-        options={PICKABLE.map((t) => ({ value: t, label: WIDGET_META[t].label, icon: WIDGET_META[t].icon, tint: WIDGET_META[t].tint }))}
+        options={PICKABLE.map((ty) => ({ value: ty, label: t(WIDGET_META[ty].label), icon: WIDGET_META[ty].icon, tint: WIDGET_META[ty].tint }))}
         onClose={() => setSheet(null)}
-        onSelect={(t) => {
+        onSelect={(ty) => {
           setSheet(null);
           setPresetOn(null);
-          addCase(t);
+          addCase(ty, addAt);
+          setAddAt(null);
         }}
       />
       <OptionSheet<string>
@@ -608,9 +642,9 @@ export default function ScreenEditor() {
         title="Quel transport ?"
         value={(selW?.settings.stop as string) ?? MAIN_STOP_ID}
         options={stopOptions}
-        onClose={() => setSheet(null)}
+        onClose={backToCase}
         onSelect={(id) => {
-          setSheet(null);
+          backToCase();
           if (selW) setSetting(selW.id, { stop: id });
         }}
       />
@@ -623,9 +657,9 @@ export default function ScreenEditor() {
           value: v.id,
           label: `${v.name} · ${v.walk_minutes ?? "?"} min à pied`,
         }))}
-        onClose={() => setSheet(null)}
+        onClose={backToCase}
         onSelect={(id) => {
-          setSheet(null);
+          backToCase();
           const st = (velib.data?.stations as VelibStation[] | undefined)?.find((v: VelibStation) => v.id === id);
           if (selW) setSetting(selW.id, { station_id: id, name: st?.name ?? "" });
         }}
@@ -636,19 +670,19 @@ export default function ScreenEditor() {
         title="Météo affichée"
         value={(selW?.settings.mode ?? "now") as WeatherMode}
         options={(Object.keys(WEATHER_MODE_LABEL) as WeatherMode[]).map((m) => ({ value: m, label: WEATHER_MODE_LABEL[m] }))}
-        onClose={() => setSheet(null)}
+        onClose={backToCase}
         onSelect={(m) => {
-          setSheet(null);
+          backToCase();
           if (selW) setSetting(selW.id, { mode: m });
         }}
       />
-      <Sheet visible={sheet === "countdown"} title="Date du compte à rebours" onClose={() => setSheet(null)} testID="widget-countdown-sheet">
+      <Sheet visible={sheet === "countdown"} title={t("Date du compte à rebours")} onClose={backToCase} testID="widget-countdown-sheet">
         <MonthGrid
           testID="countdown-month"
           value={(selW?.settings.date as string) ?? null}
           min={new Date()}
           onChange={(d: string) => {
-            setSheet(null);
+            backToCase();
             if (selW) setSetting(selW.id, { date: d });
           }}
         />
@@ -656,9 +690,9 @@ export default function ScreenEditor() {
       <CitySheet
         visible={sheet === "city"}
         title="Heure de…"
-        onClose={() => setSheet(null)}
+        onClose={backToCase}
         onSelect={(c: City | null) => {
-          setSheet(null);
+          backToCase();
           if (selW && c) setSetting(selW.id, { city: c.city, timezone: c.timezone });
         }}
       />
@@ -667,19 +701,25 @@ export default function ScreenEditor() {
 }
 
 const useStyles = makeStyles((c) => ({
-  hintRow: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 4 },
-  fab: { flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 14, height: 36, borderRadius: 18 },
-  fabText: { fontFamily: fonts.semibold, fontSize: 15 },
+  hintRow: { flexDirection: "row", alignItems: "flex-start", gap: 8, paddingHorizontal: 4 },
   dragHint: { flex: 1, fontFamily: fonts.regular, fontSize: 13, lineHeight: 17, color: c.muted },
   groupTitle: { marginTop: 22, paddingHorizontal: 16, paddingBottom: 8, fontFamily: fonts.regular, fontSize: 13, color: c.muted, textTransform: "uppercase", letterSpacing: 0.3 },
   footer: { paddingHorizontal: 16, paddingTop: 8, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: c.muted },
   msg: { fontFamily: fonts.medium, fontSize: 14, color: c.error, textAlign: "center" },
-  thumbWrap: { width: 72, alignItems: "center", gap: 6 },
-  thumb: { width: 70, height: 44, borderRadius: 10, borderWidth: 2, padding: 0 },
-  thumbLabel: { fontFamily: fonts.regular, fontSize: 11, lineHeight: 13, color: c.muted, textAlign: "center" },
+  types: { gap: 4, paddingVertical: 2 },
+  typeCell: { width: 72, alignItems: "center", gap: 6 },
+  typeIcon: { width: 50, height: 50, borderRadius: 15, alignItems: "center", justifyContent: "center" },
+  typeLabel: { fontFamily: fonts.regular, fontSize: 11.5, lineHeight: 14, color: c.muted, textAlign: "center" },
+  desc: { fontFamily: fonts.regular, fontSize: 14, lineHeight: 19, color: c.muted, paddingHorizontal: 4 },
+  sizeBox: { flexDirection: "row", alignItems: "center", gap: 16, borderRadius: 16, padding: 14, backgroundColor: c.surfaceSecondary },
+  sizeTitle: { fontFamily: fonts.semibold, fontSize: 17, color: c.onSurface },
+  sizeValue: { fontFamily: fonts.medium, fontSize: 15, color: c.brandPrimary },
+  sizeHint: { fontFamily: fonts.regular, fontSize: 12.5, lineHeight: 16, color: c.muted },
+  sizeGrid: { gap: 4 },
+  sizeRow: { flexDirection: "row", gap: 4 },
+  sizeCell: { width: 30, height: 19, borderRadius: 5 },
+  sizeCorner: { borderWidth: 2, borderColor: c.onBrandPrimary },
   inputRow: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 16, paddingVertical: 8 },
-  arrows: { flexDirection: "row", gap: 8 },
-  arrow: { width: 34, height: 34, borderRadius: 10, alignItems: "center", justifyContent: "center" },
   input: { flex: 1, minHeight: 40, borderRadius: 10, paddingHorizontal: 12, fontFamily: fonts.regular, fontSize: 16, color: c.onSurface },
   go: { height: 40, paddingHorizontal: 14, borderRadius: 10, backgroundColor: c.brandPrimary, alignItems: "center", justifyContent: "center" },
   goText: { fontFamily: fonts.semibold, fontSize: 15, color: c.onBrandPrimary },

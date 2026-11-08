@@ -3,7 +3,8 @@
 import Lucide from "@react-native-vector-icons/lucide";
 import { useRouter } from "expo-router";
 import { useState } from "react";
-import { Text, TextInput, View } from "react-native";
+import { View } from "react-native";
+import { Text, TextInput } from "@/src/components/TText";
 
 import { switchDevice, useDevice } from "@/src/api";
 import { changePassword, deleteAccount, login, logout, logoutOthers, relinkThisPhone, renameAccount, resendVerify, resetConfirm, resetRequest, signup, unlinkDevice, updateProfile, useAccount, verifyEmail } from "@/src/account";

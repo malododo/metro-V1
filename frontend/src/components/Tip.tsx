@@ -2,7 +2,8 @@
 // Les bulles se réactivent depuis Réglages › Revoir la présentation.
 import Lucide from "@react-native-vector-icons/lucide";
 import { useEffect, useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Pressable, View } from "react-native";
+import { Text } from "@/src/components/TText";
 
 import { t } from "@/src/i18n";
 import { storage } from "@/src/utils/storage";

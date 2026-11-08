@@ -1,7 +1,8 @@
 // Réglages › Code PIN : un code à 4 chiffres pour que personne ne règle l'écran sans vous, même avec son code d'appairage.
 import Lucide from "@react-native-vector-icons/lucide";
 import { useState } from "react";
-import { Text, View } from "react-native";
+import { View } from "react-native";
+import { Text } from "@/src/components/TText";
 
 import { ensureDeviceId, getPin, setPin, updateDevice, useDevice } from "@/src/api";
 import { Group, Row, SubPage, TINT, useGrouped } from "@/src/components/IosList";

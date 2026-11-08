@@ -2,7 +2,8 @@
 // Prend le relais de l'écran de démarrage d'Android, puis s'efface en fondu vers l'accueil.
 import { Image } from "expo-image";
 import { useEffect, useRef, useState } from "react";
-import { Animated, Easing, StyleSheet, Text, View } from "react-native";
+import { Animated, Easing, StyleSheet, View } from "react-native";
+import { Text } from "@/src/components/TText";
 
 import { getIcon, ICON_COLORS, ICON_GLYPHS, iconParts } from "@/src/appIcons";
 import { introLine } from "@/src/secrets";

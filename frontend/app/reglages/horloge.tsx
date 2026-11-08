@@ -1,5 +1,6 @@
 // Réglages › Horloge : la galerie des cadrans (comme les cadrans d'une montre), leurs options en petits menus, l'aperçu en direct.
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { Pressable, ScrollView, useWindowDimensions, View } from "react-native";
+import { Text } from "@/src/components/TText";
 
 import { CLOCK_STYLES, ClockOptions, ClockStyle, DEFAULT_CLOCK_OPTIONS } from "@/src/api";
 import { EinkClockScaled } from "@/src/components/EinkClockCanvas";
@@ -16,6 +17,7 @@ export default function ClockSettings() {
   const s = useStyles();
   const g = useGrouped();
   const { colors } = useTheme();
+  const { width: screenW } = useWindowDimensions();
   const o: ClockOptions = { ...DEFAULT_CLOCK_OPTIONS, ...(m.device?.clock_options ?? {}) };
   const set = (patch: Partial<ClockOptions>) => {
     const next = { ...o, ...patch };
@@ -27,7 +29,7 @@ export default function ClockSettings() {
   return (
     <SubPage title="Horloge" testID="settings-clock">
       <View style={{ marginTop: 16, borderRadius: 16, overflow: "hidden" }}>
-        <MiniCanvas dark={o.dark} bare>
+        <MiniCanvas dark={o.dark} bare width={screenW - 32}>
           <EinkClockScaled width={345} height={207} style={style} data={m.clockInfo} options={o} message={bandText(m.v)} />
         </MiniCanvas>
       </View>
@@ -40,7 +42,7 @@ export default function ClockSettings() {
               return (
                 <Pressable key={c.style} testID={`clock-style-${c.style}`} onPress={() => m.setScreen("clock", c.style)} style={s.thumbCell}>
                   <View style={[s.thumb, { borderColor: on ? colors.brandPrimary : g.page }]}>
-                    <MiniCanvas dark={o.dark} bare>
+                    <MiniCanvas dark={o.dark} bare width={127}>
                       <EinkClockScaled width={345} height={207} style={c.style} data={m.clockInfo} options={{ ...o, show_weather: false, show_sun: false }} />
                     </MiniCanvas>
                   </View>

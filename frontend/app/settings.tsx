@@ -4,12 +4,13 @@ import Lucide from "@react-native-vector-icons/lucide";
 import { resetTips } from "@/src/components/Tip";
 import Constants from "expo-constants";
 import { useRouter } from "expo-router";
-import { Text, View } from "react-native";
+import { View } from "react-native";
+import { Text } from "@/src/components/TText";
 
 import { useServerStatus, useMyDevices } from "@/src/api";
 import { useAccount } from "@/src/account";
 import { Avatar } from "@/src/components/Avatar";
-import { AppearanceRow } from "@/src/components/AppRows";
+import { AppearanceRow, IconRow } from "@/src/components/AppRows";
 import { Group, MenuRow, Row, SubPage, TINT, useGrouped } from "@/src/components/IosList";
 import { getLang, getLangPref, LANG_LABEL, LangPref, setLangPref, useLang } from "@/src/i18n";
 import { PressableScale } from "@/src/components/ui";
@@ -49,6 +50,7 @@ export default function Settings() {
 
       <Group title="Appli">
         <AppearanceRow />
+        <IconRow />
         <MenuRow
           testID="row-language"
           icon="languages"

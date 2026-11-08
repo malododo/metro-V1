@@ -1,7 +1,8 @@
 // Pavé de code à 4 chiffres, comme l'écran de verrouillage d'iPhone : quatre points, des touches rondes.
 import Lucide from "@react-native-vector-icons/lucide";
 import { useEffect, useRef, useState } from "react";
-import { Animated, Pressable, Text, View } from "react-native";
+import { Animated, Pressable, View } from "react-native";
+import { Text } from "@/src/components/TText";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { fonts, makeStyles, useTheme } from "@/src/theme";

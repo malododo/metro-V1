@@ -1,6 +1,7 @@
 // Réglages › Écran selon l'heure : Transport pendant une plage horaire, Horloge le reste du temps.
 import { useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Pressable, View } from "react-native";
+import { Text } from "@/src/components/TText";
 
 import { CLOCK_STYLES, DAY_LETTERS } from "@/src/api";
 import { Group, Row, SubPage, TINT, ToggleRow, useGrouped } from "@/src/components/IosList";

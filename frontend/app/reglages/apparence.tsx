@@ -1,15 +1,15 @@
-// Réglages › Apparence : thème, couleur de l'appli, icône (4 dessins × couleurs) et police. Tout s'applique tout de suite.
+// Réglages › Apparence : thème, couleur principale (boutons, liens, interrupteurs, cartes, et si l'on veut les pastilles
+// des réglages) et police de l'appli. Un petit aperçu montre le résultat tout de suite. L'icône a sa propre page.
 import Lucide from "@react-native-vector-icons/lucide";
-import { Image } from "expo-image";
-import { useEffect, useState, useSyncExternalStore } from "react";
-import { Pressable, Text, View } from "react-native";
+import { useEffect, useState } from "react";
+import { Pressable, View } from "react-native";
+import { Text } from "@/src/components/TText";
 
 import { APP_FONTS, chooseAppFont, loadAllAppFonts } from "@/src/appFonts";
-import { chooseIcon, colorsFor, getIcon, ICON_COLORS, ICON_DESIGNS, iconImage, iconParts, iconSwitchSupported, subscribeIcon } from "@/src/appIcons";
-import { Group, MenuRow, SubPage, TINT, useGrouped } from "@/src/components/IosList";
-import { getLangPref, LANG_LABEL, LangPref, setLangPref, useLang } from "@/src/i18n";
+import { Group, MenuRow, SubPage, TINT, ToggleRow, useGrouped } from "@/src/components/IosList";
+import { t, useLang } from "@/src/i18n";
 import { useGold } from "@/src/secrets";
-import { Accent, ACCENTS, fonts, makeStyles, setAccent, setThemePreference, ThemePreference, useAppearance, useTheme } from "@/src/theme";
+import { Accent, ACCENTS, fonts, makeStyles, setAccent, setAccentIcons, setThemePreference, ThemePreference, useAppearance, useTheme } from "@/src/theme";
 
 const THEMES: { value: ThemePreference; label: string; sub: string }[] = [
   { value: "auto", label: "Automatique", sub: "Comme le téléphone" },
@@ -21,43 +21,57 @@ export default function Appearance() {
   const s = useStyles();
   const g = useGrouped();
   const { colors, scheme } = useTheme();
-  const { accent, appFont, preference } = useAppearance();
+  const { accent, appFont, preference, accentIcons } = useAppearance();
   useLang();
-  const langPref = getLangPref();
   const gold = useGold();
-  const icon = useSyncExternalStore(subscribeIcon, getIcon, getIcon);
-  const { design, color } = iconParts(icon);
   const [fontsReady, setFontsReady] = useState(false);
   useEffect(() => {
     loadAllAppFonts().finally(() => setFontsReady(true));
   }, []);
   const accents = (Object.keys(ACCENTS) as Accent[]).filter((a) => !ACCENTS[a].secret || gold);
-  const fontLabel = APP_FONTS.find((f) => f.key === appFont)?.label ?? "Inter";
+  const font = APP_FONTS.find((f) => f.key === appFont) ?? APP_FONTS[0];
 
   return (
     <SubPage title="Apparence" testID="settings-appearance">
-      <View style={[s.hero, { backgroundColor: g.card }]}>
-        <Image source={iconImage(icon)} style={s.heroIcon} contentFit="contain" />
-        <Text style={s.heroName}>Quai d’heure</Text>
-        <Text style={s.heroSub}>
-          {ACCENTS[accent].label} · {fontLabel}
-        </Text>
+      {/* aperçu : une carte de l'accueil, dans la couleur et la police choisies */}
+      <View style={[s.preview, { backgroundColor: g.card }]} testID="appearance-preview">
+        <View style={[s.leave, { backgroundColor: colors.brandPrimary }]}>
+          <Lucide name="footprints" size={20} color={colors.onBrandPrimary} />
+          <View style={{ flex: 1 }}>
+            <Text style={[s.leaveTitle, { color: colors.onBrandPrimary }]}>{t("Partez dans 4 min")}</Text>
+            <Text style={[s.leaveSub, { color: colors.onBrandPrimary }]}>{t("Ligne 12 · Abbesses")}</Text>
+          </View>
+          <View style={[s.leaveBtn, { backgroundColor: colors.onBrandPrimary }]}>
+            <Text style={[s.leaveBtnText, { color: colors.brandPrimary }]}>{t("Me prévenir")}</Text>
+          </View>
+        </View>
+        <View style={s.previewRow}>
+          <View style={[s.chip, { backgroundColor: colors.brandHalo }]}>
+            <Lucide name="map-pin" size={14} color={colors.brandPrimary} />
+            <Text style={[s.chipText, { color: colors.brandPrimary }]}>{t("Domicile")}</Text>
+          </View>
+          <Text style={[s.link, { color: colors.brandPrimary }]}>{t("Mes départs")} ›</Text>
+          <View style={[s.toggle, { backgroundColor: colors.brandPrimary }]}>
+            <View style={s.knob} />
+          </View>
+        </View>
+        <Text style={s.previewFont}>{`${font.label} · ${t(ACCENTS[accent].label)}`}</Text>
       </View>
 
-      <Group title="Thème">
-        <MenuRow testID="theme-menu" icon={scheme === "dark" ? "moon" : "sun"} tint={TINT.indigo} label="Apparence" value={preference} options={THEMES} onChange={(v) => setThemePreference(v)} />
+      <Group>
+        <MenuRow testID="theme-menu" icon={scheme === "dark" ? "moon" : "sun"} tint={TINT.indigo} label="Thème" value={preference} options={THEMES} onChange={(v) => setThemePreference(v)} />
         <MenuRow
-          testID="lang-menu"
-          icon="languages"
-          tint={TINT.blue}
-          label="Langue"
-          value={langPref}
-          options={(Object.keys(LANG_LABEL) as LangPref[]).map((k) => ({ value: k, label: LANG_LABEL[k] }))}
-          onChange={(v: LangPref) => setLangPref(v)}
+          testID="font-menu"
+          icon="type"
+          tint={TINT.gray}
+          label="Police"
+          value={appFont}
+          options={APP_FONTS.map((f) => ({ value: f.key, label: f.label, sub: f.sub }))}
+          onChange={(v) => chooseAppFont(v)}
         />
       </Group>
 
-      <Group title="Couleur de l’appli" footer={gold ? "Vous avez trouvé la ligne d’or." : "Boutons, liens et réglages actifs prennent cette couleur."}>
+      <Group title="Couleur principale" footer={gold ? "Vous avez trouvé la ligne d’or." : "Boutons, liens, interrupteurs, carte « Partez », boutons ronds de l’accueil et itinéraire prennent cette couleur."}>
         <View style={s.swatches}>
           {accents.map((a) => {
             const on = a === accent;
@@ -68,92 +82,48 @@ export default function Appearance() {
                   <View style={[s.swatch, { backgroundColor: hex }]}>{on ? <Lucide name="check" size={16} color={a === "graphite" && scheme === "dark" ? "#111111" : "#FFFFFF"} /> : null}</View>
                 </View>
                 <Text style={[s.swatchLabel, on && { color: colors.onSurface }]} numberOfLines={1}>
-                  {ACCENTS[a].label}
+                  {t(ACCENTS[a].label)}
                 </Text>
               </Pressable>
             );
           })}
         </View>
+        <ToggleRow
+          testID="accent-icons"
+          icon="palette"
+          tint={TINT.purple}
+          label="Pastilles à ma couleur"
+          sub="Les icônes des réglages prennent la couleur principale"
+          value={accentIcons}
+          onChange={setAccentIcons}
+        />
       </Group>
 
-      <Group
-        title="Icône de l’appli"
-        footer={
-          iconSwitchSupported
-            ? "L’icône change sur l’écran d’accueil quand vous quittez l’appli. Une icône en couleur colore aussi l’appli."
-            : "Le changement d’icône est disponible dans l’appli Android."
-        }
-      >
-        <View style={s.icons}>
-          {ICON_DESIGNS.map((d) => {
-            const on = d.key === design;
-            const c = colorsFor(d.key, gold).includes(color) ? color : "nuit";
-            return (
-              <Pressable key={d.key} testID={`icon-${d.key}`} onPress={() => chooseIcon(`${d.key}_${c}`)} style={s.iconCell}>
-                <View style={[s.iconRing, { borderColor: on ? colors.brandPrimary : "transparent" }]}>
-                  <Image source={iconImage(`${d.key}_${c}`)} style={s.iconImg} contentFit="contain" />
-                </View>
-                <Text style={[s.iconLabel, on && { color: colors.onSurface, fontFamily: fonts.semibold }]}>{d.label}</Text>
-              </Pressable>
-            );
-          })}
-        </View>
-        <View style={s.dotsRow}>
-          <View style={s.dots}>
-            {colorsFor(design, gold).map((c) => {
-              const on = c === color;
-              return (
-                <Pressable key={c} testID={`icon-color-${c}`} onPress={() => chooseIcon(`${design}_${c}`)} hitSlop={6}>
-                  <View style={[s.dotRing, { borderColor: on ? colors.onSurface : "transparent" }]}>
-                    <View style={[s.dot, { backgroundColor: ICON_COLORS[c].bg }, c === "nuit" && { borderWidth: 1, borderColor: colors.border }]} />
-                  </View>
-                </Pressable>
-              );
-            })}
-          </View>
-        </View>
-      </Group>
-
-      <Group title="Police de l’appli" footer="Les grands chiffres de l’écran gardent leur police d’affichage. La police de l’écran se règle dans Écran › Police.">
-        {APP_FONTS.map((f) => {
-          const on = f.key === appFont;
-          return (
-            <Pressable key={f.key} testID={`font-${f.key}`} onPress={() => chooseAppFont(f.key)} style={({ pressed }: { pressed: boolean }) => [s.fontRow, pressed && { backgroundColor: colors.surfaceTertiary }]}>
-              <View style={{ flex: 1, gap: 2 }}>
-                <Text style={[s.fontName, fontsReady && { fontFamily: f.family }]}>{f.label}</Text>
-                <Text style={[s.fontSub, fontsReady && { fontFamily: f.family.replace("-Medium", "-Regular").replace("sans-serif-medium", "sans-serif") }]} numberOfLines={1}>
-                  {f.sub}
-                </Text>
-              </View>
-              {on ? <Lucide name="check" size={20} color={colors.brandPrimary} /> : null}
-            </Pressable>
-          );
-        })}
-      </Group>
+      <Text style={[s.fontSample, fontsReady && { fontFamily: font.family }]}>{t("Le métro arrive dans 3 minutes.")}</Text>
+      <Text style={s.fontNote}>{t("Les grands chiffres de l’écran gardent leur police d’affichage ; celle de l’objet se règle dans Écran › Police.")}</Text>
     </SubPage>
   );
 }
 
 const useStyles = makeStyles((c) => ({
-  hero: { marginTop: 20, borderRadius: 16, paddingVertical: 22, alignItems: "center", gap: 4 },
-  heroIcon: { width: 76, height: 76, marginBottom: 8 },
-  heroName: { fontFamily: fonts.semibold, fontSize: 20, color: c.onSurface, letterSpacing: -0.3 },
-  heroSub: { fontFamily: fonts.regular, fontSize: 14, color: c.muted },
+  preview: { marginTop: 18, borderRadius: 20, padding: 14, gap: 12 },
+  leave: { borderRadius: 16, padding: 14, flexDirection: "row", alignItems: "center", gap: 12 },
+  leaveTitle: { fontFamily: fonts.semibold, fontSize: 17 },
+  leaveSub: { fontFamily: fonts.regular, fontSize: 13, opacity: 0.85 },
+  leaveBtn: { borderRadius: 14, paddingHorizontal: 10, height: 28, justifyContent: "center" },
+  leaveBtnText: { fontFamily: fonts.semibold, fontSize: 13 },
+  previewRow: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 2 },
+  chip: { flexDirection: "row", alignItems: "center", gap: 5, borderRadius: 14, paddingHorizontal: 10, height: 28 },
+  chipText: { fontFamily: fonts.semibold, fontSize: 13 },
+  link: { flex: 1, fontFamily: fonts.semibold, fontSize: 15 },
+  toggle: { width: 46, height: 28, borderRadius: 14, padding: 2, alignItems: "flex-end" },
+  knob: { width: 24, height: 24, borderRadius: 12, backgroundColor: "#FFFFFF" },
+  previewFont: { fontFamily: fonts.regular, fontSize: 12.5, color: c.muted, textAlign: "center" },
   swatches: { flexDirection: "row", flexWrap: "wrap", paddingHorizontal: 8, paddingVertical: 12, rowGap: 10 },
   swatchCell: { width: "20%", alignItems: "center", gap: 5 },
   swatchRing: { width: 44, height: 44, borderRadius: 22, borderWidth: 2.5, alignItems: "center", justifyContent: "center" },
   swatch: { width: 34, height: 34, borderRadius: 17, alignItems: "center", justifyContent: "center" },
   swatchLabel: { fontFamily: fonts.regular, fontSize: 12, color: c.muted },
-  icons: { flexDirection: "row", flexWrap: "wrap", paddingHorizontal: 8, paddingTop: 16, paddingBottom: 6, rowGap: 14 },
-  iconCell: { alignItems: "center", gap: 6, width: "33.33%" },
-  iconRing: { padding: 3, borderRadius: 20, borderWidth: 2.5 },
-  iconImg: { width: 64, height: 64 },
-  iconLabel: { fontFamily: fonts.regular, fontSize: 13, color: c.muted },
-  dotsRow: { paddingHorizontal: 12, paddingVertical: 12 },
-  dots: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: 6 },
-  dotRing: { width: 32, height: 32, borderRadius: 16, borderWidth: 2, alignItems: "center", justifyContent: "center" },
-  dot: { width: 22, height: 22, borderRadius: 11 },
-  fontRow: { minHeight: 60, paddingHorizontal: 16, paddingVertical: 8, flexDirection: "row", alignItems: "center", gap: 12 },
-  fontName: { fontFamily: fonts.medium, fontSize: 17, color: c.onSurface },
-  fontSub: { fontFamily: fonts.regular, fontSize: 13, color: c.muted },
+  fontSample: { marginTop: 22, textAlign: "center", fontFamily: fonts.medium, fontSize: 20, color: c.onSurface },
+  fontNote: { marginTop: 6, paddingHorizontal: 16, textAlign: "center", fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: c.muted },
 }));

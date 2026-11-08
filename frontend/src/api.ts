@@ -1,5 +1,6 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useQuery } from "@tanstack/react-query";
+import React from "react";
 
 import { queryClient } from "@/src/query-client";
 export const queryClientRef = () => queryClient;
@@ -35,7 +36,13 @@ export type ExtraStop = {
   both_directions: boolean;
   walk_minutes: number; // 0 = calculé depuis la distance
   visible?: boolean; // false : gardé, mais pas affiché sur l'écran
+  place_id?: string | null; // lieu d'où l'on part
+  direction_group?: string[]; // tous les terminus de ce sens (« Jules Joffrin » avec « Mairie d'Aubervilliers »)
 };
+// 4.0 : les lieux d'où l'on part (Domicile, Travail, Maison de vacances…) — leurs départs vont tous sur le même écran
+export type Place = { id: string; name: string; icon: string; address: Address };
+export const MAX_PLACES = 8;
+export const PLACE_ICONS = ["house", "briefcase", "tree-palm", "school", "dumbbell", "heart", "users", "building-2", "tent", "star", "map-pin", "baby"] as const;
 export const MAIN_STOP_ID = "main";
 export const MAX_EXTRAS = 7; // 8 lignes en tout, autant de métros, RER ou bus qu'on veut
 export type DisplayMode = "transport" | "clock";
@@ -143,6 +150,8 @@ export type TransitEntry = {
   walk_total: number;
   demo?: boolean;
   visible?: boolean;
+  place?: string | null; // nom du lieu d'où l'on part
+  place_id?: string | null;
 };
 export type Toggles = { screen: boolean; time: boolean; weather: boolean; departures: boolean; walking: boolean };
 export type Profile = {
@@ -170,6 +179,8 @@ export type Profile = {
   main_visible?: boolean;
   transport_count?: number | null; // 1, 2 ou 3 transports à l'écran (les premiers de la liste)
   stop_order?: string[]; // "main" puis les ids des arrêts, dans l'ordre de l'écran
+  direction_group?: string[];
+  place_id?: string | null;
 };
 export type WidgetType = "station" | "next" | "leave" | "following" | "clock" | "weather" | "alerts" | "text" | "transit" | "velib" | "agenda" | "birthday" | "countdown" | "month" | "sky" | "quote" | "air" | "holiday" | "todo";
 // Widgets de transport qui peuvent suivre un arrêt précis (réglage « stop » : "main" ou l'id d'un arrêt ajouté)
@@ -223,20 +234,15 @@ export const WIDGET_META: Record<WidgetType, { label: string; icon: any; desc: s
 // (le message s'écrit depuis Accueil › Messages : plus de case « texte »)
 export const PICKABLE: WidgetType[] = ["transit", "next", "agenda", "birthday", "clock", "weather", "alerts", "velib", "countdown", "month", "sky", "todo", "holiday", "air", "quote"];
 // Tailles proposées pour une case (largeur × hauteur, grille 4 × 4), de la plus petite à la plus grande
-export const WIDGET_SIZES: { w: number; h: number; label: string }[] = [
-  { w: 1, h: 1, label: "Mini" },
-  { w: 2, h: 1, label: "Petite" },
-  { w: 1, h: 2, label: "Étroite" },
-  { w: 2, h: 2, label: "Carrée" },
-  { w: 4, h: 1, label: "Bandeau" },
-  { w: 3, h: 2, label: "Large" },
-  { w: 2, h: 3, label: "Haute" },
-  { w: 4, h: 2, label: "Demi-écran" },
-  { w: 2, h: 4, label: "Colonne" },
-  { w: 3, h: 3, label: "Grande" },
-  { w: 4, h: 3, label: "Très grande" },
-  { w: 4, h: 4, label: "Plein écran" },
-];
+// 4.0 : toutes les tailles, de 1 × 1 à 4 × 4 (chaque case s'adapte à la place qu'on lui donne)
+const SIZE_NAMES: Record<string, string> = {
+  "1x1": "Mini", "2x1": "Petite", "3x1": "Bandeau court", "4x1": "Bandeau", "1x2": "Étroite", "2x2": "Carrée", "3x2": "Large",
+  "4x2": "Demi-écran", "1x3": "Haute et fine", "2x3": "Haute", "3x3": "Grande", "4x3": "Très grande", "1x4": "Colonne fine",
+  "2x4": "Colonne", "3x4": "Trois quarts", "4x4": "Plein écran",
+};
+export const WIDGET_SIZES: { w: number; h: number; label: string }[] = [1, 2, 3, 4].flatMap((h) =>
+  [1, 2, 3, 4].map((w) => ({ w, h, label: SIZE_NAMES[`${w}x${h}`] })),
+).sort((a, b) => a.w * a.h - b.w * b.h || a.h - b.h);
 
 // Dispositions prêtes sur la grille 2 × 4 : [x, y, largeur, hauteur] par case, de haut en bas
 export type LayoutTemplate = { id: string; label: string; slots: [number, number, number, number][] };
@@ -402,7 +408,7 @@ export type ScreenFont = "helvetica" | "moderne" | "classique" | "machine" | "lu
 export type BoardStyle = "epure" | "tableau" | "londres" | "gare";
 export type BatteryShape = "barres" | "jauge" | "chiffres" | "anneau";
 export type Ringtone = "bips" | "carillon" | "oiseaux" | "montee" | "quai" | "pulsation" | "elise" | "joie" | "aube" | "valse" | "fichier";
-export type PhotoWhen = "off" | "night" | "weekend" | "always";
+export type PhotoWhen = "off" | "night" | "weekend" | "always" | "pause" | "range";
 export type Sound = { ringtone: Ringtone; volume: number; button_beep: boolean; hourly_chime: boolean; chime_start: string; chime_end: string };
 export const DEFAULT_SOUND: Sound = { ringtone: "bips", volume: 5, button_beep: false, hourly_chime: false, chime_start: "08:00", chime_end: "21:00" };
 export type DailyMessage = { enabled: boolean; text: string; start: string; end: string; days: number[] };
@@ -457,6 +463,11 @@ export type Device = {
   quote_of_day?: boolean;
   message_history?: string[];
   photo_when?: PhotoWhen;
+  photo_start?: string;
+  photo_end?: string;
+  places?: Place[];
+  follow_phone_alarm?: boolean;
+  phone_alarm?: { at: string | null; synced: string } | null;
   photo_version?: number | null;
   drawing_until?: string | null;
   drawing_version?: number | null;
@@ -665,7 +676,7 @@ export async function ensureDeviceId(): Promise<string> {
   return id;
 }
 
-async function cacheDevice(d: Device) {
+export async function cacheDevice(d: Device) {
   await storage.setItem("device_cache", JSON.stringify(d));
 }
 
@@ -765,6 +776,9 @@ export async function updateDevice(body: {
   message_daily?: DailyMessage;
   quote_of_day?: boolean;
   photo_when?: PhotoWhen;
+  photo_start?: string;
+  photo_end?: string;
+  follow_phone_alarm?: boolean;
   screen_text?: "normal" | "grand";
   light_sensor?: boolean;
   music_band?: boolean;
@@ -982,3 +996,211 @@ export async function removeMember(name: string) {
 export function alertLabels(a: Alert) {
   return a.line_labels?.length ? a.line_labels.join(", ") : a.line_codes?.length ? `M${a.line_codes.join(", M")}` : "";
 }
+
+
+// ---------------------------------------------------------------- 4.0 : lieux et lignes de l'écran, sans rien perdre
+// Chaque changement est une petite demande qui peut être renvoyée sans danger (le serveur la reconnaît). Elle part tout
+// de suite ; si le serveur ne répond pas (réseau, serveur qui se réveille), elle attend dans une file gardée sur le
+// téléphone et repart toute seule. L'écran de l'appli, lui, change immédiatement.
+export type LineIn = {
+  id: string;
+  station: Station;
+  line: Line;
+  direction: string | null;
+  both_directions: boolean;
+  direction_group?: string[];
+  walk_minutes?: number;
+  place_id?: string | null;
+  visible?: boolean;
+};
+export type LinePatch = Partial<Pick<LineIn, "direction" | "both_directions" | "direction_group" | "walk_minutes" | "visible">> & { place_id?: string };
+type Op = { key: string; method: "PUT" | "POST" | "DELETE"; path: string; body?: unknown };
+const OPS_KEY = "pending_ops_v1";
+let ops: Op[] | null = null;
+let flushing = false;
+const listeners = new Set<(n: number) => void>();
+const notify = () => listeners.forEach((f) => f(ops?.length ?? 0));
+async function loadOps(): Promise<Op[]> {
+  if (ops) return ops;
+  try {
+    const raw = await storage.getItem(OPS_KEY, "[]");
+    ops = JSON.parse(String(raw)) as Op[];
+  } catch {
+    ops = [];
+  }
+  return ops!;
+}
+const saveOps = () => storage.setItem(OPS_KEY, JSON.stringify(ops ?? []));
+
+export function pendingCount() {
+  return ops?.length ?? 0;
+}
+export function usePendingWrites() {
+  const [n, setN] = React.useState(ops?.length ?? 0);
+  React.useEffect(() => {
+    listeners.add(setN);
+    loadOps().then((o) => setN(o.length));
+    return () => {
+      listeners.delete(setN);
+    };
+  }, []);
+  return n;
+}
+
+// Envoie ce qui attend, dans l'ordre. Une demande refusée pour de bon (donnée invalide) est abandonnée ; une panne
+// (réseau, serveur) arrête la file jusqu'au prochain essai.
+export async function flushWrites(): Promise<boolean> {
+  const q = await loadOps();
+  if (flushing || !q.length) return !q.length;
+  flushing = true;
+  try {
+    while (q.length) {
+      const op = q[0];
+      try {
+        const d = await api<Device>(op.path, { method: op.method, body: op.body ? JSON.stringify(op.body) : undefined, timeout: 60000 });
+        if (d && (d as any).device_id) {
+          queryClient.setQueryData(["device"], d);
+          await cacheDevice(d);
+        }
+      } catch (e) {
+        if (e instanceof ApiError && e.status >= 400 && e.status < 500 && e.status !== 408 && e.status !== 429) {
+          // refusée (ex. trop de lignes) : on l'abandonne et on relit l'objet tel qu'il est
+          queryClient.invalidateQueries({ queryKey: ["device"] });
+        } else return false;
+      }
+      q.shift();
+      await saveOps();
+      notify();
+    }
+    queryClient.invalidateQueries({ queryKey: ["dashboard"] });
+    return true;
+  } finally {
+    flushing = false;
+  }
+}
+
+async function enqueue(op: Op, optimistic?: (d: Device) => Device) {
+  const q = await loadOps();
+  const cur = queryClient.getQueryData<Device>(["device"]);
+  if (cur && optimistic) {
+    const next = optimistic(structuredCloneSafe(cur));
+    queryClient.setQueryData(["device"], next);
+    cacheDevice(next);
+  }
+  // la même demande déjà en attente (même ligne, même lieu) : seule la dernière compte
+  const i = q.findIndex((o) => o.key === op.key && o.method === op.method);
+  if (i >= 0 && op.method !== "DELETE") q[i] = op;
+  else q.push(op);
+  await saveOps();
+  notify();
+  return flushWrites();
+}
+function structuredCloneSafe<T>(x: T): T {
+  return JSON.parse(JSON.stringify(x));
+}
+const homeOf = (d: Device): Profile => d.profiles.home;
+
+export async function savePlace(p: Place) {
+  const id = await ensureDeviceId();
+  const { id: pid, ...body } = p;
+  return enqueue({ key: `place:${pid}`, method: "PUT", path: `/devices/${id}/places/${pid}`, body }, (d) => {
+    const places = [...(d.places ?? [])];
+    const i = places.findIndex((x) => x.id === pid);
+    if (i >= 0) places[i] = p;
+    else places.push(p);
+    d.places = places;
+    if (places[0]) homeOf(d).address = places[0].address;
+    return d;
+  });
+}
+export async function removePlace(pid: string) {
+  const id = await ensureDeviceId();
+  return enqueue({ key: `place:${pid}`, method: "DELETE", path: `/devices/${id}/places/${pid}` }, (d) => {
+    d.places = (d.places ?? []).filter((x) => x.id !== pid);
+    for (const x of homeOf(d).extras ?? []) if (x.place_id === pid) x.place_id = null;
+    return d;
+  });
+}
+export async function addLine(l: LineIn) {
+  const id = await ensureDeviceId();
+  return enqueue({ key: `line:${l.id}`, method: "POST", path: `/devices/${id}/lines`, body: { ...l, station: { ...l.station, walk_minutes: undefined } } }, (d) => {
+    const p = homeOf(d);
+    if (!p.station || !p.line || l.id === MAIN_STOP_ID) {
+      Object.assign(p, { station: l.station, line: l.line, direction: l.both_directions ? null : l.direction, both_directions: l.both_directions, direction_group: l.direction_group ?? [], place_id: l.place_id ?? null });
+    } else {
+      const extras = [...(p.extras ?? [])];
+      const x: ExtraStop = { id: l.id, station: l.station, line: l.line, direction: l.both_directions ? null : l.direction, both_directions: l.both_directions, walk_minutes: l.walk_minutes ?? 0, visible: l.visible ?? true, place_id: l.place_id ?? null, direction_group: l.direction_group ?? [] };
+      const i = extras.findIndex((e) => e.id === l.id);
+      if (i >= 0) extras[i] = x;
+      else extras.push(x);
+      p.extras = extras;
+    }
+    return d;
+  });
+}
+export async function patchLine(lid: string, patch: LinePatch) {
+  const id = await ensureDeviceId();
+  return enqueue({ key: `line:${lid}:patch`, method: "PUT", path: `/devices/${id}/lines/${lid}`, body: patch }, (d) => {
+    const p = homeOf(d);
+    const place = patch.place_id === "" ? null : patch.place_id;
+    if (lid === MAIN_STOP_ID) {
+      if (patch.visible != null) p.main_visible = patch.visible;
+      if (patch.place_id != null) p.place_id = place;
+      if (patch.both_directions != null) p.both_directions = patch.both_directions;
+      if (patch.direction !== undefined) p.direction = patch.direction;
+    } else {
+      const x = (p.extras ?? []).find((e) => e.id === lid);
+      if (x) Object.assign(x, { ...patch, ...(patch.place_id != null ? { place_id: place } : {}) });
+    }
+    return d;
+  });
+}
+export async function removeLine(lid: string) {
+  const id = await ensureDeviceId();
+  return enqueue({ key: `line:${lid}`, method: "DELETE", path: `/devices/${id}/lines/${lid}` }, (d) => {
+    const p = homeOf(d);
+    if (lid === MAIN_STOP_ID) {
+      const [first, ...rest] = p.extras ?? [];
+      if (first) Object.assign(p, { station: first.station, line: first.line, direction: first.direction, both_directions: first.both_directions, place_id: first.place_id ?? null, extras: rest });
+      else Object.assign(p, { station: null, line: null, direction: null });
+    } else p.extras = (p.extras ?? []).filter((e) => e.id !== lid);
+    p.stop_order = (p.stop_order ?? []).filter((x) => x !== lid);
+    return d;
+  });
+}
+export async function orderLines(order: string[]) {
+  const id = await ensureDeviceId();
+  return enqueue({ key: "order", method: "PUT", path: `/devices/${id}/lines_order`, body: { order } }, (d) => {
+    homeOf(d).stop_order = order;
+    return d;
+  });
+}
+
+// ---------------------------------------------------------------- recherche, lignes d'une station, itinéraire
+export type SearchStation = { id: string; name: string; city: string; lat: number; lon: number; network: string; network_label: string; modes: TransitMode[]; lines: Line[]; distance_m: number | null };
+export type SearchLine = Line & { name: string; network: string; network_label: string };
+export const searchStations = (q: string, lat?: number, lon?: number) =>
+  api<{ stations: SearchStation[]; lines: SearchLine[]; demo: boolean }>(`/stations/search?q=${encodeURIComponent(q)}${lat != null ? `&lat=${lat}&lon=${lon}` : ""}`, { timeout: 30000 });
+export const stationLines = (stationId: string, lat?: number, lon?: number, name = "") =>
+  api<{ demo: boolean; station: Station }>(`/stations/lines?station_id=${encodeURIComponent(stationId)}${lat != null ? `&lat=${lat}&lon=${lon}` : ""}&name=${encodeURIComponent(name)}`, { timeout: 30000 });
+export const lineStations = (lineId: string) => api<{ stations: { id: string; name: string; lat: number; lon: number }[] }>(`/lines/stations?line_id=${encodeURIComponent(lineId)}`, { timeout: 30000 });
+export type JourneyLeg =
+  | { kind: "ride"; minutes: number; line: { code: string; color: string; text_color: string; mode: TransitMode }; from: string; to: string; dep: string; arr: string; direction: string; stops: number }
+  | { kind: "walk"; minutes: number; to?: string }
+  | { kind: "wait"; minutes: number };
+export type Journey = { dep: string; arr: string; dep_ts: number; minutes: number; transfers: number; legs: JourneyLeg[] };
+export const fetchJourney = (fromId: string, toId: string, fromName = "", toName = "") =>
+  api<{ journeys: Journey[]; demo: boolean; source: string; direct_only?: boolean }>(
+    `/journey?from_id=${encodeURIComponent(fromId)}&to_id=${encodeURIComponent(toId)}&from_name=${encodeURIComponent(fromName)}&to_name=${encodeURIComponent(toName)}`,
+    { timeout: 30000 },
+  );
+export type DirectionGroup = { name: string; names: string[]; partial: string[] };
+export const fetchDirections = (stationId: string, lineId: string, lat?: number, lon?: number) =>
+  api<{ demo: boolean; directions: string[]; groups?: DirectionGroup[] }>(
+    `/stations/directions?station_id=${encodeURIComponent(stationId)}&line_id=${encodeURIComponent(lineId)}${lat != null ? `&lat=${lat}&lon=${lon}` : ""}`,
+    { timeout: 30000 },
+  );
+export const postPhoneAlarm = async (body: { at?: number | null; follow?: boolean }) => {
+  const id = await ensureDeviceId();
+  return api<{ ok: boolean; follow: boolean; phone_alarm: Device["phone_alarm"]; alarms: Alarm[] }>(`/devices/${id}/phone_alarm`, { method: "POST", body: JSON.stringify(body) });
+};

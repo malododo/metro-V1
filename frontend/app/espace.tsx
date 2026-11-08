@@ -4,7 +4,8 @@ import Lucide from "@react-native-vector-icons/lucide";
 import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
 import { useState } from "react";
-import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { Pressable, ScrollView, View } from "react-native";
+import { Text, TextInput } from "@/src/components/TText";
 
 import { login, logout, useAccount } from "@/src/account";
 import { api, DashboardView } from "@/src/api";

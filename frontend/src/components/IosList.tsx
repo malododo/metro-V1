@@ -2,12 +2,13 @@
 import Lucide from "@react-native-vector-icons/lucide";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import React, { useEffect, useRef, useState } from "react";
-import { Animated, Easing, Modal, Pressable, ScrollView, Text, useWindowDimensions, View } from "react-native";
+import { Animated, Easing, Modal, Pressable, ScrollView, useWindowDimensions, View } from "react-native";
+import { Text } from "@/src/components/TText";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Toggle } from "@/src/components/ui";
 import { t } from "@/src/i18n";
-import { fonts, makeStyles, useTheme } from "@/src/theme";
+import { fonts, getAccentIcons, makeStyles, useTheme } from "@/src/theme";
 
 // Fond de page gris et cartes blanches (inversé en sombre), comme Réglages
 export function useGrouped() {
@@ -51,11 +52,14 @@ export function Group({ title, footer, children, testID }: { title?: string; foo
   );
 }
 
+// Pastille d'icône : sa couleur de famille, ou la couleur de l'appli (Apparence › « Icônes à ma couleur »)
 function Icon({ name, tint }: { name: string; tint: string }) {
   const s = useStyles();
+  const { colors } = useTheme();
+  const mono = getAccentIcons() && tint !== TINT.red;
   return (
-    <View style={[s.icon, { backgroundColor: tint }]}>
-      <Lucide name={name as any} size={17} color="#FFFFFF" />
+    <View style={[s.icon, { backgroundColor: mono ? colors.brandPrimary : tint }]}>
+      <Lucide name={name as any} size={17} color={mono ? colors.onBrandPrimary : "#FFFFFF"} />
     </View>
   );
 }
@@ -275,7 +279,7 @@ export function PopMenu<T extends string | number>({
 
 // Section qui ne se monte qu'après l'animation d'ouverture de la page (aperçus lourds : la page glisse sans à-coups)
 export function AfterTransition({ children, height }: { children: React.ReactNode; height: number }) {
-  const [ready, setReady] = useState(false);
+  const [ready, setReady] = useState(!!(globalThis as any).__QUAI_RENDER_ALL); // aperçus figés (captures du banc d'essai)
   useEffect(() => {
     const t = setTimeout(() => setReady(true), 280);
     return () => clearTimeout(t);

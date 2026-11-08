@@ -11,7 +11,7 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 
 import { ErrorBoundary } from "@/src/components/error-boundary";
-import { ensureDeviceId, isPinError, primeFromCache, setPin, syncTile, useDevice } from "@/src/api";
+import { ensureDeviceId, flushWrites, isPinError, pendingCount, primeFromCache, setPin, syncTile, useDevice } from "@/src/api";
 import { registerBackground, syncAll } from "@/src/background";
 import { PinScreen } from "@/src/components/PinPad";
 import { setupNotifications } from "@/src/notify";
@@ -70,8 +70,16 @@ function useForegroundSync() {
     setupNotifications().then(registerBackground).catch(() => undefined);
     syncTile().catch(() => undefined); // tuile « Pause de l'écran » d'Android
     const t = setTimeout(() => syncAll().catch(() => undefined), 1500);
+    // réglages en attente (serveur injoignable un instant) : renvoyés au retour dans l'appli, et toutes les 20 s
+    flushWrites().catch(() => undefined);
+    const retry = setInterval(() => {
+      if (pendingCount()) flushWrites().catch(() => undefined);
+    }, 20000);
     const sub = AppState.addEventListener("change", (st) => {
-      if (st === "active") syncAll().catch(() => undefined);
+      if (st === "active") {
+        syncAll().catch(() => undefined);
+        flushWrites().catch(() => undefined);
+      }
     });
     // Toucher une notification ouvre la bonne page (agenda, anniversaires…)
     let tap: { remove: () => void } | undefined;
@@ -83,6 +91,7 @@ function useForegroundSync() {
     } catch {}
     return () => {
       clearTimeout(t);
+      clearInterval(retry);
       sub.remove();
       tap?.remove();
     };

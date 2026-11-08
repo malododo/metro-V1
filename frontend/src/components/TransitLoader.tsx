@@ -1,6 +1,7 @@
 // Chargement « en ligne de métro » : une rame qui file d'une station à l'autre, et un mot sur ce qui se passe.
 import { useEffect, useRef, useState } from "react";
-import { Animated, Easing, Text, View } from "react-native";
+import { Animated, Easing, View } from "react-native";
+import { Text } from "@/src/components/TText";
 
 import { fonts, makeStyles, useTheme } from "@/src/theme";
 

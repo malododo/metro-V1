@@ -1,10 +1,11 @@
 // Aperçu de l'écran Transport / « Sur mesure » : le dessin de l'objet (EinkCanvas, 800 × 480 px) mis à l'échelle.
 // numbered : affiche le numéro de chaque case (éditeur « Sur mesure ») ; selected : la case en cours de réglage.
+import Lucide from "@react-native-vector-icons/lucide";
 import * as Haptics from "expo-haptics";
 import React, { useRef, useState } from "react";
 import { Animated, PanResponder, Pressable, Text, View } from "react-native";
 
-import { DashboardView, ResolvedWidget } from "@/src/api";
+import { DashboardView, ResolvedWidget, WIDGET_META } from "@/src/api";
 import { BoardStyle, cellW, SCREEN_H, SCREEN_W, TransportScreen } from "@/src/components/EinkCanvas";
 import { fonts, useTheme } from "@/src/theme";
 
@@ -27,6 +28,8 @@ export type GridEdit = {
   onMove: (id: string, x: number, y: number) => void;
   onResize: (id: string, w: number, h: number) => void;
   onRemove?: (id: string) => void;
+  onTap?: (id: string) => void; // un toucher (sans glisser) : ouvrir les réglages de la case
+  onAdd?: (x: number, y: number) => void; // un toucher sur une place libre : y poser une case
   scale: number; // pixels du téléphone par pixel de l'écran (800 × 480)
 };
 const COL_STEP = cellW(2) - cellW(1);
@@ -68,6 +71,8 @@ function DragTile({ r, wd, on, edit, colors }: { r: { left: number; top: number;
         const cx = Math.round(g.dx / k / COL_STEP);
         const cy = Math.round(g.dy / k / ROW_STEP);
         setOff({ dx: 0, dy: 0, dw: 0, dh: 0 });
+        // simple toucher : les réglages de la case s'ouvrent tout de suite
+        if (!resize && Math.abs(g.dx) < 8 && Math.abs(g.dy) < 8) return cur.current.onTap?.(wd.id);
         if (!cx && !cy) return;
         Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => undefined);
         if (resize) cur.current.onResize(wd.id, Math.max(1, Math.min(4, wd.w + cx)), Math.max(1, Math.min(4, wd.h + cy)));
@@ -121,6 +126,12 @@ function DragTile({ r, wd, on, edit, colors }: { r: { left: number; top: number;
           transform: lifted ? [{ scale: 1.03 }] : [{ rotate: rot }],
         }}
       >
+        {(wd as any).pending ? (
+          <View pointerEvents="none" style={{ flex: 1, alignItems: "center", justifyContent: "center", gap: 10 }}>
+            <Lucide name={WIDGET_META[wd.type]?.icon ?? "square"} size={Math.min(64, r.height * 0.5)} color={colors.brandPrimary} />
+            {r.height > 120 ? <Text numberOfLines={1} style={{ fontFamily: fonts.semibold, fontSize: 26, color: colors.brandPrimary }}>{WIDGET_META[wd.type]?.label}</Text> : null}
+          </View>
+        ) : null}
         {cur.current.onRemove ? (
           <Pressable
             testID={`eink-remove-${wd.id}`}
@@ -197,6 +208,32 @@ export function EinkGrid({
           board={board}
           londonLight={!!view?.london_light}
           gare={view?.gare}
+          empty={
+            edit?.onAdd
+              ? (cell) => (
+                  <Pressable
+                    key={`add-${cell.x}-${cell.y}`}
+                    testID={`eink-add-${cell.x}-${cell.y}`}
+                    onPress={() => edit.onAdd?.(cell.x, cell.y)}
+                    style={{
+                      position: "absolute",
+                      left: cell.left - 6,
+                      top: cell.top - 4,
+                      width: cell.width + 12,
+                      height: cell.height + 8,
+                      borderRadius: 14,
+                      borderWidth: 3,
+                      borderStyle: "dashed",
+                      borderColor: "rgba(120,120,128,0.35)",
+                      alignItems: "center",
+                      justifyContent: "center",
+                    }}
+                  >
+                    <Lucide name="plus" size={Math.min(44, cell.height * 0.45)} color="rgba(120,120,128,0.7)" />
+                  </Pressable>
+                )
+              : undefined
+          }
           overlay={
             numbered && edit
               ? (r) => {

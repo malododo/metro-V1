@@ -1,7 +1,8 @@
 // Boîte de dialogue à la manière d'iPhone (au lieu de l'alerte Android) : carte translucide au centre, titre, texte,
 // boutons séparés par des filets fins ; « Annuler » en gras, l'action destructive en rouge. Elle apparaît en douceur.
 import React, { useEffect, useRef, useSyncExternalStore } from "react";
-import { Animated, Easing, Modal, Pressable, Text, View } from "react-native";
+import { Animated, Easing, Modal, Pressable, View } from "react-native";
+import { Text } from "@/src/components/TText";
 
 import { t } from "@/src/i18n";
 import { fonts, makeStyles, useTheme } from "@/src/theme";

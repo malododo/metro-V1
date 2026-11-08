@@ -941,6 +941,8 @@ function WidgetIn(c: Ctx, wd: ResolvedWidget, footer: boolean, rowTop: (y: numbe
   if (wd.y + wd.h < 4) h -= VG;
   const f = fmtOf(wd.y, wd.w, wd.h, footer);
   const right = wd.x > 0 && wd.x + wd.w === COLS && wd.w <= 2; // case collée au bord droit : contenu aligné à droite
+  // case tout juste ajoutée dans l'éditeur : pas encore de données (l'éditeur dessine son icône par-dessus)
+  if ((wd as any).pending) return [];
   const d = wd.data ?? {};
   switch (wd.type) {
     case "transit": return TransitW(c, d.entries ?? [], f, x, y, w, h);
@@ -1164,11 +1166,12 @@ function Gare(c: Ctx, widgets: ResolvedWidget[], g: GareView | undefined, bands:
 }
 
 // ------------------------------------------------------------------ l'écran entier (sans la batterie, dessinée par l'aperçu)
-export function TransportScreen({ widgets, banner, message, overlay, board = "epure", londonLight = false, gare }: {
+export function TransportScreen({ widgets, banner, message, overlay, empty, board = "epure", londonLight = false, gare }: {
   widgets: ResolvedWidget[];
   banner?: Alert | null;
   message?: string | null;
   overlay?: (rect: { id: string; left: number; top: number; width: number; height: number }) => React.ReactNode;
+  empty?: (cell: { x: number; y: number; left: number; top: number; width: number; height: number }) => React.ReactNode; // éditeur : les places libres
   board?: BoardStyle; // style choisi (écran par défaut seulement, pas « Sur mesure »)
   londonLight?: boolean; // style Londres sur fond blanc
   gare?: GareView; // style « Gare »
@@ -1213,5 +1216,18 @@ export function TransportScreen({ widgets, banner, message, overlay, board = "ep
       if (wd.y + wd.h < 4) h -= VG;
       nodes.push(<React.Fragment key={`o-${wd.id}`}>{overlay({ id: wd.id, left: cellX(wd.x), top: y, width: cellW(wd.w), height: h })}</React.Fragment>);
     }
+  // éditeur : chaque place libre de la grille 4 × 4, pour y poser une case d'un toucher
+  if (empty) {
+    const taken = new Set(widgets.flatMap((wd) => Array.from({ length: wd.w * wd.h }, (_, i) => `${wd.x + (i % wd.w)},${wd.y + Math.floor(i / wd.w)}`)));
+    for (let gy = 0; gy < 4; gy++)
+      for (let gx = 0; gx < COLS; gx++) {
+        if (taken.has(`${gx},${gy}`)) continue;
+        let y = rowTop(gy) + shift;
+        let h = rowsH(gy, 1);
+        if (gy > 0) { y += VG; h -= VG; }
+        if (gy < 3) h -= VG;
+        nodes.push(<React.Fragment key={`e-${gx}-${gy}`}>{empty({ x: gx, y: gy, left: cellX(gx), top: y, width: cellW(1), height: h })}</React.Fragment>);
+      }
+  }
   return <View style={{ width: SCREEN_W, height: SCREEN_H }}>{nodes}</View>;
 }

@@ -3,7 +3,8 @@
 import Lucide from "@react-native-vector-icons/lucide";
 import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
-import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { Pressable, ScrollView, View } from "react-native";
+import { Text, TextInput } from "@/src/components/TText";
 
 import { DAY_LETTERS, DEFAULT_DAILY, DailyMessage } from "@/src/api";
 import { countdown } from "@/src/components/EinkClock";

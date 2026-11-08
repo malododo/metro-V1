@@ -166,6 +166,7 @@ const hexA = (hex: string, a: number) => {
 let preference: ThemePreference = "auto";
 let accent: Accent = "bleu";
 let appFont: AppFont = "inter";
+let accentIcons = false; // pastilles des réglages à la couleur de l'appli (au lieu d'une couleur par famille)
 let version = 0; // change à chaque réglage : les styles mémorisés sont recalculés
 const listeners = new Set<() => void>();
 const PREF_KEY = "theme_pref";
@@ -182,6 +183,14 @@ export function getAccent() {
 }
 export function getAppFont() {
   return appFont;
+}
+export function getAccentIcons() {
+  return accentIcons;
+}
+export function setAccentIcons(on: boolean) {
+  accentIcons = on;
+  notify();
+  storage.setItem("accent_icons", on ? "1" : "0");
 }
 
 export function setThemePreference(p: ThemePreference) {
@@ -207,6 +216,7 @@ export async function loadThemePreference() {
   if (p === "light" || p === "dark" || p === "auto") preference = p;
   const a = (await storage.getItem("accent_pref", "bleu")) as string | null;
   if (a && a in ACCENTS) accent = a as Accent;
+  accentIcons = String(await storage.getItem("accent_icons", "0")) === "1";
   notify();
 }
 export async function storedAppFont(): Promise<AppFont> {
@@ -227,7 +237,7 @@ export function useThemePreference() {
 const getVersion = () => version;
 export function useAppearance() {
   useSyncExternalStore(subscribe, getVersion, getVersion);
-  return { accent, appFont, preference };
+  return { accent, appFont, preference, accentIcons };
 }
 
 const cache = new Map<string, ThemeColors>();

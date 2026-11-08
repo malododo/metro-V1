@@ -3,7 +3,8 @@
 import Lucide from "@react-native-vector-icons/lucide";
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Pressable, View } from "react-native";
+import { Text } from "@/src/components/TText";
 
 import { api, ExtraStop, Line, MAX_EXTRAS, Profile, Station, TRANSIT_MODES, walkMinutes } from "@/src/api";
 import { Group } from "@/src/components/IosList";

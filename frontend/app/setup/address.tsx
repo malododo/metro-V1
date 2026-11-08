@@ -2,11 +2,12 @@ import Lucide from "@react-native-vector-icons/lucide";
 import * as Location from "expo-location";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useRef, useState } from "react";
-import { ActivityIndicator, Keyboard, Linking, Modal, Pressable, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Keyboard, Linking, Modal, Pressable, View } from "react-native";
+import { Text, TextInput } from "@/src/components/TText";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { AddressResult, ProfileKey, reverseAddress, searchAddress, useDevice } from "@/src/api";
+import { AddressResult, ProfileKey, reverseAddress, savePlace, searchAddress, useDevice } from "@/src/api";
 import { PressableScale, PrimaryButton, SelectionCircle, SetupScaffold } from "@/src/components/ui";
 import { draft, startDraft } from "@/src/draft";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
@@ -18,14 +19,16 @@ export default function AddressStep() {
   const { colors } = useTheme();
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const params = useLocalSearchParams<{ profile?: ProfileKey }>();
+  const params = useLocalSearchParams<{ profile?: ProfileKey; purpose?: string }>();
   const profileKey: ProfileKey = params.profile === "work" ? "work" : "home";
   const { data: device } = useDevice();
+  // 4.0 : adresse d'un lieu (Domicile, Travail, Maison de vacances…) : on l'enregistre et on revient au lieu
+  const placeEdit = params.purpose === "place" ? draft.placeEdit : null;
 
   const initialised = useRef(false);
   if (!initialised.current) {
     initialised.current = true;
-    if (draft.profileKey !== profileKey || !draft.address) startDraft(profileKey, device?.profiles[profileKey]);
+    if (!placeEdit && (draft.profileKey !== profileKey || !draft.address)) startDraft(profileKey, device?.profiles[profileKey]);
   }
 
   const initial: AddressResult | null = draft.address ? { ...draft.address, id: "current", street: draft.address.label } : null;
@@ -104,6 +107,14 @@ export default function AddressStep() {
 
   const next = () => {
     if (!selected) return;
+    if (placeEdit) {
+      const address = { label: selected.label, city: selected.city, lat: selected.lat, lon: selected.lon };
+      savePlace({ id: placeEdit.id, name: placeEdit.name, icon: placeEdit.icon, address }).catch(() => undefined);
+      draft.address = address;
+      if (placeEdit.isNew) router.replace(`/lieu?id=${placeEdit.id}&created=1` as any);
+      else router.back();
+      return;
+    }
     const changed = !draft.address || draft.address.lat !== selected.lat || draft.address.lon !== selected.lon;
     draft.address = { label: selected.label, city: selected.city, lat: selected.lat, lon: selected.lon };
     if (changed) {
@@ -119,10 +130,10 @@ export default function AddressStep() {
   return (
     <SetupScaffold
       testID="address-screen"
-      step={1}
-      title={work ? "Votre travail" : "Votre domicile"}
-      description={work ? "Où se trouve votre lieu de travail ?" : "D’où part votre trajet ?"}
-      footer={<PrimaryButton testID="address-continue-button" label="Continuer" disabled={!selected} onPress={next} />}
+      step={placeEdit ? undefined : 1}
+      title={placeEdit ? placeEdit.name : work ? "Votre travail" : "Votre domicile"}
+      description={placeEdit ? "Quelle est l’adresse de ce lieu ?" : work ? "Où se trouve votre lieu de travail ?" : "D’où part votre trajet ?"}
+      footer={<PrimaryButton testID="address-continue-button" label={placeEdit ? "Enregistrer" : "Continuer"} disabled={!selected} onPress={next} />}
     >
       <KeyboardAwareScrollView
         bottomOffset={24}

@@ -6,16 +6,18 @@ import { DESIGN_H, DESIGN_W } from "@/src/components/EinkClock";
 import { EinkInvert, makeStyles, useTheme } from "@/src/theme";
 
 // ------------------------------------------------------------------ vignette e-ink (mise à l'échelle)
-export function MiniCanvas({ children, dark, testID, bare }: { children: React.ReactNode; dark?: boolean; testID?: string; bare?: boolean }) {
+// width connue d'avance : la vignette se dessine dès la première image (pas d'attente de la mise en page)
+export function MiniCanvas({ children, dark, testID, bare, width }: { children: React.ReactNode; dark?: boolean; testID?: string; bare?: boolean; width?: number }) {
   const s = useStyles();
   const { colors } = useTheme();
-  const [w, setW] = useState(0);
+  const [measured, setW] = useState(0);
+  const w = width ?? measured;
   const k = w / DESIGN_W;
   return (
     <View
       testID={testID}
       style={[s.mini, dark && { backgroundColor: colors.einkInk, borderColor: colors.einkInk }]}
-      onLayout={(e: { nativeEvent: { layout: { width: number } } }) => setW(e.nativeEvent.layout.width)}
+      onLayout={width ? undefined : (e: { nativeEvent: { layout: { width: number } } }) => setW(e.nativeEvent.layout.width)}
     >
       {w > 0 ? (
         <View

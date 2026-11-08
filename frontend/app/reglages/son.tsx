@@ -2,7 +2,8 @@
 // « Écouter sur l'objet » joue la sonnerie à sa prochaine connexion (moins d'une minute en mode Transport).
 import * as DocumentPicker from "expo-document-picker";
 import { useState } from "react";
-import { Pressable, Text, TextInput, View } from "react-native";
+import { Pressable, View } from "react-native";
+import { Text, TextInput } from "@/src/components/TText";
 
 import { DEFAULT_SOUND, removeSoundFile, Ringtone, Sound, uploadSoundFile } from "@/src/api";
 import { iosAlert } from "@/src/components/Dialog";

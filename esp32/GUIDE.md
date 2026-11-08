@@ -206,16 +206,33 @@ le cadran à aiguilles se place au centre de l'écran.
   - **Vérifier le serveur depuis GitHub** : onglet *Actions* › *Diagnostic* › *Run workflow* : il affiche l'état de PRIM,
     de la météo et des clés facultatives du serveur en ligne.
 
+### Nouveautés de la 4.0 (programme de l'objet n°16)
+
+  - **Le message en bas, partout** : dans tous les styles (épuré, tableau, Londres, gare, sur mesure) et sur toutes les
+    horloges sauf la grille, le message du téléphone s'écrit en grand sur un trait en bas de l'écran. S'il y a aussi une
+    perturbation, les deux s'affichent : le message au-dessus, le bandeau noir dessous.
+  - **Horloges qui tiennent tout** : heure, date, météo, réveil et lever/coucher du soleil se rangent sur deux lignes
+    sous l'heure (le soleil passe à côté du réveil), le message en bas ; rien ne se chevauche.
+  - **Cases de toutes tailles** (Sur mesure) : de 1 × 1 à 4 × 4, chaque case adapte son contenu.
+  - **Double appui sur le bouton = pause** ; avec une photo réglée sur « Pendant une pause », la photo s'affiche pendant
+    la pause au lieu de l'écran blanc. La photo peut aussi s'afficher de telle à telle heure.
+  - **Lieux** : les lignes de tous vos lieux (Domicile, Travail, Maison de vacances…) sont sur le même écran ; il n'y a
+    plus de profil « Travail » qui remplaçait l'écran.
+  - **Nancy et Nice** en temps réel sans clé ; **Lausanne** : les retards annoncés sont ajoutés à l'heure prévue.
+
 ### Clés à ajouter dans Render (facultatives)
 
 | Variable | À quoi elle sert | Où l'obtenir |
 |---|---|---|
 | `RESEND_API_KEY` (+ `MAIL_FROM`) | E-mails du compte : code de confirmation, mot de passe oublié, alerte de connexion | resend.com, offre gratuite (100 e-mails/jour) ; `MAIL_FROM` = « Quai d'heure <bonjour@votre-domaine> » une fois le domaine vérifié |
 | `SNCF_API_KEY` | Style **Gare** en France (trains en temps réel) ; sans elle, horaires de démonstration | numerique.sncf.com › API SNCF, gratuite |
-| `NAVITIA_API_KEY` | Horaires de **Nancy** et **Nice** ; sans elle, arrêts de démonstration | navitia.io, offre gratuite |
+| `PRIM_API_KEY` (déjà là) | Île-de-France : départs, **recherche** de stations et de lignes, **itinéraire**. Même clé, rien à ajouter. Quota de la partie « Navitia » : 1 000 appels/jour pour un nouveau jeton (le serveur garde ses réponses en cache) ; pour plus, demande une hausse dans « Ma consommation » sur prim.iledefrance-mobilites.fr | prim.iledefrance-mobilites.fr › Mon espace › jeton |
 | `KEEP_AWAKE` | `0` pour couper le réveil automatique du serveur (voir ci-dessous) | — |
 
-La Suisse (Lausanne, gares suisses), la qualité de l'air et les vacances scolaires n'ont besoin d'aucune clé.
+**Nancy** (Stan) et **Nice** (Lignes d'Azur) n'ont plus besoin de clé : depuis la 4.0, le serveur lit leurs horaires
+ouverts (GTFS) et leur temps réel (GTFS-RT) publiés sur transport.data.gouv.fr. `NAVITIA_API_KEY` ne sert plus
+(navitia.io ne donne d'ailleurs plus de clé gratuite). La Suisse (Lausanne, gares suisses, retards compris), la qualité
+de l'air et les vacances scolaires n'ont besoin d'aucune clé non plus.
 
 **Serveur toujours éveillé** : sur l'offre gratuite, Render endort le serveur après 15 min sans visite (≈ 50 s pour repartir).
 Le serveur se rend désormais visite lui-même toutes les 10 min (adresse publique `RENDER_EXTERNAL_URL`, donnée par Render) :

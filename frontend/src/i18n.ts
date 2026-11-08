@@ -4,6 +4,7 @@
 // L'écran de l'objet reste en français (ses polices n'ont que l'alphabet latin).
 import { useSyncExternalStore } from "react";
 
+import { EXTRA, PATTERNS } from "@/src/i18n.dict";
 import { storage } from "@/src/utils/storage";
 
 export type Lang = "fr" | "en" | "it" | "de" | "zh";
@@ -235,9 +236,65 @@ export function useLang() {
   return lang;
 }
 
+const own = Object.prototype.hasOwnProperty;
+const row = (k: string) => (own.call(D, k) ? D[k] : own.call(EXTRA, k) ? EXTRA[k] : undefined);
+const esc = (x: string) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+// Gabarits compilés une fois, les plus précis d'abord
+let compiled: { re: RegExp; out: [string, string, string, string] }[] | null = null;
+function patterns() {
+  if (!compiled)
+    compiled = Object.entries(PATTERNS)
+      .sort((a, b) => b[0].replace(/\{\d\}/g, "").length - a[0].replace(/\{\d\}/g, "").length)
+      .map(([k, out]) => ({ re: new RegExp("^" + k.split(/(\{\d\})/).map((p) => (/^\{\d\}$/.test(p) ? "(.+?)" : esc(p))).join("") + "$"), out }));
+  return compiled;
+}
+const cache = new Map<string, string>();
+let cacheLang: Lang = "fr";
+
+function translate(s: string, i: number, deep: boolean): string {
+  const r = row(s);
+  if (r) return r[i];
+  const m = /^(\s*)([\s\S]*?)(\s*)$/.exec(s)!;
+  const core = m[2];
+  if (!core) return s;
+  if (core !== s) {
+    const r2 = row(core);
+    if (r2) return m[1] + r2[i] + m[3];
+  }
+  if (!deep) return s;
+  // « Dans {0} min », « Version {0} »… : les valeurs sont gardées (et traduites si ce sont des mots connus)
+  for (const p of patterns()) {
+    const mm = p.re.exec(core);
+    if (mm) return m[1] + p.out[i].replace(/\{(\d)\}/g, (_, n) => translate(mm[Number(n) + 1] ?? "", i, false)) + m[3];
+  }
+  // « Bleu · Inter », « Réglages › Écran » : chaque morceau
+  for (const sep of [" · ", " › ", " — ", " – "]) {
+    if (core.includes(sep)) {
+      const parts = core.split(sep);
+      const out = parts.map((x) => translate(x, i, true));
+      if (out.some((x, k) => x !== parts[k])) return m[1] + out.join(sep) + m[3];
+    }
+  }
+  return s;
+}
+
+// Format des dates et des heures dans la langue de l'appli (« mercredi 4 novembre », « Wednesday 4 November »…)
+export function locale(): string {
+  return { fr: "fr-FR", en: "en-GB", it: "it-IT", de: "de-DE", zh: "zh-CN" }[lang];
+}
+
 // Traduction d'un texte français (les autres valeurs passent telles quelles)
 export function t<T>(s: T): T {
-  if (lang === "fr" || typeof s !== "string") return s;
-  const row = D[s];
-  return (row ? row[IDX[lang]] : s) as T;
+  if (lang === "fr" || typeof s !== "string" || !s) return s;
+  if (cacheLang !== lang) {
+    cache.clear();
+    cacheLang = lang;
+  }
+  let out = cache.get(s);
+  if (out === undefined) {
+    out = translate(s, IDX[lang], true);
+    if (cache.size > 4000) cache.clear();
+    cache.set(s, out);
+  }
+  return out as T;
 }

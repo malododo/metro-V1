@@ -2,10 +2,12 @@ import Lucide from "@react-native-vector-icons/lucide";
 import { useQuery } from "@tanstack/react-query";
 import { Redirect, useRouter } from "expo-router";
 import { useState } from "react";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { Pressable, ScrollView, View } from "react-native";
+import { Text } from "@/src/components/TText";
 
 import { TransitLoader } from "@/src/components/TransitLoader";
-import { api, MODE_LABEL, Station, TRANSIT_MODES, TransitMode, walkMinutes } from "@/src/api";
+import { api, MODE_LABEL, Station, TRANSIT_MODES, TransitMode, useDevice, walkMinutes } from "@/src/api";
+import { t } from "@/src/i18n";
 import { DemoLabel, LineBadge, PrimaryButton, SelectionCircle, SetupScaffold } from "@/src/components/ui";
 import { draft } from "@/src/draft";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
@@ -18,11 +20,15 @@ export default function StationStep() {
   const [selected, setSelected] = useState<string | null>(draft.station?.id ?? null);
   const [mode, setMode] = useState<TransitMode>(draft.mode);
 
+  const { data: device } = useDevice();
+  const place = (device?.places ?? []).find((p) => p.id === draft.placeId);
   const q = useQuery({
     queryKey: ["nearby", addr?.lat, addr?.lon, mode],
     enabled: !!addr,
     queryFn: () =>
-      api<{ demo: boolean; stations: Station[] }>(`/stations/nearby?lat=${addr!.lat}&lon=${addr!.lon}&mode=${mode}`),
+      api<{ demo: boolean; loading?: boolean; network_label?: string; stations: Station[] }>(`/stations/nearby?lat=${addr!.lat}&lon=${addr!.lon}&mode=${mode}`, { timeout: 40000 }),
+    // Nancy, Nice : le serveur lit les horaires du réseau une fois par jour (une vingtaine de secondes) : on redemande
+    refetchInterval: (query) => (query.state.data?.loading ? 4000 : false),
   });
 
   if (!addr) return <Redirect href="/" />;
@@ -48,8 +54,10 @@ export default function StationStep() {
       step={2}
       title={mode === "bus" ? "Votre arrêt" : mode === "rer" ? "Votre gare" : "Votre station"}
       description={
-        (draft.extra ? "À ajouter à votre écran. " : "") +
-        (draft.profileKey === "work" ? "Les trois plus proches de votre travail." : "Les trois plus proches de chez vous.")
+        place
+          ? t("Les plus proches de « {lieu} ».").replace("{lieu}", place.name)
+          : (draft.extra ? t("À ajouter à votre écran. ") : "") +
+            (draft.profileKey === "work" ? t("Les trois plus proches de votre travail.") : t("Les trois plus proches de chez vous."))
       }
       footer={<PrimaryButton testID="station-continue-button" label="Continuer" disabled={!pick} onPress={next} />}
     >
@@ -73,9 +81,12 @@ export default function StationStep() {
       </View>
       <ScrollView contentContainerStyle={s.content} showsVerticalScrollIndicator={false}>
         {q.data?.demo ? <DemoLabel /> : null}
-        {q.isLoading ? (
+        {q.isLoading || q.data?.loading ? (
           <View style={{ marginTop: 40 }}>
-            <TransitLoader label="Recherche des lignes…" testID="station-loading" />
+            <TransitLoader
+              label={q.data?.loading ? t("Lecture des horaires de {réseau} (une seule fois, une vingtaine de secondes)…").replace("{réseau}", q.data.network_label ?? "") : t("Recherche des lignes…")}
+              testID="station-loading"
+            />
           </View>
         ) : null}
         {q.isError ? (
@@ -86,7 +97,7 @@ export default function StationStep() {
             </Pressable>
           </View>
         ) : null}
-        {q.isSuccess && !stations.length ? (
+        {q.isSuccess && !q.data?.loading && !stations.length ? (
           <View style={s.empty} testID="station-empty">
             <Text style={s.emptyText}>
               {mode === "bus" ? "Aucun arrêt de bus" : mode === "rer" ? "Aucune gare RER" : "Aucune station de métro"} à proximité de cette adresse.
@@ -127,6 +138,12 @@ export default function StationStep() {
             </Pressable>
           );
         })}
+        {q.isSuccess && !q.data?.loading ? (
+          <Pressable testID="station-search" onPress={() => router.push(`/recherche${draft.placeId ? `?place=${draft.placeId}` : ""}` as any)} style={s.searchLink} hitSlop={6}>
+            <Lucide name="search" size={17} color={colors.brandPrimary} />
+            <Text style={s.retryText}>{t("Chercher une autre station")}</Text>
+          </Pressable>
+        ) : null}
       </ScrollView>
     </SetupScaffold>
   );
@@ -148,4 +165,5 @@ const useStyles = makeStyles((c) => ({
   emptyText: { fontFamily: fonts.regular, fontSize: 17, lineHeight: 24, color: c.muted, textAlign: "center" },
   retry: { height: 44, paddingHorizontal: 20, borderRadius: 20, backgroundColor: c.surfaceSecondary, justifyContent: "center" },
   retryText: { fontFamily: fonts.semibold, fontSize: 17, color: c.brandPrimary },
+  searchLink: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, paddingVertical: 14 },
 }));
