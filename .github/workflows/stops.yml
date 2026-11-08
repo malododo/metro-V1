@@ -7,7 +7,7 @@ on:
   schedule:
     - cron: "17 3 * * 1"
   push:
-    paths: ["backend/networks.json", "backend/tools/build_stop_index.py", ".github/workflows/stops.yml"]
+    paths: ["backend/networks.json", "backend/gtfs.py", "backend/tools/build_stop_index.py", ".github/workflows/stops.yml"]
   workflow_dispatch:
     inputs:
       nets:
@@ -31,7 +31,7 @@ jobs:
         working-directory: backend
         run: |
           python tools/build_stop_index.py ${{ github.event.inputs.nets }} \
-            --probe "nancy:Washington Foch" --probe "nancy:Place Stanislas" --probe "nice:Masséna" --probe "zest:Gare de Menton" \
+            --probe "nancy:Washington Foch" --probe "nancy:Place Stanislas" --probe "nice:Masséna" --probe "zest:Menton Gare" \
             --probe "lyon:Bellecour" --probe "marseille:Vieux-Port" --probe "milan:Duomo"
       - name: Enregistrer
         run: |

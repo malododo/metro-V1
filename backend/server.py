@@ -891,10 +891,18 @@ MOCK_LINES.update({
     "lausanne:M2": ("#E3001B", "#FFFFFF", ["Croisettes", "Lausanne-Ouchy"]),
     "lausanne:M1": ("#00A0E2", "#FFFFFF", ["Lausanne-Flon", "Renens"]),
     "lausanne:9": ("#8A2D8D", "#FFFFFF", ["Prilly-Église", "Lutry-Corniche"]),
+    "zest:1": ("#E5007D", "#FFFFFF", ["Menton Garavan", "Roquebrune Cap-Martin"]),
+    "lyon:A": ("#E2001A", "#FFFFFF", ["Perrache", "Vaulx-en-Velin La Soie"]),
+    "lyon:T1": ("#004494", "#FFFFFF", ["IUT-Feyssine", "Debourg"]),
+    "marseille:M1": ("#0F4FA0", "#FFFFFF", ["La Rose", "La Fourragère"]),
+    "marseille:T2": ("#E3001B", "#FFFFFF", ["Arenc Le Silo", "La Blancarde"]),
+    "milan:M1": ("#E2001A", "#FFFFFF", ["Sesto 1° Maggio FS", "Rho Fiera"]),
+    "milan:M3": ("#F9BE00", "#111111", ["Comasina", "San Donato"]),
 })
 MOCK_MODE.update({"T1": "tram", "T2": "tram", "T3a": "tram", "T3b": "tram", "nice:T1": "tram", "nice:T2": "tram",
                   "nice:15": "bus", "nancy:T1": "tram", "nancy:T4": "bus", "lausanne:M2": "metro", "lausanne:M1": "metro",
-                  "lausanne:9": "bus"})
+                  "lausanne:9": "bus", "zest:1": "bus", "lyon:A": "metro", "lyon:T1": "tram", "marseille:M1": "metro",
+                  "marseille:T2": "tram", "milan:M1": "metro", "milan:M3": "metro"})
 MOCK_TRAM_STOPS = [
     ("Porte de Versailles", 48.8327, 2.2878, ["T2", "T3a"]),
     ("Porte de Vincennes", 48.8469, 2.4107, ["T3a", "T3b"]),
@@ -906,6 +914,13 @@ MOCK_CITY = {
              ("Garibaldi", 43.7012, 7.2804, ["nice:T1", "nice:T2"])],
     "nancy": [("Point Central", 48.6921, 6.1803, ["nancy:T1", "nancy:T4"]), ("Gare", 48.6897, 6.1747, ["nancy:T1"]),
               ("Saint-Georges", 48.6940, 6.1880, ["nancy:T1"])],
+    "zest": [("Gare de Menton", 43.7745, 7.4930, ["zest:1"]), ("Casino", 43.7755, 7.5040, ["zest:1"])],
+    "lyon": [("Bellecour", 45.7578, 4.8320, ["lyon:A"]), ("Hôtel de Ville - Louis Pradel", 45.7676, 4.8363, ["lyon:A"]),
+             ("Part-Dieu - Villette", 45.7609, 4.8597, ["lyon:T1"])],
+    "marseille": [("Vieux-Port", 43.2951, 5.3744, ["marseille:M1"]), ("Saint-Charles", 43.3025, 5.3807, ["marseille:M1"]),
+                  ("Noailles", 43.2964, 5.3812, ["marseille:M1", "marseille:T2"])],
+    "milan": [("Duomo", 45.4641, 9.1897, ["milan:M1", "milan:M3"]), ("Cadorna", 45.4683, 9.1757, ["milan:M1"]),
+              ("Centrale", 45.4846, 9.2040, ["milan:M3"])],
     "lausanne": [("Lausanne-Flon", 46.5210, 6.6300, ["lausanne:M1", "lausanne:M2"]), ("Lausanne, gare", 46.5167, 6.6293, ["lausanne:M2"]),
                  ("Saint-François", 46.5196, 6.6347, ["lausanne:9"])],
 }
@@ -1197,18 +1212,13 @@ async def prim_departures(station_id: str, line_id: str) -> List[dict]:
     return deps
 
 
-# ---------------------------------------------------------------- autres réseaux : Nancy, Nice, Lausanne, trams IDF
-# Île-de-France : PRIM. Nancy (Stan) et Nice (Lignes d'Azur) : navitia.io (clé gratuite NAVITIA_API_KEY, horaires
-# théoriques et temps réel quand le réseau le publie). Lausanne (tl) et toute la Suisse : transport.opendata.ch (sans clé).
+# ---------------------------------------------------------------- autres réseaux : Nancy, Nice, Menton, Lyon, Marseille, Milan, Suisse
+# Île-de-France : PRIM. Les réseaux de networks.json : données ouvertes GTFS (horaires prévus) + GTFS-RT (temps réel)
+# quand le réseau le publie, sans clé. Lausanne (tl) et toute la Suisse : transport.opendata.ch (sans clé).
+OPEN_NETWORKS = {k: v for k, v in json.loads((ROOT_DIR / "networks.json").read_text(encoding="utf-8")).items() if not k.startswith("_")}
 NETWORKS = {
     "idf": {"label": "Île-de-France", "center": (48.857, 2.352), "radius_km": 70},
-    # Nancy et Nice : données ouvertes GTFS (horaires prévus) + GTFS-RT (temps réel), publiées sans clé
-    "nancy": {"label": "Nancy · Stan", "center": (48.692, 6.184), "radius_km": 25, "provider": "gtfs",
-              "static": "https://transport.data.gouv.fr/resources/83710/download",
-              "rt": "https://proxy.transport.data.gouv.fr/resource/fluo-stan-nancy-gtfs-rt-trip-update"},
-    "nice": {"label": "Nice · Lignes d'Azur", "center": (43.703, 7.266), "radius_km": 30, "provider": "gtfs",
-             "static": "https://chouette.enroute.mobi/api/v1/datas/OpendataRLA/gtfs.zip",
-             "rt": "https://ara-api.enroute.mobi/rla/gtfs/trip-updates"},
+    **{k: {**v, "provider": "gtfs", "center": tuple(v["center"])} for k, v in OPEN_NETWORKS.items()},
     "lausanne": {"label": "Lausanne · tl", "center": (46.520, 6.633), "radius_km": 25, "provider": "ch"},
 }
 NAVITIA_BASE = "https://api.navitia.io/v1"
@@ -1224,10 +1234,38 @@ def network_at(lat: float, lon: float) -> str:
     return best
 
 
-# ---------------------------------------------------------------- GTFS (Nancy, Nice) : chargé à la demande, gardé un jour
+# ---------------------------------------------------------------- index des stations (backend/data/stops, fait par GitHub)
+_INDEX: dict[str, Any] = {}
+
+
+def stop_index(net: str):
+    """Les stations du réseau, leurs lignes et leurs sens, sans les horaires (None si l'index n'existe pas encore)."""
+    if net not in _INDEX:
+        import gzip
+        from gtfs import StopIndex
+        f = ROOT_DIR / "data" / "stops" / f"{net}.json.gz"
+        try:
+            _INDEX[net] = StopIndex(json.loads(gzip.decompress(f.read_bytes()))) if f.exists() else None
+        except Exception as e:  # noqa: BLE001
+            logger.warning("index %s illisible : %s", net, e)
+            _INDEX[net] = None
+    return _INDEX[net]
+
+
+async def gtfs_lookup(net: str):
+    """Pour chercher, trouver des arrêts proches, les lignes et les sens d'une station : l'index s'il existe, sinon le
+    réseau entier (chargé à la demande)."""
+    return stop_index(net) or await gtfs_net(net)
+
+
+# ---------------------------------------------------------------- GTFS : chargé à la demande, gardé un jour
+# Les gros réseaux (« subset » : Lyon, Milan) ne gardent que les stations demandées ; une station nouvelle relance la
+# lecture (une minute environ) pendant que l'ancienne version continue de servir.
 _GTFS: dict[str, tuple[float, Any]] = {}
 _GTFS_LOCKS: dict[str, asyncio.Lock] = {}
-UA = {"User-Agent": "QuaiDheure/4.0 (github.com/malododo/metro-V1)"}
+_GTFS_WANT: dict[str, set] = {}
+UA = {"User-Agent": "QuaiDheure/5.0 (github.com/malododo/metro-V1)"}
+GTFS_DIR = Path(os.environ.get("GTFS_CACHE_DIR") or "/tmp/quai_gtfs")
 
 
 class GtfsLoading(RuntimeError):
@@ -1238,40 +1276,103 @@ _GTFS_TASKS: dict[str, asyncio.Task] = {}
 GTFS_WAIT = 20  # secondes d'attente côté appli pendant le premier chargement (sinon « loading », l'appli redemande)
 
 
-async def gtfs_net(net: str, wait: float = 30):
-    """Le réseau en mémoire (téléchargé et lu au premier usage, puis chaque jour). Pendant le premier chargement
-    (une trentaine de secondes sur un petit serveur), on attend au plus `wait` secondes, puis GtfsLoading."""
-    hit = _GTFS.get(net)
-    if hit and time.time() - hit[0] < 86400:
-        return hit[1]
-    if hit:  # un jour plus tard : rechargé en arrière-plan, l'ancien sert en attendant
-        if net not in _GTFS_TASKS or _GTFS_TASKS[net].done():
-            _GTFS_TASKS[net] = asyncio.create_task(_gtfs_load(net))
-        return hit[1]
+def _gtfs_start(net: str):
     if net not in _GTFS_TASKS or _GTFS_TASKS[net].done():
         _GTFS_TASKS[net] = asyncio.create_task(_gtfs_load(net))
+    return _GTFS_TASKS[net]
+
+
+async def gtfs_net(net: str, wait: float = 30, need: Optional[set] = None):
+    """Le réseau en mémoire (téléchargé et lu au premier usage, puis chaque jour). Pendant le premier chargement
+    (une trentaine de secondes sur un petit serveur), on attend au plus `wait` secondes, puis GtfsLoading.
+    `need` : les stations dont il faut les horaires (gros réseaux)."""
+    subset = bool(NETWORKS[net].get("subset"))
+    if subset:
+        want = await _gtfs_want(net)
+        if need and not need <= want:
+            want |= need
+            await _gtfs_want_save(net)
+    hit = _GTFS.get(net)
+    ok = hit is not None and (not subset or not need or need <= (hit[1].keep or set()))
+    if ok and time.time() - hit[0] < 86400:
+        return hit[1]
+    if ok:  # un jour plus tard : rechargé en arrière-plan, l'ancien sert en attendant
+        _gtfs_start(net)
+        return hit[1]
+    task = _gtfs_start(net)
     if wait <= 0:
         raise GtfsLoading(net)
     try:
-        return await asyncio.wait_for(asyncio.shield(_GTFS_TASKS[net]), wait)
+        g = await asyncio.wait_for(asyncio.shield(task), wait)
     except asyncio.TimeoutError:
         raise GtfsLoading(net)
+    if subset and need and not need <= (g.keep or set()):  # chargé avant que la station soit demandée : encore une fois
+        _gtfs_start(net)
+        raise GtfsLoading(net)
+    return g
+
+
+async def _gtfs_want(net: str) -> set:
+    if net not in _GTFS_WANT:
+        _GTFS_WANT[net] = set()
+        try:
+            doc = await db.gtfs_want.find_one({"_id": net})
+            _GTFS_WANT[net] = set((doc or {}).get("stations") or [])
+        except Exception:  # noqa: BLE001
+            pass
+    return _GTFS_WANT[net]
+
+
+async def _gtfs_want_save(net: str):
+    try:
+        await db.gtfs_want.update_one({"_id": net}, {"$set": {"stations": sorted(_GTFS_WANT[net])[-400:]}}, upsert=True)
+    except Exception:  # noqa: BLE001
+        pass
+
+
+async def _gtfs_zip(net: str) -> Path:
+    """Le fichier GTFS du réseau sur le disque (re-téléchargé s'il a plus d'un jour) : premier lien qui répond."""
+    GTFS_DIR.mkdir(parents=True, exist_ok=True)
+    f = GTFS_DIR / f"{net}.zip"
+    if f.exists() and time.time() - f.stat().st_mtime < 86400 and f.stat().st_size > 1000:
+        return f
+    err: Optional[Exception] = None
+    urls = NETWORKS[net]["static"]
+    for u in [urls] if isinstance(urls, str) else urls:
+        try:
+            tmp = f.with_suffix(".part")
+            async with httpx.AsyncClient(timeout=180, follow_redirects=True, headers=UA) as c:
+                async with c.stream("GET", u) as r:
+                    r.raise_for_status()
+                    with open(tmp, "wb") as out:
+                        async for chunk in r.aiter_bytes(1 << 20):
+                            out.write(chunk)
+            if tmp.stat().st_size < 1000:
+                raise RuntimeError("fichier vide")
+            tmp.replace(f)
+            return f
+        except Exception as e:  # noqa: BLE001
+            err = e
+            logger.warning("GTFS %s : %s injoignable (%s)", net, u.split("?")[0], e)
+    if f.exists():  # l'ancien fichier plutôt que rien
+        return f
+    raise RuntimeError(f"GTFS {net} injoignable : {err}")
 
 
 async def _gtfs_load(net: str):
     from gtfs import Gtfs
     lock = _GTFS_LOCKS.setdefault(net, asyncio.Lock())
     async with lock:
+        subset = bool(NETWORKS[net].get("subset"))
+        keep = set(await _gtfs_want(net)) if subset else None
         hit = _GTFS.get(net)
-        if hit and time.time() - hit[0] < 86400:
+        if hit and time.time() - hit[0] < 86400 and (not subset or keep <= (hit[1].keep or set())):
             return hit[1]
         try:
-            async with httpx.AsyncClient(timeout=90, follow_redirects=True, headers=UA) as c:
-                r = await c.get(NETWORKS[net]["static"])
-            r.raise_for_status()
-            g = await asyncio.to_thread(Gtfs, r.content)
+            path = await _gtfs_zip(net)
+            g = await asyncio.to_thread(Gtfs, str(path), keep)
             _GTFS[net] = (time.time(), g)
-            logger.info("GTFS %s : %d stations, %d lignes", net, len(g.stations), len(g.routes))
+            logger.info("GTFS %s : %d stations, %d lignes%s", net, len(g.stations), len(g.routes), f" ({len(keep)} demandées)" if subset else "")
             return g
         except Exception as e:  # noqa: BLE001
             if hit:  # on garde l'ancien jusqu'au prochain essai (dans 1 h)
@@ -1284,6 +1385,8 @@ async def gtfs_rt(net: str) -> dict:
     """Heures réelles du réseau (GTFS-RT), relues toutes les 30 s au plus ; {} si le flux ne répond pas."""
     from gtfs import parse_trip_updates
     key = f"gtfsrt:{net}"
+    if not NETWORKS[net].get("rt"):
+        return {}
     if (c := cache_get(key)) is not None:
         return c
     try:
@@ -1296,6 +1399,57 @@ async def gtfs_rt(net: str) -> dict:
         rt = cache_get(key, stale=True) or {}
     cache_set(key, rt, 30)
     return rt
+
+
+GRANDLYON_URL = "https://data.grandlyon.com/fr/datapusher/ws/rdata/tcl_sytral.tclpassagearret/all.json"
+
+
+async def grandlyon_feed() -> Optional[dict]:
+    """Lyon (TCL) : prochains passages en temps réel de tout le réseau, relus chaque minute au plus. Compte gratuit
+    data.grandlyon.com (GRANDLYON_LOGIN / GRANDLYON_PASSWORD) ; sans lui, None (horaires prévus)."""
+    login, pw = os.environ.get("GRANDLYON_LOGIN"), os.environ.get("GRANDLYON_PASSWORD")
+    if not login or not pw:
+        return None
+    key = "grandlyon:passages"
+    if (c := cache_get(key)) is not None:
+        return c
+    try:
+        async with httpx.AsyncClient(timeout=25, auth=(login, pw), headers=UA) as c:
+            r = await c.get(GRANDLYON_URL, params={"maxfeatures": -1})
+        r.raise_for_status()
+        idx: dict[str, list] = {}
+        for v in r.json().get("values") or []:
+            idx.setdefault(str(v.get("id")), []).append(v)
+        feed = idx
+    except Exception as e:  # noqa: BLE001
+        logger.warning("Grand Lyon temps réel : %s", e)
+        feed = cache_get(key, stale=True) or {}
+    cache_set(key, feed, 60)
+    return feed
+
+
+async def grandlyon_live(g, sid: str, rid: str) -> Optional[List[dict]]:
+    """Les passages en temps réel d'une station de Lyon pour une ligne, rangés dans les sens connus ; None sinon."""
+    feed = await grandlyon_feed()
+    st, route = g.station(sid), g.routes.get(rid)
+    if not feed or not st or not route:
+        return None
+    groups = g.direction_groups(sid, rid)
+    out = []
+    for c in st["children"]:
+        for v in feed.get(c, []):
+            if norm(str(v.get("ligne") or "")).rstrip("ab") != norm(route["code"]).rstrip("ab"):
+                continue
+            dest = str(v.get("direction") or "")
+            gp = next((x for x in groups if matches_direction(dest, x["names"])), None)
+            try:
+                t = datetime.strptime(str(v.get("heurepassage")), "%Y-%m-%d %H:%M:%S").replace(tzinfo=PARIS)
+            except ValueError:
+                continue
+            if gp:
+                out.append({"time": t, "destination": gp["name"], "direction_id": 0, "realtime": v.get("type") == "E"})
+    out.sort(key=lambda d: d["time"])
+    return out[:12] or None
 
 
 def gtfs_line(net: str, r: dict) -> Line:
@@ -1356,7 +1510,7 @@ async def other_nearby(net: str, lat: float, lon: float, mode: str) -> dict:
     demo = False
     try:
         if meta.get("provider") == "gtfs":
-            g = await gtfs_net(net, GTFS_WAIT)
+            g = stop_index(net) or await gtfs_net(net, GTFS_WAIT)
             for st in g.nearby(lat, lon, mode, radius=1500 if mode in ("tram", "metro", "rer") else 900):
                 stations.append(Station(id=f"gtfs:{net}:{st['id']}", name=st["name"], lat=st["lat"], lon=st["lon"],
                                         distance_m=st["distance_m"], lines=[gtfs_line(net, r) for r in st["lines"]]))
@@ -1432,8 +1586,10 @@ async def other_departures(station_id: str, line_id: str) -> List[dict]:
         return c
     if station_id.startswith("gtfs:"):
         net, sid, rid = gtfs_ids(station_id, line_id)
-        g = await gtfs_net(net, wait=0)  # pendant le tout premier chargement : pas d'attente (l'écran réessaie dans 1 min)
+        g = await gtfs_net(net, wait=0, need={sid})  # pendant le chargement : pas d'attente (l'écran réessaie dans 1 min)
         deps = g.departures(sid, rid, datetime.now(PARIS), await gtfs_rt(net))
+        if NETWORKS[net].get("live") == "grandlyon" and (live := await grandlyon_live(g, sid, rid)):
+            deps = live
         deps = [{"time": d["time"], "destination": d["destination"]} for d in deps]
         cache_set(key, deps, 30)
         return deps
@@ -1474,7 +1630,7 @@ async def other_directions(station_id: str, line_id: str) -> dict:
     if station_id.startswith("gtfs:"):
         try:
             net, sid, rid = gtfs_ids(station_id, line_id)
-            groups = (await gtfs_net(net)).direction_groups(sid, rid)
+            groups = (await gtfs_lookup(net)).direction_groups(sid, rid)
             return {"demo": False, "directions": [g["name"] for g in groups], "groups": groups}
         except Exception as e:  # noqa: BLE001
             logger.warning("directions %s failed: %s", station_id, e)
@@ -2786,11 +2942,17 @@ async def _search_idf(q: str) -> tuple[list, list]:
 
 
 async def _search_gtfs(net: str, q: str) -> tuple[list, list]:
-    g = await gtfs_net(net)
+    g = await gtfs_lookup(net)
     label = NETWORKS[net]["label"]
-    stations = [{"id": f"gtfs:{net}:{s['id']}", "name": s["name"], "city": label.split(" ·")[0], "lat": s["lat"], "lon": s["lon"],
+    city = NETWORKS[net].get("city") or label.split(" ·")[0]
+    if norm(q) in (norm(city), norm(label), net):  # « Nancy », « Lyon » : les grandes stations de la ville
+        hits = sorted(g.stations.values(), key=lambda st: -len(g.station_lines(st["id"])))[:6]
+        found = [{**st, "lines": g.station_lines(st["id"])} for st in hits]
+    else:
+        found = g.search(q, 6)
+    stations = [{"id": f"gtfs:{net}:{s['id']}", "name": s["name"], "city": city, "lat": s["lat"], "lon": s["lon"],
                  "network": net, "network_label": label, "modes": sorted({r["mode"] for r in s["lines"]}),
-                 "lines": [gtfs_line(net, r).model_dump() for r in s["lines"]]} for s in g.search(q, 6)]
+                 "lines": [gtfs_line(net, r).model_dump() for r in s["lines"]]} for s in found]
     lines = []
     m = LINE_QUERY.match(q)
     if m:
@@ -2825,7 +2987,7 @@ async def stations_search(q: str, lat: Optional[float] = None, lon: Optional[flo
     if hit is None:
         jobs = [_search_idf(q)]
         for net, meta in NETWORKS.items():
-            if meta.get("provider") == "gtfs" and (net in _GTFS or (lat is not None and network_at(lat, lon) == net)):
+            if meta.get("provider") == "gtfs" and (stop_index(net) or net in _GTFS or (lat is not None and network_at(lat, lon) == net)):
                 jobs.append(_search_gtfs(net, q))
         if len(norm(q)) >= 3:
             jobs.append(_search_ch(q))
@@ -2857,8 +3019,8 @@ async def station_lines(station_id: str, lat: Optional[float] = None, lon: Optio
     try:
         if station_id.startswith("gtfs:"):
             net, sid, _ = gtfs_ids(station_id)
-            g = await gtfs_net(net)
-            st = g.stations.get(sid) or {}
+            g = await gtfs_lookup(net)
+            st = g.station(sid) or {}
             lines = [gtfs_line(net, r) for r in g.station_lines(sid)]
             name, slat, slon = st.get("name", name), st.get("lat", slat), st.get("lon", slon)
         elif station_id.startswith("ch:"):
@@ -2898,7 +3060,7 @@ async def line_stations(line_id: str):
     try:
         if line_id.startswith("gtfs:"):
             net, rid = line_id.split(":", 2)[1:]
-            g = await gtfs_net(net)
+            g = await gtfs_lookup(net)
             return {"stations": [{**s, "id": f"gtfs:{net}:{s['id']}"} for s in g.route_stations(rid)]}
         if line_id.startswith(("mock:", "ch:")) or prim_key() is None:
             return {"stations": []}
@@ -3008,6 +3170,84 @@ def parse_ch_connections(data: dict) -> List[dict]:
     return out
 
 
+def _coord_id(x: str) -> Optional[tuple[float, float]]:
+    """« 2.33800;48.88450 » (lon;lat, comme navitia) → (lat, lon)."""
+    m = re.fullmatch(r"(-?\d+(?:\.\d+)?);(-?\d+(?:\.\d+)?)", x.strip())
+    return (float(m.group(2)), float(m.group(1))) if m else None
+
+
+async def _gtfs_ends(x: str) -> Optional[tuple[str, list[tuple[str, int, str]]]]:
+    """Un bout de trajet sur un réseau GTFS : la station elle-même, ou (lieu, adresse) les stations à moins de 900 m,
+    avec la marche jusqu'à elles. None si ce n'est pas un réseau GTFS."""
+    if x.startswith("gtfs:"):
+        net, sid, _ = gtfs_ids(x)
+        return net, [(sid, 0, "")]
+    c = _coord_id(x)
+    if not c:
+        return None
+    net = network_at(*c)
+    if NETWORKS.get(net, {}).get("provider") != "gtfs":
+        return None
+    ix = await gtfs_lookup(net)
+    near = ix.nearby(c[0], c[1], None, radius=900, limit=4)
+    return net, [(st["id"], walk_minutes(st["distance_m"]), st["name"]) for st in near]
+
+
+async def _gtfs_journeys(from_id: str, to_id: str, when: datetime, arrive: bool, count: int) -> Optional[dict]:
+    """Trajets directs d'un réseau GTFS (Nancy, Nice, Menton, Lyon, Marseille, Milan), d'une station ou d'un lieu à
+    l'autre : les stations proches de chaque bout, la marche avant et après, sans correspondance."""
+    if not (from_id.startswith("gtfs:") or to_id.startswith("gtfs:") or (_coord_id(from_id) and _coord_id(to_id))):
+        return None
+    a, b = await _gtfs_ends(from_id), await _gtfs_ends(to_id)
+    if a is None or b is None:
+        if from_id.startswith("gtfs:") or to_id.startswith("gtfs:"):
+            raise HTTPException(422, "Different networks")
+        return None
+    if a[0] != b[0]:
+        raise HTTPException(422, "Different networks")
+    net = a[0]
+    if not a[1] or not b[1]:
+        return {"journeys": [], "source": "gtfs", "direct_only": True}
+    try:
+        g = await gtfs_net(net, GTFS_WAIT, need={x[0] for x in a[1] + b[1]})
+    except GtfsLoading:
+        return {"journeys": [], "source": "gtfs", "direct_only": True, "loading": True}
+    found = []
+    for s1, w1, _ in a[1]:
+        for s2, w2, _ in b[1]:
+            if s1 == s2:
+                continue
+            start = when - timedelta(hours=2) if arrive else when + timedelta(minutes=w1)
+            for j in g.journeys(s1, s2, start, limit=12 if arrive else count + 2):
+                dep, arr = j["dep"] - timedelta(minutes=w1), j["arr"] + timedelta(minutes=w2)
+                if arrive and arr > when:
+                    continue
+                found.append((dep, arr, j, s1, s2, w1, w2))
+    best: dict[tuple, tuple] = {}
+    for f in found:  # une même course depuis deux stations proches : la plus rapide
+        k = (f[2]["dep"], f[2]["line"]["id"])
+        if k not in best or f[1] - f[0] < best[k][1] - best[k][0]:
+            best[k] = f
+    rows = sorted(best.values(), key=lambda f: f[0] if not arrive else -f[1].timestamp())
+    rows = sorted(rows[:count], key=lambda f: f[0])
+    out = []
+    for dep, arr, j, s1, s2, w1, w2 in rows:
+        ride = max(1, round((j["arr"] - j["dep"]).total_seconds() / 60))
+        legs: list[dict] = []
+        if w1:
+            legs.append({"kind": "walk", "minutes": w1, "to": g.station(s1)["name"]})
+        legs.append({"kind": "ride", "minutes": ride, "line": {k: j["line"][k] for k in ("code", "color", "text_color", "mode")},
+                     "from": g.station(s1)["name"], "to": g.station(s2)["name"], "dep": _hm(j["dep"]), "arr": _hm(j["arr"]),
+                     "dep_ts": int(j["dep"].timestamp()), "arr_ts": int(j["arr"].timestamp()),
+                     "direction": j["direction"], "stops": 0, "stop_list": [], "disruption": None})
+        if w2:
+            legs.append({"kind": "walk", "minutes": w2})
+        out.append({"dep": _hm(dep), "arr": _hm(arr), "dep_ts": int(dep.timestamp()), "arr_ts": int(arr.timestamp()),
+                    "minutes": max(1, round((arr - dep).total_seconds() / 60)), "transfers": 0, "walk_minutes": w1 + w2,
+                    "co2_g": None, "label": None, "disrupted": False, "legs": legs})
+    return {"journeys": out, "source": "gtfs", "direct_only": True}
+
+
 JOURNEY_AVOID = {"bus": ["physical_mode:Bus", "physical_mode:Coach"], "rer": ["physical_mode:RapidTransit", "physical_mode:LocalTrain", "physical_mode:Train"],
                  "tram": ["physical_mode:Tramway"], "metro": ["physical_mode:Metro"]}
 
@@ -3033,26 +3273,8 @@ async def journey(from_id: str, to_id: str, from_name: str = "", to_name: str = 
         return c
     res: dict[str, Any] = {"journeys": [], "demo": False, "source": "", "at": when.isoformat(), "arrive": arrive}
     try:
-        if from_id.startswith("gtfs:") and to_id.startswith("gtfs:"):
-            n1, s1, _ = gtfs_ids(from_id)
-            n2, s2, _ = gtfs_ids(to_id)
-            if n1 != n2:
-                raise HTTPException(422, "Different networks")
-            g = await gtfs_net(n1)
-            start = when - timedelta(hours=2) if arrive else when
-            found = g.journeys(s1, s2, start, limit=12 if arrive else count)
-            if arrive:
-                found = [j for j in found if j["arr"] <= when][-count:]
-            out = []
-            for j in found:
-                m = max(1, round((j["arr"] - j["dep"]).total_seconds() / 60))
-                out.append({"dep": _hm(j["dep"]), "arr": _hm(j["arr"]), "dep_ts": int(j["dep"].timestamp()), "arr_ts": int(j["arr"].timestamp()),
-                            "minutes": m, "transfers": 0, "walk_minutes": 0, "co2_g": None, "label": None, "disrupted": False,
-                            "legs": [{"kind": "ride", "minutes": m, "line": {k: j["line"][k] for k in ("code", "color", "text_color", "mode")},
-                                      "from": g.stations[s1]["name"], "to": g.stations[s2]["name"], "dep": _hm(j["dep"]), "arr": _hm(j["arr"]),
-                                      "dep_ts": int(j["dep"].timestamp()), "arr_ts": int(j["arr"].timestamp()),
-                                      "direction": j["direction"], "stops": 0, "stop_list": [], "disruption": None}]})
-            res.update(journeys=out, source="gtfs", direct_only=True)
+        if (gj := await _gtfs_journeys(from_id, to_id, when, arrive, count)) is not None:
+            res.update(gj)
         elif from_id.startswith("ch:") and to_id.startswith("ch:"):
             local = when.astimezone(ZoneInfo("Europe/Zurich"))
             data = await ch_get("/connections", {"from": from_id[3:], "to": to_id[3:], "limit": count, "date": local.strftime("%Y-%m-%d"),
@@ -3100,7 +3322,7 @@ async def journey(from_id: str, to_id: str, from_name: str = "", to_name: str = 
     except Exception as e:  # noqa: BLE001
         logger.warning("journey %s → %s failed: %s", from_id, to_id, e)
         raise HTTPException(502, "Journey unavailable")
-    cache_set(key, res, 60)
+    cache_set(key, res, 5 if res.get("loading") else 60)
     return res
 
 
@@ -3154,7 +3376,7 @@ async def _real_stop(station: Station, line: Line, direction: Optional[str], bot
     net = network_at(station.lat, station.lon)
     if NETWORKS.get(net, {}).get("provider") == "gtfs":
         try:
-            g = await gtfs_net(net, wait=0)
+            g = stop_index(net) or await gtfs_net(net, wait=0)
         except GtfsLoading:
             return None
         for st in g.nearby(station.lat, station.lon, mode, radius=1500):

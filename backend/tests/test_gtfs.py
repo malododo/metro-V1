@@ -3,7 +3,7 @@ import io
 import zipfile
 from datetime import datetime, timedelta
 
-from gtfs import PARIS, Gtfs, StopIndex, build_index, parse_trip_updates
+from gtfs import PARIS, Gtfs, StopIndex, build_index, parse_trip_updates, tidy_name
 
 
 def make_zip(files: dict) -> bytes:
@@ -191,3 +191,36 @@ def test_rt_delay_only():
     tu = fld(1, fld(1, "t1")) + stu_delay("A1", -60)
     rt = parse_trip_updates(fld(1, fld(1, "2.0")) + fld(2, fld(1, "e") + fld(3, tu)))
     assert rt["t1"]["~d:A1"] == -60
+
+
+def test_tidy_names():
+    assert tidy_name("duomo m1 m3") == "Duomo M1 M3"
+    assert tidy_name("DUOMO M1") == "Duomo M1"
+    assert tidy_name("sesto 1 maggio fs") == "Sesto 1 Maggio FS"
+    assert tidy_name("piazza della repubblica") == "Piazza della Repubblica"
+    assert tidy_name("GARE DE L'EST") == "Gare de l'Est"
+    assert tidy_name("BraboisHopitaux") == "Brabois Hopitaux"
+    assert tidy_name("Vaulx-en-Velin La Soie") == "Vaulx-en-Velin La Soie"  # déjà soigné : intact
+    assert tidy_name("Masséna") == "Masséna"
+
+
+def test_same_name_stops_merged():
+    z = make_zip({
+        "routes.txt": "route_id,route_short_name,route_type\nC9,C9,3\nC10,C10,3\n1,1,1\n",
+        "stops.txt": "stop_id,stop_name,stop_lat,stop_lon\nP2,Bellecour A. Poncet,45.7570,4.8330\nP1,Bellecour A. Poncet,45.7572,4.8333\n"
+                     "P9,Bellecour A. Poncet,45.7800,4.9000\nQ,Autre,45.70,4.80\n",
+        "trips.txt": "route_id,service_id,trip_id,trip_headsign,direction_id\nC9,S,a,Fin,0\nC10,S,b,Fin,0\n1,S,c,Fin,0\n",
+        "calendar.txt": "service_id,monday,tuesday,wednesday,thursday,friday,saturday,sunday,start_date,end_date\nS,1,1,1,1,1,1,1,20260101,20271231\n",
+        "stop_times.txt": "trip_id,arrival_time,departure_time,stop_id,stop_sequence\na,08:00:00,08:00:00,P1,1\na,08:09:00,08:09:00,Q,2\n"
+                          "b,08:05:00,08:05:00,P2,1\nb,08:15:00,08:15:00,Q,2\nc,08:07:00,08:07:00,P9,1\nc,08:20:00,08:20:00,Q,2\n",
+    })
+    g = Gtfs(z)
+    assert sorted(g.stations) == ["P1", "P9", "Q"]  # P1 et P2 (30 m) réunis ; P9 (3 km) à part
+    assert sorted(g.stations["P1"]["children"]) == ["P1", "P2"]
+    assert [l["code"] for l in g.station_lines("P1")] == ["C9", "C10"]
+    assert g.station_lines("P2") == g.station_lines("P1")  # l'ancien identifiant mène à la station réunie
+    assert [d["time"].strftime("%H:%M") for d in g.departures("P2", "C10", at(7, 58))] == ["08:05"]
+    ix = StopIndex(build_index(g))
+    assert [l["code"] for l in ix.station_lines("P2")] == ["C9", "C10"]
+    sub = Gtfs(z, keep={"P2"})
+    assert sorted(sub.stations) == ["P1"] and sub.departures("P2", "C9", at(7, 58))

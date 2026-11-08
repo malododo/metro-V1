@@ -43,6 +43,37 @@ def hex_color(c: str, default: str) -> str:
     return f"#{c.upper()}" if re.fullmatch(r"[0-9A-Fa-f]{6}", c) else default
 
 
+_SMALL = {"a", "al", "alla", "au", "aux", "d", "de", "dei", "del", "della", "delle", "des", "di", "du", "e", "en", "et", "il",
+          "in", "l", "la", "le", "les", "lo", "sur", "sous"}
+_UPPER = {"fs", "fnm", "sncf", "rer", "zi", "za", "zac", "cc", "chu", "iut", "ufr", "mjc", "rn", "rd", "sp", "ss", "tgv", "ter"}
+
+
+def tidy_name(name: str) -> str:
+    """Noms écrits tout en minuscules ou tout en capitales (« duomo m1 m3 », « GARE ROUTIERE ») → « Duomo M1 M3 »,
+    « Gare Routiere » ; mots collés (« BraboisHopitaux ») séparés. Les noms déjà soignés ne bougent pas."""
+    s = re.sub(r"\s+", " ", (name or "").strip())
+    s = re.sub(r"(?<=[a-zàâäéèêëïîôöùûüç])(?=[A-Z][a-zàâäéèêëïîôöùûüç])", " ", s)
+    letters = [c for c in s if c.isalpha()]
+    if not letters or not (all(c.islower() for c in letters) or all(c.isupper() for c in letters)):
+        return s
+    out = []
+    for i, w in enumerate(re.split(r"([ \-/(])", s.lower())):
+        if not w or w in " -/(":
+            out.append(w)
+        elif re.fullmatch(r"[a-z]\d+[a-z]?", w) or w in _UPPER:
+            out.append(w.upper())
+        elif i and w in _SMALL:
+            out.append(w)
+        else:
+            el = re.match(r"(l|d|dell|all|nell|sull|dall)(['’])(.+)", w)
+            if el:  # « l'est » → « l'Est » (« L'Est » en début de nom)
+                pre = el.group(1) if i else el.group(1).capitalize()
+                out.append(pre + el.group(2) + el.group(3)[0].upper() + el.group(3)[1:])
+            else:
+                out.append(w[0].upper() + w[1:])
+    return "".join(out)
+
+
 def secs(t: str) -> int:
     """« 7:57:00 », « 25:10:00 » → secondes depuis minuit du jour de service."""
     h, m, s = t.strip().split(":")
@@ -98,9 +129,12 @@ class Gtfs:
         for r in it:
             g = lambda k, d="": r[ix[k]] if k in ix and ix[k] < len(r) else d  # noqa: E731
             rid = g("route_id")
-            code = g("route_short_name") or g("route_long_name")[:6] or rid
-            self.routes[rid] = {"id": rid, "code": code.strip()[:6], "name": g("route_long_name"),
-                                "mode": ROUTE_MODES.get(g("route_type", "3"), "bus"),
+            code = (g("route_short_name") or g("route_long_name")[:6] or rid).strip()
+            mode = ROUTE_MODES.get(g("route_type", "3"), "bus")
+            if mode == "metro" and code.isdigit():  # Milan : « 1 » → « M1 »
+                code = f"M{code}"
+            self.routes[rid] = {"id": rid, "code": code[:6], "name": tidy_name(g("route_long_name")),
+                                "mode": mode,
                                 "color": hex_color(g("route_color"), "#000000"), "text_color": hex_color(g("route_text_color"), "#FFFFFF")}
         # arrêts : quais (location_type 0) regroupés par station (parent_station)
         self.stops: dict[str, tuple[str, float, float, str]] = {}  # id → (nom, lat, lon, station)
@@ -116,9 +150,9 @@ class Gtfs:
                 continue
             lt = g("location_type", "0") or "0"
             if lt == "1":
-                parents[g("stop_id")] = (g("stop_name"), lat, lon)
+                parents[g("stop_id")] = (tidy_name(g("stop_name")), lat, lon)
             elif lt == "0":
-                self.stops[g("stop_id")] = (g("stop_name"), lat, lon, g("parent_station"))
+                self.stops[g("stop_id")] = (tidy_name(g("stop_name")), lat, lon, g("parent_station"))
         # stations : la station parente si elle existe, sinon l'arrêt lui-même
         self.stations: dict[str, dict] = {}
         for sid, (name, lat, lon, par) in self.stops.items():
@@ -127,12 +161,41 @@ class Gtfs:
                 pn, plat, plon = parents.get(key, (name, lat, lon))
                 self.stations[key] = {"id": key, "name": pn or name, "lat": plat, "lon": plon, "children": []}
             self.stations[key]["children"].append(sid)
+        # arrêts sans station parente, de même nom, à moins de 350 m (les quais d'un même arrêt) : une seule station,
+        # nommée d'après son plus petit identifiant (stable d'une version du fichier à l'autre)
+        self.alias: dict[str, str] = {}
+        lone: dict[str, list[str]] = defaultdict(list)
+        for k, st in self.stations.items():
+            if k not in parents and len(st["children"]) == 1:
+                lone[norm(st["name"])].append(k)
+        for ks in lone.values():
+            if len(ks) < 2:
+                continue
+            groups: list[list[str]] = []
+            for k in sorted(ks):
+                st = self.stations[k]
+                for gr in groups:
+                    h = self.stations[gr[0]]
+                    if haversine_m(st["lat"], st["lon"], h["lat"], h["lon"]) <= 350:
+                        gr.append(k)
+                        break
+                else:
+                    groups.append([k])
+            for gr in groups:
+                if len(gr) < 2:
+                    continue
+                head = self.stations[gr[0]]
+                for k in gr[1:]:
+                    head["children"] += self.stations.pop(k)["children"]
+                    self.alias[k] = gr[0]
+                head["lat"] = sum(self.stops[c][1] for c in head["children"]) / len(head["children"])
+                head["lon"] = sum(self.stops[c][2] for c in head["children"]) / len(head["children"])
         # gros réseau : seulement les quais des stations demandées (un premier passage sur les horaires)
         kept: Optional[set[str]] = None
         if self.keep is not None:
             kept = set()
             for k, st in self.stations.items():
-                if k in self.keep or any(c in self.keep for c in st["children"]):
+                if k in self.keep or any(c in self.keep for c in st["children"]) or any(self.alias.get(x) == k for x in self.keep):
                     kept.update(st["children"])
         heads = _has_headsigns(z)
         last_stop: dict[str, tuple[int, str]] = {}  # course → (heure, quai) du dernier arrêt, si les terminus manquent
@@ -182,7 +245,7 @@ class Gtfs:
             self.trip_route.append(route_ix[rid])
             d = g("direction_id", "0")
             self.trip_dir.append(int(d) if d in ("0", "1") else 0)
-            hs = g("trip_headsign").strip()
+            hs = tidy_name(g("trip_headsign"))
             if not hs and g("trip_id") in last_stop:  # pas de terminus écrit : le nom du dernier arrêt de la course
                 hs = self.stops.get(last_stop[g("trip_id")][1], ("",))[0]
             self.trip_head.append(hs)
@@ -262,7 +325,20 @@ class Gtfs:
         return out
 
     # ------------------------------------------------------------------ lignes d'une station
+    def resolve(self, station_id: str) -> str:
+        """Un ancien identifiant (quai regroupé avec ses voisins, ou quai d'une station) → celui de sa station."""
+        if station_id in self.stations:
+            return station_id
+        if station_id in self.alias:
+            return self.alias[station_id]
+        par = self.stops.get(station_id, (None, 0, 0, ""))[3] if hasattr(self, "stops") else ""
+        return par if par in self.stations else station_id
+
+    def station(self, station_id: str) -> Optional[dict]:
+        return self.stations.get(self.resolve(station_id))
+
     def station_lines(self, station_id: str, mode: Optional[str] = None) -> list[dict]:
+        station_id = self.resolve(station_id)
         st = self.stations.get(station_id)
         if not st:
             return []
@@ -341,7 +417,7 @@ class Gtfs:
         return out
 
     def departures(self, station_id: str, route_id: str, now: datetime, rt: Optional[dict] = None, limit: int = 12) -> list[dict]:
-        st = self.stations.get(station_id)
+        st = self.station(station_id)
         if not st or route_id not in self.routes:
             return []
         rk = self.route_list.index(route_id)
@@ -364,7 +440,7 @@ class Gtfs:
 
     def direction_groups(self, station_id: str, route_id: str) -> list[dict]:
         """Les deux sens d'une ligne à une station : le terminus le plus fréquent, puis les autres (services partiels)."""
-        st = self.stations.get(station_id)
+        st = self.station(station_id)
         if not st or route_id not in self.routes:
             return []
         rk = self.route_list.index(route_id)
@@ -381,7 +457,7 @@ class Gtfs:
 
     def journeys(self, from_id: str, to_id: str, now: datetime, limit: int = 4) -> list[dict]:
         """Trajets directs (sans correspondance) d'une station à l'autre : mêmes courses, dans le bon ordre."""
-        a, b = self.stations.get(from_id), self.stations.get(to_id)
+        a, b = self.station(from_id), self.station(to_id)
         if not a or not b:
             return []
         arr: dict[int, datetime] = {}
@@ -414,7 +490,7 @@ def build_index(g: Gtfs) -> dict:
         if lines:
             stations.append([sid, st["name"], round(st["lat"], 5), round(st["lon"], 5), lines])
     routes = [[r["id"], r["code"], r["name"], r["mode"], r["color"], r["text_color"]] for r in (g.routes[x] for x in g.route_list)]
-    return {"routes": routes, "stations": stations}
+    return {"routes": routes, "stations": stations, "alias": g.alias}
 
 
 class StopIndex:
@@ -422,7 +498,8 @@ class StopIndex:
     d'une station et ses sens — sans rien charger d'autre."""
 
     def __init__(self, data: dict):
-        self.meta = {k: v for k, v in data.items() if k not in ("routes", "stations")}
+        self.meta = {k: v for k, v in data.items() if k not in ("routes", "stations", "alias")}
+        self.alias: dict[str, str] = data.get("alias") or {}
         self.route_list = [r[0] for r in data["routes"]]
         self.routes = {r[0]: {"id": r[0], "code": r[1], "name": r[2], "mode": r[3], "color": r[4], "text_color": r[5]} for r in data["routes"]}
         self.stations: dict[str, dict] = {}
@@ -432,14 +509,20 @@ class StopIndex:
             self.lines[sid] = lines
         self._norm = {k: norm(v["name"]) for k, v in self.stations.items()}
 
+    def resolve(self, station_id: str) -> str:
+        return station_id if station_id in self.stations else self.alias.get(station_id, station_id)
+
+    def station(self, station_id: str) -> Optional[dict]:
+        return self.stations.get(self.resolve(station_id))
+
     def station_lines(self, station_id: str, mode: Optional[str] = None) -> list[dict]:
-        out = [self.routes[self.route_list[x[0]]] for x in self.lines.get(station_id, [])]
+        out = [self.routes[self.route_list[x[0]]] for x in self.lines.get(self.resolve(station_id), [])]
         if mode:
             out = [r for r in out if r["mode"] == mode]
         return sorted(out, key=lambda r: (len(r["code"]), r["code"]))
 
     def direction_groups(self, station_id: str, route_id: str) -> list[dict]:
-        for x in self.lines.get(station_id, []):
+        for x in self.lines.get(self.resolve(station_id), []):
             if self.route_list[x[0]] == route_id:
                 return [{"name": names[0], "names": names, "partial": names[1:]} for names in x[1:] if names]
         return []
