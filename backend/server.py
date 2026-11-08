@@ -664,7 +664,8 @@ class Device(BaseDocument):
     drawing_version: Optional[int] = None
     screen_text: Literal["normal", "grand"] = "normal"   # taille du texte de l'écran
     light_sensor: bool = False                          # fond noir quand la pièce est sombre (capteur de lumière branché)
-    card_style: Literal["discret", "noir"] = "discret"
+    card_style: Literal["discret", "noir", "cadre"] = "discret"
+    home_cards: Literal["discret", "noir", "cadre"] = "cadre"  # 6.0 : écran Maison, chaque case dans son cadre
     sound_file: Optional[dict] = None  # son de réveil envoyé du téléphone : {name, v, seconds}  # en-têtes des cases : discrets (trait fin) ou bandeau noir
     music_band: bool = False                            # « En écoute » : bandeau du morceau lancé sur le téléphone
     music_seconds: Literal[30, 60, 120, 240] = 60       # combien de temps le bandeau reste
@@ -750,7 +751,8 @@ class DeviceUpdate(BaseModel):
     screen_text: Optional[Literal["normal", "grand"]] = None
     light_sensor: Optional[bool] = None
     music_band: Optional[bool] = None
-    card_style: Optional[Literal["discret", "noir"]] = None
+    card_style: Optional[Literal["discret", "noir", "cadre"]] = None
+    home_cards: Optional[Literal["discret", "noir", "cadre"]] = None
     music_seconds: Optional[Literal[30, 60, 120, 240]] = None
 
 
@@ -821,6 +823,25 @@ def haversine_m(lat1, lon1, lat2, lon2) -> float:
 def walk_minutes(distance_m: float, pace: str = "normal") -> int:
     speed_m_per_min = PACE_KMH[pace] * 1000 / 60
     return max(1, math.ceil(distance_m * 1.3 / speed_m_per_min))
+
+
+# 6.0 : au-delà de 2,5 km à vol d'oiseau (une demi-heure de marche), on n'y va pas à pied : pas de « Partir dans … »
+WALK_MAX_M = 2500
+
+
+def walk_from(origin, station, pace: str, manual: int = 0) -> tuple[int, bool]:
+    """Minutes de marche d'un lieu jusqu'à un arrêt, mesurées ici : la distance envoyée par le téléphone peut venir
+    d'une recherche faite ailleurs (une station choisie à l'autre bout de la France comptait 4 min de marche).
+    Renvoie (minutes, à pied ?) ; (0, False) quand l'arrêt est trop loin du lieu pour y aller à pied."""
+    if manual and manual > 0:
+        return manual, True
+    if origin is not None and station is not None and station.lat is not None and origin.lat is not None:
+        d = haversine_m(origin.lat, origin.lon, station.lat, station.lon)
+    else:
+        d = float(getattr(station, "distance_m", 0) or 0)
+    if d > WALK_MAX_M:
+        return 0, False
+    return walk_minutes(d, pace), True
 
 
 def norm(s: str) -> str:
@@ -2457,7 +2478,7 @@ async def update_device(device_id: str, body: DeviceUpdate, request: Request = N
               "screen_corners", "refresh_minutes", "auto_dark", "clean_minutes", "birthdays", "birthday_display",
               "agenda_on_screen", "away_alarms", "firmware_update", "screen_font", "transport_style", "london_light", "gare", "battery_style",
               "battery_percent", "sound", "message_daily", "quote_of_day", "photo_when", "screen_text", "light_sensor",
-              "music_band", "music_seconds", "card_style", "photo_start", "photo_end", "follow_phone_alarm", "home_enabled", "mail_on"):
+              "music_band", "music_seconds", "card_style", "home_cards", "photo_start", "photo_end", "follow_phone_alarm", "home_enabled", "mail_on"):
         if getattr(body, k) is not None:
             setattr(dev, k, getattr(body, k))
     if body.agenda is not None:  # envoyé par le téléphone qui a relié son agenda
@@ -2742,7 +2763,7 @@ def _set_main(p: Profile, body: "LineIn", place: Optional[Place]) -> None:
     p.place_id = body.place_id
     if p.address is None:
         p.address = place.address if place else Address(label=body.station.name, lat=body.station.lat, lon=body.station.lon)
-    p.walk_auto = body.walk_minutes or walk_minutes(body.station.distance_m, p.pace)
+    p.walk_auto = body.walk_minutes or walk_from(place.address if place else p.address, body.station, p.pace)[0]
     p.walk_adjust = 0
     p.main_visible = body.visible
 
@@ -2792,8 +2813,12 @@ async def patch_line(device_id: str, line_id: str, body: LinePatch, request: Req
             p.direction_group = data["direction_group"] or []
         if p.both_directions:
             p.direction, p.direction_group = None, []
-        if data.get("walk_minutes"):
-            p.walk_adjust = data["walk_minutes"] - p.walk_auto
+        if "walk_minutes" in data and data["walk_minutes"] is not None:
+            if data["walk_minutes"]:  # à la main : gardé tel quel (walk_adjust non nul = réglé à la main)
+                p.walk_auto, p.walk_adjust = 0, int(data["walk_minutes"])
+            else:  # « Calculé » : mesuré depuis le lieu de départ
+                place = next((x for x in dev.places if x.id == p.place_id), None)
+                p.walk_auto, p.walk_adjust = walk_from(place.address if place else p.address, p.station, p.pace)[0], 0
         if "place_id" in data:
             p.place_id = data["place_id"]
         if "visible" in data:
@@ -3743,6 +3768,17 @@ async def build_view(dev: Device, profile_key: str, layout: Optional[str] = None
     walk_total = max(1, p.walk_auto + p.walk_adjust) + p.margin
     view["walk"] = {"minutes": max(1, p.walk_auto + p.walk_adjust), "margin": p.margin,
                     "pace": p.pace, "total": walk_total}
+    places_by_id = {pl.id: pl for pl in dev.places}
+
+    def origin_of(pid: Optional[str]):
+        pl = places_by_id.get(pid or "")
+        return pl.address if pl else p.address
+
+    if view["configured"]:
+        # temps de marche du trajet principal : réglé à la main (ajusté), sinon mesuré depuis son lieu
+        mw, main_on_foot = walk_from(origin_of(p.place_id), p.station, p.pace, (p.walk_auto + p.walk_adjust) if p.walk_adjust else 0)
+        walk_total = max(1, mw) + p.margin
+        view["walk"] = {"minutes": max(1, mw), "margin": p.margin, "pace": p.pace, "total": walk_total, "on_foot": main_on_foot}
     if not view["configured"]:
         view["state"] = "not_configured"
         view["layout"] = layout or "week"
@@ -3768,6 +3804,7 @@ async def build_view(dev: Device, profile_key: str, layout: Optional[str] = None
     else:
         widgets = p.widgets if p.widgets is not None else default_widgets(p)
     view["widgets_custom"] = home or p.widgets is not None
+    view["cards"] = dev.home_cards if home else dev.card_style  # séparation des cases (cadres, traits, bandeaux)
     # écran Maison sans case de transport : aucun appel aux horaires (quota PRIM, batterie)
     needs_transit = not home or any(w.type in TRANSIT_WIDGETS for w in widgets)
     has_alert_widget = any(w.type == "alerts" for w in widgets)
@@ -3779,11 +3816,12 @@ async def build_view(dev: Device, profile_key: str, layout: Optional[str] = None
 
     async def extra_entry(x: ExtraStop) -> dict:
         """Arrêt supplémentaire (RER, bus, autre métro), avec son propre temps de marche."""
-        wt = walk_for_stop(x.station.distance_m, PACE_KMH[p.pace], x.walk_minutes) + p.margin
+        xw, on_foot = walk_from(origin_of(x.place_id), x.station, p.pace, x.walk_minutes)
+        wt = xw + p.margin
         xdeps, xdemo = await fetch_stop_departures(x.station, x.line, x.direction, x.both_directions, now, x.direction_group)
-        xs = summarize_departures(xdeps, now, wt, use_walk, 4)
+        xs = summarize_departures(xdeps, now, wt, use_walk and on_foot, 4)
         return {**transit_entry(x.id, x.station, x.line, x.direction, x.both_directions, xs, wt, xdemo), "visible": x.visible,
-                "place_id": x.place_id, "place": place_names.get(x.place_id or "")}
+                "place_id": x.place_id, "place": place_names.get(x.place_id or ""), "too_far": not on_foot}
 
     async def weather_data() -> Optional[dict]:
         # toujours calculée : les cases Météo, l'horloge et « Aujourd'hui » en ont besoin, même sans le pied de page
@@ -3808,7 +3846,8 @@ async def build_view(dev: Device, profile_key: str, layout: Optional[str] = None
         get_alerts(p.station, p.line, "station") if wants_station_alerts else nothing(),
     )
 
-    summ = summarize_departures(deps, now, walk_total, use_walk, 4)
+    main_on_foot = view["walk"].get("on_foot", True)
+    summ = summarize_departures(deps, now, walk_total, use_walk and main_on_foot, 4)
     if not needs_transit:
         pass
     elif summ["state"] == "no_service":
@@ -3823,7 +3862,7 @@ async def build_view(dev: Device, profile_key: str, layout: Optional[str] = None
         view["skipped"] = summ["skipped"]
 
     main_entry = {**transit_entry(MAIN_ID, p.station, p.line, p.direction, p.both_directions, summ, walk_total, demo),
-                  "visible": p.main_visible, "place_id": p.place_id, "place": place_names.get(p.place_id or "")}
+                  "visible": p.main_visible, "place_id": p.place_id, "place": place_names.get(p.place_id or ""), "too_far": not main_on_foot}
     view["transit"] = order_entries([main_entry, *extras], p.stop_order)
     if p.transport_count:  # les N premiers de la liste sont à l'écran
         n = profile_shown_count(p)
@@ -4454,6 +4493,8 @@ async def _display_payload(dev: Device) -> dict:
         return out
 
     home = mode == "home"
+    if home:  # l'écran Maison a sa propre séparation des cases (des cadres, d'origine)
+        common["screen"] = {**common["screen"], "cards": dev.home_cards}
     v = await build_view(dev, key, screen="home" if home else None)
     t = v["toggles"]
     wx = v.get("weather") or {}

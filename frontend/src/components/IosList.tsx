@@ -291,6 +291,9 @@ export function AfterTransition({ children, height }: { children: React.ReactNod
 // Sous-page à la manière d'iPhone : grand titre qui, en défilant, se range au centre de la barre (avec un trait fin) ;
 // tiré vers le bas, il grossit un peu. Le bouton retour nomme la page d'où l'on vient.
 // bleed : le contenu va d'un bord à l'autre (carrousels) ; chaque section remet elle-même ses marges
+// Une page qui défile peut se figer le temps d'un geste (déplacer une case de l'éditeur, tourner un cadran…)
+export const ScrollLock = React.createContext<(locked: boolean) => void>(() => undefined);
+
 export function SubPage({ title, back = "Réglages", children, testID, right, bleed }: { title: string; back?: string; children: React.ReactNode; testID?: string; right?: React.ReactNode; bleed?: boolean }) {
   const params = useLocalSearchParams<{ from?: string }>();
   if (params?.from === "home") back = "Accueil"; // page ouverte depuis l'accueil (tuile, bouton rond, « Aujourd'hui »…)
@@ -304,7 +307,9 @@ export function SubPage({ title, back = "Réglages", children, testID, right, bl
   const small = y.interpolate({ inputRange: [26, 46], outputRange: [0, 1], extrapolate: "clamp" });
   const grow = y.interpolate({ inputRange: [-120, 0], outputRange: [1.1, 1], extrapolate: "clamp" });
   const fade = y.interpolate({ inputRange: [0, 40], outputRange: [1, 0], extrapolate: "clamp" });
+  const [locked, setLocked] = React.useState(false);
   return (
+    <ScrollLock.Provider value={setLocked}>
     <View style={{ flex: 1, backgroundColor: g.page, paddingTop: insets.top }} testID={testID}>
       <View style={s.nav}>
         <Pressable testID="subpage-back" onPress={() => (router.canGoBack() ? router.back() : router.replace("/dashboard"))} style={s.back} hitSlop={10}>
@@ -320,6 +325,8 @@ export function SubPage({ title, back = "Réglages", children, testID, right, bl
         <Animated.View style={[s.navLine, { opacity: small }]} />
       </View>
       <Animated.ScrollView
+        scrollEnabled={!locked}
+        keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ paddingHorizontal: bleed ? 0 : 16, paddingBottom: insets.bottom + 32 }}
         showsVerticalScrollIndicator={false}
         scrollEventThrottle={16}
@@ -329,6 +336,7 @@ export function SubPage({ title, back = "Réglages", children, testID, right, bl
         {children}
       </Animated.ScrollView>
     </View>
+    </ScrollLock.Provider>
   );
 }
 

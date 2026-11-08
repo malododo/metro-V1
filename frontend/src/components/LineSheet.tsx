@@ -14,6 +14,7 @@ import { LineBadge } from "@/src/components/ui";
 import { draft } from "@/src/draft";
 import { t } from "@/src/i18n";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
+import { useMetro } from "@/src/useMetro";
 
 export type ScreenLine = {
   id: string;
@@ -31,7 +32,7 @@ export function screenLines(d?: Device | null): ScreenLine[] {
   const p = d?.profiles?.home;
   if (!p?.station || !p.line) return [];
   const rows: ScreenLine[] = [
-    { id: MAIN_STOP_ID, station: p.station, line: p.line, direction: p.both_directions ? null : p.direction, both: p.both_directions, walk: Math.max(1, (p.walk_auto ?? 0) + (p.walk_adjust ?? 0)), placeId: p.place_id ?? null, visible: p.main_visible !== false },
+    { id: MAIN_STOP_ID, station: p.station, line: p.line, direction: p.both_directions ? null : p.direction, both: p.both_directions, walk: p.walk_adjust ? Math.max(1, (p.walk_auto ?? 0) + p.walk_adjust) : 0, placeId: p.place_id ?? null, visible: p.main_visible !== false },
     ...(p.extras ?? []).map((x: ExtraStop) => ({ id: x.id, station: x.station, line: x.line, direction: x.both_directions ? null : x.direction, both: x.both_directions, walk: x.walk_minutes, placeId: x.place_id ?? null, visible: x.visible !== false })),
   ];
   const rank = new Map((p.stop_order ?? []).map((id, i) => [id, i]));
@@ -45,9 +46,14 @@ export function LineSheet({ line: opened, places, onClose }: { line: ScreenLine 
   const { colors } = useTheme();
   const router = useRouter();
   const { data: dev } = useDevice();
+  const { v } = useMetro();
   // la ligne telle qu'elle est maintenant (et pas telle qu'à l'ouverture) : « Depuis », la marche… changent sous les yeux
   const line = opened ? (screenLines(dev).find((l) => l.id === opened.id) ?? opened) : null;
   if (!line) return <Sheet visible={false} title="" onClose={onClose}>{null}</Sheet>;
+  // la marche mesurée par le serveur, depuis le lieu de départ de la ligne (« Trop loin à pied » au-delà de 2,5 km)
+  const entry = (v?.transit ?? []).find((e) => e.id === line.id);
+  const margin = dev?.profiles?.home?.margin ?? 0;
+  const measured = entry?.too_far ? t("Trop loin à pied") : entry?.walk_total != null ? `${Math.max(1, entry.walk_total - margin)} min · ${t("calculé")}` : t("Calculé");
   const changeDirection = () => {
     // même parcours que pour ajouter une ligne : la ligne garde son identifiant, elle est simplement remplacée
     Object.assign(draft, { profileKey: "home", address: null, station: line.station, line: line.line, direction: line.direction, both_directions: line.both, extra: true, placeId: line.placeId, placeEdit: null, lineId: line.id });
@@ -79,9 +85,9 @@ export function LineSheet({ line: opened, places, onClose }: { line: ScreenLine 
           icon="footprints"
           tint={TINT.green}
           label="Temps de marche"
-          value={line.id === MAIN_STOP_ID ? line.walk : line.walk}
-          valueLabel={line.walk ? `${line.walk} min` : t("Calculé")}
-          options={WALK_OPTIONS.filter((m) => line.id !== MAIN_STOP_ID || m > 0).map((m) => ({ value: m, label: m ? `${m} min` : t("Calculé d’après la distance") }))}
+          value={line.walk}
+          valueLabel={line.walk ? `${line.walk} min` : measured}
+          options={WALK_OPTIONS.map((m) => ({ value: m, label: m ? `${m} min` : t("Calculé d’après la distance"), sub: m ? undefined : measured }))}
           onChange={(v) => patchLine(line.id, { walk_minutes: v })}
         />
         <ToggleRow testID="line-visible" icon="monitor" tint={TINT.indigo} label="Sur l’écran" sub={line.visible ? undefined : "Gardée en réserve"} value={line.visible} onChange={(v) => patchLine(line.id, { visible: v })} />

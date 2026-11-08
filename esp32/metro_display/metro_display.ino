@@ -222,6 +222,7 @@ RTC_DATA_ATTR long     gLastChime = -1;          // heure (depuis 1970) du derni
 RTC_DATA_ATTR long     gLastSoundTest = 0;       // « Écouter sur l'objet » déjà joué
 RTC_DATA_ATTR bool     gBigText = false;         // taille du texte « Grand »
 RTC_DATA_ATTR bool     gCardsBlack = false;      // en-têtes des cases en bandeau noir (Affichage › Cases)
+RTC_DATA_ATTR bool     gCardsFrame = false;      // 6.0 : chaque case dans un cadre arrondi (écran Maison, Affichage › Cases)
 RTC_DATA_ATTR bool     gLightSensor = false;     // capteur de lumière branché : fond noir quand la pièce est sombre
 RTC_DATA_ATTR bool     gRoomDark = false;
 RTC_DATA_ATTR uint8_t  gPicKind = 0;             // image à montrer : 0 aucune, 1 photo de la semaine, 2 dessin du téléphone
@@ -506,6 +507,7 @@ void applyServerState(JsonDocument& d) {
     bool big = strcmp(scr["size"] | "normal", "grand") == 0;
     if (f != gFont || big != gBigText) { gFont = f; gBigText = big; setScreenFont(f, big); }
     gCardsBlack = strcmp(scr["cards"] | "discret", "noir") == 0;
+    gCardsFrame = strcmp(scr["cards"] | "discret", "cadre") == 0;
     gLightSensor = scr["light_sensor"] | false;
   }
   JsonObject pic = d["picture"];  // photo de la semaine ou dessin du téléphone
@@ -634,7 +636,7 @@ String transportSignature(JsonDocument& d) {
   sig += String("|") + gCorner;
   sig += messageActive(time(nullptr)) ? gMsg : "";
   sig += musicActive(time(nullptr)) ? gMusic : "";
-  sig += gCardsBlack ? "|noir" : "";
+  sig += gCardsBlack ? "|noir" : (gCardsFrame ? "|cadre" : "");
   sig += String("|") + gBand + "|" + (gAwayUntil > time(nullptr)) + (gQrUntil > time(nullptr));
   sig += String("|") + roomDark() + gBigText;
   return sig;

@@ -3,7 +3,7 @@
 // L'aperçu de l'appli est donc fidèle au pixel près ; seules les polices diffèrent (Inter au lieu de Helvetica / Logisoso).
 import Lucide from "@react-native-vector-icons/lucide";
 import React from "react";
-import { Text, View } from "react-native";
+import { Animated, Text, View } from "react-native";
 
 import { Alert, MODE_WORD, ResolvedWidget, TransitEntry, TransitMode } from "@/src/api";
 import { inkFonts, useTheme } from "@/src/theme";
@@ -31,9 +31,13 @@ export function setInkTextSize(size?: string | null) {
 }
 // En-têtes des cases en bandeau noir (Affichage › Cases), comme gCardsBlack de l'objet
 let CARDS_BLACK = false;
+// 6.0 : chaque case dans un cadre arrondi (gCardsFrame de l'objet) : l'écran Maison par défaut
+let CARDS_FRAME = false;
 export function setInkCards(style?: string | null) {
   CARDS_BLACK = style === "noir";
+  CARDS_FRAME = style === "cadre";
 }
+const FRAME_X = 14, FRAME_Y = 6, FRAME_R = 14;
 const BIGGER: Partial<Record<FontKey, number>> = { R14: 18, B14: 18, R18: 24, B18: 24 };
 const capOf = (f: FontKey) => (BIG ? (BIGGER[f] ?? CAP[f]) : CAP[f]);
 const fontSize = (f: FontKey) => capOf(f) / 0.727; // taille Inter dont les capitales mesurent CAP px
@@ -414,7 +418,7 @@ function cardHead(c0: Ctx, out: React.ReactNode[], x: number, y: number, w: numb
   }
   out.push(L(c, lx, y + HEAD_B, w - (lx - x) - (rw ? rw + 12 : 0), label.toUpperCase(), "B14"));
   if (rw) out.push(L(c, x + w - rw, y + HEAD_B, rw, right, "R14", true));
-  if (!black && h >= TALL_H) out.push(<View key={key()} style={{ position: "absolute", left: x, top: y + HEAD_RULE, width: w, height: 1, backgroundColor: c.ink }} />);
+  if (!black && h >= TALL_H && !CARDS_FRAME) out.push(<View key={key()} style={{ position: "absolute", left: x, top: y + HEAD_RULE, width: w, height: 1, backgroundColor: c.ink }} />);
   return y + (h >= TALL_H ? HEAD_RULE : HEAD_B + (black ? 6 : 0));
 }
 const cardEmpty = (c: Ctx, x: number, y: number, w: number, h: number, top: number, s: string) =>
@@ -942,10 +946,18 @@ function TextW(c: Ctx, d: any, f: Fmt, x: number, y: number, w: number, h: numbe
   return [T(c, x, top + cap + (lh - cap) / 2, s, font, { w, lines, lh })];
 }
 
+let FRAMES_OFF = false; // éditeur : ses propres cadres suffisent
 function Widget(c: Ctx, wd: ResolvedWidget, footer: boolean, rowTop: (y: number) => number, rowsH: (y: number, h: number) => number): React.ReactNode[] {
   TILE_W = cellW(wd.w);
   try {
-    return WidgetIn(c, wd, footer, rowTop, rowsH);
+    const out = WidgetIn(c, wd, footer, rowTop, rowsH);
+    if (!CARDS_FRAME || FRAMES_OFF) return out;
+    // le cadre de la case (comme drawWidgetIn de l'objet) : 2 px, coins arrondis, 12 px d'air entre deux cadres
+    let y = rowTop(wd.y), h = rowsH(wd.y, wd.h);
+    if (wd.y > 0) { y += VG; h -= VG; }
+    if (wd.y + wd.h < 4) h -= VG;
+    const x = cellX(wd.x), w = cellW(wd.w);
+    return [<View key={key()} style={{ position: "absolute", left: x - FRAME_X, top: y - FRAME_Y, width: w + 2 * FRAME_X, height: h + 2 * FRAME_Y, borderRadius: FRAME_R, borderWidth: 2, borderColor: c.ink }} />, ...out];
   } finally {
     TILE_W = 0;
   }
@@ -1185,8 +1197,46 @@ function Gare(c: Ctx, widgets: ResolvedWidget[], g: GareView | undefined, bands:
   return out;
 }
 
+// ------------------------------------------------------------------ éditeur : chaque case glisse vers sa nouvelle place
+// Place d'une case dans l'éditeur (4 rangées égales, sans bandeau) : la même que celle que l'écran lui donne
+const EDIT_ROW = (SCREEN_H - 2 * PY) / 4;
+export const EDIT_STEP = { col: CW + GAP, row: EDIT_ROW };
+export function editorRect(b: { x: number; y: number; w: number; h: number }) {
+  const gridH = SCREEN_H - 2 * PY;
+  let top = PY + Math.floor(0.25 * b.y * gridH);
+  let height = Math.floor(0.25 * b.h * gridH);
+  if (b.y > 0) { top += VG; height -= VG; }
+  if (b.y + b.h < 4) height -= VG;
+  return { left: cellX(b.x), top, width: cellW(b.w), height };
+}
+// Décalage de départ d'une case qu'on vient de lâcher (là où était le doigt) : elle glisse de là à sa place
+export const SETTLE = new Map<string, { x: number; y: number }>();
+function Slide({ id, left, top, lift, children }: { id: string; left: number; top: number; lift?: Animated.ValueXY | null; children: React.ReactNode }) {
+  const prev = React.useRef({ left, top });
+  const a = React.useRef(new Animated.ValueXY({ x: 0, y: 0 })).current;
+  React.useLayoutEffect(() => {
+    const p = prev.current;
+    const from = SETTLE.get(id);
+    if (from) SETTLE.delete(id);
+    if (p.left !== left || p.top !== top || from) {
+      a.setValue(from ?? { x: p.left - left, y: p.top - top });
+      Animated.spring(a, { toValue: { x: 0, y: 0 }, useNativeDriver: true, speed: 18, bounciness: 4 }).start();
+    }
+    prev.current = { left, top };
+  }, [left, top, id, a]);
+  const tx = React.useMemo(() => (lift ? Animated.add(a.x, lift.x) : a.x), [lift, a]);
+  const ty = React.useMemo(() => (lift ? Animated.add(a.y, lift.y) : a.y), [lift, a]);
+  return (
+    <Animated.View pointerEvents="box-none" style={{ position: "absolute", left: 0, top: 0, width: SCREEN_W, height: SCREEN_H, zIndex: lift ? 5 : 0, elevation: lift ? 8 : 0, transform: [{ translateX: tx }, { translateY: ty }] }}>
+      {children}
+    </Animated.View>
+  );
+}
+
 // ------------------------------------------------------------------ l'écran entier (sans la batterie, dessinée par l'aperçu)
-export function TransportScreen({ widgets, banner, message, overlay, empty, board = "epure", londonLight = false, gare, uniform = false }: {
+export function TransportScreen({ widgets, banner, message, overlay, empty, board = "epure", londonLight = false, gare, uniform = false, lift, cards }: {
+  lift?: { id: string; pan: Animated.ValueXY } | null; // éditeur : la case qu'on fait glisser suit le doigt
+  cards?: string | null; // style des cases de cet écran (« cadre » : l'écran Maison), sinon celui de l'appareil
   widgets: ResolvedWidget[];
   banner?: Alert | null;
   message?: string | null;
@@ -1204,9 +1254,11 @@ export function TransportScreen({ widgets, banner, message, overlay, empty, boar
   if (board === "tableau") return <View style={{ width: SCREEN_W, height: SCREEN_H }}>{Board(c, widgets, bands)}</View>;
   if (board === "londres") return <View style={{ width: SCREEN_W, height: SCREEN_H }}>{London(londonLight ? c : { ink: colors.einkBg, paper: colors.einkInk }, widgets, bands)}</View>;
   if (board === "gare") return <View style={{ width: SCREEN_W, height: SCREEN_H }}>{Gare(c, widgets, gare, bands)}</View>;
+  if (cards) setInkCards(cards);
+  FRAMES_OFF = !!overlay;
   const strip = widgets.some((w) => w.y === 3 && w.h === 1);
   const other = widgets.some((w) => !(w.y === 3 && w.h === 1) && w.y + w.h > 3);
-  const footer = strip && !other && !uniform;
+  const footer = strip && !other && !uniform && !CARDS_FRAME; // en cadres : toutes les rangées pareilles
   // 4.0 : la perturbation ET le message (le message au-dessus, sur son trait ; le bandeau noir dessous)
   const both = !!banner && !!message;
   const reserve = footer ? (both ? 48 : 0) : (banner || message ? BANNER_H : 0) + (both ? 44 : 0);
@@ -1221,6 +1273,33 @@ export function TransportScreen({ widgets, banner, message, overlay, empty, boar
   // pied de page vide (seulement « Info trafic » et tout va bien) : pas de trait seul, le contenu se centre en hauteur
   const footEmpty = footer && widgets.filter((w) => w.y === 3).every((w) => w.type === "alerts" && !(w.data?.items ?? []).length);
   const shift = footEmpty && !banner ? rowsH(3, 1) / 2 : 0;
+  // éditeur : chaque case (son dessin et son cadre) dans un calque qui glisse quand elle change de place ;
+  // les places libres dessous, la case qu'on tient au-dessus de tout
+  if (overlay && uniform) {
+    const nodes: React.ReactNode[] = [];
+    if (empty) {
+      const taken = new Set(widgets.flatMap((wd) => Array.from({ length: wd.w * wd.h }, (_, i) => `${wd.x + (i % wd.w)},${wd.y + Math.floor(i / wd.w)}`)));
+      for (let gy = 0; gy < 4; gy++)
+        for (let gx = 0; gx < COLS; gx++) {
+          if (taken.has(`${gx},${gy}`)) continue;
+          const r = editorRect({ x: gx, y: gy, w: 1, h: 1 });
+          nodes.push(<React.Fragment key={`e-${gx}-${gy}`}>{empty({ x: gx, y: gy, ...r })}</React.Fragment>);
+        }
+    }
+    const order = [...widgets].sort((a, b) => (a.id === lift?.id ? 1 : 0) - (b.id === lift?.id ? 1 : 0));
+    for (const wd of order) {
+      const r = editorRect(wd);
+      const held = wd.id === lift?.id;
+      nodes.push(
+        <Slide key={`g-${wd.id}`} id={wd.id} left={r.left} top={r.top} lift={held ? lift!.pan : null}>
+          {held ? <View style={{ position: "absolute", left: r.left - 12, top: r.top - 9, width: r.width + 24, height: r.height + 18, borderRadius: 14, backgroundColor: c.paper }} /> : null}
+          {Widget(c, wd, false, (y) => PY + Math.floor(0.25 * y * (SCREEN_H - 2 * PY)), (y, h) => Math.floor(0.25 * h * (SCREEN_H - 2 * PY)))}
+          {overlay({ id: wd.id, ...r })}
+        </Slide>,
+      );
+    }
+    return <View style={{ width: SCREEN_W, height: SCREEN_H }}>{nodes}</View>;
+  }
   const nodes: React.ReactNode[] = widgets.flatMap((wd) => Widget(c, wd, footer, (y) => rowTop(y) + shift + (footer && y === 3 ? footShift : 0), rowsH));
   if (banner) nodes.push(AlertBand(c, ruleY, banner, !footer && !both));
   else if ((footer && !footEmpty) || message) nodes.push(Rule(c, ruleY));

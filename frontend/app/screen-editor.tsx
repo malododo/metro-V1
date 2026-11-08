@@ -11,6 +11,7 @@ import { Text, TextInput } from "@/src/components/TText";
 
 import {
   api,
+  CARD_STYLES,
   City,
   DashboardView,
   ExtraStop,
@@ -35,6 +36,7 @@ import {
 } from "@/src/api";
 import { CitySheet } from "@/src/components/CitySheet";
 import { slotOrder } from "@/src/components/EinkGrid";
+import { Box, planLayout } from "@/src/gridLayout";
 import { EinkPreview } from "@/src/components/EinkPreview";
 import { IconSheet } from "@/src/components/IconGrid";
 import { LayoutThumb } from "@/src/components/LayoutThumb";
@@ -164,19 +166,22 @@ export default function ScreenEditor() {
   const ordered = slotOrder(layout ?? []);
   const selW = ordered.find((w) => w.id === sel) ?? null;
   const patch = (id: string, p: Partial<Widget>) => save((layout ?? []).map((w) => (w.id === id ? { ...w, ...p } : w)));
-  // Taille : à la même place si elle tient, sinon à la première place libre
-  const resize = (wd: Widget, w: number, h: number) => {
-    const all = layout ?? [];
-    const spot = fits(all, wd.id, { x: wd.x, y: wd.y, w, h }) ? { x: wd.x, y: wd.y } : freeSpot(all, wd.id, w, h);
-    if (!spot) return setMsg("Pas assez de place : réduisez ou retirez une autre case");
-    const next = all.map((x) => (x.id === wd.id ? { ...x, ...spot, w, h } : x));
-    if (wd.type === "transit") {
-      const nw = next.find((x) => x.id === wd.id)!;
-      nw.settings = { ...nw.settings, count: Math.min(Number(nw.settings.count ?? 3), transitCap(nw)) };
-    }
-    save(next);
+  // Taille : à la même place (les autres cases s'écartent, comme quand on tire la poignée), sinon à la première
+  // place libre ; le coin reste en haut à gauche, sauf contre le bord droit ou le bas
+  const sizePlan = (wd: Widget, w: number, h: number): Box[] | null => {
+    const all = (layout ?? []).map(({ id, x, y, w, h }) => ({ id, x, y, w, h }));
+    const x = Math.min(wd.x, GRID_COLS - w), y = Math.min(wd.y, GRID_ROWS - h);
+    const p = planLayout(all, wd.id, { x, y, w, h });
+    if (p) return p;
+    const f = freeSpot(layout ?? [], wd.id, w, h);
+    return f ? all.map((b) => (b.id === wd.id ? { ...b, ...f, w, h } : b)) : null;
   };
-  const canSize = (wd: Widget, w: number, h: number) => (w === wd.w && h === wd.h) || !!freeSpot(layout ?? [], wd.id, w, h);
+  const resize = (wd: Widget, w: number, h: number) => {
+    const p = sizePlan(wd, w, h);
+    if (!p) return setMsg("Pas assez de place : réduisez ou retirez une autre case");
+    grid.onCommit(p);
+  };
+  const canSize = (wd: Widget, w: number, h: number) => (w === wd.w && h === wd.h) || !!sizePlan(wd, w, h);
   // Ouvre les réglages d'une case (après la fermeture d'une autre feuille : on laisse finir son animation)
   const openCase = (id: string, delay = 0) => {
     setSel(id);
@@ -209,49 +214,30 @@ export default function ScreenEditor() {
   };
   const removeCase = (wd: Widget) => save((layout ?? []).filter((x) => x.id !== wd.id));
   // gestes sur l'aperçu : fonctions stables (l'aperçu est mémorisé), qui lisent toujours la disposition à jour
-  const live = React.useRef({ layout, resize, save, setMsg, removeCase, openCase });
-  live.current = { layout, resize, save, setMsg, removeCase, openCase };
+  const live = React.useRef({ layout, save, setMsg, openCase });
+  live.current = { layout, save, setMsg, openCase };
   const grid = React.useMemo(
     () => ({
       onSelect: (id: string) => setSel(id),
-      onMove: (id: string, x: number, y: number) => {
+      // la case lâchée et celles qui se sont écartées : leur nouvelle place (et taille, si l'une a dû rapetisser)
+      onCommit: (boxes: Box[]) => {
         const all = live.current.layout ?? [];
-        const wd = all.find((w) => w.id === id);
-        if (!wd) return;
-        x = Math.max(0, Math.min(GRID_COLS - wd.w, x));
-        y = Math.max(0, Math.min(GRID_ROWS - wd.h, y));
-        const r = { x, y, w: wd.w, h: wd.h };
-        if (fits(all, id, r)) return live.current.save(all.map((w) => (w.id === id ? { ...w, x, y } : w)));
-        // posée sur une autre case : les deux échangent leur place quand c'est possible (comme sur un téléphone)
-        const hit = all.filter((o) => o.id !== id && o.x < r.x + r.w && r.x < o.x + o.w && o.y < r.y + r.h && r.y < o.y + o.h);
-        if (hit.length === 1) {
-          const o = hit[0];
-          const others = all.filter((q) => q.id !== id && q.id !== o.id);
-          const oNew = { x: wd.x, y: wd.y, w: o.w, h: o.h };
-          const free = (a: typeof r, list: Widget[]) => a.x >= 0 && a.y >= 0 && a.x + a.w <= GRID_COLS && a.y + a.h <= GRID_ROWS && list.every((q) => !(q.x < a.x + a.w && a.x < q.x + q.w && q.y < a.y + a.h && a.y < q.y + q.h));
-          if (free(r, others) && free(oNew, [...others, { ...wd, ...r }])) {
-            return live.current.save(all.map((w) => (w.id === id ? { ...w, x, y } : w.id === o.id ? { ...w, x: oNew.x, y: oNew.y } : w)));
-          }
-        }
-        live.current.setMsg("Pas de place ici : réduisez ou déplacez d’abord l’autre case");
+        const at = new Map(boxes.map((b) => [b.id, b]));
+        const next = all.map((w) => {
+          const b = at.get(w.id);
+          if (!b) return w;
+          const nw = { ...w, x: b.x, y: b.y, w: b.w, h: b.h };
+          if (nw.type === "transit") nw.settings = { ...nw.settings, count: Math.min(Number(nw.settings.count ?? 3), transitCap(nw)) };
+          return nw;
+        });
+        live.current.save(next);
       },
-      onRemove: (id: string) => {
-        const wd = (live.current.layout ?? []).find((w) => w.id === id);
-        if (wd) live.current.removeCase(wd);
-        setSel(null);
-      },
+      onMessage: (m: string) => live.current.setMsg(m),
       onTap: (id: string) => live.current.openCase(id),
       onAdd: (x: number, y: number) => {
         setSel(null);
         setAddAt({ x, y });
         setSheet("add");
-      },
-      onResize: (id: string, w: number, h: number) => {
-        const all = live.current.layout ?? [];
-        const wd = all.find((x) => x.id === id);
-        if (!wd) return;
-        if (fits(all, id, { x: wd.x, y: wd.y, w, h })) live.current.resize(wd, w, h);
-        else live.current.setMsg("Pas assez de place : déplacez d’abord la case qui gêne");
       },
     }),
     [],
@@ -591,6 +577,15 @@ export default function ScreenEditor() {
             value={!!device?.home_enabled}
             onChange={(v) => updateDevice({ home_enabled: v }).catch(() => setMsg("Enregistrement impossible"))}
           />
+          <MenuRow
+            icon="layout-grid"
+            tint={TINT.indigo}
+            testID="home-cards"
+            label="Séparation des cases"
+            value={device?.home_cards ?? "cadre"}
+            options={CARD_STYLES}
+            onChange={(v: "discret" | "noir" | "cadre") => updateDevice({ home_cards: v }).then(() => dash.refetch()).catch(() => setMsg("Enregistrement impossible"))}
+          />
         </Group>
       ) : null}
       {layoutKey === "weekend" ? (
@@ -652,7 +647,9 @@ export default function ScreenEditor() {
               onPress={() => openCase(w.id)}
             />
           ))}
-          <Row testID="add-case" icon="plus" tint={TINT.blue} label="Ajouter une case" chevron={false} onPress={() => (setSel(null), setAddAt(null), setSheet("add"))} />
+          {freeSpot(layout ?? [], null, 1, 1) ? (
+            <Row testID="add-case" icon="plus" tint={TINT.blue} label="Ajouter une case" chevron={false} onPress={() => (setSel(null), setAddAt(null), setSheet("add"))} />
+          ) : null}
         </Group>
       )}
 

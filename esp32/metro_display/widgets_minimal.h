@@ -636,7 +636,7 @@ int cardHead(int x, int y, int w, int h, char g, const String& label, const Stri
   if (black) {
     u8g2.setForegroundColor(INK);
     u8g2.setBackgroundColor(PAPER);
-  } else if (h >= TALL_H) display.fillRect(x, y + HEAD_RULE, w, 1, INK);
+  } else if (h >= TALL_H && !gCardsFrame) display.fillRect(x, y + HEAD_RULE, w, 1, INK);  // dans un cadre : pas de trait
   return y + (h >= TALL_H ? HEAD_RULE : HEAD_B + (black ? 6 : 0));
 }
 
@@ -1254,6 +1254,7 @@ const int VG = 12;  // demi-espace vertical entre deux cases superposées
 int gShiftY = 0;    // décalage vertical de tout le contenu (pied de page vide)
 int gFootShift = 0; // pied de page descendu (message + perturbation au-dessus de l'heure et de la météo)
 
+const int FRAME_X = 14, FRAME_Y = 6, FRAME_R = 14;  // cadre des cases (style « cadres »)
 void drawWidgetIn(JsonObject wd, bool footer);
 void drawWidget(JsonObject wd, bool footer) {
   drawWidgetIn(wd, footer);
@@ -1270,6 +1271,11 @@ void drawWidgetIn(JsonObject wd, bool footer) {
   Fmt f = fmtOf(gy, gw, gh, footer);
   bool right = gx > 0 && gx + gw == COLS && gw <= 2;  // case collée au bord droit : contenu aligné à droite
   gTileW = w;
+  // 6.0 : chaque case dans son cadre arrondi (2 px), 12 px d'air entre deux cadres
+  if (gCardsFrame) {
+    display.drawRoundRect(x - FRAME_X, y - FRAME_Y, w + 2 * FRAME_X, h + 2 * FRAME_Y, FRAME_R, INK);
+    display.drawRoundRect(x - FRAME_X + 1, y - FRAME_Y + 1, w + 2 * FRAME_X - 2, h + 2 * FRAME_Y - 2, FRAME_R - 1, INK);
+  }
 
   if (type == "transit") drawTransitW(d["entries"].as<JsonArray>(), f, x, y, w, h);
   else if (type == "next") drawNextW(d, f, x, y, w, h);
@@ -1376,7 +1382,7 @@ void drawWidgets(JsonDocument& d) {
     if (y == 3 && h == 1) strip = true;
     else if (y + h > 3) other = true;
   }
-  bool footer = strip && !other;
+  bool footer = strip && !other && !gCardsFrame;  // en cadres : toutes les rangées pareilles, pas de pied de page
   bool both = msg && alert;
   int reserve = footer ? (both ? 48 : 0) : (msg || alert ? BANNER_H : 0) + (both ? 44 : 0);
   gridH = H - 2 * PY - reserve;

@@ -2,7 +2,7 @@
 // Chaque choix multiple s'ouvre en petit menu, comme dans les Réglages d'iPhone. (La batterie a sa propre page.)
 import { View } from "react-native";
 
-import { CleanMinutes, RefreshMinutes, ScreenCorners, ScreenFont } from "@/src/api";
+import { CARD_STYLES, CleanMinutes, RefreshMinutes, ScreenCorners, ScreenFont } from "@/src/api";
 import { EinkPreview } from "@/src/components/EinkPreview";
 import { AfterTransition, Group, MenuOption, MenuRow, Row, SubPage, TINT, ToggleRow } from "@/src/components/IosList";
 import { useMetro } from "@/src/useMetro";
@@ -65,13 +65,10 @@ export default function ScreenSettings() {
           testID="screen-cards"
           icon="panel-top"
           tint={TINT.indigo}
-          label="En-têtes"
+          label="Cases"
           value={d?.card_style ?? "discret"}
-          options={[
-            { value: "discret", label: "Discrets", sub: "Le nom de la case, puis un trait fin" },
-            { value: "noir", label: "Bandeau noir", sub: "Le nom en blanc sur un bandeau, plus graphique" },
-          ]}
-          onChange={(v: "discret" | "noir") => m.patchDevice({ card_style: v }, { card_style: v })}
+          options={CARD_STYLES}
+          onChange={(v: "discret" | "noir" | "cadre") => m.patchDevice({ card_style: v }, { card_style: v })}
         />
       </Group>
 

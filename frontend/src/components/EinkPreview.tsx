@@ -9,6 +9,7 @@ import { setInkCards, setInkTextSize } from "@/src/components/EinkCanvas";
 import { clockData, EinkBattery } from "@/src/components/EinkClock";
 import { EinkClockScaled } from "@/src/components/EinkClockCanvas";
 import { bandText, EinkGrid } from "@/src/components/EinkGrid";
+import { Box } from "@/src/gridLayout";
 import { LineBadge } from "@/src/components/ui";
 import { EinkInvert, inkFonts, makeStyles, setInkFont, useTheme } from "@/src/theme";
 
@@ -16,7 +17,7 @@ type Props = {
   view?: DashboardView;
   fallback: { station?: string; line?: Line | null; direction?: string | null };
   unavailableStatus?: string; // when set, renders the "— min" unavailable layout
-  editor?: { selected?: string | null; onSelect?: (id: string) => void; onMove?: (id: string, x: number, y: number) => void; onResize?: (id: string, w: number, h: number) => void; onRemove?: (id: string) => void; onTap?: (id: string) => void; onAdd?: (x: number, y: number) => void }; // page « Sur mesure » : cases à faire glisser
+  editor?: { selected?: string | null; onSelect?: (id: string) => void; onCommit?: (boxes: Box[]) => void; onMessage?: (m: string) => void; onTap?: (id: string) => void; onAdd?: (x: number, y: number) => void }; // page « Sur mesure » : cases à faire glisser
   frameRef?: React.Ref<any>;
   showPicture?: boolean; // accueil : la photo ou le dessin affiché par l'objet
 };
@@ -151,7 +152,7 @@ function EinkPreviewInner({ view, fallback, unavailableStatus, editor, frameRef,
           width={DESIGN_W}
           height={DESIGN_H}
           board={board}
-          edit={editor?.onMove && editor.onResize && editor.onSelect ? { onSelect: editor.onSelect, onMove: editor.onMove, onResize: editor.onResize, onRemove: editor.onRemove, onTap: editor.onTap, onAdd: editor.onAdd, scale: k } : undefined}
+          edit={editor?.onCommit && editor.onSelect ? { onSelect: editor.onSelect, onCommit: editor.onCommit, onMessage: editor.onMessage, onTap: editor.onTap, onAdd: editor.onAdd, scale: k } : undefined}
         />
       ) : (
       <>

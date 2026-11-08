@@ -12,7 +12,7 @@ import { captureRef } from "react-native-view-shot";
 
 import { hm } from "@/src/agenda";
 import { useQuery } from "@tanstack/react-query";
-import { ALERT_COLORS, alertLabels, ALERT_LEVEL_LABEL, api, CLOCK_STYLES, DashboardView, removeDrawing, DEFAULT_CLOCK_OPTIONS, DisplayMode, SCREEN_PRESETS, switchDevice, useMyDevices, weatherIcon } from "@/src/api";
+import { ALERT_COLORS, alertLabels, ALERT_LEVEL_LABEL, api, CLOCK_STYLES, DashboardView, removeDrawing, DEFAULT_CLOCK_OPTIONS, DisplayMode, SCREEN_PRESETS, switchDevice, updateDevice, useMyDevices, weatherIcon } from "@/src/api";
 import { ageAt, daysUntil, nextOccurrence, sortByNext } from "@/src/birthdays";
 import { EinkPreview } from "@/src/components/EinkPreview";
 import { PopMenu, TINT, useGrouped } from "@/src/components/IosList";
@@ -124,7 +124,7 @@ export default function Dashboard() {
   const homeOn = !!device?.home_enabled;
   const homeQ = useQuery({
     queryKey: ["dashboard", device?.device_id, device?.active_profile ?? "home", "home"],
-    enabled: !!device && homeOn,
+    enabled: !!device,
     queryFn: () => api<DashboardView>(`/dashboard/${device!.device_id}?profile=${device!.active_profile ?? "home"}&screen=home`),
     refetchInterval: 120000,
   });
@@ -267,7 +267,15 @@ export default function Dashboard() {
     const want = x.widgets().map((w) => `${w.type}${w.x}${w.y}${w.w}${w.h}`).sort().join("|");
     return want === (profile?.widgets ?? []).map((w) => `${w.type}${w.x}${w.y}${w.w}${w.h}`).sort().join("|");
   }) : undefined;
-  const transportSub = m.custom ? (preset?.label ?? "Sur mesure") : `${m.count} transport${m.count > 1 ? "s" : ""}${profile?.station ? ` · ${profile.station.name}` : ""}`;
+  const transportSub = m.custom ? (preset?.label ?? "Sur mesure") : `${m.count} ${t(m.count > 1 ? "transports" : "transport")}${profile?.station ? `\n${profile.station.name}` : ""}`;
+  // Programme des écrans : ce qui est prévu, en une ligne
+  const sch = device?.screen_schedule;
+  const NAME: Record<string, string> = { transport: "Transport", clock: "Horloge", home: "Maison" };
+  const schSub = sch?.enabled
+    ? [{ screen: sch.screen ?? "transport", start: sch.start, end: sch.end }, ...(sch.slots ?? [])]
+        .map((x) => `${t(NAME[x.screen ?? "transport"])} ${x.start}–${x.end}`)
+        .join(" · ")
+    : t("Changer d’écran tout seul, à vos heures");
   const wx = v?.weather;
   const away = v?.away ?? null;
   const battery = v?.device.paired ? v.battery : undefined;
@@ -353,30 +361,43 @@ export default function Dashboard() {
         <Appear delay={60}>
           <ScreenPager
             mode={m.mode}
-            home={homeOn}
-            onChange={(to) => m.setScreen(to, m.clockStyle)}
+            onChange={(to) => {
+              // Maison pas encore activé : on montre la page et de quoi l'activer, sans rien changer sur l'objet
+              if (to === "home" && !homeOn) return;
+              m.setScreen(to, m.clockStyle);
+            }}
             renderPage={(p) => (
-              <EinkPreview
-                showPicture
-                frameRef={p === m.mode ? previewRef : undefined}
-                view={views[p]}
-                fallback={{ station: profile?.station?.name, line: profile?.line, direction: profile?.both_directions ? null : profile?.direction }}
-                unavailableStatus={rec?.status}
-              />
+              <View>
+                <EinkPreview
+                  showPicture
+                  frameRef={p === m.mode ? previewRef : undefined}
+                  view={views[p]}
+                  fallback={{ station: profile?.station?.name, line: profile?.line, direction: profile?.both_directions ? null : profile?.direction }}
+                  unavailableStatus={rec?.status}
+                />
+                {p === "home" && !homeOn ? (
+                  <View style={s.homeOffer} testID="home-offer">
+                    <View style={[s.homeOfferCard, { backgroundColor: g.card }]}>
+                      <View style={[s.allIcon, { backgroundColor: TINT.green }]}>
+                        <Lucide name="house" size={17} color="#FFFFFF" />
+                      </View>
+                      <View style={{ flex: 1 }}>
+                        <Text style={s.allTitle}>{t("L’écran Maison")}</Text>
+                        <Text style={s.allSub} numberOfLines={2}>{t("Agenda, météo, tâches, mails et messages")}</Text>
+                      </View>
+                      <PressableScale
+                        testID="home-offer-on"
+                        scaleTo={0.94}
+                        onPress={() => updateDevice({ home_enabled: true }).then(() => (m.setScreen("home", m.clockStyle), m.refresh())).catch(() => flash("Impossible pour le moment"))}
+                        style={[s.offerBtn, { backgroundColor: colors.brandPrimary }]}
+                      >
+                        <Text style={[s.offerBtnText, { color: colors.onBrandPrimary }]}>{t("Activer")}</Text>
+                      </PressableScale>
+                    </View>
+                  </View>
+                ) : null}
+              </View>
             )}
-            left={
-              v?.demo ? (
-                <Pressable testID="demo-why" onPress={() => router.push("/reglages/serveur?from=home")} hitSlop={8} style={[s.demoPill, { backgroundColor: TINT.orange + "22" }]}>
-                  <Lucide name="flask-conical" size={14} color={TINT.orange} />
-                  {homeOn ? null : <Text style={[s.demoText, { color: TINT.orange }]}>{t("Démo")}</Text>}
-                </Pressable>
-              ) : null
-            }
-            right={
-              <Pressable testID="share-preview-row" onPress={sharePreview} hitSlop={10} style={s.share}>
-                {shareMsg ? <Text style={s.tipText}>{shareMsg}</Text> : <Lucide name="share" size={18} color={colors.brandPrimary} />}
-              </Pressable>
-            }
           />
         </Appear>
 
@@ -415,7 +436,7 @@ export default function Dashboard() {
               icon="house"
               tint={TINT.green}
               title="Maison"
-              sub={t(homeOn ? "Activé" : "Nouveau")}
+              sub={homeOn ? `${homeQ.data?.widgets?.filter((w) => !w.hidden).length ?? 0} ${t("cases")}` : t("À activer")}
               live={m.mode === "home"}
               onPress={() => router.push("/screen-editor?screen=home")}
             />
@@ -428,13 +449,24 @@ export default function Dashboard() {
               <Text style={s.allTitle}>{t("Gérer mes départs")}</Text>
               <Text style={s.allSub} numberOfLines={1}>
                 {myPlaces.length
-                  ? `${myPlaces.slice(0, 3).map((p) => p.name).join(", ")}${myPlaces.length > 3 ? "…" : ""} · ${1 + (profile?.extras ?? []).length} ${t((profile?.extras ?? []).length ? "lignes" : "ligne")}`
+                  ? `${myPlaces.length > 2 ? `${myPlaces.length} ${t("lieux")}` : myPlaces.map((p) => p.name).join(", ")} · ${1 + (profile?.extras ?? []).length} ${t((profile?.extras ?? []).length ? "lignes" : "ligne")}`
                   : profile?.station?.name ?? t("Vos lieux et vos lignes")}
               </Text>
             </View>
             <Lucide name="chevron-right" size={18} color={colors.muted} />
           </PressableScale>
-          <PressableScale testID="open-screen-settings" onPress={() => router.push("/mon-ecran")} scaleTo={0.98} style={[s.allRow, { backgroundColor: g.card }]}>
+          <PressableScale testID="open-planning" onPress={() => router.push("/reglages/planning?from=home")} scaleTo={0.98} style={[s.allRow, { backgroundColor: g.card, marginTop: 10 }]}>
+            <View style={[s.allIcon, { backgroundColor: TINT.purple }]}>
+              <Lucide name="calendar-clock" size={17} color="#FFFFFF" />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={s.allTitle}>{t("Programme des écrans")}</Text>
+              <Text style={s.allSub} numberOfLines={1}>{schSub}</Text>
+            </View>
+            {sch?.enabled ? <View style={[s.onPill, { backgroundColor: TINT.purple + "22" }]}><Text style={[s.onPillText, { color: TINT.purple }]}>{t("Activé")}</Text></View> : null}
+            <Lucide name="chevron-right" size={18} color={colors.muted} />
+          </PressableScale>
+          <PressableScale testID="open-screen-settings" onPress={() => router.push("/mon-ecran")} scaleTo={0.98} style={[s.allRow, { backgroundColor: g.card, marginTop: 10 }]}>
             <View style={[s.allIcon, { backgroundColor: TINT.gray }]}>
               <Lucide name="sliders-horizontal" size={17} color="#FFFFFF" />
             </View>
@@ -474,7 +506,7 @@ export default function Dashboard() {
               on={pausedLeft != null}
               onPress={() => m.pause(pausedLeft != null ? 0 : 60)}
             />
-            <QuickButton testID="quick-alarm" icon="alarm-clock" label={firstAlarm ? `Réveil ${firstAlarm.time}` : "Réveil"} on={alarmOn} onPress={toggleAlarm} onLongPress={() => router.push("/reglages/reveils?from=home")} />
+            <QuickButton testID="quick-alarm" icon="alarm-clock" label={firstAlarm ? firstAlarm.time : "Réveil"} on={alarmOn} onPress={toggleAlarm} onLongPress={() => router.push("/reglages/reveils?from=home")} />
             <QuickButton testID="quick-dark" icon="moon" label="Fond noir" on={dark} onPress={toggleDark} />
           </View>
           {toast ? <Text style={[s.toast, { color: colors.brandPrimary }]}>{t(toast)}</Text> : null}
@@ -633,11 +665,24 @@ export default function Dashboard() {
           </Text>
           <Lucide name="chevron-down" size={22} color={colors.muted} />
         </Pressable>
+        <View style={s.headRight}>
+        {v?.demo ? (
+          <Pressable testID="demo-why" onPress={() => router.push("/reglages/serveur?from=home")} hitSlop={8} style={[s.demoPill, { backgroundColor: TINT.orange + "22" }]}>
+            <Lucide name="flask-conical" size={14} color={TINT.orange} />
+            <Text style={[s.demoText, { color: TINT.orange }]}>{t("Démo")}</Text>
+          </Pressable>
+        ) : null}
+        {homePage === 0 ? (
+          <PressableScale testID="share-preview-row" onPress={sharePreview} hitSlop={8} style={[s.gear, { backgroundColor: g.card }]}>
+            {shareMsg ? <Text style={s.tipText}>{t(shareMsg)}</Text> : <Lucide name="share" size={19} color={colors.onSurface} />}
+          </PressableScale>
+        ) : null}
         <PressableScale testID="open-settings" onPress={openSettings} hitSlop={10} style={[s.gear, { backgroundColor: g.card }]}>
           <Animated.View style={{ transform: [{ rotate: spin.interpolate({ inputRange: [0, 1], outputRange: ["0deg", "180deg"] }) }] }}>
             <Lucide name="settings" size={21} color={colors.onSurface} />
           </Animated.View>
         </PressableScale>
+        </View>
       </View>
       {wink ? (
         <Text style={[s.wink, { color: colors.brandPrimary }]} testID="day-wink" numberOfLines={2}>
@@ -736,7 +781,7 @@ function ScreenTile({ icon, tint, title, sub, live, onPress, testID }: { icon: s
         {live ? <View style={[s.liveDot, { backgroundColor: tint }]} testID={`${testID}-live`} /> : null}
       </View>
       <Text style={s.tileTitle}>{t(title)}</Text>
-      <Text style={s.tileSub} numberOfLines={1}>
+      <Text style={s.tileSub} numberOfLines={2}>
         {sub}
       </Text>
     </PressableScale>
@@ -928,6 +973,13 @@ const useStyles = makeStyles((c) => ({
   titleBtn: { flexDirection: "row", alignItems: "center", gap: 6, flexShrink: 1 },
   title: { fontFamily: fonts.bold, fontSize: 32, letterSpacing: -0.8, color: c.onSurface, flexShrink: 1 },
   gear: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" },
+  headRight: { flexDirection: "row", alignItems: "center", gap: 10 },
+  homeOffer: { position: "absolute", left: 14, right: 14, bottom: 14 },
+  homeOfferCard: { flexDirection: "row", alignItems: "center", gap: 12, borderRadius: 16, paddingHorizontal: 12, paddingVertical: 10, shadowColor: "#000", shadowOpacity: 0.16, shadowRadius: 14, shadowOffset: { width: 0, height: 4 }, elevation: 6 },
+  offerBtn: { height: 34, paddingHorizontal: 16, borderRadius: 17, alignItems: "center", justifyContent: "center" },
+  offerBtnText: { fontFamily: fonts.semibold, fontSize: 14.5 },
+  onPill: { height: 22, paddingHorizontal: 8, borderRadius: 11, justifyContent: "center" },
+  onPillText: { fontFamily: fonts.semibold, fontSize: 12 },
   content: { paddingHorizontal: 16, gap: 14 },
   card: { flexDirection: "row", alignItems: "center", gap: 12, borderRadius: 16, paddingHorizontal: 16, paddingVertical: 12 },
   cardTitle: { fontFamily: fonts.semibold, fontSize: 17, color: "#FFFFFF" },

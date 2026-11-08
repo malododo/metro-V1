@@ -171,6 +171,7 @@ export type TransitEntry = {
   visible?: boolean;
   place?: string | null; // nom du lieu d'où l'on part
   place_id?: string | null;
+  too_far?: boolean; // 6.0 : arrêt à plus de 2,5 km de son lieu : pas de « Partir dans … »
 };
 export type Toggles = { screen: boolean; time: boolean; weather: boolean; departures: boolean; walking: boolean };
 export type Profile = {
@@ -467,6 +468,7 @@ export type Device = {
   clock_options?: ClockOptions;
   transport_dark?: boolean;
   home_enabled?: boolean;
+  home_cards?: "discret" | "noir" | "cadre"; // séparation des cases de l'écran Maison (cadres par défaut)
   mail_on?: boolean;
   mail?: MailItem[];
   screen_corners?: ScreenCorners;
@@ -515,7 +517,7 @@ export type Device = {
   screen_text?: "normal" | "grand";
   light_sensor?: boolean;
   music_band?: boolean; // « En écoute » : la musique du téléphone sur l'écran
-  card_style?: "discret" | "noir"; // en-têtes des cases
+  card_style?: "discret" | "noir" | "cadre"; // en-têtes des cases
   sound_file?: { name: string; v: number; seconds: number } | null; // son de réveil envoyé du téléphone
   music_seconds?: 30 | 60 | 120 | 240;
   now_playing?: { title: string; artist: string; app: string; at: string } | null;
@@ -562,6 +564,7 @@ export type DashboardView = {
   layout?: "week" | "weekend" | "home";
   weekend_enabled?: boolean;
   home_enabled?: boolean;
+  cards?: "discret" | "noir" | "cadre"; // style des cases de cet écran
   alerts?: Alert[];
   alert_banner?: Alert | null;
   london_light?: boolean; // style Londres sur fond blanc
@@ -792,6 +795,7 @@ export async function updateDevice(body: {
   clock_options?: ClockOptions;
   transport_dark?: boolean;
   home_enabled?: boolean;
+  home_cards?: "discret" | "noir" | "cadre";
   mail_on?: boolean;
   screen_corners?: ScreenCorners;
   refresh_minutes?: RefreshMinutes;
@@ -832,7 +836,7 @@ export async function updateDevice(body: {
   light_sensor?: boolean;
   music_band?: boolean;
   music_seconds?: 30 | 60 | 120 | 240;
-  card_style?: "discret" | "noir";
+  card_style?: "discret" | "noir" | "cadre";
 }) {
   const id = await ensureDeviceId();
   const d = await api<Device>(`/devices/${id}`, { method: "PUT", body: JSON.stringify(body) });
@@ -1292,3 +1296,10 @@ export const postPhoneAlarm = async (body: { at?: number | null; follow?: boolea
   const id = await ensureDeviceId();
   return api<{ ok: boolean; follow: boolean; phone_alarm: Device["phone_alarm"]; alarms: Alarm[] }>(`/devices/${id}/phone_alarm`, { method: "POST", body: JSON.stringify(body) });
 };
+
+// Séparation des cases (écrans Sur mesure ; l'écran Maison a la sienne, dans son éditeur)
+export const CARD_STYLES: { value: "discret" | "noir" | "cadre"; label: string; sub: string }[] = [
+  { value: "cadre", label: "Cadres", sub: "Chaque case dans son cadre arrondi" },
+  { value: "discret", label: "Traits", sub: "Le nom de la case, puis un trait fin" },
+  { value: "noir", label: "Bandeaux noirs", sub: "Le nom en blanc sur un bandeau" },
+];
