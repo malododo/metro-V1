@@ -3,6 +3,26 @@ export type Release = { version: string; date: string; title: string; items: str
 
 export const CHANGELOG: Release[] = [
   {
+    version: "6.0",
+    date: "9 novembre 2026",
+    title: "Tout au bout des doigts",
+    items: [
+      "Déplacer et agrandir les cases, enfin sans accroc : la case suit le doigt, les autres s’écartent (comme les widgets d’un téléphone), un petit cran à chaque place. La page ne défile plus pendant qu’on tient une case.",
+      "Écran Maison : chaque case dans son cadre (ou des traits, ou des bandeaux noirs, au choix), et « Ajouter une case » seulement s’il reste de la place.",
+      "Messages sur l’écran : WhatsApp, SMS, Telegram, Signal… qui vous écrit, et le dernier message (ou seulement « 2 messages »). Lu sur le téléphone, il quitte l’écran. Un modèle « Messages » pour l’écran Maison.",
+      "Mails et messages se relient comme l’agenda : une carte, un bouton, les étapes cochées une à une.",
+      "La case « À faire » reliée à Google Tasks : la liste de votre choix, relue toutes les cinq minutes.",
+      "Programme des écrans : les heures se règlent sur un cadran de 24 heures, d’un doigt ; des plages toutes faites (matin, soirée, nuit).",
+      "Accueil : Transport, Horloge et Maison sur toute la largeur, chacun au-dessus de sa tuile ; les pages glissent sans à-coup ; « Programme des écrans » juste sous vos départs.",
+      "Itinéraire « Serein » : pour chaque trajet, ce que coûte un départ raté et les correspondances trop justes. Et un réveil calculé pour un trajet : vous dites quand arriver, l’objet sonne à la bonne heure, ce jour-là seulement.",
+      "« Où allez-vous ? » au centre de la page Téléphone, avec vos lieux en un toucher.",
+      "Temps de marche mesuré depuis votre lieu : une station lointaine ne compte plus « 4 min à pied ».",
+      "Styles de l’écran dessinés, feuilles qu’on ferme d’un glissement, clavier qui ne cache plus ce qu’on écrit, galeries qui avancent d’une carte à la fois.",
+      "Réglages : une recherche (« réveil », « WhatsApp »…), votre pas dans le compte, une icône sur fond sobre.",
+      "Quatre nouvelles langues : espagnol, portugais, russe et hindi.",
+    ],
+  },
+  {
     version: "5.0",
     date: "8 novembre 2026",
     title: "La maison, et la ville",

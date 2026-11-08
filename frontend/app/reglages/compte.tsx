@@ -13,10 +13,11 @@ import { Wheel, WheelGroup } from "@/src/components/Wheel";
 import * as ImageManipulator from "expo-image-manipulator";
 import * as ImagePicker from "expo-image-picker";
 import { iosAlert } from "@/src/components/Dialog";
-import { Group, Row, SubPage, TINT, useGrouped } from "@/src/components/IosList";
+import { Group, MenuRow, Row, SubPage, TINT, useGrouped } from "@/src/components/IosList";
 import { Sheet } from "@/src/components/Sheet";
 import { PressableScale, PrimaryButton, Segmented } from "@/src/components/ui";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
+import { useMetro } from "@/src/useMetro";
 
 const MONTHS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
 const DAYS = Array.from({ length: 31 }, (_, i) => String(i + 1));
@@ -207,6 +208,7 @@ function VerifyCard({ mailReady }: { mailReady: boolean }) {
 function Profile() {
   const s = useStyles();
   const g = useGrouped();
+  const m = useMetro();
   const { colors } = useTheme();
   const router = useRouter();
   const { data: acc } = useAccount();
@@ -220,7 +222,6 @@ function Profile() {
   const [busy, setBusy] = useState(false);
   const [synced, setSynced] = useState(false);
   const [city, setCity] = useState(acc?.city ?? "");
-  const [bio, setBio] = useState(acc?.bio ?? "");
   const [bdSheet, setBdSheet] = useState(false);
   const [bd, setBd] = useState({ day: 1, month: 1, year: 0 });
   const [photoBusy, setPhotoBusy] = useState(false);
@@ -285,7 +286,7 @@ function Profile() {
           </View>
         </PressableScale>
         <Text style={s.heroTitle}>{acc.name || acc.email}</Text>
-        <Text style={s.heroText}>{acc.bio || acc.email}</Text>
+        <Text style={s.heroText}>{acc.email}</Text>
         {acc.avatar ? (
           <Text style={[s.link, { color: colors.error }]} onPress={() => updateProfile({ avatar: "" }).catch(() => undefined)}>
             Retirer la photo
@@ -328,27 +329,26 @@ function Profile() {
             value={city}
             onChangeText={(t: string) => setCity(t.slice(0, 40))}
             onEndEditing={() => city.trim() !== (acc.city ?? "") && updateProfile({ city: city.trim() }).catch(() => undefined)}
-            placeholder="Ville"
+            placeholder="Ville (météo, réseau)"
             placeholderTextColor={colors.muted}
             style={s.input}
           />
         </View>
-        <View style={s.field}>
-          <View style={[s.tileIcon, { backgroundColor: TINT.green }]}>
-            <Lucide name="quote" size={17} color="#FFFFFF" />
-          </View>
-          <TextInput
-            testID="account-bio"
-            value={bio}
-            onChangeText={(t: string) => setBio(t.slice(0, 80))}
-            onEndEditing={() => bio.trim() !== (acc.bio ?? "") && updateProfile({ bio: bio.trim() }).catch(() => undefined)}
-            placeholder="Un petit mot sur vous"
-            placeholderTextColor={colors.muted}
-            style={s.input}
-          />
-        </View>
+        <MenuRow
+          testID="account-pace"
+          icon="footprints"
+          tint={TINT.green}
+          label="Votre pas"
+          value={m.profile?.pace ?? "normal"}
+          options={[
+            { value: "relaxed", label: "Tranquille", sub: "3,5 km/h : on prend son temps" },
+            { value: "normal", label: "Normal", sub: "4,8 km/h" },
+            { value: "fast", label: "Pressé", sub: "6 km/h : toujours en avance" },
+          ]}
+          onChange={(v: "relaxed" | "normal" | "fast") => m.patchProfile({ pace: v })}
+        />
       </Group>
-      <Text style={s.note}>Votre anniversaire s’ajoute aux écrans de votre compte et à ceux qu’on vous partage : vos proches le verront le jour venu.</Text>
+      <Text style={s.note}>Votre anniversaire s’ajoute aux écrans de votre compte et à ceux qu’on vous partage : vos proches le verront le jour venu. Votre ville règle la météo et le réseau proposés ; votre pas, les temps de marche.</Text>
 
       {!acc.avatar ? (
         <Group title="Couleur">

@@ -311,6 +311,11 @@ export function SubPage({ title, back = "Réglages", children, testID, right, bl
   const [locked, setLocked] = React.useState(false);
   // un champ en bas de page reste atteignable au-dessus du clavier
   const lift = useKeyboardLift(true);
+  // 6.0 : le contenu s'installe en douceur à l'ouverture (léger fondu, il monte de quelques points), après le titre
+  const enter = useRef(new Animated.Value((globalThis as any).__STATIC ? 1 : 0)).current;
+  React.useEffect(() => {
+    Animated.timing(enter, { toValue: 1, duration: 320, delay: 40, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
+  }, [enter]);
   return (
     <ScrollLock.Provider value={setLocked}>
     <View style={{ flex: 1, backgroundColor: g.page, paddingTop: insets.top }} testID={testID} onLayout={lift.onLayout}>
@@ -336,7 +341,9 @@ export function SubPage({ title, back = "Réglages", children, testID, right, bl
         onScroll={Animated.event([{ nativeEvent: { contentOffset: { y } } }], { useNativeDriver: true })}
       >
         <Animated.Text style={[s.title, bleed && { marginHorizontal: 16 }, { opacity: fade, transform: [{ scale: grow }], transformOrigin: "left center" } as any]}>{t(title)}</Animated.Text>
-        {children}
+        <Animated.View style={{ opacity: enter.interpolate({ inputRange: [0, 1], outputRange: [0.001, 1] }), transform: [{ translateY: enter.interpolate({ inputRange: [0, 1], outputRange: [14, 0] }) }] }}>
+          {children}
+        </Animated.View>
       </Animated.ScrollView>
     </View>
     </ScrollLock.Provider>

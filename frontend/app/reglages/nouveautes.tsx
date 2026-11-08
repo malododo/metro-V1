@@ -11,13 +11,13 @@ import { t } from "@/src/i18n";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
 
 const NEWS: { icon: string; tint: string; title: string; text: string; go?: string }[] = [
-  { icon: "house", tint: TINT.green, title: "L’écran Maison", text: "Un troisième écran pour la maison : agenda, tâches, mails, anniversaires… et un transport si vous voulez.", go: "/screen-editor?screen=home" },
-  { icon: "route", tint: TINT.blue, title: "Itinéraire", text: "Partir à, arriver avant, moins de marche, éviter le bus. Le trajet sur l’écran, un rappel pour partir, un réveil avant de descendre.", go: "/itineraire" },
-  { icon: "clock", tint: TINT.orange, title: "Trois nouveaux cadrans", text: "Empilé, Points et Soleil, dans une galerie qu’on fait défiler comme des cadrans de montre.", go: "/reglages/horloge" },
-  { icon: "mail", tint: TINT.blue, title: "Mails sur l’écran", text: "Qui vous a écrit, et l’objet. Lu sur le téléphone, le mail quitte l’écran.", go: "/reglages/mails" },
-  { icon: "calendar-clock", tint: TINT.purple, title: "Programme des écrans", text: "Jusqu’à trois plages : Transports le matin, Maison le soir, l’horloge le reste du temps.", go: "/reglages/planning" },
-  { icon: "map", tint: TINT.teal, title: "Nouvelles villes", text: "Menton, Lyon, Marseille et Milan rejoignent Paris, Nancy, Nice et la Suisse. Tous les arrêts, partout." },
-  { icon: "smartphone", tint: TINT.pink, title: "Un accueil en deux pages", text: "Ce que montre l’écran d’un côté, ce que fait le téléphone de l’autre, d’un glissement." },
+  { icon: "move", tint: TINT.blue, title: "Des cases qui suivent le doigt", text: "Déplacez, agrandissez : les autres cases s’écartent, comme les widgets d’un téléphone.", go: "/screen-editor" },
+  { icon: "message-circle", tint: TINT.green, title: "Messages sur l’écran", text: "WhatsApp, SMS, Telegram… qui vous écrit, et le dernier message. Lu, il s’en va.", go: "/reglages/messages" },
+  { icon: "list-checks", tint: TINT.orange, title: "Google Tasks", text: "La case « À faire » affiche la liste Google de votre choix.", go: "/reglages/taches" },
+  { icon: "leaf", tint: TINT.teal, title: "Itinéraire serein", text: "Ce que coûte un départ raté, les correspondances trop justes, et un réveil calculé pour votre trajet.", go: "/itineraire" },
+  { icon: "calendar-clock", tint: TINT.purple, title: "Un cadran pour les horaires", text: "Le programme des écrans se règle d’un doigt, sur 24 heures.", go: "/reglages/planning" },
+  { icon: "layout-grid", tint: TINT.indigo, title: "L’écran Maison en cadres", text: "Chaque case dans son cadre, pour tout lire d’un coup d’œil.", go: "/screen-editor?screen=home" },
+  { icon: "languages", tint: TINT.pink, title: "Quatre nouvelles langues", text: "Español, Português, Русский et हिन्दी." },
 ];
 
 export default function WhatsNew() {
@@ -27,7 +27,7 @@ export default function WhatsNew() {
   const { colors } = useTheme();
   return (
     <SubPage title="Nouveautés" testID="whats-new">
-      <Text style={s.lead}>{t("Quai d’heure 5.0")}</Text>
+      <Text style={s.lead}>{t("Quai d’heure 6.0")}</Text>
       {NEWS.map((n, i) => (
         <Appear key={n.title} delay={60 + i * 50}>
           <PressableScale disabled={!n.go} onPress={() => n.go && router.push(n.go as any)} scaleTo={0.98} style={[s.card, { backgroundColor: g.card }]}>
