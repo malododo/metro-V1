@@ -1,6 +1,7 @@
 import Lucide from "@react-native-vector-icons/lucide";
 import { useEffect, useState } from "react";
 import { Modal, Pressable, ScrollView, View } from "react-native";
+import { useKeyboardLift } from "@/src/components/Sheet";
 import { Text, TextInput } from "@/src/components/TText";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -92,6 +93,7 @@ export function AlarmSheet({
   const s = useStyles();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
+  const lift = useKeyboardLift(visible);
   const [a, setA] = useState<Alarm>(alarm);
   const [alsoPhone, setAlsoPhone] = useState(false);
   useEffect(() => {
@@ -104,9 +106,10 @@ export function AlarmSheet({
     setA({ ...a, days: a.days.includes(d) ? a.days.filter((x) => x !== d) : [...a.days, d].sort() });
 
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
+      <View style={{ flex: 1 }} onLayout={lift.onLayout}>
       <Pressable style={s.backdrop} onPress={onClose} testID="alarm-backdrop">
-        <Pressable style={[s.sheet, { paddingBottom: insets.bottom + 24 }]} testID="alarm-sheet">
+        <Pressable style={[s.sheet, { paddingBottom: insets.bottom + 24 + lift.kb }]} testID="alarm-sheet">
           <ScrollView contentContainerStyle={{ gap: 16 }} showsVerticalScrollIndicator={false}>
           <View style={s.grabber} />
           <View style={s.titleRow}>
@@ -223,6 +226,7 @@ export function AlarmSheet({
           </ScrollView>
         </Pressable>
       </Pressable>
+      </View>
     </Modal>
   );
 }

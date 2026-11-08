@@ -138,7 +138,7 @@ export default function TransportSettings() {
     <SubPage title="Transport" testID="settings-transport">
       <View style={{ marginTop: 16 }}>
         <AfterTransition height={210}>
-          <EinkPreview view={m.mode === "transport" ? m.v : undefined} fallback={{ station: p?.station?.name, line: p?.line, direction: p?.both_directions ? null : p?.direction }} />
+          <EinkPreview view={m.v ? { ...m.v, display_mode: "transport" } : undefined} fallback={{ station: p?.station?.name, line: p?.line, direction: p?.both_directions ? null : p?.direction }} />
         </AfterTransition>
       </View>
 

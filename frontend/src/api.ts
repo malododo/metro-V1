@@ -5,7 +5,7 @@ import React from "react";
 import { queryClient } from "@/src/query-client";
 export const queryClientRef = () => queryClient;
 import { storage } from "@/src/utils/storage";
-import { setMailEnabled, setMusicEnabled, setTileConfig } from "@/modules/app-icon";
+import { setMailEnabled, setMessagesEnabled, setMusicEnabled, setTileConfig } from "@/modules/app-icon";
 
 export const BACKEND = process.env.EXPO_PUBLIC_BACKEND_URL;
 const BASE = `${BACKEND}/api`;
@@ -203,7 +203,7 @@ export type Profile = {
   direction_group?: string[];
   place_id?: string | null;
 };
-export type WidgetType = "station" | "next" | "leave" | "following" | "clock" | "weather" | "alerts" | "text" | "transit" | "velib" | "agenda" | "birthday" | "countdown" | "month" | "sky" | "quote" | "air" | "holiday" | "todo" | "mail" | "chores";
+export type WidgetType = "station" | "next" | "leave" | "following" | "clock" | "weather" | "alerts" | "text" | "transit" | "velib" | "agenda" | "birthday" | "countdown" | "month" | "sky" | "quote" | "air" | "holiday" | "todo" | "mail" | "chores" | "messages";
 // Widgets de transport qui peuvent suivre un arrêt précis (réglage « stop » : "main" ou l'id d'un arrêt ajouté)
 export const STOP_WIDGETS: WidgetType[] = ["station", "next", "leave", "following"];
 export type Widget = { id: string; type: WidgetType; x: number; y: number; w: number; h: number; settings: Record<string, any> };
@@ -247,6 +247,7 @@ export const WIDGET_META: Record<WidgetType, { label: string; icon: any; desc: s
   holiday: { label: "Fériés et vacances", icon: "party-popper", desc: "Le prochain jour férié, les vacances de votre zone", tint: "#34C759" },
   todo: { label: "À faire", icon: "list-checks", desc: "Une petite liste à cocher depuis l’appli", tint: "#FF3B30" },
   mail: { label: "Mails", icon: "mail", desc: "Les mails non lus : qui écrit, et l’objet", tint: "#0A84FF" },
+  messages: { label: "Messages", icon: "message-circle", desc: "WhatsApp, SMS, Telegram… : qui vous écrit, et quoi", tint: "#34C759" },
   chores: { label: "Maison", icon: "house", desc: "Les tâches du jour : poubelles, plantes, ménage…", tint: "#34C759" },
   text: { label: "Message", icon: "type", desc: "Un mot affiché en permanence", tint: "#AF52DE" },
   station: { label: "Station", icon: "map-pin", desc: "Ligne, station et direction", tint: "#8E8E93" },
@@ -255,7 +256,7 @@ export const WIDGET_META: Record<WidgetType, { label: string; icon: any; desc: s
 };
 // Ce que l'on propose dans une case (les autres types restent affichés s'ils existent déjà)
 // (le message s'écrit depuis Accueil › Messages : plus de case « texte »)
-export const PICKABLE: WidgetType[] = ["transit", "next", "agenda", "birthday", "clock", "weather", "alerts", "velib", "countdown", "month", "sky", "todo", "chores", "mail", "holiday", "air", "quote"];
+export const PICKABLE: WidgetType[] = ["transit", "next", "agenda", "birthday", "clock", "weather", "alerts", "velib", "countdown", "month", "sky", "todo", "chores", "messages", "mail", "holiday", "air", "quote"];
 // Tailles proposées pour une case (largeur × hauteur, grille 4 × 4), de la plus petite à la plus grande
 // 4.0 : toutes les tailles, de 1 × 1 à 4 × 4 (chaque case s'adapte à la place qu'on lui donne)
 const SIZE_NAMES: Record<string, string> = {
@@ -336,6 +337,10 @@ export const HOME_PRESETS: ScreenPreset[] = [
     widgets: () => [Q("agenda", 0, 0, 2, 4), Q("weather", 2, 0, 2, 1, { mode: "day" }), Q("chores", 2, 1, 2, 2, { items: [] }), Q("birthday", 2, 3, 2, 1)] },
   { id: "famille", label: "Famille", icon: "users", tint: "#FF9500",
     widgets: () => [Q("month", 0, 0, 2, 4), Q("agenda", 2, 0, 2, 2), Q("chores", 2, 2, 2, 1, { items: [] }), Q("birthday", 2, 3, 2, 1)] },
+  { id: "messages", label: "Messages", icon: "message-circle", tint: "#34C759",
+    widgets: () => [Q("messages", 0, 0, 2, 4), Q("agenda", 2, 0, 2, 2), Q("weather", 2, 2, 2, 1, { mode: "day" }), Q("chores", 2, 3, 2, 1, { items: [] })] },
+  { id: "salon", label: "Le salon", icon: "sofa", tint: "#5856D6",
+    widgets: () => [Q("clock", 0, 0, 2, 2, { show_date: true }), Q("weather", 2, 0, 2, 2, { mode: "hourly" }), Q("messages", 0, 2, 2, 2), Q("mail", 2, 2, 2, 2)] },
   { id: "bureau", label: "Bureau", icon: "briefcase", tint: "#0A84FF",
     widgets: () => [Q("agenda", 0, 0, 2, 3), Q("mail", 2, 0, 2, 3), Q("clock", 0, 3, 2, 1, { show_date: true }), Q("weather", 2, 3, 2, 1, { mode: "now" })] },
   { id: "matin", label: "Le matin", icon: "sunrise", tint: "#FF2D55",
@@ -471,6 +476,9 @@ export type Device = {
   home_cards?: "discret" | "noir" | "cadre"; // séparation des cases de l'écran Maison (cadres par défaut)
   mail_on?: boolean;
   mail?: MailItem[];
+  messages_on?: boolean; // 6.0 : messages reliés (WhatsApp, SMS…)
+  messages_text?: boolean; // le texte du dernier message sur l'écran
+  messages?: MessageItem[];
   screen_corners?: ScreenCorners;
   refresh_minutes?: RefreshMinutes;
   paused_until?: string | null;
@@ -529,6 +537,8 @@ export type BirthdayDisplay = "wake" | "day" | "never";
 export type Birthday = { id: string; name: string; day: number; month: number; year?: number | null };
 // Un mail non lu reçu sur le téléphone : expéditeur et objet seulement
 export type MailItem = { key: string; sender: string; subject: string; app: string; at: number };
+// Une conversation non lue (WhatsApp, Messages, Telegram…) : qui, le dernier message, combien
+export type MessageItem = { key: string; who: string; sender: string; text: string; app: string; count: number; at: number };
 // Une tâche de la maison : son nom et ses jours (0 = lundi)
 export type Chore = { t: string; days: number[] };
 export type AgendaEvent = { title: string; start: number; end?: number | null; all_day: boolean };
@@ -637,6 +647,7 @@ export async function syncTile() {
   const d = queryClient.getQueryData<Device>(["device"]);
   if (d) setMusicEnabled(!!d.music_band); // « En écoute » : le téléphone relaie la musique seulement si c'est activé
   if (d) setMailEnabled(!!d.mail_on); // « Mails sur l’écran » : pareil pour les mails
+  if (d) setMessagesEnabled(!!d.messages_on, d.messages_text !== false); // 6.0 : et pour les messages
 }
 export async function sendNowPlaying(title: string, artist: string, app: string) {
   const id = await ensureDeviceId();
@@ -797,6 +808,8 @@ export async function updateDevice(body: {
   home_enabled?: boolean;
   home_cards?: "discret" | "noir" | "cadre";
   mail_on?: boolean;
+  messages_on?: boolean;
+  messages_text?: boolean;
   screen_corners?: ScreenCorners;
   refresh_minutes?: RefreshMinutes;
   pause_minutes?: number; // 0 = reprendre

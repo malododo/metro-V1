@@ -442,6 +442,8 @@ export default function ScreenEditor() {
             onChange={(z) => setSetting(w.id, { zone: z })}
           />
         );
+      case "messages":
+        return <Row icon="message-circle" tint={TINT.green} testID="widget-messages-row" label="Messages sur l’écran" sub={device?.messages_on ? "Reliés : qui vous écrit, et le dernier message" : "À relier dans Réglages › Messages"} onPress={() => (setSheet(null), router.push("/reglages/messages"))} />;
       case "mail":
         return <Row icon="mail" tint={TINT.blue} testID="widget-mail-row" label="Mails sur l’écran" sub={device?.mail_on ? "Reliés : l’expéditeur et l’objet des mails non lus" : "À relier dans Réglages › Mails"} onPress={() => (setSheet(null), router.push("/reglages/mails"))} />;
       case "chores": {

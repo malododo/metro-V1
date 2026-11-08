@@ -60,11 +60,12 @@ export default function ScreenSettings() {
       </Group>
 
       <Group title="Sur l’écran">
-        <Row testID="row-message" icon="message-square" tint={TINT.green} label="Messages" value={msg?.text ? msg.text : "Aucun"} onPress={() => go("/reglages/message")} />
+        <Row testID="row-message" icon="message-square" tint={TINT.green} label="Écrire un mot" value={msg?.text ? msg.text : "Aucun"} onPress={() => go("/reglages/message")} />
         <Row testID="row-drawing" icon="pencil" tint={TINT.yellow} label="Dessin" value="Envoyer" onPress={() => go("/reglages/dessin")} />
         <Row testID="row-photo" icon="image" tint={TINT.teal} label="Photo" value={device?.photo_version ? PHOTO_WHEN[device.photo_when ?? "off"] : "Choisir"} onPress={() => go("/reglages/photo")} />
         <Row testID="row-agenda" icon="calendar-days" tint={TINT.pink} label="Agenda" onPress={() => go("/reglages/agenda")} />
         <Row testID="row-birthdays" icon="cake" tint={TINT.purple} label="Anniversaires" value={nextBday ? `${nextBday.name} · ${whenLabel(daysUntil(nextBday)).toLowerCase()}` : "Ajouter"} onPress={() => go("/reglages/anniversaires")} />
+        <Row testID="row-messages" icon="message-circle" tint={TINT.teal} label="Messages reçus" value={device?.messages_on ? "Reliés" : "Non"} onPress={() => go("/reglages/messages")} />
         <Row testID="row-mails" icon="mail" tint={TINT.blue} label="Mails" value={device?.mail_on ? "Reliés" : "Non"} onPress={() => go("/reglages/mails")} />
         <Row testID="row-music" icon="music" tint={TINT.pink} label="Musique" value={device?.music_band ? "Oui" : "Non"} onPress={() => go("/reglages/musique")} />
       </Group>

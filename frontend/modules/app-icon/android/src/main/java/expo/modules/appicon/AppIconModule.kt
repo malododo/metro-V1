@@ -46,6 +46,13 @@ class AppIconModule : Module() {
       true
     }
 
+    // 6.0 : messages (WhatsApp, Messages, Telegram…) ; text : le texte du dernier message part aussi
+    Function("setMessagesEnabled") { on: Boolean, text: Boolean ->
+      val ctx = appContext.reactContext ?: return@Function false
+      ctx.getSharedPreferences("quai_tile", android.content.Context.MODE_PRIVATE).edit().putBoolean("messages", on).putBoolean("messages_text", text).apply()
+      true
+    }
+
     Function("musicAccess") {
       val ctx = appContext.reactContext ?: return@Function false
       val enabled = android.provider.Settings.Secure.getString(ctx.contentResolver, "enabled_notification_listeners") ?: ""

@@ -94,6 +94,14 @@ export function setMailEnabled(on: boolean) {
     if (Native?.setMailEnabled) Native.setMailEnabled(on);
   } catch {}
 }
+// « Messages » (6.0) : WhatsApp, Messages, Telegram, Signal… relayés par Android (même autorisation) ; text : le texte du
+// dernier message part aussi (sinon seulement qui écrit, et combien)
+export const messagesAvailable = () => !!Native && typeof Native.setMessagesEnabled === "function";
+export function setMessagesEnabled(on: boolean, text = true) {
+  try {
+    if (Native?.setMessagesEnabled) Native.setMessagesEnabled(on, text);
+  } catch {}
+}
 export function musicAccess(): boolean {
   try {
     return Native ? Native.musicAccess() : false;

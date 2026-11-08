@@ -2,12 +2,13 @@
 // plages (un écran, des heures, des jours) et l'écran du reste du temps ; une frise montre la journée d'aujourd'hui.
 // Le bouton de l'objet reste libre : un appui change d'écran, le programme reprend au changement suivant.
 import Lucide from "@react-native-vector-icons/lucide";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Pressable, View } from "react-native";
 
 import { DAY_LETTERS, DisplayMode, ScreenSchedule, ScreenSlot } from "@/src/api";
 import { Group, SubPage, TINT, ToggleRow, useGrouped } from "@/src/components/IosList";
-import { QuietHoursSheet } from "@/src/components/QuietHoursSheet";
+import { Sheet } from "@/src/components/Sheet";
+import { durationLabel, MiniDial, TimeRangeDial } from "@/src/components/TimeRangeDial";
 import { Text } from "@/src/components/TText";
 import { PressableScale } from "@/src/components/ui";
 import { t } from "@/src/i18n";
@@ -109,8 +110,11 @@ export default function PlanningSettings() {
               <View key={i} style={[s.slot, { backgroundColor: g.card }]} testID={`slot-card-${i}`}>
                 <View style={s.slotTop}>
                   <PressableScale testID={`slot-hours-${i}`} onPress={() => setEditing(i)} scaleTo={0.97} style={s.slotHours}>
-                    <Text style={s.slotTime}>{`${sl.start} – ${sl.end}`}</Text>
-                    <Lucide name="chevron-down" size={15} color={colors.muted} />
+                    <MiniDial start={sl.start} end={sl.end} tint={mt.tint} track={g.page} />
+                    <View style={{ gap: 1 }}>
+                      <Text style={s.slotTime}>{`${sl.start} – ${sl.end}`}</Text>
+                      <Text style={s.slotDur}>{`${durationLabel(toMin(sl.start), toMin(sl.end))} · ${t("toucher pour changer")}`}</Text>
+                    </View>
                   </PressableScale>
                   {slots.length > 1 ? (
                     <Pressable hitSlop={10} onPress={() => save(slots.filter((_, k) => k !== i))} testID={`slot-remove-${i}`}>
@@ -177,12 +181,10 @@ export default function PlanningSettings() {
         </>
       ) : null}
 
-      <QuietHoursSheet
-        visible={editing != null}
-        title={editing != null ? `${t("Plage")} ${t(meta(slots[editing]?.screen ?? "transport").label)}` : ""}
-        description="Une plage peut passer minuit : elle compte alors pour son jour de début."
-        start={editing != null ? slots[editing]?.start ?? "07:00" : "07:00"}
-        end={editing != null ? slots[editing]?.end ?? "09:00" : "09:00"}
+      <SlotSheet
+        slot={editing != null ? slots[editing] ?? null : null}
+        tint={editing != null ? meta(slots[editing]?.screen ?? "transport").tint : TINT.blue}
+        title={editing != null ? `${t("Plage")} · ${t(meta(slots[editing]?.screen ?? "transport").label)}` : ""}
         onClose={() => setEditing(null)}
         onSave={(a, b) => {
           if (editing != null) setSlot(editing, { start: a, end: b });
@@ -193,7 +195,55 @@ export default function PlanningSettings() {
   );
 }
 
+// Les heures d'une plage : le cadran de 24 heures, et quelques plages toutes faites
+const PRESETS: { label: string; start: string; end: string }[] = [
+  { label: "Matin", start: "06:30", end: "09:00" },
+  { label: "Journée", start: "09:00", end: "18:00" },
+  { label: "Soirée", start: "18:30", end: "23:00" },
+  { label: "Nuit", start: "23:00", end: "07:00" },
+];
+function SlotSheet({ slot, tint, title, onClose, onSave }: { slot: ScreenSlot | null; tint: string; title: string; onClose: () => void; onSave: (a: string, b: string) => void }) {
+  const s = useStyles();
+  const { colors } = useTheme();
+  const [a, setA] = useState(slot?.start ?? "07:00");
+  const [b, setB] = useState(slot?.end ?? "09:00");
+  useEffect(() => {
+    if (slot) {
+      setA(slot.start);
+      setB(slot.end);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [!!slot, slot?.start, slot?.end]);
+  return (
+    <Sheet visible={!!slot} title={title} onClose={onClose} testID="slot-sheet">
+      <Text style={s.dialHint}>{t("Tirez le début ou la fin. Tirez l’arc pour décaler toute la plage.")}</Text>
+      <TimeRangeDial start={a} end={b} tint={tint} onChange={(x, y) => (setA(x), setB(y))} testID="slot-dial" />
+      <View style={s.presets}>
+        {PRESETS.map((p) => {
+          const on = p.start === a && p.end === b;
+          return (
+            <Pressable key={p.label} testID={`slot-preset-${p.label}`} onPress={() => (setA(p.start), setB(p.end))} style={[s.preset, { backgroundColor: on ? tint : colors.surfaceTertiary }]}>
+              <Text style={[s.presetText, { color: on ? "#FFFFFF" : colors.onSurface }]}>{t(p.label)}</Text>
+              <Text style={[s.presetSub, { color: on ? "rgba(255,255,255,0.85)" : colors.muted }]}>{`${p.start.replace(/^0/, "")}–${p.end.replace(/^0/, "")}`}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
+      <PressableScale testID="slot-save" onPress={() => onSave(a, b)} scaleTo={0.97} style={[s.save, { backgroundColor: colors.brandPrimary }]}>
+        <Text style={[s.saveText, { color: colors.onBrandPrimary }]}>{t("Valider")}</Text>
+      </PressableScale>
+    </Sheet>
+  );
+}
+
 const useStyles = makeStyles((c) => ({
+  dialHint: { fontFamily: fonts.regular, fontSize: 14, lineHeight: 19, color: c.muted, textAlign: "center", paddingHorizontal: 12, marginBottom: 6 },
+  presets: { flexDirection: "row", gap: 8, marginTop: 10 },
+  preset: { flex: 1, borderRadius: 14, paddingVertical: 9, alignItems: "center", gap: 1 },
+  presetText: { fontFamily: fonts.semibold, fontSize: 14 },
+  presetSub: { fontFamily: fonts.regular, fontSize: 11.5, fontVariant: ["tabular-nums"] },
+  save: { height: 50, borderRadius: 25, alignItems: "center", justifyContent: "center", marginTop: 14 },
+  saveText: { fontFamily: fonts.semibold, fontSize: 17 },
   lead: { paddingHorizontal: 4, paddingTop: 4, fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: c.muted },
   dayCard: { marginTop: 18, borderRadius: 16, padding: 16, gap: 8 },
   cap: { fontFamily: fonts.semibold, fontSize: 13, color: c.muted, textTransform: "uppercase", letterSpacing: 0.4 },
@@ -209,7 +259,8 @@ const useStyles = makeStyles((c) => ({
   head: { marginTop: 22, marginBottom: 8, paddingHorizontal: 16, fontFamily: fonts.regular, fontSize: 13, color: c.muted, textTransform: "uppercase", letterSpacing: 0.3 },
   slot: { borderRadius: 16, padding: 14, gap: 12, marginBottom: 10 },
   slotTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  slotHours: { flexDirection: "row", alignItems: "center", gap: 6 },
+  slotHours: { flexDirection: "row", alignItems: "center", gap: 12 },
+  slotDur: { fontFamily: fonts.regular, fontSize: 13, color: c.muted },
   slotTime: { fontFamily: fonts.semibold, fontSize: 24, color: c.onSurface, letterSpacing: -0.4, fontVariant: ["tabular-nums"] },
   chips: { flexDirection: "row", gap: 8, flexWrap: "wrap" },
   chip: { flexDirection: "row", alignItems: "center", gap: 6, height: 34, paddingHorizontal: 12, borderRadius: 17 },

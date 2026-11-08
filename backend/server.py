@@ -208,7 +208,7 @@ class Alarm(BaseModel):
 
 
 WIDGET_TYPES = ("station", "next", "leave", "following", "clock", "weather", "alerts", "text", "transit", "velib", "agenda", "birthday",
-                "countdown", "month", "sky", "quote", "air", "holiday", "todo", "mail", "chores")
+                "countdown", "month", "sky", "quote", "air", "holiday", "todo", "mail", "chores", "messages")
 TRANSIT_WIDGETS = ("station", "next", "leave", "following", "transit", "alerts")
 # Grille de l'écran : 4 colonnes × 4 rangées (une case de l'ancienne grille 2 × 4 = 2 colonnes d'aujourd'hui)
 GRID_COLS, GRID_ROWS = 4, 4
@@ -230,7 +230,7 @@ def migrate_widgets(data: Any) -> Any:
 class Widget(BaseModel):
     id: str = Field(min_length=1, max_length=40)
     type: Literal["station", "next", "leave", "following", "clock", "weather", "alerts", "text", "transit", "velib", "agenda", "birthday",
-                  "countdown", "month", "sky", "quote", "air", "holiday", "todo", "mail", "chores"]
+                  "countdown", "month", "sky", "quote", "air", "holiday", "todo", "mail", "chores", "messages"]
     x: int = Field(ge=0, le=GRID_COLS - 1)
     y: int = Field(ge=0, le=GRID_ROWS - 1)
     w: int = Field(ge=1, le=GRID_COLS)
@@ -469,6 +469,18 @@ class ScreenSchedule(BaseModel):
         return normalize_days(v)
 
 
+class MessageItem(BaseModel):
+    """6.0 : une conversation non lue sur le téléphone (WhatsApp, Messages, Telegram, Signal…) : qui, le dernier message
+    (sauf si l'on a choisi de le masquer), combien, quand. Elle quitte l'écran quand la notification disparaît."""
+    key: str = Field(min_length=1, max_length=120)
+    who: str = Field(default="", max_length=60)       # la personne, ou le groupe
+    sender: str = Field(default="", max_length=60)    # dans un groupe : qui a écrit
+    text: str = Field(default="", max_length=120)
+    app: str = Field(default="", max_length=40)
+    count: int = Field(default=1, ge=1, le=999)
+    at: float = 0
+
+
 class MailItem(BaseModel):
     """Un mail reçu sur le téléphone (notification) : seulement l'expéditeur et l'objet, jamais le contenu."""
     key: str = Field(min_length=1, max_length=120)
@@ -617,6 +629,9 @@ class Device(BaseDocument):
     home_enabled: bool = False  # écran Maison : le bouton passe Transports → Horloge → Maison
     mail_on: bool = False       # mails reliés (accès aux notifications du téléphone)
     mail: List[MailItem] = Field(default_factory=list, max_length=30)  # mails non lus (expéditeur, objet), envoyés par le téléphone
+    messages_on: bool = False   # 6.0 : messages reliés (WhatsApp, SMS, Telegram, Signal…)
+    messages_text: bool = True  # le texte du dernier message sur l'écran (sinon : qui, et combien)
+    messages: List[MessageItem] = Field(default_factory=list, max_length=30)
     screen_corners: Literal["none", "soft", "round"] = "soft"  # coins arrondis dessinés sur l'écran
     refresh_minutes: Literal[1, 2, 5] = 1  # mode Transport : fréquence de mise à jour (batterie)
     paused_until: Optional[str] = None  # pause rapide : l'écran reste éteint jusqu'à cette date (réveil non concerné)
@@ -712,6 +727,8 @@ class DeviceUpdate(BaseModel):
     transport_dark: Optional[bool] = None
     home_enabled: Optional[bool] = None
     mail_on: Optional[bool] = None
+    messages_on: Optional[bool] = None
+    messages_text: Optional[bool] = None
     screen_corners: Optional[Literal["none", "soft", "round"]] = None
     refresh_minutes: Optional[Literal[1, 2, 5]] = None
     auto_dark: Optional[Literal["off", "sun"]] = None
@@ -2478,7 +2495,8 @@ async def update_device(device_id: str, body: DeviceUpdate, request: Request = N
               "screen_corners", "refresh_minutes", "auto_dark", "clean_minutes", "birthdays", "birthday_display",
               "agenda_on_screen", "away_alarms", "firmware_update", "screen_font", "transport_style", "london_light", "gare", "battery_style",
               "battery_percent", "sound", "message_daily", "quote_of_day", "photo_when", "screen_text", "light_sensor",
-              "music_band", "music_seconds", "card_style", "home_cards", "photo_start", "photo_end", "follow_phone_alarm", "home_enabled", "mail_on"):
+              "music_band", "music_seconds", "card_style", "home_cards", "photo_start", "photo_end", "follow_phone_alarm", "home_enabled", "mail_on",
+              "messages_on", "messages_text"):
         if getattr(body, k) is not None:
             setattr(dev, k, getattr(body, k))
     if body.agenda is not None:  # envoyé par le téléphone qui a relié son agenda
@@ -2526,6 +2544,8 @@ async def update_device(device_id: str, body: DeviceUpdate, request: Request = N
         set_places(dev, body.places)
     if body.mail_on is False:  # mails déliés : plus rien n'en reste sur le serveur
         dev.mail = []
+    if body.messages_on is False:  # messages déliés : pareil
+        dev.messages = []
     await save_diff(dev, before)
     return device_public(dev)
 
@@ -3669,6 +3689,27 @@ async def _widget_data(w: Widget, p: Profile, view: dict, now: datetime, station
         return {"label": "Mails", "g": "e", "right": hero, "rows": rows, "count": n,
                 "empty": "Aucun mail non lu" if view.get("_mail_on") else "Reliez vos mails dans l'appli",
                 "strip": (f"{hero} · " + ", ".join(r["l"] for r in rows[:3])) if n else "Mails : aucun non lu"}
+    if w.type == "messages":
+        tz = ZoneInfo(p.timezone)
+        items = sorted(view.get("_dev_messages") or [], key=lambda m: -m["at"])
+        n = sum(m.get("count", 1) for m in items)
+        show_text = view.get("_messages_text", True)
+
+        def when(at: float) -> str:
+            d = datetime.fromtimestamp(at, tz)
+            return hhmm(d) if d.date() == now.astimezone(tz).date() else DAYS_SHORT[d.weekday()]
+
+        def line(m: dict) -> str:
+            c = m.get("count", 1)
+            if not show_text or not m.get("text"):
+                return f"{c} message{'s' if c > 1 else ''}" + (f" · {m['app']}" if m.get("app") else "")
+            return (f"{m['sender']} : " if m.get("sender") else "") + m["text"]
+
+        rows = [{"l": (m["who"] or m["app"] or "Message")[:30], "r": when(m["at"]), "s": line(m)[:60]} for m in items[:6]]
+        hero = f"{n} non lu{'s' if n > 1 else ''}" if n else ""
+        return {"label": "Messages", "g": "n", "right": hero, "rows": rows, "count": n,
+                "empty": "Aucun message non lu" if view.get("_messages_on") else "Reliez vos messages dans l'appli",
+                "strip": (f"{hero} · " + ", ".join(r["l"] for r in rows[:3])) if n else "Messages : aucun non lu"}
     if w.type == "chores":
         local = now.astimezone(ZoneInfo(p.timezone))
         wd = local.weekday()
@@ -3890,6 +3931,9 @@ async def build_view(dev: Device, profile_key: str, layout: Optional[str] = None
     view["_dev_birthdays"] = [b.model_dump() for b in dev.birthdays]
     view["_dev_mail"] = [m.model_dump() for m in dev.mail]
     view["_mail_on"] = dev.mail_on
+    view["_dev_messages"] = [m.model_dump() for m in dev.messages]
+    view["_messages_on"] = dev.messages_on
+    view["_messages_text"] = dev.messages_text
     view["widgets"] = []
     for w in widgets:
         view["widgets"].append({**w.model_dump(), "hidden": widget_hidden(w, p.toggles, home or p.widgets is not None),
@@ -3898,6 +3942,8 @@ async def build_view(dev: Device, profile_key: str, layout: Optional[str] = None
     view.pop("_dev_birthdays", None)
     view.pop("_dev_mail", None)
     view.pop("_mail_on", None)
+    for k in ("_dev_messages", "_messages_on", "_messages_text"):
+        view.pop(k, None)
     tz = ZoneInfo(p.timezone)
     shown = tuple(w["type"] for w in view["widgets"] if not w["hidden"])
     view["day_band"] = day_band(dev, now, tz, shown)
@@ -4184,6 +4230,56 @@ async def mail_clear(device_id: str, request: Request = None, x_pin: Optional[st
     return {"ok": True, "unread": 0}
 
 
+class MessageIn(BaseModel):
+    key: str = Field(min_length=1, max_length=120)
+    who: str = Field(default="", max_length=200)
+    sender: str = Field(default="", max_length=200)
+    text: str = Field(default="", max_length=600)
+    app: str = Field(default="", max_length=60)
+    count: int = Field(default=1, ge=1, le=999)
+
+
+MESSAGE_DAYS = 2  # une conversation non lue plus vieille que ça ne s'affiche plus
+
+
+def messages_clean(items: List[MessageItem], now: float) -> List[MessageItem]:
+    return [m for m in items if now - m.at < MESSAGE_DAYS * 86400][-20:]
+
+
+@api_router.post("/devices/{device_id}/messages")
+async def message_add(device_id: str, body: MessageIn, request: Request = None, x_pin: Optional[str] = Header(default=None)):
+    """Un message arrive sur le téléphone (WhatsApp, Messages, Telegram…) : sa conversation remonte en haut de la case.
+    Le texte n'est gardé que si l'on a choisi de l'afficher."""
+    dev = await load_device(device_id, request)
+    check_pin(dev, x_pin)
+    now = time.time()
+    item = MessageItem(key=body.key, who=screen_text(body.who)[:60], sender=screen_text(body.sender)[:60],
+                       text=screen_text(body.text)[:120] if dev.messages_text else "", app=body.app.strip()[:40], count=body.count, at=now)
+    if not item.who and not item.text:
+        return {"ok": False}
+    items = messages_clean([m for m in dev.messages if m.key != body.key], now) + [item]
+    await db.devices.update_one({"_id": ObjectId(dev.id)}, {"$set": {"messages": [m.model_dump() for m in items], "messages_on": True}})
+    return {"ok": True, "unread": sum(m.count for m in items)}
+
+
+@api_router.delete("/devices/{device_id}/messages/{key:path}")
+async def message_read(device_id: str, key: str, request: Request = None, x_pin: Optional[str] = Header(default=None)):
+    """La conversation a été lue (sa notification a disparu) : elle quitte l'écran."""
+    dev = await load_device(device_id, request)
+    check_pin(dev, x_pin)
+    items = messages_clean([m for m in dev.messages if m.key != key], time.time())
+    await db.devices.update_one({"_id": ObjectId(dev.id)}, {"$set": {"messages": [m.model_dump() for m in items]}})
+    return {"ok": True, "unread": sum(m.count for m in items)}
+
+
+@api_router.delete("/devices/{device_id}/messages")
+async def messages_clear(device_id: str, request: Request = None, x_pin: Optional[str] = Header(default=None)):
+    dev = await load_device(device_id, request)
+    check_pin(dev, x_pin)
+    await db.devices.update_one({"_id": ObjectId(dev.id)}, {"$set": {"messages": []}})
+    return {"ok": True, "unread": 0}
+
+
 @api_router.put("/devices/{device_id}/photo")
 async def put_photo(device_id: str, body: PhotoIn, request: Request = None, x_pin: Optional[str] = Header(default=None)):
     import base64
@@ -4424,6 +4520,7 @@ def effective_message(dev: Device, now: datetime, tz) -> Optional[dict]:
 
 
 HOME_FIRMWARE = 18  # premier programme de l'objet qui connaît l'écran Maison, les mails et les nouveaux cadrans
+MESSAGES_FIRMWARE = 21  # 6.0 : la case Messages (et les cadres de l'écran Maison)
 
 
 async def display_payload(dev: Device) -> dict:
@@ -4507,6 +4604,8 @@ async def _display_payload(dev: Device) -> dict:
         else:
             common["gare"] = None
     widgets = [{k: w[k] for k in ("type", "x", "y", "w", "h", "data")} for w in v.get("widgets", []) if not w["hidden"]]
+    if fw < MESSAGES_FIRMWARE:  # programme d'avant la 6.0 : les messages dessinés comme la liste des mails
+        widgets = [{**w, "type": "mail"} if w["type"] == "messages" else w for w in widgets]
     if fw < HOME_FIRMWARE:  # programme d'avant la 5.0 : mails et tâches dessinés comme une liste « À faire »
         widgets = [{**w, "type": "todo"} if w["type"] in ("mail", "chores") else w for w in widgets]
     return {

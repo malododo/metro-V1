@@ -17,6 +17,9 @@ import java.net.URL
 // Android ne donne la lecture en cours qu'aux applis qui ont « l'accès aux notifications » (réglé par l'utilisateur).
 // Pour la musique, rien n'est lu dans les notifications : seulement la session de lecture (titre, artiste).
 //
+// « Messages » (6.0, si l'utilisateur l'active) : WhatsApp, Messages, Telegram, Signal… : qui écrit, le dernier message
+// (ou seulement combien, au choix), et la conversation quitte l'écran quand sa notification disparaît (lue).
+//
 // « Mails sur l'écran » (5.0, si l'utilisateur l'active) : quand une appli de mail (Gmail, Outlook, Samsung Mail,
 // Proton, Yahoo, Thunderbird…) affiche un nouveau mail, son expéditeur et son objet — jamais le texte du mail — partent
 // vers l'objet ; quand la notification disparaît (mail lu ou effacé), il quitte l'écran. Les autres applis sont ignorées.
@@ -64,10 +67,57 @@ class MusicListenerService : NotificationListenerService() {
     "com.zoho.mail", "com.netease.mail", "com.tencent.androidqqmail", "com.microsoft.outlooklite"
   )
 
+  // « Messages » (6.0) : les messageries. Une conversation = une notification (WhatsApp, Messages, Telegram…)
+  private val messageApps = setOf(
+    "com.whatsapp", "com.whatsapp.w4b", "com.google.android.apps.messaging", "com.samsung.android.messaging",
+    "com.android.mms", "com.android.messaging", "com.oneplus.mms", "com.motorola.messaging", "com.miui.mms",
+    "org.telegram.messenger", "org.telegram.messenger.web", "org.thunderdog.challegram", "org.telegram.plus",
+    "org.thoughtcrime.securesms", "com.facebook.orca", "com.facebook.mlite", "com.instagram.android",
+    "com.discord", "com.viber.voip", "com.skype.raider", "com.microsoft.teams", "im.vector.app",
+    "com.snapchat.android", "jp.naver.line.android", "com.kakao.talk", "com.tencent.mm", "ch.threema.app",
+    "com.wire", "chat.olvid.app"
+  )
+
   private fun mailKey(sbn: StatusBarNotification) = "${sbn.packageName}|${sbn.key}".take(118)
+
+  // Une conversation non lue : qui (la personne ou le groupe), qui a écrit dans un groupe, le dernier message, combien
+  private fun postMessage(sbn: StatusBarNotification) {
+    val n = sbn.notification ?: return
+    if (n.flags and Notification.FLAG_GROUP_SUMMARY != 0) return  // « 5 messages de 3 discussions » : déjà comptés
+    if (n.flags and Notification.FLAG_ONGOING_EVENT != 0) return  // appel en cours, « WhatsApp Web est actif »…
+    val cat = n.category
+    if (cat == Notification.CATEGORY_CALL || cat == Notification.CATEGORY_SERVICE || cat == Notification.CATEGORY_PROGRESS || cat == Notification.CATEGORY_MISSED_CALL) return
+    val ex = n.extras ?: return
+    val msgs = ex.getParcelableArray(Notification.EXTRA_MESSAGES)
+    if (msgs == null && cat != Notification.CATEGORY_MESSAGE && cat != null) return
+    val title = (ex.getCharSequence(Notification.EXTRA_TITLE) ?: "").toString().trim()
+    val conv = (ex.getCharSequence(Notification.EXTRA_CONVERSATION_TITLE) ?: "").toString().trim()
+    var text = (ex.getCharSequence(Notification.EXTRA_TEXT) ?: "").toString().trim()
+    var sender = ""
+    var count = 1
+    if (msgs != null && msgs.isNotEmpty()) {
+      count = msgs.size
+      val last = msgs.last() as? android.os.Bundle
+      if (last != null) {
+        text = (last.getCharSequence("text") ?: text).toString().trim()
+        val person = if (android.os.Build.VERSION.SDK_INT >= 28) (last.get("sender_person") as? android.app.Person)?.name else null
+        sender = (person ?: last.getCharSequence("sender") ?: "").toString().trim()
+      }
+    }
+    val who = if (conv.isNotEmpty()) conv else title
+    if (conv.isEmpty()) sender = ""  // conversation à deux : la personne est déjà « who »
+    if (who.isEmpty() && text.isEmpty()) return
+    val showText = prefs().getBoolean("messages_text", true)
+    val body = "{\"key\":\"${esc(mailKey(sbn))}\",\"who\":\"${esc(who)}\",\"sender\":\"${esc(sender)}\",\"text\":\"${esc(if (showText) text.replace('\n', ' ') else "")}\",\"app\":\"${esc(label(sbn.packageName).take(40))}\",\"count\":$count}"
+    request("POST", "messages", body)
+  }
 
   override fun onNotificationPosted(sbn: StatusBarNotification?) {
     try {
+      if (sbn != null && sbn.packageName in messageApps && prefs().getBoolean("messages", false)) {
+        postMessage(sbn)
+        return
+      }
       if (sbn == null || sbn.packageName !in mailApps || !prefs().getBoolean("mail", false)) return
       val n = sbn.notification ?: return
       if (n.flags and Notification.FLAG_GROUP_SUMMARY != 0) return  // le résumé « 3 nouveaux messages » : déjà compté
@@ -83,6 +133,10 @@ class MusicListenerService : NotificationListenerService() {
 
   override fun onNotificationRemoved(sbn: StatusBarNotification?) {
     try {
+      if (sbn != null && sbn.packageName in messageApps && prefs().getBoolean("messages", false)) {
+        request("DELETE", "messages/" + java.net.URLEncoder.encode(mailKey(sbn), "UTF-8").replace("+", "%20"), null)
+        return
+      }
       if (sbn == null || sbn.packageName !in mailApps || !prefs().getBoolean("mail", false)) return
       request("DELETE", "mail/" + java.net.URLEncoder.encode(mailKey(sbn), "UTF-8").replace("+", "%20"), null)
     } catch (e: Exception) {

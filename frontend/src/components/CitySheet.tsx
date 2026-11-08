@@ -1,6 +1,7 @@
 import Lucide from "@react-native-vector-icons/lucide";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, View } from "react-native";
+import { ActivityIndicator, Modal, Pressable, ScrollView, View } from "react-native";
+import { useKeyboardLift } from "@/src/components/Sheet";
 import { Text, TextInput } from "@/src/components/TText";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -23,6 +24,7 @@ export function CitySheet({
   const s = useStyles();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
+  const lift = useKeyboardLift(visible);
   const [q, setQ] = useState("");
   const [results, setResults] = useState<City[] | null>(null);
   const [loading, setLoading] = useState(false);
@@ -53,10 +55,10 @@ export function CitySheet({
   const list = results ?? PRESET_CITIES;
 
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1 }}>
+    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
+      <View style={{ flex: 1 }} onLayout={lift.onLayout}>
       <Pressable style={s.backdrop} onPress={onClose} testID="city-sheet-backdrop">
-        <Pressable style={[s.sheet, { paddingBottom: insets.bottom + 16 }]} testID="city-sheet">
+        <Pressable style={[s.sheet, { paddingBottom: insets.bottom + 16 + lift.kb }]} testID="city-sheet">
           <View style={s.grabber} />
           <Text style={s.title}>{title}</Text>
           <View style={s.search}>
@@ -72,7 +74,7 @@ export function CitySheet({
             />
             {loading ? <ActivityIndicator color={colors.muted} /> : null}
           </View>
-          <ScrollView style={{ maxHeight: 380 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+          <ScrollView style={{ maxHeight: lift.kb ? 220 : 380 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
             <View style={s.card}>
               {allowHome && !results ? (
                 <Pressable testID="city-option-home" onPress={() => onSelect(null)} style={[s.row, s.divider]}>
@@ -103,7 +105,7 @@ export function CitySheet({
           </ScrollView>
         </Pressable>
       </Pressable>
-      </KeyboardAvoidingView>
+      </View>
     </Modal>
   );
 }

@@ -601,6 +601,13 @@ void glyph(char g, int x, int y, uint16_t INK = ::INK, uint16_t PAPER = ::PAPER)
       display.drawLine(x + 2, y + 3, x + 8, y + 8, INK);
       display.drawLine(x + 14, y + 3, x + 8, y + 8, INK);
       break;
+    case 'n':  // bulle de conversation (messages, 6.0)
+      display.fillRoundRect(x, y + 1, 17, 12, 4, INK);
+      display.fillRoundRect(x + 2, y + 3, 13, 8, 2, PAPER);
+      display.fillTriangle(x + 3, y + 12, x + 8, y + 12, x + 3, y + 16, INK);
+      display.drawPixel(x + 5, y + 7, INK); display.drawPixel(x + 8, y + 7, INK); display.drawPixel(x + 11, y + 7, INK);
+      display.drawPixel(x + 6, y + 7, INK); display.drawPixel(x + 9, y + 7, INK); display.drawPixel(x + 12, y + 7, INK);
+      break;
     case 'k':  // maison (tâches de la maison)
       display.fillTriangle(x + 8, y, x - 1, y + 8, x + 17, y + 8, INK);
       display.fillRect(x + 2, y + 8, 12, 8, INK);
@@ -1289,7 +1296,7 @@ void drawWidgetIn(JsonObject wd, bool footer) {
   else if (type == "countdown") drawCountdownW(d, f, x, y, w, h);
   else if (type == "month") drawMonthW(d, f, x, y, w, h);
   else if (type == "sky") drawSkyW(d, f, x, y, w, h);
-  else if (type == "quote" || type == "air" || type == "holiday" || type == "todo" || type == "mail" || type == "chores") drawListW(d, f, x, y, w, h);
+  else if (type == "quote" || type == "air" || type == "holiday" || type == "todo" || type == "mail" || type == "chores" || type == "messages") drawListW(d, f, x, y, w, h);
   else {  // anciens widgets (station, départ, suivants) : une ligne claire
     String s = type == "station" ? String((const char*)(d["station"] | ""))
              : type == "leave" ? leaveText(d["minutes"]) : "Puis " + joinTimes(d["times"], "  ·  ");

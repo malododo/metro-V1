@@ -1,13 +1,49 @@
 // Feuille qui monte du bas (style iOS), un calendrier mensuel compact, et le cercle d'initiales des contacts.
 import Lucide from "@react-native-vector-icons/lucide";
-import React, { useState } from "react";
-import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, View } from "react-native";
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Animated, Keyboard, Modal, PanResponder, Pressable, ScrollView, View } from "react-native";
 import { Text } from "@/src/components/TText";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { MONTHS } from "@/src/birthdays";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
 
+// Hauteur dont une feuille doit monter pour rester au-dessus du clavier (0 quand le système fait déjà la place :
+// la fenêtre rétrécit, on le mesure). À poser sur toute feuille qui contient un champ de texte.
+export function useKeyboardLift(visible: boolean) {
+  const [kb, setKb] = useState(0);
+  const area = useRef({ base: 0, now: 0, open: false });
+  useEffect(() => {
+    if (!visible) return;
+    const show = Keyboard.addListener("keyboardDidShow", (e) => {
+      const h = e.endCoordinates?.height ?? 0;
+      area.current.open = true;
+      setTimeout(() => {
+        const a = area.current;
+        setKb(a.base && a.now < a.base - 40 ? 0 : h);
+      }, 80);
+    });
+    const hide = Keyboard.addListener("keyboardDidHide", () => {
+      area.current.open = false;
+      setKb(0);
+    });
+    return () => {
+      show.remove();
+      hide.remove();
+      setKb(0);
+    };
+  }, [visible]);
+  const onLayout = (e: { nativeEvent: { layout: { height: number } } }) => {
+    const h = e.nativeEvent.layout.height;
+    if (!area.current.open) area.current.base = h;
+    area.current.now = h;
+  };
+  return { kb, onLayout };
+}
+
+// Feuille du bas : on la ferme d'un glissement vers le bas (par sa poignée, ou partout quand son contenu ne défile pas),
+// en touchant le fond, ou avec le bouton retour. Le clavier ne la cache jamais : elle remonte au-dessus de lui (quand le
+// système ne fait pas déjà la place, ce qu'on mesure).
 export function Sheet({
   visible,
   title,
@@ -25,22 +61,48 @@ export function Sheet({
 }) {
   const s = useStyles();
   const insets = useSafeAreaInsets();
+  const drag = useRef(new Animated.Value(0)).current;
+  const live = useRef({ onClose });
+  live.current = { onClose };
+  const { kb, onLayout } = useKeyboardLift(visible);
+  useLayoutEffect(() => {
+    if (visible) drag.setValue(0);
+  }, [visible, drag]);
+  const pan = useMemo(
+    () =>
+      PanResponder.create({
+        onMoveShouldSetPanResponder: (_e, g) => g.dy > 8 && Math.abs(g.dy) > Math.abs(g.dx) * 1.4,
+        onPanResponderMove: (_e, g) => drag.setValue(g.dy > 0 ? g.dy : g.dy / 8),
+        onPanResponderRelease: (_e, g) => {
+          if (g.dy > 110 || g.vy > 0.9) {
+            Keyboard.dismiss();
+            Animated.timing(drag, { toValue: 900, duration: 200, useNativeDriver: true }).start(() => live.current.onClose());
+          } else Animated.spring(drag, { toValue: 0, useNativeDriver: true, speed: 18, bounciness: 5 }).start();
+        },
+        onPanResponderTerminate: () => Animated.spring(drag, { toValue: 0, useNativeDriver: true }).start(),
+      }),
+    [drag],
+  );
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1 }}>
+    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
+      <View style={{ flex: 1 }} onLayout={onLayout}>
         <Pressable style={s.backdrop} onPress={onClose}>
-          <Pressable style={[s.sheet, { paddingBottom: insets.bottom + 16 }]} testID={testID}>
-            <View style={s.grabber} />
-            <View style={s.head}>
-              <Text style={s.title}>{title}</Text>
-              {right}
-            </View>
-            <ScrollView style={{ maxHeight: 560 }} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
-              {children}
-            </ScrollView>
-          </Pressable>
+          <Animated.View style={{ transform: [{ translateY: drag }] }} {...pan.panHandlers}>
+            <Pressable style={[s.sheet, { paddingBottom: insets.bottom + 16 + kb }]} testID={testID}>
+              <View style={s.grabZone}>
+                <View style={s.grabber} />
+              </View>
+              <View style={s.head}>
+                <Text style={s.title}>{title}</Text>
+                {right}
+              </View>
+              <ScrollView style={{ maxHeight: kb ? 300 : 560 }} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+                {children}
+              </ScrollView>
+            </Pressable>
+          </Animated.View>
         </Pressable>
-      </KeyboardAvoidingView>
+      </View>
     </Modal>
   );
 }
@@ -127,6 +189,7 @@ export function Initials({ name, size = 32, tint }: { name: string; size?: numbe
 const useStyles = makeStyles((c) => ({
   backdrop: { flex: 1, backgroundColor: c.backdrop, justifyContent: "flex-end" },
   sheet: { backgroundColor: c.surface, borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingHorizontal: 20, paddingTop: 12, gap: 14 },
+  grabZone: { alignSelf: "stretch", alignItems: "center", paddingBottom: 2, marginTop: -4, paddingTop: 4 },
   grabber: { alignSelf: "center", width: 36, height: 5, borderRadius: 100, backgroundColor: c.border },
   head: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", minHeight: 32 },
   title: { fontFamily: fonts.bold, fontSize: 22, letterSpacing: -0.5, color: c.onSurface },

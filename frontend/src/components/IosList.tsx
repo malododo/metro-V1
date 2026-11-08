@@ -6,6 +6,7 @@ import { Animated, Easing, Modal, Pressable, ScrollView, useWindowDimensions, Vi
 import { Text } from "@/src/components/TText";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { useKeyboardLift } from "@/src/components/Sheet";
 import { Toggle } from "@/src/components/ui";
 import { t } from "@/src/i18n";
 import { fonts, getAccentIcons, makeStyles, useTheme } from "@/src/theme";
@@ -308,9 +309,11 @@ export function SubPage({ title, back = "Réglages", children, testID, right, bl
   const grow = y.interpolate({ inputRange: [-120, 0], outputRange: [1.1, 1], extrapolate: "clamp" });
   const fade = y.interpolate({ inputRange: [0, 40], outputRange: [1, 0], extrapolate: "clamp" });
   const [locked, setLocked] = React.useState(false);
+  // un champ en bas de page reste atteignable au-dessus du clavier
+  const lift = useKeyboardLift(true);
   return (
     <ScrollLock.Provider value={setLocked}>
-    <View style={{ flex: 1, backgroundColor: g.page, paddingTop: insets.top }} testID={testID}>
+    <View style={{ flex: 1, backgroundColor: g.page, paddingTop: insets.top }} testID={testID} onLayout={lift.onLayout}>
       <View style={s.nav}>
         <Pressable testID="subpage-back" onPress={() => (router.canGoBack() ? router.back() : router.replace("/dashboard"))} style={s.back} hitSlop={10}>
           <Lucide name="chevron-left" size={24} color={colors.brandPrimary} />
@@ -327,7 +330,7 @@ export function SubPage({ title, back = "Réglages", children, testID, right, bl
       <Animated.ScrollView
         scrollEnabled={!locked}
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ paddingHorizontal: bleed ? 0 : 16, paddingBottom: insets.bottom + 32 }}
+        contentContainerStyle={{ paddingHorizontal: bleed ? 0 : 16, paddingBottom: insets.bottom + 32 + lift.kb }}
         showsVerticalScrollIndicator={false}
         scrollEventThrottle={16}
         onScroll={Animated.event([{ nativeEvent: { contentOffset: { y } } }], { useNativeDriver: true })}

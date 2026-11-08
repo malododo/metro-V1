@@ -51,6 +51,7 @@ export default function Widgets() {
         horizontal
         showsHorizontalScrollIndicator={false}
         snapToInterval={step}
+        disableIntervalMomentum
         decelerationRate="fast"
         contentContainerStyle={{ paddingHorizontal: 24, gap: 12, paddingTop: 18 }}
         onMomentumScrollEnd={(e: any) => setPage(Math.max(0, Math.min(PHONE_WIDGETS.length - 1, Math.round(e.nativeEvent.contentOffset.x / step))))}

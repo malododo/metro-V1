@@ -69,6 +69,9 @@ const T = ({ s, size, color = INK, weight = "regular", style, lines = 1 }: { s: 
   </Text>
 );
 
+// Taille de police pour qu'un texte en gras tienne sur une largeur (chiffres à chasse fixe : ~0,62 em chacun)
+const fitSize = (s: string, width: number, max: number) => Math.max(12, Math.min(max, Math.floor(width / (s.length * 0.62))));
+
 const card = (w: number, h: number, dark = false) => ({
   width: w,
   height: h,
@@ -162,7 +165,8 @@ export function PartirPreview({ d, w, h }: { d: WidgetData; w: number; h: number
   return (
     <View style={[card(w, h), { justifyContent: "space-between" }]}>
       <T s="Partez à" size={13} color={MUTED} weight="semibold" />
-      <T s={d.leaveAt ?? d.times[0] ?? "—"} size={42} weight="bold" style={{ lineHeight: 46 }} />
+      {/* l'heure tient toujours en entier : la police suit la largeur du widget */}
+      <T s={d.leaveAt ?? d.times[0] ?? "—"} size={fitSize(d.leaveAt ?? d.times[0] ?? "—", w - 28, 42)} weight="bold" />
       <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
         {d.line ? <Badge line={d.line} size={12} /> : null}
         <T s={`${d.times[0] ? `départ ${d.times[0]}` : ""}${d.walk ? ` · ${d.walk} min` : ""}`} size={12} color={MUTED} style={{ flex: 1 }} />
@@ -197,7 +201,7 @@ export function ReveilPreview({ d, w, h }: { d: WidgetData; w: number; h: number
         <Lucide name="alarm-clock" size={19} color="#FFFFFF" />
       </View>
       <View style={{ flex: 1 }}>
-        <T s={a ? a.time : "Aucun réveil"} size={a ? 24 : 15} weight="bold" style={a ? { lineHeight: 28 } : undefined} />
+        <T s={a ? a.time : "Aucun réveil"} size={a ? fitSize(a.time, w - 28 - 44, 24) : 15} weight="bold" />
         <T s={a ? `${a.when}${a.label ? ` · ${a.label}` : ""}` : "Réglez-le dans l’appli"} size={12} color={MUTED} />
       </View>
     </View>
@@ -209,7 +213,7 @@ export function CountdownPreview({ d, w, h }: { d: WidgetData; w: number; h: num
   return (
     <View style={[card(w, h, true), { justifyContent: "center", gap: 2 }]}>
       <T s={`${d.line?.code ?? ""} · ${d.station ?? ""}`} size={13} color="rgba(255,255,255,0.7)" />
-      <T s="4:32" size={38} color="#FFFFFF" weight="bold" style={{ lineHeight: 44 }} />
+      <T s="4:32" size={fitSize("4:32", w - 28, 38)} color="#FFFFFF" weight="bold" />
       <T s={d.times[1] ? `puis ${d.times[1]}` : " "} size={13} color="rgba(255,255,255,0.7)" />
     </View>
   );

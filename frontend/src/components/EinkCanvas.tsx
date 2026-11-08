@@ -378,7 +378,7 @@ const HEAD_B = 18;
 const HEAD_RULE = 28;
 const TALL_H = 150;
 const rowStep = () => (BIG ? 38 : 30);
-const GLYPH: Record<string, any> = { c: "calendar", b: "cake", s: "sun", h: "clock", a: "triangle-alert", v: "bike", g: "hourglass", m: "moon", q: "quote", w: "wind", t: "square-check", e: "mail", k: "house" };
+const GLYPH: Record<string, any> = { c: "calendar", b: "cake", s: "sun", h: "clock", a: "triangle-alert", v: "bike", g: "hourglass", m: "moon", q: "quote", w: "wind", t: "square-check", e: "mail", k: "house", n: "message-circle" };
 // texte sur une ligne (comme line() de l'objet) : une taille en dessous s'il ne tient pas, sinon coupé à la fin
 // d'un mot, sans points de suspension ; right : aligné à droite dans [x, x + w]
 const SMALLER: Partial<Record<FontKey, FontKey>> = { B24: "B18", B18: "B14", R24: "R18", R18: "R14" };
@@ -992,6 +992,7 @@ function WidgetIn(c: Ctx, wd: ResolvedWidget, footer: boolean, rowTop: (y: numbe
     case "holiday":
     case "todo":
     case "mail":
+    case "messages":
     case "chores": return ListW(c, d, f, x, y, w, h);
     case "station":
       return [Badge(c, x, y + 20, f === "strip" ? 14 : 20, d.line?.code ?? "?", mode(d)), T(c, x + 52, y + 29, d.station ?? "", "B24", { w: w - 52 }), ...(f !== "strip" ? [dir(c, x, y + 70, w, d, "R18")] : [])];

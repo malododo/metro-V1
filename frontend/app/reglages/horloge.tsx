@@ -80,6 +80,7 @@ export default function ClockSettings() {
           horizontal
           showsHorizontalScrollIndicator={false}
           snapToInterval={step}
+          disableIntervalMomentum
           decelerationRate="fast"
           contentContainerStyle={{ paddingHorizontal: side, gap: GAP, paddingVertical: 6 }}
           onMomentumScrollEnd={(e: any) => {
