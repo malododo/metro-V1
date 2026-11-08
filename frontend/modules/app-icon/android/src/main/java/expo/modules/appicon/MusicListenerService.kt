@@ -1,5 +1,6 @@
 package expo.modules.appicon
 
+import android.app.Notification
 import android.content.ComponentName
 import android.content.Context
 import android.media.MediaMetadata
@@ -14,7 +15,11 @@ import java.net.URL
 // « En écoute » : quand un nouveau morceau démarre dans une appli de musique du téléphone (Spotify, Deezer,
 // Apple Music, YouTube Music…), son titre et son artiste partent vers l'objet, qui l'affiche un instant.
 // Android ne donne la lecture en cours qu'aux applis qui ont « l'accès aux notifications » (réglé par l'utilisateur).
-// Rien n'est lu dans les notifications elles-mêmes : seulement la session de lecture (titre, artiste).
+// Pour la musique, rien n'est lu dans les notifications : seulement la session de lecture (titre, artiste).
+//
+// « Mails sur l'écran » (5.0, si l'utilisateur l'active) : quand une appli de mail (Gmail, Outlook, Samsung Mail,
+// Proton, Yahoo, Thunderbird…) affiche un nouveau mail, son expéditeur et son objet — jamais le texte du mail — partent
+// vers l'objet ; quand la notification disparaît (mail lu ou effacé), il quitte l'écran. Les autres applis sont ignorées.
 class MusicListenerService : NotificationListenerService() {
   private var manager: MediaSessionManager? = null
   private val watched = mutableMapOf<String, Pair<MediaController, MediaController.Callback>>()
@@ -50,9 +55,68 @@ class MusicListenerService : NotificationListenerService() {
     super.onListenerDisconnected()
   }
 
-  override fun onNotificationPosted(sbn: StatusBarNotification?) {}
+  private val mailApps = setOf(
+    "com.google.android.gm", "com.microsoft.office.outlook", "com.samsung.android.email.provider", "com.android.email",
+    "ch.protonmail.android", "me.proton.android.mail", "com.yahoo.mobile.client.android.mail", "com.fsck.k9",
+    "net.thunderbird.android", "net.thunderbird.android.beta", "com.easilydo.mail", "com.readdle.spark", "com.edison.mail",
+    "fr.laposte.lapostemobile", "com.orange.mail.fr", "com.sfr.android.sfrmail", "com.free.android.mail", "com.gmx.mobile.android.mail",
+    "de.web.mobile.android.mail", "com.mail.mobile.android.mail", "ru.mail.mailapp", "com.tutanota", "de.tutao.tutanota",
+    "com.zoho.mail", "com.netease.mail", "com.tencent.androidqqmail", "com.microsoft.outlooklite"
+  )
 
-  override fun onNotificationRemoved(sbn: StatusBarNotification?) {}
+  private fun mailKey(sbn: StatusBarNotification) = "${sbn.packageName}|${sbn.key}".take(118)
+
+  override fun onNotificationPosted(sbn: StatusBarNotification?) {
+    try {
+      if (sbn == null || sbn.packageName !in mailApps || !prefs().getBoolean("mail", false)) return
+      val n = sbn.notification ?: return
+      if (n.flags and Notification.FLAG_GROUP_SUMMARY != 0) return  // le résumé « 3 nouveaux messages » : déjà compté
+      val ex = n.extras ?: return
+      val sender = (ex.getCharSequence(Notification.EXTRA_TITLE) ?: "").toString().trim()
+      var subject = (ex.getCharSequence(Notification.EXTRA_TEXT) ?: "").toString().trim()
+      if (subject.contains('\n')) subject = subject.substringBefore('\n')  // seulement l'objet, pas le début du mail
+      if (sender.isEmpty() && subject.isEmpty()) return
+      postMail(mailKey(sbn), sender, subject, label(sbn.packageName))
+    } catch (e: Exception) {
+    }
+  }
+
+  override fun onNotificationRemoved(sbn: StatusBarNotification?) {
+    try {
+      if (sbn == null || sbn.packageName !in mailApps || !prefs().getBoolean("mail", false)) return
+      request("DELETE", "mail/" + java.net.URLEncoder.encode(mailKey(sbn), "UTF-8").replace("+", "%20"), null)
+    } catch (e: Exception) {
+    }
+  }
+
+  private fun postMail(key: String, sender: String, subject: String, app: String) {
+    val body = "{\"key\":\"${esc(key)}\",\"sender\":\"${esc(sender)}\",\"subject\":\"${esc(subject)}\",\"app\":\"${esc(app.take(40))}\"}"
+    request("POST", "mail", body)
+  }
+
+  private fun request(method: String, path: String, body: String?) {
+    val p = prefs()
+    val api = p.getString("api", null) ?: return
+    val id = p.getString("device", null) ?: return
+    val pin = p.getString("pin", null)
+    Thread {
+      try {
+        val conn = URL("$api/devices/$id/$path").openConnection() as HttpURLConnection
+        conn.requestMethod = method
+        conn.connectTimeout = 10_000
+        conn.readTimeout = 30_000
+        if (!pin.isNullOrEmpty()) conn.setRequestProperty("X-Pin", pin)
+        if (body != null) {
+          conn.doOutput = true
+          conn.setRequestProperty("Content-Type", "application/json; charset=utf-8")
+          conn.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
+        }
+        conn.responseCode
+        conn.disconnect()
+      } catch (e: Exception) {
+      }
+    }.start()
+  }
 
   private fun watch(list: List<MediaController>?) {
     val now = list ?: emptyList()

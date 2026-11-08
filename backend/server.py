@@ -4127,7 +4127,7 @@ async def mail_add(device_id: str, body: MailIn, request: Request = None, x_pin:
     return {"ok": True, "unread": len(items)}
 
 
-@api_router.delete("/devices/{device_id}/mail/{key}")
+@api_router.delete("/devices/{device_id}/mail/{key:path}")
 async def mail_read(device_id: str, key: str, request: Request = None, x_pin: Optional[str] = Header(default=None)):
     """Le mail a été lu ou sa notification effacée : il quitte l'écran."""
     dev = await load_device(device_id, request)

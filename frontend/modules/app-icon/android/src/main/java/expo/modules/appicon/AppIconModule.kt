@@ -39,6 +39,13 @@ class AppIconModule : Module() {
       true
     }
 
+    // « Mails sur l'écran » : expéditeur et objet des nouveaux mails (même accès aux notifications)
+    Function("setMailEnabled") { on: Boolean ->
+      val ctx = appContext.reactContext ?: return@Function false
+      ctx.getSharedPreferences("quai_tile", android.content.Context.MODE_PRIVATE).edit().putBoolean("mail", on).apply()
+      true
+    }
+
     Function("musicAccess") {
       val ctx = appContext.reactContext ?: return@Function false
       val enabled = android.provider.Settings.Secure.getString(ctx.contentResolver, "enabled_notification_listeners") ?: ""

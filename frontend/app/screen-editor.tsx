@@ -1,10 +1,10 @@
-// Réglages › Transport › Sur mesure : l'écran comme l'écran d'accueil d'un téléphone. On touche une place libre
+// Réglages › Transport › Sur mesure (et l'écran Maison, avec ?screen=home) : l'écran comme l'écran d'accueil d'un téléphone. On touche une place libre
 // (« + ») pour y poser une case, on touche une case pour la régler (ce qu'elle montre, sa taille, ses options),
 // on la fait glisser pour la déplacer. Ou un modèle complet en un geste. Chaque case s'adapte à sa taille.
 import Lucide from "@react-native-vector-icons/lucide";
 import { useQuery } from "@tanstack/react-query";
 import * as Linking from "expo-linking";
-import { useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import React, { useEffect, useMemo, useState } from "react";
 import { Pressable, ScrollView, Share, useWindowDimensions, View } from "react-native";
 import { Text, TextInput } from "@/src/components/TText";
@@ -16,6 +16,7 @@ import {
   ExtraStop,
   GRID_COLS,
   GRID_ROWS,
+  HOME_PRESETS,
   MAIN_STOP_ID,
   MODE_LABEL,
   PICKABLE,
@@ -45,7 +46,8 @@ import { locale, t } from "@/src/i18n";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
 
 const defaults = (t: WidgetType): Record<string, any> =>
-  t === "weather" ? { mode: "now" } : t === "next" ? { stop: MAIN_STOP_ID } : t === "text" ? { text: "Bonne journée !" } : {};
+  t === "weather" ? { mode: "now" } : t === "next" ? { stop: MAIN_STOP_ID } : t === "text" ? { text: "Bonne journée !" } : t === "chores" || t === "todo" ? { items: [] } : {};
+const DAY_LETTERS = ["L", "M", "M", "J", "V", "S", "D"];
 
 // ---- grille 4 × 4 : place libre, tailles possibles, déplacements
 const cellsOf = (w: { x: number; y: number; w: number; h: number }) => {
@@ -116,13 +118,15 @@ export default function ScreenEditor() {
   const { data: device } = useDevice();
   const profileKey = device?.active_profile ?? "home";
   const profile = device?.profiles[profileKey];
-  const [layoutKey, setLayoutKey] = useState<"week" | "weekend">("week");
-  const field = layoutKey === "weekend" ? "widgets_weekend" : "widgets";
+  const params = useLocalSearchParams<{ screen?: string }>();
+  const isHome = params.screen === "home";
+  const [layoutKey, setLayoutKey] = useState<"week" | "weekend" | "home">(isHome ? "home" : "week");
+  const field = layoutKey === "home" ? "home_widgets" : layoutKey === "weekend" ? "widgets_weekend" : "widgets";
 
   const dash = useQuery({
     queryKey: ["dashboard", device?.device_id, profileKey, layoutKey],
     enabled: !!device,
-    queryFn: () => api<DashboardView>(`/dashboard/${device!.device_id}?profile=${profileKey}&layout=${layoutKey}`),
+    queryFn: () => api<DashboardView>(`/dashboard/${device!.device_id}?profile=${profileKey}${layoutKey === "home" ? "&screen=home" : `&layout=${layoutKey}`}`),
   });
   // la disposition modifiée ici (null : celle du profil, sinon celle que l'écran affiche par défaut)
   const [edited, setLayout] = useState<Widget[] | null>(null);
@@ -136,7 +140,8 @@ export default function ScreenEditor() {
   const modelW = (Math.min(screenW, 520) - 32 - 12) / 2; // deux modèles par rangée
 
   const strip = (w: any): Widget => ({ id: w.id, type: w.type, x: w.x, y: w.y, w: w.w, h: w.h, settings: w.settings ?? {} });
-  const own = layoutKey === "weekend" ? (profile?.widgets_weekend ?? profile?.widgets) : profile?.widgets;
+  const own = layoutKey === "home" ? profile?.home_widgets : layoutKey === "weekend" ? (profile?.widgets_weekend ?? profile?.widgets) : profile?.widgets;
+  const presets = isHome ? HOME_PRESETS : SCREEN_PRESETS;
   const base = useMemo(() => (own ? own.map(strip) : dash.data?.widgets ? dash.data.widgets.map(strip) : null), [own, dash.data]);
   const layout = edited ?? base;
   useEffect(() => {
@@ -451,6 +456,58 @@ export default function ScreenEditor() {
             onChange={(z) => setSetting(w.id, { zone: z })}
           />
         );
+      case "mail":
+        return <Row icon="mail" tint={TINT.blue} testID="widget-mail-row" label="Mails sur l’écran" sub={device?.mail_on ? "Reliés : l’expéditeur et l’objet des mails non lus" : "À relier dans Réglages › Mails"} onPress={() => (setSheet(null), router.push("/reglages/mails"))} />;
+      case "chores": {
+        // Tâches de la maison : un nom et ses jours ; aujourd'hui en haut de la case, les prochaines dessous
+        const items: { t: string; days: number[] }[] = w.settings.items ?? [];
+        const saveC = (next: { t: string; days: number[] }[]) => setSetting(w.id, { items: next.slice(0, 12) });
+        return [
+          ...items.map((it, i) => (
+            <View key={`ch-${i}`} style={s.choreRow} testID={`widget-chore-${w.id}-${i}`}>
+              <View style={{ flex: 1, gap: 6 }}>
+                <Text style={s.choreName} numberOfLines={1}>{it.t}</Text>
+                <View style={s.choreDays}>
+                  {DAY_LETTERS.map((d, k) => {
+                    const on = (it.days ?? []).includes(k);
+                    return (
+                      <Pressable
+                        key={k}
+                        hitSlop={4}
+                        testID={`widget-chore-day-${i}-${k}`}
+                        onPress={() => saveC(items.map((x, j) => (j === i ? { ...x, days: on ? x.days.filter((y) => y !== k) : [...(x.days ?? []), k].sort() } : x)))}
+                        style={[s.choreDay, { backgroundColor: on ? TINT.green : colors.surfaceTertiary }]}
+                      >
+                        <Text style={[s.choreDayText, { color: on ? "#FFFFFF" : colors.muted }]}>{d}</Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              </View>
+              <Pressable hitSlop={10} onPress={() => saveC(items.filter((_, k) => k !== i))} testID={`widget-chore-del-${w.id}-${i}`}>
+                <Lucide name="x" size={18} color={colors.muted} />
+              </Pressable>
+            </View>
+          )),
+          items.length < 12 ? (
+            <View key="ch-add" style={s.inputRow}>
+              <TextInput
+                testID={`widget-chore-add-${w.id}`}
+                placeholder="Ajouter : sortir les poubelles, arroser…"
+                placeholderTextColor={colors.muted}
+                maxLength={40}
+                style={[s.input, { backgroundColor: g.page }]}
+                onSubmitEditing={(e: { nativeEvent: { text: string } }) => {
+                  const tx = e.nativeEvent.text.trim();
+                  if (tx) saveC([...items, { t: tx, days: [0, 1, 2, 3, 4, 5, 6] }]);
+                }}
+                blurOnSubmit={false}
+              />
+            </View>
+          ) : null,
+          <Row key="ch-hint" icon="info" tint={TINT.gray} label="Touchez les jours où revient chaque tâche" sub="Celles du jour en haut de la case, puis les prochaines" chevron={false} />,
+        ];
+      }
       case "todo": {
         const items: { t: string; done?: boolean }[] = w.settings.items ?? [];
         const save = (next: { t: string; done?: boolean }[]) => setSetting(w.id, { items: next.slice(0, 8) });
@@ -496,22 +553,26 @@ export default function ScreenEditor() {
   };
 
   return (
-    <SubPage title="Sur mesure" back="Transport" testID="screen-editor">
+    <SubPage title={isHome ? "Maison" : "Sur mesure"} back={isHome ? "Accueil" : "Transport"} testID="screen-editor">
       <View style={{ marginTop: 14, gap: 12 }}>
-        <Segmented
-          testID="layout-switch"
-          value={layoutKey}
-          onChange={(k: "week" | "weekend") => {
-            if (k === layoutKey) return;
-            setSel(null);
-            setLayout(null);
-            setLayoutKey(k);
-          }}
-          options={[
-            { value: "week", label: t("Semaine") },
-            { value: "weekend", label: t("Week-end") },
-          ]}
-        />
+        {isHome ? (
+          <Text style={s.homeLead}>{t("Le troisième écran : la maison, l’agenda, les mails… et un transport si vous voulez. Le bouton de l’objet y passe après l’horloge.")}</Text>
+        ) : (
+          <Segmented
+            testID="layout-switch"
+            value={layoutKey}
+            onChange={(k: "week" | "weekend") => {
+              if (k === layoutKey) return;
+              setSel(null);
+              setLayout(null);
+              setLayoutKey(k);
+            }}
+            options={[
+              { value: "week", label: t("Semaine") },
+              { value: "weekend", label: t("Week-end") },
+            ]}
+          />
+        )}
         <EinkPreview view={preview} fallback={{}} editor={{ selected: sel, ...grid }} />
         <View style={s.hintRow}>
           <Lucide name="hand" size={15} color={colors.muted} />
@@ -520,6 +581,18 @@ export default function ScreenEditor() {
         {msg ? <Text style={s.msg}>{t(msg)}</Text> : null}
       </View>
 
+      {isHome ? (
+        <Group footer="Coupé : le bouton passe seulement des transports à l’horloge. L’écran Maison peut aussi venir à heure fixe (Réglages › Programme des écrans).">
+          <ToggleRow
+            icon="house"
+            tint={TINT.green}
+            testID="home-enabled-toggle"
+            label="Écran Maison sur l’objet"
+            value={!!device?.home_enabled}
+            onChange={(v) => updateDevice({ home_enabled: v }).catch(() => setMsg("Enregistrement impossible"))}
+          />
+        </Group>
+      ) : null}
       {layoutKey === "weekend" ? (
         <Group footer="Coupé : le week-end, l’écran garde les cases de la semaine.">
           <ToggleRow icon="calendar-range" tint={TINT.purple}
@@ -543,7 +616,7 @@ export default function ScreenEditor() {
       />
       {tab === "modeles" ? (
         <View style={s.models} testID="models">
-          {SCREEN_PRESETS.map((p) => {
+          {presets.map((p) => {
             const on = presetOn === p.id;
             return (
               <Pressable
@@ -605,8 +678,8 @@ export default function ScreenEditor() {
       <Group>
         <Row
           testID="reset-layout"
-          label="Revenir à l’affichage simple"
-          sub="1 à 4 transports, réglés dans la page Transport"
+          label={isHome ? "Revenir à l’écran Maison de départ" : "Revenir à l’affichage simple"}
+          sub={isHome ? "Agenda, météo, tâches et anniversaires" : "1 à 4 transports, réglés dans la page Transport"}
           danger
           chevron={false}
           onPress={() => updateDevice({ profile_key: profileKey, profile: { [field]: null } }).then(() => {
@@ -776,6 +849,12 @@ const useStyles = makeStyles((c) => ({
   sizeCell: { width: 30, height: 19, borderRadius: 5 },
   sizeCorner: { borderWidth: 2, borderColor: c.onBrandPrimary },
   inputRow: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 16, paddingVertical: 8 },
+  homeLead: { fontFamily: fonts.regular, fontSize: 15, lineHeight: 21, color: c.muted, paddingHorizontal: 4 },
+  choreRow: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 10 },
+  choreName: { fontFamily: fonts.regular, fontSize: 17, color: c.onSurface },
+  choreDays: { flexDirection: "row", gap: 6 },
+  choreDay: { width: 28, height: 28, borderRadius: 14, alignItems: "center", justifyContent: "center" },
+  choreDayText: { fontFamily: fonts.semibold, fontSize: 12.5 },
   input: { flex: 1, minHeight: 40, borderRadius: 10, paddingHorizontal: 12, fontFamily: fonts.regular, fontSize: 16, color: c.onSurface },
   go: { height: 40, paddingHorizontal: 14, borderRadius: 10, backgroundColor: c.brandPrimary, alignItems: "center", justifyContent: "center" },
   goText: { fontFamily: fonts.semibold, fontSize: 15, color: c.onBrandPrimary },

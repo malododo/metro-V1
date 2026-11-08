@@ -64,6 +64,40 @@ function BigTime(top: number, dw: number, dh: number, t: number, d: ClockData, z
   );
 }
 
+// Le message en bloc dans une colonne (aiguilles, gare, empilé : columnMessageH / drawColumnMessage de l'objet)
+function columnLines(msg: string, w: number): number {
+  let n = 1, lw = 0;
+  for (const word of msg.split(" ")) {
+    const ww = textW(` ${word}`, "B18");
+    if (lw && lw + ww > w) { n++; lw = ww; } else lw += ww;
+  }
+  return Math.min(3, n);
+}
+function columnMessageH(msg: string | null | undefined, w: number) {
+  return msg ? 22 + columnLines(msg, w) * 28 : 0;
+}
+function ColumnMessage(c: Ctx, x: number, y: number, w: number, msg: string) {
+  return [
+    <View key={key()} style={{ position: "absolute", left: x, top: y, width: 36, height: 3, backgroundColor: c.ink }} />,
+    T(c, x, y + 40, msg, "B18", { w, lines: 3, lh: 28 }),
+  ];
+}
+
+// Matrice de points 5 × 7 (cadran « Points », DOT_FONT de l'objet)
+const DOT_FONT = [
+  [0x0e, 0x11, 0x13, 0x15, 0x19, 0x11, 0x0e], [0x04, 0x0c, 0x04, 0x04, 0x04, 0x04, 0x0e], [0x0e, 0x11, 0x01, 0x02, 0x04, 0x08, 0x1f],
+  [0x1f, 0x02, 0x04, 0x02, 0x01, 0x11, 0x0e], [0x02, 0x06, 0x0a, 0x12, 0x1f, 0x02, 0x02], [0x1f, 0x10, 0x1e, 0x01, 0x01, 0x11, 0x0e],
+  [0x06, 0x08, 0x10, 0x1e, 0x11, 0x11, 0x0e], [0x1f, 0x01, 0x02, 0x04, 0x08, 0x08, 0x08], [0x0e, 0x11, 0x11, 0x0e, 0x11, 0x11, 0x0e],
+  [0x0e, 0x11, 0x11, 0x0f, 0x01, 0x02, 0x0c],
+];
+const dot = (c: Ctx, cx: number, cy: number, r: number) => (
+  <View key={key()} style={{ position: "absolute", left: cx - r, top: cy - r, width: 2 * r + 1, height: 2 * r + 1, borderRadius: r + 1, backgroundColor: c.ink }} />
+);
+const hmMin = (s?: string) => {
+  const m = /^(\d{1,2}):(\d{2})$/.exec(s ?? "");
+  return m ? Number(m[1]) * 60 + Number(m[2]) : -1;
+};
+
 const plate = (c: Ctx, x: number, y: number, w: number, h: number, r: number) => (
   <View key={key()} style={{ position: "absolute", left: x, top: y, width: w, height: h, borderRadius: r, backgroundColor: c.ink }} />
 );
@@ -74,7 +108,10 @@ export function ClockCanvas({ style, data, options, message }: { style: ClockSty
   resetKeys();
   const o = { ...DEFAULT_CLOCK_OPTIONS, ...(options ?? {}) };
   const [l1, l2] = infoLines(data, o);
-  const msgH = message && style !== "alarm" ? MSG_H : 0;
+  // 5.0 : le message en bas sur un trait, sauf chevet (sur son trait), aiguilles / gare / empilé (dans la colonne),
+  // soleil (sous la courbe) et grille de lettres (jamais)
+  const inColumn = style === "analog" || style === "station" || style === "stack";
+  const msgH = message && !inColumn && style !== "alarm" && style !== "grid" && style !== "sun" ? MSG_H : 0;
   const area = H - msgH;
   const out: React.ReactNode[] = [];
   const zero = o.leading_zero !== false;
@@ -149,7 +186,11 @@ export function ClockCanvas({ style, data, options, message }: { style: ClockSty
     const al = o.show_alarm ? alarmText(data) : "";
     const wx = o.show_weather && data.weather?.now != null;
     const sun = o.show_sun && !!data.sun;
-    const infoH = (o.show_date ? 96 : 0) + (wx ? 44 : 0) + (al ? 34 : 0) + (sun ? 34 : 0);
+    const colW = W - M - 500;
+    const mH = columnMessageH(message, colW);
+    let infoH = (o.show_date ? 96 : 0) + (wx ? 44 : 0) + (al ? 34 : 0) + (sun ? 34 : 0);
+    const before = infoH;
+    if (mH) infoH += (infoH ? 18 : 0) + mH;
     const r = Math.min(196, area / 2 - 14), cy = area / 2;
     const cx = infoH ? 250 : W / 2;
     out.push(
@@ -169,8 +210,96 @@ export function ClockCanvas({ style, data, options, message }: { style: ClockSty
         y += 44;
       }
       if (al) { const [t, f] = fitText(al, "R18", W - M - tx); out.push(T(c, tx, y, t, f, { w: W - M - tx })); y += 34; }
-      if (sun) { const [t, f] = fitText(`Soleil ${data.sun!.rise} · ${data.sun!.set}`, "R18", W - M - tx); out.push(T(c, tx, y, t, f, { w: W - M - tx })); }
+      if (sun) { const [t, f] = fitText(`Soleil ${data.sun!.rise} · ${data.sun!.set}`, "R18", W - M - tx); out.push(T(c, tx, y, t, f, { w: W - M - tx })); y += 34; }
+      if (mH && message) out.push(...ColumnMessage(c, tx, y - 18 + (before ? 10 : -8), colW, message));
     }
+  } else if (style === "stack") {
+    // Empilé : « 06 » sur « 05 », alignés à gauche ; à droite le jour, la date, la météo, le réveil, le message
+    const hh = pad(data.hour), mm = pad(data.minute);
+    const tw = Math.max(textW(hh, "N184"), textW(mm, "N184"));
+    const x = M + 24, b1 = 26 + 184, b2 = b1 + 18 + 184;
+    out.push(T(c, x, b1, hh, "N184", { w: tw + 40 }), T(c, x, b2, mm, "N184", { w: tw + 40 }));
+    const cx = x + tw + 56, cw = W - M - cx;
+    out.push(<View key={key()} style={{ position: "absolute", left: cx - 28, top: 46, width: 3, height: H - 92, backgroundColor: c.ink }} />);
+    let y = 92;
+    if (o.show_date) {
+      out.push(T(c, cx, y, cap(DAYS_LONG[data.weekday]), "B24", { w: cw }), T(c, cx, y + 38, `${data.day} ${MONTHS_LONG[data.month]}`, "R24", { w: cw }));
+      y += 92;
+    }
+    if (o.show_weather && data.weather?.now != null) {
+      out.push(Icon(c, data.weather.icon, cx, y - 22), T(c, cx + 40, y, `${Math.round(data.weather.now)}°  ${data.weather.min}° / ${data.weather.max}°`, "R18", { w: cw - 40 }));
+      y += 44;
+    }
+    const al = o.show_alarm ? alarmText(data) : "";
+    if (al) { out.push(T(c, cx, y, fitText(al, "R18", cw)[0], "R18", { w: cw })); y += 34; }
+    if (o.show_sun && data.sun) { out.push(T(c, cx, y, fitText(`Soleil ${data.sun.rise} · ${data.sun.set}`, "R18", cw)[0], "R18", { w: cw })); y += 34; }
+    const mh = columnMessageH(message, cw);
+    if (mh && message) out.push(...ColumnMessage(c, cx, y > H - 40 - mh ? y : H - 40 - mh, cw, message));
+  } else if (style === "dots") {
+    // Points : chiffres en matrice de 5 × 7 points, les points éteints en minuscules repères
+    const info = (l1 ? 50 : 0) + (l2 ? 40 : 0);
+    let step = 28;
+    if (7 * step + info + 40 > area) step = Math.floor((area - info - 40) / 7);
+    const r = Math.floor((step * 2) / 5);
+    const dw = 5 * step, gap = step, colon = 2 * step;
+    const d = [Math.floor(data.hour / 10), data.hour % 10, Math.floor(data.minute / 10), data.minute % 10];
+    const skip = !zero && data.hour < 10;
+    const total = (skip ? 3 : 4) * dw + (skip ? 2 : 3) * gap + colon;
+    let x = (W - total) / 2;
+    const y = (area - 7 * step - info) / 2;
+    for (let i = skip ? 1 : 0; i < 4; i++) {
+      if (i === 2) {
+        out.push(dot(c, x + colon / 2 - gap / 2, y + 2 * step + step / 2, r), dot(c, x + colon / 2 - gap / 2, y + 4 * step + step / 2, r));
+        x += colon;
+      }
+      for (let row = 0; row < 7; row++)
+        for (let col = 0; col < 5; col++) {
+          const on = DOT_FONT[d[i]][row] & (0x10 >> col);
+          out.push(dot(c, x + col * step + step / 2, y + row * step + step / 2, on ? r : 1));
+        }
+      x += dw + gap;
+    }
+    let b = y + 7 * step + 46;
+    if (l1) { out.push(C(c, b, l1, "R24")); b += 40; }
+    if (l2) out.push(C(c, b, l2, "R18"));
+  } else if (style === "sun") {
+    // Soleil : une demi-ellipse du lever au coucher ; le soleil y avance (la lune la nuit), l'heure sous l'horizon
+    const cx = W / 2, hy = 236, rx = 300, ry = 190;
+    let rise = data.sun ? hmMin(data.sun.rise) : 420, set = data.sun ? hmMin(data.sun.set) : 1140;
+    if (rise < 0 || set <= rise) { rise = 420; set = 1140; }
+    const nowM = data.hour * 60 + data.minute;
+    const day = nowM >= rise && nowM < set;
+    const f = day ? (nowM - rise) / (set - rise) : 0;
+    for (let k = 0; k <= 90; k++) {
+      const a = (Math.PI * k) / 90;
+      const px = cx - rx * Math.cos(a), py = hy - ry * Math.sin(a);
+      if (day && k <= f * 90) out.push(dot(c, px, py, 3));
+      else if (k % 3 === 0) out.push(dot(c, px, py, 2));
+    }
+    out.push(<View key={key()} style={{ position: "absolute", left: M, top: hy, width: W - 2 * M, height: 2, backgroundColor: c.ink }} />);
+    if (day) {
+      const a = Math.PI * f;
+      const sx = cx - rx * Math.cos(a), sy = hy - ry * Math.sin(a);
+      out.push(<View key={key()} style={{ position: "absolute", left: sx - 22, top: sy - 22, width: 44, height: 44, borderRadius: 22, backgroundColor: c.paper }} />);
+      out.push(dot(c, sx, sy, 15));
+      for (let k = 0; k < 8; k++) {
+        const b = (k * Math.PI) / 4;
+        out.push(<View key={key()} style={{ position: "absolute", left: sx + 22 * Math.cos(b) - 4, top: sy + 22 * Math.sin(b) - 1, width: 7, height: 2, backgroundColor: c.ink, transform: [{ rotate: `${b}rad` }] }} />);
+      }
+    } else {
+      const ill = data.moon ? (data.moon.index === 0 ? 1 : data.moon.index === 4 ? 0 : 1 - data.moon.illumination) : 0.5;
+      out.push(
+        <View key={key()} style={{ position: "absolute", left: cx - 26, top: hy - ry / 2 - 6 - 26, width: 52, height: 52, borderRadius: 26, borderWidth: 2, borderColor: c.ink, overflow: "hidden" }}>
+          <View style={{ position: "absolute", top: 0, bottom: 0, [data.moon && data.moon.index < 4 ? "left" : "right"]: 0, width: `${Math.round(ill * 100)}%`, backgroundColor: c.ink }} />
+        </View>,
+      );
+      const toRise = nowM < rise ? rise - nowM : 1440 - nowM + rise;
+      out.push(C(c, hy - 26, `Lever dans ${toRise >= 60 ? `${Math.floor(toRise / 60)} h ${pad(toRise % 60)}` : `${toRise} min`}`, "R18"));
+    }
+    if (data.sun) out.push(T(c, cx - rx - 30, hy + 30, data.sun.rise, "B18", { w: 120 }), T(c, cx + rx + 30, hy + 30, data.sun.set, "B18", { w: 120, align: "right" }));
+    out.push(BigTime(hy + 24, 66, 124, 11, data, zero));
+    if (message) out.push(...MessageRule(c, H - 34, message));
+    else if (o.show_date) out.push(C(c, H - 26, `${DAYS_LONG[data.weekday]} ${data.day} ${MONTHS_LONG[data.month]}${o.show_weather && data.weather?.now != null ? `  ·  ${Math.round(data.weather.now)}°` : ""}`, "R18"));
   } else if (style === "calendar") {
     const k = msgH ? 26 : 0;
     out.push(C(c, 112 - k, cap(DAYS_LONG[data.weekday]), "R24"));
@@ -202,15 +331,6 @@ export function ClockCanvas({ style, data, options, message }: { style: ClockSty
         out.push(T(on ? inv : c, x0 + cc * dx, y0 + r * dy + (on ? 9 : 7), ch, on ? "B18" : "R14", { w: 40, align: "center" }));
       }),
     );
-    if (message) {
-      const [t] = fitText(message, "B14", W - 2 * 130 - 28);
-      const pw = textW(t, "B14") + 28;
-      out.push(
-        <View key={key()} style={{ position: "absolute", left: (W - pw) / 2, top: H - 38, width: pw, height: 30, borderRadius: 15, backgroundColor: c.ink, alignItems: "center", justifyContent: "center" }}>
-          <Text numberOfLines={1} style={fontStyle("B14", c.paper)}>{t}</Text>
-        </View>,
-      );
-    }
   } else {
     // numérique (sept segments)
     const info = (l1 ? 50 : 0) + (l2 ? 40 : 0);
@@ -223,7 +343,7 @@ export function ClockCanvas({ style, data, options, message }: { style: ClockSty
     if (l1) { out.push(C(c, y, l1, "R24")); y += 40; }
     if (l2) out.push(C(c, y, l2, "R18"));
   }
-  if (msgH && message && style !== "grid") out.push(...MessageRule(c, H - 44, message));
+  if (msgH && message) out.push(...MessageRule(c, H - 44, message));
   return (
     <View style={{ width: W, height: H }} testID={`eink-clock-${style}`}>
       {out}

@@ -1,12 +1,12 @@
 // Réglages › Transport : à quoi ressemble l'écran des départs.
-// 1. Un style, choisi d'après son image (Paris épuré, Tableau, Londres, Gare, Sur mesure).
+// 1. Un style (Paris épuré, Tableau, Londres, Gare, Sur mesure) : une ligne, qui ouvre une liste de petites images.
 // 2. Seulement les options de ce style (nombre de transports, ce qu'il y a à droite, fond…).
 // 3. « Mes départs » (lieux et lignes) a sa propre page : on ne mélange plus l'allure de l'écran et les trajets.
 import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
 import Lucide from "@react-native-vector-icons/lucide";
 import React, { useState } from "react";
-import { useWindowDimensions, View } from "react-native";
+import { View } from "react-native";
 import { Text, TextInput } from "@/src/components/TText";
 
 import { api, BoardStyle, DashboardView, SCREEN_PRESETS, Widget } from "@/src/api";
@@ -22,12 +22,12 @@ import { EinkInvert, fonts, makeStyles, useTheme } from "@/src/theme";
 import { useMetro } from "@/src/useMetro";
 
 type StyleKey = BoardStyle | "custom";
-const STYLES: { key: StyleKey; label: string; sub: string }[] = [
-  { key: "epure", label: "Paris épuré", sub: "Grandes minutes, l’heure et la météo en bas" },
-  { key: "tableau", label: "Tableau", sub: "Une ligne par départ, minutes en colonne" },
-  { key: "londres", label: "Londres", sub: "Matrice lumineuse, fond noir ou blanc" },
-  { key: "gare", label: "Gare", sub: "Les trains au départ d’une grande gare" },
-  { key: "custom", label: "Sur mesure", sub: "Vos cases, où vous voulez" },
+const STYLES: { key: StyleKey; label: string; sub: string; icon: string; tint: string }[] = [
+  { key: "epure", label: "Paris épuré", sub: "Grandes minutes, l’heure et la météo en bas", icon: "square", tint: TINT.blue },
+  { key: "tableau", label: "Tableau", sub: "Une ligne par départ, minutes en colonne", icon: "rows-3", tint: TINT.gray },
+  { key: "londres", label: "Londres", sub: "Matrice lumineuse, fond noir ou blanc", icon: "grip", tint: TINT.orange },
+  { key: "gare", label: "Gare", sub: "Les trains au départ d’une grande gare", icon: "train-front", tint: TINT.indigo },
+  { key: "custom", label: "Sur mesure", sub: "Vos cases, où vous voulez", icon: "layout-grid", tint: TINT.purple },
 ];
 type Beside = "rien" | "agenda" | "anniv" | "journee";
 const BESIDE: MenuOption<Beside>[] = [
@@ -39,31 +39,26 @@ const BESIDE: MenuOption<Beside>[] = [
 const BESIDE_SHORT: Record<Beside, string> = { rien: "Rien", agenda: "Agenda", anniv: "Anniversaires", journee: "Les deux" };
 const BESIDE_PRESET: Record<Exclude<Beside, "rien">, string> = { agenda: "departs_agenda", anniv: "departs_anniv", journee: "journee" };
 
-// Chaque style montré tel que l'écran l'afficherait, avec vos vraies lignes (un vrai aperçu en miniature)
-function StyleCard({ k, label, on, onPress, view, w }: { k: StyleKey; label: string; on: boolean; onPress: () => void; view?: DashboardView; w: number }) {
+// Une ligne de la liste des styles : l'écran en miniature (avec vos vraies lignes), son nom, ce qu'il montre
+function StyleRow({ k, label, sub, on, onPress, view }: { k: StyleKey; label: string; sub: string; on: boolean; onPress: () => void; view?: DashboardView }) {
   const s = useStyles();
   const { colors } = useTheme();
-  const h = Math.round((w * 480) / 800);
+  const w = 116, h = Math.round((w * 480) / 800);
   const dark = k === "londres" ? !view?.london_light : !!view?.transport_dark;
   return (
-    <PressableScale testID={`style-${k}`} onPress={onPress} scaleTo={0.96} style={{ width: w, gap: 7 }}>
-      <View style={[s.thumb, { width: w, height: h, borderColor: on ? colors.brandPrimary : colors.border, borderWidth: on ? 2.5 : 1, backgroundColor: dark ? colors.einkInk : colors.einkBg }]}>
+    <PressableScale testID={`style-${k}`} onPress={onPress} scaleTo={0.98} style={s.styleRow}>
+      <View style={[s.thumb, { width: w, height: h, borderColor: on ? colors.brandPrimary : colors.border, borderWidth: on ? 2 : 1, backgroundColor: dark ? colors.einkInk : colors.einkBg }]}>
         <View pointerEvents="none" style={{ position: "absolute", left: 0, top: 0 }}>
           <EinkInvert value={dark && k !== "londres"}>
-            {view?.widgets ? (
-              <EinkGrid view={view} width={w} height={h} board={k === "custom" ? "epure" : k} numbered={k === "custom" && !view.widgets_custom} />
-            ) : null}
+            {view?.widgets ? <EinkGrid view={view} width={w} height={h} board={k === "custom" ? "epure" : k} numbered={k === "custom" && !view.widgets_custom} /> : null}
           </EinkInvert>
         </View>
-        {on ? (
-          <View style={[s.check, { backgroundColor: colors.brandPrimary }]}>
-            <Lucide name="check" size={13} color={colors.onBrandPrimary} />
-          </View>
-        ) : null}
       </View>
-      <Text style={[s.styleLabel, on && { color: colors.brandPrimary }]} numberOfLines={1}>
-        {t(label)}
-      </Text>
+      <View style={{ flex: 1, gap: 2 }}>
+        <Text style={[s.styleLabel, on && { color: colors.brandPrimary }]} numberOfLines={1}>{t(label)}</Text>
+        <Text style={s.styleRowSub} numberOfLines={2}>{t(sub)}</Text>
+      </View>
+      {on ? <Lucide name="check" size={20} color={colors.brandPrimary} /> : <Lucide name="chevron-right" size={18} color={colors.border} />}
     </PressableScale>
   );
 }
@@ -128,6 +123,7 @@ export default function TransportSettings() {
   };
 
   const [gareSheet, setGareSheet] = useState(false);
+  const [styleSheet, setStyleSheet] = useState(false);
   const [q, setQ] = useState("");
   const gares = useQuery({
     queryKey: ["gares", q.trim()],
@@ -136,8 +132,6 @@ export default function TransportSettings() {
     staleTime: 3600000,
   });
   const cur = STYLES.find((x) => x.key === style)!;
-  const { width: winW } = useWindowDimensions();
-  const thumbW = Math.floor((winW - 32 - 12) / 2);
   const counts = ["1", "2", "3", "4"].slice(0, maxCount);
 
   return (
@@ -148,17 +142,11 @@ export default function TransportSettings() {
         </AfterTransition>
       </View>
 
-      <Text style={s.groupTitle}>{t("Style de l’écran")}</Text>
-      <AfterTransition height={520}>
-        <View style={s.styles}>
-          {STYLES.map((x) => (
-            <StyleCard key={x.key} k={x.key} label={x.label} on={x.key === style} view={m.v} w={thumbW} onPress={() => (x.key === style && x.key !== "custom" ? undefined : applyStyle(x.key))} />
-          ))}
-        </View>
-      </AfterTransition>
-      <Text style={s.styleSub}>{t(cur.sub)}</Text>
+      <Group title="Style de l’écran" footer={cur.sub}>
+        <Row testID="transport-style-row" icon={cur.icon} tint={cur.tint} label="Style" value={cur.label} onPress={() => setStyleSheet(true)} />
+      </Group>
 
-      <Group title={t(cur.label)}>
+      <Group title={`${t("Options")} · ${t(cur.label)}`}>
         {style !== "custom" && style !== "gare" ? (
           <View style={s.countRow}>
             <Text style={s.countLabel}>{t("Lignes à l’écran")}</Text>
@@ -213,6 +201,25 @@ export default function TransportSettings() {
         <ToggleRow icon="cloud-rain" tint={TINT.teal} label="Pluie annoncée" sub="« Pluie vers 17h » à côté de la météo" value={p?.rain_alert ?? true} onChange={(x) => m.patchProfile({ rain_alert: x })} testID="toggle-rain" />
       </Group>
 
+      <Sheet visible={styleSheet} title="Style de l’écran" onClose={() => setStyleSheet(false)} testID="style-sheet">
+        <View style={{ gap: 4 }}>
+          {STYLES.map((x) => (
+            <StyleRow
+              key={x.key}
+              k={x.key}
+              label={x.label}
+              sub={x.sub}
+              on={x.key === style}
+              view={m.v}
+              onPress={() => {
+                setStyleSheet(false);
+                if (x.key === style && x.key !== "custom") return;
+                setTimeout(() => applyStyle(x.key), 250); // après la fermeture de la feuille
+              }}
+            />
+          ))}
+        </View>
+      </Sheet>
       <Sheet visible={gareSheet} title="Choisir une gare" onClose={() => setGareSheet(false)} testID="gare-sheet">
         <View style={{ gap: 12 }}>
           <TextInput testID="gare-search" value={q} onChangeText={setQ} placeholder="Paris, Lyon, Lausanne…" placeholderTextColor={colors.muted} style={s.search} />
@@ -243,11 +250,10 @@ export default function TransportSettings() {
 
 const useStyles = makeStyles((c) => ({
   groupTitle: { marginTop: 22, paddingHorizontal: 16, paddingBottom: 8, fontFamily: fonts.regular, fontSize: 13, color: c.muted, textTransform: "uppercase", letterSpacing: 0.3 },
-  styles: { flexDirection: "row", flexWrap: "wrap", gap: 12, rowGap: 16 },
-  thumb: { borderRadius: 12, overflow: "hidden" },
-  check: { position: "absolute", right: 6, top: 6, width: 22, height: 22, borderRadius: 11, alignItems: "center", justifyContent: "center" },
-  styleLabel: { fontFamily: fonts.semibold, fontSize: 14, color: c.onSurface, paddingLeft: 2 },
-  styleSub: { paddingHorizontal: 16, paddingTop: 8, fontFamily: fonts.regular, fontSize: 13, color: c.muted },
+  thumb: { borderRadius: 8, overflow: "hidden" },
+  styleRow: { flexDirection: "row", alignItems: "center", gap: 14, paddingVertical: 8, paddingHorizontal: 2 },
+  styleLabel: { fontFamily: fonts.semibold, fontSize: 16.5, color: c.onSurface },
+  styleRowSub: { fontFamily: fonts.regular, fontSize: 13.5, lineHeight: 18, color: c.muted },
   countRow: { paddingHorizontal: 16, paddingVertical: 12, gap: 10 },
   countLabel: { fontFamily: fonts.regular, fontSize: 17, color: c.onSurface },
   note: { paddingHorizontal: 16, paddingTop: 6, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: c.muted },

@@ -5,7 +5,7 @@ import React from "react";
 import { queryClient } from "@/src/query-client";
 export const queryClientRef = () => queryClient;
 import { storage } from "@/src/utils/storage";
-import { setMusicEnabled, setTileConfig } from "@/modules/app-icon";
+import { setMailEnabled, setMusicEnabled, setTileConfig } from "@/modules/app-icon";
 
 export const BACKEND = process.env.EXPO_PUBLIC_BACKEND_URL;
 const BASE = `${BACKEND}/api`;
@@ -45,8 +45,8 @@ export const MAX_PLACES = 8;
 export const PLACE_ICONS = ["house", "briefcase", "tree-palm", "school", "dumbbell", "heart", "users", "building-2", "tent", "star", "map-pin", "baby"] as const;
 export const MAIN_STOP_ID = "main";
 export const MAX_EXTRAS = 7; // 8 lignes en tout, autant de métros, RER ou bus qu'on veut
-export type DisplayMode = "transport" | "clock";
-export type ClockStyle = "digital" | "classic" | "flip" | "analog" | "station" | "words" | "grid" | "calendar" | "alarm";
+export type DisplayMode = "transport" | "clock" | "home";
+export type ClockStyle = "digital" | "classic" | "stack" | "dots" | "flip" | "analog" | "station" | "sun" | "words" | "grid" | "calendar" | "alarm";
 export type ClockOptions = {
   dark: boolean;
   show_date: boolean;
@@ -72,16 +72,27 @@ export const DEFAULT_CLOCK_OPTIONS: ClockOptions = {
   show_moon: true,
 };
 // Même ordre que le bouton de l'objet (appui long)
-export const CLOCK_STYLES: { style: ClockStyle; label: string; desc: string }[] = [
-  { style: "digital", label: "Numérique", desc: "Chiffres de réveil, à segments" },
-  { style: "classic", label: "Classique", desc: "De vrais chiffres, en très grand" },
-  { style: "flip", label: "Palettes", desc: "Les volets d’un tableau d’aéroport" },
-  { style: "analog", label: "Aiguilles", desc: "Un cadran classique" },
-  { style: "station", label: "Gare", desc: "L’horloge des quais, en bâtons" },
-  { style: "words", label: "En lettres", desc: "« six heures et quart »" },
-  { style: "grid", label: "Grille", desc: "Les mots de l’heure s’allument" },
-  { style: "calendar", label: "Calendrier", desc: "Le jour en grand" },
-  { style: "alarm", label: "Chevet", desc: "L’heure, le réveil et la météo" },
+// Les cadrans, rangés en familles (Chiffres, Aiguilles, Mots, Infos) : même ordre que l'appui long sur le bouton de l'objet
+export type ClockFamily = "digits" | "hands" | "words" | "info";
+export const CLOCK_STYLES: { style: ClockStyle; label: string; desc: string; family: ClockFamily; isNew?: boolean }[] = [
+  { style: "digital", label: "Numérique", desc: "Chiffres de réveil, à segments", family: "digits" },
+  { style: "classic", label: "Classique", desc: "De vrais chiffres, en très grand", family: "digits" },
+  { style: "stack", label: "Empilé", desc: "Les heures sur les minutes, la journée à côté", family: "digits", isNew: true },
+  { style: "dots", label: "Points", desc: "Des chiffres en points lumineux", family: "digits", isNew: true },
+  { style: "flip", label: "Palettes", desc: "Les volets d’un tableau d’aéroport", family: "digits" },
+  { style: "analog", label: "Aiguilles", desc: "Un cadran classique", family: "hands" },
+  { style: "station", label: "Gare", desc: "L’horloge des quais, en bâtons", family: "hands" },
+  { style: "sun", label: "Soleil", desc: "La course du soleil, la lune la nuit", family: "info", isNew: true },
+  { style: "words", label: "En lettres", desc: "« six heures et quart »", family: "words" },
+  { style: "grid", label: "Grille", desc: "Les mots de l’heure s’allument", family: "words" },
+  { style: "calendar", label: "Calendrier", desc: "Le jour en grand", family: "info" },
+  { style: "alarm", label: "Chevet", desc: "L’heure, le réveil et la météo", family: "info" },
+];
+export const CLOCK_FAMILIES: { key: ClockFamily; label: string }[] = [
+  { key: "digits", label: "Chiffres" },
+  { key: "hands", label: "Aiguilles" },
+  { key: "words", label: "Mots" },
+  { key: "info", label: "Journée" },
 ];
 export type BatteryDisplay = "always" | "low" | "never";
 // Coins de l'écran de l'objet : rayon en pixels (800 × 480 px pour 163 × 98 mm)
@@ -116,7 +127,12 @@ export function newAlarm(existing: Alarm[]): Alarm {
   while (existing.some((a) => a.id === `a${n}`)) n++;
   return { ...DEFAULT_ALARM, id: `a${n}`, enabled: true };
 }
-export type ScreenSchedule = { enabled: boolean; start: string; end: string; days: number[]; next_switch?: string | null; override?: boolean };
+// Programme des écrans : un écran pendant une plage (et jusqu'à deux plages de plus), un autre le reste du temps
+export type ScreenSlot = { start: string; end: string; days: number[]; screen: DisplayMode };
+export type ScreenSchedule = {
+  enabled: boolean; start: string; end: string; days: number[]; screen?: DisplayMode; other?: DisplayMode; slots?: ScreenSlot[];
+  next_switch?: string | null; override?: boolean;
+};
 export const DEFAULT_SCHEDULE: ScreenSchedule = { enabled: false, start: "07:00", end: "09:00", days: [0, 1, 2, 3, 4] };
 export type DeviceMessage = { text: string; until?: string; sender?: string; minutes_left?: number | null; forever?: boolean; daily?: boolean };
 export type Member = { name: string; joined_at: string };
@@ -175,6 +191,7 @@ export type Profile = {
   departures_count: number;
   widgets: Widget[] | null;
   widgets_weekend?: Widget[] | null;
+  home_widgets?: Widget[] | null; // écran Maison (null : disposition par défaut)
   weekend_enabled?: boolean;
   night_mode?: boolean;
   rain_alert?: boolean; // « Pluie vers 17h » à côté de la météo
@@ -185,7 +202,7 @@ export type Profile = {
   direction_group?: string[];
   place_id?: string | null;
 };
-export type WidgetType = "station" | "next" | "leave" | "following" | "clock" | "weather" | "alerts" | "text" | "transit" | "velib" | "agenda" | "birthday" | "countdown" | "month" | "sky" | "quote" | "air" | "holiday" | "todo";
+export type WidgetType = "station" | "next" | "leave" | "following" | "clock" | "weather" | "alerts" | "text" | "transit" | "velib" | "agenda" | "birthday" | "countdown" | "month" | "sky" | "quote" | "air" | "holiday" | "todo" | "mail" | "chores";
 // Widgets de transport qui peuvent suivre un arrêt précis (réglage « stop » : "main" ou l'id d'un arrêt ajouté)
 export const STOP_WIDGETS: WidgetType[] = ["station", "next", "leave", "following"];
 export type Widget = { id: string; type: WidgetType; x: number; y: number; w: number; h: number; settings: Record<string, any> };
@@ -228,6 +245,8 @@ export const WIDGET_META: Record<WidgetType, { label: string; icon: any; desc: s
   air: { label: "Qualité de l’air", icon: "wind", desc: "L’indice du jour et les pollens présents", tint: "#30B0C7" },
   holiday: { label: "Fériés et vacances", icon: "party-popper", desc: "Le prochain jour férié, les vacances de votre zone", tint: "#34C759" },
   todo: { label: "À faire", icon: "list-checks", desc: "Une petite liste à cocher depuis l’appli", tint: "#FF3B30" },
+  mail: { label: "Mails", icon: "mail", desc: "Les mails non lus : qui écrit, et l’objet", tint: "#0A84FF" },
+  chores: { label: "Maison", icon: "house", desc: "Les tâches du jour : poubelles, plantes, ménage…", tint: "#34C759" },
   text: { label: "Message", icon: "type", desc: "Un mot affiché en permanence", tint: "#AF52DE" },
   station: { label: "Station", icon: "map-pin", desc: "Ligne, station et direction", tint: "#8E8E93" },
   leave: { label: "Départ", icon: "footprints", desc: "Quand partir de chez vous", tint: "#8E8E93" },
@@ -235,7 +254,7 @@ export const WIDGET_META: Record<WidgetType, { label: string; icon: any; desc: s
 };
 // Ce que l'on propose dans une case (les autres types restent affichés s'ils existent déjà)
 // (le message s'écrit depuis Accueil › Messages : plus de case « texte »)
-export const PICKABLE: WidgetType[] = ["transit", "next", "agenda", "birthday", "clock", "weather", "alerts", "velib", "countdown", "month", "sky", "todo", "holiday", "air", "quote"];
+export const PICKABLE: WidgetType[] = ["transit", "next", "agenda", "birthday", "clock", "weather", "alerts", "velib", "countdown", "month", "sky", "todo", "chores", "mail", "holiday", "air", "quote"];
 // Tailles proposées pour une case (largeur × hauteur, grille 4 × 4), de la plus petite à la plus grande
 // 4.0 : toutes les tailles, de 1 × 1 à 4 × 4 (chaque case s'adapte à la place qu'on lui donne)
 const SIZE_NAMES: Record<string, string> = {
@@ -308,6 +327,22 @@ export const SCREEN_PRESETS: ScreenPreset[] = [
     widgets: () => [Q("transit", 0, 0, 3, 2, { count: 2 }), Q("clock", 3, 0, 1, 1), Q("weather", 3, 1, 1, 1, { mode: "now" }), Q("agenda", 0, 2, 2, 2), Q("alerts", 2, 2, 2, 2, { scope: "line" })] },
   { id: "bike", label: "Vélo", icon: "bike", tint: "#34C759",
     widgets: () => [P("velib", 0, 0, 1, 2), P("weather", 1, 0, 1, 2, { mode: "now" }), P("transit", 0, 2, 2, 1, { count: 2 }), P("clock", 0, 3, 1, 1), P("alerts", 1, 3, 1, 1, { scope: "line" })] },
+];
+
+// Écran Maison : modèles pour la vie de la maison (les transports restent possibles)
+export const HOME_PRESETS: ScreenPreset[] = [
+  { id: "maison", label: "Maison", icon: "house", tint: "#34C759",
+    widgets: () => [Q("agenda", 0, 0, 2, 4), Q("weather", 2, 0, 2, 1, { mode: "day" }), Q("chores", 2, 1, 2, 2, { items: [] }), Q("birthday", 2, 3, 2, 1)] },
+  { id: "famille", label: "Famille", icon: "users", tint: "#FF9500",
+    widgets: () => [Q("month", 0, 0, 2, 4), Q("agenda", 2, 0, 2, 2), Q("chores", 2, 2, 2, 1, { items: [] }), Q("birthday", 2, 3, 2, 1)] },
+  { id: "bureau", label: "Bureau", icon: "briefcase", tint: "#0A84FF",
+    widgets: () => [Q("agenda", 0, 0, 2, 3), Q("mail", 2, 0, 2, 3), Q("clock", 0, 3, 2, 1, { show_date: true }), Q("weather", 2, 3, 2, 1, { mode: "now" })] },
+  { id: "matin", label: "Le matin", icon: "sunrise", tint: "#FF2D55",
+    widgets: () => [Q("transit", 0, 0, 2, 2, { count: 2 }), Q("weather", 2, 0, 2, 2, { mode: "hourly" }), Q("agenda", 0, 2, 2, 2), Q("chores", 2, 2, 2, 2, { items: [] })] },
+  { id: "calme", label: "Calme", icon: "leaf", tint: "#30B0C7",
+    widgets: () => [Q("clock", 0, 0, 4, 2, { show_date: true }), Q("quote", 0, 2, 2, 2), Q("sky", 2, 2, 2, 2)] },
+  { id: "courses", label: "Courses", icon: "shopping-basket", tint: "#AF52DE",
+    widgets: () => [Q("todo", 0, 0, 2, 4, { items: [] }), Q("chores", 2, 0, 2, 2, { items: [] }), Q("agenda", 2, 2, 2, 2)] },
 ];
 
 export function templateOf(ws: Widget[] | null | undefined): LayoutTemplate | null {
@@ -431,6 +466,9 @@ export type Device = {
   battery_display?: BatteryDisplay;
   clock_options?: ClockOptions;
   transport_dark?: boolean;
+  home_enabled?: boolean;
+  mail_on?: boolean;
+  mail?: MailItem[];
   screen_corners?: ScreenCorners;
   refresh_minutes?: RefreshMinutes;
   paused_until?: string | null;
@@ -487,6 +525,10 @@ export type AutoDark = "off" | "sun";
 export type CleanMinutes = 15 | 60 | 240;
 export type BirthdayDisplay = "wake" | "day" | "never";
 export type Birthday = { id: string; name: string; day: number; month: number; year?: number | null };
+// Un mail non lu reçu sur le téléphone : expéditeur et objet seulement
+export type MailItem = { key: string; sender: string; subject: string; app: string; at: number };
+// Une tâche de la maison : son nom et ses jours (0 = lundi)
+export type Chore = { t: string; days: number[] };
 export type AgendaEvent = { title: string; start: number; end?: number | null; all_day: boolean };
 export type AgendaItem = { time: string; day: string; title: string; label: string };
 export type ClockView = { epoch: number; utc_offset: number; time: string; date: string; city: string; timezone: string };
@@ -517,8 +559,9 @@ export type DashboardView = {
   night?: { time: string; date: string; wake: string; label?: string; tomorrow?: { min: number; max: number; icon: string } | null } | null;
   widgets_custom?: boolean;
   message_history?: string[];
-  layout?: "week" | "weekend";
+  layout?: "week" | "weekend" | "home";
   weekend_enabled?: boolean;
+  home_enabled?: boolean;
   alerts?: Alert[];
   alert_banner?: Alert | null;
   london_light?: boolean; // style Londres sur fond blanc
@@ -590,6 +633,7 @@ export async function syncTile() {
   setTileConfig(BASE, id, await getPin(id));
   const d = queryClient.getQueryData<Device>(["device"]);
   if (d) setMusicEnabled(!!d.music_band); // « En écoute » : le téléphone relaie la musique seulement si c'est activé
+  if (d) setMailEnabled(!!d.mail_on); // « Mails sur l’écran » : pareil pour les mails
 }
 export async function sendNowPlaying(title: string, artist: string, app: string) {
   const id = await ensureDeviceId();
@@ -747,6 +791,8 @@ export async function updateDevice(body: {
   battery_display?: BatteryDisplay;
   clock_options?: ClockOptions;
   transport_dark?: boolean;
+  home_enabled?: boolean;
+  mail_on?: boolean;
   screen_corners?: ScreenCorners;
   refresh_minutes?: RefreshMinutes;
   pause_minutes?: number; // 0 = reprendre

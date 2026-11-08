@@ -374,7 +374,7 @@ const HEAD_B = 18;
 const HEAD_RULE = 28;
 const TALL_H = 150;
 const rowStep = () => (BIG ? 38 : 30);
-const GLYPH: Record<string, any> = { c: "calendar", b: "cake", s: "sun", h: "clock", a: "triangle-alert", v: "bike", g: "hourglass", m: "moon", q: "quote", w: "wind", t: "square-check" };
+const GLYPH: Record<string, any> = { c: "calendar", b: "cake", s: "sun", h: "clock", a: "triangle-alert", v: "bike", g: "hourglass", m: "moon", q: "quote", w: "wind", t: "square-check", e: "mail", k: "house" };
 // texte sur une ligne (comme line() de l'objet) : une taille en dessous s'il ne tient pas, sinon coupé à la fin
 // d'un mot, sans points de suspension ; right : aligné à droite dans [x, x + w]
 const SMALLER: Partial<Record<FontKey, FontKey>> = { B24: "B18", B18: "B14", R24: "R18", R18: "R14" };
@@ -862,7 +862,7 @@ function ListW(c: Ctx, d: any, f: Fmt, x: number, y: number, w: number, h: numbe
   const narrow = w < 300;
   const out: React.ReactNode[] = [];
   const top = cardHead(c, out, x, y, w, h, d.g ?? "c", d.label ?? "", narrow ? "" : (d.right ?? ""));
-  const rows: { l: string; r?: string; c?: number }[] = d.rows ?? [];
+  const rows: { l: string; r?: string; c?: number; s?: string }[] = d.rows ?? [];
   if (!d.para && !d.hero && !rows.length) return [...out, cardEmpty(c, x, y, w, h, top, d.empty ?? "Rien pour le moment")];
   if (d.para) {
     const font: FontKey = narrow ? "R14" : tall ? "B24" : "B18";
@@ -912,6 +912,16 @@ function ListW(c: Ctx, d: any, f: Fmt, x: number, y: number, w: number, h: numbe
     out.push(T(c, lx, b, r.l, done ? "R14" : tall ? "B18" : "B14", { w: w - (lx - x) - (rw ? rw + 12 : 0) }));
     if (done) out.push(<View key={key()} style={{ position: "absolute", left: lx, top: b - 6, width: Math.min(textW(r.l, "R14"), w - (lx - x)), height: 1, backgroundColor: c.ink }} />);
     if (rw) out.push(L(c, x + w - rw, b, rw, rt, fr, true));
+    if (r.s && tall) {
+      // mails : l'objet sous l'expéditeur
+      b += 24;
+      if (b <= y + h) out.push(L(c, lx, b, w - (lx - x), r.s, "R14"));
+      b += 4;
+    } else if (r.s) {
+      const used = textW(r.l, tall ? "B18" : "B14") + 12;
+      const room = w - (lx - x) - (rw ? rw + 12 : 0);
+      if (used < room - 40) out.push(L(c, lx + used, b, room - used, r.s, fr));
+    }
     b += tall ? rowStep() : 24;
   }
   return out;
@@ -968,7 +978,9 @@ function WidgetIn(c: Ctx, wd: ResolvedWidget, footer: boolean, rowTop: (y: numbe
     case "quote":
     case "air":
     case "holiday":
-    case "todo": return ListW(c, d, f, x, y, w, h);
+    case "todo":
+    case "mail":
+    case "chores": return ListW(c, d, f, x, y, w, h);
     case "station":
       return [Badge(c, x, y + 20, f === "strip" ? 14 : 20, d.line?.code ?? "?", mode(d)), T(c, x + 52, y + 29, d.station ?? "", "B24", { w: w - 52 }), ...(f !== "strip" ? [dir(c, x, y + 70, w, d, "R18")] : [])];
     default: {

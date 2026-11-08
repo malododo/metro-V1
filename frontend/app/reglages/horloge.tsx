@@ -1,16 +1,27 @@
-// Réglages › Horloge : la galerie des cadrans (comme les cadrans d'une montre), leurs options en petits menus, l'aperçu en direct.
+// Réglages › Horloge : les cadrans en grandes cartes qu'on fait défiler (comme les cadrans d'une montre), rangés en
+// familles. La carte du milieu se met sur l'écran d'un toucher ; ses options juste dessous, l'aperçu tient compte de tout.
+import Lucide from "@react-native-vector-icons/lucide";
+import * as Haptics from "expo-haptics";
+import React, { useEffect, useRef, useState } from "react";
 import { Pressable, ScrollView, useWindowDimensions, View } from "react-native";
-import { Text } from "@/src/components/TText";
 
-import { CLOCK_STYLES, ClockOptions, ClockStyle, DEFAULT_CLOCK_OPTIONS } from "@/src/api";
+import { CLOCK_FAMILIES, CLOCK_STYLES, ClockOptions, ClockStyle, DEFAULT_CLOCK_OPTIONS } from "@/src/api";
 import { EinkClockScaled } from "@/src/components/EinkClockCanvas";
 import { bandText } from "@/src/components/EinkGrid";
 import { AfterTransition, Group, MenuRow, SubPage, TINT, ToggleRow, useGrouped } from "@/src/components/IosList";
 import { MiniCanvas } from "@/src/components/ModePanels";
+import { Text } from "@/src/components/TText";
+import { PressableScale } from "@/src/components/ui";
+import { t } from "@/src/i18n";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
 import { useMetro } from "@/src/useMetro";
 
-const WITH_INFO: ClockStyle[] = ["digital", "classic", "flip", "analog", "station", "words", "alarm"];
+const HAS = (styles: ClockStyle[]) => (st: ClockStyle) => styles.includes(st);
+const withDate = HAS(["digital", "classic", "stack", "dots", "flip", "analog", "station", "sun", "words", "alarm"]);
+const withWeather = HAS(["digital", "classic", "stack", "dots", "flip", "analog", "station", "sun", "words", "calendar"]);
+const withAlarm = HAS(["digital", "classic", "stack", "dots", "flip", "analog", "station", "words", "calendar"]);
+const withSun = HAS(["digital", "classic", "stack", "dots", "flip", "analog", "station", "words", "calendar", "alarm"]);
+const withZero = HAS(["digital", "classic", "dots", "alarm"]);
 
 export default function ClockSettings() {
   const m = useMetro();
@@ -23,93 +34,189 @@ export default function ClockSettings() {
     const next = { ...o, ...patch };
     m.patchDevice({ clock_options: next }, { clock_options: next });
   };
-  const style = m.clockStyle;
-  const cur = CLOCK_STYLES.find((c) => c.style === style);
+  const current = m.clockStyle;
+  const cardW = Math.round(Math.min(screenW - 72, 360));
+  const GAP = 12;
+  const step = cardW + GAP;
+  const side = (screenW - cardW) / 2;
+  const startIndex = Math.max(0, CLOCK_STYLES.findIndex((c) => c.style === current));
+  const [focus, setFocus] = useState(startIndex);
+  const scroller = useRef<ScrollView>(null);
+  useEffect(() => {
+    const h = setTimeout(() => scroller.current?.scrollTo({ x: startIndex * step, animated: false }), 30);
+    return () => clearTimeout(h);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const goTo = (i: number) => {
+    scroller.current?.scrollTo({ x: i * step, animated: true });
+    setFocus(i);
+  };
+  const face = CLOCK_STYLES[focus] ?? CLOCK_STYLES[0];
+  const style = face.style;
+  const onScreen = style === current && m.mode === "clock";
 
   return (
-    <SubPage title="Horloge" testID="settings-clock">
-      <View style={{ marginTop: 16, borderRadius: 16, overflow: "hidden" }}>
-        <MiniCanvas dark={o.dark} bare width={screenW - 32}>
-          <EinkClockScaled width={345} height={207} style={style} data={m.clockInfo} options={o} message={bandText(m.v)} />
-        </MiniCanvas>
+    <SubPage title="Horloge" testID="settings-clock" bleed>
+      {/* familles : un toucher mène au premier cadran de la famille */}
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.families}>
+        {CLOCK_FAMILIES.map((f) => {
+          const on = face.family === f.key;
+          return (
+            <Pressable
+              key={f.key}
+              testID={`clock-family-${f.key}`}
+              onPress={() => goTo(CLOCK_STYLES.findIndex((c) => c.family === f.key))}
+              style={[s.family, { backgroundColor: on ? colors.onSurface : g.card }]}
+            >
+              <Text style={[s.familyText, { color: on ? g.page : colors.onSurface }]}>{t(f.label)}</Text>
+            </Pressable>
+          );
+        })}
+      </ScrollView>
+
+      <AfterTransition height={cardW * 0.6 + 70}>
+        <ScrollView
+          ref={scroller}
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          snapToInterval={step}
+          decelerationRate="fast"
+          contentContainerStyle={{ paddingHorizontal: side, gap: GAP, paddingVertical: 6 }}
+          onMomentumScrollEnd={(e: any) => {
+            const i = Math.max(0, Math.min(CLOCK_STYLES.length - 1, Math.round(e.nativeEvent.contentOffset.x / step)));
+            if (i !== focus) Haptics.selectionAsync().catch(() => undefined);
+            setFocus(i);
+          }}
+          testID="clock-gallery"
+        >
+          {CLOCK_STYLES.map((c, i) => {
+            const mine = c.style === current;
+            return (
+              <Pressable key={c.style} testID={`clock-style-${c.style}`} onPress={() => goTo(i)} style={{ width: cardW }}>
+                <View style={[s.card, i === focus && s.cardFocus, { borderColor: mine ? colors.brandPrimary : "transparent" }]}>
+                  <MiniCanvas dark={o.dark} bare width={cardW - 6}>
+                    <EinkClockScaled width={345} height={207} style={c.style} data={m.clockInfo} options={o} message={i === focus ? bandText(m.v) : null} />
+                  </MiniCanvas>
+                </View>
+                <View style={s.cardLegend}>
+                  <Text style={s.cardTitle}>{t(c.label)}</Text>
+                  {c.isNew ? (
+                    <View style={[s.newPill, { backgroundColor: colors.brandHalo }]}>
+                      <Text style={[s.newText, { color: colors.brandPrimary }]}>{t("Nouveau")}</Text>
+                    </View>
+                  ) : null}
+                </View>
+                <Text style={s.cardDesc} numberOfLines={1}>{t(c.desc)}</Text>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+      </AfterTransition>
+
+      <View style={s.dots}>
+        {CLOCK_STYLES.map((c, i) => (
+          <View key={c.style} style={[s.dot, { backgroundColor: i === focus ? colors.onSurface : colors.border, width: i === focus ? 16 : 6 }]} />
+        ))}
       </View>
 
-      <Group title="Cadran" footer={cur ? `${cur.label} : ${cur.desc}` : undefined}>
-        <AfterTransition height={128}>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.gallery} testID="clock-gallery">
-            {CLOCK_STYLES.map((c) => {
-              const on = c.style === style;
-              return (
-                <Pressable key={c.style} testID={`clock-style-${c.style}`} onPress={() => m.setScreen("clock", c.style)} style={s.thumbCell}>
-                  <View style={[s.thumb, { borderColor: on ? colors.brandPrimary : g.page }]}>
-                    <MiniCanvas dark={o.dark} bare width={127}>
-                      <EinkClockScaled width={345} height={207} style={c.style} data={m.clockInfo} options={{ ...o, show_weather: false, show_sun: false }} />
-                    </MiniCanvas>
-                  </View>
-                  <Text style={[s.thumbLabel, on && { color: colors.brandPrimary, fontFamily: fonts.semibold }]}>{c.label}</Text>
-                </Pressable>
-              );
-            })}
-          </ScrollView>
-        </AfterTransition>
-      </Group>
+      <View style={s.actionWrap}>
+        {onScreen ? (
+          <View style={s.onScreen} testID="clock-on-screen">
+            <Lucide name="check" size={17} color={colors.success} />
+            <Text style={[s.onScreenText, { color: colors.success }]}>{t("Sur l’écran")}</Text>
+          </View>
+        ) : (
+          <PressableScale
+            testID="clock-apply"
+            onPress={() => {
+              Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => undefined);
+              m.setScreen("clock", style);
+            }}
+            scaleTo={0.96}
+            style={[s.apply, { backgroundColor: colors.brandPrimary }]}
+          >
+            <Text style={[s.applyText, { color: colors.onBrandPrimary }]}>{t(style === current ? "Afficher l’horloge" : "Mettre ce cadran")}</Text>
+          </PressableScale>
+        )}
+      </View>
 
-      <Group title="Sur le cadran" footer={style === "grid" ? "La grille reste seule à l’écran, pour être lisible de loin." : undefined}>
-        <ToggleRow icon="moon" tint={TINT.indigo} label="Fond noir" value={o.dark} onChange={(x) => set({ dark: x })} testID="clock-opt-dark" />
-        {WITH_INFO.includes(style) ? <ToggleRow icon="calendar" tint={TINT.red} label="Date" value={o.show_date} onChange={(x) => set({ show_date: x })} testID="clock-opt-date" /> : null}
-        {["digital", "classic", "analog", "station", "words", "flip", "calendar"].includes(style) ? <ToggleRow icon="cloud-sun" tint={TINT.blue} label="Météo" value={o.show_weather} onChange={(x) => set({ show_weather: x })} testID="clock-opt-weather" /> : null}
-        {style !== "grid" && style !== "alarm" ? <ToggleRow icon="alarm-clock" tint={TINT.orange} label="Prochain réveil" value={o.show_alarm} onChange={(x) => set({ show_alarm: x })} testID="clock-opt-alarm" /> : null}
-        {["digital", "classic", "words", "flip", "analog", "station", "calendar", "alarm"].includes(style) ? (
-          <ToggleRow icon="sunrise" tint={TINT.yellow} label="Lever et coucher du soleil" sub={m.v?.sun ? `Soleil ${m.v.sun.rise} · ${m.v.sun.set}` : undefined} value={!!o.show_sun} onChange={(x) => set({ show_sun: x })} testID="clock-opt-sun" />
-        ) : null}
-        {style === "calendar" ? <ToggleRow icon="moon-star" tint={TINT.indigo} label="Phase de la lune" value={o.show_moon !== false} onChange={(x) => set({ show_moon: x })} testID="clock-opt-moon" /> : null}
-        {["digital", "classic", "alarm"].includes(style) ? <ToggleRow icon="hash" tint={TINT.gray} label="Zéro devant l’heure" sub={o.leading_zero ? "07:05" : "7:05"} value={o.leading_zero} onChange={(x) => set({ leading_zero: x })} testID="clock-opt-zero" /> : null}
-        {style === "digital" || style === "alarm" ? (
-          <MenuRow icon="type" tint={TINT.gray}
-            testID="clock-opt-digits"
-            label="Chiffres"
-            value={o.digits}
-            options={[
-              { value: "segments", label: "Épais", sub: "Segments de réveil" },
-              { value: "thin", label: "Fins", sub: "Trait léger" },
-            ]}
-            onChange={(v) => set({ digits: v })}
-          />
-        ) : null}
-        {style === "analog" ? (
-          <MenuRow icon="clock-3" tint={TINT.gray}
-            testID="clock-opt-numerals"
-            label="Chiffres du cadran"
-            value={o.numerals}
-            options={[
-              { value: "none", label: "Aucun" },
-              { value: "quarters", label: "12, 3, 6 et 9" },
-              { value: "all", label: "Tous" },
-            ]}
-            onChange={(v) => set({ numerals: v })}
-          />
-        ) : null}
-        {style === "analog" ? (
-          <MenuRow icon="ruler" tint={TINT.gray}
-            testID="clock-opt-ticks"
-            label="Graduations"
-            value={o.ticks}
-            options={[
-              { value: "all", label: "Toutes" },
-              { value: "hours", label: "Heures seulement" },
-              { value: "none", label: "Aucune" },
-            ]}
-            onChange={(v) => set({ ticks: v })}
-          />
-        ) : null}
-      </Group>
+      <View style={{ paddingHorizontal: 16 }}>
+        <Group title={`${t("Options")} · ${t(face.label)}`} footer={style === "grid" ? "La grille reste seule à l’écran, pour être lisible de loin : pas de message ni de bandeau." : style === "sun" ? "La courbe va du lever au coucher du soleil de votre lieu ; la nuit, la lune et l’heure du prochain lever." : undefined}>
+          <ToggleRow icon="moon" tint={TINT.indigo} label="Fond noir" value={o.dark} onChange={(x) => set({ dark: x })} testID="clock-opt-dark" />
+          {withDate(style) ? <ToggleRow icon="calendar" tint={TINT.red} label="Date" value={o.show_date} onChange={(x) => set({ show_date: x })} testID="clock-opt-date" /> : null}
+          {withWeather(style) ? <ToggleRow icon="cloud-sun" tint={TINT.blue} label="Météo" value={o.show_weather} onChange={(x) => set({ show_weather: x })} testID="clock-opt-weather" /> : null}
+          {withAlarm(style) ? <ToggleRow icon="alarm-clock" tint={TINT.orange} label="Prochain réveil" value={o.show_alarm} onChange={(x) => set({ show_alarm: x })} testID="clock-opt-alarm" /> : null}
+          {withSun(style) ? (
+            <ToggleRow icon="sunrise" tint={TINT.yellow} label="Lever et coucher du soleil" sub={m.v?.sun ? `Soleil ${m.v.sun.rise} · ${m.v.sun.set}` : undefined} value={!!o.show_sun} onChange={(x) => set({ show_sun: x })} testID="clock-opt-sun" />
+          ) : null}
+          {style === "calendar" ? <ToggleRow icon="moon-star" tint={TINT.indigo} label="Phase de la lune" value={o.show_moon !== false} onChange={(x) => set({ show_moon: x })} testID="clock-opt-moon" /> : null}
+          {withZero(style) ? <ToggleRow icon="hash" tint={TINT.gray} label="Zéro devant l’heure" sub={o.leading_zero ? "07:05" : "7:05"} value={o.leading_zero} onChange={(x) => set({ leading_zero: x })} testID="clock-opt-zero" /> : null}
+          {style === "digital" || style === "alarm" ? (
+            <MenuRow
+              icon="type"
+              tint={TINT.gray}
+              testID="clock-opt-digits"
+              label="Chiffres"
+              value={o.digits}
+              options={[
+                { value: "segments", label: "Épais", sub: "Segments de réveil" },
+                { value: "thin", label: "Fins", sub: "Trait léger" },
+              ]}
+              onChange={(v) => set({ digits: v })}
+            />
+          ) : null}
+          {style === "analog" ? (
+            <MenuRow
+              icon="clock-3"
+              tint={TINT.gray}
+              testID="clock-opt-numerals"
+              label="Chiffres du cadran"
+              value={o.numerals}
+              options={[
+                { value: "none", label: "Aucun" },
+                { value: "quarters", label: "12, 3, 6 et 9" },
+                { value: "all", label: "Tous" },
+              ]}
+              onChange={(v) => set({ numerals: v })}
+            />
+          ) : null}
+          {style === "analog" ? (
+            <MenuRow
+              icon="ruler"
+              tint={TINT.gray}
+              testID="clock-opt-ticks"
+              label="Graduations"
+              value={o.ticks}
+              options={[
+                { value: "all", label: "Toutes" },
+                { value: "hours", label: "Heures seulement" },
+                { value: "none", label: "Aucune" },
+              ]}
+              onChange={(v) => set({ ticks: v })}
+            />
+          ) : null}
+        </Group>
+      </View>
     </SubPage>
   );
 }
 
 const useStyles = makeStyles((c) => ({
-  gallery: { paddingHorizontal: 12, paddingVertical: 14, gap: 10 },
-  thumbCell: { alignItems: "center", gap: 6 },
-  thumb: { width: 132, borderRadius: 12, borderWidth: 2.5, overflow: "hidden" },
-  thumbLabel: { fontFamily: fonts.regular, fontSize: 13, color: c.muted },
+  families: { paddingHorizontal: 16, gap: 8, paddingTop: 14, paddingBottom: 10 },
+  family: { height: 34, paddingHorizontal: 16, borderRadius: 17, alignItems: "center", justifyContent: "center" },
+  familyText: { fontFamily: fonts.semibold, fontSize: 14 },
+  card: { borderRadius: 18, borderWidth: 3, overflow: "hidden", opacity: 0.55 },
+  cardFocus: { opacity: 1 },
+  cardLegend: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, marginTop: 10 },
+  cardTitle: { fontFamily: fonts.semibold, fontSize: 17, color: c.onSurface, textAlign: "center" },
+  cardDesc: { fontFamily: fonts.regular, fontSize: 13.5, color: c.muted, textAlign: "center", marginTop: 2 },
+  newPill: { paddingHorizontal: 8, height: 20, borderRadius: 10, justifyContent: "center" },
+  newText: { fontFamily: fonts.semibold, fontSize: 11.5 },
+  dots: { flexDirection: "row", justifyContent: "center", alignItems: "center", gap: 5, marginTop: 12 },
+  dot: { height: 6, borderRadius: 3 },
+  actionWrap: { alignItems: "center", marginTop: 16, marginBottom: 4, minHeight: 48 },
+  apply: { height: 48, paddingHorizontal: 28, borderRadius: 24, alignItems: "center", justifyContent: "center" },
+  applyText: { fontFamily: fonts.semibold, fontSize: 16.5 },
+  onScreen: { flexDirection: "row", alignItems: "center", gap: 6, height: 48 },
+  onScreenText: { fontFamily: fonts.semibold, fontSize: 16 },
 }));

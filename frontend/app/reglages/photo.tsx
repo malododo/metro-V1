@@ -102,14 +102,9 @@ export default function Photo() {
         )}
       </View>
 
-      <Group title={has ? "Changer de photo" : "Choisir une photo"} footer={err ?? "Recadrée au format de l’écran. Les visages et les paysages contrastés rendent le mieux."}>
-        <Row testID="photo-library" icon="images" tint={TINT.blue} label="Dans la galerie" onPress={() => pick(false)} />
-        <Row testID="photo-camera" icon="camera" tint={TINT.gray} label="Prendre une photo" onPress={() => pick(true)} />
-      </Group>
-
-      {has ? (
-        <>
-          <Text style={s.head}>{t("Quand l’afficher")}</Text>
+      {/* d'abord quand, puis la photo : on sait à quoi elle servira avant de la choisir */}
+      <>
+          <Text style={s.head}>{has ? t("Quand l’afficher") : `1. ${t("Quand l’afficher")}`}</Text>
           <View style={[s.plan, { backgroundColor: g.card }]} testID="photo-plan">
             {WHEN.map((w, i) => {
               const on = w.value === when;
@@ -137,10 +132,16 @@ export default function Photo() {
             })}
           </View>
           <Text style={s.footer}>{t("Le dessin envoyé du téléphone passe avant la photo. En dehors de ces moments, l’écran montre vos départs ou l’horloge.")}</Text>
-          <Group>
-            <Row testID="photo-remove" label="Retirer la photo" danger chevron={false} onPress={() => removePhoto().catch(() => undefined)} />
-          </Group>
-        </>
+      </>
+
+      <Group title={has ? "Changer de photo" : `2. ${t("Choisir une photo")}`} footer={err ?? "Recadrée au format de l’écran. Les visages et les paysages contrastés rendent le mieux."}>
+        <Row testID="photo-library" icon="images" tint={TINT.blue} label="Dans la galerie" onPress={() => pick(false)} />
+        <Row testID="photo-camera" icon="camera" tint={TINT.gray} label="Prendre une photo" onPress={() => pick(true)} />
+      </Group>
+      {has ? (
+        <Group>
+          <Row testID="photo-remove" label="Retirer la photo" danger chevron={false} onPress={() => removePhoto().catch(() => undefined)} />
+        </Group>
       ) : null}
       <QuietHoursSheet
         visible={hours}

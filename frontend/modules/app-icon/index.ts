@@ -6,6 +6,7 @@ const Native = requireOptionalNativeModule<{
   getIcon(all: string[], fallback: string): string;
   setTileConfig(api: string, device: string, pin: string): boolean;
   setMusicEnabled(on: boolean): boolean;
+  setMailEnabled?(on: boolean): boolean;
   musicAccess(): boolean;
   openMusicAccess(): boolean;
   openAppSettings(): boolean;
@@ -84,6 +85,13 @@ export const musicAvailable = () => !!Native && typeof Native.musicAccess === "f
 export function setMusicEnabled(on: boolean) {
   try {
     if (Native) Native.setMusicEnabled(on);
+  } catch {}
+}
+// « Mails sur l'écran » : l'expéditeur et l'objet des nouveaux mails (Gmail, Outlook…), relayés par Android
+export const mailAvailable = () => !!Native && typeof Native.setMailEnabled === "function";
+export function setMailEnabled(on: boolean) {
+  try {
+    if (Native?.setMailEnabled) Native.setMailEnabled(on);
   } catch {}
 }
 export function musicAccess(): boolean {

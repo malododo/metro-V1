@@ -290,7 +290,8 @@ export function AfterTransition({ children, height }: { children: React.ReactNod
 // Sous-page : bouton retour, grand titre, contenu défilant sur fond groupé
 // Sous-page à la manière d'iPhone : grand titre qui, en défilant, se range au centre de la barre (avec un trait fin) ;
 // tiré vers le bas, il grossit un peu. Le bouton retour nomme la page d'où l'on vient.
-export function SubPage({ title, back = "Réglages", children, testID, right }: { title: string; back?: string; children: React.ReactNode; testID?: string; right?: React.ReactNode }) {
+// bleed : le contenu va d'un bord à l'autre (carrousels) ; chaque section remet elle-même ses marges
+export function SubPage({ title, back = "Réglages", children, testID, right, bleed }: { title: string; back?: string; children: React.ReactNode; testID?: string; right?: React.ReactNode; bleed?: boolean }) {
   const params = useLocalSearchParams<{ from?: string }>();
   if (params?.from === "home") back = "Accueil"; // page ouverte depuis l'accueil (tuile, bouton rond, « Aujourd'hui »…)
   else if (params?.from === "ecran") back = "Écran"; // depuis « Réglages de l'écran »
@@ -319,12 +320,12 @@ export function SubPage({ title, back = "Réglages", children, testID, right }: 
         <Animated.View style={[s.navLine, { opacity: small }]} />
       </View>
       <Animated.ScrollView
-        contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: insets.bottom + 32 }}
+        contentContainerStyle={{ paddingHorizontal: bleed ? 0 : 16, paddingBottom: insets.bottom + 32 }}
         showsVerticalScrollIndicator={false}
         scrollEventThrottle={16}
         onScroll={Animated.event([{ nativeEvent: { contentOffset: { y } } }], { useNativeDriver: true })}
       >
-        <Animated.Text style={[s.title, { opacity: fade, transform: [{ scale: grow }], transformOrigin: "left center" } as any]}>{t(title)}</Animated.Text>
+        <Animated.Text style={[s.title, bleed && { marginHorizontal: 16 }, { opacity: fade, transform: [{ scale: grow }], transformOrigin: "left center" } as any]}>{t(title)}</Animated.Text>
         {children}
       </Animated.ScrollView>
     </View>

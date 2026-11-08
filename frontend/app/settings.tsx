@@ -1,5 +1,5 @@
-// Réglages (roue crantée de l'accueil) : ceux de l'appli seulement — compte, apparence, notifications, écrans du
-// téléphone, état des horaires, à propos. Ce que montre l'objet se règle depuis l'accueil (« Écran »).
+// Réglages (roue crantée de l'accueil) : ceux de l'appli seulement — compte, apparence, langue, notifications, widgets,
+// mes écrans, horaires, confidentialité, nouveautés, aide. Ce que montre l'objet se règle depuis l'accueil (« Écran »).
 import Lucide from "@react-native-vector-icons/lucide";
 import { resetTips } from "@/src/components/Tip";
 import Constants from "expo-constants";
@@ -60,12 +60,15 @@ export default function Settings() {
           options={(Object.keys(LANG_LABEL) as LangPref[]).map((k) => ({ value: k, label: LANG_LABEL[k], sub: k === "auto" ? LANG_LABEL[getLang()] : undefined }))}
           onChange={(v: LangPref) => setLangPref(v)}
         />
-        <Row testID="row-widgets" icon="layout-dashboard" tint={TINT.indigo} label="Widgets" value="Écran d’accueil" onPress={() => router.push("/widgets")} />
         <Row testID="row-notifications" icon="bell" tint={TINT.red} label="Notifications" onPress={() => router.push("/reglages/notifications")} />
+        <Row testID="row-widgets" icon="layout-dashboard" tint={TINT.indigo} label="Widgets" value="Écran d’accueil" onPress={() => router.push("/widgets")} />
+      </Group>
+
+      <Group title="Objets">
         <Row testID="row-screens" icon="monitor-smartphone" tint={TINT.blue} label="Mes écrans" value={`${screens.length}`} onPress={() => router.push("/reglages/objets")} />
       </Group>
 
-      <Group title="Serveur" footer={live === false ? "Les minutes affichées sont inventées : touchez pour voir pourquoi et comment corriger." : undefined}>
+      <Group title="Données" footer={live === false ? "Les minutes affichées sont inventées : touchez Horaires pour voir pourquoi et comment corriger." : undefined}>
         <Row
           testID="row-server"
           icon={live ? "radio-tower" : "flask-conical"}
@@ -74,10 +77,11 @@ export default function Settings() {
           value={stErr ? "Injoignable" : st ? (live ? "Temps réel" : "Démo") : "…"}
           onPress={() => router.push("/reglages/serveur")}
         />
+        <Row testID="row-privacy" icon="hand" tint={TINT.teal} label="Confidentialité" onPress={() => router.push("/reglages/confidentialite")} />
       </Group>
 
-      <Group footer="Ce que montre l’objet (transport, horloge, réveils, son, batterie…) se règle depuis l’accueil.">
-        <Row testID="row-screen-settings" icon="sliders-horizontal" tint={TINT.gray} label="Réglages de l’écran" onPress={() => router.push("/mon-ecran")} />
+      <Group footer="Ce que montre l’objet (transport, horloge, Maison, réveils, son, batterie…) se règle depuis l’accueil.">
+        <Row testID="row-whats-new" icon="sparkles" tint={TINT.pink} label="Nouveautés" value="5.0" onPress={() => router.push("/reglages/nouveautes")} />
         <Row testID="row-tutorial" icon="graduation-cap" tint={TINT.green} label="Revoir la présentation" onPress={() => resetTips().then(() => router.push("/tutoriel"))} />
         <Row testID="row-about" icon="info" tint={TINT.gray} label="À propos" value={Constants.expoConfig?.version ?? ""} onPress={() => router.push("/reglages/apropos")} />
       </Group>

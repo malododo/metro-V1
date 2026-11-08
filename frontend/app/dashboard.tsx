@@ -11,7 +11,8 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { captureRef } from "react-native-view-shot";
 
 import { hm } from "@/src/agenda";
-import { ALERT_COLORS, alertLabels, ALERT_LEVEL_LABEL, CLOCK_STYLES, removeDrawing, DEFAULT_CLOCK_OPTIONS, DisplayMode, SCREEN_PRESETS, switchDevice, useMyDevices, weatherIcon } from "@/src/api";
+import { useQuery } from "@tanstack/react-query";
+import { ALERT_COLORS, alertLabels, ALERT_LEVEL_LABEL, api, CLOCK_STYLES, DashboardView, removeDrawing, DEFAULT_CLOCK_OPTIONS, DisplayMode, SCREEN_PRESETS, switchDevice, useMyDevices, weatherIcon } from "@/src/api";
 import { ageAt, daysUntil, nextOccurrence, sortByNext } from "@/src/birthdays";
 import { EinkPreview } from "@/src/components/EinkPreview";
 import { PopMenu, TINT, useGrouped } from "@/src/components/IosList";
@@ -119,10 +120,22 @@ export default function Dashboard() {
   const allAlerts = [...(v?.alerts ?? [])].sort((a, b) => (b.level ?? 1) - (a.level ?? 1));
   const newAlert = allAlerts.find((a) => !(seenAlerts?.[a.id] && Date.now() - seenAlerts[a.id] < 8 * 3600000));
 
-  // Aperçu en deux pages (Transport, Horloge) qui suivent le doigt ; chaque page montre son écran tel quel
+  // Écran Maison (quand il est activé) : son contenu vient d'une lecture à part, plus espacée
+  const homeOn = !!device?.home_enabled;
+  const homeQ = useQuery({
+    queryKey: ["dashboard", device?.device_id, device?.active_profile ?? "home", "home"],
+    enabled: !!device && homeOn,
+    queryFn: () => api<DashboardView>(`/dashboard/${device!.device_id}?profile=${device!.active_profile ?? "home"}&screen=home`),
+    refetchInterval: 120000,
+  });
+  // Aperçu en pages (Transport, Horloge, Maison) qui suivent le doigt ; chaque page montre son écran tel quel
   const views = useMemo(
-    () => ({ transport: v ? { ...v, display_mode: "transport" as DisplayMode } : v, clock: v ? { ...v, display_mode: "clock" as DisplayMode } : v }),
-    [v],
+    () => ({
+      transport: v ? { ...v, display_mode: "transport" as DisplayMode } : v,
+      clock: v ? { ...v, display_mode: "clock" as DisplayMode } : v,
+      home: homeQ.data ? { ...homeQ.data, display_mode: "home" as DisplayMode } : v ? { ...v, widgets: [], display_mode: "home" as DisplayMode } : v,
+    }),
+    [v, homeQ.data],
   );
 
   const sharePreview = async () => {
@@ -295,7 +308,7 @@ export default function Dashboard() {
   const card = cards.find((c) => c.key !== "away" && c.key !== "battery");
   const screenCard = cards.find((c) => c.key === "away" || c.key === "battery");
   // le bandeau que l'écran affiche vraiment (pas de bandeau pour le tableau, Londres et l'horloge grille)
-  const noBand = m.mode === "clock" ? m.clockStyle === "grid" : !m.custom && ["tableau", "londres"].includes(device?.transport_style ?? "");
+  const noBand = m.mode === "home" || (m.mode === "clock" ? m.clockStyle === "grid" : !m.custom && ["tableau", "londres"].includes(device?.transport_style ?? ""));
   const screenAlert = !noBand && state === "ok" ? v?.alert_banner ?? null : null;
 
   // ---------------------------------------------------------------- page « Écran » : ce que montre l'objet au mur
@@ -329,6 +342,7 @@ export default function Dashboard() {
         <Appear delay={60}>
           <ScreenPager
             mode={m.mode}
+            home={homeOn}
             onChange={(to) => m.setScreen(to, m.clockStyle)}
             renderPage={(p) => (
               <EinkPreview
@@ -354,16 +368,6 @@ export default function Dashboard() {
             }
           />
         </Appear>
-
-        {rec ? (
-          <View style={[s.status, { backgroundColor: g.card }]} testID={`dashboard-state-${state}`}>
-            {state === "network" ? <ActivityIndicator color={colors.muted} /> : <Lucide name={rec.icon as any} size={20} color={colors.muted} />}
-            <View style={{ flex: 1, gap: 1 }}>
-              <Text style={s.statusTitle}>{rec.title}</Text>
-              <Text style={s.statusDesc}>{state === "network" ? netDesc : rec.desc}</Text>
-            </View>
-          </View>
-        ) : null}
 
 
       {rec ? (
@@ -394,6 +398,15 @@ export default function Dashboard() {
               sub={CLOCK_STYLES.find((c) => c.style === m.clockStyle)?.label ?? ""}
               live={m.mode === "clock"}
               onPress={() => router.push("/reglages/horloge?from=home")}
+            />
+            <ScreenTile
+              testID="tile-home"
+              icon="house"
+              tint={TINT.green}
+              title="Maison"
+              sub={t(homeOn ? "Activé" : "Nouveau")}
+              live={m.mode === "home"}
+              onPress={() => router.push("/screen-editor?screen=home")}
             />
           </View>
           <PressableScale testID="open-departures" onPress={() => router.push("/departs")} scaleTo={0.98} style={[s.allRow, { backgroundColor: g.card }]}>
@@ -707,13 +720,7 @@ function ScreenTile({ icon, tint, title, sub, live, onPress, testID }: { icon: s
         <View style={[s.tileIcon, { backgroundColor: tint }]}>
           <Lucide name={icon as any} size={19} color="#FFFFFF" />
         </View>
-        {live ? (
-          <View style={[s.live, { backgroundColor: tint }]}>
-            <Text style={s.liveText}>{t("À l’écran")}</Text>
-          </View>
-        ) : (
-          <Lucide name="chevron-right" size={18} color={colors.muted} />
-        )}
+        {live ? <View style={[s.liveDot, { backgroundColor: tint }]} testID={`${testID}-live`} /> : null}
       </View>
       <Text style={s.tileTitle}>{t(title)}</Text>
       <Text style={s.tileSub} numberOfLines={1}>
@@ -885,13 +892,14 @@ const useStyles = makeStyles((c) => ({
   status: { flexDirection: "row", alignItems: "center", gap: 12, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 11 },
   statusTitle: { fontFamily: fonts.semibold, fontSize: 15, color: c.onSurface },
   statusDesc: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 17, color: c.muted },
-  tiles: { flexDirection: "row", gap: 12 },
-  tile: { flex: 1, borderRadius: 18, padding: 14, gap: 2, minHeight: 108 },
-  tileTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 10 },
+  tiles: { flexDirection: "row", gap: 10 },
+  tile: { flex: 1, borderRadius: 18, padding: 13, gap: 1, minHeight: 104 },
+  liveDot: { width: 9, height: 9, borderRadius: 5, marginTop: 4 },
+  tileTop: { flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between", marginBottom: 10 },
   tileIcon: { width: 34, height: 34, borderRadius: 10, alignItems: "center", justifyContent: "center" },
   live: { borderRadius: 10, paddingHorizontal: 8, height: 20, alignItems: "center", justifyContent: "center" },
   liveText: { fontFamily: fonts.semibold, fontSize: 11, color: "#FFFFFF" },
-  tileTitle: { fontFamily: fonts.semibold, fontSize: 17, color: c.onSurface },
+  tileTitle: { fontFamily: fonts.semibold, fontSize: 16, color: c.onSurface },
   tileSub: { fontFamily: fonts.regular, fontSize: 13, color: c.muted },
   allRow: { marginTop: 12, flexDirection: "row", alignItems: "center", gap: 12, borderRadius: 14, paddingHorizontal: 14, minHeight: 58 },
   allIcon: { width: 29, height: 29, borderRadius: 7, alignItems: "center", justifyContent: "center" },
