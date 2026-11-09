@@ -37,35 +37,23 @@ export type GridEdit = {
 
 type Drag = { id: string; kind: "move" | "resize"; target: Box; plan: Box[] | null; ok: boolean };
 type Ctl = { begin: (id: string, kind: "move" | "resize") => void; update: (dx: number, dy: number) => void; end: (dx: number, dy: number, tap: boolean) => void; cancel: () => void };
+type Hit = { kind: "move" | "resize"; id: string } | { kind: "add"; x: number; y: number };
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
+const HANDLE_R = 65; // rayon de la poignée (px de l'écran) : large, pour les doigts
 
 // Le cadre d'une case en mode « modifier » (comme l'écran d'accueil d'un iPhone ou d'HyperOS) : on la fait glisser
 // (son dessin suit le doigt, les autres s'écartent, sa future place est dessinée en pointillés), la grosse poignée
-// l'agrandit, un toucher ouvre ses réglages. Les gestes passent par le contrôleur de la grille, qui lit toujours la
-// disposition à jour (pas de valeurs figées au premier rendu).
-function DragTile({ r, wd, on, held, ctl, grow, colors }: { r: { left: number; top: number; width: number; height: number }; wd: ResolvedWidget; on: boolean; held: "move" | "resize" | null; ctl: Ctl; grow: Animated.ValueXY; colors: any }) {
-  const id = useRef(wd.id);
-  id.current = wd.id;
-  const make = (resize: boolean) =>
-    PanResponder.create({
-      onStartShouldSetPanResponder: () => true,
-      onMoveShouldSetPanResponder: () => true,
-      onPanResponderTerminationRequest: () => false,
-      onShouldBlockNativeResponder: () => true,
-      onPanResponderGrant: () => ctl.begin(id.current, resize ? "resize" : "move"),
-      onPanResponderMove: (_e, g) => ctl.update(g.dx, g.dy),
-      onPanResponderRelease: (_e, g) => ctl.end(g.dx, g.dy, !resize && Math.abs(g.dx) < 8 && Math.abs(g.dy) < 8),
-      onPanResponderTerminate: () => ctl.cancel(),
-    });
-  const body = useRef(make(false)).current;
-  const handle = useRef(make(true)).current;
+// l'agrandit, un toucher ouvre ses réglages. Purement visuel : les touchers passent par la surface de la grille
+// (chaque case était un calque plein écran, et le calque d'une case voisine volait le toucher de la poignée —
+// l'agrandissement ne marchait plus ; Android ignore en plus les touchers hors du cadre parent).
+function DragTile({ r, wd, on, held, grow, colors }: { r: { left: number; top: number; width: number; height: number }; wd: ResolvedWidget; on: boolean; held: "move" | "resize" | null; grow: Animated.ValueXY; colors: any }) {
   const W = r.width + 24, H = r.height + 18;
   // en agrandissant : le cadre suit le doigt (au moins une petite case)
   const w = held === "resize" ? grow.x.interpolate({ inputRange: [80 - W, 80 - W + 1], outputRange: [80, 81], extrapolateLeft: "clamp" }) : W;
   const h = held === "resize" ? grow.y.interpolate({ inputRange: [60 - H, 60 - H + 1], outputRange: [60, 61], extrapolateLeft: "clamp" }) : H;
   return (
     <Animated.View
-      {...body.panHandlers}
+      pointerEvents="none"
       testID={`eink-widget-${wd.id}`}
       style={{
         position: "absolute",
@@ -90,9 +78,7 @@ function DragTile({ r, wd, on, held, ctl, grow, colors }: { r: { left: number; t
         </View>
       ) : null}
       <View
-        {...handle.panHandlers}
         testID={`eink-resize-${wd.id}`}
-        hitSlop={{ top: 40, left: 40, right: 40, bottom: 40 }}
         style={{ position: "absolute", right: -30, bottom: -30, width: 60, height: 60, borderRadius: 30, backgroundColor: on || held ? colors.brandPrimary : "#8E8E93", borderWidth: 6, borderColor: "#FFFFFF", alignItems: "center", justifyContent: "center" }}
       >
         <View style={{ width: 18, height: 18, borderRightWidth: 5, borderBottomWidth: 5, borderColor: "#FFFFFF" }} />
@@ -133,7 +119,7 @@ export function EinkGrid({
   const grow = useRef(new Animated.ValueXY({ x: 0, y: 0 })).current; // agrandissement en cours
   const live = useRef({ edit, items, scale: 1, lockScroll });
   live.current = { edit, items, scale: (edit?.scale ?? 1) * k, lockScroll };
-  const st = useRef({ origin: null as Box | null, kind: "move" as "move" | "resize", key: "", target: null as Box | null, plan: null as Box[] | null, sx: 0, sy: 0 }).current;
+  const st = useRef({ origin: null as Box | null, kind: "move" as "move" | "resize", key: "", target: null as Box | null, plan: null as Box[] | null, sx: 0, sy: 0, pending: null as Hit | null }).current;
   const ctl = useMemo<Ctl>(() => {
     const boxes = (): Box[] => live.current.items.map(({ id, x, y, w, h }) => ({ id, x, y, w, h }));
     const aim = (dx: number, dy: number) => {
@@ -220,6 +206,69 @@ export function EinkGrid({
       },
     };
   }, [pan, grow, st]);
+
+  // ---- une seule surface de toucher, au-dessus de tout (en px de l'écran 800 × 480) : on cherche nous-mêmes
+  // ce qui est touché — la poignée la plus proche (où qu'elle dépasse), sinon la case, sinon une place libre
+  const hitAt = (sx: number, sy: number): Hit | null => {
+    const its = live.current.items;
+    let hd: { id: string; d: number } | null = null;
+    let body: string | null = null;
+    for (const wd of its) {
+      const r = editorRect(wd);
+      if (!body && sx >= r.left - 12 && sx <= r.left + r.width + 12 && sy >= r.top - 9 && sy <= r.top + r.height + 9) body = wd.id;
+      const d = Math.hypot(sx - (r.left + r.width + 12), sy - (r.top + r.height + 9));
+      if (!hd || d < hd.d) hd = { id: wd.id, d };
+    }
+    if (hd && hd.d <= HANDLE_R) return { kind: "resize", id: hd.id };
+    if (body) return { kind: "move", id: body };
+    if (live.current.edit?.onAdd) {
+      const taken = new Set(its.flatMap((wd) => Array.from({ length: wd.w * wd.h }, (_, i) => `${wd.x + (i % wd.w)},${wd.y + Math.floor(i / wd.w)}`)));
+      for (let gy = 0; gy < 4; gy++)
+        for (let gx = 0; gx < COLS; gx++) {
+          if (taken.has(`${gx},${gy}`)) continue;
+          const r = editorRect({ x: gx, y: gy, w: 1, h: 1 });
+          if (sx >= r.left - 8 && sx <= r.left + r.width + 8 && sy >= r.top - 6 && sy <= r.top + r.height + 6) return { kind: "add", x: gx, y: gy };
+        }
+    }
+    return null;
+  };
+  const surface = useMemo(
+    () =>
+      PanResponder.create({
+        onStartShouldSetPanResponder: (e) => {
+          if (st.origin) return true; // un second doigt pendant un geste : on garde le geste en cours
+          st.pending = live.current.edit ? hitAt(e.nativeEvent.locationX, e.nativeEvent.locationY) : null;
+          return !!st.pending;
+        },
+        onMoveShouldSetPanResponder: () => !!st.pending,
+        onPanResponderTerminationRequest: () => false,
+        onShouldBlockNativeResponder: () => true,
+        onPanResponderGrant: () => {
+          const p = st.pending;
+          if (p && p.kind !== "add") ctl.begin(p.id, p.kind);
+        },
+        onPanResponderMove: (_e, g) => {
+          if (st.pending && st.pending.kind !== "add") ctl.update(g.dx, g.dy);
+        },
+        onPanResponderRelease: (_e, g) => {
+          const p = st.pending;
+          st.pending = null;
+          if (!p) return;
+          const tap = Math.abs(g.dx) < 8 && Math.abs(g.dy) < 8;
+          if (p.kind === "add") {
+            if (tap) live.current.edit?.onAdd?.(p.x, p.y);
+            return;
+          }
+          ctl.end(g.dx, g.dy, p.kind === "move" && tap);
+        },
+        onPanResponderTerminate: () => {
+          st.pending = null;
+          ctl.cancel();
+        },
+      }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [ctl, st],
+  );
 
   // pendant un geste : les autres cases à leur future place ; la case tenue reste à la sienne (elle suit le doigt)
   // (en agrandissant, la case tenue prend déjà sa future taille : son contenu s'adapte sous le doigt)
@@ -309,7 +358,7 @@ export function EinkGrid({
                   const wd = shown.find((x) => x.id === r.id);
                   // le cadre de la case qu'on agrandit part de sa taille d'avant et suit le doigt
                   if (heldFrom && heldFrom.id === r.id) r = { id: r.id, ...editorRect(heldFrom) };
-                  return wd ? <DragTile r={r} wd={wd} on={selected === r.id} held={drag?.id === r.id ? drag.kind : null} ctl={ctl} grow={grow} colors={colors} /> : null;
+                  return wd ? <DragTile r={r} wd={wd} on={selected === r.id} held={drag?.id === r.id ? drag.kind : null} grow={grow} colors={colors} /> : null;
                 }
               : numbered
               ? (r) => {
@@ -352,6 +401,7 @@ export function EinkGrid({
               : undefined
           }
         />
+        {edit && numbered ? <View {...surface.panHandlers} testID="eink-surface" style={{ position: "absolute", left: 0, top: 0, width: SCREEN_W, height: SCREEN_H }} /> : null}
       </View>
     </View>
   );
