@@ -579,7 +579,7 @@ export type DashboardView = {
   layout?: "week" | "weekend" | "home";
   weekend_enabled?: boolean;
   home_enabled?: boolean;
-  cards?: "discret" | "noir" | "cadre"; // style des cases de cet écran
+  cards?: CardStyle; // style des cases de cet écran
   alerts?: Alert[];
   alert_banner?: Alert | null;
   london_light?: boolean; // style Londres sur fond blanc

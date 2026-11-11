@@ -1,6 +1,7 @@
-// Le site (7.0), page d'accueil de la version web : une page produit sobre, à la manière d'Apple. L'objet en grand, dans
-// son cadre de noyer, qui passe tout seul d'un écran à l'autre (Transport, Horloge, Maison) ; ce qu'il fait, en cases ;
-// les réseaux ; comment on l'installe ; puis le téléchargement de l'appli et l'espace personnel. Clair et sombre.
+// Le site (7.0, 8.0), page d'accueil de la version web : une page produit sobre, à la manière d'Apple. L'objet en grand,
+// dans son cadre de noyer, qui passe tout seul d'un écran à l'autre (Transport, Horloge, Maison) ; puis, nouveau en 8.0,
+// les départs en direct de n'importe quelle station, sans compte ; ce qu'il fait, en cases ; les 36 réseaux ; l'appli
+// sur Android, sur iPhone et en mode tableau ; la création du compte. Clair et sombre.
 import Lucide from "@react-native-vector-icons/lucide";
 import { useQuery } from "@tanstack/react-query";
 import { LinearGradient } from "expo-linear-gradient";
@@ -9,7 +10,9 @@ import React, { useEffect, useRef, useState } from "react";
 import { Animated, Image, Pressable, ScrollView, useWindowDimensions, View } from "react-native";
 
 import { api } from "@/src/api";
+import { isIosWeb } from "@/src/components/InstallHint";
 import { Text } from "@/src/components/TText";
+import { LiveBoard } from "@/src/site/LiveBoard";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
 
 type Kind = "transport" | "clock" | "home";
@@ -21,12 +24,22 @@ const SCREENS: { k: Kind; label: string; icon: string; title: string; text: stri
 const FEATURES: { icon: string; title: string; text: string; big?: boolean }[] = [
   { icon: "footprints", title: "Partir dans 2 min", text: "Le temps de marche, mesuré depuis chez vous : l'écran dit quand sortir, pas seulement quand passe le métro.", big: true },
   { icon: "alarm-clock", title: "Un vrai réveil", text: "Il sonne même sans Wi-Fi, et plus tôt si votre ligne est perturbée." },
-  { icon: "battery-full", title: "Des semaines sur batterie", text: "L'encre garde l'image sans rien consommer. Aucune lumière la nuit." },
+  { icon: "map", title: "Toutes les stations, sur une carte", text: "Touchez une station : ses lignes, ses prochains passages. Ou un endroit, et ses arrêts autour." },
+  { icon: "battery-full", title: "Des semaines sur batterie", text: "L'encre garde l'image sans rien consommer. Aucune lumière la nuit.", big: true },
   { icon: "triangle-alert", title: "Les perturbations, en clair", text: "Travaux, incidents, en entier sur le téléphone ; en un mot sur l'écran." },
-  { icon: "coffee", title: "Rien ne presse", text: "L'itinéraire vous dit quand partir plus tard sans arriver plus tard.", big: true },
-  { icon: "users", title: "À partager", text: "Toute la famille règle le même écran, chacun depuis son téléphone." },
+  { icon: "coffee", title: "Rien ne presse", text: "L'itinéraire vous dit quand partir plus tard sans arriver plus tard — ou quand y aller à pied." },
+  { icon: "users", title: "À partager", text: "Toute la famille règle le même écran, chacun depuis son téléphone.", big: true },
 ];
-const NETWORKS = ["Île-de-France", "Lyon", "Marseille", "Nice", "Menton", "Monaco", "Nancy", "Lausanne", "Milan"];
+// [nom, temps réel ?]
+const NETWORKS: [string, boolean][] = [
+  ["Île-de-France", true], ["Lyon", true], ["Marseille", false], ["Toulouse", true], ["Bordeaux", true], ["Lille", true],
+  ["Nantes", true], ["Strasbourg", false], ["Montpellier", true], ["Rennes", true], ["Nice", true], ["Grenoble", false],
+  ["Saint-Étienne", true], ["Toulon", true], ["Rouen", false], ["Tours", true], ["Dijon", true], ["Angers", true],
+  ["Clermont-Ferrand", true], ["Reims", true], ["Orléans", true], ["Caen", false], ["Brest", true], ["Le Mans", true],
+  ["Metz", true], ["Nancy", true], ["Mulhouse", false], ["Besançon", false], ["Avignon", true], ["Poitiers", true],
+  ["Nîmes", false], ["Aix-en-Provence", false], ["Annecy", false], ["Pau", false], ["Menton", true], ["Monaco", false],
+  ["Suisse", true], ["Milan", false],
+];
 const STEPS: { icon: string; title: string; text: string }[] = [
   { icon: "plug", title: "Branchez", text: "L'écran affiche un code et rejoint votre Wi-Fi." },
   { icon: "map-pin", title: "Choisissez", text: "Votre adresse, vos lignes. L'appli trouve les arrêts autour." },
@@ -136,6 +149,7 @@ export function Landing() {
   const marks = useRef<Record<string, number>>({});
   const status = useQuery({ queryKey: ["site-status"], queryFn: () => api<{ apk_url?: string | null }>("/status"), staleTime: 600000, retry: 0 });
   const apk = status.data?.apk_url || "";
+  const ios = isIosWeb();
   useEffect(() => {
     if (!auto) return;
     const h = setInterval(() => setCur((x) => (x + 1) % SCREENS.length), 4200);
@@ -161,6 +175,7 @@ export function Landing() {
             <View style={s.links}>
               {[
                 ["objet", "L’objet"],
+                ["direct", "En direct"],
                 ["reseaux", "Réseaux"],
                 ["appli", "L’appli"],
               ].map(([id, l]) => (
@@ -189,9 +204,15 @@ export function Landing() {
                 <Text style={[s.ctaText, { color: "#FFFFFF" }]}>Télécharger pour Android</Text>
               </Pressable>
             ) : null}
-            <Pressable testID="site-space" onPress={() => router.push("/espace")} style={[s.cta, { backgroundColor: apk ? colors.surfaceSecondary : colors.brandPrimary }]}>
-              <Lucide name="log-in" size={18} color={apk ? colors.onSurface : "#FFFFFF"} />
-              <Text style={[s.ctaText, { color: apk ? colors.onSurface : "#FFFFFF" }]}>Voir mes passages</Text>
+            {ios ? (
+              <Pressable testID="site-iphone" onPress={() => go("appli")} style={[s.cta, { backgroundColor: colors.brandPrimary }]}>
+                <Lucide name="smartphone" size={18} color="#FFFFFF" />
+                <Text style={[s.ctaText, { color: "#FFFFFF" }]}>Installer sur iPhone</Text>
+              </Pressable>
+            ) : null}
+            <Pressable testID="site-live-cta" onPress={() => go("direct")} style={[s.cta, { backgroundColor: apk || ios ? colors.surfaceSecondary : colors.brandPrimary }]}>
+              <Lucide name="radio" size={18} color={apk || ios ? colors.onSurface : "#FFFFFF"} />
+              <Text style={[s.ctaText, { color: apk || ios ? colors.onSurface : "#FFFFFF" }]}>Départs en direct</Text>
             </Pressable>
           </View>
           <View style={{ marginTop: 34, alignItems: "center" }}>
@@ -223,6 +244,14 @@ export function Landing() {
           </View>
         </View>
 
+        {/* ---------------------------------------------------------------- en direct (8.0) */}
+        <View style={s.section} onLayout={mark("direct")}>
+          <Text style={[s.kicker, { color: colors.brandPrimary }]}>En direct</Text>
+          <Text style={s.h2}>Le prochain passage, d’ici.</Text>
+          <Text style={s.lead}>Sans compte, sans rien installer : cherchez une station, ou touchez la cible pour ce qui passe autour de vous. Remis à jour toutes les 30 secondes.</Text>
+          <LiveBoard />
+        </View>
+
         {/* ---------------------------------------------------------------- ce qu'il fait */}
         <View style={s.section}>
           <Text style={[s.kicker, { color: colors.brandPrimary }]}>Ce qu’il fait</Text>
@@ -244,14 +273,24 @@ export function Landing() {
         <View style={s.section} onLayout={mark("reseaux")}>
           <Text style={[s.kicker, { color: colors.brandPrimary }]}>Réseaux</Text>
           <Text style={s.h2}>Métro, RER, train, tram et bus.</Text>
-          <Text style={s.lead}>Temps réel en Île-de-France, horaires officiels ailleurs. Et l’itinéraire de porte à porte, dans l’appli.</Text>
+          <Text style={s.lead}>{NETWORKS.length} réseaux, de Brest à Nice et de Lille à Pau. Le temps réel partout où il est publié, les horaires officiels ailleurs. Et l’itinéraire de porte à porte, dans l’appli.</Text>
           <View style={s.chips}>
-            {NETWORKS.map((n) => (
+            {NETWORKS.map(([n, rt]) => (
               <View key={n} style={[s.chip, { backgroundColor: colors.surfaceSecondary }]}>
-                <Lucide name="map-pin" size={14} color={colors.brandPrimary} />
+                <View style={[s.rtDot, { backgroundColor: rt ? "#34C759" : colors.muted, opacity: rt ? 1 : 0.45 }]} />
                 <Text style={s.chipText}>{n}</Text>
               </View>
             ))}
+          </View>
+          <View style={{ flexDirection: "row", gap: 18, marginTop: 4 }}>
+            <View style={s.legend}>
+              <View style={[s.rtDot, { backgroundColor: "#34C759" }]} />
+              <Text style={s.legendText}>Temps réel</Text>
+            </View>
+            <View style={s.legend}>
+              <View style={[s.rtDot, { backgroundColor: colors.muted, opacity: 0.45 }]} />
+              <Text style={s.legendText}>Horaires officiels</Text>
+            </View>
           </View>
         </View>
 
@@ -272,12 +311,37 @@ export function Landing() {
           </View>
         </View>
 
+        {/* ---------------------------------------------------------------- partout (8.0) */}
+        <View style={s.section}>
+          <Text style={s.h2}>Sur Android, sur iPhone, et au mur.</Text>
+          <View style={[s.bento, wide && { flexDirection: "row" }]}>
+            {[
+              { icon: "smartphone", title: "Android", text: "L’appli complète, avec ses widgets, son réveil et ses notifications.", cta: apk ? "Télécharger" : "", on: () => apk && (globalThis as any).open?.(apk, "_blank") },
+              { icon: "share", title: "iPhone", text: "Ouvrez ce site dans Safari, touchez Partager puis « Sur l’écran d’accueil » : l’appli web s’ouvre en plein écran.", cta: "Ouvrir l’appli web", on: () => router.push("/dashboard") },
+              { icon: "tablet", title: "Mode tableau", text: "Une vieille tablette ou un ordinateur devient un Quai d’heure : l’heure, la météo et vos départs, en grand.", cta: "Essayer", on: () => router.push("/espace") },
+            ].map((c) => (
+              <View key={c.title} style={[s.card, { backgroundColor: colors.surfaceSecondary }, wide && { flex: 1 }]}>
+                <View style={[s.cardIcon, { backgroundColor: colors.onSurface }]}>
+                  <Lucide name={c.icon as any} size={20} color={colors.surface} />
+                </View>
+                <Text style={s.cardTitle}>{c.title}</Text>
+                <Text style={[s.cardText, { flex: 1 }]}>{c.text}</Text>
+                {c.cta ? (
+                  <Pressable onPress={c.on} style={[s.smallCta, { borderColor: colors.brandPrimary }]} testID={`site-get-${c.title}`}>
+                    <Text style={[s.smallCtaText, { color: colors.brandPrimary }]}>{c.cta}</Text>
+                  </Pressable>
+                ) : null}
+              </View>
+            ))}
+          </View>
+        </View>
+
         {/* ---------------------------------------------------------------- bandeau final */}
         <View style={[s.band, { backgroundColor: colors.brandPrimary }]}>
           <Text style={s.bandTitle}>Vos passages, partout.</Text>
-          <Text style={s.bandText}>Connectez-vous avec votre compte Quai d’heure : les prochains départs de vos écrans, ici, mis à jour chaque minute.</Text>
+          <Text style={s.bandText}>Créez votre compte Quai d’heure ici même, en un instant : les prochains départs de vos écrans, sur n’importe quel ordinateur, et le mode tableau.</Text>
           <Pressable onPress={() => router.push("/espace")} style={s.bandBtn} testID="site-space-2">
-            <Text style={[s.ctaText, { color: colors.brandPrimary }]}>Ouvrir mon espace</Text>
+            <Text style={[s.ctaText, { color: colors.brandPrimary }]}>Créer mon compte</Text>
           </Pressable>
         </View>
 
@@ -286,7 +350,7 @@ export function Landing() {
           <Text style={[s.h2, { fontSize: 24 }]}>Imaginé par Matthew et Raphaël</Text>
           <Text style={s.lead}>Ils ont eu l’idée et conçu l’objet. L’appli, le serveur et le programme de l’écran ont été réalisés avec l’aide de l’IA.</Text>
         </View>
-        <Text style={s.footer}>© Quai d’heure · Horaires : Île-de-France Mobilités, réseaux en données ouvertes, transport.opendata.ch · Météo : Open-Meteo</Text>
+        <Text style={s.footer}>© Quai d’heure · Horaires : Île-de-France Mobilités, réseaux en données ouvertes (transport.data.gouv.fr), transport.opendata.ch · Carte : © Esri, HERE, Garmin, OpenStreetMap · Adresses : IGN Géoplateforme, Photon · Météo : Open-Meteo</Text>
       </ScrollView>
     </View>
   );
@@ -345,6 +409,11 @@ const useStyles = makeStyles((c) => ({
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 10, marginTop: 10 },
   chip: { flexDirection: "row", alignItems: "center", gap: 6, height: 38, paddingHorizontal: 14, borderRadius: 100 },
   chipText: { fontFamily: fonts.semibold, fontSize: 14.5, color: c.onSurface },
+  rtDot: { width: 8, height: 8, borderRadius: 4 },
+  legend: { flexDirection: "row", alignItems: "center", gap: 7 },
+  legendText: { fontFamily: fonts.regular, fontSize: 14, color: c.muted },
+  smallCta: { alignSelf: "flex-start", marginTop: 8, height: 38, paddingHorizontal: 16, borderRadius: 19, borderWidth: 1.5, justifyContent: "center" },
+  smallCtaText: { fontFamily: fonts.semibold, fontSize: 14.5 },
   steps: { gap: 22, marginTop: 10 },
   step: { gap: 8 },
   stepNum: { width: 36, height: 36, borderRadius: 18, borderWidth: 2, alignItems: "center", justifyContent: "center", marginBottom: 4 },

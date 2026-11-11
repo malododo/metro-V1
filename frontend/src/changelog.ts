@@ -3,6 +3,28 @@ export type Release = { version: string; date: string; title: string; items: str
 
 export const CHANGELOG: Release[] = [
   {
+    version: "8.0",
+    date: "12 novembre 2026",
+    title: "La carte et le territoire",
+    items: [
+      "Une carte, enfin : toutes les stations sur un vrai plan, qu’on déplace et qu’on zoome du doigt. Touchez une station : ses lignes et ses passages ; un endroit : les arrêts autour. « Sur la carte » partout où l’on choisit un lieu, une station ou un trajet.",
+      "29 nouvelles villes : Toulouse, Bordeaux, Montpellier, Strasbourg, Rennes, Lille, Nantes, Grenoble, Dijon, Brest, Saint-Étienne, Tours, Angers, Clermont-Ferrand, Reims, Orléans, Caen, Mulhouse, Le Mans, Metz, Toulon, Rouen, Besançon, Avignon, Poitiers, Annecy, Nîmes, Aix-en-Provence et Pau. Le temps réel partout où il est publié.",
+      "Recherche d’adresses refaite (IGN et OpenStreetMap) : la rue exacte en France d’abord, plus de Belgique ni de Canada par erreur ; les sommets, lacs et lieux-dits aussi.",
+      "Sur iPhone : l’appli web s’installe sur l’écran d’accueil depuis Safari et s’ouvre en plein écran. De quoi la partager avec vos amis.",
+      "Compte : les e-mails partent vraiment (une adresse Gmail reliée au serveur), connexion sans mot de passe par un code, et le téléphone retient le mot de passe.",
+      "Le site : créer son compte, les départs en direct de n’importe quelle station sans compte, et le mode tableau — une tablette ou un ordinateur devient un Quai d’heure.",
+      "Écran Maison : quatre séparations de plus — relief, pointillés, étiquettes, aéré — choisies sur des miniatures, sur l’objet comme dans l’appli.",
+      "Éditeur : « Case » refait (son type, ses 16 tailles en mini-écrans) ; agrandir une case ne sautille plus.",
+      "Widgets : une galerie comme sur iPhone, les grands et les petits à part, chacun sur son fond.",
+      "Page Téléphone à la carte : montrez, cachez et rangez ses blocs ; « Autour de moi » tient sur une ligne et s’ouvre d’un toucher.",
+      "Réveils : la feuille de réglage n’est plus coupée et ses roues tournent sans fin ; le réveil du téléphone est suivi plus sûrement (avec, sur Xiaomi, un raccourci vers le « Démarrage automatique »).",
+      "Itinéraire : le halo de Départ et Arrivée glisse de l’un à l’autre ; et quand y aller à pied revient au même, l’appli le dit.",
+      "Horloge « Empilé » : les chiffres ne se chevauchent plus.",
+      "Langue : plus de page en double ni de clignotement, et quatre langues de plus — Nederlands, Türkçe, 日本語, 한국어.",
+      "Des transitions plus douces : les fenêtres du bas montent en souplesse, les pages se fondent.",
+    ],
+  },
+  {
     version: "7.0",
     date: "11 novembre 2026",
     title: "Juste à l’heure",

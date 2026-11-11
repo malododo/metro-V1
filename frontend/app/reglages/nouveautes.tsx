@@ -11,14 +11,14 @@ import { t } from "@/src/i18n";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
 
 const NEWS: { icon: string; tint: string; title: string; text: string; go?: string }[] = [
-  { icon: "train-front", tint: TINT.blue, title: "Des transports bien rangés", text: "Trams, Transilien, RER : chacun à sa place. Recherche par mots, arrêts proches de tous les modes.", go: "/departs" },
-  { icon: "radio", tint: TINT.green, title: "Synchronisation en direct", text: "Appli ouverte, l’écran se met à jour en quelques secondes." },
-  { icon: "navigation", tint: TINT.teal, title: "Autour de moi", text: "Les prochains passages des arrêts les plus proches, sur la page Téléphone." },
-  { icon: "coffee", tint: TINT.orange, title: "Rien ne presse", text: "L’itinéraire dit quand partir plus tard sans arriver plus tard. Départ et arrivée ensemble.", go: "/itineraire" },
-  { icon: "maximize-2", tint: TINT.indigo, title: "Agrandir les cases", text: "La poignée répond à tous les coups.", go: "/screen-editor" },
-  { icon: "mail", tint: TINT.red, title: "Gmail en direct", text: "Relié par Google, sans les notifications.", go: "/reglages/mails" },
-  { icon: "menu", tint: TINT.gray, title: "Glisser pour ranger", text: "Mes départs : attrapez une ligne par sa poignée.", go: "/departs" },
-  { icon: "languages", tint: TINT.pink, title: "Neuf langues", text: "Une page Langue, et русский, हिन्दी en plus.", go: "/reglages/langue" },
+  { icon: "map", tint: TINT.green, title: "La carte", text: "Toutes les stations sur un vrai plan. Touchez une station, ou un endroit.", go: "/carte?want=lines" },
+  { icon: "train-front", tint: TINT.blue, title: "29 nouvelles villes", text: "Toulouse, Bordeaux, Lille, Nantes, Strasbourg… Et l’adresse trouvée du premier coup.", go: "/departs" },
+  { icon: "smartphone", tint: TINT.gray, title: "Sur iPhone", text: "L’appli web s’installe depuis Safari, en plein écran." },
+  { icon: "user-round", tint: TINT.orange, title: "Un compte qui marche", text: "Un code par e-mail, le mot de passe retenu.", go: "/reglages/compte" },
+  { icon: "layout-grid", tint: TINT.purple, title: "Séparations et cases", text: "Relief, pointillés, étiquettes, aéré. Les tailles en miniatures.", go: "/reglages/ecran" },
+  { icon: "layout-list", tint: TINT.teal, title: "Page Téléphone à la carte", text: "Montrez, cachez, rangez ses blocs.", go: "/dashboard?customize=1" },
+  { icon: "tablet", tint: TINT.indigo, title: "Mode tableau", text: "Une tablette devient un Quai d’heure, en grand.", go: "/tableau" },
+  { icon: "languages", tint: TINT.pink, title: "Treize langues", text: "Nederlands, Türkçe, 日本語 et 한국어 en plus.", go: "/reglages/langue" },
 ];
 
 export default function WhatsNew() {
@@ -28,7 +28,7 @@ export default function WhatsNew() {
   const { colors } = useTheme();
   return (
     <SubPage title="Nouveautés" testID="whats-new">
-      <Text style={s.lead}>{t("Quai d’heure 7.0")}</Text>
+      <Text style={s.lead}>{t("Quai d’heure 8.0")}</Text>
       {NEWS.map((n, i) => (
         <Appear key={n.title} delay={60 + i * 50}>
           <PressableScale disabled={!n.go} onPress={() => n.go && router.push(n.go as any)} scaleTo={0.98} style={[s.card, { backgroundColor: g.card }]}>

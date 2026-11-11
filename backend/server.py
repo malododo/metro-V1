@@ -23,6 +23,7 @@ import re
 import os
 import httpx
 import asyncio
+from collections import defaultdict
 from contextlib import asynccontextmanager
 
 from transit import (NEW_CLOCK_STYLES, clean_alert_text, short_alert, tiny_alert, quota_interval, precip_text, sun_times, moon_phase, birthdays_on, birthday_text, next_birthdays, battery_history, upcoming_events, event_label, BATTERY_DISPLAY, CLOCK_STYLES, MAIN_ID, MAX_ALARMS, MODE_META, RER_CODES, append_battery_log,
@@ -2690,8 +2691,24 @@ async def _map_idf(lat: float, lon: float, r: float) -> list:
                     ls.append({"id": f"line:{x['id']}", "code": code, "color": x["color"], "text_color": x["text_color"], "mode": repair_mode(code, x["mode"])})
                 if ls:
                     # l'identifiant du fichier d'IDFM ; PRIM le retrouve au moment de choisir (resolve_idfmap)
-                    out.append(_map_station(f"idfmap:{k}", st["name"], st["lat"], st["lon"], ls, d))
-        return out
+                    o = _map_station(f"idfmap:{k}", st["name"], st["lat"], st["lon"], ls, d)
+                    o["all"] = ls
+                    out.append(o)
+        # une même station en deux zones d'arrêt (le métro et le bus d'« Abbesses ») : un seul point, toutes ses lignes,
+        # sous l'identifiant de celle qui a le plus de lignes lourdes (métro, RER, train, tram)
+        out.sort(key=lambda o: (-sum(1 for x in o["lines"] if x["mode"] != "bus"), -len(o["lines"])))
+        merged: list = []
+        by_name: dict = defaultdict(list)
+        for o in out:
+            same = by_name[norm(o["name"])]
+            twin = next((m for m in same if haversine_m(m["lat"], m["lon"], o["lat"], o["lon"]) < 150), None)
+            if twin:
+                have = {x["id"] for x in twin["all"]}
+                twin["all"] += [x for x in o["all"] if x["id"] not in have]
+            else:
+                merged.append(o)
+                same.append(o)
+        return [_map_station(m["id"], m["name"], m["lat"], m["lon"], m["all"], m["distance_m"]) for m in merged]
     res = await asyncio.gather(*[stations_nearby(lat, lon, m) for m in ("metro", "rer", "train", "tram", "bus")], return_exceptions=True)
     byid: dict = {}
     for x in res:

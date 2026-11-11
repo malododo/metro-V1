@@ -4,7 +4,7 @@
 import Lucide from "@react-native-vector-icons/lucide";
 import * as Haptics from "expo-haptics";
 import * as Sharing from "expo-sharing";
-import { useFocusEffect, useRouter } from "expo-router";
+import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, Animated, Easing, LayoutAnimation, Platform, Pressable, RefreshControl, ScrollView, View } from "react-native";
 import { Text } from "@/src/components/TText";
@@ -140,9 +140,16 @@ export default function Dashboard() {
   const [homePage, setHomePage] = useState(0);
   const [phoneBlocks] = usePhoneBlocks();
   const [customize, setCustomize] = useState(false);
+  // « Page Téléphone » depuis la recherche des réglages ou les Nouveautés : la page Téléphone, et sa feuille ouverte
+  const { customize: askCustomize } = useLocalSearchParams<{ customize?: string }>();
   useEffect(() => {
+    if (askCustomize) {
+      setHomePage(1);
+      const h = setTimeout(() => setCustomize(true), 350);
+      return () => clearTimeout(h);
+    }
     storage.getItem("home_page", "0").then((x) => setHomePage(String(x) === "1" ? 1 : 0));
-  }, []);
+  }, [askCustomize]);
   const wink = useMemo(() => dayWink(), []);
   const [phoneOffer, setPhoneOffer] = useState<{ at: number; label: string } | null>(null);
   useEffect(() => {
@@ -614,6 +621,7 @@ export default function Dashboard() {
               onPress={remindAt || leaveIn == null ? () => router.push("/reglages/notifications?from=home") : remind}
             />
             <PhoneCard testID="phone-alerts" icon="triangle-alert" tint={TINT.red} title={t("Trafic")} sub={allAlerts.length ? `${allAlerts.length} ${t(allAlerts.length > 1 ? "en cours" : "en cours")}` : t("matin et veille")} onPress={() => (allAlerts.length ? setAlertsOpen(true) : router.push("/reglages/notifications?from=home"))} />
+            <PhoneCard testID="phone-map" icon="map" tint={TINT.green} title={t("Carte")} sub={t("les stations autour")} onPress={() => router.push("/carte?want=lines")} />
             <PhoneCard testID="phone-widgets" icon="layout-dashboard" tint={TINT.indigo} title={t("Widgets")} sub={t("sur l’accueil")} onPress={() => router.push("/widgets")} />
           </View>
         </Appear>
@@ -1204,8 +1212,8 @@ const useStyles = makeStyles((c) => ({
   dot: { width: 7, height: 7, borderRadius: 4 },
   sectionHead: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 4, marginTop: 10, marginBottom: -4 },
   sectionHeadText: { fontFamily: fonts.semibold, fontSize: 13, color: c.muted, textTransform: "uppercase", letterSpacing: 0.6 },
-  phoneGrid: { flexDirection: "row", gap: 10 },
-  phoneCard: { flex: 1, minWidth: 0, borderRadius: 18, paddingVertical: 14, paddingHorizontal: 12, gap: 4 },
+  phoneGrid: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
+  phoneCard: { flexBasis: "45%", flexGrow: 1, minWidth: 0, borderRadius: 18, paddingVertical: 14, paddingHorizontal: 12, gap: 4 },
   phoneIcon: { width: 30, height: 30, borderRadius: 9, alignItems: "center", justifyContent: "center", marginBottom: 6 },
   phoneTitle: { fontFamily: fonts.semibold, fontSize: 14, lineHeight: 18, color: c.onSurface },
   phoneSub: { fontFamily: fonts.regular, fontSize: 13, color: c.muted },
