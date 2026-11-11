@@ -248,7 +248,7 @@ export default function JourneyPage() {
           </View>
           <View style={{ flex: 1 }}>
             <Text style={[s.suggestTitle, { color: colors.success }]}>{t("Rien ne presse")}</Text>
-            <Text style={s.easyText}>{`${t("Partez à")} ${js[easy.i].dep}, ${easy.gain} min ${t("plus tard")} : ${t("vous arriverez aussi à")} ${js[easy.i].arr}.`}</Text>
+            <Text style={s.easyText}>{t(`Partez à ${js[easy.i].dep}, ${easy.gain} min plus tard : vous arriverez aussi à ${js[easy.i].arr}.`)}</Text>
           </View>
         </PressableScale>
       ) : null}
@@ -764,10 +764,10 @@ function RouteEditor({ visible, from, to, field, initial, places, recents, near,
         <TextInput
           ref={r}
           testID={`route-${f}-input`}
-          value={on ? q : end?.name ?? ""}
+          value={on ? q : end ? t(end.name) : ""}
           onChangeText={setQ}
           onFocus={() => active !== f && focus(f)}
-          placeholder={on && end ? end.name : t(f === "from" ? "D’où partez-vous ?" : "Où allez-vous ?")}
+          placeholder={on && end ? t(end.name) : t(f === "from" ? "D’où partez-vous ?" : "Où allez-vous ?")}
           placeholderTextColor={on && end ? colors.onSurface + "99" : colors.muted}
           style={[s.reInput, { color: colors.onSurface }]}
           autoCorrect={false}

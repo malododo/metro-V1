@@ -48,7 +48,7 @@ export function searchSettings(q: string, label: (s: string) => string): Setting
   const words = fold(q).split(/\s+/).filter(Boolean);
   if (!words.length) return [];
   return SETTINGS_INDEX.map((e) => {
-    const hay = fold(`${e.label} ${label(e.label)} ${e.keys}`);
+    const hay = fold(`${e.label} ${label(e.label)} ${e.keys} ${label(e.keys)}`); // les mots-clés aussi, dans la langue de l’appli
     const title = fold(`${e.label} ${label(e.label)}`);
     if (!words.every((w) => hay.includes(w))) return null;
     return { e, score: words.every((w) => title.includes(w)) ? 0 : 1 };

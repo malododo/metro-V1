@@ -60,8 +60,9 @@ function SyncLine({ lastSeen, paired, fetching }: { lastSeen: string | null; pai
   if (!paired) return null;
   const ago = lastSeen ? Math.max(0, Math.round((Date.now() - new Date(lastSeen).getTime()) / 1000)) : null;
   const fresh = ago != null && ago < 180;
-  const when = ago == null ? t("jamais connecté") : ago < 60 ? t("à l’instant") : ago < 3600 ? `${t("il y a")} ${Math.round(ago / 60)} min` : `${t("il y a")} ${Math.round(ago / 3600)} h`;
-  const label = pending ? t("Envoi à l’écran…") : fetching ? t("Mise à jour…") : `${t("Écran vu")} ${when}`;
+  // des phrases entières (pas des morceaux) : chaque langue garde son ordre des mots
+  const seen = ago == null ? t("Écran jamais connecté") : ago < 60 ? t("Écran vu à l’instant") : ago < 3600 ? t(`Écran vu il y a ${Math.round(ago / 60)} min`) : t(`Écran vu il y a ${Math.round(ago / 3600)} h`);
+  const label = pending ? t("Envoi à l’écran…") : fetching ? t("Mise à jour…") : seen;
   // appli ouverte : l'objet passe en direct (il relit toutes les 15 s), un réglage arrive en quelques secondes
   const sub = pending ? t("il l’affichera dans quelques secondes") : fresh ? t("en direct tant que l’appli est ouverte") : t("il ne s’est pas connecté depuis un moment");
   return (

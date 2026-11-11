@@ -39,10 +39,10 @@ export const CALM_LABEL: Record<CalmLevel, string> = { calm: "Serein", tight: "J
 
 // Une phrase courte : la correspondance juste d'abord (c'est elle qui se rate), sinon le coût d'un départ raté
 export function calmLine(c: Calm): string | null {
-  if (c.tight) return c.tight.minutes ? `${t("Correspondance de")} ${c.tight.minutes} min · ${c.tight.at}` : `${t("Correspondance au pas de course")} · ${c.tight.at}`;
+  if (c.tight) return c.tight.minutes ? t(`Correspondance de ${c.tight.minutes} min · ${c.tight.at}`) : `${t("Correspondance au pas de course")} · ${c.tight.at}`;
   if (c.miss == null) return null;
   if (c.miss <= 2) return t("Raté ? Le suivant arrive presque en même temps");
-  return `${t("Raté ? Le suivant arrive")} ${c.miss} min ${t("plus tard")}`;
+  return t(`Raté ? Le suivant arrive ${c.miss} min plus tard`);
 }
 
 // Le réveil d'un trajet : on remonte de l'heure de départ (se préparer, puis la marge)
