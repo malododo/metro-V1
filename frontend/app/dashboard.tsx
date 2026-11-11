@@ -12,7 +12,8 @@ import { captureRef } from "react-native-view-shot";
 
 import { hm } from "@/src/agenda";
 import { useQuery } from "@tanstack/react-query";
-import { ALERT_COLORS, alertLabels, ALERT_LEVEL_LABEL, api, CLOCK_STYLES, DashboardView, removeDrawing, DEFAULT_CLOCK_OPTIONS, DisplayMode, SCREEN_PRESETS, switchDevice, updateDevice, useMyDevices, usePendingWrites, weatherIcon } from "@/src/api";
+import * as Location from "expo-location";
+import { ALERT_COLORS, alertLabels, ALERT_LEVEL_LABEL, api, CLOCK_STYLES, fetchAround, DashboardView, removeDrawing, DEFAULT_CLOCK_OPTIONS, DisplayMode, SCREEN_PRESETS, switchDevice, updateDevice, useMyDevices, usePendingWrites, weatherIcon } from "@/src/api";
 import { ageAt, daysUntil, nextOccurrence, sortByNext } from "@/src/birthdays";
 import { EinkPreview } from "@/src/components/EinkPreview";
 import { PopMenu, TINT, useGrouped } from "@/src/components/IosList";
@@ -627,6 +628,7 @@ export default function Dashboard() {
           </View>
         </Appear>
 
+      <Around />
       <PhoneLines v={v} onOpen={() => setAlertsOpen(true)} />
         <Appear delay={185}>
           <View style={s.phoneGrid}>
@@ -901,6 +903,86 @@ function PhoneAlert({ a, more, v, onOpen, onDismiss, onRoute }: { a: any; more: 
   );
 }
 
+// Autour de moi (7.0) : là où est le téléphone, les arrêts les plus proches et leurs prochains passages — sans rien
+// régler, comme en arrivant dans un quartier qu'on ne connaît pas. La position n'est demandée qu'au premier toucher.
+function Around() {
+  const s = useStyles();
+  const g = useGrouped();
+  const { colors } = useTheme();
+  const [pos, setPos] = useState<{ lat: number; lon: number } | null>(null);
+  const [perm, setPerm] = useState<"unknown" | "granted" | "denied">((globalThis as any).__STATIC ? "granted" : "unknown");
+  const locate = useCallback(async (ask: boolean) => {
+    try {
+      const p = ask ? await Location.requestForegroundPermissionsAsync() : await Location.getForegroundPermissionsAsync();
+      if (!p.granted) return setPerm("denied");
+      setPerm("granted");
+      const at = (await Location.getLastKnownPositionAsync({ maxAge: 3 * 60000 })) ?? (await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }));
+      setPos({ lat: at.coords.latitude, lon: at.coords.longitude });
+    } catch {
+      setPerm("denied");
+    }
+  }, []);
+  useEffect(() => {
+    locate(false);
+  }, [locate]);
+  const q = useQuery({
+    queryKey: ["around", pos ? Math.round(pos.lat * 1000) : 0, pos ? Math.round(pos.lon * 1000) : 0],
+    enabled: !!pos,
+    queryFn: () => fetchAround(pos!.lat, pos!.lon),
+    refetchInterval: 60000,
+    staleTime: 30000,
+  });
+  const sts = q.data?.stations ?? [];
+  return (
+    <Appear delay={30}>
+      <View style={[s.lines, { backgroundColor: g.card }]} testID="phone-around">
+        <View style={s.linesHead}>
+          <Lucide name="navigation" size={16} color={colors.brandPrimary} />
+          <Text style={s.linesTitle}>{t("Autour de moi")}</Text>
+          {q.isFetching ? <ActivityIndicator size="small" color={colors.muted} /> : pos ? (
+            <Pressable onPress={() => locate(false)} hitSlop={10} testID="around-refresh">
+              <Lucide name="rotate-cw" size={15} color={colors.muted} />
+            </Pressable>
+          ) : null}
+        </View>
+        {perm !== "granted" ? (
+          <Pressable onPress={() => locate(true)} style={s.aroundAsk} testID="around-enable">
+            <Text style={[s.lineState, { flex: 1 }]}>{t("Les prochains passages des arrêts les plus proches, où que vous soyez.")}</Text>
+            <Text style={[s.aroundBtn, { color: colors.brandPrimary }]}>{t("Activer")}</Text>
+          </Pressable>
+        ) : q.isSuccess && !sts.length ? (
+          <Text style={[s.lineState, { paddingHorizontal: 16, paddingBottom: 12 }]}>{t("Aucun arrêt à distance de marche.")}</Text>
+        ) : null}
+        {sts.map((st) => (
+          <View key={st.id} style={s.aroundStation}>
+            <View style={s.aroundHead}>
+              <Text style={s.lineName} numberOfLines={1}>{st.name}</Text>
+              <Lucide name="footprints" size={12} color={colors.muted} />
+              <Text style={s.lineState}>{`${st.walk_minutes} min`}</Text>
+            </View>
+            {st.lines.flatMap((l) =>
+              (l.directions.length ? l.directions : [{ destination: "", minutes: [] as number[] }]).map((d, k) => (
+                <View key={`${l.line.id}-${k}`} style={s.aroundRow}>
+                  <LineBadge line={l.line} />
+                  <Text style={s.aroundDest} numberOfLines={1}>{d.destination ? `→ ${d.destination}` : t("Pas de passage annoncé")}</Text>
+                  {d.minutes.length ? (
+                    <Text style={s.aroundMin}>
+                      {d.minutes[0] <= 0 ? t("à quai") : `${d.minutes[0]}`}
+                      {d.minutes[0] > 0 ? <Text style={s.aroundMinSoft}> min</Text> : null}
+                      {d.minutes[1] != null ? <Text style={s.aroundMinSoft}>{`  ·  ${d.minutes[1]}`}</Text> : null}
+                    </Text>
+                  ) : null}
+                </View>
+              )),
+            )}
+          </View>
+        ))}
+        <View style={{ height: 6 }} />
+      </View>
+    </Appear>
+  );
+}
+
 function PhoneLines({ v, onOpen }: { v: any; onOpen: () => void }) {
   const s = useStyles();
   const g = useGrouped();
@@ -1115,6 +1197,14 @@ const useStyles = makeStyles((c) => ({
   lineName: { fontFamily: fonts.medium, fontSize: 15, color: c.onSurface },
   lineState: { fontFamily: fonts.regular, fontSize: 13, color: c.muted },
   stateDot: { width: 9, height: 9, borderRadius: 5 },
+  aroundAsk: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingBottom: 14 },
+  aroundBtn: { fontFamily: fonts.semibold, fontSize: 15 },
+  aroundStation: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 4, gap: 6 },
+  aroundHead: { flexDirection: "row", alignItems: "center", gap: 5 },
+  aroundRow: { flexDirection: "row", alignItems: "center", gap: 10, minHeight: 30 },
+  aroundDest: { flex: 1, fontFamily: fonts.regular, fontSize: 14.5, color: c.onSurface },
+  aroundMin: { fontFamily: fonts.bold, fontSize: 17, color: c.onSurface, fontVariant: ["tabular-nums"] },
+  aroundMinSoft: { fontFamily: fonts.medium, fontSize: 13, color: c.muted },
   quickLabel: { fontFamily: fonts.regular, fontSize: 12, color: c.muted },
   sectionTitle: { paddingHorizontal: 16, paddingBottom: 6, paddingTop: 4, fontFamily: fonts.regular, fontSize: 13, color: c.muted, textTransform: "uppercase", letterSpacing: 0.3 },
   list: { borderRadius: 12, overflow: "hidden" },

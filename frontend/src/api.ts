@@ -1255,6 +1255,9 @@ export const searchStations = (q: string, lat?: number, lon?: number) =>
   api<{ stations: SearchStation[]; lines: SearchLine[]; demo: boolean }>(`/stations/search?q=${encodeURIComponent(q)}${lat != null ? `&lat=${lat}&lon=${lon}` : ""}`, { timeout: 30000 });
 export const stationLines = (stationId: string, lat?: number, lon?: number, name = "") =>
   api<{ demo: boolean; station: Station }>(`/stations/lines?station_id=${encodeURIComponent(stationId)}${lat != null ? `&lat=${lat}&lon=${lon}` : ""}&name=${encodeURIComponent(name)}`, { timeout: 30000 });
+// Autour de moi (7.0) : les prochains passages des arrêts les plus proches du téléphone
+export type AroundStation = { id: string; name: string; distance_m: number; walk_minutes: number; lines: { line: Line; directions: { destination: string; minutes: number[] }[] }[] };
+export const fetchAround = (lat: number, lon: number) => api<{ demo: boolean; stations: AroundStation[] }>(`/around?lat=${lat.toFixed(4)}&lon=${lon.toFixed(4)}`, { timeout: 30000 });
 export const lineStations = (lineId: string) => api<{ stations: { id: string; name: string; lat: number; lon: number }[] }>(`/lines/stations?line_id=${encodeURIComponent(lineId)}`, { timeout: 30000 });
 export type JourneyStop = { name: string; time: string; ts: number };
 export type JourneyLeg =

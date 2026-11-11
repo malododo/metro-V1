@@ -20,7 +20,7 @@ import { LineBadge, PressableScale, Segmented } from "@/src/components/ui";
 import { Wheel, WheelGroup } from "@/src/components/Wheel";
 import { locale, t } from "@/src/i18n";
 import { askNotifications, replaceScheduled } from "@/src/notify";
-import { Calm, CALM_LABEL, calmLine, calmOf, wakeFor } from "@/src/calm";
+import { Calm, CALM_LABEL, calmLine, calmOf, relaxed, wakeFor } from "@/src/calm";
 import { PLACE_TINT } from "@/src/places";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
 import { useMetro } from "@/src/useMetro";
@@ -101,16 +101,20 @@ export default function JourneyPage() {
     (async () => {
       try {
         const perm = await Location.getForegroundPermissionsAsync();
-        if (!perm.granted) return;
+        if (!perm.granted) throw new Error("no permission");
         const pos = (await Location.getLastKnownPositionAsync({ maxAge: 10 * 60000 })) ?? (await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }));
-        setFrom(coordEnd(t("Ma position"), pos.coords.latitude, pos.coords.longitude, { icon: "locate" }));
-      } catch {}
+        setFrom((f) => f ?? coordEnd(t("Ma position"), pos.coords.latitude, pos.coords.longitude, { icon: "locate" }));
+      } catch {
+        if (places[0]) setFrom((f) => f ?? placeEnd(places[0]));
+      }
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  // par défaut : du premier lieu au deuxième (Domicile → Travail) ; vers un lieu choisi : depuis un autre de vos lieux
+  // par défaut : du premier lieu au deuxième (Domicile → Travail) ; vers un lieu choisi : depuis un autre de vos lieux.
+  // Ouvert par « Où allez-vous ? » : le départ est déjà rempli (ma position, sinon le premier lieu) et l'on écrit
+  // l'arrivée — les deux champs restent visibles et modifiables.
   useEffect(() => {
-    if (!from && places[0]) setFrom(placeEnd(places.find((p) => !to || placeEnd(p).id !== to.id) ?? places[0]));
+    if (!from && places[0] && params.here !== "1") setFrom(placeEnd(places.find((p) => !to || placeEnd(p).id !== to.id) ?? places[0]));
     if (!to && places[1] && params.pick !== "to") setTo(placeEnd(places[1]));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [places.length]);
@@ -133,6 +137,7 @@ export default function JourneyPage() {
   }, [q.isSuccess, from?.id, to?.id]);
   useEffect(() => setLater(null), [from?.id, to?.id, when.mode, when.at.getTime(), profile, avoid.join(",")]);
   const js = q.data?.journeys ?? [];
+  const easy = useMemo(() => (when.mode === "arrive" && !later ? null : relaxed(js)), [js, when.mode, later]);
   const fav = !!from && !!to && favs.some(([a, b]) => a.id === from.id && b.id === to.id);
   const toggleFav = () => {
     if (!from || !to) return;
@@ -236,6 +241,18 @@ export default function JourneyPage() {
       {q.data?.loading ? <Text style={s.lead}>{t("Lecture des horaires de ce réseau, une petite minute…")}</Text> : null}
       {q.isSuccess && !js.length && !q.data?.loading ? <Text style={s.lead}>{t(q.data?.direct_only ? "Aucun trajet direct à cette heure (ici, seuls les trajets sans correspondance sont calculés)." : "Aucun trajet trouvé à cette heure.")}</Text> : null}
 
+      {easy ? (
+        <PressableScale testID="journey-easy" onPress={() => setOpenJ(easy.i)} scaleTo={0.98} style={[s.easy, { backgroundColor: colors.success + "1A" }]}>
+          <View style={[s.suggestIcon, { backgroundColor: colors.success }]}>
+            <Lucide name="coffee" size={18} color="#FFFFFF" />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={[s.suggestTitle, { color: colors.success }]}>{t("Rien ne presse")}</Text>
+            <Text style={s.easyText}>{`${t("Partez à")} ${js[easy.i].dep}, ${easy.gain} min ${t("plus tard")} : ${t("vous arriverez aussi à")} ${js[easy.i].arr}.`}</Text>
+          </View>
+        </PressableScale>
+      ) : null}
+
       {js.map((j, i) => (
         <JourneyCard
           key={`${j.dep_ts}-${i}`}
@@ -284,16 +301,18 @@ export default function JourneyPage() {
       {q.data?.demo ? <Text style={s.foot}>{t("Démonstration : ajoutez la clé PRIM pour les vrais trajets.")}</Text> : null}
       {js.length && when.mode === "now" && !later ? <Text style={s.foot}>{t("Mis à jour chaque minute. Temps réel quand le réseau le fournit.")}</Text> : null}
 
-      <EndPicker
+      <RouteEditor
         visible={!!picking}
-        title={picking === "from" ? t("Départ") : t("Arrivée")}
+        from={from}
+        to={to}
+        field={picking ?? "to"}
         initial={pickQuery}
         places={places.map(placeEnd)}
         recents={[...favs, ...recent].flatMap(([a, b]) => [a, b]).filter((e, i, all) => all.findIndex((x) => x.id === e.id) === i && !e.icon).slice(0, 5)}
         near={home}
-        onPick={(e) => {
-          if (picking === "from") setFrom(e);
-          else setTo(e);
+        onDone={(a, b) => {
+          setFrom(a);
+          setTo(b);
           setPicking(null);
         }}
         onClose={() => setPicking(null)}
@@ -667,85 +686,151 @@ function TimeSheet({ visible, value, onClose, onSave }: { visible: boolean; valu
   );
 }
 
-// Choisir un départ ou une arrivée, en plein écran (le clavier ne cache rien) : ma position, mes lieux, les récents ;
-// puis les stations (avec leur ville et leurs lignes, pour ne pas confondre deux « Abbesses ») et les adresses exactes.
-function EndPicker({ visible, title, initial, places, recents, near, onPick, onClose }: {
-  visible: boolean; title: string; initial: string; places: End[]; recents: End[]; near: { lat: number; lon: number } | null; onPick: (e: End) => void; onClose: () => void;
+// Choisir le trajet (7.0), en plein écran : les deux champs, Départ et Arrivée, sont toujours là, l'un sous l'autre,
+// comme dans une appli de cartes. On écrit dans celui qu'on veut ; une fois l'un choisi, on passe tout seul à l'autre
+// s'il est vide, sinon le trajet se calcule. Sous les champs : ma position, mes lieux, les récents, puis les stations
+// (avec leur ville et leurs lignes, pour ne pas confondre deux « Abbesses ») et les adresses exactes.
+function RouteEditor({ visible, from, to, field, initial, places, recents, near, onDone, onClose }: {
+  visible: boolean; from: End | null; to: End | null; field: "from" | "to"; initial: string; places: End[]; recents: End[];
+  near: { lat: number; lon: number } | null; onDone: (from: End | null, to: End | null) => void; onClose: () => void;
 }) {
   const s = useStyles();
   const g = useGrouped();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
+  const [a, setA] = useState<End | null>(from);
+  const [b, setB] = useState<End | null>(to);
+  const [active, setActive] = useState<"from" | "to">(field);
   const [q, setQ] = useState("");
   const [deb, setDeb] = useState("");
   const [locating, setLocating] = useState(false);
+  const refA = React.useRef<any>(null);
+  const refB = React.useRef<any>(null);
   useEffect(() => {
-    if (visible) setQ(initial);
-  }, [visible, initial]);
+    if (!visible) return;
+    setA(from);
+    setB(to);
+    setActive(field);
+    setQ(initial);
+    const h = setTimeout(() => (field === "from" ? refA : refB).current?.focus?.(), 250);
+    return () => clearTimeout(h);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [visible]);
   useEffect(() => {
-    const h = setTimeout(() => setDeb(q.trim()), 350);
+    const h = setTimeout(() => setDeb(q.trim()), 300);
     return () => clearTimeout(h);
   }, [q]);
   const res = useQuery({ queryKey: ["search", deb, near?.lat], enabled: deb.length >= 2, queryFn: () => searchStations(deb, near?.lat, near?.lon), staleTime: 60000 });
   const addr = useQuery({ queryKey: ["search-addr", deb], enabled: deb.length >= 3, queryFn: () => searchAddress(deb), staleTime: 60000 });
+  const focus = (f: "from" | "to") => {
+    setActive(f);
+    setQ("");
+    setDeb("");
+  };
+  const pick = (e: End) => {
+    Haptics.selectionAsync().catch(() => undefined);
+    const na = active === "from" ? e : a;
+    const nb = active === "to" ? e : b;
+    if (active === "from") setA(e);
+    else setB(e);
+    setQ("");
+    setDeb("");
+    const other = active === "from" ? nb : na;
+    if (!other) {
+      const f = active === "from" ? "to" : "from";
+      setActive(f);
+      setTimeout(() => (f === "from" ? refA : refB).current?.focus?.(), 60);
+    } else onDone(na, nb);
+  };
   const myPosition = async () => {
     setLocating(true);
     try {
       const perm = await Location.requestForegroundPermissionsAsync();
       if (!perm.granted) return;
       const pos = (await Location.getLastKnownPositionAsync({ maxAge: 5 * 60000 })) ?? (await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }));
-      onPick(coordEnd(t("Ma position"), pos.coords.latitude, pos.coords.longitude, { icon: "locate" }));
+      pick(coordEnd(t("Ma position"), pos.coords.latitude, pos.coords.longitude, { icon: "locate" }));
     } catch {
     } finally {
       setLocating(false);
     }
   };
   const stations: SearchStation[] = res.data?.stations ?? [];
+  const other = active === "from" ? b : a;
+  const Field = ({ f, end, r }: { f: "from" | "to"; end: End | null; r: any }) => {
+    const on = active === f;
+    return (
+      <Pressable onPress={() => (focus(f), setTimeout(() => r.current?.focus?.(), 30))} style={s.reField}>
+        <Text style={s.reLabel}>{t(f === "from" ? "Départ" : "Arrivée")}</Text>
+        <TextInput
+          ref={r}
+          testID={`route-${f}-input`}
+          value={on ? q : end?.name ?? ""}
+          onChangeText={setQ}
+          onFocus={() => active !== f && focus(f)}
+          placeholder={on && end ? end.name : t(f === "from" ? "D’où partez-vous ?" : "Où allez-vous ?")}
+          placeholderTextColor={on && end ? colors.onSurface + "99" : colors.muted}
+          style={[s.reInput, { color: colors.onSurface }]}
+          autoCorrect={false}
+          returnKeyType="search"
+        />
+      </Pressable>
+    );
+  };
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={onClose} statusBarTranslucent>
       <View style={[s.picker, { backgroundColor: g.page, paddingTop: insets.top + 8 }]} testID="end-picker">
-        <View style={s.pickerHead}>
-          <Pressable onPress={onClose} hitSlop={10} style={s.pickerBack}>
+        <View style={s.reHead}>
+          <Pressable onPress={onClose} hitSlop={10} style={s.pickerBack} testID="route-close">
             <Lucide name="chevron-left" size={26} color={colors.brandPrimary} />
           </Pressable>
-          <View style={[s.field, { backgroundColor: g.card }]}>
-            <Lucide name="search" size={17} color={colors.muted} />
-            <TextInput
-              testID="end-picker-input"
-              value={q}
-              onChangeText={setQ}
-              autoFocus
-              placeholder={`${title} · ${t("station, arrêt ou adresse")}`}
-              placeholderTextColor={colors.muted}
-              style={[s.input, { color: colors.onSurface }]}
-              autoCorrect={false}
-              returnKeyType="search"
-            />
-            {q ? (
-              <Pressable onPress={() => setQ("")} hitSlop={8}>
-                <Lucide name="circle-x" size={18} color={colors.muted} />
-              </Pressable>
-            ) : null}
+          <Text style={s.reTitle}>{t("Trajet")}</Text>
+          <View style={{ width: 34 }} />
+        </View>
+        <View style={[s.reCard, { backgroundColor: g.card }]}>
+          <View style={s.rail}>
+            <View style={[s.dot, { borderColor: colors.brandPrimary, backgroundColor: g.card }]} />
+            <View style={[s.railLine, { backgroundColor: colors.border }]} />
+            <View style={[s.dot, { backgroundColor: colors.brandPrimary, borderColor: colors.brandPrimary }]} />
           </View>
+          <View style={{ flex: 1 }}>
+            <View style={[s.reRow, active === "from" && { backgroundColor: colors.surfaceTertiary }]}>
+              <Field f="from" end={a} r={refA} />
+            </View>
+            <View style={[s.reRow, active === "to" && { backgroundColor: colors.surfaceTertiary }]}>
+              <Field f="to" end={b} r={refB} />
+            </View>
+          </View>
+          <Pressable testID="route-swap" onPress={() => (setA(b), setB(a))} hitSlop={8} style={[s.round, { backgroundColor: colors.surfaceTertiary }]}>
+            <Lucide name="arrow-up-down" size={18} color={colors.onSurface} />
+          </Pressable>
         </View>
         <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: insets.bottom + 40, paddingHorizontal: 16 }}>
           {!deb ? (
             <View style={[s.pickCard, { backgroundColor: g.card }]}>
               <PickRow icon="locate" tint={colors.brandPrimary} title={t("Ma position")} sub={locating ? t("Recherche…") : t("Là où vous êtes")} onPress={myPosition} />
-              {places.map((p) => (
-                <PickRow key={p.id} icon={p.icon ?? "map-pin"} tint={PLACE_TINT[p.icon ?? ""] ?? colors.brandPrimary} title={p.name} sub={p.sub} onPress={() => onPick(p)} />
-              ))}
-              {recents.map((p) => (
-                <PickRow key={p.id} icon="history" tint={colors.muted} title={p.name} sub={p.sub} onPress={() => onPick(p)} />
-              ))}
+              {places
+                .filter((p) => p.id !== other?.id)
+                .map((p) => (
+                  <PickRow key={p.id} icon={p.icon ?? "map-pin"} tint={PLACE_TINT[p.icon ?? ""] ?? colors.brandPrimary} title={p.name} sub={p.sub} onPress={() => pick(p)} />
+                ))}
+              {recents
+                .filter((p) => p.id !== other?.id)
+                .map((p) => (
+                  <PickRow key={p.id} icon="history" tint={colors.muted} title={p.name} sub={p.sub} onPress={() => pick(p)} />
+                ))}
             </View>
+          ) : null}
+          {a && b && !deb ? (
+            <PressableScale testID="route-go" onPress={() => onDone(a, b)} scaleTo={0.97} style={[s.okBtn, { backgroundColor: colors.brandPrimary, marginTop: 16 }]}>
+              <Text style={[s.okText, { color: colors.onBrandPrimary }]}>{t("Voir les trajets")}</Text>
+            </PressableScale>
           ) : null}
           {deb && (res.isFetching || addr.isFetching) && !stations.length && !(addr.data ?? []).length ? <ActivityIndicator color={colors.muted} style={{ marginVertical: 18 }} /> : null}
           {stations.length ? <Text style={s.pickHead}>{t("Stations et arrêts")}</Text> : null}
           {stations.length ? (
             <View style={[s.pickCard, { backgroundColor: g.card }]}>
               {stations.map((st) => (
-                <Pressable key={st.id} onPress={() => onPick({ id: st.id, name: st.name, sub: [st.city, st.network_label].filter(Boolean).join(" · ") })} style={({ pressed }) => [s.pickRow, pressed && { backgroundColor: colors.surfaceTertiary }]}>
+                <Pressable key={st.id} onPress={() => pick({ id: st.id, name: st.name, sub: [st.city, st.network_label].filter(Boolean).join(" · ") })} style={({ pressed }) => [s.pickRow, pressed && { backgroundColor: colors.surfaceTertiary }]}>
                   <View style={[s.pickIcon, { backgroundColor: colors.brandHalo }]}>
                     <Lucide name={(MODE_ICON_OF[st.modes?.[0] ?? "metro"] ?? "map-pin") as any} size={17} color={colors.brandPrimary} />
                   </View>
@@ -767,8 +852,8 @@ function EndPicker({ visible, title, initial, places, recents, near, onPick, onC
           {(addr.data ?? []).length ? <Text style={s.pickHead}>{t("Adresses")}</Text> : null}
           {(addr.data ?? []).length ? (
             <View style={[s.pickCard, { backgroundColor: g.card }]}>
-              {(addr.data ?? []).slice(0, 4).map((a) => (
-                <PickRow key={a.id} icon="map-pin" tint={colors.muted} title={a.street || a.label} sub={a.city} onPress={() => onPick(coordEnd(a.street || a.label, a.lat, a.lon, { sub: a.city }))} />
+              {(addr.data ?? []).slice(0, 4).map((x) => (
+                <PickRow key={x.id} icon="map-pin" tint={colors.muted} title={x.street || x.label} sub={x.city} onPress={() => pick(coordEnd(x.street || x.label, x.lat, x.lon, { sub: x.city }))} />
               ))}
             </View>
           ) : null}
@@ -829,6 +914,8 @@ const useStyles = makeStyles((c) => ({
   pill: { flexDirection: "row", alignItems: "center", gap: 6, height: 38, paddingHorizontal: 14, borderRadius: 19, flexShrink: 1 },
   pillText: { fontFamily: fonts.semibold, fontSize: 14, color: c.onSurface, flexShrink: 1 },
   suggest: { marginTop: 12, borderRadius: 16, padding: 12, flexDirection: "row", alignItems: "center", gap: 12 },
+  easy: { marginTop: 14, borderRadius: 16, padding: 12, flexDirection: "row", alignItems: "center", gap: 12 },
+  easyText: { fontFamily: fonts.regular, fontSize: 14, lineHeight: 19, color: c.onSurface },
   suggestIcon: { width: 36, height: 36, borderRadius: 10, alignItems: "center", justifyContent: "center" },
   suggestTitle: { fontFamily: fonts.semibold, fontSize: 15, color: c.onSurface },
   suggestSub: { fontFamily: fonts.regular, fontSize: 13, color: c.muted },
@@ -878,6 +965,13 @@ const useStyles = makeStyles((c) => ({
   okText: { fontFamily: fonts.semibold, fontSize: 17 },
   picker: { flex: 1 },
   pickerHead: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 10, paddingBottom: 10 },
+  reHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 10, paddingBottom: 6 },
+  reTitle: { fontFamily: fonts.semibold, fontSize: 17, color: c.onSurface },
+  reCard: { marginHorizontal: 16, marginBottom: 6, borderRadius: 18, padding: 10, paddingLeft: 14, flexDirection: "row", alignItems: "center", gap: 10 },
+  reRow: { borderRadius: 12, paddingHorizontal: 10 },
+  reField: { paddingVertical: 7 },
+  reLabel: { fontFamily: fonts.regular, fontSize: 12, color: c.muted },
+  reInput: { fontFamily: fonts.semibold, fontSize: 17, paddingVertical: 2, minHeight: 28 },
   pickerBack: { width: 34, height: 44, alignItems: "center", justifyContent: "center" },
   field: { flex: 1, height: 46, borderRadius: 14, flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 12 },
   input: { flex: 1, fontFamily: fonts.regular, fontSize: 16.5, paddingVertical: 0 },

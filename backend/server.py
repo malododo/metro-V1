@@ -2647,6 +2647,65 @@ async def stations_nearby(lat: float, lon: float, mode: Mode = "metro"):
         {**s.model_dump(), "walk_minutes": walk_minutes(s.distance_m)} for s in stations]}
 
 
+# ---------------------------------------------------------------- autour de moi (7.0)
+AROUND_REACH = {"metro": 900, "rer": 1500, "train": 1500, "tram": 700, "bus": 450}  # jusqu'où l'on va à pied, par mode
+
+
+@api_router.get("/around")
+async def around(lat: float, lon: float):
+    """Les prochains passages autour du téléphone, là où il est : les arrêts les plus proches (un par mode, à distance de
+    marche), leurs lignes et, pour chaque sens, les deux prochains départs. Pour la page Téléphone, sans rien régler."""
+    now = datetime.now(PARIS)
+    found: list = []
+    res = await asyncio.gather(*[stations_nearby(lat, lon, m) for m in ("metro", "rer", "train", "tram", "bus")], return_exceptions=True)
+    demo = False
+    for m, r in zip(("metro", "rer", "train", "tram", "bus"), res):
+        if isinstance(r, Exception) or r.get("loading"):
+            continue
+        demo = demo or bool(r.get("demo"))
+        sts = [x for x in r.get("stations", []) if x["distance_m"] <= AROUND_REACH[m]]
+        if sts:
+            found.append(sts[0])
+    found.sort(key=lambda x: x["distance_m"])
+    # une même gare peut sortir pour deux modes (RER et Transilien) : une seule fois
+    seen: set = set()
+    picked = []
+    for st in found:
+        if st["id"] in seen:
+            continue
+        seen.add(st["id"])
+        picked.append(st)
+    picked = picked[:3]
+
+    async def lines_of(st: dict) -> dict:
+        station = Station(**{k: st[k] for k in ("id", "name", "lat", "lon", "distance_m", "lines") if k in st})
+        out = []
+        for ln in station.lines[:3]:
+            try:
+                deps, _ = await fetch_stop_departures(station, ln, None, True, now)
+            except Exception:  # noqa: BLE001
+                deps = []
+            by_dest: dict[str, list] = {}
+            for d in sorted(deps, key=lambda d: d["time"]):
+                dest = clean_place(d["destination"]) or "?"
+                if norm(dest) == norm(station.name):  # le terminus, c'est ici : ces trains-là ne repartent pas
+                    continue
+                by_dest.setdefault(dest, []).append(max(0, round((d["time"] - now).total_seconds() / 60)))
+            dirs = [{"destination": k, "minutes": v[:2]} for k, v in sorted(by_dest.items(), key=lambda kv: kv[1][0])][:2]
+            out.append({"line": ln.model_dump(), "directions": dirs})
+        return {"id": station.id, "name": station.name, "distance_m": station.distance_m, "walk_minutes": walk_minutes(station.distance_m), "lines": out}
+
+    stations = await asyncio.gather(*[lines_of(st) for st in picked])
+    merged: list = []  # « Nation » métro et « Nation » RER : un seul bloc
+    for st in stations:
+        same = next((o for o in merged if norm(o["name"]) == norm(st["name"])), None)
+        if same:
+            same["lines"] += st["lines"]
+        else:
+            merged.append(st)
+    return {"demo": demo, "stations": merged}
+
+
 async def prim_direction_groups(station_id: str, line_id: str, lat: Optional[float] = None, lon: Optional[float] = None) -> List[dict]:
     """Les deux sens d'une ligne à une station (PRIM). Les terminus partiels (« Jules Joffrin » sur la 12) rejoignent leur sens :
     d'abord par le sens indiqué par les données (direction_type), sinon par quai (un quai = un sens), sinon par la géographie."""

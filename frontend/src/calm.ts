@@ -49,3 +49,18 @@ export function calmLine(c: Calm): string | null {
 export function wakeFor(depTs: number, prepMin: number, marginMin: number): Date {
   return new Date((depTs - (prepMin + marginMin) * 60) * 1000);
 }
+
+// « Rien ne presse » (7.0) : partir plus tard sans arriver plus tard. Parmi les trajets proposés, le dernier départ qui
+// arrive aussi tôt que le plus rapide (à une minute près). Aucune appli de cartes ne le dit : elle propose le premier.
+export function relaxed(js: Journey[]): { i: number; gain: number } | null {
+  if (js.length < 2) return null;
+  const first = js.reduce((a, b) => (b.dep_ts < a.dep_ts ? b : a));
+  const best = Math.min(...js.map(arrOf));
+  let pick = -1;
+  js.forEach((j, i) => {
+    if (arrOf(j) <= best + 60 && (pick < 0 || j.dep_ts > js[pick].dep_ts)) pick = i;
+  });
+  if (pick < 0) return null;
+  const gain = Math.round((js[pick].dep_ts - first.dep_ts) / 60);
+  return gain >= 3 ? { i: pick, gain } : null;
+}
