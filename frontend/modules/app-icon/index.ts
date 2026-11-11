@@ -11,6 +11,7 @@ const Native = requireOptionalNativeModule<{
   openMusicAccess(): boolean;
   openAppSettings(): boolean;
   openAutostart?(): boolean;
+  keepScreenOn?(on: boolean): boolean;
   manufacturer?(): string;
   setCountdown(title: string, sub: string, times: number[]): boolean;
   eventColors(ids: string[]): Record<string, string>;
@@ -144,3 +145,12 @@ export function openAppSettings() {
 
 // Ajouter un widget sur l'écran d'accueil (le lanceur demande confirmation) ; false : à poser à la main
 export const pinWidget = (name: string) => call(() => (Native?.pinWidget ? Native.pinWidget(name) : false), false);
+
+// Mode tableau : l'écran reste allumé (Android) ; sans effet ailleurs
+export function keepScreenOn(on: boolean) {
+  try {
+    return Native?.keepScreenOn ? Native.keepScreenOn(on) : false;
+  } catch {
+    return false;
+  }
+}

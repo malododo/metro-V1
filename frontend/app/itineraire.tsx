@@ -149,9 +149,14 @@ export default function JourneyPage() {
     };
     const a = at(from), b = at(to);
     if (!a || !b || !js.length) return null;
-    const minutes = Math.max(1, Math.round((haversine(a.lat, a.lon, b.lat, b.lon) * 1.3) / 80));
+    const d = haversine(a.lat, a.lon, b.lat, b.lon) * 1.3; // le chemin réel, un peu plus long que la ligne droite
+    const minutes = Math.max(1, Math.round(d / 80));
     const best = Math.min(...js.map((j) => j.minutes));
-    return minutes <= 35 && minutes <= best + 4 ? { minutes, a, b, faster: minutes <= best } : null;
+    if (minutes <= 35 && minutes <= best + 4) return { kind: "walk" as const, minutes, a, b, faster: minutes <= best };
+    // à vélo (15 km/h, plus 3 min pour prendre et poser le vélo) : proposé s'il fait gagner au moins 5 min
+    const bike = Math.round(d / 250) + 3;
+    if (d < 9000 && bike <= best - 5) return { kind: "bike" as const, minutes: bike, a, b, faster: true };
+    return null;
   }, [from, to, js]);
   const fav = !!from && !!to && favs.some(([a, b]) => a.id === from.id && b.id === to.id);
   const toggleFav = () => {
@@ -272,20 +277,20 @@ export default function JourneyPage() {
         <PressableScale
           testID="journey-walk"
           onPress={() => {
-            const url = Platform.OS === "android"
-              ? `google.navigation:q=${walk.b.lat},${walk.b.lon}&mode=w`
-              : `https://www.google.com/maps/dir/?api=1&origin=${walk.a.lat},${walk.a.lon}&destination=${walk.b.lat},${walk.b.lon}&travelmode=walking`;
-            Linking.openURL(url).catch(() => Linking.openURL(`https://www.google.com/maps/dir/?api=1&destination=${walk.b.lat},${walk.b.lon}&travelmode=walking`).catch(() => undefined));
+            const bike = walk.kind === "bike";
+            const web = `https://www.google.com/maps/dir/?api=1&origin=${walk.a.lat},${walk.a.lon}&destination=${walk.b.lat},${walk.b.lon}&travelmode=${bike ? "bicycling" : "walking"}`;
+            const url = Platform.OS === "android" ? `google.navigation:q=${walk.b.lat},${walk.b.lon}&mode=${bike ? "b" : "w"}` : web;
+            Linking.openURL(url).catch(() => Linking.openURL(web).catch(() => undefined));
           }}
           scaleTo={0.98}
           style={[s.easy, { backgroundColor: colors.brandHalo }]}
         >
           <View style={[s.suggestIcon, { backgroundColor: colors.brandPrimary }]}>
-            <Lucide name="footprints" size={18} color="#FFFFFF" />
+            <Lucide name={walk.kind === "bike" ? "bike" : "footprints"} size={18} color="#FFFFFF" />
           </View>
           <View style={{ flex: 1 }}>
-            <Text style={[s.suggestTitle, { color: colors.brandPrimary }]}>{t(walk.faster ? "Plus rapide à pied" : "À pied, c’est presque pareil")}</Text>
-            <Text style={s.easyText}>{t(`Environ ${walk.minutes} min de marche, sans attendre ni changer.`)}</Text>
+            <Text style={[s.suggestTitle, { color: colors.brandPrimary }]}>{t(walk.kind === "bike" ? "Plus rapide à vélo" : walk.faster ? "Plus rapide à pied" : "À pied, c’est presque pareil")}</Text>
+            <Text style={s.easyText}>{walk.kind === "bike" ? t(`Environ ${walk.minutes} min à vélo, avec un vélo en libre-service.`) : t(`Environ ${walk.minutes} min de marche, sans attendre ni changer.`)}</Text>
           </View>
           <Lucide name="external-link" size={16} color={colors.brandPrimary} />
         </PressableScale>

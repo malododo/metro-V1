@@ -8,6 +8,7 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import React, { useEffect, useRef, useState } from "react";
 import { Animated, Platform, Pressable, useWindowDimensions, View } from "react-native";
 
+import { keepScreenOn } from "@/modules/app-icon";
 import { api, DashboardView, TransitEntry, useDeviceId, weatherIcon } from "@/src/api";
 import { Text } from "@/src/components/TText";
 import { t } from "@/src/i18n";
@@ -38,6 +39,12 @@ function dateIn(tz: string | undefined, d: Date) {
 
 // L'écran reste allumé (Chrome, Safari 16.4+, Edge) ; repris quand l'onglet revient au premier plan
 function useWakeLock(on: boolean) {
+  useEffect(() => {
+    if (on && Platform.OS === "android") {
+      keepScreenOn(true);
+      return () => void keepScreenOn(false);
+    }
+  }, [on]);
   useEffect(() => {
     if (!on || Platform.OS !== "web" || typeof navigator === "undefined" || !(navigator as any).wakeLock) return;
     let lock: any = null;

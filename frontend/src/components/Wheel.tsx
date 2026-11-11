@@ -20,9 +20,16 @@ export function Wheel({ labels, value, onChange, testID, width = 84, cyclic = fa
   const [live, setLive] = useState(mid + value); // position dans la liste (tours compris)
   const last = useRef(mid + value);
   const items = useMemo(() => Array.from({ length: count * laps }, (_, i) => labels[i % count]), [labels, count, laps]);
+  // se placer sur la valeur : dès la mise en page, et encore un peu plus tard (une fenêtre qui monte peut ignorer le
+  // premier essai sur Android) — jamais après que le doigt a touché la roue
+  const touched = useRef(false);
+  const place = () => {
+    if (!touched.current) ref.current?.scrollTo({ y: (mid + value) * WHEEL_ITEM, animated: false });
+  };
   useEffect(() => {
-    const t = setTimeout(() => ref.current?.scrollTo({ y: (mid + value) * WHEEL_ITEM, animated: false }), 30);
-    return () => clearTimeout(t);
+    const a = setTimeout(place, 30);
+    const b = setTimeout(place, 320);
+    return () => (clearTimeout(a), clearTimeout(b));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const at = (y: number) => Math.max(0, Math.min(count * laps - 1, Math.round(y / WHEEL_ITEM)));
@@ -48,6 +55,10 @@ export function Wheel({ labels, value, onChange, testID, width = 84, cyclic = fa
         decelerationRate="fast"
         scrollEventThrottle={16}
         contentContainerStyle={{ paddingVertical: WHEEL_ITEM * 2 }}
+        contentOffset={{ x: 0, y: (mid + value) * WHEEL_ITEM }}
+        onLayout={place}
+        onContentSizeChange={place}
+        onScrollBeginDrag={() => (touched.current = true)}
         onScroll={(e: any) => {
           const i = at(e.nativeEvent.contentOffset.y);
           if (i !== last.current) {
@@ -64,7 +75,7 @@ export function Wheel({ labels, value, onChange, testID, width = 84, cyclic = fa
           // seules les valeurs proches sont vraiment dessinées (une roue sans fin a plusieurs centaines de lignes)
           if (d > 6) return <View key={i} style={s.item} />;
           return (
-            <Pressable key={i} onPress={() => (ref.current?.scrollTo({ y: i * WHEEL_ITEM, animated: true }), setLive(i), onChange(i % count))} style={s.item}>
+            <Pressable key={i} onPress={() => ((touched.current = true), ref.current?.scrollTo({ y: i * WHEEL_ITEM, animated: true }), setLive(i), onChange(i % count))} style={s.item}>
               <Text style={[s.text, { opacity: d === 0 ? 1 : d === 1 ? 0.45 : 0.2, transform: [{ scale: d === 0 ? 1 : 0.86 }] }]} numberOfLines={1}>
                 {l}
               </Text>

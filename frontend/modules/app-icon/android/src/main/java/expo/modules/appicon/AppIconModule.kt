@@ -119,6 +119,16 @@ class AppIconModule : Module() {
       }
     }
 
+    // Mode tableau (8.0) : l'écran du téléphone ou de la tablette reste allumé tant que la page est ouverte
+    Function("keepScreenOn") { on: Boolean ->
+      val act = appContext.currentActivity ?: return@Function false
+      act.runOnUiThread {
+        val flag = android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
+        if (on) act.window.addFlags(flag) else act.window.clearFlags(flag)
+      }
+      true
+    }
+
     Function("openAppSettings") {
       val ctx = appContext.reactContext ?: return@Function false
       try {
