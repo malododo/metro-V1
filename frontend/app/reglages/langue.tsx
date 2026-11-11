@@ -1,4 +1,4 @@
-// Réglages › Langue (7.0) : neuf langues, c'était trop pour un petit menu. Une page à part, comme sur iPhone : chaque
+// Réglages › Langue (7.0, treize langues en 8.0) : neuf langues, c'était trop pour un petit menu. Une page à part, comme sur iPhone : chaque
 // langue écrite dans sa propre langue (on la reconnaît même sans la lire), son nom dans la langue actuelle dessous, une
 // coche. Le changement est immédiat, toute l'appli suit.
 import Lucide from "@react-native-vector-icons/lucide";
@@ -13,8 +13,9 @@ import { fonts, makeStyles, useTheme } from "@/src/theme";
 // le nom de chaque langue, en français (traduit dans la langue choisie)
 const NAME_FR: Record<Exclude<LangPref, "auto">, string> = {
   fr: "Français", en: "Anglais", es: "Espagnol", pt: "Portugais (Brésil)", it: "Italien", de: "Allemand", ru: "Russe", hi: "Hindi", zh: "Chinois",
+  nl: "Néerlandais", tr: "Turc", ja: "Japonais", ko: "Coréen",
 };
-const ORDER: Exclude<LangPref, "auto">[] = ["fr", "en", "es", "pt", "it", "de", "ru", "hi", "zh"];
+const ORDER: Exclude<LangPref, "auto">[] = ["fr", "en", "es", "pt", "it", "de", "nl", "tr", "ru", "hi", "zh", "ja", "ko"];
 
 export default function Language() {
   useLang();
