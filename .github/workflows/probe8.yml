@@ -12,4 +12,4 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install httpx
-      - run: python probe2.py
+      - run: python probe3.py
