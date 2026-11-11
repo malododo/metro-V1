@@ -11,13 +11,14 @@ import { t } from "@/src/i18n";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
 
 const NEWS: { icon: string; tint: string; title: string; text: string; go?: string }[] = [
-  { icon: "move", tint: TINT.blue, title: "Des cases qui suivent le doigt", text: "Déplacez, agrandissez : les autres cases s’écartent, comme les widgets d’un téléphone.", go: "/screen-editor" },
-  { icon: "message-circle", tint: TINT.green, title: "Messages sur l’écran", text: "WhatsApp, SMS, Telegram… qui vous écrit, et le dernier message. Lu, il s’en va.", go: "/reglages/messages" },
-  { icon: "list-checks", tint: TINT.orange, title: "Google Tasks", text: "La case « À faire » affiche la liste Google de votre choix.", go: "/reglages/taches" },
-  { icon: "leaf", tint: TINT.teal, title: "Itinéraire serein", text: "Ce que coûte un départ raté, les correspondances trop justes, et un réveil calculé pour votre trajet.", go: "/itineraire" },
-  { icon: "calendar-clock", tint: TINT.purple, title: "Un cadran pour les horaires", text: "Le programme des écrans se règle d’un doigt, sur 24 heures.", go: "/reglages/planning" },
-  { icon: "layout-grid", tint: TINT.indigo, title: "L’écran Maison en cadres", text: "Chaque case dans son cadre, pour tout lire d’un coup d’œil.", go: "/screen-editor?screen=home" },
-  { icon: "languages", tint: TINT.pink, title: "Deux nouvelles langues", text: "Español et Português." },
+  { icon: "train-front", tint: TINT.blue, title: "Des transports bien rangés", text: "Trams, Transilien, RER : chacun à sa place. Recherche par mots, arrêts proches de tous les modes.", go: "/departs" },
+  { icon: "radio", tint: TINT.green, title: "Synchronisation en direct", text: "Appli ouverte, l’écran se met à jour en quelques secondes." },
+  { icon: "navigation", tint: TINT.teal, title: "Autour de moi", text: "Les prochains passages des arrêts les plus proches, sur la page Téléphone." },
+  { icon: "coffee", tint: TINT.orange, title: "Rien ne presse", text: "L’itinéraire dit quand partir plus tard sans arriver plus tard. Départ et arrivée ensemble.", go: "/itineraire" },
+  { icon: "maximize-2", tint: TINT.indigo, title: "Agrandir les cases", text: "La poignée répond à tous les coups.", go: "/screen-editor" },
+  { icon: "mail", tint: TINT.red, title: "Gmail en direct", text: "Relié par Google, sans les notifications.", go: "/reglages/mails" },
+  { icon: "menu", tint: TINT.gray, title: "Glisser pour ranger", text: "Mes départs : attrapez une ligne par sa poignée.", go: "/departs" },
+  { icon: "languages", tint: TINT.pink, title: "Neuf langues", text: "Une page Langue, et русский, हिन्दी en plus.", go: "/reglages/langue" },
 ];
 
 export default function WhatsNew() {
@@ -27,7 +28,7 @@ export default function WhatsNew() {
   const { colors } = useTheme();
   return (
     <SubPage title="Nouveautés" testID="whats-new">
-      <Text style={s.lead}>{t("Quai d’heure 6.0")}</Text>
+      <Text style={s.lead}>{t("Quai d’heure 7.0")}</Text>
       {NEWS.map((n, i) => (
         <Appear key={n.title} delay={60 + i * 50}>
           <PressableScale disabled={!n.go} onPress={() => n.go && router.push(n.go as any)} scaleTo={0.98} style={[s.card, { backgroundColor: g.card }]}>

@@ -54,6 +54,14 @@ function ThemedStack() {
   const { scheme, colors } = useTheme();
   const lang = useLang(); // changer de langue redessine toute l'appli
   useBackGuard();
+  // 7.0 : la page Langue redessine toute l'appli (et son historique) ; on y revient aussitôt, au lieu de l'accueil
+  useEffect(() => {
+    const back = (globalThis as any).__afterLang as string | undefined;
+    if (!back) return;
+    (globalThis as any).__afterLang = undefined;
+    const h = setTimeout(() => router.push(back as any), 350);
+    return () => clearTimeout(h);
+  }, [lang]);
   return (
     <React.Fragment key={lang}>
       <StatusBar style={scheme === "dark" ? "light" : "dark"} />

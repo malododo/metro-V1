@@ -104,7 +104,7 @@ export default function Settings() {
       </Group>
 
       <Group footer="Ce que montre l’objet (transport, horloge, Maison, réveils, son, batterie…) se règle depuis l’accueil.">
-        <Row testID="row-whats-new" icon="sparkles" tint={TINT.pink} label="Nouveautés" value="6.0" onPress={() => router.push("/reglages/nouveautes")} />
+        <Row testID="row-whats-new" icon="sparkles" tint={TINT.pink} label="Nouveautés" value="7.0" onPress={() => router.push("/reglages/nouveautes")} />
         <Row testID="row-tutorial" icon="graduation-cap" tint={TINT.green} label="Revoir la présentation" onPress={() => resetTips().then(() => router.push("/tutoriel"))} />
         <Row testID="row-about" icon="info" tint={TINT.gray} label="À propos" value={Constants.expoConfig?.version ?? ""} onPress={() => router.push("/reglages/apropos")} />
       </Group>

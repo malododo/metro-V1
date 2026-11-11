@@ -3,6 +3,28 @@ export type Release = { version: string; date: string; title: string; items: str
 
 export const CHANGELOG: Release[] = [
   {
+    version: "7.0",
+    date: "11 novembre 2026",
+    title: "Juste à l’heure",
+    items: [
+      "Agrandir une case marche de nouveau à chaque fois : la poignée ne se fait plus voler le doigt par la case voisine.",
+      "Transports repris en profondeur : les trams restent des trams (même avec des bus de remplacement), le Transilien (H, J, K, L, N, P, R, U) et les TER ont leur onglet « Train », le RER ne garde que A à E.",
+      "Recherche par mots (« gare part dieu », « st charles », « pte maillot ») ; les stations du coin d’abord ; plus de recherche vide quand le serveur hésite.",
+      "Autour d’une adresse : tous les modes d’un coup, avec le nombre d’arrêts sur chaque onglet — le bus en bas de chez vous n’est plus caché derrière l’onglet Métro. Monaco s’ajoute aux réseaux, Menton et Nice se partagent la frontière.",
+      "Synchronisation en direct : appli ouverte ou réglage changé, l’objet relit le serveur toutes les 15 secondes. Une ligne dit quand l’écran s’est connecté pour la dernière fois.",
+      "Itinéraire repensé : départ et arrivée se choisissent ensemble, l’un sous l’autre. « Rien ne presse » : partez plus tard sans arriver plus tard.",
+      "Page Téléphone : « Autour de moi », les prochains passages des arrêts les plus proches, où que vous soyez.",
+      "Gmail relié directement par Google, sans les notifications. Pour WhatsApp, l’accès s’ouvre droit sur l’interrupteur de Quai d’heure.",
+      "Mes départs : « Modifier », puis glissez une ligne par sa poignée pour changer l’ordre.",
+      "Widgets du téléphone : tous visibles d’un coup, un « + » pour poser chacun.",
+      "Retour : l’appli demande avant de se fermer, et ne quitte plus depuis une page de réglages.",
+      "Toutes les fenêtres du bas se ferment d’un glissement (réveil, options, ville…).",
+      "Horloge : la page s’ouvre sur le cadran de l’écran. Styles de l’écran en pictogrammes, dans l’esprit de l’appli.",
+      "Langue : une page à part, et deux langues de plus — русский et हिन्दी. Toutes les nouveautés traduites.",
+      "Le site : une nouvelle page, l’objet dans son cadre et ses trois écrans.",
+    ],
+  },
+  {
     version: "6.0",
     date: "9 novembre 2026",
     title: "Tout au bout des doigts",

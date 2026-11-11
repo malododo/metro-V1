@@ -22,7 +22,9 @@ export default function Language() {
   const { colors } = useTheme();
   const pref = getLangPref();
   const pick = (p: LangPref) => {
+    if (p === pref) return;
     Haptics.selectionAsync().catch(() => undefined);
+    (globalThis as any).__afterLang = "/reglages/langue"; // l'appli se redessine : on revient ici
     setLangPref(p);
   };
   const Item = ({ k, title, sub }: { k: LangPref; title: string; sub?: string }) => {
