@@ -1,4 +1,4 @@
-# Index des stations des réseaux en données ouvertes (Nancy, Nice, Menton, Lyon, Marseille, Milan) :
+# Index des stations des réseaux en données ouvertes (36 réseaux en France, Monaco, Milan) et de l'Île-de-France (pour la carte) :
 # chaque lundi, GitHub télécharge leurs horaires (GTFS), en garde la liste des stations, de leurs lignes et des terminus,
 # et l'enregistre dans backend/data/stops/. Le serveur s'en sert pour la recherche et les arrêts proches.
 # Rien à régler. On peut le relancer à la main (onglet Actions › Index des stations › Run workflow).
@@ -19,7 +19,7 @@ permissions:
 jobs:
   index:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -32,7 +32,10 @@ jobs:
         run: |
           python tools/build_stop_index.py ${{ github.event.inputs.nets }} \
             --probe "nancy:Washington Foch" --probe "nancy:Place Stanislas" --probe "nice:Masséna" --probe "zest:Menton Gare" \
-            --probe "lyon:Bellecour" --probe "marseille:Vieux-Port" --probe "milan:Duomo"
+            --probe "lyon:Bellecour" --probe "marseille:Vieux-Port" --probe "milan:Duomo" \
+            --probe "toulouse:Capitole" --probe "bordeaux:Quinconces" --probe "lille:Gare Lille Flandres" --probe "rennes:République" \
+            --probe "nantes:Commerce" --probe "strasbourg:Homme de Fer" --probe "grenoble:Victor Hugo" --probe "montpellier:Comédie" \
+            --probe "idf:Châtelet"
       - name: Enregistrer
         run: |
           git config user.name "github-actions[bot]"

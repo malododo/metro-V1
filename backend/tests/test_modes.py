@@ -48,7 +48,10 @@ def test_networks_at_overlap():
     assert "zest" in S.networks_at(43.738, 7.425)  # … et le Zest de Menton passe aussi
     assert S.networks_at(43.776, 7.497)[0] == "zest"
     assert S.networks_at(48.857, 2.352) == ["idf"]
-    assert S.networks_at(44.84, -0.58) == ["idf"]  # Bordeaux : rien de connu, PRIM par défaut
+    assert S.networks_at(44.84, -0.58)[0] == "bordeaux"  # 8.0 : Bordeaux (TBM)
+    assert S.networks_at(43.604, 1.444)[0] == "toulouse"
+    assert S.networks_at(47.218, -1.554)[0] == "nantes"
+    assert S.networks_at(42.70, 9.45) == ["idf"]  # Bastia : rien de connu, PRIM par défaut
 
 
 def test_tram_with_replacement_buses_stays_tram():
