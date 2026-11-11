@@ -4,6 +4,7 @@ import { Platform, View } from "react-native";
 import { Text } from "@/src/components/TText";
 
 import { useDevice } from "@/src/api";
+import { isStandalone } from "@/src/components/InstallHint";
 import { Intro } from "@/src/components/Intro";
 import { Landing } from "@/src/site/Landing";
 import { PrimaryButton } from "@/src/components/ui";
@@ -14,12 +15,14 @@ import { storage } from "@/src/utils/storage";
 let introPlayed = false;
 
 export default function Index() {
-  // Sur le web, l'adresse du site présente d'abord le projet ; l'appli web reste à /dashboard
-  if (Platform.OS === "web") return <Landing />;
+  // Sur le web, l'adresse du site présente d'abord le projet ; l'appli web reste à /dashboard. Posée sur l'écran
+  // d'accueil (iPhone, Android), elle s'ouvre droit sur l'appli.
+  if (Platform.OS === "web" && !isStandalone()) return <Landing />;
   return <AppIndex />;
 }
 
-function AppIndex() {
+// L'appli elle-même : présentation, premier réglage ou accueil (aussi /demarrer, l'appli web depuis le site)
+export function AppIndex() {
   const { data, isLoading, isError, refetch, isFetching } = useDevice();
   const s = useStyles();
   const [intro, setIntro] = useState(!introPlayed);

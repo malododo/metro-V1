@@ -114,7 +114,7 @@ export default function Space() {
             <View style={[s.card, { backgroundColor: colors.surfaceSecondary }]}>
               <Text style={s.cardTitle}>Aucun écran relié pour l’instant</Text>
               <Text style={s.muted}>Connectez-vous avec ce compte dans l’appli : vos écrans s’y ajoutent tout seuls. Ou réglez-en un ici, dans l’appli web.</Text>
-              <Pressable onPress={() => router.push("/dashboard")} style={[s.pill, { backgroundColor: colors.brandPrimary, alignSelf: "flex-start", marginTop: 6 }]}>
+              <Pressable onPress={() => router.push("/demarrer" as any)} style={[s.pill, { backgroundColor: colors.brandPrimary, alignSelf: "flex-start", marginTop: 6 }]}>
                 <Text style={[s.pillText, { color: "#FFFFFF" }]}>Ouvrir l’appli web</Text>
               </Pressable>
             </View>

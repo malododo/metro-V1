@@ -87,6 +87,7 @@ function ThemedStack() {
             <Stack.Screen name="tutoriel" options={{ animation: "fade" }} />
             <Stack.Screen name="carte" options={{ animation: "fade_from_bottom" }} />
             <Stack.Screen name="tableau" options={{ animation: "fade" }} />
+            <Stack.Screen name="demarrer" options={{ animation: "fade" }} />
           </Stack>
         </PinGate>
       </React.Fragment>

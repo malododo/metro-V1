@@ -317,7 +317,7 @@ export function Landing() {
           <View style={[s.bento, wide && { flexDirection: "row" }]}>
             {[
               { icon: "smartphone", title: "Android", text: "L’appli complète, avec ses widgets, son réveil et ses notifications.", cta: apk ? "Télécharger" : "", on: () => apk && (globalThis as any).open?.(apk, "_blank") },
-              { icon: "share", title: "iPhone", text: "Ouvrez ce site dans Safari, touchez Partager puis « Sur l’écran d’accueil » : l’appli web s’ouvre en plein écran.", cta: "Ouvrir l’appli web", on: () => router.push("/dashboard") },
+              { icon: "share", title: "iPhone", text: "Ouvrez ce site dans Safari, touchez Partager puis « Sur l’écran d’accueil » : l’appli web s’ouvre en plein écran.", cta: "Ouvrir l’appli web", on: () => router.push("/demarrer" as any) },
               { icon: "tablet", title: "Mode tableau", text: "Une vieille tablette ou un ordinateur devient un Quai d’heure : l’heure, la météo et vos départs, en grand.", cta: "Essayer", on: () => router.push("/espace") },
             ].map((c) => (
               <View key={c.title} style={[s.card, { backgroundColor: colors.surfaceSecondary }, wide && { flex: 1 }]}>
