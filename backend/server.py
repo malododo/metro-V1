@@ -4227,7 +4227,9 @@ async def server_status(check: bool = False):
             "usage": {"passages": _prim_usage["passages"], "navitia": _prim_usage["navitia"]},
             "quota": PRIM_QUOTAS, "db": db_ok, "firmware": firmware_latest(),
             "weather": {k: v for k, v in _wx_last.items()},
-            "keys": {"sncf": bool(sncf_key()), "navitia": bool(navitia_key()), "mail": mail_ready(), "google": google_ready()}}
+            "keys": {"sncf": bool(sncf_key()), "navitia": bool(navitia_key()), "mail": mail_ready(), "google": google_ready()},
+            # 7.0 : le lien public de l'appli Android (variable APK_URL dans Render), pour le bouton du site
+            "apk_url": (os.environ.get("APK_URL") or "").strip() or None}
 
 
 @api_router.get("/cities")
