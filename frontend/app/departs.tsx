@@ -9,6 +9,7 @@ import { Text, TextInput } from "@/src/components/TText";
 
 import { MAX_PLACES, orderLines, Place, PLACE_ICONS, usePendingWrites } from "@/src/api";
 import { SubPage, useGrouped } from "@/src/components/IosList";
+import { DragList } from "@/src/components/DragList";
 import { LineSheet, ScreenLine, screenLines } from "@/src/components/LineSheet";
 import { Sheet } from "@/src/components/Sheet";
 import { LineBadge, PressableScale, PrimaryButton } from "@/src/components/ui";
@@ -39,12 +40,14 @@ export default function Departures() {
   const [creating, setCreating] = useState(false);
   const placeOf = (id: string | null) => places.find((p) => p.id === id);
 
-  const move = (i: number, d: -1 | 1) => {
-    const ids = lines.map((l) => l.id);
-    const j = i + d;
-    if (j < 0 || j >= ids.length) return;
-    [ids[i], ids[j]] = [ids[j], ids[i]];
-    orderLines(ids).catch(() => undefined);
+  // 7.0 : l'ordre se change au doigt — on attrape la poignée d'une ligne et on la pose plus haut ou plus bas
+  const [order, setOrder] = useState<string[] | null>(null); // l'ordre choisi, affiché tout de suite
+  const sorted = order ? [...lines].sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id)) : lines;
+  const commit = (ids: string[]) => {
+    setOrder(ids);
+    orderLines(ids)
+      .catch(() => undefined)
+      .finally(() => setTimeout(() => setOrder(null), 1500));
   };
 
   return (
@@ -82,13 +85,38 @@ export default function Departures() {
         <Text style={[s.head, { marginTop: 0 }]}>{t("À l’écran")}</Text>
         {lines.length > 1 ? (
           <Pressable testID="lines-reorder" onPress={() => setReorder((x) => !x)} hitSlop={8}>
-            <Text style={[s.link, { color: colors.brandPrimary }]}>{t(reorder ? "OK" : "Modifier l’ordre")}</Text>
+            <Text style={[s.link, { color: colors.brandPrimary }]}>{t(reorder ? "OK" : "Modifier")}</Text>
           </Pressable>
         ) : null}
       </View>
-      {lines.length ? (
+      {reorder && lines.length ? (
+        <>
+          <View style={[s.card, { backgroundColor: g.card }]}>
+            <DragList
+              testID="lines-drag"
+              items={sorted}
+              keyOf={(l) => l.id}
+              onOrder={commit}
+              separator={() => <View style={s.sep} />}
+              render={(l, i, handle, dragging) => (
+                <View style={[s.line, { backgroundColor: dragging ? colors.surfaceTertiary : g.card }, i >= shown && !dragging && { opacity: 0.55 }]} testID={`line-${l.id}`}>
+                  <LineBadge line={l.line} />
+                  <View style={{ flex: 1, gap: 2 }}>
+                    <Text style={s.lineName} numberOfLines={1}>{l.station.name}</Text>
+                    <Text style={s.lineSub} numberOfLines={1}>
+                      {i < shown ? (l.both ? t("Les deux directions") : `→ ${l.direction ?? ""}`) : t("En réserve")}
+                    </Text>
+                  </View>
+                  {handle}
+                </View>
+              )}
+            />
+          </View>
+          <Text style={s.dragHint}>{t("Glissez une ligne par sa poignée. Les premières s’affichent sur l’écran.")}</Text>
+        </>
+      ) : lines.length ? (
         <View style={[s.card, { backgroundColor: g.card }]}>
-          {lines.map((l, i) => {
+          {sorted.map((l, i) => {
             const e = live.get(l.id);
             const off = i >= shown || !l.visible;
             const pl = placeOf(l.placeId);
@@ -113,16 +141,7 @@ export default function Departures() {
                       <Text style={[s.chipText, { color: PLACE_TINT[pl.icon] ?? colors.brandPrimary }]} numberOfLines={1}>{pl.name}</Text>
                     </View>
                   ) : null}
-                  {reorder ? (
-                    <View style={s.arrows}>
-                      <Pressable testID={`line-up-${i}`} onPress={() => move(i, -1)} disabled={i === 0} hitSlop={6} style={[s.arrow, { backgroundColor: colors.surfaceTertiary, opacity: i === 0 ? 0.3 : 1 }]}>
-                        <Lucide name="chevron-up" size={18} color={colors.onSurface} />
-                      </Pressable>
-                      <Pressable testID={`line-down-${i}`} onPress={() => move(i, 1)} disabled={i === lines.length - 1} hitSlop={6} style={[s.arrow, { backgroundColor: colors.surfaceTertiary, opacity: i === lines.length - 1 ? 0.3 : 1 }]}>
-                        <Lucide name="chevron-down" size={18} color={colors.onSurface} />
-                      </Pressable>
-                    </View>
-                  ) : e && e.state === "ok" && e.minutes != null ? (
+                  {e && e.state === "ok" && e.minutes != null ? (
                     (e.far ? <Text style={s.min}>{e.time}</Text> : <Text style={s.min}>{e.minutes}<Text style={s.minUnit}> min</Text></Text>)
                   ) : (
                     <Lucide name="chevron-right" size={18} color={colors.border} />
@@ -249,7 +268,7 @@ const useStyles = makeStyles((c) => ({
   reserve: { paddingHorizontal: 14, paddingVertical: 7 },
   reserveText: { fontFamily: fonts.medium, fontSize: 12, color: c.muted, textTransform: "uppercase", letterSpacing: 0.3 },
   arrows: { flexDirection: "row", gap: 6 },
-  arrow: { width: 34, height: 34, borderRadius: 17, alignItems: "center", justifyContent: "center" },
+  dragHint: { fontFamily: fonts.regular, fontSize: 13, color: c.muted, paddingHorizontal: 16, paddingTop: 8, lineHeight: 18 },
   empty: { borderRadius: 16, padding: 22, alignItems: "center", gap: 10 },
   emptyText: { fontFamily: fonts.regular, fontSize: 15, lineHeight: 21, color: c.muted, textAlign: "center" },
   footer: { paddingHorizontal: 16, paddingTop: 8, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: c.muted },

@@ -42,12 +42,19 @@ export default function ClockSettings() {
   const startIndex = Math.max(0, CLOCK_STYLES.findIndex((c) => c.style === current));
   const [focus, setFocus] = useState(startIndex);
   const scroller = useRef<any>(null);
+  const touched = useRef(false);
+  // 7.0 : la galerie s'ouvre sur le cadran de l'écran. Elle ne s'affiche qu'après l'animation d'entrée de la page
+  // (AfterTransition) : on la place donc à sa naissance (contentOffset + onLayout), et de nouveau si le cadran en
+  // cours n'était pas encore connu — avant, on visait une galerie pas encore là et l'on restait sur le premier cadran.
+  const place = (animated = false) => scroller.current?.scrollTo({ x: startIndex * step, animated });
   useEffect(() => {
-    const h = setTimeout(() => scroller.current?.scrollTo({ x: startIndex * step, animated: false }), 30);
-    return () => clearTimeout(h);
+    if (touched.current) return;
+    setFocus(startIndex);
+    place();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [startIndex, step]);
   const goTo = (i: number) => {
+    touched.current = true;
     scroller.current?.scrollTo({ x: i * step, animated: true });
     setFocus(i);
   };
@@ -77,6 +84,13 @@ export default function ClockSettings() {
       <AfterTransition height={cardW * 0.6 + 70}>
         <ScrollView
           ref={scroller}
+          contentOffset={{ x: startIndex * step, y: 0 }}
+          onLayout={() => {
+            if (!touched.current) place();
+          }}
+          onScrollBeginDrag={() => {
+            touched.current = true;
+          }}
           horizontal
           showsHorizontalScrollIndicator={false}
           snapToInterval={step}
