@@ -351,7 +351,7 @@ export default function MapPage() {
             <View style={s.cardLines}>
               {selStop.lines.slice(0, 10).map((l) => <LineBadge key={l.id} line={l} />)}
             </View>
-            {me ? <Text style={s.cardSub}>{km(Math.hypot((selStop.lat - me.lat) * 111000, (selStop.lon - me.lon) * 111000 * Math.cos((me.lat * Math.PI) / 180)))} {t("de vous")}</Text> : null}
+            {me ? <Text style={s.cardSub}>{t(`${km(Math.hypot((selStop.lat - me.lat) * 111000, (selStop.lon - me.lon) * 111000 * Math.cos((me.lat * Math.PI) / 180)))} de vous`)}</Text> : null}
             {want === "lines" && places.length > 1 ? (
               <View style={s.fromRow}>
                 <Text style={[s.cardSub, { flexShrink: 0 }]}>{t("Depuis")}</Text>

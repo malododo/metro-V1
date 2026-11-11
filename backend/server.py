@@ -1,4 +1,4 @@
-from fastapi import FastAPI, APIRouter, HTTPException, Request, Header
+from fastapi import FastAPI, APIRouter, HTTPException, Request, Header, Query
 from fastapi.responses import FileResponse, PlainTextResponse, Response
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
@@ -2767,7 +2767,7 @@ async def _map_ch(lat: float, lon: float, r: float) -> list:
 
 
 @api_router.get("/map/stops")
-async def map_stops(lat: float, lon: float, r: float = 800):
+async def map_stops(lat: float = Query(ge=-90, le=90), lon: float = Query(ge=-180, le=180), r: float = 800):
     """Les stations autour d'un point, pour la carte : leur nom, leur position, leurs lignes (pastilles), tous modes.
     Les réseaux voisins sont réunis (Monaco, Menton, Nice). 150 au plus, les plus proches."""
     r = max(150.0, min(3000.0, r))
