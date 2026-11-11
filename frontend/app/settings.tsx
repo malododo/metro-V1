@@ -12,8 +12,8 @@ import { useServerStatus, useMyDevices } from "@/src/api";
 import { useAccount } from "@/src/account";
 import { Avatar } from "@/src/components/Avatar";
 import { AppearanceRow, IconRow } from "@/src/components/AppRows";
-import { Group, MenuRow, Row, SubPage, TINT, useGrouped } from "@/src/components/IosList";
-import { getLang, getLangPref, LANG_LABEL, LangPref, setLangPref, t, useLang } from "@/src/i18n";
+import { Group, Row, SubPage, TINT, useGrouped } from "@/src/components/IosList";
+import { getLangPref, LANG_LABEL, t, useLang } from "@/src/i18n";
 import { searchSettings } from "@/src/settingsIndex";
 import { PressableScale } from "@/src/components/ui";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
@@ -82,15 +82,7 @@ export default function Settings() {
       <Group title="Appli">
         <AppearanceRow />
         <IconRow />
-        <MenuRow
-          testID="row-language"
-          icon="languages"
-          tint={TINT.blue}
-          label="Langue"
-          value={getLangPref()}
-          options={(Object.keys(LANG_LABEL) as LangPref[]).map((k) => ({ value: k, label: LANG_LABEL[k], sub: k === "auto" ? LANG_LABEL[getLang()] : undefined }))}
-          onChange={(v: LangPref) => setLangPref(v)}
-        />
+        <Row testID="row-language" icon="languages" tint={TINT.blue} label="Langue" value={getLangPref() === "auto" ? t("Automatique") : LANG_LABEL[getLangPref()]} onPress={() => router.push("/reglages/langue")} />
         <Row testID="row-notifications" icon="bell" tint={TINT.red} label="Notifications" onPress={() => router.push("/reglages/notifications")} />
         <Row testID="row-widgets" icon="layout-dashboard" tint={TINT.indigo} label="Widgets" value="Écran d’accueil" onPress={() => router.push("/widgets")} />
       </Group>

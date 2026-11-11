@@ -30,6 +30,7 @@ export const SETTINGS_INDEX: SettingEntry[] = [
   { label: "Itinéraire", where: "Téléphone", icon: "route", tint: C.blue, go: "/itineraire", keys: "trajet aller chemin reveil serein" },
   { label: "Widgets", where: "Téléphone", icon: "layout-dashboard", tint: C.indigo, go: "/widgets", keys: "ecran d'accueil android widget" },
   { label: "Notifications", where: "Téléphone", icon: "bell", tint: C.red, go: "/reglages/notifications", keys: "alerte rappel trafic prevenir" },
+  { label: "Langue", where: "Appli", icon: "languages", tint: C.blue, go: "/reglages/langue", keys: "langue language idioma lingua sprache english espanol portugues russe hindi chinois traduction" },
   { label: "Apparence", where: "Appli", icon: "palette", tint: C.blue, go: "/reglages/apparence", keys: "theme couleur sombre clair police" },
   { label: "Icône", where: "Appli", icon: "app-window", tint: C.gray, go: "/reglages/icone", keys: "icone logo appli" },
   { label: "Compte", where: "Appli", icon: "user-round", tint: C.orange, go: "/reglages/compte", keys: "profil connexion mot de passe e-mail ville pas photo" },
