@@ -49,7 +49,7 @@ export function IconSheet<T extends string>({ visible, title, options, value, on
   const drag = useSheetDrag(onClose, visible);
   const g = useGrouped();
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <Pressable style={s.backdrop} onPress={onClose} testID={`${testID}-backdrop`}>
         <Animated.View style={drag.style} {...drag.panHandlers}>
         <Pressable style={[s.sheet, { backgroundColor: g.page, paddingBottom: insets.bottom + 20 }]} testID={testID}>

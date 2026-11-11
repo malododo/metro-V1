@@ -2,8 +2,9 @@
 // Chaque choix multiple s'ouvre en petit menu, comme dans les Réglages d'iPhone. (La batterie a sa propre page.)
 import { View } from "react-native";
 
-import { CARD_STYLES, CleanMinutes, RefreshMinutes, ScreenCorners, ScreenFont } from "@/src/api";
+import { CleanMinutes, RefreshMinutes, ScreenCorners, ScreenFont } from "@/src/api";
 import { EinkPreview } from "@/src/components/EinkPreview";
+import { SeparationPicker } from "@/src/components/SeparationPicker";
 import { AfterTransition, Group, MenuOption, MenuRow, Row, SubPage, TINT, ToggleRow } from "@/src/components/IosList";
 import { useMetro } from "@/src/useMetro";
 
@@ -61,15 +62,9 @@ export default function ScreenSettings() {
           onChange={(v) => m.patchDevice({ screen_text: v }, { screen_text: v })}
         />
         <MenuRow testID="screen-corners" icon="square-dashed" tint={TINT.blue} label="Coins" value={d?.screen_corners ?? "soft"} options={CORNERS} onChange={(c) => m.patchDevice({ screen_corners: c }, { screen_corners: c })} />
-        <MenuRow
-          testID="screen-cards"
-          icon="panel-top"
-          tint={TINT.indigo}
-          label="Cases"
-          value={d?.card_style ?? "discret"}
-          options={CARD_STYLES}
-          onChange={(v: "discret" | "noir" | "cadre") => m.patchDevice({ card_style: v }, { card_style: v })}
-        />
+      </Group>
+      <Group title="Séparation des cases" footer="Pour les écrans « Sur mesure ». L’écran Maison a la sienne, dans son éditeur.">
+        <SeparationPicker testID="screen-cards" value={d?.card_style ?? "discret"} onChange={(v) => m.patchDevice({ card_style: v }, { card_style: v })} />
       </Group>
 
       <Group title="La nuit" footer={`${sun ? `Ce soir : fond noir de ${sun.set} à ${sun.rise}, d’après le soleil chez vous. ` : ""}Capteur de lumière : une photorésistance sur la broche A2 de l’objet (voir le guide de montage).`}>

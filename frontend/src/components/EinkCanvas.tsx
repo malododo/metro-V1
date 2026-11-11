@@ -33,9 +33,15 @@ export function setInkTextSize(size?: string | null) {
 let CARDS_BLACK = false;
 // 6.0 : chaque case dans un cadre arrondi (gCardsFrame de l'objet) : l'écran Maison par défaut
 let CARDS_FRAME = false;
+// 8.0 : relief (cadre et ombre portée), pointillés, étiquettes (le nom dans un cadre arrondi), aéré (ni trait ni cadre)
+let CARDS_DASH = false, CARDS_SHADOW = false, CARDS_TAG = false, CARDS_AIR = false;
 export function setInkCards(style?: string | null) {
   CARDS_BLACK = style === "noir";
-  CARDS_FRAME = style === "cadre";
+  CARDS_FRAME = style === "cadre" || style === "pointille" || style === "relief";
+  CARDS_DASH = style === "pointille";
+  CARDS_SHADOW = style === "relief";
+  CARDS_TAG = style === "etiquette";
+  CARDS_AIR = style === "aere";
 }
 const FRAME_X = 14, FRAME_Y = 6, FRAME_R = 14;
 const BIGGER: Partial<Record<FontKey, number>> = { R14: 18, B14: 18, R18: 24, B18: 24 };
@@ -416,9 +422,14 @@ function cardHead(c0: Ctx, out: React.ReactNode[], x: number, y: number, w: numb
     );
     lx += 22;
   }
+  if (CARDS_TAG) {
+    // étiquette : un cadre arrondi autour du nom (cardHead de l'objet)
+    const tw = Math.min(w - (lx - x) - (rw ? rw + 12 : 0), textW(label.toUpperCase(), "B14") + 4);
+    out.push(<View key={key()} style={{ position: "absolute", left: x - 8, top: y - 2, width: tw + (lx - x) + 16, height: 26, borderRadius: 13, borderWidth: 2, borderColor: c.ink }} />);
+  }
   out.push(L(c, lx, y + HEAD_B, w - (lx - x) - (rw ? rw + 12 : 0), label.toUpperCase(), "B14"));
   if (rw) out.push(L(c, x + w - rw, y + HEAD_B, rw, right, "R14", true));
-  if (!black && h >= TALL_H && !CARDS_FRAME) out.push(<View key={key()} style={{ position: "absolute", left: x, top: y + HEAD_RULE, width: w, height: 1, backgroundColor: c.ink }} />);
+  if (!black && h >= TALL_H && !CARDS_FRAME && !CARDS_TAG && !CARDS_AIR) out.push(<View key={key()} style={{ position: "absolute", left: x, top: y + HEAD_RULE, width: w, height: 1, backgroundColor: c.ink }} />);
   return y + (h >= TALL_H ? HEAD_RULE : HEAD_B + (black ? 6 : 0));
 }
 const cardEmpty = (c: Ctx, x: number, y: number, w: number, h: number, top: number, s: string) =>
@@ -957,7 +968,12 @@ function Widget(c: Ctx, wd: ResolvedWidget, footer: boolean, rowTop: (y: number)
     if (wd.y > 0) { y += VG; h -= VG; }
     if (wd.y + wd.h < 4) h -= VG;
     const x = cellX(wd.x), w = cellW(wd.w);
-    return [<View key={key()} style={{ position: "absolute", left: x - FRAME_X, top: y - FRAME_Y, width: w + 2 * FRAME_X, height: h + 2 * FRAME_Y, borderRadius: FRAME_R, borderWidth: 2, borderColor: c.ink }} />, ...out];
+    const box = { position: "absolute" as const, left: x - FRAME_X, top: y - FRAME_Y, width: w + 2 * FRAME_X, height: h + 2 * FRAME_Y, borderRadius: FRAME_R };
+    return [
+      ...(CARDS_SHADOW ? [<View key={key()} style={{ ...box, left: box.left + 5, top: box.top + 5, backgroundColor: c.ink }} />, <View key={key()} style={{ ...box, backgroundColor: c.paper }} />] : []),
+      <View key={key()} style={{ ...box, borderWidth: CARDS_DASH ? 2 : 2, borderStyle: CARDS_DASH ? "dashed" : "solid", borderColor: c.ink }} />,
+      ...out,
+    ];
   } finally {
     TILE_W = 0;
   }

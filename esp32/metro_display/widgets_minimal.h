@@ -627,6 +627,33 @@ void glyph(char g, int x, int y, uint16_t INK = ::INK, uint16_t PAPER = ::PAPER)
   }
 }
 
+// 8.0 : un quart de cercle de 2 px (coins des cadres en pointillés) ; q : 0 haut-gauche, 1 haut-droit, 2 bas-droit, 3 bas-gauche
+void cornerArc(int cx, int cy, int r, int q) {
+  for (int j = 0; j <= r; j++)
+    for (int i = 0; i <= r; i++) {
+      int d = i * i + j * j;
+      if (d > r * r || d < (r - 2) * (r - 2)) continue;
+      display.drawPixel((q == 0 || q == 3) ? cx - i : cx + i, (q == 0 || q == 1) ? cy - j : cy + j, INK);
+    }
+}
+// cadre arrondi en pointillés (2 px, traits de 8 px tous les 14 px)
+void dashRoundRect(int x, int y, int w, int h, int r) {
+  cornerArc(x + r, y + r, r, 0);
+  cornerArc(x + w - 1 - r, y + r, r, 1);
+  cornerArc(x + w - 1 - r, y + h - 1 - r, r, 2);
+  cornerArc(x + r, y + h - 1 - r, r, 3);
+  for (int i = x + r + 4; i < x + w - r - 4; i += 14) {
+    int l = (x + w - r - 4 - i) < 8 ? (x + w - r - 4 - i) : 8;
+    display.fillRect(i, y, l, 2, INK);
+    display.fillRect(i, y + h - 2, l, 2, INK);
+  }
+  for (int j = y + r + 4; j < y + h - r - 4; j += 14) {
+    int l = (y + h - r - 4 - j) < 8 ? (y + h - r - 4 - j) : 8;
+    display.fillRect(x, j, 2, l, INK);
+    display.fillRect(x + w - 2, j, 2, l, INK);
+  }
+}
+
 // En-tête d'une case ; renvoie le haut de la zone de contenu (sous le trait dans une case haute)
 int cardHead(int x, int y, int w, int h, char g, const String& label, const String& right = String("")) {
   int rw = right.length() ? textWidth(right.c_str(), F_R14) : 0;
@@ -639,12 +666,19 @@ int cardHead(int x, int y, int w, int h, char g, const String& label, const Stri
     u8g2.setBackgroundColor(INK);
   }
   if (g) { glyph(g, x, y + HEAD_B - 16, black ? PAPER : INK, black ? INK : PAPER); lx += 22; }
+  if (gCardsMode == 5) {  // 8.0 · étiquettes : le nom dans un cadre arrondi
+    int room = w - (lx - x) - (rw ? rw + 12 : 0);
+    int tw = textWidth(upperFr(label).c_str(), F_B14) + 4;
+    if (tw > room) tw = room;
+    display.drawRoundRect(x - 8, y - 2, tw + (lx - x) + 16, 26, 13, INK);
+    display.drawRoundRect(x - 7, y - 1, tw + (lx - x) + 14, 24, 12, INK);
+  }
   line(lx, y + HEAD_B, w - (lx - x) - (rw ? rw + 12 : 0), upperFr(label), F_B14);
   if (rw) line(x + w - rw, y + HEAD_B, rw, right, F_R14, true);
   if (black) {
     u8g2.setForegroundColor(INK);
     u8g2.setBackgroundColor(PAPER);
-  } else if (h >= TALL_H && !gCardsFrame) display.fillRect(x, y + HEAD_RULE, w, 1, INK);  // dans un cadre : pas de trait
+  } else if (h >= TALL_H && !gCardsFrame && gCardsMode < 5) display.fillRect(x, y + HEAD_RULE, w, 1, INK);  // cadre, étiquette, aéré : pas de trait
   return y + (h >= TALL_H ? HEAD_RULE : HEAD_B + (black ? 6 : 0));
 }
 
@@ -1283,8 +1317,16 @@ void drawWidgetIn(JsonObject wd, bool footer) {
   gTileW = w;
   // 6.0 : chaque case dans son cadre arrondi (2 px), 12 px d'air entre deux cadres
   if (gCardsFrame) {
-    display.drawRoundRect(x - FRAME_X, y - FRAME_Y, w + 2 * FRAME_X, h + 2 * FRAME_Y, FRAME_R, INK);
-    display.drawRoundRect(x - FRAME_X + 1, y - FRAME_Y + 1, w + 2 * FRAME_X - 2, h + 2 * FRAME_Y - 2, FRAME_R - 1, INK);
+    int fx = x - FRAME_X, fy = y - FRAME_Y, fw = w + 2 * FRAME_X, fh = h + 2 * FRAME_Y;
+    if (gCardsMode == 4) {  // 8.0 · relief : une ombre portée de 5 px sous le cadre
+      display.fillRoundRect(fx + 5, fy + 5, fw, fh, FRAME_R, INK);
+      display.fillRoundRect(fx, fy, fw, fh, FRAME_R, PAPER);
+    }
+    if (gCardsMode == 3) dashRoundRect(fx, fy, fw, fh, FRAME_R);  // 8.0 · pointillés
+    else {
+      display.drawRoundRect(fx, fy, fw, fh, FRAME_R, INK);
+      display.drawRoundRect(fx + 1, fy + 1, fw - 2, fh - 2, FRAME_R - 1, INK);
+    }
   }
 
   if (type == "transit") drawTransitW(d["entries"].as<JsonArray>(), f, x, y, w, h);

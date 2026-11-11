@@ -83,6 +83,42 @@ class AppIconModule : Module() {
       }
     }
 
+    // 8.0 : la marque du téléphone (Xiaomi, Redmi, POCO… bloquent les applis fermées sans « démarrage automatique »)
+    Function("manufacturer") {
+      android.os.Build.MANUFACTURER ?: ""
+    }
+
+    // 8.0 : ouvrir la page « Démarrage automatique » du téléphone (Xiaomi, Oppo, Vivo, Huawei…), sinon les infos de
+    // l'appli : sans elle, Android n'envoie pas à l'appli fermée les changements du réveil
+    Function("openAutostart") {
+      val ctx = appContext.reactContext ?: return@Function false
+      val tries = listOf(
+        android.content.ComponentName("com.miui.securitycenter", "com.miui.permcenter.autostart.AutoStartManagementActivity"),
+        android.content.ComponentName("com.coloros.safecenter", "com.coloros.safecenter.permission.startup.StartupAppListActivity"),
+        android.content.ComponentName("com.oppo.safe", "com.oppo.safe.permission.startup.StartupAppListActivity"),
+        android.content.ComponentName("com.vivo.permissionmanager", "com.vivo.permissionmanager.activity.BgStartUpManagerActivity"),
+        android.content.ComponentName("com.huawei.systemmanager", "com.huawei.systemmanager.startupmgr.ui.StartupNormalAppListActivity"),
+        android.content.ComponentName("com.letv.android.letvsafe", "com.letv.android.letvsafe.AutobootManageActivity"),
+      )
+      for (c in tries) {
+        try {
+          val i = android.content.Intent().setComponent(c).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+          if (i.resolveActivity(ctx.packageManager) != null) {
+            ctx.startActivity(i)
+            return@Function true
+          }
+        } catch (e: Exception) {}
+      }
+      try {
+        val i = android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.parse("package:" + ctx.packageName))
+        i.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+        ctx.startActivity(i)
+        true
+      } catch (e: Exception) {
+        false
+      }
+    }
+
     Function("openAppSettings") {
       val ctx = appContext.reactContext ?: return@Function false
       try {

@@ -10,6 +10,8 @@ const Native = requireOptionalNativeModule<{
   musicAccess(): boolean;
   openMusicAccess(): boolean;
   openAppSettings(): boolean;
+  openAutostart?(): boolean;
+  manufacturer?(): string;
   setCountdown(title: string, sub: string, times: number[]): boolean;
   eventColors(ids: string[]): Record<string, string>;
   nextPhoneAlarm(): number;
@@ -116,6 +118,22 @@ export function openMusicAccess() {
     return false;
   }
 }
+// 8.0 : la marque du téléphone, et sa page « Démarrage automatique »
+export function phoneMaker(): string {
+  try {
+    return Native?.manufacturer ? String(Native.manufacturer()).toLowerCase() : "";
+  } catch {
+    return "";
+  }
+}
+export function openAutostart() {
+  try {
+    return Native?.openAutostart ? Native.openAutostart() : openAppSettings();
+  } catch {
+    return false;
+  }
+}
+
 export function openAppSettings() {
   try {
     return Native ? Native.openAppSettings() : false;

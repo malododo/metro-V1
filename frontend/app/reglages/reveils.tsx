@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { AppState, View } from "react-native";
 import { Text } from "@/src/components/TText";
 
-import { nextPhoneAlarm } from "@/modules/app-icon";
+import { nextPhoneAlarm, openAutostart, phoneMaker } from "@/modules/app-icon";
 import { DEFAULT_ALARM, newAlarm } from "@/src/api";
 import { AlarmSheet } from "@/src/components/AlarmSheet";
 import { AlarmsCard } from "@/src/components/DashboardCards";
@@ -51,12 +51,19 @@ export default function AlarmSettings() {
   useEffect(() => {
     followingPhone().then(setFollow);
     setPhoneNext(nextPhoneAlarm());
-    // revenir de l'appli Horloge : l'heure affichée suit
+    // 8.0 : en ouvrant la page, et en revenant de l'appli Horloge, l'objet est recalé tout de suite
+    syncPhoneAlarm(m.device ?? null).catch(() => false);
     const sub = AppState.addEventListener("change", (st) => {
-      if (st === "active") setPhoneNext(nextPhoneAlarm());
+      if (st === "active") {
+        setPhoneNext(nextPhoneAlarm());
+        syncPhoneAlarm(m.device ?? null).catch(() => false);
+      }
     });
     return () => sub.remove();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  const maker = phoneMaker();
+  const strict = /xiaomi|redmi|poco|oppo|realme|oneplus|vivo|huawei|honor/.test(maker);
   const linked = follow || !!m.device?.follow_phone_alarm;
 
   const link = async (on: boolean) => {
@@ -106,7 +113,7 @@ export default function AlarmSettings() {
           </View>
         </View>
       </View>
-      <Group footer="Android ne partage que le prochain réveil de l’appli Horloge : l’objet garde un réveil « Téléphone » calé dessus. Sur certains Xiaomi, autorisez le « Démarrage automatique » de Quai d’heure pour qu’il suive même appli fermée.">
+      <Group footer={strict ? "Android ne partage que le prochain réveil de l’appli Horloge : l’objet garde un réveil « Téléphone » calé dessus. Ce téléphone bloque les applis fermées : autorisez le « Démarrage automatique » de Quai d’heure, sinon l’objet ne suit qu’à l’ouverture de l’appli." : "Android ne partage que le prochain réveil de l’appli Horloge : l’objet garde un réveil « Téléphone » calé dessus, même appli fermée."}>
         <Row
           testID="alarm-phone-sync"
           icon="refresh-cw"
@@ -116,11 +123,15 @@ export default function AlarmSettings() {
           onPress={async () => {
             setPhoneNext(nextPhoneAlarm());
             setBusy(true);
-            await syncPhoneAlarm(m.device ?? null).catch(() => false);
+            const ok = await syncPhoneAlarm(m.device ?? null, true).catch(() => false);
             setBusy(false);
+            if (!ok) iosAlert(t("Pas de réponse du serveur"), t("Le lien sera fait dès que le serveur répond (il peut mettre une minute à se réveiller)."));
           }}
           value={busy ? "…" : undefined}
         />
+        {strict ? (
+          <Row testID="alarm-autostart" icon="rocket" tint={TINT.orange} label="Démarrage automatique" sub="Pour suivre l’Horloge même appli fermée" onPress={() => openAutostart()} />
+        ) : null}
         <Row
           testID="alarm-unlink"
           label="Ne plus suivre le téléphone"

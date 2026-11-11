@@ -44,7 +44,7 @@ export function QuietHoursSheet({
   }, [visible, start, end]);
 
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <Pressable style={s.backdrop} onPress={onClose} testID="quiet-hours-backdrop">
         <Animated.View style={drag.style} {...drag.panHandlers}>
         <Pressable style={[s.sheet, { paddingBottom: insets.bottom + 24 }]} testID="quiet-hours-sheet">

@@ -115,7 +115,7 @@ export function AlarmSheet({
     setA({ ...a, days: a.days.includes(d) ? a.days.filter((x) => x !== d) : [...a.days, d].sort() });
 
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
       <View style={{ flex: 1 }} onLayout={lift.onLayout}>
       <Pressable style={s.backdrop} onPress={onClose} testID="alarm-backdrop">
         <Animated.View style={drag.style} {...drag.panHandlers}>

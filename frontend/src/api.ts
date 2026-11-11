@@ -477,7 +477,7 @@ export type Device = {
   clock_options?: ClockOptions;
   transport_dark?: boolean;
   home_enabled?: boolean;
-  home_cards?: "discret" | "noir" | "cadre"; // séparation des cases de l'écran Maison (cadres par défaut)
+  home_cards?: CardStyle; // séparation des cases de l’écran Maison (cadres par défaut)
   mail_on?: boolean;
   mail?: MailItem[];
   messages_on?: boolean; // 6.0 : messages reliés (WhatsApp, SMS…)
@@ -530,7 +530,7 @@ export type Device = {
   screen_text?: "normal" | "grand";
   light_sensor?: boolean;
   music_band?: boolean; // « En écoute » : la musique du téléphone sur l'écran
-  card_style?: "discret" | "noir" | "cadre"; // en-têtes des cases
+  card_style?: CardStyle; // en-têtes des cases
   sound_file?: { name: string; v: number; seconds: number } | null; // son de réveil envoyé du téléphone
   music_seconds?: 30 | 60 | 120 | 240;
   now_playing?: { title: string; artist: string; app: string; at: string } | null;
@@ -664,14 +664,24 @@ export function isPinError(e: unknown): e is PinError {
 
 // Compte (facultatif) : son jeton est gardé dans le trousseau et envoyé à chaque requête.
 let tokenMem: string | null | undefined;
+// 8.0 : le jeton du compte est gardé dans le coffre du téléphone et, en secours, dans le stockage ordinaire — sur certains
+// téléphones (Xiaomi…), le coffre refuse d'écrire ou se vide après une mise à jour, et l'on se retrouvait déconnecté
 export async function getToken(): Promise<string | null> {
-  if (tokenMem === undefined) tokenMem = String((await storage.secureGet("account_token", "")) ?? "") || null;
+  if (tokenMem === undefined) {
+    const sec = String((await storage.secureGet("account_token", "")) ?? "");
+    tokenMem = sec || String((await storage.getItem("account_token_b", "")) ?? "") || null;
+  }
   return tokenMem;
 }
 export async function setToken(t: string | null) {
   tokenMem = t;
-  if (t) await storage.secureSet("account_token", t);
-  else await storage.secureRemove("account_token");
+  if (t) {
+    await storage.secureSet("account_token", t);
+    await storage.setItem("account_token_b", t);
+  } else {
+    await storage.secureRemove("account_token");
+    await storage.removeItem("account_token_b");
+  }
 }
 // Erreur du serveur avec son message (« E-mail ou mot de passe incorrect »…)
 export class ApiError extends Error {
@@ -812,7 +822,7 @@ export async function updateDevice(body: {
   clock_options?: ClockOptions;
   transport_dark?: boolean;
   home_enabled?: boolean;
-  home_cards?: "discret" | "noir" | "cadre";
+  home_cards?: CardStyle;
   mail_on?: boolean;
   messages_on?: boolean;
   messages_text?: boolean;
@@ -855,7 +865,7 @@ export async function updateDevice(body: {
   light_sensor?: boolean;
   music_band?: boolean;
   music_seconds?: 30 | 60 | 120 | 240;
-  card_style?: "discret" | "noir" | "cadre";
+  card_style?: CardStyle;
 }) {
   const id = await ensureDeviceId();
   const d = await api<Device>(`/devices/${id}`, { method: "PUT", body: JSON.stringify(body) });
@@ -1379,8 +1389,14 @@ export const postPhoneAlarm = async (body: { at?: number | null; follow?: boolea
 };
 
 // Séparation des cases (écrans Sur mesure ; l'écran Maison a la sienne, dans son éditeur)
-export const CARD_STYLES: { value: "discret" | "noir" | "cadre"; label: string; sub: string }[] = [
+// 8.0 : quatre façons de plus — relief (une ombre portée), pointillés, étiquettes (le nom dans un cadre arrondi), aéré
+export type CardStyle = "discret" | "noir" | "cadre" | "pointille" | "relief" | "aere" | "etiquette";
+export const CARD_STYLES: { value: CardStyle; label: string; sub: string; isNew?: boolean }[] = [
   { value: "cadre", label: "Cadres", sub: "Chaque case dans son cadre arrondi" },
   { value: "discret", label: "Traits", sub: "Le nom de la case, puis un trait fin" },
-  { value: "noir", label: "Bandeaux noirs", sub: "Le nom en blanc sur un bandeau" },
+  { value: "noir", label: "Bandeaux", sub: "Le nom en blanc sur un bandeau noir" },
+  { value: "relief", label: "Relief", sub: "Des cadres posés, avec une ombre", isNew: true },
+  { value: "pointille", label: "Pointillés", sub: "Des cadres légers, en pointillés", isNew: true },
+  { value: "etiquette", label: "Étiquettes", sub: "Le nom de la case dans une étiquette arrondie", isNew: true },
+  { value: "aere", label: "Aéré", sub: "Ni trait ni cadre : de l’espace, simplement", isNew: true },
 ];

@@ -2,13 +2,17 @@
 // pages qui suivent le doigt (Transport, Horloge), les réglages de l'écran, 4 boutons ronds ; puis ce que seul le téléphone
 // fait (itinéraire, me prévenir, alertes, widgets) et Aujourd'hui. La roue crantée ouvre les réglages de l'appli.
 import Lucide from "@react-native-vector-icons/lucide";
+import * as Haptics from "expo-haptics";
 import * as Sharing from "expo-sharing";
 import { useFocusEffect, useRouter } from "expo-router";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ActivityIndicator, Animated, Easing, Platform, Pressable, RefreshControl, ScrollView, View } from "react-native";
+import { ActivityIndicator, Animated, Easing, LayoutAnimation, Platform, Pressable, RefreshControl, ScrollView, View } from "react-native";
 import { Text } from "@/src/components/TText";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { captureRef } from "react-native-view-shot";
+import { InstallHint } from "@/src/components/InstallHint";
+import { PhoneCustomize } from "@/src/components/PhoneCustomize";
+import { usePhoneBlocks } from "@/src/phoneBlocks";
 
 import { hm } from "@/src/agenda";
 import { useQuery } from "@tanstack/react-query";
@@ -134,6 +138,8 @@ export default function Dashboard() {
   const [alertsOpen, setAlertsOpen] = useState(false);
   // page de l'accueil (Écran / Téléphone), retrouvée à la prochaine ouverture
   const [homePage, setHomePage] = useState(0);
+  const [phoneBlocks] = usePhoneBlocks();
+  const [customize, setCustomize] = useState(false);
   useEffect(() => {
     storage.getItem("home_page", "0").then((x) => setHomePage(String(x) === "1" ? 1 : 0));
   }, []);
@@ -395,6 +401,8 @@ export default function Dashboard() {
             onChange={(to) => {
               // Maison pas encore activé : on montre la page et de quoi l'activer, sans rien changer sur l'objet
               if (to === "home" && !homeOn) return;
+              // 8.0 : le bandeau « Affiché sur l'écran » apparaît / disparaît en glissant, sans faire sauter la page
+              if (Platform.OS !== "web") LayoutAnimation.configureNext(LayoutAnimation.create(240, LayoutAnimation.Types.easeInEaseOut, LayoutAnimation.Properties.opacity));
               m.setScreen(to, m.clockStyle);
             }}
             renderPage={(p) => (
@@ -547,46 +555,8 @@ export default function Dashboard() {
     </>
   );
 
-  // ---------------------------------------------------------------- page « Téléphone » : ce que seul le téléphone fait
-  const phonePage = (
-    <>
-        {newAlert ? (
-          <Appear key={`alert-${newAlert.id}`} delay={0}>
-            <PhoneAlert a={newAlert} more={allAlerts.length - 1} v={v} onOpen={() => setAlertsOpen(true)} onDismiss={() => dismissAlert(newAlert.id)} onRoute={() => router.push("/itineraire" as any)} />
-          </Appear>
-        ) : null}
-        {card ? (
-          <Appear key={card.key} delay={0}>
-            <Pressable
-              onPress={card.full ? () => setInfo(card) : card.onPress}
-              disabled={!card.onPress && !card.full}
-              style={[s.card, { backgroundColor: card.tint }]}
-              testID={`moment-${card.key}`}
-            >
-              <Lucide name={card.icon as any} size={21} color="#FFFFFF" />
-              <View style={{ flex: 1, gap: 2 }}>
-                <Text style={s.cardTitle} numberOfLines={1}>
-                  {card.title}
-                </Text>
-                <Text style={s.cardSub} numberOfLines={2}>
-                  {card.sub}
-                </Text>
-              </View>
-              {card.action ? (
-                <PressableScale testID={`moment-${card.key}-action`} onPress={card.action.done ? undefined : card.action.onPress} style={s.cardBtn} hitSlop={6}>
-                  <Lucide name={card.action.done ? "bell-ring" : (card.action.icon as any)} size={15} color={card.tint} />
-                  <Text style={[s.cardBtnText, { color: card.tint }]}>{card.action.done ?? card.action.label}</Text>
-                </PressableScale>
-              ) : null}
-              {card.onClose ? (
-                <Pressable testID="dismiss-traffic-alert-button" style={s.dismissBtn} onPress={card.onClose} hitSlop={8}>
-                  <Lucide name="x" size={20} color="#FFFFFF" />
-                </Pressable>
-              ) : null}
-            </Pressable>
-          </Appear>
-        ) : null}
-
+  // ---------------------------------------------------------------- page « Téléphone » : ses blocs (8.0 : à la carte)
+  const journeyBlock = (
         <Appear delay={60}>
           {/* l'itinéraire au centre de la page : « Où allez-vous ? », vos lieux et vos trajets favoris en un toucher */}
           <View style={[s.goCard, { backgroundColor: g.card }]} testID="phone-journey-card">
@@ -630,8 +600,8 @@ export default function Dashboard() {
           </View>
         </Appear>
 
-      <Around />
-      <PhoneLines v={v} onOpen={() => setAlertsOpen(true)} />
+  );
+  const shortcutsBlock = (
         <Appear delay={185}>
           <View style={s.phoneGrid}>
             <PhoneCard
@@ -648,6 +618,8 @@ export default function Dashboard() {
           </View>
         </Appear>
 
+  );
+  const todayBlock = (
         <Appear delay={210}>
           <Text style={s.sectionTitle}>{t("Aujourd’hui")}</Text>
           <View style={[s.list, { backgroundColor: g.card }]}>
@@ -693,6 +665,59 @@ export default function Dashboard() {
           </View>
         </Appear>
 
+  );
+
+  // ---------------------------------------------------------------- page « Téléphone » : ce que seul le téléphone fait
+  const phonePage = (
+    <>
+        <InstallHint />
+        {newAlert ? (
+          <Appear key={`alert-${newAlert.id}`} delay={0}>
+            <PhoneAlert a={newAlert} more={allAlerts.length - 1} v={v} onOpen={() => setAlertsOpen(true)} onDismiss={() => dismissAlert(newAlert.id)} onRoute={() => router.push("/itineraire" as any)} />
+          </Appear>
+        ) : null}
+        {card ? (
+          <Appear key={card.key} delay={0}>
+            <Pressable
+              onPress={card.full ? () => setInfo(card) : card.onPress}
+              disabled={!card.onPress && !card.full}
+              style={[s.card, { backgroundColor: card.tint }]}
+              testID={`moment-${card.key}`}
+            >
+              <Lucide name={card.icon as any} size={21} color="#FFFFFF" />
+              <View style={{ flex: 1, gap: 2 }}>
+                <Text style={s.cardTitle} numberOfLines={1}>
+                  {card.title}
+                </Text>
+                <Text style={s.cardSub} numberOfLines={2}>
+                  {card.sub}
+                </Text>
+              </View>
+              {card.action ? (
+                <PressableScale testID={`moment-${card.key}-action`} onPress={card.action.done ? undefined : card.action.onPress} style={s.cardBtn} hitSlop={6}>
+                  <Lucide name={card.action.done ? "bell-ring" : (card.action.icon as any)} size={15} color={card.tint} />
+                  <Text style={[s.cardBtnText, { color: card.tint }]}>{card.action.done ?? card.action.label}</Text>
+                </PressableScale>
+              ) : null}
+              {card.onClose ? (
+                <Pressable testID="dismiss-traffic-alert-button" style={s.dismissBtn} onPress={card.onClose} hitSlop={8}>
+                  <Lucide name="x" size={20} color="#FFFFFF" />
+                </Pressable>
+              ) : null}
+            </Pressable>
+          </Appear>
+        ) : null}
+
+        {phoneBlocks.filter((b) => b.on).map((b) => (
+          <React.Fragment key={b.key}>
+            {b.key === "journey" ? journeyBlock : b.key === "around" ? <Around /> : b.key === "lines" ? <PhoneLines v={v} onOpen={() => setAlertsOpen(true)} /> : b.key === "shortcuts" ? shortcutsBlock : todayBlock}
+          </React.Fragment>
+        ))}
+        {/* 8.0 : la page se règle — ce qu'on y voit, et dans quel ordre */}
+        <Pressable testID="phone-customize" onPress={() => setCustomize(true)} style={s.customize} hitSlop={6}>
+          <Lucide name="sliders-horizontal" size={15} color={colors.brandPrimary} />
+          <Text style={[s.customizeText, { color: colors.brandPrimary }]}>{t("Personnaliser cette page")}</Text>
+        </Pressable>
     </>
   );
 
@@ -770,6 +795,7 @@ export default function Dashboard() {
           </ScrollView>
         )}
       />
+      <PhoneCustomize visible={customize} onClose={() => setCustomize(false)} />
       <Sheet visible={alertsOpen} title={t("Info trafic")} onClose={() => setAlertsOpen(false)} testID="alerts-sheet">
         <View style={{ gap: 18, paddingBottom: 8 }}>
           {allAlerts.map((a) => (
@@ -935,51 +961,78 @@ function Around() {
     staleTime: 30000,
   });
   const sts = q.data?.stations ?? [];
+  // 8.0 : replié par défaut, en une ligne (la station la plus proche, ses lignes, le prochain passage) ; on le déplie
+  // d'un toucher. Il prenait toute la page alors qu'on n'en a pas besoin à chaque fois.
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    storage.getItem("around_open", "").then((v) => setOpen(String(v) === "1")).catch(() => undefined);
+  }, []);
+  const toggle = () => {
+    if (Platform.OS !== "web") LayoutAnimation.configureNext(LayoutAnimation.create(220, LayoutAnimation.Types.easeInEaseOut, LayoutAnimation.Properties.opacity));
+    Haptics.selectionAsync().catch(() => undefined);
+    setOpen((o) => {
+      storage.setItem("around_open", o ? "0" : "1").catch(() => undefined);
+      return !o;
+    });
+  };
+  const first = sts[0];
+  const soon = first ? Math.min(...first.lines.flatMap((l) => l.directions.flatMap((d) => d.minutes.slice(0, 1))), 999) : 999;
+  const badges = first ? first.lines.map((l) => l.line).filter((l, i, all) => all.findIndex((x) => x.id === l.id) === i).slice(0, 4) : [];
   return (
     <Appear delay={30}>
       <View style={[s.lines, { backgroundColor: g.card }]} testID="phone-around">
-        <View style={s.linesHead}>
-          <Lucide name="navigation" size={16} color={colors.brandPrimary} />
-          <Text style={s.linesTitle}>{t("Autour de moi")}</Text>
-          {q.isFetching ? <ActivityIndicator size="small" color={colors.muted} /> : pos ? (
-            <Pressable onPress={() => locate(false)} hitSlop={10} testID="around-refresh">
-              <Lucide name="rotate-cw" size={15} color={colors.muted} />
-            </Pressable>
-          ) : null}
-        </View>
-        {perm !== "granted" ? (
-          <Pressable onPress={() => locate(true)} style={s.aroundAsk} testID="around-enable">
-            <Text style={[s.lineState, { flex: 1 }]}>{t("Les prochains passages des arrêts les plus proches, où que vous soyez.")}</Text>
-            <Text style={[s.aroundBtn, { color: colors.brandPrimary }]}>{t("Activer")}</Text>
-          </Pressable>
-        ) : q.isSuccess && !sts.length ? (
-          <Text style={[s.lineState, { paddingHorizontal: 16, paddingBottom: 12 }]}>{t("Aucun arrêt à distance de marche.")}</Text>
-        ) : null}
-        {sts.map((st) => (
-          <View key={st.id} style={s.aroundStation}>
-            <View style={s.aroundHead}>
-              <Text style={s.lineName} numberOfLines={1}>{st.name}</Text>
-              <Lucide name="footprints" size={12} color={colors.muted} />
-              <Text style={s.lineState}>{`${st.walk_minutes} min`}</Text>
-            </View>
-            {st.lines.flatMap((l) =>
-              (l.directions.length ? l.directions : [{ destination: "", minutes: [] as number[] }]).map((d, k) => (
-                <View key={`${l.line.id}-${k}`} style={s.aroundRow}>
-                  <LineBadge line={l.line} />
-                  <Text style={s.aroundDest} numberOfLines={1}>{d.destination ? `→ ${d.destination}` : t("Pas de passage annoncé")}</Text>
-                  {d.minutes.length ? (
-                    <Text style={s.aroundMin}>
-                      {d.minutes[0] <= 0 ? t("à quai") : `${d.minutes[0]}`}
-                      {d.minutes[0] > 0 ? <Text style={s.aroundMinSoft}> min</Text> : null}
-                      {d.minutes[1] != null ? <Text style={s.aroundMinSoft}>{`  ·  ${d.minutes[1]}`}</Text> : null}
-                    </Text>
-                  ) : null}
-                </View>
-              )),
+        <Pressable onPress={perm === "granted" ? toggle : () => locate(true)} style={s.aroundBar} testID="around-toggle">
+          <View style={[s.aroundIcon, { backgroundColor: colors.brandHalo }]}>
+            <Lucide name="navigation" size={15} color={colors.brandPrimary} />
+          </View>
+          <View style={{ flex: 1, gap: 1 }}>
+            <Text style={s.aroundTitle} numberOfLines={1}>{t("Autour de moi")}</Text>
+            {perm !== "granted" ? (
+              <Text style={s.lineState} numberOfLines={1}>{t("Les arrêts les plus proches, où que vous soyez")}</Text>
+            ) : first ? (
+              <Text style={s.lineState} numberOfLines={1}>{`${first.name} · ${first.walk_minutes} min ${t("à pied")}`}</Text>
+            ) : (
+              <Text style={s.lineState} numberOfLines={1}>{q.isSuccess ? t("Aucun arrêt à distance de marche.") : t("Recherche…")}</Text>
             )}
           </View>
-        ))}
-        <View style={{ height: 6 }} />
+          {perm !== "granted" ? (
+            <Text style={[s.aroundBtn, { color: colors.brandPrimary }]}>{t("Activer")}</Text>
+          ) : (
+            <>
+              {!open && badges.length ? <View style={s.aroundBadges}>{badges.map((l) => <LineBadge key={l.id} line={l} />)}</View> : null}
+              {!open && soon < 999 ? <Text style={s.aroundSoon}>{soon <= 0 ? t("à quai") : `${soon}′`}</Text> : null}
+              {q.isFetching && open ? <ActivityIndicator size="small" color={colors.muted} /> : null}
+              <Lucide name={open ? "chevron-up" : "chevron-down"} size={18} color={colors.muted} />
+            </>
+          )}
+        </Pressable>
+        {open
+          ? sts.map((st) => (
+              <View key={st.id} style={s.aroundStation}>
+                <View style={s.aroundHead}>
+                  <Text style={s.lineName} numberOfLines={1}>{st.name}</Text>
+                  <Lucide name="footprints" size={12} color={colors.muted} />
+                  <Text style={s.lineState}>{t(`${st.walk_minutes} min`)}</Text>
+                </View>
+                {st.lines.flatMap((l) =>
+                  (l.directions.length ? l.directions : [{ destination: "", minutes: [] as number[] }]).map((d, k) => (
+                    <View key={`${l.line.id}-${k}`} style={s.aroundRow}>
+                      <LineBadge line={l.line} />
+                      <Text style={s.aroundDest} numberOfLines={1}>{d.destination ? `→ ${d.destination}` : t("Pas de passage annoncé")}</Text>
+                      {d.minutes.length ? (
+                        <Text style={s.aroundMin}>
+                          {d.minutes[0] <= 0 ? t("à quai") : `${d.minutes[0]}`}
+                          {d.minutes[0] > 0 ? <Text style={s.aroundMinSoft}> min</Text> : null}
+                          {d.minutes[1] != null ? <Text style={s.aroundMinSoft}>{`  ·  ${d.minutes[1]}`}</Text> : null}
+                        </Text>
+                      ) : null}
+                    </View>
+                  )),
+                )}
+              </View>
+            ))
+          : null}
+        {open ? <View style={{ height: 6 }} /> : null}
       </View>
     </Appear>
   );
@@ -1199,7 +1252,14 @@ const useStyles = makeStyles((c) => ({
   lineName: { fontFamily: fonts.medium, fontSize: 15, color: c.onSurface },
   lineState: { fontFamily: fonts.regular, fontSize: 13, color: c.muted },
   stateDot: { width: 9, height: 9, borderRadius: 5 },
+  customize: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7, paddingVertical: 16, marginTop: 2 },
+  customizeText: { fontFamily: fonts.medium, fontSize: 14.5 },
   aroundAsk: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingBottom: 14 },
+  aroundBar: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 14, paddingVertical: 12 },
+  aroundIcon: { width: 32, height: 32, borderRadius: 16, alignItems: "center", justifyContent: "center" },
+  aroundTitle: { fontFamily: fonts.semibold, fontSize: 15.5, color: c.onSurface },
+  aroundBadges: { flexDirection: "row", gap: 4, transform: [{ scale: 0.82 }], marginRight: -6 },
+  aroundSoon: { fontFamily: fonts.bold, fontSize: 17, color: c.onSurface, fontVariant: ["tabular-nums"], minWidth: 30, textAlign: "right" },
   aroundBtn: { fontFamily: fonts.semibold, fontSize: 15 },
   aroundStation: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 4, gap: 6 },
   aroundHead: { flexDirection: "row", alignItems: "center", gap: 5 },

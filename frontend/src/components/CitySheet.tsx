@@ -56,7 +56,7 @@ export function CitySheet({
   const list = results ?? PRESET_CITIES;
 
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
       <View style={{ flex: 1 }} onLayout={lift.onLayout}>
       <Pressable style={s.backdrop} onPress={onClose} testID="city-sheet-backdrop">
         <Animated.View style={drag.style} {...drag.panHandlers}>

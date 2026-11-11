@@ -10,7 +10,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import * as Haptics from "expo-haptics";
 import * as Location from "expo-location";
 import React, { useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, Animated, Modal, Pressable, ScrollView, Share, View } from "react-native";
+import { ActivityIndicator, Animated, Linking, Modal, Platform, Pressable, ScrollView, Share, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { fetchJourney, Journey, JourneyLeg, JourneyProfile, searchAddress, searchStations, SearchStation, TransitMode, useDevice } from "@/src/api";
@@ -22,6 +22,7 @@ import { Wheel, WheelGroup } from "@/src/components/Wheel";
 import { locale, t } from "@/src/i18n";
 import { askNotifications, replaceScheduled } from "@/src/notify";
 import { Calm, CALM_LABEL, calmLine, calmOf, relaxed, wakeFor } from "@/src/calm";
+import { haversine } from "@/src/geo";
 import { PLACE_TINT } from "@/src/places";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
 import { useMetro } from "@/src/useMetro";
@@ -139,6 +140,19 @@ export default function JourneyPage() {
   useEffect(() => setLater(null), [from?.id, to?.id, when.mode, when.at.getTime(), profile, avoid.join(",")]);
   const js = q.data?.journeys ?? [];
   const easy = useMemo(() => (when.mode === "arrive" && !later ? null : relaxed(js)), [js, when.mode, later]);
+  // 8.0 : « À pied, c'est presque pareil » — quand marcher ne prend guère plus de temps que le meilleur trajet (et moins
+  // de 35 min), on le dit, avec de quoi suivre le chemin dans l'appli de plans du téléphone
+  const walk = useMemo(() => {
+    const at = (e: End | null) => {
+      const m = e ? /^(-?\d+(?:\.\d+)?);(-?\d+(?:\.\d+)?)$/.exec(e.id) : null;
+      return m ? { lon: Number(m[1]), lat: Number(m[2]) } : null;
+    };
+    const a = at(from), b = at(to);
+    if (!a || !b || !js.length) return null;
+    const minutes = Math.max(1, Math.round((haversine(a.lat, a.lon, b.lat, b.lon) * 1.3) / 80));
+    const best = Math.min(...js.map((j) => j.minutes));
+    return minutes <= 35 && minutes <= best + 4 ? { minutes, a, b, faster: minutes <= best } : null;
+  }, [from, to, js]);
   const fav = !!from && !!to && favs.some(([a, b]) => a.id === from.id && b.id === to.id);
   const toggleFav = () => {
     if (!from || !to) return;
@@ -251,6 +265,29 @@ export default function JourneyPage() {
             <Text style={[s.suggestTitle, { color: colors.success }]}>{t("Rien ne presse")}</Text>
             <Text style={s.easyText}>{t(`Partez à ${js[easy.i].dep}, ${easy.gain} min plus tard : vous arriverez aussi à ${js[easy.i].arr}.`)}</Text>
           </View>
+        </PressableScale>
+      ) : null}
+
+      {walk ? (
+        <PressableScale
+          testID="journey-walk"
+          onPress={() => {
+            const url = Platform.OS === "android"
+              ? `google.navigation:q=${walk.b.lat},${walk.b.lon}&mode=w`
+              : `https://www.google.com/maps/dir/?api=1&origin=${walk.a.lat},${walk.a.lon}&destination=${walk.b.lat},${walk.b.lon}&travelmode=walking`;
+            Linking.openURL(url).catch(() => Linking.openURL(`https://www.google.com/maps/dir/?api=1&destination=${walk.b.lat},${walk.b.lon}&travelmode=walking`).catch(() => undefined));
+          }}
+          scaleTo={0.98}
+          style={[s.easy, { backgroundColor: colors.brandHalo }]}
+        >
+          <View style={[s.suggestIcon, { backgroundColor: colors.brandPrimary }]}>
+            <Lucide name="footprints" size={18} color="#FFFFFF" />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={[s.suggestTitle, { color: colors.brandPrimary }]}>{t(walk.faster ? "Plus rapide à pied" : "À pied, c’est presque pareil")}</Text>
+            <Text style={s.easyText}>{t(`Environ ${walk.minutes} min de marche, sans attendre ni changer.`)}</Text>
+          </View>
+          <Lucide name="external-link" size={16} color={colors.brandPrimary} />
         </PressableScale>
       ) : null}
 

@@ -41,9 +41,14 @@ export async function setFollowingPhone(on: boolean): Promise<boolean> {
 
 // À chaque ouverture de l'appli et en arrière-plan : l'heure du prochain réveil, et le lien rétabli si besoin
 // (réinstallation, ou réveil suivi seulement par l'appli avant la 4.0)
-export async function syncPhoneAlarm(dev: Device | null): Promise<boolean> {
-  if (!dev || !followAvailable() || !(await followingPhone())) return false;
-  if (alarmFollowNative() && !alarmSyncedAt()) setAlarmFollow(true).catch(() => false);
+export async function syncPhoneAlarm(dev: Device | null, force = false): Promise<boolean> {
+  if (!dev || !followAvailable()) return false;
+  // 8.0 : relié côté serveur mais pas (ou plus) sur ce téléphone (réinstallation, données effacées) : on rétablit le lien
+  // ici aussi, au lieu de ne plus rien envoyer
+  const local = await followingPhone();
+  if (!local && !dev.follow_phone_alarm) return false;
+  if (!local) await storage.setItem("follow_phone_alarm", "1");
+  if (alarmFollowNative() && (force || !local || !alarmSyncedAt())) await setAlarmFollow(true).catch(() => false);
   const r = await postPhoneAlarm({ at: nextPhoneAlarm(), ...(dev.follow_phone_alarm ? {} : { follow: true }) });
   applyServer(r);
   return true;

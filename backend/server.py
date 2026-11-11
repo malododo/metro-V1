@@ -694,8 +694,8 @@ class Device(BaseDocument):
     drawing_version: Optional[int] = None
     screen_text: Literal["normal", "grand"] = "normal"   # taille du texte de l'écran
     light_sensor: bool = False                          # fond noir quand la pièce est sombre (capteur de lumière branché)
-    card_style: Literal["discret", "noir", "cadre"] = "discret"
-    home_cards: Literal["discret", "noir", "cadre"] = "cadre"  # 6.0 : écran Maison, chaque case dans son cadre
+    card_style: Literal["discret", "noir", "cadre", "pointille", "relief", "aere", "etiquette"] = "discret"
+    home_cards: Literal["discret", "noir", "cadre", "pointille", "relief", "aere", "etiquette"] = "cadre"  # 6.0 : écran Maison, chaque case dans son cadre
     sound_file: Optional[dict] = None  # son de réveil envoyé du téléphone : {name, v, seconds}  # en-têtes des cases : discrets (trait fin) ou bandeau noir
     music_band: bool = False                            # « En écoute » : bandeau du morceau lancé sur le téléphone
     music_seconds: Literal[30, 60, 120, 240] = 60       # combien de temps le bandeau reste
@@ -783,8 +783,8 @@ class DeviceUpdate(BaseModel):
     screen_text: Optional[Literal["normal", "grand"]] = None
     light_sensor: Optional[bool] = None
     music_band: Optional[bool] = None
-    card_style: Optional[Literal["discret", "noir", "cadre"]] = None
-    home_cards: Optional[Literal["discret", "noir", "cadre"]] = None
+    card_style: Optional[Literal["discret", "noir", "cadre", "pointille", "relief", "aere", "etiquette"]] = None
+    home_cards: Optional[Literal["discret", "noir", "cadre", "pointille", "relief", "aere", "etiquette"]] = None
     music_seconds: Optional[Literal[30, 60, 120, 240]] = None
 
 
@@ -5390,25 +5390,54 @@ def clean_email(e: str) -> str:
     return e
 
 
-MAIL_FROM = os.environ.get("MAIL_FROM", "Quai d'heure <onboarding@resend.dev>")
+def _mail_from() -> str:
+    return os.environ.get("MAIL_FROM") or (f"Quai d'heure <{os.environ['SMTP_USER']}>" if os.environ.get("SMTP_USER") else "Quai d'heure <onboarding@resend.dev>")
 
 
 def mail_ready() -> bool:
-    return bool(os.environ.get("RESEND_API_KEY"))
+    return bool(os.environ.get("RESEND_API_KEY") or (os.environ.get("SMTP_USER") and os.environ.get("SMTP_PASS")))
+
+
+def _smtp_send(to: str, subject: str, text: str, html: str) -> None:
+    import smtplib
+    from email.message import EmailMessage
+    m = EmailMessage()
+    m["From"], m["To"], m["Subject"] = _mail_from(), to, subject
+    m.set_content(re.sub(r"</?b>", "", text))
+    m.add_alternative(html, subtype="html")
+    host, port = os.environ.get("SMTP_HOST", "smtp.gmail.com"), int(os.environ.get("SMTP_PORT", "465"))
+    if port == 465:
+        with smtplib.SMTP_SSL(host, port, timeout=20) as sm:
+            sm.login(os.environ["SMTP_USER"], os.environ["SMTP_PASS"])
+            sm.send_message(m)
+    else:
+        with smtplib.SMTP(host, port, timeout=20) as sm:
+            sm.starttls()
+            sm.login(os.environ["SMTP_USER"], os.environ["SMTP_PASS"])
+            sm.send_message(m)
 
 
 async def send_mail(to: str, subject: str, text: str) -> bool:
-    """E-mail par Resend (clé RESEND_API_KEY dans Render, offre gratuite : 100 par jour). Sans clé : rien n'est envoyé."""
+    """E-mail par SMTP (8.0 : le plus simple, une adresse Gmail et un « mot de passe d'application » : SMTP_USER et
+    SMTP_PASS dans Render), sinon par Resend (RESEND_API_KEY). Sans réglage : rien n'est envoyé."""
     key = os.environ.get("RESEND_API_KEY")
-    if not key:
-        logger.info("mail non envoyé (pas de RESEND_API_KEY) : %s", subject)
-        return False
     html = "<div style=\"font-family:-apple-system,Segoe UI,Roboto,sans-serif;font-size:16px;line-height:1.5;color:#111\">" + \
         "".join(f"<p>{p}</p>" for p in text.split("\n\n")) + "<p style=\"color:#888;font-size:13px\">Quai d'heure</p></div>"
+    if os.environ.get("SMTP_USER") and os.environ.get("SMTP_PASS"):
+        try:
+            await asyncio.to_thread(_smtp_send, to, subject, text, html)
+            return True
+        except Exception as e:  # noqa: BLE001
+            logger.warning("mail SMTP impossible : %s", e)
+            if not key:
+                return False
+    if not key:
+        logger.info("mail non envoyé (ni SMTP_USER/SMTP_PASS, ni RESEND_API_KEY) : %s", subject)
+        return False
     try:
         async with httpx.AsyncClient(timeout=15) as c:
             r = await c.post("https://api.resend.com/emails", headers={"Authorization": f"Bearer {key}"},
-                             json={"from": MAIL_FROM, "to": [to], "subject": subject, "text": text, "html": html})
+                             json={"from": _mail_from(), "to": [to], "subject": subject, "text": re.sub(r"</?b>", "", text), "html": html})
         if r.status_code >= 300:
             logger.warning("mail refusé %s : %s", r.status_code, r.text[:200])
         return r.status_code < 300
@@ -5635,6 +5664,60 @@ async def reset_confirm(body: ResetConfirmIn):
     await db.accounts.update_one({"_id": acc["_id"]}, {"$set": {"pw": hash_password(body.password), "ver": ver, "verified": True},
                                                        "$unset": {"reset": ""}})
     acc.update(ver=ver, verified=True)
+    return {**_auth_out(acc), "account": await account_public(acc)}
+
+
+class MailCodeIn(BaseModel):
+    email: str
+
+
+class MailCodeConfirmIn(BaseModel):
+    email: str
+    code: str = Field(min_length=4, max_length=12)
+    name: str = Field(default="", max_length=40)
+
+
+@api_router.post("/account/code")
+async def mail_code_request(body: MailCodeIn):
+    """8.0 : se connecter (ou créer son compte) avec un code reçu par e-mail, sans mot de passe à retenir."""
+    await account_secret()
+    email = clean_email(body.email)
+    if not mail_ready():
+        raise HTTPException(503, "L'envoi d'e-mails n'est pas activé sur le serveur")
+    rec = await db.mail_codes.find_one({"_id": email}) or {}
+    if rec.get("t", 0) > time.time() - 45:  # un e-mail toutes les 45 s au plus
+        raise HTTPException(429, "Un code vient d'être envoyé : patientez un instant")
+    c = new_code()
+    await db.mail_codes.update_one({"_id": email}, {"$set": {**{k: v for k, v in c.items() if k != "code"}, "t": time.time()}}, upsert=True)
+    acc = await db.accounts.find_one({"email": email})
+    hello = f"Bonjour {acc.get('name', '')}," if acc else "Bonjour,"
+    ok = await send_mail(email, f"{c['code']} : votre code Quai d'heure",
+                         f"{hello}\n\nVoici votre code pour {'vous connecter' if acc else 'créer votre compte'} : <b>{c['code']}</b>\n\n"
+                         "Il est valable 30 minutes. Si vous n'avez rien demandé, ignorez ce message.")
+    if not ok:
+        raise HTTPException(502, "L'e-mail n'est pas parti : réessayez dans un instant")
+    return {"sent": True, "exists": bool(acc)}
+
+
+@api_router.post("/account/code/confirm")
+async def mail_code_confirm(body: MailCodeConfirmIn):
+    await account_secret()
+    email = clean_email(body.email)
+    rec = await db.mail_codes.find_one({"_id": email})
+    if not code_ok(rec, body.code):
+        if rec:
+            await db.mail_codes.update_one({"_id": email}, {"$inc": {"n": 1}})
+        raise HTTPException(400, "Code incorrect ou expiré")
+    await db.mail_codes.delete_one({"_id": email})
+    acc = await db.accounts.find_one({"email": email})
+    if not acc:  # premier passage : le compte est créé (l'e-mail est confirmé, puisque le code y est arrivé)
+        doc = {"email": email, "name": (body.name or email.split("@")[0]).strip()[:40], "pw": hash_password(secrets.token_urlsafe(24)),
+               "ver": 0, "verified": True, "created_at": datetime.now(timezone.utc).isoformat(), "devices": [], "prefs": {}}
+        res = await db.accounts.insert_one(doc)
+        acc = await db.accounts.find_one({"_id": res.inserted_id})
+    elif not acc.get("verified"):
+        await db.accounts.update_one({"_id": acc["_id"]}, {"$set": {"verified": True}})
+        acc["verified"] = True
     return {**_auth_out(acc), "account": await account_public(acc)}
 
 

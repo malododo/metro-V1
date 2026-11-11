@@ -225,6 +225,7 @@ RTC_DATA_ATTR long     gLastSoundTest = 0;       // « Écouter sur l'objet » d
 RTC_DATA_ATTR bool     gBigText = false;         // taille du texte « Grand »
 RTC_DATA_ATTR bool     gCardsBlack = false;      // en-têtes des cases en bandeau noir (Affichage › Cases)
 RTC_DATA_ATTR bool     gCardsFrame = false;      // 6.0 : chaque case dans un cadre arrondi (écran Maison, Affichage › Cases)
+RTC_DATA_ATTR uint8_t  gCardsMode = 0;           // 8.0 : 0 traits, 1 bandeaux noirs, 2 cadres, 3 pointillés, 4 relief, 5 étiquettes, 6 aéré
 RTC_DATA_ATTR bool     gLightSensor = false;     // capteur de lumière branché : fond noir quand la pièce est sombre
 RTC_DATA_ATTR bool     gRoomDark = false;
 RTC_DATA_ATTR uint8_t  gPicKind = 0;             // image à montrer : 0 aucune, 1 photo de la semaine, 2 dessin du téléphone
@@ -510,8 +511,11 @@ void applyServerState(JsonDocument& d) {
     uint8_t f = fontFromName(scr["font"] | "helvetica");
     bool big = strcmp(scr["size"] | "normal", "grand") == 0;
     if (f != gFont || big != gBigText) { gFont = f; gBigText = big; setScreenFont(f, big); }
-    gCardsBlack = strcmp(scr["cards"] | "discret", "noir") == 0;
-    gCardsFrame = strcmp(scr["cards"] | "discret", "cadre") == 0;
+    const char* cs = scr["cards"] | "discret";
+    gCardsMode = !strcmp(cs, "noir") ? 1 : !strcmp(cs, "cadre") ? 2 : !strcmp(cs, "pointille") ? 3 : !strcmp(cs, "relief") ? 4
+               : !strcmp(cs, "etiquette") ? 5 : !strcmp(cs, "aere") ? 6 : 0;
+    gCardsBlack = gCardsMode == 1;
+    gCardsFrame = gCardsMode >= 2 && gCardsMode <= 4;  // cadres, pointillés et relief : un cadre autour de chaque case
     gLightSensor = scr["light_sensor"] | false;
   }
   JsonObject pic = d["picture"];  // photo de la semaine ou dessin du téléphone
@@ -640,7 +644,7 @@ String transportSignature(JsonDocument& d) {
   sig += String("|") + gCorner;
   sig += messageActive(time(nullptr)) ? gMsg : "";
   sig += musicActive(time(nullptr)) ? gMusic : "";
-  sig += gCardsBlack ? "|noir" : (gCardsFrame ? "|cadre" : "");
+  sig += String("|c") + gCardsMode;
   sig += String("|") + gBand + "|" + (gAwayUntil > time(nullptr)) + (gQrUntil > time(nullptr));
   sig += String("|") + roomDark() + gBigText;
   return sig;

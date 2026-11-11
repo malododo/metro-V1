@@ -1,7 +1,7 @@
 // Feuille qui monte du bas (style iOS), un calendrier mensuel compact, et le cercle d'initiales des contacts.
 import Lucide from "@react-native-vector-icons/lucide";
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { Animated, Keyboard, Modal, PanResponder, Pressable, ScrollView, View } from "react-native";
+import { Animated, Dimensions, Keyboard, Modal, PanResponder, Pressable, ScrollView, View } from "react-native";
 import { Text } from "@/src/components/TText";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -49,10 +49,14 @@ export function useSheetDrag(onClose: () => void, visible: boolean) {
   const drag = useRef(new Animated.Value(0)).current;
   const live = useRef({ onClose, top: true });
   live.current.onClose = onClose;
+  // 8.0 : la feuille monte d'en bas avec un ressort (le fond, lui, s'assombrit en fondu) — au lieu de glisser d'un bloc
+  // avec son fond gris
   useLayoutEffect(() => {
     if (visible) {
-      drag.setValue(0);
       live.current.top = true;
+      if ((globalThis as any).__STATIC) return drag.setValue(0);
+      drag.setValue(Math.min(700, Dimensions.get("window").height * 0.7));
+      Animated.spring(drag, { toValue: 0, useNativeDriver: true, damping: 22, stiffness: 230, mass: 0.9 }).start();
     }
   }, [visible, drag]);
   const pan = useMemo(
@@ -105,7 +109,7 @@ export function Sheet({
   const { kb, onLayout } = useKeyboardLift(visible);
   const drag = useSheetDrag(onClose, visible);
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
       <View style={{ flex: 1 }} onLayout={onLayout}>
         <Pressable style={s.backdrop} onPress={onClose}>
           <Animated.View style={drag.style} {...drag.panHandlers}>

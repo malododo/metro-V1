@@ -61,6 +61,9 @@ async function enter(path: string, body: Record<string, string>) {
   return syncDevices(r.account);
 }
 export const signup = (email: string, password: string, name: string) => enter("/account/signup", { email, password, name });
+// 8.0 : sans mot de passe — un code arrive par e-mail ; le compte est créé au premier passage
+export const mailCode = (email: string) => api<{ sent: boolean; exists: boolean }>("/account/code", { method: "POST", body: JSON.stringify({ email: email.trim() }) });
+export const mailCodeConfirm = (email: string, code: string, name = "") => enter("/account/code/confirm", { email: email.trim(), code: code.trim(), name: name.trim() });
 export const login = (email: string, password: string) => enter("/account/login", { email, password });
 
 export async function logout() {

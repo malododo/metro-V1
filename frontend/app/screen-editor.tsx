@@ -41,6 +41,7 @@ import { useGoogle } from "@/src/googleTasks";
 import { Box, planLayout } from "@/src/gridLayout";
 import { EinkPreview } from "@/src/components/EinkPreview";
 import { IconSheet } from "@/src/components/IconGrid";
+import { SeparationPicker } from "@/src/components/SeparationPicker";
 import { LayoutThumb } from "@/src/components/LayoutThumb";
 import { Group, MenuRow, Row, SubPage, TINT, ToggleRow, useGrouped } from "@/src/components/IosList";
 import { OptionSheet } from "@/src/components/OptionSheet";
@@ -82,7 +83,7 @@ function sizeLabel(w: Widget) {
 
 // Taille d'une case (8.0) : une rangée de miniatures de l'écran, la case dessinée à chaque taille possible, de la plus
 // petite à la plus grande — on voit tout de suite ce que ça donne. Les tailles qui ne tiennent pas sont pâles.
-const MINI_W = 64, MINI_H = 40, MINI_PAD = 4, MINI_GAP = 2;
+const MINI_W = 80, MINI_H = 50, MINI_PAD = 4, MINI_GAP = 2;
 function SizeStrip({ w, h, tint, can, onPick }: { w: number; h: number; tint: string; can: (w: number, h: number) => boolean; onPick: (w: number, h: number) => void }) {
   const s = useStyles();
   const { colors } = useTheme();
@@ -112,6 +113,10 @@ function SizeStrip({ w, h, tint, can, onPick }: { w: number; h: number; tint: st
             style={[s.sizeCard, { borderColor: on ? tint : "transparent", backgroundColor: colors.surfaceSecondary, opacity: ok ? 1 : 0.35 }]}
           >
             <View style={[s.mini, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+              {/* les 16 places de l'écran, pâles, et la case posée dessus */}
+              {Array.from({ length: 16 }, (_, k) => (
+                <View key={k} style={{ position: "absolute", left: MINI_PAD + (k % 4) * (cw + MINI_GAP), top: MINI_PAD + Math.floor(k / 4) * (ch + MINI_GAP), width: cw, height: ch, borderRadius: 2, backgroundColor: colors.surfaceTertiary }} />
+              ))}
               <View style={{ position: "absolute", left: MINI_PAD, top: MINI_PAD, width: z.w * cw + (z.w - 1) * MINI_GAP, height: z.h * ch + (z.h - 1) * MINI_GAP, borderRadius: 3, backgroundColor: on ? tint : colors.muted }} />
             </View>
             <Text style={[s.sizeName, on && { color: colors.onSurface, fontFamily: fonts.semibold }]} numberOfLines={1}>{t(z.label)}</Text>
@@ -625,14 +630,14 @@ export default function ScreenEditor() {
             value={!!device?.home_enabled}
             onChange={(v) => updateDevice({ home_enabled: v }).catch(() => setMsg("Enregistrement impossible"))}
           />
-          <MenuRow
-            icon="layout-grid"
-            tint={TINT.indigo}
+        </Group>
+      ) : null}
+      {isHome ? (
+        <Group title="Séparation des cases">
+          <SeparationPicker
             testID="home-cards"
-            label="Séparation des cases"
             value={device?.home_cards ?? "cadre"}
-            options={CARD_STYLES}
-            onChange={(v: "discret" | "noir" | "cadre") => updateDevice({ home_cards: v }).then(() => dash.refetch()).catch(() => setMsg("Enregistrement impossible"))}
+            onChange={(v) => updateDevice({ home_cards: v }).then(() => dash.refetch()).catch(() => setMsg("Enregistrement impossible"))}
           />
         </Group>
       ) : null}

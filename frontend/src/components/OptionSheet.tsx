@@ -28,7 +28,7 @@ export function OptionSheet<T extends string>({
   const insets = useSafeAreaInsets();
   const drag = useSheetDrag(onClose, visible);
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <Pressable style={s.backdrop} onPress={onClose} testID={`${testID}-backdrop`}>
         <Animated.View style={drag.style} {...drag.panHandlers}>
         <Pressable style={[s.sheet, { paddingBottom: insets.bottom + 16 }]} testID={testID}>
