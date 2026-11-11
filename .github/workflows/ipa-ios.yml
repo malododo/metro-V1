@@ -25,15 +25,14 @@ jobs:
           if [ -z "${{ vars.BACKEND_URL }}" ]; then
             echo "::error::Ajoute la variable BACKEND_URL (Settings → Secrets and variables → Actions → Variables)"; exit 1
           fi
-      - name: Numéro de version (le même que l'APK le plus récent)
+      - name: Numéro de version (celui des Nouveautés : la dernière version de l'appli)
         working-directory: frontend
         run: |
-          N=$(gh api "repos/${{ github.repository }}/releases?per_page=20" --jq '[.[] | select(.tag_name | startswith("apk-")) | .tag_name | ltrimstr("apk-") | tonumber] | max // 16')
-          export N
           node -e '
-            const fs = require("fs"); const n = Number(process.env.N);
+            const fs = require("fs");
+            const v = /version: "([\d.]+)"/.exec(fs.readFileSync("src/changelog.ts", "utf8"))[1];
             const app = JSON.parse(fs.readFileSync("app.json", "utf8"));
-            app.expo.version = `${n - 8}.0`;
+            app.expo.version = v;
             app.expo.ios = { ...(app.expo.ios || {}), buildNumber: String(process.env.RUN) };
             app.expo.extra = { ...(app.expo.extra || {}), buildDate: new Date().toISOString() };
             fs.writeFileSync("app.json", JSON.stringify(app, null, 2) + "\n");
@@ -42,7 +41,6 @@ jobs:
           '
         env:
           RUN: ${{ github.run_number }}
-          GH_TOKEN: ${{ github.token }}
       - name: Installer les dépendances
         working-directory: frontend
         run: |
