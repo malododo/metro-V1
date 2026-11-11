@@ -1206,15 +1206,13 @@ async def prim_station_lines(stop_area_id: str, mode: str = "metro", loose: bool
     key = f"lines:{mode}:{int(loose)}:{stop_area_id}"
     if (c := cache_get(key)) is not None:
         return c
-    params = {"count": 40, "depth": 0}
+    params = {"count": 60, "depth": 1}
     if not loose:
         params["filter"] = MODE_META[mode]["filter"]
     data = await prim_get(f"/v2/navitia/stop_areas/{stop_area_id}/lines", params)
-    lines = [Line(id=l["id"], code=l.get("code", "?"),
-                  color=hex_color(l.get("color"), "#000000"),
-                  text_color=hex_color(l.get("text_color"), "#FFFFFF"), mode=repair_mode(l.get("code", ""), mode) or mode)
-             for l in data.get("lines", [])]
-    lines = [l for l in lines if l.mode == mode]  # une ligne J rangée en RER par la source ne va pas dans l'onglet RER
+    # chaque ligne garde son vrai mode (mode physique + numéro) : une ligne J ne va pas dans l'onglet RER, un tram
+    # qui a aussi des bus de remplacement reste un tram
+    lines = [x for x in (navitia_line(l, mode) for l in data.get("lines", [])) if x and x.mode == mode]
     lines.sort(key=lambda l: (len(l.code), l.code))
     cache_set(key, lines, 86400)
     return lines
@@ -1243,13 +1241,6 @@ async def prim_nearby(lat, lon, mode: str = "metro") -> List[Station]:
     params = {"type[]": "stop_area", "filter": meta["filter"], "distance": meta["radius"],
               "count": 25 if mode in ("bus", "tram") else 10, "depth": 1}
     out = await _stations_from_places(await prim_get(f"/v2/navitia/coord/{lon};{lat}/places_nearby", params), lat, lon, mode)
-    if mode == "train":  # TER et grandes lignes : un autre mode physique
-        try:
-            more = await _stations_from_places(await prim_get(f"/v2/navitia/coord/{lon};{lat}/places_nearby", {**params, "filter": "physical_mode.id=physical_mode:Train"}), lat, lon, mode)
-            seen = {st.id for st in out}
-            out = sorted(out + [st for st in more if st.id not in seen], key=lambda st: st.distance_m)
-        except Exception as e:  # noqa: BLE001
-            logger.info("nearby Train: %s", e)
     if not out and mode == "rer":
         # Repli : l'id du mode physique RER n'est pas reconnu → on cherche tous les arrêts et on garde les lignes A à E
         loose = {k: v for k, v in params.items() if k != "filter"}
@@ -3035,19 +3026,25 @@ def repair_mode(code: str, mode: Optional[str]) -> Optional[str]:
     c = (code or "").strip()
     if re.fullmatch(r"T\d{1,2}[ab]?", c, re.I):
         return "tram"
-    if c.upper() in RER_CODES:
+    rail = mode in (None, "rer", "train", "metro")  # un bus « A » ou « L » d'une ville de banlieue reste un bus
+    if rail and c.upper() in RER_CODES:
         return "rer"
-    if c.upper() in IDF_TRAINS or c.upper() in ("TER", "TGV"):
+    if rail and (c.upper() in IDF_TRAINS or c.upper() in ("TER", "TGV")):
         return "train"
     return mode
 
 
-def navitia_line(l: dict) -> Optional[Line]:
+MODE_RANK = {"tram": 0, "metro": 1, "rer": 2, "train": 3, "bus": 4}
+
+
+def navitia_line(l: dict, fallback: Optional[str] = None) -> Optional[Line]:
     modes = [navitia_mode(m) for m in (l.get("physical_modes") or [])] + [navitia_mode(l.get("commercial_mode") or {})]
     code = l.get("code") or (l.get("name") or "?")[:5]
     if code.upper().startswith("RER "):
         code = code[4:]
-    mode = repair_mode(code, next((m for m in modes if m), None))
+    # une ligne de tram avec des bus de remplacement a deux modes physiques : le tram l'emporte
+    found = sorted({m for m in modes if m}, key=lambda m: MODE_RANK.get(m, 9))
+    mode = repair_mode(code, found[0] if found else fallback)
     if not mode or not l.get("id"):
         return None
     return Line(id=l["id"], code=code[:6], color=hex_color(l.get("color"), "#000000"), text_color=hex_color(l.get("text_color"), "#FFFFFF"), mode=mode)
@@ -3148,32 +3145,63 @@ async def stations_search(q: str, lat: Optional[float] = None, lon: Optional[flo
     q = q.strip()[:60]
     if len(norm(q)) < 2:
         return {"stations": [], "lines": [], "demo": prim_key() is None}
-    key = f"search:{norm(q)}"
+    near_ch = lat is None or haversine_m(lat, lon, 46.52, 6.63) < 250_000
+    key = f"search:{norm(q)}:{int(near_ch)}"
     hit = cache_get(key)
     if hit is None:
         jobs = [_search_idf(q)]
         for net, meta in NETWORKS.items():
             if meta.get("provider") == "gtfs" and (stop_index(net) or net in _GTFS or (lat is not None and network_at(lat, lon) == net)):
                 jobs.append(_search_gtfs(net, q))
-        if len(norm(q)) >= 3:
+        if len(norm(q)) >= 3 and (lat is None or haversine_m(lat, lon, 46.52, 6.63) < 250_000):
             jobs.append(_search_ch(q))
         res = await asyncio.gather(*[asyncio.wait_for(j, 20) for j in jobs], return_exceptions=True)
         stations, lines = [], []
+        failed = False
         for r in res:
             if isinstance(r, Exception):
                 logger.info("search: %s", r)
+                failed = True
                 continue
             stations += r[0]
             lines += r[1]
         hit = {"stations": stations, "lines": lines}
-        cache_set(key, hit, 86400 if stations or lines else 600)
+        # 7.0 : une source qui n'a pas répondu (PRIM lent) ne fige plus une recherche vide pendant dix minutes
+        if not failed:
+            cache_set(key, hit, 86400 if stations or lines else 600)
+        elif stations or lines:
+            cache_set(key, hit, 120)
     stations = [dict(s) for s in hit["stations"]]
-    n = norm(q)
     for s in stations:
         s["distance_m"] = round(haversine_m(lat, lon, s["lat"], s["lon"])) if lat is not None else None
-    # le nom qui commence par la recherche, puis le plus proche
-    stations.sort(key=lambda s: (0 if norm(s["name"]).startswith(n) else 1, s["distance_m"] if s["distance_m"] is not None else 0))
-    return {"stations": stations[:12], "lines": hit["lines"][:8], "demo": prim_key() is None}
+    stations.sort(key=lambda s: search_rank(q, s["name"], s["distance_m"]))
+    # la même station trouvée deux fois (la gare SNCF et la station du réseau, à 150 m) : on garde la première
+    seen: list = []
+    for s in stations:
+        if any(norm(o["name"]) == norm(s["name"]) and haversine_m(o["lat"], o["lon"], s["lat"], s["lon"]) < 250 for o in seen):
+            continue
+        seen.append(s)
+    return {"stations": seen[:12], "lines": hit["lines"][:8], "demo": prim_key() is None}
+
+
+def search_rank(q: str, name: str, dist: Optional[int]) -> tuple:
+    from gtfs import query_words
+    """Le classement d'une station trouvée : d'abord ce qui est dans la région (moins de 60 km), puis le nom qui commence
+    par la recherche, puis celui dont un mot commence par le premier mot cherché, puis le plus proche."""
+    n = norm(q)
+    words = query_words(q)
+    toks = [norm(w) for w in re.split(r"[^0-9A-Za-zÀ-ÿ]+", name) if norm(w)]
+    nm = norm(name)
+    far = 1 if dist is not None and dist > 60000 else 0
+    if nm == n:
+        text = 0
+    elif nm.startswith(n):
+        text = 1
+    elif words and all(any(t.startswith(w) for t in toks) for w in words):
+        text = 2
+    else:
+        text = 3
+    return (far, text, dist if dist is not None else 0)
 
 
 @api_router.get("/stations/lines")
@@ -4807,12 +4835,24 @@ def effective_message(dev: Device, now: datetime, tz) -> Optional[dict]:
 
 HOME_FIRMWARE = 18  # premier programme de l'objet qui connaît l'écran Maison, les mails et les nouveaux cadrans
 MESSAGES_FIRMWARE = 21  # 6.0 : la case Messages (et les cadres de l'écran Maison)
+TRAIN_FIRMWARE = 22  # 7.0 : les trains (Transilien, TER) ont leur pastille ; avant, ils sont dessinés comme un RER
+
+
+def legacy_modes(obj):
+    """Pour un programme de l'objet d'avant la 7.0 : « train » devient « rer » partout dans ce qu'on lui envoie."""
+    if isinstance(obj, dict):
+        return {k: ("rer" if k == "mode" and v == "train" else legacy_modes(v)) for k, v in obj.items()}
+    if isinstance(obj, list):
+        return [legacy_modes(x) for x in obj]
+    return obj
 
 
 async def display_payload(dev: Device) -> dict:
     out = await _display_payload(dev)
     if out.get("away"):  # mode absence : l'écran montre seulement la date du retour
         out["screen_on"] = False
+    if (dev.firmware_version or 0) < TRAIN_FIRMWARE:
+        out = legacy_modes(out)
     return out
 
 

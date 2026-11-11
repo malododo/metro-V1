@@ -14,11 +14,15 @@ MODES = ("metro", "rer", "bus")
 
 # Ids de modes physiques Navitia (PRIM / Île-de-France Mobilités) et rayon de recherche autour de l'adresse.
 # Si un id ne correspond pas à vos données, c'est ici (et seulement ici) qu'il faut le changer.
+RAIL_FILTER = "physical_mode.id=physical_mode:RapidTransit or physical_mode.id=physical_mode:LocalTrain or physical_mode.id=physical_mode:Train"
+
 MODE_META = {
     "metro": {"label": "Métro", "filter": "physical_mode.id=physical_mode:Metro", "radius": 2500, "headway": (3, 3)},
-    "rer": {"label": "RER", "filter": "physical_mode.id=physical_mode:RapidTransit", "radius": 3500, "headway": (6, 6)},
-    "train": {"label": "Train", "filter": "physical_mode.id=physical_mode:LocalTrain", "radius": 3500, "headway": (12, 15)},
-    "bus": {"label": "Bus", "filter": "physical_mode.id=physical_mode:Bus", "radius": 1000, "headway": (5, 8)},
+    # RER et trains : un seul filtre « rail » (la source range parfois un Transilien en RER, ou l'inverse) ; chaque
+    # ligne est ensuite classée par son numéro (A à E : RER ; H, J, K, L, N, P, R, U : Transilien) — voir repair_mode
+    "rer": {"label": "RER", "filter": RAIL_FILTER, "radius": 3500, "headway": (6, 6)},
+    "train": {"label": "Train", "filter": RAIL_FILTER, "radius": 3500, "headway": (12, 15)},
+    "bus": {"label": "Bus", "filter": "physical_mode.id=physical_mode:Bus or physical_mode.id=physical_mode:BusRapidTransit", "radius": 1000, "headway": (5, 8)},
     "tram": {"label": "Tram", "filter": "physical_mode.id=physical_mode:Tramway", "radius": 1500, "headway": (5, 7)},
 }
 RER_CODES = frozenset("ABCDE")

@@ -1,7 +1,7 @@
 import Lucide from "@react-native-vector-icons/lucide";
-import { useQuery } from "@tanstack/react-query";
+import { useQueries } from "@tanstack/react-query";
 import { Redirect, useRouter } from "expo-router";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 import { Text } from "@/src/components/TText";
 
@@ -22,14 +22,36 @@ export default function StationStep() {
 
   const { data: device } = useDevice();
   const place = (device?.places ?? []).find((p) => p.id === draft.placeId);
-  const q = useQuery({
-    queryKey: ["nearby", addr?.lat, addr?.lon, mode],
-    enabled: !!addr,
-    queryFn: () =>
-      api<{ demo: boolean; loading?: boolean; network_label?: string; stations: Station[] }>(`/stations/nearby?lat=${addr!.lat}&lon=${addr!.lon}&mode=${mode}`, { timeout: 40000 }),
-    // Nancy, Nice : le serveur lit les horaires du réseau une fois par jour (une vingtaine de secondes) : on redemande
-    refetchInterval: (query) => (query.state.data?.loading ? 4000 : false),
+  // 7.0 : tous les modes d'un coup (le bus juste en bas de chez soi n'est plus caché derrière l'onglet Métro) ; chaque
+  // onglet dit combien il y a d'arrêts, et l'on arrive sur le mode le plus proche qui en a
+  const all = useQueries({
+    queries: TRANSIT_MODES.map((m) => ({
+      queryKey: ["nearby", addr?.lat, addr?.lon, m],
+      enabled: !!addr,
+      queryFn: () =>
+        api<{ demo: boolean; loading?: boolean; network_label?: string; stations: Station[] }>(`/stations/nearby?lat=${addr!.lat}&lon=${addr!.lon}&mode=${m}`, { timeout: 40000 }),
+      // Nancy, Nice : le serveur lit les horaires du réseau une fois par jour (une vingtaine de secondes) : on redemande
+      refetchInterval: (query: any) => (query.state.data?.loading ? 4000 : false),
+      staleTime: 10 * 60_000,
+    })),
   });
+  const q = all[TRANSIT_MODES.indexOf(mode)];
+  const touched = useRef(!!draft.station); // l'utilisateur a déjà choisi : on ne change pas d'onglet pour lui
+  const counts = TRANSIT_MODES.map((_, i) => (all[i].data?.loading ? null : all[i].data?.stations.length ?? null));
+  const settled = all.every((x) => x.isSuccess || x.isError);
+  useEffect(() => {
+    if (touched.current || !settled) return;
+    if ((q.data?.stations.length ?? 0) > 0) return;
+    // le mode dont l'arrêt le plus proche est le plus près
+    let best: { m: TransitMode; d: number } | null = null;
+    TRANSIT_MODES.forEach((m, i) => {
+      const d = all[i].data?.stations[0]?.distance_m;
+      if (d != null && (!best || d < best.d)) best = { m, d };
+    });
+    touched.current = true;
+    if (best) setMode((best as { m: TransitMode }).m);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [settled]);
 
   if (!addr) return <Redirect href="/" />;
 
@@ -61,24 +83,28 @@ export default function StationStep() {
       }
       footer={<PrimaryButton testID="station-continue-button" label="Continuer" disabled={!pick} onPress={next} />}
     >
-      <View style={s.tabs} testID="station-mode-tabs">
-        {TRANSIT_MODES.map((m) => {
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={s.tabs} testID="station-mode-tabs">
+        {TRANSIT_MODES.map((m, i) => {
           const on = m === mode;
+          const n = counts[i];
+          const none = n === 0;
           return (
             <Pressable
               key={m}
               testID={`station-mode-${m}`}
               onPress={() => {
+                touched.current = true;
                 setMode(m);
                 setSelected(null);
               }}
-              style={[s.tab, on ? { backgroundColor: colors.brandPrimary } : { backgroundColor: colors.surfaceSecondary }]}
+              style={[s.tab, on ? { backgroundColor: colors.brandPrimary } : { backgroundColor: colors.surfaceSecondary }, none && !on && { opacity: 0.45 }]}
             >
               <Text style={[s.tabText, { color: on ? colors.onBrand : colors.onSurface }]}>{MODE_LABEL[m]}</Text>
+              {n ? <Text style={[s.tabCount, { color: on ? colors.onBrand : colors.muted }]}>{n}</Text> : null}
             </Pressable>
           );
         })}
-      </View>
+      </ScrollView>
       <ScrollView contentContainerStyle={s.content} showsVerticalScrollIndicator={false}>
         {q.data?.demo ? <DemoLabel /> : null}
         {q.isLoading || q.data?.loading ? (
@@ -151,8 +177,9 @@ export default function StationStep() {
 
 const useStyles = makeStyles((c) => ({
   tabs: { flexDirection: "row", gap: 8, paddingHorizontal: 24, paddingBottom: 12 },
-  tab: { flex: 1, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" },
+  tab: { height: 38, borderRadius: 19, paddingHorizontal: 16, flexDirection: "row", gap: 6, alignItems: "center", justifyContent: "center" },
   tabText: { fontFamily: fonts.semibold, fontSize: 15 },
+  tabCount: { fontFamily: fonts.medium, fontSize: 13 },
   content: { paddingHorizontal: 24, paddingBottom: 24, gap: 12 },
   card: { minHeight: 124, borderRadius: 20, borderWidth: 1.5, padding: 20, gap: 16, justifyContent: "center" },
   nameRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12, minHeight: 24 },

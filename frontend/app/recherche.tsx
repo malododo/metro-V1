@@ -1,7 +1,7 @@
 // Chercher n'importe quelle station, ligne ou ville : métro, RER, tram, bus — Île-de-France, Nancy, Nice, Menton, Lyon, Marseille, Milan, Suisse.
 // Une station → ses lignes → la direction → elle s'ajoute à l'écran (avec le temps de marche depuis le lieu choisi).
 import Lucide from "@react-native-vector-icons/lucide";
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import React, { useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, View } from "react-native";
@@ -60,9 +60,17 @@ export default function Search() {
     const h = setTimeout(() => setDeb(q.trim()), 450);
     return () => clearTimeout(h);
   }, [q]);
-  const lat = place?.address.lat, lon = place?.address.lon;
-  const res = useQuery({ queryKey: ["search", deb, lat, lon], enabled: norm(deb).length >= 2, queryFn: () => searchStations(deb, lat, lon), staleTime: 60000 });
-  const addr = useQuery({ queryKey: ["search-addr", deb], enabled: deb.length >= 3, queryFn: () => searchAddress(deb), staleTime: 60000 });
+  // sans lieu choisi : l'adresse de l'écran, pour mettre d'abord ce qui est près de chez soi
+  const lat = place?.address.lat ?? device?.address?.lat ?? undefined, lon = place?.address.lon ?? device?.address?.lon ?? undefined;
+  const res = useQuery({
+    queryKey: ["search", deb, lat, lon],
+    enabled: norm(deb).length >= 2,
+    queryFn: () => searchStations(deb, lat, lon),
+    staleTime: 5 * 60000,
+    placeholderData: keepPreviousData, // on garde la liste pendant qu'on tape
+    retry: 2,
+  });
+  const addr = useQuery({ queryKey: ["search-addr", deb], enabled: deb.length >= 3, queryFn: () => searchAddress(deb), staleTime: 60000, placeholderData: keepPreviousData });
   const ghost = GHOSTS[norm(deb)];
   const stations = res.data?.stations ?? [];
   const lines = res.data?.lines ?? [];
@@ -125,6 +133,15 @@ export default function Search() {
           </View>
         ) : null}
         {res.isFetching && !stations.length ? <ActivityIndicator color={colors.muted} style={{ marginTop: 30 }} /> : null}
+        {res.isError && !stations.length ? (
+          <View style={s.hint} testID="search-error">
+            <Lucide name="wifi-off" size={30} color={colors.border} />
+            <Text style={s.hintText}>{t("Le serveur ne répond pas. Il se réveille peut-être : réessayez dans quelques secondes.")}</Text>
+            <Pressable onPress={() => res.refetch()} style={[s.retryBtn, { backgroundColor: g.card }]} testID="search-retry">
+              <Text style={[s.retryText, { color: colors.brandPrimary }]}>{t("Réessayer")}</Text>
+            </Pressable>
+          </View>
+        ) : null}
         {ghost ? (
           <View style={[s.ghost, { backgroundColor: g.card }]} testID="search-ghost">
             <Text style={s.ghostEmoji}>👻</Text>
@@ -303,6 +320,8 @@ const useStyles = makeStyles((c) => ({
   content: { paddingHorizontal: 16 },
   hint: { alignItems: "center", gap: 12, paddingTop: 50, paddingHorizontal: 30 },
   hintText: { fontFamily: fonts.regular, fontSize: 15, lineHeight: 21, color: c.muted, textAlign: "center" },
+  retryBtn: { height: 40, paddingHorizontal: 20, borderRadius: 20, justifyContent: "center" },
+  retryText: { fontFamily: fonts.semibold, fontSize: 15 },
   head: { marginTop: 20, marginBottom: 8, paddingHorizontal: 4, fontFamily: fonts.semibold, fontSize: 13, color: c.muted, textTransform: "uppercase", letterSpacing: 0.4 },
   card: { borderRadius: 16, overflow: "hidden" },
   row: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 14, paddingVertical: 11, minHeight: 58 },

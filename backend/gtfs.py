@@ -38,6 +38,15 @@ def norm(s: str) -> str:
     return re.sub(r"[^a-z0-9]", "", s)
 
 
+ABBREV = {"st": "saint", "ste": "sainte", "pte": "porte", "gde": "grande", "av": "avenue", "bd": "boulevard", "pl": "place",
+          "ch": "chemin", "rte": "route", "fg": "faubourg", "mal": "marechal", "gal": "general", "pdt": "president"}
+
+
+def query_words(q: str) -> list[str]:
+    """Les mots d'une recherche, abréviations dépliées : « st charles » → saint, charles ; « pte maillot » → porte, maillot."""
+    return [ABBREV.get(w, w) for w in (norm(x) for x in re.split(r"[^0-9A-Za-zÀ-ÿ]+", q or "")) if w]
+
+
 def hex_color(c: str, default: str) -> str:
     c = (c or "").strip().lstrip("#")
     return f"#{c.upper()}" if re.fullmatch(r"[0-9A-Fa-f]{6}", c) else default
@@ -372,30 +381,35 @@ class Gtfs:
         return out
 
     def search(self, q: str, limit: int = 8) -> list[dict]:
-        """Par mots : « gare part dieu » trouve « Gare Part-Dieu Villette », « bellecour » trouve « Bellecour ». Chaque mot
-        de la recherche doit commencer un mot du nom (ou s'y trouver) ; d'abord les noms qui commencent par la recherche,
-        puis ceux dont le premier mot correspond, les grandes stations (plus de lignes) avant les petites."""
-        n = norm(q)
-        words = [w for w in (norm(x) for x in re.split(r"[^0-9A-Za-zÀ-ÿ]+", q or "")) if w]
-        if len(n) < 2 or not words:
+        """Par mots : « gare part dieu » trouve « Gare Part-Dieu Villette », « st charles » trouve « Saint-Charles » (et
+        « Gare St Charles »). D'abord le nom exact, puis les noms où la recherche commence un mot, puis ceux qui ont tous
+        les mots ; à rang égal, les stations de métro, tram ou train avant les arrêts de bus, et les grandes avant les
+        petites."""
+        words = query_words(q)
+        nq = "".join(words)
+        if len(nq) < 2:
             return []
         wordsof = getattr(self, "_words_cache", None)
         if wordsof is None:
-            wordsof = {k: [norm(x) for x in re.split(r"[^0-9A-Za-zÀ-ÿ]+", v["name"]) if norm(x)] for k, v in self.stations.items()}
+            wordsof = {k: query_words(v["name"]) for k, v in self.stations.items()}
             self._words_cache = wordsof
         hits = []
-        for k, nm in self._norm.items():
+        for k in self.stations:
             toks = wordsof.get(k) or []
-            if n in nm:
-                # au début d'un mot (« Part-Dieu », « Gare Part-Dieu ») : même rang ; au milieu d'un mot : après
-                score = 0 if any("".join(toks[i:]).startswith(n) for i in range(len(toks))) else 1
-            else:
-                if not all(any(t.startswith(w) for t in toks) or (len(w) >= 4 and w in nm) for w in words):
-                    continue
+            joined = "".join(toks)
+            if joined == nq:
+                score = 0
+            elif any("".join(toks[i:]).startswith(nq) for i in range(len(toks))):
+                score = 1
+            elif all(any(t.startswith(w) for t in toks) or (len(w) >= 4 and w in joined) for w in words):
                 score = 2 if toks and toks[0].startswith(words[0]) else 3
-            hits.append((score, -len(self.station_lines(k)), len(nm), k))
+            else:
+                continue
+            lines = self.station_lines(k)
+            heavy = 0 if any(r["mode"] != "bus" for r in lines) else 1
+            hits.append((score, heavy, -len(lines), len(joined), k))
         out = []
-        for _, _, _, k in sorted(hits)[:limit]:
+        for *_, k in sorted(hits)[:limit]:
             st = self.stations[k]
             out.append({"id": k, "name": st["name"], "lat": st["lat"], "lon": st["lon"], "lines": self.station_lines(k)})
         return out

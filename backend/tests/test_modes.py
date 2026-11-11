@@ -49,3 +49,30 @@ def test_networks_at_overlap():
     assert S.networks_at(43.776, 7.497)[0] == "zest"
     assert S.networks_at(48.857, 2.352) == ["idf"]
     assert S.networks_at(44.84, -0.58) == ["idf"]  # Bordeaux : rien de connu, PRIM par défaut
+
+
+def test_tram_with_replacement_buses_stays_tram():
+    ln = S.navitia_line({"id": "line:IDFM:C01389", "code": "T2", "physical_modes": [{"id": "physical_mode:Bus"}, {"id": "physical_mode:Tramway"}]})
+    assert ln.mode == "tram"
+    ln = S.navitia_line({"id": "line:x", "code": "4", "physical_modes": [{"id": "physical_mode:Bus"}]})
+    assert ln.mode == "bus"
+
+
+def test_suburban_bus_letters_stay_bus():
+    assert S.repair_mode("A", "bus") == "bus"
+    assert S.repair_mode("L", "bus") == "bus"
+    ln = S.navitia_line({"id": "line:y", "code": "C", "physical_modes": [{"id": "physical_mode:Bus"}]})
+    assert ln.mode == "bus"
+
+
+def test_search_rank():
+    names = [("Gare de Lyon", 2500), ("Lyon Part-Dieu", 400000), ("Gare Saint-Lazare", 3000), ("Lyon", 1800)]
+    got = sorted(names, key=lambda x: S.search_rank("lyon", x[0], x[1]))
+    assert got[0][0] == "Lyon" and got[-1][0] == "Lyon Part-Dieu"
+    got = sorted([("Saint-Lazare", 3000), ("Gare Saint-Lazare", 2900), ("Lazare Carnot", 800)], key=lambda x: S.search_rank("st lazare", x[0], x[1]))
+    assert got[0][0] in ("Saint-Lazare", "Gare Saint-Lazare")
+
+
+def test_legacy_modes_for_old_firmware():
+    out = S.legacy_modes({"transit": [{"line": {"code": "J", "mode": "train"}}, {"line": {"code": "A", "mode": "rer"}}], "x": "train"})
+    assert out["transit"][0]["line"]["mode"] == "rer" and out["transit"][1]["line"]["mode"] == "rer" and out["x"] == "train"

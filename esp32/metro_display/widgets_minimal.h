@@ -107,13 +107,14 @@ String joinTimes(JsonArray a, const char* sep) {
   return s;
 }
 
-// Pastille de ligne : ronde (métro), carré arrondi (RER), rectangle arrondi plus large (bus).
+// Pastille de ligne : ronde (métro), carré arrondi (RER), rectangle arrondi plus large (bus), coussin (train, 7.0).
 // Renvoie sa largeur, pour placer le texte à côté.
 int badgeWidth(int r, const char* code, const char* mode) {
   u8g2.setFont(r > 20 ? F_B18 : F_B14);
   int bw = 2 * r;
   String m = mode ? mode : "metro";
   if (m == "bus" || m == "tram") bw = u8g2.getUTF8Width(code) + (r > 20 ? 24 : 18) > bw ? u8g2.getUTF8Width(code) + (r > 20 ? 24 : 18) : bw + r / 2;
+  if (m == "train" && u8g2.getUTF8Width(code) + 16 > bw) bw = u8g2.getUTF8Width(code) + 16;  // « TER »
   return bw;
 }
 
@@ -129,7 +130,7 @@ int badge(int x, int cy, int r, const char* code, const char* mode = "metro") {
     return bw;
   }
   if (m == "metro") display.fillCircle(x + r, cy, r, INK);
-  else display.fillRoundRect(x, cy - r, bw, 2 * r, m == "rer" ? 7 : 4, INK);  // RER : carré arrondi ; bus : rectangle
+  else display.fillRoundRect(x, cy - r, bw, 2 * r, m == "rer" ? 7 : (m == "train" ? r * 2 / 3 : 4), INK);  // RER : carré arrondi ; train : coussin ; bus : rectangle
   u8g2.setForegroundColor(PAPER);
   u8g2.setBackgroundColor(INK);
   u8g2.drawUTF8(x + bw / 2 - tw / 2, cy + (r > 20 ? 9 : 7), code);
@@ -141,7 +142,7 @@ int badge(int x, int cy, int r, const char* code, const char* mode = "metro") {
 // Mot affiché dans « Prochain … » selon le mode de la ligne
 const char* modeWord(const char* mode) {
   String m = mode ? mode : "metro";
-  return m == "rer" ? "RER" : (m == "bus" ? "bus" : (m == "tram" ? "tram" : "métro"));
+  return m == "rer" ? "RER" : (m == "train" ? "train" : (m == "bus" ? "bus" : (m == "tram" ? "tram" : "métro")));
 }
 
 // Flèche « → » de 22 px (en-tête de station), y = ligne de base du texte
@@ -1554,7 +1555,7 @@ void drawLondon(JsonDocument& d) {
     // « M1 », « RER A », « Bus 69 », « T3a » puis la destination, les minutes à droite
     String mode = String((const char*)(e["line"]["mode"] | "metro"));
     String code = String((const char*)(e["line"]["code"] | ""));
-    String tag = mode == "rer" ? "RER " + code : (mode == "bus" ? "Bus " + code : (mode == "tram" ? code : "M" + code));
+    String tag = mode == "rer" ? "RER " + code : (mode == "train" ? "Train " + code : (mode == "bus" ? "Bus " + code : (mode == "tram" ? code : "M" + code)));
     tag += "  ";
     text(PX, y, tag.c_str(), f);
     int nx = PX + textWidth(tag.c_str(), f);

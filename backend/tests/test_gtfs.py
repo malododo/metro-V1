@@ -262,3 +262,9 @@ def test_search_by_words_and_rail_mode():
     from gtfs import StopIndex, build_index
     ix = StopIndex(build_index(g))
     assert [s["id"] for s in ix.search("gare part dieu")] == ["G1"]
+
+
+def test_search_abbreviations():
+    from gtfs import query_words
+    assert query_words("St Charles") == ["saint", "charles"]
+    assert query_words("pte  maillot") == ["porte", "maillot"]
