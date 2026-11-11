@@ -25,7 +25,7 @@ jobs:
           if [ -z "${{ vars.BACKEND_URL }}" ]; then
             echo "::error::Ajoute la variable BACKEND_URL (Settings → Secrets and variables → Actions → Variables)"; exit 1
           fi
-      - name: Numéro de version (celui des Nouveautés : la dernière version de l'appli)
+      - name: Numéro de version (celui des Nouveautés, la dernière version de l'appli)
         working-directory: frontend
         run: |
           node -e '
