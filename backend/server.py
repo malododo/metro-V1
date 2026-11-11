@@ -492,6 +492,7 @@ class GoogleLink(BaseModel):
     email: str = ""
     lists: List[dict] = Field(default_factory=list)  # [{id, title}]
     at: float = 0
+    gmail: bool = False  # 7.0 : Gmail relié aussi (lecture seule) — les mails viennent de Google, sans le téléphone
 
 
 class MailItem(BaseModel):
@@ -4122,7 +4123,11 @@ async def build_view(dev: Device, profile_key: str, layout: Optional[str] = None
     view["_dev_agenda"] = [e.model_dump() for e in dev.agenda]
     view["_dev_birthdays"] = [b.model_dump() for b in dev.birthdays]
     view["_dev_mail"] = [m.model_dump() for m in dev.mail]
-    view["_mail_on"] = dev.mail_on
+    if dev.google and dev.google.gmail and dev.google.refresh_token and any(w.type == "mail" for w in widgets):
+        got = await gmail_unread(dev.device_id, dev.google.refresh_token)
+        if got is not None:  # Gmail répond : ses non-lus, plus ceux des autres applis de mail du téléphone
+            view["_dev_mail"] = got + [m for m in view["_dev_mail"] if (m.get("app") or "").lower() not in ("gmail",)]
+    view["_mail_on"] = dev.mail_on or bool(dev.google and dev.google.gmail)
     view["_dev_messages"] = [m.model_dump() for m in dev.messages]
     view["_dev_google"] = dev.google.refresh_token if dev.google else None
     view["_dev_id"] = dev.device_id
@@ -4429,6 +4434,9 @@ async def mail_clear(device_id: str, request: Request = None, x_pin: Optional[st
 # adresse de retour autorisée : <PUBLIC_URL>/api/google/callback. L'appli ouvre la page de Google ; au retour, le serveur
 # garde le jeton (jamais envoyé à l'appli) et lit la liste choisie pour la case « À faire » (lecture seule).
 GOOGLE_SCOPE = "https://www.googleapis.com/auth/tasks.readonly openid email"
+GMAIL_SCOPE = "https://www.googleapis.com/auth/gmail.readonly"
+GMAIL_API = "https://gmail.googleapis.com/gmail/v1/users/me"
+_gmail_cache: dict = {}  # appareil -> (heure, mails)
 GOOGLE_AUTH = "https://accounts.google.com/o/oauth2/v2/auth"
 GOOGLE_TOKEN = "https://oauth2.googleapis.com/token"
 GOOGLE_TASKS = "https://tasks.googleapis.com/tasks/v1"
@@ -4500,8 +4508,39 @@ async def google_tasks(refresh: Optional[str], device_id: Optional[str], list_id
     return items
 
 
+async def gmail_unread(device_id: str, refresh: str) -> Optional[List[dict]]:
+    """Les mails non lus de la boîte principale (Gmail, lecture seule) : expéditeur, objet, heure. Deux minutes de cache."""
+    hit = _gmail_cache.get(device_id)
+    if hit and time.time() - hit[0] < 120:
+        return hit[1]
+    tok = await google_access_token(device_id, refresh)
+    if not tok:
+        return hit[1] if hit else None
+    H = {"Authorization": f"Bearer {tok}"}
+    try:
+        async with httpx.AsyncClient(timeout=10) as c:
+            r = await c.get(f"{GMAIL_API}/messages", params={"q": "is:unread in:inbox category:primary", "maxResults": "8"}, headers=H)
+            if r.status_code != 200:
+                return hit[1] if hit else None
+            ids = [m["id"] for m in r.json().get("messages", [])]
+            metas = await asyncio.gather(*[c.get(f"{GMAIL_API}/messages/{i}", params=[("format", "metadata"), ("metadataHeaders", "From"), ("metadataHeaders", "Subject")], headers=H) for i in ids])
+    except Exception:
+        return hit[1] if hit else None
+    out = []
+    for m in metas:
+        if m.status_code != 200:
+            continue
+        j = m.json()
+        hd = {h["name"].lower(): h["value"] for h in (j.get("payload") or {}).get("headers", [])}
+        sender = re.sub(r"\s*<[^>]*>\s*$", "", hd.get("from", "")).strip().strip('"') or hd.get("from", "")
+        out.append({"key": j.get("id", ""), "sender": screen_text(sender)[:60], "subject": screen_text(hd.get("subject", ""))[:120], "app": "Gmail",
+                    "at": int(j.get("internalDate", "0")) / 1000})
+    _gmail_cache[device_id] = (time.time(), out)
+    return out
+
+
 @api_router.post("/devices/{device_id}/google/link")
-async def google_link(device_id: str, request: Request = None, x_pin: Optional[str] = Header(default=None)):
+async def google_link(device_id: str, what: str = "tasks", request: Request = None, x_pin: Optional[str] = Header(default=None)):
     """Ouvre le lien avec Google Tasks : l'adresse de la page de Google, à ouvrir dans le navigateur du téléphone."""
     dev = await load_device(device_id, request)
     check_pin(dev, x_pin)
@@ -4511,15 +4550,16 @@ async def google_link(device_id: str, request: Request = None, x_pin: Optional[s
     now = time.time()
     for k in [k for k, v in _google_states.items() if v[1] < now]:
         _google_states.pop(k, None)
-    _google_states[state] = (dev.device_id, now + 900)
+    _google_states[state] = (dev.device_id, now + 900, "gmail" if what == "gmail" else "tasks")
     from urllib.parse import urlencode
     q = urlencode({"client_id": os.environ["GOOGLE_CLIENT_ID"], "redirect_uri": f"{public_url(request)}/api/google/callback", "response_type": "code",
-                   "scope": GOOGLE_SCOPE, "access_type": "offline", "prompt": "consent", "include_granted_scopes": "true", "state": state})
+                   "scope": GOOGLE_SCOPE + (" " + GMAIL_SCOPE if what == "gmail" or (dev.google and dev.google.gmail) else ""),
+                   "access_type": "offline", "prompt": "consent", "include_granted_scopes": "true", "state": state})
     return {"url": f"{GOOGLE_AUTH}?{q}"}
 
 
-def google_page(title: str, text: str, ok: bool) -> Response:
-    back = "frontend://reglages/taches" + ("?linked=1" if ok else "")
+def google_page(title: str, text: str, ok: bool, what: str = "tasks") -> Response:
+    back = ("frontend://reglages/mails" if what == "gmail" else "frontend://reglages/taches") + ("?linked=1" if ok else "")
     html = f"""<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Quai d'heure</title><style>body{{font-family:-apple-system,system-ui,sans-serif;background:#F2F2F7;margin:0;display:flex;min-height:100vh;align-items:center;justify-content:center}}
 .c{{background:#fff;border-radius:22px;padding:32px 24px;max-width:340px;text-align:center;margin:16px}}h1{{font-size:24px;margin:12px 0 8px}}p{{color:#6b6b70;line-height:1.45}}
@@ -4536,6 +4576,7 @@ async def google_callback(request: Request, code: str = "", state: str = "", err
     if error or not code or not entry or entry[1] < time.time():
         return google_page("Pas relié", "Google n'a pas donné son accord, ou le lien a expiré. Recommencez depuis l'appli.", False)
     device_id = entry[0]
+    what = entry[2] if len(entry) > 2 else "tasks"
     try:
         async with httpx.AsyncClient(timeout=12) as c:
             r = await c.post(GOOGLE_TOKEN, data={"code": code, "client_id": os.environ.get("GOOGLE_CLIENT_ID", ""), "client_secret": os.environ.get("GOOGLE_CLIENT_SECRET", ""),
@@ -4557,8 +4598,16 @@ async def google_callback(request: Request, code: str = "", state: str = "", err
     ls = [{"id": x["id"], "title": x.get("title", "")} for x in (lists or {}).get("items", [])]
     dev = await load_device(device_id)
     before = dev.model_dump()
-    dev.google = GoogleLink(refresh_token=refresh, email=email[:120], lists=ls[:50], at=time.time())
+    gmail = GMAIL_SCOPE in (j.get("scope") or "")
+    dev.google = GoogleLink(refresh_token=refresh, email=email[:120], lists=ls[:50], at=time.time(), gmail=gmail)
+    if gmail:
+        dev.mail_on = True
     await save_diff(dev, before)
+    _gmail_cache.pop(device_id, None)
+    if what == "gmail":
+        if not gmail:
+            return google_page("Gmail pas relié", "Cochez « Lire vos e-mails » sur la page de Google pour que l'écran les voie.", False, what)
+        return google_page("Gmail est relié", "Vos mails non lus s'affichent sur l'écran, dans la case Mails.", True, what)
     return google_page("Google Tasks est relié", "Choisissez la liste à afficher dans la case « À faire ».", True)
 
 
@@ -4575,7 +4624,7 @@ async def google_status(device_id: str, request: Request = None, x_pin: Optional
         if ls != dev.google.lists:
             await db.devices.update_one({"_id": ObjectId(dev.id)}, {"$set": {"google.lists": ls}})
             dev.google.lists = ls
-    return {"linked": True, "ready": google_ready(), "email": dev.google.email, "lists": dev.google.lists, "reachable": lists is not None}
+    return {"linked": True, "ready": google_ready(), "email": dev.google.email, "lists": dev.google.lists, "reachable": lists is not None, "gmail": dev.google.gmail}
 
 
 @api_router.get("/devices/{device_id}/google/tasks")
@@ -4584,6 +4633,28 @@ async def google_tasks_list(device_id: str, list: str = "@default", request: Req
     check_pin(dev, x_pin)
     got = await google_tasks(dev.google.refresh_token if dev.google else None, dev.device_id, list)
     return {"tasks": got or [], "ok": got is not None}
+
+
+@api_router.get("/devices/{device_id}/google/gmail")
+async def gmail_list(device_id: str, request: Request = None, x_pin: Optional[str] = Header(default=None)):
+    """Les mails non lus de Gmail, pour la page Mails de l'appli."""
+    dev = await load_device(device_id, request)
+    check_pin(dev, x_pin)
+    if not dev.google or not dev.google.gmail:
+        return {"mails": [], "ok": False}
+    got = await gmail_unread(dev.device_id, dev.google.refresh_token)
+    return {"mails": got or [], "ok": got is not None}
+
+
+@api_router.delete("/devices/{device_id}/google/gmail")
+async def gmail_unlink(device_id: str, request: Request = None, x_pin: Optional[str] = Header(default=None)):
+    """Ne plus lire Gmail (Google Tasks reste relié)."""
+    dev = await load_device(device_id, request)
+    check_pin(dev, x_pin)
+    _gmail_cache.pop(dev.device_id, None)
+    if dev.google:
+        await db.devices.update_one({"_id": ObjectId(dev.id)}, {"$set": {"google.gmail": False}})
+    return {"ok": True}
 
 
 @api_router.delete("/devices/{device_id}/google")

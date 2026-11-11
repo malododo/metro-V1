@@ -61,6 +61,18 @@ class AppIconModule : Module() {
 
     Function("openMusicAccess") {
       val ctx = appContext.reactContext ?: return@Function false
+      // 7.0 : Android 11 et plus ouvre directement l'interrupteur de Quai d'heure (un seul toucher), sinon la liste
+      val comp = android.content.ComponentName(ctx.packageName, "expo.modules.appicon.MusicListenerService")
+      if (android.os.Build.VERSION.SDK_INT >= 30) {
+        try {
+          val d = android.content.Intent("android.settings.NOTIFICATION_LISTENER_DETAIL_SETTINGS")
+          d.putExtra("android.provider.extra.NOTIFICATION_LISTENER_COMPONENT_NAME", comp.flattenToString())
+          d.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+          ctx.startActivity(d)
+          return@Function true
+        } catch (e: Exception) {
+        }
+      }
       try {
         val i = android.content.Intent("android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS")
         i.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)

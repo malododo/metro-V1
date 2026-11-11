@@ -38,7 +38,7 @@ export default function Messages() {
           icon="message-circle"
           tint={TINT.green}
           title="Vos messages, sur l’écran"
-          text="Reliez les messageries de ce téléphone : en passant devant l’écran, vous voyez qui vous a écrit."
+          text={access ? "Un toucher : en passant devant l’écran, vous voyez qui vous a écrit." : "En passant devant l’écran, vous voyez qui vous a écrit. Un seul interrupteur à activer, une seule fois."}
           points={[
             { icon: "users", title: "Qui, et le dernier message", text: "Une ligne par conversation, groupes compris" },
             { icon: "check-check", title: "Lu ici, parti là-bas", text: "Ouvert sur le téléphone, il quitte l’écran" },
@@ -46,7 +46,11 @@ export default function Messages() {
           ]}
           cta="Relier mes messages"
           onPress={() => set({ messages_on: true })}
-          foot={native ? "WhatsApp, Messages, Samsung Messages, Telegram, Signal, Messenger, Instagram, Discord, Viber…" : "Disponible dans l’appli Android (pas dans l’aperçu web)."}
+          foot={
+            native
+              ? "WhatsApp, Messages, Telegram, Signal, Messenger, Instagram… WhatsApp ne laisse aucune appli se connecter à un compte : c’est le téléphone qui transmet ce qu’il reçoit."
+              : "Disponible dans l’appli Android (pas dans l’aperçu web)."
+          }
           testID="messages-link"
         />
       </SubPage>
@@ -57,7 +61,7 @@ export default function Messages() {
       <LinkSteps
         steps={[
           { label: "Messages reliés", sub: "WhatsApp, SMS, Telegram, Signal…", done: true },
-          { label: "Accès aux notifications", sub: access ? "Autorisé" : native ? "Activez Quai d’heure dans la liste, puis revenez" : "Dans l’appli Android", done: access || !native, action: "Ouvrir", onPress: () => openMusicAccess() },
+          { label: "Accès aux notifications", sub: access ? "Autorisé" : native ? "Un interrupteur à activer, puis revenez" : "Dans l’appli Android", done: access || !native, action: "Ouvrir", onPress: () => openMusicAccess() },
           { label: "Sur l’écran Maison", sub: home.present ? "La case Messages y est" : "Posez la case Messages", done: home.present, action: "Poser", onPress: () => (home.add() ? undefined : router.push("/screen-editor?screen=home")) },
         ]}
       />

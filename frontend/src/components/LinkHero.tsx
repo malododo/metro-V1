@@ -11,7 +11,7 @@ import { PrimaryButton } from "@/src/components/ui";
 import { t } from "@/src/i18n";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
 
-export function LinkHero({ icon, tint, title, text, points, cta, onPress, busy, foot, testID }: {
+export function LinkHero({ icon, tint, title, text, points, cta, onPress, busy, foot, testID, alt }: {
   icon: string;
   tint: string;
   title: string;
@@ -22,6 +22,7 @@ export function LinkHero({ icon, tint, title, text, points, cta, onPress, busy, 
   busy?: boolean;
   foot?: string;
   testID?: string;
+  alt?: { label: string; onPress: () => void; testID?: string }; // une autre façon de relier, plus discrète
 }) {
   const s = useStyles();
   const g = useGrouped();
@@ -45,6 +46,11 @@ export function LinkHero({ icon, tint, title, text, points, cta, onPress, busy, 
         ))}
       </View>
       <PrimaryButton testID={testID} label={t(cta)} loading={busy} onPress={onPress} />
+      {alt ? (
+        <Text onPress={alt.onPress} testID={alt.testID} style={[s.heroAlt, { color: colors.brandPrimary }]} suppressHighlighting>
+          {t(alt.label)}
+        </Text>
+      ) : null}
       {foot ? <Text style={s.heroNote}>{t(foot)}</Text> : null}
     </View>
   );
@@ -86,6 +92,7 @@ const useStyles = makeStyles((c) => ({
   heroIcon: { alignSelf: "center", width: 64, height: 64, borderRadius: 16, alignItems: "center", justifyContent: "center", marginTop: 4 },
   heroTitle: { fontFamily: fonts.bold, fontSize: 24, letterSpacing: -0.5, color: c.onSurface, textAlign: "center" },
   heroText: { fontFamily: fonts.regular, fontSize: 15, lineHeight: 21, color: c.muted, textAlign: "center" },
+  heroAlt: { fontFamily: fonts.semibold, fontSize: 15.5, textAlign: "center", paddingVertical: 12 },
   heroNote: { fontFamily: fonts.regular, fontSize: 12, lineHeight: 17, color: c.muted, textAlign: "center" },
   features: { gap: 14, paddingVertical: 6 },
   feature: { flexDirection: "row", gap: 14, alignItems: "flex-start" },
