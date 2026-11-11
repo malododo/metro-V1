@@ -1,0 +1,82 @@
+name: IPA iPhone
+
+# Bouton « Run workflow » : fabrique l'appli iPhone (fichier .ipa, non signé) et la publie dans « Releases ».
+# Sans compte développeur Apple, l'iPhone n'installe pas un .ipa tel quel : on le pose avec Sideloadly ou AltStore
+# (gratuits, sur ordinateur), qui le signent avec un identifiant Apple ordinaire. À refaire tous les 7 jours.
+# Utilise la variable BACKEND_URL, comme l'APK.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  ipa:
+    runs-on: macos-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Vérifier l'adresse du serveur
+        run: |
+          if [ -z "${{ vars.BACKEND_URL }}" ]; then
+            echo "::error::Ajoute la variable BACKEND_URL (Settings → Secrets and variables → Actions → Variables)"; exit 1
+          fi
+      - name: Numéro de version (le même que l'APK le plus récent)
+        working-directory: frontend
+        run: |
+          N=$(gh api "repos/${{ github.repository }}/releases?per_page=20" --jq '[.[] | select(.tag_name | startswith("apk-")) | .tag_name | ltrimstr("apk-") | tonumber] | max // 16')
+          export N
+          node -e '
+            const fs = require("fs"); const n = Number(process.env.N);
+            const app = JSON.parse(fs.readFileSync("app.json", "utf8"));
+            app.expo.version = `${n - 8}.0`;
+            app.expo.ios = { ...(app.expo.ios || {}), buildNumber: String(process.env.RUN) };
+            app.expo.extra = { ...(app.expo.extra || {}), buildDate: new Date().toISOString() };
+            fs.writeFileSync("app.json", JSON.stringify(app, null, 2) + "\n");
+            console.log("Version", app.expo.version);
+            fs.appendFileSync(process.env.GITHUB_ENV, "APP_VERSION=" + app.expo.version + "\n");
+          '
+        env:
+          RUN: ${{ github.run_number }}
+          GH_TOKEN: ${{ github.token }}
+      - name: Installer les dépendances
+        working-directory: frontend
+        run: |
+          echo "EXPO_PUBLIC_BACKEND_URL=${{ vars.BACKEND_URL }}" > .env
+          yarn install
+      - name: Préparer le projet iPhone
+        working-directory: frontend
+        env:
+          NODE_ENV: production
+        run: npx expo prebuild --platform ios
+      - name: Compiler (sans signature)
+        working-directory: frontend/ios
+        env:
+          NODE_ENV: production
+        run: |
+          set -o pipefail
+          WS=$(ls -d *.xcworkspace | head -1); SCHEME="${WS%.xcworkspace}"
+          xcodebuild -workspace "$WS" -scheme "$SCHEME" -configuration Release -sdk iphoneos \
+            -destination "generic/platform=iOS" -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build | tail -n 40
+      - name: Emballer le .ipa
+        run: |
+          APP=$(ls -d frontend/ios/build/Build/Products/Release-iphoneos/*.app | head -1)
+          mkdir -p Payload && cp -R "$APP" Payload/
+          zip -qry QuaiDHeure.ipa Payload
+          echo "Taille de l'IPA : $(du -h QuaiDHeure.ipa | cut -f1)"
+      - name: Publier dans « Releases »
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ipa-${{ github.run_number }}
+          name: Quai d'heure ${{ env.APP_VERSION }} pour iPhone
+          files: QuaiDHeure.ipa
+          body: |
+            Appli iPhone (fichier .ipa non signé).
+            Installer : sur un ordinateur, ouvrir Sideloadly (ou AltStore), brancher l'iPhone, glisser QuaiDHeure.ipa,
+            entrer un identifiant Apple ; puis sur l'iPhone : Réglages › Général › VPN et gestion de l'appareil › Faire confiance.
+            À refaire tous les 7 jours (limite d'Apple sans compte développeur).
