@@ -238,3 +238,27 @@ def test_routes_without_direction_ids():
     g = Gtfs(z)
     assert g.routes["M"]["code"] == "M1"
     assert [x["name"] for x in g.direction_groups("S1", "M")] == ["Sesto", "Rho"]  # deux choix, pas un sens et son « partiel »
+
+
+def test_search_by_words_and_rail_mode():
+    """7.0 : la recherche marche par mots (« gare a », « a gare »), et un train (route_type 2) n'est pas un RER."""
+    g = Gtfs(make_zip({
+        "routes.txt": "route_id,route_short_name,route_long_name,route_type\nJ,J,Paris - Ermont,2\nT1,T1,Tram,0\n",
+        "stops.txt": "stop_id,stop_name,stop_lat,stop_lon,location_type,parent_station\n"
+                     "G1,Gare Part-Dieu Villette,45.76,4.86,0,\nG2,Part-Dieu Centre Commercial,45.761,4.857,0,\nG3,Bellecour,45.757,4.832,0,\nG4,Saxe - Gambetta,45.754,4.848,0,\n",
+        "trips.txt": "route_id,service_id,trip_id,trip_headsign,direction_id\nJ,S,j1,Ermont,0\nT1,S,t1,Debourg,0\n",
+        "calendar.txt": "service_id,monday,tuesday,wednesday,thursday,friday,saturday,sunday,start_date,end_date\nS,1,1,1,1,1,1,1,20260101,20271231\n",
+        "stop_times.txt": "trip_id,arrival_time,departure_time,stop_id,stop_sequence\nj1,08:00:00,08:00:00,G1,1\nj1,08:10:00,08:10:00,G2,2\n"
+                          "t1,08:00:00,08:00:00,G1,1\nt1,08:03:00,08:03:00,G3,2\nt1,08:06:00,08:06:00,G4,3\n",
+    }))
+    assert g.routes["J"]["mode"] == "train"
+    assert [s["id"] for s in g.search("gare part dieu")] == ["G1"]
+    assert [s["id"] for s in g.search("part dieu")][:2] == ["G1", "G2"]  # deux lignes avant une
+    assert [s["id"] for s in g.search("dieu part")] == ["G1", "G2"]
+    assert [s["id"] for s in g.search("saxe gamb")] == ["G4"]
+    assert [s["id"] for s in g.search("bellecour")] == ["G3"]
+    assert g.search("gare zzz") == []
+    # l'index léger répond pareil
+    from gtfs import StopIndex, build_index
+    ix = StopIndex(build_index(g))
+    assert [s["id"] for s in ix.search("gare part dieu")] == ["G1"]

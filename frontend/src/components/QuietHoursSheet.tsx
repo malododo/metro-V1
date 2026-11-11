@@ -1,6 +1,7 @@
 import Lucide from "@react-native-vector-icons/lucide";
 import { useState, useEffect } from "react";
-import { Modal, Pressable, View } from "react-native";
+import { Animated, Modal, Pressable, View } from "react-native";
+import { useSheetDrag } from "@/src/components/Sheet";
 import { Text } from "@/src/components/TText";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -32,6 +33,7 @@ export function QuietHoursSheet({
 }) {
   const s = useStyles();
   const insets = useSafeAreaInsets();
+  const drag = useSheetDrag(onClose, visible);
   const [a, setA] = useState(start);
   const [b, setB] = useState(end);
   useEffect(() => {
@@ -44,6 +46,7 @@ export function QuietHoursSheet({
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <Pressable style={s.backdrop} onPress={onClose} testID="quiet-hours-backdrop">
+        <Animated.View style={drag.style} {...drag.panHandlers}>
         <Pressable style={[s.sheet, { paddingBottom: insets.bottom + 24 }]} testID="quiet-hours-sheet">
           <View style={s.grabber} />
           <Text style={s.title}>{title}</Text>
@@ -55,6 +58,7 @@ export function QuietHoursSheet({
           </View>
           <PrimaryButton testID="quiet-hours-save-button" label="Enregistrer" onPress={() => onSave(a, b)} />
         </Pressable>
+        </Animated.View>
       </Pressable>
     </Modal>
   );

@@ -160,6 +160,7 @@ export function useMetro() {
     profileKey,
     dash,
     v,
+    fetching: dash.isFetching && (!dash.data || Date.now() - dash.dataUpdatedAt > 60000), // au démarrage (données d'hier à l'écran), pas le tic des 30 s
     mode: (device?.display_mode ?? "transport") as DisplayMode,
     clockStyle: (device?.clock_style ?? "digital") as ClockStyle,
     count: profile?.transport_count ?? v?.transport_count ?? 1,

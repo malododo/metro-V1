@@ -12,10 +12,12 @@ const BASE = `${BACKEND}/api`;
 
 export type ProfileKey = "home" | "work";
 export type Pace = "relaxed" | "normal" | "fast";
-export type TransitMode = "metro" | "rer" | "bus" | "tram";
-export const TRANSIT_MODES: TransitMode[] = ["metro", "rer", "tram", "bus"];
-export const MODE_LABEL: Record<TransitMode, string> = { metro: "Métro", rer: "RER", bus: "Bus", tram: "Tram" };
-export const MODE_WORD: Record<TransitMode, string> = { metro: "métro", rer: "RER", bus: "bus", tram: "tram" };
+// 7.0 : « train » (Transilien, TER) n'est plus rangé avec le RER
+export type TransitMode = "metro" | "rer" | "train" | "bus" | "tram";
+export const TRANSIT_MODES: TransitMode[] = ["metro", "rer", "train", "tram", "bus"];
+export const MODE_LABEL: Record<TransitMode, string> = { metro: "Métro", rer: "RER", train: "Train", bus: "Bus", tram: "Tram" };
+export const MODE_WORD: Record<TransitMode, string> = { metro: "métro", rer: "RER", train: "train", bus: "bus", tram: "tram" };
+export const MODE_ICON: Record<TransitMode, string> = { metro: "train-front-tunnel", rer: "train-front", train: "train-track", tram: "tram-front", bus: "bus" };
 export type Line = { id: string; code: string; color: string; text_color: string; mode?: TransitMode };
 export type Address = { label: string; city: string; lat: number; lon: number };
 export type Station = {

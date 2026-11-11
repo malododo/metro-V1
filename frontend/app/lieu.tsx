@@ -6,7 +6,7 @@ import React, { useState } from "react";
 import { Pressable, View } from "react-native";
 import { Text, TextInput } from "@/src/components/TText";
 
-import { PLACE_ICONS, removePlace, savePlace } from "@/src/api";
+import { PLACE_ICONS, removePlace, savePlace, TransitMode } from "@/src/api";
 import { iosAlert } from "@/src/components/Dialog";
 import { Group, Row, SubPage, useGrouped } from "@/src/components/IosList";
 import { LineSheet, ScreenLine, screenLines } from "@/src/components/LineSheet";
@@ -36,7 +36,7 @@ export default function PlacePage() {
     const n = name.trim();
     if (n && n !== place.name) savePlace({ ...place, name: n }).catch(() => undefined);
   };
-  const addNear = (mode: "metro" | "rer" | "bus" | "tram" = "metro") => {
+  const addNear = (mode: TransitMode = "metro") => {
     startLineDraft(place, mode);
     router.push("/setup/station");
   };
@@ -106,7 +106,7 @@ export default function PlacePage() {
 
       <Text style={s.head}>{t("Ajouter une ligne près d’ici")}</Text>
       <View style={s.modes}>
-        {([["metro", "Métro", "train-front-tunnel"], ["rer", "RER · train", "train-front"], ["tram", "Tram", "tram-front"], ["bus", "Bus", "bus"]] as const).map(([mo, label, icon]) => (
+        {([["metro", "Métro", "train-front-tunnel"], ["rer", "RER", "train-front"], ["train", "Train", "train-track"], ["tram", "Tram", "tram-front"], ["bus", "Bus", "bus"]] as const).map(([mo, label, icon]) => (
           <PressableScale key={mo} testID={`place-add-${mo}`} onPress={() => addNear(mo)} scaleTo={0.95} style={[s.mode, { backgroundColor: g.card }]}>
             <View style={[s.modeIcon, { backgroundColor: colors.brandHalo }]}>
               <Lucide name={icon as any} size={20} color={colors.brandPrimary} />

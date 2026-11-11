@@ -17,6 +17,7 @@ MODES = ("metro", "rer", "bus")
 MODE_META = {
     "metro": {"label": "Métro", "filter": "physical_mode.id=physical_mode:Metro", "radius": 2500, "headway": (3, 3)},
     "rer": {"label": "RER", "filter": "physical_mode.id=physical_mode:RapidTransit", "radius": 3500, "headway": (6, 6)},
+    "train": {"label": "Train", "filter": "physical_mode.id=physical_mode:LocalTrain", "radius": 3500, "headway": (12, 15)},
     "bus": {"label": "Bus", "filter": "physical_mode.id=physical_mode:Bus", "radius": 1000, "headway": (5, 8)},
     "tram": {"label": "Tram", "filter": "physical_mode.id=physical_mode:Tramway", "radius": 1500, "headway": (5, 7)},
 }
@@ -363,7 +364,7 @@ def velib_view(info: dict, status: Optional[dict]) -> dict:
 
 
 def line_label(code: str, mode: str) -> str:
-    return {"rer": f"RER {code}", "bus": f"Bus {code}"}.get(mode, f"M{code}")
+    return {"rer": f"RER {code}", "train": f"Train {code}", "bus": f"Bus {code}", "tram": code}.get(mode, f"M{code}")
 
 
 # ------------------------------------------------------------------ quota PRIM

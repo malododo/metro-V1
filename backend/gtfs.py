@@ -28,8 +28,8 @@ from zoneinfo import ZoneInfo
 PARIS = ZoneInfo("Europe/Paris")
 
 # route_type GTFS → mode de l'appli
-ROUTE_MODES = {"0": "tram", "1": "metro", "2": "rer", "3": "bus", "5": "tram", "6": "metro", "7": "metro", "11": "bus", "12": "metro",
-               "100": "rer", "106": "rer", "109": "rer", "400": "metro", "401": "metro", "700": "bus", "702": "bus", "704": "bus",
+ROUTE_MODES = {"0": "tram", "1": "metro", "2": "train", "3": "bus", "5": "tram", "6": "metro", "7": "metro", "11": "bus", "12": "metro",
+               "100": "train", "106": "train", "109": "rer", "400": "metro", "401": "metro", "700": "bus", "702": "bus", "704": "bus",
                "715": "bus", "900": "tram"}
 
 
@@ -372,15 +372,30 @@ class Gtfs:
         return out
 
     def search(self, q: str, limit: int = 8) -> list[dict]:
+        """Par mots : « gare part dieu » trouve « Gare Part-Dieu Villette », « bellecour » trouve « Bellecour ». Chaque mot
+        de la recherche doit commencer un mot du nom (ou s'y trouver) ; d'abord les noms qui commencent par la recherche,
+        puis ceux dont le premier mot correspond, les grandes stations (plus de lignes) avant les petites."""
         n = norm(q)
-        if len(n) < 2:
+        words = [w for w in (norm(x) for x in re.split(r"[^0-9A-Za-zÀ-ÿ]+", q or "")) if w]
+        if len(n) < 2 or not words:
             return []
+        wordsof = getattr(self, "_words_cache", None)
+        if wordsof is None:
+            wordsof = {k: [norm(x) for x in re.split(r"[^0-9A-Za-zÀ-ÿ]+", v["name"]) if norm(x)] for k, v in self.stations.items()}
+            self._words_cache = wordsof
         hits = []
         for k, nm in self._norm.items():
+            toks = wordsof.get(k) or []
             if n in nm:
-                hits.append((0 if nm.startswith(n) else 1, len(nm), k))
+                # au début d'un mot (« Part-Dieu », « Gare Part-Dieu ») : même rang ; au milieu d'un mot : après
+                score = 0 if any("".join(toks[i:]).startswith(n) for i in range(len(toks))) else 1
+            else:
+                if not all(any(t.startswith(w) for t in toks) or (len(w) >= 4 and w in nm) for w in words):
+                    continue
+                score = 2 if toks and toks[0].startswith(words[0]) else 3
+            hits.append((score, -len(self.station_lines(k)), len(nm), k))
         out = []
-        for _, _, k in sorted(hits)[:limit]:
+        for _, _, _, k in sorted(hits)[:limit]:
             st = self.stations[k]
             out.append({"id": k, "name": st["name"], "lat": st["lat"], "lon": st["lon"], "lines": self.station_lines(k)})
         return out

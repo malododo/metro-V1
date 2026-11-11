@@ -188,7 +188,7 @@ function EinkPreviewInner({ view, fallback, unavailableStatus, editor, frameRef,
               {view.next_minutes} min
             </Text>
             <View style={{ gap: 3 }}>
-              <Text style={s.label}>Prochain {line?.mode === "rer" ? "RER" : line?.mode === "bus" ? "bus" : "métro"}</Text>
+              <Text style={s.label}>Prochain {line?.mode === "rer" ? "RER" : line?.mode === "train" ? "train" : line?.mode === "bus" ? "bus" : line?.mode === "tram" ? "tram" : "métro"}</Text>
               <Text style={s.depTime} testID="eink-next-time">
                 {view.next_time}
               </Text>

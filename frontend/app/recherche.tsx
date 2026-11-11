@@ -39,7 +39,7 @@ const GHOSTS: Record<string, string> = {
 };
 const norm = (s: string) => s.normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]/g, "");
 const km = (m: number | null) => (m == null ? "" : m < 950 ? `${Math.max(50, Math.round(m / 50) * 50)} m` : `${(m / 1000).toFixed(m < 10000 ? 1 : 0).replace(".", ",")} km`);
-const MODE_ICON: Record<TransitMode, string> = { metro: "train-front-tunnel", rer: "train-front", tram: "tram-front", bus: "bus" };
+const MODE_ICON: Record<TransitMode, string> = { metro: "train-front-tunnel", rer: "train-front", train: "train-track", tram: "tram-front", bus: "bus" };
 
 export default function Search() {
   const s = useStyles();
@@ -232,7 +232,7 @@ function StationSheet({ station, place, onClose }: { station: (SearchStation | {
       if (l) pick(l);
     }
   }, [st?.id]);
-  const byMode = (["metro", "rer", "tram", "bus"] as TransitMode[]).map((m) => [m, (st?.lines ?? []).filter((l) => (l.mode ?? "metro") === m)] as const).filter(([, ls]) => ls.length);
+  const byMode = (["metro", "rer", "train", "tram", "bus"] as TransitMode[]).map((m) => [m, (st?.lines ?? []).filter((l) => (l.mode ?? "metro") === m)] as const).filter(([, ls]) => ls.length);
   return (
     <Sheet visible={!!station} title={station?.name ?? ""} onClose={onClose} testID="station-sheet">
       {q.isLoading ? <ActivityIndicator color={colors.muted} style={{ marginVertical: 30 }} /> : null}

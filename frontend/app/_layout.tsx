@@ -1,12 +1,12 @@
 import { QueryClientProvider } from "@tanstack/react-query";
 import { useFonts } from "expo-font";
 import * as Notifications from "expo-notifications";
-import { router, Stack } from "expo-router";
+import { router, Stack, usePathname } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import React, { useEffect, useState } from "react";
-import { AppState, LogBox, Platform, StyleSheet } from "react-native";
-import { DialogHost } from "@/src/components/Dialog";
+import { AppState, BackHandler, LogBox, Platform, StyleSheet } from "react-native";
+import { DialogHost, iosAlert } from "@/src/components/Dialog";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 
@@ -19,7 +19,7 @@ import { queryClient } from "@/src/query-client";
 import { restoreAppFont } from "@/src/appFonts";
 import { loadIcon, watchIconChange } from "@/src/appIcons";
 import { loadSecrets } from "@/src/secrets";
-import { loadLang, useLang } from "@/src/i18n";
+import { loadLang, t, useLang } from "@/src/i18n";
 import { loadThemePreference, useTheme } from "@/src/theme";
 
 // Disable logbox errors etc so that users can see the app
@@ -27,9 +27,33 @@ import { loadThemePreference, useTheme } from "@/src/theme";
 LogBox.ignoreAllLogs(true);
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
+// 7.0 : le geste retour d'Android ne sort plus de l'appli par surprise. Dans une page sans historique (ouverte depuis
+// une notification, un widget ou après un redémarrage), retour ramène à l'accueil ; sur l'accueil, on demande.
+function useBackGuard() {
+  const path = usePathname();
+  useEffect(() => {
+    if (Platform.OS !== "android") return;
+    const sub = BackHandler.addEventListener("hardwareBackPress", () => {
+      const home = path === "/dashboard" || path === "/" || path === "/index" || path === "/welcome" || path === "/tutoriel";
+      if (!home) {
+        if (router.canGoBack()) return false; // la page précédente existe : retour normal
+        router.replace("/dashboard");
+        return true;
+      }
+      iosAlert(t("Quitter Quai d’heure ?"), t("L’écran continue tout seul, même sans l’appli."), [
+        { text: t("Rester"), style: "cancel" },
+        { text: t("Quitter"), style: "destructive", onPress: () => BackHandler.exitApp() },
+      ]);
+      return true;
+    });
+    return () => sub.remove();
+  }, [path]);
+}
+
 function ThemedStack() {
   const { scheme, colors } = useTheme();
   const lang = useLang(); // changer de langue redessine toute l'appli
+  useBackGuard();
   return (
     <React.Fragment key={lang}>
       <StatusBar style={scheme === "dark" ? "light" : "dark"} />

@@ -114,12 +114,15 @@ class BaseDocument(BaseModel):
         return cls.model_validate(doc) if doc else None
 
 
+Mode = Literal["metro", "rer", "train", "bus", "tram"]
+
+
 class Line(BaseModel):
     id: str
     code: str
     color: str = "#000000"
     text_color: str = "#FFFFFF"
-    mode: Literal["metro", "rer", "bus", "tram"] = "metro"
+    mode: Mode = "metro"
 
 
 class GareChoice(BaseModel):
@@ -974,7 +977,19 @@ MOCK_LINES.update({
     "91": ("#2E7D32", "#FFFFFF", ["Gare Montparnasse", "Bastille"]),
     "96": ("#2E7D32", "#FFFFFF", ["Gare Montparnasse", "Porte des Lilas"]),
 })
-MOCK_MODE = {**{c: "rer" for c in "ABCDE"}, **{c: "bus" for c in ("21", "38", "69", "72", "91", "96")}}
+MOCK_MODE = {**{c: "rer" for c in "ABCDE"}, **{c: "bus" for c in ("21", "38", "69", "72", "91", "96")}, "J": "train", "L": "train", "H": "train", "N": "train"}
+MOCK_LINES.update({
+    "J": ("#CDCD00", "#111111", ["Paris Saint-Lazare", "Ermont-Eaubonne"]),
+    "L": ("#7584BC", "#FFFFFF", ["Paris Saint-Lazare", "Versailles Rive Droite"]),
+    "H": ("#8D5E2A", "#FFFFFF", ["Paris Nord", "Pontoise"]),
+    "N": ("#00A092", "#FFFFFF", ["Paris Montparnasse", "Rambouillet"]),
+})
+MOCK_TRAIN_STATIONS = [
+    ("Paris Saint-Lazare", 48.8766, 2.3252, ["J", "L"]),
+    ("Paris Nord", 48.8809, 2.3553, ["H"]),
+    ("Paris Montparnasse", 48.8410, 2.3203, ["N"]),
+    ("Houilles-Carrières-sur-Seine", 48.9255, 2.1840, ["J", "L"]),
+]
 
 MOCK_LINES.update({
     "T1": ("#2E67B1", "#FFFFFF", ["Asnières-Quatre Routes", "Noisy-le-Sec"]),
@@ -1066,7 +1081,7 @@ def mock_line(code: str) -> Line:
 
 
 def mock_nearby(lat, lon, mode: str = "metro") -> List[Station]:
-    source = {"metro": MOCK_STATIONS, "rer": MOCK_RER_STATIONS, "bus": MOCK_BUS_STOPS, "tram": MOCK_TRAM_STOPS}[mode]
+    source = {"metro": MOCK_STATIONS, "rer": MOCK_RER_STATIONS, "train": MOCK_TRAIN_STATIONS, "bus": MOCK_BUS_STOPS, "tram": MOCK_TRAM_STOPS}[mode]
     prefix = "mock:" if mode == "metro" else f"mock:{mode}:"
     out = []
     for name, slat, slon, lines in source:
@@ -1080,7 +1095,7 @@ def mock_nearby(lat, lon, mode: str = "metro") -> List[Station]:
 def mock_all_stations() -> List[Station]:
     """Toutes les stations de démonstration (métro, RER, bus, tram), pour la recherche sans clé PRIM."""
     out: dict[str, Station] = {}
-    for mode, source in (("metro", MOCK_STATIONS), ("rer", MOCK_RER_STATIONS), ("bus", MOCK_BUS_STOPS), ("tram", MOCK_TRAM_STOPS)):
+    for mode, source in (("metro", MOCK_STATIONS), ("rer", MOCK_RER_STATIONS), ("train", MOCK_TRAIN_STATIONS), ("bus", MOCK_BUS_STOPS), ("tram", MOCK_TRAM_STOPS)):
         prefix = "mock:" if mode == "metro" else f"mock:{mode}:"
         for name, slat, slon, lines in source:
             sid = f"{prefix}{norm(name)}"
@@ -1197,10 +1212,9 @@ async def prim_station_lines(stop_area_id: str, mode: str = "metro", loose: bool
     data = await prim_get(f"/v2/navitia/stop_areas/{stop_area_id}/lines", params)
     lines = [Line(id=l["id"], code=l.get("code", "?"),
                   color=hex_color(l.get("color"), "#000000"),
-                  text_color=hex_color(l.get("text_color"), "#FFFFFF"), mode=mode)
+                  text_color=hex_color(l.get("text_color"), "#FFFFFF"), mode=repair_mode(l.get("code", ""), mode) or mode)
              for l in data.get("lines", [])]
-    if loose:
-        lines = [l for l in lines if l.code in RER_CODES]
+    lines = [l for l in lines if l.mode == mode]  # une ligne J rangée en RER par la source ne va pas dans l'onglet RER
     lines.sort(key=lambda l: (len(l.code), l.code))
     cache_set(key, lines, 86400)
     return lines
@@ -1229,6 +1243,13 @@ async def prim_nearby(lat, lon, mode: str = "metro") -> List[Station]:
     params = {"type[]": "stop_area", "filter": meta["filter"], "distance": meta["radius"],
               "count": 25 if mode in ("bus", "tram") else 10, "depth": 1}
     out = await _stations_from_places(await prim_get(f"/v2/navitia/coord/{lon};{lat}/places_nearby", params), lat, lon, mode)
+    if mode == "train":  # TER et grandes lignes : un autre mode physique
+        try:
+            more = await _stations_from_places(await prim_get(f"/v2/navitia/coord/{lon};{lat}/places_nearby", {**params, "filter": "physical_mode.id=physical_mode:Train"}), lat, lon, mode)
+            seen = {st.id for st in out}
+            out = sorted(out + [st for st in more if st.id not in seen], key=lambda st: st.distance_m)
+        except Exception as e:  # noqa: BLE001
+            logger.info("nearby Train: %s", e)
     if not out and mode == "rer":
         # Repli : l'id du mode physique RER n'est pas reconnu → on cherche tous les arrêts et on garde les lignes A à E
         loose = {k: v for k, v in params.items() if k != "filter"}
@@ -1323,13 +1344,14 @@ NAVITIA_BASE = "https://api.navitia.io/v1"
 CH_BASE = "https://transport.opendata.ch/v1"
 
 
+def networks_at(lat: float, lon: float) -> list[str]:
+    """Les réseaux qui couvrent un point, du plus proche au plus loin (« idf » si aucun)."""
+    found = sorted((haversine_m(lat, lon, *n["center"]) / 1000, k) for k, n in NETWORKS.items() if haversine_m(lat, lon, *n["center"]) / 1000 <= n["radius_km"])
+    return [k for _, k in found] or ["idf"]
+
+
 def network_at(lat: float, lon: float) -> str:
-    best, dist = "idf", 1e9
-    for k, n in NETWORKS.items():
-        d = haversine_m(lat, lon, *n["center"]) / 1000
-        if d <= n["radius_km"] and d < dist:
-            best, dist = k, d
-    return best
+    return networks_at(lat, lon)[0]
 
 
 # ---------------------------------------------------------------- index des stations (backend/data/stops, fait par GitHub)
@@ -1580,7 +1602,7 @@ async def ch_get(path: str, params: dict) -> dict:
 
 
 CH_MODES = {"M": "metro", "T": "tram", "TRAM": "tram", "B": "bus", "BUS": "bus", "NFB": "bus", "S": "rer", "R": "rer",
-            "RE": "rer", "IR": "rer", "IC": "rer", "ICE": "rer", "TGV": "rer", "EC": "rer", "PE": "rer"}
+            "RE": "rer", "IR": "train", "IC": "train", "ICE": "train", "TGV": "train", "EC": "train", "PE": "train"}
 
 
 def ch_time(t: str) -> datetime:
@@ -1594,7 +1616,7 @@ def ch_time(t: str) -> datetime:
 def ch_line(cat: str, num: str) -> Line:
     mode = CH_MODES.get((cat or "").upper(), "bus")
     code = f"M{num}" if mode == "metro" and num and not num.upper().startswith("M") else (num or cat or "?")
-    if mode == "rer" and cat and num and not num.startswith(cat):
+    if mode in ("rer", "train") and cat and num and not num.startswith(cat):
         code = f"{cat}{num}" if len(cat) + len(num) <= 5 else cat
     return Line(id=f"ch:{cat}:{num}", code=code[:6], mode=mode, color="#000000", text_color="#FFFFFF")
 
@@ -1609,7 +1631,7 @@ async def other_nearby(net: str, lat: float, lon: float, mode: str) -> dict:
     try:
         if meta.get("provider") == "gtfs":
             g = stop_index(net) or await gtfs_net(net, GTFS_WAIT)
-            for st in g.nearby(lat, lon, mode, radius=1500 if mode in ("tram", "metro", "rer") else 900):
+            for st in g.nearby(lat, lon, mode, radius=1500 if mode in ("tram", "metro", "rer", "train") else 1000, limit=8 if mode == "bus" else 6):
                 stations.append(Station(id=f"gtfs:{net}:{st['id']}", name=st["name"], lat=st["lat"], lon=st["lon"],
                                         distance_m=st["distance_m"], lines=[gtfs_line(net, r) for r in st["lines"]]))
         elif meta.get("provider") == "ch":
@@ -1633,7 +1655,7 @@ async def other_nearby(net: str, lat: float, lon: float, mode: str) -> dict:
                     break
         elif navitia_key():
             cov = meta["coverage"]
-            pm = {"metro": "Metro", "tram": "Tramway", "bus": "Bus", "rer": "Train"}[mode]
+            pm = {"metro": "Metro", "tram": "Tramway", "bus": "Bus", "rer": "RapidTransit", "train": "Train"}[mode]
             data = await navitia_get(cov, f"/coord/{lon};{lat}/places_nearby",
                                      {"type[]": "stop_area", "distance": 1500, "count": 25, "depth": 1,
                                       "filter": f"physical_mode.id=physical_mode:{pm}"})
@@ -2601,10 +2623,21 @@ async def device_mode(device_id: str, body: ModeIn):
 
 # ---------------------------------------------------------------- stations
 @api_router.get("/stations/nearby")
-async def stations_nearby(lat: float, lon: float, mode: Literal["metro", "rer", "bus", "tram"] = "metro"):
-    net = network_at(lat, lon)
-    if net != "idf":  # Nancy, Nice, Lausanne… : leur propre source d'horaires
-        return await other_nearby(net, lat, lon, mode)
+async def stations_nearby(lat: float, lon: float, mode: Mode = "metro"):
+    nets = networks_at(lat, lon)
+    if nets[0] != "idf":  # Nancy, Nice, Lausanne… : leur propre source d'horaires ; aux frontières (Monaco, Menton,
+        # Nice), les réseaux voisins qui desservent aussi l'endroit sont ajoutés
+        first = await other_nearby(nets[0], lat, lon, mode)
+        for other in [n for n in nets[1:3] if n != "idf"]:
+            try:
+                more = await other_nearby(other, lat, lon, mode)
+            except Exception:  # noqa: BLE001
+                continue
+            if more.get("demo") or more.get("loading"):
+                continue
+            seen = {st["id"] for st in first["stations"]}
+            first["stations"] = sorted(first["stations"] + [st for st in more["stations"] if st["id"] not in seen], key=lambda st: st["distance_m"])
+        return first
     demo = prim_key() is None
     stations: List[Station] = []
     key = f"nearby:{round(lat, 3)}:{round(lon, 3)}:{mode}"  # les arrêts ne bougent pas : un appel PRIM par jour suffit
@@ -2980,25 +3013,43 @@ def navitia_mode(pm: Any) -> Optional[str]:
     """Mode physique Navitia (« physical_mode:Metro », « RapidTransit », « Tramway »…) → mode de l'appli."""
     s = (pm.get("id") or pm.get("name") or "") if isinstance(pm, dict) else str(pm or "")
     s = s.lower()
-    if "metro" in s or "métro" in s or "funicular" in s:
-        return "metro"
-    if "rapidtransit" in s or "rer" in s or "train" in s or "localtrain" in s:
-        return "rer"
     if "tram" in s:
         return "tram"
-    if "bus" in s or "coach" in s:
+    if "busrapidtransit" in s or "tzen" in s or "noctilien" in s or "shuttle" in s or "navette" in s or "bus" in s or "coach" in s:
         return "bus"
+    if "metro" in s or "métro" in s or "funicular" in s or "cable" in s or "câble" in s:
+        return "metro"
+    if "rapidtransit" in s or s.endswith("rer") or "rer " in s or ":rer" in s:
+        return "rer"
+    if "train" in s or "transilien" in s or "ter" == s.split(":")[-1] or "longdistance" in s:
+        return "train"
     return None
+
+
+IDF_TRAINS = frozenset("HJKLNPRU")  # Transilien
+
+
+def repair_mode(code: str, mode: Optional[str]) -> Optional[str]:
+    """Île-de-France : le numéro d'une ligne ne ment pas. « T3b » est un tram, « A » à « E » un RER, « J » ou « L » un
+    train (Transilien), quoi qu'en dise le mode physique reçu (la ligne J arrivait en RER, des trams en bus)."""
+    c = (code or "").strip()
+    if re.fullmatch(r"T\d{1,2}[ab]?", c, re.I):
+        return "tram"
+    if c.upper() in RER_CODES:
+        return "rer"
+    if c.upper() in IDF_TRAINS or c.upper() in ("TER", "TGV"):
+        return "train"
+    return mode
 
 
 def navitia_line(l: dict) -> Optional[Line]:
     modes = [navitia_mode(m) for m in (l.get("physical_modes") or [])] + [navitia_mode(l.get("commercial_mode") or {})]
-    mode = next((m for m in modes if m), None)
+    code = l.get("code") or (l.get("name") or "?")[:5]
+    if code.upper().startswith("RER "):
+        code = code[4:]
+    mode = repair_mode(code, next((m for m in modes if m), None))
     if not mode or not l.get("id"):
         return None
-    code = l.get("code") or (l.get("name") or "?")[:5]
-    if mode == "rer" and code.upper().startswith("RER "):
-        code = code[4:]
     return Line(id=l["id"], code=code[:6], color=hex_color(l.get("color"), "#000000"), text_color=hex_color(l.get("text_color"), "#FFFFFF"), mode=mode)
 
 
@@ -3015,7 +3066,7 @@ async def prim_all_lines(stop_area_id: str) -> List[Line]:
         return c
     data = await prim_get(f"/v2/navitia/stop_areas/{stop_area_id}/lines", {"count": 60, "depth": 1})
     lines = [x for x in (navitia_line(l) for l in data.get("lines", [])) if x]
-    order = {"metro": 0, "rer": 1, "tram": 2, "bus": 3}
+    order = {"metro": 0, "rer": 1, "train": 2, "tram": 3, "bus": 4}
     lines.sort(key=lambda l: (order.get(l.mode, 9), len(l.code), l.code))
     cache_set(key, lines, 86400)
     return lines
@@ -3058,9 +3109,16 @@ async def _search_gtfs(net: str, q: str) -> tuple[list, list]:
         found = [{**st, "lines": g.station_lines(st["id"])} for st in hits]
     else:
         found = g.search(q, 6)
+    # deux « Perrache » à 200 m (la station du métro, un arrêt de bus) : le petit disparaît si ses lignes sont déjà au grand
+    kept: list = []
+    for st in found:
+        big = next((o for o in kept if norm(o["name"]) == norm(st["name"]) and haversine_m(o["lat"], o["lon"], st["lat"], st["lon"]) < 400), None)
+        if big and {r["id"] for r in st["lines"]} <= {r["id"] for r in big["lines"]}:
+            continue
+        kept.append(st)
     stations = [{"id": f"gtfs:{net}:{s['id']}", "name": s["name"], "city": city, "lat": s["lat"], "lon": s["lon"],
                  "network": net, "network_label": label, "modes": sorted({r["mode"] for r in s["lines"]}),
-                 "lines": [gtfs_line(net, r).model_dump() for r in s["lines"]]} for s in found]
+                 "lines": [gtfs_line(net, r).model_dump() for r in s["lines"]]} for s in kept]
     lines = []
     m = LINE_QUERY.match(q)
     if m:
@@ -3217,7 +3275,7 @@ def parse_navitia_journeys(data: dict) -> List[dict]:
             t, dur = sec.get("type"), int(sec.get("duration") or 0)
             if t == "public_transport":
                 di = sec.get("display_informations") or {}
-                mode = navitia_mode(di.get("physical_mode") or "") or navitia_mode(di.get("commercial_mode") or "") or "bus"
+                mode = repair_mode(di.get("code") or "", navitia_mode(di.get("physical_mode") or "") or navitia_mode(di.get("commercial_mode") or "")) or "bus"
                 code = di.get("code") or di.get("label") or "?"
                 sdt = sec.get("stop_date_times") or []
                 stops = []
@@ -3356,7 +3414,7 @@ async def _gtfs_journeys(from_id: str, to_id: str, when: datetime, arrive: bool,
     return {"journeys": out, "source": "gtfs", "direct_only": True}
 
 
-JOURNEY_AVOID = {"bus": ["physical_mode:Bus", "physical_mode:Coach"], "rer": ["physical_mode:RapidTransit", "physical_mode:LocalTrain", "physical_mode:Train"],
+JOURNEY_AVOID = {"bus": ["physical_mode:Bus", "physical_mode:Coach"], "rer": ["physical_mode:RapidTransit"], "train": ["physical_mode:LocalTrain", "physical_mode:Train"],
                  "tram": ["physical_mode:Tramway"], "metro": ["physical_mode:Metro"]}
 
 

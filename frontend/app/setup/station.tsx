@@ -52,7 +52,7 @@ export default function StationStep() {
     <SetupScaffold
       testID="station-screen"
       step={2}
-      title={mode === "bus" ? "Votre arrêt" : mode === "rer" ? "Votre gare" : "Votre station"}
+      title={mode === "bus" ? "Votre arrêt" : mode === "rer" || mode === "train" ? "Votre gare" : "Votre station"}
       description={
         place
           ? t("Les plus proches de « {lieu} ».").replace("{lieu}", place.name)
@@ -100,7 +100,7 @@ export default function StationStep() {
         {q.isSuccess && !q.data?.loading && !stations.length ? (
           <View style={s.empty} testID="station-empty">
             <Text style={s.emptyText}>
-              {mode === "bus" ? "Aucun arrêt de bus" : mode === "rer" ? "Aucune gare RER" : "Aucune station de métro"} à proximité de cette adresse.
+              {mode === "bus" ? "Aucun arrêt de bus" : mode === "rer" ? "Aucune gare RER" : mode === "train" ? "Aucune gare" : mode === "tram" ? "Aucun arrêt de tram" : "Aucune station de métro"} à proximité de cette adresse.
             </Text>
           </View>
         ) : null}

@@ -40,11 +40,12 @@ const PROFILES: { v: JourneyProfile; label: string; icon: string }[] = [
 ];
 const AVOIDS: { v: string; label: string; icon: string }[] = [
   { v: "bus", label: "Bus", icon: "bus" },
-  { v: "rer", label: "RER · train", icon: "train-front" },
+  { v: "rer", label: "RER", icon: "train-front" },
+  { v: "train", label: "Train", icon: "train-track" },
   { v: "tram", label: "Tram", icon: "tram-front" },
   { v: "metro", label: "Métro", icon: "train-front-tunnel" },
 ];
-const MODE_ICON_OF: Record<TransitMode, string> = { metro: "train-front-tunnel", rer: "train-front", tram: "tram-front", bus: "bus" };
+const MODE_ICON_OF: Record<TransitMode, string> = { metro: "train-front-tunnel", rer: "train-front", train: "train-track", tram: "tram-front", bus: "bus" };
 const pad = (n: number) => String(n).padStart(2, "0");
 const hhmm = (d: Date) => `${d.getHours()}:${pad(d.getMinutes())}`;
 const sameDay = (a: Date, b: Date) => a.toDateString() === b.toDateString();

@@ -106,7 +106,7 @@ function Badge(c: Ctx, x: number, cy: number, r: number, code: string, mode: Tra
       key={key()}
       style={{
         position: "absolute", left: x, top: cy - r, width: w, height: 2 * r, backgroundColor: c.ink,
-        borderRadius: mode === "metro" ? r : mode === "rer" ? 7 : 4, alignItems: "center", justifyContent: "center",
+        borderRadius: mode === "metro" ? r : mode === "rer" ? 7 : mode === "train" ? 10 : 4, alignItems: "center", justifyContent: "center",
       }}
     >
       <Text style={[fontStyle(r > 20 ? "B18" : "B14", c.paper), { lineHeight: undefined }]} numberOfLines={1}>
@@ -1150,7 +1150,7 @@ function London(c: Ctx, widgets: ResolvedWidget[], bands: Bands = {}) {
   es.slice(0, n).forEach((e, i) => {
     const y = top + i * lh;
     const m = mode(e);
-    const tag = m === "rer" ? `RER ${e.line?.code}` : m === "bus" ? `Bus ${e.line?.code}` : m === "tram" ? `${e.line?.code}` : `M${e.line?.code}`;
+    const tag = m === "rer" ? `RER ${e.line?.code}` : m === "train" ? `Train ${e.line?.code}` : m === "bus" ? `Bus ${e.line?.code}` : m === "tram" ? `${e.line?.code}` : `M${e.line?.code}`;
     const right = ok(e) ? (e.minutes === 0 ? "À quai" : minWithUnit(e)) : "--";
     out.push(T(c, PX, y, `${tag}  ${destOf(e)}`, "B24", { w: SCREEN_W - 2 * PX - 170, mono: true }));
     out.push(T(c, SCREEN_W - PX, y, right, "B24", { w: 160, align: "right", mono: true }));

@@ -1,6 +1,7 @@
 // Choix par icônes, comme le Centre de contrôle : une pastille de couleur et deux ou trois mots, rien de plus.
 import Lucide from "@react-native-vector-icons/lucide";
-import { Modal, Pressable, View } from "react-native";
+import { Animated, Modal, Pressable, View } from "react-native";
+import { useSheetDrag } from "@/src/components/Sheet";
 import { Text } from "@/src/components/TText";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -45,10 +46,12 @@ export function IconSheet<T extends string>({ visible, title, options, value, on
 }) {
   const s = useStyles();
   const insets = useSafeAreaInsets();
+  const drag = useSheetDrag(onClose, visible);
   const g = useGrouped();
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <Pressable style={s.backdrop} onPress={onClose} testID={`${testID}-backdrop`}>
+        <Animated.View style={drag.style} {...drag.panHandlers}>
         <Pressable style={[s.sheet, { backgroundColor: g.page, paddingBottom: insets.bottom + 20 }]} testID={testID}>
           <View style={s.grabber} />
           <Text style={s.title}>{title}</Text>
@@ -58,6 +61,7 @@ export function IconSheet<T extends string>({ visible, title, options, value, on
             ))}
           </View>
         </Pressable>
+        </Animated.View>
       </Pressable>
     </Modal>
   );

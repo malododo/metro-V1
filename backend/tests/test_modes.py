@@ -1,0 +1,51 @@
+"""7.0 : les modes de transport — tram, RER, train (Transilien, TER), métro, bus — quoi qu'en disent les sources."""
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+os.environ.setdefault("MONGO_URL", "mongodb://localhost:27017")
+os.environ.setdefault("DB_NAME", "test")
+
+import server as S  # noqa: E402
+
+
+def test_navitia_mode():
+    assert S.navitia_mode("physical_mode:Tramway") == "tram"
+    assert S.navitia_mode({"id": "physical_mode:BusRapidTransit", "name": "TZen"}) == "bus"
+    assert S.navitia_mode("physical_mode:RapidTransit") == "rer"
+    assert S.navitia_mode({"id": "commercial_mode:RER", "name": "RER"}) == "rer"
+    assert S.navitia_mode("physical_mode:LocalTrain") == "train"
+    assert S.navitia_mode({"name": "Train Transilien"}) == "train"
+    assert S.navitia_mode({"id": "commercial_mode:TER", "name": "TER"}) == "train"
+    assert S.navitia_mode("physical_mode:Metro") == "metro"
+    assert S.navitia_mode({"name": "Noctilien"}) == "bus"
+    assert S.navitia_mode("physical_mode:Bus") == "bus"
+
+
+def test_repair_mode_by_code():
+    assert S.repair_mode("J", "rer") == "train"
+    assert S.repair_mode("L", None) == "train"
+    assert S.repair_mode("A", "train") == "rer"
+    assert S.repair_mode("T3b", "bus") == "tram"
+    assert S.repair_mode("T11", "rer") == "tram"
+    assert S.repair_mode("TZen 4", "bus") == "bus"
+    assert S.repair_mode("14", "metro") == "metro"
+    assert S.repair_mode("96", "bus") == "bus"
+
+
+def test_navitia_line_uses_the_code():
+    ln = S.navitia_line({"id": "line:IDFM:C01739", "code": "J", "color": "CDCD00", "text_color": "000000",
+                         "physical_modes": [{"id": "physical_mode:LocalTrain", "name": "Train"}]})
+    assert ln.mode == "train" and ln.code == "J"
+    ln = S.navitia_line({"id": "line:IDFM:C01742", "code": "A", "name": "RER A", "physical_modes": [{"id": "physical_mode:RapidTransit"}]})
+    assert ln.mode == "rer"
+    ln = S.navitia_line({"id": "line:IDFM:C01390", "code": "T3b", "physical_modes": [{"id": "physical_mode:Tramway"}]})
+    assert ln.mode == "tram"
+
+
+def test_networks_at_overlap():
+    assert S.networks_at(43.738, 7.425)[0] == "monaco"  # Monte-Carlo
+    assert "zest" in S.networks_at(43.738, 7.425)  # … et le Zest de Menton passe aussi
+    assert S.networks_at(43.776, 7.497)[0] == "zest"
+    assert S.networks_at(48.857, 2.352) == ["idf"]
+    assert S.networks_at(44.84, -0.58) == ["idf"]  # Bordeaux : rien de connu, PRIM par défaut

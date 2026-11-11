@@ -41,6 +41,47 @@ export function useKeyboardLift(visible: boolean) {
   return { kb, onLayout };
 }
 
+// 7.0 : le geste « glisser vers le bas pour fermer », partagé par toutes les feuilles de l'appli (réveil, options,
+// ville, icônes…). Il prend la main dès que le doigt descend franchement, même par-dessus une liste qui défile, tant
+// que celle-ci est en haut (sinon elle défile normalement). Poser `panHandlers` et `style` sur la feuille, et
+// `onScroll` + `scrollEventThrottle` sur sa liste si elle en a une.
+export function useSheetDrag(onClose: () => void, visible: boolean) {
+  const drag = useRef(new Animated.Value(0)).current;
+  const live = useRef({ onClose, top: true });
+  live.current.onClose = onClose;
+  useLayoutEffect(() => {
+    if (visible) {
+      drag.setValue(0);
+      live.current.top = true;
+    }
+  }, [visible, drag]);
+  const pan = useMemo(
+    () =>
+      PanResponder.create({
+        onMoveShouldSetPanResponder: (_e, g) => live.current.top && g.dy > 8 && Math.abs(g.dy) > Math.abs(g.dx) * 1.4,
+        onMoveShouldSetPanResponderCapture: (_e, g) => live.current.top && g.dy > 14 && Math.abs(g.dy) > Math.abs(g.dx) * 1.8,
+        onPanResponderTerminationRequest: () => false,
+        onPanResponderMove: (_e, g) => drag.setValue(g.dy > 0 ? g.dy : g.dy / 8),
+        onPanResponderRelease: (_e, g) => {
+          if (g.dy > 110 || g.vy > 0.9) {
+            Keyboard.dismiss();
+            Animated.timing(drag, { toValue: 900, duration: 200, useNativeDriver: true }).start(() => live.current.onClose());
+          } else Animated.spring(drag, { toValue: 0, useNativeDriver: true, speed: 18, bounciness: 5 }).start();
+        },
+        onPanResponderTerminate: () => Animated.spring(drag, { toValue: 0, useNativeDriver: true }).start(),
+      }),
+    [drag],
+  );
+  return {
+    panHandlers: pan.panHandlers,
+    style: { transform: [{ translateY: drag }] },
+    onScroll: (e: { nativeEvent: { contentOffset: { y: number } } }) => {
+      live.current.top = e.nativeEvent.contentOffset.y <= 2;
+    },
+    scrollEventThrottle: 16,
+  };
+}
+
 // Feuille du bas : on la ferme d'un glissement vers le bas (par sa poignée, ou partout quand son contenu ne défile pas),
 // en touchant le fond, ou avec le bouton retour. Le clavier ne la cache jamais : elle remonte au-dessus de lui (quand le
 // système ne fait pas déjà la place, ce qu'on mesure).
@@ -61,33 +102,13 @@ export function Sheet({
 }) {
   const s = useStyles();
   const insets = useSafeAreaInsets();
-  const drag = useRef(new Animated.Value(0)).current;
-  const live = useRef({ onClose });
-  live.current = { onClose };
   const { kb, onLayout } = useKeyboardLift(visible);
-  useLayoutEffect(() => {
-    if (visible) drag.setValue(0);
-  }, [visible, drag]);
-  const pan = useMemo(
-    () =>
-      PanResponder.create({
-        onMoveShouldSetPanResponder: (_e, g) => g.dy > 8 && Math.abs(g.dy) > Math.abs(g.dx) * 1.4,
-        onPanResponderMove: (_e, g) => drag.setValue(g.dy > 0 ? g.dy : g.dy / 8),
-        onPanResponderRelease: (_e, g) => {
-          if (g.dy > 110 || g.vy > 0.9) {
-            Keyboard.dismiss();
-            Animated.timing(drag, { toValue: 900, duration: 200, useNativeDriver: true }).start(() => live.current.onClose());
-          } else Animated.spring(drag, { toValue: 0, useNativeDriver: true, speed: 18, bounciness: 5 }).start();
-        },
-        onPanResponderTerminate: () => Animated.spring(drag, { toValue: 0, useNativeDriver: true }).start(),
-      }),
-    [drag],
-  );
+  const drag = useSheetDrag(onClose, visible);
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
       <View style={{ flex: 1 }} onLayout={onLayout}>
         <Pressable style={s.backdrop} onPress={onClose}>
-          <Animated.View style={{ transform: [{ translateY: drag }] }} {...pan.panHandlers}>
+          <Animated.View style={drag.style} {...drag.panHandlers}>
             <Pressable style={[s.sheet, { paddingBottom: insets.bottom + 16 + kb }]} testID={testID}>
               <View style={s.grabZone}>
                 <View style={s.grabber} />
@@ -96,7 +117,7 @@ export function Sheet({
                 <Text style={s.title}>{title}</Text>
                 {right}
               </View>
-              <ScrollView style={{ maxHeight: kb ? 300 : 560 }} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+              <ScrollView style={{ maxHeight: kb ? 300 : 560 }} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" onScroll={drag.onScroll} scrollEventThrottle={drag.scrollEventThrottle}>
                 {children}
               </ScrollView>
             </Pressable>

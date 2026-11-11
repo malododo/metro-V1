@@ -80,7 +80,8 @@ export function LineBadge({ line, mono, dim, testID }: { line: Line; mono?: bool
       style={[
         s.badge,
         // pastille ronde (métro), carré arrondi (RER), rectangle (bus), numéro entre deux barres (tram)
-        line.mode === "rer" ? { borderRadius: 6 } : line.mode === "bus" ? { borderRadius: 3, paddingHorizontal: 9, minWidth: 40 } : null,
+        // le train (Transilien) : un rectangle bien arrondi, comme sur les panneaux
+        line.mode === "rer" ? { borderRadius: 6 } : line.mode === "train" ? { borderRadius: 10, paddingHorizontal: 8, minWidth: 34 } : line.mode === "bus" ? { borderRadius: 3, paddingHorizontal: 9, minWidth: 40 } : null,
         line.mode === "tram"
           ? { borderRadius: 0, paddingHorizontal: 6, backgroundColor: "transparent", borderTopWidth: 3, borderBottomWidth: 3, borderColor: mono ? colors.einkInk : line.color, opacity: dim ? 0.3 : 1 }
           : { backgroundColor: mono ? colors.einkInk : line.color, opacity: dim ? 0.3 : 1 },

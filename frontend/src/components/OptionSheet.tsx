@@ -1,5 +1,6 @@
 import Lucide from "@react-native-vector-icons/lucide";
-import { Modal, Pressable, ScrollView, View } from "react-native";
+import { Animated, Modal, Pressable, ScrollView, View } from "react-native";
+import { useSheetDrag } from "@/src/components/Sheet";
 import { Text } from "@/src/components/TText";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -25,13 +26,15 @@ export function OptionSheet<T extends string>({
   const s = useStyles();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
+  const drag = useSheetDrag(onClose, visible);
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <Pressable style={s.backdrop} onPress={onClose} testID={`${testID}-backdrop`}>
+        <Animated.View style={drag.style} {...drag.panHandlers}>
         <Pressable style={[s.sheet, { paddingBottom: insets.bottom + 16 }]} testID={testID}>
           <View style={s.grabber} />
           <Text style={s.title}>{title}</Text>
-          <ScrollView style={{ maxHeight: 420 }} showsVerticalScrollIndicator={false}>
+          <ScrollView style={{ maxHeight: 420 }} showsVerticalScrollIndicator={false} onScroll={drag.onScroll} scrollEventThrottle={drag.scrollEventThrottle}>
             <View style={s.card}>
               {options.map((o, i) => {
                 const active = o.value === value;
@@ -50,6 +53,7 @@ export function OptionSheet<T extends string>({
             </View>
           </ScrollView>
         </Pressable>
+        </Animated.View>
       </Pressable>
     </Modal>
   );

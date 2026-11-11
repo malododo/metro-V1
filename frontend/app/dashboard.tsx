@@ -12,7 +12,7 @@ import { captureRef } from "react-native-view-shot";
 
 import { hm } from "@/src/agenda";
 import { useQuery } from "@tanstack/react-query";
-import { ALERT_COLORS, alertLabels, ALERT_LEVEL_LABEL, api, CLOCK_STYLES, DashboardView, removeDrawing, DEFAULT_CLOCK_OPTIONS, DisplayMode, SCREEN_PRESETS, switchDevice, updateDevice, useMyDevices, weatherIcon } from "@/src/api";
+import { ALERT_COLORS, alertLabels, ALERT_LEVEL_LABEL, api, CLOCK_STYLES, DashboardView, removeDrawing, DEFAULT_CLOCK_OPTIONS, DisplayMode, SCREEN_PRESETS, switchDevice, updateDevice, useMyDevices, usePendingWrites, weatherIcon } from "@/src/api";
 import { ageAt, daysUntil, nextOccurrence, sortByNext } from "@/src/birthdays";
 import { EinkPreview } from "@/src/components/EinkPreview";
 import { PopMenu, TINT, useGrouped } from "@/src/components/IosList";
@@ -44,6 +44,34 @@ const RECOVERY: Record<Exclude<UiState, "ok">, { icon: string; title: string; de
   network: { icon: "refresh-cw", title: "Reconnexion…", desc: "", status: "Dernier aperçu connu · reconnexion" },
 };
 
+
+// 7.0 : la ligne de synchronisation, pour savoir où en est l'écran sans deviner : « Envoi à l'écran… » quand un
+// réglage attend le serveur, sinon quand l'objet s'est connecté pour la dernière fois (il relit chaque minute).
+function SyncLine({ lastSeen, paired, fetching }: { lastSeen: string | null; paired: boolean; fetching: boolean }) {
+  const s = useStyles();
+  const { colors } = useTheme();
+  const pending = usePendingWrites();
+  const [, tick] = useState(0);
+  useEffect(() => {
+    const id = setInterval(() => tick((n) => n + 1), 10000);
+    return () => clearInterval(id);
+  }, []);
+  if (!paired) return null;
+  const ago = lastSeen ? Math.max(0, Math.round((Date.now() - new Date(lastSeen).getTime()) / 1000)) : null;
+  const fresh = ago != null && ago < 180;
+  const when = ago == null ? t("jamais connecté") : ago < 60 ? t("à l’instant") : ago < 3600 ? `${t("il y a")} ${Math.round(ago / 60)} min` : `${t("il y a")} ${Math.round(ago / 3600)} h`;
+  const label = pending ? t("Envoi à l’écran…") : fetching ? t("Mise à jour…") : `${t("Écran vu")} ${when}`;
+  const sub = pending ? t("il l’affichera à sa prochaine lecture, dans la minute") : fresh ? t("il relit chaque minute") : t("il ne s’est pas connecté depuis un moment");
+  return (
+    <View style={s.sync} testID="dashboard-sync">
+      {pending || fetching ? <ActivityIndicator size="small" color={colors.muted} /> : <View style={[s.syncDot, { backgroundColor: fresh ? "#34C759" : colors.muted }]} />}
+      <Text style={s.syncText} numberOfLines={1}>
+        {label}
+        <Text style={s.syncSub}> · {sub}</Text>
+      </Text>
+    </View>
+  );
+}
 
 export default function Dashboard() {
   const s = useStyles();
@@ -402,6 +430,7 @@ export default function Dashboard() {
         </Appear>
 
 
+      {!rec && v ? <SyncLine lastSeen={v.device.last_seen} paired={v.device.paired} fetching={m.fetching} /> : null}
       {rec ? (
         <View style={[s.status, { backgroundColor: g.card }]} testID={`dashboard-state-${state}`}>
           {state === "network" ? <ActivityIndicator color={colors.muted} /> : <Lucide name={rec.icon as any} size={20} color={colors.muted} />}
@@ -1052,6 +1081,10 @@ const useStyles = makeStyles((c) => ({
   tipText: { fontFamily: fonts.regular, fontSize: 12, color: c.muted, flexShrink: 1 },
   share: { height: 30, minWidth: 30, alignItems: "flex-end", justifyContent: "center" },
   status: { flexDirection: "row", alignItems: "center", gap: 12, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 11 },
+  sync: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7, paddingHorizontal: 20, paddingTop: 10, paddingBottom: 0 },
+  syncDot: { width: 7, height: 7, borderRadius: 4 },
+  syncText: { fontFamily: fonts.medium, fontSize: 12.5, color: c.onSurface },
+  syncSub: { fontFamily: fonts.regular, color: c.muted },
   statusTitle: { fontFamily: fonts.semibold, fontSize: 15, color: c.onSurface },
   statusDesc: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 17, color: c.muted },
   tiles: { flexDirection: "row", gap: 10 },

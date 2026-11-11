@@ -1,7 +1,7 @@
 import Lucide from "@react-native-vector-icons/lucide";
 import { useEffect, useState } from "react";
-import { Modal, Pressable, ScrollView, View } from "react-native";
-import { useKeyboardLift } from "@/src/components/Sheet";
+import { Modal, Pressable, ScrollView, View, Animated } from "react-native";
+import { useKeyboardLift, useSheetDrag } from "@/src/components/Sheet";
 import { Text, TextInput } from "@/src/components/TText";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -101,6 +101,7 @@ export function AlarmSheet({
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const lift = useKeyboardLift(visible);
+  const drag = useSheetDrag(onClose, visible);
   const [a, setA] = useState<Alarm>(alarm);
   const [alsoPhone, setAlsoPhone] = useState(false);
   useEffect(() => {
@@ -116,8 +117,9 @@ export function AlarmSheet({
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
       <View style={{ flex: 1 }} onLayout={lift.onLayout}>
       <Pressable style={s.backdrop} onPress={onClose} testID="alarm-backdrop">
+        <Animated.View style={drag.style} {...drag.panHandlers}>
         <Pressable style={[s.sheet, { paddingBottom: insets.bottom + 24 + lift.kb }]} testID="alarm-sheet">
-          <ScrollView contentContainerStyle={{ gap: 16 }} showsVerticalScrollIndicator={false}>
+          <ScrollView contentContainerStyle={{ gap: 16 }} showsVerticalScrollIndicator={false} onScroll={drag.onScroll} scrollEventThrottle={drag.scrollEventThrottle}>
           <View style={s.grabber} />
           <View style={s.titleRow}>
             <Text style={s.title}>Réveil</Text>
@@ -177,7 +179,7 @@ export function AlarmSheet({
             <View style={s.divider} />
             <View style={s.row}>
               <RowIcon name="repeat" tint={TINT.orange} />
-              <Text style={[s.rowLabel, { flex: 1 }]}>Répétition</Text>
+              <Text style={[s.rowLabel, { flex: 1 }]} numberOfLines={1}>Rappel</Text>
               <Stepper
                 testID="alarm-snooze"
                 value={`${a.snooze_minutes} min`}
@@ -232,6 +234,7 @@ export function AlarmSheet({
           />
           </ScrollView>
         </Pressable>
+        </Animated.View>
       </Pressable>
       </View>
     </Modal>
