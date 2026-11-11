@@ -1,0 +1,514 @@
+// La carte (8.0) : chercher une station ou un lieu en le voyant, comme sur un plan. On glisse, on pince ; les stations
+// apparaissent avec la couleur de leurs lignes ; on en touche une. Un appui long pose une épingle n'importe où.
+//   want=lines : ajouter une ligne à l'écran (la station → ses lignes → la direction), depuis Mes départs
+//   want=place : choisir un lieu (une adresse, un point) ; want=any : un lieu ou une station (itinéraire)
+import Lucide from "@react-native-vector-icons/lucide";
+import * as Haptics from "expo-haptics";
+import * as Location from "expo-location";
+import { useLocalSearchParams, useRouter } from "expo-router";
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import { ActivityIndicator, Animated, Keyboard, Platform, Pressable, ScrollView, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+
+import { AddressResult, fetchMapStops, Line, MapStop, reverseAddress, searchAddress, searchStations, SearchStation, TransitMode, useDevice } from "@/src/api";
+import { StationSheet } from "@/src/components/StationSheet";
+import { LatLon, MapMarker, Region, TileMap, TileMapHandle } from "@/src/components/TileMap";
+import { Text, TextInput } from "@/src/components/TText";
+import { LineBadge, PressableScale } from "@/src/components/ui";
+import { t } from "@/src/i18n";
+import { answerPick, MapPick } from "@/src/mapPick";
+import { fonts, makeStyles, useTheme } from "@/src/theme";
+
+const STOPS_FROM = 13.5; // en dessous, trop d'arrêts : on invite à zoomer
+const PARIS = { lat: 48.8566, lon: 2.3522 };
+const MODES: (TransitMode | "all")[] = ["all", "metro", "rer", "train", "tram", "bus"];
+const MODE_NAME: Record<string, string> = { all: "Tout", metro: "Métro", rer: "RER", train: "Train", tram: "Tram", bus: "Bus" };
+const km = (m: number) => (m < 950 ? `${Math.max(50, Math.round(m / 50) * 50)} m` : `${(m / 1000).toFixed(1).replace(".", ",")} km`);
+
+type Sel = { kind: "stop"; stop: MapStop } | { kind: "pin"; at: LatLon; address: AddressResult | null } | null;
+
+export default function MapPage() {
+  const s = useStyles();
+  const { colors, scheme } = useTheme();
+  const router = useRouter();
+  const insets = useSafeAreaInsets();
+  const params = useLocalSearchParams<{ want?: string; place?: string; lat?: string; lon?: string; title?: string }>();
+  const want = (params.want as "lines" | "place" | "any") || "lines";
+  const { data: device } = useDevice();
+  const places = device?.places ?? [];
+  const place0 = places.find((p) => p.id === params.place) ?? null;
+  const [placeId, setPlaceId] = useState<string | null>(null); // le lieu d'où l'on part (sinon le plus proche de la station)
+  const start = useMemo<LatLon>(() => {
+    if ((globalThis as any).__MAPSTART) return (globalThis as any).__MAPSTART; // aperçus (captures)
+    if (params.lat && params.lon) return { lat: Number(params.lat), lon: Number(params.lon) };
+    const a = place0?.address ?? device?.address;
+    return a ? { lat: a.lat, lon: a.lon } : PARIS;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const map = useRef<TileMapHandle>(null);
+  const [region, setRegion] = useState<Region | null>(null);
+  const [stops, setStops] = useState<Record<string, MapStop>>({});
+  const [loading, setLoading] = useState(false);
+  const [me, setMe] = useState<LatLon | null>(null);
+  const [sel, setSel] = useState<Sel>(null);
+  const [mode, setMode] = useState<TransitMode | "all">("all");
+  const [q, setQ] = useState("");
+  const [results, setResults] = useState<{ stations: SearchStation[]; places: AddressResult[] } | null>(null);
+  const [searching, setSearching] = useState(false);
+  const [sheetStation, setSheetStation] = useState<{ id: string; name: string; lat: number; lon: number } | null>(null);
+  const answered = useRef(false);
+  const card = useRef(new Animated.Value(sel ? 1 : 0)).current;
+
+  // en partant sans choisir : la page qui attendait reçoit « rien »
+  useEffect(() => () => {
+    if (!answered.current) answerPick(null);
+  }, []);
+
+  // les arrêts autour de la vue (on garde ceux déjà vus : rien ne clignote quand on glisse)
+  useEffect(() => {
+    if (!region || region.zoom < STOPS_FROM) return;
+    let live = true;
+    const h = setTimeout(() => {
+      setLoading(true);
+      fetchMapStops(region.center.lat, region.center.lon, Math.min(3000, region.radiusM * 1.15))
+        .then((r) => {
+          if (!live) return;
+          setStops((old) => {
+            const next = { ...old };
+            for (const st of r.stations) next[st.id] = st;
+            const ids = Object.keys(next);
+            if (ids.length > 600) for (const id of ids.slice(0, ids.length - 600)) delete next[id]; // la mémoire reste petite
+            return next;
+          });
+        })
+        .catch(() => undefined)
+        .finally(() => live && setLoading(false));
+    }, 320);
+    return () => {
+      live = false;
+      clearTimeout(h);
+    };
+  }, [region]);
+
+  // la carte de sélection monte d'en bas
+  useEffect(() => {
+    Animated.spring(card, { toValue: sel ? 1 : 0, useNativeDriver: true, speed: 16, bounciness: 4 }).start();
+  }, [sel, card]);
+
+  // recherche : stations et lieux, au fil de la frappe
+  useEffect(() => {
+    const qq = q.trim();
+    if (qq.length < 2) {
+      setResults(null);
+      return;
+    }
+    let live = true;
+    const h = setTimeout(async () => {
+      setSearching(true);
+      const c = map.current?.region().center ?? start;
+      const [st, pl] = await Promise.all([
+        searchStations(qq, c.lat, c.lon).then((r) => r.stations.slice(0, 5)).catch(() => [] as SearchStation[]),
+        qq.length >= 3 ? searchAddress(qq, c).catch(() => [] as AddressResult[]) : Promise.resolve([] as AddressResult[]),
+      ]);
+      if (live) {
+        setResults({ stations: st, places: pl.slice(0, 5) });
+        setSearching(false);
+      }
+    }, 380);
+    return () => {
+      live = false;
+      clearTimeout(h);
+    };
+  }, [q, start]);
+
+  const locate = async () => {
+    try {
+      const perm = await Location.requestForegroundPermissionsAsync();
+      if (perm.status !== "granted") return;
+      const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+      const p = { lat: pos.coords.latitude, lon: pos.coords.longitude };
+      setMe(p);
+      map.current?.flyTo(p, Math.max(16, region?.zoom ?? 16));
+    } catch {}
+  };
+  // votre position en arrivant, si elle est déjà permise (sans rien demander)
+  useEffect(() => {
+    Location.getForegroundPermissionsAsync()
+      .then((p) => (p.status === "granted" ? Location.getLastKnownPositionAsync() : null))
+      .then((pos) => pos && setMe({ lat: pos.coords.latitude, lon: pos.coords.longitude }))
+      .catch(() => undefined);
+  }, []);
+
+  const finish = (r: MapPick) => {
+    answered.current = true;
+    answerPick(r);
+    router.back();
+  };
+  const chooseStop = (st: { id: string; name: string; lat: number; lon: number }) => {
+    if (want === "lines") setSheetStation(st);
+    else finish({ kind: "station", id: st.id, name: st.name, lat: st.lat, lon: st.lon });
+  };
+  const dropPin = (at: LatLon) => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => undefined);
+    setSel({ kind: "pin", at, address: null });
+    reverseAddress(at.lat, at.lon)
+      .then((a) => setSel((cur) => (cur?.kind === "pin" && cur.at === at ? { ...cur, address: a } : cur)))
+      .catch(() => undefined);
+  };
+
+  // ------------------------------------------------------------ repères
+  const visible = useMemo(() => {
+    const list = Object.values(stops).filter((st) => mode === "all" || st.modes.includes(mode));
+    return list;
+  }, [stops, mode]);
+  const zoom = region?.zoom ?? 15;
+  const markers: MapMarker[] = useMemo(() => {
+    const out: MapMarker[] = [];
+    if (zoom >= STOPS_FROM - 0.3)
+      for (const st of visible) {
+        const big = st.modes.some((m) => m !== "bus");
+        if (!big && zoom < 15.2 && mode !== "bus") continue; // les arrêts de bus quand on est assez près
+        const color = (st.lines.find((l) => l.mode !== "bus") ?? st.lines[0])?.color || colors.brandPrimary;
+        out.push({
+          id: st.id,
+          lat: st.lat,
+          lon: st.lon,
+          z: big ? 2 : 1,
+          w: 30,
+          h: 30,
+          render: (on, z) => <StopDot big={big} color={color} on={on} name={st.name} showName={on || (big && z >= 16.3)} dark={scheme === "dark"} />,
+        });
+      }
+    if (me) out.push({ id: "me", lat: me.lat, lon: me.lon, z: 3, w: 26, h: 26, render: () => <MeDot /> });
+    if (sel?.kind === "pin") out.push({ id: "pin", lat: sel.at.lat, lon: sel.at.lon, z: 4, w: 34, h: 44, anchor: "bottom", render: () => <Pin color={colors.brandPrimary} /> });
+    return out;
+  }, [visible, zoom, me, sel, colors.brandPrimary, scheme, mode]);
+
+  const selStop = sel?.kind === "stop" ? sel.stop : null;
+  // le lieu de départ d'une ligne ajoutée : celui choisi, sinon le plus proche de la station (le temps de marche part de là)
+  const fromPlace = useMemo(() => {
+    if (placeId) return places.find((p) => p.id === placeId) ?? null;
+    if (!selStop || !places.length) return place0;
+    const d = (p: (typeof places)[number]) => Math.hypot(p.address.lat - selStop.lat, (p.address.lon - selStop.lon) * Math.cos((selStop.lat * Math.PI) / 180));
+    return [...places].sort((a, b) => d(a) - d(b))[0];
+  }, [placeId, places, selStop, place0]);
+  const near = useMemo(() => {
+    if (sel?.kind !== "pin") return [];
+    const { at } = sel;
+    const d = (st: MapStop) => Math.hypot((st.lat - at.lat) * 111000, (st.lon - at.lon) * 111000 * Math.cos((at.lat * Math.PI) / 180));
+    return Object.values(stops).map((st) => ({ st, d: d(st) })).filter((x) => x.d < 600).sort((a, b) => a.d - b.d).slice(0, 3);
+  }, [sel, stops]);
+
+  const title = params.title || (want === "lines" ? t("Choisir une station") : t("Choisir sur la carte"));
+  const showResults = !!results && q.trim().length >= 2;
+
+  return (
+    <View style={[s.page, { backgroundColor: colors.surfaceSecondary }]} testID="map-page">
+      <TileMap
+        ref={map}
+        testID="map"
+        initial={start}
+        initialZoom={params.lat ? 16 : 15}
+        dark={scheme === "dark"}
+        bg={scheme === "dark" ? "#242424" : "#E4E4E1"}
+        markers={markers}
+        selected={selStop?.id ?? null}
+        onRegion={setRegion}
+        onGesture={() => Keyboard.dismiss()}
+        onMarkerPress={(id) => {
+          if (id === "me" || id === "pin") return;
+          const st = stops[id];
+          if (!st) return;
+          Haptics.selectionAsync().catch(() => undefined);
+          setSel({ kind: "stop", stop: st });
+          Keyboard.dismiss();
+        }}
+        onPress={() => {
+          Keyboard.dismiss();
+          setSel(null);
+        }}
+        onLongPress={dropPin}
+      />
+
+      {/* en haut : retour, recherche, filtres */}
+      <View style={[s.top, { paddingTop: insets.top + 8 }]} pointerEvents="box-none">
+        <View style={[s.bar, { backgroundColor: colors.surface }]}>
+          <Pressable onPress={() => router.back()} hitSlop={10} style={s.barBtn} testID="map-back">
+            <Lucide name="chevron-left" size={24} color={colors.onSurface} />
+          </Pressable>
+          <TextInput
+            value={q}
+            onChangeText={setQ}
+            placeholder={title}
+            placeholderTextColor={colors.muted}
+            style={[s.input, { color: colors.onSurface }]}
+            returnKeyType="search"
+            testID="map-search"
+          />
+          {searching ? <ActivityIndicator size="small" color={colors.muted} /> : q ? (
+            <Pressable onPress={() => setQ("")} hitSlop={8} style={s.barBtn}>
+              <Lucide name="circle-x" size={18} color={colors.muted} />
+            </Pressable>
+          ) : (
+            <Lucide name="search" size={18} color={colors.muted} style={{ marginRight: 14 }} />
+          )}
+        </View>
+        {showResults ? (
+          <View style={[s.results, { backgroundColor: colors.surface }]}>
+            <ScrollView keyboardShouldPersistTaps="handled" style={{ maxHeight: 340 }}>
+              {results!.stations.map((st) => (
+                <Pressable
+                  key={st.id}
+                  style={({ pressed }) => [s.res, pressed && { backgroundColor: colors.surfaceSecondary }]}
+                  onPress={() => {
+                    Keyboard.dismiss();
+                    setQ("");
+                    map.current?.flyTo({ lat: st.lat, lon: st.lon }, 16.5);
+                    const ms: MapStop = { id: st.id, name: st.name, lat: st.lat, lon: st.lon, distance_m: 0, modes: (st.modes ?? []) as TransitMode[], lines: st.lines ?? [] };
+                    setStops((o) => ({ ...o, [ms.id]: o[ms.id] ?? ms }));
+                    setSel({ kind: "stop", stop: ms });
+                  }}
+                >
+                  <View style={[s.resIcon, { backgroundColor: colors.surfaceSecondary }]}>
+                    <Lucide name="train-front" size={17} color={colors.onSurface} />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={s.resTitle} numberOfLines={1}>{st.name}</Text>
+                    <View style={s.resLines}>{(st.lines ?? []).slice(0, 6).map((l: Line) => <MiniBadge key={l.id} line={l} />)}</View>
+                  </View>
+                </Pressable>
+              ))}
+              {results!.places.map((a) => (
+                <Pressable
+                  key={a.id}
+                  style={({ pressed }) => [s.res, pressed && { backgroundColor: colors.surfaceSecondary }]}
+                  onPress={() => {
+                    Keyboard.dismiss();
+                    setQ("");
+                    const at = { lat: a.lat, lon: a.lon };
+                    map.current?.flyTo(at, 16.5);
+                    setSel({ kind: "pin", at, address: a });
+                  }}
+                >
+                  <View style={[s.resIcon, { backgroundColor: colors.surfaceSecondary }]}>
+                    <Lucide name="map-pin" size={17} color={colors.onSurface} />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={s.resTitle} numberOfLines={1}>{a.label}</Text>
+                    {a.city ? <Text style={s.resSub} numberOfLines={1}>{a.city}</Text> : null}
+                  </View>
+                </Pressable>
+              ))}
+              {!results!.stations.length && !results!.places.length && !searching ? <Text style={s.empty}>{t("Rien trouvé. Essayez un autre nom, ou cherchez sur la carte.")}</Text> : null}
+            </ScrollView>
+          </View>
+        ) : (
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.chips} keyboardShouldPersistTaps="handled">
+            {MODES.map((m) => {
+              const on = mode === m;
+              return (
+                <Pressable key={m} testID={`map-mode-${m}`} onPress={() => (Haptics.selectionAsync().catch(() => undefined), setMode(m))} style={[s.chip, { backgroundColor: on ? colors.onSurface : colors.surface }]}>
+                  <Text style={[s.chipText, { color: on ? colors.surface : colors.onSurface }]}>{t(MODE_NAME[m])}</Text>
+                </Pressable>
+              );
+            })}
+          </ScrollView>
+        )}
+      </View>
+
+      {/* à droite : ma position ; au centre : l'invitation à zoomer */}
+      <View style={[s.side, { bottom: (sel ? 230 : 40) + insets.bottom }]} pointerEvents="box-none">
+        <PressableScale onPress={locate} scaleTo={0.92} style={[s.round, { backgroundColor: colors.surface }]} testID="map-locate">
+          <Lucide name="locate-fixed" size={21} color={colors.brandPrimary} />
+        </PressableScale>
+      </View>
+      {zoom < STOPS_FROM ? (
+        <View style={[s.hint, { bottom: 40 + insets.bottom, backgroundColor: colors.surface }]} pointerEvents="none">
+          <Lucide name="zoom-in" size={15} color={colors.muted} />
+          <Text style={s.hintText}>{t("Zoomez pour voir les arrêts")}</Text>
+        </View>
+      ) : loading && !visible.length ? (
+        <View style={[s.hint, { bottom: 40 + insets.bottom, backgroundColor: colors.surface }]} pointerEvents="none">
+          <ActivityIndicator size="small" color={colors.muted} />
+          <Text style={s.hintText}>{t("Les arrêts arrivent…")}</Text>
+        </View>
+      ) : !sel ? (
+        <View style={[s.hint, { bottom: 40 + insets.bottom, backgroundColor: colors.surface }]} pointerEvents="none">
+          <Lucide name="hand" size={15} color={colors.muted} />
+          <Text style={s.hintText}>{want === "lines" ? t("Touchez une station") : t("Touchez une station, ou appuyez longuement")}</Text>
+        </View>
+      ) : null}
+
+      {/* en bas : la station ou l'endroit choisi */}
+      <Animated.View
+        pointerEvents={sel ? "auto" : "none"}
+        style={[s.card, { backgroundColor: colors.surface, paddingBottom: insets.bottom + 16, opacity: card, transform: [{ translateY: card.interpolate({ inputRange: [0, 1], outputRange: [260, 0] }) }] }]}
+        testID="map-card"
+      >
+        {selStop ? (
+          <>
+            <Text style={s.cardTitle} numberOfLines={1}>{selStop.name}</Text>
+            <View style={s.cardLines}>
+              {selStop.lines.slice(0, 10).map((l) => <LineBadge key={l.id} line={l} />)}
+            </View>
+            {me ? <Text style={s.cardSub}>{km(Math.hypot((selStop.lat - me.lat) * 111000, (selStop.lon - me.lon) * 111000 * Math.cos((me.lat * Math.PI) / 180)))} {t("de vous")}</Text> : null}
+            {want === "lines" && places.length > 1 ? (
+              <View style={s.fromRow}>
+                <Text style={[s.cardSub, { flexShrink: 0 }]}>{t("Depuis")}</Text>
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
+                  {places.map((p) => {
+                    const on = fromPlace?.id === p.id;
+                    return (
+                      <Pressable key={p.id} onPress={() => setPlaceId(p.id)} style={[s.fromChip, { backgroundColor: on ? colors.onSurface : colors.surfaceSecondary }]}>
+                        <Lucide name={(p.icon || "map-pin") as any} size={13} color={on ? colors.surface : colors.onSurface} />
+                        <Text style={[s.fromText, { color: on ? colors.surface : colors.onSurface }]} numberOfLines={1}>{p.name}</Text>
+                      </Pressable>
+                    );
+                  })}
+                </ScrollView>
+              </View>
+            ) : null}
+            <PressableScale testID="map-choose-stop" onPress={() => chooseStop(selStop)} scaleTo={0.97} style={[s.cta, { backgroundColor: colors.brandPrimary }]}>
+              <Text style={[s.ctaText, { color: colors.onBrandPrimary }]}>{want === "lines" ? t("Voir ses lignes") : t("Choisir cette station")}</Text>
+            </PressableScale>
+          </>
+        ) : sel?.kind === "pin" ? (
+          <>
+            <Text style={s.cardTitle} numberOfLines={1}>{sel.address?.label ?? t("Cet endroit")}</Text>
+            <Text style={s.cardSub} numberOfLines={1}>{sel.address ? sel.address.city || " " : t("Recherche de l’adresse…")}</Text>
+            {near.length ? (
+              <View style={{ gap: 6, marginTop: 4 }}>
+                {near.map(({ st, d }) => (
+                  <Pressable key={st.id} onPress={() => setSel({ kind: "stop", stop: st })} style={s.nearRow}>
+                    <View style={s.resLines}>{st.lines.slice(0, 4).map((l) => <MiniBadge key={l.id} line={l} />)}</View>
+                    <Text style={s.nearName} numberOfLines={1}>{st.name}</Text>
+                    <Text style={s.cardSub}>{km(d)}</Text>
+                  </Pressable>
+                ))}
+              </View>
+            ) : null}
+            {want !== "lines" ? (
+              <PressableScale
+                testID="map-choose-place"
+                onPress={() => {
+                  const a = sel.address;
+                  finish({ kind: "place", label: a?.label ?? t("Point sur la carte"), city: a?.city ?? "", lat: sel.at.lat, lon: sel.at.lon });
+                }}
+                scaleTo={0.97}
+                style={[s.cta, { backgroundColor: colors.brandPrimary }]}
+              >
+                <Text style={[s.ctaText, { color: colors.onBrandPrimary }]}>{t("Choisir cet endroit")}</Text>
+              </PressableScale>
+            ) : null}
+          </>
+        ) : null}
+      </Animated.View>
+
+      <StationSheet station={sheetStation} place={fromPlace ? { id: fromPlace.id, lat: fromPlace.address.lat, lon: fromPlace.address.lon } : null} onClose={() => setSheetStation(null)} />
+    </View>
+  );
+}
+
+// ------------------------------------------------------------ dessins des repères
+function StopDot({ big, color, on, name, showName, dark }: { big: boolean; color: string; on: boolean; name: string; showName: boolean; dark: boolean }) {
+  const size = on ? 22 : big ? 15 : 10;
+  return (
+    <View style={{ width: 30, height: 30, alignItems: "center", justifyContent: "center" }}>
+      <View
+        style={{
+          width: size,
+          height: size,
+          borderRadius: size / 2,
+          backgroundColor: big || on ? color : "#FFFFFF",
+          borderWidth: big || on ? (on ? 4 : 2.5) : 2,
+          borderColor: big || on ? "#FFFFFF" : "#7A7A80",
+          shadowColor: "#000",
+          shadowOpacity: 0.25,
+          shadowRadius: 3,
+          shadowOffset: { width: 0, height: 1 },
+          elevation: 3,
+        }}
+      />
+      {showName ? (
+        <Text
+          numberOfLines={1}
+          style={{
+            position: "absolute",
+            left: 24,
+            top: 7,
+            width: 150,
+            fontFamily: fonts.semibold,
+            fontSize: on ? 13 : 11.5,
+            color: dark ? "#FFFFFF" : "#1C1C1E",
+            textShadowColor: dark ? "rgba(0,0,0,0.9)" : "rgba(255,255,255,0.95)",
+            textShadowRadius: 3,
+          }}
+        >
+          {name}
+        </Text>
+      ) : null}
+    </View>
+  );
+}
+
+function MeDot() {
+  return (
+    <View style={{ width: 26, height: 26, borderRadius: 13, backgroundColor: "rgba(10,132,255,0.18)", alignItems: "center", justifyContent: "center" }}>
+      <View style={{ width: 14, height: 14, borderRadius: 7, backgroundColor: "#0A84FF", borderWidth: 2.5, borderColor: "#FFFFFF" }} />
+    </View>
+  );
+}
+
+function Pin({ color }: { color: string }) {
+  return (
+    <View style={{ alignItems: "center" }}>
+      <View style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: color, borderWidth: 3, borderColor: "#FFFFFF", alignItems: "center", justifyContent: "center", elevation: 4, shadowColor: "#000", shadowOpacity: 0.3, shadowRadius: 4, shadowOffset: { width: 0, height: 2 } }}>
+        <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: "#FFFFFF" }} />
+      </View>
+      <View style={{ width: 3, height: 12, backgroundColor: color, borderBottomLeftRadius: 2, borderBottomRightRadius: 2 }} />
+    </View>
+  );
+}
+
+function MiniBadge({ line }: { line: Line }) {
+  return (
+    <View style={{ minWidth: 20, height: 18, paddingHorizontal: 4, borderRadius: line.mode === "metro" ? 9 : line.mode === "bus" ? 3 : 5, backgroundColor: line.color || "#888", alignItems: "center", justifyContent: "center" }}>
+      <Text style={{ fontFamily: fonts.bold, fontSize: 10.5, color: line.text_color || "#FFF" }} numberOfLines={1}>
+        {line.code}
+      </Text>
+    </View>
+  );
+}
+
+const useStyles = makeStyles((c) => ({
+  page: { flex: 1 },
+  top: { position: "absolute", left: 0, right: 0, top: 0, paddingHorizontal: 12, gap: 8 },
+  bar: { height: 50, borderRadius: 25, flexDirection: "row", alignItems: "center", paddingLeft: 4, elevation: 6, shadowColor: "#000", shadowOpacity: 0.12, shadowRadius: 12, shadowOffset: { width: 0, height: 3 } },
+  barBtn: { width: 42, height: 42, alignItems: "center", justifyContent: "center" },
+  input: { flex: 1, fontFamily: fonts.regular, fontSize: 16.5, paddingVertical: 0 },
+  chips: { gap: 8, paddingRight: 12 },
+  chip: { height: 34, paddingHorizontal: 15, borderRadius: 17, alignItems: "center", justifyContent: "center", elevation: 3, shadowColor: "#000", shadowOpacity: 0.1, shadowRadius: 6, shadowOffset: { width: 0, height: 2 } },
+  chipText: { fontFamily: fonts.semibold, fontSize: 14 },
+  results: { borderRadius: 20, paddingVertical: 6, elevation: 6, shadowColor: "#000", shadowOpacity: 0.12, shadowRadius: 12, shadowOffset: { width: 0, height: 3 } },
+  res: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 14, paddingVertical: 9 },
+  resIcon: { width: 34, height: 34, borderRadius: 17, alignItems: "center", justifyContent: "center" },
+  resTitle: { fontFamily: fonts.medium, fontSize: 15.5, color: c.onSurface },
+  resSub: { fontFamily: fonts.regular, fontSize: 13, color: c.muted },
+  resLines: { flexDirection: "row", gap: 4, marginTop: 3, flexWrap: "wrap" },
+  empty: { padding: 16, fontFamily: fonts.regular, fontSize: 14, color: c.muted, textAlign: "center" },
+  side: { position: "absolute", right: 14, gap: 10 },
+  round: { width: 48, height: 48, borderRadius: 24, alignItems: "center", justifyContent: "center", elevation: 5, shadowColor: "#000", shadowOpacity: 0.15, shadowRadius: 8, shadowOffset: { width: 0, height: 2 } },
+  hint: { position: "absolute", alignSelf: "center", flexDirection: "row", alignItems: "center", gap: 8, height: 38, paddingHorizontal: 16, borderRadius: 19, elevation: 4, shadowColor: "#000", shadowOpacity: 0.1, shadowRadius: 8, shadowOffset: { width: 0, height: 2 } },
+  hintText: { fontFamily: fonts.medium, fontSize: 13.5, color: c.onSurface },
+  card: { position: "absolute", left: 8, right: 8, bottom: 8, borderRadius: 28, paddingHorizontal: 20, paddingTop: 18, gap: 8, elevation: 10, shadowColor: "#000", shadowOpacity: 0.15, shadowRadius: 18, shadowOffset: { width: 0, height: -2 } },
+  cardTitle: { fontFamily: fonts.bold, fontSize: 21, letterSpacing: -0.4, color: c.onSurface },
+  cardSub: { fontFamily: fonts.regular, fontSize: 13.5, color: c.muted },
+  cardLines: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
+  cta: { height: 50, borderRadius: 25, alignItems: "center", justifyContent: "center", marginTop: 8 },
+  ctaText: { fontFamily: fonts.semibold, fontSize: 16.5 },
+  fromRow: { flexDirection: "row", alignItems: "center", gap: 10, marginTop: 2 },
+  fromChip: { flexDirection: "row", alignItems: "center", gap: 5, height: 30, paddingHorizontal: 11, borderRadius: 15 },
+  fromText: { fontFamily: fonts.medium, fontSize: 13, maxWidth: 120 },
+  nearRow: { flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 4 },
+  nearName: { flex: 1, fontFamily: fonts.medium, fontSize: 14.5, color: c.onSurface },
+}));

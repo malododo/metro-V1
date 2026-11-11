@@ -127,7 +127,7 @@ def _has_headsigns(z: zipfile.ZipFile) -> bool:
 class Gtfs:
     """Un réseau chargé en mémoire (tout, ou seulement les stations de `keep`)."""
 
-    def __init__(self, data, keep: Optional[Iterable[str]] = None):
+    def __init__(self, data, keep: Optional[Iterable[str]] = None, remap: Optional[dict] = None):
         z = zipfile.ZipFile(io.BytesIO(data) if isinstance(data, (bytes, bytearray)) else data)
         self.keep: Optional[set[str]] = None if keep is None else set(keep)
         # lignes
@@ -140,6 +140,7 @@ class Gtfs:
             rid = g("route_id")
             code = (g("route_short_name") or g("route_long_name")[:6] or rid).strip()
             mode = ROUTE_MODES.get(g("route_type", "3"), "bus")
+            mode = (remap or {}).get(mode, mode)  # un tram publié comme métro (Reims, Rouen…)
             if mode == "metro" and code.isdigit():  # Milan : « 1 » → « M1 »
                 code = f"M{code}"
             self.routes[rid] = {"id": rid, "code": code[:6], "name": tidy_name(g("route_long_name")),

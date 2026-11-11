@@ -1,6 +1,6 @@
 import Lucide from "@react-native-vector-icons/lucide";
 import { useEffect, useState } from "react";
-import { Modal, Pressable, ScrollView, View, Animated } from "react-native";
+import { Modal, Pressable, ScrollView, View, Animated, useWindowDimensions } from "react-native";
 import { useKeyboardLift, useSheetDrag } from "@/src/components/Sheet";
 import { Text, TextInput } from "@/src/components/TText";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -100,6 +100,7 @@ export function AlarmSheet({
   const s = useStyles();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
+  const { height: winH } = useWindowDimensions();
   const lift = useKeyboardLift(visible);
   const drag = useSheetDrag(onClose, visible);
   const [a, setA] = useState<Alarm>(alarm);
@@ -118,7 +119,7 @@ export function AlarmSheet({
       <View style={{ flex: 1 }} onLayout={lift.onLayout}>
       <Pressable style={s.backdrop} onPress={onClose} testID="alarm-backdrop">
         <Animated.View style={drag.style} {...drag.panHandlers}>
-        <Pressable style={[s.sheet, { paddingBottom: insets.bottom + 24 + lift.kb }]} testID="alarm-sheet">
+        <Pressable style={[s.sheet, { maxHeight: winH * 0.92 - lift.kb, paddingBottom: insets.bottom + 24 + lift.kb }]} testID="alarm-sheet">
           <ScrollView contentContainerStyle={{ gap: 16 }} showsVerticalScrollIndicator={false} onScroll={drag.onScroll} scrollEventThrottle={drag.scrollEventThrottle}>
           <View style={s.grabber} />
           <View style={s.titleRow}>
@@ -155,9 +156,9 @@ export function AlarmSheet({
             </View>
             <View style={s.divider} />
             <WheelGroup>
-              <Wheel testID="alarm-hour" labels={HOURS} value={h} onChange={(v) => setTime(v, m)} />
+              <Wheel cyclic testID="alarm-hour" labels={HOURS} value={h} onChange={(v) => setTime(v, m)} />
               <Text style={s.colon}>:</Text>
-              <Wheel testID="alarm-minute" labels={MINUTES} value={m} onChange={(v) => setTime(h, v)} />
+              <Wheel cyclic testID="alarm-minute" labels={MINUTES} value={m} onChange={(v) => setTime(h, v)} />
             </WheelGroup>
             <View style={s.divider} />
             <View style={[s.row, { gap: 6 }]}>
@@ -243,7 +244,7 @@ export function AlarmSheet({
 
 const useStyles = makeStyles((c) => ({
   backdrop: { flex: 1, backgroundColor: c.backdrop, justifyContent: "flex-end" },
-  sheet: { maxHeight: "92%", backgroundColor: c.surface, borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingHorizontal: 24, paddingTop: 12 },
+  sheet: { backgroundColor: c.surface, borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingHorizontal: 24, paddingTop: 12 },
   titleRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   delete: { flexDirection: "row", alignItems: "center", gap: 6, height: 36 },
   input: { flex: 1, marginLeft: 16, textAlign: "right", fontFamily: fonts.regular, fontSize: 17, color: c.onSurface },

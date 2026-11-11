@@ -3,7 +3,7 @@
 import Lucide from "@react-native-vector-icons/lucide";
 import * as Haptics from "expo-haptics";
 import React, { useContext, useMemo, useRef, useState } from "react";
-import { Animated, PanResponder, Pressable, Text, View } from "react-native";
+import { Animated, LayoutAnimation, PanResponder, Platform, Pressable, Text, View } from "react-native";
 
 import { DashboardView, ResolvedWidget, WIDGET_META } from "@/src/api";
 import { BoardStyle, COLS, EDIT_STEP, editorRect, SCREEN_H, SCREEN_W, SETTLE, TransportScreen } from "@/src/components/EinkCanvas";
@@ -127,12 +127,20 @@ export function EinkGrid({
       const sx = dx / live.current.scale, sy = dy / live.current.scale;
       st.sx = sx;
       st.sy = sy;
+      // 8.0 : un cran ne change qu'une fois franchi aux deux tiers (et non à la moitié) : près d'une limite, la case ne
+      // saute plus d'une taille à l'autre à chaque frémissement du doigt
+      const cur = st.target ?? o;
+      const snap = (v: number, step: number, now: number) => {
+        const f = v / step;
+        const n = Math.round(f);
+        return n !== now && Math.abs(f - now) < 0.66 ? now : n;
+      };
       if (st.kind === "move") {
         pan.setValue({ x: sx, y: sy });
-        return { id: o.id, x: clamp(o.x + Math.round(sx / EDIT_STEP.col), 0, COLS - o.w), y: clamp(o.y + Math.round(sy / EDIT_STEP.row), 0, 4 - o.h), w: o.w, h: o.h };
+        return { id: o.id, x: clamp(o.x + snap(sx, EDIT_STEP.col, cur.x - o.x), 0, COLS - o.w), y: clamp(o.y + snap(sy, EDIT_STEP.row, cur.y - o.y), 0, 4 - o.h), w: o.w, h: o.h };
       }
       grow.setValue({ x: sx, y: sy });
-      return { id: o.id, x: o.x, y: o.y, w: clamp(o.w + Math.round(sx / EDIT_STEP.col), 1, COLS - o.x), h: clamp(o.h + Math.round(sy / EDIT_STEP.row), 1, 4 - o.y) };
+      return { id: o.id, x: o.x, y: o.y, w: clamp(o.w + snap(sx, EDIT_STEP.col, cur.w - o.w), 1, COLS - o.x), h: clamp(o.h + snap(sy, EDIT_STEP.row, cur.h - o.h), 1, 4 - o.y) };
     };
     const reset = () => {
       st.origin = null;
@@ -153,6 +161,8 @@ export function EinkGrid({
       st.target = tg;
       st.plan = sameRect(tg, st.origin) ? null : planLayout(boxes(), tg.id, tg);
       const ok = sameRect(tg, st.origin) || !!st.plan;
+      // les autres cases glissent vers leur nouvelle place (au lieu de sauter)
+      if (Platform.OS !== "web") LayoutAnimation.configureNext(LayoutAnimation.create(170, LayoutAnimation.Types.easeInEaseOut, LayoutAnimation.Properties.opacity));
       setDrag({ id: tg.id, kind: st.kind, target: tg, plan: st.plan, ok });
       Haptics.selectionAsync().catch(() => undefined);
     };
@@ -272,7 +282,9 @@ export function EinkGrid({
 
   // pendant un geste : les autres cases à leur future place ; la case tenue reste à la sienne (elle suit le doigt)
   // (en agrandissant, la case tenue prend déjà sa future taille : son contenu s'adapte sous le doigt)
-  const shown = drag?.plan ? items.map((w) => (w.id === drag.id && drag.kind === "move" ? w : { ...w, ...(drag.plan!.find((b) => b.id === w.id) ?? {}) })) : items;
+  // 8.0 : la case qu'on agrandit garde son dessin jusqu'au lâcher (son cadre suit le doigt, la taille visée est en
+  // pointillés) : son contenu ne se redessine plus à chaque cran franchi
+  const shown = drag?.plan ? items.map((w) => (w.id === drag.id ? w : { ...w, ...(drag.plan!.find((b) => b.id === w.id) ?? {}) })) : items;
   const heldFrom = drag?.kind === "resize" ? items.find((w) => w.id === drag.id) : undefined;
   const ghost = drag && edit && !sameRect(drag.target, items.find((w) => w.id === drag.id) ?? drag.target) ? { ...editorRect(drag.target), ok: drag.ok } : null;
 

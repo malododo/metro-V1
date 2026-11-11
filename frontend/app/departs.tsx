@@ -164,24 +164,17 @@ export default function Departures() {
       </Text>
 
       <View style={s.actions}>
-        <PressableScale testID="add-near" onPress={() => {
-          const p = places[0];
-          if (!p) return setCreating(true);
-          if (places.length === 1) {
-            startLineDraft(p);
-            return router.push("/setup/station");
-          }
-          router.push(`/lieu?id=${p.id}` as any);
-        }} scaleTo={0.97} style={[s.action, { backgroundColor: colors.brandPrimary }]}>
-          <Lucide name="map-pin-plus" size={20} color={colors.onBrandPrimary} />
-          <Text style={[s.actionText, { color: colors.onBrandPrimary }]}>{t("Près d’un lieu")}</Text>
+        {/* 8.0 : « Près d'un lieu » ne faisait que rouvrir le domicile ; la carte montre toutes les stations autour */}
+        <PressableScale testID="add-map" onPress={() => router.push(`/carte?want=lines${places[0] ? `&place=${places[0].id}` : ""}` as any)} scaleTo={0.97} style={[s.action, { backgroundColor: colors.brandPrimary }]}>
+          <Lucide name="map" size={20} color={colors.onBrandPrimary} />
+          <Text style={[s.actionText, { color: colors.onBrandPrimary }]}>{t("Sur la carte")}</Text>
         </PressableScale>
         <PressableScale testID="add-search" onPress={() => router.push("/recherche" as any)} scaleTo={0.97} style={[s.action, { backgroundColor: colors.brandHalo }]}>
           <Lucide name="search" size={20} color={colors.brandPrimary} />
           <Text style={[s.actionText, { color: colors.brandPrimary }]}>{t("Chercher")}</Text>
         </PressableScale>
       </View>
-      <Text style={s.footer}>{t("« Chercher » trouve n’importe quelle station, ligne ou ville : métro, RER, tram, bus.")}</Text>
+      <Text style={s.footer}>{t("La carte montre les stations autour de vous ; « Chercher » trouve n’importe quelle station, ligne ou ville.")}</Text>
 
       <LineSheet line={open} places={places} onClose={() => setOpen(null)} />
       <NewPlaceSheet visible={creating} existing={places} onClose={() => setCreating(false)} />

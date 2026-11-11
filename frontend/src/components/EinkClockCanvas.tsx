@@ -64,6 +64,17 @@ function BigTime(top: number, dw: number, dh: number, t: number, d: ClockData, z
   );
 }
 
+// Grands chiffres resserrés à la largeur `w` (Empilé) : le texte garde toute sa place (rien n'est coupé), puis il est
+// comprimé horizontalement depuis son bord gauche
+function Narrow(c: Ctx, x: number, y: number, s: string, w: number) {
+  const natural = s.length * (184 / 0.727) * 0.6; // largeur d'un chiffre Inter Bold resserré (≈ 0,6 de la taille)
+  return (
+    <View key={key()} style={{ position: "absolute", left: x, top: 0, width: natural + 60, height: H, transform: [{ translateX: -(natural + 60) / 2 }, { scaleX: w / natural }, { translateX: (natural + 60) / 2 }] }}>
+      {T(c, 0, y, s, "N184", { w: natural + 60 })}
+    </View>
+  );
+}
+
 // Le message en bloc dans une colonne (aiguilles, gare, empilé : columnMessageH / drawColumnMessage de l'objet)
 function columnLines(msg: string, w: number): number {
   let n = 1, lw = 0;
@@ -215,10 +226,12 @@ export function ClockCanvas({ style, data, options, message }: { style: ClockSty
     }
   } else if (style === "stack") {
     // Empilé : « 06 » sur « 05 », alignés à gauche ; à droite le jour, la date, la météo, le réveil, le message
+    // 8.0 : l'objet dessine la police Logisoso (étroite, un chiffre ≈ 0,55 × sa hauteur) ; la police du téléphone est plus
+    // large : on la resserre à la même largeur au lieu de la couper (« 20 » devenait « 2 », et « 25 » passait sur le trait)
     const hh = pad(data.hour), mm = pad(data.minute);
-    const tw = Math.max(textW(hh, "N184"), textW(mm, "N184"));
+    const tw = 2 * Math.round(184 * 0.555);
     const x = M + 24, b1 = 26 + 184, b2 = b1 + 18 + 184;
-    out.push(T(c, x, b1, hh, "N184", { w: tw + 40 }), T(c, x, b2, mm, "N184", { w: tw + 40 }));
+    out.push(Narrow(c, x, b1, hh, tw), Narrow(c, x, b2, mm, tw));
     const cx = x + tw + 56, cw = W - M - cx;
     out.push(<View key={key()} style={{ position: "absolute", left: cx - 28, top: 46, width: 3, height: H - 92, backgroundColor: c.ink }} />);
     let y = 92;

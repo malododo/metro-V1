@@ -1482,7 +1482,7 @@ async def _gtfs_load(net: str):
             return hit[1]
         try:
             path = await _gtfs_zip(net)
-            g = await asyncio.to_thread(Gtfs, str(path), keep)
+            g = await asyncio.to_thread(Gtfs, str(path), keep, NETWORKS[net].get("remap"))
             _GTFS[net] = (time.time(), g)
             logger.info("GTFS %s : %d stations, %d lignes%s", net, len(g.stations), len(g.routes), f" ({len(keep)} demandées)" if subset else "")
             return g
@@ -2649,6 +2649,136 @@ async def stations_nearby(lat: float, lon: float, mode: Mode = "metro"):
         {**s.model_dump(), "walk_minutes": walk_minutes(s.distance_m)} for s in stations]}
 
 
+# ---------------------------------------------------------------- carte (8.0)
+MAP_RANK = {"metro": 0, "rer": 1, "train": 2, "tram": 3, "bus": 4}
+
+
+def _map_station(sid: str, name: str, lat: float, lon: float, lines: list, d: float) -> dict:
+    lines = sorted(lines, key=lambda l: (MAP_RANK.get(l.get("mode") or "bus", 5), len(l.get("code") or ""), l.get("code") or ""))
+    return {"id": sid, "name": name, "lat": lat, "lon": lon, "distance_m": round(d),
+            "modes": sorted({l.get("mode") or "bus" for l in lines}, key=lambda m: MAP_RANK.get(m, 5)),
+            "lines": [{k: l.get(k) for k in ("id", "code", "color", "text_color", "mode")} for l in lines[:10]]}
+
+
+async def _map_gtfs(net: str, lat: float, lon: float, r: float) -> list:
+    try:
+        g = stop_index(net) or await gtfs_net(net, wait=0)
+    except Exception:  # noqa: BLE001  (réseau pas encore chargé : la carte redemandera)
+        return []
+    out = []
+    for k, st in g.stations.items():
+        d = haversine_m(lat, lon, st["lat"], st["lon"])
+        if d <= r:
+            ls = g.station_lines(k)
+            if ls:
+                out.append(_map_station(f"gtfs:{net}:{k}", st["name"], st["lat"], st["lon"], [gtfs_line(net, x).model_dump() for x in ls], d))
+    return out
+
+
+async def _map_idf(lat: float, lon: float, r: float) -> list:
+    """Île-de-France : l'index des stations (fait par GitHub d'après le GTFS d'IDFM, identifiants de PRIM), sinon PRIM
+    mode par mode (moins complet, compté dans le quota)."""
+    ix = stop_index("idf")
+    if ix:
+        out = []
+        for k, st in ix.stations.items():
+            d = haversine_m(lat, lon, st["lat"], st["lon"])
+            if d <= r:
+                ls = []
+                for x in ix.station_lines(k):
+                    code = x["code"][1:] if x["mode"] == "metro" and re.fullmatch(r"M\d+b?", x["code"]) else x["code"]  # « M1 » → « 1 »
+                    ls.append({"id": f"line:{x['id']}", "code": code, "color": x["color"], "text_color": x["text_color"], "mode": repair_mode(code, x["mode"])})
+                if ls:
+                    # l'identifiant du fichier d'IDFM ; PRIM le retrouve au moment de choisir (resolve_idfmap)
+                    out.append(_map_station(f"idfmap:{k}", st["name"], st["lat"], st["lon"], ls, d))
+        return out
+    res = await asyncio.gather(*[stations_nearby(lat, lon, m) for m in ("metro", "rer", "train", "tram", "bus")], return_exceptions=True)
+    byid: dict = {}
+    for x in res:
+        if isinstance(x, Exception):
+            continue
+        for st in x.get("stations", []):
+            if st["distance_m"] > r:
+                continue
+            o = byid.setdefault(st["id"], {"id": st["id"], "name": st["name"], "lat": st["lat"], "lon": st["lon"], "d": st["distance_m"], "lines": []})
+            o["lines"] += [l for l in st.get("lines", []) if l["id"] not in {y["id"] for y in o["lines"]}]
+    return [_map_station(o["id"], o["name"], o["lat"], o["lon"], o["lines"], o["d"]) for o in byid.values()]
+
+
+async def resolve_idfmap(station_id: str, name: str, lat: Optional[float], lon: Optional[float]) -> str:
+    """Une station touchée sur la carte en Île-de-France (« idfmap:IDFM:71673 ») → son identifiant PRIM : d'abord le
+    même numéro (les grandes stations), sinon la zone d'arrêt de même nom la plus proche."""
+    key = f"idfmap:{station_id}"
+    if (hit := cache_get(key)) is not None:
+        return hit
+    raw = station_id.split(":", 1)[1]
+    found = None
+    try:
+        sa = (await prim_get(f"/v2/navitia/stop_areas/stop_area:{raw}", {"depth": 0})).get("stop_areas") or []
+        if sa:
+            found = sa[0]["id"]
+    except Exception:  # noqa: BLE001
+        pass
+    if not found and lat is not None:
+        data = await prim_get(f"/v2/navitia/coord/{lon};{lat}/places_nearby", {"type[]": "stop_area", "distance": 250, "count": 10, "depth": 0})
+        best = None
+        for p in data.get("places_nearby", []):
+            sa = p.get("stop_area") or {}
+            if not sa.get("id"):
+                continue
+            score = (0 if norm(sa.get("name", "")) == norm(name) else 1, float(p.get("distance") or 9999))
+            if best is None or score < best[0]:
+                best = (score, sa["id"])
+        found = best[1] if best else None
+    if not found:
+        raise HTTPException(404, "Station introuvable")
+    cache_set(key, found, 7 * 86400)
+    return found
+
+
+async def _map_ch(lat: float, lon: float, r: float) -> list:
+    data = await ch_get("/locations", {"x": lat, "y": lon, "type": "station"})
+    out = []
+    for st in data.get("stations") or []:
+        co = st.get("coordinate") or {}
+        if not st.get("id") or co.get("x") is None:
+            continue
+        d = haversine_m(lat, lon, float(co["x"]), float(co["y"]))
+        if d <= r:
+            out.append(_map_station(f"ch:{st['id']}", st.get("name", ""), float(co["x"]), float(co["y"]), [], d))
+    return out
+
+
+@api_router.get("/map/stops")
+async def map_stops(lat: float, lon: float, r: float = 800):
+    """Les stations autour d'un point, pour la carte : leur nom, leur position, leurs lignes (pastilles), tous modes.
+    Les réseaux voisins sont réunis (Monaco, Menton, Nice). 150 au plus, les plus proches."""
+    r = max(150.0, min(3000.0, r))
+    key = f"map:{round(lat, 3)}:{round(lon, 3)}:{int(r // 100)}"
+    if (hit := cache_get(key)) is not None:
+        return hit
+    nets = networks_at(lat, lon)
+    jobs = []
+    for net in nets[:3]:
+        if net == "idf":
+            jobs.append(_map_idf(lat, lon, r))
+        elif NETWORKS[net].get("provider") == "gtfs":
+            jobs.append(_map_gtfs(net, lat, lon, r))
+        elif NETWORKS[net].get("provider") == "ch":
+            jobs.append(_map_ch(lat, lon, r))
+    res = await asyncio.gather(*[asyncio.wait_for(j, 15) for j in jobs], return_exceptions=True)
+    out: list = []
+    for x in res:
+        if not isinstance(x, Exception):
+            out += x
+    # les grandes stations (métro, tram, train) d'abord, puis les arrêts de bus les plus proches
+    out.sort(key=lambda st: (0 if any(m != "bus" for m in st["modes"]) else 1, st["distance_m"]))
+    out = out[:150]
+    hit = {"stations": out, "networks": [n for n in nets[:3]]}
+    cache_set(key, hit, 3600 if out else 120)
+    return hit
+
+
 # ---------------------------------------------------------------- autour de moi (7.0)
 AROUND_REACH = {"metro": 900, "rer": 1500, "train": 1500, "tram": 700, "bus": 450}  # jusqu'où l'on va à pied, par mode
 
@@ -3162,11 +3292,15 @@ async def _search_gtfs(net: str, q: str) -> tuple[list, list]:
     g = await gtfs_lookup(net)
     label = NETWORKS[net]["label"]
     city = NETWORKS[net].get("city") or label.split(" ·")[0]
+    from gtfs import query_words
     if norm(q) in (norm(city), norm(label), net):  # « Nancy », « Lyon » : les grandes stations de la ville
         hits = sorted(g.stations.values(), key=lambda st: -len(g.station_lines(st["id"])))[:6]
         found = [{**st, "lines": g.station_lines(st["id"])} for st in hits]
     else:
-        found = g.search(q, 6)
+        # 8.0 : « capitole toulouse », « gare nantes » : le nom de la ville n'est pas dans celui de la station
+        words, cw = query_words(q), query_words(city)
+        rest = [w for w in words if w not in cw]
+        found = g.search(" ".join(rest), 6) if cw and rest and len(rest) < len(words) else g.search(q, 6)
     # deux « Perrache » à 200 m (la station du métro, un arrêt de bus) : le petit disparaît si ses lignes sont déjà au grand
     kept: list = []
     for st in found:
@@ -3207,12 +3341,21 @@ async def stations_search(q: str, lat: Optional[float] = None, lon: Optional[flo
     if len(norm(q)) < 2:
         return {"stations": [], "lines": [], "demo": prim_key() is None}
     near_ch = lat is None or haversine_m(lat, lon, 46.52, 6.63) < 250_000
-    key = f"search:{norm(q)}:{int(near_ch)}"
+    key = f"search:{norm(q)}:{int(near_ch)}:{round(lat or 0)}:{round(lon or 0)}"
     hit = cache_get(key)
     if hit is None:
         jobs = [_search_idf(q)]
+        from gtfs import query_words
+        qw = set(query_words(q))
         for net, meta in NETWORKS.items():
-            if meta.get("provider") == "gtfs" and (stop_index(net) or net in _GTFS or (lat is not None and network_at(lat, lon) == net)):
+            if meta.get("provider") != "gtfs":
+                continue
+            # 8.0 : 36 réseaux. Près de vous (moins de 150 km), ou nommé dans la recherche (« capitole toulouse ») ;
+            # sans position, partout
+            named = bool(set(query_words(meta.get("city") or "")) & qw)
+            if lat is not None and not named and haversine_m(lat, lon, *meta["center"]) > 150_000:
+                continue
+            if stop_index(net) or net in _GTFS or (lat is not None and network_at(lat, lon) == net):
                 jobs.append(_search_gtfs(net, q))
         if len(norm(q)) >= 3 and (lat is None or haversine_m(lat, lon, 46.52, 6.63) < 250_000):
             jobs.append(_search_ch(q))
@@ -3296,6 +3439,8 @@ async def station_lines(station_id: str, lat: Optional[float] = None, lon: Optio
             if st:
                 lines, name, slat, slon = st.lines, st.name, st.lat, st.lon
         else:
+            if station_id.startswith("idfmap:"):  # 8.0 : touchée sur la carte
+                station_id = await resolve_idfmap(station_id, name, slat, slon)
             lines = await prim_all_lines(station_id)
             if slat is None:
                 sa = (await prim_get(f"/v2/navitia/stop_areas/{station_id}", {"depth": 0})).get("stop_areas", [{}])[0]

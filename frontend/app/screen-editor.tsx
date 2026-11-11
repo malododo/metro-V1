@@ -5,6 +5,7 @@ import Lucide from "@react-native-vector-icons/lucide";
 import { useQuery } from "@tanstack/react-query";
 import * as Linking from "expo-linking";
 import { useLocalSearchParams, useRouter } from "expo-router";
+import * as Haptics from "expo-haptics";
 import React, { useEffect, useMemo, useState } from "react";
 import { Pressable, ScrollView, Share, useWindowDimensions, View } from "react-native";
 import { Text, TextInput } from "@/src/components/TText";
@@ -76,40 +77,49 @@ const newId = (t: string) => `${t}-${Math.random().toString(36).slice(2, 8)}`;
 // Taille d'une case, en mots : « Carrée · 2 × 2 »
 function sizeLabel(w: Widget) {
   const named = WIDGET_SIZES.find((z) => z.w === w.w && z.h === w.h)?.label;
-  return `${named ? `${named} · ` : ""}${w.w} × ${w.h}`;
+  return `${named ? `${t(named)} · ` : ""}${w.w} × ${w.h}`;
 }
 
-// Taille d'une case : une petite grille 4 × 4, comme le choix de la taille d'un tableau. Toucher la case
-// (colonne, rangée) donne la taille colonne × rangée ; les tailles qui ne tiennent nulle part sont grisées.
-function SizePicker({ w, h, can, onPick }: { w: number; h: number; can: (w: number, h: number) => boolean; onPick: (w: number, h: number) => void }) {
+// Taille d'une case (8.0) : une rangée de miniatures de l'écran, la case dessinée à chaque taille possible, de la plus
+// petite à la plus grande — on voit tout de suite ce que ça donne. Les tailles qui ne tiennent pas sont pâles.
+const MINI_W = 64, MINI_H = 40, MINI_PAD = 4, MINI_GAP = 2;
+function SizeStrip({ w, h, tint, can, onPick }: { w: number; h: number; tint: string; can: (w: number, h: number) => boolean; onPick: (w: number, h: number) => void }) {
   const s = useStyles();
   const { colors } = useTheme();
+  const ref = React.useRef<any>(null);
+  const idx = WIDGET_SIZES.findIndex((z) => z.w === w && z.h === h);
+  const CELL = MINI_W + 18 + 10; // largeur d'une miniature et de son espace
+  React.useEffect(() => {
+    const tm = setTimeout(() => ref.current?.scrollTo?.({ x: Math.max(0, idx * CELL - 90), animated: false }), 40);
+    return () => clearTimeout(tm);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const cw = (MINI_W - 2 * MINI_PAD - 3 * MINI_GAP) / 4, ch = (MINI_H - 2 * MINI_PAD - 3 * MINI_GAP) / 4;
   return (
-    <View style={s.sizeGrid} testID="size-picker">
-      {[1, 2, 3, 4].map((r) => (
-        <View key={r} style={s.sizeRow}>
-          {[1, 2, 3, 4].map((c) => {
-            const inside = c <= w && r <= h;
-            const ok = can(c, r);
-            return (
-              <Pressable
-                key={c}
-                testID={`size-${c}x${r}`}
-                disabled={!ok}
-                onPress={() => onPick(c, r)}
-                hitSlop={2}
-                style={[
-                  s.sizeCell,
-                  { backgroundColor: inside ? colors.brandPrimary : colors.surfaceTertiary },
-                  !ok && !inside && { opacity: 0.35 },
-                  c === w && r === h && s.sizeCorner,
-                ]}
-              />
-            );
-          })}
-        </View>
-      ))}
-    </View>
+    <ScrollView ref={ref} horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.strip} testID="size-picker">
+      {WIDGET_SIZES.map((z) => {
+        const on = z.w === w && z.h === h;
+        const ok = on || can(z.w, z.h);
+        return (
+          <Pressable
+            key={`${z.w}x${z.h}`}
+            testID={`size-${z.w}x${z.h}`}
+            disabled={!ok}
+            onPress={() => {
+              Haptics.selectionAsync().catch(() => undefined);
+              onPick(z.w, z.h);
+            }}
+            style={[s.sizeCard, { borderColor: on ? tint : "transparent", backgroundColor: colors.surfaceSecondary, opacity: ok ? 1 : 0.35 }]}
+          >
+            <View style={[s.mini, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+              <View style={{ position: "absolute", left: MINI_PAD, top: MINI_PAD, width: z.w * cw + (z.w - 1) * MINI_GAP, height: z.h * ch + (z.h - 1) * MINI_GAP, borderRadius: 3, backgroundColor: on ? tint : colors.muted }} />
+            </View>
+            <Text style={[s.sizeName, on && { color: colors.onSurface, fontFamily: fonts.semibold }]} numberOfLines={1}>{t(z.label)}</Text>
+            <Text style={s.sizeDim}>{z.w} × {z.h}</Text>
+          </Pressable>
+        );
+      })}
+    </ScrollView>
   );
 }
 
@@ -135,7 +145,7 @@ export default function ScreenEditor() {
   // la disposition modifiée ici (null : celle du profil, sinon celle que l'écran affiche par défaut)
   const [edited, setLayout] = useState<Widget[] | null>(null);
   const [sel, setSel] = useState<string | null>(null);
-  const [sheet, setSheet] = useState<null | "case" | "add" | "stop" | "velib" | "weather" | "city" | "countdown">(null);
+  const [sheet, setSheet] = useState<null | "case" | "type" | "add" | "stop" | "velib" | "weather" | "city" | "countdown">(null);
   const [addAt, setAddAt] = useState<{ x: number; y: number } | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const [importCode, setImportCode] = useState("");
@@ -728,39 +738,30 @@ export default function ScreenEditor() {
       <Sheet visible={sheet === "case" && !!selW} title={selW ? `${t("Case")} ${ordered.indexOf(selW) + 1}` : ""} onClose={() => setSheet(null)} testID="case-sheet">
         {selW ? (
           <>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.types} testID="case-types">
-              {PICKABLE.map((ty) => {
-                const on = ty === selW.type;
-                const meta = WIDGET_META[ty];
-                return (
-                  <Pressable
-                    key={ty}
-                    testID={`case-type-${ty}`}
-                    onPress={() => {
-                      if (on) return;
-                      setPresetOn(null);
-                      patch(selW.id, { type: ty, settings: defaults(ty) });
-                    }}
-                    style={s.typeCell}
-                  >
-                    <View style={[s.typeIcon, { backgroundColor: on ? meta.tint : colors.surfaceTertiary }]}>
-                      <Lucide name={meta.icon} size={22} color={on ? "#FFFFFF" : meta.tint} />
-                    </View>
-                    <Text numberOfLines={2} style={[s.typeLabel, on && { color: colors.onSurface, fontFamily: fonts.semibold }]}>{t(meta.label)}</Text>
-                  </Pressable>
-                );
-              })}
-            </ScrollView>
-            <Text style={s.desc}>{t(WIDGET_META[selW.type].desc)}</Text>
-
-            <View style={s.sizeBox}>
-              <View style={{ flex: 1, gap: 4 }}>
-                <Text style={s.sizeTitle}>{t("Taille")}</Text>
-                <Text style={s.sizeValue}>{sizeLabel(selW)}</Text>
-                <Text style={s.sizeHint}>{t("Touchez la grille : largeur × hauteur, sur les 4 × 4 places de l’écran.")}</Text>
+            {/* 8.0 : ce que la case montre, en une ligne (comme une ligne de réglage) ; on touche pour changer */}
+            <Pressable
+              testID="case-type"
+              onPress={() => {
+                setSheet("type");
+              }}
+              style={({ pressed }) => [s.typeRow, { backgroundColor: colors.surfaceSecondary }, pressed && { opacity: 0.7 }]}
+            >
+              <View style={[s.typeIcon, { backgroundColor: WIDGET_META[selW.type].tint }]}>
+                <Lucide name={WIDGET_META[selW.type].icon} size={22} color="#FFFFFF" />
               </View>
-              <SizePicker w={selW.w} h={selW.h} can={(w, h) => canSize(selW, w, h)} onPick={(w, h) => resize(selW, w, h)} />
+              <View style={{ flex: 1, gap: 2 }}>
+                <Text style={s.typeName} numberOfLines={1}>{t(WIDGET_META[selW.type].label)}</Text>
+                <Text style={s.typeDesc} numberOfLines={2}>{t(WIDGET_META[selW.type].desc)}</Text>
+              </View>
+              <Text style={[s.typeChange, { color: colors.brandPrimary }]}>{t("Changer")}</Text>
+            </Pressable>
+
+            {/* la taille : des miniatures de l'écran, la case dessinée à chaque taille ; on fait défiler et on touche */}
+            <View style={s.sizeHead}>
+              <Text style={s.sizeTitle}>{t("Taille")}</Text>
+              <Text style={s.sizeValue}>{sizeLabel(selW)}</Text>
             </View>
+            <SizeStrip w={selW.w} h={selW.h} tint={WIDGET_META[selW.type].tint} can={(w, h) => canSize(selW, w, h)} onPick={(w, h) => resize(selW, w, h)} />
 
             {(() => {
               const rows = settingRows(selW);
@@ -782,6 +783,22 @@ export default function ScreenEditor() {
           </>
         ) : null}
       </Sheet>
+      <IconSheet<WidgetType>
+        testID="case-type-sheet"
+        visible={sheet === "type" && !!selW}
+        title={t("Ce que montre la case")}
+        value={(selW?.type ?? "") as WidgetType}
+        options={PICKABLE.map((ty) => ({ value: ty, label: t(WIDGET_META[ty].label), icon: WIDGET_META[ty].icon, tint: WIDGET_META[ty].tint }))}
+        onClose={() => openCase(selW!.id, 0)}
+        onSelect={(ty) => {
+          if (selW && ty !== selW.type) {
+            setPresetOn(null);
+            patch(selW.id, { type: ty, settings: defaults(ty) });
+          }
+          setSheet(null);
+          if (selW) openCase(selW.id, 280);
+        }}
+      />
       <IconSheet<WidgetType>
         testID="widget-add-sheet"
         visible={sheet === "add"}
@@ -870,10 +887,17 @@ const useStyles = makeStyles((c) => ({
   groupTitle: { marginTop: 22, paddingHorizontal: 16, paddingBottom: 8, fontFamily: fonts.regular, fontSize: 13, color: c.muted, textTransform: "uppercase", letterSpacing: 0.3 },
   footer: { paddingHorizontal: 16, paddingTop: 8, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: c.muted },
   msg: { fontFamily: fonts.medium, fontSize: 14, color: c.error, textAlign: "center" },
-  types: { gap: 4, paddingVertical: 2 },
-  typeCell: { width: 72, alignItems: "center", gap: 6 },
-  typeIcon: { width: 50, height: 50, borderRadius: 15, alignItems: "center", justifyContent: "center" },
-  typeLabel: { fontFamily: fonts.regular, fontSize: 11.5, lineHeight: 14, color: c.muted, textAlign: "center" },
+  typeRow: { flexDirection: "row", alignItems: "center", gap: 14, borderRadius: 18, padding: 12, paddingRight: 16 },
+  typeIcon: { width: 46, height: 46, borderRadius: 13, alignItems: "center", justifyContent: "center" },
+  typeName: { fontFamily: fonts.semibold, fontSize: 17, color: c.onSurface },
+  typeDesc: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 17, color: c.muted },
+  typeChange: { fontFamily: fonts.medium, fontSize: 15 },
+  sizeHead: { flexDirection: "row", alignItems: "baseline", justifyContent: "space-between", paddingHorizontal: 4, marginTop: 6 },
+  strip: { gap: 10, paddingVertical: 2, paddingRight: 8 },
+  sizeCard: { width: MINI_W + 18, alignItems: "center", gap: 3, paddingTop: 9, paddingBottom: 8, borderRadius: 16, borderWidth: 2 },
+  mini: { width: MINI_W, height: MINI_H, borderRadius: 6, borderWidth: 1, marginBottom: 4 },
+  sizeName: { fontFamily: fonts.medium, fontSize: 11.5, color: c.muted, maxWidth: MINI_W + 10 },
+  sizeDim: { fontFamily: fonts.regular, fontSize: 11, color: c.muted },
   desc: { fontFamily: fonts.regular, fontSize: 14, lineHeight: 19, color: c.muted, paddingHorizontal: 4 },
   sizeBox: { flexDirection: "row", alignItems: "center", gap: 16, borderRadius: 16, padding: 14, backgroundColor: c.surfaceSecondary },
   sizeTitle: { fontFamily: fonts.semibold, fontSize: 17, color: c.onSurface },

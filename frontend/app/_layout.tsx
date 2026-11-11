@@ -4,8 +4,8 @@ import * as Notifications from "expo-notifications";
 import { router, Stack, usePathname } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
-import React, { useEffect, useState } from "react";
-import { AppState, BackHandler, LogBox, Platform, StyleSheet } from "react-native";
+import React, { useEffect, useRef, useState } from "react";
+import { Animated, AppState, BackHandler, LogBox, Platform, StyleSheet } from "react-native";
 import { DialogHost, iosAlert } from "@/src/components/Dialog";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { KeyboardProvider } from "react-native-keyboard-controller";
@@ -54,30 +54,46 @@ function ThemedStack() {
   const { scheme, colors } = useTheme();
   const lang = useLang(); // changer de langue redessine toute l'appli
   useBackGuard();
-  // 7.0 : la page Langue redessine toute l'appli (et son historique) ; on y revient aussitôt, au lieu de l'accueil
+  // 8.0 : changer de langue redessine toute l'appli, mais garde l'historique (on reste sur la page Langue, un seul retour
+  // suffit). Un voile de la couleur de la page cache le redessin, puis s'efface : un fondu au lieu d'un clignotement.
+  const path = usePathname();
+  const veil = useRef(new Animated.Value(0)).current;
+  const first = useRef(true);
   useEffect(() => {
+    if (first.current) {
+      first.current = false;
+      return;
+    }
+    veil.setValue(1);
+    Animated.timing(veil, { toValue: 0, duration: 380, delay: 90, useNativeDriver: true }).start();
     const back = (globalThis as any).__afterLang as string | undefined;
-    if (!back) return;
     (globalThis as any).__afterLang = undefined;
-    const h = setTimeout(() => router.push(back as any), 350);
-    return () => clearTimeout(h);
+    // seulement si le redessin a perdu la page (sinon on l'ouvrirait deux fois)
+    if (back && path !== back) {
+      const h = setTimeout(() => router.push(back as any), 60);
+      return () => clearTimeout(h);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lang]);
   return (
-    <React.Fragment key={lang}>
-      <StatusBar style={scheme === "dark" ? "light" : "dark"} />
-      <PinGate>
-        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.surface }, animation: "ios_from_right", freezeOnBlur: true }}>
-          <Stack.Screen name="index" options={{ animation: "fade" }} />
-          <Stack.Screen name="dashboard" options={{ animation: "fade" }} />
-          <Stack.Screen name="welcome" options={{ animation: "fade" }} />
-          <Stack.Screen name="tutoriel" options={{ animation: "fade" }} />
-        </Stack>
-      </PinGate>
-    </React.Fragment>
+    <>
+      <React.Fragment key={lang}>
+        <StatusBar style={scheme === "dark" ? "light" : "dark"} />
+        <PinGate>
+          <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.surface }, animation: "ios_from_right", freezeOnBlur: true }}>
+            <Stack.Screen name="index" options={{ animation: "fade" }} />
+            <Stack.Screen name="dashboard" options={{ animation: "fade" }} />
+            <Stack.Screen name="welcome" options={{ animation: "fade" }} />
+            <Stack.Screen name="tutoriel" options={{ animation: "fade" }} />
+            <Stack.Screen name="carte" options={{ animation: "fade_from_bottom" }} />
+          </Stack>
+        </PinGate>
+      </React.Fragment>
+      <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: colors.surfaceSecondary, opacity: veil }]} />
+    </>
   );
 }
 
-// L'objet a un code PIN que ce téléphone ne connaît pas : on le demande avant tout le reste
 function PinGate({ children }: { children: React.ReactNode }) {
   const { error, refetch } = useDevice();
   if (!isPinError(error)) return <>{children}</>;

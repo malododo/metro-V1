@@ -11,6 +11,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AddressResult, Line, lineStations, MODE_LABEL, searchAddress, searchStations, SearchLine, SearchStation, stationLines, TransitMode, useDevice } from "@/src/api";
 import { useGrouped } from "@/src/components/IosList";
 import { Sheet } from "@/src/components/Sheet";
+import { StationSheet } from "@/src/components/StationSheet";
 import { LineBadge } from "@/src/components/ui";
 import { draft, startLineDraft } from "@/src/draft";
 import { t } from "@/src/i18n";
@@ -218,66 +219,6 @@ export default function Search() {
       <StationSheet station={station} place={place ? { id: place.id, lat: place.address.lat, lon: place.address.lon } : null} onClose={() => setStation(null)} />
       <LineStationsSheet line={line} onPick={(st) => { const l = line; setLine(null); setStation({ ...st, preLine: l ?? undefined }); }} onClose={() => setLine(null)} />
     </View>
-  );
-}
-
-// Les lignes d'une station : on en touche une pour choisir sa direction
-function StationSheet({ station, place, onClose }: { station: (SearchStation | { id: string; name: string; lat: number; lon: number; preLine?: Line }) | null; place: { id: string; lat: number; lon: number } | null; onClose: () => void }) {
-  const s = useStyles();
-  const { colors } = useTheme();
-  const router = useRouter();
-  const q = useQuery({
-    queryKey: ["station-lines", station?.id, place?.lat],
-    enabled: !!station,
-    queryFn: () => stationLines(station!.id, place?.lat, place?.lon, station!.name),
-  });
-  const st = q.data?.station;
-  const pre = station && "preLine" in station ? station.preLine : undefined;
-  const pick = (l: Line) => {
-    if (!st) return;
-    startLineDraft(null, l.mode ?? "metro");
-    draft.station = st;
-    draft.line = l;
-    draft.placeId = place?.id ?? null;
-    onClose();
-    router.push("/setup/direction");
-  };
-  // une ligne déjà choisie (recherche par numéro) : on va droit à la direction
-  useEffect(() => {
-    if (pre && st) {
-      const l = st.lines.find((x) => x.code === pre.code && x.mode === pre.mode) ?? st.lines.find((x) => x.id === pre.id);
-      if (l) pick(l);
-    }
-  }, [st?.id]);
-  const byMode = (["metro", "rer", "train", "tram", "bus"] as TransitMode[]).map((m) => [m, (st?.lines ?? []).filter((l) => (l.mode ?? "metro") === m)] as const).filter(([, ls]) => ls.length);
-  return (
-    <Sheet visible={!!station} title={station?.name ?? ""} onClose={onClose} testID="station-sheet">
-      {q.isLoading ? <ActivityIndicator color={colors.muted} style={{ marginVertical: 30 }} /> : null}
-      {q.isError ? <Text style={s.none}>{t("Lignes indisponibles pour le moment.")}</Text> : null}
-      {st ? (
-        <View style={{ gap: 16, paddingBottom: 8 }}>
-          {st.distance_m ? (
-            <Text style={s.rowSub}>
-              {km(st.distance_m)} · {st.walk_minutes} {t("min à pied")}
-            </Text>
-          ) : null}
-          {byMode.map(([m, ls]) => (
-            <View key={m} style={{ gap: 8 }}>
-              <Text style={s.modeHead}>{t(MODE_LABEL[m])}</Text>
-              <View style={s.lineGrid}>
-                {ls.map((l) => (
-                  <Pressable key={l.id} testID={`sheet-line-${l.code}`} onPress={() => pick(l)} style={[s.lineCell, { backgroundColor: colors.surfaceTertiary }]}>
-                    <LineBadge line={l} />
-                  </Pressable>
-                ))}
-              </View>
-            </View>
-          ))}
-          {!byMode.length ? <Text style={s.none}>{t("Aucune ligne trouvée à cette station.")}</Text> : null}
-          <Text style={s.rowSub}>{t("Touchez une ligne pour choisir sa direction.")}</Text>
-        </View>
-      ) : null}
-    </Sheet>
   );
 }
 

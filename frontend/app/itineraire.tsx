@@ -5,11 +5,12 @@
 // Île-de-France (calculateur d'IDFM, temps réel), Suisse, trajets directs des réseaux en données ouvertes.
 import Lucide from "@react-native-vector-icons/lucide";
 import { useQuery } from "@tanstack/react-query";
-import { useLocalSearchParams } from "expo-router";
+import { pickOnMap } from "@/src/mapPick";
+import { router, useLocalSearchParams } from "expo-router";
 import * as Haptics from "expo-haptics";
 import * as Location from "expo-location";
 import React, { useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, Modal, Pressable, ScrollView, Share, View } from "react-native";
+import { ActivityIndicator, Animated, Modal, Pressable, ScrollView, Share, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { fetchJourney, Journey, JourneyLeg, JourneyProfile, searchAddress, searchStations, SearchStation, TransitMode, useDevice } from "@/src/api";
@@ -316,6 +317,18 @@ export default function JourneyPage() {
           setPicking(null);
         }}
         onClose={() => setPicking(null)}
+        onMap={async (f, a, b) => {
+          // 8.0 : choisir sur la carte (une station ou n'importe quel point) ; l'éditeur se referme le temps du choix
+          setPicking(null);
+          const c = home ?? undefined;
+          const r = await pickOnMap(router, { want: "any", lat: c?.lat, lon: c?.lon, title: t(f === "from" ? "D’où partez-vous ?" : "Où allez-vous ?") });
+          // une station de la carte part de sa position (les calculateurs d'itinéraire les comprennent toutes)
+          const e: End | null = r ? (r.kind === "station" ? coordEnd(r.name, r.lat, r.lon, { sub: t("Station choisie sur la carte") }) : coordEnd(r.label, r.lat, r.lon, { sub: r.city || t("Choisi sur la carte") })) : null;
+          const na = f === "from" ? e ?? a : a, nb = f === "to" ? e ?? b : b;
+          setFrom(na);
+          setTo(nb);
+          if (!na || !nb) setTimeout(() => setPicking(na ? "to" : "from"), 350);
+        }}
       />
       <WakePlan j={plan} dest={to?.name ?? ""} onClose={() => setPlan(null)} onDone={(msg) => (setPlan(null), flash(msg))} />
       <TimeSheet visible={sheet === "time"} value={when} onClose={() => setSheet(null)} onSave={(w) => (setWhen(w), setSheet(null))} />
@@ -690,9 +703,13 @@ function TimeSheet({ visible, value, onClose, onSave }: { visible: boolean; valu
 // comme dans une appli de cartes. On écrit dans celui qu'on veut ; une fois l'un choisi, on passe tout seul à l'autre
 // s'il est vide, sinon le trajet se calcule. Sous les champs : ma position, mes lieux, les récents, puis les stations
 // (avec leur ville et leurs lignes, pour ne pas confondre deux « Abbesses ») et les adresses exactes.
-function RouteEditor({ visible, from, to, field, initial, places, recents, near, onDone, onClose }: {
+const TINT_MAP = "#34C759";
+const RE_ROW = 58; // hauteur d'un champ Départ / Arrivée
+
+function RouteEditor({ visible, from, to, field, initial, places, recents, near, onDone, onClose, onMap }: {
   visible: boolean; from: End | null; to: End | null; field: "from" | "to"; initial: string; places: End[]; recents: End[];
   near: { lat: number; lon: number } | null; onDone: (from: End | null, to: End | null) => void; onClose: () => void;
+  onMap: (field: "from" | "to", from: End | null, to: End | null) => void;
 }) {
   const s = useStyles();
   const g = useGrouped();
@@ -706,6 +723,7 @@ function RouteEditor({ visible, from, to, field, initial, places, recents, near,
   const [locating, setLocating] = useState(false);
   const refA = React.useRef<any>(null);
   const refB = React.useRef<any>(null);
+  const halo = React.useRef(new Animated.Value(field === "from" ? 0 : 1)).current;
   useEffect(() => {
     if (!visible) return;
     setA(from);
@@ -756,7 +774,9 @@ function RouteEditor({ visible, from, to, field, initial, places, recents, near,
   };
   const stations: SearchStation[] = res.data?.stations ?? [];
   const other = active === "from" ? b : a;
-  const Field = ({ f, end, r }: { f: "from" | "to"; end: End | null; r: any }) => {
+  // 8.0 : une fonction de rendu (et non un composant recréé à chaque frappe, qui remontait le champ et faisait sauter le
+  // halo et le clavier) ; le halo est une pastille arrondie qui glisse d'un champ à l'autre
+  const renderField = (f: "from" | "to", end: End | null, r: any) => {
     const on = active === f;
     return (
       <Pressable onPress={() => (focus(f), setTimeout(() => r.current?.focus?.(), 30))} style={s.reField}>
@@ -770,12 +790,16 @@ function RouteEditor({ visible, from, to, field, initial, places, recents, near,
           placeholder={on && end ? t(end.name) : t(f === "from" ? "D’où partez-vous ?" : "Où allez-vous ?")}
           placeholderTextColor={on && end ? colors.onSurface + "99" : colors.muted}
           style={[s.reInput, { color: colors.onSurface }]}
+          underlineColorAndroid="transparent"
           autoCorrect={false}
           returnKeyType="search"
         />
       </Pressable>
     );
   };
+  useEffect(() => {
+    Animated.spring(halo, { toValue: active === "from" ? 0 : 1, useNativeDriver: true, speed: 22, bounciness: 3 }).start();
+  }, [active, halo]);
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={onClose} statusBarTranslucent>
       <View style={[s.picker, { backgroundColor: g.page, paddingTop: insets.top + 8 }]} testID="end-picker">
@@ -793,12 +817,9 @@ function RouteEditor({ visible, from, to, field, initial, places, recents, near,
             <View style={[s.dot, { backgroundColor: colors.brandPrimary, borderColor: colors.brandPrimary }]} />
           </View>
           <View style={{ flex: 1 }}>
-            <View style={[s.reRow, active === "from" && { backgroundColor: colors.surfaceTertiary }]}>
-              <Field f="from" end={a} r={refA} />
-            </View>
-            <View style={[s.reRow, active === "to" && { backgroundColor: colors.surfaceTertiary }]}>
-              <Field f="to" end={b} r={refB} />
-            </View>
+            <Animated.View pointerEvents="none" style={[s.reHalo, { backgroundColor: colors.surfaceTertiary, transform: [{ translateY: halo.interpolate({ inputRange: [0, 1], outputRange: [0, RE_ROW] }) }] }]} />
+            <View style={s.reRow}>{renderField("from", a, refA)}</View>
+            <View style={s.reRow}>{renderField("to", b, refB)}</View>
           </View>
           <Pressable testID="route-swap" onPress={() => (setA(b), setB(a))} hitSlop={8} style={[s.round, { backgroundColor: colors.surfaceTertiary }]}>
             <Lucide name="arrow-up-down" size={18} color={colors.onSurface} />
@@ -808,6 +829,7 @@ function RouteEditor({ visible, from, to, field, initial, places, recents, near,
           {!deb ? (
             <View style={[s.pickCard, { backgroundColor: g.card }]}>
               <PickRow icon="locate" tint={colors.brandPrimary} title={t("Ma position")} sub={locating ? t("Recherche…") : t("Là où vous êtes")} onPress={myPosition} />
+              <PickRow icon="map" tint={TINT_MAP} title={t("Sur la carte")} sub={t("Une station, ou n’importe quel point")} onPress={() => onMap(active, a, b)} />
               {places
                 .filter((p) => p.id !== other?.id)
                 .map((p) => (
@@ -968,10 +990,11 @@ const useStyles = makeStyles((c) => ({
   reHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 10, paddingBottom: 6 },
   reTitle: { fontFamily: fonts.semibold, fontSize: 17, color: c.onSurface },
   reCard: { marginHorizontal: 16, marginBottom: 6, borderRadius: 18, padding: 10, paddingLeft: 14, flexDirection: "row", alignItems: "center", gap: 10 },
-  reRow: { borderRadius: 12, paddingHorizontal: 10 },
-  reField: { paddingVertical: 7 },
+  reRow: { height: RE_ROW, paddingHorizontal: 12, justifyContent: "center" },
+  reHalo: { position: "absolute", left: 0, right: 0, top: 0, height: RE_ROW, borderRadius: 14 },
+  reField: { paddingVertical: 4 },
   reLabel: { fontFamily: fonts.regular, fontSize: 12, color: c.muted },
-  reInput: { fontFamily: fonts.semibold, fontSize: 17, paddingVertical: 2, minHeight: 28 },
+  reInput: { fontFamily: fonts.semibold, fontSize: 17, paddingVertical: 0, paddingHorizontal: 0, minHeight: 26, backgroundColor: "transparent" },
   pickerBack: { width: 34, height: 44, alignItems: "center", justifyContent: "center" },
   field: { flex: 1, height: 46, borderRadius: 14, flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 12 },
   input: { flex: 1, fontFamily: fonts.regular, fontSize: 16.5, paddingVertical: 0 },

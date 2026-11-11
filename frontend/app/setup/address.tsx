@@ -10,6 +10,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AddressResult, ProfileKey, reverseAddress, savePlace, searchAddress, useDevice } from "@/src/api";
 import { PressableScale, PrimaryButton, SelectionCircle, SetupScaffold } from "@/src/components/ui";
 import { draft, startDraft } from "@/src/draft";
+import { pickOnMap } from "@/src/mapPick";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
 
 type PermState = null | "explain" | "blocked";
@@ -100,6 +101,21 @@ export default function AddressStep() {
     if (p.canAskAgain) setError("Sans accès à la position, recherchez votre adresse.");
   };
 
+  const onMap = async () => {
+    Keyboard.dismiss();
+    const c = selected ?? draft.address ?? device?.address ?? null;
+    const r = await pickOnMap(router, { want: "place", lat: c?.lat, lon: c?.lon });
+    if (!r) return;
+    const a: AddressResult = r.kind === "place"
+      ? { id: `map:${r.lat},${r.lon}`, label: r.label, street: r.label, city: r.city, lat: r.lat, lon: r.lon }
+      : { id: `map:${r.lat},${r.lon}`, label: r.name, street: r.name, city: "", lat: r.lat, lon: r.lon };
+    skipSearch.current = true;
+    setQuery(a.label);
+    setResults([a]);
+    setSelected(a);
+    setError(null);
+  };
+
   const choose = (a: AddressResult) => {
     Keyboard.dismiss();
     setSelected(a);
@@ -169,16 +185,23 @@ export default function AddressStep() {
             </PressableScale>
           ) : null}
         </View>
-        <PressableScale testID="use-my-location-button" style={s.locate} onPress={onUseLocation} disabled={locating}>
-          {locating ? (
-            <ActivityIndicator color={colors.onSurface} />
-          ) : (
-            <>
-              <Lucide name="navigation" size={18} color={colors.onSurface} />
-              <Text style={s.locateLabel}>Utiliser ma position</Text>
-            </>
-          )}
-        </PressableScale>
+        <View style={s.locateRow}>
+          <PressableScale testID="use-my-location-button" style={s.locate} onPress={onUseLocation} disabled={locating}>
+            {locating ? (
+              <ActivityIndicator color={colors.onSurface} />
+            ) : (
+              <>
+                <Lucide name="navigation" size={18} color={colors.onSurface} />
+                <Text style={s.locateLabel}>Ma position</Text>
+              </>
+            )}
+          </PressableScale>
+          {/* 8.0 : un village, un chalet, un lieu sans numéro : on le pointe sur la carte */}
+          <PressableScale testID="address-map-button" style={s.locate} onPress={onMap}>
+            <Lucide name="map" size={18} color={colors.onSurface} />
+            <Text style={s.locateLabel}>Sur la carte</Text>
+          </PressableScale>
+        </View>
 
         <View style={s.results}>
           {selected ? <MiniMap street={selected.street} city={selected.city} /> : null}
@@ -275,8 +298,9 @@ const useStyles = makeStyles((c) => ({
     gap: 12,
   },
   input: { flex: 1, minWidth: 0, height: 56, fontFamily: fonts.regular, fontSize: 17, color: c.onSurface },
-  locate: { height: 48, marginTop: 8, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 },
-  locateLabel: { fontFamily: fonts.medium, fontSize: 17, color: c.onSurface },
+  locateRow: { flexDirection: "row", gap: 10, marginTop: 10 },
+  locate: { flex: 1, height: 46, borderRadius: 23, backgroundColor: c.surfaceSecondary, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 },
+  locateLabel: { fontFamily: fonts.medium, fontSize: 15.5, color: c.onSurface },
   results: { paddingTop: 16, gap: 12 },
   error: { fontFamily: fonts.regular, fontSize: 15, color: c.muted, textAlign: "center", paddingVertical: 8 },
   suggestion: {

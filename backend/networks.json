@@ -1,5 +1,5 @@
 {
-  "_doc": "Réseaux lus en données ouvertes (GTFS + temps réel GTFS-RT quand il existe). « static » : premier lien qui répond. « subset » : gros réseau, seuls les arrêts utilisés sont gardés en mémoire. Index des arrêts : backend/data/stops/<réseau>.json.gz, refait chaque semaine par .github/workflows/stops.yml.",
+  "_doc": "Réseaux lus en données ouvertes (GTFS + temps réel GTFS-RT quand il existe). « static » : premier lien qui répond. « subset » : gros réseau, seuls les arrêts utilisés sont gardés en mémoire. « remap » : modes mal déclarés dans les données (ex. un tram publié comme métro). Index des arrêts : backend/data/stops/<réseau>.json.gz, refait chaque semaine par .github/workflows/stops.yml.",
   "nancy": {
     "label": "Nancy · Stan",
     "city": "Nancy",
@@ -89,6 +89,398 @@
     "static": [
       "https://dati.comune.milano.it/gtfs.zip",
       "https://files.mobilitydatabase.org/mdb-2666/latest.zip"
+    ]
+  },
+  "toulouse": {
+    "label": "Toulouse · Tisséo",
+    "city": "Toulouse",
+    "center": [
+      43.604,
+      1.444
+    ],
+    "radius_km": 30,
+    "subset": true,
+    "static": [
+      "https://data.toulouse-metropole.fr/explore/dataset/tisseo-gtfs/files/fc1dda89077cf37e4f7521760e0ef4e9/download/",
+      "https://www.data.gouv.fr/api/1/datasets/r/64318177-f5b5-4144-a6be-2d0f22d26c77"
+    ],
+    "rt": "https://api.tisseo.fr/opendata/gtfsrt/GtfsRt.pb"
+  },
+  "bordeaux": {
+    "label": "Bordeaux · TBM",
+    "city": "Bordeaux",
+    "center": [
+      44.838,
+      -0.579
+    ],
+    "radius_km": 30,
+    "subset": true,
+    "static": [
+      "https://bdx.mecatran.com/utw/ws/gtfsfeed/static/bordeaux?apiKey=opendata-bordeaux-metropole-flux-gtfs-rt"
+    ],
+    "rt": "https://bdx.mecatran.com/utw/ws/gtfsfeed/realtime/bordeaux?apiKey=opendata-bordeaux-metropole-flux-gtfs-rt"
+  },
+  "montpellier": {
+    "label": "Montpellier · TaM",
+    "city": "Montpellier",
+    "center": [
+      43.611,
+      3.877
+    ],
+    "radius_km": 25,
+    "subset": true,
+    "static": [
+      "https://gtfsproxy.e-tam.fr/COMMON/GTFS.zip",
+      "https://www.data.gouv.fr/api/1/datasets/r/93a29ce2-cfc8-44ff-b712-bcfd814b7f00"
+    ],
+    "rt": "https://gtfsproxy.e-tam.fr/COMMON/TripUpdate.pb"
+  },
+  "strasbourg": {
+    "label": "Strasbourg · CTS",
+    "city": "Strasbourg",
+    "center": [
+      48.583,
+      7.746
+    ],
+    "radius_km": 25,
+    "static": [
+      "https://opendata.cts-strasbourg.eu/google_transit.zip",
+      "https://www.data.gouv.fr/api/1/datasets/r/eeea9e52-4f8a-459e-aef5-a093a3b05356"
+    ]
+  },
+  "rennes": {
+    "label": "Rennes · STAR",
+    "city": "Rennes",
+    "center": [
+      48.111,
+      -1.68
+    ],
+    "radius_km": 25,
+    "subset": true,
+    "static": [
+      "https://eu.ftp.opendatasoft.com/star/gtfs/GTFS_STAR_BUS_METRO_EN_COURS.zip",
+      "https://www.data.gouv.fr/api/1/datasets/r/0644f537-575e-4cce-9570-06165d6f3b27"
+    ],
+    "rt": "https://proxy.transport.data.gouv.fr/resource/star-rennes-integration-gtfs-rt-trip-update"
+  },
+  "lille": {
+    "label": "Lille · Ilévia",
+    "city": "Lille",
+    "center": [
+      50.63,
+      3.057
+    ],
+    "radius_km": 30,
+    "subset": true,
+    "static": [
+      "https://media.ilevia.fr/opendata/gtfs.zip",
+      "https://www.data.gouv.fr/api/1/datasets/r/c9e5dd3f-8eed-4ad7-aec2-915240599cf6"
+    ],
+    "rt": "https://proxy.transport.data.gouv.fr/resource/ilevia-lille-gtfs-rt"
+  },
+  "nantes": {
+    "label": "Nantes · Naolib",
+    "city": "Nantes",
+    "center": [
+      47.218,
+      -1.554
+    ],
+    "radius_km": 30,
+    "subset": true,
+    "static": [
+      "https://www.data.gouv.fr/api/1/datasets/r/65bdd7e4-a8e7-4a54-893a-808e71c34d68"
+    ],
+    "rt": "https://proxy.transport.data.gouv.fr/resource/naolib-nantes-gtfs-rt-trip-update"
+  },
+  "grenoble": {
+    "label": "Grenoble · M réso",
+    "city": "Grenoble",
+    "center": [
+      45.188,
+      5.725
+    ],
+    "radius_km": 25,
+    "static": [
+      "https://data.mobilites-m.fr/api/gtfs/SEM",
+      "https://www.data.gouv.fr/api/1/datasets/r/b6ec7ba4-09bc-46df-b9a1-79a2c2668cf2"
+    ]
+  },
+  "dijon": {
+    "label": "Dijon · Divia",
+    "city": "Dijon",
+    "center": [
+      47.322,
+      5.041
+    ],
+    "radius_km": 20,
+    "static": [
+      "https://www.data.gouv.fr/api/1/datasets/r/e0dbd217-15cd-4e28-9459-211a27511a34"
+    ],
+    "rt": "https://proxy.transport.data.gouv.fr/resource/divia-dijon-gtfs-rt-trip-update"
+  },
+  "brest": {
+    "label": "Brest · Bibus",
+    "city": "Brest",
+    "center": [
+      48.39,
+      -4.486
+    ],
+    "radius_km": 20,
+    "static": [
+      "https://s3.eu-west-1.amazonaws.com/files.orchestra.ratpdev.com/networks/bibus/exports/medias.zip",
+      "https://www.data.gouv.fr/api/1/datasets/r/583d1419-058b-481b-b378-449cab744c82"
+    ],
+    "rt": "https://proxy.transport.data.gouv.fr/resource/bibus-brest-gtfs-rt-trip-update"
+  },
+  "saintetienne": {
+    "label": "Saint-Étienne · STAS",
+    "city": "Saint-Étienne",
+    "center": [
+      45.44,
+      4.387
+    ],
+    "radius_km": 25,
+    "static": [
+      "https://bus-prod.saint-etienne-metropole.fr/Public/stas/api/gtfs.aspx",
+      "https://www.data.gouv.fr/api/1/datasets/r/fc66b270-658c-4678-9794-229a1a8a4938"
+    ],
+    "rt": "https://bus-prod.saint-etienne-metropole.fr/Public/stas/api/horraires_tc/GTFS-RT.pb"
+  },
+  "tours": {
+    "label": "Tours · Fil Bleu",
+    "city": "Tours",
+    "center": [
+      47.394,
+      0.689
+    ],
+    "radius_km": 20,
+    "static": [
+      "https://www.data.gouv.fr/api/1/datasets/r/198b7602-5e74-4d88-b6bc-483af85a2430"
+    ],
+    "rt": "https://data.filbleu.fr/ws-tr/gtfs-rt/opendata/trip-updates"
+  },
+  "angers": {
+    "label": "Angers · Irigo",
+    "city": "Angers",
+    "center": [
+      47.473,
+      -0.554
+    ],
+    "radius_km": 20,
+    "static": [
+      "https://chouette.enroute.mobi/api/v1/datas/Irigo/gtfs.zip"
+    ],
+    "rt": "https://ara-api.enroute.mobi/irigo/gtfs/trip-updates"
+  },
+  "clermont": {
+    "label": "Clermont-Ferrand · T2C",
+    "city": "Clermont-Ferrand",
+    "center": [
+      45.778,
+      3.087
+    ],
+    "radius_km": 20,
+    "static": [
+      "https://opendata.clermontmetropole.eu/api/v2/catalog/datasets/gtfs-smtc/alternative_exports/gtfs",
+      "https://www.data.gouv.fr/api/1/datasets/r/4e237a58-cd14-4746-b729-1337a40a8a7b"
+    ],
+    "rt": "https://proxy.transport.data.gouv.fr/resource/t2c-clermont-gtfs-rt-trip-update"
+  },
+  "reims": {
+    "label": "Reims · Citura",
+    "city": "Reims",
+    "center": [
+      49.258,
+      4.032
+    ],
+    "radius_km": 20,
+    "static": [
+      "https://transport.data.gouv.fr/resources/80594/download"
+    ],
+    "rt": "https://proxy.transport.data.gouv.fr/resource/fluo-citura-reims-gtfs-rt",
+    "remap": {
+      "metro": "tram"
+    }
+  },
+  "orleans": {
+    "label": "Orléans · TAO",
+    "city": "Orléans",
+    "center": [
+      47.902,
+      1.909
+    ],
+    "radius_km": 20,
+    "static": [
+      "https://chouette.enroute.mobi/api/v1/datas/keolis_orleans/gtfs.zip"
+    ],
+    "rt": "https://ara-api.enroute.mobi/tao/gtfs/trip-updates",
+    "subset": true
+  },
+  "caen": {
+    "label": "Caen · Twisto",
+    "city": "Caen",
+    "center": [
+      49.183,
+      -0.37
+    ],
+    "radius_km": 20,
+    "static": [
+      "https://twisto-caen.opendatasoft.com/api/v2/catalog/datasets/fichier-gtfs-du-reseau-twisto/alternative_exports/gtfs_twisto_zip",
+      "https://www.data.gouv.fr/api/1/datasets/r/a5a8f046-e282-4010-91c5-82bc1f70ff73"
+    ]
+  },
+  "mulhouse": {
+    "label": "Mulhouse · Soléa",
+    "city": "Mulhouse",
+    "center": [
+      47.75,
+      7.336
+    ],
+    "radius_km": 20,
+    "static": [
+      "https://eu.ftp.opendatasoft.com/mulhouse/TRANSPORT_GTFS/SOLEA.GTFS_current.zip"
+    ]
+  },
+  "lemans": {
+    "label": "Le Mans · Setram",
+    "city": "Le Mans",
+    "center": [
+      48.006,
+      0.199
+    ],
+    "radius_km": 20,
+    "static": [
+      "https://eur.mecatran.com/utw/ws/gtfsfeed/static/lemans?apiKey=73334a124f3a1654141d6979113106450f291d15&type=gtfs_setram_urbsco",
+      "https://www.data.gouv.fr/api/1/datasets/r/dee9adc5-044c-4f68-9cd3-eefbdf7a6abd"
+    ],
+    "rt": "https://eur.mecatran.com/utw/ws/gtfsfeed/realtime/lemans?apiKey=73334a124f3a1654141d6979113106450f291d15"
+  },
+  "metz": {
+    "label": "Metz · Le Met’",
+    "city": "Metz",
+    "center": [
+      49.119,
+      6.176
+    ],
+    "radius_km": 20,
+    "static": [
+      "https://data.lemet.fr/documents/LEMET-gtfs.zip"
+    ],
+    "rt": "https://proxy.transport.data.gouv.fr/resource/lemet-metz-gtfs-rt-trip-update"
+  },
+  "toulon": {
+    "label": "Toulon · Mistral",
+    "city": "Toulon",
+    "center": [
+      43.124,
+      5.928
+    ],
+    "radius_km": 25,
+    "static": [
+      "https://www.data.gouv.fr/api/1/datasets/r/b0789d9e-5077-4124-b6b2-773353ada8cf"
+    ],
+    "rt": "https://feed-rdtpm-toulon.ratpdev.com/TripUpdate/GTFS-RT"
+  },
+  "rouen": {
+    "label": "Rouen · Astuce",
+    "city": "Rouen",
+    "center": [
+      49.443,
+      1.099
+    ],
+    "radius_km": 25,
+    "static": [
+      "https://api.mrn.cityway.fr/dataflow/offre-tc/download?provider=ASTUCE&dataFormat=gtfs&dataProfil=ASTUCE",
+      "https://gtfs.bus-tracker.fr/astuce-global.zip"
+    ],
+    "remap": {
+      "metro": "tram"
+    }
+  },
+  "besancon": {
+    "label": "Besançon · Ginko",
+    "city": "Besançon",
+    "center": [
+      47.238,
+      6.024
+    ],
+    "radius_km": 18,
+    "static": [
+      "https://api.ginko.voyage/gtfs-ginko.zip"
+    ]
+  },
+  "avignon": {
+    "label": "Avignon · Orizo",
+    "city": "Avignon",
+    "center": [
+      43.949,
+      4.806
+    ],
+    "radius_km": 20,
+    "static": [
+      "https://api.maas-fr.cityway.fr/dataflow/offre-tc/download?provider=ORIZO&dataFormat=GTFS&dataProfil=OPENDATA"
+    ],
+    "rt": "https://api.maas-fr.cityway.fr/dataflow/horaire-tc-tr/download?provider=ORIZO&dataFormat=gtfs-rt"
+  },
+  "poitiers": {
+    "label": "Poitiers · Vitalis",
+    "city": "Poitiers",
+    "center": [
+      46.58,
+      0.34
+    ],
+    "radius_km": 18,
+    "static": [
+      "https://data.grandpoitiers.fr/data-fair/api/v1/datasets/offre-de-transport-du-reseau-vitalis/metadata-attachments/gtfs.zip"
+    ],
+    "rt": "https://data.grandpoitiers.fr/data-fair/api/v1/datasets/offre-de-transport-du-reseau-vitalis/metadata-attachments/poitiers.pbf"
+  },
+  "annecy": {
+    "label": "Annecy · Sibra",
+    "city": "Annecy",
+    "center": [
+      45.899,
+      6.129
+    ],
+    "radius_km": 18,
+    "static": [
+      "https://www.data.gouv.fr/api/1/datasets/r/8b12f6db-9aa7-43dc-a179-013998a1c4c0"
+    ]
+  },
+  "nimes": {
+    "label": "Nîmes · Tango",
+    "city": "Nîmes",
+    "center": [
+      43.837,
+      4.36
+    ],
+    "radius_km": 18,
+    "static": [
+      "https://www.data.gouv.fr/api/1/datasets/r/15aeb8a5-1cca-4bb9-ae5f-b6e67e4ff2ab"
+    ]
+  },
+  "aix": {
+    "label": "Aix-en-Provence · Aixenbus",
+    "city": "Aix-en-Provence",
+    "center": [
+      43.529,
+      5.447
+    ],
+    "radius_km": 12,
+    "static": [
+      "https://app.mecatran.com/utw/ws/gtfsfeed/static/mamp-aix?apiKey=020c7c326b6c5e750b168064336e344c61213521"
+    ]
+  },
+  "pau": {
+    "label": "Pau · Idelis",
+    "city": "Pau",
+    "center": [
+      43.296,
+      -0.37
+    ],
+    "radius_km": 15,
+    "static": [
+      "https://opendata.idelis.fr/?file=GTFS_MultiRoutes/Data.GTFS.zip"
     ]
   }
 }

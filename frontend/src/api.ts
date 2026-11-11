@@ -2,6 +2,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useQuery } from "@tanstack/react-query";
 import React from "react";
 
+import { haversine } from "@/src/geo";
 import { queryClient } from "@/src/query-client";
 export const queryClientRef = () => queryClient;
 import { storage } from "@/src/utils/storage";
@@ -784,6 +785,7 @@ export async function fetchDevice(): Promise<Device> {
   try {
     const d = await api<Device>(`/devices/${id}`, { method: "POST" });
     await cacheDevice(d);
+    setSearchBias(d.address); // 8.0 : les adresses cherchées autour de chez vous d'abord
     return d;
   } catch (e) {
     if (isPinError(e)) throw e; // l'accueil demande le code
@@ -898,56 +900,112 @@ export async function forgetEverything() {
   queryClient.clear();
 }
 
-// ---------- address (api-adresse.data.gouv.fr, no key)
-export type AddressResult = Address & { id: string; street: string };
+// ---------- adresses et lieux (8.0)
+// L'ancienne Base Adresse (api-adresse.data.gouv.fr) a fermé : les adresses françaises passent par son successeur
+// (Géoplateforme de l'IGN), et tout le reste — lieux connus, sommets, stations de ski, rues de village, l'étranger —
+// par Photon (OpenStreetMap). Les deux en même temps ; les résultats proches de vous d'abord, la France et ses voisins
+// avant le reste du monde. Sans clé.
+export type AddressResult = Address & { id: string; street: string; kind?: "address" | "street" | "place" | "city" };
 
-function toAddress(f: any): AddressResult {
+const NEAR_COUNTRIES = new Set(["FR", "MC", "CH", "IT", "BE", "LU", "DE", "ES", "AD"]);
+let biasPoint: { lat: number; lon: number } | null = null;
+// le point autour duquel on cherche d'abord (l'adresse de l'écran, un lieu choisi, votre position)
+export function setSearchBias(p: { lat: number; lon: number } | null | undefined) {
+  if (p && Number.isFinite(p.lat) && Number.isFinite(p.lon)) biasPoint = { lat: p.lat, lon: p.lon };
+}
+
+function timeoutFetch(url: string, ms: number) {
+  const ctl = typeof AbortController !== "undefined" ? new AbortController() : null;
+  const t = setTimeout(() => ctl?.abort(), ms);
+  return fetch(url, ctl ? { signal: ctl.signal } : undefined).finally(() => clearTimeout(t));
+}
+
+function fromIgn(f: any): AddressResult {
   const p = f.properties;
+  const kind = p.type === "housenumber" ? "address" : p.type === "street" ? "street" : p.type === "municipality" ? "city" : "place";
   return {
-    id: p.id ?? `${f.geometry.coordinates.join(",")}`,
+    id: `ign:${p.id ?? f.geometry.coordinates.join(",")}`,
     street: p.name,
     label: p.name,
     city: [p.postcode, p.city].filter(Boolean).join(" "),
     lon: f.geometry.coordinates[0],
     lat: f.geometry.coordinates[1],
+    kind,
   };
 }
+async function searchIgn(q: string, near: { lat: number; lon: number } | null): Promise<AddressResult[]> {
+  const bias = near ? `&lat=${near.lat.toFixed(4)}&lon=${near.lon.toFixed(4)}` : "";
+  const res = await timeoutFetch(`https://data.geopf.fr/geocodage/search?q=${encodeURIComponent(q)}&limit=5&autocomplete=1${bias}`, 3500);
+  if (!res.ok) return [];
+  return ((await res.json()).features || []).filter((f: any) => (f.properties?.score ?? 1) > 0.35).map(fromIgn);
+}
 
-// France : la Base Adresse Nationale ; ailleurs (Lausanne…) : Photon (OpenStreetMap), sans clé
-async function searchWorld(q: string): Promise<AddressResult[]> {
-  try {
-    const res = await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=5&lang=fr`);
-    const j = await res.json();
-    return (j.features || [])
-      .filter((f: any) => f.properties?.countrycode && f.properties.countrycode !== "FR")
-      .map((f: any) => {
-        const p = f.properties;
-        const street = [p.housenumber, p.street ?? p.name].filter(Boolean).join(" ") || p.name || p.city;
-        return { id: `osm:${p.osm_type}${p.osm_id}`, street, label: street, city: [p.postcode, p.city ?? p.name, p.country].filter(Boolean).join(" "), lon: f.geometry.coordinates[0], lat: f.geometry.coordinates[1] };
-      });
-  } catch {
+function fromPhoton(f: any): AddressResult & { cc: string } {
+  const p = f.properties;
+  const house = p.housenumber && p.street ? `${p.housenumber} ${p.street}` : null;
+  const kind = p.type === "house" && house && !p.name ? "address" : p.type === "street" ? "street" : p.type === "city" || p.type === "district" || p.type === "locality" ? "city" : "place";
+  const title = p.name || house || p.street || p.city || "";
+  const where = [p.name && house ? house : null, p.postcode, p.city && p.city !== title ? p.city : null, p.countrycode && p.countrycode !== "FR" ? p.country : null].filter(Boolean).join(" ");
+  return { id: `osm:${p.osm_type}${p.osm_id}`, street: title, label: title, city: where, lon: f.geometry.coordinates[0], lat: f.geometry.coordinates[1], kind, cc: p.countrycode || "" };
+}
+async function searchPhoton(q: string, near: { lat: number; lon: number } | null) {
+  const bias = near ? `&lat=${near.lat.toFixed(4)}&lon=${near.lon.toFixed(4)}&location_bias_scale=0.3` : "";
+  const res = await timeoutFetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=8&lang=fr${bias}`, 4500);
+  if (!res.ok) return [];
+  return ((await res.json()).features || []).map(fromPhoton);
+}
+
+const normA = (s: string) => s.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+export async function searchAddress(q: string, near?: { lat: number; lon: number } | null): Promise<AddressResult[]> {
+  const at = near ?? biasPoint;
+  const [ign, osm] = await Promise.all([searchIgn(q, at).catch(() => [] as AddressResult[]), searchPhoton(q, at).catch(() => [] as (AddressResult & { cc: string })[])]);
+  if (!ign.length && !osm.length) {
+    // rien du tout : le réseau, ou une faute de frappe ; un dernier essai sans le numéro (« 8 rue charles banaudi »)
+    const bare = q.replace(/^\s*\d+\s*(bis|ter)?\s*,?\s*/i, "");
+    if (bare !== q && bare.length >= 3) return searchAddress(bare, near);
     return [];
   }
-}
-export async function searchAddress(q: string): Promise<AddressResult[]> {
-  const [fr, world] = await Promise.all([
-    fetch(`https://api-adresse.data.gouv.fr/search/?q=${encodeURIComponent(q)}&limit=5&autocomplete=1`)
-      .then(async (res) => (res.ok ? ((await res.json()).features || []).map(toAddress) : []))
-      .catch(() => [] as AddressResult[]),
-    searchWorld(q),
-  ]);
-  if (!fr.length && !world.length) throw new Error("search failed");
-  return [...fr, ...world].slice(0, 7);
+  // la France et ses voisins d'abord ; loin (Canada, Belgique…) seulement s'il n'y a rien d'autre
+  const nearby = osm.filter((x) => NEAR_COUNTRIES.has(x.cc));
+  const others = osm.filter((x) => !NEAR_COUNTRIES.has(x.cc));
+  const merged: AddressResult[] = [];
+  const add = (a: AddressResult) => {
+    // le même endroit trouvé deux fois (IGN et OpenStreetMap) : une seule ligne
+    if (merged.some((o) => normA(o.label) === normA(a.label) && haversine(o.lat, o.lon, a.lat, a.lon) < 300)) return;
+    merged.push(a);
+  };
+  const dist = (a: AddressResult) => (at ? haversine(at.lat, at.lon, a.lat, a.lon) : 0);
+  // une adresse précise (numéro) d'abord, puis par distance
+  const pool = [...ign, ...nearby].sort((a, b) => (a.kind === "address" ? 0 : 1) - (b.kind === "address" ? 0 : 1) || dist(a) - dist(b));
+  // un numéro demandé : les résultats qui l'ont passent devant
+  const num = /^\s*(\d+)/.exec(q)?.[1];
+  if (num) pool.sort((a, b) => (a.label.startsWith(num) ? 0 : 1) - (b.label.startsWith(num) ? 0 : 1));
+  pool.forEach(add);
+  if (merged.length < 3) others.forEach(add);
+  return merged.slice(0, 8).map(({ cc, ...a }: any) => a);
 }
 
 export async function reverseAddress(lat: number, lon: number): Promise<AddressResult> {
   try {
-    const res = await fetch(`https://api-adresse.data.gouv.fr/reverse/?lon=${lon}&lat=${lat}&limit=1`);
+    const res = await timeoutFetch(`https://data.geopf.fr/geocodage/reverse?lon=${lon}&lat=${lat}&limit=1`, 3500);
     const j = await res.json();
-    if (j.features?.length) return { ...toAddress(j.features[0]), lat, lon };
+    if (j.features?.length) return { ...fromIgn(j.features[0]), lat, lon };
+  } catch {}
+  try {
+    const res = await timeoutFetch(`https://photon.komoot.io/reverse?lon=${lon}&lat=${lat}&lang=fr`, 4000);
+    const j = await res.json();
+    if (j.features?.length) {
+      const { cc, ...a } = fromPhoton(j.features[0]);
+      return { ...a, lat, lon };
+    }
   } catch {}
   return { id: "me", street: "Ma position", label: "Ma position", city: "", lat, lon };
 }
+
+// ---------- carte (8.0) : les stations autour d'un point, avec leurs lignes
+export type MapStop = { id: string; name: string; lat: number; lon: number; distance_m: number; modes: TransitMode[]; lines: Line[] };
+export const fetchMapStops = (lat: number, lon: number, r: number) =>
+  api<{ stations: MapStop[] }>(`/map/stops?lat=${lat.toFixed(4)}&lon=${lon.toFixed(4)}&r=${Math.round(r)}`, { timeout: 20000 });
 
 export function weatherIcon(code?: number | null) {
   if (code == null) return "sun" as const;
@@ -1253,8 +1311,11 @@ export type SearchStation = { id: string; name: string; city: string; lat: numbe
 export type SearchLine = Line & { name: string; network: string; network_label: string };
 export const searchStations = (q: string, lat?: number, lon?: number) =>
   api<{ stations: SearchStation[]; lines: SearchLine[]; demo: boolean }>(`/stations/search?q=${encodeURIComponent(q)}${lat != null ? `&lat=${lat}&lon=${lon}` : ""}`, { timeout: 30000 });
-export const stationLines = (stationId: string, lat?: number, lon?: number, name = "") =>
-  api<{ demo: boolean; station: Station }>(`/stations/lines?station_id=${encodeURIComponent(stationId)}${lat != null ? `&lat=${lat}&lon=${lon}` : ""}&name=${encodeURIComponent(name)}`, { timeout: 30000 });
+export const stationLines = (stationId: string, lat?: number, lon?: number, name = "", at?: { lat: number; lon: number }) =>
+  api<{ demo: boolean; station: Station }>(
+    `/stations/lines?station_id=${encodeURIComponent(stationId)}${lat != null ? `&lat=${lat}&lon=${lon}` : ""}&name=${encodeURIComponent(name)}${at ? `&slat=${at.lat}&slon=${at.lon}` : ""}`,
+    { timeout: 30000 },
+  );
 // Autour de moi (7.0) : les prochains passages des arrêts les plus proches du téléphone
 export type AroundStation = { id: string; name: string; distance_m: number; walk_minutes: number; lines: { line: Line; directions: { destination: string; minutes: number[] }[] }[] };
 export const fetchAround = (lat: number, lon: number) => api<{ demo: boolean; stations: AroundStation[] }>(`/around?lat=${lat.toFixed(4)}&lon=${lon.toFixed(4)}`, { timeout: 30000 });

@@ -26,6 +26,9 @@ sys.path.insert(0, os.path.dirname(HERE))
 from gtfs import Gtfs, StopIndex, build_index  # noqa: E402
 
 NETWORKS = {k: v for k, v in json.load(open(os.path.join(HERE, "..", "networks.json"), encoding="utf-8")).items() if not k.startswith("_")}
+# 8.0 : l'Île-de-France aussi (ses horaires restent ceux de PRIM) : seulement pour la carte, les stations et leurs lignes
+NETWORKS["idf"] = {"static": ["https://www.data.gouv.fr/api/1/datasets/r/d34a4b53-5d6d-41b5-9cd9-bb738637b7e9",
+                              "https://eu.ftp.opendatasoft.com/stif/GTFS/IDFM-gtfs.zip"]}
 OUT = os.path.join(HERE, "..", "data", "stops")
 UA = {"User-Agent": "QuaiDheure/5.0 (github.com/malododo/metro-V1)"}
 
@@ -54,7 +57,7 @@ def build(net: str, meta: dict) -> dict:
         path = os.path.join(d, f"{net}.zip")
         url = download(meta["static"], path)
         size = os.path.getsize(path)
-        g = Gtfs(path)
+        g = Gtfs(path, None, meta.get("remap"))
     data = build_index(g)
     ends = [b for _, _, b in g.calendar.values()] + list(g.exceptions)
     data = {"net": net, "built": date.today().isoformat(), "valid_to": max(ends) if ends else None, "source": url.split("?")[0],
