@@ -62,7 +62,8 @@ function SyncLine({ lastSeen, paired, fetching }: { lastSeen: string | null; pai
   const fresh = ago != null && ago < 180;
   const when = ago == null ? t("jamais connecté") : ago < 60 ? t("à l’instant") : ago < 3600 ? `${t("il y a")} ${Math.round(ago / 60)} min` : `${t("il y a")} ${Math.round(ago / 3600)} h`;
   const label = pending ? t("Envoi à l’écran…") : fetching ? t("Mise à jour…") : `${t("Écran vu")} ${when}`;
-  const sub = pending ? t("il l’affichera à sa prochaine lecture, dans la minute") : fresh ? t("il relit chaque minute") : t("il ne s’est pas connecté depuis un moment");
+  // appli ouverte : l'objet passe en direct (il relit toutes les 15 s), un réglage arrive en quelques secondes
+  const sub = pending ? t("il l’affichera dans quelques secondes") : fresh ? t("en direct tant que l’appli est ouverte") : t("il ne s’est pas connecté depuis un moment");
   return (
     <View style={s.sync} testID="dashboard-sync">
       {pending || fetching ? <ActivityIndicator size="small" color={colors.muted} /> : <View style={[s.syncDot, { backgroundColor: fresh ? "#34C759" : colors.muted }]} />}

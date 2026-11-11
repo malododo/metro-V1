@@ -2516,6 +2516,7 @@ async def get_device(device_id: str, request: Request = None, x_pin: Optional[st
 async def update_device(device_id: str, body: DeviceUpdate, request: Request = None, x_pin: Optional[str] = Header(default=None)):
     dev = await load_device(device_id, request)
     check_pin(dev, x_pin)
+    mark_live(dev.device_id)
     before = dev.to_mongo()
     if body.active_profile:
         dev.active_profile = body.active_profile
@@ -4167,12 +4168,28 @@ async def build_view(dev: Device, profile_key: str, layout: Optional[str] = None
     return view
 
 
+# 7.0 : « en direct » — tant que l'appli regarde l'écran (ou vient d'y changer quelque chose), l'objet revient voir le
+# serveur toutes les 15 s au lieu de chaque minute : un réglage touché arrive sur l'écran presque aussitôt. Gardé en
+# mémoire (rien à écrire en base), deux minutes après le dernier signe de l'appli.
+LIVE_WINDOW = 120
+_live: dict[str, float] = {}
+
+
+def mark_live(device_id: str) -> None:
+    _live[device_id] = time.time() + LIVE_WINDOW
+
+
+def live_left(device_id: str) -> int:
+    return max(0, int(_live.get(device_id, 0) - time.time()))
+
+
 @api_router.get("/dashboard/{device_id}")
 async def dashboard(device_id: str, profile: Optional[Literal["home", "work"]] = None,
                     layout: Optional[Literal["week", "weekend"]] = None, screen: Optional[Literal["home"]] = None,
                     request: Request = None, x_pin: Optional[str] = Header(default=None)):
     dev = await load_device(device_id, request)
     check_pin(dev, x_pin)
+    mark_live(dev.device_id)
     await upgrade_demo_stops(dev)
     view = await build_view(dev, profile or dev.active_profile, layout, screen)
     view.setdefault("device", {"battery_level": dev.battery_level, "wifi_ok": dev.wifi_ok,
@@ -4983,6 +5000,8 @@ async def display_payload(dev: Device) -> dict:
         out["screen_on"] = False
     if (dev.firmware_version or 0) < TRAIN_FIRMWARE:
         out = legacy_modes(out)
+    if live_left(dev.device_id):
+        out["live"] = live_left(dev.device_id)
     return out
 
 

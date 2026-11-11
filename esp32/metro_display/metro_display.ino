@@ -196,6 +196,8 @@ RTC_DATA_ATTR int      gWxMin = 0, gWxMax = 0, gWxNow = 0;
 RTC_DATA_ATTR char     gWxIcon[12] = "sun";
 RTC_DATA_ATTR uint8_t  gCorner = 24;             // rayon des coins arrondis de l'écran (px), réglé dans l'appli
 RTC_DATA_ATTR uint16_t gRefreshSec = 60;         // mode Transport : connexion au serveur toutes les 1, 2 ou 5 min
+RTC_DATA_ATTR time_t   gLiveUntil = 0;           // 7.0 : appli ouverte (ou réglage tout juste changé) : synchro toutes les 15 s
+#define LIVE_SECONDS 15
 RTC_DATA_ATTR uint16_t gCleanMin = 60;           // rafraîchissement complet (anti-traces) toutes les N minutes
 RTC_DATA_ATTR time_t   gLastFull = 0;
 RTC_DATA_ATTR char     gBand[96] = "";           // bandeau du jour : anniversaire ou prochain rendez-vous
@@ -490,6 +492,8 @@ void applyServerState(JsonDocument& d) {
     gClockOpts.sun = co["show_sun"] | false;
     gClockOpts.moon = co["show_moon"] | true;
   }
+  int live = d["live"] | 0;  // l'appli est ouverte : on revient vite voir le serveur (au plus 5 min)
+  gLiveUntil = live > 0 ? time(nullptr) + (time_t)(live > 300 ? 300 : live) : 0;
   int left = d["pause_minutes_left"] | 0;
   gPausedUntil = (d["paused"] | false) && left > 0 ? time(nullptr) + (time_t)left * 60 : 0;
   gBatSetting = batterySettingFromName(d["battery"]["display"] | "always");  // réglage choisi dans l'app
@@ -866,7 +870,8 @@ void updateOnce(bool full) {
   // Le réseau seulement quand il le faut : les horloges toutes les CLOCK_SYNC_SECONDS, les transports selon le réglage
   // de l'appli (1, 2 ou 5 min). Entre deux, l'objet recompte lui-même les minutes à partir des heures de passage.
   bool transportDue = isBoard(gMode) && (!gHaveDoc || (now - gLastSync) >= (time_t)gRefreshSec - 5);
-  bool needNet = transportDue || gModePending || gProfilePending || !timeIsValid(now) ||
+  bool liveDue = gLiveUntil > now && (now - gLastSync) >= LIVE_SECONDS - 3;  // appli ouverte : les réglages arrivent vite
+  bool needNet = transportDue || liveDue || gModePending || gProfilePending || !timeIsValid(now) ||
                  (gMode == MODE_CLOCK && (now - gLastSync) > (time_t)CLOCK_SYNC_SECONDS) ||
                  (gNextSwitch > 0 && now >= gNextSwitch) ||           // « écran selon l'heure »
                  (gMsgUntil > 0 && now >= gMsgUntil);                 // fin du message
@@ -925,6 +930,7 @@ uint32_t cycleSeconds() {
   if (isBoard(gMode) && lv >= 0 && lv < LOW_POWER_LEVEL && secs < LOW_POWER_REFRESH) secs = LOW_POWER_REFRESH;  // batterie faible
   if (gAwayUntil > now) secs = (uint32_t)(gAwayUntil - now < 3600 ? gAwayUntil - now + 1 : 3600);  // absence : rien à afficher
   if (gNextSwitch > now && (uint32_t)(gNextSwitch - now) < secs) secs = (uint32_t)(gNextSwitch - now) + 1;  // changement d'écran prévu
+  if (gLiveUntil > now && secs > LIVE_SECONDS) secs = LIVE_SECONDS;  // appli ouverte : on revient dans 15 s
   return secs;
 }
 
