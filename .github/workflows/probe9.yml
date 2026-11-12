@@ -1,7 +1,7 @@
 name: probe9
 on:
   push:
-    paths: [geo.py, "pages/**", shoot.js, rame.sh]
+    paths: [geo.py, "pages/**", shoot.js, rame.sh, nets.py]
 permissions:
   contents: write
 jobs:
@@ -47,3 +47,22 @@ jobs:
           git add geo rame
           git commit -qm "réponses des géocodeurs, positionnement dans la rame"
           git push -f origin probe9-geo
+  nets:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install httpx
+      - run: python nets.py
+      - name: Publier
+        if: always()
+        run: |
+          git config user.name probe; git config user.email probe@users.noreply.github.com
+          git checkout --orphan probe9-nets
+          git rm -rq --cached . || true
+          git add nets
+          git commit -qm "nouveaux réseaux"
+          git push -f origin probe9-nets
