@@ -337,7 +337,8 @@ async def search_full(client, q: str, near: Optional[Dict[str, float]], lang: st
     async def get(url: str):
         tag = "osm" if "photon" in url else "ign"
         try:
-            r = await client.get(url, timeout=6.0)
+            # Photon répond parfois lentement au serveur : on n'attend pas, le téléphone prend le relais (voir api.ts)
+            r = await client.get(url, timeout=3.5 if tag == "osm" else 6.0)
             if r.status_code != 200:
                 why[tag] = str(r.status_code)
             return r.json() if r.status_code == 200 else {}

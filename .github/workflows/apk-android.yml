@@ -61,8 +61,9 @@ jobs:
           node -e '
             const fs = require("fs"); const n = Number(process.env.RUN);
             const app = JSON.parse(fs.readFileSync("app.json", "utf8"));
-            // n°11 → 3.5 ; puis une version entière par APK : n°12 → 4.0, n°13 → 5.0…
-            app.expo.version = n >= 12 ? `${n - 8}.0` : n === 11 ? "3.5" : n === 10 ? "3.0" : ((10 + n) / 10).toFixed(1);
+            // n°11 → 3.5 ; puis une version entière par APK : n°12 → 4.0, n°13 → 5.0… n°16 → 8.0 ; le n°17 (9.0) a été
+            // arrêté avant la fin pour une dernière correction : 9.0 est le n°18, puis n°19 → 10.0…
+            app.expo.version = n >= 18 ? `${n - 9}.0` : n >= 12 ? `${n - 8}.0` : n === 11 ? "3.5" : n === 10 ? "3.0" : ((10 + n) / 10).toFixed(1);
             app.expo.android.versionCode = n;
             app.expo.extra = { ...(app.expo.extra || {}), buildDate: new Date().toISOString() };  // Réglages › À propos
             fs.writeFileSync("app.json", JSON.stringify(app, null, 2) + "\n");
