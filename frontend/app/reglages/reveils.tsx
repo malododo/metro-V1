@@ -4,10 +4,10 @@
 // heures de réveil suivies.
 import Lucide from "@react-native-vector-icons/lucide";
 import { useEffect, useState } from "react";
-import { AppState, View } from "react-native";
+import { AppState, Platform, View } from "react-native";
 import { Text } from "@/src/components/TText";
 
-import { openAutostart, PhoneAlarmInfo, phoneMaker } from "@/modules/app-icon";
+import { askBatteryUnrestricted, batteryUnrestricted, openAutostart, PhoneAlarmInfo, phoneMaker } from "@/modules/app-icon";
 import { DEFAULT_ALARM, newAlarm } from "@/src/api";
 import { AlarmSheet } from "@/src/components/AlarmSheet";
 import { AlarmsCard } from "@/src/components/DashboardCards";
@@ -56,15 +56,18 @@ export default function AlarmSettings() {
   const reread = () => readPhoneAlarm().then(setInfo).catch(() => undefined);
   const phoneNext = info?.kept ? info.at : null;
   const setPhoneNext = (_: unknown) => reread();
+  const [freeBattery, setFreeBattery] = useState(true); // 9.0 : l'économie de batterie d'Android
   useEffect(() => {
     followingPhone().then(setFollow);
     alarmRules().then(setRules);
     reread();
+    setFreeBattery(batteryUnrestricted());
     // 8.0 : en ouvrant la page, et en revenant de l'appli Horloge, l'objet est recalé tout de suite
     syncPhoneAlarm(m.device ?? null).catch(() => false);
     const sub = AppState.addEventListener("change", (st) => {
       if (st === "active") {
         reread();
+        setFreeBattery(batteryUnrestricted());
         syncPhoneAlarm(m.device ?? null).catch(() => false);
       }
     });
@@ -81,6 +84,12 @@ export default function AlarmSettings() {
     const ok = await setFollowingPhone(on);
     setBusy(false);
     if (!ok) iosAlert(t("Pas de réponse du serveur"), t("Le lien sera fait dès que le serveur répond (il peut mettre une minute à se réveiller)."));
+    // 9.0 : sans ça, la nuit, Android coupe le réseau des applis fermées et le changement n'arrive pas
+    else if (on && Platform.OS === "android" && !batteryUnrestricted())
+      iosAlert(t("Une dernière chose"), t("Pour que l’objet suive l’Horloge même la nuit, appli fermée, laissez Quai d’heure sans restriction de batterie."), [
+        { text: t("Plus tard"), style: "cancel" },
+        { text: t("Autoriser"), onPress: () => void askBatteryUnrestricted() },
+      ]);
   };
 
   const phoneCard = !followAvailable() ? null : !linked ? (
@@ -178,6 +187,17 @@ export default function AlarmSettings() {
         ) : null}
         {strict ? (
           <Row testID="alarm-autostart" icon="rocket" tint={TINT.orange} label="Démarrage automatique" sub="Pour suivre l’Horloge même appli fermée" onPress={() => openAutostart()} />
+        ) : null}
+        {Platform.OS === "android" ? (
+          <Row
+            testID="alarm-battery"
+            icon={freeBattery ? "battery-full" : "battery-warning"}
+            tint={freeBattery ? TINT.green : TINT.orange}
+            label="Batterie"
+            sub={freeBattery ? undefined : "Sans restriction, l’objet suit aussi la nuit"}
+            value={freeBattery ? "Sans restriction" : "À autoriser"}
+            onPress={() => askBatteryUnrestricted()}
+          />
         ) : null}
         <Row
           testID="alarm-unlink"

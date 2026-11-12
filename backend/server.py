@@ -3235,11 +3235,21 @@ async def phone_alarm(device_id: str, body: PhoneAlarmIn, request: Request = Non
     else:
         tz = ZoneInfo((dev.profiles.get("home") or Profile()).timezone)
         at = datetime.fromtimestamp(body.at / 1000, tz) if body.at else None
-        new = phone_alarm_list(dev.alarms, at)
+        # 9.0 : le prochain réveil du téléphone a été écarté (rappel « heure du coucher » de 22 h, appli écartée…) : il
+        # cache peut-être le vrai réveil du matin, que le téléphone enverra juste après. En attendant, on garde le réveil
+        # déjà calé s'il n'a pas encore sonné, au lieu de l'éteindre.
+        prev = (dev.phone_alarm or {}).get("at")
+        keep = False
+        if at is None and body.skipped and prev:
+            try:
+                keep = datetime.fromisoformat(prev) > now
+            except ValueError:
+                keep = False
+        new = None if keep else phone_alarm_list(dev.alarms, at)
         if new is not None:
             dev.alarms = new
             dev.alarm = new[0]
-        dev.phone_alarm = {"at": at.isoformat() if at else None, "synced": now.isoformat(), "app": (body.app or "")[:120],
+        dev.phone_alarm = {"at": prev if keep else (at.isoformat() if at else None), "synced": now.isoformat(), "app": (body.app or "")[:120],
                            "skipped": datetime.fromtimestamp(body.skipped / 1000, tz).isoformat() if body.skipped else None}
     await save_diff(dev, before)
     return {"ok": True, "follow": dev.follow_phone_alarm, "phone_alarm": dev.phone_alarm,

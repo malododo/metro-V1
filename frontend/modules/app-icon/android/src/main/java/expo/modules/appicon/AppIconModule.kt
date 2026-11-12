@@ -102,13 +102,13 @@ class AppIconModule : Module() {
         android.content.ComponentName("com.huawei.systemmanager", "com.huawei.systemmanager.startupmgr.ui.StartupNormalAppListActivity"),
         android.content.ComponentName("com.letv.android.letvsafe", "com.letv.android.letvsafe.AutobootManageActivity"),
       )
+      // 9.0 : depuis Android 11, resolveActivity() ne « voit » pas l'appli Sécurité de Xiaomi (visibilité des
+      // paquets) : on ouvrait toujours la page générique. On essaie donc d'ouvrir chaque écran pour de vrai.
       for (c in tries) {
         try {
           val i = android.content.Intent().setComponent(c).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
-          if (i.resolveActivity(ctx.packageManager) != null) {
-            ctx.startActivity(i)
-            return@Function true
-          }
+          ctx.startActivity(i)
+          return@Function true
         } catch (e: Exception) {}
       }
       try {
@@ -168,6 +168,37 @@ class AppIconModule : Module() {
         } catch (_: Exception) {}
       }
       true
+    }
+
+    // 9.0 : l'économie de batterie (Doze, et sur Xiaomi « Économiseur de batterie ») coupe le réseau des applis
+    // fermées : le réveil changé la nuit n'arrivait pas au serveur. « Sans restriction » règle ça.
+    Function("batteryUnrestricted") {
+      val ctx = appContext.reactContext ?: return@Function true
+      try {
+        val pm = ctx.getSystemService(android.content.Context.POWER_SERVICE) as android.os.PowerManager
+        pm.isIgnoringBatteryOptimizations(ctx.packageName)
+      } catch (e: Exception) {
+        true
+      }
+    }
+
+    Function("askBatteryUnrestricted") {
+      val ctx = appContext.reactContext ?: return@Function false
+      val pkg = ctx.packageName
+      val tries = listOf(
+        // Xiaomi, Redmi, POCO (MIUI, HyperOS) : la page « Économiseur de batterie » de l'appli
+        android.content.Intent().setComponent(android.content.ComponentName("com.miui.powerkeeper", "com.miui.powerkeeper.ui.HiddenAppsConfigActivity"))
+          .putExtra("package_name", pkg).putExtra("package_label", "Quai d’heure"),
+        android.content.Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, android.net.Uri.parse("package:$pkg")),
+        android.content.Intent(android.provider.Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS),
+      )
+      for (i in tries) {
+        try {
+          ctx.startActivity(i.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+          return@Function true
+        } catch (e: Exception) {}
+      }
+      false
     }
 
     Function("openAppSettings") {

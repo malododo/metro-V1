@@ -11,6 +11,8 @@ const Native = requireOptionalNativeModule<{
   openMusicAccess(): boolean;
   openAppSettings(): boolean;
   openAutostart?(): boolean;
+  batteryUnrestricted?(): boolean;
+  askBatteryUnrestricted?(): boolean;
   keepScreenOn?(on: boolean): boolean;
   boardMode?(on: boolean): boolean;
   manufacturer?(): string;
@@ -179,6 +181,22 @@ export function boardMode(on: boolean) {
   try {
     if (Native?.boardMode) return Native.boardMode(on);
     return Native?.keepScreenOn ? Native.keepScreenOn(on) : false;
+  } catch {
+    return false;
+  }
+}
+
+/** 9.0 : l'appli échappe-t-elle à l'économie de batterie (Android) ? true ailleurs, et si on ne peut pas savoir. */
+export function batteryUnrestricted(): boolean {
+  try {
+    return Native?.batteryUnrestricted ? Native.batteryUnrestricted() : true;
+  } catch {
+    return true;
+  }
+}
+export function askBatteryUnrestricted(): boolean {
+  try {
+    return Native?.askBatteryUnrestricted ? Native.askBatteryUnrestricted() : openAppSettings();
   } catch {
     return false;
   }

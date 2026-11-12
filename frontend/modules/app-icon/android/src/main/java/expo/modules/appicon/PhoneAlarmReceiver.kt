@@ -113,28 +113,32 @@ class PhoneAlarmReceiver : BroadcastReceiver() {
       if (!force && p.getLong("alarm_sent", -2L) == at) return true
       val app = (n.pkg ?: "").replace("\"", "")
       val body = if (at > 0) "{\"at\":$at,\"app\":\"$app\"}" else "{\"at\":null,\"skipped\":${if (n.at > 0) n.at else "null"},\"app\":\"$app\"}"
+      // 9.0 : un seul essai court (Android coupe un récepteur qui travaille trop longtemps, Xiaomi encore plus vite) ;
+      // si le serveur dort ou s'il n'y a pas de réseau, on repasse dans 2 min (le premier essai l'a réveillé), puis
+      // 10 min, puis toutes les 30 min, jusqu'à ce que ça passe.
       var ok = false
-      // le serveur gratuit peut dormir : trois essais
-      for (attempt in 0..2) {
-        try {
-          val c = URL("$api/devices/$id/phone_alarm").openConnection() as HttpURLConnection
-          c.requestMethod = "POST"
-          c.doOutput = true
-          c.connectTimeout = 15_000
-          c.readTimeout = 45_000
-          c.setRequestProperty("Content-Type", "application/json")
-          if (!pin.isNullOrEmpty()) c.setRequestProperty("X-Pin", pin)
-          c.outputStream.use { it.write(body.toByteArray()) }
-          ok = c.responseCode in 200..299
-          c.disconnect()
-        } catch (e: Exception) {
-          ok = false
-        }
-        if (ok) break
-        try { Thread.sleep(if (attempt == 0) 5_000L else 20_000L) } catch (e: InterruptedException) {}
+      try {
+        val c = URL("$api/devices/$id/phone_alarm").openConnection() as HttpURLConnection
+        c.requestMethod = "POST"
+        c.doOutput = true
+        c.connectTimeout = 8_000
+        c.readTimeout = 22_000
+        c.setRequestProperty("Content-Type", "application/json")
+        if (!pin.isNullOrEmpty()) c.setRequestProperty("X-Pin", pin)
+        c.outputStream.use { it.write(body.toByteArray()) }
+        ok = c.responseCode in 200..299
+        c.disconnect()
+      } catch (e: Exception) {
+        ok = false
       }
-      if (ok) p.edit().putLong("alarm_sent", at).putLong("alarm_synced", System.currentTimeMillis()).apply()
-      else scheduleRecheck(ctx, System.currentTimeMillis() + 15 * 60_000L, 4712) // pas de réseau : on réessaiera
+      if (ok) {
+        p.edit().putLong("alarm_sent", at).putLong("alarm_synced", System.currentTimeMillis()).putInt("alarm_retry", 0).apply()
+      } else {
+        val n2 = p.getInt("alarm_retry", 0)
+        p.edit().putInt("alarm_retry", n2 + 1).putLong("alarm_failed", System.currentTimeMillis()).apply()
+        val wait = when (n2) { 0 -> 2 * 60_000L; 1 -> 10 * 60_000L; else -> 30 * 60_000L }
+        scheduleRecheck(ctx, System.currentTimeMillis() + wait, 4712)
+      }
       return ok
     }
   }

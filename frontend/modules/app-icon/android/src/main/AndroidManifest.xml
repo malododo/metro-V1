@@ -1,6 +1,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
   <!-- créer un réveil dans l'appli Horloge du téléphone (intention ACTION_SET_ALARM) -->
   <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
+  <!-- 9.0 : demander « batterie sans restriction » (le réveil du téléphone suivi même la nuit, appli fermée) -->
+  <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
   <!-- 9.0 : voir le nom de l'appli Horloge qui a posé le prochain réveil (Android 11 et plus) -->
   <queries>
     <intent>
