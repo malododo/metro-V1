@@ -1,5 +1,7 @@
 name: probe9
-on: push
+on:
+  push:
+    paths: [geo.py]
 permissions:
   contents: write
 jobs:

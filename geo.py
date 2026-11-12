@@ -30,7 +30,9 @@ for q in Q:
             "ign_addr": get(f"https://data.geopf.fr/geocodage/search?q={e}&limit=7&autocomplete=1{b}"),
             "ign_poi": get(f"https://data.geopf.fr/geocodage/search?q={e}&limit=7&index=poi{b}"),
             "photon": get(f"https://photon.komoot.io/api/?q={e}&limit=10&lang=fr{b}&location_bias_scale=0.3"),
-            "nominatim": get(f"https://nominatim.openstreetmap.org/search?q={e}&format=jsonv2&limit=8&addressdetails=1&accept-language=fr"),
+            "photon_free": get(f"https://photon.komoot.io/api/?q={e}&limit=10&lang=fr"),
+            "photon_b6": get(f"https://photon.komoot.io/api/?q={e}&limit=10&lang=fr{b}&location_bias_scale=0.6&zoom=9"),
+            "nominatim_off": None and get(f"https://nominatim.openstreetmap.org/search?q={e}&format=jsonv2&limit=8&addressdetails=1&accept-language=fr"),
         }
         time.sleep(1.1)
         out[f"{tag}|{q}"] = r
