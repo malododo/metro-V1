@@ -6,7 +6,7 @@
 name: Tests
 on:
   push:
-    branches: [main]
+    branches: [main, essai9]
     paths-ignore: ["esp32/build/**", "*.zip"]
   pull_request:
   workflow_dispatch:
