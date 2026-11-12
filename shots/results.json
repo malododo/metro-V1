@@ -1,0 +1,218 @@
+{
+ "alpes_z10": {
+  "readyMs": 598,
+  "raster": false,
+  "msgs": [
+   {
+    "type": "ready",
+    "raster": false
+   }
+  ],
+  "regions": 1,
+  "tap": null,
+  "errs": [
+   "Failed to load resource: the server responded with a status of 404 (File not found)"
+  ]
+ },
+ "barcelona_z15": {
+  "readyMs": 525,
+  "raster": false,
+  "msgs": [
+   {
+    "type": "ready",
+    "raster": false
+   }
+  ],
+  "regions": 1,
+  "tap": null,
+  "errs": []
+ },
+ "europe_z4": {
+  "readyMs": 637,
+  "raster": false,
+  "msgs": [
+   {
+    "type": "ready",
+    "raster": false
+   }
+  ],
+  "regions": 1,
+  "tap": null,
+  "errs": []
+ },
+ "france_z5": {
+  "readyMs": 612,
+  "raster": false,
+  "msgs": [
+   {
+    "type": "ready",
+    "raster": false
+   }
+  ],
+  "regions": 1,
+  "tap": null,
+  "errs": []
+ },
+ "geneve_z15": {
+  "readyMs": 607,
+  "raster": false,
+  "msgs": [
+   {
+    "type": "ready",
+    "raster": false
+   }
+  ],
+  "regions": 1,
+  "tap": null,
+  "errs": []
+ },
+ "lyon_z16": {
+  "readyMs": 591,
+  "raster": false,
+  "msgs": [
+   {
+    "type": "ready",
+    "raster": false
+   }
+  ],
+  "regions": 1,
+  "tap": null,
+  "errs": []
+ },
+ "madrid_z13": {
+  "readyMs": 664,
+  "raster": false,
+  "msgs": [
+   {
+    "type": "ready",
+    "raster": false
+   }
+  ],
+  "regions": 1,
+  "tap": null,
+  "errs": []
+ },
+ "milan_z15": {
+  "readyMs": 643,
+  "raster": false,
+  "msgs": [
+   {
+    "type": "ready",
+    "raster": false
+   }
+  ],
+  "regions": 1,
+  "tap": null,
+  "errs": []
+ },
+ "paris_dark_z15": {
+  "readyMs": 552,
+  "raster": false,
+  "msgs": [
+   {
+    "type": "ready",
+    "raster": false
+   }
+  ],
+  "regions": 1,
+  "tap": null,
+  "errs": []
+ },
+ "paris_z11": {
+  "readyMs": 528,
+  "raster": false,
+  "msgs": [
+   {
+    "type": "ready",
+    "raster": false
+   }
+  ],
+  "regions": 1,
+  "tap": null,
+  "errs": []
+ },
+ "paris_z15": {
+  "readyMs": 530,
+  "raster": false,
+  "msgs": [
+   {
+    "type": "ready",
+    "raster": false
+   },
+   {
+    "type": "stop",
+    "id": "b"
+   }
+  ],
+  "regions": 1,
+  "tap": {
+   "type": "stop",
+   "id": "b"
+  },
+  "errs": []
+ },
+ "paris_z17": {
+  "readyMs": 528,
+  "raster": false,
+  "msgs": [
+   {
+    "type": "ready",
+    "raster": false
+   }
+  ],
+  "regions": 1,
+  "tap": null,
+  "errs": []
+ },
+ "rome_z13": {
+  "readyMs": 548,
+  "raster": false,
+  "msgs": [
+   {
+    "type": "ready",
+    "raster": false
+   }
+  ],
+  "regions": 1,
+  "tap": null,
+  "errs": []
+ },
+ "zurich_z14": {
+  "readyMs": 531,
+  "raster": false,
+  "msgs": [
+   {
+    "type": "ready",
+    "raster": false
+   }
+  ],
+  "regions": 1,
+  "tap": null,
+  "errs": []
+ },
+ "paris_z15_fallback": {
+  "readyMs": 509,
+  "raster": true,
+  "msgs": [
+   {
+    "type": "ready",
+    "raster": true
+   },
+   {
+    "type": "press",
+    "lat": 48.88259632735412,
+    "lon": 2.337298777772247
+   }
+  ],
+  "regions": 1,
+  "tap": {
+   "type": "press",
+   "lat": 48.88259632735412,
+   "lon": 2.337298777772247
+  },
+  "errs": [
+   "Failed to load resource: net::ERR_FAILED",
+   "Failed to load resource: net::ERR_FAILED"
+  ]
+ }
+}
