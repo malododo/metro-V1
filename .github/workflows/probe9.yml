@@ -22,6 +22,8 @@ jobs:
       - run: |
           (python3 -m http.server 8000 >/dev/null 2>&1 &) ; sleep 1
           node shoot.js
+          curl -s https://tiles.openfreemap.org/styles/positron > shots/positron.json
+          curl -s https://tiles.openfreemap.org/styles/dark > shots/dark.json
       - name: Publier les photos
         run: |
           git config user.name probe; git config user.email probe@users.noreply.github.com
