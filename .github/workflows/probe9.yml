@@ -1,7 +1,7 @@
 name: probe9
 on:
   push:
-    paths: [geo.py, "pages/**", shoot.js, rame.sh, nets.py]
+    paths: [geo.py, "pages/**", shoot.js, rame.sh, nets.py, live.sh]
 permissions:
   contents: write
 jobs:
@@ -66,3 +66,11 @@ jobs:
           git add nets
           git commit -qm "nouveaux réseaux"
           git push -f origin probe9-nets
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: ./live.sh
+        env:
+          BACKEND_URL: ${{ vars.BACKEND_URL }}
