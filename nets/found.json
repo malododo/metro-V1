@@ -1,0 +1,2737 @@
+{
+ "perpignan": {
+  "meta": {
+   "key": "perpignan",
+   "label": "Perpignan · Sankéo",
+   "city": "Perpignan",
+   "center": [
+    42.698,
+    2.895
+   ],
+   "radius_km": 20,
+   "static": [
+    "https://eur.mecatran.com/utw/ws/gtfsfeed/static/perpignan?apiKey=612f606b5e3b0a3e6e1f441a2c4a050f6a345b55",
+    "https://www.data.gouv.fr/api/1/datasets/r/3047f942-98f0-4d4c-92cf-7c5de1fe233c",
+    "https://static.data.gouv.fr/resources/gtfs-sankeo/20260724-111849/gtfssankeo.zip"
+   ],
+   "dataset": "gtfs-sankeo",
+   "rt": "https://zenbus.net/gtfs/rt/poll.proto?src=true&dataset=sankeo-scolaire"
+  },
+  "res": {
+   "key": "perpignan",
+   "ok": true,
+   "url": "https://eur.mecatran.com/utw/ws/gtfsfeed/static/perpignan?apiKey=612f606b5e3b0a3e6e1f441a2c4a050f6a345b55",
+   "mb": 3.9,
+   "stations": 565,
+   "near": 562,
+   "routes": 46,
+   "modes": {
+    "bus": 46
+   },
+   "end": 20261125,
+   "secs": 0.7,
+   "rss": 47,
+   "sample": [
+    "Abricotiers",
+    "Agly",
+    "Albères",
+    "Aloès",
+    "Aloès"
+   ],
+   "rt": {
+    "status": 200,
+    "trips": 0,
+    "match": 0
+   }
+  }
+ },
+ "limoges": {
+  "meta": {
+   "key": "limoges",
+   "label": "Limoges · STL",
+   "city": "Limoges",
+   "center": [
+    45.833,
+    1.261
+   ],
+   "radius_km": 18,
+   "static": [
+    "https://www.pigma.org/public/opendata/nouvelle_aquitaine_mobilites/publication/ca_limoges_metropole-aggregated-gtfs.zip",
+    "https://www.data.gouv.fr/api/1/datasets/r/99e0887d-4855-47f7-a03b-a8235dfc86b7"
+   ],
+   "dataset": "arrets-horaires-et-parcours-theoriques-des-reseaux-naq-lim-nva-m-1"
+  },
+  "res": {
+   "key": "limoges",
+   "ok": true,
+   "url": "https://www.pigma.org/public/opendata/nouvelle_aquitaine_mobilites/publication/ca_limoges_metropole-aggregated-gtfs.zip",
+   "mb": 2.0,
+   "stations": 532,
+   "near": 530,
+   "routes": 47,
+   "modes": {
+    "bus": 47
+   },
+   "end": 20270103,
+   "secs": 0.8,
+   "rss": 47,
+   "sample": [
+    "Carr. Beaupeyrat",
+    "Homère",
+    "L. Serpollet",
+    "Av. de Naugeat",
+    "L. Delhoume"
+   ]
+  }
+ },
+ "larochelle": {
+  "meta": {
+   "key": "larochelle",
+   "label": "La Rochelle · Yélo",
+   "city": "La Rochelle",
+   "center": [
+    46.16,
+    -1.151
+   ],
+   "radius_km": 18,
+   "static": [
+    "https://www.pigma.org/public/opendata/nouvelle_aquitaine_mobilites/publication/ca_la_rochelle-aggregated-gtfs.zip",
+    "https://www.data.gouv.fr/api/1/datasets/r/030b9c31-4237-4355-a4d5-842861d225be"
+   ],
+   "dataset": "arrets-horaires-et-parcours-theoriques-des-reseaux-naq-lro-nva-m-1",
+   "rt": "https://gtfs.bus-tracker.fr/gtfs-rt/yelo"
+  },
+  "res": {
+   "key": "larochelle",
+   "ok": true,
+   "url": "https://www.pigma.org/public/opendata/nouvelle_aquitaine_mobilites/publication/ca_la_rochelle-aggregated-gtfs.zip",
+   "mb": 1.8,
+   "stations": 538,
+   "near": 538,
+   "routes": 123,
+   "modes": {
+    "bus": 123
+   },
+   "end": 20270702,
+   "secs": 0.4,
+   "rss": 47,
+   "sample": [
+    "Agrocéan",
+    "Vautreuil",
+    "Wilson",
+    "Maison de la Charente-Maritime",
+    "La Sauvagère"
+   ],
+   "rt": {
+    "err": "protobuf: type inconnu"
+   }
+  }
+ },
+ "amiens": {
+  "meta": {
+   "key": "amiens",
+   "label": "Amiens · Ametis",
+   "city": "Amiens",
+   "center": [
+    49.894,
+    2.296
+   ],
+   "radius_km": 18,
+   "static": [
+    "https://static.data.gouv.fr/resources/ametis/20261105-092130/sae-20261105-1003.zip",
+    "https://www.data.gouv.fr/api/1/datasets/r/5bc8b7dc-0d4e-48e7-b2ec-eccfe3702c19",
+    "https://static.data.gouv.fr/resources/ametis/20261102-092623/gtfs-prod.zip"
+   ],
+   "dataset": "ametis",
+   "rt": "https://proxy.transport.data.gouv.fr/resource/ametis-amiens-gtfs-rt-trip-update"
+  },
+  "res": {
+   "key": "amiens",
+   "ok": true,
+   "url": "https://static.data.gouv.fr/resources/ametis/20261105-092130/sae-20261105-1003.zip",
+   "mb": 1.4,
+   "stations": 420,
+   "near": 420,
+   "routes": 22,
+   "modes": {
+    "bus": 22
+   },
+   "end": 20261119,
+   "secs": 0.6,
+   "rss": 47,
+   "sample": [
+    "14 Juillet",
+    "3ème D.I.",
+    "8 Mai 1945",
+    "Espace Alliance",
+    "Abbé de l'Épée"
+   ],
+   "rt": {
+    "status": 200,
+    "trips": 83,
+    "match": 83
+   }
+  }
+ },
+ "lehavre": {
+  "meta": {
+   "key": "lehavre",
+   "label": "Le Havre · LiA",
+   "city": "Le Havre",
+   "center": [
+    49.494,
+    0.108
+   ],
+   "radius_km": 20,
+   "static": [
+    "https://opendata.transports-lia.fr/gtfs/GTFS.zip",
+    "https://www.data.gouv.fr/api/1/datasets/r/2178bfa8-9fe0-4633-8223-8c151728ef28"
+   ],
+   "dataset": "reseau-de-transport-en-commun-lia-gtfs-siri",
+   "rt": "https://opendata.transports-lia.fr/gtfs-rt/TripUpdate.pb"
+  },
+  "res": {
+   "key": "lehavre",
+   "ok": true,
+   "url": "https://opendata.transports-lia.fr/gtfs/GTFS.zip",
+   "mb": 1.6,
+   "stations": 491,
+   "near": 480,
+   "routes": 34,
+   "modes": {
+    "bus": 32,
+    "tram": 2
+   },
+   "end": 20270103,
+   "secs": 0.8,
+   "rss": 47,
+   "sample": [
+    "A. Blanqui",
+    "5171 - Total Fluides",
+    "Surcouf",
+    "5358 - Hesnault",
+    "G. Brindeau"
+   ],
+   "rt": {
+    "status": 200,
+    "trips": 333,
+    "match": 333
+   }
+  }
+ },
+ "bayonne": {
+  "meta": {
+   "key": "bayonne",
+   "label": "Bayonne · Txik Txak",
+   "city": "Bayonne",
+   "center": [
+    43.493,
+    -1.475
+   ],
+   "radius_km": 25,
+   "static": [
+    "https://app.mecatran.com/utw/ws/gtfsfeed/static/txiktxak?apiKey=0f64273f070b7d4621002040646e180d374e5373",
+    "https://www.data.gouv.fr/api/1/datasets/r/a6c39f5b-9e05-4dc6-be13-f2620ff73216"
+   ],
+   "dataset": "offre-transport-du-reseau-txik-txak",
+   "rt": "https://app.mecatran.com/utw/ws/gtfsfeed/realtime/txiktxak?apiKey=0f64273f070b7d4621002040646e180d374e5373"
+  },
+  "res": {
+   "key": "bayonne",
+   "ok": true,
+   "url": "https://app.mecatran.com/utw/ws/gtfsfeed/static/txiktxak?apiKey=0f64273f070b7d4621002040646e180d374e5373",
+   "mb": 4.7,
+   "stations": 915,
+   "near": 781,
+   "routes": 45,
+   "modes": {
+    "bus": 45
+   },
+   "end": 20270704,
+   "secs": 1.1,
+   "rss": 47,
+   "sample": [
+    "11 Novembre 1918",
+    "14 Avril 1814",
+    "18 Juin 1940",
+    "3 Croix",
+    "5 Cantons"
+   ],
+   "rt": {
+    "status": 200,
+    "trips": 536,
+    "match": 536
+   }
+  }
+ },
+ "valence": {
+  "meta": {
+   "key": "valence",
+   "label": "Valence · Citéa",
+   "city": "Valence",
+   "center": [
+    44.933,
+    4.892
+   ],
+   "radius_km": 20,
+   "static": [
+    "https://static.data.gouv.fr/resources/ce-jeu-de-donnees-contient-la-liste-des-arrets-des-horaires-et-des-parcours-theoriques-du-reseau-de-transport-urbain-et-interurbain-de-vrm/20261022-080050/gtfs-nov2026-juin2027-citea.zip",
+    "https://www.data.gouv.fr/api/1/datasets/r/46bf6b5c-68c1-4198-a982-caeee88540a3"
+   ],
+   "dataset": "ce-jeu-de-donnees-contient-la-liste-des-arrets-des-horaires-et-des-parcours-theoriques-du-reseau-de-transport-urbain-et-interurbain-de-vrm",
+   "rt": "https://proxy.transport.data.gouv.fr/resource/citea-valence-gtfs-rt-trip-update"
+  },
+  "res": {
+   "key": "valence",
+   "ok": true,
+   "url": "https://static.data.gouv.fr/resources/ce-jeu-de-donnees-contient-la-liste-des-arrets-des-horaires-et-des-parcours-theoriques-du-reseau-de-transport-urbain-et-interurbain-de-vrm/20261022-080050/gtfs-nov2026-juin2027-citea.zip",
+   "mb": 12.8,
+   "stations": 931,
+   "near": 824,
+   "routes": 328,
+   "modes": {
+    "bus": 328
+   },
+   "end": 20270626,
+   "secs": 1.8,
+   "rss": 48,
+   "sample": [
+    "Montmeyran le Parc",
+    "Upie Cimetiere",
+    "Beaumes",
+    "Malossane",
+    "Girardes"
+   ],
+   "rt": {
+    "status": 200,
+    "trips": 199,
+    "match": 199
+   }
+  }
+ },
+ "chambery": {
+  "meta": {
+   "key": "chambery",
+   "label": "Chambéry · Synchro Bus",
+   "city": "Chambéry",
+   "center": [
+    45.564,
+    5.918
+   ],
+   "radius_km": 18,
+   "static": [
+    "https://mwe.mecatran.com/utw/ws/gtfsfeed/static/chambery?apiKey=223f2f102c1242570d3f0231326a271940774f72&type=gtfs_urbain",
+    "https://www.data.gouv.fr/api/1/datasets/r/a81cdf4b-5a70-43c9-8803-cef0430ed170"
+   ],
+   "dataset": "arrets-et-horaires-theoriques-bus-temps-reel",
+   "rt": "https://mwe.mecatran.com/utw/ws/gtfsfeed/alerts/chambery?apiKey=223f2f102c1242570d3f0231326a271940774f72"
+  },
+  "res": {
+   "key": "chambery",
+   "ok": true,
+   "url": "https://mwe.mecatran.com/utw/ws/gtfsfeed/static/chambery?apiKey=223f2f102c1242570d3f0231326a271940774f72&type=gtfs_urbain",
+   "mb": 2.1,
+   "stations": 427,
+   "near": 418,
+   "routes": 26,
+   "modes": {
+    "bus": 26
+   },
+   "end": 20261220,
+   "secs": 1.0,
+   "rss": 47,
+   "sample": [
+    "13ème BCA",
+    "A. Chypre",
+    "Adoma",
+    "Albanne",
+    "Alliu"
+   ],
+   "rt": {
+    "status": 200,
+    "trips": 0,
+    "match": 0
+   }
+  }
+ },
+ "lorient": {
+  "meta": {
+   "key": "lorient",
+   "label": "Lorient · Izilo",
+   "city": "Lorient",
+   "center": [
+    47.748,
+    -3.37
+   ],
+   "radius_km": 20,
+   "static": [
+    "https://s3.eu-west-1.amazonaws.com/files.orchestra.ratpdev.com/networks/rdla-lorient/exports/medias.zip",
+    "https://www.data.gouv.fr/api/1/datasets/r/c32dc40b-3538-4796-a6c6-fd239d6c1364"
+   ],
+   "dataset": "horaires-theoriques-du-reseau-izilo-format-gtfs-de-lorient-agglomeration",
+   "rt": "https://proxy.transport.data.gouv.fr/resource/ctrl-lorient-gtfs-rt-alerts"
+  },
+  "res": {
+   "key": "lorient",
+   "ok": true,
+   "url": "https://s3.eu-west-1.amazonaws.com/files.orchestra.ratpdev.com/networks/rdla-lorient/exports/medias.zip",
+   "mb": 3.5,
+   "stations": 1181,
+   "near": 1010,
+   "routes": 134,
+   "modes": {
+    "bus": 134
+   },
+   "end": 20270103,
+   "secs": 0.4,
+   "rss": 47,
+   "sample": [
+    "Place du 18 juin 1940",
+    "Les 2 Moulins",
+    "Les Trois Pierres",
+    "Vieux Moulin",
+    "4 Chemins"
+   ],
+   "rt": {
+    "status": 200,
+    "trips": 0,
+    "match": 0
+   }
+  }
+ },
+ "quimper": {
+  "meta": {
+   "key": "quimper",
+   "label": "Quimper · QUB",
+   "city": "Quimper",
+   "center": [
+    47.996,
+    -4.102
+   ],
+   "radius_km": 15,
+   "static": [
+    "https://s3.eu-west-1.amazonaws.com/files.orchestra.ratpdev.com/networks/qbo/exports/medias.zip",
+    "https://www.data.gouv.fr/api/1/datasets/r/95530333-7002-401d-9d64-2829496d1c36"
+   ],
+   "dataset": "horaires-theoriques-et-du-reseau-de-transports-qub-transports-urbains-de-quimper-bretagne-occidentale",
+   "rt": "https://feed-qub-quimper.ratpdev.com/GTFS-RT_tripUpdate/gtfs-rt.bin"
+  },
+  "res": {
+   "key": "quimper",
+   "ok": true,
+   "url": "https://s3.eu-west-1.amazonaws.com/files.orchestra.ratpdev.com/networks/qbo/exports/medias.zip",
+   "mb": 2.0,
+   "stations": 571,
+   "near": 514,
+   "routes": 60,
+   "modes": {
+    "bus": 60
+   },
+   "end": 20270418,
+   "secs": 0.2,
+   "rss": 47,
+   "sample": [
+    "3 Croix",
+    "Briec Covoiturage",
+    "Bel Air",
+    "Gurvalé",
+    "Briec Lespriten"
+   ],
+   "rt": {
+    "status": 200,
+    "trips": 94,
+    "match": 94
+   }
+  }
+ },
+ "vannes": {
+  "meta": {
+   "key": "vannes",
+   "label": "Vannes · Kicéo",
+   "city": "Vannes",
+   "center": [
+    47.658,
+    -2.76
+   ],
+   "radius_km": 18,
+   "static": [
+    "https://static.data.gouv.fr/resources/reseau-urbain-kiceo/20261110-153114/gtfs-20261110-162843-kiceo.zip",
+    "https://www.data.gouv.fr/api/1/datasets/r/565533c0-64ae-44d6-9dfa-169be5b805c6"
+   ],
+   "dataset": "reseau-urbain-kiceo",
+   "rt": "https://proxy.transport.data.gouv.fr/resource/kiceo-vannes-gtfs-rt-trip-update"
+  },
+  "res": {
+   "key": "vannes",
+   "ok": true,
+   "url": "https://static.data.gouv.fr/resources/reseau-urbain-kiceo/20261110-153114/gtfs-20261110-162843-kiceo.zip",
+   "mb": 6.9,
+   "stations": 980,
+   "near": 931,
+   "routes": 199,
+   "modes": {
+    "bus": 199
+   },
+   "end": 20270702,
+   "secs": 0.3,
+   "rss": 47,
+   "sample": [
+    "Corn er Houët",
+    "Lande de Lignol",
+    "Saint-J. Baptiste",
+    "Pont du Vincin",
+    "Arradon Centre"
+   ],
+   "rt": {
+    "status": 200,
+    "trips": 104,
+    "match": 104
+   }
+  }
+ },
+ "dunkerque": {
+  "meta": {
+   "key": "dunkerque",
+   "label": "Dunkerque · DK’Bus",
+   "city": "Dunkerque",
+   "center": [
+    51.034,
+    2.377
+   ],
+   "radius_km": 20,
+   "static": [
+    "https://static.data.gouv.fr/resources/offre-de-transports-reseau-dk-bus-de-la-communaute-urbaine-de-dunkerque-gtfs/20261020-103010/gtfs-au-201026-dkbus.zip",
+    "https://www.data.gouv.fr/api/1/datasets/r/f51fabfb-9d7a-44b7-bd03-d1032337fb80"
+   ],
+   "dataset": "offre-de-transports-reseau-dk-bus-de-la-communaute-urbaine-de-dunkerque-gtfs",
+   "rt": "https://gtfs.bus-tracker.fr/gtfs-rt/dunkerque/"
+  },
+  "res": {
+   "key": "dunkerque",
+   "ok": true,
+   "url": "https://static.data.gouv.fr/resources/offre-de-transports-reseau-dk-bus-de-la-communaute-urbaine-de-dunkerque-gtfs/20261020-103010/gtfs-au-201026-dkbus.zip",
+   "mb": 2.3,
+   "stations": 370,
+   "near": 370,
+   "routes": 20,
+   "modes": {
+    "bus": 20
+   },
+   "end": 20261231,
+   "secs": 0.7,
+   "rss": 47,
+   "sample": [
+    "12e Dim.",
+    "Adinkerque Gare",
+    "Aigue Marine",
+    "Albert 1er",
+    "Alouettes"
+   ],
+   "rt": {
+    "status": 200,
+    "trips": 253,
+    "match": 253
+   }
+  }
+ },
+ "valenciennes": {
+  "meta": {
+   "key": "valenciennes",
+   "label": "Valenciennes · Transvilles",
+   "city": "Valenciennes",
+   "center": [
+    50.358,
+    3.523
+   ],
+   "radius_km": 22,
+   "static": [
+    "https://static.data.gouv.fr/resources/simouv-horaires-theoriques-format-gtfs-et-temps-reel-format-siri-transvilles-valenciennes/20261029-104003/google-transit.zip",
+    "https://www.data.gouv.fr/api/1/datasets/r/982e0826-4118-42d9-9b73-c3d3b455cd4f"
+   ],
+   "dataset": "simouv-horaires-theoriques-format-gtfs-et-temps-reel-format-siri-transvilles-valenciennes",
+   "rt": "https://ara-api.enroute.mobi/transvilles/gtfs"
+  },
+  "res": {
+   "key": "valenciennes",
+   "ok": true,
+   "url": "https://static.data.gouv.fr/resources/simouv-horaires-theoriques-format-gtfs-et-temps-reel-format-siri-transvilles-valenciennes/20261029-104003/google-transit.zip",
+   "mb": 4.3,
+   "stations": 829,
+   "near": 829,
+   "routes": 118,
+   "modes": {
+    "bus": 116,
+    "tram": 2
+   },
+   "end": 20270831,
+   "secs": 1.3,
+   "rss": 47,
+   "sample": [
+    "St Amand Piscine",
+    "Rempart",
+    "Valenciennes Gare",
+    "Dampierre",
+    "Valenciennes Hopital"
+   ],
+   "rt": {
+    "status": 200,
+    "trips": 99,
+    "match": 0
+   }
+  }
+ },
+ "troyes": {
+  "meta": {
+   "key": "troyes",
+   "label": "Troyes · TCAT",
+   "city": "Troyes",
+   "center": [
+    48.297,
+    4.074
+   ],
+   "radius_km": 15,
+   "static": [
+    "https://static.data.gouv.fr/resources/donnees-tcat-troyes-champagne-metropole-1/20261026-142704/gtfsnavineo.zip",
+    "https://transport.data.gouv.fr/resources/79847/download"
+   ],
+   "dataset": "donnees-tcat-troyes-champagne-metropole-1",
+   "rt": "https://proxy.transport.data.gouv.fr/resource/tcat-troyes-gtfs-rt-trip-update"
+  },
+  "res": {
+   "key": "troyes",
+   "ok": true,
+   "url": "https://static.data.gouv.fr/resources/donnees-tcat-troyes-champagne-metropole-1/20261026-142704/gtfsnavineo.zip",
+   "mb": 2.5,
+   "stations": 578,
+   "near": 578,
+   "routes": 61,
+   "modes": {
+    "bus": 61
+   },
+   "end": 20270103,
+   "secs": 0.5,
+   "rss": 47,
+   "sample": [
+    "Acacias",
+    "Aeroport",
+    "Ameraudes",
+    "Auges",
+    "Barse"
+   ],
+   "rt": {
+    "status": 200,
+    "trips": 53,
+    "match": 51
+   }
+  }
+ },
+ "beziers": {
+  "meta": {
+   "key": "beziers",
+   "label": "Béziers · BeeMob",
+   "city": "Béziers",
+   "center": [
+    43.344,
+    3.216
+   ],
+   "radius_km": 15,
+   "static": [
+    "https://s3.eu-west-1.amazonaws.com/files.orchestra.ratpdev.com/networks/rdbm/exports/gtfs-pour-le-pan.zip",
+    "https://www.data.gouv.fr/api/1/datasets/r/c1581a3a-0b78-4944-905c-a8530206648a"
+   ],
+   "dataset": "horaires-theoriques-et-temps-reel-du-reseau-de-transports-beemob-beziers-mediterranee",
+   "rt": "https://feed-beemob-beziers.ratpdev.com/GTFS-RT_tripUpdate/gtfs-rt.bin"
+  },
+  "res": {
+   "key": "beziers",
+   "ok": true,
+   "url": "https://s3.eu-west-1.amazonaws.com/files.orchestra.ratpdev.com/networks/rdbm/exports/gtfs-pour-le-pan.zip",
+   "mb": 0.8,
+   "stations": 353,
+   "near": 351,
+   "routes": 27,
+   "modes": {
+    "bus": 27
+   },
+   "end": 20261220,
+   "secs": 0.3,
+   "rss": 47,
+   "sample": [
+    "164 Av.Casino",
+    "22 Août 1944",
+    "8 Mai 1945",
+    "A. Maffre",
+    "Acacias"
+   ],
+   "rt": {
+    "status": 200,
+    "trips": 87,
+    "match": 87
+   }
+  }
+ },
+ "larochesuryon": {
+  "meta": {
+   "key": "larochesuryon",
+   "label": "La Roche-sur-Yon · Impulsyon",
+   "city": "La Roche-sur-Yon",
+   "center": [
+    46.67,
+    -1.427
+   ],
+   "radius_km": 15,
+   "static": [
+    "https://s3.eu-west-1.amazonaws.com/files.orchestra.ratpdev.com/networks/impulsyon/exports/medias.zip",
+    "https://www.data.gouv.fr/api/1/datasets/r/735f1b54-94ee-4a21-b378-05c2b44ad70f"
+   ],
+   "dataset": "reseau-de-transport-impulsyon-a-la-roche-sur-yon",
+   "rt": "https://proxy.transport.data.gouv.fr/resource/la-roche-sur-yon-ct-gtfs-rt-alerts"
+  },
+  "res": {
+   "key": "larochesuryon",
+   "ok": true,
+   "url": "https://s3.eu-west-1.amazonaws.com/files.orchestra.ratpdev.com/networks/impulsyon/exports/medias.zip",
+   "mb": 2.9,
+   "stations": 278,
+   "near": 276,
+   "routes": 20,
+   "modes": {
+    "bus": 20
+   },
+   "end": 20270627,
+   "secs": 0.6,
+   "rss": 47,
+   "sample": [
+    "Charmille",
+    "Eglise d'Aubigny",
+    "Minoterie",
+    "Ordeville",
+    "Pelleraies"
+   ],
+   "rt": {
+    "status": 200,
+    "trips": 0,
+    "match": 0
+   }
+  }
+ },
+ "niort": {
+  "meta": {
+   "key": "niort",
+   "label": "Niort · Tanlib",
+   "city": "Niort",
+   "center": [
+    46.323,
+    -0.459
+   ],
+   "radius_km": 18,
+   "static": [
+    "https://www.pigma.org/public/opendata/nouvelle_aquitaine_mobilites/publication/ca_du_niortais-aggregated-gtfs.zip",
+    "https://www.data.gouv.fr/api/1/datasets/r/d724a6df-7dc4-4b2d-be15-fc8b1d52c8ea"
+   ],
+   "dataset": "arrets-horaires-et-parcours-theoriques-des-reseaux-naq-nio-nva-m-1"
+  },
+  "res": {
+   "key": "niort",
+   "ok": true,
+   "url": "https://www.pigma.org/public/opendata/nouvelle_aquitaine_mobilites/publication/ca_du_niortais-aggregated-gtfs.zip",
+   "mb": 1.0,
+   "stations": 316,
+   "near": 308,
+   "routes": 23,
+   "modes": {
+    "bus": 23
+   },
+   "end": 20270703,
+   "secs": 0.3,
+   "rss": 47,
+   "sample": [
+    "Valentin Hauy",
+    "Migault",
+    "Vallée Guyot",
+    "Frontenay les Halles",
+    "Tilleuls"
+   ]
+  }
+ },
+ "angouleme": {
+  "meta": {
+   "key": "angouleme",
+   "label": "Angoulême · Möbius",
+   "city": "Angoulême",
+   "center": [
+    45.649,
+    0.156
+   ],
+   "radius_km": 15,
+   "static": [
+    "https://static.data.gouv.fr/resources/horaires-theoriques-et-temps-reel-reseau-mobius/20260902-073820/gtfs-mobius-saison26-27-20260825-tad.zip",
+    "https://www.data.gouv.fr/api/1/datasets/r/021fd4a3-ba9a-4d78-aa65-71d4d289f389"
+   ],
+   "dataset": "horaires-theoriques-et-temps-reel-reseau-mobius",
+   "rt": "https://proxy.transport.data.gouv.fr/resource/mobius-angouleme"
+  },
+  "res": {
+   "key": "angouleme",
+   "ok": true,
+   "url": "https://static.data.gouv.fr/resources/horaires-theoriques-et-temps-reel-reseau-mobius/20260902-073820/gtfs-mobius-saison26-27-20260825-tad.zip",
+   "mb": 1.6,
+   "stations": 741,
+   "near": 726,
+   "routes": 67,
+   "modes": {
+    "bus": 67
+   },
+   "end": 20270831,
+   "secs": 0.5,
+   "rss": 47,
+   "sample": [
+    "3 Chênes",
+    "4 Coins",
+    "4 Pavillons",
+    "4 Saisons",
+    "4 Sillons"
+   ],
+   "rt": {
+    "status": 200,
+    "trips": 66,
+    "match": 66
+   }
+  }
+ },
+ "chartres": {
+  "meta": {
+   "key": "chartres",
+   "label": "Chartres · Filibus",
+   "city": "Chartres",
+   "center": [
+    48.446,
+    1.489
+   ],
+   "radius_km": 15,
+   "static": [
+    "https://static.data.gouv.fr/resources/reseau-filibus/20260929-093257/gtfs-filibus-20260919-20270702.zip",
+    "https://www.data.gouv.fr/api/1/datasets/r/8d4c3e5c-1702-4649-b47a-b16c6016dcc6"
+   ],
+   "dataset": "reseau-filibus",
+   "rt": "https://gtfs.bus-tracker.fr/gtfs-rt/chartres"
+  },
+  "res": {
+   "key": "chartres",
+   "ok": true,
+   "url": "https://static.data.gouv.fr/resources/reseau-filibus/20260929-093257/gtfs-filibus-20260919-20270702.zip",
+   "mb": 3.8,
+   "stations": 450,
+   "near": 423,
+   "routes": 84,
+   "modes": {
+    "bus": 84
+   },
+   "end": 20270702,
+   "secs": 0.9,
+   "rss": 47,
+   "sample": [
+    "La Cavée",
+    "Archevilliers",
+    "Sours",
+    "Tourneballets",
+    "St Michel-Cinéma"
+   ],
+   "rt": {
+    "status": 200,
+    "trips": 45,
+    "match": 45
+   }
+  }
+ },
+ "cherbourg": {
+  "meta": {
+   "key": "cherbourg",
+   "label": "Cherbourg · Cap Cotentin",
+   "city": "Cherbourg",
+   "center": [
+    49.639,
+    -1.616
+   ],
+   "radius_km": 15,
+   "static": [
+    "https://static.data.gouv.fr/resources/horaires-theoriques-et-en-temps-reel-des-bus-et-autocars-circulant-sur-le-reseau-cap-cotentin/20261105-133233/gtfs-capcotentin-051126-au-27062027.zip",
+    "https://www.data.gouv.fr/api/1/datasets/r/2e97c9b3-a59f-42dd-9b9e-a232fa771f21"
+   ],
+   "dataset": "horaires-theoriques-et-en-temps-reel-des-bus-et-autocars-circulant-sur-le-reseau-cap-cotentin",
+   "rt": "https://app.pysae.com/api/v2/groups/transdev-cotentin/gtfs-rt"
+  },
+  "res": {
+   "key": "cherbourg",
+   "ok": true,
+   "url": "https://static.data.gouv.fr/resources/horaires-theoriques-et-en-temps-reel-des-bus-et-autocars-circulant-sur-le-reseau-cap-cotentin/20261105-133233/gtfs-capcotentin-051126-au-27062027.zip",
+   "mb": 2.7,
+   "stations": 342,
+   "near": 234,
+   "routes": 35,
+   "modes": {
+    "bus": 35
+   },
+   "end": 20270627,
+   "secs": 0.6,
+   "rss": 47,
+   "sample": [
+    "Agora",
+    "Les Aiguillons",
+    "Albert Thomas",
+    "Amfreville",
+    "Amont Quentin"
+   ],
+   "rt": {
+    "status": 200,
+    "trips": 358,
+    "match": 340
+   }
+  }
+ },
+ "saintbrieuc": {
+  "meta": {
+   "key": "saintbrieuc",
+   "label": "Saint-Brieuc · TUB",
+   "city": "Saint-Brieuc",
+   "center": [
+    48.514,
+    -2.765
+   ],
+   "radius_km": 15,
+   "static": [
+    "https://static.data.gouv.fr/resources/gtfs-du-reseau-de-transports-publics-de-saint-brieuc-armor-agglomeration/20261110-141934/gtfs.zip",
+    "https://www.data.gouv.fr/api/1/datasets/r/9bccfc79-5d35-4fc3-8296-526b791fc950"
+   ],
+   "dataset": "gtfs-du-reseau-de-transports-publics-de-saint-brieuc-armor-agglomeration"
+  },
+  "res": {
+   "key": "saintbrieuc",
+   "ok": true,
+   "url": "https://static.data.gouv.fr/resources/gtfs-du-reseau-de-transports-publics-de-saint-brieuc-armor-agglomeration/20261110-141934/gtfs.zip",
+   "mb": 1.3,
+   "stations": 936,
+   "near": 772,
+   "routes": 91,
+   "modes": {
+    "bus": 91
+   },
+   "end": 20261231,
+   "secs": 0.2,
+   "rss": 47,
+   "sample": [
+    "Gare Centre",
+    "Le Volozen",
+    "Trégueux Bleu Pluriel",
+    "Clef des Arts",
+    "Marie Curie"
+   ]
+  }
+ },
+ "calais": {
+  "meta": {
+   "key": "calais",
+   "label": "Calais · Imag’in",
+   "city": "Calais",
+   "center": [
+    50.951,
+    1.858
+   ],
+   "radius_km": 15,
+   "static": [
+    "https://zenbus.net/gtfs/static/download.zip?dataset=sitac-calais-rt&src=true",
+    "https://www.data.gouv.fr/api/1/datasets/r/5dcdb39b-aee3-4a0f-a9a9-be225f5a8b78"
+   ],
+   "dataset": "horaires-theoriques-et-temps-reel-aux-formats-gtfs-et-gtfs-rt-du-reseau-sitac",
+   "rt": "https://zenbus.net/gtfs/rt/poll.proto?dataset=sitac-calais-rt&src=true"
+  },
+  "res": {
+   "key": "calais",
+   "ok": true,
+   "url": "https://zenbus.net/gtfs/static/download.zip?dataset=sitac-calais-rt&src=true",
+   "mb": 1.9,
+   "stations": 300,
+   "near": 300,
+   "routes": 60,
+   "modes": {
+    "bus": 60
+   },
+   "end": 20270627,
+   "secs": 0.4,
+   "rss": 47,
+   "sample": [
+    "Gare",
+    "Alhambra",
+    "Theatre",
+    "Denis Papin",
+    "Fontinettes"
+   ],
+   "rt": {
+    "status": 200,
+    "trips": 34,
+    "match": 34
+   }
+  }
+ },
+ "boulogne": {
+  "meta": {
+   "key": "boulogne",
+   "label": "Boulogne-sur-Mer · Marinéo",
+   "city": "Boulogne-sur-Mer",
+   "center": [
+    50.726,
+    1.614
+   ],
+   "radius_km": 15,
+   "static": [
+    "https://s3.eu-west-1.amazonaws.com/files.orchestra.ratpdev.com/networks/boulogne/exports/medias.zip",
+    "https://www.data.gouv.fr/api/1/datasets/r/579e4f5e-2916-4b95-90b8-f675943d0136"
+   ],
+   "dataset": "horaires-theoriques-et-temps-reel-du-reseau-de-transport-marineo",
+   "rt": "https://proxy.transport.data.gouv.fr/resource/marineo-boulonnais-gtfs-rt-trip-update"
+  },
+  "res": {
+   "key": "boulogne",
+   "ok": true,
+   "url": "https://s3.eu-west-1.amazonaws.com/files.orchestra.ratpdev.com/networks/boulogne/exports/medias.zip",
+   "mb": 1.4,
+   "stations": 396,
+   "near": 393,
+   "routes": 49,
+   "modes": {
+    "bus": 49
+   },
+   "end": 20270703,
+   "secs": 0.2,
+   "rss": 47,
+   "sample": [
+    "Fort Mahon Auberge",
+    "Berthenlaire",
+    "Boudoir",
+    "Fort Mahon Castors",
+    "Allée des Hêtres"
+   ],
+   "rt": {
+    "status": 200,
+    "trips": 72,
+    "match": 72
+   }
+  }
+ },
+ "arras": {
+  "meta": {
+   "key": "arras",
+   "label": "Arras · Artis",
+   "city": "Arras",
+   "center": [
+    50.291,
+    2.777
+   ],
+   "radius_km": 15,
+   "static": [
+    "https://static.data.gouv.fr/resources/reseau-de-transport-artis/20260918-084320/gtfs-18-09-26.zip",
+    "https://www.data.gouv.fr/api/1/datasets/r/4ded8fb3-a38d-45c5-b4a7-a2f6ac17ba4f"
+   ],
+   "dataset": "reseau-de-transport-artis",
+   "rt": "https://arras-siri.navocap.com/gtfs/1/api/realtime/tripupdates"
+  },
+  "res": {
+   "key": "arras",
+   "ok": true,
+   "url": "https://static.data.gouv.fr/resources/reseau-de-transport-artis/20260918-084320/gtfs-18-09-26.zip",
+   "mb": 2.1,
+   "stations": 431,
+   "near": 431,
+   "routes": 53,
+   "modes": {
+    "bus": 53
+   },
+   "end": 20270829,
+   "secs": 0.6,
+   "rss": 47,
+   "sample": [
+    "11 Novembre",
+    "19-Mars",
+    "4 Maisons",
+    "08-Mai",
+    "A.de la Halle"
+   ],
+   "rt": {
+    "err": "timed out"
+   }
+  }
+ },
+ "douai": {
+  "meta": {
+   "key": "douai",
+   "label": "Douai · Évéole",
+   "city": "Douai",
+   "center": [
+    50.37,
+    3.08
+   ],
+   "radius_km": 15,
+   "static": [
+    "https://static.data.gouv.fr/resources/eveole-douai-reseau-bus-du-syndicat-mixte-des-transports-du-douaisis-smtd/20261013-124602/version-7-du-1409-au-03012027.zip",
+    "https://www.data.gouv.fr/api/1/datasets/r/99cf5e2f-87c2-4ff1-bc0d-32f04cc213ab"
+   ],
+   "dataset": "eveole-douai-reseau-bus-du-syndicat-mixte-des-transports-du-douaisis-smtd"
+  },
+  "res": {
+   "key": "douai",
+   "ok": true,
+   "url": "https://static.data.gouv.fr/resources/eveole-douai-reseau-bus-du-syndicat-mixte-des-transports-du-douaisis-smtd/20261013-124602/version-7-du-1409-au-03012027.zip",
+   "mb": 1.7,
+   "stations": 479,
+   "near": 448,
+   "routes": 41,
+   "modes": {
+    "bus": 41
+   },
+   "end": 20270103,
+   "secs": 0.3,
+   "rss": 47,
+   "sample": [
+    "Centre Hospitalier",
+    "Parc du Luc",
+    "Centre Commercial - SIN LE NOBLE",
+    "La Couronne",
+    "Youri Gagarine"
+   ]
+  }
+ },
+ "lens": {
+  "meta": {
+   "key": "lens",
+   "label": "Lens · Tadao",
+   "city": "Lens",
+   "center": [
+    50.432,
+    2.833
+   ],
+   "radius_km": 25,
+   "static": [
+    "https://chouette.enroute.mobi/api/v1/datas/opendata/gtfs.zip",
+    "https://www.data.gouv.fr/api/1/datasets/r/47a5e290-7883-4a40-bdcf-b693f64087b0"
+   ],
+   "dataset": "gtfs-tadao",
+   "rt": "https://ara-api.enroute.mobi/tadao_production/gtfs"
+  },
+  "res": {
+   "key": "lens",
+   "ok": true,
+   "url": "https://chouette.enroute.mobi/api/v1/datas/opendata/gtfs.zip",
+   "mb": 19.1,
+   "stations": 1942,
+   "near": 1639,
+   "routes": 336,
+   "modes": {
+    "bus": 336
+   },
+   "end": 20270103,
+   "secs": 0.8,
+   "rss": 47,
+   "sample": [
+    "Boutzeur",
+    "Mairie",
+    "Namur",
+    "Vieille Eglise",
+    "Cimetière"
+   ],
+   "rt": {
+    "status": 200,
+    "trips": 190,
+    "match": 190
+   }
+  }
+ },
+ "colmar": {
+  "meta": {
+   "key": "colmar",
+   "label": "Colmar · Trace",
+   "city": "Colmar",
+   "center": [
+    48.079,
+    7.358
+   ],
+   "radius_km": 15,
+   "static": [
+    "https://api.grandest2.cityway.fr/exs/GTFS?Key=OPENDATA&OperatorCode=CAC",
+    "https://transport.data.gouv.fr/resources/80479/download"
+   ],
+   "dataset": "fr-200052264-t0004-0000-1"
+  },
+  "res": {
+   "key": "colmar",
+   "ok": true,
+   "url": "https://api.grandest2.cityway.fr/exs/GTFS?Key=OPENDATA&OperatorCode=CAC",
+   "mb": 0.6,
+   "stations": 162,
+   "near": 162,
+   "routes": 10,
+   "modes": {
+    "bus": 10
+   },
+   "end": 20270131,
+   "secs": 0.2,
+   "rss": 47,
+   "sample": [
+    "Gare Saint-Joseph",
+    "Centre",
+    "Logelbach - Hirn",
+    "Vignoble",
+    "Place du Général De Gaulle"
+   ]
+  }
+ },
+ "belfort": {
+  "meta": {
+   "key": "belfort",
+   "label": "Belfort · Optymo",
+   "city": "Belfort",
+   "center": [
+    47.638,
+    6.863
+   ],
+   "radius_km": 15,
+   "static": [
+    "https://static.data.gouv.fr/resources/arrets-circuits-et-horaires-du-reseau-optymo-de-belfort/20261022-093716/gtfs.zip",
+    "https://www.data.gouv.fr/api/1/datasets/r/797c424e-7d28-4e65-84f6-6677e47d8a6e"
+   ],
+   "dataset": "arrets-circuits-et-horaires-du-reseau-optymo-de-belfort"
+  },
+  "res": {
+   "key": "belfort",
+   "ok": true,
+   "url": "https://static.data.gouv.fr/resources/arrets-circuits-et-horaires-du-reseau-optymo-de-belfort/20261022-093716/gtfs.zip",
+   "mb": 2.7,
+   "stations": 554,
+   "near": 474,
+   "routes": 50,
+   "modes": {
+    "bus": 50
+   },
+   "end": 20270103,
+   "secs": 0.5,
+   "rss": 47,
+   "sample": [
+    "1er RA",
+    "1re Armée",
+    "1ère Dfl",
+    "4 As",
+    "5ème Db"
+   ]
+  }
+ },
+ "montbeliard": {
+  "meta": {
+   "key": "montbeliard",
+   "label": "Montbéliard · evolitY",
+   "city": "Montbéliard",
+   "center": [
+    47.51,
+    6.798
+   ],
+   "radius_km": 18,
+   "static": [
+    "https://static.data.gouv.fr/resources/evolity-horaires-theoriques-de-transport-public/20260709-133238/2026-07-13-au-2027-06-11-gtfs-mpm-rs-v2.zip",
+    "https://www.data.gouv.fr/api/1/datasets/r/b45aa8d8-4bd4-4528-99c7-acfc980fdb09"
+   ],
+   "dataset": "evolity-horaires-theoriques-de-transport-public"
+  },
+  "res": {
+   "key": "montbeliard",
+   "ok": true,
+   "url": "https://static.data.gouv.fr/resources/evolity-horaires-theoriques-de-transport-public/20260709-133238/2026-07-13-au-2027-06-11-gtfs-mpm-rs-v2.zip",
+   "mb": 1.0,
+   "stations": 348,
+   "near": 348,
+   "routes": 16,
+   "modes": {
+    "bus": 16
+   },
+   "end": 20270611,
+   "secs": 0.3,
+   "rss": 47,
+   "sample": [
+    "Citadelle",
+    "Jean Jaures",
+    "Mont Chevis",
+    "Route de Laire",
+    "Chiffogne"
+   ]
+  }
+ },
+ "bourges": {
+  "meta": {
+   "key": "bourges",
+   "label": "Bourges · AggloBus",
+   "city": "Bourges",
+   "center": [
+    47.081,
+    2.399
+   ],
+   "radius_km": 15,
+   "static": [
+    "https://fr.ftp.opendatasoft.com/centrevaldeloire/OKINAGTFS/GTFS_AO/BOURGES-GTFS.zip",
+    "https://www.data.gouv.fr/api/1/datasets/r/ef2f826c-c1c6-4eb4-9da3-4c2f37b3afaf"
+   ],
+   "dataset": "agglobus-offre-theorique-mobilite-reseau-urbain-de-bourges",
+   "rt": "https://proxy.transport.data.gouv.fr/resource/agglobus-bourges-gtfs-rt-trip-update"
+  },
+  "res": {
+   "key": "bourges",
+   "ok": true,
+   "url": "https://fr.ftp.opendatasoft.com/centrevaldeloire/OKINAGTFS/GTFS_AO/BOURGES-GTFS.zip",
+   "mb": 1.3,
+   "stations": 495,
+   "near": 470,
+   "routes": 101,
+   "modes": {
+    "bus": 101
+   },
+   "end": 20271104,
+   "secs": 0.4,
+   "rss": 47,
+   "sample": [
+    "Salle des Fêtes",
+    "Général de Gaulle",
+    "Mairie de Saint-Doulchard",
+    "La Renarderie",
+    "Croix de Varye"
+   ],
+   "rt": {
+    "status": 200,
+    "trips": 396,
+    "match": 396
+   }
+  }
+ },
+ "blois": {
+  "meta": {
+   "key": "blois",
+   "label": "Blois · Azalys",
+   "city": "Blois",
+   "center": [
+    47.586,
+    1.335
+   ],
+   "radius_km": 15,
+   "static": [
+    "https://fr.ftp.opendatasoft.com/centrevaldeloire/OKINAGTFS/GTFS_AO/BLOIS.zip",
+    "https://www.data.gouv.fr/api/1/datasets/r/e6e0228d-9916-4216-bb5f-7d3edf57866c"
+   ],
+   "dataset": "agglopolys-offre-theorique-mobilite-reseau-urbain-azalys-de-blois",
+   "rt": "https://app.mecatran.com/utw/ws/gtfsfeed/vehicles/blois?apiKey=7a0d1031460836674e76041e7a78011813347f04"
+  },
+  "res": {
+   "key": "blois",
+   "ok": true,
+   "url": "https://fr.ftp.opendatasoft.com/centrevaldeloire/OKINAGTFS/GTFS_AO/BLOIS.zip",
+   "mb": 1.4,
+   "stations": 407,
+   "near": 351,
+   "routes": 73,
+   "modes": {
+    "bus": 73
+   },
+   "end": 20270704,
+   "secs": 0.2,
+   "rss": 47,
+   "sample": [
+    "Usine Innothéra - Chouzy-sur-Cisse",
+    "La Touche - Fossé",
+    "Joly",
+    "Meunet - Rilly-sur-Loire",
+    "La Poste - Fossé"
+   ],
+   "rt": {
+    "status": 200,
+    "trips": 0,
+    "match": 0
+   }
+  }
+ },
+ "laval": {
+  "meta": {
+   "key": "laval",
+   "label": "Laval · TUL",
+   "city": "Laval",
+   "center": [
+    48.073,
+    -0.77
+   ],
+   "radius_km": 15,
+   "static": [
+    "https://s3.eu-west-1.amazonaws.com/files.orchestra.ratpdev.com/networks/rd-laval/exports/pan.zip",
+    "https://www.data.gouv.fr/api/1/datasets/r/bd780aef-b3c5-405a-8450-8365a7a0c315"
+   ],
+   "dataset": "offre-de-transport-du-reseau-de-laval-agglomeration-gtfs"
+  },
+  "res": {
+   "key": "laval",
+   "ok": true,
+   "url": "https://s3.eu-west-1.amazonaws.com/files.orchestra.ratpdev.com/networks/rd-laval/exports/pan.zip",
+   "mb": 2.4,
+   "stations": 427,
+   "near": 394,
+   "routes": 23,
+   "modes": {
+    "bus": 23
+   },
+   "end": 20270103,
+   "secs": 0.6,
+   "rss": 47,
+   "sample": [
+    "Auberge",
+    "Coteaux de la Roche",
+    "Europe",
+    "Gaulerie",
+    "Ménarderie"
+   ]
+  }
+ },
+ "saintmalo": {
+  "meta": {
+   "key": "saintmalo",
+   "label": "Saint-Malo · MAT",
+   "city": "Saint-Malo",
+   "center": [
+    48.649,
+    -2.026
+   ],
+   "radius_km": 12,
+   "static": [
+    "https://static.data.gouv.fr/resources/reseau-urbain-mat/20261006-145200/gtfs-mat-06102026-au-31122026.zip",
+    "https://www.data.gouv.fr/api/1/datasets/r/3bd31fbe-93f4-432d-ade7-ee8d69897880"
+   ],
+   "dataset": "reseau-urbain-mat",
+   "rt": "https://proxy.transport.data.gouv.fr/resource/mat-st-malo-gtfs-rt"
+  },
+  "res": {
+   "key": "saintmalo",
+   "ok": true,
+   "url": "https://static.data.gouv.fr/resources/reseau-urbain-mat/20261006-145200/gtfs-mat-06102026-au-31122026.zip",
+   "mb": 3.3,
+   "stations": 565,
+   "near": 426,
+   "routes": 73,
+   "modes": {
+    "bus": 73
+   },
+   "end": 20261231,
+   "secs": 0.9,
+   "rss": 47,
+   "sample": [
+    "Plerguer Centre",
+    "René Cassin",
+    "4 Croix",
+    "4 Croix",
+    "4 Croix"
+   ],
+   "rt": {
+    "status": 200,
+    "trips": 43,
+    "match": 43
+   }
+  }
+ },
+ "cannes": {
+  "meta": {
+   "key": "cannes",
+   "label": "Cannes · Palm Bus",
+   "city": "Cannes",
+   "center": [
+    43.552,
+    7.017
+   ],
+   "radius_km": 15,
+   "static": [
+    "https://static.data.gouv.fr/resources/horaires-theoriques-et-temps-reel-gtfs-gtfs-rt-du-reseau-palmbus-cannes-pays-de-lerins/20261027-070043/palmbus-cannes-fr.zip",
+    "https://www.data.gouv.fr/api/1/datasets/r/47bc8088-6c72-43ad-a959-a5bbdd1aa14f"
+   ],
+   "dataset": "horaires-theoriques-et-temps-reel-gtfs-gtfs-rt-du-reseau-palmbus-cannes-pays-de-lerins",
+   "rt": "https://proxy.transport.data.gouv.fr/resource/palmbus-cannes-gtfs-rt-trip-update"
+  },
+  "res": {
+   "key": "cannes",
+   "ok": true,
+   "url": "https://static.data.gouv.fr/resources/horaires-theoriques-et-temps-reel-gtfs-gtfs-rt-du-reseau-palmbus-cannes-pays-de-lerins/20261027-070043/palmbus-cannes-fr.zip",
+   "mb": 11.7,
+   "stations": 559,
+   "near": 559,
+   "routes": 45,
+   "modes": {
+    "bus": 45
+   },
+   "end": 20261231,
+   "secs": 2.9,
+   "rss": 55,
+   "sample": [
+    "Gare SNCF de Cannes",
+    "Rue des Serbes",
+    "Gare Maritime",
+    "Hôtel de Ville Pantiero",
+    "Rue du Port"
+   ],
+   "rt": {
+    "status": 200,
+    "trips": 178,
+    "match": 178
+   }
+  }
+ },
+ "antibes": {
+  "meta": {
+   "key": "antibes",
+   "label": "Antibes · Envibus",
+   "city": "Antibes",
+   "center": [
+    43.58,
+    7.125
+   ],
+   "radius_km": 15,
+   "static": [
+    "https://open-share.agglo-casa.fr/s/34FS2SWg36NEZk4/download",
+    "https://www.data.gouv.fr/api/1/datasets/r/344e5a88-e993-4952-a8bf-503048020116"
+   ],
+   "dataset": "arrets-horaires-et-parcours-theoriques-des-bus-du-reseau-des-transports-publics-envibus"
+  },
+  "res": {
+   "key": "antibes",
+   "ok": false,
+   "why": "aucun lien"
+  }
+ },
+ "ajaccio": {
+  "meta": {
+   "key": "ajaccio",
+   "label": "Ajaccio · Muvistrada",
+   "city": "Ajaccio",
+   "center": [
+    41.919,
+    8.738
+   ],
+   "radius_km": 12,
+   "static": [
+    "https://static.data.gouv.fr/resources/information-sur-les-transports-en-commun/20260210-131528/gtfs-capa-27.01.2026.zip",
+    "https://www.data.gouv.fr/api/1/datasets/r/5021a054-43c8-49b7-9166-832f2af6c8f0"
+   ],
+   "dataset": "information-sur-les-transports-en-commun"
+  },
+  "res": {
+   "key": "ajaccio",
+   "ok": true,
+   "url": "https://static.data.gouv.fr/resources/information-sur-les-transports-en-commun/20260210-131528/gtfs-capa-27.01.2026.zip",
+   "mb": 0.2,
+   "stations": 139,
+   "near": 139,
+   "routes": 13,
+   "modes": {
+    "bus": 13
+   },
+   "end": 20261231,
+   "secs": 0.1,
+   "rss": 47,
+   "sample": [
+    "Côteaux de Timizzolo",
+    "Cpam",
+    "Dolce Vita",
+    "Eden Roc",
+    "Empereur Maillot"
+   ]
+  }
+ },
+ "bastia": {
+  "meta": {
+   "key": "bastia",
+   "label": "Bastia · Bastia Bus",
+   "city": "Bastia",
+   "center": [
+    42.697,
+    9.45
+   ],
+   "radius_km": 12,
+   "static": [
+    "https://static.data.gouv.fr/resources/via-bastia-1/20260925-065602/viabastia-viabastia-v8-7-gtfs-2026-09-24-15-47-48.zip",
+    "https://www.data.gouv.fr/api/1/datasets/r/ddbec19b-ed75-42f8-9205-573519298632"
+   ],
+   "dataset": "via-bastia-1"
+  },
+  "res": {
+   "key": "bastia",
+   "ok": true,
+   "url": "https://static.data.gouv.fr/resources/via-bastia-1/20260925-065602/viabastia-viabastia-v8-7-gtfs-2026-09-24-15-47-48.zip",
+   "mb": 0.3,
+   "stations": 150,
+   "near": 149,
+   "routes": 24,
+   "modes": {
+    "bus": 24
+   },
+   "end": 20270107,
+   "secs": 0.1,
+   "rss": 47,
+   "sample": [
+    "A Rinella",
+    "Albitreccia",
+    "Benoite Danesi",
+    "Caletta (A)",
+    "Capannelle (E)"
+   ]
+  }
+ },
+ "gap": {
+  "meta": {
+   "key": "gap",
+   "label": "Gap · Linéa",
+   "city": "Gap",
+   "center": [
+    44.559,
+    6.078
+   ],
+   "radius_km": 10,
+   "static": [
+    "https://static.data.gouv.fr/resources/programme-des-rotations-corsica-linea/20261111-215002/gtfszip0ouczp.zip",
+    "https://www.data.gouv.fr/api/1/datasets/r/13977931-86ae-4b7a-9598-d222333a5fbd"
+   ],
+   "dataset": "programme-des-rotations-corsica-linea"
+  },
+  "res": {
+   "key": "gap",
+   "ok": true,
+   "url": "https://static.data.gouv.fr/resources/programme-des-rotations-corsica-linea/20261111-215002/gtfszip0ouczp.zip",
+   "mb": 0.0,
+   "stations": 9,
+   "near": 0,
+   "routes": 3,
+   "modes": {
+    "bus": 3
+   },
+   "end": 20270912,
+   "secs": 0.0,
+   "rss": 47,
+   "sample": [
+    "Marseille",
+    "Bastia",
+    "Ajaccio",
+    "Tunis",
+    "Alger"
+   ]
+  }
+ },
+ "carcassonne": {
+  "meta": {
+   "key": "carcassonne",
+   "label": "Carcassonne · RTCA",
+   "city": "Carcassonne",
+   "center": [
+    43.213,
+    2.351
+   ],
+   "radius_km": 15,
+   "static": [
+    "https://static.data.gouv.fr/resources/reseau-rtca/20261102-085142/gtfs.zip",
+    "https://www.data.gouv.fr/api/1/datasets/r/941123b0-004e-4f48-81e7-8c62fb4f07aa"
+   ],
+   "dataset": "reseau-rtca",
+   "rt": "https://proxy.transport.data.gouv.fr/resource/rtca-carcassonne-gtfs-rt-trip-update"
+  },
+  "res": {
+   "key": "carcassonne",
+   "ok": true,
+   "url": "https://static.data.gouv.fr/resources/reseau-rtca/20261102-085142/gtfs.zip",
+   "mb": 1.2,
+   "stations": 391,
+   "near": 314,
+   "routes": 54,
+   "modes": {
+    "bus": 51,
+    "tram": 3
+   },
+   "end": 20270103,
+   "secs": 0.1,
+   "rss": 47,
+   "sample": [
+    "ZA la Ferraudiere",
+    "Henri Mouton",
+    "Gaspard Monge",
+    "CC Salvaza",
+    "ZI la Bouriette"
+   ],
+   "rt": {
+    "status": 200,
+    "trips": 43,
+    "match": 0
+   }
+  }
+ },
+ "narbonne": {
+  "meta": {
+   "key": "narbonne",
+   "label": "Narbonne · Citibus",
+   "city": "Narbonne",
+   "center": [
+    43.184,
+    3.004
+   ],
+   "radius_km": 15,
+   "static": [
+    "https://s3.eu-west-1.amazonaws.com/files.orchestra.ratpdev.com/networks/narbonne/exports/scolaires-sans-tad.zip",
+    "https://www.data.gouv.fr/api/1/datasets/r/21ca2b77-505b-4c4c-9154-a044e61b8560"
+   ],
+   "dataset": "offre-de-transport-communaute-dagglomeration-le-grand-narbonne",
+   "rt": "https://feed-citibus-narbonne.ratpdev.com/GTFS-RT/gtfs-rt.bin"
+  },
+  "res": {
+   "key": "narbonne",
+   "ok": true,
+   "url": "https://s3.eu-west-1.amazonaws.com/files.orchestra.ratpdev.com/networks/narbonne/exports/scolaires-sans-tad.zip",
+   "mb": 2.9,
+   "stations": 470,
+   "near": 360,
+   "routes": 72,
+   "modes": {
+    "bus": 72
+   },
+   "end": 20270702,
+   "secs": 0.8,
+   "rss": 47,
+   "sample": [
+    "Bonne Source",
+    "Maréchal Juin",
+    "Karl Marx",
+    "Route de Saint Pons",
+    "Beaumont"
+   ],
+   "rt": {
+    "status": 200,
+    "trips": 30,
+    "match": 30
+   }
+  }
+ },
+ "tarbes": {
+  "meta": {
+   "key": "tarbes",
+   "label": "Tarbes · TLP",
+   "city": "Tarbes",
+   "center": [
+    43.233,
+    0.078
+   ],
+   "radius_km": 15,
+   "static": [
+    "https://static.data.gouv.fr/resources/horaires-theoriques-du-reseau-tarbes-lourdes-tlp-mobilites-gtfs/20261104-084214/ktlp-gtfs-291026.zip",
+    "https://www.data.gouv.fr/api/1/datasets/r/84f7501c-de7b-46d9-8e0c-14c30d9fa58b"
+   ],
+   "dataset": "horaires-theoriques-du-reseau-tarbes-lourdes-tlp-mobilites-gtfs",
+   "rt": "https://zenbus.net/gtfs/rt/poll.proto?dataset=tlp-mobilites"
+  },
+  "res": {
+   "key": "tarbes",
+   "ok": true,
+   "url": "https://static.data.gouv.fr/resources/horaires-theoriques-du-reseau-tarbes-lourdes-tlp-mobilites-gtfs/20261104-084214/ktlp-gtfs-291026.zip",
+   "mb": 1.7,
+   "stations": 405,
+   "near": 325,
+   "routes": 27,
+   "modes": {
+    "bus": 27
+   },
+   "end": 20270327,
+   "secs": 0.5,
+   "rss": 47,
+   "sample": [
+    "Adé - Chapelle",
+    "Adé - Hippolyte",
+    "Aureilhan - Ailhet",
+    "Aureilhan - Alouettes",
+    "Aureilhan - Aubepine"
+   ],
+   "rt": {
+    "status": 200,
+    "trips": 20,
+    "match": 0
+   }
+  }
+ },
+ "agen": {
+  "meta": {
+   "key": "agen",
+   "label": "Agen · Tempo",
+   "city": "Agen",
+   "center": [
+    44.203,
+    0.616
+   ],
+   "radius_km": 12,
+   "static": [
+    "https://static.data.gouv.fr/resources/agen-gtfs-urbain/20261110-085827/gtfs-agen-pvs.zip",
+    "https://www.data.gouv.fr/api/1/datasets/r/c1415ff3-7457-4b51-aead-aacbf03a474e"
+   ],
+   "dataset": "agen-gtfs-urbain",
+   "rt": "https://api.pysae.com/api/v4/groups/agen/gtfs-rt"
+  },
+  "res": {
+   "key": "agen",
+   "ok": true,
+   "url": "https://static.data.gouv.fr/resources/agen-gtfs-urbain/20261110-085827/gtfs-agen-pvs.zip",
+   "mb": 1.4,
+   "stations": 496,
+   "near": 437,
+   "routes": 70,
+   "modes": {
+    "bus": 70
+   },
+   "end": 20270831,
+   "secs": 0.1,
+   "rss": 47,
+   "sample": [
+    "Aurion",
+    "Château",
+    "Lacapelle",
+    "Mondette",
+    "Agen Agora"
+   ],
+   "rt": {
+    "status": 200,
+    "trips": 288,
+    "match": 288
+   }
+  }
+ },
+ "perigueux": {
+  "meta": {
+   "key": "perigueux",
+   "label": "Périgueux · Péribus",
+   "city": "Périgueux",
+   "center": [
+    45.184,
+    0.721
+   ],
+   "radius_km": 12,
+   "static": [
+    "https://www.pigma.org/public/opendata/nouvelle_aquitaine_mobilites/publication/ca_grand_perigueux-aggregated-gtfs.zip",
+    "https://www.data.gouv.fr/api/1/datasets/r/907e15b8-9a0c-4b00-b1b3-325ab1ac7d4c"
+   ],
+   "dataset": "arrets-horaires-et-parcours-theoriques-des-reseaux-naq-per-nva-m-1"
+  },
+  "res": {
+   "key": "perigueux",
+   "ok": true,
+   "url": "https://www.pigma.org/public/opendata/nouvelle_aquitaine_mobilites/publication/ca_grand_perigueux-aggregated-gtfs.zip",
+   "mb": 0.8,
+   "stations": 510,
+   "near": 419,
+   "routes": 78,
+   "modes": {
+    "bus": 78
+   },
+   "end": 20270703,
+   "secs": 0.1,
+   "rss": 47,
+   "sample": [
+    "Imprimerie du Timbre",
+    "Agonac Gare",
+    "Mounet Sully",
+    "Gour de l'Arche-LEP",
+    "Parking Campus"
+   ]
+  }
+ },
+ "brive": {
+  "meta": {
+   "key": "brive",
+   "label": "Brive · Libéo",
+   "city": "Brive",
+   "center": [
+    45.159,
+    1.533
+   ],
+   "radius_km": 12,
+   "static": [
+    "https://www.pigma.org/public/opendata/nouvelle_aquitaine_mobilites/publication/ca_bassin_de_brive-aggregated-gtfs.zip",
+    "https://www.data.gouv.fr/api/1/datasets/r/87a0b98b-8a5a-4ba7-ad93-5a1fb9924844"
+   ],
+   "dataset": "arrets-horaires-et-parcours-theoriques-des-reseaux-naq-bri-nva-m-1"
+  },
+  "res": {
+   "key": "brive",
+   "ok": true,
+   "url": "https://www.pigma.org/public/opendata/nouvelle_aquitaine_mobilites/publication/ca_bassin_de_brive-aggregated-gtfs.zip",
+   "mb": 0.8,
+   "stations": 221,
+   "near": 221,
+   "routes": 12,
+   "modes": {
+    "bus": 12
+   },
+   "end": 20270628,
+   "secs": 0.4,
+   "rss": 47,
+   "sample": [
+    "Chapelies",
+    "Foirail",
+    "Jouhandeau",
+    "Jouvenel",
+    "Ehpad"
+   ]
+  }
+ },
+ "montauban": {
+  "meta": {
+   "key": "montauban",
+   "label": "Montauban · Montauban Bus",
+   "city": "Montauban",
+   "center": [
+    44.018,
+    1.355
+   ],
+   "radius_km": 12,
+   "static": [
+    "https://static.data.gouv.fr/resources/gtfs-de-la-societe-de-transport-urbain-du-grand-montauban-semtm/20260831-145529/gtfs-202627-v3.zip",
+    "https://www.data.gouv.fr/api/1/datasets/r/b3f5eb5a-002b-4394-af78-83ba9da1dace"
+   ],
+   "dataset": "gtfs-de-la-societe-de-transport-urbain-du-grand-montauban-semtm"
+  },
+  "res": {
+   "key": "montauban",
+   "ok": true,
+   "url": "https://static.data.gouv.fr/resources/gtfs-de-la-societe-de-transport-urbain-du-grand-montauban-semtm/20260831-145529/gtfs-202627-v3.zip",
+   "mb": 0.3,
+   "stations": 472,
+   "near": 469,
+   "routes": 44,
+   "modes": {
+    "bus": 44
+   },
+   "end": 20270829,
+   "secs": 0.1,
+   "rss": 47,
+   "sample": [
+    "11eme RI",
+    "1re Armee Aller",
+    "1ere Armee Retour",
+    "22 Septembre",
+    "3 Pigeons Aller"
+   ]
+  }
+ },
+ "bourgenbresse": {
+  "meta": {
+   "key": "bourgenbresse",
+   "label": "Bourg-en-Bresse · Rubis",
+   "city": "Bourg-en-Bresse",
+   "center": [
+    46.205,
+    5.225
+   ],
+   "radius_km": 12,
+   "static": [
+    "https://api.oura3.cityway.fr/dataflow/offre-tc/download?provider=RUBIS&dataFormat=GTFS&dataProfil=OPENDATA",
+    "https://www.data.gouv.fr/api/1/datasets/r/cd0ec3c7-431b-48df-bab5-269e5d5c05bb"
+   ],
+   "dataset": "rubis-horaires-theoriques-du-reseau-de-transport-urbain-de-grand-bourg-agglomeration"
+  },
+  "res": {
+   "key": "bourgenbresse",
+   "ok": true,
+   "url": "https://api.oura3.cityway.fr/dataflow/offre-tc/download?provider=RUBIS&dataFormat=GTFS&dataProfil=OPENDATA",
+   "mb": 0.9,
+   "stations": 217,
+   "near": 193,
+   "routes": 10,
+   "modes": {
+    "bus": 10
+   },
+   "end": 20271231,
+   "secs": 0.1,
+   "rss": 47,
+   "sample": [
+    "Aéroplanes",
+    "Abbé Gringoz",
+    "Ainterexpo",
+    "Alagnier",
+    "Alimentec"
+   ]
+  }
+ },
+ "macon": {
+  "meta": {
+   "key": "macon",
+   "label": "Mâcon · Tréma",
+   "city": "Mâcon",
+   "center": [
+    46.307,
+    4.828
+   ],
+   "radius_km": 12,
+   "static": [
+    "https://static.data.gouv.fr/resources/offre-de-transport-du-reseau-trema-gtfs/20260821-115049/trema-gtfs-2026-08-21.zip",
+    "https://www.data.gouv.fr/api/1/datasets/r/0a01b036-796f-43a3-9c64-a2f6024427b0"
+   ],
+   "dataset": "offre-de-transport-du-reseau-trema-gtfs"
+  },
+  "res": {
+   "key": "macon",
+   "ok": true,
+   "url": "https://static.data.gouv.fr/resources/offre-de-transport-du-reseau-trema-gtfs/20260821-115049/trema-gtfs-2026-08-21.zip",
+   "mb": 0.9,
+   "stations": 225,
+   "near": 215,
+   "routes": 21,
+   "modes": {
+    "bus": 21
+   },
+   "end": 20270703,
+   "secs": 0.4,
+   "rss": 47,
+   "sample": [
+    "19 Mars 1962",
+    "1° Armée",
+    "Abbé Ferret",
+    "L'Abîme",
+    "Ifat"
+   ]
+  }
+ },
+ "chalon": {
+  "meta": {
+   "key": "chalon",
+   "label": "Chalon-sur-Saône · Zoom",
+   "city": "Chalon-sur-Saône",
+   "center": [
+    46.781,
+    4.854
+   ],
+   "radius_km": 12,
+   "static": [
+    "https://static.data.gouv.fr/resources/reseauzoom-horaires-theoriques/20251229-092806/gtfs-20251217-143039-stac-gc.zip",
+    "https://www.data.gouv.fr/api/1/datasets/r/f11a3766-1fe3-40ff-8d5a-27eacda3d9a7"
+   ],
+   "dataset": "reseauzoom-horaires-theoriques"
+  },
+  "res": {
+   "key": "chalon",
+   "ok": true,
+   "url": "https://static.data.gouv.fr/resources/reseauzoom-horaires-theoriques/20251229-092806/gtfs-20251217-143039-stac-gc.zip",
+   "mb": 0.4,
+   "stations": 387,
+   "near": 323,
+   "routes": 41,
+   "modes": {
+    "bus": 41
+   },
+   "end": 20261231,
+   "secs": 0.2,
+   "rss": 47,
+   "sample": [
+    "Baignant",
+    "Chauvort",
+    "Gare Allerey",
+    "Grand Pussey",
+    "Mairie Allerey"
+   ]
+  }
+ },
+ "nevers": {
+  "meta": {
+   "key": "nevers",
+   "label": "Nevers · Taneo",
+   "city": "Nevers",
+   "center": [
+    46.99,
+    3.159
+   ],
+   "radius_km": 12,
+   "static": [
+    "https://static.data.gouv.fr/resources/versions-des-horaires-theoriques-des-lignes-du-reseau-de-bus-au-format-gtfs/20260907-053329/gtfs-2026-09-v2.zip",
+    "https://www.data.gouv.fr/api/1/datasets/r/0b65dda9-51d3-4d84-811b-8a11629a5e55"
+   ],
+   "dataset": "versions-des-horaires-theoriques-des-lignes-du-reseau-de-bus-au-format-gtfs"
+  },
+  "res": {
+   "key": "nevers",
+   "ok": true,
+   "url": "https://static.data.gouv.fr/resources/versions-des-horaires-theoriques-des-lignes-du-reseau-de-bus-au-format-gtfs/20260907-053329/gtfs-2026-09-v2.zip",
+   "mb": 0.9,
+   "stations": 301,
+   "near": 287,
+   "routes": 40,
+   "modes": {
+    "bus": 40
+   },
+   "end": 20261231,
+   "secs": 0.2,
+   "rss": 47,
+   "sample": [
+    "Aglan",
+    "Clos Saint-Antoine",
+    "Clos Ry",
+    "Croix de Challuy",
+    "Duménil"
+   ]
+  }
+ },
+ "auxerre": {
+  "meta": {
+   "key": "auxerre",
+   "label": "Auxerre · Léo",
+   "city": "Auxerre",
+   "center": [
+    47.799,
+    3.567
+   ],
+   "radius_km": 12,
+   "static": [
+    "https://static.data.gouv.fr/resources/reseau-de-transports-en-commun-de-la-communaute-dagglomeration-de-lauxerrois/20260706-062350/gtfs-mdma.zip",
+    "https://transport.data.gouv.fr/resources/78934/download"
+   ],
+   "dataset": "reseau-de-transports-en-commun-de-la-communaute-dagglomeration-de-lauxerrois",
+   "rt": "https://leo.plateforme-2cloud.com/api/gtfsrt/2.0/tripUpdates/LEO-6547-2543-6895?&format=bin&network=AURMLEBUS"
+  },
+  "res": {
+   "key": "auxerre",
+   "ok": true,
+   "url": "https://static.data.gouv.fr/resources/reseau-de-transports-en-commun-de-la-communaute-dagglomeration-de-lauxerrois/20260706-062350/gtfs-mdma.zip",
+   "mb": 0.3,
+   "stations": 227,
+   "near": 224,
+   "routes": 36,
+   "modes": {
+    "bus": 36
+   },
+   "end": 20270103,
+   "secs": 0.2,
+   "rss": 47,
+   "sample": [
+    "Auxr_parc Nord",
+    "Appoigny Eglise",
+    "Auxr_parc",
+    "Appoigny",
+    "Appoigny Rue du Pavillon"
+   ],
+   "rt": {
+    "status": 200,
+    "trips": 23,
+    "match": 0
+   }
+  }
+ },
+ "evreux": {
+  "meta": {
+   "key": "evreux",
+   "label": "Évreux · Transurbain",
+   "city": "Évreux",
+   "center": [
+    49.024,
+    1.151
+   ],
+   "radius_km": 12,
+   "static": [
+    "https://static.data.gouv.fr/resources/transurbain-evreux-portes-de-normandie/20260903-072711/pt-th-offer-transurbain-gtfs-20260901-305-opendata.zip",
+    "https://transport.data.gouv.fr/resources/80613/download"
+   ],
+   "dataset": "transurbain-evreux-portes-de-normandie",
+   "rt": "https://proxy.transport.data.gouv.fr/resource/transurbain-evreux-gtfs-rt-trip-update"
+  },
+  "res": {
+   "key": "evreux",
+   "ok": true,
+   "url": "https://static.data.gouv.fr/resources/transurbain-evreux-portes-de-normandie/20260903-072711/pt-th-offer-transurbain-gtfs-20260901-305-opendata.zip",
+   "mb": 0.5,
+   "stations": 193,
+   "near": 193,
+   "routes": 10,
+   "modes": {
+    "bus": 10
+   },
+   "end": 20270704,
+   "secs": 0.3,
+   "rss": 47,
+   "sample": [
+    "11 Novembre",
+    "Chenappeville",
+    "Doucerain",
+    "Jardins d'Alice",
+    "La Mare"
+   ],
+   "rt": {
+    "status": 200,
+    "trips": 48,
+    "match": 48
+   }
+  }
+ },
+ "saintquentin": {
+  "meta": {
+   "key": "saintquentin",
+   "label": "Saint-Quentin · Pastel",
+   "city": "Saint-Quentin",
+   "center": [
+    49.847,
+    3.287
+   ],
+   "radius_km": 12,
+   "static": [
+    "https://static.data.gouv.fr/resources/bus-pastel-saint-quentin/20251230-130818/gtfs-20251204-171737-sqm.zip",
+    "https://www.data.gouv.fr/api/1/datasets/r/42e3ea9d-251e-47c1-988d-f7227f0e2d0f"
+   ],
+   "dataset": "bus-pastel-saint-quentin"
+  },
+  "res": {
+   "key": "saintquentin",
+   "ok": true,
+   "url": "https://static.data.gouv.fr/resources/bus-pastel-saint-quentin/20251230-130818/gtfs-20251204-171737-sqm.zip",
+   "mb": 0.6,
+   "stations": 188,
+   "near": 188,
+   "routes": 7,
+   "modes": {
+    "bus": 7
+   },
+   "end": 20261203,
+   "secs": 0.3,
+   "rss": 47,
+   "sample": [
+    "Auguste Delaune",
+    "Amitié",
+    "Bois de Boulogne",
+    "Gauchy Centre Commercial",
+    "CES Paul Eluard"
+   ]
+  }
+ },
+ "beauvais": {
+  "meta": {
+   "key": "beauvais",
+   "label": "Beauvais · Corolis",
+   "city": "Beauvais",
+   "center": [
+    49.43,
+    2.083
+   ],
+   "radius_km": 12,
+   "static": [
+    "https://api.oisemob.cityway.fr/dataflow/offre-tc/download?provider=COROLIS_INT&dataFormat=GTFS&dataProfil=OPENDATA",
+    "https://www.data.gouv.fr/api/1/datasets/r/191ae476-2ce8-48d7-bed2-b9cb93f63364",
+    "https://api.oisemob.cityway.fr/dataflow/tad/download?provider=COROLIS_INT&dataFormat=gtfs"
+   ],
+   "dataset": "donnees-theoriques-et-temps-reel-du-reseau-corolis-interurbain-communaute-dagglomeration-du-beauvaisis",
+   "rt": "https://api.oisemob.cityway.fr/dataflow/horaire-tc-tr/download?provider=COROLIS_INT&dataFormat=gtfs-rt"
+  },
+  "res": {
+   "key": "beauvais",
+   "ok": true,
+   "url": "https://api.oisemob.cityway.fr/dataflow/offre-tc/download?provider=COROLIS_INT&dataFormat=GTFS&dataProfil=OPENDATA",
+   "mb": 2.9,
+   "stations": 220,
+   "near": 187,
+   "routes": 26,
+   "modes": {
+    "bus": 26
+   },
+   "end": 20261231,
+   "secs": 0.0,
+   "rss": 47,
+   "sample": [
+    "Wagicourt",
+    "Eglise",
+    "Ecole Primaire",
+    "Ecole Maternelle",
+    "Ecole"
+   ],
+   "rt": {
+    "status": 200,
+    "trips": 12,
+    "match": 12
+   }
+  }
+ },
+ "compiegne": {
+  "meta": {
+   "key": "compiegne",
+   "label": "Compiègne · TIC",
+   "city": "Compiègne",
+   "center": [
+    49.418,
+    2.826
+   ],
+   "radius_km": 12,
+   "static": [
+    "https://api.oisemob.cityway.fr/dataflow/offre-tc/download?provider=TIC_INT&dataFormat=GTFS&dataProfil=OPENDATA",
+    "https://www.data.gouv.fr/api/1/datasets/r/d9ea4b4a-0717-4a7d-bd14-054afa192457"
+   ],
+   "dataset": "donnees-theoriques-et-temps-reel-du-reseau-tic-interurbain-communaute-dagglomeration-de-la-region-de-compiegne-et-de-la-basse-automne",
+   "rt": "https://api.oisemob.cityway.fr/dataflow/horaire-tc-tr/download?provider=TIC_INT&dataFormat=gtfs-rt"
+  },
+  "res": {
+   "key": "compiegne",
+   "ok": true,
+   "url": "https://api.oisemob.cityway.fr/dataflow/offre-tc/download?provider=TIC_INT&dataFormat=GTFS&dataProfil=OPENDATA",
+   "mb": 2.2,
+   "stations": 143,
+   "near": 113,
+   "routes": 23,
+   "modes": {
+    "bus": 23
+   },
+   "end": 20261219,
+   "secs": 0.0,
+   "rss": 47,
+   "sample": [
+    "Béthisy st Pierre - Eglise",
+    "Janville",
+    "Béthisy St Pierre - Monument",
+    "Béthisy St Pierre - Rue Maurice Choron",
+    "Place"
+   ],
+   "rt": {
+    "status": 200,
+    "trips": 9,
+    "match": 9
+   }
+  }
+ },
+ "charleville": {
+  "meta": {
+   "key": "charleville",
+   "label": "Charleville-Mézières · TAC",
+   "city": "Charleville-Mézières",
+   "center": [
+    49.773,
+    4.721
+   ],
+   "radius_km": 12,
+   "static": [
+    "https://api.grandest2.cityway.fr/exs/GTFS?Key=OPENDATA&OperatorCode=CHM",
+    "https://transport.data.gouv.fr/resources/80451/download"
+   ],
+   "dataset": "fr-200052264-t0002-0000-1",
+   "rt": "https://proxy.transport.data.gouv.fr/resource/fluo-tac-ardenne-gtfs-rt"
+  },
+  "res": {
+   "key": "charleville",
+   "ok": true,
+   "url": "https://api.grandest2.cityway.fr/exs/GTFS?Key=OPENDATA&OperatorCode=CHM",
+   "mb": 1.2,
+   "stations": 307,
+   "near": 247,
+   "routes": 26,
+   "modes": {
+    "bus": 26
+   },
+   "end": 20270711,
+   "secs": 0.1,
+   "rss": 47,
+   "sample": [
+    "Gare de Bazeilles - Général Lebrun",
+    "Gare de Nouzonville",
+    "Gare de Sedan",
+    "Place Calonne - Quai de la Régente",
+    "Wadelincourt"
+   ],
+   "rt": {
+    "status": 200,
+    "trips": 62,
+    "match": 62
+   }
+  }
+ },
+ "epinal": {
+  "meta": {
+   "key": "epinal",
+   "label": "Épinal · Imagine",
+   "city": "Épinal",
+   "center": [
+    48.173,
+    6.449
+   ],
+   "radius_km": 12,
+   "static": [
+    "https://api.grandest2.cityway.fr/exs/GTFS?Key=OPENDATA&OperatorCode=IMAGINE",
+    "https://transport.data.gouv.fr/resources/80461/download"
+   ],
+   "dataset": "fr-200052264-t0009-0000-1",
+   "rt": "https://proxy.transport.data.gouv.fr/resource/fluo-imagine-epinal-gtfs-rt-trip-update"
+  },
+  "res": {
+   "key": "epinal",
+   "ok": true,
+   "url": "https://api.grandest2.cityway.fr/exs/GTFS?Key=OPENDATA&OperatorCode=IMAGINE",
+   "mb": 0.8,
+   "stations": 593,
+   "near": 355,
+   "routes": 97,
+   "modes": {
+    "bus": 97
+   },
+   "end": 20261231,
+   "secs": 0.2,
+   "rss": 47,
+   "sample": [
+    "Golbey C Cial",
+    "Haie du Doyen",
+    "Ecluse",
+    "Rue du Fort",
+    "Epinal Hôtel de Ville"
+   ],
+   "rt": {
+    "status": 200,
+    "trips": 66,
+    "match": 66
+   }
+  }
+ },
+ "thionville": {
+  "meta": {
+   "key": "thionville",
+   "label": "Thionville · Citéline",
+   "city": "Thionville",
+   "center": [
+    49.358,
+    6.168
+   ],
+   "radius_km": 15,
+   "static": [
+    "https://api.grandest2.cityway.fr/exs/GTFS?Key=OPENDATA&OperatorCode=CITELINE",
+    "https://transport.data.gouv.fr/resources/80459/download"
+   ],
+   "dataset": "offre-de-transport-du-reseau-temob-syndicat-mixte-des-transports-urbains-thionville-fensch",
+   "rt": "https://proxy.transport.data.gouv.fr/resource/fluo-temob-thionville-gtfs-rt"
+  },
+  "res": {
+   "key": "thionville",
+   "ok": true,
+   "url": "https://api.grandest2.cityway.fr/exs/GTFS?Key=OPENDATA&OperatorCode=CITELINE",
+   "mb": 3.5,
+   "stations": 601,
+   "near": 551,
+   "routes": 54,
+   "modes": {
+    "bus": 54
+   },
+   "end": 20270829,
+   "secs": 0.4,
+   "rss": 47,
+   "sample": [
+    "Rue du Moulin",
+    "Route de Nilvange",
+    "Station Foch",
+    "Bureau Central",
+    "Ponts"
+   ],
+   "rt": {
+    "status": 200,
+    "trips": 418,
+    "match": 418
+   }
+  }
+ },
+ "vienne": {
+  "meta": {
+   "key": "vienne",
+   "label": "Vienne · L’va",
+   "city": "Vienne",
+   "center": [
+    45.525,
+    4.874
+   ],
+   "radius_km": 12,
+   "static": [
+    "https://s3.eu-west-1.amazonaws.com/files.orchestra.ratpdev.com/networks/vienne-mobi/exports/panregion.zip",
+    "https://www.data.gouv.fr/api/1/datasets/r/e0831d78-5577-4cae-aa00-de5eeaf3ecb6"
+   ],
+   "dataset": "reseau-lva",
+   "rt": "https://feed-vienne-mobi.ratpdev.com/GTFS-RT/gtfs-rt.bin"
+  },
+  "res": {
+   "key": "vienne",
+   "ok": true,
+   "url": "https://s3.eu-west-1.amazonaws.com/files.orchestra.ratpdev.com/networks/vienne-mobi/exports/panregion.zip",
+   "mb": 3.4,
+   "stations": 578,
+   "near": 463,
+   "routes": 49,
+   "modes": {
+    "bus": 49
+   },
+   "end": 20270630,
+   "secs": 1.0,
+   "rss": 47,
+   "sample": [
+    "La Poste (place)",
+    "Le Champ de Mars",
+    "Le Grand Bois",
+    "Le Bresson-Ecole",
+    "La Sardiniere"
+   ],
+   "rt": {
+    "status": 200,
+    "trips": 13,
+    "match": 13
+   }
+  }
+ },
+ "annemasse": {
+  "meta": {
+   "key": "annemasse",
+   "label": "Annemasse · Tac",
+   "city": "Annemasse",
+   "center": [
+    46.193,
+    6.234
+   ],
+   "radius_km": 10,
+   "static": [
+    "https://s3.eu-west-1.amazonaws.com/files.orchestra.ratpdev.com/networks/tp2a/exports/medias.zip",
+    "https://www.data.gouv.fr/api/1/datasets/r/373e19e2-af0a-4939-9f33-3f1268d1e0bb"
+   ],
+   "dataset": "offre-de-transports-reseau-tac-annemasse-agglo",
+   "rt": "https://proxy.transport.data.gouv.fr/resource/tac-annemasse-gtfs-rt-trip-update"
+  },
+  "res": {
+   "key": "annemasse",
+   "ok": true,
+   "url": "https://s3.eu-west-1.amazonaws.com/files.orchestra.ratpdev.com/networks/tp2a/exports/medias.zip",
+   "mb": 0.7,
+   "stations": 148,
+   "near": 131,
+   "routes": 8,
+   "modes": {
+    "bus": 8
+   },
+   "end": 20271231,
+   "secs": 0.1,
+   "rss": 47,
+   "sample": [
+    "Baronne de Buttet",
+    "Campus de l’Etoile",
+    "Croix d'Ambilly",
+    "Ecole Fraternité",
+    "Foron"
+   ],
+   "rt": {
+    "status": 200,
+    "trips": 53,
+    "match": 53
+   }
+  }
+ },
+ "sete": {
+  "meta": {
+   "key": "sete",
+   "label": "Sète · Mobilité Sète",
+   "city": "Sète",
+   "center": [
+    43.404,
+    3.693
+   ],
+   "radius_km": 10,
+   "static": [
+    "https://drive.google.com/uc?export=download&id=1PUISUlg0tpVFTdr7NOzJ2w9KthNXpQNn",
+    "https://www.data.gouv.fr/api/1/datasets/r/9402f130-ac11-4615-8494-a5c84fcdb78c"
+   ],
+   "dataset": "reseau-bus-sete-agglopole-mobilite",
+   "rt": "https://sete.ceccli.com/gtfs/TripUpdates.pb"
+  },
+  "res": {
+   "key": "sete",
+   "ok": true,
+   "url": "https://drive.google.com/uc?export=download&id=1PUISUlg0tpVFTdr7NOzJ2w9KthNXpQNn",
+   "mb": 0.5,
+   "stations": 290,
+   "near": 234,
+   "routes": 22,
+   "modes": {
+    "bus": 22
+   },
+   "end": 20270404,
+   "secs": 0.1,
+   "rss": 47,
+   "sample": [
+    "Centre Malraux",
+    "Noël Guignon",
+    "Jean Moulin",
+    "Passage le Dauphin",
+    "Les Thermes"
+   ],
+   "rt": {
+    "status": 200,
+    "trips": 105,
+    "match": 105
+   }
+  }
+ },
+ "arles": {
+  "meta": {
+   "key": "arles",
+   "label": "Arles · Envia",
+   "city": "Arles",
+   "center": [
+    43.677,
+    4.63
+   ],
+   "radius_km": 12,
+   "static": [
+    "https://static.data.gouv.fr/resources/donnees-statiques-et-temps-reels-reseau-envia/20261027-075204/gtfs-envia-20261027.zip",
+    "https://www.data.gouv.fr/api/1/datasets/r/52216d2f-072e-4b7d-af0c-15d8d4e98b09"
+   ],
+   "dataset": "donnees-statiques-et-temps-reels-reseau-envia",
+   "rt": "https://accm.2cloud.app/api/gtfsrt/2.0/tripupdates/LUMIPLAN-2021-4815-1108/bin"
+  },
+  "res": {
+   "key": "arles",
+   "ok": true,
+   "url": "https://static.data.gouv.fr/resources/donnees-statiques-et-temps-reels-reseau-envia/20261027-075204/gtfs-envia-20261027.zip",
+   "mb": 2.1,
+   "stations": 283,
+   "near": 180,
+   "routes": 29,
+   "modes": {
+    "bus": 29
+   },
+   "end": 20270831,
+   "secs": 0.4,
+   "rss": 47,
+   "sample": [
+    "Entre les 2 gares",
+    "9 Collines",
+    "Aire d'Accueil",
+    "La Genouillade",
+    "Antonelle"
+   ],
+   "rt": {
+    "status": 200,
+    "trips": 73,
+    "match": 67
+   }
+  }
+ },
+ "frejus": {
+  "meta": {
+   "key": "frejus",
+   "label": "Fréjus · Agglobus",
+   "city": "Fréjus",
+   "center": [
+    43.433,
+    6.737
+   ],
+   "radius_km": 12,
+   "static": [
+    "https://fr.ftp.opendatasoft.com/centrevaldeloire/OKINAGTFS/GTFS_AGREGE/JVMALIN.zip",
+    "https://www.data.gouv.fr/api/1/datasets/r/a193c142-366b-4a7b-8afb-c0bdf23ca7ea"
+   ],
+   "dataset": "arrets-itineraires-et-horaires-theoriques-des-reseaux-de-transport-des-membres-de-jvmalin"
+  },
+  "res": {
+   "key": "frejus",
+   "ok": true,
+   "url": "https://fr.ftp.opendatasoft.com/centrevaldeloire/OKINAGTFS/GTFS_AGREGE/JVMALIN.zip",
+   "mb": 39.7,
+   "stations": 6378,
+   "near": 0,
+   "routes": 677,
+   "modes": {
+    "bus": 674,
+    "tram": 3
+   },
+   "end": 20271111,
+   "secs": 10.4,
+   "rss": 140,
+   "sample": [
+    "Vau de Lucé",
+    "Boitardière ouest",
+    "Templiers",
+    "ZI Boitardière",
+    "Maisons Blanches"
+   ]
+  }
+ },
+ "lemans": {
+  "meta": {
+   "key": "lemans",
+   "label": "Le Mans · Setram",
+   "city": "Le Mans",
+   "center": [
+    48.006,
+    0.199
+   ],
+   "radius_km": 20,
+   "static": [
+    "https://eur.mecatran.com/utw/ws/gtfsfeed/static/lemans?apiKey=73334a124f3a1654141d6979113106450f291d15&type=gtfs_setram_flex",
+    "https://www.data.gouv.fr/api/1/datasets/r/c9bb5f5a-5310-4544-a26a-754ac9889afb",
+    "https://eur.mecatran.com/utw/ws/gtfsfeed/static/lemans?apiKey=73334a124f3a1654141d6979113106450f291d15&type=gtfs_setram_urbsco"
+   ],
+   "dataset": "gtfs-du-reseau-des-transports-bus-et-tramway-setram-circulant-sur-le-territoire-le-mans-metropole",
+   "rt": "https://eur.mecatran.com/utw/ws/gtfsfeed/realtime/lemans?apiKey=73334a124f3a1654141d6979113106450f291d15"
+  },
+  "res": {
+   "key": "lemans",
+   "ok": true,
+   "url": "https://eur.mecatran.com/utw/ws/gtfsfeed/static/lemans?apiKey=73334a124f3a1654141d6979113106450f291d15&type=gtfs_setram_flex",
+   "mb": 0.0,
+   "stations": 0,
+   "near": 0,
+   "routes": 5,
+   "modes": {
+    "bus": 5
+   },
+   "end": 20270210,
+   "secs": 0.0,
+   "rss": 47,
+   "sample": [],
+   "rt": {
+    "status": 200,
+    "trips": 239,
+    "match": 0
+   }
+  }
+ },
+ "nimes": {
+  "meta": {
+   "key": "nimes",
+   "label": "Nîmes · Tango",
+   "city": "Nîmes",
+   "center": [
+    43.837,
+    4.36
+   ],
+   "radius_km": 18,
+   "static": [
+    "https://static.data.gouv.fr/resources/offre-de-transport-du-reseau-tango-de-nimes-metropole-gtfs-gtfs-rt/20260915-035239/gtfs-production.zip",
+    "https://www.data.gouv.fr/api/1/datasets/r/15aeb8a5-1cca-4bb9-ae5f-b6e67e4ff2ab"
+   ],
+   "dataset": "offre-de-transport-du-reseau-tango-de-nimes-metropole-gtfs-gtfs-rt",
+   "rt": "https://gtfs.bus-tracker.fr/gtfs-rt/tango/trip-updates"
+  },
+  "res": {
+   "key": "nimes",
+   "ok": true,
+   "url": "https://static.data.gouv.fr/resources/offre-de-transport-du-reseau-tango-de-nimes-metropole-gtfs-gtfs-rt/20260915-035239/gtfs-production.zip",
+   "mb": 5.6,
+   "stations": 650,
+   "near": 622,
+   "routes": 88,
+   "modes": {
+    "bus": 88
+   },
+   "end": 20261231,
+   "secs": 2.0,
+   "rss": 52,
+   "sample": [
+    "Esplanade T2",
+    "2 Colonnes",
+    "8 Mai 1945",
+    "Parking Relais A54",
+    "Multiplexe"
+   ],
+   "rt": {
+    "status": 200,
+    "trips": 209,
+    "match": 181
+   }
+  }
+ }
+}
