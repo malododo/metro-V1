@@ -344,6 +344,9 @@ def public(c: Dict[str, Any]) -> Dict[str, Any]:
 
 # ---------------------------------------------------------------- les requêtes (serveur)
 PHOTON_LANGS = {"fr", "en", "de", "it"}
+# Photon en panne : après deux échecs de suite, on ne l'attend plus pendant 5 minutes (la recherche répond alors en
+# moins d'une seconde, avec IGN et Wikipédia ; le téléphone, lui, essaie toujours Photon de son côté)
+_OSM = {"fails": 0, "pause_until": 0.0}
 WIKI_LANGS = {"fr", "en", "it", "de", "zh", "es", "pt", "hi", "ru", "nl", "tr", "ja", "ko"}
 
 
@@ -362,6 +365,7 @@ async def search_full(client, q: str, near: Optional[Dict[str, float]], lang: st
     lg = f"&lang={lang}" if lang in PHOTON_LANGS else ""
 
     why: Dict[str, str] = {}
+    photon_given, photon_in = bool(photon), photon
 
     async def get(url: str):
         tag = "osm" if "photon" in url else "wiki" if "wikipedia" in url else "ign"
@@ -380,6 +384,11 @@ async def search_full(client, q: str, near: Optional[Dict[str, float]], lang: st
 
     from urllib.parse import quote
     e = quote(q)
+    import time as _t
+    paused = not photon and _t.time() < _OSM["pause_until"]
+    if paused:
+        photon = {"near": [], "known": []}
+        why["osm"] = "pause"
     reqs = [
         get(f"https://data.geopf.fr/geocodage/search?q={e}&limit=7&autocomplete=1{b}"),
         get(f"https://data.geopf.fr/geocodage/search?q={e}&limit=7&index=poi{b}"),
@@ -390,6 +399,15 @@ async def search_full(client, q: str, near: Optional[Dict[str, float]], lang: st
     reqs.append(get(f"https://{wl}.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&redirects=1&generator=search"
                     f"&gsrsearch={e}&gsrlimit=6&gsrnamespace=0&prop=coordinates|description&coprop=type|country&colimit=max"))
     ign_a, ign_p, ph_near, ph_known, wiki = await asyncio.gather(*reqs)
+    if paused:
+        ph_near = ph_known = {}
+    elif not photon_given:
+        if ph_near or ph_known:
+            _OSM["fails"] = 0
+        else:
+            _OSM["fails"] += 1
+            if _OSM["fails"] >= 2:
+                _OSM["fails"], _OSM["pause_until"] = 0, _t.time() + 300
     cands: List[Dict[str, Any]] = []
     for f in (ign_a or {}).get("features", []) or []:
         if (f.get("properties", {}).get("score") or 0) > 0.3:
@@ -412,6 +430,6 @@ async def search_full(client, q: str, near: Optional[Dict[str, float]], lang: st
         # « 8 rue charles banaudi » sans réponse : un dernier essai sans le numéro
         bare = re.sub(r"^\s*\d+\s*(bis|ter)?\s*,?\s*", "", q, flags=re.I)
         if bare != q and len(bare) >= 3:
-            return await search_full(client, bare, near, lang, limit, photon)
+            return await search_full(client, bare, near, lang, limit, photon_in)
         return {"results": [], "sources": sources}
     return {"results": [public(c) for c in rank(q, cands, near, limit)], "sources": sources}

@@ -96,3 +96,31 @@ def test_search_full_with_phone_photon():
     assert with_phone["sources"]["osm"] is True
     assert with_phone["results"][0]["kind"] in ("peak", "nature", "place") or "Mont Blanc" in with_phone["results"][0]["label"]
     assert with_phone["results"][0]["label"] == first("paris|mont blanc")["label"]
+
+
+def test_photon_pause_after_two_failures():
+    import asyncio
+    r = DATA["paris|tour eiffel"]
+    calls = {"photon": 0}
+
+    class Resp:
+        def __init__(self, data, code=200):
+            self.status_code, self._d = code, data
+
+        def json(self):
+            return self._d
+
+    class Client:
+        async def get(self, url, timeout=None):
+            if "photon" in url:
+                calls["photon"] += 1
+                raise TimeoutError()
+            return Resp(r["ign_poi"] if "index=poi" in url else r["ign_addr"])
+
+    geo._OSM.update(fails=0, pause_until=0.0)
+    for _ in range(2):
+        asyncio.run(geo.search_full(Client(), "tour eiffel", NEAR["paris"]))
+    assert calls["photon"] == 4 and geo._OSM["pause_until"] > 0
+    out = asyncio.run(geo.search_full(Client(), "tour eiffel", NEAR["paris"]))
+    assert calls["photon"] == 4 and out["sources"]["why"]["osm"] == "pause" and out["results"][0]["label"].startswith("Tour Eiffel")
+    geo._OSM.update(fails=0, pause_until=0.0)
