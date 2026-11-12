@@ -11,14 +11,14 @@ import { t } from "@/src/i18n";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
 
 const NEWS: { icon: string; tint: string; title: string; text: string; go?: string }[] = [
-  { icon: "map", tint: TINT.green, title: "La carte", text: "Toutes les stations sur un vrai plan. Touchez une station, ou un endroit.", go: "/carte?want=lines" },
-  { icon: "train-front", tint: TINT.blue, title: "29 nouvelles villes", text: "Toulouse, Bordeaux, Lille, Nantes, Strasbourg… Et l’adresse trouvée du premier coup.", go: "/departs" },
-  { icon: "smartphone", tint: TINT.gray, title: "Sur iPhone", text: "L’appli web s’installe depuis Safari, en plein écran." },
-  { icon: "user-round", tint: TINT.orange, title: "Un compte qui marche", text: "Un code par e-mail, le mot de passe retenu.", go: "/reglages/compte" },
-  { icon: "layout-grid", tint: TINT.purple, title: "Séparations et cases", text: "Relief, pointillés, étiquettes, aéré. Les tailles en miniatures.", go: "/reglages/ecran" },
-  { icon: "layout-list", tint: TINT.teal, title: "Page Téléphone à la carte", text: "Montrez, cachez, rangez ses blocs.", go: "/dashboard?customize=1" },
-  { icon: "tablet", tint: TINT.indigo, title: "Mode tableau", text: "Une tablette devient un Quai d’heure, en grand.", go: "/tableau" },
-  { icon: "languages", tint: TINT.pink, title: "Treize langues", text: "Nederlands, Türkçe, 日本語 et 한국어 en plus.", go: "/reglages/langue" },
+  { icon: "map", tint: TINT.green, title: "Une vraie carte", text: "Nette à tous les zooms, les noms partout, l’eau et les parcs en couleur.", go: "/carte?want=lines" },
+  { icon: "search", tint: TINT.blue, title: "Les lieux trouvés du premier coup", text: "IGN et OpenStreetMap réunis, et bien classés.", go: "/itineraire" },
+  { icon: "train-front", tint: TINT.teal, title: "Plus de 90 villes", text: "Perpignan, Limoges, Amiens, Le Havre, Bayonne, Ajaccio… 57 réseaux de plus.", go: "/departs" },
+  { icon: "train-front-tunnel", tint: TINT.indigo, title: "Où se placer dans la rame", text: "La bonne voiture pour la correspondance ou la sortie, jusque sur l’objet.", go: "/itineraire" },
+  { icon: "alarm-clock", tint: TINT.orange, title: "Le réveil du téléphone, fiable", text: "Le rappel du coucher ne gêne plus, et Xiaomi ne bloque plus.", go: "/reglages/reveils" },
+  { icon: "tablet", tint: TINT.teal, title: "Mode tableau", text: "Départs, grande horloge ou comme l’objet, et une veilleuse la nuit.", go: "/reglages/tableau" },
+  { icon: "sparkles", tint: TINT.purple, title: "Une case décrite avec vos mots", text: "« Mon trajet du mardi et la météo de la salle de sport ».", go: "/screen-editor?screen=home" },
+  { icon: "palette", tint: TINT.pink, title: "Ma ligne", text: "L’appli prend la couleur de votre ligne.", go: "/reglages/apparence" },
 ];
 
 export default function WhatsNew() {
@@ -28,7 +28,7 @@ export default function WhatsNew() {
   const { colors } = useTheme();
   return (
     <SubPage title="Nouveautés" testID="whats-new">
-      <Text style={s.lead}>{t("Quai d’heure 8.0")}</Text>
+      <Text style={s.lead}>{t("Quai d’heure 9.0")}</Text>
       {NEWS.map((n, i) => (
         <Appear key={n.title} delay={60 + i * 50}>
           <PressableScale disabled={!n.go} onPress={() => n.go && router.push(n.go as any)} scaleTo={0.98} style={[s.card, { backgroundColor: g.card }]}>

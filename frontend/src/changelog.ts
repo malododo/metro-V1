@@ -3,6 +3,25 @@ export type Release = { version: string; date: string; title: string; items: str
 
 export const CHANGELOG: Release[] = [
   {
+    version: "9.0",
+    date: "12 novembre 2026",
+    title: "En toute confiance",
+    items: [
+      "Carte refaite de fond en comble : une vraie carte vectorielle, nette à tous les zooms, avec les noms des pays, des villes et des rues même de loin, l’eau en bleu et les parcs en vert. Les noms des stations apparaissent dès qu’on voit le quartier.",
+      "Recherche de lieux repensée : le serveur interroge l’IGN et OpenStreetMap ensemble et classe les réponses (le Louvre avant Louvres, le Mont-Blanc avant une rue du Mont-Blanc, la salle de sport la plus proche quand on cherche « salle de sport »). Une icône dit ce qu’est chaque lieu.",
+      "57 nouveaux réseaux de bus et de tram en France, dont 28 avec le temps réel : Perpignan, Limoges, Amiens, Le Havre, Bayonne, La Rochelle, Valence, Dunkerque, Lorient, Vannes, Troyes, Cannes, Ajaccio, Bastia et bien d’autres. Plus de 90 villes en tout, chacune vérifiée en lisant ses horaires pour de vrai.",
+      "Où se placer dans la rame : métro, RER A et B, la bonne voiture pour la correspondance ou pour la sortie, dans le trajet et sur l’objet (données Île-de-France Mobilités).",
+      "Le trajet en une phrase : « Le plus rapide, mais une correspondance serrée ».",
+      "Réveil du téléphone : un rappel « heure du coucher » ne coupe plus le vrai réveil du matin ; on voit quelle appli a posé le réveil, on choisit les heures suivies, on écarte une appli. Les envois sont plus courts et réessayés tout seuls ; « Démarrage automatique » ouvre enfin la bonne page sur Xiaomi, et la batterie peut passer « sans restriction ».",
+      "Mode tableau développé : Départs, Grande horloge ou « Comme l’objet », veilleuse la nuit, protection des écrans OLED ; sur Android l’écran reste allumé, tourne en paysage et cache ses barres. Sa page dans Réglages, avec un aperçu en direct, et un raccourci sur l’accueil.",
+      "Une case décrite avec vos mots : « mon trajet du mardi et la météo de la salle de sport », et l’appli compose les cases.",
+      "Chaque case peut ne venir que certains jours ou à certaines heures (le matin, le soir…).",
+      "« Ma ligne » : l’appli peut prendre la couleur de votre ligne.",
+      "Présentation refaite, plus claire ; page Widgets plus sobre ; l’horloge « Empilé » retrouve des chiffres aux vraies proportions.",
+      "Accueil : deux raccourcis de plus, Mode tableau et Temps de marche.",
+    ],
+  },
+  {
     version: "8.0",
     date: "12 novembre 2026",
     title: "La carte et le territoire",

@@ -1,4 +1,4 @@
-# Index des stations des réseaux en données ouvertes (36 réseaux en France, Monaco, Milan) et de l'Île-de-France (pour la carte) :
+# Index des stations des réseaux en données ouvertes (plus de 90 réseaux en France, Monaco, Milan) et de l'Île-de-France (pour la carte) :
 # chaque lundi, GitHub télécharge leurs horaires (GTFS), en garde la liste des stations, de leurs lignes et des terminus,
 # et l'enregistre dans backend/data/stops/. Le serveur s'en sert pour la recherche et les arrêts proches.
 # Rien à régler. On peut le relancer à la main (onglet Actions › Index des stations › Run workflow).
@@ -19,7 +19,7 @@ permissions:
 jobs:
   index:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

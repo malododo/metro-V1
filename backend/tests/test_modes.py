@@ -51,7 +51,10 @@ def test_networks_at_overlap():
     assert S.networks_at(44.84, -0.58)[0] == "bordeaux"  # 8.0 : Bordeaux (TBM)
     assert S.networks_at(43.604, 1.444)[0] == "toulouse"
     assert S.networks_at(47.218, -1.554)[0] == "nantes"
-    assert S.networks_at(42.70, 9.45) == ["idf"]  # Bastia : rien de connu, PRIM par défaut
+    assert S.networks_at(42.70, 9.45)[0] == "bastia"  # 9.0 : Bastia, Ajaccio, Perpignan, Amiens…
+    assert S.networks_at(49.894, 2.296)[0] == "amiens"
+    assert S.networks_at(50.432, 2.833)[0] == "lens"  # Lens, pas Arras ni Douai tout près
+    assert S.networks_at(44.518, 3.500) == ["idf"]  # Mende : rien de connu, PRIM par défaut
 
 
 def test_tram_with_replacement_buses_stays_tram():

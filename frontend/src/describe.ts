@@ -102,6 +102,8 @@ function findPlace(s: string, places: Place[]): Place | null {
   return best?.p ?? null;
 }
 
+const modeWord = (m?: string) => (m === "rer" ? "RER " : m === "bus" ? "Bus " : m === "tram" ? "Tram " : m === "metro" ? "Ligne " : m === "train" ? "Train " : "");
+
 // ---- les lignes : « ligne 4 », « le 13 », « RER A », « bus 95 », « M14 », « T3a »
 function findLine(s: string, ctx: DescribeCtx): { stop: string; label: string } | null {
   const all: { stop: string; code: string; station: string; mode?: string }[] = [];
@@ -111,7 +113,7 @@ function findLine(s: string, ctx: DescribeCtx): { stop: string; label: string } 
     const c = norm(a.code);
     if (!c) continue;
     const pats = [`ligne ${c}`, `le ${c}`, `la ${c}`, `rer ${c}`, `bus ${c}`, `tram ${c}`, `metro ${c}`, `m${c}`, `m ${c}`, `t${c}`, `line ${c}`, `linea ${c}`, `linie ${c}`];
-    if (has(s, pats) || (c.length >= 2 && has(s, [c]))) return { stop: a.stop, label: `${a.mode === "rer" ? "RER " : a.mode === "bus" ? "Bus " : a.mode === "tram" ? "Tram " : a.mode === "metro" ? "Ligne " : ""}${a.code} · ${a.station}` };
+    if (has(s, pats) || (c.length >= 2 && has(s, [c]))) return { stop: a.stop, label: `${modeWord(a.mode)}${a.code} · ${a.station}` };
   }
   for (const a of all) {
     const st = norm(a.station);
@@ -217,7 +219,7 @@ export async function describeTiles(text: string, ctx: DescribeCtx, geocode?: (q
       } else if (ofPlace) {
         type = type === "leave" ? "leave" : "next";
         settings.stop = ofPlace.id;
-        details.push(`${ofPlace.line.code} · ${place!.name}`);
+        details.push(`${modeWord(ofPlace.line.mode)}${ofPlace.line.code} · ${place!.name}`);
       } else if (place) {
         details.push(place.name);
       }

@@ -37,7 +37,17 @@ const NETWORKS: [string, boolean][] = [
   ["Saint-Étienne", true], ["Toulon", true], ["Rouen", false], ["Tours", true], ["Dijon", true], ["Angers", true],
   ["Clermont-Ferrand", true], ["Reims", true], ["Orléans", true], ["Caen", false], ["Brest", true], ["Le Mans", true],
   ["Metz", true], ["Nancy", true], ["Mulhouse", false], ["Besançon", false], ["Avignon", true], ["Poitiers", true],
-  ["Nîmes", false], ["Aix-en-Provence", false], ["Annecy", false], ["Pau", false], ["Menton", true], ["Monaco", false],
+  ["Nîmes", true], ["Aix-en-Provence", false], ["Annecy", false], ["Pau", false], ["Menton", true], ["Monaco", false],
+  ["Perpignan", false], ["Limoges", false], ["La Rochelle", false], ["Amiens", true], ["Le Havre", true], ["Bayonne", true],
+  ["Valence", true], ["Chambéry", false], ["Lorient", false], ["Quimper", true], ["Vannes", true], ["Dunkerque", true],
+  ["Valenciennes", false], ["Troyes", true], ["Béziers", true], ["La Roche-sur-Yon", false], ["Niort", false], ["Angoulême", true],
+  ["Chartres", true], ["Cherbourg", true], ["Saint-Brieuc", false], ["Calais", true], ["Boulogne-sur-Mer", true], ["Arras", false],
+  ["Douai", false], ["Lens", true], ["Colmar", false], ["Belfort", false], ["Montbéliard", false], ["Bourges", true],
+  ["Blois", false], ["Laval", false], ["Saint-Malo", true], ["Cannes", true], ["Ajaccio", false], ["Bastia", false],
+  ["Carcassonne", false], ["Narbonne", true], ["Tarbes", false], ["Agen", true], ["Périgueux", false], ["Brive", false],
+  ["Montauban", false], ["Bourg-en-Bresse", false], ["Mâcon", false], ["Chalon-sur-Saône", false], ["Nevers", false], ["Auxerre", false],
+  ["Évreux", true], ["Saint-Quentin", false], ["Charleville-Mézières", true], ["Épinal", true], ["Thionville", true], ["Vienne", true],
+  ["Annemasse", true], ["Sète", true], ["Arles", true],
   ["Suisse", true], ["Milan", false],
 ];
 const STEPS: { icon: string; title: string; text: string }[] = [

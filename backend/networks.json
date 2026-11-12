@@ -457,7 +457,8 @@
     "radius_km": 18,
     "static": [
       "https://www.data.gouv.fr/api/1/datasets/r/15aeb8a5-1cca-4bb9-ae5f-b6e67e4ff2ab"
-    ]
+    ],
+    "rt": "https://gtfs.bus-tracker.fr/gtfs-rt/tango/trip-updates"
   },
   "aix": {
     "label": "Aix-en-Provence · Aixenbus",
@@ -482,5 +483,776 @@
     "static": [
       "https://opendata.idelis.fr/?file=GTFS_MultiRoutes/Data.GTFS.zip"
     ]
+  },
+  "perpignan": {
+    "label": "Perpignan · Sankéo",
+    "city": "Perpignan",
+    "center": [
+      42.698,
+      2.895
+    ],
+    "radius_km": 20,
+    "static": [
+      "https://eur.mecatran.com/utw/ws/gtfsfeed/static/perpignan?apiKey=612f606b5e3b0a3e6e1f441a2c4a050f6a345b55",
+      "https://www.data.gouv.fr/api/1/datasets/r/3047f942-98f0-4d4c-92cf-7c5de1fe233c",
+      "https://static.data.gouv.fr/resources/gtfs-sankeo/20260724-111849/gtfssankeo.zip"
+    ]
+  },
+  "limoges": {
+    "label": "Limoges · STL",
+    "city": "Limoges",
+    "center": [
+      45.833,
+      1.261
+    ],
+    "radius_km": 18,
+    "static": [
+      "https://www.pigma.org/public/opendata/nouvelle_aquitaine_mobilites/publication/ca_limoges_metropole-aggregated-gtfs.zip",
+      "https://www.data.gouv.fr/api/1/datasets/r/99e0887d-4855-47f7-a03b-a8235dfc86b7"
+    ]
+  },
+  "larochelle": {
+    "label": "La Rochelle · Yélo",
+    "city": "La Rochelle",
+    "center": [
+      46.16,
+      -1.151
+    ],
+    "radius_km": 18,
+    "static": [
+      "https://www.pigma.org/public/opendata/nouvelle_aquitaine_mobilites/publication/ca_la_rochelle-aggregated-gtfs.zip",
+      "https://www.data.gouv.fr/api/1/datasets/r/030b9c31-4237-4355-a4d5-842861d225be"
+    ]
+  },
+  "amiens": {
+    "label": "Amiens · Ametis",
+    "city": "Amiens",
+    "center": [
+      49.894,
+      2.296
+    ],
+    "radius_km": 18,
+    "static": [
+      "https://static.data.gouv.fr/resources/ametis/20261105-092130/sae-20261105-1003.zip",
+      "https://www.data.gouv.fr/api/1/datasets/r/5bc8b7dc-0d4e-48e7-b2ec-eccfe3702c19",
+      "https://static.data.gouv.fr/resources/ametis/20261102-092623/gtfs-prod.zip"
+    ],
+    "rt": "https://proxy.transport.data.gouv.fr/resource/ametis-amiens-gtfs-rt-trip-update"
+  },
+  "lehavre": {
+    "label": "Le Havre · LiA",
+    "city": "Le Havre",
+    "center": [
+      49.494,
+      0.108
+    ],
+    "radius_km": 20,
+    "static": [
+      "https://opendata.transports-lia.fr/gtfs/GTFS.zip",
+      "https://www.data.gouv.fr/api/1/datasets/r/2178bfa8-9fe0-4633-8223-8c151728ef28"
+    ],
+    "rt": "https://opendata.transports-lia.fr/gtfs-rt/TripUpdate.pb"
+  },
+  "bayonne": {
+    "label": "Bayonne · Txik Txak",
+    "city": "Bayonne",
+    "center": [
+      43.493,
+      -1.475
+    ],
+    "radius_km": 25,
+    "static": [
+      "https://app.mecatran.com/utw/ws/gtfsfeed/static/txiktxak?apiKey=0f64273f070b7d4621002040646e180d374e5373",
+      "https://www.data.gouv.fr/api/1/datasets/r/a6c39f5b-9e05-4dc6-be13-f2620ff73216"
+    ],
+    "rt": "https://app.mecatran.com/utw/ws/gtfsfeed/realtime/txiktxak?apiKey=0f64273f070b7d4621002040646e180d374e5373"
+  },
+  "valence": {
+    "label": "Valence · Citéa",
+    "city": "Valence",
+    "center": [
+      44.933,
+      4.892
+    ],
+    "radius_km": 20,
+    "static": [
+      "https://static.data.gouv.fr/resources/ce-jeu-de-donnees-contient-la-liste-des-arrets-des-horaires-et-des-parcours-theoriques-du-reseau-de-transport-urbain-et-interurbain-de-vrm/20261022-080050/gtfs-nov2026-juin2027-citea.zip",
+      "https://www.data.gouv.fr/api/1/datasets/r/46bf6b5c-68c1-4198-a982-caeee88540a3"
+    ],
+    "rt": "https://proxy.transport.data.gouv.fr/resource/citea-valence-gtfs-rt-trip-update"
+  },
+  "chambery": {
+    "label": "Chambéry · Synchro Bus",
+    "city": "Chambéry",
+    "center": [
+      45.564,
+      5.918
+    ],
+    "radius_km": 18,
+    "static": [
+      "https://mwe.mecatran.com/utw/ws/gtfsfeed/static/chambery?apiKey=223f2f102c1242570d3f0231326a271940774f72&type=gtfs_urbain",
+      "https://www.data.gouv.fr/api/1/datasets/r/a81cdf4b-5a70-43c9-8803-cef0430ed170"
+    ]
+  },
+  "lorient": {
+    "label": "Lorient · Izilo",
+    "city": "Lorient",
+    "center": [
+      47.748,
+      -3.37
+    ],
+    "radius_km": 20,
+    "static": [
+      "https://s3.eu-west-1.amazonaws.com/files.orchestra.ratpdev.com/networks/rdla-lorient/exports/medias.zip",
+      "https://www.data.gouv.fr/api/1/datasets/r/c32dc40b-3538-4796-a6c6-fd239d6c1364"
+    ]
+  },
+  "quimper": {
+    "label": "Quimper · QUB",
+    "city": "Quimper",
+    "center": [
+      47.996,
+      -4.102
+    ],
+    "radius_km": 15,
+    "static": [
+      "https://s3.eu-west-1.amazonaws.com/files.orchestra.ratpdev.com/networks/qbo/exports/medias.zip",
+      "https://www.data.gouv.fr/api/1/datasets/r/95530333-7002-401d-9d64-2829496d1c36"
+    ],
+    "rt": "https://feed-qub-quimper.ratpdev.com/GTFS-RT_tripUpdate/gtfs-rt.bin"
+  },
+  "vannes": {
+    "label": "Vannes · Kicéo",
+    "city": "Vannes",
+    "center": [
+      47.658,
+      -2.76
+    ],
+    "radius_km": 18,
+    "static": [
+      "https://static.data.gouv.fr/resources/reseau-urbain-kiceo/20261110-153114/gtfs-20261110-162843-kiceo.zip",
+      "https://www.data.gouv.fr/api/1/datasets/r/565533c0-64ae-44d6-9dfa-169be5b805c6"
+    ],
+    "rt": "https://proxy.transport.data.gouv.fr/resource/kiceo-vannes-gtfs-rt-trip-update"
+  },
+  "dunkerque": {
+    "label": "Dunkerque · DK’Bus",
+    "city": "Dunkerque",
+    "center": [
+      51.034,
+      2.377
+    ],
+    "radius_km": 20,
+    "static": [
+      "https://static.data.gouv.fr/resources/offre-de-transports-reseau-dk-bus-de-la-communaute-urbaine-de-dunkerque-gtfs/20261020-103010/gtfs-au-201026-dkbus.zip",
+      "https://www.data.gouv.fr/api/1/datasets/r/f51fabfb-9d7a-44b7-bd03-d1032337fb80"
+    ],
+    "rt": "https://gtfs.bus-tracker.fr/gtfs-rt/dunkerque/"
+  },
+  "valenciennes": {
+    "label": "Valenciennes · Transvilles",
+    "city": "Valenciennes",
+    "center": [
+      50.358,
+      3.523
+    ],
+    "radius_km": 22,
+    "static": [
+      "https://static.data.gouv.fr/resources/simouv-horaires-theoriques-format-gtfs-et-temps-reel-format-siri-transvilles-valenciennes/20261029-104003/google-transit.zip",
+      "https://www.data.gouv.fr/api/1/datasets/r/982e0826-4118-42d9-9b73-c3d3b455cd4f"
+    ]
+  },
+  "troyes": {
+    "label": "Troyes · TCAT",
+    "city": "Troyes",
+    "center": [
+      48.297,
+      4.074
+    ],
+    "radius_km": 15,
+    "static": [
+      "https://static.data.gouv.fr/resources/donnees-tcat-troyes-champagne-metropole-1/20261026-142704/gtfsnavineo.zip",
+      "https://transport.data.gouv.fr/resources/79847/download"
+    ],
+    "rt": "https://proxy.transport.data.gouv.fr/resource/tcat-troyes-gtfs-rt-trip-update"
+  },
+  "beziers": {
+    "label": "Béziers · BeeMob",
+    "city": "Béziers",
+    "center": [
+      43.344,
+      3.216
+    ],
+    "radius_km": 15,
+    "static": [
+      "https://s3.eu-west-1.amazonaws.com/files.orchestra.ratpdev.com/networks/rdbm/exports/gtfs-pour-le-pan.zip",
+      "https://www.data.gouv.fr/api/1/datasets/r/c1581a3a-0b78-4944-905c-a8530206648a"
+    ],
+    "rt": "https://feed-beemob-beziers.ratpdev.com/GTFS-RT_tripUpdate/gtfs-rt.bin"
+  },
+  "larochesuryon": {
+    "label": "La Roche-sur-Yon · Impulsyon",
+    "city": "La Roche-sur-Yon",
+    "center": [
+      46.67,
+      -1.427
+    ],
+    "radius_km": 15,
+    "static": [
+      "https://s3.eu-west-1.amazonaws.com/files.orchestra.ratpdev.com/networks/impulsyon/exports/medias.zip",
+      "https://www.data.gouv.fr/api/1/datasets/r/735f1b54-94ee-4a21-b378-05c2b44ad70f"
+    ]
+  },
+  "niort": {
+    "label": "Niort · Tanlib",
+    "city": "Niort",
+    "center": [
+      46.323,
+      -0.459
+    ],
+    "radius_km": 18,
+    "static": [
+      "https://www.pigma.org/public/opendata/nouvelle_aquitaine_mobilites/publication/ca_du_niortais-aggregated-gtfs.zip",
+      "https://www.data.gouv.fr/api/1/datasets/r/d724a6df-7dc4-4b2d-be15-fc8b1d52c8ea"
+    ]
+  },
+  "angouleme": {
+    "label": "Angoulême · Möbius",
+    "city": "Angoulême",
+    "center": [
+      45.649,
+      0.156
+    ],
+    "radius_km": 15,
+    "static": [
+      "https://static.data.gouv.fr/resources/horaires-theoriques-et-temps-reel-reseau-mobius/20260902-073820/gtfs-mobius-saison26-27-20260825-tad.zip",
+      "https://www.data.gouv.fr/api/1/datasets/r/021fd4a3-ba9a-4d78-aa65-71d4d289f389"
+    ],
+    "rt": "https://proxy.transport.data.gouv.fr/resource/mobius-angouleme"
+  },
+  "chartres": {
+    "label": "Chartres · Filibus",
+    "city": "Chartres",
+    "center": [
+      48.446,
+      1.489
+    ],
+    "radius_km": 15,
+    "static": [
+      "https://static.data.gouv.fr/resources/reseau-filibus/20260929-093257/gtfs-filibus-20260919-20270702.zip",
+      "https://www.data.gouv.fr/api/1/datasets/r/8d4c3e5c-1702-4649-b47a-b16c6016dcc6"
+    ],
+    "rt": "https://gtfs.bus-tracker.fr/gtfs-rt/chartres"
+  },
+  "cherbourg": {
+    "label": "Cherbourg · Cap Cotentin",
+    "city": "Cherbourg",
+    "center": [
+      49.639,
+      -1.616
+    ],
+    "radius_km": 15,
+    "static": [
+      "https://static.data.gouv.fr/resources/horaires-theoriques-et-en-temps-reel-des-bus-et-autocars-circulant-sur-le-reseau-cap-cotentin/20261105-133233/gtfs-capcotentin-051126-au-27062027.zip",
+      "https://www.data.gouv.fr/api/1/datasets/r/2e97c9b3-a59f-42dd-9b9e-a232fa771f21"
+    ],
+    "rt": "https://app.pysae.com/api/v2/groups/transdev-cotentin/gtfs-rt"
+  },
+  "saintbrieuc": {
+    "label": "Saint-Brieuc · TUB",
+    "city": "Saint-Brieuc",
+    "center": [
+      48.514,
+      -2.765
+    ],
+    "radius_km": 15,
+    "static": [
+      "https://static.data.gouv.fr/resources/gtfs-du-reseau-de-transports-publics-de-saint-brieuc-armor-agglomeration/20261110-141934/gtfs.zip",
+      "https://www.data.gouv.fr/api/1/datasets/r/9bccfc79-5d35-4fc3-8296-526b791fc950"
+    ]
+  },
+  "calais": {
+    "label": "Calais · Imag’in",
+    "city": "Calais",
+    "center": [
+      50.951,
+      1.858
+    ],
+    "radius_km": 15,
+    "static": [
+      "https://zenbus.net/gtfs/static/download.zip?dataset=sitac-calais-rt&src=true",
+      "https://www.data.gouv.fr/api/1/datasets/r/5dcdb39b-aee3-4a0f-a9a9-be225f5a8b78"
+    ],
+    "rt": "https://zenbus.net/gtfs/rt/poll.proto?dataset=sitac-calais-rt&src=true"
+  },
+  "boulogne": {
+    "label": "Boulogne-sur-Mer · Marinéo",
+    "city": "Boulogne-sur-Mer",
+    "center": [
+      50.726,
+      1.614
+    ],
+    "radius_km": 15,
+    "static": [
+      "https://s3.eu-west-1.amazonaws.com/files.orchestra.ratpdev.com/networks/boulogne/exports/medias.zip",
+      "https://www.data.gouv.fr/api/1/datasets/r/579e4f5e-2916-4b95-90b8-f675943d0136"
+    ],
+    "rt": "https://proxy.transport.data.gouv.fr/resource/marineo-boulonnais-gtfs-rt-trip-update"
+  },
+  "arras": {
+    "label": "Arras · Artis",
+    "city": "Arras",
+    "center": [
+      50.291,
+      2.777
+    ],
+    "radius_km": 15,
+    "static": [
+      "https://static.data.gouv.fr/resources/reseau-de-transport-artis/20260918-084320/gtfs-18-09-26.zip",
+      "https://www.data.gouv.fr/api/1/datasets/r/4ded8fb3-a38d-45c5-b4a7-a2f6ac17ba4f"
+    ]
+  },
+  "douai": {
+    "label": "Douai · Évéole",
+    "city": "Douai",
+    "center": [
+      50.37,
+      3.08
+    ],
+    "radius_km": 15,
+    "static": [
+      "https://static.data.gouv.fr/resources/eveole-douai-reseau-bus-du-syndicat-mixte-des-transports-du-douaisis-smtd/20261013-124602/version-7-du-1409-au-03012027.zip",
+      "https://www.data.gouv.fr/api/1/datasets/r/99cf5e2f-87c2-4ff1-bc0d-32f04cc213ab"
+    ]
+  },
+  "lens": {
+    "label": "Lens · Tadao",
+    "city": "Lens",
+    "center": [
+      50.432,
+      2.833
+    ],
+    "radius_km": 25,
+    "static": [
+      "https://chouette.enroute.mobi/api/v1/datas/opendata/gtfs.zip",
+      "https://www.data.gouv.fr/api/1/datasets/r/47a5e290-7883-4a40-bdcf-b693f64087b0"
+    ],
+    "rt": "https://ara-api.enroute.mobi/tadao_production/gtfs"
+  },
+  "colmar": {
+    "label": "Colmar · Trace",
+    "city": "Colmar",
+    "center": [
+      48.079,
+      7.358
+    ],
+    "radius_km": 15,
+    "static": [
+      "https://api.grandest2.cityway.fr/exs/GTFS?Key=OPENDATA&OperatorCode=CAC",
+      "https://transport.data.gouv.fr/resources/80479/download"
+    ]
+  },
+  "belfort": {
+    "label": "Belfort · Optymo",
+    "city": "Belfort",
+    "center": [
+      47.638,
+      6.863
+    ],
+    "radius_km": 15,
+    "static": [
+      "https://static.data.gouv.fr/resources/arrets-circuits-et-horaires-du-reseau-optymo-de-belfort/20261022-093716/gtfs.zip",
+      "https://www.data.gouv.fr/api/1/datasets/r/797c424e-7d28-4e65-84f6-6677e47d8a6e"
+    ]
+  },
+  "montbeliard": {
+    "label": "Montbéliard · evolitY",
+    "city": "Montbéliard",
+    "center": [
+      47.51,
+      6.798
+    ],
+    "radius_km": 18,
+    "static": [
+      "https://static.data.gouv.fr/resources/evolity-horaires-theoriques-de-transport-public/20260709-133238/2026-07-13-au-2027-06-11-gtfs-mpm-rs-v2.zip",
+      "https://www.data.gouv.fr/api/1/datasets/r/b45aa8d8-4bd4-4528-99c7-acfc980fdb09"
+    ]
+  },
+  "bourges": {
+    "label": "Bourges · AggloBus",
+    "city": "Bourges",
+    "center": [
+      47.081,
+      2.399
+    ],
+    "radius_km": 15,
+    "static": [
+      "https://fr.ftp.opendatasoft.com/centrevaldeloire/OKINAGTFS/GTFS_AO/BOURGES-GTFS.zip",
+      "https://www.data.gouv.fr/api/1/datasets/r/ef2f826c-c1c6-4eb4-9da3-4c2f37b3afaf"
+    ],
+    "rt": "https://proxy.transport.data.gouv.fr/resource/agglobus-bourges-gtfs-rt-trip-update"
+  },
+  "blois": {
+    "label": "Blois · Azalys",
+    "city": "Blois",
+    "center": [
+      47.586,
+      1.335
+    ],
+    "radius_km": 15,
+    "static": [
+      "https://fr.ftp.opendatasoft.com/centrevaldeloire/OKINAGTFS/GTFS_AO/BLOIS.zip",
+      "https://www.data.gouv.fr/api/1/datasets/r/e6e0228d-9916-4216-bb5f-7d3edf57866c"
+    ]
+  },
+  "laval": {
+    "label": "Laval · TUL",
+    "city": "Laval",
+    "center": [
+      48.073,
+      -0.77
+    ],
+    "radius_km": 15,
+    "static": [
+      "https://s3.eu-west-1.amazonaws.com/files.orchestra.ratpdev.com/networks/rd-laval/exports/pan.zip",
+      "https://www.data.gouv.fr/api/1/datasets/r/bd780aef-b3c5-405a-8450-8365a7a0c315"
+    ]
+  },
+  "saintmalo": {
+    "label": "Saint-Malo · MAT",
+    "city": "Saint-Malo",
+    "center": [
+      48.649,
+      -2.026
+    ],
+    "radius_km": 12,
+    "static": [
+      "https://static.data.gouv.fr/resources/reseau-urbain-mat/20261006-145200/gtfs-mat-06102026-au-31122026.zip",
+      "https://www.data.gouv.fr/api/1/datasets/r/3bd31fbe-93f4-432d-ade7-ee8d69897880"
+    ],
+    "rt": "https://proxy.transport.data.gouv.fr/resource/mat-st-malo-gtfs-rt"
+  },
+  "cannes": {
+    "label": "Cannes · Palm Bus",
+    "city": "Cannes",
+    "center": [
+      43.552,
+      7.017
+    ],
+    "radius_km": 15,
+    "static": [
+      "https://static.data.gouv.fr/resources/horaires-theoriques-et-temps-reel-gtfs-gtfs-rt-du-reseau-palmbus-cannes-pays-de-lerins/20261027-070043/palmbus-cannes-fr.zip",
+      "https://www.data.gouv.fr/api/1/datasets/r/47bc8088-6c72-43ad-a959-a5bbdd1aa14f"
+    ],
+    "rt": "https://proxy.transport.data.gouv.fr/resource/palmbus-cannes-gtfs-rt-trip-update"
+  },
+  "ajaccio": {
+    "label": "Ajaccio · Muvistrada",
+    "city": "Ajaccio",
+    "center": [
+      41.919,
+      8.738
+    ],
+    "radius_km": 12,
+    "static": [
+      "https://static.data.gouv.fr/resources/information-sur-les-transports-en-commun/20260210-131528/gtfs-capa-27.01.2026.zip",
+      "https://www.data.gouv.fr/api/1/datasets/r/5021a054-43c8-49b7-9166-832f2af6c8f0"
+    ]
+  },
+  "bastia": {
+    "label": "Bastia · Bastia Bus",
+    "city": "Bastia",
+    "center": [
+      42.697,
+      9.45
+    ],
+    "radius_km": 12,
+    "static": [
+      "https://static.data.gouv.fr/resources/via-bastia-1/20260925-065602/viabastia-viabastia-v8-7-gtfs-2026-09-24-15-47-48.zip",
+      "https://www.data.gouv.fr/api/1/datasets/r/ddbec19b-ed75-42f8-9205-573519298632"
+    ]
+  },
+  "carcassonne": {
+    "label": "Carcassonne · RTCA",
+    "city": "Carcassonne",
+    "center": [
+      43.213,
+      2.351
+    ],
+    "radius_km": 15,
+    "static": [
+      "https://static.data.gouv.fr/resources/reseau-rtca/20261102-085142/gtfs.zip",
+      "https://www.data.gouv.fr/api/1/datasets/r/941123b0-004e-4f48-81e7-8c62fb4f07aa"
+    ]
+  },
+  "narbonne": {
+    "label": "Narbonne · Citibus",
+    "city": "Narbonne",
+    "center": [
+      43.184,
+      3.004
+    ],
+    "radius_km": 15,
+    "static": [
+      "https://s3.eu-west-1.amazonaws.com/files.orchestra.ratpdev.com/networks/narbonne/exports/scolaires-sans-tad.zip",
+      "https://www.data.gouv.fr/api/1/datasets/r/21ca2b77-505b-4c4c-9154-a044e61b8560"
+    ],
+    "rt": "https://feed-citibus-narbonne.ratpdev.com/GTFS-RT/gtfs-rt.bin"
+  },
+  "tarbes": {
+    "label": "Tarbes · TLP",
+    "city": "Tarbes",
+    "center": [
+      43.233,
+      0.078
+    ],
+    "radius_km": 15,
+    "static": [
+      "https://static.data.gouv.fr/resources/horaires-theoriques-du-reseau-tarbes-lourdes-tlp-mobilites-gtfs/20261104-084214/ktlp-gtfs-291026.zip",
+      "https://www.data.gouv.fr/api/1/datasets/r/84f7501c-de7b-46d9-8e0c-14c30d9fa58b"
+    ]
+  },
+  "agen": {
+    "label": "Agen · Tempo",
+    "city": "Agen",
+    "center": [
+      44.203,
+      0.616
+    ],
+    "radius_km": 12,
+    "static": [
+      "https://static.data.gouv.fr/resources/agen-gtfs-urbain/20261110-085827/gtfs-agen-pvs.zip",
+      "https://www.data.gouv.fr/api/1/datasets/r/c1415ff3-7457-4b51-aead-aacbf03a474e"
+    ],
+    "rt": "https://api.pysae.com/api/v4/groups/agen/gtfs-rt"
+  },
+  "perigueux": {
+    "label": "Périgueux · Péribus",
+    "city": "Périgueux",
+    "center": [
+      45.184,
+      0.721
+    ],
+    "radius_km": 12,
+    "static": [
+      "https://www.pigma.org/public/opendata/nouvelle_aquitaine_mobilites/publication/ca_grand_perigueux-aggregated-gtfs.zip",
+      "https://www.data.gouv.fr/api/1/datasets/r/907e15b8-9a0c-4b00-b1b3-325ab1ac7d4c"
+    ]
+  },
+  "brive": {
+    "label": "Brive · Libéo",
+    "city": "Brive",
+    "center": [
+      45.159,
+      1.533
+    ],
+    "radius_km": 12,
+    "static": [
+      "https://www.pigma.org/public/opendata/nouvelle_aquitaine_mobilites/publication/ca_bassin_de_brive-aggregated-gtfs.zip",
+      "https://www.data.gouv.fr/api/1/datasets/r/87a0b98b-8a5a-4ba7-ad93-5a1fb9924844"
+    ]
+  },
+  "montauban": {
+    "label": "Montauban · Montauban Bus",
+    "city": "Montauban",
+    "center": [
+      44.018,
+      1.355
+    ],
+    "radius_km": 12,
+    "static": [
+      "https://static.data.gouv.fr/resources/gtfs-de-la-societe-de-transport-urbain-du-grand-montauban-semtm/20260831-145529/gtfs-202627-v3.zip",
+      "https://www.data.gouv.fr/api/1/datasets/r/b3f5eb5a-002b-4394-af78-83ba9da1dace"
+    ]
+  },
+  "bourgenbresse": {
+    "label": "Bourg-en-Bresse · Rubis",
+    "city": "Bourg-en-Bresse",
+    "center": [
+      46.205,
+      5.225
+    ],
+    "radius_km": 12,
+    "static": [
+      "https://api.oura3.cityway.fr/dataflow/offre-tc/download?provider=RUBIS&dataFormat=GTFS&dataProfil=OPENDATA",
+      "https://www.data.gouv.fr/api/1/datasets/r/cd0ec3c7-431b-48df-bab5-269e5d5c05bb"
+    ]
+  },
+  "macon": {
+    "label": "Mâcon · Tréma",
+    "city": "Mâcon",
+    "center": [
+      46.307,
+      4.828
+    ],
+    "radius_km": 12,
+    "static": [
+      "https://static.data.gouv.fr/resources/offre-de-transport-du-reseau-trema-gtfs/20260821-115049/trema-gtfs-2026-08-21.zip",
+      "https://www.data.gouv.fr/api/1/datasets/r/0a01b036-796f-43a3-9c64-a2f6024427b0"
+    ]
+  },
+  "chalon": {
+    "label": "Chalon-sur-Saône · Zoom",
+    "city": "Chalon-sur-Saône",
+    "center": [
+      46.781,
+      4.854
+    ],
+    "radius_km": 12,
+    "static": [
+      "https://static.data.gouv.fr/resources/reseauzoom-horaires-theoriques/20251229-092806/gtfs-20251217-143039-stac-gc.zip",
+      "https://www.data.gouv.fr/api/1/datasets/r/f11a3766-1fe3-40ff-8d5a-27eacda3d9a7"
+    ]
+  },
+  "nevers": {
+    "label": "Nevers · Taneo",
+    "city": "Nevers",
+    "center": [
+      46.99,
+      3.159
+    ],
+    "radius_km": 12,
+    "static": [
+      "https://static.data.gouv.fr/resources/versions-des-horaires-theoriques-des-lignes-du-reseau-de-bus-au-format-gtfs/20260907-053329/gtfs-2026-09-v2.zip",
+      "https://www.data.gouv.fr/api/1/datasets/r/0b65dda9-51d3-4d84-811b-8a11629a5e55"
+    ]
+  },
+  "auxerre": {
+    "label": "Auxerre · Léo",
+    "city": "Auxerre",
+    "center": [
+      47.799,
+      3.567
+    ],
+    "radius_km": 12,
+    "static": [
+      "https://static.data.gouv.fr/resources/reseau-de-transports-en-commun-de-la-communaute-dagglomeration-de-lauxerrois/20260706-062350/gtfs-mdma.zip",
+      "https://transport.data.gouv.fr/resources/78934/download"
+    ]
+  },
+  "evreux": {
+    "label": "Évreux · Transurbain",
+    "city": "Évreux",
+    "center": [
+      49.024,
+      1.151
+    ],
+    "radius_km": 12,
+    "static": [
+      "https://static.data.gouv.fr/resources/transurbain-evreux-portes-de-normandie/20260903-072711/pt-th-offer-transurbain-gtfs-20260901-305-opendata.zip",
+      "https://transport.data.gouv.fr/resources/80613/download"
+    ],
+    "rt": "https://proxy.transport.data.gouv.fr/resource/transurbain-evreux-gtfs-rt-trip-update"
+  },
+  "saintquentin": {
+    "label": "Saint-Quentin · Pastel",
+    "city": "Saint-Quentin",
+    "center": [
+      49.847,
+      3.287
+    ],
+    "radius_km": 12,
+    "static": [
+      "https://static.data.gouv.fr/resources/bus-pastel-saint-quentin/20251230-130818/gtfs-20251204-171737-sqm.zip",
+      "https://www.data.gouv.fr/api/1/datasets/r/42e3ea9d-251e-47c1-988d-f7227f0e2d0f"
+    ]
+  },
+  "charleville": {
+    "label": "Charleville-Mézières · TAC",
+    "city": "Charleville-Mézières",
+    "center": [
+      49.773,
+      4.721
+    ],
+    "radius_km": 12,
+    "static": [
+      "https://api.grandest2.cityway.fr/exs/GTFS?Key=OPENDATA&OperatorCode=CHM",
+      "https://transport.data.gouv.fr/resources/80451/download"
+    ],
+    "rt": "https://proxy.transport.data.gouv.fr/resource/fluo-tac-ardenne-gtfs-rt"
+  },
+  "epinal": {
+    "label": "Épinal · Imagine",
+    "city": "Épinal",
+    "center": [
+      48.173,
+      6.449
+    ],
+    "radius_km": 12,
+    "static": [
+      "https://api.grandest2.cityway.fr/exs/GTFS?Key=OPENDATA&OperatorCode=IMAGINE",
+      "https://transport.data.gouv.fr/resources/80461/download"
+    ],
+    "rt": "https://proxy.transport.data.gouv.fr/resource/fluo-imagine-epinal-gtfs-rt-trip-update"
+  },
+  "thionville": {
+    "label": "Thionville · Citéline",
+    "city": "Thionville",
+    "center": [
+      49.358,
+      6.168
+    ],
+    "radius_km": 15,
+    "static": [
+      "https://api.grandest2.cityway.fr/exs/GTFS?Key=OPENDATA&OperatorCode=CITELINE",
+      "https://transport.data.gouv.fr/resources/80459/download"
+    ],
+    "rt": "https://proxy.transport.data.gouv.fr/resource/fluo-temob-thionville-gtfs-rt"
+  },
+  "vienne": {
+    "label": "Vienne · L’va",
+    "city": "Vienne",
+    "center": [
+      45.525,
+      4.874
+    ],
+    "radius_km": 12,
+    "static": [
+      "https://s3.eu-west-1.amazonaws.com/files.orchestra.ratpdev.com/networks/vienne-mobi/exports/panregion.zip",
+      "https://www.data.gouv.fr/api/1/datasets/r/e0831d78-5577-4cae-aa00-de5eeaf3ecb6"
+    ],
+    "rt": "https://feed-vienne-mobi.ratpdev.com/GTFS-RT/gtfs-rt.bin"
+  },
+  "annemasse": {
+    "label": "Annemasse · Tac",
+    "city": "Annemasse",
+    "center": [
+      46.193,
+      6.234
+    ],
+    "radius_km": 10,
+    "static": [
+      "https://s3.eu-west-1.amazonaws.com/files.orchestra.ratpdev.com/networks/tp2a/exports/medias.zip",
+      "https://www.data.gouv.fr/api/1/datasets/r/373e19e2-af0a-4939-9f33-3f1268d1e0bb"
+    ],
+    "rt": "https://proxy.transport.data.gouv.fr/resource/tac-annemasse-gtfs-rt-trip-update"
+  },
+  "sete": {
+    "label": "Sète · Mobilité Sète",
+    "city": "Sète",
+    "center": [
+      43.404,
+      3.693
+    ],
+    "radius_km": 10,
+    "static": [
+      "https://drive.google.com/uc?export=download&id=1PUISUlg0tpVFTdr7NOzJ2w9KthNXpQNn",
+      "https://www.data.gouv.fr/api/1/datasets/r/9402f130-ac11-4615-8494-a5c84fcdb78c"
+    ],
+    "rt": "https://sete.ceccli.com/gtfs/TripUpdates.pb"
+  },
+  "arles": {
+    "label": "Arles · Envia",
+    "city": "Arles",
+    "center": [
+      43.677,
+      4.63
+    ],
+    "radius_km": 12,
+    "static": [
+      "https://static.data.gouv.fr/resources/donnees-statiques-et-temps-reels-reseau-envia/20261027-075204/gtfs-envia-20261027.zip",
+      "https://www.data.gouv.fr/api/1/datasets/r/52216d2f-072e-4b7d-af0c-15d8d4e98b09"
+    ],
+    "rt": "https://accm.2cloud.app/api/gtfsrt/2.0/tripupdates/LUMIPLAN-2021-4815-1108/bin"
   }
 }
