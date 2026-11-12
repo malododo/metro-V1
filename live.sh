@@ -1,32 +1,33 @@
 #!/bin/bash
-# Vérification en vrai du serveur 9.0 (Render) : recherche de lieux, conseil de rame sur un vrai trajet, nouvelle ville.
+# Vérification en vrai : la recherche en deux temps (Photon demandé « par le téléphone », classé par le serveur).
 B="$BACKEND_URL"
 mkdir -p live
-for i in $(seq 1 40); do curl -sS --max-time 60 "$B/api/geo/search?q=paris" > live/v.json; grep -q '"sources"' live/v.json && break; echo "attente du déploiement…"; sleep 20; done
-echo "== version : $(head -c 300 live/v.json | grep -o '"sources".*')"
-q() { curl -sS --max-time 90 "$B/api$1" > "live/$2.json"; echo "== $2 : $(head -c 900 live/$2.json)"; echo; }
-q "/geo/search?q=mont%20blanc&lat=48.86&lon=2.35" geo_montblanc
-q "/geo/search?q=louvre&lat=48.86&lon=2.35" geo_louvre
-q "/geo/search?q=salle%20de%20sport&lat=48.884&lon=2.338" geo_sport
-q "/geo/search?q=sagrada%20familia" geo_sagrada
-# Opéra → Pyramides : ligne 8 puis 14 à Madeleine (ou 7 puis 14) — le conseil de voiture doit apparaître
-q "/journey?from_id=2.33190%3B48.87150&to_id=2.33470%3B48.86560&from_name=Op%C3%A9ra&to_name=Pyramides" journey_opera
-python3 - <<'PY'
-import json
-try:
-    d=json.load(open("live/journey_opera.json"))
-    for j in d.get("journeys",[])[:4]:
-        print("trajet", j.get("dep"), j.get("arr"), [ (l.get("line",{}).get("code"), l.get("from"), l.get("to"), l.get("position")) for l in j.get("legs",[]) if l.get("kind")=="ride"])
-except Exception as e: print("journey ?", e)
+for i in $(seq 1 40); do curl -sS --max-time 60 "$B/api/geo/search?q=paris" > live/v.json; grep -q '"why"\|"sources"' live/v.json && break; sleep 20; done
+two() {  # $1 = requête, $2 lat, $3 lon
+  local e=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(sys.argv[1]))" "$1")
+  local t0=$(date +%s.%N)
+  curl -sS --max-time 30 "$B/api/geo/search?q=$e&lat=$2&lon=$3" > live/get.json
+  local t1=$(date +%s.%N)
+  curl -sS --max-time 10 "https://photon.komoot.io/api/?q=$e&limit=10&lang=fr&lat=$2&lon=$3&location_bias_scale=0.3" > live/pn.json
+  curl -sS --max-time 10 "https://photon.komoot.io/api/?q=$e&limit=10&lang=fr&lat=$2&lon=$3&location_bias_scale=0.6&zoom=9" > live/pk.json
+  python3 - "$1" "$2" "$3" > live/body.json <<'PY'
+import json, sys
+f = lambda p: (json.load(open(p)).get("features") or [])[:12]
+print(json.dumps({"q": sys.argv[1], "lat": float(sys.argv[2]), "lon": float(sys.argv[3]), "lang": "fr", "near": f("live/pn.json"), "known": f("live/pk.json")}))
 PY
-q "/journey?from_id=2.37640%3B48.84500&to_id=2.29450%3B48.87380&from_name=Gare%20de%20Lyon&to_name=Etoile" journey_gdl
-python3 - <<'PY'
+  local t2=$(date +%s.%N)
+  curl -sS --max-time 30 -X POST -H "Content-Type: application/json" --data @live/body.json "$B/api/geo/search" > live/post.json
+  local t3=$(date +%s.%N)
+  python3 - "$1" <<PY
 import json
-try:
-    d=json.load(open("live/journey_gdl.json"))
-    for j in d.get("journeys",[])[:4]:
-        print("trajet", j.get("dep"), j.get("arr"), [ (l.get("line",{}).get("code"), l.get("from"), l.get("to"), l.get("position")) for l in j.get("legs",[]) if l.get("kind")=="ride"])
-except Exception as e: print("journey ?", e)
+g=json.load(open("live/get.json")); p=json.load(open("live/post.json"))
+print("== «$1» GET %.1fs %s" % ($t1-$t0, g.get("sources")), [ (r["label"], r["city"][:24], r["cat"]) for r in g.get("results",[])[:3]])
+print("   POST %.1fs %s" % ($t3-$t2, p.get("sources")), [ (r["label"], r["city"][:24], r["cat"]) for r in p.get("results",[])[:4]])
 PY
-q "/stations/nearby?lat=49.8942&lon=2.2958&mode=bus" amiens_nearby
-q "/stations/search?q=gare&lat=42.698&lon=2.895" perpignan_search
+}
+two "sagrada familia" 48.86 2.35
+two "salle de sport" 48.884 2.338
+two "mont blanc" 48.86 2.35
+two "tour eiffel" 48.86 2.35
+two "colisée rome" 48.86 2.35
+two "gare de lyon" 48.86 2.35
