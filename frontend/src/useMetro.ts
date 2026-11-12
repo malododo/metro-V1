@@ -3,6 +3,8 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
 import { useEffect, useRef } from "react";
 
+import { setLineColor } from "@/src/theme";
+
 import {
   Alarm,
   api,
@@ -54,6 +56,10 @@ export function useMetro() {
   });
   // Connexion revenue : on relit aussi l'objet (ses réglages ont pu changer ailleurs)
   const wasDown = useRef(false);
+  // 9.0 : couleur « Ma ligne » (Réglages › Apparence) : celle de la ligne principale
+  useEffect(() => {
+    setLineColor(profile?.line?.color ?? null);
+  }, [profile?.line?.color]);
   useEffect(() => {
     if (dash.isError) wasDown.current = true;
     else if (wasDown.current && dash.isSuccess) {

@@ -143,8 +143,9 @@ export function setInkFont(name: string) {
 }
 
 // Couleur de l'appli (Réglages › Apparence) : remplace le bleu partout, en clair comme en sombre
-export type Accent = "bleu" | "indigo" | "violet" | "rose" | "rouge" | "orange" | "vert" | "menthe" | "graphite" | "moka" | "or";
+export type Accent = "ligne" | "bleu" | "indigo" | "violet" | "rose" | "rouge" | "orange" | "vert" | "menthe" | "graphite" | "moka" | "or";
 export const ACCENTS: Record<Accent, { label: string; light: string; dark: string; secret?: boolean }> = {
+  ligne: { label: "Ma ligne", light: "#0A84FF", dark: "#0A84FF" }, // 9.0 : la couleur de votre ligne (setLineColor)
   bleu: { label: "Bleu", light: "#0A84FF", dark: "#0A84FF" },
   indigo: { label: "Indigo", light: "#5856D6", dark: "#5E5CE6" },
   violet: { label: "Violet", light: "#AF52DE", dark: "#BF5AF2" },
@@ -161,6 +162,44 @@ const hexA = (hex: string, a: number) => {
   const n = parseInt(hex.slice(1), 16);
   return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
 };
+
+// ---- 9.0 : « Ma ligne » — l'appli prend la couleur de votre ligne principale (le vert de la 12, le jaune de la 1…),
+// assombrie ou éclaircie juste ce qu'il faut pour rester lisible (texte blanc dessus en clair, sur fond noir en sombre)
+let lineColor: string | null = null;
+const rgbOf = (hex: string) => {
+  const n = parseInt(hex.slice(1), 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+};
+const lum = (rgb: number[]) => {
+  const c = rgb.map((v) => {
+    const x = v / 255;
+    return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4);
+  });
+  return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+};
+const contrast = (a: number[], b: number[]) => {
+  const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p);
+  return (x + 0.05) / (y + 0.05);
+};
+const toHex = (rgb: number[]) => `#${rgb.map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, "0")).join("")}`.toUpperCase();
+function readableLine(hex: string, scheme: ColorScheme): string {
+  let rgb = rgbOf(hex);
+  const target = scheme === "light" ? [255, 255, 255] : [0, 0, 0];
+  const need = scheme === "light" ? 3.2 : 4.5;
+  for (let i = 0; i < 24 && contrast(rgb, target) < need; i++) rgb = rgb.map((v) => (scheme === "light" ? v * 0.9 : v + (255 - v) * 0.12));
+  return toHex(rgb);
+}
+/** La couleur de la ligne principale (« #007852 ») ; null : on garde le bleu. */
+export function setLineColor(hex?: string | null) {
+  const v = hex && /^#[0-9a-f]{6}$/i.test(hex) && !/^#(000000|ffffff)$/i.test(hex) ? hex.toUpperCase() : null;
+  if (v === lineColor) return;
+  lineColor = v;
+  if (accent === "ligne") notify();
+}
+export function accentHex(a: Accent, scheme: ColorScheme): string {
+  if (a === "ligne") return lineColor ? readableLine(lineColor, scheme) : ACCENTS.bleu[scheme];
+  return ACCENTS[a][scheme];
+}
 
 // ---- Réglages d'apparence (thème, couleur, police), gardés sur le téléphone
 let preference: ThemePreference = "auto";
@@ -242,11 +281,11 @@ export function useAppearance() {
 
 const cache = new Map<string, ThemeColors>();
 function paletteFor(scheme: ColorScheme, invert: boolean): ThemeColors {
-  const key = `${scheme}|${invert}|${accent}|${appFont}`;
+  const key = `${scheme}|${invert}|${accent}|${appFont}|${accent === "ligne" ? lineColor : ""}`;
   let c = cache.get(key);
   if (!c) {
     const base = (invert ? inverted : themes)[scheme];
-    const a = ACCENTS[accent][scheme];
+    const a = accentHex(accent, scheme);
     const onA = accent === "graphite" && scheme === "dark" ? "#111111" : "#FFFFFF";
     c = { ...base, brand: a, brandPrimary: a, info: a, borderStrong: a, onBrand: onA, onBrandPrimary: onA, brandHalo: hexA(a, 0.12) };
     cache.set(key, c);

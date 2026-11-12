@@ -9,7 +9,7 @@ import { APP_FONTS, chooseAppFont, loadAllAppFonts } from "@/src/appFonts";
 import { Group, MenuRow, SubPage, TINT, ToggleRow, useGrouped } from "@/src/components/IosList";
 import { t, useLang } from "@/src/i18n";
 import { useGold } from "@/src/secrets";
-import { Accent, ACCENTS, fonts, makeStyles, setAccent, setAccentIcons, setThemePreference, ThemePreference, useAppearance, useTheme } from "@/src/theme";
+import { Accent, accentHex, ACCENTS, fonts, makeStyles, setAccent, setAccentIcons, setThemePreference, ThemePreference, useAppearance, useTheme } from "@/src/theme";
 
 const THEMES: { value: ThemePreference; label: string; sub: string }[] = [
   { value: "auto", label: "Automatique", sub: "Comme le téléphone" },
@@ -71,11 +71,11 @@ export default function Appearance() {
         />
       </Group>
 
-      <Group title="Couleur principale" footer={gold ? "Vous avez trouvé la ligne d’or." : "Boutons, liens, interrupteurs, carte « Partez », boutons ronds de l’accueil et itinéraire prennent cette couleur."}>
+      <Group title="Couleur principale" footer={gold ? "Vous avez trouvé la ligne d’or." : accent === "ligne" ? "« Ma ligne » : l’appli prend la couleur de votre ligne principale, et la suit si vous en changez." : "Boutons, liens, interrupteurs, carte « Partez », boutons ronds de l’accueil et itinéraire prennent cette couleur."}>
         <View style={s.swatches}>
           {accents.map((a) => {
             const on = a === accent;
-            const hex = ACCENTS[a][scheme];
+            const hex = accentHex(a, scheme);
             return (
               <Pressable key={a} testID={`accent-${a}`} onPress={() => setAccent(a)} style={s.swatchCell} hitSlop={4}>
                 <View style={[s.swatchRing, { borderColor: on ? hex : "transparent" }]}>
