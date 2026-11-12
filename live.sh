@@ -23,11 +23,9 @@ import json
 g=json.load(open("live/get.json")); p=json.load(open("live/post.json"))
 print("== «$1» GET %.1fs %s" % ($t1-$t0, g.get("sources")), [ (r["label"], r["city"][:24], r["cat"]) for r in g.get("results",[])[:3]])
 print("   POST %.1fs %s" % ($t3-$t2, p.get("sources")), [ (r["label"], r["city"][:24], r["cat"]) for r in p.get("results",[])[:4]])
+if not p.get("results"): print("   POST brut :", open("live/post.json").read()[:600]); print("   photon :", open("live/pn.json").read()[:200])
 PY
 }
 two "sagrada familia" 48.86 2.35
-two "salle de sport" 48.884 2.338
-two "mont blanc" 48.86 2.35
-two "tour eiffel" 48.86 2.35
 two "colisée rome" 48.86 2.35
 two "gare de lyon" 48.86 2.35
