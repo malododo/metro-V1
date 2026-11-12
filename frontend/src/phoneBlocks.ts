@@ -9,7 +9,7 @@ export const PHONE_BLOCKS: { key: PhoneBlockKey; label: string; sub: string; ico
   { key: "journey", label: "Itinéraire", sub: "« Où allez-vous ? », vos lieux et vos trajets", icon: "route", tint: "#0A84FF" },
   { key: "around", label: "Autour de moi", sub: "Les arrêts les plus proches", icon: "navigation", tint: "#30B0C7" },
   { key: "lines", label: "Vos lignes", sub: "L’état de vos lignes", icon: "activity", tint: "#FF9500" },
-  { key: "shortcuts", label: "Raccourcis", sub: "Me prévenir, trafic, carte, widgets", icon: "layout-grid", tint: "#5856D6" },
+  { key: "shortcuts", label: "Raccourcis", sub: "Me prévenir, trafic, carte, widgets, tableau", icon: "layout-grid", tint: "#5856D6" },
   { key: "today", label: "Aujourd’hui", sub: "Agenda, anniversaires, météo", icon: "calendar-days", tint: "#FF2D55" },
 ];
 const DEFAULT: PhoneBlock[] = PHONE_BLOCKS.map((b) => ({ key: b.key, on: true }));

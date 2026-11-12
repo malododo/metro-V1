@@ -12,6 +12,7 @@ const Native = requireOptionalNativeModule<{
   openAppSettings(): boolean;
   openAutostart?(): boolean;
   keepScreenOn?(on: boolean): boolean;
+  boardMode?(on: boolean): boolean;
   manufacturer?(): string;
   setCountdown(title: string, sub: string, times: number[]): boolean;
   eventColors(ids: string[]): Record<string, string>;
@@ -167,6 +168,16 @@ export const pinWidget = (name: string) => call(() => (Native?.pinWidget ? Nativ
 // Mode tableau : l'écran reste allumé (Android) ; sans effet ailleurs
 export function keepScreenOn(on: boolean) {
   try {
+    return Native?.keepScreenOn ? Native.keepScreenOn(on) : false;
+  } catch {
+    return false;
+  }
+}
+
+/** Mode tableau (Android) : écran allumé, rotation libre, barres du système cachées ; false pour tout remettre. */
+export function boardMode(on: boolean) {
+  try {
+    if (Native?.boardMode) return Native.boardMode(on);
     return Native?.keepScreenOn ? Native.keepScreenOn(on) : false;
   } catch {
     return false;

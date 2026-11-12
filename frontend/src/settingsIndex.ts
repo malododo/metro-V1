@@ -29,7 +29,7 @@ export const SETTINGS_INDEX: SettingEntry[] = [
   { label: "Partage", where: "L’objet", icon: "users", tint: C.indigo, go: "/reglages/partage", keys: "partager famille invite proche" },
   { label: "Carte", where: "Téléphone", icon: "map", tint: C.green, go: "/carte?want=lines", keys: "plan carte stations arrets autour ou trouver" },
   { label: "Page Téléphone", where: "Téléphone", icon: "layout-list", tint: C.teal, go: "/dashboard?customize=1", keys: "personnaliser blocs ordre autour de moi raccourcis aujourd'hui" },
-  { label: "Mode tableau", where: "Téléphone", icon: "tablet", tint: C.gray, go: "/tableau", keys: "tablette plein ecran grand mur ordinateur" },
+  { label: "Mode tableau", where: "Appli", icon: "tablet", tint: C.teal, go: "/reglages/tableau", keys: "tablette plein ecran grand mur ordinateur veilleuse horloge oled" },
   { label: "Séparation des cases", where: "L’objet", icon: "layout-grid", tint: C.purple, go: "/reglages/ecran", keys: "cadres traits bandeaux relief pointilles etiquettes aere separation" },
   { label: "Itinéraire", where: "Téléphone", icon: "route", tint: C.blue, go: "/itineraire", keys: "trajet aller chemin reveil serein" },
   { label: "Widgets", where: "Téléphone", icon: "layout-dashboard", tint: C.indigo, go: "/widgets", keys: "ecran d'accueil android widget" },

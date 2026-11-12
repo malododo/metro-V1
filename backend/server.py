@@ -420,6 +420,15 @@ def _check_settings(t: str, s: dict):
         raise ValueError("Invalid alerts scope")
     if t == "text" and (not isinstance(s.get("text", ""), str) or len(s.get("text", "")) > 120):
         raise ValueError("Text too long")
+    # 9.0 : une case peut ne venir que certains jours (0 = lundi) et à certaines heures
+    if s.get("days") is not None:
+        d = s["days"]
+        if not isinstance(d, list) or not d or len(d) > 7 or any(isinstance(x, bool) or not isinstance(x, int) or not 0 <= x <= 6 for x in d) or len(set(d)) != len(d):
+            raise ValueError("Invalid days")
+    if s.get("hours") is not None:
+        h = s["hours"]
+        if not isinstance(h, list) or len(h) != 2 or any(isinstance(x, bool) or not isinstance(x, int) or not 0 <= x <= 24 for x in h) or h[0] == h[1]:
+            raise ValueError("Invalid hours")
 
 
 def valid_tz(v: str):
@@ -4043,6 +4052,23 @@ def widget_hidden(w: Widget, t: Toggles, custom: bool = False) -> bool:
             or (w.type == "following" and not t.departures) or (w.type == "leave" and not t.walking))
 
 
+def widget_off_now(w: Widget, now: datetime, tz: ZoneInfo) -> bool:
+    """Une case réglée sur certains jours ou certaines heures (9.0) : cachée en dehors. L'heure de fin est exclue ;
+    « 22 à 6 » passe minuit."""
+    s = w.settings or {}
+    local = now.astimezone(tz)
+    days = s.get("days")
+    if isinstance(days, list) and days and local.weekday() not in days:
+        return True
+    h = s.get("hours")
+    if isinstance(h, list) and len(h) == 2:
+        a, b, x = int(h[0]), int(h[1]), local.hour
+        inside = a <= x < b if a < b else (x >= a or x < b)
+        if not inside:
+            return True
+    return False
+
+
 def stop_entry(view: dict, s: dict) -> Optional[dict]:
     """Entrée du tableau pour l'arrêt choisi dans le widget (None : trajet principal)."""
     sid = s.get("stop")
@@ -4432,7 +4458,7 @@ async def build_view(dev: Device, profile_key: str, layout: Optional[str] = None
     view["_messages_text"] = dev.messages_text
     view["widgets"] = []
     for w in widgets:
-        view["widgets"].append({**w.model_dump(), "hidden": widget_hidden(w, p.toggles, home or p.widgets is not None),
+        view["widgets"].append({**w.model_dump(), "hidden": widget_hidden(w, p.toggles, home or p.widgets is not None) or widget_off_now(w, now, ZoneInfo(p.timezone)),
                                 "data": await widget_data(w, p, view, now, station_alerts or [])})
     view.pop("_dev_agenda", None)
     view.pop("_dev_birthdays", None)

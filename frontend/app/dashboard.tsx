@@ -623,6 +623,8 @@ export default function Dashboard() {
             <PhoneCard testID="phone-alerts" icon="triangle-alert" tint={TINT.red} title={t("Trafic")} sub={allAlerts.length ? `${allAlerts.length} ${t(allAlerts.length > 1 ? "en cours" : "en cours")}` : t("matin et veille")} onPress={() => (allAlerts.length ? setAlertsOpen(true) : router.push("/reglages/notifications?from=home"))} />
             <PhoneCard testID="phone-map" icon="map" tint={TINT.green} title={t("Carte")} sub={t("les stations autour")} onPress={() => router.push("/carte?want=lines")} />
             <PhoneCard testID="phone-widgets" icon="layout-dashboard" tint={TINT.indigo} title={t("Widgets")} sub={t("sur l’accueil")} onPress={() => router.push("/widgets")} />
+            <PhoneCard testID="phone-board" icon="tablet" tint={TINT.teal} title={t("Mode tableau")} sub={t("le téléphone en grand")} onPress={() => router.push("/reglages/tableau?from=home" as any)} />
+            <PhoneCard testID="phone-walk" icon="footprints" tint={TINT.purple} title={t("Temps de marche")} sub={t("mesuré pour de vrai")} onPress={() => router.push("/reglages/marche?from=home" as any)} />
           </View>
         </Appear>
 

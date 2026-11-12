@@ -10,6 +10,7 @@ import { Text, TextInput } from "@/src/components/TText";
 
 import { useServerStatus, useMyDevices } from "@/src/api";
 import { useAccount } from "@/src/account";
+import { BOARD_SHOWS, useBoardOpts } from "@/src/components/Board";
 import { Avatar } from "@/src/components/Avatar";
 import { AppearanceRow, IconRow } from "@/src/components/AppRows";
 import { Group, Row, SubPage, TINT, useGrouped } from "@/src/components/IosList";
@@ -25,6 +26,7 @@ export default function Settings() {
   const router = useRouter();
   const { colors } = useTheme();
   const { data: acc } = useAccount();
+  const [board] = useBoardOpts();
   const { data: st, isError: stErr } = useServerStatus();
   const { data: screens = [] } = useMyDevices();
   const live = st?.live;
@@ -85,6 +87,7 @@ export default function Settings() {
         <Row testID="row-language" icon="languages" tint={TINT.blue} label="Langue" value={getLangPref() === "auto" ? t("Automatique") : LANG_LABEL[getLangPref()]} onPress={() => router.push("/reglages/langue")} />
         <Row testID="row-notifications" icon="bell" tint={TINT.red} label="Notifications" onPress={() => router.push("/reglages/notifications")} />
         <Row testID="row-widgets" icon="layout-dashboard" tint={TINT.indigo} label="Widgets" value="Écran d’accueil" onPress={() => router.push("/widgets")} />
+        <Row testID="row-board" icon="tablet" tint={TINT.teal} label="Mode tableau" value={BOARD_SHOWS.find((o) => o.value === board.show)?.label ?? ""} onPress={() => router.push("/reglages/tableau")} />
       </Group>
 
       <Group title="Objets">

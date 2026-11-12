@@ -7,12 +7,13 @@ import * as Linking from "expo-linking";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import * as Haptics from "expo-haptics";
 import React, { useEffect, useMemo, useState } from "react";
-import { Pressable, ScrollView, Share, useWindowDimensions, View } from "react-native";
+import { ActivityIndicator, Pressable, ScrollView, Share, useWindowDimensions, View } from "react-native";
 import { Text, TextInput } from "@/src/components/TText";
 
 import {
   api,
   CARD_STYLES,
+  CITIES,
   City,
   DashboardView,
   ExtraStop,
@@ -25,6 +26,7 @@ import {
   ResolvedWidget,
   SCREEN_PRESETS,
   ScreenPreset,
+  searchAddress,
   updateDevice,
   useDevice,
   VelibStation,
@@ -46,13 +48,22 @@ import { LayoutThumb } from "@/src/components/LayoutThumb";
 import { Group, MenuRow, Row, SubPage, TINT, ToggleRow, useGrouped } from "@/src/components/IosList";
 import { OptionSheet } from "@/src/components/OptionSheet";
 import { MonthGrid, Sheet } from "@/src/components/Sheet";
-import { Segmented } from "@/src/components/ui";
+import { PrimaryButton, Segmented } from "@/src/components/ui";
+import { daysLabel, describeTiles, DescribeResult, hoursLabel, placeTiles } from "@/src/describe";
 import { locale, t } from "@/src/i18n";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
 
 const defaults = (t: WidgetType): Record<string, any> =>
   t === "weather" ? { mode: "now" } : t === "next" ? { stop: MAIN_STOP_ID } : t === "text" ? { text: "Bonne journée !" } : t === "chores" || t === "todo" ? { items: [] } : {};
 const DAY_LETTERS = ["L", "M", "M", "J", "V", "S", "D"];
+// « de la salle de sport », « du travail », « de chez moi » : pour les exemples de phrases
+const dePlace = (p: { name: string; icon: string }) => {
+  const n = p.name.toLowerCase();
+  if (p.icon === "house" && /^(domicile|maison|chez)/.test(n)) return "de chez moi";
+  if (/^(travail|bureau|boulot|lycée|collège|parc|club)/.test(n)) return `du ${n}`;
+  if (/^(salle|maison|école|ecole|fac|gym|piscine|crèche|creche)/.test(n)) return `de la ${n}`;
+  return `de ${p.name}`;
+};
 
 // ---- grille 4 × 4 : place libre, tailles possibles, déplacements
 const cellsOf = (w: { x: number; y: number; w: number; h: number }) => {
@@ -150,7 +161,11 @@ export default function ScreenEditor() {
   // la disposition modifiée ici (null : celle du profil, sinon celle que l'écran affiche par défaut)
   const [edited, setLayout] = useState<Widget[] | null>(null);
   const [sel, setSel] = useState<string | null>(null);
-  const [sheet, setSheet] = useState<null | "case" | "type" | "add" | "stop" | "velib" | "weather" | "city" | "countdown">(null);
+  const [sheet, setSheet] = useState<null | "case" | "type" | "add" | "stop" | "velib" | "weather" | "city" | "countdown" | "compose">(null);
+  // 9.0 : « une case décrite avec ses mots »
+  const [desc, setDesc] = useState("");
+  const [composed, setComposed] = useState<DescribeResult | null>(null);
+  const [thinking, setThinking] = useState(false);
   const [addAt, setAddAt] = useState<{ x: number; y: number } | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const [importCode, setImportCode] = useState("");
@@ -230,6 +245,58 @@ export default function ScreenEditor() {
     openCase(id, 380);
   };
   const removeCase = (wd: Widget) => save((layout ?? []).filter((x) => x.id !== wd.id));
+  // « Mon trajet du mardi et la météo de la salle de sport » → les cases, réglées (src/describe.ts)
+  const compose = async (text: string) => {
+    const q = text.trim();
+    if (!q || thinking) return;
+    setThinking(true);
+    try {
+      const r = await describeTiles(
+        q,
+        { places: device?.places ?? [], extras: (profile?.extras ?? []) as ExtraStop[], main: profile ? { station: profile.station, line: profile.line } : null, cities: CITIES },
+        async (city) => {
+          const res = await searchAddress(city).catch(() => []);
+          const a = res.find((x) => x.kind === "city") ?? res[0];
+          return a ? { lat: a.lat, lon: a.lon, name: a.kind === "city" ? a.label : a.city || a.label } : null;
+        },
+      );
+      setComposed(r);
+      setSel(null);
+      setSheet("compose");
+    } finally {
+      setThinking(false);
+    }
+  };
+  const composedSpots = composed ? placeTiles(layout ?? [], composed.tiles, GRID_COLS, GRID_ROWS) : [];
+  const composedFits = !!composed?.tiles.length && composedSpots.every(Boolean);
+  const applyComposed = (replace: boolean) => {
+    if (!composed?.tiles.length) return;
+    const base = replace ? [] : (layout ?? []);
+    const spots = replace ? placeTiles([], composed.tiles, GRID_COLS, GRID_ROWS) : composedSpots;
+    const add: Widget[] = [];
+    composed.tiles.forEach((tl, i) => {
+      const sp = spots[i];
+      if (sp) add.push({ id: newId(tl.type), type: tl.type, ...sp, settings: { ...defaults(tl.type), ...tl.settings } });
+    });
+    setPresetOn(null);
+    save([...base, ...add]);
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => undefined);
+    setSheet(null);
+    setComposed(null);
+    setDesc("");
+  };
+  // des exemples tirés de vos lieux et de vos lignes
+  const examples = useMemo(() => {
+    const places = device?.places ?? [];
+    const other = places.find((p) => p.icon !== "house") ?? places[1];
+    const ex = (profile?.extras ?? [])[0] as ExtraStop | undefined;
+    return [
+      `mon trajet du mardi et la météo ${other ? dePlace(other) : "heure par heure"}`,
+      ex ? `le ${ex.line.code} le matin et l’info trafic` : "mes transports le matin et l’info trafic",
+      "l’heure à Tokyo et la lune",
+      "les anniversaires et l’agenda le week-end",
+    ];
+  }, [device?.places, profile?.extras]);
   // gestes sur l'aperçu : fonctions stables (l'aperçu est mémorisé), qui lisent toujours la disposition à jour
   const live = React.useRef({ layout, save, setMsg, openCase });
   live.current = { layout, save, setMsg, openCase };
@@ -343,9 +410,14 @@ export default function ScreenEditor() {
 
   // Une ligne sous le nom de la case : ce qu'elle montre déjà
   const caseSub = (w: Widget): string | undefined => {
+    const base = caseSub0(w);
+    const when = [daysLabel(w.settings?.days), hoursLabel(w.settings?.hours)].filter(Boolean).map((x) => t(x as string));
+    return [base, ...when].filter(Boolean).join(" · ") || undefined;
+  };
+  const caseSub0 = (w: Widget): string | undefined => {
     const st = w.settings ?? {};
     if (w.type === "next") return stopLabel(st.stop);
-    if (w.type === "weather") return WEATHER_MODE_LABEL[(st.mode ?? "now") as WeatherMode];
+    if (w.type === "weather") return [st.city, t(WEATHER_MODE_LABEL[(st.mode ?? "now") as WeatherMode])].filter(Boolean).join(" · ");
     if (w.type === "clock") return st.city ?? undefined;
     if (w.type === "velib") return st.name || undefined;
     if (w.type === "countdown") return st.title || undefined;
@@ -613,6 +685,34 @@ export default function ScreenEditor() {
           />
         )}
         <EinkPreview view={preview} fallback={{}} editor={{ selected: sel, ...grid }} />
+        {/* 9.0 : décrire une case avec ses mots */}
+        <View style={[s.describe, { backgroundColor: g.card }]} testID="describe">
+          <Lucide name="sparkles" size={18} color={colors.brandPrimary} />
+          <TextInput
+            testID="describe-input"
+            value={desc}
+            onChangeText={setDesc}
+            placeholder={t("Décrivez une case avec vos mots…")}
+            placeholderTextColor={colors.muted}
+            returnKeyType="go"
+            onSubmitEditing={() => compose(desc)}
+            style={s.describeInput}
+          />
+          {desc.trim() ? (
+            <Pressable testID="describe-go" onPress={() => compose(desc)} hitSlop={8} style={[s.describeGo, { backgroundColor: colors.brandPrimary }]}>
+              {thinking ? <ActivityIndicator size="small" color={colors.onBrandPrimary} /> : <Lucide name="arrow-up" size={18} color={colors.onBrandPrimary} />}
+            </Pressable>
+          ) : null}
+        </View>
+        {!desc.trim() ? (
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingHorizontal: 2 }} testID="describe-examples">
+            {examples.map((x, i) => (
+              <Pressable key={x} testID={`describe-example-${i}`} onPress={() => (setDesc(x), compose(x))} style={({ pressed }) => [s.example, { backgroundColor: g.card, opacity: pressed ? 0.6 : 1 }]}>
+                <Text style={s.exampleText} numberOfLines={1}>« {t(x)} »</Text>
+              </Pressable>
+            ))}
+          </ScrollView>
+        ) : null}
         <View style={s.hintRow}>
           <Lucide name="hand" size={15} color={colors.muted} />
           <Text style={s.dragHint}>{t("Touchez « + » pour ajouter une case, une case pour la régler. Glissez-la pour la déplacer, tirez son coin pour l’agrandir.")}</Text>
@@ -739,6 +839,47 @@ export default function ScreenEditor() {
         />
       </Group>
 
+      {/* 9.0 : ce que la phrase a donné */}
+      <Sheet visible={sheet === "compose" && !!composed} title={t("Votre description")} onClose={() => setSheet(null)} testID="compose-sheet">
+        {composed ? (
+          <>
+            <Text style={s.composeQuote} numberOfLines={3}>« {desc.trim()} »</Text>
+            {composed.tiles.length ? (
+              <Group>
+                {composed.tiles.map((tl, i) => {
+                  const sp = composedSpots[i];
+                  return (
+                    <Row
+                      key={`${tl.type}-${i}`}
+                      testID={`compose-tile-${i}`}
+                      icon={WIDGET_META[tl.type].icon}
+                      tint={WIDGET_META[tl.type].tint}
+                      label={WIDGET_META[tl.type].label}
+                      sub={tl.details.length ? tl.details.map((d) => t(d)).join(" · ") : WIDGET_META[tl.type].desc}
+                      value={sp ? `${sp.w} × ${sp.h}` : `${tl.w} × ${tl.h}`}
+                      chevron={false}
+                    />
+                  );
+                })}
+              </Group>
+            ) : (
+              <Text style={s.desc}>{t("Rien de reconnu. Essayez avec « météo », « trajet », « le 13 », « agenda », « anniversaires », et « le mardi » ou « le matin ».")}</Text>
+            )}
+            {composed.missed.length ? <Text style={s.desc}>{`${t("Pas compris")} : « ${composed.missed.join(" », « ")} »`}</Text> : null}
+            {composed.tiles.length ? (
+              composedFits ? (
+                <PrimaryButton testID="compose-add" label={t(composed.tiles.length > 1 ? "Ajouter ces cases" : "Ajouter cette case")} onPress={() => applyComposed(false)} />
+              ) : (
+                <>
+                  <Text style={s.desc}>{t("Pas assez de place à côté de vos cases : elles peuvent remplacer tout l’écran.")}</Text>
+                  <PrimaryButton testID="compose-replace" label={t("Remplacer l’écran")} onPress={() => applyComposed(true)} />
+                </>
+              )
+            ) : null}
+          </>
+        ) : null}
+      </Sheet>
+
       {/* Réglages d'une case : ce qu'elle montre, sa taille, ses options */}
       <Sheet visible={sheet === "case" && !!selW} title={selW ? `${t("Case")} ${ordered.indexOf(selW) + 1}` : ""} onClose={() => setSheet(null)} testID="case-sheet">
         {selW ? (
@@ -772,6 +913,48 @@ export default function ScreenEditor() {
               const rows = settingRows(selW);
               return rows && (!Array.isArray(rows) || rows.length) ? <Group>{rows}</Group> : null;
             })()}
+            {/* 9.0 : quand la case vient sur l'écran (« le mardi », « le matin ») */}
+            <Group title="Quand l’afficher" footer="En dehors de ces jours et de ces heures, la case laisse sa place vide.">
+              <View style={s.choreRow} testID="case-days">
+                <View style={[s.choreDays, { flex: 1, justifyContent: "space-between" }]}>
+                  {DAY_LETTERS.map((d, k) => {
+                    const days: number[] | null = Array.isArray(selW.settings.days) ? selW.settings.days : null;
+                    const on = !days || days.includes(k);
+                    return (
+                      <Pressable
+                        key={k}
+                        hitSlop={4}
+                        testID={`case-day-${k}`}
+                        onPress={() => {
+                          const cur = days ?? [0, 1, 2, 3, 4, 5, 6];
+                          const next = on ? cur.filter((y) => y !== k) : [...cur, k].sort();
+                          if (!next.length) return;
+                          setSetting(selW.id, { days: next.length === 7 ? null : next });
+                        }}
+                        style={[s.choreDay, { width: 34, height: 34, borderRadius: 17, backgroundColor: on ? colors.brandPrimary : colors.surfaceTertiary }]}
+                      >
+                        <Text style={[s.choreDayText, { color: on ? colors.onBrandPrimary : colors.muted }]}>{d}</Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              </View>
+              <MenuRow
+                icon="clock"
+                tint={TINT.orange}
+                testID="case-hours"
+                label="Heures"
+                value={Array.isArray(selW.settings.hours) ? selW.settings.hours.join("-") : "all"}
+                options={[
+                  { value: "all", label: "Toute la journée" },
+                  { value: "5-12", label: "Le matin", sub: "5 h – 12 h" },
+                  { value: "12-18", label: "L’après-midi", sub: "12 h – 18 h" },
+                  { value: "17-23", label: "Le soir", sub: "17 h – 23 h" },
+                  { value: "22-7", label: "La nuit", sub: "22 h – 7 h" },
+                ]}
+                onChange={(v) => setSetting(selW.id, { hours: v === "all" ? null : String(v).split("-").map(Number) })}
+              />
+            </Group>
             <Group>
               <Row
                 testID="case-remove"
@@ -913,6 +1096,12 @@ const useStyles = makeStyles((c) => ({
   sizeCell: { width: 30, height: 19, borderRadius: 5 },
   sizeCorner: { borderWidth: 2, borderColor: c.onBrandPrimary },
   inputRow: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 16, paddingVertical: 8 },
+  describe: { flexDirection: "row", alignItems: "center", gap: 10, minHeight: 48, borderRadius: 24, paddingLeft: 16, paddingRight: 6 },
+  describeInput: { flex: 1, fontFamily: fonts.regular, fontSize: 16, color: c.onSurface, paddingVertical: 10 },
+  describeGo: { width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center" },
+  example: { height: 34, borderRadius: 17, paddingHorizontal: 14, justifyContent: "center", maxWidth: 320 },
+  exampleText: { fontFamily: fonts.regular, fontSize: 13.5, color: c.muted },
+  composeQuote: { fontFamily: fonts.semibold, fontSize: 18, lineHeight: 24, color: c.onSurface, paddingHorizontal: 4 },
   homeLead: { fontFamily: fonts.regular, fontSize: 15, lineHeight: 21, color: c.muted, paddingHorizontal: 4 },
   choreRow: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 10 },
   choreName: { fontFamily: fonts.regular, fontSize: 17, color: c.onSurface },

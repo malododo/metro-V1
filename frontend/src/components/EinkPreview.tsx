@@ -20,6 +20,7 @@ type Props = {
   editor?: { selected?: string | null; onSelect?: (id: string) => void; onCommit?: (boxes: Box[]) => void; onMessage?: (m: string) => void; onTap?: (id: string) => void; onAdd?: (x: number, y: number) => void }; // page « Sur mesure » : cases à faire glisser
   frameRef?: React.Ref<any>;
   showPicture?: boolean; // accueil : la photo ou le dessin affiché par l'objet
+  width?: number; // largeur connue d'avance (mode tableau) : juste dès la première image
 };
 
 // Mémorisé : l'aperçu (lourd) ne se redessine que si ses données changent, pas à chaque rendu de la page
@@ -32,12 +33,13 @@ export const EinkPreview = React.memo(
     a.editor?.selected === b.editor?.selected &&
     a.frameRef === b.frameRef &&
     a.showPicture === b.showPicture &&
+    a.width === b.width &&
     a.fallback.station === b.fallback.station &&
     a.fallback.line === b.fallback.line &&
     a.fallback.direction === b.fallback.direction,
 );
 
-function EinkPreviewInner({ view, fallback, unavailableStatus, editor, frameRef, showPicture }: Props) {
+function EinkPreviewInner({ view, fallback, unavailableStatus, editor, frameRef, showPicture, width }: Props) {
   const s = useStyles();
   const { colors } = useTheme();
   const station = view?.station ?? fallback.station ?? "—";
@@ -45,7 +47,10 @@ function EinkPreviewInner({ view, fallback, unavailableStatus, editor, frameRef,
   const direction = view ? view.direction : fallback.direction;
   const t = view?.toggles;
   const off = view && !unavailableStatus && !view.screen_on && !editor;
-  const [w, setW] = React.useState(DESIGN_W);
+  const [w, setW] = React.useState(width ?? DESIGN_W);
+  React.useEffect(() => {
+    if (width) setW(width);
+  }, [width]);
   const { data: device } = useDevice();
   // coins arrondis : même rayon que sur l'objet (800 px de large), à l'échelle de l'aperçu
   const radius = Math.max(6, (CORNER_PX[(device?.screen_corners ?? "soft") as ScreenCorners] * w) / 800);

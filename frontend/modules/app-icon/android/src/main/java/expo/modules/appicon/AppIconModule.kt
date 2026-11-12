@@ -8,6 +8,8 @@ import expo.modules.kotlin.modules.ModuleDefinition
 // Chaque icône est un « alias » de l'activité principale déclaré dans le manifeste (icon_quai_nuit, icon_rame_bleu…).
 // Changer d'icône = activer un alias et désactiver les autres. Le lanceur d'Android met l'icône à jour en quelques secondes.
 class AppIconModule : Module() {
+  private var savedUi = 0
+
   override fun definition() = ModuleDefinition {
     Name("AppIcon")
 
@@ -125,6 +127,45 @@ class AppIconModule : Module() {
       act.runOnUiThread {
         val flag = android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
         if (on) act.window.addFlags(flag) else act.window.clearFlags(flag)
+      }
+      true
+    }
+
+    // Mode tableau (9.0) : l'écran reste allumé, l'appareil peut tourner (une tablette posée en paysage), les barres du
+    // système s'effacent (un glissement du bord les rappelle). Tout revient comme avant en quittant.
+    Function("boardMode") { on: Boolean ->
+      val act = appContext.currentActivity ?: return@Function false
+      act.runOnUiThread {
+        val w = act.window
+        val keep = android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
+        if (on) w.addFlags(keep) else w.clearFlags(keep)
+        try {
+          act.requestedOrientation = if (on) android.content.pm.ActivityInfo.SCREEN_ORIENTATION_FULL_USER else android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+        } catch (_: Exception) {}
+        try {
+          if (android.os.Build.VERSION.SDK_INT >= 30) {
+            val c = w.insetsController
+            if (c != null) {
+              if (on) {
+                c.systemBarsBehavior = android.view.WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+                c.hide(android.view.WindowInsets.Type.systemBars())
+              } else {
+                c.show(android.view.WindowInsets.Type.systemBars())
+              }
+            }
+          } else {
+            @Suppress("DEPRECATION")
+            run {
+              val d = w.decorView
+              if (on) {
+                savedUi = d.systemUiVisibility
+                d.systemUiVisibility = savedUi or android.view.View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or android.view.View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or android.view.View.SYSTEM_UI_FLAG_FULLSCREEN
+              } else {
+                d.systemUiVisibility = savedUi
+              }
+            }
+          }
+        } catch (_: Exception) {}
       }
       true
     }
