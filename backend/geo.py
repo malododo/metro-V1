@@ -191,7 +191,8 @@ def haversine_km(a_lat, a_lon, b_lat, b_lon) -> float:
 def from_ign_addr(f: Dict[str, Any]) -> Dict[str, Any]:
     p = f.get("properties") or {}
     t = p.get("type")
-    kind = {"housenumber": "address", "street": "street", "municipality": "city", "locality": "city"}.get(t, "place")
+    # un lieu-dit (« Salle de sport Anatole France », « Le Moulin ») n'est pas une ville
+    kind = {"housenumber": "address", "street": "street", "municipality": "city"}.get(t, "place")
     cat = {"address": "address", "street": "street", "city": "city"}.get(kind, "place")
     w = {"housenumber": 0.6, "street": 0.45, "municipality": 0.85, "locality": 0.45}.get(t, 0.4)
     lon, lat = f["geometry"]["coordinates"][:2]
@@ -298,7 +299,12 @@ def is_generic(q: str, cands: List[Dict[str, Any]]) -> bool:
     groups: Dict[str, List[Dict[str, Any]]] = {}
     for c in cands:
         n = norm(c["name"])
-        if c["cat"] not in ("city", "street") and (n == nq or n.startswith(nq + " ") or nq.startswith(n + " ")):
+        if c.get("src") == "wiki" or c["cat"] in ("city", "street"):
+            continue
+        # « Salle de sport », « Salle de sport Anatole France », « Salle de sport L'Orange Bleue » : une même sorte
+        if n == nq or n.startswith(nq + " "):
+            groups.setdefault(nq, []).append(c)
+        elif nq.startswith(n + " "):
             groups.setdefault(n, []).append(c)
     for g in groups.values():
         spots: List[Dict[str, Any]] = []
