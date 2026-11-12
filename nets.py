@@ -81,13 +81,14 @@ for key, city, brand, lat, lon, rad in T:
         title = d.get("title") or ""
         aoms = n(json.dumps([d.get("covered_area"), d.get("aom"), d.get("legal_owners")], ensure_ascii=False))
         hay = n(title) + " " + aoms + " " + n(d.get("slug") or "")
-        score = (3 if nb and nb in hay else 0) + (2 if nc in hay else 0)
+        hw = f" {hay} "
+        score = (3 if nb and len(nb) > 2 and f" {nb} " in hw else 0) + (2 if f" {nc} " in hw else 0)
         if not score: continue
         res = d.get("resources") or []
         gt = [r for r in res if (r.get("format") or "").upper() == "GTFS"]
         rt = [r for r in res if (r.get("format") or "").upper() == "GTFS-RT"]
         if not gt: continue
-        if SKIP.search(n(title)) and nb not in hay: score -= 2
+        if SKIP.search(n(title)) and f" {nb} " not in hw: score -= 2
         hits.append((score, d, gt, rt))
     hits.sort(key=lambda x: -x[0])
     p(f"\n## {key} ({city} · {brand}) : {len(hits)} jeux")
