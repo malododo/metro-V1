@@ -167,7 +167,8 @@ export function BoardView({ id, opts, w, h, preview, now }: { id: string; opts: 
 
   const minOf = (e: TransitEntry) => (e.minutes != null ? Math.max(0, e.minutes - age) : null);
 
-  const Clock = ({ big = 1 }: { big?: number }) => (
+  // une fonction, pas un composant : redéfini à chaque seconde, un composant serait démonté et remonté à chaque fois
+  const clock = (big = 1) => (
     <View style={{ gap: S(4), alignItems: big > 1 ? "center" : "flex-start" }}>
       <Text style={{ fontFamily: fonts.bold, fontSize: S((wide ? 150 : 110) * big), lineHeight: S((wide ? 156 : 116) * big), letterSpacing: -S(6 * big), color: c.ink, fontVariant: ["tabular-nums"] }} testID="board-time">
         {clockIn(v?.timezone, now)}
@@ -282,7 +283,7 @@ export function BoardView({ id, opts, w, h, preview, now }: { id: string; opts: 
     body = (
       <View style={{ flex: 1, justifyContent: "space-between" }} testID="board-clock">
         <View />
-        <Clock big={wide ? 1.55 : 1.35} />
+        {clock(wide ? 1.55 : 1.35)}
         <View style={{ gap: S(14) }}>
           {Alert}
           {e ? (
@@ -302,7 +303,7 @@ export function BoardView({ id, opts, w, h, preview, now }: { id: string; opts: 
     body = (
       <View style={{ flex: 1, flexDirection: "row", gap: S(60) }}>
         <View style={{ width: "38%", justifyContent: "space-between" }}>
-          <Clock />
+          {clock()}
           {Alert}
         </View>
         <View style={{ width: 1, backgroundColor: c.rule, opacity: 0.35 }} />
@@ -312,7 +313,7 @@ export function BoardView({ id, opts, w, h, preview, now }: { id: string; opts: 
   } else {
     body = (
       <>
-        <Clock />
+        {clock()}
         {Alert}
         <View style={{ height: Math.max(1, S(2)), backgroundColor: c.rule }} />
         {List}
