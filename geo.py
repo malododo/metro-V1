@@ -1,6 +1,7 @@
 # Sonde 9.0 : ce que répondent IGN (adresses, lieux), Photon et Nominatim pour des recherches réelles
 import json, os, time, urllib.parse, urllib.request
-Q = ["8 rue Charles Banaudi", "8 rue charles banaudi nice", "tour eiffel", "tour eifel", "mont blanc", "aiguille du midi", "lac d'annecy",
+Q = ["8 rue Charles Banaudi"]
+Q_ALL = ["8 rue Charles Banaudi", "8 rue charles banaudi nice", "tour eiffel", "tour eifel", "mont blanc", "aiguille du midi", "lac d'annecy",
      "gare de lyon", "gare part dieu", "chamonix", "chamoni", "puy de dome", "pic du midi", "louvre", "10 rue de rivoli paris",
      "sagrada familia", "colisee rome", "duomo milano", "zermatt", "jet d'eau geneve", "mont saint michel", "aeroport cdg", "orly",
      "carrefour market nice", "lycee henri iv", "hopital necker", "stade de france", "disneyland", "dune du pilat", "gorges du verdon",
