@@ -80,7 +80,7 @@ export default function Widgets() {
                 <View style={[s.well, { backgroundColor: well, height: 168, paddingVertical: 0 }]}>
                   <w.Draw d={d} w={z.w} h={z.h} />
                   <PressableScale testID={`widget-add-${w.name}`} onPress={() => add(w)} scaleTo={0.9} style={[s.plus, { backgroundColor: colors.brandPrimary }]}>
-                    <Lucide name="plus" size={17} color={colors.onBrandPrimary} strokeWidth={2.8} />
+                    <Lucide name="plus" size={18} color={colors.onBrandPrimary} />
                   </PressableScale>
                 </View>
                 <View style={[s.info, { flexDirection: "column", alignItems: "flex-start", gap: 1 }]}>

@@ -7,7 +7,7 @@ import { Text, TextInput } from "@/src/components/TText";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { AddressResult, placeIcon, ProfileKey, reverseAddress, savePlace, searchAddress, useDevice } from "@/src/api";
+import { AddressResult, homeAddress, placeIcon, ProfileKey, reverseAddress, savePlace, searchAddress, useDevice } from "@/src/api";
 import { PressableScale, PrimaryButton, SelectionCircle, SetupScaffold } from "@/src/components/ui";
 import { draft, startDraft } from "@/src/draft";
 import { pickOnMap } from "@/src/mapPick";
@@ -103,7 +103,7 @@ export default function AddressStep() {
 
   const onMap = async () => {
     Keyboard.dismiss();
-    const c = selected ?? draft.address ?? device?.address ?? null;
+    const c = selected ?? draft.address ?? homeAddress(device);
     const r = await pickOnMap(router, { want: "place", lat: c?.lat, lon: c?.lon });
     if (!r) return;
     const a: AddressResult = r.kind === "place"

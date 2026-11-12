@@ -24,7 +24,7 @@ import { askNotifications, replaceScheduled } from "@/src/notify";
 import { Calm, CALM_LABEL, calmLine, calmOf, relaxed, verdict, wakeFor } from "@/src/calm";
 import { haversine } from "@/src/geo";
 import { PLACE_TINT } from "@/src/places";
-import { RamePos, rameShort } from "@/src/components/RamePos";
+import { RAME_WHERE, RamePos, rameShort } from "@/src/components/RamePos";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
 import { useMetro } from "@/src/useMetro";
 import { useAgenda } from "@/src/usePhone";
@@ -314,8 +314,12 @@ export default function JourneyPage() {
             const mins = Math.max(10, Math.round((j.dep_ts * 1000 - Date.now()) / 60000) + 5);
             // Où se placer, sur l'objet aussi : la voiture du premier métro qui en a une (9.0)
             const pos = rides.find((l) => l.position);
-            const where = pos?.position ? ` · ${pos.line.code} : ${rameShort(pos.position).replace(/^./, (c) => c.toLowerCase())}` : "";
-            m.sendMessage(`${t("Départ")} ${j.dep} · ${lines} · ${t("arrivée")} ${j.arr}${where}`, Math.min(mins, 600));
+            const base = `${t("Départ")} ${j.dep} · ${lines} · ${t("arrivée")} ${j.arr}`;
+            const long = pos?.position ? ` · ${pos.line.code} : ${rameShort(pos.position).replace(/^./, (c) => c.toLowerCase())}` : "";
+            const short = pos?.position ? ` · ${pos.line.code} : ${t(RAME_WHERE[pos.position.where] ?? "").replace(/^./, (c) => c.toLowerCase())}` : "";
+            // l'objet prend 80 caractères au plus : la version longue, sinon la courte, sinon rien
+            const text = [base + long, base + short, base].find((x) => x.length <= 80) ?? base.slice(0, 80);
+            m.sendMessage(text, Math.min(mins, 600));
             flash("Trajet affiché sur l’écran jusqu’au départ");
           }}
           onRemind={async () => {

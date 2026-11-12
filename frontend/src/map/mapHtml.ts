@@ -159,7 +159,7 @@ function longPress(){var c=map.getCanvasContainer();
     longT=setTimeout(function(){longFired=true;var ll=map.unproject([startPt.x,startPt.y]);post({type:"long",lat:ll.lat,lon:ll.lng})},520)},{passive:true});
   c.addEventListener("touchmove",function(e){if(!startPt)return;var t=e.touches[0],r=c.getBoundingClientRect();if(e.touches.length>1||Math.abs(t.clientX-r.left-startPt.x)+Math.abs(t.clientY-r.top-startPt.y)>10)clearTimeout(longT)},{passive:true});
   c.addEventListener("touchend",function(){clearTimeout(longT);setTimeout(function(){longFired=false},400)},{passive:true});
-  map.on("contextmenu",function(e){post({type:"long",lat:e.lngLat.lat,lon:e.lngLat.lng})});
+  map.on("contextmenu",function(e){if(e.originalEvent&&e.originalEvent.preventDefault)e.originalEvent.preventDefault();if(longFired||startPt)return;post({type:"long",lat:e.lngLat.lat,lon:e.lngLat.lng})});
 }
 </script></body></html>`;
 }

@@ -6,6 +6,7 @@ const Native = requireOptionalNativeModule<{
   getIcon(all: string[], fallback: string): string;
   setTileConfig(api: string, device: string, pin: string): boolean;
   setMusicEnabled(on: boolean): boolean;
+  setMessagesEnabled?(on: boolean, text: boolean): boolean;
   setMailEnabled?(on: boolean): boolean;
   musicAccess(): boolean;
   openMusicAccess(): boolean;
@@ -52,7 +53,7 @@ export const phoneAlarmInfo = (): PhoneAlarmInfo | null =>
   call(() => {
     if (!Native?.phoneAlarmInfo) return null;
     const r = Native.phoneAlarmInfo();
-    return { at: r.at > 0 ? r.at : null, pkg: r.pkg || "", app: r.app || "", kept: !!r.kept, reason: r.reason || "none" };
+    return { at: r.at > 0 ? r.at : null, pkg: r.pkg || "", app: r.app || "", kept: !!r.kept, reason: (r.reason || "none") as PhoneAlarmInfo["reason"] };
   }, null);
 // Les heures de réveil suivies (de, à ; égales : toute la journée) et les applis écartées ; renvoie l'heure aussitôt
 export async function setAlarmRules(from: number, to: number, ignore: string[]): Promise<boolean> {

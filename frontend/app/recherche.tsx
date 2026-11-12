@@ -8,7 +8,7 @@ import { ActivityIndicator, Pressable, ScrollView, View } from "react-native";
 import { Text, TextInput } from "@/src/components/TText";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { AddressResult, Line, lineStations, MODE_LABEL, placeIcon, searchAddress, searchStations, SearchLine, SearchStation, stationLines, TransitMode, useDevice } from "@/src/api";
+import { AddressResult, homeAddress, Line, lineStations, MODE_LABEL, placeIcon, searchAddress, searchStations, SearchLine, SearchStation, stationLines, TransitMode, useDevice } from "@/src/api";
 import { useGrouped } from "@/src/components/IosList";
 import { Sheet } from "@/src/components/Sheet";
 import { StationSheet } from "@/src/components/StationSheet";
@@ -62,7 +62,8 @@ export default function Search() {
     return () => clearTimeout(h);
   }, [q]);
   // sans lieu choisi : l'adresse de l'écran, pour mettre d'abord ce qui est près de chez soi
-  const lat = place?.address.lat ?? device?.address?.lat ?? undefined, lon = place?.address.lon ?? device?.address?.lon ?? undefined;
+  const home = homeAddress(device);
+  const lat = place?.address.lat ?? home?.lat ?? undefined, lon = place?.address.lon ?? home?.lon ?? undefined;
   const res = useQuery({
     queryKey: ["search", deb, lat, lon],
     enabled: norm(deb).length >= 2,

@@ -3,7 +3,10 @@
 // iframe.
 import React, { forwardRef, useImperativeHandle, useMemo, useRef } from "react";
 import { View } from "react-native";
-import { WebView } from "react-native-webview";
+import { WebView as RNWebView } from "react-native-webview";
+
+// les types de react-native-webview 14 ne suivent pas encore ceux de React 19 : le composant est le même
+const WebView = RNWebView as unknown as React.ComponentType<any>;
 
 import { mapHtml } from "@/src/map/mapHtml";
 import { useMapBridge, VectorMapHandle, VectorMapProps } from "@/src/map/bridge";
@@ -11,7 +14,7 @@ import { useMapBridge, VectorMapHandle, VectorMapProps } from "@/src/map/bridge"
 export type { VectorMapHandle, VectorMapProps, VectorStop } from "@/src/map/bridge";
 
 export const VectorMap = forwardRef<VectorMapHandle, VectorMapProps>(function VectorMap(props, ref) {
-  const web = useRef<WebView>(null);
+  const web = useRef<any>(null);
   // la page est écrite une fois (changer de thème la recharge)
   const html = useMemo(
     () => mapHtml({ lat: props.initial.lat, lon: props.initial.lon, zoom: props.initialZoom, dark: props.dark, lang: props.lang }),
@@ -27,8 +30,8 @@ export const VectorMap = forwardRef<VectorMapHandle, VectorMapProps>(function Ve
         ref={web}
         source={{ html, baseUrl: "https://quaidheure.local/" }}
         originWhitelist={["*"]}
-        onMessage={(e) => b.receive(e.nativeEvent.data)}
-        onError={() => props.onFail?.()}
+        onMessage={(e: { nativeEvent: { data: string } }) => b.receive(e.nativeEvent.data)}
+        onError={() => props.onFail?.("webview")}
         javaScriptEnabled
         domStorageEnabled
         cacheEnabled

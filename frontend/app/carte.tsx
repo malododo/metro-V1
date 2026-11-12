@@ -12,7 +12,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, Animated, Keyboard, Platform, Pressable, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { AddressResult, fetchMapStops, Line, MapStop, placeIcon, reverseAddress, searchAddress, searchStations, SearchStation, TransitMode, useDevice } from "@/src/api";
+import { AddressResult, fetchMapStops, homeAddress, Line, MapStop, placeIcon, reverseAddress, searchAddress, searchStations, SearchStation, TransitMode, useDevice } from "@/src/api";
 import { StationSheet } from "@/src/components/StationSheet";
 import { LatLon, MapMarker, Region, TileMap } from "@/src/components/TileMap";
 import { VectorMap, VectorStop } from "@/src/components/VectorMap";
@@ -44,7 +44,7 @@ export default function MapPage() {
   const start = useMemo<LatLon>(() => {
     if ((globalThis as any).__MAPSTART) return (globalThis as any).__MAPSTART; // aperçus (captures)
     if (params.lat && params.lon) return { lat: Number(params.lat), lon: Number(params.lon) };
-    const a = place0?.address ?? device?.address;
+    const a = place0?.address ?? homeAddress(device);
     return a ? { lat: a.lat, lon: a.lon } : PARIS;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -79,7 +79,10 @@ export default function MapPage() {
           if (!live) return;
           setStops((old) => {
             const next = { ...old };
-            for (const st of r.stations) next[st.id] = st;
+            for (const st of r.stations) {
+              delete next[st.id]; // revue : elle repasse en dernier, on oublie d'abord les plus anciennement vues
+              next[st.id] = st;
+            }
             const ids = Object.keys(next);
             if (ids.length > 600) for (const id of ids.slice(0, ids.length - 600)) delete next[id]; // la mémoire reste petite
             return next;

@@ -1,7 +1,8 @@
 // Le contenu du mode tableau (voir app/tableau.tsx) : réutilisé en grand, et en aperçu dans Réglages › Mode tableau.
 import Lucide from "@react-native-vector-icons/lucide";
 import { useQuery } from "@tanstack/react-query";
-import React, { useEffect, useState } from "react";
+import { useFocusEffect } from "expo-router";
+import React, { useCallback, useEffect, useState } from "react";
 import { Platform, View } from "react-native";
 
 import { boardMode } from "@/modules/app-icon";
@@ -75,12 +76,16 @@ function dateIn(tz: string | undefined, d: Date) {
 
 // L'écran reste allumé : Android (et l'appareil peut tourner, sans barres du système), Chrome, Safari 16.4+, Edge
 export function useWakeLock(on: boolean) {
-  useEffect(() => {
-    if (on && Platform.OS === "android") {
-      boardMode(true);
-      return () => void boardMode(false);
-    }
-  }, [on]);
+  // seulement quand le tableau est à l'écran : ouvrir ses réglages par-dessus rend la main au téléphone, et deux
+  // tableaux l'un sur l'autre ne s'éteignent plus l'un l'autre
+  useFocusEffect(
+    useCallback(() => {
+      if (on && Platform.OS === "android") {
+        boardMode(true);
+        return () => void boardMode(false);
+      }
+    }, [on]),
+  );
   useEffect(() => {
     if (!on || Platform.OS !== "web" || typeof navigator === "undefined" || !(navigator as any).wakeLock) return;
     let lock: any = null;

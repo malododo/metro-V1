@@ -1,6 +1,8 @@
 // Choisir sur la carte (8.0) : une page qui rend un résultat à celle qui l'a ouverte (un lieu, une station). On ouvre
 // la carte, on attend sa réponse ; la carte répond en se fermant (null si on revient en arrière sans choisir).
-import type { Router } from "expo-router";
+import type { useRouter } from "expo-router";
+
+type Router = ReturnType<typeof useRouter>;
 
 export type MapPick =
   | { kind: "station"; id: string; name: string; lat: number; lon: number }

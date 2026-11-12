@@ -45,6 +45,13 @@ export type ExtraStop = {
 };
 // 4.0 : les lieux d'où l'on part (Domicile, Travail, Maison de vacances…) — leurs départs vont tous sur le même écran
 export type Place = { id: string; name: string; icon: string; address: Address };
+/** L'adresse « de chez soi » d'un écran : le lieu Domicile, sinon le premier lieu, sinon l'adresse du trajet principal
+ * (9.0 : on lisait device.address, qui n'existe pas, et la recherche ne partait jamais de chez vous). */
+export function homeAddress(d?: { places?: Place[]; profiles?: Record<string, { address?: Address | null } | undefined>; active_profile?: string } | null): Address | null {
+  if (!d) return null;
+  const p = d.places?.find((x) => x.icon === "house") ?? d.places?.[0];
+  return p?.address ?? d.profiles?.[d.active_profile ?? "home"]?.address ?? d.profiles?.home?.address ?? null;
+}
 export const MAX_PLACES = 8;
 export const PLACE_ICONS = ["house", "briefcase", "tree-palm", "school", "dumbbell", "heart", "users", "building-2", "tent", "star", "map-pin", "baby"] as const;
 export const MAIN_STOP_ID = "main";
@@ -796,7 +803,7 @@ export async function fetchDevice(): Promise<Device> {
   try {
     const d = await api<Device>(`/devices/${id}`, { method: "POST" });
     await cacheDevice(d);
-    setSearchBias(d.address); // 8.0 : les adresses cherchées autour de chez vous d'abord
+    setSearchBias(homeAddress(d)); // 8.0 : les adresses cherchées autour de chez vous d'abord
     return d;
   } catch (e) {
     if (isPinError(e)) throw e; // l'accueil demande le code
@@ -996,8 +1003,9 @@ async function searchAddressDirect(q: string, near?: { lat: number; lon: number 
     return [];
   }
   // la France et ses voisins d'abord ; loin (Canada, Belgique…) seulement s'il n'y a rien d'autre
-  const nearby = osm.filter((x) => NEAR_COUNTRIES.has(x.cc));
-  const others = osm.filter((x) => !NEAR_COUNTRIES.has(x.cc));
+  const osmL: AddressResult[] = osm;
+  const nearby = osmL.filter((x) => NEAR_COUNTRIES.has(x.cc ?? ""));
+  const others = osmL.filter((x) => !NEAR_COUNTRIES.has(x.cc ?? ""));
   const merged: AddressResult[] = [];
   const add = (a: AddressResult) => {
     // le même endroit trouvé deux fois (IGN et OpenStreetMap) : une seule ligne

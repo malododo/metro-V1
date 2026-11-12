@@ -142,7 +142,7 @@ export const TileMap = forwardRef<TileMapHandle, {
 
   // ------------------------------------------------------------ gestes : un doigt glisse, deux pincent
   const origin = useRef({ x: 0, y: 0 }); // coin de la carte dans la fenêtre (pageX → coordonnées de la carte)
-  const host = useRef<View>(null);
+  const host = useRef<React.ComponentRef<typeof View>>(null);
   const g = useRef({ base: { k: 1, tx: 0, ty: 0 } as Gx, P0: { x: 0, y: 0 }, d0: 0, n: 0, t0: 0, moved: false, lastTap: 0, long: null as any, raf: 0, pending: null as Gx | null });
   const touchesOf = (e: GestureResponderEvent) => {
     const ts = (e.nativeEvent.touches?.length ? e.nativeEvent.touches : [e.nativeEvent]) as any[];
@@ -341,7 +341,7 @@ export const TileMap = forwardRef<TileMapHandle, {
       onLayout={(e: LayoutChangeEvent) => {
         setSize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height });
         // le coin de la carte dans la fenêtre : les doigts sont repérés en coordonnées de page
-        host.current?.measureInWindow?.((x, y) => (origin.current = { x, y }));
+        host.current?.measureInWindow?.((x: number, y: number) => (origin.current = { x, y }));
       }}
       {...pan.panHandlers}
     >

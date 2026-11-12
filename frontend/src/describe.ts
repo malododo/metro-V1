@@ -45,10 +45,13 @@ const DAY_WORDS: string[][] = [
   ["dimanche", "dimanches", "sunday", "sundays", "domingo", "domenica", "sonntag", "sonntags"],
 ];
 export const DAY_SHORT = ["lun.", "mar.", "mer.", "jeu.", "ven.", "sam.", "dim."];
+// des mots de temps, jamais des lieux (pour « la météo du jour », « la météo de la semaine »…)
+const TIME_WORDS = ["heure par heure", "maintenant", "aujourd hui", "demain", "la journee", "journee", "jour", "du jour", "matin", "soir", "midi", "apres-midi", "apres midi", "nuit",
+  "semaine", "en semaine", "la semaine", "week-end", "week end", "weekend", "today", "tomorrow", "now", "hoy", "manana", "oggi", "domani", "heute", "morgen"];
 const DAY_LONG = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"];
 
 function findDays(s: string): number[] | null {
-  if (has(s, ["en semaine", "la semaine", "jours de semaine", "weekdays", "on weekdays", "entre semana", "werktags"])) return [0, 1, 2, 3, 4];
+  if (has(s, ["en semaine", "jours de semaine", "les jours de semaine", "weekdays", "on weekdays", "entre semana", "werktags"])) return [0, 1, 2, 3, 4];
   if (has(s, ["week-end", "week end", "weekend", "le we", "fin de semaine", "fine settimana", "wochenende"])) return [5, 6];
   if (has(s, ["tous les jours", "chaque jour", "every day", "todos los dias", "ogni giorno", "jeden tag"])) return null;
   const out = DAY_WORDS.map((ws, i) => (has(s, ws) ? i : -1)).filter((i) => i >= 0);
@@ -172,7 +175,7 @@ export async function describeTiles(text: string, ctx: DescribeCtx, geocode?: (q
   for (const part of parts) {
     const days = findDays(part);
     const moment = MOMENTS.find((m) => has(part, m.words));
-    const kind = KINDS.find((k) => has(part, k.words));
+    const kind = KINDS.find((k) => has(part, k.words)) ?? (findLine(part, ctx) ? KINDS.find((k) => k.type === "transit") : undefined);
     if (!kind) {
       const pl = findPlace(part, ctx.places);
       const last = tiles[tiles.length - 1];
@@ -199,8 +202,10 @@ export async function describeTiles(text: string, ctx: DescribeCtx, geocode?: (q
       } else if (geocode) {
         // « la météo à Nice », « météo de Lyon » : la ville, cherchée
         const m = part.match(/(?:meteo|temps|temperature|pluie|weather|tiempo|wetter)\s+(?:a|au|aux|de|du|des|en|sur|pour|in|at|for|en|in)\s+(.+)$/);
-        const q = m?.[1]?.replace(/\b(heure par heure|maintenant|aujourd hui|demain|la journee|du jour)\b/g, "").trim();
-        if (q && q.length >= 3) {
+        let q = m?.[1] ?? "";
+        for (const ws of [...DAY_WORDS, ...MOMENTS.map((x) => x.words), TIME_WORDS]) for (const w of ws) q = q.replace(new RegExp(`(^| )${w}(?= |$)`, "g"), " ");
+        q = q.replace(/\s+/g, " ").trim();
+        if (q.length >= 3 && !/^(la|le|les|l|du|de|des|ce|cette|mon|ma|mes)$/.test(q)) {
           const g = await geocode(q).catch(() => null);
           if (g) {
             Object.assign(settings, { lat: g.lat, lon: g.lon, city: g.name });

@@ -45,7 +45,7 @@ export function LinkHero({ icon, tint, title, text, points, cta, onPress, busy, 
           </View>
         ))}
       </View>
-      <PrimaryButton testID={testID} label={t(cta)} loading={busy} onPress={onPress} />
+      <PrimaryButton testID={testID ?? "link-hero-cta"} label={t(cta)} loading={busy} onPress={onPress} />
       {alt ? (
         <Text onPress={alt.onPress} testID={alt.testID} style={[s.heroAlt, { color: colors.brandPrimary }]} suppressHighlighting>
           {t(alt.label)}

@@ -2789,14 +2789,15 @@ async def geo_search(q: str = Query(min_length=2, max_length=120), lat: Optional
     classé (geo.py). Gardé une heure (même recherche au même endroit)."""
     global _GEO_CLIENT
     near = {"lat": lat, "lon": lon} if lat is not None and lon is not None else None
-    key = f"{geo.norm(q)}|{round(lat or 0, 1)}|{round(lon or 0, 1)}|{lang}|{limit}"
+    key = f"{geo.norm(q)}|{round((lat or 0) * 50) / 50}|{round((lon or 0) * 50) / 50}|{lang}|{limit}"
     hit = _GEO_CACHE.get(key)
     if hit and time.time() - hit[0] < 3600:
         return {"results": hit[1]}
     if _GEO_CLIENT is None:
         _GEO_CLIENT = httpx.AsyncClient(headers={"User-Agent": "QuaiDHeure/9.0 (+https://metro-api-tsrm.onrender.com)"}, follow_redirects=True)
     res = await geo.search(_GEO_CLIENT, q.strip(), near, (lang or "fr")[:2], max(1, min(limit, 12)))
-    _GEO_CACHE[key] = (time.time(), res)
+    if res:  # une réponse vide (sources lentes) n'est pas gardée
+        _GEO_CACHE[key] = (time.time(), res)
     while len(_GEO_CACHE) > 600:
         _GEO_CACHE.popitem(last=False)
     return {"results": res}
@@ -3185,10 +3186,10 @@ PHONE_ALARM_ID = "telephone"
 
 
 class PhoneAlarmIn(BaseModel):
-    at: Optional[int] = None       # prochain réveil de l'appli Horloge (epoch en ms) ; None : aucun
+    at: Optional[int] = Field(default=None, ge=0, le=4_102_444_800_000)  # prochain réveil (epoch en ms) ; None : aucun
     follow: Optional[bool] = None  # suivre (ou ne plus suivre) le réveil du téléphone
     app: Optional[str] = Field(default=None, max_length=120)  # 9.0 : l'appli qui a posé ce réveil (com.android.deskclock…)
-    skipped: Optional[int] = None  # 9.0 : un « réveil » écarté (heure du coucher, hors des heures de réveil), pour l'afficher
+    skipped: Optional[int] = Field(default=None, ge=0, le=4_102_444_800_000)  # 9.0 : un « réveil » écarté (heure du coucher, hors des heures de réveil), pour l'afficher
 
 
 def phone_alarm_list(alarms: List[Alarm], at: Optional[datetime]) -> Optional[List[Alarm]]:
@@ -3242,7 +3243,10 @@ async def phone_alarm(device_id: str, body: PhoneAlarmIn, request: Request = Non
         keep = False
         if at is None and body.skipped and prev:
             try:
-                keep = datetime.fromisoformat(prev) > now
+                p_at = datetime.fromisoformat(prev)
+                # seulement s'il n'a pas sonné et si l'écarté passe avant lui (il le cache) ; un écarté plus tard veut
+                # dire que le réveil d'avant a été éteint dans l'Horloge : on l'éteint aussi
+                keep = p_at > now and body.skipped / 1000 < p_at.timestamp()
             except ValueError:
                 keep = False
         new = None if keep else phone_alarm_list(dev.alarms, at)
@@ -3658,7 +3662,10 @@ def add_rame_hints(legs: List[dict], final_to: str = "") -> None:
         if not arr or l["line"].get("mode") not in ("metro", "rer"):
             continue
         nxt = rides[i + 1] if i + 1 < len(rides) else None
-        h = rame_hint(arr, nxt.get("_from_sp", ""), nxt["from"]) if nxt else rame_hint(arr, exit_to=final_to)
+        if nxt and nxt["line"].get("mode") in ("metro", "rer"):
+            h = rame_hint(arr, nxt.get("_from_sp", ""), nxt["from"])
+        else:  # dernier trajet, ou correspondance avec un bus, un tram, un train : la bonne sortie
+            h = rame_hint(arr, exit_to=nxt["from"] if nxt else final_to)
         if h:
             l["position"] = h
     for l in rides:
