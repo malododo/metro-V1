@@ -239,6 +239,26 @@ def from_photon(f: Dict[str, Any], rank: int = 0, free: bool = False) -> Dict[st
             "w": min(w, 1.0), "rb": rb, "num": p.get("housenumber"), "src": "osm", "id": f"osm:{p.get('osm_type')}{p.get('osm_id')}", "city": city}
 
 
+# Wikipédia (9.0) : les lieux connus du monde entier, avec leurs coordonnées — la Sagrada Família, le Colisée, le Cervin…
+# Une source sûre quand Photon (OpenStreetMap) est lent ou en panne, ce qui arrive. Le type de coordonnées dit ce
+# qu'est le lieu (landmark, city, mountain…).
+WIKI_KIND = {"landmark": ("monument", 0.95), "city": ("city", 0.95), "adm1st": ("city", 0.8), "adm2nd": ("city", 0.85), "adm3rd": ("city", 0.9),
+             "mountain": ("peak", 0.95), "waterbody": ("water", 0.9), "river": ("water", 0.85), "glacier": ("nature", 0.9), "forest": ("nature", 0.85),
+             "isle": ("nature", 0.9), "railwaystation": ("station", 0.9), "airport": ("place", 0.9), "edu": ("school", 0.75), "camera": ("monument", 0.8)}
+
+
+def from_wiki(page: Dict[str, Any], rank: int = 0) -> Optional[Dict[str, Any]]:
+    co = (page.get("coordinates") or [None])[0]
+    if not co or co.get("globe", "earth") != "earth" or "lat" not in co:
+        return None
+    cat, w = WIKI_KIND.get((co.get("type") or "").split("(")[0], ("monument", 0.8))
+    desc = (page.get("description") or "").strip()
+    title = re.sub(r"\s*\([^)]*\)$", "", page.get("title") or "")  # « Mercure (planète) » → le nom seul
+    return {"name": title, "sub": desc[:48], "lat": co["lat"], "lon": co["lon"], "kind": "city" if cat == "city" else "place", "cat": cat,
+            "cc": (co.get("country") or "").upper(), "w": w, "rb": 0.3 * max(0.0, 1 - rank / 4), "num": None, "src": "wiki",
+            "id": f"wiki:{page.get('pageid')}", "city": ""}
+
+
 # ---------------------------------------------------------------- le classement
 def score(c: Dict[str, Any], q: str, near: Optional[Dict[str, float]], generic: bool = False) -> float:
     ts = text_score(q, c["name"], c["sub"])
@@ -292,6 +312,8 @@ def is_generic(q: str, cands: List[Dict[str, Any]]) -> bool:
 
 def rank(q: str, cands: List[Dict[str, Any]], near: Optional[Dict[str, float]], limit: int = 8) -> List[Dict[str, Any]]:
     generic = is_generic(q, cands)
+    if generic:  # une sorte de lieu, pas un lieu célèbre
+        cands = [c for c in cands if c.get("src") != "wiki"]
     for c in cands:
         c["score"] = score(c, q, near, generic)
     best = max((c["ts"] for c in cands if c["name"]), default=0.0)
@@ -316,6 +338,7 @@ def public(c: Dict[str, Any]) -> Dict[str, Any]:
 
 # ---------------------------------------------------------------- les requêtes (serveur)
 PHOTON_LANGS = {"fr", "en", "de", "it"}
+WIKI_LANGS = {"fr", "en", "it", "de", "zh", "es", "pt", "hi", "ru", "nl", "tr", "ja", "ko"}
 
 
 async def search(client, q: str, near: Optional[Dict[str, float]], lang: str = "fr", limit: int = 8) -> List[Dict[str, Any]]:
@@ -335,7 +358,7 @@ async def search_full(client, q: str, near: Optional[Dict[str, float]], lang: st
     why: Dict[str, str] = {}
 
     async def get(url: str):
-        tag = "osm" if "photon" in url else "ign"
+        tag = "osm" if "photon" in url else "wiki" if "wikipedia" in url else "ign"
         try:
             # Photon répond parfois lentement au serveur : on n'attend pas, le téléphone prend le relais (voir api.ts)
             r = await client.get(url, timeout=3.5 if tag == "osm" else 6.0)
@@ -357,7 +380,10 @@ async def search_full(client, q: str, near: Optional[Dict[str, float]], lang: st
         given({"features": photon.get("near") or []}) if photon else get(f"https://photon.komoot.io/api/?q={e}&limit=10{lg}{b}&location_bias_scale=0.3"),
         given({"features": photon.get("known") or []}) if photon else get(f"https://photon.komoot.io/api/?q={e}&limit=10{lg}{b}&location_bias_scale=0.6&zoom=9"),
     ]
-    ign_a, ign_p, ph_near, ph_known = await asyncio.gather(*reqs)
+    wl = lang if lang in WIKI_LANGS else "fr"
+    reqs.append(get(f"https://{wl}.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&redirects=1&generator=search"
+                    f"&gsrsearch={e}&gsrlimit=6&gsrnamespace=0&prop=coordinates|description&coprop=type|country&colimit=max"))
+    ign_a, ign_p, ph_near, ph_known, wiki = await asyncio.gather(*reqs)
     cands: List[Dict[str, Any]] = []
     for f in (ign_a or {}).get("features", []) or []:
         if (f.get("properties", {}).get("score") or 0) > 0.3:
@@ -368,7 +394,12 @@ async def search_full(client, q: str, near: Optional[Dict[str, float]], lang: st
         cands.append(from_photon(f, i, False))
     for i, f in enumerate((ph_known or {}).get("features", []) or []):
         cands.append(from_photon(f, i, True))
-    sources: Dict[str, Any] = {"ign": bool(ign_a), "poi": bool(ign_p), "osm": bool(ph_near or ph_known)}
+    pages = sorted(((wiki or {}).get("query") or {}).get("pages") or [], key=lambda p: p.get("index", 99))
+    for i, pg in enumerate(pages):
+        w = from_wiki(pg, i)
+        if w:
+            cands.append(w)
+    sources: Dict[str, Any] = {"ign": bool(ign_a), "poi": bool(ign_p), "osm": bool(ph_near or ph_known), "wiki": bool(wiki)}
     if why:
         sources["why"] = why  # pourquoi une source a manqué (code HTTP, délai dépassé…)
     if not cands:
