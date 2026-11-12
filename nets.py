@@ -79,7 +79,7 @@ for key, city, brand, lat, lon, rad in T:
     for d in ds:
         if d.get("type") != "public-transit": continue
         title = d.get("title") or ""
-        aoms = " ".join(n(a.get("name","")) for a in (d.get("covered_area") or {}).get("aom", []) if isinstance(a, dict)) if isinstance((d.get("covered_area") or {}).get("aom"), list) else n(json.dumps(d.get("covered_area") or {}, ensure_ascii=False))
+        aoms = n(json.dumps([d.get("covered_area"), d.get("aom"), d.get("legal_owners")], ensure_ascii=False))
         hay = n(title) + " " + aoms + " " + n(d.get("slug") or "")
         score = (3 if nb and nb in hay else 0) + (2 if nc in hay else 0)
         if not score: continue
