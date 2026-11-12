@@ -319,26 +319,42 @@ PHOTON_LANGS = {"fr", "en", "de", "it"}
 
 
 async def search(client, q: str, near: Optional[Dict[str, float]], lang: str = "fr", limit: int = 8) -> List[Dict[str, Any]]:
-    """Les trois sources en même temps (chacune peut manquer : on fait avec les autres), puis le classement."""
+    return (await search_full(client, q, near, lang, limit))["results"]
+
+
+async def search_full(client, q: str, near: Optional[Dict[str, float]], lang: str = "fr", limit: int = 8,
+                      photon: Optional[Dict[str, list]] = None) -> Dict[str, Any]:
+    """Les trois sources en même temps (chacune peut manquer : on fait avec les autres), puis le classement.
+    `photon` : les réponses d'OpenStreetMap (Photon) déjà faites par le téléphone — Photon refuse parfois les serveurs
+    partagés comme celui de Render ; le téléphone, lui, passe. Rend {"results", "sources": {"ign", "poi", "osm"}}."""
     import asyncio
 
     b = f"&lat={near['lat']:.4f}&lon={near['lon']:.4f}" if near else ""
     lg = f"&lang={lang}" if lang in PHOTON_LANGS else ""
 
+    why: Dict[str, str] = {}
+
     async def get(url: str):
+        tag = "osm" if "photon" in url else "ign"
         try:
-            r = await client.get(url, timeout=4.5)
+            r = await client.get(url, timeout=6.0)
+            if r.status_code != 200:
+                why[tag] = str(r.status_code)
             return r.json() if r.status_code == 200 else {}
-        except Exception:
+        except Exception as ex:  # noqa: BLE001
+            why[tag] = type(ex).__name__
             return {}
+
+    async def given(v):
+        return v
 
     from urllib.parse import quote
     e = quote(q)
     reqs = [
         get(f"https://data.geopf.fr/geocodage/search?q={e}&limit=7&autocomplete=1{b}"),
         get(f"https://data.geopf.fr/geocodage/search?q={e}&limit=7&index=poi{b}"),
-        get(f"https://photon.komoot.io/api/?q={e}&limit=10{lg}{b}&location_bias_scale=0.3"),
-        get(f"https://photon.komoot.io/api/?q={e}&limit=10{lg}{b}&location_bias_scale=0.6&zoom=9"),
+        given({"features": photon.get("near") or []}) if photon else get(f"https://photon.komoot.io/api/?q={e}&limit=10{lg}{b}&location_bias_scale=0.3"),
+        given({"features": photon.get("known") or []}) if photon else get(f"https://photon.komoot.io/api/?q={e}&limit=10{lg}{b}&location_bias_scale=0.6&zoom=9"),
     ]
     ign_a, ign_p, ph_near, ph_known = await asyncio.gather(*reqs)
     cands: List[Dict[str, Any]] = []
@@ -351,10 +367,13 @@ async def search(client, q: str, near: Optional[Dict[str, float]], lang: str = "
         cands.append(from_photon(f, i, False))
     for i, f in enumerate((ph_known or {}).get("features", []) or []):
         cands.append(from_photon(f, i, True))
+    sources: Dict[str, Any] = {"ign": bool(ign_a), "poi": bool(ign_p), "osm": bool(ph_near or ph_known)}
+    if why:
+        sources["why"] = why  # pourquoi une source a manqué (code HTTP, délai dépassé…)
     if not cands:
         # « 8 rue charles banaudi » sans réponse : un dernier essai sans le numéro
         bare = re.sub(r"^\s*\d+\s*(bis|ter)?\s*,?\s*", "", q, flags=re.I)
         if bare != q and len(bare) >= 3:
-            return await search(client, bare, near, lang, limit)
-        return []
-    return [public(c) for c in rank(q, cands, near, limit)]
+            return await search_full(client, bare, near, lang, limit, photon)
+        return {"results": [], "sources": sources}
+    return {"results": [public(c) for c in rank(q, cands, near, limit)], "sources": sources}

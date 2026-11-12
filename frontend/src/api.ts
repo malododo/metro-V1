@@ -986,12 +986,35 @@ export const placeIcon = (a: { cat?: string; kind?: string }) => FOUND_ICONS[a.c
 // serveur ne répond pas, l'ancienne recherche directe prend le relais
 export async function searchAddress(q: string, near?: { lat: number; lon: number } | null): Promise<AddressResult[]> {
   const at = near ?? biasPoint;
+  // Photon (OpenStreetMap) refuse parfois le serveur, hébergé chez Render avec beaucoup d'autres : le téléphone lui
+  // demande donc aussi, en même temps, et passe ses réponses au serveur s'il le faut pour tout classer ensemble
+  const mine = Promise.all([photonRaw(q, at, 0.3), photonRaw(q, at, 0.6, 9)]).catch(() => [[], []] as unknown[][]);
   try {
     const where = at ? `&lat=${at.lat.toFixed(4)}&lon=${at.lon.toFixed(4)}` : "";
-    const r = await api<{ results: AddressResult[] }>(`/geo/search?q=${encodeURIComponent(q.trim())}${where}&lang=${getLang()}`, { timeout: 8000 });
+    const r = await api<{ results: AddressResult[]; sources?: { osm: boolean } }>(`/geo/search?q=${encodeURIComponent(q.trim())}${where}&lang=${getLang()}`, { timeout: 8000 });
+    if (r?.sources && !r.sources.osm) {
+      const [nearF, knownF] = await mine;
+      if (nearF.length || knownF.length) {
+        const r2 = await api<{ results: AddressResult[] }>("/geo/search", {
+          method: "POST",
+          timeout: 8000,
+          body: JSON.stringify({ q: q.trim(), lat: at?.lat ?? null, lon: at?.lon ?? null, lang: getLang(), near: nearF, known: knownF }),
+        }).catch(() => null);
+        if (r2?.results?.length) return r2.results;
+      }
+    }
     if (r?.results?.length) return r.results;
   } catch {}
   return searchAddressDirect(q, at);
+}
+// Les réponses brutes de Photon (pour le classement du serveur)
+async function photonRaw(q: string, near: { lat: number; lon: number } | null, scale: number, zoom?: number): Promise<unknown[]> {
+  const lg = ["fr", "en", "de", "it"].includes(getLang()) ? `&lang=${getLang()}` : "";
+  const b = near ? `&lat=${near.lat.toFixed(4)}&lon=${near.lon.toFixed(4)}&location_bias_scale=${scale}` : "";
+  const res = await timeoutFetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(q.trim())}&limit=10${lg}${b}${zoom ? `&zoom=${zoom}` : ""}`, 5000);
+  if (!res.ok) return [];
+  const j = await res.json();
+  return Array.isArray(j?.features) ? j.features.slice(0, 12) : [];
 }
 async function searchAddressDirect(q: string, near?: { lat: number; lon: number } | null): Promise<AddressResult[]> {
   const at = near ?? biasPoint;

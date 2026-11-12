@@ -70,3 +70,29 @@ def test_normalization():
     assert geo.norm("Sacré-Cœur") == "sacre coeur"
     assert geo.norm("St-Michel") == "saint michel"
     assert geo.text_score("chamoni", "Chamonix-Mont-Blanc", "") > 0.5
+
+
+def test_search_full_with_phone_photon():
+    """Photon refuse le serveur : le téléphone donne ses réponses, IGN est demandé ici, tout est classé ensemble."""
+    import asyncio
+    r = DATA["paris|mont blanc"]
+
+    class Resp:
+        def __init__(self, data, code=200):
+            self.status_code, self._d = code, data
+
+        def json(self):
+            return self._d
+
+    class Client:
+        async def get(self, url, timeout=None):
+            if "photon" in url:
+                return Resp({}, 403)  # refusé
+            return Resp(r["ign_poi"] if "index=poi" in url else r["ign_addr"])
+
+    out = asyncio.run(geo.search_full(Client(), "mont blanc", NEAR["paris"]))
+    assert {k: out["sources"][k] for k in ("ign", "poi", "osm")} == {"ign": True, "poi": True, "osm": False} and out["sources"]["why"]["osm"] == "403"
+    with_phone = asyncio.run(geo.search_full(Client(), "mont blanc", NEAR["paris"], photon={"near": r["photon"]["features"], "known": r["photon_b6"]["features"]}))
+    assert with_phone["sources"]["osm"] is True
+    assert with_phone["results"][0]["kind"] in ("peak", "nature", "place") or "Mont Blanc" in with_phone["results"][0]["label"]
+    assert with_phone["results"][0]["label"] == first("paris|mont blanc")["label"]
