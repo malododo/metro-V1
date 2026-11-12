@@ -23,7 +23,6 @@ window.qh=function(m){if(!ready){queue.push(m);return}try{handle(m)}catch(e){}};
 window.addEventListener("message",function(e){var d=e.data;if(d&&d.__qhIn)window.qh(JSON.parse(d.__qhIn))});
 document.addEventListener("message",function(e){try{window.qh(JSON.parse(e.data))}catch(x){}});
 window.onerror=function(msg){post({type:"log",msg:String(msg)})};
-function loadCss(urls){var l=document.createElement("link");l.rel="stylesheet";l.href=urls[0];document.head.appendChild(l)}
 function loadLib(urls,i){var s=document.createElement("script");s.src=urls[i];s.onload=start;s.onerror=function(){if(i+1<urls.length)loadLib(urls,i+1);else post({type:"error",why:"lib"})};document.head.appendChild(s)}
 loadLib(["https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js","https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js","https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/4.7.1/maplibre-gl.min.js"],0);
 
@@ -33,7 +32,9 @@ return {version:8,sources:{base:{type:"raster",tiles:[b+"Base/MapServer/tile/{z}
 layers:[{id:"bg",type:"background",paint:{"background-color":"#eeeeec"}},{id:"base",type:"raster",source:"base"},{id:"ref",type:"raster",source:"ref"}]}}
 
 function start(){
-  if(!window.maplibregl||!maplibregl.supported||(maplibregl.supported&&!maplibregl.supported({failIfMajorPerformanceCaveat:false}))){post({type:"error",why:"webgl"});return}
+  if(!window.maplibregl){post({type:"error",why:"lib"});return}
+  var gl=null;try{var cv=document.createElement("canvas");gl=cv.getContext("webgl2")||cv.getContext("webgl")||cv.getContext("experimental-webgl")}catch(e){}
+  if(!gl){post({type:"error",why:"webgl"});return}
   var style="https://tiles.openfreemap.org/styles/"+(O.dark?"dark":"positron");
   try{
     map=new maplibregl.Map({container:"map",style:style,center:[O.lon,O.lat],zoom:O.zoom-1,minZoom:2,maxZoom:19,attributionControl:false,
