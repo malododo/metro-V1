@@ -1,0 +1,30 @@
+name: probe9
+on: push
+permissions:
+  contents: write
+jobs:
+  map:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm i playwright@1.49.1 && npx playwright install --with-deps chromium
+      - run: |
+          curl -s -o /dev/null -w "openfreemap positron %{http_code}\n" https://tiles.openfreemap.org/styles/positron
+          curl -s -o /dev/null -w "openfreemap dark %{http_code}\n" https://tiles.openfreemap.org/styles/dark
+          curl -s -o /dev/null -w "unpkg maplibre %{http_code}\n" https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js
+          curl -s https://tiles.openfreemap.org/styles/positron | head -c 1500; echo
+      - run: |
+          (python3 -m http.server 8000 >/dev/null 2>&1 &) ; sleep 1
+          node shoot.js
+      - name: Publier les photos
+        run: |
+          git config user.name probe; git config user.email probe@users.noreply.github.com
+          git checkout --orphan probe9-shots
+          git rm -rq --cached . || true
+          git add shots
+          git commit -qm "photos de la carte"
+          git push -f origin probe9-shots
