@@ -64,3 +64,48 @@ export function relaxed(js: Journey[]): { i: number; gain: number } | null {
   const gain = Math.round((js[pick].dep_ts - first.dep_ts) / 60);
   return gain >= 3 ? { i: pick, gain } : null;
 }
+
+// Le trajet en une phrase (9.0), comme Citymapper : ce qu'il a de mieux que les autres, puis ce qu'il coûte.
+//   « Le plus rapide, mais 2 correspondances serrées » · « Direct, 4 min de plus » · « Le moins de marche »
+// Rien n'est inventé : tout vient de la comparaison avec les autres trajets proposés.
+function tightCount(j: Journey) {
+  let n = 0;
+  let prev: Ride | null = null;
+  let walk = 0;
+  for (const l of j.legs) {
+    if (l.kind === "walk") walk += l.minutes;
+    if (l.kind !== "ride") continue;
+    if (prev && prev.arr_ts && l.dep_ts && (l.dep_ts - prev.arr_ts) / 60 - walk < 3) n++;
+    prev = l;
+    walk = 0;
+  }
+  return n;
+}
+export function verdict(js: Journey[], i: number): string | null {
+  if (js.length < 2) return null;
+  const j = js[i];
+  const arr = arrOf(j);
+  const bestArr = Math.min(...js.map(arrOf));
+  const minTr = Math.min(...js.map((x) => x.transfers));
+  const walkOf = (x: Journey) => x.walk_minutes ?? x.legs.reduce((a, l) => a + (l.kind === "walk" ? l.minutes : 0), 0);
+  const minWalk = Math.min(...js.map(walkOf));
+  const late = Math.round((arr - bestArr) / 60);
+  const good: string[] = [];
+  const bad: string[] = [];
+  if (late <= 0) good.push(t("Le plus rapide"));
+  if (j.transfers === 0) good.push(t("Direct"));
+  else if (j.transfers === minTr && js.some((x) => x.transfers > minTr)) good.push(t("Le moins de changements"));
+  if (walkOf(j) === minWalk && js.some((x) => walkOf(x) >= minWalk + 3)) good.push(t("Le moins de marche"));
+  const tight = tightCount(j);
+  if (j.disrupted) bad.push(t("une ligne perturbée"));
+  if (tight === 1) bad.push(t("une correspondance serrée"));
+  else if (tight > 1) bad.push(t(`${tight} correspondances serrées`));
+  if (late >= 2) bad.push(t(`${late} min de plus`));
+  if (!good.length && j.transfers > minTr) bad.push(t(`${j.transfers - minTr} changement${j.transfers - minTr > 1 ? "s" : ""} de plus`));
+  if (!good.length && !bad.length) return null;
+  const and = ` ${t("et")} `;
+  const pos = good.slice(0, 2).map((x, k) => (k ? x[0].toLowerCase() + x.slice(1) : x)).join(and);
+  if (!pos) return cap(bad.slice(0, 2).join(", "));
+  return bad.length ? `${pos}, ${t("mais")} ${bad.slice(0, 2).join(and)}` : pos;
+}
+const cap = (s: string) => (s ? s[0].toUpperCase() + s.slice(1) : s);

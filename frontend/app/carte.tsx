@@ -238,7 +238,7 @@ export default function MapPage() {
           initialZoom={params.lat ? 16 : 15}
           dark={scheme === "dark"}
           lang={getLang()}
-          bg={scheme === "dark" ? "#1b1c1e" : "#eeeeec"}
+          bg={scheme === "dark" ? "#1b1c1e" : "#f2f1ed"}
           stops={vstops}
           mode={mode}
           selected={selStop?.id ?? null}

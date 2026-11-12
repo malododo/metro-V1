@@ -3547,6 +3547,106 @@ def navitia_disruptions(data: dict) -> dict:
     return out
 
 
+# ---------------------------------------------------------------- où se placer dans la rame (9.0)
+# Données ouvertes d'Île-de-France Mobilités et de la RATP « Positionnement dans la rame » (Licence Ouverte 2.0), métro
+# et RER A/B : pour le quai où l'on descend, la voiture la plus proche de la correspondance ou de la sortie.
+# data/rame.json.gz est fait par tools/build_rame.py : { quai : [[quai ou accès, "s"|"a", nom, ligne, voiture, voitures, f|m|b, équipement]] }.
+_RAME: Optional[dict] = None
+
+
+def rame_index() -> dict:
+    global _RAME
+    if _RAME is None:
+        try:
+            import gzip
+            with gzip.open(ROOT_DIR / "data" / "rame.json.gz", "rt", encoding="utf-8") as f:
+                _RAME = json.load(f)
+        except Exception:  # noqa: BLE001 — sans le fichier, simplement pas de conseil
+            _RAME = {}
+    return _RAME
+
+
+def _sp_num(sp_id: str) -> str:
+    m = re.search(r"(\d+)$", sp_id or "")
+    return m.group(1) if m else ""
+
+
+_RAME_STOP = {"rue", "avenue", "boulevard", "place", "quai", "de", "du", "des", "la", "le", "les", "l", "d", "et", "a", "au", "aux", "bd", "av", "pl", "cours", "allee", "passage", "square", "impasse"}
+
+
+def _rame_words(s: str) -> set:
+    w = re.findall(r"[a-z0-9]+", geo.norm(s or ""))
+    return {x for x in w if x not in _RAME_STOP and len(x) > 1}
+
+
+def _rame_pick(rows: list) -> Optional[list]:
+    """Plusieurs quais ou sorties possibles : un conseil seulement s'ils disent à peu près la même chose."""
+    if not rows:
+        return None
+    if len(rows) == 1:
+        return rows[0]
+    cars = sorted(r[4] for r in rows)
+    mid = cars[len(cars) // 2]
+    near = [r for r in rows if abs(r[4] - mid) <= 1]
+    if len(near) / len(rows) < 0.7:
+        return None
+    return min(near, key=lambda r: abs(r[4] - mid))
+
+
+def rame_hint(arr_sp: str, next_sp: str = "", next_name: str = "", exit_to: str = "") -> Optional[dict]:
+    """Le conseil pour le quai d'arrivée `arr_sp` : vers le quai `next_sp` (correspondance), ou vers la sortie la plus
+    proche de `exit_to` (sinon la place que conseillent la plupart des sorties)."""
+    rows = rame_index().get(_sp_num(arr_sp))
+    if not rows:
+        return None
+    pick, kind, name = None, "", ""
+    if next_sp or next_name:
+        kind = "transfer"
+        n = _sp_num(next_sp)
+        pick = next((r for r in rows if r[1] == "s" and r[0] == n), None)
+        if pick is None and next_name:
+            key = geo.norm(next_name)
+            pick = _rame_pick([r for r in rows if r[1] == "s" and geo.norm(r[2]) == key])
+        name = clean_place(next_name) or (pick[2] if pick else "")
+    else:
+        kind = "exit"
+        exits = [r for r in rows if r[1] == "a"]
+        want = _rame_words(exit_to)
+        if want:
+            scored = sorted(((len(want & _rame_words(r[2])), r) for r in exits), key=lambda x: -x[0])
+            if scored and scored[0][0] >= 2 or (scored and scored[0][0] == 1 and len(want) == 1):
+                pick, name = scored[0][1], scored[0][1][2]
+        if pick is None:
+            pick = _rame_pick(exits)
+            name = ""
+    if pick is None:
+        return None
+    car, of, where = int(pick[4]), int(pick[5]), pick[6] or ("f" if pick[4] * 3 <= pick[5] else "b" if pick[4] * 3 > pick[5] * 2 else "m")
+    out = {"kind": kind, "car": car, "of": of, "where": where}
+    if name:
+        out["to"] = name[:60]
+    if pick[7]:
+        out["via"] = {"Escalator": "escalator", "Ascenseur": "lift", "Escalier": "stairs"}.get(pick[7], "")
+    return out
+
+
+def add_rame_hints(legs: List[dict], final_to: str = "") -> None:
+    """Pose `position` sur chaque trajet en métro/RER dont le quai d'arrivée est connu : vers le quai du trajet suivant,
+    ou vers la sortie pour le dernier. Retire ensuite les identifiants de quais, inutiles à l'appli."""
+    rides = [l for l in legs if l["kind"] == "ride"]
+    for i, l in enumerate(rides):
+        arr = l.get("_to_sp", "")
+        if not arr or l["line"].get("mode") not in ("metro", "rer"):
+            continue
+        nxt = rides[i + 1] if i + 1 < len(rides) else None
+        h = rame_hint(arr, nxt.get("_from_sp", ""), nxt["from"]) if nxt else rame_hint(arr, exit_to=final_to)
+        if h:
+            l["position"] = h
+    for l in rides:
+        l.pop("_from_sp", None)
+        l.pop("_to_sp", None)
+
+
 def parse_navitia_journeys(data: dict) -> List[dict]:
     dis = navitia_disruptions(data)
     out = []
@@ -3573,13 +3673,17 @@ def parse_navitia_journeys(data: dict) -> List[dict]:
                              "from": clean_place((sec.get("from") or {}).get("name", "")), "to": clean_place((sec.get("to") or {}).get("name", "")),
                              "dep": _hm(d0), "arr": _hm(d1), "dep_ts": int(d0.timestamp()), "arr_ts": int(d1.timestamp()),
                              "direction": clean_place(di.get("direction", "")), "stops": max(0, len(sdt) - 1), "stop_list": stops,
-                             "disruption": note})
+                             "disruption": note,
+                             "_from_sp": ((sec.get("from") or {}).get("stop_point") or {}).get("id", ""),
+                             "_to_sp": ((sec.get("to") or {}).get("stop_point") or {}).get("id", "")})
             elif t in ("street_network", "transfer", "crow_fly") and dur >= 60:
                 legs.append({"kind": "walk", "minutes": round(dur / 60), "to": clean_place((sec.get("to") or {}).get("name", ""))})
             elif t == "waiting" and dur >= 60:
                 legs.append({"kind": "wait", "minutes": round(dur / 60)})
         if not any(l["kind"] == "ride" for l in legs):
             continue
+        last_to = next((clean_place((sec.get("to") or {}).get("name", "")) for sec in reversed(j.get("sections") or []) if sec.get("type") != "waiting"), "")
+        add_rame_hints(legs, last_to)
         dep, arr = _nav_dt(j["departure_date_time"]), _nav_dt(j["arrival_date_time"])
         co2 = (j.get("co2_emission") or {}).get("value")
         out.append({"dep": _hm(dep), "arr": _hm(arr), "dep_ts": int(dep.timestamp()), "arr_ts": int(arr.timestamp()),

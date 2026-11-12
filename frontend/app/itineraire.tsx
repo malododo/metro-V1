@@ -21,9 +21,10 @@ import { LineBadge, PressableScale, Segmented } from "@/src/components/ui";
 import { Wheel, WheelGroup } from "@/src/components/Wheel";
 import { locale, t } from "@/src/i18n";
 import { askNotifications, replaceScheduled } from "@/src/notify";
-import { Calm, CALM_LABEL, calmLine, calmOf, relaxed, wakeFor } from "@/src/calm";
+import { Calm, CALM_LABEL, calmLine, calmOf, relaxed, verdict, wakeFor } from "@/src/calm";
 import { haversine } from "@/src/geo";
 import { PLACE_TINT } from "@/src/places";
+import { RamePos, rameShort } from "@/src/components/RamePos";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
 import { useMetro } from "@/src/useMetro";
 import { useAgenda } from "@/src/usePhone";
@@ -301,15 +302,20 @@ export default function JourneyPage() {
           key={`${j.dep_ts}-${i}`}
           j={j}
           calm={calmOf(js, i)}
+          verdict={verdict(js, i)}
           onPlan={() => setPlan(j)}
           open={openJ === i}
           onPress={() => setOpenJ(openJ === i ? -1 : i)}
           first={i === 0}
           arrive={when.mode === "arrive" && !later}
           onScreen={() => {
-            const lines = j.legs.filter((l): l is Extract<JourneyLeg, { kind: "ride" }> => l.kind === "ride").map((l) => l.line.code).join(" > ");
+            const rides = j.legs.filter((l): l is Extract<JourneyLeg, { kind: "ride" }> => l.kind === "ride");
+            const lines = rides.map((l) => l.line.code).join(" > ");
             const mins = Math.max(10, Math.round((j.dep_ts * 1000 - Date.now()) / 60000) + 5);
-            m.sendMessage(`Départ ${j.dep} · ${lines} · arrivée ${j.arr}`, Math.min(mins, 600));
+            // Où se placer, sur l'objet aussi : la voiture du premier métro qui en a une (9.0)
+            const pos = rides.find((l) => l.position);
+            const where = pos?.position ? ` · ${pos.line.code} : ${rameShort(pos.position).replace(/^./, (c) => c.toLowerCase())}` : "";
+            m.sendMessage(`${t("Départ")} ${j.dep} · ${lines} · ${t("arrivée")} ${j.arr}${where}`, Math.min(mins, 600));
             flash("Trajet affiché sur l’écran jusqu’au départ");
           }}
           onRemind={async () => {
@@ -462,8 +468,8 @@ function HeroHead({ j, arrive }: { j: Journey; arrive: boolean }) {
   );
 }
 
-function JourneyCard({ j, calm, onPlan, open, onPress, first, arrive, onScreen, onRemind, onWake, onShare }: {
-  j: Journey; calm: Calm; onPlan: () => void; open: boolean; onPress: () => void; first: boolean; arrive: boolean; onScreen: () => void; onRemind: () => void; onWake: () => void; onShare: () => void;
+function JourneyCard({ j, calm, verdict: say, onPlan, open, onPress, first, arrive, onScreen, onRemind, onWake, onShare }: {
+  j: Journey; calm: Calm; verdict?: string | null; onPlan: () => void; open: boolean; onPress: () => void; first: boolean; arrive: boolean; onScreen: () => void; onRemind: () => void; onWake: () => void; onShare: () => void;
 }) {
   const s = useStyles();
   const g = useGrouped();
@@ -480,6 +486,13 @@ function JourneyCard({ j, calm, onPlan, open, onPress, first, arrive, onScreen, 
           <Text style={s.jdur}>{j.minutes} min</Text>
         </View>
       )}
+      {/* 9.0 : le trajet en une phrase, comparé aux autres */}
+      {say ? (
+        <View style={s.verdict} testID="journey-verdict">
+          <Lucide name="sparkle" size={13} color={colors.brandPrimary} />
+          <Text style={[s.verdictText, { color: colors.brandPrimary }]} numberOfLines={2}>{say}</Text>
+        </View>
+      ) : null}
       <View style={s.jlegs}>
         {j.legs.map((l, k) => (
           <React.Fragment key={k}>
@@ -536,6 +549,7 @@ function JourneyCard({ j, calm, onPlan, open, onPress, first, arrive, onScreen, 
                       {l.stops ? ` · ${l.stops} ${t(l.stops > 1 ? "arrêts" : "arrêt")}${l.stop_list?.length ? (stopsOpen === k ? " ▴" : " ▾") : ""}` : ""}
                     </Text>
                   </Pressable>
+                  {l.position ? <RamePos p={l.position} color={l.line.color} testID={`journey-rame-${k}`} /> : null}
                   {stopsOpen === k
                     ? (l.stop_list ?? []).slice(1, -1).map((st) => (
                         <Text key={`${st.ts}-${st.name}`} style={s.stopItem}>{`${st.time}  ${st.name}`}</Text>
@@ -945,6 +959,8 @@ function PickRow({ icon, tint, title, sub, onPress }: { icon: string; tint: stri
 }
 
 const useStyles = makeStyles((c) => ({
+  verdict: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: 2 },
+  verdictText: { flex: 1, fontFamily: fonts.semibold, fontSize: 13.5 },
   calmRow: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 8 },
   calmPill: { flexDirection: "row", alignItems: "center", gap: 5, height: 22, paddingHorizontal: 8, borderRadius: 11 },
   calmDot: { width: 6, height: 6, borderRadius: 3 },

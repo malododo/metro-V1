@@ -968,12 +968,12 @@ async function searchPhoton(q: string, near: { lat: number; lon: number } | null
 
 const normA = (s: string) => s.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 // L'icône d'un lieu trouvé (9.0) : un sommet, un lac, un monument, une gare…
-const PLACE_ICONS: Record<string, string> = {
+const FOUND_ICONS: Record<string, string> = {
   peak: "mountain", water: "waves", nature: "trees", monument: "landmark", station: "train-front", airport: "plane",
   school: "graduation-cap", health: "hospital", sport: "dumbbell", shop: "shopping-bag", food: "utensils",
   city: "building-2", street: "signpost", address: "house", place: "map-pin",
 };
-export const placeIcon = (a: { cat?: string; kind?: string }) => PLACE_ICONS[a.cat ?? ""] ?? (a.kind === "city" ? "building-2" : a.kind === "street" ? "signpost" : a.kind === "address" ? "house" : "map-pin");
+export const placeIcon = (a: { cat?: string; kind?: string }) => FOUND_ICONS[a.cat ?? ""] ?? (a.kind === "city" ? "building-2" : a.kind === "street" ? "signpost" : a.kind === "address" ? "house" : "map-pin");
 
 // 9.0 : la recherche passe par le serveur (IGN adresses + IGN lieux + OpenStreetMap, classés ensemble : geo.py) ; si le
 // serveur ne répond pas, l'ancienne recherche directe prend le relais
@@ -1351,6 +1351,9 @@ export type AroundStation = { id: string; name: string; distance_m: number; walk
 export const fetchAround = (lat: number, lon: number) => api<{ demo: boolean; stations: AroundStation[] }>(`/around?lat=${lat.toFixed(4)}&lon=${lon.toFixed(4)}`, { timeout: 30000 });
 export const lineStations = (lineId: string) => api<{ stations: { id: string; name: string; lat: number; lon: number }[] }>(`/lines/stations?line_id=${encodeURIComponent(lineId)}`, { timeout: 30000 });
 export type JourneyStop = { name: string; time: string; ts: number };
+/** Où se placer dans la rame (9.0, métro et RER A/B d'Île-de-France) : la voiture (1 = en tête) la plus proche de la
+ * correspondance ou de la sortie. */
+export type RamePosition = { kind: "transfer" | "exit"; car: number; of: number; where: "f" | "m" | "b"; to?: string; via?: "escalator" | "lift" | "stairs" | "" };
 export type JourneyLeg =
   | {
       kind: "ride";
@@ -1366,6 +1369,7 @@ export type JourneyLeg =
       stops: number;
       stop_list?: JourneyStop[];
       disruption?: string | null;
+      position?: RamePosition;
     }
   | { kind: "walk"; minutes: number; to?: string }
   | { kind: "wait"; minutes: number };
