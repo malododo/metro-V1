@@ -8,7 +8,7 @@ import { ActivityIndicator, Pressable, ScrollView, View } from "react-native";
 import { Text, TextInput } from "@/src/components/TText";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { AddressResult, Line, lineStations, MODE_LABEL, searchAddress, searchStations, SearchLine, SearchStation, stationLines, TransitMode, useDevice } from "@/src/api";
+import { AddressResult, Line, lineStations, MODE_LABEL, placeIcon, searchAddress, searchStations, SearchLine, SearchStation, stationLines, TransitMode, useDevice } from "@/src/api";
 import { useGrouped } from "@/src/components/IosList";
 import { Sheet } from "@/src/components/Sheet";
 import { StationSheet } from "@/src/components/StationSheet";
@@ -200,7 +200,7 @@ export default function Search() {
               <React.Fragment key={a.id}>
                 <Pressable testID={`search-address-${i}`} onPress={() => pickAddress(a)} style={({ pressed }) => [s.row, pressed && { backgroundColor: colors.surfaceTertiary }]}>
                   <View style={[s.pin, { backgroundColor: colors.surfaceTertiary }]}>
-                    <Lucide name="map-pin" size={18} color={colors.muted} />
+                    <Lucide name={placeIcon(a) as any} size={18} color={colors.muted} />
                   </View>
                   <View style={{ flex: 1 }}>
                     <Text style={s.rowTitle} numberOfLines={1}>{a.street || a.label}</Text>

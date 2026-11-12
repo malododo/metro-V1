@@ -172,8 +172,23 @@ class AppIconModule : Module() {
     // Prochain réveil réglé dans l'appli Horloge du téléphone (ms depuis 1970), -1 s'il n'y en a pas
     Function("nextPhoneAlarm") {
       val ctx = appContext.reactContext ?: return@Function -1.0
-      val am = ctx.getSystemService(android.content.Context.ALARM_SERVICE) as android.app.AlarmManager
-      am.nextAlarmClock?.triggerTime?.toDouble() ?: -1.0
+      val n = PhoneAlarmReceiver.read(ctx)
+      if (n.kept) n.at.toDouble() else -1.0
+    }
+
+    // 9.0 : le prochain réveil tel qu'Android le donne, l'appli qui l'a posé, et s'il est suivi (sinon pourquoi :
+    // « hours » hors des heures de réveil, « ignored » appli écartée, « self » Quai d'heure, « none » aucun)
+    Function("phoneAlarmInfo") {
+      val ctx = appContext.reactContext ?: return@Function mapOf("at" to -1.0, "pkg" to "", "app" to "", "kept" to false, "reason" to "none")
+      val n = PhoneAlarmReceiver.read(ctx)
+      mapOf("at" to n.at.toDouble(), "pkg" to (n.pkg ?: ""), "app" to PhoneAlarmReceiver.appLabel(ctx, n.pkg), "kept" to n.kept, "reason" to n.reason)
+    }
+
+    // Les heures où un réveil du téléphone compte (de, à ; égales : toute la journée), et les applis écartées
+    AsyncFunction("setAlarmRules") { from: Int, to: Int, ignore: List<String> ->
+      val ctx = appContext.reactContext ?: return@AsyncFunction false
+      PhoneAlarmReceiver.prefs(ctx).edit().putInt("alarm_from", from).putInt("alarm_to", to).putStringSet("alarm_ignore", ignore.toSet()).apply()
+      PhoneAlarmReceiver.send(ctx.applicationContext, true)
     }
 
     // Suivre le réveil du téléphone : le récepteur envoie chaque changement au serveur, même appli fermée.

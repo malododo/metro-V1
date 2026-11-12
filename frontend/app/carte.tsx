@@ -1,5 +1,7 @@
-// La carte (8.0) : chercher une station ou un lieu en le voyant, comme sur un plan. On glisse, on pince ; les stations
-// apparaissent avec la couleur de leurs lignes ; on en touche une. Un appui long pose une épingle n'importe où.
+// La carte (8.0, refaite en 9.0) : chercher une station ou un lieu en le voyant, comme sur un plan. On glisse, on pince ;
+// les stations apparaissent avec la couleur de leurs lignes ; on en touche une. Un appui long pose une épingle n'importe
+// où. 9.0 : une vraie carte vectorielle (VectorMap : nette, les noms partout, fluide) ; l'ancienne carte en images
+// (TileMap) reste en secours si le téléphone ne peut pas l'afficher.
 //   want=lines : ajouter une ligne à l'écran (la station → ses lignes → la direction), depuis Mes départs
 //   want=place : choisir un lieu (une adresse, un point) ; want=any : un lieu ou une station (itinéraire)
 import Lucide from "@react-native-vector-icons/lucide";
@@ -10,12 +12,13 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, Animated, Keyboard, Platform, Pressable, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { AddressResult, fetchMapStops, Line, MapStop, reverseAddress, searchAddress, searchStations, SearchStation, TransitMode, useDevice } from "@/src/api";
+import { AddressResult, fetchMapStops, Line, MapStop, placeIcon, reverseAddress, searchAddress, searchStations, SearchStation, TransitMode, useDevice } from "@/src/api";
 import { StationSheet } from "@/src/components/StationSheet";
-import { LatLon, MapMarker, Region, TileMap, TileMapHandle } from "@/src/components/TileMap";
+import { LatLon, MapMarker, Region, TileMap } from "@/src/components/TileMap";
+import { VectorMap, VectorStop } from "@/src/components/VectorMap";
 import { Text, TextInput } from "@/src/components/TText";
 import { LineBadge, PressableScale } from "@/src/components/ui";
-import { t } from "@/src/i18n";
+import { getLang, t } from "@/src/i18n";
 import { answerPick, MapPick } from "@/src/mapPick";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
 
@@ -45,7 +48,8 @@ export default function MapPage() {
     return a ? { lat: a.lat, lon: a.lon } : PARIS;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  const map = useRef<TileMapHandle>(null);
+  const map = useRef<{ flyTo: (p: LatLon, zoom?: number) => void; region: () => Region }>(null);
+  const [vector, setVector] = useState(!(globalThis as any).__STATIC); // la carte vectorielle, sinon l'ancienne (secours)
   const [region, setRegion] = useState<Region | null>(null);
   const [stops, setStops] = useState<Record<string, MapStop>>({});
   const [loading, setLoading] = useState(false);
@@ -184,6 +188,28 @@ export default function MapPage() {
     return out;
   }, [visible, zoom, me, sel, colors.brandPrimary, scheme, mode]);
 
+  const vstops: VectorStop[] = useMemo(
+    () =>
+      Object.values(stops).map((st) => ({
+        id: st.id,
+        lat: st.lat,
+        lon: st.lon,
+        name: st.name,
+        big: st.modes.some((m) => m !== "bus"),
+        color: (st.lines.find((l) => l.mode !== "bus") ?? st.lines[0])?.color || colors.brandPrimary,
+        modes: st.modes.join(","),
+      })),
+    [stops, colors.brandPrimary],
+  );
+  const pressStop = (id: string) => {
+    if (id === "me" || id === "pin") return;
+    const st = stops[id];
+    if (!st) return;
+    Haptics.selectionAsync().catch(() => undefined);
+    setSel({ kind: "stop", stop: st });
+    Keyboard.dismiss();
+  };
+
   const selStop = sel?.kind === "stop" ? sel.stop : null;
   // le lieu de départ d'une ligne ajoutée : celui choisi, sinon le plus proche de la station (le temps de marche part de là)
   const fromPlace = useMemo(() => {
@@ -204,31 +230,51 @@ export default function MapPage() {
 
   return (
     <View style={[s.page, { backgroundColor: colors.surfaceSecondary }]} testID="map-page">
-      <TileMap
-        ref={map}
-        testID="map"
-        initial={start}
-        initialZoom={params.lat ? 16 : 15}
-        dark={scheme === "dark"}
-        bg={scheme === "dark" ? "#242424" : "#E4E4E1"}
-        markers={markers}
-        selected={selStop?.id ?? null}
-        onRegion={setRegion}
-        onGesture={() => Keyboard.dismiss()}
-        onMarkerPress={(id) => {
-          if (id === "me" || id === "pin") return;
-          const st = stops[id];
-          if (!st) return;
-          Haptics.selectionAsync().catch(() => undefined);
-          setSel({ kind: "stop", stop: st });
-          Keyboard.dismiss();
-        }}
-        onPress={() => {
-          Keyboard.dismiss();
-          setSel(null);
-        }}
-        onLongPress={dropPin}
-      />
+      {vector ? (
+        <VectorMap
+          ref={map as any}
+          testID="map"
+          initial={start}
+          initialZoom={params.lat ? 16 : 15}
+          dark={scheme === "dark"}
+          lang={getLang()}
+          bg={scheme === "dark" ? "#1b1c1e" : "#eeeeec"}
+          stops={vstops}
+          mode={mode}
+          selected={selStop?.id ?? null}
+          me={me}
+          pin={sel?.kind === "pin" ? sel.at : null}
+          pinColor={colors.brandPrimary}
+          onRegion={setRegion}
+          onGesture={() => Keyboard.dismiss()}
+          onStopPress={pressStop}
+          onPress={() => {
+            Keyboard.dismiss();
+            setSel(null);
+          }}
+          onLongPress={dropPin}
+          onFail={() => setVector(false)}
+        />
+      ) : (
+        <TileMap
+          ref={map as any}
+          testID="map"
+          initial={start}
+          initialZoom={params.lat ? 16 : 15}
+          dark={scheme === "dark"}
+          bg={scheme === "dark" ? "#242424" : "#E4E4E1"}
+          markers={markers}
+          selected={selStop?.id ?? null}
+          onRegion={setRegion}
+          onGesture={() => Keyboard.dismiss()}
+          onMarkerPress={pressStop}
+          onPress={() => {
+            Keyboard.dismiss();
+            setSel(null);
+          }}
+          onLongPress={dropPin}
+        />
+      )}
 
       {/* en haut : retour, recherche, filtres */}
       <View style={[s.top, { paddingTop: insets.top + 8 }]} pointerEvents="box-none">
@@ -291,7 +337,7 @@ export default function MapPage() {
                   }}
                 >
                   <View style={[s.resIcon, { backgroundColor: colors.surfaceSecondary }]}>
-                    <Lucide name="map-pin" size={17} color={colors.onSurface} />
+                    <Lucide name={placeIcon(a) as any} size={17} color={colors.onSurface} />
                   </View>
                   <View style={{ flex: 1 }}>
                     <Text style={s.resTitle} numberOfLines={1}>{a.label}</Text>

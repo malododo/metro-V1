@@ -1,11 +1,13 @@
 // Réglages › Réveils : l'Horloge du téléphone reliée comme l'agenda (l'objet suit chaque changement, même appli
 // fermée), puis jusqu'à 4 réveils sur l'objet, chacun avec ses jours, sa répétition et son avance si le trafic est perturbé.
+// 9.0 : on voit d'où vient le réveil lu (quelle appli), celui qu'on écarte et pourquoi (heure du coucher…), et les
+// heures de réveil suivies.
 import Lucide from "@react-native-vector-icons/lucide";
 import { useEffect, useState } from "react";
 import { AppState, View } from "react-native";
 import { Text } from "@/src/components/TText";
 
-import { nextPhoneAlarm, openAutostart, phoneMaker } from "@/modules/app-icon";
+import { openAutostart, PhoneAlarmInfo, phoneMaker } from "@/modules/app-icon";
 import { DEFAULT_ALARM, newAlarm } from "@/src/api";
 import { AlarmSheet } from "@/src/components/AlarmSheet";
 import { AlarmsCard } from "@/src/components/DashboardCards";
@@ -13,7 +15,8 @@ import { iosAlert } from "@/src/components/Dialog";
 import { Group, Row, SubPage, TINT, useGrouped } from "@/src/components/IosList";
 import { PrimaryButton } from "@/src/components/ui";
 import { t } from "@/src/i18n";
-import { followAvailable, followingPhone, lastPhoneSync, setFollowingPhone, syncPhoneAlarm } from "@/src/phoneAlarm";
+import { OptionSheet } from "@/src/components/OptionSheet";
+import { ALARM_HOURS, alarmRules, AlarmRules, followAvailable, followingPhone, lastPhoneSync, readPhoneAlarm, saveAlarmRules, setFollowingPhone, syncPhoneAlarm } from "@/src/phoneAlarm";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
 import { useMetro } from "@/src/useMetro";
 
@@ -47,15 +50,21 @@ export default function AlarmSettings() {
   const current = edit == null ? DEFAULT_ALARM : (list[edit] ?? newAlarm(list));
   const [follow, setFollow] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [phoneNext, setPhoneNext] = useState<number | null>(null);
+  const [info, setInfo] = useState<PhoneAlarmInfo | null>(null);
+  const [rules, setRules] = useState<AlarmRules | null>(null);
+  const [hoursOpen, setHoursOpen] = useState(false);
+  const reread = () => readPhoneAlarm().then(setInfo).catch(() => undefined);
+  const phoneNext = info?.kept ? info.at : null;
+  const setPhoneNext = (_: unknown) => reread();
   useEffect(() => {
     followingPhone().then(setFollow);
-    setPhoneNext(nextPhoneAlarm());
+    alarmRules().then(setRules);
+    reread();
     // 8.0 : en ouvrant la page, et en revenant de l'appli Horloge, l'objet est recalé tout de suite
     syncPhoneAlarm(m.device ?? null).catch(() => false);
     const sub = AppState.addEventListener("change", (st) => {
       if (st === "active") {
-        setPhoneNext(nextPhoneAlarm());
+        reread();
         syncPhoneAlarm(m.device ?? null).catch(() => false);
       }
     });
@@ -107,12 +116,25 @@ export default function AlarmSettings() {
           ) : (
             <Text style={s.linkedWhen}>{t("Aucun réveil réglé")}</Text>
           )}
+          {info?.kept && info.app ? <Text style={s.linkedWhen}>{t("posé par")} {info.app}</Text> : null}
           <View style={s.syncRow}>
             <Lucide name="circle-check" size={13} color={colors.success} />
             <Text style={s.syncText}>{agoLabel(lastPhoneSync(m.device))}</Text>
           </View>
         </View>
       </View>
+      {info && !info.kept && info.at ? (
+        <View style={[s.skipped, { backgroundColor: g.card }]} testID="alarm-phone-skipped">
+          <Lucide name="moon" size={18} color={colors.muted} />
+          <Text style={s.skippedText}>
+            {info.reason === "hours"
+              ? t(`${new Date(info.at).getHours()}:${pad(new Date(info.at).getMinutes())} n’est pas une heure de réveil : l’objet ne sonne pas (souvent le rappel « heure du coucher »). Le vrai réveil est lu juste après.`)
+              : info.reason === "ignored"
+                ? t(`${new Date(info.at).getHours()}:${pad(new Date(info.at).getMinutes())} vient d’une appli écartée : l’objet ne sonne pas.`)
+                : t("Ce réveil vient de Quai d’heure lui-même : il n’est pas recopié.")}
+          </Text>
+        </View>
+      ) : null}
       <Group footer={strict ? "Android ne partage que le prochain réveil de l’appli Horloge : l’objet garde un réveil « Téléphone » calé dessus. Ce téléphone bloque les applis fermées : autorisez le « Démarrage automatique » de Quai d’heure, sinon l’objet ne suit qu’à l’ouverture de l’appli." : "Android ne partage que le prochain réveil de l’appli Horloge : l’objet garde un réveil « Téléphone » calé dessus, même appli fermée."}>
         <Row
           testID="alarm-phone-sync"
@@ -121,7 +143,7 @@ export default function AlarmSettings() {
           label="Synchroniser maintenant"
           chevron={false}
           onPress={async () => {
-            setPhoneNext(nextPhoneAlarm());
+            setPhoneNext(null);
             setBusy(true);
             const ok = await syncPhoneAlarm(m.device ?? null, true).catch(() => false);
             setBusy(false);
@@ -129,6 +151,31 @@ export default function AlarmSettings() {
           }}
           value={busy ? "…" : undefined}
         />
+        <Row
+          testID="alarm-hours"
+          icon="sunrise"
+          tint={TINT.orange}
+          label="Heures de réveil suivies"
+          value={rules ? t((ALARM_HOURS.find((h) => h.from === rules.from && h.to === rules.to) ?? ALARM_HOURS[0]).label) : undefined}
+          onPress={() => setHoursOpen(true)}
+        />
+        {info?.pkg && info.reason !== "self" && !/clock|alarm|horloge|deskclock/i.test(info.pkg) && rules ? (
+          <Row
+            testID="alarm-ignore-app"
+            icon="ban"
+            tint={TINT.gray}
+            label={rules.ignore.includes(info.pkg) ? `${t("Suivre de nouveau")} ${info.app}` : `${t("Écarter les réveils de")} ${info.app}`}
+            chevron={false}
+            onPress={async () => {
+              const ignore = rules.ignore.includes(info.pkg) ? rules.ignore.filter((x) => x !== info.pkg) : [...rules.ignore, info.pkg];
+              const r = { ...rules, ignore };
+              setRules(r);
+              await saveAlarmRules(r);
+              reread();
+              syncPhoneAlarm(m.device ?? null, true).catch(() => false);
+            }}
+          />
+        ) : null}
         {strict ? (
           <Row testID="alarm-autostart" icon="rocket" tint={TINT.orange} label="Démarrage automatique" sub="Pour suivre l’Horloge même appli fermée" onPress={() => openAutostart()} />
         ) : null}
@@ -160,6 +207,23 @@ export default function AlarmSettings() {
           onAdd={() => setEdit(list.length)}
         />
       </Group>
+      <OptionSheet
+        testID="alarm-hours-sheet"
+        visible={hoursOpen}
+        title={t("Heures de réveil suivies")}
+        options={ALARM_HOURS.map((h) => ({ value: h.id, label: `${t(h.label)} · ${t(h.sub)}` }))}
+        value={(rules && ALARM_HOURS.find((h) => h.from === rules.from && h.to === rules.to)?.id) || "morning"}
+        onClose={() => setHoursOpen(false)}
+        onSelect={async (id) => {
+          setHoursOpen(false);
+          const h = ALARM_HOURS.find((x) => x.id === id)!;
+          const r = { from: h.from, to: h.to, ignore: rules?.ignore ?? [] };
+          setRules(r);
+          await saveAlarmRules(r);
+          reread();
+          syncPhoneAlarm(m.device ?? null, true).catch(() => false);
+        }}
+      />
       <AlarmSheet
         visible={edit != null}
         alarm={current}
@@ -197,6 +261,8 @@ function Feature({ icon, title, text }: { icon: string; title: string; text: str
 
 const useStyles = makeStyles((c) => ({
   hero: { marginTop: 20, borderRadius: 16, padding: 20, gap: 14, alignItems: "stretch" },
+  skipped: { flexDirection: "row", alignItems: "flex-start", gap: 12, borderRadius: 16, padding: 14, marginTop: 10 },
+  skippedText: { flex: 1, fontFamily: fonts.regular, fontSize: 13.5, lineHeight: 19, color: c.muted },
   heroIcon: { alignSelf: "center", width: 64, height: 64, borderRadius: 16, backgroundColor: TINT.orange, alignItems: "center", justifyContent: "center", marginTop: 4 },
   heroTitle: { fontFamily: fonts.bold, fontSize: 24, letterSpacing: -0.5, color: c.onSurface, textAlign: "center" },
   heroText: { fontFamily: fonts.regular, fontSize: 15, lineHeight: 21, color: c.muted, textAlign: "center" },

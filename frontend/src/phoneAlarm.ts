@@ -3,13 +3,51 @@
 // Android (PhoneAlarmReceiver.kt) envoie ce réveil au serveur dès qu'il change, même appli fermée ; le serveur cale
 // dessus le réveil « Téléphone » de l'objet. L'appli renvoie aussi l'heure à chaque ouverture (filet de sécurité).
 // Dans l'autre sens, un réveil de l'objet peut être créé aussi dans l'appli Horloge (« Aussi sur le téléphone »).
-import { alarmFollowNative, alarmSyncedAt, nextPhoneAlarm, phoneAlarmsAvailable, setAlarmFollow } from "@/modules/app-icon";
+import { alarmFollowNative, alarmSyncedAt, nextPhoneAlarm, phoneAlarmInfo, PhoneAlarmInfo, phoneAlarmsAvailable, setAlarmFollow, setAlarmRules } from "@/modules/app-icon";
 import { Alarm, cacheDevice, DEFAULT_ALARM, Device, MAX_ALARMS, postPhoneAlarm } from "@/src/api";
 import { queryClient } from "@/src/query-client";
 import { storage } from "@/src/utils/storage";
 
 export const PHONE_ALARM_ID = "telephone";
 export const followAvailable = phoneAlarmsAvailable;
+
+// 9.0 : quels réveils du téléphone comptent. Android ne donne que le prochain « réveil » de tout le téléphone : le
+// rappel « heure du coucher » (souvent 22:00), un agenda, une appli de sommeil passaient devant le vrai réveil. On ne
+// suit que les heures de réveil (le matin par défaut) et pas les applis écartées ; le récepteur Android applique les
+// mêmes règles (PhoneAlarmReceiver.kt).
+export type AlarmRules = { from: number; to: number; ignore: string[] };
+export const ALARM_HOURS: { id: string; from: number; to: number; label: string; sub: string }[] = [
+  { id: "morning", from: 3, to: 13, label: "Le matin", sub: "De 3 h à 13 h" },
+  { id: "day", from: 3, to: 22, label: "Le matin et la journée", sub: "De 3 h à 22 h" },
+  { id: "all", from: 0, to: 0, label: "À toute heure", sub: "Même le rappel « heure du coucher »" },
+];
+const DEFAULT_RULES: AlarmRules = { from: 3, to: 13, ignore: [] };
+export async function alarmRules(): Promise<AlarmRules> {
+  try {
+    const r = JSON.parse(String(await storage.getItem("alarm_rules", "")));
+    if (r && typeof r.from === "number" && typeof r.to === "number") return { from: r.from, to: r.to, ignore: Array.isArray(r.ignore) ? r.ignore : [] };
+  } catch {}
+  return DEFAULT_RULES;
+}
+export async function saveAlarmRules(r: AlarmRules) {
+  await storage.setItem("alarm_rules", JSON.stringify(r));
+  await setAlarmRules(r.from, r.to, r.ignore); // le récepteur relit et renvoie aussitôt
+}
+function inHours(at: number, r: AlarmRules) {
+  if (r.from === r.to) return true;
+  const h = new Date(at).getHours();
+  return r.from < r.to ? h >= r.from && h < r.to : h >= r.from || h < r.to;
+}
+// Le prochain réveil du téléphone et s'il compte (le récepteur sait aussi quelle appli l'a posé)
+export async function readPhoneAlarm(): Promise<PhoneAlarmInfo> {
+  const info = phoneAlarmInfo();
+  if (info) return info;
+  // téléphone resté sur une appli plus ancienne : la même règle des heures, sans le nom de l'appli
+  const at = nextPhoneAlarm();
+  const r = await alarmRules();
+  if (!at) return { at: null, pkg: "", app: "", kept: false, reason: "none" };
+  return { at, pkg: "", app: "", kept: inHours(at, r), reason: inHours(at, r) ? "ok" : "hours" };
+}
 
 export async function followingPhone(): Promise<boolean> {
   return String(await storage.getItem("follow_phone_alarm", "0")) === "1";
@@ -29,7 +67,8 @@ export async function setFollowingPhone(on: boolean): Promise<boolean> {
   await storage.setItem("follow_phone_alarm", on ? "1" : "0");
   let ok = false;
   try {
-    applyServer(await postPhoneAlarm({ follow: on, at: on ? nextPhoneAlarm() : null }));
+    const n = await readPhoneAlarm();
+    applyServer(await postPhoneAlarm({ follow: on, at: on && n.kept ? n.at : null, app: n.pkg }));
     ok = true;
   } catch {
     ok = false;
@@ -49,7 +88,8 @@ export async function syncPhoneAlarm(dev: Device | null, force = false): Promise
   if (!local && !dev.follow_phone_alarm) return false;
   if (!local) await storage.setItem("follow_phone_alarm", "1");
   if (alarmFollowNative() && (force || !local || !alarmSyncedAt())) await setAlarmFollow(true).catch(() => false);
-  const r = await postPhoneAlarm({ at: nextPhoneAlarm(), ...(dev.follow_phone_alarm ? {} : { follow: true }) });
+  const n = await readPhoneAlarm();
+  const r = await postPhoneAlarm({ at: n.kept ? n.at : null, app: n.pkg, skipped: n.kept ? null : n.at, ...(dev.follow_phone_alarm ? {} : { follow: true }) });
   applyServer(r);
   return true;
 }

@@ -22,8 +22,10 @@ import time
 import re
 import os
 import httpx
+
+import geo
 import asyncio
-from collections import defaultdict
+from collections import OrderedDict, defaultdict
 from contextlib import asynccontextmanager
 
 from transit import (NEW_CLOCK_STYLES, clean_alert_text, short_alert, tiny_alert, quota_interval, precip_text, sun_times, moon_phase, birthdays_on, birthday_text, next_birthdays, battery_history, upcoming_events, event_label, BATTERY_DISPLAY, CLOCK_STYLES, MAIN_ID, MAX_ALARMS, MODE_META, RER_CODES, append_battery_log,
@@ -2766,6 +2768,31 @@ async def _map_ch(lat: float, lon: float, r: float) -> list:
     return out
 
 
+# ---------------------------------------------------------------- recherche de lieux (9.0, voir geo.py)
+_GEO_CACHE: "OrderedDict[str, tuple]" = OrderedDict()
+_GEO_CLIENT: Optional[httpx.AsyncClient] = None
+
+
+@api_router.get("/geo/search")
+async def geo_search(q: str = Query(min_length=2, max_length=120), lat: Optional[float] = Query(default=None, ge=-90, le=90),
+                     lon: Optional[float] = Query(default=None, ge=-180, le=180), lang: str = "fr", limit: int = 8):
+    """Une adresse, une rue, une ville, un sommet, un monument, une gare, un magasin… le meilleur d'IGN et d'OpenStreetMap,
+    classé (geo.py). Gardé une heure (même recherche au même endroit)."""
+    global _GEO_CLIENT
+    near = {"lat": lat, "lon": lon} if lat is not None and lon is not None else None
+    key = f"{geo.norm(q)}|{round(lat or 0, 1)}|{round(lon or 0, 1)}|{lang}|{limit}"
+    hit = _GEO_CACHE.get(key)
+    if hit and time.time() - hit[0] < 3600:
+        return {"results": hit[1]}
+    if _GEO_CLIENT is None:
+        _GEO_CLIENT = httpx.AsyncClient(headers={"User-Agent": "QuaiDHeure/9.0 (+https://metro-api-tsrm.onrender.com)"}, follow_redirects=True)
+    res = await geo.search(_GEO_CLIENT, q.strip(), near, (lang or "fr")[:2], max(1, min(limit, 12)))
+    _GEO_CACHE[key] = (time.time(), res)
+    while len(_GEO_CACHE) > 600:
+        _GEO_CACHE.popitem(last=False)
+    return {"results": res}
+
+
 @api_router.get("/map/stops")
 async def map_stops(lat: float = Query(ge=-90, le=90), lon: float = Query(ge=-180, le=180), r: float = 800):
     """Les stations autour d'un point, pour la carte : leur nom, leur position, leurs lignes (pastilles), tous modes.
@@ -3151,6 +3178,8 @@ PHONE_ALARM_ID = "telephone"
 class PhoneAlarmIn(BaseModel):
     at: Optional[int] = None       # prochain réveil de l'appli Horloge (epoch en ms) ; None : aucun
     follow: Optional[bool] = None  # suivre (ou ne plus suivre) le réveil du téléphone
+    app: Optional[str] = Field(default=None, max_length=120)  # 9.0 : l'appli qui a posé ce réveil (com.android.deskclock…)
+    skipped: Optional[int] = None  # 9.0 : un « réveil » écarté (heure du coucher, hors des heures de réveil), pour l'afficher
 
 
 def phone_alarm_list(alarms: List[Alarm], at: Optional[datetime]) -> Optional[List[Alarm]]:
@@ -3201,7 +3230,8 @@ async def phone_alarm(device_id: str, body: PhoneAlarmIn, request: Request = Non
         if new is not None:
             dev.alarms = new
             dev.alarm = new[0]
-        dev.phone_alarm = {"at": at.isoformat() if at else None, "synced": now.isoformat()}
+        dev.phone_alarm = {"at": at.isoformat() if at else None, "synced": now.isoformat(), "app": (body.app or "")[:120],
+                           "skipped": datetime.fromtimestamp(body.skipped / 1000, tz).isoformat() if body.skipped else None}
     await save_diff(dev, before)
     return {"ok": True, "follow": dev.follow_phone_alarm, "phone_alarm": dev.phone_alarm,
             "alarms": [a.model_dump() for a in dev.alarms]}

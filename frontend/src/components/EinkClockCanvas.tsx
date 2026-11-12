@@ -64,15 +64,12 @@ function BigTime(top: number, dw: number, dh: number, t: number, d: ClockData, z
   );
 }
 
-// Grands chiffres resserrés à la largeur `w` (Empilé) : le texte garde toute sa place (rien n'est coupé), puis il est
-// comprimé horizontalement depuis son bord gauche
-function Narrow(c: Ctx, x: number, y: number, s: string, w: number) {
-  const natural = s.length * (184 / 0.727) * 0.6; // largeur d'un chiffre Inter Bold resserré (≈ 0,6 de la taille)
-  return (
-    <View key={key()} style={{ position: "absolute", left: x, top: 0, width: natural + 60, height: H, transform: [{ translateX: -(natural + 60) / 2 }, { scaleX: w / natural }, { translateX: (natural + 60) / 2 }] }}>
-      {T(c, 0, y, s, "N184", { w: natural + 60 })}
-    </View>
-  );
+// Largeur exacte des grands chiffres (Inter Bold, chiffres proportionnels, resserrés de 5 % comme sur l'écran) :
+// 9.0, pour l'Empilé — les chiffres gardent leur dessin, et le trait est posé juste après le plus large
+const DIGIT_EM: Record<string, number> = { "0": 0.6743, "1": 0.4312, "2": 0.6299, "3": 0.6455, "4": 0.6763, "5": 0.6221, "6": 0.6494, "7": 0.5815, "8": 0.6509, "9": 0.6494 };
+function digitsW(s: string, cap: number) {
+  const fs = cap / 0.7275;
+  return Math.ceil([...s].reduce((w, ch) => w + (DIGIT_EM[ch] ?? 0.62) * fs, 0) - fs * 0.05 * (s.length - 1));
 }
 
 // Le message en bloc dans une colonne (aiguilles, gare, empilé : columnMessageH / drawColumnMessage de l'objet)
@@ -226,13 +223,13 @@ export function ClockCanvas({ style, data, options, message }: { style: ClockSty
     }
   } else if (style === "stack") {
     // Empilé : « 06 » sur « 05 », alignés à gauche ; à droite le jour, la date, la météo, le réveil, le message
-    // 8.0 : l'objet dessine la police Logisoso (étroite, un chiffre ≈ 0,55 × sa hauteur) ; la police du téléphone est plus
-    // large : on la resserre à la même largeur au lieu de la couper (« 20 » devenait « 2 », et « 25 » passait sur le trait)
+    // 9.0 : les chiffres gardent leur vrai dessin (ni coupés, ni étirés) ; le trait est posé après la paire la plus
+    // large possible (« 40 »), donc il ne bouge pas d'une minute à l'autre et rien ne passe dessus
     const hh = pad(data.hour), mm = pad(data.minute);
-    const tw = 2 * Math.round(184 * 0.555);
-    const x = M + 24, b1 = 26 + 184, b2 = b1 + 18 + 184;
-    out.push(Narrow(c, x, b1, hh, tw), Narrow(c, x, b2, mm, tw));
-    const cx = x + tw + 56, cw = W - M - cx;
+    const tw = digitsW("40", 184);
+    const x = M + 16, b1 = 26 + 184, b2 = b1 + 18 + 184;
+    out.push(T(c, x, b1, hh, "N184", { w: tw + 24 }), T(c, x, b2, mm, "N184", { w: tw + 24 }));
+    const cx = x + tw + 60, cw = W - M - cx;
     out.push(<View key={key()} style={{ position: "absolute", left: cx - 28, top: 46, width: 3, height: H - 92, backgroundColor: c.ink }} />);
     let y = 92;
     if (o.show_date) {

@@ -13,7 +13,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, Animated, Linking, Modal, Platform, Pressable, ScrollView, Share, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { fetchJourney, Journey, JourneyLeg, JourneyProfile, searchAddress, searchStations, SearchStation, TransitMode, useDevice } from "@/src/api";
+import { fetchJourney, Journey, JourneyLeg, JourneyProfile, placeIcon, searchAddress, searchStations, SearchStation, TransitMode, useDevice } from "@/src/api";
 import { SubPage, ToggleRow, useGrouped } from "@/src/components/IosList";
 import { Sheet } from "@/src/components/Sheet";
 import { Text, TextInput } from "@/src/components/TText";
@@ -917,7 +917,7 @@ function RouteEditor({ visible, from, to, field, initial, places, recents, near,
           {(addr.data ?? []).length ? (
             <View style={[s.pickCard, { backgroundColor: g.card }]}>
               {(addr.data ?? []).slice(0, 4).map((x) => (
-                <PickRow key={x.id} icon="map-pin" tint={colors.muted} title={x.street || x.label} sub={x.city} onPress={() => pick(coordEnd(x.street || x.label, x.lat, x.lon, { sub: x.city }))} />
+                <PickRow key={x.id} icon={placeIcon(x)} tint={colors.muted} title={x.street || x.label} sub={x.city} onPress={() => pick(coordEnd(x.street || x.label, x.lat, x.lon, { sub: x.city }))} />
               ))}
             </View>
           ) : null}

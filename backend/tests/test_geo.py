@@ -1,0 +1,72 @@
+"""Recherche de lieux (9.0) : le classement de geo.py sur de vraies réponses d'IGN et de Photon, enregistrées."""
+import json
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+import geo  # noqa: E402
+
+DATA = json.load(open(os.path.join(os.path.dirname(__file__), "data", "geo_fixture.json"), encoding="utf-8"))
+NEAR = {"paris": {"lat": 48.8566, "lon": 2.3522}, "nice": {"lat": 43.7, "lon": 7.27}}
+
+
+def ranked(key):
+    tag, q = key.split("|", 1)
+    r = DATA[key]
+    c = [geo.from_ign_addr(f) for f in r["ign_addr"]["features"] if (f["properties"].get("score") or 0) > 0.3]
+    c += [geo.from_ign_poi(f) for f in r["ign_poi"]["features"]]
+    c += [geo.from_photon(f, i, False) for i, f in enumerate(r["photon"]["features"])]
+    c += [geo.from_photon(f, i, True) for i, f in enumerate(r["photon_b6"]["features"])]
+    return [geo.public(x) for x in geo.rank(q, c, NEAR[tag])]
+
+
+def first(key):
+    return ranked(key)[0]
+
+
+def test_house_number_far_away():
+    a = first("paris|8 rue Charles Banaudi")
+    assert a["label"] == "8 Rue Charles Banaudi" and "La Brigue" in a["city"] and a["kind"] == "address"
+
+
+def test_famous_places_first():
+    assert first("paris|tour eiffel")["label"] == "Tour Eiffel"
+    assert first("paris|tour eifel")["label"] == "Tour Eiffel"  # une faute de frappe
+    m = first("paris|mont blanc")
+    assert m["label"] == "Mont Blanc" and m["cat"] == "peak" and m["lat"] > 45.7
+    assert first("paris|lac d'annecy")["cat"] == "water"
+    assert first("paris|aiguille du midi")["cat"] == "peak"
+    assert "Chamonix" in first("paris|chamoni")["label"]
+    assert first("paris|louvre")["label"] == "Musée du Louvre"
+    s = first("paris|sacre coeur")
+    assert "Sacré" in s["label"] and "Paris" in s["city"]
+    assert first("paris|gare de lyon")["cat"] == "station"
+    assert "Lyon" in first("paris|place bellecour")["city"]
+    assert first("paris|puy de dome")["cat"] == "peak"
+
+
+def test_abroad():
+    assert "Zermatt" in first("paris|zermatt")["label"]
+    assert "Rome" in first("paris|colisee rome")["city"]
+
+
+def test_city_named_in_query_beats_distance():
+    a = first("paris|place de la comedie montpellier")
+    assert "Montpellier" in a["city"]
+
+
+def test_generic_search_is_nearby():
+    for k in ("nice|salle de sport", "nice|basic fit"):
+        top = ranked(k)[:2]
+        assert all(geo.haversine_km(43.7, 7.27, x["lat"], x["lon"]) < 30 for x in top), k
+
+
+def test_exact_address():
+    a = first("paris|12 boulevard haussmann")
+    assert a["label"] == "12 Boulevard Haussmann" and "Paris" in a["city"]
+
+
+def test_normalization():
+    assert geo.norm("Sacré-Cœur") == "sacre coeur"
+    assert geo.norm("St-Michel") == "saint michel"
+    assert geo.text_score("chamoni", "Chamonix-Mont-Blanc", "") > 0.5

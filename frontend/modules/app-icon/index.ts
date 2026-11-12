@@ -16,6 +16,8 @@ const Native = requireOptionalNativeModule<{
   setCountdown(title: string, sub: string, times: number[]): boolean;
   eventColors(ids: string[]): Record<string, string>;
   nextPhoneAlarm(): number;
+  phoneAlarmInfo?(): { at: number; pkg: string; app: string; kept: boolean; reason: string };
+  setAlarmRules?(from: number, to: number, ignore: string[]): Promise<boolean>;
   setAlarmFollow(on: boolean): Promise<boolean>;
   alarmSyncedAt(): number;
   setPhoneAlarm(hour: number, minute: number, days: number[], label: string): boolean;
@@ -41,6 +43,22 @@ export const nextPhoneAlarm = (): number | null => call(() => {
   const t = Native?.nextPhoneAlarm ? Native.nextPhoneAlarm() : -1;
   return t > 0 ? t : null;
 }, null);
+// 9.0 : le prochain réveil tel qu'Android le donne, avec l'appli qui l'a posé et s'il est suivi
+export type PhoneAlarmInfo = { at: number | null; pkg: string; app: string; kept: boolean; reason: "ok" | "hours" | "ignored" | "self" | "none" };
+export const phoneAlarmInfo = (): PhoneAlarmInfo | null =>
+  call(() => {
+    if (!Native?.phoneAlarmInfo) return null;
+    const r = Native.phoneAlarmInfo();
+    return { at: r.at > 0 ? r.at : null, pkg: r.pkg || "", app: r.app || "", kept: !!r.kept, reason: r.reason || "none" };
+  }, null);
+// Les heures de réveil suivies (de, à ; égales : toute la journée) et les applis écartées ; renvoie l'heure aussitôt
+export async function setAlarmRules(from: number, to: number, ignore: string[]): Promise<boolean> {
+  try {
+    return Native?.setAlarmRules ? await Native.setAlarmRules(from, to, ignore) : false;
+  } catch {
+    return false;
+  }
+}
 // Suivre le réveil du téléphone en arrière-plan (récepteur Android) ; renvoie true si l'heure est partie au serveur
 export const alarmFollowNative = () => !!Native?.setAlarmFollow;
 export async function setAlarmFollow(on: boolean): Promise<boolean> {

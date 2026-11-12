@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import React from "react";
 
 import { haversine } from "@/src/geo";
+import { getLang } from "@/src/i18n";
 import { queryClient } from "@/src/query-client";
 export const queryClientRef = () => queryClient;
 import { storage } from "@/src/utils/storage";
@@ -523,7 +524,7 @@ export type Device = {
   photo_end?: string;
   places?: Place[];
   follow_phone_alarm?: boolean;
-  phone_alarm?: { at: string | null; synced: string } | null;
+  phone_alarm?: { at: string | null; synced: string; app?: string; skipped?: string | null } | null;
   photo_version?: number | null;
   drawing_until?: string | null;
   drawing_version?: number | null;
@@ -915,7 +916,7 @@ export async function forgetEverything() {
 // (Géoplateforme de l'IGN), et tout le reste — lieux connus, sommets, stations de ski, rues de village, l'étranger —
 // par Photon (OpenStreetMap). Les deux en même temps ; les résultats proches de vous d'abord, la France et ses voisins
 // avant le reste du monde. Sans clé.
-export type AddressResult = Address & { id: string; street: string; kind?: "address" | "street" | "place" | "city" };
+export type AddressResult = Address & { id: string; street: string; kind?: "address" | "street" | "place" | "city"; cat?: string; cc?: string };
 
 const NEAR_COUNTRIES = new Set(["FR", "MC", "CH", "IT", "BE", "LU", "DE", "ES", "AD"]);
 let biasPoint: { lat: number; lon: number } | null = null;
@@ -966,13 +967,32 @@ async function searchPhoton(q: string, near: { lat: number; lon: number } | null
 }
 
 const normA = (s: string) => s.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+// L'icône d'un lieu trouvé (9.0) : un sommet, un lac, un monument, une gare…
+const PLACE_ICONS: Record<string, string> = {
+  peak: "mountain", water: "waves", nature: "trees", monument: "landmark", station: "train-front", airport: "plane",
+  school: "graduation-cap", health: "hospital", sport: "dumbbell", shop: "shopping-bag", food: "utensils",
+  city: "building-2", street: "signpost", address: "house", place: "map-pin",
+};
+export const placeIcon = (a: { cat?: string; kind?: string }) => PLACE_ICONS[a.cat ?? ""] ?? (a.kind === "city" ? "building-2" : a.kind === "street" ? "signpost" : a.kind === "address" ? "house" : "map-pin");
+
+// 9.0 : la recherche passe par le serveur (IGN adresses + IGN lieux + OpenStreetMap, classés ensemble : geo.py) ; si le
+// serveur ne répond pas, l'ancienne recherche directe prend le relais
 export async function searchAddress(q: string, near?: { lat: number; lon: number } | null): Promise<AddressResult[]> {
+  const at = near ?? biasPoint;
+  try {
+    const where = at ? `&lat=${at.lat.toFixed(4)}&lon=${at.lon.toFixed(4)}` : "";
+    const r = await api<{ results: AddressResult[] }>(`/geo/search?q=${encodeURIComponent(q.trim())}${where}&lang=${getLang()}`, { timeout: 8000 });
+    if (r?.results?.length) return r.results;
+  } catch {}
+  return searchAddressDirect(q, at);
+}
+async function searchAddressDirect(q: string, near?: { lat: number; lon: number } | null): Promise<AddressResult[]> {
   const at = near ?? biasPoint;
   const [ign, osm] = await Promise.all([searchIgn(q, at).catch(() => [] as AddressResult[]), searchPhoton(q, at).catch(() => [] as (AddressResult & { cc: string })[])]);
   if (!ign.length && !osm.length) {
     // rien du tout : le réseau, ou une faute de frappe ; un dernier essai sans le numéro (« 8 rue charles banaudi »)
     const bare = q.replace(/^\s*\d+\s*(bis|ter)?\s*,?\s*/i, "");
-    if (bare !== q && bare.length >= 3) return searchAddress(bare, near);
+    if (bare !== q && bare.length >= 3) return searchAddressDirect(bare, near);
     return [];
   }
   // la France et ses voisins d'abord ; loin (Canada, Belgique…) seulement s'il n'y a rien d'autre
@@ -1383,7 +1403,7 @@ export const fetchDirections = (stationId: string, lineId: string, lat?: number,
     `/stations/directions?station_id=${encodeURIComponent(stationId)}&line_id=${encodeURIComponent(lineId)}${lat != null ? `&lat=${lat}&lon=${lon}` : ""}`,
     { timeout: 30000 },
   );
-export const postPhoneAlarm = async (body: { at?: number | null; follow?: boolean }) => {
+export const postPhoneAlarm = async (body: { at?: number | null; follow?: boolean; app?: string; skipped?: number | null }) => {
   const id = await ensureDeviceId();
   return api<{ ok: boolean; follow: boolean; phone_alarm: Device["phone_alarm"]; alarms: Alarm[] }>(`/devices/${id}/phone_alarm`, { method: "POST", body: JSON.stringify(body) });
 };

@@ -7,7 +7,7 @@ import { Text, TextInput } from "@/src/components/TText";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { AddressResult, ProfileKey, reverseAddress, savePlace, searchAddress, useDevice } from "@/src/api";
+import { AddressResult, placeIcon, ProfileKey, reverseAddress, savePlace, searchAddress, useDevice } from "@/src/api";
 import { PressableScale, PrimaryButton, SelectionCircle, SetupScaffold } from "@/src/components/ui";
 import { draft, startDraft } from "@/src/draft";
 import { pickOnMap } from "@/src/mapPick";
@@ -221,6 +221,7 @@ export default function AddressStep() {
                   onPress={() => choose(r)}
                   style={[s.suggestion, { borderColor: active ? colors.brandPrimary : "transparent" }]}
                 >
+                  <Lucide name={placeIcon(r) as any} size={18} color={active ? colors.brandPrimary : colors.muted} />
                   <View style={{ flex: 1, gap: 3 }}>
                     <Text style={[s.street, active && { fontFamily: fonts.semibold }]} numberOfLines={1}>
                       {r.street}
