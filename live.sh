@@ -2,7 +2,8 @@
 # Vérification en vrai du serveur 9.0 (Render) : recherche de lieux, conseil de rame sur un vrai trajet, nouvelle ville.
 B="$BACKEND_URL"
 mkdir -p live
-for i in 1 2 3 4 5 6 7 8 9 10; do curl -sS --max-time 60 "$B/health" > live/health.json && grep -q . live/health.json && break; sleep 20; done
+for i in $(seq 1 40); do curl -sS --max-time 60 "$B/api/geo/search?q=paris" > live/v.json; grep -q '"sources"' live/v.json && break; echo "attente du déploiement…"; sleep 20; done
+echo "== version : $(head -c 300 live/v.json | grep -o '"sources".*')"
 q() { curl -sS --max-time 90 "$B/api$1" > "live/$2.json"; echo "== $2 : $(head -c 900 live/$2.json)"; echo; }
 q "/geo/search?q=mont%20blanc&lat=48.86&lon=2.35" geo_montblanc
 q "/geo/search?q=louvre&lat=48.86&lon=2.35" geo_louvre
