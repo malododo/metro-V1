@@ -8,7 +8,8 @@ const STOPS = [
   { id: "d", lat: 48.8853, lon: 2.3350, name: "Rue des Abbesses", color: "#888", big: false, modes: "bus" },
 ];
 (async () => {
-  const b = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
+  const b = await chromium.launch({ channel: "chromium", args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist", "--enable-webgl"] });
+  { const p0 = await b.newPage(); console.log("webgl:", await p0.evaluate(() => { const c = document.createElement("canvas"); return !!(c.getContext("webgl2") || c.getContext("webgl")); })); await p0.close(); }
   const res = {};
   fs.mkdirSync("shots", { recursive: true });
   const pages = fs.readdirSync("pages").map((f) => f.replace(".html", ""));
