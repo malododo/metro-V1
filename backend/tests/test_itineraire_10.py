@@ -1,0 +1,80 @@
+"""10.0, chantier « itinéraire » : le trajet en cours (« Partir »), la fiche horaire (jour, rangement par heure) et la
+lecture des horaires d'une journée dans un réseau GTFS. Tests hors ligne, sans serveur ni base."""
+import os
+import sys
+from datetime import date
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+import transit as t  # noqa: E402
+from gtfs import Gtfs  # noqa: E402
+from test_gtfs import GTFS  # noqa: E402  (le petit réseau fabriqué à la main)
+
+T0 = 1_794_000_000
+TRIP = {
+    "from_name": "Domicile", "to": "Travail", "dep": "8:42", "arr": "9:08", "dep_ts": T0, "arr_ts": T0 + 26 * 60,
+    "legs": [
+        {"code": "12", "color": "#007852", "text_color": "#FFFFFF", "mode": "metro", "to": "Pasteur", "dep_ts": T0 + 240, "arr_ts": T0 + 960, "car": "Montez au milieu (voiture 3 sur 5)"},
+        {"code": "6", "color": "#6ECA97", "text_color": "#000000", "mode": "metro", "to": "Bir-Hakeim", "dep_ts": T0 + 1020, "arr_ts": T0 + 1380},
+    ],
+}
+
+
+def test_trip_before_departure():
+    v = t.trip_view(TRIP, T0 - 4 * 60 - 10)
+    assert v["phase"] == "before" and v["leave_in"] == 5
+    assert v["text"] == "Partez dans 5 min · 12 > 6 · arrivée 9:08"
+    assert v["line"]["code"] == "12" and v["alight"] == "Pasteur" and v["car"].startswith("Montez au milieu")
+
+
+def test_trip_riding_shows_current_line():
+    v = t.trip_view(TRIP, T0 + 1100)
+    assert v["phase"] == "ride" and v["line"]["code"] == "6"
+    assert v["text"] == "En route · 6 jusqu'à Bir-Hakeim · arrivée 9:08"
+
+
+def test_trip_ends_five_minutes_after_arrival():
+    assert t.trip_view(TRIP, T0 + 26 * 60 + 60)["phase"] == "arrived"
+    assert t.trip_view(TRIP, T0 + 26 * 60 + 301) is None
+
+
+def test_trip_malformed_is_ignored():
+    assert t.trip_view(None, T0) is None
+    assert t.trip_view({"dep_ts": "x"}, T0) is None
+    assert t.trip_view({**TRIP, "arr_ts": T0 - 1}, T0) is None
+
+
+def test_trip_text_fits_the_object():
+    long = {**TRIP, "legs": [{**TRIP["legs"][0], "to": "Une station au nom vraiment très très long, bien plus que de raison"}]}
+    v = t.trip_view(long, T0 + 300)
+    assert len(v["text"]) <= 80 and v["text"].endswith("…")
+
+
+def test_timetable_day_kinds():
+    mon, sat, sun = date(2026, 11, 16), date(2026, 11, 21), date(2026, 11, 22)
+    assert t.timetable_day("week", mon) == mon
+    assert t.timetable_day("sat", mon) == sat and t.timetable_day("sun", mon) == sun
+    assert t.timetable_day("week", sat) == date(2026, 11, 23)  # samedi : la semaine qui vient
+    assert t.timetable_day("sun", sun) == sun
+
+
+def test_timetable_view_groups_by_hour_and_after_midnight_last():
+    secs = [5 * 3600 + 32 * 60, 5 * 3600 + 47 * 60, 5 * 3600 + 47 * 60 + 20, 8 * 3600 + 11 * 60, 24 * 3600 + 41 * 60]
+    v = t.timetable_view(secs, now_sec=8 * 3600)
+    assert v["hours"] == [{"h": 5, "m": [32, 47]}, {"h": 8, "m": [11]}, {"h": 0, "m": [41]}]
+    assert v["first"] == "5:32" and v["last"] == "0:41" and v["count"] == 5
+    assert v["next"] == {"h": 8, "m": 11}
+    assert t.timetable_view(secs)["next"] is None  # un autre jour : pas de « prochain passage »
+    assert t.timetable_view([])["first"] is None
+
+
+def test_gtfs_timetable_one_day():
+    g = Gtfs(GTFS)
+    wed = date(2026, 11, 11)
+    rows = g.timetable("PA", "T1", wed)
+    # t1 8:00 et t2 8:20 (quai A1), t3 8:12 (quai A2), t4 8:12 (retour, quai A2) ; t5 seulement le week-end
+    assert [s for s, _ in rows] == [8 * 3600, 8 * 3600 + 720, 8 * 3600 + 720, 8 * 3600 + 1200]
+    assert {d for _, d in rows} == {"Centre C", "Place B", "Gare A"}
+    sat = g.timetable("PA", "T1", date(2026, 11, 14))
+    assert 8 * 3600 + 2400 in [s for s, _ in sat]
+    assert g.timetable("PA", "T1", date(2026, 12, 25)) == []  # service retiré ce jour-là
+    assert g.timetable("PA", "nope", wed) == [] and g.timetable("ZZ", "T1", wed) == []

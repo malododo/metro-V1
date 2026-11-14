@@ -473,6 +473,32 @@ class Gtfs:
         out.sort(key=lambda d: d["time"])
         return out[:limit]
 
+    def timetable(self, station_id: str, route_id: str, day: date) -> list[tuple[int, str]]:
+        """Fiche horaire (10.0) : tous les passages prévus d'une ligne à une station pour une journée de service,
+        (secondes depuis minuit — au-delà de 24 h pour les courses d'après minuit —, terminus), dans l'ordre."""
+        st = self.station(station_id)
+        if not st or route_id not in self.routes:
+            return []
+        rk = self.route_list.index(route_id)
+        act = self.active(day)
+        if not act:
+            return []
+        seen: set[int] = set()
+        out = []
+        for c in st["children"]:
+            a = self.st_secs.get(c)
+            if not a:
+                continue
+            tr = self.st_trip[c]
+            for i in range(len(a)):
+                k = tr[i]
+                if k in seen or self.trip_route[k] != rk or self.trip_service[k] not in act:
+                    continue
+                seen.add(k)
+                out.append((a[i], self.trip_head[k] or self.routes[route_id]["name"]))
+        out.sort()
+        return out
+
     def direction_groups(self, station_id: str, route_id: str) -> list[dict]:
         """Les deux sens d'une ligne à une station : le terminus le plus fréquent, puis les autres (services partiels)."""
         st = self.station(station_id)
