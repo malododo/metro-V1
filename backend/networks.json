@@ -1,5 +1,5 @@
 {
-  "_doc": "Réseaux lus en données ouvertes (GTFS + temps réel GTFS-RT quand il existe). « static » : premier lien qui répond. « subset » : gros réseau, seuls les arrêts utilisés sont gardés en mémoire. « remap » : modes mal déclarés dans les données (ex. un tram publié comme métro). Index des arrêts : backend/data/stops/<réseau>.json.gz, refait chaque semaine par .github/workflows/stops.yml.",
+  "_doc": "Réseaux lus en données ouvertes (GTFS + temps réel GTFS-RT quand il existe). « static » : premier lien qui répond. « subset » : gros réseau, seuls les arrêts utilisés sont gardés en mémoire. « remap » : modes mal déclarés dans les données (ex. un tram publié comme métro). Index des arrêts : backend/data/stops/<réseau>.json.gz, refait chaque semaine par .github/workflows/stops.yml. « rt » (10.0) : un lien GTFS-RT, une liste de liens, ou {url, key_env, key_param|key_header, headers} pour un flux à clé (clé lue dans la variable d'environnement key_env, flux ignoré sans elle). « siri » : {url, kind: soap|lite, requestor, rate (appels par minute), key_env, auth: basic|param} (arrêts retrouvés par nom et position). « rt_trial » : flux à l'essai, compté en temps réel sur la page Temps réel seulement après avoir été vu en service. Voir backend/realtime.py et frontend/docs/temps-reel-10.0.md.",
   "nancy": {
     "label": "Nancy · Stan",
     "city": "Nancy",
@@ -75,7 +75,14 @@
     "radius_km": 25,
     "static": [
       "https://app.mecatran.com/utw/ws/gtfsfeed/static/mamp-rtm?apiKey=16421b08630a7d065c6d250051780f484b673659"
-    ]
+    ],
+    "siri": {
+      "url": "https://siri.lametropolemobilite.fr/RTM",
+      "kind": "soap",
+      "requestor": "open-data",
+      "rate": 10
+    },
+    "rt_trial": true
   },
   "milan": {
     "label": "Milano · ATM",
@@ -146,7 +153,15 @@
     "static": [
       "https://opendata.cts-strasbourg.eu/google_transit.zip",
       "https://www.data.gouv.fr/api/1/datasets/r/eeea9e52-4f8a-459e-aef5-a093a3b05356"
-    ]
+    ],
+    "siri": {
+      "url": "https://api.cts-strasbourg.eu/v1/siri/2.0",
+      "kind": "lite",
+      "key_env": "CTS_API_TOKEN",
+      "auth": "basic",
+      "rate": 30
+    },
+    "rt_trial": true
   },
   "rennes": {
     "label": "Rennes · STAR",
@@ -203,7 +218,14 @@
     "static": [
       "https://data.mobilites-m.fr/api/gtfs/SEM",
       "https://www.data.gouv.fr/api/1/datasets/r/b6ec7ba4-09bc-46df-b9a1-79a2c2668cf2"
-    ]
+    ],
+    "rt": {
+      "url": "https://data.metromobilite.fr/api/gtfs-rt/GAM/trip-update",
+      "headers": {
+        "Origin": "quaidheure"
+      }
+    },
+    "rt_trial": true
   },
   "dijon": {
     "label": "Dijon · Divia",
@@ -339,7 +361,9 @@
     "radius_km": 20,
     "static": [
       "https://eu.ftp.opendatasoft.com/mulhouse/TRANSPORT_GTFS/SOLEA.GTFS_current.zip"
-    ]
+    ],
+    "rt": "https://proxy.transport.data.gouv.fr/resource/solea-mulhouse-gtfs-rt",
+    "rt_trial": true
   },
   "lemans": {
     "label": "Le Mans · Setram",
@@ -395,7 +419,12 @@
     ],
     "remap": {
       "metro": "tram"
-    }
+    },
+    "rt": [
+      "https://api.mrn.cityway.fr/dataflow/horaire-tc-tr/download?provider=TCAR&dataFormat=gtfs-rt",
+      "https://api.mrn.cityway.fr/dataflow/horaire-tc-tr/download?provider=TAE&dataFormat=gtfs-rt",
+      "https://api.mrn.cityway.fr/dataflow/horaire-tc-tr/download?provider=TNI&dataFormat=gtfs-rt"
+    ]
   },
   "besancon": {
     "label": "Besançon · Ginko",
@@ -470,7 +499,14 @@
     "radius_km": 12,
     "static": [
       "https://app.mecatran.com/utw/ws/gtfsfeed/static/mamp-aix?apiKey=020c7c326b6c5e750b168064336e344c61213521"
-    ]
+    ],
+    "siri": {
+      "url": "https://siri.lametropolemobilite.fr/KPA",
+      "kind": "soap",
+      "requestor": "open-data",
+      "rate": 10
+    },
+    "rt_trial": true
   },
   "pau": {
     "label": "Pau · Idelis",
@@ -660,7 +696,9 @@
     "static": [
       "https://static.data.gouv.fr/resources/simouv-horaires-theoriques-format-gtfs-et-temps-reel-format-siri-transvilles-valenciennes/20261029-104003/google-transit.zip",
       "https://www.data.gouv.fr/api/1/datasets/r/982e0826-4118-42d9-9b73-c3d3b455cd4f"
-    ]
+    ],
+    "rt": "https://ara-api.enroute.mobi/transvilles/gtfs",
+    "rt_trial": true
   },
   "troyes": {
     "label": "Troyes · TCAT",

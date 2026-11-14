@@ -24,6 +24,7 @@ import os
 import httpx
 
 import geo
+import realtime
 import asyncio
 from collections import OrderedDict, defaultdict
 from contextlib import asynccontextmanager
@@ -1311,7 +1312,8 @@ async def prim_departures(station_id: str, line_id: str) -> List[dict]:
                         break
                 if not dest and call.get("DestinationDisplay"):
                     dest = call["DestinationDisplay"][0].get("value", "")
-                deps.append({"time": parse_iso(t), "destination": dest})
+                deps.append({"time": parse_iso(t), "destination": dest,
+                             "realtime": bool(call.get("ExpectedDepartureTime") or call.get("ExpectedArrivalTime"))})
     except Exception as e:
         errors += 1
         logger.warning("stop-monitoring failed: %s", e)
@@ -1322,7 +1324,8 @@ async def prim_departures(station_id: str, line_id: str) -> List[dict]:
             for d in data.get("departures", []):
                 t = d["stop_date_time"]["departure_date_time"]
                 dt = datetime.strptime(t, "%Y%m%dT%H%M%S").replace(tzinfo=PARIS)
-                deps.append({"time": dt, "destination": d.get("display_informations", {}).get("direction", "")})
+                deps.append({"time": dt, "destination": d.get("display_informations", {}).get("direction", ""),
+                             "realtime": d["stop_date_time"].get("data_freshness") == "realtime"})
         except Exception as e:
             errors += 1
             logger.warning("navitia departures failed: %s", e)
@@ -1506,23 +1509,41 @@ async def _gtfs_load(net: str):
 
 
 async def gtfs_rt(net: str) -> dict:
-    """Heures réelles du réseau (GTFS-RT), relues toutes les 30 s au plus ; {} si le flux ne répond pas."""
-    from gtfs import parse_trip_updates
-    key = f"gtfsrt:{net}"
-    if not NETWORKS[net].get("rt"):
-        return {}
-    if (c := cache_get(key)) is not None:
-        return c
+    """Heures réelles du réseau (GTFS-RT, un ou plusieurs flux, à clé ou non), relues toutes les 30 s au plus ; {} si
+    aucun flux ne répond (10.0 : voir realtime.py)."""
     try:
-        async with httpx.AsyncClient(timeout=10, follow_redirects=True, headers=UA) as c:
-            r = await c.get(NETWORKS[net]["rt"])
-        r.raise_for_status()
-        rt = await asyncio.to_thread(parse_trip_updates, r.content)
-    except Exception as e:  # noqa: BLE001
+        return await realtime.trip_updates(net, NETWORKS[net])
+    except Exception as e:  # noqa: BLE001 — jamais d'erreur pour l'appli : les horaires prévus
         logger.warning("GTFS-RT %s : %s", net, e)
-        rt = cache_get(key, stale=True) or {}
-    cache_set(key, rt, 30)
-    return rt
+        return {}
+
+
+async def rt_served(net: str, deps: List[dict]):
+    """10.0 : la sonde note si les passages servis venaient du temps réel ; un réseau « à l'essai » vu en service est
+    enregistré (il compte alors comme temps réel sur la page Couverture, même après un redémarrage)."""
+    trial = bool(NETWORKS.get(net, {}).get("rt_trial"))
+    if realtime.note_served(net, any(d.get("realtime") for d in deps), trial):
+        try:
+            await db.rt_probe.update_one({"_id": net}, {"$set": {"live_at": time.time()}}, upsert=True)
+        except Exception:  # noqa: BLE001
+            pass
+
+
+_rt_probe_loaded = {"done": False}
+
+
+async def rt_probe_load():
+    """Les preuves de service enregistrées (réseaux à l'essai), relues une fois après chaque démarrage."""
+    if _rt_probe_loaded["done"]:
+        return
+    _rt_probe_loaded["done"] = True
+    try:
+        async for doc in db.rt_probe.find({}):
+            p = realtime.probe_of(str(doc["_id"]))
+            if doc.get("live_at") and (p["live_at"] or 0) < doc["live_at"]:
+                p["live_at"] = p["saved_live_at"] = float(doc["live_at"])
+    except Exception:  # noqa: BLE001
+        _rt_probe_loaded["done"] = False
 
 
 GRANDLYON_URL = "https://data.grandlyon.com/fr/datapusher/ws/rdata/tcl_sytral.tclpassagearret/all.json"
@@ -1714,7 +1735,18 @@ async def other_departures(station_id: str, line_id: str) -> List[dict]:
         deps = g.departures(sid, rid, datetime.now(PARIS), await gtfs_rt(net))
         if NETWORKS[net].get("live") == "grandlyon" and (live := await grandlyon_live(g, sid, rid)):
             deps = live
-        deps = [{"time": d["time"], "destination": d["destination"]} for d in deps]
+        elif NETWORKS[net].get("siri"):  # 10.0 : SIRI (Marseille, Aix, Strasbourg…), horaires prévus au-delà
+            try:
+                live = await realtime.siri_departures(net, NETWORKS[net], g.station(sid), g.routes.get(rid),
+                                                      g.direction_groups(sid, rid), matches_direction)
+            except Exception as e:  # noqa: BLE001
+                logger.warning("SIRI %s : %s", net, e)
+                live = None
+            if live:
+                deps = realtime.siri_merge(live, deps)
+        await rt_served(net, deps)
+        # 10.0 : « realtime » dit si la minute vient du temps réel ou des horaires prévus
+        deps = [{"time": d["time"], "destination": d["destination"], "realtime": bool(d.get("realtime"))} for d in deps]
         cache_set(key, deps, 30)
         return deps
     kind, cov, sid = _parse_station(station_id)
@@ -1733,7 +1765,7 @@ async def other_departures(station_id: str, line_id: str) -> List[dict]:
                 when = ch_time(st["departure"]) + timedelta(minutes=int(st.get("delay") or 0))
             else:
                 continue
-            deps.append({"time": when, "destination": e.get("to", "")})
+            deps.append({"time": when, "destination": e.get("to", ""), "realtime": bool(t or st.get("delay") is not None)})
     else:
         if not navitia_key():
             raise RuntimeError("NAVITIA_API_KEY manquante")
@@ -1744,7 +1776,8 @@ async def other_departures(station_id: str, line_id: str) -> List[dict]:
         for d in data.get("departures", []):
             t = d["stop_date_time"]["departure_date_time"]
             deps.append({"time": datetime.strptime(t, "%Y%m%dT%H%M%S").replace(tzinfo=tz),
-                         "destination": d.get("display_informations", {}).get("direction", "")})
+                         "destination": d.get("display_informations", {}).get("direction", ""),
+                         "realtime": d["stop_date_time"].get("data_freshness") == "realtime"})
     deps.sort(key=lambda x: x["time"])
     cache_set(key, deps, 30)
     return deps
@@ -4138,6 +4171,7 @@ async def _widget_data(w: Widget, p: Profile, view: dict, now: datetime, station
         if w.type == "next":
             return {"minutes": e["minutes"], "time": e["time"], "mode": e["mode"], "stop": e["id"], "line": e["line"],
                     "station": e.get("station"), "direction": e.get("direction"), "state": e.get("state", "ok"),
+                    "realtime": e.get("realtime"),
                     "epochs": e.get("epochs", []), "walk": e.get("walk", 0), "use_walk": e.get("use_walk", False),
                     "leave": e["leave"] if p.toggles.walking else None,
                     "following": e["following"][:count] if p.toggles.departures else []}
@@ -4155,6 +4189,7 @@ async def _widget_data(w: Widget, p: Profile, view: dict, now: datetime, station
                 "station": view.get("station"), "direction": view.get("direction"),
                 "state": "ok" if view.get("next_minutes") is not None else "no_service",
                 **{k: ((view.get("transit") or [{}])[0].get(k)) for k in ("epochs", "walk", "use_walk")},
+                "realtime": view.get("next_realtime"),
                 "mode": (view.get("line") or {}).get("mode", "metro"), "line": view.get("line"),
                 "leave": view.get("leave_in_minutes") if p.toggles.walking else None,
                 "following": (view.get("following_all") or [])[: int(s.get("count", 2))] if p.toggles.departures else []}
@@ -4454,6 +4489,7 @@ async def build_view(dev: Device, profile_key: str, layout: Optional[str] = None
         view["next_minutes"] = summ["minutes"]
         view["next_time"] = summ["time"]
         view["next_destination"] = summ["destination"]
+        view["next_realtime"] = summ.get("realtime")  # 10.0 : minute en direct (True) ou horaire prévu (False)
         view["leave_in_minutes"] = summ["leave"]
         view["following"] = summ["following"][: p.departures_count]
         view["following_all"] = summ["following"]
@@ -4598,6 +4634,24 @@ async def server_status(check: bool = False):
 @api_router.get("/cities")
 async def cities():
     return [{"timezone": k, "city": v} for k, v in CITIES.items()]
+
+
+_rt_probe_task: dict[str, Any] = {"task": None}
+
+
+@api_router.get("/realtime/coverage")
+async def realtime_coverage():
+    """10.0 · Réglages › À propos › Temps réel : les 30 plus grandes villes de France et, pour chacune, des minutes en
+    direct (« live »), bientôt (« soon » : clé à créer, flux à l'essai ou en panne) ou des horaires prévus
+    (« scheduled »). La sonde relit les flux en arrière-plan (toutes les 15 min au plus) : la page suivante est à jour.
+    Ne dit jamais la valeur d'une clé, seulement si elle est présente."""
+    await rt_probe_load()
+    t = _rt_probe_task["task"]
+    if t is None or t.done():
+        _rt_probe_task["task"] = asyncio.create_task(realtime.probe_all(NETWORKS))
+    # la clé PRIM est là, mais PRIM la refuse en ce moment : l'Île-de-France n'est pas comptée en direct
+    refused = _prim_last["ok"] is False and _prim_last["status"] in (401, 403)
+    return realtime.coverage(NETWORKS, down=["idf"] if refused else [])
 
 
 SKETCH_HEADERS = ("logic.h", "widgets_minimal.h", "clock_alarm.h")

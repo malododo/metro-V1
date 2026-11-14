@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<S:Envelope xmlns:S="http://schemas.xmlsoap.org/soap/envelope/">
+  <S:Body>
+    <sw:StopPointsDiscoveryResponse xmlns:sw="http://wsdl.siri.org.uk" xmlns:siri="http://www.siri.org.uk/siri">
+      <Answer version="2.0">
+        <siri:ResponseTimestamp>2026-11-11T03:00:00.000+01:00</siri:ResponseTimestamp>
+        <siri:AnnotatedStopPointRef>
+          <siri:StopPointRef>RTM:StopPoint:Q:00000154:LOC</siri:StopPointRef>
+          <siri:Monitored>true</siri:Monitored>
+          <siri:StopName>Gare A</siri:StopName>
+          <siri:Lines><siri:LineRef>RTM:Line::T1:LOC</siri:LineRef><siri:LineRef>RTM:Line::1:LOC</siri:LineRef></siri:Lines>
+          <siri:Location><siri:Longitude>6.1801</siri:Longitude><siri:Latitude>48.6901</siri:Latitude></siri:Location>
+        </siri:AnnotatedStopPointRef>
+        <siri:AnnotatedStopPointRef>
+          <siri:StopPointRef>RTM:StopPoint:Q:00000155:LOC</siri:StopPointRef>
+          <siri:StopName>Gare A</siri:StopName>
+          <siri:Lines><siri:LineRef>RTM:Line::12:LOC</siri:LineRef></siri:Lines>
+          <siri:Location><siri:Longitude>6.1803</siri:Longitude><siri:Latitude>48.6903</siri:Latitude></siri:Location>
+        </siri:AnnotatedStopPointRef>
+        <siri:AnnotatedStopPointRef>
+          <siri:StopPointRef>RTM:StopPoint:Q:00009999:LOC</siri:StopPointRef>
+          <siri:StopName>Gare A</siri:StopName>
+          <siri:Location><siri:Longitude>6.30</siri:Longitude><siri:Latitude>48.80</siri:Latitude></siri:Location>
+        </siri:AnnotatedStopPointRef>
+      </Answer>
+    </sw:StopPointsDiscoveryResponse>
+  </S:Body>
+</S:Envelope>

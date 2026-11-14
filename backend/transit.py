@@ -54,7 +54,7 @@ def summarize_departures(deps: list[dict], now: datetime, walk_total: int, use_w
     """
     if not deps:
         return {"state": "no_service", "minutes": None, "time": None, "destination": None,
-                "leave": None, "following": [], "skipped": None}
+                "leave": None, "following": [], "skipped": None, "realtime": None}
     idx = 0
     if use_walk:
         found = next((i for i, d in enumerate(deps) if minutes_until(d["time"], now) >= walk_total), None)
@@ -76,6 +76,8 @@ def summarize_departures(deps: list[dict], now: datetime, walk_total: int, use_w
         # 5.0 : passage lointain (≥ 100 min) — l'écran affiche l'heure et « Partir à … » au lieu de « 728 min »
         "far": m >= 100,
         "leave_at": hhmm(rec["time"] - timedelta(minutes=walk_total)) if use_walk and m >= 100 else None,
+        # 10.0 : la minute affichée vient-elle du temps réel (True) ou des horaires prévus (False) ? None : inconnu (démo)
+        "realtime": rec.get("realtime"),
     }
 
 
