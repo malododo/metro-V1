@@ -103,6 +103,78 @@ inline long secondsToNextRingAll(const AlarmCfg* a, int n, time_t nowUtc, int of
 // Heure plausible ? (l'horloge de l'ESP32 vaut 1970 tant qu'elle n'a pas été réglée)
 inline bool timeIsValid(time_t t) { return t > 1700000000L; }  // novembre 2023
 
+// ------------------------------------------------------------------ 10.0 : réveils reçus, sans perdre l'état
+// Avant, l'état de chaque réveil (« a déjà sonné aujourd'hui ») suivait sa PLACE dans la liste : quand le serveur
+// ajoutait le réveil « Téléphone » en tête, un réveil qui venait de sonner pouvait sonner une deuxième fois, et un
+// réveil créé une minute après son heure sonnait aussitôt. Et toute modification de la liste (le téléphone qui passe
+// au réveil du lendemain juste après avoir sonné…) annulait la répétition en cours : le « répéter dans 9 min » ne
+// sonnait jamais. Désormais un réveil est reconnu par son heure et ses jours.
+inline bool sameRing(const AlarmCfg& a, const AlarmCfg& b) { return a.hour == b.hour && a.minute == b.minute && a.days == b.days; }
+
+// État « déjà sonné » de la nouvelle liste : repris du même réveil dans l'ancienne liste ; pour un réveil nouveau ou
+// déplacé : -1 s'il doit encore sonner aujourd'hui, sinon « aujourd'hui » (il ne sonne pas en retard).
+inline void remapLastRing(const AlarmCfg* old, const long* oldLast, int oldN, const AlarmCfg* next, int n,
+                          long* outLast, long today, int nowSec) {
+  bool used[MAX_ALARMS] = {false, false, false, false};
+  for (int i = 0; i < n && i < MAX_ALARMS; i++) {
+    int j = -1;
+    for (int k = 0; k < oldN && k < MAX_ALARMS; k++)
+      if (!used[k] && sameRing(old[k], next[i])) { j = k; break; }
+    if (j >= 0) {
+      used[j] = true;
+      outLast[i] = oldLast[j];
+    } else {
+      outLast[i] = ringSecOn(next[i], today) > nowSec ? -1 : today;
+    }
+  }
+  for (int i = n; i < MAX_ALARMS; i++) outLast[i] = -1;
+}
+
+// Réveil répété (snooze) : sa place dans la nouvelle liste, ou -1 si la répétition doit s'arrêter (plus aucun réveil,
+// ou ce réveil-là éteint dans l'appli). Un réveil dont l'heure a changé garde sa répétition (le téléphone suivi est
+// passé au lendemain juste après avoir sonné).
+inline int remapSnooze(const AlarmCfg* old, int oldN, int idx, const AlarmCfg* next, int n) {
+  if (n <= 0 || idx < 0) return -1;
+  if (idx < oldN) {
+    for (int k = 0; k < n; k++)
+      if (sameRing(old[idx], next[k])) return next[k].enabled ? k : -1;
+  }
+  return idx < n ? idx : n - 1;
+}
+
+// ------------------------------------------------------------------ 10.0 : heure d'été européenne, sans Wi-Fi
+// L'objet reçoit son décalage horaire du serveur. S'il reste sans Wi-Fi la nuit du changement d'heure (ou après une
+// coupure de courant, l'heure venant alors d'Internet), il avançait ou retardait d'une heure, réveil compris.
+// Le serveur dit si le fuseau suit la règle européenne (dernier dimanche de mars et d'octobre, à 1 h UTC).
+inline long daysFromCivil(int y, unsigned m, unsigned d) {  // jours depuis 1970-01-01 (calendrier grégorien)
+  y -= m <= 2;
+  const long era = (y >= 0 ? y : y - 399) / 400;
+  const unsigned yoe = (unsigned)(y - era * 400);
+  const unsigned doy = (153 * (m > 2 ? m - 3 : m + 9) + 2) / 5 + d - 1;
+  const unsigned doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
+  return era * 146097L + (long)doe - 719468L;
+}
+inline time_t lastSundayUtc1h(int year, int month) {  // dernier dimanche du mois, 1 h UTC (mois de 31 jours)
+  long last = daysFromCivil(year, month, 31);
+  int wd = (int)((last + 4) % 7);  // 0 = dimanche (le 1er janvier 1970 était un jeudi)
+  if (wd < 0) wd += 7;
+  return (time_t)((int64_t)(last - wd) * 86400 + 3600);  // 64 bits : le long de l'ESP32 n'en a que 32
+}
+inline bool euSummer(time_t utc) {
+  struct tm t;
+  gmtime_r(&utc, &t);
+  int y = t.tm_year + 1900;
+  return utc >= lastSundayUtc1h(y, 3) && utc < lastSundayUtc1h(y, 10);
+}
+// Décalage à utiliser maintenant : celui donné par le serveur (à l'instant offsetAt), corrigé d'une heure si un
+// changement d'heure européen est passé depuis.
+inline int offsetNow(time_t nowUtc, int serverOffset, time_t offsetAt, bool euRule) {
+  if (!euRule || !timeIsValid(offsetAt) || !timeIsValid(nowUtc)) return serverOffset;
+  bool was = euSummer(offsetAt), is = euSummer(nowUtc);
+  if (was == is) return serverOffset;
+  return serverOffset + (is ? 3600 : -3600);
+}
+
 
 // ------------------------------------------------------------------ trois écrans : Transports, Horloge, Maison
 // Appui court : Transports -> Horloge -> Maison (si l'écran Maison est activé dans l'appli) -> Transports.
