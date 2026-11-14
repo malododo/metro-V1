@@ -10,6 +10,33 @@ import expo.modules.kotlin.modules.ModuleDefinition
 class AppIconModule : Module() {
   private var savedUi = 0
 
+  // Un réveil dans l'Horloge du téléphone (AlarmClock.ACTION_SET_ALARM). Jours : 0 = lundi … 6 = dimanche (aucun :
+  // une seule fois). skipUi : posé sans ouvrir l'Horloge (10.0).
+  private fun clockAlarm(ctx: android.content.Context, hour: Int, minute: Int, days: List<Int>, label: String, skipUi: Boolean): String {
+    val i = android.content.Intent(android.provider.AlarmClock.ACTION_SET_ALARM)
+      .putExtra(android.provider.AlarmClock.EXTRA_HOUR, hour.coerceIn(0, 23))
+      .putExtra(android.provider.AlarmClock.EXTRA_MINUTES, minute.coerceIn(0, 59))
+      .putExtra(android.provider.AlarmClock.EXTRA_MESSAGE, label.take(40))
+      .putExtra(android.provider.AlarmClock.EXTRA_SKIP_UI, skipUi)
+    if (days.isNotEmpty()) {
+      val map = intArrayOf(java.util.Calendar.MONDAY, java.util.Calendar.TUESDAY, java.util.Calendar.WEDNESDAY, java.util.Calendar.THURSDAY,
+        java.util.Calendar.FRIDAY, java.util.Calendar.SATURDAY, java.util.Calendar.SUNDAY)
+      i.putExtra(android.provider.AlarmClock.EXTRA_DAYS, ArrayList(days.filter { it in 0..6 }.distinct().map { map[it] }))
+    }
+    i.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+    if (i.resolveActivity(ctx.packageManager) == null) return "no_app"
+    return try {
+      ctx.startActivity(i)
+      "ok"
+    } catch (e: SecurityException) {
+      "denied"
+    } catch (e: android.content.ActivityNotFoundException) {
+      "no_app"
+    } catch (e: Exception) {
+      "error"
+    }
+  }
+
   override fun definition() = ModuleDefinition {
     Name("AppIcon")
 
@@ -275,25 +302,52 @@ class AppIconModule : Module() {
       ctx.getSharedPreferences("quai_tile", android.content.Context.MODE_PRIVATE).getLong("alarm_synced", 0L).toDouble()
     }
 
-    // Créer ce réveil aussi dans l'appli Horloge du téléphone (jours : 0 = lundi … 6 = dimanche)
+    // Créer ce réveil aussi dans l'appli Horloge du téléphone (jours : 0 = lundi … 6 = dimanche) — appli d'avant la
+    // 10.0 : l'Horloge s'ouvre pour confirmer
     Function("setPhoneAlarm") { hour: Int, minute: Int, days: List<Int>, label: String ->
       val ctx = appContext.reactContext ?: return@Function false
+      clockAlarm(ctx, hour, minute, days, label, false) == "ok"
+    }
+
+    // 10.0 : Quai d'heure pose le réveil dans l'Horloge du téléphone, sans l'ouvrir (EXTRA_SKIP_UI). Renvoie « ok »,
+    // « no_app » (aucune appli Horloge ne répond), « denied » (refusé par le téléphone) ou « error ». L'Horloge
+    // d'Android (et celle de Xiaomi) ne recrée pas un réveil identique déjà présent.
+    Function("addClockAlarm") { hour: Int, minute: Int, days: List<Int>, label: String, skipUi: Boolean ->
+      val ctx = appContext.reactContext ?: return@Function "error"
+      clockAlarm(ctx, hour, minute, days, label, skipUi)
+    }
+
+    // 10.0 : ouvrir la liste des réveils de l'Horloge (pour en retirer un : Android ne laisse pas une appli le faire)
+    Function("openClockAlarms") {
+      val ctx = appContext.reactContext ?: return@Function false
       try {
-        val i = android.content.Intent(android.provider.AlarmClock.ACTION_SET_ALARM)
-          .putExtra(android.provider.AlarmClock.EXTRA_HOUR, hour)
-          .putExtra(android.provider.AlarmClock.EXTRA_MINUTES, minute)
-          .putExtra(android.provider.AlarmClock.EXTRA_MESSAGE, label)
-          .putExtra(android.provider.AlarmClock.EXTRA_SKIP_UI, false)
-        if (days.isNotEmpty()) {
-          val map = intArrayOf(java.util.Calendar.MONDAY, java.util.Calendar.TUESDAY, java.util.Calendar.WEDNESDAY, java.util.Calendar.THURSDAY,
-            java.util.Calendar.FRIDAY, java.util.Calendar.SATURDAY, java.util.Calendar.SUNDAY)
-          i.putExtra(android.provider.AlarmClock.EXTRA_DAYS, ArrayList(days.filter { it in 0..6 }.map { map[it] }))
-        }
-        i.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
-        ctx.startActivity(i)
+        ctx.startActivity(android.content.Intent(android.provider.AlarmClock.ACTION_SHOW_ALARMS).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
         true
       } catch (e: Exception) {
         false
+      }
+    }
+
+    // 10.0 : le journal du récepteur (ce qui s'est passé appli fermée), en JSON
+    Function("alarmJournal") {
+      val ctx = appContext.reactContext ?: return@Function "[]"
+      PhoneAlarmReceiver.prefs(ctx).getString("alarm_log", "[]") ?: "[]"
+    }
+
+    // 10.0 : « Démarrage automatique » de Xiaomi (MIUI, HyperOS) : « on », « off », ou « unknown » quand le téléphone ne
+    // le dit pas (autres marques, ou Xiaomi qui refuse la question). Aucune permission : simple lecture.
+    Function("autostartState") {
+      val ctx = appContext.reactContext ?: return@Function "unknown"
+      try {
+        val cls = Class.forName("android.miui.AppOpsUtils")
+        val m = cls.getDeclaredMethod("getApplicationAutoStart", android.content.Context::class.java, String::class.java)
+        when (m.invoke(null, ctx, ctx.packageName) as Int) {
+          0 -> "on"
+          1 -> "off"
+          else -> "unknown"
+        }
+      } catch (e: Throwable) {
+        "unknown"
       }
     }
 

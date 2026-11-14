@@ -1,4 +1,7 @@
 // Icône de l'appli (Android) : module natif local. Absent (aperçu web, APK de secours) : rien ne se passe.
+// iOS : le module n'existe que pour Android (expo-module.config.json) ; sur iPhone, Native vaut null et chaque fonction
+// ci-dessous rend sa valeur « rien fait » (false, null, « unknown »…) sans planter. Réveils 10.0 compris : iOS ne laisse
+// ni lire ni créer les réveils de l'Horloge.
 import { requireOptionalNativeModule } from "expo-modules-core";
 
 const Native = requireOptionalNativeModule<{
@@ -25,6 +28,10 @@ const Native = requireOptionalNativeModule<{
   setAlarmFollow(on: boolean): Promise<boolean>;
   alarmSyncedAt(): number;
   setPhoneAlarm(hour: number, minute: number, days: number[], label: string): boolean;
+  addClockAlarm?(hour: number, minute: number, days: number[], label: string, skipUi: boolean): string;
+  openClockAlarms?(): boolean;
+  alarmJournal?(): string;
+  autostartState?(): string;
   openAddAccount(): boolean;
   pinWidget(name: string): boolean;
 }>("AppIcon");
@@ -78,6 +85,35 @@ export const alarmSyncedAt = (): number | null => call(() => {
 }, null);
 export const setPhoneAlarm = (hour: number, minute: number, days: number[], label: string) =>
   call(() => (Native?.setPhoneAlarm ? Native.setPhoneAlarm(hour, minute, days, label) : false), false);
+
+// 10.0 : poser un réveil dans l'Horloge du téléphone sans l'ouvrir. « ok », « no_app » (pas d'Horloge qui répond),
+// « denied », « error », « unavailable » (iPhone, appli sans le module 10.0 : rien n'est fait)
+export type ClockResult = "ok" | "no_app" | "denied" | "error" | "unavailable";
+export const clockAlarmsAvailable = () => !!Native?.addClockAlarm || !!Native?.setPhoneAlarm;
+export function addClockAlarm(hour: number, minute: number, days: number[], label: string): ClockResult {
+  return call((): ClockResult => {
+    if (Native?.addClockAlarm) return (Native.addClockAlarm(hour, minute, days, label, true) || "error") as ClockResult;
+    if (Native?.setPhoneAlarm) return Native.setPhoneAlarm(hour, minute, days, label) ? "ok" : "error"; // module plus ancien : l'Horloge s'ouvre
+    return "unavailable";
+  }, "error");
+}
+// La liste des réveils de l'Horloge (pour en retirer un à la main : Android ne laisse pas une appli le faire)
+export const openClockAlarms = () => call(() => (Native?.openClockAlarms ? Native.openClockAlarms() : false), false);
+// Journal du récepteur Android (appli fermée) : [{ t, k: "trigger" | "read" | "send", at?, app?, r?, ok?, d? }]
+export type NativeAlarmEvent = { t: number; k: string; at?: number; app?: string; r?: string; ok?: boolean; d?: string };
+export function alarmJournal(): NativeAlarmEvent[] {
+  return call(() => {
+    const raw = Native?.alarmJournal ? Native.alarmJournal() : "[]";
+    const list = JSON.parse(raw || "[]");
+    return Array.isArray(list) ? (list as NativeAlarmEvent[]) : [];
+  }, []);
+}
+// « Démarrage automatique » (Xiaomi) : « on », « off », ou « unknown » (le téléphone ne le dit pas)
+export const autostartState = (): "on" | "off" | "unknown" =>
+  call(() => {
+    const s = Native?.autostartState ? Native.autostartState() : "unknown";
+    return s === "on" || s === "off" ? s : "unknown";
+  }, "unknown" as const);
 export const openAddAccount = () => call(() => (Native?.openAddAccount ? Native.openAddAccount() : false), false);
 
 export const appIconAvailable = !!Native;
