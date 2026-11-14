@@ -60,6 +60,7 @@ async def lifespan(_app):
     await db.shared_layouts.create_index("code", unique=True)
     await db.accounts.create_index("email", unique=True)
     await account_secret()
+    log_mail_config()  # 10.0 : ce qui est réglé pour les e-mails, sans secret, dans le journal de Render
     task = asyncio.create_task(keep_awake()) if os.environ.get("RENDER_EXTERNAL_URL") and os.environ.get("KEEP_AWAKE", "1") != "0" else None
     yield
     if task:
@@ -2442,6 +2443,8 @@ def caller_ip(request: Optional[Request]) -> str:
 async def load_device(device_id: str, request: Optional[Request] = None) -> Device:
     doc = await db.devices.find_one({"device_id": device_id.upper()})
     if not doc:
+        if await device_deleted(device_id):  # 10.0 : supprimé pour de bon (410), à distinguer d'un code inconnu (404)
+            raise HTTPException(410, "Cet écran a été supprimé")
         if request is not None:
             note_unknown_code(caller_ip(request))
         raise HTTPException(404, "Device not found")
@@ -2509,6 +2512,8 @@ async def register_device(device_id: str, x_pin: Optional[str] = Header(default=
         raise HTTPException(400, "Invalid pairing code")
     doc = await db.devices.find_one({"device_id": device_id})
     if not doc:
+        if await device_deleted(device_id):  # 10.0 : un écran supprimé ne renaît pas d'un téléphone qui l'avait gardé
+            raise HTTPException(410, "Cet écran a été supprimé")
         dev = Device(device_id=device_id)
         await db.devices.insert_one(dev.to_mongo())
         doc = await db.devices.find_one({"device_id": device_id})
@@ -5493,13 +5498,24 @@ async def _display_payload(dev: Device) -> dict:
 
 @api_router.get("/display/{device_id}")
 async def display(device_id: str):
-    return await display_payload(await load_device(device_id))
+    try:
+        dev = await load_device(device_id)
+    except HTTPException as e:
+        if e.status_code == 410:  # 10.0 : écran supprimé → l'objet revient à l'écran d'association
+            return pairing_payload(device_id.upper(), datetime.now(PARIS))
+        raise
+    return await display_payload(dev)
 
 
 @api_router.post("/device/{device_id}/sync")
 async def device_sync(device_id: str, body: SyncIn):
     """Un seul aller-retour par cycle pour l'objet (au lieu de status + mode + display) : moins de Wi-Fi, moins de batterie."""
-    dev = await load_device(device_id)
+    try:
+        dev = await load_device(device_id)
+    except HTTPException as e:
+        if e.status_code == 410:  # 10.0 : écran supprimé → l'objet revient à l'écran d'association
+            return pairing_payload(device_id.upper(), datetime.now(PARIS))
+        raise
     extra = {}
     if body.toggle_profile:  # double appui : pause d'une heure, ou reprise (un seul écran pour tous les lieux depuis la 4.0)
         now_p = datetime.now(PARIS)
@@ -5524,8 +5540,14 @@ async def device_sync(device_id: str, body: SyncIn):
 # ---------------------------------------------------------------- partage de l'objet (famille)
 @api_router.post("/devices/{device_id}/members")
 async def add_member(device_id: str, body: MemberIn, request: Request = None, x_pin: Optional[str] = Header(default=None)):
-    """Un téléphone rejoint l'objet avec son code : il pourra le régler lui aussi."""
-    dev = await load_device(device_id, request)
+    """Un téléphone rejoint l'objet avec son code : il pourra le régler lui aussi.
+    10.0 : le code d'un écran supprimé (affiché par l'objet revenu à l'écran d'association) le réassocie, tout neuf."""
+    try:
+        dev = await load_device(device_id, request)
+    except HTTPException as e:
+        if e.status_code != 410:
+            raise
+        dev = await reclaim_device(device_id)
     check_pin(dev, x_pin)
     name = body.name.strip()
     if not any(m.name == name for m in dev.members):
@@ -5608,60 +5630,272 @@ def clean_email(e: str) -> str:
     return e
 
 
-def _mail_from() -> str:
-    return os.environ.get("MAIL_FROM") or (f"Quai d'heure <{os.environ['SMTP_USER']}>" if os.environ.get("SMTP_USER") else "Quai d'heure <onboarding@resend.dev>")
+# ---------------------------------------------------------------- e-mails (10.0)
+# Pourquoi le mail de confirmation ne partait pas : l'offre gratuite de Render bloque depuis septembre 2025 les ports
+# SMTP (25, 465 et 587) ; la connexion à Gmail attendait 20 s puis échouait, et l'erreur n'était qu'une ligne du journal.
+# Resend, lui, passait par une adresse d'expéditeur Gmail (prise dans SMTP_USER), qu'il refuse toujours.
+# Maintenant : SMTP d'abord s'il est réglé, puis l'API HTTP de Resend en secours (RESEND_API_KEY, RESEND_FROM) ;
+# SMTP injoignable → 30 min sans réessayer (on passe tout de suite à Resend) ; chaque échec est expliqué en clair dans
+# le journal et dans /api/mail/status (sans mot de passe, sans clé, sans adresse complète).
+# Les réglages sont lus dans os.environ (variables de Render) ; rien n'est écrit nulle part. Voir frontend/docs/mail-10.0.md.
+FREE_MAIL_DOMAINS = {"gmail.com", "googlemail.com", "outlook.com", "outlook.fr", "hotmail.com", "hotmail.fr", "live.com", "live.fr",
+                     "msn.com", "yahoo.com", "yahoo.fr", "icloud.com", "me.com", "mac.com", "orange.fr", "wanadoo.fr", "free.fr",
+                     "sfr.fr", "laposte.net", "gmx.fr", "gmx.com", "gmx.de", "proton.me", "protonmail.com", "aol.com"}
+RESEND_TEST_FROM = "Quai d'heure <onboarding@resend.dev>"  # expéditeur d'essai de Resend : n'écrit qu'au titulaire du compte Resend
+SMTP_TIMEOUT = 10
+SMTP_PAUSE = 1800
+MAIL_STATE: dict = {"last_ok": None, "last_fail": None, "smtp_skip_until": 0.0, "loaded": False}
+
+
+def _env(k: str) -> str:
+    return (os.environ.get(k) or "").strip()
+
+
+def _addr_domain(a: str) -> str:
+    m = re.search(r"@([A-Za-z0-9.-]+)", a or "")
+    return m.group(1).lower().rstrip(".") if m else ""
+
+
+def smtp_settings() -> dict:
+    """Réglages SMTP de l'environnement, nettoyés : espaces et retours à la ligne collés avec le copier-coller ; pour
+    Gmail, le « mot de passe d'application » s'affiche en 4 groupes de 4 lettres : les espaces sont retirés."""
+    host = _env("SMTP_HOST") or "smtp.gmail.com"
+    problems = []
+    try:
+        port = int(_env("SMTP_PORT") or "465")
+    except ValueError:
+        port = 465
+        problems.append("SMTP_PORT n'est pas un nombre : 465 est utilisé")
+    user = _env("SMTP_USER")
+    pw = _env("SMTP_PASS")
+    gmail = "gmail" in host or "google" in host
+    if gmail:
+        pw = pw.replace(" ", "")
+        if user and "@" not in user:
+            problems.append("SMTP_USER doit être l'adresse Gmail complète")
+        if pw and len(pw) != 16:
+            problems.append("SMTP_PASS : pour Gmail, un « mot de passe d'application » de 16 lettres (pas le mot de passe du compte)")
+    if bool(user) != bool(pw):
+        problems.append("SMTP_USER et SMTP_PASS vont ensemble : il en manque un")
+    if port not in (465, 587, 25, 2525, 2587, 2465):
+        problems.append(f"SMTP_PORT {port} inhabituel (465 = SSL, 587 = STARTTLS)")
+    return {"host": host, "port": port, "user": user, "password": pw, "ready": bool(user and pw), "problems": problems}
+
+
+def smtp_from() -> str:
+    user = _env("SMTP_USER")
+    return _env("MAIL_FROM") or (f"Quai d'heure <{user}>" if "@" in user else "Quai d'heure <noreply@quaidheure.app>")
+
+
+def resend_settings() -> dict:
+    """Resend : la clé (RESEND_API_KEY) et l'expéditeur (RESEND_FROM, sinon MAIL_FROM), sur un domaine vérifié chez Resend.
+    Une adresse Gmail, Outlook… n'y est jamais acceptée : on prend alors l'expéditeur d'essai de Resend."""
+    frm = _env("RESEND_FROM") or _env("MAIL_FROM")
+    problems = []
+    if frm and _addr_domain(frm) in FREE_MAIL_DOMAINS:
+        problems.append(f"RESEND_FROM : une adresse @{_addr_domain(frm)} ne peut pas être l'expéditeur chez Resend (il faut un domaine à vous, vérifié chez Resend)")
+        frm = ""
+    if frm and "@" not in frm:
+        problems.append("RESEND_FROM doit contenir une adresse, par exemple Quai d'heure <bonjour@votre-domaine.fr>")
+        frm = ""
+    return {"key": _env("RESEND_API_KEY"), "from": frm or RESEND_TEST_FROM, "ready": bool(_env("RESEND_API_KEY")),
+            "test_sender": not frm, "problems": problems}
 
 
 def mail_ready() -> bool:
-    return bool(os.environ.get("RESEND_API_KEY") or (os.environ.get("SMTP_USER") and os.environ.get("SMTP_PASS")))
+    return smtp_settings()["ready"] or resend_settings()["ready"]
+
+
+def mask_email(text: str) -> str:
+    """« malo.durand@gmail.com » → « m•••@gmail.com » (dans un texte quelconque)."""
+    return re.sub(r"([A-Za-z0-9])[A-Za-z0-9._%+-]*@([A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+)", r"\1•••@\2", text or "")
+
+
+def redact(text: Any) -> str:
+    """Message d'erreur montrable : sans mot de passe, sans clé, sans adresse complète."""
+    s = str(text or "")
+    secrets_now = {_env("SMTP_PASS"), _env("SMTP_PASS").replace(" ", ""), _env("RESEND_API_KEY"), _env("SMTP_USER")}
+    for v in sorted((x for x in secrets_now if len(x) >= 4), key=len, reverse=True):
+        s = s.replace(v, "•••")
+    s = re.sub(r"\bre_[A-Za-z0-9_]{6,}", "re_•••", s)  # clés Resend
+    return mask_email(s)[:300]
+
+
+SMTP_NET_ERRNOS = {101, 110, 111, 113}  # réseau inaccessible, délai dépassé, refusé, hôte injoignable
+
+
+def smtp_unreachable(e: BaseException) -> bool:
+    """Le serveur SMTP n'a pas pu être joint du tout (port bloqué par l'hébergeur, délai dépassé) ?"""
+    import socket
+    if isinstance(e, (TimeoutError, socket.timeout, ConnectionRefusedError)):
+        return True
+    return isinstance(e, OSError) and getattr(e, "errno", None) in SMTP_NET_ERRNOS
+
+
+def explain_smtp_error(e: BaseException, host: str = "", port: int = 0) -> str:
+    """Une phrase claire en français pour l'erreur SMTP (journal et diagnostic)."""
+    import smtplib
+    import socket
+    import ssl
+    if isinstance(e, smtplib.SMTPAuthenticationError):
+        return "SMTP : identifiant ou mot de passe refusé (Gmail : il faut un « mot de passe d'application », pas le mot de passe du compte)"
+    if isinstance(e, socket.gaierror):
+        return f"SMTP : serveur {host} introuvable (SMTP_HOST)"
+    if smtp_unreachable(e):
+        return (f"SMTP : {host}:{port} injoignable depuis le serveur (l'offre gratuite de Render bloque les ports 25, 465 et 587) : "
+                "l'envoi passe par Resend (RESEND_API_KEY)")
+    if isinstance(e, ssl.SSLError) or isinstance(e, smtplib.SMTPServerDisconnected):
+        return f"SMTP : la connexion chiffrée a échoué sur le port {port} (465 = SSL direct, 587 = STARTTLS)"
+    if isinstance(e, smtplib.SMTPSenderRefused):
+        return "SMTP : adresse d'expéditeur refusée (MAIL_FROM ou SMTP_USER)"
+    if isinstance(e, smtplib.SMTPRecipientsRefused):
+        return "SMTP : adresse du destinataire refusée"
+    return f"SMTP : {type(e).__name__} : {e}"
+
+
+def explain_resend_error(status: int, body: str) -> str:
+    low = (body or "").lower()
+    if "testing emails" in low or "own email address" in low:
+        return ("Resend : sans domaine vérifié, Resend n'écrit qu'à l'adresse de votre compte Resend. Vérifiez un domaine chez "
+                "Resend et mettez une adresse de ce domaine dans RESEND_FROM")
+    if "not verified" in low or "verify a domain" in low:
+        return "Resend : le domaine de RESEND_FROM n'est pas (encore) vérifié chez Resend"
+    if status == 401 or "api key is invalid" in low:
+        return "Resend : clé RESEND_API_KEY refusée (recopiez-la dans Render)"
+    if status == 422:
+        return f"Resend : demande refusée ({body[:120]})"
+    if status == 429:
+        return "Resend : trop d'envois d'un coup, réessayez dans un instant"
+    return f"Resend : erreur {status} ({body[:120]})"
 
 
 def _smtp_send(to: str, subject: str, text: str, html: str) -> None:
     import smtplib
     from email.message import EmailMessage
+    cfg = smtp_settings()
     m = EmailMessage()
-    m["From"], m["To"], m["Subject"] = _mail_from(), to, subject
+    m["From"], m["To"], m["Subject"] = smtp_from(), to, subject
     m.set_content(re.sub(r"</?b>", "", text))
     m.add_alternative(html, subtype="html")
-    host, port = os.environ.get("SMTP_HOST", "smtp.gmail.com"), int(os.environ.get("SMTP_PORT", "465"))
-    if port == 465:
-        with smtplib.SMTP_SSL(host, port, timeout=20) as sm:
-            sm.login(os.environ["SMTP_USER"], os.environ["SMTP_PASS"])
+    host, port = cfg["host"], cfg["port"]
+    if port in (465, 2465):
+        with smtplib.SMTP_SSL(host, port, timeout=SMTP_TIMEOUT) as sm:
+            sm.login(cfg["user"], cfg["password"])
             sm.send_message(m)
     else:
-        with smtplib.SMTP(host, port, timeout=20) as sm:
+        with smtplib.SMTP(host, port, timeout=SMTP_TIMEOUT) as sm:
             sm.starttls()
-            sm.login(os.environ["SMTP_USER"], os.environ["SMTP_PASS"])
+            sm.login(cfg["user"], cfg["password"])
             sm.send_message(m)
+
+
+async def load_mail_state() -> None:
+    if MAIL_STATE["loaded"]:
+        return
+    MAIL_STATE["loaded"] = True
+    try:
+        doc = await db.settings.find_one({"_id": "mail_status"}) or {}
+        MAIL_STATE["last_ok"] = MAIL_STATE["last_ok"] or doc.get("last_ok")
+        MAIL_STATE["last_fail"] = MAIL_STATE["last_fail"] or doc.get("last_fail")
+    except Exception:  # noqa: BLE001
+        pass
+
+
+async def note_mail(ok: bool, via: str, error: str = "") -> None:
+    """Retient le dernier envoi réussi et le dernier raté (en mémoire et dans la base, pour le diagnostic)."""
+    at = datetime.now(timezone.utc).isoformat()
+    if ok:
+        MAIL_STATE["last_ok"] = {"at": at, "via": via}
+        logger.info("e-mail envoyé par %s", via)
+    else:
+        MAIL_STATE["last_fail"] = {"at": at, "via": via, "error": redact(error)}
+        logger.warning("e-mail NON envoyé par %s : %s", via, redact(error))
+    try:
+        await db.settings.update_one({"_id": "mail_status"}, {"$set": {"last_ok": MAIL_STATE["last_ok"], "last_fail": MAIL_STATE["last_fail"]}},
+                                     upsert=True)
+    except Exception:  # noqa: BLE001
+        pass
+
+
+async def send_mail_info(to: str, subject: str, text: str) -> dict:
+    """Envoie un e-mail : SMTP d'abord (s'il est réglé et joignable), puis Resend en secours.
+    Réponse : {ok, via ("smtp", "resend" ou None), error (phrase claire, sans secret, ou None)}."""
+    html = "<div style=\"font-family:-apple-system,Segoe UI,Roboto,sans-serif;font-size:16px;line-height:1.5;color:#111\">" + \
+        "".join(f"<p>{p}</p>" for p in text.split("\n\n")) + "<p style=\"color:#888;font-size:13px\">Quai d'heure</p></div>"
+    sm, rs = smtp_settings(), resend_settings()
+    error = None
+    if sm["ready"] and time.time() >= MAIL_STATE["smtp_skip_until"]:
+        try:
+            await asyncio.to_thread(_smtp_send, to, subject, text, html)
+            await note_mail(True, "smtp")
+            return {"ok": True, "via": "smtp", "error": None}
+        except Exception as e:  # noqa: BLE001
+            error = explain_smtp_error(e, sm["host"], sm["port"])
+            if smtp_unreachable(e):  # inutile de réessayer à chaque mail : Resend directement pendant 30 min
+                MAIL_STATE["smtp_skip_until"] = time.time() + SMTP_PAUSE
+            await note_mail(False, "smtp", error)
+    if not rs["ready"]:
+        if not sm["ready"]:
+            error = "Aucun envoi d'e-mails réglé sur le serveur : ajoutez RESEND_API_KEY (et RESEND_FROM) dans Render"
+            await note_mail(False, "aucun", error)
+        elif not error:  # SMTP en pause après un blocage, et pas de Resend
+            error = "SMTP injoignable depuis le serveur, et Resend n'est pas réglé (RESEND_API_KEY)"
+            await note_mail(False, "smtp", error)
+        return {"ok": False, "via": None, "error": redact(error)}
+    try:
+        async with httpx.AsyncClient(timeout=15) as c:
+            r = await c.post("https://api.resend.com/emails", headers={"Authorization": f"Bearer {rs['key']}"},
+                             json={"from": rs["from"], "to": [to], "subject": subject, "text": re.sub(r"</?b>", "", text), "html": html})
+        if r.status_code < 300:
+            await note_mail(True, "resend")
+            return {"ok": True, "via": "resend", "error": None}
+        error = explain_resend_error(r.status_code, r.text)
+    except Exception as e:  # noqa: BLE001
+        error = f"Resend injoignable : {type(e).__name__}"
+    await note_mail(False, "resend", error)
+    return {"ok": False, "via": None, "error": redact(error)}
 
 
 async def send_mail(to: str, subject: str, text: str) -> bool:
-    """E-mail par SMTP (8.0 : le plus simple, une adresse Gmail et un « mot de passe d'application » : SMTP_USER et
-    SMTP_PASS dans Render), sinon par Resend (RESEND_API_KEY). Sans réglage : rien n'est envoyé."""
-    key = os.environ.get("RESEND_API_KEY")
-    html = "<div style=\"font-family:-apple-system,Segoe UI,Roboto,sans-serif;font-size:16px;line-height:1.5;color:#111\">" + \
-        "".join(f"<p>{p}</p>" for p in text.split("\n\n")) + "<p style=\"color:#888;font-size:13px\">Quai d'heure</p></div>"
-    if os.environ.get("SMTP_USER") and os.environ.get("SMTP_PASS"):
-        try:
-            await asyncio.to_thread(_smtp_send, to, subject, text, html)
-            return True
-        except Exception as e:  # noqa: BLE001
-            logger.warning("mail SMTP impossible : %s", e)
-            if not key:
-                return False
-    if not key:
-        logger.info("mail non envoyé (ni SMTP_USER/SMTP_PASS, ni RESEND_API_KEY) : %s", subject)
-        return False
-    try:
-        async with httpx.AsyncClient(timeout=15) as c:
-            r = await c.post("https://api.resend.com/emails", headers={"Authorization": f"Bearer {key}"},
-                             json={"from": _mail_from(), "to": [to], "subject": subject, "text": re.sub(r"</?b>", "", text), "html": html})
-        if r.status_code >= 300:
-            logger.warning("mail refusé %s : %s", r.status_code, r.text[:200])
-        return r.status_code < 300
-    except Exception as e:  # noqa: BLE001
-        logger.warning("mail impossible : %s", e)
-        return False
+    """Comme avant la 10.0 : vrai si l'e-mail est parti (par SMTP ou par Resend)."""
+    return (await send_mail_info(to, subject, text))["ok"]
+
+
+def mail_hint(sm: dict, rs: dict, last_fail: Optional[dict]) -> Optional[str]:
+    """Ce qu'il reste à faire dans Render, en une phrase (ou None si tout va bien)."""
+    if not sm["ready"] and not rs["ready"]:
+        return "Aucun envoi réglé : ajoutez RESEND_API_KEY et RESEND_FROM dans Render (ou SMTP_USER et SMTP_PASS sur un serveur payant)."
+    if sm["ready"] and not rs["ready"] and last_fail and last_fail.get("via") == "smtp" and "injoignable" in (last_fail.get("error") or ""):
+        return "SMTP est bloqué par Render : ajoutez RESEND_API_KEY et RESEND_FROM."
+    if rs["ready"] and rs["test_sender"]:
+        return "Sans RESEND_FROM sur un domaine vérifié, Resend n'écrit qu'à l'adresse de votre compte Resend."
+    if sm["problems"] or rs["problems"]:
+        return (sm["problems"] + rs["problems"])[0]
+    return None
+
+
+def log_mail_config() -> None:
+    """Au démarrage, une ligne dans le journal de Render : ce qui est réglé pour les e-mails (sans secret)."""
+    sm, rs = smtp_settings(), resend_settings()
+    logger.info("E-mails : SMTP %s, Resend %s%s", f"réglé ({sm['host']}:{sm['port']})" if sm["ready"] else "non réglé",
+                ("réglé" + (" (expéditeur d'essai)" if rs["test_sender"] else "")) if rs["ready"] else "non réglé",
+                "" if not (sm["problems"] or rs["problems"]) else " — " + " ; ".join(sm["problems"] + rs["problems"]))
+
+
+@api_router.get("/mail/status")
+async def mail_status():
+    """10.0 : diagnostic des e-mails, sans aucun secret — ce qui est réglé dans Render et le dernier envoi réussi ou raté."""
+    await load_mail_state()
+    sm, rs = smtp_settings(), resend_settings()
+    pause = max(0, int(MAIL_STATE["smtp_skip_until"] - time.time()))
+    return {"ready": sm["ready"] or rs["ready"],
+            "smtp": {"configured": sm["ready"], "user_set": bool(sm["user"]), "password_set": bool(sm["password"]),
+                     "host": sm["host"], "port": sm["port"], "from": mask_email(smtp_from()) if sm["ready"] else None,
+                     "paused_seconds": pause, "problems": sm["problems"]},
+            "resend": {"configured": rs["ready"], "from": mask_email(rs["from"]) if rs["ready"] else None,
+                       "test_sender": rs["test_sender"], "problems": rs["problems"]},
+            "last_ok": MAIL_STATE["last_ok"], "last_fail": MAIL_STATE["last_fail"],
+            "hint": mail_hint(sm, rs, MAIL_STATE["last_fail"])}
 
 
 def new_code() -> dict:
@@ -5675,12 +5909,36 @@ def code_ok(stored: Optional[dict], code: str) -> bool:
                 and hmac.compare_digest(stored.get("h", ""), hashlib.sha256((code or "").strip().encode()).hexdigest()))
 
 
-async def send_verify_code(acc: dict) -> bool:
+VERIFY_GAP = 60      # 10.0 : un mail de confirmation par minute au plus…
+VERIFY_HOURLY = 5    # … et cinq par heure
+
+
+def resend_wait(sent: List[float], now: float) -> int:
+    """Secondes à attendre avant de pouvoir renvoyer le code de confirmation (0 : tout de suite)."""
+    recent = sorted(t for t in (sent or []) if t > now - 3600)
+    if recent and now - recent[-1] < VERIFY_GAP:
+        return int(VERIFY_GAP - (now - recent[-1])) + 1
+    if len(recent) >= VERIFY_HOURLY:
+        return int(recent[0] + 3600 - now) + 1
+    return 0
+
+
+async def send_verify_code(acc: dict) -> dict:
+    """Envoie un nouveau code de confirmation. Le code précédent reste bon (le mail d'avant arrive parfois en retard).
+    Retient l'heure et le résultat de l'envoi (« Le mail est parti à 9:40 » dans l'appli)."""
     c = new_code()
-    await db.accounts.update_one({"_id": acc["_id"]}, {"$set": {"verify": {k: v for k, v in c.items() if k != "code"}}})
-    return await send_mail(acc["email"], f"{c['code']} : votre code Quai d'heure",
-                           f"Bonjour {acc.get('name', '')},\n\nVoici le code pour confirmer votre adresse : <b>{c['code']}</b>\n\n"
-                           "Il est valable 30 minutes. Si vous n'avez pas créé de compte, ignorez ce message.")
+    now = time.time()
+    res = await send_mail_info(acc["email"], f"{c['code']} : votre code Quai d'heure",
+                               f"Bonjour {acc.get('name', '')},\n\nVoici le code pour confirmer votre adresse : <b>{c['code']}</b>\n\n"
+                               "Il est valable 30 minutes. Si vous n'avez pas créé de compte, ignorez ce message.")
+    mail = {"at": datetime.now(timezone.utc).isoformat(), "ok": res["ok"], "via": res["via"]}
+    sends = [t for t in acc.get("verify_sends", []) if t > now - 3600][-9:] + [now]
+    upd = {"verify": {k: v for k, v in c.items() if k != "code"}, "verify_mail": mail, "verify_sends": sends}
+    if acc.get("verify") and acc["verify"].get("x", 0) > now:
+        upd["verify_old"] = acc["verify"]
+    await db.accounts.update_one({"_id": acc["_id"]}, {"$set": upd})
+    acc.update(upd)
+    return {**res, "sent_at": mail["at"]}
 
 
 class CodeIn(BaseModel):
@@ -5723,6 +5981,7 @@ class AccountUpdate(BaseModel):
     city: Optional[str] = Field(default=None, max_length=40)
     bio: Optional[str] = Field(default=None, max_length=80)  # un petit mot sur soi
     color: Optional[str] = Field(default=None, pattern=r"^#[0-9A-Fa-f]{6}$")
+    auto_backup: Optional[bool] = None  # 10.0 : une copie des réglages de ses écrans, chaque jour, sur le serveur
 
 
 class PasswordIn(BaseModel):
@@ -5764,7 +6023,11 @@ async def account_public(acc: dict) -> dict:
             "shared": shared, "prefs": acc.get("prefs", {}),
             "avatar": acc.get("avatar"), "birthday": acc.get("birthday"), "city": acc.get("city", ""),
             "bio": acc.get("bio", ""), "color": acc.get("color"),
-            "email_verified": bool(acc.get("verified")), "mail_ready": mail_ready()}
+            "email_verified": bool(acc.get("verified")), "mail_ready": mail_ready(),
+            # 10.0 : le dernier mail de confirmation (parti ou non, et quand), l'attente avant « Renvoyer », la sauvegarde
+            "verify_mail": None if acc.get("verified") else acc.get("verify_mail"),
+            "verify_wait": 0 if acc.get("verified") else resend_wait(acc.get("verify_sends", []), time.time()),
+            "auto_backup": acc.get("auto_backup", True), "backup_at": acc.get("backup_at")}
 
 
 def avatar_jpeg(b64: str) -> str:
@@ -5838,21 +6101,29 @@ async def login(body: LoginIn):
 async def verify_email(body: CodeIn, authorization: Optional[str] = Header(default=None)):
     acc = await current_account(authorization)
     v = acc.get("verify")
-    if not code_ok(v, body.code):
+    if not code_ok(v, body.code) and not code_ok(acc.get("verify_old"), body.code):  # 10.0 : le code du mail d'avant marche aussi
         if v:
-            await db.accounts.update_one({"_id": acc["_id"]}, {"$inc": {"verify.n": 1}})
+            await db.accounts.update_one({"_id": acc["_id"]}, {"$set": {"verify.n": v.get("n", 0) + 1}})
         raise HTTPException(400, "Code incorrect ou expiré")
-    await db.accounts.update_one({"_id": acc["_id"]}, {"$set": {"verified": True}, "$unset": {"verify": ""}})
+    await db.accounts.update_one({"_id": acc["_id"]}, {"$set": {"verified": True}, "$unset": {"verify": "", "verify_old": "", "verify_mail": ""}})
     acc["verified"] = True
     return await account_public(acc)
 
 
 @api_router.post("/account/verify/send")
+@api_router.post("/account/verify/resend")
 async def verify_resend(authorization: Optional[str] = Header(default=None)):
+    """Renvoyer le mail de confirmation (10.0 : /account/verify/resend ; l'ancienne adresse reste). Au plus un envoi par
+    minute et cinq par heure : au-delà, rien ne part et la réponse dit combien de secondes attendre."""
     acc = await current_account(authorization)
     if acc.get("verified"):
         return {"sent": False, "verified": True}
-    return {"sent": await send_verify_code(acc), "mail_ready": mail_ready()}
+    wait = resend_wait(acc.get("verify_sends", []), time.time())
+    if wait:
+        return {"sent": False, "retry_after": wait, "mail_ready": mail_ready(), "error": f"Patientez {wait} s avant de renvoyer le code"}
+    r = await send_verify_code(acc)
+    return {"sent": r["ok"], "via": r["via"], "sent_at": r["sent_at"], "error": r["error"], "mail_ready": mail_ready(),
+            "retry_after": resend_wait(acc.get("verify_sends", []), time.time())}
 
 
 @api_router.post("/account/reset/request")
@@ -5951,7 +6222,9 @@ async def logout_others(authorization: Optional[str] = Header(default=None)):
 
 @api_router.get("/account")
 async def get_account(authorization: Optional[str] = Header(default=None)):
-    return await account_public(await current_account(authorization))
+    acc = await current_account(authorization)
+    await auto_backup(acc)  # 10.0 : une fois par jour au plus, la copie des réglages de ses écrans
+    return await account_public(acc)
 
 
 @api_router.put("/account")
@@ -5976,6 +6249,8 @@ async def update_account(body: AccountUpdate, authorization: Optional[str] = Hea
     for k in ("city", "bio", "color"):
         if getattr(body, k) is not None:
             upd[k] = getattr(body, k).strip()
+    if body.auto_backup is not None:
+        upd["auto_backup"] = body.auto_backup
     if upd:
         await db.accounts.update_one({"_id": acc["_id"]}, {"$set": upd})
         acc.update(upd)
@@ -6005,6 +6280,7 @@ async def delete_account(body: LoginIn, authorization: Optional[str] = Header(de
         doc = await db.devices.find_one({"device_id": d["id"]})
         if doc:
             await db.devices.update_one({"device_id": d["id"]}, {"$set": {"account_ids": [x for x in doc.get("account_ids", []) if x != aid]}})
+    await db.backups.delete_many({"account_id": aid})  # 10.0 : ses sauvegardes automatiques partent avec lui
     await db.accounts.delete_one({"_id": acc["_id"]})
     return {"deleted": True}
 
@@ -6076,6 +6352,443 @@ async def unshare_device(device_id: str, email: str, request: Request = None, x_
     dev.shares = [sh for sh in dev.shares if sh.email != email]
     await db.devices.update_one({"_id": ObjectId(dev.id)}, {"$set": {"shares": [sh.model_dump() for sh in dev.shares]}})
     return device_public(dev)
+
+
+# ---------------------------------------------------------------- 10.0 : supprimer un écran, vraiment
+# Avant : « supprimer » retirait l'écran de la liste du téléphone, mais tout restait sur le serveur (réglages, photo,
+# dessin, son, partages, place dans les comptes), et le premier téléphone qui l'avait gardé le recréait aussitôt
+# (POST /devices/{code}). Maintenant tout est effacé et le code est noté « supprimé » (collection deleted_devices) :
+#  - les téléphones reçoivent 410 et le retirent de leur liste (et en choisissent un autre) ;
+#  - l'objet reçoit l'état d'un écran jamais réglé (state « not_configured ») : tous ses programmes, le n°23 compris,
+#    le dessinent comme l'écran d'association (QR code et code) ; ses réveils sont vidés ;
+#  - scanner ce QR code, ou taper ce code (« Rejoindre un écran »), réassocie l'objet, tout neuf.
+ONLINE_MINUTES = 20  # « à jour » : vu depuis moins de 20 min (une horloge ne se connecte que toutes les 15 min)
+
+
+async def device_deleted(device_id: str) -> bool:
+    return bool(await db.deleted_devices.find_one({"_id": (device_id or "").upper()}))
+
+
+async def reclaim_device(device_id: str) -> Device:
+    """Un écran supprimé, réassocié : il repart de zéro, sous le même code."""
+    did = device_id.upper()
+    if not await db.devices.find_one({"device_id": did}):
+        try:
+            await db.devices.insert_one(Device(device_id=did).to_mongo())
+        except Exception:  # noqa: BLE001  deux téléphones en même temps : l'autre l'a déjà recréé
+            pass
+    await db.deleted_devices.delete_one({"_id": did})
+    return Device.from_mongo(await db.devices.find_one({"device_id": did}))
+
+
+def pairing_payload(device_id: str, now: datetime) -> dict:
+    """Ce que reçoit l'objet d'un écran supprimé : l'état d'un écran jamais réglé. Le programme de l'objet (n°23 et
+    avant) dessine alors l'écran d'association (drawPairing : QR code « QUAIDHEURE:code » et le code en grand).
+    Pas de réveil, ni photo, ni son, ni batterie ; une visite toutes les 2 minutes pour voir s'il est réassocié."""
+    tz = "Europe/Paris"
+    return {
+        "display_mode": "transport", "state": "not_configured", "screen_on": True, "deleted": True,
+        "profile": "home", "clock_style": "digital", "home_on": False,
+        "battery": {**battery_view(None), "show": False, "display": "never", "style": "barres", "percent": False},
+        "screen": {"corners": SCREEN_CORNERS["soft"], "refresh": 120, "clean": 60, "font": "helvetica", "size": "normal",
+                   "light_sensor": False, "cards": "discret"},
+        "picture": None, "music": None, "transport_style": "epure", "london_light": False, "sound_test": None,
+        "clock_options": ClockOptions().model_dump(), "dark": False, "sun": None, "moon": None, "day_band": None,
+        "away": None, "qr": None, "update": None, "paused": False, "pause_minutes_left": None,
+        "clock": clock_view(now, tz), "alarm": {**Alarm().model_dump(), "enabled": False}, "alarms": [],
+        "next_switch": None, "message": None, "disruption": None, "night": None, "time": hhmm(now.astimezone(ZoneInfo(tz))),
+        "quiet_end": None, "station": None, "line": None, "line_color": None, "direction": None, "next_minutes": None,
+        "next_time": None, "leave_in_minutes": None, "next_departures": [], "city": "Paris", "timezone": tz,
+        "temperature": None, "weather_code": None, "weather_icon": None, "weather_mode": "now", "weather_day": None,
+        "weather_halves": [], "weather_hourly": [],
+        "show": {"time": True, "weather": False, "departures": False, "walking": False},
+        "grid": {"cols": GRID_COLS, "rows": GRID_ROWS}, "custom_layout": False, "widgets": [], "alert_banner": None,
+        "demo": False,
+    }
+
+
+def seen_state(last_seen: Optional[str], now: Optional[datetime] = None) -> dict:
+    """{online, minutes_ago} : l'objet s'est-il connecté récemment ? (None : jamais connecté)."""
+    if not last_seen:
+        return {"online": None, "minutes_ago": None}
+    try:
+        t = datetime.fromisoformat(last_seen)
+    except ValueError:
+        return {"online": None, "minutes_ago": None}
+    if t.tzinfo is None:
+        t = t.replace(tzinfo=timezone.utc)
+    ago = max(0, int(((now or datetime.now(timezone.utc)) - t).total_seconds() // 60))
+    return {"online": ago < ONLINE_MINUTES, "minutes_ago": ago}
+
+
+def may_delete(dev: Device, account_id: Optional[str], pin: Optional[str]) -> bool:
+    """Qui peut supprimer un écran : s'il est relié à des comptes, l'un d'eux (ou qui a son code PIN) ; sinon, comme pour
+    le régler, qui a son code (le code PIN, s'il y en a un, est vérifié avant par check_pin)."""
+    if not dev.account_ids:
+        return True
+    if account_id and account_id in dev.account_ids:
+        return True
+    return bool(dev.pin_hash and pin and pin_hash(dev.device_id, pin) == dev.pin_hash)
+
+
+async def caller_account_id(authorization: Optional[str]) -> Optional[str]:
+    if not authorization:
+        return None
+    try:
+        return str((await current_account(authorization))["_id"])
+    except HTTPException:
+        return None
+
+
+def device_traces(dev: Device) -> dict:
+    """Ce qui disparaîtra avec l'écran (la feuille « Supprimer… » de l'appli le dit exactement)."""
+    return {**backup_summary(dev.model_dump(by_alias=True)),
+            "photo": bool(dev.photo_version), "drawing": bool(dev.drawing_version), "sound": bool(dev.sound_file),
+            "members": len(dev.members), "shares": len(dev.shares), "accounts": len(dev.account_ids),
+            "google": bool(dev.google and dev.google.refresh_token), "paired": dev.last_seen is not None,
+            "firmware": dev.firmware_version, **seen_state(dev.last_seen)}
+
+
+def forget_device_caches(did: str) -> None:
+    """Les traces gardées en mémoire par le serveur (en direct, Google, Gmail, essais de code PIN…)."""
+    for d in (_live, _pin_fails, _upgrade_tried, _gmail_cache, _google_access):
+        d.pop(did, None)
+    for k in [k for k in _google_cache if k[0] == did]:
+        _google_cache.pop(k, None)
+    for k in [k for k, v in _google_states.items() if v and v[0] == did]:
+        _google_states.pop(k, None)
+
+
+async def _delete_many(coll, q: dict) -> int:
+    r = await coll.delete_many(q)
+    return int(getattr(r, "deleted_count", 0) or 0)
+
+
+async def erase_device(dev: Device) -> dict:
+    """Efface tout ce qui touche à l'écran : ses réglages (lieux, lignes, cases, réveils…), sa photo, son dessin, son
+    son, ses sauvegardes, ses partages, sa place dans chaque compte ; rend l'accès à Google. Le code est noté supprimé."""
+    did = dev.device_id
+    if dev.google and dev.google.refresh_token:
+        try:
+            async with httpx.AsyncClient(timeout=8) as c:
+                await c.post("https://oauth2.googleapis.com/revoke", params={"token": dev.google.refresh_token})
+        except Exception:  # noqa: BLE001
+            pass
+    # le code est noté supprimé AVANT d'effacer : l'objet ne voit jamais « Code inconnu » entre les deux
+    await db.deleted_devices.update_one({"_id": did}, {"$set": {"at": datetime.now(timezone.utc).isoformat()}}, upsert=True)
+    out = {"pictures": await _delete_many(db.pictures, {"device_id": did}),
+           "sounds": await _delete_many(db.sounds, {"device_id": did}),
+           "backups": await _delete_many(db.backups, {"device_id": did}),
+           "shares": len(dev.shares), "members": len(dev.members), "accounts": 0}
+    async for acc in db.accounts.find({"devices.id": did}, {"devices": 1}):
+        await db.accounts.update_one({"_id": acc["_id"]}, {"$set": {"devices": [d for d in acc.get("devices", []) if d.get("id") != did]}})
+        out["accounts"] += 1
+    await db.devices.delete_one({"device_id": did})
+    forget_device_caches(did)
+    logger.info("écran supprimé : %s", out)
+    return out
+
+
+@api_router.get("/devices/{device_id}/traces")
+async def device_traces_route(device_id: str, request: Request = None, x_pin: Optional[str] = Header(default=None),
+                              authorization: Optional[str] = Header(default=None)):
+    """Avant de supprimer : ce qui va disparaître, et si ce téléphone a le droit de le faire."""
+    dev = await load_device(device_id, request)
+    check_pin(dev, x_pin)
+    return {**device_traces(dev), "can_delete": may_delete(dev, await caller_account_id(authorization), x_pin)}
+
+
+@api_router.delete("/devices/{device_id}")
+async def delete_device(device_id: str, request: Request = None, x_pin: Optional[str] = Header(default=None),
+                        authorization: Optional[str] = Header(default=None)):
+    """10.0 : supprime l'écran pour de bon (voir plus haut). On ne peut pas l'annuler."""
+    try:
+        dev = await load_device(device_id, request)
+    except HTTPException as e:
+        if e.status_code == 410:  # déjà supprimé (par un autre téléphone) : c'est fait
+            return {"deleted": True, "device_id": device_id.upper(), "already": True}
+        raise
+    check_pin(dev, x_pin)
+    if not may_delete(dev, await caller_account_id(authorization), x_pin):
+        raise HTTPException(401, "Connectez-vous au compte qui a relié cet écran pour le supprimer")
+    return {"deleted": True, "device_id": dev.device_id, "erased": await erase_device(dev)}
+
+
+class ScreensIn(BaseModel):
+    ids: List[str] = Field(default_factory=list, max_length=30)
+    pins: dict[str, str] = Field(default_factory=dict)
+
+
+def pin_try(did: str, stored: Optional[str], pin: Optional[str]) -> bool:
+    """Code PIN essayé hors de check_pin : les erreurs comptent aussi (10 erreurs → 10 min de pause)."""
+    if not stored or not pin:
+        return False
+    fails = [t for t in _pin_fails.get(did, []) if t > time.time() - 600]
+    if len(fails) >= 10:
+        return False
+    if pin_hash(did, pin) == stored:
+        return True
+    _pin_fails[did] = fails + [time.time()]
+    return False
+
+
+@api_router.post("/screens/state")
+async def screens_state(body: ScreensIn, request: Request = None):
+    """10.0 : l'état des écrans de la liste du téléphone en une requête (« à jour », « hors ligne depuis 2 j »), et ceux
+    qui ont été supprimés (le téléphone les retire de sa liste). Un écran à code PIN reste muet sans son code."""
+    caller = CALLER.get()
+    out = []
+    for did in dict.fromkeys((i or "").strip().upper() for i in body.ids):
+        if not re.fullmatch(r"[A-Z0-9]{6}", did):
+            continue
+        doc = await db.devices.find_one({"device_id": did})
+        if not doc:
+            if await device_deleted(did):
+                out.append({"id": did, "status": "deleted"})
+            else:
+                if request is not None:
+                    note_unknown_code(caller_ip(request))
+                out.append({"id": did, "status": "unknown"})
+            continue
+        ph = doc.get("pin_hash")
+        mine = bool(caller and caller.get("a") and (caller["a"] in doc.get("account_ids", [])
+                                                    or any(sh.get("email") == caller.get("e") for sh in doc.get("shares", []))))
+        if ph and not mine and not pin_try(did, ph, body.pins.get(did)):
+            out.append({"id": did, "status": "locked"})
+            continue
+        out.append({"id": did, "status": "ok", "last_seen": doc.get("last_seen"), "battery_level": doc.get("battery_level"),
+                    "firmware_version": doc.get("firmware_version"), "paired": doc.get("last_seen") is not None,
+                    **seen_state(doc.get("last_seen"))})
+    return {"screens": out}
+
+
+# ---------------------------------------------------------------- 10.0 : sauvegarde, export et restauration
+# Un fichier JSON versionné : {format: "quaidheure-ecran", version: 1, exported_at, device: {code, name}, summary, config}.
+# « config » : tout ce qui se règle sur l'écran (lieux, lignes, cases, réveils, horloge, apparence, son…). Restent
+# toujours ceux de l'écran : son code, son code PIN, ses comptes, ses partages, sa famille, Google, la batterie, la
+# photo, le dessin, le son importé, ce que le téléphone relaie (mails, messages, agenda, musique).
+# Sauvegarde automatique (réglage du compte, active d'origine) : une copie par jour de chaque écran du compte, prise
+# quand l'appli ouvre le compte ; les 3 dernières sont gardées, plus les 3 dernières « avant restauration ».
+BACKUP_FORMAT = "quaidheure-ecran"
+BACKUP_VERSION = 1
+BACKUP_MAX_CHARS = 4_000_000
+BACKUP_EVERY = 20 * 3600
+BACKUP_KEEP = 3
+BACKUP_SKIP = {"id", "device_id", "battery_level", "wifi_ok", "last_seen", "battery_log", "members", "account_ids", "shares",
+               "google", "pin_hash", "firmware_version", "firmware_update", "mail", "messages", "now_playing", "agenda",
+               "agenda_updated", "sound_test_at", "show_qr_until", "paused_until", "screen_override_until", "photo_version",
+               "drawing_until", "drawing_version", "sound_file", "phone_alarm", "created_at", "places_v", "message",
+               "message_history"}
+
+
+def backup_fields() -> List[str]:
+    return [k for k in Device.model_fields if k not in BACKUP_SKIP]
+
+
+def backup_summary(cfg: dict) -> dict:
+    """Combien de lieux, de lignes, de cases, de réveils et d'anniversaires dans des réglages (dictionnaire)."""
+    profs = cfg.get("profiles") if isinstance(cfg.get("profiles"), dict) else {}
+    home = profs.get("home") if isinstance(profs.get("home"), dict) else {}
+    lines = (1 if home.get("station") and home.get("line") else 0) + len(home.get("extras") or [])
+    widgets = sum(len(p.get(k) or []) for p in profs.values() if isinstance(p, dict)
+                  for k in ("widgets", "widgets_weekend", "home_widgets"))
+    alarms = [a for a in (cfg.get("alarms") or []) if isinstance(a, dict) and a.get("enabled")]
+    return {"places": len(cfg.get("places") or []), "lines": lines, "widgets": widgets, "alarms": len(alarms),
+            "birthdays": len([b for b in (cfg.get("birthdays") or []) if isinstance(b, dict) and not str(b.get("id", "")).startswith("acc-")])}
+
+
+def export_config(dev: Device, name: str = "") -> dict:
+    cfg = dev.model_dump(by_alias=True, include=set(backup_fields()))
+    return {"format": BACKUP_FORMAT, "version": BACKUP_VERSION, "app": "Quai d'heure",
+            "exported_at": datetime.now(PARIS).isoformat(timespec="seconds"),
+            "device": {"code": dev.device_id, "name": (name or "").strip()[:40]},
+            "summary": backup_summary(cfg), "config": cfg}
+
+
+def read_backup(raw: Any) -> dict:
+    """Le contenu d'un fichier de sauvegarde — texte JSON, ou « data:…;base64,… » tel que le lit le téléphone — vérifié.
+    ValueError avec une phrase claire si ce n'en est pas une (ou si elle vient d'une version plus récente)."""
+    data = raw
+    if isinstance(raw, str):
+        s = raw.strip()
+        if len(s) > BACKUP_MAX_CHARS:
+            raise ValueError("Fichier trop gros pour être une sauvegarde Quai d'heure")
+        if s.startswith("data:"):
+            try:
+                s = base64.b64decode(s.split(",", 1)[1]).decode("utf-8-sig")
+            except Exception:  # noqa: BLE001
+                raise ValueError("Fichier illisible")
+        try:
+            data = json.loads(s.lstrip("﻿"))
+        except ValueError:
+            raise ValueError("Ce fichier n'est pas une sauvegarde Quai d'heure")
+    if not isinstance(data, dict) or data.get("format") != BACKUP_FORMAT or not isinstance(data.get("config"), dict):
+        raise ValueError("Ce fichier n'est pas une sauvegarde Quai d'heure")
+    v = data.get("version")
+    if isinstance(v, bool) or not isinstance(v, int) or v < 1:
+        raise ValueError("Sauvegarde sans numéro de version : elle ne peut pas être lue")
+    if v > BACKUP_VERSION:
+        raise ValueError("Sauvegarde faite par une version plus récente de l'appli : mettez l'appli à jour")
+    return data
+
+
+def restore_config(current: dict, cfg: dict) -> dict:
+    """Les réglages d'une sauvegarde posés sur l'écran (document Mongo complet, vérifié). ValueError si elle est abîmée."""
+    fields = backup_fields()
+    merged = {**current, **{k: cfg[k] for k in fields if k in cfg}, "screen_override_until": None}
+    snd = merged.get("sound")
+    if isinstance(snd, dict) and snd.get("ringtone") == "fichier" and not current.get("sound_file"):
+        merged["sound"] = {**snd, "ringtone": "bips"}  # le son importé n'est pas dans la sauvegarde
+    try:
+        dev = Device.model_validate(merged)
+    except ValidationError as e:
+        raise ValueError("Sauvegarde abîmée : certains réglages sont illisibles") from e
+    return dev.to_mongo()
+
+
+async def save_backup(dev: Device, kind: str, account_id: str = "", name: str = "") -> None:
+    """Garde une copie des réglages de l'écran (« auto » ou « avant_restauration ») ; les 3 dernières de chaque sorte."""
+    await db.backups.insert_one({"device_id": dev.device_id, "account_id": account_id, "kind": kind,
+                                 "at": datetime.now(timezone.utc).isoformat(), "data": export_config(dev, name)})
+    docs = [d async for d in db.backups.find({"device_id": dev.device_id, "kind": kind}, {"at": 1})]
+    for d in sorted(docs, key=lambda d: d.get("at", ""), reverse=True)[BACKUP_KEEP:]:
+        await db.backups.delete_one({"_id": d["_id"]})
+
+
+async def auto_backup(acc: dict) -> None:
+    """Sauvegarde automatique : au plus une fois toutes les 20 h, à l'ouverture du compte dans l'appli."""
+    if not acc.get("auto_backup", True) or time.time() - acc.get("backup_ts", 0) < BACKUP_EVERY:
+        return
+    n = 0
+    try:
+        for d in acc.get("devices", []):
+            doc = await db.devices.find_one({"device_id": d["id"]})
+            if doc:
+                await save_backup(Device.from_mongo(doc), "auto", str(acc["_id"]), d.get("name", ""))
+                n += 1
+        upd = {"backup_ts": time.time(), "backup_at": datetime.now(timezone.utc).isoformat() if n else acc.get("backup_at")}
+        await db.accounts.update_one({"_id": acc["_id"]}, {"$set": upd})
+        acc.update(upd)
+    except Exception as e:  # noqa: BLE001
+        logger.warning("sauvegarde automatique impossible : %s", e)
+
+
+def _backup_key() -> bytes:
+    return hmac.new(_SECRET["v"] or b"", b"sauvegarde", hashlib.sha256).digest()  # autre clé que les jetons de compte
+
+
+def backup_token(device_id: str, name: str, ttl: int = 600) -> str:
+    body = _b64(json.dumps({"d": device_id, "n": name[:40], "x": int(time.time()) + ttl}).encode())
+    return f"{body}.{hmac.new(_backup_key(), body.encode(), hashlib.sha256).hexdigest()}"
+
+
+def read_backup_token(tok: str) -> Optional[dict]:
+    if not tok or "." not in tok or _SECRET["v"] is None:
+        return None
+    body, sig = tok.rsplit(".", 1)
+    if not hmac.compare_digest(sig, hmac.new(_backup_key(), body.encode(), hashlib.sha256).hexdigest()):
+        return None
+    try:
+        d = json.loads(base64.urlsafe_b64decode(body + "=" * (-len(body) % 4)))
+    except Exception:  # noqa: BLE001
+        return None
+    return d if d.get("x", 0) > time.time() else None
+
+
+def backup_filename(name: str, code: str, day: str) -> str:
+    slug = unicodedata.normalize("NFKD", name or "").encode("ascii", "ignore").decode().lower()
+    slug = re.sub(r"[^a-z0-9]+", "-", slug).strip("-")[:30]
+    return f"quaidheure-{slug or code.lower()}-{day}.json"
+
+
+class BackupLinkIn(BaseModel):
+    name: str = Field(default="", max_length=40)
+
+
+class RestoreIn(BaseModel):
+    file: Optional[str] = Field(default=None, max_length=BACKUP_MAX_CHARS)  # le fichier, en texte ou en « data:…;base64,… »
+    backup: Optional[dict] = None                                         # ou son contenu déjà lu
+    backup_id: Optional[str] = Field(default=None, max_length=40)        # ou une sauvegarde automatique du serveur
+    apply: bool = False                                                   # False : seulement vérifier et résumer
+    name: str = Field(default="", max_length=40)
+
+
+@api_router.get("/devices/{device_id}/backup")
+async def export_backup(device_id: str, name: str = "", request: Request = None, x_pin: Optional[str] = Header(default=None)):
+    """La sauvegarde de l'écran (JSON), pour le site ou un téléphone qui l'enregistre lui-même."""
+    dev = await load_device(device_id, request)
+    check_pin(dev, x_pin)
+    return export_config(dev, name)
+
+
+@api_router.post("/devices/{device_id}/backup/link")
+async def backup_link(device_id: str, body: BackupLinkIn, request: Request = None, x_pin: Optional[str] = Header(default=None)):
+    """« Exporter dans un fichier » : un lien de téléchargement valable 10 minutes (le navigateur du téléphone enregistre
+    le fichier dans Téléchargements, sans autre permission)."""
+    dev = await load_device(device_id, request)
+    check_pin(dev, x_pin)
+    await account_secret()
+    return {"url": f"/api/backup/{backup_token(dev.device_id, body.name)}", "expires_in": 600}
+
+
+@api_router.get("/backup/{token}")
+async def backup_download(token: str):
+    t = read_backup_token(token)
+    if not t:
+        raise HTTPException(410, "Lien expiré : exportez de nouveau depuis l'appli")
+    dev = await load_device(t["d"])
+    data = export_config(dev, t.get("n", ""))
+    fname = backup_filename(t.get("n", ""), dev.device_id, datetime.now(PARIS).strftime("%Y-%m-%d"))
+    return Response(content=json.dumps(data, ensure_ascii=False, indent=1), media_type="application/json",
+                    headers={"Content-Disposition": f'attachment; filename="{fname}"', "Cache-Control": "no-store"})
+
+
+@api_router.get("/devices/{device_id}/backups")
+async def list_backups(device_id: str, request: Request = None, x_pin: Optional[str] = Header(default=None)):
+    """Les sauvegardes gardées par le serveur pour cet écran (automatiques, et d'avant chaque restauration)."""
+    dev = await load_device(device_id, request)
+    check_pin(dev, x_pin)
+    docs = [d async for d in db.backups.find({"device_id": dev.device_id})]
+    docs.sort(key=lambda d: d.get("at", ""), reverse=True)
+    return {"backups": [{"id": str(d["_id"]), "kind": d.get("kind", "auto"), "at": d.get("at"),
+                         "summary": (d.get("data") or {}).get("summary") or {}} for d in docs[:10]]}
+
+
+@api_router.post("/devices/{device_id}/restore")
+async def restore_backup(device_id: str, body: RestoreIn, request: Request = None, x_pin: Optional[str] = Header(default=None),
+                         authorization: Optional[str] = Header(default=None)):
+    """Restaurer : d'abord vérifier (apply=false : le résumé, pour demander confirmation), puis appliquer (apply=true).
+    Les réglages d'avant sont gardés (« avant_restauration ») : on peut revenir en arrière."""
+    dev = await load_device(device_id, request)
+    check_pin(dev, x_pin)
+    source = "file"
+    raw: Any = body.file if body.file is not None else body.backup
+    if body.backup_id:
+        try:
+            doc = await db.backups.find_one({"_id": ObjectId(body.backup_id), "device_id": dev.device_id})
+        except Exception:  # noqa: BLE001  identifiant mal formé
+            doc = None
+        if not doc:
+            raise HTTPException(404, "Sauvegarde introuvable")
+        raw, source = doc.get("data"), doc.get("kind", "auto")
+    if raw is None:
+        raise HTTPException(422, "Aucune sauvegarde à restaurer")
+    try:
+        data = read_backup(raw)
+        new_doc = restore_config(dev.to_mongo(), data["config"])
+    except ValueError as e:
+        raise HTTPException(422, str(e))
+    info = {"ok": True, "source": source, "exported_at": data.get("exported_at"), "version": data.get("version"),
+            "name": (data.get("device") or {}).get("name", ""), "code": (data.get("device") or {}).get("code"),
+            "summary": backup_summary(data["config"]), "current": backup_summary(dev.model_dump(by_alias=True))}
+    if not body.apply:
+        return info
+    await save_backup(dev, "avant_restauration", await caller_account_id(authorization) or "", body.name)
+    keys = backup_fields() + ["screen_override_until"]
+    await db.devices.update_one({"_id": ObjectId(dev.id)}, {"$set": {k: new_doc[k] for k in keys if k in new_doc}})
+    mark_live(dev.device_id)
+    restored = Device.from_mongo(await db.devices.find_one({"device_id": dev.device_id}))
+    return {**info, "restored": True, "device": device_public(restored)}
 
 
 app.include_router(api_router)
