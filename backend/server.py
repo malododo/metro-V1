@@ -33,6 +33,7 @@ from transit import (NEW_CLOCK_STYLES, clean_alert_text, short_alert, tiny_alert
                      message_left_minutes, mock_headway, next_alarm, next_screen, normalize_days, order_entries, shown_count,
                      pause_remaining_minutes, scheduled_screen, soonest, summarize_departures, traffic_adjusted,
                      velib_view, visible_entries, walk_for_stop, make_groups, group_by_geometry, direction_names, matches_direction)
+import alarms as alarm_logic  # 10.0 : réveils (signature lue par l'objet, réveil « Téléphone », écran au réveil…)
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
@@ -201,6 +202,10 @@ class Alarm(BaseModel):
     traffic_advance: int = Field(default=0, ge=0, le=60)  # minutes d'avance si le trafic est perturbé (0 = non)
     held: bool = False  # 5.0 : mis en attente pendant que l'objet suit le réveil du téléphone (rallumé ensuite)
     once: Optional[str] = Field(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$")  # 6.0 : une seule fois, ce jour-là (réveil d'un trajet)
+    # 10.0 : « Sur l'objet » (l'écran montré au réveil ; None : ne rien changer) et « Aussi dans l'Horloge du téléphone »
+    # (l'appli pose ce réveil dans l'Horloge). L'objet ne lit pas ces champs.
+    screen: Optional[Literal["transport", "clock", "home"]] = None
+    phone_clock: bool = False
 
     @field_validator("days")
     @classmethod
@@ -716,6 +721,8 @@ class Device(BaseDocument):
     places_v: int = 0                                   # 1 : lieux et lignes réunis sur un seul écran (migration 4.0)
     follow_phone_alarm: bool = False                    # l'objet suit le prochain réveil de l'appli Horloge du téléphone
     phone_alarm: Optional[dict] = None                  # {at, synced} : dernier réveil du téléphone reçu
+    alarm_seen: Optional[dict] = None                   # 10.0 : {sig, at, fw} : réveils lus par l'objet à sa dernière synchro
+    alarm_screen_done: Optional[str] = None             # 10.0 : « id|date » : écran du réveil déjà appliqué pour cette sonnerie
     created_at: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
 
     @model_validator(mode="before")
@@ -2480,6 +2487,8 @@ def device_public(d: Device) -> dict:
     out["firmware_latest"] = firmware_latest()
     out["battery_estimate"] = battery_estimate(d.battery_log, datetime.now(PARIS))
     out["battery_history"] = battery_history(d.battery_log, datetime.now(PARIS))
+    # 10.0 : l'objet a-t-il lu les réveils tels qu'ils sont maintenant ? (écran « Diagnostic du réveil »)
+    out["alarm_sync"] = alarm_logic.alarm_sync_state(alarm_logic.as_dicts(d.alarms), d.alarm_seen, d.last_seen)
     return out
 
 
@@ -2561,8 +2570,14 @@ async def update_device(device_id: str, body: DeviceUpdate, request: Request = N
         ids = [a.id for a in body.alarms]
         if len(set(ids)) != len(ids):
             raise HTTPException(422, "Duplicate alarm id")
-        dev.alarms = body.alarms
-        dev.alarm = body.alarms[0] if body.alarms else Alarm()
+        new_alarms = body.alarms
+        if dev.follow_phone_alarm:
+            # 10.0 : la liste de l'appli a pu être chargée avant que le téléphone change son réveil : l'heure et les jours
+            # du réveil « Téléphone » restent ceux reçus du téléphone (avant, l'objet sonnait à l'ancienne heure)
+            new_alarms = [Alarm(**a) for a in alarm_logic.merge_phone_alarm(alarm_logic.as_dicts(dev.alarms),
+                                                                             alarm_logic.as_dicts(body.alarms))]
+        dev.alarms = new_alarms
+        dev.alarm = new_alarms[0] if new_alarms else Alarm()
     if body.message_text is not None:
         txt = body.message_text.strip()
         minutes = 60 * 24 * 365 if body.message_forever else (body.message_minutes or 180)
@@ -2572,7 +2587,7 @@ async def update_device(device_id: str, body: DeviceUpdate, request: Request = N
             dev.message_history = ([txt] + [m for m in dev.message_history if m != txt])[:8]
     if body.pause_minutes is not None:
         dev.paused_until = (datetime.now(PARIS) + timedelta(minutes=body.pause_minutes)).isoformat() if body.pause_minutes else None
-    if body.alarm is not None:  # ancien format : un seul réveil
+    if body.alarm is not None and body.alarms is None:  # ancien format : un seul réveil (ignoré s'il vient avec la liste)
         dev.alarm = body.alarm
         dev.alarms = [body.alarm.model_copy(update={"id": dev.alarms[0].id if dev.alarms else body.alarm.id})] + dev.alarms[1:]
     if body.profile_key and body.profile is not None:
@@ -3214,6 +3229,10 @@ class PhoneAlarmIn(BaseModel):
     follow: Optional[bool] = None  # suivre (ou ne plus suivre) le réveil du téléphone
     app: Optional[str] = Field(default=None, max_length=120)  # 9.0 : l'appli qui a posé ce réveil (com.android.deskclock…)
     skipped: Optional[int] = Field(default=None, ge=0, le=4_102_444_800_000)  # 9.0 : un « réveil » écarté (heure du coucher, hors des heures de réveil), pour l'afficher
+    # 10.0 : Quai d'heure est la source des réveils. L'appli 10.0 envoie keep_others=true : suivre le téléphone vient EN
+    # PLUS des réveils de l'appli (avant, ils étaient tous éteints, « mis en attente », dès qu'on reliait l'Horloge).
+    keep_others: Optional[bool] = None
+    by: Optional[str] = Field(default=None, max_length=12)  # qui envoie : « android » (récepteur), « app », « fond » (tâche de fond)
 
 
 def phone_alarm_list(alarms: List[Alarm], at: Optional[datetime]) -> Optional[List[Alarm]]:
@@ -3239,17 +3258,19 @@ def phone_alarm_list(alarms: List[Alarm], at: Optional[datetime]) -> Optional[Li
 
 @api_router.post("/devices/{device_id}/phone_alarm")
 async def phone_alarm(device_id: str, body: PhoneAlarmIn, request: Request = None, x_pin: Optional[str] = Header(default=None)):
-    """Appelé par le téléphone dès que son prochain réveil change (récepteur Android, même appli fermée)."""
+    """Appelé par le téléphone dès que son prochain réveil change (récepteur Android, même appli fermée), par la tâche
+    de fond toutes les 15 min et à l'ouverture de l'appli."""
     dev = await load_device(device_id, request)
     check_pin(dev, x_pin)
     before = dev.to_mongo()
+    was_following = dev.follow_phone_alarm
     if body.follow is not None:
         dev.follow_phone_alarm = body.follow
     now = datetime.now(PARIS)
-    if body.follow is True:
-        # 5.0 : l'objet sonne comme le téléphone, et seulement comme lui. Les autres réveils allumés sont mis en
-        # attente (sinon l'écran annonçait « Réveil 6:45 » quand le téléphone sonnait à 7:00), puis rallumés si l'on
-        # arrête de suivre le téléphone.
+    if body.follow is True and not was_following and not body.keep_others:
+        # 5.0 (appli d'avant la 10.0) : l'objet sonne comme le téléphone, et seulement comme lui. Les autres réveils
+        # allumés sont mis en attente, puis rallumés si l'on arrête de suivre le téléphone. 10.0 : seulement au moment
+        # où l'on relie (avant, chaque envoi les éteignait de nouveau, même rallumés à la main).
         dev.alarms = [a.model_copy(update={"enabled": False, "held": True}) if a.id != PHONE_ALARM_ID and a.enabled else a
                       for a in dev.alarms]
     if not dev.follow_phone_alarm:
@@ -3273,12 +3294,19 @@ async def phone_alarm(device_id: str, body: PhoneAlarmIn, request: Request = Non
                 keep = p_at > now and body.skipped / 1000 < p_at.timestamp()
             except ValueError:
                 keep = False
-        new = None if keep else phone_alarm_list(dev.alarms, at)
+        # 10.0 : le téléphone sonne à l'heure d'un réveil de Quai d'heure (posé « aussi dans l'Horloge ») : c'est le même
+        # réveil. Pas de réveil « Téléphone » en double (l'objet aurait affiché deux réveils et pu sonner deux fois).
+        same = None if keep else alarm_logic.same_alarm(alarm_logic.as_dicts(dev.alarms), at)
+        new = None if keep else phone_alarm_list(dev.alarms, None if same else at)
+        # 10.0 : quatre réveils déjà sur l'objet : le réveil « Téléphone » n'a pas de place (avant : rien ne le disait)
+        full = (not keep and not same and at is not None and new is None
+                and not any(a.id == PHONE_ALARM_ID for a in dev.alarms) and len(dev.alarms) >= MAX_ALARMS)
         if new is not None:
             dev.alarms = new
             dev.alarm = new[0]
         dev.phone_alarm = {"at": prev if keep else (at.isoformat() if at else None), "synced": now.isoformat(), "app": (body.app or "")[:120],
-                           "skipped": datetime.fromtimestamp(body.skipped / 1000, tz).isoformat() if body.skipped else None}
+                           "skipped": datetime.fromtimestamp(body.skipped / 1000, tz).isoformat() if body.skipped else None,
+                           "same": same, "full": full, "by": (body.by or "")[:12] or None}
     await save_diff(dev, before)
     return {"ok": True, "follow": dev.follow_phone_alarm, "phone_alarm": dev.phone_alarm,
             "alarms": [a.model_dump() for a in dev.alarms]}
@@ -4052,7 +4080,10 @@ def clock_view(now: datetime, tz: str) -> dict:
     local = now.astimezone(ZoneInfo(tz))
     return {"epoch": int(now.timestamp()), "utc_offset": int(local.utcoffset().total_seconds()),
             "time": hhmm(local), "date": f"{DAYS_FR[local.weekday()]} {local.day} {MONTHS_FR[local.month - 1]}",
-            "city": CITIES.get(tz, tz.split("/")[-1].replace("_", " ")), "timezone": tz}
+            "city": CITIES.get(tz, tz.split("/")[-1].replace("_", " ")), "timezone": tz,
+            # 10.0 : « eu » : le fuseau change d'heure comme l'Europe ; l'objet (programme 24 et plus) change alors
+            # d'heure tout seul s'il reste sans Wi-Fi cette nuit-là (les plus anciens ignorent ce champ)
+            "dst": "eu" if alarm_logic.eu_dst(tz, local.year) else None}
 
 
 def alarm_view(a: Alarm, now: datetime, tz: str, reason: Optional[str] = None) -> dict:
@@ -4060,8 +4091,11 @@ def alarm_view(a: Alarm, now: datetime, tz: str, reason: Optional[str] = None) -
     nxt = next_alarm(a.model_dump(), local)
     adj = traffic_adjusted(nxt, a.traffic_advance, reason, local) if nxt else None
     ring = datetime.fromisoformat(adj["ring"]) if adj else nxt
+    # « adjusted » : l'heure effective quand la ligne est perturbée (l'objet la lit depuis toujours, pour ce jour-là
+    # seulement, et garde l'heure normale en mémoire) ; « effective » : la même chose pour l'appli
     out = {**a.model_dump(), "next": nxt.isoformat() if nxt else None, "adjusted": adj,
-           "next_in_minutes": int((ring - local).total_seconds() // 60) if ring else None}
+           "next_in_minutes": int((ring - local).total_seconds() // 60) if ring else None,
+           **alarm_logic.public_alarm_extras(a.model_dump(), adj)}
     if a.once:  # l'objet ne connaît que les jours de la semaine : ce jour-là seulement, et coupé une fois passé
         out["days"] = [nxt.weekday()] if nxt else []
         out["enabled"] = bool(a.enabled and nxt and (nxt - local).total_seconds() < 6 * 86400)
@@ -4075,11 +4109,13 @@ def alarms_view(dev: Device, now: datetime, tz: str, reason: Optional[str] = Non
     return views, first
 
 
-def needs_traffic(dev: Device, now: datetime) -> bool:
-    """Faut-il regarder le trafic pour avancer un réveil ? (un réveil concerné sonne dans les 12 h)"""
+def needs_traffic(dev: Device, now: datetime, tz: Optional[str] = None) -> bool:
+    """Faut-il regarder le trafic pour avancer un réveil ? (un réveil concerné sonne dans les 12 h)
+    10.0 : dans le fuseau de l'objet (avant : toujours Paris)."""
+    zone = ZoneInfo(tz) if tz else PARIS
     for a in dev.alarms:
         if a.enabled and a.traffic_advance:
-            nxt = next_alarm(a.model_dump(), now.astimezone(PARIS))
+            nxt = next_alarm(a.model_dump(), now.astimezone(zone))
             if nxt and (nxt - now).total_seconds() <= 12 * 3600:
                 return True
     return False
@@ -5363,6 +5399,10 @@ async def display_payload(dev: Device) -> dict:
     out = await _display_payload(dev)
     if out.get("away"):  # mode absence : l'écran montre seulement la date du retour
         out["screen_on"] = False
+        if not dev.away_alarms:  # 10.0 : les réveils se taisent aussi sur l'écran Transports et Maison (avant : l'horloge seulement)
+            out["alarms"] = [{**a, "enabled": False} for a in out.get("alarms") or []]
+            if out.get("alarm"):
+                out["alarm"] = {**out["alarm"], "enabled": False}
     if (dev.firmware_version or 0) < TRAIN_FIRMWARE:
         out = legacy_modes(out)
     if live_left(dev.device_id):
@@ -5385,6 +5425,10 @@ async def _display_payload(dev: Device) -> dict:
         first = {**first, "enabled": False}
     sun = sun_view(p, now)
     night = bool(sun and sun["night"] and dev.auto_dark == "sun")  # fond noir du coucher au lever du soleil
+    # 10.0 : l'objet revient voir le serveur juste avant un réveil qui peut avancer (ligne perturbée) et juste après un
+    # réveil qui change son écran — sinon il ne se connecte que toutes les 15 min en mode horloge
+    wake = None if (away and not dev.away_alarms) else alarm_logic.wake_points(alarm_logic.as_dicts(dev.alarms), now.astimezone(tz))
+    nxt_sync = min([x for x in (nxt_switch, wake) if x is not None], default=None)
     latest = firmware_latest()
     want_update = dev.firmware_update and latest is not None and (dev.firmware_version or 0) < latest
     if (dev.firmware_version or 0) < HOME_FIRMWARE and style in NEW_CLOCK_STYLES:  # cadran inconnu de l'ancien programme
@@ -5409,8 +5453,8 @@ async def _display_payload(dev: Device) -> dict:
               "update": {"version": latest, "path": "/esp32/firmware.bin"} if want_update else None,
               "paused": paused is not None, "pause_minutes_left": paused,
               "clock": clock_view(now, p.timezone), "alarm": first, "alarms": alarms,
-              # prochain changement d'écran prévu : l'objet se synchronise à ce moment-là
-              "next_switch": int(nxt_switch.timestamp()) if nxt_switch else None,
+              # prochain changement d'écran prévu (ou moment utile pour un réveil) : l'objet se synchronise à ce moment-là
+              "next_switch": int(nxt_sync.timestamp()) if nxt_sync else None,
               "message": effective_message(dev, now, tz)}
     if mode == "clock":
         # Mode horloge : pas d'appel PRIM. Les heures calmes ne coupent pas l'horloge (c'est déjà l'affichage de nuit) ;
@@ -5422,7 +5466,9 @@ async def _display_payload(dev: Device) -> dict:
             raw = await get_weather(src.lat, src.lon)
             wx = weather_view(raw) if raw else None
             out["weather"] = {k: wx.get(k) for k in ("temperature", "icon", "day")} if wx else None
-        if needs_traffic(dev, now) and p.station and p.line:  # la nuit aussi : un réveil peut avancer si le trafic est perturbé
+        # la nuit aussi : un réveil peut avancer si une ligne de l'écran est perturbée (10.0 : n'importe quelle ligne
+        # affichée, et dans le fuseau de l'objet)
+        if needs_traffic(dev, now, p.timezone) and shown_lines(p):
             reason = disruption_reason(await lines_alerts(shown_lines(p)))
             if reason:
                 out["alarms"], out["alarm"] = alarms_view(dev, now, p.timezone, reason)
@@ -5516,6 +5562,19 @@ async def device_sync(device_id: str, body: SyncIn):
         extra.update({"display_mode": dev.display_mode, "screen_override_until": dev.screen_override_until})
         if body.clock_style:
             extra["clock_style"] = body.clock_style
+    # 10.0 : « Sur l'objet » — un réveil vient de sonner : l'objet montre l'écran choisi pour ce réveil, une seule fois
+    # (un appui sur le bouton reprend ensuite la main, et l'emporte s'il arrive dans la même synchro)
+    now_l = datetime.now(ZoneInfo((dev.profiles.get("home") or Profile()).timezone))
+    ws = alarm_logic.wake_screen(alarm_logic.as_dicts(dev.alarms), now_l, dev.alarm_screen_done)
+    if ws and not (dev.away_until and away_view(dev, now_l, now_l.tzinfo)):
+        screen, key = ws
+        extra["alarm_screen_done"] = key
+        if not body.display_mode and (screen != "home" or dev.home_enabled):
+            manual_screen_change(dev, screen, now_l)
+            extra.update({"display_mode": dev.display_mode, "screen_override_until": dev.screen_override_until})
+    # 10.0 : les réveils que l'objet vient de lire (« Reçu par l'objet » dans l'appli)
+    extra["alarm_seen"] = {"sig": alarm_logic.alarms_signature(alarm_logic.as_dicts(dev.alarms)),
+                           "at": datetime.now(timezone.utc).isoformat(), "fw": body.firmware}
     await record_status(dev, body.battery_level, body.wifi_ok, extra)
     await upgrade_demo_stops(dev)
     return await display_payload(dev)
