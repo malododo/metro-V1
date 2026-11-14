@@ -1,49 +1,92 @@
-// Tous les réglages, pour la recherche de la page Réglages (6.0) : un mot (« réveil », « wifi », « police »,
-// « WhatsApp »…) et on y va. Les mots-clés couvrent les synonymes ; la recherche ignore accents et majuscules.
-export type SettingEntry = { label: string; where: string; icon: string; tint: string; go: string; keys: string };
+// Tous les réglages, pour la recherche (10.0 : elle couvre les DEUX endroits et dit de quel côté est chaque réglage).
+// « Réglages de l'écran » = ce que fait l'objet (app/mon-ecran.tsx) ; « Réglages du téléphone » = l'appli et le
+// téléphone (app/settings.tsx). Un mot suffit (« alarme », « police », « nuit », « wifi »…) : les mots-clés couvrent
+// les synonymes, la recherche ignore accents et majuscules. Le test frontend/scripts/check-settings.js vérifie que
+// chaque entrée est rangée du côté où sa page est listée.
+export type Side = "ecran" | "telephone";
+export const SIDE_LABEL: Record<Side, string> = { ecran: "Réglages de l’écran", telephone: "Réglages du téléphone" };
+
+// family : la rubrique (« L’objet ») ou la page (« Notifications ») où le réglage se trouve
+export type SettingEntry = { label: string; side: Side; family: string; icon: string; tint: string; go: string; keys: string };
 
 const C = { red: "#FF3B30", orange: "#FF9500", yellow: "#FFCC00", green: "#34C759", teal: "#30B0C7", blue: "#0A84FF", indigo: "#5856D6", purple: "#AF52DE", pink: "#FF2D55", gray: "#8E8E93" };
 
+const E = (side: Side, family: string, label: string, icon: string, tint: string, go: string, keys: string): SettingEntry => ({ label, side, family, icon, tint, go, keys });
+
 export const SETTINGS_INDEX: SettingEntry[] = [
-  { label: "Réveils", where: "L’objet", icon: "alarm-clock", tint: C.red, go: "/reglages/reveils", keys: "alarme reveil sonnerie matin snooze repetition" },
-  { label: "Son", where: "L’objet", icon: "volume-2", tint: C.orange, go: "/reglages/son", keys: "volume sonnerie bip melodie" },
-  { label: "Programme des écrans", where: "L’objet", icon: "calendar-clock", tint: C.purple, go: "/reglages/planning", keys: "horaire plage heure automatique changer ecran maison horloge transport" },
-  { label: "Écran Maison", where: "L’objet", icon: "house", tint: C.green, go: "/screen-editor?screen=home", keys: "maison cases cadres modeles famille" },
-  { label: "Transport", where: "L’objet", icon: "train-front", tint: C.blue, go: "/reglages/transport", keys: "style tableau londres gare epure lignes departs" },
-  { label: "Horloge", where: "L’objet", icon: "clock", tint: C.orange, go: "/reglages/horloge", keys: "cadran montre heure soleil analogique numerique" },
-  { label: "Mes départs", where: "L’objet", icon: "map-pin", tint: C.teal, go: "/departs", keys: "station arret ligne lieu domicile travail adresse" },
-  { label: "Marche et heures calmes", where: "L’objet", icon: "footprints", tint: C.green, go: "/reglages/trajets", keys: "marche pas temps marge heures calmes" },
-  { label: "Affichage", where: "L’objet", icon: "rectangle-horizontal", tint: C.gray, go: "/reglages/ecran", keys: "police coins cases cadres rafraichissement nettoyage fond noir" },
-  { label: "Veille", where: "L’objet", icon: "moon", tint: C.indigo, go: "/reglages/veille", keys: "nuit sommeil eteindre pause economie" },
-  { label: "Batterie", where: "L’objet", icon: "battery-medium", tint: C.green, go: "/reglages/batterie", keys: "charge autonomie pile" },
-  { label: "Photo", where: "Sur l’écran", icon: "image", tint: C.teal, go: "/reglages/photo", keys: "image cadre photo souvenir" },
-  { label: "Dessin", where: "Sur l’écran", icon: "pencil", tint: C.yellow, go: "/reglages/dessin", keys: "dessiner croquis" },
-  { label: "Écrire un mot", where: "Sur l’écran", icon: "message-square", tint: C.green, go: "/reglages/message", keys: "message mot texte bandeau" },
-  { label: "Agenda", where: "Sur l’écran", icon: "calendar-days", tint: C.pink, go: "/reglages/agenda", keys: "calendrier rendez-vous google outlook evenement" },
-  { label: "Anniversaires", where: "Sur l’écran", icon: "cake", tint: C.purple, go: "/reglages/anniversaires", keys: "fete anniversaire age" },
-  { label: "Messages reçus", where: "Sur l’écran", icon: "message-circle", tint: C.teal, go: "/reglages/messages", keys: "whatsapp sms telegram signal messenger texto" },
-  { label: "Mails", where: "Sur l’écran", icon: "mail", tint: C.blue, go: "/reglages/mails", keys: "email courriel gmail outlook" },
-  { label: "Tâches", where: "Sur l’écran", icon: "list-checks", tint: C.orange, go: "/reglages/taches", keys: "google tasks a faire liste courses todo" },
-  { label: "Musique", where: "Sur l’écran", icon: "music", tint: C.pink, go: "/reglages/musique", keys: "spotify deezer chanson en ecoute" },
-  { label: "Code PIN", where: "L’objet", icon: "lock", tint: C.gray, go: "/reglages/code", keys: "code pin securite verrou" },
-  { label: "Partage", where: "L’objet", icon: "users", tint: C.indigo, go: "/reglages/partage", keys: "partager famille invite proche" },
-  { label: "Carte", where: "Téléphone", icon: "map", tint: C.green, go: "/carte?want=lines", keys: "plan carte stations arrets autour ou trouver" },
-  { label: "Page Téléphone", where: "Téléphone", icon: "layout-list", tint: C.teal, go: "/dashboard?customize=1", keys: "personnaliser blocs ordre autour de moi raccourcis aujourd'hui" },
-  { label: "Mode tableau", where: "Appli", icon: "tablet", tint: C.teal, go: "/reglages/tableau", keys: "tablette plein ecran grand mur ordinateur veilleuse horloge oled" },
-  { label: "Séparation des cases", where: "L’objet", icon: "layout-grid", tint: C.purple, go: "/reglages/ecran", keys: "cadres traits bandeaux relief pointilles etiquettes aere separation" },
-  { label: "Itinéraire", where: "Téléphone", icon: "route", tint: C.blue, go: "/itineraire", keys: "trajet aller chemin reveil serein" },
-  { label: "Widgets", where: "Téléphone", icon: "layout-dashboard", tint: C.indigo, go: "/widgets", keys: "ecran d'accueil android widget" },
-  { label: "Notifications", where: "Téléphone", icon: "bell", tint: C.red, go: "/reglages/notifications", keys: "alerte rappel trafic prevenir" },
-  { label: "Langue", where: "Appli", icon: "languages", tint: C.blue, go: "/reglages/langue", keys: "langue language idioma lingua sprache english espanol portugues russe hindi chinois nederlands turkce japonais coreen traduction" },
-  { label: "Apparence", where: "Appli", icon: "palette", tint: C.blue, go: "/reglages/apparence", keys: "theme couleur sombre clair police" },
-  { label: "Icône", where: "Appli", icon: "app-window", tint: C.gray, go: "/reglages/icone", keys: "icone logo appli" },
-  { label: "Compte", where: "Appli", icon: "user-round", tint: C.orange, go: "/reglages/compte", keys: "profil connexion mot de passe e-mail ville pas photo" },
-  { label: "Mes écrans", where: "Appli", icon: "monitor-smartphone", tint: C.blue, go: "/reglages/objets", keys: "objets appareils ajouter wifi" },
-  { label: "Horaires", where: "Appli", icon: "radio-tower", tint: C.green, go: "/reglages/serveur", keys: "serveur temps reel demo cle prim api render" },
-  { label: "Confidentialité", where: "Appli", icon: "hand", tint: C.teal, go: "/reglages/confidentialite", keys: "vie privee donnees" },
-  { label: "Nouveautés", where: "Appli", icon: "sparkles", tint: C.pink, go: "/reglages/nouveautes", keys: "nouveau version mise a jour" },
-  { label: "À propos", where: "Appli", icon: "info", tint: C.gray, go: "/reglages/apropos", keys: "version aide licence" },
+  // ---- Réglages de l'écran › L'objet
+  E("ecran", "L’objet", "Affichage", "rectangle-horizontal", C.gray, "/reglages/ecran", "ecran police caracteres typo coins taille du texte gros texte objet encre rafraichissement nettete nettoyage"),
+  E("ecran", "Affichage", "Police de l’écran", "type", C.gray, "/reglages/ecran", "police font typo caracteres ecriture helvetica lettres"),
+  E("ecran", "Affichage", "Séparation des cases", "layout-grid", C.purple, "/reglages/ecran", "cadres traits bandeaux relief pointilles etiquettes aere separation cases"),
+  E("ecran", "L’objet", "Horloge", "clock", C.orange, "/reglages/horloge", "cadran montre heure soleil analogique numerique aiguilles"),
+  E("ecran", "L’objet", "Réveils", "alarm-clock", C.red, "/reglages/reveils", "alarme reveil sonnerie matin snooze repetition lever debout"),
+  E("ecran", "L’objet", "Veille et nuit", "moon", C.indigo, "/reglages/veille", "veille nuit sommeil dormir eteindre pause economie heures calmes horloge de nuit"),
+  E("ecran", "Veille et nuit", "Fond noir la nuit", "sunset", C.indigo, "/reglages/veille", "sombre noir nuit coucher soleil inverser"),
+  E("ecran", "Veille et nuit", "Capteur de lumière", "lightbulb", C.yellow, "/reglages/veille", "lumiere luminosite piece sombre photoresistance"),
+  E("ecran", "Veille et nuit", "Absence et voyage", "plane", C.teal, "/reglages/veille", "voyage vacances absent absence parti retour"),
+  E("ecran", "L’objet", "Son", "volume-2", C.orange, "/reglages/son", "volume sonnerie bip melodie carillon musique du reveil"),
+  E("ecran", "L’objet", "Batterie", "battery-medium", C.green, "/reglages/batterie", "charge autonomie pile recharger"),
+  E("ecran", "L’objet", "Wi‑Fi et mise à jour", "wifi", C.green, "/reglages/objet", "wifi wi-fi connexion connecte programme firmware mise a jour code appairage qr bouton"),
+  // ---- Réglages de l'écran › Sur l'écran
+  E("ecran", "Sur l’écran", "Message", "message-square", C.green, "/reglages/message", "message mot texte bandeau ecrire pensee du jour"),
+  E("ecran", "Sur l’écran", "Dessin", "pencil", C.yellow, "/reglages/dessin", "dessiner croquis"),
+  E("ecran", "Sur l’écran", "Photo", "image", C.teal, "/reglages/photo", "image cadre photo souvenir"),
+  E("ecran", "Sur l’écran", "Agenda", "calendar-days", C.pink, "/reglages/agenda", "calendrier rendez-vous google outlook evenement"),
+  E("ecran", "Sur l’écran", "Anniversaires", "cake", C.purple, "/reglages/anniversaires", "fete anniversaire age"),
+  E("ecran", "Sur l’écran", "Tâches", "list-checks", C.orange, "/reglages/taches", "google tasks a faire liste courses todo"),
+  E("ecran", "Sur l’écran", "Messages reçus", "message-circle", C.teal, "/reglages/messages", "whatsapp sms telegram signal messenger texto"),
+  E("ecran", "Sur l’écran", "Mails", "mail", C.blue, "/reglages/mails", "email courriel gmail outlook"),
+  E("ecran", "Sur l’écran", "Musique", "music", C.pink, "/reglages/musique", "spotify deezer chanson en ecoute"),
+  // ---- Réglages de l'écran › Écrans
+  E("ecran", "Écrans", "Transport", "train-front", C.blue, "/reglages/transport", "style tableau londres gare epure lignes departs"),
+  E("ecran", "Écrans", "Écran Maison", "house", C.green, "/screen-editor?screen=home", "maison cases cadres modeles famille"),
+  E("ecran", "Écrans", "Programme des écrans", "calendar-clock", C.purple, "/reglages/planning", "horaire plage heure automatique changer ecran maison horloge transport"),
+  // ---- Réglages de l'écran › Mes trajets
+  E("ecran", "Mes trajets", "Lieux et départs", "map-pin", C.teal, "/departs", "station arret ligne lieu domicile travail adresse mes departs"),
+  E("ecran", "Mes trajets", "Temps de marche", "footprints", C.purple, "/reglages/marche", "marche pied pas minutes chrono marge quai"),
+  // ---- Réglages de l'écran › Partage
+  E("ecran", "Partage", "Famille et partage", "users", C.purple, "/reglages/partage", "partager famille invite proche"),
+  E("ecran", "Partage", "Code PIN", "lock", C.gray, "/reglages/code", "code pin securite verrou"),
+
+  // ---- Réglages du téléphone › Compte
+  E("telephone", "Compte", "Compte", "user-round", C.orange, "/reglages/compte", "profil connexion mot de passe e-mail ville pas photo"),
+  E("telephone", "Compte", "Mes écrans", "monitor-smartphone", C.blue, "/reglages/objets", "objets appareils ajouter renommer oublier"),
+  // ---- Réglages du téléphone › Téléphone
+  E("telephone", "Téléphone", "Notifications", "bell", C.red, "/reglages/notifications", "alerte rappel trafic prevenir notification"),
+  E("telephone", "Notifications", "Heures de silence", "moon", C.indigo, "/reglages/notifications", "silence nuit ne pas deranger calme dormir"),
+  E("telephone", "Notifications", "Alerte trafic du matin", "triangle-alert", C.orange, "/reglages/notifications", "trafic perturbation greve travaux ligne incident"),
+  E("telephone", "Notifications", "Rappels de l’agenda", "calendar-days", C.pink, "/reglages/notifications", "rendez-vous rappel calendrier agenda"),
+  E("telephone", "Notifications", "Dernier métro", "moon-star", C.indigo, "/reglages/notifications", "dernier metro soir rentrer"),
+  E("telephone", "Téléphone", "Widgets", "layout-dashboard", C.indigo, "/widgets", "ecran d'accueil android widget"),
+  E("telephone", "Téléphone", "Mode tableau", "tablet", C.teal, "/reglages/tableau", "tablette plein ecran grand mur ordinateur veilleuse horloge oled"),
+  E("telephone", "Téléphone", "Page Téléphone", "layout-list", C.teal, "/dashboard?customize=1", "personnaliser blocs ordre autour de moi raccourcis aujourd'hui accueil"),
+  E("telephone", "Téléphone", "Carte", "map", C.green, "/carte?want=lines", "plan carte stations arrets autour ou trouver"),
+  E("telephone", "Téléphone", "Itinéraire", "route", C.blue, "/itineraire", "trajet aller chemin"),
+  // ---- Réglages du téléphone › Appli
+  E("telephone", "Appli", "Apparence", "palette", C.blue, "/reglages/apparence", "theme couleur sombre clair accent police de l'appli"),
+  E("telephone", "Apparence", "Thème sombre", "moon", C.indigo, "/reglages/apparence", "sombre dark nuit clair automatique"),
+  E("telephone", "Appli", "Icône", "app-window", C.gray, "/reglages/icone", "icone logo appli saison noel ete"),
+  E("telephone", "Appli", "Langue", "languages", C.blue, "/reglages/langue", "langue language idioma lingua sprache english espanol portugues russe hindi chinois nederlands turkce japonais coreen traduction"),
+  E("telephone", "Appli", "Accessibilité", "accessibility", C.blue, "/reglages/accessibilite", "accessibilite gros texte taille police lisible contraste animations vibrations lecteur d'ecran malvoyant"),
+  E("telephone", "Accessibilité", "Gros texte", "a-large-small", C.blue, "/reglages/accessibilite", "gros texte grand taille police lire lisible"),
+  E("telephone", "Accessibilité", "Réduire les animations", "move", C.purple, "/reglages/accessibilite", "animations mouvement rebond reduire"),
+  E("telephone", "Accessibilité", "Vibrations", "vibrate", C.orange, "/reglages/accessibilite", "vibrer vibration haptique"),
+  // ---- Réglages du téléphone › Données
+  E("telephone", "Données", "Horaires", "radio-tower", C.green, "/reglages/serveur", "serveur temps reel demo cle prim api render"),
+  E("telephone", "Données", "Confidentialité", "hand", C.teal, "/reglages/confidentialite", "vie privee donnees"),
+  E("telephone", "Confidentialité", "Utiliser ma position", "locate", C.blue, "/reglages/confidentialite", "position localisation gps ou je suis"),
+  // ---- Réglages du téléphone › Labo, puis Aide et À propos
+  E("telephone", "Labo", "Labo", "flask-conical", C.purple, "/reglages/labo", "labo beta test experimental essai fonctions"),
+  E("telephone", "Réglages du téléphone", "Nouveautés", "sparkles", C.pink, "/reglages/nouveautes", "nouveau version mise a jour"),
+  E("telephone", "Réglages du téléphone", "Aide", "life-buoy", C.green, "/reglages/aide", "aide support appeler contact question"),
+  E("telephone", "Aide", "Signaler un souci", "message-square-warning", C.orange, "/reglages/aide?report=1", "bug souci probleme signaler journal diagnostic"),
+  E("telephone", "Réglages du téléphone", "À propos", "info", C.gray, "/reglages/apropos", "version licence credits"),
 ];
+
+/** « Réglages de l’écran › L’objet » : où le réglage est rangé (en français ; chaque morceau se traduit) */
+export function whereOf(e: SettingEntry): string {
+  return e.family === SIDE_LABEL[e.side] ? e.family : `${SIDE_LABEL[e.side]} › ${e.family}`;
+}
 
 const fold = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
@@ -51,13 +94,21 @@ const fold = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCa
 export function searchSettings(q: string, label: (s: string) => string): SettingEntry[] {
   const words = fold(q).split(/\s+/).filter(Boolean);
   if (!words.length) return [];
-  return SETTINGS_INDEX.map((e) => {
-    const hay = fold(`${e.label} ${label(e.label)} ${e.keys} ${label(e.keys)}`); // les mots-clés aussi, dans la langue de l’appli
+  return SETTINGS_INDEX.map((e, i) => {
+    const hay = fold(`${e.label} ${label(e.label)} ${e.family} ${label(e.family)} ${e.keys} ${label(e.keys)}`); // les mots-clés aussi, dans la langue de l’appli
     const title = fold(`${e.label} ${label(e.label)}`);
     if (!words.every((w) => hay.includes(w))) return null;
-    return { e, score: words.every((w) => title.includes(w)) ? 0 : 1 };
+    // d'abord les titres qui commencent par le mot, puis ceux qui le contiennent, puis les synonymes
+    const score = words.every((w) => title.startsWith(w) || title.includes(` ${w}`)) ? 0 : words.every((w) => title.includes(w)) ? 1 : 2;
+    return { e, score, i };
   })
-    .filter((x): x is { e: SettingEntry; score: number } => !!x)
-    .sort((a, b) => a.score - b.score)
+    .filter((x): x is { e: SettingEntry; score: number; i: number } => !!x)
+    .sort((a, b) => a.score - b.score || a.i - b.i)
     .map((x) => x.e);
+}
+
+/** Les mots qui ont mené aux résultats sans être dans leur titre (« Aussi trouvé avec : alarme ») */
+export function synonymsHit(q: string, found: SettingEntry[], label: (s: string) => string): string[] {
+  const words = fold(q).split(/\s+/).filter(Boolean);
+  return words.filter((w) => found.length > 0 && !found.some((e) => fold(`${e.label} ${label(e.label)}`).includes(w)));
 }

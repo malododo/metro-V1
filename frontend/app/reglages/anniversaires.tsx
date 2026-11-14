@@ -1,5 +1,6 @@
 // Réglages › Anniversaires : la liste triée par date à venir, l'ajout en deux gestes (ou depuis les contacts),
 // et comment l'objet l'affiche le jour venu (au réveil, toute la journée, ou jamais).
+// 10.0 : le rappel du matin sur le téléphone se règle dans Réglages du téléphone › Notifications (un lien ici).
 import Lucide from "@react-native-vector-icons/lucide";
 import { useEffect, useMemo, useState } from "react";
 import { Linking, Pressable, View } from "react-native";
@@ -20,10 +21,10 @@ import {
   sortByNext,
   whenLabel,
 } from "@/src/birthdays";
-import { Group, MenuRow, Row, SubPage, TINT, ToggleRow, useGrouped } from "@/src/components/IosList";
+import { Group, MenuRow, Row, SubPage, TINT, useGrouped } from "@/src/components/IosList";
+import { ElsewhereRow } from "@/src/components/SettingsKit";
 import { Initials, Sheet } from "@/src/components/Sheet";
 import { PrimaryButton } from "@/src/components/ui";
-import { askNotifications } from "@/src/notify";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
 import { useMetro } from "@/src/useMetro";
 import { useNotifPrefs } from "@/src/usePhone";
@@ -39,7 +40,7 @@ export default function BirthdaysSettings() {
   const s = useStyles();
   const g = useGrouped();
   const m = useMetro();
-  const { prefs, set } = useNotifPrefs();
+  const { prefs } = useNotifPrefs();
   const list = useMemo(() => sortByNext(m.device?.birthdays ?? []), [m.device?.birthdays]);
   const [edit, setEdit] = useState<Birthday | null>(null);
   const [importing, setImporting] = useState<ContactBirthday[] | null>(null);
@@ -148,18 +149,16 @@ export default function BirthdaysSettings() {
           options={DISPLAY.map((d) => ({ value: d.v, label: d.label, sub: d.sub }))}
           onChange={(v) => m.patchDevice({ birthday_display: v }, { birthday_display: v })}
         />
-        <ToggleRow
+        {/* 10.0 : le rappel du matin est une notification du téléphone : il se règle dans Réglages du téléphone › Notifications */}
+        <ElsewhereRow
+          testID="elsewhere-birthday-notify"
           icon="bell"
           tint={TINT.red}
           label="Me prévenir le matin"
-          sub="À 9 h, le jour de l’anniversaire"
-          value={prefs?.birthdays ?? true}
-          onChange={async (x) => {
-            await set({ birthdays: x });
-            if (x) await askNotifications();
-            scheduleBirthdays(m.device?.birthdays ?? []).catch(() => undefined);
-          }}
-          testID="birthday-notify"
+          value={prefs?.birthdays === false ? "Non" : "9:00"}
+          side="telephone"
+          place="Notifications"
+          to="/reglages/notifications"
         />
       </Group>
 

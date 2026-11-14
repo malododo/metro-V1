@@ -1,11 +1,14 @@
-// Accueil › Affichage : police et coins de l'écran, fond noir la nuit, fréquence et netteté de l'encre.
+// Réglages de l'écran › Affichage : police et coins de l'écran, séparation des cases, fréquence et netteté de l'encre.
 // Chaque choix multiple s'ouvre en petit menu, comme dans les Réglages d'iPhone. (La batterie a sa propre page.)
+// 10.0 : le fond noir la nuit et le capteur de lumière sont rangés dans « Veille et nuit » (un lien ici).
+import { useRouter } from "expo-router";
 import { View } from "react-native";
 
 import { CleanMinutes, RefreshMinutes, ScreenCorners, ScreenFont } from "@/src/api";
 import { EinkPreview } from "@/src/components/EinkPreview";
 import { SeparationPicker } from "@/src/components/SeparationPicker";
-import { AfterTransition, Group, MenuOption, MenuRow, Row, SubPage, TINT, ToggleRow } from "@/src/components/IosList";
+import { AfterTransition, Group, MenuOption, MenuRow, Row, SubPage, TINT } from "@/src/components/IosList";
+import { reglerDans } from "@/src/components/SettingsKit";
 import { useMetro } from "@/src/useMetro";
 
 const SCREEN_FONTS: MenuOption<ScreenFont>[] = [
@@ -37,8 +40,8 @@ const CLEAN: MenuOption<CleanMinutes>[] = [
 
 export default function ScreenSettings() {
   const m = useMetro();
+  const router = useRouter();
   const d = m.device;
-  const sun = m.v?.sun;
   return (
     <SubPage title="Affichage" testID="settings-screen-look">
       <View style={{ marginTop: 16 }}>
@@ -67,24 +70,16 @@ export default function ScreenSettings() {
         <SeparationPicker testID="screen-cards" value={d?.card_style ?? "discret"} onChange={(v) => m.patchDevice({ card_style: v }, { card_style: v })} />
       </Group>
 
-      <Group title="La nuit" footer={`${sun ? `Ce soir : fond noir de ${sun.set} à ${sun.rise}, d’après le soleil chez vous. ` : ""}Capteur de lumière : une photorésistance sur la broche A2 de l’objet (voir le guide de montage).`}>
-        <ToggleRow
+      {/* 10.0 : le fond noir et le capteur de lumière ont rejoint « Veille et nuit » (un lien ici, pas une copie) */}
+      <Group title="La nuit">
+        <Row
+          testID="screen-night-link"
           icon="sunset"
           tint={TINT.indigo}
-          label="Fond noir la nuit"
-          sub="Du coucher au lever du soleil"
-          value={d?.auto_dark === "sun"}
-          onChange={(x) => m.patchDevice({ auto_dark: x ? "sun" : "off" }, { auto_dark: x ? "sun" : "off" })}
-          testID="auto-dark"
-        />
-        <ToggleRow
-          icon="lightbulb"
-          tint={TINT.yellow}
-          label="Capteur de lumière"
-          sub="Fond noir quand la pièce est sombre"
-          value={!!d?.light_sensor}
-          onChange={(x) => m.patchDevice({ light_sensor: x }, { light_sensor: x })}
-          testID="light-sensor"
+          label="Fond noir et capteur de lumière"
+          sub={reglerDans(null, "Veille et nuit")}
+          value={d?.auto_dark === "sun" ? "Oui" : "Non"}
+          onPress={() => router.push("/reglages/veille?from=ecran" as any)}
         />
       </Group>
 
