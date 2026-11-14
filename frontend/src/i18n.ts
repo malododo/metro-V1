@@ -6,6 +6,7 @@
 import { useSyncExternalStore } from "react";
 
 import { EXTRA, PATTERNS } from "@/src/i18n.dict";
+import { D10, P10 } from "@/src/i18n10";
 import { storage } from "@/src/utils/storage";
 
 export type Lang = "fr" | "en" | "it" | "de" | "zh" | "es" | "pt" | "hi" | "ru" | "nl" | "tr" | "ja" | "ko";
@@ -253,13 +254,13 @@ export function useLang() {
 }
 
 const own = Object.prototype.hasOwnProperty;
-const row = (k: string) => (own.call(D, k) ? D[k] : own.call(EXTRA, k) ? EXTRA[k] : undefined);
+const row = (k: string) => (own.call(D, k) ? D[k] : own.call(EXTRA, k) ? EXTRA[k] : own.call(D10, k) ? D10[k] : undefined);
 const esc = (x: string) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 // Gabarits compilés une fois, les plus précis d'abord
 let compiled: { re: RegExp; out: string[] }[] | null = null;
 function patterns() {
   if (!compiled)
-    compiled = Object.entries(PATTERNS)
+    compiled = Object.entries({ ...PATTERNS, ...P10 })
       .sort((a, b) => b[0].replace(/\{\d\}/g, "").length - a[0].replace(/\{\d\}/g, "").length)
       .map(([k, out]) => ({ re: new RegExp("^" + k.split(/(\{\d\})/).map((p) => (/^\{\d\}$/.test(p) ? "(.+?)" : esc(p))).join("") + "$"), out }));
   return compiled;
