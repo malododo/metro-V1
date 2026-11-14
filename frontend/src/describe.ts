@@ -4,12 +4,18 @@
 // Travail, Salle de sport… et leurs synonymes : « chez moi », « le bureau », « la gym »), vos lignes (« le 13 »,
 // « RER A », « bus 95 »), les jours (« le mardi », « en semaine », « le week-end ») et les moments (« le matin »).
 // Chaque morceau de phrase (séparé par « et », une virgule, « puis ») donne une case ; ce qu'on n'a pas compris est dit.
+// 10.0 : la même lecture compose aussi un widget du téléphone (describeWidget, en bas du fichier ; testé par
+// scripts/test-describe.js).
 import type { ExtraStop, Place, WeatherMode, WidgetType } from "@/src/api";
 
 export type DescribeCtx = {
   places: Place[];
   extras: ExtraStop[];
-  main?: { station?: { name: string } | null; line?: { code: string; mode?: string } | null } | null;
+  main?: {
+    station?: { name: string } | null;
+    line?: { code: string; mode?: string; color?: string; text_color?: string } | null;
+    place_id?: string | null; // 10.0 : le lieu d'où part le trajet principal (pour le retour du widget « Composé »)
+  } | null;
   cities: { timezone: string; city: string }[];
 };
 export type Proposal = {
@@ -294,4 +300,128 @@ export function placeTiles(existing: { x: number; y: number; w: number; h: numbe
     out.push(spot);
   }
   return out;
+}
+
+// ---- 10.0 : un widget du téléphone décrit avec ses mots (« mon métro du matin et la météo de la salle de sport »).
+// Même lecture de la phrase que pour les cases de l'objet (describeTiles), puis on garde ce qu'un widget sait montrer :
+// une ligne (avec son moment de la journée et ses jours), la météo d'un lieu, l'agenda, l'info trafic, les anniversaires.
+// Le reste (l'heure à Tokyo, la lune…) est dit, pas inventé. Rien ne part sur le réseau, sauf la ville cherchée par
+// `geocode` pour « la météo à Nice ».
+export type WLine = { code: string; color: string; text_color: string; mode?: string };
+export type TransitPart = {
+  kind: "transit";
+  stop: string; // "main" ou l'id d'un arrêt ajouté
+  station: string;
+  line: WLine | null;
+  hours?: [number, number] | null; // « le matin » : 5 h – 12 h
+  days?: number[] | null; // 0 = lundi
+  back?: string | null; // l'arrêt du retour, montré en dehors de ces heures (ou de ces jours)
+  leave?: boolean; // « quand partir » : l'heure à laquelle partir d'abord
+};
+export type WidgetPart =
+  | TransitPart
+  | { kind: "weather"; lat: number | null; lon: number | null; place: string | null; mode: WeatherMode }
+  | { kind: "agenda" }
+  | { kind: "alerts" }
+  | { kind: "birthday" };
+export type WidgetChip = { kind: "line" | "moment" | "days" | "weather" | "agenda" | "alerts" | "birthday"; label: string; line?: WLine | null };
+export type WidgetRecipe = { id: string; text: string; parts: WidgetPart[]; created: number };
+export type WidgetUnderstanding = {
+  parts: WidgetPart[];
+  chips: WidgetChip[];
+  missed: string[]; // des mots qu'on n'a pas compris
+  notInWidget: string[]; // compris, mais pas (encore) dans un widget : « l'heure à Tokyo »
+  tooMany: string[]; // au-delà de trois cases, le widget serait illisible
+  noStop: boolean; // « mon métro », mais aucun trajet n'est réglé
+};
+export const WIDGET_MAX_CELLS = 3;
+
+type StopRef = { id: string; station: string; line: WLine; place: string | null };
+function allStops(ctx: DescribeCtx): StopRef[] {
+  const home = ctx.places.find((p) => p.icon === "house")?.id ?? ctx.places[0]?.id ?? null;
+  const out: StopRef[] = [];
+  const m = ctx.main;
+  if (m?.station && m.line)
+    out.push({ id: "main", station: m.station.name, line: { code: m.line.code, color: m.line.color ?? "#1C1C1E", text_color: m.line.text_color ?? "#FFFFFF", mode: m.line.mode }, place: m.place_id ?? home });
+  for (const x of ctx.extras) out.push({ id: x.id, station: x.station.name, line: { code: x.line.code, color: x.line.color, text_color: x.line.text_color, mode: x.line.mode }, place: x.place_id ?? home });
+  return out;
+}
+
+/** « le matin · 5 h – 12 h » : le nom du moment et ses heures. */
+export function momentChip(h?: number[] | null): string | null {
+  const name = hoursLabel(h);
+  if (!name || !h) return null;
+  const span = `${h[0]} h – ${h[1]} h`;
+  return name === span ? span : `${name} · ${span}`;
+}
+
+export async function describeWidget(
+  text: string,
+  ctx: DescribeCtx,
+  geocode?: (q: string) => Promise<{ lat: number; lon: number; name: string } | null>,
+): Promise<WidgetUnderstanding> {
+  const r = await describeTiles(text, ctx, geocode);
+  const stops = allStops(ctx);
+  const parts: WidgetPart[] = [];
+  const chips: WidgetChip[] = [];
+  const notInWidget: string[] = [];
+  const tooMany: string[] = [];
+  let noStop = false;
+  const cells = () => parts.filter((p) => p.kind !== "alerts").length;
+  for (const tl of r.tiles) {
+    const s = tl.settings;
+    let part: WidgetPart;
+    if (tl.type === "next" || tl.type === "transit" || tl.type === "leave") {
+      const st = stops.find((x) => x.id === s.stop) ?? stops[0];
+      if (!st) {
+        noStop = true;
+        continue;
+      }
+      if (parts.some((p) => p.kind === "transit" && p.stop === st.id)) continue;
+      const hours = (s.hours as [number, number] | undefined) ?? null;
+      const days = (s.days as number[] | undefined) ?? null;
+      // en dehors de ses heures, le widget montre le retour : un arrêt d'un autre lieu (la maison le matin → le travail le soir)
+      const back = hours || days ? (stops.find((x) => x.id !== st.id && x.place && x.place !== st.place)?.id ?? null) : null;
+      part = { kind: "transit", stop: st.id, station: st.station, line: st.line, hours, days, back, leave: tl.type === "leave" };
+    } else if (tl.type === "weather") {
+      if (parts.some((p) => p.kind === "weather")) continue;
+      part = { kind: "weather", lat: s.lat ?? null, lon: s.lon ?? null, place: s.city ?? null, mode: (s.mode as WeatherMode) ?? "now" };
+    } else if (tl.type === "agenda" || tl.type === "alerts" || tl.type === "birthday") {
+      const kind = tl.type;
+      if (parts.some((p) => p.kind === kind)) continue;
+      part = { kind };
+    } else {
+      notInWidget.push(tl.from);
+      continue;
+    }
+    if (part.kind !== "alerts" && cells() >= WIDGET_MAX_CELLS) {
+      tooMany.push(tl.from);
+      continue;
+    }
+    parts.push(part);
+  }
+  // ce que l'appli a compris, en pastilles, dans l'ordre de la phrase
+  for (const p of parts) {
+    if (p.kind === "transit") {
+      chips.push({ kind: "line", label: p.station, line: p.line });
+      const mc = momentChip(p.hours);
+      if (mc) chips.push({ kind: "moment", label: mc });
+      const dl = daysLabel(p.days);
+      if (dl) chips.push({ kind: "days", label: dl });
+    } else if (p.kind === "weather") chips.push({ kind: "weather", label: p.place ?? "Météo" });
+    else if (p.kind === "agenda") chips.push({ kind: "agenda", label: "Agenda" });
+    else if (p.kind === "alerts") chips.push({ kind: "alerts", label: "Info trafic" });
+    else chips.push({ kind: "birthday", label: "Anniversaires" });
+  }
+  return { parts, chips, missed: r.missed, notInWidget, tooMany, noStop };
+}
+
+/** L'arrêt à montrer, selon l'heure : celui de la phrase, ou le retour en dehors de ses heures et de ses jours. */
+export function activeStop(p: TransitPart, at = new Date()): { stop: string; away: boolean } {
+  const h = at.getHours();
+  const day = (at.getDay() + 6) % 7; // 0 = lundi
+  const inHours = !p.hours || (p.hours[0] <= p.hours[1] ? h >= p.hours[0] && h < p.hours[1] : h >= p.hours[0] || h < p.hours[1]);
+  const inDays = !p.days?.length || p.days.includes(day);
+  if (inHours && inDays) return { stop: p.stop, away: false };
+  return { stop: p.back ?? p.stop, away: !!p.back };
 }
