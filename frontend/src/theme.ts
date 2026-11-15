@@ -134,6 +134,8 @@ const INK_FAMILIES: Record<string, [string, string]> = {
   elegante: ["serif", "serif"],
   pixel: ["monospace", "monospace"],
 };
+// 10.0 : la police de l'appli la plus proche d'une police de l'objet (cartes de la page Police)
+export const inkFamily = (name: string): [string, string] => INK_FAMILIES[name] ?? INK_FAMILIES.helvetica;
 export function setInkFont(name: string) {
   const [r, b] = INK_FAMILIES[name] ?? INK_FAMILIES.helvetica;
   inkFonts.regular = r;

@@ -98,5 +98,14 @@ class Warn(unittest.TestCase):
         self.assertFalse(t.line_warn(None, keys))
 
 
+class TextStep(unittest.TestCase):
+    def test_step_or_old_setting(self):
+        self.assertEqual(t.text_step_of(0, "normal"), 3)   # rien de choisi : la taille d'origine
+        self.assertEqual(t.text_step_of(0, "grand"), 5)    # l'ancien « Grand »
+        self.assertEqual(t.text_step_of(2, "grand"), 2)    # le cran de la page Police l'emporte
+        self.assertEqual(t.text_step_of(6, "normal"), 6)
+        self.assertEqual(t.text_step_of(9, "normal"), 3)   # hors bornes : d'origine
+
+
 if __name__ == "__main__":
     unittest.main()

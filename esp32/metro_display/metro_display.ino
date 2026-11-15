@@ -124,40 +124,42 @@ uint8_t fontFromName(const char* s) {
     if (strcmp(s, names[i]) == 0) return i;
   return FONT_HELV;
 }
-void setScreenFont(uint8_t f, bool big = false) {
+// 10.0 : la taille à 6 crans (textStepRoles, logic.h) choisit, pour chacun des trois textes (petit, moyen, grand),
+// l'une des trois tailles de la police : aucune police de plus dans l'objet.
+void setScreenFont(uint8_t f, uint8_t step = 3) {
+  const uint8_t *R[3], *B[3];
   switch (f) {
     case FONT_MODERNE:   // FreeUniversal : géométrique, aérée
-      F_R14 = u8g2_font_fur14_tf; F_R18 = u8g2_font_fur17_tf; F_R24 = u8g2_font_fur25_tf;
-      F_B14 = u8g2_font_fub14_tf; F_B18 = u8g2_font_fub17_tf; F_B24 = u8g2_font_fub25_tf; break;
+      R[0] = u8g2_font_fur14_tf; R[1] = u8g2_font_fur17_tf; R[2] = u8g2_font_fur25_tf;
+      B[0] = u8g2_font_fub14_tf; B[1] = u8g2_font_fub17_tf; B[2] = u8g2_font_fub25_tf; break;
     case FONT_CLASSIQUE: // New Century Schoolbook : à empattements, pour une chambre
-      F_R14 = u8g2_font_ncenR14_tf; F_R18 = u8g2_font_ncenR18_tf; F_R24 = u8g2_font_ncenR24_tf;
-      F_B14 = u8g2_font_ncenB14_tf; F_B18 = u8g2_font_ncenB18_tf; F_B24 = u8g2_font_ncenB24_tf; break;
+      R[0] = u8g2_font_ncenR14_tf; R[1] = u8g2_font_ncenR18_tf; R[2] = u8g2_font_ncenR24_tf;
+      B[0] = u8g2_font_ncenB14_tf; B[1] = u8g2_font_ncenB18_tf; B[2] = u8g2_font_ncenB24_tf; break;
     case FONT_MACHINE:   // Inconsolata : chasse fixe, comme un tableau des départs
-      F_R14 = u8g2_font_inr16_mf; F_R18 = u8g2_font_inr19_mf; F_R24 = u8g2_font_inr24_mf;
-      F_B14 = u8g2_font_inb16_mf; F_B18 = u8g2_font_inb19_mf; F_B24 = u8g2_font_inb24_mf; break;
+      R[0] = u8g2_font_inr16_mf; R[1] = u8g2_font_inr19_mf; R[2] = u8g2_font_inr24_mf;
+      B[0] = u8g2_font_inb16_mf; B[1] = u8g2_font_inb19_mf; B[2] = u8g2_font_inb24_mf; break;
     case FONT_LUCIDA:    // Lucida Sans : très lisible de loin
-      F_R14 = u8g2_font_luRS14_tf; F_R18 = u8g2_font_luRS18_tf; F_R24 = u8g2_font_luRS24_tf;
-      F_B14 = u8g2_font_luBS14_tf; F_B18 = u8g2_font_luBS18_tf; F_B24 = u8g2_font_luBS24_tf; break;
+      R[0] = u8g2_font_luRS14_tf; R[1] = u8g2_font_luRS18_tf; R[2] = u8g2_font_luRS24_tf;
+      B[0] = u8g2_font_luBS14_tf; B[1] = u8g2_font_luBS18_tf; B[2] = u8g2_font_luBS24_tf; break;
     case FONT_JOURNAL:   // Times : la une d'un journal
-      F_R14 = u8g2_font_timR14_tf; F_R18 = u8g2_font_timR18_tf; F_R24 = u8g2_font_timR24_tf;
-      F_B14 = u8g2_font_timB14_tf; F_B18 = u8g2_font_timB18_tf; F_B24 = u8g2_font_timB24_tf; break;
+      R[0] = u8g2_font_timR14_tf; R[1] = u8g2_font_timR18_tf; R[2] = u8g2_font_timR24_tf;
+      B[0] = u8g2_font_timB14_tf; B[1] = u8g2_font_timB18_tf; B[2] = u8g2_font_timB24_tf; break;
     case FONT_DACTYLO:   // Courier : la machine à écrire
-      F_R14 = u8g2_font_courR14_tf; F_R18 = u8g2_font_courR18_tf; F_R24 = u8g2_font_courR24_tf;
-      F_B14 = u8g2_font_courB14_tf; F_B18 = u8g2_font_courB18_tf; F_B24 = u8g2_font_courB24_tf; break;
+      R[0] = u8g2_font_courR14_tf; R[1] = u8g2_font_courR18_tf; R[2] = u8g2_font_courR24_tf;
+      B[0] = u8g2_font_courB14_tf; B[1] = u8g2_font_courB18_tf; B[2] = u8g2_font_courB24_tf; break;
     case FONT_ELEGANTE:  // Lucida Bright : à empattements fins, élégante
-      F_R14 = u8g2_font_lubR14_tf; F_R18 = u8g2_font_lubR18_tf; F_R24 = u8g2_font_lubR24_tf;
-      F_B14 = u8g2_font_lubB14_tf; F_B18 = u8g2_font_lubB18_tf; F_B24 = u8g2_font_lubB24_tf; break;
+      R[0] = u8g2_font_lubR14_tf; R[1] = u8g2_font_lubR18_tf; R[2] = u8g2_font_lubR24_tf;
+      B[0] = u8g2_font_lubB14_tf; B[1] = u8g2_font_lubB18_tf; B[2] = u8g2_font_lubB24_tf; break;
     case FONT_PIXEL:     // ProFont : les pixels d'un vieil ordinateur (pas de gras)
-      F_R14 = u8g2_font_profont15_tf; F_R18 = u8g2_font_profont22_tf; F_R24 = u8g2_font_profont29_tf;
-      F_B14 = u8g2_font_profont15_tf; F_B18 = u8g2_font_profont22_tf; F_B24 = u8g2_font_profont29_tf; break;
+      R[0] = B[0] = u8g2_font_profont15_tf; R[1] = B[1] = u8g2_font_profont22_tf; R[2] = B[2] = u8g2_font_profont29_tf; break;
     default:             // Helvetica
-      F_R14 = u8g2_font_helvR14_tf; F_R18 = u8g2_font_helvR18_tf; F_R24 = u8g2_font_helvR24_tf;
-      F_B14 = u8g2_font_helvB14_tf; F_B18 = u8g2_font_helvB18_tf; F_B24 = u8g2_font_helvB24_tf;
+      R[0] = u8g2_font_helvR14_tf; R[1] = u8g2_font_helvR18_tf; R[2] = u8g2_font_helvR24_tf;
+      B[0] = u8g2_font_helvB14_tf; B[1] = u8g2_font_helvB18_tf; B[2] = u8g2_font_helvB24_tf;
   }
-  if (big) {  // « Grand » : chaque texte prend la taille au-dessus (les grands chiffres ne changent pas)
-    F_R14 = F_R18; F_B14 = F_B18;
-    F_R18 = F_R24; F_B18 = F_B24;
-  }
+  uint8_t r[3];
+  textStepRoles(step, r);
+  F_R14 = R[r[0]]; F_R18 = R[r[1]]; F_R24 = R[r[2]];
+  F_B14 = B[r[0]]; F_B18 = B[r[1]]; F_B24 = B[r[2]];
 }
 
 // Couleurs du dessin : encre et papier. Le « fond noir » (réglage de l'appli) les échange.
@@ -227,7 +229,9 @@ RTC_DATA_ATTR bool     gChime = false;           // carillon des heures
 RTC_DATA_ATTR int16_t  gChimeStart = 480, gChimeEnd = 1260;  // minutes depuis minuit
 RTC_DATA_ATTR long     gLastChime = -1;          // heure (depuis 1970) du dernier carillon
 RTC_DATA_ATTR long     gLastSoundTest = 0;       // « Écouter sur l'objet » déjà joué
-RTC_DATA_ATTR bool     gBigText = false;         // taille du texte « Grand »
+RTC_DATA_ATTR bool     gBigText = false;         // petit texte agrandi (cran 4 et plus) : plus d'air dans les listes
+RTC_DATA_ATTR uint8_t  gTextStep = 3;            // 10.0 : taille du texte, 6 crans (3 : d'origine ; 5 : l'ancien « Grand »)
+RTC_DATA_ATTR bool     gBoldDigits = false;      // 10.0 : « chiffres plus gras » (minutes et valeurs des cases)
 RTC_DATA_ATTR bool     gCardsBlack = false;      // en-têtes des cases en bandeau noir (Affichage › Cases)
 RTC_DATA_ATTR bool     gCardsFrame = false;      // 6.0 : chaque case dans un cadre arrondi (écran Maison, Affichage › Cases)
 RTC_DATA_ATTR uint8_t  gCardsMode = 0;           // 8.0 : 0 traits, 1 bandeaux noirs, 2 cadres, 3 pointillés, 4 relief, 5 étiquettes, 6 aéré (espace seul) ; 10.0 : 7 filets fins
@@ -252,10 +256,19 @@ uint32_t updateCount = 0;
 const int W = 800, H = 480, M = 40;  // marges
 
 // ------------------------------------------------------------------ petits outils de dessin
+// 10.0 : « chiffres plus gras » (page Police) : les grands chiffres des écrans Transport et Maison sont dessinés une
+// seconde fois, un pixel plus loin (deux pour les plus grands). Les cadrans de l'horloge ont leur propre épaisseur.
+bool digitFont(const uint8_t* f) { return f == u8g2_font_logisoso92_tn || f == u8g2_font_logisoso58_tf || f == u8g2_font_logisoso42_tf; }
+void drawDigits(int x, int y, const char* s, const uint8_t* font) {
+  u8g2.drawUTF8(x, y, s);
+  if (!gBoldDigits || gMode == MODE_CLOCK || !digitFont(font)) return;
+  u8g2.drawUTF8(x + 1, y, s);
+  if (font == u8g2_font_logisoso92_tn) u8g2.drawUTF8(x + 2, y, s);
+}
 void text(int x, int y, const char* s, const uint8_t* font, bool alignRight = false) {
   u8g2.setFont(font);
   if (alignRight) x -= u8g2.getUTF8Width(s);
-  u8g2.drawUTF8(x, y, s);
+  drawDigits(x, y, s, font);
 }
 
 int textWidth(const char* s, const uint8_t* font) {
@@ -550,8 +563,10 @@ void applyServerState(JsonDocument& d) {
   }
   if (!scr.isNull()) {
     uint8_t f = fontFromName(scr["font"] | "helvetica");
-    bool big = strcmp(scr["size"] | "normal", "grand") == 0;
-    if (f != gFont || big != gBigText) { gFont = f; gBigText = big; setScreenFont(f, big); }
+    uint8_t step = (uint8_t)textStepFrom(scr["text_step"] | 0, strcmp(scr["size"] | "normal", "grand") == 0);
+    if (f != gFont || step != gTextStep) { gFont = f; gTextStep = step; setScreenFont(f, step); }
+    gBigText = gTextStep >= 4;
+    gBoldDigits = scr["bold_digits"] | false;
     const char* cs = scr["cards"] | "discret";
     gCardsMode = !strcmp(cs, "noir") ? 1 : !strcmp(cs, "cadre") ? 2 : !strcmp(cs, "pointille") ? 3 : !strcmp(cs, "relief") ? 4
                : !strcmp(cs, "etiquette") ? 5 : !strcmp(cs, "aere") ? 6 : !strcmp(cs, "filets") ? 7 : 0;
@@ -688,7 +703,7 @@ String transportSignature(JsonDocument& d) {
   sig += musicActive(time(nullptr)) ? gMusic : "";
   sig += String("|c") + gCardsMode;
   sig += String("|") + gBand + "|" + (gAwayUntil > time(nullptr)) + (gQrUntil > time(nullptr));
-  sig += String("|") + roomDark() + gBigText;
+  sig += String("|") + roomDark() + gBigText + gTextStep + gBoldDigits;
   sig += String("|i") + barState(d);  // 10.0 : barre d'info (l'info montrée change toutes les 5 min au plus)
   return sig;
 }
@@ -1022,7 +1037,7 @@ void setup() {
   prefs.begin("metro", false);
   gTone = prefs.getUChar("tone", gTone);   // sonnerie et volume gardés dans la carte
   gVolume = prefs.getUChar("vol", gVolume);
-  setScreenFont(gFont, gBigText);
+  setScreenFont(gFont, gTextStep);
   // code d'appairage : celui saisi dans le portail Wi-Fi, sinon celui écrit dans le programme (gardé pour les mises à jour)
   String saved = prefs.getString("code", "");
   if (DEFAULT_PAIRING_CODE[0] != '{' && saved != DEFAULT_PAIRING_CODE) {  // programme téléchargé pour ce code : il l'emporte

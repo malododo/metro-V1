@@ -304,6 +304,21 @@ int main() {
     CHECK(infoBarIndex(t0 + 30, 2, 10) == infoBarIndex(t0 + 59, 2, 10));  // période trop courte : au moins 1 min
     CHECK(!leaveNow(t0, t0 + 60) && leaveNow(t0 + 60, t0 + 60) && !leaveNow(t0, 0));
   }
+  // 10.0 : taille du texte à 6 crans — 3 = d'origine, 5 = l'ancien « Grand », chaque cran grossit au moins un texte
+  {
+    uint8_t r[3], p[3] = {0, 0, 0};
+    textStepRoles(3, r); CHECK(r[0] == 0 && r[1] == 1 && r[2] == 2);
+    textStepRoles(5, r); CHECK(r[0] == 1 && r[1] == 2 && r[2] == 2);
+    for (int s = 1; s <= 6; s++) {
+      textStepRoles(s, r);
+      CHECK(r[0] <= r[1] && r[1] <= r[2]);                       // petite ≤ moyenne ≤ grande
+      if (s > 1) CHECK(r[0] + r[1] + r[2] > p[0] + p[1] + p[2]);  // chaque cran grossit quelque chose
+      p[0] = r[0]; p[1] = r[1]; p[2] = r[2];
+    }
+    textStepRoles(0, r); CHECK(r[0] == 0 && r[1] == 1 && r[2] == 2);  // hors bornes : d'origine
+    textStepRoles(9, r); CHECK(r[0] == 0 && r[1] == 1 && r[2] == 2);
+    CHECK(textStepFrom(0, false) == 3 && textStepFrom(0, true) == 5 && textStepFrom(2, true) == 2 && textStepFrom(7, false) == 3);
+  }
   printf(fails ? "ECHECS: %d\n" : "logic.h : tous les tests passent\n", fails);
   return fails ? 1 : 0;
 }

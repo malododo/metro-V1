@@ -515,6 +515,18 @@ inline int infoBarIndex(long now, int n, int period) {
 // Rendez-vous : « partir à 19:41 » tant qu'il est temps, « partez maintenant » une fois l'heure passée (0 : pas d'heure)
 inline bool leaveNow(long now, long leaveTs) { return leaveTs > 0 && now >= leaveTs; }
 
+// ------------------------------------------------------------------ 10.0 : taille du texte à 6 crans (page Police)
+// Les trois tailles de texte de l'écran (petite, moyenne, grande : 14, 18 et 24 px dans chaque police) prennent
+// chacune l'une de ces trois tailles selon le cran : 3 = la taille d'origine, 5 = l'ancien « Grand ». Aucune police
+// de plus dans l'objet : chaque cran grossit au moins un texte. r[i] : 0 petite, 1 moyenne, 2 grande.
+inline void textStepRoles(int step, uint8_t r[3]) {
+  static const uint8_t T[6][3] = {{0, 0, 1}, {0, 1, 1}, {0, 1, 2}, {1, 1, 2}, {1, 2, 2}, {2, 2, 2}};
+  if (step < 1 || step > 6) step = 3;
+  for (int i = 0; i < 3; i++) r[i] = T[step - 1][i];
+}
+// Le cran d'après la réponse du serveur : « text_step » (1 à 6), sinon l'ancien réglage (« grand » = 5, « normal » = 3)
+inline int textStepFrom(int step, bool grand) { return step >= 1 && step <= 6 ? step : (grand ? 5 : 3); }
+
 // ------------------------------------------------------------------ boutons : un, deux ou trois appuis
 // presses : appuis courts rapprochés (< 450 ms entre deux) ; heldMs : durée du dernier appui.
 // 1 court, 2 long (≥ 1,2 s), 3 très long (≥ 4 s), 4 double, 5 triple.

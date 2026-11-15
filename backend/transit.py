@@ -852,3 +852,10 @@ def line_warn(line: Optional[dict], keys: tuple[set, set]) -> bool:
         return False
     ids, codes = keys
     return str(line.get("id") or "") in ids or (bool(codes) and str(line.get("code") or "") in codes)
+
+
+# ---------------------------------------------------------------- 10.0 : page Police
+def text_step_of(step: int, screen_text: str) -> int:
+    """Taille du texte de l'objet, de 1 à 6 (3 : d'origine, 5 : l'ancien « Grand ») : le cran choisi dans la page
+    Police, sinon l'ancien réglage « Normale / Grande »."""
+    return step if isinstance(step, int) and 1 <= step <= 6 else (5 if screen_text == "grand" else 3)
