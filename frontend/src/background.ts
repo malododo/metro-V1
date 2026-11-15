@@ -1,5 +1,8 @@
 // Travail en arrière-plan (Android décide du moment, au mieux toutes les 15 min) et à chaque ouverture de l'appli :
 // rappels de l'agenda, anniversaires, alerte trafic du matin et widget de l'écran d'accueil.
+// 10.0 : le réveil du téléphone (« Suivre le réveil du téléphone ») passe EN PREMIER : avant, il attendait le tableau
+// de bord et l'agenda (jusqu'à 30 s quand le serveur dort), et Android coupait souvent la tâche avant lui. Chaque
+// passage de la tâche de fond est noté (journal du réveil) pour que le diagnostic sache si elle tourne vraiment.
 // Ce fichier est importé tout en haut de l'appli (index.js) : la tâche doit être déclarée avant tout le reste.
 import * as BackgroundTask from "expo-background-task";
 import * as TaskManager from "expo-task-manager";
@@ -98,12 +101,14 @@ async function eveningTraffic(view: DashboardView | null) {
 
 let running: Promise<void> | null = null;
 // Tout remettre à jour. `view` : le tableau de bord déjà chargé par l'appli (sinon on le demande au serveur).
-export function syncAll(view?: DashboardView | null) {
+// fromTask : appelé par la tâche de fond (WorkManager), appli fermée.
+export function syncAll(view?: DashboardView | null, fromTask = false) {
   if (running) return running;
   running = (async () => {
     try {
       const id = await ensureDeviceId();
       const dev = await cachedDevice();
+      if (await syncPhoneAlarm(dev, false, fromTask ? "fond" : "app").catch(() => false)) queryClient.invalidateQueries({ queryKey: ["device"] });
       let v = view ?? null;
       // le tableau de bord que l'appli vient de charger, s'il a moins de 2 min (évite une requête de plus)
       const recent = queryClient
@@ -113,7 +118,6 @@ export function syncAll(view?: DashboardView | null) {
       if (!v && recent?.state.data && Date.now() - recent.state.dataUpdatedAt < 120000) v = recent.state.data as DashboardView;
       if (!v && dev) v = await api<DashboardView>(`/dashboard/${id}?profile=${dev.active_profile ?? "home"}`).catch(() => null);
       await syncAgenda().catch(() => undefined);
-      if (await syncPhoneAlarm(dev).catch(() => false)) queryClient.invalidateQueries({ queryKey: ["device"] });
       if (dev) await scheduleBirthdays(dev.birthdays ?? []).catch(() => undefined);
       await morningTraffic(dev, v).catch(() => undefined);
       await eveningTraffic(v).catch(() => undefined);
@@ -129,13 +133,25 @@ if (Platform.OS !== "web") {
   try {
     TaskManager.defineTask(TASK, async () => {
       try {
-        await syncAll();
+        await syncAll(null, true);
         return BackgroundTask.BackgroundTaskResult.Success;
       } catch {
         return BackgroundTask.BackgroundTaskResult.Failed;
       }
     });
   } catch {}
+}
+
+// 10.0 : la vérification toutes les 15 minutes est-elle en place ? (diagnostic du réveil)
+export async function backgroundState(): Promise<"on" | "off" | "unavailable"> {
+  if (Platform.OS === "web") return "unavailable";
+  try {
+    const status = await BackgroundTask.getStatusAsync();
+    if (status !== BackgroundTask.BackgroundTaskStatus.Available) return "unavailable";
+    return (await TaskManager.isTaskRegisteredAsync(TASK)) ? "on" : "off";
+  } catch {
+    return "unavailable";
+  }
 }
 
 export async function registerBackground() {
