@@ -3,6 +3,7 @@
 // les stations proches et à compter le temps de marche. Les premières lignes de la liste s'affichent sur l'objet.
 // 10.0 (Mes trajets) : les lieux avec leur mini-carte, les départs suivis qu'on réordonne directement au doigt (la poignée
 // ≡ de chaque ligne, sans passer par « Modifier »), puis le temps de marche et les fiches horaires.
+// 10.0 (temps réel) : sous chaque minute, « en direct » (signal vert) ou « prévu » (horaire de la fiche), d'après le serveur.
 import Lucide from "@react-native-vector-icons/lucide";
 import { useRouter } from "expo-router";
 import React, { useState } from "react";
@@ -31,7 +32,8 @@ export default function Departures() {
   const m = useMetro();
   const s = useStyles();
   const g = useGrouped();
-  const { colors } = useTheme();
+  const { colors, scheme } = useTheme();
+  const good = scheme === "dark" ? "#30D158" : colors.success; // vert lisible sur fond clair comme sur fond sombre
   const router = useRouter();
   const pending = usePendingWrites();
   const places = m.device?.places ?? [];
@@ -121,7 +123,18 @@ export default function Departures() {
                       </Text>
                     </View>
                     {e && e.state === "ok" && e.minutes != null ? (
-                      e.far ? <Text style={s.min}>{e.time}</Text> : <Text style={s.min}>{e.minutes}<Text style={s.minUnit}> min</Text></Text>
+                      // 10.0 : sous la minute, d'où elle vient : « en direct » (signal vert) ou « prévu » (horaire de la fiche)
+                      <View style={s.minCol} testID={`line-minutes-${l.id}`} accessible accessibilityLabel={`${e.far ? e.time : `${e.minutes} min`}${e.realtime === true ? `, ${t("en direct")}` : e.realtime === false ? `, ${t("horaire prévu")}` : ""}`}>
+                        {e.far ? <Text style={s.min}>{e.time}</Text> : <Text style={s.min}>{e.minutes}<Text style={s.minUnit}> min</Text></Text>}
+                        {e.realtime === true ? (
+                          <View style={s.live} testID={`line-live-${l.id}`}>
+                            <Lucide name="radio" size={11} color={good} />
+                            <Text style={[s.liveText, { color: good }]}>{t("en direct")}</Text>
+                          </View>
+                        ) : e.realtime === false ? (
+                          <Text style={s.liveText} testID={`line-planned-${l.id}`}>{t("prévu")}</Text>
+                        ) : null}
+                      </View>
                     ) : (
                       <Lucide name="chevron-right" size={18} color={colors.border} />
                     )}
@@ -231,6 +244,9 @@ const useStyles = makeStyles((c) => ({
   lineSub: { fontFamily: fonts.regular, fontSize: 13, color: c.muted },
   min: { fontFamily: fonts.bold, fontSize: 16, color: c.onSurface, minWidth: 44, textAlign: "right" },
   minUnit: { fontFamily: fonts.regular, fontSize: 13, color: c.muted },
+  minCol: { alignItems: "flex-end", gap: 1 },
+  live: { flexDirection: "row", alignItems: "center", gap: 3 },
+  liveText: { fontFamily: fonts.regular, fontSize: 13, color: c.muted },
   sep: { height: 0.5, marginLeft: 16, backgroundColor: c.border },
   reserve: { paddingHorizontal: 16, paddingVertical: 7 },
   reserveText: { fontFamily: fonts.medium, fontSize: 13, color: c.muted },

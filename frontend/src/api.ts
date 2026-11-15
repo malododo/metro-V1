@@ -184,6 +184,7 @@ export type TransitEntry = {
   place?: string | null; // nom du lieu d'où l'on part
   place_id?: string | null;
   too_far?: boolean; // 6.0 : arrêt à plus de 2,5 km de son lieu : pas de « Partir dans … »
+  realtime?: boolean | null; // 10.0 : la minute vient du temps réel (true) ou des horaires prévus (false) ; absent : inconnu
 };
 export type Toggles = { screen: boolean; time: boolean; weather: boolean; departures: boolean; walking: boolean };
 export type Profile = {
