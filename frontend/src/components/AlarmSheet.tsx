@@ -3,7 +3,7 @@
 // « Sur l'objet » (l'écran que l'objet montre quand il sonne : départs, horloge, maison), « Aussi dans l'Horloge du
 // téléphone » (posé sans ouvrir l'Horloge, addClockAlarm du module natif, au moment d'enregistrer) et « Si la ligne
 // est perturbée » (sonner 10, 15, 20 ou 30 min plus tôt : champ traffic_advance, l'heure effective vient du serveur).
-// Gardés de la 9.0 : réveil progressif, durée de la répétition, suppression.
+// Gardés de la 9.0 : réveil progressif, durée de la répétition (snooze), suppression.
 import Lucide from "@react-native-vector-icons/lucide";
 import { useEffect, useState } from "react";
 import { Modal, Pressable, ScrollView, View, Animated, useWindowDimensions } from "react-native";
@@ -72,6 +72,11 @@ export function daysText(a: Alarm): string {
   // jours qui se suivent (3 ou plus) : « Lun → Ven »
   if (d.length >= 3 && d[d.length - 1] - d[0] === d.length - 1) return `${shortDay(d[0])} → ${shortDay(d[d.length - 1])}`;
   return d.map(shortDay).join(", ");
+}
+// L M M J V S D dans la langue de l'appli (M T W T F S S, 一 二 三…)
+function dayLetter(d: number) {
+  const s = new Date(2024, 0, 1 + d).toLocaleDateString(locale(), { weekday: "narrow" });
+  return s ? s.toUpperCase() : DAY_LETTERS[d];
 }
 export const SCREEN_NAME: Record<AlarmScreen, string> = { transport: "Départs", clock: "Horloge", home: "Maison" };
 
@@ -192,7 +197,7 @@ export function AlarmSheet({
 
                 <View>
                   <View style={s.days}>
-                    {DAY_LETTERS.map((letter, d) => {
+                    {DAY_LETTERS.map((_, d) => {
                       const on = days.includes(d);
                       return (
                         <Pressable
@@ -203,7 +208,7 @@ export function AlarmSheet({
                           onPress={() => toggleDay(d)}
                           style={[s.day, { backgroundColor: on ? colors.brandPrimary : colors.surfaceSecondary }]}
                         >
-                          <Text style={[s.dayText, { color: on ? colors.onBrandPrimary : colors.onSurface }]}>{letter}</Text>
+                          <Text style={[s.dayText, { color: on ? colors.onBrandPrimary : colors.onSurface }]}>{dayLetter(d)}</Text>
                         </Pressable>
                       );
                     })}
@@ -275,7 +280,7 @@ export function AlarmSheet({
                     <View style={s.row}>
                       <RowIcon name="repeat" tint={TINT.orange} />
                       <Text style={[s.rowLabel, { flex: 1 }]} numberOfLines={1}>
-                        Rappel
+                        Répétition
                       </Text>
                       <Stepper
                         testID="alarm-snooze"

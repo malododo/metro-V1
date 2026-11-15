@@ -9,7 +9,7 @@ import Lucide from "@react-native-vector-icons/lucide";
 import * as Clipboard from "expo-clipboard";
 import Constants from "expo-constants";
 import { useState } from "react";
-import { Platform, View } from "react-native";
+import { Platform, Text as RawText, View } from "react-native";
 
 import { askBatteryUnrestricted, openAutostart, phoneMaker } from "@/modules/app-icon";
 import { alarmLogText } from "@/src/alarmLog";
@@ -182,7 +182,12 @@ function StepRow({ st, testID }: { st: Step; testID: string }) {
           <Text style={s.stepTime}>{hm(st.t)} </Text>
           {t(st.title)}
         </Text>
-        {st.sub ? <Text style={s.stepSub}>{t(st.sub)}</Text> : null}
+        {st.sub?.length || st.data ? (
+          // chaque morceau traduit à part ; « data » (heures, nom du réveil) reste tel quel
+          <Text style={s.stepSub}>
+            {[...(st.sub ?? []).flatMap((x, i) => (i ? [" · ", x] : [x])), ...(st.data ? [st.sub?.length ? " · " : "", <RawText key="d">{st.data}</RawText>] : [])]}
+          </Text>
+        ) : null}
       </View>
     </View>
   );

@@ -22,7 +22,8 @@ export type HealthInput = {
 export type Fix = "autostart" | "battery" | "retry";
 export type Problem = { id: string; title: string; why?: string; text: string; fix?: Fix }; // why : la raison, avant le texte
 export type Health = { level: "ok" | "wait" | "problem"; problems: Problem[]; offlineFor: number | null };
-export type Step = { t: number; tone: "ok" | "muted" | "bad"; title: string; sub?: string };
+// sub : morceaux à traduire un par un (jamais un seul texte, sinon un gabarit avalerait le reste) ; data : tel quel
+export type Step = { t: number; tone: "ok" | "muted" | "bad"; title: string; sub?: string[]; data?: string };
 
 const p2 = (n: number) => String(n).padStart(2, "0");
 export const hm = (ms?: number | null) => {
@@ -76,7 +77,7 @@ function triggerText(d?: string) {
   if (a.includes("TIME")) return "l’heure du téléphone a changé";
   return d || "Android";
 }
-const join = (...parts: (string | undefined | null | false)[]) => parts.filter(Boolean).join(" · ");
+const join = (...parts: (string | undefined | null | false)[]) => parts.filter((x): x is string => !!x);
 
 // « 07:00 » → « 7:00 », comme le reste de la page
 const short = (d?: string) => d?.replace(/\b0(\d:\d\d)/g, "$1");
@@ -84,14 +85,15 @@ const short = (d?: string) => d?.replace(/\b0(\d:\d\d)/g, "$1");
 // Une étape du journal, en clair
 export function stepOf(e: AlarmEvent): Step {
   const step = stepRaw(e);
-  return { ...step, sub: short(step.sub) };
+  return { ...step, data: short(step.data) };
 }
+
 function stepRaw(e: AlarmEvent): Step {
   switch (e.k) {
     case "read":
       return e.at
         ? { t: e.t, tone: "ok", title: `Réveil lu : ${hm(e.at)}`, sub: join(e.app ? `posé par ${e.app}` : "", srcText(e)) }
-        : { t: e.t, tone: "muted", title: "Aucun réveil sur le téléphone", sub: srcText(e) };
+        : { t: e.t, tone: "muted", title: "Aucun réveil sur le téléphone", sub: [srcText(e)] };
     case "skip":
       return { t: e.t, tone: "muted", title: `Écarté : ${hm(e.at)}`, sub: join(skipText(e.r), e.app ? `posé par ${e.app}` : "") };
     case "send":
@@ -100,14 +102,14 @@ function stepRaw(e: AlarmEvent): Step {
         : { t: e.t, tone: "bad", title: "Envoi au serveur échoué", sub: join(whyText(e.r), took(e.d), srcText(e)) };
     case "save":
       return e.ok
-        ? { t: e.t, tone: "ok", title: "Réveils enregistrés", sub: e.d && e.d !== "—" ? e.d : undefined }
-        : { t: e.t, tone: "bad", title: "Réveils non enregistrés", sub: whyText(e.r) };
+        ? { t: e.t, tone: "ok", title: "Réveils enregistrés", data: e.d && e.d !== "—" ? e.d : undefined }
+        : { t: e.t, tone: "bad", title: "Réveils non enregistrés", sub: [whyText(e.r)] };
     case "clock":
       return e.ok
-        ? { t: e.t, tone: "ok", title: "Posé dans l’Horloge du téléphone", sub: e.d }
-        : { t: e.t, tone: "bad", title: "Pas posé dans l’Horloge", sub: join(whyText(e.r), e.d) };
+        ? { t: e.t, tone: "ok", title: "Posé dans l’Horloge du téléphone", data: e.d }
+        : { t: e.t, tone: "bad", title: "Pas posé dans l’Horloge", sub: [whyText(e.r)], data: e.d };
     default:
-      return { t: e.t, tone: "muted", title: "Android a réveillé l’appli", sub: triggerText(e.d) };
+      return { t: e.t, tone: "muted", title: "Android a réveillé l’appli", sub: [triggerText(e.d)] };
   }
 }
 
@@ -118,7 +120,7 @@ export function timeline(events: AlarmEvent[], sync: AlarmSync | null, n = 8): S
   if (sync && Number.isFinite(seen)) {
     steps.push(sync.received
       ? { t: seen, tone: "ok", title: "Reçu par l’objet" }
-      : { t: seen, tone: "muted", title: "L’objet a lu une liste plus ancienne", sub: "il recevra la nouvelle à sa prochaine connexion" });
+      : { t: seen, tone: "muted", title: "L’objet a lu une liste plus ancienne", sub: ["il recevra la nouvelle à sa prochaine connexion"] });
   }
   return steps.sort((a, b) => a.t - b.t);
 }

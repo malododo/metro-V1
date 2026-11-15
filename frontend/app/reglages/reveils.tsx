@@ -7,7 +7,7 @@
 import Lucide from "@react-native-vector-icons/lucide";
 import { useRouter } from "expo-router";
 import { useState } from "react";
-import { View } from "react-native";
+import { Text as RawText, View } from "react-native";
 
 import { MAX_ALARMS, newAlarm } from "@/src/api";
 import { whyText } from "@/src/alarmHealth";
@@ -87,7 +87,7 @@ export default function AlarmSettings() {
                 <PressableScale testID={`alarm-open-${i}`} style={{ flex: 1 }} onPress={() => open(a.id ?? "")} scaleTo={0.98}>
                   <Text style={[s.time, !a.enabled && { color: colors.muted }, early ? { color: colors.warning } : null]}>{short(early ? early.time : a.time)}</Text>
                   <Text style={[s.sub, early ? { color: colors.warning } : null]} numberOfLines={2}>
-                    {a.label ? `${a.label} · ` : ""}
+                    {a.label ? <RawText>{a.label} · </RawText> : null}
                     {subOf(a)}
                   </Text>
                 </PressableScale>
