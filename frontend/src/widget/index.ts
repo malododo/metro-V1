@@ -3,10 +3,11 @@
 // de passage elles-mêmes (les minutes sont recomptées à chaque dessin), la perturbation de vos lignes, la météo, le
 // prochain rendez-vous de l'agenda du téléphone (avec « partir à ») et, pour les widgets « Composé », leur phrase.
 import { Platform } from "react-native";
+import * as RNAW from "react-native-android-widget";
 import { requestWidgetUpdate } from "react-native-android-widget";
 
 import type { DashboardView } from "@/src/api";
-import { setCountdown } from "@/modules/app-icon";
+import { pinWidget, setCountdown } from "@/modules/app-icon";
 import { storage } from "@/src/utils/storage";
 import { nextMeeting } from "./meeting";
 import { loadPrefs, loadRecipes, recipeFor, weatherSpots } from "./prefs";
@@ -159,4 +160,29 @@ export async function refreshWidget(v: DashboardView) {
   const d = await withMeeting(widgetData(v), await lastWidgetData());
   await storage.setItem("widget_data", JSON.stringify(d));
   await drawAll(d);
+}
+
+/** 10.0 : poser un widget sur l'écran d'accueil (le lanceur demande confirmation). true : la demande est partie ;
+ *  false : le lanceur ne sait pas épingler (il faut le poser à la main). Le module de l'appli d'abord, puis celui de
+ *  la bibliothèque (react-native-android-widget 0.22 et plus). */
+export async function pinPhoneWidget(name: string): Promise<boolean> {
+  if (Platform.OS !== "android") return false;
+  if (pinWidget(name)) return true;
+  const req = (RNAW as unknown as { requestPinWidget?: (o: { widgetName: string }) => Promise<boolean> }).requestPinWidget;
+  if (!req) return false;
+  return req({ widgetName: name }).catch(() => false);
+}
+
+export type PlacedWidget = { name: string; id: number; w: number; h: number };
+/** 10.0 : les widgets de l'appli posés sur l'écran d'accueil (vide ailleurs qu'Android, ou si on ne peut pas savoir). */
+export async function placedWidgets(): Promise<PlacedWidget[]> {
+  if (Platform.OS !== "android") return [];
+  const info = (RNAW as unknown as { getWidgetInfo?: (n: string) => Promise<{ widgetId: number; width: number; height: number }[]> }).getWidgetInfo;
+  if (!info) return [];
+  const out: PlacedWidget[] = [];
+  for (const name of Object.keys(WIDGETS)) {
+    const list = await info(name).catch(() => []);
+    for (const x of list ?? []) out.push({ name, id: x.widgetId, w: x.width, h: x.height });
+  }
+  return out;
 }
