@@ -24,10 +24,21 @@ export const cellW = (gw: number) => gw * CW + (gw - 1) * GAP;
 // ------------------------------------------------------------------ primitives (police, texte à la ligne de base, pastille)
 export type FontKey = "R14" | "B14" | "R18" | "B18" | "R24" | "B24" | "N42" | "N58" | "N92" | "N150" | "N184";
 const CAP: Record<FontKey, number> = { R14: 14, B14: 14, R18: 18, B18: 18, R24: 24, B24: 24, N42: 42, N58: 58, N92: 92, N150: 150, N184: 184 };
-// Taille du texte « Grand » (Réglages › Affichage) : chaque texte prend la taille au-dessus, comme sur l'objet
+// Taille du texte (10.0 : page Police, 6 crans) : les trois textes (14, 18, 24 px) prennent chacun l'une de ces trois
+// tailles selon le cran (textStepRoles de l'objet) ; 3 = d'origine, 5 = l'ancien « Grand ». BIG : petit texte agrandi.
+const STEP_ROLES = [[0, 0, 1], [0, 1, 1], [0, 1, 2], [1, 1, 2], [1, 2, 2], [2, 2, 2]];
+const ROLE_PX = [14, 18, 24];
+let ROLES = STEP_ROLES[2];
 let BIG = false;
-export function setInkTextSize(size?: string | null) {
-  BIG = size === "grand";
+export function setInkTextSize(size?: string | null, step?: number | null) {
+  const k = step && step >= 1 && step <= 6 ? step : size === "grand" ? 5 : 3;
+  ROLES = STEP_ROLES[k - 1];
+  BIG = k >= 4;
+}
+// 10.0 : « chiffres plus gras » (drawDigits de l'objet : les grands chiffres dessinés deux fois, décalés d'un pixel)
+let BOLD_DIGITS = false;
+export function setInkBoldDigits(on?: boolean | null) {
+  BOLD_DIGITS = !!on;
 }
 // En-têtes des cases en bandeau noir (Affichage › Cases), comme gCardsBlack de l'objet
 let CARDS_BLACK = false;
@@ -47,8 +58,7 @@ export function setInkCards(style?: string | null) {
   CARDS_AIR = style === "aere";
 }
 const FRAME_X = 14, FRAME_Y = 6, FRAME_R = 14;
-const BIGGER: Partial<Record<FontKey, number>> = { R14: 18, B14: 18, R18: 24, B18: 24 };
-const capOf = (f: FontKey) => (BIG ? (BIGGER[f] ?? CAP[f]) : CAP[f]);
+const capOf = (f: FontKey) => (f[0] === "N" ? CAP[f] : ROLE_PX[ROLES[CAP[f] === 14 ? 0 : CAP[f] === 18 ? 1 : 2]]);
 const fontSize = (f: FontKey) => capOf(f) / 0.727; // taille Inter dont les capitales mesurent CAP px
 const GENERIC = new Set(["serif", "monospace", "sans-serif"]);
 export const fontStyle = (f: FontKey, ink: string) => ({
@@ -57,6 +67,7 @@ export const fontStyle = (f: FontKey, ink: string) => ({
   fontSize: fontSize(f),
   lineHeight: fontSize(f) * 1.21,
   letterSpacing: f[0] === "N" ? -fontSize(f) * 0.05 : 0, // chiffres resserrés, comme la police Logisoso de l'objet
+  ...(BOLD_DIGITS && f[0] === "N" ? { textShadowColor: ink, textShadowOffset: { width: f === "N92" ? 2 : 1, height: 0 }, textShadowRadius: 0.01 } : null),
   color: ink,
   includeFontPadding: false,
 });

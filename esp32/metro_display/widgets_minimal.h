@@ -232,7 +232,7 @@ int minutesText(int x, int base, JsonObject e, const uint8_t* font, const uint8_
   font = shrinkDigits(num, font, u, unit);
   u8g2.setFont(font);
   int wNum = u8g2.getUTF8Width(num.c_str());
-  u8g2.drawUTF8(x - 2, base, num.c_str());
+  drawDigits(x - 2, base, num.c_str(), font);
   if (!ok || !*u) return wNum;
   text(x + wNum + 10, base, u, unit);
   return wNum + 10 + textWidth(u, unit);
@@ -410,7 +410,7 @@ int tileValue(const Tile& t, int x, int y, const String& v, const char* unit) {
   if (f != f0 && deg) { num = v; deg = false; }  // case trop étroite : « 9° » écrit tel quel, plus petit
   u8g2.setFont(f);
   int wv = u8g2.getUTF8Width(num.c_str());
-  u8g2.drawUTF8(x - 2, y + t.value, num.c_str());
+  drawDigits(x - 2, y + t.value, num.c_str(), f);
   if (deg) {
     for (int k = 0; k < 5; k++) display.drawCircle(x + wv + 18, y + t.value - 78, 13 - k, INK);
     wv += 36;

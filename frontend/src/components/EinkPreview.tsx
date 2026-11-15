@@ -5,7 +5,7 @@ import { Text, View } from "react-native";
 import { Image } from "expo-image";
 
 import { BACKEND, batteryShown, CORNER_PX, DashboardView, getPin, Line, ScreenCorners, useDevice, weatherIcon } from "@/src/api";
-import { setInkCards, setInkTextSize } from "@/src/components/EinkCanvas";
+import { setInkBoldDigits, setInkCards, setInkTextSize } from "@/src/components/EinkCanvas";
 import { clockData, EinkBattery } from "@/src/components/EinkClock";
 import { EinkClockScaled } from "@/src/components/EinkClockCanvas";
 import { bandText, EinkGrid } from "@/src/components/EinkGrid";
@@ -65,7 +65,8 @@ function EinkPreviewInner({ view, fallback, unavailableStatus, editor, frameRef,
   // style de l'écran Transport (tableau, matrice londonienne) : seulement pour l'écran par défaut
   const board = !editor && !view?.widgets_custom ? (device?.transport_style ?? "epure") : "epure";
   setInkFont(device?.screen_font ?? "helvetica");
-  setInkTextSize(device?.screen_text);
+  setInkTextSize(device?.screen_text, device?.text_step);
+  setInkBoldDigits(device?.bold_digits);
   setInkCards(device?.card_style);
   // photo de la semaine ou dessin du téléphone : l'image 1 bit telle que l'objet l'affiche
   // (seulement sur l'accueil : dans les réglages, on voit la disposition que l'on règle)

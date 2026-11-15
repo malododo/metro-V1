@@ -546,6 +546,8 @@ export type Device = {
   drawing_until?: string | null;
   drawing_version?: number | null;
   screen_text?: "normal" | "grand";
+  text_step?: number; // 10.0 : taille du texte de l'objet, 6 crans (0 ou absent : d'après screen_text)
+  bold_digits?: boolean; // 10.0 : grands chiffres plus gras
   light_sensor?: boolean;
   music_band?: boolean; // « En écoute » : la musique du téléphone sur l'écran
   card_style?: CardStyle; // en-têtes des cases
@@ -889,6 +891,8 @@ export async function updateDevice(body: {
   photo_end?: string;
   follow_phone_alarm?: boolean;
   screen_text?: "normal" | "grand";
+  text_step?: number; // 10.0 : taille du texte de l'objet, 6 crans (0 ou absent : d'après screen_text)
+  bold_digits?: boolean; // 10.0 : grands chiffres plus gras
   light_sensor?: boolean;
   music_band?: boolean;
   music_seconds?: 30 | 60 | 120 | 240;
@@ -1562,3 +1566,18 @@ export const CARD_STYLES: { value: CardStyle; label: string; sub: string; main?:
   { value: "etiquette", label: "Étiquettes", sub: "Le nom de la case dans une étiquette arrondie" },
 ];
 export const cardStyleLabel = (v?: CardStyle | null) => CARD_STYLES.find((o) => o.value === v)?.label ?? "Traits";
+// Les polices de l'objet (setScreenFont du programme), de la plus neutre à la plus marquée
+export const SCREEN_FONTS: { value: ScreenFont; label: string; sub: string }[] = [
+  { value: "helvetica", label: "Helvetica", sub: "Nette et neutre" },
+  { value: "lucida", label: "Lucida", sub: "Très lisible de loin" },
+  { value: "moderne", label: "Moderne", sub: "Géométrique, aérée" },
+  { value: "classique", label: "Classique", sub: "À empattements" },
+  { value: "journal", label: "Journal", sub: "La une d’un quotidien" },
+  { value: "elegante", label: "Élégante", sub: "Empattements fins" },
+  { value: "machine", label: "Tableau", sub: "Chasse fixe" },
+  { value: "dactylo", label: "Machine à écrire", sub: "Lettre après lettre" },
+  { value: "pixel", label: "Pixel", sub: "Un vieil ordinateur" },
+];
+export const fontLabel = (f?: string | null) => SCREEN_FONTS.find((x) => x.value === f)?.label ?? "Helvetica";
+// 1 à 6 : le cran choisi, sinon l'ancien réglage (« Grande » = 5, « Normale » = 3)
+export const textStep = (step?: number | null, size?: string | null) => (step && step >= 1 && step <= 6 ? step : size === "grand" ? 5 : 3);

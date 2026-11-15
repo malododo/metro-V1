@@ -34,7 +34,7 @@ from transit import (NEW_CLOCK_STYLES, clean_alert_text, short_alert, tiny_alert
                      message_left_minutes, mock_headway, next_alarm, next_screen, normalize_days, order_entries, shown_count,
                      pause_remaining_minutes, scheduled_screen, soonest, summarize_departures, traffic_adjusted,
                      velib_view, visible_entries, walk_for_stop, make_groups, group_by_geometry, direction_names, matches_direction,
-                     info_bar, disrupted_lines, line_warn)
+                     info_bar, disrupted_lines, line_warn, text_step_of)
 import alarms as alarm_logic  # 10.0 : réveils (signature lue par l'objet, réveil « Téléphone », écran au réveil…)
 
 ROOT_DIR = Path(__file__).parent
@@ -716,7 +716,10 @@ class Device(BaseDocument):
     photo_version: Optional[int] = None
     drawing_until: Optional[str] = None
     drawing_version: Optional[int] = None
-    screen_text: Literal["normal", "grand"] = "normal"   # taille du texte de l'écran
+    screen_text: Literal["normal", "grand"] = "normal"   # taille du texte de l'écran (avant la 10.0 ; suit text_step)
+    # 10.0 : page Police — taille du texte à 6 crans (0 : d'après screen_text) et grands chiffres plus gras
+    text_step: int = Field(default=0, ge=0, le=6)
+    bold_digits: bool = False
     light_sensor: bool = False                          # fond noir quand la pièce est sombre (capteur de lumière branché)
     # séparation des cases ; 10.0 : « filets » (un trait fin entre deux cases voisines) — le programme n°23 le dessine
     # comme « discret » (sa valeur par défaut), sans rien casser
@@ -811,6 +814,8 @@ class DeviceUpdate(BaseModel):
     places: Optional[List[Place]] = Field(default=None, max_length=MAX_PLACES)
     follow_phone_alarm: Optional[bool] = None
     screen_text: Optional[Literal["normal", "grand"]] = None
+    text_step: Optional[int] = Field(default=None, ge=1, le=6)
+    bold_digits: Optional[bool] = None
     light_sensor: Optional[bool] = None
     music_band: Optional[bool] = None
     card_style: Optional[Literal["discret", "noir", "cadre", "pointille", "relief", "aere", "etiquette", "filets"]] = None
@@ -2594,9 +2599,16 @@ async def update_device(device_id: str, body: DeviceUpdate, request: Request = N
               "agenda_on_screen", "away_alarms", "firmware_update", "screen_font", "transport_style", "london_light", "gare", "battery_style",
               "battery_percent", "sound", "message_daily", "quote_of_day", "photo_when", "screen_text", "light_sensor",
               "music_band", "music_seconds", "card_style", "home_cards", "photo_start", "photo_end", "follow_phone_alarm", "home_enabled", "mail_on",
-              "messages_on", "messages_text", "info_alerts", "info_lead"):
+              "messages_on", "messages_text", "info_alerts", "info_lead", "bold_digits"):
         if getattr(body, k) is not None:
             setattr(dev, k, getattr(body, k))
+    # 10.0 : la taille à 6 crans tient aussi l'ancien réglage à jour (lu par le programme n°23 et les anciennes appli) ;
+    # une ancienne appli qui change « Normale / Grande » reprend la main
+    if body.text_step is not None:
+        dev.text_step = body.text_step
+        dev.screen_text = "grand" if body.text_step >= 5 else "normal"
+    elif body.screen_text is not None:
+        dev.text_step = 0
     if body.agenda is not None:  # envoyé par le téléphone qui a relié son agenda
         dev.agenda = body.agenda
         dev.agenda_updated = now.isoformat()
@@ -5854,7 +5866,9 @@ async def _display_payload(dev: Device) -> dict:
     common = {"profile": key, "clock_style": style, "battery": battery_payload(dev),
               "screen": {"corners": SCREEN_CORNERS[dev.screen_corners], "refresh": dev.refresh_minutes * 60,
                          "clean": dev.clean_minutes, "font": dev.screen_font,
-                         "size": dev.screen_text, "light_sensor": dev.light_sensor, "cards": dev.card_style},
+                         "size": dev.screen_text, "light_sensor": dev.light_sensor, "cards": dev.card_style,
+                         # 10.0 (programme 24 et plus) : taille à 6 crans, grands chiffres plus gras
+                         "text_step": text_step_of(dev.text_step, dev.screen_text), "bold_digits": dev.bold_digits},
               "picture": picture_now(dev, p, now, tz),
               "music": music_now(dev, now),
               "transport_style": dev.transport_style, "london_light": dev.london_light,

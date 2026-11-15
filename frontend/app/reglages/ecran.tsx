@@ -1,27 +1,16 @@
 // Réglages de l'écran › Écran (10.0, autrefois « Affichage ») : l'aperçu de l'objet, puis ce qui change son dessin —
-// les séparations des cases, la barre d'info (et bientôt le thème et la police), le message, les coins, la fréquence et la netteté
+// la police, les séparations des cases, la barre d'info (et bientôt le thème), le message, les coins, la fréquence et la netteté
 // de l'encre. Chaque choix multiple s'ouvre en petit menu, comme dans les Réglages d'iPhone. (La batterie a sa page.)
 // 10.0 : le fond noir la nuit et le capteur de lumière sont rangés dans « Veille et nuit » (un lien ici).
 import { useRouter } from "expo-router";
 import { View } from "react-native";
 
-import { cardStyleLabel, CleanMinutes, RefreshMinutes, ScreenCorners, ScreenFont } from "@/src/api";
+import { cardStyleLabel, CleanMinutes, fontLabel, RefreshMinutes, ScreenCorners, textStep } from "@/src/api";
 import { EinkPreview } from "@/src/components/EinkPreview";
 import { AfterTransition, Group, MenuOption, MenuRow, Row, SubPage, TINT } from "@/src/components/IosList";
 import { reglerDans } from "@/src/components/SettingsKit";
 import { useMetro } from "@/src/useMetro";
 
-const SCREEN_FONTS: MenuOption<ScreenFont>[] = [
-  { value: "helvetica", label: "Helvetica", sub: "La signalétique, nette et neutre" },
-  { value: "moderne", label: "Moderne", sub: "Géométrique et aérée" },
-  { value: "classique", label: "Classique", sub: "À empattements, pour une chambre" },
-  { value: "machine", label: "Tableau", sub: "Chasse fixe, comme les afficheurs" },
-  { value: "lucida", label: "Lucida", sub: "Très lisible de loin" },
-  { value: "journal", label: "Journal", sub: "Times, la une d’un quotidien" },
-  { value: "elegante", label: "Élégante", sub: "Empattements fins, pour un salon" },
-  { value: "dactylo", label: "Machine à écrire", sub: "Courier, lettre après lettre" },
-  { value: "pixel", label: "Pixel", sub: "Les pixels d’un vieil ordinateur" },
-];
 const CORNERS: MenuOption<ScreenCorners>[] = [
   { value: "none", label: "Droits", sub: "L’écran tel quel" },
   { value: "soft", label: "Arrondis", sub: "Environ 5 mm, comme un téléphone" },
@@ -52,6 +41,14 @@ export default function ScreenSettings() {
 
       <Group>
         <Row
+          testID="screen-font"
+          icon="type"
+          tint={TINT.gray}
+          label="Police"
+          value={`${fontLabel(d?.screen_font)} · ${textStep(d?.text_step, d?.screen_text)}`}
+          onPress={() => router.push("/reglages/police?from=ecran" as any)}
+        />
+        <Row
           testID="screen-separations"
           icon="layout-grid"
           tint={TINT.gray}
@@ -77,20 +74,7 @@ export default function ScreenSettings() {
         />
       </Group>
 
-      <Group title="Écran" footer="La police vaut pour tous les textes de l’écran ; les grands chiffres gardent leur dessin. Les coins sont dessinés en noir : l’écran paraît arrondi dans son cadre. Le mot du jour en bas de l’écran se règle dans Agenda, Anniversaires et Messages.">
-        <MenuRow testID="screen-font" icon="type" tint={TINT.gray} label="Police" value={d?.screen_font ?? "helvetica"} options={SCREEN_FONTS} onChange={(f) => m.patchDevice({ screen_font: f }, { screen_font: f })} />
-        <MenuRow
-          testID="screen-text-size"
-          icon="a-large-small"
-          tint={TINT.orange}
-          label="Taille du texte"
-          value={d?.screen_text ?? "normal"}
-          options={[
-            { value: "normal", label: "Normale", sub: "Le texte d’origine" },
-            { value: "grand", label: "Grande", sub: "Chaque texte une taille au-dessus" },
-          ]}
-          onChange={(v) => m.patchDevice({ screen_text: v }, { screen_text: v })}
-        />
+      <Group title="Écran" footer="Les coins sont dessinés en noir : l’écran paraît arrondi dans son cadre. Le mot du jour en bas de l’écran se règle dans Agenda, Anniversaires et Messages.">
         <MenuRow testID="screen-corners" icon="square-dashed" tint={TINT.blue} label="Coins" value={d?.screen_corners ?? "soft"} options={CORNERS} onChange={(c) => m.patchDevice({ screen_corners: c }, { screen_corners: c })} />
       </Group>
 
