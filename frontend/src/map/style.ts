@@ -6,6 +6,8 @@
 // Le style est un objet MapLibre complet (spécification de style v8), calculé ici dans l'appli : la page de la carte le
 // reçoit à sa création puis, à chaque changement, en compare chaque couche et ne change que ce qui diffère (pas de
 // rechargement, pas de tuiles retéléchargées). Le même objet servira tel quel à la version native de MapLibre.
+// Règle de MapLibre suivie partout : ["zoom"] n'apparaît qu'en tête d'un « interpolate » ou d'un « step » (les valeurs
+// par objet, comme la classe d'une route, vont dans les paliers) ; « line-dasharray » n'est pas calculé par objet.
 //
 // Les données de fond : les tuiles vectorielles d'OpenFreeMap (schéma OpenMapTiles, OpenStreetMap), gratuites et sans
 // clé ; les photos : la Géoplateforme de l'IGN (BD ORTHO, Licence Ouverte 2.0), sans clé, en France seulement.
@@ -47,6 +49,10 @@ export const ATTRIBUTION: Record<"vector" | "satellite" | "raster", string> = {
   satellite: "© IGN · © OpenStreetMap · OpenFreeMap",
   raster: "© Esri, HERE, Garmin, OpenStreetMap",
 };
+/** Le texte d'attribution à montrer (obligatoire : OpenStreetMap, OpenFreeMap, IGN pour les photos). */
+export function attributionFor(type: MapType, raster: boolean) {
+  return raster ? ATTRIBUTION.raster : type === "satellite" ? ATTRIBUTION.satellite : ATTRIBUTION.vector;
+}
 
 export function satelliteHere(lat: number, lon: number) {
   return lon >= SAT_BOUNDS[0] && lon <= SAT_BOUNDS[2] && lat >= SAT_BOUNDS[1] && lat <= SAT_BOUNDS[3];
@@ -84,7 +90,7 @@ const POI_DARK = { food: "#F0A35E", shop: "#B9A1F0", culture: "#EE8DBB", health:
 
 const PLANS: Pal = {
   land: "#F5F2EA", wood: "#CDE1BE", park: "#D5E7C6", pitch: "#D9EACB", sand: "#F2EAD2", ice: "#F7FAFC", hospital: "#F6E3E1", school: "#F2EBDC",
-  industrial: "#EFECE5", water: "#AED3F2", aero: "#ECEBEF", runway: "#FFFFFF", bld: "#EBE6DB", bldLine: "#DED7C8", bld3d: "#EEE9DF",
+  industrial: "#EFECE5", water: "#AED3F2", aero: "#ECEBEF", runway: "#FFFFFF", bld: "#EBE6DB", bldLine: "#E1DBCE", bld3d: "#EEE9DF",
   road: "#FFFFFF", roadCase: "#E3DDD0", major: "#FFFFFF", majorCase: "#D8D0BF", mw: "#FFFDF5", mwCase: "#CFC4AE", path: "#FFFFFF",
   rail: "#D2CDC3", boundary: "#B5ADC6", label: "#2D2B27", labelMinor: "#7A756C", roadLabel: "#6E6960", waterLabel: "#3D77B4",
   parkLabel: "#4A7838", halo: "rgba(255,255,255,0.94)", lineCase: "#FFFFFF", stLabel: "#1C1C1E", hubStroke: "#1C1C1E",
@@ -92,7 +98,7 @@ const PLANS: Pal = {
 };
 const DARK: Pal = {
   land: "#1D1E21", wood: "#1E2B22", park: "#213125", pitch: "#22322A", sand: "#2A2823", ice: "#2A2D31", hospital: "#2E2427", school: "#2A2722",
-  industrial: "#232427", water: "#15324D", aero: "#26262B", runway: "#3A3B40", bld: "#27282C", bldLine: "#303136", bld3d: "#2D2E33",
+  industrial: "#232427", water: "#15324D", aero: "#26262B", runway: "#3A3B40", bld: "#27282C", bldLine: "#2D2E32", bld3d: "#2D2E33",
   road: "#3A3B40", roadCase: "#2A2B2F", major: "#46474D", majorCase: "#2E2F33", mw: "#55565C", mwCase: "#303136", path: "#323338",
   rail: "#3A3B40", boundary: "#5F5A70", label: "#E6E6EA", labelMinor: "#9C9CA3", roadLabel: "#A6A6AD", waterLabel: "#80B1DE",
   parkLabel: "#8EB880", halo: "rgba(17,17,19,0.92)", lineCase: "#1D1E21", stLabel: "#F2F2F7", hubStroke: "#000000",
@@ -118,13 +124,19 @@ export function palette(type: MapType, appDark: boolean): Pal {
   if (type === "transport") return appDark ? TRANSPORT_DARK : TRANSPORT;
   return isDarkMap(type, appDark) ? DARK : PLANS;
 }
+/** La couleur de la terre : le fond de la page avant la première tuile (pas d'éclair blanc en sombre). */
+export function mapBg(type: MapType, appDark: boolean) {
+  return type === "satellite" ? "#3B3F36" : palette(type, appDark).land;
+}
 
 // ------------------------------------------------------------------ petits outils
 const R = ["Noto Sans Regular"];
 const B = ["Noto Sans Bold"];
 const I = ["Noto Sans Italic"];
+type Stop = [number, unknown];
 const lin = (...stops: unknown[]) => ["interpolate", ["linear"], ["zoom"], ...stops];
 const exp = (base: number, ...stops: unknown[]) => ["interpolate", ["exponential", base], ["zoom"], ...stops];
+const zexp = (base: number, stops: Stop[]) => exp(base, ...stops.flat());
 const vis = (on: boolean) => ({ visibility: on ? "visible" : "none" });
 const cls = (...names: string[]) => ["match", ["get", "class"], names, true, false];
 const NONE = ["==", ["get", "kind"], "__none__"];
@@ -132,12 +144,28 @@ const EMPTY = { type: "FeatureCollection", features: [] };
 const tunnelFade = (o: number) => ["case", ["==", ["get", "brunnel"], "tunnel"], o * 0.45, o];
 // une station porte ses modes lourds dans « heavy » (« metro,rer ») : visible si l'un d'eux est allumé
 const anyMode = (prop: string, modes: string[]) => (modes.length ? ["any", ...modes.map((m) => ["in", m, ["get", prop]])] : NONE);
+// le liseré d'une route : un peu plus large qu'elle (de loin +1,1 px pour que les grands axes blancs se voient sur la
+// terre ivoire, 14 → +1,4, 18 → +2,4)
+const caseAdd = (z: number) => (z <= 12 ? 1.1 : z <= 14 ? 1.1 + ((z - 12) / 2) * 0.3 : z <= 18 ? 1.4 + ((z - 14) / 4) : 2.4);
+const r2 = (x: number) => Math.round(x * 100) / 100;
+// largeurs des routes par palier de zoom ; les rues de service sont plus fines que les petites rues
+const MINOR: Stop[] = [[12.5, 0.4], [14, 1.8], [16, 5.5], [18, 16]];
+const SEC: Stop[] = [[9, 0.4], [12, 1.4], [14, 3.6], [16, 8.5], [18, 22]];
+const PRI: Stop[] = [[6.5, 0.4], [10, 1.3], [12, 2.4], [14, 5], [16, 10.5], [18, 26]];
+const MW: Stop[] = [[5, 0.5], [9, 1.5], [12, 2.8], [14, 5.5], [16, 11], [18, 28]];
+const withService = (st: Stop[], casing: boolean): Stop[] =>
+  st.map(([z, w]): Stop => {
+    const add = casing ? caseAdd(z) : 0;
+    return [z, ["match", ["get", "class"], "service", r2((w as number) * 0.6 + add), r2((w as number) + add)]];
+  });
+const cased = (st: Stop[]): Stop[] => st.map(([z, w]): Stop => [z, r2((w as number) + caseAdd(z))]);
 
 /** Le style complet. Mêmes couches, dans le même ordre, quel que soit le choix : seuls les couleurs, les filtres et les
  *  visibilités changent (la page n'a qu'à comparer). */
 export function mapStyle(o: StyleOpts): MapStyle {
   const p = palette(o.type, o.dark);
   const sat = o.type === "satellite";
+  const transport = o.type === "transport";
   const simple = o.detail === "simple";
   const all = o.detail === "all";
   const name = ["coalesce", ["get", `name:${o.lang}`], ["get", "name:latin"], ["get", "name"]];
@@ -145,7 +173,8 @@ export function mapStyle(o: StyleOpts): MapStyle {
   const lines = lineModes(o.show, o.detail);
   const busOn = o.show.bus && !simple;
   const w = p.lineW;
-  // largeur d'une ligne selon son mode et le zoom
+  const darkBase = isDarkMap(o.type, o.dark);
+  // largeur d'une ligne selon son mode et le zoom (le mode est lu dans chaque palier : ["zoom"] reste en tête)
   const lineWidth = (k: number, extra = 0) =>
     lin(
       8.5, ["*", k, ["+", extra * 0.5, ["match", ["get", "mode"], "rer", 1.1, "train", 0.8, "tram", 0.8, "bus", 0.5, 0.9]]],
@@ -153,19 +182,20 @@ export function mapStyle(o: StyleOpts): MapStyle {
       13, ["*", k, ["+", extra, ["match", ["get", "mode"], "rer", 3.6, "train", 2.6, "tram", 2.8, "bus", 1.4, 3.4]]],
       16, ["*", k, ["+", extra * 1.2, ["match", ["get", "mode"], "rer", 6.5, "train", 4.5, "tram", 5, "bus", 2.4, 6]]],
     );
-  const road = (id: string, classes: string[], minzoom: number, width: unknown, color: string, opacity = 1, extra: Partial<Layer> = {}): Layer => ({
+  const road = (id: string, classes: string[], minzoom: number, width: unknown, color: string, opacity = 1, on = true): Layer => ({
     id, type: "line", source: "omt", "source-layer": "transportation", minzoom,
     filter: ["all", ["match", ["get", "class"], classes, true, false], ["!=", ["get", "brunnel"], "ford"]],
-    layout: { "line-cap": "round", "line-join": "round", ...vis(true), ...(extra.layout || {}) },
-    paint: { "line-color": color, "line-width": width, "line-opacity": tunnelFade(opacity * p.roadOpacity), ...(extra.paint || {}) },
+    layout: { "line-cap": "round", "line-join": "round", ...vis(on) },
+    paint: { "line-color": color, "line-width": width, "line-opacity": tunnelFade(opacity * p.roadOpacity) },
   });
-  const minorW = exp(1.5, 12.5, 0.4, 14, 1.8, 16, 5.5, 18, 16);
-  const secW = exp(1.4, 9, 0.4, 12, 1.4, 14, 3.6, 16, 8.5, 18, 22);
-  const priW = exp(1.4, 6.5, 0.4, 10, 1.3, 12, 2.4, 14, 5, 16, 10.5, 18, 26);
-  const mwW = exp(1.4, 5, 0.5, 9, 1.5, 12, 2.8, 14, 5.5, 16, 11, 18, 28);
-  const caseOf = (wd: unknown[]) => ["+", wd, lin(10, 0.6, 14, 1.4, 18, 2.4)];
-  const label = (size: unknown, color: string, font = R) => ({ "text-font": font, "text-size": size, color });
-  void label;
+  const lineFilter = ["all", ["==", ["get", "kind"], "line"], ["in", ["get", "mode"], ["literal", lines]]];
+  const stName = (hub: 0 | 1, minzoom: number, size: unknown, offset: number): Layer => ({
+    id: hub ? "qh-hub-name" : "qh-st-name", type: "symbol", source: "qh-net", minzoom,
+    filter: ["all", ["==", ["get", "kind"], "st"], ["==", ["get", "hub"], hub], anyMode("heavy", heavy)],
+    layout: { "text-field": ["get", "name"], "text-font": B, "text-size": size, "text-anchor": "left", "text-offset": [offset, 0],
+      "text-max-width": 9, "text-optional": true, "symbol-sort-key": hub ? 0 : 1, ...vis(heavy.length > 0) },
+    paint: { "text-color": p.stLabel, "text-halo-color": p.halo, "text-halo-width": 1.6 },
+  });
 
   const layers: Layer[] = [
     { id: "bg", type: "background", paint: { "background-color": p.land } },
@@ -186,49 +216,51 @@ export function mapStyle(o: StyleOpts): MapStyle {
     { id: "water", type: "fill", source: "omt", "source-layer": "water", filter: ["!=", ["get", "brunnel"], "tunnel"], paint: { "fill-color": p.water } },
     { id: "waterway", type: "line", source: "omt", "source-layer": "waterway", minzoom: 8, filter: ["!=", ["get", "brunnel"], "tunnel"],
       layout: { "line-cap": "round", "line-join": "round" },
-      paint: { "line-color": p.water, "line-width": ["match", ["get", "class"], ["river", "canal"], exp(1.4, 8, 0.6, 13, 2.2, 18, 8), exp(1.4, 12, 0.3, 18, 3)] } },
-    // ---------------------------------------------------------------- aéroports, bâtiments
+      paint: { "line-color": p.water, "line-width": exp(1.4, 8, ["match", ["get", "class"], ["river", "canal"], 0.6, 0], 12, ["match", ["get", "class"], ["river", "canal"], 1.8, 0.3], 13, ["match", ["get", "class"], ["river", "canal"], 2.2, 0.5], 18, ["match", ["get", "class"], ["river", "canal"], 8, 3]) } },
+    // ---------------------------------------------------------------- aéroports, bâtiments (à plat, puis en 3D de près)
     { id: "aeroway-area", type: "fill", source: "omt", "source-layer": "aeroway", minzoom: 10, filter: ["==", ["geometry-type"], "Polygon"], paint: { "fill-color": p.aero, "fill-opacity": 0.8 } },
     { id: "aeroway-runway", type: "line", source: "omt", "source-layer": "aeroway", minzoom: 10, filter: ["all", ["==", ["geometry-type"], "LineString"], cls("runway", "taxiway")],
-      paint: { "line-color": p.runway, "line-width": ["match", ["get", "class"], "runway", exp(1.5, 10, 1, 16, 30), exp(1.5, 12, 0.5, 16, 8)] } },
-    { id: "building", type: "fill", source: "omt", "source-layer": "building", minzoom: 13, layout: vis(!sat),
-      paint: { "fill-color": p.bld, "fill-outline-color": p.bldLine, "fill-opacity": lin(13, 0, 13.6, 1) } },
+      paint: { "line-color": p.runway, "line-width": exp(1.5, 10, ["match", ["get", "class"], "runway", 1, 0.25], 12, ["match", ["get", "class"], "runway", 3, 0.5], 16, ["match", ["get", "class"], "runway", 30, 8]) } },
+    { id: "building", type: "fill", source: "omt", "source-layer": "building", minzoom: 13.6, layout: vis(!sat),
+      paint: { "fill-color": p.bld, "fill-outline-color": p.bldLine, "fill-opacity": lin(13.6, 0, 14.4, transport ? 0.7 : 1) } },
     { id: "building-3d", type: "fill-extrusion", source: "omt", "source-layer": "building", minzoom: 14.6, filter: ["!=", ["get", "hide_3d"], true],
       layout: vis(!sat && !simple),
       paint: {
         "fill-extrusion-color": p.bld3d,
         "fill-extrusion-height": lin(14.6, 0, 15.4, ["coalesce", ["get", "render_height"], 6]),
         "fill-extrusion-base": lin(14.6, 0, 15.4, ["coalesce", ["get", "render_min_height"], 0]),
-        "fill-extrusion-opacity": 0.88,
+        "fill-extrusion-opacity": darkBase ? 0.92 : 0.88,
         "fill-extrusion-vertical-gradient": true,
       } },
-    // ---------------------------------------------------------------- photos (Satellite) et fond de secours (Esri)
+    // ---------------------------------------------------------------- photos (Satellite) et fond de secours (Esri, si les tuiles vectorielles ne viennent pas)
     { id: "sat", type: "raster", source: "sat", layout: vis(sat), paint: { "raster-fade-duration": 120 } },
     { id: "esri", type: "raster", source: "esri", layout: vis(false), paint: { "raster-fade-duration": 120 } },
     // ---------------------------------------------------------------- rues et routes (blanches, plus larges quand elles comptent)
-    road("road-path", ["path", "track"], 14.5, lin(14.5, 0.5, 16, 1, 18, 2.2), p.path, sat ? 0.8 : 0.9, { layout: vis(!simple) }),
-    road("road-minor-case", ["minor", "service"], 12.5, caseOf(["match", ["get", "class"], "service", ["*", 0.6, minorW], minorW] as unknown[]), p.roadCase, 1, { layout: vis(!sat) }),
-    road("road-sec-case", ["secondary", "tertiary"], 9, caseOf(secW as unknown[]), p.majorCase, 1, { layout: vis(!sat) }),
-    road("road-pri-case", ["primary", "trunk"], 6.5, caseOf(priW as unknown[]), p.majorCase, 1, { layout: vis(!sat) }),
-    road("road-mw-case", ["motorway"], 5, caseOf(mwW as unknown[]), p.mwCase, 1, { layout: vis(!sat) }),
-    road("road-minor", ["minor", "service"], 12.5, ["match", ["get", "class"], "service", ["*", 0.6, minorW], minorW], p.road),
-    road("road-sec", ["secondary", "tertiary"], 9, secW, p.major),
-    road("road-pri", ["primary", "trunk"], 6.5, priW, p.major),
-    road("road-mw", ["motorway"], 5, mwW, p.mw),
+    road("road-path", ["path", "track"], 14.5, lin(14.5, 0.5, 16, 1, 18, 2.2), p.path, sat ? 0.8 : 0.9, !simple),
+    road("road-minor-case", ["minor", "service"], 12.5, zexp(1.5, withService(MINOR, true)), p.roadCase, 1, !sat),
+    road("road-sec-case", ["secondary", "tertiary"], 9, zexp(1.4, cased(SEC)), p.majorCase, 1, !sat),
+    road("road-pri-case", ["primary", "trunk"], 6.5, zexp(1.4, cased(PRI)), p.majorCase, 1, !sat),
+    road("road-mw-case", ["motorway"], 5, zexp(1.4, cased(MW)), p.mwCase, 1, !sat),
+    road("road-minor", ["minor", "service"], 12.5, zexp(1.5, withService(MINOR, false)), p.road),
+    road("road-sec", ["secondary", "tertiary"], 9, zexp(1.4, SEC), p.major),
+    road("road-pri", ["primary", "trunk"], 6.5, zexp(1.4, PRI), p.major),
+    road("road-mw", ["motorway"], 5, zexp(1.4, MW), p.mw),
     { id: "rail", type: "line", source: "omt", "source-layer": "transportation", minzoom: 10, filter: ["all", cls("rail", "transit"), ["!=", ["get", "brunnel"], "tunnel"]],
       layout: vis(!simple), paint: { "line-color": p.rail, "line-width": lin(10, 0.4, 14, 1, 18, 2), "line-opacity": sat ? 0.5 : 1 } },
     { id: "boundary", type: "line", source: "omt", "source-layer": "boundary", filter: ["all", ["<=", ["get", "admin_level"], 4], ["!=", ["get", "maritime"], 1]],
       paint: { "line-color": p.boundary, "line-dasharray": [3, 2], "line-width": lin(3, 0.6, 10, 1.4) } },
-    // ---------------------------------------------------------------- tracés des lignes (serveur : /map/lines)
-    { id: "qh-line-case", type: "line", source: "qh-net", filter: ["all", ["==", ["get", "kind"], "line"], ["in", ["get", "mode"], ["literal", lines]]],
+    // ---------------------------------------------------------------- tracés des lignes (serveur : /map/lines), liseré puis couleur
+    { id: "qh-line-case", type: "line", source: "qh-net", filter: lineFilter,
       layout: { "line-cap": "round", "line-join": "round", "line-sort-key": ["get", "rank"], ...vis(lines.length > 0) },
       paint: { "line-color": p.lineCase, "line-width": lineWidth(w, 2), "line-opacity": lin(8.5, 0, 9.5, 1) } },
-    { id: "qh-line", type: "line", source: "qh-net", filter: ["all", ["==", ["get", "kind"], "line"], ["in", ["get", "mode"], ["literal", lines]]],
+    { id: "qh-line", type: "line", source: "qh-net", filter: lineFilter,
       layout: { "line-cap": "round", "line-join": "round", "line-sort-key": ["get", "rank"], ...vis(lines.length > 0) },
       paint: { "line-color": ["get", "color"], "line-width": lineWidth(w), "line-opacity": lin(8.5, 0, 9.5, ["match", ["get", "mode"], "bus", 0.7, 1]) } },
-    // tracés posés par l'appli (un trajet, une ligne choisie)
-    { id: "qh-shape", type: "line", source: "qh-shape", filter: ["==", ["geometry-type"], "LineString"], layout: { "line-cap": "round", "line-join": "round" },
-      paint: { "line-color": ["coalesce", ["get", "color"], "#0A84FF"], "line-width": lin(10, 3, 16, 7), "line-dasharray": ["case", ["==", ["get", "walk"], 1], ["literal", [0.1, 1.6]], ["literal", [1, 0]]] } },
+    // tracés posés par l'appli (un trajet, une ligne choisie) : en trait plein, la marche en pointillés
+    { id: "qh-shape", type: "line", source: "qh-shape", filter: ["all", ["==", ["geometry-type"], "LineString"], ["!=", ["get", "walk"], 1]], layout: { "line-cap": "round", "line-join": "round" },
+      paint: { "line-color": ["coalesce", ["get", "color"], "#0A84FF"], "line-width": lin(10, 3, 16, 7) } },
+    { id: "qh-shape-walk", type: "line", source: "qh-shape", filter: ["all", ["==", ["geometry-type"], "LineString"], ["==", ["get", "walk"], 1]], layout: { "line-cap": "round", "line-join": "round" },
+      paint: { "line-color": ["coalesce", ["get", "color"], "#0A84FF"], "line-width": lin(10, 3, 16, 6), "line-dasharray": [0.1, 1.8] } },
     // ---------------------------------------------------------------- noms des rues, de l'eau, des lieux d'intérêt
     { id: "water-name-line", type: "symbol", source: "omt", "source-layer": "waterway", minzoom: 12, filter: cls("river", "canal"),
       layout: { "text-field": name, "text-font": I, "text-size": lin(12, 11, 17, 14), "symbol-placement": "line", "text-letter-spacing": 0.08, "symbol-spacing": 400, "text-max-angle": 30 },
@@ -237,13 +269,13 @@ export function mapStyle(o: StyleOpts): MapStyle {
       layout: { "text-field": name, "text-font": I, "text-size": ["match", ["get", "class"], ["ocean", "sea"], 14, 12], "text-letter-spacing": 0.08, "text-max-width": 6 },
       paint: { "text-color": p.waterLabel, "text-halo-color": p.halo, "text-halo-width": 1.2 } },
     { id: "road-name", type: "symbol", source: "omt", "source-layer": "transportation_name", minzoom: simple ? 14 : 13,
-      filter: simple ? cls("motorway", "trunk", "primary", "secondary") : all ? ["literal", true] : ["!", cls("service", "path", "track")],
+      filter: simple ? cls("motorway", "trunk", "primary", "secondary") : all ? ["has", "name"] : ["!", cls("service", "path", "track")],
       layout: { "text-field": ["coalesce", ["get", `name:${o.lang}`], ["get", "name"]], "text-font": R, "text-size": lin(13, 10, 15, 11.5, 18, 14),
         "symbol-placement": "line", "symbol-spacing": 320, "text-max-angle": 28, "text-letter-spacing": 0.02, "text-padding": 2 },
       paint: { "text-color": p.roadLabel, "text-halo-color": p.halo, "text-halo-width": 1.5 } },
     { id: "poi", type: "symbol", source: "omt", "source-layer": "poi", minzoom: all ? 14.6 : 15.4,
       filter: all ? ["<=", ["coalesce", ["get", "rank"], 99], 40] : ["all", ["<=", ["coalesce", ["get", "rank"], 99], 12], cls("park", "museum", "attraction", "hospital", "college", "stadium", "town_hall", "castle", "monument", "theatre", "cinema", "library", "railway")],
-      layout: { "text-field": name, "text-font": R, "text-size": lin(15, 10.5, 18, 12.5), "text-max-width": 8, "text-padding": 4, ...vis(!simple) },
+      layout: { "text-field": name, "text-font": R, "text-size": lin(15, 10.5, 18, 12.5), "text-max-width": 8, "text-padding": 4, ...vis(!simple && (!transport || all)) },
       paint: {
         "text-color": ["match", ["get", "class"],
           ["restaurant", "fast_food", "cafe", "bar", "pub", "ice_cream", "bakery"], p.poi.food,
@@ -256,7 +288,7 @@ export function mapStyle(o: StyleOpts): MapStyle {
       } },
     { id: "housenumber", type: "symbol", source: "omt", "source-layer": "housenumber", minzoom: 16.5,
       layout: { "text-field": ["get", "housenumber"], "text-font": R, "text-size": 10, ...vis(all) }, paint: { "text-color": p.labelMinor, "text-halo-color": p.halo, "text-halo-width": 1 } },
-    // ---------------------------------------------------------------- arrêts de bus (regroupés de loin)
+    // ---------------------------------------------------------------- arrêts de bus (regroupés quand on dézoome)
     { id: "qh-bus-cluster", type: "circle", source: "qh-bus", minzoom: all ? 12.6 : 13.4, filter: ["has", "point_count"], layout: vis(busOn),
       paint: { "circle-color": p.busFill, "circle-stroke-color": p.busStroke, "circle-stroke-width": 1.4, "circle-radius": ["step", ["get", "point_count"], 8, 10, 10, 30, 12] } },
     { id: "qh-bus-count", type: "symbol", source: "qh-bus", minzoom: all ? 12.6 : 13.4, filter: ["has", "point_count"],
@@ -272,7 +304,7 @@ export function mapStyle(o: StyleOpts): MapStyle {
       filter: ["all", ["==", ["get", "kind"], "st"], ["==", ["get", "hub"], 1], anyMode("heavy", heavy)], layout: vis(heavy.length > 0),
       paint: { "circle-radius": lin(9, 2.4, 11, 3.6, 13, 5.4, 15, 7.6, 17, 10), "circle-color": "#FFFFFF", "circle-stroke-color": p.hubStroke,
         "circle-stroke-width": lin(9, 1, 13, 2, 17, 3) } },
-    // ---------------------------------------------------------------- Vélib'
+    // ---------------------------------------------------------------- Vélib' (vert : des vélos ; gris : aucun, ou station fermée)
     { id: "qh-velib", type: "circle", source: "qh-velib", minzoom: 13.4, layout: vis(o.show.velib),
       paint: { "circle-radius": lin(13.4, 5, 15, 8, 17, 10), "circle-color": ["case", ["all", ["==", ["get", "ok"], 1], [">", ["get", "bikes"], 0]], p.velib, p.velibOff],
         "circle-stroke-color": "#FFFFFF", "circle-stroke-width": 1.5 } },
@@ -280,22 +312,15 @@ export function mapStyle(o: StyleOpts): MapStyle {
       layout: { "text-field": ["to-string", ["get", "bikes"]], "text-font": B, "text-size": 10, "text-allow-overlap": true, "text-ignore-placement": true, ...vis(o.show.velib) },
       paint: { "text-color": "#FFFFFF" } },
     // ---------------------------------------------------------------- noms des stations (au-dessus des noms de rues)
-    { id: "qh-hub-name", type: "symbol", source: "qh-net", minzoom: simple ? 12 : 11.4,
-      filter: ["all", ["==", ["get", "kind"], "st"], ["==", ["get", "hub"], 1], anyMode("heavy", heavy)],
-      layout: { "text-field": ["get", "name"], "text-font": B, "text-size": lin(11.4, 10.5, 14, 12.5, 17, 14.5), "text-anchor": "left", "text-offset": [0.95, 0],
-        "text-max-width": 9, "text-optional": true, "symbol-sort-key": 0, ...vis(heavy.length > 0) },
-      paint: { "text-color": p.stLabel, "text-halo-color": p.halo, "text-halo-width": 1.6 } },
-    { id: "qh-st-name", type: "symbol", source: "qh-net", minzoom: simple ? 14.2 : all ? 12.4 : 13,
-      filter: ["all", ["==", ["get", "kind"], "st"], ["==", ["get", "hub"], 0], anyMode("heavy", heavy)],
-      layout: { "text-field": ["get", "name"], "text-font": B, "text-size": lin(13, 10.5, 17, 13.5), "text-anchor": "left", "text-offset": [0.85, 0],
-        "text-max-width": 9, "text-optional": true, "symbol-sort-key": 1, ...vis(heavy.length > 0) },
-      paint: { "text-color": p.stLabel, "text-halo-color": p.halo, "text-halo-width": 1.6 } },
+    stName(1, simple ? 12 : 11.4, lin(11.4, 10.5, 14, 12.5, 17, 14.5), 0.95),
+    stName(0, simple ? 14.2 : all ? 12.4 : 13, lin(13, 10.5, 17, 13.5), 0.85),
     { id: "qh-bus-name", type: "symbol", source: "qh-bus", minzoom: all ? 14.6 : 15.2, filter: ["!", ["has", "point_count"]],
       layout: { "text-field": ["get", "name"], "text-font": R, "text-size": lin(15, 10.5, 18, 12.5), "text-anchor": "left", "text-offset": [0.8, 0], "text-max-width": 9, "text-optional": true, ...vis(busOn) },
       paint: { "text-color": p.busLabel, "text-halo-color": p.halo, "text-halo-width": 1.4 } },
-    // ---------------------------------------------------------------- villes, quartiers, pays (au-dessus de tout le reste)
-    { id: "place-minor", type: "symbol", source: "omt", "source-layer": "place", minzoom: 11.5, maxzoom: 16, filter: cls("suburb", "quarter", "neighbourhood"),
-      layout: { "text-field": name, "text-font": B, "text-size": lin(11.5, 9.5, 15, 11.5), "text-transform": "uppercase", "text-letter-spacing": 0.12, "text-max-width": 8, "text-padding": 4, ...vis(!simple || true) },
+    // ---------------------------------------------------------------- villes, quartiers, pays (au-dessus de tout le reste) ; le fond de secours Esri porte ses propres noms
+    { id: "esri-ref", type: "raster", source: "esri-ref", layout: vis(false), paint: { "raster-fade-duration": 120 } },
+    { id: "place-minor", type: "symbol", source: "omt", "source-layer": "place", minzoom: 11.5, maxzoom: 16, filter: simple ? cls("suburb") : cls("suburb", "quarter", "neighbourhood"),
+      layout: { "text-field": name, "text-font": B, "text-size": lin(11.5, 9.5, 15, 11.5), "text-transform": "uppercase", "text-letter-spacing": 0.12, "text-max-width": 8, "text-padding": 4 },
       paint: { "text-color": p.labelMinor, "text-halo-color": p.halo, "text-halo-width": 1.4 } },
     { id: "place-village", type: "symbol", source: "omt", "source-layer": "place", minzoom: 10, filter: cls("village", "hamlet"),
       layout: { "text-field": name, "text-font": R, "text-size": lin(10, 10.5, 14, 13), "text-max-width": 8 }, paint: { "text-color": p.label, "text-halo-color": p.halo, "text-halo-width": 1.4 } },
@@ -317,15 +342,17 @@ export function mapStyle(o: StyleOpts): MapStyle {
       paint: { "circle-radius": lin(10, 5, 16, 8.5), "circle-color": ["get", "color"], "circle-stroke-color": "#FFFFFF", "circle-stroke-width": lin(10, 2, 16, 3) } },
   ];
 
+  const esriDark = isDarkMap(o.type, o.dark);
   return {
     version: 8,
     name: `quaidheure-${o.type}`,
     glyphs: GLYPHS,
-    light: { anchor: "viewport", color: "#ffffff", intensity: 0.22, position: [1.4, 210, 35] },
+    light: { anchor: "viewport", color: "#ffffff", intensity: darkBase ? 0.14 : 0.22, position: [1.4, 210, 35] },
     sources: {
       omt: { type: "vector", url: OMT_URL, attribution: ATTRIBUTION.vector },
       sat: { type: "raster", tiles: [SAT_TILES], tileSize: 256, maxzoom: 19, bounds: SAT_BOUNDS, attribution: "© IGN" },
-      esri: { type: "raster", tiles: [ESRI(isDarkMap(o.type, o.dark), "Base"), ESRI(isDarkMap(o.type, o.dark), "Reference")].slice(0, 1), tileSize: 256, maxzoom: 16 },
+      esri: { type: "raster", tiles: [ESRI(esriDark, "Base")], tileSize: 256, maxzoom: 16 },
+      "esri-ref": { type: "raster", tiles: [ESRI(esriDark, "Reference")], tileSize: 256, maxzoom: 16 },
       "qh-net": { type: "geojson", data: EMPTY, tolerance: 0.3, buffer: 64 },
       "qh-shape": { type: "geojson", data: EMPTY },
       "qh-bus": { type: "geojson", data: EMPTY, cluster: true, clusterRadius: 34, clusterMaxZoom: 14 },
