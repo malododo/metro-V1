@@ -7,16 +7,16 @@ import { useEffect, useState } from "react";
 import { Pressable, View } from "react-native";
 import { Text, TextInput } from "@/src/components/TText";
 
-import { deleteScreen, DeviceTraces, fetchTraces, forgetMyDevice, MyDevice, newDevice, renameMyDevice, switchDevice, useDevice, useMyDevices } from "@/src/api";
-import { Group, Row, SubPage, TINT, useGrouped } from "@/src/components/IosList";
+import { countLabel, useAccount } from "@/src/account";
+import { ApiError, deleteScreen, DeviceTraces, fetchTraces, forgetMyDevice, MyDevice, newDevice, PinError, renameMyDevice, switchDevice, useDevice, useMyDevices } from "@/src/api";
+import { Group, Row, SubPage, TINT } from "@/src/components/IosList";
 import { Sheet } from "@/src/components/Sheet";
 import { PressableScale, PrimaryButton } from "@/src/components/ui";
-import { t } from "@/src/i18n";
+import { getLang, t } from "@/src/i18n";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
 
 export default function MyScreens() {
   const s = useStyles();
-  const g = useGrouped();
   const { colors } = useTheme();
   const router = useRouter();
   const { data: device } = useDevice();
@@ -58,7 +58,7 @@ export default function MyScreens() {
 
       <Sheet visible={!!info} title="Écran" onClose={() => setInfo(null)} testID="screen-info-sheet">
         <View style={{ gap: 14 }}>
-          <TextInput testID="screen-name" value={name} onChangeText={(t: string) => setName(t.slice(0, 30))} placeholder="Nom (Entrée, Chambre…)" placeholderTextColor={colors.muted} style={[s.input, { backgroundColor: g.page }]} />
+          <TextInput testID="screen-name" value={name} onChangeText={(t: string) => setName(t.slice(0, 30))} placeholder="Nom (Entrée, Chambre…)" placeholderTextColor={colors.muted} style={[s.input, { backgroundColor: colors.surfaceSecondary }]} />
           <Text style={s.code}>Code d’appairage : {info?.id}</Text>
           <PrimaryButton
             testID="screen-rename"
@@ -103,10 +103,10 @@ export default function MyScreens() {
 
       <Sheet visible={adding} title="Ajouter un écran" onClose={() => setAdding(false)} testID="screen-add-sheet">
         <View style={{ gap: 14 }}>
-          <View style={[s.card, { backgroundColor: g.page }]}>
+          <View style={s.card}>
             <Text style={s.cardTitle}>Un nouvel objet</Text>
             <Text style={s.cardText}>Un nouveau code d’appairage, puis le choix du trajet. Téléversez ensuite son programme (Réglages › Programme de l’objet).</Text>
-            <TextInput testID="screen-new-name" value={newName} onChangeText={(t: string) => setNewName(t.slice(0, 30))} placeholder="Nom (Chambre, Bureau…)" placeholderTextColor={colors.muted} style={[s.input, { backgroundColor: g.card }]} />
+            <TextInput testID="screen-new-name" value={newName} onChangeText={(t: string) => setNewName(t.slice(0, 30))} placeholder="Nom (Chambre, Bureau…)" placeholderTextColor={colors.muted} style={[s.input, { backgroundColor: colors.surface }]} />
             <PrimaryButton
               testID="screen-new"
               label="Créer"
@@ -125,18 +125,34 @@ export default function MyScreens() {
   );
 }
 
+// Ce que la feuille sait de l'écran : ce que le serveur a compté, ou rien (« local ») s'il ne l'a jamais connu (404) ou
+// l'a déjà effacé (410) — il ne reste alors qu'à l'oublier sur ce téléphone.
+export type Traces = DeviceTraces & { local?: boolean };
+const LOCAL_ONLY: Traces = { places: 0, lines: 0, widgets: 0, alarms: 0, birthdays: 0, photo: false, drawing: false, sound: false, members: 0, shares: 0, accounts: 0, google: false, paired: false, online: null, minutes_ago: null, can_delete: true, local: true };
+
 // « Supprimer « Cuisine » ? » : ce qui part avec l'écran, compté par le serveur, puis un seul bouton rouge
 function DeleteSheet({ screen, onClose, onDone }: { screen: MyDevice | null; onClose: () => void; onDone: (next: string | null) => void }) {
-  const [tr, setTr] = useState<DeviceTraces | null>(null);
+  const { data: acc } = useAccount();
+  const [tr, setTr] = useState<Traces | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   useEffect(() => {
     setTr(null);
     setErr(null);
+    setBusy(false);
     if (!screen) return;
+    let live = true;
     fetchTraces(screen.id)
-      .then(setTr)
-      .catch(() => setErr(t("Impossible de joindre le serveur. Réessayez dans un instant.")));
+      .then((x) => live && setTr(x))
+      .catch((e) => {
+        if (!live) return;
+        const st = e instanceof ApiError ? e.status : 0;
+        if (st === 404 || st === 410) setTr(LOCAL_ONLY);
+        else setErr(t(e instanceof PinError ? "Cet écran est protégé par un code à 4 chiffres." : "Impossible de joindre le serveur. Réessayez dans un instant."));
+      });
+    return () => {
+      live = false;
+    };
   }, [screen]);
   const go = async () => {
     if (!screen) return;
@@ -150,26 +166,26 @@ function DeleteSheet({ screen, onClose, onDone }: { screen: MyDevice | null; onC
       setBusy(false);
     }
   };
-  return <DeleteSheetView name={screen?.name ?? ""} visible={!!screen} tr={tr} err={err} busy={busy} onGo={go} onClose={onClose} />;
+  return <DeleteSheetView name={screen ? screen.name.trim() || screen.id : ""} visible={!!screen} signedIn={!!acc} tr={tr} err={err} busy={busy} onGo={go} onClose={onClose} />;
 }
 
 // La feuille elle-même (sans réseau) : ce qui va disparaître, l'avertissement, le bouton rouge
-export function DeleteSheetView({ name, visible, tr, err, busy, onGo, onClose }: { name: string; visible: boolean; tr: DeviceTraces | null; err: string | null; busy: boolean; onGo: () => void; onClose: () => void }) {
+export function DeleteSheetView({ name, visible, signedIn = true, tr, err, busy, onGo, onClose }: { name: string; visible: boolean; signedIn?: boolean; tr: Traces | null; err: string | null; busy: boolean; onGo: () => void; onClose: () => void }) {
   const s = useStyles();
-  const g = useGrouped();
   const { colors } = useTheme();
-  const n = (k: number, one: string, many: string) => (k ? t(`${k} ${k > 1 ? many : one}`) : null);
+  const n = (k: number, one: string, many: string) => (k ? countLabel(k, one, many) : null);
   const content = tr
-    ? [n(tr.places, "lieu", "lieux"), n(tr.lines, "ligne", "lignes"), n(tr.widgets, "case", "cases"), n(tr.alarms, "réveil", "réveils"), n(tr.birthdays, "anniversaire", "anniversaires"), tr.photo ? t("la photo") : null, tr.drawing ? t("le dessin") : null, tr.sound ? t("le son du réveil") : null].filter(Boolean).join(", ")
+    ? [n(tr.places, "lieu", "lieux"), n(tr.lines, "ligne", "lignes"), n(tr.widgets, "case", "cases"), n(tr.alarms, "réveil", "réveils"), n(tr.birthdays, "anniversaire", "anniversaires"), tr.photo ? t("la photo") : null, tr.drawing ? t("le dessin") : null, tr.sound ? t("le son du réveil") : null].filter(Boolean).join(["zh", "ja"].includes(getLang()) ? "、" : ", ")
     : "";
+  // Rien sur le serveur (« local ») : seulement oublié ici. L'objet ne revient à l'écran d'association que s'il s'est déjà connecté.
   const lines = tr
-    ? [
-        t("Retiré de votre compte et de ce téléphone"),
-        content ? t(`Effacé du serveur : ${content}`) : t("Effacé du serveur, avec tous ses réglages"),
+    ? ([
+        t(signedIn ? "Retiré de votre compte et de ce téléphone" : "Retiré de ce téléphone"),
+        tr.local ? null : content ? t(`Effacé du serveur : ${content}`) : t("Effacé du serveur, avec tous ses réglages"),
         tr.members + tr.shares > 0 ? t("Les personnes qui le suivent ne le verront plus") : null,
         tr.google ? t("Le lien avec Google est coupé") : null,
-        t("L’objet revient à l’écran d’association"),
-      ].filter(Boolean) as string[]
+        tr.paired ? t("L’objet revient à l’écran d’association") : null,
+      ].filter(Boolean) as string[])
     : [];
   return (
     <Sheet visible={visible} title="" onClose={onClose} testID="screen-delete-sheet">
@@ -179,7 +195,7 @@ export function DeleteSheetView({ name, visible, tr, err, busy, onGo, onClose }:
         </View>
         <Text style={s.delTitle}>{t(`Supprimer « ${name} » ?`)}</Text>
       </View>
-      <View style={[s.card, { backgroundColor: g.page, marginTop: 16 }]}>
+      <View style={[s.card, { marginTop: 16 }]}>
         {tr ? (
           lines.map((l) => (
             <View key={l} style={s.delLine}>
@@ -223,7 +239,7 @@ const useStyles = makeStyles((c) => ({
   sub: { fontFamily: fonts.regular, fontSize: 13, color: c.muted },
   input: { minHeight: 48, borderRadius: 12, paddingHorizontal: 14, fontFamily: fonts.regular, fontSize: 17, color: c.onSurface },
   code: { fontFamily: fonts.regular, fontSize: 14, color: c.muted, paddingHorizontal: 4 },
-  card: { borderRadius: 14, padding: 16, gap: 10 },
+  card: { borderRadius: 20, padding: 16, gap: 10, backgroundColor: c.surfaceSecondary },
   cardTitle: { fontFamily: fonts.semibold, fontSize: 17, color: c.onSurface },
   cardText: { fontFamily: fonts.regular, fontSize: 14, lineHeight: 20, color: c.muted },
 }));

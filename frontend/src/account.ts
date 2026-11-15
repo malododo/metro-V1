@@ -7,6 +7,12 @@ import { useQuery } from "@tanstack/react-query";
 import { Linking, Platform } from "react-native";
 
 import { api, ApiError, BACKEND, Device, dropDevice, ensureDeviceId, getPin, getToken, linkToAccount, myDevices, queryClientRef, rememberDevice, setToken } from "@/src/api";
+import { getLang, t } from "@/src/i18n";
+
+// « 3 lieux », « 1 réveil » : le nombre et le mot, traduits ensemble (gabarits de src/i18n10/compte.ts). Une espace
+// insécable les sépare : la typographie le veut, et les gabarits ne visent ainsi que des nombres. Zéro prend le
+// singulier en français (« 0 réveil »), le pluriel ailleurs (« 0 alarms »).
+export const countLabel = (k: number, one: string, many: string) => t(`${k} ${k > 1 || (k === 0 && getLang() !== "fr") ? many : one}`);
 
 export type AccountDevice = { id: string; name: string };
 export type SharedDevice = { id: string; name: string; by: string };

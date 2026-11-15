@@ -8,8 +8,8 @@ import { useEffect, useState } from "react";
 import { View } from "react-native";
 import { Text, TextInput } from "@/src/components/TText";
 
-import { switchDevice, useDevice, useScreenStates } from "@/src/api";
-import { Account, applyRestore, changePassword, deleteAccount, exportBackup, listBackups, logout, logoutOthers, previewRestore, relinkThisPhone, renameAccount, resendVerify, RestorePreview, RestoreSource, ServerBackup, setAutoBackup, unlinkDevice, updateProfile, useAccount, verifyEmail } from "@/src/account";
+import { ApiError, PinError, ScreenState, switchDevice, useDevice, useScreenStates } from "@/src/api";
+import { Account, applyRestore, BackupSummary, changePassword, countLabel, deleteAccount, exportBackup, listBackups, logout, logoutOthers, previewRestore, relinkThisPhone, renameAccount, resendVerify, RestorePreview, RestoreSource, ServerBackup, setAutoBackup, unlinkDevice, updateProfile, useAccount, verifyEmail } from "@/src/account";
 import { AccountForm, errText, Field } from "@/src/components/AccountForm";
 import { Avatar } from "@/src/components/Avatar";
 import { Wheel, WheelGroup } from "@/src/components/Wheel";
@@ -28,6 +28,7 @@ const MONTHS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet"
 const DAYS = Array.from({ length: 31 }, (_, i) => String(i + 1));
 const YEARS = [0, ...Array.from({ length: 100 }, (_, i) => new Date().getFullYear() - i)];
 const AVATAR_COLORS = ["#0A84FF", "#FF2D55", "#FF9500", "#34C759", "#AF52DE", "#30B0C7", "#5856D6", "#1C1C1E"];
+const DARK_DOT = "#1C1C1E"; // la pastille noire : cerclée en mode sombre pour rester visible
 
 export default function AccountPage() {
   const { data: acc, isLoading } = useAccount();
@@ -40,6 +41,9 @@ export default function AccountPage() {
 
 // Confirmer l'e-mail (10.0) : un bandeau clair en tête — quand le dernier mail est parti, ou pourquoi il n'est pas parti —,
 // le code à 6 chiffres reçu, et « Renvoyer » (au plus un envoi par minute : le bouton dit combien de temps attendre).
+// « 14 mars 1990 », « 14 March 1990 », « 1990年3月14日 » : la date dans la langue de l'appli
+const birthdayLabel = (b: { day: number; month: number; year?: number | null }) =>
+  new Date(b.year || 2000, b.month - 1, b.day).toLocaleDateString(locale(), b.year ? { day: "numeric", month: "long", year: "numeric" } : { day: "numeric", month: "long" });
 const hhmm = (iso?: string | null) => (iso ? new Date(iso).toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit" }) : "");
 function VerifyCard({ acc }: { acc: Account }) {
   const s = useStyles();
@@ -111,12 +115,9 @@ function VerifyCard({ acc }: { acc: Account }) {
   );
 }
 
-// « 3 lieux », « 1 réveil » : le nombre et le mot, traduits ensemble (gabarits de src/i18n10/compte.ts)
-export const cnt = (k: number, one: string, many: string) => t(`${k} ${k > 1 ? many : one}`);
-
 // « à jour », « hors ligne depuis 2 j », « jamais connecté » : l'état d'un écran, sans jargon
-function stateLabel(st?: { status: string; online?: boolean | null; minutes_ago?: number | null; paired?: boolean }) {
-  if (!st || st.status === "unknown") return null;
+function stateLabel(st?: ScreenState) {
+  if (!st || st.status === "unknown" || st.status === "deleted") return null;
   if (st.status === "locked") return t("protégé par un code");
   if (st.paired === false || st.minutes_ago == null) return t("jamais connecté");
   if (st.online) return t("à jour");
@@ -129,10 +130,17 @@ function stateLabel(st?: { status: string; online?: boolean | null; minutes_ago?
 function BackupGroup({ acc, id, name }: { acc: Account; id: string; name: string }) {
   const [open, setOpen] = useState(false);
   const [err, setErr] = useState<string | null>(null);
-  const when = acc.backup_at ? new Date(acc.backup_at).toLocaleString(locale(), { weekday: "long", hour: "2-digit", minute: "2-digit" }) : null;
+  // « Dernière : mardi 03:00 » ; plus d'une semaine : « Dernière : 2 novembre 03:00 »
+  const at = acc.backup_at ? new Date(acc.backup_at) : null;
+  const old = at ? Date.now() - at.getTime() > 6 * 86400000 : false;
+  const when = at ? at.toLocaleString(locale(), old ? { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" } : { weekday: "long", hour: "2-digit", minute: "2-digit" }) : null;
+  const onExport = () => {
+    setErr(null);
+    exportBackup(id, name).catch((e) => setErr(e instanceof PinError ? t("Cet écran est protégé par un code à 4 chiffres.") : t("Export impossible pour le moment.")));
+  };
   return (
     <>
-      <Group title="Sauvegarde" footer={err ?? "Lieux, lignes, cases de l’écran, réveils et anniversaires. Les mots de passe ne sont jamais sauvegardés."}>
+      <Group title="Sauvegarde" footer="Lieux, lignes, cases de l’écran, réveils et anniversaires. Les mots de passe ne sont jamais sauvegardés.">
         <ToggleRow
           testID="account-auto-backup"
           icon="cloud-upload"
@@ -140,21 +148,41 @@ function BackupGroup({ acc, id, name }: { acc: Account; id: string; name: string
           label="Sauvegarde automatique"
           sub={acc.auto_backup !== false ? (when ? `Dernière : ${when}` : "Chaque nuit, sur le serveur") : "Désactivée"}
           value={acc.auto_backup !== false}
-          onChange={(v) => setAutoBackup(v).catch(() => setErr(t("Pas de connexion au serveur.")))}
+          onChange={(v) => (setErr(null), setAutoBackup(v).catch(() => setErr(t("Pas de connexion au serveur."))))}
         />
-        <Row testID="account-export" icon="download" tint={TINT.green} label="Exporter dans un fichier" chevron={false} onPress={() => (setErr(null), exportBackup(id, name).catch(() => setErr(t("Export impossible pour le moment."))))} />
+        <Row testID="account-export" icon="download" tint={TINT.green} label="Exporter dans un fichier" chevron={false} onPress={onExport} />
         <Row testID="account-restore" icon="history" tint={TINT.purple} label="Restaurer…" onPress={() => (setErr(null), setOpen(true))} />
       </Group>
+      {err ? <ErrorNote testID="account-backup-error" text={err} /> : null}
       <RestoreSheet visible={open} id={id} name={name} onClose={() => setOpen(false)} />
     </>
   );
 }
 
-function RestoreSheet({ visible, id, name, onClose }: { visible: boolean; id: string; name: string; onClose: () => void }) {
+// Une erreur sous un groupe, en rouge (le pied du groupe garde son explication)
+function ErrorNote({ text, testID }: { text: string; testID: string }) {
   const s = useStyles();
-  const g = useGrouped();
   const { colors } = useTheme();
+  return (
+    <Text testID={testID} style={[s.note, { color: colors.error, paddingTop: 0, marginTop: -6 }]}>
+      {text}
+    </Text>
+  );
+}
+
+// Ce qui a empêché de lire ou d'appliquer une sauvegarde, en clair (422 : le serveur n'y reconnaît pas une sauvegarde)
+function restoreError(e: unknown, file: boolean) {
+  if (e instanceof PinError) return t("Cet écran est protégé par un code à 4 chiffres.");
+  const st = e instanceof ApiError ? e.status : 0;
+  if (!st) return t("Pas de connexion au serveur.");
+  if (file && (st === 400 || st === 422)) return t("Ce fichier n’est pas une sauvegarde de Quai d’heure.");
+  return t("La restauration n’a pas abouti. Rien n’a changé.");
+}
+
+// La feuille « Restaurer » : la liste des sauvegardes (ou un fichier), puis ce qu'elle remet, puis la confirmation
+function RestoreSheet({ visible, id, name, onClose }: { visible: boolean; id: string; name: string; onClose: () => void }) {
   const [list, setList] = useState<ServerBackup[] | null>(null);
+  const [loadErr, setLoadErr] = useState<string | null>(null);
   const [src, setSrc] = useState<RestoreSource | null>(null);
   const [prev, setPrev] = useState<RestorePreview | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
@@ -162,95 +190,152 @@ function RestoreSheet({ visible, id, name, onClose }: { visible: boolean; id: st
   const [done, setDone] = useState(false);
   useEffect(() => {
     if (!visible) return;
+    setList(null);
+    setLoadErr(null);
     setSrc(null);
     setPrev(null);
     setMsg(null);
     setDone(false);
-    listBackups(id).then(setList).catch(() => setList([]));
+    listBackups(id)
+      .then(setList)
+      .catch((e) => (setList([]), setLoadErr(e instanceof PinError ? t("Cet écran est protégé par un code à 4 chiffres.") : t("Pas de connexion au serveur."))));
   }, [visible, id]);
   const check = async (x: RestoreSource) => {
+    if (busy) return;
     setBusy(true);
     setMsg(null);
     try {
       setPrev(await previewRestore(id, x));
       setSrc(x);
     } catch (e) {
-      setMsg(t((e as { status?: number })?.status === 400 ? "Ce fichier n’est pas une sauvegarde de Quai d’heure." : "Pas de connexion au serveur."));
+      setMsg(restoreError(e, "file" in x));
     } finally {
       setBusy(false);
     }
   };
   const pickFile = async () => {
+    setMsg(null);
     const r = await DocumentPicker.getDocumentAsync({ type: ["application/json", "text/plain", "*/*"], copyToCacheDirectory: true, multiple: false }).catch(() => null);
     const uri = r && !r.canceled ? r.assets?.[0]?.uri : null;
     if (!uri) return;
+    let text: string;
     try {
-      const text = await (await fetch(uri)).text();
-      await check({ file: text });
+      text = await (await fetch(uri)).text();
     } catch {
-      setMsg(t("Fichier illisible."));
+      return setMsg(t("Fichier illisible."));
     }
+    await check({ file: text });
   };
   const apply = async () => {
-    if (!src) return;
+    if (!src || busy) return;
     setBusy(true);
+    setMsg(null);
     try {
       await applyRestore(id, src, name);
       setDone(true);
-    } catch {
-      setMsg(t("La restauration n’a pas abouti. Rien n’a changé."));
+    } catch (e) {
+      setMsg(e instanceof PinError ? restoreError(e, false) : t("La restauration n’a pas abouti. Rien n’a changé."));
     } finally {
       setBusy(false);
     }
   };
-  const sum = (x: { places: number; lines: number; widgets: number; alarms: number; birthdays: number }) =>
-    [cnt(x.places, "lieu", "lieux"), cnt(x.lines, "ligne", "lignes"), cnt(x.widgets, "case", "cases"), cnt(x.alarms, "réveil", "réveils")].join(" · ");
-  const day = (iso?: string | null) => (iso ? new Date(iso).toLocaleString(locale(), { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }) : "");
   return (
-    <Sheet visible={visible} title="Restaurer" onClose={onClose} testID="account-restore-sheet">
-      {done ? (
-        <View style={{ alignItems: "center", gap: 10, paddingVertical: 10 }}>
-          <Lucide name="circle-check" size={44} color={TINT.green} />
+    <RestoreSheetView
+      visible={visible}
+      list={list}
+      loadErr={loadErr}
+      prev={prev}
+      msg={msg}
+      busy={busy}
+      done={done}
+      onClose={onClose}
+      onFile={pickFile}
+      onPick={(b) => check({ backup_id: b.id })}
+      onApply={apply}
+      onBack={() => (setPrev(null), setSrc(null), setMsg(null))}
+    />
+  );
+}
+
+// « 3 lieux · 4 lignes · 8 cases · 2 réveils » (et les anniversaires s'il y en a)
+const summaryText = (x: BackupSummary) =>
+  [countLabel(x.places, "lieu", "lieux"), countLabel(x.lines, "ligne", "lignes"), countLabel(x.widgets, "case", "cases"), countLabel(x.alarms, "réveil", "réveils"), x.birthdays ? countLabel(x.birthdays, "anniversaire", "anniversaires") : null]
+    .filter(Boolean)
+    .join(" · ");
+const dayTime = (iso?: string | null) => (iso ? new Date(iso).toLocaleString(locale(), { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }) : "");
+
+// La feuille elle-même, sans réseau (le banc de rendu l'affiche avec un état choisi)
+export function RestoreSheetView(p: {
+  visible: boolean;
+  list: ServerBackup[] | null;
+  loadErr: string | null;
+  prev: RestorePreview | null;
+  msg: string | null;
+  busy: boolean;
+  done: boolean;
+  onClose: () => void;
+  onFile: () => void;
+  onPick: (b: ServerBackup) => void;
+  onApply: () => void;
+  onBack: () => void;
+}) {
+  const s = useStyles();
+  const { colors } = useTheme();
+  const { list, prev, msg, busy } = p;
+  return (
+    <Sheet visible={p.visible} title={p.done ? "" : "Restaurer"} onClose={p.onClose} testID="account-restore-sheet">
+      {p.done ? (
+        <View style={{ alignItems: "center", gap: 10, paddingBottom: 4 }}>
+          <Lucide name="circle-check" size={48} color={TINT.green} />
           <Text style={s.heroTitle}>{t("C’est restauré")}</Text>
-          <Text style={s.heroText}>{t("L’écran affiche ses réglages restaurés à sa prochaine connexion. L’état d’avant est gardé dans les sauvegardes.")}</Text>
-          <PrimaryButton testID="restore-close" label="OK" onPress={onClose} />
+          <Text style={[s.heroText, { marginBottom: 8 }]}>{t("L’écran affiche ses réglages restaurés à sa prochaine connexion. L’état d’avant est gardé dans les sauvegardes.")}</Text>
+          <View style={{ alignSelf: "stretch" }}>
+            <PrimaryButton testID="restore-close" label="OK" onPress={p.onClose} />
+          </View>
         </View>
       ) : prev ? (
-        <View style={{ gap: 12 }}>
-          <View style={[s.sheetCard, { backgroundColor: g.page, padding: 14, gap: 6 }]}>
-            <Text style={s.bannerTitle}>{prev.exported_at ? t(`Sauvegarde du ${day(prev.exported_at)}`) : t("Sauvegarde")}</Text>
-            <Text style={s.bannerText}>{t(`Elle remet : ${sum(prev.summary)}`)}</Text>
-            <Text style={s.bannerText}>{t(`Aujourd’hui : ${sum(prev.current)}`)}</Text>
+        <View style={{ gap: 14 }}>
+          <View style={[s.sheetCard, { padding: 16, gap: 4 }]}>
+            <Text style={s.bannerTitle}>{prev.exported_at ? t(`Sauvegarde du ${dayTime(prev.exported_at)}`) : t("Sauvegarde")}</Text>
+            <Text style={s.bannerText}>{t(`Elle remet : ${summaryText(prev.summary)}`)}</Text>
+            <Text style={s.bannerText}>{t(`Aujourd’hui : ${summaryText(prev.current)}`)}</Text>
           </View>
-          <Text style={s.heroText}>{t("Les réglages actuels de l’écran seront remplacés. Ils sont d’abord sauvegardés, pour pouvoir revenir en arrière.")}</Text>
-          <PrimaryButton testID="restore-apply" label="Restaurer ces réglages" loading={busy} onPress={apply} />
-          <Text testID="restore-back" style={[s.link, { color: colors.brandPrimary, textAlign: "center" }]} onPress={() => (setPrev(null), setSrc(null))}>
+          <Text style={s.sheetText}>{t("Les réglages actuels de l’écran seront remplacés. Ils sont d’abord sauvegardés, pour pouvoir revenir en arrière.")}</Text>
+          {msg ? <Text style={[s.sheetText, { color: colors.error }]}>{msg}</Text> : null}
+          <PrimaryButton testID="restore-apply" label="Restaurer ces réglages" loading={busy} onPress={p.onApply} />
+          <Text testID="restore-back" style={[s.link, { color: colors.brandPrimary, textAlign: "center", paddingVertical: 6 }]} onPress={p.onBack}>
             {t("Choisir une autre sauvegarde")}
           </Text>
         </View>
       ) : (
-        <View style={{ gap: 12 }}>
-          <Row testID="restore-file" icon="file-up" tint={TINT.green} label="Depuis un fichier" sub="Une sauvegarde exportée (.json)" onPress={pickFile} />
-          <Text style={[s.note, { paddingTop: 4 }]}>{t("Sauvegardes du serveur")}</Text>
+        <View style={{ gap: 6 }}>
+          <View style={[s.sheetCard, { overflow: "hidden" }]}>
+            <Row testID="restore-file" icon="file-up" tint={TINT.green} label="Depuis un fichier" sub="Une sauvegarde exportée (.json)" onPress={busy ? undefined : p.onFile} />
+          </View>
+          <Text style={s.sheetHead}>{t("Sauvegardes du serveur")}</Text>
           {list == null ? (
-            <Text style={s.heroText}>{t("Chargement…")}</Text>
+            <Text style={s.sheetText}>{t("Chargement…")}</Text>
+          ) : p.loadErr ? (
+            <Text style={[s.sheetText, { color: colors.error }]}>{p.loadErr}</Text>
           ) : list.length ? (
-            list.map((b) => (
-              <Row
-                key={b.id}
-                testID={`restore-${b.id}`}
-                icon={b.kind === "auto" ? "cloud" : "rotate-ccw"}
-                tint={b.kind === "auto" ? TINT.blue : TINT.gray}
-                label={day(b.at)}
-                sub={`${b.kind === "auto" ? "Automatique" : "Avant une restauration"} · ${sum(b.summary)}`}
-                onPress={() => check({ backup_id: b.id })}
-              />
-            ))
+            <View style={[s.sheetCard, { overflow: "hidden" }]}>
+              {list.map((b) => (
+                <Row
+                  key={b.id}
+                  testID={`restore-${b.id}`}
+                  icon={b.kind === "auto" ? "cloud" : "rotate-ccw"}
+                  tint={b.kind === "auto" ? TINT.blue : TINT.gray}
+                  label={dayTime(b.at)}
+                  sub={`${b.kind === "auto" ? "Automatique" : "Avant une restauration"} · ${summaryText(b.summary)}`}
+                  onPress={busy ? undefined : () => p.onPick(b)}
+                />
+              ))}
+            </View>
           ) : (
-            <Text style={s.heroText}>{t("Aucune sauvegarde sur le serveur pour l’instant.")}</Text>
+            <Text style={s.sheetText}>{t("Aucune sauvegarde sur le serveur pour l’instant.")}</Text>
           )}
-          {busy ? <Text style={s.heroText}>{t("Vérification…")}</Text> : null}
-          {msg ? <Text style={[s.heroText, { color: colors.error }]}>{msg}</Text> : null}
+          {busy ? <Text style={s.sheetText}>{t("Vérification…")}</Text> : null}
+          {msg ? <Text style={[s.sheetText, { color: colors.error }]}>{msg}</Text> : null}
         </View>
       )}
     </Sheet>
@@ -261,7 +346,7 @@ function Profile() {
   const s = useStyles();
   const g = useGrouped();
   const m = useMetro();
-  const { colors } = useTheme();
+  const { colors, scheme } = useTheme();
   const router = useRouter();
   const { data: acc } = useAccount();
   const { data: device } = useDevice();
@@ -341,7 +426,7 @@ function Profile() {
         <Text style={s.heroTitle}>{acc.name || acc.email}</Text>
         <Text style={s.heroText}>{acc.email}</Text>
         {acc.avatar ? (
-          <Text style={[s.link, { color: colors.error }]} onPress={() => updateProfile({ avatar: "" }).catch(() => undefined)}>
+          <Text testID="account-photo-remove" style={[s.link, { color: colors.error }]} onPress={() => updateProfile({ avatar: "" }).catch(() => undefined)}>
             Retirer la photo
           </Text>
         ) : null}
@@ -370,7 +455,7 @@ function Profile() {
           icon="cake"
           tint={TINT.purple}
           label="Anniversaire"
-          value={acc.birthday ? `${acc.birthday.day} ${MONTHS[acc.birthday.month - 1]}${acc.birthday.year ? ` ${acc.birthday.year}` : ""}` : "Ajouter"}
+          value={acc.birthday ? birthdayLabel(acc.birthday) : "Ajouter"}
           onPress={() => (setBd(acc.birthday ? { day: acc.birthday.day, month: acc.birthday.month, year: acc.birthday.year ?? 0 } : { day: 1, month: 1, year: 0 }), setBdSheet(true))}
         />
         <View style={s.field}>
@@ -407,8 +492,8 @@ function Profile() {
         <Group title="Couleur">
           <View style={s.colors}>
             {AVATAR_COLORS.map((c) => (
-              <PressableScale key={c} testID={`account-color-${c}`} onPress={() => updateProfile({ color: c }).catch(() => undefined)} scaleTo={0.85} style={[s.dotRing, (acc.color ?? AVATAR_COLORS[0]) === c && { borderColor: c }]}>
-                <View style={[s.dot, { backgroundColor: c }]} />
+              <PressableScale key={c} testID={`account-color-${c}`} onPress={() => updateProfile({ color: c }).catch(() => undefined)} scaleTo={0.85} style={[s.dotRing, (acc.color ?? AVATAR_COLORS[0]) === c && { borderColor: c === DARK_DOT && scheme === "dark" ? colors.muted : c }]}>
+                <View style={[s.dot, { backgroundColor: c }, c === DARK_DOT && scheme === "dark" && { borderWidth: 1, borderColor: colors.muted }]} />
               </PressableScale>
             ))}
           </View>
@@ -440,10 +525,11 @@ function Profile() {
               icon="users"
               tint={TINT.purple}
               label={d.name}
-              sub={d.by ? `Partagé par ${d.by}` : undefined}
+              sub={[d.by ? `Partagé par ${d.by}` : null, stateLabel(states[d.id])].filter(Boolean).join(" · ") || undefined}
               onPress={() => switchDevice(d.id).then(() => router.replace("/dashboard"))}
               right={
                 <Text
+                  testID={`account-shared-remove-${d.id}`}
                   style={[s.action, { color: colors.error }]}
                   onPress={() =>
                     iosAlert("Ne plus suivre cet écran ?", "Il disparaît de votre compte. La personne qui l’a partagé pourra vous le repartager.", [
@@ -490,13 +576,13 @@ function Profile() {
         testID="account-birthday-sheet"
         right={
           acc.birthday ? (
-            <Text style={[s.link, { color: colors.error }]} onPress={() => (setBdSheet(false), updateProfile({ clear_birthday: true }).catch(() => undefined))}>
+            <Text testID="bd-clear" style={[s.link, { color: colors.error }]} onPress={() => (setBdSheet(false), updateProfile({ clear_birthday: true }).catch(() => undefined))}>
               Retirer
             </Text>
           ) : undefined
         }
       >
-        <View style={[s.sheetCard, { backgroundColor: g.page, paddingVertical: 6 }]}>
+        <View style={[s.sheetCard, { paddingVertical: 6 }]}>
           <WheelGroup>
             <Wheel testID="bd-day" width={60} labels={DAYS} value={bd.day - 1} onChange={(i) => setBd({ ...bd, day: i + 1 })} />
             <Wheel testID="bd-month" width={140} labels={MONTHS} value={bd.month - 1} onChange={(i) => setBd({ ...bd, month: i + 1 })} />
@@ -509,7 +595,7 @@ function Profile() {
         </View>
       </Sheet>
       <Sheet visible={pwSheet} title="Nouveau mot de passe" onClose={() => setPwSheet(false)} testID="account-password-sheet">
-        <View style={[s.sheetCard, { backgroundColor: g.page }]}>
+        <View style={s.sheetCard}>
           <Field icon="lock" value={old} onChange={setOld} placeholder="Mot de passe actuel" secure testID="pw-old" />
           <Field icon="key-round" value={nw} onChange={setNw} placeholder="Nouveau (8 caractères minimum)" secure testID="pw-new" />
         </View>
@@ -521,7 +607,7 @@ function Profile() {
       </Sheet>
       <Sheet visible={delSheet} title="Supprimer le compte" onClose={() => setDelSheet(false)} testID="account-delete-sheet">
         <Text style={s.note}>Confirmez avec votre mot de passe. C’est définitif.</Text>
-        <View style={[s.sheetCard, { backgroundColor: g.page }]}>
+        <View style={s.sheetCard}>
           <Field icon="lock" value={old} onChange={setOld} placeholder="Mot de passe" secure testID="del-password" />
         </View>
         {msg ? <Text style={[s.note, { color: colors.error }]}>{msg}</Text> : null}
@@ -550,10 +636,12 @@ const useStyles = makeStyles((c) => ({
   tileIcon: { width: 29, height: 29, borderRadius: 7, alignItems: "center", justifyContent: "center" },
   camera: { position: "absolute", right: -2, bottom: -2, width: 28, height: 28, borderRadius: 14, borderWidth: 3, alignItems: "center", justifyContent: "center" },
   link: { fontFamily: fonts.medium, fontSize: 14, paddingTop: 4 },
-  colors: { flexDirection: "row", flexWrap: "wrap", gap: 8, paddingHorizontal: 14, paddingVertical: 12 },
+  colors: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", rowGap: 8, paddingHorizontal: 14, paddingVertical: 12 },
   dotRing: { width: 36, height: 36, borderRadius: 18, borderWidth: 2.5, borderColor: "transparent", alignItems: "center", justifyContent: "center" },
   dot: { width: 26, height: 26, borderRadius: 13 },
-  sheetCard: { borderRadius: 12, marginTop: 6 },
+  sheetCard: { borderRadius: 20, marginTop: 6, backgroundColor: c.surfaceSecondary },
+  sheetHead: { paddingHorizontal: 4, paddingTop: 14, paddingBottom: 2, fontFamily: fonts.regular, fontSize: 13, color: c.muted, textTransform: "uppercase", letterSpacing: 0.2 },
+  sheetText: { paddingHorizontal: 4, fontFamily: fonts.regular, fontSize: 14, lineHeight: 20, color: c.muted },
   banner: { marginTop: 18, borderRadius: 16, padding: 14, flexDirection: "row", gap: 12, alignItems: "flex-start" },
   bannerTitle: { fontFamily: fonts.semibold, fontSize: 16, color: c.onSurface },
   bannerText: { fontFamily: fonts.regular, fontSize: 13.5, lineHeight: 19, color: c.muted, marginTop: 2 },
