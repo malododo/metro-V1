@@ -1,0 +1,181 @@
+// Fiches horaires (10.0, Mes trajets) : tous les passages prévus d'une ligne suivie à sa station, un jour de semaine, un
+// samedi ou un dimanche (serveur : /lines/timetable, src/timetable.ts). Sans ligne choisie, la liste des départs suivis.
+// Pour une ligne : l'heure en cours mise en avant (les heures passées en retrait), le prochain passage en bleu, le
+// premier et le dernier, et « Afficher sur l'objet » : les prochains passages en message sur l'écran au mur, une heure.
+import Lucide from "@react-native-vector-icons/lucide";
+import { useQuery } from "@tanstack/react-query";
+import { useLocalSearchParams, useRouter } from "expo-router";
+import * as Haptics from "expo-haptics";
+import React, { useState } from "react";
+import { ActivityIndicator, Pressable, View } from "react-native";
+
+import { MAIN_STOP_ID } from "@/src/api";
+import { SubPage, useGrouped } from "@/src/components/IosList";
+import { screenLines } from "@/src/components/LineSheet";
+import { Text } from "@/src/components/TText";
+import { LineBadge, PressableScale, Segmented } from "@/src/components/ui";
+import { locale, t } from "@/src/i18n";
+import { fetchTimetable, nextTimes, TimetableDay, todayKind } from "@/src/timetable";
+import { fonts, makeStyles, useTheme } from "@/src/theme";
+import { useMetro } from "@/src/useMetro";
+
+const pad = (n: number) => String(n).padStart(2, "0");
+
+export default function Timetables() {
+  const { line: lineId, via } = useLocalSearchParams<{ line?: string; via?: string }>();
+  const m = useMetro();
+  const s = useStyles();
+  const g = useGrouped();
+  const { colors } = useTheme();
+  const router = useRouter();
+  const lines = screenLines(m.device);
+  const line = lineId ? lines.find((l) => l.id === lineId) ?? null : null;
+  const [day, setDay] = useState<TimetableDay>(todayKind());
+  const [sent, setSent] = useState(false);
+  const p = m.device?.profiles?.home;
+  const group = !line ? [] : line.id === MAIN_STOP_ID ? (p?.direction_group ?? []) : ((p?.extras ?? []).find((x) => x.id === line.id)?.direction_group ?? []);
+  const q = useQuery({
+    queryKey: ["timetable", line?.station.id ?? "", line?.line.id ?? "", line?.direction ?? "", day],
+    enabled: !!line,
+    queryFn: () => fetchTimetable(line!.station.id, line!.line.id, line!.both ? null : line!.direction, group, day),
+    staleTime: 3600000,
+    refetchInterval: (qq) => (qq.state.data?.loading ? 6000 : 60000),
+  });
+
+  // ---- sans ligne : la liste des départs suivis
+  if (!line)
+    return (
+      <SubPage title="Fiches horaires" back="Départs" testID="timetables">
+        <Text style={s.lead}>{t("Tous les passages prévus de vos lignes, en semaine, le samedi et le dimanche.")}</Text>
+        {lines.length ? (
+          <View style={[s.card, { backgroundColor: g.card, marginTop: 16 }]}>
+            {lines.map((l, i) => (
+              <React.Fragment key={l.id}>
+                {i ? <View style={s.sep} /> : null}
+                <Pressable testID={`timetable-line-${l.id}`} onPress={() => router.push(`/horaires?line=${encodeURIComponent(l.id)}&via=list` as any)} style={({ pressed }) => [s.row, pressed && { backgroundColor: colors.surfaceTertiary }]}>
+                  <LineBadge line={l.line} />
+                  <View style={{ flex: 1, gap: 2 }}>
+                    <Text style={s.rowName} numberOfLines={1}>{l.station.name}</Text>
+                    <Text style={s.rowSub} numberOfLines={1}>{l.both ? t("Les deux directions") : `→ ${l.direction ?? ""}`}</Text>
+                  </View>
+                  <Lucide name="chevron-right" size={18} color={colors.border} />
+                </Pressable>
+              </React.Fragment>
+            ))}
+          </View>
+        ) : (
+          <Text style={s.lead}>{lineId ? t("Cette ligne n’est plus suivie.") : t("Aucune ligne pour l’instant. Ajoutez celle que vous prenez le plus souvent.")}</Text>
+        )}
+      </SubPage>
+    );
+
+  const tt = q.data;
+  const today = !!tt?.next;
+  const nowH = new Date().getHours();
+  // l'ordre de la journée de service : 5 h, 6 h… 23 h, puis 0 h et 1 h du matin
+  const rank = (h: number) => (h < 4 ? h + 24 : h);
+  const next5 = nextTimes(tt, 5);
+  const show = () => {
+    const head = `${line.line.code} ${line.station.name}${line.both || !line.direction ? "" : ` → ${line.direction}`}`;
+    const text = [`${head} : ${next5.join(" · ")}`, `${line.line.code} ${line.station.name} : ${next5.join(" · ")}`, `${line.line.code} : ${next5.join(" · ")}`].find((x) => x.length <= 80) ?? `${line.line.code} : ${next5.slice(0, 3).join(" · ")}`;
+    m.sendMessage(text, 60);
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => undefined);
+    setSent(true);
+    setTimeout(() => setSent(false), 4000);
+  };
+  const dateLabel = tt?.date ? new Date(`${tt.date}T12:00:00`).toLocaleDateString(locale(), { weekday: "long", day: "numeric", month: "long" }) : null;
+
+  return (
+    <SubPage title={line.station.name} back={via === "list" ? "Horaires" : "Départs"} testID="timetable">
+      <View style={s.head}>
+        <LineBadge line={line.line} />
+        <Text style={s.dir} numberOfLines={1}>{line.both ? t("Les deux directions") : `→ ${line.direction ?? ""}`}</Text>
+      </View>
+      <View style={{ marginTop: 14 }}>
+        <Segmented
+          testID="timetable-day"
+          value={day}
+          onChange={(v: TimetableDay) => setDay(v)}
+          options={[
+            { value: "week", label: t("Semaine") },
+            { value: "sat", label: t("Samedi") },
+            { value: "sun", label: t("Dimanche") },
+          ]}
+        />
+      </View>
+
+      {q.isLoading || tt?.loading ? (
+        <View style={s.wait}>
+          <ActivityIndicator color={colors.muted} />
+          {tt?.loading ? <Text style={s.note}>{t("Lecture des horaires de ce réseau, une petite minute…")}</Text> : null}
+        </View>
+      ) : null}
+      {q.isError ? <Text style={s.lead}>{t("Fiche horaire indisponible pour l’instant. Réessayez dans un moment.")}</Text> : null}
+      {tt?.unsupported ? <Text style={s.lead}>{t("Pas de fiche horaire pour ce réseau : seuls les prochains passages sont connus.")}</Text> : null}
+      {tt && !tt.loading && !tt.unsupported && !tt.hours.length ? <Text style={s.lead}>{t("Aucun passage prévu ce jour-là.")}</Text> : null}
+
+      {tt && tt.hours.length ? (
+        <>
+          <View style={[s.card, { backgroundColor: g.card, marginTop: 14 }]} testID="timetable-hours">
+            {tt.hours.map((r, i) => {
+              const cur = today && r.h === nowH;
+              const past = today && rank(r.h) < rank(nowH);
+              return (
+                <React.Fragment key={`${r.h}-${i}`}>
+                  {i ? <View style={[s.sep, { marginLeft: 52 }]} /> : null}
+                  <View style={[s.hour, cur && { backgroundColor: colors.brandHalo }, past && { opacity: 0.45 }]} testID={cur ? "timetable-now" : undefined}>
+                    <Text style={[s.h, cur && { color: colors.brandPrimary }]}>{String(r.h)}</Text>
+                    <Text style={s.mins}>
+                      {r.m.map((mm, k) => {
+                        const isNext = !!tt.next && tt.next.h === r.h && tt.next.m === mm;
+                        return (
+                          <Text key={k} style={isNext ? [s.next, { color: colors.brandPrimary }] : undefined}>
+                            {`${k ? "\u00A0· " : ""}${pad(mm)}`}
+                          </Text>
+                        );
+                      })}
+                    </Text>
+                  </View>
+                </React.Fragment>
+              );
+            })}
+          </View>
+          <View style={[s.card, s.firstLast, { backgroundColor: g.card }]}>
+            <Text style={s.rowName}>{t("Premier · dernier")}</Text>
+            <Text style={s.firstLastValue}>{`${tt.first ?? "–"} · ${tt.last ?? "–"}`}</Text>
+          </View>
+          <Text style={s.note}>
+            {[dateLabel ? t(`Horaires prévus du ${dateLabel}`) : null, tt.demo ? t("Démonstration : ajoutez la clé PRIM pour les vrais horaires.") : null].filter(Boolean).join(" ")}
+          </Text>
+          {next5.length ? (
+            <PressableScale testID="timetable-show" onPress={show} scaleTo={0.97} style={[s.show, { backgroundColor: colors.brandHalo }]}>
+              <Text style={[s.showText, { color: colors.brandPrimary }]}>{t(sent ? "Envoyé sur l’objet" : "Afficher sur l’objet")}</Text>
+            </PressableScale>
+          ) : null}
+          {next5.length ? <Text style={s.note}>{t(`Les prochains passages (${next5.slice(0, 3).join(", ")}…) restent une heure sur l’objet.`)}</Text> : null}
+        </>
+      ) : null}
+    </SubPage>
+  );
+}
+
+const useStyles = makeStyles((c) => ({
+  lead: { marginTop: 14, paddingHorizontal: 4, fontFamily: fonts.regular, fontSize: 16, lineHeight: 22, color: c.muted },
+  note: { marginTop: 8, paddingHorizontal: 16, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: c.muted },
+  head: { flexDirection: "row", alignItems: "center", gap: 10, marginTop: 4, paddingHorizontal: 4 },
+  dir: { flex: 1, fontFamily: fonts.regular, fontSize: 16, color: c.muted },
+  card: { borderRadius: 22, overflow: "hidden" },
+  sep: { height: 0.5, marginLeft: 64, backgroundColor: c.border },
+  row: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, minHeight: 60, paddingVertical: 8 },
+  rowName: { fontFamily: fonts.medium, fontSize: 16, color: c.onSurface },
+  rowSub: { fontFamily: fonts.regular, fontSize: 13, color: c.muted },
+  wait: { paddingVertical: 30, alignItems: "center", gap: 6 },
+  hour: { flexDirection: "row", alignItems: "flex-start", gap: 12, paddingHorizontal: 16, paddingVertical: 9 },
+  h: { width: 24, fontFamily: fonts.semibold, fontSize: 16, lineHeight: 22, color: c.onSurface, textAlign: "right", fontVariant: ["tabular-nums"] },
+  mins: { flex: 1, fontFamily: fonts.regular, fontSize: 16, lineHeight: 22, color: c.onSurface, fontVariant: ["tabular-nums"] },
+  next: { fontFamily: fonts.bold },
+  firstLast: { marginTop: 12, flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 16, minHeight: 50 },
+  firstLastValue: { fontFamily: fonts.regular, fontSize: 16, color: c.muted, fontVariant: ["tabular-nums"] },
+  show: { marginTop: 16, height: 52, borderRadius: 14, alignItems: "center", justifyContent: "center" },
+  showText: { fontFamily: fonts.semibold, fontSize: 16 },
+}));
