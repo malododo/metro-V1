@@ -110,13 +110,15 @@ export function verdict(js: Journey[], i: number): string | null {
 }
 const cap = (s: string) => (s ? s[0].toUpperCase() + s.slice(1) : s);
 
-// 10.0 : le verdict d'une carte de trajet, une phrase en français (traduite à l'affichage, morceau par morceau) :
+// 10.0 : le verdict d'une carte de trajet, une phrase courte en morceaux (chacun traduit à part, puis réunis par des
+// virgules : verdictText) :
 //   « Le plus rapide, une correspondance tranquille » · « Sans changement, 3 min de plus » ·
 //   « Plus court, mais correspondance serrée ».
 // D'abord ce que le trajet a de mieux que les autres, puis son risque (correspondance serrée, ligne perturbée : `warn`,
-// la phrase passe en orange), sinon ce qu'il coûte (minutes de plus), sinon ce qui rassure (une correspondance
-// tranquille, sans changement). Rien n'est inventé : tout vient de la comparaison avec les trajets proposés.
-export function verdict10(js: Journey[], i: number): { text: string; warn: boolean } {
+// la phrase passe en orange), sinon ce qu'il coûte (minutes de plus à l'arrivée), sinon ce qui rassure (une
+// correspondance tranquille, sans changement). Rien n'est inventé : tout vient de la comparaison des trajets proposés.
+export type Verdict10 = { parts: string[]; warn: boolean };
+export function verdict10(js: Journey[], i: number): Verdict10 {
   const j = js[i];
   const many = js.length > 1;
   const late = Math.round((arrOf(j) - Math.min(...js.map(arrOf))) / 60);
@@ -133,13 +135,14 @@ export function verdict10(js: Journey[], i: number): { text: string; warn: boole
   else if (many && walkOf(j) === minWalk && js.some((x) => walkOf(x) >= minWalk + 3)) head = "Le moins de marche";
   else if (many && j.transfers === minTr && js.some((x) => x.transfers > minTr)) head = "Le moins de changements";
   const calm = j.transfers === 0 ? "sans changement" : j.transfers === 1 ? "une correspondance tranquille" : `${j.transfers} correspondances tranquilles`;
+  const more = late >= 1 ? [`${late} min de plus`] : [];
   if (head) {
-    if (risk) return { text: `${head}, mais ${risk}`, warn: true };
-    if (late >= 1) return { text: `${head}, ${late} min de plus`, warn: false };
-    if (head === "Sans changement") return { text: head, warn: false };
-    return { text: `${head}, ${calm}`, warn: false };
+    if (risk) return { parts: [head, `mais ${risk}`], warn: true };
+    if (more.length) return { parts: [head, ...more], warn: false };
+    return { parts: head === "Sans changement" ? [head] : [head, calm], warn: false };
   }
-  if (risk) return { text: cap(risk) + (late >= 1 ? `, ${late} min de plus` : ""), warn: true };
-  if (late >= 1) return { text: `${cap(calm)}, ${late} min de plus`, warn: false };
-  return { text: cap(calm), warn: false };
+  if (risk) return { parts: [cap(risk), ...more], warn: true };
+  return { parts: [cap(calm), ...more], warn: false };
 }
+/** Le verdict dans la langue de l'appli : chaque morceau traduit, réunis par des virgules. */
+export const verdictText = (v: Verdict10) => v.parts.map((p) => t(p)).join(", ");
