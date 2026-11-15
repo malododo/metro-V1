@@ -2,7 +2,7 @@
 // départ (le suivant arrive combien de minutes plus tard ?), et une correspondance est-elle trop juste ? D'où trois
 // niveaux : serein, juste, tendu. Tout est calculé ici, à partir des trajets proposés (rien de plus à demander).
 import { Journey, JourneyLeg } from "@/src/api";
-import { t } from "@/src/i18n";
+import { locale, t } from "@/src/i18n";
 
 export type CalmLevel = "calm" | "tight" | "tense";
 export type Calm = { level: CalmLevel; miss: number | null; missDep: string | null; tight: { at: string; minutes: number } | null };
@@ -109,3 +109,44 @@ export function verdict(js: Journey[], i: number): string | null {
   return bad.length ? `${pos}, ${t("mais")} ${bad.slice(0, 2).join(and)}` : pos;
 }
 const cap = (s: string) => (s ? s[0].toUpperCase() + s.slice(1) : s);
+
+// 10.0 : le verdict d'une carte de trajet, une phrase courte en morceaux (chacun traduit à part, puis réunis par des
+// virgules : verdictText) :
+//   « Le plus rapide, une correspondance tranquille » · « Sans changement, 3 min de plus » ·
+//   « Plus court, mais correspondance serrée ».
+// D'abord ce que le trajet a de mieux que les autres, puis son risque (correspondance serrée, ligne perturbée : `warn`,
+// la phrase passe en orange), sinon ce qu'il coûte (minutes de plus à l'arrivée), sinon ce qui rassure (une
+// correspondance tranquille, sans changement). Rien n'est inventé : tout vient de la comparaison des trajets proposés.
+export type Verdict10 = { parts: string[]; warn: boolean };
+export function verdict10(js: Journey[], i: number): Verdict10 {
+  const j = js[i];
+  const many = js.length > 1;
+  const late = Math.round((arrOf(j) - Math.min(...js.map(arrOf))) / 60);
+  const minDur = Math.min(...js.map((x) => x.minutes));
+  const minTr = Math.min(...js.map((x) => x.transfers));
+  const walkOf = (x: Journey) => x.walk_minutes ?? x.legs.reduce((a, l) => a + (l.kind === "walk" ? l.minutes : 0), 0);
+  const minWalk = Math.min(...js.map(walkOf));
+  const tight = tightCount(j);
+  const risk = j.disrupted ? "ligne perturbée" : tight > 1 ? `${tight} correspondances serrées` : tight === 1 ? "correspondance serrée" : null;
+  let head: string | null = null;
+  if (many && late <= 0) head = "Le plus rapide";
+  else if (many && j.transfers === 0 && js.some((x) => x.transfers > 0)) head = "Sans changement";
+  else if (many && j.minutes === minDur && js.some((x) => x.minutes > minDur)) head = "Plus court";
+  else if (many && walkOf(j) === minWalk && js.some((x) => walkOf(x) >= minWalk + 3)) head = "Le moins de marche";
+  else if (many && j.transfers === minTr && js.some((x) => x.transfers > minTr)) head = "Le moins de changements";
+  const calm = j.transfers === 0 ? "sans changement" : j.transfers === 1 ? "une correspondance tranquille" : `${j.transfers} correspondances tranquilles`;
+  const more = late >= 1 ? [`${late} min de plus`] : [];
+  if (head) {
+    if (risk) return { parts: [head, `mais ${risk}`], warn: true };
+    if (more.length) return { parts: [head, ...more], warn: false };
+    return { parts: head === "Sans changement" ? [head] : [head, calm], warn: false };
+  }
+  if (risk) return { parts: [cap(risk), ...more], warn: true };
+  return { parts: [cap(calm), ...more], warn: false };
+}
+/** Le verdict dans la langue de l'appli : chaque morceau traduit, réunis par des virgules (« 、 » en japonais, « ， » en
+ * chinois). */
+export const verdictText = (v: Verdict10) => {
+  const l = locale();
+  return v.parts.map((p) => t(p)).join(l.startsWith("ja") ? "、" : l.startsWith("zh") ? "，" : ", ");
+};

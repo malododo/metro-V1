@@ -1,0 +1,398 @@
+"""Tracés des lignes pour la carte (10.0) : métro, RER, train, tram (et bus des réseaux de province), à leurs couleurs.
+
+D'où viennent les tracés (tout est ouvert et sans clé) :
+- Île-de-France : le jeu de données d'Île-de-France Mobilités « Tracés du réseau de transport ferré d'Île-de-France »
+  (GeoJSON d'environ 3 Mo, Licence Ouverte 2.0), téléchargé par le serveur et gardé une semaine (server.py) ;
+- les autres réseaux : le fichier shapes.txt de leur GTFS (déjà téléchargé pour les horaires), ou, s'il manque, la
+  suite des arrêts de la course la plus longue de chaque sens.
+
+Chaque ligne est gardée en trois finesses (simplification de Douglas-Peucker à 2, 8 et 30 m) : la carte reçoit un
+GeoJSON léger, découpé autour de la vue, adapté au zoom. Les doublons (l'aller et le retour, les services partiels qui
+repassent sur la même voie) sont écartés.
+
+Fonctions pures (sans réseau, sans base) : testées hors ligne avec une petite fixture (tests/test_lines.py).
+"""
+from __future__ import annotations
+
+import io
+import json
+import math
+import re
+import zipfile
+from collections import Counter, defaultdict
+from typing import Callable, Iterable, Optional
+
+from gtfs import ROUTE_MODES, _rows, hex_color
+
+HEAVY = ("metro", "rer", "train", "tram")
+MODES = HEAVY + ("bus",)
+# les finesses : tolérance de simplification (m) et nombre de décimales gardées (5 ≈ 1 m, 4 ≈ 11 m)
+LEVELS = {"fine": (2.0, 5), "mid": (8.0, 5), "coarse": (30.0, 4)}
+# ordre de dessin : les trains et RER dessous, le métro, puis le tram par-dessus
+RANK = {"bus": 0, "train": 1, "rer": 2, "metro": 3, "tram": 4}
+MODE_COLOR = {"metro": "#0055C8", "rer": "#E2231A", "train": "#6E6E73", "tram": "#00814F", "bus": "#8E8E93"}
+# Île-de-France Mobilités écrit le mode en capitales (« METRO », « TRAMWAY »…)
+IDFM_MODES = {"METRO": "metro", "RER": "rer", "TRAIN": "train", "TRANSILIEN": "train", "TER": "train", "TRAMWAY": "tram",
+              "TRAM": "tram", "VAL": "metro", "NAVETTE": "metro", "FUNICULAIRE": "metro", "CABLE": "tram", "TRAMTRAIN": "tram"}
+
+Point = tuple[float, float]  # (lon, lat), comme en GeoJSON
+
+
+# ---------------------------------------------------------------------- géométrie
+def _xy(lat0: float):
+    kx = math.cos(math.radians(lat0)) * 111320.0
+    return lambda p: (p[0] * kx, p[1] * 110540.0)
+
+
+def simplify(pts: list[Point], tol_m: float) -> list[Point]:
+    """Douglas-Peucker (en mètres, projection locale) : les points qui ne s'écartent pas de plus de `tol_m` de la
+    ligne simplifiée disparaissent. Garde toujours le premier et le dernier."""
+    n = len(pts)
+    if n <= 2 or tol_m <= 0:
+        return list(pts)
+    xy = _xy(sum(p[1] for p in pts) / n)
+    q = [xy(p) for p in pts]
+    keep = bytearray(n)
+    keep[0] = keep[n - 1] = 1
+    stack = [(0, n - 1)]
+    t2 = tol_m * tol_m
+    while stack:
+        a, b = stack.pop()
+        ax, ay = q[a]
+        bx, by = q[b]
+        dx, dy = bx - ax, by - ay
+        L2 = dx * dx + dy * dy
+        best, bi = -1.0, -1
+        for i in range(a + 1, b):
+            px, py = q[i]
+            if L2 == 0:
+                d2 = (px - ax) ** 2 + (py - ay) ** 2
+            else:
+                t = max(0.0, min(1.0, ((px - ax) * dx + (py - ay) * dy) / L2))
+                d2 = (px - ax - t * dx) ** 2 + (py - ay - t * dy) ** 2
+            if d2 > best:
+                best, bi = d2, i
+        if bi >= 0 and best > t2:
+            keep[bi] = 1
+            stack.append((a, bi))
+            stack.append((bi, b))
+    return [p for p, k in zip(pts, keep) if k]
+
+
+def bbox(pts: Iterable[Point]) -> tuple[float, float, float, float]:
+    xs, ys = zip(*pts)
+    return min(xs), min(ys), max(xs), max(ys)
+
+
+def around_box(lat: float, lon: float, r_m: float) -> tuple[float, float, float, float]:
+    dlat = r_m / 110540.0
+    dlon = r_m / (111320.0 * max(0.05, math.cos(math.radians(lat))))
+    return lon - dlon, lat - dlat, lon + dlon, lat + dlat
+
+
+def _meets(a, b) -> bool:
+    return a[0] <= b[2] and b[0] <= a[2] and a[1] <= b[3] and b[1] <= a[3]
+
+
+def _inside(p: Point, b) -> bool:
+    return b[0] <= p[0] <= b[2] and b[1] <= p[1] <= b[3]
+
+
+def clip(pts: list[Point], b) -> list[list[Point]]:
+    """Les morceaux d'une polyligne qui passent dans la boîte `b` (avec un point de plus à chaque bout, pour que le
+    trait sorte de la vue sans s'arrêter net). Un segment qui traverse la boîte sans y avoir de point est gardé."""
+    out: list[list[Point]] = []
+    cur: list[Point] = []
+    n = len(pts)
+    for i in range(n):
+        p = pts[i]
+        ins = _inside(p, b)
+        nxt = i + 1 < n and _meets(bbox((p, pts[i + 1])), b)  # le segment suivant passe (peut-être) dans la boîte
+        if cur:
+            cur.append(p)
+            if not ins and not nxt:
+                out.append(cur)
+                cur = []
+        elif ins or nxt:
+            cur = [p]
+    if cur:
+        out.append(cur)
+    return [c for c in out if len(c) >= 2]
+
+
+def _cells(pts: list[Point], xy, cell_m: float = 40.0) -> set:
+    """Les cases (de `cell_m` de côté) que touche la polyligne, points ajoutés tous les `cell_m / 2` mètres. `xy` : la
+    même projection pour tous les morceaux d'une ligne (sinon les cases ne se correspondent pas)."""
+    out = set()
+    q = [xy(p) for p in pts]
+    for (ax, ay), (bx, by) in zip(q, q[1:] or q):
+        steps = max(1, int(math.hypot(bx - ax, by - ay) / (cell_m / 2)))
+        for k in range(steps + 1):
+            x, y = ax + (bx - ax) * k / steps, ay + (by - ay) * k / steps
+            out.add((int(x // cell_m), int(y // cell_m)))
+    return out
+
+
+def _covered(pts: list[Point], grid: set, xy, cell_m: float = 40.0) -> bool:
+    """Un tracé déjà dessiné (l'autre sens, un service partiel) : 95 % de ses points tombent sur des cases déjà prises."""
+    if not grid:
+        return False
+    hit = 0
+    for p in pts:
+        x, y = xy(p)
+        cx, cy = int(x // cell_m), int(y // cell_m)
+        if any((cx + i, cy + j) in grid for i in (-1, 0, 1) for j in (-1, 0, 1)):
+            hit += 1
+    return hit >= 0.95 * len(pts)
+
+
+def dedupe(parts: list[list[Point]]) -> list[list[Point]]:
+    """Garde les morceaux dans l'ordre, sauf ceux qui repassent entièrement sur un morceau déjà gardé."""
+    parts = [p for p in parts if len(p) >= 2]
+    if not parts:
+        return []
+    xy = _xy(parts[0][0][1])
+    grid: set = set()
+    kept = []
+    for p in sorted(parts, key=lambda x: -len(x)):
+        if _covered(p, grid, xy):
+            continue
+        kept.append(p)
+        grid |= _cells(p, xy)
+    return kept
+
+
+# ---------------------------------------------------------------------- l'index des tracés
+class Traces:
+    """Les tracés d'un réseau, une entrée par ligne : {id, code, mode, color, text_color, parts: [[(lon, lat)…]…]}."""
+
+    def __init__(self, lines: Iterable[dict]):
+        merged: dict[str, dict] = {}
+        for ln in lines:
+            parts = [[(float(x), float(y)) for x, y, *_ in p] for p in ln.get("parts") or [] if len(p) >= 2]
+            if not parts:
+                continue
+            m = merged.get(ln["id"])
+            if m is None:
+                merged[ln["id"]] = {**{k: v for k, v in ln.items() if k != "parts"}, "parts": parts}
+            else:
+                m["parts"] += parts
+        self.lines: dict[str, dict] = {}
+        self.levels: dict[str, dict[str, list]] = {lv: {} for lv in LEVELS}
+        for lid, ln in merged.items():
+            ln["parts"] = dedupe(ln["parts"])
+            self.lines[lid] = ln
+            for lv, (tol, _) in LEVELS.items():
+                simp = [simplify(p, tol) for p in ln["parts"]]
+                self.levels[lv][lid] = [(bbox(p), p) for p in simp if len(p) >= 2]
+
+    def __len__(self) -> int:
+        return len(self.lines)
+
+    def _props(self, ln: dict) -> dict:
+        mode = ln.get("mode") or "bus"
+        return {"kind": "line", "id": ln["id"], "code": ln.get("code") or "", "mode": mode,
+                "color": ln.get("color") or MODE_COLOR.get(mode, "#888888"), "text_color": ln.get("text_color") or "#FFFFFF",
+                "rank": RANK.get(mode, 0)}
+
+    @staticmethod
+    def _round(parts: list[list[Point]], nd: int) -> list:
+        out = []
+        for p in parts:
+            q = []
+            for x, y in p:
+                r = [round(x, nd), round(y, nd)]
+                if not q or q[-1] != r:
+                    q.append(r)
+            if len(q) >= 2:
+                out.append(q)
+        return out
+
+    def around(self, lat: float, lon: float, r_m: float, modes: Iterable[str] = HEAVY, level: str = "fine") -> list[dict]:
+        """Les lignes qui passent dans le carré de demi-côté `r_m` autour du point, découpées à ce carré."""
+        level = level if level in LEVELS else "fine"
+        nd = LEVELS[level][1]
+        want = set(modes)
+        box = around_box(lat, lon, r_m)
+        out = []
+        for lid, parts in self.levels[level].items():
+            ln = self.lines[lid]
+            if (ln.get("mode") or "bus") not in want:
+                continue
+            cut: list[list[Point]] = []
+            for b, p in parts:
+                if not _meets(b, box):
+                    continue
+                cut += [p] if b[0] >= box[0] and b[1] >= box[1] and b[2] <= box[2] and b[3] <= box[3] else clip(p, box)
+            geom = self._round(cut, nd)
+            if geom:
+                out.append({"type": "Feature", "geometry": {"type": "MultiLineString", "coordinates": geom}, "properties": self._props(ln)})
+        out.sort(key=lambda f: f["properties"]["rank"])
+        return out
+
+    def feature(self, line_id: str, level: str = "mid") -> Optional[dict]:
+        """Toute une ligne (pour la montrer seule, ou y faire avancer une rame)."""
+        level = level if level in LEVELS else "mid"
+        ln = self.lines.get(line_id)
+        if not ln:
+            return None
+        geom = self._round([p for _, p in self.levels[level][line_id]], LEVELS[level][1])
+        return {"type": "Feature", "geometry": {"type": "MultiLineString", "coordinates": geom}, "properties": self._props(ln)}
+
+
+# ---------------------------------------------------------------------- les stations (correspondances)
+def is_hub(lines: Iterable[dict]) -> bool:
+    """Une grande correspondance : au moins deux lignes lourdes différentes (métro, RER, train, tram)."""
+    return len({(l.get("mode"), (l.get("code") or "").upper()) for l in lines if l.get("mode") in HEAVY}) >= 2
+
+
+def station_feature(st: dict) -> Optional[dict]:
+    """Une station de la carte (server._map_station) → un point GeoJSON, ou None si aucune ligne lourde ne s'y arrête.
+    `lines` voyage en texte JSON (les propriétés d'un GeoJSON dans MapLibre restent à plat)."""
+    heavy = [l for l in st.get("lines") or [] if l.get("mode") in HEAVY]
+    if not heavy:
+        return None
+    modes = sorted({l["mode"] for l in heavy}, key=lambda m: RANK.get(m, 0))
+    return {"type": "Feature", "geometry": {"type": "Point", "coordinates": [round(st["lon"], 6), round(st["lat"], 6)]},
+            "properties": {"kind": "st", "id": st["id"], "name": st.get("name") or "", "color": heavy[0].get("color") or "#888888",
+                           "hub": 1 if is_hub(heavy) else 0, "modes": ",".join(sorted({l.get("mode") or "bus" for l in st["lines"]})),
+                           "heavy": ",".join(modes),
+                           "lines": json.dumps([{k: l.get(k) for k in ("id", "code", "color", "text_color", "mode")} for l in st["lines"]],
+                                               ensure_ascii=False, separators=(",", ":"))}}
+
+
+# ---------------------------------------------------------------------- Île-de-France (IDFM)
+def from_idfm(geo: dict, routes: Optional[dict] = None, mode_fix: Optional[Callable] = None) -> list[dict]:
+    """Le GeoJSON « Tracés du réseau ferré » d'IDFM → lignes. `routes` : référence de ligne (« C01371 ») → la ligne telle
+    que l'appli la connaît (id, code, mode, couleurs : l'index des stations) ; sinon les champs du fichier (mode, indice
+    de ligne, couleur), quels que soient leur nom et leur casse."""
+    routes = routes or {}
+    out = []
+    for f in (geo or {}).get("features") or []:
+        g = f.get("geometry") or {}
+        if g.get("type") == "LineString":
+            parts = [g.get("coordinates") or []]
+        elif g.get("type") == "MultiLineString":
+            parts = g.get("coordinates") or []
+        else:
+            continue
+        p = {str(k).lower(): v for k, v in (f.get("properties") or {}).items()}
+        ref = str(p.get("idrefligc") or p.get("id_ref_lig") or p.get("idrefliga") or p.get("id_line") or p.get("route_id") or "").strip()
+        ref = ref.split(":")[-1]
+        known = routes.get(ref) or {}
+        mode = known.get("mode") or IDFM_MODES.get(str(p.get("mode") or "").upper().replace(" ", "").strip())
+        code = known.get("code") or str(p.get("indice_lig") or p.get("route_short_name") or p.get("shortname_line") or "").strip()
+        if not code:
+            code = re.sub(r"^(METRO|RER|TRAIN|TRAMWAY|TRAM)\s*", "", str(p.get("res_com") or ""), flags=re.I).strip()
+        if mode_fix:
+            mode = mode_fix(code, mode) or mode
+        if mode not in MODES:
+            continue
+        color = known.get("color") or hex_color(str(p.get("colourweb_hexa") or p.get("couleur") or p.get("route_color") or ""), MODE_COLOR[mode])
+        lid = known.get("id") or (f"line:IDFM:{ref}" if ref else f"idf:{mode}:{code}")
+        out.append({"id": lid, "code": code, "mode": mode, "color": color, "text_color": known.get("text_color") or "#FFFFFF",
+                    "parts": [[(c[0], c[1]) for c in part if isinstance(c, (list, tuple)) and len(c) >= 2] for part in parts]})
+    return out
+
+
+# ---------------------------------------------------------------------- réseaux en GTFS
+def from_gtfs(src, modes: Iterable[str] = MODES, line_id: Callable[[str], str] = lambda rid: rid, remap: Optional[dict] = None,
+              max_shapes: int = 6, max_trips: int = 30) -> list[dict]:
+    """Les tracés des lignes d'un GTFS (`src` : chemin, fichier ou octets du zip). shapes.txt s'il existe (les tracés les
+    plus empruntés de chaque ligne, sans doublons) ; sinon la suite des arrêts des plus longues courses de chaque sens."""
+    z = zipfile.ZipFile(io.BytesIO(src) if isinstance(src, (bytes, bytearray)) else src)
+    want = set(modes)
+    routes: dict[str, dict] = {}
+    it = _rows(z, "routes.txt")
+    head = next(it, [])
+    ix = {h: i for i, h in enumerate(head)}
+    for r in it:
+        g = lambda k, d="": r[ix[k]] if k in ix and ix[k] < len(r) else d  # noqa: E731
+        mode = ROUTE_MODES.get(g("route_type", "3"), "bus")
+        mode = (remap or {}).get(mode, mode)
+        if mode not in want:
+            continue
+        code = (g("route_short_name") or g("route_long_name")[:6] or g("route_id")).strip()
+        if mode == "metro" and code.isdigit():  # Milan : « 1 » → « M1 » (comme gtfs.Gtfs)
+            code = f"M{code}"
+        routes[g("route_id")] = {"id": line_id(g("route_id")), "code": code[:6], "mode": mode,
+                                 "color": hex_color(g("route_color"), MODE_COLOR.get(mode, "#888888")),
+                                 "text_color": hex_color(g("route_text_color"), "#FFFFFF")}
+    if not routes:
+        return []
+    # les courses : combien empruntent chaque tracé ; quelques courses par sens (secours sans shapes.txt)
+    shape_use: dict[str, Counter] = defaultdict(Counter)
+    trips_by: dict[tuple, list] = defaultdict(list)
+    it = _rows(z, "trips.txt")
+    head = next(it, [])
+    ix = {h: i for i, h in enumerate(head)}
+    for r in it:
+        g = lambda k, d="": r[ix[k]] if k in ix and ix[k] < len(r) else d  # noqa: E731
+        rid = g("route_id")
+        if rid not in routes:
+            continue
+        if g("shape_id"):
+            shape_use[rid][g("shape_id")] += 1
+        key = (rid, g("direction_id", "0") or "0")
+        if len(trips_by[key]) < max_trips:
+            trips_by[key].append(g("trip_id"))
+    parts_of: dict[str, list] = defaultdict(list)
+    if shape_use and "shapes.txt" in z.namelist():
+        cand: dict[str, list[str]] = {}
+        for rid, cnt in shape_use.items():
+            top = cnt.most_common()
+            floor = max(1, top[0][1] * 0.05)
+            cand[rid] = [s for s, n in top if n >= floor][: max_shapes * 3]
+        wanted = {s for ss in cand.values() for s in ss}
+        pts: dict[str, list] = defaultdict(list)
+        it = _rows(z, "shapes.txt")
+        head = next(it, [])
+        ix = {h: i for i, h in enumerate(head)}
+        i_id, i_lat, i_lon, i_seq = ix.get("shape_id"), ix.get("shape_pt_lat"), ix.get("shape_pt_lon"), ix.get("shape_pt_sequence")
+        for r in it:
+            try:
+                sid = r[i_id]
+                if sid in wanted:
+                    pts[sid].append((float(r[i_seq]), float(r[i_lon]), float(r[i_lat])))
+            except (IndexError, ValueError, TypeError):
+                continue
+        for rid, ss in cand.items():
+            for s in ss:
+                if len(pts.get(s, ())) >= 2:
+                    parts_of[rid].append([(x, y) for _, x, y in sorted(pts[s])])
+    missing = [rid for rid in routes if not parts_of.get(rid)]
+    if missing:  # pas de tracé publié : les arrêts des courses, dans l'ordre
+        need = {t: key for key, ts in trips_by.items() if key[0] in missing for t in ts}
+        coords: dict[str, Point] = {}
+        it = _rows(z, "stops.txt")
+        head = next(it, [])
+        ix = {h: i for i, h in enumerate(head)}
+        for r in it:
+            try:
+                coords[r[ix["stop_id"]]] = (float(r[ix["stop_lon"]]), float(r[ix["stop_lat"]]))
+            except (KeyError, IndexError, ValueError):
+                continue
+        seqs: dict[str, list] = defaultdict(list)
+        if need:
+            it = _rows(z, "stop_times.txt")
+            head = next(it, [])
+            ix = {h: i for i, h in enumerate(head)}
+            i_trip, i_stop, i_seq = ix.get("trip_id"), ix.get("stop_id"), ix.get("stop_sequence")
+            for r in it:
+                try:
+                    if r[i_trip] in need and r[i_stop] in coords:
+                        seqs[r[i_trip]].append((int(r[i_seq]), coords[r[i_stop]]))
+                except (IndexError, ValueError, TypeError):
+                    continue
+        by_key: dict[tuple, list] = defaultdict(list)
+        for t, s in seqs.items():
+            by_key[need[t]].append([c for _, c in sorted(s)])
+        for (rid, _), runs in by_key.items():
+            runs.sort(key=len, reverse=True)
+            parts_of[rid] += runs[:max_shapes]
+    out = []
+    for rid, ln in routes.items():
+        parts = dedupe(parts_of.get(rid) or [])[:max_shapes]
+        if parts:
+            out.append({**ln, "parts": parts})
+    return out

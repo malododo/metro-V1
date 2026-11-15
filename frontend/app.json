@@ -147,11 +147,11 @@
             {
               "name": "QuaiJournee",
               "label": "Ma journée",
-              "description": "Météo, rendez-vous et anniversaires du jour",
+              "description": "La météo, l’alerte de vos lignes, trois départs et votre prochain rendez-vous",
               "minWidth": "250dp",
               "minHeight": "110dp",
               "targetCellWidth": 4,
-              "targetCellHeight": 2,
+              "targetCellHeight": 3,
               "previewImage": "./assets/images/widget-journee.png",
               "updatePeriodMillis": 1800000,
               "resizeMode": "horizontal|vertical"
@@ -183,10 +183,10 @@
             {
               "name": "QuaiLignes",
               "label": "Mes lignes",
-              "description": "Jusqu’à 3 lignes et leurs prochains passages",
-              "minWidth": "250dp",
+              "description": "Jusqu’à 3 lignes et leurs prochains passages, en sombre",
+              "minWidth": "110dp",
               "minHeight": "110dp",
-              "targetCellWidth": 4,
+              "targetCellWidth": 2,
               "targetCellHeight": 2,
               "previewImage": "./assets/images/widget-lignes.png",
               "updatePeriodMillis": 1800000,
@@ -201,6 +201,18 @@
               "targetCellWidth": 2,
               "targetCellHeight": 1,
               "previewImage": "./assets/images/widget-reveil.png",
+              "updatePeriodMillis": 1800000,
+              "resizeMode": "horizontal|vertical"
+            },
+            {
+              "name": "QuaiCompose",
+              "label": "Composé",
+              "description": "Le widget que vous avez décrit avec vos mots",
+              "minWidth": "110dp",
+              "minHeight": "110dp",
+              "targetCellWidth": 4,
+              "targetCellHeight": 2,
+              "previewImage": "./assets/images/widget-compose.png",
               "updatePeriodMillis": 1800000,
               "resizeMode": "horizontal|vertical"
             }

@@ -1,0 +1,78 @@
+// 10.0 — Labo (Réglages du téléphone › Labo) : les fonctions en test, chacune avec son interrupteur.
+// Les drapeaux sont gardés sur ce téléphone seulement (rien n'est envoyé au serveur). Une fonction lit son drapeau avec
+// laboOn("…") ou useLabo() ; tant que son code n'est pas là, `ready` vaut false et la page montre « bientôt ».
+import { useSyncExternalStore } from "react";
+
+import { storage } from "@/src/utils/storage";
+
+export type LaboId =
+  | "live_trip" // trajet en direct : une notification qui avance avec vous
+  | "auto_depart" // départ automatique : quitter la maison lance le trajet
+  | "ok_google" // « Ok Google, prochain métro »
+  | "moving_train" // rame en mouvement sur la carte
+  | "crowding" // affluence estimée
+  | "ink_grain" // le grain de l'encre : une photo tramée
+  | "delay_forecast" // prévision du retard
+  | "share_trip" // partager mon trajet en direct
+  | "fireflies"; // mode Lucioles avant le réveil
+
+export type LaboFeature = { id: LaboId; title: string; text: string; icon: string; tint: string; ready: boolean };
+
+// Dans l'ordre du plan 10.0 (partie 10). ready : la fonction agit déjà quand on l'allume.
+export const LABO_FEATURES: LaboFeature[] = [
+  { id: "live_trip", title: "Trajet en direct", text: "Une notification qui avance avec vous : « Descendez dans 2 arrêts », la voiture où monter.", icon: "navigation", tint: "#0A84FF", ready: false },
+  { id: "auto_depart", title: "Départ automatique", text: "Quand vous quittez la maison, le trajet se lance et l’objet passe en mode trajet.", icon: "door-open", tint: "#34C759", ready: false },
+  { id: "ok_google", title: "« Ok Google, prochain métro »", text: "La réponse vient de Quai d’heure, sans ouvrir l’appli.", icon: "mic", tint: "#FF9500", ready: false },
+  { id: "moving_train", title: "Rame en mouvement", text: "Sur la carte, un point avance le long du tracé, estimé avec le temps réel.", icon: "train-front", tint: "#30B0C7", ready: false },
+  { id: "crowding", title: "Affluence estimée", text: "« Plutôt chargé », et les voitures les plus calmes.", icon: "users", tint: "#AF52DE", ready: false },
+  { id: "ink_grain", title: "Le grain de l’encre", text: "Une photo de la semaine, tramée en noir et blanc, l’heure dans un coin.", icon: "image", tint: "#8E8E93", ready: false },
+  { id: "delay_forecast", title: "Prévision du retard", text: "« Ce bus a souvent 4 min de retard le jeudi matin », avec une heure corrigée.", icon: "chart-line", tint: "#FF3B30", ready: false },
+  { id: "share_trip", title: "Partager mon trajet", text: "Un lien en direct qu’un proche ouvre dans son navigateur. Il s’éteint à l’arrivée.", icon: "share-2", tint: "#5856D6", ready: false },
+  { id: "fireflies", title: "Mode Lucioles", text: "Une demi-heure avant le réveil, l’écran s’éclaircit par étapes de trame.", icon: "sparkles", tint: "#FFCC00", ready: false },
+];
+
+export type LaboFlags = Partial<Record<LaboId, boolean>>;
+
+const KEY = "labo_flags";
+let flags: LaboFlags = {};
+const listeners = new Set<() => void>();
+const emit = () => listeners.forEach((l) => l());
+const subscribe = (l: () => void) => {
+  listeners.add(l);
+  return () => {
+    listeners.delete(l);
+  };
+};
+const getFlags = () => flags;
+
+export async function loadLabo() {
+  try {
+    const raw = await storage.getItem(KEY, "");
+    const p = raw ? (typeof raw === "string" ? JSON.parse(raw) : raw) : {};
+    flags = p && typeof p === "object" ? (p as LaboFlags) : {};
+  } catch {
+    flags = {};
+  }
+  emit();
+}
+loadLabo().catch(() => undefined);
+
+/** Une fonction du Labo est-elle allumée ? (toutes sont éteintes au départ) */
+export function laboOn(id: LaboId): boolean {
+  return flags[id] === true;
+}
+export function setLabo(id: LaboId, on: boolean) {
+  flags = { ...flags, [id]: on };
+  emit();
+  storage.setItem(KEY, JSON.stringify(flags));
+}
+/** Combien de fonctions du Labo sont allumées */
+export function laboCount(f: LaboFlags = flags) {
+  return LABO_FEATURES.filter((x) => f[x.id] === true).length;
+}
+
+/** const [flags, setLabo] = useLabo(); flags.live_trip … */
+export function useLabo(): [LaboFlags, (id: LaboId, on: boolean) => void] {
+  const f = useSyncExternalStore(subscribe, getFlags, getFlags);
+  return [f, setLabo];
+}

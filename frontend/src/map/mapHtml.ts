@@ -1,138 +1,213 @@
-// La carte (9.0) : une vraie carte vectorielle, nette à tous les zooms, avec les noms des pays, des villes, des rues,
-// comme dans Maps. MapLibre (libre, sans clé) dessine les données d'OpenStreetMap servies par OpenFreeMap (gratuit,
-// sans compte), en gris clair ou en sombre, et les noms dans la langue de l'appli. Par-dessus : les stations (pastilles
-// à la couleur de leurs lignes), votre position, l'épingle.
-// Cette page tourne dans une WebView (Android, iPhone) ou une iframe (appli web) ; elle parle à l'appli par messages :
-//   appli → carte : window.qh({type: "stops" | "sel" | "me" | "pin" | "fly" | "mode", …})
-//   carte → appli : {type: "ready" | "region" | "stop" | "press" | "long" | "gesture" | "error", …}
-// Si la carte vectorielle ne peut pas se charger (pas de WebGL, pas de réseau vers les tuiles), elle passe à un fond
-// en images (Esri, gris, avec ses noms de lieux), et en dernier recours elle prévient l'appli (« error »).
+// La page de la carte (9.0, refaite en 10.0) : MapLibre GL JS (libre, sans clé) dans une WebView (Android, iPhone) ou
+// une iframe (appli web). 10.0 : le style maison vient de l'appli (src/map/style.ts : « Plans », « Transports »,
+// « Satellite », « Sombre ») ; il est écrit dans la page à sa création, puis chaque changement (thème, calques, détail,
+// interrupteurs) est COMPARÉ couche par couche et seul ce qui diffère change : la page ne se recharge jamais et les
+// tuiles déjà là restent. Ce qui la rend fluide :
+//   - tuiles vectorielles d'OpenFreeMap (OpenStreetMap), nettes à tout zoom, gardées par le cache HTTP de la WebView ;
+//   - les tracés des lignes et les stations, demandés par la page elle-même au serveur (/api/map/lines) par carreaux
+//     fixes (mêmes adresses → cache du serveur, cache HTTP, mémoire de la page) : rien ne transite par le pont ;
+//   - arrêts de bus en couche GeoJSON regroupée quand on dézoome (pas de marqueurs DOM), Vélib' de près seulement ;
+//   - densité de pixels de l'écran (plafonnée à 3), pas de validation du style au démarrage (il est fait ici).
+// Messages (le pont : src/map/bridge.ts) :
+//   appli → carte : window.qh({type: "style" | "stops" | "sel" | "me" | "pin" | "fly" | "padding" | "shape" | "mov", …})
+//   carte → appli : {type: "ready" | "region" | "stop" | "press" | "long" | "gesture" | "error" | "log", …}
+// Si les tuiles vectorielles ne viennent pas, le fond passe en images (Esri) ; sans WebGL ou sans la bibliothèque,
+// la page prévient l'appli (« error »), qui montre l'ancienne carte en images.
+import type { MapStyle } from "@/src/map/style";
 
-export type MapHtmlOpts = { lat: number; lon: number; zoom: number; dark: boolean; lang: string; web?: boolean };
+export type MapHtmlOpts = {
+  lat: number;
+  lon: number;
+  zoom: number;
+  style: MapStyle;
+  bg: string;
+  /** l'adresse de l'API (« https://…/api ») : la page y demande les tracés et le Vélib' */
+  api: string;
+  attr: { vector: string; satellite: string; raster: string };
+  sat: boolean;
+  dark: boolean;
+  /** les tracés et Vélib' à demander */
+  net: { modes: string[]; velib: boolean };
+  web?: boolean;
+};
 
-const LIB = "4.7.1";
+export const MAPLIBRE_VERSION = "4.7.1";
+
+// les carreaux de tracés : finesse du serveur (selon le zoom de l'appli, tuiles de 256 px) → taille du carreau
+// (niveau de tuile : 12 ≈ 6,4 km, 11 ≈ 13 km, 9 ≈ 51 km à l'équateur) et zoom envoyé au serveur
+export const NET_LEVELS = { fine: { from: 14.5, cell: 12, z: 15 }, mid: { from: 12.5, cell: 11, z: 13 }, coarse: { from: 9.5, cell: 9, z: 11 } } as const;
 
 export function mapHtml(o: MapHtmlOpts) {
-  const init = JSON.stringify({ lat: o.lat, lon: o.lon, zoom: o.zoom, dark: o.dark, lang: o.lang, web: !!o.web });
-  const bg = o.dark ? "#1b1c1e" : "#f2f1ed";
+  // « </script> » ne doit jamais apparaître dans le JSON posé dans la page
+  const init = JSON.stringify({
+    lat: o.lat, lon: o.lon, zoom: o.zoom, dark: o.dark, style: o.style, api: o.api, attr: o.attr, sat: o.sat, net: o.net, web: !!o.web, levels: NET_LEVELS,
+  }).replace(/</g, "\\u003c");
+  const L = MAPLIBRE_VERSION;
   return `<!doctype html>
 <html><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <style>
-html,body,#map{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:${bg};touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+html,body,#map{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:${o.bg};touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 .maplibregl-map{position:relative;overflow:hidden;font:12px/20px -apple-system,Roboto,sans-serif}
 .maplibregl-canvas{position:absolute;left:0;top:0}
-.maplibregl-canvas-container.maplibregl-interactive,.maplibregl-canvas-container{cursor:grab}
+.maplibregl-canvas-container,.maplibregl-canvas-container.maplibregl-interactive{cursor:grab}
 .maplibregl-marker{position:absolute;top:0;left:0;will-change:transform}
-#attr{position:absolute;left:8px;bottom:4px;font:10px/14px -apple-system,Roboto,sans-serif;color:${o.dark ? "rgba(255,255,255,.55)" : "rgba(0,0,0,.5)"};pointer-events:none;z-index:2}
+#attr{position:absolute;left:8px;bottom:4px;font:10px/14px -apple-system,Roboto,sans-serif;color:rgba(0,0,0,.5);pointer-events:none;z-index:2}
+body.dk #attr{color:rgba(255,255,255,.55)}
 .me{width:22px;height:22px;border-radius:50%;background:#0A84FF;border:3px solid #fff;box-sizing:border-box;box-shadow:0 1px 4px rgba(0,0,0,.35)}
 .me:before{content:"";position:absolute;left:-14px;top:-14px;width:44px;height:44px;border-radius:50%;background:rgba(10,132,255,.22);animation:pulse 2.4s ease-out infinite}
 @keyframes pulse{0%{transform:scale(.4);opacity:1}100%{transform:scale(1.4);opacity:0}}
 .pin{width:34px;height:46px;transform-origin:50% 100%;animation:drop .38s cubic-bezier(.2,1.4,.4,1)}
 @keyframes drop{0%{transform:translateY(-26px) scale(.7);opacity:0}100%{transform:none;opacity:1}}
 </style></head>
-<body><div id="map"></div><div id="attr"></div>
+<body class="${o.dark ? "dk" : ""}"><div id="map"></div><div id="attr"></div>
 <script>
 var O=${init};
-var map=null,ready=false,queue=[],stops={type:"FeatureCollection",features:[]},selId=null,meMk=null,pinMk=null,mode="all",fontStack=null,raster=false;
+var map=null,ready=false,queue=[],cur=O.style,applied=O.style,raster=false,sat=O.sat,NET=O.net,API=O.api,meMk=null,pinMk=null,selP=null,selColor=null;
+var appStops=[],appVer=0,cells={},cellUse=0,netVer=0,netSig="",netTimer=null,inflight=0,waiting=[],velib={key:"",at:0,data:null},shape=null,movs={},lineGeo={};
+var EMPTY={type:"FeatureCollection",features:[]};
 function post(m){var s=JSON.stringify(m);try{if(window.ReactNativeWebView)window.ReactNativeWebView.postMessage(s);else if(window.parent&&window.parent!==window)window.parent.postMessage({__qh:s},"*")}catch(e){}}
-window.qh=function(m){if(!ready){queue.push(m);return}try{handle(m)}catch(e){}};
+window.qh=function(m){if(!ready){queue.push(m);return}try{handle(m)}catch(e){post({type:"log",msg:"qh "+m.type+" "+e})}};
 window.addEventListener("message",function(e){var d=e.data;if(d&&d.__qhIn)window.qh(JSON.parse(d.__qhIn))});
 document.addEventListener("message",function(e){try{window.qh(JSON.parse(e.data))}catch(x){}});
 window.onerror=function(msg){post({type:"log",msg:String(msg)})};
 function loadLib(urls,i){var s=document.createElement("script");s.src=urls[i];s.onload=start;s.onerror=function(){if(i+1<urls.length)loadLib(urls,i+1);else post({type:"error",why:"lib"})};document.head.appendChild(s)}
-loadLib(["https://unpkg.com/maplibre-gl@${LIB}/dist/maplibre-gl.js","https://cdn.jsdelivr.net/npm/maplibre-gl@${LIB}/dist/maplibre-gl.js","https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/${LIB}/maplibre-gl.min.js"],0);
+loadLib(["https://unpkg.com/maplibre-gl@${L}/dist/maplibre-gl.js","https://cdn.jsdelivr.net/npm/maplibre-gl@${L}/dist/maplibre-gl.js","https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/${L}/maplibre-gl.min.js"],0);
+function same(a,b){return JSON.stringify(a)===JSON.stringify(b)}
+function setAttr(){document.getElementById("attr").textContent=raster?O.attr.raster:sat?O.attr.satellite:O.attr.vector}
 
-// fond en images (secours) : le gris d'Esri et ses noms de lieux
-function rasterStyle(){var b="https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_"+(O.dark?"Dark":"Light")+"_Gray_";
-return {version:8,glyphs:"https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf",sources:{base:{type:"raster",tiles:[b+"Base/MapServer/tile/{z}/{y}/{x}"],tileSize:256,maxzoom:16},ref:{type:"raster",tiles:[b+"Reference/MapServer/tile/{z}/{y}/{x}"],tileSize:256,maxzoom:16}},
-layers:[{id:"bg",type:"background",paint:{"background-color":"${bg}"}},{id:"base",type:"raster",source:"base"},{id:"ref",type:"raster",source:"ref"}]}}
+// le style tel qu'appliqué : en secours (pas de tuiles vectorielles), le fond Esri remplace les couches d'OpenStreetMap
+function effective(st){if(!raster)return st;var c=JSON.parse(JSON.stringify(st));
+  c.layers.forEach(function(l){if(l.source==="omt"){l.layout=l.layout||{};l.layout.visibility="none"}if(l.id==="esri"||l.id==="esri-ref"){l.layout=l.layout||{};l.layout.visibility="visible"}});return c}
 
 function start(){
   if(!window.maplibregl){post({type:"error",why:"lib"});return}
   var gl=null;try{var cv=document.createElement("canvas");gl=cv.getContext("webgl2")||cv.getContext("webgl")||cv.getContext("experimental-webgl")}catch(e){}
   if(!gl){post({type:"error",why:"webgl"});return}
-  var style="https://tiles.openfreemap.org/styles/"+(O.dark?"dark":"positron");
   try{
-    map=new maplibregl.Map({container:"map",style:style,center:[O.lon,O.lat],zoom:O.zoom-1,minZoom:2,maxZoom:19,attributionControl:false,
-      dragRotate:false,pitchWithRotate:false,touchPitch:false,fadeDuration:120,maxTileCacheSize:200,renderWorldCopies:true});
+    map=new maplibregl.Map({container:"map",style:cur,center:[O.lon,O.lat],zoom:O.zoom-1,minZoom:2,maxZoom:19,maxPitch:60,attributionControl:false,
+      pixelRatio:Math.min(window.devicePixelRatio||1,3),validateStyle:false,dragRotate:false,pitchWithRotate:false,touchPitch:true,
+      fadeDuration:150,maxTileCacheSize:256,refreshExpiredTiles:false,renderWorldCopies:true,localIdeographFontFamily:"sans-serif"});
   }catch(e){post({type:"error",why:"map"});return}
   map.touchZoomRotate.disableRotation();
-  var fell=false;
-  var fallback=setTimeout(function(){if(!ready&&!fell){fell=true;raster=true;map.setStyle(rasterStyle())}},9000);
-  map.on("error",function(e){var st=e&&e.error&&e.error.status;if(!ready&&!fell&&(st||/style|fetch|Failed/i.test(String(e&&e.error&&e.error.message)))){fell=true;raster=true;clearTimeout(fallback);map.setStyle(rasterStyle())}});
-  map.on("style.load",function(){clearTimeout(fallback);try{setup()}catch(e){post({type:"log",msg:"setup "+e})}
-    if(!ready){ready=true;post({type:"ready",raster:raster});var q=queue;queue=[];q.forEach(function(m){try{handle(m)}catch(e){}});region()}});
-  map.on("moveend",region);
+  // les tuiles vectorielles ne viennent pas (réseau, serveur) : fond en images
+  var got=false,fell=false;
+  function fallback(){if(got||fell)return;fell=true;raster=true;apply(cur);setAttr();post({type:"log",msg:"raster"})}
+  var timer=setTimeout(fallback,9000);
+  map.on("sourcedata",function(e){if(e.sourceId==="omt"&&e.tile){got=true;clearTimeout(timer)}});
+  map.on("error",function(e){var src=e&&e.sourceId;var msg=String(e&&e.error&&e.error.message||"");if(!got&&(src==="omt"||/openfreemap|tiles\\.json|planet/i.test(msg)))fallback()});
+  map.on("load",function(){if(ready)return;ready=true;setAttr();post({type:"ready",raster:raster});
+    var q=queue;queue=[];q.forEach(function(m){try{handle(m)}catch(e){}});refill();region();net()});
+  map.on("moveend",function(){region();net()});
+  var lastMove=0;map.on("move",function(){var t=Date.now();if(t-lastMove>350){lastMove=t;net()}});
   map.on("movestart",function(e){if(e&&e.originalEvent)post({type:"gesture"})});
   map.on("click",click);
   longPress();
-  document.getElementById("attr").textContent=raster?"© Esri, HERE, Garmin, OpenStreetMap":"© OpenStreetMap · OpenFreeMap";
+  setAttr();
 }
 
-// les noms dans la langue de l'appli (sinon le nom local), plus lisibles ; on garde la police du style
-function localize(){
-  var L=O.lang;var name=["coalesce",["get","name:"+L],["get","name:latin"],["get","name"]];
-  map.getStyle().layers.forEach(function(l){
-    if(l.type!=="symbol"||!l.layout)return;
-    if(!fontStack&&l.layout["text-font"])fontStack=l.layout["text-font"];
-    var tf=l.layout["text-field"];var s=JSON.stringify(tf||"");
-    if(/name/.test(s)&&!/ref|housenumber/.test(s)&&l["source-layer"]!=="transportation_name"){try{map.setLayoutProperty(l.id,"text-field",name)}catch(e){}}
-  });
+// ------------------------------------------------------------------ appliquer un style : seulement ce qui change
+function apply(next){
+  var b=effective(next),old=applied;applied=b;cur=next;
+  var ids=old.layers.map(function(l){return l.id}).join(),nids=b.layers.map(function(l){return l.id}).join();
+  if(ids!==nids){map.setStyle(b,{diff:false});map.once("style.load",refill);return}
+  if(!same(old.light,b.light)&&b.light)map.setLight(b.light);
+  // une source d'images qui change (Esri clair ↔ sombre) : on la remplace avec ses couches
+  Object.keys(b.sources).forEach(function(k){var s1=old.sources[k],s2=b.sources[k];if(s2.type==="geojson"||same(s1,s2))return;
+    var users=b.layers.map(function(l,i){return{l:l,i:i}}).filter(function(x){return x.l.source===k});
+    users.forEach(function(x){if(map.getLayer(x.l.id))map.removeLayer(x.l.id)});if(map.getSource(k))map.removeSource(k);map.addSource(k,s2);
+    users.forEach(function(x){var before=null;for(var j=x.i+1;j<b.layers.length;j++){if(map.getLayer(b.layers[j].id)){before=b.layers[j].id;break}}map.addLayer(x.l,before||undefined)})});
+  b.layers.forEach(function(l,i){var o=old.layers[i];if(!map.getLayer(l.id))return;
+    ["paint","layout"].forEach(function(part){var x=o[part]||{},y=l[part]||{};var keys={};Object.keys(x).concat(Object.keys(y)).forEach(function(k){keys[k]=1});
+      Object.keys(keys).forEach(function(k){if(same(x[k],y[k]))return;var v=y[k]===undefined?null:y[k];
+        try{if(part==="paint")map.setPaintProperty(l.id,k,v);else map.setLayoutProperty(l.id,k,v)}catch(e){post({type:"log",msg:"set "+l.id+"."+k+" "+e})}})});
+    if(!same(o.filter,l.filter))map.setFilter(l.id,l.filter||null);
+    if(o.minzoom!==l.minzoom||o.maxzoom!==l.maxzoom)map.setLayerZoomRange(l.id,l.minzoom==null?0:l.minzoom,l.maxzoom==null?24:l.maxzoom)});
 }
 
-// les couleurs de l'appli, comme dans Maps : l'eau bleue, les parcs et les bois verts, des immeubles à peine marqués,
-// les quartiers sans voile gris ; le reste (routes, noms) reste celui du style, sobre
-var TINT=O.dark?{land:"#1b1c1e",water:"#0f2235",wlabel:"#6f9fce",park:"#172619",bld:"#242528",bldl:"#2c2d31"}
-  :{land:"#f2f1ed",water:"#bcdaf3",wlabel:"#3f7ab8",park:"#d4eac6",bld:"#e7e5df",bldl:"#dbd8d1"};
-function tint(){
-  map.getStyle().layers.forEach(function(l){var sl=l["source-layer"]||"",f=JSON.stringify(l.filter||"")+l.id;
-    try{
-      if(l.type==="background")map.setPaintProperty(l.id,"background-color",TINT.land);
-      else if(sl==="water"&&l.type==="fill"){map.setPaintProperty(l.id,"fill-color",TINT.water);map.setPaintProperty(l.id,"fill-opacity",1)}
-      else if(sl==="waterway"&&l.type==="line")map.setPaintProperty(l.id,"line-color",TINT.water);
-      else if((sl==="water_name"||sl==="waterway")&&l.type==="symbol")map.setPaintProperty(l.id,"text-color",TINT.wlabel);
-      else if(l.type==="fill"&&(sl==="park"||(sl==="landcover"&&/wood|forest|grass|scrub|park/.test(f))||(sl==="landuse"&&/park|cemetery|pitch|garden|playground/.test(f)))){map.setPaintProperty(l.id,"fill-color",TINT.park);map.setPaintProperty(l.id,"fill-opacity",sl==="landcover"?0.75:1)}
-      else if(sl==="landuse"&&l.type==="fill"&&/residential|suburb|neighbourhood/.test(f))map.setPaintProperty(l.id,"fill-opacity",0);
-      else if(sl==="building"&&l.type==="fill"){map.setPaintProperty(l.id,"fill-color",TINT.bld);map.setPaintProperty(l.id,"fill-outline-color",TINT.bldl)}
-    }catch(e){}
-  });
-}
+// ------------------------------------------------------------------ les données posées sur la carte
+function src(id,data){var s=map&&map.getSource(id);if(s)s.setData(data||EMPTY)}
+function refill(){pushNet();pushBus();pushVelib();pushSel();pushShape();pushMov()}
+function pushBus(){src("qh-bus",{type:"FeatureCollection",features:appStops.filter(function(s){return!s.big}).map(function(s){return{type:"Feature",geometry:{type:"Point",coordinates:[s.lon,s.lat]},properties:{id:s.id,name:s.name,color:s.color}}})})}
+function pushSel(){src("qh-sel",selP?{type:"FeatureCollection",features:[{type:"Feature",geometry:{type:"Point",coordinates:[selP.lon,selP.lat]},properties:{color:selColor||"#0A84FF"}}]}:EMPTY)}
+function pushShape(){src("qh-shape",shape||EMPTY)}
 
-function setup(){
-  if(!raster){localize();tint();document.getElementById("attr").textContent="© OpenStreetMap · OpenFreeMap"}
-  else document.getElementById("attr").textContent="© Esri, HERE, Garmin, OpenStreetMap";
-  if(map.getSource("qh"))return;
-  map.addSource("qh",{type:"geojson",data:stops});
-  var white=O.dark?"#1c1c1e":"#ffffff";
-  // arrêts de bus : petits, quand on est assez près
-  map.addLayer({id:"qh-bus",type:"circle",source:"qh",minzoom:13.6,filter:["==",["get","big"],0],
-    paint:{"circle-radius":["interpolate",["linear"],["zoom"],13.6,2.6,16,4.2,18,6],"circle-color":white,"circle-stroke-color":O.dark?"#9a9aa0":"#6e6e73","circle-stroke-width":["interpolate",["linear"],["zoom"],13.6,1.2,17,2]}});
-  // métro, RER, train, tram : à la couleur de la ligne
-  map.addLayer({id:"qh-big",type:"circle",source:"qh",filter:["==",["get","big"],1],
-    paint:{"circle-radius":["interpolate",["linear"],["zoom"],10,2.4,12.5,4,15,6.5,18,9],"circle-color":["get","color"],"circle-stroke-color":"#ffffff","circle-stroke-width":["interpolate",["linear"],["zoom"],10,1,14,2,17,2.6]}});
-  map.addLayer({id:"qh-sel",type:"circle",source:"qh",filter:["==",["get","id"],"__none__"],
-    paint:{"circle-radius":["interpolate",["linear"],["zoom"],10,8,15,11,18,13],"circle-color":["get","color"],"circle-stroke-color":"#ffffff","circle-stroke-width":4}});
-  // les polices d'OpenFreeMap (les deux styles les servent) : gras pour les stations, normal pour les arrêts de bus
-  var font=["case",["==",["get","big"],1],["literal",["Noto Sans Bold"]],["literal",["Noto Sans Regular"]]];
-  // les noms des stations dès qu'on voit le quartier, ceux des arrêts de bus de plus près
-  map.addLayer({id:"qh-names",type:"symbol",source:"qh",minzoom:13.2,filter:["any",["==",["get","big"],1],[">=",["zoom"],15.6]],
-    layout:{"text-field":["get","name"],"text-font":font,"text-size":["interpolate",["linear"],["zoom"],13.2,11,18,14],"text-anchor":"left","text-offset":[0.95,0],"text-max-width":9,"text-optional":true,"symbol-sort-key":["-",1,["get","big"]]},
-    paint:{"text-color":O.dark?"#f2f2f7":"#1c1c1e","text-halo-color":O.dark?"rgba(0,0,0,.85)":"rgba(255,255,255,.95)","text-halo-width":1.6}});
-  applyStops();applySel();
-}
+// ------------------------------------------------------------------ tracés et stations, par carreaux fixes
+function levelOf(az){var L=O.levels;return az>=L.fine.from?"fine":az>=L.mid.from?"mid":az>=L.coarse.from?"coarse":null}
+function tileX(lon,n){return Math.floor((lon+180)/360*n)}
+function tileY(lat,n){var r=Math.max(-85,Math.min(85,lat))*Math.PI/180;return Math.floor((1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*n)}
+function tileLat(y,n){return Math.atan(Math.sinh(Math.PI*(1-2*y/n)))*180/Math.PI}
+function viewCells(level){var tz=O.levels[level].cell,n=Math.pow(2,tz),b=map.getBounds();
+  var x0=tileX(b.getWest(),n),x1=tileX(b.getEast(),n),y0=tileY(b.getNorth(),n),y1=tileY(b.getSouth(),n),out=[];
+  for(var x=x0;x<=x1;x++)for(var y=y0;y<=y1;y++){if(out.length<24)out.push({key:level+"/"+x+"/"+y,level:level,x:x,y:y,n:n})}return out}
+// toujours les quatre modes lourds (mêmes adresses, donc mêmes caches ; la carte les montre ou non), le bus en plus
+function netModes(){return "metro,rer,train,tram"+(NET.modes.indexOf("bus")>=0?",bus":"")}
+function cellUrl(c){var lat=(tileLat(c.y,c.n)+tileLat(c.y+1,c.n))/2,lon=(c.x+.5)/c.n*360-180;
+  var half=40075016*Math.cos(lat*Math.PI/180)/c.n/2;
+  return API+"/map/lines?lat="+lat.toFixed(5)+"&lon="+lon.toFixed(5)+"&r="+Math.round(half*1.08)+"&z="+O.levels[c.level].z+"&modes="+netModes()}
+function fetchCell(c){var url=cellUrl(c),k=c.key+"|"+netModes(),hit=cells[k];
+  if(hit&&(hit.busy||(hit.data&&!(hit.retry&&Date.now()>hit.retry))||(!hit.data&&Date.now()<hit.retry)))return;
+  cells[k]={busy:true,use:++cellUse,c:c};
+  if(inflight>=4){waiting.push(c);return}
+  inflight++;
+  fetch(url).then(function(r){if(!r.ok)throw new Error("http "+r.status);return r.json()}).then(function(d){
+    if(d.loading&&!(d.features||[]).length){cells[k]={retry:Date.now()+4000,use:cellUse,c:c};setTimeout(net,4200);return}
+    cells[k]={data:d.features||[],use:++cellUse,c:c};netVer++;if(d.loading)cells[k].retry=Date.now()+5000;schedulePush()})
+  .catch(function(){cells[k]={retry:Date.now()+15000,use:cellUse,c:c}})
+  .then(function(){inflight--;var nx=waiting.shift();if(nx){delete cells[nx.key+"|"+netModes()];fetchCell(nx)}});
+  // la mémoire reste petite : on oublie les carreaux les plus anciennement vus
+  var keys=Object.keys(cells);if(keys.length>140){keys.sort(function(a,b){return cells[a].use-cells[b].use}).slice(0,keys.length-120).forEach(function(x){if(!cells[x].busy)delete cells[x]})}}
+function net(){if(!map||!ready)return;var az=map.getZoom()+1,lv=levelOf(az);
+  if(lv)viewCells(lv).forEach(fetchCell);schedulePush();velibNet()}
+function schedulePush(){clearTimeout(netTimer);netTimer=setTimeout(pushNet,60)}
+// ce qu'on montre : les carreaux de la finesse voulue ; tant qu'il en manque, ceux d'une autre finesse déjà là
+function pushNet(){if(!map||!map.getSource("qh-net"))return;var az=map.getZoom()+1,lv=levelOf(az),mk="|"+netModes(),use=[],missing=false;
+  if(lv)viewCells(lv).forEach(function(c){var h=cells[c.key+mk];if(h&&h.data){h.use=++cellUse;use.push(c.key+mk)}else missing=true});
+  if(lv&&missing){var b=map.getBounds();Object.keys(cells).forEach(function(k){var h=cells[k];if(!h.data||k.indexOf(mk)<0||h.c.level===lv)return;
+    var c=h.c,w=c.x/c.n*360-180,e=(c.x+1)/c.n*360-180,nn=tileLat(c.y,c.n),s=tileLat(c.y+1,c.n);
+    if(e>=b.getWest()&&w<=b.getEast()&&nn>=b.getSouth()&&s<=b.getNorth())use.push(k)})}
+  var sig=use.sort().join(";")+"#"+netVer+":"+appVer;if(sig===netSig)return;netSig=sig;
+  var feats=[],seen={};use.forEach(function(k){cells[k].data.forEach(function(f){if(f.properties.kind==="st"){if(seen[f.properties.id])return;seen[f.properties.id]=1}feats.push(f)})});
+  // les stations que l'appli connaît déjà (réseaux sans tracés, ou en attendant le serveur)
+  appStops.forEach(function(s){if(!s.big||seen[s.id])return;seen[s.id]=1;var heavy=(s.modes||"").split(",").filter(function(m){return m&&m!=="bus"});
+    feats.push({type:"Feature",geometry:{type:"Point",coordinates:[s.lon,s.lat]},properties:{kind:"st",id:s.id,name:s.name,color:s.color,hub:s.hub?1:0,heavy:heavy.join(","),modes:s.modes,lines:""}})});
+  src("qh-net",{type:"FeatureCollection",features:feats})}
 
-function applyStops(){
-  if(!map||!map.getSource("qh"))return;
-  var f=stops.features.filter(function(x){return mode==="all"||(x.properties.modes||"").indexOf(mode)>=0});
-  map.getSource("qh").setData({type:"FeatureCollection",features:f});
-}
-function applySel(){if(map&&map.getLayer("qh-sel"))map.setFilter("qh-sel",["==",["get","id"],selId||"__none__"])}
+// Vélib' : de près, autour de la vue, au plus une fois par minute au même endroit
+function velibNet(){if(!NET.velib||!map)return;var az=map.getZoom()+1;if(az<14.2)return;var c=map.getCenter(),r=Math.min(4000,Math.max(600,radius()*1.3));
+  var key=c.lat.toFixed(3)+","+c.lng.toFixed(3)+","+Math.round(r/500);if(key===velib.key&&Date.now()-velib.at<60000)return;velib.key=key;velib.at=Date.now();
+  fetch(API+"/map/velib?lat="+c.lat.toFixed(5)+"&lon="+c.lng.toFixed(5)+"&r="+Math.round(r)).then(function(x){return x.json()}).then(function(d){velib.data=d;pushVelib()}).catch(function(){velib.at=0})}
+function pushVelib(){src("qh-velib",NET.velib&&velib.data?velib.data:EMPTY)}
 
+// ------------------------------------------------------------------ rames en mouvement (Labo, pas encore activé) :
+// un point posé sur le tracé d'une ligne (/api/map/line/{id}), à une fraction du trajet ou au plus près d'une position,
+// et qui glisse le long du tracé jusqu'à sa nouvelle place
+function lineParts(fc){var parts=[];(fc.features||[]).forEach(function(f){var g=f.geometry,cs=g.type==="LineString"?[g.coordinates]:g.type==="MultiLineString"?g.coordinates:[];
+  cs.forEach(function(pts){var d=[0];for(var i=1;i<pts.length;i++)d.push(d[i-1]+dist(pts[i-1],pts[i]));if(pts.length>1)parts.push({pts:pts,cum:d,len:d[d.length-1]})})});return parts}
+function dist(a,b){var k=Math.cos((a[1]+b[1])/2*Math.PI/180);var dx=(b[0]-a[0])*111320*k,dy=(b[1]-a[1])*110540;return Math.sqrt(dx*dx+dy*dy)}
+function at(part,d){d=Math.max(0,Math.min(part.len,d));var c=part.cum,i=1;while(i<c.length-1&&c[i]<d)i++;var a=part.pts[i-1],b=part.pts[i],t=(d-c[i-1])/Math.max(1e-6,c[i]-c[i-1]);return[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t]}
+function snap(parts,p){var best=null;parts.forEach(function(part,pi){for(var i=1;i<part.pts.length;i++){var a=part.pts[i-1],b=part.pts[i],k=Math.cos(p.lat*Math.PI/180);
+  var ax=(a[0]-p.lon)*k,ay=a[1]-p.lat,bx=(b[0]-p.lon)*k,by=b[1]-p.lat,vx=bx-ax,vy=by-ay,L=vx*vx+vy*vy,t=L?Math.max(0,Math.min(1,-(ax*vx+ay*vy)/L)):0;
+  var x=ax+vx*t,y=ay+vy*t,dd=x*x+y*y;if(!best||dd<best.dd)best={dd:dd,part:pi,d:part.cum[i-1]+(part.cum[i]-part.cum[i-1])*t}}});return best}
+function handleMov(list){var keep={};(list||[]).forEach(function(m){keep[m.id]=1;var g=lineGeo[m.line];
+  if(!g){if(g!==null){lineGeo[m.line]=null;fetch(API+"/map/line/"+encodeURIComponent(m.line)+"?z=13").then(function(r){return r.json()}).then(function(fc){lineGeo[m.line]=lineParts(fc);handleMov(list)}).catch(function(){delete lineGeo[m.line]})}return}
+  if(!g.length)return;var tgt=m.p?snap(g,m.p):{part:0,d:(m.frac||0)*g[0].len};if(!tgt)return;
+  var mv=movs[m.id];if(!mv||mv.part!==tgt.part){movs[m.id]={part:tgt.part,from:tgt.d,to:tgt.d,t0:0,ms:0,color:m.color||"#0A84FF",label:m.label||"",g:g}}
+  else{var now=Date.now(),d=mv.ms?mv.from+(mv.to-mv.from)*Math.min(1,(now-mv.t0)/mv.ms):mv.to;mv.from=d;mv.to=tgt.d;mv.t0=now;mv.ms=Math.max(0,m.ms==null?1200:m.ms);mv.color=m.color||mv.color;mv.label=m.label||mv.label}});
+  Object.keys(movs).forEach(function(k){if(!keep[k])delete movs[k]});tick()}
+var ticking=false;
+function tick(){if(ticking)return;ticking=true;requestAnimationFrame(function(){ticking=false;var now=Date.now(),more=false;pushMov(now);
+  Object.keys(movs).forEach(function(k){var m=movs[k];if(m.ms&&now-m.t0<m.ms)more=true});if(more)tick()})}
+function pushMov(now){now=now||Date.now();src("qh-mov",{type:"FeatureCollection",features:Object.keys(movs).map(function(k){var m=movs[k],t=m.ms?Math.min(1,(now-m.t0)/m.ms):1,e=t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
+  return{type:"Feature",geometry:{type:"Point",coordinates:at(m.g[m.part],m.from+(m.to-m.from)*e)},properties:{id:k,color:m.color,label:m.label}}})})}
+
+// ------------------------------------------------------------------ messages de l'appli
 function handle(m){
-  if(m.type==="stops"){stops={type:"FeatureCollection",features:m.list.map(function(s){return{type:"Feature",geometry:{type:"Point",coordinates:[s.lon,s.lat]},properties:{id:s.id,name:s.name,color:s.color||"#0A84FF",big:s.big?1:0,modes:s.modes||""}}})};applyStops()}
-  else if(m.type==="mode"){mode=m.mode;applyStops()}
-  else if(m.type==="sel"){selId=m.id;applySel()}
+  if(m.type==="style"){O.attr=m.attr||O.attr;sat=!!m.sat;var nn=m.net||NET,changed=!same(nn,NET);NET=nn;
+    document.body.style.background=m.bg||document.body.style.background;document.body.className=m.dark?"dk":"";
+    apply(m.style);setAttr();if(changed){netSig="";net();pushVelib()}}
+  else if(m.type==="stops"){appStops=m.list||[];appVer++;pushBus();pushNet()}
+  else if(m.type==="sel"){selP=m.p||null;selColor=m.color||null;pushSel()}
   else if(m.type==="me"){if(!m.p){if(meMk){meMk.remove();meMk=null}return}
     if(!meMk){var e=document.createElement("div");e.className="me";meMk=new maplibregl.Marker({element:e}).setLngLat([m.p.lon,m.p.lat]).addTo(map)}else meMk.setLngLat([m.p.lon,m.p.lat])}
   else if(m.type==="pin"){if(pinMk){pinMk.remove();pinMk=null}if(!m.p)return;
@@ -141,16 +216,23 @@ function handle(m){
     pinMk=new maplibregl.Marker({element:e2,anchor:"bottom"}).setLngLat([m.p.lon,m.p.lat]).addTo(map)}
   else if(m.type==="fly"){map.flyTo({center:[m.p.lon,m.p.lat],zoom:m.zoom!=null?m.zoom-1:map.getZoom(),speed:1.6,curve:1.3,essential:true})}
   else if(m.type==="padding"){map.easeTo({padding:{top:m.top||0,bottom:m.bottom||0,left:0,right:0},duration:250})}
+  else if(m.type==="shape"){shape=m.data||null;pushShape()}
+  else if(m.type==="mov"){handleMov(m.list)}
 }
 
 // la vue : centre, zoom (à la manière des tuiles de 256 px, comme le reste de l'appli) et rayon visible
-function region(){if(!map)return;var c=map.getCenter(),b=map.getBounds();var ne=b.getNorthEast();
-  var dy=(ne.lat-c.lat)*111000,dx=(ne.lng-c.lng)*111000*Math.cos(c.lat*Math.PI/180);
-  post({type:"region",lat:c.lat,lon:c.lng,zoom:map.getZoom()+1,radius:Math.sqrt(dx*dx+dy*dy)})}
+function radius(){var c=map.getCenter(),ne=map.getBounds().getNorthEast();var dy=(ne.lat-c.lat)*111000,dx=(ne.lng-c.lng)*111000*Math.cos(c.lat*Math.PI/180);return Math.sqrt(dx*dx+dy*dy)}
+function region(){if(!map)return;var c=map.getCenter();post({type:"region",lat:c.lat,lon:c.lng,zoom:map.getZoom()+1,radius:radius(),pitch:map.getPitch()})}
 
-function stopAt(pt){var r=14;var f=map.queryRenderedFeatures([[pt.x-r,pt.y-r],[pt.x+r,pt.y+r]],{layers:["qh-sel","qh-big","qh-bus"].filter(function(l){return map.getLayer(l)})});
-  if(!f.length)return null;var best=null,bd=1e9;f.forEach(function(x){var p=map.project(x.geometry.coordinates);var d=(p.x-pt.x)*(p.x-pt.x)+(p.y-pt.y)*(p.y-pt.y)-(x.properties.big?60:0);if(d<bd){bd=d;best=x}});return best}
-function click(e){if(longFired){longFired=false;return}var f=stopAt(e.point);if(f){post({type:"stop",id:f.properties.id});return}post({type:"press",lat:e.lngLat.lat,lon:e.lngLat.lng})}
+// un toucher : une station (ou un groupe d'arrêts, qu'on ouvre en zoomant), sinon un point
+var TAP=["qh-hub","qh-st","qh-bus","qh-bus-cluster"];
+function stopAt(pt){var r=14;var f=map.queryRenderedFeatures([[pt.x-r,pt.y-r],[pt.x+r,pt.y+r]],{layers:TAP.filter(function(l){return map.getLayer(l)})});
+  if(!f.length)return null;var best=null,bd=1e9;f.forEach(function(x){var p=map.project(x.geometry.coordinates);var big=x.properties.kind==="st"?(x.properties.hub?90:60):0;var d=(p.x-pt.x)*(p.x-pt.x)+(p.y-pt.y)*(p.y-pt.y)-big;if(d<bd){bd=d;best=x}});return best}
+function click(e){if(longFired){longFired=false;return}var f=stopAt(e.point);
+  if(f&&f.properties.cluster){var s=map.getSource("qh-bus"),c=f.geometry.coordinates;try{var r=s.getClusterExpansionZoom(f.properties.cluster_id);if(r&&r.then)r.then(function(z){map.easeTo({center:c,zoom:z+0.3})})}catch(x){}return}
+  if(f&&f.properties.id){var p=f.properties,c2=f.geometry.coordinates,lines=[];try{lines=p.lines?JSON.parse(p.lines):[]}catch(x){}
+    post({type:"stop",id:p.id,st:{id:p.id,name:p.name,lat:c2[1],lon:c2[0],lines:lines}});return}
+  post({type:"press",lat:e.lngLat.lat,lon:e.lngLat.lng})}
 
 // appui long : épingle (au doigt) ; clic droit à la souris
 var longT=null,longFired=false,startPt=null;

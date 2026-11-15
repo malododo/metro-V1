@@ -1,0 +1,46 @@
+{
+  "ServiceDelivery": {
+    "ResponseTimestamp": "2026-11-11T07:58:00+01:00",
+    "StopMonitoringDelivery": [
+      {
+        "MonitoredStopVisit": [
+          {
+            "MonitoringRef": {"value": "STRAS:StopPoint:Q:HOMME_01:LOC"},
+            "MonitoredVehicleJourney": {
+              "LineRef": {"value": "STRAS:Line::A:LOC"},
+              "PublishedLineName": [{"value": "Tram A"}],
+              "DestinationName": [{"value": "Parc des Sports"}],
+              "MonitoredCall": {
+                "StopPointRef": {"value": "STRAS:StopPoint:Q:HOMME_01:LOC"},
+                "AimedDepartureTime": "2026-11-11T08:00:00+01:00",
+                "ExpectedDepartureTime": "2026-11-11T08:02:00+01:00"
+              }
+            }
+          },
+          {
+            "MonitoringRef": {"value": "STRAS:StopPoint:Q:HOMME_01:LOC"},
+            "MonitoredVehicleJourney": {
+              "LineRef": {"value": "STRAS:Line::A:LOC"},
+              "PublishedLineName": [{"value": "Tram A"}],
+              "DestinationName": [{"value": "Illkirch Graffenstaden"}],
+              "MonitoredCall": {
+                "AimedDepartureTime": "2026-11-11T08:06:00+01:00"
+              }
+            }
+          },
+          {
+            "MonitoringRef": {"value": "STRAS:StopPoint:Q:HOMME_01:LOC"},
+            "MonitoredVehicleJourney": {
+              "LineRef": {"value": "STRAS:Line::1:LOC"},
+              "PublishedLineName": [{"value": "1"}],
+              "DestinationName": [{"value": "Robertsau"}],
+              "MonitoredCall": {
+                "ExpectedArrivalTime": "2026-11-11T08:04:00+01:00"
+              }
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

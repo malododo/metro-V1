@@ -1,0 +1,43 @@
+// Fiche horaire (10.0) : tous les passages prévus d'une ligne à une station, un jour de semaine, un samedi ou un
+// dimanche, rangés par heure (serveur : /lines/timetable). Ici, la demande au serveur et ce qu'on en tire.
+import { api } from "@/src/api";
+
+export type TimetableDay = "week" | "sat" | "sun";
+export type Timetable = {
+  day: TimetableDay;
+  date: string;
+  hours: { h: number; m: number[] }[];
+  first: string | null;
+  last: string | null;
+  next: { h: number; m: number } | null; // aujourd'hui seulement
+  count: number;
+  demo: boolean;
+  source?: string;
+  loading?: boolean;
+  unsupported?: boolean;
+};
+
+export const fetchTimetable = (stationId: string, lineId: string, direction: string | null, group: string[], day: TimetableDay) =>
+  api<Timetable>(
+    `/lines/timetable?station_id=${encodeURIComponent(stationId)}&line_id=${encodeURIComponent(lineId)}&day=${day}` +
+      (direction ? `&direction=${encodeURIComponent(direction)}&group=${encodeURIComponent(group.join("|"))}` : ""),
+    { timeout: 30000 },
+  );
+
+/** Le type du jour d'aujourd'hui (pour ouvrir la fiche sur le bon onglet). */
+export const todayKind = (d = new Date()): TimetableDay => (d.getDay() === 6 ? "sat" : d.getDay() === 0 ? "sun" : "week");
+
+/** Les `n` prochains passages (« 8:11 ») à partir du prochain, dans l'ordre de la journée. */
+export function nextTimes(tt: Timetable | undefined, n = 4): string[] {
+  if (!tt?.next) return [];
+  const out: string[] = [];
+  let on = false;
+  for (const r of tt.hours) {
+    for (const m of r.m) {
+      if (!on && r.h === tt.next.h && m === tt.next.m) on = true;
+      if (on) out.push(`${r.h}:${String(m).padStart(2, "0")}`);
+      if (out.length >= n) return out;
+    }
+  }
+  return out;
+}

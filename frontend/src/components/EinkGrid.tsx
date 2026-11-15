@@ -6,7 +6,7 @@ import React, { useContext, useMemo, useRef, useState } from "react";
 import { Animated, LayoutAnimation, PanResponder, Platform, Pressable, Text, View } from "react-native";
 
 import { DashboardView, ResolvedWidget, WIDGET_META } from "@/src/api";
-import { BoardStyle, COLS, EDIT_STEP, editorRect, SCREEN_H, SCREEN_W, SETTLE, TransportScreen } from "@/src/components/EinkCanvas";
+import { BarItem, BoardStyle, COLS, EDIT_STEP, editorRect, SCREEN_H, SCREEN_W, SETTLE, TransportScreen } from "@/src/components/EinkCanvas";
 import { ScrollLock } from "@/src/components/IosList";
 import { Box, planLayout, sameRect } from "@/src/gridLayout";
 import { t } from "@/src/i18n";
@@ -17,6 +17,24 @@ export function bandText(view?: DashboardView | null): string | null {
   if (view?.message?.text && (view.message.minutes_left ?? 1) > 0) return view.message.text;
   if (view?.music?.text && view.music.until * 1000 > Date.now()) return `♪ ${view.music.text}`;
   return view?.day_band ?? null;
+}
+// 10.0 : l'info de la barre à cet instant (même choix que l'objet, infoBarIndex : toutes les 5 min, calé sur l'heure),
+// avec son rang pour le repère « • 1/2 ». Sans barre d'info (ancien serveur) : le bandeau de perturbation.
+export function infoBarNow(view?: DashboardView | null, now = Date.now()): BarItem | null {
+  const ib = view?.info_bar;
+  if (!ib) return view?.alert_banner ?? null;
+  const n = ib.items?.length ?? 0;
+  if (!n) return null;
+  const i = n <= 1 ? 0 : Math.floor(now / 1000 / Math.max(60, ib.period || 300)) % n;
+  return { ...ib.items[i], _i: i, _n: n };
+}
+// Le texte du trait sur l'écran Transport : avec la barre d'info, le mot du jour vient d'elle (sans le rendez-vous
+// déjà dans la barre) ; le message du téléphone et la musique gardent la priorité (ruleTextFor de l'objet)
+export function ruleText(view?: DashboardView | null): string | null {
+  const msg = !!(view?.message?.text && (view.message.minutes_left ?? 1) > 0);
+  const music = !msg && !!(view?.music?.text && view.music.until * 1000 > Date.now());
+  if (view?.info_bar && !msg && !music) return view.info_bar.band ?? null;
+  return bandText(view);
 }
 
 // Ordre de lecture des cases : de haut en bas, puis de gauche à droite
@@ -110,8 +128,8 @@ export function EinkGrid({
   const k = width / SCREEN_W;
   const order = new Map(items.map((w, i) => [w.id, i + 1]));
   // en bas, comme sur l'objet : la perturbation (bandeau noir) et le message ou le mot du jour (sur un trait), ensemble
-  const banner = view?.alert_banner;
-  const message = bandText(view);
+  const banner = infoBarNow(view);
+  const message = ruleText(view);
 
   // ---- gestes de l'éditeur : une case tenue, sa place visée, où vont les autres
   const [drag, setDrag] = useState<Drag | null>(() => (globalThis as any).__DRAGOV ?? null);

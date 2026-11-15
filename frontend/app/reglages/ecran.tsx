@@ -1,11 +1,14 @@
-// Accueil › Affichage : police et coins de l'écran, fond noir la nuit, fréquence et netteté de l'encre.
-// Chaque choix multiple s'ouvre en petit menu, comme dans les Réglages d'iPhone. (La batterie a sa propre page.)
+// Réglages de l'écran › Écran (10.0, autrefois « Affichage ») : l'aperçu de l'objet, puis ce qui change son dessin —
+// les séparations des cases, la barre d'info (et bientôt le thème et la police), le message, les coins, la fréquence et la netteté
+// de l'encre. Chaque choix multiple s'ouvre en petit menu, comme dans les Réglages d'iPhone. (La batterie a sa page.)
+// 10.0 : le fond noir la nuit et le capteur de lumière sont rangés dans « Veille et nuit » (un lien ici).
+import { useRouter } from "expo-router";
 import { View } from "react-native";
 
-import { CleanMinutes, RefreshMinutes, ScreenCorners, ScreenFont } from "@/src/api";
+import { cardStyleLabel, CleanMinutes, RefreshMinutes, ScreenCorners, ScreenFont } from "@/src/api";
 import { EinkPreview } from "@/src/components/EinkPreview";
-import { SeparationPicker } from "@/src/components/SeparationPicker";
-import { AfterTransition, Group, MenuOption, MenuRow, Row, SubPage, TINT, ToggleRow } from "@/src/components/IosList";
+import { AfterTransition, Group, MenuOption, MenuRow, Row, SubPage, TINT } from "@/src/components/IosList";
+import { reglerDans } from "@/src/components/SettingsKit";
 import { useMetro } from "@/src/useMetro";
 
 const SCREEN_FONTS: MenuOption<ScreenFont>[] = [
@@ -37,15 +40,42 @@ const CLEAN: MenuOption<CleanMinutes>[] = [
 
 export default function ScreenSettings() {
   const m = useMetro();
+  const router = useRouter();
   const d = m.device;
-  const sun = m.v?.sun;
   return (
-    <SubPage title="Affichage" testID="settings-screen-look">
+    <SubPage title="Écran" testID="settings-screen-look">
       <View style={{ marginTop: 16 }}>
         <AfterTransition height={210}>
           <EinkPreview view={m.v} fallback={{ station: m.profile?.station?.name, line: m.profile?.line }} />
         </AfterTransition>
       </View>
+
+      <Group>
+        <Row
+          testID="screen-separations"
+          icon="layout-grid"
+          tint={TINT.gray}
+          label="Séparations"
+          value={cardStyleLabel(d?.card_style ?? "discret")}
+          onPress={() => router.push("/reglages/separations?from=ecran" as any)}
+        />
+        <Row
+          testID="screen-info-bar"
+          icon="triangle-alert"
+          tint={TINT.orange}
+          label="Barre d’info"
+          value={d?.info_alerts === false && d?.agenda_on_screen === false ? "Non" : "Priorités"}
+          onPress={() => router.push("/reglages/barre-info?from=ecran" as any)}
+        />
+        <Row
+          testID="screen-message"
+          icon="message-square"
+          tint={TINT.teal}
+          label="Message"
+          value={(m.v?.message ?? d?.message)?.text || "Aucun"}
+          onPress={() => router.push("/reglages/message?from=ecran" as any)}
+        />
+      </Group>
 
       <Group title="Écran" footer="La police vaut pour tous les textes de l’écran ; les grands chiffres gardent leur dessin. Les coins sont dessinés en noir : l’écran paraît arrondi dans son cadre. Le mot du jour en bas de l’écran se règle dans Agenda, Anniversaires et Messages.">
         <MenuRow testID="screen-font" icon="type" tint={TINT.gray} label="Police" value={d?.screen_font ?? "helvetica"} options={SCREEN_FONTS} onChange={(f) => m.patchDevice({ screen_font: f }, { screen_font: f })} />
@@ -63,28 +93,17 @@ export default function ScreenSettings() {
         />
         <MenuRow testID="screen-corners" icon="square-dashed" tint={TINT.blue} label="Coins" value={d?.screen_corners ?? "soft"} options={CORNERS} onChange={(c) => m.patchDevice({ screen_corners: c }, { screen_corners: c })} />
       </Group>
-      <Group title="Séparation des cases" footer="Pour les écrans « Sur mesure ». L’écran Maison a la sienne, dans son éditeur.">
-        <SeparationPicker testID="screen-cards" value={d?.card_style ?? "discret"} onChange={(v) => m.patchDevice({ card_style: v }, { card_style: v })} />
-      </Group>
 
-      <Group title="La nuit" footer={`${sun ? `Ce soir : fond noir de ${sun.set} à ${sun.rise}, d’après le soleil chez vous. ` : ""}Capteur de lumière : une photorésistance sur la broche A2 de l’objet (voir le guide de montage).`}>
-        <ToggleRow
+      {/* 10.0 : le fond noir et le capteur de lumière ont rejoint « Veille et nuit » (un lien ici, pas une copie) */}
+      <Group title="La nuit">
+        <Row
+          testID="screen-night-link"
           icon="sunset"
           tint={TINT.indigo}
-          label="Fond noir la nuit"
-          sub="Du coucher au lever du soleil"
-          value={d?.auto_dark === "sun"}
-          onChange={(x) => m.patchDevice({ auto_dark: x ? "sun" : "off" }, { auto_dark: x ? "sun" : "off" })}
-          testID="auto-dark"
-        />
-        <ToggleRow
-          icon="lightbulb"
-          tint={TINT.yellow}
-          label="Capteur de lumière"
-          sub="Fond noir quand la pièce est sombre"
-          value={!!d?.light_sensor}
-          onChange={(x) => m.patchDevice({ light_sensor: x }, { light_sensor: x })}
-          testID="light-sensor"
+          label="Fond noir et capteur de lumière"
+          sub={reglerDans(null, "Veille et nuit")}
+          value={d?.auto_dark === "sun" ? "Oui" : "Non"}
+          onPress={() => router.push("/reglages/veille?from=ecran" as any)}
         />
       </Group>
 

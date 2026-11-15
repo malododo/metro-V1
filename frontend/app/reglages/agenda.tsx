@@ -1,5 +1,6 @@
-// Réglages › Agenda : relier l'agenda du téléphone, voir ce qui arrive, choisir les rappels (1, 2 ou 3 h avant)
-// et ce que l'objet en affiche. Seuls le titre et l'heure quittent le téléphone.
+// Réglages de l'écran › Agenda : relier l'agenda du téléphone, voir ce qui arrive, et ce que l'objet en affiche.
+// 10.0 : les rappels (1, 2 ou 3 h avant) se règlent dans Réglages du téléphone › Notifications (un lien ici).
+// Seuls le titre et l'heure des rendez-vous quittent le téléphone.
 import Lucide from "@react-native-vector-icons/lucide";
 import { useEffect, useState } from "react";
 import { Linking, Pressable, View } from "react-native";
@@ -10,7 +11,8 @@ import { hm, linkAgenda, PhoneEvent, setChosenCalendars, setHiddenAccounts, unli
 import { iosAlert } from "@/src/components/Dialog";
 import { Sheet } from "@/src/components/Sheet";
 import { SCREEN_PRESETS } from "@/src/api";
-import { Group, MenuRow, Row, SubPage, TINT, ToggleRow, useGrouped } from "@/src/components/IosList";
+import { Group, Row, SubPage, TINT, ToggleRow, useGrouped } from "@/src/components/IosList";
+import { ElsewhereRow } from "@/src/components/SettingsKit";
 import { PrimaryButton } from "@/src/components/ui";
 import { askNotifications, notificationsAllowed } from "@/src/notify";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
@@ -48,7 +50,7 @@ export default function AgendaSettings() {
   const { colors } = useTheme();
   const m = useMetro();
   const { data, isLoading, resync } = useAgenda();
-  const { prefs, set } = useNotifPrefs();
+  const { prefs } = useNotifPrefs();
   const [denied, setDenied] = useState<"denied" | "error" | null>(null);
   const [addSheet, setAddSheet] = useState(false);
   const [notifOk, setNotifOk] = useState(true);
@@ -72,11 +74,6 @@ export default function AgendaSettings() {
       await resync();
     }
     setBusy(false);
-  };
-  const setLead = async (v: 0 | 60 | 120 | 180) => {
-    await set({ agenda_lead: v });
-    if (v) setNotifOk(await askNotifications());
-    resync();
   };
   const toggleCalendar = async (id: string) => {
     const all = data?.calendars.map((c) => c.id) ?? [];
@@ -176,21 +173,21 @@ export default function AgendaSettings() {
         </Pressable>
       ) : null}
 
+      {/* 10.0 : les rappels sont des notifications du téléphone : ils se règlent dans Réglages du téléphone › Notifications */}
       <Group
         title="Rappels sur ce téléphone"
-        footer={!notifOk && lead ? "Les notifications sont coupées pour Quai d’heure : autorisez-les dans les réglages du téléphone." : "Une notification avant chaque rendez-vous, avec l’heure et le lieu."}
+        footer={!notifOk && lead ? "Les notifications sont coupées pour Quai d’heure : autorisez-les dans les réglages du téléphone." : undefined}
       >
-        <MenuRow
-          testID="agenda-lead"
+        <ElsewhereRow
+          testID="elsewhere-agenda-reminders"
           icon="bell"
           tint={TINT.red}
-          label="Rappel"
-          value={lead}
-          valueLabel={lead ? LEADS.find((l) => l.v === lead)?.label : "Aucun"}
-          options={LEADS.map((l) => ({ value: l.v, label: l.label }))}
-          onChange={(v) => setLead(v as 0 | 60 | 120 | 180)}
+          label="Rappels"
+          value={lead ? LEADS.find((l) => l.v === lead)?.label : "Aucun"}
+          side="telephone"
+          place="Notifications"
+          to="/reglages/notifications"
         />
-        <ToggleRow icon="sun-medium" tint={TINT.orange} label="Journées entières" sub="Un rappel à 8 h le jour même" value={prefs?.agenda_all_day ?? true} onChange={async (x) => { await set({ agenda_all_day: x }); resync(); }} testID="agenda-all-day" />
         {!notifOk && lead ? <Row icon="bell" tint={TINT.red} testID="agenda-notif-settings" label="Autoriser les notifications" onPress={() => Linking.openSettings()} /> : null}
       </Group>
 

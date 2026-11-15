@@ -92,6 +92,10 @@ export function LineSheet({ line: opened, places, onClose }: { line: ScreenLine 
         />
         <ToggleRow testID="line-visible" icon="monitor" tint={TINT.indigo} label="Sur l’écran" sub={line.visible ? undefined : "Gardée en réserve"} value={line.visible} onChange={(v) => patchLine(line.id, { visible: v })} />
       </Group>
+      {/* 10.0 : la fiche horaire de cette ligne à cette station (semaine, samedi, dimanche) */}
+      <Group>
+        <Row testID="line-timetable" icon="list" tint={TINT.teal} label="Fiche horaire" onPress={() => (onClose(), router.push(`/horaires?line=${encodeURIComponent(line.id)}` as any))} />
+      </Group>
       <Group>
         <Row
           testID="line-remove"

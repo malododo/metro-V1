@@ -1,6 +1,7 @@
-// Réglages › À propos : la version (et sa date), les nouveautés de chaque mise à jour, le support,
-// et « Réinitialiser l'appli ». Le petit secret de la version est toujours là (7 touchers).
+// Réglages › À propos : la version (et sa date), le temps réel des grandes villes (10.0), les nouveautés de chaque mise à
+// jour, le support, et « Réinitialiser l'appli ». Le petit secret de la version est toujours là (7 touchers).
 import Lucide from "@react-native-vector-icons/lucide";
+import { useQuery } from "@tanstack/react-query";
 import Constants from "expo-constants";
 import { Image } from "expo-image";
 import { useRouter } from "expo-router";
@@ -17,6 +18,7 @@ import { Group, Row, SubPage, TINT, useGrouped } from "@/src/components/IosList"
 import { CHANGELOG } from "@/src/changelog";
 import { announce } from "@/src/easter";
 import { locale, t } from "@/src/i18n";
+import { COVERAGE_KEY, fetchCoverage } from "@/src/realtime";
 import { useGold } from "@/src/secrets";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
 
@@ -33,6 +35,8 @@ export default function About() {
   const { data: device } = useDevice();
   const icon = useSyncExternalStore(subscribeIcon, getIcon, getIcon);
   const gold = useGold();
+  // 10.0 : combien des 30 plus grandes villes ont les minutes en direct (même cache que la page Temps réel)
+  const { data: coverage } = useQuery({ queryKey: COVERAGE_KEY, queryFn: fetchCoverage, staleTime: 10 * 60_000 });
   const [open, setOpen] = useState<string | null>(CHANGELOG[0]?.version ?? null);
   const [allReleases, setAllReleases] = useState(false); // les 3 dernières versions, « … » pour les autres
   const spin = useRef(new Animated.Value(0)).current;
@@ -89,6 +93,7 @@ export default function About() {
       <Group footer={gold ? "Vous avez trouvé la ligne d’or. ✦" : "Fait avec soin, d’un quai à l’autre."}>
         <VersionRow />
         <Row icon="cpu" tint={TINT.gray} label="Programme de l’objet" value={device?.firmware_version != null ? `n° ${device.firmware_version}` : "—"} onPress={() => router.push("/reglages/objet")} />
+        <Row testID="about-realtime" icon="radio" tint={TINT.green} label="Temps réel" value={coverage ? `${coverage.live} villes sur ${coverage.total}` : undefined} onPress={() => router.push("/reglages/temps-reel")} />
       </Group>
 
       <Group title="Crédits" footer="Application réalisée avec l’aide de l’IA.">

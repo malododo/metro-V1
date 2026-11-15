@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<S:Envelope xmlns:S="http://schemas.xmlsoap.org/soap/envelope/">
+  <S:Body>
+    <sw:GetStopMonitoringResponse xmlns:sw="http://wsdl.siri.org.uk" xmlns:siri="http://www.siri.org.uk/siri">
+      <Answer>
+        <siri:StopMonitoringDelivery version="2.0">
+          <siri:ResponseTimestamp>2026-11-11T07:58:00.000+01:00</siri:ResponseTimestamp>
+          <siri:MonitoredStopVisit>
+            <siri:RecordedAtTime>2026-11-11T07:57:40.000+01:00</siri:RecordedAtTime>
+            <siri:MonitoringRef>RTM:StopPoint:Q:00000154:LOC</siri:MonitoringRef>
+            <siri:MonitoredVehicleJourney>
+              <siri:LineRef>RTM:Line::T1:LOC</siri:LineRef>
+              <siri:FramedVehicleJourneyRef>
+                <siri:DataFrameRef>RTM:DataFrame::2026-11-11:LOC</siri:DataFrameRef>
+                <siri:DatedVehicleJourneyRef>RTM:VehicleJourney::42:LOC</siri:DatedVehicleJourneyRef>
+              </siri:FramedVehicleJourneyRef>
+              <siri:PublishedLineName>T1</siri:PublishedLineName>
+              <siri:DestinationName>Les Caillols</siri:DestinationName>
+              <siri:MonitoredCall>
+                <siri:StopPointRef>RTM:StopPoint:Q:00000154:LOC</siri:StopPointRef>
+                <siri:AimedDepartureTime>2026-11-11T08:00:00.000+01:00</siri:AimedDepartureTime>
+                <siri:ExpectedDepartureTime>2026-11-11T08:01:30.000+01:00</siri:ExpectedDepartureTime>
+              </siri:MonitoredCall>
+            </siri:MonitoredVehicleJourney>
+          </siri:MonitoredStopVisit>
+          <siri:MonitoredStopVisit>
+            <siri:MonitoringRef>RTM:StopPoint:Q:00000154:LOC</siri:MonitoringRef>
+            <siri:MonitoredVehicleJourney>
+              <siri:LineRef>RTM:Line::1:LOC</siri:LineRef>
+              <siri:PublishedLineName>1</siri:PublishedLineName>
+              <siri:DestinationName>Château Gombert</siri:DestinationName>
+              <siri:MonitoredCall>
+                <siri:AimedDepartureTime>2026-11-11T08:03:00.000+01:00</siri:AimedDepartureTime>
+              </siri:MonitoredCall>
+            </siri:MonitoredVehicleJourney>
+          </siri:MonitoredStopVisit>
+        </siri:StopMonitoringDelivery>
+      </Answer>
+    </sw:GetStopMonitoringResponse>
+  </S:Body>
+</S:Envelope>

@@ -1,19 +1,23 @@
 // Mes départs : d'où vous partez (vos lieux) et les lignes que l'écran affiche, de tous vos lieux à la fois.
 // Un lieu n'est pas un autre écran : c'est un point de départ (Domicile, Travail, Maison de vacances…) qui sert à trouver
 // les stations proches et à compter le temps de marche. Les premières lignes de la liste s'affichent sur l'objet.
+// 10.0 (Mes trajets) : les lieux avec leur mini-carte, les départs suivis qu'on réordonne directement au doigt (la poignée
+// ≡ de chaque ligne, sans passer par « Modifier »), puis le temps de marche et les fiches horaires.
+// 10.0 (temps réel) : sous chaque minute, « en direct » (signal vert) ou « prévu » (horaire de la fiche), d'après le serveur.
 import Lucide from "@react-native-vector-icons/lucide";
 import { useRouter } from "expo-router";
 import React, { useState } from "react";
-import { Pressable, ScrollView, View } from "react-native";
+import { Pressable, View } from "react-native";
 import { Text, TextInput } from "@/src/components/TText";
 
 import { MAX_PLACES, orderLines, Place, PLACE_ICONS, usePendingWrites } from "@/src/api";
-import { SubPage, useGrouped } from "@/src/components/IosList";
+import { Group, Row, SubPage, TINT, useGrouped } from "@/src/components/IosList";
 import { DragList } from "@/src/components/DragList";
 import { LineSheet, ScreenLine, screenLines } from "@/src/components/LineSheet";
+import { MiniMap } from "@/src/components/MiniMap";
 import { Sheet } from "@/src/components/Sheet";
-import { LineBadge, PressableScale, PrimaryButton } from "@/src/components/ui";
-import { startLineDraft, startPlaceDraft } from "@/src/draft";
+import { LineBadge, PrimaryButton } from "@/src/components/ui";
+import { startPlaceDraft } from "@/src/draft";
 import { t } from "@/src/i18n";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
 import { PLACE_TINT } from "@/src/places";
@@ -28,7 +32,8 @@ export default function Departures() {
   const m = useMetro();
   const s = useStyles();
   const g = useGrouped();
-  const { colors } = useTheme();
+  const { colors, scheme } = useTheme();
+  const good = scheme === "dark" ? "#30D158" : colors.success; // vert lisible sur fond clair comme sur fond sombre
   const router = useRouter();
   const pending = usePendingWrites();
   const places = m.device?.places ?? [];
@@ -36,9 +41,10 @@ export default function Departures() {
   const shown = m.custom ? lines.length : m.count;
   const live = new Map((m.v?.transit ?? []).map((e) => [e.id, e]));
   const [open, setOpen] = useState<ScreenLine | null>(null);
-  const [reorder, setReorder] = useState(false);
   const [creating, setCreating] = useState(false);
   const placeOf = (id: string | null) => places.find((p) => p.id === id);
+  const p = m.profile;
+  const walk = p?.station ? Math.max(1, p.walk_auto + p.walk_adjust) : null;
 
   // 7.0 : l'ordre se change au doigt — on attrape la poignée d'une ligne et on la pose plus haut ou plus bas
   const [order, setOrder] = useState<string[] | null>(null); // l'ordre choisi, affiché tout de suite
@@ -52,105 +58,91 @@ export default function Departures() {
 
   return (
     <SubPage title="Mes départs" back="Accueil" testID="departures">
-      <Text style={s.lead}>{t("D’où vous partez, et les lignes que l’écran affiche — de tous vos lieux à la fois.")}</Text>
-
-      <Text style={s.head}>{t("Mes lieux")}</Text>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.places} style={{ marginHorizontal: -16 }}>
-        {places.map((p) => {
-          const n = lines.filter((l) => l.placeId === p.id).length;
-          const tint = PLACE_TINT[p.icon] ?? colors.brandPrimary;
+      {/* les lieux, chacun avec sa mini-carte */}
+      <Text style={s.head}>{t("Lieux")}</Text>
+      <View style={[s.card, { backgroundColor: g.card }]}>
+        {places.map((pl, i) => {
+          const n = lines.filter((l) => l.placeId === pl.id).length;
           return (
-            <PressableScale key={p.id} testID={`place-${p.id}`} onPress={() => router.push(`/lieu?id=${p.id}` as any)} scaleTo={0.96} style={[s.place, { backgroundColor: g.card }]}>
-              <View style={[s.placeIcon, { backgroundColor: tint }]}>
-                <Lucide name={p.icon as any} size={20} color="#FFFFFF" />
-              </View>
-              <Text style={s.placeName} numberOfLines={1}>{p.name}</Text>
-              <Text style={s.placeSub} numberOfLines={1}>{p.address.label}</Text>
-              <Text style={[s.placeCount, { color: tint }]}>{n ? `${n} ${t(n > 1 ? "lignes" : "ligne")}` : t("Aucune ligne")}</Text>
-            </PressableScale>
+            <React.Fragment key={pl.id}>
+              {i ? <View style={[s.sep, { marginLeft: 76 }]} /> : null}
+              <Pressable testID={`place-${pl.id}`} onPress={() => router.push(`/lieu?id=${pl.id}` as any)} style={({ pressed }) => [s.place, pressed && { backgroundColor: colors.surfaceTertiary }]}>
+                <View style={s.thumb}>
+                  <MiniMap at={{ lat: pl.address.lat, lon: pl.address.lon }} zoom={15} width={48} height={48} radius={12} labels={false} halo={false} />
+                </View>
+                <View style={{ flex: 1, gap: 2 }}>
+                  <View style={s.placeTop}>
+                    <Lucide name={pl.icon as any} size={14} color={PLACE_TINT[pl.icon] ?? colors.brandPrimary} />
+                    <Text style={s.placeName} numberOfLines={1}>{pl.name}</Text>
+                  </View>
+                  <Text style={s.placeSub} numberOfLines={1}>{`${pl.address.label} · ${n ? `${n} ${t(n > 1 ? "lignes" : "ligne")}` : t("Aucune ligne")}`}</Text>
+                </View>
+                <Lucide name="chevron-right" size={18} color={colors.border} />
+              </Pressable>
+            </React.Fragment>
           );
         })}
         {places.length < MAX_PLACES ? (
-          <PressableScale testID="place-new" onPress={() => setCreating(true)} scaleTo={0.96} style={[s.place, s.placeNew, { borderColor: colors.brandPrimary }]}>
-            <View style={[s.placeIcon, { backgroundColor: colors.brandHalo }]}>
-              <Lucide name="plus" size={22} color={colors.brandPrimary} />
-            </View>
-            <Text style={[s.placeName, { color: colors.brandPrimary }]}>{t("Nouveau lieu")}</Text>
-            <Text style={s.placeSub} numberOfLines={2}>{t("Vacances, école, sport…")}</Text>
-          </PressableScale>
-        ) : null}
-      </ScrollView>
-
-      <View style={s.headRow}>
-        <Text style={[s.head, { marginTop: 0 }]}>{t("À l’écran")}</Text>
-        {lines.length > 1 ? (
-          <Pressable testID="lines-reorder" onPress={() => setReorder((x) => !x)} hitSlop={8}>
-            <Text style={[s.link, { color: colors.brandPrimary }]}>{t(reorder ? "OK" : "Modifier")}</Text>
-          </Pressable>
+          <>
+            {places.length ? <View style={s.sep} /> : null}
+            <Pressable testID="place-new" onPress={() => setCreating(true)} style={({ pressed }) => [s.add, pressed && { backgroundColor: colors.surfaceTertiary }]}>
+              <Lucide name="plus" size={18} color={colors.brandPrimary} />
+              <Text style={[s.addText, { color: colors.brandPrimary }]}>{t("Ajouter un lieu")}</Text>
+            </Pressable>
+          </>
         ) : null}
       </View>
-      {reorder && lines.length ? (
-        <>
-          <View style={[s.card, { backgroundColor: g.card }]}>
-            <DragList
-              testID="lines-drag"
-              items={sorted}
-              keyOf={(l) => l.id}
-              onOrder={commit}
-              separator={() => <View style={s.sep} />}
-              render={(l, i, handle, dragging) => (
-                <View style={[s.line, { backgroundColor: dragging ? colors.surfaceTertiary : g.card }, i >= shown && !dragging && { opacity: 0.55 }]} testID={`line-${l.id}`}>
-                  <LineBadge line={l.line} />
-                  <View style={{ flex: 1, gap: 2 }}>
-                    <Text style={s.lineName} numberOfLines={1}>{l.station.name}</Text>
-                    <Text style={s.lineSub} numberOfLines={1}>
-                      {i < shown ? (l.both ? t("Les deux directions") : `→ ${l.direction ?? ""}`) : t("En réserve")}
-                    </Text>
-                  </View>
-                  {handle}
-                </View>
-              )}
-            />
-          </View>
-          <Text style={s.dragHint}>{t("Glissez une ligne par sa poignée. Les premières s’affichent sur l’écran.")}</Text>
-        </>
-      ) : lines.length ? (
+
+      {/* les départs suivis : la poignée ≡ pour changer l'ordre, le reste de la ligne pour la régler */}
+      <Text style={s.head}>{t("Départs suivis")}</Text>
+      {lines.length ? (
         <View style={[s.card, { backgroundColor: g.card }]}>
-          {sorted.map((l, i) => {
-            const e = live.get(l.id);
-            const off = i >= shown || !l.visible;
-            const pl = placeOf(l.placeId);
-            return (
-              <React.Fragment key={l.id}>
-                {i === shown && shown < lines.length ? (
-                  <View style={[s.reserve, { backgroundColor: g.page }]}>
-                    <Text style={s.reserveText}>{t("En réserve — montez-les pour les voir sur l’écran")}</Text>
-                  </View>
-                ) : null}
-                <Pressable testID={`line-${l.id}`} onPress={() => (reorder ? undefined : setOpen(l))} style={({ pressed }) => [s.line, pressed && !reorder ? { backgroundColor: colors.surfaceTertiary } : null, off && { opacity: 0.55 }]}>
-                  <LineBadge line={l.line} />
-                  <View style={{ flex: 1, gap: 2 }}>
-                    <Text style={s.lineName} numberOfLines={1}>{l.station.name}</Text>
-                    <Text style={s.lineSub} numberOfLines={1}>
-                      {l.both ? t("Les deux directions") : `→ ${l.direction ?? ""}`}
-                    </Text>
-                  </View>
-                  {pl && !reorder ? (
-                    <View style={[s.chip, { backgroundColor: (PLACE_TINT[pl.icon] ?? colors.brandPrimary) + "22" }]}>
-                      <Lucide name={pl.icon as any} size={12} color={PLACE_TINT[pl.icon] ?? colors.brandPrimary} />
-                      <Text style={[s.chipText, { color: PLACE_TINT[pl.icon] ?? colors.brandPrimary }]} numberOfLines={1}>{pl.name}</Text>
+          <DragList
+            testID="lines-drag"
+            items={sorted}
+            keyOf={(l) => l.id}
+            onOrder={commit}
+            separator={(i) => (i === shown - 1 && shown < lines.length ? (
+              <View style={[s.reserve, { backgroundColor: g.page }]}>
+                <Text style={s.reserveText}>{t("En réserve — montez-les pour les voir sur l’écran")}</Text>
+              </View>
+            ) : <View style={[s.sep, { marginLeft: 92 }]} />)}
+            render={(l, i, handle, dragging) => {
+              const e = live.get(l.id);
+              const off = (i >= shown || !l.visible) && !dragging;
+              const pl = placeOf(l.placeId);
+              return (
+                <View style={[s.line, { backgroundColor: dragging ? colors.surfaceTertiary : g.card }]} testID={`line-${l.id}`}>
+                  {handle}
+                  <Pressable testID={`line-open-${l.id}`} onPress={() => setOpen(l)} style={[s.lineMain, off && { opacity: 0.5 }]}>
+                    <LineBadge line={l.line} />
+                    <View style={{ flex: 1, gap: 2 }}>
+                      <Text style={s.lineName} numberOfLines={1}>{l.station.name}</Text>
+                      <Text style={s.lineSub} numberOfLines={1}>
+                        {[l.both ? t("Les deux directions") : `→ ${l.direction ?? ""}`, pl && places.length > 1 ? pl.name : null].filter(Boolean).join(" · ")}
+                      </Text>
                     </View>
-                  ) : null}
-                  {e && e.state === "ok" && e.minutes != null ? (
-                    (e.far ? <Text style={s.min}>{e.time}</Text> : <Text style={s.min}>{e.minutes}<Text style={s.minUnit}> min</Text></Text>)
-                  ) : (
-                    <Lucide name="chevron-right" size={18} color={colors.border} />
-                  )}
-                </Pressable>
-                {i < lines.length - 1 && i !== shown - 1 ? <View style={s.sep} /> : null}
-              </React.Fragment>
-            );
-          })}
+                    {e && e.state === "ok" && e.minutes != null ? (
+                      // 10.0 : sous la minute, d'où elle vient : « en direct » (signal vert) ou « prévu » (horaire de la fiche)
+                      <View style={s.minCol} testID={`line-minutes-${l.id}`} accessible accessibilityLabel={`${e.far ? e.time : `${e.minutes} min`}${e.realtime === true ? `, ${t("en direct")}` : e.realtime === false ? `, ${t("horaire prévu")}` : ""}`}>
+                        {e.far ? <Text style={s.min}>{e.time}</Text> : <Text style={s.min}>{e.minutes}<Text style={s.minUnit}> min</Text></Text>}
+                        {e.realtime === true ? (
+                          <View style={s.live} testID={`line-live-${l.id}`}>
+                            <Lucide name="radio" size={11} color={good} />
+                            <Text style={[s.liveText, { color: good }]}>{t("en direct")}</Text>
+                          </View>
+                        ) : e.realtime === false ? (
+                          <Text style={s.liveText} testID={`line-planned-${l.id}`}>{t("prévu")}</Text>
+                        ) : null}
+                      </View>
+                    ) : (
+                      <Lucide name="chevron-right" size={18} color={colors.border} />
+                    )}
+                  </Pressable>
+                </View>
+              );
+            }}
+          />
         </View>
       ) : (
         <View style={[s.empty, { backgroundColor: g.card }]}>
@@ -159,22 +151,21 @@ export default function Departures() {
         </View>
       )}
       <Text style={s.footer}>
+        {lines.length > 1 ? `${t("Glissez une ligne par sa poignée pour changer l’ordre.")} ` : ""}
         {m.custom ? t("Écran « Sur mesure » : chaque case choisit sa ligne.") : `${t("Les")} ${shown} ${t(shown > 1 ? "premières lignes s’affichent sur l’écran (Transport › nombre)." : "première ligne s’affiche sur l’écran (Transport › nombre).")}`}
         {pending ? `  ${t("Envoi en cours…")}` : ""}
       </Text>
 
-      <View style={s.actions}>
-        {/* 8.0 : « Près d'un lieu » ne faisait que rouvrir le domicile ; la carte montre toutes les stations autour */}
-        <PressableScale testID="add-map" onPress={() => router.push(`/carte?want=lines${places[0] ? `&place=${places[0].id}` : ""}` as any)} scaleTo={0.97} style={[s.action, { backgroundColor: colors.brandPrimary }]}>
-          <Lucide name="map" size={20} color={colors.onBrandPrimary} />
-          <Text style={[s.actionText, { color: colors.onBrandPrimary }]}>{t("Sur la carte")}</Text>
-        </PressableScale>
-        <PressableScale testID="add-search" onPress={() => router.push("/recherche" as any)} scaleTo={0.97} style={[s.action, { backgroundColor: colors.brandHalo }]}>
-          <Lucide name="search" size={20} color={colors.brandPrimary} />
-          <Text style={[s.actionText, { color: colors.brandPrimary }]}>{t("Chercher")}</Text>
-        </PressableScale>
-      </View>
-      <Text style={s.footer}>{t("La carte montre les stations autour de vous ; « Chercher » trouve n’importe quelle station, ligne ou ville.")}</Text>
+      {/* ajouter un départ : la carte (toutes les stations autour) ou la recherche (n'importe quelle station, ligne, ville) */}
+      <Group>
+        <Row testID="add-map" icon="map" tint={TINT.green} label="Ajouter depuis la carte" sub={t("Les stations autour de vos lieux")} onPress={() => router.push(`/carte?want=lines${places[0] ? `&place=${places[0].id}` : ""}` as any)} />
+        <Row testID="add-search" icon="search" tint={TINT.blue} label="Chercher une station ou une ligne" onPress={() => router.push("/recherche" as any)} />
+      </Group>
+
+      <Group>
+        <Row testID="departs-walk" icon="footprints" tint={TINT.purple} label="Temps de marche" value={walk != null ? `${walk} min` : undefined} onPress={() => router.push("/reglages/marche" as any)} />
+        <Row testID="departs-timetables" icon="list" tint={TINT.teal} label="Fiches horaires" onPress={() => router.push("/horaires" as any)} />
+      </Group>
 
       <LineSheet line={open} places={places} onClose={() => setOpen(null)} />
       <NewPlaceSheet visible={creating} existing={places} onClose={() => setCreating(false)} />
@@ -238,40 +229,34 @@ function NewPlaceSheet({ visible, existing, onClose }: { visible: boolean; exist
 }
 
 const useStyles = makeStyles((c) => ({
-  lead: { paddingHorizontal: 4, paddingTop: 4, fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: c.muted },
-  head: { marginTop: 22, marginBottom: 8, paddingHorizontal: 4, fontFamily: fonts.semibold, fontSize: 20, color: c.onSurface, letterSpacing: -0.3 },
-  headRow: { marginTop: 24, marginBottom: 8, flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 4 },
-  link: { fontFamily: fonts.medium, fontSize: 16 },
-  places: { paddingHorizontal: 16, gap: 10 },
-  place: { width: 150, borderRadius: 18, padding: 14, gap: 3 },
-  placeNew: { borderWidth: 1.5, borderStyle: "dashed", backgroundColor: "transparent" },
-  placeIcon: { width: 38, height: 38, borderRadius: 12, alignItems: "center", justifyContent: "center", marginBottom: 8 },
-  placeName: { fontFamily: fonts.semibold, fontSize: 16, color: c.onSurface },
-  placeSub: { fontFamily: fonts.regular, fontSize: 12.5, lineHeight: 16, color: c.muted },
-  placeCount: { marginTop: 6, fontFamily: fonts.semibold, fontSize: 12.5 },
-  card: { borderRadius: 16, overflow: "hidden" },
-  line: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 14, minHeight: 64, paddingVertical: 8 },
-  lineName: { fontFamily: fonts.semibold, fontSize: 16, color: c.onSurface },
-  lineSub: { fontFamily: fonts.regular, fontSize: 13.5, color: c.muted },
-  chip: { flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 8, height: 24, borderRadius: 12, maxWidth: 110 },
-  chipText: { fontFamily: fonts.medium, fontSize: 12 },
-  min: { fontFamily: fonts.bold, fontSize: 20, color: c.onSurface, minWidth: 44, textAlign: "right" },
-  minUnit: { fontFamily: fonts.regular, fontSize: 12, color: c.muted },
-  sep: { height: 0.5, marginLeft: 62, backgroundColor: c.border },
-  reserve: { paddingHorizontal: 14, paddingVertical: 7 },
-  reserveText: { fontFamily: fonts.medium, fontSize: 12, color: c.muted, textTransform: "uppercase", letterSpacing: 0.3 },
-  arrows: { flexDirection: "row", gap: 6 },
-  dragHint: { fontFamily: fonts.regular, fontSize: 13, color: c.muted, paddingHorizontal: 16, paddingTop: 8, lineHeight: 18 },
-  empty: { borderRadius: 16, padding: 22, alignItems: "center", gap: 10 },
-  emptyText: { fontFamily: fonts.regular, fontSize: 15, lineHeight: 21, color: c.muted, textAlign: "center" },
+  head: { marginTop: 22, marginBottom: 8, paddingHorizontal: 16, fontFamily: fonts.regular, fontSize: 13, color: c.muted, textTransform: "uppercase", letterSpacing: 0.3 },
+  card: { borderRadius: 22, overflow: "hidden" },
+  place: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 14, paddingVertical: 10 },
+  thumb: { width: 48, height: 48, borderRadius: 12, overflow: "hidden" },
+  placeTop: { flexDirection: "row", alignItems: "center", gap: 6 },
+  placeName: { fontFamily: fonts.medium, fontSize: 16, color: c.onSurface, flexShrink: 1 },
+  placeSub: { fontFamily: fonts.regular, fontSize: 13, color: c.muted },
+  add: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 16, height: 50 },
+  addText: { fontFamily: fonts.medium, fontSize: 16 },
+  line: { flexDirection: "row", alignItems: "center", paddingLeft: 4 },
+  lineMain: { flex: 1, flexDirection: "row", alignItems: "center", gap: 12, paddingRight: 14, minHeight: 60, paddingVertical: 8 },
+  lineName: { fontFamily: fonts.medium, fontSize: 16, color: c.onSurface },
+  lineSub: { fontFamily: fonts.regular, fontSize: 13, color: c.muted },
+  min: { fontFamily: fonts.bold, fontSize: 16, color: c.onSurface, minWidth: 44, textAlign: "right" },
+  minUnit: { fontFamily: fonts.regular, fontSize: 13, color: c.muted },
+  minCol: { alignItems: "flex-end", gap: 1 },
+  live: { flexDirection: "row", alignItems: "center", gap: 3 },
+  liveText: { fontFamily: fonts.regular, fontSize: 13, color: c.muted },
+  sep: { height: 0.5, marginLeft: 16, backgroundColor: c.border },
+  reserve: { paddingHorizontal: 16, paddingVertical: 7 },
+  reserveText: { fontFamily: fonts.medium, fontSize: 13, color: c.muted },
+  empty: { borderRadius: 22, padding: 22, alignItems: "center", gap: 10 },
+  emptyText: { fontFamily: fonts.regular, fontSize: 16, lineHeight: 22, color: c.muted, textAlign: "center" },
   footer: { paddingHorizontal: 16, paddingTop: 8, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: c.muted },
-  actions: { flexDirection: "row", gap: 10, marginTop: 18 },
-  action: { flex: 1, height: 52, borderRadius: 16, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 },
-  actionText: { fontFamily: fonts.semibold, fontSize: 16 },
   suggest: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  sugg: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 12, height: 34, borderRadius: 17 },
-  suggText: { fontFamily: fonts.medium, fontSize: 14, color: c.onSurface },
-  input: { height: 48, borderRadius: 12, paddingHorizontal: 14, fontFamily: fonts.regular, fontSize: 16 },
+  sugg: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 12, height: 34, borderRadius: 14 },
+  suggText: { fontFamily: fonts.medium, fontSize: 13, color: c.onSurface },
+  input: { height: 48, borderRadius: 14, paddingHorizontal: 14, fontFamily: fonts.regular, fontSize: 16 },
   icons: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   iconPick: { width: 40, height: 40, borderRadius: 12, alignItems: "center", justifyContent: "center" },
 }));

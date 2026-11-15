@@ -184,7 +184,15 @@ export type TransitEntry = {
   place?: string | null; // nom du lieu d'où l'on part
   place_id?: string | null;
   too_far?: boolean; // 6.0 : arrêt à plus de 2,5 km de son lieu : pas de « Partir dans … »
+  realtime?: boolean | null; // 10.0 : la minute vient du temps réel (true) ou des horaires prévus (false) ; absent : inconnu
+  warn?: boolean; // 10.0 : sa ligne est perturbée : petit ⚠ dans la case (perturbation légère ou grave)
 };
+// 10.0 : barre d'info de l'objet (calculée par le serveur) : 0, 1 ou 2 infos par priorité, qui alternent toutes les 5 min
+export type InfoBarItem =
+  | { kind: "alert"; cause: "travaux" | "perturbation"; title: string; text: string; short?: string; tiny?: string; line_codes?: string[]; level?: number }
+  | { kind: "event"; time: string; title: string; start: number; leave: string | null; leave_ts: number | null };
+export type InfoBar = { items: InfoBarItem[]; period: number; band?: string | null };
+export type InfoLead = 0 | 10 | 15 | 20 | 30 | 45 | 60;
 export type Toggles = { screen: boolean; time: boolean; weather: boolean; departures: boolean; walking: boolean };
 export type Profile = {
   address: Address | null;
@@ -510,6 +518,8 @@ export type Device = {
   agenda?: AgendaEvent[];
   agenda_on_screen?: boolean;
   agenda_updated?: string | null;
+  info_alerts?: boolean; // 10.0 : perturbation grave dans la barre d'info de l'objet
+  info_lead?: InfoLead; // 10.0 : minutes pour aller au prochain rendez-vous (« partir à … »)
   away_until?: string | null; // « 2026-11-10 » : écran éteint jusqu'à ce jour
   away_alarms?: boolean;
   firmware_update?: boolean;
@@ -590,6 +600,7 @@ export type DashboardView = {
   cards?: CardStyle; // style des cases de cet écran
   alerts?: Alert[];
   alert_banner?: Alert | null;
+  info_bar?: InfoBar | null; // 10.0 : remplace alert_banner (et le mot du jour : « band ») sur l'objet 24 et plus
   london_light?: boolean; // style Londres sur fond blanc
   gare?: { name: string; rows: { time: string; type: string; number: string; dest: string; platform: string; delay: number; cancelled: boolean }[]; demo?: boolean } | null;
   state: "ok" | "no_metro" | "not_configured";
@@ -807,6 +818,12 @@ export async function fetchDevice(): Promise<Device> {
     return d;
   } catch (e) {
     if (isPinError(e)) throw e; // l'accueil demande le code
+    // 10.0 : écran supprimé (ici ou sur un autre téléphone) : il quitte la liste et un autre devient l'écran courant
+    // (s'il n'en reste aucun : un nouveau code, comme au premier lancement)
+    if ((e as ApiError)?.status === 410) {
+      await dropDevice(id);
+      return fetchDevice();
+    }
     const c = await loadCachedDevice();
     if (c) return c;
     throw e;
@@ -849,6 +866,8 @@ export async function updateDevice(body: {
   birthday_display?: BirthdayDisplay;
   agenda?: AgendaEvent[];
   agenda_on_screen?: boolean;
+  info_alerts?: boolean;
+  info_lead?: InfoLead;
   away_until?: string; // "" = fin de l'absence
   away_alarms?: boolean;
   show_qr?: boolean;
@@ -1103,13 +1122,20 @@ export async function joinDevice(code: string, name: string, pin = ""): Promise<
 }
 
 // ---------- plusieurs objets (salon, chambre, bureau…) : la liste est gardée sur ce téléphone
+// 10.0 : c'est la seule liste d'écrans de l'appli (accueil, Réglages, Mes écrans, Compte, mode tableau) ; un écran
+// supprimé en sort partout (dropDevice), et le serveur dit lesquels l'ont été ailleurs (useScreenStates).
 export type MyDevice = { id: string; name: string };
-export async function myDevices(): Promise<MyDevice[]> {
+async function storedDevices(): Promise<MyDevice[]> {
   const raw = await storage.getItem("my_devices", "[]");
-  let list: MyDevice[] = [];
   try {
-    list = JSON.parse(String(raw));
-  } catch {}
+    const list = JSON.parse(String(raw));
+    return Array.isArray(list) ? list.filter((x) => x && typeof x.id === "string") : [];
+  } catch {
+    return [];
+  }
+}
+export async function myDevices(): Promise<MyDevice[]> {
+  const list = await storedDevices();
   const cur = await ensureDeviceId();
   if (!list.some((x) => x.id === cur)) list.unshift({ id: cur, name: "Mon écran" });
   return list;
@@ -1166,6 +1192,84 @@ export async function newDevice(name: string) {
 }
 export function useMyDevices() {
   return useQuery({ queryKey: ["myDevices"], queryFn: myDevices, staleTime: Infinity });
+}
+
+// ---------- 10.0 : supprimer un écran, vraiment
+// Ce téléphone l'oublie entièrement (liste, code PIN, caches, compte en mémoire) ; si c'était l'écran courant, le
+// premier qui reste prend sa place, ou un nouveau code s'il n'en reste aucun. Renvoie le nouvel écran courant (ou null).
+export async function dropDevice(id: string): Promise<string | null> {
+  const list = (await storedDevices()).filter((x) => x.id !== id);
+  await saveMyDevices(list);
+  delete pinMem[id];
+  await storage.secureRemove(`pin_${id}`).catch(() => undefined);
+  queryClient.removeQueries({ queryKey: ["web-dash", id] });
+  const acc = queryClient.getQueryData<{ devices: MyDevice[]; shared: MyDevice[] }>(["account"]);
+  if (acc) queryClient.setQueryData(["account"], { ...acc, devices: acc.devices.filter((x) => x.id !== id), shared: acc.shared.filter((x) => x.id !== id) });
+  if ((await ensureDeviceId()) !== id) return null;
+  const next = list[0]?.id ?? Array.from({ length: 6 }, () => ALPHABET[Math.floor(Math.random() * ALPHABET.length)]).join("");
+  await activateDevice(next);
+  syncTile().catch(() => undefined);
+  return next;
+}
+// Supprime l'écran sur le serveur (réglages, cases, photo, dessin, son, partages, comptes) puis partout dans l'appli.
+// L'objet revient à l'écran d'association à sa prochaine connexion.
+export async function deleteScreen(id: string): Promise<string | null> {
+  try {
+    await api(`/devices/${id}`, { method: "DELETE", headers: { "X-Pin": await getPin(id) } });
+  } catch (e) {
+    const st = (e as ApiError)?.status;
+    if (st !== 404 && st !== 410) throw e; // déjà effacé, ou jamais connu du serveur : il ne reste qu'à l'oublier ici
+  }
+  return dropDevice(id);
+}
+// Ce qui disparaîtra avec l'écran (dit dans la feuille « Supprimer… »), et si ce téléphone a le droit de le faire
+export type DeviceTraces = {
+  places: number;
+  lines: number;
+  widgets: number;
+  alarms: number;
+  birthdays: number;
+  photo: boolean;
+  drawing: boolean;
+  sound: boolean;
+  members: number;
+  shares: number;
+  accounts: number;
+  google: boolean;
+  paired: boolean;
+  online: boolean | null;
+  minutes_ago: number | null;
+  can_delete: boolean;
+};
+export async function fetchTraces(id: string) {
+  return api<DeviceTraces>(`/devices/${id}/traces`, { headers: { "X-Pin": await getPin(id) } });
+}
+// État de chaque écran de la liste (« à jour », « hors ligne depuis… ») ; ceux supprimés ailleurs quittent la liste
+export type ScreenState = {
+  id: string;
+  status: "ok" | "deleted" | "unknown" | "locked";
+  last_seen?: string | null;
+  online?: boolean | null;
+  minutes_ago?: number | null;
+  battery_level?: number | null;
+  paired?: boolean;
+};
+export async function fetchScreenStates(): Promise<Record<string, ScreenState>> {
+  const list = await myDevices();
+  const pins: Record<string, string> = {};
+  for (const d of list) {
+    const p = await getPin(d.id);
+    if (p) pins[d.id] = p;
+  }
+  const r = await api<{ screens: ScreenState[] }>("/screens/state", { method: "POST", body: JSON.stringify({ ids: list.map((d) => d.id), pins }) });
+  const out: Record<string, ScreenState> = {};
+  for (const x of r.screens) out[x.id] = x;
+  for (const x of r.screens) if (x.status === "deleted") await dropDevice(x.id);
+  return out;
+}
+export function useScreenStates() {
+  const { data: list = [] } = useMyDevices();
+  return useQuery({ queryKey: ["screenStates", list.map((d) => d.id).join(",")], queryFn: fetchScreenStates, staleTime: 60000, enabled: list.length > 0 });
 }
 
 export async function addMember(name: string) {
@@ -1445,13 +1549,16 @@ export const postPhoneAlarm = async (body: { at?: number | null; follow?: boolea
 
 // Séparation des cases (écrans Sur mesure ; l'écran Maison a la sienne, dans son éditeur)
 // 8.0 : quatre façons de plus — relief (une ombre portée), pointillés, étiquettes (le nom dans un cadre arrondi), aéré
-export type CardStyle = "discret" | "noir" | "cadre" | "pointille" | "relief" | "aere" | "etiquette";
-export const CARD_STYLES: { value: CardStyle; label: string; sub: string; isNew?: boolean }[] = [
-  { value: "cadre", label: "Cadres", sub: "Chaque case dans son cadre arrondi" },
+export type CardStyle = "discret" | "noir" | "cadre" | "pointille" | "relief" | "aere" | "etiquette" | "filets";
+// 10.0 : les quatre séparations du plan en premier (main), les autres restent proposées dessous (« Autres styles »)
+export const CARD_STYLES: { value: CardStyle; label: string; sub: string; main?: boolean }[] = [
+  { value: "filets", label: "Filets fins", sub: "Un trait fin entre deux cases", main: true },
+  { value: "cadre", label: "Cases arrondies", sub: "Chaque case dans son cadre arrondi", main: true },
+  { value: "aere", label: "Espace seul", sub: "Ni trait ni cadre : de l’espace, simplement", main: true },
+  { value: "noir", label: "Titres inversés", sub: "Le nom en blanc sur un bandeau noir", main: true },
   { value: "discret", label: "Traits", sub: "Le nom de la case, puis un trait fin" },
-  { value: "noir", label: "Bandeaux", sub: "Le nom en blanc sur un bandeau noir" },
-  { value: "relief", label: "Relief", sub: "Des cadres posés, avec une ombre", isNew: true },
-  { value: "pointille", label: "Pointillés", sub: "Des cadres légers, en pointillés", isNew: true },
-  { value: "etiquette", label: "Étiquettes", sub: "Le nom de la case dans une étiquette arrondie", isNew: true },
-  { value: "aere", label: "Aéré", sub: "Ni trait ni cadre : de l’espace, simplement", isNew: true },
+  { value: "relief", label: "Relief", sub: "Des cadres posés, avec une ombre" },
+  { value: "pointille", label: "Pointillés", sub: "Des cadres légers, en pointillés" },
+  { value: "etiquette", label: "Étiquettes", sub: "Le nom de la case dans une étiquette arrondie" },
 ];
+export const cardStyleLabel = (v?: CardStyle | null) => CARD_STYLES.find((o) => o.value === v)?.label ?? "Traits";

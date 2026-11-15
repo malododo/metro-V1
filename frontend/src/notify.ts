@@ -1,5 +1,7 @@
 // Notifications locales : rappels de l'agenda, anniversaires, trafic du matin.
 // Tout est programmé sur le téléphone (pas de serveur de notifications) et reprogrammé à chaque ouverture de l'appli.
+// 10.0 : trois préréglages (Calme, Normal, Tout) qui règlent l'ensemble, et des heures de silence : pendant ces heures,
+// rien d'automatique ne sonne (trafic, agenda, anniversaires) ; les rappels demandés soi-même passent toujours.
 import { Platform } from "react-native";
 import * as Notifications from "expo-notifications";
 
@@ -63,6 +65,11 @@ export async function notificationsAllowed() {
 export type Planned = { id: string; title: string; body: string; date: Date; channel: Channel; data?: Record<string, any> };
 export async function replaceScheduled(prefix: string, list: Planned[]) {
   if (Platform.OS === "web") return;
+  // heures de silence : seules les familles automatiques se taisent (« Me prévenir », l'itinéraire, le dernier métro passent)
+  if (SILENCEABLE.includes(prefix)) {
+    const prefs = await loadNotifPrefs();
+    list = list.filter((p) => !inQuiet(p.date, prefs));
+  }
   try {
     await setupNotifications();
     const all = await Notifications.getAllScheduledNotificationsAsync();
@@ -82,8 +89,21 @@ export async function replaceScheduled(prefix: string, list: Planned[]) {
   }
 }
 
-export async function notifyNow(title: string, body: string, channel: Channel, data?: Record<string, any>) {
+// always : une notification demandée par vous (l'essai) passe même pendant les heures de silence.
+// Pendant le silence, une alerte n'est pas perdue : elle attend la fin du silence (« 7:00 ») pour s'afficher.
+export async function notifyNow(title: string, body: string, channel: Channel, data?: Record<string, any>, opts?: { always?: boolean }) {
   if (Platform.OS === "web") return;
+  const prefs = opts?.always ? null : await loadNotifPrefs();
+  if (prefs && inQuiet(new Date(), prefs)) {
+    try {
+      await setupNotifications();
+      await Notifications.scheduleNotificationAsync({
+        content: { title, body, data: data ?? {} },
+        trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: quietEnd(new Date(), prefs), channelId: channel },
+      });
+    } catch {}
+    return;
+  }
   try {
     await setupNotifications();
     await Notifications.scheduleNotificationAsync({ content: { title, body, data: data ?? {} }, trigger: { channelId: channel } as any });
@@ -99,8 +119,70 @@ export type NotifPrefs = {
   traffic_weekend: boolean;
   traffic_eve?: boolean; // la veille au soir : grèves et travaux de demain (ou du week-end) sur vos lignes
   last_metro?: boolean; // le soir, loin de la maison : dernier métro dans 30 min
+  quiet?: boolean; // 10.0 : heures de silence
+  quiet_from?: string; // « 22:00 »
+  quiet_to?: string; // « 07:00 »
 };
-export const DEFAULT_NOTIF: NotifPrefs = { agenda_lead: 60, agenda_all_day: true, birthdays: true, traffic: false, traffic_weekend: false, traffic_eve: true, last_metro: false };
+export const DEFAULT_NOTIF: NotifPrefs = {
+  agenda_lead: 60,
+  agenda_all_day: true,
+  birthdays: true,
+  traffic: false,
+  traffic_weekend: false,
+  traffic_eve: true,
+  last_metro: false,
+  quiet: false,
+  quiet_from: "22:00",
+  quiet_to: "07:00",
+};
+
+// ---- 10.0 : heures de silence
+// Les familles programmées d'avance qui se taisent (agenda, anniversaires) ; le trafic se tait dans notifyNow.
+const SILENCEABLE = ["agenda-", "bday-"];
+const hmToMin = (hm: string | undefined, fallback: number) => {
+  const m = /^(\d{1,2}):(\d{2})$/.exec(hm ?? "");
+  return m ? (Number(m[1]) % 24) * 60 + Number(m[2]) : fallback;
+};
+/** Cette heure tombe-t-elle dans les heures de silence ? (« 22:00 – 07:00 » passe minuit) */
+export function inQuiet(d: Date, p: NotifPrefs): boolean {
+  if (!p.quiet) return false;
+  const a = hmToMin(p.quiet_from, 22 * 60);
+  const b = hmToMin(p.quiet_to, 7 * 60);
+  if (a === b) return false;
+  const m = d.getHours() * 60 + d.getMinutes();
+  return a < b ? m >= a && m < b : m >= a || m < b;
+}
+/** La fin des heures de silence qui suit cette heure (aujourd'hui ou demain) */
+export function quietEnd(d: Date, p: NotifPrefs): Date {
+  const b = hmToMin(p.quiet_to, 7 * 60);
+  const end = new Date(d);
+  end.setHours(Math.floor(b / 60), b % 60, 0, 0);
+  if (end.getTime() <= d.getTime()) end.setDate(end.getDate() + 1);
+  return end;
+}
+
+// ---- 10.0 : trois préréglages qui règlent l'ensemble ; Normal = les réglages d'origine (rien ne change sans vous)
+export type NotifPreset = "calme" | "normal" | "tout";
+const PRESET_KEYS = ["traffic", "traffic_weekend", "traffic_eve", "last_metro", "agenda_lead", "agenda_all_day", "birthdays", "quiet"] as const;
+type PresetPart = Pick<NotifPrefs, (typeof PRESET_KEYS)[number]>;
+export const NOTIF_PRESETS: Record<NotifPreset, PresetPart> = {
+  // l'essentiel : les grèves et travaux de demain, la veille ; rien la nuit
+  calme: { traffic: false, traffic_weekend: false, traffic_eve: true, last_metro: false, agenda_lead: 0, agenda_all_day: false, birthdays: false, quiet: true },
+  // comme à l'installation
+  normal: { traffic: false, traffic_weekend: false, traffic_eve: true, last_metro: false, agenda_lead: 60, agenda_all_day: true, birthdays: true, quiet: false },
+  // tout ce que l'appli sait dire
+  tout: { traffic: true, traffic_weekend: true, traffic_eve: true, last_metro: true, agenda_lead: 60, agenda_all_day: true, birthdays: true, quiet: false },
+};
+export const NOTIF_PRESET_LABEL: Record<NotifPreset, string> = { calme: "Calme", normal: "Normal", tout: "Tout" };
+/** Le préréglage qui correspond aux réglages, ou null (« Sur mesure ») */
+export function notifPreset(p: NotifPrefs | undefined | null): NotifPreset | null {
+  const cur: NotifPrefs = { ...DEFAULT_NOTIF, ...(p ?? {}) };
+  for (const k of Object.keys(NOTIF_PRESETS) as NotifPreset[]) {
+    const want = NOTIF_PRESETS[k];
+    if (PRESET_KEYS.every((key) => (cur[key] ?? false) === (want[key] ?? false))) return k;
+  }
+  return null;
+}
 export async function loadNotifPrefs(): Promise<NotifPrefs> {
   try {
     return { ...DEFAULT_NOTIF, ...JSON.parse(String(await storage.getItem("notif_prefs", "{}"))) };

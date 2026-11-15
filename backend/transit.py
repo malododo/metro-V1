@@ -54,7 +54,7 @@ def summarize_departures(deps: list[dict], now: datetime, walk_total: int, use_w
     """
     if not deps:
         return {"state": "no_service", "minutes": None, "time": None, "destination": None,
-                "leave": None, "following": [], "skipped": None}
+                "leave": None, "following": [], "skipped": None, "realtime": None}
     idx = 0
     if use_walk:
         found = next((i for i, d in enumerate(deps) if minutes_until(d["time"], now) >= walk_total), None)
@@ -76,6 +76,8 @@ def summarize_departures(deps: list[dict], now: datetime, walk_total: int, use_w
         # 5.0 : passage lointain (≥ 100 min) — l'écran affiche l'heure et « Partir à … » au lieu de « 728 min »
         "far": m >= 100,
         "leave_at": hhmm(rec["time"] - timedelta(minutes=walk_total)) if use_walk and m >= 100 else None,
+        # 10.0 : la minute affichée vient-elle du temps réel (True) ou des horaires prévus (False) ? None : inconnu (démo)
+        "realtime": rec.get("realtime"),
     }
 
 
@@ -697,3 +699,156 @@ def matches_direction(dest: str, names: list[str]) -> bool:
         if nd and nn and (nd in nn or nn in nd):
             return True
     return False
+
+
+# ---------------------------------------------------------------- 10.0 : trajet en cours (« Partir ») et fiche horaire
+def trip_view(trip: Optional[dict], now_ts: int) -> Optional[dict]:
+    """Le trajet lancé par « Partir » dans l'appli (enregistré tel quel, voir /devices/{id}/trip), prêt à afficher :
+    None s'il est fini (arrivée passée depuis plus de 5 min) ou mal formé. `phase` : « before » (pas encore parti :
+    « Partez dans 4 min »), « ride » (en route : la ligne en cours et où descendre), « arrived ». `text` tient en 80
+    caractères (la place du message sur l'objet)."""
+    if not isinstance(trip, dict):
+        return None
+    try:
+        dep, arr = int(trip["dep_ts"]), int(trip["arr_ts"])
+    except (KeyError, TypeError, ValueError):
+        return None
+    if arr < dep or now_ts > arr + 300:
+        return None
+    legs = [x for x in (trip.get("legs") or []) if isinstance(x, dict) and x.get("code")]
+    phase = "before" if now_ts < dep else "ride" if now_ts < arr else "arrived"
+    cur = None
+    for x in legs:  # la ligne dans laquelle on est (ou la prochaine à prendre)
+        try:
+            if int(x.get("arr_ts") or 0) >= now_ts:
+                cur = x
+                break
+        except (TypeError, ValueError):
+            continue
+    if cur is None and legs and phase != "arrived":
+        cur = legs[-1]
+    leave_in = max(0, math.ceil((dep - now_ts) / 60)) if phase == "before" else 0
+    lines = " > ".join(str(x["code"]) for x in legs)
+    arr_s, to = str(trip.get("arr") or ""), str(trip.get("to") or "")
+    if phase == "before":
+        text = f"Partez dans {leave_in} min" if leave_in else "Partez maintenant"
+        text += f" · {lines}" if lines else ""
+    elif phase == "ride":
+        text = f"En route · {cur['code']} jusqu'à {cur.get('to') or to}" if cur else "En route"
+    else:
+        text = f"Arrivé · {to}" if to else "Arrivé"
+    if arr_s and phase != "arrived":
+        text += f" · arrivée {arr_s}"
+    if len(text) > 80:
+        text = text[:79].rstrip() + "…"
+    line = {k: cur.get(k) for k in ("code", "color", "text_color", "mode")} if cur else None
+    return {"phase": phase, "leave_in": leave_in, "dep": str(trip.get("dep") or ""), "arr": arr_s, "to": to,
+            "lines": lines, "line": line, "alight": (cur or {}).get("to"), "car": (cur or {}).get("car"), "text": text}
+
+
+TIMETABLE_DAYS = ("week", "sat", "sun")
+
+
+def timetable_day(kind: str, today: Any) -> Any:
+    """Le jour à montrer pour une fiche horaire : aujourd'hui s'il est du bon type, sinon le prochain (semaine = du
+    lundi au vendredi, samedi, dimanche)."""
+    for i in range(7):
+        d = today + timedelta(days=i)
+        wd = d.weekday()
+        if (kind == "week" and wd < 5) or (kind == "sat" and wd == 5) or (kind == "sun" and wd == 6):
+            return d
+    return today
+
+
+def timetable_view(secs: list, now_sec: Optional[int] = None) -> dict:
+    """Les passages d'une journée de service (secondes depuis minuit ; au-delà de 24 h pour ceux d'après minuit) rangés
+    par heure, dans l'ordre de la journée (les passages de 0 h et 1 h du matin à la fin) : [{"h": 5, "m": [32, 47]}, …],
+    le premier, le dernier et, si `now_sec` est donné (aujourd'hui), le prochain passage {"h", "m"}."""
+    s = sorted({int(x) for x in secs if isinstance(x, (int, float)) and 0 <= x < 30 * 3600})
+    rows: list[dict] = []
+    for x in s:
+        h, m = divmod(x // 60, 60)
+        if rows and rows[-1]["k"] == h:
+            if rows[-1]["m"][-1] != m:
+                rows[-1]["m"].append(m)
+        else:
+            rows.append({"k": h, "h": h % 24, "m": [m]})
+
+    def fmt(x: int) -> str:
+        return f"{(x // 3600) % 24}:{(x // 60) % 60:02d}"
+
+    nxt = next((x for x in s if x >= now_sec), None) if now_sec is not None else None
+    return {"hours": [{"h": r["h"], "m": r["m"]} for r in rows], "first": fmt(s[0]) if s else None,
+            "last": fmt(s[-1]) if s else None, "count": len(s),
+            "next": {"h": (nxt // 3600) % 24, "m": (nxt // 60) % 60} if nxt is not None else None}
+
+
+# ---------------------------------------------------------------- 10.0 : la barre d'info de l'objet
+# Une seule barre au pied de l'écran, avec des priorités (pas d'alternance chaque minute : l'encre clignoterait) :
+#   1. une perturbation grave sur une de mes lignes (très perturbé, trafic interrompu) ;
+#   2. sinon le prochain rendez-vous dans l'heure, avec l'heure de départ conseillée ;
+#   3. une perturbation légère n'y va pas : elle devient un petit ⚠ dans la case de la ligne (« warn »).
+# Si 1 et 2 comptent ensemble, l'objet (programme 24 et plus) les alterne toutes les 5 min, repère « • 1/2 ».
+INFO_BAR_PERIOD = 300
+GRAVE_LEVEL = 2          # alert_level : 2 « très perturbé », 3 « trafic interrompu »
+INFO_LEADS = (0, 10, 15, 20, 30, 45, 60)  # minutes pour aller au rendez-vous (0 : pas d'heure de départ)
+
+
+def alert_active(a: Any) -> bool:
+    """Une alerte qui vaut maintenant (pas des travaux à venir)."""
+    return isinstance(a, dict) and not a.get("upcoming")
+
+
+def alert_grave(a: Any) -> bool:
+    return alert_active(a) and int(a.get("level") or 0) >= GRAVE_LEVEL
+
+
+def info_bar(alerts: list, events: list, now: datetime, tz: Any, alerts_on: bool = True, lead: int = 20,
+             band: Optional[str] = None, horizon_s: int = 3600) -> dict:
+    """La barre d'info : 0, 1 ou 2 infos rangées par priorité, et le mot du jour qui va sur le trait (`band`, sans le
+    rendez-vous s'il est déjà dans la barre). `events` : rendez-vous de l'agenda ({title, start, end?, all_day?})."""
+    items: list[dict] = []
+    grave = next((a for a in alerts or [] if alert_grave(a)), None) if alerts_on else None
+    if grave:
+        text = str(grave.get("text") or "")
+        items.append({"kind": "alert", "cause": grave.get("kind") or "perturbation", "title": grave.get("title") or "",
+                      "text": text, "short": grave.get("short") or short_alert(text), "tiny": grave.get("tiny") or tiny_alert(text),
+                      "line_codes": list(grave.get("line_codes") or []), "level": int(grave.get("level") or GRAVE_LEVEL)})
+    now_ts = int(now.timestamp())
+    soon = sorted((e for e in events or [] if isinstance(e, dict) and not e.get("all_day")
+                   and isinstance(e.get("start"), (int, float)) and now_ts < e["start"] <= now_ts + horizon_s),
+                  key=lambda e: e["start"])
+    if soon:
+        e = soon[0]
+        st = datetime.fromtimestamp(int(e["start"]), tz)
+        item = {"kind": "event", "time": f"{st.hour}:{st.minute:02d}", "title": str(e.get("title") or "")[:60],
+                "start": int(e["start"]), "leave": None, "leave_ts": None}
+        if lead and lead > 0:
+            lv = int(e["start"]) - int(lead) * 60
+            lt = datetime.fromtimestamp(lv, tz)
+            item["leave"], item["leave_ts"] = f"{lt.hour}:{lt.minute:02d}", lv
+        items.append(item)
+    return {"items": items, "period": INFO_BAR_PERIOD, "band": band}
+
+
+def disrupted_lines(alerts: list) -> tuple[set, set]:
+    """Lignes perturbées maintenant (perturbation légère ou grave) : leurs identifiants, et les codes des alertes
+    qui n'en donnent pas (en secours). Les travaux à venir et les simples informations ne comptent pas."""
+    ids: set = set()
+    codes: set = set()
+    for a in alerts or []:
+        if not alert_active(a) or int(a.get("level") or 0) < 1:
+            continue
+        if a.get("lines"):
+            ids.update(str(x) for x in a["lines"])
+        else:
+            codes.update(str(c) for c in a.get("line_codes") or [])
+    return ids, codes
+
+
+def line_warn(line: Optional[dict], keys: tuple[set, set]) -> bool:
+    """La ligne d'une case est-elle perturbée ? (« warn » : le petit ⚠ dans la case)"""
+    if not isinstance(line, dict):
+        return False
+    ids, codes = keys
+    return str(line.get("id") or "") in ids or (bool(codes) and str(line.get("code") or "") in codes)

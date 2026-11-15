@@ -1,26 +1,48 @@
-// Le pont entre l'appli et la page de la carte (9.0) : l'appli envoie les stations, la sélection, votre position,
-// l'épingle et les « va là » ; la carte renvoie sa vue, les touchers et « prête ». Les envois faits avant que la carte
+// Le pont entre l'appli et la page de la carte (9.0, 10.0) : l'appli envoie le style (type de carte, détail,
+// interrupteurs, thème), les arrêts, la sélection, votre position, l'épingle, les « va là », un tracé à montrer et, plus
+// tard, les rames en mouvement ; la carte renvoie sa vue, les touchers et « prête ». Les envois faits avant que la carte
 // soit prête sont gardés et rejoués ; une seule copie de chaque état est envoyée (rien ne repart s'il n'a pas changé).
+// 10.0 : changer de thème ou de calques ne recharge plus la page (le style est comparé dans la page, src/map/mapHtml.ts).
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+
+import { BACKEND, Line } from "@/src/api";
+import { pageHtml, styleMessage } from "@/src/map/page";
+import type { Detail, MapType, Show } from "@/src/map/style";
+
+export { styleMessage } from "@/src/map/page";
 
 export type LatLon = { lat: number; lon: number };
 export type Region = { center: LatLon; zoom: number; radiusM: number };
-export type VectorStop = { id: string; lat: number; lon: number; name: string; color: string; big: boolean; modes: string };
+/** Un arrêt connu de l'appli (/map/stops) : les arrêts de bus vont dans la couche regroupée, les stations complètent
+ *  celles que le serveur envoie avec les tracés. */
+export type VectorStop = { id: string; lat: number; lon: number; name: string; color: string; big: boolean; hub?: boolean; modes: string };
+/** Une station touchée sur la carte : ce que la carte sait d'elle (les lignes viennent du serveur avec les tracés). */
+export type TappedStop = { id: string; name: string; lat: number; lon: number; lines: Line[] };
+/** Les choix du bouton Calques. */
+export type MapLook = { type: MapType; detail: Detail; show: Show };
+/** Une rame en mouvement (Labo, pas encore activé) : un point posé sur le tracé d'une ligne (« line:IDFM:C01382 »),
+ *  à une position (il se colle au tracé) ou à une fraction du parcours (0 → 1), qui glisse jusque-là en `ms`. */
+export type MovingTrain = { id: string; line: string; color: string; p?: LatLon; frac?: number; ms?: number; label?: string };
 export type VectorMapHandle = { flyTo: (p: LatLon, zoom?: number) => void; region: () => Region };
 export type VectorMapProps = {
   initial: LatLon;
   initialZoom: number;
   dark: boolean;
   lang: string;
-  bg: string;
+  look: MapLook;
+  /** les photos de l'IGN couvrent-elles la vue ? (sinon « Satellite » montre le fond Plans) */
+  satHere?: boolean;
   stops: VectorStop[];
-  mode: string;
-  selected: string | null;
+  selected: (LatLon & { color?: string }) | null;
   me: LatLon | null;
   pin: LatLon | null;
   pinColor?: string;
+  /** un tracé à montrer (un trajet : lignes, marche en pointillés avec `walk: 1`) */
+  shape?: object | null;
+  /** les rames en mouvement (Labo) : non utilisé pour l'instant */
+  trains?: MovingTrain[];
   onRegion?: (r: Region) => void;
-  onStopPress?: (id: string) => void;
+  onStopPress?: (id: string, st: TappedStop | null) => void;
   onPress?: (at: LatLon) => void;
   onLongPress?: (at: LatLon) => void;
   onGesture?: () => void;
@@ -28,6 +50,11 @@ export type VectorMapProps = {
   onFail?: (why: string) => void;
   testID?: string;
 };
+
+/** La page de la carte, avec le style du moment (écrite une seule fois par carte ouverte). */
+export function firstMapHtml(p: VectorMapProps, web: boolean) {
+  return pageHtml({ initial: p.initial, initialZoom: p.initialZoom, look: p.look, dark: p.dark, lang: p.lang, satHere: p.satHere }, `${BACKEND}/api`, web);
+}
 
 export function useMapBridge(p: VectorMapProps, send: (json: string) => void) {
   const [ready, setReady] = useState(false);
@@ -50,33 +77,50 @@ export function useMapBridge(p: VectorMapProps, send: (json: string) => void) {
       setReady(true);
       c.onReady?.();
     } else if (m.type === "region") {
-      reg.current = { center: { lat: m.lat, lon: m.lon }, zoom: m.zoom, radiusM: m.radius };
+      reg.current = { center: { lat: m.lat, lon: m.lon }, zoom: m.zoom, radiusM: Math.min(m.radius, 60000) };
       c.onRegion?.(reg.current);
-    } else if (m.type === "stop") c.onStopPress?.(m.id);
+    } else if (m.type === "stop") c.onStopPress?.(m.id, m.st ?? null);
     else if (m.type === "press") c.onPress?.({ lat: m.lat, lon: m.lon });
     else if (m.type === "long") c.onLongPress?.({ lat: m.lat, lon: m.lon });
     else if (m.type === "gesture") c.onGesture?.();
     else if (m.type === "error") c.onFail?.(String(m.why || "error"));
   }, []);
 
-  // chaque état part quand il change (et de nouveau quand la page se recharge : changement de thème)
+  // chaque état part quand il change ; le premier style est déjà dans la page (rien à renvoyer tant qu'il est le même)
+  const styleJson = useMemo(
+    () => JSON.stringify(styleMessage({ look: p.look, dark: p.dark, lang: p.lang, satHere: p.satHere })),
+    [p.look, p.dark, p.lang, p.satHere],
+  );
+  const firstStyle = useRef(styleJson);
+  useEffect(() => {
+    if (ready && styleJson !== firstStyle.current) {
+      firstStyle.current = "";
+      sendRef.current(styleJson);
+    }
+  }, [ready, styleJson]);
   const stopsJson = useMemo(() => JSON.stringify(p.stops.map((s) => ({ ...s, lat: +s.lat.toFixed(6), lon: +s.lon.toFixed(6) }))), [p.stops]);
   useEffect(() => {
     if (ready) sendRef.current(`{"type":"stops","list":${stopsJson}}`);
   }, [ready, stopsJson]);
+  const selJson = JSON.stringify(p.selected ?? null);
   useEffect(() => {
-    if (ready) out({ type: "mode", mode: p.mode });
-  }, [ready, p.mode, out]);
+    if (ready) sendRef.current(`{"type":"sel","p":${selJson},"color":${JSON.stringify(p.selected?.color ?? null)}}`);
+  }, [ready, selJson, p.selected?.color]);
+  const meJson = JSON.stringify(p.me ?? null);
   useEffect(() => {
-    if (ready) out({ type: "sel", id: p.selected });
-  }, [ready, p.selected, out]);
-  useEffect(() => {
-    if (ready) out({ type: "me", p: p.me });
-  }, [ready, p.me, out]);
+    if (ready) sendRef.current(`{"type":"me","p":${meJson}}`);
+  }, [ready, meJson]);
+  const pinJson = JSON.stringify(p.pin ?? null);
   useEffect(() => {
     if (ready) out({ type: "pin", p: p.pin, color: p.pinColor });
-  }, [ready, p.pin, p.pinColor, out]);
-  useEffect(() => setReady(false), [p.dark]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, pinJson, p.pinColor, out]);
+  useEffect(() => {
+    if (ready && p.shape !== undefined) out({ type: "shape", data: p.shape });
+  }, [ready, p.shape, out]);
+  useEffect(() => {
+    if (ready && p.trains) out({ type: "mov", list: p.trains });
+  }, [ready, p.trains, out]);
 
   const pending = useRef<{ p: LatLon; zoom?: number } | null>(null);
   useEffect(() => {

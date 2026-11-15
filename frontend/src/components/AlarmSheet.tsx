@@ -1,3 +1,9 @@
+// Feuille « Nouveau réveil » / « Modifier le réveil » (10.0, maquette QH10-07) : Annuler · titre · Enregistrer en haut,
+// la roue des heures, les jours L M M J V S D (aucun jour : une seule fois, à la prochaine heure venue), puis Nom,
+// « Sur l'objet » (l'écran que l'objet montre quand il sonne : départs, horloge, maison), « Aussi dans l'Horloge du
+// téléphone » (posé sans ouvrir l'Horloge, addClockAlarm du module natif, au moment d'enregistrer) et « Si la ligne
+// est perturbée » (sonner 10, 15, 20 ou 30 min plus tôt : champ traffic_advance, l'heure effective vient du serveur).
+// Gardés de la 9.0 : réveil progressif, durée de la répétition (snooze), suppression.
 import Lucide from "@react-native-vector-icons/lucide";
 import { useEffect, useState } from "react";
 import { Modal, Pressable, ScrollView, View, Animated, useWindowDimensions } from "react-native";
@@ -5,13 +11,13 @@ import { useKeyboardLift, useSheetDrag } from "@/src/components/Sheet";
 import { Text, TextInput } from "@/src/components/TText";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { setPhoneAlarm } from "@/modules/app-icon";
+import { clockAlarmsAvailable } from "@/modules/app-icon";
 import { Alarm, DAY_LETTERS, DAY_NAMES, TRAFFIC_ADVANCE_OPTIONS } from "@/src/api";
-import { followAvailable } from "@/src/phoneAlarm";
 import { MenuRow, TINT } from "@/src/components/IosList";
-import { PressableScale, PrimaryButton, Toggle } from "@/src/components/ui";
+import { PressableScale, Toggle } from "@/src/components/ui";
 import { Wheel, WheelGroup } from "@/src/components/Wheel";
 import { locale, t } from "@/src/i18n";
+import { Alarm10, AlarmScreen, nextRingOf } from "@/src/phoneAlarm";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
 
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -45,19 +51,36 @@ function daysLabel(a: Alarm) {
   return label;
 }
 
-function Stepper({
-  value,
-  onMinus,
-  onPlus,
-  testID,
-  width = 56,
-}: {
-  value: string;
-  onMinus: () => void;
-  onPlus: () => void;
-  testID: string;
-  width?: number;
-}) {
+// ------------------------------------------------------------------ 10.0 : la ligne sous l'heure, page Réveils
+// « Lun », « Mar »… dans la langue de l'appli (1er janvier 2024 : un lundi)
+function shortDay(d: number) {
+  const s = new Date(2024, 0, 1 + d).toLocaleDateString(locale(), { weekday: "short" }).replace(/\.$/, "");
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+function dayWhen(ymd: string) {
+  const d = new Date(`${ymd}T12:00:00`);
+  const today = new Date();
+  const n = Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() - new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime()) / 86400000);
+  return n <= 0 ? t("aujourd’hui") : n === 1 ? t("demain") : d.toLocaleDateString(locale(), { weekday: "long", day: "numeric" });
+}
+/** « Lun → Ven », « Sam, Dim », « Tous les jours », « Une fois · demain » */
+export function daysText(a: Alarm): string {
+  if (a.once) return `${t("Une fois")} · ${dayWhen(a.once)}`;
+  const d = [...new Set(a.days)].sort();
+  if (!d.length) return t("Une fois");
+  if (d.length === 7) return t("Tous les jours");
+  // jours qui se suivent (3 ou plus) : « Lun → Ven »
+  if (d.length >= 3 && d[d.length - 1] - d[0] === d.length - 1) return `${shortDay(d[0])} → ${shortDay(d[d.length - 1])}`;
+  return d.map(shortDay).join(", ");
+}
+// L M M J V S D dans la langue de l'appli (M T W T F S S, 一 二 三…)
+function dayLetter(d: number) {
+  const s = new Date(2024, 0, 1 + d).toLocaleDateString(locale(), { weekday: "narrow" });
+  return s ? s.toUpperCase() : DAY_LETTERS[d];
+}
+export const SCREEN_NAME: Record<AlarmScreen, string> = { transport: "Départs", clock: "Horloge", home: "Maison" };
+
+function Stepper({ value, onMinus, onPlus, testID, width = 56 }: { value: string; onMinus: () => void; onPlus: () => void; testID: string; width?: number }) {
   const s = useStyles();
   const { colors } = useTheme();
   return (
@@ -84,18 +107,34 @@ function RowIcon({ name, tint }: { name: string; tint: string }) {
   );
 }
 
+// Aucun jour choisi : une seule fois, le prochain jour où l'heure arrive (« once » : l'objet le coupe ensuite)
+function onceFor(time: string): { once: string; days: number[] } {
+  const at = nextRingOf({ enabled: true, time, days: [0, 1, 2, 3, 4, 5, 6], snooze_minutes: 9 }) ?? Date.now() + 86400000;
+  const d = new Date(at);
+  return { once: `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`, days: [(d.getDay() + 6) % 7] };
+}
+
+// La date d'un réveil « une fois » : la sienne si elle est encore à venir, sinon la prochaine fois que l'heure arrive
+function onceDate(a: Alarm): string {
+  return a.once && nextRingOf({ ...a, enabled: true }) ? a.once : onceFor(a.time).once;
+}
+
 export function AlarmSheet({
   visible,
   alarm,
+  isNew,
+  home,
   onClose,
   onSave,
   onDelete,
 }: {
   visible: boolean;
-  alarm: Alarm;
+  alarm: Alarm10;
+  isNew?: boolean;
+  home?: boolean; // l'écran « Maison » est allumé sur l'objet
   onClose: () => void;
-  onSave: (a: Alarm) => void;
-  onDelete?: () => void; // absent : réveil unique, on ne peut pas le supprimer
+  onSave: (a: Alarm10) => void;
+  onDelete?: () => void; // absent : nouveau réveil, ou dernier réveil
 }) {
   const s = useStyles();
   const { colors } = useTheme();
@@ -103,140 +142,167 @@ export function AlarmSheet({
   const { height: winH } = useWindowDimensions();
   const lift = useKeyboardLift(visible);
   const drag = useSheetDrag(onClose, visible);
-  const [a, setA] = useState<Alarm>(alarm);
-  const [alsoPhone, setAlsoPhone] = useState(false);
+  const [a, setA] = useState<Alarm10>(alarm);
   useEffect(() => {
     if (visible) setA(alarm);
   }, [visible, alarm]);
 
   const [h, m] = a.time.split(":").map(Number);
   const setTime = (hh: number, mm: number) => setA({ ...a, time: `${pad(wrap(hh, 24))}:${pad(wrap(mm, 60))}` });
-  const toggleDay = (d: number) =>
-    setA({ ...a, days: a.days.includes(d) ? a.days.filter((x) => x !== d) : [...a.days, d].sort() });
+  // un réveil « une fois » n'a pas de jour choisi : toucher un jour en fait un réveil qui se répète
+  const days = a.once ? [] : a.days;
+  const toggleDay = (d: number) => setA({ ...a, once: null, days: days.includes(d) ? days.filter((x) => x !== d) : [...days, d].sort() });
+  const screen: AlarmScreen | "none" = a.screen ?? "none";
+  const screens: AlarmScreen[] = home || a.screen === "home" ? ["transport", "clock", "home"] : ["transport", "clock"];
+  const advance = a.traffic_advance ?? 0;
+  const once = !days.length;
+
+  const save = () => {
+    const out: Alarm10 = { ...a, enabled: true, label: (a.label ?? "").trim() };
+    if (!days.length) {
+      const once = onceDate(a);
+      out.once = once;
+      out.days = [(new Date(`${once}T12:00:00`).getDay() + 6) % 7];
+    }
+    else out.once = null;
+    onSave(out);
+  };
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
       <View style={{ flex: 1 }} onLayout={lift.onLayout}>
-      <Pressable style={s.backdrop} onPress={onClose} testID="alarm-backdrop">
-        <Animated.View style={drag.style} {...drag.panHandlers}>
-        <Pressable style={[s.sheet, { maxHeight: winH * 0.92 - lift.kb, paddingBottom: insets.bottom + 24 + lift.kb }]} testID="alarm-sheet">
-          <ScrollView contentContainerStyle={{ gap: 16 }} showsVerticalScrollIndicator={false} onScroll={drag.onScroll} scrollEventThrottle={drag.scrollEventThrottle}>
-          <View style={s.grabber} />
-          <View style={s.titleRow}>
-            <Text style={s.title}>Réveil</Text>
-            {onDelete ? (
-              <PressableScale testID="alarm-delete-button" onPress={onDelete} hitSlop={8} style={s.delete}>
-                <Lucide name="trash-2" size={18} color={colors.error} />
-                <Text style={[s.hint, { color: colors.error }]}>Supprimer</Text>
-              </PressableScale>
-            ) : null}
-          </View>
-          <Text style={s.desc}>
-            Sonne même quand l’écran est en pause ou éteint, et même sans Wi-Fi. Il faut un buzzer branché sur l’objet.
-          </Text>
-
-          <View style={s.card}>
-            <View style={s.row}>
-              <RowIcon name="tag" tint={TINT.gray} />
-              <Text style={s.rowLabel}>Nom</Text>
-              <TextInput
-                testID="alarm-label-input"
-                value={a.label ?? ""}
-                onChangeText={(t: string) => setA({ ...a, label: t.slice(0, 30) })}
-                placeholder="Semaine, week-end…"
-                placeholderTextColor={colors.muted}
-                style={s.input}
-              />
-            </View>
-            <View style={s.divider} />
-            <View style={s.row}>
-              <RowIcon name="alarm-clock" tint={TINT.red} />
-              <Text style={[s.rowLabel, { flex: 1 }]}>Activer le réveil</Text>
-              <Toggle testID="alarm-enabled-toggle" value={a.enabled} onChange={(v) => setA({ ...a, enabled: v })} />
-            </View>
-            <View style={s.divider} />
-            <WheelGroup>
-              <Wheel cyclic testID="alarm-hour" labels={HOURS} value={h} onChange={(v) => setTime(v, m)} />
-              <Text style={s.colon}>:</Text>
-              <Wheel cyclic testID="alarm-minute" labels={MINUTES} value={m} onChange={(v) => setTime(h, v)} />
-            </WheelGroup>
-            <View style={s.divider} />
-            <View style={[s.row, { gap: 6 }]}>
-              {DAY_LETTERS.map((letter, d) => {
-                const on = a.days.includes(d);
-                return (
-                  <Pressable
-                    key={d}
-                    testID={`alarm-day-${d}`}
-                    accessibilityLabel={DAY_NAMES[d]}
-                    onPress={() => toggleDay(d)}
-                    style={[s.day, on ? { backgroundColor: colors.brandPrimary } : { backgroundColor: colors.surface }]}
-                  >
-                    <Text style={[s.dayText, { color: on ? colors.onBrand : colors.onSurface }]}>{letter}</Text>
-                  </Pressable>
-                );
-              })}
-            </View>
-            <View style={s.divider} />
-            <View style={s.row}>
-              <RowIcon name="repeat" tint={TINT.orange} />
-              <Text style={[s.rowLabel, { flex: 1 }]} numberOfLines={1}>Rappel</Text>
-              <Stepper
-                testID="alarm-snooze"
-                value={`${a.snooze_minutes} min`}
-                onMinus={() => setA({ ...a, snooze_minutes: Math.max(1, a.snooze_minutes - 1) })}
-                onPlus={() => setA({ ...a, snooze_minutes: Math.min(30, a.snooze_minutes + 1) })}
-                width={64}
-              />
-            </View>
-          </View>
-          <View style={s.card}>
-            <View style={s.row}>
-              <RowIcon name="volume-1" tint={TINT.green} />
-              <View style={{ flex: 1, gap: 2, paddingVertical: 10 }}>
-                <Text style={s.rowLabel}>Réveil progressif</Text>
-                <Text style={s.hint}>Commence tout doux, puis plus fort toutes les 15 s</Text>
+        <Pressable style={s.backdrop} onPress={onClose} testID="alarm-backdrop">
+          <Animated.View style={drag.style} {...drag.panHandlers}>
+            <Pressable style={[s.sheet, { maxHeight: winH * 0.94 - lift.kb, paddingBottom: insets.bottom + 24 + lift.kb }]} testID="alarm-sheet">
+              <View style={s.grabber} />
+              <View style={s.head}>
+                <PressableScale testID="alarm-cancel" onPress={onClose} hitSlop={10} style={s.headBtn}>
+                  <Text style={s.headLink}>Annuler</Text>
+                </PressableScale>
+                <Text style={s.headTitle} numberOfLines={1}>
+                  {isNew ? "Nouveau réveil" : "Modifier le réveil"}
+                </Text>
+                <PressableScale testID="alarm-save-button" onPress={save} hitSlop={10} style={[s.headBtn, { alignItems: "flex-end" }]}>
+                  <Text style={[s.headLink, { fontFamily: fonts.semibold }]}>Enregistrer</Text>
+                </PressableScale>
               </View>
-              <Toggle testID="alarm-gentle-toggle" value={a.gentle ?? true} onChange={(v) => setA({ ...a, gentle: v })} />
-            </View>
-          </View>
-          <View style={s.card}>
-            <MenuRow icon="triangle-alert" tint={TINT.orange}
-              testID="alarm-traffic-advance"
-              label="Si le trafic est perturbé"
-              sub="Le réveil sonne plus tôt et l’objet dit pourquoi"
-              value={a.traffic_advance ?? 0}
-              valueLabel={(a.traffic_advance ?? 0) ? `${a.traffic_advance} min plus tôt` : "Non"}
-              options={TRAFFIC_ADVANCE_OPTIONS.map((m) => ({ value: m, label: m === 0 ? "Ne rien changer" : `${m} min plus tôt` }))}
-              onChange={(m) => setA({ ...a, traffic_advance: m })}
-            />
-          </View>
-          {followAvailable() ? (
-            <View style={s.card}>
-              <View style={s.row}>
-                <RowIcon name="smartphone" tint={TINT.blue} />
-                <View style={{ flex: 1, gap: 2, paddingVertical: 10 }}>
-                  <Text style={s.rowLabel}>Aussi sur le téléphone</Text>
-                  <Text style={s.hint}>Crée ce réveil dans l’appli Horloge en enregistrant</Text>
+              <ScrollView contentContainerStyle={{ gap: 18, paddingBottom: 8 }} showsVerticalScrollIndicator={false} onScroll={drag.onScroll} scrollEventThrottle={drag.scrollEventThrottle}>
+                <View style={s.card}>
+                  <WheelGroup>
+                    <Wheel cyclic testID="alarm-hour" labels={HOURS} value={h} onChange={(v) => setTime(v, m)} />
+                    <Text style={s.colon}>:</Text>
+                    <Wheel cyclic testID="alarm-minute" labels={MINUTES} value={m} onChange={(v) => setTime(h, v)} />
+                  </WheelGroup>
                 </View>
-                <Toggle testID="alarm-phone-toggle" value={alsoPhone} onChange={setAlsoPhone} />
-              </View>
-            </View>
-          ) : null}
-          <Text style={s.hint}>Sur l’objet : appui court = répéter, appui long = arrêter.</Text>
 
-          <PrimaryButton
-            testID="alarm-save-button"
-            label="Enregistrer"
-            onPress={() => {
-              if (alsoPhone && a.enabled) setPhoneAlarm(h, m, a.days, a.label || "Quai d’heure");
-              onSave(a);
-            }}
-          />
-          </ScrollView>
+                <View>
+                  <View style={s.days}>
+                    {DAY_LETTERS.map((_, d) => {
+                      const on = days.includes(d);
+                      return (
+                        <Pressable
+                          key={d}
+                          testID={`alarm-day-${d}`}
+                          accessibilityLabel={t(DAY_NAMES[d])}
+                          accessibilityState={{ selected: on }}
+                          onPress={() => toggleDay(d)}
+                          style={[s.day, { backgroundColor: on ? colors.brandPrimary : colors.surfaceSecondary }]}
+                        >
+                          <Text style={[s.dayText, { color: on ? colors.onBrandPrimary : colors.onSurface }]}>{dayLetter(d)}</Text>
+                        </Pressable>
+                      );
+                    })}
+                  </View>
+                  <Text style={s.daysHint} testID="alarm-days-hint">
+                    {once ? `${t("Une fois")} · ${dayWhen(onceDate(a))}` : daysText({ ...a, once: null })}
+                  </Text>
+                </View>
+
+                <View>
+                  <View style={s.card}>
+                    <View style={s.row}>
+                      <Text style={s.rowLabel}>Nom</Text>
+                      <TextInput
+                        testID="alarm-label-input"
+                        value={a.label ?? ""}
+                        onChangeText={(v: string) => setA({ ...a, label: v.slice(0, 30) })}
+                        placeholder="Travail, week-end…"
+                        placeholderTextColor={colors.muted}
+                        style={s.input}
+                      />
+                    </View>
+                    <View style={s.divider} />
+                    <MenuRow<AlarmScreen | "none">
+                      testID="alarm-screen"
+                      label="Sur l’objet"
+                      value={screen}
+                      valueLabel={screen === "none" ? t("Ne rien changer") : t(SCREEN_NAME[screen])}
+                      options={[{ value: "none", label: "Ne rien changer", sub: "L’objet garde son écran" }, ...screens.map((x) => ({ value: x, label: SCREEN_NAME[x] }))]}
+                      onChange={(v) => setA({ ...a, screen: v === "none" ? null : v })}
+                    />
+                    {clockAlarmsAvailable() ? (
+                      <>
+                        <View style={s.divider} />
+                        <View style={s.row}>
+                          <Text style={[s.rowLabel, { flex: 1 }]} numberOfLines={1}>
+                            Aussi dans l’Horloge
+                          </Text>
+                          <Toggle testID="alarm-phone-toggle" value={!!a.phone_clock} onChange={(v) => setA({ ...a, phone_clock: v })} />
+                        </View>
+                      </>
+                    ) : null}
+                    <View style={s.divider} />
+                    <MenuRow
+                      testID="alarm-traffic-advance"
+                      label="Si la ligne est perturbée"
+                      value={advance}
+                      valueLabel={advance ? `−${advance} min` : t("Non")}
+                      options={TRAFFIC_ADVANCE_OPTIONS.map((x) => ({ value: x, label: x === 0 ? "Ne rien changer" : `${x} min plus tôt` }))}
+                      onChange={(x) => setA({ ...a, traffic_advance: x })}
+                    />
+                  </View>
+                  <Text style={s.foot}>
+                    {advance ? t(`Si votre ligne est perturbée, vous êtes réveillé ${advance} min plus tôt et l’objet dit pourquoi.`) : t("L’objet reçoit ce réveil et sonne même sans Wi‑Fi.")}
+                  </Text>
+                </View>
+
+                <View>
+                  <View style={s.card}>
+                    <View style={s.row}>
+                      <RowIcon name="volume-1" tint={TINT.green} />
+                      <View style={{ flex: 1, gap: 2, paddingVertical: 10 }}>
+                        <Text style={s.rowLabel}>Réveil progressif</Text>
+                        <Text style={s.hint}>Commence tout doux, puis plus fort toutes les 15 s</Text>
+                      </View>
+                      <Toggle testID="alarm-gentle-toggle" value={a.gentle ?? true} onChange={(v) => setA({ ...a, gentle: v })} />
+                    </View>
+                    <View style={s.divider} />
+                    <View style={s.row}>
+                      <RowIcon name="repeat" tint={TINT.orange} />
+                      <Text style={[s.rowLabel, { flex: 1 }]} numberOfLines={1}>
+                        Répétition
+                      </Text>
+                      <Stepper
+                        testID="alarm-snooze"
+                        value={`${a.snooze_minutes} min`}
+                        onMinus={() => setA({ ...a, snooze_minutes: Math.max(1, a.snooze_minutes - 1) })}
+                        onPlus={() => setA({ ...a, snooze_minutes: Math.min(30, a.snooze_minutes + 1) })}
+                        width={64}
+                      />
+                    </View>
+                  </View>
+                  <Text style={s.foot}>Sur l’objet : appui court = répéter, appui long = arrêter.</Text>
+                </View>
+
+                {onDelete ? (
+                  <PressableScale testID="alarm-delete-button" onPress={onDelete} style={[s.card, s.delete]}>
+                    <Text style={[s.rowLabel, { color: colors.error }]}>Supprimer le réveil</Text>
+                  </PressableScale>
+                ) : null}
+              </ScrollView>
+            </Pressable>
+          </Animated.View>
         </Pressable>
-        </Animated.View>
-      </Pressable>
       </View>
     </Modal>
   );
@@ -244,23 +310,27 @@ export function AlarmSheet({
 
 const useStyles = makeStyles((c) => ({
   backdrop: { flex: 1, backgroundColor: c.backdrop, justifyContent: "flex-end" },
-  sheet: { backgroundColor: c.surface, borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingHorizontal: 24, paddingTop: 12 },
-  titleRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  delete: { flexDirection: "row", alignItems: "center", gap: 6, height: 36 },
-  input: { flex: 1, marginLeft: 16, textAlign: "right", fontFamily: fonts.regular, fontSize: 17, color: c.onSurface },
+  sheet: { backgroundColor: c.surface, borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingHorizontal: 20, paddingTop: 8 },
   grabber: { alignSelf: "center", width: 36, height: 5, borderRadius: 100, backgroundColor: c.border },
-  title: { fontFamily: fonts.bold, fontSize: 24, letterSpacing: -0.6, color: c.onSurface },
-  desc: { fontFamily: fonts.regular, fontSize: 15, lineHeight: 21, color: c.muted },
-  hint: { fontFamily: fonts.regular, fontSize: 13, color: c.muted },
-  card: { borderRadius: 20, backgroundColor: c.surfaceSecondary },
-  divider: { height: 1, backgroundColor: c.divider, marginLeft: 16 },
-  row: { minHeight: 56, paddingHorizontal: 16, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 },
-  rowIcon: { width: 29, height: 29, borderRadius: 7, alignItems: "center", justifyContent: "center" },
+  head: { height: 52, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  headBtn: { minWidth: 90, height: 44, justifyContent: "center" },
+  headLink: { fontFamily: fonts.regular, fontSize: 17, color: c.brandPrimary },
+  headTitle: { flex: 1, textAlign: "center", fontFamily: fonts.semibold, fontSize: 17, color: c.onSurface },
   colon: { fontFamily: fonts.semibold, fontSize: 30, color: c.onSurface, marginTop: -4 },
+  days: { flexDirection: "row", justifyContent: "space-between", gap: 6 },
+  day: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" },
+  dayText: { fontFamily: fonts.semibold, fontSize: 15 },
+  daysHint: { marginTop: 10, textAlign: "center", fontFamily: fonts.regular, fontSize: 13, color: c.muted },
+  card: { borderRadius: 22, backgroundColor: c.surfaceSecondary, overflow: "hidden" },
+  divider: { height: 1, backgroundColor: c.divider, marginLeft: 16 },
+  row: { minHeight: 52, paddingHorizontal: 16, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 },
+  rowIcon: { width: 29, height: 29, borderRadius: 7, alignItems: "center", justifyContent: "center" },
   rowLabel: { fontFamily: fonts.regular, fontSize: 17, color: c.onSurface },
+  input: { flex: 1, marginLeft: 16, textAlign: "right", fontFamily: fonts.regular, fontSize: 17, color: c.onSurface },
+  hint: { fontFamily: fonts.regular, fontSize: 13, color: c.muted },
+  foot: { paddingHorizontal: 16, paddingTop: 6, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: c.muted },
   stepper: { flexDirection: "row", alignItems: "center", gap: 6 },
   stepBtn: { width: 40, height: 40, borderRadius: 14, backgroundColor: c.surface, alignItems: "center", justifyContent: "center" },
   value: { fontFamily: fonts.semibold, fontSize: 17, color: c.onSurface, textAlign: "center" },
-  day: { flex: 1, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center", marginVertical: 12 },
-  dayText: { fontFamily: fonts.semibold, fontSize: 15 },
+  delete: { minHeight: 52, alignItems: "center", justifyContent: "center" },
 }));

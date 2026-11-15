@@ -179,6 +179,11 @@ RTC_DATA_ATTR bool     gHomeOn = false;          // écran Maison activé dans l
 RTC_DATA_ATTR uint8_t  gStyle = STYLE_DIGITAL;   // style d'horloge
 RTC_DATA_ATTR bool     gModePending = false;     // un changement fait avec le bouton reste à envoyer au serveur
 RTC_DATA_ATTR int      gUtcOffset = 3600;        // décalage horaire local en secondes (donné par le serveur)
+// 10.0 : le décalage donné par le serveur, l'instant où il valait, et la règle européenne d'heure d'été : gardés aussi
+// dans la mémoire de la carte (coupure de courant) pour que le réveil sonne à la bonne heure même sans serveur
+RTC_DATA_ATTR int      gSyncOffset = 3600;
+RTC_DATA_ATTR time_t   gOffsetAt = 0;
+RTC_DATA_ATTR bool     gEuDst = false;
 RTC_DATA_ATTR time_t   gLastSync = 0;            // dernière synchronisation réussie avec le serveur
 RTC_DATA_ATTR long     gLastRing[MAX_ALARMS] = {-1, -1, -1, -1};  // jour de la dernière sonnerie de chaque réveil
 RTC_DATA_ATTR time_t   gSnoozeUntil = 0;         // heure de la prochaine répétition (0 : aucune)
@@ -225,7 +230,7 @@ RTC_DATA_ATTR long     gLastSoundTest = 0;       // « Écouter sur l'objet » d
 RTC_DATA_ATTR bool     gBigText = false;         // taille du texte « Grand »
 RTC_DATA_ATTR bool     gCardsBlack = false;      // en-têtes des cases en bandeau noir (Affichage › Cases)
 RTC_DATA_ATTR bool     gCardsFrame = false;      // 6.0 : chaque case dans un cadre arrondi (écran Maison, Affichage › Cases)
-RTC_DATA_ATTR uint8_t  gCardsMode = 0;           // 8.0 : 0 traits, 1 bandeaux noirs, 2 cadres, 3 pointillés, 4 relief, 5 étiquettes, 6 aéré
+RTC_DATA_ATTR uint8_t  gCardsMode = 0;           // 8.0 : 0 traits, 1 bandeaux noirs, 2 cadres, 3 pointillés, 4 relief, 5 étiquettes, 6 aéré (espace seul) ; 10.0 : 7 filets fins
 RTC_DATA_ATTR bool     gLightSensor = false;     // capteur de lumière branché : fond noir quand la pièce est sombre
 RTC_DATA_ATTR bool     gRoomDark = false;
 RTC_DATA_ATTR uint8_t  gPicKind = 0;             // image à montrer : 0 aucune, 1 photo de la semaine, 2 dessin du téléphone
@@ -442,6 +447,41 @@ int syncServer(JsonDocument& doc) {
   return code;
 }
 
+// 10.0 : décalage horaire gardé dans la carte (survit à une coupure de courant), écrit seulement quand il change
+void rememberOffset(int off, bool eu) {
+  time_t now = time(nullptr);
+  if (!timeIsValid(now)) return;
+  if (off == gSyncOffset && eu == gEuDst && timeIsValid(gOffsetAt)) return;
+  gSyncOffset = off;
+  gEuDst = eu;
+  gOffsetAt = now;
+  prefs.putInt("utc_o", off);
+  prefs.putBool("utc_eu", eu);
+  prefs.putLong64("utc_t", (int64_t)now);
+}
+void loadOffset() {
+  if (!prefs.isKey("utc_o")) return;
+  gSyncOffset = prefs.getInt("utc_o", gSyncOffset);
+  gEuDst = prefs.getBool("utc_eu", false);
+  gOffsetAt = (time_t)prefs.getLong64("utc_t", 0);
+  gUtcOffset = gSyncOffset;
+}
+// Décalage du moment : celui du serveur, corrigé si l'heure d'été a changé depuis (objet resté sans Wi-Fi)
+void refreshOffset() {
+  time_t now = time(nullptr);
+  if (timeIsValid(now) && timeIsValid(gOffsetAt)) gUtcOffset = offsetNow(now, gSyncOffset, gOffsetAt, gEuDst);
+}
+// 10.0 : après une coupure de courant, l'heure ne venait que du serveur. S'il ne répond pas (il dort, ou il est en
+// panne), l'objet n'avait pas d'heure, donc pas de réveil. On la demande à Internet (NTP), en UTC : le décalage est
+// celui gardé dans la carte.
+void ntpFallback() {
+  if (timeIsValid(time(nullptr)) || WiFi.status() != WL_CONNECTED) return;
+  configTime(0, 0, "pool.ntp.org", "time.google.com");
+  uint32_t t0 = millis();
+  while (!timeIsValid(time(nullptr)) && millis() - t0 < 5000) delay(100);
+  refreshOffset();
+}
+
 // Reprend ce que dit le serveur : heure, réveil, écran choisi, pause, batterie, météo
 void applyServerState(JsonDocument& d) {
   JsonObject clk = d["clock"];
@@ -451,6 +491,7 @@ void applyServerState(JsonDocument& d) {
     time_t now = time(nullptr);
     if (srv > 0 && (!timeIsValid(now) || labs((long)(now - srv)) > 2)) setSystemTime(srv);  // l'heure vient du serveur : pas besoin de NTP
     gLastSync = time(nullptr);
+    rememberOffset(gUtcOffset, strcmp(clk["dst"] | "", "eu") == 0);
   }
 
   if (!d["alarms"].isNull()) applyAlarms(d["alarms"].as<JsonArray>(), d["disruption"] | "");
@@ -513,7 +554,7 @@ void applyServerState(JsonDocument& d) {
     if (f != gFont || big != gBigText) { gFont = f; gBigText = big; setScreenFont(f, big); }
     const char* cs = scr["cards"] | "discret";
     gCardsMode = !strcmp(cs, "noir") ? 1 : !strcmp(cs, "cadre") ? 2 : !strcmp(cs, "pointille") ? 3 : !strcmp(cs, "relief") ? 4
-               : !strcmp(cs, "etiquette") ? 5 : !strcmp(cs, "aere") ? 6 : 0;
+               : !strcmp(cs, "etiquette") ? 5 : !strcmp(cs, "aere") ? 6 : !strcmp(cs, "filets") ? 7 : 0;
     gCardsBlack = gCardsMode == 1;
     gCardsFrame = gCardsMode >= 2 && gCardsMode <= 4;  // cadres, pointillés et relief : un cadre autour de chaque case
     gLightSensor = scr["light_sensor"] | false;
@@ -631,7 +672,8 @@ void showMessage(const char* title, const char* sub, bool full) {
 // (sinon l'écran serait redessiné à chaque requête même quand rien n'a changé)
 String transportSignature(JsonDocument& d) {
   String sig, part;
-  const char* keys[] = {"state", "screen_on", "paused", "night", "widgets", "alert_banner", "dark", "transport_style", "screen", "gare", "london_light"};
+  const char* keys[] = {"state", "screen_on", "paused", "night", "widgets", "alert_banner", "dark", "transport_style", "screen", "gare", "london_light",
+                        "info_bar"};
   for (const char* k : keys) {
     part = "";
     serializeJson(d[k], part);
@@ -647,6 +689,7 @@ String transportSignature(JsonDocument& d) {
   sig += String("|c") + gCardsMode;
   sig += String("|") + gBand + "|" + (gAwayUntil > time(nullptr)) + (gQrUntil > time(nullptr));
   sig += String("|") + roomDark() + gBigText;
+  sig += String("|i") + barState(d);  // 10.0 : barre d'info (l'info montrée change toutes les 5 min au plus)
   return sig;
 }
 
@@ -864,6 +907,7 @@ void offlineFallback(bool full, const char* title, const char* sub) {
 }
 
 void updateOnce(bool full) {
+  refreshOffset();  // 10.0 : heure d'été passée sans Wi-Fi
   time_t now = time(nullptr);
   // Horloges : on dessine tout de suite avec l'heure interne (réaction immédiate au bouton), le réseau vient après.
   if (gMode == MODE_CLOCK && timeIsValid(now) && !gPicKind) {
@@ -883,6 +927,7 @@ void updateOnce(bool full) {
   if (needNet) {
     int code = -1;
     if (connectWifi()) code = syncServer(gLastDoc);
+    if (code != 200) ntpFallback();  // 10.0 : serveur muet après une coupure de courant : l'heure d'Internet
     if (code == 404) {
       gHaveDoc = false;
       showMessage("Code inconnu", "Ouvrez l'app Quai d'heure pour vérifier le code d'appairage.", full);
@@ -942,7 +987,15 @@ uint32_t cycleSeconds() {
 void sleepCycle() {
   uint32_t secs = cycleSeconds();
   for (int guard = 0; guard < 3; guard++) {
+    refreshOffset();
     time_t now = time(nullptr);
+    // 10.0 : réveillé 10 s avant la sonnerie, l'objet passait d'abord par le Wi-Fi, le serveur et l'écran (souvent plus
+    // de 10 s) : l'heure était passée, le prochain réveil devenait celui du lendemain, et il se rendormait sans sonner.
+    int due = alarmShouldRing();
+    if (due >= 0) {
+      ringAlarm(due);
+      continue;
+    }
     long toRing = timeIsValid(now) ? secondsToNextRingAll(gAlarms, gAlarmCount, now, gUtcOffset, gSnoozeUntil) : -1;
     if (toRing >= 0 && toRing <= 12) {   // sonnerie imminente : on attend éveillé
       idleWait((uint32_t)toRing + 130);
@@ -985,6 +1038,7 @@ void setup() {
     API_BASE = prefs.getString("api", "");
   }
   loadAlarms();
+  loadOffset();  // 10.0 : décalage horaire gardé dans la carte (coupure de courant)
 
   if (PIN_BUTTON >= 0) pinMode(PIN_BUTTON, INPUT_PULLUP);
   buzzerBegin();

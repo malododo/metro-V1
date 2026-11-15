@@ -1,3 +1,7 @@
+// Choisir une adresse (le domicile du premier réglage, ou celle d'un lieu) : on la cherche, on prend sa position, ou on
+// la pointe sur la carte. 10.0 « lieu en confiance » : chaque résultat montre sa mini-carte (src/components/MiniMap.tsx),
+// l'adresse choisie s'affiche en grand — on touche la carte pour déplacer l'épingle —, avec les arrêts autour triés par
+// temps de marche et une phrase qui confirme (« Depuis 12 rue des Abbesses : Abbesses (12) à 2 min… »).
 import Lucide from "@react-native-vector-icons/lucide";
 import * as Location from "expo-location";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -7,7 +11,8 @@ import { Text, TextInput } from "@/src/components/TText";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { AddressResult, homeAddress, placeIcon, ProfileKey, reverseAddress, savePlace, searchAddress, useDevice } from "@/src/api";
+import { AddressResult, homeAddress, ProfileKey, reverseAddress, savePlace, searchAddress, useDevice } from "@/src/api";
+import { LatLon, MiniMap, StopsAround, useStopsAround } from "@/src/components/MiniMap";
 import { PressableScale, PrimaryButton, SelectionCircle, SetupScaffold } from "@/src/components/ui";
 import { draft, startDraft } from "@/src/draft";
 import { pickOnMap } from "@/src/mapPick";
@@ -41,6 +46,16 @@ export default function AddressStep() {
   const [locating, setLocating] = useState(false);
   const [perm, setPerm] = useState<PermState>(null);
   const skipSearch = useRef(!!initial);
+  const around = useStopsAround(selected ? { lat: selected.lat, lon: selected.lon } : null, device?.profiles?.home?.pace ?? "normal");
+  // l'épingle déplacée sur la carte : le point exact, et l'adresse la plus proche dès qu'on la connaît
+  const movePin = (p: LatLon) => {
+    if (!selected) return;
+    const id = `pin:${p.lat.toFixed(5)},${p.lon.toFixed(5)}`;
+    setSelected({ ...selected, id, lat: p.lat, lon: p.lon });
+    reverseAddress(p.lat, p.lon)
+      .then((r) => setSelected((cur) => (cur && cur.id === id ? { ...r, id, lat: p.lat, lon: p.lon } : cur)))
+      .catch(() => undefined);
+  };
 
   useEffect(() => {
     if (skipSearch.current) {
@@ -149,7 +164,7 @@ export default function AddressStep() {
       step={placeEdit ? undefined : 1}
       title={placeEdit ? placeEdit.name : work ? "Votre travail" : "Votre domicile"}
       description={placeEdit ? "Quelle est l’adresse de ce lieu ?" : work ? "Où se trouve votre lieu de travail ?" : "D’où part votre trajet ?"}
-      footer={<PrimaryButton testID="address-continue-button" label={placeEdit ? "Enregistrer" : "Continuer"} disabled={!selected} onPress={next} />}
+      footer={<PrimaryButton testID="address-continue-button" label={placeEdit ? "Garder ce lieu" : "Continuer"} disabled={!selected} onPress={next} />}
     >
       <KeyboardAwareScrollView
         bottomOffset={24}
@@ -204,7 +219,14 @@ export default function AddressStep() {
         </View>
 
         <View style={s.results}>
-          {selected ? <MiniMap street={selected.street} city={selected.city} /> : null}
+          {selected ? (
+            <View testID="address-chosen">
+              <MiniMap at={{ lat: selected.lat, lon: selected.lon }} zoom={16} height={190} onMove={movePin} hint="Touchez la carte pour déplacer l’épingle" testID="address-map"
+                stops={around.list.map((x) => ({ id: x.id, lat: x.lat, lon: x.lon, color: x.lines[0]?.color ?? colors.muted }))} />
+              <StopsAround label={selected.street || selected.label} list={around.list} loading={around.loading} testID="address-around" />
+            </View>
+          ) : null}
+          {selected && results.length > 1 ? <Text style={s.others}>Résultats</Text> : null}
           {loading ? <ActivityIndicator color={colors.muted} style={{ marginTop: 16 }} /> : null}
           {error && !loading ? (
             <Text style={s.error} testID="address-error">
@@ -221,7 +243,10 @@ export default function AddressStep() {
                   onPress={() => choose(r)}
                   style={[s.suggestion, { borderColor: active ? colors.brandPrimary : "transparent" }]}
                 >
-                  <Lucide name={placeIcon(r) as any} size={18} color={active ? colors.brandPrimary : colors.muted} />
+                  {/* sa mini-carte, pour reconnaître le bon endroit d'un coup d'œil */}
+                  <View style={s.thumb}>
+                    <MiniMap at={{ lat: r.lat, lon: r.lon }} zoom={15} width={52} height={52} radius={12} labels={false} halo={false} />
+                  </View>
                   <View style={{ flex: 1, gap: 3 }}>
                     <Text style={[s.street, active && { fontFamily: fonts.semibold }]} numberOfLines={1}>
                       {r.street}
@@ -263,30 +288,6 @@ export default function AddressStep() {
   );
 }
 
-function MiniMap({ street, city }: { street: string; city: string }) {
-  const s = useStyles();
-  const { colors } = useTheme();
-  return (
-    <View style={s.map} testID="address-map">
-      <View style={[s.streetV, { left: 52 }]} />
-      <View style={[s.streetV, { left: 174 }]} />
-      <View style={[s.streetV, { right: 51 }]} />
-      <View style={[s.streetH, { top: 34, height: 10 }]} />
-      <View style={[s.streetH, { top: 98, height: 12 }]} />
-      <View style={s.halo} />
-      <View style={s.marker}>
-        <Lucide name="house" size={17} color={colors.onBrandPrimary} />
-      </View>
-      <Text style={[s.mapLabel, { top: 15, left: 68 }]} numberOfLines={1}>
-        {street}
-      </Text>
-      <Text style={[s.mapLabel, { top: 119, left: 74 }]} numberOfLines={1}>
-        {city.toUpperCase()}
-      </Text>
-    </View>
-  );
-}
-
 const useStyles = makeStyles((c) => ({
   content: { paddingHorizontal: 24, paddingBottom: 24 },
   search: {
@@ -316,22 +317,8 @@ const useStyles = makeStyles((c) => ({
   },
   street: { fontFamily: fonts.regular, fontSize: 17, color: c.onSurface },
   city: { fontFamily: fonts.regular, fontSize: 13, color: c.muted },
-  map: { height: 146, borderRadius: 20, backgroundColor: c.surfaceSecondary, overflow: "hidden" },
-  streetV: { position: "absolute", top: 0, bottom: 0, width: 10, backgroundColor: c.mapStreet },
-  streetH: { position: "absolute", left: 0, right: 0, backgroundColor: c.mapStreet },
-  halo: { position: "absolute", left: 108, top: 47, width: 48, height: 48, borderRadius: 24, backgroundColor: c.brandHalo },
-  marker: {
-    position: "absolute",
-    left: 116,
-    top: 55,
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    backgroundColor: c.brandPrimary,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  mapLabel: { position: "absolute", fontFamily: fonts.regular, fontSize: 10, color: c.muted, maxWidth: 200 },
+  thumb: { width: 52, height: 52, borderRadius: 12, overflow: "hidden" },
+  others: { fontFamily: fonts.regular, fontSize: 13, color: c.muted, textTransform: "uppercase", letterSpacing: 0.3, paddingHorizontal: 12, marginTop: 6 },
   backdrop: { flex: 1, backgroundColor: c.backdrop, justifyContent: "flex-end" },
   sheet: { backgroundColor: c.surface, borderTopLeftRadius: 28, borderTopRightRadius: 28, padding: 24, gap: 16 },
   sheetIcon: {

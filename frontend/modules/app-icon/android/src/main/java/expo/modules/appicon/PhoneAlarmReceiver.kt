@@ -21,6 +21,10 @@ import java.util.Calendar
 //   • un réveil écarté n'efface rien : on reviendra lire juste après son heure (le vrai réveil apparaît alors) ;
 //   • après chaque réveil suivi, une relecture aussi (filet de sécurité si Android ne prévient pas).
 // L'appli confie l'adresse du serveur, le code de l'objet et le PIN (setTileConfig) et l'accord (setAlarmFollow).
+//
+// 10.0 — un journal court (40 lignes, dans le téléphone) garde ce que le récepteur a fait appli fermée : ce qui l'a
+// réveillé, le réveil lu (et l'appli qui l'a posé), écarté ou non et pourquoi, l'envoi au serveur réussi ou non et la
+// raison. L'appli le montre dans « Diagnostic du réveil » et le joint à « Copier le journal ».
 class PhoneAlarmReceiver : BroadcastReceiver() {
   override fun onReceive(context: Context, intent: Intent?) {
     val action = intent?.action ?: return
@@ -28,7 +32,9 @@ class PhoneAlarmReceiver : BroadcastReceiver() {
     val pending = goAsync()
     Thread {
       try {
-        send(context.applicationContext, action == RECHECK)
+        val ctx = context.applicationContext
+        if (prefs(ctx).getBoolean("follow_alarm", false)) log(ctx, "trigger", detail = action.substringAfterLast('.'))
+        send(ctx, action == RECHECK)
       } catch (e: Exception) {
       } finally {
         pending.finish()
@@ -46,6 +52,27 @@ class PhoneAlarmReceiver : BroadcastReceiver() {
     )
 
     fun prefs(ctx: Context) = ctx.getSharedPreferences("quai_tile", Context.MODE_PRIVATE)
+
+    // 10.0 : une ligne de journal { t, k, at, app, r, ok, d } ; on garde les 40 dernières
+    @Synchronized
+    fun log(ctx: Context, kind: String, at: Long = -1L, app: String? = null, reason: String? = null, ok: Boolean? = null, detail: String? = null) {
+      try {
+        val p = prefs(ctx)
+        val old = try { org.json.JSONArray(p.getString("alarm_log", "[]")) } catch (e: Exception) { org.json.JSONArray() }
+        val o = org.json.JSONObject().put("t", System.currentTimeMillis()).put("k", kind)
+        if (at > 0) o.put("at", at)
+        if (!app.isNullOrEmpty()) o.put("app", app)
+        if (reason != null) o.put("r", reason)
+        if (ok != null) o.put("ok", ok)
+        if (!detail.isNullOrEmpty()) o.put("d", detail.take(120))
+        val out = org.json.JSONArray()
+        val start = maxOf(0, old.length() - 39)
+        for (i in start until old.length()) out.put(old.get(i))
+        out.put(o)
+        p.edit().putString("alarm_log", out.toString()).apply()
+      } catch (e: Exception) {
+      }
+    }
 
     fun nextAlarm(ctx: Context): Long {
       val am = ctx.getSystemService(Context.ALARM_SERVICE) as AlarmManager
@@ -110,13 +137,20 @@ class PhoneAlarmReceiver : BroadcastReceiver() {
       // relit juste après qu'il a sonné
       if (n.at > 0) scheduleRecheck(ctx, n.at + if (n.kept) 90_000L else 60_000L)
       p.edit().putString("alarm_pkg", n.pkg ?: "").putString("alarm_reason", n.reason).putLong("alarm_seen", n.at).apply()
-      if (!force && p.getLong("alarm_sent", -2L) == at) return true
+      val sameAsSent = p.getLong("alarm_sent", -2L) == at
+      // 10.0 : journal — ce qui a été lu (et pourquoi c'est écarté), seulement quand ça change ou à la demande
+      if (force || !sameAsSent) log(ctx, "read", n.at, appLabel(ctx, n.pkg), n.reason)
+      if (!force && sameAsSent) return true
       val app = (n.pkg ?: "").replace("\"", "")
-      val body = if (at > 0) "{\"at\":$at,\"app\":\"$app\"}" else "{\"at\":null,\"skipped\":${if (n.at > 0) n.at else "null"},\"app\":\"$app\"}"
+      // 10.0 : « by » : le serveur et le diagnostic savent que l'envoi vient d'Android, appli fermée
+      val body = if (at > 0) "{\"at\":$at,\"app\":\"$app\",\"by\":\"android\"}"
+                 else "{\"at\":null,\"skipped\":${if (n.at > 0) n.at else "null"},\"app\":\"$app\",\"by\":\"android\"}"
       // 9.0 : un seul essai court (Android coupe un récepteur qui travaille trop longtemps, Xiaomi encore plus vite) ;
       // si le serveur dort ou s'il n'y a pas de réseau, on repasse dans 2 min (le premier essai l'a réveillé), puis
       // 10 min, puis toutes les 30 min, jusqu'à ce que ça passe.
       var ok = false
+      var why = ""
+      val t0 = System.currentTimeMillis()
       try {
         val c = URL("$api/devices/$id/phone_alarm").openConnection() as HttpURLConnection
         c.requestMethod = "POST"
@@ -126,11 +160,20 @@ class PhoneAlarmReceiver : BroadcastReceiver() {
         c.setRequestProperty("Content-Type", "application/json")
         if (!pin.isNullOrEmpty()) c.setRequestProperty("X-Pin", pin)
         c.outputStream.use { it.write(body.toByteArray()) }
-        ok = c.responseCode in 200..299
+        val code = c.responseCode
+        ok = code in 200..299
+        if (!ok) why = if (code == 403) "pin" else "http $code"
         c.disconnect()
+      } catch (e: java.net.SocketTimeoutException) {
+        why = "timeout"
+      } catch (e: java.net.UnknownHostException) {
+        why = "offline"
+      } catch (e: java.io.IOException) {
+        why = "network"
       } catch (e: Exception) {
-        ok = false
+        why = e.javaClass.simpleName
       }
+      log(ctx, "send", at, null, why.ifEmpty { null }, ok, "${System.currentTimeMillis() - t0} ms")
       if (ok) {
         p.edit().putLong("alarm_sent", at).putLong("alarm_synced", System.currentTimeMillis()).putInt("alarm_retry", 0).apply()
       } else {

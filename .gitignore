@@ -86,3 +86,6 @@ android-sdk/
 credentials.json
 *.key
 .credentials
+
+# dossiers de travail locaux (copies des chantiers)
+.claude/
