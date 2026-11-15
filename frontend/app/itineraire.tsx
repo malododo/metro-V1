@@ -156,7 +156,7 @@ export default function JourneyPage() {
     setSel(0);
   }, [from?.id, to?.id, when.mode, when.at.getTime(), profile, avoid.join(",")]);
   const js = useMemo(() => q.data?.journeys ?? [], [q.data]);
-  const cur = sel < js.length ? sel : 0;
+  const cur = sel >= 0 && sel < js.length ? sel : 0;
   const verdicts = useMemo(() => js.map((_, i) => verdict10(js, i)), [js]);
   const easy = useMemo(() => (when.mode === "arrive" && !later ? null : relaxed(js)), [js, when.mode, later]);
   // 8.0 : « À pied, c'est presque pareil » — quand marcher ne prend guère plus de temps que le meilleur trajet (et moins
