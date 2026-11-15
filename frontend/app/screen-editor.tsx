@@ -12,7 +12,7 @@ import { Text, TextInput } from "@/src/components/TText";
 
 import {
   api,
-  CARD_STYLES,
+  cardStyleLabel,
   CITIES,
   City,
   DashboardView,
@@ -43,9 +43,9 @@ import { useGoogle } from "@/src/googleTasks";
 import { Box, planLayout } from "@/src/gridLayout";
 import { EinkPreview } from "@/src/components/EinkPreview";
 import { IconSheet } from "@/src/components/IconGrid";
-import { SeparationPicker } from "@/src/components/SeparationPicker";
 import { LayoutThumb } from "@/src/components/LayoutThumb";
 import { Group, MenuRow, Row, SubPage, TINT, ToggleRow, useGrouped } from "@/src/components/IosList";
+import { reglerDans } from "@/src/components/SettingsKit";
 import { OptionSheet } from "@/src/components/OptionSheet";
 import { MonthGrid, Sheet } from "@/src/components/Sheet";
 import { PrimaryButton, Segmented } from "@/src/components/ui";
@@ -733,11 +733,16 @@ export default function ScreenEditor() {
         </Group>
       ) : null}
       {isHome ? (
-        <Group title="Séparation des cases">
-          <SeparationPicker
-            testID="home-cards"
-            value={device?.home_cards ?? "cadre"}
-            onChange={(v) => updateDevice({ home_cards: v }).then(() => dash.refetch()).catch(() => setMsg("Enregistrement impossible"))}
+        // 10.0 : la séparation des cases se règle à un seul endroit (Réglages de l'écran › Écran › Séparations)
+        <Group>
+          <Row
+            testID="home-cards-link"
+            icon="layout-grid"
+            tint={TINT.gray}
+            label="Séparations"
+            sub={reglerDans(null, "Écran")}
+            value={cardStyleLabel(device?.home_cards ?? "cadre")}
+            onPress={() => router.push("/reglages/separations?screen=home" as any)}
           />
         </Group>
       ) : null}

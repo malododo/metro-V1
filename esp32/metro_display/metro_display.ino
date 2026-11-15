@@ -230,7 +230,7 @@ RTC_DATA_ATTR long     gLastSoundTest = 0;       // « Écouter sur l'objet » d
 RTC_DATA_ATTR bool     gBigText = false;         // taille du texte « Grand »
 RTC_DATA_ATTR bool     gCardsBlack = false;      // en-têtes des cases en bandeau noir (Affichage › Cases)
 RTC_DATA_ATTR bool     gCardsFrame = false;      // 6.0 : chaque case dans un cadre arrondi (écran Maison, Affichage › Cases)
-RTC_DATA_ATTR uint8_t  gCardsMode = 0;           // 8.0 : 0 traits, 1 bandeaux noirs, 2 cadres, 3 pointillés, 4 relief, 5 étiquettes, 6 aéré
+RTC_DATA_ATTR uint8_t  gCardsMode = 0;           // 8.0 : 0 traits, 1 bandeaux noirs, 2 cadres, 3 pointillés, 4 relief, 5 étiquettes, 6 aéré (espace seul) ; 10.0 : 7 filets fins
 RTC_DATA_ATTR bool     gLightSensor = false;     // capteur de lumière branché : fond noir quand la pièce est sombre
 RTC_DATA_ATTR bool     gRoomDark = false;
 RTC_DATA_ATTR uint8_t  gPicKind = 0;             // image à montrer : 0 aucune, 1 photo de la semaine, 2 dessin du téléphone
@@ -554,7 +554,7 @@ void applyServerState(JsonDocument& d) {
     if (f != gFont || big != gBigText) { gFont = f; gBigText = big; setScreenFont(f, big); }
     const char* cs = scr["cards"] | "discret";
     gCardsMode = !strcmp(cs, "noir") ? 1 : !strcmp(cs, "cadre") ? 2 : !strcmp(cs, "pointille") ? 3 : !strcmp(cs, "relief") ? 4
-               : !strcmp(cs, "etiquette") ? 5 : !strcmp(cs, "aere") ? 6 : 0;
+               : !strcmp(cs, "etiquette") ? 5 : !strcmp(cs, "aere") ? 6 : !strcmp(cs, "filets") ? 7 : 0;
     gCardsBlack = gCardsMode == 1;
     gCardsFrame = gCardsMode >= 2 && gCardsMode <= 4;  // cadres, pointillés et relief : un cadre autour de chaque case
     gLightSensor = scr["light_sensor"] | false;

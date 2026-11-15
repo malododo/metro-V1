@@ -17,7 +17,7 @@ export const SETTINGS_INDEX: SettingEntry[] = [
   // ---- Réglages de l'écran › L'objet
   E("ecran", "L’objet", "Écran", "rectangle-horizontal", C.gray, "/reglages/ecran", "ecran affichage police caracteres typo coins taille du texte gros texte objet encre rafraichissement nettete nettoyage"),
   E("ecran", "Écran", "Police de l’écran", "type", C.gray, "/reglages/ecran", "police font typo caracteres ecriture helvetica lettres"),
-  E("ecran", "Écran", "Séparation des cases", "layout-grid", C.purple, "/reglages/ecran", "cadres traits bandeaux relief pointilles etiquettes aere separation cases"),
+  E("ecran", "Écran", "Séparations", "layout-grid", C.purple, "/reglages/separations", "separation des cases filets fins cases arrondies espace seul titres inverses cadres traits bandeaux relief pointilles etiquettes aere maison"),
   E("ecran", "Écran", "Barre d’info", "triangle-alert", C.orange, "/reglages/barre-info", "barre info bandeau perturbation grave alerte trafic rendez-vous agenda partir priorites alternance"),
   E("ecran", "L’objet", "Horloge", "clock", C.orange, "/reglages/horloge", "cadran montre heure soleil analogique numerique aiguilles"),
   E("ecran", "L’objet", "Réveils", "alarm-clock", C.red, "/reglages/reveils", "alarme reveil sonnerie matin snooze repetition lever debout"),

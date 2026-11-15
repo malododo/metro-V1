@@ -1506,6 +1506,33 @@ void drawBands(JsonObject a, bool alert, const String& msg, bool music) {
   }
 }
 
+// 10.0 · « filets fins » : un trait d'un pixel entre deux cases voisines, au milieu de l'espace qui les sépare
+// (pas vers le pied de page : il a déjà son trait). Les en-têtes n'ont pas de trait dans ce style.
+void drawFilets(JsonArray ws, bool footer) {
+  for (JsonObject a : ws) {
+    int ax = a["x"], ay = a["y"], aw = a["w"], ah = a["h"];
+    if (footer && ay == 3) continue;
+    for (JsonObject b : ws) {
+      int bx = b["x"], by = b["y"], bw = b["w"], bh = b["h"];
+      if (footer && by == 3) continue;
+      if (bx == ax + aw) {  // b juste à droite de a : trait vertical sur leur hauteur commune
+        int y0 = ay > by ? ay : by, y1 = ay + ah < by + bh ? ay + ah : by + bh;
+        if (y1 > y0) {
+          int top = rowTop(y0) + gShiftY + (y0 > 0 ? VG : 0), bot = rowTop(y1) + gShiftY - (y1 < 4 ? VG : 0);
+          display.fillRect(PX + bx * (CW + GAP) - GAP / 2, top, 1, bot - top, INK);
+        }
+      }
+      if (by == ay + ah) {  // b juste sous a : trait horizontal sur leur largeur commune
+        int x0 = ax > bx ? ax : bx, x1 = ax + aw < bx + bw ? ax + aw : bx + bw;
+        if (x1 > x0) {
+          int left = PX + x0 * (CW + GAP), right = PX + x1 * (CW + GAP) - GAP;
+          display.fillRect(left, rowTop(by) + gShiftY, right - left, 1, INK);
+        }
+      }
+    }
+  }
+}
+
 void drawWidgets(JsonDocument& d) {
   // texte posé sur le trait : le message du téléphone, sinon la musique, sinon le mot du jour (anniversaire, rendez-vous)
   bool music;
@@ -1535,10 +1562,11 @@ void drawWidgets(JsonDocument& d) {
     if ((int)wd["y"] == 3 && !(String((const char*)(wd["type"] | "")) == "alerts" && wd["data"]["items"].size() == 0)) footEmpty = false;
   gShiftY = footEmpty && !alert ? rowsH(3, 1) / 2 : 0;
   for (JsonObject wd : ws) drawWidget(wd, footer);
+  if (gCardsMode == 7) drawFilets(ws, footer);
   gShiftY = 0;
   int ruleY = footer ? rowTop(3) + 1 + gFootShift : H - PY - BANNER_H / 2 + 6;
   if (alert) drawAlertBand(ruleY, a, !footer && !both);
-  else if ((footer && !footEmpty) || msg) display.fillRect(PX, ruleY, W - 2 * PX, 2, INK);
+  else if (((footer && !footEmpty) || msg) && gCardsMode != 6) display.fillRect(PX, ruleY, W - 2 * PX, 2, INK);  // 10.0 : « espace seul », sans trait
   if (msg && alert) {  // le message sur son propre trait, au-dessus du bandeau
     int my = footer ? rowTop(3) + 16 : ruleY - 44;
     display.fillRect(PX, my, W - 2 * PX, 2, INK);

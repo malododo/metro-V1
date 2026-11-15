@@ -1,13 +1,12 @@
 // Réglages de l'écran › Écran (10.0, autrefois « Affichage ») : l'aperçu de l'objet, puis ce qui change son dessin —
-// la barre d'info (et bientôt le thème, la police, les séparations), le message, les coins, la fréquence et la netteté
+// les séparations des cases, la barre d'info (et bientôt le thème et la police), le message, les coins, la fréquence et la netteté
 // de l'encre. Chaque choix multiple s'ouvre en petit menu, comme dans les Réglages d'iPhone. (La batterie a sa page.)
 // 10.0 : le fond noir la nuit et le capteur de lumière sont rangés dans « Veille et nuit » (un lien ici).
 import { useRouter } from "expo-router";
 import { View } from "react-native";
 
-import { CleanMinutes, RefreshMinutes, ScreenCorners, ScreenFont } from "@/src/api";
+import { cardStyleLabel, CleanMinutes, RefreshMinutes, ScreenCorners, ScreenFont } from "@/src/api";
 import { EinkPreview } from "@/src/components/EinkPreview";
-import { SeparationPicker } from "@/src/components/SeparationPicker";
 import { AfterTransition, Group, MenuOption, MenuRow, Row, SubPage, TINT } from "@/src/components/IosList";
 import { reglerDans } from "@/src/components/SettingsKit";
 import { useMetro } from "@/src/useMetro";
@@ -53,6 +52,14 @@ export default function ScreenSettings() {
 
       <Group>
         <Row
+          testID="screen-separations"
+          icon="layout-grid"
+          tint={TINT.gray}
+          label="Séparations"
+          value={cardStyleLabel(d?.card_style ?? "discret")}
+          onPress={() => router.push("/reglages/separations?from=ecran" as any)}
+        />
+        <Row
           testID="screen-info-bar"
           icon="triangle-alert"
           tint={TINT.orange}
@@ -85,9 +92,6 @@ export default function ScreenSettings() {
           onChange={(v) => m.patchDevice({ screen_text: v }, { screen_text: v })}
         />
         <MenuRow testID="screen-corners" icon="square-dashed" tint={TINT.blue} label="Coins" value={d?.screen_corners ?? "soft"} options={CORNERS} onChange={(c) => m.patchDevice({ screen_corners: c }, { screen_corners: c })} />
-      </Group>
-      <Group title="Séparation des cases" footer="Pour les écrans « Sur mesure ». L’écran Maison a la sienne, dans son éditeur.">
-        <SeparationPicker testID="screen-cards" value={d?.card_style ?? "discret"} onChange={(v) => m.patchDevice({ card_style: v }, { card_style: v })} />
       </Group>
 
       {/* 10.0 : le fond noir et le capteur de lumière ont rejoint « Veille et nuit » (un lien ici, pas une copie) */}

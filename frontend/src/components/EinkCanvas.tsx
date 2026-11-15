@@ -35,7 +35,10 @@ let CARDS_BLACK = false;
 let CARDS_FRAME = false;
 // 8.0 : relief (cadre et ombre portée), pointillés, étiquettes (le nom dans un cadre arrondi), aéré (ni trait ni cadre)
 let CARDS_DASH = false, CARDS_SHADOW = false, CARDS_TAG = false, CARDS_AIR = false;
+// 10.0 : filets fins (un trait d'un pixel entre deux cases voisines, drawFilets de l'objet)
+let CARDS_LINES = false;
 export function setInkCards(style?: string | null) {
+  CARDS_LINES = style === "filets";
   CARDS_BLACK = style === "noir";
   CARDS_FRAME = style === "cadre" || style === "pointille" || style === "relief";
   CARDS_DASH = style === "pointille";
@@ -448,7 +451,7 @@ function cardHead(c0: Ctx, out: React.ReactNode[], x: number, y: number, w: numb
   }
   out.push(L(c, lx, y + HEAD_B, w - (lx - x) - (rw ? rw + 12 : 0), label.toUpperCase(), "B14"));
   if (rw) out.push(L(c, x + w - rw, y + HEAD_B, rw, right, "R14", true));
-  if (!black && h >= TALL_H && !CARDS_FRAME && !CARDS_TAG && !CARDS_AIR) out.push(<View key={key()} style={{ position: "absolute", left: x, top: y + HEAD_RULE, width: w, height: 1, backgroundColor: c.ink }} />);
+  if (!black && h >= TALL_H && !CARDS_FRAME && !CARDS_TAG && !CARDS_AIR && !CARDS_LINES) out.push(<View key={key()} style={{ position: "absolute", left: x, top: y + HEAD_RULE, width: w, height: 1, backgroundColor: c.ink }} />);
   return y + (h >= TALL_H ? HEAD_RULE : HEAD_B + (black ? 6 : 0));
 }
 const cardEmpty = (c: Ctx, x: number, y: number, w: number, h: number, top: number, s: string) =>
@@ -977,6 +980,29 @@ function TextW(c: Ctx, d: any, f: Fmt, x: number, y: number, w: number, h: numbe
 }
 
 let FRAMES_OFF = false; // éditeur : ses propres cadres suffisent
+// 10.0 · filets fins : un trait d'un pixel entre deux cases voisines (drawFilets de l'objet)
+function Filets(c: Ctx, ws: ResolvedWidget[], footer: boolean, rowTop: (y: number) => number): React.ReactNode[] {
+  const out: React.ReactNode[] = [];
+  const line = (left: number, top: number, width: number, height: number) => out.push(<View key={key()} style={{ position: "absolute", left, top, width, height, backgroundColor: c.ink }} />);
+  for (const a of ws) {
+    if (footer && a.y === 3) continue;
+    for (const b of ws) {
+      if (footer && b.y === 3) continue;
+      if (b.x === a.x + a.w) {
+        const y0 = Math.max(a.y, b.y), y1 = Math.min(a.y + a.h, b.y + b.h);
+        if (y1 > y0) {
+          const top = rowTop(y0) + (y0 > 0 ? VG : 0), bot = rowTop(y1) - (y1 < 4 ? VG : 0);
+          line(cellX(b.x) - GAP / 2, top, 1, bot - top);
+        }
+      }
+      if (b.y === a.y + a.h) {
+        const x0 = Math.max(a.x, b.x), x1 = Math.min(a.x + a.w, b.x + b.w);
+        if (x1 > x0) line(cellX(x0), rowTop(b.y), cellX(x1) - GAP - cellX(x0), 1);
+      }
+    }
+  }
+  return out;
+}
 function Widget(c: Ctx, wd: ResolvedWidget, footer: boolean, rowTop: (y: number) => number, rowsH: (y: number, h: number) => number): React.ReactNode[] {
   TILE_W = cellW(wd.w);
   try {
@@ -1367,8 +1393,9 @@ export function TransportScreen({ widgets, banner, message, overlay, empty, boar
     return <View style={{ width: SCREEN_W, height: SCREEN_H }}>{nodes}</View>;
   }
   const nodes: React.ReactNode[] = widgets.flatMap((wd) => Widget(c, wd, footer, (y) => rowTop(y) + shift + (footer && y === 3 ? footShift : 0), rowsH));
+  if (CARDS_LINES) nodes.push(...Filets(c, widgets, footer, (y) => rowTop(y) + shift));
   if (banner) nodes.push(AlertBand(c, ruleY, banner, !footer && !both));
-  else if ((footer && !footEmpty) || message) nodes.push(Rule(c, ruleY));
+  else if (((footer && !footEmpty) || message) && !CARDS_AIR) nodes.push(Rule(c, ruleY)); // « espace seul » : pas de trait
   if (message && banner) {
     const my = footer ? rowTop(3) + 16 : ruleY - 44;
     nodes.push(Rule(c, my), MessageOnRule(c, my, message));

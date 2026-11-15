@@ -718,8 +718,10 @@ class Device(BaseDocument):
     drawing_version: Optional[int] = None
     screen_text: Literal["normal", "grand"] = "normal"   # taille du texte de l'écran
     light_sensor: bool = False                          # fond noir quand la pièce est sombre (capteur de lumière branché)
-    card_style: Literal["discret", "noir", "cadre", "pointille", "relief", "aere", "etiquette"] = "discret"
-    home_cards: Literal["discret", "noir", "cadre", "pointille", "relief", "aere", "etiquette"] = "cadre"  # 6.0 : écran Maison, chaque case dans son cadre
+    # séparation des cases ; 10.0 : « filets » (un trait fin entre deux cases voisines) — le programme n°23 le dessine
+    # comme « discret » (sa valeur par défaut), sans rien casser
+    card_style: Literal["discret", "noir", "cadre", "pointille", "relief", "aere", "etiquette", "filets"] = "discret"
+    home_cards: Literal["discret", "noir", "cadre", "pointille", "relief", "aere", "etiquette", "filets"] = "cadre"  # 6.0 : écran Maison, chaque case dans son cadre
     sound_file: Optional[dict] = None  # son de réveil envoyé du téléphone : {name, v, seconds}  # en-têtes des cases : discrets (trait fin) ou bandeau noir
     music_band: bool = False                            # « En écoute » : bandeau du morceau lancé sur le téléphone
     music_seconds: Literal[30, 60, 120, 240] = 60       # combien de temps le bandeau reste
@@ -811,8 +813,8 @@ class DeviceUpdate(BaseModel):
     screen_text: Optional[Literal["normal", "grand"]] = None
     light_sensor: Optional[bool] = None
     music_band: Optional[bool] = None
-    card_style: Optional[Literal["discret", "noir", "cadre", "pointille", "relief", "aere", "etiquette"]] = None
-    home_cards: Optional[Literal["discret", "noir", "cadre", "pointille", "relief", "aere", "etiquette"]] = None
+    card_style: Optional[Literal["discret", "noir", "cadre", "pointille", "relief", "aere", "etiquette", "filets"]] = None
+    home_cards: Optional[Literal["discret", "noir", "cadre", "pointille", "relief", "aere", "etiquette", "filets"]] = None
     music_seconds: Optional[Literal[30, 60, 120, 240]] = None
 
 

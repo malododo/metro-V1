@@ -1549,13 +1549,16 @@ export const postPhoneAlarm = async (body: { at?: number | null; follow?: boolea
 
 // Séparation des cases (écrans Sur mesure ; l'écran Maison a la sienne, dans son éditeur)
 // 8.0 : quatre façons de plus — relief (une ombre portée), pointillés, étiquettes (le nom dans un cadre arrondi), aéré
-export type CardStyle = "discret" | "noir" | "cadre" | "pointille" | "relief" | "aere" | "etiquette";
-export const CARD_STYLES: { value: CardStyle; label: string; sub: string; isNew?: boolean }[] = [
-  { value: "cadre", label: "Cadres", sub: "Chaque case dans son cadre arrondi" },
+export type CardStyle = "discret" | "noir" | "cadre" | "pointille" | "relief" | "aere" | "etiquette" | "filets";
+// 10.0 : les quatre séparations du plan en premier (main), les autres restent proposées dessous (« Autres styles »)
+export const CARD_STYLES: { value: CardStyle; label: string; sub: string; main?: boolean }[] = [
+  { value: "filets", label: "Filets fins", sub: "Un trait fin entre deux cases", main: true },
+  { value: "cadre", label: "Cases arrondies", sub: "Chaque case dans son cadre arrondi", main: true },
+  { value: "aere", label: "Espace seul", sub: "Ni trait ni cadre : de l’espace, simplement", main: true },
+  { value: "noir", label: "Titres inversés", sub: "Le nom en blanc sur un bandeau noir", main: true },
   { value: "discret", label: "Traits", sub: "Le nom de la case, puis un trait fin" },
-  { value: "noir", label: "Bandeaux", sub: "Le nom en blanc sur un bandeau noir" },
-  { value: "relief", label: "Relief", sub: "Des cadres posés, avec une ombre", isNew: true },
-  { value: "pointille", label: "Pointillés", sub: "Des cadres légers, en pointillés", isNew: true },
-  { value: "etiquette", label: "Étiquettes", sub: "Le nom de la case dans une étiquette arrondie", isNew: true },
-  { value: "aere", label: "Aéré", sub: "Ni trait ni cadre : de l’espace, simplement", isNew: true },
+  { value: "relief", label: "Relief", sub: "Des cadres posés, avec une ombre" },
+  { value: "pointille", label: "Pointillés", sub: "Des cadres légers, en pointillés" },
+  { value: "etiquette", label: "Étiquettes", sub: "Le nom de la case dans une étiquette arrondie" },
 ];
+export const cardStyleLabel = (v?: CardStyle | null) => CARD_STYLES.find((o) => o.value === v)?.label ?? "Traits";
