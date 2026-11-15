@@ -2,7 +2,7 @@
 // départ (le suivant arrive combien de minutes plus tard ?), et une correspondance est-elle trop juste ? D'où trois
 // niveaux : serein, juste, tendu. Tout est calculé ici, à partir des trajets proposés (rien de plus à demander).
 import { Journey, JourneyLeg } from "@/src/api";
-import { t } from "@/src/i18n";
+import { locale, t } from "@/src/i18n";
 
 export type CalmLevel = "calm" | "tight" | "tense";
 export type Calm = { level: CalmLevel; miss: number | null; missDep: string | null; tight: { at: string; minutes: number } | null };
@@ -144,5 +144,9 @@ export function verdict10(js: Journey[], i: number): Verdict10 {
   if (risk) return { parts: [cap(risk), ...more], warn: true };
   return { parts: [cap(calm), ...more], warn: false };
 }
-/** Le verdict dans la langue de l'appli : chaque morceau traduit, réunis par des virgules. */
-export const verdictText = (v: Verdict10) => v.parts.map((p) => t(p)).join(", ");
+/** Le verdict dans la langue de l'appli : chaque morceau traduit, réunis par des virgules (« 、 » en japonais, « ， » en
+ * chinois). */
+export const verdictText = (v: Verdict10) => {
+  const l = locale();
+  return v.parts.map((p) => t(p)).join(l.startsWith("ja") ? "、" : l.startsWith("zh") ? "，" : ", ");
+};
