@@ -78,3 +78,25 @@ jobs:
         continue-on-error: true
         working-directory: frontend
         run: npx tsc --noEmit
+
+  # 10.0 : l'itinéraire, la fiche horaire et le trajet en cours (calcul pur), puis 200 vraies adresses cherchées sur les
+  # vraies sources (IGN, OpenStreetMap, Wikipédia). Ce second test dépend d'elles : il est à part et informatif.
+  itineraire:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Installer
+        run: pip install -r backend/requirements.txt pytest pytest-xdist
+      - name: Itinéraire, fiche horaire, trajet en cours
+        working-directory: backend
+        run: python -m pytest -q tests/test_itineraire_10.py
+      - name: Adresses (en ligne, informatif)
+        continue-on-error: true
+        working-directory: backend
+        env:
+          QH_ONLINE: "1"
+        run: python -m pytest -q -n 4 -m online tests/test_adresses_10.py

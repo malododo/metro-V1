@@ -697,3 +697,85 @@ def matches_direction(dest: str, names: list[str]) -> bool:
         if nd and nn and (nd in nn or nn in nd):
             return True
     return False
+
+
+# ---------------------------------------------------------------- 10.0 : trajet en cours (« Partir ») et fiche horaire
+def trip_view(trip: Optional[dict], now_ts: int) -> Optional[dict]:
+    """Le trajet lancé par « Partir » dans l'appli (enregistré tel quel, voir /devices/{id}/trip), prêt à afficher :
+    None s'il est fini (arrivée passée depuis plus de 5 min) ou mal formé. `phase` : « before » (pas encore parti :
+    « Partez dans 4 min »), « ride » (en route : la ligne en cours et où descendre), « arrived ». `text` tient en 80
+    caractères (la place du message sur l'objet)."""
+    if not isinstance(trip, dict):
+        return None
+    try:
+        dep, arr = int(trip["dep_ts"]), int(trip["arr_ts"])
+    except (KeyError, TypeError, ValueError):
+        return None
+    if arr < dep or now_ts > arr + 300:
+        return None
+    legs = [x for x in (trip.get("legs") or []) if isinstance(x, dict) and x.get("code")]
+    phase = "before" if now_ts < dep else "ride" if now_ts < arr else "arrived"
+    cur = None
+    for x in legs:  # la ligne dans laquelle on est (ou la prochaine à prendre)
+        try:
+            if int(x.get("arr_ts") or 0) >= now_ts:
+                cur = x
+                break
+        except (TypeError, ValueError):
+            continue
+    if cur is None and legs and phase != "arrived":
+        cur = legs[-1]
+    leave_in = max(0, math.ceil((dep - now_ts) / 60)) if phase == "before" else 0
+    lines = " > ".join(str(x["code"]) for x in legs)
+    arr_s, to = str(trip.get("arr") or ""), str(trip.get("to") or "")
+    if phase == "before":
+        text = f"Partez dans {leave_in} min" if leave_in else "Partez maintenant"
+        text += f" · {lines}" if lines else ""
+    elif phase == "ride":
+        text = f"En route · {cur['code']} jusqu'à {cur.get('to') or to}" if cur else "En route"
+    else:
+        text = f"Arrivé · {to}" if to else "Arrivé"
+    if arr_s and phase != "arrived":
+        text += f" · arrivée {arr_s}"
+    if len(text) > 80:
+        text = text[:79].rstrip() + "…"
+    line = {k: cur.get(k) for k in ("code", "color", "text_color", "mode")} if cur else None
+    return {"phase": phase, "leave_in": leave_in, "dep": str(trip.get("dep") or ""), "arr": arr_s, "to": to,
+            "lines": lines, "line": line, "alight": (cur or {}).get("to"), "car": (cur or {}).get("car"), "text": text}
+
+
+TIMETABLE_DAYS = ("week", "sat", "sun")
+
+
+def timetable_day(kind: str, today: Any) -> Any:
+    """Le jour à montrer pour une fiche horaire : aujourd'hui s'il est du bon type, sinon le prochain (semaine = du
+    lundi au vendredi, samedi, dimanche)."""
+    for i in range(7):
+        d = today + timedelta(days=i)
+        wd = d.weekday()
+        if (kind == "week" and wd < 5) or (kind == "sat" and wd == 5) or (kind == "sun" and wd == 6):
+            return d
+    return today
+
+
+def timetable_view(secs: list, now_sec: Optional[int] = None) -> dict:
+    """Les passages d'une journée de service (secondes depuis minuit ; au-delà de 24 h pour ceux d'après minuit) rangés
+    par heure, dans l'ordre de la journée (les passages de 0 h et 1 h du matin à la fin) : [{"h": 5, "m": [32, 47]}, …],
+    le premier, le dernier et, si `now_sec` est donné (aujourd'hui), le prochain passage {"h", "m"}."""
+    s = sorted({int(x) for x in secs if isinstance(x, (int, float)) and 0 <= x < 30 * 3600})
+    rows: list[dict] = []
+    for x in s:
+        h, m = divmod(x // 60, 60)
+        if rows and rows[-1]["k"] == h:
+            if rows[-1]["m"][-1] != m:
+                rows[-1]["m"].append(m)
+        else:
+            rows.append({"k": h, "h": h % 24, "m": [m]})
+
+    def fmt(x: int) -> str:
+        return f"{(x // 3600) % 24}:{(x // 60) % 60:02d}"
+
+    nxt = next((x for x in s if x >= now_sec), None) if now_sec is not None else None
+    return {"hours": [{"h": r["h"], "m": r["m"]} for r in rows], "first": fmt(s[0]) if s else None,
+            "last": fmt(s[-1]) if s else None, "count": len(s),
+            "next": {"h": (nxt // 3600) % 24, "m": (nxt // 60) % 60} if nxt is not None else None}

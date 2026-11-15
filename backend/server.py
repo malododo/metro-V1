@@ -3605,6 +3605,127 @@ async def line_stations(line_id: str):
         raise HTTPException(502, "Stations unavailable")
 
 
+# ---------------------------------------------------------------- 10.0 : fiche horaire d'une ligne à une station
+from transit import timetable_day, timetable_view, trip_view  # noqa: E402
+
+
+async def _timetable_secs(station_id: str, line_id: str, day) -> tuple[list[tuple[int, str]], str]:
+    """Les passages prévus d'une journée : (secondes depuis minuit, terminus), et la source. GtfsLoading pendant la
+    première lecture d'un réseau ; une exception si la source ne répond pas."""
+    if station_id.startswith("gtfs:"):
+        net, sid, rid = gtfs_ids(station_id, line_id)
+        g = await gtfs_net(net, wait=8, need={sid})
+        return g.timetable(sid, rid or "", day), "gtfs"
+    base = datetime(day.year, day.month, day.day, tzinfo=PARIS)
+    params = {"from_datetime": day.strftime("%Y%m%dT030000"), "duration": 86400, "items_per_schedule": 400,
+              "data_freshness": "base_schedule", "depth": 0, "count": 10}
+    if station_id.startswith("nav:"):
+        _, cov, sid = _parse_station(station_id)
+        data = await navitia_get(cov, f"/stop_areas/{sid}/lines/{line_id.split(':', 2)[2]}/stop_schedules", params)
+        src = "navitia"
+    else:
+        data = await prim_get(f"/v2/navitia/stop_areas/{station_id}/lines/{line_id}/stop_schedules", params)
+        src = "prim"
+    out: list[tuple[int, str]] = []
+    for sc in data.get("stop_schedules") or []:
+        dest = clean_place((sc.get("display_informations") or {}).get("direction") or "")
+        for dt in sc.get("date_times") or []:
+            try:
+                t = datetime.strptime(dt.get("date_time") or dt.get("base_date_time"), "%Y%m%dT%H%M%S").replace(tzinfo=PARIS)
+            except (TypeError, ValueError):
+                continue
+            out.append((int((t - base).total_seconds()), dest))
+    out.sort()
+    return out, src
+
+
+@api_router.get("/lines/timetable")
+async def line_timetable(station_id: str, line_id: str, direction: str = "", group: str = "",
+                         day: Literal["week", "sat", "sun"] = "week"):
+    """Fiche horaire (10.0) : tous les passages prévus d'une ligne à une station, un jour de semaine, un samedi ou un
+    dimanche (le prochain de ce type, aujourd'hui compris), rangés par heure ; le prochain passage si c'est aujourd'hui.
+    `direction` (et `group`, les autres terminus du même sens, séparés par « | ») : un seul sens. Gardée un jour."""
+    now = datetime.now(PARIS)
+    d = timetable_day(day, now.date())
+    key = f"tt:{station_id}:{line_id}:{d.isoformat()}"
+    rows = cache_get(key)
+    src, demo = "cache", False
+    if rows is None:
+        try:
+            if station_id.startswith("ch:"):
+                return {"day": day, "date": d.isoformat(), "unsupported": True, "hours": [], "first": None, "last": None, "next": None, "count": 0, "demo": False}
+            if station_id.startswith("mock:") or (not station_id.startswith(("gtfs:", "nav:")) and prim_key() is None):
+                raise LookupError("demo")
+            rows, src = await _timetable_secs(station_id, line_id, d)
+            cache_set(key, rows, 86400 if rows else 600)
+        except GtfsLoading:
+            return {"day": day, "date": d.isoformat(), "loading": True, "hours": [], "first": None, "last": None, "next": None, "count": 0, "demo": False}
+        except LookupError:
+            # démonstration (pas de clé PRIM) : un passage régulier de 5:30 à 0:40, marqué « démo »
+            code = line_id.split(":")[-1]
+            hw = mock_headway(MOCK_MODE.get(code, "metro"), int(hashlib.md5(f"{station_id}{line_id}".encode()).hexdigest(), 16))
+            rows, src, demo = [(s, direction or "") for s in range(5 * 3600 + 1800, 24 * 3600 + 2400, hw * 60 + (300 if day != "week" else 0))], "demo", True
+        except Exception as e:  # noqa: BLE001
+            logger.warning("timetable %s %s failed: %s", station_id, line_id, e)
+            raise HTTPException(502, "Timetable unavailable")
+    names = direction_names(direction, [x for x in group.split("|") if x]) if direction else []
+    secs = [s for s, dest in rows if not names or demo or matches_direction(dest, names)]
+    now_sec = int((now - now.replace(hour=0, minute=0, second=0, microsecond=0)).total_seconds()) if d == now.date() else None
+    return {"day": day, "date": d.isoformat(), "demo": demo, "source": src, **timetable_view(secs, now_sec)}
+
+
+# ---------------------------------------------------------------- 10.0 : trajet en cours (« Partir » dans l'itinéraire)
+# Le téléphone l'envoie quand on touche « Partir » ; il est gardé à part (collection « trips », un par objet) jusqu'à
+# l'arrivée. L'objet actuel (n°23) ne le lit pas : il continue d'afficher le message posé en même temps par l'appli.
+class TripLegIn(BaseModel):
+    code: str = Field(max_length=8)
+    color: str = Field(default="#000000", max_length=9)
+    text_color: str = Field(default="#FFFFFF", max_length=9)
+    mode: str = Field(default="metro", max_length=8)
+    to: str = Field(default="", max_length=60)
+    direction: str = Field(default="", max_length=60)
+    dep_ts: Optional[int] = None
+    arr_ts: Optional[int] = None
+    car: Optional[str] = Field(default=None, max_length=40)  # « Montez en queue (voiture 4 sur 5) »
+
+
+class TripIn(BaseModel):
+    from_name: str = Field(default="", max_length=80)
+    to: str = Field(default="", max_length=80)
+    dep: str = Field(default="", max_length=8)
+    arr: str = Field(default="", max_length=8)
+    dep_ts: int = Field(ge=0, le=4_102_444_800)
+    arr_ts: int = Field(ge=0, le=4_102_444_800)
+    legs: List[TripLegIn] = Field(default_factory=list, max_length=8)
+
+
+@api_router.put("/devices/{device_id}/trip")
+async def put_trip(device_id: str, body: TripIn, request: Request = None, x_pin: Optional[str] = Header(default=None)):
+    dev = await load_device(device_id, request)
+    check_pin(dev, x_pin)
+    if body.arr_ts < body.dep_ts:
+        raise HTTPException(422, "Arrival before departure")
+    doc = {**body.model_dump(), "at": datetime.now(timezone.utc).isoformat()}
+    await db.trips.update_one({"_id": dev.device_id}, {"$set": doc}, upsert=True)
+    return {"ok": True, "trip": trip_view(doc, int(time.time()))}
+
+
+@api_router.get("/devices/{device_id}/trip")
+async def get_trip(device_id: str, request: Request = None, x_pin: Optional[str] = Header(default=None)):
+    dev = await load_device(device_id, request)
+    check_pin(dev, x_pin)
+    doc = await db.trips.find_one({"_id": dev.device_id})
+    return {"trip": trip_view(doc, int(time.time()))}
+
+
+@api_router.delete("/devices/{device_id}/trip")
+async def delete_trip(device_id: str, request: Request = None, x_pin: Optional[str] = Header(default=None)):
+    dev = await load_device(device_id, request)
+    check_pin(dev, x_pin)
+    await db.trips.delete_one({"_id": dev.device_id})
+    return {"ok": True}
+
+
 # ---------------------------------------------------------------- itinéraire entre deux stations (téléphone)
 def _hm(dt: datetime) -> str:
     return f"{dt.hour}:{dt.minute:02d}"
