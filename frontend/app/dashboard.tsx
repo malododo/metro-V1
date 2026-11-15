@@ -518,9 +518,9 @@ export default function Dashboard() {
               <Lucide name="sliders-horizontal" size={17} color="#FFFFFF" />
             </View>
             <View style={{ flex: 1 }}>
-              <Text style={s.allTitle}>{t("Autres réglages")}</Text>
+              <Text style={s.allTitle}>{t("Réglages de l’écran")}</Text>
               <Text style={s.allSub} numberOfLines={1}>
-                {t("Réveils, son, photo, affichage, batterie…")}
+                {t("Réveils, veille et nuit, son, photo, batterie…")}
               </Text>
             </View>
             <Lucide name="chevron-right" size={18} color={colors.muted} />

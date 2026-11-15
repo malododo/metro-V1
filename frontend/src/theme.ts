@@ -279,15 +279,29 @@ export function useAppearance() {
   return { accent, appFont, preference, accentIcons };
 }
 
+// 10.0 — Accessibilité › Contraste renforcé (src/a11y.ts) : textes gris plus sombres (plus clairs en sombre),
+// séparations et interrupteurs éteints bien visibles. L'aperçu de l'écran à encre ne change pas.
+let highContrast = false;
+const CONTRAST: Record<ColorScheme, Partial<ThemeColors>> = {
+  light: { muted: "#4A4A4A", onSurfaceTertiary: "#4A4A4A", border: "#9E9E9E", divider: "#B8B8B8", toggleOff: "#B8B8B8", surfaceTertiary: "#DADADA" },
+  dark: { muted: "#D0D0D0", onSurfaceTertiary: "#D0D0D0", border: "#7A7A7A", divider: "#5E5E5E", toggleOff: "#6A6A6A" },
+};
+export function setHighContrast(on: boolean) {
+  if (on === highContrast) return;
+  highContrast = on;
+  notify();
+}
+
 const cache = new Map<string, ThemeColors>();
 function paletteFor(scheme: ColorScheme, invert: boolean): ThemeColors {
-  const key = `${scheme}|${invert}|${accent}|${appFont}|${accent === "ligne" ? lineColor : ""}`;
+  const key = `${scheme}|${invert}|${accent}|${appFont}|${accent === "ligne" ? lineColor : ""}|${highContrast}`;
   let c = cache.get(key);
   if (!c) {
     const base = (invert ? inverted : themes)[scheme];
     const a = accentHex(accent, scheme);
     const onA = accent === "graphite" && scheme === "dark" ? "#111111" : "#FFFFFF";
     c = { ...base, brand: a, brandPrimary: a, info: a, borderStrong: a, onBrand: onA, onBrandPrimary: onA, brandHalo: hexA(a, 0.12) };
+    if (highContrast) c = { ...c, ...CONTRAST[scheme] };
     cache.set(key, c);
   }
   return c;
