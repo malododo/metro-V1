@@ -1,21 +1,22 @@
 "use no memo";
 // Widgets Android « Quai d'heure » — 10.0 : le prototype de Malo, épuré (maquettes QH10-03 et QH10-09).
-// La très grande minute, « Partez à 8:42 », la pastille de la ligne à sa vraie couleur, et aucune autre couleur
-// (sauf le vert de « Partez à », comme sur les maquettes). Clair et sombre : Android choisit selon le téléphone
-// (« Comme le téléphone »), ou l'apparence est forcée dans Téléphone › Widgets.
+// La très grande minute, « Partez à 8:42 », la pastille de la ligne à sa vraie couleur, et aucune autre couleur :
+// le point devant « Partez à » prend lui aussi la couleur de la ligne, l'alerte est un bandeau noir. Clair et sombre :
+// Android choisit selon le téléphone (« Comme le téléphone »), ou l'apparence est forcée dans Téléphone › Widgets.
 // Les minutes sont recomptées à chaque dessin à partir des heures de passage (« epochs » du serveur) : un widget
 // redessiné plus tard reste juste. Un widget ne se redessine pas tout seul chaque minute : l'heure de mise à jour est
 // écrite en haut à droite, et on peut choisir d'afficher les heures (« 8:42 », toujours justes) au lieu des minutes.
 // Les noms Android ne changent pas (les widgets déjà posés continuent de marcher) :
 //  · QuaiDepart (2 × 2)  : petit — la ligne, la très grande minute, « Partez à » ou les suivants
 //  · QuaiDheure (4 × 2)  : moyen — la ligne et sa direction, la minute et les suivantes, « Partez à »
-//  · QuaiJournee (4 × 4) : grand « journée » — la date et la météo, l'alerte en bandeau, trois lignes, le prochain
-//                          rendez-vous avec « partir à » ; plus petit, il garde ce qui tient
-//  · QuaiLignes (2 × 2)  : « Mes lignes », sombre et compact ; plus large, avec les stations
+//  · QuaiJournee (4 × 3) : grand « journée » — la date et la météo, l'alerte en bandeau noir, trois lignes, le
+//                          prochain rendez-vous avec « partir à » ; plus petit (4 × 2, déjà posés), il garde ce qui tient
+//  · QuaiLignes (2 × 2)  : « Mes lignes », sombre et compact ; plus large (4 × 2, déjà posés), avec les stations
 //  · QuaiPartir (2 × 2)  : l'heure à laquelle partir
 //  · QuaiTrafic (4 × 1)  : l'état de vos lignes
 //  · QuaiReveil (2 × 1)  : le prochain réveil de l'objet
-//  · QuaiCompose (4 × 2) : 10.0, le widget décrit avec vos mots (« mon métro du matin et la météo de la salle »)
+//  · QuaiCompose (4 × 2) : 10.0, le widget décrit avec vos mots (« mon métro du matin et la météo de la salle ») ;
+//                          en 2 × 2, ses cases s'empilent
 // Contraintes de la bibliothèque (react-native-android-widget) : seulement FlexWidget, TextWidget et SvgWidget ; pas de
 // fragments (<>…</>), pas de crochets (hooks), un composant ne renvoie jamais null, pas de texte nu hors TextWidget.
 import { FlexWidget, SvgWidget, TextWidget } from "react-native-android-widget";
@@ -73,9 +74,10 @@ export type WProps = {
 };
 
 type Hex = `#${string}`;
-type Pal = { bg: Hex; ink: Hex; muted: Hex; hair: Hex; bannerBg: Hex; bannerInk: Hex; go: Hex };
-const LIGHT: Pal = { bg: "#FFFFFF", ink: "#000000", muted: "#8A8A8E", hair: "#E5E5EA", bannerBg: "#000000", bannerInk: "#FFFFFF", go: "#1F9D49" };
-const DARK: Pal = { bg: "#1C1C1E", ink: "#FFFFFF", muted: "#98989F", hair: "#38383A", bannerBg: "#FFFFFF", bannerInk: "#000000", go: "#30D158" };
+type Pal = { bg: Hex; ink: Hex; muted: Hex; hair: Hex; bannerBg: Hex; bannerInk: Hex };
+// le bandeau d'alerte est noir dans les deux apparences (en sombre, sur le gris du widget)
+const LIGHT: Pal = { bg: "#FFFFFF", ink: "#000000", muted: "#8A8A8E", hair: "#E5E5EA", bannerBg: "#000000", bannerInk: "#FFFFFF" };
+const DARK: Pal = { bg: "#1C1C1E", ink: "#FFFFFF", muted: "#98989F", hair: "#38383A", bannerBg: "#000000", bannerInk: "#FFFFFF" };
 export const widgetPalette = (dark: boolean) => (dark ? DARK : LIGHT);
 const hex = (c?: string | null, f: Hex = "#1C1C1E"): Hex => (/^#[0-9a-fA-F]{6}$/.test(c ?? "") ? (c as Hex) : f);
 
@@ -157,16 +159,17 @@ function nextText(deps: number[], now: number, units: WidgetPrefs["units"], n = 
     .join(" · ");
 }
 
-function Go({ at, p, size = 15 }: { at: number; p: Pal; size?: number }) {
+/** « Partez à 8:09 », précédé d'un point à la couleur de la ligne (la seule couleur du widget). */
+function Go({ at, line, p, size = 15 }: { at: number; line: WidgetLine; p: Pal; size?: number }) {
   return (
     <FlexWidget style={{ flexDirection: "row", alignItems: "center" }}>
-      <FlexWidget style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: p.go, marginRight: 6 }} />
-      <T s={`${t("Partez à")} ${hm(at)}`} size={size} color={p.go} weight="600" />
+      <FlexWidget style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: hex(line.color), marginRight: 6 }} />
+      <T s={`${t("Partez à")} ${hm(at)}`} size={size} color={p.ink} weight="600" />
     </FlexWidget>
   );
 }
 
-function Root({ p, prefs, children, label, pad = 16, center, tap }: { p: Pal; prefs: WidgetPrefs; children: any; label: string; pad?: number; center?: boolean; tap?: { clickAction: string; clickActionData?: Record<string, unknown> } }) {
+function Root({ p, prefs, children, label, pad = 16, center, top, tap }: { p: Pal; prefs: WidgetPrefs; children: any; label: string; pad?: number; center?: boolean; top?: boolean; tap?: { clickAction: string; clickActionData?: Record<string, unknown> } }) {
   // « space-between » de la bibliothèque compte aussi les enfants vides (null) : on les retire avant
   const kids = (Array.isArray(children) ? children : [children]).filter(Boolean);
   return (
@@ -180,7 +183,7 @@ function Root({ p, prefs, children, label, pad = 16, center, tap }: { p: Pal; pr
         borderRadius: 22,
         padding: pad,
         flexDirection: "column",
-        justifyContent: center ? "center" : "space-between",
+        justifyContent: center ? "center" : top ? "flex-start" : "space-between",
       }}
     >
       {kids}
@@ -229,7 +232,7 @@ export function DepartWidget(props: WProps) {
         <T s={s.station} size={14} color={p.ink} weight="600" style={{ marginLeft: 7 }} />
       </FlexWidget>
       <Big dep={u.deps[0] ?? null} now={now} units={prefs.units} size={52} p={p} />
-      {u.leaveAt != null ? <Go at={u.leaveAt} p={p} size={13} /> : <T s={nx ? `${t("puis")} ${nx}` : s.direction ? `→ ${s.direction}` : " "} size={13} color={p.muted} />}
+      {u.leaveAt != null ? <Go at={u.leaveAt} line={s.line} p={p} size={13} /> : <T s={nx ? `${t("puis")} ${nx}` : s.direction ? `→ ${s.direction}` : " "} size={13} color={p.muted} />}
       {both ? <T s={`${t("puis")} ${nx}`} size={13} color={p.muted} /> : null}
     </Root>
   );
@@ -258,7 +261,7 @@ export function QuaiWidget(props: WProps) {
         <Big dep={u.deps[0] ?? null} now={now} units={prefs.units} size={58} p={p} />
         {nx ? <T s={nx} size={24} color={p.muted} style={{ marginLeft: 16 }} /> : null}
       </FlexWidget>
-      {u.leaveAt != null ? <Go at={u.leaveAt} p={p} /> : <T s={meet ?? d.birthday ?? " "} size={14} color={p.muted} />}
+      {u.leaveAt != null ? <Go at={u.leaveAt} line={s.line} p={p} /> : <T s={meet ?? d.birthday ?? " "} size={14} color={p.muted} />}
     </Root>
   );
 }
@@ -287,7 +290,7 @@ function LineRow({ s, now, prefs, p, wide }: { s: WidgetStop; now: number; prefs
   const next = u.deps[1];
   const show = (x: number | undefined) => (x == null ? "—" : prefs.units === "time" || mins(x, now) > 99 ? hm(x) : String(mins(x, now)));
   return (
-    <FlexWidget style={{ width: "match_parent", flexDirection: "row", alignItems: "center", paddingVertical: 8 }}>
+    <FlexWidget style={{ width: "match_parent", flex: 1, flexDirection: "row", alignItems: "center", paddingVertical: 6 }}>
       <Badge line={s.line} size={24} p={p} />
       <FlexWidget style={{ flex: 1, marginLeft: 10, flexDirection: "column" }}>
         <T s={s.station} size={16} color={p.ink} />
@@ -313,28 +316,34 @@ export function JourneeWidget(props: WProps) {
   const wx = d.wx ? `${d.wx.temp}°${d.wx.precip ? ` · ${t(d.wx.precip.charAt(0).toLowerCase() + d.wx.precip.slice(1))}` : ""}` : (d.weather ?? null);
   const alert = d.alert ?? null;
   const foot = meet ? 1 : d.birthdayName ? 1 : 0;
-  // ce qui tient : en-tête 22, bandeau 38, pied 26, chaque ligne 44
-  const room = h - 32 - 24 - (alert ? 40 : 0) - (foot ? 28 : 0);
-  const n = Math.max(stops.length ? 1 : 0, Math.min(stops.length, Math.floor(room / 44)));
+  // ce qui tient : marges 32, en-tête 20, bandeau 44, pied 26 ; une ligne 42 (58 avec sa direction, en 4 × 4)
+  const wide = h >= 300;
+  const room = h - 32 - 20 - (alert ? 44 : 0) - (foot ? 26 : 0);
+  const n = Math.max(stops.length ? 1 : 0, Math.min(stops.length, Math.floor(room / (wide ? 58 : 42))));
   const rows = stops.slice(0, n);
   const events = (d.events ?? []).slice(0, Math.max(1, Math.floor(room / 26)));
   return (
-    <Root p={p} prefs={prefs} label={`${dayLabel(now)}${wx ? `, ${wx}` : ""}`}>
+    <Root p={p} prefs={prefs} label={`${dayLabel(now)}${wx ? `, ${wx}` : ""}`} top>
       <FlexWidget style={{ width: "match_parent", flexDirection: "row", alignItems: "center" }}>
         <T s={dayLabel(now)} size={13} color={p.ink} weight="700" style={{ letterSpacing: 0.4 }} />
         <FlexWidget style={{ flex: 1 }} />
         {d.wx ? <Icon name={weatherIcon(d.wx.code, d.wx.night)} color={p.muted} size={15} /> : null}
         {wx ? <T s={wx} size={13} color={p.muted} style={{ marginLeft: 5 }} /> : null}
       </FlexWidget>
-      {alert ? <Banner text={`${alert.label} · ${t(alert.text)}`} p={p} /> : null}
+      {alert ? (
+        <FlexWidget style={{ width: "match_parent", marginTop: 10 }}>
+          <Banner text={`${alert.label} · ${t(alert.text)}`} p={p} />
+        </FlexWidget>
+      ) : null}
       {rows.length ? (
-        <FlexWidget style={{ width: "match_parent", flexDirection: "column", flexGap: 1, flexGapColor: p.hair }}>
+        // les lignes se partagent la hauteur qui reste (séparées d'un trait fin)
+        <FlexWidget style={{ width: "match_parent", flex: 1, flexDirection: "column", flexGap: 1, flexGapColor: p.hair, marginTop: 4, marginBottom: foot ? 6 : 0 }}>
           {rows.map((s) => (
-            <LineRow key={s.id} s={s} now={now} prefs={prefs} p={p} wide={h >= 300} />
+            <LineRow key={s.id} s={s} now={now} prefs={prefs} p={p} wide={wide} />
           ))}
         </FlexWidget>
       ) : events.length ? (
-        <FlexWidget style={{ width: "match_parent", flexDirection: "column" }}>
+        <FlexWidget style={{ width: "match_parent", flexDirection: "column", marginTop: 10 }}>
           {events.map((e, i) => (
             <FlexWidget key={i} style={{ flexDirection: "row", alignItems: "flex-end", marginTop: i ? 6 : 0 }}>
               <T s={e.time || t("Journée")} size={15} color={p.ink} weight="700" />
@@ -343,12 +352,15 @@ export function JourneeWidget(props: WProps) {
           ))}
         </FlexWidget>
       ) : (
-        <T s={t("Rien de prévu aujourd’hui")} size={15} color={p.muted} />
+        <T s={t("Rien de prévu aujourd’hui")} size={15} color={p.muted} style={{ marginTop: 10 }} />
       )}
+      {foot && !rows.length ? <FlexWidget style={{ flex: 1 }} /> : null}
       {meet ? (
         <FlexWidget style={{ width: "match_parent", flexDirection: "row", alignItems: "flex-end" }}>
           <T s={hm(meet.at)} size={14} color={p.ink} weight="700" />
-          <T s={meetingText(meet)} size={14} color={p.ink} style={{ marginLeft: 6 }} />
+          <FlexWidget style={{ flex: 1, marginLeft: 6 }}>
+            <T s={meetingText(meet)} size={14} color={p.ink} />
+          </FlexWidget>
         </FlexWidget>
       ) : d.birthdayName ? (
         <T s={t(`Anniversaire de ${d.birthdayName}`)} size={14} color={p.ink} weight="600" />
@@ -412,7 +424,9 @@ export function PartirWidget(props: WProps) {
       <T s={at ? hm(at) : "—"} size={44} color={p.ink} weight="700" style={{ letterSpacing: -1 }} />
       <FlexWidget style={{ flexDirection: "row", alignItems: "center", width: "match_parent" }}>
         <Badge line={s.line} size={18} p={p} />
-        <T s={[u.deps[0] ? `${t("départ")} ${hm(u.deps[0])}` : "", s.walk ? t(`${s.walk} min à pied`) : ""].filter(Boolean).join(" · ")} size={12} color={p.muted} style={{ marginLeft: 6 }} />
+        <FlexWidget style={{ flex: 1, marginLeft: 6 }}>
+          <T s={[u.deps[0] ? hm(u.deps[0]) : "", s.walk ? t(`${s.walk} min à pied`) : ""].filter(Boolean).join(" · ")} size={12} color={p.muted} />
+        </FlexWidget>
       </FlexWidget>
     </Root>
   );
@@ -458,10 +472,14 @@ export function ReveilWidget(props: WProps) {
       accessibilityLabel={a ? `${t("Réveil")} ${a.time}` : t("Aucun réveil")}
       style={{ height: "match_parent", width: "match_parent", backgroundColor: p.bg, borderRadius: 22, paddingHorizontal: 16, flexDirection: "column", justifyContent: "center" }}
     >
-      <T s={t("Réveil").toUpperCase()} size={11} color={p.muted} weight="600" style={{ letterSpacing: 0.5 }} />
-      <FlexWidget style={{ flexDirection: "row", alignItems: "flex-end" }}>
+      <T s={`${t("Réveil")}${a?.label ? ` · ${a.label}` : ""}`.toUpperCase()} size={11} color={p.muted} weight="600" style={{ letterSpacing: 0.5 }} />
+      <FlexWidget style={{ width: "match_parent", flexDirection: "row", alignItems: "flex-end" }}>
         <T s={a ? a.time : t("Aucun réveil")} size={a ? 26 : 15} color={p.ink} weight="700" />
-        <T s={a ? ` ${t(a.when)}${a.label ? ` · ${a.label}` : ""}` : ""} size={12} color={p.muted} style={{ marginLeft: 4 }} />
+        {a ? (
+          <FlexWidget style={{ flex: 1, marginLeft: 6 }}>
+            <T s={t(a.when)} size={12} color={p.muted} />
+          </FlexWidget>
+        ) : null}
       </FlexWidget>
     </FlexWidget>
   );
@@ -471,33 +489,37 @@ export function ReveilWidget(props: WProps) {
 const spotKey = (lat: number, lon: number) => `${lat.toFixed(2)},${lon.toFixed(2)}`;
 export { spotKey };
 
-function Sep({ p }: { p: Pal }) {
-  return <FlexWidget style={{ width: 1, height: "match_parent", backgroundColor: p.hair, marginHorizontal: 12 }} />;
+function Sep({ p, dense }: { p: Pal; dense: boolean }) {
+  return <FlexWidget style={{ width: 1, height: 44, backgroundColor: p.hair, marginHorizontal: dense ? 10 : 14 }} />;
 }
 
-function TransitCell({ part, d, now, prefs, p, solo }: { part: TransitPart; d: WidgetData; now: number; prefs: WidgetPrefs; p: Pal; solo: boolean }) {
+// une case : seule, elle prend toute la largeur ; à trois (« dense »), tout est un peu plus petit
+type CellProps = { d: WidgetData; now: number; prefs: WidgetPrefs; p: Pal; solo: boolean; dense: boolean; stack?: boolean };
+
+function TransitCell({ part, d, now, prefs, p, solo, dense, stack }: CellProps & { part: TransitPart }) {
   const all = stopsOf(d, now, true);
   const which = activeStop(part, new Date(now));
   const s = all.find((x) => x.id === which.stop) ?? all.find((x) => x.id === part.stop);
   if (!s) return <T s={part.station} size={14} color={p.muted} />;
   const u = upcoming(s, now);
   const nx = nextText(u.deps, now, prefs.units, 1);
-  const sub = part.leave && u.leaveAt != null ? `${t("Partez à")} ${hm(u.leaveAt)}` : [nx ? `${t("puis")} ${nx}` : "", s.station].filter(Boolean).join(" · ");
+  const go = part.leave && u.leaveAt != null;
+  const sub = go ? `${t("Partez à")} ${hm(u.leaveAt as number)}` : dense || !nx ? s.station : `${t("puis")} ${nx} · ${s.station}`;
   return (
-    <FlexWidget style={{ flex: solo ? 1 : 16, flexDirection: "row", alignItems: "center" }}>
-      <Badge line={s.line} size={30} p={p} />
-      <FlexWidget style={{ flex: 1, marginLeft: 10, flexDirection: "column" }}>
-        <Big dep={u.deps[0] ?? null} now={now} units={prefs.units} size={40} p={p} />
-        <T s={sub} size={12} color={part.leave && u.leaveAt != null ? p.go : p.muted} weight={part.leave && u.leaveAt != null ? "600" : "400"} />
+    <FlexWidget style={{ ...(stack ? { width: "match_parent" as const } : { flex: solo ? 1 : 3 }), flexDirection: "row", alignItems: "center" }}>
+      <Badge line={s.line} size={dense ? 24 : 30} p={p} />
+      <FlexWidget style={{ flex: 1, marginLeft: dense ? 8 : 10, flexDirection: "column" }}>
+        <Big dep={u.deps[0] ?? null} now={now} units={prefs.units} size={dense ? 34 : 40} p={p} />
+        <T s={sub} size={12} color={go ? p.ink : p.muted} weight={go ? "600" : "400"} />
       </FlexWidget>
     </FlexWidget>
   );
 }
 
-function WeatherCell({ part, d, spots, p, solo }: { part: Extract<WidgetRecipe["parts"][number], { kind: "weather" }>; d: WidgetData; spots: WProps["spots"]; p: Pal; solo: boolean }) {
+function WeatherCell({ part, d, spots, p }: CellProps & { part: Extract<WidgetRecipe["parts"][number], { kind: "weather" }>; spots: WProps["spots"] }) {
   const w = part.lat != null && part.lon != null ? (spots?.[spotKey(part.lat, part.lon)] ?? null) : d.wx ? { temp: d.wx.temp, code: d.wx.code, night: d.wx.night } : null;
   return (
-    <FlexWidget style={{ flex: solo ? 1 : 9, flexDirection: "column", alignItems: "center", justifyContent: "center" }}>
+    <FlexWidget style={{ flex: 1, flexDirection: "column", alignItems: "center", justifyContent: "center" }}>
       <Icon name={weatherIcon(w?.code, w?.night)} color={p.ink} size={22} />
       <T s={w ? `${w.temp}°` : "—"} size={18} color={p.ink} weight="700" style={{ marginTop: 2 }} />
       <T s={part.place ?? t("Météo")} size={12} color={p.muted} />
@@ -505,10 +527,10 @@ function WeatherCell({ part, d, spots, p, solo }: { part: Extract<WidgetRecipe["
   );
 }
 
-function AgendaCell({ d, now, p, solo }: { d: WidgetData; now: number; p: Pal; solo: boolean }) {
+function AgendaCell({ d, now, p, solo }: CellProps) {
   const m = d.meeting && d.meeting.at > now ? d.meeting : null;
   return (
-    <FlexWidget style={{ flex: solo ? 1 : 14, flexDirection: "column", justifyContent: "center" }}>
+    <FlexWidget style={{ flex: solo ? 1 : 2, flexDirection: "column", justifyContent: "center" }}>
       <T s={m ? hm(m.at) : t("Agenda")} size={15} color={p.ink} weight="700" />
       <T s={m ? m.title : t("Rien de prévu")} size={13} color={m ? p.ink : p.muted} />
       {m?.leaveAt ? <T s={`${t("partir à")} ${hm(m.leaveAt)}`} size={12} color={p.muted} /> : null}
@@ -516,48 +538,99 @@ function AgendaCell({ d, now, p, solo }: { d: WidgetData; now: number; p: Pal; s
   );
 }
 
-function BirthdayCell({ d, p, solo }: { d: WidgetData; p: Pal; solo: boolean }) {
+function BirthdayCell({ d, p, solo }: CellProps) {
   return (
-    <FlexWidget style={{ flex: solo ? 1 : 12, flexDirection: "column", justifyContent: "center" }}>
+    <FlexWidget style={{ flex: solo ? 1 : 2, flexDirection: "column", justifyContent: "center" }}>
       <T s={t("Anniversaire")} size={12} color={p.muted} />
       <T s={d.birthdayName ?? t("Aucun aujourd’hui")} size={15} color={d.birthdayName ? p.ink : p.muted} weight="600" />
     </FlexWidget>
   );
 }
 
+/** En petit (2 × 2), les cases s'empilent : la première en grand, les autres sur une ligne chacune. */
+function InlineCell({ part, d, now, p, spots }: { part: WidgetRecipe["parts"][number]; d: WidgetData; now: number; p: Pal; spots: WProps["spots"] }) {
+  if (part.kind === "weather") {
+    const w = part.lat != null && part.lon != null ? (spots?.[spotKey(part.lat, part.lon)] ?? null) : d.wx ? { temp: d.wx.temp, code: d.wx.code, night: d.wx.night } : null;
+    return (
+      <FlexWidget style={{ width: "match_parent", flexDirection: "row", alignItems: "center" }}>
+        <Icon name={weatherIcon(w?.code, w?.night)} color={p.ink} size={16} />
+        <T s={w ? `${w.temp}°` : "—"} size={15} color={p.ink} weight="700" style={{ marginLeft: 6 }} />
+        <FlexWidget style={{ flex: 1, marginLeft: 6 }}>
+          <T s={part.place ?? t("Météo")} size={12} color={p.muted} />
+        </FlexWidget>
+      </FlexWidget>
+    );
+  }
+  if (part.kind === "agenda") {
+    const m = d.meeting && d.meeting.at > now ? d.meeting : null;
+    return (
+      <FlexWidget style={{ width: "match_parent", flexDirection: "row", alignItems: "center" }}>
+        <T s={m ? hm(m.at) : t("Agenda")} size={14} color={p.ink} weight="700" />
+        <FlexWidget style={{ flex: 1, marginLeft: 6 }}>
+          <T s={m ? m.title : t("Rien de prévu")} size={13} color={m ? p.ink : p.muted} />
+        </FlexWidget>
+      </FlexWidget>
+    );
+  }
+  return (
+    <FlexWidget style={{ width: "match_parent", flexDirection: "row", alignItems: "center" }}>
+      <T s={d.birthdayName ? t(`Anniversaire de ${d.birthdayName}`) : t("Aucun anniversaire")} size={13} color={d.birthdayName ? p.ink : p.muted} weight={d.birthdayName ? "600" : "400"} />
+    </FlexWidget>
+  );
+}
+
 export function ComposeWidget(props: WProps) {
-  const { prefs, now, p, h } = ctx(props);
+  const { prefs, now, p, h, w } = ctx(props);
   const d = props.d;
   const r = props.recipe;
   if (!r || !r.parts.length) return <Empty text="Décrivez votre widget dans l’appli : Téléphone › Widgets › Créer un widget." p={p} prefs={prefs} tap={{ clickAction: "OPEN_URI", clickActionData: { uri: "frontend://widget-creer" } }} />;
   const cells = r.parts.filter((x) => x.kind !== "alerts");
   const wantsAlerts = r.parts.some((x) => x.kind === "alerts");
   // l'info trafic : un bandeau seulement quand une de vos lignes est perturbée
-  const codes = new Set((stopsOf(d, now) ?? []).map((s) => s.line.code));
+  const codes = new Set(stopsOf(d, now).map((s) => s.line.code));
   const alert = wantsAlerts && d.alert && (!d.alert.codes.length || d.alert.codes.some((c) => codes.has(c))) ? d.alert : null;
+  const banner = !!alert && h >= 150;
   const solo = cells.length === 1;
+  const dense = cells.length >= 3;
+  const c: CellProps = { d, now, prefs, p, solo, dense };
+  if (w < 250 && cells.length > 1) {
+    const [first, ...rest] = cells;
+    return (
+      <Root p={p} prefs={prefs} label={r.text} pad={14} center>
+        {first.kind === "transit" ? <TransitCell part={first} {...c} solo dense stack /> : <InlineCell part={first} d={d} now={now} p={p} spots={props.spots} />}
+        {rest.map((x, i) => (
+          <FlexWidget key={`i${i}`} style={{ width: "match_parent", flexDirection: "column" }}>
+            <FlexWidget style={{ width: "match_parent", height: 1, backgroundColor: p.hair, marginVertical: 9 }} />
+            {x.kind === "transit" ? <TransitCell part={x} {...c} solo dense stack /> : <InlineCell part={x} d={d} now={now} p={p} spots={props.spots} />}
+          </FlexWidget>
+        ))}
+      </Root>
+    );
+  }
   return (
-    <Root p={p} prefs={prefs} label={r.text} center={!alert || h < 150}>
-      {alert && h >= 150 ? <Banner text={`${alert.label} · ${t(alert.text)}`} p={p} /> : null}
+    <Root p={p} prefs={prefs} label={r.text} center={!banner} top={banner}>
+      {banner && alert ? <Banner text={`${alert.label} · ${t(alert.text)}`} p={p} /> : null}
+      {banner ? <FlexWidget style={{ flex: 1 }} /> : null}
       {cells.length ? (
         <FlexWidget style={{ width: "match_parent", flexDirection: "row", alignItems: "center" }}>
-          {cells.flatMap((c, i) => {
+          {cells.flatMap((x, i) => {
             const cell =
-              c.kind === "transit" ? (
-                <TransitCell key={`c${i}`} part={c} d={d} now={now} prefs={prefs} p={p} solo={solo} />
-              ) : c.kind === "weather" ? (
-                <WeatherCell key={`c${i}`} part={c} d={d} spots={props.spots} p={p} solo={solo} />
-              ) : c.kind === "agenda" ? (
-                <AgendaCell key={`c${i}`} d={d} now={now} p={p} solo={solo} />
+              x.kind === "transit" ? (
+                <TransitCell key={`c${i}`} part={x} {...c} />
+              ) : x.kind === "weather" ? (
+                <WeatherCell key={`c${i}`} part={x} spots={props.spots} {...c} />
+              ) : x.kind === "agenda" ? (
+                <AgendaCell key={`c${i}`} {...c} />
               ) : (
-                <BirthdayCell key={`c${i}`} d={d} p={p} solo={solo} />
+                <BirthdayCell key={`c${i}`} {...c} />
               );
-            return i ? [<Sep key={`s${i}`} p={p} />, cell] : [cell];
+            return i ? [<Sep key={`s${i}`} p={p} dense={dense} />, cell] : [cell];
           })}
         </FlexWidget>
       ) : (
         <T s={alert ? `${alert.label} · ${t(alert.text)}` : t("Trafic normal sur vos lignes")} size={15} color={alert ? p.ink : p.muted} weight={alert ? "600" : "400"} lines={2} />
       )}
+      {banner ? <FlexWidget style={{ flex: 1 }} /> : null}
     </Root>
   );
 }

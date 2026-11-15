@@ -40,10 +40,11 @@ function boxStyle(s: any, parentRow: boolean) {
   for (const k of ["margin", "marginHorizontal", "marginVertical", "marginTop", "marginBottom", "marginLeft", "marginRight", "padding", "paddingHorizontal", "paddingVertical", "paddingTop", "paddingBottom", "paddingLeft", "paddingRight", "borderWidth", "borderTopWidth", "borderBottomWidth", "borderLeftWidth", "borderRightWidth", "borderColor", "borderTopColor", "borderBottomColor", "borderRadius", "backgroundColor"])
     if (s[k] != null) o[k] = s[k];
   if (typeof s.width === "number") o.width = s.width;
-  else if (s.width === "match_parent") Object.assign(o, parentRow ? { flexGrow: 1, flexBasis: 0 } : { alignSelf: "stretch" });
+  else if (s.width === "match_parent") Object.assign(o, parentRow ? { flexGrow: 1, flexBasis: 0, minWidth: 0 } : { alignSelf: "stretch" });
   if (typeof s.height === "number") o.height = s.height;
   else if (s.height === "match_parent") Object.assign(o, parentRow ? { alignSelf: "stretch" } : { flexGrow: 1, flexBasis: 0 });
-  if (s.flex) Object.assign(o, { flexGrow: s.flex, flexShrink: s.flex, flexBasis: "auto" });
+  // un poids peut aussi rétrécir (comme Android quand la place manque) : jamais plus large que son parent
+  if (s.flex) Object.assign(o, { flexGrow: s.flex, flexShrink: s.flex, flexBasis: "auto", minWidth: 0 });
   if (s.borderRadius) o.overflow = "hidden";
   return o;
 }
@@ -70,7 +71,8 @@ function SvgNode({ svg, size }: { svg: string; size: number }) {
   );
 }
 
-function render(e: Node, parentRow: boolean, key: string | number): React.ReactNode {
+// `weighted` : un voisin a un poids ; comme Android, les autres gardent leur taille et lui prend le reste
+function render(e: Node, parentRow: boolean, key: string | number, weighted = false): React.ReactNode {
   const k = kind(e);
   if (k === SEP) return <View key={key} style={{ flexGrow: e[SEP], flexShrink: 1, flexBasis: 0 }} />;
   if (k === "TextWidget") {
@@ -85,7 +87,8 @@ function render(e: Node, parentRow: boolean, key: string | number): React.ReactN
         allowFontScaling={false}
         style={[
           boxStyle(rest, parentRow),
-          { color: color ?? "#000000", fontSize, fontWeight, letterSpacing, textAlign, lineHeight, flexShrink: parentRow ? 1 : 0 },
+          // un texte ne dépasse jamais de son parent (Android le coupe avec « … »)
+          { color: color ?? "#000000", fontSize, fontWeight, letterSpacing, textAlign, lineHeight, flexShrink: parentRow && !weighted ? 1 : 0, maxWidth: "100%" },
         ]}
       >
         {p.text}
@@ -109,9 +112,10 @@ function render(e: Node, parentRow: boolean, key: string | number): React.ReactN
   // Android aligne les textes d'une rangée sur leur ligne de base (en haut ou en bas, pas au centre)
   if (row && ai !== "center" && kids.length > 1 && kids.every((x) => kind(x) === "TextWidget")) ai = "baseline";
   const out: React.ReactNode[] = [];
+  const weightedKids = row && kids.some((x) => !!x?.props?.style?.flex);
   kids.forEach((x, i) => {
     if (i && s.flexGap) out.push(<View key={`g${i}`} style={row ? { width: s.flexGap, alignSelf: "stretch", backgroundColor: s.flexGapColor ?? "transparent" } : { height: s.flexGap, alignSelf: "stretch", backgroundColor: s.flexGapColor ?? "transparent" }} />);
-    out.push(render(x, row, i));
+    out.push(render(x, row, i, weightedKids));
   });
   return (
     <View key={key} style={[{ flexDirection: row ? "row" : "column", justifyContent: jc, alignItems: ai }, boxStyle(s, parentRow)]}>
