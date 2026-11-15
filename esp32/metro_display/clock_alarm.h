@@ -240,23 +240,31 @@ AlarmCfg parseAlarm(JsonObject al) {
 }
 
 // Réveils reçus du serveur : enregistrés seulement s'ils ont changé (la mémoire flash s'use)
+// 10.0 : l'état « déjà sonné aujourd'hui » et la répétition en cours suivent chaque réveil (heure + jours) et non plus
+// sa place dans la liste (voir remapLastRing / remapSnooze dans logic.h) : plus de double sonnerie quand le réveil
+// « Téléphone » arrive en tête, plus de réveil qui sonne aussitôt créé, plus de répétition perdue.
 void setAlarms(const AlarmCfg* next, int n, const char* reason) {
   bool changed = n != gAlarmCount;
   for (int i = 0; i < n && !changed; i++) changed = !sameAlarm(next[i], gAlarms[i]);
   time_t nw = time(nullptr);
-  struct tm lt;
-  localTm(nw, gUtcOffset, &lt);
-  for (int i = 0; i < n; i++) {
-    // réveil déplacé plus tard dans la journée : il pourra sonner aujourd'hui
-    if (changed && timeIsValid(nw) && ringSecOn(next[i], dayNumber(nw, gUtcOffset)) > secOfDay(lt) + 60) gLastRing[i] = -1;
-    gAlarms[i] = next[i];
-  }
-  gAlarmCount = n;
-  strlcpy(gTrafficReason, reason ? reason : "", sizeof(gTrafficReason));
-  if (changed) {
-    saveAlarms();
+  if (changed && timeIsValid(nw)) {
+    struct tm lt;
+    localTm(nw, gUtcOffset, &lt);
+    long last[MAX_ALARMS];
+    remapLastRing(gAlarms, gLastRing, gAlarmCount, next, n, last, dayNumber(nw, gUtcOffset), secOfDay(lt));
+    if (gSnoozeUntil > 0) {
+      int k = remapSnooze(gAlarms, gAlarmCount, gSnoozeIdx, next, n);
+      if (k < 0) gSnoozeUntil = 0;
+      else gSnoozeIdx = k;
+    }
+    for (int i = 0; i < MAX_ALARMS; i++) gLastRing[i] = last[i];
+  } else if (changed) {
     gSnoozeUntil = 0;
   }
+  for (int i = 0; i < n; i++) gAlarms[i] = next[i];
+  gAlarmCount = n;
+  strlcpy(gTrafficReason, reason ? reason : "", sizeof(gTrafficReason));
+  if (changed) saveAlarms();
 }
 
 void applyAlarms(JsonArray arr, const char* reason) {

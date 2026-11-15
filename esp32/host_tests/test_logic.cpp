@@ -240,6 +240,57 @@ int main() {
   CHECK(ringVolume(0, true, 5) == 1 && ringVolume(61000, true, 5) == 5 && ringVolume(0, false, 3) == 3 && ringVolume(90000, true, 2) == 2);
   CHECK(chimeNow(8, 0, 480, 1260) && !chimeNow(21, 0, 480, 1260) && chimeNow(23, 0, 1320, 360) && hhmmToMin("08:30") == 510);
   CHECK(styleFromName("flip") == STYLE_FLIP && styleFromName("station") == STYLE_STATION && styleFromName("classic") == STYLE_CLASSIC);
+
+  // 10.0 : réveils reçus du serveur — l'état suit le réveil (heure + jours), plus sa place dans la liste
+  {
+    AlarmCfg r7; r7.enabled = true; r7.hour = 7; r7.minute = 0; r7.days = 0x1F;
+    AlarmCfg tel; tel.enabled = true; tel.hour = 7; tel.minute = 0; tel.days = 0x02;  // « Téléphone », mardi
+    long today = dayNumber(utc(2026, 11, 2, 6, 1, 0), OFF);  // lundi 7:01 locale
+    int nowSec = 7 * 3600 + 60;
+    long oldLast[MAX_ALARMS] = {today, -1, -1, -1};          // r7 vient de sonner
+    AlarmCfg old1[1] = {r7};
+    AlarmCfg next2[2] = {tel, r7};                           // le serveur ajoute « Téléphone » en tête
+    long out[MAX_ALARMS];
+    remapLastRing(old1, oldLast, 1, next2, 2, out, today, nowSec);
+    CHECK(out[1] == today);                                   // r7 ne sonne pas une deuxième fois
+    CHECK(!alarmDueNow(next2[1], utc(2026, 11, 2, 6, 1, 0), OFF, out[1]));
+    // un réveil créé une minute après son heure ne sonne pas aussitôt ; un réveil plus tard dans la journée, si
+    AlarmCfg r8 = r7; r8.hour = 8;
+    AlarmCfg fresh[2] = {r7, r8};
+    long none[MAX_ALARMS] = {-1, -1, -1, -1};
+    AlarmCfg empty[1];
+    remapLastRing(empty, none, 0, fresh, 2, out, today, nowSec);
+    CHECK(out[0] == today && out[1] == -1);
+    CHECK(!alarmDueNow(fresh[0], utc(2026, 11, 2, 6, 1, 0), OFF, out[0]));
+    // la répétition survit à une liste modifiée, suit son réveil, s'arrête s'il est éteint
+    CHECK(remapSnooze(old1, 1, 0, next2, 2) == 1);
+    AlarmCfg off7 = r7; off7.enabled = false;
+    AlarmCfg nextOff[1] = {off7};
+    CHECK(remapSnooze(old1, 1, 0, nextOff, 1) == -1);
+    AlarmCfg moved = tel; moved.days = 0x04;                  // le téléphone est passé au lendemain
+    AlarmCfg oldTel[1] = {tel}, newTel[1] = {moved};
+    CHECK(remapSnooze(oldTel, 1, 0, newTel, 1) == 0);
+    CHECK(remapSnooze(oldTel, 1, 0, newTel, 0) == -1);
+  }
+  // 10.0 : heure d'été européenne sans Wi-Fi
+  {
+    CHECK(lastSundayUtc1h(2026, 3) == utc(2026, 3, 29, 1, 0, 0));
+    CHECK(lastSundayUtc1h(2026, 10) == utc(2026, 10, 25, 1, 0, 0));
+    CHECK(lastSundayUtc1h(2027, 3) == utc(2027, 3, 28, 1, 0, 0));
+    CHECK(!euSummer(utc(2026, 3, 29, 0, 59, 59)) && euSummer(utc(2026, 3, 29, 1, 0, 0)));
+    CHECK(euSummer(utc(2026, 10, 25, 0, 59, 59)) && !euSummer(utc(2026, 10, 25, 1, 0, 0)));
+    time_t sat = utc(2026, 3, 28, 20, 0, 0);                 // dernière synchro : samedi soir, UTC+1
+    CHECK(offsetNow(utc(2026, 3, 29, 5, 0, 0), 3600, sat, true) == 7200);  // dimanche matin : UTC+2
+    CHECK(offsetNow(utc(2026, 3, 29, 5, 0, 0), 3600, sat, false) == 3600); // fuseau sans la règle : inchangé
+    CHECK(offsetNow(utc(2026, 10, 26, 5, 0, 0), 7200, utc(2026, 10, 24, 20, 0, 0), true) == 3600);
+    CHECK(offsetNow(utc(2026, 6, 1, 5, 0, 0), 7200, utc(2026, 5, 1, 5, 0, 0), true) == 7200);
+    CHECK(offsetNow(utc(2026, 6, 1, 5, 0, 0), 7200, 0, true) == 7200);     // jamais réglé : on ne touche à rien
+    // réveil de 7:00 le dimanche du passage à l'heure d'été, objet hors ligne depuis samedi
+    AlarmCfg sun7; sun7.enabled = true; sun7.hour = 7; sun7.minute = 0; sun7.days = 0x40;
+    time_t ring = utc(2026, 3, 29, 5, 0, 0);                  // 7:00 à Paris = 5:00 UTC
+    CHECK(alarmDueNow(sun7, ring, offsetNow(ring, 3600, sat, true), -1));
+    CHECK(!alarmDueNow(sun7, ring, 3600, -1));                // avant la 10.0 : il aurait sonné à 8:00
+  }
   printf(fails ? "ECHECS: %d\n" : "logic.h : tous les tests passent\n", fails);
   return fails ? 1 : 0;
 }
