@@ -2877,6 +2877,217 @@ async def map_stops(lat: float = Query(ge=-90, le=90), lon: float = Query(ge=-18
     return hit
 
 
+# ---------------------------------------------------------------- tracés des lignes (10.0, voir lines.py)
+# Île-de-France : « Tracés du réseau de transport ferré d'Île-de-France » d'IDFM (Licence Ouverte 2.0, ~3 Mo), téléchargé
+# au premier usage et gardé une semaine sur le disque. Les autres réseaux : shapes.txt de leur GTFS (le zip des horaires).
+# La carte (src/map/mapHtml.ts) demande elle-même les tracés autour de sa vue : un GeoJSON compressé, mis en cache ici et
+# dans le téléphone (Cache-Control), avec les stations des lignes lourdes (les correspondances marquées « hub »).
+IDF_TRACES_URLS = (os.environ.get("IDF_TRACES_URL") or "").split() or [
+    "https://data.iledefrance-mobilites.fr/api/explore/v2.1/catalog/datasets/traces-du-reseau-ferre-idf/exports/geojson",
+    "https://www.data.gouv.fr/api/1/datasets/r/89de0964-ce4d-4546-9ed9-429b7e9b3008",
+]
+_TRACES: dict[str, tuple[float, Any]] = {}
+_TRACES_TASKS: dict[str, asyncio.Task] = {}
+_LINES_CACHE: "OrderedDict[str, tuple]" = OrderedDict()
+LINE_LEVELS = ((14.5, "fine"), (12.5, "mid"), (0.0, "coarse"))  # zoom de l'appli (tuiles de 256 px) → finesse
+
+
+def _traces_ttl(net: str) -> int:
+    return 7 * 86400 if net == "idf" else 86400
+
+
+async def line_traces(net: str, wait: float = 0):
+    """Les tracés d'un réseau (lines.Traces), ou None s'ils se préparent encore (au plus `wait` secondes d'attente).
+    Rechargés en arrière-plan quand ils ont vieilli ; l'ancienne version sert en attendant."""
+    hit = _TRACES.get(net)
+    if hit and time.time() - hit[0] < _traces_ttl(net):
+        return hit[1]
+    if net not in _TRACES_TASKS or _TRACES_TASKS[net].done():
+        _TRACES_TASKS[net] = asyncio.create_task(_traces_load(net))
+    if hit:
+        return hit[1]
+    if wait <= 0:
+        return None
+    try:
+        return await asyncio.wait_for(asyncio.shield(_TRACES_TASKS[net]), wait)
+    except Exception:  # noqa: BLE001  (délai dépassé : « loading », la carte redemandera)
+        return None
+
+
+async def _idf_traces_file() -> Path:
+    GTFS_DIR.mkdir(parents=True, exist_ok=True)
+    f = GTFS_DIR / "idf_traces.geojson"
+    if f.exists() and time.time() - f.stat().st_mtime < 7 * 86400 and f.stat().st_size > 1000:
+        return f
+    err: Optional[Exception] = None
+    for u in IDF_TRACES_URLS:
+        try:
+            tmp = f.with_suffix(".part")
+            async with httpx.AsyncClient(timeout=90, follow_redirects=True, headers=UA) as c:
+                async with c.stream("GET", u) as r:
+                    r.raise_for_status()
+                    with open(tmp, "wb") as out:
+                        async for chunk in r.aiter_bytes(1 << 20):
+                            out.write(chunk)
+            if tmp.stat().st_size < 1000:
+                raise RuntimeError("fichier vide")
+            tmp.replace(f)
+            return f
+        except Exception as e:  # noqa: BLE001
+            err = e
+            logger.warning("Tracés IDFM : %s injoignable (%s)", u.split("?")[0], e)
+    if f.exists():
+        return f
+    raise RuntimeError(f"tracés IDFM injoignables : {err}")
+
+
+def _idf_routes() -> dict:
+    """Les lignes d'Île-de-France telles que l'appli les connaît (index des stations), par référence « C01371 »."""
+    ix = stop_index("idf")
+    out = {}
+    for r in (ix.routes.values() if ix else []):
+        code = r["code"][1:] if r["mode"] == "metro" and re.fullmatch(r"M\d+b?", r["code"]) else r["code"]
+        out[r["id"].split(":")[-1]] = {"id": f"line:{r['id']}", "code": code, "mode": repair_mode(code, r["mode"]),
+                                       "color": r["color"], "text_color": r["text_color"]}
+    return out
+
+
+async def _traces_load(net: str):
+    import lines as L
+    try:
+        if net == "idf":
+            path = await _idf_traces_file()
+            routes = _idf_routes()
+            data = await asyncio.to_thread(lambda: L.from_idfm(json.loads(path.read_bytes()), routes, repair_mode))
+        elif NETWORKS.get(net, {}).get("provider") == "gtfs":
+            path = await _gtfs_zip(net)
+            data = await asyncio.to_thread(L.from_gtfs, str(path), L.MODES, lambda rid: f"gtfs:{net}:{rid}", NETWORKS[net].get("remap"))
+        else:  # Lausanne (transport.opendata.ch) : pas de tracés publiés
+            data = []
+        tr = await asyncio.to_thread(L.Traces, data)
+        _TRACES[net] = (time.time(), tr)
+        logger.info("Tracés %s : %d lignes", net, len(tr))
+        return tr
+    except Exception as e:  # noqa: BLE001
+        logger.warning("Tracés %s indisponibles : %s", net, e)
+        hit = _TRACES.get(net)
+        tr = hit[1] if hit else L.Traces([])
+        _TRACES[net] = (time.time() - _traces_ttl(net) + (3600 if hit else 600), tr)  # nouvel essai dans 1 h (10 min sans rien)
+        return tr
+
+
+def _gz_json(request: Request, gz: bytes, max_age: int) -> Response:
+    headers = {"Cache-Control": f"public, max-age={max_age}" if max_age else "no-store", "Vary": "Accept-Encoding"}
+    if "gzip" in (request.headers.get("accept-encoding") or ""):
+        return Response(content=gz, media_type="application/json", headers={**headers, "Content-Encoding": "gzip"})
+    import gzip
+    return Response(content=gzip.decompress(gz), media_type="application/json", headers=headers)
+
+
+async def _net_stations(nets: list, lat: float, lon: float, r: float, level: str, modes: set) -> list:
+    """Les stations des lignes lourdes autour du point (points GeoJSON, voir lines.station_feature) ; de loin, seulement
+    les grandes correspondances."""
+    import lines as L
+    found: list = []
+    for net in nets:
+        try:
+            if net == "idf":
+                found += await _map_idf(lat, lon, r)
+            elif NETWORKS.get(net, {}).get("provider") == "gtfs":
+                found += await _map_gtfs(net, lat, lon, r)
+        except Exception as e:  # noqa: BLE001
+            logger.warning("stations %s pour la carte : %s", net, e)
+    feats = []
+    for st in found:
+        f = L.station_feature(st)
+        if not f or not (set(f["properties"]["heavy"].split(",")) & modes):
+            continue
+        if level == "coarse" and not f["properties"]["hub"]:
+            continue
+        feats.append(f)
+    feats.sort(key=lambda f: -f["properties"]["hub"])
+    return feats[:1500]
+
+
+@api_router.get("/map/lines")
+async def map_lines(request: Request, lat: float = Query(ge=-90, le=90), lon: float = Query(ge=-180, le=180), r: float = 4000,
+                    z: float = 15, modes: str = "metro,rer,train,tram", stations: int = 1):
+    """Les tracés des lignes autour d'un point (carré de demi-côté r, en m), simplifiés selon le zoom `z`, à leurs vraies
+    couleurs, avec les stations des lignes lourdes (`hub` = grande correspondance). GeoJSON compressé, gardé 6 h.
+    `loading` : un réseau se prépare encore (premier téléchargement) ; la carte redemande un peu plus tard."""
+    import gzip
+    r = max(300.0, min(50000.0, r))
+    level = next(name for zmin, name in LINE_LEVELS if z >= zmin)
+    want = tuple(sorted({m for m in modes.split(",") if m in ("metro", "rer", "train", "tram", "bus")}))
+    key = f"{round(lat, 3)}:{round(lon, 3)}:{int(r)}:{level}:{','.join(want)}:{int(bool(stations))}"
+    hit = _LINES_CACHE.get(key)
+    if hit and hit[0] > time.time():
+        _LINES_CACHE.move_to_end(key)
+        return _gz_json(request, hit[1], hit[2])
+    nets = networks_at(lat, lon)[:3]
+    feats: list = []
+    loading = False
+    for i, net in enumerate(nets):
+        tr = await line_traces(net, wait=8 if i == 0 else 0)
+        if tr is None:
+            loading = True
+            continue
+        feats += tr.around(lat, lon, r, want, level)
+    heavy = set(want) - {"bus"}
+    if stations and heavy:
+        feats += await _net_stations(nets, lat, lon, r, level, heavy)
+    body = json.dumps({"type": "FeatureCollection", "features": feats, "loading": loading, "networks": nets}, ensure_ascii=False,
+                      separators=(",", ":")).encode()
+    gz = gzip.compress(body, 6)
+    max_age = 0 if loading else 3600
+    _LINES_CACHE[key] = (time.time() + (30 if loading else 6 * 3600), gz, max_age)
+    while len(_LINES_CACHE) > 300:
+        _LINES_CACHE.popitem(last=False)
+    return _gz_json(request, gz, max_age)
+
+
+@api_router.get("/map/line/{line_id:path}")
+async def map_line(line_id: str, z: float = 13):
+    """Le tracé entier d'une ligne (« line:IDFM:C01382 », « gtfs:nice:T1 ») : pour la montrer seule ou y faire avancer une
+    rame (Labo)."""
+    net = "idf" if line_id.startswith(("line:", "IDFM:", "idf:")) else line_id.split(":")[1] if line_id.startswith("gtfs:") and line_id.count(":") >= 2 else ""
+    if net not in NETWORKS:
+        raise HTTPException(404, "Ligne inconnue")
+    tr = await line_traces(net, wait=25)
+    if tr is None:
+        return {"type": "FeatureCollection", "features": [], "loading": True}
+    level = next(name for zmin, name in LINE_LEVELS if z >= zmin)
+    f = tr.feature(f"line:{line_id}" if line_id.startswith("IDFM:") else line_id, level)
+    if not f:
+        raise HTTPException(404, "Ligne inconnue")
+    return {"type": "FeatureCollection", "features": [f], "loading": False}
+
+
+@api_router.get("/map/velib")
+async def map_velib(lat: float = Query(ge=-90, le=90), lon: float = Query(ge=-180, le=180), r: float = 1500):
+    """Les stations Vélib' autour d'un point, pour la carte (données ouvertes GBFS, sans clé) : vélos et places libres.
+    Hors de la métropole parisienne, ou si le flux ne répond pas : aucune (jamais de stations inventées sur la carte)."""
+    r = max(200.0, min(4000.0, r))
+    if haversine_m(lat, lon, 48.8566, 2.3522) > 45000:
+        return {"type": "FeatureCollection", "features": [], "ok": True}
+    try:
+        info = await velib_feed("station_information", 3600)
+        status = {str(x["station_id"]): x for x in await velib_feed("station_status", 60)}
+    except Exception as e:  # noqa: BLE001
+        logger.warning("Vélib' indisponible pour la carte : %s", e)
+        return {"type": "FeatureCollection", "features": [], "ok": False}
+    near = sorted(((haversine_m(lat, lon, x["lat"], x["lon"]), x) for x in info if x.get("lat") is not None), key=lambda d: d[0])
+    feats = []
+    for d, x in near:
+        if d > r or len(feats) >= 400:
+            break
+        v = velib_view(x, status.get(str(x["station_id"])))
+        feats.append({"type": "Feature", "geometry": {"type": "Point", "coordinates": [round(v["lon"], 6), round(v["lat"], 6)]},
+                      "properties": {"kind": "velib", "id": v["id"], "name": v["name"], "bikes": v["mechanical"] + v["ebike"],
+                                     "ebikes": v["ebike"], "docks": v["docks"], "ok": 1 if v["ok"] else 0}})
+    return {"type": "FeatureCollection", "features": feats, "ok": True}
+
+
 # ---------------------------------------------------------------- autour de moi (7.0)
 AROUND_REACH = {"metro": 900, "rer": 1500, "train": 1500, "tram": 700, "bus": 450}  # jusqu'où l'on va à pied, par mode
 

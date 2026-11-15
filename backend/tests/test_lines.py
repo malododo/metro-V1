@@ -1,0 +1,178 @@
+"""Tracés des lignes pour la carte (10.0), hors ligne : une petite fixture au format d'IDFM (Montmartre) et un GTFS
+fabriqué à la main (avec et sans shapes.txt)."""
+import io
+import json
+import os
+import zipfile
+
+from lines import LEVELS, Traces, around_box, clip, dedupe, from_gtfs, from_idfm, is_hub, simplify, station_feature
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+FIX = json.load(open(os.path.join(HERE, "data", "idfm_traces_fixture.geojson"), encoding="utf-8"))
+PIGALLE = (48.88241, 2.33744)
+# ce que l'index des stations sait des lignes (l'id et les couleurs de l'appli)
+ROUTES = {
+    "C01382": {"id": "line:IDFM:C01382", "code": "12", "mode": "metro", "color": "#00643C", "text_color": "#FFFFFF"},
+    "C01372": {"id": "line:IDFM:C01372", "code": "2", "mode": "metro", "color": "#0055C8", "text_color": "#FFFFFF"},
+    "C01679": {"id": "line:IDFM:C01679", "code": "T3b", "mode": "tram", "color": "#00643C", "text_color": "#FFFFFF"},
+}
+
+
+def fix_mode(code, mode):  # comme server.repair_mode : « L » est un train
+    return "train" if code in ("L", "J", "N") else mode
+
+
+def npts(feats):
+    return sum(len(p) for f in feats for p in f["geometry"]["coordinates"])
+
+
+# ---------------------------------------------------------------- géométrie
+def test_simplify_drops_aligned_points_and_keeps_corners():
+    line = [(2.30 + i * 0.001, 48.80) for i in range(11)]
+    assert simplify(line, 2) == [line[0], line[-1]]
+    corner = [(2.30, 48.80), (2.31, 48.80), (2.31, 48.81)]
+    assert simplify(corner, 5) == corner
+    wiggle = [(2.30 + i * 0.0001, 48.80 + (0.00001 if i % 2 else 0)) for i in range(20)]  # ±1 m
+    assert len(simplify(wiggle, 2)) == 2 and len(simplify(wiggle, 0.1)) > 10
+
+
+def test_clip_keeps_one_point_outside_each_end():
+    box = (2.0, 48.0, 3.0, 49.0)
+    pts = [(1.0, 48.5), (1.5, 48.5), (2.5, 48.5), (2.6, 48.5), (3.5, 48.5), (4.0, 48.5)]
+    assert clip(pts, box) == [[(1.5, 48.5), (2.5, 48.5), (2.6, 48.5), (3.5, 48.5)]]
+    across = [(1.0, 48.5), (4.0, 48.5)]  # traverse la boîte sans y avoir de point
+    assert clip(across, box) == [across]
+    assert clip([(5.0, 5.0), (6.0, 6.0)], box) == []
+
+
+def test_dedupe_removes_return_direction_keeps_branch():
+    a = [(2.30 + i * 0.001, 48.80) for i in range(30)]
+    back = list(reversed(a))
+    branch = [(2.315, 48.80 + i * 0.001) for i in range(15)]
+    kept = dedupe([a, back, branch, a[5:12]])
+    assert len(kept) == 2 and a in kept and branch in kept
+
+
+# ---------------------------------------------------------------- Île-de-France
+def test_from_idfm_uses_index_then_file_fields():
+    lines = from_idfm(FIX, ROUTES, fix_mode)
+    by = {l["id"]: l for l in lines}
+    m12 = by["line:IDFM:C01382"]
+    assert (m12["code"], m12["mode"], m12["color"]) == ("12", "metro", "#00643C")
+    m4 = by["line:IDFM:C01374"]  # pas dans l'index : les champs du fichier
+    assert (m4["code"], m4["mode"]) == ("4", "metro")
+    rer = by["line:IDFM:C01743"]
+    assert rer["mode"] == "rer" and rer["code"] == "B"
+    l_train = [l for l in lines if l["code"] == "L"][0]  # sans référence : mode corrigé, couleur du fichier
+    assert l_train["mode"] == "train" and l_train["color"] == "#D282BE" and l_train["id"] == "idf:train:L"
+    assert by["line:IDFM:C01679"]["mode"] == "tram"
+    assert len([l for l in lines if l["id"] == "line:IDFM:C01383"]) == 1  # MultiLineString : une ligne, deux morceaux
+    assert len(by["line:IDFM:C01383"]["parts"]) == 2
+    assert all(len(p) >= 2 for l in lines for p in l["parts"])
+
+
+def test_traces_around_filters_by_area_mode_and_level():
+    tr = Traces(from_idfm(FIX, ROUTES, fix_mode))
+    near = tr.around(*PIGALLE, 600, ("metro", "rer", "train", "tram"), "fine")
+    codes = {f["properties"]["code"] for f in near}
+    assert {"2", "12"} <= codes and "T3b" not in codes and "B" not in codes
+    assert [f["properties"]["rank"] for f in near] == sorted(f["properties"]["rank"] for f in near)
+    box = around_box(*PIGALLE, 600)
+    m12 = next(f for f in near if f["properties"]["code"] == "12")
+    full = tr.feature("line:IDFM:C01382", "fine")
+    assert npts([m12]) < npts([full])  # découpé autour de la vue
+    for part in m12["geometry"]["coordinates"]:  # chaque morceau entre dans la vue (un point de marge à chaque bout)
+        assert any(box[0] <= x <= box[2] and box[1] <= y <= box[3] for x, y in part)
+    trams = tr.around(48.8977, 2.352, 1500, ("tram",), "mid")
+    assert [f["properties"]["code"] for f in trams] == ["T3b"]
+    assert tr.around(*PIGALLE, 600, ("bus",), "fine") == []
+    wide_fine = tr.around(*PIGALLE, 5000, ("metro",), "fine")
+    wide_coarse = tr.around(*PIGALLE, 5000, ("metro",), "coarse")
+    assert npts(wide_coarse) < npts(wide_fine)
+    assert all(len(str(x).split(".")[-1]) <= LEVELS["coarse"][1] for f in wide_coarse for p in f["geometry"]["coordinates"] for x, _ in p)
+    props = m12["properties"]
+    assert props == {"kind": "line", "id": "line:IDFM:C01382", "code": "12", "mode": "metro", "color": "#00643C", "text_color": "#FFFFFF", "rank": 3}
+
+
+def test_feature_and_unknown_line():
+    tr = Traces(from_idfm(FIX, ROUTES, fix_mode))
+    f = tr.feature("line:IDFM:C01383")
+    assert f and len(f["geometry"]["coordinates"]) == 2
+    assert tr.feature("line:IDFM:nope") is None
+    assert len(Traces([])) == 0 and Traces([]).around(*PIGALLE, 1000) == []
+
+
+# ---------------------------------------------------------------- stations
+def L(code, mode, color="#000000"):
+    return {"id": f"l{code}", "code": code, "color": color, "text_color": "#FFFFFF", "mode": mode}
+
+
+def test_hubs():
+    assert is_hub([L("2", "metro"), L("12", "metro")])
+    assert is_hub([L("4", "metro"), L("B", "rer")])
+    assert not is_hub([L("12", "metro"), L("40", "bus"), L("85", "bus")])
+    assert not is_hub([L("12", "metro"), L("12", "metro")])
+    st = {"id": "idfmap:IDFM:71409", "name": "Pigalle", "lat": 48.88241, "lon": 2.33744,
+          "lines": [L("2", "metro", "#0055C8"), L("12", "metro", "#00643C"), L("30", "bus")]}
+    f = station_feature(st)
+    p = f["properties"]
+    assert f["geometry"]["coordinates"] == [2.33744, 48.88241]
+    assert (p["kind"], p["hub"], p["color"], p["modes"], p["heavy"]) == ("st", 1, "#0055C8", "bus,metro", "metro")
+    assert [l["code"] for l in json.loads(p["lines"])] == ["2", "12", "30"]
+    assert station_feature({**st, "lines": [L("30", "bus")]}) is None
+
+
+# ---------------------------------------------------------------- réseaux en GTFS
+def make_zip(files: dict) -> bytes:
+    b = io.BytesIO()
+    with zipfile.ZipFile(b, "w") as z:
+        for k, v in files.items():
+            z.writestr(k, v)
+    return b.getvalue()
+
+
+def shape_rows(sid, pts):
+    return "".join(f"{sid},{lat},{lon},{i}\n" for i, (lon, lat) in enumerate(pts))
+
+
+T1 = [(6.18 + i * 0.001, 48.69 + i * 0.0004) for i in range(40)]
+BASE = {
+    "routes.txt": "route_id,route_short_name,route_long_name,route_type,route_color,route_text_color\n"
+                  "T1,T1,Tram un,0,E2231A,FFFFFF\n12,12,Bus douze,3,,\nM,1,Metro,1,,\n",
+    "stops.txt": "stop_id,stop_name,stop_lat,stop_lon,location_type,parent_station\n"
+                 "A,Gare A,48.690,6.180,0,\nB,Place B,48.695,6.185,0,\nC,Centre C,48.700,6.190,0,\nD,Dépôt,48.705,6.195,0,\n",
+    "stop_times.txt": "trip_id,arrival_time,departure_time,stop_id,stop_sequence\n"
+                      "b1,08:00:00,08:00:00,A,1\nb1,08:05:00,08:05:00,B,2\nb1,08:09:00,08:09:00,C,3\n"
+                      "b2,08:20:00,08:20:00,A,1\nb2,08:25:00,08:25:00,B,2\n"
+                      "m1,08:00:00,08:00:00,A,1\nm1,08:03:00,08:03:00,C,5\nm1,08:06:00,08:06:00,D,9\n",
+}
+
+
+def test_from_gtfs_shapes_dedupes_directions_and_keeps_branches():
+    branch = [(6.20, 48.70 + i * 0.001) for i in range(20)]
+    z = make_zip({**BASE,
+                  "trips.txt": "route_id,service_id,trip_id,direction_id,shape_id\n"
+                               "T1,S,t1,0,s0\nT1,S,t2,0,s0\nT1,S,t3,1,s1\nT1,S,t4,1,s1\nT1,S,t5,0,sp\nT1,S,t6,0,sb\n"
+                               "12,S,b1,0,\n12,S,b2,0,\nM,S,m1,0,\n",
+                  "shapes.txt": "shape_id,shape_pt_lat,shape_pt_lon,shape_pt_sequence\n" + shape_rows("s0", T1)
+                                + shape_rows("s1", list(reversed(T1))) + shape_rows("sp", T1[3:15]) + shape_rows("sb", branch)})
+    lines = from_gtfs(z, ("tram", "metro"), lambda rid: f"gtfs:nancy:{rid}")
+    by = {l["id"]: l for l in lines}
+    t1 = by["gtfs:nancy:T1"]
+    assert (t1["code"], t1["mode"], t1["color"]) == ("T1", "tram", "#E2231A")
+    assert len(t1["parts"]) == 2  # le tracé principal (un seul sens) et l'embranchement
+    assert t1["parts"][0][0] == T1[0] or t1["parts"][0][0] == T1[-1]
+    m = by["gtfs:nancy:M"]  # sans tracé publié : la suite de ses arrêts ; « 1 » → « M1 »
+    assert m["code"] == "M1" and m["parts"] == [[(6.180, 48.690), (6.190, 48.700), (6.195, 48.705)]]
+    assert "gtfs:nancy:12" not in by  # les bus seulement si demandés
+
+
+def test_from_gtfs_without_shapes_uses_longest_trip():
+    z = make_zip({**BASE, "trips.txt": "route_id,service_id,trip_id,direction_id\n12,S,b1,0\n12,S,b2,0\nT1,S,x,0\n"})
+    lines = from_gtfs(z, ("bus",))
+    assert [l["id"] for l in lines] == ["12"]
+    assert lines[0]["parts"] == [[(6.180, 48.690), (6.185, 48.695), (6.190, 48.700)]]  # b1 (3 arrêts) plutôt que b2
+    assert lines[0]["color"] == "#8E8E93"  # pas de couleur publiée : le gris des bus
+    tr = Traces(lines)
+    assert tr.around(48.695, 6.185, 2000, ("bus",))[0]["properties"]["mode"] == "bus"
+    assert from_gtfs(make_zip({"routes.txt": "route_id,route_type\nX,3\n"}), ("metro",)) == []
