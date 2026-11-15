@@ -172,7 +172,7 @@ export default function PhoneAlarmSettings() {
               testID="alarm-hours"
               icon="sunrise"
               tint={TINT.orange}
-              label="Heures de réveil suivies"
+              label="Heures suivies"
               value={rules ? t((ALARM_HOURS.find((h) => h.from === rules.from && h.to === rules.to) ?? ALARM_HOURS[0]).label) : undefined}
               onPress={() => setHoursOpen(true)}
             />

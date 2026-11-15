@@ -1,6 +1,6 @@
 // Réglages du téléphone (roue crantée de l'accueil) : l'appli et ce téléphone, jamais ce que fait l'objet.
 // 10.0 : rangés en un seul endroit, sans doublon — le Compte en tête, puis Téléphone (notifications, widgets, mode
-// tableau), Appli (apparence, icône, langue, accessibilité), Données (horaires, confidentialité), Labo, et en bas
+// tableau, suivre le réveil du téléphone), Appli (apparence, icône, langue, accessibilité), Données (horaires, confidentialité), Labo, et en bas
 // Nouveautés, la présentation, l'Aide et À propos. Ce que fait l'objet se règle dans « Réglages de l'écran »
 // (app/mon-ecran.tsx). La recherche trouve un réglage des deux côtés et dit où il est rangé.
 // Le test frontend/scripts/check-settings.js échoue si une même page est listée ici et dans Réglages de l'écran.
@@ -26,6 +26,7 @@ import { NOTIF_PRESET_LABEL, notifPreset } from "@/src/notify";
 import { PressableScale } from "@/src/components/ui";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
 import { useNotifPrefs } from "@/src/usePhone";
+import { followAvailable } from "@/src/phoneAlarm";
 
 export default function Settings() {
   useLang();
@@ -80,6 +81,9 @@ export default function Settings() {
             <Row testID="row-notifications" icon="bell" tint={TINT.red} label="Notifications" value={preset ? NOTIF_PRESET_LABEL[preset] : "Sur mesure"} onPress={() => router.push("/reglages/notifications")} />
             <Row testID="row-widgets" icon="layout-dashboard" tint={TINT.indigo} label="Widgets" value="Écran d’accueil" onPress={() => router.push("/widgets")} />
             <Row testID="row-board" icon="tablet" tint={TINT.teal} label="Mode tableau" sub={BOARD_SHOWS.find((o) => o.value === board.show)?.label ?? undefined} onPress={() => router.push("/reglages/tableau")} />
+            {followAvailable() ? (
+              <Row testID="row-phone-alarm" icon="alarm-clock" tint={TINT.orange} label="Suivre le réveil du téléphone" onPress={() => router.push("/reglages/reveil-telephone")} />
+            ) : null}
           </Group>
 
           <Group title="Appli">

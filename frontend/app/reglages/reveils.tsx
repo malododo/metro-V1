@@ -1,301 +1,185 @@
-// Réglages › Réveils : l'Horloge du téléphone reliée comme l'agenda (l'objet suit chaque changement, même appli
-// fermée), puis jusqu'à 4 réveils sur l'objet, chacun avec ses jours, sa répétition et son avance si le trafic est perturbé.
-// 9.0 : on voit d'où vient le réveil lu (quelle appli), celui qu'on écarte et pourquoi (heure du coucher…), et les
-// heures de réveil suivies.
+// Réglages de l'écran › Réveils (10.0, maquette QH10-07). Quai d'heure est la source des réveils : on les crée ici
+// (« + » en haut), le serveur les garde, l'objet les reçoit et sonne même sans Wi-Fi, et chacun peut être posé aussi
+// dans l'Horloge du téléphone. La liste : l'heure en grands chiffres, un interrupteur, et une ligne « Lun → Ven ·
+// Départs sur l'objet ». « Suivre le réveil du téléphone » est rangé dans Réglages du téléphone : ici, seulement un
+// lien (un réglage, un seul endroit). En bas, le Diagnostic du réveil et son état (« Tout va bien »).
+// Enregistrer passe par saveAlarmList (src/phoneAlarm.ts) : serveur, Horloge du téléphone et journal du réveil.
 import Lucide from "@react-native-vector-icons/lucide";
-import { useEffect, useState } from "react";
-import { AppState, Platform, View } from "react-native";
-import { Text } from "@/src/components/TText";
+import { useRouter } from "expo-router";
+import { useState } from "react";
+import { View } from "react-native";
 
-import { askBatteryUnrestricted, batteryUnrestricted, openAutostart, PhoneAlarmInfo, phoneMaker } from "@/modules/app-icon";
-import { DEFAULT_ALARM, newAlarm } from "@/src/api";
-import { AlarmSheet } from "@/src/components/AlarmSheet";
-import { AlarmsCard } from "@/src/components/DashboardCards";
+import { MAX_ALARMS, newAlarm } from "@/src/api";
+import { whyText } from "@/src/alarmHealth";
+import { AlarmSheet, daysText, SCREEN_NAME } from "@/src/components/AlarmSheet";
 import { iosAlert } from "@/src/components/Dialog";
 import { Group, Row, SubPage, TINT, useGrouped } from "@/src/components/IosList";
-import { PrimaryButton } from "@/src/components/ui";
+import { ElsewhereRow } from "@/src/components/SettingsKit";
+import { Text } from "@/src/components/TText";
+import { PressableScale, Toggle } from "@/src/components/ui";
 import { t } from "@/src/i18n";
-import { OptionSheet } from "@/src/components/OptionSheet";
-import { ALARM_HOURS, alarmRules, AlarmRules, followAvailable, followingPhone, lastPhoneSync, readPhoneAlarm, saveAlarmRules, setFollowingPhone, syncPhoneAlarm } from "@/src/phoneAlarm";
+import { Alarm10, followAvailable, ownAlarms, saveAlarmList } from "@/src/phoneAlarm";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
+import { useAlarmHealth } from "@/src/useAlarmHealth";
 import { useMetro } from "@/src/useMetro";
 
-const WEEKDAYS = ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"];
-const pad = (n: number) => String(n).padStart(2, "0");
-
-// « demain », « mercredi »… pour le prochain réveil du téléphone
-function whenLabel(at: number) {
-  const d = new Date(at);
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  const n = Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() - today.getTime()) / 86400000);
-  return n <= 0 ? t("aujourd’hui") : n === 1 ? t("demain") : t(WEEKDAYS[d.getDay()]);
-}
-function agoLabel(ms: number | null) {
-  if (!ms) return t("Pas encore synchronisé");
-  const m = Math.round((Date.now() - ms) / 60000);
-  if (m < 1) return t("Synchronisé à l’instant");
-  if (m < 60) return `${t("Synchronisé il y a")} ${m} min`;
-  const h = Math.round(m / 60);
-  return h < 24 ? `${t("Synchronisé il y a")} ${h} h` : t("Synchronisé il y a plus d’un jour");
-}
+const short = (hm: string) => hm.replace(/^0(\d)/, "$1"); // « 07:00 » → « 7:00 »
 
 export default function AlarmSettings() {
   const m = useMetro();
   const s = useStyles();
   const g = useGrouped();
+  const router = useRouter();
   const { colors } = useTheme();
-  const [edit, setEdit] = useState<number | null>(null); // indice ouvert (= longueur : nouveau réveil)
-  const list = m.alarms;
-  const current = edit == null ? DEFAULT_ALARM : (list[edit] ?? newAlarm(list));
-  const [follow, setFollow] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [info, setInfo] = useState<PhoneAlarmInfo | null>(null);
-  const [rules, setRules] = useState<AlarmRules | null>(null);
-  const [hoursOpen, setHoursOpen] = useState(false);
-  const reread = () => readPhoneAlarm().then(setInfo).catch(() => undefined);
-  const phoneNext = info?.kept ? info.at : null;
-  const setPhoneNext = (_: unknown) => reread();
-  const [freeBattery, setFreeBattery] = useState(true); // 9.0 : l'économie de batterie d'Android
-  useEffect(() => {
-    followingPhone().then(setFollow);
-    alarmRules().then(setRules);
-    reread();
-    setFreeBattery(batteryUnrestricted());
-    // 8.0 : en ouvrant la page, et en revenant de l'appli Horloge, l'objet est recalé tout de suite
-    syncPhoneAlarm(m.device ?? null).catch(() => false);
-    const sub = AppState.addEventListener("change", (st) => {
-      if (st === "active") {
-        reread();
-        setFreeBattery(batteryUnrestricted());
-        syncPhoneAlarm(m.device ?? null).catch(() => false);
-      }
-    });
-    return () => sub.remove();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-  const maker = phoneMaker();
-  const strict = /xiaomi|redmi|poco|oppo|realme|oneplus|vivo|huawei|honor/.test(maker);
-  const linked = follow || !!m.device?.follow_phone_alarm;
+  const { health, input } = useAlarmHealth();
+  const [edit, setEdit] = useState<string | null>(null); // id du réveil ouvert, « new » : nouveau réveil
+  const [draft, setDraft] = useState<Alarm10 | null>(null);
+  const list = m.alarms as Alarm10[];
+  const mine = ownAlarms(list);
+  const live = (m.v?.alarms ?? []) as Alarm10[];
+  const full = list.length >= MAX_ALARMS;
+  const linked = input.following;
 
-  const link = async (on: boolean) => {
-    setBusy(true);
-    setFollow(on);
-    const ok = await setFollowingPhone(on);
-    setBusy(false);
-    if (!ok) iosAlert(t("Pas de réponse du serveur"), t("Le lien sera fait dès que le serveur répond (il peut mettre une minute à se réveiller)."));
-    // 9.0 : sans ça, la nuit, Android coupe le réseau des applis fermées et le changement n'arrive pas
-    else if (on && Platform.OS === "android" && !batteryUnrestricted())
-      iosAlert(t("Une dernière chose"), t("Pour que l’objet suive l’Horloge même la nuit, appli fermée, laissez Quai d’heure sans restriction de batterie."), [
-        { text: t("Plus tard"), style: "cancel" },
-        { text: t("Autoriser"), onPress: () => void askBatteryUnrestricted() },
-      ]);
+  const save = async (next: Alarm10[]) => {
+    const r = await saveAlarmList(next, list);
+    if (!r.saved) iosAlert(t("Réveil non enregistré"), `${t(whyText(r.why))}. ${t("Réessayez dans un instant : le serveur peut mettre une minute à se réveiller.")}`);
+    else if (r.clock.some((x) => x !== "ok" && x !== "unavailable"))
+      iosAlert(t("Pas posé dans l’Horloge"), `${t(whyText(r.clock.find((x) => x !== "ok")))}. ${t("Le réveil est bien sur l’objet.")}`);
+  };
+  const open = (id: string) => {
+    setDraft(id === "new" ? (newAlarm(list) as Alarm10) : (list.find((a) => a.id === id) ?? null));
+    setEdit(id);
+  };
+  const add = () => {
+    if (full) iosAlert(t("Quatre réveils au plus"), t("L’objet garde quatre réveils. Supprimez-en un pour en ajouter un autre."));
+    else open("new");
   };
 
-  const phoneCard = !followAvailable() ? null : !linked ? (
-    <View style={[s.hero, { backgroundColor: g.card }]} testID="alarm-phone-hero">
-      <View style={s.heroIcon}>
-        <Lucide name="alarm-clock" size={30} color="#FFFFFF" />
+  // la ligne sous l'heure : jours et écran montré au réveil (ou l'avance du jour si la ligne est perturbée)
+  const subOf = (a: Alarm10) => {
+    const v = live.find((x) => x.id === a.id);
+    if (a.held) return t("En attente · l’objet suit le téléphone");
+    if (a.enabled && v?.adjusted) return t(`Avancé de ${a.traffic_advance} min · ${v.adjusted.reason}`);
+    const parts = [daysText(a)];
+    if (a.screen) parts.push(t(`${SCREEN_NAME[a.screen]} sur l’objet`));
+    return parts.join(" · ");
+  };
+
+  const diag = health.level === "ok" ? { text: "Tout va bien", tone: colors.success, icon: "check", tint: TINT.green } : health.level === "wait" ? { text: "En route vers l’objet", tone: colors.muted, icon: "clock", tint: TINT.blue } : { text: health.problems.length === 1 ? "Un point à vérifier" : `${health.problems.length} points à vérifier`, tone: TINT.orange, icon: "triangle-alert", tint: TINT.orange };
+
+  return (
+    <SubPage
+      title="Réveils"
+      testID="settings-alarms"
+      right={
+        <PressableScale testID="alarm-add" onPress={add} hitSlop={10} style={[s.plus, full && { opacity: 0.35 }]}>
+          <Lucide name="plus" size={24} color={colors.brandPrimary} />
+        </PressableScale>
+      }
+    >
+      <View style={[s.card, { backgroundColor: g.card }]} testID="alarms-list">
+        {mine.length ? (
+          mine.map((a, i) => {
+            const v = live.find((x) => x.id === a.id);
+            const early = a.enabled ? v?.adjusted : null;
+            return (
+              <View key={a.id ?? i} style={[s.row, i > 0 && s.sep]} testID={`alarm-row-${i}`}>
+                <PressableScale testID={`alarm-open-${i}`} style={{ flex: 1 }} onPress={() => open(a.id ?? "")} scaleTo={0.98}>
+                  <Text style={[s.time, !a.enabled && { color: colors.muted }, early ? { color: colors.warning } : null]}>{short(early ? early.time : a.time)}</Text>
+                  <Text style={[s.sub, early ? { color: colors.warning } : null]} numberOfLines={2}>
+                    {a.label ? `${a.label} · ` : ""}
+                    {subOf(a)}
+                  </Text>
+                </PressableScale>
+                <Toggle testID={`alarm-toggle-${i}`} value={a.enabled} onChange={(on) => save(list.map((x) => (x.id === a.id ? { ...x, enabled: on } : x)))} />
+              </View>
+            );
+          })
+        ) : (
+          <PressableScale testID="alarm-empty" onPress={add} style={s.empty}>
+            <Lucide name="alarm-clock" size={28} color={colors.muted} />
+            <Text style={s.emptyTitle}>Aucun réveil</Text>
+            <Text style={s.sub}>Touchez « + » pour en créer un : il est envoyé à l’objet et peut être posé aussi dans l’Horloge du téléphone.</Text>
+          </PressableScale>
+        )}
       </View>
-      <Text style={s.heroTitle}>{t("Le réveil du téléphone, sur l’objet")}</Text>
-      <Text style={s.heroText}>{t("Reliez l’appli Horloge de ce téléphone : l’objet sonne en même temps, et suit tout seul vos changements.")}</Text>
-      <View style={s.features}>
-        <Feature icon="refresh-cw" title={t("Toujours à jour")} text={t("Vous changez l’heure dans l’Horloge : l’objet suit, même appli fermée")} />
-        <Feature icon="train-front" title={t("Avancé si le trafic est perturbé")} text={t("Seulement sur l’objet, si vous le voulez")} />
-        <Feature icon="wifi-off" title={t("Sonne même sans Wi‑Fi")} text={t("Le réveil est gardé dans l’objet")} />
-      </View>
-      <PrimaryButton testID="alarm-link" label={t("Relier l’Horloge du téléphone")} loading={busy} onPress={() => link(true)} />
-      <Text style={s.heroNote}>
-        {phoneNext ? `${t("Prochain réveil du téléphone")} : ${whenLabel(phoneNext)} ${new Date(phoneNext).getHours()}:${pad(new Date(phoneNext).getMinutes())}` : t("Aucun réveil réglé sur le téléphone pour l’instant.")}
-      </Text>
-    </View>
-  ) : (
-    <>
-      <View style={[s.linked, { backgroundColor: g.card }]} testID="alarm-phone-linked">
-        <View style={[s.smallIcon, { backgroundColor: TINT.orange }]}>
-          <Lucide name="alarm-clock" size={20} color="#FFFFFF" />
-        </View>
-        <View style={{ flex: 1 }}>
-          <Text style={s.linkedLabel}>{t("Horloge du téléphone")}</Text>
-          {phoneNext ? (
-            <Text style={s.linkedTime}>
-              {new Date(phoneNext).getHours()}:{pad(new Date(phoneNext).getMinutes())}
-              <Text style={s.linkedWhen}> · {whenLabel(phoneNext)}</Text>
-            </Text>
-          ) : (
-            <Text style={s.linkedWhen}>{t("Aucun réveil réglé")}</Text>
-          )}
-          {info?.kept && info.app ? <Text style={s.linkedWhen}>{t("posé par")} {info.app}</Text> : null}
-          <View style={s.syncRow}>
-            <Lucide name="circle-check" size={13} color={colors.success} />
-            <Text style={s.syncText}>{agoLabel(lastPhoneSync(m.device))}</Text>
-          </View>
-        </View>
-      </View>
-      {info && !info.kept && info.at ? (
-        <View style={[s.skipped, { backgroundColor: g.card }]} testID="alarm-phone-skipped">
-          <Lucide name="moon" size={18} color={colors.muted} />
-          <Text style={s.skippedText}>
-            {info.reason === "hours"
-              ? t(`${new Date(info.at).getHours()}:${pad(new Date(info.at).getMinutes())} n’est pas une heure de réveil : l’objet ne sonne pas (souvent le rappel « heure du coucher »). Le vrai réveil est lu juste après.`)
-              : info.reason === "ignored"
-                ? t(`${new Date(info.at).getHours()}:${pad(new Date(info.at).getMinutes())} vient d’une appli écartée : l’objet ne sonne pas.`)
-                : t("Ce réveil vient de Quai d’heure lui-même : il n’est pas recopié.")}
-          </Text>
-        </View>
+      <Text style={s.foot}>{t("Le réveil est enregistré dans l’objet : il sonne même sans Wi‑Fi. Sur l’objet : appui court = répéter, appui long = arrêter.")}</Text>
+
+      {followAvailable() ? (
+        <Group title="Depuis le téléphone" footer="Ce réglage vit dans Réglages du téléphone : ici, seulement un lien.">
+          <ElsewhereRow
+            testID="elsewhere-phone-alarm"
+            icon="smartphone"
+            tint={TINT.orange}
+            label="Réveil du téléphone"
+            side="telephone"
+            to="/reglages/reveil-telephone"
+            value={linked ? "Suivi" : "Non suivi"}
+          />
+        </Group>
       ) : null}
-      <Group footer={strict ? "Android ne partage que le prochain réveil de l’appli Horloge : l’objet garde un réveil « Téléphone » calé dessus. Ce téléphone bloque les applis fermées : autorisez le « Démarrage automatique » de Quai d’heure, sinon l’objet ne suit qu’à l’ouverture de l’appli." : "Android ne partage que le prochain réveil de l’appli Horloge : l’objet garde un réveil « Téléphone » calé dessus, même appli fermée."}>
+
+      <Group>
         <Row
-          testID="alarm-phone-sync"
-          icon="refresh-cw"
-          tint={TINT.blue}
-          label="Synchroniser maintenant"
-          chevron={false}
-          onPress={async () => {
-            setPhoneNext(null);
-            setBusy(true);
-            const ok = await syncPhoneAlarm(m.device ?? null, true).catch(() => false);
-            setBusy(false);
-            if (!ok) iosAlert(t("Pas de réponse du serveur"), t("Le lien sera fait dès que le serveur répond (il peut mettre une minute à se réveiller)."));
-          }}
-          value={busy ? "…" : undefined}
-        />
-        <Row
-          testID="alarm-hours"
-          icon="sunrise"
-          tint={TINT.orange}
-          label="Heures de réveil suivies"
-          value={rules ? t((ALARM_HOURS.find((h) => h.from === rules.from && h.to === rules.to) ?? ALARM_HOURS[0]).label) : undefined}
-          onPress={() => setHoursOpen(true)}
-        />
-        {info?.pkg && info.reason !== "self" && !/clock|alarm|horloge|deskclock/i.test(info.pkg) && rules ? (
-          <Row
-            testID="alarm-ignore-app"
-            icon="ban"
-            tint={TINT.gray}
-            label={rules.ignore.includes(info.pkg) ? `${t("Suivre de nouveau")} ${info.app}` : `${t("Écarter les réveils de")} ${info.app}`}
-            chevron={false}
-            onPress={async () => {
-              const ignore = rules.ignore.includes(info.pkg) ? rules.ignore.filter((x) => x !== info.pkg) : [...rules.ignore, info.pkg];
-              const r = { ...rules, ignore };
-              setRules(r);
-              await saveAlarmRules(r);
-              reread();
-              syncPhoneAlarm(m.device ?? null, true).catch(() => false);
-            }}
-          />
-        ) : null}
-        {strict ? (
-          <Row testID="alarm-autostart" icon="rocket" tint={TINT.orange} label="Démarrage automatique" sub="Pour suivre l’Horloge même appli fermée" onPress={() => openAutostart()} />
-        ) : null}
-        {Platform.OS === "android" ? (
-          <Row
-            testID="alarm-battery"
-            icon={freeBattery ? "battery-full" : "battery-warning"}
-            tint={freeBattery ? TINT.green : TINT.orange}
-            label="Batterie"
-            sub={freeBattery ? undefined : "Sans restriction, l’objet suit aussi la nuit"}
-            value={freeBattery ? "Sans restriction" : "À autoriser"}
-            onPress={() => askBatteryUnrestricted()}
-          />
-        ) : null}
-        <Row
-          testID="alarm-unlink"
-          label="Ne plus suivre le téléphone"
-          danger
-          chevron={false}
-          onPress={() =>
-            iosAlert(t("Ne plus suivre le téléphone ?"), t("Le réveil « Téléphone » est retiré de l’objet. Vos autres réveils restent."), [
-              { text: t("Annuler"), style: "cancel" },
-              { text: t("Ne plus suivre"), style: "destructive", onPress: () => link(false) },
-            ])
+          testID="alarm-diagnostic"
+          icon={diag.icon}
+          tint={diag.tint}
+          label="Diagnostic"
+          onPress={() => router.push("/reglages/reveil-diagnostic")}
+          right={
+            <View style={s.state}>
+              <Text style={[s.stateText, { color: diag.tone }]} numberOfLines={1}>
+                {t(diag.text)}
+              </Text>
+              <Lucide name="chevron-right" size={18} color={colors.border} />
+            </View>
           }
         />
       </Group>
-    </>
-  );
 
-  return (
-    <SubPage title="Réveils" testID="settings-alarms">
-      {phoneCard}
-      <Group title="Sur l’objet" footer="Le réveil est enregistré dans l’objet : il sonne même sans Wi‑Fi. Sur l’objet : appui court = répéter, appui long = arrêter.">
-        <AlarmsCard
-          alarms={list}
-          live={m.v?.alarms}
-          onToggle={(i, on) => m.saveAlarms(list.map((a, k) => (k === i ? { ...a, enabled: on } : a)))}
-          onOpen={(i) => setEdit(i)}
-          onAdd={() => setEdit(list.length)}
-        />
-      </Group>
-      <OptionSheet
-        testID="alarm-hours-sheet"
-        visible={hoursOpen}
-        title={t("Heures de réveil suivies")}
-        options={ALARM_HOURS.map((h) => ({ value: h.id, label: `${t(h.label)} · ${t(h.sub)}` }))}
-        value={(rules && ALARM_HOURS.find((h) => h.from === rules.from && h.to === rules.to)?.id) || "morning"}
-        onClose={() => setHoursOpen(false)}
-        onSelect={async (id) => {
-          setHoursOpen(false);
-          const h = ALARM_HOURS.find((x) => x.id === id)!;
-          const r = { from: h.from, to: h.to, ignore: rules?.ignore ?? [] };
-          setRules(r);
-          await saveAlarmRules(r);
-          reread();
-          syncPhoneAlarm(m.device ?? null, true).catch(() => false);
-        }}
-      />
       <AlarmSheet
-        visible={edit != null}
-        alarm={current}
+        visible={edit != null && draft != null}
+        alarm={draft ?? (newAlarm(list) as Alarm10)}
+        isNew={edit === "new"}
+        home={!!m.device?.home_enabled}
         onClose={() => setEdit(null)}
         onSave={(a) => {
-          const i = edit ?? 0;
+          const isNew = edit === "new";
           setEdit(null);
-          const next = [...list];
-          next[i] = a;
-          m.saveAlarms(next);
+          save(isNew ? [...list, a] : list.map((x) => (x.id === a.id ? a : x)));
         }}
-        onDelete={edit != null && edit < list.length && list.length > 1 ? () => {
-          const i = edit;
-          setEdit(null);
-          m.saveAlarms(list.filter((_, k) => k !== i));
-        } : undefined}
+        onDelete={
+          edit && edit !== "new"
+            ? () =>
+                iosAlert(t("Supprimer ce réveil ?"), t("Il est retiré de l’objet. S’il est aussi dans l’Horloge du téléphone, retirez-le là-bas."), [
+                  { text: t("Annuler"), style: "cancel" },
+                  {
+                    text: t("Supprimer"),
+                    style: "destructive",
+                    onPress: () => {
+                      const id = edit;
+                      setEdit(null);
+                      save(list.filter((x) => x.id !== id));
+                    },
+                  },
+                ])
+            : undefined
+        }
       />
     </SubPage>
   );
 }
 
-function Feature({ icon, title, text }: { icon: string; title: string; text: string }) {
-  const s = useStyles();
-  const { colors } = useTheme();
-  return (
-    <View style={s.feature}>
-      <Lucide name={icon as any} size={22} color={colors.brandPrimary} />
-      <View style={{ flex: 1 }}>
-        <Text style={s.featureTitle}>{title}</Text>
-        <Text style={s.featureText}>{text}</Text>
-      </View>
-    </View>
-  );
-}
-
 const useStyles = makeStyles((c) => ({
-  hero: { marginTop: 20, borderRadius: 16, padding: 20, gap: 14, alignItems: "stretch" },
-  skipped: { flexDirection: "row", alignItems: "flex-start", gap: 12, borderRadius: 16, padding: 14, marginTop: 10 },
-  skippedText: { flex: 1, fontFamily: fonts.regular, fontSize: 13.5, lineHeight: 19, color: c.muted },
-  heroIcon: { alignSelf: "center", width: 64, height: 64, borderRadius: 16, backgroundColor: TINT.orange, alignItems: "center", justifyContent: "center", marginTop: 4 },
-  heroTitle: { fontFamily: fonts.bold, fontSize: 24, letterSpacing: -0.5, color: c.onSurface, textAlign: "center" },
-  heroText: { fontFamily: fonts.regular, fontSize: 15, lineHeight: 21, color: c.muted, textAlign: "center" },
-  heroNote: { fontFamily: fonts.regular, fontSize: 12.5, lineHeight: 17, color: c.muted, textAlign: "center" },
-  features: { gap: 14, paddingVertical: 6 },
-  feature: { flexDirection: "row", gap: 14, alignItems: "flex-start" },
-  featureTitle: { fontFamily: fonts.semibold, fontSize: 15, color: c.onSurface },
-  featureText: { fontFamily: fonts.regular, fontSize: 13, color: c.muted, marginTop: 1 },
-  linked: { marginTop: 20, borderRadius: 16, padding: 16, flexDirection: "row", gap: 14, alignItems: "center" },
-  smallIcon: { width: 44, height: 44, borderRadius: 12, alignItems: "center", justifyContent: "center" },
-  linkedLabel: { fontFamily: fonts.medium, fontSize: 14, color: c.muted },
-  linkedTime: { fontFamily: fonts.bold, fontSize: 30, letterSpacing: -0.5, color: c.onSurface, fontVariant: ["tabular-nums"] },
-  linkedWhen: { fontFamily: fonts.regular, fontSize: 16, color: c.muted, letterSpacing: 0 },
-  syncRow: { flexDirection: "row", alignItems: "center", gap: 5, marginTop: 2 },
-  syncText: { fontFamily: fonts.regular, fontSize: 12.5, color: c.muted },
+  plus: { width: 36, height: 36, alignItems: "flex-end", justifyContent: "center" },
+  card: { marginTop: 20, borderRadius: 22, overflow: "hidden" },
+  row: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 18, paddingTop: 10, paddingBottom: 12 },
+  sep: { borderTopWidth: 1, borderTopColor: c.divider },
+  time: { fontFamily: fonts.regular, fontSize: 48, lineHeight: 56, letterSpacing: -1.5, color: c.onSurface, fontVariant: ["tabular-nums"] },
+  sub: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: c.muted },
+  empty: { alignItems: "center", gap: 6, paddingVertical: 28, paddingHorizontal: 24 },
+  emptyTitle: { fontFamily: fonts.semibold, fontSize: 17, color: c.onSurface },
+  foot: { paddingHorizontal: 16, paddingTop: 6, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: c.muted },
+  state: { flexDirection: "row", alignItems: "center", gap: 6, maxWidth: "62%" },
+  stateText: { fontFamily: fonts.regular, fontSize: 16 },
 }));
