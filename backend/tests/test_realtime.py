@@ -51,6 +51,12 @@ def test_networks_json_sources_are_valid():
             assert rt.siri_config(m, {})["kind"] in ("soap", "lite"), k
     # Rouen : trois flux (Transdev Rouen, TAE, TNI) réunis
     assert len(rt.rt_sources(NETWORKS["rouen"]["rt"], {})) == 3
+    # Caen (Twisto, 32e ville) : flux de Bus Tracker, compté seulement une fois vu en service
+    assert NETWORKS["caen"]["rt_trial"] and rt.network_state("caen", NETWORKS["caen"], {}, {}) == ("soon", "trial")
+    # un flux à clé ne garde jamais sa clé dans networks.json : seulement le nom de la variable d'environnement
+    for k, m in NETWORKS.items():
+        for s in rt.rt_sources(m.get("rt"), {}):
+            assert not s["params"] and "key" not in {h.lower() for h in s["headers"]}, k
 
 
 # ---------------------------------------------------------------------- GTFS-RT

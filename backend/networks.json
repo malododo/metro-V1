@@ -347,9 +347,12 @@
     ],
     "radius_km": 20,
     "static": [
+      "https://data.twisto.fr/api/v2/catalog/datasets/fichier-gtfs-du-reseau-twisto/alternative_exports/gtfs_twisto_zip",
       "https://twisto-caen.opendatasoft.com/api/v2/catalog/datasets/fichier-gtfs-du-reseau-twisto/alternative_exports/gtfs_twisto_zip",
       "https://www.data.gouv.fr/api/1/datasets/r/a5a8f046-e282-4010-91c5-82bc1f70ff73"
-    ]
+    ],
+    "rt": "https://gtfs.bus-tracker.fr/gtfs-rt/caen/",
+    "rt_trial": true
   },
   "mulhouse": {
     "label": "Mulhouse · Soléa",
