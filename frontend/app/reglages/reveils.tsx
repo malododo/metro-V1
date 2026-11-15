@@ -30,7 +30,7 @@ export default function AlarmSettings() {
   const s = useStyles();
   const g = useGrouped();
   const router = useRouter();
-  const { colors } = useTheme();
+  const { colors, scheme } = useTheme();
   const { health, input } = useAlarmHealth();
   const [edit, setEdit] = useState<string | null>(null); // id du réveil ouvert, « new » : nouveau réveil
   const [draft, setDraft] = useState<Alarm10 | null>(null);
@@ -65,7 +65,7 @@ export default function AlarmSettings() {
     return parts.join(" · ");
   };
 
-  const diag = health.level === "ok" ? { text: "Tout va bien", tone: colors.success, icon: "check", tint: TINT.green } : health.level === "wait" ? { text: "En route vers l’objet", tone: colors.muted, icon: "clock", tint: TINT.blue } : { text: health.problems.length === 1 ? "Un point à vérifier" : `${health.problems.length} points à vérifier`, tone: TINT.orange, icon: "triangle-alert", tint: TINT.orange };
+  const diag = health.level === "ok" ? { text: "Tout va bien", tone: scheme === "dark" ? "#30D158" : colors.success, icon: "check", tint: TINT.green } : health.level === "wait" ? { text: "En route vers l’objet", tone: colors.muted, icon: "clock", tint: TINT.blue } : { text: health.problems.length === 1 ? "Un point à vérifier" : `${health.problems.length} points à vérifier`, tone: TINT.orange, icon: "triangle-alert", tint: TINT.orange };
 
   return (
     <SubPage

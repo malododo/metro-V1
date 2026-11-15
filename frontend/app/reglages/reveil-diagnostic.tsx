@@ -36,7 +36,8 @@ export default function AlarmDiagnostic() {
   const m = useMetro();
   const s = useStyles();
   const g = useGrouped();
-  const { colors } = useTheme();
+  const { colors, scheme } = useTheme();
+  const good = goodColor(scheme, colors.success);
   const { health, input, reload } = useAlarmHealth();
   const [copied, setCopied] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -82,7 +83,7 @@ export default function AlarmDiagnostic() {
     setTimeout(() => setCopied(false), 2500);
   };
 
-  const okTone = { ok: colors.success, wait: colors.brandPrimary, problem: TINT.orange }[health.level];
+  const okTone = { ok: good, wait: colors.brandPrimary, problem: TINT.orange }[health.level];
   return (
     <SubPage title="Diagnostic" back="Réveils" testID="alarm-diagnostic">
       <View style={[s.hero, { backgroundColor: g.card }]} testID={`alarm-diag-${health.level}`}>
@@ -124,14 +125,14 @@ export default function AlarmDiagnostic() {
               testID="alarm-diag-autostart"
               label="Démarrage automatique"
               onPress={() => openAutostart()}
-              right={<State text={input.autostart === "on" ? "Autorisé" : input.autostart === "off" ? "À autoriser" : "À vérifier"} tone={input.autostart === "on" ? colors.success : input.autostart === "off" ? TINT.orange : colors.muted} />}
+              right={<State text={input.autostart === "on" ? "Autorisé" : input.autostart === "off" ? "À autoriser" : "À vérifier"} tone={input.autostart === "on" ? good : input.autostart === "off" ? TINT.orange : colors.muted} />}
             />
           ) : null}
           <Row
             testID="alarm-diag-battery"
             label="Batterie"
             onPress={() => askBatteryUnrestricted()}
-            right={<State text={input.battery ? "Sans restriction" : "À autoriser"} tone={input.battery ? colors.success : TINT.orange} />}
+            right={<State text={input.battery ? "Sans restriction" : "À autoriser"} tone={input.battery ? good : TINT.orange} />}
           />
           {input.following ? (
             <Row
@@ -155,6 +156,8 @@ export default function AlarmDiagnostic() {
   );
 }
 
+// le vert « tout va bien » : celui du thème est trop sombre sur fond noir
+const goodColor = (scheme: string, success: string) => (scheme === "dark" ? "#30D158" : success);
 const cap = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
 
 function State({ text, tone, chevron = true }: { text: string; tone: string; chevron?: boolean }) {
@@ -172,8 +175,8 @@ function State({ text, tone, chevron = true }: { text: string; tone: string; che
 
 function StepRow({ st, testID }: { st: Step; testID: string }) {
   const s = useStyles();
-  const { colors } = useTheme();
-  const dot = st.tone === "ok" ? colors.success : st.tone === "bad" ? colors.error : colors.muted;
+  const { colors, scheme } = useTheme();
+  const dot = st.tone === "ok" ? goodColor(scheme, colors.success) : st.tone === "bad" ? colors.error : colors.muted;
   return (
     <View style={s.step} testID={testID}>
       <View style={[s.dot, { backgroundColor: dot }]} />
