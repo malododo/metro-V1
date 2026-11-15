@@ -83,6 +83,19 @@ def tidy_name(name: str) -> str:
     return "".join(out)
 
 
+_NETEX_ID = re.compile(r"^[^:]+:[A-Za-z]+:[^:]*:([^:]+):[^:]*$")
+
+
+def id_core(x: str) -> str:
+    """Forme courte d'un identifiant de flux temps réel (10.0) : « NAVINEO:StopPoint:BP:1003:LOC » → « 1003 »,
+    « TCAR:1 » → « 1 », « 4521 » → « 4521 ». Sert à retrouver une course ou un arrêt écrits autrement dans le GTFS."""
+    x = x or ""
+    m = _NETEX_ID.match(x)
+    if m:
+        return m.group(1)
+    return x.rsplit(":", 1)[1] if ":" in x and not x.endswith(":") else x
+
+
 def secs(t: str) -> int:
     """« 7:57:00 », « 25:10:00 » → secondes depuis minuit du jour de service."""
     h, m, s = t.strip().split(":")
@@ -462,9 +475,11 @@ class Gtfs:
             if (k, s) in seen:
                 continue
             seen.add((k, s))
-            tu = (rt or {}).get(self.trip_ids[k]) or {}
-            real = tu.get(s)
-            if not real and (d := tu.get(f"~d:{s}", tu.get("~d"))) is not None and abs(d) < 4 * 3600:
+            # 10.0 : l'identifiant exact, sinon sa forme courte (flux qui écrit « TCAR:1 » quand le GTFS dit « 1 »)
+            tid = self.trip_ids[k]
+            tu = (rt or {}).get(tid) or (rt or {}).get(id_core(tid)) or {}
+            real = tu.get(s) or tu.get(id_core(s))
+            if not real and (d := tu.get(f"~d:{s}", tu.get(f"~d:{id_core(s)}", tu.get("~d")))) is not None and abs(d) < 4 * 3600:
                 real = int(when.timestamp()) + d  # le flux ne donne que le retard
             t = datetime.fromtimestamp(real, PARIS) if real else when
             out.append({"time": t, "destination": self.trip_head[k] or self.routes[route_id]["name"], "direction_id": self.trip_dir[k],
