@@ -8,6 +8,10 @@ Depuis septembre 2025, l'offre **gratuite** de Render bloque les ports SMTP (25,
 Gmail 20 secondes, échouait, et l'erreur restait cachée dans le journal. En secours, Resend recevait comme expéditeur
 l'adresse Gmail de `SMTP_USER`, ce que Resend refuse toujours.
 
+Source : annonce de Render du 16 septembre 2025, « Free web services will no longer allow outbound traffic to SMTP
+ports » (en place dans toutes les régions le 26 septembre 2025 ; ports 25, 465 et 587 ; seule parade de Render : passer
+à une offre payante) — https://render.com/changelog/free-web-services-will-no-longer-allow-outbound-traffic-to-smtp-ports
+
 Depuis la 10.0 : SMTP est essayé d'abord s'il est réglé ; s'il est injoignable, l'envoi passe aussitôt par l'API de
 Resend (HTTPS, jamais bloquée), et SMTP n'est plus réessayé pendant 30 minutes.
 
