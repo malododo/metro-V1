@@ -186,3 +186,32 @@ export async function placedWidgets(): Promise<PlacedWidget[]> {
   }
   return out;
 }
+
+/** 10.0 : un exemple parlant pour les aperçus quand l'appli n'a pas encore de départs (métro 12 à Abbesses…). */
+export function sampleWidgetData(now = Date.now()): WidgetData {
+  const at = (min: number) => now + min * 60000;
+  const L12: WidgetLine = { code: "12", color: "#007852", text_color: "#FFFFFF", mode: "metro" };
+  const L2: WidgetLine = { code: "2", color: "#003CA6", text_color: "#FFFFFF", mode: "metro" };
+  const A: WidgetLine = { code: "A", color: "#E2231A", text_color: "#FFFFFF", mode: "rer" };
+  return {
+    times: [],
+    at: now,
+    line: L12,
+    station: "Abbesses",
+    direction: "Mairie d’Issy",
+    stops: [
+      { id: "main", line: L12, station: "Abbesses", direction: "Mairie d’Issy", deps: [at(9), at(16), at(23)], walk: 5 },
+      { id: "x1", line: L2, station: "Pigalle", direction: "Nation", deps: [at(7), at(11)], walk: null },
+      { id: "x2", line: A, station: "Auber", direction: "Boissy", deps: [at(12), at(20)], walk: null },
+    ],
+    alert: null,
+    wx: { temp: 12, code: 2, night: false, precip: null },
+    meeting: { at: at(140), title: "Réunion d’équipe", leaveAt: at(108), line: L12 },
+    lines: [
+      { ...L12, ok: true, text: "normal" },
+      { ...L2, ok: true, text: "normal" },
+      { ...A, ok: true, text: "normal" },
+    ],
+    alarm: { time: "7:00", when: "demain", label: "" },
+  };
+}

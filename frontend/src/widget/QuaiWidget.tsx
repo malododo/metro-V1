@@ -375,7 +375,9 @@ export function LignesWidget(props: WProps) {
   const { now, w, h } = ctx(props);
   const p = widgetPalette(prefs.linesDark ? true : !!props.dark);
   const d = props.d;
-  const max = Math.max(1, Math.min(3, Math.floor((h - 20) / 38)));
+  // une ligne : 38 (34 quand le widget est bas) ; trois au plus
+  const tight = h < 150;
+  const max = Math.max(1, Math.min(3, Math.floor((h - 24) / (tight ? 34 : 38))));
   const stops = stopsOf(d, now).slice(0, max);
   if (!stops.length) return <Empty text={d.empty ?? "Choisissez vos lignes dans l’appli."} p={p} prefs={prefs} />;
   const wide = w >= 230;
@@ -386,7 +388,7 @@ export function LignesWidget(props: WProps) {
         {stops.map((s) => {
           const u = upcoming(s, now);
           return (
-            <FlexWidget key={s.id} style={{ width: "match_parent", flexDirection: "row", alignItems: "center", paddingVertical: 7 }}>
+            <FlexWidget key={s.id} style={{ width: "match_parent", flexDirection: "row", alignItems: "center", paddingVertical: tight ? 5 : 7 }}>
               <Badge line={s.line} size={24} p={p} />
               {wide ? (
                 <FlexWidget style={{ flex: 1, marginLeft: 10, flexDirection: "column" }}>
@@ -464,7 +466,7 @@ export function TraficWidget(props: WProps) {
 
 // ---------------------------------------------------------------- réveil de l'objet (2 × 1)
 export function ReveilWidget(props: WProps) {
-  const { prefs, p } = ctx(props);
+  const { prefs, p, w } = ctx(props);
   const a = props.d.alarm;
   return (
     <FlexWidget
@@ -472,10 +474,10 @@ export function ReveilWidget(props: WProps) {
       accessibilityLabel={a ? `${t("Réveil")} ${a.time}` : t("Aucun réveil")}
       style={{ height: "match_parent", width: "match_parent", backgroundColor: p.bg, borderRadius: 22, paddingHorizontal: 16, flexDirection: "column", justifyContent: "center" }}
     >
-      <T s={`${t("Réveil")}${a?.label ? ` · ${a.label}` : ""}`.toUpperCase()} size={11} color={p.muted} weight="600" style={{ letterSpacing: 0.5 }} />
+      <T s={`${t("Réveil")}${a?.label && w >= 200 ? ` · ${a.label}` : ""}`.toUpperCase()} size={11} color={p.muted} weight="600" style={{ letterSpacing: 0.5 }} />
       <FlexWidget style={{ width: "match_parent", flexDirection: "row", alignItems: "flex-end" }}>
         <T s={a ? a.time : t("Aucun réveil")} size={a ? 26 : 15} color={p.ink} weight="700" />
-        {a ? (
+        {a && w >= 150 ? (
           <FlexWidget style={{ flex: 1, marginLeft: 6 }}>
             <T s={t(a.when)} size={12} color={p.muted} />
           </FlexWidget>

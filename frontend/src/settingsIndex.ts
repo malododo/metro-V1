@@ -59,6 +59,8 @@ export const SETTINGS_INDEX: SettingEntry[] = [
   E("telephone", "Notifications", "Rappels de l’agenda", "calendar-days", C.pink, "/reglages/notifications", "rendez-vous rappel calendrier agenda"),
   E("telephone", "Notifications", "Dernier métro", "moon-star", C.indigo, "/reglages/notifications", "dernier metro soir rentrer"),
   E("telephone", "Téléphone", "Widgets", "layout-dashboard", C.indigo, "/widgets", "ecran d'accueil android widget"),
+  E("telephone", "Widgets", "Créer un widget", "sparkles", C.indigo, "/widget-creer", "decrire compose mes mots widget meteo metro du matin"),
+  E("telephone", "Widgets", "Apparence des widgets", "layout-dashboard", C.indigo, "/widgets", "widget clair sombre minutes heures toucher xiaomi hyperos demarrage automatique batterie"),
   E("telephone", "Téléphone", "Suivre le réveil du téléphone", "alarm-clock", C.orange, "/reglages/reveil-telephone", "horloge alarme telephone android relier suivre reveil du telephone heure du coucher heures suivies"),
   E("telephone", "Téléphone", "Mode tableau", "tablet", C.teal, "/reglages/tableau", "tablette plein ecran grand mur ordinateur veilleuse horloge oled"),
   E("telephone", "Téléphone", "Page Téléphone", "layout-list", C.teal, "/dashboard?customize=1", "personnaliser blocs ordre autour de moi raccourcis aujourd'hui accueil"),
