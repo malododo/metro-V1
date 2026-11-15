@@ -14,7 +14,7 @@ import { Group, MenuRow, SubPage, ToggleRow, useGrouped } from "@/src/components
 import { Text } from "@/src/components/TText";
 import { LineBadge, PressableScale, PrimaryButton } from "@/src/components/ui";
 import { CountdownPreview, widgetSize } from "@/src/components/WidgetPreviews";
-import { t } from "@/src/i18n";
+import { getLang, t } from "@/src/i18n";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
 import { STRICT_MAKERS } from "@/src/useAlarmHealth";
 import { useMetro } from "@/src/useMetro";
@@ -38,6 +38,9 @@ const KINDS: Kind[] = [
   { name: "QuaiReveil", label: "Réveil de l’écran", sub: "Le prochain réveil de votre objet", cols: 2, rows: 1, icon: "alarm-clock" },
 ];
 const kindOf = (name: string) => KINDS.find((k) => k.name === name);
+// guillemets et deux-points de la langue de l'appli (« … » : en français, “…”: en anglais, 「…」 en japonais…)
+const quote = (x: string) => (getLang() === "fr" ? `«\u00a0${x}\u00a0»` : getLang() === "ja" ? `「${x}」` : `“${x}”`);
+const colon = () => (getLang() === "fr" ? " : " : getLang() === "ja" || getLang() === "zh" ? "：" : ": ");
 const sizeLabel = (w: number, h: number) => (w < 200 ? "petit" : h >= 230 ? "grand" : "moyen");
 
 export default function Widgets() {
@@ -138,7 +141,7 @@ export default function Widgets() {
     let to: string | null = "/departs";
     if (p.name === "QuaiLignes") sub = `${prefs.linesDark ? `${t("Sombre")} · ` : ""}${t(`${Math.min(3, d.stops?.filter((x) => !x.hidden).length ?? 0)} lignes`)}`;
     else if (p.name === "QuaiCompose") {
-      sub = r ? `« ${r.text} »` : t("Pas encore décrit");
+      sub = r ? quote(r.text) : t("Pas encore décrit");
       to = r ? `/widget-creer?id=${r.id}` : "/widget-creer";
     } else if (p.name === "QuaiReveil") {
       sub = d.alarm ? `${d.alarm.time} · ${t(d.alarm.when)}` : t("Aucun réveil");
@@ -200,12 +203,12 @@ export default function Widgets() {
         </View>
 
         {waiting.length ? (
-          <Group title="Décrits, à poser" footer="Appui long sur l’écran d’accueil › Widgets › Quai d’heure › « Composé » : il prend la dernière phrase créée." testID="widgets-a-poser">
+          <Group title="Décrits, à poser" footer="Appui long sur l’écran d’accueil › Widgets › Quai d’heure › « Composé » : il prend la dernière phrase créée." testID="widgets-a-poser">
             {waiting.map((r) => (
               <Pressable key={r.id} testID={`widget-phrase-${r.id}`} onPress={() => router.push(`/widget-creer?id=${r.id}` as any)} style={({ pressed }) => [s.prow, pressed && { backgroundColor: colors.surfaceTertiary }]}>
                 <Thumb line={null} count={0} icon="sparkles" compose />
                 <Text style={[s.plabel, { flex: 1, paddingVertical: 14 }]} numberOfLines={2}>
-                  « {r.text} »
+                  {quote(r.text)}
                 </Text>
                 <Lucide name="chevron-right" size={18} color={colors.border} />
               </Pressable>
@@ -254,7 +257,7 @@ export default function Widgets() {
         {strict ? (
           <View style={[s.tip, { backgroundColor: allOk ? g.card : scheme === "dark" ? "#2B2416" : "#FFF6E6" }]} testID="widgets-aide-xiaomi">
             <Text style={s.tipText}>
-              <Text style={s.tipStrong}>{`${/xiaomi|redmi|poco/.test(maker) ? "Xiaomi" : t("Ce téléphone")} : `}</Text>
+              <Text style={s.tipStrong}>{`${/xiaomi|redmi|poco/.test(maker) ? "Xiaomi" : t("Ce téléphone")}${colon()}`}</Text>
               {t(allOk ? "tout est réglé, les widgets restent à l’heure." : "autorisez le démarrage automatique et la batterie sans restriction, pour que les widgets restent à l’heure.")}
             </Text>
             <Pressable testID="widgets-autostart" onPress={() => openAutostart()} style={s.tipRow} hitSlop={4}>

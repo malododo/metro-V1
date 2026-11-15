@@ -1,8 +1,8 @@
 // 10.0 : « Créer un widget » (Téléphone › Widgets, maquette QH10-03). On écrit ce qu'on veut voir (« mon métro du
 // matin et la météo de la salle de sport »), l'appli montre ce qu'elle a compris en pastilles et l'aperçu du widget
-// « Composé » (le même dessin que sur l'écran d'accueil), puis « Ajouter à l'écran d'accueil » : la phrase est
+// « Composé » (le même dessin que sur l'écran d'accueil), puis « Ajouter à l'écran d'accueil » : la phrase est
 // enregistrée sur le téléphone, et le lanceur pose le widget s'il sait le faire ; sinon une phrase dit comment le
-// poser (le prochain widget « Composé » posé prend cette phrase). On peut en créer plusieurs.
+// poser (le prochain widget « Composé » posé prend cette phrase). On peut en créer plusieurs.
 // ?id=… : modifier une phrase déjà créée (le widget posé qui la montre suit) ou la supprimer.
 import Lucide from "@react-native-vector-icons/lucide";
 import * as Haptics from "expo-haptics";
@@ -15,7 +15,7 @@ import { Group, Row, SubPage, useGrouped } from "@/src/components/IosList";
 import { Text, TextInput } from "@/src/components/TText";
 import { LineBadge, PrimaryButton } from "@/src/components/ui";
 import { describeWidget, WIDGET_MAX_CELLS, type WidgetChip, type WidgetRecipe, type WidgetUnderstanding } from "@/src/describe";
-import { t } from "@/src/i18n";
+import { getLang, t } from "@/src/i18n";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
 import { useMetro } from "@/src/useMetro";
 import { drawAll, pinPhoneWidget, spotsFor, widgetData, withMeeting } from "@/src/widget";
@@ -24,10 +24,18 @@ import { DEFAULT_PREFS, deleteRecipe, loadPrefs, loadRecipes, newRecipeId, saveR
 import { ComposeWidget, type WidgetData } from "@/src/widget/QuaiWidget";
 import type { SpotWeather } from "@/src/widget/weather";
 
-const EXAMPLES = ["mon métro du matin et la météo de la salle de sport", "le 12, l’agenda et l’info trafic", "mon trajet et les anniversaires"];
+// des exemples à toucher ; hors français, en anglais : la lecture de la phrase (src/describe.ts) comprend le français
+// et l'anglais, pas encore les autres langues
+const EXAMPLES: Record<"fr" | "en", string[]> = {
+  fr: ["mon métro du matin et la météo de la salle de sport", "le 12, l’agenda et l’info trafic", "mon trajet et les anniversaires"],
+  en: ["my morning metro and the weather at the gym", "the 12, my calendar and traffic info", "my route and birthdays"],
+};
 const CHIP_ICON: Record<WidgetChip["kind"], string> = { line: "train-front", moment: "clock", days: "calendar-days", weather: "cloud-sun", agenda: "calendar", alerts: "triangle-alert", birthday: "cake" };
 
 type Done = "pinned" | "manual" | "saved" | null;
+// guillemets et deux-points de la langue de l'appli (« … » : en français, “…”: en anglais, 「…」 en japonais…)
+const quote = (x: string) => (getLang() === "fr" ? `«\u00a0${x}\u00a0»` : getLang() === "ja" ? `「${x}」` : `“${x}”`);
+const colon = () => (getLang() === "fr" ? " : " : getLang() === "ja" || getLang() === "zh" ? "：" : ": ");
 
 export default function WidgetCreer() {
   const s = useStyles();
@@ -161,9 +169,9 @@ export default function WidgetCreer() {
 
   const notes: string[] = [];
   if (u?.noStop) notes.push(t("Choisissez d’abord un trajet dans « Mes départs »."));
-  if (u?.missed.length) notes.push(`${t("Pas compris")} : « ${u.missed.join(" », « ")} »`);
-  if (u?.notInWidget.length) notes.push(`${t("Pas dans un widget")} : « ${u.notInWidget.join(" », « ")} »`);
-  if (u?.tooMany.length) notes.push(`${t(`${WIDGET_MAX_CELLS} cases au plus`)} : « ${u.tooMany.join(" », « ")} »`);
+  if (u?.missed.length) notes.push(`${t("Pas compris")}${colon()}${u.missed.map(quote).join(", ")}`);
+  if (u?.notInWidget.length) notes.push(`${t("Pas dans un widget")}${colon()}${u.notInWidget.map(quote).join(", ")}`);
+  if (u?.tooMany.length) notes.push(`${t(`${WIDGET_MAX_CELLS} cases au plus`)}${colon()}${u.tooMany.map(quote).join(", ")}`);
 
   return (
     <SubPage title={editing ? "Modifier le widget" : "Créer un widget"} back="Widgets" testID="widget-creer-page">
@@ -189,11 +197,11 @@ export default function WidgetCreer() {
         <View style={{ marginTop: 18 }}>
           <Text style={s.head}>{t("Par exemple")}</Text>
           <View style={{ gap: 8 }}>
-            {EXAMPLES.map((x, i) => (
-              <Pressable key={x} testID={`widget-creer-exemple-${i}`} onPress={() => setText(t(x))} style={({ pressed }) => [s.example, { backgroundColor: g.card }, pressed && { opacity: 0.6 }]}>
+            {EXAMPLES[getLang() === "fr" ? "fr" : "en"].map((x, i) => (
+              <Pressable key={x} testID={`widget-creer-exemple-${i}`} onPress={() => setText(x)} style={({ pressed }) => [s.example, { backgroundColor: g.card }, pressed && { opacity: 0.6 }]}>
                 <Lucide name="sparkles" size={16} color={colors.brandPrimary} />
                 <Text style={s.exampleText} numberOfLines={2}>
-                  « {t(x)} »
+                  {quote(x)}
                 </Text>
               </Pressable>
             ))}
@@ -249,10 +257,10 @@ export default function WidgetCreer() {
             <Text style={s.doneText}>
               {t(
                 done === "pinned"
-                  ? "Le widget « Composé » montrera cette phrase. Vous pouvez en créer d’autres."
+                  ? "Le widget « Composé » montrera cette phrase. Vous pouvez en créer d’autres."
                   : done === "saved"
                     ? "Le widget posé qui montre cette phrase se met à jour."
-                    : "Pour le poser : appui long sur l’écran d’accueil › Widgets › Quai d’heure › « Composé ». Il montrera cette phrase.",
+                    : "Pour le poser : appui long sur l’écran d’accueil › Widgets › Quai d’heure › « Composé ». Il montrera cette phrase.",
               )}
             </Text>
             {done !== "saved" ? (
