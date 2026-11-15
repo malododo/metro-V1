@@ -22,7 +22,7 @@ export type LaboFeature = { id: LaboId; title: string; text: string; icon: strin
 export const LABO_FEATURES: LaboFeature[] = [
   { id: "live_trip", title: "Trajet en direct", text: "Une notification qui avance avec vous : « Descendez dans 2 arrêts », la voiture où monter.", icon: "navigation", tint: "#0A84FF", ready: false },
   { id: "auto_depart", title: "Départ automatique", text: "Quand vous quittez la maison, le trajet se lance et l’objet passe en mode trajet.", icon: "door-open", tint: "#34C759", ready: false },
-  { id: "ok_google", title: "« Ok Google, prochain métro »", text: "La réponse vient de Quai d’heure, sans ouvrir l’appli.", icon: "mic", tint: "#FF9500", ready: false },
+  { id: "ok_google", title: "« Ok Google, prochain métro »", text: "La réponse vient de Quai d’heure, sans ouvrir l’appli.", icon: "mic", tint: "#FF9500", ready: false },
   { id: "moving_train", title: "Rame en mouvement", text: "Sur la carte, un point avance le long du tracé, estimé avec le temps réel.", icon: "train-front", tint: "#30B0C7", ready: false },
   { id: "crowding", title: "Affluence estimée", text: "« Plutôt chargé », et les voitures les plus calmes.", icon: "users", tint: "#AF52DE", ready: false },
   { id: "ink_grain", title: "Le grain de l’encre", text: "Une photo de la semaine, tramée en noir et blanc, l’heure dans un coin.", icon: "image", tint: "#8E8E93", ready: false },

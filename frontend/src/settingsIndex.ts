@@ -70,13 +70,15 @@ export const SETTINGS_INDEX: SettingEntry[] = [
   E("telephone", "Appli", "Accessibilité", "accessibility", C.blue, "/reglages/accessibilite", "accessibilite gros texte taille police lisible contraste animations vibrations lecteur d'ecran malvoyant"),
   E("telephone", "Accessibilité", "Gros texte", "a-large-small", C.blue, "/reglages/accessibilite", "gros texte grand taille police lire lisible"),
   E("telephone", "Accessibilité", "Réduire les animations", "move", C.purple, "/reglages/accessibilite", "animations mouvement rebond reduire"),
+  E("telephone", "Accessibilité", "Contraste renforcé", "contrast", C.gray, "/reglages/accessibilite", "contraste lisible gris fonce net malvoyant"),
   E("telephone", "Accessibilité", "Vibrations", "vibrate", C.orange, "/reglages/accessibilite", "vibrer vibration haptique"),
+  E("telephone", "Accessibilité", "Lire les départs en phrases", "audio-lines", C.green, "/reglages/accessibilite", "lecteur d'ecran talkback voiceover voix lire aveugle malvoyant"),
   // ---- Réglages du téléphone › Données
   E("telephone", "Données", "Horaires", "radio-tower", C.green, "/reglages/serveur", "serveur temps reel demo cle prim api render"),
   E("telephone", "Données", "Confidentialité", "hand", C.teal, "/reglages/confidentialite", "vie privee donnees"),
   E("telephone", "Confidentialité", "Utiliser ma position", "locate", C.blue, "/reglages/confidentialite", "position localisation gps ou je suis"),
   // ---- Réglages du téléphone › Labo, puis Aide et À propos
-  E("telephone", "Labo", "Labo", "flask-conical", C.purple, "/reglages/labo", "labo beta test experimental essai fonctions"),
+  E("telephone", "Labo", "Labo", "flask-conical", C.purple, "/reglages/labo", "labo beta test experimental essai fonctions trajet en direct depart automatique ok google affluence rame grain encre retard partager lucioles"),
   E("telephone", "Réglages du téléphone", "Nouveautés", "sparkles", C.pink, "/reglages/nouveautes", "nouveau version mise a jour"),
   E("telephone", "Réglages du téléphone", "Aide", "life-buoy", C.green, "/reglages/aide", "aide support appeler contact question"),
   E("telephone", "Aide", "Signaler un souci", "message-square-warning", C.orange, "/reglages/aide?report=1", "bug souci probleme signaler journal diagnostic"),

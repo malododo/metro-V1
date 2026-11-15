@@ -5,41 +5,16 @@
 import { View } from "react-native";
 
 import { A11Y_WIRED, A11yPrefs, departureSentence, systemReducesMotion, useA11y, useReduceMotion } from "@/src/a11y";
-import { Group, Row, SubPage, TINT, useGrouped } from "@/src/components/IosList";
-import { ElsewhereRow } from "@/src/components/SettingsKit";
+import { Group, SubPage, TINT, useGrouped } from "@/src/components/IosList";
+import { ElsewhereRow, SwitchRow } from "@/src/components/SettingsKit";
 import { Text } from "@/src/components/TText";
-import { Toggle } from "@/src/components/ui";
 import { t } from "@/src/i18n";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
 import { useMetro } from "@/src/useMetro";
 
-// « bientôt » : l'interrupteur est gardé, mais l'appli ne s'en sert pas encore partout
-export function Soon() {
-  const s = useStyles();
-  return (
-    <View style={s.soon}>
-      <Text style={s.soonText}>bientôt</Text>
-    </View>
-  );
-}
-
 function Option({ k, icon, tint, label, sub }: { k: keyof A11yPrefs; icon: string; tint: string; label: string; sub: string }) {
-  const s = useStyles();
   const [a11y, set] = useA11y();
-  return (
-    <Row
-      icon={icon}
-      tint={tint}
-      label={label}
-      sub={sub}
-      right={
-        <View style={s.right}>
-          {!A11Y_WIRED[k] ? <Soon /> : null}
-          <Toggle testID={`a11y-${k}`} value={a11y[k]} onChange={(v) => set({ [k]: v } as Partial<A11yPrefs>)} />
-        </View>
-      }
-    />
-  );
+  return <SwitchRow testID={`a11y-${k}`} icon={icon} tint={tint} label={label} sub={sub} soon={!A11Y_WIRED[k]} value={a11y[k]} onChange={(v) => set({ [k]: v } as Partial<A11yPrefs>)} />;
 }
 
 export default function Accessibility() {
@@ -102,8 +77,5 @@ const useStyles = makeStyles((c) => ({
   sampleStation: { flex: 1, fontFamily: fonts.medium, fontSize: 16, color: c.onSurface },
   sampleMin: { fontFamily: fonts.bold, fontSize: 28, letterSpacing: -0.5, color: c.onSurface },
   sampleSub: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: c.muted },
-  right: { flexDirection: "row", alignItems: "center", gap: 8 },
-  soon: { borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2, backgroundColor: c.surfaceTertiary },
-  soonText: { fontFamily: fonts.medium, fontSize: 12, color: c.muted },
   foot: { paddingHorizontal: 16, paddingTop: 16, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18 },
 }));

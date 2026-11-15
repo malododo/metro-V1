@@ -5,8 +5,9 @@
 import { useState } from "react";
 import { View } from "react-native";
 
-import { Group, MenuRow, Row, SubPage, TINT, ToggleRow, useGrouped } from "@/src/components/IosList";
+import { Group, MenuRow, Row, SubPage, TINT, useGrouped } from "@/src/components/IosList";
 import { QuietHoursSheet } from "@/src/components/QuietHoursSheet";
+import { SwitchRow } from "@/src/components/SettingsKit";
 import { MonthGrid, Sheet } from "@/src/components/Sheet";
 import { Text } from "@/src/components/TText";
 import { PrimaryButton } from "@/src/components/ui";
@@ -104,7 +105,7 @@ export default function SleepSettings() {
         footer={`${t("Pendant les heures calmes, l’écran se repose : il affiche « en veille », ou l’horloge de nuit si vous la gardez.")}${darkOn && sun ? ` ${t(`Ce soir : fond noir de ${sun.set} à ${sun.rise}, d’après le soleil chez vous.`)}` : ""}`}
       >
         <Row testID="quiet-hours-row" icon="moon" tint={TINT.indigo} label="Heures calmes" value={`${qs} – ${qe}`} onPress={() => setOpen(true)} />
-        <ToggleRow
+        <SwitchRow
           icon="clock"
           tint={TINT.indigo}
           label="Horloge la nuit"
@@ -113,7 +114,7 @@ export default function SleepSettings() {
           onChange={(x) => m.patchProfile({ night_mode: x })}
           testID="toggle-night-mode"
         />
-        <ToggleRow
+        <SwitchRow
           icon="sunset"
           tint={TINT.purple}
           label="Fond noir la nuit"
@@ -122,7 +123,7 @@ export default function SleepSettings() {
           onChange={(x) => m.patchDevice({ auto_dark: x ? "sun" : "off" }, { auto_dark: x ? "sun" : "off" })}
           testID="auto-dark"
         />
-        <ToggleRow
+        <SwitchRow
           icon="lightbulb"
           tint={TINT.yellow}
           label="Capteur de lumière"
@@ -134,7 +135,7 @@ export default function SleepSettings() {
       </Group>
 
       <Group title="Veille" footer="Une pause met l’écran en veille puis il reprend tout seul. Le réveil reste actif.">
-        <ToggleRow icon="power" tint={TINT.green} label="Écran allumé" value={!!p?.toggles.screen} onChange={(x) => m.setToggle("screen", x)} testID="toggle-screen" />
+        <SwitchRow icon="power" tint={TINT.green} label="Écran allumé" value={!!p?.toggles.screen} onChange={(x) => m.setToggle("screen", x)} testID="toggle-screen" />
         {left != null ? (
           <Row testID="pause-resume" icon="play" tint={TINT.orange} label="Reprendre maintenant" sub={`En pause encore ${left} min`} onPress={() => m.pause(0)} chevron={false} />
         ) : (
@@ -168,7 +169,7 @@ export default function SleepSettings() {
         ) : (
           <Row testID="away-start" icon="plane" tint={TINT.teal} label="Je pars en voyage" onPress={() => { setBack(null); setTrip(true); }} />
         )}
-        <ToggleRow icon="alarm-clock" tint={TINT.orange} label="Garder les réveils" sub="Sinon, ils se taisent pendant l’absence" value={!!d?.away_alarms} onChange={(x) => m.patchDevice({ away_alarms: x }, { away_alarms: x })} testID="away-alarms" />
+        <SwitchRow icon="alarm-clock" tint={TINT.orange} label="Garder les réveils" sub="Sinon, ils se taisent pendant l’absence" value={!!d?.away_alarms} onChange={(x) => m.patchDevice({ away_alarms: x }, { away_alarms: x })} testID="away-alarms" />
       </Group>
 
       <Text style={s.note}>{t("L’encre garde l’image sans courant : l’objet ne consomme presque rien la nuit. Capteur de lumière : une photorésistance sur la broche A2 de l’objet (voir le guide de montage).")}</Text>

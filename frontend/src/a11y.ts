@@ -150,5 +150,5 @@ export function haptic(kind: "light" | "medium" | "heavy" | "select" | "success"
 export function departureSentence(line: string | null | undefined, station: string | null | undefined, minutes: number | null | undefined): string {
   const parts = [line ? `Ligne ${line}` : "", station ?? ""].filter(Boolean);
   const when = minutes == null ? "" : minutes <= 0 ? "à quai" : minutes === 1 ? "dans 1 minute" : `dans ${minutes} minutes`;
-  return t([...parts, when].filter(Boolean).join(", ")); // chaque morceau se traduit (« Line 12, Abbesses, in 4 minutes »)
+  return [...parts, when].filter(Boolean).map((x) => t(x)).join(", "); // chaque morceau se traduit (« Line 12, Abbesses, in 4 minutes »)
 }

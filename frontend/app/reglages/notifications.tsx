@@ -10,9 +10,9 @@ import { morningWindow } from "@/src/background";
 import { scheduleBirthdays } from "@/src/birthdays";
 import { Group, MenuRow, Row, SubPage, TINT } from "@/src/components/IosList";
 import { QuietHoursSheet } from "@/src/components/QuietHoursSheet";
-import { ElsewhereRow } from "@/src/components/SettingsKit";
+import { ElsewhereRow, SwitchRow } from "@/src/components/SettingsKit";
 import { Text } from "@/src/components/TText";
-import { PressableScale, Toggle } from "@/src/components/ui";
+import { PressableScale } from "@/src/components/ui";
 import { t } from "@/src/i18n";
 import { askNotifications, DEFAULT_NOTIF, NOTIF_PRESET_LABEL, NOTIF_PRESETS, NotifPrefs, NotifPreset, notificationsAllowed, notifPreset, notifyNow } from "@/src/notify";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
@@ -35,13 +35,8 @@ const PRESET_TEXT: Record<NotifPreset | "custom", string> = {
 
 // Une option : son interrupteur, et dessous la phrase qui dit ce qui arrivera
 function Option({ icon, tint, label, phrase, value, onChange, testID }: { icon: string; tint: string; label: string; phrase: string; value: boolean; onChange: (v: boolean) => void; testID: string }) {
-  const s = useStyles();
-  return (
-    <View>
-      <Row icon={icon} tint={tint} label={label} right={<Toggle testID={testID} value={value} onChange={onChange} />} />
-      <Text style={s.phrase}>{phrase}</Text>
-    </View>
-  );
+  // le nom passe à la ligne s'il le faut (traductions longues), jamais coupé par l'interrupteur
+  return <SwitchRow testID={testID} icon={icon} tint={tint} label={label} sub={phrase} value={value} onChange={onChange} />;
 }
 
 export default function NotificationSettings() {

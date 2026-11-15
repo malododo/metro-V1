@@ -79,7 +79,7 @@ export default function Settings() {
           <Group title="Téléphone">
             <Row testID="row-notifications" icon="bell" tint={TINT.red} label="Notifications" value={preset ? NOTIF_PRESET_LABEL[preset] : "Sur mesure"} onPress={() => router.push("/reglages/notifications")} />
             <Row testID="row-widgets" icon="layout-dashboard" tint={TINT.indigo} label="Widgets" value="Écran d’accueil" onPress={() => router.push("/widgets")} />
-            <Row testID="row-board" icon="tablet" tint={TINT.teal} label="Mode tableau" value={BOARD_SHOWS.find((o) => o.value === board.show)?.label ?? ""} onPress={() => router.push("/reglages/tableau")} />
+            <Row testID="row-board" icon="tablet" tint={TINT.teal} label="Mode tableau" sub={BOARD_SHOWS.find((o) => o.value === board.show)?.label ?? undefined} onPress={() => router.push("/reglages/tableau")} />
           </Group>
 
           <Group title="Appli">

@@ -8,12 +8,12 @@ import Constants from "expo-constants";
 import { Image } from "expo-image";
 import * as Sharing from "expo-sharing";
 import { useEffect, useState } from "react";
-import { Linking, Platform, Pressable, Share, View } from "react-native";
+import { Linking, Platform, Pressable, Text as RNText, Share, View } from "react-native";
 import { captureScreen } from "react-native-view-shot";
 
 import { getA11y } from "@/src/a11y";
 import { Device, DashboardView, ServerStatus, useServerStatus } from "@/src/api";
-import { Group, ToggleRow, TINT, useGrouped } from "@/src/components/IosList";
+import { Group, ToggleRow, TINT } from "@/src/components/IosList";
 import { Sheet } from "@/src/components/Sheet";
 import { Text, TextInput } from "@/src/components/TText";
 import { PrimaryButton } from "@/src/components/ui";
@@ -96,7 +96,6 @@ export function ReportSheet({ visible, onClose, from, journal: journalDefault = 
   diagnostic?: boolean;
 }) {
   const s = useStyles();
-  const g = useGrouped();
   const { colors } = useTheme();
   const m = useMetro();
   const { data: st, isError: stErr } = useServerStatus();
@@ -159,7 +158,7 @@ export function ReportSheet({ visible, onClose, from, journal: journalDefault = 
         multiline
         placeholder="Que s’est-il passé ? Par exemple : le réveil de 7:00 n’est pas arrivé sur l’objet ce matin."
         placeholderTextColor={colors.muted}
-        style={[s.input, { backgroundColor: g.page, color: colors.onSurface }]}
+        style={[s.input, { backgroundColor: colors.surfaceSecondary, color: colors.onSurface }]}
         textAlignVertical="top"
       />
 
@@ -175,10 +174,11 @@ export function ReportSheet({ visible, onClose, from, journal: journalDefault = 
         <Lucide name={preview ? "chevron-up" : "chevron-down"} size={16} color={colors.brandPrimary} />
       </Pressable>
       {preview ? (
-        <View style={[s.preview, { backgroundColor: g.page }]} testID="report-preview-text">
-          <Text style={s.previewText} selectable>
+        <View style={[s.preview, { backgroundColor: colors.surfaceSecondary }]} testID="report-preview-text">
+          {/* le texte exact, tel qu'il partira (en français, sans traduction) */}
+          <RNText style={s.previewText} selectable>
             {text}
-          </Text>
+          </RNText>
           {withShot && shot ? <Image source={{ uri: shot }} style={s.shot} contentFit="contain" /> : null}
         </View>
       ) : null}
