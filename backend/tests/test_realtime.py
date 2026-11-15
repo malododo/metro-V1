@@ -262,6 +262,8 @@ def test_coverage_top30():
     # les autres réseaux : en France et ailleurs (Suisse, Milan, Monaco)
     assert c["others"]["total"] == len(NETWORKS) - len({n["id"] for x in c["cities"] for n in x["networks"]})
     assert {o["country"] for o in c["others"]["networks"]} >= {"FR", "CH", "IT"}
+    live_fr = [o["label"].split(" · ")[0] for o in c["others"]["networks"] if o["country"] == "FR" and o["state"] == "live"]
+    assert live_fr.index("Béziers") < live_fr.index("Bourges") and live_fr.index("Épinal") < live_fr.index("Évreux") < live_fr.index("Menton")
     # Mulhouse vu en service : compté ; la clé PRIM refusée : Paris n'est plus compté
     c2 = rt.coverage(NETWORKS, env, {"mulhouse": {"live_at": time.time()}}, down=["idf"])
     by2 = {x["name"]: x for x in c2["cities"]}

@@ -85,6 +85,7 @@ export const SETTINGS_INDEX: SettingEntry[] = [
   E("telephone", "Réglages du téléphone", "Aide", "life-buoy", C.green, "/reglages/aide", "aide support appeler contact question"),
   E("telephone", "Aide", "Signaler un souci", "message-square-warning", C.orange, "/reglages/aide?report=1", "bug souci probleme signaler journal diagnostic"),
   E("telephone", "Réglages du téléphone", "À propos", "info", C.gray, "/reglages/apropos", "version licence credits"),
+  E("telephone", "À propos", "Temps réel", "radio", C.green, "/reglages/temps-reel", "temps reel en direct live minutes reseaux villes couverture grandes villes horaires prevus gtfs siri"),
 ];
 
 /** « Réglages de l’écran › L’objet » : où le réglage est rangé (en français ; chaque morceau se traduit) */

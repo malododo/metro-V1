@@ -1,49 +1,42 @@
 // Réglages › À propos › Temps réel (10.0) : où les minutes sont en direct, honnêtement. Le nombre des 30 plus grandes
 // villes de France qui ont le temps réel, une barre avec le repère de l'objectif (80 %), puis la liste ville par ville :
-// en direct (vert, avec les modes du réseau), bientôt (orange : clé à créer, flux en vérification ou coupé) ou horaires
-// prévus (gris). En dessous, les autres villes de France et les réseaux hors de France.
-// Les données viennent du serveur (GET /realtime/coverage, backend/realtime.py), qui vérifie les flux lui-même.
+// en direct (point vert, avec les modes du réseau), en cours (orange : clé à demander, flux en vérification ou coupé)
+// ou horaires prévus (gris). En dessous, « Ailleurs » : les autres villes de France et les réseaux hors de France.
+// Les données viennent du serveur (GET /realtime/coverage, backend/realtime.py), qui vérifie les flux lui-même :
+// rien n'est compté en direct à la main. Textes traduits dans src/i18n10/tempsreel.ts.
 import Lucide from "@react-native-vector-icons/lucide";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { ActivityIndicator, Pressable, View } from "react-native";
 
-import { api } from "@/src/api";
 import { Group, SubPage, TINT, useGrouped } from "@/src/components/IosList";
 import { Text } from "@/src/components/TText";
 import { PrimaryButton } from "@/src/components/ui";
 import { locale, t } from "@/src/i18n";
+import { type City, COVERAGE_KEY, type Coverage, fetchCoverage, type RealtimeState as State } from "@/src/realtime";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
-
-type State = "live" | "soon" | "scheduled";
-type Net = { id: string; label: string; state: State; reason: string; country?: string };
-type City = { rank: number; name: string; population: number; modes: string[]; state: State; reason: string; networks: Net[] };
-export type Coverage = {
-  total: number;
-  live: number;
-  soon: number;
-  scheduled: number;
-  goal: number;
-  goal_count: number;
-  reached: boolean;
-  cities: City[];
-  others: { total: number; live: number; france: number; networks: Net[] };
-  keys: { env: string; set: boolean }[];
-  source: string;
-  checked_at: string;
-};
 
 const MODES: Record<string, string> = { metro: "Métro", rer: "RER", tram: "Tram", bus: "Bus" };
 const REASONS: Record<string, string> = {
-  key: "Clé gratuite à créer",
+  key: "Clé gratuite à demander",
   trial: "Branché, en vérification",
   down: "Flux coupé pour l’instant",
 };
 const COUNTRIES: Record<string, string> = { CH: "Suisse", IT: "Italie", MC: "Monaco" };
+const STATE_LABEL: Record<State, string> = { live: "Temps réel", soon: "Bientôt en direct", scheduled: "Horaires prévus" };
+const LEGEND: Record<State, string> = { live: "temps réel", soon: "en cours", scheduled: "horaires prévus" };
 
 function useDot() {
   const { colors } = useTheme();
-  return (st: State) => (st === "live" ? TINT.green : st === "soon" ? TINT.orange : colors.border);
+  return (st: State) => (st === "live" ? TINT.green : st === "soon" ? TINT.orange : colors.muted);
+}
+
+// La phrase sous la barre : ce que deviennent les villes qui ne sont pas (encore) en direct
+function noteOf(d: Coverage): string {
+  if (d.live >= d.total) return t("Toutes ces villes ont les minutes en direct.");
+  if (d.soon && d.scheduled) return t(`${d.soon} en cours, ${d.scheduled} avec les horaires prévus.`);
+  if (d.soon) return t(`${d.soon} en cours : horaires prévus en attendant.`);
+  return t("Les autres villes ont les horaires prévus.");
 }
 
 // La barre : la part des villes en direct, et un trait à l'objectif
@@ -52,11 +45,11 @@ function Progress({ live, total, goal }: { live: number; total: number; goal: nu
   const { colors } = useTheme();
   const part = total ? Math.min(1, live / total) : 0;
   return (
-    <View style={s.barWrap} accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: total, now: live }}>
+    <View style={s.barWrap} accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: total, now: live }} testID="realtime-bar">
       <View style={[s.bar, { backgroundColor: colors.surfaceTertiary }]}>
         <View style={[s.fill, { width: `${part * 100}%` as `${number}%`, backgroundColor: TINT.green }]} />
       </View>
-      <View style={[s.mark, { left: `${goal * 100}%` as `${number}%`, backgroundColor: colors.onSurface }]} />
+      <View style={[s.mark, { left: `${goal * 100}%` as `${number}%`, backgroundColor: colors.onSurface }]} testID="realtime-goal-mark" />
     </View>
   );
 }
@@ -64,16 +57,16 @@ function Progress({ live, total, goal }: { live: number; total: number; goal: nu
 function CityRow({ c }: { c: City }) {
   const s = useStyles();
   const dot = useDot();
-  const right = c.state === "live" ? c.modes.map((m) => t(MODES[m] ?? m)).join(" · ") : c.state === "soon" ? t("Bientôt") : t("Horaires prévus");
+  const right = c.state === "live" ? c.modes.map((m) => t(MODES[m] ?? m)).join(" · ") : t(STATE_LABEL[c.state]);
   const why = c.state === "soon" ? REASONS[c.reason] : undefined;
   return (
-    <View style={s.row} testID={`realtime-city-${c.rank}`} accessible accessibilityLabel={`${t(c.name)}, ${right}`}>
+    <View style={s.row} testID={`realtime-city-${c.rank}`} accessible accessibilityLabel={`${t(c.name)}, ${right}${why ? `, ${t(why)}` : ""}`}>
       <View style={[s.dot, { backgroundColor: dot(c.state) }]} />
       <View style={s.rowMain}>
         <Text style={s.name} numberOfLines={2}>
-          {c.name}
+          {t(c.name)}
         </Text>
-        {why ? <Text style={s.sub}>{why}</Text> : null}
+        {why ? <Text style={s.sub}>{t(why)}</Text> : null}
       </View>
       <Text style={[s.right, c.state === "soon" && { color: TINT.orange }]} numberOfLines={2}>
         {right}
@@ -88,11 +81,7 @@ export default function RealtimePage() {
   const { colors } = useTheme();
   const dot = useDot();
   const [open, setOpen] = useState(false);
-  const { data, isError, isLoading, refetch, isFetching } = useQuery({
-    queryKey: ["realtime-coverage"],
-    queryFn: () => api<Coverage>("/realtime/coverage"),
-    staleTime: 60_000,
-  });
+  const { data, isError, isLoading, refetch, isFetching } = useQuery({ queryKey: COVERAGE_KEY, queryFn: fetchCoverage, staleTime: 60_000 });
   const pct = Math.round((data?.goal ?? 0.8) * 100);
   const france = (data?.others.networks ?? []).filter((n) => n.country === "FR");
   const abroad = (data?.others.networks ?? []).filter((n) => n.country !== "FR");
@@ -105,11 +94,13 @@ export default function RealtimePage() {
         <>
           <View style={[s.hero, { backgroundColor: g.card }]} testID="realtime-summary">
             <View style={s.heroTop}>
-              <Text style={s.big}>{String(data.live)}</Text>
-              <Text style={s.heroText}>{`villes sur ${data.total} · objectif ${pct} %`}</Text>
+              <Text style={s.big} testID="realtime-count">
+                {String(data.live)}
+              </Text>
+              <Text style={s.heroText}>{t(`villes sur ${data.total} · objectif ${pct} %`)}</Text>
             </View>
             <Progress live={data.live} total={data.total} goal={data.goal} />
-            <Text style={s.note}>{data.live >= data.total ? "Toutes ces villes ont les minutes en direct." : "Les autres villes ont les horaires prévus."}</Text>
+            <Text style={s.note}>{noteOf(data)}</Text>
           </View>
 
           <Group title={`Les ${data.total} plus grandes villes`} testID="realtime-cities">
@@ -117,11 +108,11 @@ export default function RealtimePage() {
               <CityRow key={c.rank} c={c} />
             ))}
           </Group>
-          <View style={s.legend}>
+          <View style={s.legend} testID="realtime-legend">
             {(["live", "soon", "scheduled"] as State[]).map((st) => (
               <View key={st} style={s.legendItem}>
                 <View style={[s.legendDot, { backgroundColor: dot(st) }]} />
-                <Text style={s.legendText}>{st === "live" ? "temps réel" : st === "soon" ? "en cours" : "horaires prévus"}</Text>
+                <Text style={s.legendText}>{t(LEGEND[st])}</Text>
               </View>
             ))}
           </View>
@@ -129,19 +120,25 @@ export default function RealtimePage() {
           {data.others.total ? (
             <Group title="Ailleurs" testID="realtime-others">
               {france.length ? (
-                <Pressable testID="realtime-others-france" onPress={() => setOpen(!open)} style={({ pressed }) => [s.row, pressed && { backgroundColor: colors.surfaceTertiary }]}>
+                <Pressable
+                  testID="realtime-others-france"
+                  accessibilityRole="button"
+                  accessibilityState={{ expanded: open }}
+                  onPress={() => setOpen(!open)}
+                  style={({ pressed }: { pressed: boolean }) => [s.row, pressed && { backgroundColor: colors.surfaceTertiary }]}
+                >
                   <View style={[s.dot, { backgroundColor: franceLive ? TINT.green : dot("scheduled") }]} />
                   <View style={s.rowMain}>
-                    <Text style={s.name}>Autres villes de France</Text>
+                    <Text style={s.name}>{t("Autres villes de France")}</Text>
                   </View>
-                  <Text style={s.right}>{`${franceLive} sur ${france.length}`}</Text>
+                  <Text style={s.right}>{t(`${franceLive} sur ${france.length} en direct`)}</Text>
                   <Lucide name={open ? "chevron-up" : "chevron-down"} size={18} color={colors.muted} />
                 </Pressable>
               ) : null}
               {open ? (
                 <View style={s.chips} testID="realtime-others-list">
                   {france.map((n) => (
-                    <View key={n.id} style={[s.chip, { backgroundColor: colors.surfaceTertiary }]}>
+                    <View key={n.id} style={[s.chip, { backgroundColor: colors.surfaceTertiary }]} accessible accessibilityLabel={`${n.label.split(" · ")[0]}, ${t(STATE_LABEL[n.state])}`}>
                       <View style={[s.legendDot, { backgroundColor: dot(n.state) }]} />
                       <Text style={s.chipText} numberOfLines={1}>
                         {n.label.split(" · ")[0]}
@@ -155,23 +152,23 @@ export default function RealtimePage() {
                   <View style={[s.dot, { backgroundColor: dot(n.state) }]} />
                   <View style={s.rowMain}>
                     <Text style={s.name}>{n.label.split(" · ")[0]}</Text>
-                    {COUNTRIES[n.country ?? ""] ? <Text style={s.sub}>{COUNTRIES[n.country ?? ""]}</Text> : null}
+                    {COUNTRIES[n.country ?? ""] && COUNTRIES[n.country ?? ""] !== n.label.split(" · ")[0] ? <Text style={s.sub}>{t(COUNTRIES[n.country ?? ""])}</Text> : null}
                   </View>
-                  <Text style={s.right}>{n.state === "live" ? "Temps réel" : n.state === "soon" ? "Bientôt" : "Horaires prévus"}</Text>
+                  <Text style={[s.right, n.state === "soon" && { color: TINT.orange }]}>{t(STATE_LABEL[n.state])}</Text>
                 </View>
               ))}
             </Group>
           ) : null}
 
-          <Text style={[s.foot, { color: colors.muted }]}>
+          <Text style={[s.foot, { color: colors.muted }]} testID="realtime-foot">
             {t("Les minutes en direct viennent des réseaux eux-mêmes, en données ouvertes. Villes : INSEE, unités urbaines 2020.")}
-            {checked ? ` ${t(`Mis à jour à ${checked}`)}` : ""}
+            {checked ? ` ${t(`Vérifié à ${checked}.`)}` : ""}
           </Text>
         </>
       ) : isError ? (
         <View style={[s.hero, { backgroundColor: g.card, alignItems: "center" }]} testID="realtime-error">
           <Lucide name="cloud-off" size={28} color={colors.muted} />
-          <Text style={[s.heroText, { textAlign: "center" }]}>Serveur injoignable</Text>
+          <Text style={[s.heroText, { textAlign: "center" }]}>{t("Serveur injoignable")}</Text>
           <View style={{ alignSelf: "stretch", marginTop: 8 }}>
             <PrimaryButton testID="realtime-retry" label="Réessayer" loading={isFetching} onPress={() => refetch()} />
           </View>
@@ -205,7 +202,7 @@ const useStyles = makeStyles((c) => ({
   legendItem: { flexDirection: "row", alignItems: "center", gap: 6 },
   legendDot: { width: 8, height: 8, borderRadius: 4 },
   legendText: { fontFamily: fonts.regular, fontSize: 13, color: c.muted },
-  chips: { flexDirection: "row", flexWrap: "wrap", gap: 6, paddingHorizontal: 16, paddingBottom: 14, paddingTop: 2 },
+  chips: { flexDirection: "row", flexWrap: "wrap", gap: 6, paddingHorizontal: 16, paddingBottom: 14, paddingTop: 4 },
   chip: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 10, height: 28, borderRadius: 14 },
   chipText: { fontFamily: fonts.regular, fontSize: 13, color: c.onSurface },
   foot: { paddingHorizontal: 16, paddingTop: 16, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18 },

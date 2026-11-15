@@ -627,7 +627,8 @@ def coverage(networks: Mapping[str, Mapping], env: Optional[Mapping[str, str]] =
     count = {s: sum(c["state"] == s for c in cities) for s in _ORDER}
     others = [{"id": k, "label": label(k), "country": COUNTRY.get(k, "FR"), "state": states[k][0], "reason": states[k][1]}
               for k in networks if k not in used]
-    others.sort(key=lambda o: (o["country"] != "FR", _ORDER[o["state"]], o["label"]))
+    # ordre alphabétique sans tenir compte des accents (« Épinal » avec les E, « Béziers » avant « Bourges »)
+    others.sort(key=lambda o: (o["country"] != "FR", _ORDER[o["state"]], norm(o["label"].split(" · ")[0])))
     keys = sorted({v for k, m in networks.items() for v in _key_envs(m)} | ({"PRIM_API_KEY"} if "idf" in networks else set()))
     return {
         "total": len(cities), "live": count["live"], "soon": count["soon"], "scheduled": count["scheduled"],
