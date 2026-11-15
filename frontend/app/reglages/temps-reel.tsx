@@ -1,6 +1,6 @@
 // Réglages › À propos › Temps réel (10.0) : où les minutes sont en direct, honnêtement. Le nombre des 30 plus grandes
 // villes de France qui ont le temps réel, une barre avec le repère de l'objectif (80 %), puis la liste ville par ville :
-// en direct (point vert, avec les modes du réseau), en cours (orange : clé à demander, flux en vérification ou coupé)
+// en direct (point vert, avec les modes du réseau), bientôt en direct (orange : clé à demander, flux en vérification ou coupé)
 // ou horaires prévus (gris). En dessous, « Ailleurs » : les autres villes de France et les réseaux hors de France.
 // Les données viennent du serveur (GET /realtime/coverage, backend/realtime.py), qui vérifie les flux lui-même :
 // rien n'est compté en direct à la main. Textes traduits dans src/i18n10/tempsreel.ts.
@@ -24,7 +24,10 @@ const REASONS: Record<string, string> = {
 };
 const COUNTRIES: Record<string, string> = { CH: "Suisse", IT: "Italie", MC: "Monaco" };
 const STATE_LABEL: Record<State, string> = { live: "Temps réel", soon: "Bientôt en direct", scheduled: "Horaires prévus" };
-const LEGEND: Record<State, string> = { live: "temps réel", soon: "en cours", scheduled: "horaires prévus" };
+const LEGEND: Record<State, string> = { live: "temps réel", soon: "bientôt en direct", scheduled: "horaires prévus" };
+
+// « Paris et Île-de-France » : les noms restent ceux des villes, seul « et » se traduit
+const cityName = (n: string) => n.split(" et ").join(` ${t("et")} `);
 
 function useDot() {
   const { colors } = useTheme();
@@ -34,8 +37,8 @@ function useDot() {
 // La phrase sous la barre : ce que deviennent les villes qui ne sont pas (encore) en direct
 function noteOf(d: Coverage): string {
   if (d.live >= d.total) return t("Toutes ces villes ont les minutes en direct.");
-  if (d.soon && d.scheduled) return t(`${d.soon} en cours, ${d.scheduled} avec les horaires prévus.`);
-  if (d.soon) return t(`${d.soon} en cours : horaires prévus en attendant.`);
+  if (d.soon && d.scheduled) return t(`${d.soon} bientôt en direct, ${d.scheduled} avec les horaires prévus.`);
+  if (d.soon) return t(`${d.soon} bientôt en direct : horaires prévus en attendant.`);
   return t("Les autres villes ont les horaires prévus.");
 }
 
@@ -60,11 +63,11 @@ function CityRow({ c }: { c: City }) {
   const right = c.state === "live" ? c.modes.map((m) => t(MODES[m] ?? m)).join(" · ") : t(STATE_LABEL[c.state]);
   const why = c.state === "soon" ? REASONS[c.reason] : undefined;
   return (
-    <View style={s.row} testID={`realtime-city-${c.rank}`} accessible accessibilityLabel={`${t(c.name)}, ${right}${why ? `, ${t(why)}` : ""}`}>
+    <View style={s.row} testID={`realtime-city-${c.rank}`} accessible accessibilityLabel={`${cityName(c.name)}, ${right}${why ? `, ${t(why)}` : ""}`}>
       <View style={[s.dot, { backgroundColor: dot(c.state) }]} />
       <View style={s.rowMain}>
         <Text style={s.name} numberOfLines={2}>
-          {t(c.name)}
+          {cityName(c.name)}
         </Text>
         {why ? <Text style={s.sub}>{t(why)}</Text> : null}
       </View>
@@ -198,8 +201,8 @@ const useStyles = makeStyles((c) => ({
   name: { fontFamily: fonts.regular, fontSize: 16, color: c.onSurface },
   sub: { fontFamily: fonts.regular, fontSize: 13, color: c.muted },
   right: { fontFamily: fonts.regular, fontSize: 13, color: c.muted, textAlign: "right", maxWidth: "45%" },
-  legend: { flexDirection: "row", flexWrap: "wrap", gap: 14, paddingHorizontal: 16, paddingTop: 8 },
-  legendItem: { flexDirection: "row", alignItems: "center", gap: 6 },
+  legend: { flexDirection: "row", flexWrap: "wrap", columnGap: 12, rowGap: 4, paddingHorizontal: 16, paddingTop: 8 },
+  legendItem: { flexDirection: "row", alignItems: "center", gap: 5 },
   legendDot: { width: 8, height: 8, borderRadius: 4 },
   legendText: { fontFamily: fonts.regular, fontSize: 13, color: c.muted },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 6, paddingHorizontal: 16, paddingBottom: 14, paddingTop: 4 },
