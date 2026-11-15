@@ -781,3 +781,74 @@ def timetable_view(secs: list, now_sec: Optional[int] = None) -> dict:
     return {"hours": [{"h": r["h"], "m": r["m"]} for r in rows], "first": fmt(s[0]) if s else None,
             "last": fmt(s[-1]) if s else None, "count": len(s),
             "next": {"h": (nxt // 3600) % 24, "m": (nxt // 60) % 60} if nxt is not None else None}
+
+
+# ---------------------------------------------------------------- 10.0 : la barre d'info de l'objet
+# Une seule barre au pied de l'écran, avec des priorités (pas d'alternance chaque minute : l'encre clignoterait) :
+#   1. une perturbation grave sur une de mes lignes (très perturbé, trafic interrompu) ;
+#   2. sinon le prochain rendez-vous dans l'heure, avec l'heure de départ conseillée ;
+#   3. une perturbation légère n'y va pas : elle devient un petit ⚠ dans la case de la ligne (« warn »).
+# Si 1 et 2 comptent ensemble, l'objet (programme 24 et plus) les alterne toutes les 5 min, repère « • 1/2 ».
+INFO_BAR_PERIOD = 300
+GRAVE_LEVEL = 2          # alert_level : 2 « très perturbé », 3 « trafic interrompu »
+INFO_LEADS = (0, 10, 15, 20, 30, 45, 60)  # minutes pour aller au rendez-vous (0 : pas d'heure de départ)
+
+
+def alert_active(a: Any) -> bool:
+    """Une alerte qui vaut maintenant (pas des travaux à venir)."""
+    return isinstance(a, dict) and not a.get("upcoming")
+
+
+def alert_grave(a: Any) -> bool:
+    return alert_active(a) and int(a.get("level") or 0) >= GRAVE_LEVEL
+
+
+def info_bar(alerts: list, events: list, now: datetime, tz: Any, alerts_on: bool = True, lead: int = 20,
+             band: Optional[str] = None, horizon_s: int = 3600) -> dict:
+    """La barre d'info : 0, 1 ou 2 infos rangées par priorité, et le mot du jour qui va sur le trait (`band`, sans le
+    rendez-vous s'il est déjà dans la barre). `events` : rendez-vous de l'agenda ({title, start, end?, all_day?})."""
+    items: list[dict] = []
+    grave = next((a for a in alerts or [] if alert_grave(a)), None) if alerts_on else None
+    if grave:
+        text = str(grave.get("text") or "")
+        items.append({"kind": "alert", "cause": grave.get("kind") or "perturbation", "title": grave.get("title") or "",
+                      "text": text, "short": grave.get("short") or short_alert(text), "tiny": grave.get("tiny") or tiny_alert(text),
+                      "line_codes": list(grave.get("line_codes") or []), "level": int(grave.get("level") or GRAVE_LEVEL)})
+    now_ts = int(now.timestamp())
+    soon = sorted((e for e in events or [] if isinstance(e, dict) and not e.get("all_day")
+                   and isinstance(e.get("start"), (int, float)) and now_ts < e["start"] <= now_ts + horizon_s),
+                  key=lambda e: e["start"])
+    if soon:
+        e = soon[0]
+        st = datetime.fromtimestamp(int(e["start"]), tz)
+        item = {"kind": "event", "time": f"{st.hour}:{st.minute:02d}", "title": str(e.get("title") or "")[:60],
+                "start": int(e["start"]), "leave": None, "leave_ts": None}
+        if lead and lead > 0:
+            lv = int(e["start"]) - int(lead) * 60
+            lt = datetime.fromtimestamp(lv, tz)
+            item["leave"], item["leave_ts"] = f"{lt.hour}:{lt.minute:02d}", lv
+        items.append(item)
+    return {"items": items, "period": INFO_BAR_PERIOD, "band": band}
+
+
+def disrupted_lines(alerts: list) -> tuple[set, set]:
+    """Lignes perturbées maintenant (perturbation légère ou grave) : leurs identifiants, et les codes des alertes
+    qui n'en donnent pas (en secours). Les travaux à venir et les simples informations ne comptent pas."""
+    ids: set = set()
+    codes: set = set()
+    for a in alerts or []:
+        if not alert_active(a) or int(a.get("level") or 0) < 1:
+            continue
+        if a.get("lines"):
+            ids.update(str(x) for x in a["lines"])
+        else:
+            codes.update(str(c) for c in a.get("line_codes") or [])
+    return ids, codes
+
+
+def line_warn(line: Optional[dict], keys: tuple[set, set]) -> bool:
+    """La ligne d'une case est-elle perturbée ? (« warn » : le petit ⚠ dans la case)"""
+    if not isinstance(line, dict):
+        return False
+    ids, codes = keys
+    return str(line.get("id") or "") in ids or (bool(codes) and str(line.get("code") or "") in codes)

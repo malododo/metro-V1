@@ -33,7 +33,8 @@ from transit import (NEW_CLOCK_STYLES, clean_alert_text, short_alert, tiny_alert
                      battery_estimate, battery_shown, battery_view, clean_order, line_label, local_day_number,
                      message_left_minutes, mock_headway, next_alarm, next_screen, normalize_days, order_entries, shown_count,
                      pause_remaining_minutes, scheduled_screen, soonest, summarize_departures, traffic_adjusted,
-                     velib_view, visible_entries, walk_for_stop, make_groups, group_by_geometry, direction_names, matches_direction)
+                     velib_view, visible_entries, walk_for_stop, make_groups, group_by_geometry, direction_names, matches_direction,
+                     info_bar, disrupted_lines, line_warn)
 import alarms as alarm_logic  # 10.0 : réveils (signature lue par l'objet, réveil « Téléphone », écran au réveil…)
 
 ROOT_DIR = Path(__file__).parent
@@ -686,6 +687,10 @@ class Device(BaseDocument):
     agenda: List[AgendaEvent] = Field(default_factory=list, max_length=40)
     agenda_on_screen: bool = True                     # prochain rendez-vous posé sur le trait de l'écran
     agenda_updated: Optional[str] = None
+    # 10.0 : barre d'info de l'objet (Réglages de l'écran › Écran › Barre d'info). Le rendez-vous y va si
+    # « agenda_on_screen » (page Agenda) : un réglage, un seul endroit.
+    info_alerts: bool = True                          # perturbation grave sur mes lignes dans la barre
+    info_lead: Literal[0, 10, 15, 20, 30, 45, 60] = 20  # minutes pour aller au rendez-vous (« partir à … »)
     away_until: Optional[str] = None                  # mode absence : « 2026-11-10 » (écran éteint jusqu'à ce jour)
     away_alarms: bool = False                         # les réveils sonnent-ils pendant l'absence ?
     show_qr_until: Optional[str] = None               # QR code d'appairage affiché sur l'objet jusqu'à cette date
@@ -773,6 +778,8 @@ class DeviceUpdate(BaseModel):
     birthday_display: Optional[Literal["wake", "day", "never"]] = None
     agenda: Optional[List[AgendaEvent]] = Field(default=None, max_length=40)
     agenda_on_screen: Optional[bool] = None
+    info_alerts: Optional[bool] = None
+    info_lead: Optional[Literal[0, 10, 15, 20, 30, 45, 60]] = None
     away_until: Optional[str] = Field(default=None, pattern=r"^(\d{4}-\d{2}-\d{2})?$")  # "" : fin de l'absence
     away_alarms: Optional[bool] = None
     show_qr: Optional[bool] = None
@@ -2585,7 +2592,7 @@ async def update_device(device_id: str, body: DeviceUpdate, request: Request = N
               "agenda_on_screen", "away_alarms", "firmware_update", "screen_font", "transport_style", "london_light", "gare", "battery_style",
               "battery_percent", "sound", "message_daily", "quote_of_day", "photo_when", "screen_text", "light_sensor",
               "music_band", "music_seconds", "card_style", "home_cards", "photo_start", "photo_end", "follow_phone_alarm", "home_enabled", "mail_on",
-              "messages_on", "messages_text"):
+              "messages_on", "messages_text", "info_alerts", "info_lead"):
         if getattr(body, k) is not None:
             setattr(dev, k, getattr(body, k))
     if body.agenda is not None:  # envoyé par le téléphone qui a relié son agenda
@@ -4531,6 +4538,13 @@ async def widget_data(w: Widget, p: Profile, view: dict, now: datetime, station_
             d = {**d, "leave": None, "use_walk": False}
         if w.settings.get("show_then") is False:
             d = {**d, "following": []}
+    # 10.0 : ligne perturbée (même légèrement) → « warn » : le petit ⚠ dans la case (sauf si on l'a coupé)
+    if w.type in ("next", "transit") and w.settings.get("warn") is not False:
+        keys = disrupted_lines(view.get("alerts") or [])
+        if w.type == "next":
+            d = {**d, "warn": line_warn(d.get("line"), keys)}
+        else:
+            d = {**d, "entries": [{**e, "warn": line_warn(e.get("line"), keys)} for e in d.get("entries") or []]}
     return d
 
 
@@ -4919,6 +4933,17 @@ async def build_view(dev: Device, profile_key: str, layout: Optional[str] = None
     tz = ZoneInfo(p.timezone)
     shown = tuple(w["type"] for w in view["widgets"] if not w["hidden"])
     view["day_band"] = day_band(dev, now, tz, shown)
+    # 10.0 : la barre d'info (perturbation grave, prochain rendez-vous dans l'heure) ; pas de perturbation si une case
+    # « Info trafic » est déjà là, ni de rendez-vous si une case Agenda le montre (comme le mot du jour)
+    events = [e.model_dump() for e in dev.agenda] if dev.agenda_on_screen and "agenda" not in shown else []
+    bar = info_bar(line_alerts if not has_alert_widget and not home else [], events, now, tz,
+                   alerts_on=dev.info_alerts, lead=dev.info_lead)
+    bar["band"] = day_band(dev, now, tz, shown + ("agenda",)) if any(i["kind"] == "event" for i in bar["items"]) else view["day_band"]
+    for it in bar["items"]:  # les polices de l'objet n'ont ni émoji ni tiret long : « 14–15 » devient « 14-15 »
+        for k in ("title", "text", "short", "tiny"):
+            if isinstance(it.get(k), str):
+                it[k] = screen_text(it[k])
+    view["info_bar"] = bar
     view["picture"] = picture_now(dev, p, now, tz)
     view["music"] = music_now(dev, now)
     view["london_light"] = dev.london_light
@@ -5920,6 +5945,8 @@ async def _display_payload(dev: Device) -> dict:
         "day_band": v.get("day_band"),  # sans répéter une case Agenda ou Anniversaire déjà à l'écran
         "custom_layout": bool(v.get("widgets_custom")),  # disposition « Sur mesure » : le style de tableau ne s'applique pas
         "widgets": widgets,
+        # 10.0 : la barre d'info (programme 24 et plus) ; les plus anciens lisent toujours « alert_banner » et « day_band »
+        "info_bar": v.get("info_bar") if not board else None,
         "alert_banner": ({**{k: v["alert_banner"].get(k) for k in ("kind", "title", "text", "line_codes")},
                           "short": v["alert_banner"].get("short") or short_alert(v["alert_banner"].get("text", "")),
                           "tiny": v["alert_banner"].get("tiny") or tiny_alert(v["alert_banner"].get("text", ""))}

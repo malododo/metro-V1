@@ -1,5 +1,5 @@
 // Réglages de l'écran (10.0, autrefois « Autres réglages ») : tout ce que fait l'objet, rangé par famille —
-// L'objet (affichage, horloge, réveils, veille et nuit, son, batterie, Wi‑Fi et mise à jour), Sur l'écran (message,
+// L'objet (écran, horloge, réveils, veille et nuit, son, batterie, Wi‑Fi et mise à jour), Sur l'écran (message,
 // photo, agenda…), Écrans (transport, Maison, programme), Mes trajets (lieux et départs, temps de marche), Partage.
 // Ouvert depuis la partie Écran de l'accueil. L'appli et le téléphone se règlent dans « Réglages du téléphone »
 // (app/settings.tsx) : un réglage n'existe que d'un côté (test : frontend/scripts/check-settings.js).
@@ -65,7 +65,7 @@ export default function ScreenSettings() {
           <Text style={s.lead}>{t("Tout ce que fait l’objet, rangé par famille. L’appli et ce téléphone se règlent dans Réglages du téléphone.")}</Text>
 
           <Group title="L’objet">
-            <Row testID="row-screen-look" icon="rectangle-horizontal" tint={TINT.gray} label="Affichage" value={FONT_LABEL[device?.screen_font ?? "helvetica"]} onPress={() => go("/reglages/ecran")} />
+            <Row testID="row-screen-look" icon="rectangle-horizontal" tint={TINT.gray} label="Écran" value={FONT_LABEL[device?.screen_font ?? "helvetica"]} onPress={() => go("/reglages/ecran")} />
             <Row testID="row-clock" icon="clock" tint={TINT.orange} label="Horloge" value={CLOCK_STYLES.find((c) => c.style === m.clockStyle)?.label ?? ""} onPress={() => go("/reglages/horloge")} />
             <Row testID="row-alarms" icon="alarm-clock" tint={TINT.red} label="Réveils" value={alarmValue} onPress={() => go("/reglages/reveils")} />
             <Row testID="row-sleep" icon="moon" tint={TINT.indigo} label="Veille et nuit" value={sleepValue} onPress={() => go("/reglages/veille")} />

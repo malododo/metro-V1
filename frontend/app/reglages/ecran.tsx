@@ -1,5 +1,6 @@
-// Réglages de l'écran › Affichage : police et coins de l'écran, séparation des cases, fréquence et netteté de l'encre.
-// Chaque choix multiple s'ouvre en petit menu, comme dans les Réglages d'iPhone. (La batterie a sa propre page.)
+// Réglages de l'écran › Écran (10.0, autrefois « Affichage ») : l'aperçu de l'objet, puis ce qui change son dessin —
+// la barre d'info (et bientôt le thème, la police, les séparations), le message, les coins, la fréquence et la netteté
+// de l'encre. Chaque choix multiple s'ouvre en petit menu, comme dans les Réglages d'iPhone. (La batterie a sa page.)
 // 10.0 : le fond noir la nuit et le capteur de lumière sont rangés dans « Veille et nuit » (un lien ici).
 import { useRouter } from "expo-router";
 import { View } from "react-native";
@@ -43,12 +44,31 @@ export default function ScreenSettings() {
   const router = useRouter();
   const d = m.device;
   return (
-    <SubPage title="Affichage" testID="settings-screen-look">
+    <SubPage title="Écran" testID="settings-screen-look">
       <View style={{ marginTop: 16 }}>
         <AfterTransition height={210}>
           <EinkPreview view={m.v} fallback={{ station: m.profile?.station?.name, line: m.profile?.line }} />
         </AfterTransition>
       </View>
+
+      <Group>
+        <Row
+          testID="screen-info-bar"
+          icon="triangle-alert"
+          tint={TINT.orange}
+          label="Barre d’info"
+          value={d?.info_alerts === false && d?.agenda_on_screen === false ? "Non" : "Priorités"}
+          onPress={() => router.push("/reglages/barre-info?from=ecran" as any)}
+        />
+        <Row
+          testID="screen-message"
+          icon="message-square"
+          tint={TINT.teal}
+          label="Message"
+          value={(m.v?.message ?? d?.message)?.text || "Aucun"}
+          onPress={() => router.push("/reglages/message?from=ecran" as any)}
+        />
+      </Group>
 
       <Group title="Écran" footer="La police vaut pour tous les textes de l’écran ; les grands chiffres gardent leur dessin. Les coins sont dessinés en noir : l’écran paraît arrondi dans son cadre. Le mot du jour en bas de l’écran se règle dans Agenda, Anniversaires et Messages.">
         <MenuRow testID="screen-font" icon="type" tint={TINT.gray} label="Police" value={d?.screen_font ?? "helvetica"} options={SCREEN_FONTS} onChange={(f) => m.patchDevice({ screen_font: f }, { screen_font: f })} />

@@ -185,7 +185,14 @@ export type TransitEntry = {
   place_id?: string | null;
   too_far?: boolean; // 6.0 : arrêt à plus de 2,5 km de son lieu : pas de « Partir dans … »
   realtime?: boolean | null; // 10.0 : la minute vient du temps réel (true) ou des horaires prévus (false) ; absent : inconnu
+  warn?: boolean; // 10.0 : sa ligne est perturbée : petit ⚠ dans la case (perturbation légère ou grave)
 };
+// 10.0 : barre d'info de l'objet (calculée par le serveur) : 0, 1 ou 2 infos par priorité, qui alternent toutes les 5 min
+export type InfoBarItem =
+  | { kind: "alert"; cause: "travaux" | "perturbation"; title: string; text: string; short?: string; tiny?: string; line_codes?: string[]; level?: number }
+  | { kind: "event"; time: string; title: string; start: number; leave: string | null; leave_ts: number | null };
+export type InfoBar = { items: InfoBarItem[]; period: number; band?: string | null };
+export type InfoLead = 0 | 10 | 15 | 20 | 30 | 45 | 60;
 export type Toggles = { screen: boolean; time: boolean; weather: boolean; departures: boolean; walking: boolean };
 export type Profile = {
   address: Address | null;
@@ -511,6 +518,8 @@ export type Device = {
   agenda?: AgendaEvent[];
   agenda_on_screen?: boolean;
   agenda_updated?: string | null;
+  info_alerts?: boolean; // 10.0 : perturbation grave dans la barre d'info de l'objet
+  info_lead?: InfoLead; // 10.0 : minutes pour aller au prochain rendez-vous (« partir à … »)
   away_until?: string | null; // « 2026-11-10 » : écran éteint jusqu'à ce jour
   away_alarms?: boolean;
   firmware_update?: boolean;
@@ -591,6 +600,7 @@ export type DashboardView = {
   cards?: CardStyle; // style des cases de cet écran
   alerts?: Alert[];
   alert_banner?: Alert | null;
+  info_bar?: InfoBar | null; // 10.0 : remplace alert_banner (et le mot du jour : « band ») sur l'objet 24 et plus
   london_light?: boolean; // style Londres sur fond blanc
   gare?: { name: string; rows: { time: string; type: string; number: string; dest: string; platform: string; delay: number; cancelled: boolean }[]; demo?: boolean } | null;
   state: "ok" | "no_metro" | "not_configured";
@@ -856,6 +866,8 @@ export async function updateDevice(body: {
   birthday_display?: BirthdayDisplay;
   agenda?: AgendaEvent[];
   agenda_on_screen?: boolean;
+  info_alerts?: boolean;
+  info_lead?: InfoLead;
   away_until?: string; // "" = fin de l'absence
   away_alarms?: boolean;
   show_qr?: boolean;

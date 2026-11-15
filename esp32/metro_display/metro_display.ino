@@ -672,7 +672,8 @@ void showMessage(const char* title, const char* sub, bool full) {
 // (sinon l'écran serait redessiné à chaque requête même quand rien n'a changé)
 String transportSignature(JsonDocument& d) {
   String sig, part;
-  const char* keys[] = {"state", "screen_on", "paused", "night", "widgets", "alert_banner", "dark", "transport_style", "screen", "gare", "london_light"};
+  const char* keys[] = {"state", "screen_on", "paused", "night", "widgets", "alert_banner", "dark", "transport_style", "screen", "gare", "london_light",
+                        "info_bar"};
   for (const char* k : keys) {
     part = "";
     serializeJson(d[k], part);
@@ -688,6 +689,7 @@ String transportSignature(JsonDocument& d) {
   sig += String("|c") + gCardsMode;
   sig += String("|") + gBand + "|" + (gAwayUntil > time(nullptr)) + (gQrUntil > time(nullptr));
   sig += String("|") + roomDark() + gBigText;
+  sig += String("|i") + barState(d);  // 10.0 : barre d'info (l'info montrée change toutes les 5 min au plus)
   return sig;
 }
 

@@ -5,7 +5,7 @@ import Lucide from "@react-native-vector-icons/lucide";
 import React from "react";
 import { Animated, Text, View } from "react-native";
 
-import { Alert, MODE_WORD, ResolvedWidget, TransitEntry, TransitMode } from "@/src/api";
+import { Alert, InfoBarItem, MODE_WORD, ResolvedWidget, TransitEntry, TransitMode } from "@/src/api";
 import { inkFonts, useTheme } from "@/src/theme";
 
 export const SCREEN_W = 800;
@@ -149,6 +149,24 @@ const mode = (e: any): TransitMode => e?.line?.mode ?? e?.mode ?? "metro";
 // « → La Défense » ; rien quand on suit les deux directions
 const dir = (c: Ctx, x: number, y: number, w: number, e: Partial<TransitEntry>, f: FontKey) =>
   e.direction ? T(c, x, y, `→ ${e.direction}`, f, { w }) : null;
+// 10.0 : ligne perturbée (« warn ») : un petit triangle noir avec « ! » blanc, juste après le nom de l'arrêt (warnMark)
+const WARN_W = 26;
+function Warn(c: Ctx, x: number, base: number, s = 18) {
+  return (
+    <View key={key()} style={{ position: "absolute", left: x, top: base - s, width: s, height: s }}>
+      <View style={{ position: "absolute", left: 0, top: 0, width: 0, height: 0, borderLeftWidth: s / 2, borderRightWidth: s / 2, borderBottomWidth: s, borderLeftColor: "transparent", borderRightColor: "transparent", borderBottomColor: c.ink }} />
+      <View style={{ position: "absolute", left: s / 2 - 1, top: Math.floor(s / 3) + 1, width: 2, height: Math.floor(s / 3) + 1, backgroundColor: c.paper }} />
+      <View style={{ position: "absolute", left: s / 2 - 1, top: s - 3, width: 2, height: 2, backgroundColor: c.paper }} />
+    </View>
+  );
+}
+// Le nom de l'arrêt (coupé s'il le faut), puis le ⚠ si sa ligne est perturbée (stationLine de l'objet)
+function stationT(c: Ctx, x: number, base: number, w: number, e: Partial<TransitEntry>, f: FontKey): React.ReactNode[] {
+  const name = e.station ?? "";
+  if (!e.warn) return [T(c, x, base, name, f, { w })];
+  const tw = Math.min(textW(name, f), w - WARN_W);
+  return [T(c, x, base, name, f, { w: w - WARN_W }), Warn(c, x + tw + 8, base, f === "B14" || f === "R14" ? 14 : 18)];
+}
 // Largeur de la case en cours de dessin : les grands chiffres passent de 92 à 58 puis 42 px, et sans l'unité s'il le faut
 let TILE_W = 0;
 const NUM_STEPS: FontKey[] = ["N92", "N58", "N42"];
@@ -174,7 +192,7 @@ function TransitOne(c: Ctx, e: Partial<TransitEntry>, x: number, y: number, w: n
   if (h >= 300) {
     if (h > 370) { y += (h - 345) / 2; h = 345; }
     const bw = badgeW(22, e.line?.code ?? "?", m);
-    out.push(Badge(c, x, y + 22, 22, e.line?.code ?? "?", m), T(c, x + bw + 14, y + 31, e.station ?? "", "B24", { w: w - bw - 64 }), dir(c, x, y + 74, w, e, "R18"));
+    out.push(Badge(c, x, y + 22, 22, e.line?.code ?? "?", m), ...stationT(c, x + bw + 14, y + 31, w - bw - 64, e, "B24"), dir(c, x, y + 74, w, e, "R18"));
     const yb = y + 206;
     out.push(minutes(c, x, yb, e, "N92", "B24"));
     if (!good) return [...out, T(c, x, yb + 64, "Aucun départ pour le moment", "B24", { w })];
@@ -186,7 +204,7 @@ function TransitOne(c: Ctx, e: Partial<TransitEntry>, x: number, y: number, w: n
     return out;
   }
   const bw = badgeW(17, e.line?.code ?? "?", m);
-  out.push(Badge(c, x, y + 17, 17, e.line?.code ?? "?", m), T(c, x + bw + 12, y + 24, e.station ?? "", "B18", { w: w - bw - 12 }));
+  out.push(Badge(c, x, y + 17, 17, e.line?.code ?? "?", m), ...stationT(c, x + bw + 12, y + 24, w - bw - 12, e, "B18"));
   const yb = y + 104;
   out.push(minutes(c, x, yb, e, "N58", "B18"));
   if (!good) return [...out, T(c, x, yb + 36, "Aucun départ", "B18", { w })];
@@ -204,7 +222,7 @@ function StopColumn(c: Ctx, e: Partial<TransitEntry>, cx: number, y: number, cw:
   const r = roomy ? 18 : 15;
   const m = mode(e);
   const bw = badgeW(r, e.line?.code ?? "?", m);
-  const out: React.ReactNode[] = [Badge(c, cx, y + r, r, e.line?.code ?? "?", m), T(c, cx + bw + 12, y + r + 7, e.station ?? "", "B18", { w: cw - bw - 12 - reserveRight })];
+  const out: React.ReactNode[] = [Badge(c, cx, y + r, r, e.line?.code ?? "?", m), ...stationT(c, cx + bw + 12, y + r + 7, cw - bw - 12 - reserveRight, e, "B18")];
   if (roomy) out.push(dir(c, cx, y + 66, cw, e, "R14"));
   const yb = roomy ? y + 206 : y + 100;
   out.push(minutes(c, cx, yb, e, roomy ? "N92" : "N58", roomy ? "B24" : "B18"));
@@ -237,7 +255,7 @@ function TransitRows(c: Ctx, es: Partial<TransitEntry>[], x: number, y: number, 
     const cap = !good ? "Aucun départ" : e.leave != null ? leaveTextE(e) : "";
     return [
       Badge(c, x, cy - 12, r, e.line?.code ?? "?", mode(e)),
-      T(c, tx, cy - 3, e.station ?? "", "B24", { w: tw }),
+      ...stationT(c, tx, cy - 3, tw, e, "B24"),
       cap ? T(c, tx, cy + (tight ? 24 : 29), cap, tight ? "R14" : "R18", { w: tw }) : null,
       T(c, x + w, cy + (tight ? 16 : 22), good ? (minUnit(e) ? <>{e.minutes}{S(c, " min", "B18")}</> : minNum(e)) : "-", tight ? "N42" : "N58", { w: RIGHT_W, align: "right" }),
     ];
@@ -268,11 +286,12 @@ function tileOf(f: Fmt, h = 999): Tile {
   if (f === "tall") return { label: 22, value: 104, detail: 140, step: 32, fLabel: "B18", fValue: "N58", fUnit: "B18", fDetail: "R18", r: 15, cap: 58 };
   return { label: 22, value: 140, detail: 182, step: 34, fLabel: "B18", fValue: "N92", fUnit: "B24", fDetail: "R18", r: 15, cap: 92 };
 }
-function tileLabel(c: Ctx, t: Tile, x: number, y: number, w: number, s: string, line?: { code: string; mode: TransitMode }) {
+function tileLabel(c: Ctx, t: Tile, x: number, y: number, w: number, s: string, line?: { code: string; mode: TransitMode }, warn = false) {
   const out: React.ReactNode[] = [];
   let dx = 0;
   if (line) { out.push(Badge(c, x, y + t.label - (t.r > 12 ? 6 : 5), t.r, line.code, line.mode)); dx = badgeW(t.r, line.code, line.mode) + 10; }
-  out.push(T(c, x + dx, y + t.label, s, t.fLabel, { w: w - dx }));
+  out.push(T(c, x + dx, y + t.label, s, t.fLabel, { w: w - dx - (warn ? WARN_W : 0) }));
+  if (warn) out.push(Warn(c, x + dx + Math.min(textW(s, t.fLabel), w - dx - WARN_W) + 8, y + t.label, t.fLabel === "B14" ? 14 : 18));
   return out;
 }
 const tileValue = (c: Ctx, t: Tile, x: number, y: number, v: string, unit?: string) => {
@@ -290,7 +309,7 @@ function tileStop(c: Ctx, f: Fmt, x: number, y: number, w: number, h: number, e:
   const good = ok(e);
   const cap = !good ? "Aucun départ" : e.leave != null ? leaveTextE(e) : thenText(e);
   return [
-    ...tileLabel(c, t, x, y, w, e.station ?? "", { code: e.line?.code ?? "?", mode: mode(e) }),
+    ...tileLabel(c, t, x, y, w, e.station ?? "", { code: e.line?.code ?? "?", mode: mode(e) }, !!e.warn),
     tileValue(c, t, x, y, minNum(e), minUnit(e) || undefined),
     tileDetail(c, t, f, x, y, w, h, cap),
     withThen && f !== "wide" && e.leave != null ? tileDetail(c, t, f, x, y, w, h, thenText(e), 1) : null,
@@ -1019,12 +1038,41 @@ function WidgetIn(c: Ctx, wd: ResolvedWidget, footer: boolean, rowTop: (y: numbe
   }
 }
 
+// 10.0 · la barre d'info (comme drawAlertBand / drawEventBar de l'objet) : l'info du moment choisie par priorité —
+// perturbation grave en bandeau noir, sinon le prochain rendez-vous dans l'heure en bandeau cerclé ; deux infos :
+// repère « • 1/2 » à droite (elles alternent toutes les 5 min). Sans barre d'info (ancien serveur) : alert_banner.
+export type BarItem = (Alert | InfoBarItem) & { _i?: number; _n?: number };
+function BarMarker(c: Ctx, a: BarItem, color: string) {
+  if (!a._n || a._n < 2) return null;
+  return (
+    <View key={key()} style={{ flexDirection: "row", alignItems: "center", gap: 7 }}>
+      <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: color }} />
+      <Text style={[fontStyle("B14", color), { lineHeight: undefined }]}>{`${(a._i ?? 0) + 1}/${a._n}`}</Text>
+    </View>
+  );
+}
+function EventBar(c: Ctx, y: number, a: Extract<InfoBarItem, { kind: "event" }> & { _i?: number; _n?: number }) {
+  const late = a.leave_ts != null && Date.now() / 1000 >= a.leave_ts;
+  const leave = a.leave ? (late ? "partez maintenant" : `partir à ${a.leave}`) : "";
+  const s = [a.time, a.title, leave].filter(Boolean).join("  ·  ");
+  return (
+    <View key={key()} style={{ position: "absolute", left: PX, top: y - 20, width: SCREEN_W - 2 * PX, height: 32, borderWidth: 2, borderColor: c.ink, borderRadius: 8, backgroundColor: c.paper, flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 12 }}>
+      <Lucide name="calendar" size={18} color={c.ink} />
+      <Text numberOfLines={1} ellipsizeMode="clip" style={[fontStyle("B14", c.ink), { flex: 1, lineHeight: undefined }]}>
+        {s}
+      </Text>
+      {BarMarker(c, a, c.ink)}
+    </View>
+  );
+}
 // Perturbation : le trait du pied de page devient un bandeau noir pleine largeur, texte blanc (texte court du serveur,
 // sur deux lignes quand il y a la place, comme drawAlertBand de l'objet)
-function AlertBand(c: Ctx, y: number, a: Alert, canGrow: boolean) {
-  const head = a.kind === "travaux" ? "Travaux · " : "";
+function AlertBand(c: Ctx, y: number, a: BarItem, canGrow: boolean) {
+  if (a.kind === "event") return EventBar(c, y, a);
+  const works = a.kind === "travaux" || (a.kind === "alert" && a.cause === "travaux");
+  const head = works ? "Travaux · " : "";
   let s = `${head}${a.short || a.text}`;
-  const tw = SCREEN_W - 2 * PX - 58;
+  const tw = SCREEN_W - 2 * PX - 58 - ((a._n ?? 0) > 1 ? 50 : 0);
   const two = canGrow && textW(s, "B14") > tw;
   let f1: FontKey = "B14";
   if (!two && textW(s, "B14") > tw) {
@@ -1039,6 +1087,7 @@ function AlertBand(c: Ctx, y: number, a: Alert, canGrow: boolean) {
       <Text numberOfLines={two ? 2 : 1} ellipsizeMode="clip" style={[fontStyle(f1, c.paper), { flex: 1, lineHeight: two ? 18 : undefined }]}>
         {s}
       </Text>
+      {BarMarker(c, a, c.paper)}
     </View>
   );
 }
@@ -1055,7 +1104,7 @@ function MessageOnRule(c: Ctx, y: number, msg: string) {
 
 // Bas des styles Tableau, Londres et Gare : la perturbation en bandeau noir tout en bas, le message sur un trait
 // juste au-dessus (drawBands de l'objet). Renvoie la hauteur réservée.
-type Bands = { banner?: Alert | null; message?: string | null };
+type Bands = { banner?: BarItem | null; message?: string | null };
 const bandsReserve = (b: Bands) => (b.banner ? 44 : 0) + (b.message ? 38 : 0);
 function BandsNodes(c: Ctx, b: Bands): React.ReactNode[] {
   const bottom = SCREEN_H - 14;
@@ -1255,7 +1304,7 @@ export function TransportScreen({ widgets, banner, message, overlay, empty, boar
   lift?: { id: string; pan: Animated.ValueXY } | null; // éditeur : la case qu'on fait glisser suit le doigt
   cards?: string | null; // style des cases de cet écran (« cadre » : l'écran Maison), sinon celui de l'appareil
   widgets: ResolvedWidget[];
-  banner?: Alert | null;
+  banner?: BarItem | null;
   message?: string | null;
   overlay?: (rect: { id: string; left: number; top: number; width: number; height: number }) => React.ReactNode;
   empty?: (cell: { x: number; y: number; left: number; top: number; width: number; height: number }) => React.ReactNode; // éditeur : les places libres

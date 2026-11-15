@@ -503,6 +503,18 @@ inline int localDeparture(const long* epochs, int n, long now, int walk, bool us
   return idx;
 }
 
+// ------------------------------------------------------------------ 10.0 : barre d'info (priorités)
+// Le serveur range les infos qui comptent (« info_bar » : perturbation grave sur mes lignes, puis prochain rendez-vous
+// dans l'heure). S'il y en a deux, elles alternent toutes les `period` secondes (5 min), calées sur l'heure : l'appli
+// fait le même calcul (Math.floor(now / period) % n). Jamais chaque minute : l'encre clignoterait.
+inline int infoBarIndex(long now, int n, int period) {
+  if (n <= 1 || now <= 0) return 0;
+  if (period < 60) period = 60;
+  return (int)((now / period) % n);
+}
+// Rendez-vous : « partir à 19:41 » tant qu'il est temps, « partez maintenant » une fois l'heure passée (0 : pas d'heure)
+inline bool leaveNow(long now, long leaveTs) { return leaveTs > 0 && now >= leaveTs; }
+
 // ------------------------------------------------------------------ boutons : un, deux ou trois appuis
 // presses : appuis courts rapprochés (< 450 ms entre deux) ; heldMs : durée du dernier appui.
 // 1 court, 2 long (≥ 1,2 s), 3 très long (≥ 4 s), 4 double, 5 triple.

@@ -291,6 +291,19 @@ int main() {
     CHECK(alarmDueNow(sun7, ring, offsetNow(ring, 3600, sat, true), -1));
     CHECK(!alarmDueNow(sun7, ring, 3600, -1));                // avant la 10.0 : il aurait sonné à 8:00
   }
+  // 10.0 : barre d'info — deux infos alternent toutes les 5 min, jamais chaque minute
+  {
+    long t0 = 1794000000L;  // multiple de 300
+    CHECK(infoBarIndex(t0, 1, 300) == 0 && infoBarIndex(t0 + 299, 1, 300) == 0);
+    CHECK(infoBarIndex(t0, 0, 300) == 0);
+    int a = infoBarIndex(t0, 2, 300), changes = 0;
+    for (long s = 60; s < 300; s += 60) CHECK(infoBarIndex(t0 + s, 2, 300) == a);  // même info pendant 5 min
+    for (long s = 0; s < 3600; s += 60) if (infoBarIndex(t0 + s + 60, 2, 300) != infoBarIndex(t0 + s, 2, 300)) changes++;
+    CHECK(changes == 12);                                  // une heure : 12 changements, pas 60
+    CHECK(infoBarIndex(t0 + 300, 2, 300) == 1 - a);
+    CHECK(infoBarIndex(t0 + 30, 2, 10) == infoBarIndex(t0 + 59, 2, 10));  // période trop courte : au moins 1 min
+    CHECK(!leaveNow(t0, t0 + 60) && leaveNow(t0 + 60, t0 + 60) && !leaveNow(t0, 0));
+  }
   printf(fails ? "ECHECS: %d\n" : "logic.h : tous les tests passent\n", fails);
   return fails ? 1 : 0;
 }
