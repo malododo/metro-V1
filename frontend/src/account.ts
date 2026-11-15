@@ -2,7 +2,11 @@
 // et les partager avec ses proches. Les réglages des écrans restent sur le serveur, liés à leur code.
 import { useQuery } from "@tanstack/react-query";
 
-import { api, ensureDeviceId, getPin, getToken, linkToAccount, myDevices, queryClientRef, rememberDevice, setToken } from "@/src/api";
+// 10.0 : le dernier mail de confirmation (parti à quelle heure), « Renvoyer » limité, la sauvegarde automatique, l'export
+// dans un fichier et la restauration (vérifiée par le serveur, puis confirmée) des réglages d'un écran.
+import { Linking, Platform } from "react-native";
+
+import { api, ApiError, BACKEND, Device, dropDevice, ensureDeviceId, getPin, getToken, linkToAccount, myDevices, queryClientRef, rememberDevice, setToken } from "@/src/api";
 
 export type AccountDevice = { id: string; name: string };
 export type SharedDevice = { id: string; name: string; by: string };
@@ -20,6 +24,10 @@ export type Account = {
   color?: string | null;
   email_verified?: boolean;
   mail_ready?: boolean; // le serveur sait envoyer des e-mails (clé Resend)
+  verify_mail?: { at: string; ok: boolean; via: string | null } | null; // 10.0 : le dernier mail de confirmation
+  verify_wait?: number; // secondes avant de pouvoir le renvoyer
+  auto_backup?: boolean; // sauvegarde automatique (active d'origine)
+  backup_at?: string | null; // la dernière
 };
 
 export async function fetchAccount(): Promise<Account | null> {
@@ -46,8 +54,9 @@ async function syncDevices(acc: Account): Promise<Account> {
     if (acc.devices.some((x) => x.id === d.id)) continue;
     try {
       out = (await linkToAccount(d.id, d.name)) ?? out;
-    } catch {
-      // écran inconnu du serveur (jamais configuré) ou protégé par un autre code : on le laisse
+    } catch (e) {
+      // écran supprimé (10.0) : il quitte ce téléphone ; inconnu du serveur ou protégé par un autre code : on le laisse
+      if ((e as ApiError)?.status === 410) await dropDevice(d.id);
     }
   }
   for (const d of [...out.devices, ...out.shared]) await rememberDevice(d.id, d.name);
@@ -133,7 +142,60 @@ export async function verifyEmail(code: string) {
   queryClientRef().setQueryData(["account"], acc);
   return acc;
 }
-export const resendVerify = () => api<{ sent: boolean; mail_ready?: boolean }>("/account/verify/send", { method: "POST" });
+// 10.0 : au plus un envoi par minute (et cinq par heure) ; sinon `retry_after` dit combien de secondes attendre
+export type ResendResult = { sent: boolean; verified?: boolean; mail_ready?: boolean; retry_after?: number; sent_at?: string; via?: string | null; error?: string | null };
+export async function resendVerify() {
+  const r = await api<ResendResult>("/account/verify/resend", { method: "POST", timeout: 40000 });
+  queryClientRef().invalidateQueries({ queryKey: ["account"] });
+  return r;
+}
+
+export async function setAutoBackup(on: boolean) {
+  const acc = await api<Account>("/account", { method: "PUT", body: JSON.stringify({ auto_backup: on }) });
+  queryClientRef().setQueryData(["account"], acc);
+  return acc;
+}
+
+// ---------- sauvegarde des réglages d'un écran (10.0)
+export type BackupSummary = { places: number; lines: number; widgets: number; alarms: number; birthdays: number };
+export type ServerBackup = { id: string; kind: "auto" | "avant_restauration"; at: string; summary: BackupSummary };
+export type RestorePreview = {
+  ok: boolean;
+  source: string;
+  exported_at?: string | null;
+  name?: string;
+  code?: string | null;
+  summary: BackupSummary;
+  current: BackupSummary;
+};
+export type RestoreSource = { file: string } | { backup_id: string };
+
+// « Exporter dans un fichier » : le serveur prépare un lien de téléchargement (10 min) que le navigateur du téléphone
+// enregistre dans Téléchargements (« quaidheure-cuisine-2026-11-14.json »)
+export async function exportBackup(id: string, name: string) {
+  const r = await api<{ url: string }>(`/devices/${id}/backup/link`, { method: "POST", body: JSON.stringify({ name }), headers: { "X-Pin": await getPin(id) } });
+  const url = `${BACKEND}${r.url}`;
+  if (Platform.OS === "web" && typeof window !== "undefined") window.open(url, "_blank");
+  else await Linking.openURL(url);
+}
+export async function listBackups(id: string) {
+  return (await api<{ backups: ServerBackup[] }>(`/devices/${id}/backups`, { headers: { "X-Pin": await getPin(id) } })).backups;
+}
+// Restaurer : d'abord vérifier (le résumé sert à demander confirmation), puis appliquer
+export async function previewRestore(id: string, src: RestoreSource) {
+  return api<RestorePreview>(`/devices/${id}/restore`, { method: "POST", body: JSON.stringify(src), headers: { "X-Pin": await getPin(id) }, timeout: 45000 });
+}
+export async function applyRestore(id: string, src: RestoreSource, name: string) {
+  const r = await api<RestorePreview & { restored: boolean; device: Device }>(`/devices/${id}/restore`, {
+    method: "POST",
+    body: JSON.stringify({ ...src, apply: true, name }),
+    headers: { "X-Pin": await getPin(id) },
+    timeout: 45000,
+  });
+  if ((await ensureDeviceId()) === id) queryClientRef().setQueryData(["device"], r.device);
+  queryClientRef().invalidateQueries();
+  return r;
+}
 
 // Mot de passe oublié : un code par e-mail, puis le nouveau mot de passe
 export const resetRequest = (email: string) =>
