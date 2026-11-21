@@ -97,6 +97,20 @@ function protocol(){if(!maplibregl.addProtocol)return false;
       if(tj.tiles)tj.tiles=tj.tiles.map(function(t){return t.replace("https://","qhc://")});return{data:tj}})});
   return true}
 
+// 10.0 Cartoon : les arbres ronds des parcs, dessinés ici ; le style ne donne que leur nom, qui porte leurs couleurs
+// (qh-tree-feuillage-contour). Un motif de 128 points répété, neuf arbres de tailles variées semés sans quadrillage, chacun
+// avec une ombre douce et un reflet ; ceux qui passent le bord sont redessinés de l'autre côté (le motif se raccorde).
+var TREES=[[14,18,7],[52,10,6],[94,24,8],[30,52,6.5],[72,48,7.5],[112,66,6],[16,92,8],[58,88,6],[96,108,7]];
+function treeImg(id){var m=/^qh-tree-([0-9a-fA-F]{6})-([0-9a-fA-F]{6})$/.exec(id);if(!m||map.hasImage(id))return;
+  var r=2,S=128*r,cv=document.createElement("canvas");cv.width=S;cv.height=S;var c=cv.getContext("2d");
+  var n=parseInt(m[1],16),lum=(0.3*(n>>16)+0.59*(n>>8&255)+0.11*(n&255))/255;
+  function one(x,y,R){
+    c.beginPath();c.ellipse(x+R*0.22,y+R*0.5,R*0.95,R*0.55,0,0,7);c.fillStyle="rgba(0,0,0,"+(lum<0.3?0.22:0.1)+")";c.fill();
+    c.beginPath();c.arc(x,y,R,0,7);c.fillStyle="#"+m[1];c.fill();c.lineWidth=1.3*r;c.strokeStyle="#"+m[2];c.stroke();
+    c.beginPath();c.arc(x-R*0.3,y-R*0.3,R*0.32,0,7);c.fillStyle="rgba(255,255,255,"+(lum<0.3?0.12:0.3)+")";c.fill()}
+  TREES.forEach(function(t){for(var dx=-1;dx<=1;dx++)for(var dy=-1;dy<=1;dy++)one(t[0]*r+dx*S,t[1]*r+dy*S,t[2]*r)});
+  map.addImage(id,c.getImageData(0,0,S,S),{pixelRatio:r})}
+
 function start(){
   if(!window.maplibregl){post({type:"error",why:"lib"});return}
   if(protocol()){cur=viaRes(cur);applied=cur}
@@ -108,6 +122,7 @@ function start(){
       fadeDuration:150,maxTileCacheSize:256,refreshExpiredTiles:false,renderWorldCopies:true,localIdeographFontFamily:"sans-serif"});
   }catch(e){post({type:"error",why:"map"});return}
   map.touchZoomRotate.disableRotation();
+  map.on("styleimagemissing",function(e){try{treeImg(e.id)}catch(x){}});
   // les tuiles vectorielles ne viennent pas (réseau, serveur) : fond en images
   var got=false,fell=false;
   function fallback(){if(got||fell)return;fell=true;raster=true;apply(cur);setAttr();post({type:"log",msg:"raster"})}

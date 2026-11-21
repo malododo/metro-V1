@@ -84,6 +84,8 @@ type Pal = {
   lineCase: string; stLabel: string; hubStroke: string; busFill: string; busStroke: string; busLabel: string; velib: string; velibOff: string;
   lineW: number; roadOpacity: number; poi: Record<string, string>;
   parkLine: string; waterLine: string; outline: number; roadW: number;
+  /** 10.0 Cartoon : les arbres ronds dessinés dans les parcs (feuillage, contour) ; vide = pas d'arbres */
+  tree: string; treeLine: string;
 };
 
 const POI_LIGHT = { food: "#C8641B", shop: "#7A5BC2", culture: "#B4407A", health: "#C93838", school: "#86683C", sport: "#3F7D3A", other: "#6E6A62" };
@@ -98,7 +100,7 @@ const PLANS: Pal = {
   rail: "#D6C7AE", boundary: "#B5ADC6", label: "#3D3020", labelMinor: "#7A6A55", roadLabel: "#6E5E48", waterLabel: "#2E8FB0",
   parkLabel: "#3F7A2A", halo: "rgba(255,251,240,0.95)", lineCase: "#FFFFFF", stLabel: "#2B2B2B", hubStroke: "#2B2B2B",
   busFill: "#FFFFFF", busStroke: "#7C7C80", busLabel: "#55555A", velib: "#2A9D5C", velibOff: "#A1A1A6", lineW: 1.75, roadOpacity: 1, poi: POI_LIGHT,
-  parkLine: "#6FA85A", waterLine: "#4FA9C2", outline: 1, roadW: 1.25,
+  parkLine: "#6FA85A", waterLine: "#4FA9C2", outline: 1, roadW: 1.25, tree: "#7CC46A", treeLine: "#4E8E3E",
 };
 // « Nuit douce » : la version sombre du Cartoon, en bleu nuit plutôt qu'en noir
 const DARK: Pal = {
@@ -108,24 +110,30 @@ const DARK: Pal = {
   rail: "#3A4659", boundary: "#5F5A70", label: "#E2E8F2", labelMinor: "#9AA6B8", roadLabel: "#A9B4C4", waterLabel: "#7FB4E0",
   parkLabel: "#8EC283", halo: "rgba(22,29,40,0.92)", lineCase: "#1E2633", stLabel: "#F2F5FA", hubStroke: "#0E131B",
   busFill: "#2C3444", busStroke: "#A0AAB8", busLabel: "#B8C0CC", velib: "#34B86C", velibOff: "#5E6878", lineW: 1.65, roadOpacity: 1, poi: POI_DARK,
-  parkLine: "#2F5A3B", waterLine: "#1F4A70", outline: 1, roadW: 1.15,
+  parkLine: "#2F5A3B", waterLine: "#1F4A70", outline: 1, roadW: 1.15, tree: "#2E5B3B", treeLine: "#18331F",
 };
 const TRANSPORT: Pal = {
   ...PLANS, land: "#F4F4F2", wood: "#E1EBDA", park: "#E3EDDC", pitch: "#E3EDDC", sand: "#F2EFE6", hospital: "#F5ECEB", school: "#F2EFE8",
   industrial: "#F0F0EE", water: "#C7DFF3", bld: "#ECECE9", bldLine: "#E2E2DF", bld3d: "#EFEFEC", roadCase: "#E4E4E1", majorCase: "#DCDCD8",
   mw: "#FFFFFF", mwCase: "#D6D6D2", rail: "#DADAD6", label: "#4A4A4E", labelMinor: "#8A8A8F", roadLabel: "#8A8A8F", lineW: 1.35,
-  road: "#FFFFFF", roadCase: "#E4E4E1", major: "#FFFFFF", majorCase: "#DCDCD8", outline: 0, roadW: 1, lineCase: "#FFFFFF",
+  road: "#FFFFFF", major: "#FFFFFF", outline: 0, roadW: 1, lineCase: "#FFFFFF", tree: "", treeLine: "",
 };
 const TRANSPORT_DARK: Pal = {
   ...DARK, land: "#19191B", wood: "#1C231E", park: "#1D2520", pitch: "#1D2520", water: "#172B3E", bld: "#232326", bldLine: "#2A2A2E",
   bld3d: "#28282C", road: "#2F3034", major: "#38393E", mw: "#414248", label: "#C9C9CE", labelMinor: "#8A8A90", roadLabel: "#8A8A90", lineW: 1.35,
-  outline: 0, roadW: 1,
+  outline: 0, roadW: 1, tree: "", treeLine: "",
 };
 const SATELLITE: Pal = {
   ...PLANS, road: "rgba(255,255,255,0.32)", major: "rgba(255,255,255,0.45)", mw: "rgba(255,248,220,0.6)", path: "rgba(255,255,255,0.2)",
   label: "#FFFFFF", labelMinor: "#F2F2F2", roadLabel: "#FFFFFF", waterLabel: "#D6ECFF", parkLabel: "#E4F5D8", halo: "rgba(0,0,0,0.72)",
-  stLabel: "#FFFFFF", lineCase: "rgba(255,255,255,0.9)", roadOpacity: 0.9, busLabel: "#FFFFFF", poi: POI_DARK, outline: 0, roadW: 1,
+  stLabel: "#FFFFFF", lineCase: "rgba(255,255,255,0.9)", roadOpacity: 0.9, busLabel: "#FFFFFF", poi: POI_DARK, outline: 0, roadW: 1, tree: "", treeLine: "",
 };
+
+/** Le nom de l'image des arbres porte ses couleurs : la page la dessine à la demande (styleimagemissing), et passer de
+ *  Cartoon à Nuit douce change simplement d'image. */
+export function treeImage(p: Pal) {
+  return `qh-tree-${p.tree.slice(1)}-${p.treeLine.slice(1)}`;
+}
 
 export function palette(type: MapType, appDark: boolean): Pal {
   if (type === "satellite") return SATELLITE;
@@ -218,6 +226,13 @@ export function mapStyle(o: StyleOpts): MapStyle {
     { id: "park", type: "fill", source: "omt", "source-layer": "park", paint: { "fill-color": p.park, "fill-opacity": lin(6, 0.35, 11, 0.7, 14, 0.9), "fill-antialias": false } },
     { id: "park-outline", type: "line", source: "omt", "source-layer": "park", minzoom: 12, layout: vis(p.outline > 0 && !sat),
       paint: { "line-color": p.parkLine, "line-width": lin(12, 0.4, 14, 1.2, 18, 2.6), "line-opacity": lin(12, 0, 13, 1) } },
+    // 10.0 Cartoon : des arbres ronds semés dans les parcs et les bois (l'image est dessinée par la page, voir treeImage)
+    ...(p.tree && !sat ? [
+      { id: "park-trees", type: "fill", source: "omt", "source-layer": "park", minzoom: 13,
+        paint: { "fill-pattern": treeImage(p), "fill-opacity": lin(13, 0, 14.5, 1), "fill-antialias": false } },
+      { id: "wood-trees", type: "fill", source: "omt", "source-layer": "landcover", minzoom: 13, filter: cls("wood"),
+        paint: { "fill-pattern": treeImage(p), "fill-opacity": lin(13, 0, 14.5, 1), "fill-antialias": false } },
+    ] as Layer[] : []),
     { id: "landuse", type: "fill", source: "omt", "source-layer": "landuse", minzoom: 9,
       filter: cls("hospital", "school", "university", "college", "kindergarten", "industrial", "commercial", "retail", "garages", "railway", "cemetery", "pitch", "playground", "stadium", "track", "golf", "zoo", "theme_park"),
       paint: {
