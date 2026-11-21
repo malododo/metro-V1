@@ -64,7 +64,7 @@ body.dk #attr{color:rgba(255,255,255,.55)}
 <script>
 var O=${init};
 var map=null,ready=false,queue=[],cur=O.style,applied=O.style,raster=false,sat=O.sat,NET=O.net,API=O.api,meMk=null,pinMk=null,selP=null,selColor=null;
-var appStops=[],appVer=0,cells={},cellUse=0,netVer=0,netSig="",netTimer=null,inflight=0,waiting=[],velib={key:"",at:0,data:null},shape=null,movs={},lineGeo={};
+var appStops=[],appVer=0,whole={},wholeAt=null,wholeBusy=false,wholeSig="",cells={},cellUse=0,netVer=0,netSig="",netTimer=null,inflight=0,waiting=[],velib={key:"",at:0,data:null},shape=null,movs={},lineGeo={};
 var EMPTY={type:"FeatureCollection",features:[]};
 function post(m){var s=JSON.stringify(m);try{if(window.ReactNativeWebView)window.ReactNativeWebView.postMessage(s);else if(window.parent&&window.parent!==window)window.parent.postMessage({__qh:s},"*")}catch(e){}}
 window.qh=function(m){if(!ready){queue.push(m);return}try{handle(m)}catch(e){post({type:"log",msg:"qh "+m.type+" "+e})}};
@@ -127,7 +127,7 @@ function apply(next){
 
 // ------------------------------------------------------------------ les données posées sur la carte
 function src(id,data){var s=map&&map.getSource(id);if(s)s.setData(data||EMPTY)}
-function refill(){pushNet();pushBus();pushVelib();pushSel();pushShape();pushMov()}
+function refill(){wholeSig="";netSig="";pushNet();pushBus();pushVelib();pushSel();pushShape();pushMov()}
 function pushBus(){src("qh-bus",{type:"FeatureCollection",features:appStops.filter(function(s){return!s.big}).map(function(s){return{type:"Feature",geometry:{type:"Point",coordinates:[s.lon,s.lat]},properties:{id:s.id,name:s.name,color:s.color}}})})}
 function pushSel(){src("qh-sel",selP?{type:"FeatureCollection",features:[{type:"Feature",geometry:{type:"Point",coordinates:[selP.lon,selP.lat]},properties:{color:selColor||"#0A84FF"}}]}:EMPTY)}
 function pushShape(){src("qh-shape",shape||EMPTY)}
@@ -141,10 +141,11 @@ function viewCells(level){var tz=O.levels[level].cell,n=Math.pow(2,tz),b=map.get
   var x0=tileX(b.getWest(),n),x1=tileX(b.getEast(),n),y0=tileY(b.getNorth(),n),y1=tileY(b.getSouth(),n),out=[];
   for(var x=x0;x<=x1;x++)for(var y=y0;y<=y1;y++){if(out.length<24)out.push({key:level+"/"+x+"/"+y,level:level,x:x,y:y,n:n})}return out}
 // toujours les quatre modes lourds (mêmes adresses, donc mêmes caches ; la carte les montre ou non), le bus en plus
-function netModes(){return "metro,rer,train,tram"+(NET.modes.indexOf("bus")>=0?",bus":"")}
+function busOn(){return NET.modes.indexOf("bus")>=0}
+function netModes(){return "bus"}
 function cellUrl(c){var lat=(tileLat(c.y,c.n)+tileLat(c.y+1,c.n))/2,lon=(c.x+.5)/c.n*360-180;
   var half=40075016*Math.cos(lat*Math.PI/180)/c.n/2;
-  return API+"/map/lines?lat="+lat.toFixed(5)+"&lon="+lon.toFixed(5)+"&r="+Math.round(half*1.08)+"&z="+O.levels[c.level].z+"&modes="+netModes()}
+  return API+"/map/lines?lat="+lat.toFixed(5)+"&lon="+lon.toFixed(5)+"&r="+Math.round(half*1.08)+"&z="+O.levels[c.level].z+"&modes="+netModes()+"&stations=0"}
 function fetchCell(c){var url=cellUrl(c),k=c.key+"|"+netModes(),hit=cells[k];
   if(hit&&(hit.busy||(hit.data&&!(hit.retry&&Date.now()>hit.retry))||(!hit.data&&Date.now()<hit.retry)))return;
   cells[k]={busy:true,use:++cellUse,c:c};
@@ -157,21 +158,40 @@ function fetchCell(c){var url=cellUrl(c),k=c.key+"|"+netModes(),hit=cells[k];
   .then(function(){inflight--;var nx=waiting.shift();if(nx){delete cells[nx.key+"|"+netModes()];fetchCell(nx)}});
   // la mémoire reste petite : on oublie les carreaux les plus anciennement vus
   var keys=Object.keys(cells);if(keys.length>140){keys.sort(function(a,b){return cells[a].use-cells[b].use}).slice(0,keys.length-120).forEach(function(x){if(!cells[x].busy)delete cells[x]})}}
-function net(){if(!map||!ready)return;var az=map.getZoom()+1,lv=levelOf(az);
-  if(lv)viewCells(lv).forEach(fetchCell);schedulePush();velibNet()}
+function net(){if(!map||!ready)return;wholeNet();var az=map.getZoom()+1,lv=levelOf(az);
+  if(lv&&busOn())viewCells(lv).forEach(fetchCell);schedulePush();velibNet()}
+// 10.0 : tout le réseau lourd (métro, RER, train, tram) d'un coup, lignes entières, gardé ; on ne redemande que si l'on
+// part à plus de 30 km de là (une autre ville). Plus de lignes coupées ni de clignotement en zoomant.
+function wholeNet(){if(wholeBusy)return;var c=map.getCenter(),p={lat:c.lat,lon:c.lng};
+  if(wholeAt&&dist([wholeAt.lon,wholeAt.lat],[p.lon,p.lat])<30000)return;
+  wholeBusy=true;fetch(API+"/map/network?lat="+p.lat.toFixed(4)+"&lon="+p.lon.toFixed(4))
+  .then(function(r){return r.json()}).then(function(d){var k=(d.networks||[]).join(",")||"?";
+    if(d.loading&&!(d.features||[]).length){setTimeout(function(){wholeBusy=false;wholeAt=null;net()},5000);return}
+    whole[k]={data:d.features||[],use:Date.now()};wholeAt=d.loading?null:p;
+    var ks=Object.keys(whole);if(ks.length>3){ks.sort(function(a,b){return whole[a].use-whole[b].use});delete whole[ks[0]]}
+    wholeBusy=false;pushNet();if(d.loading)setTimeout(function(){wholeAt=null;net()},6000)})
+  .catch(function(){setTimeout(function(){wholeBusy=false},15000)})}
 function schedulePush(){clearTimeout(netTimer);netTimer=setTimeout(pushNet,60)}
-// ce qu'on montre : les carreaux de la finesse voulue ; tant qu'il en manque, ceux d'une autre finesse déjà là
-function pushNet(){if(!map||!map.getSource("qh-net"))return;var az=map.getZoom()+1,lv=levelOf(az),mk="|"+netModes(),use=[],missing=false;
+// ce qu'on montre : le réseau lourd entier (posé une seule fois tant qu'il ne change pas) ; les bus, par carreaux de la
+// finesse voulue (tant qu'il en manque, ceux d'une autre finesse déjà là), dans leur propre couche
+function pushNet(){if(!map||!map.getSource("qh-net"))return;
+  var wk=Object.keys(whole).sort(),sig=wk.join(";")+"#"+wk.map(function(k){return whole[k].data.length}).join(",")+":"+appVer;
+  if(sig!==wholeSig){wholeSig=sig;var feats=[],seen={};
+    wk.forEach(function(k){whole[k].data.forEach(function(f){if(f.properties.kind==="st"){if(seen[f.properties.id])return;seen[f.properties.id]=1}feats.push(f)})});
+    // les stations que l'appli connaît déjà (réseaux sans tracés, ou en attendant le serveur)
+    appStops.forEach(function(s){if(!s.big||seen[s.id])return;seen[s.id]=1;var heavy=(s.modes||"").split(",").filter(function(m){return m&&m!=="bus"});
+      feats.push({type:"Feature",geometry:{type:"Point",coordinates:[s.lon,s.lat]},properties:{kind:"st",id:s.id,name:s.name,color:s.color,hub:s.hub?1:0,heavy:heavy.join(","),modes:s.modes,lines:""}})});
+    src("qh-net",{type:"FeatureCollection",features:feats})}
+  pushBusLines()}
+function pushBusLines(){if(!map.getSource("qh-netbus"))return;if(!busOn()){if(netSig!=="off"){netSig="off";src("qh-netbus",EMPTY)}return}
+  var az=map.getZoom()+1,lv=levelOf(az),mk="|"+netModes(),use=[],missing=false;
   if(lv)viewCells(lv).forEach(function(c){var h=cells[c.key+mk];if(h&&h.data){h.use=++cellUse;use.push(c.key+mk)}else missing=true});
   if(lv&&missing){var b=map.getBounds();Object.keys(cells).forEach(function(k){var h=cells[k];if(!h.data||k.indexOf(mk)<0||h.c.level===lv)return;
     var c=h.c,w=c.x/c.n*360-180,e=(c.x+1)/c.n*360-180,nn=tileLat(c.y,c.n),s=tileLat(c.y+1,c.n);
     if(e>=b.getWest()&&w<=b.getEast()&&nn>=b.getSouth()&&s<=b.getNorth())use.push(k)})}
-  var sig=use.sort().join(";")+"#"+netVer+":"+appVer;if(sig===netSig)return;netSig=sig;
-  var feats=[],seen={};use.forEach(function(k){cells[k].data.forEach(function(f){if(f.properties.kind==="st"){if(seen[f.properties.id])return;seen[f.properties.id]=1}feats.push(f)})});
-  // les stations que l'appli connaît déjà (réseaux sans tracés, ou en attendant le serveur)
-  appStops.forEach(function(s){if(!s.big||seen[s.id])return;seen[s.id]=1;var heavy=(s.modes||"").split(",").filter(function(m){return m&&m!=="bus"});
-    feats.push({type:"Feature",geometry:{type:"Point",coordinates:[s.lon,s.lat]},properties:{kind:"st",id:s.id,name:s.name,color:s.color,hub:s.hub?1:0,heavy:heavy.join(","),modes:s.modes,lines:""}})});
-  src("qh-net",{type:"FeatureCollection",features:feats})}
+  var sig=use.sort().join(";")+"#"+netVer;if(sig===netSig)return;netSig=sig;
+  var feats=[];use.forEach(function(k){cells[k].data.forEach(function(f){if(f.properties.kind==="line")feats.push(f)})});
+  src("qh-netbus",{type:"FeatureCollection",features:feats})}
 
 // Vélib' : de près, autour de la vue, au plus une fois par minute au même endroit
 function velibNet(){if(!NET.velib||!map)return;var az=map.getZoom()+1;if(az<14.2)return;var c=map.getCenter(),r=Math.min(4000,Math.max(600,radius()*1.3));

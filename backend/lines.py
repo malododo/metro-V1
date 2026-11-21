@@ -230,6 +230,24 @@ class Traces:
         out.sort(key=lambda f: f["properties"]["rank"])
         return out
 
+    def whole(self, modes: Iterable[str] = HEAVY, level: str = "mid") -> list[dict]:
+        """Toutes les lignes du réseau pour ces modes, ENTIÈRES (jamais découpées) : la carte les reçoit une seule fois et les
+        garde ; c'est elle qui les simplifie selon le zoom. Fini les lignes coupées au bord d'un carreau ou qui clignotent
+        quand on change de zoom (10.0)."""
+        level = level if level in LEVELS else "mid"
+        nd = LEVELS[level][1]
+        want = set(modes)
+        out = []
+        for lid, parts in self.levels[level].items():
+            ln = self.lines[lid]
+            if (ln.get("mode") or "bus") not in want:
+                continue
+            geom = self._round([p for _, p in parts], nd)
+            if geom:
+                out.append({"type": "Feature", "geometry": {"type": "MultiLineString", "coordinates": geom}, "properties": self._props(ln)})
+        out.sort(key=lambda f: f["properties"]["rank"])
+        return out
+
     def feature(self, line_id: str, level: str = "mid") -> Optional[dict]:
         """Toute une ligne (pour la montrer seule, ou y faire avancer une rame)."""
         level = level if level in LEVELS else "mid"

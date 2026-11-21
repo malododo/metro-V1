@@ -188,7 +188,9 @@ export function mapStyle(o: StyleOpts): MapStyle {
     layout: { "line-cap": "round", "line-join": "round", ...vis(on) },
     paint: { "line-color": color, "line-width": width, "line-opacity": tunnelFade(opacity * p.roadOpacity) },
   });
-  const lineFilter = ["all", ["==", ["get", "kind"], "line"], ["in", ["get", "mode"], ["literal", lines]]];
+  const lineFilter = ["all", ["==", ["get", "kind"], "line"], ["in", ["get", "mode"], ["literal", lines.filter((m) => m !== "bus")]]];
+  const busLineFilter = ["all", ["==", ["get", "kind"], "line"], ["==", ["get", "mode"], "bus"]];
+  const busLines = lines.includes("bus");
   const stName = (hub: 0 | 1, minzoom: number, size: unknown, offset: number): Layer => ({
     id: hub ? "qh-hub-name" : "qh-st-name", type: "symbol", source: "qh-net", minzoom,
     filter: ["all", ["==", ["get", "kind"], "st"], ["==", ["get", "hub"], hub], anyMode("heavy", heavy)],
@@ -250,12 +252,19 @@ export function mapStyle(o: StyleOpts): MapStyle {
     { id: "boundary", type: "line", source: "omt", "source-layer": "boundary", filter: ["all", ["<=", ["get", "admin_level"], 4], ["!=", ["get", "maritime"], 1]],
       paint: { "line-color": p.boundary, "line-dasharray": [3, 2], "line-width": lin(3, 0.6, 10, 1.4) } },
     // ---------------------------------------------------------------- tracés des lignes (serveur : /map/lines), liseré puis couleur
+    // les bus (10.0) : leur propre source, demandée par zone, sous le réseau lourd qui ne bouge plus
+    { id: "qh-busline-case", type: "line", source: "qh-netbus", filter: busLineFilter,
+      layout: { "line-cap": "round", "line-join": "round", ...vis(busLines) },
+      paint: { "line-color": p.lineCase, "line-width": lineWidth(w, 2), "line-opacity": lin(11, 0, 12, 1) } },
+    { id: "qh-busline", type: "line", source: "qh-netbus", filter: busLineFilter,
+      layout: { "line-cap": "round", "line-join": "round", ...vis(busLines) },
+      paint: { "line-color": ["get", "color"], "line-width": lineWidth(w), "line-opacity": lin(11, 0, 12, 0.7) } },
     { id: "qh-line-case", type: "line", source: "qh-net", filter: lineFilter,
       layout: { "line-cap": "round", "line-join": "round", "line-sort-key": ["get", "rank"], ...vis(lines.length > 0) },
-      paint: { "line-color": p.lineCase, "line-width": lineWidth(w, 2), "line-opacity": lin(8.5, 0, 9.5, 1) } },
+      paint: { "line-color": p.lineCase, "line-width": lineWidth(w, 2), "line-opacity": lin(6.5, 0, 7.5, 1) } },
     { id: "qh-line", type: "line", source: "qh-net", filter: lineFilter,
       layout: { "line-cap": "round", "line-join": "round", "line-sort-key": ["get", "rank"], ...vis(lines.length > 0) },
-      paint: { "line-color": ["get", "color"], "line-width": lineWidth(w), "line-opacity": lin(8.5, 0, 9.5, ["match", ["get", "mode"], "bus", 0.7, 1]) } },
+      paint: { "line-color": ["get", "color"], "line-width": lineWidth(w), "line-opacity": lin(6.5, 0, 7.5, 1) } },
     // tracés posés par l'appli (un trajet, une ligne choisie) : en trait plein, la marche en pointillés
     { id: "qh-shape", type: "line", source: "qh-shape", filter: ["all", ["==", ["geometry-type"], "LineString"], ["!=", ["get", "walk"], 1]], layout: { "line-cap": "round", "line-join": "round" },
       paint: { "line-color": ["coalesce", ["get", "color"], "#0A84FF"], "line-width": lin(10, 3, 16, 7) } },
@@ -354,6 +363,7 @@ export function mapStyle(o: StyleOpts): MapStyle {
       esri: { type: "raster", tiles: [ESRI(esriDark, "Base")], tileSize: 256, maxzoom: 16 },
       "esri-ref": { type: "raster", tiles: [ESRI(esriDark, "Reference")], tileSize: 256, maxzoom: 16 },
       "qh-net": { type: "geojson", data: EMPTY, tolerance: 0.3, buffer: 64 },
+      "qh-netbus": { type: "geojson", data: EMPTY, tolerance: 0.4, buffer: 64 },
       "qh-shape": { type: "geojson", data: EMPTY },
       "qh-bus": { type: "geojson", data: EMPTY, cluster: true, clusterRadius: 34, clusterMaxZoom: 14 },
       "qh-velib": { type: "geojson", data: EMPTY },

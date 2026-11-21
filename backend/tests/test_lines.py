@@ -176,3 +176,20 @@ def test_from_gtfs_without_shapes_uses_longest_trip():
     tr = Traces(lines)
     assert tr.around(48.695, 6.185, 2000, ("bus",))[0]["properties"]["mode"] == "bus"
     assert from_gtfs(make_zip({"routes.txt": "route_id,route_type\nX,3\n"}), ("metro",)) == []
+
+
+def test_whole_returns_full_lines_never_clipped():
+    """10.0 : le réseau entier arrive d'un coup, chaque ligne en entier (même ce qui est loin du point), selon les modes."""
+    tr = Traces(from_idfm(FIX, ROUTES, fix_mode))
+    feats = tr.whole(("metro", "rer", "train", "tram"))
+    assert feats and all(f["properties"]["kind"] == "line" for f in feats)
+    # chaque ligne a autant de points que sa version « mid » complète : rien n'est coupé
+    for f in feats:
+        full = tr.feature(f["properties"]["id"], "mid")
+        assert f["geometry"]["coordinates"] == full["geometry"]["coordinates"]
+    # le dessin suit l'ordre trains, RER, métro, tram ; les modes non demandés sont absents
+    ranks = [f["properties"]["rank"] for f in feats]
+    assert ranks == sorted(ranks)
+    only_metro = tr.whole(("metro",))
+    assert {f["properties"]["mode"] for f in only_metro} <= {"metro"}
+    assert Traces([]).whole() == []

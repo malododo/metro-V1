@@ -3088,6 +3088,43 @@ async def map_lines(request: Request, lat: float = Query(ge=-90, le=90), lon: fl
     return _gz_json(request, gz, max_age)
 
 
+_NETWORK_CACHE: "OrderedDict[str, tuple]" = OrderedDict()
+
+
+@api_router.get("/map/network")
+async def map_network(request: Request, lat: float = Query(ge=-90, le=90), lon: float = Query(ge=-180, le=180),
+                      modes: str = "metro,rer,train,tram"):
+    """10.0 : tout le réseau lourd (métro, RER, train, tram) des réseaux présents au point, lignes ENTIÈRES et toutes leurs
+    stations, en une seule réponse préparée une fois et gardée 6 h (et 1 h dans le téléphone). La carte le charge une fois
+    puis ne redemande plus rien en zoomant : plus de lignes coupées ni de lignes qui apparaissent et disparaissent.
+    Les bus, trop nombreux, restent demandés par zone (/map/lines)."""
+    import gzip
+    want = tuple(sorted({m for m in modes.split(",") if m in ("metro", "rer", "train", "tram")})) or ("metro", "rer", "train", "tram")
+    nets = networks_at(lat, lon)[:3]
+    key = f"{','.join(nets)}:{','.join(want)}"
+    hit = _NETWORK_CACHE.get(key)
+    if hit and hit[0] > time.time():
+        _NETWORK_CACHE.move_to_end(key)
+        return _gz_json(request, hit[1], hit[2])
+    feats: list = []
+    loading = False
+    for i, net in enumerate(nets):
+        tr = await line_traces(net, wait=20 if i == 0 else 0)
+        if tr is None:
+            loading = True
+            continue
+        feats += tr.whole(want, "mid")
+    feats += await _net_stations(nets, lat, lon, 60000, "mid", set(want))
+    body = json.dumps({"type": "FeatureCollection", "features": feats, "loading": loading, "networks": nets}, ensure_ascii=False,
+                      separators=(",", ":")).encode()
+    gz = gzip.compress(body, 6)
+    max_age = 0 if loading else 3600
+    _NETWORK_CACHE[key] = (time.time() + (30 if loading else 6 * 3600), gz, max_age)
+    while len(_NETWORK_CACHE) > 40:
+        _NETWORK_CACHE.popitem(last=False)
+    return _gz_json(request, gz, max_age)
+
+
 @api_router.get("/map/line/{line_id:path}")
 async def map_line(line_id: str, z: float = 13):
     """Le tracé entier d'une ligne (« line:IDFM:C01382 », « gtfs:nice:T1 ») : pour la montrer seule ou y faire avancer une
