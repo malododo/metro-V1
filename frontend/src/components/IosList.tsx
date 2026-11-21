@@ -53,6 +53,12 @@ export function Group({ title, footer, children, testID }: { title?: string; foo
   );
 }
 
+// Le trait entre deux lignes d'une carte (pour les listes faites à part, comme une liste qu'on réordonne)
+export function Separator() {
+  const s = useStyles();
+  return <View style={s.sep} />;
+}
+
 // Pastille d'icône : sa couleur de famille, ou la couleur de l'appli (Apparence › « Icônes à ma couleur »)
 function Icon({ name, tint }: { name: string; tint: string }) {
   const s = useStyles();

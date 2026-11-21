@@ -6,12 +6,13 @@ import * as divers from "@/src/i18n10/divers";
 import * as itineraire from "@/src/i18n10/itineraire";
 import * as labo from "@/src/i18n10/labo";
 import * as objet from "@/src/i18n10/objet";
+import * as raccourcis from "@/src/i18n10/raccourcis";
 import * as reglages from "@/src/i18n10/reglages";
 import * as reveil from "@/src/i18n10/reveil";
 import * as tempsreel from "@/src/i18n10/tempsreel";
 import type { Row10 } from "@/src/i18n10/types";
 import * as widgets from "@/src/i18n10/widgets";
 
-const ALL = [reglages, compte, reveil, carte, itineraire, widgets, objet, labo, tempsreel, divers];
+const ALL = [reglages, compte, reveil, carte, itineraire, widgets, objet, raccourcis, labo, tempsreel, divers];
 export const D10: Record<string, Row10> = Object.assign({}, ...ALL.map((m) => m.D));
 export const P10: Record<string, Row10> = Object.assign({}, ...ALL.map((m) => m.P));

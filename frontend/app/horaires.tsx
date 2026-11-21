@@ -1,17 +1,18 @@
 // Fiches horaires (10.0, Mes trajets) : tous les passages prévus d'une ligne suivie à sa station, un jour de semaine, un
-// samedi ou un dimanche (serveur : /lines/timetable, src/timetable.ts). Sans ligne choisie, la liste des départs suivis.
+// samedi ou un dimanche (serveur : /lines/timetable, src/timetable.ts). Sans ligne choisie, la liste des départs suivis,
+// et « Une autre ligne » : la carte, une station, une de ses lignes (?any=…), puis le sens choisi en haut de la fiche.
 // Pour une ligne : l'heure en cours mise en avant (les heures passées en retrait), le prochain passage en bleu, le
 // premier et le dernier, et « Afficher sur l'objet » : les prochains passages en message sur l'écran au mur, une heure.
 import Lucide from "@react-native-vector-icons/lucide";
 import { useQuery } from "@tanstack/react-query";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import * as Haptics from "expo-haptics";
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import { ActivityIndicator, Pressable, View } from "react-native";
 
-import { MAIN_STOP_ID } from "@/src/api";
+import { fetchDirections, Line, MAIN_STOP_ID, Station } from "@/src/api";
 import { SubPage, useGrouped } from "@/src/components/IosList";
-import { screenLines } from "@/src/components/LineSheet";
+import { ScreenLine, screenLines } from "@/src/components/LineSheet";
 import { Text } from "@/src/components/TText";
 import { LineBadge, PressableScale, Segmented } from "@/src/components/ui";
 import { locale, t } from "@/src/i18n";
@@ -22,18 +23,40 @@ import { useMetro } from "@/src/useMetro";
 const pad = (n: number) => String(n).padStart(2, "0");
 
 export default function Timetables() {
-  const { line: lineId, via } = useLocalSearchParams<{ line?: string; via?: string }>();
+  const { line: lineId, via, any } = useLocalSearchParams<{ line?: string; via?: string; any?: string }>();
   const m = useMetro();
   const s = useStyles();
   const g = useGrouped();
   const { colors } = useTheme();
   const router = useRouter();
   const lines = screenLines(m.device);
-  const line = lineId ? lines.find((l) => l.id === lineId) ?? null : null;
+  // une ligne qu'on ne suit pas (choisie sur la carte) : sa station, la ligne, puis ses sens
+  const picked = useMemo(() => {
+    try {
+      return any ? (JSON.parse(any) as { station: { id: string; name: string; lat?: number; lon?: number }; line: Line }) : null;
+    } catch {
+      return null;
+    }
+  }, [any]);
+  const dirs = useQuery({
+    queryKey: ["directions", picked?.station.id ?? "", picked?.line.id ?? ""],
+    enabled: !!picked,
+    queryFn: () => fetchDirections(picked!.station.id, picked!.line.id, picked!.station.lat, picked!.station.lon),
+    staleTime: 3600000,
+  });
+  const groups = dirs.data?.groups ?? (dirs.data?.directions ?? []).map((n) => ({ name: n, names: [n], partial: [] as string[] }));
+  const [dirName, setDirName] = useState<string | null>(null);
+  const gsel = groups.find((x) => x.name === dirName) ?? groups[0] ?? null;
+  // sans sens connu (réponse vide ou en panne) : les deux directions ensemble
+  const anyLine: ScreenLine | null =
+    picked && (dirs.isSuccess || dirs.isError)
+      ? { id: "any", station: picked.station as Station, line: picked.line, direction: gsel?.name ?? null, both: !gsel, walk: 0, placeId: null, visible: true }
+      : null;
+  const line = lineId ? lines.find((l) => l.id === lineId) ?? null : anyLine;
   const [day, setDay] = useState<TimetableDay>(todayKind());
   const [sent, setSent] = useState(false);
   const p = m.device?.profiles?.home;
-  const group = !line ? [] : line.id === MAIN_STOP_ID ? (p?.direction_group ?? []) : ((p?.extras ?? []).find((x) => x.id === line.id)?.direction_group ?? []);
+  const group = !line ? [] : line.id === "any" ? (gsel?.names ?? []) : line.id === MAIN_STOP_ID ? (p?.direction_group ?? []) : ((p?.extras ?? []).find((x) => x.id === line.id)?.direction_group ?? []);
   const q = useQuery({
     queryKey: ["timetable", line?.station.id ?? "", line?.line.id ?? "", line?.direction ?? "", day],
     enabled: !!line,
@@ -42,11 +65,38 @@ export default function Timetables() {
     refetchInterval: (qq) => (qq.state.data?.loading ? 6000 : 60000),
   });
 
-  // ---- sans ligne : la liste des départs suivis
+  // ---- une ligne choisie sur la carte : ses sens arrivent
+  if (picked && !line)
+    return (
+      <SubPage title={picked.station.name} back="Carte" testID="timetable">
+        <View style={s.head}>
+          <LineBadge line={picked.line} />
+        </View>
+        <View style={s.wait}>
+          <ActivityIndicator color={colors.muted} />
+        </View>
+      </SubPage>
+    );
+
+  // ---- sans ligne : la liste des départs suivis, et « Une autre ligne »
+  const other = (
+    <View style={[s.card, { backgroundColor: g.card, marginTop: 16 }]}>
+      <Pressable testID="timetable-other" onPress={() => router.push("/carte?want=lines&for=timetable" as any)} style={({ pressed }) => [s.row, pressed && { backgroundColor: colors.surfaceTertiary }]}>
+        <View style={[s.otherIcon, { backgroundColor: colors.brandHalo }]}>
+          <Lucide name="search" size={17} color={colors.brandPrimary} />
+        </View>
+        <View style={{ flex: 1, gap: 2 }}>
+          <Text style={s.rowName}>{t("Une autre ligne")}</Text>
+          <Text style={s.rowSub}>{t("Une station sur la carte, puis sa ligne")}</Text>
+        </View>
+        <Lucide name="chevron-right" size={18} color={colors.border} />
+      </Pressable>
+    </View>
+  );
   if (!line)
     return (
       <SubPage title="Fiches horaires" back="Départs" testID="timetables">
-        <Text style={s.lead}>{t("Tous les passages prévus de vos lignes, en semaine, le samedi et le dimanche.")}</Text>
+        <Text style={s.lead}>{t("Tous les passages prévus d’une ligne, en semaine, le samedi et le dimanche.")}</Text>
         {lines.length ? (
           <View style={[s.card, { backgroundColor: g.card, marginTop: 16 }]}>
             {lines.map((l, i) => (
@@ -64,8 +114,9 @@ export default function Timetables() {
             ))}
           </View>
         ) : (
-          <Text style={s.lead}>{lineId ? t("Cette ligne n’est plus suivie.") : t("Aucune ligne pour l’instant. Ajoutez celle que vous prenez le plus souvent.")}</Text>
+          <Text style={s.lead}>{lineId ? t("Cette ligne n’est plus suivie.") : t("Aucune ligne suivie pour l’instant.")}</Text>
         )}
+        {other}
       </SubPage>
     );
 
@@ -86,11 +137,23 @@ export default function Timetables() {
   const dateLabel = tt?.date ? new Date(`${tt.date}T12:00:00`).toLocaleDateString(locale(), { weekday: "long", day: "numeric", month: "long" }) : null;
 
   return (
-    <SubPage title={line.station.name} back={via === "list" ? "Horaires" : "Départs"} testID="timetable">
+    <SubPage title={line.station.name} back={via === "list" ? "Horaires" : via === "map" ? "Carte" : "Départs"} testID="timetable">
       <View style={s.head}>
         <LineBadge line={line.line} />
-        <Text style={s.dir} numberOfLines={1}>{line.both ? t("Les deux directions") : `→ ${line.direction ?? ""}`}</Text>
+        {line.id === "any" && groups.length > 1 ? null : <Text style={s.dir} numberOfLines={1}>{line.both ? t("Les deux directions") : `→ ${line.direction ?? ""}`}</Text>}
       </View>
+      {line.id === "any" && groups.length > 1 ? (
+        <View style={s.dirs} testID="timetable-dirs">
+          {groups.map((x) => {
+            const on = x.name === gsel?.name;
+            return (
+              <Pressable key={x.name} testID={`timetable-dir-${x.name}`} onPress={() => setDirName(x.name)} style={[s.dirChip, { backgroundColor: on ? colors.brandHalo : g.card }]} accessibilityRole="button" accessibilityState={{ selected: on }}>
+                <Text style={[s.dirChipText, { color: on ? colors.brandPrimary : colors.onSurface }]} numberOfLines={1}>{`→ ${x.name}`}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      ) : null}
       <View style={{ marginTop: 14 }}>
         <Segmented
           testID="timetable-day"
@@ -164,6 +227,10 @@ const useStyles = makeStyles((c) => ({
   note: { marginTop: 8, paddingHorizontal: 16, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: c.muted },
   head: { flexDirection: "row", alignItems: "center", gap: 10, marginTop: 4, paddingHorizontal: 4 },
   dir: { flex: 1, fontFamily: fonts.regular, fontSize: 16, color: c.muted },
+  dirs: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 10 },
+  dirChip: { maxWidth: "100%", borderRadius: 16, paddingHorizontal: 12, paddingVertical: 7 },
+  dirChipText: { fontFamily: fonts.medium, fontSize: 14.5 },
+  otherIcon: { width: 30, height: 30, borderRadius: 9, alignItems: "center", justifyContent: "center" },
   card: { borderRadius: 22, overflow: "hidden" },
   sep: { height: 0.5, marginLeft: 64, backgroundColor: c.border },
   row: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, minHeight: 60, paddingVertical: 8 },

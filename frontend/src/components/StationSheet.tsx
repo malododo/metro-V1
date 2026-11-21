@@ -15,7 +15,13 @@ import { fonts, makeStyles, useTheme } from "@/src/theme";
 const km = (m: number | null) => (m == null ? "" : m < 950 ? `${Math.max(50, Math.round(m / 50) * 50)} m` : `${(m / 1000).toFixed(m < 10000 ? 1 : 0).replace(".", ",")} km`);
 
 // Les lignes d'une station : on en touche une pour choisir sa direction
-export function StationSheet({ station, place, onClose }: { station: (SearchStation | { id: string; name: string; lat: number; lon: number; preLine?: Line }) | null; place: { id: string; lat: number; lon: number } | null; onClose: () => void }) {
+// onLine (Fiches horaires) : la ligne touchée est rendue à l'appelant au lieu de partir vers le choix de sa direction
+export function StationSheet({ station, place, onClose, onLine }: {
+  station: (SearchStation | { id: string; name: string; lat: number; lon: number; preLine?: Line }) | null;
+  place: { id: string; lat: number; lon: number } | null;
+  onClose: () => void;
+  onLine?: (st: { id: string; name: string; lat: number; lon: number }, l: Line) => void;
+}) {
   const s = useStyles();
   const { colors } = useTheme();
   const router = useRouter();
@@ -28,6 +34,11 @@ export function StationSheet({ station, place, onClose }: { station: (SearchStat
   const pre = station && "preLine" in station ? station.preLine : undefined;
   const pick = (l: Line) => {
     if (!st) return;
+    if (onLine) {
+      onClose();
+      onLine(st, l);
+      return;
+    }
     startLineDraft(null, l.mode ?? "metro");
     draft.station = st;
     draft.line = l;
@@ -67,7 +78,7 @@ export function StationSheet({ station, place, onClose }: { station: (SearchStat
             </View>
           ))}
           {!byMode.length ? <Text style={s.none}>{t("Aucune ligne trouvée à cette station.")}</Text> : null}
-          <Text style={s.rowSub}>{t("Touchez une ligne pour choisir sa direction.")}</Text>
+          <Text style={s.rowSub}>{t(onLine ? "Touchez une ligne pour voir ses horaires." : "Touchez une ligne pour choisir sa direction.")}</Text>
         </View>
       ) : null}
     </Sheet>

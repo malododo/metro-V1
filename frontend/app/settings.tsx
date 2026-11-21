@@ -27,11 +27,13 @@ import { PressableScale } from "@/src/components/ui";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
 import { useNotifPrefs } from "@/src/usePhone";
 import { followAvailable } from "@/src/phoneAlarm";
+import { useShortcuts } from "@/src/shortcuts";
 
 export default function Settings() {
   useLang();
   const s = useStyles();
   const g = useGrouped();
+  const [shortcuts] = useShortcuts();
   const router = useRouter();
   const { colors } = useTheme();
   const { data: acc } = useAccount();
@@ -79,6 +81,7 @@ export default function Settings() {
 
           <Group title="Téléphone">
             <Row testID="row-notifications" icon="bell" tint={TINT.red} label="Notifications" value={preset ? NOTIF_PRESET_LABEL[preset] : "Sur mesure"} onPress={() => router.push("/reglages/notifications")} />
+            <Row testID="row-shortcuts" icon="layout-grid" tint={TINT.indigo} label="Raccourcis" value={`${shortcuts.length}`} onPress={() => router.push("/reglages/raccourcis")} />
             <Row testID="row-widgets" icon="layout-dashboard" tint={TINT.indigo} label="Widgets" value="Écran d’accueil" onPress={() => router.push("/widgets")} />
             <Row testID="row-map" icon="map" tint={TINT.green} label="Carte" sub="Précharger ma région" onPress={() => router.push("/reglages/carte")} />
             <Row testID="row-board" icon="tablet" tint={TINT.teal} label="Mode tableau" sub={BOARD_SHOWS.find((o) => o.value === board.show)?.label ?? undefined} onPress={() => router.push("/reglages/tableau")} />

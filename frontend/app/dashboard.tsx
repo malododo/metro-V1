@@ -13,6 +13,8 @@ import { captureRef } from "react-native-view-shot";
 import { InstallHint } from "@/src/components/InstallHint";
 import { PhoneCustomize } from "@/src/components/PhoneCustomize";
 import { usePhoneBlocks } from "@/src/phoneBlocks";
+import { PhoneShortcuts } from "@/src/components/PhoneShortcuts";
+import { useShortcuts } from "@/src/shortcuts";
 
 import { hm } from "@/src/agenda";
 import { useQuery } from "@tanstack/react-query";
@@ -139,6 +141,7 @@ export default function Dashboard() {
   // page de l'accueil (Écran / Téléphone), retrouvée à la prochaine ouverture
   const [homePage, setHomePage] = useState(0);
   const [phoneBlocks] = usePhoneBlocks();
+  const [shortcuts] = useShortcuts();
   const [customize, setCustomize] = useState(false);
   // « Page Téléphone » depuis la recherche des réglages ou les Nouveautés : la page Téléphone, et sa feuille ouverte
   const { customize: askCustomize } = useLocalSearchParams<{ customize?: string }>();
@@ -228,7 +231,7 @@ export default function Dashboard() {
     if (!here || leaveIn == null) return;
     const at = new Date(Date.now() + Math.max(0, leaveIn - 0.25) * 60000);
     await replaceScheduled("leave-", [
-      { id: "leave-now", title: t("C’est l’heure de partir"), body: `${here.line?.code ? `${here.line.code} · ` : ""}${here.station ?? ""} · ${t("départ à")} ${here.time}`, date: at, channel: "traffic" },
+      { id: "leave-now", title: t("C’est l’heure de partir"), body: `${here.line?.code ? `${here.line.code} · ` : ""}${here.station ?? ""}${here.time ? ` · ${t("départ à")} ${here.time}` : ""}`, date: at, channel: "traffic" },
     ]);
     setRemindAt(hm(at.getTime()));
   };
@@ -336,7 +339,7 @@ export default function Dashboard() {
       tint: colors.brandPrimary,
       icon: "footprints",
       title: leaveIn! <= 0 ? t("Partez maintenant") : `${t("Partez dans")} ${leaveIn} min`,
-      sub: `${here.line?.code ? `${here.line.code} · ` : ""}${here.station} · ${t("départ à")} ${here.time}${here.place ? ` · ${here.place}` : ""}`,
+      sub: `${here.line?.code ? `${here.line.code} · ` : ""}${here.station}${here.time ? ` · ${t("départ à")} ${here.time}` : ""}${here.place ? ` · ${here.place}` : ""}`,
       action: leaveIn! > 0 ? { label: t("Me prévenir"), icon: "bell", done: remindAt, onPress: remind } : undefined,
     });
   if (showLastMetro)
@@ -612,22 +615,14 @@ export default function Dashboard() {
   );
   const shortcutsBlock = (
         <Appear delay={185}>
-          <View style={s.phoneGrid}>
-            <PhoneCard
-              testID="phone-leave"
-              icon="bell-ring"
-              tint={TINT.orange}
-              title={t("Me prévenir")}
-              sub={remindAt ? `${t("à")} ${remindAt}` : here?.time ? `${t("départ")} ${here.time}` : t("quand partir")}
-              on={!!remindAt}
-              onPress={remindAt || leaveIn == null ? () => router.push("/reglages/notifications?from=home") : remind}
-            />
-            <PhoneCard testID="phone-alerts" icon="triangle-alert" tint={TINT.red} title={t("Trafic")} sub={allAlerts.length ? `${allAlerts.length} ${t(allAlerts.length > 1 ? "en cours" : "en cours")}` : t("matin et veille")} onPress={() => (allAlerts.length ? setAlertsOpen(true) : router.push("/reglages/notifications?from=home"))} />
-            <PhoneCard testID="phone-map" icon="map" tint={TINT.green} title={t("Carte")} sub={t("les stations autour")} onPress={() => router.push("/carte?want=lines")} />
-            <PhoneCard testID="phone-widgets" icon="layout-dashboard" tint={TINT.indigo} title={t("Widgets")} sub={t("sur l’accueil")} onPress={() => router.push("/widgets")} />
-            <PhoneCard testID="phone-board" icon="tablet" tint={TINT.teal} title={t("Mode tableau")} sub={t("le téléphone en grand")} onPress={() => router.push("/reglages/tableau?from=home" as any)} />
-            <PhoneCard testID="phone-walk" icon="footprints" tint={TINT.purple} title={t("Temps de marche")} sub={t("mesuré pour de vrai")} onPress={() => router.push("/reglages/marche?from=home" as any)} />
-          </View>
+          <PhoneShortcuts
+            keys={shortcuts}
+            ctx={{
+              leave: { sub: remindAt ? `${t("à")} ${remindAt}` : here?.time ? `${t("départ")} ${here.time}` : t("quand partir"), on: !!remindAt, onPress: remindAt || leaveIn == null ? () => router.push("/reglages/notifications?from=home") : remind },
+              alerts: { count: allAlerts.length, onOpen: () => setAlertsOpen(true) },
+            }}
+            onEdit={() => router.push("/reglages/raccourcis?from=home" as any)}
+          />
         </Appear>
 
   );
@@ -1125,24 +1120,6 @@ function QuickButton({ icon, label, on, onPress, onLongPress, testID }: { icon: 
   );
 }
 
-function PhoneCard({ icon, tint, title, sub, on, onPress, testID }: { icon: string; tint: string; title: string; sub: string; on?: boolean; onPress: () => void; testID: string }) {
-  const s = useStyles();
-  const g = useGrouped();
-  return (
-    <PressableScale testID={testID} onPress={onPress} scaleTo={0.96} style={[s.phoneCard, { backgroundColor: on ? tint : g.card }]}>
-      <View style={[s.phoneIcon, { backgroundColor: on ? "rgba(255,255,255,0.25)" : tint }]}>
-        <Lucide name={icon as any} size={17} color="#FFFFFF" />
-      </View>
-      <Text style={[s.phoneTitle, on && { color: "#FFFFFF" }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
-        {title}
-      </Text>
-      <Text style={[s.phoneSub, on && { color: "rgba(255,255,255,0.85)" }]} numberOfLines={1}>
-        {sub}
-      </Text>
-    </PressableScale>
-  );
-}
-
 function TodayRow({ icon, tint, label, value, onPress, last, testID, bar }: { icon: string; tint: string; label: string; value?: string; onPress?: () => void; last?: boolean; testID: string; bar?: string }) {
   const s = useStyles();
   const { colors } = useTheme();
@@ -1216,11 +1193,6 @@ const useStyles = makeStyles((c) => ({
   dot: { width: 7, height: 7, borderRadius: 4 },
   sectionHead: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 4, marginTop: 10, marginBottom: -4 },
   sectionHeadText: { fontFamily: fonts.semibold, fontSize: 13, color: c.muted, textTransform: "uppercase", letterSpacing: 0.6 },
-  phoneGrid: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
-  phoneCard: { flexBasis: "45%", flexGrow: 1, minWidth: 0, borderRadius: 18, paddingVertical: 14, paddingHorizontal: 12, gap: 4 },
-  phoneIcon: { width: 30, height: 30, borderRadius: 9, alignItems: "center", justifyContent: "center", marginBottom: 6 },
-  phoneTitle: { fontFamily: fonts.semibold, fontSize: 14, lineHeight: 18, color: c.onSurface },
-  phoneSub: { fontFamily: fonts.regular, fontSize: 13, color: c.muted },
   todayBar: { position: "absolute", left: 0, top: 10, bottom: 10, width: 4, borderTopRightRadius: 3, borderBottomRightRadius: 3 },
   levelPill: { alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 6, borderRadius: 100, paddingHorizontal: 10, paddingVertical: 5 },
   levelText: { fontFamily: fonts.semibold, fontSize: 13, color: "#FFFFFF" },

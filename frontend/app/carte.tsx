@@ -7,6 +7,8 @@
 // remplace les pastilles de modes ; les choix sont gardés dans le téléphone.
 //   want=lines : ajouter une ligne à l'écran (la station → ses lignes → la direction), depuis Mes départs
 //   want=place : choisir un lieu (une adresse, un point) ; want=any : un lieu ou une station (itinéraire)
+//   for=timetable (avec want=lines) : la ligne touchée ouvre sa fiche horaire au lieu d'être ajoutée (Fiches horaires)
+//   layer=velib : les stations Vélib' affichées pour cette visite (raccourci « Vélib' autour »), sans changer les calques
 import Lucide from "@react-native-vector-icons/lucide";
 import * as Haptics from "expo-haptics";
 import * as Location from "expo-location";
@@ -42,7 +44,7 @@ export default function MapPage() {
   const { colors, scheme } = useTheme();
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const params = useLocalSearchParams<{ want?: string; place?: string; lat?: string; lon?: string; title?: string }>();
+  const params = useLocalSearchParams<{ want?: string; place?: string; lat?: string; lon?: string; title?: string; for?: string; layer?: string }>();
   const want = (params.want as "lines" | "place" | "any") || "lines";
   const { data: device } = useDevice();
   const places = device?.places ?? [];
@@ -67,7 +69,14 @@ export default function MapPage() {
   const [searching, setSearching] = useState(false);
   const [sheetStation, setSheetStation] = useState<{ id: string; name: string; lat: number; lon: number } | null>(null);
   const [layersOpen, setLayersOpen] = useState(false);
-  const [look, setLook] = useMapLook();
+  const [savedLook, saveLook] = useMapLook();
+  // « Vélib' autour » : les vélos montrés pour cette visite ; le bouton Calques reprend la main dès qu'on y touche
+  const [velibNow, setVelibNow] = useState(params.layer === "velib");
+  const look = useMemo(() => (velibNow ? { ...savedLook, show: { ...savedLook.show, velib: true } } : savedLook), [savedLook, velibNow]);
+  const setLook = (l: typeof savedLook) => {
+    setVelibNow(false);
+    saveLook(l);
+  };
   const answered = useRef(false);
   const card = useRef(new Animated.Value(sel ? 1 : 0)).current;
   const center = region?.center ?? start;
@@ -479,7 +488,12 @@ export default function MapPage() {
       </Animated.View>
 
       <LayersSheet visible={layersOpen} look={look} onChange={setLook} onClose={() => setLayersOpen(false)} satHere={satHere} velibHere={velibOk} />
-      <StationSheet station={sheetStation} place={fromPlace ? { id: fromPlace.id, lat: fromPlace.address.lat, lon: fromPlace.address.lon } : null} onClose={() => setSheetStation(null)} />
+      <StationSheet
+        station={sheetStation}
+        place={fromPlace ? { id: fromPlace.id, lat: fromPlace.address.lat, lon: fromPlace.address.lon } : null}
+        onClose={() => setSheetStation(null)}
+        onLine={params.for === "timetable" ? (st, l) => router.push({ pathname: "/horaires", params: { any: JSON.stringify({ station: { id: st.id, name: st.name, lat: st.lat, lon: st.lon }, line: l }), via: "map" } } as any) : undefined}
+      />
     </View>
   );
 }

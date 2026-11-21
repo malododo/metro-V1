@@ -5,8 +5,8 @@
 // lien (un réglage, un seul endroit). En bas, le Diagnostic du réveil et son état (« Tout va bien »).
 // Enregistrer passe par saveAlarmList (src/phoneAlarm.ts) : serveur, Horloge du téléphone et journal du réveil.
 import Lucide from "@react-native-vector-icons/lucide";
-import { useRouter } from "expo-router";
-import { useState } from "react";
+import { useLocalSearchParams, useRouter } from "expo-router";
+import { useEffect, useRef, useState } from "react";
 import { Text as RawText, View } from "react-native";
 
 import { MAX_ALARMS, newAlarm } from "@/src/api";
@@ -50,6 +50,15 @@ export default function AlarmSettings() {
     setDraft(id === "new" ? (newAlarm(list) as Alarm10) : (list.find((a) => a.id === id) ?? null));
     setEdit(id);
   };
+  // ouvert depuis le raccourci « Réveil de demain » de l'accueil : le prochain réveil, prêt à changer d'heure
+  const { edit: editParam } = useLocalSearchParams<{ edit?: string }>();
+  const opened = useRef(false);
+  useEffect(() => {
+    if (opened.current || !editParam || !list.some((a) => a.id === editParam)) return;
+    opened.current = true;
+    open(editParam);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [editParam, list.length]);
   const add = () => {
     if (full) iosAlert(t("Quatre réveils au plus"), t("L’objet garde quatre réveils. Supprimez-en un pour en ajouter un autre."));
     else open("new");
