@@ -29,7 +29,7 @@ import asyncio
 from collections import OrderedDict, defaultdict
 from contextlib import asynccontextmanager
 
-from transit import (NEW_CLOCK_STYLES, clock_style_for, clean_alert_text, short_alert, tiny_alert, quota_interval, precip_text, sun_times, moon_phase, birthdays_on, birthday_text, next_birthdays, battery_history, upcoming_events, event_label, BATTERY_DISPLAY, CLOCK_STYLES, MAIN_ID, MAX_ALARMS, MODE_META, RER_CODES, append_battery_log,
+from transit import (fireflies_step, NEW_CLOCK_STYLES, clock_style_for, clean_alert_text, short_alert, tiny_alert, quota_interval, precip_text, sun_times, moon_phase, birthdays_on, birthday_text, next_birthdays, battery_history, upcoming_events, event_label, BATTERY_DISPLAY, CLOCK_STYLES, MAIN_ID, MAX_ALARMS, MODE_META, RER_CODES, append_battery_log,
                      battery_estimate, battery_shown, battery_view, clean_order, line_label, local_day_number,
                      message_left_minutes, mock_headway, next_alarm, next_screen, normalize_days, order_entries, shown_count,
                      pause_remaining_minutes, scheduled_screen, soonest, summarize_departures, traffic_adjusted,
@@ -733,12 +733,17 @@ class Device(BaseDocument):
     photo_start: str = Field(default="22:00", pattern=r"^([01]\d|2[0-3]):[0-5]\d$")  # « range » : de … à …
     photo_end: str = Field(default="07:00", pattern=r"^([01]\d|2[0-3]):[0-5]\d$")
     photo_version: Optional[int] = None
+    week_photos: int = 0  # 10.0 (Labo, « Le grain de l'encre ») : les photos de la semaine (une par semaine, à tour de rôle)
+    week_photos_v: int = 0
     drawing_until: Optional[str] = None
     drawing_version: Optional[int] = None
     screen_text: Literal["normal", "grand"] = "normal"   # taille du texte de l'écran (avant la 10.0 ; suit text_step)
     # 10.0 : page Police — taille du texte à 6 crans (0 : d'après screen_text) et grands chiffres plus gras
     text_step: int = Field(default=0, ge=0, le=6)
     bold_digits: bool = False
+    # 10.0 (Labo) : fonctions en test qui se passent sur l'objet (allumées depuis le Labo de l'appli)
+    labo_fireflies: bool = False  # « Lucioles » : le fond noir s'éclaircit la demi-heure avant le réveil
+    labo_ink: bool = False  # « Le grain de l'encre » : une photo de la semaine, tramée, l'heure dans un coin
     light_sensor: bool = False                          # fond noir quand la pièce est sombre (capteur de lumière branché)
     # séparation des cases ; 10.0 : « filets » (un trait fin entre deux cases voisines) — le programme n°23 le dessine
     # comme « discret » (sa valeur par défaut), sans rien casser
@@ -835,6 +840,8 @@ class DeviceUpdate(BaseModel):
     screen_text: Optional[Literal["normal", "grand"]] = None
     text_step: Optional[int] = Field(default=None, ge=1, le=6)
     bold_digits: Optional[bool] = None
+    labo_fireflies: Optional[bool] = None
+    labo_ink: Optional[bool] = None
     light_sensor: Optional[bool] = None
     music_band: Optional[bool] = None
     card_style: Optional[Literal["discret", "noir", "cadre", "pointille", "relief", "aere", "etiquette", "filets"]] = None
@@ -2618,7 +2625,7 @@ async def update_device(device_id: str, body: DeviceUpdate, request: Request = N
               "agenda_on_screen", "away_alarms", "firmware_update", "screen_font", "transport_style", "london_light", "gare", "battery_style",
               "battery_percent", "sound", "message_daily", "quote_of_day", "photo_when", "screen_text", "light_sensor",
               "music_band", "music_seconds", "card_style", "home_cards", "photo_start", "photo_end", "follow_phone_alarm", "home_enabled", "mail_on",
-              "messages_on", "messages_text", "info_alerts", "info_lead", "bold_digits"):
+              "messages_on", "messages_text", "info_alerts", "info_lead", "bold_digits", "labo_fireflies", "labo_ink"):
         if getattr(body, k) is not None:
             setattr(dev, k, getattr(body, k))
     # 10.0 : la taille à 6 crans tient aussi l'ancien réglage à jour (lu par le programme n°23 et les anciennes appli) ;
@@ -3949,7 +3956,7 @@ async def line_stations(line_id: str):
 
 
 # ---------------------------------------------------------------- 10.0 : fiche horaire d'une ligne à une station
-from transit import timetable_day, timetable_view, trip_view  # noqa: E402
+from transit import shared_trip_page, timetable_day, timetable_view, trip_view  # noqa: E402
 
 
 async def _timetable_secs(station_id: str, line_id: str, day) -> tuple[list[tuple[int, str]], str]:
@@ -4051,7 +4058,8 @@ async def put_trip(device_id: str, body: TripIn, request: Request = None, x_pin:
     if body.arr_ts < body.dep_ts:
         raise HTTPException(422, "Arrival before departure")
     doc = {**body.model_dump(by_alias=True), "at": datetime.now(timezone.utc).isoformat()}
-    await db.trips.update_one({"_id": dev.device_id}, {"$set": doc}, upsert=True)
+    # un nouveau trajet n'hérite pas du lien partagé du précédent (le lien d'avant s'éteint)
+    await db.trips.update_one({"_id": dev.device_id}, {"$set": doc, "$unset": {"share": ""}}, upsert=True)
     return {"ok": True, "trip": trip_view(doc, int(time.time()))}
 
 
@@ -4069,6 +4077,46 @@ async def delete_trip(device_id: str, request: Request = None, x_pin: Optional[s
     check_pin(dev, x_pin)
     await db.trips.delete_one({"_id": dev.device_id})
     return {"ok": True}
+
+
+# 10.0 (Labo, « Partager mon trajet ») : un lien que le téléphone envoie à un proche. Il montre le trajet en cours
+# (lignes, arrêts, heures) dans un navigateur, sans compte, et s'éteint à l'arrivée ou quand le trajet est arrêté.
+class TripShareIn(BaseModel):
+    name: str = Field(default="", max_length=30)  # « Malo est en route »
+
+
+@api_router.post("/devices/{device_id}/trip/share")
+async def share_trip(device_id: str, body: TripShareIn, request: Request = None, x_pin: Optional[str] = Header(default=None)):
+    dev = await load_device(device_id, request)
+    check_pin(dev, x_pin)
+    doc = await db.trips.find_one({"_id": dev.device_id})
+    view = trip_view(doc, int(time.time()))
+    if not view or view["phase"] == "arrived":
+        raise HTTPException(404, "No trip in progress")
+    token = ((doc or {}).get("share") or {}).get("token") or secrets.token_urlsafe(9)
+    await db.trips.update_one({"_id": dev.device_id}, {"$set": {"share": {"token": token, "name": body.name.strip()}}})
+    await db.trip_shares.update_one({"_id": token}, {"$set": {"device": dev.device_id, "exp": int(doc["arr_ts"]) + 300}}, upsert=True)
+    return {"url": f"{public_url(request)}/t/{token}", "until": int(doc["arr_ts"])}
+
+
+@app.get("/t/{token}", include_in_schema=False)
+async def shared_trip(token: str):
+    from fastapi.responses import HTMLResponse
+    now = int(time.time())
+    view, legs, name = None, [], ""
+    if re.fullmatch(r"[A-Za-z0-9_-]{8,32}", token):
+        sh = await db.trip_shares.find_one({"_id": token})
+        if sh and int(sh.get("exp") or 0) < now:
+            await db.trip_shares.delete_one({"_id": token})
+            sh = None
+        doc = await db.trips.find_one({"_id": sh["device"]}) if sh else None
+        if doc and (doc.get("share") or {}).get("token") == token:
+            view = trip_view(doc, now)
+            legs = [x for x in (doc.get("legs") or []) if isinstance(x, dict)]
+            name = str((doc.get("share") or {}).get("name") or "")
+    updated = _hm(datetime.now(PARIS))
+    return HTMLResponse(shared_trip_page(view, legs, name, updated), status_code=200 if view else 410,
+                        headers={"Cache-Control": "no-store", "X-Robots-Tag": "noindex", "Referrer-Policy": "no-referrer"})
 
 
 # ---------------------------------------------------------------- itinéraire entre deux stations (téléphone)
@@ -5198,6 +5246,18 @@ class PhotoIn(BaseModel):
     when: Optional[Literal["night", "weekend", "always", "pause", "range"]] = None
 
 
+class WeekPhotosIn(BaseModel):
+    images: List[str] = Field(min_length=1, max_length=8)  # JPEG ou PNG en base64, une par semaine
+    when: Optional[Literal["night", "weekend", "always", "pause", "range"]] = None
+
+    @field_validator("images")
+    @classmethod
+    def _sizes(cls, v):
+        if any(len(x) < 100 or len(x) > 9_000_000 for x in v):
+            raise ValueError("image size")
+        return v
+
+
 class Stroke(BaseModel):
     points: List[int] = Field(min_length=2, max_length=4000)  # x0, y0, x1, y1… de 0 à 1000 (x) et 0 à 600 (y)
     width: int = Field(default=2, ge=1, le=4)
@@ -5225,6 +5285,21 @@ def _ink(img) -> tuple[bytes, bytes]:
     png = io.BytesIO()
     bw.save(png, "PNG", optimize=True)
     return ink.tobytes(), png.getvalue()
+
+
+def grain_bits(data: bytes) -> tuple[bytes, bytes]:
+    """10.0 (Labo, « Le grain de l'encre ») : la photo tramée avec un grain de pellicule — un léger bruit avant la trame,
+    qui donne des points irréguliers plutôt que les motifs réguliers d'une trame seule."""
+    import io
+    from PIL import Image, ImageChops, ImageEnhance, ImageOps
+    img = Image.open(io.BytesIO(data))
+    img = ImageOps.exif_transpose(img).convert("L")
+    img = ImageOps.fit(img, (PIC_W, PIC_H), Image.LANCZOS)
+    img = ImageOps.autocontrast(img, cutoff=2)
+    img = ImageEnhance.Contrast(img).enhance(1.25)
+    noise = Image.effect_noise((PIC_W, PIC_H), 22)  # gaussien, centré sur 128
+    img = ImageChops.add(img, noise, scale=1.0, offset=-128)
+    return _ink(img)
 
 
 def photo_bits(data: bytes) -> tuple[bytes, bytes]:
@@ -5281,7 +5356,8 @@ def picture_now(dev: Device, p: "Profile", now: datetime, tz) -> Optional[dict]:
     """Image à montrer maintenant : le dessin (pendant sa durée), sinon la photo selon le moment choisi."""
     if dev.drawing_version and dev.drawing_until and pause_remaining_minutes(dev.drawing_until, now) is not None:
         return {"kind": "drawing", "v": dev.drawing_version, "path": f"/esp32/picture/{dev.device_id}/drawing"}
-    if not dev.photo_version or dev.photo_when == "off":
+    ink = dev.labo_ink and dev.week_photos > 0  # 10.0 (Labo) : la photo de la semaine, tramée, l'heure dans un coin
+    if (not dev.photo_version and not ink) or dev.photo_when == "off":
         return None
     local = now.astimezone(tz)
     paused = pause_remaining_minutes(dev.paused_until, now) is not None
@@ -5290,9 +5366,14 @@ def picture_now(dev: Device, p: "Profile", now: datetime, tz) -> Optional[dict]:
             or (dev.photo_when == "night" and in_quiet(local, p.quiet_start, p.quiet_end))
             or (dev.photo_when == "range" and in_quiet(local, dev.photo_start, dev.photo_end))
             or (dev.photo_when == "pause" and paused))
+    if not show:
+        return None
+    if ink:  # une photo par semaine, à tour de rôle ; « v » change avec elle (l'objet la retélécharge une fois)
+        i = local.isocalendar().week % min(dev.week_photos, 8)
+        return {"kind": "photo", "v": dev.week_photos_v + i, "path": f"/esp32/picture/{dev.device_id}/week{i}", "pause": paused, "clock": True}
     # « pause » : l'objet montre la photo pendant la pause (au lieu de l'écran blanc)
-    return ({"kind": "photo", "v": dev.photo_version, "path": f"/esp32/picture/{dev.device_id}/photo", "pause": paused}
-            if show else None)
+    return {"kind": "photo", "v": dev.photo_version, "path": f"/esp32/picture/{dev.device_id}/photo", "pause": paused,
+            "clock": bool(dev.labo_ink)}
 
 
 class NowPlayingIn(BaseModel):
@@ -5707,6 +5788,38 @@ async def delete_photo(device_id: str, request: Request = None, x_pin: Optional[
     return device_public(dev)
 
 
+@api_router.put("/devices/{device_id}/photos/week")
+async def put_week_photos(device_id: str, body: WeekPhotosIn, request: Request = None, x_pin: Optional[str] = Header(default=None)):
+    """10.0 (Labo, « Le grain de l'encre ») : jusqu'à 8 photos, une par semaine, tramées avec du grain."""
+    import base64
+    dev = await load_device(device_id, request)
+    check_pin(dev, x_pin)
+    out = []
+    for raw in body.images:
+        try:
+            out.append(grain_bits(base64.b64decode(raw.split(",")[-1])))
+        except Exception:
+            raise HTTPException(422, "Image illisible")
+    v = int(time.time())
+    for i, (bits, png) in enumerate(out):
+        await save_picture(dev, f"week{i}", bits, png)
+    upd = {"week_photos": len(out), "week_photos_v": v, "photo_when": body.when or (dev.photo_when if dev.photo_when != "off" else "night")}
+    await db.devices.update_one({"_id": ObjectId(dev.id)}, {"$set": upd})
+    for k, val in upd.items():
+        setattr(dev, k, val)
+    return device_public(dev)
+
+
+@api_router.delete("/devices/{device_id}/photos/week")
+async def delete_week_photos(device_id: str, request: Request = None, x_pin: Optional[str] = Header(default=None)):
+    dev = await load_device(device_id, request)
+    check_pin(dev, x_pin)
+    await db.devices.update_one({"_id": ObjectId(dev.id)}, {"$set": {"week_photos": 0}})
+    await db.pictures.delete_many({"device_id": dev.device_id, "kind": {"$regex": "^week"}})
+    dev.week_photos = 0
+    return device_public(dev)
+
+
 @api_router.put("/devices/{device_id}/drawing")
 async def put_drawing(device_id: str, body: DrawingIn, request: Request = None, x_pin: Optional[str] = Header(default=None)):
     dev = await load_device(device_id, request)
@@ -5731,7 +5844,7 @@ async def delete_drawing(device_id: str, request: Request = None, x_pin: Optiona
 
 
 @api_router.get("/devices/{device_id}/picture/{kind}.png")
-async def picture_png(device_id: str, kind: Literal["photo", "drawing"], request: Request = None, x_pin: Optional[str] = Header(default=None)):
+async def picture_png(device_id: str, kind: Literal["photo", "drawing", "week0", "week1", "week2", "week3", "week4", "week5", "week6", "week7"], request: Request = None, x_pin: Optional[str] = Header(default=None)):
     """Aperçu (tel que l'objet le dessinera) pour l'appli."""
     dev = await load_device(device_id, request)
     check_pin(dev, x_pin)
@@ -5742,7 +5855,7 @@ async def picture_png(device_id: str, kind: Literal["photo", "drawing"], request
 
 
 @api_router.get("/esp32/picture/{device_id}/{kind}")
-async def esp32_picture(device_id: str, kind: Literal["photo", "drawing"]):
+async def esp32_picture(device_id: str, kind: Literal["photo", "drawing", "week0", "week1", "week2", "week3", "week4", "week5", "week6", "week7"]):
     """Image 1 bit pour l'objet (48 000 octets)."""
     doc = await db.pictures.find_one({"device_id": device_id.upper(), "kind": kind})
     if not doc:
@@ -5975,7 +6088,9 @@ async def _display_payload(dev: Device) -> dict:
     # 10.0 : l'objet revient voir le serveur juste avant un réveil qui peut avancer (ligne perturbée) et juste après un
     # réveil qui change son écran — sinon il ne se connecte que toutes les 15 min en mode horloge
     wake = None if (away and not dev.away_alarms) else alarm_logic.wake_points(alarm_logic.as_dicts(dev.alarms), now.astimezone(tz))
-    nxt_sync = min([x for x in (nxt_switch, wake) if x is not None], default=None)
+    # 10.0 (Labo, « Lucioles ») : l'étape de trame avant le réveil, et un passage toutes les 5 minutes pendant ce temps
+    ff_level, ff_wake = (0, None) if (away and not dev.away_alarms) or not dev.labo_fireflies else fireflies_step(alarms, now)
+    nxt_sync = min([x for x in (nxt_switch, wake, ff_wake) if x is not None], default=None)
     latest = firmware_latest()
     want_update = dev.firmware_update and latest is not None and (dev.firmware_version or 0) < latest
     style = clock_style_for(style, dev.firmware_version or 0, FACES10_FIRMWARE, HOME_FIRMWARE)  # cadran inconnu d'un ancien programme
@@ -5993,7 +6108,8 @@ async def _display_payload(dev: Device) -> dict:
               # « Écouter sur l'objet » : rejouée une fois (l'objet garde la date de la dernière écoute)
               "sound_test": dev.sound_test_at if dev.sound_test_at and now.timestamp() - dev.sound_test_at < 300 else None,
               "clock_options": dev.clock_options.model_dump(),
-              "dark": (dev.clock_options.dark if mode == "clock" else dev.transport_dark) or night,
+              "dark": ((dev.clock_options.dark if mode == "clock" else dev.transport_dark) or night) and ff_level < 6,
+              "fireflies": ff_level,
               "sun": sun, "moon": moon_phase(now.astimezone(tz)),
               "day_band": day_band(dev, now, tz),
               "away": away,

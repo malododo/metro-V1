@@ -11,7 +11,11 @@ import { ReportSheet } from "@/src/components/ReportSheet";
 import { SwitchRow } from "@/src/components/SettingsKit";
 import { Text } from "@/src/components/TText";
 import { t } from "@/src/i18n";
-import { LABO_FEATURES, laboCount, useLabo } from "@/src/labo";
+import { iosAlert } from "@/src/components/Dialog";
+import { LABO_FEATURES, LaboId, laboCount, useLabo } from "@/src/labo";
+import { askBackgroundLocation, startLive, stopLive, syncAutoDepart } from "@/src/liveTrip";
+import { useMetro } from "@/src/useMetro";
+import { router } from "expo-router";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
 
 const BETA = "#FF9500";
@@ -23,6 +27,31 @@ export default function Labo() {
   const [flags, setLabo] = useLabo();
   const [report, setReport] = useState(false);
   const n = laboCount(flags);
+  const m = useMetro();
+  // allumer une fonction qui suit la position : la position « toujours » est demandée à ce moment-là
+  const toggle = async (id: LaboId, v: boolean) => {
+    setLabo(id, v);
+    if (id === "live_trip") {
+      if (v) {
+        const ok = await askBackgroundLocation();
+        if (!ok) iosAlert(t("Position « toujours » refusée"), t("Le trajet en direct montrera l’étape du moment, sans se mettre à jour en route. Autorisez la position « toujours » dans les réglages du téléphone pour le suivi complet."));
+        startLive();
+      } else stopLive();
+    }
+    // les fonctions qui se passent sur l'objet : le réglage part au serveur (l'objet le lit à son prochain passage)
+    if (id === "fireflies") m.patchDevice({ labo_fireflies: v }, { labo_fireflies: v });
+    if (id === "ink_grain") {
+      m.patchDevice({ labo_ink: v }, { labo_ink: v });
+      if (v && !m.device?.week_photos) router.push("/reglages/photo");
+    }
+    if (id === "auto_depart") {
+      if (v && !(await askBackgroundLocation())) {
+        setLabo(id, false);
+        iosAlert(t("Position « toujours » refusée"), t("Le départ automatique a besoin de savoir quand vous quittez la maison, même appli fermée."));
+      }
+      syncAutoDepart(m.device);
+    }
+  };
 
   return (
     <SubPage title="Labo" testID="settings-labo">
@@ -39,7 +68,7 @@ export default function Labo() {
 
       <Group title="Fonctions en test" footer={n ? (n > 1 ? `${n} allumées` : "1 allumée") : "Tout est éteint : l’appli marche comme d’habitude."}>
         {LABO_FEATURES.map((f) => (
-          <SwitchRow key={f.id} testID={`labo-${f.id}`} icon={f.icon} tint={f.tint} label={f.title} sub={f.text} soon={!f.ready} value={flags[f.id] === true} onChange={(v) => setLabo(f.id, v)} />
+          <SwitchRow key={f.id} testID={`labo-${f.id}`} icon={f.icon} tint={f.tint} label={f.title} sub={f.text} soon={!f.ready} value={f.id === "fireflies" ? !!m.device?.labo_fireflies : f.id === "ink_grain" ? !!m.device?.labo_ink : flags[f.id] === true} onChange={(v) => toggle(f.id, v)} />
         ))}
       </Group>
       {LABO_FEATURES.some((f) => !f.ready) ? <Text style={[s.note, { color: colors.muted }]}>{t("« bientôt » : l’interrupteur est prêt, la fonction arrive dans une prochaine version.")}</Text> : null}

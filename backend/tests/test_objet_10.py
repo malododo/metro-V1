@@ -109,3 +109,20 @@ class TextStep(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+# ---- 10.0 Labo, « Lucioles » : la trame qui s'éclaircit avant le réveil
+def test_fireflies_steps_before_alarm():
+    from datetime import datetime as _dt, timedelta as _td
+    from zoneinfo import ZoneInfo as _Z
+    import transit as _t
+    now = _dt(2026, 11, 23, 6, 0, tzinfo=_Z("Europe/Paris"))
+    al = lambda m, on=True: {"enabled": on, "next": (now + _td(minutes=m)).isoformat(), "adjusted": None}  # noqa: E731
+    assert _t.fireflies_step([al(120)], now) == (0, now + _td(minutes=90))  # le passage au début de la demi-heure
+    assert _t.fireflies_step([al(600)], now) == (0, None)  # trop loin : rien à prévoir
+    assert _t.fireflies_step([al(29)], now) == (1, now + _td(minutes=4))
+    assert _t.fireflies_step([al(12)], now) == (4, now + _td(minutes=2))
+    assert _t.fireflies_step([al(4)], now) == (6, None)  # les 5 dernières minutes : fond blanc
+    assert _t.fireflies_step([al(10, on=False), al(25)], now)[0] == 2  # un réveil éteint ne compte pas
+    adj = {"enabled": True, "next": (now + _td(minutes=40)).isoformat(), "adjusted": {"ring": (now + _td(minutes=20)).isoformat()}}
+    assert _t.fireflies_step([adj], now)[0] == 3  # avancé (ligne perturbée) : c'est l'heure avancée qui compte

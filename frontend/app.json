@@ -29,9 +29,12 @@
       },
       "package": "com.emergent.metroeink.cero7c",
       "permissions": [
+        "ACCESS_BACKGROUND_LOCATION",
         "ACCESS_COARSE_LOCATION",
         "ACCESS_FINE_LOCATION",
         "CAMERA",
+        "FOREGROUND_SERVICE",
+        "FOREGROUND_SERVICE_LOCATION",
         "POST_NOTIFICATIONS",
         "READ_CALENDAR",
         "READ_CONTACTS",
@@ -76,7 +79,11 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "Trouver les stations de métro les plus proches"
+          "locationWhenInUsePermission": "Trouver les stations de métro les plus proches",
+          "locationAlwaysAndWhenInUsePermission": "Suivre votre trajet en direct et lancer le trajet quand vous quittez la maison (fonctions du Labo, à allumer vous-même)",
+          "isAndroidBackgroundLocationEnabled": true,
+          "isAndroidForegroundServiceEnabled": true,
+          "isIosBackgroundLocationEnabled": true
         }
       ],
       "expo-sharing",

@@ -1851,7 +1851,7 @@ void drawGare(JsonDocument& d) {
 
 // Mode nuit doux : grande heure + météo de demain
 void drawNight(JsonObject n) {
-  display.fillScreen(PAPER);
+  paperFill();
   u8g2.setFont(u8g2_font_logisoso92_tn);
   const char* t = n["time"] | "";
   u8g2.drawUTF8((W - u8g2.getUTF8Width(t)) / 2, 230, t);

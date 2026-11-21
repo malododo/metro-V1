@@ -13,6 +13,8 @@ import { KeyboardProvider } from "react-native-keyboard-controller";
 import { ErrorBoundary } from "@/src/components/error-boundary";
 import { ensureDeviceId, flushWrites, isPinError, pendingCount, primeFromCache, setPin, syncTile, useDevice } from "@/src/api";
 import { registerBackground, syncAll } from "@/src/background";
+import { loadLabo } from "@/src/labo";
+import { syncAutoDepart } from "@/src/liveTrip"; // définit aussi les tâches du trajet en direct
 import { PinScreen } from "@/src/components/PinPad";
 import { setupNotifications } from "@/src/notify";
 import { queryClient } from "@/src/query-client";
@@ -97,7 +99,13 @@ function ThemedStack() {
 }
 
 function PinGate({ children }: { children: React.ReactNode }) {
-  const { error, refetch } = useDevice();
+  const { data: device, error, refetch } = useDevice();
+  // 10.0 (Labo) : la zone du « Départ automatique » suit le Domicile (posée ou retirée selon le Labo)
+  const home = device?.places?.find((p) => p.icon === "house") ?? device?.places?.[0];
+  useEffect(() => {
+    if (Platform.OS !== "web" && device) loadLabo().then(() => syncAutoDepart(device)).catch(() => undefined);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [home?.address?.lat, home?.address?.lon]);
   if (!isPinError(error)) return <>{children}</>;
   return (
     <PinScreen

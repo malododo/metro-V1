@@ -1183,7 +1183,7 @@ void drawClockScreen(JsonDocument&) {
 }
 void drawClockScreenIn() {
   setColors(gClockOpts.dark || gRoomDark);  // fond noir choisi, ou pièce sombre (capteur de lumière)
-  display.fillScreen(PAPER);
+  paperFill();
   time_t now = time(nullptr);
   if (!gScreenOn || gPausedUntil > now) {  // interrupteur « Écran » coupé, ou pause rapide
     text(M, H - M, pauseLine(now).c_str(), F_R14);

@@ -244,6 +244,7 @@ RTC_DATA_ATTR bool     gCardsFrame = false;      // 6.0 : chaque case dans un ca
 RTC_DATA_ATTR uint8_t  gCardsMode = 0;           // 8.0 : 0 traits, 1 bandeaux noirs, 2 cadres, 3 pointillés, 4 relief, 5 étiquettes, 6 aéré (espace seul) ; 10.0 : 7 filets fins
 RTC_DATA_ATTR bool     gLightSensor = false;     // capteur de lumière branché : fond noir quand la pièce est sombre
 RTC_DATA_ATTR bool     gRoomDark = false;
+RTC_DATA_ATTR bool     gPicClock = false;         // 10.0 (Labo, « Le grain de l'encre ») : l'heure dans un coin de la photo
 RTC_DATA_ATTR uint8_t  gPicKind = 0;             // image à montrer : 0 aucune, 1 photo de la semaine, 2 dessin du téléphone
 RTC_DATA_ATTR long     gPicVer = 0;              // version de l'image (pour ne la télécharger qu'une fois)
 RTC_DATA_ATTR char     gPicPath[56] = "";
@@ -261,6 +262,24 @@ String lastSignature = "";
 uint32_t updateCount = 0;
 
 const int W = 800, H = 480, M = 40;  // marges
+
+// 10.0 (Labo, « Lucioles ») : la demi-heure avant le réveil, le fond noir s'éclaircit par étapes de trame (1 à 5 : des
+// points blancs de plus en plus serrés, trame de Bayer 8 × 8), puis l'écran passe en blanc les 5 dernières minutes (6).
+// Le serveur envoie l'étape (« fireflies ») et revient toutes les 5 minutes pendant cette demi-heure.
+int gFireflies = 0;
+void paperFill() {
+  if (gFireflies >= 6 && PAPER == GxEPD_BLACK) setColors(false);
+  display.fillScreen(PAPER);
+  if (gFireflies <= 0 || gFireflies >= 6 || PAPER != GxEPD_BLACK) return;
+  static const uint8_t B[8][8] = {{0, 32, 8, 40, 2, 34, 10, 42}, {48, 16, 56, 24, 50, 18, 58, 26}, {12, 44, 4, 36, 14, 46, 6, 38},
+                                  {60, 28, 52, 20, 62, 30, 54, 22}, {3, 35, 11, 43, 1, 33, 9, 41}, {51, 19, 59, 27, 49, 17, 57, 25},
+                                  {15, 47, 7, 39, 13, 45, 5, 37}, {63, 31, 55, 23, 61, 29, 53, 21}};
+  static const uint8_t DENS[6] = {0, 1, 2, 4, 8, 16};  // points blancs sur 64
+  const uint8_t th = DENS[gFireflies];
+  for (int y = 0; y < H; y++)
+    for (int x = 0; x < W; x++)
+      if (B[y & 7][x & 7] < th) display.drawPixel(x, y, INK);
+}
 
 // ------------------------------------------------------------------ petits outils de dessin
 // 10.0 : « chiffres plus gras » (page Police) : les grands chiffres des écrans Transport et Maison sont dessinés une
@@ -353,7 +372,7 @@ bool roomDark() {
 // Écran Transports, à partir de la réponse du serveur
 void drawDisplay(JsonDocument& d) {
   setColors((d["dark"] | false) || gRoomDark);  // fond noir en mode Transport (réglage de l'appli, ou pièce sombre)
-  display.fillScreen(PAPER);
+  paperFill();
   const char* state = d["state"] | "ok";
   time_t now = time(nullptr);
   if (gQrUntil > now) {
@@ -605,12 +624,15 @@ void applyServerState(JsonDocument& d) {
   if (pic.isNull()) {
     gPicKind = 0;
     gPicPause = false;
+    gPicClock = false;
   } else {
     gPicKind = strcmp(pic["kind"] | "photo", "drawing") == 0 ? 2 : 1;
     gPicPause = pic["pause"] | false;
+    gPicClock = pic["clock"] | false;
     gPicVer = pic["v"] | 0L;
     strlcpy(gPicPath, pic["path"] | "", sizeof(gPicPath));
   }
+  gFireflies = d["fireflies"] | 0;
   const char* ts = d["transport_style"] | "epure";
   // 10.0 : thèmes Quai (4), Magazine (5), Minimal (6), Gros texte (7)
   gBoard = !strcmp(ts, "tableau") ? 1 : !strcmp(ts, "londres") ? 2 : !strcmp(ts, "gare") ? 3 : !strcmp(ts, "quai") ? 4
@@ -717,7 +739,7 @@ void showMessage(const char* title, const char* sub, bool full) {
 String transportSignature(JsonDocument& d) {
   String sig, part;
   const char* keys[] = {"state", "screen_on", "paused", "night", "widgets", "alert_banner", "dark", "transport_style", "screen", "gare", "london_light",
-                        "info_bar", "trip"};  // 10.0 : « trip » (écran « En route » : minutes, barre d'avancée)
+                        "info_bar", "trip", "fireflies"};  // 10.0 : « trip » (écran « En route »), « fireflies » (Lucioles)
   for (const char* k : keys) {
     part = "";
     serializeJson(d[k], part);
@@ -878,10 +900,26 @@ bool loadPicture() {
 }
 #endif
 
+// L'heure dans le coin bas droit, sur une étiquette blanche (« Le grain de l'encre »)
+void drawPictureClock() {
+  time_t now = time(nullptr);
+  if (!gPicClock || !timeIsValid(now)) return;
+  struct tm lt;
+  localtime_r(&now, &lt);
+  char hm[8];
+  snprintf(hm, sizeof(hm), "%d:%02d", lt.tm_hour, lt.tm_min);
+  int tw = textWidth(hm, F_B24);
+  int bw = tw + 28, bh = 44, bx = W - 16 - bw, by = H - 16 - bh;
+  display.fillRoundRect(bx, by, bw, bh, 10, GxEPD_WHITE);
+  display.drawRoundRect(bx, by, bw, bh, 10, GxEPD_BLACK);
+  text(bx + 14, by + 33, hm, F_B24);
+}
+
 void drawPictureDoc(JsonDocument&) {
   setColors(false);
   display.fillScreen(GxEPD_WHITE);
   if (gPicBuf) display.drawBitmap(0, 0, gPicBuf, W, H, GxEPD_BLACK);
+  drawPictureClock();
 }
 
 // Montre l'image si elle est demandée et prête ; false : on dessine l'écran habituel
@@ -889,6 +927,7 @@ bool showPicture(bool full) {
   time_t now = time(nullptr);
   if (!gPicKind || (gPausedUntil > now && !gPicPause) || gAwayUntil > now || gQrUntil > now) return false;
   String sig = String("pic|") + gPicKind + "|" + gPicVer + "|" + gCorner;
+  if (gPicClock) sig += String("|") + (long)(now / 60);  // l'heure dans un coin : redessinée chaque minute
   if (sig == lastSignature && !full) return true;
   if (!loadPicture()) return false;
   lastSignature = sig;

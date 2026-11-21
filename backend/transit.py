@@ -776,6 +776,93 @@ def trip_view(trip: Optional[dict], now_ts: int) -> Optional[dict]:
             "board": (cur or {}).get("from") or "", "mins": mins, "progress": max(0.0, min(1.0, progress)), "steps": steps[:4]}
 
 
+_HEX = re.compile(r"^#[0-9A-Fa-f]{6}$")
+
+
+def shared_trip_page(view: Optional[dict], legs: list, name: str, updated: str) -> str:
+    """10.0 (Labo, « Partager mon trajet ») : la page qu'ouvre un proche, dans son navigateur. `view` : trip_view du
+    trajet (None : fini, arrêté ou lien inconnu — la page le dit). Tout ce qui vient du téléphone est échappé ; les
+    couleurs des lignes ne passent que si ce sont de vraies couleurs (#RRGGBB). Elle se recharge toute seule."""
+    from html import escape as e
+    who = e(name.strip()[:30])
+    head = ('<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,'
+            'initial-scale=1"><meta name="robots" content="noindex">' + ('<meta http-equiv="refresh" content="30">' if view else "")
+            + "<title>Quai d’heure · trajet</title><style>"
+            ":root{--bg:#F2F2F7;--card:#fff;--ink:#1C1C1E;--mute:#8E8E93;--line:#E5E5EA;--brand:#0A84FF}"
+            "@media (prefers-color-scheme:dark){:root{--bg:#000;--card:#1C1C1E;--ink:#fff;--mute:#98989F;--line:#38383A}}"
+            "body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 -apple-system,system-ui,Roboto,sans-serif}"
+            "main{max-width:480px;margin:0 auto;padding:28px 16px 40px}.brand{color:var(--mute);font-size:14px}"
+            "h1{font-size:30px;line-height:1.15;margin:6px 0 4px}.big{font-size:20px;font-weight:600}.mute{color:var(--mute)}"
+            ".card{background:var(--card);border-radius:22px;padding:16px;margin-top:18px}"
+            ".bar{height:8px;border-radius:4px;background:var(--line);overflow:hidden;margin-top:14px}"
+            ".bar i{display:block;height:100%;background:var(--brand)}"
+            ".b{display:inline-block;min-width:26px;padding:2px 7px;border-radius:13px;font-weight:700;font-size:14px;text-align:center;margin-right:6px}"
+            ".step{display:flex;gap:12px;padding:8px 0;border-top:1px solid var(--line)}.step:first-child{border-top:0}"
+            ".step b{width:48px;font-variant-numeric:tabular-nums}footer{margin-top:18px;font-size:13px}</style></head><body><main>"
+            '<div class="brand">Quai d’heure</div>')
+    if not view:
+        return (head + "<h1>Ce trajet est terminé</h1><p class=\"mute\">Le lien s’éteint à l’arrivée, ou quand le trajet "
+                "est arrêté.</p></main></body></html>")
+    phase = view.get("phase")
+    title = (f"{who} part bientôt" if phase == "before" else f"{who} est arrivé·e" if phase == "arrived" else f"{who} est en route") if who else (
+        "Bientôt en route" if phase == "before" else "Arrivé" if phase == "arrived" else "En route")
+    to = e(str(view.get("to") or ""))
+    if phase == "before":
+        big = f"Départ dans {view.get('leave_in', 0)} min" if view.get("leave_in") else "Départ maintenant"
+    elif phase == "ride":
+        big = f"Arrivée vers {e(str(view.get('arr') or ''))}"
+    else:
+        big = f"Arrivé à {to}" if to else "Arrivé"
+    sub = f"vers {to}" if to and phase != "arrived" else ""
+    cur = view.get("line") or {}
+    now_line = ""
+    if phase == "ride" and cur.get("code"):
+        alight = e(str(view.get("alight") or ""))
+        now_line = f'<p>{_badge(cur)} jusqu’à {alight}</p>' if alight else f"<p>{_badge(cur)}</p>"
+    badges = "".join(_badge(x) for x in legs[:8] if isinstance(x, dict) and x.get("code"))
+    steps = "".join(f'<div class="step"><b>{e(str(x.get("t") or ""))}</b><span>{e(str(x.get("label") or ""))}</span></div>' for x in view.get("steps") or [])
+    pct = int(round(float(view.get("progress") or 0) * 100))
+    return (head + f"<h1>{title}</h1><div class=\"big\">{big}</div><div class=\"mute\">{sub}</div>"
+            f'<div class="bar"><i style="width:{pct}%"></i></div>{now_line}'
+            f'<div class="card"><p style="margin-top:0">{badges}</p>{steps}</div>'
+            f'<footer class="mute">Mis à jour à {e(updated)}. La page se met à jour toute seule ; le lien s’éteint à l’arrivée.</footer>'
+            "</main></body></html>")
+
+
+def _badge(x: dict) -> str:
+    from html import escape as e
+    bg = x.get("color") if _HEX.match(str(x.get("color") or "")) else "#8E8E93"
+    fg = x.get("text_color") if _HEX.match(str(x.get("text_color") or "")) else "#FFFFFF"
+    return f'<span class="b" style="background:{bg};color:{fg}">{e(str(x.get("code"))[:8])}</span>'
+
+
+def fireflies_step(alarms: list, now: datetime) -> tuple:
+    """10.0 (Labo, « Lucioles ») : (étape, prochain passage) d'après le prochain réveil allumé. Étapes 1 à 5 de 30 à 5 min
+    avant (une toutes les 5 min : le fond noir s'éclaircit), 6 les 5 dernières minutes (fond blanc), 0 sinon. Le
+    prochain passage : le début de la demi-heure (si le réveil est dans les 6 h), puis chaque palier de 5 minutes."""
+    rings = []
+    for a in alarms or []:
+        if not isinstance(a, dict) or not a.get("enabled"):
+            continue
+        adj = a.get("adjusted") if isinstance(a.get("adjusted"), dict) else {}
+        iso = adj.get("ring") or a.get("next")
+        try:
+            r = datetime.fromisoformat(str(iso))
+        except (TypeError, ValueError):
+            continue
+        if r.tzinfo is not None and r > now:
+            rings.append(r)
+    if not rings:
+        return 0, None
+    ring = min(rings)
+    left = (ring - now).total_seconds()
+    if left > 30 * 60:
+        return 0, (ring - timedelta(minutes=30)) if left <= 6 * 3600 else None
+    level = max(1, min(6, 7 - math.ceil(left / 300)))  # (25, 30] min : 1 … (0, 5] min : 6
+    k = math.ceil(left / 300) - 1  # le palier suivant : réveil − k × 5 min
+    return level, (ring - timedelta(seconds=300 * k)) if k >= 1 else None
+
+
 TIMETABLE_DAYS = ("week", "sat", "sun")
 
 

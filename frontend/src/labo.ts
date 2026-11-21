@@ -1,6 +1,7 @@
 // 10.0 — Labo (Réglages du téléphone › Labo) : les fonctions en test, chacune avec son interrupteur.
-// Les drapeaux sont gardés sur ce téléphone seulement (rien n'est envoyé au serveur). Une fonction lit son drapeau avec
-// laboOn("…") ou useLabo() ; tant que son code n'est pas là, `ready` vaut false et la page montre « bientôt ».
+// Les drapeaux sont gardés sur ce téléphone ; les fonctions qui se passent sur l'objet (Lucioles, le grain de l'encre)
+// envoient aussi leur réglage au serveur (labo_fireflies, labo_ink). Une fonction lit son drapeau avec laboOn("…") ou
+// useLabo() ; tant que son code n'est pas là, `ready` vaut false et la page montre « bientôt ».
 import { useSyncExternalStore } from "react";
 
 import { storage } from "@/src/utils/storage";
@@ -20,15 +21,15 @@ export type LaboFeature = { id: LaboId; title: string; text: string; icon: strin
 
 // Dans l'ordre du plan 10.0 (partie 10). ready : la fonction agit déjà quand on l'allume.
 export const LABO_FEATURES: LaboFeature[] = [
-  { id: "live_trip", title: "Trajet en direct", text: "Une notification qui avance avec vous : « Descendez dans 2 arrêts », la voiture où monter.", icon: "navigation", tint: "#0A84FF", ready: false },
-  { id: "auto_depart", title: "Départ automatique", text: "Quand vous quittez la maison, le trajet se lance et l’objet passe en mode trajet.", icon: "door-open", tint: "#34C759", ready: false },
+  { id: "live_trip", title: "Trajet en direct", text: "Une notification qui avance avec vous : « Descendez dans 2 arrêts », la voiture où monter.", icon: "navigation", tint: "#0A84FF", ready: true },
+  { id: "auto_depart", title: "Départ automatique", text: "Quand vous quittez la maison, le trajet se lance et l’objet passe en mode trajet.", icon: "door-open", tint: "#34C759", ready: true },
   { id: "ok_google", title: "« Ok Google, prochain métro »", text: "La réponse vient de Quai d’heure, sans ouvrir l’appli.", icon: "mic", tint: "#FF9500", ready: false },
   { id: "moving_train", title: "Rame en mouvement", text: "Sur la carte, un point avance le long du tracé, estimé avec le temps réel.", icon: "train-front", tint: "#30B0C7", ready: false },
   { id: "crowding", title: "Affluence estimée", text: "« Plutôt chargé », et les voitures les plus calmes.", icon: "users", tint: "#AF52DE", ready: false },
-  { id: "ink_grain", title: "Le grain de l’encre", text: "Une photo de la semaine, tramée en noir et blanc, l’heure dans un coin.", icon: "image", tint: "#8E8E93", ready: false },
+  { id: "ink_grain", title: "Le grain de l’encre", text: "Une photo de la semaine, tramée en noir et blanc, l’heure dans un coin.", icon: "image", tint: "#8E8E93", ready: true },
   { id: "delay_forecast", title: "Prévision du retard", text: "« Ce bus a souvent 4 min de retard le jeudi matin », avec une heure corrigée.", icon: "chart-line", tint: "#FF3B30", ready: false },
-  { id: "share_trip", title: "Partager mon trajet", text: "Un lien en direct qu’un proche ouvre dans son navigateur. Il s’éteint à l’arrivée.", icon: "share-2", tint: "#5856D6", ready: false },
-  { id: "fireflies", title: "Mode Lucioles", text: "Une demi-heure avant le réveil, l’écran s’éclaircit par étapes de trame.", icon: "sparkles", tint: "#FFCC00", ready: false },
+  { id: "share_trip", title: "Partager mon trajet", text: "Un lien en direct qu’un proche ouvre dans son navigateur. Il s’éteint à l’arrivée.", icon: "share-2", tint: "#5856D6", ready: true },
+  { id: "fireflies", title: "Mode Lucioles", text: "Une demi-heure avant le réveil, l’écran s’éclaircit par étapes de trame.", icon: "sparkles", tint: "#FFCC00", ready: true },
 ];
 
 export type LaboFlags = Partial<Record<LaboId, boolean>>;

@@ -15,7 +15,10 @@ import { Sheet } from "@/src/components/Sheet";
 import { Text } from "@/src/components/TText";
 import { PressableScale } from "@/src/components/ui";
 import { getLang, t } from "@/src/i18n";
-import { MAX_SHORTCUTS, ShortcutKey, shortcutMeta } from "@/src/shortcuts";
+import { useAccount } from "@/src/account";
+import { useLabo } from "@/src/labo";
+import { MAX_SHORTCUTS, ShortcutKey, shortcutAvailable, shortcutMeta } from "@/src/shortcuts";
+import { shareActiveTrip, useActiveTrip } from "@/src/trip";
 import { fonts, makeStyles, useTheme, radii } from "@/src/theme";
 import { useMetro } from "@/src/useMetro";
 
@@ -43,13 +46,17 @@ export function whenWord(min: number, now = new Date()) {
   return days <= 0 ? "aujourd’hui" : days === 1 ? "demain" : ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"][at.getDay()];
 }
 
-export function PhoneShortcuts({ keys, ctx = {}, preview, onEdit, testID = "phone-shortcuts" }: { keys: ShortcutKey[]; ctx?: ShortcutCtx; preview?: boolean; onEdit?: () => void; testID?: string }) {
+export function PhoneShortcuts({ keys: chosen, ctx = {}, preview, onEdit, testID = "phone-shortcuts" }: { keys: ShortcutKey[]; ctx?: ShortcutCtx; preview?: boolean; onEdit?: () => void; testID?: string }) {
   const s = useStyles();
   const g = useGrouped();
   const { colors } = useTheme();
   const router = useRouter();
   const m = useMetro();
   const [weather, setWeather] = useState(false);
+  const [labo] = useLabo();
+  const trip = useActiveTrip();
+  const account = useAccount();
+  const keys = chosen.filter((k) => shortcutAvailable(k, labo)); // un raccourci du Labo éteint disparaît
   const v = m.v;
   const go = (to: string) => router.push(to as any);
   const tap = (f: () => void) => () => {
@@ -82,6 +89,13 @@ export function PhoneShortcuts({ keys, ctx = {}, preview, onEdit, testID = "phon
         return { title: t(meta.short), sub: ctx.leave?.sub ?? t("quand partir"), on: ctx.leave?.on, onPress: () => (ctx.leave ? ctx.leave.onPress() : go("/reglages/notifications?from=home")) };
       case "map":
         return { title: t(meta.short), sub: t("les stations autour"), onPress: () => go("/carte?want=lines") };
+      case "share":
+        return {
+          title: t(meta.short),
+          sub: trip ? t(`jusqu’à ${trip.arr}`) : t("aucun trajet en cours"),
+          on: !!trip,
+          onPress: () => (trip ? shareActiveTrip(account.data?.name ?? "").catch(() => undefined) : go("/itineraire?here=1")),
+        };
       case "message": {
         const text = m.device?.message?.text;
         return { title: t(meta.short), sub: text ? `« ${text} »` : t("un mot à la maison"), on: !!text, onPress: () => go("/reglages/message?from=home") };

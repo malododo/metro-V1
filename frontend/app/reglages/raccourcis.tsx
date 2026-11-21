@@ -12,7 +12,8 @@ import { Group, Row, Separator, SubPage, TINT, useGrouped } from "@/src/componen
 import { PhoneShortcuts } from "@/src/components/PhoneShortcuts";
 import { Text } from "@/src/components/TText";
 import { t } from "@/src/i18n";
-import { DEFAULT_SHORTCUTS, MAX_SHORTCUTS, SHORTCUTS, ShortcutKey, shortcutMeta, useShortcuts } from "@/src/shortcuts";
+import { useLabo } from "@/src/labo";
+import { DEFAULT_SHORTCUTS, MAX_SHORTCUTS, SHORTCUTS, ShortcutKey, shortcutAvailable, shortcutMeta, useShortcuts } from "@/src/shortcuts";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
 import { useMetro } from "@/src/useMetro";
 
@@ -21,10 +22,14 @@ export default function ShortcutSettings() {
   const g = useGrouped();
   const { colors } = useTheme();
   const m = useMetro();
-  const [keys, setKeys] = useShortcuts();
+  const [all, save] = useShortcuts();
+  const [labo] = useLabo();
+  // un raccourci du Labo éteint reste gardé (il revient si on rallume sa fonction) mais ne se montre pas
+  const keys = all.filter((k) => shortcutAvailable(k, labo));
+  const setKeys = (list: ShortcutKey[]) => save([...list, ...all.filter((k) => !shortcutAvailable(k, labo))]);
   const full = keys.length >= MAX_SHORTCUTS;
-  const rest = SHORTCUTS.filter((x) => !keys.includes(x.key));
-  const changed = keys.join() !== DEFAULT_SHORTCUTS.join();
+  const rest = SHORTCUTS.filter((x) => !keys.includes(x.key) && shortcutAvailable(x.key, labo));
+  const changed = all.join() !== DEFAULT_SHORTCUTS.join();
   const add = (k: ShortcutKey) => {
     if (full) return;
     Haptics.selectionAsync().catch(() => undefined);
@@ -95,7 +100,7 @@ export default function ShortcutSettings() {
 
       {changed ? (
         <Group>
-          <Row testID="shortcuts-reset" icon="rotate-ccw" tint={TINT.gray} label="Revenir aux raccourcis d’origine" onPress={() => setKeys(DEFAULT_SHORTCUTS)} chevron={false} />
+          <Row testID="shortcuts-reset" icon="rotate-ccw" tint={TINT.gray} label="Revenir aux raccourcis d’origine" onPress={() => save(DEFAULT_SHORTCUTS)} chevron={false} />
         </Group>
       ) : null}
       <View style={{ height: 40 }} />

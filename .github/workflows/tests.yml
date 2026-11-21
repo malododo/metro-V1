@@ -74,6 +74,9 @@ jobs:
       - name: Mêmes icônes et mêmes couleurs pour la même chose
         working-directory: frontend
         run: node scripts/check-icons.js
+      - name: Labo — calcul du trajet en direct
+        working-directory: frontend
+        run: node --experimental-strip-types scripts/test-live-trip.mjs
       - name: Installer
         working-directory: frontend
         run: yarn install --ignore-scripts

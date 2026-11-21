@@ -10,7 +10,8 @@ import { useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, View } from "react-native";
 import { Text } from "@/src/components/TText";
 
-import { PhotoWhen, pictureSource, removePhoto, updateDevice, uploadPhoto, useDevice } from "@/src/api";
+import { PhotoWhen, pictureSource, removePhoto, removeWeekPhotos, updateDevice, uploadPhoto, uploadWeekPhotos, useDevice, weekPhotoIndex } from "@/src/api";
+import { useLabo } from "@/src/labo";
 import { Group, Row, SubPage, TINT, useGrouped } from "@/src/components/IosList";
 import { QuietHoursSheet } from "@/src/components/QuietHoursSheet";
 import { t } from "@/src/i18n";
@@ -42,7 +43,10 @@ export default function Photo() {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [src, setSrc] = useState<{ uri: string; headers?: Record<string, string> } | null>(null);
-  const has = !!device?.photo_version;
+  const [labo] = useLabo();
+  const grain = !!labo.ink_grain && !!device?.labo_ink; // 10.0 (Labo) : les photos de la semaine
+  const weekN = grain ? (device?.week_photos ?? 0) : 0;
+  const has = !!device?.photo_version || weekN > 0;
   const when = device?.photo_when && device.photo_when !== "off" ? device.photo_when : "night";
   const [hours, setHours] = useState(false);
   const qc = useQueryClient();
@@ -53,9 +57,33 @@ export default function Photo() {
   };
 
   useEffect(() => {
-    if (has) pictureSource("photo", device?.photo_version).then(setSrc);
+    // l'aperçu montre ce que l'objet montrera : la photo de cette semaine (Labo), sinon la photo
+    if (weekN > 0) pictureSource(`week${weekPhotoIndex(weekN)}`, (device?.week_photos_v ?? 0) + weekPhotoIndex(weekN)).then(setSrc);
+    else if (has) pictureSource("photo", device?.photo_version).then(setSrc);
     else setSrc(null);
-  }, [has, device?.photo_version]);
+  }, [has, weekN, device?.photo_version, device?.week_photos_v]);
+
+  // 10.0 (Labo, « Le grain de l'encre ») : jusqu'à 8 photos d'un coup, une par semaine
+  const pickWeek = async () => {
+    setErr(null);
+    try {
+      const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], allowsMultipleSelection: true, selectionLimit: 8, quality: 0.7 });
+      const assets = r.canceled ? [] : (r.assets ?? []).slice(0, 8);
+      if (!assets.length) return;
+      setBusy(true);
+      const images: string[] = [];
+      for (const a of assets) images.push(await shrink(a.uri));
+      try {
+        await uploadWeekPhotos(images, when);
+      } catch {
+        await uploadWeekPhotos(images, when); // un second essai (serveur endormi)
+      }
+    } catch {
+      setErr("Les photos n’ont pas pu être envoyées. Réessayez.");
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const pick = async (camera: boolean) => {
     setErr(null);
@@ -134,11 +162,18 @@ export default function Photo() {
           <Text style={s.footer}>{t("Le dessin envoyé du téléphone passe avant la photo. En dehors de ces moments, l’écran montre vos départs ou l’horloge.")}</Text>
       </>
 
-      <Group title={has ? "Changer de photo" : `2. ${t("Choisir une photo")}`} footer={err ?? "Recadrée au format de l’écran. Les visages et les paysages contrastés rendent le mieux."}>
+      {grain ? (
+        <Group title="Photos de la semaine" footer="Labo · Une photo par semaine, à tour de rôle, avec du grain et l’heure dans un coin. Elles passent avant la photo ci-dessous.">
+          <Row testID="photo-week" icon="images" tint={TINT.gray} label={weekN ? "Changer les photos" : "Choisir jusqu’à 8 photos"} value={weekN ? `${weekN}` : undefined} onPress={pickWeek} />
+          {weekN ? <Row testID="photo-week-remove" label="Retirer les photos de la semaine" danger chevron={false} onPress={() => removeWeekPhotos().catch(() => undefined)} /> : null}
+        </Group>
+      ) : null}
+
+      <Group title={device?.photo_version ? "Changer de photo" : `2. ${t("Choisir une photo")}`} footer={err ?? "Recadrée au format de l’écran. Les visages et les paysages contrastés rendent le mieux."}>
         <Row testID="photo-library" icon="images" tint={TINT.blue} label="Dans la galerie" onPress={() => pick(false)} />
         <Row testID="photo-camera" icon="camera" tint={TINT.gray} label="Prendre une photo" onPress={() => pick(true)} />
       </Group>
-      {has ? (
+      {device?.photo_version ? (
         <Group>
           <Row testID="photo-remove" label="Retirer la photo" danger chevron={false} onPress={() => removePhoto().catch(() => undefined)} />
         </Group>

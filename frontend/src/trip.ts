@@ -3,8 +3,10 @@
 // de descendre, et le serveur le garde (/devices/{id}/trip) pour que l'objet puisse un jour le suivre lui-même (l'objet
 // n°23 l'ignore). Il est aussi gardé sur le téléphone : l'itinéraire le montre en haut, avec « Arrêter ».
 import { useEffect, useState } from "react";
+import { Share } from "react-native";
 
 import { api, ensureDeviceId, Journey, JourneyLeg } from "@/src/api";
+import type { LiveLeg } from "@/src/liveStep";
 import { RAME_WHERE, rameShort } from "@/src/components/RamePos";
 import { t } from "@/src/i18n";
 import { askNotifications, replaceScheduled } from "@/src/notify";
@@ -21,6 +23,7 @@ export type ActiveTrip = {
   lines: Ride["line"][];
   message: string; // le texte posé sur l'objet (effacé par « Arrêter » s'il y est encore)
   started: number;
+  legs?: LiveLeg[]; // 10.0 (Labo, « Trajet en direct ») : chaque ligne avec ses arrêts, pour la notification qui avance
 };
 
 const KEY = "trip_active_v1";
@@ -30,6 +33,11 @@ const publish = (x: ActiveTrip | null) => {
   current = x;
   subs.forEach((f) => f(x));
 };
+/** Être prévenu quand un trajet commence ou s'arrête (le Labo s'y branche : trajet en direct). */
+export function onTrip(f: (x: ActiveTrip | null) => void) {
+  subs.add(f);
+  return () => subs.delete(f);
+}
 
 export const ridesOf = (j: Journey) => j.legs.filter((l): l is Ride => l.kind === "ride");
 export const arrivalTs = (j: Journey) => j.arr_ts ?? j.dep_ts + j.minutes * 60;
@@ -131,7 +139,17 @@ export async function startTrip(j: Journey, from: string, to: string, send: (tex
     await scheduleLeave(j, to);
     await scheduleWake(j);
   }
-  const trip: ActiveTrip = { from, to, dep: j.dep, arr: j.arr, dep_ts: j.dep_ts, arr_ts: arrivalTs(j), lines: rides.map((l) => l.line), message, started: Date.now() };
+  const legs: LiveLeg[] = rides.map((l) => ({
+    code: l.line.code,
+    from: l.from ?? "",
+    to: l.to,
+    direction: l.direction ?? "",
+    dep_ts: l.dep_ts ?? 0,
+    arr_ts: l.arr_ts ?? 0,
+    car: l.position ? rameShort(l.position) : null,
+    stops: (l.stop_list ?? []).map((x) => ({ name: x.name, ts: x.ts })),
+  }));
+  const trip: ActiveTrip = { from, to, dep: j.dep, arr: j.arr, dep_ts: j.dep_ts, arr_ts: arrivalTs(j), lines: rides.map((l) => l.line), message, started: Date.now(), legs };
   storage.setItem(KEY, JSON.stringify(trip)).catch(() => undefined);
   publish(trip);
   return { notified };
@@ -148,4 +166,25 @@ export async function stopTrip(clearMessage?: (ours: string) => void) {
   ensureDeviceId()
     .then((id) => api(`/devices/${id}/trip`, { method: "DELETE" }))
     .catch(() => undefined);
+}
+
+/** 10.0 (Labo, « Partager mon trajet ») : un lien que le proche ouvre dans son navigateur ; il montre le trajet en
+ * cours et s'éteint à l'arrivée ou quand on l'arrête. `name` : le prénom (« Malo est en route »). */
+export async function shareTripLink(name = ""): Promise<string> {
+  const id = await ensureDeviceId();
+  const r = await api<{ url: string; until: number }>(`/devices/${id}/trip/share`, { method: "POST", body: JSON.stringify({ name: name.trim().slice(0, 30) }) });
+  return r.url;
+}
+
+/** Partager le trajet en cours (la feuille de partage du téléphone). false : pas de trajet, ou le serveur ne répond pas. */
+export async function shareActiveTrip(name = ""): Promise<boolean> {
+  const trip = current ?? (await loadTrip());
+  if (!trip) return false;
+  try {
+    const url = await shareTripLink(name);
+    await Share.share({ message: `${t(`En route vers ${trip.to}, arrivée vers ${trip.arr}. Suivez mon trajet en direct :`)} ${url}` });
+    return true;
+  } catch {
+    return false;
+  }
 }

@@ -88,3 +88,21 @@ def test_trip_screen_fields():
     assert r["phase"] == "ride" and r["mins"] == 6 and r["alight"] == "Pasteur" and 0.38 <= r["progress"] <= 0.39
     a = t.trip_view(TRIP, T0 + 26 * 60 + 30)
     assert a["phase"] == "arrived" and a["progress"] == 1.0 and a["mins"] == 0
+
+
+# ---- 10.0 Labo, « Partager mon trajet » : la page qu'ouvre un proche
+def test_shared_page_shows_trip_and_escapes():
+    legs = TRIP["legs"] + [{"code": "<b>", "color": "red;background:url(x)", "text_color": "#FFFFFF"}]
+    v = t.trip_view(TRIP, T0 + 1100)
+    page = t.shared_trip_page(v, legs, "Malo <script>", "9:01")
+    assert "Malo &lt;script&gt; est en route" in page and "<script>" not in page
+    assert "Arrivée vers 9:08" in page and "jusqu’à Bir-Hakeim" in page
+    assert 'background:#007852' in page and "url(x)" not in page and "&lt;b&gt;" in page
+    assert 'http-equiv="refresh"' in page and "Mis à jour à 9:01" in page
+
+
+def test_shared_page_before_and_ended():
+    v = t.trip_view(TRIP, T0 - 4 * 60 - 10)
+    assert "Départ dans 5 min" in t.shared_trip_page(v, TRIP["legs"], "", "8:37")
+    ended = t.shared_trip_page(None, [], "Malo", "9:20")
+    assert "Ce trajet est terminé" in ended and "refresh" not in ended and "Malo" not in ended

@@ -33,7 +33,9 @@ import { haversine } from "@/src/geo";
 import { PLACE_TINT } from "@/src/places";
 import { RamePos } from "@/src/components/RamePos";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
-import { ridesOf, startTrip, stopTrip, useActiveTrip } from "@/src/trip";
+import { ridesOf, shareActiveTrip, startTrip, stopTrip, useActiveTrip } from "@/src/trip";
+import { useLabo } from "@/src/labo";
+import { useAccount } from "@/src/account";
 import { useMetro } from "@/src/useMetro";
 import { useAgenda } from "@/src/usePhone";
 import { storage } from "@/src/utils/storage";
@@ -99,6 +101,8 @@ export default function JourneyPage() {
   const [toast, setToast] = useState<string | null>(null);
   const [plan, setPlan] = useState<Journey | null>(null); // « Réveil pour ce trajet »
   const active = useActiveTrip();
+  const [labo] = useLabo();
+  const account = useAccount();
   const flash = (x: string) => {
     setToast(x);
     setTimeout(() => setToast(null), 4000);
@@ -235,6 +239,11 @@ export default function JourneyPage() {
               <Text style={s.activeSub} numberOfLines={1}>{`${t("Départ")} ${active.dep} · ${t("arrivée")} ${active.arr}`}</Text>
             </View>
           </View>
+          {labo.share_trip ? (
+            <Pressable testID="journey-share" hitSlop={10} onPress={() => shareActiveTrip(account.data?.name ?? "").then((ok) => !ok && flash(t("Partage impossible pour l’instant. Réessayez dans un moment.")))} style={[s.activeStop, { backgroundColor: g.card }]} accessibilityRole="button" accessibilityLabel={t("Partager mon trajet")}>
+              <Lucide name="share-2" size={16} color={colors.brandPrimary} />
+            </Pressable>
+          ) : null}
           <Pressable
             testID="journey-stop"
             hitSlop={10}

@@ -3,10 +3,12 @@
 // de la page (src/phoneBlocks.ts). Sans choix enregistré : les six d'avant la 10.0, dans le même ordre.
 import { useEffect, useState } from "react";
 
+import type { LaboFlags, LaboId } from "@/src/labo";
 import { storage } from "@/src/utils/storage";
 
-export type ShortcutKey = "timetables" | "home" | "alerts" | "leave" | "map" | "message" | "night" | "alarm" | "weather" | "velib" | "board" | "walk" | "widgets";
-export type ShortcutMeta = { key: ShortcutKey; label: string; short: string; sub: string; icon: string; tint: string };
+export type ShortcutKey = "timetables" | "home" | "alerts" | "leave" | "map" | "share" | "message" | "night" | "alarm" | "weather" | "velib" | "board" | "walk" | "widgets";
+// labo : un raccourci qui n'existe que si sa fonction du Labo est allumée
+export type ShortcutMeta = { key: ShortcutKey; label: string; short: string; sub: string; icon: string; tint: string; labo?: LaboId };
 
 // label : le nom dans les listes ; short : le titre de la tuile ; sub : ce qu'il fait (listes de la page Raccourcis)
 export const SHORTCUTS: ShortcutMeta[] = [
@@ -15,6 +17,7 @@ export const SHORTCUTS: ShortcutMeta[] = [
   { key: "alerts", label: "Trafic", short: "Trafic", sub: "Les perturbations de vos lignes", icon: "triangle-alert", tint: "#FF3B30" },
   { key: "leave", label: "Me prévenir", short: "Me prévenir", sub: "Une alerte quand il faut partir", icon: "bell-ring", tint: "#FF9500" },
   { key: "map", label: "Carte", short: "Carte", sub: "Les stations et les lignes autour", icon: "map", tint: "#34C759" },
+  { key: "share", label: "Partager mon trajet", short: "Partager", sub: "Un lien en direct pour un proche", icon: "share-2", tint: "#5856D6", labo: "share_trip" },
   { key: "message", label: "Message sur l’objet", short: "Message", sub: "Écrire un mot qui s’affiche à la maison", icon: "message-square", tint: "#34C759" },
   { key: "night", label: "Objet en mode nuit", short: "Mode nuit", sub: "Éteindre l’écran tout de suite", icon: "moon", tint: "#5856D6" },
   { key: "alarm", label: "Réveil de demain", short: "Réveil", sub: "Voir et changer l’heure en un geste", icon: "alarm-clock", tint: "#FF3B30" },
@@ -27,6 +30,11 @@ export const SHORTCUTS: ShortcutMeta[] = [
 export const MAX_SHORTCUTS = 6;
 export const DEFAULT_SHORTCUTS: ShortcutKey[] = ["leave", "alerts", "map", "widgets", "board", "walk"];
 export const shortcutMeta = (k: ShortcutKey) => SHORTCUTS.find((x) => x.key === k)!;
+/** Le raccourci peut-il servir ? (ceux du Labo, seulement quand leur fonction est allumée) */
+export const shortcutAvailable = (k: ShortcutKey, labo: LaboFlags) => {
+  const m = shortcutMeta(k);
+  return !m.labo || labo[m.labo] === true;
+};
 const KEY = "phone_shortcuts_v1";
 
 let mem: ShortcutKey[] | null = null;

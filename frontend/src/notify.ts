@@ -7,11 +7,13 @@ import * as Notifications from "expo-notifications";
 
 import { storage } from "@/src/utils/storage";
 
-export type Channel = "agenda" | "birthdays" | "traffic";
+export type Channel = "agenda" | "birthdays" | "traffic" | "live";
 const CHANNELS: Record<Channel, { name: string; description: string }> = {
   agenda: { name: "Agenda", description: "Rappels avant vos rendez-vous" },
   birthdays: { name: "Anniversaires", description: "Le matin d’un anniversaire" },
   traffic: { name: "Trafic du matin", description: "Une ligne perturbée avant de partir" },
+  // 10.0 (Labo) : la notification du trajet en direct, mise à jour sans bruit entre deux étapes
+  live: { name: "Trajet en direct", description: "Où vous en êtes du trajet, mis à jour en silence" },
 };
 
 let ready = false;
@@ -27,7 +29,7 @@ export async function setupNotifications() {
         await Notifications.setNotificationChannelAsync(id, {
           name: c.name,
           description: c.description,
-          importance: id === "traffic" ? Notifications.AndroidImportance.HIGH : Notifications.AndroidImportance.DEFAULT,
+          importance: id === "traffic" ? Notifications.AndroidImportance.HIGH : id === "live" ? Notifications.AndroidImportance.LOW : Notifications.AndroidImportance.DEFAULT,
           lightColor: "#0A84FF",
         });
       }

@@ -569,6 +569,10 @@ export type Device = {
   follow_phone_alarm?: boolean;
   phone_alarm?: { at: string | null; synced: string; app?: string; skipped?: string | null } | null;
   photo_version?: number | null;
+  week_photos?: number; // 10.0 (Labo, « Le grain de l'encre ») : les photos de la semaine
+  week_photos_v?: number;
+  labo_fireflies?: boolean; // 10.0 (Labo) : « Lucioles » avant le réveil
+  labo_ink?: boolean; // 10.0 (Labo) : « Le grain de l'encre »
   drawing_until?: string | null;
   drawing_version?: number | null;
   screen_text?: "normal" | "grand";
@@ -915,6 +919,8 @@ export async function updateDevice(body: {
   photo_when?: PhotoWhen;
   photo_start?: string;
   photo_end?: string;
+  labo_fireflies?: boolean;
+  labo_ink?: boolean;
   follow_phone_alarm?: boolean;
   screen_text?: "normal" | "grand";
   text_step?: number; // 10.0 : taille du texte de l'objet, 6 crans (0 ou absent : d'après screen_text)
@@ -942,6 +948,17 @@ async function deviceCall(path: string, method: "PUT" | "DELETE", body?: unknown
 }
 export const uploadPhoto = (image: string, when?: Exclude<PhotoWhen, "off">) => deviceCall("/photo", "PUT", { image, when });
 export const removePhoto = () => deviceCall("/photo", "DELETE");
+// 10.0 (Labo, « Le grain de l'encre ») : jusqu'à 8 photos, une par semaine, tramées avec du grain, l'heure dans un coin
+export const uploadWeekPhotos = (images: string[], when?: Exclude<PhotoWhen, "off">) => deviceCall("/photos/week", "PUT", { images, when });
+export const removeWeekPhotos = () => deviceCall("/photos/week", "DELETE");
+/** La photo de cette semaine (la même que choisit le serveur : numéro de semaine ISO, à tour de rôle). */
+export function weekPhotoIndex(count: number, d = new Date()) {
+  const x = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+  const day = x.getUTCDay() || 7;
+  x.setUTCDate(x.getUTCDate() + 4 - day);
+  const week = Math.ceil(((x.getTime() - Date.UTC(x.getUTCFullYear(), 0, 1)) / 86400000 + 1) / 7);
+  return count > 0 ? week % Math.min(count, 8) : 0;
+}
 export type Stroke = { points: number[]; width: 1 | 2 | 3 | 4 };
 export type DrawingText = { t: string; x: number; y: number; size: 1 | 2 | 3 | 4 };
 export const sendDrawing = (strokes: Stroke[], minutes: number, texts: DrawingText[] = []) => deviceCall("/drawing", "PUT", { strokes, minutes, texts });
@@ -949,7 +966,7 @@ export const removeDrawing = () => deviceCall("/drawing", "DELETE");
 // Son de réveil choisi sur le téléphone (MP3, WAV…) : converti par le serveur pour le buzzer de l'objet
 export const uploadSoundFile = (name: string, audio: string) => deviceCall("/sound_file", "PUT", { name, audio });
 export const removeSoundFile = () => deviceCall("/sound_file", "DELETE");
-export async function pictureSource(kind: "photo" | "drawing", v?: number | null) {
+export async function pictureSource(kind: "photo" | "drawing" | `week${number}`, v?: number | null) {
   const id = await ensureDeviceId();
   const pin = await getPin(id);
   return { uri: `${BASE}/devices/${id}/picture/${kind}.png?v=${v ?? 0}`, headers: pin ? { "X-Pin": pin } : undefined };
