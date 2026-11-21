@@ -9,7 +9,7 @@ import { Text } from "@/src/components/TText";
 import { musicAccess, musicAvailable, openAppSettings, openMusicAccess, setMusicEnabled } from "@/modules/app-icon";
 import { sendNowPlaying, updateDevice, useDevice } from "@/src/api";
 import { Group, MenuOption, MenuRow, Row, SubPage, TINT, ToggleRow, useGrouped } from "@/src/components/IosList";
-import { fonts, makeStyles, useTheme } from "@/src/theme";
+import { fonts, makeStyles, useTheme, radii } from "@/src/theme";
 import { useQueryClient } from "@tanstack/react-query";
 
 const DURATIONS: MenuOption<30 | 60 | 120 | 240>[] = [
@@ -102,7 +102,7 @@ export default function Music() {
 }
 
 const useStyles = makeStyles((c) => ({
-  hero: { marginTop: 18, borderRadius: 18, padding: 22, alignItems: "center", gap: 6 },
+  hero: { marginTop: 18, borderRadius: radii.card, padding: 22, alignItems: "center", gap: 6 },
   badge: { width: 60, height: 60, borderRadius: 18, alignItems: "center", justifyContent: "center", marginBottom: 6 },
   title: { fontFamily: fonts.semibold, fontSize: 20, color: c.onSurface, letterSpacing: -0.3 },
   text: { fontFamily: fonts.regular, fontSize: 14, lineHeight: 19, color: c.muted, textAlign: "center" },

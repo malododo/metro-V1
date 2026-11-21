@@ -36,7 +36,7 @@ export default function ScreenSettings() {
   const router = useRouter();
   const d = m.device;
   return (
-    <SubPage title="Écran" testID="settings-screen-look">
+    <SubPage title="Écran" testID="settings-screen-look" lead="L’allure de l’écran de l’objet : police, séparations, barre d’info, et la nuit.">
       <View style={{ marginTop: 16 }}>
         <AfterTransition height={210}>
           <EinkPreview view={m.v} fallback={{ station: m.profile?.station?.name, line: m.profile?.line }} />
@@ -62,7 +62,7 @@ export default function ScreenSettings() {
         />
         <Row
           testID="screen-info-bar"
-          icon="triangle-alert"
+          icon="panel-bottom"
           tint={TINT.orange}
           label="Barre d’info"
           value={d?.info_alerts === false && d?.agenda_on_screen === false ? "Non" : "Priorités"}
@@ -71,7 +71,7 @@ export default function ScreenSettings() {
         <Row
           testID="screen-message"
           icon="message-square"
-          tint={TINT.teal}
+          tint={TINT.green}
           label="Message"
           value={(m.v?.message ?? d?.message)?.text || "Aucun"}
           onPress={() => router.push("/reglages/message?from=ecran" as any)}

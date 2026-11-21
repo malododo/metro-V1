@@ -18,7 +18,7 @@ export default function Help() {
   const mail = () => Linking.openURL(`mailto:${SUPPORT_MAIL}?subject=${encodeURIComponent(`Quai d’heure ${version}`)}`).catch(() => undefined);
 
   return (
-    <SubPage title="Aide" testID="settings-help">
+    <SubPage title="Aide" testID="settings-help" lead="Une question, un souci ? Écrivez-nous ou signalez-le d’ici.">
       <Group footer="Le message part avec le journal de l’appli et le diagnostic du réveil, si vous le voulez. Vous voyez tout avant l’envoi.">
         <Row testID="help-report" icon="message-square-warning" tint={TINT.orange} label="Signaler un souci" sub="Un bug, un réveil manqué, un écran qui ne suit pas" onPress={() => setReport(true)} />
       </Group>

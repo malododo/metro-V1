@@ -130,8 +130,7 @@ export default function WalkTimes() {
   }, [lines, places]);
 
   return (
-    <SubPage title="Temps de marche" back="Départs" testID="settings-walk">
-      <Text style={s.lead}>{t("Le temps à pied jusqu’au quai, pour chaque départ. Mesuré sur vos vrais trajets quand c’est possible.")}</Text>
+    <SubPage title="Temps de marche" back="Départs" testID="settings-walk" lead="Le temps à pied jusqu’au quai, pour chaque départ. Mesuré sur vos vrais trajets quand c’est possible.">
       {!lines.length ? <Text style={s.lead}>{t("Aucune ligne pour l’instant. Ajoutez celle que vous prenez le plus souvent.")}</Text> : null}
 
       {groups.map((gr) => (
@@ -203,7 +202,7 @@ export default function WalkTimes() {
           options={[0, 1, 2, 3, 5, 10].map((x) => ({ value: x, label: x ? `+${x} min` : t("Aucune") }))}
           onChange={(x) => m.patchProfile({ margin: x })}
         />
-        <Row testID="elsewhere-pace" icon="footprints" tint={TINT.teal} label="Mon allure" sub={t("Se règle dans Compte")} value={t(PACE_LABEL[p?.pace ?? "normal"] ?? "Normal")} onPress={() => router.push("/reglages/compte" as any)} />
+        <Row testID="elsewhere-pace" icon="footprints" tint={TINT.purple} label="Mon allure" sub={t("Se règle dans Compte")} value={t(PACE_LABEL[p?.pace ?? "normal"] ?? "Normal")} onPress={() => router.push("/reglages/compte" as any)} />
       </Group>
 
       {/* le chrono : mesurer pour de vrai, de la porte au quai */}

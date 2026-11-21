@@ -63,7 +63,7 @@ export default function InfoBarSettings() {
   const d = m.device;
   const agendaOn = d?.agenda_on_screen ?? true;
   return (
-    <SubPage title="Barre d’info" back="Écran" testID="settings-info-bar">
+    <SubPage title="Barre d’info" back="Écran" testID="settings-info-bar" lead="La ligne en bas de l’écran : ce qu’elle montre, dans l’ordre de priorité.">
       <View style={{ marginTop: 16 }}>
         <AfterTransition height={210}>
           <EinkPreview view={m.v ? { ...m.v, display_mode: "transport" } : undefined} fallback={{ station: m.profile?.station?.name, line: m.profile?.line }} />
@@ -92,7 +92,7 @@ export default function InfoBarSettings() {
         <MenuRow
           testID="info-lead"
           icon="footprints"
-          tint={TINT.green}
+          tint={TINT.purple}
           label="Temps pour y aller"
           value={(d?.info_lead ?? 20) as InfoLead}
           options={LEADS}

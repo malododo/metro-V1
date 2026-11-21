@@ -19,7 +19,7 @@ export default function Journeys() {
   }, []);
 
   return (
-    <SubPage title="Marche et position" testID="settings-journeys">
+    <SubPage title="Marche et position" testID="settings-journeys" lead="Vos lieux, le temps à pied jusqu’au quai et la position du téléphone, pour savoir quand partir.">
       <Group footer="Domicile, Travail, Maison de vacances… : leurs lignes s’affichent toutes sur le même écran.">
         <Row
           testID="open-places"
@@ -32,7 +32,7 @@ export default function Journeys() {
         <Row
           testID="row-walk-measure"
           icon="footprints"
-          tint={TINT.green}
+          tint={TINT.purple}
           label="Temps de marche"
           value={p?.station ? `${Math.max(1, p.walk_auto + p.walk_adjust)} min` : undefined}
           onPress={() => router.push("/reglages/marche")}

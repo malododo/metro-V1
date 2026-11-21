@@ -17,8 +17,8 @@ export const SETTINGS_INDEX: SettingEntry[] = [
   // ---- Réglages de l'écran › L'objet
   E("ecran", "L’objet", "Écran", "rectangle-horizontal", C.gray, "/reglages/ecran", "ecran affichage police caracteres typo coins taille du texte gros texte objet encre rafraichissement nettete nettoyage"),
   E("ecran", "Écran", "Police de l’écran", "type", C.gray, "/reglages/police", "police font typo caracteres ecriture helvetica lettres taille du texte gros texte grand curseur chiffres plus gras epais lisible"),
-  E("ecran", "Écran", "Séparations", "layout-grid", C.purple, "/reglages/separations", "separation des cases filets fins cases arrondies espace seul titres inverses cadres traits bandeaux relief pointilles etiquettes aere maison"),
-  E("ecran", "Écran", "Barre d’info", "triangle-alert", C.orange, "/reglages/barre-info", "barre info bandeau perturbation grave alerte trafic rendez-vous agenda partir priorites alternance"),
+  E("ecran", "Écran", "Séparations", "layout-grid", C.gray, "/reglages/separations", "separation des cases filets fins cases arrondies espace seul titres inverses cadres traits bandeaux relief pointilles etiquettes aere maison"),
+  E("ecran", "Écran", "Barre d’info", "panel-bottom", C.orange, "/reglages/barre-info", "barre info bandeau perturbation grave alerte trafic rendez-vous agenda partir priorites alternance"),
   E("ecran", "L’objet", "Horloge", "clock", C.orange, "/reglages/horloge", "cadran montre heure soleil analogique numerique aiguilles"),
   E("ecran", "L’objet", "Réveils", "alarm-clock", C.red, "/reglages/reveils", "alarme reveil sonnerie matin snooze repetition lever debout"),
   E("ecran", "Réveils", "Diagnostic du réveil", "stethoscope", C.green, "/reglages/reveil-diagnostic", "reveil rate pas sonne probleme journal synchronise recu objet demarrage automatique batterie xiaomi copier"),
@@ -36,7 +36,7 @@ export const SETTINGS_INDEX: SettingEntry[] = [
   E("ecran", "Sur l’écran", "Agenda", "calendar-days", C.pink, "/reglages/agenda", "calendrier rendez-vous google outlook evenement"),
   E("ecran", "Sur l’écran", "Anniversaires", "cake", C.purple, "/reglages/anniversaires", "fete anniversaire age"),
   E("ecran", "Sur l’écran", "Tâches", "list-checks", C.orange, "/reglages/taches", "google tasks a faire liste courses todo"),
-  E("ecran", "Sur l’écran", "Messages reçus", "message-circle", C.teal, "/reglages/messages", "whatsapp sms telegram signal messenger texto"),
+  E("ecran", "Sur l’écran", "Messages reçus", "message-circle", C.green, "/reglages/messages", "whatsapp sms telegram signal messenger texto"),
   E("ecran", "Sur l’écran", "Mails", "mail", C.blue, "/reglages/mails", "email courriel gmail outlook"),
   E("ecran", "Sur l’écran", "Musique", "music", C.pink, "/reglages/musique", "spotify deezer chanson en ecoute"),
   // ---- Réglages de l'écran › Écrans
@@ -56,7 +56,7 @@ export const SETTINGS_INDEX: SettingEntry[] = [
   // ---- Réglages du téléphone › Téléphone
   E("telephone", "Téléphone", "Notifications", "bell", C.red, "/reglages/notifications", "alerte rappel trafic prevenir notification"),
   E("telephone", "Notifications", "Heures de silence", "moon", C.indigo, "/reglages/notifications", "silence nuit ne pas deranger calme dormir"),
-  E("telephone", "Notifications", "Alerte trafic du matin", "triangle-alert", C.orange, "/reglages/notifications", "trafic perturbation greve travaux ligne incident"),
+  E("telephone", "Notifications", "Alerte trafic du matin", "triangle-alert", C.red, "/reglages/notifications", "trafic perturbation greve travaux ligne incident"),
   E("telephone", "Notifications", "Rappels de l’agenda", "calendar-days", C.pink, "/reglages/notifications", "rendez-vous rappel calendrier agenda"),
   E("telephone", "Notifications", "Dernier métro", "moon-star", C.indigo, "/reglages/notifications", "dernier metro soir rentrer"),
   E("telephone", "Téléphone", "Widgets", "layout-dashboard", C.indigo, "/widgets", "ecran d'accueil android widget"),

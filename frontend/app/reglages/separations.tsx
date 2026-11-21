@@ -31,7 +31,7 @@ export default function SeparationSettings() {
   const base = screen === "home" ? home.data : m.v ? { ...m.v, display_mode: "transport" as const } : undefined;
   const view = base ? { ...base, cards: value } : undefined;
   return (
-    <SubPage title="Séparations" back="Écran" testID="settings-separations">
+    <SubPage title="Séparations" back="Écran" testID="settings-separations" lead="Les traits qui séparent les cases de l’écran.">
       <View style={{ marginTop: 14, gap: 14 }}>
         <Segmented
           testID="separations-screen"

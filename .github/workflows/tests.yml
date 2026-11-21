@@ -71,6 +71,9 @@ jobs:
       - name: Réglages rangés d'un seul côté (écran ou téléphone)
         working-directory: frontend
         run: node scripts/check-settings.js
+      - name: Mêmes icônes et mêmes couleurs pour la même chose
+        working-directory: frontend
+        run: node scripts/check-icons.js
       - name: Installer
         working-directory: frontend
         run: yarn install --ignore-scripts

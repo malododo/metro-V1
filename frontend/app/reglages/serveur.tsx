@@ -9,7 +9,7 @@ import { Text } from "@/src/components/TText";
 import { fetchStatus, ServerStatus, useServerStatus } from "@/src/api";
 import { Group, Row, SubPage, TINT, useGrouped } from "@/src/components/IosList";
 import { PrimaryButton } from "@/src/components/ui";
-import { fonts, makeStyles, useTheme } from "@/src/theme";
+import { fonts, makeStyles, useTheme, radii } from "@/src/theme";
 import { locale } from "@/src/i18n";
 
 const at = (iso: string | null) => (iso ? new Date(iso).toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit" }) : "");
@@ -76,7 +76,7 @@ export default function ServerPage() {
 }
 
 const useStyles = makeStyles((c) => ({
-  hero: { marginTop: 18, borderRadius: 18, padding: 22, alignItems: "center", gap: 6 },
+  hero: { marginTop: 18, borderRadius: radii.card, padding: 22, alignItems: "center", gap: 6 },
   badge: { width: 60, height: 60, borderRadius: 18, alignItems: "center", justifyContent: "center", marginBottom: 6 },
   title: { fontFamily: fonts.semibold, fontSize: 20, color: c.onSurface, letterSpacing: -0.3, textAlign: "center" },
   text: { fontFamily: fonts.regular, fontSize: 14, lineHeight: 19, color: c.muted, textAlign: "center" },

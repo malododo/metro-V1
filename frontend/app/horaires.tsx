@@ -95,8 +95,7 @@ export default function Timetables() {
   );
   if (!line)
     return (
-      <SubPage title="Fiches horaires" back="Départs" testID="timetables">
-        <Text style={s.lead}>{t("Tous les passages prévus d’une ligne, en semaine, le samedi et le dimanche.")}</Text>
+      <SubPage title="Fiches horaires" back="Départs" testID="timetables" lead="Tous les passages prévus d’une ligne, en semaine, le samedi et le dimanche.">
         {lines.length ? (
           <View style={[s.card, { backgroundColor: g.card, marginTop: 16 }]}>
             {lines.map((l, i) => (

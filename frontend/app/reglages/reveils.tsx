@@ -118,7 +118,7 @@ export default function AlarmSettings() {
         <Group title="Depuis le téléphone" footer="Ce réglage vit dans Réglages du téléphone : ici, seulement un lien.">
           <ElsewhereRow
             testID="elsewhere-phone-alarm"
-            icon="smartphone"
+            icon="alarm-clock"
             tint={TINT.orange}
             label="Réveil du téléphone"
             side="telephone"

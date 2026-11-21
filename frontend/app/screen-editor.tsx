@@ -444,7 +444,7 @@ export default function ScreenEditor() {
         return [
           <Row icon="train-front" tint={TINT.blue} key="stop" testID="widget-stop-row" label="Transport" value={stopLabel(w.settings.stop)} onPress={() => (setSel(w.id), setSheet("stop"))} />,
           ...(w.h >= 2 ? [<ToggleRow icon="list-ordered" tint={TINT.blue} key="then" label="Passages suivants" value={w.settings.show_then !== false} onChange={(v) => setSetting(w.id, { show_then: v })} testID={`widget-then-${w.id}`} />] : []),
-          <ToggleRow icon="footprints" tint={TINT.green} key="leave" label="Temps de marche" sub="« Partir dans 4 min »" value={w.settings.show_leave !== false} onChange={(v) => setSetting(w.id, { show_leave: v })} testID={`widget-leave-${w.id}`} />,
+          <ToggleRow icon="footprints" tint={TINT.purple} key="leave" label="Temps de marche" sub="« Partir dans 4 min »" value={w.settings.show_leave !== false} onChange={(v) => setSetting(w.id, { show_leave: v })} testID={`widget-leave-${w.id}`} />,
           warnRow(w),
         ];
       case "velib":

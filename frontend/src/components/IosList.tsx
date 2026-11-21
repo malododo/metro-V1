@@ -7,9 +7,9 @@ import { Text } from "@/src/components/TText";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useKeyboardLift } from "@/src/components/Sheet";
-import { Toggle } from "@/src/components/ui";
+import { PressableScale, Toggle } from "@/src/components/ui";
 import { t } from "@/src/i18n";
-import { fonts, getAccentIcons, makeStyles, useTheme } from "@/src/theme";
+import { fonts, getAccentIcons, makeStyles, useTheme, radii } from "@/src/theme";
 
 // Fond de page gris et cartes blanches (inversé en sombre), comme Réglages
 export function useGrouped() {
@@ -101,21 +101,15 @@ export function Row({
   return (
     <Pressable testID={testID} onPress={onPress} disabled={!onPress} style={({ pressed }) => [s.row, pressed && onPress ? { backgroundColor: colors.surfaceTertiary } : null]}>
       {icon ? <Icon name={icon} tint={tint} /> : null}
-      <View style={{ flex: 1, gap: 2, paddingVertical: sub ? 10 : 0 }}>
-        <Text style={[s.label, danger && { color: colors.error }]} numberOfLines={1}>
-          {t(label)}
-        </Text>
-        {sub ? (
-          <Text style={s.sub} numberOfLines={2}>
-            {t(sub)}
-          </Text>
-        ) : null}
+      {/* 10.0 : rien n'est coupé — le libellé passe à la ligne, et la valeur se met dessous quand les deux ne
+          tiennent pas côte à côte */}
+      <View style={{ flex: 1, gap: 2, paddingVertical: sub ? 10 : 8 }}>
+        <View style={s.labelLine}>
+          <Text style={[s.label, danger && { color: colors.error }]}>{t(label)}</Text>
+          {value ? <Text style={s.value}>{t(value)}</Text> : null}
+        </View>
+        {sub ? <Text style={s.sub}>{t(sub)}</Text> : null}
       </View>
-      {value ? (
-        <Text style={s.value} numberOfLines={1}>
-          {t(value)}
-        </Text>
-      ) : null}
       {badge ? (
         <View style={s.badge}>
           <Text style={s.badgeText}>{badge}</Text>
@@ -265,11 +259,11 @@ export function PopMenu<T extends string | number>({
               >
                 <View style={{ width: 22 }}>{o.value === value ? <Lucide name="check" size={17} color={colors.onSurface} /> : null}</View>
                 <View style={{ flex: 1 }}>
-                  <Text style={s.menuLabel} numberOfLines={1}>
+                  <Text style={s.menuLabel} numberOfLines={2}>
                     {t(o.label)}
                   </Text>
                   {o.sub ? (
-                    <Text style={s.menuSub} numberOfLines={1}>
+                    <Text style={s.menuSub} numberOfLines={2}>
                       {t(o.sub)}
                     </Text>
                   ) : null}
@@ -301,7 +295,10 @@ export function AfterTransition({ children, height }: { children: React.ReactNod
 // Une page qui défile peut se figer le temps d'un geste (déplacer une case de l'éditeur, tourner un cadran…)
 export const ScrollLock = React.createContext<(locked: boolean) => void>(() => undefined);
 
-export function SubPage({ title, back = "Réglages", children, testID, right, bleed }: { title: string; back?: string; children: React.ReactNode; testID?: string; right?: React.ReactNode; bleed?: boolean }) {
+// 10.0 (harmonisation) : un en-tête commun — le grand titre, `lead` (une phrase : à quoi sert la page) et `action`
+// (l'action principale de la page, en gros bouton sous la phrase)
+export type PageAction = { label: string; icon?: string; onPress: () => void; testID?: string };
+export function SubPage({ title, back = "Réglages", children, testID, right, bleed, lead, action }: { title: string; back?: string; children: React.ReactNode; testID?: string; right?: React.ReactNode; bleed?: boolean; lead?: string; action?: PageAction }) {
   const params = useLocalSearchParams<{ from?: string }>();
   if (params?.from === "home") back = "Accueil"; // page ouverte depuis l'accueil (tuile, bouton rond, « Aujourd'hui »…)
   else if (params?.from === "ecran") back = "Écran"; // depuis « Réglages de l'écran »
@@ -347,6 +344,15 @@ export function SubPage({ title, back = "Réglages", children, testID, right, bl
         onScroll={Animated.event([{ nativeEvent: { contentOffset: { y } } }], { useNativeDriver: true })}
       >
         <Animated.Text style={[s.title, bleed && { marginHorizontal: 16 }, { opacity: fade, transform: [{ scale: grow }], transformOrigin: "left center" } as any]}>{t(title)}</Animated.Text>
+        {lead ? <Text style={[s.lead, bleed && { marginHorizontal: 16 }]} testID="subpage-lead">{t(lead)}</Text> : null}
+        {action ? (
+          <PressableScale testID={action.testID ?? "subpage-action"} onPress={action.onPress} scaleTo={0.97} style={[s.action, bleed && { marginHorizontal: 16 }, { backgroundColor: colors.brandPrimary }]}>
+            {action.icon ? <Lucide name={action.icon as any} size={18} color={colors.onBrandPrimary} /> : null}
+            <Text style={[s.actionText, { color: colors.onBrandPrimary }]} numberOfLines={1}>
+              {t(action.label)}
+            </Text>
+          </PressableScale>
+        ) : null}
         <Animated.View style={{ opacity: enter.interpolate({ inputRange: [0, 1], outputRange: [0.001, 1] }), transform: [{ translateY: enter.interpolate({ inputRange: [0, 1], outputRange: [14, 0] }) }] }}>
           {children}
         </Animated.View>
@@ -357,16 +363,18 @@ export function SubPage({ title, back = "Réglages", children, testID, right, bl
 }
 
 const useStyles = makeStyles((c) => ({
-  group: { marginTop: 22 },
-  groupTitle: { paddingHorizontal: 16, paddingBottom: 6, fontFamily: fonts.regular, fontSize: 13, color: c.muted, textTransform: "uppercase", letterSpacing: 0.3 },
-  card: { borderRadius: 12, overflow: "hidden" },
+  // 10.0 (harmonisation) : cartes arrondies à 22, plus d'air entre les groupes, titres de groupe plus lisibles
+  group: { marginTop: 30 },
+  groupTitle: { paddingHorizontal: 16, paddingBottom: 7, fontFamily: fonts.medium, fontSize: 13.5, color: c.muted, textTransform: "uppercase", letterSpacing: 0.4 },
+  card: { borderRadius: radii.card, overflow: "hidden" },
   sep: { height: 1, backgroundColor: c.divider, marginLeft: 16 },
-  footer: { paddingHorizontal: 16, paddingTop: 6, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: c.muted },
+  footer: { paddingHorizontal: 16, paddingTop: 7, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: c.muted },
   row: { minHeight: 48, paddingHorizontal: 16, flexDirection: "row", alignItems: "center", gap: 12 },
   icon: { width: 29, height: 29, borderRadius: 7, alignItems: "center", justifyContent: "center" },
-  label: { fontFamily: fonts.regular, fontSize: 17, color: c.onSurface },
+  labelLine: { flexDirection: "row", flexWrap: "wrap", alignItems: "baseline", columnGap: 10, rowGap: 2 },
+  label: { flexShrink: 1, fontFamily: fonts.regular, fontSize: 17, color: c.onSurface },
   sub: { fontFamily: fonts.regular, fontSize: 13, color: c.muted },
-  value: { fontFamily: fonts.regular, fontSize: 17, color: c.muted, maxWidth: "50%" },
+  value: { flexShrink: 1, marginLeft: "auto", fontFamily: fonts.regular, fontSize: 17, color: c.muted, textAlign: "right" },
   badge: { minWidth: 22, height: 22, borderRadius: 11, paddingHorizontal: 6, backgroundColor: "#FF3B30", alignItems: "center", justifyContent: "center" },
   badgeText: { fontFamily: fonts.semibold, fontSize: 13, color: "#FFFFFF" },
   menu: { position: "absolute", borderRadius: 14, overflow: "hidden", shadowColor: "#000", shadowOpacity: 0.18, shadowRadius: 24, shadowOffset: { width: 0, height: 8 }, elevation: 12 },
@@ -380,4 +388,7 @@ const useStyles = makeStyles((c) => ({
   back: { height: 44, maxWidth: 140, paddingHorizontal: 8, flexDirection: "row", alignItems: "center", alignSelf: "flex-start" },
   backText: { fontFamily: fonts.regular, fontSize: 17, color: c.brandPrimary },
   title: { fontFamily: fonts.bold, fontSize: 34, letterSpacing: -0.8, color: c.onSurface, paddingHorizontal: 4, marginTop: 4 },
+  lead: { marginTop: 4, paddingHorizontal: 4, fontFamily: fonts.regular, fontSize: 15.5, lineHeight: 21.5, color: c.muted },
+  action: { marginTop: 16, height: 50, borderRadius: 25, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, paddingHorizontal: 20 },
+  actionText: { fontFamily: fonts.semibold, fontSize: 16.5 },
 }));

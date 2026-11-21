@@ -45,7 +45,7 @@ export default function DeviceSettings() {
   const status = !vd?.paired ? "Pas encore relié" : vd.online === false ? "Hors ligne" : vd.wifi_ok === false ? "Wi‑Fi déconnecté" : "Connecté";
 
   return (
-    <SubPage title="Objet" testID="settings-device">
+    <SubPage title="Objet" testID="settings-device" lead="L’état de l’objet, son appairage, ses mises à jour et son bouton.">
       <Group title="État" footer={!vd?.paired ? "Téléversez le programme dans l’objet, puis rejoignez le Wi‑Fi « Quai-dheure » avec votre téléphone pour le connecter." : undefined}>
         <Row icon={vd?.paired && vd.online !== false ? "wifi" : "wifi-off"} tint={vd?.paired && vd.online !== false ? TINT.green : TINT.gray} label={status} value={ago(vd?.last_seen ?? d?.last_seen)} />
       </Group>

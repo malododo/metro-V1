@@ -21,7 +21,7 @@ import { Group, MenuRow, Row, SubPage, TINT, ToggleRow, useGrouped } from "@/src
 import { locale, t } from "@/src/i18n";
 import { Sheet } from "@/src/components/Sheet";
 import { PressableScale, PrimaryButton } from "@/src/components/ui";
-import { fonts, makeStyles, useTheme } from "@/src/theme";
+import { fonts, makeStyles, useTheme, radii } from "@/src/theme";
 import { useMetro } from "@/src/useMetro";
 
 const MONTHS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
@@ -475,7 +475,7 @@ function Profile() {
         <MenuRow
           testID="account-pace"
           icon="footprints"
-          tint={TINT.green}
+          tint={TINT.purple}
           label="Votre pas"
           value={m.profile?.pace ?? "normal"}
           options={[
@@ -623,7 +623,7 @@ const useStyles = makeStyles((c) => ({
   perks: { alignSelf: "stretch", gap: 10, marginTop: 6 },
   perk: { flexDirection: "row", alignItems: "center", gap: 10 },
   perkText: { flex: 1, fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: c.onSurface },
-  hero: { marginTop: 18, borderRadius: 18, paddingVertical: 22, paddingHorizontal: 22, alignItems: "center", gap: 6 },
+  hero: { marginTop: 18, borderRadius: radii.card, paddingVertical: 22, paddingHorizontal: 22, alignItems: "center", gap: 6 },
   heroIcon: { width: 60, height: 60, borderRadius: 30, alignItems: "center", justifyContent: "center", marginBottom: 6 },
   heroTitle: { fontFamily: fonts.semibold, fontSize: 20, color: c.onSurface, letterSpacing: -0.3, textAlign: "center" },
   heroText: { fontFamily: fonts.regular, fontSize: 14, lineHeight: 19, color: c.muted, textAlign: "center" },

@@ -57,7 +57,7 @@ export default function Departures() {
   };
 
   return (
-    <SubPage title="Mes départs" back="Accueil" testID="departures">
+    <SubPage title="Mes départs" back="Accueil" testID="departures" lead="Vos lieux et les lignes suivies depuis chacun, dans l’ordre de l’écran.">
       {/* les lieux, chacun avec sa mini-carte */}
       <Text style={s.head}>{t("Lieux")}</Text>
       <View style={[s.card, { backgroundColor: g.card }]}>
@@ -164,7 +164,7 @@ export default function Departures() {
 
       <Group>
         <Row testID="departs-walk" icon="footprints" tint={TINT.purple} label="Temps de marche" value={walk != null ? `${walk} min` : undefined} onPress={() => router.push("/reglages/marche" as any)} />
-        <Row testID="departs-timetables" icon="list" tint={TINT.teal} label="Fiches horaires" onPress={() => router.push("/horaires" as any)} />
+        <Row testID="departs-timetables" icon="table-2" tint={TINT.teal} label="Fiches horaires" onPress={() => router.push("/horaires" as any)} />
       </Group>
 
       <LineSheet line={open} places={places} onClose={() => setOpen(null)} />

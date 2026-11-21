@@ -138,7 +138,7 @@ export default function TransportSettings() {
   const counts = ["1", "2", "3", "4"].slice(0, maxCount);
 
   return (
-    <SubPage title="Transport" testID="settings-transport">
+    <SubPage title="Transport" testID="settings-transport" lead="Comment l’objet montre vos départs : le style de l’écran, ses cases et vos lignes.">
       <View style={{ marginTop: 16 }}>
         <AfterTransition height={210}>
           <EinkPreview view={m.v ? { ...m.v, display_mode: "transport" } : undefined} fallback={{ station: p?.station?.name, line: p?.line, direction: p?.both_directions ? null : p?.direction }} />
@@ -199,7 +199,7 @@ export default function TransportSettings() {
       </Group>
 
       <Group title="Informations">
-        <ToggleRow icon="footprints" tint={TINT.green} label="Temps de marche" sub="« Partir dans… » sous les minutes" value={!!t0?.walking} onChange={(x) => m.setToggle("walking", x)} testID="toggle-walking" />
+        <ToggleRow icon="footprints" tint={TINT.purple} label="Temps de marche" sub="« Partir dans… » sous les minutes" value={!!t0?.walking} onChange={(x) => m.setToggle("walking", x)} testID="toggle-walking" />
         <ToggleRow icon="list-ordered" tint={TINT.blue} label="Passages suivants" value={!!t0?.departures} onChange={(x) => m.setToggle("departures", x)} testID="toggle-departures" />
         <ToggleRow icon="radio" tint={TINT.green} label="Direct ou prévu" sub="Après « min » : un signal si la minute est en direct, « prévu » sinon" value={t0?.live !== false} onChange={(x) => m.setToggle("live", x)} testID="toggle-live" />
         <ToggleRow icon="cloud-rain" tint={TINT.teal} label="Pluie annoncée" sub="« Pluie vers 17h » à côté de la météo" value={p?.rain_alert ?? true} onChange={(x) => m.patchProfile({ rain_alert: x })} testID="toggle-rain" />

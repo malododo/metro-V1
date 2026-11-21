@@ -42,7 +42,7 @@ export default function Language() {
     );
   };
   return (
-    <SubPage title="Langue" testID="settings-language">
+    <SubPage title="Langue" testID="settings-language" lead="La langue de l’appli sur ce téléphone.">
       <Group>
         <Item k="auto" title={t("Automatique")} sub={`${t("Comme le téléphone")} · ${LANG_LABEL[getLang()]}`} />
       </Group>

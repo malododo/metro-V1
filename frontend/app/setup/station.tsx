@@ -10,7 +10,7 @@ import { api, MODE_LABEL, Station, TRANSIT_MODES, TransitMode, useDevice, walkMi
 import { t } from "@/src/i18n";
 import { DemoLabel, LineBadge, PrimaryButton, SelectionCircle, SetupScaffold } from "@/src/components/ui";
 import { draft } from "@/src/draft";
-import { fonts, makeStyles, useTheme } from "@/src/theme";
+import { fonts, makeStyles, useTheme, radii } from "@/src/theme";
 
 export default function StationStep() {
   const s = useStyles();
@@ -181,7 +181,7 @@ const useStyles = makeStyles((c) => ({
   tabText: { fontFamily: fonts.semibold, fontSize: 15 },
   tabCount: { fontFamily: fonts.medium, fontSize: 13 },
   content: { paddingHorizontal: 24, paddingBottom: 24, gap: 12 },
-  card: { minHeight: 124, borderRadius: 20, borderWidth: 1.5, padding: 20, gap: 16, justifyContent: "center" },
+  card: { minHeight: 124, borderRadius: radii.card, borderWidth: 1.5, padding: 20, gap: 16, justifyContent: "center" },
   nameRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12, minHeight: 24 },
   name: { flex: 1, fontFamily: fonts.semibold, fontSize: 17, color: c.onSurface },
   details: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12, minHeight: 24 },

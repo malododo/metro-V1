@@ -93,7 +93,7 @@ export default function PhoneAlarmSettings() {
     return (
       <SubPage title="Réveil du téléphone" testID="settings-phone-alarm">
         <Group footer="Sur iPhone, les réveils de l’Horloge ne peuvent pas être lus : créez vos réveils dans Quai d’heure (Réglages de l’écran › Réveils).">
-          <Row testID="phone-alarm-unavailable" icon="alarm-clock" tint={TINT.gray} label="Suivre le réveil du téléphone" value="Indisponible" />
+          <Row testID="phone-alarm-unavailable" icon="alarm-clock" tint={TINT.orange} label="Suivre le réveil du téléphone" value="Indisponible" />
         </Group>
       </SubPage>
     );

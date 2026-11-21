@@ -13,7 +13,7 @@ import { Group, Row, SubPage, TINT } from "@/src/components/IosList";
 import { Sheet } from "@/src/components/Sheet";
 import { PressableScale, PrimaryButton } from "@/src/components/ui";
 import { getLang, t } from "@/src/i18n";
-import { fonts, makeStyles, useTheme } from "@/src/theme";
+import { fonts, makeStyles, useTheme, radii } from "@/src/theme";
 
 export default function MyScreens() {
   const s = useStyles();
@@ -36,7 +36,7 @@ export default function MyScreens() {
   };
 
   return (
-    <SubPage title="Mes écrans" back="Accueil" testID="settings-screens">
+    <SubPage title="Mes écrans" back="Accueil" testID="settings-screens" lead="Tous vos Quai d’heure : ceux de ce téléphone, et ceux de vos proches.">
       <Group title="Sur ce téléphone" footer="Chaque écran garde son trajet, ses réveils et son affichage. Touchez-en un pour le régler.">
         {list.map((d) => (
           <Pressable key={d.id} testID={`screen-${d.id}`} onPress={() => go(d.id)} style={({ pressed }) => [s.row, pressed && { backgroundColor: colors.surfaceTertiary }]}>
@@ -239,7 +239,7 @@ const useStyles = makeStyles((c) => ({
   sub: { fontFamily: fonts.regular, fontSize: 13, color: c.muted },
   input: { minHeight: 48, borderRadius: 12, paddingHorizontal: 14, fontFamily: fonts.regular, fontSize: 17, color: c.onSurface },
   code: { fontFamily: fonts.regular, fontSize: 14, color: c.muted, paddingHorizontal: 4 },
-  card: { borderRadius: 20, padding: 16, gap: 10, backgroundColor: c.surfaceSecondary },
+  card: { borderRadius: radii.card, padding: 16, gap: 10, backgroundColor: c.surfaceSecondary },
   cardTitle: { fontFamily: fonts.semibold, fontSize: 17, color: c.onSurface },
   cardText: { fontFamily: fonts.regular, fontSize: 14, lineHeight: 20, color: c.muted },
 }));

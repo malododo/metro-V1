@@ -36,7 +36,7 @@ import { ScreenPager } from "@/src/components/ScreenPager";
 import { LineBadge } from "@/src/components/ui";
 import { loadNotifPrefs, replaceScheduled } from "@/src/notify";
 import { storage } from "@/src/utils/storage";
-import { fonts, makeStyles, useTheme } from "@/src/theme";
+import { fonts, makeStyles, useTheme, radii } from "@/src/theme";
 import { useMetro } from "@/src/useMetro";
 import { usePlace } from "@/src/usePlace";
 import { useAgenda } from "@/src/usePhone";
@@ -1253,7 +1253,7 @@ const useStyles = makeStyles((c) => ({
   aroundMinSoft: { fontFamily: fonts.medium, fontSize: 13, color: c.muted },
   quickLabel: { fontFamily: fonts.regular, fontSize: 12, color: c.muted },
   sectionTitle: { paddingHorizontal: 16, paddingBottom: 6, paddingTop: 4, fontFamily: fonts.regular, fontSize: 13, color: c.muted, textTransform: "uppercase", letterSpacing: 0.3 },
-  list: { borderRadius: 12, overflow: "hidden" },
+  list: { borderRadius: radii.card, overflow: "hidden" },
   today: { minHeight: 48, paddingHorizontal: 16, flexDirection: "row", alignItems: "center", gap: 12 },
   todayLine: { borderBottomWidth: 1, borderBottomColor: c.divider },
   todayLabel: { flex: 1, fontFamily: fonts.regular, fontSize: 16, color: c.onSurface },

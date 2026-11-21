@@ -10,7 +10,7 @@ import { countdown } from "@/src/components/EinkClock";
 import { useGrouped } from "@/src/components/IosList";
 import { PressableScale, Toggle } from "@/src/components/ui";
 import { t } from "@/src/i18n";
-import { fonts, makeStyles, useTheme } from "@/src/theme";
+import { fonts, makeStyles, useTheme, radii } from "@/src/theme";
 
 // ------------------------------------------------------------------ réveils (jusqu'à 4)
 export function AlarmsCard({
@@ -211,7 +211,7 @@ export function MessageCard({
 }
 
 const useStyles = makeStyles((c) => ({
-  card: { borderRadius: 12, backgroundColor: c.surfaceSecondary, overflow: "hidden" },
+  card: { borderRadius: radii.card, backgroundColor: c.surfaceSecondary, overflow: "hidden" },
   row: { minHeight: 56, paddingHorizontal: 16, flexDirection: "row", alignItems: "center", gap: 10 },
   divider: { borderBottomWidth: 1, borderBottomColor: c.divider },
   body: { flex: 1, flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 8 },

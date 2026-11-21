@@ -83,18 +83,18 @@ export function LineSheet({ line: opened, places, onClose }: { line: ScreenLine 
         <MenuRow
           testID="line-walk"
           icon="footprints"
-          tint={TINT.green}
+          tint={TINT.purple}
           label="Temps de marche"
           value={line.walk}
           valueLabel={line.walk ? `${line.walk} min` : measured}
           options={WALK_OPTIONS.map((m) => ({ value: m, label: m ? `${m} min` : t("Calculé d’après la distance"), sub: m ? undefined : measured }))}
           onChange={(v) => patchLine(line.id, { walk_minutes: v })}
         />
-        <ToggleRow testID="line-visible" icon="monitor" tint={TINT.indigo} label="Sur l’écran" sub={line.visible ? undefined : "Gardée en réserve"} value={line.visible} onChange={(v) => patchLine(line.id, { visible: v })} />
+        <ToggleRow testID="line-visible" icon="monitor" tint={TINT.blue} label="Sur l’écran" sub={line.visible ? undefined : "Gardée en réserve"} value={line.visible} onChange={(v) => patchLine(line.id, { visible: v })} />
       </Group>
       {/* 10.0 : la fiche horaire de cette ligne à cette station (semaine, samedi, dimanche) */}
       <Group>
-        <Row testID="line-timetable" icon="list" tint={TINT.teal} label="Fiche horaire" onPress={() => (onClose(), router.push(`/horaires?line=${encodeURIComponent(line.id)}` as any))} />
+        <Row testID="line-timetable" icon="table-2" tint={TINT.teal} label="Fiche horaire" onPress={() => (onClose(), router.push(`/horaires?line=${encodeURIComponent(line.id)}` as any))} />
       </Group>
       <Group>
         <Row

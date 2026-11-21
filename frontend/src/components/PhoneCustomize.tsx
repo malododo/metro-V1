@@ -10,7 +10,7 @@ import { Text } from "@/src/components/TText";
 import { Toggle } from "@/src/components/ui";
 import { t } from "@/src/i18n";
 import { PHONE_BLOCKS, usePhoneBlocks } from "@/src/phoneBlocks";
-import { fonts, makeStyles, useTheme } from "@/src/theme";
+import { fonts, makeStyles, useTheme, radii } from "@/src/theme";
 
 export function PhoneCustomize({ visible, onClose }: { visible: boolean; onClose: () => void }) {
   const s = useStyles();
@@ -50,7 +50,7 @@ export function PhoneCustomize({ visible, onClose }: { visible: boolean; onClose
 
 const useStyles = makeStyles((c) => ({
   lead: { fontFamily: fonts.regular, fontSize: 14, lineHeight: 19, color: c.muted, marginBottom: 12 },
-  card: { borderRadius: 18, overflow: "hidden" },
+  card: { borderRadius: radii.card, overflow: "hidden" },
   row: { flexDirection: "row", alignItems: "center", gap: 12, paddingLeft: 14, paddingRight: 6, minHeight: 60 },
   icon: { width: 30, height: 30, borderRadius: 8, alignItems: "center", justifyContent: "center" },
   label: { fontFamily: fonts.medium, fontSize: 16, color: c.onSurface },

@@ -78,7 +78,7 @@ export default function NotificationSettings() {
   };
 
   return (
-    <SubPage title="Notifications" testID="settings-notifications">
+    <SubPage title="Notifications" testID="settings-notifications" lead="Ce que le téléphone vous signale : l’heure de partir, le trafic de vos lignes, l’agenda.">
       {!allowed ? (
         <Group footer="Les notifications de Quai d’heure sont coupées sur ce téléphone.">
           <Row
@@ -163,7 +163,7 @@ export default function NotificationSettings() {
       <Group title="Mes lignes">
         <Option
           icon="triangle-alert"
-          tint={TINT.orange}
+          tint={TINT.red}
           label="Alerte trafic du matin"
           phrase={t(`Si une de vos lignes est perturbée entre ${hhmm(a)} et ${hhmm(b)}, vous êtes prévenu. Android choisit le moment exact.`)}
           value={!!p.traffic}
@@ -207,7 +207,7 @@ export default function NotificationSettings() {
       <Group title="Silence">
         <Option
           icon="moon"
-          tint={TINT.gray}
+          tint={TINT.indigo}
           label="Heures de silence"
           phrase={
             p.quiet

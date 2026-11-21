@@ -8,7 +8,7 @@ import { Text } from "@/src/components/TText";
 import { ExtraStop, MAIN_STOP_ID, MAX_EXTRAS, MODE_LABEL, Profile, TransitEntry } from "@/src/api";
 import { useGrouped } from "@/src/components/IosList";
 import { LineBadge, PressableScale } from "@/src/components/ui";
-import { fonts, makeStyles, useTheme } from "@/src/theme";
+import { fonts, makeStyles, useTheme, radii } from "@/src/theme";
 
 export type StopRow = {
   id: string;
@@ -141,7 +141,7 @@ export function StopsCard({
 }
 
 const useStyles = makeStyles((c) => ({
-  card: { borderRadius: 12, backgroundColor: c.surfaceSecondary, overflow: "hidden" },
+  card: { borderRadius: radii.card, backgroundColor: c.surfaceSecondary, overflow: "hidden" },
   head: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 4, flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
   headText: { fontFamily: fonts.regular, fontSize: 13, color: c.muted },
   edit: { fontFamily: fonts.semibold, fontSize: 15, color: c.brandPrimary },

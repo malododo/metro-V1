@@ -8,7 +8,7 @@ import Svg, { Circle, Line as SvgLine, Path } from "react-native-svg";
 import { BatteryDisplay, BatteryShape } from "@/src/api";
 import { BatteryIcon } from "@/src/components/EinkClock";
 import { Group, MenuRow, Row, SubPage, TINT, ToggleRow, useGrouped } from "@/src/components/IosList";
-import { fonts, makeStyles, useTheme } from "@/src/theme";
+import { fonts, makeStyles, useTheme, radii } from "@/src/theme";
 import { useMetro } from "@/src/useMetro";
 
 const SHAPES: { v: BatteryShape; label: string }[] = [
@@ -143,7 +143,7 @@ const useStyles = makeStyles((c) => ({
   axis: { position: "absolute", left: 8, fontFamily: fonts.regular, fontSize: 11, color: c.muted },
   xAxis: { position: "absolute", bottom: 2, flexDirection: "row", justifyContent: "space-between" },
   axisX: { fontFamily: fonts.regular, fontSize: 11, color: c.muted },
-  hero: { marginTop: 20, borderRadius: 16, paddingVertical: 26, alignItems: "center", gap: 14 },
+  hero: { marginTop: 20, borderRadius: radii.card, paddingVertical: 26, alignItems: "center", gap: 14 },
   level: { fontFamily: fonts.semibold, fontSize: 17, color: c.onSurface },
   grid: { flexDirection: "row", justifyContent: "space-between", padding: 14 },
   cell: { alignItems: "center", gap: 8, width: "24%" },

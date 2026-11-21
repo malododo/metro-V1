@@ -96,7 +96,7 @@ export default function ScreenSettings() {
             <Row testID="row-agenda" icon="calendar-days" tint={TINT.pink} label="Agenda" onPress={() => go("/reglages/agenda")} />
             <Row testID="row-birthdays" icon="cake" tint={TINT.purple} label="Anniversaires" value={nextBday ? `${nextBday.name} · ${whenLabel(daysUntil(nextBday)).toLowerCase()}` : "Ajouter"} onPress={() => go("/reglages/anniversaires")} />
             <Row testID="row-tasks" icon="list-checks" tint={TINT.orange} label="Tâches" value={device?.google?.linked ? "Google Tasks" : "Relier"} onPress={() => go("/reglages/taches")} />
-            <Row testID="row-messages" icon="message-circle" tint={TINT.teal} label="Messages reçus" value={device?.messages_on ? "Reliés" : "Non"} onPress={() => go("/reglages/messages")} />
+            <Row testID="row-messages" icon="message-circle" tint={TINT.green} label="Messages reçus" value={device?.messages_on ? "Reliés" : "Non"} onPress={() => go("/reglages/messages")} />
             <Row testID="row-mails" icon="mail" tint={TINT.blue} label="Mails" value={device?.mail_on ? "Reliés" : "Non"} onPress={() => go("/reglages/mails")} />
             <Row testID="row-music" icon="music" tint={TINT.pink} label="Musique" value={device?.music_band ? "Oui" : "Non"} onPress={() => go("/reglages/musique")} />
           </Group>

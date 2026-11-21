@@ -16,7 +16,7 @@ import { Text } from "@/src/components/TText";
 import { PressableScale } from "@/src/components/ui";
 import { getLang, t } from "@/src/i18n";
 import { MAX_SHORTCUTS, ShortcutKey, shortcutMeta } from "@/src/shortcuts";
-import { fonts, makeStyles, useTheme } from "@/src/theme";
+import { fonts, makeStyles, useTheme, radii } from "@/src/theme";
 import { useMetro } from "@/src/useMetro";
 
 export type ShortcutCtx = {
@@ -224,7 +224,7 @@ function WeatherSheet({ visible, onClose, cardBg }: { visible: boolean; onClose:
 
 const useStyles = makeStyles((c) => ({
   grid: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
-  card: { flexBasis: "45%", flexGrow: 1, minWidth: 0, borderRadius: 18, paddingVertical: 14, paddingHorizontal: 12, gap: 4 },
+  card: { flexBasis: "45%", flexGrow: 1, minWidth: 0, borderRadius: radii.tile, paddingVertical: 14, paddingHorizontal: 12, gap: 4 },
   add: { borderWidth: 1.5, borderStyle: "dashed", backgroundColor: "transparent" },
   icon: { width: 30, height: 30, borderRadius: 9, alignItems: "center", justifyContent: "center", marginBottom: 6 },
   title: { fontFamily: fonts.semibold, fontSize: 14, lineHeight: 18, color: c.onSurface },

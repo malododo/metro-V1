@@ -10,7 +10,6 @@ import { useDeviceId, useMyDevices } from "@/src/api";
 import { BOARD_SHOWS, BoardView, useBoardOpts, useNow } from "@/src/components/Board";
 import { CheckRow, Group, MenuRow, SubPage, TINT, ToggleRow, useGrouped } from "@/src/components/IosList";
 import { Text } from "@/src/components/TText";
-import { PressableScale } from "@/src/components/ui";
 import { t } from "@/src/i18n";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
 
@@ -31,19 +30,18 @@ export default function BoardSettings() {
   const ph = Math.round(pw * 0.66);
 
   return (
-    <SubPage title="Mode tableau" back="Réglages" testID="settings-board">
-      <Text style={s.lead}>{t("Une tablette, un ancien téléphone ou un ordinateur devient un Quai d’heure : en grand, à lire de loin, toujours à l’heure.")}</Text>
-
+    <SubPage
+      title="Mode tableau"
+      back="Réglages"
+      testID="settings-board"
+      lead="Une tablette, un ancien téléphone ou un ordinateur devient un Quai d’heure : en grand, à lire de loin, toujours à l’heure."
+      action={{ label: "Lancer le mode tableau", icon: "play", testID: "board-launch", onPress: () => router.push((screen ? `/tableau?d=${screen}` : "/tableau") as any) }}
+    >
       <View style={[s.tablet, { width: W, backgroundColor: scheme === "dark" ? "#3A3A3C" : "#1C1C1E" }]} testID="board-settings-preview">
         <View style={[s.screen, { width: pw, height: ph }]}>
           <BoardView id={id} opts={opts} w={pw} h={ph} preview now={now} />
         </View>
       </View>
-
-      <PressableScale testID="board-launch" onPress={() => router.push((screen ? `/tableau?d=${screen}` : "/tableau") as any)} scaleTo={0.97} style={[s.launch, { backgroundColor: colors.brandPrimary }]}>
-        <Lucide name="play" size={18} color={colors.onBrandPrimary} />
-        <Text style={[s.launchText, { color: colors.onBrandPrimary }]}>{t("Lancer le mode tableau")}</Text>
-      </PressableScale>
 
       <Group title="Afficher">
         {BOARD_SHOWS.map((o) => (
@@ -65,7 +63,7 @@ export default function BoardSettings() {
           ]}
           onChange={(look) => set({ look })}
         />
-        <ToggleRow testID="board-night" icon="moon" tint={TINT.purple} label="Veilleuse la nuit" value={opts.night} onChange={(night) => set({ night })} />
+        <ToggleRow testID="board-night" icon="moon" tint={TINT.indigo} label="Veilleuse la nuit" value={opts.night} onChange={(night) => set({ night })} />
         <ToggleRow testID="board-shift" icon="move" tint={TINT.gray} label="Protéger l’écran" sub="Décale tout de quelques pixels chaque minute (écrans OLED)" value={opts.shift} onChange={(shift) => set({ shift })} />
       </Group>
 
@@ -95,11 +93,8 @@ export default function BoardSettings() {
 }
 
 const useStyles = makeStyles((c) => ({
-  lead: { marginTop: 4, paddingHorizontal: 4, fontFamily: fonts.regular, fontSize: 15, lineHeight: 21, color: c.muted },
-  tablet: { alignSelf: "center", marginTop: 18, borderRadius: 22, padding: 10, shadowColor: "#000", shadowOpacity: 0.18, shadowRadius: 18, shadowOffset: { width: 0, height: 8 }, elevation: 6 },
+  tablet: { alignSelf: "center", marginTop: 20, borderRadius: 22, padding: 10, shadowColor: "#000", shadowOpacity: 0.18, shadowRadius: 18, shadowOffset: { width: 0, height: 8 }, elevation: 6 },
   screen: { borderRadius: 12, overflow: "hidden" },
-  launch: { marginTop: 18, height: 50, borderRadius: 25, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 },
-  launchText: { fontFamily: fonts.semibold, fontSize: 16.5 },
   tips: { marginTop: 22, gap: 12, paddingHorizontal: 6 },
   tip: { flexDirection: "row", gap: 12, alignItems: "flex-start" },
   tipText: { flex: 1, fontFamily: fonts.regular, fontSize: 13.5, lineHeight: 19, color: c.muted },

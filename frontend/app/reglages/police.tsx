@@ -43,7 +43,7 @@ export default function FontSettings() {
   };
   const setStep = (v: number) => m.patchDevice({ text_step: v, screen_text: v >= 5 ? "grand" : "normal" }, { text_step: v });
   return (
-    <SubPage title="Police" back="Écran" testID="settings-font">
+    <SubPage title="Police" back="Écran" testID="settings-font" lead="La police et la taille des textes sur l’objet.">
       <View style={{ marginTop: 16 }}>
         <AfterTransition height={210}>
           <EinkPreview view={m.v ? { ...m.v, display_mode: "transport" } : undefined} fallback={{ station: m.profile?.station?.name, line: m.profile?.line }} />

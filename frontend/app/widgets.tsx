@@ -163,7 +163,7 @@ export default function Widgets() {
 
   return (
     <View style={{ flex: 1 }}>
-      <SubPage title="Widgets" back="Réglages" testID="widgets-page">
+      <SubPage title="Widgets" back="Réglages" testID="widgets-page" lead="Quai d’heure sur l’écran d’accueil du téléphone, sans ouvrir l’appli.">
         {/* posés sur votre téléphone */}
         {placed ? (
           <Group title="Posés sur votre téléphone" footer={placedRows.length ? undefined : "Touchez « Ajouter » sous un widget plus bas, ou appui long sur l’écran d’accueil › Widgets › Quai d’heure."} testID="widgets-poses">

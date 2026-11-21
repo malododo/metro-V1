@@ -8,7 +8,7 @@ import { ensureDeviceId, getPin, setPin, updateDevice, useDevice } from "@/src/a
 import { Group, Row, SubPage, TINT, useGrouped } from "@/src/components/IosList";
 import { PinPad } from "@/src/components/PinPad";
 import { Sheet } from "@/src/components/Sheet";
-import { fonts, makeStyles } from "@/src/theme";
+import { fonts, makeStyles, radii } from "@/src/theme";
 
 type Step = null | { first?: string; remove?: boolean };
 
@@ -80,7 +80,7 @@ export default function PinSettings() {
             <Row testID="pin-remove" label="Retirer le code" danger chevron={false} onPress={() => { setErr(null); setStep({ remove: true }); }} />
           </>
         ) : (
-          <Row testID="pin-enable" icon="lock" tint={TINT.green} label="Choisir un code" onPress={() => { setErr(null); setStep({}); }} />
+          <Row testID="pin-enable" icon="lock" tint={TINT.gray} label="Choisir un code" onPress={() => { setErr(null); setStep({}); }} />
         )}
       </Group>
 
@@ -102,7 +102,7 @@ export default function PinSettings() {
 }
 
 const useStyles = makeStyles((c) => ({
-  hero: { marginTop: 20, borderRadius: 16, padding: 20, alignItems: "center", gap: 10 },
+  hero: { marginTop: 20, borderRadius: radii.card, padding: 20, alignItems: "center", gap: 10 },
   icon: { width: 56, height: 56, borderRadius: 15, backgroundColor: TINT.green, alignItems: "center", justifyContent: "center" },
   heroTitle: { fontFamily: fonts.bold, fontSize: 21, letterSpacing: -0.4, color: c.onSurface, textAlign: "center" },
   heroText: { fontFamily: fonts.regular, fontSize: 14, lineHeight: 20, color: c.muted, textAlign: "center" },

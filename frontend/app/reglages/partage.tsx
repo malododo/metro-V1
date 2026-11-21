@@ -75,7 +75,7 @@ export default function FamilySettings() {
   };
 
   return (
-    <SubPage title="Famille et partage" testID="settings-family">
+    <SubPage title="Famille et partage" testID="settings-family" lead="Invitez vos proches à régler l’objet, ou rejoignez l’écran de quelqu’un.">
       <Group
         title="Partager par e-mail"
         footer={acc ? (shareMsg ?? "La personne retrouve cet écran dans son appli (avec un compte Quai d’heure), sans code PIN.") : "Avec un compte, partagez cet écran avec quelqu’un en écrivant simplement son e-mail."}
@@ -107,7 +107,7 @@ export default function FamilySettings() {
             </View>
           </>
         ) : (
-          <Row testID="share-need-account" icon="user-round" tint={TINT.blue} label="Créer un compte ou se connecter" onPress={() => router.push("/reglages/compte")} />
+          <Row testID="share-need-account" icon="user-round" tint={TINT.orange} label="Créer un compte ou se connecter" onPress={() => router.push("/reglages/compte")} />
         )}
       </Group>
 

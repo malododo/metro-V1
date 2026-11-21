@@ -25,7 +25,7 @@ import { Group, MenuRow, Row, SubPage, TINT, useGrouped } from "@/src/components
 import { ElsewhereRow } from "@/src/components/SettingsKit";
 import { Initials, Sheet } from "@/src/components/Sheet";
 import { PrimaryButton } from "@/src/components/ui";
-import { fonts, makeStyles, useTheme } from "@/src/theme";
+import { fonts, makeStyles, useTheme, radii } from "@/src/theme";
 import { useMetro } from "@/src/useMetro";
 import { useNotifPrefs } from "@/src/usePhone";
 
@@ -315,8 +315,8 @@ function ImportSheet({ list, onClose, onAdd }: { list: ContactBirthday[] | null;
 
 const useStyles = makeStyles((c) => ({
   monthSection: { paddingHorizontal: 4, paddingTop: 10, paddingBottom: 6, fontFamily: fonts.semibold, fontSize: 15, color: c.muted },
-  monthCard: { borderRadius: 14, overflow: "hidden" },
-  hero: { marginTop: 20, borderRadius: 16, padding: 18, flexDirection: "row", alignItems: "center", gap: 14 },
+  monthCard: { borderRadius: radii.card, overflow: "hidden" },
+  hero: { marginTop: 20, borderRadius: radii.card, padding: 18, flexDirection: "row", alignItems: "center", gap: 14 },
   heroEmpty: { flexDirection: "column", alignItems: "center", paddingVertical: 24, gap: 10 },
   heroIcon: { width: 52, height: 52, borderRadius: 14, backgroundColor: TINT.pink, alignItems: "center", justifyContent: "center" },
   heroOver: { fontFamily: fonts.semibold, fontSize: 12, color: TINT.pink, textTransform: "uppercase", letterSpacing: 0.4 },
@@ -339,5 +339,5 @@ const useStyles = makeStyles((c) => ({
   dayCell: { width: `${100 / 7}%`, height: 44, alignItems: "center", justifyContent: "center" },
   dayDot: { width: 38, height: 38, borderRadius: 19, overflow: "hidden", alignItems: "center", justifyContent: "center" },
   dayText: { fontFamily: fonts.regular, fontSize: 17, color: c.onSurface },
-  importCard: { borderRadius: 14, overflow: "hidden" },
+  importCard: { borderRadius: radii.card, overflow: "hidden" },
 }));

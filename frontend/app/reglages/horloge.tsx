@@ -77,7 +77,7 @@ export default function ClockSettings() {
   const onScreen = style === current && m.mode === "clock";
 
   return (
-    <SubPage title="Horloge" testID="settings-clock" bleed>
+    <SubPage title="Horloge" testID="settings-clock" bleed lead="Le cadran de l’écran Horloge, et les réglages de chacun.">
       {/* familles : un toucher mène au premier cadran de la famille */}
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.families}>
         {CLOCK_FAMILIES.map((f) => {
@@ -223,7 +223,7 @@ export default function ClockSettings() {
         {withWeather(style) || withAlarm(style) || withSun(style) || withZero(style) ? (
           <Group title="Tous les cadrans" footer="Ces réglages valent pour tous les cadrans qui les montrent.">
             {withWeather(style) ? <ToggleRow icon="cloud-sun" tint={TINT.blue} label="Météo" value={o.show_weather} onChange={(x) => set({ show_weather: x })} testID="clock-opt-weather" /> : null}
-            {withAlarm(style) ? <ToggleRow icon="alarm-clock" tint={TINT.orange} label="Prochain réveil" value={o.show_alarm} onChange={(x) => set({ show_alarm: x })} testID="clock-opt-alarm" /> : null}
+            {withAlarm(style) ? <ToggleRow icon="alarm-clock" tint={TINT.red} label="Prochain réveil" value={o.show_alarm} onChange={(x) => set({ show_alarm: x })} testID="clock-opt-alarm" /> : null}
             {withSun(style) ? (
               <ToggleRow icon="sunrise" tint={TINT.yellow} label="Lever et coucher du soleil" sub={m.v?.sun ? `Soleil ${m.v.sun.rise} · ${m.v.sun.set}` : undefined} value={!!o.show_sun} onChange={(x) => set({ show_sun: x })} testID="clock-opt-sun" />
             ) : null}

@@ -20,7 +20,7 @@ import { announce } from "@/src/easter";
 import { locale, t } from "@/src/i18n";
 import { COVERAGE_KEY, fetchCoverage } from "@/src/realtime";
 import { useGold } from "@/src/secrets";
-import { fonts, makeStyles, useTheme } from "@/src/theme";
+import { fonts, makeStyles, useTheme, radii } from "@/src/theme";
 
 const SUPPORT_PHONE = "0634081684";
 const SUPPORT_MAIL = "matthewbressishum@gmail.com";
@@ -152,6 +152,12 @@ export default function About() {
       <Group footer="Les réglages des objets restent enregistrés : seule l’appli de ce téléphone repart de zéro.">
         <Row testID="reset-app" label="Réinitialiser l’appli" danger chevron={false} onPress={reset} />
       </Group>
+      {/* appli de développement seulement : tous les composants, en clair et en sombre */}
+      {__DEV__ ? (
+        <Group>
+          <Row testID="about-reference" icon="palette" tint={TINT.gray} label="Composants" value="dév." onPress={() => router.push("/reference" as any)} />
+        </Group>
+      ) : null}
     </SubPage>
   );
 }
@@ -161,7 +167,7 @@ const useStyles = makeStyles((c) => ({
   more: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, minHeight: 52 },
   moreDots: { width: 44, height: 26, borderRadius: 8, alignItems: "center", justifyContent: "center" },
   moreText: { fontFamily: fonts.medium, fontSize: 16 },
-  hero: { marginTop: 20, borderRadius: 16, paddingVertical: 22, alignItems: "center", gap: 4 },
+  hero: { marginTop: 20, borderRadius: radii.card, paddingVertical: 22, alignItems: "center", gap: 4 },
   heroIcon: { width: 76, height: 76, marginBottom: 8 },
   heroName: { fontFamily: fonts.semibold, fontSize: 20, color: c.onSurface, letterSpacing: -0.3 },
   heroSub: { fontFamily: fonts.regular, fontSize: 14, color: c.muted },

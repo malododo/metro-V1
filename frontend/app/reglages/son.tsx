@@ -81,7 +81,7 @@ export default function SoundSettings() {
   };
 
   return (
-    <SubPage title="Son" testID="settings-sound">
+    <SubPage title="Son" testID="settings-sound" lead="Les sons de l’objet : la sonnerie du réveil, le clic du bouton et le carillon des heures.">
       <Group title="Réveil" footer="Gardés dans l’objet : le réveil sonne pareil, même sans Wi‑Fi. Le réveil progressif part du plus doux et monte jusqu’à ce volume en une minute. ">
         <MenuRow testID="sound-ringtone" icon="music" tint={TINT.red} label="Sonnerie" value={snd.ringtone} options={tones} onChange={(v) => set({ ringtone: v })} />
         <View style={s.volume}>

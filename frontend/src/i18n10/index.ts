@@ -2,6 +2,7 @@
 // puis sont réunies ici et lues par src/i18n.ts après le dictionnaire principal.
 import * as carte from "@/src/i18n10/carte";
 import * as compte from "@/src/i18n10/compte";
+import * as design from "@/src/i18n10/design";
 import * as divers from "@/src/i18n10/divers";
 import * as itineraire from "@/src/i18n10/itineraire";
 import * as labo from "@/src/i18n10/labo";
@@ -13,6 +14,6 @@ import * as tempsreel from "@/src/i18n10/tempsreel";
 import type { Row10 } from "@/src/i18n10/types";
 import * as widgets from "@/src/i18n10/widgets";
 
-const ALL = [reglages, compte, reveil, carte, itineraire, widgets, objet, raccourcis, labo, tempsreel, divers];
+const ALL = [reglages, compte, reveil, carte, itineraire, widgets, objet, raccourcis, design, labo, tempsreel, divers];
 export const D10: Record<string, Row10> = Object.assign({}, ...ALL.map((m) => m.D));
 export const P10: Record<string, Row10> = Object.assign({}, ...ALL.map((m) => m.P));

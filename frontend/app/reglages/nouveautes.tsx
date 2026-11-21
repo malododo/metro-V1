@@ -8,7 +8,7 @@ import { Appear } from "@/src/components/Appear";
 import { Text } from "@/src/components/TText";
 import { PressableScale } from "@/src/components/ui";
 import { t } from "@/src/i18n";
-import { fonts, makeStyles, useTheme } from "@/src/theme";
+import { fonts, makeStyles, useTheme, radii } from "@/src/theme";
 
 const NEWS: { icon: string; tint: string; title: string; text: string; go?: string }[] = [
   { icon: "map", tint: TINT.green, title: "Une vraie carte", text: "Nette à tous les zooms, les noms partout, l’eau et les parcs en couleur.", go: "/carte?want=lines" },
@@ -52,7 +52,7 @@ export default function WhatsNew() {
 
 const useStyles = makeStyles((c) => ({
   lead: { paddingHorizontal: 4, marginTop: 2, marginBottom: 8, fontFamily: fonts.medium, fontSize: 15, color: c.muted },
-  card: { marginTop: 10, borderRadius: 18, padding: 16, flexDirection: "row", alignItems: "center", gap: 14 },
+  card: { marginTop: 10, borderRadius: radii.card, padding: 16, flexDirection: "row", alignItems: "center", gap: 14 },
   icon: { width: 44, height: 44, borderRadius: 12, alignItems: "center", justifyContent: "center" },
   title: { fontFamily: fonts.semibold, fontSize: 16.5, color: c.onSurface },
   text: { fontFamily: fonts.regular, fontSize: 14, lineHeight: 19, color: c.muted },

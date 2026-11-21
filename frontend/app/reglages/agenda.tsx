@@ -15,7 +15,7 @@ import { Group, Row, SubPage, TINT, ToggleRow, useGrouped } from "@/src/componen
 import { ElsewhereRow } from "@/src/components/SettingsKit";
 import { PrimaryButton } from "@/src/components/ui";
 import { askNotifications, notificationsAllowed } from "@/src/notify";
-import { fonts, makeStyles, useTheme } from "@/src/theme";
+import { fonts, makeStyles, useTheme, radii } from "@/src/theme";
 import { useMetro } from "@/src/useMetro";
 import { useAgenda, useNotifPrefs } from "@/src/usePhone";
 
@@ -188,13 +188,13 @@ export default function AgendaSettings() {
           place="Notifications"
           to="/reglages/notifications"
         />
-        {!notifOk && lead ? <Row icon="bell" tint={TINT.red} testID="agenda-notif-settings" label="Autoriser les notifications" onPress={() => Linking.openSettings()} /> : null}
+        {!notifOk && lead ? <Row icon="bell-off" tint={TINT.red} testID="agenda-notif-settings" label="Autoriser les notifications" onPress={() => Linking.openSettings()} /> : null}
       </Group>
 
       <Group title="Sur l’objet" footer="Le jour même, « 14:30 Dentiste » s’écrit en petit sur le trait de l’écran. Un anniversaire passe avant.">
         <ToggleRow
-          icon="monitor"
-          tint={TINT.blue}
+          icon="calendar-days"
+          tint={TINT.pink}
           label="Prochain rendez-vous"
           value={m.device?.agenda_on_screen ?? true}
           onChange={(x) => m.patchDevice({ agenda_on_screen: x }, { agenda_on_screen: x })}
@@ -299,7 +299,7 @@ function Feature({ icon, title, text }: { icon: string; title: string; text: str
 }
 
 const useStyles = makeStyles((c) => ({
-  hero: { marginTop: 20, borderRadius: 16, padding: 20, gap: 14, alignItems: "stretch" },
+  hero: { marginTop: 20, borderRadius: radii.card, padding: 20, gap: 14, alignItems: "stretch" },
   heroIcon: { alignSelf: "center", width: 64, height: 64, borderRadius: 16, backgroundColor: TINT.pink, alignItems: "center", justifyContent: "center", marginTop: 4 },
   heroTitle: { fontFamily: fonts.bold, fontSize: 24, letterSpacing: -0.5, color: c.onSurface, textAlign: "center" },
   heroText: { fontFamily: fonts.regular, fontSize: 15, lineHeight: 21, color: c.muted, textAlign: "center" },

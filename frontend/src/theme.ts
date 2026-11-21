@@ -92,6 +92,9 @@ const inverted: { light: ThemeColors; dark: ThemeColors } = {
 };
 const EinkInvertContext = createContext(false);
 export const EinkInvert = EinkInvertContext.Provider;
+// Un morceau d'écran en clair ou en sombre quoi que choisisse l'appli (page de référence des composants)
+const ForcedSchemeContext = createContext<ColorScheme | null>(null);
+export const ForceScheme = ForcedSchemeContext.Provider;
 
 // Police de l'appli : choisie dans Réglages › Apparence (chargée à la demande, Inter par défaut)
 export type AppFont = "inter" | "system" | "manrope" | "dmsans" | "nunito" | "plex" | "outfit" | "jakarta" | "grotesk" | "fraunces";
@@ -101,6 +104,8 @@ export const fonts = {
   semibold: "Inter-SemiBold",
   bold: "Inter-Bold",
 };
+// 10.0 (harmonisation) : les mêmes arrondis partout — cartes de liste et blocs (22), tuiles (18), pastilles (16)
+export const radii = { card: 22, tile: 18, chip: 16 };
 const FONT_PREFIX: Record<AppFont, string | null> = {
   inter: "Inter",
   system: null, // police du téléphone (Roboto sur Android)
@@ -313,7 +318,8 @@ export function useTheme(): { scheme: ColorScheme; colors: ThemeColors } {
   const system = useColorScheme();
   const pref = useThemePreference();
   useSyncExternalStore(subscribe, getVersion, getVersion);
-  const scheme: ColorScheme = pref === "auto" ? (system === "dark" ? "dark" : "light") : pref;
+  const forced = useContext(ForcedSchemeContext);
+  const scheme: ColorScheme = forced ?? (pref === "auto" ? (system === "dark" ? "dark" : "light") : pref);
   const invert = useContext(EinkInvertContext);
   return { scheme, colors: paletteFor(scheme, invert) };
 }

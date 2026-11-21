@@ -92,7 +92,7 @@ export default function SleepSettings() {
   const status = away ? t(`En voyage jusqu’au ${longDate(awayUntil!)}`) : left != null ? t(`En pause encore ${left} min`) : p?.toggles.screen === false ? t("Écran éteint") : null;
 
   return (
-    <SubPage title="Veille et nuit" testID="settings-sleep">
+    <SubPage title="Veille et nuit" testID="settings-sleep" lead="Quand l’écran se repose, ce qu’il montre la nuit, et la pause pendant un voyage.">
       <DayStrip
         quiet={pieces(toMin(qs), toMin(qe))}
         dark={darkOn ? pieces(toMin(sun?.set) ?? 18 * 60, toMin(sun?.rise) ?? 7 * 60) : []}
@@ -116,7 +116,7 @@ export default function SleepSettings() {
         />
         <SwitchRow
           icon="sunset"
-          tint={TINT.purple}
+          tint={TINT.indigo}
           label="Fond noir la nuit"
           sub="Du coucher au lever du soleil"
           value={darkOn}
@@ -169,7 +169,7 @@ export default function SleepSettings() {
         ) : (
           <Row testID="away-start" icon="plane" tint={TINT.teal} label="Je pars en voyage" onPress={() => { setBack(null); setTrip(true); }} />
         )}
-        <SwitchRow icon="alarm-clock" tint={TINT.orange} label="Garder les réveils" sub="Sinon, ils se taisent pendant l’absence" value={!!d?.away_alarms} onChange={(x) => m.patchDevice({ away_alarms: x }, { away_alarms: x })} testID="away-alarms" />
+        <SwitchRow icon="alarm-clock" tint={TINT.red} label="Garder les réveils" sub="Sinon, ils se taisent pendant l’absence" value={!!d?.away_alarms} onChange={(x) => m.patchDevice({ away_alarms: x }, { away_alarms: x })} testID="away-alarms" />
       </Group>
 
       <Text style={s.note}>{t("L’encre garde l’image sans courant : l’objet ne consomme presque rien la nuit. Capteur de lumière : une photorésistance sur la broche A2 de l’objet (voir le guide de montage).")}</Text>

@@ -16,7 +16,7 @@ import { LineBadge } from "@/src/components/ui";
 import { draft, startLineDraft } from "@/src/draft";
 import { t } from "@/src/i18n";
 import { PLACE_TINT } from "@/src/places";
-import { fonts, makeStyles, useTheme } from "@/src/theme";
+import { fonts, makeStyles, useTheme, radii } from "@/src/theme";
 
 // Stations fantômes du métro parisien : fermées, on ne peut pas y monter… (une petite surprise)
 const GHOSTS: Record<string, string> = {
@@ -265,7 +265,7 @@ const useStyles = makeStyles((c) => ({
   retryBtn: { height: 40, paddingHorizontal: 20, borderRadius: 20, justifyContent: "center" },
   retryText: { fontFamily: fonts.semibold, fontSize: 15 },
   head: { marginTop: 20, marginBottom: 8, paddingHorizontal: 4, fontFamily: fonts.semibold, fontSize: 13, color: c.muted, textTransform: "uppercase", letterSpacing: 0.4 },
-  card: { borderRadius: 16, overflow: "hidden" },
+  card: { borderRadius: radii.card, overflow: "hidden" },
   row: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 14, paddingVertical: 11, minHeight: 58 },
   rowTitle: { fontFamily: fonts.semibold, fontSize: 16, color: c.onSurface },
   rowSub: { fontFamily: fonts.regular, fontSize: 13, color: c.muted },

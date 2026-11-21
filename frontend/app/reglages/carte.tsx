@@ -71,7 +71,7 @@ export default function MapSettings() {
   const native = Platform.OS !== "web";
 
   return (
-    <SubPage title="Carte" back="Réglages" testID="settings-map">
+    <SubPage title="Carte" back="Réglages" testID="settings-map" lead="Précharger votre région rend la carte fluide, même avec peu de réseau.">
       <Group
         title="Préchargement"
         footer="La carte, les tracés des lignes et les arrêts de votre région sont gardés sur le téléphone : zoom et dézoom sans attendre le serveur, même sans réseau. Mis à jour chaque semaine."
@@ -93,7 +93,7 @@ export default function MapSettings() {
         />
         {prog ? <Row testID="map-offline-progress" icon="loader" tint={TINT.teal} label={`Téléchargement… ${pct} %`} chevron={false} /> : null}
         {s.on && when && !prog ? <Row testID="map-offline-at" icon="refresh-cw" tint={TINT.gray} label="Dernière mise à jour" value={when} chevron={false} onPress={() => send({ type: "start" })} /> : null}
-        <ToggleRow testID="map-offline-wifi" icon="wifi" tint={TINT.teal} label="Seulement en Wi-Fi" value={s.wifi} onChange={(wifi) => save({ ...s, wifi })} />
+        <ToggleRow testID="map-offline-wifi" icon="wifi" tint={TINT.green} label="Seulement en Wi-Fi" value={s.wifi} onChange={(wifi) => save({ ...s, wifi })} />
       </Group>
       {prog ? (
         <View style={{ height: 6, borderRadius: 3, backgroundColor: colors.border ?? "#E5E5EA", marginHorizontal: 20, marginTop: 2, marginBottom: 18 }}>

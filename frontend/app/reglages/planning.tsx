@@ -12,7 +12,7 @@ import { durationLabel, MiniDial, TimeRangeDial } from "@/src/components/TimeRan
 import { Text } from "@/src/components/TText";
 import { PressableScale } from "@/src/components/ui";
 import { t } from "@/src/i18n";
-import { fonts, makeStyles, useTheme } from "@/src/theme";
+import { fonts, makeStyles, useTheme, radii } from "@/src/theme";
 import { useMetro } from "@/src/useMetro";
 
 const SCREENS: { v: DisplayMode; label: string; icon: string; tint: string }[] = [
@@ -66,8 +66,7 @@ export default function PlanningSettings() {
   const nowMin = now.getHours() * 60 + now.getMinutes();
 
   return (
-    <SubPage title="Programme des écrans" testID="settings-planning">
-      <Text style={s.lead}>{t("L’objet change d’écran tout seul selon l’heure. Le bouton reste libre : après un appui, le programme reprend au changement suivant.")}</Text>
+    <SubPage title="Programme des écrans" testID="settings-planning" lead="L’objet change d’écran tout seul selon l’heure. Le bouton reste libre : après un appui, le programme reprend au changement suivant.">
       <Group>
         <ToggleRow icon="calendar-clock" tint={TINT.purple} label="Changer d’écran tout seul" value={sc.enabled} onChange={(v) => m.setSchedule({ ...sc, enabled: v })} testID="schedule-toggle" />
       </Group>
@@ -244,8 +243,7 @@ const useStyles = makeStyles((c) => ({
   presetSub: { fontFamily: fonts.regular, fontSize: 11.5, fontVariant: ["tabular-nums"] },
   save: { height: 50, borderRadius: 25, alignItems: "center", justifyContent: "center", marginTop: 14 },
   saveText: { fontFamily: fonts.semibold, fontSize: 17 },
-  lead: { paddingHorizontal: 4, paddingTop: 4, fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: c.muted },
-  dayCard: { marginTop: 18, borderRadius: 16, padding: 16, gap: 8 },
+  dayCard: { marginTop: 18, borderRadius: radii.card, padding: 16, gap: 8 },
   cap: { fontFamily: fonts.semibold, fontSize: 13, color: c.muted, textTransform: "uppercase", letterSpacing: 0.4 },
   bar: { height: 22, borderRadius: 7, overflow: "visible", flexDirection: "row" },
   nowMark: { position: "absolute", top: -5, width: 4, height: 32, marginLeft: -2, borderRadius: 2, borderWidth: 1 },
