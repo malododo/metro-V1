@@ -83,40 +83,48 @@ type Pal = {
   label: string; labelMinor: string; roadLabel: string; waterLabel: string; parkLabel: string; halo: string;
   lineCase: string; stLabel: string; hubStroke: string; busFill: string; busStroke: string; busLabel: string; velib: string; velibOff: string;
   lineW: number; roadOpacity: number; poi: Record<string, string>;
+  parkLine: string; waterLine: string; outline: number; roadW: number;
 };
 
 const POI_LIGHT = { food: "#C8641B", shop: "#7A5BC2", culture: "#B4407A", health: "#C93838", school: "#86683C", sport: "#3F7D3A", other: "#6E6A62" };
 const POI_DARK = { food: "#F0A35E", shop: "#B9A1F0", culture: "#EE8DBB", health: "#F08585", school: "#D7BC8C", sport: "#8FCB86", other: "#A9A9AF" };
 
+// 10.0 · « Cartoon » (choix de Malo, 21 nov.) : sol crème, pâtés de maisons pastel cernés, parcs vert franc et eau turquoise
+// avec un contour, routes blanches épaisses au bord brun clair, grands axes jaunes, lignes épaisses à liseré blanc
 const PLANS: Pal = {
-  land: "#F5F2EA", wood: "#CDE1BE", park: "#D5E7C6", pitch: "#D9EACB", sand: "#F2EAD2", ice: "#F7FAFC", hospital: "#F6E3E1", school: "#F2EBDC",
-  industrial: "#EFECE5", water: "#AED3F2", aero: "#ECEBEF", runway: "#FFFFFF", bld: "#EBE6DB", bldLine: "#E1DBCE", bld3d: "#EEE9DF",
-  road: "#FFFFFF", roadCase: "#E3DDD0", major: "#FFFFFF", majorCase: "#D8D0BF", mw: "#FFFDF5", mwCase: "#CFC4AE", path: "#FFFFFF",
-  rail: "#D2CDC3", boundary: "#B5ADC6", label: "#2D2B27", labelMinor: "#7A756C", roadLabel: "#6E6960", waterLabel: "#3D77B4",
-  parkLabel: "#4A7838", halo: "rgba(255,255,255,0.94)", lineCase: "#FFFFFF", stLabel: "#1C1C1E", hubStroke: "#1C1C1E",
-  busFill: "#FFFFFF", busStroke: "#7C7C80", busLabel: "#55555A", velib: "#2A9D5C", velibOff: "#A1A1A6", lineW: 1, roadOpacity: 1, poi: POI_LIGHT,
+  land: "#FBF4E4", wood: "#9ED487", park: "#A8DB8E", pitch: "#B6E2A0", sand: "#F6E7C1", ice: "#F7FAFC", hospital: "#F9DCD8", school: "#F6E6C6",
+  industrial: "#F2E8D6", water: "#7FD0E6", aero: "#EFE9E0", runway: "#FFFFFF", bld: "#F7E3C7", bldLine: "#C9B79A", bld3d: "#F7DDBA",
+  road: "#FFFFFF", roadCase: "#D3C3A6", major: "#FFE08A", majorCase: "#D9A93F", mw: "#FFD36B", mwCase: "#C9962E", path: "#FFFFFF",
+  rail: "#D6C7AE", boundary: "#B5ADC6", label: "#3D3020", labelMinor: "#7A6A55", roadLabel: "#6E5E48", waterLabel: "#2E8FB0",
+  parkLabel: "#3F7A2A", halo: "rgba(255,251,240,0.95)", lineCase: "#FFFFFF", stLabel: "#2B2B2B", hubStroke: "#2B2B2B",
+  busFill: "#FFFFFF", busStroke: "#7C7C80", busLabel: "#55555A", velib: "#2A9D5C", velibOff: "#A1A1A6", lineW: 1.75, roadOpacity: 1, poi: POI_LIGHT,
+  parkLine: "#6FA85A", waterLine: "#4FA9C2", outline: 1, roadW: 1.25,
 };
+// « Nuit douce » : la version sombre du Cartoon, en bleu nuit plutôt qu'en noir
 const DARK: Pal = {
-  land: "#1D1E21", wood: "#1E2B22", park: "#213125", pitch: "#22322A", sand: "#2A2823", ice: "#2A2D31", hospital: "#2E2427", school: "#2A2722",
-  industrial: "#232427", water: "#15324D", aero: "#26262B", runway: "#3A3B40", bld: "#27282C", bldLine: "#2D2E32", bld3d: "#2D2E33",
-  road: "#3A3B40", roadCase: "#2A2B2F", major: "#46474D", majorCase: "#2E2F33", mw: "#55565C", mwCase: "#303136", path: "#323338",
-  rail: "#3A3B40", boundary: "#5F5A70", label: "#E6E6EA", labelMinor: "#9C9CA3", roadLabel: "#A6A6AD", waterLabel: "#80B1DE",
-  parkLabel: "#8EB880", halo: "rgba(17,17,19,0.92)", lineCase: "#1D1E21", stLabel: "#F2F2F7", hubStroke: "#000000",
-  busFill: "#2C2C2E", busStroke: "#A0A0A6", busLabel: "#B8B8BE", velib: "#34B86C", velibOff: "#636366", lineW: 1, roadOpacity: 1, poi: POI_DARK,
+  land: "#1E2633", wood: "#22402E", park: "#23412F", pitch: "#26462F", sand: "#2E3036", ice: "#2A2F38", hospital: "#33293A", school: "#2E2E36",
+  industrial: "#222B39", water: "#16324F", aero: "#252D3A", runway: "#3A4659", bld: "#253043", bldLine: "#2F3B50", bld3d: "#2C384D",
+  road: "#3A4659", roadCase: "#2B3546", major: "#4A5770", majorCase: "#3A465A", mw: "#56647E", mwCase: "#3E4A60", path: "#333F52",
+  rail: "#3A4659", boundary: "#5F5A70", label: "#E2E8F2", labelMinor: "#9AA6B8", roadLabel: "#A9B4C4", waterLabel: "#7FB4E0",
+  parkLabel: "#8EC283", halo: "rgba(22,29,40,0.92)", lineCase: "#1E2633", stLabel: "#F2F5FA", hubStroke: "#0E131B",
+  busFill: "#2C3444", busStroke: "#A0AAB8", busLabel: "#B8C0CC", velib: "#34B86C", velibOff: "#5E6878", lineW: 1.65, roadOpacity: 1, poi: POI_DARK,
+  parkLine: "#2F5A3B", waterLine: "#1F4A70", outline: 1, roadW: 1.15,
 };
 const TRANSPORT: Pal = {
   ...PLANS, land: "#F4F4F2", wood: "#E1EBDA", park: "#E3EDDC", pitch: "#E3EDDC", sand: "#F2EFE6", hospital: "#F5ECEB", school: "#F2EFE8",
   industrial: "#F0F0EE", water: "#C7DFF3", bld: "#ECECE9", bldLine: "#E2E2DF", bld3d: "#EFEFEC", roadCase: "#E4E4E1", majorCase: "#DCDCD8",
   mw: "#FFFFFF", mwCase: "#D6D6D2", rail: "#DADAD6", label: "#4A4A4E", labelMinor: "#8A8A8F", roadLabel: "#8A8A8F", lineW: 1.35,
+  road: "#FFFFFF", roadCase: "#E4E4E1", major: "#FFFFFF", majorCase: "#DCDCD8", outline: 0, roadW: 1, lineCase: "#FFFFFF",
 };
 const TRANSPORT_DARK: Pal = {
   ...DARK, land: "#19191B", wood: "#1C231E", park: "#1D2520", pitch: "#1D2520", water: "#172B3E", bld: "#232326", bldLine: "#2A2A2E",
   bld3d: "#28282C", road: "#2F3034", major: "#38393E", mw: "#414248", label: "#C9C9CE", labelMinor: "#8A8A90", roadLabel: "#8A8A90", lineW: 1.35,
+  outline: 0, roadW: 1,
 };
 const SATELLITE: Pal = {
   ...PLANS, road: "rgba(255,255,255,0.32)", major: "rgba(255,255,255,0.45)", mw: "rgba(255,248,220,0.6)", path: "rgba(255,255,255,0.2)",
   label: "#FFFFFF", labelMinor: "#F2F2F2", roadLabel: "#FFFFFF", waterLabel: "#D6ECFF", parkLabel: "#E4F5D8", halo: "rgba(0,0,0,0.72)",
-  stLabel: "#FFFFFF", lineCase: "rgba(255,255,255,0.9)", roadOpacity: 0.9, busLabel: "#FFFFFF", poi: POI_DARK,
+  stLabel: "#FFFFFF", lineCase: "rgba(255,255,255,0.9)", roadOpacity: 0.9, busLabel: "#FFFFFF", poi: POI_DARK, outline: 0, roadW: 1,
 };
 
 export function palette(type: MapType, appDark: boolean): Pal {
@@ -164,6 +172,7 @@ const cased = (st: Stop[]): Stop[] => st.map(([z, w]): Stop => [z, r2((w as numb
  *  visibilités changent (la page n'a qu'à comparer). */
 export function mapStyle(o: StyleOpts): MapStyle {
   const p = palette(o.type, o.dark);
+  const K = (st: Stop[]): Stop[] => st.map(([z, w]): Stop => [z, r2((w as number) * p.roadW)]);
   const sat = o.type === "satellite";
   const transport = o.type === "transport";
   const simple = o.detail === "simple";
@@ -207,6 +216,8 @@ export function mapStyle(o: StyleOpts): MapStyle {
     { id: "landcover-other", type: "fill", source: "omt", "source-layer": "landcover", filter: cls("sand", "ice", "wetland"),
       paint: { "fill-color": ["match", ["get", "class"], "sand", p.sand, "ice", p.ice, p.park], "fill-opacity": 0.8, "fill-antialias": false } },
     { id: "park", type: "fill", source: "omt", "source-layer": "park", paint: { "fill-color": p.park, "fill-opacity": lin(6, 0.35, 11, 0.7, 14, 0.9), "fill-antialias": false } },
+    { id: "park-outline", type: "line", source: "omt", "source-layer": "park", minzoom: 12, layout: vis(p.outline > 0 && !sat),
+      paint: { "line-color": p.parkLine, "line-width": lin(12, 0.4, 14, 1.2, 18, 2.6), "line-opacity": lin(12, 0, 13, 1) } },
     { id: "landuse", type: "fill", source: "omt", "source-layer": "landuse", minzoom: 9,
       filter: cls("hospital", "school", "university", "college", "kindergarten", "industrial", "commercial", "retail", "garages", "railway", "cemetery", "pitch", "playground", "stadium", "track", "golf", "zoo", "theme_park"),
       paint: {
@@ -216,6 +227,8 @@ export function mapStyle(o: StyleOpts): MapStyle {
       } },
     // ---------------------------------------------------------------- l'eau
     { id: "water", type: "fill", source: "omt", "source-layer": "water", filter: ["!=", ["get", "brunnel"], "tunnel"], paint: { "fill-color": p.water } },
+    { id: "water-outline", type: "line", source: "omt", "source-layer": "water", minzoom: 10, filter: ["!=", ["get", "brunnel"], "tunnel"], layout: vis(p.outline > 0 && !sat),
+      paint: { "line-color": p.waterLine, "line-width": lin(10, 0.5, 14, 1.4, 18, 2.6) } },
     { id: "waterway", type: "line", source: "omt", "source-layer": "waterway", minzoom: 8, filter: ["!=", ["get", "brunnel"], "tunnel"],
       layout: { "line-cap": "round", "line-join": "round" },
       paint: { "line-color": p.water, "line-width": exp(1.4, 8, ["match", ["get", "class"], ["river", "canal"], 0.6, 0], 12, ["match", ["get", "class"], ["river", "canal"], 1.8, 0.3], 13, ["match", ["get", "class"], ["river", "canal"], 2.2, 0.5], 18, ["match", ["get", "class"], ["river", "canal"], 8, 3]) } },
@@ -239,14 +252,14 @@ export function mapStyle(o: StyleOpts): MapStyle {
     { id: "esri", type: "raster", source: "esri", layout: vis(false), paint: { "raster-fade-duration": 120 } },
     // ---------------------------------------------------------------- rues et routes (blanches, plus larges quand elles comptent)
     road("road-path", ["path", "track"], 14.5, lin(14.5, 0.5, 16, 1, 18, 2.2), p.path, sat ? 0.8 : 0.9, !simple),
-    road("road-minor-case", ["minor", "service"], 12.5, zexp(1.5, withService(MINOR, true)), p.roadCase, 1, !sat),
-    road("road-sec-case", ["secondary", "tertiary"], 9, zexp(1.4, cased(SEC)), p.majorCase, 1, !sat),
-    road("road-pri-case", ["primary", "trunk"], 6.5, zexp(1.4, cased(PRI)), p.majorCase, 1, !sat),
-    road("road-mw-case", ["motorway"], 5, zexp(1.4, cased(MW)), p.mwCase, 1, !sat),
-    road("road-minor", ["minor", "service"], 12.5, zexp(1.5, withService(MINOR, false)), p.road),
-    road("road-sec", ["secondary", "tertiary"], 9, zexp(1.4, SEC), p.major),
-    road("road-pri", ["primary", "trunk"], 6.5, zexp(1.4, PRI), p.major),
-    road("road-mw", ["motorway"], 5, zexp(1.4, MW), p.mw),
+    road("road-minor-case", ["minor", "service"], 12.5, zexp(1.5, withService(K(MINOR), true)), p.roadCase, 1, !sat),
+    road("road-sec-case", ["secondary", "tertiary"], 9, zexp(1.4, cased(K(SEC))), p.majorCase, 1, !sat),
+    road("road-pri-case", ["primary", "trunk"], 6.5, zexp(1.4, cased(K(PRI))), p.majorCase, 1, !sat),
+    road("road-mw-case", ["motorway"], 5, zexp(1.4, cased(K(MW))), p.mwCase, 1, !sat),
+    road("road-minor", ["minor", "service"], 12.5, zexp(1.5, withService(K(MINOR), false)), p.road),
+    road("road-sec", ["secondary", "tertiary"], 9, zexp(1.4, K(SEC)), p.major),
+    road("road-pri", ["primary", "trunk"], 6.5, zexp(1.4, K(PRI)), p.major),
+    road("road-mw", ["motorway"], 5, zexp(1.4, K(MW)), p.mw),
     { id: "rail", type: "line", source: "omt", "source-layer": "transportation", minzoom: 10, filter: ["all", cls("rail", "transit"), ["!=", ["get", "brunnel"], "tunnel"]],
       layout: vis(!simple), paint: { "line-color": p.rail, "line-width": lin(10, 0.4, 14, 1, 18, 2), "line-opacity": sat ? 0.5 : 1 } },
     { id: "boundary", type: "line", source: "omt", "source-layer": "boundary", filter: ["all", ["<=", ["get", "admin_level"], 4], ["!=", ["get", "maritime"], 1]],
