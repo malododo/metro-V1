@@ -163,9 +163,22 @@ def clean_order(order: Any, valid_ids: set[str]) -> list[str]:
 # ------------------------------------------------------------------ deux modes : Transport et Horloge
 # Horloges : même ordre que logic.h (appui long sur le bouton de l'objet).
 # « flip » : palettes façon tableau d'aéroport ; « station » : horloge de gare (aiguilles en bâton).
-CLOCK_STYLES = ("digital", "classic", "stack", "dots", "flip", "analog", "station", "sun", "words", "grid", "calendar", "alarm")
+CLOCK_STYLES = ("digital", "classic", "stack", "dots", "flip", "analog", "station", "epure", "sun", "words", "poster", "grid", "calendar",
+                "alarm")
 # cadrans arrivés avec la 5.0 (programme n°18) : « stack » empilé, « dots » points lumineux, « sun » course du soleil
 NEW_CLOCK_STYLES = ("stack", "dots", "sun")
+# 10.0 : « epure » (un cercle, deux aiguilles) et « poster » (Affiche : l'heure en lettres, en très grand) ; un programme
+# plus ancien montre à la place le cadran le plus proche
+FACES10_FALLBACK = {"epure": "analog", "poster": "words"}
+
+
+def clock_style_for(style: str, firmware: int, faces10: int, home: int) -> str:
+    """Le cadran que le programme de l'objet sait dessiner (ancien programme : le plus proche, sinon le numérique)."""
+    if firmware < faces10 and style in FACES10_FALLBACK:
+        style = FACES10_FALLBACK[style]
+    if firmware < home and style in NEW_CLOCK_STYLES:
+        style = "digital"
+    return style
 
 
 def next_screen(mode: str, style: str) -> tuple[str, str]:

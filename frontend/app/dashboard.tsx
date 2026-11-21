@@ -17,7 +17,7 @@ import { usePhoneBlocks } from "@/src/phoneBlocks";
 import { hm } from "@/src/agenda";
 import { useQuery } from "@tanstack/react-query";
 import * as Location from "expo-location";
-import { ALERT_COLORS, alertLabels, ALERT_LEVEL_LABEL, api, CLOCK_STYLES, fetchAround, DashboardView, removeDrawing, DEFAULT_CLOCK_OPTIONS, DisplayMode, SCREEN_PRESETS, switchDevice, updateDevice, useMyDevices, usePendingWrites, weatherIcon } from "@/src/api";
+import { ALERT_COLORS, alertLabels, ALERT_LEVEL_LABEL, api, CLOCK_STYLES, fetchAround, DashboardView, removeDrawing, DEFAULT_CLOCK_OPTIONS, DisplayMode, faceOptions, SCREEN_PRESETS, switchDevice, updateDevice, useMyDevices, usePendingWrites, weatherIcon } from "@/src/api";
 import { ageAt, daysUntil, nextOccurrence, sortByNext } from "@/src/birthdays";
 import { EinkPreview } from "@/src/components/EinkPreview";
 import { PopMenu, TINT, useGrouped } from "@/src/components/IosList";
@@ -281,12 +281,14 @@ export default function Dashboard() {
     setTimeout(() => setToast(null), 2600);
   };
   // Fond noir : celui choisi, ou celui de la nuit (du coucher au lever du soleil) — le bouton montre ce que l'écran affiche
-  const darkSet = m.mode === "clock" ? !!device?.clock_options?.dark : !!device?.transport_dark;
+  // 10.0 : en mode Horloge, le fond noir est celui du cadran affiché (chaque cadran a le sien)
+  const darkSet = m.mode === "clock" ? faceOptions(device?.clock_options, m.clockStyle).dark : !!device?.transport_dark;
   const nightDark = !!v?.sun?.night && device?.auto_dark === "sun";
   const dark = darkSet || nightDark;
   const setDark = (on: boolean) => {
     if (m.mode === "clock") {
-      const o = { ...DEFAULT_CLOCK_OPTIONS, ...(device?.clock_options ?? {}), dark: on };
+      const all = { ...DEFAULT_CLOCK_OPTIONS, ...(device?.clock_options ?? {}) };
+      const o = { ...all, faces: { ...(all.faces ?? {}), [m.clockStyle]: { ...(all.faces?.[m.clockStyle] ?? {}), dark: on } } };
       m.patchDevice({ clock_options: o }, { clock_options: o });
     } else m.patchDevice({ transport_dark: on }, { transport_dark: on });
   };

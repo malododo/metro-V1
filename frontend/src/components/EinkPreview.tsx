@@ -4,7 +4,7 @@ import { Text, View } from "react-native";
 
 import { Image } from "expo-image";
 
-import { BACKEND, batteryShown, CORNER_PX, DashboardView, getPin, Line, ScreenCorners, useDevice, weatherIcon } from "@/src/api";
+import { BACKEND, batteryShown, faceOptions, CORNER_PX, DashboardView, getPin, Line, ScreenCorners, useDevice, weatherIcon } from "@/src/api";
 import { setInkBoldDigits, setInkCards, setInkTextSize } from "@/src/components/EinkCanvas";
 import { clockData, EinkBattery } from "@/src/components/EinkClock";
 import { EinkClockScaled } from "@/src/components/EinkClockCanvas";
@@ -82,7 +82,7 @@ function EinkPreviewInner({ view, fallback, unavailableStatus, editor, frameRef,
   React.useEffect(() => {
     if (device?.device_id) getPin(device.device_id).then(setPinState);
   }, [device?.device_id]);
-  const dark = !!view && !editor && ((clockMode ? !!view.clock_options?.dark : !!view.transport_dark) || night) && board !== "londres";
+  const dark = !!view && !editor && ((clockMode ? faceOptions(view.clock_options, view.clock_style ?? "digital").dark : !!view.transport_dark) || night) && board !== "londres";
   const away = !!view?.away && !editor && !unavailableStatus;
   // en bas des horloges : le message du téléphone, sinon la musique, sinon la bande du jour
   const pill = bandText(view);

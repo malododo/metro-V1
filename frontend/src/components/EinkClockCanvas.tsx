@@ -3,9 +3,9 @@
 import React from "react";
 import { Text, View } from "react-native";
 
-import { ClockOptions, ClockStyle, DEFAULT_CLOCK_OPTIONS } from "@/src/api";
+import { ClockOptions, ClockStyle, faceOptions } from "@/src/api";
 import { Ctx, fitText, FontKey, fontStyle, Icon, key, resetKeys, SCREEN_H, SCREEN_W, T, textW } from "@/src/components/EinkCanvas";
-import { AnalogDial, ClockData, frenchTime, gridWords, GRID_ROWS, SevenSegTime, StationDial } from "@/src/components/EinkClock";
+import { AnalogDial, ClockData, EpureDial, frenchTime, gridWords, GRID_ROWS, SevenSegTime, StationDial } from "@/src/components/EinkClock";
 import { useTheme } from "@/src/theme";
 
 const W = SCREEN_W;
@@ -56,12 +56,17 @@ function MessageRule(c: Ctx, y: number, msg: string) {
 }
 
 // Grands chiffres « sept segments », centrés (drawBigTime)
-function BigTime(top: number, dw: number, dh: number, t: number, d: ClockData, zero: boolean) {
+function BigTime(top: number, dw: number, dh: number, t: number, d: ClockData, zero: boolean, sep: "colon" | "dot" | "none" = "colon") {
   return (
     <View key={key()} style={{ position: "absolute", left: 0, width: W, top, alignItems: "center" }}>
-      <SevenSegTime hour={d.hour} minute={d.minute} w={dw} h={dh} t={t} zero={zero} />
+      <SevenSegTime hour={d.hour} minute={d.minute} w={dw} h={dh} t={t} zero={zero} sep={sep} />
     </View>
   );
+}
+const MONTHS_SHORT = ["janv.", "févr.", "mars", "avril", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."];
+// 10.0 : texte repassé quelques pixels plus loin (« grasse » : comme l'objet, qui redessine le texte décalé)
+function bolder(nodes: (dx: number) => React.ReactNode[], on: boolean, dx: number) {
+  return on ? [...nodes(0), ...nodes(dx)] : nodes(0);
 }
 
 // Largeur exacte des grands chiffres (Inter Bold, chiffres proportionnels, resserrés de 5 % comme sur l'écran) :
@@ -114,7 +119,9 @@ export function ClockCanvas({ style, data, options, message }: { style: ClockSty
   const { colors } = useTheme();
   const c: Ctx = { ink: colors.einkInk, paper: colors.einkBg };
   resetKeys();
-  const o = { ...DEFAULT_CLOCK_OPTIONS, ...(options ?? {}) };
+  // 10.0 : les options de ce cadran (les siennes, sinon celles de tous les cadrans), comme drawClockScreen de l'objet
+  const o = faceOptions(options, style);
+  const k = o.weight === "fin" ? 0.6 : o.weight === "gras" ? 1.5 : 1;
   const [l1, l2] = infoLines(data, o);
   // 5.0 : le message en bas sur un trait, sauf chevet (sur son trait), aiguilles / gare / empilé (dans la colonne),
   // soleil (sous la courbe) et grille de lettres (jamais)
@@ -126,7 +133,7 @@ export function ClockCanvas({ style, data, options, message }: { style: ClockSty
 
   if (style === "alarm") {
     // Chevet : la grande heure, la date ; sous le trait le réveil, le soleil, la météo ; le message sur le trait
-    out.push(BigTime(44, 108, 208, 15, data, zero));
+    out.push(BigTime(44, 108, 208, 15, data, zero, o.sep));
     if (o.show_date) out.push(C(c, 302, `${DAYS_LONG[data.weekday]} ${data.day} ${MONTHS_LONG[data.month]}`, "R24"));
     const ruleY = 356, base = 424;
     out.push(<View key={key()} style={{ position: "absolute", left: M, top: ruleY, width: W - 2 * M, height: 2, backgroundColor: c.ink }} />);
@@ -155,7 +162,18 @@ export function ClockCanvas({ style, data, options, message }: { style: ClockSty
   } else if (style === "classic") {
     const info = (l1 ? 54 : 0) + (l2 ? 40 : 0);
     const base = (area - 184 - info) / 2 + 184;
-    out.push(T(c, W / 2, base, `${zero ? pad(data.hour) : data.hour}:${pad(data.minute)}`, "N184", { w: W, align: "center" }));
+    // 10.0 : les heures et les minutes à part, le séparateur entre elles (« : », un point, ou rien) ; « grasse » : repassé 3 px plus loin
+    const hh = `${zero ? pad(data.hour) : data.hour}`, mm = pad(data.minute);
+    const bold = o.weight === "gras";
+    if (o.sep === "colon") out.push(...bolder((dx) => [T(c, W / 2 + dx, base, `${hh}:${mm}`, "N184", { w: W, align: "center" })], bold, 3));
+    else {
+      // largeurs exactes des chiffres (digitsW) : les heures, la place du séparateur, les minutes, centrées ensemble
+      const sw = Math.round((184 / 0.7275) * 0.34);
+      const wh = digitsW(hh, 184), wm = digitsW(mm, 184);
+      const x = (W - (wh + sw + wm)) / 2;
+      out.push(...bolder((dx) => [T(c, x + dx, base, hh, "N184", { w: wh + 40 }), T(c, x + wh + sw + dx, base, mm, "N184", { w: wm + 40 })], bold, 3));
+      if (o.sep === "dot") out.push(dot(c, x + wh + sw / 2, base - 92, bold ? 16 : 13));
+    }
     let y = base + 54;
     if (l1) { out.push(C(c, y, l1, "R24")); y += 40; }
     if (l2) out.push(C(c, y, l2, "R18"));
@@ -186,7 +204,7 @@ export function ClockCanvas({ style, data, options, message }: { style: ClockSty
     const info = (l1 ? 52 : 0) + (l2 ? 36 : 0);
     const y = (area - (24 + 170 + info)) / 2 + 24;
     out.push(C(c, y, "il est", "R24"));
-    out.push(C(c, y + 86, w2, "N58"), C(c, y + 170, w3, "N58"));
+    out.push(...bolder((dx) => [<View key={key()} style={{ position: "absolute", left: dx, top: 0 }}>{[C(c, y + 86, w2, "N58"), C(c, y + 170, w3, "N58")]}</View>], o.weight === "gras", 2));
     let b = y + 222;
     if (l1) { out.push(C(c, b, l1, "R18")); b += 36; }
     if (l2) out.push(C(c, b, l2, "R18"));
@@ -203,7 +221,7 @@ export function ClockCanvas({ style, data, options, message }: { style: ClockSty
     const cx = infoH ? 250 : W / 2;
     out.push(
       <View key={key()} style={{ position: "absolute", left: cx - r, top: cy - r }}>
-        {style === "station" ? <StationDial hour={data.hour} minute={data.minute} r={r} /> : <AnalogDial hour={data.hour} minute={data.minute} r={r} ticks={o.ticks} numerals={o.numerals} />}
+        {style === "station" ? <StationDial hour={data.hour} minute={data.minute} r={r} k={o.weight === "fin" ? 0.6 : o.weight === "gras" ? 1.4 : 1} /> : <AnalogDial hour={data.hour} minute={data.minute} r={r} ticks={o.ticks} numerals={o.numerals} k={k} />}
       </View>,
     );
     if (infoH) {
@@ -259,7 +277,8 @@ export function ClockCanvas({ style, data, options, message }: { style: ClockSty
     const y = (area - 7 * step - info) / 2;
     for (let i = skip ? 1 : 0; i < 4; i++) {
       if (i === 2) {
-        out.push(dot(c, x + colon / 2 - gap / 2, y + 2 * step + step / 2, r), dot(c, x + colon / 2 - gap / 2, y + 4 * step + step / 2, r));
+        if (o.sep === "colon") out.push(dot(c, x + colon / 2 - gap / 2, y + 2 * step + step / 2, r), dot(c, x + colon / 2 - gap / 2, y + 4 * step + step / 2, r));
+        else if (o.sep === "dot") out.push(dot(c, x + colon / 2 - gap / 2, y + 3 * step + step / 2, r));
         x += colon;
       }
       for (let row = 0; row < 7; row++)
@@ -307,7 +326,7 @@ export function ClockCanvas({ style, data, options, message }: { style: ClockSty
       out.push(C(c, hy - 26, `Lever dans ${toRise >= 60 ? `${Math.floor(toRise / 60)} h ${pad(toRise % 60)}` : `${toRise} min`}`, "R18"));
     }
     if (data.sun) out.push(T(c, cx - rx - 30, hy + 30, data.sun.rise, "B18", { w: 120 }), T(c, cx + rx + 30, hy + 30, data.sun.set, "B18", { w: 120, align: "right" }));
-    out.push(BigTime(hy + 24, 66, 124, 11, data, zero));
+    out.push(BigTime(hy + 24, 66, 124, 11, data, zero, o.sep));
     if (message) out.push(...MessageRule(c, H - 34, message));
     else if (o.show_date) out.push(C(c, H - 26, `${DAYS_LONG[data.weekday]} ${data.day} ${MONTHS_LONG[data.month]}${o.show_weather && data.weather?.now != null ? `  ·  ${Math.round(data.weather.now)}°` : ""}`, "R18"));
   } else if (style === "calendar") {
@@ -341,14 +360,55 @@ export function ClockCanvas({ style, data, options, message }: { style: ClockSty
         out.push(T(on ? inv : c, x0 + cc * dx, y0 + r * dy + (on ? 9 : 7), ch, on ? "B18" : "R14", { w: 40, align: "center" }));
       }),
     );
+  } else if (style === "poster") {
+    // 10.0 · Affiche : « Il est » en petit, puis chaque mot de l'heure sur sa ligne, à gauche, en très grand (drawPosterClock)
+    const [w2, w3] = frenchTime(data.hour, data.minute);
+    const words = w2.split(" ");
+    const lines = words.length > 3 ? [...words.slice(0, 2), words.slice(2).join(" ")] : [...words];
+    if (w3) lines.push(w3);
+    const date = o.show_date ? `${DAYS_LONG[data.weekday]} ${data.day} ${MONTHS_LONG[data.month]}` : "";
+    const p1 = date + (o.show_weather && data.weather?.now != null ? `${date ? "  ·  " : ""}${Math.round(data.weather.now)}°` : "");
+    const p2 = o.show_alarm ? alarmText(data) : "";
+    const info = (p1 ? 46 : 0) + (p2 ? 34 : 0);
+    let f: FontKey = "N84", lh = 96;
+    const wmax = Math.max(...lines.map((l) => textW(l, "N84")));
+    if (wmax > W - 2 * M || 34 + lines.length * lh + info + 30 > area) { f = "N58"; lh = 70; }
+    let y = (area - (34 + lines.length * lh + (info ? 16 + info : 0))) / 2 + 28;
+    out.push(T(c, M, y, "Il est", "R24", { w: 300 }));
+    for (const l of lines) {
+      y += lh;
+      const yy = y;
+      out.push(...bolder((dx) => [T(c, M + dx, yy, l, f, { w: W - 2 * M })], o.weight === "gras", 3));
+    }
+    y += 16;
+    if (p1) { y += 38; out.push(T(c, M, y, p1, "R24", { w: W - 2 * M })); }
+    if (p2) { y += 34; out.push(T(c, M, y, p2, "R18", { w: W - 2 * M })); }
+  } else if (style === "epure") {
+    // 10.0 · Épuré : un cercle, deux aiguilles ; la date et la météo, courtes, dans le bas du cadran (en haut si une
+    // aiguille y passe), comme drawEpureClock
+    const r = Math.min(200, area / 2 - 16), cx = W / 2, cy = area / 2;
+    out.push(
+      <View key={key()} style={{ position: "absolute", left: cx - r, top: cy - r }}>
+        <EpureDial hour={data.hour} minute={data.minute} r={r} k={k} />
+      </View>,
+    );
+    let info = o.show_date ? `${data.day} ${MONTHS_SHORT[data.month]}` : "";
+    if (o.show_weather && data.weather?.now != null) info += `${info ? "  ·  " : ""}${Math.round(data.weather.now)}°`;
+    const hA = ((data.hour % 12) + data.minute / 60) * (Math.PI / 6), mA = data.minute * (Math.PI / 30);
+    const down = (a: number) => a > Math.PI * 0.6 && a < Math.PI * 1.4;
+    const top = down(hA) || down(mA);
+    if (info) {
+      const [t2, f2] = fitText(info, "R24", r);
+      out.push(T(c, cx, top ? cy - r / 2 + 4 : cy + r / 2 + 14, t2, f2, { w: r + 40, align: "center" }));
+    }
   } else {
-    // numérique (sept segments)
+    // numérique (sept segments) ; 10.0 : épaisseur du cadran (fine 7, normale 18, grasse 26 px) et séparateur
     const info = (l1 ? 50 : 0) + (l2 ? 40 : 0);
     let dh = 236;
     if (dh + info + 30 > area - 36) dh = area - 36 - info - 30;
     const top = (area - dh - info - (info ? 10 : 0)) / 2;
-    const thin = o.digits === "thin";
-    out.push(BigTime(top, ((thin ? 118 : 120) * dh) / 236, dh, Math.max(5, ((thin ? 7 : 18) * dh) / 236), data, zero));
+    const thin = o.weight === "fin", fat = o.weight === "gras";
+    out.push(BigTime(top, ((thin ? 118 : fat ? 124 : 120) * dh) / 236, dh, Math.max(5, ((thin ? 7 : fat ? 26 : 18) * dh) / 236), data, zero, o.sep));
     let y = top + dh + 52;
     if (l1) { out.push(C(c, y, l1, "R24")); y += 40; }
     if (l2) out.push(C(c, y, l2, "R18"));

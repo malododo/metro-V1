@@ -181,11 +181,12 @@ inline int offsetNow(time_t nowUtc, int serverOffset, time_t offsetAt, bool euRu
 // Appui long en mode Horloge : cadran suivant (numérique -> classique -> empilé -> points -> palettes -> aiguilles -> gare
 // -> soleil -> en lettres -> grille -> calendrier -> chevet). Même ordre que transit.py côté serveur.
 enum : uint8_t { MODE_TRANSPORT = 0, MODE_CLOCK = 1, MODE_HOME = 2 };
+// 10.0 : « Épuré » (un cercle, deux aiguilles) après la gare, « Affiche » (l'heure en lettres, en très grand) après les lettres
 enum : uint8_t { STYLE_DIGITAL = 0, STYLE_ANALOG = 1, STYLE_ALARM = 2, STYLE_WORDS = 3, STYLE_GRID = 4, STYLE_CALENDAR = 5, STYLE_CLASSIC = 6,
-                 STYLE_FLIP = 7, STYLE_STATION = 8, STYLE_STACK = 9, STYLE_DOTS = 10, STYLE_SUN = 11 };
-const int STYLE_COUNT = 12;
+                 STYLE_FLIP = 7, STYLE_STATION = 8, STYLE_STACK = 9, STYLE_DOTS = 10, STYLE_SUN = 11, STYLE_POSTER = 12, STYLE_EPURE = 13 };
+const int STYLE_COUNT = 14;
 const uint8_t STYLE_CYCLE[STYLE_COUNT] = {STYLE_DIGITAL, STYLE_CLASSIC, STYLE_STACK, STYLE_DOTS, STYLE_FLIP, STYLE_ANALOG, STYLE_STATION,
-                                          STYLE_SUN, STYLE_WORDS, STYLE_GRID, STYLE_CALENDAR, STYLE_ALARM};
+                                          STYLE_EPURE, STYLE_SUN, STYLE_WORDS, STYLE_POSTER, STYLE_GRID, STYLE_CALENDAR, STYLE_ALARM};
 
 // Écran de tableau (Transports ou Maison : des cases envoyées par le serveur) plutôt qu'une horloge
 inline bool isBoard(uint8_t mode) { return mode != MODE_CLOCK; }
@@ -223,6 +224,8 @@ inline const char* styleName(uint8_t style) {
     case STYLE_STACK: return "stack";
     case STYLE_DOTS: return "dots";
     case STYLE_SUN: return "sun";
+    case STYLE_POSTER: return "poster";
+    case STYLE_EPURE: return "epure";
     default: return "digital";
   }
 }
@@ -240,6 +243,8 @@ inline uint8_t styleFromName(const char* s) {
   if (s[0] == 'd' && s[1] == 'o') return STYLE_DOTS;    // "dots"
   if (s[0] == 's') return STYLE_STATION;                // "station"
   if (s[0] == 'c') return STYLE_CALENDAR;               // "calendar"
+  if (s[0] == 'p') return STYLE_POSTER;                 // "poster"
+  if (s[0] == 'e') return STYLE_EPURE;                  // "epure"
   return STYLE_DIGITAL;
 }
 
@@ -514,6 +519,18 @@ inline int infoBarIndex(long now, int n, int period) {
 }
 // Rendez-vous : « partir à 19:41 » tant qu'il est temps, « partez maintenant » une fois l'heure passée (0 : pas d'heure)
 inline bool leaveNow(long now, long leaveTs) { return leaveTs > 0 && now >= leaveTs; }
+
+// ------------------------------------------------------------------ 10.0 : réglages propres à chaque cadran (page Horloge)
+// Chaque cadran garde 4 réglages, 0 = « comme les autres cadrans » : épaisseur (1 fine, 2 normale, 3 grasse),
+// séparateur (1 « : », 2 « · », 3 aucun), fond noir (1 non, 2 oui), date (1 non, 2 oui).
+inline uint8_t faceWeightCode(const char* s) { return !s || !*s ? 0 : s[0] == 'f' ? 1 : s[0] == 'g' ? 3 : 2; }
+inline uint8_t faceSepCode(const char* s) { return !s || !*s ? 0 : s[0] == 'c' ? 1 : s[0] == 'd' ? 2 : 3; }
+// Épaisseur en vigueur (0 fine, 1 normale, 2 grasse) : celle du cadran, sinon « Chiffres fins » de l'ancien réglage
+inline int faceWeight(uint8_t code, bool thin) { return code ? code - 1 : (thin ? 0 : 1); }
+// Séparateur en vigueur (0 « : », 1 « · », 2 aucun)
+inline int faceSep(uint8_t code) { return code ? code - 1 : 0; }
+// Un réglage oui/non : celui du cadran s'il en a un, sinon celui de tous les cadrans
+inline bool faceBool(uint8_t code, bool all) { return code ? code == 2 : all; }
 
 // ------------------------------------------------------------------ 10.0 : taille du texte à 6 crans (page Police)
 // Les trois tailles de texte de l'écran (petite, moyenne, grande : 14, 18 et 24 px dans chaque police) prennent

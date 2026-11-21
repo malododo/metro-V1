@@ -137,11 +137,19 @@ class Screens(unittest.TestCase):
 
     def test_long_press_cycles_clock_styles(self):
         seen, st = [], "digital"
-        for _ in range(12):
+        for _ in range(14):
             st = t.next_clock_style(st)
             seen.append(st)
-        self.assertEqual(seen, ["classic", "stack", "dots", "flip", "analog", "station", "sun", "words", "grid", "calendar", "alarm", "digital"])
+        self.assertEqual(seen, ["classic", "stack", "dots", "flip", "analog", "station", "epure", "sun", "words", "poster", "grid", "calendar",
+                                "alarm", "digital"])
         self.assertEqual(t.next_clock_style("???"), "digital")
+
+    def test_new_faces_fall_back_on_old_firmware(self):
+        self.assertEqual(t.clock_style_for("poster", 26, 29, 18), "words")
+        self.assertEqual(t.clock_style_for("epure", 26, 29, 18), "analog")
+        self.assertEqual(t.clock_style_for("epure", 29, 29, 18), "epure")
+        self.assertEqual(t.clock_style_for("sun", 17, 29, 18), "digital")
+        self.assertEqual(t.clock_style_for("classic", 0, 29, 18), "classic")
 
     def test_shown_count(self):
         self.assertEqual(t.shown_count(None, [True]), 1)

@@ -163,6 +163,7 @@ const char* DAYS_LONG[7] = {"lundi", "mardi", "mercredi", "jeudi", "vendredi", "
 const char* DAYS_CAP[7] = {"Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi", "Dimanche"};
 const char* DAY_LETTER[7] = {"L", "M", "M", "J", "V", "S", "D"};
 const char* MONTHS_LONG[12] = {"janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"};
+const char* MONTHS_SHORT[12] = {"janv.", "févr.", "mars", "avril", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."};  // 10.0 : cadran Épuré
 
 String hhmmStr(int h, int m) {
   char buf[8];
@@ -468,9 +469,11 @@ void drawBigTime(int hour, int minute, int cx, int y, int dw, int dh, int t) {
   total -= gap;
   int x = cx - total / 2;
   for (int i = skip ? 1 : 0; i < 4; i++) {
-    if (i == 2) {  // les deux points
-      display.fillRect(x, y + dh / 3 - t / 2, t, t, INK);
-      display.fillRect(x, y + 2 * dh / 3 - t / 2, t, t, INK);
+    if (i == 2) {  // les deux points (10.0 : ou un point au milieu, ou rien — réglage du cadran)
+      if (gFaceSep == 0) {
+        display.fillRect(x, y + dh / 3 - t / 2, t, t, INK);
+        display.fillRect(x, y + 2 * dh / 3 - t / 2, t, t, INK);
+      } else if (gFaceSep == 1) display.fillRect(x, y + dh / 2 - t / 2, t, t, INK);
       x += colonW + gap;
     }
     int w = digitW(d[i], dw, t);
@@ -631,8 +634,9 @@ void drawDigitalClock(time_t now, const struct tm& lt) {
   int dh = 236;
   if (dh + info + 30 > area - 36) dh = area - 36 - info - 30;  // chiffres un peu moins hauts s'il le faut
   int top = (area - dh - info - (info ? 10 : 0)) / 2;
-  bool thin = gClockOpts.thin;
-  drawBigTime(lt.tm_hour, lt.tm_min, W / 2, top, (thin ? 118 : 120) * dh / 236, dh, (thin ? 7 : 18) * dh / 236 < 5 ? 5 : (thin ? 7 : 18) * dh / 236);
+  bool thin = gFaceWeight == 0;  // 10.0 : épaisseur du cadran (fine 7, normale 18, grasse 26 px)
+  int tt = (thin ? 7 : gFaceWeight == 2 ? 26 : 18) * dh / 236;
+  drawBigTime(lt.tm_hour, lt.tm_min, W / 2, top, (thin ? 118 : gFaceWeight == 2 ? 124 : 120) * dh / 236, dh, tt < 5 ? 5 : tt);
   int y = top + dh + 52;
   if (l1.length()) { centerFit(W / 2, y, l1, F_R24, W - 2 * M); y += 40; }
   if (l2.length()) centerFit(W / 2, y, l2, F_R18, W - 2 * M);
@@ -683,14 +687,26 @@ void drawText2x(int x, int base, const char* s, const uint8_t* font, uint16_t co
 #endif
 
 void drawClassicClock(time_t now, const struct tm& lt) {
-  String t = String(gClockOpts.zero && lt.tm_hour < 10 ? "0" : "") + hhmmStr(lt.tm_hour, lt.tm_min);
+  const uint8_t* F = u8g2_font_logisoso92_tn;
+  String hh = String(gClockOpts.zero && lt.tm_hour < 10 ? "0" : "") + lt.tm_hour;
+  String mm = String(lt.tm_min < 10 ? "0" : "") + lt.tm_min;
   String l1, l2;
   clockInfo(now, lt, l1, l2);
   int area = H - clockMsgH();
   int info = (l1.length() ? 54 : 0) + (l2.length() ? 40 : 0);
   int base = (area - 184 - info) / 2 + 184;  // chiffres de 184 px, centrés avec leurs lignes
-  int tw = 2 * textWidth(t.c_str(), u8g2_font_logisoso92_tn);
-  drawText2x((W - tw) / 2, base, t.c_str(), u8g2_font_logisoso92_tn);
+  // 10.0 : les heures et les minutes dessinées à part, le séparateur entre elles (« : », un point, ou rien) ;
+  // « grasse » : chaque chiffre repassé 3 px plus loin
+  int bold = gFaceWeight == 2 ? 3 : 0;
+  int sw = 2 * textWidth(":", F);
+  int tw = 2 * textWidth(hh.c_str(), F) + sw + 2 * textWidth(mm.c_str(), F) + bold;
+  int x = (W - tw) / 2;
+  for (int k = 0; k <= bold; k += 3) drawText2x(x + k, base, hh.c_str(), F);
+  x += 2 * textWidth(hh.c_str(), F);
+  if (gFaceSep == 0) for (int k = 0; k <= bold; k += 3) drawText2x(x + k, base, ":", F);
+  else if (gFaceSep == 1) display.fillCircle(x + sw / 2, base - 92, 13 + bold, INK);
+  x += sw;
+  for (int k = 0; k <= bold; k += 3) drawText2x(x + k, base, mm.c_str(), F);
   int y = base + 54;
   if (l1.length()) { centerFit(W / 2, y, l1, F_R24, W - 2 * M); y += 40; }
   if (l2.length()) centerFit(W / 2, y, l2, F_R18, W - 2 * M);
@@ -707,8 +723,10 @@ void drawWordsClock(time_t now, const struct tm& lt) {
   int block = 24 + 170 + info;
   int y = (area - block) / 2 + 24;
   centerText(W / 2, y, "il est", F_R24);
-  centerFit(W / 2, y + 86, String(w2), u8g2_font_logisoso58_tf, W - 2 * M);
-  centerFit(W / 2, y + 170, String(w3), u8g2_font_logisoso58_tf, W - 2 * M);
+  for (int k = 0; k <= (gFaceWeight == 2 ? 2 : 0); k += 2) {  // 10.0 : « grasse » : les mots repassés 2 px plus loin
+    centerFit(W / 2 + k, y + 86, String(w2), u8g2_font_logisoso58_tf, W - 2 * M);
+    centerFit(W / 2 + k, y + 170, String(w3), u8g2_font_logisoso58_tf, W - 2 * M);
+  }
   int b = y + 170 + 52;
   if (l1.length()) { centerFit(W / 2, b, l1, F_R18, W - 2 * M); b += 36; }
   if (l2.length()) centerFit(W / 2, b, l2, F_R18, W - 2 * M);
@@ -757,8 +775,9 @@ void drawAnalogClock(time_t now, const struct tm& lt, bool station = false) {
     }
     float mA = lt.tm_min * PI / 30;
     float hA = ((lt.tm_hour % 12) + lt.tm_min / 60.0f) * PI / 6;
-    baton(cx, cy, hA, -36, (int)(r * 0.62f), 24);  // aiguilles droites, avec une petite queue
-    baton(cx, cy, mA, -46, (int)(r * 0.92f), 17);
+    float k = gFaceWeight == 0 ? 0.6f : gFaceWeight == 2 ? 1.4f : 1.0f;  // 10.0 : épaisseur des aiguilles
+    baton(cx, cy, hA, -36, (int)(r * 0.62f), (int)(24 * k));  // aiguilles droites, avec une petite queue
+    baton(cx, cy, mA, -46, (int)(r * 0.92f), (int)(17 * k));
     display.fillCircle(cx, cy, 9, INK);
   }
   for (int i = 0; i < 60 && gClockOpts.ticks < 2 && !station; i++) {  // graduations : 4 longues, 8 moyennes, minutes en points
@@ -779,8 +798,9 @@ void drawAnalogClock(time_t now, const struct tm& lt, bool station = false) {
   if (!station) {
     float mAngle = (lt.tm_min + lt.tm_sec / 60.0f) * PI / 30;
     float hAngle = ((lt.tm_hour % 12) + lt.tm_min / 60.0f) * PI / 6;
-    hand(cx, cy, hAngle, (int)(r * 0.52f), 18, 16);
-    hand(cx, cy, mAngle, (int)(r * 0.82f), 22, 11);
+    float k = gFaceWeight == 0 ? 0.6f : gFaceWeight == 2 ? 1.5f : 1.0f;  // 10.0 : épaisseur des aiguilles
+    hand(cx, cy, hAngle, (int)(r * 0.52f), 18, (int)(16 * k));
+    hand(cx, cy, mAngle, (int)(r * 0.82f), 22, (int)(11 * k));
     display.fillCircle(cx, cy, 11, INK);
     display.fillCircle(cx, cy, 3, PAPER);
   }
@@ -801,6 +821,73 @@ void drawAnalogClock(time_t now, const struct tm& lt, bool station = false) {
   if (al.length()) { line(tx, y, W - M - tx, al, F_R18); y += 34; }
   if (sun) { line(tx, y, W - M - tx, String("Soleil ") + gSunRise + " · " + gSunSet, F_R18); y += 34; }
   if (msgH) drawColumnMessage(tx, y - 18 + (y > cy - infoH / 2 + 26 ? 10 : -8), colW);
+}
+
+// ------------------------------------------------------------------ 10.0 · Affiche : l'heure en lettres, en très grand
+// « Il est » en petit, puis chaque mot de l'heure sur sa ligne, à gauche (« neuf / heures / moins dix »), en chiffres de
+// 84 px (la police de 42 px dessinée deux fois plus grande) ; en 58 px si une ligne ne tient pas. La date et la météo dessous.
+void drawPosterClock(time_t now, const struct tm& lt) {
+  char w2[24], w3[24];
+  frenchTime(lt.tm_hour, lt.tm_min, w2, sizeof w2, w3, sizeof w3);
+  String lines[4];
+  int n = 0;
+  String a(w2);
+  while (a.length() && n < 3) {  // les mots de l'heure (« neuf heures »), un par ligne
+    int sp = a.indexOf(' ');
+    lines[n++] = sp < 0 ? a : a.substring(0, sp);
+    a = sp < 0 ? String("") : a.substring(sp + 1);
+  }
+  if (a.length()) lines[n - 1] += " " + a;
+  if (w3[0]) lines[n++] = String(w3);  // « moins dix », « et quart » : sur une seule ligne
+  String l1 = gClockOpts.date ? dateLong(lt) : String("");
+  if (gClockOpts.weather && gWxValid) l1 += (l1.length() ? SEP : "") + String(gWxNow) + "°";
+  String l2 = gClockOpts.alarm ? alarmLine(now) : String("");
+  int area = H - clockMsgH();
+  int info = (l1.length() ? 46 : 0) + (l2.length() ? 34 : 0);
+  const uint8_t* F = u8g2_font_logisoso42_tf;
+  bool big = true;
+  int lh = 96;
+  int wmax = 0;
+  for (int i = 0; i < n; i++) { int tw = textWidth(lines[i].c_str(), F); if (tw > wmax) wmax = tw; }
+  if (2 * wmax > W - 2 * M || 34 + n * lh + info + 30 > area) { big = false; F = u8g2_font_logisoso58_tf; lh = 70; }
+  int bold = gFaceWeight == 2 ? 3 : 0;
+  int y = (area - (34 + n * lh + (info ? 16 + info : 0))) / 2 + 28;
+  text(M, y, "Il est", F_R24);
+  for (int i = 0; i < n; i++) {
+    y += lh;
+    for (int k = 0; k <= bold; k += 3) {
+      if (big) drawText2x(M + k, y, lines[i].c_str(), F);
+      else line(M + k, y, W - 2 * M, lines[i], F);
+    }
+  }
+  y += 16;
+  if (l1.length()) { y += 38; line(M, y, W - 2 * M, l1, F_R24); }
+  if (l2.length()) { y += 34; line(M, y, W - 2 * M, l2, F_R18); }
+}
+
+// ------------------------------------------------------------------ 10.0 · Épuré : un cercle, deux aiguilles
+// Un cercle de 3 px, un seul repère à midi, deux aiguilles droites aux bouts arrondis ; la date et la météo, courtes,
+// dans le bas du cadran.
+void drawEpureClock(time_t now, const struct tm& lt) {
+  int area = H - clockMsgH();
+  int r = area / 2 - 16 < 200 ? area / 2 - 16 : 200, cx = W / 2, cy = area / 2;
+  for (int k = 0; k < 3; k++) display.drawCircle(cx, cy, r - k, INK);
+  baton(cx, cy, 0, r - 36, r - 10, 8);  // le seul repère : midi
+  float k = gFaceWeight == 0 ? 0.6f : gFaceWeight == 2 ? 1.5f : 1.0f;
+  float mA = lt.tm_min * PI / 30, hA = ((lt.tm_hour % 12) + lt.tm_min / 60.0f) * PI / 6;
+  int wh = (int)(14 * k), wm = (int)(9 * k);
+  int lh = (int)(r * 0.5f), lm = (int)(r * 0.8f);
+  baton(cx, cy, hA, 0, lh, wh);
+  display.fillCircle(cx + sin(hA) * lh, cy - cos(hA) * lh, wh / 2, INK);
+  baton(cx, cy, mA, 0, lm, wm);
+  display.fillCircle(cx + sin(mA) * lm, cy - cos(mA) * lm, wm / 2, INK);
+  display.fillCircle(cx, cy, wh / 2 + 5, INK);
+  String info = gClockOpts.date ? String(lt.tm_mday) + " " + MONTHS_SHORT[lt.tm_mon] : String("");
+  if (gClockOpts.weather && gWxValid) info += (info.length() ? SEP : "") + String(gWxNow) + "°";
+  // en bas du cadran, sauf si une aiguille y passe : alors en haut
+  auto down = [](float a) { return a > PI * 0.6f && a < PI * 1.4f; };
+  bool top = down(hA) || down(mA);
+  if (info.length()) centerFit(cx, top ? cy - r / 2 + 4 : cy + r / 2 + 14, info, F_R24, r);
 }
 
 // ------------------------------------------------------------------ 5. grille de lettres
@@ -1012,9 +1099,11 @@ void drawDotsClock(time_t now, const struct tm& lt) {
   int total = (skip ? 3 : 4) * dw + (skip ? 2 : 3) * gap + colon;
   int x = (W - total) / 2, y = (area - 7 * step - info) / 2;
   for (int i = skip ? 1 : 0; i < 4; i++) {
-    if (i == 2) {
-      display.fillCircle(x + colon / 2 - gap / 2, y + 2 * step + step / 2, r, INK);
-      display.fillCircle(x + colon / 2 - gap / 2, y + 4 * step + step / 2, r, INK);
+    if (i == 2) {  // 10.0 : séparateur du cadran (deux points, un point, ou rien)
+      if (gFaceSep == 0) {
+        display.fillCircle(x + colon / 2 - gap / 2, y + 2 * step + step / 2, r, INK);
+        display.fillCircle(x + colon / 2 - gap / 2, y + 4 * step + step / 2, r, INK);
+      } else if (gFaceSep == 1) display.fillCircle(x + colon / 2 - gap / 2, y + 3 * step + step / 2, r, INK);
       x += colon;
     }
     dotDigit(x, y, d[i], step, r);
@@ -1072,7 +1161,21 @@ void drawSunClock(time_t now, const struct tm& lt) {
   else if (gClockOpts.date) centerFit(cx, H - 26, dateLong(lt) + (gClockOpts.weather && gWxValid ? String(SEP) + gWxNow + "°" : String("")), F_R18, W - 2 * M);
 }
 
+void drawClockScreenIn();
+// 10.0 : chaque cadran a ses réglages (épaisseur, séparateur, fond noir, date), sinon ceux de tous les cadrans
 void drawClockScreen(JsonDocument&) {
+  ClockOpts all = gClockOpts;
+  const uint8_t* fo = gFaceOpt[gStyle < STYLE_COUNT ? gStyle : 0];
+  gClockOpts.dark = faceBool(fo[2], all.dark);
+  gClockOpts.date = faceBool(fo[3], all.date);
+  gFaceWeight = faceWeight(fo[0], all.thin);
+  gFaceSep = faceSep(fo[1]);
+  drawClockScreenIn();
+  gClockOpts = all;
+  gFaceWeight = 1;
+  gFaceSep = 0;
+}
+void drawClockScreenIn() {
   setColors(gClockOpts.dark || gRoomDark);  // fond noir choisi, ou pièce sombre (capteur de lumière)
   display.fillScreen(PAPER);
   time_t now = time(nullptr);
@@ -1096,6 +1199,8 @@ void drawClockScreen(JsonDocument&) {
   else if (gStyle == STYLE_STACK) drawStackClock(now, lt);
   else if (gStyle == STYLE_DOTS) drawDotsClock(now, lt);
   else if (gStyle == STYLE_SUN) drawSunClock(now, lt);
+  else if (gStyle == STYLE_POSTER) drawPosterClock(now, lt);
+  else if (gStyle == STYLE_EPURE) drawEpureClock(now, lt);
   else drawDigitalClock(now, lt);
   // le message en bas, sur un trait — sauf la grille de lettres (rien : elle prend tout l'écran), le chevet (sur son
   // trait), les cadrans qui le posent dans leur colonne (aiguilles, gare, empilé) et le soleil (sous sa courbe)
@@ -1115,6 +1220,7 @@ void showClock(bool full) {
                gClockOpts.date + gClockOpts.weather + gClockOpts.alarm + gClockOpts.ticks + gClockOpts.thin +
                gClockOpts.numerals + gClockOpts.zero + "|" + gCorner + "|" + gBand + gClockOpts.sun + gClockOpts.moon + gMoon +
                "|" + (gQrUntil > now) + (gAwayUntil > now) + "|" + gFont + gBatStyle + gBatPercent + "|" + roomDark() + gBigText;
+  if (gStyle < STYLE_COUNT) for (int k = 0; k < 4; k++) sig += String(gFaceOpt[gStyle][k]);  // 10.0 : réglages du cadran
   if (sig == lastSignature && !full) return;
   lastSignature = sig;
   JsonDocument none;

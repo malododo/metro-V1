@@ -29,7 +29,7 @@ import asyncio
 from collections import OrderedDict, defaultdict
 from contextlib import asynccontextmanager
 
-from transit import (NEW_CLOCK_STYLES, clean_alert_text, short_alert, tiny_alert, quota_interval, precip_text, sun_times, moon_phase, birthdays_on, birthday_text, next_birthdays, battery_history, upcoming_events, event_label, BATTERY_DISPLAY, CLOCK_STYLES, MAIN_ID, MAX_ALARMS, MODE_META, RER_CODES, append_battery_log,
+from transit import (NEW_CLOCK_STYLES, clock_style_for, clean_alert_text, short_alert, tiny_alert, quota_interval, precip_text, sun_times, moon_phase, birthdays_on, birthday_text, next_birthdays, battery_history, upcoming_events, event_label, BATTERY_DISPLAY, CLOCK_STYLES, MAIN_ID, MAX_ALARMS, MODE_META, RER_CODES, append_battery_log,
                      battery_estimate, battery_shown, battery_view, clean_order, line_label, local_day_number,
                      message_left_minutes, mock_headway, next_alarm, next_screen, normalize_days, order_entries, shown_count,
                      pause_remaining_minutes, scheduled_screen, soonest, summarize_departures, traffic_adjusted,
@@ -452,6 +452,18 @@ def valid_tz(v: str):
         raise ValueError("Unsupported timezone")
 
 
+ClockName = Literal["digital", "classic", "stack", "dots", "flip", "analog", "station", "epure", "sun", "words", "poster", "grid", "calendar",
+                    "alarm"]
+
+
+class FaceOptions(BaseModel):
+    """10.0 : ce qu'un cadran règle pour lui seul (None : comme les autres cadrans)."""
+    weight: Optional[Literal["fin", "normal", "gras"]] = None   # épaisseur des chiffres, des mots ou des aiguilles
+    sep: Optional[Literal["colon", "dot", "none"]] = None       # entre les heures et les minutes : « : », « · » ou rien
+    dark: Optional[bool] = None                                 # blanc sur noir
+    show_date: Optional[bool] = None
+
+
 class ClockOptions(BaseModel):
     """Personnalisation du mode Horloge."""
     dark: bool = False                      # fond noir, chiffres blancs
@@ -464,10 +476,10 @@ class ClockOptions(BaseModel):
     leading_zero: bool = True               # « 07:05 » ou « 7:05 »
     show_sun: bool = False                  # lever et coucher du soleil sous l'heure
     show_moon: bool = True                  # phase de la lune sur le calendrier
+    faces: dict[ClockName, FaceOptions] = Field(default_factory=dict)  # 10.0 : réglages propres à chaque cadran
 
 
 ScreenName = Literal["transport", "clock", "home"]
-ClockName = Literal["digital", "classic", "stack", "dots", "flip", "analog", "station", "sun", "words", "grid", "calendar", "alarm"]
 
 
 class ScreenSlot(BaseModel):
@@ -5888,6 +5900,7 @@ def effective_message(dev: Device, now: datetime, tz) -> Optional[dict]:
 HOME_FIRMWARE = 18  # premier programme de l'objet qui connaît l'écran Maison, les mails et les nouveaux cadrans
 MESSAGES_FIRMWARE = 21  # 6.0 : la case Messages (et les cadres de l'écran Maison)
 TRAIN_FIRMWARE = 22  # 7.0 : les trains (Transilien, TER) ont leur pastille ; avant, ils sont dessinés comme un RER
+FACES10_FIRMWARE = 29  # 10.0 : cadrans « Épuré » et « Affiche », réglages propres à chaque cadran
 
 
 def legacy_modes(obj):
@@ -5935,8 +5948,7 @@ async def _display_payload(dev: Device) -> dict:
     nxt_sync = min([x for x in (nxt_switch, wake) if x is not None], default=None)
     latest = firmware_latest()
     want_update = dev.firmware_update and latest is not None and (dev.firmware_version or 0) < latest
-    if (dev.firmware_version or 0) < HOME_FIRMWARE and style in NEW_CLOCK_STYLES:  # cadran inconnu de l'ancien programme
-        style = "digital"
+    style = clock_style_for(style, dev.firmware_version or 0, FACES10_FIRMWARE, HOME_FIRMWARE)  # cadran inconnu d'un ancien programme
     common = {"profile": key, "clock_style": style, "battery": battery_payload(dev),
               "screen": {"corners": SCREEN_CORNERS[dev.screen_corners], "refresh": dev.refresh_minutes * 60,
                          "clean": dev.clean_minutes, "font": dev.screen_font,

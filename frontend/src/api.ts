@@ -57,7 +57,7 @@ export const PLACE_ICONS = ["house", "briefcase", "tree-palm", "school", "dumbbe
 export const MAIN_STOP_ID = "main";
 export const MAX_EXTRAS = 7; // 8 lignes en tout, autant de métros, RER ou bus qu'on veut
 export type DisplayMode = "transport" | "clock" | "home";
-export type ClockStyle = "digital" | "classic" | "stack" | "dots" | "flip" | "analog" | "station" | "sun" | "words" | "grid" | "calendar" | "alarm";
+export type ClockStyle = "digital" | "classic" | "stack" | "dots" | "flip" | "analog" | "station" | "epure" | "sun" | "words" | "poster" | "grid" | "calendar" | "alarm";
 export type ClockOptions = {
   dark: boolean;
   show_date: boolean;
@@ -69,7 +69,31 @@ export type ClockOptions = {
   leading_zero: boolean;
   show_sun?: boolean; // « Soleil 7:58 · 17:12 » sous l'heure
   show_moon?: boolean; // phase de la lune sur le calendrier
+  faces?: Partial<Record<ClockStyle, FaceOptions>>; // 10.0 : réglages propres à chaque cadran
 };
+// 10.0 : ce qu'un cadran règle pour lui seul (absent : comme les autres cadrans)
+export type FaceWeight = "fin" | "normal" | "gras";
+export type FaceSep = "colon" | "dot" | "none";
+export type FaceOptions = { weight?: FaceWeight | null; sep?: FaceSep | null; dark?: boolean | null; show_date?: boolean | null };
+// Les épaisseurs que chaque cadran sait dessiner (l'objet : clock_alarm.h), et ceux qui ont un séparateur
+export const FACE_WEIGHTS: Partial<Record<ClockStyle, FaceWeight[]>> = {
+  digital: ["fin", "normal", "gras"],
+  classic: ["normal", "gras"],
+  analog: ["fin", "normal", "gras"],
+  station: ["fin", "normal", "gras"],
+  epure: ["fin", "normal", "gras"],
+  words: ["normal", "gras"],
+  poster: ["normal", "gras"],
+};
+export const FACE_SEP: ClockStyle[] = ["digital", "classic", "dots", "sun", "alarm"];
+export const FACE_DATE: ClockStyle[] = ["digital", "classic", "stack", "dots", "flip", "analog", "station", "epure", "sun", "words", "poster", "alarm"];
+/** Les options en vigueur pour un cadran : les siennes, sinon celles de tous les cadrans (comme drawClockScreen de l'objet). */
+export function faceOptions(o: ClockOptions | null | undefined, style: ClockStyle): ClockOptions & { weight: FaceWeight; sep: FaceSep } {
+  const all = { ...DEFAULT_CLOCK_OPTIONS, ...(o ?? {}) };
+  const f = all.faces?.[style] ?? {};
+  const weight: FaceWeight = f.weight ?? (all.digits === "thin" && (style === "digital" || style === "alarm") ? "fin" : "normal");
+  return { ...all, dark: f.dark ?? all.dark, show_date: f.show_date ?? all.show_date, weight, sep: f.sep ?? "colon" };
+}
 export const DEFAULT_CLOCK_OPTIONS: ClockOptions = {
   dark: false,
   show_date: true,
@@ -88,13 +112,15 @@ export type ClockFamily = "digits" | "hands" | "words" | "info";
 export const CLOCK_STYLES: { style: ClockStyle; label: string; desc: string; family: ClockFamily; isNew?: boolean }[] = [
   { style: "digital", label: "Numérique", desc: "Chiffres de réveil, à segments", family: "digits" },
   { style: "classic", label: "Classique", desc: "De vrais chiffres, en très grand", family: "digits" },
-  { style: "stack", label: "Empilé", desc: "Les heures sur les minutes, la journée à côté", family: "digits", isNew: true },
-  { style: "dots", label: "Points", desc: "Des chiffres en points lumineux", family: "digits", isNew: true },
+  { style: "stack", label: "Empilé", desc: "Les heures sur les minutes, la journée à côté", family: "digits" },
+  { style: "dots", label: "Points", desc: "Des chiffres en points lumineux", family: "digits" },
   { style: "flip", label: "Palettes", desc: "Les volets d’un tableau d’aéroport", family: "digits" },
   { style: "analog", label: "Aiguilles", desc: "Un cadran classique", family: "hands" },
   { style: "station", label: "Gare", desc: "L’horloge des quais, en bâtons", family: "hands" },
-  { style: "sun", label: "Soleil", desc: "La course du soleil, la lune la nuit", family: "info", isNew: true },
+  { style: "epure", label: "Épuré", desc: "Un cercle et deux aiguilles", family: "hands", isNew: true },
+  { style: "sun", label: "Soleil", desc: "La course du soleil, la lune la nuit", family: "info" },
   { style: "words", label: "En lettres", desc: "« six heures et quart »", family: "words" },
+  { style: "poster", label: "Affiche", desc: "L’heure en toutes lettres, en très grand", family: "words", isNew: true },
   { style: "grid", label: "Grille", desc: "Les mots de l’heure s’allument", family: "words" },
   { style: "calendar", label: "Calendrier", desc: "Le jour en grand", family: "info" },
   { style: "alarm", label: "Chevet", desc: "L’heure, le réveil et la météo", family: "info" },

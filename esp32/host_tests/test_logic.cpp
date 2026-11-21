@@ -84,10 +84,12 @@ int main() {
     CHECK(strcmp(modeName(MODE_HOME), "home") == 0 && !isBoard(MODE_CLOCK));
     CHECK(nextClockStyle(STYLE_DIGITAL) == STYLE_CLASSIC && nextClockStyle(STYLE_CLASSIC) == STYLE_STACK && nextClockStyle(STYLE_STACK) == STYLE_DOTS &&
         nextClockStyle(STYLE_DOTS) == STYLE_FLIP && nextClockStyle(STYLE_FLIP) == STYLE_ANALOG &&
-        nextClockStyle(STYLE_ANALOG) == STYLE_STATION && nextClockStyle(STYLE_STATION) == STYLE_SUN && nextClockStyle(STYLE_SUN) == STYLE_WORDS);
+        nextClockStyle(STYLE_ANALOG) == STYLE_STATION && nextClockStyle(STYLE_STATION) == STYLE_EPURE && nextClockStyle(STYLE_EPURE) == STYLE_SUN &&
+        nextClockStyle(STYLE_SUN) == STYLE_WORDS);
     CHECK(styleFromName("stack") == STYLE_STACK && styleFromName("dots") == STYLE_DOTS && styleFromName("sun") == STYLE_SUN);
     CHECK(styleFromName("classic") == STYLE_CLASSIC && strcmp(styleName(STYLE_CLASSIC), "classic") == 0);
-    CHECK(nextClockStyle(STYLE_WORDS) == STYLE_GRID && nextClockStyle(STYLE_GRID) == STYLE_CALENDAR);
+    CHECK(nextClockStyle(STYLE_WORDS) == STYLE_POSTER && nextClockStyle(STYLE_POSTER) == STYLE_GRID && nextClockStyle(STYLE_GRID) == STYLE_CALENDAR);
+    CHECK(styleFromName("poster") == STYLE_POSTER && styleFromName("epure") == STYLE_EPURE && strcmp(styleName(STYLE_EPURE), "epure") == 0);
     CHECK(nextClockStyle(STYLE_CALENDAR) == STYLE_ALARM && nextClockStyle(STYLE_ALARM) == STYLE_DIGITAL);
     CHECK(styleFromName("grid") == STYLE_GRID && styleFromName("calendar") == STYLE_CALENDAR);
     CHECK(strcmp(styleName(STYLE_GRID), "grid") == 0 && strcmp(styleName(STYLE_CALENDAR), "calendar") == 0);
@@ -303,6 +305,14 @@ int main() {
     CHECK(infoBarIndex(t0 + 300, 2, 300) == 1 - a);
     CHECK(infoBarIndex(t0 + 30, 2, 10) == infoBarIndex(t0 + 59, 2, 10));  // période trop courte : au moins 1 min
     CHECK(!leaveNow(t0, t0 + 60) && leaveNow(t0 + 60, t0 + 60) && !leaveNow(t0, 0));
+  }
+  // 10.0 : réglages par cadran (0 : comme les autres cadrans)
+  {
+    CHECK(faceWeightCode("fin") == 1 && faceWeightCode("normal") == 2 && faceWeightCode("gras") == 3 && faceWeightCode("") == 0 && faceWeightCode(nullptr) == 0);
+    CHECK(faceSepCode("colon") == 1 && faceSepCode("dot") == 2 && faceSepCode("none") == 3 && faceSepCode("") == 0);
+    CHECK(faceWeight(0, true) == 0 && faceWeight(0, false) == 1 && faceWeight(3, true) == 2 && faceWeight(1, false) == 0);
+    CHECK(faceSep(0) == 0 && faceSep(2) == 1 && faceSep(3) == 2);
+    CHECK(faceBool(0, true) && !faceBool(0, false) && faceBool(2, false) && !faceBool(1, true));
   }
   // 10.0 : taille du texte à 6 crans — 3 = d'origine, 5 = l'ancien « Grand », chaque cran grossit au moins un texte
   {

@@ -22,8 +22,9 @@ export const cellX = (gx: number) => PX + gx * (CW + GAP);
 export const cellW = (gw: number) => gw * CW + (gw - 1) * GAP;
 
 // ------------------------------------------------------------------ primitives (police, texte à la ligne de base, pastille)
-export type FontKey = "R14" | "B14" | "R18" | "B18" | "R24" | "B24" | "N42" | "N58" | "N92" | "N150" | "N184";
-const CAP: Record<FontKey, number> = { R14: 14, B14: 14, R18: 18, B18: 18, R24: 24, B24: 24, N42: 42, N58: 58, N92: 92, N150: 150, N184: 184 };
+export type FontKey = "R14" | "B14" | "R18" | "B18" | "R24" | "B24" | "N42" | "N58" | "N84" | "N92" | "N150" | "N184";
+// N84 : la police de 42 px dessinée deux fois plus grande (cadran Affiche, 10.0)
+const CAP: Record<FontKey, number> = { R14: 14, B14: 14, R18: 18, B18: 18, R24: 24, B24: 24, N42: 42, N58: 58, N84: 84, N92: 92, N150: 150, N184: 184 };
 // Taille du texte (10.0 : page Police, 6 crans) : les trois textes (14, 18, 24 px) prennent chacun l'une de ces trois
 // tailles selon le cran (textStepRoles de l'objet) ; 3 = d'origine, 5 = l'ancien « Grand ». BIG : petit texte agrandi.
 const STEP_ROLES = [[0, 0, 1], [0, 1, 1], [0, 1, 2], [1, 1, 2], [1, 2, 2], [2, 2, 2]];

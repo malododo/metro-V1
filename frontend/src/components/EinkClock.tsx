@@ -103,7 +103,7 @@ function Digit({ n, w, h, t }: { n: number; w: number; h: number; t: number }) {
 }
 
 // Le « 1 » n'occupe que la largeur d'un trait (comme sur l'objet) : l'heure reste visuellement centrée.
-export function SevenSegTime({ hour, minute, w, h, t, zero = true }: { hour: number; minute: number; w: number; h: number; t: number; zero?: boolean }) {
+export function SevenSegTime({ hour, minute, w, h, t, zero = true, sep = "colon" }: { hour: number; minute: number; w: number; h: number; t: number; zero?: boolean; sep?: "colon" | "dot" | "none" }) {
   const { colors } = useTheme();
   const gap = t <= 3 ? 9 : t + 3;
   const dot = { width: t, height: t, backgroundColor: colors.einkInk };
@@ -115,9 +115,10 @@ export function SevenSegTime({ hour, minute, w, h, t, zero = true }: { hour: num
         i < first ? null : (
           <React.Fragment key={i}>
             {i === 2 ? (
-              <View style={{ height: h, justifyContent: "space-evenly" }}>
-                <View style={dot} />
-                <View style={dot} />
+              // 10.0 : le séparateur du cadran : deux points, un point au milieu, ou rien (la place reste)
+              <View style={{ height: h, width: t, justifyContent: sep === "colon" ? "space-evenly" : "center" }}>
+                {sep !== "none" ? <View style={dot} /> : null}
+                {sep === "colon" ? <View style={dot} /> : null}
               </View>
             ) : null}
             <Digit n={d} w={d === 1 ? t : w} h={h} t={t} />
@@ -138,12 +139,13 @@ function Rotated({ size, deg, children }: { size: number; deg: number; children:
   );
 }
 
-export function AnalogDial({ hour, minute, r, ticks = "all", numerals = "none" }: {
+export function AnalogDial({ hour, minute, r, ticks = "all", numerals = "none", k = 1 }: {
   hour: number;
   minute: number;
   r: number;
   ticks?: ClockOptions["ticks"];
   numerals?: ClockOptions["numerals"];
+  k?: number; // 10.0 : épaisseur des aiguilles (0,6 fine, 1, 1,5 grasse)
 }) {
   const { colors } = useTheme();
   const ink = colors.einkInk;
@@ -200,10 +202,10 @@ export function AnalogDial({ hour, minute, r, ticks = "all", numerals = "none" }
             );
           })}
       <Rotated size={size} deg={((hour % 12) + minute / 60) * 30}>
-        <View style={hand(r * 0.52, 6 * f, 7 * f)} />
+        <View style={hand(r * 0.52, 6 * f * k, 7 * f)} />
       </Rotated>
       <Rotated size={size} deg={minute * 6}>
-        <View style={hand(r * 0.82, 4 * f, 8 * f)} />
+        <View style={hand(r * 0.82, 4 * f * k, 8 * f)} />
       </Rotated>
       <View style={{ position: "absolute", left: r - 4.5 * f, top: r - 4.5 * f, width: 9 * f, height: 9 * f, borderRadius: 5 * f, backgroundColor: ink }} />
       <View style={{ position: "absolute", left: r - 1.25 * f, top: r - 1.25 * f, width: 2.5 * f, height: 2.5 * f, borderRadius: 2 * f, backgroundColor: colors.einkBg }} />
@@ -223,7 +225,7 @@ function Baton({ size, deg, from, to, w }: { size: number; deg: number; from: nu
   );
 }
 
-export function StationDial({ hour, minute, r }: { hour: number; minute: number; r: number }) {
+export function StationDial({ hour, minute, r, k = 1 }: { hour: number; minute: number; r: number; k?: number }) {
   const { colors } = useTheme();
   const f = r / 196;
   const size = 2 * r;
@@ -232,9 +234,34 @@ export function StationDial({ hour, minute, r }: { hour: number; minute: number;
       {Array.from({ length: 60 }).map((_, i) =>
         i % 5 === 0 ? <Baton key={i} size={size} deg={i * 6} from={r - 44 * f} to={r - 4 * f} w={13 * f} /> : <Baton key={i} size={size} deg={i * 6} from={r - 16 * f} to={r - 4 * f} w={5 * f} />,
       )}
-      <Baton size={size} deg={((hour % 12) + minute / 60) * 30} from={-36 * f} to={r * 0.62} w={24 * f} />
-      <Baton size={size} deg={minute * 6} from={-46 * f} to={r * 0.92} w={17 * f} />
+      <Baton size={size} deg={((hour % 12) + minute / 60) * 30} from={-36 * f} to={r * 0.62} w={24 * f * k} />
+      <Baton size={size} deg={minute * 6} from={-46 * f} to={r * 0.92} w={17 * f * k} />
       <View style={{ position: "absolute", left: r - 9 * f, top: r - 9 * f, width: 18 * f, height: 18 * f, borderRadius: 9 * f, backgroundColor: colors.einkInk }} />
+    </View>
+  );
+}
+
+// ------------------------------------------------------------------ 10.0 · Épuré (comme drawEpureClock sur l'objet)
+// Un cercle de 3 px, un seul repère à midi, deux aiguilles droites aux bouts arrondis. Dimensions de l'objet × r / 200.
+export function EpureDial({ hour, minute, r, k = 1 }: { hour: number; minute: number; r: number; k?: number }) {
+  const { colors } = useTheme();
+  const ink = colors.einkInk;
+  const size = 2 * r;
+  const wh = 14 * k * (r / 200), wm = 9 * k * (r / 200);
+  const bar = (deg: number, len: number, w: number) => (
+    <Rotated size={size} deg={deg}>
+      <View style={{ position: "absolute", left: r - w / 2, top: r - len - w / 2, width: w, height: len + w, borderRadius: w / 2, backgroundColor: ink }} />
+    </Rotated>
+  );
+  return (
+    <View style={{ width: size, height: size }} accessibilityLabel={`${hour} h ${pad(minute)}`}>
+      <View style={{ position: "absolute", left: 0, top: 0, width: size, height: size, borderRadius: r, borderWidth: 3 * (r / 200), borderColor: ink }} />
+      <Rotated size={size} deg={0}>
+        <View style={{ position: "absolute", left: r - 4 * (r / 200), top: 10 * (r / 200), width: 8 * (r / 200), height: 26 * (r / 200), backgroundColor: ink }} />
+      </Rotated>
+      {bar(((hour % 12) + minute / 60) * 30, r * 0.5, wh)}
+      {bar(minute * 6, r * 0.8, wm)}
+      <View style={{ position: "absolute", left: r - (wh / 2 + 5), top: r - (wh / 2 + 5), width: wh + 10, height: wh + 10, borderRadius: wh / 2 + 5, backgroundColor: ink }} />
     </View>
   );
 }
