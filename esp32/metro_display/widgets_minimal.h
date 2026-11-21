@@ -1177,6 +1177,7 @@ void drawListW(JsonObject d, Fmt f, int x, int y, int w, int h) {
     int room = w - (lx - x) - (rw ? rw + 12 : 0);
     String lt = String((const char*)(r["l"] | ""));
     line(lx, b, room, lt, fl);
+    if (rw) line(x + w - rw, b, rw, rt, fr, true);  // la date à droite, sur la ligne du nom (pas sur celle de l'objet)
     String sub = r["s"] | "";  // mails : l'objet, sous l'expéditeur (case haute) ou à sa suite
     if (sub.length() && tall) {
       b += 24;
@@ -1186,7 +1187,6 @@ void drawListW(JsonObject d, Fmt f, int x, int y, int w, int h) {
       int used = textWidth(lt.c_str(), fl) + 12;
       if (used < room - 40) line(lx + used, b, room - used, sub, fr);
     }
-    if (rw) line(x + w - rw, b, rw, rt, fr, true);
     if ((int)(r["c"] | 0) == 1) display.fillRect(lx, b - 6, textWidth((const char*)(r["l"] | ""), F_R14) < w - (lx - x) ? textWidth((const char*)(r["l"] | ""), F_R14) : w - (lx - x), 1, INK);
     b += tall ? rowStep() : 24;
   }
@@ -1216,16 +1216,20 @@ void drawMonthW(JsonObject d, Fmt f, int x, int y, int w, int h) {
   bool tall = h >= TALL_H;
   int top = cardHead(x, y, w, h, 'c', label);
   int cw = w / 7;
-  const uint8_t* fd = cw >= 40 ? F_R18 : F_R14;
+  // 10.0 : la grille ne grandit pas avec la taille du texte (page Police) : chaque texte garde la taille choisie
+  // s'il tient dans sa place, sinon il reprend sa taille d'origine
+  const uint8_t* fd = cw >= 40 ? fitFont(F_R18, F0_R18, "28", cw - 4, 22) : fitFont(F_R14, F0_R14, "28", cw - 4, 18);
   if (!tall) {  // petite case : la semaine en cours
     int col = (first + today - 1) % 7, start = today - col;
     int base = y + 66;
+    const uint8_t* fl = fitFont(F_R14, F0_R14, "M", cw - 2, 16);
+    const uint8_t* fn = fitFont(F_B18, F0_B18, "28", cw - 4, 20);
     for (int i = 0; i < 7; i++) {
       int day = start + i, cx = x + i * cw + cw / 2;
-      centerIn(cx, y + 40, L[i], F_R14, x, x + w);
+      centerIn(cx, y + 40, L[i], fl, x, x + w);
       if (day < 1 || day > n) continue;
       if (day == today) { display.fillCircle(cx, base - 7, 14, INK); u8g2.setForegroundColor(PAPER); u8g2.setBackgroundColor(INK); }
-      centerIn(cx, base, String(day), F_B18, x, x + w);
+      centerIn(cx, base, String(day), fn, x, x + w);
       if (day == today) { u8g2.setForegroundColor(INK); u8g2.setBackgroundColor(PAPER); }
       else if (marked(day)) display.fillCircle(cx, base + 6, 2, INK);
     }
@@ -1235,7 +1239,10 @@ void drawMonthW(JsonObject d, Fmt f, int x, int y, int w, int h) {
   int lettersB = top + 22;
   int rh = (y + h - lettersB - 6) / rows;
   if (rh > 40) rh = 40;
-  for (int i = 0; i < 7; i++) centerIn(x + i * cw + cw / 2, lettersB, L[i], F_B14, x, x + w);
+  if (cw >= 40) fd = fitFont(F_R18, F0_R18, "28", cw - 4, rh - 6);
+  else fd = fitFont(F_R14, F0_R14, "28", cw - 4, rh - 4);
+  const uint8_t* fh = fitFont(F_B14, F0_B14, "M", cw - 2, rh - 4);
+  for (int i = 0; i < 7; i++) centerIn(x + i * cw + cw / 2, lettersB, L[i], fh, x, x + w);
   for (int day = 1; day <= n; day++) {
     int pos = first + day - 1, r = pos / 7, c = pos % 7;
     int cx = x + c * cw + cw / 2, base = lettersB + (r + 1) * rh;

@@ -12,6 +12,7 @@ import { bandText, EinkGrid } from "@/src/components/EinkGrid";
 import { Box } from "@/src/gridLayout";
 import { LineBadge } from "@/src/components/ui";
 import { EinkInvert, inkFonts, makeStyles, setInkFont, useTheme } from "@/src/theme";
+import { loadAppFont } from "@/src/appFonts";
 
 type Props = {
   view?: DashboardView;
@@ -65,6 +66,12 @@ function EinkPreviewInner({ view, fallback, unavailableStatus, editor, frameRef,
   // style de l'écran Transport (tableau, matrice londonienne) : seulement pour l'écran par défaut
   const board = !editor && !view?.widgets_custom ? (device?.transport_style ?? "epure") : "epure";
   setInkFont(device?.screen_font ?? "helvetica");
+  // 10.0 : « Moderne » s'approche par Manrope, chargée à la demande : l'aperçu se redessine une fois qu'elle est là
+  const [, setFontReady] = React.useState(0);
+  const needManrope = device?.screen_font === "moderne";
+  React.useEffect(() => {
+    if (needManrope) loadAppFont("manrope").then(() => setFontReady(1)).catch(() => undefined);
+  }, [needManrope]);
   setInkTextSize(device?.screen_text, device?.text_step);
   setInkBoldDigits(device?.bold_digits);
   setInkCards(device?.card_style);

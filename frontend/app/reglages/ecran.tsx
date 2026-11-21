@@ -9,7 +9,11 @@ import { cardStyleLabel, CleanMinutes, fontLabel, RefreshMinutes, ScreenCorners,
 import { EinkPreview } from "@/src/components/EinkPreview";
 import { AfterTransition, Group, MenuOption, MenuRow, Row, SubPage, TINT } from "@/src/components/IosList";
 import { reglerDans } from "@/src/components/SettingsKit";
+import { t } from "@/src/i18n";
 import { useMetro } from "@/src/useMetro";
+
+// « Journal », ou « Journal · +2 » quand la taille n'est pas celle d'origine (crans −2 à +3)
+const fontValue = (f: string | undefined, step: number) => `${t(fontLabel(f))}${step === 3 ? "" : ` · ${step > 3 ? "+" : "−"}${Math.abs(step - 3)}`}`;
 
 const CORNERS: MenuOption<ScreenCorners>[] = [
   { value: "none", label: "Droits", sub: "L’écran tel quel" },
@@ -45,7 +49,7 @@ export default function ScreenSettings() {
           icon="type"
           tint={TINT.gray}
           label="Police"
-          value={`${fontLabel(d?.screen_font)} · ${textStep(d?.text_step, d?.screen_text)}`}
+          value={fontValue(d?.screen_font, textStep(d?.text_step, d?.screen_text))}
           onPress={() => router.push("/reglages/police?from=ecran" as any)}
         />
         <Row
