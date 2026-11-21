@@ -65,9 +65,12 @@ async def lifespan(_app):
     await account_secret()
     log_mail_config()  # 10.0 : ce qui est réglé pour les e-mails, sans secret, dans le journal de Render
     task = asyncio.create_task(keep_awake()) if os.environ.get("RENDER_EXTERNAL_URL") and os.environ.get("KEEP_AWAKE", "1") != "0" else None
+    warm = asyncio.create_task(warm_map()) if os.environ.get("RENDER_EXTERNAL_URL") and os.environ.get("WARM_MAP", "1") != "0" else None
     yield
     if task:
         task.cancel()
+    if warm:
+        warm.cancel()
     client.close()
 
 
@@ -3091,13 +3094,8 @@ async def map_lines(request: Request, lat: float = Query(ge=-90, le=90), lon: fl
 _NETWORK_CACHE: "OrderedDict[str, tuple]" = OrderedDict()
 
 
-@api_router.get("/map/network")
-async def map_network(request: Request, lat: float = Query(ge=-90, le=90), lon: float = Query(ge=-180, le=180),
-                      modes: str = "metro,rer,train,tram"):
-    """10.0 : tout le réseau lourd (métro, RER, train, tram) des réseaux présents au point, lignes ENTIÈRES et toutes leurs
-    stations, en une seule réponse préparée une fois et gardée 6 h (et 1 h dans le téléphone). La carte le charge une fois
-    puis ne redemande plus rien en zoomant : plus de lignes coupées ni de lignes qui apparaissent et disparaissent.
-    Les bus, trop nombreux, restent demandés par zone (/map/lines)."""
+async def _network_payload(lat: float, lon: float, modes: str = "metro,rer,train,tram") -> tuple:
+    """Le réseau lourd entier au point (lignes entières, stations, zone), compressé et gardé 6 h : (gzip, max_age)."""
     import gzip
     want = tuple(sorted({m for m in modes.split(",") if m in ("metro", "rer", "train", "tram")})) or ("metro", "rer", "train", "tram")
     nets = networks_at(lat, lon)[:3]
@@ -3105,7 +3103,7 @@ async def map_network(request: Request, lat: float = Query(ge=-90, le=90), lon: 
     hit = _NETWORK_CACHE.get(key)
     if hit and hit[0] > time.time():
         _NETWORK_CACHE.move_to_end(key)
-        return _gz_json(request, hit[1], hit[2])
+        return hit[1], hit[2]
     feats: list = []
     loading = False
     for i, net in enumerate(nets):
@@ -3126,7 +3124,30 @@ async def map_network(request: Request, lat: float = Query(ge=-90, le=90), lon: 
     _NETWORK_CACHE[key] = (time.time() + (30 if loading else 6 * 3600), gz, max_age)
     while len(_NETWORK_CACHE) > 40:
         _NETWORK_CACHE.popitem(last=False)
+    return gz, max_age
+
+
+@api_router.get("/map/network")
+async def map_network(request: Request, lat: float = Query(ge=-90, le=90), lon: float = Query(ge=-180, le=180),
+                      modes: str = "metro,rer,train,tram"):
+    """10.0 : tout le réseau lourd (métro, RER, train, tram) des réseaux présents au point, lignes ENTIÈRES et toutes leurs
+    stations, en une seule réponse préparée une fois et gardée 6 h (et 1 h dans le téléphone). La carte le charge une fois
+    puis ne redemande plus rien en zoomant : plus de lignes coupées ni de lignes qui apparaissent et disparaissent.
+    Les bus, trop nombreux, restent demandés par zone (/map/lines)."""
+    gz, max_age = await _network_payload(lat, lon, modes)
     return _gz_json(request, gz, max_age)
+
+
+async def warm_map():
+    """10.0 : au démarrage (et toutes les 6 h), le réseau d'Île-de-France est préparé d'avance : la première carte ouverte
+    après un réveil du serveur n'attend plus la lecture des tracés."""
+    await asyncio.sleep(15)
+    while True:
+        try:
+            await _network_payload(48.8566, 2.3522)
+        except Exception as e:  # noqa: BLE001
+            logger.info("warm_map : %s", e)
+        await asyncio.sleep(6 * 3600 - 120)
 
 
 @api_router.get("/map/line/{line_id:path}")
