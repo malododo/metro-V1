@@ -34,3 +34,13 @@ def test_style_and_warn_are_checked():
 def test_themes_fall_back_on_old_firmware():
     assert S.theme_for("quai", 26) == "tableau" and S.theme_for("magazine", 28) == "epure"
     assert S.theme_for("gros", S.FACES10_FIRMWARE) == "gros" and S.theme_for("londres", 0) == "londres"
+
+
+def test_live_mark_can_be_turned_off():
+    w = {"type": "transit", "data": {"entries": [{"minutes": 3, "realtime": True}, {"minutes": 9, "realtime": False}]}}
+    out = S.without_live(w)
+    assert [e.get("realtime") for e in out["data"]["entries"]] == [None, None] and out["data"]["entries"][0]["minutes"] == 3
+    assert w["data"]["entries"][0]["realtime"] is True  # l'original n'est pas touché
+    assert S.without_live({"type": "next", "data": {"minutes": 2, "realtime": False}})["data"] == {"minutes": 2}
+    assert S.without_live({"type": "weather", "data": None}) == {"type": "weather", "data": None}
+    assert S.Toggles().live is True

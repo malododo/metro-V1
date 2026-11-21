@@ -13,8 +13,8 @@ T0 = 1_794_000_000
 TRIP = {
     "from_name": "Domicile", "to": "Travail", "dep": "8:42", "arr": "9:08", "dep_ts": T0, "arr_ts": T0 + 26 * 60,
     "legs": [
-        {"code": "12", "color": "#007852", "text_color": "#FFFFFF", "mode": "metro", "to": "Pasteur", "dep_ts": T0 + 240, "arr_ts": T0 + 960, "car": "Montez au milieu (voiture 3 sur 5)"},
-        {"code": "6", "color": "#6ECA97", "text_color": "#000000", "mode": "metro", "to": "Bir-Hakeim", "dep_ts": T0 + 1020, "arr_ts": T0 + 1380},
+        {"code": "12", "color": "#007852", "text_color": "#FFFFFF", "mode": "metro", "from": "Abbesses", "dep": "8:46", "to": "Pasteur", "dep_ts": T0 + 240, "arr_ts": T0 + 960, "car": "Montez au milieu (voiture 3 sur 5)"},
+        {"code": "6", "color": "#6ECA97", "text_color": "#000000", "mode": "metro", "from": "Pasteur", "dep": "8:59", "to": "Bir-Hakeim", "dep_ts": T0 + 1020, "arr_ts": T0 + 1380},
     ],
 }
 
@@ -78,3 +78,13 @@ def test_gtfs_timetable_one_day():
     assert 8 * 3600 + 2400 in [s for s, _ in sat]
     assert g.timetable("PA", "T1", date(2026, 12, 25)) == []  # service retiré ce jour-là
     assert g.timetable("PA", "nope", wed) == [] and g.timetable("ZZ", "T1", wed) == []
+
+
+def test_trip_screen_fields():
+    v = t.trip_view(TRIP, T0 - 4 * 60 - 10)
+    assert v["mins"] == 5 and v["progress"] == 0.0 and v["board"] == "Abbesses"
+    assert v["steps"] == [{"t": "8:42", "label": "Domicile"}, {"t": "8:59", "label": "changement · 6"}, {"t": "9:08", "label": "Travail"}]
+    r = t.trip_view(TRIP, T0 + 600)  # dans la 12 : 6 minutes avant Pasteur, un peu plus d'un tiers du trajet
+    assert r["phase"] == "ride" and r["mins"] == 6 and r["alight"] == "Pasteur" and 0.38 <= r["progress"] <= 0.39
+    a = t.trip_view(TRIP, T0 + 26 * 60 + 30)
+    assert a["phase"] == "arrived" and a["progress"] == 1.0 and a["mins"] == 0

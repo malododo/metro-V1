@@ -167,6 +167,7 @@ class Toggles(BaseModel):
     weather: bool = True
     departures: bool = True
     walking: bool = True
+    live: bool = True  # 10.0 : « Direct ou prévu » : sur l'objet, d'où vient la minute (en direct ou horaire prévu)
 
 
 HHMM_PATTERN = r"^([01]\d|2[0-3]):[0-5]\d$"
@@ -4024,6 +4025,8 @@ class TripLegIn(BaseModel):
     color: str = Field(default="#000000", max_length=9)
     text_color: str = Field(default="#FFFFFF", max_length=9)
     mode: str = Field(default="metro", max_length=8)
+    from_: str = Field(default="", max_length=60, alias="from")  # 10.0 : l'arrêt où l'on monte (écran « En route »)
+    dep: str = Field(default="", max_length=8)  # 10.0 : l'heure où l'on monte, comme l'appli l'a montrée
     to: str = Field(default="", max_length=60)
     direction: str = Field(default="", max_length=60)
     dep_ts: Optional[int] = None
@@ -4047,7 +4050,7 @@ async def put_trip(device_id: str, body: TripIn, request: Request = None, x_pin:
     check_pin(dev, x_pin)
     if body.arr_ts < body.dep_ts:
         raise HTTPException(422, "Arrival before departure")
-    doc = {**body.model_dump(), "at": datetime.now(timezone.utc).isoformat()}
+    doc = {**body.model_dump(by_alias=True), "at": datetime.now(timezone.utc).isoformat()}
     await db.trips.update_one({"_id": dev.device_id}, {"$set": doc}, upsert=True)
     return {"ok": True, "trip": trip_view(doc, int(time.time()))}
 
@@ -4614,6 +4617,19 @@ def widget_off_now(w: Widget, now: datetime, tz: ZoneInfo) -> bool:
     return False
 
 
+def without_live(w: dict) -> dict:
+    """10.0 : la case sans l'origine de ses minutes (« realtime »), pour un objet réglé sans « Direct ou prévu »."""
+    d = w.get("data")
+    if not isinstance(d, dict):
+        return w
+    if w.get("type") == "transit" and isinstance(d.get("entries"), list):
+        return {**w, "data": {**d, "entries": [{k: x for k, x in e.items() if k != "realtime"} if isinstance(e, dict) else e
+                                               for e in d["entries"]]}}
+    if w.get("type") == "next" and "realtime" in d:
+        return {**w, "data": {k: x for k, x in d.items() if k != "realtime"}}
+    return w
+
+
 CASE_STYLES = ("compact", "normal", "detail")
 
 
@@ -4861,6 +4877,13 @@ async def build_view(dev: Device, profile_key: str, layout: Optional[str] = None
         "quiet_start": p.quiet_start, "quiet_end": p.quiet_end,
         "quiet_now": in_quiet(now, p.quiet_start, p.quiet_end),
     }
+    if not home:  # 10.0 : le trajet en cours (« Partir ») : l'aperçu de l'appli et l'objet montrent l'écran « En route »
+        try:
+            trip = trip_view(await db.trips.find_one({"_id": dev.device_id}), int(time.time()))
+        except Exception:  # noqa: BLE001  (base absente dans les tests)
+            trip = None
+        if trip:
+            view["trip"] = trip
     paused = pause_remaining_minutes(dev.paused_until, now)
     view["pause_minutes_left"] = paused
     view["screen_on"] = p.toggles.screen and not view["quiet_now"] and paused is None
@@ -6017,12 +6040,17 @@ async def _display_payload(dev: Device) -> dict:
     # (10.0 : avec le style d'une case de transport quand il en a un, voir case_style)
     widgets = [{**{k: w[k] for k in ("type", "x", "y", "w", "h", "data")}, **({"style": w["style"]} if w.get("style") else {})}
                for w in v.get("widgets", []) if not w["hidden"]]
+    if not t.get("live", True):  # « Direct ou prévu » éteint : l'objet ne dessine pas la marque
+        widgets = [without_live(w) for w in widgets]
     if fw < MESSAGES_FIRMWARE:  # programme d'avant la 6.0 : les messages dessinés comme la liste des mails
         widgets = [{**w, "type": "mail"} if w["type"] == "messages" else w for w in widgets]
     if fw < HOME_FIRMWARE:  # programme d'avant la 5.0 : mails et tâches dessinés comme une liste « À faire »
         widgets = [{**w, "type": "todo"} if w["type"] in ("mail", "chores") else w for w in widgets]
+    # 10.0 : le trajet lancé par « Partir » remplace l'écran Transport jusqu'à l'arrivée (« En route », drawTrip)
+    trip = v.get("trip") if not home and fw >= FACES10_FIRMWARE else None
     return {
         "display_mode": "home" if home and fw >= HOME_FIRMWARE else "transport",
+        **({"trip": trip} if trip else {}),
         "home_on": dev.home_enabled,
         **common,
         **({"transport_style": "epure"} if home else {}),

@@ -201,6 +201,7 @@ export default function TransportSettings() {
       <Group title="Informations">
         <ToggleRow icon="footprints" tint={TINT.green} label="Temps de marche" sub="« Partir dans… » sous les minutes" value={!!t0?.walking} onChange={(x) => m.setToggle("walking", x)} testID="toggle-walking" />
         <ToggleRow icon="list-ordered" tint={TINT.blue} label="Passages suivants" value={!!t0?.departures} onChange={(x) => m.setToggle("departures", x)} testID="toggle-departures" />
+        <ToggleRow icon="radio" tint={TINT.green} label="Direct ou prévu" sub="Après « min » : un signal si la minute est en direct, « prévu » sinon" value={t0?.live !== false} onChange={(x) => m.setToggle("live", x)} testID="toggle-live" />
         <ToggleRow icon="cloud-rain" tint={TINT.teal} label="Pluie annoncée" sub="« Pluie vers 17h » à côté de la météo" value={p?.rain_alert ?? true} onChange={(x) => m.patchProfile({ rain_alert: x })} testID="toggle-rain" />
       </Group>
 

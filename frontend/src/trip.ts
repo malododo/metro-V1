@@ -114,6 +114,8 @@ export async function startTrip(j: Journey, from: string, to: string, send: (tex
             color: l.line.color,
             text_color: l.line.text_color,
             mode: l.line.mode,
+            from: (l.from ?? "").slice(0, 60),
+            dep: (l.dep ?? "").slice(0, 8),
             to: l.to.slice(0, 60),
             direction: (l.direction ?? "").slice(0, 60),
             dep_ts: l.dep_ts ?? null,

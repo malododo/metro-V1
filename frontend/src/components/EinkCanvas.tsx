@@ -201,11 +201,28 @@ function shrink(num: string, f: FontKey, unit: string | undefined, fUnit: FontKe
   while (i < 2 && need(NUM_STEPS[i]) > TILE_W) i++;
   return [NUM_STEPS[i], need(NUM_STEPS[i]) > TILE_W ? undefined : unit];
 }
-function minutes(c: Ctx, x: number, y: number, e: Partial<TransitEntry>, f: FontKey, unit: FontKey) {
+// 10.0 : d'où vient la minute, après « min » (liveMark de l'objet) : ((•)) en direct, « prévu » sinon ; rien si on ne
+// sait pas ou si « Direct ou prévu » est éteint
+let LIVE_ON = true;
+export function setInkLive(on?: boolean | null) {
+  LIVE_ON = on !== false;
+}
+const liveMarkW = (e: Partial<TransitEntry>) => (!LIVE_ON || e.realtime == null || !ok(e) || !minUnit(e) ? 0 : e.realtime ? 26 : textW("prévu", "R14"));
+function liveMark(c: Ctx, e: Partial<TransitEntry>) {
+  if (!liveMarkW(e)) return null;
+  return e.realtime ? (
+    <Text key="live">{"  "}<Lucide name="radio" size={22} color={c.ink} /></Text>
+  ) : (
+    S(c, "  prévu", "R14")
+  );
+}
+function minutes(c: Ctx, x: number, y: number, e: Partial<TransitEntry>, f: FontKey, unit: FontKey, maxX = 0) {
   if (!ok(e)) return T(c, x - 2, y, "-", f);
   const num = minNum(e);
   const [ff, u] = shrink(num, f, minUnit(e) || undefined, unit);
-  return T(c, x - 2, y, u ? <>{num}{S(c, ` ${u}`, unit)}</> : num, ff);
+  const tw = textW(num, ff) + (u ? 10 + textW(u, unit) : 0);
+  const mark = u && maxX && liveMarkW(e) && x + tw + 10 + liveMarkW(e) <= maxX ? liveMark(c, e) : null;
+  return T(c, x - 2, y, u ? <>{num}{S(c, ` ${u}`, unit)}{mark}</> : num, ff, { w: SCREEN_W });
 }
 
 // ------------------------------------------------------------------ 1 transport : la maquette Figma
@@ -218,7 +235,8 @@ function TransitOne(c: Ctx, e: Partial<TransitEntry>, x: number, y: number, w: n
     const bw = badgeW(22, e.line?.code ?? "?", m);
     out.push(Badge(c, x, y + 22, 22, e.line?.code ?? "?", m), ...stationT(c, x + bw + 14, y + 31, w - bw - 64, e, "B24"), dir(c, x, y + 74, w, e, "R18"));
     const yb = y + 206;
-    out.push(minutes(c, x, yb, e, "N92", "B24"));
+    const rw = e.time ? Math.max(textW(`Prochain ${MODE_WORD[m]}`, "R18"), textW(e.time, "N42")) + 20 : 0;
+    out.push(minutes(c, x, yb, e, "N92", "B24", x + w - rw));
     if (!good) return [...out, T(c, x, yb + 64, "Aucun départ pour le moment", "B24", { w })];
     if (e.time) out.push(T(c, x + w, yb - 60, `Prochain ${MODE_WORD[m]}`, "R18", { w: 300, align: "right" }), T(c, x + w, yb, e.time, "N42", { w: 300, align: "right" }));
     let ly = yb + 64;
@@ -232,7 +250,8 @@ function TransitOne(c: Ctx, e: Partial<TransitEntry>, x: number, y: number, w: n
   const bw = badgeW(17, e.line?.code ?? "?", m);
   out.push(Badge(c, x, y + 17, 17, e.line?.code ?? "?", m), ...stationT(c, x + bw + 12, y + 24, w - bw - 12, e, "B18"));
   const yb = y + 104;
-  out.push(minutes(c, x, yb, e, "N58", "B18"));
+  const rw = e.time ? Math.max(textW(`Prochain ${MODE_WORD[m]}`, "R14"), textW(e.time, "B24")) + 16 : 0;
+  out.push(minutes(c, x, yb, e, "N58", "B18", x + w - rw));
   if (!good) return [...out, T(c, x, yb + 36, "Aucun départ", "B18", { w })];
   if (e.time) out.push(T(c, x + w, yb - 34, `Prochain ${MODE_WORD[m]}`, "R14", { w: 300, align: "right" }), T(c, x + w, yb, e.time, "B24", { w: 200, align: "right" }));
   let ly = yb + 38;
@@ -253,7 +272,7 @@ function StopColumn(c: Ctx, e: Partial<TransitEntry>, cx: number, y: number, cw:
   const out: React.ReactNode[] = [Badge(c, cx, y + r, r, e.line?.code ?? "?", m), ...stationT(c, cx + bw + 12, y + r + 7, cw - bw - 12 - reserveRight, e, "B18")];
   if (roomy) out.push(dir(c, cx, y + 66, cw, e, "R14"));
   const yb = roomy ? y + 206 : y + 100;
-  out.push(minutes(c, cx, yb, e, roomy ? "N92" : "N58", roomy ? "B24" : "B18"));
+  out.push(minutes(c, cx, yb, e, roomy ? "N92" : "N58", roomy ? "B24" : "B18", cx + cw));
   if (!ok(e)) return [...out, T(c, cx, yb + 40, "Aucun départ", "B18", { w: cw })];
   let ly = yb + (roomy ? 64 : 36);
   if (leaveShown(e)) {
@@ -324,9 +343,12 @@ function tileLabel(c: Ctx, t: Tile, x: number, y: number, w: number, s: string, 
   if (warn) out.push(Warn(c, x + dx + Math.min(textW(s, t.fLabel), w - dx - WARN_W) + 8, y + t.label, t.fLabel === "B14" ? 14 : 18));
   return out;
 }
-const tileValue = (c: Ctx, t: Tile, x: number, y: number, v: string, unit?: string) => {
+const tileValue = (c: Ctx, t: Tile, x: number, y: number, v: string, unit?: string, mark?: { e: Partial<TransitEntry>; w: number }) => {
   const [f, u] = shrink(v, t.fValue, unit, t.fUnit);
-  return T(c, x - 2, y + t.value, u ? <>{v}{S(c, ` ${u}`, t.fUnit)}</> : v, f);
+  // 10.0 : la marque « direct / prévu » à la suite de « min », si elle tient dans la case (tileStop de l'objet)
+  const vw = textW(v, f) + (u ? 10 + textW(u, t.fUnit) : 0);
+  const m = mark && u && liveMarkW(mark.e) && vw + 10 + liveMarkW(mark.e) <= mark.w ? liveMark(c, mark.e) : null;
+  return T(c, x - 2, y + t.value, u ? <>{v}{S(c, ` ${u}`, t.fUnit)}{m}</> : v, f);
 };
 function tileDetail(c: Ctx, t: Tile, f: Fmt, x: number, y: number, w: number, h: number, s: string, k = 0) {
   if (!s) return null;
@@ -340,7 +362,7 @@ function tileStop(c: Ctx, f: Fmt, x: number, y: number, w: number, h: number, e:
   const cap = !good ? "Aucun départ" : leaveShown(e) ? leaveTextE(e) : thenText(e);
   const out = [
     ...tileLabel(c, t, x, y, w, e.station ?? "", { code: e.line?.code ?? "?", mode: mode(e) }, !!e.warn),
-    tileValue(c, t, x, y, minNum(e), minUnit(e) || undefined),
+    tileValue(c, t, x, y, minNum(e), minUnit(e) || undefined, f !== "wide" ? { e, w } : undefined),
     tileDetail(c, t, f, x, y, w, h, cap),
   ];
   if (!good) return out;
@@ -1527,7 +1549,62 @@ export function EinkCase({ wd, style, width, cropW }: { wd: ResolvedWidget; styl
   );
 }
 
-export function TransportScreen({ widgets, banner, message, overlay, empty, board = "epure", londonLight = false, gare, uniform = false, lift, cards }: {
+// ------------------------------------------------------------------ 10.0 · « En route » (comme drawTrip de l'objet)
+export type TripView = {
+  phase: "before" | "ride" | "arrived";
+  arr: string;
+  to: string;
+  line?: { code: string; mode: TransitMode } | null;
+  board?: string;
+  alight?: string | null;
+  car?: string | null;
+  mins: number;
+  progress: number;
+  steps: { t: string; label: string }[];
+};
+function Trip(c: Ctx, tp: TripView, bands: Bands = {}) {
+  const W = SCREEN_W;
+  const reserve = bandsReserve(bands);
+  let head = tp.phase === "before" ? "PARTEZ" : tp.phase === "arrived" ? "ARRIVÉ" : "EN ROUTE";
+  if (tp.phase === "arrived") head += tp.to ? ` · ${tp.to}` : "";
+  else if (tp.arr) head += ` · arrivée ${tp.arr}`;
+  const out: React.ReactNode[] = [...BandsNodes(c, bands), T(c, PX, PY + 26, head, "B18", { w: W - 2 * PX })];
+  const y = PY + 118;
+  const num = String(tp.mins);
+  const right = W - PX - textW(num, "N58") - 10 - textW("min", "B24");
+  if (tp.phase !== "arrived") out.push(T(c, right, y + 20, <>{num}{S(c, " min", "B24")}</>, "N58", { w: W - right }));
+  let x = PX;
+  if (tp.line) {
+    out.push(Badge(c, PX, y, 22, tp.line.code, tp.line.mode));
+    x += badgeW(22, tp.line.code, tp.line.mode) + 14;
+  }
+  const room = right - 20 - x;
+  if (tp.board) {
+    const bw = Math.min(room, textW(tp.board, "B24"));
+    out.push(T(c, x, y + 9, tp.board, "B24", { w: room }));
+    if (tp.alight && x + bw + 60 < x + room) {
+      out.push(box(c, x + bw + 12, y + 9 - 10, 18, 3), <View key={key()} style={{ position: "absolute", left: x + bw + 26, top: y + 9 - 16, width: 0, height: 0, borderTopWidth: 7, borderBottomWidth: 7, borderLeftWidth: 8, borderTopColor: "transparent", borderBottomColor: "transparent", borderLeftColor: c.ink }} />);
+      out.push(T(c, x + bw + 44, y + 9, tp.alight, "R24", { w: room - bw - 44 }));
+    }
+  } else if (tp.alight) out.push(T(c, x, y + 9, `jusqu'à ${tp.alight}`, "B24", { w: room }));
+  const by = y + 70, bh = 12;
+  out.push(<View key={key()} style={{ position: "absolute", left: PX, top: by, width: W - 2 * PX, height: bh, borderRadius: bh / 2, borderWidth: 1, borderColor: c.ink }} />);
+  const fw = (W - 2 * PX) * Math.max(0, Math.min(1, tp.progress));
+  if (fw > bh) out.push(<View key={key()} style={{ position: "absolute", left: PX, top: by, width: fw, height: bh, borderRadius: bh / 2, backgroundColor: c.ink }} />);
+  const n = tp.steps.length, lw = (W - 2 * PX) / Math.max(1, n);
+  tp.steps.forEach((st, i) => {
+    const lab = `${st.t}${st.t ? "  " : ""}${st.label}`;
+    const sy = by + bh + 34;
+    if (i === 0) out.push(T(c, PX, sy, lab, "R18", { w: lw }));
+    else if (i === n - 1) out.push(T(c, W - PX, sy, lab, "R18", { w: lw, align: "right" }));
+    else out.push(T(c, PX + ((W - 2 * PX) * i) / (n - 1), sy, lab, "R18", { w: (W - 2 * PX) / (n - 1), align: "center" }));
+  });
+  if (tp.car && by + bh + 96 <= SCREEN_H - 16 - reserve) out.push(T(c, PX, by + bh + 96, tp.car, "R18", { w: W - 2 * PX }));
+  return out;
+}
+
+export function TransportScreen({ widgets, banner, message, overlay, empty, board = "epure", londonLight = false, gare, uniform = false, lift, cards, trip }: {
+  trip?: TripView | null; // 10.0 : le trajet en cours remplace l'écran (drawTrip)
   lift?: { id: string; pan: Animated.ValueXY } | null; // éditeur : la case qu'on fait glisser suit le doigt
   cards?: string | null; // style des cases de cet écran (« cadre » : l'écran Maison), sinon celui de l'appareil
   widgets: ResolvedWidget[];
@@ -1544,6 +1621,7 @@ export function TransportScreen({ widgets, banner, message, overlay, empty, boar
   const c: Ctx = { ink: colors.einkInk, paper: colors.einkBg };
   K = 0;
   const bands = { banner, message };
+  if (trip) return <View style={{ width: SCREEN_W, height: SCREEN_H }}>{Trip(c, trip, { banner: banner && (banner as any).kind !== "event" ? banner : null })}</View>;
   if (board === "tableau") return <View style={{ width: SCREEN_W, height: SCREEN_H }}>{Board(c, widgets, bands)}</View>;
   if (board === "londres") return <View style={{ width: SCREEN_W, height: SCREEN_H }}>{London(londonLight ? c : { ink: colors.einkBg, paper: colors.einkInk }, widgets, bands)}</View>;
   if (board === "gare") return <View style={{ width: SCREEN_W, height: SCREEN_H }}>{Gare(c, widgets, gare, bands)}</View>;

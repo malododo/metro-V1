@@ -84,6 +84,8 @@ export const D: Record<string, Row10> = {
   "Quai": ["Platform", "Banchina", "Bahnsteig", "站台", "Andén", "Cais", "प्लेटफ़ॉर्म", "Платформа", "Perron", "Peron", "ホーム", "승강장"],
   "Minimal": ["Minimal", "Minimal", "Minimal", "极简", "Minimal", "Minimal", "न्यूनतम", "Минимализм", "Minimaal", "Minimal", "ミニマル", "미니멀"],
   "Gros texte": ["Large text", "Testo grande", "Großer Text", "大字", "Texto grande", "Texto grande", "बड़ा टेक्स्ट", "Крупный текст", "Grote tekst", "Büyük metin", "大きな文字", "큰 글자"],
+  "Direct ou prévu": ["Live or scheduled", "Diretta o prevista", "Live oder geplant", "实时或计划", "En directo o previsto", "Em direto ou previsto", "लाइव या निर्धारित", "В реальном времени или по расписанию", "Live of gepland", "Canlı veya planlı", "リアルタイムか予定か", "실시간 또는 예정"],
+  "Après « min » : un signal si la minute est en direct, « prévu » sinon": ["After “min”: a signal if the minute is live, “scheduled” otherwise", "Dopo «min»: un segnale se il minuto è in diretta, «prevista» altrimenti", "Nach „Min.“: ein Signal, wenn die Minute live ist, sonst „geplant“", "“分钟”之后：实时显示信号图标，否则显示“计划”", "Tras «min»: una señal si el minuto es en directo, «previsto» si no", "Depois de «min»: um sinal se o minuto for em direto, «previsto» caso contrário", "“मिनट” के बाद: लाइव हो तो सिग्नल, नहीं तो “निर्धारित”", "После «мин»: значок, если время в реальном времени, иначе «по расписанию»", "Na „min”: een signaal als de minuut live is, anders „gepland”", "“dk”dan sonra: dakika canlıysa bir sinyal, değilse “planlı”", "「分」のあとに、リアルタイムなら電波マーク、そうでなければ「予定」", "‘분’ 뒤에 실시간이면 신호 아이콘, 아니면 ‘예정’"],
 };
 
 // Gabarits avec valeurs : « Dans {0} min » (voir PATTERNS dans src/i18n.dict.ts)

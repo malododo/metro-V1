@@ -225,8 +225,31 @@ const uint8_t* shrinkDigits(const String& num, const uint8_t* f, const char*& un
   return steps[i];
 }
 
-// « 6 min » : le nombre en très grand, « min » à côté ; renvoie la largeur totale
-int minutesText(int x, int base, JsonObject e, const uint8_t* font, const uint8_t* unit) {
+// 10.0 : d'où vient la minute, juste après « min » : en direct (un point et deux ondes) ou prévue (« prévu ») ;
+// rien quand on ne le sait pas (le serveur retire l'info si « Direct ou prévu » est éteint)
+int liveMarkW(JsonObject e) {
+  if (e["realtime"].isNull() || !entryOkE(e) || !*minUnit(e)) return 0;
+  return e["realtime"].as<bool>() ? 26 : textWidth("prévu", F_R14);
+}
+void liveMark(int x, int base, JsonObject e) {
+  if (!liveMarkW(e)) return;
+  if (!e["realtime"].as<bool>()) { text(x, base, "prévu", F_R14); return; }
+  int cx = x + 13, cy = base - 8;  // « ((•)) » : un point et deux ondes de chaque côté (le signal « en direct » de l'appli)
+  display.fillCircle(cx, cy, 2, INK);
+  for (int r = 6; r <= 11; r += 5)
+    for (int a = -50; a <= 50; a += 4) {
+      float rad = a * PI / 180;
+      for (int k = 0; k < 2; k++) {
+        int dx = (int)((r + k) * cos(rad)), dy = (int)((r + k) * sin(rad));
+        display.drawPixel(cx + dx, cy + dy, INK);
+        display.drawPixel(cx - dx, cy + dy, INK);
+      }
+    }
+}
+
+// « 6 min » : le nombre en très grand, « min » à côté ; renvoie la largeur totale. 10.0 : avec maxX, la marque
+// « direct / prévu » à la suite, si elle tient avant maxX
+int minutesText(int x, int base, JsonObject e, const uint8_t* font, const uint8_t* unit, int maxX = 0) {
   bool ok = entryOkE(e);
   String num = minNum(e);
   const char* u = minUnit(e);
@@ -236,7 +259,10 @@ int minutesText(int x, int base, JsonObject e, const uint8_t* font, const uint8_
   drawDigits(x - 2, base, num.c_str(), font);
   if (!ok || !*u) return wNum;
   text(x + wNum + 10, base, u, unit);
-  return wNum + 10 + textWidth(u, unit);
+  int tw = wNum + 10 + textWidth(u, unit);
+  int mw = liveMarkW(e);
+  if (maxX && mw && x + tw + 10 + mw <= maxX) liveMark(x + tw + 10, base, e);
+  return tw;
 }
 
 // « Puis 6:15 · 6:18 » : les deux passages suivants, ou rien
@@ -276,7 +302,12 @@ void drawTransitOne(JsonObject e, int x, int y, int w, int h) {
     stationLine(x + bw + 14, y + 31, w - bw - 14 - 50, e, F_B24);
     directionLine(x, y + 74, w, e, F_R18);
     int yb = y + 206;
-    minutesText(x, yb, e, u8g2_font_logisoso92_tn, F_B24);
+    int rw = 0;  // la colonne de droite (« Prochain métro », l'heure) : la marque « direct / prévu » s'arrête avant
+    if (!e["time"].isNull()) {
+      int a = textWidth((String("Prochain ") + modeWord(mode)).c_str(), F_R18), b = textWidth(e["time"] | "", u8g2_font_logisoso42_tf);
+      rw = (a > b ? a : b) + 20;
+    }
+    minutesText(x, yb, e, u8g2_font_logisoso92_tn, F_B24, x + w - rw);
     if (!ok) { line(x, yb + 64, w, "Aucun départ pour le moment", F_B24); return; }
     if (!e["time"].isNull()) {
       text(x + w, yb - 60, (String("Prochain ") + modeWord(mode)).c_str(), F_R18, true);
@@ -294,7 +325,12 @@ void drawTransitOne(JsonObject e, int x, int y, int w, int h) {
   int bw = badge(x, y + 17, 17, e["line"]["code"] | "?", mode);
   stationLine(x + bw + 12, y + 24, w - bw - 12, e, F_B18);
   int yb = y + 104;
-  minutesText(x, yb, e, u8g2_font_logisoso58_tf, F_B18);
+  int rw = 0;
+  if (!e["time"].isNull()) {
+    int a = textWidth((String("Prochain ") + modeWord(mode)).c_str(), F_R14), b = textWidth(e["time"] | "", F_B24);
+    rw = (a > b ? a : b) + 16;
+  }
+  minutesText(x, yb, e, u8g2_font_logisoso58_tf, F_B18, x + w - rw);
   if (!ok) { line(x, yb + 36, w, "Aucun départ", F_B18); return; }
   if (!e["time"].isNull()) {
     text(x + w, yb - 34, (String("Prochain ") + modeWord(mode)).c_str(), F_R14, true);
@@ -316,7 +352,7 @@ void drawStopColumn(JsonObject e, int cx, int y, int cw, int h, int reserveRight
   stationLine(cx + bw + 12, y + r + 7, cw - bw - 12 - reserveRight, e, F_B18);
   if (roomy) directionLine(cx, y + 66, cw, e, F_R14);
   int yb = roomy ? y + 206 : y + 100;
-  minutesText(cx, yb, e, roomy ? u8g2_font_logisoso92_tn : u8g2_font_logisoso58_tf, roomy ? F_B24 : F_B18);
+  minutesText(cx, yb, e, roomy ? u8g2_font_logisoso92_tn : u8g2_font_logisoso58_tf, roomy ? F_B24 : F_B18, cx + cw);
   if (!entryOkE(e)) { line(cx, yb + 40, cw, "Aucun départ", F_B18); return; }
   int ly = yb + (roomy ? 64 : 36);
   if (leaveShown(e)) {
@@ -449,7 +485,9 @@ void tileStop(Fmt f, int x, int y, int w, int h, JsonObject e, bool withThen) {
   Tile t = tileOf(f, h);
   bool ok = entryOkE(e);
   tileLabel(t, x, y, w, String((const char*)(e["station"] | "")), e["line"]["code"] | "?", e["line"]["mode"] | "metro", entryWarn(e));
-  tileValue(t, x, y, minNum(e), minUnit(e));
+  int vw = tileValue(t, x, y, minNum(e), minUnit(e));
+  int mw = liveMarkW(e);  // 10.0 : « direct / prévu » après « min », s'il tient dans la case
+  if (mw && f != F_WIDE && vw + 10 + mw <= w) liveMark(x + vw + 10, y + t.value, e);
   String cap = !ok ? String("Aucun départ") : (leaveShown(e) ? leaveTextE(e) : thenText(e));
   tileDetail(t, f, x, y, w, h, cap);
   if (!ok) return;

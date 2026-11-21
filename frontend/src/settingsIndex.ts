@@ -40,7 +40,7 @@ export const SETTINGS_INDEX: SettingEntry[] = [
   E("ecran", "Sur l’écran", "Mails", "mail", C.blue, "/reglages/mails", "email courriel gmail outlook"),
   E("ecran", "Sur l’écran", "Musique", "music", C.pink, "/reglages/musique", "spotify deezer chanson en ecoute"),
   // ---- Réglages de l'écran › Écrans
-  E("ecran", "Écrans", "Transport", "train-front", C.blue, "/reglages/transport", "style tableau londres gare epure lignes departs"),
+  E("ecran", "Écrans", "Transport", "train-front", C.blue, "/reglages/transport", "style tableau londres gare epure quai magazine minimal gros texte theme lignes departs direct prevu temps reel"),
   E("ecran", "Écrans", "Écran Maison", "house", C.green, "/screen-editor?screen=home", "maison cases cadres modeles famille"),
   E("ecran", "Écrans", "Programme des écrans", "calendar-clock", C.purple, "/reglages/planning", "horaire plage heure automatique changer ecran maison horloge transport"),
   // ---- Réglages de l'écran › Mes trajets

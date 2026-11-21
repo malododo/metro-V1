@@ -219,7 +219,7 @@ export type InfoBarItem =
   | { kind: "event"; time: string; title: string; start: number; leave: string | null; leave_ts: number | null };
 export type InfoBar = { items: InfoBarItem[]; period: number; band?: string | null };
 export type InfoLead = 0 | 10 | 15 | 20 | 30 | 45 | 60;
-export type Toggles = { screen: boolean; time: boolean; weather: boolean; departures: boolean; walking: boolean };
+export type Toggles = { screen: boolean; time: boolean; weather: boolean; departures: boolean; walking: boolean; live?: boolean };
 export type Profile = {
   address: Address | null;
   station: Station | null;

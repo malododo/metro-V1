@@ -755,8 +755,25 @@ def trip_view(trip: Optional[dict], now_ts: int) -> Optional[dict]:
     if len(text) > 80:
         text = text[:79].rstrip() + "…"
     line = {k: cur.get(k) for k in ("code", "color", "text_color", "mode")} if cur else None
+    # 10.0 : l'écran « En route » de l'objet : le grand nombre (minutes avant de partir, puis avant de descendre),
+    # l'avancée du trajet (0 à 1) et la frise : départ, chaque changement, arrivée
+    if phase == "before":
+        mins = leave_in
+    elif phase == "ride" and cur is not None:
+        try:
+            mins = max(0, math.ceil((int(cur.get("arr_ts") or arr) - now_ts) / 60))
+        except (TypeError, ValueError):
+            mins = max(0, math.ceil((arr - now_ts) / 60))
+    else:
+        mins = 0
+    progress = 0.0 if phase == "before" else 1.0 if phase == "arrived" else round((now_ts - dep) / max(1, arr - dep), 3)
+    steps = [{"t": str(trip.get("dep") or ""), "label": str(trip.get("from_name") or "départ")}]
+    for x in legs[1:]:  # l'heure de chaque changement, telle que l'appli l'a montrée (heure locale du trajet)
+        steps.append({"t": str(x.get("dep") or ""), "label": f"changement · {x['code']}"})  # (pas de « → » : l'objet ne l'a pas)
+    steps.append({"t": arr_s, "label": to or "arrivée"})
     return {"phase": phase, "leave_in": leave_in, "dep": str(trip.get("dep") or ""), "arr": arr_s, "to": to,
-            "lines": lines, "line": line, "alight": (cur or {}).get("to"), "car": (cur or {}).get("car"), "text": text}
+            "lines": lines, "line": line, "alight": (cur or {}).get("to"), "car": (cur or {}).get("car"), "text": text,
+            "board": (cur or {}).get("from") or "", "mins": mins, "progress": max(0.0, min(1.0, progress)), "steps": steps[:4]}
 
 
 TIMETABLE_DAYS = ("week", "sat", "sun")

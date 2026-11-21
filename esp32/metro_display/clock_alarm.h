@@ -1396,6 +1396,72 @@ void drawGros(JsonDocument& d) {
   if (entryOkE(e) && *minUnit(e)) drawText2x(PX + bw + 2 * textWidth(num.c_str(), u8g2_font_logisoso58_tf) + 20, b2, "min", u8g2_font_logisoso42_tf);
 }
 
+// ------------------------------------------------------------------ 10.0 · « En route » : le trajet lancé par « Partir »
+// En haut « EN ROUTE · arrivée 9:08 » ; la ligne en cours (pastille, « Abbesses → Pasteur ») et, à droite, les minutes
+// (avant de partir, puis avant de descendre) ; une barre qui avance du départ à l'arrivée et, dessous, la frise (départ,
+// changements, arrivée) ; en bas, où monter dans la rame. Remplace l'écran Transport jusqu'à 5 min après l'arrivée.
+void drawTrip(JsonDocument& d) {
+  JsonObject tp = d["trip"];
+  // une perturbation en bas, rien d'autre : ni le message « Partez dans… » ni un rendez-vous (l'écran est au trajet)
+  JsonObject a = infoBarItem(d);
+  bool alert = !a.isNull() && strcmp(a["kind"] | "alert", "event") != 0;
+  drawBands(a, alert, String(""), false);
+  int reserve = bandsReserve(alert, false);
+  const char* ph = tp["phase"] | "ride";
+  String head = !strcmp(ph, "before") ? String("PARTEZ") : !strcmp(ph, "arrived") ? String("ARRIVÉ") : String("EN ROUTE");
+  String arr = tp["arr"] | "";
+  if (!strcmp(ph, "arrived")) { String to = tp["to"] | ""; if (to.length()) head += String(" · ") + to; }
+  else if (arr.length()) head += String(" · arrivée ") + arr;
+  line(PX, PY + 26, W - 2 * PX, head, F_B18);
+  // la ligne en cours et les minutes
+  int y = PY + 118;
+  JsonObject ln = tp["line"];
+  int mins = tp["mins"] | 0;
+  String num = String(mins);
+  int numW = textWidth(num.c_str(), u8g2_font_logisoso58_tf), unitW = textWidth("min", F_B24);
+  int right = W - PX - numW - 10 - unitW;
+  if (strcmp(ph, "arrived")) {
+    text(right, y + 20, num.c_str(), u8g2_font_logisoso58_tf);
+    text(W - PX - unitW, y + 20, "min", F_B24);
+  }
+  int x = PX;
+  if (!ln.isNull()) x += badge(PX, y, 22, ln["code"] | "?", ln["mode"] | "metro") + 14;
+  String board = tp["board"] | "", alight = tp["alight"] | "";
+  int room = right - 20 - x;
+  if (board.length()) {
+    int end = line(x, y + 9, room, board, F_B24);  // (line renvoie où le texte s'arrête)
+    if (alight.length() && end + 60 < x + room) {  // la flèche est dessinée (les polices de l'objet n'ont pas « → »)
+      drawArrow(end + 12, y + 9);
+      line(end + 44, y + 9, x + room - end - 44, alight, F_R24);
+    }
+  } else if (alight.length()) line(x, y + 9, room, String("jusqu'à ") + alight, F_B24);
+  // la barre d'avancée
+  int by = y + 70, bh = 12;
+  float pr = tp["progress"] | 0.0f;
+  display.drawRoundRect(PX, by, W - 2 * PX, bh, bh / 2, INK);
+  int fw = (int)((W - 2 * PX) * pr);
+  if (fw > bh) display.fillRoundRect(PX, by, fw, bh, bh / 2, INK);
+  // la frise : départ à gauche, arrivée à droite, les changements entre les deux
+  JsonArray st = tp["steps"];
+  int n = st.size();
+  for (int i = 0; i < n; i++) {
+    JsonObject s0 = st[i];
+    String lab = String((const char*)(s0["t"] | "")) + (String((const char*)(s0["t"] | "")).length() ? "  " : "") + (const char*)(s0["label"] | "");
+    int sy = by + bh + 34;
+    int lw = (W - 2 * PX) / (n < 2 ? 1 : n);
+    if (i > 0 && i < n - 1) lw = (W - 2 * PX) / (n - 1);  // un changement : la place entre ses voisins
+    if (i == 0) line(PX, sy, lw, lab, F_R18);
+    else if (i == n - 1) line(W - PX - lw, sy, lw, lab, F_R18, true);
+    else {
+      int cx = PX + (W - 2 * PX) * i / (n - 1), tw = textWidth(lab.c_str(), F_R18);
+      line(cx - (tw < lw ? tw : lw) / 2, sy, lw, lab, F_R18);
+    }
+  }
+  // où monter
+  String car = tp["car"] | "";
+  if (car.length() && by + bh + 96 <= H - 16 - reserve) line(PX, by + bh + 96, W - 2 * PX, car, F_R18);
+}
+
 // ------------------------------------------------------------------ écran de sonnerie
 void drawAlarmScreen(JsonDocument&) {
   setColors(gClockOpts.dark);

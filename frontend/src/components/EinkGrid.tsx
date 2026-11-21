@@ -353,6 +353,7 @@ export function EinkGrid({
           board={board}
           londonLight={!!view?.london_light}
           gare={view?.gare}
+          trip={numbered ? null : (view as any)?.trip}
           uniform={!!numbered}
           cards={view?.cards}
           lift={drag && drag.kind === "move" ? { id: drag.id, pan } : null}

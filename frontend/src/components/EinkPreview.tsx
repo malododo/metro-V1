@@ -5,7 +5,7 @@ import { Text, View } from "react-native";
 import { Image } from "expo-image";
 
 import { BACKEND, batteryShown, faceOptions, CORNER_PX, DashboardView, getPin, Line, ScreenCorners, useDevice, weatherIcon } from "@/src/api";
-import { setInkBoldDigits, setInkCards, setInkTextSize } from "@/src/components/EinkCanvas";
+import { setInkBoldDigits, setInkCards, setInkLive, setInkTextSize } from "@/src/components/EinkCanvas";
 import { clockData, EinkBattery } from "@/src/components/EinkClock";
 import { EinkClockScaled } from "@/src/components/EinkClockCanvas";
 import { bandText, EinkGrid } from "@/src/components/EinkGrid";
@@ -73,6 +73,7 @@ function EinkPreviewInner({ view, fallback, unavailableStatus, editor, frameRef,
     if (needManrope) loadAppFont("manrope").then(() => setFontReady(1)).catch(() => undefined);
   }, [needManrope]);
   setInkTextSize(device?.screen_text, device?.text_step);
+  setInkLive(view?.toggles?.live); // 10.0 : « Direct ou prévu »
   setInkBoldDigits(device?.bold_digits);
   setInkCards(device?.card_style);
   // photo de la semaine ou dessin du téléphone : l'image 1 bit telle que l'objet l'affiche

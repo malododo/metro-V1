@@ -367,7 +367,8 @@ void drawDisplay(JsonDocument& d) {
     else if (!d["night"].isNull()) drawNight(d["night"]);                                              // mode nuit doux
     else text(M, H - M, "Quai d'heure · en veille", F_R14);                                     // heures calmes
   } else if (d["widgets"].size() > 0) {
-    if (gBoard == 3) drawGare(d);                                           // grande gare : trains au départ
+    if (!d["trip"].isNull()) drawTrip(d);                                  // 10.0 : « En route » (trajet lancé par « Partir »)
+    else if (gBoard == 3) drawGare(d);                                      // grande gare : trains au départ
     else if (gBoard == 1 && !(d["custom_layout"] | false)) drawBoard(d);   // tableau des départs
     else if (gBoard == 2 && !(d["custom_layout"] | false)) drawLondon(d);  // matrice londonienne (fond noir ou blanc)
     else if (gBoard == 4 && !(d["custom_layout"] | false)) drawQuai(d);      // 10.0 : thèmes
@@ -716,7 +717,7 @@ void showMessage(const char* title, const char* sub, bool full) {
 String transportSignature(JsonDocument& d) {
   String sig, part;
   const char* keys[] = {"state", "screen_on", "paused", "night", "widgets", "alert_banner", "dark", "transport_style", "screen", "gare", "london_light",
-                        "info_bar"};
+                        "info_bar", "trip"};  // 10.0 : « trip » (écran « En route » : minutes, barre d'avancée)
   for (const char* k : keys) {
     part = "";
     serializeJson(d[k], part);
