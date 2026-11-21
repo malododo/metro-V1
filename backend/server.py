@@ -424,9 +424,12 @@ def _check_settings(t: str, s: dict):
     if t == "velib" and s.get("station_id") is not None:
         if not isinstance(s["station_id"], str) or len(s["station_id"]) > 40:
             raise ValueError("Invalid Vélib' station")
-    for k in ("show_leave", "show_then"):
+    for k in ("show_leave", "show_then", "warn"):
         if k in s and not isinstance(s[k], bool):
             raise ValueError(f"{k} must be true or false")
+    # 10.0 : style d'une case de transport (fiche d'une case › Style)
+    if s.get("style") is not None and s["style"] not in CASE_STYLES:
+        raise ValueError("Invalid style")
     if t == "alerts" and s.get("scope", "line") not in ("line", "station"):
         raise ValueError("Invalid alerts scope")
     if t == "text" and (not isinstance(s.get("text", ""), str) or len(s.get("text", "")) > 120):
@@ -4599,6 +4602,15 @@ def widget_off_now(w: Widget, now: datetime, tz: ZoneInfo) -> bool:
     return False
 
 
+CASE_STYLES = ("compact", "normal", "detail")
+
+
+def case_style(w: "Widget") -> dict:
+    """10.0 : le style d'une case de transport, lu par l'objet (« style » ; rien pour « normal » ou les autres cases)."""
+    st = (w.settings or {}).get("style")
+    return {"style": st} if w.type in ("transit", "next") and st in ("compact", "detail") else {}
+
+
 def stop_entry(view: dict, s: dict) -> Optional[dict]:
     """Entrée du tableau pour l'arrêt choisi dans le widget (None : trajet principal)."""
     sid = s.get("stop")
@@ -4999,7 +5011,7 @@ async def build_view(dev: Device, profile_key: str, layout: Optional[str] = None
     view["widgets"] = []
     for w in widgets:
         view["widgets"].append({**w.model_dump(), "hidden": widget_hidden(w, p.toggles, home or p.widgets is not None) or widget_off_now(w, now, ZoneInfo(p.timezone)),
-                                "data": await widget_data(w, p, view, now, station_alerts or [])})
+                                **case_style(w), "data": await widget_data(w, p, view, now, station_alerts or [])})
     view.pop("_dev_agenda", None)
     view.pop("_dev_birthdays", None)
     view.pop("_dev_mail", None)

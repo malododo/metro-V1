@@ -277,7 +277,7 @@ void text(int x, int y, const char* s, const uint8_t* font, bool alignRight = fa
 }
 
 // 10.0 : la police choisie si « s » y tient (largeur maxW, hauteur des capitales maxH), sinon celle d'origine
-const uint8_t* fitFont(const uint8_t* f, const uint8_t* f0, const char* s, int maxW, int maxH) {
+const uint8_t* fitOrBase(const uint8_t* f, const uint8_t* f0, const char* s, int maxW, int maxH) {
   if (f == f0) return f;
   u8g2.setFont(f);
   return u8g2.getUTF8Width(s) <= maxW && u8g2.getFontAscent() <= maxH ? f : f0;

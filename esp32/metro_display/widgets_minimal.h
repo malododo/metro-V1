@@ -9,6 +9,7 @@ void drawPairing();  // metro_display.ino
 void drawAway();
 void centerText(int cx, int y, const String& s, const uint8_t* font);
 int gTileW = 0;  // largeur de la case en cours de dessin (0 : pas de limite) : les grands chiffres s'y adaptent
+uint8_t gCaseStyle = 0;  // 10.0 : style de la case en cours de dessin (0 normale, 1 compacte, 2 détaillée)
 float ROW_F[4] = {0.25, 0.25, 0.25, 0.25};  // fixé par drawWidgets() selon la disposition
 int gridH = H - 2 * PY;
 
@@ -240,10 +241,18 @@ int minutesText(int x, int base, JsonObject e, const uint8_t* font, const uint8_
 
 // « Puis 6:15 · 6:18 » : les deux passages suivants, ou rien
 String thenText(JsonObject e) {
+  if (gCaseStyle == 1) return String("");  // 10.0 : case « Compacte » : la minute seule
   JsonArray f = e["following"];
   String nx = "";
   for (int i = 0; i < (int)f.size() && i < 2; i++) { if (i) nx += "  ·  "; nx += f[i].as<const char*>(); }
   return nx.length() ? String("Puis ") + nx : String("");
+}
+// 10.0 : style d'une case de transport (fiche d'une case › Style) : 0 normale, 1 compacte (la minute seule, sans
+// « Partir dans » ni « Puis »), 2 détaillée (en plus, le temps de marche jusqu'à l'arrêt). Hors des cases : normale.
+bool leaveShown(JsonObject e) { return gCaseStyle != 1 && !e["leave"].isNull(); }
+String walkText(JsonObject e) {
+  int m = e["walk"] | 0;  // marche et marge, comme « Partir dans » : seulement quand on y va à pied
+  return gCaseStyle == 2 && (e["use_walk"] | false) && m > 0 ? String("À ") + m + " min à pied" : String("");
 }
 
 // Plus grande police de la liste qui tient dans w
@@ -274,9 +283,11 @@ void drawTransitOne(JsonObject e, int x, int y, int w, int h) {
       text(x + w, yb, e["time"] | "", u8g2_font_logisoso42_tf, true);
     }
     int ly = yb + 64;
-    if (!e["leave"].isNull()) { line(x, ly, w, leaveTextE(e), F_B24); ly += 42; }
+    if (leaveShown(e)) { line(x, ly, w, leaveTextE(e), F_B24); ly += 42; }
     String then = thenText(e);
-    if (then.length() && ly <= y + h) line(x, ly, w, then, F_R18);
+    if (then.length() && ly <= y + h) { line(x, ly, w, then, F_R18); ly += 30; }
+    String wk = walkText(e);
+    if (wk.length() && ly <= y + h) line(x, ly, w, wk, F_R18);
     return;
   }
   // Case plus basse (moitié d'écran) : même ordre, en plus petit
@@ -290,9 +301,11 @@ void drawTransitOne(JsonObject e, int x, int y, int w, int h) {
     text(x + w, yb, e["time"] | "", F_B24, true);
   }
   int ly = yb + 38;
-  if (!e["leave"].isNull()) { line(x, ly, w, leaveTextE(e), F_B18); ly += 28; }
+  if (leaveShown(e)) { line(x, ly, w, leaveTextE(e), F_B18); ly += 28; }
   String then = thenText(e);
-  if (then.length() && ly <= y + h) line(x, ly, w, then, F_R14);
+  if (then.length() && ly <= y + h) { line(x, ly, w, then, F_R14); ly += 24; }
+  String wk = walkText(e);
+  if (wk.length() && ly <= y + h) line(x, ly, w, wk, F_R14);
 }
 
 // ---------------------------------------------------------------- un arrêt en colonne (moitié de largeur), même ordre que la maquette
@@ -306,13 +319,15 @@ void drawStopColumn(JsonObject e, int cx, int y, int cw, int h, int reserveRight
   minutesText(cx, yb, e, roomy ? u8g2_font_logisoso92_tn : u8g2_font_logisoso58_tf, roomy ? F_B24 : F_B18);
   if (!entryOkE(e)) { line(cx, yb + 40, cw, "Aucun départ", F_B18); return; }
   int ly = yb + (roomy ? 64 : 36);
-  if (!e["leave"].isNull()) {
+  if (leaveShown(e)) {
     String l = leaveTextE(e);
     line(cx, ly, cw, l, roomy ? fitFont(l, cw, F_B24, F_B18) : F_B18);
     ly += roomy ? 40 : 28;
   }
   String then = thenText(e);
-  if (then.length() && ly <= y + h) line(cx, ly, cw, then, roomy ? F_R18 : F_R14);
+  if (then.length() && ly <= y + h) { line(cx, ly, cw, then, roomy ? F_R18 : F_R14); ly += roomy ? 30 : 24; }
+  String wk = walkText(e);
+  if (wk.length() && ly <= y + h) line(cx, ly, cw, wk, roomy ? F_R18 : F_R14);
 }
 
 // ---------------------------------------------------------------- 2 transports : deux colonnes
@@ -342,7 +357,7 @@ void drawTransitRows(JsonArray entries, int x, int y, int w, int h) {
     badge(x, cy - 12, r, e["line"]["code"] | "?", e["line"]["mode"] | "metro");
     int tx = x + colW + 18, tw = w - RIGHT_W - colW - 18;
     stationLine(tx, cy - 3, tw, e, F_B24);
-    String cap = !ok ? String("Aucun départ") : (!e["leave"].isNull() ? leaveTextE(e) : String(""));
+    String cap = !ok ? String("Aucun départ") : (leaveShown(e) ? leaveTextE(e) : String(""));
     if (cap.length()) line(tx, cy + (tight ? 24 : 29), tw, cap, tight ? F_R14 : F_R18);
     String num = minNum(e);
     int wMin = *minUnit(e) ? textWidth("min", F_B18) + 8 : 0;
@@ -435,9 +450,12 @@ void tileStop(Fmt f, int x, int y, int w, int h, JsonObject e, bool withThen) {
   bool ok = entryOkE(e);
   tileLabel(t, x, y, w, String((const char*)(e["station"] | "")), e["line"]["code"] | "?", e["line"]["mode"] | "metro", entryWarn(e));
   tileValue(t, x, y, minNum(e), minUnit(e));
-  String cap = !ok ? String("Aucun départ") : (!e["leave"].isNull() ? leaveTextE(e) : thenText(e));
+  String cap = !ok ? String("Aucun départ") : (leaveShown(e) ? leaveTextE(e) : thenText(e));
   tileDetail(t, f, x, y, w, h, cap);
-  if (withThen && f != F_WIDE && !e["leave"].isNull()) tileDetail(t, f, x, y, w, h, thenText(e), 1);
+  if (!ok) return;
+  int k = 1;
+  if ((withThen || gCaseStyle == 2) && f != F_WIDE && leaveShown(e)) { String th = thenText(e); if (th.length()) tileDetail(t, f, x, y, w, h, th, k++); }
+  if (f != F_WIDE) tileDetail(t, f, x, y, w, h, walkText(e), k);
 }
 
 // Pied de page et bandeaux : une seule ligne, titre en gras + complément discret
@@ -1218,12 +1236,12 @@ void drawMonthW(JsonObject d, Fmt f, int x, int y, int w, int h) {
   int cw = w / 7;
   // 10.0 : la grille ne grandit pas avec la taille du texte (page Police) : chaque texte garde la taille choisie
   // s'il tient dans sa place, sinon il reprend sa taille d'origine
-  const uint8_t* fd = cw >= 40 ? fitFont(F_R18, F0_R18, "28", cw - 4, 22) : fitFont(F_R14, F0_R14, "28", cw - 4, 18);
+  const uint8_t* fd = cw >= 40 ? fitOrBase(F_R18, F0_R18, "28", cw - 4, 22) : fitOrBase(F_R14, F0_R14, "28", cw - 4, 18);
   if (!tall) {  // petite case : la semaine en cours
     int col = (first + today - 1) % 7, start = today - col;
     int base = y + 66;
-    const uint8_t* fl = fitFont(F_R14, F0_R14, "M", cw - 2, 16);
-    const uint8_t* fn = fitFont(F_B18, F0_B18, "28", cw - 4, 20);
+    const uint8_t* fl = fitOrBase(F_R14, F0_R14, "M", cw - 2, 16);
+    const uint8_t* fn = fitOrBase(F_B18, F0_B18, "28", cw - 4, 20);
     for (int i = 0; i < 7; i++) {
       int day = start + i, cx = x + i * cw + cw / 2;
       centerIn(cx, y + 40, L[i], fl, x, x + w);
@@ -1239,9 +1257,9 @@ void drawMonthW(JsonObject d, Fmt f, int x, int y, int w, int h) {
   int lettersB = top + 22;
   int rh = (y + h - lettersB - 6) / rows;
   if (rh > 40) rh = 40;
-  if (cw >= 40) fd = fitFont(F_R18, F0_R18, "28", cw - 4, rh - 6);
-  else fd = fitFont(F_R14, F0_R14, "28", cw - 4, rh - 4);
-  const uint8_t* fh = fitFont(F_B14, F0_B14, "M", cw - 2, rh - 4);
+  if (cw >= 40) fd = fitOrBase(F_R18, F0_R18, "28", cw - 4, rh - 6);
+  else fd = fitOrBase(F_R14, F0_R14, "28", cw - 4, rh - 4);
+  const uint8_t* fh = fitOrBase(F_B14, F0_B14, "M", cw - 2, rh - 4);
   for (int i = 0; i < 7; i++) centerIn(x + i * cw + cw / 2, lettersB, L[i], fh, x, x + w);
   for (int day = 1; day <= n; day++) {
     int pos = first + day - 1, r = pos / 7, c = pos % 7;
@@ -1329,6 +1347,7 @@ void drawWidgetIn(JsonObject wd, bool footer);
 void drawWidget(JsonObject wd, bool footer) {
   drawWidgetIn(wd, footer);
   gTileW = 0;
+  gCaseStyle = 0;
 }
 void drawWidgetIn(JsonObject wd, bool footer) {
   int gx = wd["x"], gy = wd["y"], gw = wd["w"], gh = wd["h"];
@@ -1341,6 +1360,8 @@ void drawWidgetIn(JsonObject wd, bool footer) {
   Fmt f = fmtOf(gy, gw, gh, footer);
   bool right = gx > 0 && gx + gw == COLS && gw <= 2;  // case collée au bord droit : contenu aligné à droite
   gTileW = w;
+  const char* cs = wd["style"] | "normal";  // 10.0 : style de la case (compacte, normale, détaillée)
+  gCaseStyle = !strcmp(cs, "compact") ? 1 : !strcmp(cs, "detail") ? 2 : 0;
   // 6.0 : chaque case dans son cadre arrondi (2 px), 12 px d'air entre deux cadres
   if (gCardsFrame) {
     int fx = x - FRAME_X, fy = y - FRAME_Y, fw = w + 2 * FRAME_X, fh = h + 2 * FRAME_Y;

@@ -152,3 +152,19 @@ export function departureSentence(line: string | null | undefined, station: stri
   const when = minutes == null ? "" : minutes <= 0 ? "à quai" : minutes === 1 ? "dans 1 minute" : `dans ${minutes} minutes`;
   return [...parts, when].filter(Boolean).map((x) => t(x)).join(", "); // chaque morceau se traduit (« Line 12, Abbesses, in 4 minutes »)
 }
+
+/** 10.0 : vrai quand un lecteur d'écran (TalkBack, VoiceOver) est allumé : on montre alors une autre voie que les
+ *  gestes (ex. la taille d'une case en boutons, au lieu de tirer son coin). */
+export function useScreenReader(): boolean {
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    let live = true;
+    AccessibilityInfo.isScreenReaderEnabled().then((v) => live && setOn(v)).catch(() => undefined);
+    const sub = AccessibilityInfo.addEventListener("screenReaderChanged", (v: boolean) => setOn(v));
+    return () => {
+      live = false;
+      sub?.remove?.();
+    };
+  }, []);
+  return on;
+}

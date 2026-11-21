@@ -156,9 +156,17 @@ const leaveTextE = (e: Partial<TransitEntry>) =>
   far(e) ? ((e as any).leave_at ? `Partir à ${(e as any).leave_at}` : `Prochain à ${e.time ?? ""}`) : leaveText(e.leave);
 // « Puis 6:15 · 6:18 » : les deux passages suivants, ou rien
 function thenText(e: Partial<TransitEntry>) {
+  if (CASE_STYLE === 1) return ""; // 10.0 : case « Compacte » : la minute seule
   const f = (e.following ?? []).slice(0, 2);
   return f.length ? `Puis ${f.join("  ·  ")}` : "";
 }
+// 10.0 : style d'une case de transport (comme gCaseStyle de l'objet) : 0 normale, 1 compacte, 2 détaillée
+let CASE_STYLE = 0;
+const leaveShown = (e: Partial<TransitEntry>) => CASE_STYLE !== 1 && e.leave != null;
+const walkText = (e: Partial<TransitEntry>) => {
+  const m = Number((e as any).walk ?? 0);
+  return CASE_STYLE === 2 && (e as any).use_walk && m > 0 ? `À ${m} min à pied` : "";
+};
 const mode = (e: any): TransitMode => e?.line?.mode ?? e?.mode ?? "metro";
 // « → La Défense » ; rien quand on suit les deux directions
 const dir = (c: Ctx, x: number, y: number, w: number, e: Partial<TransitEntry>, f: FontKey) =>
@@ -212,9 +220,11 @@ function TransitOne(c: Ctx, e: Partial<TransitEntry>, x: number, y: number, w: n
     if (!good) return [...out, T(c, x, yb + 64, "Aucun départ pour le moment", "B24", { w })];
     if (e.time) out.push(T(c, x + w, yb - 60, `Prochain ${MODE_WORD[m]}`, "R18", { w: 300, align: "right" }), T(c, x + w, yb, e.time, "N42", { w: 300, align: "right" }));
     let ly = yb + 64;
-    if (e.leave != null) { out.push(T(c, x, ly, leaveTextE(e), "B24", { w })); ly += 42; }
+    if (leaveShown(e)) { out.push(T(c, x, ly, leaveTextE(e), "B24", { w })); ly += 42; }
     const then = thenText(e);
-    if (then && ly <= y + h) out.push(T(c, x, ly, then, "R18", { w }));
+    if (then && ly <= y + h) { out.push(T(c, x, ly, then, "R18", { w })); ly += 30; }
+    const wk = walkText(e);
+    if (wk && ly <= y + h) out.push(T(c, x, ly, wk, "R18", { w }));
     return out;
   }
   const bw = badgeW(17, e.line?.code ?? "?", m);
@@ -224,9 +234,11 @@ function TransitOne(c: Ctx, e: Partial<TransitEntry>, x: number, y: number, w: n
   if (!good) return [...out, T(c, x, yb + 36, "Aucun départ", "B18", { w })];
   if (e.time) out.push(T(c, x + w, yb - 34, `Prochain ${MODE_WORD[m]}`, "R14", { w: 300, align: "right" }), T(c, x + w, yb, e.time, "B24", { w: 200, align: "right" }));
   let ly = yb + 38;
-  if (e.leave != null) { out.push(T(c, x, ly, leaveTextE(e), "B18", { w })); ly += 28; }
+  if (leaveShown(e)) { out.push(T(c, x, ly, leaveTextE(e), "B18", { w })); ly += 28; }
   const then = thenText(e);
-  if (then && ly <= y + h) out.push(T(c, x, ly, then, "R14", { w }));
+  if (then && ly <= y + h) { out.push(T(c, x, ly, then, "R14", { w })); ly += 24; }
+  const wk = walkText(e);
+  if (wk && ly <= y + h) out.push(T(c, x, ly, wk, "R14", { w }));
   return out;
 }
 
@@ -242,13 +254,15 @@ function StopColumn(c: Ctx, e: Partial<TransitEntry>, cx: number, y: number, cw:
   out.push(minutes(c, cx, yb, e, roomy ? "N92" : "N58", roomy ? "B24" : "B18"));
   if (!ok(e)) return [...out, T(c, cx, yb + 40, "Aucun départ", "B18", { w: cw })];
   let ly = yb + (roomy ? 64 : 36);
-  if (e.leave != null) {
+  if (leaveShown(e)) {
     const l = leaveTextE(e);
     out.push(T(c, cx, ly, l, roomy && textW(l, "B24") <= cw ? "B24" : "B18", { w: cw }));
     ly += roomy ? 40 : 28;
   }
   const then = thenText(e);
-  if (then && ly <= y + h) out.push(T(c, cx, ly, then, roomy ? "R18" : "R14", { w: cw }));
+  if (then && ly <= y + h) { out.push(T(c, cx, ly, then, roomy ? "R18" : "R14", { w: cw })); ly += roomy ? 30 : 24; }
+  const wk = walkText(e);
+  if (wk && ly <= y + h) out.push(T(c, cx, ly, wk, roomy ? "R18" : "R14", { w: cw }));
   return out;
 }
 
@@ -266,7 +280,7 @@ function TransitRows(c: Ctx, es: Partial<TransitEntry>[], x: number, y: number, 
     const tx = x + colW + 18;
     const tw = w - RIGHT_W - colW - 18;
     const good = ok(e);
-    const cap = !good ? "Aucun départ" : e.leave != null ? leaveTextE(e) : "";
+    const cap = !good ? "Aucun départ" : leaveShown(e) ? leaveTextE(e) : "";
     return [
       Badge(c, x, cy - 12, r, e.line?.code ?? "?", mode(e)),
       ...stationT(c, tx, cy - 3, tw, e, "B24"),
@@ -321,13 +335,18 @@ function tileDetail(c: Ctx, t: Tile, f: Fmt, x: number, y: number, w: number, h:
 function tileStop(c: Ctx, f: Fmt, x: number, y: number, w: number, h: number, e: Partial<TransitEntry>, withThen: boolean) {
   const t = tileOf(f, h);
   const good = ok(e);
-  const cap = !good ? "Aucun départ" : e.leave != null ? leaveTextE(e) : thenText(e);
-  return [
+  const cap = !good ? "Aucun départ" : leaveShown(e) ? leaveTextE(e) : thenText(e);
+  const out = [
     ...tileLabel(c, t, x, y, w, e.station ?? "", { code: e.line?.code ?? "?", mode: mode(e) }, !!e.warn),
     tileValue(c, t, x, y, minNum(e), minUnit(e) || undefined),
     tileDetail(c, t, f, x, y, w, h, cap),
-    withThen && f !== "wide" && e.leave != null ? tileDetail(c, t, f, x, y, w, h, thenText(e), 1) : null,
   ];
+  if (!good) return out;
+  let k = 1;
+  const th = (withThen || CASE_STYLE === 2) && f !== "wide" && leaveShown(e) ? thenText(e) : "";
+  if (th) out.push(tileDetail(c, t, f, x, y, w, h, th, k++));
+  if (f !== "wide") out.push(tileDetail(c, t, f, x, y, w, h, walkText(e), k));
+  return out;
 }
 const stripBase = (y: number, h: number) => y + h - 8;
 
@@ -1016,6 +1035,8 @@ function Filets(c: Ctx, ws: ResolvedWidget[], footer: boolean, rowTop: (y: numbe
 }
 function Widget(c: Ctx, wd: ResolvedWidget, footer: boolean, rowTop: (y: number) => number, rowsH: (y: number, h: number) => number): React.ReactNode[] {
   TILE_W = cellW(wd.w);
+  const st = (wd as any).style ?? (wd.type === "transit" || wd.type === "next" ? (wd as any).settings?.style : null);
+  CASE_STYLE = st === "compact" ? 1 : st === "detail" ? 2 : 0;
   try {
     const out = WidgetIn(c, wd, footer, rowTop, rowsH);
     if (!CARDS_FRAME || FRAMES_OFF) return out;
@@ -1032,6 +1053,7 @@ function Widget(c: Ctx, wd: ResolvedWidget, footer: boolean, rowTop: (y: number)
     ];
   } finally {
     TILE_W = 0;
+    CASE_STYLE = 0;
   }
 }
 function WidgetIn(c: Ctx, wd: ResolvedWidget, footer: boolean, rowTop: (y: number) => number, rowsH: (y: number, h: number) => number): React.ReactNode[] {
@@ -1337,6 +1359,32 @@ function Slide({ id, left, top, lift, children }: { id: string; left: number; to
 }
 
 // ------------------------------------------------------------------ l'écran entier (sans la batterie, dessinée par l'aperçu)
+// 10.0 : une case seule, dessinée comme sur l'objet (mêmes fonctions que l'aperçu), avec un style imposé — les trois
+// aperçus « Compacte / Normale / Détaillée » de la fiche d'une case. Rangées de l'éditeur (4 rangées égales).
+export function EinkCase({ wd, style, width, cropW }: { wd: ResolvedWidget; style: "compact" | "normal" | "detail"; width: number; cropW?: number }) {
+  const { colors } = useTheme();
+  const c: Ctx = { ink: colors.einkInk, paper: colors.einkBg };
+  const gridH = SCREEN_H - 2 * PY;
+  const rowTop = (y: number) => PY + Math.floor(0.25 * y * gridH);
+  const rowsH = (y: number, h: number) => Math.floor(0.25 * h * gridH);
+  const one = { ...wd, x: 0, y: 0, style, hidden: false, pending: false } as ResolvedWidget;
+  const pad = 26;
+  const bw = Math.min(cropW ?? 9999, cellW(wd.w)) + 2 * pad; // cropW : seulement le début de la case (aperçus étroits)
+  const bh = rowsH(0, wd.h) - (wd.h < 4 ? VG : 0) + 2 * pad;
+  const k = width / bw;
+  const saved = FRAMES_OFF;
+  FRAMES_OFF = true; // pas de cadre autour d'un aperçu seul
+  const nodes = Widget(c, one, false, rowTop, rowsH);
+  FRAMES_OFF = saved;
+  return (
+    <View style={{ width, height: bh * k, overflow: "hidden" }}>
+      <View style={{ position: "absolute", left: (width - bw) / 2, top: (bh * k - bh) / 2, width: bw, height: bh, overflow: "hidden", backgroundColor: c.paper, transform: [{ scale: k }] }}>
+        <View style={{ position: "absolute", left: -(PX - pad), top: -(PY - pad), width: SCREEN_W, height: SCREEN_H }}>{nodes}</View>
+      </View>
+    </View>
+  );
+}
+
 export function TransportScreen({ widgets, banner, message, overlay, empty, board = "epure", londonLight = false, gare, uniform = false, lift, cards }: {
   lift?: { id: string; pan: Animated.ValueXY } | null; // éditeur : la case qu'on fait glisser suit le doigt
   cards?: string | null; // style des cases de cet écran (« cadre » : l'écran Maison), sinon celui de l'appareil
