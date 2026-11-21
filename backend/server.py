@@ -3115,7 +3115,11 @@ async def map_network(request: Request, lat: float = Query(ge=-90, le=90), lon: 
             continue
         feats += tr.whole(want, "mid")
     feats += await _net_stations(nets, lat, lon, 60000, "mid", set(want))
-    body = json.dumps({"type": "FeatureCollection", "features": feats, "loading": loading, "networks": nets}, ensure_ascii=False,
+    # la zone du réseau (ouest, sud, est, nord) : ce que « Précharger ma région » télécharge
+    xs = [x for f in feats if f["properties"].get("kind") == "line" for part in f["geometry"]["coordinates"] for x, _ in part]
+    ys = [y for f in feats if f["properties"].get("kind") == "line" for part in f["geometry"]["coordinates"] for _, y in part]
+    box = [round(min(xs), 4), round(min(ys), 4), round(max(xs), 4), round(max(ys), 4)] if xs else None
+    body = json.dumps({"type": "FeatureCollection", "features": feats, "loading": loading, "networks": nets, "bbox": box}, ensure_ascii=False,
                       separators=(",", ":")).encode()
     gz = gzip.compress(body, 6)
     max_age = 0 if loading else 3600

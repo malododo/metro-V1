@@ -80,6 +80,7 @@ export default function Settings() {
           <Group title="Téléphone">
             <Row testID="row-notifications" icon="bell" tint={TINT.red} label="Notifications" value={preset ? NOTIF_PRESET_LABEL[preset] : "Sur mesure"} onPress={() => router.push("/reglages/notifications")} />
             <Row testID="row-widgets" icon="layout-dashboard" tint={TINT.indigo} label="Widgets" value="Écran d’accueil" onPress={() => router.push("/widgets")} />
+            <Row testID="row-map" icon="map" tint={TINT.green} label="Carte" sub="Précharger ma région" onPress={() => router.push("/reglages/carte")} />
             <Row testID="row-board" icon="tablet" tint={TINT.teal} label="Mode tableau" sub={BOARD_SHOWS.find((o) => o.value === board.show)?.label ?? undefined} onPress={() => router.push("/reglages/tableau")} />
             {followAvailable() ? (
               <Row testID="row-phone-alarm" icon="alarm-clock" tint={TINT.orange} label="Suivre le réveil du téléphone" onPress={() => router.push("/reglages/reveil-telephone")} />

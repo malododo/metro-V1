@@ -80,8 +80,26 @@ function setAttr(){document.getElementById("attr").textContent=raster?O.attr.ras
 function effective(st){if(!raster)return st;var c=JSON.parse(JSON.stringify(st));
   c.layers.forEach(function(l){if(l.source==="omt"){l.layout=l.layout||{};l.layout.visibility="none"}if(l.id==="esri"||l.id==="esri-ref"){l.layout=l.layout||{};l.layout.visibility="visible"}});return c}
 
+// ------------------------------------------------------------------ la réserve du téléphone (10.0)
+// Les fonds de carte (tuiles d'OpenFreeMap, versionnées donc immuables) et les polices passent par le protocole « qhc » :
+// lus d'abord dans la réserve de la page (Cache Storage, gardée par la WebView), sinon demandés au réseau puis rangés.
+// « Précharger ma région » (Réglages du téléphone › Carte) remplit la même réserve d'avance : zoom et dézoom sans attendre.
+var RES="qh-carte-1",resv=null;try{if(window.caches&&window.isSecureContext!==false)caches.open(RES).then(function(c){resv=c}).catch(function(){})}catch(e){}
+function resGet(u){return resv?resv.match(u).then(function(r){return r?r.arrayBuffer():null}).catch(function(){return null}):Promise.resolve(null)}
+function resPut(u,buf){if(resv)try{resv.put(u,new Response(buf)).catch(function(){})}catch(e){}}
+function viaRes(st){return JSON.parse(JSON.stringify(st).split("https://tiles.openfreemap.org").join("qhc://tiles.openfreemap.org"))}
+function protocol(){if(!maplibregl.addProtocol)return false;
+  maplibregl.addProtocol("qhc",function(p,ab){var u="https://"+p.url.slice(6),json=p.type==="json";
+    function net(){return fetch(u,{signal:ab&&ab.signal}).then(function(r){if(!r.ok)throw new Error("http "+r.status);return r.arrayBuffer()}).then(function(b){resPut(u,b);return b})}
+    // le TileJSON change chaque semaine (nouvelle carte) : réseau d'abord, réserve en secours ; les tuiles : réserve d'abord
+    var get=json?net().catch(function(){return resGet(u).then(function(b){if(!b)throw new Error("hors ligne");return b})}):resGet(u).then(function(b){return b||net()});
+    return get.then(function(b){if(!json)return{data:b};var tj=JSON.parse(new TextDecoder().decode(b));
+      if(tj.tiles)tj.tiles=tj.tiles.map(function(t){return t.replace("https://","qhc://")});return{data:tj}})});
+  return true}
+
 function start(){
   if(!window.maplibregl){post({type:"error",why:"lib"});return}
+  if(protocol()){cur=viaRes(cur);applied=cur}
   var gl=null;try{var cv=document.createElement("canvas");gl=cv.getContext("webgl2")||cv.getContext("webgl")||cv.getContext("experimental-webgl")}catch(e){}
   if(!gl){post({type:"error",why:"webgl"});return}
   try{
@@ -108,6 +126,7 @@ function start(){
 
 // ------------------------------------------------------------------ appliquer un style : seulement ce qui change
 function apply(next){
+  if(maplibregl.addProtocol)next=viaRes(next);
   var b=effective(next),old=applied;applied=b;cur=next;
   var ids=old.layers.map(function(l){return l.id}).join(),nids=b.layers.map(function(l){return l.id}).join();
   if(ids!==nids){map.setStyle(b,{diff:false});map.once("style.load",refill);return}
@@ -164,8 +183,11 @@ function net(){if(!map||!ready)return;wholeNet();var az=map.getZoom()+1,lv=level
 // part à plus de 30 km de là (une autre ville). Plus de lignes coupées ni de clignotement en zoomant.
 function wholeNet(){if(wholeBusy)return;var c=map.getCenter(),p={lat:c.lat,lon:c.lng};
   if(wholeAt&&dist([wholeAt.lon,wholeAt.lat],[p.lon,p.lat])<30000)return;
-  wholeBusy=true;fetch(API+"/map/network?lat="+p.lat.toFixed(4)+"&lon="+p.lon.toFixed(4))
-  .then(function(r){return r.json()}).then(function(d){var k=(d.networks||[]).join(",")||"?";
+  wholeBusy=true;var nu=API+"/map/network?lat="+p.lat.toFixed(2)+"&lon="+p.lon.toFixed(2);
+  // la dernière version gardée sur le téléphone s'affiche tout de suite (serveur endormi, pas de réseau)
+  resGet(nu).then(function(b){if(!b)return;try{var d=JSON.parse(new TextDecoder().decode(b)),k=(d.networks||[]).join(",")||"?";
+    if(!whole[k]&&(d.features||[]).length){whole[k]={data:d.features,use:Date.now(),old:true};pushNet()}}catch(e){}});
+  fetch(nu).then(function(r){return r.arrayBuffer()}).then(function(b){var d=JSON.parse(new TextDecoder().decode(b));if(!d.loading)resPut(nu,b);return d}).then(function(d){var k=(d.networks||[]).join(",")||"?";
     if(d.loading&&!(d.features||[]).length){setTimeout(function(){wholeBusy=false;wholeAt=null;net()},5000);return}
     whole[k]={data:d.features||[],use:Date.now()};wholeAt=d.loading?null:p;
     var ks=Object.keys(whole);if(ks.length>3){ks.sort(function(a,b){return whole[a].use-whole[b].use});delete whole[ks[0]]}
