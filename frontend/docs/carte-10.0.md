@@ -17,11 +17,27 @@ ou d'interrupteur ne fait que comparer le style et changer ce qui diffère.
 | 6 | Densité de pixels laissée par défaut. | `pixelRatio` = celle de l'écran, plafonnée à 3 (net sur Xiaomi, sans toile démesurée). `refreshExpiredTiles: false`, `maxTileCacheSize: 256`, noms chinois/japonais/coréens dessinés par le téléphone (`localIdeographFontFamily`, pas de grosses polices à télécharger). |
 | 7 | Une erreur de style possible : `["zoom"]` imbriqué dans `+` ou `match` (refusé par MapLibre), pointillés calculés par objet (non permis en 4.x). | Corrigé dans `style.ts` ; le banc vérifie ces règles sur les 24 styles possibles (4 types × 3 détails × clair/sombre). |
 
+### Ajouts du 16 novembre : lignes coupées, dézoom, serveur, préchargement
+
+| # | Ce qui se passait | Cause | Correction |
+|---|-------------------|-------|------------|
+| 8 | **Lignes pas affichées en entier**, morceaux qui apparaissent et disparaissent en glissant. | Les tracés venaient par carreaux **découpés** au bord de chaque carreau, en trois finesses ; chaque carreau arrivé refaisait `setData` sur toute la source. | Le **réseau lourd entier** (métro, RER, train, tram, lignes jamais découpées) vient en une fois de `/api/map/network` (`Traces.whole()` dans `lines.py`), gardé 6 h au serveur et 1 h dans le téléphone ; la page ne repose la source que si son contenu a changé (signature). Les bus restent par carreaux, dans leur propre source (`qh-netbus`). |
+| 9 | **Dézoom saccadé**, plus aucune ligne en dessous du zoom 9,5. | Changer de finesse demandait d'autres carreaux et vidait la source pendant l'attente. | Plus de finesse par zoom pour les lignes lourdes ; elles s'estompent doucement entre 6,5 et 7,5. Test au banc (50 pas de zoom, 200 ms) : avant, jusqu'à 0 ligne affichée et 50 remplacements de source ; après, 10 lignes en permanence et 0 remplacement. |
+| 10 | **Serveur lent au réveil** (Render endort l'instance gratuite). | La première carte attendait la lecture des tracés d'IDFM. | `keep_awake()` + `keepalive.yml` le gardent éveillé de 6 h à minuit ; en plus, `warm_map()` prépare le réseau d'Île-de-France **au démarrage et après chaque déploiement**, puis toutes les 6 h. |
+| 11 | **Pas de carte sans réseau** (métro, parking souterrain). | Le cache HTTP de la WebView ne garde que ce qui a déjà été vu, et peut tout effacer. | **Réglages du téléphone › Carte › Précharger ma région** (`app/reglages/carte.tsx`, `src/map/preload.ts`) : une page cachée télécharge dans le Cache Storage (`qh-carte-1`) les tuiles de la zone du réseau (zoom 6 à 13), le zoom 14 à 12 km de chez soi, les polices et le réseau ; 150 Mo au plus, en Wi-Fi seulement par défaut, rafraîchi chaque semaine. La carte lit ce cache par un protocole `qhc://` (`maplibregl.addProtocol`) : réseau d'abord pour le TileJSON, cache d'abord pour les tuiles et les polices. Choisi plutôt que les packs hors ligne de MapLibre natif, qui demandent de quitter la WebView (voir l'évaluation plus bas). |
+
 Ce qui reste coûteux dans l'architecture WebView : la bibliothèque MapLibre (≈ 800 Ko) est chargée depuis un CDN
 (mise en cache par la WebView) et analysée à chaque ouverture de la carte ; les gestes passent par le moteur web. Voir
 l'évaluation de la version native plus bas.
 
 ## Le style (`src/map/style.ts`)
+
+**Depuis le 21 novembre, « Plans » devient « Cartoon » en clair et « Nuit douce » en sombre** (choisis sur croquis) :
+terre sable `#FBF4E4`, parcs vert franc `#A8DB8E` cernés de `#6FA85A`, eau turquoise `#7FD0E6` cernée, bâtiments
+pastel, grands axes jaunes, routes 25 % plus larges, lignes plus épaisses (×1,75) avec liseré blanc, et des **arbres
+ronds** semés dans les parcs et les bois à partir du zoom 13 (motif dessiné par la page, `treeImg()` ; son nom porte
+ses couleurs, `treeImage()` dans `style.ts`). Nuit douce : bleu nuit `#1E2633`, parcs vert sapin, eau bleu profond,
+arbres sombres. Transports et Satellite n'ont ni contours ni arbres. Ce qui suit décrit les autres couches, inchangées.
 
 - **Plans** : terre ivoire `#F5F2EA`, eau bleu clair `#AED3F2`, parcs vert sauge `#D5E7C6`, bâtiments à plat puis en
   **3D de près** (zoom de l'appli ≥ 15,6, hauteurs d'OpenStreetMap), routes blanches hiérarchisées (autoroute, grands
