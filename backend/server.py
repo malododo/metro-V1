@@ -717,7 +717,7 @@ class Device(BaseDocument):
     pin_hash: Optional[str] = None                    # code PIN facultatif pour régler l'objet (haché)
     # apparence de l'écran, batterie, son, messages
     screen_font: Literal["helvetica", "moderne", "classique", "machine", "lucida", "journal", "dactylo", "elegante", "pixel"] = "helvetica"
-    transport_style: Literal["epure", "tableau", "londres", "gare"] = "epure"  # Paris épuré, tableau des départs, matrice londonienne, grande gare
+    transport_style: Literal["epure", "tableau", "londres", "gare", "quai", "magazine", "minimal", "gros"] = "epure"  # Paris épuré, tableau des départs, matrice londonienne, grande gare
     london_light: bool = False  # style Londres sur fond blanc
     gare: Optional[GareChoice] = None  # style « Gare » : la gare suivie
     battery_style: Literal["barres", "jauge", "chiffres", "anneau"] = "barres"
@@ -817,7 +817,7 @@ class DeviceUpdate(BaseModel):
     message_sender: Optional[str] = Field(default=None, max_length=30)
     message_forever: Optional[bool] = None  # jusqu'à ce qu'on l'efface
     screen_font: Optional[Literal["helvetica", "moderne", "classique", "machine", "lucida", "journal", "dactylo", "elegante", "pixel"]] = None
-    transport_style: Optional[Literal["epure", "tableau", "londres", "gare"]] = None
+    transport_style: Optional[Literal["epure", "tableau", "londres", "gare", "quai", "magazine", "minimal", "gros"]] = None
     london_light: Optional[bool] = None
     gare: Optional[GareChoice] = None
     battery_style: Optional[Literal["barres", "jauge", "chiffres", "anneau"]] = None
@@ -5900,7 +5900,14 @@ def effective_message(dev: Device, now: datetime, tz) -> Optional[dict]:
 HOME_FIRMWARE = 18  # premier programme de l'objet qui connaît l'écran Maison, les mails et les nouveaux cadrans
 MESSAGES_FIRMWARE = 21  # 6.0 : la case Messages (et les cadres de l'écran Maison)
 TRAIN_FIRMWARE = 22  # 7.0 : les trains (Transilien, TER) ont leur pastille ; avant, ils sont dessinés comme un RER
-FACES10_FIRMWARE = 29  # 10.0 : cadrans « Épuré » et « Affiche », réglages propres à chaque cadran
+FACES10_FIRMWARE = 29  # 10.0 : cadrans « Épuré » et « Affiche », réglages propres à chaque cadran ; thèmes de l'écran Transport
+# 10.0 : thèmes de l'écran Transport ; un programme plus ancien montre le style le plus proche
+THEMES10_FALLBACK = {"quai": "tableau", "magazine": "epure", "minimal": "epure", "gros": "epure"}
+
+
+def theme_for(style: str, firmware: int) -> str:
+    """Le style de l'écran Transport que le programme de l'objet sait dessiner."""
+    return THEMES10_FALLBACK.get(style, style) if firmware < FACES10_FIRMWARE else style
 
 
 def legacy_modes(obj):
@@ -5957,7 +5964,7 @@ async def _display_payload(dev: Device) -> dict:
                          "text_step": text_step_of(dev.text_step, dev.screen_text), "bold_digits": dev.bold_digits},
               "picture": picture_now(dev, p, now, tz),
               "music": music_now(dev, now),
-              "transport_style": dev.transport_style, "london_light": dev.london_light,
+              "transport_style": theme_for(dev.transport_style, dev.firmware_version or 0), "london_light": dev.london_light,
               "sound": {**dev.sound.model_dump(), **({"file": f"/esp32/sound/{dev.device_id}", "file_v": dev.sound_file["v"]}
                                                        if dev.sound.ringtone == "fichier" and dev.sound_file else {})},
               # « Écouter sur l'objet » : rejouée une fois (l'objet garde la date de la dernière écoute)
@@ -6007,7 +6014,9 @@ async def _display_payload(dev: Device) -> dict:
             common["gare"] = {"name": dev.gare.name, "rows": rows, "demo": gdemo}
         else:
             common["gare"] = None
-    widgets = [{k: w[k] for k in ("type", "x", "y", "w", "h", "data")} for w in v.get("widgets", []) if not w["hidden"]]
+    # (10.0 : avec le style d'une case de transport quand il en a un, voir case_style)
+    widgets = [{**{k: w[k] for k in ("type", "x", "y", "w", "h", "data")}, **({"style": w["style"]} if w.get("style") else {})}
+               for w in v.get("widgets", []) if not w["hidden"]]
     if fw < MESSAGES_FIRMWARE:  # programme d'avant la 6.0 : les messages dessinés comme la liste des mails
         widgets = [{**w, "type": "mail"} if w["type"] == "messages" else w for w in widgets]
     if fw < HOME_FIRMWARE:  # programme d'avant la 5.0 : mails et tâches dessinés comme une liste « À faire »

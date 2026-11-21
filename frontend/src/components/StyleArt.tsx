@@ -4,9 +4,9 @@
 // points sur fond noir ; Gare, la grande horloge et ses quais ; Sur mesure, des cases qu'on arrange.
 // 160 × 100, vectoriel, clair et sombre.
 import React from "react";
-import Svg, { Circle, G, Line, Path, Rect } from "react-native-svg";
+import Svg, { Circle, G, Line, Path, Rect, Text as SvgText } from "react-native-svg";
 
-type Art = "epure" | "tableau" | "londres" | "gare" | "custom";
+type Art = "epure" | "tableau" | "londres" | "gare" | "quai" | "magazine" | "minimal" | "gros" | "custom";
 
 const ACCENT = "#0A84FF";
 
@@ -20,7 +20,8 @@ export function StyleArt({ k, width, dark }: { k: Art; width: number; dark?: boo
       <Rect x="0" y="0" width="160" height="100" fill={c.bg} />
       {/* l'écran au mur : 800 × 480, coins arrondis, un trait de cadre */}
       <Rect x="22" y="15" width="116" height="70" rx="9" fill={k === "londres" ? "#111113" : c.screen} stroke={c.edge} strokeWidth="1" />
-      {k === "epure" ? <Epure c={c} /> : k === "tableau" ? <Tableau c={c} /> : k === "londres" ? <Londres /> : k === "gare" ? <Gare c={c} /> : <Custom c={c} />}
+      {k === "epure" ? <Epure c={c} /> : k === "tableau" ? <Tableau c={c} /> : k === "londres" ? <Londres /> : k === "gare" ? <Gare c={c} />
+        : k === "quai" ? <Quai c={c} /> : k === "magazine" ? <Magazine c={c} /> : k === "minimal" ? <Minimal c={c} /> : k === "gros" ? <Gros c={c} /> : <Custom c={c} />}
     </Svg>
   );
 }
@@ -97,6 +98,75 @@ function Gare({ c }: { c: C }) {
           <Rect x="118" y={y - 1} width="10" height="9" rx="2.5" fill={i === 0 ? ACCENT : c.faint} />
         </G>
       ))}
+    </G>
+  );
+}
+
+// 10.0 · Quai : le bandeau noir en haut, puis des rangées soulignées d'un trait épais, la minute à droite
+function Quai({ c }: { c: C }) {
+  return (
+    <G>
+      <Path d="M22 24 V24 A9 9 0 0 1 31 15 H129 A9 9 0 0 1 138 24 V31 H22 Z" fill={c.ink} />
+      <Rect x="29" y="20" width="22" height="6" rx="1.5" fill={c.screen} />
+      <Rect x="108" y="21" width="22" height="4" rx="1.5" fill={c.screen} />
+      {[40, 56, 72].map((y, i) => (
+        <G key={y}>
+          <Circle cx="33" cy={y - 3} r="3.6" fill={i === 0 ? ACCENT : c.ink} />
+          <Rect x="40" y={y - 5} width={i === 1 ? 34 : 44} height="4" rx="1" fill={c.ink} />
+          <Rect x="112" y={y - 7} width="7" height="8" rx="1.5" fill={c.ink} />
+          <Rect x="122" y={y - 5} width="7" height="4" rx="1" fill={c.soft} />
+          <Rect x="29" y={y + 3} width="102" height="1.6" fill={c.ink} />
+        </G>
+      ))}
+    </G>
+  );
+}
+// Magazine : un filet, un grand titre en serif (« 8 h 42 »), des lignes de texte, un mot en gras
+function Magazine({ c }: { c: C }) {
+  return (
+    <G>
+      <Rect x="30" y="22" width="30" height="2.5" rx="1" fill={c.soft} />
+      <Rect x="114" y="22" width="16" height="2.5" rx="1" fill={c.soft} />
+      <Line x1="30" y1="27.5" x2="130" y2="27.5" stroke={c.ink} strokeWidth="0.8" />
+      <SvgText x="30" y="46" fontFamily="serif" fontWeight="700" fontSize="15" fill={c.ink}>8 h 42</SvgText>
+      {[55, 62, 69, 76].map((y, i) => (
+        <G key={y}>
+          <Rect x="30" y={y} width={i === 3 ? 40 : 96} height="2.6" rx="1" fill={c.faint} />
+          {i === 0 || i === 2 ? <Rect x={i === 0 ? 86 : 60} y={y - 0.4} width="18" height="3.4" rx="1" fill={c.ink} /> : null}
+        </G>
+      ))}
+    </G>
+  );
+}
+// Minimal : l'heure en traits fins, une ligne d'info, beaucoup de blanc
+function Minimal({ c }: { c: C }) {
+  const seg = (x: number) => <Path key={x} d={`M${x} 30 H${x + 11} V43 H${x} Z M${x} 43 V56 H${x + 11} V43`} fill="none" stroke={c.ink} strokeWidth="1.2" />;
+  return (
+    <G>
+      {seg(34)}
+      <Circle cx="52.5" cy="38" r="0.9" fill={c.ink} />
+      <Circle cx="52.5" cy="48" r="0.9" fill={c.ink} />
+      {seg(58)}
+      {seg(74)}
+      <Rect x="34" y="66" width="8" height="3" rx="1" fill={c.soft} />
+      <Rect x="45" y="65.5" width="12" height="4" rx="1" fill={ACCENT} />
+      <Rect x="64" y="66" width="8" height="3" rx="1" fill={c.soft} />
+      <Rect x="75" y="65.5" width="12" height="4" rx="1" fill={c.ink} />
+    </G>
+  );
+}
+// Gros texte : deux infos, énormes
+function Gros({ c }: { c: C }) {
+  return (
+    <G>
+      <Rect x="30" y="22" width="15" height="22" rx="2" fill={c.ink} />
+      <Circle cx="50" cy="28" r="1.8" fill={c.ink} />
+      <Circle cx="50" cy="38" r="1.8" fill={c.ink} />
+      <Rect x="55" y="22" width="15" height="22" rx="2" fill={c.ink} />
+      <Rect x="73" y="22" width="15" height="22" rx="2" fill={c.ink} />
+      <Circle cx="38" cy="63" r="8.5" fill={ACCENT} />
+      <Rect x="52" y="53" width="15" height="21" rx="2" fill={c.ink} />
+      <Rect x="70" y="63" width="20" height="11" rx="2" fill={c.ink} />
     </G>
   );
 }

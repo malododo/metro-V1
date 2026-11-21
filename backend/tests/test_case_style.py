@@ -29,3 +29,8 @@ def test_style_and_warn_are_checked():
         S._check_settings("next", {"style": "grand"})
     with pytest.raises(ValueError):
         S._check_settings("transit", {"warn": "non"})
+
+
+def test_themes_fall_back_on_old_firmware():
+    assert S.theme_for("quai", 26) == "tableau" and S.theme_for("magazine", 28) == "epure"
+    assert S.theme_for("gros", S.FACES10_FIRMWARE) == "gros" and S.theme_for("londres", 0) == "londres"

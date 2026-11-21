@@ -27,6 +27,11 @@ const STYLES: { key: StyleKey; label: string; sub: string; icon: string; tint: s
   { key: "tableau", label: "Tableau", sub: "Une ligne par départ, minutes en colonne", icon: "rows-3", tint: TINT.gray },
   { key: "londres", label: "Londres", sub: "Matrice lumineuse, fond noir ou blanc", icon: "grip", tint: TINT.orange },
   { key: "gare", label: "Gare", sub: "Les trains au départ d’une grande gare", icon: "train-front", tint: TINT.indigo },
+  // 10.0 : les thèmes
+  { key: "quai", label: "Quai", sub: "Bandeau noir et majuscules, comme un panneau de quai", icon: "panel-top", tint: TINT.gray },
+  { key: "magazine", label: "Magazine", sub: "En serif, des phrases plutôt que des cases", icon: "newspaper", tint: TINT.red },
+  { key: "minimal", label: "Minimal", sub: "Beaucoup de blanc, une ligne d’info", icon: "minus", tint: TINT.teal },
+  { key: "gros", label: "Gros texte", sub: "L’heure et le prochain départ, énormes", icon: "a-large-small", tint: TINT.orange },
   { key: "custom", label: "Sur mesure", sub: "Vos cases, où vous voulez", icon: "layout-grid", tint: TINT.purple },
 ];
 type Beside = "rien" | "agenda" | "anniv" | "journee";
@@ -145,13 +150,13 @@ export default function TransportSettings() {
       </Group>
 
       <Group title={`${t("Options")} · ${t(cur.label)}`}>
-        {style !== "custom" && style !== "gare" ? (
+        {style !== "custom" && style !== "gare" && style !== "gros" ? (
           <View style={s.countRow}>
             <Text style={s.countLabel}>{t("Lignes à l’écran")}</Text>
             <Segmented testID="transport-count" value={String(Math.min(count, maxCount))} onChange={(v) => setCount(Number(v))} options={counts.map((c) => ({ value: c, label: c }))} />
           </View>
         ) : null}
-        {style !== "custom" && style !== "gare" && count > rows && rows > 0 ? (
+        {style !== "custom" && style !== "gare" && style !== "gros" && count > rows && rows > 0 ? (
           <Row icon="info" tint={TINT.gray} label={`Ajoutez ${count - rows} ligne${count - rows > 1 ? "s" : ""} pour en voir ${count}`} chevron={false} onPress={() => router.push("/departs")} />
         ) : null}
         {style === "epure" ? (

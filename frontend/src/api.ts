@@ -495,7 +495,7 @@ export function cityName(tz?: string) {
   return CITIES.find((c) => c.timezone === tz)?.city ?? "Paris";
 }
 export type ScreenFont = "helvetica" | "moderne" | "classique" | "machine" | "lucida" | "journal" | "dactylo" | "elegante" | "pixel";
-export type BoardStyle = "epure" | "tableau" | "londres" | "gare";
+export type BoardStyle = "epure" | "tableau" | "londres" | "gare" | "quai" | "magazine" | "minimal" | "gros";
 export type BatteryShape = "barres" | "jauge" | "chiffres" | "anneau";
 export type Ringtone = "bips" | "carillon" | "oiseaux" | "montee" | "quai" | "pulsation" | "elise" | "joie" | "aube" | "valse" | "fichier";
 export type PhotoWhen = "off" | "night" | "weekend" | "always" | "pause" | "range";

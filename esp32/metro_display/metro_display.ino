@@ -226,7 +226,7 @@ RTC_DATA_ATTR bool     gSunValid = false;        // lever / coucher du soleil, p
 RTC_DATA_ATTR char     gSunRise[6] = "", gSunSet[6] = "";
 RTC_DATA_ATTR int8_t   gMoon = -1;
 RTC_DATA_ATTR uint8_t  gFont = FONT_HELV;        // police de l'écran
-RTC_DATA_ATTR uint8_t  gBoard = 0;               // style de l'écran Transport : 0 épuré, 1 tableau, 2 Londres, 3 gare
+RTC_DATA_ATTR uint8_t  gBoard = 0;               // style de l'écran Transport : 0 épuré, 1 tableau, 2 Londres, 3 gare ; 10.0 : 4 quai, 5 magazine, 6 minimal, 7 gros texte
 RTC_DATA_ATTR uint8_t  gBatStyle = 0;            // forme de la batterie : 0 barres, 1 jauge, 2 chiffres, 3 anneau
 RTC_DATA_ATTR bool     gBatPercent = false;      // « 58 % » à côté de l'icône
 RTC_DATA_ATTR uint8_t  gTone = 0;                // sonnerie (TONE_… dans logic.h)
@@ -370,6 +370,10 @@ void drawDisplay(JsonDocument& d) {
     if (gBoard == 3) drawGare(d);                                           // grande gare : trains au départ
     else if (gBoard == 1 && !(d["custom_layout"] | false)) drawBoard(d);   // tableau des départs
     else if (gBoard == 2 && !(d["custom_layout"] | false)) drawLondon(d);  // matrice londonienne (fond noir ou blanc)
+    else if (gBoard == 4 && !(d["custom_layout"] | false)) drawQuai(d);      // 10.0 : thèmes
+    else if (gBoard == 5 && !(d["custom_layout"] | false)) drawMagazine(d);
+    else if (gBoard == 6 && !(d["custom_layout"] | false)) drawMinimal(d);
+    else if (gBoard == 7 && !(d["custom_layout"] | false)) drawGros(d);
     else drawWidgets(d);
   } else {
     drawMessage("Quai d'heure", "Rien à afficher : activez au moins une information dans l'app.");
@@ -607,7 +611,9 @@ void applyServerState(JsonDocument& d) {
     strlcpy(gPicPath, pic["path"] | "", sizeof(gPicPath));
   }
   const char* ts = d["transport_style"] | "epure";
-  gBoard = ts[0] == 't' ? 1 : (ts[0] == 'l' ? 2 : (ts[0] == 'g' ? 3 : 0));
+  // 10.0 : thèmes Quai (4), Magazine (5), Minimal (6), Gros texte (7)
+  gBoard = !strcmp(ts, "tableau") ? 1 : !strcmp(ts, "londres") ? 2 : !strcmp(ts, "gare") ? 3 : !strcmp(ts, "quai") ? 4
+         : !strcmp(ts, "magazine") ? 5 : !strcmp(ts, "minimal") ? 6 : !strcmp(ts, "gros") ? 7 : 0;
   const char* bs = d["battery"]["style"] | "barres";
   gBatStyle = bs[0] == 'j' ? 1 : (bs[0] == 'c' ? 2 : (bs[0] == 'a' ? 3 : 0));
   gBatPercent = d["battery"]["percent"] | false;
