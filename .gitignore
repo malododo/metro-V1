@@ -92,3 +92,4 @@ credentials.json
 
 # clés du serveur VPS (jamais sur GitHub)
 deploy/.env
+app-web/

@@ -30,10 +30,13 @@ Remplis les valeurs en reprenant celles de Render (Environment). `DOMAIN` est d�
     cd /opt/quai/deploy && docker compose up -d --build
 
 Vérifier : ouvrir `https://<DOMAIN>/health` dans le navigateur → `{"status":"ok"}`.
+Et le site : `https://<DOMAIN>` (il vient du dossier `site/` du dépôt et se met à jour tout seul avec lui).
 
 ## 6. Brancher l'appli et l'objet
 - GitHub › Settings › Secrets and variables › Actions › Variables : `BACKEND_URL` = `https://<DOMAIN>`, puis refaire l'APK.
 - L'objet suit l'adresse donnée par le serveur (voir le point « bascule » avec Claude avant d'éteindre Render).
 
 ## Plus tard : le nom de domaine
-Chez netcup, ajouter un enregistrement DNS `A` : `api` → l'IP du serveur. Puis dans `.env` : `DOMAIN=api.ton-domaine.com`, et relancer l'étape 5.
+Chez netcup (DNS du domaine), ajouter deux enregistrements `A` vers l'IP du serveur : `@` et `www`.
+Puis dans `.env` : `DOMAIN=ton-domaine.com, www.ton-domaine.com`, et relancer l'étape 5.
+Le site et le serveur sont à la même adresse (`/api/…` pour le serveur) : `BACKEND_URL` = `https://ton-domaine.com`.

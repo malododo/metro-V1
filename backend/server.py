@@ -7689,6 +7689,8 @@ async def restore_backup(device_id: str, body: RestoreIn, request: Request = Non
     return {**info, "restored": True, "device": device_public(restored)}
 
 
+import site_routes  # noqa: E402,F401  (10.1 : les routes du site, /api/site/…)
+
 app.include_router(api_router)
 
 

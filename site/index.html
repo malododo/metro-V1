@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Quai d’heure · L’heure de partir</title>
+<meta name="description" content="Les prochains métros, RER, trams et bus autour de vous, et le dernier pour rentrer. En direct, sans compte.">
+<meta name="theme-color" content="#F5F5F5">
+<meta property="og:title" content="Quai d’heure · L’heure de partir">
+<meta property="og:description" content="Les prochains métros, RER, trams et bus autour de vous, et le dernier pour rentrer. En direct, sans compte.">
+<meta property="og:image" content="/assets/img/og.png">
+<meta property="og:type" content="website">
+<link rel="icon" href="/assets/img/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/assets/img/icon-180.png">
+<link rel="preload" href="/assets/fonts/Inter-Regular.woff" as="font" type="font/woff" crossorigin>
+<link rel="stylesheet" href="/assets/site.css">
+<script src="/assets/site.js" defer></script>
+<script src="/assets/home.js" defer></script>
+</head>
+<body>
+<header class="W nav"><a class="home" href="/">Quai d’heure</a><a href="/" aria-current=page class=opt>Stations</a><a href="/objet">L’objet</a><a href="/aide" class=opt>Aide</a><a class="in" href="/compte">Se connecter</a></header>
+<main class="W"><div class="g57">
+<div>
+<h1 class="H">L’heure de partir.</h1>
+<p class="S">Les prochains passages autour de vous, et le dernier pour rentrer.</p>
+<div class="search" id="q"><label><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span class="sr">Rechercher une station</span><input type="search" placeholder="Une station ou une ville" autocomplete="off" enterkeyhint="search" spellcheck="false"></label><div class="results" role="listbox" hidden></div></div>
+<section id="mine" hidden><h2 class="lab">Vos stations</h2><div id="mineList"></div></section>
+<section><h2 class="lab" id="nearLab">Autour de vous</h2>
+<div id="near"><div class="card pad"><p style="margin:0 0 14px">Les départs des stations à pied de vous, sans rien régler.</p>
+<button class="btn2" id="locBtn" type="button">Utiliser ma position</button><p class="err" id="locErr" hidden></p></div></div></section>
+<div class="card tonight" id="tonight" hidden><span class="mut" id="tonightTxt"></span><span class="t" id="tonightT"></span></div>
+</div>
+<div class="hero-obj"><figure class="objet"><div class="fr"><img src="/assets/img/epure.png" width="800" height="480" alt="L’écran en style Épuré : trois lignes de Nation et Bastille, les minutes restantes, l’heure et la météo"></div><figcaption>La même chose, sur un écran d’encre posé dans l’entrée. <a href="/objet">Découvrir l’objet</a></figcaption></figure></div>
+</div></main>
+<footer class="foot"><div class="W"><span>Quai d’heure</span><a href="/objet">L’objet</a><a href="/aide">Aide</a><a href="/mentions">Mentions légales</a><span class="src">Horaires : Île-de-France Mobilités (PRIM) et les données ouvertes des réseaux de transport, mis à jour en continu.</span></div></footer>
+</body>
+</html>
