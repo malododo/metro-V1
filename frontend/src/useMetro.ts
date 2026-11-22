@@ -1,7 +1,7 @@
 // État et actions partagés par l'accueil et les pages de réglages (même cache react-query partout).
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
-import { useEffect, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { setLineColor } from "@/src/theme";
 
@@ -26,6 +26,7 @@ import {
 import { clockData } from "@/src/components/EinkClock";
 import { stopRows } from "@/src/components/StopsCard";
 import { startDraft, startExtraDraft } from "@/src/draft";
+import { recountView } from "@/src/recount";
 import { refreshWidget } from "@/src/widget";
 
 export function useMetro() {
@@ -67,7 +68,19 @@ export function useMetro() {
       qc.invalidateQueries({ queryKey: ["device"] });
     }
   }, [dash.isError, dash.isSuccess, qc]);
-  const v = dash.data;
+  // V10, point 7 : sans réseau (ou entre deux lectures), les minutes sont recomptées dans le téléphone à partir des heures
+  // de passage envoyées par le serveur, comme le fait l'objet (src/recount.ts) ; les données de moins de 45 s restent
+  // telles quelles
+  const [nowSec, setNowSec] = useState(() => Math.floor(Date.now() / 1000));
+  useEffect(() => {
+    const id = setInterval(() => setNowSec(Math.floor(Date.now() / 1000)), 15000);
+    return () => clearInterval(id);
+  }, []);
+  const raw = dash.data;
+  const v = useMemo(() => {
+    const at = raw?.clock?.epoch;
+    return raw && typeof at === "number" && nowSec - at > 45 ? recountView(raw, nowSec) : raw;
+  }, [raw, nowSec]);
 
   const patchProfile = async (patch: Partial<Profile>) => {
     if (!device) return;

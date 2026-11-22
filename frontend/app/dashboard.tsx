@@ -52,7 +52,9 @@ const RECOVERY: Record<Exclude<UiState, "ok">, { icon: string; title: string; de
   no_metro: { icon: "train-front", title: "Aucun départ trouvé", desc: "Aucun départ dans cette direction pour le moment.", status: "Aucune information de départ" },
   offline: { icon: "monitor-off", title: "Écran hors ligne", desc: "Il ne s’est pas connecté depuis un moment : est-il allumé ?", status: "Aperçu en pause · Écran hors ligne" },
   nowifi: { icon: "wifi-off", title: "Pas de Wi‑Fi sur l’écran", desc: "Il réessaie tout seul. Vérifiez la box si ça dure.", status: "Aperçu en pause · Pas de Wi‑Fi" },
-  network: { icon: "refresh-cw", title: "Reconnexion…", desc: "", status: "Dernier aperçu connu · reconnexion" },
+  // V10, point 7 : sans réseau, plus de carte « Reconnexion… » : une seule ligne « Hors ligne » (OfflineLine), et
+  // l'aperçu garde les dernières données, minutes recomptées dans le téléphone (src/recount.ts)
+  network: { icon: "wifi-off", title: "Hors ligne", desc: "", status: "Hors ligne" },
 };
 
 
@@ -81,6 +83,20 @@ function SyncLine({ lastSeen, paired, fetching }: { lastSeen: string | null; pai
       <Text style={s.syncText} numberOfLines={1}>
         {label}
         <Text style={s.syncSub}> · {sub}</Text>
+      </Text>
+    </View>
+  );
+}
+
+// V10, point 7 : la seule trace du hors ligne à l'accueil. Rien à toucher : l'appli réessaie toute seule, les réglages
+// changés entre-temps partent au retour du réseau (« Envoi à l'écran… »).
+function OfflineLine() {
+  const s = useStyles();
+  return (
+    <View style={s.sync} testID="dashboard-offline">
+      <View style={[s.syncDot, { backgroundColor: TINT.orange }]} />
+      <Text style={s.syncText} numberOfLines={1}>
+        Hors ligne
       </Text>
     </View>
   );
@@ -117,15 +133,6 @@ export default function Dashboard() {
     move(spin, { toValue: 1, duration: 420, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
     setTimeout(() => router.push("/settings"), 120);
   };
-  // Hors connexion : depuis quand (le texte change si ça dure : serveur qui se réveille, puis réseau du téléphone)
-  const [lostAt, setLostAt] = useState<number | null>(null);
-  const [, tick] = useState(0);
-  useEffect(() => {
-    if (!dash.isError) return setLostAt(null);
-    setLostAt((t) => t ?? Date.now());
-    const i = setInterval(() => tick((n) => n + 1), 5000);
-    return () => clearInterval(i);
-  }, [dash.isError]);
   const cur = screens.findIndex((x) => x.id === device?.device_id);
   const screenName = screens[cur]?.name ?? "Mon écran";
 
@@ -215,8 +222,9 @@ export default function Dashboard() {
   else if (v?.device.paired && v.device.wifi_ok === false) state = "nowifi";
   else if (v?.state === "no_metro") state = "no_metro";
   const rec = state !== "ok" ? RECOVERY[state] : null;
-  const lostFor = lostAt ? (Date.now() - lostAt) / 1000 : 0;
-  const netDesc = lostFor < 15 ? "Le serveur ne répond pas encore, l’appli réessaie toute seule." : lostFor < 90 ? "Le serveur se réveille : ça peut prendre une minute." : "Toujours rien : vérifiez le Wi‑Fi ou les données du téléphone.";
+  // hors ligne : l'aperçu montre les dernières données (minutes recomptées) ; « Hors ligne » seulement s'il ne reste rien
+  const offline = state === "network";
+  const previewStatus = offline ? (!v || v.next_minutes == null ? t("Hors ligne") : undefined) : rec?.status;
 
   const refresh = async () => {
     setRefreshing(true);
@@ -432,7 +440,7 @@ export default function Dashboard() {
                   frameRef={p === m.mode ? previewRef : undefined}
                   view={views[p]}
                   fallback={{ station: profile?.station?.name, line: profile?.line, direction: profile?.both_directions ? null : profile?.direction }}
-                  unavailableStatus={rec?.status}
+                  unavailableStatus={previewStatus}
                 />
                 {p === "home" && !homeOn ? (
                   <View style={s.homeOffer} testID="home-offer">
@@ -462,12 +470,13 @@ export default function Dashboard() {
 
 
       {!rec && v ? <SyncLine lastSeen={v.device.last_seen} paired={v.device.paired} fetching={m.fetching} /> : null}
-      {rec ? (
+      {offline ? <OfflineLine /> : null}
+      {rec && !offline ? (
         <View style={[s.status, { backgroundColor: g.card }]} testID={`dashboard-state-${state}`}>
-          {state === "network" ? <ActivityIndicator color={colors.muted} /> : <Lucide name={rec.icon as any} size={20} color={colors.muted} />}
+          <Lucide name={rec.icon as any} size={20} color={colors.muted} />
           <View style={{ flex: 1, gap: 1 }}>
             <Text style={s.statusTitle}>{rec.title}</Text>
-            <Text style={s.statusDesc}>{state === "network" ? netDesc : rec.desc}</Text>
+            <Text style={s.statusDesc}>{rec.desc}</Text>
           </View>
         </View>
       ) : null}

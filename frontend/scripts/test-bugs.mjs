@@ -1,6 +1,7 @@
 // V10 — chasse aux bugs : tests des calculs purs, sans dépendance.
 //   node --experimental-strip-types scripts/test-bugs.mjs
 import assert from "node:assert/strict";
+import fs from "node:fs";
 import { CRASH_MAX, makeCrash, pushCrash } from "../src/crashLog.ts";
 import { NET_RULES_JS } from "../src/map/netRules.ts";
 import { STOPS_RULES_JS } from "../src/map/stopsRules.ts";
@@ -8,6 +9,7 @@ import { pinKind, pinTarget } from "../src/pinStatus.ts";
 import { scrub } from "../src/scrub.ts";
 import { singleFlight } from "../src/singleFlight.ts";
 import { addDays, tomorrow } from "../src/dates.ts";
+import { hhmmAt, recountEntry, recountView } from "../src/recount.ts";
 
 // ---- Point 3 : l'écran du code PIN seulement quand le serveur parle vraiment du code
 assert.equal(pinKind("/devices/ABC123", 403, "PIN required"), "required");
@@ -162,6 +164,55 @@ assert.equal(R.stopsUrl("https://x/api", 48.84831, 2.39591), "https://x/api/map/
   assert.equal(addDays(eve, 1).getHours(), 23);
   assert.equal(addDays(new Date(2026, 9, 24, 23, 30), 1).getDate(), 25); // veille du retour à l'heure d'hiver
   assert.equal(addDays(new Date(2026, 11, 31, 12), 1).getFullYear(), 2027);
+}
+
+// ---- Point 7 : hors ligne, les minutes recomptées dans le téléphone (même calcul que le serveur et l'objet)
+{
+  // 80 cas calculés par le serveur lui-même (backend/transit.py), dont le passage à l'heure d'été et trois fuseaux
+  const ref = JSON.parse(fs.readFileSync(new URL("./fixtures/recount_server.json", import.meta.url), "utf8"));
+  for (const c of ref.cases) {
+    const r = recountEntry(c.entry, c.now, c.off, 4);
+    const got = { state: r.state, minutes: r.minutes, time: r.time, leave: r.leave, following: r.following, skipped: r.skipped };
+    const e = { ...c.expect, ...(c.expect.state === "no_service" ? { skipped: null } : {}) };
+    assert.deepEqual(got, e, `cas ${c.now}`);
+  }
+  assert.equal(hhmmAt(0, 3600), "1:00");
+  assert.equal(hhmmAt(8 * 3600 + 5 * 60, 0), "8:05");
+  const T0 = 1_800_000_000; // 15 janvier 2027, 9:00 à Paris (UTC+1)
+  const entry = { id: "main", state: "ok", minutes: 6, time: "9:06", leave: 1, following: ["9:12", "9:20"], epochs: [T0 + 360, T0 + 720, T0 + 1200, T0 + 1800], walk: 5, use_walk: true };
+  // 7 min plus tard : le 9:06 est passé ; avec 5 min de marche, le 9:12 (5 min) est encore attrapable
+  let r = recountEntry(entry, T0 + 420, 3600);
+  assert.deepEqual([r.minutes, r.time, r.leave, r.following, r.skipped], [5, "9:12", 0, ["9:20", "9:30"], null]);
+  // tout est passé : plus de minute, jamais un chiffre faux
+  r = recountEntry(entry, T0 + 3600, 3600);
+  assert.deepEqual([r.state, r.minutes, r.following], ["no_service", null, []]);
+  // sans heures de passage (ancien serveur, démo) : rien ne change
+  assert.equal(recountEntry({ state: "ok", minutes: 4 }, T0, 0).minutes, 4);
+  // l'écran entier : départ principal, « Partir dans », « Puis », cases et heure
+  const view = {
+    clock: { epoch: T0, utc_offset: 3600, time: "9:00" },
+    transit: [entry, { id: "x1", state: "ok", minutes: 3, time: "9:03", leave: null, following: ["9:10"], epochs: [T0 + 180, T0 + 600], walk: 0, use_walk: false }],
+    next_minutes: 6, next_time: "9:06", leave_in_minutes: 1, following: ["9:12", "9:20"], following_all: ["9:12", "9:20", "9:30"], departures_count: 2,
+    widgets: [
+      { type: "next", data: { ...entry, stop: "main" } },
+      { type: "leave", data: { minutes: 1 } },
+      { type: "following", data: { times: ["9:10"], stop: "x1" } },
+      { type: "transit", data: { entries: [entry] } },
+      { type: "weather", data: { t: 12 } },
+    ],
+  };
+  const v2 = recountView(view, T0 + 420);
+  assert.deepEqual([v2.next_minutes, v2.next_time, v2.leave_in_minutes, v2.following, v2.following_all], [5, "9:12", 0, ["9:20", "9:30"], ["9:20", "9:30"]]);
+  assert.deepEqual([v2.clock.epoch, v2.clock.time], [T0 + 420, "9:07"]);
+  assert.equal(v2.transit[1].minutes, 3); // 9:10 dans 3 min (le 9:03 est passé)
+  assert.equal(v2.widgets[0].data.minutes, 5);
+  assert.equal(v2.widgets[1].data.minutes, 0);
+  assert.deepEqual(v2.widgets[2].data.times, []); // plus aucun passage connu après le 9:10
+  assert.equal(v2.widgets[3].data.entries[0].minutes, 5);
+  assert.equal(v2.widgets[4], view.widgets[4]); // les autres cases ne bougent pas
+  assert.equal(view.next_minutes, 6); // l'original n'est pas modifié
+  const noClock = { ...view, clock: null };
+  assert.equal(recountView(noClock, T0), noClock); // sans heure du serveur : rendu tel quel
 }
 
 console.log("Bugs V10 : tous les tests passent");
