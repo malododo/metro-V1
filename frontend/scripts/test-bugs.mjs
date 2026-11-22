@@ -22,7 +22,7 @@ assert.equal(pinKind("/devices/ABC123", 410, "Cet écran a été supprimé"), nu
 
 // ---- Point 6 : une version partielle du réseau (« loading ») ne remplace jamais une version complète
 // (le code exact posé dans la page de la carte)
-const { netReplace, netUseStored } = new Function(`${NET_RULES_JS}; return { netReplace, netUseStored };`)();
+const { netReplace, netUseStored, netExtras, netExtrasSig } = new Function(`${NET_RULES_JS}; return { netReplace, netUseStored, netExtras, netExtrasSig };`)();
 const lines = (n) => Array.from({ length: n }, (_, i) => ({ properties: { kind: "line", id: `L${i}` } }));
 const full = { data: lines(40), full: true };
 const partial = { data: lines(12), full: false };
@@ -39,6 +39,15 @@ assert.equal(netUseStored(undefined, { features: lines(40) }), true);
 assert.equal(netUseStored(partial, { features: lines(40) }), true); // arrivée après une partielle : elle la remplace
 assert.equal(netUseStored(full, { features: lines(40) }), false);
 assert.equal(netUseStored(undefined, { features: [] }), false);
+
+// ---- Fluidité : le réseau entier n'est renvoyé à la carte que si les stations en plus changent vraiment
+const known = { "idfmap:nation": 1, "idfmap:bastille": 1 };
+const app1 = [{ id: "idfmap:nation", big: true }, { id: "idfmap:bus1", big: false }, { id: "gtfs:x:9", big: true }, { id: "gtfs:x:9", big: true }];
+assert.deepEqual(netExtras(app1, known).map((x) => x.id), ["gtfs:x:9"]); // ni connue, ni arrêt de bus, ni doublon
+const app2 = [{ id: "idfmap:bastille", big: true }, { id: "gtfs:x:9", big: true }, { id: "idfmap:bus7", big: false }];
+assert.equal(netExtrasSig(netExtras(app1, known)), netExtrasSig(netExtras(app2, known))); // autres arrêts, mêmes stations en plus : rien à renvoyer
+assert.notEqual(netExtrasSig(netExtras(app1, known)), netExtrasSig(netExtras([{ id: "gtfs:y:1", big: true }], known)));
+assert.deepEqual(netExtras(null, known), []);
 
 // ---- Point 4 : les plantages, gardés sans rien de personnel
 const clean = (x) => scrub(x, "K7Q2ZP");

@@ -76,7 +76,18 @@ window.addEventListener("message",function(e){var d=e.data;if(d&&d.__qhIn)window
 document.addEventListener("message",function(e){try{window.qh(JSON.parse(e.data))}catch(x){}});
 window.onerror=function(msg){post({type:"log",msg:String(msg)})};
 function loadLib(urls,i){var s=document.createElement("script");s.src=urls[i];s.onload=start;s.onerror=function(){if(i+1<urls.length)loadLib(urls,i+1);else post({type:"error",why:"lib"})};document.head.appendChild(s)}
-loadLib(["https://unpkg.com/maplibre-gl@${L}/dist/maplibre-gl.js","https://cdn.jsdelivr.net/npm/maplibre-gl@${L}/dist/maplibre-gl.js","https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/${L}/maplibre-gl.min.js"],0);
+var LIBS=["https://unpkg.com/maplibre-gl@${L}/dist/maplibre-gl.js","https://cdn.jsdelivr.net/npm/maplibre-gl@${L}/dist/maplibre-gl.js","https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/${L}/maplibre-gl.min.js"];
+// V10 (vitesse, hors ligne) : la bibliothèque de la carte (MapLibre, ~800 Ko) gardée dans la réserve de la page, par version ;
+// sinon téléchargée une fois puis rangée ; en dernier recours, chargée comme avant (balise script).
+var LIBKEY="https://quaidheure.local/lib/maplibre-gl-${L}.js";
+function runLib(code){try{var s=document.createElement("script");s.text=code;document.head.appendChild(s)}catch(e){}return !!window.maplibregl}
+function fetchLib(i){if(i>=LIBS.length){loadLib(LIBS,0);return}
+  fetch(LIBS[i]).then(function(r){if(!r.ok)throw new Error("http "+r.status);return r.text()}).then(function(code){
+    if(code.length<100000||!runLib(code))throw new Error("bibliothèque illisible");
+    resPut(LIBKEY,code);return true}).then(function(){start()},function(){fetchLib(i+1)})}
+function bootLib(){resGet(LIBKEY).then(function(b){
+  if(b&&runLib(new TextDecoder().decode(b)))return true;
+  if(b&&resv)resv.delete(LIBKEY).catch(function(){});return false}).then(function(ok){if(ok)start();else fetchLib(0)},function(){loadLib(LIBS,0)})}
 function same(a,b){return JSON.stringify(a)===JSON.stringify(b)}
 function setAttr(){document.getElementById("attr").textContent=raster?O.attr.raster:sat?O.attr.satellite:O.attr.vector}
 
@@ -88,7 +99,8 @@ function effective(st){if(!raster)return st;var c=JSON.parse(JSON.stringify(st))
 // Les fonds de carte (tuiles d'OpenFreeMap, versionnées donc immuables) et les polices passent par le protocole « qhc » :
 // lus d'abord dans la réserve de la page (Cache Storage, gardée par la WebView), sinon demandés au réseau puis rangés.
 // « Précharger ma région » (Réglages du téléphone › Carte) remplit la même réserve d'avance : zoom et dézoom sans attendre.
-var RES="qh-carte-1",resv=null;try{if(window.caches&&window.isSecureContext!==false)caches.open(RES).then(function(c){resv=c}).catch(function(){})}catch(e){}
+var RES="qh-carte-1",resv=null,resP=Promise.resolve(null);
+try{if(window.caches&&window.isSecureContext!==false)resP=caches.open(RES).then(function(c){resv=c;return c}).catch(function(){return null})}catch(e){}
 function resGet(u){return resv?resv.match(u).then(function(r){return r?r.arrayBuffer():null}).catch(function(){return null}):Promise.resolve(null)}
 function resPut(u,buf){if(resv)try{resv.put(u,new Response(buf)).catch(function(){})}catch(e){}}
 // V10 : les arrêts de la région gardés sur le téléphone (src/map/stopsRules.ts). À chaque vue, la page trouve ceux autour
@@ -116,11 +128,21 @@ function stopsFetch(lat,lon,bg){var u=stopsUrl(API,lat,lon),cell=lat.toFixed(1)+
     if(!d||!d.st||!d.nets)throw new Error("fichier vide");
     var e={u:u,k:d.nets.map(function(n){return n.id}).join(","),b:d.nets[0]&&d.nets[0].bbox||null,t:Date.now()};
     if(!stopsCovers(e.b,lat,lon))stopsMiss[cell]=Date.now()+600000; // ce lieu n'a pas de fichier : le serveur, comme avant
-    stopsDump={e:e,d:d};stopsBusy=false;if(!bg)stopsView();
+    stopsDump={e:e,d:d};stopsBusy=false;if(ready)stopsView(); // arrivé après l'ouverture : les arrêts tout de suite
     // rangé, et l'index relu d'abord : les fichiers des autres régions restent
     return stopsIndex().then(function(ix){if(!resv)return;resPut(u,b);var res=stopsIndexAdd(ix,e);stopsIx=res.ix;
       res.drop.forEach(function(x){resv.delete(x).catch(function(){})});resPut(STOPS_IX,JSON.stringify(stopsIx))})})
   .catch(function(){stopsBusy=false;if(!bg)stopsMiss[cell]=Date.now()+60000})}
+// V10 (vitesse) : un arrêt de la région chargé en mémoire avant que la carte existe (voir le démarrage ci-dessous)
+function stopsWarm(lat,lon){if(stopsDump||stopsBusy)return;stopsBusy=true;
+  stopsIndex().then(function(ix){var e=stopsFind(ix,lat,lon);if(!e)return null;
+    return resGet(e.u).then(function(b){return b?{e:e,d:stopsDec(b)}:null})})
+  .then(function(hit){if(hit&&hit.d&&hit.d.st){stopsDump=hit;stopsBusy=false;if(ready)stopsView();return}
+    return stopsFetch(lat,lon,!ready)})
+  .catch(function(){stopsBusy=false})}
+// Le démarrage : dès que la réserve est ouverte, la bibliothèque de la carte se charge, et pendant ce temps le fichier
+// des arrêts et le réseau entier du lieu de départ sont lus : ils sont prêts quand la carte s'affiche.
+resP.then(function(){bootLib();stopsWarm(O.lat,O.lon);wholeNet({lat:O.lat,lon:O.lon})});
 function viaRes(st){return JSON.parse(JSON.stringify(st).split("https://tiles.openfreemap.org").join("qhc://tiles.openfreemap.org"))}
 function protocol(){if(!maplibregl.addProtocol)return false;
   maplibregl.addProtocol("qhc",function(p,ab){var u="https://"+p.url.slice(6),json=p.type==="json";
@@ -145,14 +167,15 @@ function treeImg(id){var m=/^qh-tree-([0-9a-fA-F]{6})-([0-9a-fA-F]{6})$/.exec(id
   TREES.forEach(function(t){for(var dx=-1;dx<=1;dx++)for(var dy=-1;dy<=1;dy++)one(t[0]*r+dx*S,t[1]*r+dy*S,t[2]*r)});
   map.addImage(id,c.getImageData(0,0,S,S),{pixelRatio:r})}
 
-function start(){
+var started=false;
+function start(){if(started)return;started=true;
   if(!window.maplibregl){post({type:"error",why:"lib"});return}
   if(protocol()){cur=viaRes(cur);applied=cur}
   var gl=null;try{var cv=document.createElement("canvas");gl=cv.getContext("webgl2")||cv.getContext("webgl")||cv.getContext("experimental-webgl")}catch(e){}
   if(!gl){post({type:"error",why:"webgl"});return}
   try{
     map=new maplibregl.Map({container:"map",style:cur,center:[O.lon,O.lat],zoom:O.zoom-1,minZoom:2,maxZoom:19,maxPitch:60,attributionControl:false,
-      pixelRatio:Math.min(window.devicePixelRatio||1,3),validateStyle:false,dragRotate:false,pitchWithRotate:false,touchPitch:true,
+      pixelRatio:Math.min(window.devicePixelRatio||1,2),validateStyle:false,dragRotate:false,pitchWithRotate:false,touchPitch:true,
       fadeDuration:150,maxTileCacheSize:256,refreshExpiredTiles:false,renderWorldCopies:true,localIdeographFontFamily:"sans-serif"});
   }catch(e){post({type:"error",why:"map"});return}
   map.touchZoomRotate.disableRotation();
@@ -163,8 +186,11 @@ function start(){
   var timer=setTimeout(fallback,9000);
   map.on("sourcedata",function(e){if(e.sourceId==="omt"&&e.tile){got=true;clearTimeout(timer)}});
   map.on("error",function(e){var src=e&&e.sourceId;var msg=String(e&&e.error&&e.error.message||"");if(!got&&(src==="omt"||/openfreemap|tiles\\.json|planet/i.test(msg)))fallback()});
-  map.on("load",function(){if(ready)return;ready=true;setAttr();post({type:"ready",raster:raster});
-    var q=queue;queue=[];q.forEach(function(m){try{handle(m)}catch(e){}});refill();region();net()});
+  // V10 (vitesse) : la carte se montre et reçoit ses données dès que son style est lu, sans attendre toutes les tuiles
+  // de la première vue (« load ») : les stations et les lignes apparaissent pendant que le fond se dessine
+  function first(){if(ready)return;ready=true;setAttr();post({type:"ready",raster:raster});
+    var q=queue;queue=[];q.forEach(function(m){try{handle(m)}catch(e){}});refill();region();net()}
+  map.on("style.load",first);map.on("load",first);
   map.on("moveend",function(){region();net()});
   var lastMove=0;map.on("move",function(){var t=Date.now();if(t-lastMove>350){lastMove=t;net()}});
   map.on("movestart",function(e){if(e&&e.originalEvent)post({type:"gesture"})});
@@ -230,28 +256,33 @@ function net(){if(!map||!ready)return;wholeNet();var az=map.getZoom()+1,lv=level
   if(lv&&busOn())viewCells(lv).forEach(fetchCell);schedulePush();velibNet()}
 // 10.0 : tout le réseau lourd (métro, RER, train, tram) d'un coup, lignes entières, gardé ; on ne redemande que si l'on
 // part à plus de 30 km de là (une autre ville). Plus de lignes coupées ni de clignotement en zoomant.
-function wholeNet(){if(wholeBusy)return;var c=map.getCenter(),p={lat:c.lat,lon:c.lng};
+function wholeNet(at){if(wholeBusy)return;var p=at;if(!p){if(!map)return;var c=map.getCenter();p={lat:c.lat,lon:c.lng}}
   if(wholeAt&&dist([wholeAt.lon,wholeAt.lat],[p.lon,p.lat])<30000)return;
   wholeBusy=true;var nu=API+"/map/network?lat="+p.lat.toFixed(2)+"&lon="+p.lon.toFixed(2);
   // la dernière version gardée sur le téléphone s'affiche tout de suite (serveur endormi, pas de réseau)
   // V10 : une version partielle (« loading ») ne remplace jamais une version complète (src/map/netRules.ts)
   resGet(nu).then(function(b){if(!b)return;try{var d=JSON.parse(new TextDecoder().decode(b)),k=(d.networks||[]).join(",")||"?";
-    if(netUseStored(whole[k],d)){whole[k]={data:d.features,use:Date.now(),old:true,full:true};pushNet()}}catch(e){}});
+    if(netUseStored(whole[k],d)){whole[k]={data:d.features,use:Date.now(),old:true,full:true};wholeVer++;pushNet()}}catch(e){}});
   fetch(nu).then(function(r){return r.arrayBuffer()}).then(function(b){var d=JSON.parse(new TextDecoder().decode(b));if(!d.loading)resPut(nu,b);return d}).then(function(d){var k=(d.networks||[]).join(",")||"?";
     if(!netReplace(whole[k],d)){if(whole[k])whole[k].use=Date.now();setTimeout(function(){wholeBusy=false;wholeAt=null;net()},(d.features||[]).length?6000:5000);return}
-    whole[k]={data:d.features||[],use:Date.now(),full:!d.loading};wholeAt=d.loading?null:p;
+    whole[k]={data:d.features||[],use:Date.now(),full:!d.loading};wholeVer++;wholeAt=d.loading?null:p;
     var ks=Object.keys(whole);if(ks.length>3){ks.sort(function(a,b){return whole[a].use-whole[b].use});delete whole[ks[0]]}
     wholeBusy=false;pushNet();if(d.loading)setTimeout(function(){wholeAt=null;net()},6000)})
   .catch(function(){setTimeout(function(){wholeBusy=false},15000)})}
 function schedulePush(){clearTimeout(netTimer);netTimer=setTimeout(pushNet,60)}
 // ce qu'on montre : le réseau lourd entier (posé une seule fois tant qu'il ne change pas) ; les bus, par carreaux de la
 // finesse voulue (tant qu'il en manque, ceux d'une autre finesse déjà là), dans leur propre couche
+// V10 (fluidité) : le réseau entier n'est renvoyé à la carte (qui le redécoupe, coûteux) que s'il change, ou si les
+// stations en plus venues de l'appli changent ; plus à chaque envoi d'arrêts de l'appli (src/map/netRules.ts)
+var wholeVer=0,wholeIdsSig="",wholeIds={};
 function pushNet(){if(!map||!map.getSource("qh-net"))return;
-  var wk=Object.keys(whole).sort(),sig=wk.join(";")+"#"+wk.map(function(k){return whole[k].data.length}).join(",")+":"+appVer;
+  var wk=Object.keys(whole).sort(),ws=wk.join(";")+"#"+wholeVer;
+  if(ws!==wholeIdsSig){wholeIdsSig=ws;wholeIds={};wk.forEach(function(k){whole[k].data.forEach(function(f){if(f.properties.kind==="st")wholeIds[f.properties.id]=1})})}
+  // les stations que l'appli connaît déjà et que le réseau n'a pas (réseaux sans tracés, ou en attendant le serveur)
+  var extra=netExtras(appStops,wholeIds),sig=ws+"|"+netExtrasSig(extra);
   if(sig!==wholeSig){wholeSig=sig;var feats=[],seen={};
     wk.forEach(function(k){whole[k].data.forEach(function(f){if(f.properties.kind==="st"){if(seen[f.properties.id])return;seen[f.properties.id]=1}feats.push(f)})});
-    // les stations que l'appli connaît déjà (réseaux sans tracés, ou en attendant le serveur)
-    appStops.forEach(function(s){if(!s.big||seen[s.id])return;seen[s.id]=1;var heavy=(s.modes||"").split(",").filter(function(m){return m&&m!=="bus"});
+    extra.forEach(function(s){var heavy=(s.modes||"").split(",").filter(function(m){return m&&m!=="bus"});
       feats.push({type:"Feature",geometry:{type:"Point",coordinates:[s.lon,s.lat]},properties:{kind:"st",id:s.id,name:s.name,color:s.color,hub:s.hub?1:0,heavy:heavy.join(","),modes:s.modes,lines:""}})});
     src("qh-net",{type:"FeatureCollection",features:feats})}
   pushBusLines()}

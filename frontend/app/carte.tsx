@@ -136,6 +136,8 @@ export default function MapPage() {
   // les arrêts autour de la vue (on garde ceux déjà vus : rien ne clignote quand on glisse)
   const mergeStops = (list: MapStop[]) =>
     setStops((old) => {
+      // V10 (fluidité) : rien de nouveau (on glisse dans un quartier déjà vu) : pas de nouveau dessin ni d'envoi à la carte
+      if (list.every((st) => old[st.id]) && Object.keys(old).length < 500) return old;
       const next = { ...old };
       for (const st of list) {
         delete next[st.id]; // revue : elle repasse en dernier, on oublie d'abord les plus anciennement vues
