@@ -72,7 +72,7 @@ function useMovingTrains(device: Device | undefined): MovingTrain[] | undefined 
       color: l.line.color || "#0A84FF",
       label: l.line.code,
       st: { lat: l.station.lat, lon: l.station.lon },
-      back: left * (SPEED_M_PER_MIN[l.line.mode] ?? 400),
+      back: left * (SPEED_M_PER_MIN[l.line.mode ?? "metro"] ?? 400),
       dest: e.destination || l.direction || "",
       ms: 4800,
     });

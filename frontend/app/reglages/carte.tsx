@@ -29,7 +29,7 @@ export default function MapSettings() {
   const [prog, setProg] = useState<{ done: number; total: number } | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const [loaded, setLoaded] = useState(false);
-  const web = useRef<WebView | null>(null);
+  const web = useRef<React.ComponentRef<typeof WebView> | null>(null);
   const save = (n: Saved) => (setS(n), storage.setItem(KEY, JSON.stringify(n)));
   useEffect(() => {
     storage.getItem(KEY, "").then((raw) => {

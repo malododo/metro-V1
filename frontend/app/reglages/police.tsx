@@ -35,7 +35,7 @@ export default function FontSettings() {
   // la police choisie est visible en arrivant (les cartes défilent jusqu'à elle)
   const at = Math.max(0, SCREEN_FONTS.findIndex((f) => f.value === font));
   const start = React.useRef(Math.max(0, at * (CARD_W + CARD_GAP) - CARD_W)).current;
-  const cards = React.useRef<ScrollView>(null);
+  const cards = React.useRef<React.ComponentRef<typeof ScrollView>>(null);
   const step = textStep(d?.text_step, d?.screen_text);
   const setFont = (f: ScreenFont) => {
     haptic("select");

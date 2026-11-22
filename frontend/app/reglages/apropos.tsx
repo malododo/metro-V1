@@ -18,6 +18,7 @@ import { CHANGELOG } from "@/src/changelog";
 import { announce } from "@/src/easter";
 import { locale, t } from "@/src/i18n";
 import { COVERAGE_KEY, fetchCoverage } from "@/src/realtime";
+import { COVER_KEY, fetchCover } from "@/src/coverage";
 import { useGold } from "@/src/secrets";
 import { fonts, makeStyles, useTheme, radii } from "@/src/theme";
 import { haptic } from "@/src/a11y";
@@ -38,6 +39,8 @@ export default function About() {
   const gold = useGold();
   // 10.0 : combien des 30 plus grandes villes ont les minutes en direct (même cache que la page Temps réel)
   const { data: coverage } = useQuery({ queryKey: COVERAGE_KEY, queryFn: fetchCoverage, staleTime: 10 * 60_000 });
+  // 10.0 : toute la France (même cache que la page Couverture)
+  const { data: cover } = useQuery({ queryKey: COVER_KEY, queryFn: fetchCover, staleTime: 60 * 60_000, retry: false });
   const [open, setOpen] = useState<string | null>(CHANGELOG[0]?.version ?? null);
   const [allReleases, setAllReleases] = useState(false); // les 3 dernières versions, « … » pour les autres
   const spin = useRef(new Animated.Value(0)).current;
@@ -95,6 +98,7 @@ export default function About() {
         <VersionRow />
         <Row icon="cpu" tint={TINT.gray} label="Programme de l’objet" value={device?.firmware_version != null ? `n° ${device.firmware_version}` : "—"} onPress={() => router.push("/reglages/objet")} />
         <Row testID="about-realtime" icon="radio" tint={TINT.green} label="Temps réel" value={coverage ? `${coverage.live} villes sur ${coverage.total}` : undefined} onPress={() => router.push("/reglages/temps-reel")} />
+        <Row testID="about-coverage" icon="map" tint={TINT.blue} label="Couverture" value={cover ? t(`${cover.france.schedules} % des habitants`) : t("Toute la France")} onPress={() => router.push("/reglages/couverture" as any)} />
       </Group>
 
       <Group title="Crédits" footer="Application réalisée avec l’aide de l’IA.">

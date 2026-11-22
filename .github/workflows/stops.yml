@@ -1,23 +1,33 @@
-# Index des stations des réseaux en données ouvertes (plus de 90 réseaux en France, Monaco, Milan) et de l'Île-de-France (pour la carte) :
-# chaque lundi, GitHub télécharge leurs horaires (GTFS), en garde la liste des stations, de leurs lignes et des terminus,
-# et l'enregistre dans backend/data/stops/. Le serveur s'en sert pour la recherche et les arrêts proches.
-# Rien à régler. On peut le relancer à la main (onglet Actions › Index des stations › Run workflow).
+# Index des stations, et toute la France (10.0). Chaque lundi, GitHub :
+#   1. relit la liste des réseaux de transport public du point d'accès national transport.data.gouv.fr
+#      (backend/networks_auto.json : tous les horaires GTFS, sauf l'Île-de-France déjà lue par PRIM) ;
+#   2. télécharge leurs horaires et ceux de networks.json, en garde la liste des stations, de leurs lignes et des terminus
+#      (backend/data/stops/), en six parts lancées en même temps ;
+#   3. calcule le centre, le rayon et la région de chaque réseau, retire les doublons, et la couverture par région
+#      (backend/data/coverage_france.json : la page Couverture de l'appli).
+# Rien à régler. On peut le relancer à la main (onglet Actions › Index des stations › Run workflow) ; avec une liste de
+# réseaux, seuls ceux de networks.json sont refaits.
 name: Index des stations
 on:
   schedule:
     - cron: "17 3 * * 1"
   push:
-    paths: ["backend/networks.json", "backend/gtfs.py", "backend/tools/build_stop_index.py", ".github/workflows/stops.yml"]
+    paths: ["backend/networks.json", "backend/gtfs.py", "backend/france.py", "backend/tools/build_stop_index.py",
+            "backend/tools/build_france.py", ".github/workflows/stops.yml"]
   workflow_dispatch:
     inputs:
       nets:
-        description: "Réseaux (vide = tous)"
+        description: "Réseaux de networks.json (vide = tous, et toute la France)"
         required: false
         default: ""
 permissions:
   contents: write
+concurrency:
+  group: stops-${{ github.ref }}
+  cancel-in-progress: false
 jobs:
-  index:
+  # les réseaux choisis un à un (networks.json) et l'Île-de-France (pour la carte)
+  listed:
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
@@ -25,8 +35,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Installer
-        run: pip install httpx
+      - run: pip install httpx
       - name: Construire les index
         working-directory: backend
         run: |
@@ -36,11 +45,103 @@ jobs:
             --probe "toulouse:Capitole" --probe "bordeaux:Quinconces" --probe "lille:Gare Lille Flandres" --probe "rennes:République" \
             --probe "nantes:Commerce" --probe "strasbourg:Homme de Fer" --probe "grenoble:Victor Hugo" --probe "montpellier:Comédie" \
             --probe "idf:Châtelet"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: stops-listed
+          path: backend/data/stops/
+          retention-days: 3
+
+  # 1. la liste de toute la France
+  france-list:
+    if: github.event.inputs.nets == '' || github.event.inputs.nets == null
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install httpx
+      - name: Lister les réseaux de France
+        working-directory: backend
+        run: python tools/build_france.py list
+      - uses: actions/upload-artifact@v4
+        with:
+          name: networks-auto
+          path: backend/networks_auto.json
+          retention-days: 3
+
+  # 2. leurs index, en six parts
+  france-index:
+    needs: france-list
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install httpx
+      - uses: actions/download-artifact@v4
+        with:
+          name: networks-auto
+          path: backend/
+      - name: Construire les index (part ${{ matrix.shard }} sur 6)
+        working-directory: backend
+        run: python tools/build_france.py index --shard ${{ matrix.shard }}/6
+      - name: Garder les index de cette part
+        run: mkdir -p out && (cp backend/data/stops/fr*.json.gz out/ 2>/dev/null || true)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: stops-fr-${{ matrix.shard }}
+          path: out/
+          retention-days: 3
+          if-no-files-found: ignore
+
+  # 3. géométrie, doublons, couverture, puis enregistrement
+  save:
+    needs: [listed, france-list, france-index]
+    if: always() && needs.listed.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install httpx
+      - uses: actions/download-artifact@v4
+        with:
+          name: stops-listed
+          path: backend/data/stops/
+      - name: Index de toute la France
+        if: needs.france-index.result == 'success'
+        run: |
+          rm -f backend/data/stops/fr*.json.gz
+      - uses: actions/download-artifact@v4
+        if: needs.france-index.result == 'success'
+        with:
+          name: networks-auto
+          path: backend/
+      - uses: actions/download-artifact@v4
+        if: needs.france-index.result == 'success'
+        with:
+          pattern: stops-fr-*
+          path: backend/data/stops/
+          merge-multiple: true
+      - name: Centre, rayon, région, doublons et couverture
+        if: needs.france-index.result == 'success'
+        working-directory: backend
+        run: python tools/build_france.py finish
       - name: Enregistrer
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add backend/data/stops
+          git add backend/data/stops backend/networks_auto.json backend/data/coverage_france.json 2>/dev/null || git add backend/data/stops
           if git diff --cached --quiet; then echo "Rien de nouveau"; exit 0; fi
-          git commit -m "Index des stations mis à jour ($(date +%F))"
+          git commit -m "Index des stations et couverture de la France mis à jour ($(date +%F))"
           git pull --rebase origin "${GITHUB_REF_NAME}" && git push origin "HEAD:${GITHUB_REF_NAME}"

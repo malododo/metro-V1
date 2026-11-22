@@ -226,7 +226,7 @@ export default function JourneyPage() {
     setDetailFrom(rect);
     setDetail(i);
   };
-  const easyRef = useRef<View>(null);
+  const easyRef = useRef<React.ComponentRef<typeof View>>(null);
   const shown = detail != null && detail < js.length ? js[detail] : null;
 
   return (
@@ -549,7 +549,7 @@ function JourneyCard({ j, v, on, onPress, testID }: { j: Journey; v: Verdict10; 
   const s = useStyles();
   const g = useGrouped();
   const { colors } = useTheme();
-  const ref = useRef<View>(null);
+  const ref = useRef<React.ComponentRef<typeof View>>(null);
   const leave = Math.round((j.dep_ts * 1000 - Date.now()) / 60000);
   return (
     <View ref={ref} collapsable={false}>

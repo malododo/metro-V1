@@ -1401,14 +1401,24 @@ NETWORKS = {
     **{k: {**v, "provider": "gtfs", "center": tuple(v["center"])} for k, v in OPEN_NETWORKS.items()},
     "lausanne": {"label": "Lausanne · tl", "center": (46.520, 6.633), "radius_km": 25, "provider": "ch"},
 }
+# 10.0 : toute la France — les autres réseaux du point d'accès national (backend/networks_auto.json, refait chaque semaine
+# par GitHub avec leur centre, leur rayon et leur région : tools/build_france.py). Seulement ceux qui ont leur index.
+_AUTO_FILE = ROOT_DIR / "networks_auto.json"
+AUTO_NETWORKS = {k: v for k, v in (json.loads(_AUTO_FILE.read_text(encoding="utf-8")) if _AUTO_FILE.exists() else {}).items()
+                 if v.get("center") and (ROOT_DIR / "data" / "stops" / f"{k}.json.gz").exists() and k not in NETWORKS}
+NETWORKS.update({k: {**v, "provider": "gtfs", "center": tuple(v["center"])} for k, v in AUTO_NETWORKS.items()})
+# la page Temps réel suit les réseaux choisis un à un (networks.json) ; ceux du point d'accès sont résumés par région
+# sur la page Couverture
+LISTED_NETWORKS = {k: v for k, v in NETWORKS.items() if not v.get("auto")}
 NAVITIA_BASE = "https://api.navitia.io/v1"
 CH_BASE = "https://transport.opendata.ch/v1"
 
 
 def networks_at(lat: float, lon: float) -> list[str]:
     """Les réseaux qui couvrent un point, du plus proche au plus loin (« idf » si aucun)."""
-    found = sorted((haversine_m(lat, lon, *n["center"]) / 1000, k) for k, n in NETWORKS.items() if haversine_m(lat, lon, *n["center"]) / 1000 <= n["radius_km"])
-    return [k for _, k in found] or ["idf"]
+    # 10.0 : en Île-de-France, PRIM d'abord (il couvre tout), même si un réseau voisin a son centre plus près
+    found = sorted((k != "idf", haversine_m(lat, lon, *n["center"]) / 1000, k) for k, n in NETWORKS.items() if haversine_m(lat, lon, *n["center"]) / 1000 <= n["radius_km"])
+    return [k for _, _, k in found] or ["idf"]
 
 
 def network_at(lat: float, lon: float) -> str:
@@ -1416,12 +1426,16 @@ def network_at(lat: float, lon: float) -> str:
 
 
 # ---------------------------------------------------------------- index des stations (backend/data/stops, fait par GitHub)
-_INDEX: dict[str, Any] = {}
+# 10.0 : plusieurs centaines de réseaux : on garde en mémoire les 80 index servis le plus récemment
+_INDEX: "OrderedDict[str, Any]" = OrderedDict()
+INDEX_KEEP = 80
 
 
 def stop_index(net: str):
     """Les stations du réseau, leurs lignes et leurs sens, sans les horaires (None si l'index n'existe pas encore)."""
-    if net not in _INDEX:
+    if net in _INDEX:
+        _INDEX.move_to_end(net)
+    else:
         import gzip
         from gtfs import StopIndex
         f = ROOT_DIR / "data" / "stops" / f"{net}.json.gz"
@@ -1430,6 +1444,8 @@ def stop_index(net: str):
         except Exception as e:  # noqa: BLE001
             logger.warning("index %s illisible : %s", net, e)
             _INDEX[net] = None
+        while len(_INDEX) > INDEX_KEEP:
+            _INDEX.popitem(last=False)
     return _INDEX[net]
 
 
@@ -4114,8 +4130,11 @@ async def share_trip(device_id: str, body: TripShareIn, request: Request = None,
     view = trip_view(doc, int(time.time()))
     if not view or view["phase"] == "arrived":
         raise HTTPException(404, "No trip in progress")
-    token = ((doc or {}).get("share") or {}).get("token") or secrets.token_urlsafe(9)
-    await db.trips.update_one({"_id": dev.device_id}, {"$set": {"share": {"token": token, "name": body.name.strip()}}})
+    old = (doc or {}).get("share") or {}
+    token = old.get("token") or secrets.token_urlsafe(9)
+    # partager de nouveau le même trajet sans nom (depuis le raccourci) garde le prénom donné la première fois
+    name = body.name.strip() or str(old.get("name") or "")
+    await db.trips.update_one({"_id": dev.device_id}, {"$set": {"share": {"token": token, "name": name}}})
     await db.trip_shares.update_one({"_id": token}, {"$set": {"device": dev.device_id, "exp": int(doc["arr_ts"]) + 300}}, upsert=True)
     return {"url": f"{public_url(request)}/t/{token}", "until": int(doc["arr_ts"])}
 
@@ -5288,10 +5307,28 @@ async def realtime_coverage():
     await rt_probe_load()
     t = _rt_probe_task["task"]
     if t is None or t.done():
-        _rt_probe_task["task"] = asyncio.create_task(realtime.probe_all(NETWORKS))
+        _rt_probe_task["task"] = asyncio.create_task(realtime.probe_all(LISTED_NETWORKS))
     # la clé PRIM est là, mais PRIM la refuse en ce moment : l'Île-de-France n'est pas comptée en direct
     refused = _prim_last["ok"] is False and _prim_last["status"] in (401, 403)
-    return realtime.coverage(NETWORKS, down=["idf"] if refused else [])
+    return realtime.coverage(LISTED_NETWORKS, down=["idf"] if refused else [])
+
+
+@api_router.get("/coverage/france")
+async def coverage_france():
+    """10.0 · Réglages › À propos › Couverture : par région, la part des habitants dont la commune a un arrêt (horaires)
+    et un arrêt d'un réseau aux minutes en direct, d'après le calcul de la semaine (tools/build_france.py)."""
+    f = ROOT_DIR / "data" / "coverage_france.json"
+    if not f.exists():
+        raise HTTPException(503, "Couverture pas encore calculée")
+    hit = cache_get("coverage:france")
+    if hit is None:
+        hit = json.loads(f.read_text(encoding="utf-8"))
+        for r in hit.get("regions") or []:
+            r.pop("served_pop", None)
+            r.pop("live_pop", None)
+        hit["networks_loaded"] = sum(1 for m in NETWORKS.values() if m.get("provider") == "gtfs") + 1  # + l'Île-de-France
+        cache_set("coverage:france", hit, 3600)
+    return hit
 
 
 SKETCH_HEADERS = ("logic.h", "widgets_minimal.h", "clock_alarm.h")

@@ -12,7 +12,7 @@ import { radii, useTheme } from "@/src/theme";
 export type Rect = { x: number; y: number; w: number; h: number };
 
 /** Mesurer une carte au moment du toucher (sa place dans la fenêtre), pour la page qui en sortira. */
-export function measureRect(ref: React.RefObject<View | null>, then: (r: Rect | null) => void) {
+export function measureRect(ref: React.RefObject<React.ComponentRef<typeof View> | null>, then: (r: Rect | null) => void) {
   const v = ref.current as any;
   if (!v?.measureInWindow) return then(null);
   v.measureInWindow((x: number, y: number, w: number, h: number) => then(w > 0 && h > 0 ? { x, y, w, h } : null));

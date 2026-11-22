@@ -64,8 +64,17 @@ def build(net: str, meta: dict) -> dict:
             "zip_mb": round(size / 1e6, 1), **data}
     os.makedirs(OUT, exist_ok=True)
     raw = json.dumps(data, ensure_ascii=False, separators=(",", ":")).encode()
-    with gzip.open(os.path.join(OUT, f"{net}.json.gz"), "wb", compresslevel=9) as f:
-        f.write(raw)
+    dest = os.path.join(OUT, f"{net}.json.gz")
+    # 10.0 : un index qui n'a pas changé (hors date de fabrication) n'est pas réécrit : le dépôt ne grossit pas chaque
+    # semaine de plusieurs centaines de fichiers identiques
+    try:
+        old = json.loads(gzip.decompress(open(dest, "rb").read()))
+        same = {k: v for k, v in old.items() if k != "built"} == {k: v for k, v in json.loads(raw).items() if k != "built"}
+    except Exception:  # noqa: BLE001 (pas encore d'index, ou illisible)
+        same = False
+    if not same:
+        with open(dest, "wb") as f:
+            f.write(gzip.compress(raw, compresslevel=9, mtime=0))
     modes = {}
     for r in data["routes"]:
         modes[r[3]] = modes.get(r[3], 0) + 1
