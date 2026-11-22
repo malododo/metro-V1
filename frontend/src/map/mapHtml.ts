@@ -191,6 +191,9 @@ function start(){if(started)return;started=true;
   function first(){if(ready)return;ready=true;setAttr();post({type:"ready",raster:raster});
     var q=queue;queue=[];q.forEach(function(m){try{handle(m)}catch(e){}});refill();region();net()}
   map.on("style.load",first);map.on("load",first);
+  // par précaution : une fois la carte entièrement chargée, stations et lignes sont reposées une fois (si un envoi fait
+  // plus tôt, pendant la lecture du style, avait été perdu)
+  map.once("load",function(){if(ready)refill()});
   map.on("moveend",function(){region();net()});
   var lastMove=0;map.on("move",function(){var t=Date.now();if(t-lastMove>350){lastMove=t;net()}});
   map.on("movestart",function(e){if(e&&e.originalEvent)post({type:"gesture"})});
