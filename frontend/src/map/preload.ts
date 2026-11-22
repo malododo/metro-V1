@@ -23,12 +23,18 @@ function ty(lat,n){var r=lat*Math.PI/180;return Math.floor((1-Math.log(Math.tan(
 function tiles(tpl,box,z0,z1){var out=[];for(var z=z0;z<=z1;z++){var n=Math.pow(2,z);
   for(var x=tx(box[0],n);x<=tx(box[2],n);x++)for(var y=ty(box[3],n);y<=ty(box[1],n);y++)out.push(tpl.replace("{z}",z).replace("{x}",x).replace("{y}",y))}return out}
 function around(lat,lon,km){var dl=km/111,dn=km/(111*Math.cos(lat*Math.PI/180));return[lon-dn,lat-dl,lon+dn,lat+dl]}
+// V10 : le réseau n'est rangé que complet. Pendant que le serveur relit ses tracés (« loading »), on attend et on redemande
+// (5 fois au plus) ; une version partielle n'écrase jamais la version complète déjà rangée (voir src/map/netRules.ts).
+function netFull(u,n){return fetch(u).then(function(r){return r.arrayBuffer()}).then(function(b){var d;
+  try{d=JSON.parse(new TextDecoder().decode(b))}catch(e){return b}
+  if(!d.loading||n>=5||stop)return b;
+  return new Promise(function(ok){setTimeout(ok,8000)}).then(function(){return netFull(u,n+1)})})}
 function start(){if(busy)return;busy=true;stop=false;
   var ct=navigator.connection&&navigator.connection.type;
   if(O.wifi&&ct&&ct!=="wifi"&&ct!=="ethernet"&&ct!=="unknown"){busy=false;post({type:"wait",why:"wifi"});return}
   var cache,bytes=0,done=0,list=[],nu=O.api+"/map/network?lat="+O.lat.toFixed(2)+"&lon="+O.lon.toFixed(2);
-  store().then(function(c){cache=c;return fetch(nu)}).then(function(r){return r.arrayBuffer()}).then(function(b){
-    var d=JSON.parse(new TextDecoder().decode(b));cache.put(nu,new Response(b));bytes+=b.byteLength;
+  store().then(function(c){cache=c;return netFull(nu,0)}).then(function(b){
+    var d=JSON.parse(new TextDecoder().decode(b));if(!d.loading){cache.put(nu,new Response(b));bytes+=b.byteLength}
     var box=d.bbox||around(O.lat,O.lon,25);
     return fetch("https://tiles.openfreemap.org/planet").then(function(r){return r.arrayBuffer()}).then(function(tb){
       cache.put("https://tiles.openfreemap.org/planet",new Response(tb));

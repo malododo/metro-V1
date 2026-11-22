@@ -13,6 +13,7 @@
 //   carte → appli : {type: "ready" | "region" | "stop" | "press" | "long" | "gesture" | "error" | "log", …}
 // Si les tuiles vectorielles ne viennent pas, le fond passe en images (Esri) ; sans WebGL ou sans la bibliothèque,
 // la page prévient l'appli (« error »), qui montre l'ancienne carte en images.
+import { NET_RULES_JS } from "@/src/map/netRules";
 import type { MapStyle } from "@/src/map/style";
 
 export type MapHtmlOpts = {
@@ -66,6 +67,7 @@ var O=${init};
 var map=null,ready=false,queue=[],cur=O.style,applied=O.style,raster=false,sat=O.sat,NET=O.net,API=O.api,meMk=null,pinMk=null,selP=null,selColor=null;
 var appStops=[],appVer=0,whole={},wholeAt=null,wholeBusy=false,wholeSig="",cells={},cellUse=0,netVer=0,netSig="",netTimer=null,inflight=0,waiting=[],velib={key:"",at:0,data:null},shape=null,movs={},lineGeo={};
 var EMPTY={type:"FeatureCollection",features:[]};
+${NET_RULES_JS}
 function post(m){var s=JSON.stringify(m);try{if(window.ReactNativeWebView)window.ReactNativeWebView.postMessage(s);else if(window.parent&&window.parent!==window)window.parent.postMessage({__qh:s},"*")}catch(e){}}
 window.qh=function(m){if(!ready){queue.push(m);return}try{handle(m)}catch(e){post({type:"log",msg:"qh "+m.type+" "+e})}};
 window.addEventListener("message",function(e){var d=e.data;if(d&&d.__qhIn)window.qh(JSON.parse(d.__qhIn))});
@@ -200,11 +202,12 @@ function wholeNet(){if(wholeBusy)return;var c=map.getCenter(),p={lat:c.lat,lon:c
   if(wholeAt&&dist([wholeAt.lon,wholeAt.lat],[p.lon,p.lat])<30000)return;
   wholeBusy=true;var nu=API+"/map/network?lat="+p.lat.toFixed(2)+"&lon="+p.lon.toFixed(2);
   // la dernière version gardée sur le téléphone s'affiche tout de suite (serveur endormi, pas de réseau)
+  // V10 : une version partielle (« loading ») ne remplace jamais une version complète (src/map/netRules.ts)
   resGet(nu).then(function(b){if(!b)return;try{var d=JSON.parse(new TextDecoder().decode(b)),k=(d.networks||[]).join(",")||"?";
-    if(!whole[k]&&(d.features||[]).length){whole[k]={data:d.features,use:Date.now(),old:true};pushNet()}}catch(e){}});
+    if(netUseStored(whole[k],d)){whole[k]={data:d.features,use:Date.now(),old:true,full:true};pushNet()}}catch(e){}});
   fetch(nu).then(function(r){return r.arrayBuffer()}).then(function(b){var d=JSON.parse(new TextDecoder().decode(b));if(!d.loading)resPut(nu,b);return d}).then(function(d){var k=(d.networks||[]).join(",")||"?";
-    if(d.loading&&!(d.features||[]).length){setTimeout(function(){wholeBusy=false;wholeAt=null;net()},5000);return}
-    whole[k]={data:d.features||[],use:Date.now()};wholeAt=d.loading?null:p;
+    if(!netReplace(whole[k],d)){if(whole[k])whole[k].use=Date.now();setTimeout(function(){wholeBusy=false;wholeAt=null;net()},(d.features||[]).length?6000:5000);return}
+    whole[k]={data:d.features||[],use:Date.now(),full:!d.loading};wholeAt=d.loading?null:p;
     var ks=Object.keys(whole);if(ks.length>3){ks.sort(function(a,b){return whole[a].use-whole[b].use});delete whole[ks[0]]}
     wholeBusy=false;pushNet();if(d.loading)setTimeout(function(){wholeAt=null;net()},6000)})
   .catch(function(){setTimeout(function(){wholeBusy=false},15000)})}
