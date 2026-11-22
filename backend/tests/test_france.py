@@ -144,3 +144,13 @@ def test_cells_keep_a_ferry_network_out_of_inland_towns():
     keys = {tuple(c) for c in ferry}
     assert in_cells(43.29, 5.40, keys) and in_cells(41.90, 8.70, keys)
     assert not in_cells(44.518, 3.500, keys)  # Mende
+
+
+def test_urban_and_school_network_is_kept_and_query_strings_matter():
+    assert fid(20) in pick_feeds([ds(20, title="Réseau urbain et scolaire TBM")])
+    assert why_skipped(ds(21, title="Réseau scolaire de Pas-de-Calais (62)")) == "scolaire-ou-evenement"
+    a = {**gtfs(601), "original_url": "https://exs.cityway.fr/gtfs.aspx?key=OPENDATA&operatorCode=GRANVILLE"}
+    # networks.json lit l'opérateur de Saint-Malo sur le même serveur : Granville n'est pas « déjà lu » pour autant
+    known = ["https://exs.cityway.fr/gtfs.aspx?key=OPENDATA&operatorCode=SAINTMALO"]
+    assert fid(22) in pick_feeds([ds(22, resources=[a])], known_urls=known)
+    assert why_skipped(ds(22, resources=[a]), known_urls=known) is None

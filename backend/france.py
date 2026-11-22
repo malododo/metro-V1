@@ -20,6 +20,12 @@ from typing import Iterable, Mapping, Optional
 # Ce qui n'est pas un réseau de tous les jours : cars longue distance, transport scolaire, navettes d'événements
 SKIP_PUBLISHERS = re.compile(r"flixbus|blablacar|ouibus|île-de-france mobilités|ile-de-france mobilites|\bidfm\b", re.I)
 SKIP_TITLES = re.compile(r"scolaire|longue distance|long distance|événement|evenement|festival|navette aéroport", re.I)
+# … mais « Réseau urbain et scolaire TBM » est un vrai réseau : un titre qui parle aussi d'urbain ou d'interurbain reste
+KEEP_TITLES = re.compile(r"urbain|interurbain|régional|regional|\bet scolaire", re.I)
+
+
+def _skip_title(title: str) -> bool:
+    return bool(SKIP_TITLES.search(title or "")) and not KEEP_TITLES.search(title or "")
 SKIP_SUBTYPES = {"long_distance_coach", "long-distance-coach", "school"}
 NEAR_KM = 2.5  # un arrêt à moins de 2,5 km du centre de la commune : la commune est desservie
 
@@ -43,7 +49,7 @@ def slug(s: str) -> str:
 
 def _gtfs(ds: Mapping) -> list[Mapping]:
     return [r for r in ds.get("resources") or [] if (r.get("format") or "").upper() == "GTFS"
-            and not SKIP_TITLES.search(r.get("title") or "") and r.get("type") != "documentation"]
+            and not _skip_title(r.get("title") or "") and r.get("type") != "documentation"]
 
 
 def _main_gtfs(ds: Mapping) -> list[Mapping]:
@@ -61,7 +67,7 @@ def why_skipped(ds: Mapping, known_urls: Iterable[str] = ()) -> Optional[str]:
     owners = " ".join(o.get("name") or "" for o in ds.get("legal_owners") or [])
     if SKIP_PUBLISHERS.search(pub) or SKIP_PUBLISHERS.search(owners):
         return "idf-ou-longue-distance"
-    if SKIP_TITLES.search(ds.get("title") or ""):
+    if _skip_title(ds.get("title") or ""):
         return "scolaire-ou-evenement"
     if SKIP_SUBTYPES & set(ds.get("sub_types") or []):
         return "scolaire-ou-longue-distance"
@@ -71,7 +77,7 @@ def why_skipped(ds: Mapping, known_urls: Iterable[str] = ()) -> Optional[str]:
         return "sans-gtfs:" + ",".join(fmts)
     known = _known_ids(known_urls)
     if all(str(r.get("id") or "") in known or (r.get("datagouv_id") or "") in known
-           or any(u.split("?")[0] in known for u in (r.get("url"), r.get("original_url")) if u) for r in rs):
+           or any(u in known for u in (r.get("url"), r.get("original_url")) if u) for r in rs):
         return "deja-lu"
     return None
 
@@ -87,7 +93,7 @@ def _known_ids(urls: Iterable[str]) -> set[str]:
     """Les numéros de ressource (transport.data.gouv.fr/resources/83710) et les liens déjà lus par networks.json."""
     out = set()
     for u in urls:
-        out.add(u.split("?")[0])
+        out.add(u)  # le lien entier : deux réseaux d'un même serveur ne diffèrent souvent que par « ?operatorCode=… »
         if m := re.search(r"/resources/(\d+)", u):
             out.add(m.group(1))
         if m := re.search(r"/datasets/r/([0-9a-f-]{36})", u):
@@ -105,7 +111,7 @@ def pick_feeds(datasets: Iterable[Mapping], known_urls: Iterable[str] = ()) -> d
             continue
         pub = (ds.get("publisher") or {}).get("name") or ""
         owners = " ".join(o.get("name") or "" for o in ds.get("legal_owners") or [])
-        if SKIP_PUBLISHERS.search(pub) or SKIP_PUBLISHERS.search(owners) or SKIP_TITLES.search(ds.get("title") or ""):
+        if SKIP_PUBLISHERS.search(pub) or SKIP_PUBLISHERS.search(owners) or _skip_title(ds.get("title") or ""):
             continue
         if SKIP_SUBTYPES & set(ds.get("sub_types") or []):
             continue
@@ -118,7 +124,7 @@ def pick_feeds(datasets: Iterable[Mapping], known_urls: Iterable[str] = ()) -> d
         for k, r in enumerate(feeds):
             rid = str(r.get("id") or "")
             urls = [u for u in (r.get("url"), r.get("original_url")) if u]
-            if not rid or not urls or rid in known or (r.get("datagouv_id") or "") in known or any(u.split("?")[0] in known for u in urls):
+            if not rid or not urls or rid in known or (r.get("datagouv_id") or "") in known or any(u in known for u in urls):
                 continue
             offer = next(iter(ds.get("offers") or []), {}) or {}
             label = offer.get("nom_commercial") or ds.get("title") or pub
