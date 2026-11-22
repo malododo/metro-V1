@@ -5,8 +5,9 @@
 //
 // Ce code tourne dans la page (WebView) : écrit ici en JavaScript simple, posé tel quel dans la page par mapHtml.ts et
 // testé tel quel par scripts/test-bugs.mjs (pas de .toString() d'une fonction : Hermes ne garde pas le source).
+// STOPS_ZOOM : le même seuil que STOPS_FROM dans app/carte.tsx (en dessous, on invite à zoomer).
 export const STOPS_RULES_JS = `
-var STOPS_ZOOM=13,STOPS_KEEP=4,STOPS_OLD=7*86400000;
+var STOPS_ZOOM=13.5,STOPS_KEEP=4,STOPS_OLD=7*86400000;
 function stopsHav(a,b,c,d){var p1=a*Math.PI/180,p2=c*Math.PI/180,dp=(c-a)*Math.PI/180,dl=(d-b)*Math.PI/180;
   var x=Math.sin(dp/2)*Math.sin(dp/2)+Math.cos(p1)*Math.cos(p2)*Math.sin(dl/2)*Math.sin(dl/2);return 2*6371000*Math.asin(Math.sqrt(x))}
 function stopsRank(R,m){var i=R.indexOf(m);return i<0?5:i}

@@ -96,7 +96,7 @@ function resPut(u,buf){if(resv)try{resv.put(u,new Response(buf)).catch(function(
 // réseaux du lieu, l'appli n'a pas besoin de demander au serveur. Le fichier est retéléchargé après 7 jours.
 var STOPS_IX="https://quaidheure.local/qh-stops-index",stopsIx=null,stopsDump=null,stopsBusy=false,stopsMiss={};
 function stopsDec(b){return JSON.parse(new TextDecoder().decode(b))}
-function stopsIndex(){if(stopsIx)return Promise.resolve(stopsIx);
+function stopsIndex(){if(stopsIx)return Promise.resolve(stopsIx);if(!resv)return Promise.resolve([]); // réserve pas encore ouverte : relue plus tard
   return resGet(STOPS_IX).then(function(b){try{stopsIx=b?stopsDec(b):[]}catch(e){stopsIx=[]}if(!Array.isArray(stopsIx))stopsIx=[];return stopsIx})}
 function stopsView(){if(!map)return;var c=map.getCenter(),lat=c.lat,lon=c.lng;if(map.getZoom()+1<STOPS_ZOOM)return;
   var d=stopsDump&&stopsDump.d;
@@ -115,10 +115,11 @@ function stopsFetch(lat,lon,bg){var u=stopsUrl(API,lat,lon),cell=lat.toFixed(1)+
   return fetch(u).then(function(r){if(!r.ok)throw new Error("http "+r.status);return r.arrayBuffer()}).then(function(b){var d=stopsDec(b);
     if(!d||!d.st||!d.nets)throw new Error("fichier vide");
     var e={u:u,k:d.nets.map(function(n){return n.id}).join(","),b:d.nets[0]&&d.nets[0].bbox||null,t:Date.now()};
-    resPut(u,b);var res=stopsIndexAdd(stopsIx||[],e);stopsIx=res.ix;
-    res.drop.forEach(function(x){if(resv)resv.delete(x).catch(function(){})});resPut(STOPS_IX,JSON.stringify(stopsIx));
     if(!stopsCovers(e.b,lat,lon))stopsMiss[cell]=Date.now()+600000; // ce lieu n'a pas de fichier : le serveur, comme avant
-    stopsDump={e:e,d:d};stopsBusy=false;if(!bg)stopsView()})
+    stopsDump={e:e,d:d};stopsBusy=false;if(!bg)stopsView();
+    // rangé, et l'index relu d'abord : les fichiers des autres régions restent
+    return stopsIndex().then(function(ix){if(!resv)return;resPut(u,b);var res=stopsIndexAdd(ix,e);stopsIx=res.ix;
+      res.drop.forEach(function(x){resv.delete(x).catch(function(){})});resPut(STOPS_IX,JSON.stringify(stopsIx))})})
   .catch(function(){stopsBusy=false;if(!bg)stopsMiss[cell]=Date.now()+60000})}
 function viaRes(st){return JSON.parse(JSON.stringify(st).split("https://tiles.openfreemap.org").join("qhc://tiles.openfreemap.org"))}
 function protocol(){if(!maplibregl.addProtocol)return false;
