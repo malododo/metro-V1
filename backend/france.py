@@ -145,12 +145,28 @@ class Grid:
         return False
 
 
-def same_network(points: list[tuple[float, float]], other: Grid, share: float = 0.6) -> bool:
-    """Un réseau dont la plupart des arrêts (60 %) sont déjà à moins de 100 m d'arrêts d'un réseau lu : un doublon."""
+def line_code(code: str) -> str:
+    """« Ligne 12 », « L12 », « 12 » → « 12 » : le numéro d'une ligne, pour comparer deux réseaux."""
+    c = norm(code).upper()
+    c = re.sub(r"^(LIGNE|LINE|LIG|L)\s*", "", c).strip()
+    return c
+
+
+def same_network(points: list[tuple[float, float]], other: Grid, share: float = 0.6,
+                 codes: Iterable[str] = (), other_codes: Iterable[str] = ()) -> bool:
+    """Un doublon : la plupart de ses arrêts (60 %) sont déjà à moins de 100 m d'arrêts d'un réseau lu, ET (quand on
+    connaît ses lignes) la plupart de ses numéros de ligne existent déjà chez les réseaux voisins. Un réseau de cars qui
+    s'arrête aux mêmes arrêts qu'un réseau urbain, mais avec ses propres lignes, n'est donc pas un doublon."""
     if not points:
         return False
     sample = points[:: max(1, len(points) // 200)]
-    return sum(other.near(la, lo, 0.1) for la, lo in sample) >= share * len(sample)
+    if sum(other.near(la, lo, 0.1) for la, lo in sample) < share * len(sample):
+        return False
+    mine = {line_code(c) for c in codes if line_code(c)}
+    if not mine:
+        return True
+    known = {line_code(c) for c in other_codes if line_code(c)}
+    return len(mine & known) >= share * len(mine)
 
 
 def coverage(communes: Iterable[Mapping], stops: Grid, live_stops: Grid, regions: Optional[Mapping[str, str]] = None,
@@ -164,7 +180,8 @@ def coverage(communes: Iterable[Mapping], stops: Grid, live_stops: Grid, regions
         reg = c.get("codeRegion")
         pop = c.get("population") or 0
         xy = ((c.get("centre") or {}).get("coordinates") or [None, None])
-        if not reg or xy[0] is None:
+        # les 18 régions seulement (les collectivités d'outre-mer n'ont pas de réseau au point d'accès national)
+        if reg not in REGIONS or xy[0] is None:
             continue
         lon, lat = xy
         a = acc.setdefault(reg, {"code": reg, "name": names.get(reg, reg), "communes": 0, "population": 0, "served": 0,

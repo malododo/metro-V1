@@ -1,5 +1,7 @@
 // Langues de l'appli : français (d'origine), anglais, italien, allemand, chinois, espagnol, portugais (Brésil), hindi, russe,
-// et depuis 8.0 néerlandais, turc, japonais, coréen.
+// et depuis 8.0 néerlandais, turc, japonais, coréen ; depuis 10.0 polonais, ukrainien, suédois, danois, norvégien, finnois,
+// tchèque, roumain, catalan et grec (src/i18n11/<langue>.ts : une table par langue, chargée seulement si on la choisit ;
+// ce qui y manque s'affiche en anglais, plus proche pour ces lecteurs que le français).
 // Le texte français sert de clé : t("Réglages") → « Settings ». Une phrase sans traduction reste en français.
 // Les composants communs (listes, boutons, fenêtres, bulles d'aide) traduisent leurs textes tout seuls.
 // L'écran de l'objet reste en français (ses polices n'ont que l'alphabet latin : pas de devanagari, de cyrillique ni de chinois).
@@ -9,7 +11,10 @@ import { EXTRA, PATTERNS } from "@/src/i18n.dict";
 import { D10, P10 } from "@/src/i18n10";
 import { storage } from "@/src/utils/storage";
 
-export type Lang = "fr" | "en" | "it" | "de" | "zh" | "es" | "pt" | "hi" | "ru" | "nl" | "tr" | "ja" | "ko";
+export type Lang = "fr" | "en" | "it" | "de" | "zh" | "es" | "pt" | "hi" | "ru" | "nl" | "tr" | "ja" | "ko" | NewLang;
+// 10.0 : les dix langues ajoutées
+export type NewLang = "pl" | "uk" | "sv" | "da" | "nb" | "fi" | "cs" | "ro" | "ca" | "el";
+export const NEW_LANGS: NewLang[] = ["pl", "uk", "sv", "da", "nb", "fi", "cs", "ro", "ca", "el"];
 export type LangPref = "auto" | Lang;
 export const LANG_LABEL: Record<LangPref, string> = {
   auto: "Automatique",
@@ -26,7 +31,46 @@ export const LANG_LABEL: Record<LangPref, string> = {
   zh: "中文",
   ja: "日本語",
   ko: "한국어",
+  pl: "Polski",
+  uk: "Українська",
+  sv: "Svenska",
+  da: "Dansk",
+  nb: "Norsk",
+  fi: "Suomi",
+  cs: "Čeština",
+  ro: "Română",
+  ca: "Català",
+  el: "Ελληνικά",
 };
+
+// Les tables des langues ajoutées en 10.0 (le texte français → la traduction), lues au premier besoin
+const NEW_TABLES: Record<NewLang, () => Record<string, string>> = {
+  pl: () => require("@/src/i18n11/pl").default,
+  uk: () => require("@/src/i18n11/uk").default,
+  sv: () => require("@/src/i18n11/sv").default,
+  da: () => require("@/src/i18n11/da").default,
+  nb: () => require("@/src/i18n11/nb").default,
+  fi: () => require("@/src/i18n11/fi").default,
+  cs: () => require("@/src/i18n11/cs").default,
+  ro: () => require("@/src/i18n11/ro").default,
+  ca: () => require("@/src/i18n11/ca").default,
+  el: () => require("@/src/i18n11/el").default,
+};
+const isNew = (l: Lang): l is NewLang => (NEW_LANGS as string[]).includes(l);
+let newTable: Record<string, string> | null = null;
+let newTableLang: Lang | null = null;
+function table(): Record<string, string> | null {
+  if (!isNew(lang)) return null;
+  if (newTableLang !== lang) {
+    try {
+      newTable = NEW_TABLES[lang]();
+    } catch {
+      newTable = {};
+    }
+    newTableLang = lang;
+  }
+  return newTable;
+}
 
 // [anglais, italien, allemand, chinois, espagnol, portugais, hindi, russe, néerlandais, turc, japonais, coréen]
 const D: Record<string, [string, string, string, string, string, string, string, string, string, string, string, string]> = {
@@ -211,12 +255,15 @@ const D: Record<string, [string, string, string, string, string, string, string,
   "Polices et en-têtes au choix": ["Fonts and headers of your choice", "Caratteri e intestazioni a scelta", "Schriften und Überschriften nach Wahl", "自选字体与标题样式", "Fuentes y encabezados a tu gusto", "Fontes e cabeçalhos à sua escolha", "अपनी पसंद के फ़ॉन्ट और हेडर", "Шрифты и заголовки на выбор", "Lettertypen en kopteksten naar keuze", "İstediğiniz yazı tipi ve başlıklar", "フォントとヘッダーを選べる", "원하는 글꼴과 헤더"],
   "Le morceau en cours, un instant": ["The song playing, for a moment", "Il brano in ascolto, per un attimo", "Der laufende Titel, kurz eingeblendet", "正在播放的歌曲，短暂显示", "La canción que suena, por un momento", "A música tocando, por um instante", "चल रहा गाना, कुछ पलों के लिए", "Играющий трек — на мгновение", "Het nummer dat speelt, even", "Çalan şarkı, kısa bir süre", "再生中の曲を少しのあいだ表示", "재생 중인 곡을 잠시 표시"],
 };
-const IDX: Record<Exclude<Lang, "fr">, number> = { en: 0, it: 1, de: 2, zh: 3, es: 4, pt: 5, hi: 6, ru: 7, nl: 8, tr: 9, ja: 10, ko: 11 };
+// les langues ajoutées en 10.0 lisent leur table (table()) ; leur colonne ici est l'anglais, pour ce qui y manque
+const IDX: Record<Exclude<Lang, "fr">, number> = { en: 0, it: 1, de: 2, zh: 3, es: 4, pt: 5, hi: 6, ru: 7, nl: 8, tr: 9, ja: 10, ko: 11,
+  pl: 0, uk: 0, sv: 0, da: 0, nb: 0, fi: 0, cs: 0, ro: 0, ca: 0, el: 0 };
 
 function deviceLang(): Lang {
   try {
     const loc = Intl.DateTimeFormat().resolvedOptions().locale.toLowerCase();
-    for (const l of ["en", "it", "de", "zh", "es", "pt", "hi", "ru", "nl", "tr", "ja", "ko"] as Lang[]) if (loc.startsWith(l)) return l;
+    if (/^(nb|nn|no)\b/.test(loc)) return "nb"; // norvégien : bokmål, nynorsk ou « no »
+    for (const l of ["en", "it", "de", "zh", "es", "pt", "hi", "ru", "nl", "tr", "ja", "ko", "pl", "uk", "sv", "da", "fi", "cs", "ro", "ca", "el"] as Lang[]) if (loc.startsWith(l)) return l;
   } catch {}
   return "fr";
 }
@@ -257,32 +304,35 @@ const own = Object.prototype.hasOwnProperty;
 const row = (k: string) => (own.call(D, k) ? D[k] : own.call(EXTRA, k) ? EXTRA[k] : own.call(D10, k) ? D10[k] : undefined);
 const esc = (x: string) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 // Gabarits compilés une fois, les plus précis d'abord
-let compiled: { re: RegExp; out: string[] }[] | null = null;
+let compiled: { k: string; re: RegExp; out: string[] }[] | null = null;
 function patterns() {
   if (!compiled)
     compiled = Object.entries({ ...PATTERNS, ...P10 })
       .sort((a, b) => b[0].replace(/\{\d\}/g, "").length - a[0].replace(/\{\d\}/g, "").length)
-      .map(([k, out]) => ({ re: new RegExp("^" + k.split(/(\{\d\})/).map((p) => (/^\{\d\}$/.test(p) ? "(.+?)" : esc(p))).join("") + "$"), out }));
+      .map(([k, out]) => ({ k, re: new RegExp("^" + k.split(/(\{\d\})/).map((p) => (/^\{\d\}$/.test(p) ? "(.+?)" : esc(p))).join("") + "$"), out }));
   return compiled;
 }
 const cache = new Map<string, string>();
 let cacheLang: Lang = "fr";
 
+// la traduction d'une ligne connue : la table de la langue ajoutée si elle l'a, sinon la colonne (l'anglais pour elles)
+const pick = (k: string, r: readonly string[], i: number) => table()?.[k] ?? r[i];
+
 function translate(s: string, i: number, deep: boolean): string {
   const r = row(s);
-  if (r) return r[i];
+  if (r) return pick(s, r, i);
   const m = /^(\s*)([\s\S]*?)(\s*)$/.exec(s)!;
   const core = m[2];
   if (!core) return s;
   if (core !== s) {
     const r2 = row(core);
-    if (r2) return m[1] + r2[i] + m[3];
+    if (r2) return m[1] + pick(core, r2, i) + m[3];
   }
   if (!deep) return s;
   // « Dans {0} min », « Version {0} »… : les valeurs sont gardées (et traduites si ce sont des mots connus)
   for (const p of patterns()) {
     const mm = p.re.exec(core);
-    if (mm) return m[1] + p.out[i].replace(/\{(\d)\}/g, (_, n) => translate(mm[Number(n) + 1] ?? "", i, false)) + m[3];
+    if (mm) return m[1] + pick(p.k, p.out, i).replace(/\{(\d)\}/g, (_, n) => translate(mm[Number(n) + 1] ?? "", i, false)) + m[3];
   }
   // « · 8 novembre », « → Travail » : le signe reste, le reste se traduit
   const lead = /^([·→›•–—]\s*)([\s\S]+)$/.exec(core);
@@ -303,7 +353,10 @@ function translate(s: string, i: number, deep: boolean): string {
 
 // Format des dates et des heures dans la langue de l'appli (« mercredi 4 novembre », « Wednesday 4 November »…)
 export function locale(): string {
-  return { fr: "fr-FR", en: "en-GB", it: "it-IT", de: "de-DE", zh: "zh-CN", es: "es-ES", pt: "pt-BR", hi: "hi-IN", ru: "ru-RU", nl: "nl-NL", tr: "tr-TR", ja: "ja-JP", ko: "ko-KR" }[lang];
+  return {
+    fr: "fr-FR", en: "en-GB", it: "it-IT", de: "de-DE", zh: "zh-CN", es: "es-ES", pt: "pt-BR", hi: "hi-IN", ru: "ru-RU", nl: "nl-NL", tr: "tr-TR", ja: "ja-JP", ko: "ko-KR",
+    pl: "pl-PL", uk: "uk-UA", sv: "sv-SE", da: "da-DK", nb: "nb-NO", fi: "fi-FI", cs: "cs-CZ", ro: "ro-RO", ca: "ca-ES", el: "el-GR",
+  }[lang];
 }
 
 // Traduction d'un texte français (les autres valeurs passent telles quelles)

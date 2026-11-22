@@ -1,4 +1,4 @@
-// Réglages › Langue (7.0, treize langues en 8.0) : neuf langues, c'était trop pour un petit menu. Une page à part, comme sur iPhone : chaque
+// Réglages › Langue (7.0, treize langues en 8.0, vingt-trois en 10.0) : neuf langues, c'était trop pour un petit menu. Une page à part, comme sur iPhone : chaque
 // langue écrite dans sa propre langue (on la reconnaît même sans la lire), son nom dans la langue actuelle dessous, une
 // coche. Le changement est immédiat, toute l'appli suit.
 import Lucide from "@react-native-vector-icons/lucide";
@@ -14,8 +14,10 @@ import { haptic } from "@/src/a11y";
 const NAME_FR: Record<Exclude<LangPref, "auto">, string> = {
   fr: "Français", en: "Anglais", es: "Espagnol", pt: "Portugais (Brésil)", it: "Italien", de: "Allemand", ru: "Russe", hi: "Hindi", zh: "Chinois",
   nl: "Néerlandais", tr: "Turc", ja: "Japonais", ko: "Coréen",
+  pl: "Polonais", uk: "Ukrainien", sv: "Suédois", da: "Danois", nb: "Norvégien", fi: "Finnois", cs: "Tchèque", ro: "Roumain", ca: "Catalan", el: "Grec",
 };
-const ORDER: Exclude<LangPref, "auto">[] = ["fr", "en", "es", "pt", "it", "de", "nl", "tr", "ru", "hi", "zh", "ja", "ko"];
+// 10.0 : 23 langues, les voisines ensemble (latines, germaniques et nordiques, slaves, puis les autres alphabets)
+const ORDER: Exclude<LangPref, "auto">[] = ["fr", "en", "es", "ca", "pt", "it", "ro", "de", "nl", "sv", "da", "nb", "fi", "pl", "cs", "tr", "el", "uk", "ru", "hi", "zh", "ja", "ko"];
 
 export default function Language() {
   useLang();

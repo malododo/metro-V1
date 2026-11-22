@@ -73,12 +73,22 @@ def cmd_index(a):
     print(f"{len(mine) - len(failed)}/{len(mine)} index faits" + (f" ; en échec : {', '.join(failed)}" if failed else ""))
 
 
+_IDX: dict = {}
+
+
+def _index(net: str) -> dict:
+    if net not in _IDX:
+        f = os.path.join(STOPS, f"{net}.json.gz")
+        _IDX[net] = json.loads(gzip.decompress(open(f, "rb").read())) if os.path.exists(f) else {}
+    return _IDX[net]
+
+
 def _points(net: str) -> list[tuple[float, float]]:
-    f = os.path.join(STOPS, f"{net}.json.gz")
-    if not os.path.exists(f):
-        return []
-    data = json.loads(gzip.decompress(open(f, "rb").read()))
-    return [(s[2], s[3]) for s in data.get("stations") or []]
+    return [(s[2], s[3]) for s in _index(net).get("stations") or []]
+
+
+def _codes(net: str) -> list[str]:
+    return [str(r[1] or "") for r in _index(net).get("routes") or []]
 
 
 def _live(m: dict) -> bool:
@@ -97,7 +107,11 @@ def cmd_finish(_a):
     all_pts += idf
     live_pts += idf
     nets["idf"] = {"region": "11", "live": True}
+    # les réseaux déjà lus, pour les doublons : centre, rayon et numéros de ligne
+    areas = [((48.857, 2.352), 70.0, _codes("idf"))]
     for k, m in man.items():
+        if m.get("center"):
+            areas.append((tuple(m["center"]), float(m.get("radius_km") or 30), _codes(k)))
         pts = _points(k)
         all_pts += pts
         if _live(m):
@@ -109,21 +123,22 @@ def cmd_finish(_a):
     seen = france.Grid(all_pts)
     kept, dups, empty = {}, [], []
     # les plus gros d'abord : un petit réseau doublé par un grand est retiré, pas l'inverse
-    for k in sorted(auto, key=lambda k: -len(_points(k))):
+    for k in sorted(auto, key=lambda k: -len(_index(k).get("stations") or [])):
         m = auto[k]
         pts = _points(k)
         geo = france.geometry(pts)
         if not geo:
             empty.append(k)
             continue
-        if france.same_network(pts, seen):
+        (lat, lon), radius = geo
+        near_codes = [c for (c0, r0, cs) in areas if france.haversine_km(lat, lon, c0[0], c0[1]) < r0 + radius for c in cs]
+        if france.same_network(pts, seen, codes=_codes(k), other_codes=near_codes):
             dups.append(k)
             try:
                 os.remove(os.path.join(STOPS, f"{k}.json.gz"))
             except OSError:
                 pass
             continue
-        (lat, lon), radius = geo
         if france.haversine_km(lat, lon, 48.857, 2.352) < 60:  # en Île-de-France : PRIM lit déjà tout
             dups.append(k)
             try:
@@ -136,6 +151,7 @@ def cmd_finish(_a):
         m.update({"center": [lat, lon], "radius_km": radius, "region": reg, "stops": len(pts)})
         m["city"] = near[0] if near else m.get("aom") or m["label"]  # la commune au centre du réseau
         kept[k] = m
+        areas.append(((lat, lon), radius, _codes(k)))
         for p in pts:
             seen.cells[(int(p[0] // seen.cell), int(p[1] // seen.cell))].append(p)
         all_pts += pts

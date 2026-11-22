@@ -1,6 +1,6 @@
 """10.0 — Toute la France (backend/france.py) : choix des horaires du point d'accès national, géométrie d'un réseau,
 doublons, couverture par région. Sans réseau."""
-from france import CommuneGrid, Grid, coverage, geometry, pick_feeds, same_network
+from france import CommuneGrid, Grid, coverage, geometry, line_code, pick_feeds, same_network
 
 
 def ds(i, title="Réseau urbain", publisher="Agglo", resources=None, **kw):
@@ -106,3 +106,14 @@ def test_commune_grid_region_of_a_point():
     cg = CommuneGrid([commune("54395", "44", 1, 48.69, 6.18), commune("69123", "84", 1, 45.76, 4.83)])
     assert cg.region(48.7, 6.2) == "44" and cg.region(45.75, 4.85) == "84"
     assert cg.region(10.0, -60.0) is None
+
+
+def test_same_stops_but_other_lines_is_not_a_duplicate():
+    base = [(45.0 + i * 0.01, 5.0) for i in range(50)]
+    g = Grid(base)
+    near = [(la + 0.0003, lo) for la, lo in base]
+    # le réseau urbain republié : mêmes arrêts, mêmes lignes → doublon
+    assert same_network(near, g, codes=["Ligne 1", "L2", "3"], other_codes=["1", "2", "3", "4"])
+    # les cars de la région aux mêmes arrêts, avec leurs propres lignes → gardés
+    assert not same_network(near, g, codes=["101", "102", "T72"], other_codes=["1", "2", "3", "4"])
+    assert line_code("Ligne 12") == "12" and line_code("L 4") == "4" and line_code("T3a") == "T3A"
