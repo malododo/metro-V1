@@ -3059,5 +3059,9 @@ const T: Record<string, string> = {
   "mais": "men",
   "plages": "tidsintervall",
   "À ajouter à votre écran. ": "Att lägga till på din skärm. ",
+  // V10 (point 4)
+  "Un souci est survenu": "Något gick fel",
+  "Rapports de plantage": "Kraschrapporter",
+  "Le message d’erreur et la page, sans rien de personnel ; 30 jours": "Felmeddelandet och sidan, inget personligt; 30 dagar",
 };
 export default T;

@@ -13,3 +13,5 @@ jobs:
           curl -sS --max-time 90 "$B/health"; echo
           curl -sS --max-time 90 "$B/api/status?check=true"; echo
           curl -sS --max-time 60 "$B/api/stations/nearby?lat=48.8848&lon=2.3384&mode=metro" | head -c 1500; echo
+          echo "--- Plantages de l'appli (7 derniers jours, regroupés)"
+          curl -sS --max-time 60 "$B/api/crash/summary" | python3 -m json.tool | head -c 6000; echo

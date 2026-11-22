@@ -3059,5 +3059,9 @@ const T: Record<string, string> = {
   "mais": "men",
   "plages": "tidsrom",
   "À ajouter à votre écran. ": "Til å legge til på skjermen din. ",
+  // V10 (point 4)
+  "Un souci est survenu": "Det oppstod et problem",
+  "Rapports de plantage": "Krasjrapporter",
+  "Le message d’erreur et la page, sans rien de personnel ; 30 jours": "Feilmeldingen og siden, ikke noe personlig; 30 dager",
 };
 export default T;

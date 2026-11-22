@@ -126,3 +126,16 @@ def test_backup_export_and_restore(s):
     assert "avant_restauration" in kinds
     bad = s.post(f"{API}/devices/{b}/restore", json={"file": json.dumps({"format": "x"})})
     assert bad.status_code == 422 and bad.json()["detail"]
+
+
+def test_crash_reports_are_kept_and_summarized(s):
+    """V10, point 4 : l'appli envoie ses plantages ; le serveur les garde sans rien de personnel et les résume."""
+    msg = f"TypeError: essai {rand_id()}"
+    r = s.post(f"{API}/crash", json={"crashes": [
+        {"kind": "render", "msg": msg, "stack": "at Carte\nat App", "where": "/carte", "version": "10.0.9", "os": "android 35", "count": 2, "at": 1},
+        {"kind": "fatal", "msg": msg, "where": "/carte", "version": "10.0.9", "os": "android 35", "email": "malo@exemple.fr"},
+    ]})
+    assert r.status_code == 200 and r.json()["kept"] == 2
+    g = next(x for x in s.get(f"{API}/crash/summary").json()["groups"] if x["msg"] == msg)
+    assert g["count"] == 3 and g["where"] == "/carte" and "email" not in g
+    assert s.post(f"{API}/crash", json={"crashes": [{"msg": "x" * 401}]}).status_code == 422

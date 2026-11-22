@@ -3059,5 +3059,9 @@ const T: Record<string, string> = {
   "mais": "ale",
   "plages": "úseků",
   "À ajouter à votre écran. ": "K přidání na vaši obrazovku. ",
+  // V10 (point 4)
+  "Un souci est survenu": "Něco se pokazilo",
+  "Rapports de plantage": "Hlášení o pádech",
+  "Le message d’erreur et la page, sans rien de personnel ; 30 jours": "Chybová zpráva a stránka, nic osobního; 30 dní",
 };
 export default T;

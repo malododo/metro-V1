@@ -3059,5 +3059,9 @@ const T: Record<string, string> = {
   "mais": "але",
   "plages": "проміжків",
   "À ajouter à votre écran. ": "Можна додати на екран. ",
+  // V10 (point 4)
+  "Un souci est survenu": "Сталася помилка",
+  "Rapports de plantage": "Звіти про збої",
+  "Le message d’erreur et la page, sans rien de personnel ; 30 jours": "Текст помилки і сторінка, нічого особистого; 30 днів",
 };
 export default T;

@@ -3059,5 +3059,9 @@ const T: Record<string, string> = {
   "mais": "ale",
   "plages": "przedziały",
   "À ajouter à votre écran. ": "Do dodania na twój ekran. ",
+  // V10 (point 4)
+  "Un souci est survenu": "Wystąpił problem",
+  "Rapports de plantage": "Raporty o awariach",
+  "Le message d’erreur et la page, sans rien de personnel ; 30 jours": "Komunikat o błędzie i strona, nic osobistego; 30 dni",
 };
 export default T;

@@ -3059,5 +3059,9 @@ const T: Record<string, string> = {
   "mais": "mutta",
   "plages": "aikaväliä",
   "À ajouter à votre écran. ": "Lisättäväksi näytöllesi. ",
+  // V10 (point 4)
+  "Un souci est survenu": "Jokin meni vikaan",
+  "Rapports de plantage": "Kaatumisraportit",
+  "Le message d’erreur et la page, sans rien de personnel ; 30 jours": "Virheilmoitus ja sivu, ei mitään henkilökohtaista; 30 päivää",
 };
 export default T;

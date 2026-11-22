@@ -23,6 +23,7 @@ import re
 import os
 import httpx
 
+import crashes
 import geo
 import guard
 import realtime
@@ -64,6 +65,7 @@ async def lifespan(_app):
     await db.devices.create_index("device_id", unique=True)
     await db.shared_layouts.create_index("code", unique=True)
     await db.accounts.create_index("email", unique=True)
+    await db.crashes.create_index("created_at", expireAfterSeconds=crashes.KEEP_DAYS * 86400)  # V10 : 30 jours au plus
     await account_secret()
     log_mail_config()  # 10.0 : ce qui est réglé pour les e-mails, sans secret, dans le journal de Render
     task = asyncio.create_task(keep_awake()) if os.environ.get("RENDER_EXTERNAL_URL") and os.environ.get("KEEP_AWAKE", "1") != "0" else None
@@ -7459,6 +7461,48 @@ async def screens_state(body: ScreensIn, request: Request = None):
                     "firmware_version": doc.get("firmware_version"), "paired": doc.get("last_seen") is not None,
                     **seen_state(doc.get("last_seen"))})
     return {"screens": out}
+
+
+# ---------------------------------------------------------------- V10 : rapports de plantage de l'appli (crashes.py)
+class CrashIn(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    kind: str = Field("global", max_length=10)
+    msg: str = Field("", max_length=400)
+    stack: str = Field("", max_length=2500)
+    where: str = Field("", max_length=200)
+    version: str = Field("", max_length=40)
+    os: str = Field("", max_length=40)
+    count: int = Field(1, ge=1, le=99999)
+
+
+class CrashesIn(BaseModel):
+    crashes: List[CrashIn] = Field(default_factory=list, max_length=20)
+
+
+_crash_budget = crashes.Budget()
+
+
+@api_router.post("/crash")
+async def crash_report(body: CrashesIn, request: Request):
+    """Les plantages gardés par l'appli, envoyés au lancement suivant (frontend/src/crash.ts). Rien de personnel n'est
+    reçu ni gardé (ni adresse internet, ni code d'écran) ; 30 jours au plus. Au-delà de 60 par heure et par adresse, les
+    suivants sont ignorés (réponse « ok » quand même : l'appli les efface)."""
+    n = _crash_budget.take(caller_ip(request), len(body.crashes))
+    docs = [c for c in (crashes.clean(x.model_dump()) for x in body.crashes[:n]) if c]
+    now = datetime.now(timezone.utc)
+    for d in docs:
+        d["created_at"] = now
+    if docs:
+        await db.crashes.insert_many(docs)
+    return {"ok": True, "kept": len(docs)}
+
+
+@api_router.get("/crash/summary")
+async def crash_summary(days: int = Query(7, ge=1, le=30)):
+    """Les plantages les plus fréquents des derniers jours, regroupés (pour le workflow « Diagnostic serveur »)."""
+    since = datetime.now(timezone.utc) - timedelta(days=days)
+    docs = await db.crashes.find({"created_at": {"$gte": since}}, {"_id": 0}).sort("created_at", -1).to_list(5000)
+    return {"days": days, **crashes.summarize(docs)}
 
 
 # ---------------------------------------------------------------- 10.0 : sauvegarde, export et restauration

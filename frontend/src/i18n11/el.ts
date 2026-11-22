@@ -3059,5 +3059,9 @@ const T: Record<string, string> = {
   "mais": "αλλά",
   "plages": "διαστήματα",
   "À ajouter à votre écran. ": "Για προσθήκη στην οθόνη σας. ",
+  // V10 (point 4)
+  "Un souci est survenu": "Παρουσιάστηκε πρόβλημα",
+  "Rapports de plantage": "Αναφορές σφαλμάτων",
+  "Le message d’erreur et la page, sans rien de personnel ; 30 jours": "Το μήνυμα σφάλματος και η σελίδα, τίποτα προσωπικό· 30 ημέρες",
 };
 export default T;

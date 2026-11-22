@@ -3059,5 +3059,9 @@ const T: Record<string, string> = {
   "mais": "però",
   "plages": "franges",
   "À ajouter à votre écran. ": "Per afegir a la teva pantalla. ",
+  // V10 (point 4)
+  "Un souci est survenu": "S’ha produït un problema",
+  "Rapports de plantage": "Informes d’errors",
+  "Le message d’erreur et la page, sans rien de personnel ; 30 jours": "El missatge d’error i la pàgina, res de personal; 30 dies",
 };
 export default T;
