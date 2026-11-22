@@ -1,0 +1,39 @@
+[
+ null,
+ {
+  "zoom": 14,
+  "ready": false,
+  "raster": true,
+  "appStops": 0,
+  "whole": [],
+  "dump": null,
+  "cover": null,
+  "net": "ok",
+  "bus": "ok",
+  "styleLoaded": false,
+  "loaded": false,
+  "qhLayers": [
+   "qh-busline-case:none:0",
+   "qh-busline:none:0",
+   "qh-line-case:visible:0",
+   "qh-line:visible:0",
+   "qh-bus-cluster:visible:13.4",
+   "qh-bus-count:visible:13.4",
+   "qh-bus:visible:13.4",
+   "qh-st:visible:11.4",
+   "qh-hub:visible:9",
+   "qh-hub-name:visible:11.4",
+   "qh-st-name:visible:13",
+   "qh-bus-name:visible:15.2"
+  ],
+  "drawn": 0,
+  "drawnAll": 0,
+  "netSource": 0,
+  "busSource": 0,
+  "sampleWhole": null,
+  "sampleApp": null
+ }
+]
+
+[warning] [expo-notifications] Listening to push token changes is not yet fully supported on web. Adding a listener will have no effect.
+[warning] Animated: `useNativeDriver` is not supported because the native animated module is missing. Falling back to JS-based animation. To resolve this, add `RCTAnimation` module to this app, or remove `useNativeDriver`. Make sure to run `bundle exec pod install` first. Read more about autolinking
