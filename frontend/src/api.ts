@@ -5,6 +5,7 @@ import React from "react";
 import { haversine } from "@/src/geo";
 import { getLang, t } from "@/src/i18n";
 import { pinKind, pinTarget } from "@/src/pinStatus";
+import { singleFlight } from "@/src/singleFlight";
 import { queryClient } from "@/src/query-client";
 export const queryClientRef = () => queryClient;
 import { storage } from "@/src/utils/storage";
@@ -819,16 +820,21 @@ export function useServerStatus() {
 const ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 let deviceIdMem: string | null = null;
 
-export async function ensureDeviceId(): Promise<string> {
-  if (deviceIdMem) return deviceIdMem;
+// V10 (relecture) : les appels simultanés du premier lancement partagent une seule lecture (singleFlight) ; avant,
+// chacun pouvait tirer son propre code, et l'appli changeait de code au lancement suivant
+const loadDeviceId = singleFlight(async () => {
   const saved = await storage.getItem("device_id", "");
   let id: string = typeof saved === "string" ? saved : "";
   if (!id) {
     id = Array.from({ length: 6 }, () => ALPHABET[Math.floor(Math.random() * ALPHABET.length)]).join("");
     await storage.setItem("device_id", id);
   }
-  deviceIdMem = id;
-  return id;
+  if (!deviceIdMem) deviceIdMem = id; // un écran choisi entre-temps (activateDevice) garde la main
+  return deviceIdMem;
+});
+export async function ensureDeviceId(): Promise<string> {
+  if (deviceIdMem) return deviceIdMem;
+  return loadDeviceId();
 }
 
 export async function cacheDevice(d: Device) {
@@ -1393,15 +1399,23 @@ let ops: Op[] | null = null;
 let flushing = false;
 const listeners = new Set<(n: number) => void>();
 const notify = () => listeners.forEach((f) => f(ops?.length ?? 0));
-async function loadOps(): Promise<Op[]> {
-  if (ops) return ops;
+// V10 (relecture) : une seule lecture même si plusieurs appels arrivent ensemble (démarrage : envoi de la file, compteur,
+// réglage touché) ; avant, chacun pouvait créer sa propre copie de la file — un réglage perdu ou envoyé deux fois
+const readOps = singleFlight(async () => {
+  let list: Op[] = [];
   try {
     const raw = await storage.getItem(OPS_KEY, "[]");
-    ops = JSON.parse(String(raw)) as Op[];
+    const v = JSON.parse(String(raw));
+    list = Array.isArray(v) ? (v as Op[]) : [];
   } catch {
-    ops = [];
+    list = [];
   }
-  return ops!;
+  if (!ops) ops = list;
+  return ops;
+});
+async function loadOps(): Promise<Op[]> {
+  if (ops) return ops;
+  return readOps();
 }
 const saveOps = () => storage.setItem(OPS_KEY, JSON.stringify(ops ?? []));
 

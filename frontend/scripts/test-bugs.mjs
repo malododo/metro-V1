@@ -6,6 +6,7 @@ import { NET_RULES_JS } from "../src/map/netRules.ts";
 import { STOPS_RULES_JS } from "../src/map/stopsRules.ts";
 import { pinKind, pinTarget } from "../src/pinStatus.ts";
 import { scrub } from "../src/scrub.ts";
+import { singleFlight } from "../src/singleFlight.ts";
 
 // ---- Point 3 : l'écran du code PIN seulement quand le serveur parle vraiment du code
 assert.equal(pinKind("/devices/ABC123", 403, "PIN required"), "required");
@@ -125,5 +126,32 @@ assert.deepEqual(ix.drop, ["u4"]);
 assert.equal(R.stopsStale({ t: 0 }, 8 * 86400000), true);
 assert.equal(R.stopsStale({ t: 0 }, 6 * 86400000), false);
 assert.equal(R.stopsUrl("https://x/api", 48.84831, 2.39591), "https://x/api/map/stops/region?lat=48.85&lon=2.40");
+
+// ---- Relecture : le code de l'écran tiré une seule fois au premier lancement, même avec des appels simultanés
+{
+  let stored = "";
+  let draws = 0;
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const load = singleFlight(async () => {
+    await wait(5); // lecture du stockage
+    if (!stored) {
+      draws++;
+      const id = `CODE${draws}`;
+      await wait(5); // écriture
+      stored = id;
+    }
+    return stored;
+  });
+  const ids = await Promise.all([load(), load(), load(), load(), load()]);
+  assert.equal(draws, 1);
+  assert.deepEqual(new Set(ids), new Set(["CODE1"]));
+  assert.equal(await load(), "CODE1"); // plus tard : relu, pas retiré
+  assert.equal(draws, 1);
+  // une erreur ne bloque pas l'essai suivant
+  let n = 0;
+  const flaky = singleFlight(async () => { n++; if (n === 1) throw new Error("x"); return "ok"; });
+  await assert.rejects(flaky());
+  assert.equal(await flaky(), "ok");
+}
 
 console.log("Bugs V10 : tous les tests passent");

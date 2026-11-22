@@ -181,7 +181,7 @@ export default function Dashboard() {
     queryKey: ["dashboard", device?.device_id, device?.active_profile ?? "home", "home"],
     enabled: !!device,
     queryFn: () => api<DashboardView>(`/dashboard/${device!.device_id}?profile=${device!.active_profile ?? "home"}&screen=home`),
-    refetchInterval: 120000,
+    refetchInterval: homeOn ? 120000 : false, // V10 : Maison pas activé, l'aperçu est lu une fois (plus toutes les 2 min)
   });
   // Aperçu en pages (Transport, Horloge, Maison) qui suivent le doigt ; chaque page montre son écran tel quel
   const views = useMemo(
