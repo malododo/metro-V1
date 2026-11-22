@@ -60,9 +60,23 @@ with sync_playwright() as p:
     ctx.set_offline(False)
     page.close()
 
-    # 3. La carte (arrêts et lignes) autour du domicile de démonstration
-    page = open_page(ctx, "/carte", 12000)
-    shot(page, "carte", "la carte, 12 s après l'ouverture")
+    # 3. La carte (arrêts et lignes) autour du domicile de démonstration, et ce que la page de la carte a en mémoire
+    logs: list[str] = []
+    page = ctx.new_page()
+    page.on("console", lambda m: logs.append(f"[{m.type}] {m.text}"[:300]))
+    page.goto(f"{APP}/carte", wait_until="networkidle", timeout=90000)
+    page.wait_for_timeout(15000)
+    shot(page, "carte", "la carte, 15 s après l'ouverture")
+    state = []
+    for fr in page.frames:
+        try:
+            state.append(fr.evaluate("""() => typeof map === 'undefined' ? null : ({ zoom: map && map.getZoom(), ready, raster,
+                appStops: appStops.length, whole: Object.keys(whole).map(k => k + ':' + whole[k].data.length),
+                dump: stopsDump ? stopsDump.d.st.length : null, cover: stopsDump ? stopsDump.e.b : null,
+                net: map && map.getSource('qh-net') ? 'ok' : 'absente', bus: map && map.getSource('qh-bus') ? 'ok' : 'absente' })"""))
+        except Exception as e:  # noqa: BLE001
+            state.append(f"cadre illisible : {e}"[:200])
+    (OUT / "carte-diagnostic.txt").write_text(json.dumps(state, ensure_ascii=False, indent=1) + "\n\n" + "\n".join(logs[-80:]), encoding="utf-8")
     page.close()
 
     # 4. Réglages, et la page Confidentialité (ligne « Rapports de plantage »)

@@ -217,7 +217,9 @@ export default function Dashboard() {
   };
 
   let state: UiState = "ok";
-  if (dash.isError) state = "network";
+  // V10 : hors ligne aussi quand la lecture est « en pause » faute de réseau (sur le web, la bibliothèque des requêtes
+  // n'essaie même pas : il n'y avait donc jamais d'erreur, et jamais « Hors ligne »)
+  if (dash.isError || dash.fetchStatus === "paused") state = "network";
   else if (v?.device.paired && v.device.online === false) state = "offline";
   else if (v?.device.paired && v.device.wifi_ok === false) state = "nowifi";
   else if (v?.state === "no_metro") state = "no_metro";
