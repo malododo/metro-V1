@@ -134,7 +134,7 @@ export default function Widgets() {
 
   // ---- les widgets posés : ce qu'ils montrent, et où le changer
   const main = d.stops?.[0] ?? null;
-  const placedRows = (placed ?? []).map((p) => {
+  const placedRows = (Array.isArray(placed) ? placed : []).map((p) => {
     const k = kindOf(p.name);
     const rid = store.byWidget[String(p.id)];
     const r = store.list.find((x) => x.id === rid) ?? null;

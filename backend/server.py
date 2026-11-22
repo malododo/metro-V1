@@ -1464,7 +1464,19 @@ async def gtfs_lookup(net: str):
 # ---------------------------------------------------------------- GTFS : chargé à la demande, gardé un jour
 # Les gros réseaux (« subset » : Lyon, Milan) ne gardent que les stations demandées ; une station nouvelle relance la
 # lecture (une minute environ) pendant que l'ancienne version continue de servir.
-_GTFS: dict[str, tuple[float, Any]] = {}
+_GTFS: "OrderedDict[str, tuple[float, Any]]" = OrderedDict()
+# 10.0 : avec toute la France (plusieurs centaines de réseaux), on ne garde en mémoire que les horaires des réseaux
+# servis le plus récemment ; les autres sont relus depuis le disque (GTFS_DIR) à la demande
+GTFS_KEEP = int(os.environ.get("GTFS_KEEP") or 16)
+
+
+def _gtfs_keep(net: str, entry: tuple[float, Any]):
+    _GTFS[net] = entry
+    _GTFS.move_to_end(net)
+    while len(_GTFS) > GTFS_KEEP:
+        _GTFS.popitem(last=False)
+
+
 _GTFS_LOCKS: dict[str, asyncio.Lock] = {}
 _GTFS_WANT: dict[str, set] = {}
 UA = {"User-Agent": "QuaiDheure/5.0 (github.com/malododo/metro-V1)"}
@@ -1496,6 +1508,8 @@ async def gtfs_net(net: str, wait: float = 30, need: Optional[set] = None):
             want |= need
             await _gtfs_want_save(net)
     hit = _GTFS.get(net)
+    if hit is not None:
+        _GTFS.move_to_end(net)
     ok = hit is not None and (not subset or not need or need <= (hit[1].keep or set()))
     if ok and time.time() - hit[0] < 86400:
         return hit[1]
@@ -1574,12 +1588,12 @@ async def _gtfs_load(net: str):
         try:
             path = await _gtfs_zip(net)
             g = await asyncio.to_thread(Gtfs, str(path), keep, NETWORKS[net].get("remap"))
-            _GTFS[net] = (time.time(), g)
+            _gtfs_keep(net, (time.time(), g))
             logger.info("GTFS %s : %d stations, %d lignes%s", net, len(g.stations), len(g.routes), f" ({len(keep)} demandées)" if subset else "")
             return g
         except Exception as e:  # noqa: BLE001
             if hit:  # on garde l'ancien jusqu'au prochain essai (dans 1 h)
-                _GTFS[net] = (time.time() - 86400 + 3600, hit[1])
+                _gtfs_keep(net, (time.time() - 86400 + 3600, hit[1]))
                 return hit[1]
             raise RuntimeError(f"GTFS {net} indisponible : {e}") from e
 

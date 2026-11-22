@@ -39,7 +39,7 @@ const STATIONS_FROM = 12.4; // carte vectorielle : les stations se montrent dès
 const PARIS = { lat: 48.8566, lon: 2.3522 };
 const HEAVY: TransitMode[] = ["metro", "rer", "train", "tram"];
 // une grande correspondance : au moins deux lignes lourdes différentes (comme le serveur, backend/lines.py › is_hub)
-const isHub = (lines: Line[]) => new Set(lines.filter((l) => HEAVY.includes(l.mode as TransitMode)).map((l) => `${l.mode}:${l.code}`)).size >= 2;
+const isHub = (lines: Line[]) => new Set((lines ?? []).filter((l) => HEAVY.includes(l.mode as TransitMode)).map((l) => `${l.mode}:${l.code}`)).size >= 2;
 const km = (m: number) => (m < 950 ? `${Math.max(50, Math.round(m / 50) * 50)} m` : `${(m / 1000).toFixed(1).replace(".", ",")} km`);
 
 type Sel = { kind: "stop"; stop: MapStop } | { kind: "pin"; at: LatLon; address: AddressResult | null } | null;
@@ -146,7 +146,7 @@ export default function MapPage() {
             const next = { ...old };
             for (const st of r.stations) {
               delete next[st.id]; // revue : elle repasse en dernier, on oublie d'abord les plus anciennement vues
-              next[st.id] = st;
+              next[st.id] = { ...st, modes: st.modes ?? [], lines: st.lines ?? [] }; // 10.0 : un réseau qui ne dit pas ses lignes ne casse pas la carte
             }
             const ids = Object.keys(next);
             if (ids.length > 600) for (const id of ids.slice(0, ids.length - 600)) delete next[id]; // la mémoire reste petite
@@ -238,7 +238,7 @@ export default function MapPage() {
     if (look.show.bus && look.detail !== "simple") m.add("bus");
     return m;
   }, [look]);
-  const visible = useMemo(() => Object.values(stops).filter((st) => st.modes.some((m) => shown.has(m))), [stops, shown]);
+  const visible = useMemo(() => Object.values(stops).filter((st) => (st.modes ?? []).some((m) => shown.has(m))), [stops, shown]);
   const zoom = region?.zoom ?? 15;
   const mode = shown.size === 1 && shown.has("bus") ? "bus" : "all";
   // les repères de la carte en images : calculés seulement quand elle sert (rien à faire pour la carte vectorielle)
@@ -247,7 +247,7 @@ export default function MapPage() {
     if (vector) return out;
     if (zoom >= STOPS_FROM - 0.3)
       for (const st of visible) {
-        const big = st.modes.some((m) => m !== "bus");
+        const big = (st.modes ?? []).some((m) => m !== "bus");
         if (!big && zoom < 15.2 && mode !== "bus") continue; // les arrêts de bus quand on est assez près
         const color = (st.lines.find((l) => l.mode !== "bus") ?? st.lines[0])?.color || colors.brandPrimary;
         out.push({
@@ -272,7 +272,7 @@ export default function MapPage() {
         lat: st.lat,
         lon: st.lon,
         name: st.name,
-        big: st.modes.some((m) => m !== "bus"),
+        big: (st.modes ?? []).some((m) => m !== "bus"),
         hub: isHub(st.lines),
         color: (st.lines.find((l) => l.mode !== "bus") ?? st.lines[0])?.color || colors.brandPrimary,
         modes: st.modes.join(","),

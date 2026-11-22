@@ -87,3 +87,16 @@ def test_search_rank():
 def test_legacy_modes_for_old_firmware():
     out = S.legacy_modes({"transit": [{"line": {"code": "J", "mode": "train"}}, {"line": {"code": "A", "mode": "rer"}}], "x": "train"})
     assert out["transit"][0]["line"]["mode"] == "rer" and out["transit"][1]["line"]["mode"] == "rer" and out["x"] == "train"
+
+
+def test_gtfs_memory_keeps_only_recent_networks():
+    # 10.0 : toute la France, mais seulement les GTFS_KEEP réseaux servis le plus récemment en mémoire
+    saved = dict(S._GTFS)
+    try:
+        S._GTFS.clear()
+        for i in range(S.GTFS_KEEP + 3):
+            S._gtfs_keep(f"n{i}", (0.0, object()))
+        assert len(S._GTFS) == S.GTFS_KEEP and "n0" not in S._GTFS and f"n{S.GTFS_KEEP + 2}" in S._GTFS
+    finally:
+        S._GTFS.clear()
+        S._GTFS.update(saved)

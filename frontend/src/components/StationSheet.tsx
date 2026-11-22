@@ -31,7 +31,7 @@ export function StationSheet({ station, place, onClose, onLine }: {
     queryFn: () => stationLines(station!.id, place?.lat, place?.lon, station!.name, station!.lat != null ? { lat: station!.lat, lon: station!.lon } : undefined),
   });
   const st = q.data?.station;
-  const pre = station && "preLine" in station ? station.preLine : undefined;
+  const pre = station && typeof station === "object" && "preLine" in station ? station.preLine : undefined;
   const pick = (l: Line) => {
     if (!st) return;
     if (onLine) {
