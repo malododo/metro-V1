@@ -154,3 +154,14 @@ def test_urban_and_school_network_is_kept_and_query_strings_matter():
     known = ["https://exs.cityway.fr/gtfs.aspx?key=OPENDATA&operatorCode=SAINTMALO"]
     assert fid(22) in pick_feeds([ds(22, resources=[a])], known_urls=known)
     assert why_skipped(ds(22, resources=[a]), known_urls=known) is None
+
+
+def test_same_numbers_but_other_colors_is_another_network():
+    base = [(47.39 + i * 0.002, 0.69) for i in range(50)]
+    g = Grid(base)
+    near = [(la + 0.0003, lo) for la, lo in base]
+    tours = ["1|#E2001A", "2|#0069B4", "3|#00A650", "4|#F39200"]
+    # le car régional Rémi : ses lignes 1 à 4 passent aux mêmes arrêts, mais avec ses propres couleurs
+    assert not same_network(near, g, codes=["1|#6C2B83", "2|#6C2B83", "3|#6C2B83"], other_codes=tours)
+    # le même réseau de Tours republié : mêmes numéros, mêmes couleurs (écrites autrement)
+    assert same_network(near, g, codes=["Ligne 1|e2001a", "2|#0069B4", "3|"], other_codes=tours)

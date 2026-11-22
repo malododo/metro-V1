@@ -108,7 +108,8 @@ def _points(net: str) -> list[tuple[float, float]]:
 
 
 def _codes(net: str) -> list[str]:
-    return [str(r[1] or "") for r in _index(net).get("routes") or []]
+    # le numéro et la couleur de chaque ligne (« 12|#164292 ») : voir france.same_network
+    return [f"{r[1] or ''}|{(r[4] if len(r) > 4 else '') or ''}" for r in _index(net).get("routes") or []]
 
 
 def _live(m: dict) -> bool:

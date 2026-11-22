@@ -213,11 +213,27 @@ def same_network(points: list[tuple[float, float]], other: Grid, share: float = 
     sample = points[:: max(1, len(points) // 200)]
     if sum(other.near(la, lo, 0.1) for la, lo in sample) < share * len(sample):
         return False
-    mine = {line_code(c) for c in codes if line_code(c)}
+    mine = {_sig(c) for c in codes if _sig(c)[0]}
     if not mine:
         return True
-    known = {line_code(c) for c in other_codes if line_code(c)}
-    return len(mine & known) >= share * len(mine)
+    # 10.0 : « 12|#164292 » = la ligne 12, en bleu. Deux réseaux qui ont chacun leur ligne 1 (le bus de Tours et le car
+    # Rémi) ne sont pas le même réseau : quand les deux lignes ont une couleur, elle doit être la même
+    known: dict[str, set] = defaultdict(set)
+    for c in other_codes:
+        code, color = _sig(c)
+        if code:
+            known[code].add(color)
+    def same(code: str, color: str) -> bool:
+        if code not in known:
+            return False
+        colors = known[code] - {""}
+        return not color or not colors or color in colors
+    return sum(same(c, col) for c, col in mine) >= share * len(mine)
+
+
+def _sig(c: str) -> tuple[str, str]:
+    code, _, color = str(c or "").partition("|")
+    return line_code(code), color.strip().upper().lstrip("#")
 
 
 def commune_point(c: Mapping) -> Optional[tuple[float, float]]:
