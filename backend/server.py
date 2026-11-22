@@ -3874,6 +3874,10 @@ async def stations_search(q: str, lat: Optional[float] = None, lon: Optional[flo
             named = bool(set(query_words(meta.get("city") or "")) & qw)
             if lat is not None and not named and haversine_m(lat, lon, *meta["center"]) > 150_000:
                 continue
+            # 10.0 : sans position, les centaines de réseaux de toute la France seulement si leur ville est nommée
+            # (sinon chaque recherche relirait tous leurs index)
+            if lat is None and not named and meta.get("auto"):
+                continue
             if stop_index(net) or net in _GTFS or (lat is not None and network_at(lat, lon) == net):
                 jobs.append(_search_gtfs(net, q))
         if len(norm(q)) >= 3 and (lat is None or haversine_m(lat, lon, 46.52, 6.63) < 250_000):
