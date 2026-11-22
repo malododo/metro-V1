@@ -1,0 +1,7 @@
+[
+ null,
+ "cadre illisible : Frame.evaluate: ReferenceError: stopsDump is not defined\n    at eval (eval at evaluate (:370:30), <anonymous>:3:23)\n    at UtilityScript.evaluate (<anonymous>:377:18)\n    at UtilityS"
+]
+
+[warning] [expo-notifications] Listening to push token changes is not yet fully supported on web. Adding a listener will have no effect.
+[warning] Animated: `useNativeDriver` is not supported because the native animated module is missing. Falling back to JS-based animation. To resolve this, add `RCTAnimation` module to this app, or remove `useNativeDriver`. Make sure to run `bundle exec pod install` first. Read more about autolinking
