@@ -863,6 +863,40 @@ def fireflies_step(alarms: list, now: datetime) -> tuple:
     return level, (ring - timedelta(seconds=300 * k)) if k >= 1 else None
 
 
+# 10.0 (Labo, « Prévision du retard ») : ce que les passages en direct ont montré, heure par heure. Chaque fois qu'un
+# passage est sur le point de partir (dans les 3 minutes), l'écart entre l'heure en direct et l'heure prévue est noté,
+# par ligne, arrêt, jour de la semaine et heure ; au bout de quelques semaines, « Ce bus a souvent 4 min de retard le
+# jeudi matin », et l'heure corrigée.
+def delay_sample(dep: dict, now: datetime) -> Optional[int]:
+    """Le retard (en minutes, de −5 à 60) d'un passage sur le point de partir, s'il a une heure prévue et une en direct."""
+    t, aimed = dep.get("time"), dep.get("aimed")
+    if not dep.get("realtime") or not isinstance(t, datetime) or not isinstance(aimed, datetime):
+        return None
+    if not 0 <= (t - now).total_seconds() <= 180:
+        return None
+    return max(-5, min(60, round((t - aimed).total_seconds() / 60)))
+
+
+def day_part(h: int) -> str:
+    return "matin" if 5 <= h < 12 else "après-midi" if 12 <= h < 18 else "soir" if 18 <= h < 23 else "nuit"
+
+
+DAYS_NAMES = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"]
+
+
+def delay_hint_from(doc: Optional[dict], weekday: int, hour: int, min_samples: int = 6) -> Optional[dict]:
+    """Le retard habituel à retenir pour ce créneau (au moins `min_samples` passages, 2 minutes en moyenne), sinon None."""
+    if not doc:
+        return None
+    n = float(doc.get("n") or 0)
+    if n < min_samples:
+        return None
+    mean = float(doc.get("sum") or 0) / n
+    if mean < 1.5:
+        return None
+    return {"minutes": int(round(mean)), "day": DAYS_NAMES[weekday], "part": day_part(hour), "n": int(n)}
+
+
 TIMETABLE_DAYS = ("week", "sat", "sun")
 
 

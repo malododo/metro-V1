@@ -17,7 +17,11 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, Animated, Keyboard, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { AddressResult, fetchMapStops, homeAddress, Line, MapStop, placeIcon, reverseAddress, searchAddress, searchStations, SearchStation, TransitMode, useDevice } from "@/src/api";
+import { AddressResult, Device, fetchMapStops, homeAddress, Line, MapStop, placeIcon, reverseAddress, searchAddress, searchStations, SearchStation, TransitMode, useDevice } from "@/src/api";
+import { screenLines } from "@/src/components/LineSheet";
+import { useLabo } from "@/src/labo";
+import type { MovingTrain } from "@/src/map/bridge";
+import { useMetro } from "@/src/useMetro";
 import { StationSheet } from "@/src/components/StationSheet";
 import { LatLon, MapMarker, Region, TileMap } from "@/src/components/TileMap";
 import { TappedStop, VectorMap, VectorStop } from "@/src/components/VectorMap";
@@ -39,6 +43,45 @@ const km = (m: number) => (m < 950 ? `${Math.max(50, Math.round(m / 50) * 50)} m
 
 type Sel = { kind: "stop"; stop: MapStop } | { kind: "pin"; at: LatLon; address: AddressResult | null } | null;
 
+// 10.0 (Labo, « Rame en mouvement ») : la prochaine rame de chaque ligne suivie, posée sur le tracé en amont de sa
+// station, à la distance que la rame parcourt en ce qu'il reste de minutes (vitesse moyenne du mode, arrêts compris) ;
+// elle glisse toutes les 5 secondes, jusqu'à la station. C'est une estimation : le temps réel donne l'heure de passage,
+// pas la position des rames.
+const SPEED_M_PER_MIN: Record<string, number> = { metro: 450, rer: 750, train: 900, transilien: 800, tram: 300, bus: 250 };
+function useMovingTrains(device: Device | undefined): MovingTrain[] | undefined {
+  const [labo] = useLabo();
+  const m = useMetro();
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => {
+    if (!labo.moving_train) return;
+    const id = setInterval(() => setNow(Date.now()), 5000);
+    return () => clearInterval(id);
+  }, [labo.moving_train]);
+  const lines = new Map(screenLines(device).map((l) => [l.id, l]));
+  const at = (m.v?.clock?.epoch ?? now / 1000) * 1000; // l'heure à laquelle les minutes ont été calculées
+  const out: MovingTrain[] = [];
+  for (const e of labo.moving_train ? (m.v?.transit ?? []) : []) {
+    const l = lines.get(e.id);
+    if (!l || e.state !== "ok" || e.minutes == null || e.visible === false || !l.station.lat) continue;
+    const left = Math.max(0, e.minutes - (now - at) / 60000);
+    if (left > 20) continue; // trop loin pour être utile sur la carte
+    out.push({
+      id: e.id,
+      line: l.line.id,
+      color: l.line.color || "#0A84FF",
+      label: l.line.code,
+      st: { lat: l.station.lat, lon: l.station.lon },
+      back: left * (SPEED_M_PER_MIN[l.line.mode] ?? 400),
+      dest: e.destination || l.direction || "",
+      ms: 4800,
+    });
+  }
+  const key = JSON.stringify(out);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const list = useMemo(() => out, [key]); // le même envoi tant que rien ne bouge (pas à chaque rendu de la carte)
+  return labo.moving_train ? list : undefined;
+}
+
 export default function MapPage() {
   const s = useStyles();
   const { colors, scheme } = useTheme();
@@ -47,6 +90,7 @@ export default function MapPage() {
   const params = useLocalSearchParams<{ want?: string; place?: string; lat?: string; lon?: string; title?: string; for?: string; layer?: string }>();
   const want = (params.want as "lines" | "place" | "any") || "lines";
   const { data: device } = useDevice();
+  const trains = useMovingTrains(device);
   const places = device?.places ?? [];
   const place0 = places.find((p) => p.id === params.place) ?? null;
   const [placeId, setPlaceId] = useState<string | null>(null); // le lieu d'où l'on part (sinon le plus proche de la station)
@@ -294,6 +338,7 @@ export default function MapPage() {
           }}
           onLongPress={dropPin}
           onFail={() => setVector(false)}
+          trains={trains}
         />
       ) : (
         <TileMap

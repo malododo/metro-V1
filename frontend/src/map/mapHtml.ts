@@ -236,9 +236,10 @@ function velibNet(){if(!NET.velib||!map)return;var az=map.getZoom()+1;if(az<14.2
   fetch(API+"/map/velib?lat="+c.lat.toFixed(5)+"&lon="+c.lng.toFixed(5)+"&r="+Math.round(r)).then(function(x){return x.json()}).then(function(d){velib.data=d;pushVelib()}).catch(function(){velib.at=0})}
 function pushVelib(){src("qh-velib",NET.velib&&velib.data?velib.data:EMPTY)}
 
-// ------------------------------------------------------------------ rames en mouvement (Labo, pas encore activé) :
-// un point posé sur le tracé d'une ligne (/api/map/line/{id}), à une fraction du trajet ou au plus près d'une position,
-// et qui glisse le long du tracé jusqu'à sa nouvelle place
+// ------------------------------------------------------------------ rames en mouvement (Labo, « Rame en mouvement ») :
+// un point posé sur le tracé d'une ligne (/api/map/line/{id}), à une fraction du trajet, au plus près d'une position, ou
+// (st, back, dest) à « back » mètres en amont d'une station, du côté d'où vient la rame (à l'opposé de son terminus
+// « dest », retrouvé parmi les stations de la carte) ; il glisse le long du tracé jusqu'à sa nouvelle place
 function lineParts(fc){var parts=[];(fc.features||[]).forEach(function(f){var g=f.geometry,cs=g.type==="LineString"?[g.coordinates]:g.type==="MultiLineString"?g.coordinates:[];
   cs.forEach(function(pts){var d=[0];for(var i=1;i<pts.length;i++)d.push(d[i-1]+dist(pts[i-1],pts[i]));if(pts.length>1)parts.push({pts:pts,cum:d,len:d[d.length-1]})})});return parts}
 function dist(a,b){var k=Math.cos((a[1]+b[1])/2*Math.PI/180);var dx=(b[0]-a[0])*111320*k,dy=(b[1]-a[1])*110540;return Math.sqrt(dx*dx+dy*dy)}
@@ -248,10 +249,16 @@ function snap(parts,p){var best=null;parts.forEach(function(part,pi){for(var i=1
   var x=ax+vx*t,y=ay+vy*t,dd=x*x+y*y;if(!best||dd<best.dd)best={dd:dd,part:pi,d:part.cum[i-1]+(part.cum[i]-part.cum[i-1])*t}}});return best}
 function handleMov(list){var keep={};(list||[]).forEach(function(m){keep[m.id]=1;var g=lineGeo[m.line];
   if(!g){if(g!==null){lineGeo[m.line]=null;fetch(API+"/map/line/"+encodeURIComponent(m.line)+"?z=13").then(function(r){return r.json()}).then(function(fc){lineGeo[m.line]=lineParts(fc);handleMov(list)}).catch(function(){delete lineGeo[m.line]})}return}
-  if(!g.length)return;var tgt=m.p?snap(g,m.p):{part:0,d:(m.frac||0)*g[0].len};if(!tgt)return;
+  if(!g.length)return;var tgt=m.st?upstream(g,m):m.p?snap(g,m.p):{part:0,d:(m.frac||0)*g[0].len};if(!tgt)return;
   var mv=movs[m.id];if(!mv||mv.part!==tgt.part){movs[m.id]={part:tgt.part,from:tgt.d,to:tgt.d,t0:0,ms:0,color:m.color||"#0A84FF",label:m.label||"",g:g}}
   else{var now=Date.now(),d=mv.ms?mv.from+(mv.to-mv.from)*Math.min(1,(now-mv.t0)/mv.ms):mv.to;mv.from=d;mv.to=tgt.d;mv.t0=now;mv.ms=Math.max(0,m.ms==null?1200:m.ms);mv.color=m.color||mv.color;mv.label=m.label||mv.label}});
   Object.keys(movs).forEach(function(k){if(!keep[k])delete movs[k]});tick()}
+function norm(x){return String(x||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g," ").trim()}
+function stopNamed(name){var n=norm(name);if(!n)return null;var best=null;Object.keys(whole).forEach(function(k){whole[k].data.forEach(function(f){
+  if(best||f.properties.kind!=="st")return;var x=norm(f.properties.name);if(x===n||x.indexOf(n)===0||n.indexOf(x)===0)best=f.geometry.coordinates})});return best}
+function upstream(g,m){var s=snap(g,m.st);if(!s)return null;var T=stopNamed(m.dest);if(!T)return null;var t=snap(g,{lon:T[0],lat:T[1]});
+  if(!t||t.part!==s.part||Math.abs(t.d-s.d)<50)return null;var sign=t.d>s.d?-1:1;var part=g[s.part];
+  return{part:s.part,d:Math.max(0,Math.min(part.len,s.d+sign*Math.max(0,m.back||0)))}}
 var ticking=false;
 function tick(){if(ticking)return;ticking=true;requestAnimationFrame(function(){ticking=false;var now=Date.now(),more=false;pushMov(now);
   Object.keys(movs).forEach(function(k){var m=movs[k];if(m.ms&&now-m.t0<m.ms)more=true});if(more)tick()})}

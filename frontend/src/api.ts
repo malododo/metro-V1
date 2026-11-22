@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import React from "react";
 
 import { haversine } from "@/src/geo";
-import { getLang } from "@/src/i18n";
+import { getLang, t } from "@/src/i18n";
 import { queryClient } from "@/src/query-client";
 export const queryClientRef = () => queryClient;
 import { storage } from "@/src/utils/storage";
@@ -212,7 +212,20 @@ export type TransitEntry = {
   too_far?: boolean; // 6.0 : arrêt à plus de 2,5 km de son lieu : pas de « Partir dans … »
   realtime?: boolean | null; // 10.0 : la minute vient du temps réel (true) ou des horaires prévus (false) ; absent : inconnu
   warn?: boolean; // 10.0 : sa ligne est perturbée : petit ⚠ dans la case (perturbation légère ou grave)
+  delay_hint?: DelayHint | null; // 10.0 (Labo) : le retard habituel de ce créneau (serveur, d'après les passages notés)
 };
+export type DelayHint = { minutes: number; day: string; part: string; n: number };
+/** 10.0 (Labo, « Prévision du retard ») : « Souvent 4 min de retard le jeudi matin », et l'heure corrigée quand
+ * l'heure affichée est celle prévue (une heure en direct compte déjà le retard). */
+export function delayText(e: Pick<TransitEntry, "delay_hint" | "time" | "realtime">): string | null {
+  const h = e.delay_hint;
+  if (!h) return null;
+  const base = t(`Souvent ${h.minutes} min de retard le ${t(h.day)} ${t(h.part)}`);
+  const m = e.realtime === false && e.time ? /^(\d{1,2}):(\d{2})$/.exec(e.time) : null;
+  if (!m) return base;
+  const mins = (Number(m[1]) * 60 + Number(m[2]) + h.minutes) % 1440;
+  return `${base} · ${t(`plutôt ${Math.floor(mins / 60)}:${String(mins % 60).padStart(2, "0")}`)}`;
+}
 // 10.0 : barre d'info de l'objet (calculée par le serveur) : 0, 1 ou 2 infos par priorité, qui alternent toutes les 5 min
 export type InfoBarItem =
   | { kind: "alert"; cause: "travaux" | "perturbation"; title: string; text: string; short?: string; tiny?: string; line_codes?: string[]; level?: number }

@@ -438,3 +438,22 @@ def test_matches_direction_group():
     assert matches_direction("Mairie d'Aubervilliers (Aubervilliers)", names)
     assert not matches_direction("Mairie d'Issy", names)
     assert not matches_direction("", names)
+
+
+# ---- 10.0 Labo, « Prévision du retard »
+def test_delay_sample_and_hint():
+    from datetime import datetime as _dt, timedelta as _td
+    from zoneinfo import ZoneInfo as _Z
+    import transit as _t
+    now = _dt(2026, 11, 26, 8, 10, tzinfo=_Z("Europe/Paris"))
+    d = {"time": now + _td(minutes=2), "aimed": now - _td(minutes=2), "realtime": True}
+    assert _t.delay_sample(d, now) == 4
+    assert _t.delay_sample({**d, "time": now + _td(minutes=9)}, now) is None  # trop loin : une prévision, pas un constat
+    assert _t.delay_sample({**d, "realtime": False}, now) is None
+    assert _t.delay_sample({**d, "aimed": None}, now) is None
+    assert _t.delay_sample({**d, "aimed": now - _td(hours=3)}, now) == 60  # borné
+    assert _t.delay_hint_from({"n": 10, "sum": 41}, 3, 8) == {"minutes": 4, "day": "jeudi", "part": "matin", "n": 10}
+    assert _t.delay_hint_from({"n": 4, "sum": 40}, 3, 8) is None  # pas assez de passages
+    assert _t.delay_hint_from({"n": 20, "sum": 20}, 3, 8) is None  # une minute en moyenne : rien à signaler
+    assert _t.delay_hint_from(None, 3, 8) is None
+    assert _t.delay_hint_from({"n": 8, "sum": 24}, 4, 19)["part"] == "soir"

@@ -15,11 +15,12 @@ import { PhoneCustomize } from "@/src/components/PhoneCustomize";
 import { usePhoneBlocks } from "@/src/phoneBlocks";
 import { PhoneShortcuts } from "@/src/components/PhoneShortcuts";
 import { useShortcuts } from "@/src/shortcuts";
+import { useLabo } from "@/src/labo";
 
 import { hm } from "@/src/agenda";
 import { useQuery } from "@tanstack/react-query";
 import * as Location from "expo-location";
-import { ALERT_COLORS, alertLabels, ALERT_LEVEL_LABEL, api, CLOCK_STYLES, fetchAround, DashboardView, removeDrawing, DEFAULT_CLOCK_OPTIONS, DisplayMode, faceOptions, SCREEN_PRESETS, switchDevice, updateDevice, useMyDevices, usePendingWrites, weatherIcon } from "@/src/api";
+import { ALERT_COLORS, alertLabels, ALERT_LEVEL_LABEL, api, CLOCK_STYLES, delayText, fetchAround, DashboardView, removeDrawing, DEFAULT_CLOCK_OPTIONS, DisplayMode, faceOptions, SCREEN_PRESETS, switchDevice, updateDevice, useMyDevices, usePendingWrites, weatherIcon } from "@/src/api";
 import { ageAt, daysUntil, nextOccurrence, sortByNext } from "@/src/birthdays";
 import { EinkPreview } from "@/src/components/EinkPreview";
 import { PopMenu, TINT, useGrouped } from "@/src/components/IosList";
@@ -1050,6 +1051,7 @@ function PhoneLines({ v, onOpen }: { v: any; onOpen: () => void }) {
   const g = useGrouped();
   const { colors } = useTheme();
   const seen = new Set<string>();
+  const [labo] = useLabo();
   const rows = ((v?.transit ?? []) as any[])
     .filter((e) => e.line && !seen.has(e.line.code) && !!seen.add(e.line.code))
     .slice(0, 6)
@@ -1061,7 +1063,8 @@ function PhoneLines({ v, onOpen }: { v: any; onOpen: () => void }) {
       return {
         e,
         color: now ? ALERT_COLORS[level] : soon ? TINT.orange : TINT.green,
-        state: now ? `${t(now.kind === "travaux" ? "Travaux" : "Perturbée")} · ${now.short || now.text}` : soon ? `${t("Travaux à venir")} · ${soon.short || soon.text}` : t("Trafic normal"),
+        // 10.0 (Labo) : sans perturbation, le retard habituel de ce créneau quand il y en a un
+        state: now ? `${t(now.kind === "travaux" ? "Travaux" : "Perturbée")} · ${now.short || now.text}` : soon ? `${t("Travaux à venir")} · ${soon.short || soon.text}` : (labo.delay_forecast && delayText(e)) || t("Trafic normal"),
       };
     });
   if (!rows.length) return null;
@@ -1079,7 +1082,7 @@ function PhoneLines({ v, onOpen }: { v: any; onOpen: () => void }) {
             <LineBadge line={r.e.line} />
             <View style={{ flex: 1, gap: 1 }}>
               <Text style={s.lineName} numberOfLines={1}>{r.e.station}{r.e.direction ? ` → ${r.e.direction}` : ""}</Text>
-              <Text style={s.lineState} numberOfLines={1}>{r.state}</Text>
+              <Text style={s.lineState} numberOfLines={2}>{r.state}</Text>
             </View>
             <View style={[s.stateDot, { backgroundColor: r.color }]} />
           </View>

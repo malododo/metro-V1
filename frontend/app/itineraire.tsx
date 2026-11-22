@@ -21,7 +21,7 @@ import { ActivityIndicator, Animated, Linking, Modal, Platform, Pressable, Scrol
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { fetchJourney, Journey, JourneyProfile, placeIcon, searchAddress, searchStations, SearchStation, TransitMode, useDevice } from "@/src/api";
-import { SubPage, ToggleRow, useGrouped } from "@/src/components/IosList";
+import { SubPage, TINT, ToggleRow, useGrouped } from "@/src/components/IosList";
 import { Sheet } from "@/src/components/Sheet";
 import { Text, TextInput } from "@/src/components/TText";
 import { LineBadge, PressableScale, Segmented } from "@/src/components/ui";
@@ -34,6 +34,7 @@ import { PLACE_TINT } from "@/src/places";
 import { RamePos } from "@/src/components/RamePos";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
 import { ridesOf, shareActiveTrip, startTrip, stopTrip, useActiveTrip } from "@/src/trip";
+import { Crowd, crowding } from "@/src/crowding";
 import { useLabo } from "@/src/labo";
 import { useAccount } from "@/src/account";
 import { useMetro } from "@/src/useMetro";
@@ -558,12 +559,28 @@ function JourneyCard({ j, v, on, onPress, testID }: { j: Journey; v: Verdict10; 
 
 // Le détail d'un trajet, en feuille qui glisse du bas : la frise verticale aux couleurs des lignes, les heures, la voiture
 // où monter, les arrêts repliés, puis « Partir ». Partager en haut, le réveil pour ce trajet en lien discret.
+// 10.0 (Labo, « Affluence estimée ») : l'affluence attendue dans cette ligne, et les voitures les plus calmes
+function CrowdChip({ c, testID }: { c: Crowd; testID: string }) {
+  const s = useStyles();
+  const tint = [TINT.green, TINT.gray, TINT.orange, TINT.red][c.level];
+  return (
+    <View testID={testID} style={{ gap: 2 }}>
+      <View style={s.crowd}>
+        <Lucide name="users" size={14} color={tint} />
+        <Text style={[s.crowdText, { color: tint }]}>{`${t(c.label)} · ${t("estimé")}`}</Text>
+      </View>
+      {c.cars ? <Text style={s.tSub}>{t(c.cars)}</Text> : null}
+    </View>
+  );
+}
+
 function JourneyDetail({ j, v, calm, from, to, onClose, onGo, onShare, onPlan }: {
   j: Journey | null; v: Verdict10 | null; calm: Calm | null; from: string; to: string; onClose: () => void; onGo: (j: Journey) => void; onShare: (j: Journey) => void; onPlan: (j: Journey) => void;
 }) {
   const s = useStyles();
   const { colors } = useTheme();
   const [stopsOpen, setStopsOpen] = useState<number | null>(null);
+  const [lab] = useLabo();
   useEffect(() => setStopsOpen(null), [j?.dep_ts]);
   if (!j) return <Sheet visible={false} title="" onClose={onClose}>{null}</Sheet>;
   const gray = colors.muted + "59";
@@ -615,6 +632,7 @@ function JourneyDetail({ j, v, calm, from, to, onClose, onGo, onShare, onPlan }:
       <TRow key={`${k}-m`} down={c}>
         <View style={{ gap: 8 }}>
           {l.position ? <RamePos p={l.position} color={l.line.color} testID={`journey-rame-${k}`} /> : null}
+          {lab.crowding && l.dep_ts ? <CrowdChip c={crowding(l.line.mode, l.dep_ts)} testID={`journey-crowd-${k}`} /> : null}
           {n ? (
             <Pressable testID={`journey-stops-${k}`} onPress={() => setStopsOpen(stopsOpen === k ? null : k)} disabled={!l.stop_list?.length} hitSlop={6} style={s.tStops}>
               <Text style={s.tSub}>{`${n} ${t(n > 1 ? "arrêts" : "arrêt")} · ${l.minutes} min`}</Text>
@@ -1141,6 +1159,8 @@ const useStyles = makeStyles((c) => ({
   tRide: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 6 },
   tTitle: { fontFamily: fonts.medium, fontSize: 16, lineHeight: 22, color: c.onSurface },
   tDir: { fontFamily: fonts.regular, fontSize: 16, lineHeight: 22, color: c.muted, flexShrink: 1 },
+  crowd: { flexDirection: "row", alignItems: "center", gap: 6 },
+  crowdText: { fontFamily: fonts.medium, fontSize: 14 },
   tSub: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: c.muted },
   tWalk: { flexDirection: "row", alignItems: "center", gap: 6 },
   tStops: { flexDirection: "row", alignItems: "center", gap: 4, alignSelf: "flex-start" },

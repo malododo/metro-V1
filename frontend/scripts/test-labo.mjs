@@ -1,6 +1,8 @@
-// 10.0 (Labo) — test du calcul de « Trajet en direct » (src/liveStep.ts), sans dépendance :
-//   node --experimental-strip-types scripts/test-live-trip.mjs
+// 10.0 (Labo) — tests des calculs purs du Labo, sans dépendance : « Trajet en direct » (src/liveStep.ts) et
+// « Affluence estimée » (src/crowding.ts).
+//   node --experimental-strip-types scripts/test-labo.mjs
 import assert from "node:assert/strict";
+import { crowding } from "../src/crowding.ts";
 import { liveStep } from "../src/liveStep.ts";
 
 const T0 = 1_794_000_000;
@@ -53,4 +55,19 @@ assert.ok(s.done && s.key === "arrived");
 // les gabarits passent par la traduction
 s = liveStep(trip, T0 + 450, (x) => (x === "Descendez dans {0} arrêts" ? "Get off in {0} stops" : x));
 assert.equal(s.title, "Get off in 2 stops");
-console.log("test-live-trip : ok");
+
+// ---- affluence estimée (heure locale)
+const at = (y, mo, d, h, mi) => Math.floor(new Date(y, mo - 1, d, h, mi).getTime() / 1000);
+let c = crowding("metro", at(2026, 11, 26, 8, 15)); // jeudi, pointe du matin
+assert.equal(c.level, 3);
+assert.equal(c.label, "Très chargé");
+assert.equal(c.cars, "Plus calmes : les voitures de tête et de queue");
+assert.equal(crowding("metro", at(2026, 11, 26, 9, 45)).level, 2);
+assert.equal(crowding("metro", at(2026, 11, 26, 14, 0)).level, 1);
+assert.equal(crowding("metro", at(2026, 11, 26, 23, 30)).level, 0);
+assert.equal(crowding("bus", at(2026, 11, 26, 8, 15)).level, 2); // le bus, un cran plus bas, sans voitures
+assert.equal(crowding("bus", at(2026, 11, 26, 8, 15)).cars, null);
+assert.equal(crowding("metro", at(2026, 11, 28, 16, 0)).level, 2); // samedi après-midi
+assert.equal(crowding("metro", at(2026, 11, 29, 9, 0)).level, 0); // dimanche matin
+assert.equal(crowding("metro", at(2026, 11, 26, 8, 15), true).level, 0); // jour férié
+console.log("test-labo : ok");

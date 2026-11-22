@@ -226,7 +226,8 @@
           ]
         }
       ],
-      "./plugins/app-icons"
+      "./plugins/app-icons",
+      "./plugins/app-actions"
     ],
     "experiments": {
       "typedRoutes": true

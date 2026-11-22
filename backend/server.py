@@ -29,7 +29,7 @@ import asyncio
 from collections import OrderedDict, defaultdict
 from contextlib import asynccontextmanager
 
-from transit import (fireflies_step, NEW_CLOCK_STYLES, clock_style_for, clean_alert_text, short_alert, tiny_alert, quota_interval, precip_text, sun_times, moon_phase, birthdays_on, birthday_text, next_birthdays, battery_history, upcoming_events, event_label, BATTERY_DISPLAY, CLOCK_STYLES, MAIN_ID, MAX_ALARMS, MODE_META, RER_CODES, append_battery_log,
+from transit import (delay_hint_from, delay_sample, fireflies_step, NEW_CLOCK_STYLES, clock_style_for, clean_alert_text, short_alert, tiny_alert, quota_interval, precip_text, sun_times, moon_phase, birthdays_on, birthday_text, next_birthdays, battery_history, upcoming_events, event_label, BATTERY_DISPLAY, CLOCK_STYLES, MAIN_ID, MAX_ALARMS, MODE_META, RER_CODES, append_battery_log,
                      battery_estimate, battery_shown, battery_view, clean_order, line_label, local_day_number,
                      message_left_minutes, mock_headway, next_alarm, next_screen, normalize_days, order_entries, shown_count,
                      pause_remaining_minutes, scheduled_screen, soonest, summarize_departures, traffic_adjusted,
@@ -1360,8 +1360,10 @@ async def prim_departures(station_id: str, line_id: str) -> List[dict]:
                         break
                 if not dest and call.get("DestinationDisplay"):
                     dest = call["DestinationDisplay"][0].get("value", "")
+                aimed = call.get("AimedDepartureTime") or call.get("AimedArrivalTime")
                 deps.append({"time": parse_iso(t), "destination": dest,
-                             "realtime": bool(call.get("ExpectedDepartureTime") or call.get("ExpectedArrivalTime"))})
+                             "realtime": bool(call.get("ExpectedDepartureTime") or call.get("ExpectedArrivalTime")),
+                             "aimed": parse_iso(aimed) if aimed else None})  # 10.0 : l'heure prévue (prévision du retard)
     except Exception as e:
         errors += 1
         logger.warning("stop-monitoring failed: %s", e)
@@ -4498,6 +4500,7 @@ async def fetch_stop_departures(station: Station, line: Line, direction: Optiona
         for attempt in range(2):
             try:
                 deps = await prim_departures(station.id, line.id)
+                asyncio.create_task(record_delays(station, line, deps, now))
                 break
             except Exception as e:  # noqa: BLE001
                 logger.warning("PRIM departures failed (%s): %s", attempt + 1, e)
@@ -4515,6 +4518,50 @@ async def fetch_stop_departures(station: Station, line: Line, direction: Optiona
 
 
 _upgrade_tried: dict[str, float] = {}
+
+# 10.0 (Labo, « Prévision du retard ») : les écarts notés (un par passage), et les retards habituels déjà lus
+_DELAY_SEEN: dict[str, float] = {}
+_DELAY_HINTS: dict[str, tuple] = {}
+
+
+async def record_delays(station: Station, line: Line, deps: List[dict], now: datetime) -> None:
+    local = now.astimezone(PARIS)
+    for d in deps:
+        m = delay_sample(d, now)
+        if m is None:
+            continue
+        seen = f"{station.id}|{line.id}|{d['aimed'].isoformat()}"
+        if seen in _DELAY_SEEN:
+            continue
+        _DELAY_SEEN[seen] = time.time()
+        key = f"{line.id}|{station.id}|{local.weekday()}|{local.hour}"
+        try:
+            doc = await db.delay_stats.find_one_and_update({"_id": key}, {"$inc": {"n": 1, "sum": m}}, upsert=True, return_document=True)
+            if doc and doc.get("n", 0) > 120:  # les dernières semaines comptent plus que les anciennes
+                await db.delay_stats.update_one({"_id": key}, {"$mul": {"n": 0.5, "sum": 0.5}})
+        except Exception as e:  # noqa: BLE001
+            logger.warning("delay stats failed: %s", e)
+    if len(_DELAY_SEEN) > 5000:
+        old = time.time() - 3600
+        for k in [k for k, v in _DELAY_SEEN.items() if v < old]:
+            _DELAY_SEEN.pop(k, None)
+
+
+async def delay_hint(station: Station, line: Line, now: datetime) -> Optional[dict]:
+    """Le retard habituel de cette ligne à cet arrêt, pour ce jour et cette heure (lu au plus toutes les 10 minutes)."""
+    if not station.id.startswith("IDFM:"):
+        return None
+    local = now.astimezone(PARIS)
+    key = f"{line.id}|{station.id}|{local.weekday()}|{local.hour}"
+    hit = _DELAY_HINTS.get(key)
+    if hit and hit[0] > time.time():
+        return hit[1]
+    try:
+        hint = delay_hint_from(await db.delay_stats.find_one({"_id": key}), local.weekday(), local.hour)
+    except Exception:  # noqa: BLE001
+        hint = None
+    _DELAY_HINTS[key] = (time.time() + 600, hint)
+    return hint
 
 
 async def _real_stop(station: Station, line: Line, direction: Optional[str], both: bool):
@@ -4665,14 +4712,17 @@ def widget_off_now(w: Widget, now: datetime, tz: ZoneInfo) -> bool:
     return False
 
 
-def without_live(w: dict) -> dict:
-    """10.0 : la case sans l'origine de ses minutes (« realtime »), pour un objet réglé sans « Direct ou prévu »."""
+def without_live(w: dict, drop: tuple = ("realtime",)) -> dict:
+    """10.0 : la case sans l'origine de ses minutes (« realtime »), pour un objet réglé sans « Direct ou prévu ». Sert
+    aussi à ôter ce qui n'est que pour l'appli (« delay_hint », la prévision du retard du Labo)."""
     d = w.get("data")
     if not isinstance(d, dict):
         return w
     if w.get("type") == "transit" and isinstance(d.get("entries"), list):
-        return {**w, "data": {**d, "entries": [{k: x for k, x in e.items() if k != "realtime"} if isinstance(e, dict) else e
+        return {**w, "data": {**d, "entries": [{k: x for k, x in e.items() if k not in drop} if isinstance(e, dict) else e
                                                for e in d["entries"]]}}
+    if "realtime" not in drop:
+        return w
     if w.get("type") == "next" and "realtime" in d:
         return {**w, "data": {k: x for k, x in d.items() if k != "realtime"}}
     return w
@@ -5012,7 +5062,8 @@ async def build_view(dev: Device, profile_key: str, layout: Optional[str] = None
         xdeps, xdemo = await fetch_stop_departures(x.station, x.line, x.direction, x.both_directions, now, x.direction_group)
         xs = summarize_departures(xdeps, now, wt, use_walk and on_foot, 4)
         return {**transit_entry(x.id, x.station, x.line, x.direction, x.both_directions, xs, wt, xdemo), "visible": x.visible,
-                "place_id": x.place_id, "place": place_names.get(x.place_id or ""), "too_far": not on_foot}
+                "place_id": x.place_id, "place": place_names.get(x.place_id or ""), "too_far": not on_foot,
+                "delay_hint": None if xdemo else await delay_hint(x.station, x.line, now)}
 
     async def weather_data() -> Optional[dict]:
         # toujours calculée : les cases Météo, l'horloge et « Aujourd'hui » en ont besoin, même sans le pied de page
@@ -5054,7 +5105,8 @@ async def build_view(dev: Device, profile_key: str, layout: Optional[str] = None
         view["skipped"] = summ["skipped"]
 
     main_entry = {**transit_entry(MAIN_ID, p.station, p.line, p.direction, p.both_directions, summ, walk_total, demo),
-                  "visible": p.main_visible, "place_id": p.place_id, "place": place_names.get(p.place_id or ""), "too_far": not main_on_foot}
+                  "visible": p.main_visible, "place_id": p.place_id, "place": place_names.get(p.place_id or ""), "too_far": not main_on_foot,
+                  "delay_hint": None if demo or not needs_transit else await delay_hint(p.station, p.line, now)}
     view["transit"] = order_entries([main_entry, *extras], p.stop_order)
     if p.transport_count:  # les N premiers de la liste sont à l'écran
         n = profile_shown_count(p)
@@ -6156,8 +6208,8 @@ async def _display_payload(dev: Device) -> dict:
     # (10.0 : avec le style d'une case de transport quand il en a un, voir case_style)
     widgets = [{**{k: w[k] for k in ("type", "x", "y", "w", "h", "data")}, **({"style": w["style"]} if w.get("style") else {})}
                for w in v.get("widgets", []) if not w["hidden"]]
-    if not t.get("live", True):  # « Direct ou prévu » éteint : l'objet ne dessine pas la marque
-        widgets = [without_live(w) for w in widgets]
+    # « Direct ou prévu » éteint : l'objet ne dessine pas la marque ; la prévision du retard reste dans l'appli
+    widgets = [without_live(w, ("realtime", "delay_hint") if not t.get("live", True) else ("delay_hint",)) for w in widgets]
     if fw < MESSAGES_FIRMWARE:  # programme d'avant la 6.0 : les messages dessinés comme la liste des mails
         widgets = [{**w, "type": "mail"} if w["type"] == "messages" else w for w in widgets]
     if fw < HOME_FIRMWARE:  # programme d'avant la 5.0 : mails et tâches dessinés comme une liste « À faire »

@@ -57,6 +57,9 @@ const withAliases = (config) =>
           category: [{ $: { "android:name": "android.intent.category.LAUNCHER" } }],
         },
       ],
+      // 10.0 (Labo) : le raccourci « Prochain métro » et sa capacité App Actions (plugins/app-actions.js), portés par
+      // le lanceur — donc par chaque alias d'icône, quel que soit l'ordre des plugins
+      "meta-data": [{ $: { "android:name": "android.app.shortcuts", "android:resource": "@xml/qh_shortcuts" } }],
     }));
     return cfg;
   });

@@ -6,13 +6,14 @@ import React from "react";
 import { View } from "react-native";
 import { Text } from "@/src/components/TText";
 
-import { Device, ExtraStop, Line, MAIN_STOP_ID, patchLine, Place, removeLine, Station, useDevice } from "@/src/api";
+import { delayText, Device, ExtraStop, Line, MAIN_STOP_ID, patchLine, Place, removeLine, Station, useDevice } from "@/src/api";
 import { iosAlert } from "@/src/components/Dialog";
 import { Group, MenuRow, Row, TINT, ToggleRow } from "@/src/components/IosList";
 import { Sheet } from "@/src/components/Sheet";
 import { LineBadge } from "@/src/components/ui";
 import { draft } from "@/src/draft";
 import { t } from "@/src/i18n";
+import { useLabo } from "@/src/labo";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
 import { useMetro } from "@/src/useMetro";
 
@@ -47,6 +48,7 @@ export function LineSheet({ line: opened, places, onClose }: { line: ScreenLine 
   const router = useRouter();
   const { data: dev } = useDevice();
   const { v } = useMetro();
+  const [labo] = useLabo();
   // la ligne telle qu'elle est maintenant (et pas telle qu'à l'ouverture) : « Depuis », la marche… changent sous les yeux
   const line = opened ? (screenLines(dev).find((l) => l.id === opened.id) ?? opened) : null;
   if (!line) return <Sheet visible={false} title="" onClose={onClose}>{null}</Sheet>;
@@ -92,6 +94,12 @@ export function LineSheet({ line: opened, places, onClose }: { line: ScreenLine 
         />
         <ToggleRow testID="line-visible" icon="monitor" tint={TINT.blue} label="Sur l’écran" sub={line.visible ? undefined : "Gardée en réserve"} value={line.visible} onChange={(v) => patchLine(line.id, { visible: v })} />
       </Group>
+      {/* 10.0 (Labo, « Prévision du retard ») : le retard habituel de ce créneau, d'après les passages des dernières semaines */}
+      {labo.delay_forecast && entry?.delay_hint ? (
+        <Group footer="Labo · Estimé d’après les passages en direct notés à cette heure, ces dernières semaines.">
+          <Row testID="line-delay" icon="hourglass" tint={TINT.orange} label="Retard habituel" sub={delayText(entry) ?? undefined} value={`${entry.delay_hint.minutes} min`} chevron={false} />
+        </Group>
+      ) : null}
       {/* 10.0 : la fiche horaire de cette ligne à cette station (semaine, samedi, dimanche) */}
       <Group>
         <Row testID="line-timetable" icon="table-2" tint={TINT.teal} label="Fiche horaire" onPress={() => (onClose(), router.push(`/horaires?line=${encodeURIComponent(line.id)}` as any))} />

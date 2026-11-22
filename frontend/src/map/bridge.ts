@@ -22,7 +22,8 @@ export type TappedStop = { id: string; name: string; lat: number; lon: number; l
 export type MapLook = { type: MapType; detail: Detail; show: Show };
 /** Une rame en mouvement (Labo, pas encore activé) : un point posé sur le tracé d'une ligne (« line:IDFM:C01382 »),
  *  à une position (il se colle au tracé) ou à une fraction du parcours (0 → 1), qui glisse jusque-là en `ms`. */
-export type MovingTrain = { id: string; line: string; color: string; p?: LatLon; frac?: number; ms?: number; label?: string };
+// 10.0 (Labo) : st + back + dest — à « back » mètres en amont de la station « st », à l'opposé du terminus « dest »
+export type MovingTrain = { id: string; line: string; color: string; p?: LatLon; frac?: number; ms?: number; label?: string; st?: LatLon; back?: number; dest?: string };
 export type VectorMapHandle = { flyTo: (p: LatLon, zoom?: number) => void; region: () => Region };
 export type VectorMapProps = {
   initial: LatLon;

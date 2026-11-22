@@ -1,5 +1,5 @@
 // 10.0 (Labo, « Trajet en direct ») : où en est-on du trajet lancé par « Partir », en une notification. Calcul pur (sans
-// import), testé par scripts/test-live-trip.mjs : avant de partir, dans une ligne (« Descendez dans 2 arrêts »), à un
+// import), testé par scripts/test-labo.mjs : avant de partir, dans une ligne (« Descendez dans 2 arrêts »), à un
 // changement, puis arrivé. `key` change seulement quand l'étape change : la notification n'est remplacée (et le
 // téléphone ne vibre) qu'à ce moment-là. `tr` traduit les gabarits (« Descendez dans {0} arrêts »).
 export type LiveStop = { name: string; ts: number };
