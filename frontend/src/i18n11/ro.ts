@@ -3063,5 +3063,8 @@ const T: Record<string, string> = {
   "Un souci est survenu": "A apărut o problemă",
   "Rapports de plantage": "Rapoarte de erori",
   "Le message d’erreur et la page, sans rien de personnel ; 30 jours": "Mesajul de eroare și pagina, nimic personal; 30 de zile",
+  // V10 (relecture)
+  "Ce week-end": "În acest weekend",
+  "Perturbation prévue": "Perturbare planificată",
 };
 export default T;

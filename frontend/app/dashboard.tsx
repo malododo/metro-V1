@@ -253,7 +253,7 @@ export default function Dashboard() {
   const remindLast = async () => {
     const at = new Date(lastMetro.getTime() - 30 * 60000);
     if (at.getTime() <= Date.now()) return setLastRemind("Dans moins de 30 min");
-    await replaceScheduled("lastmetro-", [{ id: "lastmetro-tonight", title: "Dernier métro dans 30 min", body: `Vers ${hm(lastMetro.getTime())} : pensez à rentrer.`, date: at, channel: "traffic" }]);
+    await replaceScheduled("lastmetro-", [{ id: "lastmetro-tonight", title: t("Dernier métro dans 30 min"), body: t(`Vers ${hm(lastMetro.getTime())} : pensez à rentrer.`), date: at, channel: "traffic" }]);
     setLastRemind(hm(at.getTime()));
   };
 

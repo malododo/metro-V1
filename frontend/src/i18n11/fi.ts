@@ -3063,5 +3063,8 @@ const T: Record<string, string> = {
   "Un souci est survenu": "Jokin meni vikaan",
   "Rapports de plantage": "Kaatumisraportit",
   "Le message d’erreur et la page, sans rien de personnel ; 30 jours": "Virheilmoitus ja sivu, ei mitään henkilökohtaista; 30 päivää",
+  // V10 (relecture)
+  "Ce week-end": "Tänä viikonloppuna",
+  "Perturbation prévue": "Suunniteltu häiriö",
 };
 export default T;

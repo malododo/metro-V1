@@ -3063,5 +3063,8 @@ const T: Record<string, string> = {
   "Un souci est survenu": "Сталася помилка",
   "Rapports de plantage": "Звіти про збої",
   "Le message d’erreur et la page, sans rien de personnel ; 30 jours": "Текст помилки і сторінка, нічого особистого; 30 днів",
+  // V10 (relecture)
+  "Ce week-end": "Цими вихідними",
+  "Perturbation prévue": "Запланований збій",
 };
 export default T;

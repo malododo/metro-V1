@@ -3063,5 +3063,8 @@ const T: Record<string, string> = {
   "Un souci est survenu": "Něco se pokazilo",
   "Rapports de plantage": "Hlášení o pádech",
   "Le message d’erreur et la page, sans rien de personnel ; 30 jours": "Chybová zpráva a stránka, nic osobního; 30 dní",
+  // V10 (relecture)
+  "Ce week-end": "Tento víkend",
+  "Perturbation prévue": "Plánované omezení",
 };
 export default T;

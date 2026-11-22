@@ -3063,5 +3063,8 @@ const T: Record<string, string> = {
   "Un souci est survenu": "Något gick fel",
   "Rapports de plantage": "Kraschrapporter",
   "Le message d’erreur et la page, sans rien de personnel ; 30 jours": "Felmeddelandet och sidan, inget personligt; 30 dagar",
+  // V10 (relecture)
+  "Ce week-end": "I helgen",
+  "Perturbation prévue": "Planerad störning",
 };
 export default T;

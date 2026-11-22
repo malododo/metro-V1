@@ -10,6 +10,7 @@ import { Platform } from "react-native";
 
 import { AgendaEvent, api, ensureDeviceId } from "@/src/api";
 import { loadNotifPrefs, NotifPrefs, Planned, replaceScheduled } from "@/src/notify";
+import { t } from "@/src/i18n";
 import { storage } from "@/src/utils/storage";
 
 export type PhoneCalendar = { id: string; title: string; color: string; source: string };
@@ -150,13 +151,13 @@ export function plannedReminders(events: PhoneEvent[], prefs: NotifPrefs): Plann
       if (!prefs.agenda_all_day) continue;
       const at = new Date(e.start);
       at.setHours(8, 0, 0, 0);
-      out.push({ id: `agenda-${hash(e.id + e.start)}`, title: e.title, body: "Aujourd’hui", date: at, channel: "agenda", data: { url: "/reglages/agenda" } });
+      out.push({ id: `agenda-${hash(e.id + e.start)}`, title: e.title, body: t("Aujourd’hui"), date: at, channel: "agenda", data: { url: "/reglages/agenda" } });
     } else if (prefs.agenda_lead) {
       const where = e.location ? ` · ${e.location}` : "";
       out.push({
         id: `agenda-${hash(e.id + e.start)}`,
         title: e.title,
-        body: `${LEAD_WORD[prefs.agenda_lead]} · ${hm(e.start)}${where}`,
+        body: `${t(LEAD_WORD[prefs.agenda_lead])} · ${hm(e.start)}${where}`, // V10 : traduit (le titre et le lieu restent les vôtres)
         date: new Date(e.start - prefs.agenda_lead * 60000),
         channel: "agenda",
         data: { url: "/reglages/agenda" },

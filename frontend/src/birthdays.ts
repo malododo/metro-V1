@@ -4,6 +4,7 @@ import * as Contacts from "expo-contacts/legacy";
 import { Platform } from "react-native";
 
 import type { Birthday } from "@/src/api";
+import { t } from "@/src/i18n";
 import { loadNotifPrefs, Planned, replaceScheduled } from "@/src/notify";
 
 export const MONTHS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
@@ -59,8 +60,8 @@ export async function scheduleBirthdays(list: Birthday[]) {
     const age = ageAt(b, d);
     out.push({
       id: `bday-${b.id}-${d.getFullYear()}`,
-      title: `Anniversaire de ${b.name}`,
-      body: age ? `${age} ans aujourd’hui` : "C’est aujourd’hui",
+      title: t(`Anniversaire de ${b.name}`), // V10 : dans la langue de l’appli (les traductions existaient)
+      body: age ? t(`${age} ans aujourd’hui`) : t("C’est aujourd’hui"),
       date: at,
       channel: "birthdays",
       data: { url: "/reglages/anniversaires" },

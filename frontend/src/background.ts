@@ -11,6 +11,7 @@ import { Platform } from "react-native";
 import { syncAgenda } from "@/src/agenda";
 import { alertLabels, api, DashboardView, Device, ensureDeviceId } from "@/src/api";
 import { scheduleBirthdays } from "@/src/birthdays";
+import { loadLang, t } from "@/src/i18n";
 import { loadNotifPrefs, notifyNow } from "@/src/notify";
 import { syncPhoneAlarm } from "@/src/phoneAlarm";
 import { queryClient } from "@/src/query-client";
@@ -66,7 +67,7 @@ async function morningTraffic(dev: Device | null, view: DashboardView | null) {
   const fresh = (view.alerts ?? []).filter((x) => !x.upcoming && !seen.ids.includes(x.id));
   if (!fresh.length) return;
   const x = fresh[0];
-  const what = x.kind === "travaux" ? "Travaux" : "Trafic perturbé";
+  const what = t(x.kind === "travaux" ? "Travaux" : "Trafic perturbé"); // V10 : dans la langue de l’appli
   const lines = alertLabels(x);
   await notifyNow(`${what}${lines ? ` · ${lines}` : ""}`, x.text.length > 160 ? `${x.text.slice(0, 157)}…` : x.text, "traffic", { url: "/dashboard" });
   seen.ids.push(...fresh.map((f) => f.id));
@@ -100,8 +101,8 @@ async function eveningTraffic(view: DashboardView | null) {
   if (!soon.length) return;
   const x = soon[0];
   const lines = alertLabels(x);
-  const when = new Date().getDay() === 5 ? "Ce week-end" : "Demain";
-  await notifyNow(`${when} · ${x.kind === "travaux" ? "travaux" : "perturbation prévue"}${lines ? ` · ${lines}` : ""}`, x.text.length > 160 ? `${x.text.slice(0, 157)}…` : x.text, "traffic", { url: "/dashboard" });
+  const when = t(new Date().getDay() === 5 ? "Ce week-end" : "Demain");
+  await notifyNow(`${when} · ${t(x.kind === "travaux" ? "Travaux" : "Perturbation prévue")}${lines ? ` · ${lines}` : ""}`, x.text.length > 160 ? `${x.text.slice(0, 157)}…` : x.text, "traffic", { url: "/dashboard" });
   seen.ids.push(...soon.map((f) => f.id));
   await storage.setItem("eve_notified", JSON.stringify(seen));
 }
@@ -140,6 +141,7 @@ if (Platform.OS !== "web") {
   try {
     TaskManager.defineTask(TASK, async () => {
       try {
+        await loadLang().catch(() => undefined); // V10 : appli fermée, la langue n'était pas chargée (notifications en français)
         await syncAll(null, true);
         return BackgroundTask.BackgroundTaskResult.Success;
       } catch {

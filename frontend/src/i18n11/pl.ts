@@ -3063,5 +3063,8 @@ const T: Record<string, string> = {
   "Un souci est survenu": "Wystąpił problem",
   "Rapports de plantage": "Raporty o awariach",
   "Le message d’erreur et la page, sans rien de personnel ; 30 jours": "Komunikat o błędzie i strona, nic osobistego; 30 dni",
+  // V10 (relecture)
+  "Ce week-end": "W ten weekend",
+  "Perturbation prévue": "Planowane utrudnienia",
 };
 export default T;

@@ -3063,5 +3063,8 @@ const T: Record<string, string> = {
   "Un souci est survenu": "Παρουσιάστηκε πρόβλημα",
   "Rapports de plantage": "Αναφορές σφαλμάτων",
   "Le message d’erreur et la page, sans rien de personnel ; 30 jours": "Το μήνυμα σφάλματος και η σελίδα, τίποτα προσωπικό· 30 ημέρες",
+  // V10 (relecture)
+  "Ce week-end": "Αυτό το Σαββατοκύριακο",
+  "Perturbation prévue": "Προγραμματισμένη διαταραχή",
 };
 export default T;
