@@ -72,7 +72,7 @@ with sync_playwright() as p:
         try:
             state.append(fr.evaluate("""() => typeof map === 'undefined' ? null : ({ zoom: map && map.getZoom(), ready, raster,
                 appStops: appStops.length, whole: Object.keys(whole).map(k => k + ':' + whole[k].data.length),
-                dump: stopsDump ? stopsDump.d.st.length : null, cover: stopsDump ? stopsDump.e.b : null,
+                dump: typeof stopsDump !== 'undefined' && stopsDump ? stopsDump.d.st.length : null, cover: null,
                 net: map && map.getSource('qh-net') ? 'ok' : 'absente', bus: map && map.getSource('qh-bus') ? 'ok' : 'absente',
                 styleLoaded: map && map.isStyleLoaded(), loaded: map && map.loaded(),
                 qhLayers: map ? map.getStyle().layers.filter(l => /^qh-(st|hub|bus|line|net)/.test(l.id)).map(l => l.id + ':' + (map.getLayoutProperty(l.id, 'visibility') || 'visible') + ':' + (l.minzoom || 0)) : null,
