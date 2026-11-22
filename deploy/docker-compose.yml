@@ -1,0 +1,38 @@
+# Le serveur Quai d'heure sur le VPS : l'API, et Caddy devant (HTTPS automatique avec Let's Encrypt)
+services:
+  api:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    env_file: .env
+    environment:
+      GTFS_KEEP: "4"                 # 4 réseaux d'horaires gardés en mémoire (16 avant)
+      GTFS_CACHE_DIR: /cache/gtfs    # les fichiers d'horaires téléchargés restent sur le disque entre deux redémarrages
+    volumes:
+      - cache:/cache
+    restart: unless-stopped          # redémarre tout seul s'il plante, et au démarrage du serveur
+    mem_limit: 3g                    # le serveur a 4 Go : on en laisse pour le système et Caddy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=5)"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      DOMAIN: ${DOMAIN}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - api
+volumes:
+  cache:
+  caddy_data:
+  caddy_config:

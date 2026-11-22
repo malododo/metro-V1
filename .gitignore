@@ -89,3 +89,6 @@ credentials.json
 
 # dossiers de travail locaux (copies des chantiers)
 .claude/
+
+# clés du serveur VPS (jamais sur GitHub)
+deploy/.env

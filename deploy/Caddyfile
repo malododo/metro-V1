@@ -1,0 +1,5 @@
+# DOMAIN vient de deploy/.env (ex. api.quaidheure.com, ou <adresse-ip>.sslip.io en attendant le nom de domaine)
+{$DOMAIN} {
+	encode gzip
+	reverse_proxy api:8000
+}
