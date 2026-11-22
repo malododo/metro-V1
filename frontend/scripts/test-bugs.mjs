@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import { CRASH_MAX, makeCrash, pushCrash } from "../src/crashLog.ts";
 import { NET_RULES_JS } from "../src/map/netRules.ts";
+import { STOPS_RULES_JS } from "../src/map/stopsRules.ts";
 import { pinKind } from "../src/pinStatus.ts";
 import { scrub } from "../src/scrub.ts";
 
@@ -66,5 +67,46 @@ assert.equal(log.length, CRASH_MAX);
 assert.equal(log[log.length - 1].msg, "E29");
 // scrub : ce que « Signaler un souci » utilisait déjà
 assert.equal(scrub("voir https://x.fr/a?token=1 et password=abc", null), "voir [lien retiré] et password : [retiré]");
+
+// ---- Point 5 : les arrêts trouvés par la page de la carte dans le fichier de la région (même calcul que /api/map/stops)
+const R = new Function(`${STOPS_RULES_JS}; return { stopsNear, stopsCovers, stopsFind, stopsIndexAdd, stopsStale, stopsUrl, STOPS_KEEP };`)();
+const dump = {
+  rank: ["metro", "rer", "train", "tram", "bus"],
+  nets: [{ id: "idf", n: 4, bbox: [2.36, 48.84, 2.40, 48.86] }],
+  lines: [["line:M1", "1", "#FFBE00", "#000000", "metro"], ["line:B20", "20", "#0055C8", "#FFFFFF", "bus"], ["line:RA", "A", "#E3051C", "#FFFFFF", "rer"]],
+  st: [
+    ["idfmap:bus1", "Arrêt tout près", 48.8484, 2.3960, [1]],
+    ["idfmap:nation", "Nation", 48.8483, 2.3959 + 0.004, [0, 2, 1]], // ~290 m ; lignes déjà rangées par le serveur
+    ["idfmap:loin", "Bastille", 48.8531, 2.3691, [0]], // ~2 km
+    ["idfmap:vide", "Sans ligne", 48.8484, 2.3961, []],
+  ],
+};
+let near = R.stopsNear(dump, 48.8483, 2.3959, 500);
+assert.deepEqual(near.map((x) => x.id), ["idfmap:nation", "idfmap:bus1"]); // la grande station d'abord, même plus loin
+assert.deepEqual(near[0].modes, ["metro", "rer", "bus"]); // rangés comme le serveur (métro, RER, train, tram, bus)
+assert.deepEqual(near[0].lines[0], { id: "line:M1", code: "1", color: "#FFBE00", text_color: "#000000", mode: "metro" });
+assert.ok(near[0].distance_m > 250 && near[0].distance_m < 320);
+assert.equal(R.stopsNear(dump, 48.8483, 2.3959, 5000).length, 3); // rayon plafonné à 3 km, comme le serveur
+assert.equal(R.stopsNear(dump, 48.8483, 2.3959, 10).length, 1); // et 150 m au moins
+const many = { ...dump, st: Array.from({ length: 400 }, (_, i) => [`s${i}`, `Arrêt ${i}`, 48.8483 + i * 1e-6, 2.3959, [1]]) };
+assert.equal(R.stopsNear(many, 48.8483, 2.3959, 800).length, 150);
+// quel fichier sert pour un point : la zone de son premier réseau
+assert.equal(R.stopsCovers(dump.nets[0].bbox, 48.85, 2.38), true);
+assert.equal(R.stopsCovers(dump.nets[0].bbox, 45.76, 4.83), false); // Lyon
+assert.equal(R.stopsCovers(null, 48.85, 2.38), false);
+const e1 = { u: "a", k: "idf", b: [2.0, 48.5, 2.8, 49.2], t: 1 };
+const e2 = { u: "b", k: "lyon", b: [4.6, 45.5, 5.1, 46.0], t: 2 };
+assert.equal(R.stopsFind([e1, e2], 45.76, 4.83).u, "b");
+assert.equal(R.stopsFind([e1, e2], 43.3, 5.37), null); // Marseille : pas encore de fichier
+// l'index garde 4 fichiers au plus ; un fichier des mêmes réseaux remplace l'ancien
+let ix = R.stopsIndexAdd([e1, e2], { u: "c", k: "idf", b: e1.b, t: 3 });
+assert.deepEqual(ix.ix.map((x) => x.u), ["c", "b"]);
+assert.deepEqual(ix.drop, ["a"]);
+ix = R.stopsIndexAdd([1, 2, 3, 4].map((i) => ({ u: `u${i}`, k: `k${i}`, t: i })), { u: "n", k: "kn", t: 9 });
+assert.equal(ix.ix.length, R.STOPS_KEEP);
+assert.deepEqual(ix.drop, ["u4"]);
+assert.equal(R.stopsStale({ t: 0 }, 8 * 86400000), true);
+assert.equal(R.stopsStale({ t: 0 }, 6 * 86400000), false);
+assert.equal(R.stopsUrl("https://x/api", 48.84831, 2.39591), "https://x/api/map/stops/region?lat=48.85&lon=2.40");
 
 console.log("Bugs V10 : tous les tests passent");

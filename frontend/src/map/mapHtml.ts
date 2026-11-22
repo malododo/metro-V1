@@ -10,10 +10,11 @@
 //   - densité de pixels de l'écran (plafonnée à 3), pas de validation du style au démarrage (il est fait ici).
 // Messages (le pont : src/map/bridge.ts) :
 //   appli → carte : window.qh({type: "style" | "stops" | "sel" | "me" | "pin" | "fly" | "padding" | "shape" | "mov", …})
-//   carte → appli : {type: "ready" | "region" | "stop" | "press" | "long" | "gesture" | "error" | "log", …}
+//   carte → appli : {type: "ready" | "region" | "near" | "stop" | "press" | "long" | "gesture" | "error" | "log", …}
 // Si les tuiles vectorielles ne viennent pas, le fond passe en images (Esri) ; sans WebGL ou sans la bibliothèque,
 // la page prévient l'appli (« error »), qui montre l'ancienne carte en images.
 import { NET_RULES_JS } from "@/src/map/netRules";
+import { STOPS_RULES_JS } from "@/src/map/stopsRules";
 import type { MapStyle } from "@/src/map/style";
 
 export type MapHtmlOpts = {
@@ -68,6 +69,7 @@ var map=null,ready=false,queue=[],cur=O.style,applied=O.style,raster=false,sat=O
 var appStops=[],appVer=0,whole={},wholeAt=null,wholeBusy=false,wholeSig="",cells={},cellUse=0,netVer=0,netSig="",netTimer=null,inflight=0,waiting=[],velib={key:"",at:0,data:null},shape=null,movs={},lineGeo={};
 var EMPTY={type:"FeatureCollection",features:[]};
 ${NET_RULES_JS}
+${STOPS_RULES_JS}
 function post(m){var s=JSON.stringify(m);try{if(window.ReactNativeWebView)window.ReactNativeWebView.postMessage(s);else if(window.parent&&window.parent!==window)window.parent.postMessage({__qh:s},"*")}catch(e){}}
 window.qh=function(m){if(!ready){queue.push(m);return}try{handle(m)}catch(e){post({type:"log",msg:"qh "+m.type+" "+e})}};
 window.addEventListener("message",function(e){var d=e.data;if(d&&d.__qhIn)window.qh(JSON.parse(d.__qhIn))});
@@ -89,6 +91,35 @@ function effective(st){if(!raster)return st;var c=JSON.parse(JSON.stringify(st))
 var RES="qh-carte-1",resv=null;try{if(window.caches&&window.isSecureContext!==false)caches.open(RES).then(function(c){resv=c}).catch(function(){})}catch(e){}
 function resGet(u){return resv?resv.match(u).then(function(r){return r?r.arrayBuffer():null}).catch(function(){return null}):Promise.resolve(null)}
 function resPut(u,buf){if(resv)try{resv.put(u,new Response(buf)).catch(function(){})}catch(e){}}
+// V10 : les arrêts de la région gardés sur le téléphone (src/map/stopsRules.ts). À chaque vue, la page trouve ceux autour
+// et les envoie à l'appli ({type:"near"}) : tout de suite, même sans réseau. « covered » : le fichier couvre tous les
+// réseaux du lieu, l'appli n'a pas besoin de demander au serveur. Le fichier est retéléchargé après 7 jours.
+var STOPS_IX="https://quaidheure.local/qh-stops-index",stopsIx=null,stopsDump=null,stopsBusy=false,stopsMiss={};
+function stopsDec(b){return JSON.parse(new TextDecoder().decode(b))}
+function stopsIndex(){if(stopsIx)return Promise.resolve(stopsIx);
+  return resGet(STOPS_IX).then(function(b){try{stopsIx=b?stopsDec(b):[]}catch(e){stopsIx=[]}if(!Array.isArray(stopsIx))stopsIx=[];return stopsIx})}
+function stopsView(){if(!map)return;var c=map.getCenter(),lat=c.lat,lon=c.lng;if(map.getZoom()+1<STOPS_ZOOM)return;
+  var d=stopsDump&&stopsDump.d;
+  if(d&&stopsCovers(d.nets&&d.nets[0]&&d.nets[0].bbox,lat,lon)){
+    post({type:"near",lat:lat,lon:lon,covered:!!d.complete,list:stopsNear(d,lat,lon,Math.min(3000,radius()*1.15))});
+    if(stopsStale(stopsDump.e,Date.now())&&!stopsBusy){stopsBusy=true;stopsFetch(lat,lon,true)}
+    return}
+  var cell=lat.toFixed(1)+","+lon.toFixed(1);if(stopsMiss[cell]&&Date.now()<stopsMiss[cell])return;
+  if(stopsBusy)return;stopsBusy=true;
+  stopsIndex().then(function(ix){var e=stopsFind(ix,lat,lon);if(!e)return null;
+    return resGet(e.u).then(function(b){return b?{e:e,d:stopsDec(b)}:null})})
+  .then(function(hit){if(hit&&hit.d&&hit.d.st){stopsDump=hit;stopsBusy=false;stopsView();return}
+    return stopsFetch(lat,lon,false)})
+  .catch(function(){stopsBusy=false;stopsMiss[cell]=Date.now()+60000})}
+function stopsFetch(lat,lon,bg){var u=stopsUrl(API,lat,lon),cell=lat.toFixed(1)+","+lon.toFixed(1);
+  return fetch(u).then(function(r){if(!r.ok)throw new Error("http "+r.status);return r.arrayBuffer()}).then(function(b){var d=stopsDec(b);
+    if(!d||!d.st||!d.nets)throw new Error("fichier vide");
+    var e={u:u,k:d.nets.map(function(n){return n.id}).join(","),b:d.nets[0]&&d.nets[0].bbox||null,t:Date.now()};
+    resPut(u,b);var res=stopsIndexAdd(stopsIx||[],e);stopsIx=res.ix;
+    res.drop.forEach(function(x){if(resv)resv.delete(x).catch(function(){})});resPut(STOPS_IX,JSON.stringify(stopsIx));
+    if(!stopsCovers(e.b,lat,lon))stopsMiss[cell]=Date.now()+600000; // ce lieu n'a pas de fichier : le serveur, comme avant
+    stopsDump={e:e,d:d};stopsBusy=false;if(!bg)stopsView()})
+  .catch(function(){stopsBusy=false;if(!bg)stopsMiss[cell]=Date.now()+60000})}
 function viaRes(st){return JSON.parse(JSON.stringify(st).split("https://tiles.openfreemap.org").join("qhc://tiles.openfreemap.org"))}
 function protocol(){if(!maplibregl.addProtocol)return false;
   maplibregl.addProtocol("qhc",function(p,ab){var u="https://"+p.url.slice(6),json=p.type==="json";
@@ -289,7 +320,7 @@ function handle(m){
 
 // la vue : centre, zoom (à la manière des tuiles de 256 px, comme le reste de l'appli) et rayon visible
 function radius(){var c=map.getCenter(),ne=map.getBounds().getNorthEast();var dy=(ne.lat-c.lat)*111000,dx=(ne.lng-c.lng)*111000*Math.cos(c.lat*Math.PI/180);return Math.sqrt(dx*dx+dy*dy)}
-function region(){if(!map)return;var c=map.getCenter();post({type:"region",lat:c.lat,lon:c.lng,zoom:map.getZoom()+1,radius:radius(),pitch:map.getPitch()})}
+function region(){if(!map)return;var c=map.getCenter();post({type:"region",lat:c.lat,lon:c.lng,zoom:map.getZoom()+1,radius:radius(),pitch:map.getPitch()});stopsView()}
 
 // un toucher : une station (ou un groupe d'arrêts, qu'on ouvre en zoomant), sinon un point
 var TAP=["qh-hub","qh-st","qh-bus","qh-bus-cluster"];

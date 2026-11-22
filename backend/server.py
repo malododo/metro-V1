@@ -27,6 +27,7 @@ import crashes
 import geo
 import guard
 import realtime
+import stopsdump
 from france import in_cells
 import asyncio
 from collections import OrderedDict, defaultdict
@@ -3000,6 +3001,57 @@ async def map_stops(lat: float = Query(ge=-90, le=90), lon: float = Query(ge=-18
     hit = {"stations": out, "networks": [n for n in nets[:3]]}
     cache_set(key, hit, 3600 if out else 120)
     return hit
+
+
+# ---------------------------------------------------------------- V10 : les arrêts de toute une région (stopsdump.py)
+_REGION_STOPS: "OrderedDict[str, tuple]" = OrderedDict()
+_REGION_LOCKS: dict[str, asyncio.Lock] = {}
+
+
+async def _region_stops_payload(lat: float, lon: float) -> tuple:
+    """Les arrêts des réseaux présents au point (les mêmes que /map/stops, sur tout le réseau), compressés et gardés
+    12 h : (gzip, max_age). Fait depuis les index du dépôt (backend/data/stops) : prêt dès le démarrage du serveur."""
+    import gzip
+    nets = networks_at(lat, lon)[:3]
+    key = ",".join(nets)
+    hit = _REGION_STOPS.get(key)
+    if hit and hit[0] > time.time():
+        _REGION_STOPS.move_to_end(key)
+        return hit[1], hit[2]
+    async with _REGION_LOCKS.setdefault(key, asyncio.Lock()):
+        hit = _REGION_STOPS.get(key)
+        if hit and hit[0] > time.time():
+            return hit[1], hit[2]
+        parts: list = []
+        built = ""
+        for net in nets:
+            try:
+                if net == "idf":
+                    found = await _map_idf(lat, lon, 1e9) if stop_index("idf") else None
+                elif NETWORKS[net].get("provider") == "gtfs" and stop_index(net):
+                    found = await _map_gtfs(net, lat, lon, 1e9)
+                else:
+                    found = None  # pas d'index (Suisse, réseau pas encore recensé) : la carte demandera au serveur
+                ix = stop_index(net)
+                built = max(built, str((ix.meta.get("built") if ix else "") or ""))
+            except Exception as e:  # noqa: BLE001
+                logger.warning("arrêts de la région %s : %s", net, e)
+                found = None
+            parts.append((net, found))
+        body = json.dumps(stopsdump.pack(parts, built), ensure_ascii=False, separators=(",", ":")).encode()
+        gz = gzip.compress(body, 6)
+        _REGION_STOPS[key] = (time.time() + 12 * 3600, gz, 6 * 3600)
+        while len(_REGION_STOPS) > 12:
+            _REGION_STOPS.popitem(last=False)
+        return gz, 6 * 3600
+
+
+@api_router.get("/map/stops/region")
+async def map_stops_region(request: Request, lat: float = Query(ge=-90, le=90), lon: float = Query(ge=-180, le=180)):
+    """V10 : tous les arrêts de la région (réseaux présents au point), pour que la carte les garde dans le téléphone et
+    trouve elle-même ceux autour de la vue, sans attendre le serveur ni le réseau (voir stopsdump.py)."""
+    gz, max_age = await _region_stops_payload(lat, lon)
+    return _gz_json(request, gz, max_age)
 
 
 # ---------------------------------------------------------------- tracés des lignes (10.0, voir lines.py)
