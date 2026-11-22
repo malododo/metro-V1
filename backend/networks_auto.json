@@ -247,13 +247,13 @@
   "radius_km": 10.0,
   "region": "75",
   "stops": 21,
+  "city": "Saint-Maixent-l'École",
   "cells": [
    [
     185,
     -1
    ]
-  ],
-  "city": "Saint-Maixent-l'École"
+  ]
  },
  "fr07cf50adaa": {
   "label": "Moova",
@@ -510,13 +510,13 @@
   "radius_km": 10.0,
   "region": "75",
   "stops": 7,
+  "city": "Le Bois-Plage-en-Ré",
   "cells": [
    [
     184,
     -6
    ]
-  ],
-  "city": "Le Bois-Plage-en-Ré"
+  ]
  },
  "fr1284b515f7": {
   "label": "Réseau urbain Navette Saint-Tropez",
@@ -1677,13 +1677,13 @@
   "radius_km": 10.0,
   "region": "32",
   "stops": 107,
+  "city": "Essômes-sur-Marne",
   "cells": [
    [
     196,
     13
    ]
-  ],
-  "city": "Essômes-sur-Marne"
+  ]
  },
  "fr1b24f4c8c0": {
   "label": "Le Vib'",
@@ -2115,6 +2115,7 @@
   "radius_km": 22.1,
   "region": "988",
   "stops": 260,
+  "city": "Nouméa",
   "cells": [
    [
     -90,
@@ -2132,8 +2133,7 @@
     -89,
     666
    ]
-  ],
-  "city": "Nouméa"
+  ]
  },
  "fr1e3adf073f": {
   "label": "Réseau saisonnier Le Rayol Canadel sur Mer",
@@ -2377,13 +2377,13 @@
   "radius_km": 10.0,
   "region": "76",
   "stops": 120,
+  "city": "Auch",
   "cells": [
    [
     174,
     2
    ]
-  ],
-  "city": "Auch"
+  ]
  },
  "fr272066a9cd": {
   "label": "SARLAT BUS",
@@ -2403,13 +2403,13 @@
   "radius_km": 10.0,
   "region": "75",
   "stops": 65,
+  "city": "Sarlat-la-Canéda",
   "cells": [
    [
     179,
     4
    ]
-  ],
-  "city": "Sarlat-la-Canéda"
+  ]
  },
  "fr275c716d9f": {
   "label": "Agglobus Cavem",
@@ -2467,6 +2467,7 @@
   "radius_km": 10.0,
   "region": "76",
   "stops": 91,
+  "city": "Figeac",
   "cells": [
    [
     178,
@@ -2476,8 +2477,7 @@
     178,
     8
    ]
-  ],
-  "city": "Figeac"
+  ]
  },
  "fr29dbe536af": {
   "label": "TCVO",
@@ -2613,13 +2613,13 @@
   "radius_km": 14.9,
   "region": "94",
   "stops": 4,
+  "city": "Osani",
   "cells": [
    [
     169,
     34
    ]
-  ],
-  "city": "Osani"
+  ]
  },
  "fr2ca694c072": {
   "label": "CITALIS LA REUNION",
@@ -4248,13 +4248,13 @@
   "radius_km": 10.0,
   "region": "76",
   "stops": 36,
+  "city": "Saint-Sulpice-la-Pointe",
   "cells": [
    [
     175,
     6
    ]
-  ],
-  "city": "Saint-Sulpice-la-Pointe"
+  ]
  },
  "fr3c79af4c7a": {
   "label": "La Navette de Gaillac",
@@ -4273,13 +4273,13 @@
   "radius_km": 10.0,
   "region": "76",
   "stops": 26,
+  "city": "Lisle-sur-Tarn",
   "cells": [
    [
     175,
     7
    ]
-  ],
-  "city": "Lisle-sur-Tarn"
+  ]
  },
  "fr3cc278acb9": {
   "label": "VILLEO RETZEO",
@@ -4986,6 +4986,7 @@
   "radius_km": 237.9,
   "region": "93",
   "stops": 508,
+  "city": "Riez",
   "cells": [
    [
     169,
@@ -5359,8 +5360,7 @@
     185,
     19
    ]
-  ],
-  "city": "Riez"
+  ]
  },
  "fr3d391cbeec": {
   "label": "Zou !",
@@ -5687,13 +5687,13 @@
   "radius_km": 10.0,
   "region": "76",
   "stops": 42,
+  "city": "Lavaur",
   "cells": [
    [
     174,
     7
    ]
-  ],
-  "city": "Lavaur"
+  ]
  },
  "fr3ff81682a2": {
   "label": "Ca roule",
@@ -5712,13 +5712,13 @@
   "radius_km": 10.0,
   "region": "27",
   "stops": 16,
+  "city": "Autun",
   "cells": [
    [
     187,
     17
    ]
-  ],
-  "city": "Autun"
+  ]
  },
  "fr40258e2133": {
   "label": "Réseau urbain Arc-en-ciel - Périmètre Caudrésis-Catésis",
@@ -5870,6 +5870,7 @@
   "radius_km": 15.7,
   "region": "76",
   "stops": 163,
+  "city": "La Grande-Motte",
   "cells": [
    [
     174,
@@ -5879,8 +5880,7 @@
     174,
     16
    ]
-  ],
-  "city": "La Grande-Motte"
+  ]
  },
  "fr452b86361b": {
   "label": "Evidence",
@@ -5899,6 +5899,7 @@
   "radius_km": 10.1,
   "region": "76",
   "stops": 174,
+  "city": "Cahors",
   "cells": [
    [
     177,
@@ -5908,8 +5909,7 @@
     177,
     6
    ]
-  ],
-  "city": "Cahors"
+  ]
  },
  "fr46659b81a4": {
   "label": "Le SURF",
@@ -6420,6 +6420,7 @@
   "radius_km": 448.4,
   "region": "84",
   "stops": 16,
+  "city": "Pressins",
   "cells": [
    [
     173,
@@ -6473,8 +6474,7 @@
     195,
     9
    ]
-  ],
-  "city": "Pressins"
+  ]
  },
  "fr5c607bc19e": {
   "label": "SudLib",
@@ -6816,13 +6816,13 @@
   "radius_km": 10.0,
   "region": "28",
   "stops": 30,
+  "city": "Vire Normandie",
   "cells": [
    [
     195,
     -4
    ]
-  ],
-  "city": "Vire Normandie"
+  ]
  },
  "fr6237e2684c": {
   "label": "Cap'bus",
@@ -6842,6 +6842,7 @@
   "radius_km": 22.5,
   "region": "76",
   "stops": 91,
+  "city": "Agde",
   "cells": [
    [
     173,
@@ -6851,8 +6852,7 @@
     173,
     14
    ]
-  ],
-  "city": "Agde"
+  ]
  },
  "fr62b3ec5a32": {
   "label": "Navettes estivales La Rosière",
@@ -6955,6 +6955,7 @@
   "radius_km": 48.2,
   "region": "84",
   "stops": 33,
+  "city": "Villard-Reculas",
   "cells": [
    [
     179,
@@ -6976,8 +6977,7 @@
     180,
     24
    ]
-  ],
-  "city": "Villard-Reculas"
+  ]
  },
  "fr675cf33d92": {
   "label": "PLM",
@@ -7054,13 +7054,13 @@
   "radius_km": 10.0,
   "region": "52",
   "stops": 41,
+  "city": "Mayenne",
   "cells": [
    [
     193,
     -3
    ]
-  ],
-  "city": "Mayenne"
+  ]
  },
  "fr6e72b0681a": {
   "label": "Lignes de covoiturage M covoit' Lignes+",
@@ -7510,13 +7510,13 @@
   "radius_km": 10.0,
   "region": "53",
   "stops": 3,
+  "city": "Séné",
   "cells": [
    [
     190,
     -12
    ]
-  ],
-  "city": "Séné"
+  ]
  },
  "fr726dc71b48-2": {
   "label": "BreizhGo liaisons maritimes (ex-Penn-ar-Bed maritime)",
@@ -8477,6 +8477,7 @@
   "radius_km": 10.0,
   "region": "76",
   "stops": 61,
+  "city": "Mende",
   "cells": [
    [
     178,
@@ -8486,8 +8487,7 @@
     178,
     14
    ]
-  ],
-  "city": "Mende"
+  ]
  },
  "fr7dba6ed173": {
   "label": "Navettes du Giffre",
@@ -8533,13 +8533,13 @@
   "radius_km": 16.6,
   "region": "75",
   "stops": 5,
+  "city": "Arcachon",
   "cells": [
    [
     178,
     -5
    ]
-  ],
-  "city": "Arcachon"
+  ]
  },
  "fr7e7888be56": {
   "label": "Transport par câble - Courchevel",
@@ -11758,6 +11758,7 @@
   "radius_km": 18.7,
   "region": "84",
   "stops": 41,
+  "city": "Vernosc-lès-Annonay",
   "cells": [
    [
     180,
@@ -11775,8 +11776,7 @@
     181,
     19
    ]
-  ],
-  "city": "Vernosc-lès-Annonay"
+  ]
  },
  "fr861e0197f5": {
   "label": "Navette saisonnière Méribus",
@@ -11794,13 +11794,13 @@
   "radius_km": 10.0,
   "region": "84",
   "stops": 37,
+  "city": "Les Allues",
   "cells": [
    [
     181,
     26
    ]
-  ],
-  "city": "Les Allues"
+  ]
  },
  "fr875a58be26-2": {
   "label": "Mobigo",
@@ -12502,6 +12502,7 @@
   "radius_km": 63.9,
   "region": "84",
   "stops": 2708,
+  "city": "Orcet",
   "cells": [
    [
     180,
@@ -12611,8 +12612,7 @@
     185,
     10
    ]
-  ],
-  "city": "Orcet"
+  ]
  },
  "fr8a8de38bde": {
   "label": "Navettes saisonnières Gratibus",
@@ -12775,6 +12775,7 @@
   "radius_km": 19.5,
   "region": "75",
   "stops": 357,
+  "city": "Châtellerault",
   "cells": [
    [
     186,
@@ -12800,8 +12801,7 @@
     188,
     2
    ]
-  ],
-  "city": "Châtellerault"
+  ]
  },
  "fr9cd83544b7": {
   "label": "Altigo",
@@ -13079,13 +13079,13 @@
   "radius_km": 10.0,
   "region": "84",
   "stops": 5,
+  "city": "Tignes",
   "cells": [
    [
     181,
     27
    ]
-  ],
-  "city": "Tignes"
+  ]
  },
  "fr9f798e70b2": {
   "label": "Programme des vols Finist'Air",
@@ -13170,6 +13170,7 @@
   "radius_km": 15.3,
   "region": "32",
   "stops": 75,
+  "city": "Jaux",
   "cells": [
    [
     197,
@@ -13179,8 +13180,7 @@
     197,
     11
    ]
-  ],
-  "city": "Jaux"
+  ]
  },
  "fra0d2d6de1c": {
   "label": "Cars Région Loire - lignes 19 et 32",
@@ -13199,6 +13199,7 @@
   "radius_km": 19.6,
   "region": "84",
   "stops": 55,
+  "city": "Margerie-Chantagret",
   "cells": [
    [
     181,
@@ -13212,8 +13213,7 @@
     182,
     17
    ]
-  ],
-  "city": "Margerie-Chantagret"
+  ]
  },
  "fra936386d93": {
   "label": "TACT",
@@ -13319,6 +13319,7 @@
   "radius_km": 75.8,
   "region": "52",
   "stops": 427,
+  "city": "Villiers-Charlemagne",
   "cells": [
    [
     187,
@@ -13420,8 +13421,7 @@
     193,
     -1
    ]
-  ],
-  "city": "Villiers-Charlemagne"
+  ]
  },
  "frb0a790f68e": {
   "label": "TUD - Transports Urbains de Digne",
@@ -13469,6 +13469,7 @@
   "radius_km": 16.8,
   "region": "44",
   "stops": 185,
+  "city": "Haguenau",
   "cells": [
    [
     194,
@@ -13482,8 +13483,7 @@
     195,
     31
    ]
-  ],
-  "city": "Haguenau"
+  ]
  },
  "frb0fc95272a": {
   "label": "CaRsud",
@@ -13767,6 +13767,7 @@
   "radius_km": 32.9,
   "region": "52",
   "stops": 812,
+  "city": "Saint-Nazaire",
   "cells": [
    [
     188,
@@ -13872,8 +13873,7 @@
     191,
     7
    ]
-  ],
-  "city": "Saint-Nazaire"
+  ]
  },
  "frb9c8916e62": {
   "label": "SITRAVEL",
@@ -14508,6 +14508,7 @@
   "radius_km": 23.5,
   "region": "94",
   "stops": 50,
+  "city": "Monticello",
   "cells": [
    [
     170,
@@ -14517,8 +14518,7 @@
     170,
     36
    ]
-  ],
-  "city": "Monticello"
+  ]
  },
  "frd1d9902276": {
   "label": "Réseau urbain Pays des Ecrins",
@@ -14644,6 +14644,7 @@
   "radius_km": 38.3,
   "region": "84",
   "stops": 253,
+  "city": "Pralognan-la-Vanoise",
   "cells": [
    [
     180,
@@ -14689,8 +14690,7 @@
     182,
     27
    ]
-  ],
-  "city": "Pralognan-la-Vanoise"
+  ]
  },
  "frd6796cde77": {
   "label": "Uggo",
@@ -14810,6 +14810,7 @@
   "radius_km": 13.1,
   "region": "75",
   "stops": 98,
+  "city": "Villeneuve-sur-Lot",
   "cells": [
    [
     177,
@@ -14819,8 +14820,7 @@
     177,
     3
    ]
-  ],
-  "city": "Villeneuve-sur-Lot"
+  ]
  },
  "frdb94a5651a": {
   "label": "Réseau saisonnier ligne Cogolin",
@@ -14962,6 +14962,7 @@
   "radius_km": 197.6,
   "region": "84",
   "stops": 17971,
+  "city": "Seyssuel",
   "cells": [
    [
     175,
@@ -15607,8 +15608,7 @@
     187,
     17
    ]
-  ],
-  "city": "Seyssuel"
+  ]
  },
  "fre3b9441b69": {
   "label": "Navettes estivales Chorges - Chanteloube",
@@ -16513,6 +16513,7 @@
   "radius_km": 32.0,
   "region": "52",
   "stops": 245,
+  "city": "Cholet",
   "cells": [
    [
     187,
@@ -16538,8 +16539,7 @@
     188,
     -2
    ]
-  ],
-  "city": "Cholet"
+  ]
  },
  "fred14633d70": {
   "label": "TUS (Transport Urbain Soissonnais)",
@@ -16642,6 +16642,7 @@
   "radius_km": 10.0,
   "region": "28",
   "stops": 4,
+  "city": "Vernon",
   "cells": [
    [
     196,
@@ -16651,8 +16652,7 @@
     196,
     6
    ]
-  ],
-  "city": "Vernon"
+  ]
  },
  "frf1c930a65a": {
   "label": "La Navette de Gaillac",
@@ -16697,6 +16697,7 @@
   "radius_km": 93.1,
   "region": "94",
   "stops": 106,
+  "city": "Guitera-les-Bains",
   "cells": [
    [
     165,
@@ -16778,8 +16779,7 @@
     170,
     37
    ]
-  ],
-  "city": "Guitera-les-Bains"
+  ]
  },
  "frf2fd85236d": {
   "label": "Trans Sud",
@@ -17308,6 +17308,7 @@
   "radius_km": 17.0,
   "region": "24",
   "stops": 273,
+  "city": "Châteauroux",
   "cells": [
    [
     186,
@@ -17325,8 +17326,7 @@
     187,
     7
    ]
-  ],
-  "city": "Châteauroux"
+  ]
  },
  "frfd9db0681a": {
   "label": "Téléphérique de la Bastille - Bulles de Grenoble",
