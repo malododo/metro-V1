@@ -73,7 +73,15 @@ with sync_playwright() as p:
             state.append(fr.evaluate("""() => typeof map === 'undefined' ? null : ({ zoom: map && map.getZoom(), ready, raster,
                 appStops: appStops.length, whole: Object.keys(whole).map(k => k + ':' + whole[k].data.length),
                 dump: stopsDump ? stopsDump.d.st.length : null, cover: stopsDump ? stopsDump.e.b : null,
-                net: map && map.getSource('qh-net') ? 'ok' : 'absente', bus: map && map.getSource('qh-bus') ? 'ok' : 'absente' })"""))
+                net: map && map.getSource('qh-net') ? 'ok' : 'absente', bus: map && map.getSource('qh-bus') ? 'ok' : 'absente',
+                styleLoaded: map && map.isStyleLoaded(), loaded: map && map.loaded(),
+                qhLayers: map ? map.getStyle().layers.filter(l => /^qh-(st|hub|bus|line|net)/.test(l.id)).map(l => l.id + ':' + (map.getLayoutProperty(l.id, 'visibility') || 'visible') + ':' + (l.minzoom || 0)) : null,
+                drawn: map ? map.queryRenderedFeatures().filter(f => /^qh-/.test(f.layer.id)).length : null,
+                drawnAll: map ? map.queryRenderedFeatures().length : null,
+                netSource: map ? map.querySourceFeatures('qh-net').length : null,
+                busSource: map ? map.querySourceFeatures('qh-bus').length : null,
+                sampleWhole: Object.keys(whole).length ? JSON.stringify(whole[Object.keys(whole)[0]].data.slice(0, 2).map(f => f.properties)).slice(0, 400) : null,
+                sampleApp: appStops.length ? JSON.stringify(appStops.slice(0, 2)).slice(0, 300) : null })"""))
         except Exception as e:  # noqa: BLE001
             state.append(f"cadre illisible : {e}"[:200])
     (OUT / "carte-diagnostic.txt").write_text(json.dumps(state, ensure_ascii=False, indent=1) + "\n\n" + "\n".join(logs[-80:]), encoding="utf-8")

@@ -13,5 +13,10 @@ jobs:
           curl -sS --max-time 90 "$B/health"; echo
           curl -sS --max-time 90 "$B/api/status?check=true"; echo
           curl -sS --max-time 60 "$B/api/stations/nearby?lat=48.8848&lon=2.3384&mode=metro" | head -c 1500; echo
+          echo "--- Carte (temps de réponse) : arrêts autour de Châtelet, réseau entier, arrêts de la région"
+          for u in "/api/map/stops?lat=48.8606&lon=2.3470&r=800" "/api/map/network?lat=48.86&lon=2.35" "/api/map/stops/region?lat=48.86&lon=2.35"; do
+            curl -sS -o /tmp/r.json -w "$u -> %{http_code} en %{time_total} s, %{size_download} octets\n" --max-time 120 "$B$u" || echo "$u -> pas de réponse"
+            head -c 300 /tmp/r.json; echo
+          done
           echo "--- Plantages de l'appli (7 derniers jours, regroupés)"
           curl -sS --max-time 60 "$B/api/crash/summary" | python3 -m json.tool | head -c 6000; echo
