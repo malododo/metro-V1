@@ -2,7 +2,6 @@
 // pages qui suivent le doigt (Transport, Horloge), les réglages de l'écran, 4 boutons ronds ; puis ce que seul le téléphone
 // fait (itinéraire, me prévenir, alertes, widgets) et Aujourd'hui. La roue crantée ouvre les réglages de l'appli.
 import Lucide from "@react-native-vector-icons/lucide";
-import * as Haptics from "expo-haptics";
 import * as Sharing from "expo-sharing";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -13,6 +12,7 @@ import { captureRef } from "react-native-view-shot";
 import { InstallHint } from "@/src/components/InstallHint";
 import { PhoneCustomize } from "@/src/components/PhoneCustomize";
 import { usePhoneBlocks } from "@/src/phoneBlocks";
+import { Rolling } from "@/src/components/Rolling";
 import { ShakeTrain } from "@/src/components/ShakeTrain";
 import { PhoneShortcuts } from "@/src/components/PhoneShortcuts";
 import { useShortcuts } from "@/src/shortcuts";
@@ -42,6 +42,8 @@ import { fonts, makeStyles, useTheme, radii } from "@/src/theme";
 import { useMetro } from "@/src/useMetro";
 import { usePlace } from "@/src/usePlace";
 import { useAgenda } from "@/src/usePhone";
+import { departureSentence, haptic, reduceMotionNow, useA11y } from "@/src/a11y";
+import { move, spring } from "@/src/motion";
 
 type UiState = "ok" | "no_metro" | "offline" | "nowifi" | "network";
 
@@ -107,12 +109,12 @@ export default function Dashboard() {
   useFocusEffect(
     useCallback(() => {
       setFocused(true);
-      Animated.spring(spin, { toValue: 0, useNativeDriver: true, speed: 8, bounciness: 6 }).start();
+      spring(spin, { toValue: 0, useNativeDriver: true, speed: 8, bounciness: 6 }).start();
       return () => setFocused(false);
     }, [spin]),
   );
   const openSettings = () => {
-    Animated.timing(spin, { toValue: 1, duration: 420, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
+    move(spin, { toValue: 1, duration: 420, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
     setTimeout(() => router.push("/settings"), 120);
   };
   // Hors connexion : depuis quand (le texte change si ça dure : serveur qui se réveille, puis réseau du téléphone)
@@ -420,7 +422,7 @@ export default function Dashboard() {
               // Maison pas encore activé : on montre la page et de quoi l'activer, sans rien changer sur l'objet
               if (to === "home" && !homeOn) return;
               // 8.0 : le bandeau « Affiché sur l'écran » apparaît / disparaît en glissant, sans faire sauter la page
-              if (Platform.OS !== "web") LayoutAnimation.configureNext(LayoutAnimation.create(240, LayoutAnimation.Types.easeInEaseOut, LayoutAnimation.Properties.opacity));
+              if (Platform.OS !== "web" && !reduceMotionNow()) LayoutAnimation.configureNext(LayoutAnimation.create(240, LayoutAnimation.Types.easeInEaseOut, LayoutAnimation.Properties.opacity));
               m.setScreen(to, m.clockStyle);
             }}
             renderPage={(p) => (
@@ -900,7 +902,7 @@ function PhoneAlert({ a, more, v, onOpen, onDismiss, onRoute }: { a: any; more: 
     .slice(0, 4);
   const pulse = useRef(new Animated.Value(0)).current;
   useEffect(() => {
-    if (a.upcoming) return;
+    if (a.upcoming || reduceMotionNow()) return; // « Réduire les animations » : le point ne pulse pas
     const loop = Animated.loop(Animated.sequence([
       Animated.timing(pulse, { toValue: 1, duration: 900, easing: Easing.out(Easing.quad), useNativeDriver: true }),
       Animated.timing(pulse, { toValue: 0, duration: 0, useNativeDriver: true }),
@@ -948,6 +950,7 @@ function PhoneAlert({ a, more, v, onOpen, onDismiss, onRoute }: { a: any; more: 
 // Autour de moi (7.0) : là où est le téléphone, les arrêts les plus proches et leurs prochains passages — sans rien
 // régler, comme en arrivant dans un quartier qu'on ne connaît pas. La position n'est demandée qu'au premier toucher.
 function Around() {
+  const [a11y] = useA11y();
   const s = useStyles();
   const g = useGrouped();
   const { colors } = useTheme();
@@ -983,7 +986,7 @@ function Around() {
   }, []);
   const toggle = () => {
     if (Platform.OS !== "web") LayoutAnimation.configureNext(LayoutAnimation.create(220, LayoutAnimation.Types.easeInEaseOut, LayoutAnimation.Properties.opacity));
-    Haptics.selectionAsync().catch(() => undefined);
+    haptic("select");
     setOpen((o) => {
       storage.setItem("around_open", o ? "0" : "1").catch(() => undefined);
       return !o;
@@ -1034,11 +1037,12 @@ function Around() {
                       <LineBadge line={l.line} />
                       <Text style={s.aroundDest} numberOfLines={1}>{d.destination ? `→ ${d.destination}` : t("Pas de passage annoncé")}</Text>
                       {d.minutes.length ? (
-                        <Text style={s.aroundMin}>
-                          {d.minutes[0] <= 0 ? t("à quai") : `${d.minutes[0]}`}
+                        // 10.0 : les minutes défilent quand elles changent (Rolling) ; lues en une phrase au lecteur d'écran
+                        <View style={s.aroundMinRow} accessible={a11y.speak} accessibilityLabel={a11y.speak ? departureSentence(l.line.code, st.name, d.minutes[0], d.destination) : undefined}>
+                          <Rolling value={d.minutes[0] <= 0 ? t("à quai") : d.minutes[0]} style={s.aroundMin} />
                           {d.minutes[0] > 0 ? <Text style={s.aroundMinSoft}> min</Text> : null}
                           {d.minutes[1] != null ? <Text style={s.aroundMinSoft}>{`  ·  ${d.minutes[1]}`}</Text> : null}
-                        </Text>
+                        </View>
                       ) : null}
                     </View>
                   )),
@@ -1102,7 +1106,7 @@ function PhoneLines({ v, onOpen }: { v: any; onOpen: () => void }) {
 function Appear({ children, delay }: { children: React.ReactNode; delay: number }) {
   const a = useRef(new Animated.Value(0)).current;
   useEffect(() => {
-    Animated.timing(a, { toValue: 1, duration: 380, delay, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
+    move(a, { toValue: 1, duration: 380, delay, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
   }, [a, delay]);
   return <Animated.View style={{ opacity: a, transform: [{ translateY: a.interpolate({ inputRange: [0, 1], outputRange: [12, 0] }) }] }}>{children}</Animated.View>;
 }
@@ -1259,6 +1263,7 @@ const useStyles = makeStyles((c) => ({
   aroundRow: { flexDirection: "row", alignItems: "center", gap: 10, minHeight: 30 },
   aroundDest: { flex: 1, fontFamily: fonts.regular, fontSize: 14.5, color: c.onSurface },
   aroundMin: { fontFamily: fonts.bold, fontSize: 17, color: c.onSurface, fontVariant: ["tabular-nums"] },
+  aroundMinRow: { flexDirection: "row", alignItems: "baseline" },
   aroundMinSoft: { fontFamily: fonts.medium, fontSize: 13, color: c.muted },
   quickLabel: { fontFamily: fonts.regular, fontSize: 12, color: c.muted },
   sectionTitle: { paddingHorizontal: 16, paddingBottom: 6, paddingTop: 4, fontFamily: fonts.regular, fontSize: 13, color: c.muted, textTransform: "uppercase", letterSpacing: 0.3 },

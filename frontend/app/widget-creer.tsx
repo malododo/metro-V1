@@ -5,7 +5,6 @@
 // poser (le prochain widget « Composé » posé prend cette phrase). On peut en créer plusieurs.
 // ?id=… : modifier une phrase déjà créée (le widget posé qui la montre suit) ou la supprimer.
 import Lucide from "@react-native-vector-icons/lucide";
-import * as Haptics from "expo-haptics";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import React, { useEffect, useMemo, useState } from "react";
 import { Pressable, useWindowDimensions, View } from "react-native";
@@ -23,6 +22,7 @@ import { WidgetPreview } from "@/src/widget/Preview";
 import { DEFAULT_PREFS, deleteRecipe, loadPrefs, loadRecipes, newRecipeId, saveRecipe, type WidgetPrefs } from "@/src/widget/prefs";
 import { ComposeWidget, type WidgetData } from "@/src/widget/QuaiWidget";
 import type { SpotWeather } from "@/src/widget/weather";
+import { haptic } from "@/src/a11y";
 
 // des exemples à toucher ; hors français, en anglais : la lecture de la phrase (src/describe.ts) comprend le français
 // et l'anglais, pas encore les autres langues
@@ -140,7 +140,7 @@ export default function WidgetCreer() {
     try {
       const r: WidgetRecipe = { ...recipe, id: editing?.id ?? newRecipeId(), created: editing?.created ?? Date.now() };
       await saveRecipe(r, !editing);
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => undefined);
+      haptic("success");
       if (editing) {
         setEditing(r);
         await drawAll().catch(() => undefined);

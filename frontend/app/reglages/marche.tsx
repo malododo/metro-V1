@@ -4,7 +4,6 @@
 // Le chrono reste : « Je pars » à la porte, « Je suis sur le quai » en arrivant ; il continue même si l'appli est fermée
 // en route (l'heure de départ est gardée sur le téléphone), et mesure la ligne choisie (« Mesurer » sur sa carte).
 import Lucide from "@react-native-vector-icons/lucide";
-import * as Haptics from "expo-haptics";
 import { useRouter } from "expo-router";
 import React, { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { PanResponder, Pressable, View } from "react-native";
@@ -18,6 +17,7 @@ import { locale, t } from "@/src/i18n";
 import { storage } from "@/src/utils/storage";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
 import { useMetro } from "@/src/useMetro";
+import { haptic } from "@/src/a11y";
 
 const KEY = "walk_measure_start";
 const TARGET = "walk_measure_target";
@@ -286,7 +286,7 @@ function WalkSlider({ value, color, label, onSlide, onDone, testID }: { value: n
           if (v !== L.v) {
             L.v = v;
             L.onSlide(v);
-            Haptics.selectionAsync().catch(() => undefined);
+            haptic("select");
           }
         },
         onPanResponderRelease: (_e, gs) => {

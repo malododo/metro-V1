@@ -1,7 +1,6 @@
 // Séparation des cases (8.0, refaite en 10.0) : des miniatures de l'écran — deux cases dessinées dans chaque style.
 // En premier les quatre styles du plan (filets fins, cases arrondies, espace seul, titres inversés), en grandes cartes ;
 // dessous, « Autres styles » (traits, relief, pointillés, étiquettes) en petit : rien n'a disparu. On voit, on touche.
-import * as Haptics from "expo-haptics";
 import React from "react";
 import { Pressable, View } from "react-native";
 
@@ -9,6 +8,7 @@ import { CARD_STYLES, CardStyle } from "@/src/api";
 import { Text } from "@/src/components/TText";
 import { t } from "@/src/i18n";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
+import { haptic } from "@/src/a11y";
 
 const MW = 84, MH = 54;
 
@@ -45,7 +45,7 @@ export function SeparationPicker({ value, onChange, testID }: { value: CardStyle
   const s = useStyles();
   const { colors } = useTheme();
   const pick = (v: CardStyle) => {
-    Haptics.selectionAsync().catch(() => undefined);
+    haptic("select");
     onChange(v);
   };
   const main = CARD_STYLES.filter((o) => o.main);

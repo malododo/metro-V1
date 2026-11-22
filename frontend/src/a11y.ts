@@ -27,9 +27,9 @@ export const DEFAULT_A11Y: A11yPrefs = { bigText: false, contrast: false, reduce
 export const A11Y_WIRED: Record<keyof A11yPrefs, boolean> = {
   bigText: true, // src/components/TText.tsx
   contrast: true, // src/theme.ts
-  reduceMotion: false, // à brancher par le chantier « animations » (useReduceMotion)
-  haptics: false, // à brancher : remplacer Haptics.*Async(...) par haptic(...)
-  speak: false, // à brancher : accessibilityLabel={departureSentence(...)} sur les cartes de départ
+  reduceMotion: true, // pages (app/_layout.tsx), feuilles, listes en cascade, cartes qui deviennent pages, minutes (src/motion.ts)
+  haptics: true, // toutes les vibrations passent par haptic()
+  speak: true, // aperçu de l'écran, « Autour de moi », page « Prochain départ » (departureSentence)
 };
 
 // Gros texte : chaque taille de texte de l'appli multipliée par ce facteur (titre 28 → 32, texte 16 → 18,4)
@@ -146,9 +146,9 @@ export function haptic(kind: "light" | "medium" | "heavy" | "select" | "success"
   } catch {}
 }
 
-/** Le départ dit en une phrase, pour le lecteur d'écran : « Ligne 12, Abbesses, dans 4 minutes ». */
-export function departureSentence(line: string | null | undefined, station: string | null | undefined, minutes: number | null | undefined): string {
-  const parts = [line ? `Ligne ${line}` : "", station ?? ""].filter(Boolean);
+/** Le départ dit en une phrase, pour le lecteur d'écran : « Ligne 12, vers Mairie d'Issy, Abbesses, dans 4 minutes ». */
+export function departureSentence(line: string | null | undefined, station: string | null | undefined, minutes: number | null | undefined, direction?: string | null): string {
+  const parts = [line ? `Ligne ${line}` : "", direction ? `vers ${direction}` : "", station ?? ""].filter(Boolean);
   const when = minutes == null ? "" : minutes <= 0 ? "à quai" : minutes === 1 ? "dans 1 minute" : `dans ${minutes} minutes`;
   return [...parts, when].filter(Boolean).map((x) => t(x)).join(", "); // chaque morceau se traduit (« Line 12, Abbesses, in 4 minutes »)
 }

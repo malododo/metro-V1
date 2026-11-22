@@ -21,6 +21,7 @@ import { queryClient } from "@/src/query-client";
 import { restoreAppFont } from "@/src/appFonts";
 import { loadIcon, watchIconChange } from "@/src/appIcons";
 import { loadSecrets } from "@/src/secrets";
+import { useReduceMotion } from "@/src/a11y";
 import { loadLang, t, useLang } from "@/src/i18n";
 import { loadThemePreference, useTheme } from "@/src/theme";
 
@@ -55,6 +56,8 @@ function useBackGuard() {
 function ThemedStack() {
   const { scheme, colors } = useTheme();
   const lang = useLang(); // changer de langue redessine toute l'appli
+  // 10.0 : les pages glissent comme sur iPhone ; « Réduire les animations » : elles apparaissent en fondu
+  const reduce = useReduceMotion();
   useBackGuard();
   // 8.0 : changer de langue redessine toute l'appli, mais garde l'historique (on reste sur la page Langue, un seul retour
   // suffit). Un voile de la couleur de la page cache le redessin, puis s'efface : un fondu au lieu d'un clignotement.
@@ -82,12 +85,12 @@ function ThemedStack() {
       <React.Fragment key={lang}>
         <StatusBar style={scheme === "dark" ? "light" : "dark"} />
         <PinGate>
-          <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.surface }, animation: "ios_from_right", freezeOnBlur: true }}>
+          <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.surface }, animation: reduce ? "fade" : "ios_from_right", freezeOnBlur: true }}>
             <Stack.Screen name="index" options={{ animation: "fade" }} />
             <Stack.Screen name="dashboard" options={{ animation: "fade" }} />
             <Stack.Screen name="welcome" options={{ animation: "fade" }} />
             <Stack.Screen name="tutoriel" options={{ animation: "fade" }} />
-            <Stack.Screen name="carte" options={{ animation: "fade_from_bottom" }} />
+            <Stack.Screen name="carte" options={{ animation: reduce ? "fade" : "fade_from_bottom" }} />
             <Stack.Screen name="tableau" options={{ animation: "fade" }} />
             <Stack.Screen name="demarrer" options={{ animation: "fade" }} />
           </Stack>

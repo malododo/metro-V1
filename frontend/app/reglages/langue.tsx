@@ -2,13 +2,13 @@
 // langue écrite dans sa propre langue (on la reconnaît même sans la lire), son nom dans la langue actuelle dessous, une
 // coche. Le changement est immédiat, toute l'appli suit.
 import Lucide from "@react-native-vector-icons/lucide";
-import * as Haptics from "expo-haptics";
 import React from "react";
 import { Pressable, Text as RNText, View } from "react-native";
 
 import { Group, SubPage } from "@/src/components/IosList";
 import { getLang, getLangPref, LANG_LABEL, LangPref, setLangPref, t, useLang } from "@/src/i18n";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
+import { haptic } from "@/src/a11y";
 
 // le nom de chaque langue, en français (traduit dans la langue choisie)
 const NAME_FR: Record<Exclude<LangPref, "auto">, string> = {
@@ -24,7 +24,7 @@ export default function Language() {
   const pref = getLangPref();
   const pick = (p: LangPref) => {
     if (p === pref) return;
-    Haptics.selectionAsync().catch(() => undefined);
+    haptic("select");
     (globalThis as any).__afterLang = "/reglages/langue"; // l'appli se redessine : on revient ici
     setLangPref(p);
   };

@@ -6,6 +6,8 @@ import { Animated, Easing, Modal, Pressable, ScrollView, useWindowDimensions, Vi
 import { Text } from "@/src/components/TText";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { reduceMotionNow } from "@/src/a11y";
+import { stillFrame } from "@/src/motion";
 import { useKeyboardLift } from "@/src/components/Sheet";
 import { PressableScale, Toggle } from "@/src/components/ui";
 import { t } from "@/src/i18n";
@@ -33,6 +35,30 @@ export const TINT = {
   yellow: "#FFCC00",
 };
 
+// 10.0 (animations, planche 14 « Les listes en cascade ») : à l'ouverture d'une page, ses lignes arrivent l'une après
+// l'autre, 30 ms d'écart, en montant de quelques points. Le compteur appartient à la page (SubPage) : les lignes de
+// tous ses groupes se suivent. Une ligne qui apparaît plus tard (après 600 ms) arrive sans effet ; « Réduire les
+// animations » : tout est là d'emblée.
+const Cascade = React.createContext<{ born: number; next: () => number } | null>(null);
+const CASCADE_MS = 30;
+function CascadeItem({ children }: { children: React.ReactNode }) {
+  const c = React.useContext(Cascade);
+  const [a] = useState(() => {
+    const t = stillFrame("cascadeT"); // banc d'essai : la cascade arrêtée t ms après l'ouverture
+    if (c && t != null) {
+      const p = Math.max(0, Math.min(1, (t - Math.min(c.next(), 14) * CASCADE_MS) / 260));
+      return { v: new Animated.Value(1 - Math.pow(1 - p, 3)), delay: -1 };
+    }
+    if (!c || (globalThis as any).__STATIC || Date.now() - c.born > 600 || reduceMotionNow()) return null;
+    return { v: new Animated.Value(0), delay: Math.min(c.next(), 14) * CASCADE_MS };
+  });
+  useEffect(() => {
+    if (a && a.delay >= 0) Animated.timing(a.v, { toValue: 1, duration: 260, delay: a.delay, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
+  }, [a]);
+  if (!a) return <View>{children}</View>;
+  return <Animated.View style={{ opacity: a.v.interpolate({ inputRange: [0, 1], outputRange: [0, 1] }), transform: [{ translateY: a.v.interpolate({ inputRange: [0, 1], outputRange: [10, 0] }) }] }}>{children}</Animated.View>;
+}
+
 export function Group({ title, footer, children, testID }: { title?: string; footer?: string; children: React.ReactNode; testID?: string }) {
   const s = useStyles();
   const g = useGrouped();
@@ -42,10 +68,10 @@ export function Group({ title, footer, children, testID }: { title?: string; foo
       {title ? <Text style={s.groupTitle}>{t(title)}</Text> : null}
       <View style={[s.card, { backgroundColor: g.card }]}>
         {items.map((child, i) => (
-          <View key={i}>
+          <CascadeItem key={i}>
             {child}
             {i < items.length - 1 ? <View style={s.sep} /> : null}
-          </View>
+          </CascadeItem>
         ))}
       </View>
       {footer ? <Text style={s.footer}>{t(footer)}</Text> : null}
@@ -315,12 +341,19 @@ export function SubPage({ title, back = "Réglages", children, testID, right, bl
   // un champ en bas de page reste atteignable au-dessus du clavier
   const lift = useKeyboardLift(true);
   // 6.0 : le contenu s'installe en douceur à l'ouverture (léger fondu, il monte de quelques points), après le titre
-  const enter = useRef(new Animated.Value((globalThis as any).__STATIC ? 1 : 0)).current;
+  // 10.0 : les lignes des groupes arrivent en cascade (CascadeItem) ; « Réduire les animations » : rien ne bouge
+  const [still] = useState(() => !!(globalThis as any).__STATIC || reduceMotionNow());
+  const enter = useRef(new Animated.Value(still ? 1 : 0)).current;
   React.useEffect(() => {
-    Animated.timing(enter, { toValue: 1, duration: 320, delay: 40, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
-  }, [enter]);
+    if (!still) Animated.timing(enter, { toValue: 1, duration: 320, delay: 40, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
+  }, [enter, still]);
+  const [cascade] = useState(() => {
+    let n = 0;
+    return { born: Date.now(), next: () => n++ };
+  });
   return (
     <ScrollLock.Provider value={setLocked}>
+    <Cascade.Provider value={cascade}>
     <View style={{ flex: 1, backgroundColor: g.page, paddingTop: insets.top }} testID={testID} onLayout={lift.onLayout}>
       <View style={s.nav}>
         <Pressable testID="subpage-back" onPress={() => (router.canGoBack() ? router.back() : router.replace("/dashboard"))} style={s.back} hitSlop={10}>
@@ -353,11 +386,12 @@ export function SubPage({ title, back = "Réglages", children, testID, right, bl
             </Text>
           </PressableScale>
         ) : null}
-        <Animated.View style={{ opacity: enter.interpolate({ inputRange: [0, 1], outputRange: [0.001, 1] }), transform: [{ translateY: enter.interpolate({ inputRange: [0, 1], outputRange: [14, 0] }) }] }}>
+        <Animated.View style={{ opacity: enter.interpolate({ inputRange: [0, 1], outputRange: [0.001, 1] }), transform: [{ translateY: enter.interpolate({ inputRange: [0, 1], outputRange: [6, 0] }) }] }}>
           {children}
         </Animated.View>
       </Animated.ScrollView>
     </View>
+    </Cascade.Provider>
     </ScrollLock.Provider>
   );
 }

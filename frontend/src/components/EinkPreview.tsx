@@ -13,6 +13,8 @@ import { Box } from "@/src/gridLayout";
 import { LineBadge } from "@/src/components/ui";
 import { EinkInvert, inkFonts, makeStyles, setInkFont, useTheme } from "@/src/theme";
 import { loadAppFont } from "@/src/appFonts";
+import { departureSentence, useA11y } from "@/src/a11y";
+import { t as tr } from "@/src/i18n";
 
 type Props = {
   view?: DashboardView;
@@ -87,6 +89,19 @@ function EinkPreviewInner({ view, fallback, unavailableStatus, editor, frameRef,
   const away = !!view?.away && !editor && !unavailableStatus;
   // en bas des horloges : le message du téléphone, sinon la musique, sinon la bande du jour
   const pill = bandText(view);
+  // 10.0 : le lecteur d'écran lit l'aperçu en une phrase : les départs affichés (« Ligne 12, vers Mairie d'Issy,
+  // Abbesses, dans 4 minutes ; … »), ou l'horloge (Réglages › Accessibilité › « Lire les départs en phrases »)
+  const [a11y] = useA11y();
+  const spoken = React.useMemo(() => {
+    const head = tr("Aperçu de l’écran");
+    if (!view || !a11y.speak || editor) return head;
+    if (clockMode) return `${head} : ${tr("Horloge")}`;
+    const deps = ((view.transit ?? []) as any[])
+      .filter((e) => e.visible !== false && e.state === "ok")
+      .slice(0, 4)
+      .map((e) => departureSentence(e.line?.code, e.station, e.minutes, e.destination || e.direction));
+    return deps.length ? `${head} : ${deps.join(" ; ")}` : head;
+  }, [view, a11y.speak, editor, clockMode]);
 
   return (
     <View
@@ -94,6 +109,9 @@ function EinkPreviewInner({ view, fallback, unavailableStatus, editor, frameRef,
       collapsable={false}
       style={[s.frame, { borderRadius: radius }, dark && { backgroundColor: colors.einkInk }]}
       testID="eink-preview"
+      accessible={!editor}
+      accessibilityRole={editor ? undefined : "image"}
+      accessibilityLabel={editor ? undefined : spoken}
       onLayout={(e: { nativeEvent: { layout: { width: number } } }) => setW(e.nativeEvent.layout.width)}
     >
       <EinkInvert value={dark}>

@@ -1,13 +1,13 @@
 // Liste qu'on réordonne au doigt (7.0), comme l'écran « Modifier » d'iOS : on attrape la poignée ≡ d'une ligne, elle se
 // soulève et suit le doigt, les autres glissent pour lui faire la place ; on la lâche, l'ordre est enregistré. Les
 // lignes peuvent avoir des hauteurs différentes (mesurées). Pendant le geste, la page ne défile plus (ScrollLock).
-import * as Haptics from "expo-haptics";
 import Lucide from "@react-native-vector-icons/lucide";
 import React, { useContext, useMemo, useRef, useState } from "react";
 import { Animated, PanResponder, View } from "react-native";
 
 import { ScrollLock } from "@/src/components/IosList";
 import { useTheme } from "@/src/theme";
+import { haptic } from "@/src/a11y";
 
 type Props<T> = {
   items: T[];
@@ -71,7 +71,7 @@ export function DragList<T>({ items, keyOf, render, onOrder, separator, testID }
         lift.setValue(0);
         lock(true);
         setHeld(key);
-        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => undefined);
+        haptic("medium");
       },
       onPanResponderMove: (_e, g) => {
         lift.setValue(g.dy);
@@ -79,7 +79,7 @@ export function DragList<T>({ items, keyOf, render, onOrder, separator, testID }
         if (to !== st.to) {
           st.to = to;
           layoutShifts(st.from, to, st.keys);
-          Haptics.selectionAsync().catch(() => undefined);
+          haptic("select");
         }
       },
       onPanResponderRelease: () => finish(true),

@@ -6,7 +6,6 @@
 import Lucide from "@react-native-vector-icons/lucide";
 import { useQuery } from "@tanstack/react-query";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import * as Haptics from "expo-haptics";
 import React, { useMemo, useState } from "react";
 import { ActivityIndicator, Pressable, View } from "react-native";
 
@@ -19,6 +18,7 @@ import { locale, t } from "@/src/i18n";
 import { fetchTimetable, nextTimes, TimetableDay, todayKind } from "@/src/timetable";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
 import { useMetro } from "@/src/useMetro";
+import { haptic } from "@/src/a11y";
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
@@ -129,7 +129,7 @@ export default function Timetables() {
     const head = `${line.line.code} ${line.station.name}${line.both || !line.direction ? "" : ` → ${line.direction}`}`;
     const text = [`${head} : ${next5.join(" · ")}`, `${line.line.code} ${line.station.name} : ${next5.join(" · ")}`, `${line.line.code} : ${next5.join(" · ")}`].find((x) => x.length <= 80) ?? `${line.line.code} : ${next5.slice(0, 3).join(" · ")}`;
     m.sendMessage(text, 60);
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => undefined);
+    haptic("success");
     setSent(true);
     setTimeout(() => setSent(false), 4000);
   };

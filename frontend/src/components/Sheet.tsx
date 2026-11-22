@@ -5,6 +5,8 @@ import { Animated, Dimensions, Keyboard, Modal, PanResponder, Pressable, ScrollV
 import { Text } from "@/src/components/TText";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { reduceMotionNow } from "@/src/a11y";
+import { stillFrame } from "@/src/motion";
 import { MONTHS } from "@/src/birthdays";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
 
@@ -45,8 +47,12 @@ export function useKeyboardLift(visible: boolean) {
 // ville, icônes…). Il prend la main dès que le doigt descend franchement, même par-dessus une liste qui défile, tant
 // que celle-ci est en haut (sinon elle défile normalement). Poser `panHandlers` et `style` sur la feuille, et
 // `onScroll` + `scrollEventThrottle` sur sa liste si elle en a une.
+// 10.0 (planche 14 « La feuille rebondit ») : la feuille monte un peu trop haut, puis se pose. Pour que ce petit
+// dépassement ne laisse pas voir le fond sous elle, chaque feuille descend de SHEET_APRON sous le bord de l'écran
+// (marginBottom négatif, autant de marge intérieure en plus) : on ne voit ce tablier qu'au rebond.
+export const SHEET_APRON = 48;
 export function useSheetDrag(onClose: () => void, visible: boolean) {
-  const drag = useRef(new Animated.Value(0)).current;
+  const drag = useRef(new Animated.Value(stillFrame("sheetY") ?? 0)).current;
   const live = useRef({ onClose, top: true });
   live.current.onClose = onClose;
   // 8.0 : la feuille monte d'en bas avec un ressort (le fond, lui, s'assombrit en fondu) — au lieu de glisser d'un bloc
@@ -54,9 +60,11 @@ export function useSheetDrag(onClose: () => void, visible: boolean) {
   useLayoutEffect(() => {
     if (visible) {
       live.current.top = true;
-      if ((globalThis as any).__STATIC) return drag.setValue(0);
+      // « Réduire les animations » : la feuille est là, le fond s'assombrit en fondu (Modal)
+      if ((globalThis as any).__STATIC || reduceMotionNow()) return drag.setValue(stillFrame("sheetY") ?? 0);
       drag.setValue(Math.min(700, Dimensions.get("window").height * 0.7));
-      Animated.spring(drag, { toValue: 0, useNativeDriver: true, damping: 22, stiffness: 230, mass: 0.9 }).start();
+      // amortissement ≈ 0,69 : environ 5 % de dépassement (une trentaine de points), puis la feuille se pose
+      Animated.spring(drag, { toValue: 0, useNativeDriver: true, damping: 20, stiffness: 230, mass: 0.9 }).start();
     }
   }, [visible, drag]);
   const pan = useMemo(
@@ -113,7 +121,7 @@ export function Sheet({
       <View style={{ flex: 1 }} onLayout={onLayout}>
         <Pressable style={s.backdrop} onPress={onClose}>
           <Animated.View style={drag.style} {...drag.panHandlers}>
-            <Pressable style={[s.sheet, { paddingBottom: insets.bottom + 16 + kb }]} testID={testID}>
+            <Pressable style={[s.sheet, { marginBottom: -SHEET_APRON, paddingBottom: SHEET_APRON + insets.bottom + 16 + kb }]} testID={testID}>
               <View style={s.grabZone}>
                 <View style={s.grabber} />
               </View>

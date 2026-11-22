@@ -5,7 +5,6 @@ import { useQuery } from "@tanstack/react-query";
 import Constants from "expo-constants";
 import { Image } from "expo-image";
 import { useRouter } from "expo-router";
-import * as Haptics from "expo-haptics";
 import { useRef, useState, useSyncExternalStore } from "react";
 import { Animated, Easing, Linking, Pressable, View } from "react-native";
 import { Text } from "@/src/components/TText";
@@ -21,6 +20,8 @@ import { locale, t } from "@/src/i18n";
 import { COVERAGE_KEY, fetchCoverage } from "@/src/realtime";
 import { useGold } from "@/src/secrets";
 import { fonts, makeStyles, useTheme, radii } from "@/src/theme";
+import { haptic } from "@/src/a11y";
+import { move } from "@/src/motion";
 
 const SUPPORT_PHONE = "0634081684";
 const SUPPORT_MAIL = "matthewbressishum@gmail.com";
@@ -42,9 +43,9 @@ export default function About() {
   const spin = useRef(new Animated.Value(0)).current;
   const [said, setSaid] = useState<string | null>(null);
   const roll = () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy).catch(() => undefined);
+    haptic("heavy");
     spin.setValue(0);
-    Animated.timing(spin, { toValue: 1, duration: 900, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
+    move(spin, { toValue: 1, duration: 900, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
     setSaid(announce());
     setTimeout(() => setSaid(null), 3500);
   };

@@ -5,7 +5,6 @@
 // de marche avec leurs lignes, et une phrase confirme : « Depuis 12 rue des Abbesses : Abbesses (12) à 2 min, Pigalle
 // (2, 12) à 6 min ». « Garder ce lieu » enregistre le nouveau point.
 import Lucide from "@react-native-vector-icons/lucide";
-import * as Haptics from "expo-haptics";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import React, { useState } from "react";
 import { Pressable, View } from "react-native";
@@ -22,6 +21,7 @@ import { t } from "@/src/i18n";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
 import { useMetro } from "@/src/useMetro";
 import { PLACE_TINT } from "@/src/places";
+import { haptic } from "@/src/a11y";
 
 export default function PlacePage() {
   const { id, created } = useLocalSearchParams<{ id: string; created?: string }>();
@@ -51,7 +51,7 @@ export default function PlacePage() {
     router.push("/setup/station");
   };
   const move = (p: LatLon) => {
-    Haptics.selectionAsync().catch(() => undefined);
+    haptic("select");
     setPin(p);
     setPinLabel(null);
     reverseAddress(p.lat, p.lon)
@@ -61,7 +61,7 @@ export default function PlacePage() {
   const keep = () => {
     if (!pin) return;
     savePlace({ ...place, address: { label: pinLabel ?? place.address.label, city: place.address.city, lat: pin.lat, lon: pin.lon } }).catch(() => undefined);
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => undefined);
+    haptic("success");
     setPin(null);
   };
   const label = pin ? (pinLabel ?? t("ce point")) : place.address.label;

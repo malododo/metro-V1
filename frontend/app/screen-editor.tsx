@@ -5,7 +5,6 @@ import Lucide from "@react-native-vector-icons/lucide";
 import { useQuery } from "@tanstack/react-query";
 import * as Linking from "expo-linking";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import * as Haptics from "expo-haptics";
 import React, { useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, Share, useWindowDimensions, View } from "react-native";
 import { Text, TextInput } from "@/src/components/TText";
@@ -128,7 +127,7 @@ function SizeStrip({ w, h, tint, can, onPick }: { w: number; h: number; tint: st
             testID={`size-${z.w}x${z.h}`}
             disabled={!ok}
             onPress={() => {
-              Haptics.selectionAsync().catch(() => undefined);
+              haptic("select");
               onPick(z.w, z.h);
             }}
             style={[s.sizeCard, { borderColor: on ? tint : "transparent", backgroundColor: colors.surfaceSecondary, opacity: ok ? 1 : 0.35 }]}
@@ -300,7 +299,7 @@ export default function ScreenEditor() {
     });
     setPresetOn(null);
     save([...base, ...add]);
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => undefined);
+    haptic("success");
     setSheet(null);
     setComposed(null);
     setDesc("");
@@ -955,7 +954,7 @@ export default function ScreenEditor() {
                         accessibilityState={{ selected: on }}
                         accessibilityLabel={`${t(st.label)}, ${t(st.sub)}`}
                         onPress={() => {
-                          Haptics.selectionAsync().catch(() => undefined);
+                          haptic("select");
                           setSetting(selW.id, { style: st.value === "normal" ? null : st.value });
                         }}
                         style={({ pressed }) => [s.styleCard, { borderColor: on ? colors.brandPrimary : colors.border, opacity: pressed ? 0.7 : 1 }]}

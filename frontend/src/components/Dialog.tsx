@@ -6,6 +6,7 @@ import { Text } from "@/src/components/TText";
 
 import { t } from "@/src/i18n";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
+import { reduceMotionNow } from "@/src/a11y";
 
 export type DialogButton = { text: string; style?: "default" | "cancel" | "destructive"; onPress?: () => void };
 type Dialog = { title: string; message?: string; buttons: DialogButton[] };
@@ -51,7 +52,7 @@ export function DialogHost() {
       <Animated.View style={[s.backdrop, { opacity: a }]}>
         <Animated.View
           testID="ios-dialog"
-          style={[s.card, { backgroundColor: card, transform: [{ scale: a.interpolate({ inputRange: [0, 1], outputRange: [1.12, 1] }) }] }]}
+          style={[s.card, { backgroundColor: card, transform: [{ scale: a.interpolate({ inputRange: [0, 1], outputRange: [reduceMotionNow() ? 1 : 1.12, 1] }) }] }]}
         >
           <View style={s.body}>
             <Text style={s.title}>{t(d.title)}</Text>

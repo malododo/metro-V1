@@ -14,15 +14,15 @@ import Lucide from "@react-native-vector-icons/lucide";
 import { useQuery } from "@tanstack/react-query";
 import { pickOnMap } from "@/src/mapPick";
 import { router, useLocalSearchParams } from "expo-router";
-import * as Haptics from "expo-haptics";
 import * as Location from "expo-location";
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, Animated, Linking, Modal, Platform, Pressable, ScrollView, Share, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { fetchJourney, Journey, JourneyProfile, placeIcon, searchAddress, searchStations, SearchStation, TransitMode, useDevice } from "@/src/api";
 import { SubPage, TINT, ToggleRow, useGrouped } from "@/src/components/IosList";
 import { Sheet } from "@/src/components/Sheet";
+import { measureRect, Rect, ZoomPage } from "@/src/components/ZoomPage";
 import { Text, TextInput } from "@/src/components/TText";
 import { LineBadge, PressableScale, Segmented } from "@/src/components/ui";
 import { Wheel, WheelGroup } from "@/src/components/Wheel";
@@ -40,6 +40,7 @@ import { useAccount } from "@/src/account";
 import { useMetro } from "@/src/useMetro";
 import { useAgenda } from "@/src/usePhone";
 import { storage } from "@/src/utils/storage";
+import { haptic } from "@/src/a11y";
 
 type End = { id: string; name: string; sub?: string; icon?: string };
 type When = { mode: "now" | "depart" | "arrive"; at: Date };
@@ -98,6 +99,7 @@ export default function JourneyPage() {
   const [favs, setFavs] = useState<[End, End][]>([]);
   const [sel, setSel] = useState(0); // le trajet choisi : bordure bleue, et c'est lui que « Partir » lance
   const [detail, setDetail] = useState<number | null>(null); // le trajet dont le détail est ouvert
+  const [detailFrom, setDetailFrom] = useState<Rect | null>(null); // la carte d'où sort la page du détail (planche 14)
   const [later, setLater] = useState<Date | null>(null); // « Plus tard » : après le dernier trajet affiché
   const [toast, setToast] = useState<string | null>(null);
   const [plan, setPlan] = useState<Journey | null>(null); // « Réveil pour ce trajet »
@@ -188,7 +190,7 @@ export default function JourneyPage() {
     const next = fav ? favs.filter(([a, b]) => !(a.id === from.id && b.id === to.id)) : [[from, to] as [End, End], ...favs].slice(0, 6);
     setFavs(next);
     storage.setItem(FAVS, JSON.stringify(next));
-    Haptics.selectionAsync().catch(() => undefined);
+    haptic("select");
   };
 
   // Prochain rendez-vous de l'agenda avec un lieu (dans les 12 h) : y aller en un toucher
@@ -208,7 +210,7 @@ export default function JourneyPage() {
   const go = async (j: Journey) => {
     if (!from || !to) return;
     setDetail(null);
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => undefined);
+    haptic("success");
     const r = await startTrip(j, from.name, to.name, (text, minutes) => m.sendMessage(text, minutes));
     const leaveAt = new Date(j.dep_ts * 1000 - 2 * 60000);
     if (!r.notified) flash(t("Le trajet est sur l’objet. Autorisez les notifications pour être prévenu."));
@@ -218,11 +220,13 @@ export default function JourneyPage() {
     const lines = ridesOf(j).map((l) => l.line.code).join(" → ");
     Share.share({ message: `${t("Je pars à")} ${j.dep} (${lines}), ${t("arrivée vers")} ${j.arr} · ${to?.name ?? ""}` }).catch(() => undefined);
   };
-  const open = (i: number) => {
-    Haptics.selectionAsync().catch(() => undefined);
+  const open = (i: number, rect: Rect | null = null) => {
+    haptic("select");
     setSel(i);
+    setDetailFrom(rect);
     setDetail(i);
   };
+  const easyRef = useRef<View>(null);
   const shown = detail != null && detail < js.length ? js[detail] : null;
 
   return (
@@ -266,7 +270,7 @@ export default function JourneyPage() {
         <Pressable
           testID="journey-swap"
           accessibilityLabel={t("Inverser le départ et l’arrivée")}
-          onPress={() => (Haptics.selectionAsync().catch(() => undefined), setFrom(to), setTo(from))}
+          onPress={() => (haptic("select"), setFrom(to), setTo(from))}
           hitSlop={8}
           style={[s.swap, { backgroundColor: colors.brandHalo }]}
         >
@@ -336,7 +340,8 @@ export default function JourneyPage() {
       {q.isSuccess && !js.length && !q.data?.loading ? <Text style={s.lead}>{t(q.data?.direct_only ? "Aucun trajet direct à cette heure (ici, seuls les trajets sans correspondance sont calculés)." : "Aucun trajet trouvé à cette heure.")}</Text> : null}
 
       {easy ? (
-        <PressableScale testID="journey-easy" onPress={() => open(easy.i)} scaleTo={0.98} style={[s.easy, { backgroundColor: colors.success + "1A" }]}>
+        <View ref={easyRef} collapsable={false}>
+        <PressableScale testID="journey-easy" onPress={() => measureRect(easyRef, (r) => open(easy.i, r))} scaleTo={0.98} style={[s.easy, { backgroundColor: colors.success + "1A" }]}>
           <View style={[s.suggestIcon, { backgroundColor: colors.success }]}>
             <Lucide name="coffee" size={18} color="#FFFFFF" />
           </View>
@@ -345,6 +350,7 @@ export default function JourneyPage() {
             <Text style={s.easyText}>{t(`Partez à ${js[easy.i].dep}, ${easy.gain} min plus tard : vous arriverez aussi à ${js[easy.i].arr}.`)}</Text>
           </View>
         </PressableScale>
+        </View>
       ) : null}
 
       {walk ? (
@@ -371,7 +377,7 @@ export default function JourneyPage() {
       ) : null}
 
       {js.map((j, i) => (
-        <JourneyCard key={`${j.dep_ts}-${i}`} j={j} v={verdicts[i]} on={i === cur} onPress={() => open(i)} testID={`journey-card-${i}`} />
+        <JourneyCard key={`${j.dep_ts}-${i}`} j={j} v={verdicts[i]} on={i === cur} onPress={(r) => open(i, r)} testID={`journey-card-${i}`} />
       ))}
       {js.length ? (
         <PressableScale testID="journey-go" onPress={() => go(js[cur])} scaleTo={0.97} style={[s.go, { backgroundColor: colors.brandPrimary, marginTop: 14 }]}>
@@ -394,6 +400,7 @@ export default function JourneyPage() {
         calm={shown && detail != null ? calmOf(js, detail) : null}
         from={from?.name ?? ""}
         to={to?.name ?? ""}
+        rect={detailFrom}
         onClose={() => setDetail(null)}
         onGo={go}
         onShare={share}
@@ -538,13 +545,15 @@ function VerdictLine({ v, big }: { v: Verdict10 | null; big?: boolean }) {
 }
 
 // Un trajet en trois lignes : « 8:42 → 9:08 · 26 min », les lignes, le verdict. Le trajet choisi a sa bordure bleue.
-function JourneyCard({ j, v, on, onPress, testID }: { j: Journey; v: Verdict10; on: boolean; onPress: () => void; testID: string }) {
+function JourneyCard({ j, v, on, onPress, testID }: { j: Journey; v: Verdict10; on: boolean; onPress: (from: Rect | null) => void; testID: string }) {
   const s = useStyles();
   const g = useGrouped();
   const { colors } = useTheme();
+  const ref = useRef<View>(null);
   const leave = Math.round((j.dep_ts * 1000 - Date.now()) / 60000);
   return (
-    <PressableScale onPress={onPress} scaleTo={0.98} style={[s.jcard, { backgroundColor: g.card, borderColor: on ? colors.brandPrimary : "transparent" }]} testID={testID}>
+    <View ref={ref} collapsable={false}>
+    <PressableScale onPress={() => measureRect(ref, onPress)} scaleTo={0.98} style={[s.jcard, { backgroundColor: g.card, borderColor: on ? colors.brandPrimary : "transparent" }]} testID={testID}>
       <View style={s.jtop}>
         <Text style={s.jdep}>{j.dep}</Text>
         <Text style={s.jarr} numberOfLines={1}>{`→ ${j.arr} · ${j.minutes} min`}</Text>
@@ -554,6 +563,7 @@ function JourneyCard({ j, v, on, onPress, testID }: { j: Journey; v: Verdict10; 
       <LegChain j={j} />
       <VerdictLine v={v} />
     </PressableScale>
+    </View>
   );
 }
 
@@ -574,15 +584,17 @@ function CrowdChip({ c, testID }: { c: Crowd; testID: string }) {
   );
 }
 
-function JourneyDetail({ j, v, calm, from, to, onClose, onGo, onShare, onPlan }: {
-  j: Journey | null; v: Verdict10 | null; calm: Calm | null; from: string; to: string; onClose: () => void; onGo: (j: Journey) => void; onShare: (j: Journey) => void; onPlan: (j: Journey) => void;
+function JourneyDetail({ j, v, calm, from, to, rect, onClose, onGo, onShare, onPlan }: {
+  j: Journey | null; v: Verdict10 | null; calm: Calm | null; from: string; to: string; rect: Rect | null; onClose: () => void; onGo: (j: Journey) => void; onShare: (j: Journey) => void; onPlan: (j: Journey) => void;
 }) {
   const s = useStyles();
+  const g = useGrouped();
+  const insets = useSafeAreaInsets();
   const { colors } = useTheme();
   const [stopsOpen, setStopsOpen] = useState<number | null>(null);
   const [lab] = useLabo();
   useEffect(() => setStopsOpen(null), [j?.dep_ts]);
-  if (!j) return <Sheet visible={false} title="" onClose={onClose}>{null}</Sheet>;
+  if (!j) return null;
   const gray = colors.muted + "59";
   const legs = j.legs;
   // la couleur du rail juste avant / juste après une étape : la ligne prise, ou le gris de la marche
@@ -667,22 +679,30 @@ function JourneyDetail({ j, v, calm, from, to, onClose, onGo, onShare, onPlan }:
       </TRow>,
     );
   const far = j.dep_ts * 1000 - Date.now() > 50 * 60000;
+  // 10.0 (planche 14) : le détail est une page qui sort de la carte touchée ; en haut, un bandeau aux couleurs de la
+  // première ligne prise, avec ses lignes ; puis « 8:42 → 9:08 » en titre
+  const tint = ridesOf(j)[0]?.line.color ?? colors.brandPrimary;
   return (
-    <Sheet
-      visible
-      title={`${j.dep} → ${j.arr}`}
-      onClose={onClose}
-      testID="journey-detail"
-      right={
-        <View style={s.dRight}>
-          <Text style={s.dDur}>{`${j.minutes} min`}</Text>
-          <Pressable testID="journey-share" accessibilityLabel={t("Partager")} onPress={() => onShare(j)} hitSlop={8} style={[s.dShare, { backgroundColor: colors.surfaceTertiary }]}>
-            <Lucide name="share" size={16} color={colors.onSurface} />
+    <ZoomPage visible from={rect} color={g.card} onClose={onClose} testID="journey-detail">
+      {(close) => (
+    <View style={{ flex: 1, backgroundColor: g.page }}>
+      <View style={[s.dBand, { backgroundColor: tint + "26", paddingTop: insets.top + 10 }]}>
+        <View style={s.dBandTop}>
+          <Pressable testID="journey-detail-close" accessibilityRole="button" accessibilityLabel={t("Fermer")} onPress={close} hitSlop={8} style={[s.dShare, { backgroundColor: g.card }]}>
+            <Lucide name="chevron-down" size={20} color={colors.onSurface} />
+          </Pressable>
+          <Pressable testID="journey-share" accessibilityRole="button" accessibilityLabel={t("Partager")} onPress={() => onShare(j)} hitSlop={8} style={[s.dShare, { backgroundColor: g.card }]}>
+            <Lucide name="share" size={17} color={colors.onSurface} />
           </Pressable>
         </View>
-      }
-    >
-      <View style={{ gap: 4, marginTop: -6 }}>
+        <LegChain j={j} />
+      </View>
+      <ScrollView contentContainerStyle={[s.dPage, { paddingBottom: insets.bottom + 28 }]} showsVerticalScrollIndicator={false}>
+      <View style={s.dHead}>
+        <Text style={s.dTitle} accessibilityRole="header">{`${j.dep} → ${j.arr}`}</Text>
+        <Text style={s.dDur}>{`${j.minutes} min`}</Text>
+      </View>
+      <View style={{ gap: 4 }}>
         <VerdictLine v={v} big />
         {calm && calmLine(calm) ? <Text style={s.dCalm} testID="journey-calm">{calmLine(calm)}</Text> : null}
       </View>
@@ -703,7 +723,10 @@ function JourneyDetail({ j, v, calm, from, to, onClose, onGo, onShare, onPlan }:
           <Text style={[s.planLinkText, { color: colors.brandPrimary }]}>{t("Régler mon réveil pour ce trajet")}</Text>
         </Pressable>
       ) : null}
-    </Sheet>
+      </ScrollView>
+    </View>
+      )}
+    </ZoomPage>
   );
 }
 
@@ -769,7 +792,7 @@ function WakePlan({ j, dest, onClose, onDone }: { j: Journey | null; dest: strin
     m.saveAlarms([...keep, { id: "trip", label: "Trajet", enabled: true, time: `${pad(wake.getHours())}:${pad(wake.getMinutes())}`, days: [(wake.getDay() + 6) % 7], once, snooze_minutes: 9, gentle: true, traffic_advance: 10 }]);
     if (remind && (await askNotifications()))
       await replaceScheduled("trip-leave-", [{ id: "trip-leave-1", title: t("C’est l’heure de partir"), body: `${j.dep} → ${j.arr} · ${dest}`, date: new Date(leave.getTime() - 60000), channel: "traffic" }]);
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => undefined);
+    haptic("success");
     onDone(`${t("Réveil à")} ${hhmm(wake)} · ${dayWord}`);
   };
   const Step = ({ icon, label, value, big }: { icon: string; label: string; value: string; big?: boolean }) => (
@@ -784,7 +807,7 @@ function WakePlan({ j, dest, onClose, onDone }: { j: Journey | null; dest: strin
   const Chips = ({ list, value, onPick, unit, testID }: { list: number[]; value: number; onPick: (n: number) => void; unit: string; testID: string }) => (
     <View style={s.chips}>
       {list.map((n) => (
-        <Pressable key={n} testID={`${testID}-${n}`} onPress={() => (Haptics.selectionAsync().catch(() => undefined), onPick(n))} style={[s.chip, { backgroundColor: value === n ? colors.brandPrimary : colors.surfaceTertiary }]}>
+        <Pressable key={n} testID={`${testID}-${n}`} onPress={() => (haptic("select"), onPick(n))} style={[s.chip, { backgroundColor: value === n ? colors.brandPrimary : colors.surfaceTertiary }]}>
           <Text style={[s.chipText, { color: value === n ? colors.onBrandPrimary : colors.onSurface }]}>{n ? `${n} ${unit}` : t("Aucune")}</Text>
         </Pressable>
       ))}
@@ -932,7 +955,7 @@ function RouteEditor({ visible, from, to, field, initial, places, recents, near,
     setDeb("");
   };
   const pick = (e: End) => {
-    Haptics.selectionAsync().catch(() => undefined);
+    haptic("select");
     const na = active === "from" ? e : a;
     const nb = active === "to" ? e : b;
     if (active === "from") setA(e);
@@ -1142,9 +1165,13 @@ const useStyles = makeStyles((c) => ({
   laterText: { fontFamily: fonts.semibold, fontSize: 16 },
   toast: { textAlign: "center", fontFamily: fonts.semibold, fontSize: 13, lineHeight: 18, paddingVertical: 6, paddingHorizontal: 10 },
   // le détail (feuille)
-  dRight: { flexDirection: "row", alignItems: "center", gap: 10 },
   dDur: { fontFamily: fonts.regular, fontSize: 16, color: c.muted },
-  dShare: { width: 34, height: 34, borderRadius: 17, alignItems: "center", justifyContent: "center" },
+  dShare: { width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center" },
+  dBand: { paddingHorizontal: 20, paddingBottom: 16, gap: 18 },
+  dBandTop: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
+  dPage: { paddingHorizontal: 20, paddingTop: 18, gap: 14 },
+  dHead: { flexDirection: "row", alignItems: "baseline", justifyContent: "space-between", gap: 12 },
+  dTitle: { fontFamily: fonts.bold, fontSize: 30, letterSpacing: -0.6, color: c.onSurface, fontVariant: ["tabular-nums"] },
   dCalm: { fontFamily: fonts.regular, fontSize: 13, color: c.muted, paddingLeft: 19 },
   timeline: { paddingTop: 4 },
   tRow: { flexDirection: "row" },

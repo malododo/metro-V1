@@ -2,7 +2,6 @@
 // (7 touchers : la ligne d'or).
 import Lucide from "@react-native-vector-icons/lucide";
 import Constants from "expo-constants";
-import * as Haptics from "expo-haptics";
 import { Image } from "expo-image";
 import { useRouter } from "expo-router";
 import { useRef, useState, useSyncExternalStore } from "react";
@@ -15,6 +14,7 @@ import { t } from "@/src/i18n";
 import { easterFlap } from "@/src/api";
 import { unlockGold, useGold } from "@/src/secrets";
 import { ACCENTS, fonts, makeStyles, useAppearance, useTheme } from "@/src/theme";
+import { haptic } from "@/src/a11y";
 
 // « Icône » : l'icône choisie, son dessin et sa couleur
 export function IconRow() {
@@ -74,8 +74,8 @@ export function VersionRow() {
       if (!gold) setFirstGold(true);
       unlockGold();
       easterFlap().catch(() => undefined);
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => undefined);
-    } else if (n >= 3 && n < 7) Haptics.selectionAsync().catch(() => undefined);
+      haptic("success");
+    } else if (n >= 3 && n < 7) haptic("select");
   };
   const value =
     taps >= 3 && taps < 7 ? t(`Encore ${7 - taps} touchers…`) : taps >= 7 ? t(firstGold ? "Ligne d’or débloquée" : "Regardez l’objet") : version;

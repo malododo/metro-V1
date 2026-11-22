@@ -3,7 +3,6 @@
 // et qu'on retire d'un « − » (six au plus) ; puis tous ceux qu'on peut ajouter (« + »). On y vient aussi d'un appui
 // long sur un raccourci de l'accueil, ou de sa tuile « Ajouter ». Le choix est gardé sur ce téléphone.
 import Lucide from "@react-native-vector-icons/lucide";
-import * as Haptics from "expo-haptics";
 import React from "react";
 import { Pressable, View } from "react-native";
 
@@ -16,6 +15,7 @@ import { useLabo } from "@/src/labo";
 import { DEFAULT_SHORTCUTS, MAX_SHORTCUTS, SHORTCUTS, ShortcutKey, shortcutAvailable, shortcutMeta, useShortcuts } from "@/src/shortcuts";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
 import { useMetro } from "@/src/useMetro";
+import { haptic } from "@/src/a11y";
 
 export default function ShortcutSettings() {
   const s = useStyles();
@@ -32,11 +32,11 @@ export default function ShortcutSettings() {
   const changed = all.join() !== DEFAULT_SHORTCUTS.join();
   const add = (k: ShortcutKey) => {
     if (full) return;
-    Haptics.selectionAsync().catch(() => undefined);
+    haptic("select");
     setKeys([...keys, k]);
   };
   const remove = (k: ShortcutKey) => {
-    Haptics.selectionAsync().catch(() => undefined);
+    haptic("select");
     setKeys(keys.filter((x) => x !== k));
   };
 

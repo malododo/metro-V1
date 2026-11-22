@@ -1,7 +1,6 @@
 // Aperçu de l'écran Transport / « Sur mesure » : le dessin de l'objet (EinkCanvas, 800 × 480 px) mis à l'échelle.
 // numbered : affiche le numéro de chaque case (éditeur « Sur mesure ») ; selected : la case en cours de réglage.
 import Lucide from "@react-native-vector-icons/lucide";
-import * as Haptics from "expo-haptics";
 import React, { useContext, useMemo, useRef, useState } from "react";
 import { Animated, LayoutAnimation, PanResponder, Platform, Pressable, Text, View } from "react-native";
 
@@ -11,6 +10,7 @@ import { ScrollLock } from "@/src/components/IosList";
 import { Box, planLayout, sameRect } from "@/src/gridLayout";
 import { t } from "@/src/i18n";
 import { fonts, useTheme } from "@/src/theme";
+import { haptic } from "@/src/a11y";
 
 // Sur le trait / dans la pastille : le message du téléphone, sinon la musique en cours, sinon la bande du jour
 export function bandText(view?: DashboardView | null): string | null {
@@ -182,7 +182,7 @@ export function EinkGrid({
       // les autres cases glissent vers leur nouvelle place (au lieu de sauter)
       if (Platform.OS !== "web") LayoutAnimation.configureNext(LayoutAnimation.create(170, LayoutAnimation.Types.easeInEaseOut, LayoutAnimation.Properties.opacity));
       setDrag({ id: tg.id, kind: st.kind, target: tg, plan: st.plan, ok });
-      Haptics.selectionAsync().catch(() => undefined);
+      haptic("select");
     };
     return {
       update,
@@ -199,7 +199,7 @@ export function EinkGrid({
         live.current.lockScroll(true);
         live.current.edit?.onSelect(id);
         setDrag({ id, kind, target: o, plan: null, ok: true });
-        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => undefined);
+        haptic("light");
       },
       end(dx, dy, tap) {
         live.current.lockScroll(false);
@@ -214,7 +214,7 @@ export function EinkGrid({
         const tg = st.target!;
         if (sameRect(tg, o)) return back();
         if (!st.plan) {
-          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => undefined);
+          haptic("warning");
           live.current.edit?.onMessage?.(st.kind === "move" ? "Pas de place ici, même en écartant les autres cases" : "Trop grand : il ne resterait pas de place pour les autres cases");
           return back();
         }
@@ -223,7 +223,7 @@ export function EinkGrid({
           const ro = editorRect(o), rt = editorRect(tg);
           SETTLE.set(o.id, { x: ro.left + st.sx - rt.left, y: ro.top + st.sy - rt.top });
         }
-        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => undefined);
+        haptic("medium");
         live.current.edit?.onCommit(st.plan);
         grow.setValue({ x: 0, y: 0 });
         reset();

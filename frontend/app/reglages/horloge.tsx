@@ -1,7 +1,6 @@
 // Réglages › Horloge : les cadrans en grandes cartes qu'on fait défiler (comme les cadrans d'une montre), rangés en
 // familles. La carte du milieu se met sur l'écran d'un toucher ; ses options juste dessous, l'aperçu tient compte de tout.
 import Lucide from "@react-native-vector-icons/lucide";
-import * as Haptics from "expo-haptics";
 import React, { useEffect, useRef, useState } from "react";
 import { Pressable, ScrollView, useWindowDimensions, View } from "react-native";
 
@@ -16,6 +15,7 @@ import { t } from "@/src/i18n";
 import { use1900 } from "@/src/secrets";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
 import { useMetro } from "@/src/useMetro";
+import { haptic } from "@/src/a11y";
 
 const HAS = (styles: ClockStyle[]) => (st: ClockStyle) => styles.includes(st);
 const withDate = HAS(["digital", "classic", "stack", "dots", "flip", "analog", "station", "epure", "sun", "words", "poster", "alarm"]);
@@ -117,7 +117,7 @@ export default function ClockSettings() {
           contentContainerStyle={{ paddingHorizontal: side, gap: GAP, paddingVertical: 6 }}
           onMomentumScrollEnd={(e: any) => {
             const i = Math.max(0, Math.min(FACES.length - 1, Math.round(e.nativeEvent.contentOffset.x / step)));
-            if (i !== focus) Haptics.selectionAsync().catch(() => undefined);
+            if (i !== focus) haptic("select");
             setFocus(i);
           }}
           testID="clock-gallery"
@@ -162,7 +162,7 @@ export default function ClockSettings() {
           <PressableScale
             testID="clock-apply"
             onPress={() => {
-              Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => undefined);
+              haptic("success");
               m.setScreen("clock", style);
             }}
             scaleTo={0.96}

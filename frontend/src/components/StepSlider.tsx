@@ -1,13 +1,13 @@
 // Curseur à crans (10.0, page Police : taille du texte de l'objet en 6 crans). On le fait glisser ou on touche un cran ;
 // un petit retour haptique à chaque cran franchi. Un petit « A » à gauche, un grand à droite, les crans dessous.
 // Accessible : « ajustable », avec les actions augmenter / diminuer.
-import * as Haptics from "expo-haptics";
 import React, { useContext, useMemo, useRef, useState } from "react";
 import { PanResponder, View } from "react-native";
 
 import { ScrollLock } from "@/src/components/IosList";
 import { Text } from "@/src/components/TText";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
+import { haptic } from "@/src/a11y";
 
 const THUMB = 26;
 
@@ -43,7 +43,7 @@ export function StepSlider({ value, steps, onChange, label, testID }: { value: n
           if (v !== L.v) {
             L.v = v;
             L.onChange(v);
-            Haptics.selectionAsync().catch(() => undefined);
+            haptic("select");
           }
         },
         onPanResponderRelease: (_e, gs) => {
@@ -53,7 +53,7 @@ export function StepSlider({ value, steps, onChange, label, testID }: { value: n
             if (v !== L.v) {
               L.v = v;
               L.onChange(v);
-              Haptics.selectionAsync().catch(() => undefined);
+              haptic("select");
             }
           }
           if (L.moved) L.lock(false);

@@ -4,7 +4,6 @@
 // Ce que chaque tuile affiche vient de l'appli (le prochain réveil, la pluie, le message sur l'objet…) ; « Me prévenir »
 // et « Trafic » dépendent de l'accueil, qui les passe dans `ctx`.
 import Lucide from "@react-native-vector-icons/lucide";
-import * as Haptics from "expo-haptics";
 import { useRouter } from "expo-router";
 import React, { useState } from "react";
 import { View } from "react-native";
@@ -21,6 +20,7 @@ import { MAX_SHORTCUTS, ShortcutKey, shortcutAvailable, shortcutMeta } from "@/s
 import { shareActiveTrip, useActiveTrip } from "@/src/trip";
 import { fonts, makeStyles, useTheme, radii } from "@/src/theme";
 import { useMetro } from "@/src/useMetro";
+import { haptic } from "@/src/a11y";
 
 export type ShortcutCtx = {
   leave?: { sub: string; on: boolean; onPress: () => void };
@@ -60,7 +60,7 @@ export function PhoneShortcuts({ keys: chosen, ctx = {}, preview, onEdit, testID
   const v = m.v;
   const go = (to: string) => router.push(to as any);
   const tap = (f: () => void) => () => {
-    Haptics.selectionAsync().catch(() => undefined);
+    haptic("select");
     f();
   };
 
@@ -140,7 +140,7 @@ export function PhoneShortcuts({ keys: chosen, ctx = {}, preview, onEdit, testID
 
   const edit = onEdit
     ? () => {
-        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => undefined);
+        haptic("medium");
         onEdit();
       }
     : undefined;

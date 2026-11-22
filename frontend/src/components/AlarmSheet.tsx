@@ -7,7 +7,7 @@
 import Lucide from "@react-native-vector-icons/lucide";
 import { useEffect, useState } from "react";
 import { Modal, Pressable, ScrollView, View, Animated, useWindowDimensions } from "react-native";
-import { useKeyboardLift, useSheetDrag } from "@/src/components/Sheet";
+import { SHEET_APRON, useKeyboardLift, useSheetDrag } from "@/src/components/Sheet";
 import { Text, TextInput } from "@/src/components/TText";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -173,7 +173,7 @@ export function AlarmSheet({
       <View style={{ flex: 1 }} onLayout={lift.onLayout}>
         <Pressable style={s.backdrop} onPress={onClose} testID="alarm-backdrop">
           <Animated.View style={drag.style} {...drag.panHandlers}>
-            <Pressable style={[s.sheet, { maxHeight: winH * 0.94 - lift.kb, paddingBottom: insets.bottom + 24 + lift.kb }]} testID="alarm-sheet">
+            <Pressable style={[s.sheet, { maxHeight: winH * 0.94 - lift.kb + SHEET_APRON, marginBottom: -SHEET_APRON, paddingBottom: SHEET_APRON + insets.bottom + 24 + lift.kb }]} testID="alarm-sheet">
               <View style={s.grabber} />
               <View style={s.head}>
                 <PressableScale testID="alarm-cancel" onPress={onClose} hitSlop={10} style={s.headBtn}>

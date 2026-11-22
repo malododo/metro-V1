@@ -1,12 +1,12 @@
 // Roue de sélection à la manière d'iPhone : on fait défiler, la valeur se cale au centre (heures, jours, mois, années).
 // 8.0 : `cyclic` (heures, minutes) : la roue tourne sans fin, 59 au-dessus de 00 comme sur un iPhone. Les valeurs sont
 // répétées plusieurs fois ; quand on s'arrête loin du milieu, la roue revient sans bouger au même chiffre du tour central.
-import * as Haptics from "expo-haptics";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 import { Text } from "@/src/components/TText";
 
 import { fonts, makeStyles } from "@/src/theme";
+import { haptic } from "@/src/a11y";
 
 export const WHEEL_ITEM = 40;
 const LAPS = 7; // tours de valeurs pour une roue sans fin (le 4e est celui du milieu)
@@ -63,7 +63,7 @@ export function Wheel({ labels, value, onChange, testID, width = 84, cyclic = fa
           const i = at(e.nativeEvent.contentOffset.y);
           if (i !== last.current) {
             last.current = i;
-            Haptics.selectionAsync().catch(() => undefined); // un petit « clic » à chaque cran, comme sur iPhone
+            haptic("select"); // un petit « clic » à chaque cran, comme sur iPhone
           }
           setLive(i);
         }}

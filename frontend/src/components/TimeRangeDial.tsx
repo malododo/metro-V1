@@ -1,7 +1,6 @@
 // Une plage horaire sur un cadran de 24 heures, comme le réglage du coucher sur iPhone : minuit en haut, midi en bas.
 // On tire le début ou la fin (les poignées rondes), ou l'arc entier pour décaler la plage ; tout se cale au quart
 // d'heure, avec un petit cran sous le doigt. Le milieu dit la plage et sa durée.
-import * as Haptics from "expo-haptics";
 import React, { useMemo, useRef, useState } from "react";
 import { PanResponder, View } from "react-native";
 import Svg, { Circle, Line, Path } from "react-native-svg";
@@ -9,6 +8,7 @@ import Svg, { Circle, Line, Path } from "react-native-svg";
 import { Text } from "@/src/components/TText";
 import { t } from "@/src/i18n";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
+import { haptic } from "@/src/a11y";
 
 const DAY = 1440;
 const STEP = 15;
@@ -85,7 +85,7 @@ export function TimeRangeDial({ start, end, tint, size = 300, onChange, onDraggi
         onPanResponderGrant: () => {
           setHeld(g0.current.mode);
           live.current.onDragging?.(true);
-          Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => undefined);
+          haptic("light");
         },
         onPanResponderMove: (_e, gs) => {
           const st = g0.current;
@@ -104,7 +104,7 @@ export function TimeRangeDial({ start, end, tint, size = 300, onChange, onDraggi
           const key = `${na}-${nb}`;
           if (key === st.last) return;
           st.last = key;
-          Haptics.selectionAsync().catch(() => undefined);
+          haptic("select");
           live.current.onChange(fromMin(na), fromMin(nb));
         },
         onPanResponderRelease: () => {

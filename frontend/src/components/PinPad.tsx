@@ -6,6 +6,7 @@ import { Text } from "@/src/components/TText";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { fonts, makeStyles, useTheme } from "@/src/theme";
+import { reduceMotionNow } from "@/src/a11y";
 
 const KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "", "0", "del"];
 const LETTERS: Record<string, string> = { "2": "ABC", "3": "DEF", "4": "GHI", "5": "JKL", "6": "MNO", "7": "PQRS", "8": "TUV", "9": "WXYZ" };
@@ -17,7 +18,7 @@ export function PinPad({ title, sub, error, onDone, testID }: { title: string; s
   const shake = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
-    if (!error) return;
+    if (!error || reduceMotionNow()) return; // « Réduire les animations » : pas de secousse (la vibration reste)
     Animated.sequence([10, -10, 8, -8, 0].map((v) => Animated.timing(shake, { toValue: v, duration: 50, useNativeDriver: true }))).start();
   }, [error, shake]);
 

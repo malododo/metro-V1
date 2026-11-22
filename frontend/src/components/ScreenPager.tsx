@@ -2,7 +2,6 @@
 // d'accueil d'un téléphone. Le défilement est natif (il ne dépend pas de l'appli : fluide même quand elle travaille),
 // la page qui arrive s'avance pendant que l'autre recule. Dessous, une barre pleine largeur dont chaque onglet est
 // au-dessus de sa tuile (Transport, Horloge, Maison) ; son curseur glisse avec la page.
-import * as Haptics from "expo-haptics";
 import React, { useEffect, useRef, useState } from "react";
 import { Animated, Pressable, useWindowDimensions, View } from "react-native";
 import { Text } from "@/src/components/TText";
@@ -10,6 +9,7 @@ import { Text } from "@/src/components/TText";
 import { DisplayMode } from "@/src/api";
 import { t } from "@/src/i18n";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
+import { haptic } from "@/src/a11y";
 
 const LABEL: Record<DisplayMode, string> = { transport: "Transport", clock: "Horloge", home: "Maison" };
 export const PAGES: DisplayMode[] = ["transport", "clock", "home"];
@@ -45,7 +45,7 @@ export function ScreenPager({ mode, onChange, renderPage, testID }: {
     if (i === page.current) return;
     page.current = i;
     setCur(i);
-    Haptics.selectionAsync().catch(() => undefined);
+    haptic("select");
     onChange(PAGES[i]);
   };
   const tileW = (w - 2 * TILE_GAP) / 3;
@@ -97,7 +97,7 @@ export function ScreenPager({ mode, onChange, renderPage, testID }: {
             testID={`mode-${p}`}
             onPress={() => {
               if (i === page.current) return;
-              Haptics.selectionAsync().catch(() => undefined);
+              haptic("select");
               page.current = i;
               setCur(i);
               scroller.current?.scrollTo({ x: i * w, animated: true });

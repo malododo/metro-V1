@@ -6,6 +6,8 @@ import { useRouter } from "expo-router";
 import { useEffect } from "react";
 import { AccessibilityInfo, Pressable, ScrollView, View } from "react-native";
 
+import { departureSentence, useA11y } from "@/src/a11y";
+import { Rolling } from "@/src/components/Rolling";
 import { Text } from "@/src/components/TText";
 import { LineBadge } from "@/src/components/ui";
 import { t } from "@/src/i18n";
@@ -17,6 +19,7 @@ export default function Prochain() {
   const { colors } = useTheme();
   const router = useRouter();
   const m = useMetro();
+  const [a11y] = useA11y();
   const entries = (m.v?.transit ?? [])
     .filter((e) => e.visible !== false && e.state === "ok" && e.minutes != null)
     .sort((a, b) => (a.minutes ?? 0) - (b.minutes ?? 0)) // le plus proche d'abord
@@ -37,14 +40,20 @@ export default function Prochain() {
       <Text style={s.title}>{t("Prochain départ")}</Text>
       {!m.v ? <Text style={s.muted}>{t("Chargement…")}</Text> : !entries.length ? <Text style={s.muted}>{say}</Text> : null}
       {entries.map((e, i) => (
-        <View key={e.id} style={[s.card, { backgroundColor: colors.surfaceSecondary }, i === 0 && s.cardFirst]} testID={`next-${i}`}>
+        <View
+          key={e.id}
+          style={[s.card, { backgroundColor: colors.surfaceSecondary }, i === 0 && s.cardFirst]}
+          testID={`next-${i}`}
+          accessible={a11y.speak}
+          accessibilityLabel={a11y.speak ? departureSentence(e.line.code, e.station, e.minutes, e.destination || e.direction) : undefined}
+        >
           <LineBadge line={e.line} />
           <View style={{ flex: 1, gap: 2 }}>
             <Text style={s.station} numberOfLines={1}>{e.station}</Text>
             <Text style={s.muted} numberOfLines={1}>{e.destination || e.direction ? `→ ${e.destination || e.direction}` : ""}</Text>
           </View>
           <View style={{ alignItems: "flex-end" }}>
-            <Text style={[s.min, i === 0 && s.minFirst]}>{e.minutes === 0 ? t("à quai") : `${e.minutes} min`}</Text>
+            <Rolling value={e.minutes === 0 ? t("à quai") : `${e.minutes} min`} style={[s.min, i === 0 && s.minFirst]} />
             {e.time ? <Text style={s.muted}>{e.time}</Text> : null}
           </View>
         </View>

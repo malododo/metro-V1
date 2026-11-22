@@ -1,6 +1,6 @@
 import Lucide from "@react-native-vector-icons/lucide";
 import { Animated, Modal, Pressable, ScrollView, View } from "react-native";
-import { useSheetDrag } from "@/src/components/Sheet";
+import { SHEET_APRON, useSheetDrag } from "@/src/components/Sheet";
 import { Text } from "@/src/components/TText";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -31,7 +31,7 @@ export function OptionSheet<T extends string>({
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <Pressable style={s.backdrop} onPress={onClose} testID={`${testID}-backdrop`}>
         <Animated.View style={drag.style} {...drag.panHandlers}>
-        <Pressable style={[s.sheet, { paddingBottom: insets.bottom + 16 }]} testID={testID}>
+        <Pressable style={[s.sheet, { marginBottom: -SHEET_APRON, paddingBottom: SHEET_APRON + insets.bottom + 16 }]} testID={testID}>
           <View style={s.grabber} />
           <Text style={s.title}>{title}</Text>
           <ScrollView style={{ maxHeight: 420 }} showsVerticalScrollIndicator={false} onScroll={drag.onScroll} scrollEventThrottle={drag.scrollEventThrottle}>

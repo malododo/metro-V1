@@ -4,7 +4,6 @@
 // prennent du retard), puis tous les widgets à ajouter, chacun dessiné à sa taille avec vos départs (le même dessin
 // que sur Android, src/widget/Preview.tsx). Pas de couleurs en plus : celles des lignes et de l'appli.
 import Lucide from "@react-native-vector-icons/lucide";
-import * as Haptics from "expo-haptics";
 import { useFocusEffect, useRouter } from "expo-router";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Animated, Platform, Pressable, useWindowDimensions, View } from "react-native";
@@ -23,6 +22,8 @@ import { WidgetPreview } from "@/src/widget/Preview";
 import { DEFAULT_PREFS, loadPrefs, loadRecipes, savePrefs, type RecipeStore, type WidgetPrefs } from "@/src/widget/prefs";
 import { WIDGETS, type WidgetData, type WidgetLine } from "@/src/widget/QuaiWidget";
 import type { SpotWeather } from "@/src/widget/weather";
+import { haptic } from "@/src/a11y";
+import { spring } from "@/src/motion";
 
 // les widgets à ajouter, dans l'ordre de la page (nom Android, nom, phrase, taille en cases)
 type Kind = { name: string; label: string; sub: string; cols: number; rows: number; icon: string };
@@ -110,7 +111,7 @@ export default function Widgets() {
     setToast({ ok, text });
     toastV.setValue(0);
     Animated.sequence([
-      Animated.spring(toastV, { toValue: 1, useNativeDriver: true, speed: 16, bounciness: 6 }),
+      spring(toastV, { toValue: 1, useNativeDriver: true, speed: 16, bounciness: 6 }),
       Animated.delay(2600),
       Animated.timing(toastV, { toValue: 0, duration: 220, useNativeDriver: true }),
     ]).start(() => setToast(null));
@@ -118,7 +119,7 @@ export default function Widgets() {
   const add = async (k: Kind) => {
     if (k.name === "QuaiCompose") return router.push("/widget-creer");
     const ok = await pinPhoneWidget(k.name);
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => undefined);
+    haptic("success");
     showToast(ok ? `${t(k.label)} · ${t("confirmez sur l’écran d’accueil")}` : t("Appui long sur l’écran d’accueil › Widgets › Quai d’heure"), ok);
   };
 

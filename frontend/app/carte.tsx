@@ -10,7 +10,6 @@
 //   for=timetable (avec want=lines) : la ligne touchée ouvre sa fiche horaire au lieu d'être ajoutée (Fiches horaires)
 //   layer=velib : les stations Vélib' affichées pour cette visite (raccourci « Vélib' autour »), sans changer les calques
 import Lucide from "@react-native-vector-icons/lucide";
-import * as Haptics from "expo-haptics";
 import * as Location from "expo-location";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import React, { useEffect, useMemo, useRef, useState } from "react";
@@ -32,6 +31,8 @@ import { LayersSheet, useMapLook } from "@/src/map/LayersSheet";
 import { satelliteHere, velibHere } from "@/src/map/style";
 import { answerPick, MapPick } from "@/src/mapPick";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
+import { haptic } from "@/src/a11y";
+import { spring } from "@/src/motion";
 
 const STOPS_FROM = 13.5; // en dessous, trop d'arrêts : on invite à zoomer (carte en images)
 const STATIONS_FROM = 12.4; // carte vectorielle : les stations se montrent dès ce zoom (les grandes correspondances avant)
@@ -163,7 +164,7 @@ export default function MapPage() {
 
   // la carte de sélection monte d'en bas
   useEffect(() => {
-    Animated.spring(card, { toValue: sel ? 1 : 0, useNativeDriver: true, speed: 16, bounciness: 4 }).start();
+    spring(card, { toValue: sel ? 1 : 0, useNativeDriver: true, speed: 16, bounciness: 4 }).start();
   }, [sel, card]);
 
   // recherche : stations et lieux, au fil de la frappe
@@ -220,7 +221,7 @@ export default function MapPage() {
     else finish({ kind: "station", id: st.id, name: st.name, lat: st.lat, lon: st.lon });
   };
   const dropPin = (at: LatLon) => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => undefined);
+    haptic("medium");
     setSel({ kind: "pin", at, address: null });
     reverseAddress(at.lat, at.lon)
       .then((a) => setSel((cur) => (cur?.kind === "pin" && cur.at === at ? { ...cur, address: a } : cur)))
@@ -289,7 +290,7 @@ export default function MapPage() {
       setStops((o) => ({ ...o, [id]: o[id] ?? keep }));
     }
     if (!st) return;
-    Haptics.selectionAsync().catch(() => undefined);
+    haptic("select");
     setSel({ kind: "stop", stop: st });
     Keyboard.dismiss();
   };
@@ -440,7 +441,7 @@ export default function MapPage() {
       {!showResults ? (
         <View style={[s.side, { top: insets.top + 8 + 50 + 12, backgroundColor: colors.surface }]}>
           {vector ? (
-            <Pressable onPress={() => (Haptics.selectionAsync().catch(() => undefined), Keyboard.dismiss(), setLayersOpen(true))} style={s.sideBtn} testID="map-layers" accessibilityRole="button" accessibilityLabel={t("Calques")}>
+            <Pressable onPress={() => (haptic("select"), Keyboard.dismiss(), setLayersOpen(true))} style={s.sideBtn} testID="map-layers" accessibilityRole="button" accessibilityLabel={t("Calques")}>
               <Lucide name="layers" size={21} color={colors.onSurface} />
             </Pressable>
           ) : null}

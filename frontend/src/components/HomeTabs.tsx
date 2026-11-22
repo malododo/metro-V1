@@ -2,13 +2,14 @@
 // « Téléphone » (ce que seul le téléphone fait). On passe de l'une à l'autre d'un glissement du doigt ou avec la barre
 // flottante en bas ; la page suit le doigt et se pose avec un léger ressort.
 import Lucide from "@react-native-vector-icons/lucide";
-import * as Haptics from "expo-haptics";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Animated, PanResponder, Pressable, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Text } from "@/src/components/TText";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
+import { haptic } from "@/src/a11y";
+import { spring } from "@/src/motion";
 
 export type HomeTab = { key: string; label: string; icon: string };
 
@@ -24,7 +25,7 @@ export function HomeTabs({ tabs, index, onChange, render }: { tabs: HomeTab[]; i
   const [seen, setSeen] = useState<Set<number>>(() => new Set([index]));
   useEffect(() => {
     setSeen((p) => (p.has(index) ? p : new Set([...p, index])));
-    Animated.spring(x, { toValue: -index * W, useNativeDriver: true, damping: 24, stiffness: 220, mass: 0.9 }).start();
+    spring(x, { toValue: -index * W, useNativeDriver: true, damping: 24, stiffness: 220, mass: 0.9 }).start();
   }, [index, W, x]);
 
   const pan = useMemo(
@@ -45,9 +46,9 @@ export function HomeTabs({ tabs, index, onChange, render }: { tabs: HomeTab[]; i
           let to = i;
           if ((g.dx < -w * 0.2 || g.vx < -0.5) && i < n - 1) to = i + 1;
           else if ((g.dx > w * 0.2 || g.vx > 0.5) && i > 0) to = i - 1;
-          Animated.spring(x, { toValue: -to * w, velocity: g.vx, useNativeDriver: true, damping: 24, stiffness: 220, mass: 0.9 }).start();
+          spring(x, { toValue: -to * w, velocity: g.vx, useNativeDriver: true, damping: 24, stiffness: 220, mass: 0.9 }).start();
           if (to !== i) {
-            Haptics.selectionAsync().catch(() => undefined);
+            haptic("select");
             change(to);
           }
         },
@@ -89,7 +90,7 @@ export function HomeTabs({ tabs, index, onChange, render }: { tabs: HomeTab[]; i
                 testID={`home-tab-${tb.key}`}
                 onPress={() => {
                   if (i === index) return;
-                  Haptics.selectionAsync().catch(() => undefined);
+                  haptic("select");
                   onChange(i);
                 }}
                 style={[s.tab, { width: TAB_W }]}

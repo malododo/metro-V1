@@ -1,4 +1,3 @@
-import * as Haptics from "expo-haptics";
 import Lucide from "@react-native-vector-icons/lucide";
 import { useRouter } from "expo-router";
 import React, { useEffect, useRef, useState } from "react";
@@ -9,6 +8,8 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { Line } from "@/src/api";
 import { t } from "@/src/i18n";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
+import { haptic, reduceMotionNow } from "@/src/a11y";
+import { spring } from "@/src/motion";
 
 // Bouton qui s'enfonce un peu sous le doigt et revient avec un léger rebond (comme sur iPhone)
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
@@ -32,7 +33,8 @@ export function PressableScale({
   scaleTo?: number;
 }) {
   const a = useRef(new Animated.Value(1)).current;
-  const to = (v: number) => Animated.spring(a, { toValue: v, useNativeDriver: true, speed: 40, bounciness: v === 1 ? 8 : 0 }).start();
+  // « Réduire les animations » : le bouton ne rapetisse plus sous le doigt
+  const to = (v: number) => !reduceMotionNow() && Animated.spring(a, { toValue: v, useNativeDriver: true, speed: 40, bounciness: v === 1 ? 8 : 0 }).start();
   return (
     <AnimatedPressable
       testID={testID}
@@ -122,7 +124,7 @@ export function Toggle({ value, onChange, testID }: { value: boolean; onChange: 
     <Pressable
       testID={testID}
       onPress={() => {
-        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => undefined);
+        haptic("light");
         onChange(!value);
       }}
       accessibilityRole="switch"
@@ -154,7 +156,7 @@ export function Segmented<T extends string>({
   const idx = Math.max(0, options.findIndex((o) => o.value === value));
   const x = useRef(new Animated.Value(idx)).current;
   useEffect(() => {
-    Animated.spring(x, { toValue: idx, useNativeDriver: true, speed: 16, bounciness: 5 }).start();
+    spring(x, { toValue: idx, useNativeDriver: true, speed: 16, bounciness: 5 }).start();
   }, [idx, x]);
   const segW = w ? (w - 6) / options.length : 0;
   const last = Math.max(1, options.length - 1);

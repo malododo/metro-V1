@@ -3,7 +3,6 @@
 // Normal, Tout). Les choix sont gardés dans le téléphone (useMapLook) et s'appliquent tout de suite, sans recharger la
 // carte (src/map/mapHtml.ts compare le style). Satellite : les photos de l'IGN, en France seulement (sans clé).
 import Lucide from "@react-native-vector-icons/lucide";
-import * as Haptics from "expo-haptics";
 import React, { useEffect, useState } from "react";
 import { Pressable, View } from "react-native";
 
@@ -14,6 +13,7 @@ import type { MapLook } from "@/src/map/bridge";
 import { DEFAULT_SHOW, Detail, DETAILS, MAP_TYPES, MapType, Show } from "@/src/map/style";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
 import { storage } from "@/src/utils/storage";
+import { haptic } from "@/src/a11y";
 
 export const DEFAULT_LOOK: MapLook = { type: "plans", detail: "normal", show: DEFAULT_SHOW };
 const KEY = "map_look";
@@ -74,7 +74,7 @@ export function LayersSheet({ visible, look, onChange, onClose, satHere, velibHe
 }) {
   const s = useStyles();
   const { colors } = useTheme();
-  const tick = () => Haptics.selectionAsync().catch(() => undefined);
+  const tick = () => haptic("select");
   return (
     <Sheet visible={visible} title={t("Calques")} onClose={onClose} testID="layers-sheet">
       <View style={s.types}>

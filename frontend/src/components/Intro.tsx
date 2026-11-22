@@ -11,6 +11,8 @@ import { Text } from "@/src/components/TText";
 import { getIcon, ICON_COLORS, ICON_GLYPHS, IconDesign, iconParts } from "@/src/appIcons";
 import { introLine } from "@/src/secrets";
 import { ACCENTS, fonts, getAccent, useTheme } from "@/src/theme";
+import { move } from "@/src/motion";
+import { reduceMotionNow } from "@/src/a11y";
 
 const MIN_MS = 1150;
 const TRACK = 168;
@@ -40,12 +42,12 @@ export function Intro({ ready, onDone }: { ready: boolean; onDone: () => void })
     if (!loaded) return;
     // le pictogramme se pose à sa façon (voir ENTRY), une fois l'image prête
     const ease = design === "pastille" ? Easing.out(Easing.back(2.2)) : design === "depart" ? Easing.linear : Easing.out(Easing.cubic);
-    Animated.timing(appear, { toValue: 1, duration: design === "depart" ? 620 : design === "quai" ? 700 : 520, delay: 80, easing: ease, useNativeDriver: true }).start();
+    move(appear, { toValue: 1, duration: design === "depart" ? 620 : design === "quai" ? 700 : 520, delay: 80, easing: ease, useNativeDriver: true }).start();
   }, [loaded, appear, design]);
 
   useEffect(() => {
     // un disque de couleur qui s'ouvre depuis le centre
-    Animated.timing(reveal, { toValue: 1, duration: 520, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
+    move(reveal, { toValue: 1, duration: 520, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
     const loop = Animated.loop(
       Animated.sequence([
         Animated.timing(train, { toValue: 1, duration: 900, easing: Easing.inOut(Easing.cubic), useNativeDriver: true }),
@@ -53,7 +55,7 @@ export function Intro({ ready, onDone }: { ready: boolean; onDone: () => void })
         Animated.timing(train, { toValue: 0, duration: 0, useNativeDriver: true }),
       ]),
     );
-    const t0 = setTimeout(() => loop.start(), 120);
+    const t0 = setTimeout(() => !reduceMotionNow() && loop.start(), 120); // « Réduire les animations » : la rame ne passe pas
     const t = setTimeout(() => setElapsed(true), MIN_MS);
     const s = setInterval(() => setSlow((v) => v + 1), 1000);
     return () => {
@@ -68,7 +70,7 @@ export function Intro({ ready, onDone }: { ready: boolean; onDone: () => void })
     if (!ready || !elapsed || done.current) return;
     done.current = true;
     // sortie : le pictogramme s'envole un peu, la couleur se retire vers le haut et dévoile l'accueil
-    Animated.timing(out, { toValue: 1, duration: 380, easing: Easing.inOut(Easing.cubic), useNativeDriver: true }).start(() => onDone());
+    move(out, { toValue: 1, duration: 380, easing: Easing.inOut(Easing.cubic), useNativeDriver: true }).start(() => onDone());
   }, [ready, elapsed, out, onDone]);
 
   const status = slow < 2 ? line : slow < 15 ? "Le serveur se réveille…" : "Encore un instant, ça peut prendre une minute";

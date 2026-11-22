@@ -3,7 +3,6 @@
 // dessiner (ses polices u8g2) : chaque carte montre la police de l'appli la plus proche. La taille ne charge aucune
 // police de plus dans l'objet : chaque cran donne aux trois textes l'une des trois tailles de la police (14, 18, 24 px).
 import Lucide from "@react-native-vector-icons/lucide";
-import * as Haptics from "expo-haptics";
 import React from "react";
 import { Pressable, ScrollView, View } from "react-native";
 
@@ -16,6 +15,7 @@ import { t } from "@/src/i18n";
 import { loadAppFont } from "@/src/appFonts";
 import { fonts, inkFamily, makeStyles, useTheme } from "@/src/theme";
 import { useMetro } from "@/src/useMetro";
+import { haptic } from "@/src/a11y";
 
 const STEP_LABEL = ["Très compacte", "Compacte", "D’origine", "Plus grande", "Grande", "Très grande"];
 
@@ -38,7 +38,7 @@ export default function FontSettings() {
   const cards = React.useRef<ScrollView>(null);
   const step = textStep(d?.text_step, d?.screen_text);
   const setFont = (f: ScreenFont) => {
-    Haptics.selectionAsync().catch(() => undefined);
+    haptic("select");
     m.patchDevice({ screen_font: f }, { screen_font: f });
   };
   const setStep = (v: number) => m.patchDevice({ text_step: v, screen_text: v >= 5 ? "grand" : "normal" }, { text_step: v });
