@@ -1,0 +1,28 @@
+[
+ null,
+ {
+  "zoom": 14,
+  "ready": true,
+  "raster": true,
+  "appStops": 150,
+  "whole": [
+   "idf,fr77b679d377,fr81f6adfdf7:1100"
+  ],
+  "dump": 28690,
+  "cover": [
+   1.3475,
+   48.0067,
+   3.5607,
+   49.2851
+  ],
+  "net": "ok",
+  "bus": "ok"
+ }
+]
+
+[warning] [expo-notifications] Listening to push token changes is not yet fully supported on web. Adding a listener will have no effect.
+[warning] Animated: `useNativeDriver` is not supported because the native animated module is missing. Falling back to JS-based animation. To resolve this, add `RCTAnimation` module to this app, or remove `useNativeDriver`. Make sure to run `bundle exec pod install` first. Read more about autolinking
+[warning] [.WebGL-0xcc40038b200]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+[warning] [.WebGL-0xcc40038b200]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+[warning] [.WebGL-0xcc40038b200]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+[warning] [.WebGL-0xcc40038b200]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)
