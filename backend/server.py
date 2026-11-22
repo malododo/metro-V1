@@ -25,6 +25,7 @@ import httpx
 
 import geo
 import realtime
+from france import in_cells
 import asyncio
 from collections import OrderedDict, defaultdict
 from contextlib import asynccontextmanager
@@ -1406,7 +1407,9 @@ NETWORKS = {
 _AUTO_FILE = ROOT_DIR / "networks_auto.json"
 AUTO_NETWORKS = {k: v for k, v in (json.loads(_AUTO_FILE.read_text(encoding="utf-8")) if _AUTO_FILE.exists() else {}).items()
                  if v.get("center") and (ROOT_DIR / "data" / "stops" / f"{k}.json.gz").exists() and k not in NETWORKS}
-NETWORKS.update({k: {**v, "provider": "gtfs", "center": tuple(v["center"])} for k, v in AUTO_NETWORKS.items()})
+NETWORKS.update({k: {**{f: x for f, x in v.items() if f != "cells"}, "provider": "gtfs", "center": tuple(v["center"])}
+                 for k, v in AUTO_NETWORKS.items()})
+_AUTO_CELLS = {k: {tuple(c) for c in v["cells"]} for k, v in AUTO_NETWORKS.items() if v.get("cells")}
 # la page Temps réel suit les réseaux choisis un à un (networks.json) ; ceux du point d'accès sont résumés par région
 # sur la page Couverture
 LISTED_NETWORKS = {k: v for k, v in NETWORKS.items() if not v.get("auto")}
@@ -1417,7 +1420,10 @@ CH_BASE = "https://transport.opendata.ch/v1"
 def networks_at(lat: float, lon: float) -> list[str]:
     """Les réseaux qui couvrent un point, du plus proche au plus loin (« idf » si aucun)."""
     # 10.0 : en Île-de-France, PRIM d'abord (il couvre tout), même si un réseau voisin a son centre plus près
-    found = sorted((k != "idf", haversine_m(lat, lon, *n["center"]) / 1000, k) for k, n in NETWORKS.items() if haversine_m(lat, lon, *n["center"]) / 1000 <= n["radius_km"])
+    # 10.0 : un réseau du point d'accès national n'est proposé que là où il a des arrêts (ses cases), pas dans tout son
+    # rayon : un réseau de ferries Marseille–Ajaccio–Tunis ne s'invite pas à Mende
+    found = sorted((k != "idf", haversine_m(lat, lon, *n["center"]) / 1000, k) for k, n in NETWORKS.items()
+                   if haversine_m(lat, lon, *n["center"]) / 1000 <= n["radius_km"] and (k not in _AUTO_CELLS or in_cells(lat, lon, _AUTO_CELLS[k])))
     return [k for _, _, k in found] or ["idf"]
 
 

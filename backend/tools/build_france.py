@@ -172,7 +172,7 @@ def cmd_finish(_a):
             continue
         near = cg.nearest(lat, lon)
         reg = near[1] if near else None
-        m.update({"center": [lat, lon], "radius_km": radius, "region": reg, "stops": len(pts)})
+        m.update({"center": [lat, lon], "radius_km": radius, "region": reg, "stops": len(pts), "cells": france.cells(pts)})
         m["city"] = near[0] if near else m.get("aom") or m["label"]  # la commune au centre du réseau
         kept[k] = m
         areas.append(((lat, lon), radius, _codes(k)))

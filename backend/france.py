@@ -155,6 +155,21 @@ def geometry(points: list[tuple[float, float]]) -> Optional[tuple[tuple[float, f
     return c, round(max(10.0, r + 5), 1)
 
 
+CELL = 0.25  # les cases (en degrés) où un réseau a des arrêts : ~28 km × 20 km
+
+
+def cells(points: Iterable[tuple[float, float]], cell: float = CELL) -> list[list[int]]:
+    """Les cases de CELL degrés qui contiennent au moins un arrêt du réseau : un réseau de ferries (Marseille, Ajaccio,
+    Tunis) a un grand rayon, mais aucune case à Mende ; le serveur ne le propose donc pas là-bas."""
+    return sorted([list(c) for c in {(int(la // cell), int(lo // cell)) for la, lo in points if la or lo}])
+
+
+def in_cells(lat: float, lon: float, keys: set, cell: float = CELL) -> bool:
+    """Le point est-il dans une case du réseau, ou juste à côté (une case de marge, pour les arrêts en bordure) ?"""
+    i, j = int(lat // cell), int(lon // cell)
+    return any((i + di, j + dj) in keys for di in (-1, 0, 1) for dj in (-1, 0, 1))
+
+
 class Grid:
     """Des points rangés par cases de 0,05° : retrouver vite s'il y en a un à moins de quelques kilomètres."""
 

@@ -1,6 +1,6 @@
 """10.0 — Toute la France (backend/france.py) : choix des horaires du point d'accès national, géométrie d'un réseau,
 doublons, couverture par région. Sans réseau."""
-from france import CommuneGrid, Grid, commune_point, coverage, geometry, line_code, pick_feeds, same_network, why_skipped
+from france import CommuneGrid, Grid, cells, commune_point, in_cells, coverage, geometry, line_code, pick_feeds, same_network, why_skipped
 
 
 def ds(i, title="Réseau urbain", publisher="Agglo", resources=None, **kw):
@@ -137,3 +137,10 @@ def test_commune_point_is_the_town_hall():
     assert commune_point(commune("54395", "44", 1, 48.69, 6.18)) == (48.69, 6.18)
     cov = coverage([arles], Grid([(43.678, 4.63)]), Grid([]))
     assert cov["regions"][0]["schedules"] == 100
+
+
+def test_cells_keep_a_ferry_network_out_of_inland_towns():
+    ferry = cells([(43.30, 5.36), (41.92, 8.74), (36.80, 10.18)])  # Marseille, Ajaccio, Tunis
+    keys = {tuple(c) for c in ferry}
+    assert in_cells(43.29, 5.40, keys) and in_cells(41.90, 8.70, keys)
+    assert not in_cells(44.518, 3.500, keys)  # Mende

@@ -142,4 +142,4 @@ jobs:
           git add -A backend/data/stops backend/networks_auto.json backend/data/coverage_france.json backend/data/france_report.json 2>/dev/null || git add backend/data/stops
           if git diff --cached --quiet; then echo "Rien de nouveau"; exit 0; fi
           git commit -m "Index des stations et couverture de la France mis à jour ($(date +%F))"
-          git pull --rebase origin "${GITHUB_REF_NAME}" && git push origin "HEAD:${GITHUB_REF_NAME}"
+          git pull --rebase -X theirs origin "${GITHUB_REF_NAME}" && git push origin "HEAD:${GITHUB_REF_NAME}"

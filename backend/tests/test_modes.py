@@ -54,7 +54,12 @@ def test_networks_at_overlap():
     assert S.networks_at(42.70, 9.45)[0] == "bastia"  # 9.0 : Bastia, Ajaccio, Perpignan, Amiens…
     assert S.networks_at(49.894, 2.296)[0] == "amiens"
     assert S.networks_at(50.432, 2.833)[0] == "lens"  # Lens, pas Arras ni Douai tout près
-    assert S.networks_at(44.518, 3.500) == ["idf"]  # Mende : rien de connu, PRIM par défaut
+    assert S.networks_at(46.0, -6.0) == ["idf"]  # en plein golfe de Gascogne : rien de connu, PRIM par défaut
+    # 10.0 : un réseau de toute la France n'est proposé que là où il a des arrêts (ses cases), pas dans tout son rayon
+    for lat, lon in ((44.518, 3.500), (45.76, 4.83), (48.69, 6.18)):
+        for k in S.networks_at(lat, lon):
+            if k in S._AUTO_CELLS:
+                assert S.in_cells(lat, lon, S._AUTO_CELLS[k]), k
 
 
 def test_tram_with_replacement_buses_stays_tram():
