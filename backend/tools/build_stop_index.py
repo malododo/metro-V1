@@ -40,7 +40,8 @@ def download(urls: list[str], dest: str) -> str:
     for u in urls:
         for attempt in range(3):
             try:
-                with httpx.stream("GET", u, follow_redirects=True, timeout=180, headers=UA) as r:
+                # 20 s pour se connecter (un serveur muet ne bloque plus 3 minutes), 180 s pour lire
+                with httpx.stream("GET", u, follow_redirects=True, timeout=httpx.Timeout(180, connect=20), headers=UA) as r:
                     r.raise_for_status()
                     with open(dest, "wb") as f:
                         for chunk in r.iter_bytes(1 << 20):
