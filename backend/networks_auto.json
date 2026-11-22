@@ -1,4 +1,22 @@
 {
+ "fr01c143b6eb": {
+  "label": "Réseau urbain ARAVIS Bus",
+  "dataset": "69398942abbf3c01c143b6eb",
+  "static": [
+   "https://transport.data.gouv.fr/resources/84055/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/ef75d2f7-770c-4644-ad07-fdea7eef99ca",
+   "https://static.data.gouv.fr/resources/aravis-bus-hiver-2025-2026/20260605-061348/export-gtfs-aravis-ete-2026.zip"
+  ],
+  "auto": true,
+  "center": [
+   45.9069,
+   6.4302
+  ],
+  "radius_km": 19.6,
+  "region": "84",
+  "stops": 193,
+  "city": "Saint-Jean-de-Sixt"
+ },
  "fr01c143b6eb-2": {
   "label": "Réseau urbain ARAVIS Bus",
   "dataset": "69398942abbf3c01c143b6eb",
@@ -247,6 +265,25 @@
   "stops": 132,
   "city": "Hazebrouck"
  },
+ "fr0eef26b90f": {
+  "label": "CITALIS LA REUNION",
+  "dataset": "67daaa80d0f0a30eef26b90f",
+  "static": [
+   "https://transport.data.gouv.fr/resources/82880/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/fa444b8c-c1c6-4015-ac50-f748c12764d3",
+   "https://static.data.gouv.fr/resources/citalis-telepherique-papang/20251229-113508/pap1-gtfs-2025-12-02-2028-03-01.zip"
+  ],
+  "auto": true,
+  "aom": "CA Intercommunale du Nord de la Réunion (CINOR)",
+  "center": [
+   -20.9061,
+   55.4836
+  ],
+  "radius_km": 10.0,
+  "region": "04",
+  "stops": 5,
+  "city": "Saint-Denis"
+ },
  "fr1284b515f7": {
   "label": "Réseau urbain Navette Saint-Tropez",
   "dataset": "661d3e51b528171284b515f7",
@@ -416,6 +453,25 @@
   "stops": 67,
   "city": "Rayol-Canadel-sur-Mer"
  },
+ "fr1ede760b6d": {
+  "label": "Yego",
+  "dataset": "639ae5ab4056dd1ede760b6d",
+  "static": [
+   "https://transport.data.gouv.fr/resources/83416/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/c5c0943e-0830-46ac-ba18-0d95a7227a4a",
+   "https://static.data.gouv.fr/resources/reseau-yego-macs/20260629-072927/gtfs-yego-ete-2026.zip"
+  ],
+  "auto": true,
+  "aom": "CC Maremne Adour Côte Sud",
+  "center": [
+   43.6685,
+   -1.3901
+  ],
+  "radius_km": 21.6,
+  "region": "75",
+  "stops": 109,
+  "city": "Angresse"
+ },
  "fr1f4862a391": {
   "label": "CoqueliGO",
   "dataset": "67e4099d504ada1f4862a391",
@@ -453,6 +509,24 @@
   "region": "76",
   "stops": 79,
   "city": "Millau"
+ },
+ "fr20140565b7": {
+  "label": "Réseau maritime de Martinique",
+  "dataset": "66c5292d8731e820140565b7",
+  "static": [
+   "https://transport.data.gouv.fr/resources/82139/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/39fc07d6-65b5-49f0-a5f2-d56757a8dd42",
+   "https://static.data.gouv.fr/resources/gtfs-du-reseau-maritime-de-martinique/20251218-214039/gtfs-maritime-bluelines.zip"
+  ],
+  "auto": true,
+  "center": [
+   14.5582,
+   -61.0512
+  ],
+  "radius_km": 10.3,
+  "region": "02",
+  "stops": 4,
+  "city": "Les Trois-Îlets"
  },
  "fr215c157895": {
   "label": "Funiculaire des Arcs",
@@ -664,6 +738,26 @@
   "stops": 800,
   "city": "Sainte-Marie"
  },
+ "fr2cf6071cc6": {
+  "label": "Car Jaune",
+  "dataset": "5f3b576ef388432cf6071cc6",
+  "static": [
+   "https://transport.data.gouv.fr/resources/80934/download",
+   "https://transport.data.gouv.fr/resources/80934/download",
+   "https://pysae.com/api/v2/groups/car-jaune/gtfs/pub"
+  ],
+  "auto": true,
+  "aom": "Conseil régional de La Réunion",
+  "rt": "https://pysae.com/api/v2/groups/car-jaune/gtfs-rt",
+  "center": [
+   -21.1609,
+   55.4902
+  ],
+  "radius_km": 40.0,
+  "region": "04",
+  "stops": 149,
+  "city": "Cilaos"
+ },
  "fr2ed8af5b8c": {
   "label": "STIBUS",
   "dataset": "6abcdca4928f582ed8af5b8c",
@@ -757,6 +851,25 @@
   "region": "52",
   "stops": 6515,
   "city": "Mauges-sur-Loire"
+ },
+ "fr36ebac182c": {
+  "label": "BreizhGo",
+  "dataset": "658626a91554e836ebac182c",
+  "static": [
+   "https://transport.data.gouv.fr/resources/81474/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/b7a835d4-7a93-4d8b-87bd-c657800fc29f",
+   "https://www.korrigo.bzh/ftp/OPENDATA/BREIZHGO_TER.gtfs.zip"
+  ],
+  "auto": true,
+  "aom": "Conseil régional de Bretagne",
+  "center": [
+   48.2016,
+   -0.8829
+  ],
+  "radius_km": 260.7,
+  "region": "52",
+  "stops": 405,
+  "city": "Chailland"
  },
  "fr38c17e8bc2": {
   "label": "La Navette de Gaillac",
@@ -1044,6 +1157,43 @@
   "stops": 156,
   "city": "Margny-lès-Compiègne"
  },
+ "fr4af5184dd7": {
+  "label": "Navettes Aéroport de Lille",
+  "dataset": "68c805f159d6b94af5184dd7",
+  "static": [
+   "https://transport.data.gouv.fr/resources/84261/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/43b2ad90-b1e1-41ea-9658-c6b8a30d8d06",
+   "https://static.data.gouv.fr/resources/flibco-lille-airport-gtfs/20261020-094203/lille-v6.zip"
+  ],
+  "auto": true,
+  "center": [
+   50.6375,
+   3.1059
+  ],
+  "radius_km": 12.3,
+  "region": "32",
+  "stops": 2,
+  "city": "Mons-en-Barœul"
+ },
+ "fr4c927a57de": {
+  "label": "Bacs de Loire",
+  "dataset": "60235ae2071b4e4c927a57de",
+  "static": [
+   "https://transport.data.gouv.fr/resources/84024/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/b2678aad-0d78-45f8-aa59-f78723ede272",
+   "https://data.loire-atlantique.fr/api/v2/catalog/datasets/224400028_horaires-bacs-loire-en-loire-atlantique-gtfs/alternative_exports/gtfs_bac_loire2026_zip"
+  ],
+  "auto": true,
+  "aom": "Nantes Métropole",
+  "center": [
+   47.2032,
+   -1.6754
+  ],
+  "radius_km": 11.0,
+  "region": "52",
+  "stops": 4,
+  "city": "Saint-Herblain"
+ },
  "fr4de53f9402": {
   "label": "Auray-Bus",
   "dataset": "68873b0f9c270d4de53f9402",
@@ -1179,6 +1329,25 @@
   "stops": 26,
   "city": "Neufchâteau"
  },
+ "fr54f9d65b4f": {
+  "label": "Réseau urbain OZ'CAR",
+  "dataset": "6a8d543c2b8a9654f9d65b4f",
+  "static": [
+   "https://transport.data.gouv.fr/resources/84190/download",
+   "https://transport.data.gouv.fr/resources/84190/download",
+   "https://api.pysae.com/api/v4/groups/lr-coeurduvar/gtfs/pub"
+  ],
+  "auto": true,
+  "rt": "https://api.pysae.com/api/v4/groups/lr-coeurduvar/gtfs-rt",
+  "center": [
+   43.3727,
+   6.2277
+  ],
+  "radius_km": 15.6,
+  "region": "93",
+  "stops": 20,
+  "city": "Flassans-sur-Issole"
+ },
  "fr554e1a204a": {
   "label": "Navettes hivernales des 2 Alpes",
   "dataset": "69206120a3b522554e1a204a",
@@ -1310,6 +1479,25 @@
   "region": "84",
   "stops": 2,
   "city": "Oz"
+ },
+ "fr5e01f4269b": {
+  "label": "Réseau européen AVE Renfe",
+  "dataset": "6703a201386f775e01f4269b",
+  "static": [
+   "https://transport.data.gouv.fr/resources/82386/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/eae0fa46-087a-4018-ada9-d8add124e635",
+   "https://ssl.renfe.com/gtransit/Fichero_AV_INT/Renfe_AVE_Int.zip"
+  ],
+  "auto": true,
+  "rt": "https://gtfsrt.renfe.com/trip_updates_LD.pb",
+  "center": [
+   43.1902,
+   3.0057
+  ],
+  "radius_km": 640.3,
+  "region": "76",
+  "stops": 16,
+  "city": "Narbonne"
  },
  "fr5f76593f69": {
   "label": "TUL",
@@ -1496,6 +1684,24 @@
   "region": "76",
   "stops": 21,
   "city": "Lattes"
+ },
+ "fr6e72b0681a": {
+  "label": "Lignes de covoiturage M covoit' Lignes+",
+  "dataset": "6153ad37bdd43d6e72b0681a",
+  "static": [
+   "https://transport.data.gouv.fr/resources/81617/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/91dbf9cb-4ab2-42a3-9f40-0791a53d58d2",
+   "https://data.mobilites-m.fr/api/gtfs/MCO"
+  ],
+  "auto": true,
+  "center": [
+   45.2109,
+   5.7759
+  ],
+  "radius_km": 29.5,
+  "region": "84",
+  "stops": 46,
+  "city": "Meylan"
  },
  "fr7057966df0": {
   "label": "Rubis",
@@ -1837,6 +2043,24 @@
   "region": "84",
   "stops": 55,
   "city": "Samoëns"
+ },
+ "fr7e7888be56": {
+  "label": "Transport par câble - Courchevel",
+  "dataset": "6afd5e41a3697c7e7888be56",
+  "static": [
+   "https://transport.data.gouv.fr/resources/84308/download",
+   "https://transport.data.gouv.fr/resources/84308/download",
+   "https://static.data.gouv.fr/resources/transport-urbain-par-cable-courchevel-hiver-2026-2027/20261118-081354/rmu-courchevel-hiver2627-20261117.zip"
+  ],
+  "auto": true,
+  "center": [
+   45.4152,
+   6.6336
+  ],
+  "radius_km": 10.0,
+  "region": "84",
+  "stops": 7,
+  "city": "Bozel"
  },
  "fr80035f5e78": {
   "label": "COROLIS",
@@ -2181,6 +2405,25 @@
   "stops": 552,
   "city": "Les Abymes"
  },
+ "fr9e577a85e2": {
+  "label": "Vit'obus",
+  "dataset": "6ad5cb9119b05c9e577a85e2",
+  "static": [
+   "https://transport.data.gouv.fr/resources/84269/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/d69ee565-f06f-4f12-b604-8f3db9fa66a9",
+   "https://gtfs.bus-tracker.fr/vitre.zip"
+  ],
+  "auto": true,
+  "aom": "CA Vitré Communauté",
+  "center": [
+   48.0902,
+   -1.2247
+  ],
+  "radius_km": 22.5,
+  "region": "53",
+  "stops": 624,
+  "city": "Étrelles"
+ },
  "fr9e577a85e2-2": {
   "label": "Vit'obus",
   "dataset": "6ad5cb9119b05c9e577a85e2",
@@ -2486,6 +2729,25 @@
   "stops": 51,
   "city": "Porto-Vecchio"
  },
+ "frbfb2ebbe35-2": {
+  "label": "I'Bus",
+  "dataset": "648b0a691678a3bfb2ebbe35",
+  "static": [
+   "https://transport.data.gouv.fr/resources/84161/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/2ff9ad0d-c014-4da2-9f70-9ecf9aa15b1c",
+   "https://static.data.gouv.fr/resources/reseau-transport-urbain-de-bernay/20260828-125028/gtfs-ibus-2026-2027-v2.zip"
+  ],
+  "auto": true,
+  "aom": "CC Intercom Bernay Terres de Normandie",
+  "center": [
+   49.0905,
+   0.5953
+  ],
+  "radius_km": 10.0,
+  "region": "28",
+  "stops": 29,
+  "city": "Bernay"
+ },
  "frbfd7f4819c": {
   "label": "CmonBus",
   "dataset": "68c3dc0495a8ecbfd7f4819c",
@@ -2708,6 +2970,26 @@
   "region": "06",
   "stops": 37,
   "city": "Chiconi"
+ },
+ "frd0ec7bcdc9": {
+  "label": "Zou ! - Chemin de fer de Provence",
+  "dataset": "685baf2be31192d0ec7bcdc9",
+  "static": [
+   "https://transport.data.gouv.fr/resources/83448/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/764d6d5b-d04e-4aa7-94b7-f8b2274d2964",
+   "https://www.data.gouv.fr/fr/datasets/r/30782be6-90aa-40bb-940a-cb881a95ad26"
+  ],
+  "auto": true,
+  "aom": "Conseil régional de Provence-Alpes-Côte d'Azur",
+  "rt": "https://qommutef8e7.blob.core.windows.net/out-gtfs-rt-trip-update/gtfs-rt-trip-updates.pb?sp=r&st=2025-06-23T14%3A10%3A00Z&se=2125-06-24T21%3A59%3A00Z&spr=https&sv=2024-11-04&sr=b&sig=tSjVPNeqolsiRwU%2FxmeF6mlzgxVHfieggx%2FWYnwqSoM%3D",
+  "center": [
+   43.4555,
+   6.7693
+  ],
+  "radius_km": 118.5,
+  "region": "93",
+  "stops": 9,
+  "city": "Fréjus"
  },
  "frd1d9902276": {
   "label": "Réseau urbain Pays des Ecrins",
@@ -3015,6 +3297,26 @@
   "region": "53",
   "stops": 98,
   "city": "Landerneau"
+ },
+ "fre97eeaf308": {
+  "label": "Némus",
+  "dataset": "65a7fe45b1b081e97eeaf308",
+  "static": [
+   "https://transport.data.gouv.fr/resources/83782/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/7d399812-e018-4e35-b3ae-a5ba44c8ad91",
+   "https://static.data.gouv.fr/resources/donnees-theoriques-du-reseau-urbain-de-flers-agglo-au-format-gtfs/20260414-121512/nemus-gtfs-du-01-01-26-au-31-12-26.zip"
+  ],
+  "auto": true,
+  "aom": "CA Flers Agglo",
+  "rt": "https://flers-agglo.plateforme-2cloud.com/api/gtfsrt/2.0/tripupdates/FLERS-5197-3181-6523/bin?network=104",
+  "center": [
+   48.7459,
+   -0.5726
+  ],
+  "radius_km": 10.0,
+  "region": "28",
+  "stops": 55,
+  "city": "Flers"
  },
  "frec5eacc517": {
   "label": "RLVmobilités",

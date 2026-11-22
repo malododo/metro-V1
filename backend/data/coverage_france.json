@@ -19,8 +19,8 @@
    "name": "Auvergne-Rhône-Alpes",
    "communes": 4025,
    "population": 8205557,
-   "served": 1321,
-   "served_pop": 6063526,
+   "served": 1323,
+   "served_pop": 6067439,
    "live_pop": 5430541,
    "missing": [
     {
@@ -126,7 +126,7 @@
    ],
    "schedules": 74,
    "live": 66,
-   "networks": 42,
+   "networks": 45,
    "live_networks": 14
   },
   {
@@ -134,8 +134,8 @@
    "name": "Nouvelle-Aquitaine",
    "communes": 4293,
    "population": 6150451,
-   "served": 2156,
-   "served_pop": 5129862,
+   "served": 2161,
+   "served_pop": 5137398,
    "live_pop": 2926268,
    "missing": [
     {
@@ -239,9 +239,9 @@
      "population": 2881
     }
    ],
-   "schedules": 83,
+   "schedules": 84,
    "live": 48,
-   "networks": 14,
+   "networks": 15,
    "live_networks": 5
   },
   {
@@ -356,8 +356,8 @@
    ],
    "schedules": 88,
    "live": 85,
-   "networks": 27,
-   "live_networks": 10
+   "networks": 28,
+   "live_networks": 11
   },
   {
    "code": "32",
@@ -471,7 +471,7 @@
    ],
    "schedules": 91,
    "live": 70,
-   "networks": 29,
+   "networks": 30,
    "live_networks": 11
   },
   {
@@ -574,9 +574,9 @@
    "name": "Provence-Alpes-Côte d'Azur",
    "communes": 946,
    "population": 5218960,
-   "served": 658,
-   "served_pop": 4949872,
-   "live_pop": 4186314,
+   "served": 661,
+   "served_pop": 4957648,
+   "live_pop": 4194090,
    "missing": [
     {
      "code": "13004",
@@ -644,11 +644,6 @@
      "population": 3212
     },
     {
-     "code": "83018",
-     "name": "Besse-sur-Issole",
-     "population": 3125
-    },
-    {
      "code": "84118",
      "name": "Saint-Saturnin-lès-Apt",
      "population": 3004
@@ -677,12 +672,17 @@
      "code": "83056",
      "name": "Figanières",
      "population": 2762
+    },
+    {
+     "code": "13096",
+     "name": "Saintes-Maries-de-la-Mer",
+     "population": 2433
     }
    ],
    "schedules": 95,
    "live": 80,
-   "networks": 37,
-   "live_networks": 14
+   "networks": 39,
+   "live_networks": 16
   },
   {
    "code": "52",
@@ -796,7 +796,7 @@
    ],
    "schedules": 86,
    "live": 47,
-   "networks": 12,
+   "networks": 14,
    "live_networks": 3
   },
   {
@@ -911,7 +911,7 @@
    ],
    "schedules": 90,
    "live": 50,
-   "networks": 30,
+   "networks": 31,
    "live_networks": 11
   },
   {
@@ -1026,8 +1026,8 @@
    ],
    "schedules": 84,
    "live": 83,
-   "networks": 7,
-   "live_networks": 5
+   "networks": 9,
+   "live_networks": 6
   },
   {
    "code": "27",
@@ -1276,7 +1276,7 @@
    "population": 889679,
    "served": 19,
    "served_pop": 819203,
-   "live_pop": 313048,
+   "live_pop": 405902,
    "missing": [
     {
      "code": "97410",
@@ -1305,9 +1305,9 @@
     }
    ],
    "schedules": 92,
-   "live": 35,
-   "networks": 5,
-   "live_networks": 2
+   "live": 46,
+   "networks": 7,
+   "live_networks": 3
   },
   {
    "code": "01",
@@ -1385,7 +1385,7 @@
    "missing": [],
    "schedules": 99,
    "live": 72,
-   "networks": 4,
+   "networks": 5,
    "live_networks": 2
   },
   {
@@ -1549,9 +1549,9 @@
   "schedules": 88,
   "live": 70,
   "communes": 34875,
-  "served": 20879,
-  "networks": 267,
-  "live_networks": 98
+  "served": 20889,
+  "networks": 283,
+  "live_networks": 103
  },
  "near_km": 2.5,
  "built": "2026-11-22",
