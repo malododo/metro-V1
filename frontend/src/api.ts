@@ -4,7 +4,7 @@ import React from "react";
 
 import { haversine } from "@/src/geo";
 import { getLang, t } from "@/src/i18n";
-import { pinKind } from "@/src/pinStatus";
+import { pinKind, pinTarget } from "@/src/pinStatus";
 import { queryClient } from "@/src/query-client";
 export const queryClientRef = () => queryClient;
 import { storage } from "@/src/utils/storage";
@@ -469,12 +469,21 @@ export const PRESET_CITIES: City[] = [
 ].map(([city, lat, lon, timezone]) => ({ city: city as string, lat: lat as number, lon: lon as number, timezone: timezone as string }));
 
 // Any city in the world (Open-Meteo geocoding, free, no key)
+// V10 (relecture) : 10 s au plus (sans réponse, la recherche restait en attente), et les noms dans la langue de l'appli
 export async function searchCity(q: string): Promise<City[]> {
-  const res = await fetch(
-    `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=8&language=fr&format=json`,
-  );
-  if (!res.ok) throw new Error("city search failed");
-  const j = await res.json();
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), 10000);
+  let j: any;
+  try {
+    const res = await fetch(
+      `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=8&language=${encodeURIComponent(getLang() || "fr")}&format=json`,
+      { signal: ctl.signal },
+    );
+    if (!res.ok) throw new Error("city search failed");
+    j = await res.json();
+  } finally {
+    clearTimeout(timer);
+  }
   return (j.results || [])
     .filter((r: any) => r.timezone)
     .map((r: any) => ({
@@ -763,7 +772,10 @@ export async function api<T = any>(path: string, init?: RequestInit & { timeout?
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), init?.timeout ?? 15000);
   try {
-    const pin = deviceIdMem ? await getPin(deviceIdMem) : "";
+    // V10 (relecture) : le code PIN de l'écran que vise la demande (« /devices/K7Q2ZP/… »), pas forcément celui ouvert :
+    // un réglage mis en attente hors ligne pour un autre écran partait avec le mauvais code et bloquait toute la file
+    const target = pinTarget(path) ?? deviceIdMem;
+    const pin = target ? await getPin(target) : "";
     const tok = await getToken();
     const res = await fetch(`${BASE}${path}`, {
       ...init,
@@ -1427,6 +1439,9 @@ export async function flushWrites(): Promise<boolean> {
         if (e instanceof ApiError && e.status >= 400 && e.status < 500 && e.status !== 408 && e.status !== 429) {
           // refusée (ex. trop de lignes) : on l'abandonne et on relit l'objet tel qu'il est
           queryClient.invalidateQueries({ queryKey: ["device"] });
+        } else if (isPinError(e) && pinTarget(op.path) && pinTarget(op.path) !== deviceIdMem) {
+          // V10 : code PIN refusé pour un AUTRE écran que celui ouvert : personne ne peut le taper ici, on l'abandonne
+          // (avant, elle restait en tête et bloquait pour toujours les réglages suivants)
         } else return false;
       }
       q.shift();

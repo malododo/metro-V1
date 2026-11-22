@@ -41,6 +41,13 @@ export function morningWindow(dev: Device | null, now = new Date()): [number, nu
   return first == null ? [6 * 60, 9 * 60 + 30] : [first - 60, first + 90];
 }
 
+// Le jour LOCAL (« 2026-11-22 ») : toISOString() donne le jour en UTC, qui change au milieu de la matinée ou de la soirée
+// loin de Paris (Japon, Amériques) — la même alerte était alors notifiée deux fois (V10, relecture)
+export function localDayKey(d = new Date()) {
+  const p = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
+
 async function morningTraffic(dev: Device | null, view: DashboardView | null) {
   const prefs = await loadNotifPrefs();
   if (!prefs.traffic || !dev || !view) return;
@@ -50,7 +57,7 @@ async function morningTraffic(dev: Device | null, view: DashboardView | null) {
   const [a, b] = morningWindow(dev, now);
   const mins = now.getHours() * 60 + now.getMinutes();
   if (mins < a || mins > b) return;
-  const today = now.toISOString().slice(0, 10);
+  const today = localDayKey(now);
   let seen: { day: string; ids: string[] } = { day: today, ids: [] };
   try {
     const s = JSON.parse(String(await storage.getItem("traffic_notified", "{}")));
@@ -83,7 +90,7 @@ export function startsTomorrow(begins: number | null | undefined, now = new Date
 async function eveningTraffic(view: DashboardView | null) {
   const prefs = await loadNotifPrefs();
   if (prefs.traffic_eve === false || !view || !eveningWindow()) return;
-  const today = new Date().toISOString().slice(0, 10);
+  const today = localDayKey();
   let seen: { day: string; ids: string[] } = { day: today, ids: [] };
   try {
     const s = JSON.parse(String(await storage.getItem("eve_notified", "{}")));

@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { CRASH_MAX, makeCrash, pushCrash } from "../src/crashLog.ts";
 import { NET_RULES_JS } from "../src/map/netRules.ts";
 import { STOPS_RULES_JS } from "../src/map/stopsRules.ts";
-import { pinKind } from "../src/pinStatus.ts";
+import { pinKind, pinTarget } from "../src/pinStatus.ts";
 import { scrub } from "../src/scrub.ts";
 
 // ---- Point 3 : l'écran du code PIN seulement quand le serveur parle vraiment du code
@@ -19,6 +19,14 @@ assert.equal(pinKind("/account/login", 429, "Too many attempts"), null);
 assert.equal(pinKind("/map/stops?lat=1", 403, "PIN required"), null);
 assert.equal(pinKind("/devices/ABC123", 404, "Device not found"), null);
 assert.equal(pinKind("/devices/ABC123", 410, "Cet écran a été supprimé"), null);
+
+// le code PIN de l'écran visé par la demande (file des réglages hors ligne)
+assert.equal(pinTarget("/devices/K7Q2ZP/places/p1"), "K7Q2ZP");
+assert.equal(pinTarget("/devices/k7q2zp"), "K7Q2ZP");
+assert.equal(pinTarget("/dashboard/ABC123?view=1"), "ABC123");
+assert.equal(pinTarget("/devices"), null);
+assert.equal(pinTarget("/devices/TOOLONG1/x"), null);
+assert.equal(pinTarget("/account/me"), null);
 
 // ---- Point 6 : une version partielle du réseau (« loading ») ne remplace jamais une version complète
 // (le code exact posé dans la page de la carte)

@@ -15,3 +15,9 @@ export function pinKind(path: string, status: number, detail: string): PinKind {
   if (status === 429 && detail === PIN_LOCKED_DETAIL) return "locked";
   return null;
 }
+
+// L'écran que vise une demande (« /devices/K7Q2ZP/places/… » → « K7Q2ZP ») : son code PIN part avec elle.
+export function pinTarget(path: string): string | null {
+  const m = /^\/(?:devices|dashboard)\/([A-Za-z0-9]{6})(?:[/?]|$)/.exec(path);
+  return m ? m[1].toUpperCase() : null;
+}
