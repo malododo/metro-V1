@@ -1,0 +1,3306 @@
+{
+ "fr01c143b6eb-2": {
+  "label": "Réseau urbain ARAVIS Bus",
+  "dataset": "69398942abbf3c01c143b6eb",
+  "static": [
+   "https://transport.data.gouv.fr/resources/83755/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/14769e22-a9cd-42b8-85a7-2e0f556e8091",
+   "https://static.data.gouv.fr/resources/aravis-bus-hiver-2025-2026/20251210-145252/export-gtfs-aravis-hiver-2026-hiver20252026.zip"
+  ],
+  "auto": true,
+  "center": [
+   45.906,
+   6.4291
+  ],
+  "radius_km": 18.8,
+  "region": "84",
+  "stops": 227,
+  "city": "Saint-Jean-de-Sixt"
+ },
+ "fr01d8227709": {
+  "label": "Linéotim",
+  "dataset": "66e4d27756fdff01d8227709",
+  "static": [
+   "https://transport.data.gouv.fr/resources/82291/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/6866358a-cb32-451b-8a88-067f704cc770",
+   "https://www.korrigo.bzh/ftp/OPENDATA/LINEOTIM_Complet.gtfs.zip"
+  ],
+  "auto": true,
+  "aom": "CA Morlaix Communauté",
+  "center": [
+   48.5786,
+   -3.8265
+  ],
+  "radius_km": 19.2,
+  "region": "53",
+  "stops": 216,
+  "city": "Morlaix"
+ },
+ "fr02a7ee1400": {
+  "label": "Mouvéo",
+  "dataset": "5ed7997e20371802a7ee1400",
+  "static": [
+   "https://transport.data.gouv.fr/resources/83988/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/78d8705c-bcb9-40aa-98b7-2486ffe9fee5",
+   "https://static.data.gouv.fr/resources/transports-en-commun-audomarois-1/20260424-185310/20-04-2026.zip"
+  ],
+  "auto": true,
+  "aom": "CA du Pays de Saint-Omer",
+  "center": [
+   50.7347,
+   2.2738
+  ],
+  "radius_km": 22.6,
+  "region": "32",
+  "stops": 108,
+  "city": "Longuenesse"
+ },
+ "fr02e805a58c": {
+  "label": "Navettes saisonnières de la CC du Guillestrois et du Queyras",
+  "dataset": "674ec12d71d8fc02e805a58c",
+  "static": [
+   "https://transport.data.gouv.fr/resources/82604/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/bf92984d-4441-4cad-9879-b7209acba875",
+   "https://static.data.gouv.fr/resources/reseau-de-transports-collectifs-de-la-ccgq/20260817-083208/gtfsv1.7.4.zip"
+  ],
+  "auto": true,
+  "center": [
+   44.7197,
+   6.7897
+  ],
+  "radius_km": 20.0,
+  "region": "93",
+  "stops": 88,
+  "city": "Arvieux"
+ },
+ "fr041004ddf5": {
+  "label": "Coeur de Maurienne Arvan Bus",
+  "dataset": "671f73739ffc1d041004ddf5",
+  "static": [
+   "https://transport.data.gouv.fr/resources/83258/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/ff226a89-a0f7-4e6d-af0c-3b34b54306ae",
+   "https://static.data.gouv.fr/resources/transport-urbain-3cma-bus/20260630-183023/2026-07-01-3cmabus.zip"
+  ],
+  "auto": true,
+  "aom": "CC Coeur de Maurienne Arvan",
+  "center": [
+   45.2752,
+   6.3503
+  ],
+  "radius_km": 10.1,
+  "region": "84",
+  "stops": 60,
+  "city": "Saint-Jean-de-Maurienne"
+ },
+ "fr046fb125de": {
+  "label": "Réseau urbain Pybus",
+  "dataset": "675465e5cb8ed4046fb125de",
+  "static": [
+   "https://transport.data.gouv.fr/resources/82619/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/95654461-59d1-4a33-8830-f90d55e8a217",
+   "https://api.pysae.com/api/v4/groups/parthenay/gtfs/pub"
+  ],
+  "auto": true,
+  "center": [
+   46.6471,
+   -0.2423
+  ],
+  "radius_km": 10.0,
+  "region": "75",
+  "stops": 22,
+  "city": "Parthenay"
+ },
+ "fr0714b69227": {
+  "label": "Mobivie",
+  "dataset": "647897201acf3f0714b69227",
+  "static": [
+   "https://transport.data.gouv.fr/resources/84137/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/c087ca61-f4db-44b2-bdc1-ec221c2bf762",
+   "https://h36.hanoverdisplays.com/keolis_vichy/gtfs/prod/GTFS_Prod_keolis_vichy.zip"
+  ],
+  "auto": true,
+  "aom": "CA Vichy Communauté",
+  "rt": "https://proxy.transport.data.gouv.fr/resource/mobivie-vichy-gtfs-rt-trip-update",
+  "center": [
+   46.1282,
+   3.428
+  ],
+  "radius_km": 10.0,
+  "region": "84",
+  "stops": 146,
+  "city": "Vichy"
+ },
+ "fr07cf50adaa": {
+  "label": "Moova",
+  "dataset": "5cdac0058b4c4107cf50adaa",
+  "static": [
+   "https://transport.data.gouv.fr/resources/81222/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/0d6e6c56-8926-49b3-87e2-13c6f57c136b",
+   "https://static.data.gouv.fr/resources/horaires-theoriques-du-reseau-moova-communaute-dagglomeration-de-vesoul-gtfs/20260827-074354/gtfs-moova.zip"
+  ],
+  "auto": true,
+  "aom": "CA de Vesoul",
+  "rt": "https://proxy.transport.data.gouv.fr/resource/moova-vesoul-gtfs-rt-trip-update",
+  "center": [
+   47.6256,
+   6.147
+  ],
+  "radius_km": 11.9,
+  "region": "27",
+  "stops": 195,
+  "city": "Vesoul"
+ },
+ "fr0836c459e5": {
+  "label": "Réseau Nord",
+  "dataset": "63da9677e47cfa0836c459e5",
+  "static": [
+   "https://transport.data.gouv.fr/resources/80606/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/82481c27-2e52-40ef-a563-b011ba487ead",
+   "https://static.data.gouv.fr/resources/gtfs-urbain-de-la-zone-nord-cap-nord/20261009-200258/gtfsnordrtm.zip"
+  ],
+  "auto": true,
+  "aom": "Martinique Transport",
+  "rt": "https://ext.saemartinique.ovh:4435/ProfilGtfsRt2_0RSProducer-Nord/TripUpdate.pb",
+  "center": [
+   14.7171,
+   -61.0184
+  ],
+  "radius_km": 22.7,
+  "region": "02",
+  "stops": 1294,
+  "city": "Gros-Morne"
+ },
+ "fr0a498457b6": {
+  "label": "Côte&Bus",
+  "dataset": "5bf52498634f410a498457b6",
+  "static": [
+   "https://transport.data.gouv.fr/resources/82660/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/c00d487c-4766-4ca1-b736-e7de110331d9",
+   "https://static.data.gouv.fr/resources/offre-de-transport-de-la-c-a-beaune-cote-sud-gtfs/20251230-134445/gtfs-30-12-2025-04-15.zip"
+  ],
+  "auto": true,
+  "aom": "CA Beaune, Côte et Sud - Communauté Beaune-Chagny-Nolay",
+  "rt": "https://proxy.transport.data.gouv.fr/resource/beaune-cote-et-bus-gtfs-rt-trip-update",
+  "center": [
+   47.0211,
+   4.838
+  ],
+  "radius_km": 19.3,
+  "region": "27",
+  "stops": 128,
+  "city": "Beaune"
+ },
+ "fr0c6f32cee0": {
+  "label": "Bastibus",
+  "dataset": "6aba8a0e61c4060c6f32cee0",
+  "static": [
+   "https://transport.data.gouv.fr/resources/84234/download",
+   "https://transport.data.gouv.fr/resources/84234/download",
+   "https://static.data.gouv.fr/resources/reseau-urbain-villefranche-de-rouergue/20261009-132108/gtfs.zip"
+  ],
+  "auto": true,
+  "aom": "Région Occitanie (Ouest Aveyron Communauté)",
+  "center": [
+   44.3544,
+   2.0298
+  ],
+  "radius_km": 10.0,
+  "region": "76",
+  "stops": 40,
+  "city": "Villefranche-de-Rouergue"
+ },
+ "fr0c85147efe": {
+  "label": "Ogalo",
+  "dataset": "6570a9e69397be0c85147efe",
+  "static": [
+   "https://transport.data.gouv.fr/resources/81416/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/4c73f3c1-7f5a-4e38-b97d-75471bd47048",
+   "https://mobi-iti-pdl.okina.fr/static/mobiiti_saumur_val_de_loire/gtfs_imported-id_saumur.zip"
+  ],
+  "auto": true,
+  "aom": "CA Saumur Val de Loire",
+  "center": [
+   47.2517,
+   -0.08
+  ],
+  "radius_km": 23.5,
+  "region": "52",
+  "stops": 447,
+  "city": "Saumur"
+ },
+ "fr0ea3139e64": {
+  "label": "Réseau urbain Hop Bus",
+  "dataset": "685572caa318890ea3139e64",
+  "static": [
+   "https://transport.data.gouv.fr/resources/83202/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/d10fb9b2-1a5a-498c-ba55-e89cf0136ef1",
+   "https://gtfs-rt.infra-hubup.fr/hopbus/current/revision/gtfs"
+  ],
+  "auto": true,
+  "rt": "https://gtfs-rt.infra-hubup.fr/hopbus/realtime",
+  "center": [
+   50.7318,
+   2.553
+  ],
+  "radius_km": 25.4,
+  "region": "32",
+  "stops": 132,
+  "city": "Hazebrouck"
+ },
+ "fr1284b515f7": {
+  "label": "Réseau urbain Navette Saint-Tropez",
+  "dataset": "661d3e51b528171284b515f7",
+  "static": [
+   "https://transport.data.gouv.fr/resources/81773/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/147fd87d-9898-42a9-af88-748c0ac9bb52",
+   "https://api.pysae.com/api/v4/groups/st-tropez/gtfs/pub"
+  ],
+  "auto": true,
+  "center": [
+   43.2645,
+   6.6508
+  ],
+  "radius_km": 10.0,
+  "region": "93",
+  "stops": 47,
+  "city": "Saint-Tropez"
+ },
+ "fr1564db6157": {
+  "label": "Hoplà Le Bus",
+  "dataset": "659eb61087e7a31564db6157",
+  "static": [
+   "https://transport.data.gouv.fr/resources/81519/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/b892a9c7-eda3-4d95-a70b-89b2391e81b0",
+   "https://api.oisemob.cityway.fr/dataflow/offre-tc/download?provider=HOPLA&dataFormat=GTFS&dataProfil=OPENDATA"
+  ],
+  "auto": true,
+  "aom": "CC de la Plaine d'Estrées",
+  "center": [
+   49.3785,
+   2.6608
+  ],
+  "radius_km": 13.4,
+  "region": "32",
+  "stops": 16,
+  "city": "Grandfresnoy"
+ },
+ "fr162a8f0772": {
+  "label": "Pays Voironnais Mobilité",
+  "dataset": "5f581b61a3c659162a8f0772",
+  "static": [
+   "https://transport.data.gouv.fr/resources/83462/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/2ee1e02f-da22-4b86-8451-5ef67ae32cdd",
+   "https://data.mobilites-m.fr/api/gtfs/TPV"
+  ],
+  "auto": true,
+  "aom": "CA du Pays Voironnais",
+  "center": [
+   45.3646,
+   5.588
+  ],
+  "radius_km": 18.3,
+  "region": "84",
+  "stops": 431,
+  "city": "Voiron"
+ },
+ "fr171898339c": {
+  "label": "DINAMO",
+  "dataset": "60e324396e9514171898339c",
+  "static": [
+   "https://transport.data.gouv.fr/resources/79545/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/7ec415c9-a963-40fc-8350-7ca77cb824c8",
+   "https://static.data.gouv.fr/resources/reseau-urbain-dinamo/20260821-140452/gtfs-20260821-092934-dinamo.zip"
+  ],
+  "auto": true,
+  "aom": "CA Dinan Agglomération",
+  "center": [
+   48.4565,
+   -2.0582
+  ],
+  "radius_km": 26.2,
+  "region": "53",
+  "stops": 144,
+  "city": "Dinan"
+ },
+ "fr178efda275": {
+  "label": "Ales'y",
+  "dataset": "5cdbefd68b4c41178efda275",
+  "static": [
+   "https://transport.data.gouv.fr/resources/75062/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/b9a0f32e-4386-454c-8759-b82653fa861e",
+   "https://static.data.gouv.fr/resources/horaires-theoriques-des-lignes-urbaines-et-interurbaines-sur-le-reseau-alesy-gtfs/20261102-092556/gtfs-is-20261102.zip"
+  ],
+  "auto": true,
+  "aom": "SM transports publics du bassin d'Alès",
+  "rt": "https://alesy.plateforme-2cloud.com/api/gtfsrt/2.0/tripupdates/ALESY-6574-4401-7572/bin",
+  "center": [
+   44.1339,
+   4.0835
+  ],
+  "radius_km": 26.6,
+  "region": "76",
+  "stops": 928,
+  "city": "Alès"
+ },
+ "fr17e972500f": {
+  "label": "TER-SNCF Fluo Grand Est",
+  "dataset": "691758cb5dede017e972500f",
+  "static": [
+   "https://transport.data.gouv.fr/resources/83634/download",
+   "https://transport.data.gouv.fr/resources/83634/download",
+   "https://tsi.grandest2.cityway.fr/ftp/opendata/REGION_GRANDEST.gtfs.zip"
+  ],
+  "auto": true,
+  "aom": "Conseil régional du Grand-Est",
+  "center": [
+   48.6947,
+   6.2498
+  ],
+  "radius_km": 176.3,
+  "region": "44",
+  "stops": 16439,
+  "city": "Saulxures-lès-Nancy"
+ },
+ "fr183d769ad2": {
+  "label": "Réseau maritime Corsica Ferries",
+  "dataset": "66ab49530d2102183d769ad2",
+  "static": [
+   "https://transport.data.gouv.fr/resources/81996/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/b95d6838-1143-4653-840f-eebc33c16fa7",
+   "https://static.data.gouv.fr/resources/programme-des-rotations-corsica-ferries/20251226-152616/gtfs-updated.zip"
+  ],
+  "auto": true,
+  "center": [
+   42.6401,
+   8.7427
+  ],
+  "radius_km": 567.7,
+  "region": "94",
+  "stops": 15,
+  "city": "Lumio"
+ },
+ "fr1b24f4c8c0": {
+  "label": "Le Vib'",
+  "dataset": "5e6435f59ce2e71b24f4c8c0",
+  "static": [
+   "https://transport.data.gouv.fr/resources/83521/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/a193c142-366b-4a7b-8afb-c0bdf23ca7ea",
+   "https://fr.ftp.opendatasoft.com/centrevaldeloire/OKINAGTFS/GTFS_AGREGE/JVMALIN.zip"
+  ],
+  "auto": true,
+  "aom": "Région Centre-Val de Loire (CC Vierzon-Sologne-Berry)",
+  "center": [
+   47.6932,
+   1.5083
+  ],
+  "radius_km": 122.1,
+  "region": "24",
+  "stops": 6379,
+  "city": "Mer"
+ },
+ "fr1e3adf073f": {
+  "label": "Réseau saisonnier Le Rayol Canadel sur Mer",
+  "dataset": "661d3d4348c87b1e3adf073f",
+  "static": [
+   "https://transport.data.gouv.fr/resources/81858/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/d4d91019-c15a-4733-bd2d-0ebf17d69993",
+   "https://pysae.com/api/v2/groups/rayol-canadel/gtfs/pub"
+  ],
+  "auto": true,
+  "center": [
+   43.1598,
+   6.4732
+  ],
+  "radius_km": 10.0,
+  "region": "93",
+  "stops": 67,
+  "city": "Rayol-Canadel-sur-Mer"
+ },
+ "fr1f4862a391": {
+  "label": "CoqueliGO",
+  "dataset": "67e4099d504ada1f4862a391",
+  "static": [
+   "https://transport.data.gouv.fr/resources/83716/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/3bfed862-eba7-4480-9fd5-609b90f8a282",
+   "https://static.data.gouv.fr/resources/gtfs-reseau-transport-urbain-coqueligo/20261012-142943/gtfs071026.zip"
+  ],
+  "auto": true,
+  "aom": "CA Annonay Rhône Agglo",
+  "center": [
+   45.2477,
+   4.6707
+  ],
+  "radius_km": 10.0,
+  "region": "84",
+  "stops": 87,
+  "city": "Annonay"
+ },
+ "fr1f70a2d8a2": {
+  "label": "MIO",
+  "dataset": "664314148651841f70a2d8a2",
+  "static": [
+   "https://transport.data.gouv.fr/resources/83978/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/b1b9a7a6-1baf-4113-a6c3-4c5713764ffd",
+   "https://static.data.gouv.fr/resources/fiches-horaires-reseau-urbain-mio-ccmillaugrandscausses/20260414-150442/gtfs-mio-2026.zip"
+  ],
+  "auto": true,
+  "aom": "CC de Millau Grands Causses",
+  "center": [
+   44.0983,
+   3.0668
+  ],
+  "radius_km": 10.0,
+  "region": "76",
+  "stops": 79,
+  "city": "Millau"
+ },
+ "fr215c157895": {
+  "label": "Funiculaire des Arcs",
+  "dataset": "699573585cec51215c157895",
+  "static": [
+   "https://transport.data.gouv.fr/resources/83848/download",
+   "https://transport.data.gouv.fr/resources/83848/download",
+   "https://static.data.gouv.fr/resources/funiculaire-des-arcs/20261013-070047/gtfs-22-09-2026-funiculaire-ads.zip"
+  ],
+  "auto": true,
+  "center": [
+   45.6142,
+   6.7949
+  ],
+  "radius_km": 10.0,
+  "region": "84",
+  "stops": 2,
+  "city": "Bourg-Saint-Maurice"
+ },
+ "fr230bac182c": {
+  "label": "Tud'bus",
+  "dataset": "658626a9e96365230bac182c",
+  "static": [
+   "https://transport.data.gouv.fr/resources/81927/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/d30403b4-6ff8-4a37-a661-8220b18e3cc5",
+   "https://www.korrigo.bzh/ftp/OPENDATA/TUDBUS.gtfs.zip"
+  ],
+  "auto": true,
+  "aom": "CC Douarnenez Communauté",
+  "center": [
+   48.087,
+   -4.3297
+  ],
+  "radius_km": 10.3,
+  "region": "53",
+  "stops": 76,
+  "city": "Douarnenez"
+ },
+ "fr230bac182d": {
+  "label": "Coralie",
+  "dataset": "658626a9e96365230bac182d",
+  "static": [
+   "https://transport.data.gouv.fr/resources/81476/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/becd68ea-3e7a-4336-b14a-dc3bdcf493c2",
+   "https://www.korrigo.bzh/ftp/OPENDATA/CORALIE.gtfs.zip"
+  ],
+  "auto": true,
+  "aom": "CA Concarneau Cornouaille Agglomération",
+  "center": [
+   47.9043,
+   -3.8516
+  ],
+  "radius_km": 18.6,
+  "region": "53",
+  "stops": 420,
+  "city": "Melgven"
+ },
+ "fr2453a6bc64": {
+  "label": "Navettes estivales réseau DIGO",
+  "dataset": "6891c35e197ef22453a6bc64",
+  "static": [
+   "https://transport.data.gouv.fr/resources/83312/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/cf6776cd-2f5c-4190-8bec-3578d7f87372",
+   "https://static.data.gouv.fr/resources/reseau-digo-cote-landes-nature/20250805-083958/gtfs-cote-landes-nature.zip"
+  ],
+  "auto": true,
+  "center": [
+   43.9989,
+   -1.2635
+  ],
+  "radius_km": 21.4,
+  "region": "75",
+  "stops": 32,
+  "city": "Vielle-Saint-Girons"
+ },
+ "fr275c716d9f": {
+  "label": "Agglobus Cavem",
+  "dataset": "66f2e97fc41001275c716d9f",
+  "static": [
+   "https://transport.data.gouv.fr/resources/82294/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/11e73e58-edb0-4fab-a220-61a659cf6423",
+   "https://www.datasud.fr/fr/dataset/datasets/1224/resource/4791/download/"
+  ],
+  "auto": true,
+  "aom": "Estérel Côte d'Azur Agglomération",
+  "rt": "https://api.pysae.com/api/v4/groups/agglobus-cavem/gtfs-rt",
+  "center": [
+   43.4344,
+   6.7553
+  ],
+  "radius_km": 16.5,
+  "region": "93",
+  "stops": 362,
+  "city": "Fréjus"
+ },
+ "fr28b3bdc790": {
+  "label": "TOUT'ENBUS",
+  "dataset": "64a07ad23ba03a28b3bdc790",
+  "static": [
+   "https://transport.data.gouv.fr/resources/81255/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/e91ff63e-2c15-4c86-8e69-499ceec7bd97",
+   "https://app.mecatran.com/utw/ws/gtfsfeed/static/aubenas?apiKey=6527571c533049035b6a0d41252853243b1f2a68"
+  ],
+  "auto": true,
+  "aom": "SI de transport urbain Tout'en Bus",
+  "rt": "https://gtfs-rt.infra-hubup.fr/toutenbus/realtime",
+  "center": [
+   44.6207,
+   4.3871
+  ],
+  "radius_km": 12.5,
+  "region": "84",
+  "stops": 165,
+  "city": "Aubenas"
+ },
+ "fr29dbe536af": {
+  "label": "TCVO",
+  "dataset": "6785a9fc729b9729dbe536af",
+  "static": [
+   "https://transport.data.gouv.fr/resources/82715/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/d6c75600-f730-421e-93df-74a143d3e723",
+   "https://static.data.gouv.fr/resources/reseau-urbain-tcvo/20260819-133020/gtfs-20260819-151006-tcvo.zip"
+  ],
+  "auto": true,
+  "aom": "Pays d'Orange en Provence",
+  "rt": "https://tcvo.2cloud.app/api/gtfsrt/2.0/tripupdates/TCVO-8420-1937-5506/bin",
+  "center": [
+   44.1339,
+   4.8141
+  ],
+  "radius_km": 10.0,
+  "region": "93",
+  "stops": 78,
+  "city": "Orange"
+ },
+ "fr2a8b9315a8": {
+  "label": "Libellus",
+  "dataset": "5c9399f88b4c412a8b9315a8",
+  "static": [
+   "https://transport.data.gouv.fr/resources/79508/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/70c9f936-129e-41f4-940a-8e6f272535d1",
+   "https://static.data.gouv.fr/resources/offre-de-transport-du-reseau-libellus-gtfs/20260108-095309/08012026.zip"
+  ],
+  "auto": true,
+  "aom": "CA de Castres Mazamet",
+  "center": [
+   43.593,
+   2.2572
+  ],
+  "radius_km": 20.3,
+  "region": "76",
+  "stops": 293,
+  "city": "Lagarrigue"
+ },
+ "fr2a972788ab": {
+  "label": "Réseau urbain Le TACO",
+  "dataset": "67cec116cbfd782a972788ab",
+  "static": [
+   "https://transport.data.gouv.fr/resources/82874/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/5b2dfdce-8ab2-41b2-a318-65f884e3ead2",
+   "https://static.data.gouv.fr/resources/le-taco-1/20260901-091118/gtfs-le-taco-28082026.zip"
+  ],
+  "auto": true,
+  "rt": "https://api.pysae.com/api/v4/groups/transdev-var-taco/gtfs-rt",
+  "center": [
+   43.3932,
+   6.3155
+  ],
+  "radius_km": 10.0,
+  "region": "93",
+  "stops": 54,
+  "city": "Le Luc"
+ },
+ "fr2bee0f8a33": {
+  "label": "TUNGT",
+  "dataset": "66e0260f3a4a422bee0f8a33",
+  "static": [
+   "https://transport.data.gouv.fr/resources/83020/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/dbfbff0f-46b6-44d5-a4d4-60d4ac645026",
+   "https://static.data.gouv.fr/resources/reseau-transport-urbain-du-nord-grande-terre-1/20260128-152453/urbaincangtv7-v73-gtfs-20260127.zip"
+  ],
+  "auto": true,
+  "aom": "CA du Nord Grande Terre",
+  "center": [
+   16.3295,
+   -61.4228
+  ],
+  "radius_km": 18.9,
+  "region": "01",
+  "stops": 188,
+  "city": "Petit-Canal"
+ },
+ "fr2ca694c072": {
+  "label": "CITALIS LA REUNION",
+  "dataset": "67d9595a0a0c002ca694c072",
+  "static": [
+   "https://transport.data.gouv.fr/resources/82879/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/fc065c47-8644-4941-a8ca-4d8322a45749",
+   "https://static.data.gouv.fr/resources/horaire-du-reseau-citalis/20260716-064515/15072026-au-31122026-pysae.zip"
+  ],
+  "auto": true,
+  "aom": "CA Intercommunale du Nord de la Réunion (CINOR)",
+  "center": [
+   -20.9142,
+   55.4929
+  ],
+  "radius_km": 18.8,
+  "region": "04",
+  "stops": 800,
+  "city": "Sainte-Marie"
+ },
+ "fr2ed8af5b8c": {
+  "label": "STIBUS",
+  "dataset": "6abcdca4928f582ed8af5b8c",
+  "static": [
+   "https://transport.data.gouv.fr/resources/84240/download",
+   "https://transport.data.gouv.fr/resources/84240/download",
+   "https://static.data.gouv.fr/resources/lot-gtfs-stibus/20260930-095550/google-transit.zip"
+  ],
+  "auto": true,
+  "aom": "SM de transports urbains de la Sambre",
+  "center": [
+   50.2645,
+   3.9501
+  ],
+  "radius_km": 18.1,
+  "region": "32",
+  "stops": 442,
+  "city": "Louvroil"
+ },
+ "fr30d0227702": {
+  "label": "Réseau urbain Mouv'enbus",
+  "dataset": "66da461b80f91630d0227702",
+  "static": [
+   "https://transport.data.gouv.fr/resources/83429/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/9e2f1dd8-cbf4-4e56-b022-b350561a1cb9",
+   "https://www.datasud.fr/fr/dataset/datasets/1311/resource/5230/download/"
+  ],
+  "auto": true,
+  "center": [
+   43.4355,
+   5.8951
+  ],
+  "radius_km": 26.6,
+  "region": "93",
+  "stops": 368,
+  "city": "Saint-Maximin-la-Sainte-Baume"
+ },
+ "fr35b68c0282": {
+  "label": "INTERCOM",
+  "dataset": "66794be70cbcd135b68c0282",
+  "static": [
+   "https://transport.data.gouv.fr/resources/81898/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/5f2edbfa-9025-467d-b769-80f4b1ec4ba6",
+   "https://static.data.gouv.fr/resources/horaires-du-reseau-de-bus-intercom-3/20260916-151944/gtfs-20260916-171451-open-data.zip"
+  ],
+  "auto": true,
+  "aom": "CA du Grand Sénonais",
+  "center": [
+   48.1793,
+   3.2974
+  ],
+  "radius_km": 20.4,
+  "region": "27",
+  "stops": 271,
+  "city": "Sens"
+ },
+ "fr361a751199": {
+  "label": "A Berlina",
+  "dataset": "64269d3ffdf344361a751199",
+  "static": [
+   "https://transport.data.gouv.fr/resources/82995/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/a84de823-7cb2-4d87-917e-e2dda306d280",
+   "https://static.data.gouv.fr/resources/gtfs-transport-horaires-des-lignes-de-la-communaute-de-communes-corse-du-sud-a-berlina/20260707-092242/a-berlina.zip"
+  ],
+  "auto": true,
+  "aom": "CC du Sud Corse",
+  "center": [
+   41.568,
+   9.2736
+  ],
+  "radius_km": 26.8,
+  "region": "94",
+  "stops": 39,
+  "city": "Porto-Vecchio"
+ },
+ "fr36bed4f8df": {
+  "label": "TAN",
+  "dataset": "632b2a8a8bf5b436bed4f8df",
+  "static": [
+   "https://transport.data.gouv.fr/resources/79818/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/c0bd9ff1-97f9-43f8-aca4-8e80d7728324",
+   "https://mobi-iti-pdl.okina.fr/static/mobiiti_technique/gtfs_global.zip"
+  ],
+  "auto": true,
+  "aom": "Nantes Métropole",
+  "center": [
+   47.3488,
+   -0.9422
+  ],
+  "radius_km": 127.4,
+  "region": "52",
+  "stops": 6515,
+  "city": "Mauges-sur-Loire"
+ },
+ "fr38c17e8bc2": {
+  "label": "La Navette de Gaillac",
+  "dataset": "65a4f884b0e2cd38c17e8bc2",
+  "static": [
+   "https://transport.data.gouv.fr/resources/82584/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/257e5818-a7cc-49a4-8ad1-3e84827e6458",
+   "https://static.data.gouv.fr/resources/reseau-urbain-la-navette-commune-de-graulhet/20260831-123536/gtfs-graulhet.zip"
+  ],
+  "auto": true,
+  "aom": "CA Gaillac-Graulhet",
+  "center": [
+   43.7618,
+   1.9898
+  ],
+  "radius_km": 10.0,
+  "region": "76",
+  "stops": 32,
+  "city": "Graulhet"
+ },
+ "fr39e42617c5": {
+  "label": "L'agglo bus",
+  "dataset": "5bd9d098634f4139e42617c5",
+  "static": [
+   "https://transport.data.gouv.fr/resources/25381/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/8c9dd4f7-f6a2-4760-915e-89e8f9666c5b",
+   "https://static.data.gouv.fr/resources/reseau-lagglo-bus-de-lagglo-foix-varilhes/20251217-143135/gtfs-1er-decembre2025.zip"
+  ],
+  "auto": true,
+  "aom": "CA Pays Foix-Varilhes",
+  "center": [
+   42.9611,
+   1.6155
+  ],
+  "radius_km": 16.0,
+  "region": "76",
+  "stops": 76,
+  "city": "Foix"
+ },
+ "fr3cc278acb9": {
+  "label": "VILLEO RETZEO",
+  "dataset": "65e72f6f6bad2a3cc278acb9",
+  "static": [
+   "https://transport.data.gouv.fr/resources/82689/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/39bc7064-a387-4eef-9fb3-05fe3c00782b",
+   "https://static.data.gouv.fr/resources/donnees-de-mobilite/20260107-150213/gtfs-20260105-090453-villeo.zip"
+  ],
+  "auto": true,
+  "aom": "CC Retz en Valois",
+  "center": [
+   49.2514,
+   3.0924
+  ],
+  "radius_km": 13.3,
+  "region": "32",
+  "stops": 43,
+  "city": "Largny-sur-Automne"
+ },
+ "fr3cec613674": {
+  "label": "liO",
+  "dataset": "647148f898aadb3cec613674",
+  "static": [
+   "https://transport.data.gouv.fr/resources/81026/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/d747fe79-2915-4cdd-8cc5-51a810baaca5",
+   "https://app.mecatran.com/utw/ws/gtfsfeed/static/lio?apiKey=2b160d626f783808095373766f18714901325e45&type=gtfs_lio"
+  ],
+  "auto": true,
+  "aom": "Conseil régional d’Occitanie",
+  "rt": "https://lio.2cloud.app/api/gtfsrt/2.0/tripupdates/LIO65-6765-2617-7480/bin",
+  "center": [
+   43.6129,
+   2.4388
+  ],
+  "radius_km": 189.9,
+  "region": "76",
+  "stops": 4700,
+  "city": "Le Bez"
+ },
+ "fr3d391cbeec": {
+  "label": "Zou !",
+  "dataset": "668d0a18a847603d391cbeec",
+  "static": [
+   "https://transport.data.gouv.fr/resources/82137/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/9c8116cb-2f1a-4045-b149-c5bf6cae6bef",
+   "https://www.datasud.fr/fr/dataset/datasets/3745/resource/5016/download/"
+  ],
+  "auto": true,
+  "aom": "Conseil régional de Provence-Alpes-Côte d'Azur",
+  "rt": "https://proxy-data.zou.maregionsud.fr/GTFS-RT/GTFS-RT_trips_ZOU_proximite.pb",
+  "center": [
+   43.7228,
+   6.2412
+  ],
+  "radius_km": 127.1,
+  "region": "93",
+  "stops": 2319,
+  "city": "Bauduen"
+ },
+ "fr3d6436b548": {
+  "label": "TEDBUS",
+  "dataset": "667cacc64be7d63d6436b548",
+  "static": [
+   "https://transport.data.gouv.fr/resources/81907/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/a1d56fb0-e264-45f2-8822-c08746847a97",
+   "https://www.datasud.fr/fr/dataset/datasets/1760/resource/2210/download/"
+  ],
+  "auto": true,
+  "aom": "Dracénie Provence Verdon Agglomération",
+  "rt": "https://pysae.com/api/v2/groups/draguignan/gtfs-rt",
+  "center": [
+   43.5305,
+   6.4628
+  ],
+  "radius_km": 15.7,
+  "region": "93",
+  "stops": 187,
+  "city": "Draguignan"
+ },
+ "fr40258e2133": {
+  "label": "Réseau urbain Arc-en-ciel - Périmètre Caudrésis-Catésis",
+  "dataset": "68c28089c27ce940258e2133",
+  "static": [
+   "https://transport.data.gouv.fr/resources/83396/download",
+   "https://transport.data.gouv.fr/resources/83396/download",
+   "https://static.data.gouv.fr/resources/gtfs-reseau-arc-en-ciel-secteur-nord-perimetre-caudresis-catesis/20261119-084050/rhdf-gtfs-com-sco-59-p3b-2-.zip"
+  ],
+  "auto": true,
+  "center": [
+   50.1073,
+   3.4205
+  ],
+  "radius_km": 20.9,
+  "region": "32",
+  "stops": 200,
+  "city": "Caudry"
+ },
+ "fr410707b64a": {
+  "label": "Navette estivale Corté - vallée de la Restonica",
+  "dataset": "6806653c9c44ef410707b64a",
+  "static": [
+   "https://transport.data.gouv.fr/resources/82998/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/ba2f71b6-23ca-4b51-b319-bd9576933d94",
+   "https://static.data.gouv.fr/resources/gtfs-transport-via-corsica-corte-a-la-vallee-de-la-restonica-ligne-c13/20260727-120808/via-corsica-restonica.zip"
+  ],
+  "auto": true,
+  "center": [
+   42.2893,
+   9.1316
+  ],
+  "radius_km": 10.7,
+  "region": "94",
+  "stops": 6,
+  "city": "Casanova"
+ },
+ "fr4315190b95": {
+  "label": "TAD ligne Arrens-Marsous - Lourdes",
+  "dataset": "68418bb9edee7c4315190b95",
+  "static": [
+   "https://transport.data.gouv.fr/resources/83155/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/382a2cc7-336b-49ff-9fbd-f355629701b6",
+   "https://static.data.gouv.fr/resources/tad-arrens-marsous-lourdes/20260224-074253/gtfs-ccpvg-2026.zip"
+  ],
+  "auto": true,
+  "center": [
+   42.9881,
+   -0.136
+  ],
+  "radius_km": 18.9,
+  "region": "76",
+  "stops": 33,
+  "city": "Arcizans-Dessus"
+ },
+ "fr43c9834b7b": {
+  "label": "Navettes Skibus Vallée des Belleville",
+  "dataset": "6943c818433a7943c9834b7b",
+  "static": [
+   "https://transport.data.gouv.fr/resources/83787/download",
+   "https://transport.data.gouv.fr/resources/83787/download",
+   "https://static.data.gouv.fr/resources/skibus-vallee-des-belleville/20261119-065657/gtfs-belleville.zip"
+  ],
+  "auto": true,
+  "center": [
+   45.3218,
+   6.5642
+  ],
+  "radius_km": 13.5,
+  "region": "84",
+  "stops": 32,
+  "city": "Les Allues"
+ },
+ "fr44b27a82f3": {
+  "label": "Transp'Or",
+  "dataset": "5c419aaa8b4c4144b27a82f3",
+  "static": [
+   "https://transport.data.gouv.fr/resources/84099/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/84a0902b-ed56-4a09-8eb7-bb58601ba084",
+   "https://static.data.gouv.fr/resources/offre-transport-en-commun-du-reseau-transpor-gtfs/20260831-193302/transp-or-hiver-2026-2027-v2-enchainement-l3-gtfs-2026-08-31-21-32-35.zip"
+  ],
+  "auto": true,
+  "aom": "CA du Pays de l'Or",
+  "center": [
+   43.5699,
+   4.0065
+  ],
+  "radius_km": 15.6,
+  "region": "76",
+  "stops": 164,
+  "city": "Mauguio"
+ },
+ "fr46659b81a4": {
+  "label": "Le SURF",
+  "dataset": "588a238d88ee3846659b81a4",
+  "static": [
+   "https://transport.data.gouv.fr/resources/64280/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/665d6c43-598d-4d9d-aa98-206072f4dfa0",
+   "https://static.data.gouv.fr/resources/reseau-urbain-surf/20260921-083431/gtfs-20260921-103347-surf.zip"
+  ],
+  "auto": true,
+  "aom": "CA Fougères Agglomération",
+  "rt": "https://proxy.transport.data.gouv.fr/resource/surf-fougeres-gtfs-rt-trip-update",
+  "center": [
+   48.3522,
+   -1.1956
+  ],
+  "radius_km": 10.0,
+  "region": "53",
+  "stops": 92,
+  "city": "Fougères"
+ },
+ "fr474d3d7ecd": {
+  "label": "Tallis",
+  "dataset": "670f89d5f59a60474d3d7ecd",
+  "static": [
+   "https://transport.data.gouv.fr/resources/82415/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/ec61df69-830c-4ca7-9d78-9a81c515e9de",
+   "https://static.data.gouv.fr/resources/ecla-lons-agglo-mobilites/20250507-095356/gtfs-ecla-l1-l2-l3-l4-07-05-2025.zip"
+  ],
+  "auto": true,
+  "aom": "CA ECLA  (Espace Communautaire Lons Agglomération)",
+  "center": [
+   46.6763,
+   5.5573
+  ],
+  "radius_km": 10.0,
+  "region": "27",
+  "stops": 55,
+  "city": "Lons-le-Saunier"
+ },
+ "fr48b0329094": {
+  "label": "Gillo'bus",
+  "dataset": "65d359cdddf78448b0329094",
+  "static": [
+   "https://transport.data.gouv.fr/resources/82097/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/34972a83-5b0f-4f99-b9b7-19593a4c6e1d",
+   "https://static.data.gouv.fr/resources/transport-urbain/20261105-154222/tu-v2.4-15062026-31082027.zip"
+  ],
+  "auto": true,
+  "aom": "CA du Pays de Saint-Gilles-Croix-de-Vie",
+  "center": [
+   46.6962,
+   -1.9303
+  ],
+  "radius_km": 17.4,
+  "region": "52",
+  "stops": 71,
+  "city": "Saint-Gilles-Croix-de-Vie"
+ },
+ "fr4a70c32898": {
+  "label": "TIC (Transports Intercommunaux Compiégnois)",
+  "dataset": "64a70ced8461a94a70c32898",
+  "static": [
+   "https://transport.data.gouv.fr/resources/81066/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/3a98dcdb-ca6e-40fc-8da9-09ab7f5661c9",
+   "https://api.oisemob.cityway.fr/dataflow/offre-tc/download?provider=TIC_URB&dataFormat=GTFS&dataProfil=OPENDATA"
+  ],
+  "auto": true,
+  "aom": "CA de la Région de Compiègne et de la Basse Automne",
+  "rt": "https://api.oisemob.cityway.fr/dataflow/horaire-tc-tr/download?provider=TIC_URB&dataFormat=gtfs-rt",
+  "center": [
+   49.4109,
+   2.8188
+  ],
+  "radius_km": 10.0,
+  "region": "32",
+  "stops": 156,
+  "city": "Margny-lès-Compiègne"
+ },
+ "fr4de53f9402": {
+  "label": "Auray-Bus",
+  "dataset": "68873b0f9c270d4de53f9402",
+  "static": [
+   "https://transport.data.gouv.fr/resources/83300/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/4dc52cb9-909e-40dd-80e5-a90073bc80fc",
+   "https://static.data.gouv.fr/resources/reseau-urbain-glazgo/20260929-080256/gtfs-20260928-115800-glazgo.zip"
+  ],
+  "auto": true,
+  "aom": "CC Auray Quiberon Terre Atlantique",
+  "rt": "https://api.pysae.com/api/v4/groups/glazgo/gtfs-rt",
+  "center": [
+   47.6685,
+   -2.9941
+  ],
+  "radius_km": 10.0,
+  "region": "53",
+  "stops": 58,
+  "city": "Auray"
+ },
+ "fr4f552323c7": {
+  "label": "ALTERNEO",
+  "dataset": "5cb7170d634f414f552323c7",
+  "static": [
+   "https://transport.data.gouv.fr/resources/80676/download",
+   "https://transport.data.gouv.fr/resources/80676/download",
+   "https://static.data.gouv.fr/resources/donnees-du-reseau-alterneo/20260825-092437/gtfs-cineo-20260825-20270825.zip"
+  ],
+  "auto": true,
+  "aom": "CA CIVIS (Communauté Intercommunale des Villes Solidaires)",
+  "rt": "https://proxy.transport.data.gouv.fr/resource/alterneo-civis-gtfs-rt-trip-update",
+  "center": [
+   -21.2774,
+   55.448
+  ],
+  "radius_km": 20.4,
+  "region": "04",
+  "stops": 1245,
+  "city": "Saint-Louis"
+ },
+ "fr4fdba2b300-2": {
+  "label": "TUB",
+  "dataset": "5e2071886f44414fdba2b300",
+  "static": [
+   "https://transport.data.gouv.fr/resources/80253/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/7242620a-b4af-4be5-bfa4-b1f684442552",
+   "https://static.data.gouv.fr/resources/transport-urbain-du-bassin/20230102-111115/transports-urbains-du-bassin-version-2-4-gtfs-2023-01-02-10-36-49.zip"
+  ],
+  "auto": true,
+  "aom": "CC Decazeville Communauté",
+  "center": [
+   44.5548,
+   2.2557
+  ],
+  "radius_km": 10.6,
+  "region": "76",
+  "stops": 105,
+  "city": "Decazeville"
+ },
+ "fr5025a905ec": {
+  "label": "Réseau urbain du Pays de Gex",
+  "dataset": "65a901970267d05025a905ec",
+  "static": [
+   "https://transport.data.gouv.fr/resources/81585/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/95c73b12-d117-4faf-bb6f-abfe3c95eee1",
+   "https://static.data.gouv.fr/resources/transports-publics-urbains-sur-le-territoire-de-la-ca-du-pays-de-gex-1/20260227-090024/gtfs.zip"
+  ],
+  "auto": true,
+  "center": [
+   46.2442,
+   6.0756
+  ],
+  "radius_km": 16.0,
+  "region": "84",
+  "stops": 156,
+  "city": "Prévessin-Moëns"
+ },
+ "fr5084cd43ad": {
+  "label": "Mont'Bus",
+  "dataset": "6ae491aaab49b15084cd43ad",
+  "static": [
+   "https://transport.data.gouv.fr/resources/84276/download",
+   "https://transport.data.gouv.fr/resources/84276/download",
+   "https://static.data.gouv.fr/resources/montbus-transport-bus-montmelian/20261030-124634/gtfs-montbus.zip"
+  ],
+  "auto": true,
+  "aom": "CC Coeur de Savoie",
+  "center": [
+   45.5022,
+   6.0548
+  ],
+  "radius_km": 10.0,
+  "region": "84",
+  "stops": 25,
+  "city": "Montmélian"
+ },
+ "fr5204e5a98b": {
+  "label": "TILT",
+  "dataset": "66512dc2e8c9915204e5a98b",
+  "static": [
+   "https://transport.data.gouv.fr/resources/81770/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/905a57b4-eb87-4c31-86cc-9a86deff09e0",
+   "https://www.korrigo.bzh/ftp/OPENDATA/TILT.gtfs.zip"
+  ],
+  "auto": true,
+  "aom": "CA Lannion-Trégor Communauté",
+  "rt": "https://www.korrigo.bzh/ftp/OPENDATA/gtfsrt/TILT.GtfsRt.pb",
+  "center": [
+   48.7445,
+   -3.47
+  ],
+  "radius_km": 24.5,
+  "region": "53",
+  "stops": 178,
+  "city": "Lannion"
+ },
+ "fr5294234b26": {
+  "label": "Néobus",
+  "dataset": "6336e373c213575294234b26",
+  "static": [
+   "https://transport.data.gouv.fr/resources/79814/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/e25586ac-9c14-4872-b00e-e66cd23d4413",
+   "https://static.data.gouv.fr/resources/horaires-theoriques-du-reseau-neobus-communaute-de-communes-de-louest-vosgien-gtfs/20251231-083603/gtfs-sadap-neobus.zip"
+  ],
+  "auto": true,
+  "aom": "CC de l'Ouest Vosgien",
+  "center": [
+   48.3568,
+   5.6927
+  ],
+  "radius_km": 10.0,
+  "region": "44",
+  "stops": 26,
+  "city": "Neufchâteau"
+ },
+ "fr554e1a204a": {
+  "label": "Navettes hivernales des 2 Alpes",
+  "dataset": "69206120a3b522554e1a204a",
+  "static": [
+   "https://transport.data.gouv.fr/resources/83989/download",
+   "https://transport.data.gouv.fr/resources/83989/download",
+   "https://static.data.gouv.fr/resources/gtfs-les-2alpes-saison-hiver-2025-2026/20261113-142212/gtfs-2-alpes.zip"
+  ],
+  "auto": true,
+  "center": [
+   45.011,
+   6.1238
+  ],
+  "radius_km": 10.0,
+  "region": "84",
+  "stops": 27,
+  "city": "Auris"
+ },
+ "fr55ae63a796": {
+  "label": "MonRéZO",
+  "dataset": "5d14f47a634f4155ae63a796",
+  "static": [
+   "https://transport.data.gouv.fr/resources/82999/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/128b06bc-f263-4530-8e03-395402f87256",
+   "https://static.data.gouv.fr/resources/arrets-horaires-et-parcours-theoriques-du-reseau-monrezo-cucm-gtfs-1/20261002-133801/gtfs-20260928-101048-open-data-cmt.zip"
+  ],
+  "auto": true,
+  "aom": "CU Le Creusot Montceau-les-Mines",
+  "center": [
+   46.7,
+   4.3903
+  ],
+  "radius_km": 17.7,
+  "region": "27",
+  "stops": 167,
+  "city": "Blanzy"
+ },
+ "fr5777f8b27a": {
+  "label": "PondiBUS",
+  "dataset": "64d0f399b37ace5777f8b27a",
+  "static": [
+   "https://transport.data.gouv.fr/resources/81179/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/57c8ace6-014d-40cd-b2b5-a9c630f87123",
+   "https://static.data.gouv.fr/resources/reseau-urbain-pondibus/20260831-063718/gtfs-20260828-174753-pondibus.zip"
+  ],
+  "auto": true,
+  "aom": "CC Pontivy Communauté",
+  "rt": "https://pysae.com/api/v2/groups/pondibus/gtfs-rt",
+  "center": [
+   48.0672,
+   -2.9648
+  ],
+  "radius_km": 10.0,
+  "region": "53",
+  "stops": 59,
+  "city": "Pontivy"
+ },
+ "fr5c607bc19e": {
+  "label": "SudLib",
+  "dataset": "636a9af02a03225c607bc19e",
+  "static": [
+   "https://transport.data.gouv.fr/resources/81193/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/eaeab898-582e-4554-b79a-845773f041f5",
+   "https://static.data.gouv.fr/resources/gtfs-urbain-de-la-zone-sud/20230821-030926/gtfs-maritime-martinique.zip"
+  ],
+  "auto": true,
+  "aom": "Martinique Transport",
+  "center": [
+   14.5584,
+   -61.0545
+  ],
+  "radius_km": 17.9,
+  "region": "02",
+  "stops": 6,
+  "city": "Les Trois-Îlets"
+ },
+ "fr5c607bc19e-2": {
+  "label": "SudLib",
+  "dataset": "636a9af02a03225c607bc19e",
+  "static": [
+   "https://transport.data.gouv.fr/resources/79897/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/d910480b-c9a5-4f48-a257-4e1aa799c5c8",
+   "https://static.data.gouv.fr/resources/gtfs-urbain-de-la-zone-sud/20260623-142336/gtfssudsudlib.zip"
+  ],
+  "auto": true,
+  "aom": "Martinique Transport",
+  "center": [
+   14.5251,
+   -60.9184
+  ],
+  "radius_km": 19.7,
+  "region": "02",
+  "stops": 658,
+  "city": "Rivière-Pilote"
+ },
+ "fr5c85dfe067": {
+  "label": "OBC",
+  "dataset": "6aba64850843835c85dfe067",
+  "static": [
+   "https://transport.data.gouv.fr/resources/84235/download",
+   "https://transport.data.gouv.fr/resources/84235/download",
+   "https://static.data.gouv.fr/resources/ligne-de-bus-obc/20260928-125845/gtfs-obc1-hiver-2026-2027.zip"
+  ],
+  "auto": true,
+  "aom": "CC de l'Oust à Brocéliande",
+  "center": [
+   47.9195,
+   -2.2007
+  ],
+  "radius_km": 18.8,
+  "region": "53",
+  "stops": 5,
+  "city": "Augan"
+ },
+ "fr5d7b98bb91": {
+  "label": "Télécabine Eau d'Olle Express (Allemond - Oz)",
+  "dataset": "69c3c79f37c9725d7b98bb91",
+  "static": [
+   "https://transport.data.gouv.fr/resources/83994/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/179d2464-f007-4005-976e-a7fd98eabcfe",
+   "https://static.data.gouv.fr/resources/telecabine-eau-dolle-express-allemond-oz/20261118-085259/gtfs-telecabine-eau-dolle-express-hiver-2026-avril-2027-b.zip"
+  ],
+  "auto": true,
+  "center": [
+   45.1273,
+   6.0725
+  ],
+  "radius_km": 10.0,
+  "region": "84",
+  "stops": 2,
+  "city": "Oz"
+ },
+ "fr5f76593f69": {
+  "label": "TUL",
+  "dataset": "64182ba1498af95f76593f69",
+  "static": [
+   "https://transport.data.gouv.fr/resources/80707/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/ab24abac-0a10-4695-9d4d-c0df885b1970",
+   "https://s3.eu-west-1.amazonaws.com/files.orchestra.ratpdev.com/networks/tul-gares/exports/medias.zip"
+  ],
+  "auto": true,
+  "aom": "CA du Pays de Laon",
+  "center": [
+   49.5671,
+   3.6271
+  ],
+  "radius_km": 10.0,
+  "region": "32",
+  "stops": 76,
+  "city": "Laon"
+ },
+ "fr600e724d35": {
+  "label": "Réseau urbain estival Cavalaire",
+  "dataset": "661d3affc04519600e724d35",
+  "static": [
+   "https://transport.data.gouv.fr/resources/81870/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/7b2f319f-a028-4db7-826f-1bd71d636a01",
+   "https://api.pysae.com/api/v4/groups/cavalaire-h/gtfs/pub"
+  ],
+  "auto": true,
+  "center": [
+   43.1805,
+   6.5219
+  ],
+  "radius_km": 10.0,
+  "region": "93",
+  "stops": 26,
+  "city": "Cavalaire-sur-Mer"
+ },
+ "fr602cdc8d8a": {
+  "label": "LibéA",
+  "dataset": "5d2352ad634f41602cdc8d8a",
+  "static": [
+   "https://transport.data.gouv.fr/resources/79728/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/15878ceb-7c8f-4546-bb0f-c540a15f2188",
+   "https://static.data.gouv.fr/resources/offre-de-transports-du-grand-albigeois-gtfs/20260622-084755/libea-reseau-navettes.zip"
+  ],
+  "auto": true,
+  "aom": "CA de l'Albigeois (C2A)",
+  "center": [
+   43.9271,
+   2.1445
+  ],
+  "radius_km": 10.0,
+  "region": "76",
+  "stops": 31,
+  "city": "Albi"
+ },
+ "fr602cdc8d8a-2": {
+  "label": "LibéA",
+  "dataset": "5d2352ad634f41602cdc8d8a",
+  "static": [
+   "https://transport.data.gouv.fr/resources/81522/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/79bc8313-3499-4bb3-a809-a8d80b44000a",
+   "https://static.data.gouv.fr/resources/offre-de-transports-du-grand-albigeois-gtfs/20261120-101739/libea-periurbain.zip"
+  ],
+  "auto": true,
+  "aom": "CA de l'Albigeois (C2A)",
+  "center": [
+   43.9185,
+   2.1559
+  ],
+  "radius_km": 14.0,
+  "region": "76",
+  "stops": 265,
+  "city": "Albi"
+ },
+ "fr602cdc8d8a-3": {
+  "label": "LibéA",
+  "dataset": "5d2352ad634f41602cdc8d8a",
+  "static": [
+   "https://transport.data.gouv.fr/resources/79687/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/eff42667-b36b-4334-bc44-6cf620f90cbf",
+   "https://static.data.gouv.fr/resources/offre-de-transports-du-grand-albigeois-gtfs/20260918-083539/libea-reseau-urbain.zip"
+  ],
+  "auto": true,
+  "aom": "CA de l'Albigeois (C2A)",
+  "center": [
+   43.9326,
+   2.1527
+  ],
+  "radius_km": 10.0,
+  "region": "76",
+  "stops": 173,
+  "city": "Albi"
+ },
+ "fr62b3ec5a32": {
+  "label": "Navettes estivales La Rosière",
+  "dataset": "6a47606c05be1f62b3ec5a32",
+  "static": [
+   "https://transport.data.gouv.fr/resources/84133/download",
+   "https://transport.data.gouv.fr/resources/84133/download",
+   "https://static.data.gouv.fr/resources/navettes-la-rosiere/20260703-071037/gtfs-navettes-la-rosiere-ete2026.zip"
+  ],
+  "auto": true,
+  "center": [
+   45.6266,
+   6.8563
+  ],
+  "radius_km": 10.0,
+  "region": "84",
+  "stops": 10,
+  "city": "Montvalezan"
+ },
+ "fr63a54c2e0f": {
+  "label": "Transport par câble hivernal Courchevel",
+  "dataset": "6936e58a20bc7a63a54c2e0f",
+  "static": [
+   "https://transport.data.gouv.fr/resources/83744/download",
+   "https://transport.data.gouv.fr/resources/83744/download",
+   "https://static.data.gouv.fr/resources/transport-urbain-par-cable-hiver-2025-26/20251211-092237/rmu-courchevel-20251210.zip"
+  ],
+  "auto": true,
+  "center": [
+   45.4153,
+   6.6336
+  ],
+  "radius_km": 10.0,
+  "region": "84",
+  "stops": 7,
+  "city": "Bozel"
+ },
+ "fr649ffe1b9f": {
+  "label": "TouGo",
+  "dataset": "5eb3510a4efd8f649ffe1b9f",
+  "static": [
+   "https://transport.data.gouv.fr/resources/81794/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/c1067233-c35e-4c53-93b3-050f707bf6a2",
+   "https://data.mobilites-m.fr/api/gtfs/GSV"
+  ],
+  "auto": true,
+  "aom": "Syndicat Mixte des Mobilités de l'Aire Grenobloise",
+  "center": [
+   45.2974,
+   5.9528
+  ],
+  "radius_km": 24.2,
+  "region": "84",
+  "stops": 475,
+  "city": "La Pierre"
+ },
+ "fr675cf33d92": {
+  "label": "PLM",
+  "dataset": "6aa9446178ca04675cf33d92",
+  "static": [
+   "https://transport.data.gouv.fr/resources/84245/download",
+   "https://transport.data.gouv.fr/resources/84245/download",
+   "https://static.data.gouv.fr/resources/bus-plm/20260922-120359/plm.zip"
+  ],
+  "auto": true,
+  "aom": "CC Le Grand Charolais",
+  "center": [
+   46.4522,
+   4.1137
+  ],
+  "radius_km": 10.0,
+  "region": "27",
+  "stops": 35,
+  "city": "Paray-le-Monial"
+ },
+ "fr6a2b416b6a": {
+  "label": "Réseau interurbain TOTOOM",
+  "dataset": "6ae613129942aa6a2b416b6a",
+  "static": [
+   "https://transport.data.gouv.fr/resources/84275/download",
+   "https://transport.data.gouv.fr/resources/84275/download",
+   "https://static.data.gouv.fr/resources/lignes-totoom-1/20261102-165443/gtfs-totoom-l1-l5-sas-totoom-20261102.zip"
+  ],
+  "auto": true,
+  "center": [
+   43.5841,
+   3.9228
+  ],
+  "radius_km": 27.7,
+  "region": "76",
+  "stops": 21,
+  "city": "Lattes"
+ },
+ "fr7057966df0": {
+  "label": "Rubis",
+  "dataset": "6929bcf1f8e17f7057966df0",
+  "static": [
+   "https://transport.data.gouv.fr/resources/84267/download",
+   "https://transport.data.gouv.fr/resources/84267/download",
+   "https://static.data.gouv.fr/resources/rubis-grand-bourg-mobilites-offre-de-transport-theorique-et-temps-reel/20261021-151926/gtfs-saeiv-21102026.zip"
+  ],
+  "auto": true,
+  "aom": "CA du Bassin de Bourg-en-Bresse",
+  "center": [
+   46.2679,
+   5.2118
+  ],
+  "radius_km": 27.3,
+  "region": "84",
+  "stops": 982,
+  "city": "Viriat"
+ },
+ "fr708ada1789-15": {
+  "label": "Les bus des collines",
+  "dataset": "5b3b3de988ee38708ada1789",
+  "static": [
+   "https://transport.data.gouv.fr/resources/81969/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/0d9a808a-9a9b-4fa1-b04f-339bbf2cfeb1",
+   "https://app.mecatran.com/utw/ws/gtfsfeed/static/mamp?apiKey=60327e505a214c77303f52206f11483069257343"
+  ],
+  "auto": true,
+  "aom": "Métropole d'Aix-Marseille-Provence",
+  "center": [
+   43.4156,
+   5.3843
+  ],
+  "radius_km": 84.6,
+  "region": "93",
+  "stops": 5392,
+  "city": "Cabriès"
+ },
+ "fr7116a4bccd": {
+  "label": "Navette estivale Ramatuelle",
+  "dataset": "661d3dbba7761a7116a4bccd",
+  "static": [
+   "https://transport.data.gouv.fr/resources/81772/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/629ffcc9-152e-4526-9720-3ccf944c97e2",
+   "https://api.pysae.com/api/v4/groups/keolis-yr25/gtfs/pub"
+  ],
+  "auto": true,
+  "center": [
+   43.2131,
+   6.624
+  ],
+  "radius_km": 10.0,
+  "region": "93",
+  "stops": 8,
+  "city": "Ramatuelle"
+ },
+ "fr713bf50c0e": {
+  "label": "TransCoVe",
+  "dataset": "5d155dbe9ce2e7713bf50c0e",
+  "static": [
+   "https://transport.data.gouv.fr/resources/84237/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/39454716-461b-4fca-843f-0345fc412c28",
+   "https://www.datasud.fr/fr/dataset/datasets/2268/resource/7220/download/"
+  ],
+  "auto": true,
+  "aom": "CA Ventoux-Comtat-Venaissin (COVE)",
+  "center": [
+   44.065,
+   5.055
+  ],
+  "radius_km": 19.1,
+  "region": "93",
+  "stops": 378,
+  "city": "Carpentras"
+ },
+ "fr71591e541f-2": {
+  "label": "Maélis",
+  "dataset": "5f3e9f003caad471591e541f",
+  "static": [
+   "https://transport.data.gouv.fr/resources/84114/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/e8599784-71ba-4814-a905-4e215295109f",
+   "https://static.data.gouv.fr/resources/horaires-theoriques-et-reel-du-reseau-maelis-montlucon-communaute-gtfs/20260903-080657/gtfs-2026-08-31-au-2027-01-03.zip"
+  ],
+  "auto": true,
+  "aom": "CA Montluçon Communauté",
+  "center": [
+   46.3406,
+   2.5928
+  ],
+  "radius_km": 20.3,
+  "region": "84",
+  "stops": 274,
+  "city": "Domérat"
+ },
+ "fr726dc71b48-2": {
+  "label": "BreizhGo liaisons maritimes (ex-Penn-ar-Bed maritime)",
+  "dataset": "658626a9a5597d726dc71b48",
+  "static": [
+   "https://transport.data.gouv.fr/resources/81479/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/9ef537b6-fbeb-468f-9d6d-47c1d0d98504",
+   "https://www.korrigo.bzh/ftp/OPENDATA/BREIZHGO_BATEAU_BREHAT.gtfs.zip"
+  ],
+  "auto": true,
+  "aom": "Conseil régional de Bretagne",
+  "center": [
+   48.8363,
+   -3.0091
+  ],
+  "radius_km": 10.0,
+  "region": "53",
+  "stops": 2,
+  "city": "Île-de-Bréhat"
+ },
+ "fr726dc71b48-3": {
+  "label": "BreizhGo liaisons maritimes (ex-Penn-ar-Bed maritime)",
+  "dataset": "658626a9a5597d726dc71b48",
+  "static": [
+   "https://transport.data.gouv.fr/resources/81480/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/705809de-4712-4c52-add3-03c4d9b6d621",
+   "https://www.korrigo.bzh/ftp/OPENDATA/BREIZHGO_BATEAU_29.gtfs.zip"
+  ],
+  "auto": true,
+  "aom": "Conseil régional de Bretagne",
+  "center": [
+   48.3595,
+   -4.7801
+  ],
+  "radius_km": 47.7,
+  "region": "53",
+  "stops": 7,
+  "city": "Trébabu"
+ },
+ "fr726dc71b48-4": {
+  "label": "BreizhGo liaisons maritimes (ex-Penn-ar-Bed maritime)",
+  "dataset": "658626a9a5597d726dc71b48",
+  "static": [
+   "https://transport.data.gouv.fr/resources/81481/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/c09012e4-cb57-41da-94c5-013a19c99e14",
+   "https://www.korrigo.bzh/ftp/OPENDATA/BREIZHGO_BATEAU_56.gtfs.zip"
+  ],
+  "auto": true,
+  "aom": "Conseil régional de Bretagne",
+  "center": [
+   47.4766,
+   -3.1228
+  ],
+  "radius_km": 39.1,
+  "region": "53",
+  "stops": 6,
+  "city": "Quiberon"
+ },
+ "fr726dc71b49": {
+  "label": "BreizhGo",
+  "dataset": "658626aaa5597d726dc71b49",
+  "static": [
+   "https://transport.data.gouv.fr/resources/81486/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/7a438a9a-517b-492c-89b0-2e4d3b72ac00",
+   "https://www.korrigo.bzh/ftp/OPENDATA/BREIZHGO_CAR_35.gtfs.zip"
+  ],
+  "auto": true,
+  "aom": "Conseil régional de Bretagne",
+  "center": [
+   48.1799,
+   -1.7269
+  ],
+  "radius_km": 62.7,
+  "region": "53",
+  "stops": 417,
+  "city": "La Chapelle-des-Fougeretz"
+ },
+ "fr738e555328": {
+  "label": "TGD - Transport du Grand Dole",
+  "dataset": "5e2087978b4c41738e555328",
+  "static": [
+   "https://transport.data.gouv.fr/resources/81254/download",
+   "https://transport.data.gouv.fr/resources/81254/download",
+   "https://static.data.gouv.fr/resources/reseau-de-transport-du-grand-dole/20260902-113949/gtfs-dole.zip"
+  ],
+  "auto": true,
+  "aom": "CA du Grand Dole",
+  "rt": "https://proxy.transport.data.gouv.fr/resource/tgd-dole-gtfs-rt-trip-update",
+  "center": [
+   47.093,
+   5.4898
+  ],
+  "radius_km": 19.0,
+  "region": "27",
+  "stops": 215,
+  "city": "Dole"
+ },
+ "fr76a5947aae": {
+  "label": "TBK",
+  "dataset": "63f7431da3834376a5947aae",
+  "static": [
+   "https://transport.data.gouv.fr/resources/80671/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/e530ec1c-7432-4c3a-9908-e1c5fb44de3a",
+   "https://s3.eu-west-1.amazonaws.com/files.orchestra.ratpdev.com/networks/tbk/exports/export-pan.zip"
+  ],
+  "auto": true,
+  "aom": "CA Quimperlé Communauté",
+  "center": [
+   47.8732,
+   -3.5828
+  ],
+  "radius_km": 24.2,
+  "region": "53",
+  "stops": 511,
+  "city": "Quimperlé"
+ },
+ "fr76ad259501": {
+  "label": "Navette estivale Grimaud",
+  "dataset": "661d3c0217bc4d76ad259501",
+  "static": [
+   "https://transport.data.gouv.fr/resources/81866/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/7a182d63-ebe2-4490-8bc8-188ae7312c23",
+   "https://api.pysae.com/api/v4/groups/suma-22ua/gtfs/pub"
+  ],
+  "auto": true,
+  "center": [
+   43.274,
+   6.5422
+  ],
+  "radius_km": 10.0,
+  "region": "93",
+  "stops": 27,
+  "city": "Grimaud"
+ },
+ "fr77b679d377": {
+  "label": "Argentan Bus",
+  "dataset": "5ced52ed8b4c4177b679d377",
+  "static": [
+   "https://transport.data.gouv.fr/resources/81942/download",
+   "https://transport.data.gouv.fr/resources/81942/download",
+   "https://static.data.gouv.fr/resources/base-de-donnees-multimodale-des-reseaux-de-transport-public-normands/20261119-125705/pt-th-offer-atoumod-gtfs-20261118-661-opendata.zip"
+  ],
+  "auto": true,
+  "aom": "CC Argentan Intercom",
+  "rt": "https://proxy.transport.data.gouv.fr/resource/atoumod-gtfs-rt-trip-update",
+  "subset": true,
+  "center": [
+   49.303,
+   0.4059
+  ],
+  "radius_km": 154.3,
+  "region": "28",
+  "stops": 7177,
+  "city": "Vannecrocq"
+ },
+ "fr789eb0681b": {
+  "label": "Agglo'bus",
+  "dataset": "615c0b5448c0d2789eb0681b",
+  "static": [
+   "https://transport.data.gouv.fr/resources/83304/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/12c4aed4-a268-4cb3-8fb5-7625a747cf56",
+   "https://static.data.gouv.fr/resources/agence-agglobus/20261019-051047/gtfsligne7et8-1.zip"
+  ],
+  "auto": true,
+  "aom": "CA du Centre Littoral",
+  "center": [
+   4.8506,
+   -52.3297
+  ],
+  "radius_km": 14.2,
+  "region": "03",
+  "stops": 59,
+  "city": "Matoury"
+ },
+ "fr789eb0681b-2": {
+  "label": "Agglo'bus",
+  "dataset": "615c0b5448c0d2789eb0681b",
+  "static": [
+   "https://transport.data.gouv.fr/resources/83781/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/d358344a-ed1e-4d74-b092-9cbc517b10a8",
+   "https://static.data.gouv.fr/resources/agence-agglobus/20261019-063627/gtfs-toutes-lignes-2026-09-23.zip"
+  ],
+  "auto": true,
+  "aom": "CA du Centre Littoral",
+  "center": [
+   4.9248,
+   -52.3153
+  ],
+  "radius_km": 10.4,
+  "region": "03",
+  "stops": 184,
+  "city": "Cayenne"
+ },
+ "fr7a446ba4fd": {
+  "label": "Navette estivale îles des Glénan",
+  "dataset": "689b3bcf0643d67a446ba4fd",
+  "static": [
+   "https://transport.data.gouv.fr/resources/83311/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/c6be5123-466e-4989-8843-549bee825750",
+   "https://maxime-siret.github.io/gtfs-sailcoop/latest.zip"
+  ],
+  "auto": true,
+  "center": [
+   47.861,
+   -3.9829
+  ],
+  "radius_km": 20.5,
+  "region": "53",
+  "stops": 3,
+  "city": "La Forêt-Fouesnant"
+ },
+ "fr7b286d2298": {
+  "label": "Réseau urbain Olé",
+  "dataset": "6995e6421d3e527b286d2298",
+  "static": [
+   "https://transport.data.gouv.fr/resources/83852/download",
+   "https://transport.data.gouv.fr/resources/83852/download",
+   "https://static.data.gouv.fr/resources/offre-de-transport-du-reseau-ole-lunel-agglo-gtfs-et-gtfs-rt/20261111-191537/gtfs-lunel-agglo-reseau-ole-2026-novembre.zip"
+  ],
+  "auto": true,
+  "rt": "https://ole.plateforme-2cloud.com/api/gtfsrt/2.0/tripupdates/OLE-2187-9024-3517/bin",
+  "center": [
+   43.6837,
+   4.1185
+  ],
+  "radius_km": 18.5,
+  "region": "76",
+  "stops": 92,
+  "city": "Lunel"
+ },
+ "fr7dba6ed173": {
+  "label": "Navettes du Giffre",
+  "dataset": "65aa542678712f7dba6ed173",
+  "static": [
+   "https://transport.data.gouv.fr/resources/81549/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/58b67800-a341-44f8-9a31-864d578b9757",
+   "https://static.data.gouv.fr/resources/les-navettes-du-giffre-horaires-hiver-2023-2024/20240119-105247/gtfs-les-navettes-du-giffre-2024-v1-valide-pan.zip"
+  ],
+  "auto": true,
+  "center": [
+   46.0835,
+   6.7134
+  ],
+  "radius_km": 13.7,
+  "region": "84",
+  "stops": 55,
+  "city": "Samoëns"
+ },
+ "fr80035f5e78": {
+  "label": "COROLIS",
+  "dataset": "64a707c2e0c46980035f5e78",
+  "static": [
+   "https://transport.data.gouv.fr/resources/81074/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/2b8e53ce-a26c-4986-8d33-505e1b680bb4",
+   "https://api.oisemob.cityway.fr/dataflow/offre-tc/download?provider=COROLIS_URB&dataFormat=GTFS&dataProfil=OPENDATA"
+  ],
+  "auto": true,
+  "aom": "CA du Beauvaisis",
+  "rt": "https://api.oisemob.cityway.fr/dataflow/horaire-tc-tr/download?provider=COROLIS_URB&dataFormat=gtfs-rt",
+  "center": [
+   49.4329,
+   2.0885
+  ],
+  "radius_km": 10.0,
+  "region": "32",
+  "stops": 139,
+  "city": "Beauvais"
+ },
+ "fr81f6adfdf7": {
+  "label": "TER-SNCF Auvergne Rhône-Alpes",
+  "dataset": "6853c089b3ed5781f6adfdf7",
+  "static": [
+   "https://transport.data.gouv.fr/resources/83582/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/9ae758ec-cd7a-40cd-a890-bb3963224942",
+   "https://eu.ftp.opendatasoft.com/sncf/plandata/Export_OpenData_SNCF_GTFS_NewTripId.zip"
+  ],
+  "auto": true,
+  "aom": "Conseil régional d’Auvergne-Rhône-Alpes",
+  "rt": "https://proxy.transport.data.gouv.fr/resource/sncf-gtfs-rt-trip-updates",
+  "center": [
+   47.3228,
+   3.9114
+  ],
+  "radius_km": 538.1,
+  "region": "27",
+  "stops": 3422,
+  "city": "Chalaux"
+ },
+ "fr82b47766ea": {
+  "label": "Navette saisonnière Col'ette",
+  "dataset": "6a2852b7baa58d82b47766ea",
+  "static": [
+   "https://transport.data.gouv.fr/resources/84203/download",
+   "https://transport.data.gouv.fr/resources/84203/download",
+   "https://static.data.gouv.fr/resources/navette-colette-savoie-les-saisies/20260609-175152/colette-gtfs.zip"
+  ],
+  "auto": true,
+  "center": [
+   45.7607,
+   6.5526
+  ],
+  "radius_km": 10.0,
+  "region": "84",
+  "stops": 2,
+  "city": "Notre-Dame-de-Bellecombe"
+ },
+ "fr875a58be26-2": {
+  "label": "Mobigo",
+  "dataset": "5f2c9a79e4e713875a58be26",
+  "static": [
+   "https://transport.data.gouv.fr/resources/84072/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/5c995d2c-8e79-4e40-b4a6-c0583c647201",
+   "https://exs.mobigo2.cityway.fr/gtfs.aspx?key=OPENDATA&operatorCode=UT89"
+  ],
+  "auto": true,
+  "aom": "Conseil régional de Bourgogne-Franche-Comté",
+  "center": [
+   47.9391,
+   3.4843
+  ],
+  "radius_km": 61.3,
+  "region": "27",
+  "stops": 181,
+  "city": "Charmoy"
+ },
+ "fr875a58be26-3": {
+  "label": "Mobigo",
+  "dataset": "5f2c9a79e4e713875a58be26",
+  "static": [
+   "https://transport.data.gouv.fr/resources/84077/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/a5f952a8-e0d1-439d-9881-b98fb6c202bb",
+   "https://exs.mobigo2.cityway.fr/gtfs.aspx?key=OPENDATA&operatorCode=UT25"
+  ],
+  "auto": true,
+  "aom": "Conseil régional de Bourgogne-Franche-Comté",
+  "center": [
+   47.2094,
+   6.1923
+  ],
+  "radius_km": 57.2,
+  "region": "27",
+  "stops": 98,
+  "city": "La Chevillotte"
+ },
+ "fr875a58be26-4": {
+  "label": "Mobigo",
+  "dataset": "5f2c9a79e4e713875a58be26",
+  "static": [
+   "https://transport.data.gouv.fr/resources/84075/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/6f4787d8-30d8-4a75-845a-1e1dfb71c15a",
+   "https://exs.mobigo2.cityway.fr/gtfs.aspx?key=OPENDATA&operatorCode=UT58"
+  ],
+  "auto": true,
+  "aom": "Conseil régional de Bourgogne-Franche-Comté",
+  "center": [
+   47.0896,
+   3.4619
+  ],
+  "radius_km": 57.3,
+  "region": "27",
+  "stops": 379,
+  "city": "Jailly"
+ },
+ "fr875a58be26-5": {
+  "label": "Mobigo",
+  "dataset": "5f2c9a79e4e713875a58be26",
+  "static": [
+   "https://transport.data.gouv.fr/resources/84076/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/4001fba7-6078-4345-8859-f424b787c3a7",
+   "https://exs.mobigo2.cityway.fr/gtfs.aspx?key=OPENDATA&operatorCode=UT39"
+  ],
+  "auto": true,
+  "aom": "Conseil régional de Bourgogne-Franche-Comté",
+  "center": [
+   46.6688,
+   5.6196
+  ],
+  "radius_km": 52.8,
+  "region": "27",
+  "stops": 239,
+  "city": "Briod"
+ },
+ "fr875a58be26-6": {
+  "label": "Mobigo",
+  "dataset": "5f2c9a79e4e713875a58be26",
+  "static": [
+   "https://transport.data.gouv.fr/resources/84078/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/151b2c7b-e8a9-4873-909e-d376eaeeb1e0",
+   "https://exs.mobigo2.cityway.fr/gtfs.aspx?key=OPENDATA&operatorCode=UT21"
+  ],
+  "auto": true,
+  "aom": "Conseil régional de Bourgogne-Franche-Comté",
+  "center": [
+   47.3469,
+   4.9792
+  ],
+  "radius_km": 69.9,
+  "region": "27",
+  "stops": 686,
+  "city": "Talant"
+ },
+ "fr875a58be26-7": {
+  "label": "Mobigo",
+  "dataset": "5f2c9a79e4e713875a58be26",
+  "static": [
+   "https://transport.data.gouv.fr/resources/84074/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/27cc46db-561f-42c4-8ab2-8436e64c9921",
+   "https://exs.mobigo2.cityway.fr/gtfs.aspx?key=OPENDATA&operatorCode=UT70"
+  ],
+  "auto": true,
+  "aom": "Conseil régional de Bourgogne-Franche-Comté",
+  "center": [
+   47.6626,
+   6.045
+  ],
+  "radius_km": 58.3,
+  "region": "27",
+  "stops": 209,
+  "city": "Scye"
+ },
+ "fr875a58be26-8": {
+  "label": "Mobigo",
+  "dataset": "5f2c9a79e4e713875a58be26",
+  "static": [
+   "https://transport.data.gouv.fr/resources/84073/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/2ccfe3e5-8e1d-47a6-9d68-a2e3d16f63b1",
+   "https://exs.mobigo2.cityway.fr/gtfs.aspx?key=OPENDATA&operatorCode=UT71"
+  ],
+  "auto": true,
+  "aom": "Conseil régional de Bourgogne-Franche-Comté",
+  "center": [
+   46.7322,
+   4.6819
+  ],
+  "radius_km": 62.3,
+  "region": "27",
+  "stops": 236,
+  "city": "Bissey-sous-Cruchaud"
+ },
+ "fr8a8de38bde": {
+  "label": "Navettes saisonnières Gratibus",
+  "dataset": "63b53e19a1e9838a8de38bde",
+  "static": [
+   "https://transport.data.gouv.fr/resources/84176/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/05625beb-8d5c-4996-a826-253dc6599a19",
+   "https://api.pysae.com/api/v4/groups/noirmoutiers/gtfs/pub"
+  ],
+  "auto": true,
+  "center": [
+   47.0053,
+   -2.2498
+  ],
+  "radius_km": 16.8,
+  "region": "52",
+  "stops": 61,
+  "city": "Noirmoutier-en-l'Île"
+ },
+ "fr8eb73032df": {
+  "label": "MOZAIK",
+  "dataset": "636a99741450998eb73032df",
+  "static": [
+   "https://transport.data.gouv.fr/resources/79898/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/6e599077-0719-44b4-82ad-0da90a282846",
+   "https://static.data.gouv.fr/resources/gtfs-urbain-de-la-zone-centre/20260825-132222/gtfs-centre-rtm.zip"
+  ],
+  "auto": true,
+  "aom": "Martinique Transport",
+  "rt": "https://ext.saemartinique.ovh:4435/ProfilGtfsRt2_0RSProducer-Centre/TripUpdate.pb",
+  "center": [
+   14.6271,
+   -61.055
+  ],
+  "radius_km": 13.4,
+  "region": "02",
+  "stops": 872,
+  "city": "Fort-de-France"
+ },
+ "fr8f4cfa684d": {
+  "label": "TAD réseau Tiva",
+  "dataset": "69370451ac2b548f4cfa684d",
+  "static": [
+   "https://transport.data.gouv.fr/resources/83770/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/f3b71a3c-85fd-48c3-a3f0-30b988a4e64b",
+   "https://static.data.gouv.fr/resources/tiva-a-la-demande-service-de-transport-a-la-demande-intercom-de-la-vire-au-noireau-2025-2026/20251208-170106/tiva-a-la-demande.zip"
+  ],
+  "auto": true,
+  "center": [
+   48.8515,
+   -0.8721
+  ],
+  "radius_km": 28.7,
+  "region": "28",
+  "stops": 24,
+  "city": "Vire Normandie"
+ },
+ "fr926518143b": {
+  "label": "CHAMONIX MOBILITE",
+  "dataset": "6569e1dd21f63c926518143b",
+  "static": [
+   "https://transport.data.gouv.fr/resources/82663/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/83a2f241-a0a4-4901-b77b-8a71572a9f6a",
+   "https://static.data.gouv.fr/resources/gtfs-reseau-chamonix-mobilite/20260924-142752/gtfsautomnechx2026.2026.08.07.zip"
+  ],
+  "auto": true,
+  "aom": "CC de la Vallée de Chamonix-Mont-Blanc",
+  "rt": "https://api.pysae.com/api/v4/groups/chamonix-bus/gtfs-rt",
+  "center": [
+   45.9197,
+   6.8565
+  ],
+  "radius_km": 18.6,
+  "region": "84",
+  "stops": 258,
+  "city": "Chamonix-Mont-Blanc"
+ },
+ "fr97e3d8d099": {
+  "label": "COROLIS",
+  "dataset": "64c3da6eae50f397e3d8d099",
+  "static": [
+   "https://transport.data.gouv.fr/resources/81138/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/191ae476-2ce8-48d7-bed2-b9cb93f63364",
+   "https://api.oisemob.cityway.fr/dataflow/offre-tc/download?provider=COROLIS_INT&dataFormat=GTFS&dataProfil=OPENDATA"
+  ],
+  "auto": true,
+  "aom": "CA du Beauvaisis",
+  "center": [
+   49.4268,
+   2.085
+  ],
+  "radius_km": 22.7,
+  "region": "32",
+  "stops": 220,
+  "city": "Beauvais"
+ },
+ "fr9cd83544b7": {
+  "label": "Altigo",
+  "dataset": "63c562c646696c9cd83544b7",
+  "static": [
+   "https://transport.data.gouv.fr/resources/81455/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/3ee23301-f454-4175-ba53-4734c30d5245",
+   "https://static.data.gouv.fr/resources/donnees-de-transport-en-commun-reseau-altigo-communaute-de-communes-du-brianconnais-format-gtfs/20260929-154029/gtfs-altigo-rentre-26-27-v7.zip"
+  ],
+  "auto": true,
+  "aom": "CC du Briançonnais",
+  "center": [
+   44.9055,
+   6.6243
+  ],
+  "radius_km": 34.4,
+  "region": "93",
+  "stops": 140,
+  "city": "Puy-Saint-Pierre"
+ },
+ "fr9cfd9652b2": {
+  "label": "Chemins de Fer de la Corse",
+  "dataset": "6425def83ddb5f9cfd9652b2",
+  "static": [
+   "https://transport.data.gouv.fr/resources/83882/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/69c3db8a-a5fd-471f-b59f-46b9faded381",
+   "https://static.data.gouv.fr/resources/gtfs-transport-horaires-chemins-de-fer-corse-1/20260303-151209/chemin-de-fer-de-la-corse.zip"
+  ],
+  "auto": true,
+  "aom": "Collectivité territoriale de Corse",
+  "center": [
+   42.5535,
+   9.1349
+  ],
+  "radius_km": 80.5,
+  "region": "94",
+  "stops": 119,
+  "city": "Castifao"
+ },
+ "fr9e482719f4": {
+  "label": "Karu'lis",
+  "dataset": "5fbd322e32bda59e482719f4",
+  "static": [
+   "https://transport.data.gouv.fr/resources/82727/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/ac89688b-252b-4b23-9e97-39226402cf2b",
+   "https://static.data.gouv.fr/resources/syndicat-mixte-des-transports-du-petit-cul-de-sac-marin/20260102-170300/karulis-2026.zip"
+  ],
+  "auto": true,
+  "aom": "SM des transports du Petit cul de sac marin",
+  "center": [
+   16.2528,
+   -61.501
+  ],
+  "radius_km": 23.7,
+  "region": "01",
+  "stops": 552,
+  "city": "Les Abymes"
+ },
+ "fr9e577a85e2-2": {
+  "label": "Vit'obus",
+  "dataset": "6ad5cb9119b05c9e577a85e2",
+  "static": [
+   "https://transport.data.gouv.fr/resources/84289/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/e808092a-936a-410b-b75c-df42a690be17",
+   "https://static.data.gouv.fr/resources/mova-ensemble-de-loffre-de-transport-collectif/20261105-130701/gtfs-prod-05-11-2026-03-27.zip"
+  ],
+  "auto": true,
+  "aom": "CA Vitré Communauté",
+  "center": [
+   48.0916,
+   -1.2259
+  ],
+  "radius_km": 22.4,
+  "region": "53",
+  "stops": 673,
+  "city": "Étrelles"
+ },
+ "fr9eea787e84": {
+  "label": "NAVETTE MONTBRISON",
+  "dataset": "65a52f9de00d359eea787e84",
+  "static": [
+   "https://transport.data.gouv.fr/resources/81539/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/4536fa0a-b880-47ba-9f94-42a6303e584b",
+   "https://static.data.gouv.fr/resources/navettes-de-loire-forez-agglomeration/20260825-065034/navettes-urbaines-lfa.zip"
+  ],
+  "auto": true,
+  "aom": "Loire Forez Agglomération (LFA)",
+  "center": [
+   45.5923,
+   4.0919
+  ],
+  "radius_km": 21.6,
+  "region": "84",
+  "stops": 61,
+  "city": "Saint-Thomas-la-Garde"
+ },
+ "fr9f798e70b2": {
+  "label": "Programme des vols Finist'Air",
+  "dataset": "669ef286aa79a99f798e70b2",
+  "static": [
+   "https://transport.data.gouv.fr/resources/82872/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/073a6dbc-2bef-4088-afe4-68a29dd4e796",
+   "https://www.korrigo.bzh/ftp/OPENDATA/FINISTAIR.gtfs.zip"
+  ],
+  "auto": true,
+  "center": [
+   48.462,
+   -4.4176
+  ],
+  "radius_km": 52.6,
+  "region": "53",
+  "stops": 2,
+  "city": "Gouesnou"
+ },
+ "fra010708d6c": {
+  "label": "Distribus",
+  "dataset": "60e32505bdb603a010708d6c",
+  "static": [
+   "https://transport.data.gouv.fr/resources/79528/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/148bf3a3-792f-44e2-9757-e0cc0d83afae",
+   "https://static.data.gouv.fr/resources/reseau-urbain-distribus/20260821-140550/gtfs-20260821-102840-distribus.zip"
+  ],
+  "auto": true,
+  "aom": "CA Lamballe Terre et Mer",
+  "rt": "http://h21.hanoverdisplays.com:52320/api-1.0/gtfs-rt/trip-updates",
+  "center": [
+   48.5585,
+   -2.5109
+  ],
+  "radius_km": 16.2,
+  "region": "53",
+  "stops": 81,
+  "city": "Saint-Alban"
+ },
+ "fra936386d93": {
+  "label": "TACT",
+  "dataset": "6346d17f9892afa936386d93",
+  "static": [
+   "https://transport.data.gouv.fr/resources/80221/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/6b80d2f2-ecd4-4b52-b481-c8b715ae8948",
+   "https://static.data.gouv.fr/resources/gtfs-du-reseau-lyneo/20261016-144048/gtfs-reseau-lyneo-16-10-2026.zip"
+  ],
+  "auto": true,
+  "aom": "CA Chauny Tergnier La Fère",
+  "center": [
+   49.6299,
+   3.2535
+  ],
+  "radius_km": 16.3,
+  "region": "32",
+  "stops": 264,
+  "city": "Viry-Noureuil"
+ },
+ "frae81f9ae1b": {
+  "label": "Réseau maritime Yeu-Continent",
+  "dataset": "60dbb68115ee71ae81f9ae1b",
+  "static": [
+   "https://transport.data.gouv.fr/resources/82641/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/b57c66f2-ecaf-4934-a530-753bcb8aad04",
+   "https://app.mecatran.com/utw/ws/gtfsfeed/static/pdlYeuContinent?apiKey=2c715462180f36483d5f24340c706b627f2f2361"
+  ],
+  "auto": true,
+  "center": [
+   46.8935,
+   -2.1392
+  ],
+  "radius_km": 29.5,
+  "region": "52",
+  "stops": 2,
+  "city": "La Barre-de-Monts"
+ },
+ "fraefbd3a5f6": {
+  "label": "TIC (Transports Intercommunaux Compiégnois)",
+  "dataset": "64c3e1b754d25daefbd3a5f6",
+  "static": [
+   "https://transport.data.gouv.fr/resources/81146/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/d9ea4b4a-0717-4a7d-bd14-054afa192457",
+   "https://api.oisemob.cityway.fr/dataflow/offre-tc/download?provider=TIC_INT&dataFormat=GTFS&dataProfil=OPENDATA"
+  ],
+  "auto": true,
+  "aom": "CA de la Région de Compiègne et de la Basse Automne",
+  "rt": "https://api.oisemob.cityway.fr/dataflow/horaire-tc-tr/download?provider=TIC_INT&dataFormat=gtfs-rt",
+  "center": [
+   49.4002,
+   2.8018
+  ],
+  "radius_km": 16.8,
+  "region": "32",
+  "stops": 143,
+  "city": "Margny-lès-Compiègne"
+ },
+ "frb0a790f68e": {
+  "label": "TUD - Transports Urbains de Digne",
+  "dataset": "6357f252e8746ab0a790f68e",
+  "static": [
+   "https://transport.data.gouv.fr/resources/83915/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/0d9ebca0-d18e-44ad-ab95-d89e8a72d781",
+   "https://static.data.gouv.fr/resources/reseau-de-transport-urbains-dignois/20260317-131818/rtud-v16-gtfs-2026-03-17-14-14-15.zip"
+  ],
+  "auto": true,
+  "aom": "CA Provence-Alpes-Agglomération",
+  "center": [
+   44.0855,
+   6.2229
+  ],
+  "radius_km": 10.0,
+  "region": "93",
+  "stops": 106,
+  "city": "Digne-les-Bains"
+ },
+ "frb0fc95272a": {
+  "label": "CaRsud",
+  "dataset": "5fc4bb07daf796b0fc95272a",
+  "static": [
+   "https://transport.data.gouv.fr/resources/81183/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/8f3642e3-9fc3-45ed-af46-8c532966ace3",
+   "https://static.data.gouv.fr/resources/referentiel-topologique-reseau-carsud/20261104-235714/gtfs-carsud-04112026v3.zip"
+  ],
+  "auto": true,
+  "aom": "CA du Sud",
+  "rt": "https://zenbus.net/gtfs/rt/poll.proto?src=true&dataset=carsud-reunion",
+  "center": [
+   -21.2868,
+   55.5562
+  ],
+  "radius_km": 23.3,
+  "region": "04",
+  "stops": 1210,
+  "city": "Petite-Île"
+ },
+ "frb1e855c0ff": {
+  "label": "Réseau européen Eurostar",
+  "dataset": "63bc5f36f25deab1e855c0ff",
+  "static": [
+   "https://transport.data.gouv.fr/resources/82199/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/bfd97acd-63f3-4ea4-bfe8-70e4c7fd8d13",
+   "https://integration-storage.dm.eurostar.com/gtfs-prod/gtfs_static_commercial_v2.zip"
+  ],
+  "auto": true,
+  "rt": "https://integration-storage.dm.eurostar.com/gtfs-prod/gtfs_rt_v2.bin",
+  "center": [
+   50.7682,
+   5.9196
+  ],
+  "radius_km": 587.3,
+  "region": "44",
+  "stops": 23,
+  "city": "Givet"
+ },
+ "frb3f829a37e": {
+  "label": "Réseau maritime Corsica Linea",
+  "dataset": "68ecbc51dc2d43b3f829a37e",
+  "static": [
+   "https://transport.data.gouv.fr/resources/83510/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/13977931-86ae-4b7a-9598-d222333a5fbd",
+   "https://static.data.gouv.fr/resources/programme-des-rotations-corsica-linea/20261121-215005/gtfszipvvjlxn.zip"
+  ],
+  "auto": true,
+  "center": [
+   41.9225,
+   8.7409
+  ],
+  "radius_km": 756.9,
+  "region": "94",
+  "stops": 9,
+  "city": "Ajaccio"
+ },
+ "frb5e4b1f3bd": {
+  "label": "La Ronde Bourg Saint-Maurice",
+  "dataset": "67978852ec1bc7b5e4b1f3bd",
+  "static": [
+   "https://transport.data.gouv.fr/resources/83626/download",
+   "https://transport.data.gouv.fr/resources/83626/download",
+   "https://static.data.gouv.fr/resources/navettes-bourg-saint-maurice/20260908-133753/gtfs-07-09-2026-08-00.zip"
+  ],
+  "auto": true,
+  "aom": "Région Auvergne-Rhône-Alpes (CC de Haute-Tarentaise)",
+  "center": [
+   45.6133,
+   6.7772
+  ],
+  "radius_km": 11.2,
+  "region": "84",
+  "stops": 45,
+  "city": "Les Chapelles"
+ },
+ "frb68de1b2b1": {
+  "label": "Karouest",
+  "dataset": "601a4e7aa7c110b68de1b2b1",
+  "static": [
+   "https://transport.data.gouv.fr/resources/81116/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/c9c2f609-d0cd-4233-ad1b-cf86b9bf2dc8",
+   "https://static.data.gouv.fr/resources/reseau-karouest/20260817-142540/gtfs-koa1808.zip"
+  ],
+  "auto": true,
+  "aom": "CA Territoire de la Côte Ouest (TCO)",
+  "center": [
+   -21.0568,
+   55.3023
+  ],
+  "radius_km": 22.4,
+  "region": "04",
+  "stops": 1154,
+  "city": "Saint-Paul"
+ },
+ "frb9c8916e62": {
+  "label": "SITRAVEL",
+  "dataset": "66c34c7a027570b9c8916e62",
+  "static": [
+   "https://transport.data.gouv.fr/resources/82150/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/6348dadb-600c-42c8-bbea-f6ac09505ed3",
+   "https://static.data.gouv.fr/resources/reseau-cvlmobilite-plan-de-transport-theorique-ligne-a-format-gtfs/20260830-074645/cvlm-lignea-31082026.zip"
+  ],
+  "auto": true,
+  "aom": "CC Chinon, Vienne et Loire",
+  "rt": "https://cvlmobilite.plateforme-2cloud.com/api/gtfsrt/2.0/tripupdates/CVLMOBILITE-4423-7657-4931/bin",
+  "center": [
+   47.1826,
+   0.2145
+  ],
+  "radius_km": 16.5,
+  "region": "24",
+  "stops": 33,
+  "city": "Chinon"
+ },
+ "frbbe2a4f898": {
+  "label": "Réseau urbain Sud Sainte Baume",
+  "dataset": "69afe32b8f680dbbe2a4f898",
+  "static": [
+   "https://transport.data.gouv.fr/resources/83893/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/050ef913-901c-49b7-babe-ef648e14314d",
+   "https://www.datasud.fr/fr/dataset/datasets/4682/resource/6530/download/"
+  ],
+  "auto": true,
+  "center": [
+   43.1463,
+   5.7521
+  ],
+  "radius_km": 18.1,
+  "region": "93",
+  "stops": 137,
+  "city": "Bandol"
+ },
+ "frbbe918ec5d": {
+  "label": "A Berlina",
+  "dataset": "64a67be7a00fd1bbe918ec5d",
+  "static": [
+   "https://transport.data.gouv.fr/resources/81252/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/74f0577f-f709-49db-9750-53c9341f6e50",
+   "https://pysae.com/api/v2/groups/porto-vecchio/gtfs/pub"
+  ],
+  "auto": true,
+  "aom": "CC du Sud Corse",
+  "rt": "https://pysae.com/api/v2/groups/porto-vecchio/gtfs-rt",
+  "center": [
+   41.5905,
+   9.278
+  ],
+  "radius_km": 10.0,
+  "region": "94",
+  "stops": 51,
+  "city": "Porto-Vecchio"
+ },
+ "frbfd7f4819c": {
+  "label": "CmonBus",
+  "dataset": "68c3dc0495a8ecbfd7f4819c",
+  "static": [
+   "https://transport.data.gouv.fr/resources/83394/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/a6a32465-7366-47dc-a6fc-96f1d52b09d8",
+   "https://app.pysae.com/api/v2/groups/cavaillon/gtfs/pub"
+  ],
+  "auto": true,
+  "aom": "CA Luberon Monts de Vaucluse",
+  "rt": "https://app.pysae.com/api/v2/groups/cavaillon/gtfs-rt",
+  "center": [
+   43.839,
+   5.0414
+  ],
+  "radius_km": 10.0,
+  "region": "93",
+  "stops": 76,
+  "city": "Cavaillon"
+ },
+ "frc72de75928": {
+  "label": "Navettes estivales Pornic Agglomération",
+  "dataset": "6a858070b7639bc72de75928",
+  "static": [
+   "https://transport.data.gouv.fr/resources/84185/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/5342ec1d-387e-458f-9baf-31a6aab1c26b",
+   "https://static.data.gouv.fr/resources/navette-estivale-saison-2026/20260819-100745/navettes-ete-2026-v6.zip"
+  ],
+  "auto": true,
+  "center": [
+   47.1194,
+   -2.0665
+  ],
+  "radius_km": 25.1,
+  "region": "52",
+  "stops": 166,
+  "city": "Pornic"
+ },
+ "frc7b7ca095e": {
+  "label": "Navette estivale Andemu",
+  "dataset": "68387f17565840c7b7ca095e",
+  "static": [
+   "https://transport.data.gouv.fr/resources/83146/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/7213015d-a5b6-429d-84e8-c8c01e4cb84e",
+   "https://static.data.gouv.fr/resources/andemu-gtfs-2025/20250529-153656/andemu-gtfs-2025.zip"
+  ],
+  "auto": true,
+  "center": [
+   41.8952,
+   8.7791
+  ],
+  "radius_km": 16.0,
+  "region": "94",
+  "stops": 43,
+  "city": "Ajaccio"
+ },
+ "frc8a2e0e846": {
+  "label": "Navettes Nav'esapce",
+  "dataset": "6ae493660596d5c8a2e0e846",
+  "static": [
+   "https://transport.data.gouv.fr/resources/84277/download",
+   "https://transport.data.gouv.fr/resources/84277/download",
+   "https://static.data.gouv.fr/resources/navespace/20261030-125359/gtfs-navespace.zip"
+  ],
+  "auto": true,
+  "center": [
+   45.4814,
+   6.0347
+  ],
+  "radius_km": 10.0,
+  "region": "84",
+  "stops": 11,
+  "city": "Sainte-Hélène-du-Lac"
+ },
+ "frcab63d1e5b": {
+  "label": "Réseau urbain Mont'en Bus",
+  "dataset": "69a00b78a19382cab63d1e5b",
+  "static": [
+   "https://transport.data.gouv.fr/resources/84186/download",
+   "https://transport.data.gouv.fr/resources/84186/download",
+   "https://www.datasud.fr/fr/dataset/datasets/4680/resource/6527/download/"
+  ],
+  "auto": true,
+  "center": [
+   44.0324,
+   4.9897
+  ],
+  "radius_km": 10.0,
+  "region": "93",
+  "stops": 41,
+  "city": "Monteux"
+ },
+ "frcab63d1e5c": {
+  "label": "Sorg'en bus",
+  "dataset": "69a00b79a19382cab63d1e5c",
+  "static": [
+   "https://transport.data.gouv.fr/resources/84187/download",
+   "https://transport.data.gouv.fr/resources/84187/download",
+   "https://www.datasud.fr/fr/dataset/datasets/4681/resource/6528/download/"
+  ],
+  "auto": true,
+  "aom": "CA des Sorgues du Comtat",
+  "center": [
+   44.0046,
+   4.8745
+  ],
+  "radius_km": 10.0,
+  "region": "93",
+  "stops": 71,
+  "city": "Sorgues"
+ },
+ "frcb8785df10": {
+  "label": "Navettes hivernales Skibus Courchevel",
+  "dataset": "6793a20138660ccb8785df10",
+  "static": [
+   "https://transport.data.gouv.fr/resources/84102/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/cefefa57-65ca-4f9e-94be-c1fd3dc5551a",
+   "https://static.data.gouv.fr/resources/skibus-courchevel-hiver/20260703-154441/gtfs-prod-03072026-1051-1.zip"
+  ],
+  "auto": true,
+  "center": [
+   45.4207,
+   6.6364
+  ],
+  "radius_km": 10.6,
+  "region": "84",
+  "stops": 37,
+  "city": "Bozel"
+ },
+ "frce49709399": {
+  "label": "Réseau régional de transports des Hauts-de-France",
+  "dataset": "66d25e146c064cce49709399",
+  "static": [
+   "https://transport.data.gouv.fr/resources/82169/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/3e744287-1221-47fd-96e0-fa154e79c4f8",
+   "https://geocatalogue.hautsdefrance.fr/gtfs/RHDF_GTFS_COM_62.zip"
+  ],
+  "auto": true,
+  "aom": "Conseil régional de Hauts-de-France",
+  "center": [
+   50.4079,
+   2.4853
+  ],
+  "radius_km": 77.4,
+  "region": "32",
+  "stops": 1259,
+  "city": "Magnicourt-en-Comte"
+ },
+ "frce497093a1": {
+  "label": "Réseau régional de transports des Hauts-de-France",
+  "dataset": "66d25e446c064cce497093a1",
+  "static": [
+   "https://transport.data.gouv.fr/resources/82170/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/4258bcab-8da4-42fe-a811-0135d7476e85",
+   "https://geocatalogue.hautsdefrance.fr/gtfs/RHDF_GTFS_COM_02.zip"
+  ],
+  "auto": true,
+  "aom": "Conseil régional de Hauts-de-France",
+  "center": [
+   49.5849,
+   3.5118
+  ],
+  "radius_km": 67.6,
+  "region": "32",
+  "stops": 1124,
+  "city": "Bucy-lès-Cerny"
+ },
+ "frcf1be741ad": {
+  "label": "Redon Transports Urbains",
+  "dataset": "68639a4dd9fa16cf1be741ad",
+  "static": [
+   "https://transport.data.gouv.fr/resources/83512/download",
+   "https://transport.data.gouv.fr/resources/83512/download",
+   "https://static.data.gouv.fr/resources/reseau-urbain-de-redon-agglomeration/20251017-090411/518-20251014.zip"
+  ],
+  "auto": true,
+  "aom": "CA Redon Agglomération",
+  "center": [
+   47.6557,
+   -2.0792
+  ],
+  "radius_km": 12.0,
+  "region": "53",
+  "stops": 60,
+  "city": "Redon"
+ },
+ "frcf7bded873": {
+  "label": "Réseau urbain Papillon",
+  "dataset": "698db559cc87c3cf7bded873",
+  "static": [
+   "https://transport.data.gouv.fr/resources/83859/download",
+   "https://transport.data.gouv.fr/resources/83859/download",
+   "https://api.pysae.com/api/v4/groups/coeur-de-loire/gtfs/pub"
+  ],
+  "auto": true,
+  "rt": "https://api.pysae.com/api/v4/groups/coeur-de-loire/gtfs-rt",
+  "center": [
+   47.4089,
+   2.9286
+  ],
+  "radius_km": 10.6,
+  "region": "27",
+  "stops": 42,
+  "city": "Cosne-Cours-sur-Loire"
+ },
+ "frd03cb1e9a0": {
+  "label": "Réseau urbain TMCO",
+  "dataset": "69a55f80efa5f1d03cb1e9a0",
+  "static": [
+   "https://transport.data.gouv.fr/resources/83891/download",
+   "https://transport.data.gouv.fr/resources/83891/download",
+   "https://static.data.gouv.fr/resources/gtfs-reseau-de-transport-tmco-3co-mayotte/20260306-070138/gtfs-tmco-3co-2026-02-01-v2.zip"
+  ],
+  "auto": true,
+  "center": [
+   -12.8281,
+   45.1135
+  ],
+  "radius_km": 13.9,
+  "region": "06",
+  "stops": 37,
+  "city": "Chiconi"
+ },
+ "frd1d9902276": {
+  "label": "Réseau urbain Pays des Ecrins",
+  "dataset": "68e4f0acdd9bf1d1d9902276",
+  "static": [
+   "https://transport.data.gouv.fr/resources/83467/download",
+   "https://transport.data.gouv.fr/resources/83467/download",
+   "https://www.datasud.fr/fr/dataset/datasets/4311/resource/5843/download/"
+  ],
+  "auto": true,
+  "rt": "https://app.pysae.com/api/v2/groups/pays-des-ecrins/gtfs-rt",
+  "center": [
+   44.7981,
+   6.5553
+  ],
+  "radius_km": 17.7,
+  "region": "93",
+  "stops": 44,
+  "city": "L'Argentière-la-Bessée"
+ },
+ "frd29c55372d": {
+  "label": "Transagglo",
+  "dataset": "687aec884e4a0dd29c55372d",
+  "static": [
+   "https://transport.data.gouv.fr/resources/83789/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/117daa0d-0708-43aa-a562-7d5b3d6570b0",
+   "https://static.data.gouv.fr/resources/reseau-de-transport-en-commun-trans-agglo-de-dlva/20260107-075252/gtfs-695e0e00e75be-0701.zip"
+  ],
+  "auto": true,
+  "aom": "CA Durance-Lubéron-Verdon Agglomération",
+  "center": [
+   43.8257,
+   5.8045
+  ],
+  "radius_km": 28.1,
+  "region": "93",
+  "stops": 186,
+  "city": "Volx"
+ },
+ "frd37069f81a": {
+  "label": "Ondéa Grand Lac",
+  "dataset": "6026675fc02b24d37069f81a",
+  "static": [
+   "https://transport.data.gouv.fr/resources/71223/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/b4e8d98c-e17a-4fb0-857f-8cb618039b2a",
+   "https://s3.eu-west-1.amazonaws.com/files.orchestra.ratpdev.com/networks/ctlb-aix-les-bains/exports/pan.zip"
+  ],
+  "auto": true,
+  "aom": "CA Grand Lac",
+  "rt": "https://proxy.transport.data.gouv.fr/resource/ondea-aix-les-bains-gtfs-rt-trip-update",
+  "center": [
+   45.7062,
+   5.911
+  ],
+  "radius_km": 22.0,
+  "region": "84",
+  "stops": 453,
+  "city": "Aix-les-Bains"
+ },
+ "frd41d572b1b": {
+  "label": "L'Agglo en bus",
+  "dataset": "65a7d7a7fbf0d8d41d572b1b",
+  "static": [
+   "https://transport.data.gouv.fr/resources/81547/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/78b7910e-1e31-4f47-b0a8-949647205ffa",
+   "https://gtfs-rt.infra-hubup.fr/cagtd/current/gtfs"
+  ],
+  "auto": true,
+  "aom": "CA Gap-Tallard-Durance",
+  "rt": "https://gtfs-rt.infra-hubup.fr/cagtd/realtime",
+  "center": [
+   44.5573,
+   6.075
+  ],
+  "radius_km": 10.0,
+  "region": "93",
+  "stops": 214,
+  "city": "Gap"
+ },
+ "frd6796cde77": {
+  "label": "Uggo",
+  "dataset": "676000b2afd6e8d6796cde77",
+  "static": [
+   "https://transport.data.gouv.fr/resources/83042/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/3ba2db00-235a-4958-980e-5cdd20ce204e",
+   "https://static.data.gouv.fr/resources/donnees-transport-2024/20261013-095421/gtfs-uggo-gtfs-25092026.zip"
+  ],
+  "auto": true,
+  "aom": "CA du Gard Rhodanien",
+  "rt": "http://cagr.2cloud.app/api/gtfsrt/2.0/tripupdates/CAGR-3920-8301-5738/bin",
+  "center": [
+   44.168,
+   4.5961
+  ],
+  "radius_km": 21.9,
+  "region": "76",
+  "stops": 466,
+  "city": "Saint-Gervais"
+ },
+ "frd69fb0272e": {
+  "label": "ARV'i",
+  "dataset": "68b48c2486fd35d69fb0272e",
+  "static": [
+   "https://transport.data.gouv.fr/resources/83578/download",
+   "https://transport.data.gouv.fr/resources/83578/download",
+   "https://static.data.gouv.fr/resources/gtfs-rentree/20261012-161539/gtfs-26-27-arvi.zip"
+  ],
+  "auto": true,
+  "aom": "CC Cluses-Arve et Montagnes",
+  "center": [
+   46.0657,
+   6.5706
+  ],
+  "radius_km": 15.5,
+  "region": "84",
+  "stops": 96,
+  "city": "Cluses"
+ },
+ "frd7e9dbb78b": {
+  "label": "Cherpa",
+  "dataset": "65ddee1b3bc982d7e9dbb78b",
+  "static": [
+   "https://transport.data.gouv.fr/resources/81643/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/7d54a219-8fe7-4635-a9fc-cefe5e57462e",
+   "https://static.data.gouv.fr/resources/cherpa-horaires-lignes-regulieres/20251218-155013/gtfs-cherpa-20251215-au-20260831.zip"
+  ],
+  "auto": true,
+  "aom": "CA Agglo Pays d'Issoire",
+  "rt": "https://zenbus.net/gtfs/rt/poll.proto?src=true&dataset=agglopaysdissoire",
+  "center": [
+   45.5459,
+   3.2486
+  ],
+  "radius_km": 10.0,
+  "region": "84",
+  "stops": 17,
+  "city": "Issoire"
+ },
+ "frdb94a5651a": {
+  "label": "Réseau saisonnier ligne Cogolin",
+  "dataset": "661d3b938d126edb94a5651a",
+  "static": [
+   "https://transport.data.gouv.fr/resources/81867/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/8d670add-a215-486a-bf96-2b44b3b6aebe",
+   "https://api.pysae.com/api/v4/groups/keolis-hH93/gtfs/pub"
+  ],
+  "auto": true,
+  "center": [
+   43.2565,
+   6.5389
+  ],
+  "radius_km": 10.0,
+  "region": "93",
+  "stops": 13,
+  "city": "Cogolin"
+ },
+ "frdd2c95f1f2": {
+  "label": "Vaï",
+  "dataset": "692838b1fc4de6dd2c95f1f2",
+  "static": [
+   "https://transport.data.gouv.fr/resources/83736/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/f8a8d797-035b-4adf-a447-a8624639232e",
+   "https://static.data.gouv.fr/resources/navettes-stations-hiver-2025-2026-reseau-vai/20251230-085133/navettes-stations-vai-hiver-2025-2026.zip"
+  ],
+  "auto": true,
+  "aom": "CC Serre-Ponçon Val d'Avance",
+  "center": [
+   44.5298,
+   6.5522
+  ],
+  "radius_km": 24.9,
+  "region": "93",
+  "stops": 45,
+  "city": "Saint-Sauveur"
+ },
+ "frdd2da4e10b": {
+  "label": "C'Bus",
+  "dataset": "6a0483992788d7dd2da4e10b",
+  "static": [
+   "https://transport.data.gouv.fr/resources/84105/download",
+   "https://transport.data.gouv.fr/resources/84105/download",
+   "https://static.data.gouv.fr/resources/cbus-5/20260908-065922/cbus-current.zip"
+  ],
+  "auto": true,
+  "aom": "CC Châteaubriant-Derval",
+  "center": [
+   47.7171,
+   -1.3802
+  ],
+  "radius_km": 10.0,
+  "region": "52",
+  "stops": 43,
+  "city": "Châteaubriant"
+ },
+ "frdd6b3edf36": {
+  "label": "Estival",
+  "dataset": "64f045b4fab41cdd6b3edf36",
+  "static": [
+   "https://transport.data.gouv.fr/resources/83774/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/3b659ebb-8c17-46f4-a8ac-78c4129a4a29",
+   "https://static.data.gouv.fr/resources/jeu-de-donnee-spl-estival-2025/20260127-034956/gtfs-esti-2026.zip"
+  ],
+  "auto": true,
+  "aom": "CA Intercommunale de la Réunion Est (CIREST)",
+  "center": [
+   -21.0308,
+   55.6683
+  ],
+  "radius_km": 25.1,
+  "region": "04",
+  "stops": 663,
+  "city": "Bras-Panon"
+ },
+ "fre104dcab37": {
+  "label": "J'ybus",
+  "dataset": "616853a698450ae104dcab37",
+  "static": [
+   "https://transport.data.gouv.fr/resources/80092/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/9ba40024-aa3c-4e5c-b065-47eef0edf4e6",
+   "https://static.data.gouv.fr/resources/offre-de-transports-jybus-a-rumilly/20260807-132033/gtfs-jybus.zip"
+  ],
+  "auto": true,
+  "aom": "CC Rumilly Terre de Savoie",
+  "rt": "https://proxy.transport.data.gouv.fr/resource/jybus-rumilly-gtfs-rt-trip-update",
+  "center": [
+   45.8707,
+   5.9539
+  ],
+  "radius_km": 12.7,
+  "region": "84",
+  "stops": 67,
+  "city": "Sales"
+ },
+ "fre3b9441b69": {
+  "label": "Navettes estivales Chorges - Chanteloube",
+  "dataset": "6a06cbcfc1d6f3e3b9441b69",
+  "static": [
+   "https://transport.data.gouv.fr/resources/84030/download",
+   "https://transport.data.gouv.fr/resources/84030/download",
+   "https://static.data.gouv.fr/resources/navette-chorges-chanteloube-ete-2026-reseau-vai/20260515-073127/navette-vai-chorges-baie-de-chanteloube-ete-2026.zip"
+  ],
+  "auto": true,
+  "center": [
+   44.531,
+   6.3044
+  ],
+  "radius_km": 10.0,
+  "region": "93",
+  "stops": 6,
+  "city": "Chorges"
+ },
+ "fre55f2af2ba": {
+  "label": "Réseau urbain La Croix Valmer",
+  "dataset": "661d3cbfa35bc3e55f2af2ba",
+  "static": [
+   "https://transport.data.gouv.fr/resources/81863/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/bf169a63-e51b-44b3-bca0-e7aaa3335109",
+   "https://pysae.com/api/v2/groups/croix-valmer/gtfs/pub"
+  ],
+  "auto": true,
+  "center": [
+   43.2026,
+   6.5691
+  ],
+  "radius_km": 10.0,
+  "region": "93",
+  "stops": 16,
+  "city": "Gassin"
+ },
+ "fre8bceb4ce1": {
+  "label": "R'BUS",
+  "dataset": "6246416dbd6bdfe8bceb4ce1",
+  "static": [
+   "https://transport.data.gouv.fr/resources/82321/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/e09ee736-ae5e-48c8-ac13-3839e3f2f74a",
+   "https://www.pigma.org/public/opendata/nouvelle_aquitaine_mobilites/publication/naq-aggregated-gtfs.zip"
+  ],
+  "auto": true,
+  "aom": "CA Rochefort Océan",
+  "center": [
+   45.2029,
+   -0.4257
+  ],
+  "radius_km": 217.4,
+  "region": "75",
+  "stops": 16784,
+  "city": "Donnezac"
+ },
+ "fre953c71b48": {
+  "label": "Ar bus",
+  "dataset": "658626a8d94ad9e953c71b48",
+  "static": [
+   "https://transport.data.gouv.fr/resources/81459/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/80fc7c72-e21e-4458-a692-9da58db27566",
+   "https://www.korrigo.bzh/ftp/OPENDATA/ARBUS.gtfs.zip"
+  ],
+  "auto": true,
+  "aom": "CA du Pays de Landerneau-Daoulas",
+  "rt": "https://www.korrigo.bzh/ftp/OPENDATA/gtfsrt/ARBUS.GtfsRt.pb",
+  "center": [
+   48.4521,
+   -4.2589
+  ],
+  "radius_km": 10.0,
+  "region": "53",
+  "stops": 98,
+  "city": "Landerneau"
+ },
+ "frec5eacc517": {
+  "label": "RLVmobilités",
+  "dataset": "673c971b4f730fec5eacc517",
+  "static": [
+   "https://transport.data.gouv.fr/resources/82547/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/90846819-b970-48db-967b-8eb7d2da3e2c",
+   "https://static.data.gouv.fr/resources/horaires-rlv-mobilites/20261116-135125/gtfs-16-11-2026-05-45.zip"
+  ],
+  "auto": true,
+  "aom": "CA Riom Limagne et Volcans",
+  "rt": "https://proxy.transport.data.gouv.fr/resource/riom-rlv-mobilites-gtfs-rt-trip-update",
+  "center": [
+   45.8911,
+   3.1064
+  ],
+  "radius_km": 13.9,
+  "region": "84",
+  "stops": 142,
+  "city": "Mozac"
+ },
+ "fred14633d70": {
+  "label": "TUS (Transport Urbain Soissonnais)",
+  "dataset": "6463942ce3a92aed14633d70",
+  "static": [
+   "https://transport.data.gouv.fr/resources/82154/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/b66f3a43-2ba1-4b61-8459-439104582a92",
+   "https://static.data.gouv.fr/resources/transports-urbains-soissonnais-tus/20260623-072534/transports-urbains-soissonnais-tus-v01-2025-gtfs-2026-06-23-09-23-03.zip"
+  ],
+  "auto": true,
+  "aom": "SI des transports urbains soissonnais (SITUS)",
+  "center": [
+   49.3801,
+   3.3285
+  ],
+  "radius_km": 10.4,
+  "region": "32",
+  "stops": 272,
+  "city": "Soissons"
+ },
+ "freda96781d4": {
+  "label": "MONTELIBUS",
+  "dataset": "6735bd14245d7deda96781d4",
+  "static": [
+   "https://transport.data.gouv.fr/resources/82545/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/974cede8-3a14-4c7b-b94d-b2655c31932e",
+   "https://static.data.gouv.fr/resources/horaires-montelibus/20261116-103659/gtfs-2026-11-16.zip"
+  ],
+  "auto": true,
+  "aom": "CA Montélimar Agglomération",
+  "rt": "https://proxy.transport.data.gouv.fr/resource/montelibus-montelimar-gtfs-rt-trip-update",
+  "center": [
+   44.558,
+   4.7561
+  ],
+  "radius_km": 23.7,
+  "region": "84",
+  "stops": 302,
+  "city": "Montélimar"
+ },
+ "frede69c6816": {
+  "label": "SITRAVEL",
+  "dataset": "6852e92885e530ede69c6816",
+  "static": [
+   "https://transport.data.gouv.fr/resources/83189/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/af410692-57e7-44a3-b888-4efccdf77014",
+   "https://static.data.gouv.fr/resources/reseau-cvlmobilite-plan-de-transport-theorique-la-navette-lete-a-chinon-format-gtfs/20260522-144310/lanavette-leteachinon-2026.zip"
+  ],
+  "auto": true,
+  "aom": "CC Chinon, Vienne et Loire",
+  "center": [
+   47.1658,
+   0.2406
+  ],
+  "radius_km": 10.0,
+  "region": "24",
+  "stops": 15,
+  "city": "Chinon"
+ },
+ "free03ac5340": {
+  "label": "Lib'bus",
+  "dataset": "64a825cc960362ee03ac5340",
+  "static": [
+   "https://transport.data.gouv.fr/resources/81054/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/3074dfb5-2209-44b4-891a-a86694ecaeec",
+   "https://api.oisemob.cityway.fr/dataflow/offre-tc/download?provider=LIBBUS&dataFormat=GTFS&dataProfil=OPENDATA"
+  ],
+  "auto": true,
+  "aom": "CC du Pays Noyonnais",
+  "rt": "https://api.oisemob.cityway.fr/dataflow/horaire-tc-tr/download?provider=LIBBUS&dataFormat=gtfs-rt",
+  "center": [
+   49.5806,
+   3.0026
+  ],
+  "radius_km": 10.0,
+  "region": "32",
+  "stops": 42,
+  "city": "Noyon"
+ },
+ "frf1c930a65a": {
+  "label": "La Navette de Gaillac",
+  "dataset": "6585afbaa8b731f1c930a65a",
+  "static": [
+   "https://transport.data.gouv.fr/resources/82583/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/d0579894-2c5a-42c1-a44c-d550af952f49",
+   "https://static.data.gouv.fr/resources/reseau-urbain-la-navette-commune-de-gaillac/20260831-123430/gtfs-gaillac.zip"
+  ],
+  "auto": true,
+  "aom": "CA Gaillac-Graulhet",
+  "center": [
+   43.9024,
+   1.9004
+  ],
+  "radius_km": 10.0,
+  "region": "76",
+  "stops": 58,
+  "city": "Gaillac"
+ },
+ "frf2fd85236d": {
+  "label": "Trans Sud",
+  "dataset": "679ba2410b1e79f2fd85236d",
+  "static": [
+   "https://transport.data.gouv.fr/resources/83511/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/cc0e964e-2021-4b2d-8bde-05c8b493a248",
+   "https://static.data.gouv.fr/resources/donnee-statistiques-transport/20260828-061127/trans-sud-gtfs.zip"
+  ],
+  "auto": true,
+  "aom": "CA Grand Sud Caraïbe",
+  "center": [
+   16.0205,
+   -61.6992
+  ],
+  "radius_km": 22.1,
+  "region": "01",
+  "stops": 637,
+  "city": "Gourbeyre"
+ },
+ "frf574c71b48": {
+  "label": "BreizhGo",
+  "dataset": "658626a8a582bbf574c71b48",
+  "static": [
+   "https://transport.data.gouv.fr/resources/81461/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/d09facf8-2bc9-4d8c-ad43-d5cb05f39406",
+   "https://www.korrigo.bzh/ftp/OPENDATA/BREIZHGO_CAR_22.gtfs.zip"
+  ],
+  "auto": true,
+  "aom": "Conseil régional de Bretagne",
+  "center": [
+   48.55,
+   -2.6702
+  ],
+  "radius_km": 59.2,
+  "region": "53",
+  "stops": 579,
+  "city": "Hillion"
+ },
+ "frf574c71b48-2": {
+  "label": "BreizhGo",
+  "dataset": "658626a8a582bbf574c71b48",
+  "static": [
+   "https://transport.data.gouv.fr/resources/81462/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/c407501a-ee0d-425d-b954-42927c0eaffa",
+   "https://www.korrigo.bzh/ftp/OPENDATA/BREIZHGO_CAR_29.gtfs.zip"
+  ],
+  "auto": true,
+  "aom": "Conseil régional de Bretagne",
+  "center": [
+   48.2765,
+   -4.2712
+  ],
+  "radius_km": 57.8,
+  "region": "53",
+  "stops": 663,
+  "city": "Landévennec"
+ },
+ "frf574c71b48-4": {
+  "label": "BreizhGo",
+  "dataset": "658626a8a582bbf574c71b48",
+  "static": [
+   "https://transport.data.gouv.fr/resources/81464/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/1b9a895a-1843-4620-bcd4-3bbd08c396c0",
+   "https://www.korrigo.bzh/ftp/OPENDATA/BREIZHGO_CAR_56.gtfs.zip"
+  ],
+  "auto": true,
+  "aom": "Conseil régional de Bretagne",
+  "center": [
+   47.7027,
+   -2.9187
+  ],
+  "radius_km": 75.6,
+  "region": "53",
+  "stops": 252,
+  "city": "Sainte-Anne-d'Auray"
+ },
+ "frf7658e70c8": {
+  "label": "Réseau régional de transports des Hauts-de-France",
+  "dataset": "66970a3d58c639f7658e70c8",
+  "static": [
+   "https://transport.data.gouv.fr/resources/82277/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/429d30fb-ba6e-4e90-ad82-6d589a98cbfd",
+   "https://sig.hautsdefrance.fr/ext/opendata/Transport/GTFS/80/RHDF_GTFS_COM_80.zip"
+  ],
+  "auto": true,
+  "aom": "Conseil régional de Hauts-de-France",
+  "center": [
+   49.9629,
+   2.2057
+  ],
+  "radius_km": 71.0,
+  "region": "32",
+  "stops": 1001,
+  "city": "Saint-Vaast-en-Chaussée"
+ },
+ "frfc34f1916d": {
+  "label": "Vaï",
+  "dataset": "67612c70408ff2fc34f1916d",
+  "static": [
+   "https://transport.data.gouv.fr/resources/84175/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/00729dab-d14a-4412-90f3-1985738bd1e4",
+   "https://static.data.gouv.fr/resources/reseau-vai-embrun/20260818-144546/transports-vai-embrun-2026-2027.zip"
+  ],
+  "auto": true,
+  "aom": "CC Serre-Ponçon Val d'Avance",
+  "center": [
+   44.5649,
+   6.4883
+  ],
+  "radius_km": 10.0,
+  "region": "93",
+  "stops": 43,
+  "city": "Embrun"
+ },
+ "frfd9db0681a": {
+  "label": "Téléphérique de la Bastille - Bulles de Grenoble",
+  "dataset": "6153ad370c072cfd9db0681a",
+  "static": [
+   "https://transport.data.gouv.fr/resources/81618/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/3ec51aee-ce59-4608-b721-faae118ea1d0",
+   "https://data.mobilites-m.fr/api/gtfs/BUL"
+  ],
+  "auto": true,
+  "center": [
+   45.1986,
+   5.7261
+  ],
+  "radius_km": 10.0,
+  "region": "84",
+  "stops": 2,
+  "city": "Grenoble"
+ },
+ "frff2c151122": {
+  "label": "TUC Cambresis",
+  "dataset": "642d3a69aef912ff2c151122",
+  "static": [
+   "https://transport.data.gouv.fr/resources/80751/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/d00d1684-6980-4f84-ac38-363b6f058a68",
+   "https://static.data.gouv.fr/resources/donnees-gtfs-reseau-tuc-communaute-dagglomeration-de-cambrai/20260903-092503/rhdf-gtfs-cac-tuc-03092026.zip"
+  ],
+  "auto": true,
+  "aom": "CA de Cambrai",
+  "center": [
+   50.172,
+   3.2308
+  ],
+  "radius_km": 18.9,
+  "region": "32",
+  "stops": 307,
+  "city": "Cambrai"
+ },
+ "frff8e0b7cee": {
+  "label": "TUB BERCK",
+  "dataset": "685cf81c5dac32ff8e0b7cee",
+  "static": [
+   "https://transport.data.gouv.fr/resources/83315/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/db348d20-dc9a-48c7-8120-30afa160a921",
+   "https://static.data.gouv.fr/resources/reseau-ca2bm-a-compter-du-1er-juin-2025/20260715-075301/ca2bm-lignes-regulieres-v32-ter-modif-gtfs-gtfs-2026-07-15-09-48-30.zip"
+  ],
+  "auto": true,
+  "aom": "CA des Deux Baies en Montreuillois",
+  "center": [
+   50.455,
+   1.6163
+  ],
+  "radius_km": 15.0,
+  "region": "32",
+  "stops": 200,
+  "city": "Merlimont"
+ }
+}
