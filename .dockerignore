@@ -1,0 +1,6 @@
+# Seul backend/ va dans l'image du serveur (deploy/Dockerfile)
+*
+!backend/
+backend/__pycache__/
+backend/tests/
+backend/.env
