@@ -24,6 +24,7 @@ import os
 import httpx
 
 import geo
+import guard
 import realtime
 from france import in_cells
 import asyncio
@@ -2543,15 +2544,15 @@ def check_pin(dev: Device, x_pin: Optional[str]) -> None:
         raise HTTPException(403, "PIN required")
 
 
-_unknown_hits: dict[str, list] = {}
+_unknown_codes = guard.UnknownCodes()
 
 
-def note_unknown_code(ip: str) -> None:
-    """Quelqu'un essaie des codes au hasard : au-delà de 30 codes inconnus en 10 min, on le fait patienter."""
-    hits = [t for t in _unknown_hits.get(ip, []) if t > time.time() - 600] + [time.time()]
-    _unknown_hits[ip] = hits
-    if len(hits) > 30:
-        raise HTTPException(429, "Too many attempts")
+def note_unknown_code(ip: str, code: str) -> None:
+    """Quelqu'un essaie des codes au hasard : au-delà de 30 codes inconnus DIFFÉRENTS en 10 min, on le fait patienter.
+    V10 : le même code redemandé ne compte qu'une fois, et le message (« Slow down ») n'est pas celui du code PIN
+    (« Too many attempts »), pour que l'appli n'ouvre plus l'écran du code à tort (voir guard.py)."""
+    if _unknown_codes.note(ip, code):
+        raise HTTPException(429, guard.SLOW_DOWN)
 
 
 def caller_ip(request: Optional[Request]) -> str:
@@ -2568,7 +2569,7 @@ async def load_device(device_id: str, request: Optional[Request] = None) -> Devi
         if await device_deleted(device_id):  # 10.0 : supprimé pour de bon (410), à distinguer d'un code inconnu (404)
             raise HTTPException(410, "Cet écran a été supprimé")
         if request is not None:
-            note_unknown_code(caller_ip(request))
+            note_unknown_code(caller_ip(request), device_id)
         raise HTTPException(404, "Device not found")
     dev = Device.from_mongo(doc)
     if not doc.get("places_v"):  # lieux 4.0 : migration enregistrée une fois
@@ -7445,7 +7446,7 @@ async def screens_state(body: ScreensIn, request: Request = None):
                 out.append({"id": did, "status": "deleted"})
             else:
                 if request is not None:
-                    note_unknown_code(caller_ip(request))
+                    note_unknown_code(caller_ip(request), did)
                 out.append({"id": did, "status": "unknown"})
             continue
         ph = doc.get("pin_hash")

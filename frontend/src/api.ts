@@ -4,6 +4,7 @@ import React from "react";
 
 import { haversine } from "@/src/geo";
 import { getLang, t } from "@/src/i18n";
+import { pinKind } from "@/src/pinStatus";
 import { queryClient } from "@/src/query-client";
 export const queryClientRef = () => queryClient;
 import { storage } from "@/src/utils/storage";
@@ -769,15 +770,15 @@ export async function api<T = any>(path: string, init?: RequestInit & { timeout?
       signal: ctrl.signal,
       headers: { "Content-Type": "application/json", ...(pin ? { "X-Pin": pin } : {}), ...(tok ? { Authorization: `Bearer ${tok}` } : {}), ...(init?.headers || {}) },
     });
-    const guarded = path.startsWith("/devices") || path.startsWith("/dashboard");
-    if (guarded && res.status === 403) throw new PinError(false);
-    if (guarded && res.status === 429) throw new PinError(true);
     if (!res.ok) {
       let detail = "";
       try {
         const j = await res.json();
         detail = typeof j?.detail === "string" ? j.detail : "";
       } catch {}
+      // V10 : l'écran du code seulement si le serveur parle vraiment du code PIN (voir src/pinStatus.ts)
+      const kind = pinKind(path, res.status, detail);
+      if (kind) throw new PinError(kind === "locked");
       throw new ApiError(res.status, detail || `HTTP ${res.status}`);
     }
     return (await res.json()) as T;

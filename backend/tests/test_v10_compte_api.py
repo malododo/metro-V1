@@ -89,6 +89,14 @@ def test_unknown_code_still_404(s):
     assert s.post(f"{API}/device/{rand_id()}/sync", json={"wifi_ok": True}).status_code == 404
 
 
+def test_same_unknown_code_asked_again_is_not_blocked(s):
+    """V10, point 3 : un téléphone qui redemande sans cesse le même écran inconnu reçoit 404, jamais 429 (qui ouvrait
+    l'écran du code PIN dans l'appli)."""
+    did = rand_id()
+    codes = {s.get(f"{API}/devices/{did}").status_code for _ in range(35)}
+    assert codes == {404}
+
+
 def test_screens_state(s):
     did = rand_id()
     s.post(f"{API}/devices/{did}")
