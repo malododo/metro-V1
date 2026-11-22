@@ -5,9 +5,9 @@
    "name": "Île-de-France",
    "communes": 1266,
    "population": 12463067,
-   "served": 1262,
-   "served_pop": 12460802,
-   "live_pop": 12460802,
+   "served": 1265,
+   "served_pop": 12463033,
+   "live_pop": 12463033,
    "missing": [],
    "schedules": 100,
    "live": 100,
@@ -19,204 +19,54 @@
    "name": "Auvergne-Rhône-Alpes",
    "communes": 4025,
    "population": 8205557,
-   "served": 1323,
-   "served_pop": 6067439,
-   "live_pop": 5430541,
+   "served": 3491,
+   "served_pop": 8028374,
+   "live_pop": 5502455,
    "missing": [
     {
-     "code": "74256",
-     "name": "Sallanches",
-     "population": 17319
+     "code": "01378",
+     "name": "Saint-Maurice-de-Gourdans",
+     "population": 2903
     },
     {
-     "code": "01033",
-     "name": "Valserhône",
-     "population": 16712
+     "code": "01192",
+     "name": "Izernore",
+     "population": 2299
     },
     {
-     "code": "03321",
-     "name": "Yzeure",
-     "population": 12897
+     "code": "69267",
+     "name": "Villié-Morgon",
+     "population": 2148
     },
     {
-     "code": "38085",
-     "name": "Charvieu-Chavagneux",
-     "population": 10547
+     "code": "69018",
+     "name": "Beaujeu",
+     "population": 2082
     },
     {
-     "code": "01143",
-     "name": "Divonne-les-Bains",
-     "population": 10464
-    },
-    {
-     "code": "01034",
-     "name": "Belley",
-     "population": 9388
-    },
-    {
-     "code": "26324",
-     "name": "Saint-Paul-Trois-Châteaux",
-     "population": 8981
-    },
-    {
-     "code": "43137",
-     "name": "Monistrol-sur-Loire",
-     "population": 8823
-    },
-    {
-     "code": "74056",
-     "name": "Chamonix-Mont-Blanc",
-     "population": 8705
-    },
-    {
-     "code": "38507",
-     "name": "Tignieu-Jameyzieu",
-     "population": 8031
-    },
-    {
-     "code": "74218",
-     "name": "Publier",
-     "population": 7864
-    },
-    {
-     "code": "38022",
-     "name": "Les Avenières Veyrins-Thuellin",
-     "population": 7698
-    },
-    {
-     "code": "74123",
-     "name": "Faverges-Seythenex",
-     "population": 7545
-    },
-    {
-     "code": "43268",
-     "name": "Yssingeaux",
-     "population": 7415
-    },
-    {
-     "code": "01202",
-     "name": "Lagnieu",
-     "population": 7411
-    },
-    {
-     "code": "73054",
-     "name": "Bourg-Saint-Maurice",
-     "population": 7270
-    },
-    {
-     "code": "42127",
-     "name": "Mably",
-     "population": 7233
-    },
-    {
-     "code": "73303",
-     "name": "Ugine",
-     "population": 7154
-    },
-    {
-     "code": "01262",
-     "name": "Montluel",
-     "population": 6895
-    },
-    {
-     "code": "38425",
-     "name": "Saint-Maurice-l'Exil",
-     "population": 6889
+     "code": "01105",
+     "name": "Civrieux",
+     "population": 2016
     }
    ],
-   "schedules": 74,
-   "live": 66,
-   "networks": 45,
-   "live_networks": 14
+   "schedules": 98,
+   "live": 67,
+   "networks": 44,
+   "live_networks": 10
   },
   {
    "code": "75",
    "name": "Nouvelle-Aquitaine",
    "communes": 4293,
    "population": 6150451,
-   "served": 2161,
-   "served_pop": 5137398,
-   "live_pop": 2926268,
+   "served": 2356,
+   "served_pop": 5375787,
+   "live_pop": 3393156,
    "missing": [
-    {
-     "code": "33199",
-     "name": "Gujan-Mestras",
-     "population": 22153
-    },
-    {
-     "code": "33122",
-     "name": "Cestas",
-     "population": 16666
-    },
-    {
-     "code": "33527",
-     "name": "Le Teich",
-     "population": 9180
-    },
-    {
-     "code": "33229",
-     "name": "Lanton",
-     "population": 7337
-    },
-    {
-     "code": "33011",
-     "name": "Arès",
-     "population": 6482
-    },
-    {
-     "code": "33104",
-     "name": "Castelnau-de-Médoc",
-     "population": 4907
-    },
-    {
-     "code": "64393",
-     "name": "Monein",
-     "population": 4446
-    },
-    {
-     "code": "19073",
-     "name": "Égletons",
-     "population": 4341
-    },
-    {
-     "code": "17337",
-     "name": "Saint-Georges-d'Oléron",
-     "population": 4067
-    },
-    {
-     "code": "47215",
-     "name": "Pujols",
-     "population": 3769
-    },
-    {
-     "code": "24309",
-     "name": "Neuvic",
-     "population": 3687
-    },
-    {
-     "code": "33501",
-     "name": "Saucats",
-     "population": 3548
-    },
-    {
-     "code": "87011",
-     "name": "Bellac",
-     "population": 3537
-    },
-    {
-     "code": "33389",
-     "name": "Saint-Ciers-sur-Gironde",
-     "population": 3175
-    },
     {
      "code": "40243",
      "name": "Rion-des-Landes",
      "population": 3142
-    },
-    {
-     "code": "33022",
-     "name": "Avensan",
-     "population": 3140
     },
     {
      "code": "40233",
@@ -224,150 +74,90 @@
      "population": 3134
     },
     {
-     "code": "24354",
-     "name": "La Roche-Chalais",
-     "population": 3060
-    },
-    {
      "code": "86123",
      "name": "Boivre-la-Vallée",
      "population": 3024
     },
     {
-     "code": "19010",
-     "name": "Argentat-sur-Dordogne",
-     "population": 2881
+     "code": "79014",
+     "name": "Loretz-d'Argenton",
+     "population": 2575
+    },
+    {
+     "code": "79196",
+     "name": "Plaine-et-Vallées",
+     "population": 2317
+    },
+    {
+     "code": "64009",
+     "name": "Ahetze",
+     "population": 2104
+    },
+    {
+     "code": "17091",
+     "name": "Charron",
+     "population": 2021
+    },
+    {
+     "code": "79063",
+     "name": "Val en Vignes",
+     "population": 2020
+    },
+    {
+     "code": "64109",
+     "name": "Bénéjacq",
+     "population": 2013
+    },
+    {
+     "code": "64152",
+     "name": "Buros",
+     "population": 2007
     }
    ],
-   "schedules": 84,
-   "live": 48,
-   "networks": 15,
-   "live_networks": 5
+   "schedules": 87,
+   "live": 55,
+   "networks": 21,
+   "live_networks": 9
   },
   {
    "code": "76",
    "name": "Occitanie",
    "communes": 4446,
    "population": 6124653,
-   "served": 2243,
-   "served_pop": 5409985,
-   "live_pop": 5220450,
+   "served": 2478,
+   "served_pop": 5614638,
+   "live_pop": 5462377,
    "missing": [
     {
-     "code": "12145",
-     "name": "Millau",
-     "population": 22044
+     "code": "12043",
+     "name": "Calmont",
+     "population": 2192
     },
     {
-     "code": "30032",
-     "name": "Beaucaire",
-     "population": 15692
-    },
-    {
-     "code": "66180",
-     "name": "Saint-Laurent-de-la-Salanque",
-     "population": 9898
-    },
-    {
-     "code": "65059",
-     "name": "Bagnères-de-Bigorre",
-     "population": 7114
-    },
-    {
-     "code": "81120",
-     "name": "Labruguière",
-     "population": 6584
-    },
-    {
-     "code": "30033",
-     "name": "Beauvoisin",
-     "population": 6066
-    },
-    {
-     "code": "81145",
-     "name": "Lisle-sur-Tarn",
-     "population": 4939
-    },
-    {
-     "code": "66016",
-     "name": "Banyuls-sur-Mer",
-     "population": 4496
-    },
-    {
-     "code": "30276",
-     "name": "Saint-Laurent-d'Aigouze",
-     "population": 3690
-    },
-    {
-     "code": "66003",
-     "name": "Amélie-les-Bains-Palalda",
-     "population": 3529
-    },
-    {
-     "code": "66196",
-     "name": "Sorède",
-     "population": 3512
-    },
-    {
-     "code": "09194",
-     "name": "Mirepoix",
-     "population": 3172
-    },
-    {
-     "code": "66176",
-     "name": "Saint-Hippolyte",
-     "population": 3126
-    },
-    {
-     "code": "31375",
-     "name": "Montesquieu-Volvestre",
-     "population": 3050
-    },
-    {
-     "code": "66106",
-     "name": "Maureillas-las-Illas",
-     "population": 3006
-    },
-    {
-     "code": "81209",
-     "name": "Pont-de-Larn",
-     "population": 2947
-    },
-    {
-     "code": "30117",
-     "name": "Fourques",
-     "population": 2680
-    },
-    {
-     "code": "30059",
-     "name": "Le Cailar",
-     "population": 2578
-    },
-    {
-     "code": "32307",
-     "name": "Pavie",
-     "population": 2566
-    },
-    {
-     "code": "65344",
-     "name": "Ossun",
-     "population": 2358
+     "code": "82115",
+     "name": "Monclar-de-Quercy",
+     "population": 2055
     }
    ],
-   "schedules": 88,
-   "live": 85,
-   "networks": 28,
-   "live_networks": 11
+   "schedules": 92,
+   "live": 89,
+   "networks": 37,
+   "live_networks": 17
   },
   {
    "code": "32",
    "name": "Hauts-de-France",
    "communes": 3782,
    "population": 5992194,
-   "served": 2762,
-   "served_pop": 5434330,
-   "live_pop": 4171189,
+   "served": 2822,
+   "served_pop": 5461818,
+   "live_pop": 4281007,
    "missing": [
+    {
+     "code": "60346",
+     "name": "Lamorlaye",
+     "population": 9082
+    },
     {
      "code": "60282",
      "name": "Gouvieux",
@@ -379,14 +169,14 @@
      "population": 5584
     },
     {
-     "code": "60670",
-     "name": "Verneuil-en-Halatte",
-     "population": 4775
-    },
-    {
      "code": "59592",
      "name": "Thumeries",
      "population": 4170
+    },
+    {
+     "code": "59571",
+     "name": "Solesmes",
+     "population": 4142
     },
     {
      "code": "60450",
@@ -414,14 +204,14 @@
      "population": 3505
     },
     {
+     "code": "59158",
+     "name": "Coutiches",
+     "population": 3436
+    },
+    {
      "code": "60012",
      "name": "Andeville",
      "population": 3434
-    },
-    {
-     "code": "60589",
-     "name": "Saint-Maximin",
-     "population": 3335
     },
     {
      "code": "60508",
@@ -434,9 +224,9 @@
      "population": 3249
     },
     {
-     "code": "60007",
-     "name": "Agnetz",
-     "population": 3058
+     "code": "60107",
+     "name": "Breuil-le-Vert",
+     "population": 3183
     },
     {
      "code": "59466",
@@ -462,16 +252,11 @@
      "code": "59601",
      "name": "Trélon",
      "population": 2604
-    },
-    {
-     "code": "59034",
-     "name": "Avelin",
-     "population": 2561
     }
    ],
    "schedules": 91,
-   "live": 70,
-   "networks": 30,
+   "live": 71,
+   "networks": 32,
    "live_networks": 11
   },
   {
@@ -479,54 +264,19 @@
    "name": "Grand Est",
    "communes": 5115,
    "population": 5563378,
-   "served": 4195,
-   "served_pop": 5254229,
-   "live_pop": 3455502,
+   "served": 4290,
+   "served_pop": 5329301,
+   "live_pop": 3793463,
    "missing": [
-    {
-     "code": "55291",
-     "name": "Ligny-en-Barrois",
-     "population": 3677
-    },
     {
      "code": "51380",
      "name": "Montmirail",
      "population": 3535
     },
     {
-     "code": "67529",
-     "name": "Weyersheim",
-     "population": 3512
-    },
-    {
-     "code": "08185",
-     "name": "Fumay",
-     "population": 3086
-    },
-    {
-     "code": "51612",
-     "name": "Blancs-Coteaux",
-     "population": 3080
-    },
-    {
-     "code": "10349",
-     "name": "Saint-Lyé",
-     "population": 2956
-    },
-    {
-     "code": "67216",
-     "name": "Huttenheim",
-     "population": 2735
-    },
-    {
      "code": "67523",
      "name": "Weitbruch",
      "population": 2711
-    },
-    {
-     "code": "67066",
-     "name": "La Broque",
-     "population": 2625
     },
     {
      "code": "10420",
@@ -544,29 +294,14 @@
      "population": 2251
     },
     {
-     "code": "51248",
-     "name": "Fère-Champenoise",
-     "population": 2173
-    },
-    {
      "code": "52331",
      "name": "La Porte du Der",
      "population": 2099
-    },
-    {
-     "code": "67543",
-     "name": "Wisches",
-     "population": 2050
-    },
-    {
-     "code": "52182",
-     "name": "Éclaron-Braucourt-Sainte-Livière",
-     "population": 2008
     }
    ],
-   "schedules": 94,
-   "live": 62,
-   "networks": 13,
+   "schedules": 96,
+   "live": 68,
+   "networks": 14,
    "live_networks": 8
   },
   {
@@ -574,59 +309,14 @@
    "name": "Provence-Alpes-Côte d'Azur",
    "communes": 946,
    "population": 5218960,
-   "served": 661,
-   "served_pop": 4957648,
-   "live_pop": 4194090,
+   "served": 756,
+   "served_pop": 5145261,
+   "live_pop": 4721282,
    "missing": [
-    {
-     "code": "13004",
-     "name": "Arles",
-     "population": 51811
-    },
-    {
-     "code": "13097",
-     "name": "Saint-Martin-de-Crau",
-     "population": 14145
-    },
-    {
-     "code": "83115",
-     "name": "Sainte-Maxime",
-     "population": 14118
-    },
-    {
-     "code": "83148",
-     "name": "Vidauban",
-     "population": 12608
-    },
-    {
-     "code": "13110",
-     "name": "Trets",
-     "population": 10946
-    },
     {
      "code": "06095",
      "name": "Peymeinade",
      "population": 8514
-    },
-    {
-     "code": "83131",
-     "name": "Solliès-Toucas",
-     "population": 6269
-    },
-    {
-     "code": "83031",
-     "name": "Le Cannet-des-Maures",
-     "population": 5140
-    },
-    {
-     "code": "83058",
-     "name": "Flayosc",
-     "population": 4673
-    },
-    {
-     "code": "04116",
-     "name": "Les Mées",
-     "population": 4099
     },
     {
      "code": "06118",
@@ -634,39 +324,9 @@
      "population": 4056
     },
     {
-     "code": "05179",
-     "name": "Veynes",
-     "population": 3214
-    },
-    {
      "code": "06140",
      "name": "Le Tignet",
      "population": 3212
-    },
-    {
-     "code": "84118",
-     "name": "Saint-Saturnin-lès-Apt",
-     "population": 3004
-    },
-    {
-     "code": "83012",
-     "name": "Barjols",
-     "population": 2984
-    },
-    {
-     "code": "83088",
-     "name": "Néoules",
-     "population": 2976
-    },
-    {
-     "code": "83124",
-     "name": "Seillans",
-     "population": 2941
-    },
-    {
-     "code": "83125",
-     "name": "Seillons-Source-d'Argens",
-     "population": 2818
     },
     {
      "code": "83056",
@@ -674,13 +334,13 @@
      "population": 2762
     },
     {
-     "code": "13096",
-     "name": "Saintes-Maries-de-la-Mer",
-     "population": 2433
+     "code": "83028",
+     "name": "Callas",
+     "population": 2124
     }
    ],
-   "schedules": 95,
-   "live": 80,
+   "schedules": 99,
+   "live": 90,
    "networks": 39,
    "live_networks": 16
   },
@@ -689,74 +349,14 @@
    "name": "Pays de la Loire",
    "communes": 1228,
    "population": 3907156,
-   "served": 799,
-   "served_pop": 3369184,
-   "live_pop": 1853682,
+   "served": 845,
+   "served_pop": 3578339,
+   "live_pop": 2186336,
    "missing": [
-    {
-     "code": "85047",
-     "name": "Challans",
-     "population": 22943
-    },
-    {
-     "code": "49244",
-     "name": "Mauges-sur-Loire",
-     "population": 18695
-    },
-    {
-     "code": "49126",
-     "name": "Orée d'Anjou",
-     "population": 17162
-    },
-    {
-     "code": "44069",
-     "name": "Guérande",
-     "population": 16804
-    },
-    {
-     "code": "49248",
-     "name": "Ombrée d'Anjou",
-     "population": 8813
-    },
-    {
-     "code": "49080",
-     "name": "Les Hauts-d'Anjou",
-     "population": 8751
-    },
-    {
-     "code": "53097",
-     "name": "Évron",
-     "population": 8252
-    },
-    {
-     "code": "44213",
-     "name": "Loireauxence",
-     "population": 7587
-    },
-    {
-     "code": "44005",
-     "name": "Chaumes-en-Retz",
-     "population": 7440
-    },
-    {
-     "code": "44072",
-     "name": "Herbignac",
-     "population": 7224
-    },
-    {
-     "code": "44180",
-     "name": "Vallons-de-l'Erdre",
-     "population": 6692
-    },
     {
      "code": "85090",
      "name": "Sèvremont",
      "population": 6385
-    },
-    {
-     "code": "49345",
-     "name": "Bellevigne-en-Layon",
-     "population": 5922
     },
     {
      "code": "85096",
@@ -764,70 +364,110 @@
      "population": 5515
     },
     {
-     "code": "49176",
-     "name": "Le Lion-d'Angers",
-     "population": 5390
-    },
-    {
-     "code": "44120",
-     "name": "Le Pellerin",
-     "population": 5319
-    },
-    {
-     "code": "44175",
-     "name": "Saint-Lyphard",
-     "population": 5304
-    },
-    {
-     "code": "49183",
-     "name": "Val d'Erdre-Auxence",
-     "population": 4981
-    },
-    {
      "code": "44163",
      "name": "Vair-sur-Loire",
      "population": 4944
     },
     {
-     "code": "44187",
-     "name": "Saint-Père-en-Retz",
-     "population": 4894
+     "code": "44211",
+     "name": "La Turballe",
+     "population": 4850
+    },
+    {
+     "code": "44096",
+     "name": "Mésanger",
+     "population": 4724
+    },
+    {
+     "code": "85284",
+     "name": "Soullans",
+     "population": 4654
+    },
+    {
+     "code": "44025",
+     "name": "Campbon",
+     "population": 4058
+    },
+    {
+     "code": "85039",
+     "name": "La Bruffière",
+     "population": 3987
+    },
+    {
+     "code": "85197",
+     "name": "Montréverd",
+     "population": 3857
+    },
+    {
+     "code": "85031",
+     "name": "Le Boupère",
+     "population": 3151
+    },
+    {
+     "code": "44054",
+     "name": "Erbray",
+     "population": 3072
+    },
+    {
+     "code": "85153",
+     "name": "Mouchamps",
+     "population": 3015
+    },
+    {
+     "code": "85082",
+     "name": "Les Epesses",
+     "population": 2983
+    },
+    {
+     "code": "85038",
+     "name": "Les Brouzils",
+     "population": 2938
+    },
+    {
+     "code": "44125",
+     "name": "Piriac-sur-Mer",
+     "population": 2685
+    },
+    {
+     "code": "85119",
+     "name": "Les Landes-Genusson",
+     "population": 2638
+    },
+    {
+     "code": "85064",
+     "name": "Chauché",
+     "population": 2613
+    },
+    {
+     "code": "85059",
+     "name": "La Châtaigneraie",
+     "population": 2600
+    },
+    {
+     "code": "85211",
+     "name": "Sainte-Flaive-des-Loups",
+     "population": 2585
+    },
+    {
+     "code": "85246",
+     "name": "Saint-Martin-des-Noyers",
+     "population": 2560
     }
    ],
-   "schedules": 86,
-   "live": 47,
-   "networks": 14,
-   "live_networks": 3
+   "schedules": 92,
+   "live": 56,
+   "networks": 18,
+   "live_networks": 5
   },
   {
    "code": "53",
    "name": "Bretagne",
    "communes": 1202,
    "population": 3449370,
-   "served": 829,
-   "served_pop": 3088046,
-   "live_pop": 1720459,
+   "served": 851,
+   "served_pop": 3132352,
+   "live_pop": 1780663,
    "missing": [
-    {
-     "code": "22225",
-     "name": "Ploumagoar",
-     "population": 5414
-    },
-    {
-     "code": "35239",
-     "name": "Retiers",
-     "population": 4566
-    },
-    {
-     "code": "35308",
-     "name": "Mesnil-Roc'h",
-     "population": 4492
-    },
-    {
-     "code": "29302",
-     "name": "Pont-de-Buis-lès-Quimerch",
-     "population": 3663
-    },
     {
      "code": "56119",
      "name": "Locoal-Mendon",
@@ -859,29 +499,14 @@
      "population": 2885
     },
     {
-     "code": "29040",
-     "name": "Le Conquet",
-     "population": 2835
-    },
-    {
-     "code": "35221",
-     "name": "Pléchâtel",
-     "population": 2833
+     "code": "56197",
+     "name": "Val d'Oust",
+     "population": 2807
     },
     {
      "code": "56017",
      "name": "Bignan",
      "population": 2757
-    },
-    {
-     "code": "56126",
-     "name": "Marzan",
-     "population": 2684
-    },
-    {
-     "code": "29184",
-     "name": "Plouénan",
-     "population": 2610
     },
     {
      "code": "22185",
@@ -907,11 +532,46 @@
      "code": "35062",
      "name": "La Chapelle-Fleurigné",
      "population": 2451
+    },
+    {
+     "code": "56249",
+     "name": "Taupont",
+     "population": 2428
+    },
+    {
+     "code": "22219",
+     "name": "Plouguenast-Langast",
+     "population": 2380
+    },
+    {
+     "code": "56070",
+     "name": "Guégon",
+     "population": 2365
+    },
+    {
+     "code": "56024",
+     "name": "Bréhan",
+     "population": 2306
+    },
+    {
+     "code": "35328",
+     "name": "Sixt-sur-Aff",
+     "population": 2273
+    },
+    {
+     "code": "22233",
+     "name": "Plourivo",
+     "population": 2270
+    },
+    {
+     "code": "56102",
+     "name": "Forges de Lanouée",
+     "population": 2253
     }
    ],
-   "schedules": 90,
-   "live": 50,
-   "networks": 31,
+   "schedules": 91,
+   "live": 52,
+   "networks": 32,
    "live_networks": 11
   },
   {
@@ -919,49 +579,14 @@
    "name": "Normandie",
    "communes": 2644,
    "population": 3345842,
-   "served": 1548,
-   "served_pop": 2805081,
-   "live_pop": 2791825,
+   "served": 1589,
+   "served_pop": 2902515,
+   "live_pop": 2877756,
    "missing": [
-    {
-     "code": "50218",
-     "name": "Granville",
-     "population": 12510
-    },
-    {
-     "code": "14061",
-     "name": "Souleuvre en Bocage",
-     "population": 8629
-    },
-    {
-     "code": "27679",
-     "name": "Verneuil d'Avre et d'Iton",
-     "population": 7193
-    },
-    {
-     "code": "14174",
-     "name": "Condé-en-Normandie",
-     "population": 5985
-    },
-    {
-     "code": "14726",
-     "name": "Valdallière",
-     "population": 5696
-    },
     {
      "code": "50487",
      "name": "Saint-James",
      "population": 5018
-    },
-    {
-     "code": "61486",
-     "name": "Tinchebray-Bocage",
-     "population": 4813
-    },
-    {
-     "code": "14027",
-     "name": "Les Monts d'Aunay",
-     "population": 4777
     },
     {
      "code": "27049",
@@ -969,19 +594,9 @@
      "population": 4414
     },
     {
-     "code": "50410",
-     "name": "Pontorson",
-     "population": 4280
-    },
-    {
      "code": "61007",
      "name": "Athis-Val de Rouvre",
      "population": 4201
-    },
-    {
-     "code": "50236",
-     "name": "La Haye",
-     "population": 4029
     },
     {
      "code": "27507",
@@ -994,19 +609,9 @@
      "population": 3827
     },
     {
-     "code": "61474",
-     "name": "Gouffern en Auge",
-     "population": 3636
-    },
-    {
      "code": "14342",
      "name": "Isigny-sur-Mer",
      "population": 3543
-    },
-    {
-     "code": "50215",
-     "name": "Gouville-sur-Mer",
-     "population": 3274
     },
     {
      "code": "50400",
@@ -1019,14 +624,54 @@
      "population": 3183
     },
     {
-     "code": "50419",
-     "name": "Quettreville-sur-Sienne",
-     "population": 3167
+     "code": "61096",
+     "name": "Rives d'Andaine",
+     "population": 2844
+    },
+    {
+     "code": "50492",
+     "name": "Saint-Jean-d'Elle",
+     "population": 2516
+    },
+    {
+     "code": "27183",
+     "name": "La Couture-Boussey",
+     "population": 2295
+    },
+    {
+     "code": "27425",
+     "name": "Nassandres sur Risle",
+     "population": 2276
+    },
+    {
+     "code": "50592",
+     "name": "Tessy-Bocage",
+     "population": 2217
+    },
+    {
+     "code": "50074",
+     "name": "Brécey",
+     "population": 2172
+    },
+    {
+     "code": "61211",
+     "name": "Juvigny Val d'Andaine",
+     "population": 2094
+    },
+    {
+     "code": "50151",
+     "name": "Créances",
+     "population": 2067
+    },
+    {
+     "code": "50197",
+     "name": "Gavray-sur-Sienne",
+     "population": 2047
     }
    ],
-   "schedules": 84,
-   "live": 83,
-   "networks": 9,
+   "schedules": 87,
+   "live": 86,
+   "networks": 11,
    "live_networks": 6
   },
   {
@@ -1034,29 +679,14 @@
    "name": "Bourgogne-Franche-Comté",
    "communes": 3685,
    "population": 2802670,
-   "served": 1859,
-   "served_pop": 2239999,
-   "live_pop": 1270325,
+   "served": 1999,
+   "served_pop": 2328591,
+   "live_pop": 1463239,
    "missing": [
-    {
-     "code": "25462",
-     "name": "Pontarlier",
-     "population": 18067
-    },
-    {
-     "code": "89206",
-     "name": "Joigny",
-     "population": 9016
-    },
     {
      "code": "25321",
      "name": "Villers-le-Lac",
      "population": 5292
-    },
-    {
-     "code": "71047",
-     "name": "Bourbon-Lancy",
-     "population": 4674
     },
     {
      "code": "25127",
@@ -1064,24 +694,9 @@
      "population": 2900
     },
     {
-     "code": "25315",
-     "name": "L'Isle-sur-le-Doubs",
-     "population": 2780
-    },
-    {
-     "code": "89003",
-     "name": "Montholon",
-     "population": 2709
-    },
-    {
      "code": "25334",
      "name": "Levier",
      "population": 2400
-    },
-    {
-     "code": "25403",
-     "name": "Montlebon",
-     "population": 2244
     },
     {
      "code": "25432",
@@ -1094,9 +709,9 @@
      "population": 2132
     }
    ],
-   "schedules": 80,
-   "live": 45,
-   "networks": 23,
+   "schedules": 83,
+   "live": 52,
+   "networks": 25,
    "live_networks": 6
   },
   {
@@ -1104,55 +719,10 @@
    "name": "Centre-Val de Loire",
    "communes": 1754,
    "population": 2587031,
-   "served": 1122,
-   "served_pop": 2276663,
-   "live_pop": 1454566,
+   "served": 1203,
+   "served_pop": 2368746,
+   "live_pop": 1598089,
    "missing": [
-    {
-     "code": "45155",
-     "name": "Gien",
-     "population": 13459
-    },
-    {
-     "code": "37027",
-     "name": "Bléré",
-     "population": 5352
-    },
-    {
-     "code": "37163",
-     "name": "Nazelles-Négron",
-     "population": 3776
-    },
-    {
-     "code": "37031",
-     "name": "Bourgueil",
-     "population": 3631
-    },
-    {
-     "code": "41173",
-     "name": "Beauce la Romaine",
-     "population": 3341
-    },
-    {
-     "code": "45179",
-     "name": "Lailly-en-Val",
-     "population": 3101
-    },
-    {
-     "code": "41211",
-     "name": "Saint-Georges-sur-Cher",
-     "population": 2710
-    },
-    {
-     "code": "18223",
-     "name": "Saint-Martin-d'Auxigny",
-     "population": 2546
-    },
-    {
-     "code": "28236",
-     "name": "Arcisses",
-     "population": 2197
-    },
     {
      "code": "37074",
      "name": "Chouzé-sur-Loire",
@@ -1162,16 +732,11 @@
      "code": "28334",
      "name": "Saint-Denis-Lanneray",
      "population": 2086
-    },
-    {
-     "code": "45335",
-     "name": "Vienne-en-Val",
-     "population": 2004
     }
    ],
-   "schedules": 88,
-   "live": 56,
-   "networks": 8,
+   "schedules": 92,
+   "live": 62,
+   "networks": 9,
    "live_networks": 5
   },
   {
@@ -1179,39 +744,14 @@
    "name": "Corse",
    "communes": 360,
    "population": 355486,
-   "served": 48,
-   "served_pop": 224635,
-   "live_pop": 11198,
+   "served": 127,
+   "served_pop": 277862,
+   "live_pop": 252026,
    "missing": [
-    {
-     "code": "2A032",
-     "name": "Bastelicaccia",
-     "population": 4411
-    },
-    {
-     "code": "2B123",
-     "name": "Ghisonaccia",
-     "population": 4405
-    },
-    {
-     "code": "2A249",
-     "name": "Propriano",
-     "population": 3996
-    },
-    {
-     "code": "2A130",
-     "name": "Grosseto-Prugna",
-     "population": 3900
-    },
     {
      "code": "2B251",
      "name": "Prunelli-di-Fiumorbo",
      "population": 3880
-    },
-    {
-     "code": "2A272",
-     "name": "Sartène",
-     "population": 3742
     },
     {
      "code": "2A006",
@@ -1229,9 +769,14 @@
      "population": 3406
     },
     {
-     "code": "2A362",
-     "name": "Zonza",
-     "population": 2989
+     "code": "2A001",
+     "name": "Afa",
+     "population": 3350
+    },
+    {
+     "code": "2A271",
+     "name": "Sarrola-Carcopino",
+     "population": 3278
     },
     {
      "code": "2B049",
@@ -1239,24 +784,9 @@
      "population": 2684
     },
     {
-     "code": "2B342",
-     "name": "Ventiseri",
-     "population": 2629
-    },
-    {
-     "code": "2B009",
-     "name": "Aléria",
-     "population": 2267
-    },
-    {
      "code": "2B087",
      "name": "Cervione",
      "population": 2149
-    },
-    {
-     "code": "2B313",
-     "name": "San-Nicolao",
-     "population": 2062
     },
     {
      "code": "2A103",
@@ -1264,48 +794,22 @@
      "population": 2060
     }
    ],
-   "schedules": 63,
-   "live": 3,
-   "networks": 9,
-   "live_networks": 1
+   "schedules": 78,
+   "live": 71,
+   "networks": 12,
+   "live_networks": 2
   },
   {
    "code": "04",
    "name": "La Réunion",
    "communes": 24,
    "population": 889679,
-   "served": 19,
-   "served_pop": 819203,
-   "live_pop": 405902,
-   "missing": [
-    {
-     "code": "97410",
-     "name": "Saint-Benoît",
-     "population": 38604
-    },
-    {
-     "code": "97402",
-     "name": "Bras-Panon",
-     "population": 13012
-    },
-    {
-     "code": "97423",
-     "name": "Les Trois-Bassins",
-     "population": 7221
-    },
-    {
-     "code": "97419",
-     "name": "Sainte-Rose",
-     "population": 6557
-    },
-    {
-     "code": "97417",
-     "name": "Saint-Philippe",
-     "population": 5082
-    }
-   ],
-   "schedules": 92,
-   "live": 46,
+   "served": 24,
+   "served_pop": 889679,
+   "live_pop": 875190,
+   "missing": [],
+   "schedules": 100,
+   "live": 98,
    "networks": 7,
    "live_networks": 3
   },
@@ -1314,19 +818,14 @@
    "name": "Guadeloupe",
    "communes": 32,
    "population": 384160,
-   "served": 19,
-   "served_pop": 285061,
+   "served": 21,
+   "served_pop": 310766,
    "live_pop": 0,
    "missing": [
     {
      "code": "97118",
      "name": "Petit-Bourg",
      "population": 24665
-    },
-    {
-     "code": "97115",
-     "name": "Lamentin",
-     "population": 18628
     },
     {
      "code": "97129",
@@ -1337,11 +836,6 @@
      "code": "97114",
      "name": "Goyave",
      "population": 7565
-    },
-    {
-     "code": "97134",
-     "name": "Vieux-Habitants",
-     "population": 7077
     },
     {
      "code": "97121",
@@ -1369,7 +863,7 @@
      "population": 2610
     }
    ],
-   "schedules": 74,
+   "schedules": 81,
    "live": 0,
    "networks": 3,
    "live_networks": 0
@@ -1379,12 +873,12 @@
    "name": "Martinique",
    "communes": 34,
    "population": 360630,
-   "served": 31,
-   "served_pop": 357677,
-   "live_pop": 258552,
+   "served": 34,
+   "served_pop": 360630,
+   "live_pop": 279610,
    "missing": [],
-   "schedules": 99,
-   "live": 72,
+   "schedules": 100,
+   "live": 78,
    "networks": 5,
    "live_networks": 2
   },
@@ -1546,12 +1040,12 @@
  ],
  "france": {
   "population": 68350798,
-  "schedules": 88,
-  "live": 70,
+  "schedules": 93,
+  "live": 75,
   "communes": 34875,
-  "served": 20889,
-  "networks": 283,
-  "live_networks": 103
+  "served": 24159,
+  "networks": 314,
+  "live_networks": 112
  },
  "near_km": 2.5,
  "built": "2026-11-22",
