@@ -30,6 +30,7 @@ import { locale, t } from "@/src/i18n";
 import { askNotifications, replaceScheduled } from "@/src/notify";
 import { Calm, calmLine, calmOf, relaxed, Verdict10, verdict10, verdictText, wakeFor } from "@/src/calm";
 import { haversine } from "@/src/geo";
+import { tomorrow } from "@/src/dates";
 import { PLACE_TINT } from "@/src/places";
 import { RamePos } from "@/src/components/RamePos";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
@@ -781,7 +782,7 @@ function WakePlan({ j, dest, onClose, onDone }: { j: Journey | null; dest: strin
   if (!j) return <Sheet visible={false} title="" onClose={onClose}>{null}</Sheet>;
   const wake = wakeFor(j.dep_ts, prep, margin);
   const leave = new Date((j.dep_ts - margin * 60) * 1000);
-  const dayWord = sameDay(wake, new Date()) ? t("aujourd’hui") : sameDay(wake, new Date(Date.now() + 86400000)) ? t("demain") : wake.toLocaleDateString(locale(), { weekday: "long", day: "numeric" });
+  const dayWord = sameDay(wake, new Date()) ? t("aujourd’hui") : sameDay(wake, tomorrow()) ? t("demain") : wake.toLocaleDateString(locale(), { weekday: "long", day: "numeric" });
   const tooLate = wake.getTime() < Date.now() + 2 * 60000;
   const save = async () => {
     storage.setItem(PLAN_KEY, JSON.stringify({ prep, margin }));

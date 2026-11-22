@@ -13,6 +13,7 @@ import { Text } from "@/src/components/TText";
 import { PrimaryButton } from "@/src/components/ui";
 import { t } from "@/src/i18n";
 import { ColorScheme, fonts, makeStyles, useTheme } from "@/src/theme";
+import { tomorrow as nextDay } from "@/src/dates";
 import { useMetro } from "@/src/useMetro";
 
 const DAYS = ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"];
@@ -84,7 +85,7 @@ export default function SleepSettings() {
   const left = m.v?.pause_minutes_left ?? null;
   const awayUntil = d?.away_until ?? null;
   const away = !!awayUntil && new Date(`${awayUntil}T06:00:00`).getTime() > Date.now();
-  const tomorrow = new Date(Date.now() + 86400000);
+  const tomorrow = nextDay();
   const qs = p?.quiet_start ?? "00:00";
   const qe = p?.quiet_end ?? "06:00";
   const darkOn = d?.auto_dark === "sun";

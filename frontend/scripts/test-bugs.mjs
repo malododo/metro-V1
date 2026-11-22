@@ -7,6 +7,7 @@ import { STOPS_RULES_JS } from "../src/map/stopsRules.ts";
 import { pinKind, pinTarget } from "../src/pinStatus.ts";
 import { scrub } from "../src/scrub.ts";
 import { singleFlight } from "../src/singleFlight.ts";
+import { addDays, tomorrow } from "../src/dates.ts";
 
 // ---- Point 3 : l'écran du code PIN seulement quand le serveur parle vraiment du code
 assert.equal(pinKind("/devices/ABC123", 403, "PIN required"), "required");
@@ -152,6 +153,15 @@ assert.equal(R.stopsUrl("https://x/api", 48.84831, 2.39591), "https://x/api/map/
   const flaky = singleFlight(async () => { n++; if (n === 1) throw new Error("x"); return "ok"; });
   await assert.rejects(flaky());
   assert.equal(await flaky(), "ok");
+}
+
+// ---- Relecture : « demain » est le jour suivant du calendrier, même la veille du passage à l'heure d'été
+{
+  const eve = new Date(2026, 2, 28, 23, 30); // samedi 28 mars 2026, 23:30 (heure d'été le 29 à 2:00, à Paris)
+  assert.equal(tomorrow(eve).getDate(), 29);
+  assert.equal(addDays(eve, 1).getHours(), 23);
+  assert.equal(addDays(new Date(2026, 9, 24, 23, 30), 1).getDate(), 25); // veille du retour à l'heure d'hiver
+  assert.equal(addDays(new Date(2026, 11, 31, 12), 1).getFullYear(), 2027);
 }
 
 console.log("Bugs V10 : tous les tests passent");
