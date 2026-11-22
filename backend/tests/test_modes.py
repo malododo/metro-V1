@@ -47,7 +47,7 @@ def test_networks_at_overlap():
     assert S.networks_at(43.738, 7.425)[0] == "monaco"  # Monte-Carlo
     assert "zest" in S.networks_at(43.738, 7.425)  # … et le Zest de Menton passe aussi
     assert S.networks_at(43.776, 7.497)[0] == "zest"
-    assert S.networks_at(48.857, 2.352) == ["idf"]
+    assert S.networks_at(48.857, 2.352)[0] == "idf"  # 10.0 : PRIM d'abord ; les TER des régions voisines ensuite
     assert S.networks_at(44.84, -0.58)[0] == "bordeaux"  # 8.0 : Bordeaux (TBM)
     assert S.networks_at(43.604, 1.444)[0] == "toulouse"
     assert S.networks_at(47.218, -1.554)[0] == "nantes"

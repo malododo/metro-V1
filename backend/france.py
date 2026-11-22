@@ -41,9 +41,39 @@ def slug(s: str) -> str:
     return norm(s).replace(" ", "-")[:40].strip("-") or "reseau"
 
 
+def _gtfs(ds: Mapping) -> list[Mapping]:
+    return [r for r in ds.get("resources") or [] if (r.get("format") or "").upper() == "GTFS"
+            and not SKIP_TITLES.search(r.get("title") or "") and r.get("type") != "documentation"]
+
+
 def _main_gtfs(ds: Mapping) -> list[Mapping]:
-    return [r for r in ds.get("resources") or [] if (r.get("format") or "").upper() == "GTFS" and r.get("is_available", True)
-            and (r.get("type") in (None, "main")) and not SKIP_TITLES.search(r.get("title") or "")]
+    """Les fichiers GTFS d'un jeu : les principaux d'abord ; à défaut ceux de la communauté. Un fichier marqué
+    indisponible est quand même essayé (souvent une panne d'un jour chez l'hébergeur)."""
+    rs = _gtfs(ds)
+    main = [r for r in rs if r.get("type") in (None, "main")]
+    return main or rs
+
+
+def why_skipped(ds: Mapping, known_urls: Iterable[str] = ()) -> Optional[str]:
+    """Pourquoi un jeu de transport public ne donne aucun horaire à lire (None s'il en donne) : pour le rapport
+    data/france_report.json, qui dit ce qui manque encore et pourquoi."""
+    pub = (ds.get("publisher") or {}).get("name") or ""
+    owners = " ".join(o.get("name") or "" for o in ds.get("legal_owners") or [])
+    if SKIP_PUBLISHERS.search(pub) or SKIP_PUBLISHERS.search(owners):
+        return "idf-ou-longue-distance"
+    if SKIP_TITLES.search(ds.get("title") or ""):
+        return "scolaire-ou-evenement"
+    if SKIP_SUBTYPES & set(ds.get("sub_types") or []):
+        return "scolaire-ou-longue-distance"
+    rs = _main_gtfs(ds)
+    if not rs:
+        fmts = sorted({(r.get("format") or "?") for r in ds.get("resources") or []})
+        return "sans-gtfs:" + ",".join(fmts)
+    known = _known_ids(known_urls)
+    if all(str(r.get("id") or "") in known or (r.get("datagouv_id") or "") in known
+           or any(u.split("?")[0] in known for u in (r.get("url"), r.get("original_url")) if u) for r in rs):
+        return "deja-lu"
+    return None
 
 
 def _trip_updates(ds: Mapping) -> Optional[str]:
@@ -169,6 +199,16 @@ def same_network(points: list[tuple[float, float]], other: Grid, share: float = 
     return len(mine & known) >= share * len(mine)
 
 
+def commune_point(c: Mapping) -> Optional[tuple[float, float]]:
+    """(lat, lon) d'une commune : sa mairie quand on la connaît, sinon le centre géométrique. Le centre d'une grande
+    commune (Arles, 759 km²) tombe souvent loin de la ville : en Camargue, à 20 km de l'arrêt le plus proche."""
+    for f in ("mairie", "centre"):
+        xy = ((c.get(f) or {}).get("coordinates") or [None, None])
+        if xy and xy[0] is not None:
+            return xy[1], xy[0]
+    return None
+
+
 def coverage(communes: Iterable[Mapping], stops: Grid, live_stops: Grid, regions: Optional[Mapping[str, str]] = None,
              networks: Optional[Mapping[str, Mapping]] = None) -> dict:
     """Par région : habitants, part de ceux dont la commune a un arrêt à moins de NEAR_KM (horaires), et un arrêt d'un
@@ -179,11 +219,11 @@ def coverage(communes: Iterable[Mapping], stops: Grid, live_stops: Grid, regions
     for c in communes:
         reg = c.get("codeRegion")
         pop = c.get("population") or 0
-        xy = ((c.get("centre") or {}).get("coordinates") or [None, None])
+        pt = commune_point(c)
         # les 18 régions seulement (les collectivités d'outre-mer n'ont pas de réseau au point d'accès national)
-        if reg not in REGIONS or xy[0] is None:
+        if reg not in REGIONS or pt is None:
             continue
-        lon, lat = xy
+        lat, lon = pt
         a = acc.setdefault(reg, {"code": reg, "name": names.get(reg, reg), "communes": 0, "population": 0, "served": 0,
                                  "served_pop": 0, "live_pop": 0, "missing": []})
         a["communes"] += 1
@@ -221,10 +261,10 @@ class CommuneGrid:
         self.cell = cell
         self.cells: dict[tuple[int, int], list[tuple[float, float, str]]] = defaultdict(list)
         for c in communes:
-            xy = ((c.get("centre") or {}).get("coordinates") or [None, None])
-            if xy[0] is None or not c.get("codeRegion"):
+            pt = commune_point(c)
+            if pt is None or not c.get("codeRegion"):
                 continue
-            self.cells[(int(xy[1] // cell), int(xy[0] // cell))].append((xy[1], xy[0], c["codeRegion"], c.get("nom") or ""))
+            self.cells[(int(pt[0] // cell), int(pt[1] // cell))].append((pt[0], pt[1], c["codeRegion"], c.get("nom") or ""))
 
     def nearest(self, lat: float, lon: float) -> Optional[tuple[str, str]]:
         """(nom, région) de la commune dont le centre est le plus proche (à moins d'une centaine de kilomètres)."""

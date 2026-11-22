@@ -34,20 +34,27 @@ UA = {"User-Agent": "QuaiDheure/5.0 (github.com/malododo/metro-V1)"}
 
 
 def download(urls: list[str], dest: str) -> str:
+    """10.0 : chaque lien est essayé trois fois (5 s puis 30 s d'attente) quand le serveur coupe ou ne répond pas ;
+    une erreur 4xx passe tout de suite au lien suivant."""
     err = None
     for u in urls:
-        try:
-            with httpx.stream("GET", u, follow_redirects=True, timeout=180, headers=UA) as r:
-                r.raise_for_status()
-                with open(dest, "wb") as f:
-                    for chunk in r.iter_bytes(1 << 20):
-                        f.write(chunk)
-            if os.path.getsize(dest) < 1000:
-                raise RuntimeError("fichier vide")
-            return u
-        except Exception as e:  # noqa: BLE001
-            err = e
-            print(f"  ✗ {u.split('?')[0]} : {e}")
+        for attempt in range(3):
+            try:
+                with httpx.stream("GET", u, follow_redirects=True, timeout=180, headers=UA) as r:
+                    r.raise_for_status()
+                    with open(dest, "wb") as f:
+                        for chunk in r.iter_bytes(1 << 20):
+                            f.write(chunk)
+                if os.path.getsize(dest) < 1000:
+                    raise RuntimeError("fichier vide")
+                return u
+            except Exception as e:  # noqa: BLE001
+                err = e
+                print(f"  ✗ {u.split('?')[0]} : {e}")
+                code = getattr(getattr(e, "response", None), "status_code", 0) or 0
+                if 400 <= code < 500 or attempt == 2:
+                    break
+                time.sleep((5, 30)[attempt])
     raise RuntimeError(f"aucun lien ne répond ({err})")
 
 

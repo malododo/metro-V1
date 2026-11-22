@@ -1,6 +1,6 @@
 """10.0 — Toute la France (backend/france.py) : choix des horaires du point d'accès national, géométrie d'un réseau,
 doublons, couverture par région. Sans réseau."""
-from france import CommuneGrid, Grid, coverage, geometry, line_code, pick_feeds, same_network
+from france import CommuneGrid, Grid, commune_point, coverage, geometry, line_code, pick_feeds, same_network, why_skipped
 
 
 def ds(i, title="Réseau urbain", publisher="Agglo", resources=None, **kw):
@@ -38,7 +38,7 @@ def test_pick_feeds_keeps_public_transit_and_skips_known_idfm_school_and_long_di
         ds(10, sub_types=["long_distance_coach"]),
     ], known_urls=["https://transport.data.gouv.fr/resources/108/download"])
     ids = sorted(feeds)
-    assert ids == sorted([fid(1), fid(2), fid(6)])
+    assert ids == sorted([fid(1), fid(2), fid(6), fid(7)])  # 7 : marqué indisponible, mais essayé quand même
     a = feeds[fid(1)]
     assert a["label"] == "Réseau 1" and a["aom"] == "Agglo 1" and a["auto"] and "rt" not in a
     assert a["static"][0] == "https://transport.data.gouv.fr/resources/101/download"
@@ -117,3 +117,23 @@ def test_same_stops_but_other_lines_is_not_a_duplicate():
     # les cars de la région aux mêmes arrêts, avec leurs propres lignes → gardés
     assert not same_network(near, g, codes=["101", "102", "T72"], other_codes=["1", "2", "3", "4"])
     assert line_code("Ligne 12") == "12" and line_code("L 4") == "4" and line_code("T3a") == "T3A"
+
+
+def test_community_gtfs_when_no_main_file_and_report_reasons():
+    community = {**gtfs(501), "type": "community"}
+    assert fid(13) in pick_feeds([ds(13, resources=[community])])
+    assert sorted(pick_feeds([ds(14, resources=[gtfs(502), {**gtfs(503), "type": "community"}])])) == [fid(14)]
+    netex = {"id": 504, "format": "NeTEx", "type": "main", "url": "https://x/netex.zip"}
+    assert why_skipped(ds(15, resources=[netex])) == "sans-gtfs:NeTEx"
+    assert why_skipped(ds(16, title="Transport scolaire")) == "scolaire-ou-evenement"
+    assert why_skipped(ds(17, publisher="FlixBus")) == "idf-ou-longue-distance"
+    assert why_skipped(ds(18), known_urls=["https://transport.data.gouv.fr/resources/118/download"]) == "deja-lu"
+    assert why_skipped(ds(19)) is None
+
+
+def test_commune_point_is_the_town_hall():
+    arles = {**commune("13004", "93", 51_000, 43.55, 4.66, "Arles"), "mairie": {"coordinates": [4.6277, 43.6766]}}
+    assert commune_point(arles) == (43.6766, 4.6277)  # la mairie, pas le centre de la commune (en Camargue)
+    assert commune_point(commune("54395", "44", 1, 48.69, 6.18)) == (48.69, 6.18)
+    cov = coverage([arles], Grid([(43.678, 4.63)]), Grid([]))
+    assert cov["regions"][0]["schedules"] == 100

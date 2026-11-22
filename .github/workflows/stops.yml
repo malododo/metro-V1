@@ -68,7 +68,9 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: networks-auto
-          path: backend/networks_auto.json
+          path: |
+            backend/networks_auto.json
+            backend/data/france_report.json
           retention-days: 3
 
   # 2. leurs index, en six parts
@@ -118,10 +120,6 @@ jobs:
         with:
           name: stops-listed
           path: backend/data/stops/
-      - name: Index de toute la France
-        if: needs.france-index.result == 'success'
-        run: |
-          rm -f backend/data/stops/fr*.json.gz
       - uses: actions/download-artifact@v4
         if: needs.france-index.result == 'success'
         with:
@@ -141,7 +139,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add backend/data/stops backend/networks_auto.json backend/data/coverage_france.json 2>/dev/null || git add backend/data/stops
+          git add -A backend/data/stops backend/networks_auto.json backend/data/coverage_france.json backend/data/france_report.json 2>/dev/null || git add backend/data/stops
           if git diff --cached --quiet; then echo "Rien de nouveau"; exit 0; fi
           git commit -m "Index des stations et couverture de la France mis à jour ($(date +%F))"
           git pull --rebase origin "${GITHUB_REF_NAME}" && git push origin "HEAD:${GITHUB_REF_NAME}"

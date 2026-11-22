@@ -30,7 +30,9 @@ STOPS = os.path.join(ROOT, "data", "stops")
 COVER = os.path.join(ROOT, "data", "coverage_france.json")
 UA = {"User-Agent": "QuaiDheure/10.0 (github.com/malododo/metro-V1)"}
 API = "https://transport.data.gouv.fr/api/datasets"
-COMMUNES = "https://geo.api.gouv.fr/communes?fields=code,nom,codeRegion,population,centre&format=json"
+COMMUNES = "https://geo.api.gouv.fr/communes?fields=code,nom,codeRegion,population,centre,mairie&format=json"
+COMMUNES_OLD = "https://geo.api.gouv.fr/communes?fields=code,nom,codeRegion,population,centre&format=json"
+REPORT = os.path.join(ROOT, "data", "france_report.json")
 REGIONS = "https://geo.api.gouv.fr/regions"
 
 
@@ -54,7 +56,25 @@ def cmd_list(_a):
             if f in (old.get(k) or {}) and f not in m:
                 m[f] = old[k][f]
     json.dump(dict(sorted(feeds.items())), open(AUTO, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
-    print(f"✓ {len(feeds)} fichiers d'horaires à lire, sur {sum(1 for d in datasets if d.get('type') == 'public-transit')} jeux de transport public")
+    pt = [d for d in datasets if d.get("type") == "public-transit"]
+    print(f"✓ {len(feeds)} fichiers d'horaires à lire, sur {len(pt)} jeux de transport public")
+    # le rapport : chaque jeu de transport public qui ne donne rien, et pourquoi
+    skipped = []
+    for d in pt:
+        why = france.why_skipped(d, known)
+        if why:
+            offer = next(iter(d.get("offers") or []), {}) or {}
+            skipped.append({"id": d.get("id"), "title": d.get("title"), "label": offer.get("nom_commercial"),
+                            "aom": offer.get("nom_aom"), "why": why, "page": d.get("page_url")})
+    from collections import Counter
+    os.makedirs(os.path.dirname(REPORT), exist_ok=True)
+    json.dump({"datasets": len(pt), "files": len(feeds), "skipped": sorted(skipped, key=lambda x: (x["why"], x["title"] or ""))},
+              open(REPORT, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    for why, n in Counter(x["why"].split(":")[0] for x in skipped).most_common():
+        print(f"   {n} jeux laissés de côté : {why}")
+    for x in skipped:
+        if x["why"].startswith("sans-gtfs"):
+            print(f"   – {x['title']} ({x['why']})")
 
 
 def cmd_index(a):
@@ -96,7 +116,11 @@ def _live(m: dict) -> bool:
 
 
 def cmd_finish(_a):
-    communes = get_json(COMMUNES)
+    try:
+        communes = get_json(COMMUNES)  # avec la mairie de chaque commune
+    except Exception as e:  # noqa: BLE001
+        print(f"  (sans les mairies : {e})")
+        communes = get_json(COMMUNES_OLD)
     regions = {r["code"]: r["nom"] for r in get_json(REGIONS)}
     cg = france.CommuneGrid(communes)
     man = manual()
@@ -159,6 +183,11 @@ def cmd_finish(_a):
             live_pts += pts
         nets[k] = {"region": reg, "live": _live(m)}
     json.dump(dict(sorted(kept.items())), open(AUTO, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    # 10.0 : un fichier qui n'a pas répondu cette semaine garde l'index de la semaine passée ; ceux qui ne sont plus
+    # publiés du tout s'en vont
+    for f in os.listdir(STOPS):
+        if f.startswith("fr") and f.endswith(".json.gz") and f[:-8] not in auto:
+            os.remove(os.path.join(STOPS, f))
     cov = france.coverage(communes, france.Grid(all_pts), france.Grid(live_pts), regions, nets)
     from datetime import date
     cov["built"] = date.today().isoformat()
@@ -166,7 +195,15 @@ def cmd_finish(_a):
     os.makedirs(os.path.dirname(COVER), exist_ok=True)
     json.dump(cov, open(COVER, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     fr = cov["france"]
-    print(f"✓ {len(kept)} réseaux gardés, {len(dups)} doublons retirés, {len(empty)} sans arrêt")
+    print(f"✓ {len(kept)} réseaux gardés, {len(dups)} doublons retirés, {len(empty)} sans arrêt"
+          + (f" ({', '.join(auto[k]['label'] for k in empty)})" if empty else ""))
+    try:
+        rep = json.load(open(REPORT, encoding="utf-8"))
+        rep["duplicates"] = sorted(auto[k]["label"] for k in dups)
+        rep["empty"] = sorted(auto[k]["label"] for k in empty)
+        json.dump(rep, open(REPORT, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    except OSError:
+        pass
     print(f"✓ France : horaires {fr['schedules']} % des habitants, minutes en direct {fr['live']} % ; "
           f"{fr['served']}/{fr['communes']} communes à moins de {cov['near_km']} km d'un arrêt")
     for r in cov["regions"]:
