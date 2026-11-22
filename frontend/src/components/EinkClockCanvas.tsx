@@ -17,6 +17,25 @@ const MONTHS_LONG = ["janvier", "février", "mars", "avril", "mai", "juin", "jui
 const pad = (n: number) => String(n).padStart(2, "0");
 const hm = (h: number, m: number) => `${h}:${pad(m)}`;
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+// 10.0 : les petits secrets de l'objet (logic.h) : « Midi » / « Minuit » à la place des chiffres, une étoile à 11:11
+const noonWord = (h: number, m: number) => (m !== 0 ? null : h === 12 ? "Midi" : h === 0 ? "Minuit" : null);
+const elevenEleven = (h: number, m: number) => h === 11 && m === 11;
+function Star(c: Ctx, cx: number, cy: number, r: number) {
+  return (
+    <Text key={key()} style={{ position: "absolute", left: cx - r * 2, top: cy - r * 1.32, width: r * 4, textAlign: "center", fontSize: r * 2.3, lineHeight: r * 2.6, color: c.ink, includeFontPadding: false }}>
+      ★
+    </Text>
+  );
+}
+// le texte des cadrans d'époque (polices New Century Schoolbook de l'objet : ncen 24 ≈ 22 px de capitale, ncen 18 ≈ 16 px)
+function SerifC(c: Ctx, y: number, s: string, capPx: number, bold: boolean, maxW: number) {
+  const fs = capPx / 0.66;
+  return (
+    <Text key={key()} numberOfLines={1} style={{ position: "absolute", left: W / 2 - maxW / 2, top: y - fs * 0.89, width: maxW, textAlign: "center", fontFamily: "serif", fontWeight: bold ? "700" : "400", fontSize: fs, lineHeight: fs * 1.2, color: c.ink, includeFontPadding: false }}>
+      {s}
+    </Text>
+  );
+}
 
 // Texte centré qui tient dans la largeur (centerFit de l'objet)
 function C(c: Ctx, y: number, s: string, f: FontKey, maxW = W - 2 * M) {
@@ -165,7 +184,12 @@ export function ClockCanvas({ style, data, options, message }: { style: ClockSty
     // 10.0 : les heures et les minutes à part, le séparateur entre elles (« : », un point, ou rien) ; « grasse » : repassé 3 px plus loin
     const hh = `${zero ? pad(data.hour) : data.hour}`, mm = pad(data.minute);
     const bold = o.weight === "gras";
-    if (o.sep === "colon") out.push(...bolder((dx) => [T(c, W / 2 + dx, base, `${hh}:${mm}`, "N184", { w: W, align: "center" })], bold, 3));
+    const nw = noonWord(data.hour, data.minute);
+    if (nw) out.push(T(c, W / 2, base - 20, nw, "N116", { w: W, align: "center" }));
+    else if (elevenEleven(data.hour, data.minute)) out.push(Star(c, W / 2, base - 216, 16));
+    if (nw) {
+      // « Midi » à la place des chiffres
+    } else if (o.sep === "colon") out.push(...bolder((dx) => [T(c, W / 2 + dx, base, `${hh}:${mm}`, "N184", { w: W, align: "center" })], bold, 3));
     else {
       // largeurs exactes des chiffres (digitsW) : les heures, la place du séparateur, les minutes, centrées ensemble
       const sw = Math.round((184 / 0.7275) * 0.34);
@@ -360,6 +384,40 @@ export function ClockCanvas({ style, data, options, message }: { style: ClockSty
         out.push(T(on ? inv : c, x0 + cc * dx, y0 + r * dy + (on ? 9 : 7), ch, on ? "B18" : "R14", { w: 40, align: "center" }));
       }),
     );
+  } else if (style === "nouveau") {
+    // 10.0 · « 1900 », le cadran Art nouveau (secret : « 1900 » dans « Décrire ») : deux tiges recourbées et leurs
+    // lanternes, la plaque sous un arc, l'heure en grand dessous (comme drawNouveauClock)
+    const seg = (x1: number, y1: number, x2: number, y2: number, w = 3) => {
+      const len = Math.hypot(x2 - x1, y2 - y1), a = Math.atan2(y2 - y1, x2 - x1);
+      return <View key={key()} style={{ position: "absolute", left: (x1 + x2) / 2 - len / 2, top: (y1 + y2) / 2 - w / 2, width: len + 1, height: w, backgroundColor: c.ink, transform: [{ rotate: `${a}rad` }] }} />;
+    };
+    const arc = (cx: number, cy: number, r: number, a0: number, a1: number, w = 3, n = 24) => {
+      const p = Array.from({ length: n + 1 }, (_, i) => a0 + ((a1 - a0) * i) / n).map((a) => [cx + r * Math.cos(a), cy + r * Math.sin(a)]);
+      return p.slice(1).map((q, i) => seg(p[i][0], p[i][1], q[0], q[1], w));
+    };
+    for (const side of [0, 1]) {
+      const x = side ? W - 64 : 64, dir = side ? -1 : 1;
+      out.push(seg(x, H - 22, x, 150, 5));
+      out.push(...arc(x + dir * 46, 150, 45.5, side ? -0.1 : 3.24, side ? -1.75 : 4.88, 4));
+      for (let y = 196; y < H - 40; y += 64) out.push(...arc(x - dir * 2, y, 9.5, side ? 1.0 : 2.14, side ? 5.3 : -2.16, 2, 12)); // les nœuds
+      const lx = x + dir * 46;
+      out.push(
+        <View key={key()} style={{ position: "absolute", left: lx - 17, top: 92 - 17, width: 34, height: 34, borderRadius: 17, borderWidth: 6, borderColor: c.ink }} />,
+        <View key={key()} style={{ position: "absolute", left: lx - 7, top: 92 - 7, width: 8, height: 8, borderRadius: 4, backgroundColor: c.ink }} />,
+        <View key={key()} style={{ position: "absolute", left: lx - 5, top: 92 + 16, width: 11, height: 6, backgroundColor: c.ink }} />,
+      );
+    }
+    out.push(...arc(W / 2, 470, 380, 3.66, 5.76, 3, 40));
+    out.push(
+      <View key={key()} style={{ position: "absolute", left: 162, top: 22, width: W - 324, height: 74, borderRadius: 14, borderWidth: 2, borderColor: c.ink }} />,
+      <View key={key()} style={{ position: "absolute", left: 170, top: 30, width: W - 340, height: 58, borderRadius: 10, backgroundColor: c.ink }} />,
+    );
+    out.push(SerifC({ ink: c.paper, paper: c.ink }, 71, "QUAI D'HEURE", 22, true, W - 360));
+    const nw = noonWord(data.hour, data.minute);
+    out.push(T(c, W / 2, 300, nw ?? hm(data.hour, data.minute), nw ? "N116" : "N92", { w: W - 200, align: "center" }));
+    const [n1, n2] = infoLines(data, o);
+    if (n1) out.push(SerifC(c, 384, n1, 22, false, W - 300));
+    if (n2 && !msgH) out.push(SerifC(c, 420, n2, 16, false, W - 300)); // le message prend sa place (comme l'objet)
   } else if (style === "poster") {
     // 10.0 · Affiche : « Il est » en petit, puis chaque mot de l'heure sur sa ligne, à gauche, en très grand (drawPosterClock)
     const [w2, w3] = frenchTime(data.hour, data.minute);
@@ -408,7 +466,12 @@ export function ClockCanvas({ style, data, options, message }: { style: ClockSty
     if (dh + info + 30 > area - 36) dh = area - 36 - info - 30;
     const top = (area - dh - info - (info ? 10 : 0)) / 2;
     const thin = o.weight === "fin", fat = o.weight === "gras";
-    out.push(BigTime(top, ((thin ? 118 : fat ? 124 : 120) * dh) / 236, dh, Math.max(5, ((thin ? 7 : fat ? 26 : 18) * dh) / 236), data, zero, o.sep));
+    const nw = noonWord(data.hour, data.minute);
+    if (nw) out.push(T(c, W / 2, top + (dh * 3) / 4, nw, "N116", { w: W, align: "center" }));
+    else {
+      out.push(BigTime(top, ((thin ? 118 : fat ? 124 : 120) * dh) / 236, dh, Math.max(5, ((thin ? 7 : fat ? 26 : 18) * dh) / 236), data, zero, o.sep));
+      if (elevenEleven(data.hour, data.minute)) out.push(Star(c, W - M - 6, top + 18, 16));
+    }
     let y = top + dh + 52;
     if (l1) { out.push(C(c, y, l1, "R24")); y += 40; }
     if (l2) out.push(C(c, y, l2, "R18"));

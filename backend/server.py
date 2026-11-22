@@ -29,7 +29,7 @@ import asyncio
 from collections import OrderedDict, defaultdict
 from contextlib import asynccontextmanager
 
-from transit import (delay_hint_from, delay_sample, fireflies_step, NEW_CLOCK_STYLES, clock_style_for, clean_alert_text, short_alert, tiny_alert, quota_interval, precip_text, sun_times, moon_phase, birthdays_on, birthday_text, next_birthdays, battery_history, upcoming_events, event_label, BATTERY_DISPLAY, CLOCK_STYLES, MAIN_ID, MAX_ALARMS, MODE_META, RER_CODES, append_battery_log,
+from transit import (delay_hint_from, delay_sample, fireflies_step, first_snow_day, flap_rows, ghost_departure, season_start, NEW_CLOCK_STYLES, clock_style_for, clean_alert_text, short_alert, tiny_alert, quota_interval, precip_text, sun_times, moon_phase, birthdays_on, birthday_text, next_birthdays, battery_history, upcoming_events, event_label, BATTERY_DISPLAY, CLOCK_STYLES, MAIN_ID, MAX_ALARMS, MODE_META, RER_CODES, append_battery_log,
                      battery_estimate, battery_shown, battery_view, clean_order, line_label, local_day_number,
                      message_left_minutes, mock_headway, next_alarm, next_screen, normalize_days, order_entries, shown_count,
                      pause_remaining_minutes, scheduled_screen, soonest, summarize_departures, traffic_adjusted,
@@ -454,7 +454,7 @@ def valid_tz(v: str):
 
 
 ClockName = Literal["digital", "classic", "stack", "dots", "flip", "analog", "station", "epure", "sun", "words", "poster", "grid", "calendar",
-                    "alarm"]
+                    "alarm", "nouveau"]  # 10.0 : « nouveau » = le cadran « 1900 » (secret : « 1900 » dans « Décrire »)
 
 
 class FaceOptions(BaseModel):
@@ -743,6 +743,10 @@ class Device(BaseDocument):
     bold_digits: bool = False
     # 10.0 (Labo) : fonctions en test qui se passent sur l'objet (allumées depuis le Labo de l'appli)
     labo_fireflies: bool = False  # « Lucioles » : le fond noir s'éclaircit la demi-heure avant le réveil
+    # 10.0 (easter eggs) : le tableau à palettes jusqu'à…, le nombre de passages de l'objet, la première neige
+    flap_until: float = 0
+    syncs: int = 0
+    first_snow: Optional[str] = None
     labo_ink: bool = False  # « Le grain de l'encre » : une photo de la semaine, tramée, l'heure dans un coin
     light_sensor: bool = False                          # fond noir quand la pièce est sombre (capteur de lumière branché)
     # séparation des cases ; 10.0 : « filets » (un trait fin entre deux cases voisines) — le programme n°23 le dessine
@@ -4081,6 +4085,21 @@ async def delete_trip(device_id: str, request: Request = None, x_pin: Optional[s
     return {"ok": True}
 
 
+# 10.0 (easter egg) : 7 touchers sur la version, dans À propos de l'appli : l'objet montre un tableau de gare à palettes
+# pendant une minute (à son prochain passage : tout de suite si l'appli est ouverte, l'objet passe alors plus souvent)
+class EasterIn(BaseModel):
+    kind: Literal["flap"] = "flap"
+
+
+@api_router.post("/devices/{device_id}/easter")
+async def easter_egg(device_id: str, body: EasterIn, request: Request = None, x_pin: Optional[str] = Header(default=None)):
+    dev = await load_device(device_id, request)
+    check_pin(dev, x_pin)
+    until = time.time() + 60
+    await db.devices.update_one({"_id": ObjectId(dev.id)}, {"$set": {"flap_until": until}})
+    return {"ok": True, "until": int(until)}
+
+
 # 10.0 (Labo, « Partager mon trajet ») : un lien que le téléphone envoie à un proche. Il montre le trajet en cours
 # (lignes, arrêts, heures) dans un navigateur, sans compte, et s'éteint à l'arrivée ou quand le trajet est arrêté.
 class TripShareIn(BaseModel):
@@ -6119,7 +6138,39 @@ async def display_payload(dev: Device) -> dict:
         out = legacy_modes(out)
     if live_left(dev.device_id):
         out["live"] = live_left(dev.device_id)
+    try:
+        await add_easter(dev, out)
+    except Exception as e:  # noqa: BLE001 — un petit secret ne doit jamais empêcher l'écran de s'afficher
+        logger.warning("easter eggs: %s", e)
     return out
+
+
+async def add_easter(dev: Device, out: dict) -> None:
+    """10.0 : les easter eggs de l'objet (programme 29 et plus ; les autres ignorent ces champs). Le tableau à palettes
+    une minute après 7 touchers sur la version ; le départ fantôme du 1er avril ; le liseré de la première neige.
+    (11:11, « Midi », le Nouvel An et le cadran « 1900 » sont dessinés par l'objet lui-même.)"""
+    if (dev.firmware_version or 0) < FACES10_FIRMWARE:
+        return
+    p = dev.profiles.get("home") or Profile()
+    local = datetime.now(ZoneInfo(p.timezone))
+    transit = next((w for w in out.get("widgets") or [] if w.get("type") == "transit" and isinstance(w.get("data"), dict)), None)
+    if dev.flap_until and dev.flap_until > time.time():
+        entries = (transit or {}).get("data", {}).get("entries") or []
+        if not entries:  # horloge, écran Maison sans case de transport : les départs de la page Transports
+            entries = (await build_view(dev, effective_profile(dev, datetime.now(PARIS)))).get("transit") or []
+        out["easter"] = {"kind": "flap", "rows": flap_rows(entries)}
+    if local.month == 4 and local.day == 1 and transit:
+        transit["data"] = {**transit["data"], "entries": ghost_departure(transit["data"].get("entries") or [])}
+    src = p.address or p.station
+    raw = await get_weather(src.lat, src.lon) if src else None
+    code = (weather_view(raw) or {}).get("weather_code") if raw else None
+    today = local.date().isoformat()
+    first = first_snow_day(code, today, dev.first_snow, season_start(today))
+    if first and first != dev.first_snow:
+        dev.first_snow = first
+        await db.devices.update_one({"_id": ObjectId(dev.id)}, {"$set": {"first_snow": first}})
+    if first == today:
+        out["snow"] = True
 
 
 async def _display_payload(dev: Device) -> dict:
@@ -6311,7 +6362,14 @@ async def device_sync(device_id: str, body: SyncIn):
     # 10.0 : les réveils que l'objet vient de lire (« Reçu par l'objet » dans l'appli)
     extra["alarm_seen"] = {"sig": alarm_logic.alarms_signature(alarm_logic.as_dicts(dev.alarms)),
                            "at": datetime.now(timezone.utc).isoformat(), "fw": body.firmware}
+    # 10.0 (easter egg) : le 1000e passage de l'objet, un petit mot pendant une heure (s'il n'y a pas déjà un message)
+    syncs = (dev.syncs or 0) + 1
+    extra["syncs"] = syncs
     await record_status(dev, body.battery_level, body.wifi_ok, extra)
+    if syncs == 1000 and not message_left_minutes(dev.message.model_dump() if dev.message else None, datetime.now(PARIS)):
+        dev.message = Message(text="Mille passages à l'heure. Merci !", sender="Quai d'heure",
+                              until=(datetime.now(PARIS) + timedelta(hours=1)).isoformat())
+        await db.devices.update_one({"_id": ObjectId(dev.id)}, {"$set": {"message": dev.message.model_dump()}})
     await upgrade_demo_stops(dev)
     return await display_payload(dev)
 

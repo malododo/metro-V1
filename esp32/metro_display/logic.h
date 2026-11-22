@@ -183,7 +183,8 @@ inline int offsetNow(time_t nowUtc, int serverOffset, time_t offsetAt, bool euRu
 enum : uint8_t { MODE_TRANSPORT = 0, MODE_CLOCK = 1, MODE_HOME = 2 };
 // 10.0 : « Épuré » (un cercle, deux aiguilles) après la gare, « Affiche » (l'heure en lettres, en très grand) après les lettres
 enum : uint8_t { STYLE_DIGITAL = 0, STYLE_ANALOG = 1, STYLE_ALARM = 2, STYLE_WORDS = 3, STYLE_GRID = 4, STYLE_CALENDAR = 5, STYLE_CLASSIC = 6,
-                 STYLE_FLIP = 7, STYLE_STATION = 8, STYLE_STACK = 9, STYLE_DOTS = 10, STYLE_SUN = 11, STYLE_POSTER = 12, STYLE_EPURE = 13 };
+                 STYLE_FLIP = 7, STYLE_STATION = 8, STYLE_STACK = 9, STYLE_DOTS = 10, STYLE_SUN = 11, STYLE_POSTER = 12, STYLE_EPURE = 13,
+                 STYLE_NOUVEAU = 14 };  // 10.0 : « 1900 », le cadran Art nouveau (secret : hors du tour des cadrans)
 const int STYLE_COUNT = 14;
 const uint8_t STYLE_CYCLE[STYLE_COUNT] = {STYLE_DIGITAL, STYLE_CLASSIC, STYLE_STACK, STYLE_DOTS, STYLE_FLIP, STYLE_ANALOG, STYLE_STATION,
                                           STYLE_EPURE, STYLE_SUN, STYLE_WORDS, STYLE_POSTER, STYLE_GRID, STYLE_CALENDAR, STYLE_ALARM};
@@ -226,6 +227,7 @@ inline const char* styleName(uint8_t style) {
     case STYLE_SUN: return "sun";
     case STYLE_POSTER: return "poster";
     case STYLE_EPURE: return "epure";
+    case STYLE_NOUVEAU: return "nouveau";
     default: return "digital";
   }
 }
@@ -245,8 +247,20 @@ inline uint8_t styleFromName(const char* s) {
   if (s[0] == 'c') return STYLE_CALENDAR;               // "calendar"
   if (s[0] == 'p') return STYLE_POSTER;                 // "poster"
   if (s[0] == 'e') return STYLE_EPURE;                  // "epure"
+  if (s[0] == 'n') return STYLE_NOUVEAU;                // "nouveau"
   return STYLE_DIGITAL;
 }
+
+// ------------------------------------------------------------------ 10.0 : petits secrets de l'horloge
+// 12:00 et 00:00 : « Midi », « Minuit » en toutes lettres (cadrans à chiffres) ; 11:11 : une petite étoile ;
+// le 31 décembre à 23:59 : un compte à rebours, puis « Bonne année » (jusqu'à 00:01).
+inline const char* noonWord(int hour, int minute) {
+  if (minute != 0) return nullptr;
+  return hour == 12 ? "Midi" : hour == 0 ? "Minuit" : nullptr;
+}
+inline bool elevenEleven(int hour, int minute) { return hour == 11 && minute == 11; }
+inline bool newYearMinute(int mon, int mday, int hour, int minute) { return mon == 11 && mday == 31 && hour == 23 && minute == 59; }
+inline bool newYearFirst(int mon, int mday, int hour, int minute) { return mon == 0 && mday == 1 && hour == 0 && minute == 0; }
 
 // ------------------------------------------------------------------ l'heure en toutes lettres
 // « Il est / sept heures / vingt-cinq », arrondi aux 5 minutes, comme on le dit à voix haute (midi, minuit,

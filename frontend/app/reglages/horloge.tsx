@@ -5,7 +5,7 @@ import * as Haptics from "expo-haptics";
 import React, { useEffect, useRef, useState } from "react";
 import { Pressable, ScrollView, useWindowDimensions, View } from "react-native";
 
-import { CLOCK_FAMILIES, CLOCK_STYLES, ClockOptions, ClockStyle, DEFAULT_CLOCK_OPTIONS, FACE_SEP, FACE_WEIGHTS, FaceOptions, faceOptions, FaceSep, FaceWeight } from "@/src/api";
+import { CLOCK_FAMILIES, CLOCK_STYLES, ClockOptions, NOUVEAU_FACE, ClockStyle, DEFAULT_CLOCK_OPTIONS, FACE_SEP, FACE_WEIGHTS, FaceOptions, faceOptions, FaceSep, FaceWeight } from "@/src/api";
 import { EinkClockScaled } from "@/src/components/EinkClockCanvas";
 import { bandText } from "@/src/components/EinkGrid";
 import { AfterTransition, Group, MenuRow, SubPage, TINT, ToggleRow, useGrouped } from "@/src/components/IosList";
@@ -13,6 +13,7 @@ import { MiniCanvas } from "@/src/components/ModePanels";
 import { Text } from "@/src/components/TText";
 import { PressableScale } from "@/src/components/ui";
 import { t } from "@/src/i18n";
+import { use1900 } from "@/src/secrets";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
 import { useMetro } from "@/src/useMetro";
 
@@ -48,11 +49,14 @@ export default function ClockSettings() {
   // un réglage du cadran regardé seulement (les autres cadrans gardent le leur)
   const setFace = (st: ClockStyle, patch: FaceOptions) => set({ faces: { ...(o.faces ?? {}), [st]: { ...(o.faces?.[st] ?? {}), ...patch } } });
   const current = m.clockStyle;
+  // 10.0 (easter egg) : « 1900 » écrit dans « Décrire » ajoute le cadran Art nouveau à la fin de la liste
+  const has1900 = use1900() || current === "nouveau";
+  const FACES = has1900 ? [...CLOCK_STYLES, NOUVEAU_FACE] : CLOCK_STYLES;
   const cardW = Math.round(Math.min(screenW - 72, 360));
   const GAP = 12;
   const step = cardW + GAP;
   const side = (screenW - cardW) / 2;
-  const startIndex = Math.max(0, CLOCK_STYLES.findIndex((c) => c.style === current));
+  const startIndex = Math.max(0, FACES.findIndex((c) => c.style === current));
   const [focus, setFocus] = useState(startIndex);
   const scroller = useRef<any>(null);
   const touched = useRef(false);
@@ -71,7 +75,7 @@ export default function ClockSettings() {
     scroller.current?.scrollTo({ x: i * step, animated: true });
     setFocus(i);
   };
-  const face = CLOCK_STYLES[focus] ?? CLOCK_STYLES[0];
+  const face = FACES[focus] ?? FACES[0];
   const style = face.style;
   const fo = faceOptions(o, style);
   const onScreen = style === current && m.mode === "clock";
@@ -86,7 +90,7 @@ export default function ClockSettings() {
             <Pressable
               key={f.key}
               testID={`clock-family-${f.key}`}
-              onPress={() => goTo(CLOCK_STYLES.findIndex((c) => c.family === f.key))}
+              onPress={() => goTo(FACES.findIndex((c) => c.family === f.key))}
               style={[s.family, { backgroundColor: on ? colors.onSurface : g.card }]}
             >
               <Text style={[s.familyText, { color: on ? g.page : colors.onSurface }]}>{t(f.label)}</Text>
@@ -112,13 +116,13 @@ export default function ClockSettings() {
           decelerationRate="fast"
           contentContainerStyle={{ paddingHorizontal: side, gap: GAP, paddingVertical: 6 }}
           onMomentumScrollEnd={(e: any) => {
-            const i = Math.max(0, Math.min(CLOCK_STYLES.length - 1, Math.round(e.nativeEvent.contentOffset.x / step)));
+            const i = Math.max(0, Math.min(FACES.length - 1, Math.round(e.nativeEvent.contentOffset.x / step)));
             if (i !== focus) Haptics.selectionAsync().catch(() => undefined);
             setFocus(i);
           }}
           testID="clock-gallery"
         >
-          {CLOCK_STYLES.map((c, i) => {
+          {FACES.map((c, i) => {
             const mine = c.style === current;
             return (
               <Pressable key={c.style} testID={`clock-style-${c.style}`} onPress={() => goTo(i)} style={{ width: cardW }}>
@@ -143,7 +147,7 @@ export default function ClockSettings() {
       </AfterTransition>
 
       <View style={s.dots}>
-        {CLOCK_STYLES.map((c, i) => (
+        {FACES.map((c, i) => (
           <View key={c.style} style={[s.dot, { backgroundColor: i === focus ? colors.onSurface : colors.border, width: i === focus ? 16 : 6 }]} />
         ))}
       </View>

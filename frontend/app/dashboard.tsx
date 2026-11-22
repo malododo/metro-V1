@@ -13,6 +13,7 @@ import { captureRef } from "react-native-view-shot";
 import { InstallHint } from "@/src/components/InstallHint";
 import { PhoneCustomize } from "@/src/components/PhoneCustomize";
 import { usePhoneBlocks } from "@/src/phoneBlocks";
+import { ShakeTrain } from "@/src/components/ShakeTrain";
 import { PhoneShortcuts } from "@/src/components/PhoneShortcuts";
 import { useShortcuts } from "@/src/shortcuts";
 import { useLabo } from "@/src/labo";
@@ -101,9 +102,13 @@ export default function Dashboard() {
   const { data: screens = [] } = useMyDevices();
   // La roue crantée tourne quand on l'ouvre, et revient en place au retour
   const spin = useRef(new Animated.Value(0)).current;
+  // la page à l'écran : la rame qu'on secoue (ShakeTrain) n'écoute l'accéléromètre que pendant ce temps
+  const [focused, setFocused] = useState(true);
   useFocusEffect(
     useCallback(() => {
+      setFocused(true);
       Animated.spring(spin, { toValue: 0, useNativeDriver: true, speed: 8, bounciness: 6 }).start();
+      return () => setFocused(false);
     }, [spin]),
   );
   const openSettings = () => {
@@ -832,6 +837,7 @@ export default function Dashboard() {
           </View>
         ) : null}
       </Sheet>
+      <ShakeTrain line={profile?.line} active={focused} />
     </View>
   );
 }

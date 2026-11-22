@@ -57,7 +57,7 @@ export const PLACE_ICONS = ["house", "briefcase", "tree-palm", "school", "dumbbe
 export const MAIN_STOP_ID = "main";
 export const MAX_EXTRAS = 7; // 8 lignes en tout, autant de métros, RER ou bus qu'on veut
 export type DisplayMode = "transport" | "clock" | "home";
-export type ClockStyle = "digital" | "classic" | "stack" | "dots" | "flip" | "analog" | "station" | "epure" | "sun" | "words" | "poster" | "grid" | "calendar" | "alarm";
+export type ClockStyle = "digital" | "classic" | "stack" | "dots" | "flip" | "analog" | "station" | "epure" | "sun" | "words" | "poster" | "grid" | "calendar" | "alarm" | "nouveau";
 export type ClockOptions = {
   dark: boolean;
   show_date: boolean;
@@ -125,6 +125,8 @@ export const CLOCK_STYLES: { style: ClockStyle; label: string; desc: string; fam
   { style: "calendar", label: "Calendrier", desc: "Le jour en grand", family: "info" },
   { style: "alarm", label: "Chevet", desc: "L’heure, le réveil et la météo", family: "info" },
 ];
+// 10.0 (easter egg) : « 1900 » écrit dans « Décrire » (éditeur de l'écran) ajoute ce cadran à la fin de la liste
+export const NOUVEAU_FACE: (typeof CLOCK_STYLES)[number] = { style: "nouveau", label: "1900", desc: "Façon entrées de métro d’époque", family: "info" };
 export const CLOCK_FAMILIES: { key: ClockFamily; label: string }[] = [
   { key: "digits", label: "Chiffres" },
   { key: "hands", label: "Aiguilles" },
@@ -961,6 +963,11 @@ async function deviceCall(path: string, method: "PUT" | "DELETE", body?: unknown
 }
 export const uploadPhoto = (image: string, when?: Exclude<PhotoWhen, "off">) => deviceCall("/photo", "PUT", { image, when });
 export const removePhoto = () => deviceCall("/photo", "DELETE");
+// 10.0 (easter egg) : 7 touchers sur la version : l'objet montre un tableau de gare à palettes pendant une minute
+export async function easterFlap() {
+  const id = await ensureDeviceId();
+  return api<{ ok: boolean; until: number }>(`/devices/${id}/easter`, { method: "POST", body: JSON.stringify({ kind: "flap" }) });
+}
 // 10.0 (Labo, « Le grain de l'encre ») : jusqu'à 8 photos, une par semaine, tramées avec du grain, l'heure dans un coin
 export const uploadWeekPhotos = (images: string[], when?: Exclude<PhotoWhen, "off">) => deviceCall("/photos/week", "PUT", { images, when });
 export const removeWeekPhotos = () => deviceCall("/photos/week", "DELETE");

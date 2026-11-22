@@ -12,6 +12,7 @@ import { Text } from "@/src/components/TText";
 import { APP_FONTS } from "@/src/appFonts";
 import { getIcon, ICON_COLORS, ICON_DESIGNS, iconImage, iconParts, subscribeIcon } from "@/src/appIcons";
 import { t } from "@/src/i18n";
+import { easterFlap } from "@/src/api";
 import { unlockGold, useGold } from "@/src/secrets";
 import { ACCENTS, fonts, makeStyles, useAppearance, useTheme } from "@/src/theme";
 
@@ -60,6 +61,7 @@ export function VersionRow() {
   const s = useStyles();
   const gold = useGold();
   const [taps, setTaps] = useState(0);
+  const [firstGold, setFirstGold] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const version = Constants.expoConfig?.version ?? "1.0";
   const tap = () => {
@@ -67,12 +69,16 @@ export function VersionRow() {
     timer.current = setTimeout(() => setTaps(0), 1500);
     const n = taps + 1;
     setTaps(n);
-    if (n >= 7 && !gold) {
+    if (n === 7) {
+      // 10.0 : l'objet montre un tableau de gare à palettes pendant une minute (et, la première fois, la ligne d'or)
+      if (!gold) setFirstGold(true);
       unlockGold();
+      easterFlap().catch(() => undefined);
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => undefined);
-    } else if (n >= 3 && !gold) Haptics.selectionAsync().catch(() => undefined);
+    } else if (n >= 3 && n < 7) Haptics.selectionAsync().catch(() => undefined);
   };
-  const value = !gold && taps >= 3 && taps < 7 ? `Encore ${7 - taps}…` : gold && taps >= 7 ? "Ligne d’or débloquée" : version;
+  const value =
+    taps >= 3 && taps < 7 ? t(`Encore ${7 - taps} touchers…`) : taps >= 7 ? t(firstGold ? "Ligne d’or débloquée" : "Regardez l’objet") : version;
   return (
     <Pressable testID="row-version" onPress={tap} style={s.row}>
       <View style={[s.tile, { backgroundColor: gold ? "#B8860B" : "#8E8E93" }]}>

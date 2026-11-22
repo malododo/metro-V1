@@ -329,6 +329,16 @@ int main() {
     textStepRoles(9, r); CHECK(r[0] == 0 && r[1] == 1 && r[2] == 2);
     CHECK(textStepFrom(0, false) == 3 && textStepFrom(0, true) == 5 && textStepFrom(2, true) == 2 && textStepFrom(7, false) == 3);
   }
+  // 10.0 (easter eggs) : midi/minuit en toutes lettres, 11:11, le Nouvel An, le cadran 1900 (hors du cycle)
+  {
+    CHECK(strcmp(noonWord(12, 0), "Midi") == 0 && strcmp(noonWord(0, 0), "Minuit") == 0);
+    CHECK(noonWord(12, 1) == nullptr && noonWord(11, 59) == nullptr && noonWord(23, 0) == nullptr);
+    CHECK(elevenEleven(11, 11) && !elevenEleven(23, 11) && !elevenEleven(11, 12));
+    CHECK(newYearMinute(11, 31, 23, 59) && !newYearMinute(11, 31, 23, 58) && !newYearMinute(0, 31, 23, 59));
+    CHECK(newYearFirst(0, 1, 0, 0) && !newYearFirst(0, 1, 0, 1) && !newYearFirst(11, 31, 0, 0));
+    CHECK(styleFromName("nouveau") == STYLE_NOUVEAU && strcmp(styleName(STYLE_NOUVEAU), "nouveau") == 0);
+    for (int i = 0; i < (int)(sizeof(STYLE_CYCLE) / sizeof(STYLE_CYCLE[0])); i++) CHECK(STYLE_CYCLE[i] != STYLE_NOUVEAU);
+  }
   printf(fails ? "ECHECS: %d\n" : "logic.h : tous les tests passent\n", fails);
   return fails ? 1 : 0;
 }

@@ -39,7 +39,7 @@ import {
 } from "@/src/api";
 import { CitySheet } from "@/src/components/CitySheet";
 import { EinkCase } from "@/src/components/EinkCanvas";
-import { useScreenReader } from "@/src/a11y";
+import { haptic, useScreenReader } from "@/src/a11y";
 import { slotOrder } from "@/src/components/EinkGrid";
 import { useGoogle } from "@/src/googleTasks";
 import { Box, planLayout } from "@/src/gridLayout";
@@ -53,6 +53,8 @@ import { MonthGrid, Sheet } from "@/src/components/Sheet";
 import { PrimaryButton, Segmented } from "@/src/components/ui";
 import { daysLabel, describeTiles, DescribeResult, hoursLabel, placeTiles } from "@/src/describe";
 import { locale, t } from "@/src/i18n";
+import { iosAlert } from "@/src/components/Dialog";
+import { unlock1900 } from "@/src/secrets";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
 
 const defaults = (t: WidgetType): Record<string, any> =>
@@ -259,6 +261,14 @@ export default function ScreenEditor() {
   const compose = async (text: string) => {
     const q = text.trim();
     if (!q || thinking) return;
+    // 10.0 (easter egg) : « 1900 » met l'objet à l'heure des premières entrées du métro
+    if (q === "1900") {
+      unlock1900();
+      haptic("success");
+      await updateDevice({ display_mode: "clock", clock_style: "nouveau" }).catch(() => undefined);
+      iosAlert(t("Paris, 1900"), t("L’objet prend l’heure des premières entrées du métro. Le cadran reste dans Horloge, à la fin de la liste."));
+      return;
+    }
     setThinking(true);
     try {
       const r = await describeTiles(

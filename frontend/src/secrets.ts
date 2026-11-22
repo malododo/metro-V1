@@ -25,6 +25,25 @@ export function useGold() {
   return useSyncExternalStore(subscribe, get, get);
 }
 
+// 10.0 : « 1900 » écrit dans « Décrire » : le cadran Art nouveau rejoint la liste des cadrans de l'Horloge
+let nouveau = false;
+const getNouveau = () => nouveau;
+storage
+  .getItem("secret_1900", false as boolean)
+  .then((v) => {
+    nouveau = v === true;
+    listeners.forEach((l) => l());
+  })
+  .catch(() => undefined);
+export function unlock1900() {
+  nouveau = true;
+  storage.setItem("secret_1900", true);
+  listeners.forEach((l) => l());
+}
+export function use1900() {
+  return useSyncExternalStore(subscribe, getNouveau, getNouveau);
+}
+
 // Le petit mot sous l'animation d'ouverture, selon le moment
 export function introLine(d = new Date()) {
   const h = d.getHours();

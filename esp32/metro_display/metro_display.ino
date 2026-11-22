@@ -267,6 +267,7 @@ const int W = 800, H = 480, M = 40;  // marges
 // points blancs de plus en plus serrés, trame de Bayer 8 × 8), puis l'écran passe en blanc les 5 dernières minutes (6).
 // Le serveur envoie l'étape (« fireflies ») et revient toutes les 5 minutes pendant cette demi-heure.
 int gFireflies = 0;
+bool gSnow = false;  // 10.0 (easter egg) : la première neige de l'hiver (voir drawSnowEdge)
 void paperFill() {
   if (gFireflies >= 6 && PAPER == GxEPD_BLACK) setColors(false);
   display.fillScreen(PAPER);
@@ -633,6 +634,7 @@ void applyServerState(JsonDocument& d) {
     strlcpy(gPicPath, pic["path"] | "", sizeof(gPicPath));
   }
   gFireflies = d["fireflies"] | 0;
+  gSnow = d["snow"] | false;
   const char* ts = d["transport_style"] | "epure";
   // 10.0 : thèmes Quai (4), Magazine (5), Minimal (6), Gros texte (7)
   gBoard = !strcmp(ts, "tableau") ? 1 : !strcmp(ts, "londres") ? 2 : !strcmp(ts, "gare") ? 3 : !strcmp(ts, "quai") ? 4
@@ -713,11 +715,29 @@ void drawCorners() {
   }
 }
 
+// 10.0 (easter egg) : le jour de la première neige de l'hiver (le serveur le sait), un liseré de neige en haut de
+// l'écran, toute la journée : des bosses irrégulières, blanches sur fond noir, ourlées de noir sur fond blanc.
+void drawSnowEdge() {
+  bool dark = PAPER == GxEPD_BLACK;
+  for (int x = -8, i = 0; x < W + 22; x += 22, i++) {
+    int rr = 10 + (i * 7) % 5;
+    if (dark) display.fillCircle(x, -2, rr, INK);
+    else {
+      display.fillCircle(x, -2, rr, PAPER);
+      display.drawCircle(x, -2, rr, INK);
+    }
+  }
+}
+
 void render(bool full, void (*draw)(JsonDocument&), JsonDocument& doc) {
   if (full) display.setFullWindow();
   else display.setPartialWindow(0, 0, W, H);
   display.firstPage();
-  do { draw(doc); drawCorners(); } while (display.nextPage());
+  do {
+    draw(doc);
+    if (gSnow) drawSnowEdge();
+    drawCorners();
+  } while (display.nextPage());
   display.powerOff();
 }
 
@@ -739,7 +759,7 @@ void showMessage(const char* title, const char* sub, bool full) {
 String transportSignature(JsonDocument& d) {
   String sig, part;
   const char* keys[] = {"state", "screen_on", "paused", "night", "widgets", "alert_banner", "dark", "transport_style", "screen", "gare", "london_light",
-                        "info_bar", "trip", "fireflies"};  // 10.0 : « trip » (écran « En route »), « fireflies » (Lucioles)
+                        "info_bar", "trip", "fireflies", "snow"};  // 10.0 : « trip » (« En route »), « fireflies » (Lucioles), « snow »
   for (const char* k : keys) {
     part = "";
     serializeJson(d[k], part);
@@ -989,11 +1009,112 @@ void offlineFallback(bool full, const char* title, const char* sub) {
   showMessage(title, sub, full);
 }
 
+// ------------------------------------------------------------------ 10.0 : easter eggs de l'objet
+// Le tableau à palettes (7 touchers sur la version dans l'appli) : le serveur envoie « easter » une minute, avec les
+// prochains départs en lettres capitales ; chaque lettre sur sa palette, fendue au milieu, comme les anciens
+// tableaux de gare.
+void flapCells(int x, int y, const char* s, int n) {
+  for (int i = 0; i < n; i++) {
+    int cx = x + i * 40;
+    display.fillRoundRect(cx, y, 36, 56, 5, INK);
+    char ch[2] = {(s && i < (int)strlen(s)) ? s[i] : ' ', 0};
+    if (ch[0] != ' ') {
+      u8g2.setForegroundColor(PAPER);
+      u8g2.setBackgroundColor(INK);
+      u8g2.setFont(u8g2_font_helvB24_tf);
+      u8g2.drawUTF8(cx + (36 - u8g2.getUTF8Width(ch)) / 2, y + 42, ch);
+      u8g2.setForegroundColor(INK);
+      u8g2.setBackgroundColor(PAPER);
+    }
+    display.drawFastHLine(cx, y + 28, 36, PAPER);  // la fente de la palette
+  }
+}
+void drawFlapDoc(JsonDocument& d) {
+  setColors(false);
+  display.fillScreen(PAPER);
+  text(24, 62, "DEPARTS", u8g2_font_helvB24_tf);
+  text(W - 24, 62, "QUAI D'HEURE", F0_R18, true);
+  int y = 92;
+  for (JsonArray row : d["easter"]["rows"].as<JsonArray>()) {
+    if (y > H - 70) break;
+    flapCells(24, y, row[0] | "", 3);  // ligne (3), destination (13), minutes (2) : 752 px
+    flapCells(24 + 3 * 40 + 16, y, row[1] | "", 13);
+    flapCells(24 + 16 * 40 + 32, y, row[2] | "", 2);
+    y += 76;
+  }
+}
+bool flapNow(JsonDocument& d) { return strcmp(d["easter"]["kind"] | "", "flap") == 0; }
+bool showFlap(bool full) {
+  if (!gHaveDoc || !flapNow(gLastDoc)) return false;
+  String part, sig = "flap|";
+  serializeJson(gLastDoc["easter"], part);
+  sig += part;
+  if (sig == lastSignature && !full) return true;
+  lastSignature = sig;
+  render(true, drawFlapDoc, gLastDoc);
+  return true;
+}
+
+// Le 31 décembre à 23:59 : « Bonne année dans … » et les secondes, une par une (rafraîchissement partiel), puis
+// « Bonne année » et l'année, jusqu'à 00:01. Une minute éveillée par an.
+int gNyCount = 0, gNyYear = 0;
+void drawNewYear(JsonDocument&) {
+  setColors(false);
+  display.fillScreen(PAPER);
+  const uint8_t* F = u8g2_font_logisoso92_tn;
+  if (gNyCount > 0) {
+    centerText(W / 2, 110, String("Bonne année dans"), F_R24);
+    String n = String(gNyCount);
+    drawText2x((W - 2 * textWidth(n.c_str(), F)) / 2, 330, n.c_str(), F);
+  } else {
+    centerText(W / 2, 200, String("Bonne année"), u8g2_font_logisoso58_tf);
+    String y = String(gNyYear);
+    drawText2x((W - 2 * textWidth(y.c_str(), F)) / 2, 420, y.c_str(), F);
+    for (int i = 0; i < 5; i++) drawStar(110 + i * 145, 60 + (i % 2) * 30, 10 + (i % 3) * 4);
+  }
+}
+bool newYearScreen(time_t now) {
+  if (!timeIsValid(now)) return false;
+  struct tm lt;
+  localtime_r(&now, &lt);
+  if (newYearFirst(lt.tm_mon, lt.tm_mday, lt.tm_hour, lt.tm_min)) {
+    if (lastSignature == "newyear") return true;
+    gNyCount = 0;
+    gNyYear = lt.tm_year + 1900;
+    lastSignature = "newyear";
+    render(true, drawNewYear, msgDoc);
+    return true;
+  }
+  if (!newYearMinute(lt.tm_mon, lt.tm_mday, lt.tm_hour, lt.tm_min)) return false;
+  gNyYear = lt.tm_year + 1901;
+#ifdef HOST_HARNESS
+  gNyCount = 60 - lt.tm_sec;
+  render(true, drawNewYear, msgDoc);
+#else
+  bool first = true;
+  for (;;) {
+    time_t t = time(nullptr);
+    struct tm x;
+    localtime_r(&t, &x);
+    if (!newYearMinute(x.tm_mon, x.tm_mday, x.tm_hour, x.tm_min)) break;
+    gNyCount = 60 - x.tm_sec;
+    render(first, drawNewYear, msgDoc);
+    first = false;
+    while (time(nullptr) == t) delay(20);
+  }
+  gNyCount = 0;
+  render(true, drawNewYear, msgDoc);
+#endif
+  lastSignature = "newyear";
+  return true;
+}
+
 void updateOnce(bool full) {
   refreshOffset();  // 10.0 : heure d'été passée sans Wi-Fi
   time_t now = time(nullptr);
+  if (newYearScreen(now)) return;  // 10.0 : le compte à rebours du Nouvel An
   // Horloges : on dessine tout de suite avec l'heure interne (réaction immédiate au bouton), le réseau vient après.
-  if (gMode == MODE_CLOCK && timeIsValid(now) && !gPicKind) {
+  if (gMode == MODE_CLOCK && timeIsValid(now) && !gPicKind && !(gHaveDoc && flapNow(gLastDoc))) {
     showClock(full || gForceFull);
     gForceFull = false;
     full = false;
@@ -1039,6 +1160,7 @@ void updateOnce(bool full) {
     f = true;
     gDarkDrawn = dk;
   }
+  if (showFlap(f)) return;     // 10.0 : le tableau à palettes, une minute
   if (showPicture(f)) return;  // photo de la semaine ou dessin : à la place de l'écran habituel
   if (gMode == MODE_CLOCK) {  // nouvelles infos (réveil, météo…) : redessiné seulement si quelque chose a changé
     showClock(f);

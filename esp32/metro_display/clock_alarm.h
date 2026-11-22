@@ -631,6 +631,9 @@ void drawClockMessage(int y) {  // sur un trait, en gras : lisible de loin
   u8g2.drawUTF8(x + nw, y + (f == F_B24 ? 11 : 9), t.c_str());
 }
 
+void drawStar(int cx, int cy, int r);  // 10.0 : les petits secrets (plus bas, après drawText2x)
+void drawNoonWord(const char* w, int cx, int base);
+
 // ------------------------------------------------------------------ 1. horloge numérique
 void drawDigitalClock(time_t now, const struct tm& lt) {
   String l1, l2;
@@ -642,7 +645,11 @@ void drawDigitalClock(time_t now, const struct tm& lt) {
   int top = (area - dh - info - (info ? 10 : 0)) / 2;
   bool thin = gFaceWeight == 0;  // 10.0 : épaisseur du cadran (fine 7, normale 18, grasse 26 px)
   int tt = (thin ? 7 : gFaceWeight == 2 ? 26 : 18) * dh / 236;
-  drawBigTime(lt.tm_hour, lt.tm_min, W / 2, top, (thin ? 118 : gFaceWeight == 2 ? 124 : 120) * dh / 236, dh, tt < 5 ? 5 : tt);
+  if (const char* nw = noonWord(lt.tm_hour, lt.tm_min)) drawNoonWord(nw, W / 2, top + dh * 3 / 4);  // 10.0 : « Midi »
+  else {
+    drawBigTime(lt.tm_hour, lt.tm_min, W / 2, top, (thin ? 118 : gFaceWeight == 2 ? 124 : 120) * dh / 236, dh, tt < 5 ? 5 : tt);
+    if (elevenEleven(lt.tm_hour, lt.tm_min)) drawStar(W - M - 6, top + 18, 16);  // 10.0 : 11:11
+  }
   int y = top + dh + 52;
   if (l1.length()) { centerFit(W / 2, y, l1, F_R24, W - 2 * M); y += 40; }
   if (l2.length()) centerFit(W / 2, y, l2, F_R18, W - 2 * M);
@@ -692,6 +699,26 @@ void drawText2x(int x, int base, const char* s, const uint8_t* font, uint16_t co
 }
 #endif
 
+// ------------------------------------------------------------------ 10.0 : les petits secrets des cadrans à chiffres
+// Une étoile à cinq branches (11:11), dessinée en triangles depuis son centre
+void drawStar(int cx, int cy, int r) {
+  int px[10], py[10];
+  for (int i = 0; i < 10; i++) {
+    float rr = (i % 2) ? r * 0.42f : (float)r;
+    float a = -1.5707963f + i * 0.6283185f;
+    px[i] = cx + (int)(rr * cosf(a));
+    py[i] = cy + (int)(rr * sinf(a));
+  }
+  for (int i = 0; i < 10; i++) display.fillTriangle(cx, cy, px[i], py[i], px[(i + 1) % 10], py[(i + 1) % 10], INK);
+}
+// « Midi » / « Minuit » à la place des chiffres, aussi grand que possible dans la largeur
+void drawNoonWord(const char* w, int cx, int base) {
+  const uint8_t* F = u8g2_font_logisoso58_tf;
+  int tw = 2 * textWidth(w, F);
+  if (tw <= W - 2 * M) drawText2x(cx - tw / 2, base, w, F);
+  else centerText(cx, base, String(w), F);
+}
+
 void drawClassicClock(time_t now, const struct tm& lt) {
   const uint8_t* F = u8g2_font_logisoso92_tn;
   String hh = String(gClockOpts.zero && lt.tm_hour < 10 ? "0" : "") + lt.tm_hour;
@@ -707,6 +734,14 @@ void drawClassicClock(time_t now, const struct tm& lt) {
   int sw = 2 * textWidth(":", F);
   int tw = 2 * textWidth(hh.c_str(), F) + sw + 2 * textWidth(mm.c_str(), F) + bold;
   int x = (W - tw) / 2;
+  if (const char* nw = noonWord(lt.tm_hour, lt.tm_min)) {  // 10.0 : « Midi », « Minuit »
+    drawNoonWord(nw, W / 2, base - 20);
+    int y = base + 54;
+    if (l1.length()) { centerFit(W / 2, y, l1, F_R24, W - 2 * M); y += 40; }
+    if (l2.length()) centerFit(W / 2, y, l2, F_R18, W - 2 * M);
+    return;
+  }
+  if (elevenEleven(lt.tm_hour, lt.tm_min)) drawStar(W / 2, base - 216, 16);  // 10.0 : 11:11, une petite étoile au-dessus
   for (int k = 0; k <= bold; k += 3) drawText2x(x + k, base, hh.c_str(), F);
   x += 2 * textWidth(hh.c_str(), F);
   if (gFaceSep == 0) for (int k = 0; k <= bold; k += 3) drawText2x(x + k, base, ":", F);
@@ -832,6 +867,55 @@ void drawAnalogClock(time_t now, const struct tm& lt, bool station = false) {
 // ------------------------------------------------------------------ 10.0 · Affiche : l'heure en lettres, en très grand
 // « Il est » en petit, puis chaque mot de l'heure sur sa ligne, à gauche (« neuf / heures / moins dix »), en chiffres de
 // 84 px (la police de 42 px dessinée deux fois plus grande) ; en 58 px si une ligne ne tient pas. La date et la météo dessous.
+// ------------------------------------------------------------------ 10.0 : « 1900 », le cadran Art nouveau (secret)
+// Façon entrées de métro d'époque : deux tiges qui montent des coins et se recourbent, leurs lanternes, la plaque
+// « QUAI D'HEURE » entre elles sous un arc, et l'heure en grand dessous. On l'obtient en écrivant « 1900 » dans
+// « Décrire » de l'appli.
+void stemArc(int cx, int cy, int r, float a0, float a1, int t) {  // un arc épais (t traits), de a0 à a1 (radians)
+  for (int k = 0; k < t; k++) {
+    int px = -1, py = -1;
+    for (int i = 0; i <= 24; i++) {
+      float a = a0 + (a1 - a0) * i / 24.0f;
+      int x = cx + (int)((r + k) * cosf(a)), y = cy + (int)((r + k) * sinf(a));
+      if (px >= 0) display.drawLine(px, py, x, y, INK);
+      px = x; py = y;
+    }
+  }
+}
+void drawLantern(int cx, int cy) {
+  display.fillCircle(cx, cy, 17, INK);
+  display.fillCircle(cx, cy, 11, PAPER);
+  display.fillCircle(cx - 3, cy - 3, 4, INK);  // le reflet
+  display.fillRect(cx - 5, cy + 16, 11, 6, INK);  // la bague
+}
+void drawNouveauClock(time_t now, const struct tm& lt) {
+  // les deux tiges : des coins du bas jusqu'aux lanternes, recourbées vers l'intérieur en haut
+  for (int side = 0; side < 2; side++) {
+    int x = side ? W - 64 : 64, dir = side ? -1 : 1;
+    for (int k = -2; k <= 2; k++) display.drawLine(x + k, H - 22, x + k, 150, INK);
+    stemArc(x + dir * 46, 150, 44, side ? -0.1f : 3.24f, side ? -1.75f : 4.88f, 4);  // la crosse
+    for (int y = 196; y < H - 40; y += 64) stemArc(x - dir * 2, y, 9, side ? 1.0f : 2.14f, side ? 5.3f : -2.16f, 2);  // les nœuds
+    drawLantern(x + dir * 46, 92);
+  }
+  // l'arc et la plaque
+  stemArc(W / 2, 470, 380, 3.66f, 5.76f, 3);
+  display.fillRoundRect(170, 30, W - 340, 58, 10, INK);
+  display.drawRoundRect(162, 22, W - 324, 74, 14, INK);
+  u8g2.setForegroundColor(PAPER);
+  u8g2.setBackgroundColor(INK);
+  centerText(W / 2, 71, String("QUAI D'HEURE"), u8g2_font_ncenB24_tf);
+  u8g2.setForegroundColor(INK);
+  u8g2.setBackgroundColor(PAPER);
+  // l'heure sous l'arc, toujours à la même taille (92 px : la taille double déborderait de l'arc à 10:00 comme à 1:11)
+  String hm = String(lt.tm_hour) + ":" + (lt.tm_min < 10 ? "0" : "") + lt.tm_min;
+  if (const char* nw = noonWord(lt.tm_hour, lt.tm_min)) drawNoonWord(nw, W / 2, 300);
+  else centerText(W / 2, 300, hm, u8g2_font_logisoso92_tn);
+  String l1, l2;
+  clockInfo(now, lt, l1, l2);
+  if (l1.length()) centerFit(W / 2, 384, l1, u8g2_font_ncenR24_tf, W - 300);
+  if (l2.length() && !clockMsgH()) centerFit(W / 2, 420, l2, u8g2_font_ncenR18_tf, W - 300);  // le message prend sa place
+}
+
 void drawPosterClock(time_t now, const struct tm& lt) {
   char w2[24], w3[24];
   frenchTime(lt.tm_hour, lt.tm_min, w2, sizeof w2, w3, sizeof w3);
@@ -1207,6 +1291,7 @@ void drawClockScreenIn() {
   else if (gStyle == STYLE_SUN) drawSunClock(now, lt);
   else if (gStyle == STYLE_POSTER) drawPosterClock(now, lt);
   else if (gStyle == STYLE_EPURE) drawEpureClock(now, lt);
+  else if (gStyle == STYLE_NOUVEAU) drawNouveauClock(now, lt);
   else drawDigitalClock(now, lt);
   // le message en bas, sur un trait — sauf la grille de lettres (rien : elle prend tout l'écran), le chevet (sur son
   // trait), les cadrans qui le posent dans leur colonne (aiguilles, gare, empilé) et le soleil (sous sa courbe)

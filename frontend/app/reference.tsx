@@ -7,6 +7,7 @@ import { View } from "react-native";
 
 import { CheckRow, Group, MenuRow, Row, SubPage, TINT, ToggleRow, useGrouped } from "@/src/components/IosList";
 import { PhoneCard } from "@/src/components/PhoneShortcuts";
+import { TrainCars } from "@/src/components/ShakeTrain";
 import { Text } from "@/src/components/TText";
 import { LineBadge, PrimaryButton, Segmented } from "@/src/components/ui";
 import { ColorScheme, fonts, ForceScheme, makeStyles, radii } from "@/src/theme";
@@ -53,6 +54,12 @@ function Sample() {
             <LineBadge key={l.id} line={l as any} />
           ))}
         </View>
+      </View>
+      <Text style={s.head}>La rame qu’on secoue</Text>
+      <View style={{ gap: 10 }}>
+        {LINES.slice(0, 2).map((l) => (
+          <TrainCars key={l.id} line={l as any} />
+        ))}
       </View>
     </View>
   );

@@ -169,7 +169,7 @@ CLOCK_STYLES = ("digital", "classic", "stack", "dots", "flip", "analog", "statio
 NEW_CLOCK_STYLES = ("stack", "dots", "sun")
 # 10.0 : « epure » (un cercle, deux aiguilles) et « poster » (Affiche : l'heure en lettres, en très grand) ; un programme
 # plus ancien montre à la place le cadran le plus proche
-FACES10_FALLBACK = {"epure": "analog", "poster": "words"}
+FACES10_FALLBACK = {"epure": "analog", "poster": "words", "nouveau": "classic"}  # 10.0 : « nouveau » = « 1900 » (secret)
 
 
 def clock_style_for(style: str, firmware: int, faces10: int, home: int) -> str:
@@ -895,6 +895,58 @@ def delay_hint_from(doc: Optional[dict], weekday: int, hour: int, min_samples: i
     if mean < 1.5:
         return None
     return {"minutes": int(round(mean)), "day": DAYS_NAMES[weekday], "part": day_part(hour), "n": int(n)}
+
+
+# ---------------------------------------------------------------- 10.0 : easter eggs de l'objet (calculs purs)
+SNOW_CODES = {71, 73, 75, 77, 85, 86}  # codes météo WMO de la neige
+
+
+def ascii_caps(s: str, n: int) -> str:
+    """En capitales sans accents (les palettes de l'objet n'ont que l'alphabet de base), coupé à n lettres."""
+    import unicodedata
+    t = unicodedata.normalize("NFD", str(s or "").replace("’", "'")).encode("ascii", "ignore").decode().upper()
+    t = re.sub(r"[^A-Z0-9 '\-]", " ", t)
+    return re.sub(r" +", " ", t).strip()[:n]
+
+
+def flap_rows(entries: list, limit: int = 4) -> list:
+    """Le tableau à palettes : [ligne, destination, minutes] des prochains départs (3, 13 et 2 lettres)."""
+    rows = []
+    for e in entries or []:
+        if not isinstance(e, dict) or e.get("state") != "ok":
+            continue
+        m = e.get("minutes")
+        rows.append([ascii_caps((e.get("line") or {}).get("code", ""), 3), ascii_caps(e.get("destination") or e.get("direction") or "", 13),
+                     "--" if m is None else ("99" if m > 99 else str(m))])
+        if len(rows) >= limit:
+            break
+    return rows or [["", "QUAI D HEURE", ""]]
+
+
+def first_snow_day(weather_code: Optional[int], today: str, known: Optional[str], season_start: str) -> Optional[str]:
+    """Le jour de la première neige de l'hiver : celui déjà connu s'il est de cet hiver, sinon aujourd'hui s'il neige
+    (de novembre à avril), sinon rien. Les dates sont « AAAA-MM-JJ » ; season_start : le 1er septembre de l'hiver."""
+    if known and known >= season_start:
+        return known
+    month = int(today[5:7])
+    if weather_code in SNOW_CODES and (month >= 11 or month <= 4):
+        return today
+    return None
+
+
+def season_start(today: str) -> str:
+    y, m = int(today[:4]), int(today[5:7])
+    return f"{y if m >= 9 else y - 1}-09-01"
+
+
+def ghost_departure(entries: list) -> list:
+    """Le 1er avril : un départ fantôme en tête de la case, « Ligne 0 → La Lune · 3 min » (la case garde sa taille)."""
+    if not entries:
+        return entries
+    ghost = {**entries[0], "id": "ghost", "mode": "metro", "line": {"id": "ghost", "code": "0", "color": "#B8860B", "text_color": "#FFFFFF", "mode": "metro"},
+             "direction": "La Lune", "destination": "La Lune", "minutes": 3, "time": None, "leave": 0, "following": [], "state": "ok",
+             "realtime": False, "warn": False}
+    return [ghost, *entries[:-1]] if len(entries) > 1 else [ghost]
 
 
 TIMETABLE_DAYS = ("week", "sat", "sun")

@@ -457,3 +457,27 @@ def test_delay_sample_and_hint():
     assert _t.delay_hint_from({"n": 20, "sum": 20}, 3, 8) is None  # une minute en moyenne : rien à signaler
     assert _t.delay_hint_from(None, 3, 8) is None
     assert _t.delay_hint_from({"n": 8, "sum": 24}, 4, 19)["part"] == "soir"
+
+
+# ---- 10.0 easter eggs de l'objet
+def test_flap_rows_ascii_caps():
+    import transit as _t
+    e = [{"state": "ok", "line": {"code": "12"}, "destination": "Mairie d'Issy", "minutes": 4},
+         {"state": "no_service", "line": {"code": "2"}},
+         {"state": "ok", "line": {"code": "RER A"}, "direction": "Château de Vincennes", "minutes": 120},
+         {"state": "ok", "line": {"code": "T2"}, "destination": "Pont de Bezons", "minutes": None}]
+    assert _t.flap_rows(e) == [["12", "MAIRIE D'ISSY", "4"], ["RER", "CHATEAU DE VI", "99"], ["T2", "PONT DE BEZON", "--"]]
+    assert _t.flap_rows([]) == [["", "QUAI D HEURE", ""]]
+
+
+def test_first_snow_and_ghost():
+    import transit as _t
+    assert _t.season_start("2026-12-03") == "2026-09-01" and _t.season_start("2027-02-10") == "2026-09-01"
+    assert _t.first_snow_day(73, "2026-12-03", None, "2026-09-01") == "2026-12-03"  # il neige : c'est la première
+    assert _t.first_snow_day(73, "2026-12-09", "2026-12-03", "2026-09-01") == "2026-12-03"  # déjà vue cet hiver
+    assert _t.first_snow_day(3, "2026-12-09", "2025-12-20", "2026-09-01") is None  # celle de l'an dernier ne compte plus
+    assert _t.first_snow_day(73, "2026-07-01", None, "2025-09-01") is None  # pas en été (grêle de montagne…)
+    e = [{"id": "a", "state": "ok", "minutes": 2}, {"id": "b", "state": "ok", "minutes": 6}]
+    g = _t.ghost_departure(e)
+    assert len(g) == 2 and g[0]["line"]["code"] == "0" and g[0]["direction"] == "La Lune" and g[0]["minutes"] == 3 and g[1]["id"] == "a"
+    assert _t.ghost_departure([]) == []
