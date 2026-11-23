@@ -134,6 +134,38 @@ with sync_playwright() as p:
     shot(page, "reglages-transport", "Réglages › Transport : le groupe s'appelle maintenant « Mes lieux »")
     page.close()
 
+    # « Ajouter un lieu », du début à la fin : la feuille Nouveau lieu, l'adresse, la carte, la page du lieu créé
+    def scroll_all(page):
+        page.evaluate("() => document.querySelectorAll('div').forEach(d => { if (d.scrollHeight > d.clientHeight + 40) d.scrollTop = d.scrollHeight; })")
+        page.wait_for_timeout(1200)
+
+    page = open_page(ctx, "/departs", 5000)
+    if tap(page, "place-new", 1500):
+        shot(page, "lieu-1-feuille", "Ajouter un lieu : la feuille « Nouveau lieu » (suggestions, nom, icône)")
+        try:
+            page.get_by_test_id("new-place-name").first.fill("Salle de sport")
+            page.wait_for_timeout(600)
+            shot(page, "lieu-2-nom", "Ajouter un lieu : un nom tapé à la main")
+        except Exception as e:  # noqa: BLE001
+            done.append(f"nom impossible : {e}"[:200])
+        if tap(page, "new-place-next", 4000):
+            shot(page, "lieu-3-adresse", "Ajouter un lieu : la page de l'adresse, vide")
+            try:
+                page.get_by_test_id("address-search-input").first.fill("12 rue des Abbesses Paris")
+                page.wait_for_timeout(4000)
+                shot(page, "lieu-4-recherche", "Ajouter un lieu : les adresses proposées")
+            except Exception as e:  # noqa: BLE001
+                done.append(f"adresse impossible : {e}"[:200])
+            if tap(page, "address-suggestion-0", 6000):
+                shot(page, "lieu-5-choisie", "Ajouter un lieu : l'adresse choisie, la carte et les arrêts autour")
+                scroll_all(page)
+                shot(page, "lieu-6-choisie-bas", "Ajouter un lieu : le bas de la page (arrêts autour, « Garder ce lieu »)")
+                if tap(page, "address-continue-button", 6000):
+                    shot(page, "lieu-7-cree", "Ajouter un lieu : la page du lieu juste créé")
+                    scroll_all(page)
+                    shot(page, "lieu-8-cree-bas", "Ajouter un lieu : le bas de la page du lieu")
+    page.close()
+
     # Le même accueil en sombre (Réglages › Apparence › Sombre)
     dark = browser.new_context(viewport={"width": 393, "height": 852}, device_scale_factor=2, is_mobile=True, has_touch=True,
                                locale="fr-FR", timezone_id="Europe/Paris")
