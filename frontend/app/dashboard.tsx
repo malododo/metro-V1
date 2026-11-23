@@ -202,7 +202,15 @@ export default function Dashboard() {
   else if (v?.device.paired && v.device.online === false) state = "offline";
   else if (v?.device.paired && v.device.wifi_ok === false) state = "nowifi";
   else if (v?.state === "no_metro") state = "no_metro";
-  const rec = state !== "ok" ? RECOVERY[state] : null;
+  // V10 : « aucun départ » ne concerne que l'écran Transport (l'objet en Horloge ou en Maison n'en dit rien), et la nuit
+  // c'est la fin du service, pas une panne
+  const night = new Date().getHours() < 5;
+  const rec =
+    state === "ok" || (state === "no_metro" && m.mode !== "transport")
+      ? null
+      : state === "no_metro" && night
+        ? { ...RECOVERY.no_metro, icon: "moon", title: "Fin du service", desc: "Plus de départ cette nuit dans cette direction : reprise au premier passage du matin." }
+        : RECOVERY[state];
   // hors ligne : l'aperçu montre les dernières données (minutes recomptées) ; « Hors ligne » seulement s'il ne reste rien
   const offline = state === "network";
   const previewStatus = offline ? (!v || v.next_minutes == null ? t("Hors ligne") : undefined) : rec?.status;
@@ -441,7 +449,7 @@ export default function Dashboard() {
                     showPicture
                     view={views[p]}
                     fallback={{ station: profile?.station?.name, line: profile?.line, direction: profile?.both_directions ? null : profile?.direction }}
-                    unavailableStatus={previewStatus}
+                    unavailableStatus={p === "transport" || offline ? previewStatus : undefined}
                   />
                   </View>
                 </Pressable>

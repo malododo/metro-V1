@@ -3101,5 +3101,7 @@ const T: Record<string, string> = {
   "Vérifié le {0} à {1}": "Comprovat el {0} a les {1}",
   "Mise à jour · {0} Mo": "Actualització · {0} MB",
   "Téléchargement… {0} Mo": "S’està baixant… {0} MB",
+  "Fin du service": "Fi del servei",
+  "Plus de départ cette nuit dans cette direction : reprise au premier passage du matin.": "Ja no hi ha sortides aquesta nit en aquesta direcció: es reprèn amb la primera del matí.",
 };
 export default T;

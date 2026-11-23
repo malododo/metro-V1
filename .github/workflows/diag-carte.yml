@@ -3,7 +3,7 @@ name: Diagnostic carte
 on:
   push:
     branches: [main]
-    paths: [".github/workflows/diag-carte.yml", ".github/diag/carte.py"]
+    paths: [".github/workflows/diag-carte.yml", ".github/diag/carte.py", ".github/diag/vitesse.py"]
   workflow_dispatch:
 jobs:
   carte:
@@ -15,3 +15,7 @@ jobs:
         env:
           B: ${{ vars.BACKEND_URL }}
         run: python3 .github/diag/carte.py
+      - name: Vitesse du serveur
+        env:
+          B: ${{ vars.BACKEND_URL }}
+        run: python3 .github/diag/vitesse.py

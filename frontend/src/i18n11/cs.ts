@@ -3101,5 +3101,7 @@ const T: Record<string, string> = {
   "Vérifié le {0} à {1}": "Zkontrolováno {0} v {1}",
   "Mise à jour · {0} Mo": "Aktualizace · {0} MB",
   "Téléchargement… {0} Mo": "Stahování… {0} MB",
+  "Fin du service": "Konec provozu",
+  "Plus de départ cette nuit dans cette direction : reprise au premier passage du matin.": "Dnes v noci už v tomto směru nic nejede: provoz začne prvním ranním spojem.",
 };
 export default T;

@@ -3101,5 +3101,7 @@ const T: Record<string, string> = {
   "Vérifié le {0} à {1}": "Kontrollerad {0} kl. {1}",
   "Mise à jour · {0} Mo": "Uppdatering · {0} MB",
   "Téléchargement… {0} Mo": "Hämtar… {0} MB",
+  "Fin du service": "Trafiken slut",
+  "Plus de départ cette nuit dans cette direction : reprise au premier passage du matin.": "Inga fler avgångar i natt i den här riktningen: fortsätter med den första på morgonen.",
 };
 export default T;
