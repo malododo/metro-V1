@@ -48,6 +48,19 @@ with sync_playwright() as p:
     # 1. L'accueil, en ligne
     page = open_page(ctx, "/dashboard", 6000)
     shot(page, "accueil", "l'accueil, serveur joignable (données de démonstration)")
+    # 1 bis. Les aperçus Horloge et Maison (pour les maquettes du point 9), puis retour à Transport
+    for mode, note in (("clock", "l'accueil, écran Horloge choisi"), ("home", "l'accueil, écran Maison choisi")):
+        try:
+            page.get_by_test_id(f"mode-{mode}").click()
+            page.wait_for_timeout(4000)
+            shot(page, f"accueil-{mode}", note)
+        except Exception as e:  # noqa: BLE001
+            done.append(f"appui sur {mode} impossible : {e}"[:200])
+    try:
+        page.get_by_test_id("mode-transport").click()
+        page.wait_for_timeout(3000)
+    except Exception:  # noqa: BLE001
+        pass
 
     # 2. Le même accueil sans réseau, 7 minutes plus tard : minutes recomptées, ligne « Hors ligne »
     page.clock.install()
