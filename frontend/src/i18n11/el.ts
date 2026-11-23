@@ -3079,5 +3079,6 @@ const T: Record<string, string> = {
   "lieu": "τοποθεσία",
   "Choisissez d’abord un trajet dans « Mes lieux ».": "Επιλέξτε πρώτα μια διαδρομή στο «Οι τοποθεσίες μου».",
   "Les widgets suivent l’appli : vos lignes et leur ordre viennent de « Mes lieux ».": "Τα widget ακολουθούν την εφαρμογή: οι γραμμές και η σειρά τους έρχονται από το «Οι τοποθεσίες μου».",
+  "Seule la première ligne s’affiche sur l’écran (Transport › nombre).": "Μόνο η πρώτη γραμμή εμφανίζεται στην οθόνη (Συγκοινωνίες › αριθμός).",
 };
 export default T;

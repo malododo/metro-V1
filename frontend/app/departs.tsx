@@ -152,7 +152,7 @@ export default function Departures() {
       )}
       <Text style={s.footer}>
         {lines.length > 1 ? `${t("Glissez une ligne par sa poignée pour changer l’ordre.")} ` : ""}
-        {m.custom ? t("Écran « Sur mesure » : chaque case choisit sa ligne.") : `${t("Les")} ${shown} ${t(shown > 1 ? "premières lignes s’affichent sur l’écran (Transport › nombre)." : "première ligne s’affiche sur l’écran (Transport › nombre).")}`}
+        {m.custom ? t("Écran « Sur mesure » : chaque case choisit sa ligne.") : shown > 1 ? `${t("Les")} ${shown} ${t("premières lignes s’affichent sur l’écran (Transport › nombre).")}` : t("Seule la première ligne s’affiche sur l’écran (Transport › nombre).")}
         {pending ? `  ${t("Envoi en cours…")}` : ""}
       </Text>
 

@@ -3079,5 +3079,6 @@ const T: Record<string, string> = {
   "lieu": "plats",
   "Choisissez d’abord un trajet dans « Mes lieux ».": "Välj först en rutt under ”Mina platser”.",
   "Les widgets suivent l’appli : vos lignes et leur ordre viennent de « Mes lieux ».": "Widgetarna följer appen: dina linjer och deras ordning kommer från ”Mina platser”.",
+  "Seule la première ligne s’affiche sur l’écran (Transport › nombre).": "Bara den första linjen visas på skärmen (Kollektivtrafik › antal).",
 };
 export default T;

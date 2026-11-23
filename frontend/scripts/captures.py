@@ -80,6 +80,32 @@ with sync_playwright() as p:
         tap(page, "home-toast-undo", 2500)
     page.close()
 
+    # V10, point 9 : la bannière d'une perturbation. Le serveur de démonstration n'en a pas : la réponse du serveur est
+    # complétée dans le navigateur avec une perturbation sur le RER A (c'est l'appli qui la dessine, rien n'est collé).
+    ALERT = {"id": "capt-rer-a", "kind": "perturbation", "title": "RER A", "text": "Trafic ralenti entre Nation et La Défense",
+             "short": "Trafic ralenti entre Nation et La Défense", "tiny": "Ralenti entre Nation et La Défense",
+             "line_codes": ["A"], "line_labels": ["RER A"], "level": 2, "upcoming": False}
+
+    def with_alert(route):
+        try:
+            resp = route.fetch()
+            data = resp.json()
+            if isinstance(data, dict) and "device" in data:
+                data["alert_banner"] = ALERT
+                data["alerts"] = [ALERT] + list(data.get("alerts") or [])
+            route.fulfill(response=resp, json=data)
+        except Exception:  # noqa: BLE001
+            route.continue_()
+
+    page = ctx.new_page()
+    page.route("**/dashboard/**", with_alert)
+    page.goto(f"{APP}/dashboard", wait_until="networkidle", timeout=90000)
+    page.wait_for_timeout(6000)
+    shot(page, "accueil-perturbation", "point 9 : une perturbation — petite bannière sous le titre (× la cache 8 h, un toucher ouvre Info trafic)")
+    if tap(page, "screen-alert", 2500):
+        shot(page, "accueil-perturbation-info", "point 9 : un toucher sur la bannière ouvre Info trafic")
+    page.close()
+
     # Le même accueil sans réseau, 7 minutes plus tard : minutes recomptées, ligne « Hors ligne »
     page = open_page(ctx, "/dashboard", 1000)
     page.clock.install()

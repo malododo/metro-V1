@@ -395,7 +395,8 @@ export default function Dashboard() {
   const vsch = v?.screen_schedule;
   const progValue = !sch?.enabled ? "Désactivé" : vsch?.override && vsch.next_switch ? t(`Reprend à ${hm(Date.parse(vsch.next_switch))}`) : "Activé";
   const CHOSEN: Record<DisplayMode, string> = { transport: "Transport choisi", clock: "Horloge choisie", home: "Maison choisie" };
-  const onWall = state === "ok" ? v?.alert_banner ?? null : null;
+  // la perturbation que montre l'objet ; sinon la plus grave en cours sur les lignes suivies (pas les travaux à venir)
+  const onWall = state === "ok" ? v?.alert_banner ?? allAlerts.find((a) => !a.upcoming && a.kind !== "travaux") ?? null : null;
   const banner = onWall && !(seenAlerts?.[onWall.id] && Date.now() - seenAlerts[onWall.id] < 8 * 3600000) ? onWall : null;
   const screenPage = (
     <>
@@ -426,7 +427,8 @@ export default function Dashboard() {
               flash(CHOSEN[to], () => m.setScreen(was, m.clockStyle));
             }}
             renderPage={(p) => (
-              <View>
+              // un peu de marge dessous : l'ombre du cadre n'est pas coupée par le défilement
+              <View style={{ paddingBottom: 14 }}>
                 {/* l'objet tel qu'il est au mur : son cadre en noyer ; un toucher ouvre le réglage de cet écran */}
                 <Pressable
                   testID={`frame-${p}`}
@@ -1129,7 +1131,7 @@ const useStyles = makeStyles((c) => ({
   title: { fontFamily: fonts.bold, fontSize: 34, letterSpacing: -0.9, color: c.onSurface, flexShrink: 1 },
   gear: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center" },
   // V10, point 9 : le cadre en noyer de l'objet (le seul « objet » de la page : une teinte, pas de veinage)
-  walnut: { backgroundColor: "#5A3E2B", borderRadius: 16, padding: 8, shadowColor: "#2B1D12", shadowOpacity: 0.22, shadowRadius: 14, shadowOffset: { width: 0, height: 6 }, elevation: 5 },
+  walnut: { backgroundColor: "#5A3E2B", borderRadius: 16, padding: 8, shadowColor: "#2B1D12", shadowOpacity: 0.2, shadowRadius: 8, shadowOffset: { width: 0, height: 5 }, elevation: 5 },
   banner: { flexDirection: "row", alignItems: "center", gap: 10, borderRadius: 18, paddingHorizontal: 12, minHeight: 56 },
   bannerIcon: { width: 30, height: 30, borderRadius: 15, alignItems: "center", justifyContent: "center" },
   bannerTitle: { fontFamily: fonts.semibold, fontSize: 15, color: c.onSurface },
@@ -1200,7 +1202,7 @@ const useStyles = makeStyles((c) => ({
   tipText: { fontFamily: fonts.regular, fontSize: 12, color: c.muted, flexShrink: 1 },
   share: { height: 30, minWidth: 30, alignItems: "flex-end", justifyContent: "center" },
   status: { flexDirection: "row", alignItems: "center", gap: 12, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 11 },
-  sync: { flexDirection: "row", alignItems: "center", gap: 7, paddingHorizontal: 4, paddingTop: 12, minHeight: 28 },
+  sync: { flexDirection: "row", alignItems: "center", gap: 7, paddingHorizontal: 4, paddingTop: 0, minHeight: 22 },
   syncDot: { width: 7, height: 7, borderRadius: 4 },
   syncText: { fontFamily: fonts.medium, fontSize: 13, color: c.muted },
   syncSub: { fontFamily: fonts.regular, color: c.muted },

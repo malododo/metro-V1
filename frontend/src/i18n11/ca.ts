@@ -3079,5 +3079,6 @@ const T: Record<string, string> = {
   "lieu": "lloc",
   "Choisissez d’abord un trajet dans « Mes lieux ».": "Tria primer un trajecte a «Els meus llocs».",
   "Les widgets suivent l’appli : vos lignes et leur ordre viennent de « Mes lieux ».": "Els widgets segueixen l’app: les línies i el seu ordre vénen d’«Els meus llocs».",
+  "Seule la première ligne s’affiche sur l’écran (Transport › nombre).": "Només la primera línia surt a la pantalla (Transport › nombre).",
 };
 export default T;

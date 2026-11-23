@@ -3079,5 +3079,6 @@ const T: Record<string, string> = {
   "lieu": "loc",
   "Choisissez d’abord un trajet dans « Mes lieux ».": "Alegeți mai întâi un traseu în „Locurile mele”.",
   "Les widgets suivent l’appli : vos lignes et leur ordre viennent de « Mes lieux ».": "Widgeturile urmează aplicația: liniile și ordinea lor vin din „Locurile mele”.",
+  "Seule la première ligne s’affiche sur l’écran (Transport › nombre).": "Doar prima linie apare pe ecran (Transport › număr).",
 };
 export default T;

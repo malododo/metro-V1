@@ -3079,5 +3079,6 @@ const T: Record<string, string> = {
   "lieu": "місце",
   "Choisissez d’abord un trajet dans « Mes lieux ».": "Спершу виберіть маршрут у «Мої місця».",
   "Les widgets suivent l’appli : vos lignes et leur ordre viennent de « Mes lieux ».": "Віджети слідують за застосунком: лінії та їхній порядок беруться з «Мої місця».",
+  "Seule la première ligne s’affiche sur l’écran (Transport › nombre).": "На екрані показано лише першу лінію (Транспорт › кількість).",
 };
 export default T;
