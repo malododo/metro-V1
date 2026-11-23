@@ -1,0 +1,122 @@
+# V10, point 8 bis : « Publier la mise à jour de l'appli » (Actions › Publier la mise à jour de l'appli › Run workflow).
+# Fabrique la mise à jour (pages, textes, langues, couleurs, carte…) pour le DERNIER APK publié dans « Releases », la range
+# dans la branche « ota » ; le serveur netcup la recopie dans les 5 minutes (deploy/update.sh) et la signe à chaque
+# demande avec sa clé (deploy/ota-keys.sh). Les téléphones la trouvent dans Réglages › Mise à jour de l'appli.
+# Refusée si la partie native a changé depuis cet APK (module, permission, widget, version d'Expo) : il faut alors un APK.
+name: Publier la mise à jour de l'appli
+on:
+  workflow_dispatch:
+    inputs:
+      notes:
+        description: "Nouveautés, séparées par des « ; » (montrées dans Réglages › Mise à jour de l'appli)"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ota
+  cancel-in-progress: false
+
+jobs:
+  publier:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      EXPO_PUBLIC_BACKEND_URL: ${{ vars.BACKEND_URL }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Le dernier APK (son runtime, son empreinte, ses dépendances)
+        run: |
+          [ -n "$EXPO_PUBLIC_BACKEND_URL" ] || { echo "::error::Variable BACKEND_URL absente"; exit 1; }
+          TAG=$(gh release list --limit 50 --json tagName -q '[.[] | select(.tagName | startswith("apk-"))][0].tagName')
+          [ -n "$TAG" ] || { echo "::error::Aucun APK dans « Releases »"; exit 1; }
+          N=${TAG#apk-}
+          mkdir -p /tmp/apk
+          if ! gh release download "$TAG" -p native.json -p yarn.lock -D /tmp/apk; then
+            echo "::error::L'APK n°$N date d'avant les mises à jour de l'appli : il faut d'abord refaire un APK (Actions › APK Android)."
+            exit 1
+          fi
+          echo "APK_N=$N" >> "$GITHUB_ENV"
+          echo "APP_RUNTIME=apk-$N" >> "$GITHUB_ENV"
+          echo "APK n°$N : $(cat /tmp/apk/native.json | tr -d '\n')"
+
+      - name: Les mêmes dépendances que l'APK
+        working-directory: frontend
+        run: |
+          cp /tmp/apk/yarn.lock yarn.lock
+          yarn install --frozen-lockfile
+
+      - name: Vérifier que l'APK sait lancer cette mise à jour
+        working-directory: frontend
+        run: |
+          NOW=$(node scripts/native-fingerprint.js | node -pe 'JSON.parse(require("fs").readFileSync(0, "utf8")).hash')
+          THEN=$(node -pe 'require("/tmp/apk/native.json").fingerprint')
+          echo "Empreinte de l'APK : $THEN ; maintenant : $NOW"
+          if [ "$NOW" != "$THEN" ]; then
+            echo "::error::La partie native a changé depuis l'APK n°$APK_N (module, permission, widget ou version d'Expo) : cette fois il faut un nouvel APK, pas une mise à jour."
+            exit 1
+          fi
+
+      - name: Fabriquer la mise à jour
+        working-directory: frontend
+        env:
+          NOTES: ${{ github.event.inputs.notes }}
+        run: |
+          git fetch -q origin ota:refs/remotes/origin/ota || true
+          LAST=$( (git ls-tree -d --name-only "origin/ota:updates/$APP_RUNTIME" 2>/dev/null || true) | sort | tail -1 )
+          K=$(( 10#${LAST:-0} + 1 ))
+          SEQ=$(printf "%04d" "$K")
+          MAJOR=$(node -pe 'String(require("/tmp/apk/native.json").version || "1.0").split(".")[0]')
+          LABEL="$MAJOR.$K"
+          export LABEL_V="$LABEL"
+          echo "LABEL=$LABEL" >> "$GITHUB_ENV"
+          echo "SEQ=$SEQ" >> "$GITHUB_ENV"
+          # le nom de version montré dans l'appli (À propos, Mise à jour de l'appli) et la date de la mise à jour
+          node -e '
+            const fs = require("fs"); const app = JSON.parse(fs.readFileSync("app.json", "utf8"));
+            app.expo.version = process.env.LABEL_V; app.expo.android = { ...(app.expo.android || {}), versionCode: Number(process.env.APK_N) };
+            app.expo.extra = { ...(app.expo.extra || {}), buildDate: new Date().toISOString() };
+            fs.writeFileSync("app.json", JSON.stringify(app, null, 2) + "\n");
+          '
+          echo "EXPO_PUBLIC_BACKEND_URL=$EXPO_PUBLIC_BACKEND_URL" > .env
+          mkdir -p code-signing
+          curl -fsS "$EXPO_PUBLIC_BACKEND_URL/api/updates/certificate.pem" -o code-signing/certificate.pem
+          rm -rf /tmp/out
+          NODE_ENV=production npx expo export --platform android --output-dir /tmp/out
+          npx expo config --json --type public > /tmp/out/expoConfig.json
+          node -e '
+            const notes = (process.env.NOTES || "").split(";").map((x) => x.trim()).filter(Boolean);
+            const info = { label: process.env.LABEL_V, notes, created_at: new Date().toISOString(), apk: Number(process.env.APK_N), commit: process.env.GITHUB_SHA };
+            require("fs").writeFileSync("/tmp/out/info.json", JSON.stringify(info, null, 1) + "\n");
+          '
+          echo "Mise à jour $LABEL : $(du -sh /tmp/out | cut -f1)"
+
+      - name: Ranger dans la branche « ota » (10 mises à jour par APK, les 3 derniers APK)
+        run: |
+          rm -rf /tmp/ota && mkdir -p /tmp/ota
+          if git rev-parse -q --verify refs/remotes/origin/ota >/dev/null; then git archive refs/remotes/origin/ota | tar -x -C /tmp/ota; fi
+          mkdir -p "/tmp/ota/updates/$APP_RUNTIME/$SEQ"
+          cp -r /tmp/out/. "/tmp/ota/updates/$APP_RUNTIME/$SEQ/"
+          cd /tmp/ota/updates
+          ls -1d apk-*/ 2>/dev/null | sed 's#/$##' | sort -t- -k2 -n | head -n -3 | xargs -r rm -rf
+          for r in */; do ls -1d "$r"*/ | sort | head -n -10 | xargs -r rm -rf; done
+          cd /tmp/ota
+          git init -q -b ota
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Mise à jour de l'appli $LABEL (APK n°$APK_N)"
+          git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git" ota
+          {
+            echo "### Mise à jour de l'appli $LABEL publiée"
+            echo "Pour l'APK n°$APK_N. Le serveur la sert dans les 5 minutes ; les téléphones la voient dans Réglages › Mise à jour de l'appli."
+          } >> "$GITHUB_STEP_SUMMARY"

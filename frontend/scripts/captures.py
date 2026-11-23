@@ -166,6 +166,21 @@ with sync_playwright() as p:
                     shot(page, "lieu-8-cree-bas", "Ajouter un lieu : le bas de la page du lieu")
     page.close()
 
+    # V10, point 8 bis : Réglages › Mise à jour de l'appli. Sur le web les mises à jour n'existent pas : la page montre
+    # « arrivent dans l'appli Android », et ?apercu=… ses autres états avec un exemple (la vraie page, des données d'exemple)
+    page = open_page(ctx, "/settings", 4000)
+    scroll_all(page)
+    shot(page, "maj-reglages", "Réglages : « Mise à jour de l’appli » au-dessus d’« À propos » (la pastille rouge apparaît quand une mise à jour attend)")
+    page.close()
+    for kind, note in (("disponible", "une mise à jour attend : version, poids, nouveautés, « Télécharger et installer »"),
+                       ("telechargement", "le téléchargement, avec sa barre"),
+                       ("prete", "prête : « Redémarrer maintenant » ou « Plus tard »"),
+                       ("ajour", "à jour : l’heure de la dernière vérification, « Rechercher »"),
+                       ("", "sur le web (ou en développement) : pas de mises à jour, la page le dit")):
+        page = open_page(ctx, "/reglages/mise-a-jour" + (f"?apercu={kind}" if kind else ""), 3500)
+        shot(page, f"maj-{kind or 'web'}", "Mise à jour de l’appli : " + note)
+        page.close()
+
     # Le même accueil en sombre (Réglages › Apparence › Sombre)
     dark = browser.new_context(viewport={"width": 393, "height": 852}, device_scale_factor=2, is_mobile=True, has_touch=True,
                                locale="fr-FR", timezone_id="Europe/Paris")

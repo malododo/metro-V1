@@ -22,6 +22,7 @@ import { queryClient } from "@/src/query-client";
 import { restoreAppFont } from "@/src/appFonts";
 import { loadIcon, watchIconChange } from "@/src/appIcons";
 import { loadSecrets } from "@/src/secrets";
+import { autoUpdate, loadUpdatePrefs } from "@/src/appUpdates";
 import { useReduceMotion } from "@/src/a11y";
 import { loadLang, t, useLang } from "@/src/i18n";
 import { loadThemePreference, useTheme } from "@/src/theme";
@@ -136,6 +137,8 @@ function useForegroundSync() {
     syncTile().catch(() => undefined); // tuile « Pause de l'écran » d'Android
     const t = setTimeout(() => syncAll().catch(() => undefined), 1500);
     const crashes = setTimeout(() => sendCrashes().catch(() => undefined), 4000); // V10 : les plantages des fois précédentes
+    // V10, point 8 bis : mise à jour de l'appli cherchée et téléchargée en arrière-plan (installée à la prochaine ouverture)
+    const upd = setTimeout(() => loadUpdatePrefs().then(autoUpdate).catch(() => undefined), 6000);
     // réglages en attente (serveur injoignable un instant) : renvoyés au retour dans l'appli, et toutes les 20 s
     flushWrites().catch(() => undefined);
     const retry = setInterval(() => {
@@ -145,6 +148,7 @@ function useForegroundSync() {
       if (st === "active") {
         syncAll().catch(() => undefined);
         flushWrites().catch(() => undefined);
+        autoUpdate().catch(() => undefined);
       }
     });
     // Toucher une notification ouvre la bonne page (agenda, anniversaires…)
@@ -158,6 +162,7 @@ function useForegroundSync() {
     return () => {
       clearTimeout(t);
       clearTimeout(crashes);
+      clearTimeout(upd);
       clearInterval(retry);
       sub.remove();
       tap?.remove();

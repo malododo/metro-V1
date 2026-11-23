@@ -39,6 +39,10 @@ jobs:
     if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 75
+    # V10, point 8 bis : l'APK reçoit les mises à jour de notre serveur (app.config.js), pour son « runtime » à lui
+    env:
+      APP_RUNTIME: apk-${{ github.run_number }}
+      EXPO_PUBLIC_BACKEND_URL: ${{ vars.BACKEND_URL }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -77,6 +81,30 @@ jobs:
         run: |
           echo "EXPO_PUBLIC_BACKEND_URL=${{ vars.BACKEND_URL }}" > .env
           yarn install
+      # V10, point 8 bis : l'empreinte native de cet APK (gardée dans « Releases » avec yarn.lock) : « Publier la mise à
+      # jour de l'appli » refuse une mise à jour que cet APK ne saurait pas lancer. Puis le certificat du serveur, qui
+      # vérifie la signature de chaque mise à jour (sans lui, l'APK marche, mais sans mises à jour).
+      - name: Empreinte native et certificat des mises à jour
+        working-directory: frontend
+        env:
+          RUN: ${{ github.run_number }}
+        run: |
+          cp app.json /tmp/app.json.built && git show HEAD:frontend/app.json > app.json && mv .env /tmp/env.built
+          node scripts/native-fingerprint.js > /tmp/fp.json
+          mv /tmp/app.json.built app.json && mv /tmp/env.built .env
+          node -e '
+            const fp = JSON.parse(require("fs").readFileSync("/tmp/fp.json", "utf8"));
+            const out = { apk: Number(process.env.RUN), runtime: process.env.APP_RUNTIME, version: process.env.APP_VERSION, fingerprint: fp.hash };
+            require("fs").writeFileSync("native.json", JSON.stringify(out, null, 1) + "\n");
+            console.log("Empreinte native", fp.hash);
+          '
+          mkdir -p code-signing
+          if curl -fsS "${{ vars.BACKEND_URL }}/api/updates/certificate.pem" -o code-signing/certificate.pem; then
+            echo "Mises à jour de l'appli : branchées ($APP_RUNTIME)"
+          else
+            rm -f code-signing/certificate.pem
+            echo "::warning::Pas de certificat sur le serveur (lancer deploy/ota-keys.sh) : cet APK n'aura pas les mises à jour automatiques"
+          fi
       - name: Préparer et compiler l'APK
         id: build
         continue-on-error: true
@@ -107,6 +135,8 @@ jobs:
         run: |
           node scripts/no-widget/apply.js
           yarn install
+          # cet APK n'a pas le widget : aucune mise à jour (faite avec le widget) ne doit lui être envoyée
+          node -e 'const f="native.json",fs=require("fs"),j=JSON.parse(fs.readFileSync(f,"utf8"));j.fingerprint="sans-widget";fs.writeFileSync(f,JSON.stringify(j,null,1)+"\n")' 
           rm -rf android
           npx expo prebuild --platform android --no-install
           cd android && ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a
@@ -121,4 +151,7 @@ jobs:
           tag_name: apk-${{ github.run_number }}
           name: Quai d'heure ${{ env.APP_VERSION }} (Android)
           body: ${{ env.NO_WIDGET == '1' && 'Ouvre cette page sur ton téléphone Android et touche Metro.apk pour l''installer. (Compilé sans les widgets ni le choix d''icône.)' || 'Ouvre cette page sur ton téléphone Android et touche Metro.apk pour l''installer.' }}
-          files: Metro.apk
+          files: |
+            Metro.apk
+            frontend/native.json
+            frontend/yarn.lock

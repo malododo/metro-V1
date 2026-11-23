@@ -56,3 +56,14 @@ et installe la sauvegarde de chaque nuit (3 h 30, les 14 dernières dans /opt/qu
 
 Mémoire : `docker stats --no-stream` (l'API est limitée à 3 Go, la base à 700 Mo).
 
+## Les mises à jour de l'appli (V10, point 8 bis)
+Une seule fois, la clé qui signe les mises à jour (elle reste sur ce serveur) :
+
+    bash /opt/quai/deploy/ota-keys.sh
+
+Puis un APK (Actions › APK Android) : il prend le certificat de ce serveur et reçoit ensuite les mises à jour.
+Pour publier une mise à jour : Actions › « Publier la mise à jour de l'appli » › Run workflow (les nouveautés, séparées
+par des « ; »). Le serveur la récupère dans les 5 minutes (branche « ota », recopiée dans /opt/quai-ota/current).
+Vérifier : `curl -s "https://<DOMAIN>/api/updates/latest?platform=android&runtime=apk-<n° de l'APK>"`.
+Si la partie native a changé (module, permission, widget, version d'Expo), la publication est refusée : refaire un APK.
+

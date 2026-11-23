@@ -14,6 +14,7 @@ import hashlib
 import hmac
 import base64
 import json
+import mimetypes
 import secrets
 from contextvars import ContextVar
 import logging
@@ -7791,6 +7792,71 @@ async def restore_backup(device_id: str, body: RestoreIn, request: Request = Non
     mark_live(dev.device_id)
     restored = Device.from_mongo(await db.devices.find_one({"device_id": dev.device_id}))
     return {**info, "restored": True, "device": device_public(restored)}
+
+
+# ---------------------------------------------------------------- V10, point 8 bis : mises à jour de l'appli (Expo Updates)
+# Les fichiers viennent de la branche « ota » (deploy/update.sh), la clé qui signe reste sur le serveur (deploy/ota-keys).
+import ota  # noqa: E402
+
+OTA_KEYS = Path(os.environ.get("OTA_KEYS_DIR") or "/ota-keys")
+
+
+def _ota_key() -> Optional[bytes]:
+    try:
+        return (OTA_KEYS / "private-key.pem").read_bytes()
+    except OSError:
+        return None
+
+
+@api_router.get("/updates/certificate.pem", include_in_schema=False)
+async def ota_certificate():
+    """Le certificat public (pas de secret) : GitHub le met dans l'APK pour vérifier chaque mise à jour."""
+    try:
+        return PlainTextResponse((OTA_KEYS / "certificate.pem").read_text(), media_type="application/x-pem-file")
+    except OSError:
+        raise HTTPException(404, "Pas encore de certificat : lancer deploy/ota-keys.sh sur le serveur")
+
+
+@api_router.get("/updates/manifest", include_in_schema=False)
+async def ota_manifest(request: Request, platform: Optional[str] = None, runtime: Optional[str] = Query(default=None, alias="runtime-version")):
+    h = request.headers
+    plat = h.get("expo-platform") or platform or ""
+    rt = h.get("expo-runtime-version") or runtime or ""
+    if plat not in ota.PLATFORMS or not ota.RUNTIME_RE.match(rt):
+        raise HTTPException(400, "expo-platform et expo-runtime-version attendus")
+    key = _ota_key()
+    want_sig = "expo-expect-signature" in h
+    if want_sig and not key:
+        raise HTTPException(503, "Clé de signature absente sur le serveur")
+    headers = {"expo-protocol-version": "1", "expo-sfv-version": "0", "cache-control": "private, max-age=0"}
+    ups = ota.updates_for(rt, plat)
+    current = (h.get("expo-current-update-id") or "").lower()
+    if ups:
+        m, _ = ota.manifest_for(ups[0], rt, plat, public_url(request))
+        if m["id"] != current:
+            body = json.dumps(m, ensure_ascii=False, separators=(",", ":"))
+            parts = [("manifest", body, ota.signature_header(body, key) if want_sig else None), ("extensions", json.dumps({"assetRequestHeaders": {}}), None)]
+            data, ctype = ota.multipart(parts)
+            return Response(content=data, media_type=ctype, headers=headers)
+    # rien de plus récent que ce que l'appli fait déjà tourner
+    body = json.dumps({"type": "noUpdateAvailable"})
+    data, ctype = ota.multipart([("directive", body, ota.signature_header(body, key) if want_sig else None)])
+    return Response(content=data, media_type=ctype, headers=headers)
+
+
+@api_router.get("/updates/asset", include_in_schema=False)
+async def ota_asset(runtime: str, update: str, path: str):
+    p = ota.asset_path(runtime, update, path)
+    if not p:
+        raise HTTPException(404, "Fichier inconnu")
+    ctype = "application/javascript" if p.suffix in (".hbc", ".bundle", ".js") else (mimetypes.guess_type(p.name)[0] or "application/octet-stream")
+    return FileResponse(str(p), media_type=ctype, headers={"cache-control": "public, max-age=31536000, immutable"})
+
+
+@api_router.get("/updates/latest")
+async def ota_latest(request: Request, platform: str = "android", runtime: str = ""):
+    """Pour la page « Mise à jour de l'appli » : la dernière version publiée pour cet APK (nom, nouveautés, poids)."""
+    return {"update": ota.latest_info(runtime, platform, public_url(request))}
 
 
 app.include_router(api_router)

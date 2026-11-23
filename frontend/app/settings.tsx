@@ -7,6 +7,7 @@
 import Lucide from "@react-native-vector-icons/lucide";
 import { resetTips } from "@/src/components/Tip";
 import Constants from "expo-constants";
+import { useAppUpdate } from "@/src/appUpdates";
 import { useRouter } from "expo-router";
 import { View } from "react-native";
 import { Text } from "@/src/components/TText";
@@ -30,6 +31,7 @@ import { followAvailable } from "@/src/phoneAlarm";
 import { useShortcuts } from "@/src/shortcuts";
 
 export default function Settings() {
+  const appUpdate = useAppUpdate();
   useLang();
   const s = useStyles();
   const g = useGrouped();
@@ -132,6 +134,8 @@ export default function Settings() {
             <Row testID="row-whats-new" icon="sparkles" tint={TINT.pink} label="Nouveautés" value={CHANGELOG[0]?.version ?? ""} onPress={() => router.push("/reglages/nouveautes")} />
             <Row testID="row-tutorial" icon="graduation-cap" tint={TINT.green} label="Revoir la présentation" onPress={() => resetTips().then(() => router.push("/tutoriel"))} />
             <Row testID="row-help" icon="life-buoy" tint={TINT.green} label="Aide" onPress={() => router.push("/reglages/aide")} />
+            {/* V10, point 8 bis : comme Général › Mise à jour logicielle sur iPhone ; pastille quand une mise à jour attend */}
+            <Row testID="row-app-update" icon="download" tint={TINT.gray} label="Mise à jour de l’appli" badge={appUpdate.state === "available" || appUpdate.state === "ready" ? 1 : undefined} onPress={() => router.push("/reglages/mise-a-jour")} />
             <Row testID="row-about" icon="info" tint={TINT.gray} label="À propos" value={Constants.expoConfig?.version ?? ""} onPress={() => router.push("/reglages/apropos")} />
           </Group>
 

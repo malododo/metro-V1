@@ -11,6 +11,10 @@ services:
       WARM_MAP: "1"                  # la carte d'Île-de-France préparée dès le démarrage (sinon seulement sur Render)
     volumes:
       - cache:/cache
+      # V10, point 8 bis : les mises à jour de l'appli (recopiées de la branche « ota » par update.sh) et la clé qui les
+      # signe (créée sur ce serveur par deploy/ota-keys.sh, jamais envoyée sur GitHub)
+      - /opt/quai-ota:/ota:ro
+      - ./ota-keys:/ota-keys:ro
     restart: unless-stopped          # redémarre tout seul s'il plante, et au démarrage du serveur
     mem_limit: 3g                    # le serveur a 4 Go : on en laisse pour le système et Caddy
     healthcheck:

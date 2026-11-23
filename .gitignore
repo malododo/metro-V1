@@ -92,3 +92,6 @@ credentials.json
 
 # clés du serveur VPS (jamais sur GitHub)
 deploy/.env
+# V10, point 8 bis : la clé qui signe les mises à jour de l'appli reste sur le serveur
+deploy/ota-keys/
+frontend/code-signing/
