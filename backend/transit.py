@@ -1062,3 +1062,19 @@ def text_step_of(step: int, screen_text: str) -> int:
     """Taille du texte de l'objet, de 1 à 6 (3 : d'origine, 5 : l'ancien « Grand ») : le cran choisi dans la page
     Police, sinon l'ancien réglage « Normale / Grande »."""
     return step if isinstance(step, int) and 1 <= step <= 6 else (5 if screen_text == "grand" else 3)
+
+
+# ---------------------------------------------------------------- 10.0 (V10, point A) : changer l'objet de serveur
+def device_api_url(raw: Optional[str]) -> Optional[str]:
+    """L'adresse que le serveur donne à l'objet dans /sync (champ « api », programme 35 et plus), d'après la variable
+    DEVICE_API_URL : « https://62.83.133.222.sslip.io » ou la même avec /api. None si elle est vide ou mal formée
+    (pas de https, espaces, guillemets) : l'objet garde alors son adresse."""
+    u = (raw or "").strip().rstrip("/")
+    if not u:
+        return None
+    if not u.endswith("/api"):
+        u += "/api"
+    if not re.fullmatch(r"https://[A-Za-z0-9.\-]+(:\d{1,5})?(/[A-Za-z0-9._\-]+)*/api", u) or len(u) > 120:
+        return None
+    return u
+

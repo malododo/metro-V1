@@ -664,4 +664,36 @@ inline bool qrEncode(const char* text, QrCode& q) {
   return true;
 }
 
+// ------------------------------------------------------------------ 10.0 (V10, point A) : changer de serveur à distance
+// Le serveur peut donner une nouvelle adresse dans sa réponse (champ « api » de /sync). L'objet ne la prend que si elle
+// a la bonne forme (https://…/api, sans espace ni guillemet), qu'elle change vraiment, et qu'elle répond (voir le .ino).
+inline bool apiCandidate(const char* proposed, const char* current) {
+  if (!proposed) return false;
+  size_t n = strlen(proposed);
+  if (n < 13 || n > 120) return false;                       // « https://x.y/api » au moins, pas d'adresse sans fin
+  if (strncmp(proposed, "https://", 8) != 0) return false;
+  if (strcmp(proposed + n - 4, "/api") != 0) return false;
+  for (size_t i = 0; i < n; i++)
+    if ((unsigned char)proposed[i] <= ' ' || proposed[i] == '"' || proposed[i] == '\\' || proposed[i] == '{') return false;
+  return !current || strcmp(proposed, current) != 0;
+}
+
+// Tant que la nouvelle adresse n'a jamais répondu à une synchro, l'ancienne reste en secours : après API_FAILS_BACK
+// échecs de suite (Wi-Fi bien connecté), l'objet y revient. Une fois que la nouvelle a répondu, plus de retour en
+// arrière : l'ancien serveur peut être éteint.
+const int API_FAILS_BACK = 10;
+inline bool apiShouldRevert(int failsInARow, bool havePrev, bool newConfirmed) {
+  return havePrev && !newConfirmed && failsInARow >= API_FAILS_BACK;
+}
+
+// Au démarrage : l'adresse écrite dans le programme (programme téléchargé depuis l'appli) l'emporte, sauf si c'est le
+// même programme qu'au moment où le serveur a changé l'adresse (sinon le changement serait perdu au redémarrage).
+// Programme mis à jour par le Wi-Fi (adresse non remplie, elle commence par « { ») : l'adresse gardée dans la carte.
+inline const char* bootApi(const char* builtin, const char* saved, const char* builtinAtSwitch) {
+  bool hasBuiltin = builtin && builtin[0] && builtin[0] != '{';
+  if (!hasBuiltin) return saved ? saved : "";
+  if (saved && saved[0] && builtinAtSwitch && builtinAtSwitch[0] && strcmp(builtin, builtinAtSwitch) == 0) return saved;
+  return builtin;
+}
+
 #endif

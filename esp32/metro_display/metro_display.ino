@@ -192,6 +192,7 @@ RTC_DATA_ATTR int      gSyncOffset = 3600;
 RTC_DATA_ATTR time_t   gOffsetAt = 0;
 RTC_DATA_ATTR bool     gEuDst = false;
 RTC_DATA_ATTR time_t   gLastSync = 0;            // dernière synchronisation réussie avec le serveur
+RTC_DATA_ATTR int      gApiFails = 0;            // 10.0 : synchros ratées de suite (Wi-Fi connecté) depuis un changement de serveur
 RTC_DATA_ATTR long     gLastRing[MAX_ALARMS] = {-1, -1, -1, -1};  // jour de la dernière sonnerie de chaque réveil
 RTC_DATA_ATTR time_t   gSnoozeUntil = 0;         // heure de la prochaine répétition (0 : aucune)
 RTC_DATA_ATTR int      gSnoozeIdx = 0;           // réveil répété
@@ -497,6 +498,59 @@ int syncServer(JsonDocument& doc) {
   if (code == 200 && deserializeJson(doc, http.getString())) code = -2;
   http.end();
   return code;
+}
+
+// 10.0 (V10, point A) : changer de serveur à distance. Le serveur donne une nouvelle adresse (« api ») ; l'objet la
+// teste (/status doit répondre) avant de la garder. L'ancienne reste en secours tant que la nouvelle n'a jamais répondu
+// à une synchro : après 10 échecs de suite, retour à l'ancienne (logic.h, apiShouldRevert).
+#ifdef HOST_HARNESS
+bool apiAnswers(const String&) { return false; }
+#else
+bool apiAnswers(const String& base) {
+  WiFiClientSecure client;
+  client.setInsecure();
+  HTTPClient http;
+  if (!http.begin(client, base + "/status")) return false;
+  http.setTimeout(8000);
+  int code = http.GET();
+  http.end();
+  return code == 200;
+}
+#endif
+
+void maybeSwitchApi(JsonDocument& d) {
+  const char* nu = d["api"] | "";
+  if (!apiCandidate(nu, API_BASE.c_str())) return;
+  if (!apiAnswers(String(nu))) return;  // le nouveau serveur ne répond pas : on garde l'adresse actuelle
+  prefs.putString("api_prev", API_BASE);
+  prefs.putString("api", nu);
+  prefs.putString("api_def", DEFAULT_API_BASE);  // le programme en place : son adresse ne doit plus écraser celle-ci
+  prefs.putBool("api_ok", false);
+  API_BASE = nu;
+  gApiFails = 0;
+  Serial.printf("Nouveau serveur : %s\n", nu);
+}
+
+void noteSyncResult(bool wifi, int code) {
+  if (!wifi || code == 404) return;  // sans Wi-Fi, ou code inconnu : ce n'est pas une question d'adresse
+  if (code == 200) {
+    gApiFails = 0;
+    if (!prefs.getBool("api_ok", true)) {  // la nouvelle adresse a répondu : l'ancienne n'est plus utile
+      prefs.putBool("api_ok", true);
+      prefs.remove("api_prev");
+    }
+    return;
+  }
+  gApiFails++;
+  String prev = prefs.getString("api_prev", "");
+  if (apiShouldRevert(gApiFails, prev.length() > 0, prefs.getBool("api_ok", true))) {
+    Serial.printf("Retour à l'ancien serveur : %s\n", prev.c_str());
+    prefs.putString("api", prev);
+    prefs.remove("api_prev");
+    prefs.putBool("api_ok", true);
+    API_BASE = prev;
+    gApiFails = 0;
+  }
 }
 
 // 10.0 : décalage horaire gardé dans la carte (survit à une coupure de courant), écrit seulement quand il change
@@ -1130,7 +1184,9 @@ void updateOnce(bool full) {
   bool stale = gHaveDoc && isBoard(gMode) && (now - gLastSync) < 20 * 60;  // réponse récente : utilisable sans réseau
   if (needNet) {
     int code = -1;
-    if (connectWifi()) code = syncServer(gLastDoc);
+    bool wifi = connectWifi();
+    if (wifi) code = syncServer(gLastDoc);
+    noteSyncResult(wifi, code);  // 10.0 : retour à l'ancien serveur si le nouveau ne répond jamais
     if (code != 200) ntpFallback();  // 10.0 : serveur muet après une coupure de courant : l'heure d'Internet
     if (code == 404) {
       gHaveDoc = false;
@@ -1140,6 +1196,7 @@ void updateOnce(bool full) {
     if (code == 200) {
       gHaveDoc = true;
       applyServerState(gLastDoc);
+      maybeSwitchApi(gLastDoc);  // 10.0 : nouvelle adresse du serveur, prise pour la prochaine synchro
       saveLastDoc();
       if (gPicKind) downloadPicture();         // nouvelle photo ou nouveau dessin : une seule fois par version
       if (gSndPath[0]) downloadSound();        // son de réveil envoyé du téléphone : une fois par version
@@ -1236,11 +1293,11 @@ void setup() {
   }
   saved.toCharArray(PAIRING_CODE, sizeof(PAIRING_CODE));
   // programme téléchargé depuis l'appli : l'adresse y est écrite ; programme mis à jour à distance : on reprend celle gardée
-  if (DEFAULT_API_BASE[0] != '{') {
-    API_BASE = DEFAULT_API_BASE;
-    if (prefs.getString("api", "") != API_BASE) prefs.putString("api", API_BASE);
-  } else {
-    API_BASE = prefs.getString("api", "");
+  // 10.0 : sauf si le serveur a changé l'adresse depuis ce même programme (logic.h, bootApi)
+  {
+    String savedApi = prefs.getString("api", ""), defAtSwitch = prefs.getString("api_def", "");
+    API_BASE = bootApi(DEFAULT_API_BASE, savedApi.c_str(), defAtSwitch.c_str());
+    if (savedApi != API_BASE) prefs.putString("api", API_BASE);
   }
   loadAlarms();
   loadOffset();  // 10.0 : décalage horaire gardé dans la carte (coupure de courant)

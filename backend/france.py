@@ -141,6 +141,16 @@ def pick_feeds(datasets: Iterable[Mapping], known_urls: Iterable[str] = ()) -> d
     return out
 
 
+# V10, point 2 : un grand réseau (une région, la SNCF nationale) ne garde en mémoire que les gares demandées. Le poids du
+# fichier n'est pas toujours connu (lien direct chez la SNCF) : on regarde aussi le nombre d'arrêts et l'étendue.
+SUBSET_STOPS = 2000
+SUBSET_RADIUS_KM = 150
+
+
+def needs_subset(meta: Mapping) -> bool:
+    return bool(meta.get("subset")) or (meta.get("stops") or 0) >= SUBSET_STOPS or (meta.get("radius_km") or 0) >= SUBSET_RADIUS_KM
+
+
 def haversine_km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
     p = math.pi / 180
     a = math.sin((lat2 - lat1) * p / 2) ** 2 + math.cos(lat1 * p) * math.cos(lat2 * p) * math.sin((lon2 - lon1) * p / 2) ** 2

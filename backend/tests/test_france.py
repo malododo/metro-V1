@@ -165,3 +165,15 @@ def test_same_numbers_but_other_colors_is_another_network():
     assert not same_network(near, g, codes=["1|#6C2B83", "2|#6C2B83", "3|#6C2B83"], other_codes=tours)
     # le même réseau de Tours republié : mêmes numéros, mêmes couleurs (écrites autrement)
     assert same_network(near, g, codes=["Ligne 1|e2001a", "2|#0069B4", "3|"], other_codes=tours)
+
+
+def test_big_networks_keep_only_requested_stations():
+    """V10, point 2 : la SNCF nationale (poids du fichier inconnu, 3 421 gares sur 538 km) et les grands réseaux
+    régionaux passent en « subset » ; un réseau de ville reste lu en entier."""
+    import france as fr
+    assert fr.needs_subset({"stops": 3421, "radius_km": 538.1})
+    assert fr.needs_subset({"stops": 17971, "radius_km": 90})
+    assert fr.needs_subset({"subset": True, "stops": 10})
+    assert not fr.needs_subset({"stops": 1245, "radius_km": 20.4})
+    assert not fr.needs_subset({})
+

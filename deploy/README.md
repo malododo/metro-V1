@@ -37,3 +37,22 @@ Vérifier : ouvrir `https://<DOMAIN>/health` dans le navigateur → `{"status":"
 
 ## Plus tard : le nom de domaine
 Chez netcup, ajouter un enregistrement DNS `A` : `api` → l'IP du serveur. Puis dans `.env` : `DOMAIN=api.ton-domaine.com`, et relancer l'étape 5.
+
+## La bascule de l'objet (V10, point A)
+1. L'objet doit avoir le programme n° 35 ou plus : appli › Réglages › Objet › Mettre à jour (il le prend sur Render).
+2. Sur Render › Environment, ajouter `DEVICE_API_URL` = `https://<DOMAIN>` (l'adresse de ce serveur). Render l'envoie à
+   l'objet à sa prochaine synchro ; l'objet teste l'adresse avant de la garder, et revient à Render tout seul si le
+   nouveau serveur ne lui a jamais répondu (10 essais).
+3. Vérifier ici que l'objet arrive :  `cd /opt/quai/deploy && docker compose logs --since 15m api | grep /sync`
+4. Ne jamais mettre `DEVICE_API_URL` dans le `.env` de ce serveur.
+
+## Plus tard : la base sur ce serveur (V10, point 2 bis, après l'arrêt de Render)
+    bash /opt/quai/deploy/db-copy.sh
+
+Copie Atlas ici, vérifie le nombre d'écrans, fait passer le serveur sur sa propre base (Atlas reste noté en secours),
+et installe la sauvegarde de chaque nuit (3 h 30, les 14 dernières dans /opt/quai-backups). Le lendemain :
+
+    bash /opt/quai/deploy/db-backup.sh --check
+
+Mémoire : `docker stats --no-stream` (l'API est limitée à 3 Go, la base à 700 Mo).
+

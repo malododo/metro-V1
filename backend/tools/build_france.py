@@ -175,6 +175,8 @@ def cmd_finish(_a):
         reg = near[1] if near else None
         m.update({"center": [lat, lon], "radius_km": radius, "region": reg, "stops": len(pts), "cells": france.cells(pts)})
         m["city"] = near[0] if near else m.get("aom") or m["label"]  # la commune au centre du réseau
+        if france.needs_subset(m):  # V10, point 2 : grand réseau, seules les gares demandées restent en mémoire
+            m["subset"] = True
         kept[k] = m
         areas.append(((lat, lon), radius, _codes(k)))
         for p in pts:

@@ -33,7 +33,19 @@ services:
       - caddy_config:/config
     depends_on:
       - api
+  # V10, point 2 bis : la base sur ce serveur. Ne démarre que si deploy/.env contient COMPOSE_PROFILES=db, ce que fait
+  # deploy/db-copy.sh après l'arrêt de Render (en attendant, la base reste sur MongoDB Atlas). Aucun port ouvert vers
+  # l'extérieur : seule l'API la voit, sous le nom « mongo ».
+  mongo:
+    image: mongo:7
+    profiles: ["db"]
+    command: ["--wiredTigerCacheSizeGB", "0.25"]
+    volumes:
+      - mongo:/data/db
+    restart: unless-stopped
+    mem_limit: 700m
 volumes:
+  mongo:
   cache:
   caddy_data:
   caddy_config:

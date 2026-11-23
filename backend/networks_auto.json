@@ -1578,7 +1578,8 @@
     210,
     53
    ]
-  ]
+  ],
+  "subset": true
  },
  "fr183d769ad2": {
   "label": "Réseau maritime Corsica Ferries",
@@ -1658,7 +1659,8 @@
     177,
     33
    ]
-  ]
+  ],
+  "subset": true
  },
  "fr1a69f0752c": {
   "label": "Fablio",
@@ -2096,7 +2098,8 @@
     195,
     6
    ]
-  ]
+  ],
+  "subset": true
  },
  "fr1e098ce41c": {
   "label": "Tanéo",
@@ -3510,7 +3513,8 @@
     203,
     17
    ]
-  ]
+  ],
+  "subset": true
  },
  "fr36ebac182c": {
   "label": "BreizhGo",
@@ -4175,7 +4179,8 @@
     202,
     12
    ]
-  ]
+  ],
+  "subset": true
  },
  "fr38c17e8bc2": {
   "label": "La Navette de Gaillac",
@@ -4970,7 +4975,8 @@
     183,
     12
    ]
-  ]
+  ],
+  "subset": true
  },
  "fr3d391cbed7": {
   "label": "TER-SNCF Sud Provence Alpes Côte d'Azur (Zou)",
@@ -5364,7 +5370,8 @@
     185,
     19
    ]
-  ]
+  ],
+  "subset": true
  },
  "fr3d391cbeec": {
   "label": "Zou !",
@@ -5634,7 +5641,8 @@
     179,
     26
    ]
-  ]
+  ],
+  "subset": true
  },
  "fr3d6436b548": {
   "label": "TEDBUS",
@@ -6478,7 +6486,8 @@
     195,
     9
    ]
-  ]
+  ],
+  "subset": true
  },
  "fr5c607bc19e": {
   "label": "SudLib",
@@ -6674,7 +6683,8 @@
     183,
     19
    ]
-  ]
+  ],
+  "subset": true
  },
  "fr5f76593f69": {
   "label": "TUL",
@@ -7438,7 +7448,8 @@
     203,
     17
    ]
-  ]
+  ],
+  "subset": true
  },
  "fr7116a4bccd": {
   "label": "Navette estivale Ramatuelle",
@@ -11719,7 +11730,8 @@
     210,
     53
    ]
-  ]
+  ],
+  "subset": true
  },
  "fr82b47766ea": {
   "label": "Navette saisonnière Col'ette",
@@ -12616,7 +12628,8 @@
     185,
     10
    ]
-  ]
+  ],
+  "subset": true
  },
  "fr8a8de38bde": {
   "label": "Navettes saisonnières Gratibus",
@@ -13634,7 +13647,8 @@
     209,
     19
    ]
-  ]
+  ],
+  "subset": true
  },
  "frb3f829a37e": {
   "label": "Réseau maritime Corsica Linea",
@@ -13690,7 +13704,8 @@
     173,
     21
    ]
-  ]
+  ],
+  "subset": true
  },
  "frb5e4b1f3bd": {
   "label": "La Ronde Bourg Saint-Maurice",
@@ -15612,7 +15627,8 @@
     187,
     17
    ]
-  ]
+  ],
+  "subset": true
  },
  "fre3b9441b69": {
   "label": "Navettes estivales Chorges - Chanteloube",
@@ -16437,7 +16453,8 @@
     188,
     2
    ]
-  ]
+  ],
+  "subset": true
  },
  "fre953c71b48": {
   "label": "Ar bus",

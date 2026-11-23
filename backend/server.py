@@ -4059,7 +4059,7 @@ async def line_stations(line_id: str):
 
 
 # ---------------------------------------------------------------- 10.0 : fiche horaire d'une ligne à une station
-from transit import shared_trip_page, timetable_day, timetable_view, trip_view  # noqa: E402
+from transit import device_api_url, shared_trip_page, timetable_day, timetable_view, trip_view  # noqa: E402
 
 
 async def _timetable_secs(station_id: str, line_id: str, day) -> tuple[list[tuple[int, str]], str]:
@@ -6489,7 +6489,12 @@ async def device_sync(device_id: str, body: SyncIn):
                               until=(datetime.now(PARIS) + timedelta(hours=1)).isoformat())
         await db.devices.update_one({"_id": ObjectId(dev.id)}, {"$set": {"message": dev.message.model_dump()}})
     await upgrade_demo_stops(dev)
-    return await display_payload(dev)
+    out = await display_payload(dev)
+    # 10.0 (V10, point A) : la bascule vers un autre serveur. Réglée sur l'ancien serveur seulement (variable
+    # DEVICE_API_URL dans Render) ; l'objet (programme 35 et plus) teste l'adresse avant de la garder.
+    if api := device_api_url(os.environ.get("DEVICE_API_URL")):
+        out["api"] = api
+    return out
 
 
 # ---------------------------------------------------------------- partage de l'objet (famille)
