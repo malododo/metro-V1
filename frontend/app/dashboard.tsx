@@ -1057,7 +1057,8 @@ function AlertBanner({ a, onOpen, onClose }: { a: any; onOpen: () => void; onClo
   const { colors } = useTheme();
   const level = a.level ?? (a.kind === "travaux" ? 0 : 1);
   const tint = level >= 3 ? "#FF383C" : "#FF8D28";
-  const what = level >= 3 ? "Trafic interrompu" : a.kind === "travaux" ? "Travaux" : "Trafic perturbé";
+  // les mêmes mots qu'Info trafic (Trafic perturbé, très perturbé, interrompu)
+  const what = a.kind === "travaux" ? "Travaux" : ALERT_LEVEL_LABEL[Math.max(1, Math.min(3, level))];
   const lines = alertLabels(a);
   return (
     <Pressable onPress={onOpen} style={({ pressed }: { pressed: boolean }) => [s.banner, { backgroundColor: g.card, opacity: pressed ? 0.9 : 1 }]} testID="screen-alert">
