@@ -1674,3 +1674,14 @@ export const SCREEN_FONTS: { value: ScreenFont; label: string; sub: string }[] =
 export const fontLabel = (f?: string | null) => SCREEN_FONTS.find((x) => x.value === f)?.label ?? "Helvetica";
 // 1 à 6 : le cran choisi, sinon l'ancien réglage (« Grande » = 5, « Normale » = 3)
 export const textStep = (step?: number | null, size?: string | null) => (step && step >= 1 && step <= 6 ? step : size === "grand" ? 5 : 3);
+
+// V10 (vitesse du premier lancement) : les arrêts proches d'une adresse, mode par mode. La même lecture sert à l'étape
+// Station et au préchargement de l'étape Adresse : dès qu'une adresse est choisie, les cinq modes sont demandés en
+// arrière-plan, et la liste est déjà là quand on touche « Continuer ».
+export type NearbyResult = { demo: boolean; loading?: boolean; network_label?: string; stations: Station[] };
+export const nearbyQuery = (lat: number, lon: number, m: TransitMode) => ({
+  queryKey: ["nearby", lat, lon, m] as const,
+  queryFn: () => api<NearbyResult>(`/stations/nearby?lat=${lat}&lon=${lon}&mode=${m}`, { timeout: 40000 }),
+  staleTime: 10 * 60_000,
+});
+

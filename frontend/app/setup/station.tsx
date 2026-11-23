@@ -6,7 +6,7 @@ import { Pressable, ScrollView, View } from "react-native";
 import { Text } from "@/src/components/TText";
 
 import { TransitLoader } from "@/src/components/TransitLoader";
-import { api, MODE_LABEL, Station, TRANSIT_MODES, TransitMode, useDevice, walkMinutes } from "@/src/api";
+import { MODE_LABEL, nearbyQuery, Station, TRANSIT_MODES, TransitMode, useDevice, walkMinutes } from "@/src/api";
 import { t } from "@/src/i18n";
 import { DemoLabel, LineBadge, PrimaryButton, SelectionCircle, SetupScaffold } from "@/src/components/ui";
 import { draft } from "@/src/draft";
@@ -26,13 +26,10 @@ export default function StationStep() {
   // onglet dit combien il y a d'arrêts, et l'on arrive sur le mode le plus proche qui en a
   const all = useQueries({
     queries: TRANSIT_MODES.map((m) => ({
-      queryKey: ["nearby", addr?.lat, addr?.lon, m],
+      ...nearbyQuery(addr?.lat ?? 0, addr?.lon ?? 0, m), // préchargée dès l'étape Adresse (V10)
       enabled: !!addr,
-      queryFn: () =>
-        api<{ demo: boolean; loading?: boolean; network_label?: string; stations: Station[] }>(`/stations/nearby?lat=${addr!.lat}&lon=${addr!.lon}&mode=${m}`, { timeout: 40000 }),
       // Nancy, Nice : le serveur lit les horaires du réseau une fois par jour (une vingtaine de secondes) : on redemande
       refetchInterval: (query: any) => (query.state.data?.loading ? 4000 : false),
-      staleTime: 10 * 60_000,
     })),
   });
   const q = all[TRANSIT_MODES.indexOf(mode)];
