@@ -1048,6 +1048,6 @@
   "live_networks": 112
  },
  "near_km": 2.5,
- "built": "2026-11-22",
+ "built": "2026-11-23",
  "source": "transport.data.gouv.fr (horaires GTFS et flux GTFS-RT), INSEE via geo.api.gouv.fr (communes, population)"
 }
