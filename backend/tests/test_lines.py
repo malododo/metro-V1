@@ -193,3 +193,33 @@ def test_whole_returns_full_lines_never_clipped():
     only_metro = tr.whole(("metro",))
     assert {f["properties"]["mode"] for f in only_metro} <= {"metro"}
     assert Traces([]).whole() == []
+
+
+def test_short_straight_piece_between_stations_is_kept():
+    """V10 : la ligne 12 coupée entre Trinité et Notre-Dame-de-Lorette. Le fichier d'IDFM a ce morceau tout droit
+    (2 points, au bout des morceaux voisins) : il ne doit pas passer pour « déjà dessiné »."""
+    west = [(2.32784, 48.87567), (2.3300, 48.8760), (2.33311, 48.87633)]  # jusqu'à Trinité
+    gap = [(2.33311, 48.87633), (2.3375, 48.87605)]                       # Trinité → Notre-Dame-de-Lorette
+    east = [(2.3375, 48.87605), (2.3377, 48.8770), (2.33786, 48.87817)]
+    kept = dedupe([west, gap, east])
+    assert gap in kept and len(kept) == 3
+
+
+def test_straight_station_to_station_trains_are_not_drawn():
+    """V10 : l'étoile grise autour de Paris (SNCF nationale, des traits droits de 20 à 600 km) n'est plus dessinée ;
+    un tram sans tracé (une station tous les 500 m) l'est toujours."""
+    tgv = {"id": "gtfs:fr81:tgv", "code": "TGV", "mode": "train", "parts": [[(2.3735, 48.8443), (4.8593, 45.7605), (5.3802, 43.3029)]]}
+    tram = {"id": "gtfs:x:T1", "code": "T1", "mode": "tram", "parts": [[(2.30, 48.80), (2.305, 48.802), (2.31, 48.804), (2.315, 48.806)]]}
+    tr = Traces([tgv, tram])
+    assert tr.undrawn == {"gtfs:fr81:tgv"}
+    assert [f["properties"]["id"] for f in tr.whole()] == ["gtfs:x:T1"]
+
+
+def test_long_jump_is_cut():
+    """Un tracé presque bon, mais avec un saut de 60 km : le saut n'est pas dessiné, le reste oui."""
+    near = [(2.30 + i * 0.002, 48.80) for i in range(10)]
+    far = [(3.20 + i * 0.002, 48.80) for i in range(10)]
+    tr = Traces([{"id": "x", "code": "TER", "mode": "train", "parts": [near + far]}])
+    geom = tr.whole()[0]["geometry"]["coordinates"]
+    assert len(geom) == 2
+

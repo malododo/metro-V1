@@ -191,13 +191,14 @@ export function mapStyle(o: StyleOpts): MapStyle {
   const busOn = o.show.bus && !simple;
   const w = p.lineW;
   const darkBase = isDarkMap(o.type, o.dark);
-  // largeur d'une ligne selon son mode et le zoom (le mode est lu dans chaque palier : ["zoom"] reste en tête)
+  // largeur d'une ligne selon son mode et le zoom (le mode est lu dans chaque palier : ["zoom"] reste en tête).
+  // V10 : toutes un peu plus fines (−8 %), et le tram nettement plus fin que le métro (≈ 60 %) pour les distinguer.
   const lineWidth = (k: number, extra = 0) =>
     lin(
-      8.5, ["*", k, ["+", extra * 0.5, ["match", ["get", "mode"], "rer", 1.1, "train", 0.8, "tram", 0.8, "bus", 0.5, 0.9]]],
-      11, ["*", k, ["+", extra, ["match", ["get", "mode"], "rer", 2.2, "train", 1.6, "tram", 1.6, "bus", 0.9, 2]]],
-      13, ["*", k, ["+", extra, ["match", ["get", "mode"], "rer", 3.6, "train", 2.6, "tram", 2.8, "bus", 1.4, 3.4]]],
-      16, ["*", k, ["+", extra * 1.2, ["match", ["get", "mode"], "rer", 6.5, "train", 4.5, "tram", 5, "bus", 2.4, 6]]],
+      8.5, ["*", k, ["+", extra * 0.5, ["match", ["get", "mode"], "rer", 1.0, "train", 0.75, "tram", 0.5, "bus", 0.45, 0.85]]],
+      11, ["*", k, ["+", extra, ["match", ["get", "mode"], "rer", 2.0, "train", 1.5, "tram", 1.1, "bus", 0.85, 1.85]]],
+      13, ["*", k, ["+", extra, ["match", ["get", "mode"], "rer", 3.3, "train", 2.4, "tram", 1.8, "bus", 1.3, 3.1]]],
+      16, ["*", k, ["+", extra * 1.2, ["match", ["get", "mode"], "rer", 6.0, "train", 4.1, "tram", 3.3, "bus", 2.2, 5.5]]],
     );
   const road = (id: string, classes: string[], minzoom: number, width: unknown, color: string, opacity = 1, on = true): Layer => ({
     id, type: "line", source: "omt", "source-layer": "transportation", minzoom,

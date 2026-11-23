@@ -3207,15 +3207,18 @@ async def map_lines(request: Request, lat: float = Query(ge=-90, le=90), lon: fl
     nets = networks_at(lat, lon)[:3]
     feats: list = []
     loading = False
+    undrawn: set = set()
     for i, net in enumerate(nets):
         tr = await line_traces(net, wait=8 if i == 0 else 0)
         if tr is None:
             loading = True
             continue
         feats += tr.around(lat, lon, r, want, level)
+        if i > 0:
+            undrawn |= tr.undrawn
     heavy = set(want) - {"bus"}
     if stations and heavy:
-        feats += await _net_stations(nets, lat, lon, r, level, heavy)
+        feats += _drop_undrawn_stations(await _net_stations(nets, lat, lon, r, level, heavy), undrawn)
     body = json.dumps({"type": "FeatureCollection", "features": feats, "loading": loading, "networks": nets}, ensure_ascii=False,
                       separators=(",", ":")).encode()
     gz = gzip.compress(body, 6)
@@ -3227,6 +3230,23 @@ async def map_lines(request: Request, lat: float = Query(ge=-90, le=90), lon: fl
 
 
 _NETWORK_CACHE: "OrderedDict[str, tuple]" = OrderedDict()
+
+
+def _drop_undrawn_stations(feats: list, undrawn: set) -> list:
+    """V10 : les gares d'un réseau voisin dont aucune ligne n'est dessinée (SNCF nationale autour de Paris : seulement des
+    traits droits) ne s'affichent pas en ronds perdus ; le réseau principal (PRIM à Paris) a déjà les siennes."""
+    if not undrawn:
+        return feats
+    out = []
+    for f in feats:
+        try:
+            ids = {l["id"] for l in json.loads(f["properties"].get("lines") or "[]") if l.get("mode") in ("metro", "rer", "train", "tram")}
+        except (ValueError, TypeError):
+            ids = set()
+        if ids and ids <= undrawn:
+            continue
+        out.append(f)
+    return out
 
 
 async def _network_payload(lat: float, lon: float, modes: str = "metro,rer,train,tram") -> tuple:
@@ -3241,13 +3261,16 @@ async def _network_payload(lat: float, lon: float, modes: str = "metro,rer,train
         return hit[1], hit[2]
     feats: list = []
     loading = False
+    undrawn: set = set()
     for i, net in enumerate(nets):
         tr = await line_traces(net, wait=20 if i == 0 else 0)
         if tr is None:
             loading = True
             continue
         feats += tr.whole(want, "mid")
-    feats += await _net_stations(nets, lat, lon, 60000, "mid", set(want))
+        if i > 0:
+            undrawn |= tr.undrawn
+    feats += _drop_undrawn_stations(await _net_stations(nets, lat, lon, 60000, "mid", set(want)), undrawn)
     # la zone du réseau (ouest, sud, est, nord) : ce que « Précharger ma région » télécharge
     xs = [x for f in feats if f["properties"].get("kind") == "line" for part in f["geometry"]["coordinates"] for x, _ in part]
     ys = [y for f in feats if f["properties"].get("kind") == "line" for part in f["geometry"]["coordinates"] for _, y in part]

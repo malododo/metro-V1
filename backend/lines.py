@@ -134,16 +134,23 @@ def _cells(pts: list[Point], xy, cell_m: float = 40.0) -> set:
 
 
 def _covered(pts: list[Point], grid: set, xy, cell_m: float = 40.0) -> bool:
-    """Un tracé déjà dessiné (l'autre sens, un service partiel) : 95 % de ses points tombent sur des cases déjà prises."""
+    """Un tracé déjà dessiné (l'autre sens, un service partiel) : 95 % de son PARCOURS tombe sur des cases déjà prises.
+    V10 : on suit le trait tous les `cell_m / 2` mètres, pas seulement ses sommets. Avant, un petit morceau tout droit entre
+    deux stations (2 points, posés au bout des morceaux voisins) passait pour « déjà dessiné » et disparaissait : la ligne
+    12 coupée entre Trinité et Notre-Dame-de-Lorette, et bien d'autres trous du même genre."""
     if not grid:
         return False
-    hit = 0
-    for p in pts:
-        x, y = xy(p)
-        cx, cy = int(x // cell_m), int(y // cell_m)
-        if any((cx + i, cy + j) in grid for i in (-1, 0, 1) for j in (-1, 0, 1)):
-            hit += 1
-    return hit >= 0.95 * len(pts)
+    q = [xy(p) for p in pts]
+    hit = n = 0
+    for (ax, ay), (bx, by) in zip(q, q[1:] or q):
+        steps = max(1, int(math.hypot(bx - ax, by - ay) / (cell_m / 2)))
+        for k in range(steps + 1):
+            x, y = ax + (bx - ax) * k / steps, ay + (by - ay) * k / steps
+            cx, cy = int(x // cell_m), int(y // cell_m)
+            n += 1
+            if any((cx + i, cy + j) in grid for i in (-1, 0, 1) for j in (-1, 0, 1)):
+                hit += 1
+    return hit >= 0.95 * n
 
 
 def dedupe(parts: list[list[Point]]) -> list[list[Point]]:
@@ -160,6 +167,42 @@ def dedupe(parts: list[list[Point]]) -> list[list[Point]]:
         kept.append(p)
         grid |= _cells(p, xy)
     return kept
+
+
+# V10 : un réseau sans vrais tracés (la SNCF nationale, une région) n'a que des traits droits d'une gare à l'autre : des
+# dizaines, voire des centaines de kilomètres. Sur la carte, ils faisaient une étoile grise autour de Paris. Un morceau
+# dont l'écart MÉDIAN entre deux points dépasse 2,5 km n'est pas un tracé : il n'est pas dessiné (un vrai tracé a ses
+# points tous les quelques dizaines de mètres ; un métro ou un tram sans tracé, une station tous les 500 m, reste).
+STRAIGHT_KM = 2.5
+
+
+def _hop_km(a: Point, b: Point) -> float:
+    k = math.pi / 180
+    dx = (b[0] - a[0]) * math.cos((a[1] + b[1]) / 2 * k) * 111.32
+    dy = (b[1] - a[1]) * 110.57
+    return math.hypot(dx, dy)
+
+
+CUT_KM = 25.0  # un saut de plus de 25 km entre deux points n'est jamais un vrai tracé : coupé là
+
+
+def split_long(part: list[Point]) -> list[list[Point]]:
+    out, cur = [], [part[0]] if part else []
+    for a, b in zip(part, part[1:]):
+        if _hop_km(a, b) > CUT_KM:
+            if len(cur) >= 2:
+                out.append(cur)
+            cur = [b]
+        else:
+            cur.append(b)
+    if len(cur) >= 2:
+        out.append(cur)
+    return out
+
+
+def is_drawn(part: list[Point]) -> bool:
+    hops = sorted(_hop_km(a, b) for a, b in zip(part, part[1:]))
+    return bool(hops) and hops[len(hops) // 2] <= STRAIGHT_KM
 
 
 # ---------------------------------------------------------------------- l'index des tracés
@@ -179,8 +222,13 @@ class Traces:
                 m["parts"] += parts
         self.lines: dict[str, dict] = {}
         self.levels: dict[str, dict[str, list]] = {lv: {} for lv in LEVELS}
+        self.undrawn: set[str] = set()  # V10 : lignes sans vrai tracé (seulement des traits droits), pas dessinées
         for lid, ln in merged.items():
-            ln["parts"] = dedupe(ln["parts"])
+            parts = [q for p in ln["parts"] for q in split_long(p) if is_drawn(q)]
+            if not parts:
+                self.undrawn.add(lid)
+                continue
+            ln["parts"] = dedupe(parts)
             self.lines[lid] = ln
             for lv, (tol, _) in LEVELS.items():
                 simp = [simplify(p, tol) for p in ln["parts"]]

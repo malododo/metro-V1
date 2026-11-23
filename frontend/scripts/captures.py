@@ -166,6 +166,33 @@ with sync_playwright() as p:
                     shot(page, "lieu-8-cree-bas", "Ajouter un lieu : le bas de la page du lieu")
     page.close()
 
+    # V10 : la carte. Paris de loin (plus d'étoile de traits gris), puis Trinité de près (la ligne 12 n'est plus coupée,
+    # le tram plus fin que le métro)
+    def map_frame(page):
+        for fr in page.frames:
+            try:
+                if fr.evaluate("() => typeof map !== 'undefined' && !!map"):
+                    return fr
+            except Exception:  # noqa: BLE001
+                pass
+        return None
+
+    page = ctx.new_page()
+    page.goto(f"{APP}/carte", wait_until="networkidle", timeout=90000)
+    page.wait_for_timeout(20000)
+    fr = map_frame(page)
+    for name, lon, lat, z, note in (("carte-paris", 2.35, 48.86, 10.3, "la carte de Paris de loin : plus de traits gris tout droits"),
+                                    ("carte-trinite", 2.3354, 48.8762, 16.2, "Trinité – Notre-Dame-de-Lorette de près : la ligne 12 entière"),
+                                    ("carte-tram", 2.2900, 48.8330, 14.6, "porte de Versailles : le tram (T2, T3a) plus fin que le métro (12)")):
+        if fr:
+            try:
+                fr.evaluate(f"() => map.jumpTo({{center: [{lon}, {lat}], zoom: {z}}})")
+            except Exception as e:  # noqa: BLE001
+                done.append(f"carte : {e}"[:200])
+        page.wait_for_timeout(9000)
+        shot(page, name, note)
+    page.close()
+
     # V10, point 8 bis : Réglages › Mise à jour de l'appli. Sur le web les mises à jour n'existent pas : la page montre
     # « arrivent dans l'appli Android », et ?apercu=… ses autres états avec un exemple (la vraie page, des données d'exemple)
     page = open_page(ctx, "/settings", 4000)
