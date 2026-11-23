@@ -702,12 +702,12 @@
   "auto": true,
   "aom": "Conseil régional du Grand-Est",
   "center": [
-   48.6947,
-   6.2498
+   48.6969,
+   6.2545
   ],
-  "radius_km": 176.3,
+  "radius_km": 176.6,
   "region": "44",
-  "stops": 16439,
+  "stops": 16380,
   "city": "Pulnoy",
   "cells": [
    [
@@ -1698,12 +1698,12 @@
   "auto": true,
   "aom": "Région Centre-Val de Loire (CC Vierzon-Sologne-Berry)",
   "center": [
-   47.6932,
+   47.6933,
    1.5083
   ],
   "radius_km": 122.1,
   "region": "24",
-  "stops": 6379,
+  "stops": 6378,
   "city": "Mer",
   "cells": [
    [
@@ -2413,6 +2413,35 @@
     4
    ]
   ]
+ },
+ "fr2729738b53": {
+  "label": "Navettes saisonnières Val d'Isère",
+  "dataset": "6798942abc43332729738b53",
+  "static": [
+   "https://transport.data.gouv.fr/resources/83629/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/d6c3eae8-fab6-4ff2-adc2-32bb2d213dd7",
+   "https://zenbus.net/gtfs/static/download.zip?dataset=valdisere"
+  ],
+  "auto": true,
+  "rt": "https://zenbus.net/gtfs/rt/poll.proto?dataset=valdisere",
+  "center": [
+   45.4619,
+   6.966
+  ],
+  "radius_km": 10.0,
+  "region": "84",
+  "stops": 10,
+  "cells": [
+   [
+    181,
+    27
+   ],
+   [
+    181,
+    28
+   ]
+  ],
+  "city": "Val-d'Isère"
  },
  "fr275c716d9f": {
   "label": "Agglobus Cavem",
@@ -5818,17 +5847,17 @@
   "static": [
    "https://transport.data.gouv.fr/resources/83787/download",
    "https://transport.data.gouv.fr/resources/83787/download",
-   "https://static.data.gouv.fr/resources/skibus-vallee-des-belleville/20261119-065657/gtfs-belleville.zip"
+   "https://static.data.gouv.fr/resources/skibus-vallee-des-belleville/20261123-141133/gtfs-prod-20112026-0320-1.zip"
   ],
   "auto": true,
   "center": [
-   45.3218,
-   6.5642
+   45.2988,
+   6.5775
   ],
-  "radius_km": 13.5,
+  "radius_km": 16.3,
   "region": "84",
-  "stops": 32,
-  "city": "Les Belleville",
+  "stops": 24,
+  "city": "Orelle",
   "cells": [
    [
     181,
@@ -8618,12 +8647,12 @@
   "aom": "Conseil régional d’Auvergne-Rhône-Alpes",
   "rt": "https://proxy.transport.data.gouv.fr/resource/sncf-gtfs-rt-trip-updates",
   "center": [
-   47.3228,
-   3.9114
+   47.3234,
+   3.9125
   ],
-  "radius_km": 538.1,
+  "radius_km": 538.0,
   "region": "27",
-  "stops": 3421,
+  "stops": 3423,
   "city": "Chalaux",
   "cells": [
    [
@@ -11800,16 +11829,16 @@
   "static": [
    "https://transport.data.gouv.fr/resources/82682/download",
    "https://transport.data.gouv.fr/resources/82682/download",
-   "https://static.data.gouv.fr/resources/meribus-hiver/20260619-102403/gtfs.zip"
+   "https://static.data.gouv.fr/resources/meribus-ete/20261123-141235/gtfs.zip"
   ],
   "auto": true,
   "center": [
-   45.4002,
-   6.5688
+   45.4009,
+   6.5679
   ],
   "radius_km": 10.0,
   "region": "84",
-  "stops": 37,
+  "stops": 41,
   "city": "Les Allues",
   "cells": [
    [
@@ -14188,16 +14217,16 @@
   "static": [
    "https://transport.data.gouv.fr/resources/84102/download",
    "https://www.data.gouv.fr/api/1/datasets/r/cefefa57-65ca-4f9e-94be-c1fd3dc5551a",
-   "https://static.data.gouv.fr/resources/skibus-courchevel-hiver/20260703-154441/gtfs-prod-03072026-1051-1.zip"
+   "https://static.data.gouv.fr/resources/skibus-courchevel-hiver/20261123-140915/gtfs-prod-23-11-2026-10-18.zip"
   ],
   "auto": true,
   "center": [
-   45.4207,
-   6.6364
+   45.419,
+   6.6358
   ],
-  "radius_km": 10.6,
+  "radius_km": 10.5,
   "region": "84",
-  "stops": 37,
+  "stops": 31,
   "city": "Courchevel",
   "cells": [
    [
@@ -15689,12 +15718,12 @@
   "auto": true,
   "aom": "CA Rochefort Océan",
   "center": [
-   45.2029,
-   -0.4257
+   45.2037,
+   -0.4251
   ],
-  "radius_km": 217.4,
+  "radius_km": 217.5,
   "region": "75",
-  "stops": 16784,
+  "stops": 16798,
   "city": "Donnezac",
   "cells": [
    [
@@ -16961,6 +16990,7 @@
   "radius_km": 57.8,
   "region": "53",
   "stops": 663,
+  "city": "Landévennec",
   "cells": [
    [
     191,
@@ -17046,8 +17076,7 @@
     194,
     -15
    ]
-  ],
-  "city": "Landévennec"
+  ]
  },
  "frf574c71b48-4": {
   "label": "BreizhGo",

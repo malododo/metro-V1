@@ -21,7 +21,7 @@
    "population": 8205557,
    "served": 3491,
    "served_pop": 8028374,
-   "live_pop": 5502455,
+   "live_pop": 5504022,
    "missing": [
     {
      "code": "01378",
@@ -51,8 +51,8 @@
    ],
    "schedules": 98,
    "live": 67,
-   "networks": 44,
-   "live_networks": 10
+   "networks": 45,
+   "live_networks": 11
   },
   {
    "code": "75",
@@ -1044,8 +1044,8 @@
   "live": 75,
   "communes": 34875,
   "served": 24159,
-  "networks": 314,
-  "live_networks": 112
+  "networks": 315,
+  "live_networks": 113
  },
  "near_km": 2.5,
  "built": "2026-11-23",
