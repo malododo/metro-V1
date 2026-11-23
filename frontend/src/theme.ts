@@ -11,13 +11,13 @@ export type ThemePreference = "auto" | "light" | "dark";
 const light = {
   surface: "#FFFFFF",
   onSurface: "#111111",
-  surfaceSecondary: "#F5F5F5",
+  surfaceSecondary: "#EBEBF0", // V10, point 9 : le gris des pages « groupées » d'iPhone, un peu plus marqué
   onSurfaceSecondary: "#111111",
   surfaceTertiary: "#E5E5E5",
   onSurfaceTertiary: "#747474",
   surfaceInverse: "#111111",
   onSurfaceInverse: "#FFFFFF",
-  muted: "#747474",
+  muted: "#6C6C70",
 
   brand: "#0A84FF",
   onBrand: "#FFFFFF",
@@ -39,7 +39,7 @@ const light = {
 
   border: "#E5E5E5",
   borderStrong: "#0A84FF",
-  divider: "#E5E5E5",
+  divider: "#D9D9DE",
 
   // Component tokens
   selectedCard: "#FFFFFF",
@@ -60,9 +60,9 @@ export type ThemeColors = typeof light;
 
 const dark: ThemeColors = {
   ...light,
-  surface: "#111111",
+  surface: "#000000", // V10, point 9 : noir d'iPhone, cartes #242426
   onSurface: "#FFFFFF",
-  surfaceSecondary: "#1C1C1C",
+  surfaceSecondary: "#242426",
   onSurfaceSecondary: "#FFFFFF",
   surfaceTertiary: "#353535",
   onSurfaceTertiary: "#A0A0A0",
@@ -75,7 +75,7 @@ const dark: ThemeColors = {
   onBrandTertiary: "#FFFFFF",
   error: "#FF453A",
   border: "#353535",
-  divider: "#353535",
+  divider: "#38383A",
   selectedCard: "#111111",
   selectionEmpty: "#111111",
   toggleOff: "#353535",

@@ -24,6 +24,10 @@ export default function Privacy() {
         <Row icon="map-pin" tint={TINT.red} label="Vos lieux" sub="Leur position, pour la marche et la météo" chevron={false} />
         <Row icon="locate" tint={TINT.blue} label="Votre position" sub="Seulement quand vous touchez « Ma position » ou « Près de moi »" chevron={false} />
       </Group>
+      {/* V10 : envoyés au lancement suivant pour corriger les bugs (src/crash.ts) */}
+      <Group>
+        <Row icon="bug" tint={TINT.gray} label="Rapports de plantage" sub="Le message d’erreur et la page, sans rien de personnel ; 30 jours" chevron={false} />
+      </Group>
       <Group title="Protéger l’objet">
         <Row icon="lock" tint={TINT.gray} label="Code PIN" value={device?.pin_set ? "Activé" : "Non"} onPress={() => router.push("/reglages/code")} />
         <Row icon="users" tint={TINT.purple} label="Famille et partage" onPress={() => router.push("/reglages/partage")} />

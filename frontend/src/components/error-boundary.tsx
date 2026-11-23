@@ -1,12 +1,15 @@
 // App level error boundary, mounted once in app/_layout.tsx. A render crash
 // shows a reload screen instead of a blank app; the error is also logged so
 // it shows up in the Metro output. Do not mount additional boundaries.
+// V10 (point 4) : l'écran de plantage est en français et traduit (Text passe par t()), un seul bouton « Réessayer » ;
+// le plantage est gardé puis envoyé au serveur, sans rien de personnel (src/crash.ts).
 
 import { reloadAppAsync } from "expo";
 import { Component, type ErrorInfo, type PropsWithChildren, useState } from "react";
 import { Platform, Pressable, ScrollView, View } from "react-native";
 import { Text } from "@/src/components/TText";
 
+import { recordCrash } from "@/src/crash";
 import { makeStyles } from "@/src/theme";
 
 type ErrorBoundaryState = { error: Error | null };
@@ -20,6 +23,7 @@ export class ErrorBoundary extends Component<PropsWithChildren, ErrorBoundarySta
 
   componentDidCatch(error: Error, info: ErrorInfo): void {
     console.error("[ErrorBoundary] render crash:", error, info.componentStack ?? "");
+    recordCrash(error, "render");
   }
 
   resetError = (): void => {
@@ -50,8 +54,7 @@ function ErrorFallback({ error, resetError }: { error: Error; resetError: () => 
   return (
     <View style={styles.container} testID="error-fallback">
       <View style={styles.content}>
-        <Text style={styles.title}>Something went wrong</Text>
-        <Text style={styles.message}>Please reload the app to continue.</Text>
+        <Text style={styles.title}>Un souci est survenu</Text>
         {__DEV__ ? <Text style={styles.devMessage}>{error.message}</Text> : null}
         <Pressable
           onPress={handleReload}
@@ -59,7 +62,7 @@ function ErrorFallback({ error, resetError }: { error: Error; resetError: () => 
           accessibilityRole="button"
           style={({ pressed }) => [styles.button, pressed && styles.buttonPressed]}
         >
-          <Text style={styles.buttonText}>Reload app</Text>
+          <Text style={styles.buttonText}>Réessayer</Text>
         </Pressable>
         {__DEV__ ? (
           <Pressable onPress={() => setShowDetails((v) => !v)} accessibilityRole="button" hitSlop={8}>
@@ -93,11 +96,6 @@ const useStyles = makeStyles((colors) => ({
     color: colors.onSurface,
     fontSize: 22,
     fontWeight: "700",
-    textAlign: "center",
-  },
-  message: {
-    color: colors.muted,
-    fontSize: 15,
     textAlign: "center",
   },
   devMessage: {

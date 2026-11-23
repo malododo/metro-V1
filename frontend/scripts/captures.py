@@ -1,0 +1,185 @@
+"""Captures de la VRAIE appli, pour montrer l'avancement (lancé par .github/workflows/captures.yml).
+
+La version web de l'appli (mêmes composants, mêmes polices que sur le téléphone, exportée par Expo) est ouverte dans
+Chromium à la taille d'un téléphone (393 × 852 points), branchée sur le vrai serveur lancé à côté avec des données de
+démonstration (pas de clé PRIM sur GitHub). Rien n'est dessiné à la main : ce sont des captures de l'appli qui tourne.
+Limites : c'est le rendu web, pas l'APK sur Android (les bulles natives, la barre d'état et les notifications n'y sont pas).
+
+    python scripts/captures.py <adresse de l'appli web> <code de l'écran> <dossier de sortie>
+"""
+import json
+import sys
+import time
+from pathlib import Path
+
+from playwright.sync_api import sync_playwright
+
+APP, CODE, OUT = sys.argv[1].rstrip("/"), sys.argv[2], Path(sys.argv[3])
+OUT.mkdir(parents=True, exist_ok=True)
+# ce que l'appli garde sur le téléphone (AsyncStorage → localStorage sur le web, valeurs en JSON)
+INIT = f"""
+localStorage.setItem("device_id", {json.dumps(json.dumps(CODE))});
+localStorage.setItem("tutorial_seen", {json.dumps(json.dumps("1"))});
+localStorage.setItem("lang_pref", {json.dumps(json.dumps("fr"))});
+"""
+done: list[str] = []
+
+
+def shot(page, name: str, note: str):
+    path = OUT / f"{len(done) + 1:02d}-{name}.png"
+    page.screenshot(path=str(path))
+    done.append(f"{path.name} : {note}")
+    print("capture", path.name, flush=True)
+
+
+def open_page(ctx, route: str, wait_ms: int = 4000):
+    page = ctx.new_page()
+    page.goto(f"{APP}{route}", wait_until="networkidle", timeout=90000)
+    page.wait_for_timeout(wait_ms)
+    return page
+
+
+with sync_playwright() as p:
+    browser = p.chromium.launch()
+    ctx = browser.new_context(viewport={"width": 393, "height": 852}, device_scale_factor=2, is_mobile=True, has_touch=True,
+                              locale="fr-FR", timezone_id="Europe/Paris")
+    ctx.add_init_script(INIT)
+
+    def tap(page, test_id: str, wait_ms: int = 1200) -> bool:
+        try:
+            page.get_by_test_id(test_id).first.click(timeout=8000)
+            page.wait_for_timeout(wait_ms)
+            return True
+        except Exception as e:  # noqa: BLE001
+            done.append(f"appui sur {test_id} impossible : {e}"[:200])
+            return False
+
+    def scroll_end(page, test_id: str = "dashboard-scroll"):
+        try:
+            page.get_by_test_id(test_id).first.evaluate("el => el.scrollTo(0, el.scrollHeight)")
+            page.wait_for_timeout(900)
+        except Exception as e:  # noqa: BLE001
+            done.append(f"défilement de {test_id} impossible : {e}"[:200])
+
+    # V10, point 9 : le nouvel accueil (cadre en noyer, « Au mur », liste, 4 bulles, annulation)
+    page = open_page(ctx, "/dashboard", 6000)
+    shot(page, "accueil", "point 9 : l'accueil, clair (cadre, « Au mur · vu il y a … », choix de l'écran, liste, bulles)")
+    scroll_end(page)
+    shot(page, "accueil-bas", "point 9 : le bas de l'accueil (Affichage, Mes lieux, Programme, Écran ; Message, Dessin, Réveil, Fond noir)")
+    page.get_by_test_id("dashboard-scroll").first.evaluate("el => el.scrollTo(0, 0)")
+    if tap(page, "mode-clock", 1300):
+        shot(page, "accueil-horloge-annuler", "point 9 : Horloge choisie ; la bulle « Annuler » pendant 5 s")
+        if tap(page, "home-toast-undo", 3500):
+            shot(page, "accueil-annule", "point 9 : après « Annuler », retour à Transport")
+    if tap(page, "mode-home", 3500):
+        shot(page, "accueil-maison", "point 9 : l'écran Maison dans son cadre")
+    tap(page, "mode-transport", 3000)
+    scroll_end(page)
+    if tap(page, "quick-dark", 1300):
+        shot(page, "accueil-fond-noir", "point 9 : la bulle Fond noir allumée (« Activé ») et « Fond noir activé · Annuler »")
+        tap(page, "home-toast-undo", 2500)
+    page.close()
+
+    # V10, point 9 : la bannière d'une perturbation. Le serveur de démonstration n'en a pas : la réponse du serveur est
+    # complétée dans le navigateur avec une perturbation sur le RER A (c'est l'appli qui la dessine, rien n'est collé).
+    ALERT = {"id": "capt-rer-a", "kind": "perturbation", "title": "RER A", "text": "Trafic ralenti entre Nation et La Défense",
+             "short": "Trafic ralenti entre Nation et La Défense", "tiny": "Ralenti entre Nation et La Défense",
+             "line_codes": ["A"], "line_labels": ["RER A"], "level": 2, "upcoming": False}
+
+    def with_alert(route):
+        try:
+            resp = route.fetch()
+            data = resp.json()
+            if isinstance(data, dict) and "device" in data:
+                data["alert_banner"] = ALERT
+                data["alerts"] = [ALERT] + list(data.get("alerts") or [])
+            route.fulfill(response=resp, json=data)
+        except Exception:  # noqa: BLE001
+            route.continue_()
+
+    page = ctx.new_page()
+    page.route("**/dashboard/**", with_alert)
+    page.goto(f"{APP}/dashboard", wait_until="networkidle", timeout=90000)
+    page.wait_for_timeout(6000)
+    shot(page, "accueil-perturbation", "point 9 : une perturbation — petite bannière sous le titre (× la cache 8 h, un toucher ouvre Info trafic)")
+    if tap(page, "screen-alert", 2500):
+        shot(page, "accueil-perturbation-info", "point 9 : un toucher sur la bannière ouvre Info trafic")
+    page.close()
+
+    # Le même accueil sans réseau, 7 minutes plus tard : minutes recomptées, ligne « Hors ligne »
+    page = open_page(ctx, "/dashboard", 1000)
+    page.clock.install()
+    page.reload(wait_until="networkidle")
+    page.wait_for_timeout(6000)
+    ctx.set_offline(True)
+    page.clock.run_for("07:00")
+    page.wait_for_timeout(3000)
+    shot(page, "accueil-hors-ligne", "le même accueil sans réseau, 7 min plus tard (heure du navigateur avancée)")
+    ctx.set_offline(False)
+    page.close()
+
+    # V10, point 10 : « Mes lieux » (ex-Mes départs) : les lieux, les lignes suivies dans l'ordre, le temps de marche
+    page = open_page(ctx, "/departs", 5000)
+    shot(page, "mes-lieux", "point 10 : Mes lieux, le haut (les lieux)")
+    try:
+        page.mouse.wheel(0, 1400)
+        page.wait_for_timeout(1200)
+        page.evaluate("() => document.querySelectorAll('div').forEach(d => { if (d.scrollHeight > d.clientHeight + 40) d.scrollTop = d.scrollHeight; })")
+        page.wait_for_timeout(1200)
+    except Exception:  # noqa: BLE001
+        pass
+    shot(page, "mes-lieux-bas", "point 10 : Mes lieux, le bas (lignes suivies dans l'ordre de l'écran, temps de marche)")
+    page.close()
+    page = open_page(ctx, "/reglages/transport", 3500)
+    shot(page, "reglages-transport", "Réglages › Transport : le groupe s'appelle maintenant « Mes lieux »")
+    page.close()
+
+    # « Ajouter un lieu », du début à la fin : la feuille Nouveau lieu, l'adresse, la carte, la page du lieu créé
+    def scroll_all(page):
+        page.evaluate("() => document.querySelectorAll('div').forEach(d => { if (d.scrollHeight > d.clientHeight + 40) d.scrollTop = d.scrollHeight; })")
+        page.wait_for_timeout(1200)
+
+    page = open_page(ctx, "/departs", 5000)
+    if tap(page, "place-new", 1500):
+        shot(page, "lieu-1-feuille", "Ajouter un lieu : la feuille « Nouveau lieu » (suggestions, nom, icône)")
+        try:
+            page.get_by_test_id("new-place-name").first.fill("Salle de sport")
+            page.wait_for_timeout(600)
+            shot(page, "lieu-2-nom", "Ajouter un lieu : un nom tapé à la main")
+        except Exception as e:  # noqa: BLE001
+            done.append(f"nom impossible : {e}"[:200])
+        if tap(page, "new-place-next", 4000):
+            shot(page, "lieu-3-adresse", "Ajouter un lieu : la page de l'adresse, vide")
+            try:
+                page.get_by_test_id("address-search-input").first.fill("12 rue des Abbesses Paris")
+                page.wait_for_timeout(4000)
+                shot(page, "lieu-4-recherche", "Ajouter un lieu : les adresses proposées")
+            except Exception as e:  # noqa: BLE001
+                done.append(f"adresse impossible : {e}"[:200])
+            if tap(page, "address-suggestion-0", 6000):
+                shot(page, "lieu-5-choisie", "Ajouter un lieu : l'adresse choisie, la carte et les arrêts autour")
+                scroll_all(page)
+                shot(page, "lieu-6-choisie-bas", "Ajouter un lieu : le bas de la page (arrêts autour, « Garder ce lieu »)")
+                if tap(page, "address-continue-button", 6000):
+                    shot(page, "lieu-7-cree", "Ajouter un lieu : la page du lieu juste créé")
+                    scroll_all(page)
+                    shot(page, "lieu-8-cree-bas", "Ajouter un lieu : le bas de la page du lieu")
+    page.close()
+
+    # Le même accueil en sombre (Réglages › Apparence › Sombre)
+    dark = browser.new_context(viewport={"width": 393, "height": 852}, device_scale_factor=2, is_mobile=True, has_touch=True,
+                               locale="fr-FR", timezone_id="Europe/Paris")
+    dark.add_init_script(INIT + f'localStorage.setItem("theme_pref", {json.dumps(json.dumps("dark"))});\n')
+    page = open_page(dark, "/dashboard", 6000)
+    shot(page, "accueil-sombre", "point 9 : l'accueil en sombre (noir d'iPhone, cartes #242426, aperçu un peu atténué)")
+    scroll_end(page)
+    shot(page, "accueil-sombre-bas", "point 9 : le bas de l'accueil en sombre")
+    page.close()
+    page = open_page(dark, "/departs", 5000)
+    shot(page, "mes-lieux-sombre", "point 10 : Mes lieux en sombre")
+    page.close()
+    dark.close()
+    browser.close()
+
+(OUT / "LISEZ-MOI.txt").write_text("Captures de la vraie appli (version web, taille téléphone), " + time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime()) + "\n" + "\n".join(done) + "\n", encoding="utf-8")
+print("\n".join(done))

@@ -4,6 +4,8 @@ import React from "react";
 
 import { haversine } from "@/src/geo";
 import { getLang, t } from "@/src/i18n";
+import { pinKind, pinTarget } from "@/src/pinStatus";
+import { singleFlight } from "@/src/singleFlight";
 import { queryClient } from "@/src/query-client";
 export const queryClientRef = () => queryClient;
 import { storage } from "@/src/utils/storage";
@@ -468,12 +470,21 @@ export const PRESET_CITIES: City[] = [
 ].map(([city, lat, lon, timezone]) => ({ city: city as string, lat: lat as number, lon: lon as number, timezone: timezone as string }));
 
 // Any city in the world (Open-Meteo geocoding, free, no key)
+// V10 (relecture) : 10 s au plus (sans réponse, la recherche restait en attente), et les noms dans la langue de l'appli
 export async function searchCity(q: string): Promise<City[]> {
-  const res = await fetch(
-    `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=8&language=fr&format=json`,
-  );
-  if (!res.ok) throw new Error("city search failed");
-  const j = await res.json();
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), 10000);
+  let j: any;
+  try {
+    const res = await fetch(
+      `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=8&language=${encodeURIComponent(getLang() || "fr")}&format=json`,
+      { signal: ctl.signal },
+    );
+    if (!res.ok) throw new Error("city search failed");
+    j = await res.json();
+  } finally {
+    clearTimeout(timer);
+  }
   return (j.results || [])
     .filter((r: any) => r.timezone)
     .map((r: any) => ({
@@ -762,22 +773,25 @@ export async function api<T = any>(path: string, init?: RequestInit & { timeout?
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), init?.timeout ?? 15000);
   try {
-    const pin = deviceIdMem ? await getPin(deviceIdMem) : "";
+    // V10 (relecture) : le code PIN de l'écran que vise la demande (« /devices/K7Q2ZP/… »), pas forcément celui ouvert :
+    // un réglage mis en attente hors ligne pour un autre écran partait avec le mauvais code et bloquait toute la file
+    const target = pinTarget(path) ?? deviceIdMem;
+    const pin = target ? await getPin(target) : "";
     const tok = await getToken();
     const res = await fetch(`${BASE}${path}`, {
       ...init,
       signal: ctrl.signal,
       headers: { "Content-Type": "application/json", ...(pin ? { "X-Pin": pin } : {}), ...(tok ? { Authorization: `Bearer ${tok}` } : {}), ...(init?.headers || {}) },
     });
-    const guarded = path.startsWith("/devices") || path.startsWith("/dashboard");
-    if (guarded && res.status === 403) throw new PinError(false);
-    if (guarded && res.status === 429) throw new PinError(true);
     if (!res.ok) {
       let detail = "";
       try {
         const j = await res.json();
         detail = typeof j?.detail === "string" ? j.detail : "";
       } catch {}
+      // V10 : l'écran du code seulement si le serveur parle vraiment du code PIN (voir src/pinStatus.ts)
+      const kind = pinKind(path, res.status, detail);
+      if (kind) throw new PinError(kind === "locked");
       throw new ApiError(res.status, detail || `HTTP ${res.status}`);
     }
     return (await res.json()) as T;
@@ -806,16 +820,21 @@ export function useServerStatus() {
 const ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 let deviceIdMem: string | null = null;
 
-export async function ensureDeviceId(): Promise<string> {
-  if (deviceIdMem) return deviceIdMem;
+// V10 (relecture) : les appels simultanés du premier lancement partagent une seule lecture (singleFlight) ; avant,
+// chacun pouvait tirer son propre code, et l'appli changeait de code au lancement suivant
+const loadDeviceId = singleFlight(async () => {
   const saved = await storage.getItem("device_id", "");
   let id: string = typeof saved === "string" ? saved : "";
   if (!id) {
     id = Array.from({ length: 6 }, () => ALPHABET[Math.floor(Math.random() * ALPHABET.length)]).join("");
     await storage.setItem("device_id", id);
   }
-  deviceIdMem = id;
-  return id;
+  if (!deviceIdMem) deviceIdMem = id; // un écran choisi entre-temps (activateDevice) garde la main
+  return deviceIdMem;
+});
+export async function ensureDeviceId(): Promise<string> {
+  if (deviceIdMem) return deviceIdMem;
+  return loadDeviceId();
 }
 
 export async function cacheDevice(d: Device) {
@@ -1380,15 +1399,23 @@ let ops: Op[] | null = null;
 let flushing = false;
 const listeners = new Set<(n: number) => void>();
 const notify = () => listeners.forEach((f) => f(ops?.length ?? 0));
-async function loadOps(): Promise<Op[]> {
-  if (ops) return ops;
+// V10 (relecture) : une seule lecture même si plusieurs appels arrivent ensemble (démarrage : envoi de la file, compteur,
+// réglage touché) ; avant, chacun pouvait créer sa propre copie de la file — un réglage perdu ou envoyé deux fois
+const readOps = singleFlight(async () => {
+  let list: Op[] = [];
   try {
     const raw = await storage.getItem(OPS_KEY, "[]");
-    ops = JSON.parse(String(raw)) as Op[];
+    const v = JSON.parse(String(raw));
+    list = Array.isArray(v) ? (v as Op[]) : [];
   } catch {
-    ops = [];
+    list = [];
   }
-  return ops!;
+  if (!ops) ops = list;
+  return ops;
+});
+async function loadOps(): Promise<Op[]> {
+  if (ops) return ops;
+  return readOps();
 }
 const saveOps = () => storage.setItem(OPS_KEY, JSON.stringify(ops ?? []));
 
@@ -1426,6 +1453,9 @@ export async function flushWrites(): Promise<boolean> {
         if (e instanceof ApiError && e.status >= 400 && e.status < 500 && e.status !== 408 && e.status !== 429) {
           // refusée (ex. trop de lignes) : on l'abandonne et on relit l'objet tel qu'il est
           queryClient.invalidateQueries({ queryKey: ["device"] });
+        } else if (isPinError(e) && pinTarget(op.path) && pinTarget(op.path) !== deviceIdMem) {
+          // V10 : code PIN refusé pour un AUTRE écran que celui ouvert : personne ne peut le taper ici, on l'abandonne
+          // (avant, elle restait en tête et bloquait pour toujours les réglages suivants)
         } else return false;
       }
       q.shift();

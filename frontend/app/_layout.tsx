@@ -11,6 +11,7 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 
 import { ErrorBoundary } from "@/src/components/error-boundary";
+import { installCrashHandlers, sendCrashes, setCrashPlace } from "@/src/crash";
 import { ensureDeviceId, flushWrites, isPinError, pendingCount, primeFromCache, setPin, syncTile, useDevice } from "@/src/api";
 import { registerBackground, syncAll } from "@/src/background";
 import { loadLabo } from "@/src/labo";
@@ -29,11 +30,14 @@ import { loadThemePreference, useTheme } from "@/src/theme";
 // and agent works as expected.
 LogBox.ignoreAllLogs(true);
 SplashScreen.preventAutoHideAsync().catch(() => {});
+// V10 : les plantages sont gardés puis envoyés au serveur, sans rien de personnel (src/crash.ts)
+installCrashHandlers();
 
 // 7.0 : le geste retour d'Android ne sort plus de l'appli par surprise. Dans une page sans historique (ouverte depuis
 // une notification, un widget ou après un redémarrage), retour ramène à l'accueil ; sur l'accueil, on demande.
 function useBackGuard() {
   const path = usePathname();
+  useEffect(() => setCrashPlace(path), [path]); // V10 : la page où un plantage arrive (sans ses paramètres)
   useEffect(() => {
     if (Platform.OS !== "android") return;
     const sub = BackHandler.addEventListener("hardwareBackPress", () => {
@@ -131,6 +135,7 @@ function useForegroundSync() {
     setupNotifications().then(registerBackground).catch(() => undefined);
     syncTile().catch(() => undefined); // tuile « Pause de l'écran » d'Android
     const t = setTimeout(() => syncAll().catch(() => undefined), 1500);
+    const crashes = setTimeout(() => sendCrashes().catch(() => undefined), 4000); // V10 : les plantages des fois précédentes
     // réglages en attente (serveur injoignable un instant) : renvoyés au retour dans l'appli, et toutes les 20 s
     flushWrites().catch(() => undefined);
     const retry = setInterval(() => {
@@ -152,6 +157,7 @@ function useForegroundSync() {
     } catch {}
     return () => {
       clearTimeout(t);
+      clearTimeout(crashes);
       clearInterval(retry);
       sub.remove();
       tap?.remove();

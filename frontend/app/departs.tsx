@@ -1,4 +1,4 @@
-// Mes départs : d'où vous partez (vos lieux) et les lignes que l'écran affiche, de tous vos lieux à la fois.
+// Mes lieux (V10, point 10 ; ex-« Mes départs ») : d'où vous partez (vos lieux) et les lignes que l'écran affiche, de tous vos lieux à la fois.
 // Un lieu n'est pas un autre écran : c'est un point de départ (Domicile, Travail, Maison de vacances…) qui sert à trouver
 // les stations proches et à compter le temps de marche. Les premières lignes de la liste s'affichent sur l'objet.
 // 10.0 (Mes trajets) : les lieux avec leur mini-carte, les départs suivis qu'on réordonne directement au doigt (la poignée
@@ -57,7 +57,7 @@ export default function Departures() {
   };
 
   return (
-    <SubPage title="Mes départs" back="Accueil" testID="departures" lead="Vos lieux et les lignes suivies depuis chacun, dans l’ordre de l’écran.">
+    <SubPage title="Mes lieux" back="Accueil" testID="departures" lead="Vos lieux et les lignes suivies depuis chacun, dans l’ordre de l’écran.">
       {/* les lieux, chacun avec sa mini-carte */}
       <Text style={s.head}>{t("Lieux")}</Text>
       <View style={[s.card, { backgroundColor: g.card }]}>
@@ -152,7 +152,7 @@ export default function Departures() {
       )}
       <Text style={s.footer}>
         {lines.length > 1 ? `${t("Glissez une ligne par sa poignée pour changer l’ordre.")} ` : ""}
-        {m.custom ? t("Écran « Sur mesure » : chaque case choisit sa ligne.") : `${t("Les")} ${shown} ${t(shown > 1 ? "premières lignes s’affichent sur l’écran (Transport › nombre)." : "première ligne s’affiche sur l’écran (Transport › nombre).")}`}
+        {m.custom ? t("Écran « Sur mesure » : chaque case choisit sa ligne.") : shown > 1 ? `${t("Les")} ${shown} ${t("premières lignes s’affichent sur l’écran (Transport › nombre).")}` : t("Seule la première ligne s’affiche sur l’écran (Transport › nombre).")}
         {pending ? `  ${t("Envoi en cours…")}` : ""}
       </Text>
 

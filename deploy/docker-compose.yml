@@ -8,6 +8,7 @@ services:
     environment:
       GTFS_KEEP: "4"                 # 4 réseaux d'horaires gardés en mémoire (16 avant)
       GTFS_CACHE_DIR: /cache/gtfs    # les fichiers d'horaires téléchargés restent sur le disque entre deux redémarrages
+      WARM_MAP: "1"                  # la carte d'Île-de-France préparée dès le démarrage (sinon seulement sur Render)
     volumes:
       - cache:/cache
     restart: unless-stopped          # redémarre tout seul s'il plante, et au démarrage du serveur

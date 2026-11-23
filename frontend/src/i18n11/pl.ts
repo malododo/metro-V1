@@ -3059,5 +3059,26 @@ const T: Record<string, string> = {
   "mais": "ale",
   "plages": "przedziały",
   "À ajouter à votre écran. ": "Do dodania na twój ekran. ",
+  // V10 (point 4)
+  "Un souci est survenu": "Wystąpił problem",
+  "Rapports de plantage": "Raporty o awariach",
+  "Le message d’erreur et la page, sans rien de personnel ; 30 jours": "Komunikat o błędzie i strona, nic osobistego; 30 dni",
+  // V10 (relecture)
+  "Ce week-end": "W ten weekend",
+  "Perturbation prévue": "Planowane utrudnienia",
+  // V10, points 9 et 10
+  "Au mur · à l’instant": "Na ścianie · przed chwilą",
+  "Au mur · vu il y a {0} min": "Na ścianie · widziany {0} min temu",
+  "Au mur · vu il y a {0} h": "Na ścianie · widziany {0} godz. temu",
+  "Reprend à {0}": "Wznowi o {0}",
+  "Transport choisi": "Wybrano komunikację",
+  "Horloge choisie": "Wybrano zegar",
+  "Maison choisie": "Wybrano Dom",
+  "Fond noir activé": "Czarne tło włączone",
+  "Fond noir retiré": "Czarne tło wyłączone",
+  "lieu": "miejsce",
+  "Choisissez d’abord un trajet dans « Mes lieux ».": "Najpierw wybierz trasę w „Moje miejsca”.",
+  "Les widgets suivent l’appli : vos lignes et leur ordre viennent de « Mes lieux ».": "Widżety podążają za aplikacją: linie i ich kolejność pochodzą z „Moje miejsca”.",
+  "Seule la première ligne s’affiche sur l’écran (Transport › nombre).": "Na ekranie widać tylko pierwszą linię (Komunikacja › liczba).",
 };
 export default T;

@@ -3059,5 +3059,26 @@ const T: Record<string, string> = {
   "mais": "però",
   "plages": "franges",
   "À ajouter à votre écran. ": "Per afegir a la teva pantalla. ",
+  // V10 (point 4)
+  "Un souci est survenu": "S’ha produït un problema",
+  "Rapports de plantage": "Informes d’errors",
+  "Le message d’erreur et la page, sans rien de personnel ; 30 jours": "El missatge d’error i la pàgina, res de personal; 30 dies",
+  // V10 (relecture)
+  "Ce week-end": "Aquest cap de setmana",
+  "Perturbation prévue": "Afectació prevista",
+  // V10, points 9 et 10
+  "Au mur · à l’instant": "A la paret · ara mateix",
+  "Au mur · vu il y a {0} min": "A la paret · vista fa {0} min",
+  "Au mur · vu il y a {0} h": "A la paret · vista fa {0} h",
+  "Reprend à {0}": "Es reprèn a les {0}",
+  "Transport choisi": "Transport triat",
+  "Horloge choisie": "Rellotge triat",
+  "Maison choisie": "Casa triada",
+  "Fond noir activé": "Fons negre activat",
+  "Fond noir retiré": "Fons negre desactivat",
+  "lieu": "lloc",
+  "Choisissez d’abord un trajet dans « Mes lieux ».": "Tria primer un trajecte a «Els meus llocs».",
+  "Les widgets suivent l’appli : vos lignes et leur ordre viennent de « Mes lieux ».": "Els widgets segueixen l’app: les línies i el seu ordre vénen d’«Els meus llocs».",
+  "Seule la première ligne s’affiche sur l’écran (Transport › nombre).": "Només la primera línia surt a la pantalla (Transport › nombre).",
 };
 export default T;

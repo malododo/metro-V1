@@ -3059,5 +3059,26 @@ const T: Record<string, string> = {
   "mais": "men",
   "plages": "tidsrum",
   "À ajouter à votre écran. ": "Til at tilføje på din skærm. ",
+  // V10 (point 4)
+  "Un souci est survenu": "Der opstod et problem",
+  "Rapports de plantage": "Nedbrudsrapporter",
+  "Le message d’erreur et la page, sans rien de personnel ; 30 jours": "Fejlmeddelelsen og siden, intet personligt; 30 dage",
+  // V10 (relecture)
+  "Ce week-end": "I weekenden",
+  "Perturbation prévue": "Planlagt driftsforstyrrelse",
+  // V10, points 9 et 10
+  "Au mur · à l’instant": "På væggen · lige nu",
+  "Au mur · vu il y a {0} min": "På væggen · set for {0} min siden",
+  "Au mur · vu il y a {0} h": "På væggen · set for {0} t siden",
+  "Reprend à {0}": "Fortsætter kl. {0}",
+  "Transport choisi": "Offentlig transport valgt",
+  "Horloge choisie": "Ur valgt",
+  "Maison choisie": "Hjem valgt",
+  "Fond noir activé": "Sort baggrund til",
+  "Fond noir retiré": "Sort baggrund fra",
+  "lieu": "sted",
+  "Choisissez d’abord un trajet dans « Mes lieux ».": "Vælg først en rute under »Mine steder«.",
+  "Les widgets suivent l’appli : vos lignes et leur ordre viennent de « Mes lieux ».": "Widgets følger appen: dine linjer og deres rækkefølge kommer fra »Mine steder«.",
+  "Seule la première ligne s’affiche sur l’écran (Transport › nombre).": "Kun den første linje vises på skærmen (Offentlig transport › antal).",
 };
 export default T;

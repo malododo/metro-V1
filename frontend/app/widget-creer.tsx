@@ -168,7 +168,7 @@ export default function WidgetCreer() {
   };
 
   const notes: string[] = [];
-  if (u?.noStop) notes.push(t("Choisissez d’abord un trajet dans « Mes départs »."));
+  if (u?.noStop) notes.push(t("Choisissez d’abord un trajet dans « Mes lieux »."));
   if (u?.missed.length) notes.push(`${t("Pas compris")}${colon()}${u.missed.map(quote).join(", ")}`);
   if (u?.notInWidget.length) notes.push(`${t("Pas dans un widget")}${colon()}${u.notInWidget.map(quote).join(", ")}`);
   if (u?.tooMany.length) notes.push(`${t(`${WIDGET_MAX_CELLS} cases au plus`)}${colon()}${u.tooMany.map(quote).join(", ")}`);

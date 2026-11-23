@@ -21,6 +21,7 @@ import { getLang, t } from "@/src/i18n";
 import { LABO_FEATURES, laboOn } from "@/src/labo";
 import { loadNotifPrefs, notificationsAllowed, notifPreset } from "@/src/notify";
 import { alarmRules, followingPhone, lastPhoneSync, readPhoneAlarm } from "@/src/phoneAlarm";
+import { scrub } from "@/src/scrub";
 import { fonts, getThemePreference, makeStyles, useTheme } from "@/src/theme";
 import { useMetro } from "@/src/useMetro";
 
@@ -39,16 +40,9 @@ const ago = (ms: number | null) => {
 };
 const DAY = ["lun", "mar", "mer", "jeu", "ven", "sam", "dim"];
 
-/** Efface ce qui ressemble à un secret : adresses e-mail, clés et jetons, liens avec paramètres, le code de l'objet */
-export function scrub(text: string, deviceCode?: string | null): string {
-  let out = text
-    .replace(/[\w.+-]+@[\w-]+\.[\w.-]+/g, "[adresse retirée]")
-    .replace(/https?:\/\/\S+\?\S+/g, "[lien retiré]")
-    .replace(/\b(?=[A-Za-z0-9_-]*\d)(?=[A-Za-z0-9_-]*[A-Za-z])[A-Za-z0-9_-]{20,}\b/g, "[clé retirée]")
-    .replace(/(mot de passe|password|token|jeton|secret|api[_ ]?key)\s*[:=]\s*\S+/gi, "$1 : [retiré]");
-  if (deviceCode && deviceCode.length >= 4) out = out.split(deviceCode).join("[code de l’objet]");
-  return out;
-}
+/** Efface ce qui ressemble à un secret : adresses e-mail, clés et jetons, liens avec paramètres, le code de l'objet.
+ * V10 : déplacé dans src/scrub.ts (aussi utilisé par les rapports de plantage). */
+export { scrub };
 
 // Le journal de l'appli : ce qu'il faut pour comprendre un souci, rien de personnel
 async function appJournal(dev: Device | null, view: DashboardView | null | undefined, st: ServerStatus | undefined, stErr: boolean): Promise<string[]> {

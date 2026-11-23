@@ -13,6 +13,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { clockAlarmsAvailable } from "@/modules/app-icon";
 import { Alarm, DAY_LETTERS, DAY_NAMES, TRAFFIC_ADVANCE_OPTIONS } from "@/src/api";
+import { tomorrow } from "@/src/dates";
 import { MenuRow, TINT } from "@/src/components/IosList";
 import { PressableScale, Toggle } from "@/src/components/ui";
 import { Wheel, WheelGroup } from "@/src/components/Wheel";
@@ -36,8 +37,8 @@ function daysLabel(a: Alarm) {
   if (a.once) {
     // réveil d'un trajet : une seule fois, ce jour-là
     const d = new Date(`${a.once}T12:00:00`);
-    const tomorrow = new Date(Date.now() + 86400000).toDateString() === d.toDateString();
-    return tomorrow ? t("demain seulement") : `${t("le")} ${d.toLocaleDateString(locale(), { weekday: "short", day: "numeric" })}`;
+    const isTomorrow = tomorrow().toDateString() === d.toDateString();
+    return isTomorrow ? t("demain seulement") : `${t("le")} ${d.toLocaleDateString(locale(), { weekday: "short", day: "numeric" })}`;
   }
   const days = JSON.stringify(a.days);
   const label =

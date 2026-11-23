@@ -187,7 +187,7 @@ export default function TransportSettings() {
       </Group>
       {style === "gare" ? <Text style={s.note}>{t("Gares suisses : horaires réels. Gares françaises : réels avec la clé SNCF du serveur, sinon marqués « démo ».")}</Text> : null}
 
-      <Group title="Mes départs">
+      <Group title="Mes lieux">
         <Row
           testID="transport-departures"
           icon="map-pin"

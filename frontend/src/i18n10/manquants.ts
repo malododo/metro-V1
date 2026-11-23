@@ -16,3 +16,6 @@ export const D: Record<string, Row10> = {
   "plages": ["time slots", "fasce", "Zeitfenster", "个时段", "franjas", "faixas", "समय-खंड", "интервалов", "tijdvakken", "zaman aralığı", "枠", "시간대"],
   "À ajouter à votre écran. ": ["To add to your display. ", "Da aggiungere al tuo schermo. ", "Zum Hinzufügen zu deinem Bildschirm. ", "可添加到你的屏幕。", "Para añadir a tu pantalla. ", "Para adicionar à sua tela. ", "अपनी स्क्रीन में जोड़ने के लिए। ", "Можно добавить на экран. ", "Toe te voegen aan je scherm. ", "Ekranınıza eklemek için. ", "画面に追加できます。", "화면에 추가할 수 있어요. "],
 };
+
+// Gabarits avec valeurs : aucun ici (index.ts attend D et P dans chaque fichier ; sans P, la vérification des types échouait)
+export const P: Record<string, Row10> = {};

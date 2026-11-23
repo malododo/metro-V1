@@ -6,6 +6,8 @@
 //     zooms plus proches) dans un rayon de 12 km autour de chez soi ; les polices latines ;
 //   · au plus 150 Mo ; les tuiles d'une ancienne version de la carte sont effacées.
 // Appli → page : window.qh({type: "start" | "clear" | "stat"}) ; page → appli : {type: "stat" | "progress" | "done" | "wait" | "error"}.
+import { STOPS_RULES_JS } from "@/src/map/stopsRules";
+
 export const PRELOAD_BASE = "https://quaidheure.local/";
 export type PreloadOpts = { api: string; lat: number; lon: number; wifiOnly: boolean; budgetMb?: number };
 
@@ -23,13 +25,31 @@ function ty(lat,n){var r=lat*Math.PI/180;return Math.floor((1-Math.log(Math.tan(
 function tiles(tpl,box,z0,z1){var out=[];for(var z=z0;z<=z1;z++){var n=Math.pow(2,z);
   for(var x=tx(box[0],n);x<=tx(box[2],n);x++)for(var y=ty(box[3],n);y<=ty(box[1],n);y++)out.push(tpl.replace("{z}",z).replace("{x}",x).replace("{y}",y))}return out}
 function around(lat,lon,km){var dl=km/111,dn=km/(111*Math.cos(lat*Math.PI/180));return[lon-dn,lat-dl,lon+dn,lat+dl]}
+${STOPS_RULES_JS}
+// V10 : les arrêts de la région, rangés comme le fait la carte (même adresse, même index : voir stopsView dans mapHtml.ts)
+var STOPS_IX="https://quaidheure.local/qh-stops-index";
+function stopsSave(cache){var u=stopsUrl(O.api,O.lat,O.lon);
+  return fetch(u).then(function(r){if(!r.ok)throw new Error("http "+r.status);return r.arrayBuffer()}).then(function(b){
+    var d=JSON.parse(new TextDecoder().decode(b));if(!d||!d.st||!d.nets)return;
+    var e={u:u,k:d.nets.map(function(n){return n.id}).join(","),b:d.nets[0]&&d.nets[0].bbox||null,t:Date.now()};
+    return cache.match(STOPS_IX).then(function(r){return r?r.json():[]}).catch(function(){return []}).then(function(ix){
+      var res=stopsIndexAdd(Array.isArray(ix)?ix:[],e);res.drop.forEach(function(x){cache.delete(x).catch(function(){})});
+      cache.put(u,new Response(b));return cache.put(STOPS_IX,new Response(JSON.stringify(res.ix))).then(function(){return b.byteLength})})})
+  .catch(function(){return 0})}
+// V10 : le réseau n'est rangé que complet. Pendant que le serveur relit ses tracés (« loading »), on attend et on redemande
+// (5 fois au plus) ; une version partielle n'écrase jamais la version complète déjà rangée (voir src/map/netRules.ts).
+function netFull(u,n){return fetch(u).then(function(r){return r.arrayBuffer()}).then(function(b){var d;
+  try{d=JSON.parse(new TextDecoder().decode(b))}catch(e){return b}
+  if(!d.loading||n>=5||stop)return b;
+  return new Promise(function(ok){setTimeout(ok,8000)}).then(function(){return netFull(u,n+1)})})}
 function start(){if(busy)return;busy=true;stop=false;
   var ct=navigator.connection&&navigator.connection.type;
   if(O.wifi&&ct&&ct!=="wifi"&&ct!=="ethernet"&&ct!=="unknown"){busy=false;post({type:"wait",why:"wifi"});return}
   var cache,bytes=0,done=0,list=[],nu=O.api+"/map/network?lat="+O.lat.toFixed(2)+"&lon="+O.lon.toFixed(2);
-  store().then(function(c){cache=c;return fetch(nu)}).then(function(r){return r.arrayBuffer()}).then(function(b){
-    var d=JSON.parse(new TextDecoder().decode(b));cache.put(nu,new Response(b));bytes+=b.byteLength;
+  store().then(function(c){cache=c;return netFull(nu,0)}).then(function(b){
+    var d=JSON.parse(new TextDecoder().decode(b));if(!d.loading){cache.put(nu,new Response(b));bytes+=b.byteLength}
     var box=d.bbox||around(O.lat,O.lon,25);
+    return stopsSave(cache).then(function(n){bytes+=n||0;return box})}).then(function(box){
     return fetch("https://tiles.openfreemap.org/planet").then(function(r){return r.arrayBuffer()}).then(function(tb){
       cache.put("https://tiles.openfreemap.org/planet",new Response(tb));
       var tj=JSON.parse(new TextDecoder().decode(tb)),tpl=tj.tiles[0],ver=tpl.split("/{z}")[0];

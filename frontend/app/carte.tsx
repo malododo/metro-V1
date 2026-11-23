@@ -19,7 +19,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AddressResult, Device, fetchMapStops, homeAddress, Line, MapStop, placeIcon, reverseAddress, searchAddress, searchStations, SearchStation, TransitMode, useDevice } from "@/src/api";
 import { screenLines } from "@/src/components/LineSheet";
 import { useLabo } from "@/src/labo";
-import type { MovingTrain } from "@/src/map/bridge";
+import type { MovingTrain, NearStops } from "@/src/map/bridge";
 import { useMetro } from "@/src/useMetro";
 import { StationSheet } from "@/src/components/StationSheet";
 import { LatLon, MapMarker, Region, TileMap } from "@/src/components/TileMap";
@@ -134,24 +134,37 @@ export default function MapPage() {
   }, []);
 
   // les arrêts autour de la vue (on garde ceux déjà vus : rien ne clignote quand on glisse)
+  const mergeStops = (list: MapStop[]) =>
+    setStops((old) => {
+      // V10 (fluidité) : rien de nouveau (on glisse dans un quartier déjà vu) : pas de nouveau dessin ni d'envoi à la carte
+      if (list.every((st) => old[st.id]) && Object.keys(old).length < 500) return old;
+      const next = { ...old };
+      for (const st of list) {
+        delete next[st.id]; // revue : elle repasse en dernier, on oublie d'abord les plus anciennement vues
+        next[st.id] = { ...st, modes: st.modes ?? [], lines: st.lines ?? [] }; // 10.0 : un réseau qui ne dit pas ses lignes ne casse pas la carte
+      }
+      const ids = Object.keys(next);
+      if (ids.length > 600) for (const id of ids.slice(0, ids.length - 600)) delete next[id]; // la mémoire reste petite
+      return next;
+    });
+  // V10 : la carte trouve elle-même les arrêts dans le fichier de la région gardé sur le téléphone (src/map/stopsRules.ts) ;
+  // quand il couvre tous les réseaux du lieu, on ne demande plus rien au serveur
+  const covered = useRef<{ lat: number; lon: number; at: number } | null>(null);
+  const onNear = (n: NearStops) => {
+    if (n.list) mergeStops(n.list);
+    covered.current = n.covered && n.list ? { lat: n.lat, lon: n.lon, at: Date.now() } : null;
+    if (n.covered && n.list) setLoading(false);
+  };
   useEffect(() => {
     if (!region || region.zoom < STOPS_FROM) return;
     let live = true;
     const h = setTimeout(() => {
+      const c = covered.current;
+      if (c && Date.now() - c.at < 3000 && Math.abs(c.lat - region.center.lat) < 0.0005 && Math.abs(c.lon - region.center.lon) < 0.0005) return;
       setLoading(true);
       fetchMapStops(region.center.lat, region.center.lon, Math.min(3000, region.radiusM * 1.15))
         .then((r) => {
-          if (!live) return;
-          setStops((old) => {
-            const next = { ...old };
-            for (const st of r.stations) {
-              delete next[st.id]; // revue : elle repasse en dernier, on oublie d'abord les plus anciennement vues
-              next[st.id] = { ...st, modes: st.modes ?? [], lines: st.lines ?? [] }; // 10.0 : un réseau qui ne dit pas ses lignes ne casse pas la carte
-            }
-            const ids = Object.keys(next);
-            if (ids.length > 600) for (const id of ids.slice(0, ids.length - 600)) delete next[id]; // la mémoire reste petite
-            return next;
-          });
+          if (live) mergeStops(r.stations);
         })
         .catch(() => undefined)
         .finally(() => live && setLoading(false));
@@ -331,6 +344,7 @@ export default function MapPage() {
           pin={sel?.kind === "pin" ? sel.at : null}
           pinColor={colors.brandPrimary}
           onRegion={setRegion}
+          onNear={onNear}
           onGesture={() => Keyboard.dismiss()}
           onStopPress={pressStop}
           onPress={() => {

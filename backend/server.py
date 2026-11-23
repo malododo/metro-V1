@@ -23,8 +23,11 @@ import re
 import os
 import httpx
 
+import crashes
 import geo
+import guard
 import realtime
+import stopsdump
 from france import in_cells
 import asyncio
 from collections import OrderedDict, defaultdict
@@ -63,10 +66,13 @@ async def lifespan(_app):
     await db.devices.create_index("device_id", unique=True)
     await db.shared_layouts.create_index("code", unique=True)
     await db.accounts.create_index("email", unique=True)
+    await db.crashes.create_index("created_at", expireAfterSeconds=crashes.KEEP_DAYS * 86400)  # V10 : 30 jours au plus
     await account_secret()
     log_mail_config()  # 10.0 : ce qui est réglé pour les e-mails, sans secret, dans le journal de Render
     task = asyncio.create_task(keep_awake()) if os.environ.get("RENDER_EXTERNAL_URL") and os.environ.get("KEEP_AWAKE", "1") != "0" else None
-    warm = asyncio.create_task(warm_map()) if os.environ.get("RENDER_EXTERNAL_URL") and os.environ.get("WARM_MAP", "1") != "0" else None
+    # V10 : sur le VPS (pas de RENDER_EXTERNAL_URL), WARM_MAP=1 dans deploy/docker-compose.yml prépare aussi la carte d'avance
+    warm_on = os.environ.get("WARM_MAP") == "1" or (os.environ.get("RENDER_EXTERNAL_URL") and os.environ.get("WARM_MAP", "1") != "0")
+    warm = asyncio.create_task(warm_map()) if warm_on else None
     yield
     if task:
         task.cancel()
@@ -2543,15 +2549,15 @@ def check_pin(dev: Device, x_pin: Optional[str]) -> None:
         raise HTTPException(403, "PIN required")
 
 
-_unknown_hits: dict[str, list] = {}
+_unknown_codes = guard.UnknownCodes()
 
 
-def note_unknown_code(ip: str) -> None:
-    """Quelqu'un essaie des codes au hasard : au-delà de 30 codes inconnus en 10 min, on le fait patienter."""
-    hits = [t for t in _unknown_hits.get(ip, []) if t > time.time() - 600] + [time.time()]
-    _unknown_hits[ip] = hits
-    if len(hits) > 30:
-        raise HTTPException(429, "Too many attempts")
+def note_unknown_code(ip: str, code: str) -> None:
+    """Quelqu'un essaie des codes au hasard : au-delà de 30 codes inconnus DIFFÉRENTS en 10 min, on le fait patienter.
+    V10 : le même code redemandé ne compte qu'une fois, et le message (« Slow down ») n'est pas celui du code PIN
+    (« Too many attempts »), pour que l'appli n'ouvre plus l'écran du code à tort (voir guard.py)."""
+    if _unknown_codes.note(ip, code):
+        raise HTTPException(429, guard.SLOW_DOWN)
 
 
 def caller_ip(request: Optional[Request]) -> str:
@@ -2568,7 +2574,7 @@ async def load_device(device_id: str, request: Optional[Request] = None) -> Devi
         if await device_deleted(device_id):  # 10.0 : supprimé pour de bon (410), à distinguer d'un code inconnu (404)
             raise HTTPException(410, "Cet écran a été supprimé")
         if request is not None:
-            note_unknown_code(caller_ip(request))
+            note_unknown_code(caller_ip(request), device_id)
         raise HTTPException(404, "Device not found")
     dev = Device.from_mongo(doc)
     if not doc.get("places_v"):  # lieux 4.0 : migration enregistrée une fois
@@ -2997,6 +3003,57 @@ async def map_stops(lat: float = Query(ge=-90, le=90), lon: float = Query(ge=-18
     hit = {"stations": out, "networks": [n for n in nets[:3]]}
     cache_set(key, hit, 3600 if out else 120)
     return hit
+
+
+# ---------------------------------------------------------------- V10 : les arrêts de toute une région (stopsdump.py)
+_REGION_STOPS: "OrderedDict[str, tuple]" = OrderedDict()
+_REGION_LOCKS: dict[str, asyncio.Lock] = {}
+
+
+async def _region_stops_payload(lat: float, lon: float) -> tuple:
+    """Les arrêts des réseaux présents au point (les mêmes que /map/stops, sur tout le réseau), compressés et gardés
+    12 h : (gzip, max_age). Fait depuis les index du dépôt (backend/data/stops) : prêt dès le démarrage du serveur."""
+    import gzip
+    nets = networks_at(lat, lon)[:3]
+    key = ",".join(nets)
+    hit = _REGION_STOPS.get(key)
+    if hit and hit[0] > time.time():
+        _REGION_STOPS.move_to_end(key)
+        return hit[1], hit[2]
+    async with _REGION_LOCKS.setdefault(key, asyncio.Lock()):
+        hit = _REGION_STOPS.get(key)
+        if hit and hit[0] > time.time():
+            return hit[1], hit[2]
+        parts: list = []
+        built = ""
+        for net in nets:
+            try:
+                if net == "idf":
+                    found = await _map_idf(lat, lon, 1e9) if stop_index("idf") else None
+                elif NETWORKS[net].get("provider") == "gtfs" and stop_index(net):
+                    found = await _map_gtfs(net, lat, lon, 1e9)
+                else:
+                    found = None  # pas d'index (Suisse, réseau pas encore recensé) : la carte demandera au serveur
+                ix = stop_index(net)
+                built = max(built, str((ix.meta.get("built") if ix else "") or ""))
+            except Exception as e:  # noqa: BLE001
+                logger.warning("arrêts de la région %s : %s", net, e)
+                found = None
+            parts.append((net, found))
+        body = json.dumps(stopsdump.pack(parts, built), ensure_ascii=False, separators=(",", ":")).encode()
+        gz = gzip.compress(body, 6)
+        _REGION_STOPS[key] = (time.time() + 12 * 3600, gz, 6 * 3600)
+        while len(_REGION_STOPS) > 12:
+            _REGION_STOPS.popitem(last=False)
+        return gz, 6 * 3600
+
+
+@api_router.get("/map/stops/region")
+async def map_stops_region(request: Request, lat: float = Query(ge=-90, le=90), lon: float = Query(ge=-180, le=180)):
+    """V10 : tous les arrêts de la région (réseaux présents au point), pour que la carte les garde dans le téléphone et
+    trouve elle-même ceux autour de la vue, sans attendre le serveur ni le réseau (voir stopsdump.py)."""
+    gz, max_age = await _region_stops_payload(lat, lon)
+    return _gz_json(request, gz, max_age)
 
 
 # ---------------------------------------------------------------- tracés des lignes (10.0, voir lines.py)
@@ -7445,7 +7502,7 @@ async def screens_state(body: ScreensIn, request: Request = None):
                 out.append({"id": did, "status": "deleted"})
             else:
                 if request is not None:
-                    note_unknown_code(caller_ip(request))
+                    note_unknown_code(caller_ip(request), did)
                 out.append({"id": did, "status": "unknown"})
             continue
         ph = doc.get("pin_hash")
@@ -7458,6 +7515,48 @@ async def screens_state(body: ScreensIn, request: Request = None):
                     "firmware_version": doc.get("firmware_version"), "paired": doc.get("last_seen") is not None,
                     **seen_state(doc.get("last_seen"))})
     return {"screens": out}
+
+
+# ---------------------------------------------------------------- V10 : rapports de plantage de l'appli (crashes.py)
+class CrashIn(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    kind: str = Field("global", max_length=10)
+    msg: str = Field("", max_length=400)
+    stack: str = Field("", max_length=2500)
+    where: str = Field("", max_length=200)
+    version: str = Field("", max_length=40)
+    os: str = Field("", max_length=40)
+    count: int = Field(1, ge=1, le=99999)
+
+
+class CrashesIn(BaseModel):
+    crashes: List[CrashIn] = Field(default_factory=list, max_length=20)
+
+
+_crash_budget = crashes.Budget()
+
+
+@api_router.post("/crash")
+async def crash_report(body: CrashesIn, request: Request):
+    """Les plantages gardés par l'appli, envoyés au lancement suivant (frontend/src/crash.ts). Rien de personnel n'est
+    reçu ni gardé (ni adresse internet, ni code d'écran) ; 30 jours au plus. Au-delà de 60 par heure et par adresse, les
+    suivants sont ignorés (réponse « ok » quand même : l'appli les efface)."""
+    n = _crash_budget.take(caller_ip(request), len(body.crashes))
+    docs = [c for c in (crashes.clean(x.model_dump()) for x in body.crashes[:n]) if c]
+    now = datetime.now(timezone.utc)
+    for d in docs:
+        d["created_at"] = now
+    if docs:
+        await db.crashes.insert_many(docs)
+    return {"ok": True, "kept": len(docs)}
+
+
+@api_router.get("/crash/summary")
+async def crash_summary(days: int = Query(7, ge=1, le=30)):
+    """Les plantages les plus fréquents des derniers jours, regroupés (pour le workflow « Diagnostic serveur »)."""
+    since = datetime.now(timezone.utc) - timedelta(days=days)
+    docs = await db.crashes.find({"created_at": {"$gte": since}}, {"_id": 0}).sort("created_at", -1).to_list(5000)
+    return {"days": days, **crashes.summarize(docs)}
 
 
 # ---------------------------------------------------------------- 10.0 : sauvegarde, export et restauration

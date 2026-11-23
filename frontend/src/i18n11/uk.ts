@@ -3059,5 +3059,26 @@ const T: Record<string, string> = {
   "mais": "але",
   "plages": "проміжків",
   "À ajouter à votre écran. ": "Можна додати на екран. ",
+  // V10 (point 4)
+  "Un souci est survenu": "Сталася помилка",
+  "Rapports de plantage": "Звіти про збої",
+  "Le message d’erreur et la page, sans rien de personnel ; 30 jours": "Текст помилки і сторінка, нічого особистого; 30 днів",
+  // V10 (relecture)
+  "Ce week-end": "Цими вихідними",
+  "Perturbation prévue": "Запланований збій",
+  // V10, points 9 et 10
+  "Au mur · à l’instant": "На стіні · щойно",
+  "Au mur · vu il y a {0} min": "На стіні · на зв’язку {0} хв тому",
+  "Au mur · vu il y a {0} h": "На стіні · на зв’язку {0} год тому",
+  "Reprend à {0}": "Відновиться о {0}",
+  "Transport choisi": "Вибрано транспорт",
+  "Horloge choisie": "Вибрано годинник",
+  "Maison choisie": "Вибрано «Дім»",
+  "Fond noir activé": "Чорне тло ввімкнено",
+  "Fond noir retiré": "Чорне тло вимкнено",
+  "lieu": "місце",
+  "Choisissez d’abord un trajet dans « Mes lieux ».": "Спершу виберіть маршрут у «Мої місця».",
+  "Les widgets suivent l’appli : vos lignes et leur ordre viennent de « Mes lieux ».": "Віджети слідують за застосунком: лінії та їхній порядок беруться з «Мої місця».",
+  "Seule la première ligne s’affiche sur l’écran (Transport › nombre).": "На екрані показано лише першу лінію (Транспорт › кількість).",
 };
 export default T;
