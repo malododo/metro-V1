@@ -3066,5 +3066,18 @@ const T: Record<string, string> = {
   // V10 (relecture)
   "Ce week-end": "I weekenden",
   "Perturbation prévue": "Planlagt driftsforstyrrelse",
+  // V10, points 9 et 10
+  "Au mur · à l’instant": "På væggen · lige nu",
+  "Au mur · vu il y a {0} min": "På væggen · set for {0} min siden",
+  "Au mur · vu il y a {0} h": "På væggen · set for {0} t siden",
+  "Reprend à {0}": "Fortsætter kl. {0}",
+  "Transport choisi": "Offentlig transport valgt",
+  "Horloge choisie": "Ur valgt",
+  "Maison choisie": "Hjem valgt",
+  "Fond noir activé": "Sort baggrund til",
+  "Fond noir retiré": "Sort baggrund fra",
+  "lieu": "sted",
+  "Choisissez d’abord un trajet dans « Mes lieux ».": "Vælg først en rute under »Mine steder«.",
+  "Les widgets suivent l’appli : vos lignes et leur ordre viennent de « Mes lieux ».": "Widgets følger appen: dine linjer og deres rækkefølge kommer fra »Mine steder«.",
 };
 export default T;

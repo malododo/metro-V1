@@ -501,7 +501,7 @@ export default function ScreenEditor() {
                 />,
               ]
             : []),
-          <Row icon="arrow-up-down" tint={TINT.teal} key="order" testID="widget-transit-order" label="Lignes et ordre" sub="Mes départs" onPress={() => (setSheet(null), router.push("/departs"))} />,
+          <Row icon="arrow-up-down" tint={TINT.teal} key="order" testID="widget-transit-order" label="Lignes et ordre" sub="Mes lieux" onPress={() => (setSheet(null), router.push("/departs"))} />,
           warnRow(w),
         ];
       }

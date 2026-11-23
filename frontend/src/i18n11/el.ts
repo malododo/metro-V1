@@ -3066,5 +3066,18 @@ const T: Record<string, string> = {
   // V10 (relecture)
   "Ce week-end": "Αυτό το Σαββατοκύριακο",
   "Perturbation prévue": "Προγραμματισμένη διαταραχή",
+  // V10, points 9 et 10
+  "Au mur · à l’instant": "Στον τοίχο · μόλις τώρα",
+  "Au mur · vu il y a {0} min": "Στον τοίχο · εθεάθη πριν από {0} λεπ.",
+  "Au mur · vu il y a {0} h": "Στον τοίχο · εθεάθη πριν από {0} ώρ.",
+  "Reprend à {0}": "Συνεχίζει στις {0}",
+  "Transport choisi": "Επιλέχθηκαν οι συγκοινωνίες",
+  "Horloge choisie": "Επιλέχθηκε το ρολόι",
+  "Maison choisie": "Επιλέχθηκε το Σπίτι",
+  "Fond noir activé": "Μαύρο φόντο ενεργό",
+  "Fond noir retiré": "Μαύρο φόντο ανενεργό",
+  "lieu": "τοποθεσία",
+  "Choisissez d’abord un trajet dans « Mes lieux ».": "Επιλέξτε πρώτα μια διαδρομή στο «Οι τοποθεσίες μου».",
+  "Les widgets suivent l’appli : vos lignes et leur ordre viennent de « Mes lieux ».": "Τα widget ακολουθούν την εφαρμογή: οι γραμμές και η σειρά τους έρχονται από το «Οι τοποθεσίες μου».",
 };
 export default T;

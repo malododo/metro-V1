@@ -45,24 +45,43 @@ with sync_playwright() as p:
                               locale="fr-FR", timezone_id="Europe/Paris")
     ctx.add_init_script(INIT)
 
-    # 1. L'accueil, en ligne
-    page = open_page(ctx, "/dashboard", 6000)
-    shot(page, "accueil", "l'accueil, serveur joignable (données de démonstration)")
-    # 1 bis. Les aperçus Horloge et Maison (pour les maquettes du point 9), puis retour à Transport
-    for mode, note in (("clock", "l'accueil, écran Horloge choisi"), ("home", "l'accueil, écran Maison choisi")):
+    def tap(page, test_id: str, wait_ms: int = 1200) -> bool:
         try:
-            page.get_by_test_id(f"mode-{mode}").click()
-            page.wait_for_timeout(4000)
-            shot(page, f"accueil-{mode}", note)
+            page.get_by_test_id(test_id).first.click(timeout=8000)
+            page.wait_for_timeout(wait_ms)
+            return True
         except Exception as e:  # noqa: BLE001
-            done.append(f"appui sur {mode} impossible : {e}"[:200])
-    try:
-        page.get_by_test_id("mode-transport").click()
-        page.wait_for_timeout(3000)
-    except Exception:  # noqa: BLE001
-        pass
+            done.append(f"appui sur {test_id} impossible : {e}"[:200])
+            return False
 
-    # 2. Le même accueil sans réseau, 7 minutes plus tard : minutes recomptées, ligne « Hors ligne »
+    def scroll_end(page, test_id: str = "dashboard-scroll"):
+        try:
+            page.get_by_test_id(test_id).first.evaluate("el => el.scrollTo(0, el.scrollHeight)")
+            page.wait_for_timeout(900)
+        except Exception as e:  # noqa: BLE001
+            done.append(f"défilement de {test_id} impossible : {e}"[:200])
+
+    # V10, point 9 : le nouvel accueil (cadre en noyer, « Au mur », liste, 4 bulles, annulation)
+    page = open_page(ctx, "/dashboard", 6000)
+    shot(page, "accueil", "point 9 : l'accueil, clair (cadre, « Au mur · vu il y a … », choix de l'écran, liste, bulles)")
+    scroll_end(page)
+    shot(page, "accueil-bas", "point 9 : le bas de l'accueil (Affichage, Mes lieux, Programme, Écran ; Message, Dessin, Réveil, Fond noir)")
+    page.get_by_test_id("dashboard-scroll").first.evaluate("el => el.scrollTo(0, 0)")
+    if tap(page, "mode-clock", 1300):
+        shot(page, "accueil-horloge-annuler", "point 9 : Horloge choisie ; la bulle « Annuler » pendant 5 s")
+        if tap(page, "home-toast-undo", 3500):
+            shot(page, "accueil-annule", "point 9 : après « Annuler », retour à Transport")
+    if tap(page, "mode-home", 3500):
+        shot(page, "accueil-maison", "point 9 : l'écran Maison dans son cadre")
+    tap(page, "mode-transport", 3000)
+    scroll_end(page)
+    if tap(page, "quick-dark", 1300):
+        shot(page, "accueil-fond-noir", "point 9 : la bulle Fond noir allumée (« Activé ») et « Fond noir activé · Annuler »")
+        tap(page, "home-toast-undo", 2500)
+    page.close()
+
+    # Le même accueil sans réseau, 7 minutes plus tard : minutes recomptées, ligne « Hors ligne »
+    page = open_page(ctx, "/dashboard", 1000)
     page.clock.install()
     page.reload(wait_until="networkidle")
     page.wait_for_timeout(6000)
@@ -73,40 +92,35 @@ with sync_playwright() as p:
     ctx.set_offline(False)
     page.close()
 
-    # 3. La carte (arrêts et lignes) autour du domicile de démonstration, et ce que la page de la carte a en mémoire
-    logs: list[str] = []
-    page = ctx.new_page()
-    page.on("console", lambda m: logs.append(f"[{m.type}] {m.text}"[:300]))
-    page.goto(f"{APP}/carte", wait_until="networkidle", timeout=90000)
-    page.wait_for_timeout(15000)
-    shot(page, "carte", "la carte, 15 s après l'ouverture")
-    state = []
-    for fr in page.frames:
-        try:
-            state.append(fr.evaluate("""() => typeof map === 'undefined' ? null : ({ zoom: map && map.getZoom(), ready, raster,
-                appStops: appStops.length, whole: Object.keys(whole).map(k => k + ':' + whole[k].data.length),
-                dump: stopsDump ? stopsDump.d.st.length : null, cover: stopsDump ? stopsDump.e.b : null,
-                net: map && map.getSource('qh-net') ? 'ok' : 'absente', bus: map && map.getSource('qh-bus') ? 'ok' : 'absente',
-                styleLoaded: map && map.isStyleLoaded(), loaded: map && map.loaded(),
-                qhLayers: map ? map.getStyle().layers.filter(l => /^qh-(st|hub|bus|line|net)/.test(l.id)).map(l => l.id + ':' + (map.getLayoutProperty(l.id, 'visibility') || 'visible') + ':' + (l.minzoom || 0)) : null,
-                drawn: map ? map.queryRenderedFeatures().filter(f => /^qh-/.test(f.layer.id)).length : null,
-                drawnAll: map ? map.queryRenderedFeatures().length : null,
-                netSource: map ? map.querySourceFeatures('qh-net').length : null,
-                busSource: map ? map.querySourceFeatures('qh-bus').length : null,
-                sampleWhole: Object.keys(whole).length ? JSON.stringify(whole[Object.keys(whole)[0]].data.slice(0, 2).map(f => f.properties)).slice(0, 400) : null,
-                sampleApp: appStops.length ? JSON.stringify(appStops.slice(0, 2)).slice(0, 300) : null })"""))
-        except Exception as e:  # noqa: BLE001
-            state.append(f"cadre illisible : {e}"[:200])
-    (OUT / "carte-diagnostic.txt").write_text(json.dumps(state, ensure_ascii=False, indent=1) + "\n\n" + "\n".join(logs[-80:]), encoding="utf-8")
+    # V10, point 10 : « Mes lieux » (ex-Mes départs) : les lieux, les lignes suivies dans l'ordre, le temps de marche
+    page = open_page(ctx, "/departs", 5000)
+    shot(page, "mes-lieux", "point 10 : Mes lieux, le haut (les lieux)")
+    try:
+        page.mouse.wheel(0, 1400)
+        page.wait_for_timeout(1200)
+        page.evaluate("() => document.querySelectorAll('div').forEach(d => { if (d.scrollHeight > d.clientHeight + 40) d.scrollTop = d.scrollHeight; })")
+        page.wait_for_timeout(1200)
+    except Exception:  # noqa: BLE001
+        pass
+    shot(page, "mes-lieux-bas", "point 10 : Mes lieux, le bas (lignes suivies dans l'ordre de l'écran, temps de marche)")
+    page.close()
+    page = open_page(ctx, "/reglages/transport", 3500)
+    shot(page, "reglages-transport", "Réglages › Transport : le groupe s'appelle maintenant « Mes lieux »")
     page.close()
 
-    # 4. Réglages, et la page Confidentialité (ligne « Rapports de plantage »)
-    page = open_page(ctx, "/settings", 3000)
-    shot(page, "reglages", "Réglages")
+    # Le même accueil en sombre (Réglages › Apparence › Sombre)
+    dark = browser.new_context(viewport={"width": 393, "height": 852}, device_scale_factor=2, is_mobile=True, has_touch=True,
+                               locale="fr-FR", timezone_id="Europe/Paris")
+    dark.add_init_script(INIT + f'localStorage.setItem("theme_pref", {json.dumps(json.dumps("dark"))});\n')
+    page = open_page(dark, "/dashboard", 6000)
+    shot(page, "accueil-sombre", "point 9 : l'accueil en sombre (noir d'iPhone, cartes #242426, aperçu un peu atténué)")
+    scroll_end(page)
+    shot(page, "accueil-sombre-bas", "point 9 : le bas de l'accueil en sombre")
     page.close()
-    page = open_page(ctx, "/reglages/confidentialite", 3000)
-    shot(page, "confidentialite", "Réglages › Confidentialité")
+    page = open_page(dark, "/departs", 5000)
+    shot(page, "mes-lieux-sombre", "point 10 : Mes lieux en sombre")
     page.close()
+    dark.close()
     browser.close()
 
 (OUT / "LISEZ-MOI.txt").write_text("Captures de la vraie appli (version web, taille téléphone), " + time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime()) + "\n" + "\n".join(done) + "\n", encoding="utf-8")

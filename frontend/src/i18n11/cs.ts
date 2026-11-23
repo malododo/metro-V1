@@ -3066,5 +3066,18 @@ const T: Record<string, string> = {
   // V10 (relecture)
   "Ce week-end": "Tento víkend",
   "Perturbation prévue": "Plánované omezení",
+  // V10, points 9 et 10
+  "Au mur · à l’instant": "Na zdi · právě teď",
+  "Au mur · vu il y a {0} min": "Na zdi · viděna před {0} min",
+  "Au mur · vu il y a {0} h": "Na zdi · viděna před {0} h",
+  "Reprend à {0}": "Obnoví se v {0}",
+  "Transport choisi": "Vybrána doprava",
+  "Horloge choisie": "Vybrány hodiny",
+  "Maison choisie": "Vybrán Domov",
+  "Fond noir activé": "Černé pozadí zapnuto",
+  "Fond noir retiré": "Černé pozadí vypnuto",
+  "lieu": "místo",
+  "Choisissez d’abord un trajet dans « Mes lieux ».": "Nejprve vyberte trasu v části „Moje místa“.",
+  "Les widgets suivent l’appli : vos lignes et leur ordre viennent de « Mes lieux ».": "Widgety se řídí aplikací: linky a jejich pořadí pocházejí z „Moje místa“.",
 };
 export default T;

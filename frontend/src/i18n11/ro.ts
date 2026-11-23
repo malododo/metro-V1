@@ -3066,5 +3066,18 @@ const T: Record<string, string> = {
   // V10 (relecture)
   "Ce week-end": "În acest weekend",
   "Perturbation prévue": "Perturbare planificată",
+  // V10, points 9 et 10
+  "Au mur · à l’instant": "Pe perete · chiar acum",
+  "Au mur · vu il y a {0} min": "Pe perete · văzut acum {0} min",
+  "Au mur · vu il y a {0} h": "Pe perete · văzut acum {0} h",
+  "Reprend à {0}": "Se reia la {0}",
+  "Transport choisi": "Transport ales",
+  "Horloge choisie": "Ceas ales",
+  "Maison choisie": "Acasă ales",
+  "Fond noir activé": "Fundal negru activat",
+  "Fond noir retiré": "Fundal negru dezactivat",
+  "lieu": "loc",
+  "Choisissez d’abord un trajet dans « Mes lieux ».": "Alegeți mai întâi un traseu în „Locurile mele”.",
+  "Les widgets suivent l’appli : vos lignes et leur ordre viennent de « Mes lieux ».": "Widgeturile urmează aplicația: liniile și ordinea lor vin din „Locurile mele”.",
 };
 export default T;

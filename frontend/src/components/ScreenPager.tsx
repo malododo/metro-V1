@@ -1,7 +1,9 @@
 // L'aperçu de l'accueil en trois pages, Transport, Horloge et Maison, qui suivent le doigt comme les pages de l'écran
 // d'accueil d'un téléphone. Le défilement est natif (il ne dépend pas de l'appli : fluide même quand elle travaille),
 // la page qui arrive s'avance pendant que l'autre recule. Dessous, une barre pleine largeur dont chaque onglet est
-// au-dessus de sa tuile (Transport, Horloge, Maison) ; son curseur glisse avec la page.
+// au-dessus de sa tuile (Transport, Horloge, Maison) ; son curseur glisse avec la page. V10, point 9 : la barre a le
+// dessin d'un « segmented control » d'iPhone (piste grise translucide, curseur blanc, ou gris en sombre), et ce qu'on
+// passe en « between » (la ligne « Au mur · vu il y a … ») se place entre l'aperçu et la barre.
 import React, { useEffect, useRef, useState } from "react";
 import { Animated, Pressable, useWindowDimensions, View } from "react-native";
 import { Text } from "@/src/components/TText";
@@ -15,14 +17,16 @@ const LABEL: Record<DisplayMode, string> = { transport: "Transport", clock: "Hor
 export const PAGES: DisplayMode[] = ["transport", "clock", "home"];
 export const TILE_GAP = 10; // même écart que les tuiles dessous : chaque onglet tombe pile au-dessus de la sienne
 
-export function ScreenPager({ mode, onChange, renderPage, testID }: {
+export function ScreenPager({ mode, onChange, renderPage, between, testID }: {
   mode: DisplayMode;
   onChange: (m: DisplayMode) => void; // une page posée (glissement ou onglet)
   renderPage: (m: DisplayMode) => React.ReactNode;
+  between?: React.ReactNode;
   testID?: string;
 }) {
   const s = useStyles();
-  const { colors } = useTheme();
+  const { colors, scheme } = useTheme();
+  const dark = scheme === "dark";
   const { width: screenW } = useWindowDimensions();
   const [w, setW] = useState(screenW - 32);
   const idx = Math.max(0, PAGES.indexOf(mode));
@@ -89,8 +93,9 @@ export function ScreenPager({ mode, onChange, renderPage, testID }: {
           })}
         </Animated.ScrollView>
       </View>
-      <View style={[s.tabs, { backgroundColor: colors.surfaceTertiary }]} testID="mode-switch">
-        <Animated.View style={[s.knob, { width: tileW - 6, backgroundColor: colors.surface, transform: [{ translateX: knob }] }]} />
+      {between}
+      <View style={[s.tabs, { backgroundColor: dark ? "rgba(118,118,128,0.28)" : "rgba(118,118,128,0.15)" }]} testID="mode-switch">
+        <Animated.View style={[s.knob, { width: tileW - 6, backgroundColor: dark ? "#636366" : "#FFFFFF", transform: [{ translateX: knob }] }]} />
         {PAGES.map((p, i) => (
           <Pressable
             key={p}
@@ -106,7 +111,7 @@ export function ScreenPager({ mode, onChange, renderPage, testID }: {
             style={[s.tab, { width: tileW, marginLeft: i ? TILE_GAP : 0 }]}
             hitSlop={4}
           >
-            <Text style={[s.tabText, { color: i === cur ? colors.onSurface : colors.muted }]}>{t(LABEL[p])}</Text>
+            <Text style={[s.tabText, { color: colors.onSurface, fontFamily: i === cur ? fonts.semibold : fonts.regular }]}>{t(LABEL[p])}</Text>
           </Pressable>
         ))}
       </View>
@@ -115,8 +120,8 @@ export function ScreenPager({ mode, onChange, renderPage, testID }: {
 }
 
 const useStyles = makeStyles((c) => ({
-  tabs: { flexDirection: "row", borderRadius: 19, marginTop: 14, height: 38, alignItems: "center" },
-  knob: { position: "absolute", left: 0, top: 3, height: 32, borderRadius: 16, shadowColor: "#000", shadowOpacity: 0.12, shadowRadius: 4, shadowOffset: { width: 0, height: 1 }, elevation: 2 },
-  tab: { height: 38, alignItems: "center", justifyContent: "center" },
-  tabText: { fontFamily: fonts.semibold, fontSize: 14.5 },
+  tabs: { flexDirection: "row", borderRadius: 10, marginTop: 12, height: 36, alignItems: "center" },
+  knob: { position: "absolute", left: 0, top: 3, height: 30, borderRadius: 8, shadowColor: "#000", shadowOpacity: 0.12, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 2 },
+  tab: { height: 36, alignItems: "center", justifyContent: "center" },
+  tabText: { fontSize: 14.5 },
 }));

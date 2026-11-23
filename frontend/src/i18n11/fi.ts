@@ -3066,5 +3066,18 @@ const T: Record<string, string> = {
   // V10 (relecture)
   "Ce week-end": "Tänä viikonloppuna",
   "Perturbation prévue": "Suunniteltu häiriö",
+  // V10, points 9 et 10
+  "Au mur · à l’instant": "Seinällä · juuri nyt",
+  "Au mur · vu il y a {0} min": "Seinällä · nähty {0} min sitten",
+  "Au mur · vu il y a {0} h": "Seinällä · nähty {0} h sitten",
+  "Reprend à {0}": "Jatkuu klo {0}",
+  "Transport choisi": "Joukkoliikenne valittu",
+  "Horloge choisie": "Kello valittu",
+  "Maison choisie": "Koti valittu",
+  "Fond noir activé": "Musta tausta päällä",
+  "Fond noir retiré": "Musta tausta pois",
+  "lieu": "paikka",
+  "Choisissez d’abord un trajet dans « Mes lieux ».": "Valitse ensin reitti kohdassa ”Omat paikat”.",
+  "Les widgets suivent l’appli : vos lignes et leur ordre viennent de « Mes lieux ».": "Widgetit seuraavat sovellusta: linjat ja niiden järjestys tulevat kohdasta ”Omat paikat”.",
 };
 export default T;

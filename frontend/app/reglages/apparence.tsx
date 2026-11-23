@@ -50,7 +50,7 @@ export default function Appearance() {
             <Lucide name="map-pin" size={14} color={colors.brandPrimary} />
             <Text style={[s.chipText, { color: colors.brandPrimary }]}>{t("Domicile")}</Text>
           </View>
-          <Text style={[s.link, { color: colors.brandPrimary }]}>{t("Mes départs")} ›</Text>
+          <Text style={[s.link, { color: colors.brandPrimary }]}>{t("Mes lieux")} ›</Text>
           <View style={[s.toggle, { backgroundColor: colors.brandPrimary }]}>
             <View style={s.knob} />
           </View>

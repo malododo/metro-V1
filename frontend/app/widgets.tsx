@@ -314,7 +314,7 @@ export default function Widgets() {
             );
           })}
         </View>
-        <Text style={s.foot}>{t("Les widgets suivent l’appli : vos lignes et leur ordre viennent de « Mes départs ».")}</Text>
+        <Text style={s.foot}>{t("Les widgets suivent l’appli : vos lignes et leur ordre viennent de « Mes lieux ».")}</Text>
         <View style={{ height: 70 }} />
       </SubPage>
       {toast ? (

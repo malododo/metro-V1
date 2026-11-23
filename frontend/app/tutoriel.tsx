@@ -76,7 +76,7 @@ export function Art({ kind, w, on }: { kind: Page["art"]; w: number; on: boolean
         <View style={[s.phone, { borderColor: colors.onSurface }]}>
           <View style={[s.notch, { backgroundColor: colors.onSurface }]} />
           {[
-            ["train-front", "#0A84FF", "Mes départs", "2 lignes"],
+            ["train-front", "#0A84FF", "Mes lieux", "2 lignes"],
             ["map-pin", "#34C759", "Mes lieux", "Domicile, Travail"],
             ["alarm-clock", "#FF9500", "Réveils", "7:00 · lun. – ven."],
             ["layout-grid", "#AF52DE", "Écran Maison", "6 cases"],

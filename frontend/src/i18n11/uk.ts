@@ -3066,5 +3066,18 @@ const T: Record<string, string> = {
   // V10 (relecture)
   "Ce week-end": "Цими вихідними",
   "Perturbation prévue": "Запланований збій",
+  // V10, points 9 et 10
+  "Au mur · à l’instant": "На стіні · щойно",
+  "Au mur · vu il y a {0} min": "На стіні · на зв’язку {0} хв тому",
+  "Au mur · vu il y a {0} h": "На стіні · на зв’язку {0} год тому",
+  "Reprend à {0}": "Відновиться о {0}",
+  "Transport choisi": "Вибрано транспорт",
+  "Horloge choisie": "Вибрано годинник",
+  "Maison choisie": "Вибрано «Дім»",
+  "Fond noir activé": "Чорне тло ввімкнено",
+  "Fond noir retiré": "Чорне тло вимкнено",
+  "lieu": "місце",
+  "Choisissez d’abord un trajet dans « Mes lieux ».": "Спершу виберіть маршрут у «Мої місця».",
+  "Les widgets suivent l’appli : vos lignes et leur ordre viennent de « Mes lieux ».": "Віджети слідують за застосунком: лінії та їхній порядок беруться з «Мої місця».",
 };
 export default T;
