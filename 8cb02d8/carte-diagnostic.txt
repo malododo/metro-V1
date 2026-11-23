@@ -1,0 +1,50 @@
+[
+ null,
+ {
+  "zoom": 14,
+  "ready": true,
+  "raster": true,
+  "appStops": 150,
+  "whole": [
+   "idf,fr77b679d377,fr81f6adfdf7:1100"
+  ],
+  "dump": 28690,
+  "cover": [
+   1.3475,
+   48.0067,
+   3.5607,
+   49.2851
+  ],
+  "net": "ok",
+  "bus": "ok",
+  "styleLoaded": false,
+  "loaded": false,
+  "qhLayers": [
+   "qh-busline-case:none:0",
+   "qh-busline:none:0",
+   "qh-line-case:visible:0",
+   "qh-line:visible:0",
+   "qh-bus-cluster:visible:13.4",
+   "qh-bus-count:visible:13.4",
+   "qh-bus:visible:13.4",
+   "qh-st:visible:11.4",
+   "qh-hub:visible:9",
+   "qh-hub-name:visible:11.4",
+   "qh-st-name:visible:13",
+   "qh-bus-name:visible:15.2"
+  ],
+  "drawn": 0,
+  "drawnAll": 0,
+  "netSource": 0,
+  "busSource": 0,
+  "sampleWhole": "[{\"kind\":\"line\",\"id\":\"line:IDFM:C01747\",\"code\":\"TER\",\"mode\":\"train\",\"color\":\"#AAAAAA\",\"text_color\":\"#FFFFFF\",\"rank\":1},{\"kind\":\"line\",\"id\":\"line:IDFM:C01746\",\"code\":\"TER\",\"mode\":\"train\",\"color\":\"#AAAAAA\",\"text_color\":\"#FFFFFF\",\"rank\":1}]",
+  "sampleApp": "[{\"id\":\"idfmap:IDFM:474151\",\"lat\":48.86175,\"lon\":2.34698,\"name\":\"Châtelet - Les Halles\",\"big\":true,\"hub\":true,\"color\":\"#FF1400\",\"modes\":\"rer\"},{\"id\":\"idfmap:IDFM:71264\",\"lat\":48.85909,\"lon\":2.34652,\"name\":\"Châtelet\",\"big\":true,\"hub\":true,\"color\":\"#FFBE00\",\"modes\":\"metro\"}]"
+ }
+]
+
+[warning] [expo-notifications] Listening to push token changes is not yet fully supported on web. Adding a listener will have no effect.
+[warning] Animated: `useNativeDriver` is not supported because the native animated module is missing. Falling back to JS-based animation. To resolve this, add `RCTAnimation` module to this app, or remove `useNativeDriver`. Make sure to run `bundle exec pod install` first. Read more about autolinking
+[warning] [.WebGL-0x8c4003c2c00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+[warning] [.WebGL-0x8c4003c2c00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+[warning] [.WebGL-0x8c4003c2c00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+[warning] [.WebGL-0x8c4003c2c00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)
