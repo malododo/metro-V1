@@ -15,6 +15,8 @@ import { haptic } from "@/src/a11y";
 
 const LABEL: Record<DisplayMode, string> = { transport: "Transport", clock: "Horloge", home: "Maison" };
 export const PAGES: DisplayMode[] = ["transport", "clock", "home"];
+// les pages débordent de la marge de l'écran (16 points de chaque côté) : l'ombre du cadre n'est pas coupée sur les bords
+const BLEED = 16;
 export const TILE_GAP = 10; // même écart que les tuiles dessous : chaque onglet tombe pile au-dessus de la sienne
 
 export function ScreenPager({ mode, onChange, renderPage, between, testID }: {
@@ -30,21 +32,22 @@ export function ScreenPager({ mode, onChange, renderPage, between, testID }: {
   const { width: screenW } = useWindowDimensions();
   const [w, setW] = useState(screenW - 32);
   const idx = Math.max(0, PAGES.indexOf(mode));
-  const x = useRef(new Animated.Value(idx * w)).current;
+  const pw = w + 2 * BLEED; // largeur d'une page, marges comprises
+  const x = useRef(new Animated.Value(idx * pw)).current;
   const scroller = useRef<any>(null);
   const page = useRef(idx); // la page posée (pour ne pas relancer un défilement déjà fait)
   const [cur, setCur] = useState(idx); // onglet en gras : la page posée
   // changement venu d'ailleurs (onglet, programme, autre téléphone) : la page glisse jusqu'à sa place
   useEffect(() => {
     if (page.current === idx) {
-      scroller.current?.scrollTo({ x: idx * w, animated: false });
+      scroller.current?.scrollTo({ x: idx * pw, animated: false });
       return;
     }
     page.current = idx;
     setCur(idx);
-    scroller.current?.scrollTo({ x: idx * w, animated: true });
+    scroller.current?.scrollTo({ x: idx * pw, animated: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [idx, w]);
+  }, [idx, pw]);
   const land = (i: number) => {
     if (i === page.current) return;
     page.current = i;
@@ -53,11 +56,11 @@ export function ScreenPager({ mode, onChange, renderPage, between, testID }: {
     onChange(PAGES[i]);
   };
   const tileW = (w - 2 * TILE_GAP) / 3;
-  const knob = x.interpolate({ inputRange: [0, w, 2 * w], outputRange: [3, tileW + TILE_GAP + 3, 2 * (tileW + TILE_GAP) + 3], extrapolate: "clamp" });
+  const knob = x.interpolate({ inputRange: [0, pw, 2 * pw], outputRange: [3, tileW + TILE_GAP + 3, 2 * (tileW + TILE_GAP) + 3], extrapolate: "clamp" });
 
   return (
     <View testID={testID}>
-      <View style={{ borderRadius: 4 }} onLayout={(e) => setW(Math.round(e.nativeEvent.layout.width))}>
+      <View style={{ marginHorizontal: -BLEED }} onLayout={(e) => setW(Math.round(e.nativeEvent.layout.width) - 2 * BLEED)}>
         <Animated.ScrollView
           ref={scroller}
           horizontal
@@ -66,19 +69,20 @@ export function ScreenPager({ mode, onChange, renderPage, between, testID }: {
           disableIntervalMomentum
           showsHorizontalScrollIndicator={false}
           overScrollMode="never"
-          contentOffset={{ x: idx * w, y: 0 }}
+          contentOffset={{ x: idx * pw, y: 0 }}
           scrollEventThrottle={16}
           onScroll={Animated.event([{ nativeEvent: { contentOffset: { x } } }], { useNativeDriver: true })}
-          onMomentumScrollEnd={(e: any) => land(Math.max(0, Math.min(2, Math.round(e.nativeEvent.contentOffset.x / w))))}
+          onMomentumScrollEnd={(e: any) => land(Math.max(0, Math.min(2, Math.round(e.nativeEvent.contentOffset.x / pw))))}
           testID="screen-pager"
         >
           {PAGES.map((p, i) => {
-            const range = [(i - 1) * w, i * w, (i + 1) * w];
+            const range = [(i - 1) * pw, i * pw, (i + 1) * pw];
             return (
               <Animated.View
                 key={p}
                 style={{
-                  width: w,
+                  width: pw,
+                  paddingHorizontal: BLEED,
                   opacity: x.interpolate({ inputRange: range, outputRange: [0.35, 1, 0.35], extrapolate: "clamp" }),
                   transform: [
                     { scale: x.interpolate({ inputRange: range, outputRange: [0.9, 1, 0.9], extrapolate: "clamp" }) },
@@ -105,7 +109,7 @@ export function ScreenPager({ mode, onChange, renderPage, between, testID }: {
               haptic("select");
               page.current = i;
               setCur(i);
-              scroller.current?.scrollTo({ x: i * w, animated: true });
+              scroller.current?.scrollTo({ x: i * pw, animated: true });
               onChange(p);
             }}
             style={[s.tab, { width: tileW, marginLeft: i ? TILE_GAP : 0 }]}
