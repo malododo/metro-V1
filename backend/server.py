@@ -1454,6 +1454,15 @@ AUTO_NETWORKS = {k: v for k, v in (json.loads(_AUTO_FILE.read_text(encoding="utf
 NETWORKS.update({k: {**{f: x for f, x in v.items() if f != "cells"}, "provider": "gtfs", "center": tuple(v["center"])}
                  for k, v in AUTO_NETWORKS.items()})
 _AUTO_CELLS = {k: {tuple(c) for c in v["cells"]} for k, v in AUTO_NETWORKS.items() if v.get("cells")}
+# V10 : là où chaque réseau a VRAIMENT des arrêts (data/geo.json, d'après son index : tools/build_geo.py). Le rayon écrit à
+# la main oubliait les lignes loin du centre (Zest : la Roya, de Sospel à Tende, à 35 km de Menton ; Nice : l'arrière-pays).
+# Le rayon s'élargit jusqu'à l'arrêt le plus loin, et les cases gardent le réseau là où il passe.
+_GEO_FILE = ROOT_DIR / "data" / "geo.json"
+_GEO = json.loads(_GEO_FILE.read_text(encoding="utf-8")) if _GEO_FILE.exists() else {}
+for _k, _g in _GEO.items():
+    if _k in NETWORKS and _k != "idf" and _g.get("cells"):
+        NETWORKS[_k]["radius_km"] = max(float(NETWORKS[_k].get("radius_km") or 0), float(_g.get("far_km") or 0) + 3)
+        _AUTO_CELLS[_k] = {tuple(c) for c in _g["cells"]}
 # la page Temps réel suit les réseaux choisis un à un (networks.json) ; ceux du point d'accès sont résumés par région
 # sur la page Couverture
 LISTED_NETWORKS = {k: v for k, v in NETWORKS.items() if not v.get("auto")}
@@ -1466,9 +1475,13 @@ def networks_at(lat: float, lon: float) -> list[str]:
     # 10.0 : en Île-de-France, PRIM d'abord (il couvre tout), même si un réseau voisin a son centre plus près
     # 10.0 : un réseau du point d'accès national n'est proposé que là où il a des arrêts (ses cases), pas dans tout son
     # rayon : un réseau de ferries Marseille–Ajaccio–Tunis ne s'invite pas à Mende
-    found = sorted((k != "idf", haversine_m(lat, lon, *n["center"]) / 1000, k) for k, n in NETWORKS.items()
+    # V10 : d'abord les réseaux qui ont des arrêts dans la case même du point (un village de la Roya : Zest avant Nice,
+    # dont le centre est plus loin mais dont le rayon déborde), puis du centre le plus proche au plus loin
+    here = (int(lat // 0.25), int(lon // 0.25))
+    found = sorted((k != "idf", k in _AUTO_CELLS and here not in _AUTO_CELLS[k], haversine_m(lat, lon, *n["center"]) / 1000, k)
+                   for k, n in NETWORKS.items()
                    if haversine_m(lat, lon, *n["center"]) / 1000 <= n["radius_km"] and (k not in _AUTO_CELLS or in_cells(lat, lon, _AUTO_CELLS[k])))
-    return [k for _, _, k in found] or ["idf"]
+    return [k for *_, k in found] or ["idf"]
 
 
 def network_at(lat: float, lon: float) -> str:

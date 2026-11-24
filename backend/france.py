@@ -82,11 +82,37 @@ def why_skipped(ds: Mapping, known_urls: Iterable[str] = ()) -> Optional[str]:
     return None
 
 
-def _trip_updates(ds: Mapping) -> Optional[str]:
+def _trip_updates(ds: Mapping):
+    """V10 : tous les flux « horaires en direct » (GTFS-RT TripUpdates) du jeu : un lien, une liste, ou None. Un flux dont
+    le point d'accès ne connaît pas encore le contenu compte s'il s'annonce comme tel (« trip-update » dans son nom)."""
+    out = []
     for r in ds.get("resources") or []:
-        if (r.get("format") or "").lower() == "gtfs-rt" and r.get("is_available", True) and "trip_updates" in (r.get("features") or []):
-            return r.get("original_url") or r.get("url")
-    return None
+        if (r.get("format") or "").lower() != "gtfs-rt" or not r.get("is_available", True):
+            continue
+        feats = r.get("features") or []
+        named = re.search(r"trip[ _-]?update|tripupdate|horaires?[ _-]temps[ _-]r", " ".join(str(r.get(f) or "") for f in ("title", "url", "original_url")), re.I)
+        if "trip_updates" in feats or (not feats and named):
+            u = r.get("original_url") or r.get("url")
+            if u and u not in out:
+                out.append(u)
+    return out[0] if len(out) == 1 else out or None
+
+
+def live_gap(ds: Mapping) -> Optional[str]:
+    """V10 : pourquoi un réseau n'a pas d'horaires en direct (None s'il en a) — pour viser 100 % : « siri » (un flux SIRI
+    à brancher), « positions » (seulement la position des bus), « cle » (flux annoncé, mais derrière une clé) ou
+    « rien » (le réseau ne publie aucun temps réel : il faut le lui demander)."""
+    if _trip_updates(ds):
+        return None
+    fmts = {(r.get("format") or "").lower() for r in ds.get("resources") or []}
+    if any("siri" in f for f in fmts):
+        return "siri"
+    rts = [r for r in ds.get("resources") or [] if (r.get("format") or "").lower() == "gtfs-rt"]
+    if any("vehicle_positions" in (r.get("features") or []) for r in rts):
+        return "positions"
+    if rts:
+        return "cle"
+    return "rien"
 
 
 def _known_ids(urls: Iterable[str]) -> set[str]:
@@ -116,7 +142,9 @@ def pick_feeds(datasets: Iterable[Mapping], known_urls: Iterable[str] = ()) -> d
         if SKIP_SUBTYPES & set(ds.get("sub_types") or []):
             continue
         feeds = _main_gtfs(ds)
-        rt = _trip_updates(ds) if len(feeds) == 1 else None  # plusieurs fichiers : on ne sait pas lequel le flux suit
+        # V10 : le flux suit chaque fichier du jeu (tram.zip, bus.zip…) : une course ne se retrouve que par son identifiant,
+        # donc un fichier que le flux ne concerne pas n'est pas touché
+        rt = _trip_updates(ds)
         # l'identifiant suit le jeu de données (stable d'une semaine à l'autre, même quand le fichier change) :
         # « fr » + la fin de son numéro, puis « -2 », « -3 »… pour ses autres fichiers
         feeds = sorted(feeds, key=lambda r: (r.get("title") or "", str(r.get("id"))))

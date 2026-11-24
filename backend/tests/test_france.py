@@ -1,6 +1,6 @@
 """10.0 — Toute la France (backend/france.py) : choix des horaires du point d'accès national, géométrie d'un réseau,
 doublons, couverture par région. Sans réseau."""
-from france import CommuneGrid, Grid, cells, commune_point, in_cells, coverage, geometry, line_code, pick_feeds, same_network, why_skipped
+from france import live_gap, CommuneGrid, Grid, cells, commune_point, in_cells, coverage, geometry, line_code, pick_feeds, same_network, why_skipped
 
 
 def ds(i, title="Réseau urbain", publisher="Agglo", resources=None, **kw):
@@ -50,7 +50,7 @@ def test_pick_feeds_several_files_get_stable_suffixes_and_no_guessed_realtime():
     feeds = pick_feeds([ds(11, resources=[gtfs(211, "tram.zip"), gtfs(212, "bus.zip"), rt(911)])])
     assert sorted(feeds) == sorted([fid(11), fid(11, 2)])
     assert feeds[fid(11)]["static"][0].endswith("/212/download")  # « bus.zip » avant « tram.zip »
-    assert all("rt" not in m for m in feeds.values())  # deux fichiers : on ne sait pas lequel le flux suit
+    assert all(m["rt"] == "https://rt.example/911" for m in feeds.values())  # V10 : le flux suit les deux fichiers
 
 
 def test_pick_feeds_skips_vehicle_positions_only_realtime():
@@ -177,3 +177,19 @@ def test_big_networks_keep_only_requested_stations():
     assert not fr.needs_subset({"stops": 1245, "radius_km": 20.4})
     assert not fr.needs_subset({})
 
+
+
+def test_trip_updates_all_feeds():
+    # V10 : deux flux d'horaires en direct (urbain et interurbain) : les deux sont lus ; un flux sans « features » mais
+    # nommé « trip-updates » aussi ; les positions des véhicules seules, non
+    unnamed = {"id": 915, "format": "gtfs-rt", "type": "api", "features": [], "is_available": True,
+               "original_url": "https://rt.example/gtfs-rt-trip-updates"}
+    feeds = pick_feeds([ds(13, resources=[gtfs(313), rt(913), rt(914), unnamed, rt(916, ("vehicle_positions",))])])
+    assert feeds[fid(13)]["rt"] == ["https://rt.example/913", "https://rt.example/914", "https://rt.example/gtfs-rt-trip-updates"]
+
+
+def test_live_gap():
+    assert live_gap(ds(20, resources=[gtfs(320), rt(920)])) is None
+    assert live_gap(ds(21, resources=[gtfs(321), {"format": "SIRI Lite", "url": "https://siri.example"}])) == "siri"
+    assert live_gap(ds(22, resources=[gtfs(322), rt(922, ("vehicle_positions",))])) == "positions"
+    assert live_gap(ds(23, resources=[gtfs(323)])) == "rien"

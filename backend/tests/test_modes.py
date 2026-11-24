@@ -47,6 +47,10 @@ def test_networks_at_overlap():
     assert S.networks_at(43.738, 7.425)[0] == "monaco"  # Monte-Carlo
     assert "zest" in S.networks_at(43.738, 7.425)  # … et le Zest de Menton passe aussi
     assert S.networks_at(43.776, 7.497)[0] == "zest"
+    # V10 : la vallée de la Roya (lignes de montagne du Zest), à 35 km de Menton : La Brigue, Tende, Sospel
+    assert S.networks_at(44.0436, 7.5823)[0] == "zest"
+    assert S.networks_at(44.090, 7.594)[0] == "zest"
+    assert S.networks_at(43.873, 7.517)[0] == "zest"
     assert S.networks_at(48.857, 2.352)[0] == "idf"  # 10.0 : PRIM d'abord ; les TER des régions voisines ensuite
     assert S.networks_at(44.84, -0.58)[0] == "bordeaux"  # 8.0 : Bordeaux (TBM)
     assert S.networks_at(43.604, 1.444)[0] == "toulouse"
