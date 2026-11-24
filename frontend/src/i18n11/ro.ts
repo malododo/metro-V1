@@ -3107,5 +3107,13 @@ const T: Record<string, string> = {
   "Ajouter un raccourci": "Adaugă o comandă rapidă",
   "Changer de raccourci": "Schimbă comanda rapidă",
   "Touchez la place où le mettre": "Atinge locul unde s-o pui",
+  "1 sur 3": "1 din 3",
+  "2 sur 3": "2 din 3",
+  "3 sur 3": "3 din 3",
+  "Voici votre écran, en direct": "Acesta este ecranul tău, în direct",
+  "Ce que vous voyez ici est ce qu’affiche l’objet chez vous.": "Ce vezi aici este ce arată dispozitivul acasă.",
+  "Choisissez ce qu’il affiche": "Alege ce afișează",
+  "Transport, Horloge ou Maison : touchez, l’écran change.": "Transport, Ceas sau Acasă: atinge și ecranul se schimbă.",
+  "L’écran, le téléphone, vos lieux et l’aide : tout est dans les réglages.": "Ecranul, telefonul, locurile tale și ajutorul: totul e în setări.",
 };
 export default T;

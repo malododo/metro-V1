@@ -3107,5 +3107,13 @@ const T: Record<string, string> = {
   "Ajouter un raccourci": "Lisää pikakuvake",
   "Changer de raccourci": "Vaihda pikakuvake",
   "Touchez la place où le mettre": "Napauta paikkaa, johon se tulee",
+  "1 sur 3": "1/3",
+  "2 sur 3": "2/3",
+  "3 sur 3": "3/3",
+  "Voici votre écran, en direct": "Tämä on näyttösi, livenä",
+  "Ce que vous voyez ici est ce qu’affiche l’objet chez vous.": "Tässä näkyy se, mitä laite näyttää kotona.",
+  "Choisissez ce qu’il affiche": "Valitse, mitä se näyttää",
+  "Transport, Horloge ou Maison : touchez, l’écran change.": "Liikenne, Kello tai Koti: napauta, niin näyttö vaihtuu.",
+  "L’écran, le téléphone, vos lieux et l’aide : tout est dans les réglages.": "Näyttö, puhelin, paikkasi ja ohjeet: kaikki löytyy asetuksista.",
 };
 export default T;

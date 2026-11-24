@@ -3107,5 +3107,13 @@ const T: Record<string, string> = {
   "Ajouter un raccourci": "Додати ярлик",
   "Changer de raccourci": "Змінити ярлик",
   "Touchez la place où le mettre": "Торкніться місця, куди його поставити",
+  "1 sur 3": "1 з 3",
+  "2 sur 3": "2 з 3",
+  "3 sur 3": "3 з 3",
+  "Voici votre écran, en direct": "Це ваш екран, наживо",
+  "Ce que vous voyez ici est ce qu’affiche l’objet chez vous.": "Те, що ви бачите тут, показує пристрій удома.",
+  "Choisissez ce qu’il affiche": "Виберіть, що він показує",
+  "Transport, Horloge ou Maison : touchez, l’écran change.": "Транспорт, Годинник або Дім: торкніться — екран зміниться.",
+  "L’écran, le téléphone, vos lieux et l’aide : tout est dans les réglages.": "Екран, телефон, ваші місця й довідка — усе в налаштуваннях.",
 };
 export default T;

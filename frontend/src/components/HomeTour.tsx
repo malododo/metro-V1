@@ -1,0 +1,138 @@
+// La présentation (V10, point 16) : trois bulles sur le vrai accueil, juste après le premier réglage (domicile et premier
+// transport), le reste de la page assombri, « Passer » toujours là. 1 l'aperçu de l'écran ; 2 le choix Transport,
+// Horloge, Maison ; 3 les réglages. Réglages › « Revoir la présentation » la relance. Elle remplace les cinq pages
+// qui défilaient avant le premier réglage (app/tutoriel.tsx).
+// Ce qu'on montre est repéré par `tourRef(id)` posé sur la vue (son cadre est mesuré à l'écran, étape par étape).
+import React, { useEffect, useRef, useState } from "react";
+import { Animated, Easing, Modal, Pressable, useWindowDimensions, View } from "react-native";
+
+import { reduceMotionNow } from "@/src/a11y";
+import { Text } from "@/src/components/TText";
+import { t } from "@/src/i18n";
+import { fonts, makeStyles, useTheme } from "@/src/theme";
+import { storage } from "@/src/utils/storage";
+
+const targets: Record<string, View | null> = {};
+/** À poser en `ref` (avec collapsable={false}) sur ce que montre une bulle. */
+export const tourRef = (id: string) => (r: View | null) => {
+  targets[id] = r;
+};
+
+/** La présentation reste à voir (premier lancement, ou relancée depuis les réglages). */
+export async function tourPending() {
+  return String(await storage.getItem("tutorial_seen", "")) !== "1";
+}
+export async function restartTour() {
+  await storage.setItem("tutorial_seen", "");
+}
+
+const STEPS = [
+  { id: "preview", step: "1 sur 3", title: "Voici votre écran, en direct", text: "Ce que vous voyez ici est ce qu’affiche l’objet chez vous.", pad: 6, radius: 18 },
+  { id: "modes", step: "2 sur 3", title: "Choisissez ce qu’il affiche", text: "Transport, Horloge ou Maison : touchez, l’écran change.", pad: 4, radius: 14 },
+  { id: "settings", step: "3 sur 3", title: "Tout se règle ici", text: "L’écran, le téléphone, vos lieux et l’aide : tout est dans les réglages.", pad: 4, radius: 26 },
+];
+type Box = { x: number; y: number; w: number; h: number };
+const DIM = "rgba(0,0,0,0.56)";
+
+export function HomeTour({ visible, onDone }: { visible: boolean; onDone: () => void }) {
+  const s = useStyles();
+  const { colors, scheme } = useTheme();
+  const win = useWindowDimensions();
+  const [i, setI] = useState(0);
+  const [box, setBox] = useState<Box | null>(null);
+  const a = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    if (visible) setI(0);
+  }, [visible]);
+  // la vue de l'étape, mesurée là où elle est ; une vue absente (pas encore là) : l'étape suivante
+  useEffect(() => {
+    if (!visible) return;
+    let alive = true;
+    setBox(null);
+    const h = setTimeout(() => {
+      const r = targets[STEPS[i].id];
+      if (!r) return alive && (i < STEPS.length - 1 ? setI(i + 1) : finish());
+      r.measureInWindow((x, y, w, hh) => {
+        if (!alive) return;
+        if (!w || !hh) return i < STEPS.length - 1 ? setI(i + 1) : finish();
+        const p = STEPS[i].pad;
+        setBox({ x: x - p, y: y - p, w: w + 2 * p, h: hh + 2 * p });
+        a.setValue(reduceMotionNow() ? 1 : 0);
+        Animated.timing(a, { toValue: 1, duration: 240, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
+      });
+    }, 260);
+    return () => {
+      alive = false;
+      clearTimeout(h);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [visible, i]);
+
+  const finish = () => {
+    storage.setItem("tutorial_seen", "1").catch(() => undefined);
+    onDone();
+  };
+  if (!visible) return null;
+  const st = STEPS[i];
+  const last = i === STEPS.length - 1;
+  const bubbleH = 168;
+  const below = !box || box.y + box.h + 12 + bubbleH < win.height - 24;
+  const top = box ? (below ? box.y + box.h + 12 : Math.max(24, box.y - 12 - bubbleH)) : win.height / 2 - bubbleH / 2;
+  return (
+    <Modal visible transparent animationType="fade" statusBarTranslucent navigationBarTranslucent onRequestClose={finish}>
+      <View style={{ flex: 1 }} testID="home-tour">
+        {box ? (
+          <>
+            {/* le reste assombri, en quatre bandes autour de ce qu'on montre */}
+            <View style={[s.dim, { left: 0, right: 0, top: 0, height: Math.max(0, box.y) }]} />
+            <View style={[s.dim, { left: 0, right: 0, top: box.y + box.h, bottom: 0 }]} />
+            <View style={[s.dim, { left: 0, width: Math.max(0, box.x), top: box.y, height: box.h }]} />
+            <View style={[s.dim, { left: box.x + box.w, right: 0, top: box.y, height: box.h }]} />
+            <View pointerEvents="none" style={[s.ring, { left: box.x, top: box.y, width: box.w, height: box.h, borderRadius: st.radius }]} />
+          </>
+        ) : (
+          <View style={[s.dim, { left: 0, right: 0, top: 0, bottom: 0 }]} />
+        )}
+        {box ? (
+          <Animated.View
+            testID={`home-tour-${i + 1}`}
+            style={[
+              s.bubble,
+              { top, backgroundColor: scheme === "dark" ? "#2C2C2E" : "#FFFFFF" },
+              { opacity: a, transform: [{ translateY: a.interpolate({ inputRange: [0, 1], outputRange: [below ? -8 : 8, 0] }) }] },
+            ]}
+          >
+            <Text style={[s.step, { color: colors.brandPrimary }]}>{t(st.step)}</Text>
+            <Text style={s.title}>{t(st.title)}</Text>
+            <Text style={s.text}>{t(st.text)}</Text>
+            <View style={s.actions}>
+              {!last ? (
+                <Pressable onPress={finish} hitSlop={10} testID="home-tour-skip">
+                  <Text style={s.skip}>{t("Passer")}</Text>
+                </Pressable>
+              ) : (
+                <View />
+              )}
+              <Pressable onPress={() => (last ? finish() : setI(i + 1))} hitSlop={10} testID="home-tour-next">
+                <Text style={[s.next, { color: colors.brandPrimary }]}>{t(last ? "C’est parti" : "Suivant")}</Text>
+              </Pressable>
+            </View>
+          </Animated.View>
+        ) : null}
+      </View>
+    </Modal>
+  );
+}
+
+const useStyles = makeStyles((c) => ({
+  dim: { position: "absolute", backgroundColor: DIM },
+  ring: { position: "absolute", borderWidth: 2, borderColor: "rgba(255,255,255,0.9)" },
+  bubble: { position: "absolute", left: 16, right: 16, borderRadius: 22, paddingHorizontal: 20, paddingTop: 18, paddingBottom: 14, gap: 6, shadowColor: "#000", shadowOpacity: 0.2, shadowRadius: 22, shadowOffset: { width: 0, height: 8 }, elevation: 12 },
+  step: { fontFamily: fonts.semibold, fontSize: 15 },
+  title: { fontFamily: fonts.semibold, fontSize: 20, lineHeight: 25, color: c.onSurface },
+  text: { fontFamily: fonts.regular, fontSize: 16, lineHeight: 22, color: c.muted },
+  actions: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 10 },
+  skip: { fontFamily: fonts.regular, fontSize: 17, color: c.muted },
+  next: { fontFamily: fonts.semibold, fontSize: 17 },
+}));

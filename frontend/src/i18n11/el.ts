@@ -3107,5 +3107,13 @@ const T: Record<string, string> = {
   "Ajouter un raccourci": "Προσθήκη συντόμευσης",
   "Changer de raccourci": "Αλλαγή συντόμευσης",
   "Touchez la place où le mettre": "Πατήστε εκεί που θέλετε να μπει",
+  "1 sur 3": "1 από 3",
+  "2 sur 3": "2 από 3",
+  "3 sur 3": "3 από 3",
+  "Voici votre écran, en direct": "Αυτή είναι η οθόνη σας, ζωντανά",
+  "Ce que vous voyez ici est ce qu’affiche l’objet chez vous.": "Αυτό που βλέπετε εδώ δείχνει η συσκευή στο σπίτι.",
+  "Choisissez ce qu’il affiche": "Επιλέξτε τι δείχνει",
+  "Transport, Horloge ou Maison : touchez, l’écran change.": "Συγκοινωνίες, Ρολόι ή Σπίτι: πατήστε και η οθόνη αλλάζει.",
+  "L’écran, le téléphone, vos lieux et l’aide : tout est dans les réglages.": "Η οθόνη, το τηλέφωνο, τα μέρη σας και η βοήθεια: όλα στις ρυθμίσεις.",
 };
 export default T;

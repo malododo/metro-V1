@@ -134,6 +134,23 @@ with sync_playwright() as p:
     shot(page, "reglages-transport", "Réglages › Transport : le groupe s'appelle maintenant « Mes lieux »")
     page.close()
 
+    # V10, point 16 : la présentation, trois bulles sur le vrai accueil (un téléphone qui ne l'a pas encore vue)
+    fresh = browser.new_context(viewport={"width": 393, "height": 852}, device_scale_factor=2, is_mobile=True, has_touch=True,
+                                locale="fr-FR", timezone_id="Europe/Paris")
+    fresh.add_init_script(INIT.replace('localStorage.setItem("tutorial_seen"', '// localStorage.setItem("tutorial_seen"'))
+    page = open_page(fresh, "/dashboard", 7000)
+    for n in (1, 2, 3):
+        try:
+            page.get_by_test_id(f"home-tour-{n}").first.wait_for(timeout=8000)
+            page.wait_for_timeout(700)
+            shot(page, f"tuto-{n}", f"point 16 : bulle {n} sur 3 (le reste assombri, « Passer » toujours là)")
+            tap(page, "home-tour-next", 600)
+        except Exception as e:  # noqa: BLE001
+            done.append(f"bulle {n} absente : {e}"[:200])
+            break
+    page.close()
+    fresh.close()
+
     # V10, point 14 : la page Téléphone allégée
     page = open_page(ctx, "/dashboard", 5000)
     if tap(page, "home-tab-telephone", 2500):

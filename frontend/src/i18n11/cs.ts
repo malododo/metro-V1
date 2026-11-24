@@ -3107,5 +3107,13 @@ const T: Record<string, string> = {
   "Ajouter un raccourci": "Přidat zkratku",
   "Changer de raccourci": "Změnit zkratku",
   "Touchez la place où le mettre": "Klepněte, kam ji dát",
+  "1 sur 3": "1 z 3",
+  "2 sur 3": "2 z 3",
+  "3 sur 3": "3 z 3",
+  "Voici votre écran, en direct": "Tohle je vaše obrazovka, živě",
+  "Ce que vous voyez ici est ce qu’affiche l’objet chez vous.": "To, co vidíte tady, ukazuje zařízení doma.",
+  "Choisissez ce qu’il affiche": "Vyberte, co zobrazuje",
+  "Transport, Horloge ou Maison : touchez, l’écran change.": "Doprava, Hodiny nebo Domov: klepněte a obrazovka se změní.",
+  "L’écran, le téléphone, vos lieux et l’aide : tout est dans les réglages.": "Obrazovka, telefon, vaše místa a nápověda: vše je v nastavení.",
 };
 export default T;

@@ -12,6 +12,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { InstallHint } from "@/src/components/InstallHint";
 import { Rolling } from "@/src/components/Rolling";
 import { ShakeTrain } from "@/src/components/ShakeTrain";
+import { HomeTour, tourPending, tourRef } from "@/src/components/HomeTour";
 import { PhoneShortcuts } from "@/src/components/PhoneShortcuts";
 import { useLabo } from "@/src/labo";
 
@@ -148,6 +149,20 @@ export default function Dashboard() {
   useEffect(() => {
     storage.getItem("home_page", "0").then((x) => setHomePage(String(x) === "1" ? 1 : 0));
   }, []);
+  // V10, point 16 : la présentation en trois bulles, sur la page Écran, juste après le premier réglage (ou relancée
+  // depuis Réglages › Revoir la présentation)
+  const [tour, setTour] = useState(false);
+  useFocusEffect(
+    useCallback(() => {
+      let h: any;
+      tourPending().then((yes) => {
+        if (!yes) return;
+        setHomePage(0);
+        h = setTimeout(() => setTour(true), 900);
+      });
+      return () => clearTimeout(h);
+    }, []),
+  );
   const wink = useMemo(() => dayWink(), []);
   const [phoneOffer, setPhoneOffer] = useState<{ at: number; label: string } | null>(null);
   useEffect(() => {
@@ -404,6 +419,7 @@ export default function Dashboard() {
               // un peu de marge dessous : l'ombre du cadre n'est pas coupée par le défilement
               <View style={{ paddingBottom: 14 }}>
                 {/* l'objet tel qu'il est au mur : son cadre en noyer ; un toucher ouvre le réglage de cet écran */}
+                <View ref={p === m.mode ? tourRef("preview") : undefined} collapsable={false}>
                 <Pressable
                   testID={`frame-${p}`}
                   onPress={() => router.push(AFFICHAGE[p].route as any)}
@@ -419,6 +435,7 @@ export default function Dashboard() {
                   />
                   </View>
                 </Pressable>
+                </View>
                 {p === "home" && !homeOn ? (
                   <View style={s.homeOffer} testID="home-offer">
                     <View style={[s.homeOfferCard, { backgroundColor: g.card }]}>
@@ -626,11 +643,13 @@ export default function Dashboard() {
             <Text style={[s.demoText, { color: TINT.orange }]}>{t("Démo")}</Text>
           </Pressable>
         ) : null}
+        <View ref={tourRef("settings")} collapsable={false}>
         <PressableScale testID="open-settings" onPress={openSettings} hitSlop={10} style={[s.gear, { backgroundColor: g.card }]} accessibilityLabel={t("Réglages")}>
           <Animated.View style={{ transform: [{ rotate: spin.interpolate({ inputRange: [0, 1], outputRange: ["0deg", "180deg"] }) }] }}>
             <Lucide name="settings" size={21} color={colors.onSurface} />
           </Animated.View>
         </PressableScale>
+        </View>
         </View>
       </View>
       {wink ? (
@@ -693,6 +712,7 @@ export default function Dashboard() {
           </View>
         </View>
       ) : null}
+      <HomeTour visible={tour} onDone={() => setTour(false)} />
       <Sheet visible={alertsOpen} title={t("Info trafic")} onClose={() => setAlertsOpen(false)} testID="alerts-sheet">
         <View style={{ gap: 18, paddingBottom: 8 }}>
           {allAlerts.map((a) => (

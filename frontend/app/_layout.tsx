@@ -42,7 +42,7 @@ function useBackGuard() {
   useEffect(() => {
     if (Platform.OS !== "android") return;
     const sub = BackHandler.addEventListener("hardwareBackPress", () => {
-      const home = path === "/dashboard" || path === "/" || path === "/index" || path === "/welcome" || path === "/tutoriel";
+      const home = path === "/dashboard" || path === "/" || path === "/index" || path === "/welcome";
       if (!home) {
         if (router.canGoBack()) return false; // la page précédente existe : retour normal
         router.replace("/dashboard");
@@ -94,7 +94,6 @@ function ThemedStack() {
             <Stack.Screen name="index" options={{ animation: "fade" }} />
             <Stack.Screen name="dashboard" options={{ animation: "fade" }} />
             <Stack.Screen name="welcome" options={{ animation: "fade" }} />
-            <Stack.Screen name="tutoriel" options={{ animation: "fade" }} />
             <Stack.Screen name="carte" options={{ animation: reduce ? "fade" : "fade_from_bottom" }} />
             <Stack.Screen name="tableau" options={{ animation: "fade" }} />
             <Stack.Screen name="demarrer" options={{ animation: "fade" }} />

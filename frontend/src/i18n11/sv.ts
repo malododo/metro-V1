@@ -3107,5 +3107,13 @@ const T: Record<string, string> = {
   "Ajouter un raccourci": "Lägg till en genväg",
   "Changer de raccourci": "Byt genväg",
   "Touchez la place où le mettre": "Tryck där den ska stå",
+  "1 sur 3": "1 av 3",
+  "2 sur 3": "2 av 3",
+  "3 sur 3": "3 av 3",
+  "Voici votre écran, en direct": "Det här är din skärm, live",
+  "Ce que vous voyez ici est ce qu’affiche l’objet chez vous.": "Det du ser här är det enheten visar hemma.",
+  "Choisissez ce qu’il affiche": "Välj vad den visar",
+  "Transport, Horloge ou Maison : touchez, l’écran change.": "Trafik, Klocka eller Hem: tryck så byter skärmen.",
+  "L’écran, le téléphone, vos lieux et l’aide : tout est dans les réglages.": "Skärmen, telefonen, dina platser och hjälp: allt finns i inställningarna.",
 };
 export default T;

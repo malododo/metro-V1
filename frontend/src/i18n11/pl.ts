@@ -3107,5 +3107,13 @@ const T: Record<string, string> = {
   "Ajouter un raccourci": "Dodaj skrót",
   "Changer de raccourci": "Zmień skrót",
   "Touchez la place où le mettre": "Dotknij miejsca, w którym ma być",
+  "1 sur 3": "1 z 3",
+  "2 sur 3": "2 z 3",
+  "3 sur 3": "3 z 3",
+  "Voici votre écran, en direct": "To twój ekran, na żywo",
+  "Ce que vous voyez ici est ce qu’affiche l’objet chez vous.": "To, co widzisz tutaj, pokazuje urządzenie w domu.",
+  "Choisissez ce qu’il affiche": "Wybierz, co pokazuje",
+  "Transport, Horloge ou Maison : touchez, l’écran change.": "Transport, Zegar lub Dom: dotknij, a ekran się zmieni.",
+  "L’écran, le téléphone, vos lieux et l’aide : tout est dans les réglages.": "Ekran, telefon, twoje miejsca i pomoc: wszystko w ustawieniach.",
 };
 export default T;

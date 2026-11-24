@@ -5,6 +5,7 @@
 // (app/mon-ecran.tsx). La recherche trouve un réglage des deux côtés et dit où il est rangé.
 // Le test frontend/scripts/check-settings.js échoue si une même page est listée ici et dans Réglages de l'écran.
 import Lucide from "@react-native-vector-icons/lucide";
+import { restartTour } from "@/src/components/HomeTour";
 import { resetTips } from "@/src/components/Tip";
 import Constants from "expo-constants";
 import { useAppUpdate } from "@/src/appUpdates";
@@ -129,7 +130,7 @@ export default function Settings() {
 
           <Group>
             <Row testID="row-whats-new" icon="sparkles" tint={TINT.pink} label="Nouveautés" value={CHANGELOG[0]?.version ?? ""} onPress={() => router.push("/reglages/nouveautes")} />
-            <Row testID="row-tutorial" icon="graduation-cap" tint={TINT.green} label="Revoir la présentation" onPress={() => resetTips().then(() => router.push("/tutoriel"))} />
+            <Row testID="row-tutorial" icon="graduation-cap" tint={TINT.green} label="Revoir la présentation" onPress={() => resetTips().then(restartTour).then(() => router.dismissTo("/dashboard"))} />
             <Row testID="row-help" icon="life-buoy" tint={TINT.green} label="Aide" onPress={() => router.push("/reglages/aide")} />
             {/* V10, point 8 bis : comme Général › Mise à jour logicielle sur iPhone ; pastille quand une mise à jour attend */}
             <Row testID="row-app-update" icon="download" tint={TINT.gray} label="Mise à jour de l’appli" badge={appUpdate.state === "available" || appUpdate.state === "ready" ? 1 : undefined} onPress={() => router.push("/reglages/mise-a-jour")} />

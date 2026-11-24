@@ -3107,5 +3107,13 @@ const T: Record<string, string> = {
   "Ajouter un raccourci": "Afegeix una drecera",
   "Changer de raccourci": "Canvia la drecera",
   "Touchez la place où le mettre": "Toca on vols posar-la",
+  "1 sur 3": "1 de 3",
+  "2 sur 3": "2 de 3",
+  "3 sur 3": "3 de 3",
+  "Voici votre écran, en direct": "Aquesta és la teva pantalla, en directe",
+  "Ce que vous voyez ici est ce qu’affiche l’objet chez vous.": "El que veus aquí és el que mostra el dispositiu a casa.",
+  "Choisissez ce qu’il affiche": "Tria què mostra",
+  "Transport, Horloge ou Maison : touchez, l’écran change.": "Transport, Rellotge o Casa: toca i la pantalla canvia.",
+  "L’écran, le téléphone, vos lieux et l’aide : tout est dans les réglages.": "La pantalla, el telèfon, els teus llocs i l’ajuda: tot és a la configuració.",
 };
 export default T;

@@ -12,6 +12,7 @@ import { DisplayMode } from "@/src/api";
 import { t } from "@/src/i18n";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
 import { haptic } from "@/src/a11y";
+import { tourRef } from "@/src/components/HomeTour";
 
 const LABEL: Record<DisplayMode, string> = { transport: "Transport", clock: "Horloge", home: "Maison" };
 export const PAGES: DisplayMode[] = ["transport", "clock", "home"];
@@ -98,7 +99,7 @@ export function ScreenPager({ mode, onChange, renderPage, between, testID }: {
         </Animated.ScrollView>
       </View>
       {between}
-      <View style={[s.tabs, { backgroundColor: dark ? "rgba(118,118,128,0.28)" : "rgba(118,118,128,0.15)" }]} testID="mode-switch">
+      <View ref={tourRef("modes")} collapsable={false} style={[s.tabs, { backgroundColor: dark ? "rgba(118,118,128,0.28)" : "rgba(118,118,128,0.15)" }]} testID="mode-switch">
         <Animated.View style={[s.knob, { width: tileW - 6, backgroundColor: dark ? "#636366" : "#FFFFFF", transform: [{ translateX: knob }] }]} />
         {PAGES.map((p, i) => (
           <Pressable
