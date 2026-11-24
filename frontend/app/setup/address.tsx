@@ -17,11 +17,19 @@ import { LatLon, MiniMap, StopsAround, useStopsAround } from "@/src/components/M
 import { PressableScale, PrimaryButton, SelectionCircle, SetupScaffold } from "@/src/components/ui";
 import { draft, startDraft } from "@/src/draft";
 import { pickOnMap } from "@/src/mapPick";
+import { PlaceAddress } from "@/src/components/PlaceAddress";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
 
 type PermState = null | "explain" | "blocked";
 
+// V10 (point 10) : l'adresse d'un lieu a sa propre page (src/components/PlaceAddress.tsx) : un toucher la garde
 export default function AddressStep() {
+  const params = useLocalSearchParams<{ purpose?: string }>();
+  if (params.purpose === "place" && draft.placeEdit) return <PlaceAddress />;
+  return <SetupAddress />;
+}
+
+function SetupAddress() {
   const s = useStyles();
   const { colors } = useTheme();
   const router = useRouter();

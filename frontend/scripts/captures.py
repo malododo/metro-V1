@@ -212,21 +212,33 @@ with sync_playwright() as p:
             except Exception as e:  # noqa: BLE001
                 done.append(f"nom impossible : {e}"[:200])
             if tap(page, "new-place-next", 4000):
-                shot(page, "lieu-3-adresse", "Ajouter un lieu : la page de l'adresse, vide")
                 try:
-                    page.get_by_test_id("address-search-input").first.fill("12 rue des Abbesses Paris")
-                    page.wait_for_timeout(4000)
-                    shot(page, "lieu-4-recherche", "Ajouter un lieu : les adresses proposées")
+                    page.get_by_test_id("place-address-input").first.fill("12 rue des Abbesses")
+                    page.wait_for_timeout(5000)
+                    shot(page, "lieu-3-adresse", "point 10 : l'adresse, la bonne en premier (près de vos lieux, le bon numéro)")
                 except Exception as e:  # noqa: BLE001
                     done.append(f"adresse impossible : {e}"[:200])
-                if tap(page, "address-suggestion-0", 6000):
-                    shot(page, "lieu-5-choisie", "Ajouter un lieu : l'adresse choisie, la carte et les arrêts autour")
+                if tap(page, "place-address-0", 6000):
+                    page.wait_for_timeout(3000)
+                    shot(page, "lieu-4-page", "point 10 : une seule page, un + par arrêt")
                     scroll_all(page)
-                    shot(page, "lieu-6-choisie-bas", "Ajouter un lieu : le bas de la page (arrêts autour, « Garder ce lieu »)")
-                    if tap(page, "address-continue-button", 6000):
-                        shot(page, "lieu-7-cree", "Ajouter un lieu : la page du lieu juste créé")
-                        scroll_all(page)
-                        shot(page, "lieu-8-cree-bas", "Ajouter un lieu : le bas de la page du lieu")
+                    shot(page, "lieu-5-page-bas", "point 10 : jusqu'à 5, 10, 20 min, « Chercher une autre station »")
+                    if tap(page, "place-stop-0", 3000):
+                        shot(page, "lieu-6-suivre", "point 10 : le + : la ligne et sa direction")
+                        if tap(page, "follow-go", 3000):
+                            page.wait_for_timeout(1500)
+                            shot(page, "lieu-7-suivie", "point 10 : la ligne est suivie")
+                    if tap(page, "place-reach-20", 3000):
+                        shot(page, "lieu-8-20min", "point 10 : jusqu'à 20 min à pied : d'autres lignes")
+                    if tap(page, "place-search-station", 1500):
+                        try:
+                            page.get_by_test_id("station-search-input").first.fill("Gare du Nord")
+                            page.wait_for_timeout(5000)
+                            shot(page, "lieu-9-chercher", "point 10 : chercher une station, même loin")
+                            if tap(page, "station-search-0", 3500):
+                                shot(page, "lieu-10-loin", "point 10 : la ligne, la direction, le temps pour y aller")
+                        except Exception as e:  # noqa: BLE001
+                            done.append(f"recherche impossible : {e}"[:200])
         page.close()
 
     if want("programme"):

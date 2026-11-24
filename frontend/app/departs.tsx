@@ -21,7 +21,7 @@ import { PrimaryButton } from "@/src/components/ui";
 import { startPlaceDraft } from "@/src/draft";
 import { t } from "@/src/i18n";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
-import { PLACE_TINT } from "@/src/places";
+import { guessPlaceIcon, PLACE_TINT } from "@/src/places";
 import { useMetro } from "@/src/useMetro";
 
 const SUGGEST: { name: string; icon: string }[] = [
@@ -101,55 +101,79 @@ export default function Departures() {
   );
 }
 
-// Nouveau lieu : un nom (ou une suggestion), une icône, puis l'adresse
+// Nouveau lieu (V10, point 10) : un nom, l'icône devinée d'après lui (on la touche pour la changer), ou un lieu courant
+// en un toucher ; puis l'adresse
 function NewPlaceSheet({ visible, existing, onClose }: { visible: boolean; existing: Place[]; onClose: () => void }) {
   const s = useStyles();
   const { colors } = useTheme();
   const router = useRouter();
   const [name, setName] = useState("");
-  const [icon, setIcon] = useState<string>("map-pin");
+  const [picked, setPicked] = useState<string | null>(null); // icône choisie à la main (sinon devinée)
+  const [picking, setPicking] = useState(false);
+  const icon = picked ?? guessPlaceIcon(name);
   const go = (n = name, ic = icon) => {
     const nm = n.trim();
     if (!nm) return;
-    const id = existing.some((p) => p.id === "home") ? `p${Date.now().toString(36)}` : "home";
+    // « home » seulement pour le Domicile : la première ligne de l'écran lui appartient déjà. Un autre premier lieu
+    // (Salle de sport…) ne doit pas la reprendre.
+    const isHome = ic === "house" && !existing.some((p) => p.id === "home");
+    const id = isHome ? "home" : `p${Date.now().toString(36)}`;
     startPlaceDraft({ id, name: nm, icon: ic }, true);
     onClose();
     setName("");
+    setPicked(null);
+    setPicking(false);
     router.push("/setup/address?purpose=place");
   };
-  const free = SUGGEST.filter((x) => !existing.some((p) => p.name === x.name));
+  const free = SUGGEST.filter((x) => !existing.some((p) => p.name === x.name || p.name === t(x.name)));
   return (
     <Sheet visible={visible} title={t("Nouveau lieu")} onClose={onClose} testID="new-place">
       <View style={{ gap: 14 }}>
-        <View style={s.suggest}>
-          {free.map((x) => (
-            <Pressable key={x.name} onPress={() => go(t(x.name), x.icon)} style={[s.sugg, { backgroundColor: colors.surfaceTertiary }]}>
-              <Lucide name={x.icon as any} size={15} color={PLACE_TINT[x.icon] ?? colors.brandPrimary} />
-              <Text style={s.suggText}>{t(x.name)}</Text>
-            </Pressable>
-          ))}
+        <View style={[s.nameCard, { backgroundColor: colors.surfaceTertiary }]}>
+          <Pressable testID="new-place-icon" onPress={() => setPicking((x) => !x)} style={[s.iconBig, { backgroundColor: PLACE_TINT[icon] ?? colors.brandPrimary }]} hitSlop={6}>
+            <Lucide name={icon as any} size={24} color="#FFFFFF" />
+          </Pressable>
+          <View style={{ flex: 1, gap: 2 }}>
+            <TextInput
+              testID="new-place-name"
+              value={name}
+              onChangeText={setName}
+              placeholder={t("Nom du lieu")}
+              placeholderTextColor={colors.muted}
+              maxLength={30}
+              autoFocus
+              style={[s.nameInput, { color: colors.onSurface }]}
+              returnKeyType="next"
+              onSubmitEditing={() => go()}
+            />
+            <Text style={s.iconHint}>{t(picked ? "Touchez l’icône pour la changer" : "Icône choisie d’après le nom · touchez-la pour changer")}</Text>
+          </View>
         </View>
-        <TextInput
-          testID="new-place-name"
-          value={name}
-          onChangeText={setName}
-          placeholder={t("Ou un autre nom…")}
-          placeholderTextColor={colors.muted}
-          maxLength={30}
-          style={[s.input, { backgroundColor: colors.surfaceTertiary, color: colors.onSurface }]}
-          returnKeyType="next"
-          onSubmitEditing={() => go()}
-        />
-        <View style={s.icons}>
-          {PLACE_ICONS.map((ic) => {
-            const on = ic === icon;
-            return (
-              <Pressable key={ic} onPress={() => setIcon(ic)} style={[s.iconPick, { backgroundColor: on ? (PLACE_TINT[ic] ?? colors.brandPrimary) : colors.surfaceTertiary }]}>
-                <Lucide name={ic as any} size={18} color={on ? "#FFFFFF" : colors.onSurface} />
-              </Pressable>
-            );
-          })}
-        </View>
+        {picking ? (
+          <View style={s.icons}>
+            {PLACE_ICONS.map((ic) => {
+              const on = ic === icon;
+              return (
+                <Pressable key={ic} testID={`new-place-icon-${ic}`} onPress={() => { setPicked(ic); setPicking(false); }} style={[s.iconPick, { backgroundColor: on ? (PLACE_TINT[ic] ?? colors.brandPrimary) : colors.surfaceTertiary }]}>
+                  <Lucide name={ic as any} size={18} color={on ? "#FFFFFF" : colors.onSurface} />
+                </Pressable>
+              );
+            })}
+          </View>
+        ) : null}
+        {free.length ? (
+          <>
+            <Text style={s.chipsHead}>{t("Ou en un toucher")}</Text>
+            <View style={s.suggest}>
+              {free.map((x) => (
+                <Pressable key={x.name} testID={`new-place-sugg-${x.icon}`} onPress={() => go(t(x.name), x.icon)} style={[s.sugg, { backgroundColor: colors.surfaceTertiary }]}>
+                  <Lucide name={x.icon as any} size={15} color={PLACE_TINT[x.icon] ?? colors.brandPrimary} />
+                  <Text style={s.suggText}>{t(x.name)}</Text>
+                </Pressable>
+              ))}
+            </View>
+          </>
+        ) : null}
         <PrimaryButton testID="new-place-next" label={t("Choisir l’adresse")} disabled={!name.trim()} onPress={() => go()} />
       </View>
     </Sheet>
@@ -187,4 +211,9 @@ const useStyles = makeStyles((c) => ({
   input: { height: 48, borderRadius: 14, paddingHorizontal: 14, fontFamily: fonts.regular, fontSize: 16 },
   icons: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   iconPick: { width: 40, height: 40, borderRadius: 12, alignItems: "center", justifyContent: "center" },
+  nameCard: { flexDirection: "row", alignItems: "center", gap: 12, borderRadius: 18, padding: 12 },
+  iconBig: { width: 48, height: 48, borderRadius: 14, alignItems: "center", justifyContent: "center" },
+  nameInput: { fontFamily: fonts.medium, fontSize: 18, paddingVertical: 4 },
+  iconHint: { fontFamily: fonts.regular, fontSize: 12, lineHeight: 16, color: c.muted },
+  chipsHead: { fontFamily: fonts.regular, fontSize: 13, color: c.muted, textTransform: "uppercase", letterSpacing: 0.3, marginBottom: -4, paddingHorizontal: 4 },
 }));
