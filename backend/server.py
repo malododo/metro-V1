@@ -5547,6 +5547,9 @@ async def dashboard(device_id: str, profile: Optional[Literal["home", "work"]] =
 _status_check: dict = {"at": 0.0}
 
 
+_STARTED_AT = time.time()  # V10, point 24 : depuis quand le serveur tourne sans redémarrer (netcup tient-il ?)
+
+
 @api_router.get("/status")
 async def server_status(check: bool = False):
     """État du serveur pour l'appli : horaires en temps réel (clé PRIM présente et acceptée) ou démonstration.
@@ -5568,7 +5571,7 @@ async def server_status(check: bool = False):
         await get_weather(48.857, 2.352)  # vérifie aussi la météo (Open-Meteo, sinon MET Norway)
     await prim_usage_today()
     live = has_key and _prim_last["ok"] is not False
-    return {"live": live, "prim_key": has_key, "prim_ok": _prim_last["ok"], "prim_at": _prim_last["at"],
+    return {"uptime_h": round((time.time() - _STARTED_AT) / 3600, 1), "live": live, "prim_key": has_key, "prim_ok": _prim_last["ok"], "prim_at": _prim_last["at"],
             "prim_error": None if not has_key else _prim_last["error"],
             "reason": ("Clé PRIM absente sur le serveur" if not has_key else _prim_last["error"]),
             "usage": {"passages": _prim_usage["passages"], "navitia": _prim_usage["navitia"]},
