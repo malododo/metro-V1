@@ -3,6 +3,18 @@ export type Release = { version: string; date: string; title: string; items: str
 
 export const CHANGELOG: Release[] = [
   {
+    version: "10.5",
+    date: "24 novembre 2026",
+    title: "Plus clair, plus simple",
+    items: [
+      "Accueil du téléphone refait : un bandeau à la couleur de l’appli, vos lignes et leur trafic d’un coup d’œil, Autour de moi dans la même carte.",
+      "« Personnaliser cette page » revient : choisissez vos blocs, vos lignes et vos quatre raccourcis.",
+      "Agenda : le prochain anniversaire en grand, puis le prochain rendez-vous et vos tâches.",
+      "Widgets rangés par moment : pour partir à l’heure, pour ma journée.",
+      "Un tutoriel plus clair, qui suit la forme de chaque élément.",
+    ],
+  },
+  {
     version: "10.2",
     date: "24 novembre 2026",
     title: "Pour tout le monde",

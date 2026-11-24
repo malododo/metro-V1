@@ -11,6 +11,10 @@ on:
         description: "Nouveautés, séparées par des « ; » (montrées dans Réglages › Mise à jour de l'appli)"
         required: false
         default: ""
+      label:
+        description: "Numéro de version à montrer (ex. 10.5) ; vide = calculé tout seul"
+        required: false
+        default: ""
 
 permissions:
   contents: write
@@ -70,6 +74,7 @@ jobs:
         working-directory: frontend
         env:
           NOTES: ${{ github.event.inputs.notes }}
+          LABEL_IN: ${{ github.event.inputs.label }}
         run: |
           git fetch -q origin ota:refs/remotes/origin/ota || true
           LAST=$( (git ls-tree -d --name-only "origin/ota:updates/$APP_RUNTIME" 2>/dev/null || true) | sort | tail -1 )
@@ -82,6 +87,8 @@ jobs:
             *.*) LABEL="${BASE%%.*}.$(( ${BASE#*.} + K ))" ;;
             *) MAJOR=$(node -pe 'const m = require("fs").readFileSync("src/changelog.ts", "utf8").match(/version:\s*"(\d+)\./); m ? m[1] : "10"'); LABEL="$MAJOR.$K" ;;
           esac
+          # V10.5 : un numéro choisi à la main (ex. « 10.5 ») passe avant le calcul
+          if [ -n "$LABEL_IN" ]; then LABEL="$LABEL_IN"; fi
           export LABEL_V="$LABEL"
           echo "LABEL=$LABEL" >> "$GITHUB_ENV"
           echo "SEQ=$SEQ" >> "$GITHUB_ENV"
