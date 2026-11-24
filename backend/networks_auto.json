@@ -135,7 +135,8 @@
     203,
     9
    ]
-  ]
+  ],
+  "rt": "https://proxy.transport.data.gouv.fr/resource/mouveo-saint-omer-gtfs-rt-trip-update"
  },
  "fr02e805a58c": {
   "label": "Navettes saisonnières de la CC du Guillestrois et du Queyras",
@@ -540,7 +541,8 @@
     173,
     26
    ]
-  ]
+  ],
+  "rt": "https://pysae.com/api/v2/groups/st-tropez/gtfs-rt"
  },
  "fr1564db6157": {
   "label": "Hoplà Le Bus",
@@ -565,7 +567,8 @@
     197,
     10
    ]
-  ]
+  ],
+  "rt": "https://api.oisemob.cityway.fr/dataflow/horaire-tc-tr/download?provider=HOPLA&dataFormat=gtfs-rt"
  },
  "fr162a8f0772": {
   "label": "Pays Voironnais Mobilité",
@@ -2160,7 +2163,8 @@
     172,
     25
    ]
-  ]
+  ],
+  "rt": "https://pysae.com/api/v2/groups/rayol-canadel/gtfs-rt"
  },
  "fr1ede760b6d": {
   "label": "Yego",
@@ -5892,7 +5896,8 @@
     174,
     16
    ]
-  ]
+  ],
+  "rt": "https://proxy.transport.data.gouv.fr/resource/transpor-gtfs-rt-trip-update"
  },
  "fr44b27a82f3-2": {
   "label": "Transp'Or",
@@ -5921,7 +5926,8 @@
     174,
     16
    ]
-  ]
+  ],
+  "rt": "https://proxy.transport.data.gouv.fr/resource/transpor-gtfs-rt-trip-update"
  },
  "fr452b86361b": {
   "label": "Evidence",
@@ -6541,7 +6547,8 @@
     58,
     -245
    ]
-  ]
+  ],
+  "rt": "https://api.pysae.com/api/v4/groups/sud_lib/gtfs-rt"
  },
  "fr5c607bc19e-2": {
   "label": "SudLib",
@@ -6578,7 +6585,8 @@
     58,
     -244
    ]
-  ]
+  ],
+  "rt": "https://api.pysae.com/api/v4/groups/sud_lib/gtfs-rt"
  },
  "fr5c85dfe067": {
   "label": "OBC",
@@ -6762,7 +6770,8 @@
     172,
     26
    ]
-  ]
+  ],
+  "rt": "https://pysae.com/api/v2/groups/cavalaire/gtfs-rt"
  },
  "fr602cdc8d8a": {
   "label": "LibéA",
@@ -7184,7 +7193,8 @@
     186,
     20
    ]
-  ]
+  ],
+  "rt": "https://proxy.transport.data.gouv.fr/resource/rubis-bourg-en-bresse-gtfs-rt-trip-update"
  },
  "fr708ada1789-15": {
   "label": "Les bus des collines",
@@ -7502,7 +7512,8 @@
     172,
     26
    ]
-  ]
+  ],
+  "rt": "https://pysae.com/api/v2/groups/keolis-yr25/gtfs-rt"
  },
  "fr713bf50c0e": {
   "label": "TransCoVe",
@@ -7879,7 +7890,8 @@
     192,
     -14
    ]
-  ]
+  ],
+  "rt": "https://pysae.com/api/v2/groups/quimperle/gtfs-rt"
  },
  "fr76ad259501": {
   "label": "Navette estivale Grimaud",
@@ -7907,7 +7919,8 @@
     173,
     26
    ]
-  ]
+  ],
+  "rt": "https://pysae.com/api/v2/groups/suma-22ua/gtfs-rt"
  },
  "fr77b679d377": {
   "label": "Argentan Bus",
@@ -8419,7 +8432,8 @@
     19,
     -210
    ]
-  ]
+  ],
+  "rt": "https://cacl.plateforme-2cloud.com/api/gtfsrt/2.0/tripupdates/CACL-1823-7594-1349/bin"
  },
  "fr789eb0681b-2": {
   "label": "Agglo'bus",
@@ -8444,7 +8458,8 @@
     19,
     -210
    ]
-  ]
+  ],
+  "rt": "https://cacl.plateforme-2cloud.com/api/gtfsrt/2.0/tripupdates/CACL-1823-7594-1349/bin"
  },
  "fr7a446ba4fd": {
   "label": "Navette estivale îles des Glénan",
@@ -12801,7 +12816,8 @@
     198,
     8
    ]
-  ]
+  ],
+  "rt": "https://api.oisemob.cityway.fr/dataflow/horaire-tc-tr/download?provider=COROLIS_INT&dataFormat=gtfs-rt"
  },
  "fr9875d3340b": {
   "label": "TAC",
@@ -13027,7 +13043,8 @@
     193,
     -5
    ]
-  ]
+  ],
+  "rt": "https://gtfs.bus-tracker.fr/gtfs-rt/vitre/"
  },
  "fr9e577a85e2-2": {
   "label": "Vit'obus",
@@ -13068,7 +13085,8 @@
     193,
     -5
    ]
-  ]
+  ],
+  "rt": "https://gtfs.bus-tracker.fr/gtfs-rt/vitre/"
  },
  "fr9eea787e84": {
   "label": "NAVETTE MONTBRISON",
@@ -14038,7 +14056,8 @@
     196,
     2
    ]
-  ]
+  ],
+  "rt": "https://zenbus.net/gtfs/rt/poll.proto?src=true&dataset=bernay"
  },
  "frbfd7f4819c": {
   "label": "CmonBus",
@@ -14896,7 +14915,8 @@
     173,
     26
    ]
-  ]
+  ],
+  "rt": "https://pysae.com/api/v2/groups/keolis-hH93/gtfs-rt"
  },
  "frdd2c95f1f2": {
   "label": "Vaï",
@@ -15705,7 +15725,8 @@
     172,
     26
    ]
-  ]
+  ],
+  "rt": "https://pysae.com/api/v2/groups/croix-valmer/gtfs-rt"
  },
  "fre8bceb4ce1": {
   "label": "R'BUS",
@@ -16643,7 +16664,8 @@
     188,
     1
    ]
-  ]
+  ],
+  "rt": "https://app.pysae.com/api/v2/groups/cc-cvl-navette-estivale/gtfs-rt"
  },
  "free03ac5340": {
   "label": "Lib'bus",
@@ -16702,7 +16724,8 @@
     196,
     6
    ]
-  ]
+  ],
+  "rt": "https://proxy.transport.data.gouv.fr/resource/giverny-vernon-gtfs-rt"
  },
  "frf1c930a65a": {
   "label": "La Navette de Gaillac",
@@ -16971,6 +16994,10 @@
     195,
     -12
    ]
+  ],
+  "rt": [
+   "https://www.korrigo.bzh/ftp/OPENDATA/gtfsrt/TIBUS.GtfsRt.pb",
+   "https://www.korrigo.bzh/ftp/OPENDATA/gtfsrt/BREIZHGO_CAR_35.GtfsRt.pb"
   ]
  },
  "frf574c71b48-3": {
@@ -17076,6 +17103,10 @@
     194,
     -15
    ]
+  ],
+  "rt": [
+   "https://www.korrigo.bzh/ftp/OPENDATA/gtfsrt/TIBUS.GtfsRt.pb",
+   "https://www.korrigo.bzh/ftp/OPENDATA/gtfsrt/BREIZHGO_CAR_35.GtfsRt.pb"
   ]
  },
  "frf574c71b48-4": {
@@ -17189,6 +17220,10 @@
     194,
     -11
    ]
+  ],
+  "rt": [
+   "https://www.korrigo.bzh/ftp/OPENDATA/gtfsrt/TIBUS.GtfsRt.pb",
+   "https://www.korrigo.bzh/ftp/OPENDATA/gtfsrt/BREIZHGO_CAR_35.GtfsRt.pb"
   ]
  },
  "frf7658e70c8": {

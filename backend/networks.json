@@ -535,7 +535,9 @@
       "https://eur.mecatran.com/utw/ws/gtfsfeed/static/perpignan?apiKey=612f606b5e3b0a3e6e1f441a2c4a050f6a345b55",
       "https://www.data.gouv.fr/api/1/datasets/r/3047f942-98f0-4d4c-92cf-7c5de1fe233c",
       "https://static.data.gouv.fr/resources/gtfs-sankeo/20260724-111849/gtfssankeo.zip"
-    ]
+    ],
+    "rt": "https://eur.mecatran.com/utw/ws/gtfsfeed/realtime/perpignan?apiKey=612f606b5e3b0a3e6e1f441a2c4a050f6a345b55",
+    "rt_trial": true
   },
   "limoges": {
     "label": "Limoges · STL",
@@ -561,7 +563,9 @@
     "static": [
       "https://www.pigma.org/public/opendata/nouvelle_aquitaine_mobilites/publication/ca_la_rochelle-aggregated-gtfs.zip",
       "https://www.data.gouv.fr/api/1/datasets/r/030b9c31-4237-4355-a4d5-842861d225be"
-    ]
+    ],
+    "rt": "https://gtfs.bus-tracker.fr/gtfs-rt/yelo",
+    "rt_trial": true
   },
   "amiens": {
     "label": "Amiens · Ametis",
@@ -631,7 +635,9 @@
     "static": [
       "https://mwe.mecatran.com/utw/ws/gtfsfeed/static/chambery?apiKey=223f2f102c1242570d3f0231326a271940774f72&type=gtfs_urbain",
       "https://www.data.gouv.fr/api/1/datasets/r/a81cdf4b-5a70-43c9-8803-cef0430ed170"
-    ]
+    ],
+    "rt": "https://mwe.mecatran.com/utw/ws/gtfsfeed/realtime/chambery?apiKey=223f2f102c1242570d3f0231326a271940774f72",
+    "rt_trial": true
   },
   "lorient": {
     "label": "Lorient · Izilo",
@@ -644,7 +650,9 @@
     "static": [
       "https://s3.eu-west-1.amazonaws.com/files.orchestra.ratpdev.com/networks/rdla-lorient/exports/medias.zip",
       "https://www.data.gouv.fr/api/1/datasets/r/c32dc40b-3538-4796-a6c6-fd239d6c1364"
-    ]
+    ],
+    "rt": "https://feed-rdla-lorient.ratpdev.com/GTFS-RT",
+    "rt_trial": true
   },
   "quimper": {
     "label": "Quimper · QUB",
@@ -851,7 +859,12 @@
     "static": [
       "https://static.data.gouv.fr/resources/reseau-de-transport-artis/20260918-084320/gtfs-18-09-26.zip",
       "https://www.data.gouv.fr/api/1/datasets/r/4ded8fb3-a38d-45c5-b4a7-a2f6ac17ba4f"
-    ]
+    ],
+    "rt": [
+      "https://api.pysae.com/api/v4/groups/keolis-arras-8H8k/gtfs-rt",
+      "https://arras-siri.navocap.com/gtfs/1/api/realtime/tripupdates"
+    ],
+    "rt_trial": true
   },
   "douai": {
     "label": "Douai · Évéole",
@@ -944,7 +957,9 @@
     "static": [
       "https://fr.ftp.opendatasoft.com/centrevaldeloire/OKINAGTFS/GTFS_AO/BLOIS.zip",
       "https://www.data.gouv.fr/api/1/datasets/r/e6e0228d-9916-4216-bb5f-7d3edf57866c"
-    ]
+    ],
+    "rt": "https://app.mecatran.com/utw/ws/gtfsfeed/realtime/blois?apiKey=7a0d1031460836674e76041e7a78011813347f04",
+    "rt_trial": true
   },
   "laval": {
     "label": "Laval · TUL",
@@ -1024,7 +1039,9 @@
     "static": [
       "https://static.data.gouv.fr/resources/reseau-rtca/20261102-085142/gtfs.zip",
       "https://www.data.gouv.fr/api/1/datasets/r/941123b0-004e-4f48-81e7-8c62fb4f07aa"
-    ]
+    ],
+    "rt": "https://proxy.transport.data.gouv.fr/resource/rtca-carcassonne-gtfs-rt-trip-update",
+    "rt_trial": true
   },
   "narbonne": {
     "label": "Narbonne · Citibus",
@@ -1051,7 +1068,9 @@
     "static": [
       "https://static.data.gouv.fr/resources/horaires-theoriques-du-reseau-tarbes-lourdes-tlp-mobilites-gtfs/20261104-084214/ktlp-gtfs-291026.zip",
       "https://www.data.gouv.fr/api/1/datasets/r/84f7501c-de7b-46d9-8e0c-14c30d9fa58b"
-    ]
+    ],
+    "rt": "https://zenbus.net/gtfs/rt/poll.proto?dataset=tlp-mobilites",
+    "rt_trial": true
   },
   "agen": {
     "label": "Agen · Tempo",
@@ -1169,7 +1188,9 @@
     "static": [
       "https://static.data.gouv.fr/resources/reseau-de-transports-en-commun-de-la-communaute-dagglomeration-de-lauxerrois/20260706-062350/gtfs-mdma.zip",
       "https://transport.data.gouv.fr/resources/78934/download"
-    ]
+    ],
+    "rt": "https://leo.plateforme-2cloud.com/api/gtfsrt/2.0/tripUpdates/LEO-6547-2543-6895?&format=bin&network=AURMLEBUS",
+    "rt_trial": true
   },
   "evreux": {
     "label": "Évreux · Transurbain",

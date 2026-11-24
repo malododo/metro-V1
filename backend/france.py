@@ -87,11 +87,16 @@ def _trip_updates(ds: Mapping):
     le point d'accès ne connaît pas encore le contenu compte s'il s'annonce comme tel (« trip-update » dans son nom)."""
     out = []
     for r in ds.get("resources") or []:
-        if (r.get("format") or "").lower() != "gtfs-rt" or not r.get("is_available", True):
+        # V10 : un flux marqué indisponible est lu quand même (souvent une panne d'un jour) ; un flux dont le point
+        # d'accès ne connaît pas le contenu aussi (pysae, zenbus… mêlent horaires et positions) : seules les courses
+        # retrouvées dans le GTFS comptent, et un flux qui ne répond pas est espacé (realtime.py)
+        if (r.get("format") or "").lower() != "gtfs-rt":
             continue
         feats = r.get("features") or []
-        named = re.search(r"trip[ _-]?update|tripupdate|horaires?[ _-]temps[ _-]r", " ".join(str(r.get(f) or "") for f in ("title", "url", "original_url")), re.I)
-        if "trip_updates" in feats or (not feats and named):
+        text = " ".join(str(r.get(f) or "") for f in ("title", "url", "original_url"))
+        named = re.search(r"trip[ _-]?update|tripupdate|horaires?[ _-]temps[ _-]r", text, re.I)
+        only_other = re.search(r"alert|vehicle|position|disruption", text, re.I) and not named
+        if "trip_updates" in feats or (not feats and (named or not only_other)):
             u = r.get("original_url") or r.get("url")
             if u and u not in out:
                 out.append(u)

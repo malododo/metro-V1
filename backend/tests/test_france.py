@@ -184,8 +184,12 @@ def test_trip_updates_all_feeds():
     # nommé « trip-updates » aussi ; les positions des véhicules seules, non
     unnamed = {"id": 915, "format": "gtfs-rt", "type": "api", "features": [], "is_available": True,
                "original_url": "https://rt.example/gtfs-rt-trip-updates"}
-    feeds = pick_feeds([ds(13, resources=[gtfs(313), rt(913), rt(914), unnamed, rt(916, ("vehicle_positions",))])])
-    assert feeds[fid(13)]["rt"] == ["https://rt.example/913", "https://rt.example/914", "https://rt.example/gtfs-rt-trip-updates"]
+    unknown = {"id": 917, "format": "gtfs-rt", "type": "api", "features": [], "is_available": False,
+               "original_url": "https://pysae.example/groups/x/gtfs-rt"}
+    alerts = {"id": 918, "format": "gtfs-rt", "type": "api", "features": [], "original_url": "https://rt.example/gtfs-rt-alerts"}
+    feeds = pick_feeds([ds(13, resources=[gtfs(313), rt(913), rt(914), unnamed, rt(916, ("vehicle_positions",)), unknown, alerts])])
+    assert feeds[fid(13)]["rt"] == ["https://rt.example/913", "https://rt.example/914", "https://rt.example/gtfs-rt-trip-updates",
+                                    "https://pysae.example/groups/x/gtfs-rt"]
 
 
 def test_live_gap():
