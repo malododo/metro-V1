@@ -693,7 +693,6 @@ const T: Record<string, string> = {
   "Il sonne même sans Wi‑Fi, plus tôt si le trafic est perturbé.": "Se soi myös ilman Wi‑Fiä, aiemmin jos liikenteessä on häiriöitä.",
   "Ils ont eu l’idée et conçu l’objet. L’appli, le serveur et le programme de l’écran ont été réalisés avec l’aide de l’IA.": "He keksivät idean ja suunnittelivat laitteen. Sovellus, palvelin ja näytön ohjelma on tehty tekoälyn avulla.",
   "Ils règlent l’objet": "He voivat säätää laitetta",
-  "Imaginé par Matthew et Raphaël": "Ideoineet Matthew ja Raphaël",
   "Importer": "Tuo",
   "Importer depuis les contacts": "Tuo yhteystiedoista",
   "Impossible": "Epäonnistui",
@@ -935,7 +934,6 @@ const T: Record<string, string> = {
   "Mars": "Maaliskuu",
   "Martin Nadaud a été absorbée par Gambetta en 1969.": "Martin Nadaud sulautettiin Gambettaan vuonna 1969.",
   "Matin et après-midi": "Aamu ja iltapäivä",
-  "Matthew": "Matthew",
   "Me prévenir le matin": "Muistuta minua aamulla",
   "Melbourne": "Melbourne",
   "Menlo": "Menlo",
@@ -1160,7 +1158,6 @@ const T: Record<string, string> = {
   "Quitter l’écran sur mesure ?": "Poistutaanko mukautetusta asettelusta?",
   "RER · train": "RER · juna",
   "Rame": "Juna",
-  "Raphaël": "Raphaël",
   "Rapide": "Nopea",
   "Rappel": "Muistutus",
   "Rappel à": "Muistutus klo",
@@ -1553,7 +1550,6 @@ const T: Record<string, string> = {
   "mar.": "ti",
   "mardi": "tiistai",
   "mars": "maaliskuu",
-  "matthewbressishum@gmail.com": "matthewbressishum@gmail.com",
   "mer.": "ke",
   "mercredi": "keskiviikko",
   "metro-api › Environment › PRIM_API_KEY": "metro-api › Environment › PRIM_API_KEY",
@@ -3186,5 +3182,6 @@ const T: Record<string, string> = {
   "Poser la case Mails": "Lisää Sähköpostit-ruutu",
   "Du téléphone": "Puhelimesta",
   "Les coins sont dessinés en noir : l’écran paraît arrondi dans son cadre. La pensée du jour se règle dans Envoyer à l’écran.": "Kulmat piirretään mustalla: näyttö näyttää kehyksessään pyöristetyltä. Päivän ajatus asetetaan kohdassa Lähetä näytölle.",
+  "Une question, une idée ? Écrivez-nous.": "Kysymys tai idea? Kirjoita meille.",
 };
 export default T;

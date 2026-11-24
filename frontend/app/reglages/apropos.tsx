@@ -20,12 +20,11 @@ import { locale, t } from "@/src/i18n";
 import { COVERAGE_KEY, fetchCoverage } from "@/src/realtime";
 import { COVER_KEY, fetchCover } from "@/src/coverage";
 import { useGold } from "@/src/secrets";
+import { SUPPORT_MAIL } from "@/src/components/ReportSheet";
 import { fonts, makeStyles, useTheme, radii } from "@/src/theme";
 import { haptic } from "@/src/a11y";
 import { move } from "@/src/motion";
 
-const SUPPORT_PHONE = "0634081684";
-const SUPPORT_MAIL = "matthewbressishum@gmail.com";
 
 const SHOWN = 3;
 
@@ -101,12 +100,6 @@ export default function About() {
         <Row testID="about-coverage" icon="map" tint={TINT.blue} label="Couverture" value={cover ? t(`${cover.france.schedules} % des habitants`) : t("Toute la France")} onPress={() => router.push("/reglages/couverture" as any)} />
       </Group>
 
-      <Group title="Crédits" footer="Application réalisée avec l’aide de l’IA.">
-        <Row testID="credit-matthew" icon="lightbulb" tint={TINT.orange} label="Matthew" sub="Conception · a eu l’idée du projet" chevron={false} />
-        <Row testID="credit-raphael" icon="pencil-ruler" tint={TINT.indigo} label="Raphaël" sub="Conception · a eu l’idée du projet" chevron={false} />
-        <Row testID="credit-ia" icon="sparkles" tint={TINT.purple} label="Avec l’aide de l’IA" sub="Code de l’appli, du serveur et de l’objet" chevron={false} />
-      </Group>
-
       <Group title="Nouveautés">
         {(allReleases ? CHANGELOG : CHANGELOG.slice(0, SHOWN)).map((r) => {
           const on = open === r.version;
@@ -150,8 +143,7 @@ export default function About() {
       </Group>
 
       <Group title="Support" footer="Un souci, une idée ? Écrivez-nous : la version et le code de l’objet sont ajoutés au message.">
-        <Row testID="support-call" icon="phone" tint={TINT.green} label="Appeler" value="06 34 08 16 84" onPress={() => Linking.openURL(`tel:${SUPPORT_PHONE}`).catch(() => undefined)} />
-        <Row testID="support-mail" icon="mail" tint={TINT.blue} label="Écrire un e-mail" onPress={mail} />
+        <Row testID="support-mail" icon="mail" tint={TINT.blue} label="Écrire un e-mail" sub={SUPPORT_MAIL} onPress={mail} />
       </Group>
 
       <Group footer="Les réglages des objets restent enregistrés : seule l’appli de ce téléphone repart de zéro.">

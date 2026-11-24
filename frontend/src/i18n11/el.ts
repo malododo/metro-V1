@@ -693,7 +693,6 @@ const T: Record<string, string> = {
   "Il sonne même sans Wi‑Fi, plus tôt si le trafic est perturbé.": "Χτυπά ακόμα και χωρίς Wi‑Fi, νωρίτερα αν η κυκλοφορία έχει διαταραχές.",
   "Ils ont eu l’idée et conçu l’objet. L’appli, le serveur et le programme de l’écran ont été réalisés avec l’aide de l’IA.": "Αυτοί είχαν την ιδέα και σχεδίασαν τη συσκευή. Η εφαρμογή, ο διακομιστής και το πρόγραμμα της οθόνης φτιάχτηκαν με τη βοήθεια ΤΝ.",
   "Ils règlent l’objet": "Μπορούν να ρυθμίζουν τη συσκευή",
-  "Imaginé par Matthew et Raphaël": "Ιδέα των Matthew και Raphaël",
   "Importer": "Εισαγωγή",
   "Importer depuis les contacts": "Εισαγωγή από επαφές",
   "Impossible": "Απέτυχε",
@@ -935,7 +934,6 @@ const T: Record<string, string> = {
   "Mars": "Μάρτιος",
   "Martin Nadaud a été absorbée par Gambetta en 1969.": "Ο σταθμός Martin Nadaud απορροφήθηκε από τον Gambetta το 1969.",
   "Matin et après-midi": "Πρωί και απόγευμα",
-  "Matthew": "Matthew",
   "Me prévenir le matin": "Ειδοποίησέ με το πρωί",
   "Melbourne": "Μελβούρνη",
   "Menlo": "Menlo",
@@ -1160,7 +1158,6 @@ const T: Record<string, string> = {
   "Quitter l’écran sur mesure ?": "Έξοδος από την προσαρμοσμένη διάταξη;",
   "RER · train": "RER · τρένο",
   "Rame": "Συρμός",
-  "Raphaël": "Ραφαέλ",
   "Rapide": "Γρήγορο",
   "Rappel": "Υπενθύμιση",
   "Rappel à": "Υπενθύμιση στις",
@@ -1553,7 +1550,6 @@ const T: Record<string, string> = {
   "mar.": "Τρί.",
   "mardi": "Τρίτη",
   "mars": "Μάρτιος",
-  "matthewbressishum@gmail.com": "matthewbressishum@gmail.com",
   "mer.": "Τετ.",
   "mercredi": "Τετάρτη",
   "metro-api › Environment › PRIM_API_KEY": "metro-api › Environment › PRIM_API_KEY",
@@ -3186,5 +3182,6 @@ const T: Record<string, string> = {
   "Poser la case Mails": "Προσθήκη πλαισίου Email",
   "Du téléphone": "Από το τηλέφωνο",
   "Les coins sont dessinés en noir : l’écran paraît arrondi dans son cadre. La pensée du jour se règle dans Envoyer à l’écran.": "Οι γωνίες σχεδιάζονται μαύρες: η οθόνη φαίνεται στρογγυλεμένη στο πλαίσιο. Η σκέψη της ημέρας ρυθμίζεται στην Αποστολή στην οθόνη.",
+  "Une question, une idée ? Écrivez-nous.": "Μια ερώτηση, μια ιδέα; Γράψτε μας.",
 };
 export default T;

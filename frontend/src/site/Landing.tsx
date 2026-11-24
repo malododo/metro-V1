@@ -356,11 +356,6 @@ export function Landing() {
           </Pressable>
         </View>
 
-        <View style={[s.section, { paddingBottom: 10 }]}>
-          <Text style={[s.kicker, { color: colors.brandPrimary }]}>Crédits</Text>
-          <Text style={[s.h2, { fontSize: 24 }]}>Imaginé par Matthew et Raphaël</Text>
-          <Text style={s.lead}>Ils ont eu l’idée et conçu l’objet. L’appli, le serveur et le programme de l’écran ont été réalisés avec l’aide de l’IA.</Text>
-        </View>
         <Text style={s.footer}>© Quai d’heure · Horaires : Île-de-France Mobilités, réseaux en données ouvertes (transport.data.gouv.fr), transport.opendata.ch · Carte : © Esri, HERE, Garmin, OpenStreetMap · Adresses : IGN Géoplateforme, Photon · Météo : Open-Meteo</Text>
       </ScrollView>
     </View>

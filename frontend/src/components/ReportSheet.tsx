@@ -25,8 +25,7 @@ import { scrub } from "@/src/scrub";
 import { fonts, getThemePreference, makeStyles, useTheme } from "@/src/theme";
 import { useMetro } from "@/src/useMetro";
 
-export const SUPPORT_PHONE = "0634081684";
-export const SUPPORT_MAIL = "matthewbressishum@gmail.com";
+export const SUPPORT_MAIL = "OptiGoassist@gmail.com"; // V10 : le contact, sans numéro de téléphone
 
 const pad = (n: number) => String(n).padStart(2, "0");
 const hm = (ms: number) => {

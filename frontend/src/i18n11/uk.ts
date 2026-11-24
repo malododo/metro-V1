@@ -693,7 +693,6 @@ const T: Record<string, string> = {
   "Il sonne même sans Wi‑Fi, plus tôt si le trafic est perturbé.": "Дзвонить навіть без Wi‑Fi, раніше, якщо рух порушено.",
   "Ils ont eu l’idée et conçu l’objet. L’appli, le serveur et le programme de l’écran ont été réalisés avec l’aide de l’IA.": "Вони придумали й сконструювали пристрій. Застосунок, сервер і програму екрана створено за допомогою ШІ.",
   "Ils règlent l’objet": "Вони налаштовують пристрій",
-  "Imaginé par Matthew et Raphaël": "Задумали Метью й Рафаель",
   "Importer": "Імпортувати",
   "Importer depuis les contacts": "Імпортувати з контактів",
   "Impossible": "Не вдалося",
@@ -935,7 +934,6 @@ const T: Record<string, string> = {
   "Mars": "Березень",
   "Martin Nadaud a été absorbée par Gambetta en 1969.": "Martin Nadaud поглинула Gambetta в 1969 році.",
   "Matin et après-midi": "Вранці й удень",
-  "Matthew": "Метью",
   "Me prévenir le matin": "Нагадати мені вранці",
   "Melbourne": "Мельбурн",
   "Menlo": "Menlo",
@@ -1160,7 +1158,6 @@ const T: Record<string, string> = {
   "Quitter l’écran sur mesure ?": "Вийти з власного макета?",
   "RER · train": "RER · потяг",
   "Rame": "Склад",
-  "Raphaël": "Рафаель",
   "Rapide": "Швидкий",
   "Rappel": "Нагадування",
   "Rappel à": "Нагадування о",
@@ -1553,7 +1550,6 @@ const T: Record<string, string> = {
   "mar.": "вт",
   "mardi": "вівторок",
   "mars": "березень",
-  "matthewbressishum@gmail.com": "matthewbressishum@gmail.com",
   "mer.": "ср",
   "mercredi": "середа",
   "metro-api › Environment › PRIM_API_KEY": "metro-api › Environment › PRIM_API_KEY",
@@ -3186,5 +3182,6 @@ const T: Record<string, string> = {
   "Poser la case Mails": "Додати клітинку «Пошта»",
   "Du téléphone": "З телефона",
   "Les coins sont dessinés en noir : l’écran paraît arrondi dans son cadre. La pensée du jour se règle dans Envoyer à l’écran.": "Кути малюються чорним: екран у рамці виглядає заокругленим. Думка дня налаштовується в «Надіслати на екран».",
+  "Une question, une idée ? Écrivez-nous.": "Питання, ідея? Напишіть нам.",
 };
 export default T;

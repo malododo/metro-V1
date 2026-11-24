@@ -693,7 +693,6 @@ const T: Record<string, string> = {
   "Il sonne même sans Wi‑Fi, plus tôt si le trafic est perturbé.": "Sună chiar și fără Wi‑Fi, mai devreme dacă traficul e perturbat.",
   "Ils ont eu l’idée et conçu l’objet. L’appli, le serveur et le programme de l’écran ont été réalisés avec l’aide de l’IA.": "Ei au avut ideea și au conceput dispozitivul. Aplicația, serverul și programul ecranului au fost realizate cu ajutorul IA.",
   "Ils règlent l’objet": "Ei pot regla dispozitivul",
-  "Imaginé par Matthew et Raphaël": "Imaginat de Matthew și Raphaël",
   "Importer": "Importă",
   "Importer depuis les contacts": "Importă din contacte",
   "Impossible": "Eșuat",
@@ -935,7 +934,6 @@ const T: Record<string, string> = {
   "Mars": "Martie",
   "Martin Nadaud a été absorbée par Gambetta en 1969.": "Martin Nadaud a fost absorbită de Gambetta în 1969.",
   "Matin et après-midi": "Dimineața și după-amiaza",
-  "Matthew": "Matthew",
   "Me prévenir le matin": "Anunță-mă dimineața",
   "Melbourne": "Melbourne",
   "Menlo": "Menlo",
@@ -1160,7 +1158,6 @@ const T: Record<string, string> = {
   "Quitter l’écran sur mesure ?": "Părăsești aspectul personalizat?",
   "RER · train": "RER · tren",
   "Rame": "Garnitură",
-  "Raphaël": "Raphaël",
   "Rapide": "Rapid",
   "Rappel": "Memento",
   "Rappel à": "Memento la",
@@ -1553,7 +1550,6 @@ const T: Record<string, string> = {
   "mar.": "mar.",
   "mardi": "marți",
   "mars": "martie",
-  "matthewbressishum@gmail.com": "matthewbressishum@gmail.com",
   "mer.": "mie.",
   "mercredi": "miercuri",
   "metro-api › Environment › PRIM_API_KEY": "metro-api › Environment › PRIM_API_KEY",
@@ -3186,5 +3182,6 @@ const T: Record<string, string> = {
   "Poser la case Mails": "Adaugă căsuța E-mailuri",
   "Du téléphone": "De pe telefon",
   "Les coins sont dessinés en noir : l’écran paraît arrondi dans son cadre. La pensée du jour se règle dans Envoyer à l’écran.": "Colțurile sunt desenate cu negru: ecranul pare rotunjit în ramă. Gândul zilei se setează în Trimite pe ecran.",
+  "Une question, une idée ? Écrivez-nous.": "O întrebare, o idee? Scrie-ne.",
 };
 export default T;

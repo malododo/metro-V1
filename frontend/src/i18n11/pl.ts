@@ -693,7 +693,6 @@ const T: Record<string, string> = {
   "Il sonne même sans Wi‑Fi, plus tôt si le trafic est perturbé.": "Dzwoni nawet bez Wi‑Fi, wcześniej, jeśli ruch jest utrudniony.",
   "Ils ont eu l’idée et conçu l’objet. L’appli, le serveur et le programme de l’écran ont été réalisés avec l’aide de l’IA.": "To oni wpadli na pomysł i zaprojektowali urządzenie. Aplikacja, serwer i program ekranu powstały z pomocą AI.",
   "Ils règlent l’objet": "Mogą ustawiać urządzenie",
-  "Imaginé par Matthew et Raphaël": "Wymyślone przez Matthew i Raphaëla",
   "Importer": "Importuj",
   "Importer depuis les contacts": "Importuj z kontaktów",
   "Impossible": "Niepowodzenie",
@@ -935,7 +934,6 @@ const T: Record<string, string> = {
   "Mars": "Marzec",
   "Martin Nadaud a été absorbée par Gambetta en 1969.": "Martin Nadaud została wchłonięta przez Gambettę w 1969 roku.",
   "Matin et après-midi": "Rano i po południu",
-  "Matthew": "Matthew",
   "Me prévenir le matin": "Powiadom mnie rano",
   "Melbourne": "Melbourne",
   "Menlo": "Menlo",
@@ -1160,7 +1158,6 @@ const T: Record<string, string> = {
   "Quitter l’écran sur mesure ?": "Opuścić własny układ?",
   "RER · train": "RER · pociąg",
   "Rame": "Skład",
-  "Raphaël": "Raphaël",
   "Rapide": "Szybki",
   "Rappel": "Przypomnienie",
   "Rappel à": "Przypomnienie o",
@@ -1553,7 +1550,6 @@ const T: Record<string, string> = {
   "mar.": "wt.",
   "mardi": "wtorek",
   "mars": "marzec",
-  "matthewbressishum@gmail.com": "matthewbressishum@gmail.com",
   "mer.": "śr.",
   "mercredi": "środa",
   "metro-api › Environment › PRIM_API_KEY": "metro-api › Environment › PRIM_API_KEY",
@@ -3186,5 +3182,6 @@ const T: Record<string, string> = {
   "Poser la case Mails": "Dodaj pole Maile",
   "Du téléphone": "Z telefonu",
   "Les coins sont dessinés en noir : l’écran paraît arrondi dans son cadre. La pensée du jour se règle dans Envoyer à l’écran.": "Rogi są rysowane na czarno: ekran wygląda na zaokrąglony w ramce. Myśl dnia ustawia się w Wyślij na ekran.",
+  "Une question, une idée ? Écrivez-nous.": "Pytanie, pomysł? Napisz do nas.",
 };
 export default T;

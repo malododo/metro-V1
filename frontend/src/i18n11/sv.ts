@@ -693,7 +693,6 @@ const T: Record<string, string> = {
   "Il sonne même sans Wi‑Fi, plus tôt si le trafic est perturbé.": "Det ringer även utan wifi, tidigare om trafiken är störd.",
   "Ils ont eu l’idée et conçu l’objet. L’appli, le serveur et le programme de l’écran ont été réalisés avec l’aide de l’IA.": "De fick idén och formgav enheten. Appen, servern och skärmens program har gjorts med hjälp av AI.",
   "Ils règlent l’objet": "De kan ställa in enheten",
-  "Imaginé par Matthew et Raphaël": "Påhittad av Matthew och Raphaël",
   "Importer": "Importera",
   "Importer depuis les contacts": "Importera från kontakter",
   "Impossible": "Misslyckades",
@@ -935,7 +934,6 @@ const T: Record<string, string> = {
   "Mars": "Mars",
   "Martin Nadaud a été absorbée par Gambetta en 1969.": "Martin Nadaud slogs ihop med Gambetta 1969.",
   "Matin et après-midi": "Morgon och eftermiddag",
-  "Matthew": "Matthew",
   "Me prévenir le matin": "Påminn mig på morgonen",
   "Melbourne": "Melbourne",
   "Menlo": "Menlo",
@@ -1160,7 +1158,6 @@ const T: Record<string, string> = {
   "Quitter l’écran sur mesure ?": "Lämna den anpassade layouten?",
   "RER · train": "RER · tåg",
   "Rame": "Tåg",
-  "Raphaël": "Raphaël",
   "Rapide": "Snabb",
   "Rappel": "Påminnelse",
   "Rappel à": "Påminnelse klockan",
@@ -1553,7 +1550,6 @@ const T: Record<string, string> = {
   "mar.": "tis",
   "mardi": "tisdag",
   "mars": "mars",
-  "matthewbressishum@gmail.com": "matthewbressishum@gmail.com",
   "mer.": "ons",
   "mercredi": "onsdag",
   "metro-api › Environment › PRIM_API_KEY": "metro-api › Environment › PRIM_API_KEY",
@@ -3186,5 +3182,6 @@ const T: Record<string, string> = {
   "Poser la case Mails": "Lägg till rutan Mejl",
   "Du téléphone": "Från telefonen",
   "Les coins sont dessinés en noir : l’écran paraît arrondi dans son cadre. La pensée du jour se règle dans Envoyer à l’écran.": "Hörnen ritas svarta: skärmen ser rundad ut i ramen. Dagens tanke ställs in under Skicka till skärmen.",
+  "Une question, une idée ? Écrivez-nous.": "En fråga, en idé? Skriv till oss.",
 };
 export default T;

@@ -693,7 +693,6 @@ const T: Record<string, string> = {
   "Il sonne même sans Wi‑Fi, plus tôt si le trafic est perturbé.": "Sona fins i tot sense wifi, abans si el servei està afectat.",
   "Ils ont eu l’idée et conçu l’objet. L’appli, le serveur et le programme de l’écran ont été réalisés avec l’aide de l’IA.": "Ells van tenir la idea i van dissenyar el dispositiu. L’app, el servidor i el programa de la pantalla s’han fet amb l’ajuda de la IA.",
   "Ils règlent l’objet": "Poden configurar el dispositiu",
-  "Imaginé par Matthew et Raphaël": "Imaginat per Matthew i Raphaël",
   "Importer": "Importa",
   "Importer depuis les contacts": "Importa dels contactes",
   "Impossible": "Ha fallat",
@@ -935,7 +934,6 @@ const T: Record<string, string> = {
   "Mars": "Març",
   "Martin Nadaud a été absorbée par Gambetta en 1969.": "Martin Nadaud va ser absorbida per Gambetta el 1969.",
   "Matin et après-midi": "Matí i tarda",
-  "Matthew": "Matthew",
   "Me prévenir le matin": "Avisa’m al matí",
   "Melbourne": "Melbourne",
   "Menlo": "Menlo",
@@ -1160,7 +1158,6 @@ const T: Record<string, string> = {
   "Quitter l’écran sur mesure ?": "Vols sortir del disseny a mida?",
   "RER · train": "RER · tren",
   "Rame": "Comboi",
-  "Raphaël": "Raphaël",
   "Rapide": "Ràpid",
   "Rappel": "Recordatori",
   "Rappel à": "Recordatori a les",
@@ -1553,7 +1550,6 @@ const T: Record<string, string> = {
   "mar.": "dt.",
   "mardi": "dimarts",
   "mars": "març",
-  "matthewbressishum@gmail.com": "matthewbressishum@gmail.com",
   "mer.": "dc.",
   "mercredi": "dimecres",
   "metro-api › Environment › PRIM_API_KEY": "metro-api › Environment › PRIM_API_KEY",
@@ -3186,5 +3182,6 @@ const T: Record<string, string> = {
   "Poser la case Mails": "Afegir la casella Correus",
   "Du téléphone": "Del telèfon",
   "Les coins sont dessinés en noir : l’écran paraît arrondi dans son cadre. La pensée du jour se règle dans Envoyer à l’écran.": "Les cantonades es dibuixen en negre: la pantalla sembla arrodonida al marc. El pensament del dia es configura a Enviar a la pantalla.",
+  "Une question, une idée ? Écrivez-nous.": "Una pregunta, una idea? Escriviu-nos.",
 };
 export default T;

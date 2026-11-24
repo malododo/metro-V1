@@ -693,7 +693,6 @@ const T: Record<string, string> = {
   "Il sonne même sans Wi‑Fi, plus tôt si le trafic est perturbé.": "Den ringer også uten wifi, tidligere hvis trafikken er forstyrret.",
   "Ils ont eu l’idée et conçu l’objet. L’appli, le serveur et le programme de l’écran ont été réalisés avec l’aide de l’IA.": "De fikk ideen og designet enheten. Appen, serveren og skjermens program er laget med hjelp fra KI.",
   "Ils règlent l’objet": "De kan stille inn enheten",
-  "Imaginé par Matthew et Raphaël": "Funnet på av Matthew og Raphaël",
   "Importer": "Importer",
   "Importer depuis les contacts": "Importer fra kontakter",
   "Impossible": "Mislyktes",
@@ -935,7 +934,6 @@ const T: Record<string, string> = {
   "Mars": "Mars",
   "Martin Nadaud a été absorbée par Gambetta en 1969.": "Martin Nadaud ble slått sammen med Gambetta i 1969.",
   "Matin et après-midi": "Morgen og ettermiddag",
-  "Matthew": "Matthew",
   "Me prévenir le matin": "Minn meg på det om morgenen",
   "Melbourne": "Melbourne",
   "Menlo": "Menlo",
@@ -1160,7 +1158,6 @@ const T: Record<string, string> = {
   "Quitter l’écran sur mesure ?": "Forlate det tilpassede oppsettet?",
   "RER · train": "RER · tog",
   "Rame": "Tog",
-  "Raphaël": "Raphaël",
   "Rapide": "Rask",
   "Rappel": "Påminnelse",
   "Rappel à": "Påminnelse klokken",
@@ -1553,7 +1550,6 @@ const T: Record<string, string> = {
   "mar.": "tir.",
   "mardi": "tirsdag",
   "mars": "mars",
-  "matthewbressishum@gmail.com": "matthewbressishum@gmail.com",
   "mer.": "ons.",
   "mercredi": "onsdag",
   "metro-api › Environment › PRIM_API_KEY": "metro-api › Environment › PRIM_API_KEY",
@@ -3186,5 +3182,6 @@ const T: Record<string, string> = {
   "Poser la case Mails": "Legg til ruten E-post",
   "Du téléphone": "Fra telefonen",
   "Les coins sont dessinés en noir : l’écran paraît arrondi dans son cadre. La pensée du jour se règle dans Envoyer à l’écran.": "Hjørnene tegnes svart: skjermen ser avrundet ut i rammen. Dagens tanke stilles inn under Send til skjermen.",
+  "Une question, une idée ? Écrivez-nous.": "Et spørsmål, en idé? Skriv til oss.",
 };
 export default T;

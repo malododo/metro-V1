@@ -693,7 +693,6 @@ const T: Record<string, string> = {
   "Il sonne même sans Wi‑Fi, plus tôt si le trafic est perturbé.": "Zvoní i bez Wi‑Fi, a dřív, když je provoz omezený.",
   "Ils ont eu l’idée et conçu l’objet. L’appli, le serveur et le programme de l’écran ont été réalisés avec l’aide de l’IA.": "Oni přišli s nápadem a navrhli zařízení. Aplikace, server a program obrazovky vznikly s pomocí AI.",
   "Ils règlent l’objet": "Mohou nastavovat zařízení",
-  "Imaginé par Matthew et Raphaël": "Vymysleli Matthew a Raphaël",
   "Importer": "Importovat",
   "Importer depuis les contacts": "Importovat z kontaktů",
   "Impossible": "Nezdařilo se",
@@ -935,7 +934,6 @@ const T: Record<string, string> = {
   "Mars": "Březen",
   "Martin Nadaud a été absorbée par Gambetta en 1969.": "Martin Nadaud pohltila v roce 1969 stanice Gambetta.",
   "Matin et après-midi": "Ráno a odpoledne",
-  "Matthew": "Matthew",
   "Me prévenir le matin": "Upozornit mě ráno",
   "Melbourne": "Melbourne",
   "Menlo": "Menlo",
@@ -1160,7 +1158,6 @@ const T: Record<string, string> = {
   "Quitter l’écran sur mesure ?": "Opustit vlastní rozvržení?",
   "RER · train": "RER · vlak",
   "Rame": "Souprava",
-  "Raphaël": "Raphaël",
   "Rapide": "Rychlý",
   "Rappel": "Připomínka",
   "Rappel à": "Připomínka v",
@@ -1553,7 +1550,6 @@ const T: Record<string, string> = {
   "mar.": "út",
   "mardi": "úterý",
   "mars": "březen",
-  "matthewbressishum@gmail.com": "matthewbressishum@gmail.com",
   "mer.": "st",
   "mercredi": "středa",
   "metro-api › Environment › PRIM_API_KEY": "metro-api › Environment › PRIM_API_KEY",
@@ -3186,5 +3182,6 @@ const T: Record<string, string> = {
   "Poser la case Mails": "Přidat dlaždici E-maily",
   "Du téléphone": "Z telefonu",
   "Les coins sont dessinés en noir : l’écran paraît arrondi dans son cadre. La pensée du jour se règle dans Envoyer à l’écran.": "Rohy jsou kreslené černě: obrazovka v rámečku vypadá zaobleně. Myšlenka dne se nastavuje v Poslat na obrazovku.",
+  "Une question, une idée ? Écrivez-nous.": "Dotaz, nápad? Napište nám.",
 };
 export default T;

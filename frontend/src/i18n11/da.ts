@@ -693,7 +693,6 @@ const T: Record<string, string> = {
   "Il sonne même sans Wi‑Fi, plus tôt si le trafic est perturbé.": "Den ringer også uden wifi, tidligere hvis trafikken er forstyrret.",
   "Ils ont eu l’idée et conçu l’objet. L’appli, le serveur et le programme de l’écran ont été réalisés avec l’aide de l’IA.": "De fik idéen og designede enheden. Appen, serveren og skærmens program er lavet med hjælp fra AI.",
   "Ils règlent l’objet": "De kan indstille enheden",
-  "Imaginé par Matthew et Raphaël": "Udtænkt af Matthew og Raphaël",
   "Importer": "Importér",
   "Importer depuis les contacts": "Importér fra kontakter",
   "Impossible": "Mislykkedes",
@@ -935,7 +934,6 @@ const T: Record<string, string> = {
   "Mars": "Marts",
   "Martin Nadaud a été absorbée par Gambetta en 1969.": "Martin Nadaud blev opslugt af Gambetta i 1969.",
   "Matin et après-midi": "Morgen og eftermiddag",
-  "Matthew": "Matthew",
   "Me prévenir le matin": "Påmind mig om morgenen",
   "Melbourne": "Melbourne",
   "Menlo": "Menlo",
@@ -1160,7 +1158,6 @@ const T: Record<string, string> = {
   "Quitter l’écran sur mesure ?": "Forlad det tilpassede layout?",
   "RER · train": "RER · tog",
   "Rame": "Tog",
-  "Raphaël": "Raphaël",
   "Rapide": "Hurtig",
   "Rappel": "Påmindelse",
   "Rappel à": "Påmindelse kl.",
@@ -1553,7 +1550,6 @@ const T: Record<string, string> = {
   "mar.": "tir.",
   "mardi": "tirsdag",
   "mars": "marts",
-  "matthewbressishum@gmail.com": "matthewbressishum@gmail.com",
   "mer.": "ons.",
   "mercredi": "onsdag",
   "metro-api › Environment › PRIM_API_KEY": "metro-api › Environment › PRIM_API_KEY",
@@ -3186,5 +3182,6 @@ const T: Record<string, string> = {
   "Poser la case Mails": "Tilføj feltet Mails",
   "Du téléphone": "Fra telefonen",
   "Les coins sont dessinés en noir : l’écran paraît arrondi dans son cadre. La pensée du jour se règle dans Envoyer à l’écran.": "Hjørnerne tegnes sort: skærmen ser afrundet ud i rammen. Dagens tanke indstilles under Send til skærmen.",
+  "Une question, une idée ? Écrivez-nous.": "Et spørgsmål, en idé? Skriv til os.",
 };
 export default T;
