@@ -3213,7 +3213,6 @@ const T: Record<string, string> = {
   "Reliez au moins un des deux": "Leagă cel puțin unul dintre cele două",
   "Boîte principale de Gmail, relue toutes les deux minutes : l’expéditeur et l’objet, jamais le texte.": "Inboxul principal Gmail, citit la fiecare două minute: expeditorul și subiectul, niciodată textul.",
   "L’expéditeur et l’objet de vos mails non lus, dans la case Mails de l’écran Maison.": "Expeditorul și subiectul e-mailurilor necitite, în caseta Mailuri a ecranului Acasă.",
-  "Relier Gmail": "Conectează Gmail",
   "Délier Spotify ?": "Deconectezi Spotify?",
   "Le morceau en cours ne sera plus lu chez Spotify.": "Melodia curentă nu va mai fi citită din Spotify.",
   "Spotify à activer sur le serveur": "Spotify trebuie activat pe server",

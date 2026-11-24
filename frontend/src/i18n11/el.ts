@@ -3213,7 +3213,6 @@ const T: Record<string, string> = {
   "Reliez au moins un des deux": "Συνδέστε τουλάχιστον ένα από τα δύο",
   "Boîte principale de Gmail, relue toutes les deux minutes : l’expéditeur et l’objet, jamais le texte.": "Κύρια εισερχόμενα του Gmail, ελέγχονται κάθε δύο λεπτά: αποστολέας και θέμα, ποτέ το κείμενο.",
   "L’expéditeur et l’objet de vos mails non lus, dans la case Mails de l’écran Maison.": "Ο αποστολέας και το θέμα των μη αναγνωσμένων email, στο πλαίσιο Email της οθόνης Σπίτι.",
-  "Relier Gmail": "Σύνδεση Gmail",
   "Délier Spotify ?": "Αποσύνδεση Spotify;",
   "Le morceau en cours ne sera plus lu chez Spotify.": "Το τρέχον κομμάτι δεν θα διαβάζεται πια από το Spotify.",
   "Spotify à activer sur le serveur": "Το Spotify πρέπει να ενεργοποιηθεί στον διακομιστή",

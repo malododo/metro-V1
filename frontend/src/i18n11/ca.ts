@@ -3213,7 +3213,6 @@ const T: Record<string, string> = {
   "Reliez au moins un des deux": "Enllaceu almenys un dels dos",
   "Boîte principale de Gmail, relue toutes les deux minutes : l’expéditeur et l’objet, jamais le texte.": "Safata principal de Gmail, revisada cada dos minuts: remitent i assumpte, mai el text.",
   "L’expéditeur et l’objet de vos mails non lus, dans la case Mails de l’écran Maison.": "El remitent i l’assumpte dels correus no llegits, a la casella Correus de la pantalla Casa.",
-  "Relier Gmail": "Enllaçar Gmail",
   "Délier Spotify ?": "Desenllaçar Spotify?",
   "Le morceau en cours ne sera plus lu chez Spotify.": "La cançó en curs ja no es llegirà des de Spotify.",
   "Spotify à activer sur le serveur": "Cal activar Spotify al servidor",

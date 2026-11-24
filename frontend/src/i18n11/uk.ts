@@ -3213,7 +3213,6 @@ const T: Record<string, string> = {
   "Reliez au moins un des deux": "Пов’яжіть хоча б один із двох",
   "Boîte principale de Gmail, relue toutes les deux minutes : l’expéditeur et l’objet, jamais le texte.": "Основна скринька Gmail, перевіряється кожні дві хвилини: відправник і тема, ніколи не текст.",
   "L’expéditeur et l’objet de vos mails non lus, dans la case Mails de l’écran Maison.": "Відправник і тема непрочитаних листів — у блоці «Пошта» на екрані «Дім».",
-  "Relier Gmail": "Підключити Gmail",
   "Délier Spotify ?": "Відключити Spotify?",
   "Le morceau en cours ne sera plus lu chez Spotify.": "Поточний трек більше не читатиметься зі Spotify.",
   "Spotify à activer sur le serveur": "Spotify треба увімкнути на сервері",

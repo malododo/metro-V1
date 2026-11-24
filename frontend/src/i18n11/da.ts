@@ -3213,7 +3213,6 @@ const T: Record<string, string> = {
   "Reliez au moins un des deux": "Forbind mindst én af de to",
   "Boîte principale de Gmail, relue toutes les deux minutes : l’expéditeur et l’objet, jamais le texte.": "Gmails hovedindbakke, læst hvert andet minut: afsender og emne, aldrig teksten.",
   "L’expéditeur et l’objet de vos mails non lus, dans la case Mails de l’écran Maison.": "Afsender og emne på dine ulæste mails i feltet Mails på Hjem-skærmen.",
-  "Relier Gmail": "Forbind Gmail",
   "Délier Spotify ?": "Fjern Spotify?",
   "Le morceau en cours ne sera plus lu chez Spotify.": "Det aktuelle nummer læses ikke længere fra Spotify.",
   "Spotify à activer sur le serveur": "Spotify skal slås til på serveren",

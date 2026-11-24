@@ -3213,7 +3213,6 @@ const T: Record<string, string> = {
   "Reliez au moins un des deux": "Yhdistä ainakin toinen",
   "Boîte principale de Gmail, relue toutes les deux minutes : l’expéditeur et l’objet, jamais le texte.": "Gmailin pääsaapuneet, luetaan kahden minuutin välein: lähettäjä ja aihe, ei koskaan tekstiä.",
   "L’expéditeur et l’objet de vos mails non lus, dans la case Mails de l’écran Maison.": "Lukemattomien sähköpostien lähettäjä ja aihe Koti-näytön Postit-ruudussa.",
-  "Relier Gmail": "Yhdistä Gmail",
   "Délier Spotify ?": "Poistetaanko Spotify-yhteys?",
   "Le morceau en cours ne sera plus lu chez Spotify.": "Soivaa kappaletta ei enää lueta Spotifysta.",
   "Spotify à activer sur le serveur": "Spotify pitää ottaa käyttöön palvelimella",

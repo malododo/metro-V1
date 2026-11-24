@@ -3213,7 +3213,6 @@ const T: Record<string, string> = {
   "Reliez au moins un des deux": "Koppla minst en av de två",
   "Boîte principale de Gmail, relue toutes les deux minutes : l’expéditeur et l’objet, jamais le texte.": "Gmails huvudinkorg, läses varannan minut: avsändare och ämne, aldrig texten.",
   "L’expéditeur et l’objet de vos mails non lus, dans la case Mails de l’écran Maison.": "Avsändare och ämne för olästa mejl, i rutan Mejl på Hem-skärmen.",
-  "Relier Gmail": "Koppla Gmail",
   "Délier Spotify ?": "Koppla från Spotify?",
   "Le morceau en cours ne sera plus lu chez Spotify.": "Den aktuella låten läses inte längre från Spotify.",
   "Spotify à activer sur le serveur": "Spotify måste slås på på servern",

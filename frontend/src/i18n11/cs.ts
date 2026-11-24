@@ -3213,7 +3213,6 @@ const T: Record<string, string> = {
   "Reliez au moins un des deux": "Propojte aspoň jeden z nich",
   "Boîte principale de Gmail, relue toutes les deux minutes : l’expéditeur et l’objet, jamais le texte.": "Hlavní schránka Gmailu, kontrolovaná každé dvě minuty: odesílatel a předmět, nikdy text.",
   "L’expéditeur et l’objet de vos mails non lus, dans la case Mails de l’écran Maison.": "Odesílatel a předmět nepřečtených e-mailů v poli Maily na obrazovce Domov.",
-  "Relier Gmail": "Propojit Gmail",
   "Délier Spotify ?": "Odpojit Spotify?",
   "Le morceau en cours ne sera plus lu chez Spotify.": "Právě hraná skladba se už nebude číst ze Spotify.",
   "Spotify à activer sur le serveur": "Spotify je třeba zapnout na serveru",
