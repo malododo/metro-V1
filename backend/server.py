@@ -1246,20 +1246,36 @@ async def prim_ttl(family: str, key: str, floor: int) -> Optional[int]:
     return quota_interval(PRIM_QUOTAS[family], _prim_usage[family], seconds_left_today(), len(active), floor=floor)
 
 
+_prim_client: Optional[httpx.AsyncClient] = None
+
+
+def _prim_http() -> httpx.AsyncClient:
+    """V10 (vitesse) : une seule connexion gardée ouverte avec PRIM (avant : une nouvelle à chaque question, avec sa
+    poignée de main TLS)."""
+    global _prim_client
+    if _prim_client is None or _prim_client.is_closed:
+        _prim_client = httpx.AsyncClient(timeout=10, limits=httpx.Limits(max_connections=20, max_keepalive_connections=10))
+    return _prim_client
+
+
+async def _count_prim(day: str, fam: str) -> None:
+    try:
+        await db.prim_usage.update_one({"_id": f"{day}:{fam}"}, {"$inc": {"n": 1}}, upsert=True)
+    except Exception as e:  # noqa: BLE001
+        logger.warning("prim usage write failed: %s", e)
+
+
 async def prim_get(path: str, params: Optional[dict] = None) -> dict:
     fam = prim_family(path)
     day = await prim_usage_today()
     _prim_usage[fam] += 1
     if _prim_usage[fam] == int(PRIM_QUOTAS[fam] * 0.9):
         logger.warning("PRIM %s : 90 %% du quota du jour utilisé", fam)
+    # V10 (vitesse) : le compteur du quota s'écrit à côté, sans faire attendre la réponse
+    asyncio.create_task(_count_prim(day, fam))
     try:
-        await db.prim_usage.update_one({"_id": f"{day}:{fam}"}, {"$inc": {"n": 1}}, upsert=True)
-    except Exception as e:
-        logger.warning("prim usage write failed: %s", e)
-    try:
-        async with httpx.AsyncClient(timeout=10) as hc:
-            r = await hc.get(f"{PRIM_BASE}{path}", params=params,
-                             headers={"apikey": prim_key(), "Accept": "application/json"})
+        r = await _prim_http().get(f"{PRIM_BASE}{path}", params=params,
+                                   headers={"apikey": prim_key(), "Accept": "application/json"})
     except Exception as e:
         note_prim(False, None, "PRIM injoignable")
         raise
@@ -1292,15 +1308,36 @@ async def prim_station_lines(stop_area_id: str, mode: str = "metro", loose: bool
     return lines
 
 
+def idf_index_lines(stop_area_id: str, mode: str) -> List[Line]:
+    """V10 (vitesse) : les lignes d'un arrêt d'Île-de-France d'après l'index local d'IDFM (le même que la carte), pour
+    ne pas demander à PRIM arrêt par arrêt. « stop_area:IDFM:71264 » → « IDFM:71264 ». Vide si l'index ne le connaît pas."""
+    ix = stop_index("idf")
+    if not ix or not stop_area_id.startswith("stop_area:"):
+        return []
+    out = []
+    for x in ix.station_lines(stop_area_id.split(":", 1)[1]):
+        code = x["code"][1:] if x["mode"] == "metro" and re.fullmatch(r"M\d+b?", x["code"]) else x["code"]
+        m = repair_mode(code, x["mode"])
+        if m == mode:
+            out.append(Line(id=f"line:{x['id']}", code=code[:6], color=hex_color(x.get("color"), "#000000"),
+                            text_color=hex_color(x.get("text_color"), "#FFFFFF"), mode=m))
+    return sorted(out, key=lambda l: (len(l.code), l.code))
+
+
 async def _stations_from_places(data: dict, lat, lon, mode: str, loose: bool = False) -> List[Station]:
     out: List[Station] = []
-    for p in data.get("places_nearby", []):
-        sa = p.get("stop_area")
-        if not sa:
-            continue
+    places = [p for p in data.get("places_nearby", []) if p.get("stop_area")][: 12 if mode in ("bus", "tram") else 8]
+
+    # V10 (vitesse) : avant, une question à PRIM par arrêt, l'une après l'autre (jusqu'à 6 s au premier réglage).
+    # D'abord l'index local ; sinon PRIM, pour tous les arrêts en même temps.
+    async def lines_of(sa_id: str) -> List[Line]:
+        return idf_index_lines(sa_id, mode) or await prim_station_lines(sa_id, mode, loose)
+
+    found = await asyncio.gather(*[lines_of(p["stop_area"]["id"]) for p in places], return_exceptions=True)
+    for p, lines in zip(places, found):
+        sa = p["stop_area"]
         slat, slon = float(sa["coord"]["lat"]), float(sa["coord"]["lon"])
-        lines = await prim_station_lines(sa["id"], mode, loose)
-        if not lines:
+        if isinstance(lines, Exception) or not lines:
             continue
         out.append(Station(id=sa["id"], name=sa.get("name", p.get("name")), lat=slat, lon=slon,
                            distance_m=round(haversine_m(lat, lon, slat, slon)), lines=lines))
