@@ -1,6 +1,6 @@
 // V10.5 · « Personnaliser cette page » (accueil, partie Téléphone), rien de plus : les blocs (les voir ou non, leur
-// ordre), Mes lignes (les voir ou non, leur ordre, les minutes à droite ou rien) et les quatre raccourcis. La couleur
-// du bandeau reste dans Réglages › Apparence et langue.
+// ordre) et Mes lignes (les voir ou non, leur ordre, les minutes à droite ou rien). Les raccourcis se changent
+// seulement d'un appui long sur le raccourci (demandé par Malo). La couleur du bandeau reste dans Réglages › Apparence.
 import Lucide from "@react-native-vector-icons/lucide";
 import { useRouter } from "expo-router";
 import { Pressable, Switch, View } from "react-native";
@@ -10,9 +10,7 @@ import { Sheet } from "@/src/components/Sheet";
 import { LineBadge } from "@/src/components/ui";
 import { Text } from "@/src/components/TText";
 import { t } from "@/src/i18n";
-import { useLabo } from "@/src/labo";
 import { orderLines, PHONE_BLOCKS, PhoneBlock, usePhoneHome } from "@/src/phoneHome";
-import { MAX_SHORTCUTS, SHORTCUTS, shortcutAvailable, useShortcuts } from "@/src/shortcuts";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
 
 type LineItem = { code: string; line: any; station: string };
@@ -22,8 +20,6 @@ export function PhoneHomeSheet({ visible, onClose, lines }: { visible: boolean; 
   const { colors } = useTheme();
   const router = useRouter();
   const [p, save] = usePhoneHome();
-  const [keys, saveKeys] = useShortcuts();
-  const [labo] = useLabo();
 
   const move = <T,>(list: T[], i: number, d: -1 | 1) => {
     const j = i + d;
@@ -47,12 +43,7 @@ export function PhoneHomeSheet({ visible, onClose, lines }: { visible: boolean; 
   const sortedLines = orderLines(lines, (l) => l.code, p);
   const lineCodes = sortedLines.map((l) => l.code);
   const toggleLine = (code: string, on: boolean) => save({ ...p, linesHidden: on ? p.linesHidden.filter((x) => x !== code) : [...p.linesHidden, code] });
-  const avail = SHORTCUTS.filter((x) => shortcutAvailable(x.key, labo));
-  const pick = (k: (typeof SHORTCUTS)[number]["key"]) => {
-    if (keys.includes(k)) return saveKeys(keys.filter((x) => x !== k));
-    if (keys.length >= MAX_SHORTCUTS) return;
-    saveKeys([...keys, k]);
-  };
+
 
   return (
     <Sheet visible={visible} title={t("Personnaliser cette page")} onClose={onClose} testID="phone-home-sheet">
@@ -86,24 +77,6 @@ export function PhoneHomeSheet({ visible, onClose, lines }: { visible: boolean; 
         ))}
         <ToggleRow testID="phone-lines-minutes" icon="timer" tint="#FF9500" label="Minutes à droite" value={p.minutes} onChange={(on) => save({ ...p, minutes: on })} />
         <Row testID="phone-lines-add" icon="plus" tint="#0A84FF" label="Ajouter une ligne" onPress={() => (onClose(), router.push("/departs"))} />
-      </Group>
-
-      <Group title="Raccourcis" footer="Choisissez-en quatre.">
-        {avail.map((x) => {
-          const on = keys.includes(x.key);
-          return (
-            <Row
-              key={x.key}
-              testID={`phone-shortcut-${x.key}`}
-              icon={x.icon}
-              tint={x.tint}
-              label={x.label}
-              chevron={false}
-              onPress={() => pick(x.key)}
-              right={<View style={{ width: 24, alignItems: "center" }}>{on ? <Lucide name="check" size={20} color={colors.brandPrimary} /> : null}</View>}
-            />
-          );
-        })}
       </Group>
     </Sheet>
   );

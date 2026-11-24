@@ -41,7 +41,7 @@ export function minutesUntil(hm: string, now = new Date()) {
 }
 
 // V10.5 (accueil version C) : `solid` = quatre carrés pleins de couleur, le nom dessous ; on les choisit dans
-// « Personnaliser cette page », ou d'un appui long sur le raccourci (redemandé par Malo)
+// un appui long sur le raccourci, et seulement là (demandé par Malo)
 export function PhoneShortcuts({ ctx = {}, testID = "phone-shortcuts", solid = false }: { ctx?: ShortcutCtx; testID?: string; solid?: boolean }) {
   const s = useStyles();
   const g = useGrouped();
@@ -169,7 +169,7 @@ export function PhoneShortcuts({ ctx = {}, testID = "phone-shortcuts", solid = f
             const meta = shortcutMeta(k);
             const x = tile(k);
             return (
-              // V10.5 : un appui long ouvre la liste pour changer ce raccourci (aussi dans « Personnaliser cette page »)
+              // V10.5 : un appui long ouvre la liste pour changer ce raccourci (le seul moyen de les changer)
               <PressableScale key={k} testID={`phone-${k}`} onPress={x.onPress} onLongPress={() => (haptic("medium"), setPicker({ replace: k }))} scaleTo={0.94} style={s.solidCell}>
                 <View style={[s.solidTile, { backgroundColor: meta.tint }, x.on && { borderWidth: 3, borderColor: colors.onSurface }]}>
                   <Lucide name={(x.icon ?? meta.icon) as any} size={24} color="#FFFFFF" />
