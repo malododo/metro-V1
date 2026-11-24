@@ -389,9 +389,6 @@ export default function Dashboard() {
     home: { icon: "house", tint: TINT.green, route: "/screen-editor?screen=home", value: homeOn ? `${homeQ.data?.widgets?.filter((w) => !w.hidden).length ?? 0} ${t("cases")}` : "À activer" },
   };
   const aff = AFFICHAGE[m.mode] ?? AFFICHAGE.transport;
-  // le Programme reprend la main à l'heure prévue quand on a choisi un écran à la main
-  const vsch = v?.screen_schedule;
-  const progValue = !sch?.enabled ? "Désactivé" : vsch?.override && vsch.next_switch ? t(`Reprend à ${hm(Date.parse(vsch.next_switch))}`) : "Activé";
   const CHOSEN: Record<DisplayMode, string> = { transport: "Transport choisi", clock: "Horloge choisie", home: "Maison choisie" };
   // la perturbation que montre l'objet ; sinon la plus grave en cours sur les lignes suivies (pas les travaux à venir)
   const onWall = state === "ok" ? v?.alert_banner ?? allAlerts.find((a) => !a.upcoming && a.kind !== "travaux") ?? null : null;
@@ -498,16 +495,15 @@ export default function Dashboard() {
         <Appear delay={135}>
           <View style={{ marginTop: -22 }}>
             <Group testID="home-list">
-              <Row testID="open-display" icon={aff.icon} tint={aff.tint} label="Affichage" value={aff.value} onPress={() => router.push(aff.route as any)} />
+              <Row testID="open-display" icon={aff.icon} tint={aff.tint} label="Affichage" onPress={() => router.push(aff.route as any)} />
               <Row
                 testID="open-departures"
                 icon="map-pin"
                 tint={TINT.teal}
                 label="Mes lieux"
-                value={myPlaces.length ? `${myPlaces.length} ${t(myPlaces.length > 1 ? "lieux" : "lieu")}` : profile?.station?.name ?? undefined}
                 onPress={() => router.push("/departs")}
               />
-              <Row testID="open-planning" icon="calendar-clock" tint={TINT.purple} label="Programme" value={progValue} onPress={() => router.push("/reglages/planning?from=home")} />
+              <Row testID="open-planning" icon="calendar-clock" tint={TINT.purple} label="Programme de l’écran" onPress={() => router.push("/reglages/planning?from=home")} />
               <Row testID="open-screen-settings" icon="rectangle-horizontal" tint={TINT.gray} label="Écran" onPress={() => router.push("/mon-ecran")} />
             </Group>
           </View>

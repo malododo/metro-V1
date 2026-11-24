@@ -220,6 +220,7 @@ export const D: Record<string, Row10> = {
   "Minutes à droite": ["Minutes on the right", "Minuti a destra", "Minuten rechts", "分钟显示在右侧", "Minutos a la derecha", "Minutos à direita", "मिनट दाईं ओर", "Минуты справа", "Minuten rechts", "Dakikalar sağda", "分を右に表示", "분을 오른쪽에"],
   "Choisissez-en quatre.": ["Choose four.", "Scegline quattro.", "Wählen Sie vier aus.", "选择四个。", "Elige cuatro.", "Escolha quatro.", "चार चुनें।", "Выберите четыре.", "Kies er vier.", "Dört tane seçin.", "4つ選んでください。", "네 개를 고르세요."],
   "Une adresse, une station…": ["An address, a station…", "Un indirizzo, una stazione…", "Eine Adresse, ein Bahnhof…", "地址、车站…", "Una dirección, una estación…", "Um endereço, uma estação…", "पता, स्टेशन…", "Адрес, станция…", "Een adres, een station…", "Bir adres, bir istasyon…", "住所、駅…", "주소, 역…"],
+  "Programme de l’écran": ["Screen schedule", "Programma dello schermo", "Zeitplan des Bildschirms", "屏幕日程", "Programación de la pantalla", "Programação do ecrã", "स्क्रीन का कार्यक्रम", "Расписание экрана", "Schema van het scherm", "Ekran programı", "画面のスケジュール", "화면 일정"],
 };
 
 // Gabarits avec valeurs : « Dans {0} min » (voir PATTERNS dans src/i18n.dict.ts)

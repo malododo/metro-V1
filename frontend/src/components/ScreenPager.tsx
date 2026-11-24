@@ -125,8 +125,8 @@ export function ScreenPager({ mode, onChange, renderPage, between, testID }: {
 }
 
 const useStyles = makeStyles((c) => ({
-  tabs: { flexDirection: "row", borderRadius: 10, marginTop: 12, height: 36, alignItems: "center" },
-  knob: { position: "absolute", left: 0, top: 3, height: 30, borderRadius: 8, shadowColor: "#000", shadowOpacity: 0.12, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 2 },
+  tabs: { flexDirection: "row", borderRadius: 18, marginTop: 12, height: 36, alignItems: "center" },
+  knob: { position: "absolute", left: 0, top: 3, height: 30, borderRadius: 15, shadowColor: "#000", shadowOpacity: 0.12, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 2 },
   tab: { height: 36, alignItems: "center", justifyContent: "center" },
   tabText: { fontSize: 14.5 },
 }));

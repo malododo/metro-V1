@@ -3295,5 +3295,6 @@ const T: Record<string, string> = {
   "{0} a {1} ans": "{0} kończy {1} lat",
   "{0} tâches": "Zadania: {0}",
   "Une adresse, une station…": "Adres, stacja…",
+  "Programme de l’écran": "Harmonogram ekranu",
 };
 export default T;
