@@ -36,11 +36,13 @@ export function FollowSheet({ target, place, followed, onClose }: { target: Foll
   const firstFree = st?.lines.find((l) => !followed.some((f) => f.stationId === st.id && f.lineId === l.id)) ?? st?.lines[0] ?? null;
   const [line, setLine] = useState<Line | null>(firstFree);
   const [dir, setDir] = useState<string>("both");
-  const [time, setTime] = useState(target?.walk ?? 0);
+  // très loin à pied (une autre ville) : on part de 30 min, à régler (train, voiture…)
+  const start = (w?: number) => (w == null ? 0 : w <= 60 ? w : 30);
+  const [time, setTime] = useState(start(target?.walk));
   useEffect(() => {
     setLine(firstFree);
     setDir("both");
-    setTime(target?.walk ?? 0);
+    setTime(start(target?.walk));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [st?.id]);
   const q = useQuery({
@@ -67,7 +69,7 @@ export function FollowSheet({ target, place, followed, onClose }: { target: Foll
       direction: grp ? grp.name : null,
       both_directions: !grp,
       direction_group: grp ? grp.names : [],
-      walk_minutes: time !== target.walk ? time : 0,
+      walk_minutes: time !== target.walk ? time : 0, // 0 : le serveur compte la marche depuis le lieu
       place_id: place.id,
     }).catch(() => undefined);
     qc.invalidateQueries({ queryKey: ["dashboard"] });
@@ -76,7 +78,7 @@ export function FollowSheet({ target, place, followed, onClose }: { target: Foll
   };
 
   return (
-    <Sheet visible title={`${st.name} · ${target.walk} min`} onClose={onClose} testID="follow-sheet">
+    <Sheet visible title={target.walk <= 60 ? `${st.name} · ${target.walk} min` : st.name} onClose={onClose} testID="follow-sheet">
       <View style={{ gap: 6 }}>
         {st.lines.length > 1 ? (
           <>
@@ -114,7 +116,7 @@ export function FollowSheet({ target, place, followed, onClose }: { target: Foll
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={s.rowText}>{`${time} min`}</Text>
-                <Text style={s.sub}>{t(`${target.walk} min à pied d’habitude`)}</Text>
+                <Text style={s.sub}>{target.walk <= 120 ? t(`${target.walk} min à pied d’habitude`) : t("Trop loin à pied : réglez le temps pour y aller")}</Text>
               </View>
               <View style={[s.stepper, { backgroundColor: colors.surfaceTertiary }]}>
                 <Pressable testID="follow-time-minus" onPress={() => setTime((x) => Math.max(1, x - 1))} style={s.step} hitSlop={4}>
@@ -178,7 +180,7 @@ export function StationSearchSheet({ visible, place, pace, onPick, onClose }: { 
                       {x.st.lines.slice(0, 6).map((l) => <LineBadge key={l.id} line={l} />)}
                     </View>
                   </View>
-                  <Text style={s.walk}>{x.walk > 90 ? x.city : `${x.walk} min`}</Text>
+                  <Text style={s.walk}>{x.walk > 60 ? x.city : `${x.walk} min`}</Text>
                   <View style={[s.plus, { backgroundColor: colors.brandHalo }]}>
                     <Lucide name="plus" size={16} color={colors.brandPrimary} />
                   </View>

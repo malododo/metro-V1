@@ -3261,5 +3261,6 @@ const T: Record<string, string> = {
   "Suivre le bus {0}": "Seuraa bussia {0}",
   "Suivre le tram {0}": "Seuraa raitiovaunua {0}",
   "Suivre le train {0}": "Seuraa junaa {0}",
+  "Trop loin à pied : réglez le temps pour y aller": "Liian kaukana kävellen: aseta matka-aika",
 };
 export default T;

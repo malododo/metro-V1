@@ -3261,5 +3261,6 @@ const T: Record<string, string> = {
   "Suivre le bus {0}": "Παρακολούθηση λεωφορείου {0}",
   "Suivre le tram {0}": "Παρακολούθηση τραμ {0}",
   "Suivre le train {0}": "Παρακολούθηση τρένου {0}",
+  "Trop loin à pied : réglez le temps pour y aller": "Πολύ μακριά με τα πόδια: ορίστε τον χρόνο διαδρομής",
 };
 export default T;

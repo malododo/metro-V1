@@ -80,7 +80,9 @@ export function PlaceAddress() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [query]);
 
-  const ranked = useMemo(() => rankAddresses(query, results, places), [query, results, places]);
+  // sans autre lieu, on range quand même autour de chez vous (l'adresse du trajet principal), sans l'afficher
+  const refs = useMemo(() => (places.length ? places : near ? [{ id: "_", name: "", icon: "house", address: near }] : []), [places, near]);
+  const ranked = useMemo(() => rankAddresses(query, results, refs), [query, results, refs]);
   const close = ranked.filter((r) => !r.far);
   const far = ranked.filter((r) => r.far);
   const shown = close.length ? close : far;
@@ -129,7 +131,7 @@ export function PlaceAddress() {
         <View style={{ flex: 1, gap: 2 }}>
           <Text style={s.street} numberOfLines={1}>{r.street || r.label}</Text>
           <Text style={s.city} numberOfLines={1}>
-            {[r.city, r.near && !r.far ? t(`${distText(r.near.m)} de ${r.near.name}`) : null].filter(Boolean).join(" · ")}
+            {[r.city, r.near && r.near.name && !r.far ? t(`${distText(r.near.m)} de ${r.near.name}`) : null].filter(Boolean).join(" · ")}
           </Text>
         </View>
         {i === 0 && !r.far ? <Lucide name="check" size={18} color={colors.brandPrimary} /> : null}
