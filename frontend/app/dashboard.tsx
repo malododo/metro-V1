@@ -4,6 +4,7 @@
 // (Message, Dessin, Réveil, Fond noir) qui montrent leur état. Chaque changement d'écran ou de fond noir s'annule pendant
 // 5 s. Puis la page Téléphone (itinéraire, me prévenir, alertes, widgets). La roue crantée ouvre les réglages de l'appli.
 import Lucide from "@react-native-vector-icons/lucide";
+import { WALNUT } from "@/src/components/WalnutFrame";
 import { useFocusEffect, useRouter } from "expo-router";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, Animated, Easing, LayoutAnimation, Platform, Pressable, RefreshControl, ScrollView, View } from "react-native";
@@ -1061,7 +1062,7 @@ const useStyles = makeStyles((c) => ({
   title: { fontFamily: fonts.bold, fontSize: 34, letterSpacing: -0.9, color: c.onSurface, flexShrink: 1 },
   gear: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center" },
   // V10, point 9 : le cadre en noyer de l'objet (le seul « objet » de la page : une teinte, pas de veinage)
-  walnut: { backgroundColor: "#5A3E2B", borderRadius: 16, padding: 8, shadowColor: "#2B1D12", shadowOpacity: 0.2, shadowRadius: 8, shadowOffset: { width: 0, height: 5 }, elevation: 5 },
+  walnut: WALNUT,
   banner: { flexDirection: "row", alignItems: "center", gap: 10, borderRadius: 18, paddingHorizontal: 12, minHeight: 56 },
   bannerIcon: { width: 30, height: 30, borderRadius: 15, alignItems: "center", justifyContent: "center" },
   bannerTitle: { fontFamily: fonts.semibold, fontSize: 15, color: c.onSurface },

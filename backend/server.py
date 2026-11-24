@@ -5587,6 +5587,31 @@ async def cities():
 _rt_probe_task: dict[str, Any] = {"task": None}
 
 
+_siri_check_at: dict = {}
+
+
+@api_router.get("/realtime/siri-check", include_in_schema=False)
+async def siri_check(net: str):
+    """Diagnostic (rien de secret) : le serveur interroge lui-même un flux SIRI (liste des arrêts) et dit ce qu'il
+    reçoit — pour Marseille, Aix… Une fois par minute et par réseau au plus."""
+    meta = NETWORKS.get(net)
+    cfg = realtime.siri_config(meta) if meta else None
+    if not cfg:
+        raise HTTPException(404, "Pas de flux SIRI pour ce réseau")
+    now = time.time()
+    if now - _siri_check_at.get(net, 0) < 60:
+        raise HTTPException(429, "Une fois par minute")
+    _siri_check_at[net] = now
+    t0 = time.time()
+    try:
+        raw = await realtime._siri_call(cfg, "StopPointsDiscovery")
+        pts = realtime.parse_siri_stop_points(raw)
+        return {"ok": True, "url": cfg["url"], "points": len(pts), "bytes": len(raw), "ms": int((time.time() - t0) * 1000),
+                "sample": [p.get("name") for p in pts[:5]], "head": raw[:300].decode("utf-8", "replace") if not pts else None}
+    except Exception as e:  # noqa: BLE001
+        return {"ok": False, "url": cfg["url"], "error": f"{type(e).__name__}: {e}"[:300], "ms": int((time.time() - t0) * 1000)}
+
+
 @api_router.get("/realtime/coverage")
 async def realtime_coverage():
     """10.0 · Réglages › À propos › Temps réel : les 30 plus grandes villes de France et, pour chacune, des minutes en

@@ -2,6 +2,7 @@
 // la police et la taille (plus de sous-page Police), la barre du bas (plus de sous-page Barre d'info), les coins, le fond
 // noir la nuit, la veille et l'encre. Le message se règle dans « Message et dessin » ; la séparation des cases dans
 // Transport et dans Maison.
+import { WalnutFrame } from "@/src/components/WalnutFrame";
 import { useRouter } from "expo-router";
 import { View } from "react-native";
 
@@ -47,9 +48,11 @@ export default function ScreenSettings() {
   const left = m.v?.pause_minutes_left ?? null;
   return (
     <SubPage title="Aspect de l’écran" testID="settings-screen-look">
-      <View style={{ marginTop: 16 }}>
-        <AfterTransition height={210}>
-          <EinkPreview view={m.v} fallback={{ station: m.profile?.station?.name, line: m.profile?.line }} />
+      <View style={{ marginTop: 16, paddingBottom: 6 }}>
+        <AfterTransition height={226}>
+          <WalnutFrame testID="preview-frame">
+            <EinkPreview view={m.v} fallback={{ station: m.profile?.station?.name, line: m.profile?.line }} />
+          </WalnutFrame>
         </AfterTransition>
       </View>
 

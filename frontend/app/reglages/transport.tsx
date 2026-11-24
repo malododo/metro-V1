@@ -2,6 +2,7 @@
 // (Quai, Épuré, Tableau, Magazine, Londres, Gare) ; « Lignes sur l'écran : 1 à 4 » ; les lignes dans l'ordre de l'objet,
 // qu'on range au doigt (celles au-delà du nombre choisi sont grisées) ; les options du style ; la séparation entre les
 // cases de l'écran Transport (avant dans la page Séparations, qui disparaît) ; les informations sous les minutes.
+import { WalnutFrame } from "@/src/components/WalnutFrame";
 import { useRouter } from "expo-router";
 import React, { useState } from "react";
 import { View } from "react-native";
@@ -51,9 +52,11 @@ export default function TransportSettings() {
 
   return (
     <SubPage title="Transport" testID="settings-transport">
-      <View style={{ marginTop: 16 }}>
-        <AfterTransition height={210}>
-          <EinkPreview view={m.v ? { ...m.v, display_mode: "transport" } : undefined} fallback={{ station: p?.station?.name, line: p?.line, direction: p?.both_directions ? null : p?.direction }} />
+      <View style={{ marginTop: 16, paddingBottom: 6 }}>
+        <AfterTransition height={226}>
+          <WalnutFrame testID="preview-frame">
+            <EinkPreview view={m.v ? { ...m.v, display_mode: "transport" } : undefined} fallback={{ station: p?.station?.name, line: p?.line, direction: p?.both_directions ? null : p?.direction }} />
+          </WalnutFrame>
         </AfterTransition>
       </View>
 
