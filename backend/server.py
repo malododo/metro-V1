@@ -5591,36 +5591,46 @@ _rt_probe_task: dict[str, Any] = {"task": None}
 
 
 _siri_check_at: dict = {}
+_siri_check_last: dict = {}
 
 
-@api_router.get("/realtime/siri-check", include_in_schema=False)
-async def siri_check(net: str):
-    """Diagnostic (rien de secret) : le serveur interroge lui-même un flux SIRI (liste des arrêts) et dit ce qu'il
-    reçoit — pour Marseille, Aix… Une fois par minute et par réseau au plus."""
-    meta = NETWORKS.get(net)
-    cfg = realtime.siri_config(meta) if meta else None
-    if not cfg:
-        raise HTTPException(404, "Pas de flux SIRI pour ce réseau")
-    now = time.time()
-    if now - _siri_check_at.get(net, 0) < 60:
-        raise HTTPException(429, "Une fois par minute")
-    _siri_check_at[net] = now
+async def _siri_check_run(net: str, cfg: dict) -> None:
+    out: dict = {"at": datetime.now(PARIS).isoformat(timespec="seconds"), "url": cfg["url"]}
     t0 = time.time()
-    out: dict = {}
-    try:  # la porte d'entrée du site, avec 15 s pour se connecter (pare-feu ? lenteur ?)
-        async with httpx.AsyncClient(timeout=httpx.Timeout(15, connect=15)) as c:
-            r = await c.get(cfg["url"].split("/", 3)[0] + "//" + cfg["url"].split("/", 3)[2] + "/")
+    host = "/".join(cfg["url"].split("/", 3)[:3]) + "/"
+    try:  # la page d'accueil du site, avec 20 s pour se connecter (pare-feu ? lenteur ?)
+        async with httpx.AsyncClient(timeout=httpx.Timeout(20, connect=20)) as c:
+            r = await c.get(host)
         out["home"] = {"status": r.status_code, "ms": int((time.time() - t0) * 1000)}
     except Exception as e:  # noqa: BLE001
         out["home"] = {"error": f"{type(e).__name__}: {e}"[:200], "ms": int((time.time() - t0) * 1000)}
     t0 = time.time()
     try:
-        raw = await realtime._siri_call(cfg, "StopPointsDiscovery")
+        raw = await realtime._siri_call({**cfg}, "StopPointsDiscovery")
         pts = realtime.parse_siri_stop_points(raw)
-        return {**out, "ok": True, "url": cfg["url"], "points": len(pts), "bytes": len(raw), "ms": int((time.time() - t0) * 1000),
-                "sample": [p.get("name") for p in pts[:5]], "head": raw[:300].decode("utf-8", "replace") if not pts else None}
+        out.update(ok=True, points=len(pts), bytes=len(raw), sample=[p.get("name") for p in pts[:5]],
+                   head=None if pts else raw[:300].decode("utf-8", "replace"))
     except Exception as e:  # noqa: BLE001
-        return {**out, "ok": False, "url": cfg["url"], "error": f"{type(e).__name__}: {e}"[:300], "ms": int((time.time() - t0) * 1000)}
+        out.update(ok=False, error=f"{type(e).__name__}: {e}"[:300])
+    out["ms"] = int((time.time() - t0) * 1000)
+    _siri_check_last[net] = out
+
+
+@api_router.get("/realtime/siri-check", include_in_schema=False)
+async def siri_check(net: str):
+    """Diagnostic (rien de secret) : le serveur interroge lui-même un flux SIRI (la liste des arrêts) en arrière-plan ;
+    la réponse donne le dernier essai. Un essai par minute et par réseau au plus."""
+    meta = NETWORKS.get(net)
+    cfg = realtime.siri_config(meta) if meta else None
+    if not cfg:
+        raise HTTPException(404, "Pas de flux SIRI pour ce réseau")
+    now = time.time()
+    started = False
+    if now - _siri_check_at.get(net, 0) >= 60:
+        _siri_check_at[net] = now
+        asyncio.create_task(_siri_check_run(net, cfg))
+        started = True
+    return {"started": started, "last": _siri_check_last.get(net)}
 
 
 @api_router.get("/realtime/coverage")
