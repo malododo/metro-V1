@@ -598,7 +598,7 @@ export default function Dashboard() {
             <Text style={[s.goTitle, { color: colors.onBrandPrimary }, band && s.goTitleBand]}>{t("Où allez-vous ?")}</Text>
             <PressableScale testID="phone-journey" onPress={() => router.push({ pathname: "/itineraire", params: { pick: "to", here: "1" } } as any)} scaleTo={0.98} style={[s.goField, { backgroundColor: "#FFFFFF" }, band && s.goFieldBand]}>
               <Lucide name="search" size={20} color={colors.brandPrimary} />
-              <Text style={s.goFieldText} numberOfLines={1}>{t("Une adresse, une station, un lieu…")}</Text>
+              <Text style={s.goFieldText} numberOfLines={1}>{t(band ? "Une adresse, une station…" : "Une adresse, une station, un lieu…")}</Text>
             </PressableScale>
             {myPlaces.length || favTrips.length ? (
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={[s.goChips, band && { paddingHorizontal: 16 }]} style={{ marginHorizontal: band ? -16 : -18 }}>

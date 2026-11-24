@@ -219,6 +219,7 @@ export const D: Record<string, Row10> = {
   "Les flèches rangent les blocs dans l’ordre de la page.": ["The arrows put the blocks in page order.", "Le frecce mettono i blocchi nell’ordine della pagina.", "Die Pfeile ordnen die Blöcke in der Reihenfolge der Seite.", "用箭头调整模块在页面中的顺序。", "Las flechas ordenan los bloques en la página.", "As setas ordenam os blocos na página.", "तीर ब्लॉकों को पेज के क्रम में लगाते हैं।", "Стрелки задают порядок блоков на странице.", "De pijlen zetten de blokken in de volgorde van de pagina.", "Oklar blokları sayfa sırasına koyar.", "矢印でページ内のブロックの順番を変えます。", "화살표로 페이지의 블록 순서를 정합니다."],
   "Minutes à droite": ["Minutes on the right", "Minuti a destra", "Minuten rechts", "分钟显示在右侧", "Minutos a la derecha", "Minutos à direita", "मिनट दाईं ओर", "Минуты справа", "Minuten rechts", "Dakikalar sağda", "分を右に表示", "분을 오른쪽에"],
   "Choisissez-en quatre.": ["Choose four.", "Scegline quattro.", "Wählen Sie vier aus.", "选择四个。", "Elige cuatro.", "Escolha quatro.", "चार चुनें।", "Выберите четыре.", "Kies er vier.", "Dört tane seçin.", "4つ選んでください。", "네 개를 고르세요."],
+  "Une adresse, une station…": ["An address, a station…", "Un indirizzo, una stazione…", "Eine Adresse, ein Bahnhof…", "地址、车站…", "Una dirección, una estación…", "Um endereço, uma estação…", "पता, स्टेशन…", "Адрес, станция…", "Een adres, een station…", "Bir adres, bir istasyon…", "住所、駅…", "주소, 역…"],
 };
 
 // Gabarits avec valeurs : « Dans {0} min » (voir PATTERNS dans src/i18n.dict.ts)

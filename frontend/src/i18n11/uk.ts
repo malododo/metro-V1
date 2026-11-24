@@ -3294,5 +3294,6 @@ const T: Record<string, string> = {
   "Choisissez-en quatre.": "Виберіть чотири.",
   "{0} a {1} ans": "{0} виповнюється {1}",
   "{0} tâches": "Завдань: {0}",
+  "Une adresse, une station…": "Адреса, станція…",
 };
 export default T;
