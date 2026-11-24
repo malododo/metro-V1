@@ -295,6 +295,24 @@ with sync_playwright() as p:
             shot(page, "horaires-rer-trains", "point 17 : « Les prochains trains » : un train par colonne, « — » s'il ne s'arrête pas")
         page.close()
 
+    if want("telephone"):
+        # V10 : Réglages du téléphone, version B (six lignes, des pages réunies)
+        page = open_page(ctx, "/settings", 4000)
+        shot(page, "tel-reglages", "Réglages du téléphone : le compte, puis six lignes")
+        page.close()
+        for path, name, what in (
+            ("/reglages/notifications", "tel-alertes", "Alertes : les notifications et le réveil du téléphone"),
+            ("/widgets", "tel-widgets", "Widgets et tableau"),
+            ("/reglages/apparence", "tel-apparence", "Apparence et langue : thème, couleur, icône, langue, accessibilité"),
+            ("/reglages/donnees", "tel-donnees", "Données et carte : horaires, carte hors ligne, confidentialité"),
+            ("/reglages/infos", "tel-infos", "Aide et infos"),
+        ):
+            page = open_page(ctx, path, 4000)
+            shot(page, name, what)
+            scroll_all(page)
+            shot(page, name + "-bas", what + " (le bas)")
+            page.close()
+
     if want("musique"):
         # V10 : « Du téléphone » sans lecture des notifications : Spotify, Deezer (Last.fm) et Gmail lus par le serveur
         page = open_page(ctx, "/reglages/notifs", 4000)

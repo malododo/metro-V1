@@ -3262,5 +3262,16 @@ const T: Record<string, string> = {
   "Suivre le tram {0}": "Följ spårvagn {0}",
   "Suivre le train {0}": "Följ tåg {0}",
   "Trop loin à pied : réglez le temps pour y aller": "För långt att gå: ställ in restiden",
+  "Alertes": "Aviseringar",
+  "Widgets et tableau": "Widgetar och tavla",
+  "Apparence et langue": "Utseende och språk",
+  "Données et carte": "Data och karta",
+  "Aide et infos": "Hjälp och info",
+  "Carte hors ligne": "Offlinekarta",
+  "Une mise à jour attend": "En uppdatering väntar",
+  "La version, le temps réel ville par ville, la couverture de la France et le contact.": "Versionen, realtid stad för stad, täckningen i Frankrike och kontakt.",
+  "Gérer mes écrans": "Hantera mina skärmar",
+  "Les minutes affichées sont inventées : touchez Données et carte pour voir pourquoi et comment corriger.": "Minuterna som visas är påhittade: tryck på Data och karta för att se varför och hur det åtgärdas.",
+  "Compte, {0} écrans et partage": "Konto, {0} skärmar och delning",
 };
 export default T;

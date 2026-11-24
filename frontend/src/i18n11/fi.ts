@@ -3262,5 +3262,16 @@ const T: Record<string, string> = {
   "Suivre le tram {0}": "Seuraa raitiovaunua {0}",
   "Suivre le train {0}": "Seuraa junaa {0}",
   "Trop loin à pied : réglez le temps pour y aller": "Liian kaukana kävellen: aseta matka-aika",
+  "Alertes": "Hälytykset",
+  "Widgets et tableau": "Widgetit ja taulu",
+  "Apparence et langue": "Ulkoasu ja kieli",
+  "Données et carte": "Tiedot ja kartta",
+  "Aide et infos": "Ohje ja tiedot",
+  "Carte hors ligne": "Offline-kartta",
+  "Une mise à jour attend": "Päivitys odottaa",
+  "La version, le temps réel ville par ville, la couverture de la France et le contact.": "Versio, reaaliaika kaupungeittain, Ranskan kattavuus ja yhteystiedot.",
+  "Gérer mes écrans": "Hallitse näyttöjäni",
+  "Les minutes affichées sont inventées : touchez Données et carte pour voir pourquoi et comment corriger.": "Näytetyt minuutit ovat keksittyjä: napauta Tiedot ja kartta nähdäksesi syyn ja korjauksen.",
+  "Compte, {0} écrans et partage": "Tili, {0} näyttöä ja jakaminen",
 };
 export default T;

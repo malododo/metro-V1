@@ -513,6 +513,7 @@ function Profile() {
             onPress={() => switchDevice(d.id).then(() => router.replace("/dashboard"))}
           />
         ))}
+        <Row testID="account-screens" icon="monitor-smartphone" tint={TINT.blue} label="Gérer mes écrans" onPress={() => router.push("/reglages/objets")} />
         <Row testID="account-relink" icon="refresh-cw" tint={TINT.gray} label="Relier les écrans de ce téléphone" value={synced ? "Fait" : undefined} chevron={false} onPress={() => relinkThisPhone().then(() => setSynced(true)).catch(() => undefined)} />
       </Group>
 

@@ -48,7 +48,7 @@ export function AppearanceRow() {
       <View style={[s.tile, { backgroundColor: colors.brandPrimary }]}>
         <Lucide name="palette" size={17} color={colors.onBrandPrimary} />
       </View>
-      <Text style={s.label}>{t("Apparence")}</Text>
+      <Text style={s.label}>{t("Apparence et langue")}</Text>
       <Text style={s.value} numberOfLines={1}>
         {t(ACCENTS[accent].label)} · {fontLabel}
       </Text>

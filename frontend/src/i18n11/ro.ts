@@ -3262,5 +3262,16 @@ const T: Record<string, string> = {
   "Suivre le tram {0}": "Urmărește tramvaiul {0}",
   "Suivre le train {0}": "Urmărește trenul {0}",
   "Trop loin à pied : réglez le temps pour y aller": "Prea departe pe jos: setează timpul de drum",
+  "Alertes": "Alerte",
+  "Widgets et tableau": "Widgeturi și panou",
+  "Apparence et langue": "Aspect și limbă",
+  "Données et carte": "Date și hartă",
+  "Aide et infos": "Ajutor și informații",
+  "Carte hors ligne": "Hartă offline",
+  "Une mise à jour attend": "O actualizare așteaptă",
+  "La version, le temps réel ville par ville, la couverture de la France et le contact.": "Versiunea, timpul real oraș cu oraș, acoperirea Franței și contactul.",
+  "Gérer mes écrans": "Gestionează ecranele mele",
+  "Les minutes affichées sont inventées : touchez Données et carte pour voir pourquoi et comment corriger.": "Minutele afișate sunt inventate: atinge Date și hartă ca să vezi de ce și cum se repară.",
+  "Compte, {0} écrans et partage": "Cont, {0} ecrane și partajare",
 };
 export default T;

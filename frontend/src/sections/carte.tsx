@@ -1,0 +1,131 @@
+// Réglages du téléphone › Carte (10.0) : « Précharger ma région ». Les fonds de carte de la région (zoom 6 à 13, et le
+// zoom 14 autour de chez soi, qui sert aussi pour tous les zooms plus proches), le réseau entier (lignes et stations) et les
+// polices sont rangés sur ce téléphone : la carte les lit d'abord (src/map/mapHtml.ts), zoom et dézoom sans attendre le
+// serveur, même sans réseau. Le travail est fait par une petite page invisible (src/map/preload.ts) ouverte ici, à la même
+// adresse que la carte, donc avec la même réserve. Au plus 150 Mo ; « Seulement en Wi-Fi » ; mise à jour quand on ouvre
+// cette page si la dernière date de plus d'une semaine.
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import { Platform, View } from "react-native";
+import { WebView } from "react-native-webview";
+
+import { BACKEND, homeAddress, useDevice } from "@/src/api";
+import { Group, Row, SubPage, TINT, ToggleRow } from "@/src/components/IosList";
+import { Text } from "@/src/components/TText";
+import { locale, t } from "@/src/i18n";
+import { PRELOAD_BASE, preloadHtml } from "@/src/map/preload";
+import { fonts, useTheme } from "@/src/theme";
+import { storage } from "@/src/utils/storage";
+
+const KEY = "map_offline";
+type Saved = { on: boolean; wifi: boolean; at?: number; bytes?: number; items?: number };
+const WEEK = 7 * 86400000;
+const mb = (b?: number) => `${Math.max(0, Math.round((b ?? 0) / 1048576))} Mo`;
+
+export default function MapSettings() {
+  const { colors } = useTheme();
+  const dev = useDevice().data;
+  const home = homeAddress(dev ?? null);
+  const [s, setS] = useState<Saved>({ on: false, wifi: true });
+  const [prog, setProg] = useState<{ done: number; total: number } | null>(null);
+  const [note, setNote] = useState<string | null>(null);
+  const [loaded, setLoaded] = useState(false);
+  const web = useRef<React.ComponentRef<typeof WebView> | null>(null);
+  const save = (n: Saved) => (setS(n), storage.setItem(KEY, JSON.stringify(n)));
+  useEffect(() => {
+    storage.getItem(KEY, "").then((raw) => {
+      try {
+        if (raw) setS({ ...s, ...JSON.parse(raw) });
+      } catch {}
+      setLoaded(true);
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const html = useMemo(
+    () => (home ? preloadHtml({ api: `${BACKEND}/api`, lat: home.lat, lon: home.lon, wifiOnly: s.wifi }) : null),
+    // la page n'est refaite que si le lieu ou « Seulement en Wi-Fi » change
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [home?.lat, home?.lon, s.wifi],
+  );
+  const send = (m: object) => web.current?.injectJavaScript(`window.qh(${JSON.stringify(m)});true;`);
+  const onMsg = (raw: string) => {
+    let m: { type: string; done?: number; total?: number; at?: number; bytes?: number; items?: number; why?: string; capped?: boolean };
+    try {
+      m = JSON.parse(raw);
+    } catch {
+      return;
+    }
+    if (m.type === "ready") {
+      send({ type: "stat" });
+      if (s.on && (!s.at || Date.now() - s.at > WEEK)) send({ type: "start" });
+    } else if (m.type === "progress") setProg({ done: m.done ?? 0, total: m.total ?? 0 });
+    else if (m.type === "stat") save({ ...s, bytes: m.bytes, items: m.items });
+    else if (m.type === "done") {
+      setProg(null);
+      setNote(m.capped ? t("Limite de 150 Mo atteinte : le reste se rangera au fil de vos trajets.") : null);
+      save({ ...s, at: m.at });
+    } else if (m.type === "wait") setNote(t("En attente du Wi-Fi."));
+    else if (m.type === "error") (setProg(null), setNote(t("Le préchargement n’a pas abouti. Réessayez plus tard.")));
+  };
+  const pct = prog && prog.total ? Math.round((prog.done / prog.total) * 100) : 0;
+  const when = s.at ? new Date(s.at).toLocaleString(locale(), { weekday: "long", hour: "2-digit", minute: "2-digit" }) : null;
+  const native = Platform.OS !== "web";
+
+  return (
+    <SubPage title="Carte" back="Réglages" testID="settings-map" lead="Précharger votre région rend la carte fluide, même avec peu de réseau.">
+      <Group
+        title="Préchargement"
+        footer="La carte, les tracés des lignes et les arrêts de votre région sont gardés sur le téléphone : zoom et dézoom sans attendre le serveur, même sans réseau. Mis à jour chaque semaine."
+      >
+        <ToggleRow
+          testID="map-offline"
+          icon="download"
+          tint={TINT.blue}
+          label="Précharger ma région"
+          sub={!native ? "Sur le téléphone seulement" : home ? `${home.city || home.label} · ${s.on ? mb(s.bytes) : t("jusqu’à 150 Mo")}` : "Choisissez d’abord votre domicile"}
+          value={s.on}
+          onChange={(on) => {
+            if (!native || !home) return;
+            save({ ...s, on });
+            setNote(null);
+            if (on) send({ type: "start" });
+            else send({ type: "stop" });
+          }}
+        />
+        {prog ? <Row testID="map-offline-progress" icon="loader" tint={TINT.teal} label={`Téléchargement… ${pct} %`} chevron={false} /> : null}
+        {s.on && when && !prog ? <Row testID="map-offline-at" icon="refresh-cw" tint={TINT.gray} label="Dernière mise à jour" value={when} chevron={false} onPress={() => send({ type: "start" })} /> : null}
+        <ToggleRow testID="map-offline-wifi" icon="wifi" tint={TINT.green} label="Seulement en Wi-Fi" value={s.wifi} onChange={(wifi) => save({ ...s, wifi })} />
+      </Group>
+      {prog ? (
+        <View style={{ height: 6, borderRadius: 3, backgroundColor: colors.border ?? "#E5E5EA", marginHorizontal: 20, marginTop: 2, marginBottom: 18 }}>
+          <View style={{ width: `${pct}%`, height: 6, borderRadius: 3, backgroundColor: TINT.blue }} />
+        </View>
+      ) : null}
+      {note ? <Text style={{ fontFamily: fonts.regular, fontSize: 13.5, color: colors.muted, marginHorizontal: 20, marginBottom: 14 }}>{note}</Text> : null}
+      <Group title="Stockage">
+        <Row testID="map-offline-size" icon="hard-drive" tint={TINT.gray} label="Espace utilisé" value={mb(s.bytes)} chevron={false} />
+        <Row
+          testID="map-offline-clear"
+          icon="trash-2"
+          tint={TINT.red}
+          label="Vider le préchargement"
+          danger
+          chevron={false}
+          onPress={() => (send({ type: "clear" }), save({ ...s, on: false, at: undefined, bytes: 0 }), setProg(null))}
+        />
+      </Group>
+      {native && loaded && html ? (
+        <View style={{ width: 1, height: 1, opacity: 0, position: "absolute" }} pointerEvents="none">
+          <WebView
+            ref={web}
+            source={{ html, baseUrl: PRELOAD_BASE }}
+            originWhitelist={["*"]}
+            javaScriptEnabled
+            domStorageEnabled
+            cacheEnabled
+            onMessage={(e: { nativeEvent: { data: string } }) => onMsg(e.nativeEvent.data)}
+          />
+        </View>
+      ) : null}
+    </SubPage>
+  );
+}

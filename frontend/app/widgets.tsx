@@ -9,7 +9,8 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { Animated, Platform, Pressable, useWindowDimensions, View } from "react-native";
 
 import { askBatteryUnrestricted, autostartState, batteryUnrestricted, openAutostart, phoneMaker } from "@/modules/app-icon";
-import { Group, MenuRow, SubPage, ToggleRow, useGrouped } from "@/src/components/IosList";
+import { Group, MenuRow, Section, SubPage, ToggleRow, useGrouped } from "@/src/components/IosList";
+import BoardPart from "@/src/sections/tableau";
 import { Text } from "@/src/components/TText";
 import { LineBadge, PressableScale, PrimaryButton } from "@/src/components/ui";
 import { CountdownPreview, widgetSize } from "@/src/components/WidgetPreviews";
@@ -164,7 +165,7 @@ export default function Widgets() {
 
   return (
     <View style={{ flex: 1 }}>
-      <SubPage title="Widgets" back="Réglages" testID="widgets-page" lead="OptiGo sur l’écran d’accueil du téléphone, sans ouvrir l’appli.">
+      <SubPage title="Widgets et tableau" back="Réglages" testID="widgets-page" lead="OptiGo sur l’écran d’accueil du téléphone, sans ouvrir l’appli.">
         {/* posés sur votre téléphone */}
         {placed ? (
           <Group title="Posés sur votre téléphone" footer={placedRows.length ? undefined : "Touchez « Ajouter » sous un widget plus bas, ou appui long sur l’écran d’accueil › Widgets › OptiGo."} testID="widgets-poses">
@@ -315,6 +316,9 @@ export default function Widgets() {
           })}
         </View>
         <Text style={s.foot}>{t("Les widgets suivent l’appli : vos lignes et leur ordre viennent de « Mes lieux ».")}</Text>
+        <Section title="Mode tableau">
+          <BoardPart />
+        </Section>
         <View style={{ height: 70 }} />
       </SubPage>
       {toast ? (

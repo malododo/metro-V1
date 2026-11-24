@@ -3262,5 +3262,16 @@ const T: Record<string, string> = {
   "Suivre le tram {0}": "Seguir el tramvia {0}",
   "Suivre le train {0}": "Seguir el tren {0}",
   "Trop loin à pied : réglez le temps pour y aller": "Massa lluny a peu: ajusteu el temps per arribar-hi",
+  "Alertes": "Avisos",
+  "Widgets et tableau": "Ginys i tauler",
+  "Apparence et langue": "Aparença i idioma",
+  "Données et carte": "Dades i mapa",
+  "Aide et infos": "Ajuda i informació",
+  "Carte hors ligne": "Mapa fora de línia",
+  "Une mise à jour attend": "Hi ha una actualització esperant",
+  "La version, le temps réel ville par ville, la couverture de la France et le contact.": "La versió, el temps real ciutat per ciutat, la cobertura de França i el contacte.",
+  "Gérer mes écrans": "Gestionar les meves pantalles",
+  "Les minutes affichées sont inventées : touchez Données et carte pour voir pourquoi et comment corriger.": "Els minuts mostrats són inventats: toqueu Dades i mapa per veure per què i com corregir-ho.",
+  "Compte, {0} écrans et partage": "Compte, {0} pantalles i compartir",
 };
 export default T;

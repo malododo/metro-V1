@@ -3262,5 +3262,16 @@ const T: Record<string, string> = {
   "Suivre le tram {0}": "Sledovat tramvaj {0}",
   "Suivre le train {0}": "Sledovat vlak {0}",
   "Trop loin à pied : réglez le temps pour y aller": "Pěšky příliš daleko: nastavte čas cesty",
+  "Alertes": "Upozornění",
+  "Widgets et tableau": "Widgety a tabule",
+  "Apparence et langue": "Vzhled a jazyk",
+  "Données et carte": "Data a mapa",
+  "Aide et infos": "Pomoc a informace",
+  "Carte hors ligne": "Offline mapa",
+  "Une mise à jour attend": "Čeká aktualizace",
+  "La version, le temps réel ville par ville, la couverture de la France et le contact.": "Verze, reálný čas po městech, pokrytí Francie a kontakt.",
+  "Gérer mes écrans": "Spravovat moje obrazovky",
+  "Les minutes affichées sont inventées : touchez Données et carte pour voir pourquoi et comment corriger.": "Zobrazené minuty jsou vymyšlené: klepněte na Data a mapa a uvidíte proč a jak to opravit.",
+  "Compte, {0} écrans et partage": "Účet, obrazovky: {0} a sdílení",
 };
 export default T;

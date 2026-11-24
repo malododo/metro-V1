@@ -3262,5 +3262,16 @@ const T: Record<string, string> = {
   "Suivre le tram {0}": "Стежити за трамваєм {0}",
   "Suivre le train {0}": "Стежити за поїздом {0}",
   "Trop loin à pied : réglez le temps pour y aller": "Задалеко пішки: вкажіть час у дорозі",
+  "Alertes": "Сповіщення",
+  "Widgets et tableau": "Віджети й табло",
+  "Apparence et langue": "Вигляд і мова",
+  "Données et carte": "Дані й карта",
+  "Aide et infos": "Довідка й відомості",
+  "Carte hors ligne": "Офлайн-карта",
+  "Une mise à jour attend": "Очікує оновлення",
+  "La version, le temps réel ville par ville, la couverture de la France et le contact.": "Версія, реальний час за містами, покриття Франції та контакт.",
+  "Gérer mes écrans": "Керувати моїми екранами",
+  "Les minutes affichées sont inventées : touchez Données et carte pour voir pourquoi et comment corriger.": "Показані хвилини вигадані: торкніться «Дані й карта», щоб дізнатися чому і як виправити.",
+  "Compte, {0} écrans et partage": "Обліковий запис, екранів: {0} і спільний доступ",
 };
 export default T;

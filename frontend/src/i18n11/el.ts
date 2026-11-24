@@ -3262,5 +3262,16 @@ const T: Record<string, string> = {
   "Suivre le tram {0}": "Παρακολούθηση τραμ {0}",
   "Suivre le train {0}": "Παρακολούθηση τρένου {0}",
   "Trop loin à pied : réglez le temps pour y aller": "Πολύ μακριά με τα πόδια: ορίστε τον χρόνο διαδρομής",
+  "Alertes": "Ειδοποιήσεις",
+  "Widgets et tableau": "Widget και πίνακας",
+  "Apparence et langue": "Εμφάνιση και γλώσσα",
+  "Données et carte": "Δεδομένα και χάρτης",
+  "Aide et infos": "Βοήθεια και πληροφορίες",
+  "Carte hors ligne": "Χάρτης εκτός σύνδεσης",
+  "Une mise à jour attend": "Μια ενημέρωση περιμένει",
+  "La version, le temps réel ville par ville, la couverture de la France et le contact.": "Η έκδοση, ο πραγματικός χρόνος ανά πόλη, η κάλυψη της Γαλλίας και η επικοινωνία.",
+  "Gérer mes écrans": "Διαχείριση των οθονών μου",
+  "Les minutes affichées sont inventées : touchez Données et carte pour voir pourquoi et comment corriger.": "Τα λεπτά που εμφανίζονται είναι επινοημένα: πατήστε Δεδομένα και χάρτης για να δείτε γιατί και πώς διορθώνεται.",
+  "Compte, {0} écrans et partage": "Λογαριασμός, {0} οθόνες και κοινή χρήση",
 };
 export default T;
