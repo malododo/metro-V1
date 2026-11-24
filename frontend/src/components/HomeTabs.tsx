@@ -11,7 +11,9 @@ import { fonts, makeStyles, useTheme } from "@/src/theme";
 import { haptic } from "@/src/a11y";
 import { spring } from "@/src/motion";
 
-export type HomeTab = { key: string; label: string; icon: string };
+// `tint` : couleur du texte et de l'icône quand l'onglet est choisi ; `halo` : couleur du curseur derrière lui.
+// Sans l'un ni l'autre : la couleur de l'appli (bleu) — c'est le cas de l'onglet Téléphone.
+export type HomeTab = { key: string; label: string; icon: string; tint?: string; halo?: string };
 
 export function HomeTabs({ tabs, index, onChange, render }: { tabs: HomeTab[]; index: number; onChange: (i: number) => void; render: (i: number) => React.ReactNode }) {
   const s = useStyles();
@@ -89,7 +91,23 @@ export function HomeTabs({ tabs, index, onChange, render }: { tabs: HomeTab[]; i
       {/* barre flottante : une pastille, l'onglet actif en couleur, qui glisse avec la page */}
       <View pointerEvents="box-none" style={[s.barWrap, { bottom: insets.bottom + 14 }]}>
         <View style={[s.bar, { backgroundColor: scheme === "dark" ? "rgba(44,44,46,0.96)" : "rgba(255,255,255,0.97)", width: TAB_W * tabs.length + 8 }]} testID="home-tabs">
-          <Animated.View style={[s.knob, { width: TAB_W, backgroundColor: colors.brandHalo, transform: [{ translateX: knob }] }]} />
+          {/* un curseur par onglet, tous au même endroit : celui de la page affichée apparaît, les autres s'effacent
+              (le fondu d'une couleur à l'autre ne peut pas passer par le moteur natif, l'opacité si) */}
+          {tabs.map((tb, i) => (
+            <Animated.View
+              key={`knob-${tb.key}`}
+              pointerEvents="none"
+              style={[
+                s.knob,
+                {
+                  width: TAB_W,
+                  backgroundColor: tb.halo ?? colors.brandHalo,
+                  opacity: x.interpolate({ inputRange: [-(i + 1) * W, -i * W, -(i - 1) * W], outputRange: [0, 1, 0], extrapolate: "clamp" }),
+                  transform: [{ translateX: knob }],
+                },
+              ]}
+            />
+          ))}
           {tabs.map((tb, i) => {
             const on = i === index;
             return (
@@ -104,8 +122,8 @@ export function HomeTabs({ tabs, index, onChange, render }: { tabs: HomeTab[]; i
                 style={[s.tab, { width: TAB_W }]}
                 hitSlop={6}
               >
-                <Lucide name={tb.icon as any} size={19} color={on ? colors.brandPrimary : colors.muted} />
-                <Text style={[s.tabText, { color: on ? colors.brandPrimary : colors.muted }]}>{tb.label}</Text>
+                <Lucide name={tb.icon as any} size={19} color={on ? tb.tint ?? colors.brandPrimary : colors.muted} />
+                <Text style={[s.tabText, { color: on ? tb.tint ?? colors.brandPrimary : colors.muted }]}>{tb.label}</Text>
               </Pressable>
             );
           })}
