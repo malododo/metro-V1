@@ -205,6 +205,57 @@ def is_drawn(part: list[Point]) -> bool:
     return bool(hops) and hops[len(hops) // 2] <= STRAIGHT_KM
 
 
+# V10 : le fichier d'IDFM n'a pas tous les tronçons (la 12 n'a rien entre Trinité et Notre-Dame-de-Lorette : un trou
+# de 300 m sur la carte). Les morceaux d'une ligne qui se touchent forment des « blocs » ; deux bouts « libres » (qui ne
+# touchent aucun autre morceau) de deux blocs DIFFÉRENTS, à moins de 900 m, sont reliés d'un trait, les plus proches
+# d'abord. Les branches d'une fourche (la 13 à La Fourche) sont dans le même bloc : jamais reliées entre elles.
+BRIDGE_KM = 0.9
+TOUCH_KM = 0.03
+BRIDGED_MODES = {"metro", "tram", "rer", "train"}
+
+
+def bridge(parts: list[list[Point]]) -> list[list[Point]]:
+    if len(parts) < 2:
+        return parts
+    xy = _xy(parts[0][0][1])
+    cell = TOUCH_KM * 1000
+    where: dict = {}
+    for i, p in enumerate(parts):
+        for c in _cells(p, xy, cell):
+            where.setdefault(c, set()).add(i)
+    boss = list(range(len(parts)))
+
+    def find(i: int) -> int:
+        while boss[i] != i:
+            boss[i] = boss[boss[i]]
+            i = boss[i]
+        return i
+
+    def near(c) -> set:
+        return {j for a in (-1, 0, 1) for b in (-1, 0, 1) for j in where.get((c[0] + a, c[1] + b), ())}
+
+    for c, ids in where.items():
+        for j in near(c) | ids:
+            boss[find(j)] = find(min(ids))
+
+    def cell_of(pt: Point):
+        x, y = xy(pt)
+        return (int(x // cell), int(y // cell))
+
+    ends = [(p[k], i) for i, p in enumerate(parts) for k in (0, -1) if not (near(cell_of(p[k])) - {i})]
+    pairs = sorted((_hop_km(a[0], b[0]), n, m) for n, a in enumerate(ends) for m, b in enumerate(ends) if n < m and a[1] != b[1])
+    out = list(parts)
+    for d, n, m in pairs:
+        if d > BRIDGE_KM:
+            break
+        a, b = ends[n], ends[m]
+        if find(a[1]) == find(b[1]):
+            continue
+        boss[find(a[1])] = find(b[1])
+        out.append([a[0], b[0]])
+    return out
+
+
 # ---------------------------------------------------------------------- l'index des tracés
 class Traces:
     """Les tracés d'un réseau, une entrée par ligne : {id, code, mode, color, text_color, parts: [[(lon, lat)…]…]}."""
@@ -229,6 +280,8 @@ class Traces:
                 self.undrawn.add(lid)
                 continue
             ln["parts"] = dedupe(parts)
+            if (ln.get("mode") or "") in BRIDGED_MODES:
+                ln["parts"] = bridge(ln["parts"])
             self.lines[lid] = ln
             for lv, (tol, _) in LEVELS.items():
                 simp = [simplify(p, tol) for p in ln["parts"]]

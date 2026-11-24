@@ -11,6 +11,8 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+      - name: Attendre que le serveur se mette à jour (toutes les 5 min)
+        run: sleep 420
       - name: Carte de Paris
         env:
           B: ${{ vars.BACKEND_URL }}
@@ -46,6 +48,7 @@ jobs:
           npx expo export --platform web --output-dir dist
       - name: Photos de la carte
         run: |
+          sleep 200  # le serveur se met à jour toutes les 5 min
           nohup npx --yes serve@14 -s frontend/dist -l 8080 > serve.log 2>&1 &
           for i in $(seq 1 30); do curl -fs http://localhost:8080/ > /dev/null && break; sleep 1; done
           python .github/diag/carte_photos.py http://localhost:8080 "$RUNNER_TEMP/shots"

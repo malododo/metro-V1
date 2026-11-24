@@ -38,7 +38,9 @@ with sync_playwright() as p:
                               has_touch=True, locale="fr-FR", timezone_id="Europe/Paris")
     ctx.add_init_script(INIT)
     page = ctx.new_page()
-    page.on("console", lambda m: print("console:", m.text[:200]) if m.type in ("error", "warning") else None)
+    page.on("console", lambda m: print("console:", m.text[:200]) if m.type in ("error", "warning") and "GPU stall" not in m.text else None)
+    page.on("response", lambda r: print("réponse:", r.status, r.url[:140]) if "/api/map" in r.url else None)
+    page.on("requestfailed", lambda r: print("échec:", r.url[:140], r.failure) if "/api/" in r.url else None)
     page.goto(f"{APP}/carte", wait_until="networkidle", timeout=120000)
     page.wait_for_timeout(30000)
     fr = map_frame(page)
@@ -46,6 +48,9 @@ with sync_playwright() as p:
     if fr:
         print("sources :", fr.evaluate("() => Object.keys(map.getStyle().sources)"))
         print("traits du réseau affichés :", fr.evaluate("() => map.querySourceFeatures('qh-net').length"))
+        print("état :", fr.evaluate("() => ({api: typeof API !== 'undefined' ? API : null, ready: typeof ready !== 'undefined' ? ready : null, "
+                                    "whole: typeof whole !== 'undefined' ? Object.keys(whole).map(k => [k, whole[k].data.length]) : null, "
+                                    "busy: typeof wholeBusy !== 'undefined' ? wholeBusy : null, url: location.href.slice(0, 80)})"))
     for i, (name, lon, lat, z, note) in enumerate(VIEWS, 1):
         if fr:
             fr.evaluate(f"() => map.jumpTo({{center: [{lon}, {lat}], zoom: {z}}})")

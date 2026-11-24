@@ -5,7 +5,7 @@ import json
 import os
 import zipfile
 
-from lines import LEVELS, Traces, around_box, clip, dedupe, from_gtfs, from_idfm, is_hub, simplify, station_feature
+from lines import LEVELS, Traces, around_box, bridge, clip, dedupe, from_gtfs, from_idfm, is_hub, simplify, station_feature
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 FIX = json.load(open(os.path.join(HERE, "data", "idfm_traces_fixture.geojson"), encoding="utf-8"))
@@ -223,3 +223,22 @@ def test_long_jump_is_cut():
     geom = tr.whole()[0]["geometry"]["coordinates"]
     assert len(geom) == 2
 
+
+
+def test_missing_piece_is_bridged():
+    """V10 : le fichier d'IDFM n'a rien entre Trinité et Notre-Dame-de-Lorette (300 m) : les deux bouts sont reliés."""
+    west = [(2.32784, 48.87567), (2.3300, 48.8760), (2.33311, 48.87633)]
+    east = [(2.3375, 48.87605), (2.3377, 48.8770), (2.33786, 48.87817)]
+    out = bridge([west, east])
+    assert [(2.33311, 48.87633), (2.3375, 48.87605)] in out or [(2.3375, 48.87605), (2.33311, 48.87633)] in out
+    tr = Traces([{"id": "m12", "code": "12", "mode": "metro", "parts": [west, east]}])
+    assert len(tr.whole()[0]["geometry"]["coordinates"]) == 3
+
+
+def test_terminus_and_branch_are_not_bridged():
+    """Un terminus à 2 km de tout reste libre ; une branche qui part du tronc n'est pas reliée à autre chose."""
+    trunk = [(2.30 + i * 0.002, 48.80) for i in range(10)]                 # 2.300 → 2.318
+    branch = [(2.310, 48.80), (2.312, 48.803), (2.314, 48.806)]           # part du milieu du tronc
+    far = [(2.36 + i * 0.002, 48.80) for i in range(5)]                    # à plus de 3 km
+    out = bridge([trunk, branch, far])
+    assert len(out) == 3
