@@ -1,10 +1,13 @@
 // Accueil (V10, point 9, maquette « A · L'objet ») : la bannière d'une perturbation (petite, sous le titre), l'objet dans
 // son cadre en noyer (on le fait glisser : Transport, Horloge, Maison ; un toucher ouvre son réglage), « Au mur · vu il y
 // a … », le choix de l'écran, une liste façon Réglages d'iPhone (Affichage, Mes lieux, Programme, Écran) et 4 bulles
-// (Message, Dessin, Réveil, Fond noir) qui montrent leur état. Chaque changement d'écran ou de fond noir s'annule pendant
+// (Message, Dessin, Réveil, Fond noir) qui montrent leur état.
+// 10.5 « vert Guimard » : sur la page Écran, l'en-tête et l'aperçu (dans son cadre en noyer) sont dans un bandeau vert,
+// la pilule Transport · Horloge · Maison est à cheval sur son bas, et les 4 raccourcis sont des tuiles blanches en 2 × 2. Chaque changement d'écran ou de fond noir s'annule pendant
 // 5 s. Puis la page Téléphone (itinéraire, me prévenir, alertes, widgets). La roue crantée ouvre les réglages de l'appli.
 import Lucide from "@react-native-vector-icons/lucide";
 import { WALNUT } from "@/src/components/WalnutFrame";
+import { GUIMARD } from "@/src/guimard";
 import { useFocusEffect, useRouter } from "expo-router";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, Animated, Easing, LayoutAnimation, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
@@ -393,40 +396,54 @@ export default function Dashboard() {
   // la perturbation que montre l'objet ; sinon la plus grave en cours sur les lignes suivies (pas les travaux à venir)
   const onWall = state === "ok" ? v?.alert_banner ?? allAlerts.find((a) => !a.upcoming && a.kind !== "travaux") ?? null : null;
   const banner = onWall && !(seenAlerts?.[onWall.id] && Date.now() - seenAlerts[onWall.id] < 8 * 3600000) ? onWall : null;
+  // l'en-tête (titre de l'écran, Démo, roue) : en haut de la page Écran, ou dans le bandeau de la page Téléphone
+  const header = (onBand: string | null, tour = false, big = false) => (
+      <View style={s.header}>
+        <Pressable
+          testID="screen-title"
+          ref={titleRef}
+          collapsable={false}
+          onPress={() => titleRef.current?.measureInWindow((x: number, y: number, w: number, h: number) => setTitleMenu({ x, y, w: 264, h }))}
+          style={s.titleBtn}
+          hitSlop={6}
+        >
+          <Text style={[s.title, onBand ? { color: onBand, fontSize: big ? 34 : 32, letterSpacing: -0.8 } : null]} numberOfLines={1}>
+            {screenName}
+          </Text>
+          <Lucide name="chevron-down" size={onBand ? 20 : 22} color={onBand ? "rgba(255,255,255,0.85)" : colors.muted} />
+        </Pressable>
+        <View style={s.headRight}>
+        {v?.demo ? (
+          <Pressable testID="demo-why" onPress={() => router.push("/reglages/serveur?from=home")} hitSlop={8} style={[s.demoPill, { backgroundColor: onBand ? "rgba(255,255,255,0.22)" : TINT.orange + "22" }]}>
+            <Lucide name="flask-conical" size={14} color={onBand ?? TINT.orange} />
+            <Text style={[s.demoText, { color: onBand ?? TINT.orange }]}>{t("Démo")}</Text>
+          </Pressable>
+        ) : null}
+        <View ref={tour ? tourRef("settings") : undefined} collapsable={false}>
+        <PressableScale testID="open-settings" onPress={openSettings} hitSlop={10} style={[s.gear, onBand ? (big ? s.gearBig : s.gearBand) : { backgroundColor: g.card }]} accessibilityLabel={t("Réglages")}>
+          <Animated.View style={{ transform: [{ rotate: spin.interpolate({ inputRange: [0, 1], outputRange: ["0deg", "180deg"] }) }] }}>
+            <Lucide name="settings" size={onBand ? 19 : 21} color={onBand ?? colors.onSurface} />
+          </Animated.View>
+        </PressableScale>
+        </View>
+        </View>
+      </View>
+  );
   const screenPage = (
     <>
-      {banner ? (
-        <Appear key={`screen-alert-${banner.id}`} delay={0}>
-          <AlertBanner a={banner} onOpen={() => setAlertsOpen(true)} onClose={() => dismissAlert(banner.id)} />
-        </Appear>
-      ) : null}
-      {newsCard && !screenCard ? (
-        <Appear key="news-10" delay={0}>
-          <Pressable onPress={() => router.push("/reglages/nouveautes")} style={[s.card, { backgroundColor: colors.brandPrimary }]} testID="news-card">
-            <Lucide name="sparkles" size={21} color="#FFFFFF" />
-            <View style={{ flex: 1, gap: 2 }}>
-              <Text style={s.cardTitle} numberOfLines={1}>{t("OptiGo 10 est là")}</Text>
-              <Text style={s.cardSub} numberOfLines={2}>{t("Ce qui change, en 1 minute")}</Text>
-            </View>
-            <Pressable onPress={dismissNews} hitSlop={12} testID="news-card-close" accessibilityLabel={t("Fermer")}>
-              <Lucide name="x" size={18} color="rgba(255,255,255,0.85)" />
-            </Pressable>
-          </Pressable>
-        </Appear>
-      ) : null}
-      {screenCard ? (
-        <Appear key={screenCard.key} delay={0}>
-          <Pressable onPress={screenCard.onPress} disabled={!screenCard.onPress} style={[s.card, { backgroundColor: screenCard.tint }]} testID={`moment-${screenCard.key}`}>
-            <Lucide name={screenCard.icon as any} size={21} color="#FFFFFF" />
-            <View style={{ flex: 1, gap: 2 }}>
-              <Text style={s.cardTitle} numberOfLines={1}>{screenCard.title}</Text>
-              <Text style={s.cardSub} numberOfLines={2}>{screenCard.sub}</Text>
-            </View>
-          </Pressable>
-        </Appear>
-      ) : null}
-        <Appear delay={60}>
           <ScreenPager
+            header={
+              <>
+                {/* l'en-tête reprend toute la largeur du bandeau (le bandeau a déjà 16 de marge) */}
+                <View style={{ marginHorizontal: -16 }}>{header("#FFFFFF", true, true)}</View>
+                {wink ? (
+                  <Text style={[s.wink, { color: "rgba(255,255,255,0.85)", paddingHorizontal: 4 }]} testID="day-wink" numberOfLines={2}>
+                    {t(wink)}
+                  </Text>
+                ) : null}
+              </>
+            }
+            topInset={insets.top}
             mode={m.mode}
             onChange={(to) => {
               // Maison pas encore activé : on montre la page et de quoi l'activer, sans rien changer sur l'objet
@@ -481,7 +498,37 @@ export default function Dashboard() {
             )}
             between={!rec && v ? <SyncLine lastSeen={v.device.last_seen} paired={v.device.paired} /> : offline ? <OfflineLine /> : null}
           />
+
+      {banner ? (
+        <Appear key={`screen-alert-${banner.id}`} delay={0}>
+          <AlertBanner a={banner} onOpen={() => setAlertsOpen(true)} onClose={() => dismissAlert(banner.id)} />
         </Appear>
+      ) : null}
+      {newsCard && !screenCard ? (
+        <Appear key="news-10" delay={0}>
+          <Pressable onPress={() => router.push("/reglages/nouveautes")} style={[s.card, { backgroundColor: colors.brandPrimary }]} testID="news-card">
+            <Lucide name="sparkles" size={21} color="#FFFFFF" />
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text style={s.cardTitle} numberOfLines={1}>{t("OptiGo 10 est là")}</Text>
+              <Text style={s.cardSub} numberOfLines={2}>{t("Ce qui change, en 1 minute")}</Text>
+            </View>
+            <Pressable onPress={dismissNews} hitSlop={12} testID="news-card-close" accessibilityLabel={t("Fermer")}>
+              <Lucide name="x" size={18} color="rgba(255,255,255,0.85)" />
+            </Pressable>
+          </Pressable>
+        </Appear>
+      ) : null}
+      {screenCard ? (
+        <Appear key={screenCard.key} delay={0}>
+          <Pressable onPress={screenCard.onPress} disabled={!screenCard.onPress} style={[s.card, { backgroundColor: screenCard.tint }]} testID={`moment-${screenCard.key}`}>
+            <Lucide name={screenCard.icon as any} size={21} color="#FFFFFF" />
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text style={s.cardTitle} numberOfLines={1}>{screenCard.title}</Text>
+              <Text style={s.cardSub} numberOfLines={2}>{screenCard.sub}</Text>
+            </View>
+          </Pressable>
+        </Appear>
+      ) : null}
 
       {rec && !offline ? (
         <View style={[s.status, { backgroundColor: g.card }]} testID={`dashboard-state-${state}`}>
@@ -493,7 +540,7 @@ export default function Dashboard() {
         </View>
       ) : null}
         <Appear delay={135}>
-          <View style={{ marginTop: -22 }}>
+          <View>
             <Group testID="home-list">
               <Row testID="open-display" icon={aff.icon} tint={aff.tint} label="Affichage" onPress={() => router.push(aff.route as any)} />
               <Row
@@ -512,24 +559,42 @@ export default function Dashboard() {
         <Appear delay={160}>
           <View style={s.quick}>
             {/* allumé : un toucher retire le message (ou le dessin) de l'écran ; appui long : le modifier */}
-            <QuickButton
-              testID="quick-message"
-              icon={v?.message?.text ? "message-square-x" : "message-square"}
-              label={v?.message?.text ? "Retirer" : "Message"}
-              on={!!v?.message?.text && !v?.message?.daily}
-              onPress={v?.message?.text && !v?.message?.daily ? () => (m.clearMessage(), flash("Message retiré de l’écran")) : () => router.push("/reglages/message?from=home")}
-              onLongPress={() => router.push("/reglages/message?from=home")}
-            />
-            <QuickButton
+            {(() => {
+              const msgOn = !!v?.message?.text && !v?.message?.daily;
+              return (
+                <ShortcutTile
+                  testID="quick-message"
+                  icon={v?.message?.text ? "message-square-x" : "message-square"}
+                  label="Message"
+                  state={msgOn ? "Retirer" : "Écrire"}
+                  color={TINT.orange}
+                  on={msgOn}
+                  onPress={msgOn ? () => (m.clearMessage(), flash("Message retiré de l’écran")) : () => router.push("/reglages/message?from=home")}
+                  onLongPress={() => router.push("/reglages/message?from=home")}
+                />
+              );
+            })()}
+            <ShortcutTile
               testID="quick-drawing"
               icon={drawingOn ? "eraser" : "pencil"}
-              label={drawingOn ? "Effacer" : "Dessin"}
+              label="Dessin"
+              state={drawingOn ? "Effacer" : "Dessiner"}
+              color={TINT.pink}
               on={drawingOn}
               onPress={drawingOn ? () => (removeDrawing().then(() => m.refresh()).catch(() => undefined), flash("Dessin effacé de l’écran")) : () => router.push("/reglages/dessin?from=home")}
               onLongPress={() => router.push("/reglages/dessin?from=home")}
             />
-            <QuickButton testID="quick-alarm" icon="alarm-clock" label="Réveil" sub={firstAlarm ? firstAlarm.time : undefined} on={alarmOn} onPress={toggleAlarm} onLongPress={() => router.push("/reglages/reveils?from=home")} />
-            <QuickButton testID="quick-dark" icon="moon" label="Fond noir" sub={dark ? "Activé" : undefined} on={dark} onPress={toggleDark} />
+            <ShortcutTile
+              testID="quick-alarm"
+              icon="alarm-clock"
+              label="Réveil"
+              state={firstAlarm ? `${firstAlarm.time} · ${t(alarmOn ? "activé" : "désactivé")}` : "Ajouter"}
+              color={TINT.green}
+              on={alarmOn}
+              onPress={toggleAlarm}
+              onLongPress={() => router.push("/reglages/reveils?from=home")}
+            />
+            <ShortcutTile testID="quick-dark" icon="moon" label="Fond noir" state={dark ? "Allumé" : "Éteint"} color={TINT.indigo} on={dark} onPress={toggleDark} />
           </View>
         </Appear>
 
@@ -537,39 +602,6 @@ export default function Dashboard() {
   );
 
   // ---------------------------------------------------------------- page « Téléphone » : ses blocs (8.0 : à la carte)
-  // l'en-tête (titre de l'écran, Démo, roue) : en haut de la page Écran, ou dans le bandeau de la page Téléphone
-  const header = (onBand: string | null, tour = false) => (
-      <View style={s.header}>
-        <Pressable
-          testID="screen-title"
-          ref={titleRef}
-          collapsable={false}
-          onPress={() => titleRef.current?.measureInWindow((x: number, y: number, w: number, h: number) => setTitleMenu({ x, y, w: 264, h }))}
-          style={s.titleBtn}
-          hitSlop={6}
-        >
-          <Text style={[s.title, onBand ? { color: onBand, fontSize: 32, letterSpacing: -0.8 } : null]} numberOfLines={1}>
-            {screenName}
-          </Text>
-          <Lucide name="chevron-down" size={onBand ? 20 : 22} color={onBand ? "rgba(255,255,255,0.85)" : colors.muted} />
-        </Pressable>
-        <View style={s.headRight}>
-        {v?.demo ? (
-          <Pressable testID="demo-why" onPress={() => router.push("/reglages/serveur?from=home")} hitSlop={8} style={[s.demoPill, { backgroundColor: onBand ? "rgba(255,255,255,0.22)" : TINT.orange + "22" }]}>
-            <Lucide name="flask-conical" size={14} color={onBand ?? TINT.orange} />
-            <Text style={[s.demoText, { color: onBand ?? TINT.orange }]}>{t("Démo")}</Text>
-          </Pressable>
-        ) : null}
-        <View ref={tour ? tourRef("settings") : undefined} collapsable={false}>
-        <PressableScale testID="open-settings" onPress={openSettings} hitSlop={10} style={[s.gear, onBand ? s.gearBand : { backgroundColor: g.card }]} accessibilityLabel={t("Réglages")}>
-          <Animated.View style={{ transform: [{ rotate: spin.interpolate({ inputRange: [0, 1], outputRange: ["0deg", "180deg"] }) }] }}>
-            <Lucide name="settings" size={onBand ? 19 : 21} color={onBand ?? colors.onSurface} />
-          </Animated.View>
-        </PressableScale>
-        </View>
-        </View>
-      </View>
-  );
   // V10.5 (maquette C3) : sur la page Téléphone, le bandeau bleu monte jusqu'en haut, sous le titre et la roue
   const visibleBlocks = phoneHome.order.filter((k) => !phoneHome.hidden.includes(k));
   // V10.5 : chaque page a son en-tête, qui glisse avec elle ; celui du Téléphone est dans le bandeau
@@ -723,7 +755,7 @@ export default function Dashboard() {
 
   return (
     <View style={[s.screen, { backgroundColor: g.page }]} testID="dashboard-screen">
-      {band && homePage === 1 ? <StatusBar style="light" /> : null}
+      {homePage === 0 || (band && homePage === 1) ? <StatusBar style="light" /> : null}
       <PopMenu
         anchor={titleMenu}
         testID="screens-menu"
@@ -739,7 +771,7 @@ export default function Dashboard() {
 
       <HomeTabs
         tabs={[
-          { key: "ecran", label: t("Écran"), icon: "monitor" },
+          { key: "ecran", label: t("Écran"), icon: "monitor", tint: scheme === "dark" ? "#FFFFFF" : "#000000", halo: scheme === "dark" ? GUIMARD.barTabDark : GUIMARD.barTab },
           { key: "telephone", label: t("Téléphone"), icon: "smartphone" },
         ]}
         index={homePage}
@@ -748,15 +780,10 @@ export default function Dashboard() {
           storage.setItem("home_page", String(i));
         }}
         render={(i) => {
-          const inBand = i === 1 && band;
+          const inBand = i === 0 || band; // Écran : bandeau vert ; Téléphone : bandeau bleu (s'il est en tête)
           return (
             <View style={{ flex: 1, paddingTop: inBand ? 0 : insets.top }}>
-              {inBand ? null : header(null, i === 0)}
-              {i === 0 && wink ? (
-                <Text style={[s.wink, { color: colors.brandPrimary }]} testID="day-wink" numberOfLines={2}>
-                  {t(wink)}
-                </Text>
-              ) : null}
+              {inBand ? null : header(null)}
               <ScrollView
                 style={{ flex: 1 }}
                 contentContainerStyle={[s.content, { paddingBottom: insets.bottom + 110 }]}
@@ -1109,26 +1136,29 @@ function Appear({ children, delay }: { children: React.ReactNode; delay: number 
   return <Animated.View style={{ opacity: a, transform: [{ translateY: a.interpolate({ inputRange: [0, 1], outputRange: [12, 0] }) }] }}>{children}</Animated.View>;
 }
 
-// Bouton rond, comme le centre de contrôle d'iPhone : plein (couleur de l'appli) quand c'est activé
-function QuickButton({ icon, label, sub, on, onPress, onLongPress, testID }: { icon: string; label: string; sub?: string; on: boolean; onPress: () => void; onLongPress?: () => void; testID: string }) {
+// Tuile du bas, comme le Centre de contrôle d'iOS : pastille ronde à gauche, nom en gras, état dessous.
+// Éteinte : pastille grise, icône en couleur. Allumée : pastille pleine de sa couleur (icône blanche), état dans cette couleur.
+function ShortcutTile({ icon, label, state, color, on, onPress, onLongPress, testID }: { icon: string; label: string; state: string; color: string; on: boolean; onPress: () => void; onLongPress?: () => void; testID: string }) {
   const s = useStyles();
   const g = useGrouped();
-  const { colors } = useTheme();
+  const { colors, scheme } = useTheme();
   const a = useRef(new Animated.Value(on ? 1 : 0)).current;
   useEffect(() => {
     Animated.timing(a, { toValue: on ? 1 : 0, duration: 200, useNativeDriver: false }).start();
   }, [on, a]);
-  const bg = a.interpolate({ inputRange: [0, 1], outputRange: [g.card, colors.brandPrimary] });
+  const bg = a.interpolate({ inputRange: [0, 1], outputRange: [scheme === "dark" ? GUIMARD.offDark : GUIMARD.off, color] });
   return (
-    <PressableScale testID={testID} onPress={onPress} onLongPress={onLongPress} style={s.quickCell} scaleTo={0.9}>
-      <Animated.View style={[s.quickCircle, { backgroundColor: bg }]}>
-        <Lucide name={icon as any} size={24} color={on ? colors.onBrandPrimary : colors.brandPrimary} />
+    <PressableScale testID={testID} onPress={onPress} onLongPress={onLongPress} style={[s.sc, { backgroundColor: g.card }]} scaleTo={0.96} accessibilityLabel={`${t(label)}, ${t(state)}`}>
+      <Animated.View style={[s.scCircle, { backgroundColor: bg }]}>
+        <Lucide name={icon as any} size={21} color={on ? "#FFFFFF" : color} />
       </Animated.View>
-      <View style={{ alignItems: "center" }}>
-        <Text style={s.quickLabel} numberOfLines={1}>
+      <View style={{ flex: 1 }}>
+        <Text style={s.scLabel} numberOfLines={1}>
           {t(label)}
         </Text>
-        {sub ? <Text style={s.quickSub} numberOfLines={1}>{t(sub)}</Text> : null}
+        <Text style={[s.scState, { color: on ? color : colors.muted }]} numberOfLines={1}>
+          {t(state)}
+        </Text>
       </View>
     </PressableScale>
   );
@@ -1196,6 +1226,7 @@ const useStyles = makeStyles((c) => ({
   bandGlow: { position: "absolute", top: -100, right: -120, width: 300, height: 300, borderRadius: 150, backgroundColor: "rgba(255,255,255,0.07)" },
   bandHeader: { marginHorizontal: -16, marginTop: -8 },
   gearBand: { width: 36, height: 36, borderRadius: 18, backgroundColor: "rgba(255,255,255,0.2)" },
+  gearBig: { width: 44, height: 44, borderRadius: 22, backgroundColor: "rgba(255,255,255,0.2)" },
   goTitleBand: { fontSize: 27, lineHeight: 32, letterSpacing: -0.5, marginTop: 13, marginBottom: 14 },
   goFieldBand: { height: 48, borderRadius: 24, paddingHorizontal: 17, gap: 11 },
   shortCard: { borderRadius: 22, paddingHorizontal: 0, paddingTop: 16, paddingBottom: 17, marginTop: -2 },
@@ -1259,9 +1290,12 @@ const useStyles = makeStyles((c) => ({
   allIcon: { width: 29, height: 29, borderRadius: 7, alignItems: "center", justifyContent: "center" },
   allTitle: { fontFamily: fonts.regular, fontSize: 16, color: c.onSurface },
   allSub: { fontFamily: fonts.regular, fontSize: 12, color: c.muted },
-  quick: { flexDirection: "row", justifyContent: "space-around", paddingTop: 8 },
-  quickCell: { width: "24%", alignItems: "center", gap: 7 },
-  quickCircle: { width: 56, height: 56, borderRadius: 28, alignItems: "center", justifyContent: "center" },
+  // 4 tuiles en 2 × 2
+  quick: { flexDirection: "row", flexWrap: "wrap", gap: 10, paddingTop: 2 },
+  sc: { flexGrow: 1, flexBasis: "45%", flexDirection: "row", alignItems: "center", gap: 11, height: 64, paddingLeft: 13, paddingRight: 10, borderRadius: 24 },
+  scCircle: { width: 38, height: 38, borderRadius: 19, alignItems: "center", justifyContent: "center" },
+  scLabel: { fontFamily: fonts.bold, fontSize: 16, color: c.onSurface },
+  scState: { fontFamily: fonts.regular, fontSize: 14.5 },
   toast: { textAlign: "center", fontFamily: fonts.semibold, fontSize: 13.5, marginTop: 10 },
   lines: { borderRadius: 18, overflow: "hidden" },
   linesHead: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 16, paddingTop: 14, paddingBottom: 6 },
@@ -1285,7 +1319,5 @@ const useStyles = makeStyles((c) => ({
   aroundMin: { fontFamily: fonts.bold, fontSize: 17, color: c.onSurface, fontVariant: ["tabular-nums"] },
   aroundMinRow: { flexDirection: "row", alignItems: "baseline" },
   aroundMinSoft: { fontFamily: fonts.medium, fontSize: 13, color: c.muted },
-  quickLabel: { fontFamily: fonts.regular, fontSize: 12, color: c.onSurface },
-  quickSub: { fontFamily: fonts.regular, fontSize: 11, color: c.muted },
   list: { borderRadius: radii.card, overflow: "hidden" },
 }));
