@@ -108,7 +108,7 @@ export default function AgendaSettings() {
           <Text style={s.heroNote}>Google Agenda, Samsung Calendar, Outlook… tout agenda synchronisé sur ce téléphone.</Text>
         </View>
         {denied === "denied" ? (
-          <Group footer="Le téléphone a refusé l’accès à l’agenda. Autorisez « Agenda » pour Quai d’heure dans les réglages du téléphone.">
+          <Group footer="Le téléphone a refusé l’accès à l’agenda. Autorisez « Agenda » pour OptiGo dans les réglages du téléphone.">
             <Row testID="agenda-open-settings" icon="settings" tint={TINT.gray} label="Ouvrir les réglages" onPress={() => Linking.openSettings()} />
           </Group>
         ) : denied === "error" ? (
@@ -176,7 +176,7 @@ export default function AgendaSettings() {
       {/* 10.0 : les rappels sont des notifications du téléphone : ils se règlent dans Réglages du téléphone › Notifications */}
       <Group
         title="Rappels sur ce téléphone"
-        footer={!notifOk && lead ? "Les notifications sont coupées pour Quai d’heure : autorisez-les dans les réglages du téléphone." : undefined}
+        footer={!notifOk && lead ? "Les notifications sont coupées pour OptiGo : autorisez-les dans les réglages du téléphone." : undefined}
       >
         <ElsewhereRow
           testID="elsewhere-agenda-reminders"

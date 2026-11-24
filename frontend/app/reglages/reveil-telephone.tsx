@@ -1,7 +1,7 @@
 // Réglages du téléphone › Suivre le réveil du téléphone (10.0 : déplacé ici depuis la page Réveils, qui ne garde
 // qu'un lien — un réglage n'existe que d'un côté). L'Horloge du téléphone reliée comme l'agenda : l'objet suit chaque
 // changement, même appli fermée (récepteur Android + vérification de fond toutes les 15 min). Les réveils créés dans
-// Quai d'heure restent allumés (keep_others). On voit d'où vient le réveil lu (quelle appli), celui qu'on écarte et
+// OptiGo restent allumés (keep_others). On voit d'où vient le réveil lu (quelle appli), celui qu'on écarte et
 // pourquoi (heure du coucher…), les heures de réveil suivies, et ce qui peut bloquer (démarrage automatique, batterie).
 // Le détail de chaque étape est dans « Diagnostic du réveil » (Réglages de l'écran › Réveils).
 import Lucide from "@react-native-vector-icons/lucide";
@@ -82,7 +82,7 @@ export default function PhoneAlarmSettings() {
     if (!ok) iosAlert(t("Pas de réponse du serveur"), t("Le lien sera fait dès que le serveur répond (il peut mettre une minute à se réveiller)."));
     // 9.0 : sans ça, la nuit, Android coupe le réseau des applis fermées et le changement n'arrive pas
     else if (on && Platform.OS === "android" && !batteryUnrestricted())
-      iosAlert(t("Une dernière chose"), t("Pour que l’objet suive l’Horloge même la nuit, appli fermée, laissez Quai d’heure sans restriction de batterie."), [
+      iosAlert(t("Une dernière chose"), t("Pour que l’objet suive l’Horloge même la nuit, appli fermée, laissez OptiGo sans restriction de batterie."), [
         { text: t("Plus tard"), style: "cancel" },
         { text: t("Autoriser"), onPress: () => void askBatteryUnrestricted() },
       ]);
@@ -92,7 +92,7 @@ export default function PhoneAlarmSettings() {
   if (!followAvailable())
     return (
       <SubPage title="Réveil du téléphone" testID="settings-phone-alarm">
-        <Group footer="Sur iPhone, les réveils de l’Horloge ne peuvent pas être lus : créez vos réveils dans Quai d’heure (Réglages de l’écran › Réveils).">
+        <Group footer="Sur iPhone, les réveils de l’Horloge ne peuvent pas être lus : créez vos réveils dans OptiGo (Réglages de l’écran › Réveils).">
           <Row testID="phone-alarm-unavailable" icon="alarm-clock" tint={TINT.orange} label="Suivre le réveil du téléphone" value="Indisponible" />
         </Group>
       </SubPage>
@@ -109,7 +109,7 @@ export default function PhoneAlarmSettings() {
           <Text style={s.heroText}>{t("Reliez l’appli Horloge de ce téléphone : l’objet sonne en même temps, et suit tout seul vos changements.")}</Text>
           <View style={s.features}>
             <Feature icon="refresh-cw" title={t("Toujours à jour")} text={t("Vous changez l’heure dans l’Horloge : l’objet suit, même appli fermée")} />
-            <Feature icon="alarm-clock" title={t("Vos réveils restent allumés")} text={t("Ceux créés dans Quai d’heure sonnent aussi")} />
+            <Feature icon="alarm-clock" title={t("Vos réveils restent allumés")} text={t("Ceux créés dans OptiGo sonnent aussi")} />
             <Feature icon="wifi-off" title={t("Sonne même sans Wi‑Fi")} text={t("Le réveil est gardé dans l’objet")} />
           </View>
           <PrimaryButton testID="alarm-link" label={t("Relier l’Horloge du téléphone")} loading={busy} onPress={() => link(true)} />
@@ -148,11 +148,11 @@ export default function PhoneAlarmSettings() {
                   ? t(`${new Date(info.at).getHours()}:${pad(new Date(info.at).getMinutes())} n’est pas une heure de réveil : l’objet ne sonne pas (souvent le rappel « heure du coucher »). Le vrai réveil est lu juste après.`)
                   : info.reason === "ignored"
                     ? t(`${new Date(info.at).getHours()}:${pad(new Date(info.at).getMinutes())} vient d’une appli écartée : l’objet ne sonne pas.`)
-                    : t("Ce réveil vient de Quai d’heure lui-même : il n’est pas recopié.")}
+                    : t("Ce réveil vient de OptiGo lui-même : il n’est pas recopié.")}
               </Text>
             </View>
           ) : null}
-          <Group footer={strict ? "Android ne partage que le prochain réveil de l’appli Horloge : l’objet garde un réveil « Téléphone » calé dessus. Ce téléphone bloque les applis fermées : autorisez le « Démarrage automatique » de Quai d’heure, sinon l’objet ne suit qu’à l’ouverture de l’appli." : "Android ne partage que le prochain réveil de l’appli Horloge : l’objet garde un réveil « Téléphone » calé dessus, même appli fermée."}>
+          <Group footer={strict ? "Android ne partage que le prochain réveil de l’appli Horloge : l’objet garde un réveil « Téléphone » calé dessus. Ce téléphone bloque les applis fermées : autorisez le « Démarrage automatique » de OptiGo, sinon l’objet ne suit qu’à l’ouverture de l’appli." : "Android ne partage que le prochain réveil de l’appli Horloge : l’objet garde un réveil « Téléphone » calé dessus, même appli fermée."}>
             <Row
               testID="alarm-phone-sync"
               icon="refresh-cw"

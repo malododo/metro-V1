@@ -115,5 +115,5 @@ export function alarmLogText(events: AlarmEvent[], head: string[]): string {
       : `déclenché par ${e.d ?? "?"}`;
     return `${stamp(e.t)}  [${who}]  ${what}${e.d && e.k !== "trigger" ? ` · ${e.d}` : ""}`;
   });
-  return ["Quai d’heure · journal du réveil", ...head, "", ...lines].join("\n");
+  return ["OptiGo · journal du réveil", ...head, "", ...lines].join("\n");
 }

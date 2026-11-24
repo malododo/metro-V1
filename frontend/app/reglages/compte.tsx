@@ -175,7 +175,7 @@ function restoreError(e: unknown, file: boolean) {
   if (e instanceof PinError) return t("Cet écran est protégé par un code à 4 chiffres.");
   const st = e instanceof ApiError ? e.status : 0;
   if (!st) return t("Pas de connexion au serveur.");
-  if (file && (st === 400 || st === 422)) return t("Ce fichier n’est pas une sauvegarde de Quai d’heure.");
+  if (file && (st === 400 || st === 422)) return t("Ce fichier n’est pas une sauvegarde de OptiGo.");
   return t("La restauration n’a pas abouti. Rien n’a changé.");
 }
 

@@ -65,7 +65,7 @@ export default function Taches() {
           points={[
             { icon: "list", title: "La liste de votre choix", text: "Courses, maison, travail…" },
             { icon: "check-check", title: "Cochée là-bas, partie d’ici", text: "Une tâche faite dans Google quitte l’écran" },
-            { icon: "lock", title: "Lecture seule", text: "Quai d’heure lit vos tâches, sans rien changer" },
+            { icon: "lock", title: "Lecture seule", text: "OptiGo lit vos tâches, sans rien changer" },
           ]}
           cta="Relier Google Tasks"
           busy={busy || g.isLoading}

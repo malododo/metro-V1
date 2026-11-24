@@ -49,7 +49,7 @@ export function QrScanner({ visible, onClose, onCode }: { visible: boolean; onCl
         {perm?.granted ? (
           <View style={s.overlay} pointerEvents="none">
             <View style={s.frame} />
-            <Text style={s.hint}>Visez le QR code affiché sur l’écran Quai d’heure</Text>
+            <Text style={s.hint}>Visez le QR code affiché sur l’écran OptiGo</Text>
           </View>
         ) : null}
         <Pressable testID="qr-close" onPress={onClose} style={[s.close, { top: insets.top + 12 }]} hitSlop={10}>

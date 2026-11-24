@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Installe le serveur Quai d'heure sur un VPS Ubuntu 24.04 tout neuf (à lancer en root, une seule fois).
+# Installe le serveur OptiGo sur un VPS Ubuntu 24.04 tout neuf (à lancer en root, une seule fois).
 # Le dépôt est déjà cloné dans /opt/quai (voir deploy/README.md). Rien de secret ici : les clés vont dans deploy/.env.
 set -euo pipefail
 cd /opt/quai
@@ -23,14 +23,14 @@ chmod 600 deploy/.env
 echo "› Mise à jour automatique depuis GitHub (toutes les 5 minutes)"
 cat > /etc/systemd/system/quai-update.service <<UNIT
 [Unit]
-Description=Quai d'heure : mise à jour depuis GitHub
+Description=OptiGo : mise à jour depuis GitHub
 [Service]
 Type=oneshot
 ExecStart=/opt/quai/deploy/update.sh
 UNIT
 cat > /etc/systemd/system/quai-update.timer <<UNIT
 [Unit]
-Description=Quai d'heure : regarde GitHub toutes les 5 minutes
+Description=OptiGo : regarde GitHub toutes les 5 minutes
 [Timer]
 OnBootSec=2min
 OnUnitActiveSec=5min

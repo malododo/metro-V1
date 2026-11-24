@@ -310,6 +310,17 @@ with sync_playwright() as p:
                         shot(page, "envoyer-" + tab, "Envoyer à l'écran : l'onglet " + tab)
             page.close()
 
+    if want("nouveautes"):
+        # V10 : la carte « OptiGo 10 est là » de l'accueil, puis la page Nouveautés (grandes cartes avec image)
+        page = open_page(ctx, "/dashboard", 6000)
+        shot(page, "accueil-nouveautes", "l'accueil avec la carte « OptiGo 10 est là »")
+        page.close()
+        page = open_page(ctx, "/reglages/nouveautes", 5000)
+        shot(page, "nouveautes", "Nouveautés : le bandeau OptiGo 10 et les premières cartes")
+        scroll_all(page)
+        shot(page, "nouveautes-bas", "Nouveautés : le bas")
+        page.close()
+
     if want("carte"):
         # V10 : la carte. Paris de loin (plus d'étoile de traits gris), puis Trinité de près (la ligne 12 n'est plus coupée,
         # le tram plus fin que le métro)

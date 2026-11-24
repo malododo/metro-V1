@@ -91,7 +91,7 @@ export default function Photo() {
       const opts: ImagePicker.ImagePickerOptions = { mediaTypes: ["images"], allowsEditing: true, aspect: [5, 3], quality: 0.7 };
       if (camera) {
         const p = await ImagePicker.requestCameraPermissionsAsync();
-        if (!p.granted) return setErr("Autorisez l’appareil photo pour Quai d’heure dans les réglages du téléphone.");
+        if (!p.granted) return setErr("Autorisez l’appareil photo pour OptiGo dans les réglages du téléphone.");
       }
       const r = camera ? await ImagePicker.launchCameraAsync(opts) : await ImagePicker.launchImageLibraryAsync(opts);
       const asset = r.canceled ? null : r.assets?.[0];

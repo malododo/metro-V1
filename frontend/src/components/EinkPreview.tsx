@@ -156,12 +156,12 @@ function EinkPreviewInner({ view, fallback, unavailableStatus, editor, frameRef,
               }}
             />
           ) : (
-            <Text style={[s.nightWake, { left: 15, bottom: 12 }]}>{view.pause_minutes_left != null ? `Quai d’heure · en pause encore ${view.pause_minutes_left} min` : "Quai d’heure · en veille"}</Text>
+            <Text style={[s.nightWake, { left: 15, bottom: 12 }]}>{view.pause_minutes_left != null ? `OptiGo · en pause encore ${view.pause_minutes_left} min` : "OptiGo · en veille"}</Text>
           )}
         </View>
       ) : off && view?.pause_minutes_left != null ? (
         <View style={s.night} testID="eink-paused">
-          <Text style={s.nightWake}>Quai d’heure · en pause encore {view.pause_minutes_left} min</Text>
+          <Text style={s.nightWake}>OptiGo · en pause encore {view.pause_minutes_left} min</Text>
         </View>
       ) : off && view?.night ? (
         <View style={s.night} testID="eink-night">

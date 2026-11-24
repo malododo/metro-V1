@@ -48,7 +48,7 @@ function useBackGuard() {
         router.replace("/dashboard");
         return true;
       }
-      iosAlert(t("Quitter Quai d’heure ?"), t("L’écran continue tout seul, même sans l’appli."), [
+      iosAlert(t("Quitter OptiGo ?"), t("L’écran continue tout seul, même sans l’appli."), [
         { text: t("Rester"), style: "cancel" },
         { text: t("Quitter"), style: "destructive", onPress: () => BackHandler.exitApp() },
       ]);

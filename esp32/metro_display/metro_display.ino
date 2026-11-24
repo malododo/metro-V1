@@ -1,5 +1,5 @@
 /*
-  Quai d'heure — écran e-ink 7,5" (800×480) pour ESP32
+  OptiGo — écran e-ink 7,5" (800×480) pour ESP32
   ------------------------------------------------
   Matériel : Waveshare 7.5" e-Paper V2 noir/blanc (GxEPD2_750_T7)
              + FireBeetle ESP32 / FireBeetle 2 ESP32-E (réglage par défaut), carte "Waveshare e-Paper ESP32 Driver Board"
@@ -23,7 +23,7 @@
 
   À modifier : rien d'obligatoire. Le code d'appairage et l'URL sont déjà remplis si vous avez
   téléchargé ce fichier depuis l'app (Réglages > Code ESP32). Le Wi-Fi se règle depuis votre
-  téléphone grâce au réseau « Quai-dheure » (bibliothèque WiFiManager de tzapu à installer).
+  téléphone grâce au réseau « OptiGo » (bibliothèque WiFiManager de tzapu à installer).
 */
 
 #include <WiFi.h>
@@ -47,7 +47,7 @@
 
 // ------------------------------------------------------------------ réglages
 // Plus besoin de saisir le Wi-Fi ici : au premier démarrage, l'écran crée le réseau
-// « Quai-dheure ». Connectez-y votre téléphone, choisissez votre Wi-Fi et validez.
+// « OptiGo ». Connectez-y votre téléphone, choisissez votre Wi-Fi et validez.
 // Pour recommencer : maintenez le bouton BOOT pendant 3 s au démarrage.
 const char* DEFAULT_PAIRING_CODE = "{{PAIRING_CODE}}";
 const char* DEFAULT_API_BASE = "{{API_BASE}}";    // ex. https://metro-api-xxxx.onrender.com/api
@@ -55,7 +55,7 @@ String API_BASE;                                  // gardée dans la carte : un 
 #ifndef FW_VERSION
 #define FW_VERSION 0                              // numéro donné par GitHub (Actions › Programme de l'objet) ; 0 = téléversé à la main
 #endif
-const char* SETUP_AP_NAME  = "Quai-dheure";
+const char* SETUP_AP_NAME  = "OptiGo";
 const int   RESET_BUTTON_PIN = 0;                // bouton BOOT de l'ESP32
 char PAIRING_CODE[7] = "";
 
@@ -386,7 +386,7 @@ void drawDisplay(JsonDocument& d) {
   } else if (!(d["screen_on"] | true)) {
     if (d["paused"] | false) text(M, H - M, pauseLine(time(nullptr)).c_str(), F_R14);  // pause rapide
     else if (!d["night"].isNull()) drawNight(d["night"]);                                              // mode nuit doux
-    else text(M, H - M, "Quai d'heure · en veille", F_R14);                                     // heures calmes
+    else text(M, H - M, "OptiGo · en veille", F_R14);                                     // heures calmes
   } else if (d["widgets"].size() > 0) {
     if (!d["trip"].isNull()) drawTrip(d);                                  // 10.0 : « En route » (trajet lancé par « Partir »)
     else if (gBoard == 3) drawGare(d);                                      // grande gare : trains au départ
@@ -396,7 +396,7 @@ void drawDisplay(JsonDocument& d) {
     else if (gBoard == 5 && !(d["custom_layout"] | false)) drawMagazine(d);
     else drawWidgets(d);
   } else {
-    drawMessage("Quai d'heure", "Rien à afficher : activez au moins une information dans l'app.");
+    drawMessage("OptiGo", "Rien à afficher : activez au moins une information dans l'app.");
   }
   drawBatteryCorner();
 }
@@ -417,7 +417,7 @@ void drawPairing() {
   display.fillScreen(PAPER);
   String payload = String("QUAIDHEURE:") + PAIRING_CODE;
   drawQr(payload.c_str(), 96, 103, 11);               // 275 px, à gauche
-  text(460, 170, "Quai d'heure", F_B24);
+  text(460, 170, "OptiGo", F_B24);
   text(460, 214, "Scannez avec l'appli", F_R18);
   text(460, 244, "Réglages > Famille", F_R18);
   text(460, 318, PAIRING_CODE, u8g2_font_logisoso42_tf);
@@ -448,15 +448,15 @@ bool connectWifi() {
     return WiFi.status() == WL_CONNECTED;
   }
 
-  // Aucun Wi-Fi enregistré (première utilisation ou bouton BOOT maintenu au démarrage) : portail « Quai-dheure »
+  // Aucun Wi-Fi enregistré (première utilisation ou bouton BOOT maintenu au démarrage) : portail « OptiGo »
   WiFiManager wm;
-  WiFiManagerParameter codeParam("code", "Code d'appairage (dans l'app Quai d'heure > Réglages)", PAIRING_CODE, 6);
+  WiFiManagerParameter codeParam("code", "Code d'appairage (dans l'app OptiGo > Réglages)", PAIRING_CODE, 6);
   wm.addParameter(&codeParam);
-  wm.setTitle("Quai d'heure");
+  wm.setTitle("OptiGo");
   wm.setConfigPortalTimeout(300);  // 5 min puis nouvel essai
   wm.setAPCallback([](WiFiManager*) {
     showMessage("Configurer le Wi-Fi",
-                "Sur votre téléphone, rejoignez le réseau « Quai-dheure », puis choisissez votre Wi-Fi.", true);
+                "Sur votre téléphone, rejoignez le réseau « OptiGo », puis choisissez votre Wi-Fi.", true);
   });
   auto saveCode = [&codeParam]() {
     String c = String(codeParam.getValue());
@@ -1085,7 +1085,7 @@ void drawFlapDoc(JsonDocument& d) {
   setColors(false);
   display.fillScreen(PAPER);
   text(24, 62, "DEPARTS", u8g2_font_helvB24_tf);
-  text(W - 24, 62, "QUAI D'HEURE", F0_R18, true);
+  text(W - 24, 62, "OPTIGO", F0_R18, true);
   int y = 92;
   for (JsonArray row : d["easter"]["rows"].as<JsonArray>()) {
     if (y > H - 70) break;
@@ -1188,7 +1188,7 @@ void updateOnce(bool full) {
     if (code != 200) ntpFallback();  // 10.0 : serveur muet après une coupure de courant : l'heure d'Internet
     if (code == 404) {
       gHaveDoc = false;
-      showMessage("Code inconnu", "Ouvrez l'app Quai d'heure pour vérifier le code d'appairage.", full);
+      showMessage("Code inconnu", "Ouvrez l'app OptiGo pour vérifier le code d'appairage.", full);
       return;
     }
     if (code == 200) {

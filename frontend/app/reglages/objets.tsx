@@ -36,7 +36,7 @@ export default function MyScreens() {
   };
 
   return (
-    <SubPage title="Mes écrans" back="Accueil" testID="settings-screens" lead="Tous vos Quai d’heure : ceux de ce téléphone, et ceux de vos proches.">
+    <SubPage title="Mes écrans" back="Accueil" testID="settings-screens" lead="Tous vos OptiGo : ceux de ce téléphone, et ceux de vos proches.">
       <Group title="Sur ce téléphone" footer="Chaque écran garde son trajet, ses réveils et son affichage. Touchez-en un pour le régler.">
         {list.map((d) => (
           <Pressable key={d.id} testID={`screen-${d.id}`} onPress={() => go(d.id)} style={({ pressed }) => [s.row, pressed && { backgroundColor: colors.surfaceTertiary }]}>

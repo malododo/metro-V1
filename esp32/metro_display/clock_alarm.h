@@ -870,10 +870,10 @@ void drawAnalogClock(time_t now, const struct tm& lt, bool station = false) {
 // 84 px (la police de 42 px dessinée deux fois plus grande) ; en 58 px si une ligne ne tient pas. La date et la météo dessous.
 // ------------------------------------------------------------------ 10.0 : « 1900 », le cadran Art nouveau (secret)
 // Façon entrées de métro d'époque : deux tiges qui montent des coins et se recourbent, leurs lanternes, la plaque
-// « QUAI D'HEURE » entre elles sous un arc, et l'heure en grand dessous. On l'obtient en écrivant « 1900 » dans
+// « OPTIGO » entre elles sous un arc, et l'heure en grand dessous. On l'obtient en écrivant « 1900 » dans
 // « Décrire » de l'appli.
 // V10, point 19 : « 1900 », d'après l'entrée de Porte Dauphine (Guimard). La marquise en éventail, l'arc en fer à
-// cheval, les tiges, le panneau « QUAi D'HeURe » et les clôtures sont une image (art_1900.h, esp32/tools/gen_1900.py) ;
+// cheval, les tiges, le panneau « OPTiGo » et les clôtures sont une image (art_1900.h, esp32/tools/gen_1900.py) ;
 // l'heure (chiffres de la même police, image aussi) et la date sont posées sous le panneau.
 int digits1900Width(const String& s) {
   int w = 0;
@@ -1084,10 +1084,10 @@ void drawAlarmClock(time_t now, const struct tm& lt) {
 
 // ------------------------------------------------------------------ choix de l'écran horloge
 String pauseLine(time_t now) {
-  if (gPausedUntil <= now) return "Quai d'heure · en veille";
+  if (gPausedUntil <= now) return "OptiGo · en veille";
   struct tm pt;
   localTm(gPausedUntil, gUtcOffset, &pt);
-  return String("Quai d'heure · en pause jusqu'à ") + hhmmStr(pt.tm_hour, pt.tm_min);
+  return String("OptiGo · en pause jusqu'à ") + hhmmStr(pt.tm_hour, pt.tm_min);
 }
 
 // Palettes (tableaux d'aéroport à volets) : chaque chiffre sur sa plaque noire, fendue en son milieu

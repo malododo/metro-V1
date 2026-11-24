@@ -106,7 +106,7 @@ export function Intro({ ready, onDone }: { ready: boolean; onDone: () => void })
               ]}
             />
           </View>
-          <Text style={[st.name, { fontFamily: fonts.semibold }]}>Quai d’heure</Text>
+          <Text style={[st.name, { fontFamily: fonts.semibold }]}>OptiGo</Text>
           <Text style={[st.line, { fontFamily: fonts.regular }]}>{status}</Text>
         </Animated.View>
       </Animated.View>

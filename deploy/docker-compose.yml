@@ -1,4 +1,4 @@
-# Le serveur Quai d'heure sur le VPS : l'API, et Caddy devant (HTTPS automatique avec Let's Encrypt)
+# Le serveur OptiGo sur le VPS : l'API, et Caddy devant (HTTPS automatique avec Let's Encrypt)
 services:
   api:
     build:

@@ -1,4 +1,4 @@
-// Réglages de l'écran › Réveils (10.0, maquette QH10-07). Quai d'heure est la source des réveils : on les crée ici
+// Réglages de l'écran › Réveils (10.0, maquette QH10-07). OptiGo est la source des réveils : on les crée ici
 // (« + » en haut), le serveur les garde, l'objet les reçoit et sonne même sans Wi-Fi, et chacun peut être posé aussi
 // dans l'Horloge du téléphone. La liste : l'heure en grands chiffres, un interrupteur, et une ligne « Lun → Ven ·
 // Départs sur l'objet ». « Suivre le réveil du téléphone » est rangé dans Réglages du téléphone : ici, seulement un

@@ -120,7 +120,7 @@ export function ReportSheet({ visible, onClose, from, journal: journalDefault = 
 
   const code = m.device?.device_id ?? null;
   const text = [
-    `Quai d’heure · signalement${from ? ` depuis ${from}` : ""}`,
+    `OptiGo · signalement${from ? ` depuis ${from}` : ""}`,
     "",
     msg.trim() || "(pas de message)",
     ...(withJournal ? ["", "— Journal de l’appli", ...parts.journal.map((x) => scrub(x, code))] : []),
@@ -138,7 +138,7 @@ export function ReportSheet({ visible, onClose, from, journal: journalDefault = 
   };
   const mail = () => {
     const body = text.length > 1800 ? `${text.slice(0, 1800)}…` : text;
-    Linking.openURL(`mailto:${SUPPORT_MAIL}?subject=${encodeURIComponent(`Quai d’heure ${Constants.expoConfig?.version ?? ""} · ${t("Signaler un souci")}`)}&body=${encodeURIComponent(body)}`).catch(() => undefined);
+    Linking.openURL(`mailto:${SUPPORT_MAIL}?subject=${encodeURIComponent(`OptiGo ${Constants.expoConfig?.version ?? ""} · ${t("Signaler un souci")}`)}&body=${encodeURIComponent(body)}`).catch(() => undefined);
     onClose();
   };
 

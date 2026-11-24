@@ -15,7 +15,7 @@ export default function Help() {
   const params = useLocalSearchParams<{ report?: string }>();
   const [report, setReport] = useState(params?.report === "1");
   const version = Constants.expoConfig?.version ?? "";
-  const mail = () => Linking.openURL(`mailto:${SUPPORT_MAIL}?subject=${encodeURIComponent(`Quai d’heure ${version}`)}`).catch(() => undefined);
+  const mail = () => Linking.openURL(`mailto:${SUPPORT_MAIL}?subject=${encodeURIComponent(`OptiGo ${version}`)}`).catch(() => undefined);
 
   return (
     <SubPage title="Aide" testID="settings-help" lead="Une question, un souci ? Écrivez-nous ou signalez-le d’ici.">

@@ -13,6 +13,7 @@ import { InstallHint } from "@/src/components/InstallHint";
 import { Rolling } from "@/src/components/Rolling";
 import { ShakeTrain } from "@/src/components/ShakeTrain";
 import { HomeTour, tourPending, tourRef } from "@/src/components/HomeTour";
+import { useNewsCard } from "@/src/news";
 import { PhoneShortcuts } from "@/src/components/PhoneShortcuts";
 import { useLabo } from "@/src/labo";
 
@@ -108,6 +109,7 @@ export default function Dashboard() {
   const [titleMenu, setTitleMenu] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
   const [seenAlerts, setSeenAlerts] = useState<Record<string, number> | null>(null);
   const [remindAt, setRemindAt] = useState<string | null>(null);
+  const [newsCard, dismissNews] = useNewsCard(); // V10 : « OptiGo 10 est là », une seule fois
   const { data: screens = [] } = useMyDevices();
   // La roue crantée tourne quand on l'ouvre, et revient en place au retour
   const spin = useRef(new Animated.Value(0)).current;
@@ -392,6 +394,20 @@ export default function Dashboard() {
       {banner ? (
         <Appear key={`screen-alert-${banner.id}`} delay={0}>
           <AlertBanner a={banner} onOpen={() => setAlertsOpen(true)} onClose={() => dismissAlert(banner.id)} />
+        </Appear>
+      ) : null}
+      {newsCard && !screenCard ? (
+        <Appear key="news-10" delay={0}>
+          <Pressable onPress={() => router.push("/reglages/nouveautes")} style={[s.card, { backgroundColor: colors.brandPrimary }]} testID="news-card">
+            <Lucide name="sparkles" size={21} color="#FFFFFF" />
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text style={s.cardTitle} numberOfLines={1}>{t("OptiGo 10 est là")}</Text>
+              <Text style={s.cardSub} numberOfLines={2}>{t("Ce qui change, en 1 minute")}</Text>
+            </View>
+            <Pressable onPress={dismissNews} hitSlop={12} testID="news-card-close" accessibilityLabel={t("Fermer")}>
+              <Lucide name="x" size={18} color="rgba(255,255,255,0.85)" />
+            </Pressable>
+          </Pressable>
         </Appear>
       ) : null}
       {screenCard ? (

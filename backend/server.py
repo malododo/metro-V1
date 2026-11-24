@@ -3842,7 +3842,7 @@ class PhoneAlarmIn(BaseModel):
     follow: Optional[bool] = None  # suivre (ou ne plus suivre) le réveil du téléphone
     app: Optional[str] = Field(default=None, max_length=120)  # 9.0 : l'appli qui a posé ce réveil (com.android.deskclock…)
     skipped: Optional[int] = Field(default=None, ge=0, le=4_102_444_800_000)  # 9.0 : un « réveil » écarté (heure du coucher, hors des heures de réveil), pour l'afficher
-    # 10.0 : Quai d'heure est la source des réveils. L'appli 10.0 envoie keep_others=true : suivre le téléphone vient EN
+    # 10.0 : OptiGo est la source des réveils. L'appli 10.0 envoie keep_others=true : suivre le téléphone vient EN
     # PLUS des réveils de l'appli (avant, ils étaient tous éteints, « mis en attente », dès qu'on reliait l'Horloge).
     keep_others: Optional[bool] = None
     by: Optional[str] = Field(default=None, max_length=12)  # qui envoie : « android » (récepteur), « app », « fond » (tâche de fond)
@@ -3907,7 +3907,7 @@ async def phone_alarm(device_id: str, body: PhoneAlarmIn, request: Request = Non
                 keep = p_at > now and body.skipped / 1000 < p_at.timestamp()
             except ValueError:
                 keep = False
-        # 10.0 : le téléphone sonne à l'heure d'un réveil de Quai d'heure (posé « aussi dans l'Horloge ») : c'est le même
+        # 10.0 : le téléphone sonne à l'heure d'un réveil de OptiGo (posé « aussi dans l'Horloge ») : c'est le même
         # réveil. Pas de réveil « Téléphone » en double (l'objet aurait affiché deux réveils et pu sonner deux fois).
         same = None if keep else alarm_logic.same_alarm(alarm_logic.as_dicts(dev.alarms), at)
         new = None if keep else phone_alarm_list(dev.alarms, None if same else at)
@@ -5991,7 +5991,7 @@ async def google_link(device_id: str, what: str = "tasks", request: Request = No
 def google_page(title: str, text: str, ok: bool, what: str = "tasks") -> Response:
     back = ("frontend://reglages/mails" if what == "gmail" else "frontend://reglages/taches") + ("?linked=1" if ok else "")
     html = f"""<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Quai d'heure</title><style>body{{font-family:-apple-system,system-ui,sans-serif;background:#F2F2F7;margin:0;display:flex;min-height:100vh;align-items:center;justify-content:center}}
+<title>OptiGo</title><style>body{{font-family:-apple-system,system-ui,sans-serif;background:#F2F2F7;margin:0;display:flex;min-height:100vh;align-items:center;justify-content:center}}
 .c{{background:#fff;border-radius:22px;padding:32px 24px;max-width:340px;text-align:center;margin:16px}}h1{{font-size:24px;margin:12px 0 8px}}p{{color:#6b6b70;line-height:1.45}}
 a{{display:block;margin-top:22px;background:#0A84FF;color:#fff;text-decoration:none;font-weight:600;padding:14px;border-radius:26px}}</style></head>
 <body><div class="c"><div style="font-size:44px">{'✓' if ok else '!'}</div><h1>{title}</h1><p>{text}</p><a href="{back}">Revenir dans l'appli</a></div>
@@ -6688,7 +6688,7 @@ async def device_sync(device_id: str, body: SyncIn):
     extra["syncs"] = syncs
     await record_status(dev, body.battery_level, body.wifi_ok, extra)
     if syncs == 1000 and not message_left_minutes(dev.message.model_dump() if dev.message else None, datetime.now(PARIS)):
-        dev.message = Message(text="Mille passages à l'heure. Merci !", sender="Quai d'heure",
+        dev.message = Message(text="Mille passages à l'heure. Merci !", sender="OptiGo",
                               until=(datetime.now(PARIS) + timedelta(hours=1)).isoformat())
         await db.devices.update_one({"_id": ObjectId(dev.id)}, {"$set": {"message": dev.message.model_dump()}})
     await upgrade_demo_stops(dev)
@@ -6804,7 +6804,7 @@ def clean_email(e: str) -> str:
 FREE_MAIL_DOMAINS = {"gmail.com", "googlemail.com", "outlook.com", "outlook.fr", "hotmail.com", "hotmail.fr", "live.com", "live.fr",
                      "msn.com", "yahoo.com", "yahoo.fr", "icloud.com", "me.com", "mac.com", "orange.fr", "wanadoo.fr", "free.fr",
                      "sfr.fr", "laposte.net", "gmx.fr", "gmx.com", "gmx.de", "proton.me", "protonmail.com", "aol.com"}
-RESEND_TEST_FROM = "Quai d'heure <onboarding@resend.dev>"  # expéditeur d'essai de Resend : n'écrit qu'au titulaire du compte Resend
+RESEND_TEST_FROM = "OptiGo <onboarding@resend.dev>"  # expéditeur d'essai de Resend : n'écrit qu'au titulaire du compte Resend
 SMTP_TIMEOUT = 10
 SMTP_PAUSE = 1800
 MAIL_STATE: dict = {"last_ok": None, "last_fail": None, "smtp_skip_until": 0.0, "loaded": False}
@@ -6847,7 +6847,7 @@ def smtp_settings() -> dict:
 
 def smtp_from() -> str:
     user = _env("SMTP_USER")
-    return _env("MAIL_FROM") or (f"Quai d'heure <{user}>" if "@" in user else "Quai d'heure <noreply@quaidheure.app>")
+    return _env("MAIL_FROM") or (f"OptiGo <{user}>" if "@" in user else "OptiGo <noreply@quaidheure.app>")
 
 
 def resend_settings() -> dict:
@@ -6859,7 +6859,7 @@ def resend_settings() -> dict:
         problems.append(f"RESEND_FROM : une adresse @{_addr_domain(frm)} ne peut pas être l'expéditeur chez Resend (il faut un domaine à vous, vérifié chez Resend)")
         frm = ""
     if frm and "@" not in frm:
-        problems.append("RESEND_FROM doit contenir une adresse, par exemple Quai d'heure <bonjour@votre-domaine.fr>")
+        problems.append("RESEND_FROM doit contenir une adresse, par exemple OptiGo <bonjour@votre-domaine.fr>")
         frm = ""
     return {"key": _env("RESEND_API_KEY"), "from": frm or RESEND_TEST_FROM, "ready": bool(_env("RESEND_API_KEY")),
             "test_sender": not frm, "problems": problems}
@@ -6984,7 +6984,7 @@ async def send_mail_info(to: str, subject: str, text: str) -> dict:
     """Envoie un e-mail : SMTP d'abord (s'il est réglé et joignable), puis Resend en secours.
     Réponse : {ok, via ("smtp", "resend" ou None), error (phrase claire, sans secret, ou None)}."""
     html = "<div style=\"font-family:-apple-system,Segoe UI,Roboto,sans-serif;font-size:16px;line-height:1.5;color:#111\">" + \
-        "".join(f"<p>{p}</p>" for p in text.split("\n\n")) + "<p style=\"color:#888;font-size:13px\">Quai d'heure</p></div>"
+        "".join(f"<p>{p}</p>" for p in text.split("\n\n")) + "<p style=\"color:#888;font-size:13px\">OptiGo</p></div>"
     sm, rs = smtp_settings(), resend_settings()
     error = None
     if sm["ready"] and time.time() >= MAIL_STATE["smtp_skip_until"]:
@@ -7091,7 +7091,7 @@ async def send_verify_code(acc: dict) -> dict:
     Retient l'heure et le résultat de l'envoi (« Le mail est parti à 9:40 » dans l'appli)."""
     c = new_code()
     now = time.time()
-    res = await send_mail_info(acc["email"], f"{c['code']} : votre code Quai d'heure",
+    res = await send_mail_info(acc["email"], f"{c['code']} : votre code OptiGo",
                                f"Bonjour {acc.get('name', '')},\n\nVoici le code pour confirmer votre adresse : <b>{c['code']}</b>\n\n"
                                "Il est valable 30 minutes. Si vous n'avez pas créé de compte, ignorez ce message.")
     mail = {"at": datetime.now(timezone.utc).isoformat(), "ok": res["ok"], "via": res["via"]}
@@ -7253,7 +7253,7 @@ async def login(body: LoginIn):
         raise HTTPException(401, "E-mail ou mot de passe incorrect")
     _login_fails.pop(email, None)
     if acc.get("verified"):  # prévenir d'une connexion (on la voit si ce n'est pas nous)
-        asyncio.create_task(send_mail(email, "Nouvelle connexion à votre compte Quai d'heure",
+        asyncio.create_task(send_mail(email, "Nouvelle connexion à votre compte OptiGo",
                                       f"Bonjour {acc.get('name', '')},\n\nUn téléphone vient de se connecter à votre compte "
                                       f"(le {datetime.now(PARIS).strftime('%d/%m à %H:%M')}).\n\nSi ce n'est pas vous : "
                                       "changez votre mot de passe dans l'appli (Compte), puis « Déconnecter les autres appareils »."))
@@ -7343,7 +7343,7 @@ async def mail_code_request(body: MailCodeIn):
     await db.mail_codes.update_one({"_id": email}, {"$set": {**{k: v for k, v in c.items() if k != "code"}, "t": time.time()}}, upsert=True)
     acc = await db.accounts.find_one({"email": email})
     hello = f"Bonjour {acc.get('name', '')}," if acc else "Bonjour,"
-    ok = await send_mail(email, f"{c['code']} : votre code Quai d'heure",
+    ok = await send_mail(email, f"{c['code']} : votre code OptiGo",
                          f"{hello}\n\nVoici votre code pour {'vous connecter' if acc else 'créer votre compte'} : <b>{c['code']}</b>\n\n"
                          "Il est valable 30 minutes. Si vous n'avez rien demandé, ignorez ce message.")
     if not ok:
@@ -7804,7 +7804,7 @@ def backup_summary(cfg: dict) -> dict:
 
 def export_config(dev: Device, name: str = "") -> dict:
     cfg = dev.model_dump(by_alias=True, include=set(backup_fields()))
-    return {"format": BACKUP_FORMAT, "version": BACKUP_VERSION, "app": "Quai d'heure",
+    return {"format": BACKUP_FORMAT, "version": BACKUP_VERSION, "app": "OptiGo",
             "exported_at": datetime.now(PARIS).isoformat(timespec="seconds"),
             "device": {"code": dev.device_id, "name": (name or "").strip()[:40]},
             "summary": backup_summary(cfg), "config": cfg}
@@ -7817,7 +7817,7 @@ def read_backup(raw: Any) -> dict:
     if isinstance(raw, str):
         s = raw.strip()
         if len(s) > BACKUP_MAX_CHARS:
-            raise ValueError("Fichier trop gros pour être une sauvegarde Quai d'heure")
+            raise ValueError("Fichier trop gros pour être une sauvegarde OptiGo")
         if s.startswith("data:"):
             try:
                 s = base64.b64decode(s.split(",", 1)[1]).decode("utf-8-sig")
@@ -7826,9 +7826,9 @@ def read_backup(raw: Any) -> dict:
         try:
             data = json.loads(s.lstrip("﻿"))
         except ValueError:
-            raise ValueError("Ce fichier n'est pas une sauvegarde Quai d'heure")
+            raise ValueError("Ce fichier n'est pas une sauvegarde OptiGo")
     if not isinstance(data, dict) or data.get("format") != BACKUP_FORMAT or not isinstance(data.get("config"), dict):
-        raise ValueError("Ce fichier n'est pas une sauvegarde Quai d'heure")
+        raise ValueError("Ce fichier n'est pas une sauvegarde OptiGo")
     v = data.get("version")
     if isinstance(v, bool) or not isinstance(v, int) or v < 1:
         raise ValueError("Sauvegarde sans numéro de version : elle ne peut pas être lue")

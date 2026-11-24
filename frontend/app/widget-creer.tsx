@@ -260,7 +260,7 @@ export default function WidgetCreer() {
                   ? "Le widget « Composé » montrera cette phrase. Vous pouvez en créer d’autres."
                   : done === "saved"
                     ? "Le widget posé qui montre cette phrase se met à jour."
-                    : "Pour le poser : appui long sur l’écran d’accueil › Widgets › Quai d’heure › « Composé ». Il montrera cette phrase.",
+                    : "Pour le poser : appui long sur l’écran d’accueil › Widgets › OptiGo › « Composé ». Il montrera cette phrase.",
               )}
             </Text>
             {done !== "saved" ? (

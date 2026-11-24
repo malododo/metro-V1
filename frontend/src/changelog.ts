@@ -3,6 +3,23 @@ export type Release = { version: string; date: string; title: string; items: str
 
 export const CHANGELOG: Release[] = [
   {
+    version: "10.0",
+    date: "24 novembre 2026",
+    title: "OptiGo",
+    items: [
+      "Quai d’heure devient OptiGo.",
+      "Un accueil plus clair : l’aperçu de l’écran dans son cadre en bois, « Au mur · vu il y a 2 min », Transport, Horloge ou Maison d’un toucher, et la couleur de l’appli au choix.",
+      "Les mises à jour de l’appli arrivent toutes seules, sans réinstaller d’APK (Réglages › Mise à jour de l’appli).",
+      "Le Programme : la semaine et le week-end, des moments dans la journée, la nuit et l’horloge de nuit, sur une seule page.",
+      "Réglages de l’écran rangés : chaque réglage à un seul endroit, et des pages réunies (Agenda, Du téléphone, Envoyer à l’écran, Réveils et son, L’objet).",
+      "Fiches horaires plus légères : « toutes les 3 min en ce moment » pour le métro et le tram, les prochains trains d’une gare pour le RER et le train.",
+      "Toute la France : chaque réseau est proposé partout où il a des arrêts (le Zest jusqu’à La Brigue et Tende), et le temps réel pour 35 réseaux de plus.",
+      "Les gares SNCF sans clé : retards, trains supprimés et arrêts sautés, et toutes les gares de France dans la recherche.",
+      "Sur l’objet : le style Magazine redessiné ; Minimal et Gros texte laissent la place au style Quai.",
+      "Quatre raccourcis sur la page Téléphone, une présentation en trois bulles sur le vrai accueil, et l’appli qui marche sans internet.",
+    ],
+  },
+  {
     version: "9.0",
     date: "12 novembre 2026",
     title: "En toute confiance",
@@ -31,7 +48,7 @@ export const CHANGELOG: Release[] = [
       "Recherche d’adresses refaite (IGN et OpenStreetMap) : la rue exacte en France d’abord, plus de Belgique ni de Canada par erreur ; les sommets, lacs et lieux-dits aussi.",
       "Sur iPhone : l’appli web s’installe sur l’écran d’accueil depuis Safari et s’ouvre en plein écran. De quoi la partager avec vos amis.",
       "Compte : les e-mails partent vraiment (une adresse Gmail reliée au serveur), connexion sans mot de passe par un code, et le téléphone retient le mot de passe.",
-      "Le site : créer son compte, les départs en direct de n’importe quelle station sans compte, et le mode tableau — une tablette ou un ordinateur devient un Quai d’heure.",
+      "Le site : créer son compte, les départs en direct de n’importe quelle station sans compte, et le mode tableau — une tablette ou un ordinateur devient un OptiGo.",
       "Écran Maison : quatre séparations de plus — relief, pointillés, étiquettes, aéré — choisies sur des miniatures, sur l’objet comme dans l’appli.",
       "Éditeur : « Case » refait (son type, ses 16 tailles en mini-écrans) ; agrandir une case ne sautille plus.",
       "Widgets : une galerie comme sur iPhone, les grands et les petits à part, chacun sur son fond.",
@@ -55,7 +72,7 @@ export const CHANGELOG: Release[] = [
       "Synchronisation en direct : appli ouverte ou réglage changé, l’objet relit le serveur toutes les 15 secondes. Une ligne dit quand l’écran s’est connecté pour la dernière fois.",
       "Itinéraire repensé : départ et arrivée se choisissent ensemble, l’un sous l’autre. « Rien ne presse » : partez plus tard sans arriver plus tard.",
       "Page Téléphone : « Autour de moi », les prochains passages des arrêts les plus proches, où que vous soyez.",
-      "Gmail relié directement par Google, sans les notifications. Pour WhatsApp, l’accès s’ouvre droit sur l’interrupteur de Quai d’heure.",
+      "Gmail relié directement par Google, sans les notifications. Pour WhatsApp, l’accès s’ouvre droit sur l’interrupteur de OptiGo.",
       "Mes départs : « Modifier », puis glissez une ligne par sa poignée pour changer l’ordre.",
       "Widgets du téléphone : tous visibles d’un coup, un « + » pour poser chacun.",
       "Retour : l’appli demande avant de se fermer, et ne quitte plus depuis une page de réglages.",

@@ -1,5 +1,5 @@
 // Réveils : l'appli, le serveur, l'objet et le téléphone (10.0).
-// Quai d'heure est la source des réveils : on les crée dans l'appli, le serveur les garde, l'objet les reçoit à sa
+// OptiGo est la source des réveils : on les crée dans l'appli, le serveur les garde, l'objet les reçoit à sa
 // synchro suivante (au plus 15 min) et les enregistre — il sonne ensuite même sans Wi-Fi. Un réveil peut aussi être
 // posé dans l'Horloge du téléphone (« Aussi dans l'Horloge du téléphone », sans ouvrir l'Horloge).
 // En plus, « Suivre le réveil du téléphone » (réglage du côté Téléphone) : Android ne laisse lire que le PROCHAIN
@@ -220,7 +220,7 @@ const clockDays = (a: Alarm10) => (a.once ? [] : a.days);
 // Pose le réveil dans l'Horloge (sans l'ouvrir) et le note dans le journal
 export async function pushToClock(a: Alarm10): Promise<ClockResult> {
   const [h, m] = a.time.split(":").map(Number);
-  const r = addClockAlarm(h, m, clockDays(a), a.label || "Quai d’heure");
+  const r = addClockAlarm(h, m, clockDays(a), a.label || "OptiGo");
   await logAlarm({ k: "clock", src: "app", at: nextRingOf(a), ok: r === "ok", r: r === "ok" ? undefined : r, d: `${a.time}${a.label ? ` · ${a.label}` : ""}` });
   return r;
 }

@@ -37,14 +37,14 @@ docker compose up -d
 echo "› Sauvegarde chaque nuit à 3 h 30 (les 14 dernières, dans /opt/quai-backups)"
 cat > /etc/systemd/system/quai-backup.service <<UNIT
 [Unit]
-Description=Quai d'heure : sauvegarde de la base
+Description=OptiGo : sauvegarde de la base
 [Service]
 Type=oneshot
 ExecStart=/usr/bin/env bash /opt/quai/deploy/db-backup.sh
 UNIT
 cat > /etc/systemd/system/quai-backup.timer <<UNIT
 [Unit]
-Description=Quai d'heure : sauvegarde de la base chaque nuit
+Description=OptiGo : sauvegarde de la base chaque nuit
 [Timer]
 OnCalendar=*-*-* 03:30
 Persistent=true

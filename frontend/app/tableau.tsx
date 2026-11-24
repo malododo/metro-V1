@@ -1,5 +1,5 @@
 // Mode tableau (8.0, développé en 9.0) : une vieille tablette, un ordinateur, un téléphone posé sur l'étagère… devient
-// un Quai d'heure. Trois façons de le remplir :
+// un OptiGo. Trois façons de le remplir :
 //   · Départs  — l'heure, la météo, vos prochains départs (« partir dans 2 min »), la perturbation du moment ;
 //   · Comme l'objet — exactement l'écran à encre du mur, en grand ;
 //   · Grande horloge — l'heure en très grand, la date, la météo, et le prochain départ en une ligne.

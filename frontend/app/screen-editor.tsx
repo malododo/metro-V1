@@ -417,7 +417,7 @@ export default function ScreenEditor() {
     try {
       const r = await api<{ code: string }>("/layouts", { method: "POST", body: JSON.stringify({ widgets: layout, grid_cols: GRID_COLS }) });
       const link = Linking.createURL("/import", { queryParams: { code: r.code } });
-      await Share.share({ message: `Mon écran Quai d’heure : code ${r.code}\n${link}` });
+      await Share.share({ message: `Mon écran OptiGo : code ${r.code}\n${link}` });
     } catch {
       setMsg("Partage impossible");
     }

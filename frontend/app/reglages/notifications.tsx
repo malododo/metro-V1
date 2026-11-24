@@ -80,7 +80,7 @@ export default function NotificationSettings() {
   return (
     <SubPage title="Notifications" testID="settings-notifications" lead="Ce que le téléphone vous signale : l’heure de partir, le trafic de vos lignes, l’agenda.">
       {!allowed ? (
-        <Group footer="Les notifications de Quai d’heure sont coupées sur ce téléphone.">
+        <Group footer="Les notifications de OptiGo sont coupées sur ce téléphone.">
           <Row
             testID="notif-allow"
             icon="bell-off"
@@ -228,7 +228,7 @@ export default function NotificationSettings() {
         style={[s.test, { backgroundColor: colors.brandHalo }]}
         onPress={async () => {
           await turnOn();
-          await notifyNow(t("Quai d’heure · essai"), t("Voici à quoi ressemble une notification. Tout fonctionne sur ce téléphone."), "traffic", undefined, { always: true });
+          await notifyNow(t("OptiGo · essai"), t("Voici à quoi ressemble une notification. Tout fonctionne sur ce téléphone."), "traffic", undefined, { always: true });
           setSent(true);
           setTimeout(() => setSent(false), 4000);
         }}

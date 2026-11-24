@@ -57,7 +57,7 @@ export default function About() {
 
   const mail = () =>
     Linking.openURL(
-      `mailto:${SUPPORT_MAIL}?subject=${encodeURIComponent(`Quai d’heure ${version}`)}&body=${encodeURIComponent(`\n\n—\nVersion ${version} · objet ${device?.device_id ?? "?"} · programme n° ${device?.firmware_version ?? "?"}`)}`,
+      `mailto:${SUPPORT_MAIL}?subject=${encodeURIComponent(`OptiGo ${version}`)}&body=${encodeURIComponent(`\n\n—\nVersion ${version} · objet ${device?.device_id ?? "?"} · programme n° ${device?.firmware_version ?? "?"}`)}`,
     ).catch(() => undefined);
   const reset = () =>
     iosAlert(
@@ -86,7 +86,7 @@ export default function About() {
           </Animated.View>
         </Pressable>
         {said ? <Text style={[s.said, { color: colors.brandPrimary }]}>« {t(said)} »</Text> : null}
-        <Text style={s.heroName}>Quai d’heure</Text>
+        <Text style={s.heroName}>OptiGo</Text>
         <Text style={s.heroSub}>
           Version {version}
           {builtLabel ? ` · ${builtLabel}` : ""}

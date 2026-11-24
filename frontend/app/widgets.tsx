@@ -120,7 +120,7 @@ export default function Widgets() {
     if (k.name === "QuaiCompose") return router.push("/widget-creer");
     const ok = await pinPhoneWidget(k.name);
     haptic("success");
-    showToast(ok ? `${t(k.label)} · ${t("confirmez sur l’écran d’accueil")}` : t("Appui long sur l’écran d’accueil › Widgets › Quai d’heure"), ok);
+    showToast(ok ? `${t(k.label)} · ${t("confirmez sur l’écran d’accueil")}` : t("Appui long sur l’écran d’accueil › Widgets › OptiGo"), ok);
   };
 
   // le dessin d'un widget, à la taille donnée, dans l'apparence choisie (« Mes lignes » sombre si demandé)
@@ -164,10 +164,10 @@ export default function Widgets() {
 
   return (
     <View style={{ flex: 1 }}>
-      <SubPage title="Widgets" back="Réglages" testID="widgets-page" lead="Quai d’heure sur l’écran d’accueil du téléphone, sans ouvrir l’appli.">
+      <SubPage title="Widgets" back="Réglages" testID="widgets-page" lead="OptiGo sur l’écran d’accueil du téléphone, sans ouvrir l’appli.">
         {/* posés sur votre téléphone */}
         {placed ? (
-          <Group title="Posés sur votre téléphone" footer={placedRows.length ? undefined : "Touchez « Ajouter » sous un widget plus bas, ou appui long sur l’écran d’accueil › Widgets › Quai d’heure."} testID="widgets-poses">
+          <Group title="Posés sur votre téléphone" footer={placedRows.length ? undefined : "Touchez « Ajouter » sous un widget plus bas, ou appui long sur l’écran d’accueil › Widgets › OptiGo."} testID="widgets-poses">
             {placedRows.length ? (
               placedRows.map((x) => (
                 <Pressable
@@ -204,7 +204,7 @@ export default function Widgets() {
         </View>
 
         {waiting.length ? (
-          <Group title="Décrits, à poser" footer="Appui long sur l’écran d’accueil › Widgets › Quai d’heure › « Composé » : il prend la dernière phrase créée." testID="widgets-a-poser">
+          <Group title="Décrits, à poser" footer="Appui long sur l’écran d’accueil › Widgets › OptiGo › « Composé » : il prend la dernière phrase créée." testID="widgets-a-poser">
             {waiting.map((r) => (
               <Pressable key={r.id} testID={`widget-phrase-${r.id}`} onPress={() => router.push(`/widget-creer?id=${r.id}` as any)} style={({ pressed }) => [s.prow, pressed && { backgroundColor: colors.surfaceTertiary }]}>
                 <Thumb line={null} count={0} icon="sparkles" compose />

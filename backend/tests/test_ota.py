@@ -24,7 +24,7 @@ def make_update(base: Path, runtime: str, name: str, label: str, bundle: bytes =
     meta = {"version": 0, "bundler": "metro", "fileMetadata": {p: {"bundle": "_expo/static/js/android/entry-abc.hbc",
                                                                    "assets": [{"path": "assets/f00d", "ext": "png"}]} for p in platforms}}
     (u / "metadata.json").write_text(json.dumps(meta))
-    (u / "expoConfig.json").write_text(json.dumps({"name": "Quai d'heure", "version": label}))
+    (u / "expoConfig.json").write_text(json.dumps({"name": "OptiGo", "version": label}))
     (u / "info.json").write_text(json.dumps({"label": label, "notes": ["Mes lieux"], "created_at": f"2026-11-2{name[-1]}T10:00:00.000Z"}))
     return u
 

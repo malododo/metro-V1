@@ -1,5 +1,5 @@
 """V10, point 19 — le cadran secret « 1900 », d'après l'entrée de Porte Dauphine (Guimard) : la marquise en éventail,
-l'arc en fer à cheval, les tiges en fonte, le panneau « QUAi D'HeURe » et les clôtures. Dessiné ici en image 1 bit
+l'arc en fer à cheval, les tiges en fonte, le panneau « OPTiGo » et les clôtures. Dessiné ici en image 1 bit
 (800 × 480), écrite dans esp32/metro_display/art_1900.h ; l'objet n'y ajoute que l'heure et la date.
 
     python3 esp32/tools/gen_1900.py [aperçu.png]
@@ -99,7 +99,7 @@ for side in (-1, 1):
 # la traverse sous l'arc
 line([(AX - AR + 16, 268), (AX + AR - 16, 268)], 3)
 
-# ---- le panneau « QUAi D'HeURe » : un cartouche arrondi, double filet, crosses de chaque côté
+# ---- le panneau « OPTiGo » : un cartouche arrondi, double filet, crosses de chaque côté
 SX0, SX1, SY0, SY1 = 268, 532, 278, 326
 d.rounded_rectangle([P(SX0, SY0), P(SX1, SY1)], radius=24 * S, fill=255, outline=INK, width=3 * S)
 d.rounded_rectangle([P(SX0 + 6, SY0 + 6), P(SX1 - 6, SY1 - 6)], radius=18 * S, outline=INK, width=int(1.6 * S))
@@ -107,9 +107,9 @@ for side in (-1, 1):
     x = SX0 - 4 if side < 0 else SX1 + 4
     curl = [(x + side * (4 + 5 * math.cos(math.radians(t))), 300 - 9 * math.sin(math.radians(t))) for t in range(-90, 200, 15)]
     line(curl, 2)
-# les lettres, de tailles inégales (« QUAi D'HeURe »)
+# les lettres, de tailles inégales (« OPTiGo »)
 big, small = ImageFont.truetype(FONT, 30 * S), ImageFont.truetype(FONT, 22 * S)
-parts = [("QU", big), ("A", big), ("i", small), (" ", small), ("D", big), ("'", small), ("H", big), ("e", small), ("UR", big), ("e", small)]
+parts = [("O", big), ("PT", big), ("i", small), ("G", big), ("o", small)]
 tw = sum(d.textlength(t, font=f) for t, f in parts)
 x = (W * S - tw) / 2
 base = 314 * S

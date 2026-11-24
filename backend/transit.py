@@ -787,7 +787,7 @@ def shared_trip_page(view: Optional[dict], legs: list, name: str, updated: str) 
     who = e(name.strip()[:30])
     head = ('<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,'
             'initial-scale=1"><meta name="robots" content="noindex">' + ('<meta http-equiv="refresh" content="30">' if view else "")
-            + "<title>Quai d’heure · trajet</title><style>"
+            + "<title>OptiGo · trajet</title><style>"
             ":root{--bg:#F2F2F7;--card:#fff;--ink:#1C1C1E;--mute:#8E8E93;--line:#E5E5EA;--brand:#0A84FF}"
             "@media (prefers-color-scheme:dark){:root{--bg:#000;--card:#1C1C1E;--ink:#fff;--mute:#98989F;--line:#38383A}}"
             "body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 -apple-system,system-ui,Roboto,sans-serif}"
@@ -799,7 +799,7 @@ def shared_trip_page(view: Optional[dict], legs: list, name: str, updated: str) 
             ".b{display:inline-block;min-width:26px;padding:2px 7px;border-radius:13px;font-weight:700;font-size:14px;text-align:center;margin-right:6px}"
             ".step{display:flex;gap:12px;padding:8px 0;border-top:1px solid var(--line)}.step:first-child{border-top:0}"
             ".step b{width:48px;font-variant-numeric:tabular-nums}footer{margin-top:18px;font-size:13px}</style></head><body><main>"
-            '<div class="brand">Quai d’heure</div>')
+            '<div class="brand">OptiGo</div>')
     if not view:
         return (head + "<h1>Ce trajet est terminé</h1><p class=\"mute\">Le lien s’éteint à l’arrivée, ou quand le trajet "
                 "est arrêté.</p></main></body></html>")

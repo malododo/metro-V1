@@ -1,4 +1,4 @@
-// Réglages › Mode tableau (9.0) : une tablette, un vieux téléphone, un ordinateur devient un Quai d'heure. En haut,
+// Réglages › Mode tableau (9.0) : une tablette, un vieux téléphone, un ordinateur devient un OptiGo. En haut,
 // l'aperçu en direct (le vrai tableau, en petit, dans un cadre de tablette) ; dessous, ce qu'il montre, son thème, la
 // veilleuse de nuit, la protection des écrans OLED, l'écran à suivre ; et « Lancer ».
 import Lucide from "@react-native-vector-icons/lucide";
@@ -34,7 +34,7 @@ export default function BoardSettings() {
       title="Mode tableau"
       back="Réglages"
       testID="settings-board"
-      lead="Une tablette, un ancien téléphone ou un ordinateur devient un Quai d’heure : en grand, à lire de loin, toujours à l’heure."
+      lead="Une tablette, un ancien téléphone ou un ordinateur devient un OptiGo : en grand, à lire de loin, toujours à l’heure."
       action={{ label: "Lancer le mode tableau", icon: "play", testID: "board-launch", onPress: () => router.push((screen ? `/tableau?d=${screen}` : "/tableau") as any) }}
     >
       <View style={[s.tablet, { width: W, backgroundColor: scheme === "dark" ? "#3A3A3C" : "#1C1C1E" }]} testID="board-settings-preview">

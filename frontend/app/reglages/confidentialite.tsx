@@ -12,7 +12,7 @@ export default function Privacy() {
   const router = useRouter();
   const { data: device } = useDevice();
   return (
-    <SubPage title="Confidentialité" testID="privacy" lead="L’objet affiche ce que vous lui envoyez, rien de plus. Voici ce qui passe par le serveur de Quai d’heure, et où le couper.">
+    <SubPage title="Confidentialité" testID="privacy" lead="L’objet affiche ce que vous lui envoyez, rien de plus. Voici ce qui passe par le serveur de OptiGo, et où le couper.">
       <Group title="Envoyé à l’écran" footer="Chaque ligne s’arrête d’un toucher ; ce qui a été envoyé disparaît alors du serveur.">
         <Row icon="calendar-days" tint={TINT.pink} label="Agenda" sub="Titre et heure des rendez-vous à venir" value={device?.agenda_on_screen ? "Oui" : "Non"} onPress={() => router.push("/reglages/agenda")} />
         <Row icon="message-circle" tint={TINT.green} label="Messages" sub="Qui écrit et le dernier message (si vous le voulez) ; deux jours au plus" value={device?.messages_on ? "Oui" : "Non"} onPress={() => router.push("/reglages/messages")} />

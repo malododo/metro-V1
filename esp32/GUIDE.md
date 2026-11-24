@@ -39,7 +39,7 @@ noir quand la pièce est sombre (et revient en clair quand elle s'éclaire).
 3. Outils → **Partition Scheme → « Minimal SPIFFS (1.9MB APP with OTA/190KB SPIFFS) »**. Indispensable une fois :
    c'est ce qui permet ensuite les mises à jour par le Wi-Fi.
 4. Dans l'appli : Réglages → « Programme de l'objet » (il contient déjà votre code d'appairage). Ouvrez-le, téléversez-le.
-5. Au premier démarrage, rejoignez le réseau Wi-Fi **Quai-dheure** avec votre téléphone et choisissez votre Wi-Fi.
+5. Au premier démarrage, rejoignez le réseau Wi-Fi **OptiGo** avec votre téléphone et choisissez votre Wi-Fi.
    Pour changer de Wi-Fi plus tard : maintenez le bouton BOOT de la carte 3 s en la branchant.
 
 **Mises à jour par le Wi-Fi** : à chaque changement du programme, GitHub le compile (Actions → « Programme de l'objet »).
@@ -224,7 +224,7 @@ le cadran à aiguilles se place au centre de l'écran.
 
 | Variable | À quoi elle sert | Où l'obtenir |
 |---|---|---|
-| `RESEND_API_KEY` (+ `MAIL_FROM`) | E-mails du compte : code de confirmation, mot de passe oublié, alerte de connexion | resend.com, offre gratuite (100 e-mails/jour) ; `MAIL_FROM` = « Quai d'heure <bonjour@votre-domaine> » une fois le domaine vérifié |
+| `RESEND_API_KEY` (+ `MAIL_FROM`) | E-mails du compte : code de confirmation, mot de passe oublié, alerte de connexion | resend.com, offre gratuite (100 e-mails/jour) ; `MAIL_FROM` = « OptiGo <bonjour@votre-domaine> » une fois le domaine vérifié |
 | `SNCF_API_KEY` | Style **Gare** en France (trains en temps réel) ; sans elle, horaires de démonstration | numerique.sncf.com › API SNCF, gratuite |
 | `PRIM_API_KEY` (déjà là) | Île-de-France : départs, **recherche** de stations et de lignes, **itinéraire**. Même clé, rien à ajouter. Quota de la partie « Navitia » : 1 000 appels/jour pour un nouveau jeton (le serveur garde ses réponses en cache) ; pour plus, demande une hausse dans « Ma consommation » sur prim.iledefrance-mobilites.fr | prim.iledefrance-mobilites.fr › Mon espace › jeton |
 | `KEEP_AWAKE` | `0` pour couper le réveil automatique du serveur (voir ci-dessous) | — |

@@ -1,11 +1,11 @@
 """Réveils (10.0) : calculs purs, sans FastAPI ni Mongo, testés hors ligne (tests/test_alarms.py).
 
-Quai d'heure devient la source des réveils : on les crée dans l'appli, le serveur les garde et l'objet les reçoit à
+OptiGo devient la source des réveils : on les crée dans l'appli, le serveur les garde et l'objet les reçoit à
 chaque synchronisation (il les enregistre et sonne même sans Wi-Fi). Ce module rassemble ce que le serveur calcule
 autour d'eux :
   • la « version » des réveils (signature) : l'objet dit au serveur laquelle il a lue → « Reçu par l'objet » ;
   • le réveil « Téléphone » (suivre le réveil du téléphone) : ses champs que seul le téléphone règle, et le doublon
-    écarté quand le téléphone sonne déjà à l'heure d'un réveil de Quai d'heure (posé « aussi dans l'Horloge ») ;
+    écarté quand le téléphone sonne déjà à l'heure d'un réveil de OptiGo (posé « aussi dans l'Horloge ») ;
   • « Sur l'objet » : l'écran que l'objet montre au réveil, appliqué une seule fois par sonnerie ;
   • les moments où l'objet doit venir voir le serveur (juste avant un réveil avancé si la ligne est perturbée, et juste
     après une sonnerie qui change l'écran) ;
@@ -48,7 +48,7 @@ def alarm_sync_state(alarms: list[dict], seen: Optional[dict], last_seen: Option
 
 # ------------------------------------------------------------------ réveil « Téléphone »
 def same_alarm(alarms: list[dict], at: Optional[datetime]) -> Optional[str]:
-    """Un réveil de Quai d'heure sonne-t-il déjà à cette minute-là ? (son id) — c'est alors le même réveil, posé aussi
+    """Un réveil de OptiGo sonne-t-il déjà à cette minute-là ? (son id) — c'est alors le même réveil, posé aussi
     dans l'Horloge : l'objet ne doit pas sonner deux fois ni afficher deux réveils."""
     if at is None:
         return None

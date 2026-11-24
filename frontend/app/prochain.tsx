@@ -36,7 +36,7 @@ export default function Prochain() {
 
   return (
     <ScrollView style={{ backgroundColor: colors.surface }} contentContainerStyle={s.page} testID="next-page">
-      <Text style={s.brand}>Quai d’heure</Text>
+      <Text style={s.brand}>OptiGo</Text>
       <Text style={s.title}>{t("Prochain départ")}</Text>
       {!m.v ? <Text style={s.muted}>{t("Chargement…")}</Text> : !entries.length ? <Text style={s.muted}>{say}</Text> : null}
       {entries.map((e, i) => (
@@ -59,7 +59,7 @@ export default function Prochain() {
         </View>
       ))}
       <Pressable testID="next-open" onPress={() => router.replace("/dashboard")} style={[s.open, { backgroundColor: colors.brandPrimary }]} accessibilityRole="button">
-        <Text style={[s.openText, { color: colors.onBrandPrimary }]}>{t("Ouvrir Quai d’heure")}</Text>
+        <Text style={[s.openText, { color: colors.onBrandPrimary }]}>{t("Ouvrir OptiGo")}</Text>
       </Pressable>
     </ScrollView>
   );

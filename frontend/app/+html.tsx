@@ -7,7 +7,7 @@ export default function Root({ children }: PropsWithChildren) {
     <html lang="fr" style={{ height: "100%" }}>
       <head>
         <meta charSet="utf-8" />
-        <title>Quai d’heure · l’heure du prochain métro, au mur</title>
+        <title>OptiGo · l’heure du prochain métro, au mur</title>
         <meta name="description" content="Un écran à encre qui affiche vos prochains passages, l’heure et votre journée, et une appli pour tout régler." />
         <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
         <meta
@@ -20,7 +20,7 @@ export default function Root({ children }: PropsWithChildren) {
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-        <meta name="apple-mobile-web-app-title" content="Quai d’heure" />
+        <meta name="apple-mobile-web-app-title" content="OptiGo" />
         <meta name="theme-color" content="#F2F2F7" media="(prefers-color-scheme: light)" />
         <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
         {/*

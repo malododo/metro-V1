@@ -71,7 +71,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ipa-${{ github.run_number }}
-          name: Quai d'heure ${{ env.APP_VERSION }} pour iPhone
+          name: OptiGo ${{ env.APP_VERSION }} pour iPhone
           files: QuaiDHeure.ipa
           body: |
             Appli iPhone (fichier .ipa non signé).

@@ -1,4 +1,4 @@
-# Installer le serveur Quai d'heure sur le VPS netcup
+# Installer le serveur OptiGo sur le VPS netcup
 
 Tout se fait depuis le téléphone, avec l'appli **Termius** (gratuite) pour se connecter au serveur.
 

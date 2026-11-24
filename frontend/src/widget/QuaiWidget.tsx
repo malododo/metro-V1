@@ -1,5 +1,5 @@
 "use no memo";
-// Widgets Android « Quai d'heure » — 10.0 : le prototype de Malo, épuré (maquettes QH10-03 et QH10-09).
+// Widgets Android « OptiGo » — 10.0 : le prototype de Malo, épuré (maquettes QH10-03 et QH10-09).
 // La très grande minute, « Partez à 8:42 », la pastille de la ligne à sa vraie couleur, et aucune autre couleur :
 // le point devant « Partez à » prend lui aussi la couleur de la ligne, l'alerte est un bandeau noir. Clair et sombre :
 // Android choisit selon le téléphone (« Comme le téléphone »), ou l'apparence est forcée dans Téléphone › Widgets.
@@ -194,7 +194,7 @@ function Root({ p, prefs, children, label, pad = 16, center, top, tap }: { p: Pa
 function Empty({ text, p, prefs, tap }: { text: string; p: Pal; prefs: WidgetPrefs; tap?: { clickAction: string; clickActionData?: Record<string, unknown> } }) {
   return (
     <Root p={p} prefs={prefs} label={text} center tap={tap}>
-      <T s="Quai d’heure" size={15} color={p.ink} weight="600" />
+      <T s="OptiGo" size={15} color={p.ink} weight="600" />
       <T s={t(text)} size={13} color={p.muted} lines={3} style={{ marginTop: 4 }} />
     </Root>
   );

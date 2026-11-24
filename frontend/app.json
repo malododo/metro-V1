@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Quai d'heure",
+    "name": "OptiGo",
     "slug": "frontend",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -15,7 +15,7 @@
         "NSCalendarsUsageDescription": "Afficher vos prochains rendez-vous sur l’écran et vous les rappeler avant de partir",
         "NSCalendarsFullAccessUsageDescription": "Afficher vos prochains rendez-vous sur l’écran et vous les rappeler avant de partir",
         "NSContactsUsageDescription": "Retrouver les anniversaires enregistrés dans vos contacts",
-        "NSCameraUsageDescription": "Scanner le QR code affiché sur l’écran Quai d’heure",
+        "NSCameraUsageDescription": "Scanner le QR code affiché sur l’écran OptiGo",
         "UIBackgroundModes": [
           "fetch",
           "processing"
@@ -50,8 +50,8 @@
       "bundler": "metro",
       "output": "single",
       "favicon": "./assets/images/favicon.png",
-      "name": "Quai d'heure",
-      "shortName": "Quai d'heure",
+      "name": "OptiGo",
+      "shortName": "OptiGo",
       "themeColor": "#000000",
       "backgroundColor": "#FFFFFF"
     },
@@ -102,7 +102,7 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "Scanner le QR code affiché sur l’écran Quai d’heure",
+          "cameraPermission": "Scanner le QR code affiché sur l’écran OptiGo",
           "recordAudioAndroid": false,
           "barcodeScannerEnabled": true
         }
@@ -129,7 +129,7 @@
           "widgets": [
             {
               "name": "QuaiDheure",
-              "label": "Quai d’heure",
+              "label": "OptiGo",
               "description": "Votre prochain départ et l’heure à laquelle partir",
               "minWidth": "250dp",
               "minHeight": "110dp",

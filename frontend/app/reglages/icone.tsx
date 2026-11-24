@@ -29,7 +29,7 @@ export default function IconSettings() {
                 <View style={s.appShadow}>
                   <Image source={iconImage(icon)} style={s.appIcon} contentFit="contain" />
                 </View>
-                <Text style={[s.appName, { color: colors.onSurface }]} numberOfLines={1}>Quai d’heure</Text>
+                <Text style={[s.appName, { color: colors.onSurface }]} numberOfLines={1}>OptiGo</Text>
               </View>
             ) : (
               <View key={i} style={[s.side, { opacity: i === 0 || i === 4 ? 0.45 : 1 }]}>

@@ -67,7 +67,7 @@ export default function AppUpdatePage() {
       <View style={s.top}>
         <Image source={iconImage(icon)} style={s.icon} contentFit="contain" />
         <View style={{ flex: 1 }}>
-          <Text style={s.name}>{`Quai d’heure ${label}`}</Text>
+          <Text style={s.name}>{`OptiGo ${label}`}</Text>
           <Text style={s.sub}>{sub}</Text>
         </View>
       </View>
@@ -136,7 +136,7 @@ export default function AppUpdatePage() {
     main = (
       <View style={s.ok} testID={`update-${st.state}`}>
         <Image source={iconImage(icon)} style={s.okIcon} contentFit="contain" />
-        <Text style={s.okName}>{`Quai d’heure ${version}`}</Text>
+        <Text style={s.okName}>{`OptiGo ${version}`}</Text>
         <Text style={s.okLine}>{line}</Text>
         {st.state !== "off" && st.state !== "checking" && when(st.checkedAt) ? <Text style={s.okWhen}>{when(st.checkedAt)}</Text> : null}
         {st.state === "checking" ? (

@@ -149,7 +149,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: apk-${{ github.run_number }}
-          name: Quai d'heure ${{ env.APP_VERSION }} (Android)
+          name: OptiGo ${{ env.APP_VERSION }} (Android)
           body: ${{ env.NO_WIDGET == '1' && 'Ouvre cette page sur ton téléphone Android et touche Metro.apk pour l''installer. (Compilé sans les widgets ni le choix d''icône.)' || 'Ouvre cette page sur ton téléphone Android et touche Metro.apk pour l''installer.' }}
           files: |
             Metro.apk
