@@ -3129,5 +3129,15 @@ const T: Record<string, string> = {
   "L’allure de l’écran de l’objet : police, séparations, barre d’info, le fond noir la nuit et la veille.": "Wygląd ekranu urządzenia: czcionka, separatory, pasek informacji, czarne tło w nocy i czuwanie.",
   "Logiciel de l’objet": "Oprogramowanie",
   "Horloge de nuit": "Zegar nocny",
+  "Lignes sur l’écran": "Linie na ekranie",
+  "Mes lignes, dans l’ordre": "Moje linie, po kolei",
+  "Ajouter une ligne": "Dodaj linię",
+  "Séparation": "Oddzielenie",
+  "Les traits entre les cases de l’écran Transport.": "Linie między polami ekranu Transport.",
+  "Chaque aperçu montre vos départs du moment, comme l’objet les afficherait.": "Każdy podgląd pokazuje twoje obecne odjazdy tak, jak pokazałoby je urządzenie.",
+  "L’ordre des lignes sur l’écran se change dans Réglages de l’écran › Transport.": "Kolejność linii na ekranie zmienia się w Ustawieniach ekranu › Transport.",
+  "premières lignes s’affichent sur l’écran.": "pierwsze linie są widoczne na ekranie.",
+  "Seule la première ligne s’affiche sur l’écran.": "Na ekranie widać tylko pierwszą linię.",
+  "Quatre blocs au plus : retirez-en un pour en ajouter un autre.": "Najwyżej cztery bloki: usuń jeden, aby dodać inny.",
 };
 export default T;

@@ -3129,5 +3129,15 @@ const T: Record<string, string> = {
   "L’allure de l’écran de l’objet : police, séparations, barre d’info, le fond noir la nuit et la veille.": "L’aspecte de la pantalla del dispositiu: tipus de lletra, separacions, barra d’informació, fons negre a la nit i repòs.",
   "Logiciel de l’objet": "Microprogramari",
   "Horloge de nuit": "Rellotge de nit",
+  "Lignes sur l’écran": "Línies a la pantalla",
+  "Mes lignes, dans l’ordre": "Les meves línies, en ordre",
+  "Ajouter une ligne": "Afegeix una línia",
+  "Séparation": "Separació",
+  "Les traits entre les cases de l’écran Transport.": "Les línies entre les caselles de la pantalla Transport.",
+  "Chaque aperçu montre vos départs du moment, comme l’objet les afficherait.": "Cada previsualització mostra les teves sortides actuals, com les mostraria el dispositiu.",
+  "L’ordre des lignes sur l’écran se change dans Réglages de l’écran › Transport.": "L’ordre de les línies a la pantalla es canvia a Configuració de la pantalla › Transport.",
+  "premières lignes s’affichent sur l’écran.": "primeres línies es mostren a la pantalla.",
+  "Seule la première ligne s’affiche sur l’écran.": "Només la primera línia es mostra a la pantalla.",
+  "Quatre blocs au plus : retirez-en un pour en ajouter un autre.": "Quatre blocs com a màxim: treu-ne un per afegir-ne un altre.",
 };
 export default T;

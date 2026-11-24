@@ -3129,5 +3129,15 @@ const T: Record<string, string> = {
   "L’allure de l’écran de l’objet : police, séparations, barre d’info, le fond noir la nuit et la veille.": "Η εμφάνιση της οθόνης της συσκευής: γραμματοσειρά, διαχωριστικά, γραμμή πληροφοριών, μαύρο φόντο τη νύχτα και αναμονή.",
   "Logiciel de l’objet": "Υλικολογισμικό",
   "Horloge de nuit": "Νυχτερινό ρολόι",
+  "Lignes sur l’écran": "Γραμμές στην οθόνη",
+  "Mes lignes, dans l’ordre": "Οι γραμμές μου, με σειρά",
+  "Ajouter une ligne": "Προσθήκη γραμμής",
+  "Séparation": "Διαχωρισμός",
+  "Les traits entre les cases de l’écran Transport.": "Οι γραμμές ανάμεσα στα πλαίσια της οθόνης Συγκοινωνίες.",
+  "Chaque aperçu montre vos départs du moment, comme l’objet les afficherait.": "Κάθε προεπισκόπηση δείχνει τις τρέχουσες αναχωρήσεις σας, όπως θα τις έδειχνε η συσκευή.",
+  "L’ordre des lignes sur l’écran se change dans Réglages de l’écran › Transport.": "Η σειρά των γραμμών στην οθόνη αλλάζει στις Ρυθμίσεις οθόνης › Συγκοινωνίες.",
+  "premières lignes s’affichent sur l’écran.": "πρώτες γραμμές εμφανίζονται στην οθόνη.",
+  "Seule la première ligne s’affiche sur l’écran.": "Μόνο η πρώτη γραμμή εμφανίζεται στην οθόνη.",
+  "Quatre blocs au plus : retirez-en un pour en ajouter un autre.": "Το πολύ τέσσερα μπλοκ: αφαιρέστε ένα για να προσθέσετε άλλο.",
 };
 export default T;

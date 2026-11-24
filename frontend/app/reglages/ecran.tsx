@@ -6,7 +6,7 @@
 import { useRouter } from "expo-router";
 import { View } from "react-native";
 
-import { cardStyleLabel, CleanMinutes, fontLabel, RefreshMinutes, ScreenCorners, textStep } from "@/src/api";
+import { CleanMinutes, fontLabel, RefreshMinutes, ScreenCorners, textStep } from "@/src/api";
 import { EinkPreview } from "@/src/components/EinkPreview";
 import { AfterTransition, Group, MenuOption, MenuRow, Row, SubPage, TINT } from "@/src/components/IosList";
 import { SwitchRow } from "@/src/components/SettingsKit";
@@ -54,14 +54,6 @@ export default function ScreenSettings() {
           label="Police"
           value={fontValue(d?.screen_font, textStep(d?.text_step, d?.screen_text))}
           onPress={() => router.push("/reglages/police?from=ecran" as any)}
-        />
-        <Row
-          testID="screen-separations"
-          icon="layout-grid"
-          tint={TINT.gray}
-          label="Séparations"
-          value={cardStyleLabel(d?.card_style ?? "discret")}
-          onPress={() => router.push("/reglages/separations?from=ecran" as any)}
         />
         <Row
           testID="screen-info-bar"

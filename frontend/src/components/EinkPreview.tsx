@@ -24,6 +24,7 @@ type Props = {
   frameRef?: React.Ref<any>;
   showPicture?: boolean; // accueil : la photo ou le dessin affiché par l'objet
   width?: number; // largeur connue d'avance (mode tableau) : juste dès la première image
+  board?: string; // V10, point 12 : un autre style Transport que celui de l'objet (la page Style)
 };
 
 // Mémorisé : l'aperçu (lourd) ne se redessine que si ses données changent, pas à chaque rendu de la page
@@ -37,12 +38,13 @@ export const EinkPreview = React.memo(
     a.frameRef === b.frameRef &&
     a.showPicture === b.showPicture &&
     a.width === b.width &&
+    a.board === b.board &&
     a.fallback.station === b.fallback.station &&
     a.fallback.line === b.fallback.line &&
     a.fallback.direction === b.fallback.direction,
 );
 
-function EinkPreviewInner({ view, fallback, unavailableStatus, editor, frameRef, showPicture, width }: Props) {
+function EinkPreviewInner({ view, fallback, unavailableStatus, editor, frameRef, showPicture, width, board: boardOverride }: Props) {
   const s = useStyles();
   const { colors } = useTheme();
   const station = view?.station ?? fallback.station ?? "—";
@@ -66,7 +68,7 @@ function EinkPreviewInner({ view, fallback, unavailableStatus, editor, frameRef,
   // « Fond noir » : réglage propre à chaque mode
   const night = !!view?.sun?.night && device?.auto_dark === "sun"; // fond noir du coucher au lever du soleil
   // style de l'écran Transport (tableau, matrice londonienne) : seulement pour l'écran par défaut
-  const board = !editor && !view?.widgets_custom ? (device?.transport_style ?? "epure") : "epure";
+  const board = boardOverride ?? (!editor && !view?.widgets_custom ? (device?.transport_style ?? "epure") : "epure");
   setInkFont(device?.screen_font ?? "helvetica");
   // 10.0 : « Moderne » s'approche par Manrope, chargée à la demande : l'aperçu se redessine une fois qu'elle est là
   const [, setFontReady] = React.useState(0);

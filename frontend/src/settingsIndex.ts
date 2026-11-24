@@ -17,7 +17,7 @@ export const SETTINGS_INDEX: SettingEntry[] = [
   // ---- Réglages de l'écran › L'objet
   E("ecran", "L’objet", "Écran", "rectangle-horizontal", C.gray, "/reglages/ecran", "ecran affichage police caracteres typo coins taille du texte gros texte objet encre rafraichissement nettete nettoyage"),
   E("ecran", "Écran", "Police de l’écran", "type", C.gray, "/reglages/police", "police font typo caracteres ecriture helvetica lettres taille du texte gros texte grand curseur chiffres plus gras epais lisible"),
-  E("ecran", "Écran", "Séparations", "layout-grid", C.gray, "/reglages/separations", "separation des cases filets fins cases arrondies espace seul titres inverses cadres traits bandeaux relief pointilles etiquettes aere maison"),
+  E("ecran", "Transport", "Séparation", "layout-grid", C.gray, "/reglages/transport", "separation des cases filets fins cases arrondies espace seul titres inverses cadres traits bandeaux relief pointilles etiquettes aere maison"),
   E("ecran", "Écran", "Barre d’info", "panel-bottom", C.orange, "/reglages/barre-info", "barre info bandeau perturbation grave alerte trafic rendez-vous agenda partir priorites alternance"),
   E("ecran", "L’objet", "Horloge", "clock", C.orange, "/reglages/horloge", "cadran montre heure soleil analogique numerique aiguilles"),
   E("ecran", "L’objet", "Réveils", "alarm-clock", C.red, "/reglages/reveils", "alarme reveil sonnerie matin snooze repetition lever debout"),
@@ -40,7 +40,8 @@ export const SETTINGS_INDEX: SettingEntry[] = [
   E("ecran", "Sur l’écran", "Mails", "mail", C.blue, "/reglages/mails", "email courriel gmail outlook"),
   E("ecran", "Sur l’écran", "Musique", "music", C.pink, "/reglages/musique", "spotify deezer chanson en ecoute"),
   // ---- Réglages de l'écran › Écrans
-  E("ecran", "Écrans", "Transport", "train-front", C.blue, "/reglages/transport", "style tableau londres gare epure quai magazine minimal gros texte theme lignes departs direct prevu temps reel"),
+  E("ecran", "Écrans", "Transport", "train-front", C.blue, "/reglages/transport", "lignes sur l ecran nombre ordre departs direct prevu temps reel"),
+  E("ecran", "Transport", "Style", "palette", C.purple, "/reglages/style", "style tableau londres gare epure quai magazine theme apparence"),
   E("ecran", "Écrans", "Écran Maison", "house", C.green, "/screen-editor?screen=home", "maison cases cadres modeles famille"),
   E("ecran", "Écrans", "Programme", "calendar-clock", C.purple, "/reglages/planning", "programme des ecrans horaire moment heure automatique changer ecran maison horloge transport semaine week-end nuit veille sommeil heures calmes horloge de nuit"),
   // ---- Réglages de l'écran › Mes trajets

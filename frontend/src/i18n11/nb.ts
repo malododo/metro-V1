@@ -3129,5 +3129,15 @@ const T: Record<string, string> = {
   "L’allure de l’écran de l’objet : police, séparations, barre d’info, le fond noir la nuit et la veille.": "Slik ser skjermen på enheten ut: skrift, skillelinjer, infolinje, svart bakgrunn om natten og hvilemodus.",
   "Logiciel de l’objet": "Fastvare",
   "Horloge de nuit": "Nattklokke",
+  "Lignes sur l’écran": "Linjer på skjermen",
+  "Mes lignes, dans l’ordre": "Linjene mine, i rekkefølge",
+  "Ajouter une ligne": "Legg til en linje",
+  "Séparation": "Skille",
+  "Les traits entre les cases de l’écran Transport.": "Strekene mellom feltene på Transport-skjermen.",
+  "Chaque aperçu montre vos départs du moment, comme l’objet les afficherait.": "Hver forhåndsvisning viser avgangene dine nå, slik enheten ville vist dem.",
+  "L’ordre des lignes sur l’écran se change dans Réglages de l’écran › Transport.": "Rekkefølgen på linjene på skjermen endres i Skjerminnstillinger › Transport.",
+  "premières lignes s’affichent sur l’écran.": "første linjene vises på skjermen.",
+  "Seule la première ligne s’affiche sur l’écran.": "Bare den første linjen vises på skjermen.",
+  "Quatre blocs au plus : retirez-en un pour en ajouter un autre.": "Høyst fire blokker: fjern én for å legge til en annen.",
 };
 export default T;

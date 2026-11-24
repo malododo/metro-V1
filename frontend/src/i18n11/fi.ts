@@ -3129,5 +3129,15 @@ const T: Record<string, string> = {
   "L’allure de l’écran de l’objet : police, séparations, barre d’info, le fond noir la nuit et la veille.": "Laitteen näytön ulkoasu: fontti, erottimet, tietopalkki, musta tausta yöllä ja valmiustila.",
   "Logiciel de l’objet": "Laiteohjelmisto",
   "Horloge de nuit": "Yökello",
+  "Lignes sur l’écran": "Linjat näytöllä",
+  "Mes lignes, dans l’ordre": "Omat linjat, järjestyksessä",
+  "Ajouter une ligne": "Lisää linja",
+  "Séparation": "Erotus",
+  "Les traits entre les cases de l’écran Transport.": "Viivat Liikenne-näytön ruutujen välissä.",
+  "Chaque aperçu montre vos départs du moment, comme l’objet les afficherait.": "Jokainen esikatselu näyttää nykyiset lähtösi niin kuin laite näyttäisi ne.",
+  "L’ordre des lignes sur l’écran se change dans Réglages de l’écran › Transport.": "Linjojen järjestys näytöllä vaihdetaan kohdassa Näytön asetukset › Liikenne.",
+  "premières lignes s’affichent sur l’écran.": "ensimmäistä linjaa näkyy näytöllä.",
+  "Seule la première ligne s’affiche sur l’écran.": "Vain ensimmäinen linja näkyy näytöllä.",
+  "Quatre blocs au plus : retirez-en un pour en ajouter un autre.": "Enintään neljä lohkoa: poista yksi lisätäksesi toisen.",
 };
 export default T;

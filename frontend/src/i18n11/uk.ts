@@ -3129,5 +3129,15 @@ const T: Record<string, string> = {
   "L’allure de l’écran de l’objet : police, séparations, barre d’info, le fond noir la nuit et la veille.": "Вигляд екрана пристрою: шрифт, розділювачі, інфорядок, чорне тло вночі та очікування.",
   "Logiciel de l’objet": "Прошивка",
   "Horloge de nuit": "Нічний годинник",
+  "Lignes sur l’écran": "Лінії на екрані",
+  "Mes lignes, dans l’ordre": "Мої лінії, по черзі",
+  "Ajouter une ligne": "Додати лінію",
+  "Séparation": "Розділення",
+  "Les traits entre les cases de l’écran Transport.": "Лінії між блоками екрана «Транспорт».",
+  "Chaque aperçu montre vos départs du moment, comme l’objet les afficherait.": "Кожен попередній перегляд показує ваші поточні відправлення так, як їх покаже пристрій.",
+  "L’ordre des lignes sur l’écran se change dans Réglages de l’écran › Transport.": "Порядок ліній на екрані змінюється в «Налаштування екрана › Транспорт».",
+  "premières lignes s’affichent sur l’écran.": "перші лінії видно на екрані.",
+  "Seule la première ligne s’affiche sur l’écran.": "На екрані видно лише першу лінію.",
+  "Quatre blocs au plus : retirez-en un pour en ajouter un autre.": "Не більше чотирьох блоків: видаліть один, щоб додати інший.",
 };
 export default T;

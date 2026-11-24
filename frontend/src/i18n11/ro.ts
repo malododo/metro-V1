@@ -3129,5 +3129,15 @@ const T: Record<string, string> = {
   "L’allure de l’écran de l’objet : police, séparations, barre d’info, le fond noir la nuit et la veille.": "Aspectul ecranului dispozitivului: font, separatoare, bara de informații, fundal negru noaptea și așteptare.",
   "Logiciel de l’objet": "Firmware",
   "Horloge de nuit": "Ceas de noapte",
+  "Lignes sur l’écran": "Linii pe ecran",
+  "Mes lignes, dans l’ordre": "Liniile mele, în ordine",
+  "Ajouter une ligne": "Adaugă o linie",
+  "Séparation": "Separare",
+  "Les traits entre les cases de l’écran Transport.": "Liniile dintre casetele ecranului Transport.",
+  "Chaque aperçu montre vos départs du moment, comme l’objet les afficherait.": "Fiecare previzualizare arată plecările tale de acum, cum le-ar afișa dispozitivul.",
+  "L’ordre des lignes sur l’écran se change dans Réglages de l’écran › Transport.": "Ordinea liniilor pe ecran se schimbă în Setările ecranului › Transport.",
+  "premières lignes s’affichent sur l’écran.": "primele linii apar pe ecran.",
+  "Seule la première ligne s’affiche sur l’écran.": "Doar prima linie apare pe ecran.",
+  "Quatre blocs au plus : retirez-en un pour en ajouter un autre.": "Cel mult patru blocuri: elimină unul ca să adaugi altul.",
 };
 export default T;

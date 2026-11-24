@@ -3129,5 +3129,15 @@ const T: Record<string, string> = {
   "L’allure de l’écran de l’objet : police, séparations, barre d’info, le fond noir la nuit et la veille.": "Vzhled obrazovky zařízení: písmo, oddělení, informační lišta, černé pozadí v noci a pohotovost.",
   "Logiciel de l’objet": "Firmware",
   "Horloge de nuit": "Noční hodiny",
+  "Lignes sur l’écran": "Linky na obrazovce",
+  "Mes lignes, dans l’ordre": "Moje linky, v pořadí",
+  "Ajouter une ligne": "Přidat linku",
+  "Séparation": "Oddělení",
+  "Les traits entre les cases de l’écran Transport.": "Čáry mezi poli obrazovky Doprava.",
+  "Chaque aperçu montre vos départs du moment, comme l’objet les afficherait.": "Každý náhled ukazuje vaše aktuální odjezdy tak, jak by je zobrazilo zařízení.",
+  "L’ordre des lignes sur l’écran se change dans Réglages de l’écran › Transport.": "Pořadí linek na obrazovce se mění v Nastavení obrazovky › Doprava.",
+  "premières lignes s’affichent sur l’écran.": "prvních linek se zobrazuje na obrazovce.",
+  "Seule la première ligne s’affiche sur l’écran.": "Na obrazovce se zobrazuje jen první linka.",
+  "Quatre blocs au plus : retirez-en un pour en ajouter un autre.": "Nejvýš čtyři bloky: odeberte jeden, abyste mohli přidat jiný.",
 };
 export default T;

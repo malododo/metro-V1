@@ -1,0 +1,54 @@
+// Choisir la grande gare du style « Gare » (Réglages › Transport, et la page Style quand on le choisit sans gare)
+import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
+import { View } from "react-native";
+
+import { api } from "@/src/api";
+import { Group, Row, TINT } from "@/src/components/IosList";
+import { Sheet } from "@/src/components/Sheet";
+import { Text, TextInput } from "@/src/components/TText";
+import { fonts, makeStyles, useTheme } from "@/src/theme";
+import { useMetro } from "@/src/useMetro";
+
+export function GareSheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
+  const m = useMetro();
+  const s = useStyles();
+  const { colors } = useTheme();
+  const [q, setQ] = useState("");
+  const gares = useQuery({
+    queryKey: ["gares", q.trim()],
+    enabled: visible,
+    queryFn: () => api<{ gares: { id: string; name: string }[]; realtime: boolean }>(`/gares?q=${encodeURIComponent(q.trim())}`),
+    staleTime: 3600000,
+  });
+  return (
+    <Sheet visible={visible} title="Choisir une gare" onClose={onClose} testID="gare-sheet">
+      <View style={{ gap: 12 }}>
+        <TextInput testID="gare-search" value={q} onChangeText={setQ} placeholder="Paris, Lyon, Lausanne…" placeholderTextColor={colors.muted} style={s.search} />
+        <Group>
+          {(gares.data?.gares ?? []).map((gr) => (
+            <Row
+              key={gr.id}
+              testID={`gare-${gr.id}`}
+              icon={gr.id.startsWith("ch:") ? "mountain-snow" : "train-front"}
+              tint={TINT.indigo}
+              label={gr.name}
+              chevron={false}
+              right={m.device?.gare?.id === gr.id ? <Text style={{ color: colors.brandPrimary, fontFamily: fonts.semibold }}>✓</Text> : undefined}
+              onPress={() => {
+                m.patchDevice({ gare: gr, transport_style: "gare" }, { gare: gr, transport_style: "gare" });
+                if (m.custom) m.patchProfile({ widgets: null });
+                if (m.mode !== "transport") m.setScreen("transport", m.clockStyle);
+                onClose();
+              }}
+            />
+          ))}
+        </Group>
+      </View>
+    </Sheet>
+  );
+}
+
+const useStyles = makeStyles((c) => ({
+  search: { height: 46, borderRadius: 12, paddingHorizontal: 14, backgroundColor: c.surfaceSecondary, fontFamily: fonts.regular, fontSize: 17, color: c.onSurface },
+}));

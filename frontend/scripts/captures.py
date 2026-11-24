@@ -233,6 +233,21 @@ with sync_playwright() as p:
     shot(page, "mes-lieux-absence", "point 11 : en bas de Mes lieux, l'absence (« Je pars en voyage »)")
     page.close()
 
+    # V10, points 12 et 13 : Transport (aperçu, Style, lignes à ranger, séparation), la page Style, la page Maison
+    page = open_page(ctx, "/reglages/transport?from=ecran", 5000)
+    shot(page, "transport", "point 12 : Transport : l'aperçu, Style, Lignes sur l'écran, les lignes dans l'ordre")
+    scroll_all(page)
+    shot(page, "transport-bas", "point 12 : le bas de Transport : options du style, Séparation, Informations")
+    page.close()
+    page = open_page(ctx, "/reglages/style", 7000)
+    shot(page, "style", "point 12 : Style : les vrais rendus (Quai, Épuré, Tableau, Magazine, Londres, Gare)")
+    scroll_all(page)
+    shot(page, "style-bas", "point 12 : Style, le bas de la page")
+    page.close()
+    page = open_page(ctx, "/screen-editor?screen=home", 6000)
+    shot(page, "maison", "point 13 : Maison : la séparation sous l'aperçu (Traits, Cadres, Rien), plus de « Décrivez une case »")
+    page.close()
+
     # V10 : la carte. Paris de loin (plus d'étoile de traits gris), puis Trinité de près (la ligne 12 n'est plus coupée,
     # le tram plus fin que le métro)
     def map_frame(page):

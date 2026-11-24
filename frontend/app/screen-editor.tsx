@@ -11,7 +11,7 @@ import { Text, TextInput } from "@/src/components/TText";
 
 import {
   api,
-  cardStyleLabel,
+  CardStyle,
   CITIES,
   City,
   DashboardView,
@@ -46,7 +46,6 @@ import { EinkPreview } from "@/src/components/EinkPreview";
 import { IconSheet } from "@/src/components/IconGrid";
 import { LayoutThumb } from "@/src/components/LayoutThumb";
 import { Group, MenuRow, Row, SubPage, TINT, ToggleRow, useGrouped } from "@/src/components/IosList";
-import { reglerDans } from "@/src/components/SettingsKit";
 import { OptionSheet } from "@/src/components/OptionSheet";
 import { MonthGrid, Sheet } from "@/src/components/Sheet";
 import { PrimaryButton, Segmented } from "@/src/components/ui";
@@ -59,6 +58,13 @@ import { fonts, makeStyles, useTheme } from "@/src/theme";
 const defaults = (t: WidgetType): Record<string, any> =>
   t === "weather" ? { mode: "now" } : t === "next" ? { stop: MAIN_STOP_ID } : t === "text" ? { text: "Bonne journée !" } : t === "chores" || t === "todo" ? { items: [] } : {};
 const DAY_LETTERS = ["L", "M", "M", "J", "V", "S", "D"];
+// V10, point 13 : l'écran Maison, quatre blocs au plus, et trois séparations à choisir sous l'aperçu
+const MAX_HOME_BLOCKS = 4;
+const HOME_SEPS: { value: CardStyle; label: string }[] = [
+  { value: "filets", label: "Traits" },
+  { value: "cadre", label: "Cadres" },
+  { value: "aere", label: "Rien" },
+];
 // « de la salle de sport », « du travail », « de chez moi » : pour les exemples de phrases
 const dePlace = (p: { name: string; icon: string }) => {
   const n = p.name.toLowerCase();
@@ -338,6 +344,8 @@ export default function ScreenEditor() {
       onMessage: (m: string) => live.current.setMsg(m),
       onTap: (id: string) => live.current.openCase(id),
       onAdd: (x: number, y: number) => {
+        // V10, point 13 : l'écran Maison a quatre blocs au plus
+        if (isHome && (live.current.layout?.length ?? 0) >= MAX_HOME_BLOCKS) return live.current.setMsg("Quatre blocs au plus : retirez-en un pour en ajouter un autre.");
         setSel(null);
         setAddAt({ x, y });
         setSheet("add");
@@ -710,7 +718,21 @@ export default function ScreenEditor() {
           />
         )}
         <EinkPreview view={preview} fallback={{}} editor={{ selected: sel, ...grid }} />
-        {/* 9.0 : décrire une case avec ses mots */}
+        {/* V10, point 13 : la séparation de l'écran Maison, juste sous l'aperçu, en trois choix */}
+        {isHome ? (
+          <View style={{ gap: 8 }}>
+            <Text style={s.sepHead}>{t("Séparation")}</Text>
+            <Segmented
+              testID="home-cards"
+              value={HOME_SEPS.some((x) => x.value === (device?.home_cards ?? "cadre")) ? (device?.home_cards ?? "cadre") : ("" as CardStyle)}
+              onChange={(v: CardStyle) => updateDevice({ home_cards: v }).catch(() => setMsg("Enregistrement impossible"))}
+              options={HOME_SEPS.map((x) => ({ value: x.value, label: t(x.label) }))}
+            />
+          </View>
+        ) : null}
+        {/* 9.0 : décrire une case avec ses mots (plus sur l'écran Maison depuis la V10, point 13 : on range ses blocs soi-même) */}
+        {!isHome ? (
+        <>
         <View style={[s.describe, { backgroundColor: g.card }]} testID="describe">
           <Lucide name="sparkles" size={18} color={colors.brandPrimary} />
           <TextInput
@@ -738,6 +760,8 @@ export default function ScreenEditor() {
             ))}
           </ScrollView>
         ) : null}
+        </>
+        ) : null}
         <View style={s.hintRow}>
           <Lucide name="hand" size={15} color={colors.muted} />
           <Text style={s.dragHint}>{t("Touchez « + » pour ajouter une case, une case pour la régler. Glissez-la pour la déplacer, tirez son coin pour l’agrandir.")}</Text>
@@ -754,20 +778,6 @@ export default function ScreenEditor() {
             label="Écran Maison sur l’objet"
             value={!!device?.home_enabled}
             onChange={(v) => updateDevice({ home_enabled: v }).catch(() => setMsg("Enregistrement impossible"))}
-          />
-        </Group>
-      ) : null}
-      {isHome ? (
-        // 10.0 : la séparation des cases se règle à un seul endroit (Réglages de l'écran › Écran › Séparations)
-        <Group>
-          <Row
-            testID="home-cards-link"
-            icon="layout-grid"
-            tint={TINT.gray}
-            label="Séparations"
-            sub={reglerDans(null, "Écran")}
-            value={cardStyleLabel(device?.home_cards ?? "cadre")}
-            onPress={() => router.push("/reglages/separations?screen=home" as any)}
           />
         </Group>
       ) : null}
@@ -1164,6 +1174,7 @@ const useStyles = makeStyles((c) => ({
   exampleText: { fontFamily: fonts.regular, fontSize: 13.5, color: c.muted },
   composeQuote: { fontFamily: fonts.semibold, fontSize: 18, lineHeight: 24, color: c.onSurface, paddingHorizontal: 4 },
   homeLead: { fontFamily: fonts.regular, fontSize: 15, lineHeight: 21, color: c.muted, paddingHorizontal: 4 },
+  sepHead: { fontFamily: fonts.regular, fontSize: 13, color: c.muted, textTransform: "uppercase", letterSpacing: 0.3, paddingHorizontal: 16, marginTop: 6 },
   choreRow: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 10 },
   choreName: { fontFamily: fonts.regular, fontSize: 17, color: c.onSurface },
   choreDays: { flexDirection: "row", gap: 6 },
