@@ -284,17 +284,31 @@ with sync_playwright() as p:
         page.close()
 
     if want("reglages"):
-        # V10 : Réglages de l'écran rangé (B), puis Aspect de l'écran (police, bas de l'écran, nuit, encre)
+        # V10 : Réglages de l'écran (option A) — les pages réunies : Agenda, Notifications, Envoyer à l'écran,
+        # Réveils et son, L'objet ; puis Aspect de l'écran
         page = open_page(ctx, "/mon-ecran", 4000)
-        shot(page, "reglages-ecran", "Réglages de l'écran : Écrans, Réveil et son, Vos contenus")
+        shot(page, "reglages-ecran", "Réglages de l'écran : Écrans, Ce que l'écran montre, L'objet")
         scroll_all(page)
-        shot(page, "reglages-ecran-bas", "Réglages de l'écran : le bas (L'objet, Réglages du téléphone)")
+        shot(page, "reglages-ecran-bas", "Réglages de l'écran : le bas")
         page.close()
-        page = open_page(ctx, "/reglages/ecran", 5000)
-        shot(page, "aspect", "Aspect de l'écran : l'aperçu, la police et la taille sur la page")
-        scroll_all(page)
-        shot(page, "aspect-bas", "Aspect de l'écran : le bas (nuit, veille, encre)")
-        page.close()
+        for path, name, what in (
+            ("/reglages/agenda", "agenda", "Agenda : l'agenda, les anniversaires, les tâches"),
+            ("/reglages/notifs", "notifs", "Notifications : messages, mails, musique, un seul accès"),
+            ("/reglages/envoyer", "envoyer", "Envoyer à l'écran : l'onglet Message"),
+            ("/reglages/reveils", "reveils-son", "Réveils et son"),
+            ("/reglages/objet", "objet", "L'objet : état, Wi-Fi, batterie, code"),
+            ("/reglages/ecran", "aspect", "Aspect de l'écran"),
+        ):
+            page = open_page(ctx, path, 4500)
+            shot(page, name, what)
+            scroll_all(page)
+            shot(page, name + "-bas", what + " (le bas)")
+            if name == "envoyer":
+                for tab in ("dessin", "photo"):
+                    page.evaluate("() => document.querySelectorAll('div').forEach(d => { d.scrollTop = 0; })")
+                    if tap(page, "send-tab-" + tab, 1500):
+                        shot(page, "envoyer-" + tab, "Envoyer à l'écran : l'onglet " + tab)
+            page.close()
 
     if want("carte"):
         # V10 : la carte. Paris de loin (plus d'étoile de traits gris), puis Trinité de près (la ligne 12 n'est plus coupée,

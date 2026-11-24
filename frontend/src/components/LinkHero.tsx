@@ -5,7 +5,7 @@ import Lucide from "@react-native-vector-icons/lucide";
 import React from "react";
 import { View } from "react-native";
 
-import { useGrouped } from "@/src/components/IosList";
+import { Embedded, Group, Row, useGrouped } from "@/src/components/IosList";
 import { Text } from "@/src/components/TText";
 import { PrimaryButton } from "@/src/components/ui";
 import { t } from "@/src/i18n";
@@ -27,6 +27,14 @@ export function LinkHero({ icon, tint, title, text, points, cta, onPress, busy, 
   const s = useStyles();
   const g = useGrouped();
   const { colors } = useTheme();
+  // V10 : posée dans une page réunie (ex. Tâches dans Agenda), la carte devient une simple ligne « Relier »
+  if (React.useContext(Embedded))
+    return (
+      <Group footer={text}>
+        <Row testID={testID} icon={icon} tint={tint} label={cta} value={busy ? "…" : undefined} onPress={onPress} />
+        {alt ? <Row testID={alt.testID} label={alt.label} onPress={alt.onPress} /> : null}
+      </Group>
+    );
   return (
     <View style={[s.hero, { backgroundColor: g.card }]}>
       <View style={[s.heroIcon, { backgroundColor: tint }]}>
