@@ -110,6 +110,7 @@
   ],
   "auto": true,
   "aom": "CA du Pays de Saint-Omer",
+  "rt": "https://proxy.transport.data.gouv.fr/resource/mouveo-saint-omer-gtfs-rt-trip-update",
   "center": [
    50.7347,
    2.2738
@@ -135,8 +136,7 @@
     203,
     9
    ]
-  ],
-  "rt": "https://proxy.transport.data.gouv.fr/resource/mouveo-saint-omer-gtfs-rt-trip-update"
+  ]
  },
  "fr02e805a58c": {
   "label": "Navettes saisonnières de la CC du Guillestrois et du Queyras",
@@ -528,6 +528,7 @@
    "https://api.pysae.com/api/v4/groups/st-tropez/gtfs/pub"
   ],
   "auto": true,
+  "rt": "https://pysae.com/api/v2/groups/st-tropez/gtfs-rt",
   "center": [
    43.2645,
    6.6508
@@ -541,8 +542,7 @@
     173,
     26
    ]
-  ],
-  "rt": "https://pysae.com/api/v2/groups/st-tropez/gtfs-rt"
+  ]
  },
  "fr1564db6157": {
   "label": "Hoplà Le Bus",
@@ -554,6 +554,7 @@
   ],
   "auto": true,
   "aom": "CC de la Plaine d'Estrées",
+  "rt": "https://api.oisemob.cityway.fr/dataflow/horaire-tc-tr/download?provider=HOPLA&dataFormat=gtfs-rt",
   "center": [
    49.3785,
    2.6608
@@ -567,8 +568,7 @@
     197,
     10
    ]
-  ],
-  "rt": "https://api.oisemob.cityway.fr/dataflow/horaire-tc-tr/download?provider=HOPLA&dataFormat=gtfs-rt"
+  ]
  },
  "fr162a8f0772": {
   "label": "Pays Voironnais Mobilité",
@@ -705,12 +705,12 @@
   "auto": true,
   "aom": "Conseil régional du Grand-Est",
   "center": [
-   48.6969,
-   6.2545
+   48.6944,
+   6.2503
   ],
-  "radius_km": 176.6,
+  "radius_km": 176.4,
   "region": "44",
-  "stops": 16380,
+  "stops": 16432,
   "city": "Pulnoy",
   "cells": [
    [
@@ -1503,10 +1503,6 @@
    ],
    [
     199,
-    11
-   ],
-   [
-    199,
     16
    ],
    [
@@ -1560,10 +1556,6 @@
    [
     202,
     12
-   ],
-   [
-    203,
-    17
    ],
    [
     203,
@@ -2150,6 +2142,7 @@
    "https://pysae.com/api/v2/groups/rayol-canadel/gtfs/pub"
   ],
   "auto": true,
+  "rt": "https://pysae.com/api/v2/groups/rayol-canadel/gtfs-rt",
   "center": [
    43.1598,
    6.4732
@@ -2163,8 +2156,7 @@
     172,
     25
    ]
-  ],
-  "rt": "https://pysae.com/api/v2/groups/rayol-canadel/gtfs-rt"
+  ]
  },
  "fr1ede760b6d": {
   "label": "Yego",
@@ -2435,6 +2427,7 @@
   "radius_km": 10.0,
   "region": "84",
   "stops": 10,
+  "city": "Val-d'Isère",
   "cells": [
    [
     181,
@@ -2444,8 +2437,7 @@
     181,
     28
    ]
-  ],
-  "city": "Val-d'Isère"
+  ]
  },
  "fr275c716d9f": {
   "label": "Agglobus Cavem",
@@ -2907,7 +2899,7 @@
   ],
   "radius_km": 127.4,
   "region": "52",
-  "stops": 6520,
+  "stops": 6519,
   "city": "Montrelais",
   "cells": [
    [
@@ -5879,6 +5871,7 @@
   ],
   "auto": true,
   "aom": "CA du Pays de l'Or",
+  "rt": "https://proxy.transport.data.gouv.fr/resource/transpor-gtfs-rt-trip-update",
   "center": [
    43.5699,
    4.0065
@@ -5896,8 +5889,7 @@
     174,
     16
    ]
-  ],
-  "rt": "https://proxy.transport.data.gouv.fr/resource/transpor-gtfs-rt-trip-update"
+  ]
  },
  "fr44b27a82f3-2": {
   "label": "Transp'Or",
@@ -5909,6 +5901,7 @@
   ],
   "auto": true,
   "aom": "CA du Pays de l'Or",
+  "rt": "https://proxy.transport.data.gouv.fr/resource/transpor-gtfs-rt-trip-update",
   "center": [
    43.5699,
    4.0077
@@ -5926,8 +5919,7 @@
     174,
     16
    ]
-  ],
-  "rt": "https://proxy.transport.data.gouv.fr/resource/transpor-gtfs-rt-trip-update"
+  ]
  },
  "fr452b86361b": {
   "label": "Evidence",
@@ -6534,6 +6526,7 @@
   ],
   "auto": true,
   "aom": "Martinique Transport",
+  "rt": "https://api.pysae.com/api/v4/groups/sud_lib/gtfs-rt",
   "center": [
    14.5584,
    -61.0545
@@ -6547,8 +6540,7 @@
     58,
     -245
    ]
-  ],
-  "rt": "https://api.pysae.com/api/v4/groups/sud_lib/gtfs-rt"
+  ]
  },
  "fr5c607bc19e-2": {
   "label": "SudLib",
@@ -6560,6 +6552,7 @@
   ],
   "auto": true,
   "aom": "Martinique Transport",
+  "rt": "https://api.pysae.com/api/v4/groups/sud_lib/gtfs-rt",
   "center": [
    14.5251,
    -60.9184
@@ -6585,8 +6578,7 @@
     58,
     -244
    ]
-  ],
-  "rt": "https://api.pysae.com/api/v4/groups/sud_lib/gtfs-rt"
+  ]
  },
  "fr5c85dfe067": {
   "label": "OBC",
@@ -6757,6 +6749,7 @@
    "https://api.pysae.com/api/v4/groups/cavalaire-h/gtfs/pub"
   ],
   "auto": true,
+  "rt": "https://pysae.com/api/v2/groups/cavalaire/gtfs-rt",
   "center": [
    43.1805,
    6.5219
@@ -6770,8 +6763,7 @@
     172,
     26
    ]
-  ],
-  "rt": "https://pysae.com/api/v2/groups/cavalaire/gtfs-rt"
+  ]
  },
  "fr602cdc8d8a": {
   "label": "LibéA",
@@ -7088,6 +7080,31 @@
    ]
   ]
  },
+ "fr6b8a911688": {
+  "label": "Réseau urbain Yolé",
+  "dataset": "69c2b4e8c305846b8a911688",
+  "static": [
+   "https://transport.data.gouv.fr/resources/84326/download",
+   "https://transport.data.gouv.fr/resources/84326/download",
+   "https://static.data.gouv.fr/resources/reseau-transport-urbain-yole-bus-gtfs-1/20261123-160348/yole-bus.zip"
+  ],
+  "auto": true,
+  "rt": "https://api.pysae.com/api/v4/groups/challans/gtfs-rt",
+  "center": [
+   46.845,
+   -1.8783
+  ],
+  "radius_km": 10.0,
+  "region": "52",
+  "stops": 80,
+  "cells": [
+   [
+    187,
+    -8
+   ]
+  ],
+  "city": "Challans"
+ },
  "fr6c5d8fdc46": {
   "label": "May'Bus",
   "dataset": "5cf8e07a6f44416c5d8fdc46",
@@ -7164,6 +7181,7 @@
   ],
   "auto": true,
   "aom": "CA du Bassin de Bourg-en-Bresse",
+  "rt": "https://proxy.transport.data.gouv.fr/resource/rubis-bourg-en-bresse-gtfs-rt-trip-update",
   "center": [
    46.2679,
    5.2118
@@ -7193,8 +7211,7 @@
     186,
     20
    ]
-  ],
-  "rt": "https://proxy.transport.data.gouv.fr/resource/rubis-bourg-en-bresse-gtfs-rt-trip-update"
+  ]
  },
  "fr708ada1789-15": {
   "label": "Les bus des collines",
@@ -7499,6 +7516,7 @@
    "https://api.pysae.com/api/v4/groups/keolis-yr25/gtfs/pub"
   ],
   "auto": true,
+  "rt": "https://pysae.com/api/v2/groups/keolis-yr25/gtfs-rt",
   "center": [
    43.2131,
    6.624
@@ -7512,8 +7530,7 @@
     172,
     26
    ]
-  ],
-  "rt": "https://pysae.com/api/v2/groups/keolis-yr25/gtfs-rt"
+  ]
  },
  "fr713bf50c0e": {
   "label": "TransCoVe",
@@ -7857,6 +7874,7 @@
   ],
   "auto": true,
   "aom": "CA Quimperlé Communauté",
+  "rt": "https://pysae.com/api/v2/groups/quimperle/gtfs-rt",
   "center": [
    47.8732,
    -3.5828
@@ -7890,8 +7908,7 @@
     192,
     -14
    ]
-  ],
-  "rt": "https://pysae.com/api/v2/groups/quimperle/gtfs-rt"
+  ]
  },
  "fr76ad259501": {
   "label": "Navette estivale Grimaud",
@@ -7902,6 +7919,7 @@
    "https://api.pysae.com/api/v4/groups/suma-22ua/gtfs/pub"
   ],
   "auto": true,
+  "rt": "https://pysae.com/api/v2/groups/suma-22ua/gtfs-rt",
   "center": [
    43.274,
    6.5422
@@ -7919,8 +7937,7 @@
     173,
     26
    ]
-  ],
-  "rt": "https://pysae.com/api/v2/groups/suma-22ua/gtfs-rt"
+  ]
  },
  "fr77b679d377": {
   "label": "Argentan Bus",
@@ -8419,6 +8436,7 @@
   ],
   "auto": true,
   "aom": "CA du Centre Littoral",
+  "rt": "https://cacl.plateforme-2cloud.com/api/gtfsrt/2.0/tripupdates/CACL-1823-7594-1349/bin",
   "center": [
    4.8506,
    -52.3297
@@ -8432,8 +8450,7 @@
     19,
     -210
    ]
-  ],
-  "rt": "https://cacl.plateforme-2cloud.com/api/gtfsrt/2.0/tripupdates/CACL-1823-7594-1349/bin"
+  ]
  },
  "fr789eb0681b-2": {
   "label": "Agglo'bus",
@@ -8445,6 +8462,7 @@
   ],
   "auto": true,
   "aom": "CA du Centre Littoral",
+  "rt": "https://cacl.plateforme-2cloud.com/api/gtfsrt/2.0/tripupdates/CACL-1823-7594-1349/bin",
   "center": [
    4.9248,
    -52.3153
@@ -8458,8 +8476,7 @@
     19,
     -210
    ]
-  ],
-  "rt": "https://cacl.plateforme-2cloud.com/api/gtfsrt/2.0/tripupdates/CACL-1823-7594-1349/bin"
+  ]
  },
  "fr7a446ba4fd": {
   "label": "Navette estivale îles des Glénan",
@@ -8651,7 +8668,7 @@
   ]
  },
  "fr81f6adfdf7": {
-  "label": "TER-SNCF Auvergne Rhône-Alpes",
+  "label": "SNCF",
   "dataset": "6853c089b3ed5781f6adfdf7",
   "static": [
    "https://transport.data.gouv.fr/resources/83582/download",
@@ -12367,13 +12384,17 @@
   "aom": "Conseil régional de Bourgogne-Franche-Comté",
   "center": [
    47.6626,
-   6.045
+   6.0459
   ],
   "radius_km": 58.3,
   "region": "27",
-  "stops": 209,
+  "stops": 214,
   "city": "Scye",
   "cells": [
+   [
+    188,
+    24
+   ],
    [
     189,
     22
@@ -12787,6 +12808,7 @@
   ],
   "auto": true,
   "aom": "CA du Beauvaisis",
+  "rt": "https://api.oisemob.cityway.fr/dataflow/horaire-tc-tr/download?provider=COROLIS_INT&dataFormat=gtfs-rt",
   "center": [
    49.4268,
    2.085
@@ -12816,8 +12838,7 @@
     198,
     8
    ]
-  ],
-  "rt": "https://api.oisemob.cityway.fr/dataflow/horaire-tc-tr/download?provider=COROLIS_INT&dataFormat=gtfs-rt"
+  ]
  },
  "fr9875d3340b": {
   "label": "TAC",
@@ -13014,6 +13035,7 @@
   ],
   "auto": true,
   "aom": "CA Vitré Communauté",
+  "rt": "https://gtfs.bus-tracker.fr/gtfs-rt/vitre/",
   "center": [
    48.0902,
    -1.2247
@@ -13043,8 +13065,7 @@
     193,
     -5
    ]
-  ],
-  "rt": "https://gtfs.bus-tracker.fr/gtfs-rt/vitre/"
+  ]
  },
  "fr9e577a85e2-2": {
   "label": "Vit'obus",
@@ -13056,6 +13077,7 @@
   ],
   "auto": true,
   "aom": "CA Vitré Communauté",
+  "rt": "https://gtfs.bus-tracker.fr/gtfs-rt/vitre/",
   "center": [
    48.0916,
    -1.2259
@@ -13085,8 +13107,7 @@
     193,
     -5
    ]
-  ],
-  "rt": "https://gtfs.bus-tracker.fr/gtfs-rt/vitre/"
+  ]
  },
  "fr9eea787e84": {
   "label": "NAVETTE MONTBRISON",
@@ -13137,16 +13158,20 @@
   "aom": "Région Auvergne-Rhône-Alpes (CC de Haute-Tarentaise)",
   "rt": "https://zenbus.net/gtfs/rt/poll.proto?dataset=tignes",
   "center": [
-   45.4696,
-   6.9077
+   45.4762,
+   6.9272
   ],
   "radius_km": 10.0,
   "region": "84",
-  "stops": 5,
+  "stops": 11,
   "city": "Tignes",
   "cells": [
    [
     181,
+    27
+   ],
+   [
+    182,
     27
    ]
   ]
@@ -14043,6 +14068,7 @@
   ],
   "auto": true,
   "aom": "CC Intercom Bernay Terres de Normandie",
+  "rt": "https://zenbus.net/gtfs/rt/poll.proto?src=true&dataset=bernay",
   "center": [
    49.0905,
    0.5953
@@ -14056,8 +14082,7 @@
     196,
     2
    ]
-  ],
-  "rt": "https://zenbus.net/gtfs/rt/poll.proto?src=true&dataset=bernay"
+  ]
  },
  "frbfd7f4819c": {
   "label": "CmonBus",
@@ -14378,12 +14403,12 @@
   "auto": true,
   "aom": "Conseil régional de Hauts-de-France",
   "center": [
-   49.5849,
-   3.5118
+   49.5836,
+   3.5097
   ],
-  "radius_km": 67.6,
+  "radius_km": 67.4,
   "region": "32",
-  "stops": 1124,
+  "stops": 1123,
   "city": "Bucy-lès-Cerny",
   "cells": [
    [
@@ -14706,11 +14731,11 @@
   "auto": true,
   "center": [
    45.3998,
-   6.6298
+   6.6315
   ],
-  "radius_km": 38.3,
+  "radius_km": 38.5,
   "region": "84",
-  "stops": 253,
+  "stops": 254,
   "city": "Pralognan-la-Vanoise",
   "cells": [
    [
@@ -14898,6 +14923,7 @@
    "https://api.pysae.com/api/v4/groups/keolis-hH93/gtfs/pub"
   ],
   "auto": true,
+  "rt": "https://pysae.com/api/v2/groups/keolis-hH93/gtfs-rt",
   "center": [
    43.2565,
    6.5389
@@ -14915,8 +14941,7 @@
     173,
     26
    ]
-  ],
-  "rt": "https://pysae.com/api/v2/groups/keolis-hH93/gtfs-rt"
+  ]
  },
  "frdd2c95f1f2": {
   "label": "Vaï",
@@ -15712,6 +15737,7 @@
    "https://pysae.com/api/v2/groups/croix-valmer/gtfs/pub"
   ],
   "auto": true,
+  "rt": "https://pysae.com/api/v2/groups/croix-valmer/gtfs-rt",
   "center": [
    43.2026,
    6.5691
@@ -15725,8 +15751,7 @@
     172,
     26
    ]
-  ],
-  "rt": "https://pysae.com/api/v2/groups/croix-valmer/gtfs-rt"
+  ]
  },
  "fre8bceb4ce1": {
   "label": "R'BUS",
@@ -16647,6 +16672,7 @@
   ],
   "auto": true,
   "aom": "CC Chinon, Vienne et Loire",
+  "rt": "https://app.pysae.com/api/v2/groups/cc-cvl-navette-estivale/gtfs-rt",
   "center": [
    47.1658,
    0.2406
@@ -16664,8 +16690,7 @@
     188,
     1
    ]
-  ],
-  "rt": "https://app.pysae.com/api/v2/groups/cc-cvl-navette-estivale/gtfs-rt"
+  ]
  },
  "free03ac5340": {
   "label": "Lib'bus",
@@ -16707,6 +16732,7 @@
   ],
   "auto": true,
   "aom": "CA Seine Normandie Agglomération",
+  "rt": "https://proxy.transport.data.gouv.fr/resource/giverny-vernon-gtfs-rt",
   "center": [
    49.0936,
    1.4946
@@ -16724,8 +16750,7 @@
     196,
     6
    ]
-  ],
-  "rt": "https://proxy.transport.data.gouv.fr/resource/giverny-vernon-gtfs-rt"
+  ]
  },
  "frf1c930a65a": {
   "label": "La Navette de Gaillac",
@@ -16905,6 +16930,10 @@
   ],
   "auto": true,
   "aom": "Conseil régional de Bretagne",
+  "rt": [
+   "https://www.korrigo.bzh/ftp/OPENDATA/gtfsrt/TIBUS.GtfsRt.pb",
+   "https://www.korrigo.bzh/ftp/OPENDATA/gtfsrt/BREIZHGO_CAR_35.GtfsRt.pb"
+  ],
   "center": [
    48.55,
    -2.6702
@@ -16994,10 +17023,6 @@
     195,
     -12
    ]
-  ],
-  "rt": [
-   "https://www.korrigo.bzh/ftp/OPENDATA/gtfsrt/TIBUS.GtfsRt.pb",
-   "https://www.korrigo.bzh/ftp/OPENDATA/gtfsrt/BREIZHGO_CAR_35.GtfsRt.pb"
   ]
  },
  "frf574c71b48-3": {
@@ -17010,6 +17035,10 @@
   ],
   "auto": true,
   "aom": "Conseil régional de Bretagne",
+  "rt": [
+   "https://www.korrigo.bzh/ftp/OPENDATA/gtfsrt/TIBUS.GtfsRt.pb",
+   "https://www.korrigo.bzh/ftp/OPENDATA/gtfsrt/BREIZHGO_CAR_35.GtfsRt.pb"
+  ],
   "center": [
    48.2765,
    -4.2712
@@ -17103,10 +17132,6 @@
     194,
     -15
    ]
-  ],
-  "rt": [
-   "https://www.korrigo.bzh/ftp/OPENDATA/gtfsrt/TIBUS.GtfsRt.pb",
-   "https://www.korrigo.bzh/ftp/OPENDATA/gtfsrt/BREIZHGO_CAR_35.GtfsRt.pb"
   ]
  },
  "frf574c71b48-4": {
@@ -17119,6 +17144,10 @@
   ],
   "auto": true,
   "aom": "Conseil régional de Bretagne",
+  "rt": [
+   "https://www.korrigo.bzh/ftp/OPENDATA/gtfsrt/TIBUS.GtfsRt.pb",
+   "https://www.korrigo.bzh/ftp/OPENDATA/gtfsrt/BREIZHGO_CAR_35.GtfsRt.pb"
+  ],
   "center": [
    47.7027,
    -2.9187
@@ -17220,10 +17249,6 @@
     194,
     -11
    ]
-  ],
-  "rt": [
-   "https://www.korrigo.bzh/ftp/OPENDATA/gtfsrt/TIBUS.GtfsRt.pb",
-   "https://www.korrigo.bzh/ftp/OPENDATA/gtfsrt/BREIZHGO_CAR_35.GtfsRt.pb"
   ]
  },
  "frf7658e70c8": {
