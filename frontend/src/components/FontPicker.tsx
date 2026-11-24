@@ -41,7 +41,6 @@ export function FontPicker() {
   };
   const setStep = (v: number) => m.patchDevice({ text_step: v, screen_text: v >= 5 ? "grand" : "normal" }, { text_step: v });
   return (
-  return (
     <>
       <Text style={s.head}>{t("Police")}</Text>
       {/* les polices en cartes qu'on fait défiler */}
