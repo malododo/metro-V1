@@ -750,7 +750,13 @@
     "static": [
       "https://s3.eu-west-1.amazonaws.com/files.orchestra.ratpdev.com/networks/impulsyon/exports/medias.zip",
       "https://www.data.gouv.fr/api/1/datasets/r/735f1b54-94ee-4a21-b378-05c2b44ad70f"
-    ]
+    ],
+    "siri": {
+      "url": "https://api.okina.fr/gateway/pdl/realtime/anshar/ws/services",
+      "kind": "soap",
+      "requestor": "open-data",
+      "rate": 3
+    }
   },
   "niort": {
     "label": "Niort · Tanlib",
@@ -818,7 +824,13 @@
     "static": [
       "https://static.data.gouv.fr/resources/gtfs-du-reseau-de-transports-publics-de-saint-brieuc-armor-agglomeration/20261110-141934/gtfs.zip",
       "https://www.data.gouv.fr/api/1/datasets/r/9bccfc79-5d35-4fc3-8296-526b791fc950"
-    ]
+    ],
+    "siri": {
+      "url": "http://134.90.136.118:8080/irys_server",
+      "kind": "soap",
+      "requestor": "open-data",
+      "rate": 10
+    }
   },
   "calais": {
     "label": "Calais · Imag’in",
@@ -972,7 +984,13 @@
     "static": [
       "https://s3.eu-west-1.amazonaws.com/files.orchestra.ratpdev.com/networks/rd-laval/exports/pan.zip",
       "https://www.data.gouv.fr/api/1/datasets/r/bd780aef-b3c5-405a-8450-8365a7a0c315"
-    ]
+    ],
+    "siri": {
+      "url": "https://api.okina.fr/gateway/pdl/realtime/anshar/ws/services",
+      "kind": "soap",
+      "requestor": "open-data",
+      "rate": 3
+    }
   },
   "saintmalo": {
     "label": "Saint-Malo · MAT",

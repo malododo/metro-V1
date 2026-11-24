@@ -129,3 +129,11 @@ def test_sncf_without_key():
     os.environ.pop("SNCF_API_KEY", None)
     res = asyncio.run(S.list_gares("Tende"))
     assert any(g["name"].startswith("Tende") and g["id"].startswith("sncf:") for g in res["gares"])
+
+
+def test_siri_for_regions_and_new_networks():
+    # V10, point 21 : Laval, La Roche-sur-Yon et les réseaux des Pays de la Loire sans flux lisent le SIRI régional
+    assert S.NETWORKS["laval"]["siri"]["url"].startswith("https://api.okina.fr/gateway/pdl/")
+    assert S.NETWORKS["saintbrieuc"].get("siri")
+    pdl = [k for k, v in S.AUTO_NETWORKS.items() if v.get("region") == "52" and not v.get("rt")]
+    assert pdl and all(S.NETWORKS[k].get("siri") for k in pdl)

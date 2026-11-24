@@ -1459,6 +1459,14 @@ AUTO_NETWORKS = {k: v for k, v in (json.loads(_AUTO_FILE.read_text(encoding="utf
 NETWORKS.update({k: {**{f: x for f, x in v.items() if f != "cells"}, "provider": "gtfs", "center": tuple(v["center"])}
                  for k, v in AUTO_NETWORKS.items()})
 _AUTO_CELLS = {k: {tuple(c) for c in v["cells"]} for k, v in AUTO_NETWORKS.items() if v.get("cells")}
+# V10, point 21 : les régions qui publient un flux SIRI commun à tous leurs réseaux (sondé par tools/probe_siri.py) ; un
+# réseau de toute la France sans flux à lui le lit (arrêts retrouvés par nom et position)
+SIRI_BY_REGION = {
+    "52": {"url": "https://api.okina.fr/gateway/pdl/realtime/anshar/ws/services", "kind": "soap", "requestor": "open-data", "rate": 3},
+}
+for _k, _v in AUTO_NETWORKS.items():
+    if not _v.get("rt") and not _v.get("siri") and (_s := SIRI_BY_REGION.get(str(_v.get("region") or ""))):
+        NETWORKS[_k]["siri"] = dict(_s)
 # V10 : là où chaque réseau a VRAIMENT des arrêts (data/geo.json, d'après son index : tools/build_geo.py). Le rayon écrit à
 # la main oubliait les lignes loin du centre (Zest : la Roya, de Sospel à Tende, à 35 km de Menton ; Nice : l'arrière-pays).
 # Le rayon s'élargit jusqu'à l'arrêt le plus loin, et les cases gardent le réseau là où il passe.
