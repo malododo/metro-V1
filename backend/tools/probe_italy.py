@@ -164,7 +164,7 @@ async def main() -> None:
                             rts.append({"url": r["urls.direct_download"], "from": r["id"], "provider": r.get("provider"),
                                         "entity": r.get("entity_type")})
             all_trips: set = set()
-            for s in statics[:8]:
+            for s in statics[:10]:
                 data, err = await fetch(c, s["url"])
                 if not data:
                     s["error"] = err
@@ -200,11 +200,15 @@ async def main() -> None:
         for s in v["static"]:
             if s.get("error"):
                 lines.append(f"  ✗ {s['url'][:90]} — {s['error']}")
+            elif "near" not in s:
+                lines.append(f"  · {s['url'][:90]} [{s.get('from')}] pas essayé")
             else:
                 lines.append(f"  ✓ {s['url'][:90]} [{s.get('from')}] {s['near']}/{s['stops']} arrêts près, fin {s['end']}, "
                              f"{s['size_mb']} Mo, {s['modes']}, {s['agencies'][:2]}, ex. {s['sample'][:3]}")
         for x in v["rt"]:
-            if x.get("error"):
+            if "trips" not in x and not x.get("error"):
+                lines.append(f"  · direct {x['url'][:90]} pas essayé")
+            elif x.get("error"):
                 lines.append(f"  ✗ direct {x['url'][:90]} — {x['error']}")
             else:
                 lines.append(f"  ✓ direct {x['url'][:90]} [{x.get('from')}] {x['trips']} courses, {x['matched']} retrouvées")

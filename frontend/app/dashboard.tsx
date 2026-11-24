@@ -1159,7 +1159,7 @@ const useStyles = makeStyles((c) => ({
   // V10.5 (maquette C3) : le bandeau prend toute la largeur et continue le haut de la page
   goBand: { marginHorizontal: -16, marginTop: -2, borderRadius: 0, borderBottomLeftRadius: 36, borderBottomRightRadius: 36, paddingHorizontal: 32, paddingTop: 6, paddingBottom: 62, marginBottom: 0 },
   bandTop: { position: "absolute", top: 0, left: 0, right: 0 },
-  shortCard: { borderRadius: 22, paddingHorizontal: 16, paddingTop: 16, paddingBottom: 14 },
+  shortCard: { borderRadius: 22, paddingHorizontal: 4, paddingTop: 16, paddingBottom: 14 },
   linesC: { borderRadius: 22, paddingVertical: 4 },
   lineRowC: { flexDirection: "row", alignItems: "center", gap: 14, paddingLeft: 16 },
   lineBodyC: { flex: 1, flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 14, paddingRight: 16 },
