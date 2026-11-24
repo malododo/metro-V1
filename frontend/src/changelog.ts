@@ -3,6 +3,16 @@ export type Release = { version: string; date: string; title: string; items: str
 
 export const CHANGELOG: Release[] = [
   {
+    version: "10.2",
+    date: "24 novembre 2026",
+    title: "Pour tout le monde",
+    items: [
+      "OptiGo s’installe sur tous les téléphones Android : Google ne le bloque plus.",
+      "« En écoute » lit le morceau chez Spotify, ou chez Last.fm pour Deezer et les autres.",
+      "Les mails passent par Gmail, relié dans Réglages › Du téléphone.",
+    ],
+  },
+  {
     version: "10.0",
     date: "24 novembre 2026",
     title: "OptiGo",

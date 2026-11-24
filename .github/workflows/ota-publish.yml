@@ -76,8 +76,12 @@ jobs:
           K=$(( 10#${LAST:-0} + 1 ))
           SEQ=$(printf "%04d" "$K")
           # V10 : la version de l'appli (src/changelog.ts : « 10.0 » → mises à jour 10.1, 10.2…)
-          MAJOR=$(node -pe 'const m = require("fs").readFileSync("src/changelog.ts", "utf8").match(/version:\s*"(\d+)\./); m ? m[1] : String(require("/tmp/apk/native.json").version || "1.0").split(".")[0]')
-          LABEL="$MAJOR.$K"
+          # la version de l'APK lui-même (native.json, ex. « 10.2 ») + le numéro de la mise à jour : 10.3, 10.4…
+          BASE=$(node -pe 'String(require("/tmp/apk/native.json").version || "")')
+          case "$BASE" in
+            *.*) LABEL="${BASE%%.*}.$(( ${BASE#*.} + K ))" ;;
+            *) MAJOR=$(node -pe 'const m = require("fs").readFileSync("src/changelog.ts", "utf8").match(/version:\s*"(\d+)\./); m ? m[1] : "10"'); LABEL="$MAJOR.$K" ;;
+          esac
           export LABEL_V="$LABEL"
           echo "LABEL=$LABEL" >> "$GITHUB_ENV"
           echo "SEQ=$SEQ" >> "$GITHUB_ENV"
