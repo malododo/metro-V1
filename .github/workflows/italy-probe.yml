@@ -1,0 +1,27 @@
+# V10.5 : sonde des réseaux italiens (lancée à la main, quelques minutes) : horaires et direct gratuits de chaque ville,
+# avant de les ajouter à backend/networks.json. Le rapport va sur la branche « italy-probe ».
+name: Italie · sonde des réseaux
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r backend/requirements.txt
+      - name: Sonde
+        working-directory: backend
+        run: python tools/probe_italy.py
+      - name: Ranger le rapport sur la branche « italy-probe »
+        run: |
+          mkdir -p /tmp/out && cp backend/data/italy_probe.json backend/data/italy_probe.txt /tmp/out/
+          cd /tmp/out && git init -q && git checkout -q -b italy-probe
+          git config user.name "github-actions[bot]" && git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A && git commit -qm "Sonde $(date +%F)"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" italy-probe

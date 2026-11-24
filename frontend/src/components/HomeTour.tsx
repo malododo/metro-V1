@@ -103,7 +103,7 @@ export function HomeTour({ visible, onDone }: { visible: boolean; onDone: () => 
         ) : (
           <View style={[s.dim, { left: 0, right: 0, top: 0, bottom: 0 }]} />
         )}
-        <Pressable onPress={finish} hitSlop={10} testID="home-tour-skip" style={[s.skipTop, { top: insets.top + 10 }, box && box.y < insets.top + 70 && box.x + box.w > win.width - 130 ? { right: undefined, left: 18 } : null]}>
+        <Pressable onPress={finish} hitSlop={10} testID="home-tour-skip" style={[s.skipTop, { top: insets.top + 10 }, box && box.y < insets.top + 44 && box.x + box.w > win.width - 130 ? { left: 18 } : { right: 18 }]}>
           <Text style={s.skipTopText}>{t("Passer")}</Text>
         </Pressable>
         {box ? (
@@ -155,7 +155,7 @@ const useStyles = makeStyles((c) => ({
   dots: { flexDirection: "row", gap: 6 },
   dot: { width: 7, height: 7, borderRadius: 4 },
   nextBtn: { height: 40, paddingHorizontal: 18, borderRadius: 20, alignItems: "center", justifyContent: "center" },
-  skipTop: { position: "absolute", right: 18, paddingHorizontal: 14, height: 34, borderRadius: 17, backgroundColor: "rgba(255,255,255,0.92)", alignItems: "center", justifyContent: "center" },
+  skipTop: { position: "absolute", paddingHorizontal: 14, height: 34, borderRadius: 17, backgroundColor: "rgba(255,255,255,0.92)", alignItems: "center", justifyContent: "center" },
   skipTopText: { fontFamily: fonts.semibold, fontSize: 15, color: "#1C1C1E" },
   skip: { fontFamily: fonts.regular, fontSize: 17, color: c.muted },
   next: { fontFamily: fonts.semibold, fontSize: 17 },

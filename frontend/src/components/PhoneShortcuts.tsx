@@ -361,9 +361,9 @@ function WeatherSheet({ visible, onClose, cardBg }: { visible: boolean; onClose:
 const useStyles = makeStyles((c) => ({
   grid: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
   solidRow: { flexDirection: "row", gap: 10 },
-  solidCell: { flex: 1, alignItems: "center", gap: 6 },
-  solidTile: { width: "100%", aspectRatio: 1, maxWidth: 76, borderRadius: 20, alignItems: "center", justifyContent: "center" },
-  solidLabel: { fontFamily: fonts.medium, fontSize: 12.5, color: c.onSurface, textAlign: "center" },
+  solidCell: { flex: 1, alignItems: "center", gap: 8 },
+  solidTile: { width: "100%", aspectRatio: 1, maxWidth: 54, borderRadius: 16, alignItems: "center", justifyContent: "center" },
+  solidLabel: { fontFamily: fonts.medium, fontSize: 14, color: c.onSurface, textAlign: "center" },
   cell: { flexBasis: "45%", flexGrow: 1, minWidth: 0 },
   card: { flexGrow: 1, minHeight: 62, borderRadius: radii.tile, borderWidth: 1.5, borderColor: "transparent", paddingVertical: 12, paddingHorizontal: 12, flexDirection: "row", alignItems: "center", gap: 12 },
   add: { borderStyle: "dashed", backgroundColor: "transparent" },

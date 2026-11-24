@@ -7,7 +7,8 @@ import Lucide from "@react-native-vector-icons/lucide";
 import { WALNUT } from "@/src/components/WalnutFrame";
 import { useFocusEffect, useRouter } from "expo-router";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ActivityIndicator, Animated, Easing, LayoutAnimation, Platform, Pressable, RefreshControl, ScrollView, View } from "react-native";
+import { ActivityIndicator, Animated, Easing, LayoutAnimation, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
+import { StatusBar } from "expo-status-bar";
 import { Text } from "@/src/components/TText";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { InstallHint } from "@/src/components/InstallHint";
@@ -539,28 +540,33 @@ export default function Dashboard() {
   );
 
   // ---------------------------------------------------------------- page « Téléphone » : ses blocs (8.0 : à la carte)
+  // V10.5 (maquette C3) : sur la page Téléphone, le bandeau bleu monte jusqu'en haut, sous le titre et la roue
+  const visibleBlocks = phoneHome.order.filter((k) => !phoneHome.hidden.includes(k));
+  const band = homePage === 1 && visibleBlocks[0] === "journey";
+  const hasLines = phoneLineRows(v, phoneHome).length > 0;
+  const onBand = band ? colors.onBrandPrimary : null;
   const journeyBlock = (
         <Appear delay={60}>
           {/* l'itinéraire au centre de la page : « Où allez-vous ? », vos lieux et vos trajets favoris en un toucher */}
           {/* V10.5 (version C) : un bandeau à la couleur de l'appli, la recherche en pilule blanche */}
-          <View style={[s.goCard, { backgroundColor: colors.brandPrimary, overflow: "hidden" }]} testID="phone-journey-card">
+          <View style={[s.goCard, { backgroundColor: colors.brandPrimary, overflow: "hidden" }, band && s.goBand]} testID="phone-journey-card">
             <View pointerEvents="none" style={[s.goGlow, { backgroundColor: "#FFFFFF" }]} />
             <Text style={[s.goTitle, { color: colors.onBrandPrimary }]}>{t("Où allez-vous ?")}</Text>
             <PressableScale testID="phone-journey" onPress={() => router.push({ pathname: "/itineraire", params: { pick: "to", here: "1" } } as any)} scaleTo={0.98} style={[s.goField, { backgroundColor: "#FFFFFF" }]}>
-              <Lucide name="search" size={18} color="#8E8E93" />
+              <Lucide name="search" size={20} color={colors.brandPrimary} />
               <Text style={s.goFieldText} numberOfLines={1}>{t("Une adresse, une station, un lieu…")}</Text>
             </PressableScale>
             {myPlaces.length || favTrips.length ? (
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.goChips} style={{ marginHorizontal: -18 }}>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.goChips} style={{ marginHorizontal: band ? -32 : -18 }}>
                 {myPlaces.slice(0, 4).map((p: any) => (
                   <PressableScale
                     key={p.id}
                     testID={`go-place-${p.id}`}
                     scaleTo={0.94}
                     onPress={() => router.push({ pathname: "/itineraire", params: { here: "1", to: JSON.stringify({ id: `${p.address.lon.toFixed(5)};${p.address.lat.toFixed(5)}`, name: p.name, icon: p.icon, sub: p.address.label }) } } as any)}
-                    style={[s.goChip, { backgroundColor: "rgba(255,255,255,0.22)" }]}
+                    style={[s.goChip, { backgroundColor: "rgba(255,255,255,0.16)", borderColor: "rgba(255,255,255,0.4)" }]}
                   >
-                    <Lucide name={(p.icon ?? "map-pin") as any} size={14} color={colors.onBrandPrimary} />
+                    <Lucide name={(p.icon ?? "map-pin") as any} size={17} color={colors.onBrandPrimary} />
                     <Text style={[s.goChipText, { color: colors.onBrandPrimary }]} numberOfLines={1}>{p.name}</Text>
                   </PressableScale>
                 ))}
@@ -570,9 +576,9 @@ export default function Dashboard() {
                     testID={`fav-trip-${i}`}
                     scaleTo={0.94}
                     onPress={() => router.push({ pathname: "/itineraire", params: { from: JSON.stringify(a), to: JSON.stringify(b) } } as any)}
-                    style={[s.goChip, { backgroundColor: "rgba(255,255,255,0.22)" }]}
+                    style={[s.goChip, { backgroundColor: "rgba(255,255,255,0.16)", borderColor: "rgba(255,255,255,0.4)" }]}
                   >
-                    <Lucide name="star" size={14} color={colors.onBrandPrimary} />
+                    <Lucide name="star" size={17} color={colors.onBrandPrimary} />
                     <Text style={[s.goChipText, { color: colors.onBrandPrimary }]} numberOfLines={1}>{`${a.name} → ${b.name}`}</Text>
                   </PressableScale>
                 ))}
@@ -584,6 +590,7 @@ export default function Dashboard() {
   );
   const shortcutsBlock = (
         <Appear delay={185}>
+          <View style={[s.shortCard, { backgroundColor: g.card }]}>
           <PhoneShortcuts
             solid
             ctx={{
@@ -591,6 +598,7 @@ export default function Dashboard() {
               alerts: { count: allAlerts.length, onOpen: () => setAlertsOpen(true) },
             }}
           />
+          </View>
         </Appear>
 
   );
@@ -637,12 +645,17 @@ export default function Dashboard() {
         ) : null}
 
         {/* V10.5 : les blocs dans l'ordre choisi (« Personnaliser cette page ») ; la carte des lignes à cheval sur le bandeau */}
-        {phoneHome.order.filter((k) => !phoneHome.hidden.includes(k)).map((k, i, list) => {
+        {visibleBlocks.map((k, i, list) => {
           const afterBand = i > 0 && list[i - 1] === "journey";
+          // « Autour de moi » juste après « Mes lignes » : dans la même carte, en dernière ligne (maquette C3)
+          const aroundIn = k === "lines" && list[i + 1] === "around" && hasLines;
           if (k === "journey") return <View key={k}>{journeyBlock}</View>;
-          if (k === "lines") return <PhoneLines key={k} v={v} prefs={phoneHome} overlap={afterBand} onOpen={() => setAlertsOpen(true)} />;
-          if (k === "around") return <View key={k} style={afterBand ? { marginTop: -42, marginHorizontal: 8 } : undefined}><Around /></View>;
-          return <View key={k} style={{ marginTop: 6 }}>{shortcutsBlock}</View>;
+          if (k === "lines") return <PhoneLines key={k} v={v} prefs={phoneHome} overlap={afterBand} onOpen={() => setAlertsOpen(true)} footer={aroundIn ? <Around embedded /> : null} />;
+          if (k === "around") {
+            if (i > 0 && list[i - 1] === "lines" && hasLines) return null;
+            return <View key={k} style={afterBand ? s.overlap : undefined}><Around /></View>;
+          }
+          return <View key={k}>{shortcutsBlock}</View>;
         })}
         <Pressable testID="phone-customize" onPress={() => setHomeSheet(true)} style={s.customize} hitSlop={6}>
           <Lucide name="sliders-horizontal" size={16} color={colors.brandPrimary} />
@@ -661,6 +674,8 @@ export default function Dashboard() {
 
   return (
     <View style={[s.screen, { backgroundColor: g.page, paddingTop: insets.top }]} testID="dashboard-screen">
+      {band ? <View pointerEvents="none" style={[s.bandTop, { height: insets.top + 80, backgroundColor: colors.brandPrimary }]} /> : null}
+      {band ? <StatusBar style="light" /> : null}
       <View style={s.header}>
         <Pressable
           testID="screen-title"
@@ -670,29 +685,29 @@ export default function Dashboard() {
           style={s.titleBtn}
           hitSlop={6}
         >
-          <Text style={s.title} numberOfLines={1}>
+          <Text style={[s.title, onBand ? { color: onBand } : null]} numberOfLines={1}>
             {screenName}
           </Text>
-          <Lucide name="chevron-down" size={22} color={colors.muted} />
+          <Lucide name="chevron-down" size={22} color={onBand ? "rgba(255,255,255,0.8)" : colors.muted} />
         </Pressable>
         <View style={s.headRight}>
         {v?.demo ? (
-          <Pressable testID="demo-why" onPress={() => router.push("/reglages/serveur?from=home")} hitSlop={8} style={[s.demoPill, { backgroundColor: TINT.orange + "22" }]}>
-            <Lucide name="flask-conical" size={14} color={TINT.orange} />
-            <Text style={[s.demoText, { color: TINT.orange }]}>{t("Démo")}</Text>
+          <Pressable testID="demo-why" onPress={() => router.push("/reglages/serveur?from=home")} hitSlop={8} style={[s.demoPill, { backgroundColor: onBand ? "rgba(255,255,255,0.22)" : TINT.orange + "22" }]}>
+            <Lucide name="flask-conical" size={14} color={onBand ?? TINT.orange} />
+            <Text style={[s.demoText, { color: onBand ?? TINT.orange }]}>{t("Démo")}</Text>
           </Pressable>
         ) : null}
         <View ref={tourRef("settings")} collapsable={false}>
-        <PressableScale testID="open-settings" onPress={openSettings} hitSlop={10} style={[s.gear, { backgroundColor: g.card }]} accessibilityLabel={t("Réglages")}>
+        <PressableScale testID="open-settings" onPress={openSettings} hitSlop={10} style={[s.gear, { backgroundColor: onBand ? "rgba(255,255,255,0.2)" : g.card }]} accessibilityLabel={t("Réglages")}>
           <Animated.View style={{ transform: [{ rotate: spin.interpolate({ inputRange: [0, 1], outputRange: ["0deg", "180deg"] }) }] }}>
-            <Lucide name="settings" size={21} color={colors.onSurface} />
+            <Lucide name="settings" size={21} color={onBand ?? colors.onSurface} />
           </Animated.View>
         </PressableScale>
         </View>
         </View>
       </View>
       {wink ? (
-        <Text style={[s.wink, { color: colors.brandPrimary }]} testID="day-wink" numberOfLines={2}>
+        <Text style={[s.wink, { color: onBand ?? colors.brandPrimary }, band ? { backgroundColor: colors.brandPrimary, marginTop: 0, paddingBottom: 4 } : null]} testID="day-wink" numberOfLines={2}>
           {t(wink)}
         </Text>
       ) : null}
@@ -862,7 +877,7 @@ function PhoneAlert({ a, more, v, onOpen, onDismiss, onRoute }: { a: any; more: 
 
 // Autour de moi (7.0) : là où est le téléphone, les arrêts les plus proches et leurs prochains passages — sans rien
 // régler, comme en arrivant dans un quartier qu'on ne connaît pas. La position n'est demandée qu'au premier toucher.
-function Around() {
+function Around({ embedded = false }: { embedded?: boolean }) {
   const [a11y] = useA11y();
   const s = useStyles();
   const g = useGrouped();
@@ -910,16 +925,20 @@ function Around() {
   const badges = first ? first.lines.map((l) => l.line).filter((l, i, all) => all.findIndex((x) => x.id === l.id) === i).slice(0, 4) : [];
   return (
     <Appear delay={30}>
-      <View style={[s.lines, { backgroundColor: g.card }]} testID="phone-around">
-        <Pressable onPress={perm === "granted" ? toggle : () => locate(true)} style={s.aroundBar} testID="around-toggle">
-          <View style={[s.aroundIcon, { backgroundColor: colors.brandHalo }]}>
-            <Lucide name="navigation" size={15} color={colors.brandPrimary} />
-          </View>
+      <View style={[s.lines, { backgroundColor: embedded ? "transparent" : g.card }]} testID="phone-around">
+        <Pressable onPress={perm === "granted" ? toggle : () => locate(true)} style={[s.aroundBar, embedded && s.aroundBarC]} testID="around-toggle">
+          {embedded ? (
+            <View style={s.aroundIconC}><Lucide name="navigation" size={22} color={colors.brandPrimary} /></View>
+          ) : (
+            <View style={[s.aroundIcon, { backgroundColor: colors.brandHalo }]}>
+              <Lucide name="navigation" size={15} color={colors.brandPrimary} />
+            </View>
+          )}
           <View style={{ flex: 1, gap: 1 }}>
-            <Text style={s.aroundTitle} numberOfLines={1}>{t("Autour de moi")}</Text>
+            <Text style={[s.aroundTitle, embedded && s.lineNameC]} numberOfLines={1}>{t("Autour de moi")}</Text>
             {perm !== "granted" ? (
               <Text style={s.lineState} numberOfLines={1}>{t("Les arrêts les plus proches, où que vous soyez")}</Text>
-            ) : first ? (
+            ) : embedded && !open && badges.length ? null : first ? (
               <Text style={s.lineState} numberOfLines={1}>{`${first.name} · ${first.walk_minutes} min ${t("à pied")}`}</Text>
             ) : (
               <Text style={s.lineState} numberOfLines={1}>{q.isSuccess ? t("Aucun arrêt à distance de marche.") : t("Recherche…")}</Text>
@@ -930,7 +949,7 @@ function Around() {
           ) : (
             <>
               {!open && badges.length ? <View style={s.aroundBadges}>{badges.map((l) => <LineBadge key={l.id} line={l} />)}</View> : null}
-              {!open && soon < 999 ? <Text style={s.aroundSoon}>{soon <= 0 ? t("à quai") : `${soon}′`}</Text> : null}
+              {!open && soon < 999 && !embedded ? <Text style={s.aroundSoon}>{soon <= 0 ? t("à quai") : `${soon}′`}</Text> : null}
               {q.isFetching && open ? <ActivityIndicator size="small" color={colors.muted} /> : null}
               <Lucide name={open ? "chevron-up" : "chevron-down"} size={18} color={colors.muted} />
             </>
@@ -969,54 +988,55 @@ function Around() {
   );
 }
 
-function PhoneLines({ v, onOpen, prefs, overlap }: { v: any; onOpen: () => void; prefs: PhoneHome; overlap?: boolean }) {
+// Les lignes suivies, une fois chacune, dans l'ordre et sans celles masquées (« Personnaliser cette page »)
+function phoneLineRows(v: any, prefs: PhoneHome): any[] {
+  const seen = new Set<string>();
+  const uniq = ((v?.transit ?? []) as any[]).filter((e) => e.line && !seen.has(e.line.code) && !!seen.add(e.line.code));
+  return orderLines(uniq, (e: any) => e.line.code, prefs).filter((e) => !prefs.linesHidden.includes(e.line.code)).slice(0, 6);
+}
+
+// V10.5 (maquette C3) : une carte blanche à cheval sur le bandeau ; pour chaque ligne « station → direction », le trafic
+// en couleur dessous, les minutes en grand à droite ; « Autour de moi » peut s'y ajouter en dernière ligne.
+function PhoneLines({ v, onOpen, prefs, overlap, footer }: { v: any; onOpen: () => void; prefs: PhoneHome; overlap?: boolean; footer?: React.ReactNode }) {
   const s = useStyles();
   const g = useGrouped();
   const { colors } = useTheme();
-  const seen = new Set<string>();
   const [labo] = useLabo();
-  const uniq = ((v?.transit ?? []) as any[]).filter((e) => e.line && !seen.has(e.line.code) && !!seen.add(e.line.code));
-  const rows = orderLines(uniq, (e: any) => e.line.code, prefs)
-    .filter((e) => !prefs.linesHidden.includes(e.line.code))
-    .slice(0, 6)
-    .map((e) => {
-      const al = ((v?.alerts ?? []) as any[]).filter((a) => a.line_codes?.includes(e.line.code)).sort((a, b) => (b.level ?? 1) - (a.level ?? 1));
-      const now = al.find((a) => !a.upcoming);
-      const soon = al.find((a) => a.upcoming);
-      const level = now ? (now.level ?? (now.kind === "travaux" ? 0 : 1)) : -1;
-      return {
-        e,
-        color: now ? ALERT_COLORS[level] : soon ? TINT.orange : TINT.green,
-        // 10.0 (Labo) : sans perturbation, le retard habituel de ce créneau quand il y en a un
-        state: now ? `${t(now.kind === "travaux" ? "Travaux" : "Perturbée")} · ${now.short || now.text}` : soon ? `${t("Travaux à venir")} · ${soon.short || soon.text}` : (labo.delay_forecast && delayText(e)) || t("Trafic normal"),
-      };
-    });
+  const rows = phoneLineRows(v, prefs).map((e) => {
+    const al = ((v?.alerts ?? []) as any[]).filter((a) => a.line_codes?.includes(e.line.code)).sort((a, b) => (b.level ?? 1) - (a.level ?? 1));
+    const now = al.find((a) => !a.upcoming);
+    const soon = al.find((a) => a.upcoming);
+    const level = now ? (now.level ?? (now.kind === "travaux" ? 0 : 1)) : -1;
+    return {
+      e,
+      color: now ? ALERT_COLORS[level] : soon ? TINT.orange : TINT.green,
+      // 10.0 (Labo) : sans perturbation, le retard habituel de ce créneau quand il y en a un
+      state: now ? `${t(now.kind === "travaux" ? "Travaux" : "Perturbée")} · ${now.short || now.text}` : soon ? `${t("Travaux à venir")} · ${soon.short || soon.text}` : (labo.delay_forecast && delayText(e)) || t("Trafic normal"),
+    };
+  });
   if (!rows.length) return null;
-  const bad = rows.filter((r) => r.color !== TINT.green).length;
   return (
     <Appear delay={40}>
-      <Pressable onPress={onOpen} style={({ pressed }: { pressed: boolean }) => [s.lines, { backgroundColor: g.card, opacity: pressed ? 0.85 : 1 }, overlap && s.overlap]} testID="phone-lines">
-        <View style={s.linesHead}>
-          <Lucide name="activity" size={17} color={bad ? TINT.orange : TINT.green} />
-          <Text style={s.linesTitle}>{t(bad ? "Vos lignes · à surveiller" : "Vos lignes · tout roule")}</Text>
-          <Text style={s.linesTime}>{v?.time ?? ""}</Text>
-        </View>
-        {rows.map((r) => (
-          <View key={r.e.line.code} style={s.lineRow}>
+      <View style={[s.lines, s.linesC, { backgroundColor: g.card }, overlap && s.overlap]} testID="phone-lines">
+        {rows.map((r, i) => (
+          <Pressable key={r.e.line.code} onPress={onOpen} style={({ pressed }: { pressed: boolean }) => [s.lineRowC, { opacity: pressed ? 0.6 : 1 }]} testID={`phone-line-${r.e.line.code}`}>
             <LineBadge line={r.e.line} />
-            <View style={{ flex: 1, gap: 1 }}>
-              <Text style={s.lineName} numberOfLines={1}>{r.e.station}{r.e.direction ? ` → ${r.e.direction}` : ""}</Text>
-              <Text style={[s.lineState, { color: r.color === TINT.green ? "#248A3D" : r.color }]} numberOfLines={2}>{r.state}</Text>
+            <View style={[s.lineBodyC, (i > 0) && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.divider }]}>
+              <View style={{ flex: 1, gap: 3 }}>
+                <Text style={s.lineNameC} numberOfLines={1}>{r.e.station}{r.e.direction ? ` → ${r.e.direction}` : ""}</Text>
+                <View style={s.lineStateRow}>
+                  <View style={[s.stateDotC, { backgroundColor: r.color === TINT.green ? "#248A3D" : r.color }]} />
+                  <Text style={[s.lineStateC, { color: r.color === TINT.green ? "#248A3D" : r.color }]} numberOfLines={1}>{r.state}</Text>
+                </View>
+              </View>
+              {prefs.minutes && r.e.state === "ok" && r.e.minutes != null ? (
+                <Text style={s.lineMinC}>{r.e.far ? r.e.time : r.e.minutes}{r.e.far ? null : <Text style={s.lineMinUnitC}> min</Text>}</Text>
+              ) : null}
             </View>
-            {prefs.minutes && r.e.state === "ok" && r.e.minutes != null ? (
-              <Text style={s.lineMin}>{r.e.far ? r.e.time : r.e.minutes}{r.e.far ? null : <Text style={s.lineMinUnit}> min</Text>}</Text>
-            ) : (
-              <View style={[s.stateDot, { backgroundColor: r.color }]} />
-            )}
-          </View>
+          </Pressable>
         ))}
-        <View style={{ height: 6 }} />
-      </Pressable>
+        {footer ? <View style={[s.linesFoot, { borderTopColor: colors.divider }]}>{footer}</View> : null}
+      </View>
     </Appear>
   );
 }
@@ -1136,18 +1156,34 @@ const useStyles = makeStyles((c) => ({
   alertLines: { flex: 1, fontFamily: fonts.semibold, fontSize: 15, color: c.onSurface },
   journeyCard: { flexDirection: "row", alignItems: "center", gap: 14, borderRadius: 18, paddingHorizontal: 16, paddingVertical: 14, marginBottom: 10 },
   goCard: { borderRadius: 26, padding: 18, paddingBottom: 44, marginBottom: 14, gap: 4 },
+  // V10.5 (maquette C3) : le bandeau prend toute la largeur et continue le haut de la page
+  goBand: { marginHorizontal: -16, marginTop: -2, borderRadius: 0, borderBottomLeftRadius: 36, borderBottomRightRadius: 36, paddingHorizontal: 32, paddingTop: 6, paddingBottom: 62, marginBottom: 0 },
+  bandTop: { position: "absolute", top: 0, left: 0, right: 0 },
+  shortCard: { borderRadius: 22, paddingHorizontal: 16, paddingTop: 16, paddingBottom: 14 },
+  linesC: { borderRadius: 22, paddingVertical: 4 },
+  lineRowC: { flexDirection: "row", alignItems: "center", gap: 14, paddingLeft: 16 },
+  lineBodyC: { flex: 1, flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 14, paddingRight: 16 },
+  lineNameC: { fontFamily: fonts.semibold, fontSize: 17, color: c.onSurface },
+  lineStateRow: { flexDirection: "row", alignItems: "center", gap: 7 },
+  stateDotC: { width: 8, height: 8, borderRadius: 4 },
+  lineStateC: { fontFamily: fonts.medium, fontSize: 15, flexShrink: 1 },
+  lineMinC: { fontFamily: fonts.bold, fontSize: 26, letterSpacing: -0.5, color: c.onSurface },
+  lineMinUnitC: { fontFamily: fonts.medium, fontSize: 15, letterSpacing: 0, color: c.onSurface },
+  linesFoot: { borderTopWidth: StyleSheet.hairlineWidth, marginHorizontal: 16 },
+  aroundBarC: { paddingHorizontal: 0, minHeight: 56 },
+  aroundIconC: { width: 30, alignItems: "center" },
   goGlow: { position: "absolute", top: -90, right: -60, width: 240, height: 240, borderRadius: 120, opacity: 0.16 },
-  overlap: { marginTop: -42, marginHorizontal: 8, shadowColor: "#000", shadowOpacity: 0.08, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 3 },
+  overlap: { marginTop: -56, marginHorizontal: 0, shadowColor: "#000", shadowOpacity: 0.08, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 3 },
   lineMin: { fontFamily: fonts.bold, fontSize: 17, color: c.onSurface },
   lineMinUnit: { fontFamily: fonts.regular, fontSize: 13, color: c.muted },
   customize: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, paddingVertical: 18 },
   customizeText: { fontFamily: fonts.semibold, fontSize: 16 },
-  goTitle: { fontFamily: fonts.bold, fontSize: 28, letterSpacing: -0.6, marginTop: 2, marginBottom: 10 },
-  goField: { flexDirection: "row", alignItems: "center", gap: 10, height: 52, borderRadius: 16, paddingHorizontal: 14 },
-  goFieldText: { flex: 1, fontFamily: fonts.regular, fontSize: 16, color: "#8E8E93" },
-  goChips: { paddingHorizontal: 18, gap: 8, paddingTop: 12 },
-  goChip: { flexDirection: "row", alignItems: "center", gap: 6, height: 34, paddingHorizontal: 13, borderRadius: 17, maxWidth: 240 },
-  goChipText: { fontFamily: fonts.semibold, fontSize: 14, flexShrink: 1 },
+  goTitle: { fontFamily: fonts.bold, fontSize: 30, letterSpacing: -0.6, marginTop: 2, marginBottom: 12 },
+  goField: { flexDirection: "row", alignItems: "center", gap: 12, height: 52, borderRadius: 26, paddingHorizontal: 18 },
+  goFieldText: { flex: 1, fontFamily: fonts.regular, fontSize: 17, color: "#8E8E93" },
+  goChips: { paddingHorizontal: 32, gap: 9, paddingTop: 14 },
+  goChip: { flexDirection: "row", alignItems: "center", gap: 7, height: 36, paddingHorizontal: 14, borderRadius: 18, borderWidth: 1, maxWidth: 240 },
+  goChipText: { fontFamily: fonts.semibold, fontSize: 16, flexShrink: 1 },
   journeyIcon: { width: 42, height: 42, borderRadius: 21, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center" },
   journeyTitle: { fontFamily: fonts.semibold, fontSize: 18 },
   journeySub: { fontFamily: fonts.regular, fontSize: 13.5, opacity: 0.9 },
