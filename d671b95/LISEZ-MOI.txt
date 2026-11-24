@@ -1,0 +1,54 @@
+Captures de la vraie appli (version web, taille téléphone), 2026-11-24 06:18 UTC
+01-accueil.png : point 9 : l'accueil, clair (cadre, « Au mur · vu il y a … », choix de l'écran, liste, bulles)
+02-accueil-bas.png : point 9 : le bas de l'accueil (Affichage, Mes lieux, Programme, Écran ; Message, Dessin, Réveil, Fond noir)
+03-accueil-horloge-annuler.png : point 9 : Horloge choisie ; la bulle « Annuler » pendant 5 s
+04-accueil-annule.png : point 9 : après « Annuler », retour à Transport
+05-accueil-maison.png : point 9 : l'écran Maison dans son cadre
+06-accueil-fond-noir.png : point 9 : la bulle Fond noir allumée (« Activé ») et « Fond noir activé · Annuler »
+07-accueil-perturbation.png : point 9 : une perturbation — petite bannière sous le titre (× la cache 8 h, un toucher ouvre Info trafic)
+08-accueil-perturbation-info.png : point 9 : un toucher sur la bannière ouvre Info trafic
+09-accueil-hors-ligne.png : le même accueil sans réseau, 7 min plus tard (heure du navigateur avancée)
+10-mes-lieux.png : point 10 : Mes lieux, le haut (les lieux)
+11-mes-lieux-bas.png : point 10 : Mes lieux, le bas (lignes suivies dans l'ordre de l'écran, temps de marche)
+12-reglages-transport.png : Réglages › Transport : le groupe s'appelle maintenant « Mes lieux »
+13-tuto-1.png : point 16 : bulle 1 sur 3 (le reste assombri, « Passer » toujours là)
+14-tuto-2.png : point 16 : bulle 2 sur 3 (le reste assombri, « Passer » toujours là)
+15-tuto-3.png : point 16 : bulle 3 sur 3 (le reste assombri, « Passer » toujours là)
+16-telephone.png : point 14 : la page Téléphone allégée (Où allez-vous ?, Autour de moi, Vos lignes, Raccourcis)
+17-telephone-bas.png : point 14 : le bas de la page Téléphone (plus d'« Aujourd'hui » ni de « Personnaliser cette page »)
+18-raccourci-menu.png : point 15 : appui long sur un raccourci : il se soulève, le reste s'efface, Changer / Déplacer / Retirer
+19-raccourci-changer.png : point 15 : « Changer » : la liste des autres raccourcis
+20-raccourci-deplacer.png : point 15 : « Déplacer » : on touche la place voulue
+21-raccourci-deplace.png : point 15 : Carte a pris la place de Me prévenir
+22-raccourci-retire.png : point 15 : « Retirer » : la place devient « Ajouter »
+23-lieu-1-feuille.png : Ajouter un lieu : la feuille « Nouveau lieu » (suggestions, nom, icône)
+24-lieu-2-nom.png : Ajouter un lieu : un nom tapé à la main
+25-lieu-3-adresse.png : Ajouter un lieu : la page de l'adresse, vide
+26-lieu-4-recherche.png : Ajouter un lieu : les adresses proposées
+27-lieu-5-choisie.png : Ajouter un lieu : l'adresse choisie, la carte et les arrêts autour
+28-lieu-6-choisie-bas.png : Ajouter un lieu : le bas de la page (arrêts autour, « Garder ce lieu »)
+29-lieu-7-cree.png : Ajouter un lieu : la page du lieu juste créé
+30-lieu-8-cree-bas.png : Ajouter un lieu : le bas de la page du lieu
+31-programme.png : point 11 : le Programme, sans moment encore (le reste du temps, la nuit, « Ajouter un moment »)
+32-programme-moment.png : point 11 : « Ajouter un moment » : l'écran, les heures
+33-programme-semaine.png : point 11 : Semaine, avec un moment (la barre : Nuit, Transport, Horloge)
+34-programme-weekend.png : point 11 : Week-end (le moment de la semaine n'y est pas)
+35-ecran-fond-noir-veille.png : point 11 : Réglages de l'écran › Écran : Fond noir la nuit, Capteur de lumière, Écran allumé, Pause
+36-mes-lieux-absence.png : point 11 : en bas de Mes lieux, l'absence (« Je pars en voyage »)
+37-transport.png : point 12 : Transport : l'aperçu, Style, Lignes sur l'écran, les lignes dans l'ordre
+38-transport-bas.png : point 12 : le bas de Transport : options du style, Séparation, Informations
+39-style.png : point 12 : Style : les vrais rendus (Quai, Épuré, Tableau, Magazine, Londres, Gare)
+40-style-bas.png : point 12 : Style, le bas de la page
+41-maison.png : point 13 : Maison : la séparation sous l'aperçu (Traits, Cadres, Rien), plus de « Décrivez une case »
+42-carte-paris.png : la carte de Paris de loin : plus de traits gris tout droits
+43-carte-trinite.png : Trinité – Notre-Dame-de-Lorette de près : la ligne 12 entière
+44-carte-tram.png : porte de Versailles : le tram (T2, T3a) plus fin que le métro (12)
+45-maj-reglages.png : Réglages : « Mise à jour de l’appli » au-dessus d’« À propos » (la pastille rouge apparaît quand une mise à jour attend)
+46-maj-disponible.png : Mise à jour de l’appli : une mise à jour attend : version, poids, nouveautés, « Télécharger et installer »
+47-maj-telechargement.png : Mise à jour de l’appli : le téléchargement, avec sa barre
+48-maj-prete.png : Mise à jour de l’appli : prête : « Redémarrer maintenant » ou « Plus tard »
+49-maj-ajour.png : Mise à jour de l’appli : à jour : l’heure de la dernière vérification, « Rechercher »
+50-maj-web.png : Mise à jour de l’appli : sur le web (ou en développement) : pas de mises à jour, la page le dit
+51-accueil-sombre.png : point 9 : l'accueil en sombre (noir d'iPhone, cartes #242426, aperçu un peu atténué)
+52-accueil-sombre-bas.png : point 9 : le bas de l'accueil en sombre
+53-mes-lieux-sombre.png : point 10 : Mes lieux en sombre
