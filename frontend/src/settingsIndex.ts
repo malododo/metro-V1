@@ -64,7 +64,6 @@ export const SETTINGS_INDEX: SettingEntry[] = [
   E("telephone", "Widgets", "Apparence des widgets", "layout-dashboard", C.indigo, "/widgets", "widget clair sombre minutes heures toucher xiaomi hyperos demarrage automatique batterie"),
   E("telephone", "Téléphone", "Suivre le réveil du téléphone", "alarm-clock", C.orange, "/reglages/reveil-telephone", "horloge alarme telephone android relier suivre reveil du telephone heure du coucher heures suivies"),
   E("telephone", "Téléphone", "Carte", "map", C.green, "/reglages/carte", "precharger hors ligne region telecharger tuiles fluide zoom stockage wifi plans"),
-  E("telephone", "Téléphone", "Raccourcis", "layout-grid", C.indigo, "/reglages/raccourcis", "raccourcis tuiles accueil page telephone choisir ordre fiches horaires rentrer maison meteo velib reveil message mode nuit"),
   E("telephone", "Téléphone", "Mode tableau", "tablet", C.teal, "/reglages/tableau", "tablette plein ecran grand mur ordinateur veilleuse horloge oled"),
   E("telephone", "Téléphone", "Carte", "map", C.green, "/carte?want=lines", "plan carte stations arrets autour ou trouver"),
   E("telephone", "Téléphone", "Itinéraire", "route", C.blue, "/itineraire", "trajet aller chemin"),

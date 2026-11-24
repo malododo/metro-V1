@@ -140,6 +140,27 @@ with sync_playwright() as p:
         shot(page, "telephone", "point 14 : la page Téléphone allégée (Où allez-vous ?, Autour de moi, Vos lignes, Raccourcis)")
         scroll_end(page, "phone-scroll")
         shot(page, "telephone-bas", "point 14 : le bas de la page Téléphone (plus d'« Aujourd'hui » ni de « Personnaliser cette page »)")
+        # V10, point 15 : les raccourcis. Appui long sur « Carte » : la tuile soulevée, le reste effacé, le menu
+        def long_press(test_id: str) -> bool:
+            try:
+                page.get_by_test_id(test_id).first.click(delay=900, timeout=8000)
+                page.wait_for_timeout(700)
+                return True
+            except Exception as e:  # noqa: BLE001
+                done.append(f"appui long sur {test_id} impossible : {e}"[:200])
+                return False
+        if long_press("phone-map"):
+            shot(page, "raccourci-menu", "point 15 : appui long sur un raccourci : il se soulève, le reste s'efface, Changer / Déplacer / Retirer")
+            if tap(page, "shortcut-menu-change", 1400):
+                shot(page, "raccourci-changer", "point 15 : « Changer » : la liste des autres raccourcis")
+                page.keyboard.press("Escape")
+                page.wait_for_timeout(900)
+        if long_press("phone-map") and tap(page, "shortcut-menu-move", 900):
+            shot(page, "raccourci-deplacer", "point 15 : « Déplacer » : on touche la place voulue")
+            if tap(page, "phone-leave", 1200):
+                shot(page, "raccourci-deplace", "point 15 : Carte a pris la place de Me prévenir")
+        if long_press("phone-timetables") and tap(page, "shortcut-menu-remove", 1200):
+            shot(page, "raccourci-retire", "point 15 : « Retirer » : la place devient « Ajouter »")
         tap(page, "home-tab-ecran", 800)  # l'accueil rouvre ensuite sur Écran, comme avant
     page.close()
 

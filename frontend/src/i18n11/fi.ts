@@ -3103,5 +3103,9 @@ const T: Record<string, string> = {
   "Téléchargement… {0} Mo": "Ladataan… {0} Mt",
   "Fin du service": "Liikenne päättynyt",
   "Plus de départ cette nuit dans cette direction : reprise au premier passage du matin.": "Ei enää lähtöjä tänä yönä tähän suuntaan: liikenne jatkuu aamun ensimmäisellä.",
+  "Déplacer": "Siirrä",
+  "Ajouter un raccourci": "Lisää pikakuvake",
+  "Changer de raccourci": "Vaihda pikakuvake",
+  "Touchez la place où le mettre": "Napauta paikkaa, johon se tulee",
 };
 export default T;

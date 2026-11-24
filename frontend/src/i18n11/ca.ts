@@ -3103,5 +3103,9 @@ const T: Record<string, string> = {
   "Téléchargement… {0} Mo": "S’està baixant… {0} MB",
   "Fin du service": "Fi del servei",
   "Plus de départ cette nuit dans cette direction : reprise au premier passage du matin.": "Ja no hi ha sortides aquesta nit en aquesta direcció: es reprèn amb la primera del matí.",
+  "Déplacer": "Moure",
+  "Ajouter un raccourci": "Afegeix una drecera",
+  "Changer de raccourci": "Canvia la drecera",
+  "Touchez la place où le mettre": "Toca on vols posar-la",
 };
 export default T;

@@ -13,7 +13,6 @@ import { InstallHint } from "@/src/components/InstallHint";
 import { Rolling } from "@/src/components/Rolling";
 import { ShakeTrain } from "@/src/components/ShakeTrain";
 import { PhoneShortcuts } from "@/src/components/PhoneShortcuts";
-import { useShortcuts } from "@/src/shortcuts";
 import { useLabo } from "@/src/labo";
 
 import { hm } from "@/src/agenda";
@@ -146,7 +145,6 @@ export default function Dashboard() {
   const [alertsOpen, setAlertsOpen] = useState(false);
   // page de l'accueil (Écran / Téléphone), retrouvée à la prochaine ouverture
   const [homePage, setHomePage] = useState(0);
-  const [shortcuts] = useShortcuts();
   useEffect(() => {
     storage.getItem("home_page", "0").then((x) => setHomePage(String(x) === "1" ? 1 : 0));
   }, []);
@@ -547,12 +545,10 @@ export default function Dashboard() {
   const shortcutsBlock = (
         <Appear delay={185}>
           <PhoneShortcuts
-            keys={shortcuts}
             ctx={{
               leave: { sub: remindAt ? `${t("à")} ${remindAt}` : here?.time ? `${t("départ")} ${here.time}` : t("quand partir"), on: !!remindAt, onPress: remindAt || leaveIn == null ? () => router.push("/reglages/notifications?from=home") : remind },
               alerts: { count: allAlerts.length, onOpen: () => setAlertsOpen(true) },
             }}
-            onEdit={() => router.push("/reglages/raccourcis?from=home" as any)}
           />
         </Appear>
 

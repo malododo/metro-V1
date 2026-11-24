@@ -3103,5 +3103,9 @@ const T: Record<string, string> = {
   "Téléchargement… {0} Mo": "Se descarcă… {0} MB",
   "Fin du service": "Sfârșitul programului",
   "Plus de départ cette nuit dans cette direction : reprise au premier passage du matin.": "Nicio plecare în această noapte în această direcție: se reia cu prima de dimineață.",
+  "Déplacer": "Mută",
+  "Ajouter un raccourci": "Adaugă o comandă rapidă",
+  "Changer de raccourci": "Schimbă comanda rapidă",
+  "Touchez la place où le mettre": "Atinge locul unde s-o pui",
 };
 export default T;

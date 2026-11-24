@@ -3103,5 +3103,9 @@ const T: Record<string, string> = {
   "Téléchargement… {0} Mo": "Λήψη… {0} MB",
   "Fin du service": "Τέλος δρομολογίων",
   "Plus de départ cette nuit dans cette direction : reprise au premier passage du matin.": "Δεν υπάρχουν άλλες αναχωρήσεις απόψε προς αυτή την κατεύθυνση: συνεχίζεται με την πρώτη του πρωινού.",
+  "Déplacer": "Μετακίνηση",
+  "Ajouter un raccourci": "Προσθήκη συντόμευσης",
+  "Changer de raccourci": "Αλλαγή συντόμευσης",
+  "Touchez la place où le mettre": "Πατήστε εκεί που θέλετε να μπει",
 };
 export default T;

@@ -3103,5 +3103,9 @@ const T: Record<string, string> = {
   "Téléchargement… {0} Mo": "Завантаження… {0} МБ",
   "Fin du service": "Кінець руху",
   "Plus de départ cette nuit dans cette direction : reprise au premier passage du matin.": "Цієї ночі відправлень у цьому напрямку більше немає: рух відновиться з першим ранковим.",
+  "Déplacer": "Перемістити",
+  "Ajouter un raccourci": "Додати ярлик",
+  "Changer de raccourci": "Змінити ярлик",
+  "Touchez la place où le mettre": "Торкніться місця, куди його поставити",
 };
 export default T;

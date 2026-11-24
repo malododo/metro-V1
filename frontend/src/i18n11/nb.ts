@@ -3103,5 +3103,9 @@ const T: Record<string, string> = {
   "Téléchargement… {0} Mo": "Laster ned… {0} MB",
   "Fin du service": "Driften er slutt",
   "Plus de départ cette nuit dans cette direction : reprise au premier passage du matin.": "Ingen flere avganger i natt i denne retningen: fortsetter med den første om morgenen.",
+  "Déplacer": "Flytt",
+  "Ajouter un raccourci": "Legg til en snarvei",
+  "Changer de raccourci": "Bytt snarvei",
+  "Touchez la place où le mettre": "Trykk der den skal stå",
 };
 export default T;

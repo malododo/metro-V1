@@ -3103,5 +3103,9 @@ const T: Record<string, string> = {
   "Téléchargement… {0} Mo": "Stahování… {0} MB",
   "Fin du service": "Konec provozu",
   "Plus de départ cette nuit dans cette direction : reprise au premier passage du matin.": "Dnes v noci už v tomto směru nic nejede: provoz začne prvním ranním spojem.",
+  "Déplacer": "Přesunout",
+  "Ajouter un raccourci": "Přidat zkratku",
+  "Changer de raccourci": "Změnit zkratku",
+  "Touchez la place où le mettre": "Klepněte, kam ji dát",
 };
 export default T;
