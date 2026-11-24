@@ -1,4 +1,4 @@
-# (relancé pour mesurer la liste des stations proches sans PRIM arrêt par arrêt)
+# (relancé une fois le serveur prêt)
 """Diagnostic de vitesse (V10) : temps de réponse du serveur pour ce que l'appli demande au premier lancement et sur la
 carte. N'affiche aucun secret."""
 import gzip, json, os, random, time, urllib.request
