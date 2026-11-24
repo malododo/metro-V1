@@ -57,6 +57,14 @@ async def _station(station_id: str, name: str = "", lat: Optional[float] = None,
     return S.Station(**{k: st[k] for k in ("id", "name", "lat", "lon", "lines")}), bool(res.get("demo"))
 
 
+async def _alerts(lines: list) -> list:
+    """L'info trafic des lignes affichées (gardée 5 min par ligne sur le serveur, comme pour l'appli)."""
+    try:
+        return await S.lines_alerts([l for l in lines if l.mode != "bus"] or lines[:3])
+    except Exception:  # noqa: BLE001
+        return []
+
+
 @router.get("/site/station")
 async def site_station(id: str = Query(max_length=120), name: str = "", lat: Optional[float] = None, lon: Optional[float] = None):
     """Toute une station, pour la page du site et le plein écran."""
@@ -71,11 +79,18 @@ async def site_station(id: str = Query(max_length=120), name: str = "", lat: Opt
     buses = [l for l in lines if l.mode == "bus"]
     eager = rails[:EAGER_MAX] if rails else buses[:BUS_EAGER]
     boards = await asyncio.gather(*[_directions(station, l, now) for l in eager])
+    alerts = await _alerts(eager)
+    for b in boards:
+        mine = [a for a in alerts if b["line"]["code"] in a.get("line_codes", [])]
+        now_a = next((a for a in mine if not a.get("upcoming")), None)
+        b["state"] = ({"kind": now_a.get("kind") or "perturbation", "text": now_a.get("short") or now_a.get("text", "")}
+                      if now_a else None)
     eager_ids = {l.id for l in eager}
     rest = [{"line": l.model_dump(), "directions": None} for l in lines if l.id not in eager_ids]
     out = {"station": {"id": station.id, "name": station.name, "lat": station.lat, "lon": station.lon},
            "demo": demo or any(b.get("demo") for b in boards), "time": now.strftime("%H:%M"), "at": int(now.timestamp()),
-           "lines": list(boards) + rest}
+           "lines": list(boards) + rest,
+           "alerts": [{k: a.get(k) for k in ("kind", "title", "short", "text", "line_labels", "upcoming")} for a in alerts[:4]]}
     S.cache_set(key, out, BOARD_TTL)
     return out
 

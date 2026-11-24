@@ -14,8 +14,7 @@ L'en-tête, le pied et les titres sont générés par `_outils/pages.py` (variab
 
     python3 site/_outils/pages.py
 
-Restent à changer à la main : « Quai-dheure » dans `aide.html` (le nom du Wi-Fi de l'écran, à changer aussi dans
-le programme de l'écran) et `mentions.html`.
+Le nom du Wi-Fi de l'écran (« OptiGo ») est écrit dans l'aide : à changer aussi dans le programme de l'écran.
 
 ## Tester sur son ordinateur
 Ouvrir une page avec `?api=https://adresse-du-serveur` : le site parle alors à ce serveur (gardé dans le navigateur).

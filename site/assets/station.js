@@ -68,7 +68,9 @@ function paint() {
     }
   }
   if (!data.lines.length) html = `<div class="card pad mut">Aucune ligne trouvée pour cette station.</div>`;
-  $("#board").innerHTML = html;
+  const warn = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 2 20h20L12 3z"/><path d="M12 10v4M12 17.5v.01"/></svg>`;
+  const alerts = (data.alerts || []).map((a) => `<div class="alert${a.upcoming ? " soon" : ""}">${warn}<div><b>${esc(a.upcoming ? "Travaux à venir" : a.kind === "travaux" ? "Travaux" : "Trafic perturbé")}${a.line_labels && a.line_labels.length ? " · " + esc(a.line_labels.join(", ")) : ""}</b>${esc(a.short || a.text)}</div></div>`).join("");
+  $("#board").innerHTML = (alerts ? `<div style="margin-top:22px">${alerts}</div>` : "") + html;
   for (const b of $("#board").querySelectorAll(".chips button")) b.addEventListener("click", () => {
     const id = b.dataset.l;
     if (open.has(id)) open.delete(id); else { open.add(id); loadBus(id); }

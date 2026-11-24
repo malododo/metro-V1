@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Info trafic · OptiGo</title>
+<meta name="description" content="L’état du trafic sur les lignes de vos stations.">
+<meta name="theme-color" content="#EBEBF0">
+<meta property="og:title" content="Info trafic · OptiGo">
+<meta property="og:description" content="L’état du trafic sur les lignes de vos stations.">
+<meta property="og:image" content="/assets/img/og.png">
+<meta property="og:type" content="website">
+<link rel="icon" href="/assets/img/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/assets/img/icon-180.png">
+<link rel="preload" href="/assets/fonts/Inter-Regular.woff" as="font" type="font/woff" crossorigin>
+<link rel="stylesheet" href="/assets/site.css">
+<script src="/assets/site.js" defer></script>
+<script src="/assets/trafic.js" defer></script>
+</head>
+<body>
+<header class="W nav"><a class="home" href="/">OptiGo</a><a href="/" aria-current=page class=opt>Stations</a><a href="/objet">L’objet</a><a href="/aide" class=opt>Aide</a><a class="in" href="/compte">Se connecter</a></header>
+<main class="W" style="max-width:820px">
+<h1 class="H">Info trafic</h1>
+<p class="S" id="trSub">Les lignes de vos stations et de la station la plus proche.</p>
+<div id="tr"><div class="card"><div class="sk"><i></i></div><div class="sk"><i></i></div><div class="sk"><i></i></div></div></div>
+<p class="note">Source : Île-de-France Mobilités. Mis à jour toutes les 5 minutes.</p>
+</main>
+<footer class="foot"><div class="W"><span>OptiGo</span><a href="/objet">L’objet</a><a href="/aide">Aide</a><a href="/mentions">Mentions légales</a><span class="src">Horaires : Île-de-France Mobilités (PRIM) et les données ouvertes des réseaux de transport, mis à jour en continu.</span></div></footer>
+</body>
+</html>

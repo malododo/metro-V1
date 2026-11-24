@@ -1,7 +1,7 @@
 """Génère les pages du site (en-tête et pied communs)."""
 import pathlib
 OUT = pathlib.Path(__file__).resolve().parent.parent
-BRAND = "Quai d’heure"
+BRAND = "OptiGo"
 SVG_S = '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>'
 
 def search(ph, idn="q"):
@@ -28,7 +28,7 @@ def page(name, title, desc, body, script, cur="", nav=True, foot=True, extra_hea
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>{full_title}</title>
 <meta name="description" content="{desc}">
-<meta name="theme-color" content="#F5F5F5">
+<meta name="theme-color" content="{"#0A84FF" if name == "index" else "#EBEBF0"}">
 <meta property="og:title" content="{full_title}">
 <meta property="og:description" content="{desc}">
 <meta property="og:image" content="/assets/img/og.png">
@@ -41,8 +41,7 @@ def page(name, title, desc, body, script, cur="", nav=True, foot=True, extra_hea
 {f'<script src="/assets/{script}" defer></script>' if script else ''}
 </head>
 <body>
-{navh}
-{body}
+{body.replace('{NAV}', navh) if '{NAV}' in body else navh + chr(10) + body}
 {footh}
 </body>
 </html>
@@ -52,19 +51,48 @@ def page(name, title, desc, body, script, cur="", nav=True, foot=True, extra_hea
 OBJ = ('<figure class="objet"><div class="fr"><img src="/assets/img/epure.png" width="800" height="480" '
        'alt="L’écran en style Épuré : trois lignes de Nation et Bastille, les minutes restantes, l’heure et la météo"></div>{cap}</figure>')
 
-page("index", "", "Les prochains métros, RER, trams et bus autour de vous, et le dernier pour rentrer. En direct, sans compte.", f'''<main class="W"><div class="g57">
+SC_TRAFIC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 2 20h20L12 3z"/><path d="M12 10v4M12 17.5v.01"/></svg>'
+SC_FULL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8M12 17v4"/></svg>'
+SC_HOME = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11 12 4l8 7v9H4z"/><path d="M10 20v-5h4v5"/></svg>'
+SC_APP = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="3"/><path d="M11 18.5h2"/></svg>'
+LOC = '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#0A84FF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 3 3 10.5l7.5 3L14 21z"/></svg>'
+SHORTCUTS = (f'<nav class="card sc" aria-label="Raccourcis">'
+  f'<a href="/trafic"><i style="background:#FF3B30">{SC_TRAFIC}</i>Trafic</a>'
+  f'<a href="/plein" id="scFull"><i style="background:#0A84FF">{SC_FULL}</i>Plein écran</a>'
+  f'<a href="/compte#chez"><i style="background:#34C759">{SC_HOME}</i>Chez moi</a>'
+  f'<a href="/aide"><i style="background:#30B0C7">{SC_APP}</i>L’appli</a></nav>')
+
+page("index", "", "Les prochains métros, RER, trams et bus autour de vous, et le dernier pour rentrer. En direct, sans compte.", f'''<div class="band">{{NAV}}
+<div class="W g57">
 <div>
-<h1 class="H">L’heure de partir.</h1>
-<p class="S">Les prochains passages autour de vous, et le dernier pour rentrer.</p>
-{search("Une station ou une ville")}
-<section id="mine" hidden><h2 class="lab">Vos stations</h2><div id="mineList"></div></section>
-<section><h2 class="lab" id="nearLab">Autour de vous</h2>
-<div id="near"><div class="card pad"><p style="margin:0 0 14px">Les départs des stations à pied de vous, sans rien régler.</p>
-<button class="btn2" id="locBtn" type="button">Utiliser ma position</button><p class="err" id="locErr" hidden></p></div></div></section>
+<h1>Où allez-vous ?</h1>
+<p class="sub2">Les prochains passages, et le dernier pour rentrer.</p>
+{search("Une station, une ville…")}
+</div>
+<div class="only-d">{OBJ.format(cap='')}</div>
+</div></div>
+<main class="W lift"><div class="home2">
+<div>
+<section id="mine" hidden><div id="mineList"></div></section>
+<section id="nearBox">
+<div class="card" id="nearAsk"><div class="row" style="min-height:64px">{LOC}<span class="stname"><b>Autour de moi</b><small class="mut" style="font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Les arrêts les plus proches, où que vous soyez</small></span><button class="link" id="locBtn" type="button">Activer</button></div></div>
+<p class="err" id="locErr" hidden></p>
+<div id="near"></div></section>
 <div class="card tonight" id="tonight" hidden><span class="mut" id="tonightTxt"></span><span class="t" id="tonightT"></span></div>
 </div>
-<div class="hero-obj">{OBJ.format(cap='<figcaption>La même chose, sur un écran d’encre posé dans l’entrée. <a href="/objet">Découvrir l’objet</a></figcaption>')}</div>
+<div class="right">
+{SHORTCUTS}
+<div class="only-m" style="margin-top:20px">{OBJ.format(cap='')}</div>
+<p class="note" style="font-size:15px">La même chose, sur un écran d’encre posé dans l’entrée. <a href="/objet">Découvrir l’objet</a></p>
+</div>
 </div></main>''', "home.js", cur="home")
+
+page("trafic", "Info trafic", "L’état du trafic sur les lignes de vos stations.", f'''<main class="W" style="max-width:820px">
+<h1 class="H">Info trafic</h1>
+<p class="S" id="trSub">Les lignes de vos stations et de la station la plus proche.</p>
+<div id="tr"><div class="card"><div class="sk"><i></i></div><div class="sk"><i></i></div><div class="sk"><i></i></div></div></div>
+<p class="note">Source : Île-de-France Mobilités. Mis à jour toutes les 5 minutes.</p>
+</main>''', "trafic.js", cur="home")
 
 page("station", "Station", "Les prochains passages en direct, ligne par ligne, et les derniers de ce soir.", f'''<main class="W">
 <div class="head"><div><h1 class="H" id="name">Station</h1><div class="live" id="live"><span class="dot off"></span>Chargement…</div></div>{search("Une autre station")}</div>
@@ -149,7 +177,7 @@ page("aide", "Aide", "Installer l’appli, relier l’écran, et les réponses a
 <h2 class="lab">Relier l’écran</h2>
 <div class="card pad"><ol class="steps">
 <li><span>Dans l’appli, ajoutez un écran. Son code d’appairage est dans Réglages.</span></li>
-<li><span>Branchez l’écran. Il ouvre un réseau Wi-Fi « Quai-dheure » : rejoignez-le avec votre téléphone.</span></li>
+<li><span>Branchez l’écran. Il ouvre un réseau Wi-Fi « OptiGo » : rejoignez-le avec votre téléphone.</span></li>
 <li><span>Choisissez le Wi-Fi de la maison et tapez le code d’appairage. L’écran affiche vos lignes une minute plus tard.</span></li>
 </ol></div>
 <p class="note">Un proche veut le régler aussi ? Appuyez trois fois sur le bouton de l’écran : il montre un QR code à scanner avec l’appli.</p>
@@ -207,7 +235,7 @@ page("compte", "Compte", "Votre compte : vos écrans, vos stations et votre page
 
 page("mentions", "Mentions légales", "Mentions légales et données personnelles.", '''<main class="W" style="max-width:760px">
 <h1 class="H">Mentions légales</h1>
-<h2 class="lab">Éditeur</h2><div class="card pad"><p style="margin:0">Quai d’heure, projet indépendant. Contact : à compléter.</p></div>
+<h2 class="lab">Éditeur</h2><div class="card pad"><p style="margin:0">OptiGo, projet indépendant. Contact : à compléter.</p></div>
 <h2 class="lab">Hébergement</h2><div class="card pad"><p style="margin:0">netcup GmbH, Daimlerstraße 25, 76185 Karlsruhe, Allemagne.</p></div>
 <h2 class="lab">Données personnelles</h2><div class="card pad"><p style="margin:0 0 10px">Le site ne pose pas de cookie publicitaire et ne fait pas de mesure d’audience.</p>
 <p style="margin:0 0 10px">Votre position ne sert qu’à trouver les stations proches ; elle reste dans votre navigateur et n’est pas enregistrée sur le serveur.</p>
