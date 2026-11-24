@@ -75,7 +75,8 @@ jobs:
           LAST=$( (git ls-tree -d --name-only "origin/ota:updates/$APP_RUNTIME" 2>/dev/null || true) | sort | tail -1 )
           K=$(( 10#${LAST:-0} + 1 ))
           SEQ=$(printf "%04d" "$K")
-          MAJOR=$(node -pe 'String(require("/tmp/apk/native.json").version || "1.0").split(".")[0]')
+          # V10 : la version de l'appli (src/changelog.ts : « 10.0 » → mises à jour 10.1, 10.2…)
+          MAJOR=$(node -pe 'const m = require("fs").readFileSync("src/changelog.ts", "utf8").match(/version:\s*"(\d+)\./); m ? m[1] : String(require("/tmp/apk/native.json").version || "1.0").split(".")[0]')
           LABEL="$MAJOR.$K"
           export LABEL_V="$LABEL"
           echo "LABEL=$LABEL" >> "$GITHUB_ENV"
