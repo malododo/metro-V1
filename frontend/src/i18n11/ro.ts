@@ -3148,5 +3148,10 @@ const T: Record<string, string> = {
   "Voir tous les horaires": "Vezi toate orele",
   "Masquer tous les horaires": "Ascunde toate orele",
   "Minute par minute, heure par heure": "Minut cu minut, oră cu oră",
+  "Plus tôt": "Mai devreme",
+  "« — » : ce train ne s’arrête pas là. Glissez vers la gauche pour les trains suivants.": "„—”: acest tren nu oprește acolo. Glisează la stânga pentru trenurile următoare.",
+  "Tous les passages": "Toate plecările",
+  "Par gare": "După stație",
+  "Toutes les lignes de la gare": "Toate liniile stației",
 };
 export default T;

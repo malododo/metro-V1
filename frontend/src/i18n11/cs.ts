@@ -3148,5 +3148,10 @@ const T: Record<string, string> = {
   "Voir tous les horaires": "Zobrazit všechny časy",
   "Masquer tous les horaires": "Skrýt všechny časy",
   "Minute par minute, heure par heure": "Minutu po minutě, hodinu po hodině",
+  "Plus tôt": "Dříve",
+  "« — » : ce train ne s’arrête pas là. Glissez vers la gauche pour les trains suivants.": "„—“: tento vlak tam nestaví. Přejeďte doleva pro další vlaky.",
+  "Tous les passages": "Všechny odjezdy",
+  "Par gare": "Podle stanice",
+  "Toutes les lignes de la gare": "Všechny linky stanice",
 };
 export default T;

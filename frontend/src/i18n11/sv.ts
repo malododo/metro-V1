@@ -3148,5 +3148,10 @@ const T: Record<string, string> = {
   "Voir tous les horaires": "Visa alla tider",
   "Masquer tous les horaires": "Dölj alla tider",
   "Minute par minute, heure par heure": "Minut för minut, timme för timme",
+  "Plus tôt": "Tidigare",
+  "« — » : ce train ne s’arrête pas là. Glissez vers la gauche pour les trains suivants.": "”—”: tåget stannar inte där. Svep åt vänster för nästa tåg.",
+  "Tous les passages": "Alla avgångar",
+  "Par gare": "Per station",
+  "Toutes les lignes de la gare": "Alla linjer vid stationen",
 };
 export default T;

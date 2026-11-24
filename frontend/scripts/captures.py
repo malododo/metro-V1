@@ -255,6 +255,18 @@ with sync_playwright() as p:
         shot(page, "horaires-metro-tout", "point 17 : « Voir tous les horaires » : la liste minute par minute dessous")
     page.close()
 
+    # V10, point 17 : un RER (un train par colonne) et la page d'une gare (toutes ses lignes)
+    import json as _json, urllib.parse as _up
+    rer = {"station": {"id": "mock:rer:nation", "name": "Nation", "lat": 48.8483, "lon": 2.3958},
+           "line": {"id": "mock:line:A", "code": "A", "color": "#E3051C", "text_color": "#FFFFFF", "mode": "rer"}}
+    page = open_page(ctx, f"/horaires?any={_up.quote(_json.dumps(rer))}&via=station", 7000)
+    shot(page, "horaires-rer", "point 17 : un RER : un train par colonne, son code mission, « — » s'il ne s'arrête pas")
+    page.close()
+    page = open_page(ctx, "/horaires?via=list", 4000)
+    if tap(page, "timetable-station-0", 4000):
+        shot(page, "horaires-gare", "point 17 : la page d'une gare, avec toutes ses lignes")
+    page.close()
+
     # V10 : la carte. Paris de loin (plus d'étoile de traits gris), puis Trinité de près (la ligne 12 n'est plus coupée,
     # le tram plus fin que le métro)
     def map_frame(page):

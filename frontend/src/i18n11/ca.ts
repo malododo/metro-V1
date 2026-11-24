@@ -3148,5 +3148,10 @@ const T: Record<string, string> = {
   "Voir tous les horaires": "Veure tots els horaris",
   "Masquer tous les horaires": "Amaga tots els horaris",
   "Minute par minute, heure par heure": "Minut a minut, hora a hora",
+  "Plus tôt": "Abans",
+  "« — » : ce train ne s’arrête pas là. Glissez vers la gauche pour les trains suivants.": "«—»: aquest tren no s’hi atura. Llisca cap a l’esquerra per als trens següents.",
+  "Tous les passages": "Tots els passos",
+  "Par gare": "Per estació",
+  "Toutes les lignes de la gare": "Totes les línies de l’estació",
 };
 export default T;

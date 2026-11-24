@@ -7,15 +7,15 @@ import Lucide from "@react-native-vector-icons/lucide";
 import { useQuery } from "@tanstack/react-query";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import React, { useMemo, useState } from "react";
-import { ActivityIndicator, Pressable, View } from "react-native";
+import { ActivityIndicator, Pressable, ScrollView, View } from "react-native";
 
-import { fetchDirections, Line, MAIN_STOP_ID, Station } from "@/src/api";
+import { fetchDirections, Line, MAIN_STOP_ID, MODE_LABEL, Station, stationLines, TransitMode } from "@/src/api";
 import { SubPage, useGrouped } from "@/src/components/IosList";
 import { ScreenLine, screenLines } from "@/src/components/LineSheet";
 import { Text } from "@/src/components/TText";
 import { LineBadge, PressableScale, Segmented } from "@/src/components/ui";
 import { locale, t } from "@/src/i18n";
-import { fetchTimetable, nextTimes, TimetableDay, todayKind } from "@/src/timetable";
+import { fetchTimetable, fetchTrains, nextTimes, TimetableDay, todayKind } from "@/src/timetable";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
 import { useMetro } from "@/src/useMetro";
 import { haptic } from "@/src/a11y";
@@ -23,7 +23,7 @@ import { haptic } from "@/src/a11y";
 const pad = (n: number) => String(n).padStart(2, "0");
 
 export default function Timetables() {
-  const { line: lineId, via, any } = useLocalSearchParams<{ line?: string; via?: string; any?: string }>();
+  const { line: lineId, via, any, station: stationParam } = useLocalSearchParams<{ line?: string; via?: string; any?: string; station?: string }>();
   const m = useMetro();
   const s = useStyles();
   const g = useGrouped();
@@ -66,6 +66,70 @@ export default function Timetables() {
     refetchInterval: (qq) => (qq.state.data?.loading ? 6000 : 60000),
   });
 
+  // V10, point 17 : RER, Transilien, TER — les prochains trains, un par colonne, à partir de l'heure choisie
+  const isTrain = line?.line.mode === "rer" || line?.line.mode === "train";
+  const [at, setAt] = useState<string | null>(null);
+  const trains = useQuery({
+    queryKey: ["trains", line?.station.id ?? "", line?.line.id ?? "", line?.direction ?? "", at ?? "now"],
+    enabled: !!line && isTrain,
+    queryFn: () => fetchTrains(line!.station.id, line!.line.id, line!.both ? null : line!.direction, group, at),
+    staleTime: 300000,
+  });
+  const shift = (min: number) => {
+    const d = new Date();
+    const [h, mm] = (at ?? `${d.getHours()}:${d.getMinutes()}`).split(":").map(Number);
+    const x = (((h * 60 + mm + min) % 1440) + 1440) % 1440;
+    setAt(`${Math.floor(x / 60)}:${pad(x % 60)}`);
+  };
+
+  // V10, point 17 : une page par gare, avec toutes ses lignes (RER et trains, métro, tram, bus)
+  const station = useMemo(() => {
+    try {
+      return stationParam ? (JSON.parse(stationParam) as { id: string; name: string; lat?: number; lon?: number }) : null;
+    } catch {
+      return null;
+    }
+  }, [stationParam]);
+  const stLines = useQuery({
+    queryKey: ["station-lines", station?.id ?? ""],
+    enabled: !!station,
+    queryFn: () => stationLines(station!.id, undefined, undefined, station!.name, station!.lat != null && station!.lon != null ? { lat: station!.lat, lon: station!.lon } : undefined),
+    staleTime: 3600000,
+  });
+  if (station) {
+    const ls = stLines.data?.station.lines ?? [];
+    const ORDER: TransitMode[] = ["rer", "train", "metro", "tram", "bus"];
+    const by = ORDER.map((md) => ({ md, ls: ls.filter((l) => (l.mode ?? "metro") === md) })).filter((x) => x.ls.length);
+    const open = (l: Line) => router.push(`/horaires?any=${encodeURIComponent(JSON.stringify({ station: { ...station, ...(stLines.data?.station ? { lat: stLines.data.station.lat, lon: stLines.data.station.lon } : {}) }, line: l }))}&via=station` as any);
+    return (
+      <SubPage title={station.name} back="Horaires" testID="timetable-station">
+        {stLines.isLoading ? (
+          <View style={s.wait}>
+            <ActivityIndicator color={colors.muted} />
+          </View>
+        ) : null}
+        {stLines.isError ? <Text style={s.lead}>{t("Fiche horaire indisponible pour l’instant. Réessayez dans un moment.")}</Text> : null}
+        {by.map(({ md, ls: group }) => (
+          <React.Fragment key={md}>
+            <Text style={s.groupHead}>{t(MODE_LABEL[md])}</Text>
+            <View style={[s.card, { backgroundColor: g.card }]}>
+              {group.map((l, i) => (
+                <React.Fragment key={l.id}>
+                  {i ? <View style={s.sep} /> : null}
+                  <Pressable testID={`station-line-${l.code}`} onPress={() => open(l)} style={({ pressed }) => [s.row, pressed && { backgroundColor: colors.surfaceTertiary }]}>
+                    <LineBadge line={l} />
+                    <Text style={[s.rowName, { flex: 1 }]} numberOfLines={1}>{`${t(MODE_LABEL[md])} ${l.code}`}</Text>
+                    <Lucide name="chevron-right" size={18} color={colors.border} />
+                  </Pressable>
+                </React.Fragment>
+              ))}
+            </View>
+          </React.Fragment>
+        ))}
+      </SubPage>
+    );
+  }
+
   // ---- une ligne choisie sur la carte : ses sens arrivent
   if (picked && !line)
     return (
@@ -94,6 +158,7 @@ export default function Timetables() {
       </Pressable>
     </View>
   );
+  const stations = Array.from(new Map(lines.map((l) => [l.station.id, l.station])).values());
   if (!line)
     return (
       <SubPage title="Fiches horaires" back="Départs" testID="timetables" lead="Tous les passages prévus d’une ligne, en semaine, le samedi et le dimanche.">
@@ -116,6 +181,29 @@ export default function Timetables() {
         ) : (
           <Text style={s.lead}>{lineId ? t("Cette ligne n’est plus suivie.") : t("Aucune ligne suivie pour l’instant.")}</Text>
         )}
+        {/* V10, point 17 : une page par gare, avec toutes ses lignes */}
+        {stations.length ? (
+          <>
+            <Text style={s.groupHead}>{t("Par gare")}</Text>
+            <View style={[s.card, { backgroundColor: g.card }]}>
+              {stations.map((st, i) => (
+                <React.Fragment key={st.id}>
+                  {i ? <View style={s.sep} /> : null}
+                  <Pressable testID={`timetable-station-${i}`} onPress={() => router.push(`/horaires?station=${encodeURIComponent(JSON.stringify({ id: st.id, name: st.name, lat: st.lat, lon: st.lon }))}` as any)} style={({ pressed }) => [s.row, pressed && { backgroundColor: colors.surfaceTertiary }]}>
+                    <View style={[s.otherIcon, { backgroundColor: colors.brandHalo }]}>
+                      <Lucide name="building-2" size={17} color={colors.brandPrimary} />
+                    </View>
+                    <View style={{ flex: 1, gap: 2 }}>
+                      <Text style={s.rowName} numberOfLines={1}>{st.name}</Text>
+                      <Text style={s.rowSub}>{t("Toutes les lignes de la gare")}</Text>
+                    </View>
+                    <Lucide name="chevron-right" size={18} color={colors.border} />
+                  </Pressable>
+                </React.Fragment>
+              ))}
+            </View>
+          </>
+        ) : null}
         {other}
       </SubPage>
     );
@@ -138,7 +226,7 @@ export default function Timetables() {
   const dateLabel = tt?.date ? new Date(`${tt.date}T12:00:00`).toLocaleDateString(locale(), { weekday: "long", day: "numeric", month: "long" }) : null;
 
   return (
-    <SubPage title={line.station.name} back={via === "list" ? "Horaires" : via === "map" ? "Carte" : "Départs"} testID="timetable">
+    <SubPage title={line.station.name} back={via === "list" || via === "station" ? "Horaires" : via === "map" ? "Carte" : "Départs"} testID="timetable">
       <View style={s.head}>
         <LineBadge line={line.line} />
         {line.id === "any" && groups.length > 1 ? null : <Text style={s.dir} numberOfLines={1}>{line.both ? t("Les deux directions") : `→ ${line.direction ?? ""}`}</Text>}
@@ -167,6 +255,53 @@ export default function Timetables() {
           ]}
         />
       </View>
+
+      {isTrain && (trains.data?.tables?.length ?? 0) > 0 ? (
+        <View testID="timetable-trains">
+          <View style={s.trainNav}>
+            <Pressable testID="trains-earlier" onPress={() => shift(-30)} style={[s.navChip, { backgroundColor: g.card }]} hitSlop={6}>
+              <Lucide name="chevron-left" size={16} color={colors.onSurface} />
+              <Text style={s.navText}>{t("Plus tôt")}</Text>
+            </Pressable>
+            <Pressable testID="trains-now" onPress={() => setAt(null)} style={[s.navChip, { backgroundColor: at ? g.card : colors.brandHalo }]} hitSlop={6}>
+              <Text style={[s.navText, !at && { color: colors.brandPrimary }]}>{at ?? t("Maintenant")}</Text>
+            </Pressable>
+            <Pressable testID="trains-later" onPress={() => shift(30)} style={[s.navChip, { backgroundColor: g.card }]} hitSlop={6}>
+              <Text style={s.navText}>{t("Plus tard")}</Text>
+              <Lucide name="chevron-right" size={16} color={colors.onSurface} />
+            </Pressable>
+          </View>
+          {trains.data!.tables.map((tb) => (
+            <View key={tb.direction} style={{ marginTop: 12 }}>
+              {trains.data!.tables.length > 1 ? <Text style={s.groupHead}>{`→ ${tb.direction}`}</Text> : null}
+              <View style={[s.card, { backgroundColor: g.card, flexDirection: "row" }]}>
+                <View style={s.stopCol}>
+                  <Text style={s.trainHead}>{t("Train")}</Text>
+                  {tb.stops.map((st, i) => (
+                    <View key={`${st}-${i}`} style={[s.cell, i === 0 && { backgroundColor: colors.brandHalo }]}>
+                      <Text style={[s.stopName, i === 0 && { fontFamily: fonts.semibold }]} numberOfLines={1}>{st}</Text>
+                    </View>
+                  ))}
+                </View>
+                <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+                  {tb.trains.map((tr, j) => (
+                    <View key={j} style={s.trainCol}>
+                      <Text style={[s.trainHead, { textAlign: "right" }]} numberOfLines={1}>{tr.code}</Text>
+                      {tr.times.map((x, i) => (
+                        <View key={i} style={[s.cell, { alignItems: "flex-end" }, i === 0 && { backgroundColor: colors.brandHalo }]}>
+                          <Text style={[s.trainTime, i === 0 && { fontFamily: fonts.semibold }, !x && { color: colors.muted }]}>{x ?? "—"}</Text>
+                        </View>
+                      ))}
+                    </View>
+                  ))}
+                </ScrollView>
+              </View>
+            </View>
+          ))}
+          <Text style={s.note}>{[t("« — » : ce train ne s’arrête pas là. Glissez vers la gauche pour les trains suivants."), trains.data?.demo ? t("Démonstration : ajoutez la clé PRIM pour les vrais horaires.") : null].filter(Boolean).join(" ")}</Text>
+          <Text style={s.groupHead}>{t("Tous les passages")}</Text>
+        </View>
+      ) : null}
 
       {q.isLoading || tt?.loading ? (
         <View style={s.wait}>
@@ -264,6 +399,15 @@ export default function Timetables() {
             </PressableScale>
           ) : null}
           {next5.length ? <Text style={s.note}>{t(`Les prochains passages (${next5.slice(0, 3).join(", ")}…) restent une heure sur l’objet.`)}</Text> : null}
+          {via !== "station" ? (
+            <Pressable testID="timetable-to-station" onPress={() => router.push(`/horaires?station=${encodeURIComponent(JSON.stringify({ id: line.station.id, name: line.station.name, lat: line.station.lat, lon: line.station.lon }))}` as any)} style={({ pressed }) => [s.card, s.row, { backgroundColor: g.card, marginTop: 16 }, pressed && { opacity: 0.7 }]}>
+              <View style={[s.otherIcon, { backgroundColor: colors.brandHalo }]}>
+                <Lucide name="building-2" size={17} color={colors.brandPrimary} />
+              </View>
+              <Text style={[s.rowName, { flex: 1 }]} numberOfLines={1}>{t("Toutes les lignes de la gare")}</Text>
+              <Lucide name="chevron-right" size={18} color={colors.border} />
+            </Pressable>
+          ) : null}
         </>
       ) : null}
     </SubPage>
@@ -302,5 +446,14 @@ const useStyles = makeStyles((c) => ({
   bandTime: { flex: 1, fontFamily: fonts.regular, fontSize: 16, color: c.onSurface, fontVariant: ["tabular-nums"] },
   bandFreq: { fontFamily: fonts.regular, fontSize: 16, color: c.muted },
   dot: { width: 8, height: 8, borderRadius: 4 },
+  trainNav: { flexDirection: "row", gap: 8, marginTop: 14 },
+  navChip: { flexDirection: "row", alignItems: "center", gap: 4, height: 36, paddingHorizontal: 12, borderRadius: 18 },
+  navText: { fontFamily: fonts.medium, fontSize: 15, color: c.onSurface, fontVariant: ["tabular-nums"] },
+  stopCol: { width: 132, paddingTop: 10 },
+  trainCol: { width: 58, paddingTop: 10 },
+  trainHead: { height: 22, paddingHorizontal: 12, fontFamily: fonts.semibold, fontSize: 12, color: c.muted, letterSpacing: 0.3, textTransform: "uppercase" },
+  cell: { height: 40, justifyContent: "center", paddingHorizontal: 12 },
+  stopName: { fontFamily: fonts.regular, fontSize: 15, color: c.onSurface },
+  trainTime: { fontFamily: fonts.regular, fontSize: 15, color: c.onSurface, fontVariant: ["tabular-nums"] },
   dotSpace: { width: 8 },
 }));

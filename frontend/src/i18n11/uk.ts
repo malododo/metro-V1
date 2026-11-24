@@ -3148,5 +3148,10 @@ const T: Record<string, string> = {
   "Voir tous les horaires": "Усі часи",
   "Masquer tous les horaires": "Сховати всі часи",
   "Minute par minute, heure par heure": "Щохвилини, щогодини",
+  "Plus tôt": "Раніше",
+  "« — » : ce train ne s’arrête pas là. Glissez vers la gauche pour les trains suivants.": "«—»: цей потяг там не зупиняється. Гортайте ліворуч, щоб побачити наступні.",
+  "Tous les passages": "Усі відправлення",
+  "Par gare": "За станціями",
+  "Toutes les lignes de la gare": "Усі лінії станції",
 };
 export default T;

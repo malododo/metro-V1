@@ -4083,7 +4083,7 @@ async def line_stations(line_id: str):
 
 
 # ---------------------------------------------------------------- 10.0 : fiche horaire d'une ligne à une station
-from transit import device_api_url, shared_trip_page, timetable_day, timetable_view, trip_view  # noqa: E402
+from transit import device_api_url, route_tables, shared_trip_page, timetable_day, timetable_view, trip_view  # noqa: E402
 
 
 async def _timetable_secs(station_id: str, line_id: str, day) -> tuple[list[tuple[int, str]], str]:
@@ -4114,6 +4114,50 @@ async def _timetable_secs(station_id: str, line_id: str, day) -> tuple[list[tupl
             out.append((int((t - base).total_seconds()), dest))
     out.sort()
     return out, src
+
+
+@api_router.get("/lines/trains")
+async def line_trains(station_id: str, line_id: str, direction: str = "", group: str = "", at: str = "",
+                      day: Literal["today", "week", "sat", "sun"] = "today", count: int = 6):
+    """V10, point 17 : RER, Transilien, TER — les prochains trains depuis une station, un par colonne avec son code
+    mission, et leurs heures aux arrêts suivants (« — » s'il ne s'arrête pas). Île-de-France (PRIM) seulement pour
+    l'instant ; ailleurs « unsupported » et l'appli garde la fiche heure par heure. `at` : « 8:00 » (sinon maintenant)."""
+    now = datetime.now(PARIS)
+    d = now.date() if day == "today" else timetable_day(day, now.date())
+    try:
+        hh, mm = (int(x) for x in at.split(":")) if at else (now.hour, now.minute)
+    except ValueError:
+        hh, mm = now.hour, now.minute
+    when = datetime(d.year, d.month, d.day, hh % 24, mm % 60, tzinfo=PARIS)
+    names = direction_names(direction, [x for x in group.split("|") if x]) if direction else []
+    count = max(2, min(count, 10))
+    if station_id.startswith(("gtfs:", "ch:", "nav:")):
+        return {"unsupported": True, "tables": []}
+    if station_id.startswith("mock:") or prim_key() is None:
+        # démonstration : quelques gares de la ligne A, des codes mission, un train sur deux sans arrêt au bout
+        stops = ["Nation", "Gare de Lyon", "Châtelet-Les Halles", "Auber", "Charles de Gaulle-Étoile", "La Défense", "Saint-Germain-en-Laye"]
+        codes = ["ZEUS", "QIKY", "ZEUS", "NEMO", "QIKY", "ZEUS", "NEMO", "QIKY", "ZEUS", "NEMO"]
+        base = hh * 60 + mm + 2
+        trains = [{"code": codes[k], "times": [f"{((base + 4 * k + o) // 60) % 24}:{(base + 4 * k + o) % 60:02d}" if (codes[k] != "NEMO" or i < 5) and (codes[k] != "QIKY" or i != 6) else None
+                                                for i, o in enumerate((0, 3, 5, 8, 14, 18, 32))]} for k in range(count)]
+        return {"demo": True, "date": d.isoformat(), "at": f"{hh}:{mm:02d}", "tables": [{"direction": "Saint-Germain-en-Laye", "stops": stops, "trains": trains}]}
+    key = f"rs:{station_id}:{line_id}:{when.strftime('%Y%m%dT%H%M')}:{count}"
+    data = cache_get(key)
+    if data is None:
+        try:
+            data = await prim_get(f"/v2/navitia/stop_areas/{station_id}/lines/{line_id}/route_schedules",
+                                  {"from_datetime": when.strftime("%Y%m%dT%H%M00"), "items_per_schedule": count, "data_freshness": "base_schedule", "depth": 1})
+            cache_set(key, data, 3600)
+        except Exception as e:  # noqa: BLE001
+            logger.warning("route schedules %s %s failed: %s", station_id, line_id, e)
+            raise HTTPException(502, "Trains unavailable")
+    name = ""
+    for rs in data.get("route_schedules") or []:
+        for r in (rs.get("table") or {}).get("rows") or []:
+            sa = (r.get("stop_point") or {}).get("stop_area") or {}
+            if sa.get("id") == station_id:
+                name = sa.get("name") or ""
+    return {"demo": False, "date": d.isoformat(), "at": f"{hh}:{mm:02d}", "tables": route_tables(data, station_id, name, names)}
 
 
 @api_router.get("/lines/timetable")

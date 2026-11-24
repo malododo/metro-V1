@@ -42,3 +42,15 @@ export function nextTimes(tt: Timetable | undefined, n = 4): string[] {
   }
   return out;
 }
+
+
+// V10, point 17 : RER, Transilien, TER — les prochains trains, un par colonne (code mission), aux arrêts suivants
+export type TrainTable = { direction: string; stops: string[]; trains: { code: string; times: (string | null)[] }[] };
+export type Trains = { tables: TrainTable[]; demo?: boolean; unsupported?: boolean; at?: string; date?: string };
+export const fetchTrains = (stationId: string, lineId: string, direction: string | null, group: string[], at: string | null) =>
+  api<Trains>(
+    `/lines/trains?station_id=${encodeURIComponent(stationId)}&line_id=${encodeURIComponent(lineId)}` +
+      (direction ? `&direction=${encodeURIComponent(direction)}&group=${encodeURIComponent(group.join("|"))}` : "") +
+      (at ? `&at=${encodeURIComponent(at)}` : ""),
+    { timeout: 30000 },
+  );

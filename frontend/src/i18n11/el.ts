@@ -3148,5 +3148,10 @@ const T: Record<string, string> = {
   "Voir tous les horaires": "Όλα τα δρομολόγια",
   "Masquer tous les horaires": "Απόκρυψη δρομολογίων",
   "Minute par minute, heure par heure": "Λεπτό προς λεπτό, ώρα προς ώρα",
+  "Plus tôt": "Νωρίτερα",
+  "« — » : ce train ne s’arrête pas là. Glissez vers la gauche pour les trains suivants.": "«—»: αυτό το τρένο δεν σταματά εκεί. Σύρετε αριστερά για τα επόμενα.",
+  "Tous les passages": "Όλες οι αναχωρήσεις",
+  "Par gare": "Ανά σταθμό",
+  "Toutes les lignes de la gare": "Όλες οι γραμμές του σταθμού",
 };
 export default T;

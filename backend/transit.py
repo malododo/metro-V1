@@ -1107,3 +1107,48 @@ def device_api_url(raw: Optional[str]) -> Optional[str]:
         return None
     return u
 
+
+
+# ---------------------------------------------------------------- V10, point 17 : les trains, un par colonne
+def route_tables(data: dict, station_id: str, station_name: str, names: Optional[list[str]] = None) -> list[dict]:
+    """Les grilles d'une ligne de train (RER, Transilien, TER) depuis une station, d'après « route_schedules » de Navitia :
+    une colonne par train (son code mission : ZEUS, QIKY…), une ligne par arrêt à partir de la station, « None » là où
+    le train ne s'arrête pas. Seulement les trains qui s'arrêtent à la station ; `names` : un seul sens."""
+    out = []
+    for rs in data.get("route_schedules") or []:
+        di = rs.get("display_informations") or {}
+        dest = di.get("direction") or ""
+        if names and not matches_direction(dest, names):
+            continue
+        table = rs.get("table") or {}
+        rows = table.get("rows") or []
+        heads = table.get("headers") or []
+
+        def is_here(r: dict) -> bool:
+            sp = r.get("stop_point") or {}
+            sa = sp.get("stop_area") or {}
+            return sa.get("id") == station_id or _dnorm(sp.get("name") or "") == _dnorm(station_name)
+
+        i0 = next((i for i, r in enumerate(rows) if is_here(r)), None)
+        if i0 is None:
+            continue
+        rows = rows[i0:]
+
+        def hm(dt: dict) -> Optional[str]:
+            v = (dt or {}).get("date_time") or ""
+            return f"{int(v[9:11])}:{v[11:13]}" if len(v) >= 13 else None
+
+        trains = []
+        for j, h in enumerate(heads):
+            times = [hm((r.get("date_times") or [{}] * (j + 1))[j] if j < len(r.get("date_times") or []) else {}) for r in rows]
+            if not times or times[0] is None:
+                continue
+            hd = h.get("display_informations") or {}
+            trains.append({"code": hd.get("trip_short_name") or hd.get("headsign") or hd.get("name") or "", "times": times})
+        # un arrêt où aucun des trains montrés ne s'arrête : on le retire
+        keep = [k for k in range(len(rows)) if any(tr["times"][k] for tr in trains)]
+        stops = [(rows[k].get("stop_point") or {}).get("name") or "" for k in keep]
+        trains = [{"code": tr["code"], "times": [tr["times"][k] for k in keep]} for tr in trains]
+        if trains:
+            out.append({"direction": dest, "stops": stops, "trains": trains})
+    return out
