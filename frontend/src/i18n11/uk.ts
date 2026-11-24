@@ -3139,5 +3139,14 @@ const T: Record<string, string> = {
   "premières lignes s’affichent sur l’écran.": "перші лінії видно на екрані.",
   "Seule la première ligne s’affiche sur l’écran.": "На екрані видно лише першу лінію.",
   "Quatre blocs au plus : retirez-en un pour en ajouter un autre.": "Не більше чотирьох блоків: видаліть один, щоб додати інший.",
+  "toutes les {0} min": "кожні {0} хв",
+  "toutes les {0} à {1} min": "кожні {0}–{1} хв",
+  "Premier": "Перший",
+  "Dernier": "Останній",
+  "Un tram passe": "Трамвай ходить",
+  "Un métro passe": "Метро ходить",
+  "Voir tous les horaires": "Усі часи",
+  "Masquer tous les horaires": "Сховати всі часи",
+  "Minute par minute, heure par heure": "Щохвилини, щогодини",
 };
 export default T;

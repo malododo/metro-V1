@@ -3139,5 +3139,14 @@ const T: Record<string, string> = {
   "premières lignes s’affichent sur l’écran.": "πρώτες γραμμές εμφανίζονται στην οθόνη.",
   "Seule la première ligne s’affiche sur l’écran.": "Μόνο η πρώτη γραμμή εμφανίζεται στην οθόνη.",
   "Quatre blocs au plus : retirez-en un pour en ajouter un autre.": "Το πολύ τέσσερα μπλοκ: αφαιρέστε ένα για να προσθέσετε άλλο.",
+  "toutes les {0} min": "κάθε {0} λεπ.",
+  "toutes les {0} à {1} min": "κάθε {0} έως {1} λεπ.",
+  "Premier": "Πρώτο",
+  "Dernier": "Τελευταίο",
+  "Un tram passe": "Περνάει τραμ",
+  "Un métro passe": "Περνάει μετρό",
+  "Voir tous les horaires": "Όλα τα δρομολόγια",
+  "Masquer tous les horaires": "Απόκρυψη δρομολογίων",
+  "Minute par minute, heure par heure": "Λεπτό προς λεπτό, ώρα προς ώρα",
 };
 export default T;

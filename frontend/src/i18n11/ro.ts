@@ -3139,5 +3139,14 @@ const T: Record<string, string> = {
   "premières lignes s’affichent sur l’écran.": "primele linii apar pe ecran.",
   "Seule la première ligne s’affiche sur l’écran.": "Doar prima linie apare pe ecran.",
   "Quatre blocs au plus : retirez-en un pour en ajouter un autre.": "Cel mult patru blocuri: elimină unul ca să adaugi altul.",
+  "toutes les {0} min": "la fiecare {0} min",
+  "toutes les {0} à {1} min": "la fiecare {0}–{1} min",
+  "Premier": "Primul",
+  "Dernier": "Ultimul",
+  "Un tram passe": "Trece un tramvai",
+  "Un métro passe": "Trece un metrou",
+  "Voir tous les horaires": "Vezi toate orele",
+  "Masquer tous les horaires": "Ascunde toate orele",
+  "Minute par minute, heure par heure": "Minut cu minut, oră cu oră",
 };
 export default T;

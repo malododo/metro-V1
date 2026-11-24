@@ -106,3 +106,16 @@ def test_shared_page_before_and_ended():
     assert "Départ dans 5 min" in t.shared_trip_page(v, TRIP["legs"], "", "8:37")
     ended = t.shared_trip_page(None, [], "Malo", "9:20")
     assert "Ce trajet est terminé" in ended and "refresh" not in ended and "Malo" not in ended
+
+
+def test_timetable_bands_read_as_frequency():
+    """V10, point 17 : un métro « toutes les 2 min » à l'heure de pointe, « toutes les 4 à 6 min » tôt le matin."""
+    from transit import timetable_bands
+    early = list(range(5 * 3600 + 1800, 7 * 3600, 300))                     # toutes les 5 min
+    rush = list(range(7 * 3600, 9 * 3600 + 1800, 120))                     # toutes les 2 min
+    day = list(range(9 * 3600 + 1800, 21 * 3600, 240))                      # toutes les 4 min
+    b = timetable_bands(early + rush + day, now_sec=8 * 3600)
+    assert b[0]["from"] == "5:30" and b[0]["to"] == "7:00" and b[0]["lo"] == b[0]["hi"] == 5
+    assert b[1]["lo"] == b[1]["hi"] == 2 and b[1]["now"] is True
+    assert b[-1]["to"] == "20:58"
+    assert timetable_bands([3600]) == []

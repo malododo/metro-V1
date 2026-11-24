@@ -3139,5 +3139,14 @@ const T: Record<string, string> = {
   "premières lignes s’affichent sur l’écran.": "første linjene vises på skjermen.",
   "Seule la première ligne s’affiche sur l’écran.": "Bare den første linjen vises på skjermen.",
   "Quatre blocs au plus : retirez-en un pour en ajouter un autre.": "Høyst fire blokker: fjern én for å legge til en annen.",
+  "toutes les {0} min": "hvert {0}. min",
+  "toutes les {0} à {1} min": "hvert {0}.–{1}. min",
+  "Premier": "Første",
+  "Dernier": "Siste",
+  "Un tram passe": "Trikken går",
+  "Un métro passe": "T-banen går",
+  "Voir tous les horaires": "Se alle tider",
+  "Masquer tous les horaires": "Skjul alle tider",
+  "Minute par minute, heure par heure": "Minutt for minutt, time for time",
 };
 export default T;

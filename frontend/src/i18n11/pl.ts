@@ -3139,5 +3139,14 @@ const T: Record<string, string> = {
   "premières lignes s’affichent sur l’écran.": "pierwsze linie są widoczne na ekranie.",
   "Seule la première ligne s’affiche sur l’écran.": "Na ekranie widać tylko pierwszą linię.",
   "Quatre blocs au plus : retirez-en un pour en ajouter un autre.": "Najwyżej cztery bloki: usuń jeden, aby dodać inny.",
+  "toutes les {0} min": "co {0} min",
+  "toutes les {0} à {1} min": "co {0}–{1} min",
+  "Premier": "Pierwszy",
+  "Dernier": "Ostatni",
+  "Un tram passe": "Tramwaj kursuje",
+  "Un métro passe": "Metro kursuje",
+  "Voir tous les horaires": "Pokaż wszystkie godziny",
+  "Masquer tous les horaires": "Ukryj wszystkie godziny",
+  "Minute par minute, heure par heure": "Minuta po minucie, godzina po godzinie",
 };
 export default T;

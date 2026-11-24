@@ -15,6 +15,7 @@ export type Timetable = {
   source?: string;
   loading?: boolean;
   unsupported?: boolean;
+  bands?: { from: string; to: string; lo: number; hi: number; now: boolean }[]; // V10 : métro et tram en fréquence
 };
 
 export const fetchTimetable = (stationId: string, lineId: string, direction: string | null, group: string[], day: TimetableDay) =>

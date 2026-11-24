@@ -3139,5 +3139,14 @@ const T: Record<string, string> = {
   "premières lignes s’affichent sur l’écran.": "prvních linek se zobrazuje na obrazovce.",
   "Seule la première ligne s’affiche sur l’écran.": "Na obrazovce se zobrazuje jen první linka.",
   "Quatre blocs au plus : retirez-en un pour en ajouter un autre.": "Nejvýš čtyři bloky: odeberte jeden, abyste mohli přidat jiný.",
+  "toutes les {0} min": "každých {0} min",
+  "toutes les {0} à {1} min": "každých {0}–{1} min",
+  "Premier": "První",
+  "Dernier": "Poslední",
+  "Un tram passe": "Tramvaj jezdí",
+  "Un métro passe": "Metro jezdí",
+  "Voir tous les horaires": "Zobrazit všechny časy",
+  "Masquer tous les horaires": "Skrýt všechny časy",
+  "Minute par minute, heure par heure": "Minutu po minutě, hodinu po hodině",
 };
 export default T;

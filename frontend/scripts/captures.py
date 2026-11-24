@@ -248,6 +248,13 @@ with sync_playwright() as p:
     shot(page, "maison", "point 13 : Maison : la séparation sous l'aperçu (Traits, Cadres, Rien), plus de « Décrivez une case »")
     page.close()
 
+    # V10, point 17 : la fiche horaire d'un métro, en fréquence
+    page = open_page(ctx, "/horaires?line=main&via=list", 6000)
+    shot(page, "horaires-metro", "point 17 : la fiche d'un métro : premier, dernier, « toutes les … min » par tranche")
+    if tap(page, "timetable-all", 1200):
+        shot(page, "horaires-metro-tout", "point 17 : « Voir tous les horaires » : la liste minute par minute dessous")
+    page.close()
+
     # V10 : la carte. Paris de loin (plus d'étoile de traits gris), puis Trinité de près (la ligne 12 n'est plus coupée,
     # le tram plus fin que le métro)
     def map_frame(page):

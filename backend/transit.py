@@ -983,7 +983,36 @@ def timetable_view(secs: list, now_sec: Optional[int] = None) -> dict:
     nxt = next((x for x in s if x >= now_sec), None) if now_sec is not None else None
     return {"hours": [{"h": r["h"], "m": r["m"]} for r in rows], "first": fmt(s[0]) if s else None,
             "last": fmt(s[-1]) if s else None, "count": len(s),
-            "next": {"h": (nxt // 3600) % 24, "m": (nxt // 60) % 60} if nxt is not None else None}
+            "next": {"h": (nxt // 3600) % 24, "m": (nxt // 60) % 60} if nxt is not None else None,
+            "bands": timetable_bands(s, now_sec)}
+
+
+# V10, point 17 : un métro ou un tram se lit en fréquence. La journée en tranches (jusqu'à 7 h, l'heure de pointe du
+# matin, la journée, celle du soir, la soirée), et pour chacune l'écart entre deux passages : « toutes les 2 min »,
+# « toutes les 4 à 6 min » (du quart le plus serré au quart le plus large, pour qu'un trou isolé ne compte pas).
+BAND_EDGES = (7 * 3600, 9 * 3600 + 1800, 16 * 3600 + 1800, 20 * 3600)
+
+
+def timetable_bands(s: list, now_sec: Optional[int] = None) -> list[dict]:
+    if len(s) < 3:
+        return []
+
+    def fmt(x: int) -> str:
+        return f"{(x // 3600) % 24}:{(x // 60) % 60:02d}"
+
+    edges = [s[0], *[e for e in BAND_EDGES if s[0] < e < s[-1]], s[-1] + 1]
+    out = []
+    for a, b in zip(edges, edges[1:]):
+        inside = [x for x in s if a <= x < b]
+        gaps = sorted(round((y - x) / 60) for x, y in zip(inside, inside[1:]) if y > x)
+        if not gaps:
+            continue
+        lo, hi = gaps[len(gaps) // 4], gaps[(len(gaps) * 3) // 4]
+        lo, hi = max(1, lo), max(1, hi)
+        end = min(b, s[-1])
+        out.append({"from": fmt(a), "to": fmt(end), "lo": lo, "hi": hi,
+                    "now": now_sec is not None and a <= now_sec < b})
+    return out
 
 
 # ---------------------------------------------------------------- 10.0 : la barre d'info de l'objet

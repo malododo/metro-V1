@@ -3139,5 +3139,14 @@ const T: Record<string, string> = {
   "premières lignes s’affichent sur l’écran.": "ensimmäistä linjaa näkyy näytöllä.",
   "Seule la première ligne s’affiche sur l’écran.": "Vain ensimmäinen linja näkyy näytöllä.",
   "Quatre blocs au plus : retirez-en un pour en ajouter un autre.": "Enintään neljä lohkoa: poista yksi lisätäksesi toisen.",
+  "toutes les {0} min": "{0} min välein",
+  "toutes les {0} à {1} min": "{0}–{1} min välein",
+  "Premier": "Ensimmäinen",
+  "Dernier": "Viimeinen",
+  "Un tram passe": "Raitiovaunu kulkee",
+  "Un métro passe": "Metro kulkee",
+  "Voir tous les horaires": "Näytä kaikki ajat",
+  "Masquer tous les horaires": "Piilota kaikki ajat",
+  "Minute par minute, heure par heure": "Minuutti minuutilta, tunti tunnilta",
 };
 export default T;

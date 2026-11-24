@@ -55,6 +55,7 @@ export default function Timetables() {
   const line = lineId ? lines.find((l) => l.id === lineId) ?? null : anyLine;
   const [day, setDay] = useState<TimetableDay>(todayKind());
   const [sent, setSent] = useState(false);
+  const [all, setAll] = useState(false); // métro, tram : « Voir tous les horaires »
   const p = m.device?.profiles?.home;
   const group = !line ? [] : line.id === "any" ? (gsel?.names ?? []) : line.id === MAIN_STOP_ID ? (p?.direction_group ?? []) : ((p?.extras ?? []).find((x) => x.id === line.id)?.direction_group ?? []);
   const q = useQuery({
@@ -125,6 +126,7 @@ export default function Timetables() {
   // l'ordre de la journée de service : 5 h, 6 h… 23 h, puis 0 h et 1 h du matin
   const rank = (h: number) => (h < 4 ? h + 24 : h);
   const next5 = nextTimes(tt, 5);
+  const freq = (line.line.mode === "metro" || line.line.mode === "tram") && (tt?.bands?.length ?? 0) > 0;
   const show = () => {
     const head = `${line.line.code} ${line.station.name}${line.both || !line.direction ? "" : ` → ${line.direction}`}`;
     const text = [`${head} : ${next5.join(" · ")}`, `${line.line.code} ${line.station.name} : ${next5.join(" · ")}`, `${line.line.code} : ${next5.join(" · ")}`].find((x) => x.length <= 80) ?? `${line.line.code} : ${next5.slice(0, 3).join(" · ")}`;
@@ -176,7 +178,48 @@ export default function Timetables() {
       {tt?.unsupported ? <Text style={s.lead}>{t("Pas de fiche horaire pour ce réseau : seuls les prochains passages sont connus.")}</Text> : null}
       {tt && !tt.loading && !tt.unsupported && !tt.hours.length ? <Text style={s.lead}>{t("Aucun passage prévu ce jour-là.")}</Text> : null}
 
-      {tt && tt.hours.length ? (
+      {/* V10, point 17 : un métro ou un tram se lit en fréquence — le premier, le dernier, puis « toutes les 2 min »
+          par tranche de la journée ; la liste minute par minute reste dessous (« Voir tous les horaires ») */}
+      {tt && tt.hours.length && freq ? (
+        <>
+          <View style={s.firstLastRow} testID="timetable-freq">
+            {[
+              ["Premier", tt.first],
+              ["Dernier", tt.last],
+            ].map(([k, v]) => (
+              <View key={k} style={[s.card, s.bigCard, { backgroundColor: g.card }]}>
+                <Text style={s.bigLabel}>{t(k as string)}</Text>
+                <Text style={s.bigValue}>{v ?? "–"}</Text>
+              </View>
+            ))}
+          </View>
+          <Text style={s.groupHead}>{t(line.line.mode === "tram" ? "Un tram passe" : "Un métro passe")}</Text>
+          <View style={[s.card, { backgroundColor: g.card }]} testID="timetable-bands">
+            {(tt.bands ?? []).map((b, i) => (
+              <React.Fragment key={b.from}>
+                {i ? <View style={[s.sep, { marginLeft: 16 }]} /> : null}
+                <View style={s.band} testID={b.now ? "timetable-band-now" : undefined}>
+                  <Text style={s.bandTime}>{`${b.from} – ${b.to}`}</Text>
+                  <Text style={s.bandFreq}>{t(b.lo === b.hi ? `toutes les ${b.lo} min` : `toutes les ${b.lo} à ${b.hi} min`)}</Text>
+                  {b.now && today ? <View style={[s.dot, { backgroundColor: colors.brandPrimary }]} /> : <View style={s.dotSpace} />}
+                </View>
+              </React.Fragment>
+            ))}
+          </View>
+          <Pressable testID="timetable-all" onPress={() => setAll((x) => !x)} style={({ pressed }) => [s.card, s.row, { backgroundColor: g.card, marginTop: 14 }, pressed && { opacity: 0.7 }]}>
+            <View style={[s.otherIcon, { backgroundColor: colors.muted }]}>
+              <Lucide name="list" size={17} color="#FFFFFF" />
+            </View>
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text style={s.rowName}>{t(all ? "Masquer tous les horaires" : "Voir tous les horaires")}</Text>
+              <Text style={s.rowSub}>{t("Minute par minute, heure par heure")}</Text>
+            </View>
+            <Lucide name={all ? "chevron-up" : "chevron-down"} size={18} color={colors.border} />
+          </Pressable>
+        </>
+      ) : null}
+
+      {tt && tt.hours.length && (!freq || all) ? (
         <>
           <View style={[s.card, { backgroundColor: g.card, marginTop: 14 }]} testID="timetable-hours">
             {tt.hours.map((r, i) => {
@@ -202,10 +245,16 @@ export default function Timetables() {
               );
             })}
           </View>
-          <View style={[s.card, s.firstLast, { backgroundColor: g.card }]}>
-            <Text style={s.rowName}>{t("Premier · dernier")}</Text>
-            <Text style={s.firstLastValue}>{`${tt.first ?? "–"} · ${tt.last ?? "–"}`}</Text>
-          </View>
+          {!freq ? (
+            <View style={[s.card, s.firstLast, { backgroundColor: g.card }]}>
+              <Text style={s.rowName}>{t("Premier · dernier")}</Text>
+              <Text style={s.firstLastValue}>{`${tt.first ?? "–"} · ${tt.last ?? "–"}`}</Text>
+            </View>
+          ) : null}
+        </>
+      ) : null}
+      {tt && tt.hours.length ? (
+        <>
           <Text style={s.note}>
             {[dateLabel ? t(`Horaires prévus du ${dateLabel}`) : null, tt.demo ? t("Démonstration : ajoutez la clé PRIM pour les vrais horaires.") : null].filter(Boolean).join(" ")}
           </Text>
@@ -244,4 +293,14 @@ const useStyles = makeStyles((c) => ({
   firstLastValue: { fontFamily: fonts.regular, fontSize: 16, color: c.muted, fontVariant: ["tabular-nums"] },
   show: { marginTop: 16, height: 52, borderRadius: 14, alignItems: "center", justifyContent: "center" },
   showText: { fontFamily: fonts.semibold, fontSize: 16 },
+  firstLastRow: { flexDirection: "row", gap: 12, marginTop: 14 },
+  bigCard: { flex: 1, paddingHorizontal: 16, paddingVertical: 12, gap: 2 },
+  bigLabel: { fontFamily: fonts.regular, fontSize: 14, color: c.muted },
+  bigValue: { fontFamily: fonts.bold, fontSize: 28, color: c.onSurface, fontVariant: ["tabular-nums"] },
+  groupHead: { marginTop: 22, marginBottom: 8, paddingHorizontal: 16, fontFamily: fonts.regular, fontSize: 13, color: c.muted, textTransform: "uppercase", letterSpacing: 0.3 },
+  band: { flexDirection: "row", alignItems: "center", paddingHorizontal: 16, minHeight: 50, gap: 10 },
+  bandTime: { flex: 1, fontFamily: fonts.regular, fontSize: 16, color: c.onSurface, fontVariant: ["tabular-nums"] },
+  bandFreq: { fontFamily: fonts.regular, fontSize: 16, color: c.muted },
+  dot: { width: 8, height: 8, borderRadius: 4 },
+  dotSpace: { width: 8 },
 }));

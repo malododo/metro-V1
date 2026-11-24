@@ -3139,5 +3139,14 @@ const T: Record<string, string> = {
   "premières lignes s’affichent sur l’écran.": "primeres línies es mostren a la pantalla.",
   "Seule la première ligne s’affiche sur l’écran.": "Només la primera línia es mostra a la pantalla.",
   "Quatre blocs au plus : retirez-en un pour en ajouter un autre.": "Quatre blocs com a màxim: treu-ne un per afegir-ne un altre.",
+  "toutes les {0} min": "cada {0} min",
+  "toutes les {0} à {1} min": "cada {0} a {1} min",
+  "Premier": "Primer",
+  "Dernier": "Últim",
+  "Un tram passe": "Passa un tramvia",
+  "Un métro passe": "Passa un metro",
+  "Voir tous les horaires": "Veure tots els horaris",
+  "Masquer tous les horaires": "Amaga tots els horaris",
+  "Minute par minute, heure par heure": "Minut a minut, hora a hora",
 };
 export default T;
