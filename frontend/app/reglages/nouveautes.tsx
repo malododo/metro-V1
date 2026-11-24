@@ -52,7 +52,9 @@ export default function WhatsNew() {
         <Appear key={n.title} delay={60 + i * 50}>
           <PressableScale disabled={!n.go} onPress={() => n.go && router.push(n.go as any)} scaleTo={0.98} style={[s.card, { backgroundColor: g.card }]} testID={`news-${i}`}>
             {n.img ? (
-              <Image source={IMG[n.img]} style={[s.img, { borderColor: colors.divider }]} resizeMode="cover" />
+              <View style={[s.img, { borderColor: colors.divider }]}>
+                <Image source={IMG[n.img]} style={{ position: "absolute", left: 0, top: 0, right: 0, bottom: 0, width: "100%", height: "100%" }} resizeMode="contain" />
+              </View>
             ) : (
               <View style={[s.img, s.imgIcon, { backgroundColor: n.tint + "1F", borderColor: colors.divider }]}>
                 <Lucide name={n.icon as any} size={52} color={n.tint} />
@@ -78,7 +80,7 @@ const useStyles = makeStyles((c) => ({
   heroTitle: { fontFamily: fonts.bold, fontSize: 28, letterSpacing: -0.5, color: "#FFFFFF" },
   heroText: { fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: "rgba(255,255,255,0.9)" },
   card: { marginTop: 12, borderRadius: radii.card, overflow: "hidden" },
-  img: { width: "100%", aspectRatio: 690 / 316, borderBottomWidth: 1 },
+  img: { width: "100%", aspectRatio: 690 / 316, borderBottomWidth: 1, overflow: "hidden" },
   imgIcon: { alignItems: "center", justifyContent: "center" },
   body: { paddingHorizontal: 14, paddingTop: 12, paddingBottom: 14, gap: 3 },
   title: { fontFamily: fonts.semibold, fontSize: 17, color: c.onSurface },
