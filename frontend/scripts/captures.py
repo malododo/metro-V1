@@ -328,7 +328,9 @@ with sync_playwright() as p:
             shot(page, name + "-bas", what + " (le bas)")
             page.close()
         page = open_page(ctx, "/dashboard", 6000)
-        if tap(page, "home-tab-telephone", 2500):
+        if tap(page, "home-tab-telephone", 160):
+            shot(page, "v105-transition", "Passage Écran → Téléphone, en pleine transition : les deux pages glissent d'un bloc")
+            page.wait_for_timeout(2400)
             shot(page, "v105-accueil-tel", "Accueil Téléphone, version C : le bandeau, la carte des lignes à cheval")
             scroll_all(page)
             shot(page, "v105-accueil-tel-bas", "Accueil Téléphone : les raccourcis en carrés, Personnaliser")

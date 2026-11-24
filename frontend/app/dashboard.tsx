@@ -542,7 +542,7 @@ export default function Dashboard() {
 
   // ---------------------------------------------------------------- page « Téléphone » : ses blocs (8.0 : à la carte)
   // l'en-tête (titre de l'écran, Démo, roue) : en haut de la page Écran, ou dans le bandeau de la page Téléphone
-  const header = (onBand: string | null) => (
+  const header = (onBand: string | null, tour = false) => (
       <View style={s.header}>
         <Pressable
           testID="screen-title"
@@ -564,7 +564,7 @@ export default function Dashboard() {
             <Text style={[s.demoText, { color: onBand ?? TINT.orange }]}>{t("Démo")}</Text>
           </Pressable>
         ) : null}
-        <View ref={tourRef("settings")} collapsable={false}>
+        <View ref={tour ? tourRef("settings") : undefined} collapsable={false}>
         <PressableScale testID="open-settings" onPress={openSettings} hitSlop={10} style={[s.gear, onBand ? s.gearBand : { backgroundColor: g.card }]} accessibilityLabel={t("Réglages")}>
           <Animated.View style={{ transform: [{ rotate: spin.interpolate({ inputRange: [0, 1], outputRange: ["0deg", "180deg"] }) }] }}>
             <Lucide name="settings" size={onBand ? 19 : 21} color={onBand ?? colors.onSurface} />
@@ -576,7 +576,8 @@ export default function Dashboard() {
   );
   // V10.5 (maquette C3) : sur la page Téléphone, le bandeau bleu monte jusqu'en haut, sous le titre et la roue
   const visibleBlocks = phoneHome.order.filter((k) => !phoneHome.hidden.includes(k));
-  const band = homePage === 1 && visibleBlocks[0] === "journey";
+  // V10.5 : chaque page a son en-tête, qui glisse avec elle ; celui du Téléphone est dans le bandeau
+  const band = visibleBlocks[0] === "journey";
   const hasLines = phoneLineRows(v, phoneHome).length > 0;
   const onBand = band ? colors.onBrandPrimary : null;
   const journeyBlock = (
@@ -725,14 +726,8 @@ export default function Dashboard() {
   );
 
   return (
-    <View style={[s.screen, { backgroundColor: g.page, paddingTop: band ? 0 : insets.top }]} testID="dashboard-screen">
-      {band ? <StatusBar style="light" /> : null}
-      {band ? null : header(null)}
-      {wink && !band ? (
-        <Text style={[s.wink, { color: onBand ?? colors.brandPrimary }, band ? { backgroundColor: colors.brandPrimary, marginTop: 0, paddingBottom: 4 } : null]} testID="day-wink" numberOfLines={2}>
-          {t(wink)}
-        </Text>
-      ) : null}
+    <View style={[s.screen, { backgroundColor: g.page }]} testID="dashboard-screen">
+      {band && homePage === 1 ? <StatusBar style="light" /> : null}
       <PopMenu
         anchor={titleMenu}
         testID="screens-menu"
@@ -756,16 +751,28 @@ export default function Dashboard() {
           setHomePage(i);
           storage.setItem("home_page", String(i));
         }}
-        render={(i) => (
-          <ScrollView
-            contentContainerStyle={[s.content, { paddingBottom: insets.bottom + 110 }]}
-            showsVerticalScrollIndicator={false}
-            refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.muted} />}
-            testID={i === 0 ? "dashboard-scroll" : "phone-scroll"}
-          >
-            {i === 0 ? screenPage : phonePage}
-          </ScrollView>
-        )}
+        render={(i) => {
+          const inBand = i === 1 && band;
+          return (
+            <View style={{ flex: 1, paddingTop: inBand ? 0 : insets.top }}>
+              {inBand ? null : header(null, i === 0)}
+              {i === 0 && wink ? (
+                <Text style={[s.wink, { color: colors.brandPrimary }]} testID="day-wink" numberOfLines={2}>
+                  {t(wink)}
+                </Text>
+              ) : null}
+              <ScrollView
+                style={{ flex: 1 }}
+                contentContainerStyle={[s.content, { paddingBottom: insets.bottom + 110 }]}
+                showsVerticalScrollIndicator={false}
+                refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={inBand ? "#FFFFFF" : colors.muted} progressViewOffset={inBand ? insets.top : 0} />}
+                testID={i === 0 ? "dashboard-scroll" : "phone-scroll"}
+              >
+                {i === 0 ? screenPage : phonePage}
+              </ScrollView>
+            </View>
+          );
+        }}
       />
       {toast ? (
         <View pointerEvents="box-none" style={[s.toastWrap, { bottom: insets.bottom + 96 }]}>
