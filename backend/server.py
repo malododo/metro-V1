@@ -8055,6 +8055,25 @@ async def ota_asset(runtime: str, update: str, path: str):
     return FileResponse(str(p), media_type=ctype, headers={"cache-control": "public, max-age=31536000, immutable"})
 
 
+@api_router.get("/updates/where", include_in_schema=False)
+async def ota_where():
+    """Diagnostic (rien de secret) : ce que le serveur voit des mises à jour de l'appli recopiées par update.sh."""
+    import ota as _ota
+    base = _ota.root().parent
+    rev = base / ".rev"
+    out = {"dir": str(base), "exists": base.is_dir(), "rev": rev.read_text().strip()[:12] if rev.exists() else None,
+           "runtimes": {}, "parent": []}
+    try:
+        out["parent"] = sorted(p.name for p in base.parent.iterdir())[:20]
+    except OSError as e:
+        out["parent_error"] = str(e)
+    if _ota.root().is_dir():
+        for r in sorted(_ota.root().iterdir()):
+            out["runtimes"][r.name] = sorted(p.name for p in r.iterdir() if p.is_dir())
+    out["key"] = (OTA_KEYS / "private-key.pem").exists()
+    return out
+
+
 @api_router.get("/updates/latest")
 async def ota_latest(request: Request, platform: str = "android", runtime: str = ""):
     """Pour la page « Mise à jour de l'appli » : la dernière version publiée pour cet APK (nom, nouveautés, poids)."""
