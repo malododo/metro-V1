@@ -2776,7 +2776,6 @@ async def device_mode(device_id: str, body: ModeIn):
 
 
 # ---------------------------------------------------------------- stations
-@api_router.get("/stations/nearby")
 def idf_none_near(lat: float, lon: float, mode: str) -> bool:
     """Aucune station de ce mode (métro, RER, train, tram) dans le rayon de recherche, d'après l'index local d'IDFM
     (avec 25 % de marge) ? Faux si l'index n'est pas là : on demande alors à PRIM comme avant."""
@@ -2795,6 +2794,7 @@ def idf_none_near(lat: float, lon: float, mode: str) -> bool:
     return True
 
 
+@api_router.get("/stations/nearby")
 async def stations_nearby(lat: float, lon: float, mode: Mode = "metro"):
     nets = networks_at(lat, lon)
     if nets[0] != "idf":  # Nancy, Nice, Lausanne… : leur propre source d'horaires ; aux frontières (Monaco, Menton,
