@@ -3185,5 +3185,6 @@ const T: Record<string, string> = {
   "Poser la case Messages": "Afegir la casella Missatges",
   "Poser la case Mails": "Afegir la casella Correus",
   "Du téléphone": "Del telèfon",
+  "Les coins sont dessinés en noir : l’écran paraît arrondi dans son cadre. La pensée du jour se règle dans Envoyer à l’écran.": "Les cantonades es dibuixen en negre: la pantalla sembla arrodonida al marc. El pensament del dia es configura a Enviar a la pantalla.",
 };
 export default T;

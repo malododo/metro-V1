@@ -3185,5 +3185,6 @@ const T: Record<string, string> = {
   "Poser la case Messages": "Adaugă căsuța Mesaje",
   "Poser la case Mails": "Adaugă căsuța E-mailuri",
   "Du téléphone": "De pe telefon",
+  "Les coins sont dessinés en noir : l’écran paraît arrondi dans son cadre. La pensée du jour se règle dans Envoyer à l’écran.": "Colțurile sunt desenate cu negru: ecranul pare rotunjit în ramă. Gândul zilei se setează în Trimite pe ecran.",
 };
 export default T;

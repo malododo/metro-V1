@@ -3185,5 +3185,6 @@ const T: Record<string, string> = {
   "Poser la case Messages": "Dodaj pole Wiadomości",
   "Poser la case Mails": "Dodaj pole Maile",
   "Du téléphone": "Z telefonu",
+  "Les coins sont dessinés en noir : l’écran paraît arrondi dans son cadre. La pensée du jour se règle dans Envoyer à l’écran.": "Rogi są rysowane na czarno: ekran wygląda na zaokrąglony w ramce. Myśl dnia ustawia się w Wyślij na ekran.",
 };
 export default T;

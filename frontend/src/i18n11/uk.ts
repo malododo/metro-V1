@@ -3185,5 +3185,6 @@ const T: Record<string, string> = {
   "Poser la case Messages": "Додати клітинку «Повідомлення»",
   "Poser la case Mails": "Додати клітинку «Пошта»",
   "Du téléphone": "З телефона",
+  "Les coins sont dessinés en noir : l’écran paraît arrondi dans son cadre. La pensée du jour se règle dans Envoyer à l’écran.": "Кути малюються чорним: екран у рамці виглядає заокругленим. Думка дня налаштовується в «Надіслати на екран».",
 };
 export default T;

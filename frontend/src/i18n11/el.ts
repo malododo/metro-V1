@@ -3185,5 +3185,6 @@ const T: Record<string, string> = {
   "Poser la case Messages": "Προσθήκη πλαισίου Μηνύματα",
   "Poser la case Mails": "Προσθήκη πλαισίου Email",
   "Du téléphone": "Από το τηλέφωνο",
+  "Les coins sont dessinés en noir : l’écran paraît arrondi dans son cadre. La pensée du jour se règle dans Envoyer à l’écran.": "Οι γωνίες σχεδιάζονται μαύρες: η οθόνη φαίνεται στρογγυλεμένη στο πλαίσιο. Η σκέψη της ημέρας ρυθμίζεται στην Αποστολή στην οθόνη.",
 };
 export default T;

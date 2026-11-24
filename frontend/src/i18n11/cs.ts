@@ -3185,5 +3185,6 @@ const T: Record<string, string> = {
   "Poser la case Messages": "Přidat dlaždici Zprávy",
   "Poser la case Mails": "Přidat dlaždici E-maily",
   "Du téléphone": "Z telefonu",
+  "Les coins sont dessinés en noir : l’écran paraît arrondi dans son cadre. La pensée du jour se règle dans Envoyer à l’écran.": "Rohy jsou kreslené černě: obrazovka v rámečku vypadá zaobleně. Myšlenka dne se nastavuje v Poslat na obrazovku.",
 };
 export default T;

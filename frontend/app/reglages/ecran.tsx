@@ -61,7 +61,7 @@ export default function ScreenSettings() {
         <Row testID="info-agenda-link" icon="calendar-days" tint={TINT.pink} label="Prochain rendez-vous" value={(d?.agenda_on_screen ?? true) ? "Oui" : "Non"} onPress={() => router.push("/reglages/agenda?from=ecran" as any)} />
         <MenuRow testID="info-lead" icon="footprints" tint={TINT.purple} label="Temps pour y aller" value={(d?.info_lead ?? 20) as InfoLead} options={LEADS} onChange={(v) => m.patchDevice({ info_lead: v }, { info_lead: v })} />
       </Group>
-      <Group title="Écran" footer="Les coins sont dessinés en noir : l’écran paraît arrondi dans son cadre. Le mot du jour en bas de l’écran se règle dans Agenda, Anniversaires et Messages.">
+      <Group title="Écran" footer="Les coins sont dessinés en noir : l’écran paraît arrondi dans son cadre. La pensée du jour se règle dans Envoyer à l’écran.">
         <MenuRow testID="screen-corners" icon="square-dashed" tint={TINT.blue} label="Coins" value={d?.screen_corners ?? "soft"} options={CORNERS} onChange={(c) => m.patchDevice({ screen_corners: c }, { screen_corners: c })} />
       </Group>
 

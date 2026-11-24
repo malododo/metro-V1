@@ -3185,5 +3185,6 @@ const T: Record<string, string> = {
   "Poser la case Messages": "Legg til ruten Meldinger",
   "Poser la case Mails": "Legg til ruten E-post",
   "Du téléphone": "Fra telefonen",
+  "Les coins sont dessinés en noir : l’écran paraît arrondi dans son cadre. La pensée du jour se règle dans Envoyer à l’écran.": "Hjørnene tegnes svart: skjermen ser avrundet ut i rammen. Dagens tanke stilles inn under Send til skjermen.",
 };
 export default T;
