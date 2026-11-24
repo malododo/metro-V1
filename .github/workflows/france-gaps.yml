@@ -3,6 +3,8 @@
 name: France · ce qui manque en direct
 on:
   workflow_dispatch:
+permissions:
+  contents: write
 jobs:
   gaps:
     runs-on: ubuntu-latest
@@ -32,11 +34,10 @@ jobs:
                           "region": (x.get("covered_area") or {}), "resources": rs})
           json.dump(out, open("data/datasets_light.json", "w"), ensure_ascii=False)
           P
-      - uses: actions/upload-artifact@v4
-        with:
-          name: france-gaps
-          path: |
-            backend/data/france_report.json
-            backend/networks_auto.json
-            backend/data/datasets_light.json
-          retention-days: 3
+      - name: Ranger le rapport sur la branche « france-gaps »
+        run: |
+          mkdir -p /tmp/out && cp backend/data/france_report.json backend/networks_auto.json backend/data/datasets_light.json /tmp/out/
+          cd /tmp/out && git init -q && git checkout -q -b france-gaps
+          git config user.name "github-actions[bot]" && git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A && git commit -qm "Rapport $(date +%F)"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" france-gaps
