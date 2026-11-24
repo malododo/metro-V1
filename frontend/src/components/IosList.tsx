@@ -8,6 +8,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { reduceMotionNow } from "@/src/a11y";
 import { stillFrame } from "@/src/motion";
+import { ScrollLock } from "@/src/components/ScrollLock";
 import { useKeyboardLift } from "@/src/components/Sheet";
 import { PressableScale, Toggle } from "@/src/components/ui";
 import { t } from "@/src/i18n";
@@ -319,7 +320,7 @@ export function AfterTransition({ children, height }: { children: React.ReactNod
 // tiré vers le bas, il grossit un peu. Le bouton retour nomme la page d'où l'on vient.
 // bleed : le contenu va d'un bord à l'autre (carrousels) ; chaque section remet elle-même ses marges
 // Une page qui défile peut se figer le temps d'un geste (déplacer une case de l'éditeur, tourner un cadran…)
-export const ScrollLock = React.createContext<(locked: boolean) => void>(() => undefined);
+export { ScrollLock };
 
 // V10 : une page de réglages posée dans une autre (pages réunies : « Agenda », « Réveils et son », « L'objet »…).
 // Sa SubPage ne dessine alors ni barre, ni grand titre : seulement un titre de partie, puis son contenu.

@@ -3296,5 +3296,6 @@ const T: Record<string, string> = {
   "{0} tâches": "{0} tehtävää",
   "Une adresse, une station…": "Osoite, asema…",
   "Programme de l’écran": "Näytön aikataulu",
+  "Glissez un bloc par sa poignée pour changer l’ordre.": "Vaihda järjestystä vetämällä lohkoa kahvasta.",
 };
 export default T;

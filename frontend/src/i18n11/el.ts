@@ -3296,5 +3296,6 @@ const T: Record<string, string> = {
   "{0} tâches": "{0} εργασίες",
   "Une adresse, une station…": "Μια διεύθυνση, ένας σταθμός…",
   "Programme de l’écran": "Πρόγραμμα οθόνης",
+  "Glissez un bloc par sa poignée pour changer l’ordre.": "Σύρετε ένα μπλοκ από τη λαβή για να αλλάξετε τη σειρά.",
 };
 export default T;

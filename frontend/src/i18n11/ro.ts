@@ -3296,5 +3296,6 @@ const T: Record<string, string> = {
   "{0} tâches": "{0} sarcini",
   "Une adresse, une station…": "O adresă, o stație…",
   "Programme de l’écran": "Programul ecranului",
+  "Glissez un bloc par sa poignée pour changer l’ordre.": "Trageți un bloc de mâner pentru a schimba ordinea.",
 };
 export default T;

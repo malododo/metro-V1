@@ -3296,5 +3296,6 @@ const T: Record<string, string> = {
   "{0} tâches": "{0} uppgifter",
   "Une adresse, une station…": "En adress, en station…",
   "Programme de l’écran": "Skärmens schema",
+  "Glissez un bloc par sa poignée pour changer l’ordre.": "Dra ett block i handtaget för att ändra ordningen.",
 };
 export default T;

@@ -3296,5 +3296,6 @@ const T: Record<string, string> = {
   "{0} tâches": "Завдань: {0}",
   "Une adresse, une station…": "Адреса, станція…",
   "Programme de l’écran": "Розклад екрана",
+  "Glissez un bloc par sa poignée pour changer l’ordre.": "Перетягніть блок за ручку, щоб змінити порядок.",
 };
 export default T;
