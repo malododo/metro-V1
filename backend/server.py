@@ -40,6 +40,7 @@ from transit import (delay_hint_from, delay_sample, fireflies_step, first_snow_d
                      pause_remaining_minutes, scheduled_screen, soonest, summarize_departures, traffic_adjusted,
                      velib_view, visible_entries, walk_for_stop, make_groups, group_by_geometry, direction_names, matches_direction,
                      info_bar, disrupted_lines, line_warn, text_step_of)
+import music  # V10 : « En écoute » lu chez Spotify / Last.fm par le serveur
 import alarms as alarm_logic  # 10.0 : réveils (signature lue par l'objet, réveil « Téléphone », écran au réveil…)
 
 ROOT_DIR = Path(__file__).parent
@@ -769,7 +770,9 @@ class Device(BaseDocument):
     sound_file: Optional[dict] = None  # son de réveil envoyé du téléphone : {name, v, seconds}  # en-têtes des cases : discrets (trait fin) ou bandeau noir
     music_band: bool = False                            # « En écoute » : bandeau du morceau lancé sur le téléphone
     music_seconds: Literal[30, 60, 120, 240] = 60       # combien de temps le bandeau reste
-    now_playing: Optional[dict] = None                  # {title, artist, app, at} : dernier morceau (relayé par le téléphone)
+    now_playing: Optional[dict] = None                  # {title, artist, app, at} : dernier morceau (Spotify / Last.fm, music.py)
+    spotify: Optional[dict] = None                      # V10 : {refresh, name} — compte Spotify relié (jamais envoyé à l'appli)
+    lastfm_user: str = ""                               # V10 : pseudo Last.fm (Deezer, Apple Music… y envoient ce qu'on écoute)
     places: List[Place] = Field(default_factory=list, max_length=MAX_PLACES)  # lieux d'où l'on part (4.0)
     places_v: int = 0                                   # 1 : lieux et lignes réunis sur un seul écran (migration 4.0)
     follow_phone_alarm: bool = False                    # l'objet suit le prochain réveil de l'appli Horloge du téléphone
@@ -2719,7 +2722,8 @@ async def save_diff(dev: Device, before: dict) -> None:
 
 
 def device_public(d: Device) -> dict:
-    out = d.model_dump(exclude={"id", "battery_log", "pin_hash", "account_ids", "google"})
+    out = d.model_dump(exclude={"id", "battery_log", "pin_hash", "account_ids", "google", "spotify"})
+    out["spotify"] = {"linked": True, "name": d.spotify.get("name", "")} if d.spotify and d.spotify.get("refresh") else {"linked": False}
     out["pin_set"] = bool(d.pin_hash)
     out["google"] = {"linked": True, "email": d.google.email, "lists": d.google.lists} if d.google and d.google.refresh_token else {"linked": False}
     out["firmware_latest"] = firmware_latest()
@@ -5490,6 +5494,7 @@ async def build_view(dev: Device, profile_key: str, layout: Optional[str] = None
                 it[k] = screen_text(it[k])
     view["info_bar"] = bar
     view["picture"] = picture_now(dev, p, now, tz)
+    await music_refresh(dev)
     view["music"] = music_now(dev, now)
     view["london_light"] = dev.london_light
     if dev.transport_style == "gare" and dev.gare:  # aperçu du style « Gare » dans l'appli
@@ -5796,6 +5801,107 @@ def music_now(dev: Device, now: datetime) -> Optional[dict]:
     return {"text": music_text(np), "app": np.get("app", ""), "until": int(until.timestamp())}
 
 
+async def music_refresh(dev: Device, force: bool = False) -> None:
+    """V10 : relit le morceau en cours chez Spotify ou Last.fm (au plus toutes les 20 s) ; un nouveau morceau remet le
+    bandeau « En écoute » à zéro. Ne renvoie rien (sert aussi dans une expression : « (await …) or music_now(…) »)."""
+    if not dev.music_band or not ((dev.spotify or {}).get("refresh") or dev.lastfm_user):
+        return None
+    try:
+        got = await music.current(dev.device_id, (dev.spotify or {}).get("refresh", ""), dev.lastfm_user, force)
+    except Exception as e:
+        logger.warning("En écoute : %s", e)
+        return None
+    if got and not music.same(dev.now_playing, got):
+        dev.now_playing = {**got, "at": datetime.now(PARIS).isoformat()}
+        await db.devices.update_one({"_id": ObjectId(dev.id)}, {"$set": {"now_playing": dev.now_playing}})
+    return None
+
+
+_spotify_states: dict = {}  # état OAuth -> (appareil, expiration)
+
+
+def back_page(title: str, text: str, ok: bool, back: str) -> Response:
+    """Page de retour (Spotify) : même allure que celle de Google, puis retour dans l'appli."""
+    return google_page(title, text, ok, back=back + ("?linked=1" if ok else ""))
+
+
+@api_router.get("/devices/{device_id}/music")
+async def music_status(device_id: str, request: Request = None, x_pin: Optional[str] = Header(default=None)):
+    """Ce qui est relié pour « En écoute », et le dernier morceau lu."""
+    dev = await load_device(device_id, request)
+    check_pin(dev, x_pin)
+    await music_refresh(dev, force=True)
+    return {"spotify": {"ready": music.spotify_ready(), "linked": bool((dev.spotify or {}).get("refresh")), "name": (dev.spotify or {}).get("name", "")},
+            "lastfm": {"ready": music.lastfm_ready(), "user": dev.lastfm_user},
+            "now_playing": dev.now_playing}
+
+
+@api_router.post("/devices/{device_id}/spotify/link")
+async def spotify_link(device_id: str, request: Request = None, x_pin: Optional[str] = Header(default=None)):
+    dev = await load_device(device_id, request)
+    check_pin(dev, x_pin)
+    if not music.spotify_ready():
+        raise HTTPException(503, "Spotify n'est pas encore branché sur le serveur (SPOTIFY_CLIENT_ID et SPOTIFY_CLIENT_SECRET)")
+    state = secrets.token_urlsafe(24)
+    now = time.time()
+    for k in [k for k, v in _spotify_states.items() if v[1] < now]:
+        _spotify_states.pop(k, None)
+    _spotify_states[state] = (dev.device_id, now + 900)
+    from urllib.parse import urlencode
+    q = urlencode({"client_id": os.environ["SPOTIFY_CLIENT_ID"], "response_type": "code", "scope": music.SPOTIFY_SCOPE,
+                   "redirect_uri": f"{public_url(request)}/api/spotify/callback", "state": state, "show_dialog": "true"})
+    return {"url": f"{music.SPOTIFY_AUTH}?{q}"}
+
+
+@api_router.get("/spotify/callback")
+async def spotify_callback(request: Request, code: str = "", state: str = "", error: str = ""):
+    back = "frontend://reglages/notifs"
+    entry = _spotify_states.pop(state, None)
+    if error or not code or not entry or entry[1] < time.time():
+        return back_page("Pas relié", "Spotify n'a pas donné son accord, ou le lien a expiré. Recommencez depuis l'appli.", False, back)
+    got = await music.spotify_exchange(code, f"{public_url(request)}/api/spotify/callback")
+    if not got or not got.get("refresh"):
+        # Spotify refuse aussi un compte qui n'est pas dans la liste de l'appli (5 personnes au plus, ajoutées à la main)
+        return back_page("Pas relié", "Spotify a refusé. Votre compte doit d'abord être ajouté dans l'appli Spotify d'OptiGo (5 personnes au plus).", False, back)
+    dev = await load_device(entry[0])
+    music.remember_access(dev.device_id, got["access"], got["expires"])
+    await db.devices.update_one({"_id": ObjectId(dev.id)}, {"$set": {"spotify": {"refresh": got["refresh"], "name": got["name"], "at": time.time()}, "music_band": True}})
+    return back_page("Spotify est relié", "Le morceau que vous écoutez s'affiche un instant en bas de l'écran.", True, back)
+
+
+@api_router.delete("/devices/{device_id}/spotify")
+async def spotify_unlink(device_id: str, request: Request = None, x_pin: Optional[str] = Header(default=None)):
+    dev = await load_device(device_id, request)
+    check_pin(dev, x_pin)
+    music.forget(dev.device_id)
+    await db.devices.update_one({"_id": ObjectId(dev.id)}, {"$set": {"spotify": None}})
+    return {"ok": True}
+
+
+class LastfmIn(BaseModel):
+    user: str = Field(default="", max_length=40)
+
+
+@api_router.put("/devices/{device_id}/lastfm")
+async def lastfm_set(device_id: str, body: LastfmIn, request: Request = None, x_pin: Optional[str] = Header(default=None)):
+    """Le pseudo Last.fm (vide : délier). Vérifié chez Last.fm."""
+    dev = await load_device(device_id, request)
+    check_pin(dev, x_pin)
+    user = body.user.strip()
+    if user:
+        if not music.lastfm_ready():
+            raise HTTPException(503, "Last.fm n'est pas encore branché sur le serveur (LASTFM_API_KEY)")
+        if not re.fullmatch(r"[A-Za-z0-9_.-]{2,40}", user):
+            raise HTTPException(400, "Ce pseudo n'existe pas sur Last.fm")
+        name = await music.lastfm_check(user)
+        if not name:
+            raise HTTPException(404, "Ce pseudo n'existe pas sur Last.fm")
+        user = name
+    music.forget(dev.device_id)
+    await db.devices.update_one({"_id": ObjectId(dev.id)}, {"$set": {"lastfm_user": user, **({"music_band": True} if user else {})}})
+    return {"ok": True, "user": user}
+
+
 @api_router.put("/devices/{device_id}/now_playing")
 async def now_playing(device_id: str, body: NowPlayingIn, request: Request = None, x_pin: Optional[str] = Header(default=None)):
     """Le téléphone signale un nouveau morceau (Spotify, Deezer, Apple Music… : toute appli de musique d'Android)."""
@@ -5988,8 +6094,8 @@ async def google_link(device_id: str, what: str = "tasks", request: Request = No
     return {"url": f"{GOOGLE_AUTH}?{q}"}
 
 
-def google_page(title: str, text: str, ok: bool, what: str = "tasks") -> Response:
-    back = ("frontend://reglages/mails" if what == "gmail" else "frontend://reglages/taches") + ("?linked=1" if ok else "")
+def google_page(title: str, text: str, ok: bool, what: str = "tasks", back: str = "") -> Response:
+    back = back or ("frontend://reglages/mails" if what == "gmail" else "frontend://reglages/taches") + ("?linked=1" if ok else "")
     html = f"""<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>OptiGo</title><style>body{{font-family:-apple-system,system-ui,sans-serif;background:#F2F2F7;margin:0;display:flex;min-height:100vh;align-items:center;justify-content:center}}
 .c{{background:#fff;border-radius:22px;padding:32px 24px;max-width:340px;text-align:center;margin:16px}}h1{{font-size:24px;margin:12px 0 8px}}p{{color:#6b6b70;line-height:1.45}}
@@ -6525,7 +6631,7 @@ async def _display_payload(dev: Device) -> dict:
                          # 10.0 (programme 24 et plus) : taille à 6 crans, grands chiffres plus gras
                          "text_step": text_step_of(dev.text_step, dev.screen_text), "bold_digits": dev.bold_digits},
               "picture": picture_now(dev, p, now, tz),
-              "music": music_now(dev, now),
+              "music": (await music_refresh(dev)) or music_now(dev, now),
               "transport_style": theme_for(dev.transport_style, dev.firmware_version or 0), "london_light": dev.london_light,
               "sound": {**dev.sound.model_dump(), **({"file": f"/esp32/sound/{dev.device_id}", "file_v": dev.sound_file["v"]}
                                                        if dev.sound.ringtone == "fichier" and dev.sound_file else {})},
@@ -7780,7 +7886,7 @@ BACKUP_MAX_CHARS = 4_000_000
 BACKUP_EVERY = 20 * 3600
 BACKUP_KEEP = 3
 BACKUP_SKIP = {"id", "device_id", "battery_level", "wifi_ok", "last_seen", "battery_log", "members", "account_ids", "shares",
-               "google", "pin_hash", "firmware_version", "firmware_update", "mail", "messages", "now_playing", "agenda",
+               "google", "spotify", "pin_hash", "firmware_version", "firmware_update", "mail", "messages", "now_playing", "agenda",
                "agenda_updated", "sound_test_at", "show_qr_until", "paused_until", "screen_override_until", "photo_version",
                "drawing_until", "drawing_version", "sound_file", "phone_alarm", "created_at", "places_v", "message",
                "message_history"}

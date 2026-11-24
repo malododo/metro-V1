@@ -45,16 +45,5 @@
         <action android:name="android.service.quicksettings.action.QS_TILE" />
       </intent-filter>
     </service>
-    <!-- « En écoute » et « Mails sur l'écran » : la musique lancée sur le téléphone, l'expéditeur et l'objet des nouveaux
-         mails, affichés sur l'objet (MusicListenerService.kt) -->
-    <service
-      android:name="expo.modules.appicon.MusicListenerService"
-      android:exported="true"
-      android:label="OptiGo (musique et mails)"
-      android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
-      <intent-filter>
-        <action android:name="android.service.notification.NotificationListenerService" />
-      </intent-filter>
-    </service>
   </application>
 </manifest>

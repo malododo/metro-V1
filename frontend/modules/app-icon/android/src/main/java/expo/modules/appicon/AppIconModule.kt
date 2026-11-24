@@ -61,56 +61,8 @@ class AppIconModule : Module() {
       true
     }
 
-    // « En écoute » : relayer la musique du téléphone vers l'objet (il faut aussi l'accès aux notifications)
-    Function("setMusicEnabled") { on: Boolean ->
-      val ctx = appContext.reactContext ?: return@Function false
-      ctx.getSharedPreferences("quai_tile", android.content.Context.MODE_PRIVATE).edit().putBoolean("music", on).apply()
-      true
-    }
-
-    // « Mails sur l'écran » : expéditeur et objet des nouveaux mails (même accès aux notifications)
-    Function("setMailEnabled") { on: Boolean ->
-      val ctx = appContext.reactContext ?: return@Function false
-      ctx.getSharedPreferences("quai_tile", android.content.Context.MODE_PRIVATE).edit().putBoolean("mail", on).apply()
-      true
-    }
-
-    // 6.0 : messages (WhatsApp, Messages, Telegram…) ; text : le texte du dernier message part aussi
-    Function("setMessagesEnabled") { on: Boolean, text: Boolean ->
-      val ctx = appContext.reactContext ?: return@Function false
-      ctx.getSharedPreferences("quai_tile", android.content.Context.MODE_PRIVATE).edit().putBoolean("messages", on).putBoolean("messages_text", text).apply()
-      true
-    }
-
-    Function("musicAccess") {
-      val ctx = appContext.reactContext ?: return@Function false
-      val enabled = android.provider.Settings.Secure.getString(ctx.contentResolver, "enabled_notification_listeners") ?: ""
-      enabled.contains(ctx.packageName)
-    }
-
-    Function("openMusicAccess") {
-      val ctx = appContext.reactContext ?: return@Function false
-      // 7.0 : Android 11 et plus ouvre directement l'interrupteur de Quai d'heure (un seul toucher), sinon la liste
-      val comp = android.content.ComponentName(ctx.packageName, "expo.modules.appicon.MusicListenerService")
-      if (android.os.Build.VERSION.SDK_INT >= 30) {
-        try {
-          val d = android.content.Intent("android.settings.NOTIFICATION_LISTENER_DETAIL_SETTINGS")
-          d.putExtra("android.provider.extra.NOTIFICATION_LISTENER_COMPONENT_NAME", comp.flattenToString())
-          d.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
-          ctx.startActivity(d)
-          return@Function true
-        } catch (e: Exception) {
-        }
-      }
-      try {
-        val i = android.content.Intent("android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS")
-        i.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
-        ctx.startActivity(i)
-        true
-      } catch (e: Exception) {
-        false
-      }
-    }
+    // V10 : plus de lecture des notifications (Google Play Protect bloque l'installation des applis qui la demandent) :
+    // « En écoute » passe par Spotify et Last.fm, les mails par Gmail, côté serveur.
 
     // 8.0 : la marque du téléphone (Xiaomi, Redmi, POCO… bloquent les applis fermées sans « démarrage automatique »)
     Function("manufacturer") {

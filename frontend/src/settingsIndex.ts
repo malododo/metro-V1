@@ -36,10 +36,9 @@ export const SETTINGS_INDEX: SettingEntry[] = [
   E("ecran", "Ce que l’écran montre", "Agenda", "calendar-days", C.pink, "/reglages/agenda", "calendrier rendez-vous google outlook evenement"),
   E("ecran", "Agenda", "Anniversaires", "cake", C.purple, "/reglages/anniversaires", "fete anniversaire age"),
   E("ecran", "Agenda", "Tâches", "list-checks", C.orange, "/reglages/agenda", "google tasks a faire liste courses todo"),
-  E("ecran", "Ce que l’écran montre", "Du téléphone", "bell", C.blue, "/reglages/notifs", "notifications acces parametre restreint"),
-  E("ecran", "Du téléphone", "Messages reçus", "message-circle", C.green, "/reglages/notifs", "whatsapp sms telegram signal messenger texto"),
+  E("ecran", "Ce que l’écran montre", "Du téléphone", "bell", C.blue, "/reglages/notifs", "musique mails gmail spotify deezer"),
   E("ecran", "Du téléphone", "Mails", "mail", C.blue, "/reglages/notifs", "email courriel gmail outlook"),
-  E("ecran", "Du téléphone", "Musique", "music", C.pink, "/reglages/notifs", "spotify deezer chanson en ecoute"),
+  E("ecran", "Du téléphone", "Musique", "music", C.pink, "/reglages/notifs", "spotify deezer lastfm last.fm chanson en ecoute"),
   // ---- Réglages de l'écran › Écrans
   E("ecran", "Écrans", "Transport", "train-front", C.blue, "/reglages/transport", "lignes sur l ecran nombre ordre departs direct prevu temps reel"),
   E("ecran", "Transport", "Style", "palette", C.purple, "/reglages/style", "style tableau londres gare epure quai magazine theme apparence"),

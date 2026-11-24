@@ -283,6 +283,17 @@ with sync_playwright() as p:
             shot(page, "horaires-rer-trains", "point 17 : « Les prochains trains » : un train par colonne, « — » s'il ne s'arrête pas")
         page.close()
 
+    if want("musique"):
+        # V10 : « Du téléphone » sans lecture des notifications : Spotify, Deezer (Last.fm) et Gmail lus par le serveur
+        page = open_page(ctx, "/reglages/notifs", 4000)
+        shot(page, "musique-avant", "Du téléphone : la musique et les mails")
+        if tap(page, "notifs-music", 1500):
+            shot(page, "musique-on", "En écoute allumé : Spotify, Deezer et autres (Last.fm)")
+            if tap(page, "notifs-lastfm", 1000):
+                shot(page, "musique-lastfm", "Le pseudo Last.fm à taper")
+            tap(page, "notifs-music", 800)  # remis comme avant
+        page.close()
+
     if want("reglages"):
         # V10 : Réglages de l'écran (option A) — les pages réunies : Agenda, Notifications, Envoyer à l'écran,
         # Réveils et son, L'objet ; puis Aspect de l'écran
@@ -293,7 +304,7 @@ with sync_playwright() as p:
         page.close()
         for path, name, what in (
             ("/reglages/agenda", "agenda", "Agenda : l'agenda, les anniversaires, les tâches"),
-            ("/reglages/notifs", "notifs", "Notifications : messages, mails, musique, un seul accès"),
+            ("/reglages/notifs", "notifs", "Du téléphone : la musique (Spotify, Last.fm) et Gmail"),
             ("/reglages/envoyer", "envoyer", "Envoyer à l'écran : l'onglet Message"),
             ("/reglages/reveils", "reveils-son", "Réveils et son"),
             ("/reglages/objet", "objet", "L'objet : état, Wi-Fi, batterie, code"),

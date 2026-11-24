@@ -9,7 +9,7 @@ import { singleFlight } from "@/src/singleFlight";
 import { queryClient } from "@/src/query-client";
 export const queryClientRef = () => queryClient;
 import { storage } from "@/src/utils/storage";
-import { setMailEnabled, setMessagesEnabled, setMusicEnabled, setTileConfig } from "@/modules/app-icon";
+import { setTileConfig } from "@/modules/app-icon";
 
 export const BACKEND = process.env.EXPO_PUBLIC_BACKEND_URL;
 const BASE = `${BACKEND}/api`;
@@ -605,7 +605,9 @@ export type Device = {
   text_step?: number; // 10.0 : taille du texte de l'objet, 6 crans (0 ou absent : d'après screen_text)
   bold_digits?: boolean; // 10.0 : grands chiffres plus gras
   light_sensor?: boolean;
-  music_band?: boolean; // « En écoute » : la musique du téléphone sur l'écran
+  music_band?: boolean; // « En écoute » : la musique en cours sur l'écran (lue par le serveur chez Spotify / Last.fm)
+  spotify?: { linked: boolean; name?: string };
+  lastfm_user?: string;
   card_style?: CardStyle; // en-têtes des cases
   sound_file?: { name: string; v: number; seconds: number } | null; // son de réveil envoyé du téléphone
   music_seconds?: 30 | 60 | 120 | 240;
@@ -726,10 +728,6 @@ export async function setPin(id: string, pin: string) {
 export async function syncTile() {
   const id = await ensureDeviceId();
   setTileConfig(BASE, id, await getPin(id));
-  const d = queryClient.getQueryData<Device>(["device"]);
-  if (d) setMusicEnabled(!!d.music_band); // « En écoute » : le téléphone relaie la musique seulement si c'est activé
-  if (d) setMailEnabled(!!d.mail_on); // « Mails sur l’écran » : pareil pour les mails
-  if (d) setMessagesEnabled(!!d.messages_on, d.messages_text !== false); // 6.0 : et pour les messages
 }
 export async function sendNowPlaying(title: string, artist: string, app: string) {
   const id = await ensureDeviceId();
