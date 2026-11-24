@@ -48,6 +48,7 @@ with sync_playwright() as p:
     if fr:
         print("sources :", fr.evaluate("() => Object.keys(map.getStyle().sources)"))
         print("traits du réseau affichés :", fr.evaluate("() => map.querySourceFeatures('qh-net').length"))
+        print("couche qh-line :", fr.evaluate("() => { const l = map.getLayer('qh-line'); return l ? {vis: map.getLayoutProperty('qh-line', 'visibility'), filtre: JSON.stringify(map.getFilter('qh-line')).slice(0, 200), dessinés: map.queryRenderedFeatures({layers: ['qh-line']}).length, zoom: map.getZoom(), source: (map.getSource('qh-net')._data || {}).features ? map.getSource('qh-net')._data.features.length : typeof map.getSource('qh-net')._data} : 'absente' }"))
         print("état :", fr.evaluate("() => ({api: typeof API !== 'undefined' ? API : null, ready: typeof ready !== 'undefined' ? ready : null, "
                                     "whole: typeof whole !== 'undefined' ? Object.keys(whole).map(k => [k, whole[k].data.length]) : null, "
                                     "busy: typeof wholeBusy !== 'undefined' ? wholeBusy : null, url: location.href.slice(0, 80)})"))
