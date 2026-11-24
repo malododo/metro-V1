@@ -1,6 +1,6 @@
 // Raccourcis de la page Téléphone (10.0) : on en choisit six au plus, dans l'ordre voulu (Réglages du téléphone ›
-// Raccourcis, ou un appui long sur un raccourci de l'accueil). Le choix est gardé sur ce téléphone, comme les blocs
-// de la page (src/phoneBlocks.ts). Sans choix enregistré : les six d'avant la 10.0, dans le même ordre.
+// Raccourcis, ou un appui long sur un raccourci de l'accueil). Le choix est gardé sur ce téléphone. Sans choix
+// enregistré : les six d'avant la 10.0, dans le même ordre.
 import { useEffect, useState } from "react";
 
 import type { LaboFlags, LaboId } from "@/src/labo";

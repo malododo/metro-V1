@@ -134,6 +134,15 @@ with sync_playwright() as p:
     shot(page, "reglages-transport", "Réglages › Transport : le groupe s'appelle maintenant « Mes lieux »")
     page.close()
 
+    # V10, point 14 : la page Téléphone allégée
+    page = open_page(ctx, "/dashboard", 5000)
+    if tap(page, "home-tab-telephone", 2500):
+        shot(page, "telephone", "point 14 : la page Téléphone allégée (Où allez-vous ?, Autour de moi, Vos lignes, Raccourcis)")
+        scroll_end(page, "phone-scroll")
+        shot(page, "telephone-bas", "point 14 : le bas de la page Téléphone (plus d'« Aujourd'hui » ni de « Personnaliser cette page »)")
+        tap(page, "home-tab-ecran", 800)  # l'accueil rouvre ensuite sur Écran, comme avant
+    page.close()
+
     # « Ajouter un lieu », du début à la fin : la feuille Nouveau lieu, l'adresse, la carte, la page du lieu créé
     def scroll_all(page):
         page.evaluate("() => document.querySelectorAll('div').forEach(d => { if (d.scrollHeight > d.clientHeight + 40) d.scrollTop = d.scrollHeight; })")

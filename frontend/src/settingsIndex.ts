@@ -66,7 +66,6 @@ export const SETTINGS_INDEX: SettingEntry[] = [
   E("telephone", "Téléphone", "Carte", "map", C.green, "/reglages/carte", "precharger hors ligne region telecharger tuiles fluide zoom stockage wifi plans"),
   E("telephone", "Téléphone", "Raccourcis", "layout-grid", C.indigo, "/reglages/raccourcis", "raccourcis tuiles accueil page telephone choisir ordre fiches horaires rentrer maison meteo velib reveil message mode nuit"),
   E("telephone", "Téléphone", "Mode tableau", "tablet", C.teal, "/reglages/tableau", "tablette plein ecran grand mur ordinateur veilleuse horloge oled"),
-  E("telephone", "Téléphone", "Page Téléphone", "layout-list", C.teal, "/dashboard?customize=1", "personnaliser blocs ordre autour de moi raccourcis aujourd'hui accueil"),
   E("telephone", "Téléphone", "Carte", "map", C.green, "/carte?want=lines", "plan carte stations arrets autour ou trouver"),
   E("telephone", "Téléphone", "Itinéraire", "route", C.blue, "/itineraire", "trajet aller chemin"),
   // ---- Réglages du téléphone › Appli
