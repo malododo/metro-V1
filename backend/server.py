@@ -5606,13 +5606,21 @@ async def siri_check(net: str):
         raise HTTPException(429, "Une fois par minute")
     _siri_check_at[net] = now
     t0 = time.time()
+    out: dict = {}
+    try:  # la porte d'entrée du site, avec 15 s pour se connecter (pare-feu ? lenteur ?)
+        async with httpx.AsyncClient(timeout=httpx.Timeout(15, connect=15)) as c:
+            r = await c.get(cfg["url"].split("/", 3)[0] + "//" + cfg["url"].split("/", 3)[2] + "/")
+        out["home"] = {"status": r.status_code, "ms": int((time.time() - t0) * 1000)}
+    except Exception as e:  # noqa: BLE001
+        out["home"] = {"error": f"{type(e).__name__}: {e}"[:200], "ms": int((time.time() - t0) * 1000)}
+    t0 = time.time()
     try:
         raw = await realtime._siri_call(cfg, "StopPointsDiscovery")
         pts = realtime.parse_siri_stop_points(raw)
-        return {"ok": True, "url": cfg["url"], "points": len(pts), "bytes": len(raw), "ms": int((time.time() - t0) * 1000),
+        return {**out, "ok": True, "url": cfg["url"], "points": len(pts), "bytes": len(raw), "ms": int((time.time() - t0) * 1000),
                 "sample": [p.get("name") for p in pts[:5]], "head": raw[:300].decode("utf-8", "replace") if not pts else None}
     except Exception as e:  # noqa: BLE001
-        return {"ok": False, "url": cfg["url"], "error": f"{type(e).__name__}: {e}"[:300], "ms": int((time.time() - t0) * 1000)}
+        return {**out, "ok": False, "url": cfg["url"], "error": f"{type(e).__name__}: {e}"[:300], "ms": int((time.time() - t0) * 1000)}
 
 
 @api_router.get("/realtime/coverage")
