@@ -20,8 +20,6 @@ export const STYLES: StyleInfo[] = [
 ];
 // ceux d'avant, montrés seulement quand l'objet les a encore
 export const OLD_STYLES: StyleInfo[] = [
-  { key: "minimal", label: "Minimal", sub: "Beaucoup de blanc, une ligne d’info", icon: "minus", tint: TINT.teal },
-  { key: "gros", label: "Gros texte", sub: "L’heure et le prochain départ, énormes", icon: "a-large-small", tint: TINT.orange },
   { key: "custom", label: "Sur mesure", sub: "Vos cases, où vous voulez", icon: "layout-grid", tint: TINT.purple },
 ];
 export type Beside = "rien" | "agenda" | "anniv" | "journee";

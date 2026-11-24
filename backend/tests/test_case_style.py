@@ -33,7 +33,14 @@ def test_style_and_warn_are_checked():
 
 def test_themes_fall_back_on_old_firmware():
     assert S.theme_for("quai", 26) == "tableau" and S.theme_for("magazine", 28) == "epure"
-    assert S.theme_for("gros", S.FACES10_FIRMWARE) == "gros" and S.theme_for("londres", 0) == "londres"
+    assert S.theme_for("quai", S.FACES10_FIRMWARE) == "quai" and S.theme_for("londres", 0) == "londres"
+
+
+def test_removed_styles_become_quai():
+    # V10, point 18 : « Minimal » et « Gros texte » retirés ; enregistrés « quai »
+    assert S.DeviceUpdate(transport_style="gros").transport_style == "quai"
+    assert S.DeviceUpdate(transport_style="minimal").transport_style == "quai"
+    assert S.DeviceUpdate(transport_style="magazine").transport_style == "magazine"
 
 
 def test_live_mark_can_be_turned_off():

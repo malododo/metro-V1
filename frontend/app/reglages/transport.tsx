@@ -47,7 +47,7 @@ export default function TransportSettings() {
   };
   const [gareSheet, setGareSheet] = useState(false);
   const counts = ["1", "2", "3", "4"].slice(0, maxCount);
-  const countable = style !== "custom" && style !== "gare" && style !== "gros";
+  const countable = style !== "custom" && style !== "gare";
 
   return (
     <SubPage title="Transport" testID="settings-transport">

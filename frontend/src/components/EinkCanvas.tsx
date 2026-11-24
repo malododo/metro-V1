@@ -6,7 +6,6 @@ import React from "react";
 import { Animated, Text, View } from "react-native";
 
 import { Alert, InfoBarItem, MODE_WORD, ResolvedWidget, TransitEntry, TransitMode } from "@/src/api";
-import { SevenSegTime } from "@/src/components/EinkClock";
 import { inkFonts, useTheme } from "@/src/theme";
 
 export const SCREEN_W = 800;
@@ -1201,7 +1200,7 @@ function BandsNodes(c: Ctx, b: Bands): React.ReactNode[] {
 }
 
 // ------------------------------------------------------------------ styles de l'écran Transport (comme drawBoard / drawLondon de l'objet)
-export type BoardStyle = "epure" | "tableau" | "londres" | "gare" | "quai" | "magazine" | "minimal" | "gros";
+export type BoardStyle = "epure" | "tableau" | "londres" | "gare" | "quai" | "magazine";
 const box = (c: Ctx, x: number, y: number, w: number, h: number) => (
   <View key={key()} style={{ position: "absolute", left: x, top: y, width: w, height: h, backgroundColor: c.ink }} />
 );
@@ -1216,7 +1215,7 @@ const destOf = (e: Partial<TransitEntry>) => e.direction ?? e.station ?? "";
 const subOf = (e: Partial<TransitEntry>, good: boolean) => `${e.station ?? ""}${good && e.leave != null ? `  ·  ${leaveTextE(e)}` : ""}`;
 const thenOf = (e: Partial<TransitEntry>, n: number) => ((e.following ?? []).length ? `Puis ${(e.following ?? []).slice(0, n).join("  ·  ")}` : "");
 const hline = (c: Ctx, x: number, y: number, w: number, h = 1) => <View key={key()} style={{ position: "absolute", left: x, top: y, width: w, height: h, backgroundColor: c.ink }} />;
-// ------------------------------------------------------------------ 10.0 · thèmes (comme drawQuai, drawMagazine, drawMinimal, drawGros)
+// ------------------------------------------------------------------ 10.0 · thèmes (comme drawQuai, drawMagazine)
 // Quai : bandeau noir (l'heure, le jour, la météo), puis une rangée par ligne : pastille, DESTINATION, la minute, la suivante
 function Quai(c: Ctx, widgets: ResolvedWidget[], bands: Bands = {}) {
   const { es, clk, tmp, date } = boardData(widgets);
@@ -1257,101 +1256,70 @@ const lineArticle = (e: Partial<TransitEntry>) => {
   return m === "metro" ? `La ${code}` : m === "rer" ? `Le RER ${code}` : m === "train" ? `Le train ${code}` : m === "tram" ? `Le ${code}` : `Le bus ${code}`;
 };
 const serif = (cap: number, bold: boolean, ink: string) => ({ fontFamily: "serif", fontWeight: bold ? ("700" as const) : ("400" as const), fontSize: cap / 0.66, color: ink, includeFontPadding: false });
+// V10 · Magazine (version B, comme drawMagazine de l'objet) : « Départs » et l'heure en grand, la station et la date en
+// italique, une ligne par transport (pastille, terminus, pointillés, minutes ; les suivants en italique), et en bas une
+// phrase et le prochain rendez-vous. Une perturbation garde son bandeau noir.
+const hFr = (t: string) => {
+  const i = t.indexOf(":");
+  return i > 0 ? `${t.slice(0, i)} h ${t.slice(i + 1)}` : t;
+};
 function Magazine(c: Ctx, widgets: ResolvedWidget[], bands: Bands = {}) {
   const { es, clk, tmp, dateLong } = boardData(widgets);
-  const W = SCREEN_W;
-  const reserve = bandsReserve(bands);
-  const sText = (x: number, y: number, cap: number, bold: boolean, s: React.ReactNode, opts: { w?: number; align?: "left" | "right"; lines?: number; lh?: number } = {}) => {
+  const W = SCREEN_W, H = SCREEN_H;
+  const sText = (x: number, y: number, cap: number, bold: boolean, s: React.ReactNode, opts: { w?: number; align?: "left" | "right"; italic?: boolean } = {}) => {
     const st = serif(cap, bold, c.ink);
-    const lh = opts.lh ?? st.fontSize * 1.2;
     const w = opts.w ?? W;
     return (
-      <Text key={key()} numberOfLines={opts.lines ?? 1} style={[st, { position: "absolute", left: opts.align === "right" ? x - w : x, top: y - st.fontSize * 0.89 - (lh - st.fontSize * 1.2) / 2, width: w, lineHeight: lh, textAlign: opts.align ?? "left" }]}>
+      <Text key={key()} numberOfLines={1} style={[st, opts.italic ? { fontStyle: "italic" as const } : null, { position: "absolute", left: opts.align === "right" ? x - w : x, top: y - st.fontSize * 0.89, width: w, lineHeight: st.fontSize * 1.2, textAlign: opts.align ?? "left" }]}>
         {s}
       </Text>
     );
   };
-  const date = dateLong ? dateLong[0].toUpperCase() + dateLong.slice(1) : "";
-  const i = clk.indexOf(":");
-  const big = i > 0 ? `${clk.slice(0, i)} h ${clk.slice(i + 1)}` : clk;
+  const event = bands.banner && (bands.banner as any).kind === "event" ? (bands.banner as any) : null;
+  const alert = bands.banner && !event ? bands.banner : null;
+  const reserve = alert ? bandsReserve({ banner: alert }) : 0;
+  const sub = [es[0]?.station, dateLong, tmp].filter(Boolean).join(" · ");
   const out: React.ReactNode[] = [
-    ...BandsNodes(c, bands),
-    sText(PX, PY + 20, 16, false, date, { w: 500 }),
-    tmp ? sText(W - PX, PY + 20, 16, false, tmp, { w: 200, align: "right" }) : null,
-    hline(c, PX, PY + 32, W - 2 * PX),
-    sText(PX, PY + 32 + 66, 44, true, big, { w: 600 }),
+    ...(alert ? BandsNodes(c, { banner: alert }) : []),
+    sText(PX, PY + 42, 28, true, "Départs", { w: 400 }),
+    clk ? sText(W - PX, PY + 42, 28, true, hFr(clk), { w: 300, align: "right" }) : null,
+    sText(PX, PY + 72, 10, false, sub, { w: W - 2 * PX, italic: true }),
+    hline(c, PX, PY + 84, W - 2 * PX, 3),
   ];
-  let y = PY + 32 + 66 + 62;
-  const maxY = SCREEN_H - 20 - reserve;
-  if (!es.length) return [...out, sText(PX, y, 16, false, "Aucun transport choisi.", { w: 600 })];
+  const footTop = alert ? H - reserve - 6 : H - 62;
+  let top = PY + 98;
+  if (!es.length) out.push(sText(PX, top + 40, 17, true, "Aucun transport choisi.", { w: 600 }));
+  const n = Math.min(es.length, 3);
+  const rowH = n ? Math.min(100, Math.floor((footTop - top) / n)) : 0;
   for (const e of es.slice(0, 3)) {
-    if (y > maxY) break;
-    const head = `${lineArticle(e)}${e.direction ? ` vers ${e.direction}` : ""}`;
-    let body: React.ReactNode;
-    if (!ok(e)) body = `${head} : pas de départ pour le moment.`;
-    else {
-      const m = e.minutes ?? 0;
-      const f = (e.following ?? [])[0];
-      body = (
-        <>
-          {head}
-          {m <= 0 ? " part " : " passe dans "}
-          <Text style={serif(22, true, c.ink)}>{m <= 0 ? "maintenant" : `${m} ${m === 1 ? "minute" : "minutes"}`}</Text>
-          {f ? `, puis à ${f}.` : "."}
-        </>
-      );
-    }
-    // deux lignes au plus par phrase (36 px chacune), comme richPara
-    const plain = !ok(e) ? `${head} : pas de départ pour le moment.` : `${head} passe dans ${e.minutes} minutes${(e.following ?? [])[0] ? `, puis à ${(e.following ?? [])[0]}.` : "."}`;
-    const long = textW(plain, "R24") * 0.82 > W - 2 * PX; // le Times est plus étroit que l'Inter
-    out.push(sText(PX, y, 22, false, body, { w: W - 2 * PX, lines: 2, lh: 36 }));
-    y += (long ? 2 : 1) * 36 + 10;
-  }
-  return out;
-}
-
-// Minimal : l'heure en chiffres fins, à gauche, et une seule ligne d'info : « 12  3 min    T2  6 min »
-function Minimal(c: Ctx, widgets: ResolvedWidget[], bands: Bands = {}) {
-  const { es, clk } = boardData(widgets);
-  const reserve = bandsReserve(bands);
-  const [h, mi] = clk.split(":").map((x) => parseInt(x, 10));
-  const top = 96 - (reserve ? 30 : 0);
-  const out: React.ReactNode[] = [...BandsNodes(c, bands)];
-  if (!Number.isNaN(h))
-    out.push(
-      <View key={key()} style={{ position: "absolute", left: PX + 20, top }}>
-        <SevenSegTime hour={h} minute={mi || 0} w={74} h={150} t={6} zero={false} />
-      </View>,
-    );
-  let x = PX + 20;
-  const base = top + 150 + 64;
-  for (const e of es.slice(0, 3)) {
+    const more = (e.following ?? []).length > 0 && rowH >= 70;
+    const base = top + (more ? 36 : Math.floor(rowH / 2) + 12);
     const code = e.line?.code ?? "?";
-    const mn = ok(e) ? `${minNum(e)}${minUnit(e) ? " min" : ""}` : "-";
-    const need = textW(code, "R24") + 12 + textW(mn, "B24") + 40;
-    if (x + need > SCREEN_W - PX) break;
-    out.push(T(c, x, base, code, "R24", { w: 200 }));
-    x += textW(code, "R24") + 12;
-    out.push(T(c, x, base, mn, "B24", { w: 240 }));
-    x += textW(mn, "B24") + 40;
+    out.push(Badge(c, PX, base - 10, 17, code, mode(e)));
+    const dx = PX + badgeW(17, code, mode(e)) + 14;
+    const mn = ok(e) ? `${minNum(e)}${minUnit(e) ? " min" : ""}` : "—";
+    const mw = Math.round(textW(mn, "B24") * 1.5);
+    out.push(sText(W - PX, base + 6, 28, true, mn, { w: 260, align: "right" }));
+    const destW = W - PX - mw - 48 - dx;
+    out.push(sText(dx, base, 17, true, destOf(e), { w: destW }));
+    const dEnd = dx + Math.min(destW, Math.round(textW(destOf(e), "B24") * 0.85)) + 12;
+    out.push(
+      <View key={key()} style={{ position: "absolute", left: dEnd, top: base - 2, width: Math.max(0, W - PX - mw - 14 - dEnd), height: 2, borderBottomWidth: 2, borderColor: c.ink, borderStyle: "dotted" }} />,
+    );
+    if (more) out.push(sText(dx, base + 28, 10, false, `puis ${(e.following ?? []).slice(0, 3).map(hFr).join(" · ")}`, { w: 500, italic: true }));
+    top += rowH;
   }
-  if (!es.length) out.push(T(c, PX + 20, base, "Aucun transport choisi", "R24", { w: 600 }));
-  return out;
-}
-
-// Gros texte : l'heure et le prochain départ, énormes ; rien d'autre
-function Gros(c: Ctx, widgets: ResolvedWidget[], bands: Bands = {}) {
-  const { es, clk } = boardData(widgets);
-  const reserve = bandsReserve(bands);
-  const b1 = 150 - (reserve ? 16 : 0);
-  const out: React.ReactNode[] = [...BandsNodes(c, bands), T(c, PX, b1, clk, "N116" as FontKey, { w: 700 })];
-  const e = es[0];
-  if (!e) return [...out, T(c, PX, b1 + 100, "Aucun transport choisi", "B24", { w: 600 })];
-  const b2 = b1 + 152 - (reserve ? 24 : 0);
-  const code = e.line?.code ?? "?";
-  out.push(Badge(c, PX, b2 - 56, 46, code, mode(e)));
-  const bw = badgeW(46, code, mode(e)) + 24;
-  out.push(T(c, PX + bw, b2, ok(e) ? (minUnit(e) ? <>{minNum(e)}{S(c, " min", "N84")}</> : minNum(e)) : "-", "N116" as FontKey, { w: 700 }));
+  if (alert) return out;
+  out.push(hline(c, PX, H - 62, W - 2 * PX));
+  const right = event ? `${event.title ?? ""}${event.time ? ` ${hFr(event.time)}` : ""}` : "";
+  if (right) out.push(sText(W - PX, H - 30, 10, true, right, { w: 320, align: "right" }));
+  let left = bands.message ?? "";
+  const e0 = es[0];
+  if (!left && e0 && ok(e0) && e0.leave != null) {
+    const art = lineArticle(e0);
+    left = `${e0.leave <= 0 ? "Partez maintenant pour " : `Partez dans ${e0.leave} min pour `}${art[0].toLowerCase()}${art.slice(1)}.`;
+  }
+  if (left) out.push(sText(PX, H - 30, 10, false, `« ${left} »`, { w: right ? 420 : W - 2 * PX, italic: true }));
   return out;
 }
 
@@ -1627,8 +1595,6 @@ export function TransportScreen({ widgets, banner, message, overlay, empty, boar
   if (board === "gare") return <View style={{ width: SCREEN_W, height: SCREEN_H }}>{Gare(c, widgets, gare, bands)}</View>;
   if (board === "quai") return <View style={{ width: SCREEN_W, height: SCREEN_H }}>{Quai(c, widgets, bands)}</View>;
   if (board === "magazine") return <View style={{ width: SCREEN_W, height: SCREEN_H }}>{Magazine(c, widgets, bands)}</View>;
-  if (board === "minimal") return <View style={{ width: SCREEN_W, height: SCREEN_H }}>{Minimal(c, widgets, bands)}</View>;
-  if (board === "gros") return <View style={{ width: SCREEN_W, height: SCREEN_H }}>{Gros(c, widgets, bands)}</View>;
   if (cards) setInkCards(cards);
   FRAMES_OFF = !!overlay;
   const strip = widgets.some((w) => w.y === 3 && w.h === 1);

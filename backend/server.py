@@ -672,6 +672,11 @@ def migrate_places(data: Any) -> Any:
     return data
 
 
+# V10, point 18 : les styles « Minimal » et « Gros texte » sont retirés ; un objet ou une appli qui les a encore passe à
+# « Quai » (à la lecture comme à l'écriture : la base se met à jour toute seule)
+TransportStyle = Annotated[Literal["epure", "tableau", "londres", "gare", "quai", "magazine"],
+                           BeforeValidator(lambda v: "quai" if v in ("minimal", "gros") else v)]
+
 class Device(BaseDocument):
     device_id: str
     active_profile: Literal["home", "work"] = "home"
@@ -726,7 +731,7 @@ class Device(BaseDocument):
     pin_hash: Optional[str] = None                    # code PIN facultatif pour régler l'objet (haché)
     # apparence de l'écran, batterie, son, messages
     screen_font: Literal["helvetica", "moderne", "classique", "machine", "lucida", "journal", "dactylo", "elegante", "pixel"] = "helvetica"
-    transport_style: Literal["epure", "tableau", "londres", "gare", "quai", "magazine", "minimal", "gros"] = "epure"  # Paris épuré, tableau des départs, matrice londonienne, grande gare
+    transport_style: TransportStyle = "epure"  # Paris épuré, tableau des départs, matrice londonienne, grande gare
     london_light: bool = False  # style Londres sur fond blanc
     gare: Optional[GareChoice] = None  # style « Gare » : la gare suivie
     battery_style: Literal["barres", "jauge", "chiffres", "anneau"] = "barres"
@@ -835,7 +840,7 @@ class DeviceUpdate(BaseModel):
     message_sender: Optional[str] = Field(default=None, max_length=30)
     message_forever: Optional[bool] = None  # jusqu'à ce qu'on l'efface
     screen_font: Optional[Literal["helvetica", "moderne", "classique", "machine", "lucida", "journal", "dactylo", "elegante", "pixel"]] = None
-    transport_style: Optional[Literal["epure", "tableau", "londres", "gare", "quai", "magazine", "minimal", "gros"]] = None
+    transport_style: Optional[TransportStyle] = None
     london_light: Optional[bool] = None
     gare: Optional[GareChoice] = None
     battery_style: Optional[Literal["barres", "jauge", "chiffres", "anneau"]] = None
@@ -5605,7 +5610,7 @@ async def coverage_france():
     return hit
 
 
-SKETCH_HEADERS = ("logic.h", "widgets_minimal.h", "clock_alarm.h")
+SKETCH_HEADERS = ("logic.h", "widgets_minimal.h", "clock_alarm.h", "art_1900.h")  # art_1900.h : inclus par clock_alarm.h
 
 
 @api_router.get("/esp32/firmware.bin")
@@ -6420,7 +6425,7 @@ MESSAGES_FIRMWARE = 21  # 6.0 : la case Messages (et les cadres de l'écran Mais
 TRAIN_FIRMWARE = 22  # 7.0 : les trains (Transilien, TER) ont leur pastille ; avant, ils sont dessinés comme un RER
 FACES10_FIRMWARE = 29  # 10.0 : cadrans « Épuré » et « Affiche », réglages propres à chaque cadran ; thèmes de l'écran Transport
 # 10.0 : thèmes de l'écran Transport ; un programme plus ancien montre le style le plus proche
-THEMES10_FALLBACK = {"quai": "tableau", "magazine": "epure", "minimal": "epure", "gros": "epure"}
+THEMES10_FALLBACK = {"quai": "tableau", "magazine": "epure"}
 
 
 def theme_for(style: str, firmware: int) -> str:
