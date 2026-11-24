@@ -1,0 +1,19 @@
+Captures de la vraie appli (version web, taille téléphone), 2026-11-24 15:42 UTC
+01-telephone.png : point 14 : la page Téléphone allégée (Où allez-vous ?, Autour de moi, Vos lignes, Raccourcis)
+02-telephone-bas.png : point 14 : le bas de la page Téléphone (plus d'« Aujourd'hui » ni de « Personnaliser cette page »)
+03-raccourci-menu.png : point 15 : appui long sur un raccourci : il se soulève, le reste s'efface, Changer / Déplacer / Retirer
+04-raccourci-changer.png : point 15 : « Changer » : la liste des autres raccourcis
+05-raccourci-deplacer.png : point 15 : « Déplacer » : on touche la place voulue
+06-raccourci-deplace.png : point 15 : Carte a pris la place de Me prévenir
+07-raccourci-retire.png : point 15 : « Retirer » : la place devient « Ajouter »
+08-tel-reglages.png : Réglages du téléphone : le compte, puis six lignes
+09-tel-alertes.png : Alertes : les notifications et le réveil du téléphone
+10-tel-alertes-bas.png : Alertes : les notifications et le réveil du téléphone (le bas)
+11-tel-widgets.png : Widgets et tableau
+12-tel-widgets-bas.png : Widgets et tableau (le bas)
+13-tel-apparence.png : Apparence et langue : thème, couleur, icône, langue, accessibilité
+14-tel-apparence-bas.png : Apparence et langue : thème, couleur, icône, langue, accessibilité (le bas)
+15-tel-donnees.png : Données et carte : horaires, carte hors ligne, confidentialité
+16-tel-donnees-bas.png : Données et carte : horaires, carte hors ligne, confidentialité (le bas)
+17-tel-infos.png : Aide et infos
+18-tel-infos-bas.png : Aide et infos (le bas)
