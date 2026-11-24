@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Chez moi · OptiGo</title>
+<meta name="description" content="Pour venir, et pour rentrer : les transports depuis chez votre hôte.">
+<meta name="theme-color" content="#EBEBF0">
+<meta property="og:title" content="Chez moi · OptiGo">
+<meta property="og:description" content="Pour venir, et pour rentrer : les transports depuis chez votre hôte.">
+<meta property="og:image" content="/assets/img/og.png">
+<meta property="og:type" content="website">
+<link rel="icon" href="/assets/img/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/assets/img/icon-180.png">
+<link rel="preload" href="/assets/fonts/Inter-Regular.woff" as="font" type="font/woff" crossorigin>
+<link rel="stylesheet" href="/assets/site.css">
+<script src="/assets/site.js" defer></script>
+<script src="/assets/chez.js" defer></script>
+</head>
+<body>
+<header class="W nav"><a class="home" href="/">OptiGo</a><a href="/" class=opt>Stations</a><a href="/objet">L’objet</a><a href="/aide" class=opt>Aide</a><a class="in" href="/compte">Se connecter</a></header>
+<main class="W">
+<div id="chez" hidden>
+<h1 class="H" id="title">Chez</h1>
+<p class="S" id="where"></p>
+<div class="g2">
+<div>
+<h2 class="lab">Venir</h2>
+<div class="card pad" id="come">
+<p style="margin:0 0 14px" id="comeTxt">Votre trajet jusqu’à la station, depuis là où vous êtes.</p>
+<button class="btn" id="comeBtn" type="button">Utiliser ma position</button>
+<p class="err" id="comeErr" hidden></p>
+</div>
+<h2 class="lab" id="motLab">Laisser un mot</h2>
+<form id="mot" class="card pad">
+<label class="sr" for="motText">Votre mot</label>
+<textarea class="field" id="motText" maxlength="60" required placeholder="On arrive dans 10 min !"></textarea>
+<div style="display:flex;gap:8px;margin-top:8px"><label class="sr" for="motFrom">Votre prénom</label>
+<input class="field" id="motFrom" maxlength="20" placeholder="Votre prénom" autocomplete="given-name">
+<button class="btn2" type="submit" style="height:50px">Envoyer</button></div>
+<p class="note" id="motNote" style="margin:10px 0 0">Il s’affiche sur son écran pendant 3 heures.</p>
+</form>
+</div>
+<div>
+<h2 class="lab">Rentrer ce soir</h2>
+<div class="card" id="home"><div class="sk"><i></i></div><div class="sk"><i></i></div><div class="sk"><i></i></div></div>
+<h2 class="lab">Maintenant</h2>
+<div class="card" id="now"><div class="sk"><i></i></div><div class="sk"><i></i></div></div>
+<p class="note">Cette page ne montre pas d’adresse, seulement la station. Votre hôte peut la désactiver à tout moment.</p>
+</div>
+</div>
+</div>
+<div id="gone" hidden><h1 class="H">Page introuvable</h1><p class="S">Ce lien n’existe pas ou a été désactivé par son propriétaire.</p><a class="btn2" href="/">Chercher une station</a></div>
+</main>
+<footer class="foot"><div class="W"><span>OptiGo</span><a href="/objet">L’objet</a><a href="/aide">Aide</a><a href="/mentions">Mentions légales</a><span class="src">Horaires : Île-de-France Mobilités (PRIM) et les données ouvertes des réseaux de transport, mis à jour en continu.</span></div></footer>
+</body>
+</html>

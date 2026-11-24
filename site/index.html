@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>OptiGo · L’heure de partir</title>
+<meta name="description" content="Les prochains métros, RER, trams et bus autour de vous, et le dernier pour rentrer. En direct, sans compte.">
+<meta name="theme-color" content="#0A84FF">
+<meta property="og:title" content="OptiGo · L’heure de partir">
+<meta property="og:description" content="Les prochains métros, RER, trams et bus autour de vous, et le dernier pour rentrer. En direct, sans compte.">
+<meta property="og:image" content="/assets/img/og.png">
+<meta property="og:type" content="website">
+<link rel="icon" href="/assets/img/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/assets/img/icon-180.png">
+<link rel="preload" href="/assets/fonts/Inter-Regular.woff" as="font" type="font/woff" crossorigin>
+<link rel="stylesheet" href="/assets/site.css">
+<script src="/assets/site.js" defer></script>
+<script src="/assets/home.js" defer></script>
+</head>
+<body>
+<div class="band"><header class="W nav"><a class="home" href="/">OptiGo</a><a href="/" aria-current=page class=opt>Stations</a><a href="/objet">L’objet</a><a href="/aide" class=opt>Aide</a><a class="in" href="/compte">Se connecter</a></header>
+<div class="W g57">
+<div>
+<h1>Où allez-vous ?</h1>
+<p class="sub2">Les prochains passages, et le dernier pour rentrer.</p>
+<div class="search" id="q"><label><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span class="sr">Rechercher une station</span><input type="search" placeholder="Une station, une ville…" autocomplete="off" enterkeyhint="search" spellcheck="false"></label><div class="results" role="listbox" hidden></div></div>
+</div>
+<div class="only-d"><figure class="objet"><div class="fr"><img src="/assets/img/epure.png" width="800" height="480" alt="L’écran en style Épuré : trois lignes de Nation et Bastille, les minutes restantes, l’heure et la météo"></div></figure></div>
+</div></div>
+<main class="W lift"><div class="home2">
+<div>
+<section id="mine" hidden><div id="mineList"></div></section>
+<section id="nearBox">
+<div class="card" id="nearAsk"><div class="row" style="min-height:64px"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#0A84FF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 3 3 10.5l7.5 3L14 21z"/></svg><span class="stname"><b>Autour de moi</b><small class="mut" style="font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Les arrêts les plus proches, où que vous soyez</small></span><button class="link" id="locBtn" type="button">Activer</button></div></div>
+<p class="err" id="locErr" hidden></p>
+<div id="near"></div></section>
+<div class="card tonight" id="tonight" hidden><span class="mut" id="tonightTxt"></span><span class="t" id="tonightT"></span></div>
+</div>
+<div class="right">
+<nav class="card sc" aria-label="Raccourcis"><a href="/trafic"><i style="background:#FF3B30"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 2 20h20L12 3z"/><path d="M12 10v4M12 17.5v.01"/></svg></i>Trafic</a><a href="/plein" id="scFull"><i style="background:#0A84FF"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8M12 17v4"/></svg></i>Plein écran</a><a href="/compte#chez"><i style="background:#34C759"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11 12 4l8 7v9H4z"/><path d="M10 20v-5h4v5"/></svg></i>Chez moi</a><a href="/aide"><i style="background:#30B0C7"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="3"/><path d="M11 18.5h2"/></svg></i>L’appli</a></nav>
+<div class="only-m" style="margin-top:20px"><figure class="objet"><div class="fr"><img src="/assets/img/epure.png" width="800" height="480" alt="L’écran en style Épuré : trois lignes de Nation et Bastille, les minutes restantes, l’heure et la météo"></div></figure></div>
+<p class="note" style="font-size:15px">La même chose, sur un écran d’encre posé dans l’entrée. <a href="/objet">Découvrir l’objet</a></p>
+</div>
+</div></main>
+<footer class="foot"><div class="W"><span>OptiGo</span><a href="/objet">L’objet</a><a href="/aide">Aide</a><a href="/mentions">Mentions légales</a><span class="src">Horaires : Île-de-France Mobilités (PRIM) et les données ouvertes des réseaux de transport, mis à jour en continu.</span></div></footer>
+</body>
+</html>

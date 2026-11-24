@@ -30,14 +30,16 @@ Remplis les valeurs en reprenant celles de Render (Environment). `DOMAIN` est d�
     cd /opt/quai/deploy && docker compose up -d --build
 
 Vérifier : ouvrir `https://<DOMAIN>/health` dans le navigateur → `{"status":"ok"}`.
+Et le site : `https://<DOMAIN>` (il vient du dossier `site/` du dépôt et se met à jour tout seul avec lui).
 
 ## 6. Brancher l'appli et l'objet
 - GitHub › Settings › Secrets and variables › Actions › Variables : `BACKEND_URL` = `https://<DOMAIN>`, puis refaire l'APK.
 - L'objet suit l'adresse donnée par le serveur (voir le point « bascule » avec Claude avant d'éteindre Render).
 
 ## Plus tard : le nom de domaine
-Chez netcup, ajouter un enregistrement DNS `A` : `api` → l'IP du serveur. Puis dans `.env` : `DOMAIN=api.ton-domaine.com`, et relancer l'étape 5.
-
+Chez netcup (DNS du domaine optigoing.fr), deux enregistrements `A` vers l'IP du serveur : `@` et `www`.
+Puis dans `.env` : `DOMAIN=optigoing.fr, www.optigoing.fr`, et relancer l'étape 5.
+Le site et le serveur sont à la même adresse (`/api/…` pour le serveur) : `BACKEND_URL` = `https://optigoing.fr`.
 ## La bascule de l'objet (V10, point A)
 1. L'objet doit avoir le programme n° 35 ou plus : appli › Réglages › Objet › Mettre à jour (il le prend sur Render).
 2. Sur Render › Environment, ajouter `DEVICE_API_URL` = `https://<DOMAIN>` (l'adresse de ce serveur). Render l'envoie à

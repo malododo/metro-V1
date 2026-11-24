@@ -8237,6 +8237,12 @@ async def ota_latest(request: Request, platform: str = "android", runtime: str =
     return {"update": ota.latest_info(runtime, platform, public_url(request))}
 
 
+
+try:  # les routes du site (/api/site/…) : si elles cassaient, l'appli et l'objet continuent de marcher
+    import site_routes  # noqa: E402,F401
+except Exception as _e:  # noqa: BLE001
+    logger.error("routes du site non chargées : %s", _e)
+
 app.include_router(api_router)
 
 

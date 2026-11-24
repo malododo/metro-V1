@@ -1,5 +1,38 @@
-# DOMAIN vient de deploy/.env (ex. api.quaidheure.com, ou <adresse-ip>.sslip.io en attendant le nom de domaine)
+# DOMAIN vient de deploy/.env : <adresse-ip>.sslip.io en attendant le nom de domaine,
+# puis « ton-domaine.com, www.ton-domaine.com ». Le site et le serveur sont à la même adresse :
+#   /api/…, /health, /t/…  → le serveur (l'appli, l'écran, le site)
+#   tout le reste          → le site (dossier site/ du dépôt, mis à jour avec lui)
 {$DOMAIN} {
-	encode gzip
-	reverse_proxy api:8000
+	encode zstd gzip
+
+	@api path /api/* /health /t/*
+	handle @api {
+		reverse_proxy api:8000
+	}
+
+	# l'appli dans le navigateur (export web d'Expo), si le dossier existe sur le serveur
+	handle_path /app/* {
+		root * /srv/app
+		try_files {path} /index.html
+		file_server
+	}
+
+	handle {
+		root * /srv/site
+		@hidden path /_outils/*
+		respond @hidden 404
+		rewrite /chez/* /chez.html
+		try_files {path} {path}.html {path}/index.html
+		header /assets/* Cache-Control "public, max-age=3600"
+		header Content-Security-Policy "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; frame-ancestors 'none'"
+		header Referrer-Policy strict-origin-when-cross-origin
+		header X-Content-Type-Options nosniff
+		file_server
+	}
+
+	handle_errors 404 {
+		root * /srv/site
+		rewrite * /404.html
+		file_server
+	}
 }
