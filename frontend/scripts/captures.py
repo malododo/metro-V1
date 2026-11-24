@@ -345,6 +345,65 @@ with sync_playwright() as p:
                     shot(page, "v105-tuto-3", "Tutoriel : étape 3, « Passer » à gauche quand la roue est à droite")
         page.close()
 
+    if want("maquette"):
+        # V10.5 : l'accueil Téléphone avec les données de la maquette C3 (Entrée ; Nation, la 1 et le RER A ; Domicile,
+        # Travail, Vacances ; autour de moi la 1, la 2 et la 6). La réponse du serveur de démonstration est complétée dans
+        # le navigateur ; c'est l'appli qui dessine tout.
+        L1 = {"id": "C01371", "code": "1", "color": "#FFCD00", "text_color": "#000000", "mode": "metro"}
+        L2 = {"id": "C01372", "code": "2", "color": "#003CA6", "text_color": "#FFFFFF", "mode": "metro"}
+        L6 = {"id": "C01376", "code": "6", "color": "#6ECA97", "text_color": "#000000", "mode": "metro"}
+        LA = {"id": "C01742", "code": "A", "color": "#E2231A", "text_color": "#FFFFFF", "mode": "rer"}
+        WORKS = {"id": "capt-a-we", "kind": "travaux", "title": "RER A", "text": "Travaux ce week-end", "short": "ce week-end",
+                 "tiny": "ce week-end", "line_codes": ["A"], "line_labels": ["RER A"], "level": 0, "upcoming": False}
+        PLACES = [{"id": "home", "name": "Domicile", "icon": "house", "address": {"lat": 48.848, "lon": 2.396, "label": "Nation"}},
+                  {"id": "work", "name": "Travail", "icon": "briefcase", "address": {"lat": 48.892, "lon": 2.238, "label": "La Défense"}},
+                  {"id": "vac", "name": "Vacances", "icon": "tree-palm", "address": {"lat": 43.70, "lon": 7.27, "label": "Nice"}}]
+
+        def maquette(route):
+            try:
+                resp = route.fetch()
+                data = resp.json()
+                if isinstance(data, dict) and "device" in data:
+                    base = dict((data.get("transit") or [{}])[0])
+                    rows = []
+                    for line, dest, mins in ((L1, "La Défense", 3), (LA, "Marne-la-Vallée", 7)):
+                        e = dict(base)
+                        e.update({"line": line, "station": "Nation", "direction": dest, "state": "ok", "minutes": mins, "far": False})
+                        rows.append(e)
+                    data["transit"] = rows
+                    data["alerts"] = [WORKS]
+                    data["alert_banner"] = None
+                    data["demo"] = False
+                    if isinstance(data.get("device"), dict):
+                        data["device"]["places"] = PLACES
+                route.fulfill(response=resp, json=data)
+            except Exception:  # noqa: BLE001
+                route.continue_()
+
+        def around(route):
+            st = {"id": "nation", "name": "Nation", "distance_m": 120, "walk_minutes": 2,
+                  "lines": [{"line": L, "directions": [{"destination": d, "minutes": [m, m + 5]}]} for L, d, m in
+                            ((L1, "La Défense", 3), (L2, "Porte Dauphine", 4), (L6, "Charles de Gaulle – Étoile", 6))]}
+            route.fulfill(json={"demo": False, "stations": [st]})
+
+        mctx = browser.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True,
+                                   locale="fr-FR", timezone_id="Europe/Paris", permissions=["geolocation"],
+                                   geolocation={"latitude": 48.848, "longitude": 2.396})
+        mctx.add_init_script(INIT + f"""
+localStorage.setItem("my_devices", {json.dumps(json.dumps([{"id": CODE, "name": "Entrée"}]))});
+localStorage.setItem("home_page", {json.dumps(json.dumps("1"))});
+localStorage.setItem("around_open", {json.dumps(json.dumps("0"))});
+""")
+        page = mctx.new_page()
+        page.route("**/dashboard/**", maquette)
+        page.route("**/around?**", around)
+        page.goto(f"{APP}/dashboard", wait_until="networkidle", timeout=90000)
+        page.wait_for_timeout(6000)
+        tap(page, "home-tab-telephone", 2500)
+        shot(page, "maquette-accueil-tel", "Accueil Téléphone avec les données de la maquette C3, à comparer à l'image")
+        page.close()
+        mctx.close()
+
     if want("musique"):
         # V10 : « Du téléphone » sans lecture des notifications : Spotify, Deezer (Last.fm) et Gmail lus par le serveur
         page = open_page(ctx, "/reglages/notifs", 4000)
