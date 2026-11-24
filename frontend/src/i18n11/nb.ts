@@ -3184,5 +3184,6 @@ const T: Record<string, string> = {
   "Sans sa case sur l’écran Maison, rien ne s’affiche.": "Uten ruten sin på Hjem-skjermen vises ingenting.",
   "Poser la case Messages": "Legg til ruten Meldinger",
   "Poser la case Mails": "Legg til ruten E-post",
+  "Du téléphone": "Fra telefonen",
 };
 export default T;

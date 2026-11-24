@@ -3184,5 +3184,6 @@ const T: Record<string, string> = {
   "Sans sa case sur l’écran Maison, rien ne s’affiche.": "Uden sit felt på Hjem-skærmen vises intet.",
   "Poser la case Messages": "Tilføj feltet Beskeder",
   "Poser la case Mails": "Tilføj feltet Mails",
+  "Du téléphone": "Fra telefonen",
 };
 export default T;

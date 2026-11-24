@@ -3184,5 +3184,6 @@ const T: Record<string, string> = {
   "Sans sa case sur l’écran Maison, rien ne s’affiche.": "Sense la seva casella a la pantalla Casa, no es mostra res.",
   "Poser la case Messages": "Afegir la casella Missatges",
   "Poser la case Mails": "Afegir la casella Correus",
+  "Du téléphone": "Del telèfon",
 };
 export default T;

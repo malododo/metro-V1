@@ -3184,5 +3184,6 @@ const T: Record<string, string> = {
   "Sans sa case sur l’écran Maison, rien ne s’affiche.": "Без своєї клітинки на екрані «Дім» нічого не з’явиться.",
   "Poser la case Messages": "Додати клітинку «Повідомлення»",
   "Poser la case Mails": "Додати клітинку «Пошта»",
+  "Du téléphone": "З телефона",
 };
 export default T;

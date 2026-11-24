@@ -3184,5 +3184,6 @@ const T: Record<string, string> = {
   "Sans sa case sur l’écran Maison, rien ne s’affiche.": "Χωρίς το πλαίσιό του στην οθόνη Σπίτι, δεν εμφανίζεται τίποτα.",
   "Poser la case Messages": "Προσθήκη πλαισίου Μηνύματα",
   "Poser la case Mails": "Προσθήκη πλαισίου Email",
+  "Du téléphone": "Από το τηλέφωνο",
 };
 export default T;

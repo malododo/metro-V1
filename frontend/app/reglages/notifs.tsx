@@ -1,4 +1,4 @@
-// Réglages › Notifications (V10) : ce qui arrive sur le téléphone et passe sur l'écran — les messages (WhatsApp, SMS…),
+// Réglages › Du téléphone (V10) : ce qui arrive sur le téléphone et passe sur l'écran — les messages (WhatsApp, SMS…),
 // les mails (Gmail relié directement, ou les autres messageries par le téléphone) et la musique en cours.
 // Autrefois trois pages (Messages, Mails, Musique) qui demandaient chacune « l'accès aux notifications » :
 // ici on l'autorise une fois pour les trois. /reglages/messages, /mails et /musique mènent ici.
@@ -91,7 +91,7 @@ export default function Notifs() {
   const missing = [msgOn && !msgCase.present ? "messages" : null, (mailOn || gmail) && !mailCase.present ? "mail" : null].filter(Boolean) as ("messages" | "mail")[];
 
   return (
-    <SubPage title="Notifications" testID="settings-notifs" lead="L’écran peut montrer ce qui arrive sur votre téléphone.">
+    <SubPage title="Du téléphone" testID="settings-notifs" lead="L’écran peut montrer ce qui arrive sur votre téléphone.">
       {native ? (
         <Group
           footer={

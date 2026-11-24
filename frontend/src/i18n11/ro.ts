@@ -3184,5 +3184,6 @@ const T: Record<string, string> = {
   "Sans sa case sur l’écran Maison, rien ne s’affiche.": "Fără căsuța sa pe ecranul Acasă, nu apare nimic.",
   "Poser la case Messages": "Adaugă căsuța Mesaje",
   "Poser la case Mails": "Adaugă căsuța E-mailuri",
+  "Du téléphone": "De pe telefon",
 };
 export default T;

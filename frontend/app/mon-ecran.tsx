@@ -42,7 +42,7 @@ export default function ScreenSettings() {
         <>
           <Text style={s.lead}>{t("Tout ce qui concerne l’objet. Chaque réglage n’est qu’à un seul endroit.")}</Text>
 
-          {/* V10 : des pages réunies, sans doublon — Agenda (+ anniversaires, tâches), Notifications (messages, mails,
+          {/* V10 : des pages réunies, sans doublon — Agenda (+ anniversaires, tâches), Du téléphone (messages, mails,
               musique), Envoyer à l'écran (message, dessin, photo), Réveils et son, L'objet (Wi‑Fi, batterie, code) */}
           <Group title="Écrans" footer="Les trois choses que l’écran peut afficher. Lequel à quelle heure : dans le Programme, sur l’accueil.">
             <Row testID="row-transport" icon="train-front" tint={TINT.blue} label="Transport" value={profile?.station?.name} onPress={() => go("/reglages/transport")} />
@@ -52,7 +52,7 @@ export default function ScreenSettings() {
 
           <Group title="Ce que l’écran montre" footer="Vos infos à vous. Elles apparaissent sur l’écran Maison ou dans la barre du bas.">
             <Row testID="row-agenda" icon="calendar-days" tint={TINT.pink} label="Agenda" onPress={() => go("/reglages/agenda")} />
-            <Row testID="row-notifs" icon="bell" tint={TINT.blue} label="Notifications" value={notifs ? `${notifs} ${t(notifs > 1 ? "allumées" : "allumée")}` : "Non"} onPress={() => go("/reglages/notifs")} />
+            <Row testID="row-notifs" icon="bell" tint={TINT.blue} label="Du téléphone" value={notifs ? `${notifs} ${t(notifs > 1 ? "allumées" : "allumée")}` : "Non"} onPress={() => go("/reglages/notifs")} />
             <Row testID="row-send" icon="send" tint={TINT.teal} label="Envoyer à l’écran" value={msg?.text ? msg.text : undefined} onPress={() => go("/reglages/envoyer")} />
           </Group>
 
@@ -79,7 +79,7 @@ export default function ScreenSettings() {
           </Group>
 
           {/* l'autre endroit : l'appli et ce téléphone (un lien, jamais une copie) */}
-          <Group footer="Alertes de l’appli, widgets, apparence, langue, accessibilité : ils ne changent que ce téléphone.">
+          <Group footer="Notifications, widgets, apparence, langue, accessibilité : ils ne changent que ce téléphone.">
             <Row testID="elsewhere-phone-settings" icon="smartphone" tint={TINT.gray} label="Réglages du téléphone" onPress={() => router.push("/settings")} />
           </Group>
         </>

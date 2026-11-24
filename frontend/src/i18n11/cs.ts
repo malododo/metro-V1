@@ -3184,5 +3184,6 @@ const T: Record<string, string> = {
   "Sans sa case sur l’écran Maison, rien ne s’affiche.": "Bez dlaždice na obrazovce Domov se nic nezobrazí.",
   "Poser la case Messages": "Přidat dlaždici Zprávy",
   "Poser la case Mails": "Přidat dlaždici E-maily",
+  "Du téléphone": "Z telefonu",
 };
 export default T;
