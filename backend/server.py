@@ -8067,9 +8067,14 @@ async def ota_where():
         out["parent"] = sorted(p.name for p in base.parent.iterdir())[:20]
     except OSError as e:
         out["parent_error"] = str(e)
-    if _ota.root().is_dir():
+    try:
+        out["current"] = sorted(p.name for p in base.iterdir())[:20]
+        out["updates_is_dir"] = _ota.root().is_dir()
         for r in sorted(_ota.root().iterdir()):
             out["runtimes"][r.name] = sorted(p.name for p in r.iterdir() if p.is_dir())
+    except OSError as e:
+        out["error"] = f"{type(e).__name__}: {e}"
+    out["uid"] = os.getuid()
     out["key"] = (OTA_KEYS / "private-key.pem").exists()
     return out
 
