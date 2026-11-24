@@ -1,15 +1,18 @@
-# Vérifications automatiques à chaque envoi sur GitHub (onglet « Actions ») :
-#  1. Serveur : tests de calcul (soleil, lune, anniversaires, agenda, minutes…), puis l'API complète sur une base MongoDB de test.
-#  2. Objet : la logique du programme (réveils, boutons, minutes recalculées, QR code) compilée et testée sur ordinateur.
-#  3. Appli : vérification des types TypeScript.
-# Les étapes marquées « informatif » signalent un problème sans bloquer le reste.
+# Vérifications automatiques du serveur (onglet « Actions ») : les tests de calcul (soleil, lune, anniversaires, agenda,
+# minutes, itinéraire, fiche horaire…), puis l'API complète sur une base MongoDB de test (informatif).
+# V10 (minutes GitHub) : seulement quand le serveur change ; l'appli et l'objet ont chacun leur fichier
+# (tests-appli.yml, tests-objet.yml). Un envoi plus récent annule celui en cours.
 name: Tests
 on:
   push:
     branches: [main]
-    paths-ignore: ["esp32/build/**", "*.zip"]
+    paths: ["backend/**", ".github/workflows/tests.yml"]
   pull_request:
+    paths: ["backend/**"]
   workflow_dispatch:
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   serveur:
@@ -28,7 +31,7 @@ jobs:
         run: pip install -r backend/requirements.txt pytest pytest-xdist requests
       - name: Tests de calcul
         working-directory: backend
-        run: python -m pytest -q tests/test_transit_unit.py tests/test_gtfs.py tests/test_geo.py tests/test_rame.py tests/test_widget_days.py tests/test_modes.py tests/test_objet_10.py tests/test_guard.py tests/test_crashes.py tests/test_stopsdump.py tests/test_ota.py
+        run: python -m pytest -q tests/test_transit_unit.py tests/test_gtfs.py tests/test_geo.py tests/test_rame.py tests/test_widget_days.py tests/test_modes.py tests/test_objet_10.py tests/test_guard.py tests/test_crashes.py tests/test_stopsdump.py tests/test_ota.py tests/test_itineraire_10.py
       - name: Lancer le serveur (données de démonstration, sans clé PRIM)
         working-directory: backend
         env:
@@ -46,66 +49,7 @@ jobs:
           EXPO_PUBLIC_BACKEND_URL: http://localhost:8001
           MONGO_URL: mongodb://localhost:27017
           DB_NAME: ci
-        run: python -m pytest -q tests --ignore=tests/test_transit_unit.py --ignore=tests/test_gtfs.py --ignore=tests/test_geo.py --ignore=tests/test_rame.py --ignore=tests/test_widget_days.py --ignore=tests/test_modes.py --ignore=tests/test_objet_10.py --ignore=tests/test_guard.py --ignore=tests/test_crashes.py --ignore=tests/test_stopsdump.py --ignore=tests/test_ota.py --ignore=tests/seed_ui_device.py
+        run: python -m pytest -q tests --ignore=tests/test_transit_unit.py --ignore=tests/test_gtfs.py --ignore=tests/test_geo.py --ignore=tests/test_rame.py --ignore=tests/test_widget_days.py --ignore=tests/test_modes.py --ignore=tests/test_objet_10.py --ignore=tests/test_guard.py --ignore=tests/test_crashes.py --ignore=tests/test_stopsdump.py --ignore=tests/test_ota.py --ignore=tests/test_itineraire_10.py --ignore=tests/seed_ui_device.py
       - name: Journal du serveur
         if: always()
         run: tail -n 60 backend/server.log || true
-
-  objet:
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@v4
-      - name: Logique du programme (sur ordinateur)
-        working-directory: esp32/host_tests
-        run: g++ -std=c++17 -I ../metro_display test_logic.cpp -o test_logic && ./test_logic
-
-  appli:
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - name: Réglages rangés d'un seul côté (écran ou téléphone)
-        working-directory: frontend
-        run: node scripts/check-settings.js
-      - name: Mêmes icônes et mêmes couleurs pour la même chose
-        working-directory: frontend
-        run: node scripts/check-icons.js
-      - name: Labo — trajet en direct et affluence estimée (calculs purs)
-        working-directory: frontend
-        run: node --experimental-strip-types scripts/test-labo.mjs
-      - name: Chasse aux bugs V10 — code PIN, carte, plantages (calculs purs)
-        working-directory: frontend
-        run: node --experimental-strip-types scripts/test-bugs.mjs
-      - name: Installer
-        working-directory: frontend
-        run: yarn install --ignore-scripts
-      - name: Types TypeScript (informatif)
-        continue-on-error: true
-        working-directory: frontend
-        run: npx tsc --noEmit
-
-  # 10.0 : l'itinéraire, la fiche horaire et le trajet en cours (calcul pur), puis 200 vraies adresses cherchées sur les
-  # vraies sources (IGN, OpenStreetMap, Wikipédia). Ce second test dépend d'elles : il est à part et informatif.
-  itineraire:
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      - name: Installer
-        run: pip install -r backend/requirements.txt pytest pytest-xdist
-      - name: Itinéraire, fiche horaire, trajet en cours
-        working-directory: backend
-        run: python -m pytest -q tests/test_itineraire_10.py
-      - name: Adresses (en ligne, informatif)
-        continue-on-error: true
-        working-directory: backend
-        env:
-          QH_ONLINE: "1"
-        run: python -m pytest -q -n 4 -m online tests/test_adresses_10.py

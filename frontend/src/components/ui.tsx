@@ -22,6 +22,7 @@ export function PressableScale({
   testID,
   hitSlop,
   scaleTo = 0.96,
+  accessibilityLabel,
 }: {
   children: React.ReactNode;
   style?: StyleProp<ViewStyle>;
@@ -31,6 +32,7 @@ export function PressableScale({
   testID?: string;
   hitSlop?: number;
   scaleTo?: number;
+  accessibilityLabel?: string;
 }) {
   const a = useRef(new Animated.Value(1)).current;
   // « Réduire les animations » : le bouton ne rapetisse plus sous le doigt
@@ -42,6 +44,7 @@ export function PressableScale({
       onLongPress={onLongPress}
       disabled={disabled}
       hitSlop={hitSlop}
+      accessibilityLabel={accessibilityLabel}
       onPressIn={() => !disabled && to(scaleTo)}
       onPressOut={() => to(1)}
       style={[style, { transform: [{ scale: a }] }]}

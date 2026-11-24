@@ -12,10 +12,12 @@ import { t } from "@/src/i18n";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
 import { storage } from "@/src/utils/storage";
 
-const targets: Record<string, View | null> = {};
+// ce qu'on sait d'une vue posée à l'écran : son cadre, mesuré à la demande
+export type Measurable = { measureInWindow: (cb: (x: number, y: number, w: number, h: number) => void) => void };
+const targets: Record<string, Measurable | null> = {};
 /** À poser en `ref` (avec collapsable={false}) sur ce que montre une bulle. */
-export const tourRef = (id: string) => (r: View | null) => {
-  targets[id] = r;
+export const tourRef = (id: string) => (r: any) => {
+  targets[id] = r as Measurable | null;
 };
 
 /** La présentation reste à voir (premier lancement, ou relancée depuis les réglages). */

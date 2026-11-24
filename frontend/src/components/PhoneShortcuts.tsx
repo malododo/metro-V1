@@ -10,6 +10,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { Animated, Easing, Modal, Pressable, StyleProp, StyleSheet, useWindowDimensions, View, ViewStyle } from "react-native";
 
 import { homeAddress, weatherIcon } from "@/src/api";
+import type { Measurable } from "@/src/components/HomeTour";
 import { Group, Row, useGrouped } from "@/src/components/IosList";
 import { Sheet } from "@/src/components/Sheet";
 import { Text } from "@/src/components/TText";
@@ -59,7 +60,7 @@ export function PhoneShortcuts({ ctx = {}, testID = "phone-shortcuts" }: { ctx?:
     f();
   };
   // appui long : la tuile soulevée et son menu ; puis la liste pour en changer (ou en ajouter un) ; puis « Déplacer »
-  const refs = useRef<Record<string, View | null>>({});
+  const refs = useRef<Record<string, Measurable | null>>({});
   const [menu, setMenu] = useState<{ k: ShortcutKey; x: number; y: number; w: number; h: number } | null>(null);
   const [picker, setPicker] = useState<{ replace?: ShortcutKey } | null>(null);
   const [moving, setMoving] = useState<ShortcutKey | null>(null);
@@ -171,7 +172,7 @@ export function PhoneShortcuts({ ctx = {}, testID = "phone-shortcuts" }: { ctx?:
       ) : null}
       <View style={s.grid} testID={testID}>
         {keys.map((k) => (
-          <View key={k} ref={(r) => { refs.current[k] = r; }} collapsable={false} style={s.cell}>
+          <View key={k} ref={(r: any) => { refs.current[k] = r; }} collapsable={false} style={s.cell}>
             {card(k, { ring: moving === k ? colors.brandPrimary : undefined })}
           </View>
         ))}

@@ -8,6 +8,7 @@ Limites : c'est le rendu web, pas l'APK sur Android (les bulles natives, la barr
     python scripts/captures.py <adresse de l'appli web> <code de l'écran> <dossier de sortie>
 """
 import json
+import os
 import sys
 import time
 from pathlib import Path
@@ -23,6 +24,14 @@ localStorage.setItem("tutorial_seen", {json.dumps(json.dumps("1"))});
 localStorage.setItem("lang_pref", {json.dumps(json.dumps("fr"))});
 """
 done: list[str] = []
+# V10 (minutes GitHub) : « [captures:horaires,carte] » dans le message du commit ne refait que ces parties-là ;
+# « [captures] » seul refait tout. Parties : accueil lieux tuto telephone lieu programme transport horaires carte maj sombre
+ONLY = {x.strip() for x in os.environ.get("ONLY", "").split(",") if x.strip()}
+
+
+def want(tag: str) -> bool:
+    # la carte web du banc ne dessine pas les lignes : seulement si on la demande
+    return tag in ONLY if (tag == "carte" or ONLY) else True
 
 
 def shot(page, name: str, note: str):
@@ -61,267 +70,281 @@ with sync_playwright() as p:
         except Exception as e:  # noqa: BLE001
             done.append(f"défilement de {test_id} impossible : {e}"[:200])
 
-    # V10, point 9 : le nouvel accueil (cadre en noyer, « Au mur », liste, 4 bulles, annulation)
-    page = open_page(ctx, "/dashboard", 6000)
-    shot(page, "accueil", "point 9 : l'accueil, clair (cadre, « Au mur · vu il y a … », choix de l'écran, liste, bulles)")
-    scroll_end(page)
-    shot(page, "accueil-bas", "point 9 : le bas de l'accueil (Affichage, Mes lieux, Programme, Écran ; Message, Dessin, Réveil, Fond noir)")
-    page.get_by_test_id("dashboard-scroll").first.evaluate("el => el.scrollTo(0, 0)")
-    if tap(page, "mode-clock", 1300):
-        shot(page, "accueil-horloge-annuler", "point 9 : Horloge choisie ; la bulle « Annuler » pendant 5 s")
-        if tap(page, "home-toast-undo", 3500):
-            shot(page, "accueil-annule", "point 9 : après « Annuler », retour à Transport")
-    if tap(page, "mode-home", 3500):
-        shot(page, "accueil-maison", "point 9 : l'écran Maison dans son cadre")
-    tap(page, "mode-transport", 3000)
-    scroll_end(page)
-    if tap(page, "quick-dark", 1300):
-        shot(page, "accueil-fond-noir", "point 9 : la bulle Fond noir allumée (« Activé ») et « Fond noir activé · Annuler »")
-        tap(page, "home-toast-undo", 2500)
-    page.close()
-
-    # V10, point 9 : la bannière d'une perturbation. Le serveur de démonstration n'en a pas : la réponse du serveur est
-    # complétée dans le navigateur avec une perturbation sur le RER A (c'est l'appli qui la dessine, rien n'est collé).
-    ALERT = {"id": "capt-rer-a", "kind": "perturbation", "title": "RER A", "text": "Trafic ralenti entre Nation et La Défense",
-             "short": "Trafic ralenti entre Nation et La Défense", "tiny": "Ralenti entre Nation et La Défense",
-             "line_codes": ["A"], "line_labels": ["RER A"], "level": 2, "upcoming": False}
-
-    def with_alert(route):
-        try:
-            resp = route.fetch()
-            data = resp.json()
-            if isinstance(data, dict) and "device" in data:
-                data["alert_banner"] = ALERT
-                data["alerts"] = [ALERT] + list(data.get("alerts") or [])
-            route.fulfill(response=resp, json=data)
-        except Exception:  # noqa: BLE001
-            route.continue_()
-
-    page = ctx.new_page()
-    page.route("**/dashboard/**", with_alert)
-    page.goto(f"{APP}/dashboard", wait_until="networkidle", timeout=90000)
-    page.wait_for_timeout(6000)
-    shot(page, "accueil-perturbation", "point 9 : une perturbation — petite bannière sous le titre (× la cache 8 h, un toucher ouvre Info trafic)")
-    if tap(page, "screen-alert", 2500):
-        shot(page, "accueil-perturbation-info", "point 9 : un toucher sur la bannière ouvre Info trafic")
-    page.close()
-
-    # Le même accueil sans réseau, 7 minutes plus tard : minutes recomptées, ligne « Hors ligne »
-    page = open_page(ctx, "/dashboard", 1000)
-    page.clock.install()
-    page.reload(wait_until="networkidle")
-    page.wait_for_timeout(6000)
-    ctx.set_offline(True)
-    page.clock.run_for("07:00")
-    page.wait_for_timeout(3000)
-    shot(page, "accueil-hors-ligne", "le même accueil sans réseau, 7 min plus tard (heure du navigateur avancée)")
-    ctx.set_offline(False)
-    page.close()
-
-    # V10, point 10 : « Mes lieux » (ex-Mes départs) : les lieux, les lignes suivies dans l'ordre, le temps de marche
-    page = open_page(ctx, "/departs", 5000)
-    shot(page, "mes-lieux", "point 10 : Mes lieux, le haut (les lieux)")
-    try:
-        page.mouse.wheel(0, 1400)
-        page.wait_for_timeout(1200)
-        page.evaluate("() => document.querySelectorAll('div').forEach(d => { if (d.scrollHeight > d.clientHeight + 40) d.scrollTop = d.scrollHeight; })")
-        page.wait_for_timeout(1200)
-    except Exception:  # noqa: BLE001
-        pass
-    shot(page, "mes-lieux-bas", "point 10 : Mes lieux, le bas (lignes suivies dans l'ordre de l'écran, temps de marche)")
-    page.close()
-    page = open_page(ctx, "/reglages/transport", 3500)
-    shot(page, "reglages-transport", "Réglages › Transport : le groupe s'appelle maintenant « Mes lieux »")
-    page.close()
-
-    # V10, point 16 : la présentation, trois bulles sur le vrai accueil (un téléphone qui ne l'a pas encore vue)
-    fresh = browser.new_context(viewport={"width": 393, "height": 852}, device_scale_factor=2, is_mobile=True, has_touch=True,
-                                locale="fr-FR", timezone_id="Europe/Paris")
-    fresh.add_init_script(INIT.replace('localStorage.setItem("tutorial_seen"', '// localStorage.setItem("tutorial_seen"'))
-    page = open_page(fresh, "/dashboard", 7000)
-    for n in (1, 2, 3):
-        try:
-            page.get_by_test_id(f"home-tour-{n}").first.wait_for(timeout=8000)
-            page.wait_for_timeout(700)
-            shot(page, f"tuto-{n}", f"point 16 : bulle {n} sur 3 (le reste assombri, « Passer » toujours là)")
-            tap(page, "home-tour-next", 600)
-        except Exception as e:  # noqa: BLE001
-            done.append(f"bulle {n} absente : {e}"[:200])
-            break
-    page.close()
-    fresh.close()
-
-    # V10, point 14 : la page Téléphone allégée
-    page = open_page(ctx, "/dashboard", 5000)
-    if tap(page, "home-tab-telephone", 2500):
-        shot(page, "telephone", "point 14 : la page Téléphone allégée (Où allez-vous ?, Autour de moi, Vos lignes, Raccourcis)")
-        scroll_end(page, "phone-scroll")
-        shot(page, "telephone-bas", "point 14 : le bas de la page Téléphone (plus d'« Aujourd'hui » ni de « Personnaliser cette page »)")
-        # V10, point 15 : les raccourcis. Appui long sur « Carte » : la tuile soulevée, le reste effacé, le menu
-        def long_press(test_id: str) -> bool:
-            try:
-                page.get_by_test_id(test_id).first.click(delay=900, timeout=8000)
-                page.wait_for_timeout(700)
-                return True
-            except Exception as e:  # noqa: BLE001
-                done.append(f"appui long sur {test_id} impossible : {e}"[:200])
-                return False
-        if long_press("phone-map"):
-            shot(page, "raccourci-menu", "point 15 : appui long sur un raccourci : il se soulève, le reste s'efface, Changer / Déplacer / Retirer")
-            if tap(page, "shortcut-menu-change", 1400):
-                shot(page, "raccourci-changer", "point 15 : « Changer » : la liste des autres raccourcis")
-                page.keyboard.press("Escape")
-                page.wait_for_timeout(900)
-        if long_press("phone-map") and tap(page, "shortcut-menu-move", 900):
-            shot(page, "raccourci-deplacer", "point 15 : « Déplacer » : on touche la place voulue")
-            if tap(page, "phone-leave", 1200):
-                shot(page, "raccourci-deplace", "point 15 : Carte a pris la place de Me prévenir")
-        if long_press("phone-timetables") and tap(page, "shortcut-menu-remove", 1200):
-            shot(page, "raccourci-retire", "point 15 : « Retirer » : la place devient « Ajouter »")
-        tap(page, "home-tab-ecran", 800)  # l'accueil rouvre ensuite sur Écran, comme avant
-    page.close()
-
-    # « Ajouter un lieu », du début à la fin : la feuille Nouveau lieu, l'adresse, la carte, la page du lieu créé
     def scroll_all(page):
         page.evaluate("() => document.querySelectorAll('div').forEach(d => { if (d.scrollHeight > d.clientHeight + 40) d.scrollTop = d.scrollHeight; })")
         page.wait_for_timeout(1200)
 
-    page = open_page(ctx, "/departs", 5000)
-    if tap(page, "place-new", 1500):
-        shot(page, "lieu-1-feuille", "Ajouter un lieu : la feuille « Nouveau lieu » (suggestions, nom, icône)")
-        try:
-            page.get_by_test_id("new-place-name").first.fill("Salle de sport")
-            page.wait_for_timeout(600)
-            shot(page, "lieu-2-nom", "Ajouter un lieu : un nom tapé à la main")
-        except Exception as e:  # noqa: BLE001
-            done.append(f"nom impossible : {e}"[:200])
-        if tap(page, "new-place-next", 4000):
-            shot(page, "lieu-3-adresse", "Ajouter un lieu : la page de l'adresse, vide")
-            try:
-                page.get_by_test_id("address-search-input").first.fill("12 rue des Abbesses Paris")
-                page.wait_for_timeout(4000)
-                shot(page, "lieu-4-recherche", "Ajouter un lieu : les adresses proposées")
-            except Exception as e:  # noqa: BLE001
-                done.append(f"adresse impossible : {e}"[:200])
-            if tap(page, "address-suggestion-0", 6000):
-                shot(page, "lieu-5-choisie", "Ajouter un lieu : l'adresse choisie, la carte et les arrêts autour")
-                scroll_all(page)
-                shot(page, "lieu-6-choisie-bas", "Ajouter un lieu : le bas de la page (arrêts autour, « Garder ce lieu »)")
-                if tap(page, "address-continue-button", 6000):
-                    shot(page, "lieu-7-cree", "Ajouter un lieu : la page du lieu juste créé")
-                    scroll_all(page)
-                    shot(page, "lieu-8-cree-bas", "Ajouter un lieu : le bas de la page du lieu")
-    page.close()
-
-    # V10, point 11 : le Programme (Semaine / Week-end, la barre de la journée, les moments, la nuit), puis ce qui est
-    # sorti de « Veille et nuit » : le fond noir, le capteur, l'écran allumé et la pause (Écran), l'absence (Mes lieux)
-    page = open_page(ctx, "/reglages/planning?from=home", 4000)
-    shot(page, "programme", "point 11 : le Programme, sans moment encore (le reste du temps, la nuit, « Ajouter un moment »)")
-    if tap(page, "moment-add", 1400):
-        shot(page, "programme-moment", "point 11 : « Ajouter un moment » : l'écran, les heures")
-        if tap(page, "slot-save", 2500):
-            shot(page, "programme-semaine", "point 11 : Semaine, avec un moment (la barre : Nuit, Transport, Horloge)")
-            if tap(page, "planning-tab-weekend", 1200):
-                shot(page, "programme-weekend", "point 11 : Week-end (le moment de la semaine n'y est pas)")
-    page.close()
-    page = open_page(ctx, "/reglages/ecran?from=ecran", 4500)
-    scroll_all(page)
-    shot(page, "ecran-fond-noir-veille", "point 11 : Réglages de l'écran › Écran : Fond noir la nuit, Capteur de lumière, Écran allumé, Pause")
-    page.close()
-    page = open_page(ctx, "/departs", 4500)
-    scroll_all(page)
-    shot(page, "mes-lieux-absence", "point 11 : en bas de Mes lieux, l'absence (« Je pars en voyage »)")
-    page.close()
-
-    # V10, points 12 et 13 : Transport (aperçu, Style, lignes à ranger, séparation), la page Style, la page Maison
-    page = open_page(ctx, "/reglages/transport?from=ecran", 5000)
-    shot(page, "transport", "point 12 : Transport : l'aperçu, Style, Lignes sur l'écran, les lignes dans l'ordre")
-    scroll_all(page)
-    shot(page, "transport-bas", "point 12 : le bas de Transport : options du style, Séparation, Informations")
-    page.close()
-    page = open_page(ctx, "/reglages/style", 7000)
-    shot(page, "style", "point 12 : Style : les vrais rendus (Quai, Épuré, Tableau, Magazine, Londres, Gare)")
-    scroll_all(page)
-    shot(page, "style-bas", "point 12 : Style, le bas de la page")
-    page.close()
-    page = open_page(ctx, "/screen-editor?screen=home", 6000)
-    shot(page, "maison", "point 13 : Maison : la séparation sous l'aperçu (Traits, Cadres, Rien), plus de « Décrivez une case »")
-    page.close()
-
-    # V10, point 17 : la fiche horaire d'un métro, en fréquence
-    page = open_page(ctx, "/horaires?line=main&via=list", 6000)
-    shot(page, "horaires-metro", "point 17 : la fiche d'un métro : premier, dernier, « toutes les … min » par tranche")
-    if tap(page, "timetable-all", 1200):
-        shot(page, "horaires-metro-tout", "point 17 : « Voir tous les horaires » : la liste minute par minute dessous")
-    page.close()
-
-    # V10, point 17 : un RER (un train par colonne) et la page d'une gare (toutes ses lignes)
-    import json as _json, urllib.parse as _up
-    rer = {"station": {"id": "mock:rer:nation", "name": "Nation", "lat": 48.8483, "lon": 2.3958},
-           "line": {"id": "mock:line:A", "code": "A", "color": "#E3051C", "text_color": "#FFFFFF", "mode": "rer"}}
-    page = open_page(ctx, f"/horaires?any={_up.quote(_json.dumps(rer))}&via=station", 7000)
-    shot(page, "horaires-rer", "point 17 : un RER : un train par colonne, son code mission, « — » s'il ne s'arrête pas")
-    page.close()
-    page = open_page(ctx, "/horaires?via=list", 4000)
-    if tap(page, "timetable-station-0", 4000):
-        shot(page, "horaires-gare", "point 17 : la page d'une gare, avec toutes ses lignes")
-    page.close()
-
-    # V10 : la carte. Paris de loin (plus d'étoile de traits gris), puis Trinité de près (la ligne 12 n'est plus coupée,
-    # le tram plus fin que le métro)
-    def map_frame(page):
-        for fr in page.frames:
-            try:
-                if fr.evaluate("() => typeof map !== 'undefined' && !!map"):
-                    return fr
-            except Exception:  # noqa: BLE001
-                pass
-        return None
-
-    page = ctx.new_page()
-    page.goto(f"{APP}/carte", wait_until="networkidle", timeout=90000)
-    page.wait_for_timeout(20000)
-    fr = map_frame(page)
-    for name, lon, lat, z, note in (("carte-paris", 2.35, 48.86, 10.3, "la carte de Paris de loin : plus de traits gris tout droits"),
-                                    ("carte-trinite", 2.3354, 48.8762, 16.2, "Trinité – Notre-Dame-de-Lorette de près : la ligne 12 entière"),
-                                    ("carte-tram", 2.2900, 48.8330, 14.6, "porte de Versailles : le tram (T2, T3a) plus fin que le métro (12)")):
-        if fr:
-            try:
-                fr.evaluate(f"() => map.jumpTo({{center: [{lon}, {lat}], zoom: {z}}})")
-            except Exception as e:  # noqa: BLE001
-                done.append(f"carte : {e}"[:200])
-        page.wait_for_timeout(9000)
-        shot(page, name, note)
-    page.close()
-
-    # V10, point 8 bis : Réglages › Mise à jour de l'appli. Sur le web les mises à jour n'existent pas : la page montre
-    # « arrivent dans l'appli Android », et ?apercu=… ses autres états avec un exemple (la vraie page, des données d'exemple)
-    page = open_page(ctx, "/settings", 4000)
-    scroll_all(page)
-    shot(page, "maj-reglages", "Réglages : « Mise à jour de l’appli » au-dessus d’« À propos » (la pastille rouge apparaît quand une mise à jour attend)")
-    page.close()
-    for kind, note in (("disponible", "une mise à jour attend : version, poids, nouveautés, « Télécharger et installer »"),
-                       ("telechargement", "le téléchargement, avec sa barre"),
-                       ("prete", "prête : « Redémarrer maintenant » ou « Plus tard »"),
-                       ("ajour", "à jour : l’heure de la dernière vérification, « Rechercher »"),
-                       ("", "sur le web (ou en développement) : pas de mises à jour, la page le dit")):
-        page = open_page(ctx, "/reglages/mise-a-jour" + (f"?apercu={kind}" if kind else ""), 3500)
-        shot(page, f"maj-{kind or 'web'}", "Mise à jour de l’appli : " + note)
+    if want("accueil"):
+        # V10, point 9 : le nouvel accueil (cadre en noyer, « Au mur », liste, 4 bulles, annulation)
+        page = open_page(ctx, "/dashboard", 6000)
+        shot(page, "accueil", "point 9 : l'accueil, clair (cadre, « Au mur · vu il y a … », choix de l'écran, liste, bulles)")
+        scroll_end(page)
+        shot(page, "accueil-bas", "point 9 : le bas de l'accueil (Affichage, Mes lieux, Programme, Écran ; Message, Dessin, Réveil, Fond noir)")
+        page.get_by_test_id("dashboard-scroll").first.evaluate("el => el.scrollTo(0, 0)")
+        if tap(page, "mode-clock", 1300):
+            shot(page, "accueil-horloge-annuler", "point 9 : Horloge choisie ; la bulle « Annuler » pendant 5 s")
+            if tap(page, "home-toast-undo", 3500):
+                shot(page, "accueil-annule", "point 9 : après « Annuler », retour à Transport")
+        if tap(page, "mode-home", 3500):
+            shot(page, "accueil-maison", "point 9 : l'écran Maison dans son cadre")
+        tap(page, "mode-transport", 3000)
+        scroll_end(page)
+        if tap(page, "quick-dark", 1300):
+            shot(page, "accueil-fond-noir", "point 9 : la bulle Fond noir allumée (« Activé ») et « Fond noir activé · Annuler »")
+            tap(page, "home-toast-undo", 2500)
         page.close()
 
-    # Le même accueil en sombre (Réglages › Apparence › Sombre)
-    dark = browser.new_context(viewport={"width": 393, "height": 852}, device_scale_factor=2, is_mobile=True, has_touch=True,
-                               locale="fr-FR", timezone_id="Europe/Paris")
-    dark.add_init_script(INIT + f'localStorage.setItem("theme_pref", {json.dumps(json.dumps("dark"))});\n')
-    page = open_page(dark, "/dashboard", 6000)
-    shot(page, "accueil-sombre", "point 9 : l'accueil en sombre (noir d'iPhone, cartes #242426, aperçu un peu atténué)")
-    scroll_end(page)
-    shot(page, "accueil-sombre-bas", "point 9 : le bas de l'accueil en sombre")
-    page.close()
-    page = open_page(dark, "/departs", 5000)
-    shot(page, "mes-lieux-sombre", "point 10 : Mes lieux en sombre")
-    page.close()
-    dark.close()
+    if want("accueil"):
+        # V10, point 9 : la bannière d'une perturbation. Le serveur de démonstration n'en a pas : la réponse du serveur est
+        # complétée dans le navigateur avec une perturbation sur le RER A (c'est l'appli qui la dessine, rien n'est collé).
+        ALERT = {"id": "capt-rer-a", "kind": "perturbation", "title": "RER A", "text": "Trafic ralenti entre Nation et La Défense",
+                 "short": "Trafic ralenti entre Nation et La Défense", "tiny": "Ralenti entre Nation et La Défense",
+                 "line_codes": ["A"], "line_labels": ["RER A"], "level": 2, "upcoming": False}
+
+        def with_alert(route):
+            try:
+                resp = route.fetch()
+                data = resp.json()
+                if isinstance(data, dict) and "device" in data:
+                    data["alert_banner"] = ALERT
+                    data["alerts"] = [ALERT] + list(data.get("alerts") or [])
+                route.fulfill(response=resp, json=data)
+            except Exception:  # noqa: BLE001
+                route.continue_()
+
+        page = ctx.new_page()
+        page.route("**/dashboard/**", with_alert)
+        page.goto(f"{APP}/dashboard", wait_until="networkidle", timeout=90000)
+        page.wait_for_timeout(6000)
+        shot(page, "accueil-perturbation", "point 9 : une perturbation — petite bannière sous le titre (× la cache 8 h, un toucher ouvre Info trafic)")
+        if tap(page, "screen-alert", 2500):
+            shot(page, "accueil-perturbation-info", "point 9 : un toucher sur la bannière ouvre Info trafic")
+        page.close()
+
+    if want("accueil"):
+        # Le même accueil sans réseau, 7 minutes plus tard : minutes recomptées, ligne « Hors ligne »
+        page = open_page(ctx, "/dashboard", 1000)
+        page.clock.install()
+        page.reload(wait_until="networkidle")
+        page.wait_for_timeout(6000)
+        ctx.set_offline(True)
+        page.clock.run_for("07:00")
+        page.wait_for_timeout(3000)
+        shot(page, "accueil-hors-ligne", "le même accueil sans réseau, 7 min plus tard (heure du navigateur avancée)")
+        ctx.set_offline(False)
+        page.close()
+
+    if want("lieux"):
+        # V10, point 10 : « Mes lieux » (ex-Mes départs) : les lieux, les lignes suivies dans l'ordre, le temps de marche
+        page = open_page(ctx, "/departs", 5000)
+        shot(page, "mes-lieux", "point 10 : Mes lieux, le haut (les lieux)")
+        try:
+            page.mouse.wheel(0, 1400)
+            page.wait_for_timeout(1200)
+            page.evaluate("() => document.querySelectorAll('div').forEach(d => { if (d.scrollHeight > d.clientHeight + 40) d.scrollTop = d.scrollHeight; })")
+            page.wait_for_timeout(1200)
+        except Exception:  # noqa: BLE001
+            pass
+        shot(page, "mes-lieux-bas", "point 10 : Mes lieux, le bas (lignes suivies dans l'ordre de l'écran, temps de marche)")
+        page.close()
+        page = open_page(ctx, "/reglages/transport", 3500)
+        shot(page, "reglages-transport", "Réglages › Transport : le groupe s'appelle maintenant « Mes lieux »")
+        page.close()
+
+    if want("tuto"):
+        # V10, point 16 : la présentation, trois bulles sur le vrai accueil (un téléphone qui ne l'a pas encore vue)
+        fresh = browser.new_context(viewport={"width": 393, "height": 852}, device_scale_factor=2, is_mobile=True, has_touch=True,
+                                    locale="fr-FR", timezone_id="Europe/Paris")
+        fresh.add_init_script(INIT.replace('localStorage.setItem("tutorial_seen"', '// localStorage.setItem("tutorial_seen"'))
+        page = open_page(fresh, "/dashboard", 7000)
+        for n in (1, 2, 3):
+            try:
+                page.get_by_test_id(f"home-tour-{n}").first.wait_for(timeout=8000)
+                page.wait_for_timeout(700)
+                shot(page, f"tuto-{n}", f"point 16 : bulle {n} sur 3 (le reste assombri, « Passer » toujours là)")
+                tap(page, "home-tour-next", 600)
+            except Exception as e:  # noqa: BLE001
+                done.append(f"bulle {n} absente : {e}"[:200])
+                break
+        page.close()
+        fresh.close()
+
+    if want("telephone"):
+        # V10, point 14 : la page Téléphone allégée
+        page = open_page(ctx, "/dashboard", 5000)
+        if tap(page, "home-tab-telephone", 2500):
+            shot(page, "telephone", "point 14 : la page Téléphone allégée (Où allez-vous ?, Autour de moi, Vos lignes, Raccourcis)")
+            scroll_end(page, "phone-scroll")
+            shot(page, "telephone-bas", "point 14 : le bas de la page Téléphone (plus d'« Aujourd'hui » ni de « Personnaliser cette page »)")
+            # V10, point 15 : les raccourcis. Appui long sur « Carte » : la tuile soulevée, le reste effacé, le menu
+            def long_press(test_id: str) -> bool:
+                try:
+                    page.get_by_test_id(test_id).first.click(delay=900, timeout=8000)
+                    page.wait_for_timeout(700)
+                    return True
+                except Exception as e:  # noqa: BLE001
+                    done.append(f"appui long sur {test_id} impossible : {e}"[:200])
+                    return False
+            if long_press("phone-map"):
+                shot(page, "raccourci-menu", "point 15 : appui long sur un raccourci : il se soulève, le reste s'efface, Changer / Déplacer / Retirer")
+                if tap(page, "shortcut-menu-change", 1400):
+                    shot(page, "raccourci-changer", "point 15 : « Changer » : la liste des autres raccourcis")
+                    page.keyboard.press("Escape")
+                    page.wait_for_timeout(900)
+            if long_press("phone-map") and tap(page, "shortcut-menu-move", 900):
+                shot(page, "raccourci-deplacer", "point 15 : « Déplacer » : on touche la place voulue")
+                if tap(page, "phone-leave", 1200):
+                    shot(page, "raccourci-deplace", "point 15 : Carte a pris la place de Me prévenir")
+            if long_press("phone-timetables") and tap(page, "shortcut-menu-remove", 1200):
+                shot(page, "raccourci-retire", "point 15 : « Retirer » : la place devient « Ajouter »")
+            tap(page, "home-tab-ecran", 800)  # l'accueil rouvre ensuite sur Écran, comme avant
+        page.close()
+
+    if want("lieu"):
+        # « Ajouter un lieu », du début à la fin : la feuille Nouveau lieu, l'adresse, la carte, la page du lieu créé
+        page = open_page(ctx, "/departs", 5000)
+        if tap(page, "place-new", 1500):
+            shot(page, "lieu-1-feuille", "Ajouter un lieu : la feuille « Nouveau lieu » (suggestions, nom, icône)")
+            try:
+                page.get_by_test_id("new-place-name").first.fill("Salle de sport")
+                page.wait_for_timeout(600)
+                shot(page, "lieu-2-nom", "Ajouter un lieu : un nom tapé à la main")
+            except Exception as e:  # noqa: BLE001
+                done.append(f"nom impossible : {e}"[:200])
+            if tap(page, "new-place-next", 4000):
+                shot(page, "lieu-3-adresse", "Ajouter un lieu : la page de l'adresse, vide")
+                try:
+                    page.get_by_test_id("address-search-input").first.fill("12 rue des Abbesses Paris")
+                    page.wait_for_timeout(4000)
+                    shot(page, "lieu-4-recherche", "Ajouter un lieu : les adresses proposées")
+                except Exception as e:  # noqa: BLE001
+                    done.append(f"adresse impossible : {e}"[:200])
+                if tap(page, "address-suggestion-0", 6000):
+                    shot(page, "lieu-5-choisie", "Ajouter un lieu : l'adresse choisie, la carte et les arrêts autour")
+                    scroll_all(page)
+                    shot(page, "lieu-6-choisie-bas", "Ajouter un lieu : le bas de la page (arrêts autour, « Garder ce lieu »)")
+                    if tap(page, "address-continue-button", 6000):
+                        shot(page, "lieu-7-cree", "Ajouter un lieu : la page du lieu juste créé")
+                        scroll_all(page)
+                        shot(page, "lieu-8-cree-bas", "Ajouter un lieu : le bas de la page du lieu")
+        page.close()
+
+    if want("programme"):
+        # V10, point 11 : le Programme (Semaine / Week-end, la barre de la journée, les moments, la nuit), puis ce qui est
+        # sorti de « Veille et nuit » : le fond noir, le capteur, l'écran allumé et la pause (Écran), l'absence (Mes lieux)
+        page = open_page(ctx, "/reglages/planning?from=home", 4000)
+        shot(page, "programme", "point 11 : le Programme, sans moment encore (le reste du temps, la nuit, « Ajouter un moment »)")
+        if tap(page, "moment-add", 1400):
+            shot(page, "programme-moment", "point 11 : « Ajouter un moment » : l'écran, les heures")
+            if tap(page, "slot-save", 2500):
+                shot(page, "programme-semaine", "point 11 : Semaine, avec un moment (la barre : Nuit, Transport, Horloge)")
+                if tap(page, "planning-tab-weekend", 1200):
+                    shot(page, "programme-weekend", "point 11 : Week-end (le moment de la semaine n'y est pas)")
+        page.close()
+        page = open_page(ctx, "/reglages/ecran?from=ecran", 4500)
+        scroll_all(page)
+        shot(page, "ecran-fond-noir-veille", "point 11 : Réglages de l'écran › Écran : Fond noir la nuit, Capteur de lumière, Écran allumé, Pause")
+        page.close()
+        page = open_page(ctx, "/departs", 4500)
+        scroll_all(page)
+        shot(page, "mes-lieux-absence", "point 11 : en bas de Mes lieux, l'absence (« Je pars en voyage »)")
+        page.close()
+
+    if want("transport"):
+        # V10, points 12 et 13 : Transport (aperçu, Style, lignes à ranger, séparation), la page Style, la page Maison
+        page = open_page(ctx, "/reglages/transport?from=ecran", 5000)
+        shot(page, "transport", "point 12 : Transport : l'aperçu, Style, Lignes sur l'écran, les lignes dans l'ordre")
+        scroll_all(page)
+        shot(page, "transport-bas", "point 12 : le bas de Transport : options du style, Séparation, Informations")
+        page.close()
+        page = open_page(ctx, "/reglages/style", 7000)
+        shot(page, "style", "point 12 : Style : les vrais rendus (Quai, Épuré, Tableau, Magazine, Londres, Gare)")
+        scroll_all(page)
+        shot(page, "style-bas", "point 12 : Style, le bas de la page")
+        page.close()
+        page = open_page(ctx, "/screen-editor?screen=home", 6000)
+        shot(page, "maison", "point 13 : Maison : la séparation sous l'aperçu (Traits, Cadres, Rien), plus de « Décrivez une case »")
+        page.close()
+
+    if want("horaires"):
+        # V10, point 17 : la fiche horaire d'un métro, en fréquence
+        page = open_page(ctx, "/horaires?line=main&via=list", 6000)
+        shot(page, "horaires-metro", "point 17 : la fiche d'un métro : premier, dernier, « toutes les … min » par tranche")
+        if tap(page, "timetable-all", 1200):
+            shot(page, "horaires-metro-tout", "point 17 : « Voir tous les horaires » : la liste minute par minute dessous")
+        page.close()
+
+    if want("horaires"):
+        # V10, point 17 : un RER (un train par colonne) et la page d'une gare (toutes ses lignes)
+        import json as _json, urllib.parse as _up
+        rer = {"station": {"id": "mock:rer:nation", "name": "Nation", "lat": 48.8483, "lon": 2.3958},
+               "line": {"id": "mock:line:A", "code": "A", "color": "#E3051C", "text_color": "#FFFFFF", "mode": "rer"}}
+        page = open_page(ctx, f"/horaires?any={_up.quote(_json.dumps(rer))}&via=station", 7000)
+        shot(page, "horaires-rer", "point 17 : un RER : un train par colonne, son code mission, « — » s'il ne s'arrête pas")
+        page.close()
+        page = open_page(ctx, "/horaires?via=list", 4000)
+        if tap(page, "timetable-station-0", 4000):
+            shot(page, "horaires-gare", "point 17 : la page d'une gare, avec toutes ses lignes")
+        page.close()
+
+    if want("carte"):
+        # V10 : la carte. Paris de loin (plus d'étoile de traits gris), puis Trinité de près (la ligne 12 n'est plus coupée,
+        # le tram plus fin que le métro)
+        def map_frame(page):
+            for fr in page.frames:
+                try:
+                    if fr.evaluate("() => typeof map !== 'undefined' && !!map"):
+                        return fr
+                except Exception:  # noqa: BLE001
+                    pass
+            return None
+
+        page = ctx.new_page()
+        page.goto(f"{APP}/carte", wait_until="networkidle", timeout=90000)
+        page.wait_for_timeout(20000)
+        fr = map_frame(page)
+        for name, lon, lat, z, note in (("carte-paris", 2.35, 48.86, 10.3, "la carte de Paris de loin : plus de traits gris tout droits"),
+                                        ("carte-trinite", 2.3354, 48.8762, 16.2, "Trinité – Notre-Dame-de-Lorette de près : la ligne 12 entière"),
+                                        ("carte-tram", 2.2900, 48.8330, 14.6, "porte de Versailles : le tram (T2, T3a) plus fin que le métro (12)")):
+            if fr:
+                try:
+                    fr.evaluate(f"() => map.jumpTo({{center: [{lon}, {lat}], zoom: {z}}})")
+                except Exception as e:  # noqa: BLE001
+                    done.append(f"carte : {e}"[:200])
+            page.wait_for_timeout(9000)
+            shot(page, name, note)
+        page.close()
+
+    if want("maj"):
+        # V10, point 8 bis : Réglages › Mise à jour de l'appli. Sur le web les mises à jour n'existent pas : la page montre
+        # « arrivent dans l'appli Android », et ?apercu=… ses autres états avec un exemple (la vraie page, des données d'exemple)
+        page = open_page(ctx, "/settings", 4000)
+        scroll_all(page)
+        shot(page, "maj-reglages", "Réglages : « Mise à jour de l’appli » au-dessus d’« À propos » (la pastille rouge apparaît quand une mise à jour attend)")
+        page.close()
+        for kind, note in (("disponible", "une mise à jour attend : version, poids, nouveautés, « Télécharger et installer »"),
+                           ("telechargement", "le téléchargement, avec sa barre"),
+                           ("prete", "prête : « Redémarrer maintenant » ou « Plus tard »"),
+                           ("ajour", "à jour : l’heure de la dernière vérification, « Rechercher »"),
+                           ("", "sur le web (ou en développement) : pas de mises à jour, la page le dit")):
+            page = open_page(ctx, "/reglages/mise-a-jour" + (f"?apercu={kind}" if kind else ""), 3500)
+            shot(page, f"maj-{kind or 'web'}", "Mise à jour de l’appli : " + note)
+            page.close()
+
+    if want("sombre"):
+        # Le même accueil en sombre (Réglages › Apparence › Sombre)
+        dark = browser.new_context(viewport={"width": 393, "height": 852}, device_scale_factor=2, is_mobile=True, has_touch=True,
+                                   locale="fr-FR", timezone_id="Europe/Paris")
+        dark.add_init_script(INIT + f'localStorage.setItem("theme_pref", {json.dumps(json.dumps("dark"))});\n')
+        page = open_page(dark, "/dashboard", 6000)
+        shot(page, "accueil-sombre", "point 9 : l'accueil en sombre (noir d'iPhone, cartes #242426, aperçu un peu atténué)")
+        scroll_end(page)
+        shot(page, "accueil-sombre-bas", "point 9 : le bas de l'accueil en sombre")
+        page.close()
+        page = open_page(dark, "/departs", 5000)
+        shot(page, "mes-lieux-sombre", "point 10 : Mes lieux en sombre")
+        page.close()
+        dark.close()
     browser.close()
 
 (OUT / "LISEZ-MOI.txt").write_text("Captures de la vraie appli (version web, taille téléphone), " + time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime()) + "\n" + "\n".join(done) + "\n", encoding="utf-8")

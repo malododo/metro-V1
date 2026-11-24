@@ -1,9 +1,10 @@
-# Surveillance du serveur : un appel à /health toutes les 30 minutes. S'il ne répond pas, ce workflow échoue
+# Surveillance du serveur : un appel à /health toutes les 6 heures (V10 : toutes les 30 minutes, c'était près de la
+# moitié des minutes GitHub du mois). S'il ne répond pas, ce workflow échoue
 # et GitHub envoie un e-mail. Il utilise la variable BACKEND_URL (Settings › Secrets and variables › Actions › Variables).
 name: Surveillance du serveur
 on:
   schedule:
-    - cron: "*/30 * * * *"
+    - cron: "41 */6 * * *"
   workflow_dispatch:
 jobs:
   ping:

@@ -1,0 +1,21 @@
+# La logique du programme de l'objet (réveils, boutons, minutes recalculées, QR code), compilée et testée sur
+# ordinateur. Seulement quand le programme change.
+name: Tests de l'objet
+on:
+  push:
+    branches: [main]
+    paths: ["esp32/metro_display/**", "esp32/host_tests/**", ".github/workflows/tests-objet.yml"]
+  workflow_dispatch:
+concurrency:
+  group: tests-objet-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  objet:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Logique du programme (sur ordinateur)
+        working-directory: esp32/host_tests
+        run: g++ -std=c++17 -I ../metro_display test_logic.cpp -o test_logic && ./test_logic

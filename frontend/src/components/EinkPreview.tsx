@@ -4,7 +4,7 @@ import { Text, View } from "react-native";
 
 import { Image } from "expo-image";
 
-import { BACKEND, batteryShown, faceOptions, CORNER_PX, DashboardView, getPin, Line, ScreenCorners, useDevice, weatherIcon } from "@/src/api";
+import { BACKEND, BoardStyle, batteryShown, faceOptions, CORNER_PX, DashboardView, getPin, Line, ScreenCorners, useDevice, weatherIcon } from "@/src/api";
 import { setInkBoldDigits, setInkCards, setInkLive, setInkTextSize } from "@/src/components/EinkCanvas";
 import { clockData, EinkBattery } from "@/src/components/EinkClock";
 import { EinkClockScaled } from "@/src/components/EinkClockCanvas";
@@ -24,7 +24,7 @@ type Props = {
   frameRef?: React.Ref<any>;
   showPicture?: boolean; // accueil : la photo ou le dessin affiché par l'objet
   width?: number; // largeur connue d'avance (mode tableau) : juste dès la première image
-  board?: string; // V10, point 12 : un autre style Transport que celui de l'objet (la page Style)
+  board?: BoardStyle; // V10, point 12 : un autre style Transport que celui de l'objet (la page Style)
 };
 
 // Mémorisé : l'aperçu (lourd) ne se redessine que si ses données changent, pas à chaque rendu de la page

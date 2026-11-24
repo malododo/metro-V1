@@ -11,7 +11,8 @@ permissions:
   contents: write
 jobs:
   captures:
-    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[captures]')
+    # « [captures] » : toutes les captures ; « [captures:horaires,transport] » : seulement ces parties (minutes GitHub)
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[captures')
     runs-on: ubuntu-latest
     timeout-minutes: 40
     services:
@@ -49,7 +50,11 @@ jobs:
           npx expo export --platform web --output-dir dist
       - name: Captures
         working-directory: frontend
+        env:
+          MSG: ${{ github.event.head_commit.message }}
         run: |
+          export ONLY="$(printf '%s' "$MSG" | grep -o '\[captures:[^]]*\]' | head -1 | sed 's/\[captures://; s/\]//')"
+          echo "Parties : ${ONLY:-toutes}"
           nohup npx --yes serve@14 -s dist -l 8080 > serve.log 2>&1 &
           for i in $(seq 1 30); do curl -fs http://localhost:8080/ > /dev/null && break; sleep 1; done
           python scripts/captures.py http://localhost:8080 CAPT01 "$RUNNER_TEMP/shots"
