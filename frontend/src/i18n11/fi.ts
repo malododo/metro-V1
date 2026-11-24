@@ -3157,5 +3157,11 @@ const T: Record<string, string> = {
   "Leurs arrêts, train par train": "Niiden pysähdykset juna kerrallaan",
   "Toutes les {0} min en ce moment": "Nyt {0} min välein",
   "Toutes les {0} à {1} min en ce moment": "Nyt {0}–{1} min välein",
+  "Message et dessin": "Viesti ja piirros",
+  "Aspect de l’écran": "Näytön ulkoasu",
+  "Vos contenus": "Sisältösi",
+  "En bas de l’écran": "Näytön alareunassa",
+  "D’abord une perturbation grave sur vos lignes, sinon le prochain rendez-vous dans l’heure. Une perturbation légère devient un petit ⚠ dans la case de sa ligne.": "Ensin linjojesi vakava häiriö, muuten seuraava tapaaminen tunnin sisällä. Pieni häiriö näkyy pienenä ⚠-merkkinä linjan ruudussa.",
+  "Tout ce que fait l’objet, chaque réglage à un seul endroit. Mes lieux et le Programme sont sur l’accueil ; l’appli et ce téléphone, dans Réglages du téléphone.": "Kaikki mitä laite tekee, jokainen asetus vain yhdessä paikassa. Omat paikat ja Ohjelma ovat aloitusnäytöllä; sovellus ja tämä puhelin Puhelimen asetuksissa.",
 };
 export default T;

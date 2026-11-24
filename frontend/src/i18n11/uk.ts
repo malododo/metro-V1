@@ -3157,5 +3157,11 @@ const T: Record<string, string> = {
   "Leurs arrêts, train par train": "Їхні зупинки, потяг за потягом",
   "Toutes les {0} min en ce moment": "Зараз кожні {0} хв",
   "Toutes les {0} à {1} min en ce moment": "Зараз кожні {0}–{1} хв",
+  "Message et dessin": "Повідомлення й малюнок",
+  "Aspect de l’écran": "Вигляд екрана",
+  "Vos contenus": "Ваш вміст",
+  "En bas de l’écran": "Унизу екрана",
+  "D’abord une perturbation grave sur vos lignes, sinon le prochain rendez-vous dans l’heure. Une perturbation légère devient un petit ⚠ dans la case de sa ligne.": "Спершу серйозний збій на ваших лініях, інакше найближча зустріч протягом години. Невеликий збій — маленький ⚠ у блоці лінії.",
+  "Tout ce que fait l’objet, chaque réglage à un seul endroit. Mes lieux et le Programme sont sur l’accueil ; l’appli et ce téléphone, dans Réglages du téléphone.": "Усе, що робить пристрій, кожне налаштування лише в одному місці. Мої місця й Програма — на головному екрані; застосунок і цей телефон — у Налаштуваннях телефона.",
 };
 export default T;

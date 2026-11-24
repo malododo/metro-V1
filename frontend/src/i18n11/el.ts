@@ -3157,5 +3157,11 @@ const T: Record<string, string> = {
   "Leurs arrêts, train par train": "Οι στάσεις τους, τρένο-τρένο",
   "Toutes les {0} min en ce moment": "Τώρα κάθε {0} λεπ.",
   "Toutes les {0} à {1} min en ce moment": "Τώρα κάθε {0} έως {1} λεπ.",
+  "Message et dessin": "Μήνυμα και σχέδιο",
+  "Aspect de l’écran": "Εμφάνιση οθόνης",
+  "Vos contenus": "Το περιεχόμενό σας",
+  "En bas de l’écran": "Στο κάτω μέρος της οθόνης",
+  "D’abord une perturbation grave sur vos lignes, sinon le prochain rendez-vous dans l’heure. Une perturbation légère devient un petit ⚠ dans la case de sa ligne.": "Πρώτα μια σοβαρή διαταραχή στις γραμμές σας, αλλιώς το επόμενο ραντεβού μέσα στην ώρα. Μια μικρή διαταραχή γίνεται ένα μικρό ⚠ στο πλαίσιο της γραμμής.",
+  "Tout ce que fait l’objet, chaque réglage à un seul endroit. Mes lieux et le Programme sont sur l’accueil ; l’appli et ce téléphone, dans Réglages du téléphone.": "Όλα όσα κάνει η συσκευή, κάθε ρύθμιση σε ένα μόνο σημείο. Τα μέρη μου και το Πρόγραμμα είναι στην αρχική· η εφαρμογή και αυτό το τηλέφωνο, στις Ρυθμίσεις τηλεφώνου.",
 };
 export default T;

@@ -3157,5 +3157,11 @@ const T: Record<string, string> = {
   "Leurs arrêts, train par train": "Stoppene deres, tog for tog",
   "Toutes les {0} min en ce moment": "Nå hvert {0}. min",
   "Toutes les {0} à {1} min en ce moment": "Nå hvert {0}.–{1}. min",
+  "Message et dessin": "Melding og tegning",
+  "Aspect de l’écran": "Skjermens utseende",
+  "Vos contenus": "Innholdet ditt",
+  "En bas de l’écran": "Nederst på skjermen",
+  "D’abord une perturbation grave sur vos lignes, sinon le prochain rendez-vous dans l’heure. Une perturbation légère devient un petit ⚠ dans la case de sa ligne.": "Først et alvorlig avvik på linjene dine, ellers neste avtale innen en time. Et lite avvik blir et lite ⚠ i linjens felt.",
+  "Tout ce que fait l’objet, chaque réglage à un seul endroit. Mes lieux et le Programme sont sur l’accueil ; l’appli et ce téléphone, dans Réglages du téléphone.": "Alt enheten gjør, hver innstilling på ett sted. Mine steder og Program er på startskjermen; appen og denne telefonen i Telefoninnstillinger.",
 };
 export default T;

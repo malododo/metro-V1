@@ -3157,5 +3157,11 @@ const T: Record<string, string> = {
   "Leurs arrêts, train par train": "Jejich zastávky, vlak po vlaku",
   "Toutes les {0} min en ce moment": "Teď každých {0} min",
   "Toutes les {0} à {1} min en ce moment": "Teď každých {0}–{1} min",
+  "Message et dessin": "Zpráva a kresba",
+  "Aspect de l’écran": "Vzhled obrazovky",
+  "Vos contenus": "Váš obsah",
+  "En bas de l’écran": "Dole na obrazovce",
+  "D’abord une perturbation grave sur vos lignes, sinon le prochain rendez-vous dans l’heure. Une perturbation légère devient un petit ⚠ dans la case de sa ligne.": "Nejdřív vážná porucha na vašich linkách, jinak příští schůzka do hodiny. Drobná porucha je malé ⚠ v poli linky.",
+  "Tout ce que fait l’objet, chaque réglage à un seul endroit. Mes lieux et le Programme sont sur l’accueil ; l’appli et ce téléphone, dans Réglages du téléphone.": "Vše, co zařízení dělá, každé nastavení jen na jednom místě. Moje místa a Program jsou na úvodní obrazovce; aplikace a tento telefon v Nastavení telefonu.",
 };
 export default T;

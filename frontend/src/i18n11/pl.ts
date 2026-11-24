@@ -3157,5 +3157,11 @@ const T: Record<string, string> = {
   "Leurs arrêts, train par train": "Ich przystanki, pociąg po pociągu",
   "Toutes les {0} min en ce moment": "Teraz co {0} min",
   "Toutes les {0} à {1} min en ce moment": "Teraz co {0}–{1} min",
+  "Message et dessin": "Wiadomość i rysunek",
+  "Aspect de l’écran": "Wygląd ekranu",
+  "Vos contenus": "Twoje treści",
+  "En bas de l’écran": "Na dole ekranu",
+  "D’abord une perturbation grave sur vos lignes, sinon le prochain rendez-vous dans l’heure. Une perturbation légère devient un petit ⚠ dans la case de sa ligne.": "Najpierw poważne utrudnienie na twoich liniach, inaczej najbliższe spotkanie w ciągu godziny. Drobne utrudnienie to małe ⚠ w polu linii.",
+  "Tout ce que fait l’objet, chaque réglage à un seul endroit. Mes lieux et le Programme sont sur l’accueil ; l’appli et ce téléphone, dans Réglages du téléphone.": "Wszystko, co robi urządzenie, każde ustawienie tylko w jednym miejscu. Moje miejsca i Program są na ekranie głównym; aplikacja i ten telefon — w Ustawieniach telefonu.",
 };
 export default T;

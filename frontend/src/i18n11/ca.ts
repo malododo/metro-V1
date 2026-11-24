@@ -3157,5 +3157,11 @@ const T: Record<string, string> = {
   "Leurs arrêts, train par train": "Les seves parades, tren per tren",
   "Toutes les {0} min en ce moment": "Ara cada {0} min",
   "Toutes les {0} à {1} min en ce moment": "Ara cada {0} a {1} min",
+  "Message et dessin": "Missatge i dibuix",
+  "Aspect de l’écran": "Aspecte de la pantalla",
+  "Vos contenus": "Els teus continguts",
+  "En bas de l’écran": "A la part de baix de la pantalla",
+  "D’abord une perturbation grave sur vos lignes, sinon le prochain rendez-vous dans l’heure. Une perturbation légère devient un petit ⚠ dans la case de sa ligne.": "Primer una incidència greu a les teves línies; si no, la propera cita en l’hora. Una incidència lleu es torna un petit ⚠ a la casella de la línia.",
+  "Tout ce que fait l’objet, chaque réglage à un seul endroit. Mes lieux et le Programme sont sur l’accueil ; l’appli et ce téléphone, dans Réglages du téléphone.": "Tot el que fa el dispositiu, cada ajust en un sol lloc. Els meus llocs i el Programa són a l’inici; l’app i aquest telèfon, a Configuració del telèfon.",
 };
 export default T;

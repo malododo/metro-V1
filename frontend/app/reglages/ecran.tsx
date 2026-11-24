@@ -1,20 +1,27 @@
-// Réglages de l'écran › Écran (10.0, autrefois « Affichage ») : l'aperçu de l'objet, puis ce qui change son dessin —
-// la police, les séparations des cases, la barre d'info (et bientôt le thème), le message, les coins, la fréquence et la netteté
-// de l'encre. Chaque choix multiple s'ouvre en petit menu, comme dans les Réglages d'iPhone. (La batterie a sa page.)
-// V10, point 11 : le fond noir la nuit, le capteur de lumière, l'écran allumé et la pause sont ici (« Veille et nuit »
-// a rejoint le Programme).
+// Réglages de l’écran › Aspect de l’écran (V10) : l'aperçu de l'objet, puis tout ce qui change son dessin, sur une seule page —
+// la police et la taille (plus de sous-page Police), la barre du bas (plus de sous-page Barre d'info), les coins, le fond
+// noir la nuit, la veille et l'encre. Le message se règle dans « Message et dessin » ; la séparation des cases dans
+// Transport et dans Maison.
 import { useRouter } from "expo-router";
 import { View } from "react-native";
 
-import { CleanMinutes, fontLabel, RefreshMinutes, ScreenCorners, textStep } from "@/src/api";
+import { CleanMinutes, InfoLead, RefreshMinutes, ScreenCorners } from "@/src/api";
 import { EinkPreview } from "@/src/components/EinkPreview";
-import { AfterTransition, Group, MenuOption, MenuRow, Row, SubPage, TINT } from "@/src/components/IosList";
+import { FontPicker } from "@/src/components/FontPicker";
+import { AfterTransition, Group, MenuOption, MenuRow, Row, SubPage, TINT, ToggleRow } from "@/src/components/IosList";
 import { SwitchRow } from "@/src/components/SettingsKit";
 import { t } from "@/src/i18n";
 import { useMetro } from "@/src/useMetro";
 
-// « Journal », ou « Journal · +2 » quand la taille n'est pas celle d'origine (crans −2 à +3)
-const fontValue = (f: string | undefined, step: number) => `${t(fontLabel(f))}${step === 3 ? "" : ` · ${step > 3 ? "+" : "−"}${Math.abs(step - 3)}`}`;
+const LEADS: MenuOption<InfoLead>[] = [
+  { value: 10, label: "10 min", sub: "C'est tout près" },
+  { value: 15, label: "15 min" },
+  { value: 20, label: "20 min", sub: "Le plus courant" },
+  { value: 30, label: "30 min" },
+  { value: 45, label: "45 min" },
+  { value: 60, label: "1 h", sub: "Pour aller loin" },
+  { value: 0, label: "Ne pas l'indiquer", sub: "L'heure et le titre seulement" },
+];
 
 const CORNERS: MenuOption<ScreenCorners>[] = [
   { value: "none", label: "Droits", sub: "L’écran tel quel" },
@@ -39,40 +46,21 @@ export default function ScreenSettings() {
   const sun = m.v?.sun;
   const left = m.v?.pause_minutes_left ?? null;
   return (
-    <SubPage title="Écran" testID="settings-screen-look" lead="L’allure de l’écran de l’objet : police, séparations, barre d’info, le fond noir la nuit et la veille.">
+    <SubPage title="Aspect de l’écran" testID="settings-screen-look">
       <View style={{ marginTop: 16 }}>
         <AfterTransition height={210}>
           <EinkPreview view={m.v} fallback={{ station: m.profile?.station?.name, line: m.profile?.line }} />
         </AfterTransition>
       </View>
 
-      <Group>
-        <Row
-          testID="screen-font"
-          icon="type"
-          tint={TINT.gray}
-          label="Police"
-          value={fontValue(d?.screen_font, textStep(d?.text_step, d?.screen_text))}
-          onPress={() => router.push("/reglages/police?from=ecran" as any)}
-        />
-        <Row
-          testID="screen-info-bar"
-          icon="panel-bottom"
-          tint={TINT.orange}
-          label="Barre d’info"
-          value={d?.info_alerts === false && d?.agenda_on_screen === false ? "Non" : "Priorités"}
-          onPress={() => router.push("/reglages/barre-info?from=ecran" as any)}
-        />
-        <Row
-          testID="screen-message"
-          icon="message-square"
-          tint={TINT.green}
-          label="Message"
-          value={(m.v?.message ?? d?.message)?.text || "Aucun"}
-          onPress={() => router.push("/reglages/message?from=ecran" as any)}
-        />
-      </Group>
+      <FontPicker />
 
+      {/* la barre du bas de l'écran : 1. une perturbation grave, 2. sinon le prochain rendez-vous (réglé dans Agenda) */}
+      <Group title="En bas de l’écran" footer="D’abord une perturbation grave sur vos lignes, sinon le prochain rendez-vous dans l’heure. Une perturbation légère devient un petit ⚠ dans la case de sa ligne.">
+        <ToggleRow testID="info-alerts" icon="triangle-alert" tint={TINT.red} label="Perturbation grave" value={d?.info_alerts ?? true} onChange={(v) => m.patchDevice({ info_alerts: v }, { info_alerts: v })} />
+        <Row testID="info-agenda-link" icon="calendar-days" tint={TINT.pink} label="Prochain rendez-vous" value={(d?.agenda_on_screen ?? true) ? "Oui" : "Non"} onPress={() => router.push("/reglages/agenda?from=ecran" as any)} />
+        <MenuRow testID="info-lead" icon="footprints" tint={TINT.purple} label="Temps pour y aller" value={(d?.info_lead ?? 20) as InfoLead} options={LEADS} onChange={(v) => m.patchDevice({ info_lead: v }, { info_lead: v })} />
+      </Group>
       <Group title="Écran" footer="Les coins sont dessinés en noir : l’écran paraît arrondi dans son cadre. Le mot du jour en bas de l’écran se règle dans Agenda, Anniversaires et Messages.">
         <MenuRow testID="screen-corners" icon="square-dashed" tint={TINT.blue} label="Coins" value={d?.screen_corners ?? "soft"} options={CORNERS} onChange={(c) => m.patchDevice({ screen_corners: c }, { screen_corners: c })} />
       </Group>
@@ -119,10 +107,6 @@ export default function ScreenSettings() {
             onChange={(min) => m.pause(min)}
           />
         )}
-      </Group>
-
-      <Group title="Luminosité" footer="L’écran à encre n’a pas de lumière : il se lit comme une page, à la lumière de la pièce, et ne consomme rien pour garder l’image. Pour la nuit, le fond noir et le capteur de lumière font le travail.">
-        <Row icon="sun-dim" tint={TINT.gray} label="Rétroéclairage" value="Aucun" />
       </Group>
 
       <Group title="Encre" footer="L’horloge change chaque minute. Un écran e-ink garde de légères traces : l’objet le redessine entièrement (un bref clignotement) pour les effacer. Batterie faible : il espace tout seul ses mises à jour.">

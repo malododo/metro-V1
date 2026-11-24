@@ -283,6 +283,19 @@ with sync_playwright() as p:
             shot(page, "horaires-rer-trains", "point 17 : « Les prochains trains » : un train par colonne, « — » s'il ne s'arrête pas")
         page.close()
 
+    if want("reglages"):
+        # V10 : Réglages de l'écran rangé (B), puis Aspect de l'écran (police, bas de l'écran, nuit, encre)
+        page = open_page(ctx, "/mon-ecran", 4000)
+        shot(page, "reglages-ecran", "Réglages de l'écran : Écrans, Réveil et son, Vos contenus")
+        scroll_all(page)
+        shot(page, "reglages-ecran-bas", "Réglages de l'écran : le bas (L'objet, Réglages du téléphone)")
+        page.close()
+        page = open_page(ctx, "/reglages/ecran", 5000)
+        shot(page, "aspect", "Aspect de l'écran : l'aperçu, la police et la taille sur la page")
+        scroll_all(page)
+        shot(page, "aspect-bas", "Aspect de l'écran : le bas (nuit, veille, encre)")
+        page.close()
+
     if want("carte"):
         # V10 : la carte. Paris de loin (plus d'étoile de traits gris), puis Trinité de près (la ligne 12 n'est plus coupée,
         # le tram plus fin que le métro)

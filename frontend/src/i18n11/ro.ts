@@ -3157,5 +3157,11 @@ const T: Record<string, string> = {
   "Leurs arrêts, train par train": "Opririle lor, tren cu tren",
   "Toutes les {0} min en ce moment": "Acum la fiecare {0} min",
   "Toutes les {0} à {1} min en ce moment": "Acum la fiecare {0}–{1} min",
+  "Message et dessin": "Mesaj și desen",
+  "Aspect de l’écran": "Aspectul ecranului",
+  "Vos contenus": "Conținutul tău",
+  "En bas de l’écran": "În partea de jos a ecranului",
+  "D’abord une perturbation grave sur vos lignes, sinon le prochain rendez-vous dans l’heure. Une perturbation légère devient un petit ⚠ dans la case de sa ligne.": "Mai întâi o perturbare gravă pe liniile tale, altfel următoarea întâlnire din oră. O perturbare ușoară devine un mic ⚠ în caseta liniei.",
+  "Tout ce que fait l’objet, chaque réglage à un seul endroit. Mes lieux et le Programme sont sur l’accueil ; l’appli et ce téléphone, dans Réglages du téléphone.": "Tot ce face dispozitivul, fiecare setare într-un singur loc. Locurile mele și Programul sunt pe ecranul principal; aplicația și acest telefon, în Setările telefonului.",
 };
 export default T;
