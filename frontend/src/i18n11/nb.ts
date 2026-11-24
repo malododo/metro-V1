@@ -3128,5 +3128,6 @@ const T: Record<string, string> = {
   "Une pause met l’écran en veille puis il reprend tout seul (aussi d’un double appui sur l’objet). Le réveil reste actif.": "En pause setter skjermen i hvilemodus, så fortsetter den av seg selv (også med dobbelttrykk på enheten). Alarmen er fortsatt på.",
   "L’allure de l’écran de l’objet : police, séparations, barre d’info, le fond noir la nuit et la veille.": "Slik ser skjermen på enheten ut: skrift, skillelinjer, infolinje, svart bakgrunn om natten og hvilemodus.",
   "Logiciel de l’objet": "Fastvare",
+  "Horloge de nuit": "Nattklokke",
 };
 export default T;

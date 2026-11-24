@@ -3128,5 +3128,6 @@ const T: Record<string, string> = {
   "Une pause met l’écran en veille puis il reprend tout seul (aussi d’un double appui sur l’objet). Le réveil reste actif.": "Pauza przełącza ekran w czuwanie, potem wznawia się sam (także podwójnym naciśnięciem na urządzeniu). Budzik pozostaje włączony.",
   "L’allure de l’écran de l’objet : police, séparations, barre d’info, le fond noir la nuit et la veille.": "Wygląd ekranu urządzenia: czcionka, separatory, pasek informacji, czarne tło w nocy i czuwanie.",
   "Logiciel de l’objet": "Oprogramowanie",
+  "Horloge de nuit": "Zegar nocny",
 };
 export default T;

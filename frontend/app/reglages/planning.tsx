@@ -143,7 +143,7 @@ export default function PlanningSettings() {
         </View>
         {sc.override ? (
           <Text style={s.note}>{t("Vous avez changé d’écran à la main : le programme reprend au prochain changement.")}</Text>
-        ) : next && all.length ? (
+        ) : next && all.length && days.includes(today) ? (
           <Text style={s.note}>{`${t("Prochain changement à")} ${next.getHours()}:${String(next.getMinutes()).padStart(2, "0")}`}</Text>
         ) : null}
       </View>
@@ -165,7 +165,7 @@ export default function PlanningSettings() {
             options={choices.map((x) => ({ value: x.v, label: x.label, sub: all.length ? "Le reste du temps" : "L’écran choisi maintenant" }))}
             onChange={(v) => (all.length ? m.setSchedule({ ...sc, other: v }) : m.setScreen(v, m.clockStyle))}
           />,
-          <Row key="night" testID="moment-night" icon={NIGHT.icon} tint={NIGHT.row} label={nightClock ? "Nuit (horloge de nuit)" : "Nuit (écran éteint)"} value={range(qs, qe)} onPress={() => setNight(true)} />,
+          <Row key="night" testID="moment-night" icon={NIGHT.icon} tint={NIGHT.row} label="Nuit" sub={nightClock ? "Horloge de nuit" : "Écran éteint"} value={range(qs, qe)} onPress={() => setNight(true)} />,
           all.length < MAX_MOMENTS ? (
             <Row
               key="add"

@@ -3128,5 +3128,6 @@ const T: Record<string, string> = {
   "Une pause met l’écran en veille puis il reprend tout seul (aussi d’un double appui sur l’objet). Le réveil reste actif.": "Пауза переводить екран в очікування, потім він відновлюється сам (також подвійним натисканням на пристрої). Будильник лишається ввімкненим.",
   "L’allure de l’écran de l’objet : police, séparations, barre d’info, le fond noir la nuit et la veille.": "Вигляд екрана пристрою: шрифт, розділювачі, інфорядок, чорне тло вночі та очікування.",
   "Logiciel de l’objet": "Прошивка",
+  "Horloge de nuit": "Нічний годинник",
 };
 export default T;

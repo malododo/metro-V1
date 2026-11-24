@@ -3128,5 +3128,6 @@ const T: Record<string, string> = {
   "Une pause met l’écran en veille puis il reprend tout seul (aussi d’un double appui sur l’objet). Le réveil reste actif.": "Pauza uvede obrazovku do pohotovosti, pak se sama obnoví (i dvojitým stiskem na zařízení). Budík zůstává zapnutý.",
   "L’allure de l’écran de l’objet : police, séparations, barre d’info, le fond noir la nuit et la veille.": "Vzhled obrazovky zařízení: písmo, oddělení, informační lišta, černé pozadí v noci a pohotovost.",
   "Logiciel de l’objet": "Firmware",
+  "Horloge de nuit": "Noční hodiny",
 };
 export default T;

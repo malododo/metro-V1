@@ -3128,5 +3128,6 @@ const T: Record<string, string> = {
   "Une pause met l’écran en veille puis il reprend tout seul (aussi d’un double appui sur l’objet). Le réveil reste actif.": "Tauko laittaa näytön valmiustilaan, ja se jatkuu itsestään (myös kaksoispainalluksella laitteesta). Herätys pysyy päällä.",
   "L’allure de l’écran de l’objet : police, séparations, barre d’info, le fond noir la nuit et la veille.": "Laitteen näytön ulkoasu: fontti, erottimet, tietopalkki, musta tausta yöllä ja valmiustila.",
   "Logiciel de l’objet": "Laiteohjelmisto",
+  "Horloge de nuit": "Yökello",
 };
 export default T;

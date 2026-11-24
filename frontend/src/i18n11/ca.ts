@@ -3128,5 +3128,6 @@ const T: Record<string, string> = {
   "Une pause met l’écran en veille puis il reprend tout seul (aussi d’un double appui sur l’objet). Le réveil reste actif.": "Una pausa posa la pantalla en repòs i després es reprèn sola (també amb un doble toc al dispositiu). L’alarma continua activa.",
   "L’allure de l’écran de l’objet : police, séparations, barre d’info, le fond noir la nuit et la veille.": "L’aspecte de la pantalla del dispositiu: tipus de lletra, separacions, barra d’informació, fons negre a la nit i repòs.",
   "Logiciel de l’objet": "Microprogramari",
+  "Horloge de nuit": "Rellotge de nit",
 };
 export default T;

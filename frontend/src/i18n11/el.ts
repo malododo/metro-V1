@@ -3128,5 +3128,6 @@ const T: Record<string, string> = {
   "Une pause met l’écran en veille puis il reprend tout seul (aussi d’un double appui sur l’objet). Le réveil reste actif.": "Η παύση βάζει την οθόνη σε αναμονή και μετά συνεχίζει μόνη της (και με διπλό πάτημα στη συσκευή). Το ξυπνητήρι μένει ενεργό.",
   "L’allure de l’écran de l’objet : police, séparations, barre d’info, le fond noir la nuit et la veille.": "Η εμφάνιση της οθόνης της συσκευής: γραμματοσειρά, διαχωριστικά, γραμμή πληροφοριών, μαύρο φόντο τη νύχτα και αναμονή.",
   "Logiciel de l’objet": "Υλικολογισμικό",
+  "Horloge de nuit": "Νυχτερινό ρολόι",
 };
 export default T;
