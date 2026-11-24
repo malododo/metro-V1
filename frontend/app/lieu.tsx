@@ -38,7 +38,7 @@ export default function PlacePage() {
   const [pinLabel, setPinLabel] = useState<string | null>(null); // l'adresse du nouveau point (quand on la trouve)
   const at: LatLon | null = pin ?? (place ? { lat: place.address.lat, lon: place.address.lon } : null);
   const around = useStopsAround(at, m.profile?.pace ?? "normal");
-  if (!place) return <SubPage title={t("Lieu")} back="Départs"><Text style={s.lead}>{t("Ce lieu n’existe plus.")}</Text></SubPage>;
+  if (!place) return <SubPage title={t("Lieu")} back="Mes lieux"><Text style={s.lead}>{t("Ce lieu n’existe plus.")}</Text></SubPage>;
   const tint = PLACE_TINT[place.icon] ?? colors.brandPrimary;
   const lines = screenLines(m.device).filter((l) => l.placeId === place.id);
   const live = new Map((m.v?.transit ?? []).map((e) => [e.id, e]));
@@ -67,7 +67,7 @@ export default function PlacePage() {
   const label = pin ? (pinLabel ?? t("ce point")) : place.address.label;
 
   return (
-    <SubPage title={place.name} back="Départs" testID="place-page">
+    <SubPage title={place.name} back="Mes lieux" testID="place-page">
       {created ? (
         <View style={[s.tip, { backgroundColor: colors.brandHalo }]}>
           <Lucide name="sparkles" size={18} color={colors.brandPrimary} />

@@ -161,7 +161,7 @@ export default function Timetables() {
   );
   if (!line)
     return (
-      <SubPage title="Fiches horaires" back="Départs" testID="timetables" lead="Tous les passages prévus d’une ligne, en semaine, le samedi et le dimanche.">
+      <SubPage title="Fiches horaires" back="Mes lieux" testID="timetables" lead="Tous les passages prévus d’une ligne, en semaine, le samedi et le dimanche.">
         {lines.length ? (
           <View style={[s.card, { backgroundColor: g.card, marginTop: 16 }]}>
             {lines.map((l, i) => (
@@ -203,7 +203,7 @@ export default function Timetables() {
   const dateLabel = tt?.date ? new Date(`${tt.date}T12:00:00`).toLocaleDateString(locale(), { weekday: "long", day: "numeric", month: "long" }) : null;
 
   return (
-    <SubPage title={line.station.name} back={via === "list" || via === "station" ? "Horaires" : via === "map" ? "Carte" : "Départs"} testID="timetable">
+    <SubPage title={line.station.name} back={via === "list" || via === "station" ? "Horaires" : via === "map" ? "Carte" : "Mes lieux"} testID="timetable">
       <View style={s.head}>
         <LineBadge line={line.line} />
         {line.id === "any" && groups.length > 1 ? null : <Text style={s.dir} numberOfLines={1}>{line.both ? t("Les deux directions") : `→ ${line.direction ?? ""}`}</Text>}
