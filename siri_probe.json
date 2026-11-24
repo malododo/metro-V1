@@ -1,0 +1,2202 @@
+[
+ {
+  "title": "Réseau européen BlaBlaCar Bus",
+  "url": "https://open-data.bus.blablacar.com/api/siri-lite",
+  "kind": "lite",
+  "tries": [
+   {
+    "requestor": "",
+    "error": "HTTPStatusError: Client error '404 Not Found' for url 'https://open-data.bus.blablacar.com/api/siri-lite/stoppoints-discovery'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/"
+   }
+  ]
+ },
+ {
+  "title": "Réseau SNCF TGV, Intercités et TER",
+  "url": "https://proxy.transport.data.gouv.fr/resource",
+  "kind": "lite",
+  "tries": [
+   {
+    "requestor": "",
+    "error": "HTTPStatusError: Client error '404 Not Found' for url 'https://proxy.transport.data.gouv.fr/resource/stoppoints-discovery'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP"
+   }
+  ]
+ },
+ {
+  "title": "Réseau SNCF TGV, Intercités et TER",
+  "url": "https://proxy.transport.data.gouv.fr/resource/sncf-siri-lite-situation-exchange",
+  "kind": "lite",
+  "tries": [
+   {
+    "requestor": "",
+    "points": 0,
+    "head": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?><Siri xmlns=\"http://www.siri.org.uk/siri\" xmlns:acsb=\"http://www.ifopt.org.uk/acsb\" xmlns:ifopt=\"http://www.ifopt.org.uk/ifopt\" xmlns:datex=\"http"
+   }
+  ]
+ },
+ {
+  "title": "Réseaux urbains et interurbains d'Île-de-France Mobilités (IDFM)",
+  "url": "https://prim.iledefrance-mobilites.fr/marketplace",
+  "kind": "lite",
+  "tries": [
+   {
+    "requestor": "",
+    "error": "HTTPStatusError: Client error '403 Forbidden' for url 'https://prim.iledefrance-mobilites.fr/marketplace/stoppoints-discovery'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/"
+   }
+  ]
+ },
+ {
+  "title": "Réseaux urbains et interurbains d'Île-de-France Mobilités (IDFM)",
+  "url": "https://prim.iledefrance-mobilites.fr/marketplace",
+  "kind": "lite",
+  "tries": [
+   {
+    "requestor": "",
+    "error": "HTTPStatusError: Client error '403 Forbidden' for url 'https://prim.iledefrance-mobilites.fr/marketplace/stoppoints-discovery'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/"
+   }
+  ]
+ },
+ {
+  "title": "Réseaux urbains et interurbains d'Île-de-France Mobilités (IDFM)",
+  "url": "https://prim.iledefrance-mobilites.fr/marketplace",
+  "kind": "lite",
+  "tries": [
+   {
+    "requestor": "",
+    "error": "HTTPStatusError: Client error '403 Forbidden' for url 'https://prim.iledefrance-mobilites.fr/marketplace/stoppoints-discovery'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/"
+   }
+  ]
+ },
+ {
+  "title": "Agrégat des réseaux urbains et interurbains des Pays de la Loire",
+  "url": "https://api.okina.fr/gateway/pdl/realtime/anshar/ws/services",
+  "kind": "soap",
+  "tries": [
+   {
+    "requestor": "open-data",
+    "points": 10558,
+    "head": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<soapenv:Envelope xmlns:soapenv=\"http://schemas.xmlsoap.org/soap/envelope/\">\n   <soapenv:Body>\n      <StopPointsDiscoveryResponse xmlns=\"http://wsdl.siri.org.uk\"",
+    "visits_error": "HTTPStatusError: Client error '429 Too Many Requests' for url 'https://api.okina.fr/gateway/pdl/realtime/anshar/ws/services'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/HT"
+   }
+  ]
+ },
+ {
+  "title": "Réseaux urbains de la Métropole Aix-Marseille-Provence",
+  "url": "https://siri.lametropolemobilite.fr/ULY_RTMOM",
+  "kind": "soap",
+  "tries": [
+   {
+    "requestor": "open-data",
+    "error": "ConnectTimeout: "
+   },
+   {
+    "requestor": "opendata",
+    "error": "ConnectTimeout: "
+   },
+   {
+    "requestor": "QuaiDheure",
+    "error": "ConnectTimeout: "
+   },
+   {
+    "requestor": "anonymous",
+    "error": "ConnectTimeout: "
+   }
+  ]
+ },
+ {
+  "title": "Réseaux urbains de la Métropole Aix-Marseille-Provence",
+  "url": "https://siri.lametropolemobilite.fr/COL_SUMIAN",
+  "kind": "soap",
+  "tries": [
+   {
+    "requestor": "open-data",
+    "error": "ConnectTimeout: "
+   },
+   {
+    "requestor": "opendata",
+    "error": "ConnectTimeout: "
+   },
+   {
+    "requestor": "QuaiDheure",
+    "error": "ConnectTimeout: "
+   },
+   {
+    "requestor": "anonymous",
+    "error": "ConnectTimeout: "
+   }
+  ]
+ },
+ {
+  "title": "Réseaux urbains de la Métropole Aix-Marseille-Provence",
+  "url": "https://siri.lametropolemobilite.fr/PAM_REG_GAR",
+  "kind": "soap",
+  "tries": [
+   {
+    "requestor": "open-data",
+    "error": "ConnectTimeout: "
+   },
+   {
+    "requestor": "opendata",
+    "error": "ConnectTimeout: "
+   },
+   {
+    "requestor": "QuaiDheure",
+    "error": "ConnectTimeout: "
+   },
+   {
+    "requestor": "anonymous",
+    "error": "ConnectTimeout: "
+   }
+  ]
+ },
+ {
+  "title": "Réseaux urbains de la Métropole Aix-Marseille-Provence",
+  "url": "https://siri.lametropolemobilite.fr/ULY_TRANSDEV",
+  "kind": "soap",
+  "tries": [
+   {
+    "requestor": "open-data",
+    "error": "ConnectTimeout: "
+   },
+   {
+    "requestor": "opendata",
+    "error": "ConnectTimeout: "
+   },
+   {
+    "requestor": "QuaiDheure",
+    "error": "ConnectTimeout: "
+   },
+   {
+    "requestor": "anonymous",
+    "error": "ConnectTimeout: "
+   }
+  ]
+ },
+ {
+  "title": "Réseaux urbains de la Métropole Aix-Marseille-Provence",
+  "url": "https://siri.lametropolemobilite.fr/CTZ_SUMA",
+  "kind": "soap",
+  "tries": [
+   {
+    "requestor": "open-data",
+    "error": "ConnectTimeout: "
+   },
+   {
+    "requestor": "opendata",
+    "error": "ConnectTimeout: "
+   },
+   {
+    "requestor": "QuaiDheure",
+    "error": "ConnectTimeout: "
+   },
+   {
+    "requestor": "anonymous",
+    "error": "ConnectTimeout: "
+   }
+  ]
+ },
+ {
+  "title": "Réseaux urbains de la Métropole Aix-Marseille-Provence",
+  "url": "https://siri.lametropolemobilite.fr/PAM_SUMIAN",
+  "kind": "soap",
+  "tries": [
+   {
+    "requestor": "open-data",
+    "error": "ConnectTimeout: "
+   },
+   {
+    "requestor": "opendata",
+    "error": "ConnectTimeout: "
+   },
+   {
+    "requestor": "QuaiDheure",
+    "error": "ConnectTimeout: "
+   },
+   {
+    "requestor": "anonymous",
+    "error": "ConnectTimeout: "
+   }
+  ]
+ },
+ {
+  "title": "Réseaux urbains de la Métropole Aix-Marseille-Provence",
+  "url": "https://siri.lametropolemobilite.fr/MRC_SUMA",
+  "kind": "soap",
+  "tries": [
+   {
+    "requestor": "open-data",
+    "error": "ConnectTimeout: "
+   },
+   {
+    "requestor": "opendata",
+    "error": "ConnectTimeout: "
+   },
+   {
+    "requestor": "QuaiDheure",
+    "error": "ConnectTimeout: "
+   },
+   {
+    "requestor": "anonymous",
+    "error": "ConnectTimeout: "
+   }
+  ]
+ },
+ {
+  "title": "Réseaux urbains de la Métropole Aix-Marseille-Provence",
+  "url": "https://siri.lametropolemobilite.fr/PAM_TRANSDEV",
+  "kind": "soap",
+  "tries": [
+   {
+    "requestor": "open-data",
+    "error": "ConnectTimeout: "
+   },
+   {
+    "requestor": "opendata",
+    "error": "ConnectTimeout: "
+   },
+   {
+    "requestor": "QuaiDheure",
+    "error": "ConnectTimeout: "
+   },
+   {
+    "requestor": "anonymous",
+    "error": "ConnectTimeout: "
+   }
+  ]
+ },
+ {
+  "title": "Réseaux urbains de la Métropole Aix-Marseille-Provence",
+  "url": "https://siri.lametropolemobilite.fr/CTZ_TRANSDEV",
+  "kind": "soap",
+  "tries": [
+   {
+    "requestor": "open-data",
+    "error": "ConnectTimeout: "
+   },
+   {
+    "requestor": "opendata",
+    "error": "ConnectTimeout: "
+   },
+   {
+    "requestor": "QuaiDheure",
+    "error": "ConnectTimeout: "
+   },
+   {
+    "requestor": "anonymous",
+    "error": "ConnectTimeout: "
+   }
+  ]
+ },
+ {
+  "title": "Réseaux urbains de la Métropole Aix-Marseille-Provence",
+  "url": "https://siri.lametropolemobilite.fr/BDE_URB",
+  "kind": "soap",
+  "tries": [
+   {
+    "requestor": "open-data",
+    "error": "ConnectTimeout: "
+   },
+   {
+    "requestor": "opendata",
+    "error": "ConnectTimeout: "
+   },
+   {
+    "requestor": "QuaiDheure",
+    "error": "ConnectTimeout: "
+   },
+   {
+    "requestor": "anonymous",
+    "error": "ConnectTimeout: "
+   }
+  ]
+ },
+ {
+  "title": "Réseaux urbains de la Métropole Aix-Marseille-Provence",
+  "url": "https://siri.lametropolemobilite.fr/AER_RDT13",
+  "kind": "soap",
+  "tries": [
+   {
+    "requestor": "open-data",
+    "error": "ConnectTimeout: "
+   },
+   {
+    "requestor": "opendata",
+    "error": "ConnectTimeout: "
+   },
+   {
+    "requestor": "QuaiDheure",
+    "error": "ConnectTimeout: "
+   },
+   {
+    "requestor": "anonymous",
+    "error": "ConnectTimeout: "
+   }
+  ]
+ },
+ {
+  "title": "Réseaux urbains de la Métropole Aix-Marseille-Provence",
+  "url": "https://siri.lametropolemobilite.fr/KPA",
+  "kind": "soap",
+  "tries": [
+   {
+    "requestor": "open-data",
+    "error": "ConnectTimeout: "
+   },
+   {
+    "requestor": "opendata",
+    "error": "ConnectTimeout: "
+   },
+   {
+    "requestor": "QuaiDheure",
+    "error": "ConnectTimeout: "
+   },
+   {
+    "requestor": "anonymous",
+    "error": "ConnectTimeout: "
+   }
+  ]
+ },
+ {
+  "title": "Réseaux urbains de la Métropole Aix-Marseille-Provence",
+  "url": "https://siri.lametropolemobilite.fr/LIB_URB",
+  "kind": "soap",
+  "tries": [
+   {
+    "requestor": "open-data",
+    "error": "ConnectTimeout: "
+   },
+   {
+    "requestor": "opendata",
+    "error": "ConnectTimeout: "
+   },
+   {
+    "requestor": "QuaiDheure",
+    "error": "ConnectTimeout: "
+   },
+   {
+    "requestor": "anonymous",
+    "error": "ConnectTimeout: "
+   }
+  ]
+ },
+ {
+  "title": "Réseaux urbains de la Métropole Aix-Marseille-Provence",
+  "url": "https://siri.lametropolemobilite.fr/COL_RTMEM",
+  "kind": "soap",
+  "tries": [
+   {
+    "requestor": "open-data",
+    "error": "ConnectTimeout: "
+   },
+   {
+    "requestor": "opendata",
+    "error": "ConnectTimeout: "
+   },
+   {
+    "requestor": "QuaiDheure",
+    "error": "ConnectTimeout: "
+   },
+   {
+    "requestor": "anonymous",
+    "error": "ConnectTimeout: "
+   }
+  ]
+ },
+ {
+  "title": "Réseaux urbains de la Métropole Aix-Marseille-Provence",
+  "url": "https://siri.lametropolemobilite.fr/AUB_TPE",
+  "kind": "soap",
+  "tries": [
+   {
+    "requestor": "open-data",
+    "error": "ConnectTimeout: "
+   },
+   {
+    "requestor": "opendata",
+    "error": "ConnectTimeout: "
+   },
+   {
+    "requestor": "QuaiDheure",
+    "error": "ConnectTimeout: "
+   },
+   {
+    "requestor": "anonymous",
+    "error": "ConnectTimeout: "
+   }
+  ]
+ },
+ {
+  "title": "Réseaux urbains de la Métropole Aix-Marseille-Provence",
+  "url": "https://siri.lametropolemobilite.fr/RTM",
+  "kind": "soap",
+  "tries": [
+   {
+    "requestor": "open-data",
+    "error": "ConnectTimeout: "
+   },
+   {
+    "requestor": "opendata",
+    "error": "ConnectTimeout: "
+   },
+   {
+    "requestor": "QuaiDheure",
+    "error": "ConnectTimeout: "
+   },
+   {
+    "requestor": "anonymous",
+    "error": "ConnectTimeout: "
+   }
+  ]
+ },
+ {
+  "title": "Réseaux urbains de la Métropole Aix-Marseille-Provence",
+  "url": "https://siri.lametropolemobilite.fr/PAM_SUMA",
+  "kind": "soap",
+  "tries": [
+   {
+    "requestor": "open-data",
+    "error": "ConnectTimeout: "
+   },
+   {
+    "requestor": "opendata",
+    "error": "ConnectTimeout: "
+   },
+   {
+    "requestor": "QuaiDheure",
+    "error": "ConnectTimeout: "
+   },
+   {
+    "requestor": "anonymous",
+    "error": "ConnectTimeout: "
+   }
+  ]
+ },
+ {
+  "title": "Réseaux urbains de la Métropole Aix-Marseille-Provence",
+  "url": "https://siri.lametropolemobilite.fr/CIG_RTMEM",
+  "kind": "soap",
+  "tries": [
+   {
+    "requestor": "open-data",
+    "error": "ConnectTimeout: "
+   },
+   {
+    "requestor": "opendata",
+    "error": "ConnectTimeout: "
+   },
+   {
+    "requestor": "QuaiDheure",
+    "error": "ConnectTimeout: "
+   },
+   {
+    "requestor": "anonymous",
+    "error": "ConnectTimeout: "
+   }
+  ]
+ },
+ {
+  "title": "Réseaux urbains de la Métropole Aix-Marseille-Provence",
+  "url": "https://siri.lametropolemobilite.fr/CTZ_AZU",
+  "kind": "soap",
+  "tries": [
+   {
+    "requestor": "open-data",
+    "error": "ConnectTimeout: "
+   },
+   {
+    "requestor": "opendata",
+    "error": "ConnectTimeout: "
+   },
+   {
+    "requestor": "QuaiDheure",
+    "error": "ConnectTimeout: "
+   },
+   {
+    "requestor": "anonymous",
+    "error": "ConnectTimeout: "
+   }
+  ]
+ },
+ {
+  "title": "Réseaux urbains de la Métropole Aix-Marseille-Provence",
+  "url": "https://siri.lametropolemobilite.fr/MRC_AZU",
+  "kind": "soap",
+  "tries": [
+   {
+    "requestor": "open-data",
+    "error": "ConnectTimeout: "
+   },
+   {
+    "requestor": "opendata",
+    "error": "ConnectTimeout: "
+   },
+   {
+    "requestor": "QuaiDheure",
+    "error": "ConnectTimeout: "
+   },
+   {
+    "requestor": "anonymous",
+    "error": "ConnectTimeout: "
+   }
+  ]
+ },
+ {
+  "title": "Réseaux urbains de la Métropole Aix-Marseille-Provence",
+  "url": "https://siri.lametropolemobilite.fr/PAM_SAP",
+  "kind": "soap",
+  "tries": [
+   {
+    "requestor": "open-data",
+    "error": "ConnectTimeout: "
+   },
+   {
+    "requestor": "opendata",
+    "error": "ConnectTimeout: "
+   },
+   {
+    "requestor": "QuaiDheure",
+    "error": "ConnectTimeout: "
+   },
+   {
+    "requestor": "anonymous",
+    "error": "ConnectTimeout: "
+   }
+  ]
+ },
+ {
+  "title": "Réseaux urbains de la Métropole Aix-Marseille-Provence",
+  "url": "https://siri.lametropolemobilite.fr/COL_SUMA",
+  "kind": "soap",
+  "tries": [
+   {
+    "requestor": "open-data",
+    "error": "ConnectTimeout: "
+   },
+   {
+    "requestor": "opendata",
+    "error": "ConnectTimeout: "
+   },
+   {
+    "requestor": "QuaiDheure",
+    "error": "ConnectTimeout: "
+   },
+   {
+    "requestor": "anonymous",
+    "error": "ConnectTimeout: "
+   }
+  ]
+ },
+ {
+  "title": "Réseaux urbains de la Métropole Aix-Marseille-Provence",
+  "url": "https://siri.lametropolemobilite.fr/CTZ_KEOLIS",
+  "kind": "soap",
+  "tries": [
+   {
+    "requestor": "open-data",
+    "error": "ConnectTimeout: "
+   },
+   {
+    "requestor": "opendata",
+    "error": "ConnectTimeout: "
+   },
+   {
+    "requestor": "QuaiDheure",
+    "error": "ConnectTimeout: "
+   },
+   {
+    "requestor": "anonymous",
+    "error": "ConnectTimeout: "
+   }
+  ]
+ },
+ {
+  "title": "Réseaux urbains de la Métropole Aix-Marseille-Provence",
+  "url": "https://siri.lametropolemobilite.fr/AER_TRANSDEV",
+  "kind": "soap",
+  "tries": [
+   {
+    "requestor": "open-data",
+    "error": "ConnectTimeout: "
+   },
+   {
+    "requestor": "opendata",
+    "error": "ConnectTimeout: "
+   },
+   {
+    "requestor": "QuaiDheure",
+    "error": "ConnectTimeout: "
+   },
+   {
+    "requestor": "anonymous",
+    "error": "ConnectTimeout: "
+   }
+  ]
+ },
+ {
+  "title": "Réseaux urbains de la Métropole Aix-Marseille-Provence",
+  "url": "https://siri.lametropolemobilite.fr/ULY_KEOLIS",
+  "kind": "soap",
+  "tries": [
+   {
+    "requestor": "open-data",
+    "error": "ConnectTimeout: "
+   },
+   {
+    "requestor": "opendata",
+    "error": "ConnectTimeout: "
+   },
+   {
+    "requestor": "QuaiDheure",
+    "error": "ConnectTimeout: "
+   },
+   {
+    "requestor": "anonymous",
+    "error": "ConnectTimeout: "
+   }
+  ]
+ },
+ {
+  "title": "Réseaux urbains de la Métropole Aix-Marseille-Provence",
+  "url": "https://siri.lametropolemobilite.fr/CTZ_RDT13",
+  "kind": "soap",
+  "tries": [
+   {
+    "requestor": "open-data",
+    "error": "ConnectTimeout: "
+   },
+   {
+    "requestor": "opendata",
+    "error": "ConnectTimeout: "
+   },
+   {
+    "requestor": "QuaiDheure",
+    "error": "ConnectTimeout: "
+   },
+   {
+    "requestor": "anonymous",
+    "error": "ConnectTimeout: "
+   }
+  ]
+ },
+ {
+  "title": "Réseaux urbains de la Métropole Aix-Marseille-Provence",
+  "url": "https://siri.lametropolemobilite.fr/CTB_TRANSDEV",
+  "kind": "soap",
+  "tries": [
+   {
+    "requestor": "open-data",
+    "error": "ConnectTimeout: "
+   },
+   {
+    "requestor": "opendata",
+    "error": "ConnectTimeout: "
+   },
+   {
+    "requestor": "QuaiDheure",
+    "error": "ConnectTimeout: "
+   },
+   {
+    "requestor": "anonymous",
+    "error": "ConnectTimeout: "
+   }
+  ]
+ },
+ {
+  "title": "Réseaux urbains de la Métropole Aix-Marseille-Provence",
+  "url": "https://siri.lametropolemobilite.fr/CIO_RTMEM",
+  "kind": "soap",
+  "tries": [
+   {
+    "requestor": "open-data",
+    "error": "ConnectTimeout: "
+   },
+   {
+    "requestor": "opendata",
+    "error": "ConnectTimeout: "
+   },
+   {
+    "requestor": "QuaiDheure",
+    "error": "ConnectTimeout: "
+   },
+   {
+    "requestor": "anonymous",
+    "error": "ConnectTimeout: "
+   }
+  ]
+ },
+ {
+  "title": "Réseaux urbains de la Métropole Aix-Marseille-Provence",
+  "url": "https://siri.lametropolemobilite.fr/CTB_RDT13",
+  "kind": "soap",
+  "tries": [
+   {
+    "requestor": "open-data",
+    "error": "ConnectTimeout: "
+   },
+   {
+    "requestor": "opendata",
+    "error": "ConnectTimeout: "
+   },
+   {
+    "requestor": "QuaiDheure",
+    "error": "ConnectTimeout: "
+   },
+   {
+    "requestor": "anonymous",
+    "error": "ConnectTimeout: "
+   }
+  ]
+ },
+ {
+  "title": "Réseaux urbains de la Métropole Aix-Marseille-Provence",
+  "url": "https://siri.lametropolemobilite.fr/CTB_AZU",
+  "kind": "soap",
+  "tries": [
+   {
+    "requestor": "open-data",
+    "error": "ConnectTimeout: "
+   },
+   {
+    "requestor": "opendata",
+    "error": "ConnectTimeout: "
+   },
+   {
+    "requestor": "QuaiDheure",
+    "error": "ConnectTimeout: "
+   },
+   {
+    "requestor": "anonymous",
+    "error": "ConnectTimeout: "
+   }
+  ]
+ },
+ {
+  "title": "Réseau urbain TCL",
+  "url": "https://data.grandlyon.com/siri-lite/2.0",
+  "kind": "lite",
+  "tries": [
+   {
+    "requestor": "",
+    "error": "HTTPStatusError: Client error '401 Unauthorized' for url 'https://data.grandlyon.com/siri-lite/2.0/stoppoints-discovery'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/S"
+   }
+  ]
+ },
+ {
+  "title": "Réseau urbain TCL",
+  "url": "https://data.grandlyon.com/siri-lite/2.0",
+  "kind": "lite",
+  "tries": [
+   {
+    "requestor": "",
+    "error": "HTTPStatusError: Client error '401 Unauthorized' for url 'https://data.grandlyon.com/siri-lite/2.0/stoppoints-discovery'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/S"
+   }
+  ]
+ },
+ {
+  "title": "Réseau urbain TCL",
+  "url": "https://data.grandlyon.com/siri-lite/2.0",
+  "kind": "lite",
+  "tries": [
+   {
+    "requestor": "",
+    "error": "HTTPStatusError: Client error '401 Unauthorized' for url 'https://data.grandlyon.com/siri-lite/2.0/stoppoints-discovery'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/S"
+   }
+  ]
+ },
+ {
+  "title": "Réseau urbain ilévia",
+  "url": "https://urldefense.com/v3/__https://proxy.transport.data.gouv.fr/resource/ilevia-lille-siri-sm__;!!DY3y3TSHDxRwb2ne!hSc-lB3PmShqNFJ78gUHJhwSqy_bkuSUBAkh6Ih3zAFp04_YkTdTqjQV0hyC9InTHwCxxapjqk_VPtRCVIpb3jaqashDBiO7h7P4$",
+  "kind": "soap",
+  "tries": [
+   {
+    "requestor": "open-data",
+    "error": "HTTPStatusError: Client error '405 Not Allowed' for url 'https://urldefense.com/v3/__https://proxy.transport.data.gouv.fr/resource/ilevia-lille-siri-sm__;!!DY3y3TSHDxRwb2ne!hSc-lB3PmShqNFJ78gUHJhwSqy_"
+   },
+   {
+    "requestor": "opendata",
+    "error": "HTTPStatusError: Client error '405 Not Allowed' for url 'https://urldefense.com/v3/__https://proxy.transport.data.gouv.fr/resource/ilevia-lille-siri-sm__;!!DY3y3TSHDxRwb2ne!hSc-lB3PmShqNFJ78gUHJhwSqy_"
+   },
+   {
+    "requestor": "QuaiDheure",
+    "error": "HTTPStatusError: Client error '405 Not Allowed' for url 'https://urldefense.com/v3/__https://proxy.transport.data.gouv.fr/resource/ilevia-lille-siri-sm__;!!DY3y3TSHDxRwb2ne!hSc-lB3PmShqNFJ78gUHJhwSqy_"
+   },
+   {
+    "requestor": "anonymous",
+    "error": "HTTPStatusError: Client error '405 Not Allowed' for url 'https://urldefense.com/v3/__https://proxy.transport.data.gouv.fr/resource/ilevia-lille-siri-sm__;!!DY3y3TSHDxRwb2ne!hSc-lB3PmShqNFJ78gUHJhwSqy_"
+   }
+  ]
+ },
+ {
+  "title": "Réseau urbain et scolaire TBM",
+  "url": "https://bdx.mecatran.com/utw/ws/siri/2.0/bordeaux/stoppoints-discovery.json?AccountKey=opendata-bordeaux-metropole-flux-gtfs-rt",
+  "kind": "lite",
+  "tries": [
+   {
+    "requestor": "",
+    "points": 0,
+    "head": "{\"Siri\":{\"StopPointsDelivery\":{\"ResponseTimestamp\":\"2026-11-24T11:00:16Z\",\"Version\":\"2.0\",\"Status\":true,\"ErrorCondition\":{\"UnapprovedKeyAccessError\":{\"ErrorText\":\"Missing required access key\"}}}}}"
+   }
+  ]
+ },
+ {
+  "title": "Réseau urbain et scolaire TBM",
+  "url": "https://bdx.mecatran.com/utw/ws/siri/2.0/bordeaux/stop-monitoring.json?AccountKey=opendata-bordeaux-metropole-flux-gtfs-rt&MonitoringRef=bordeaux:StopPoint:BP:5173:LOC",
+  "kind": "lite",
+  "tries": [
+   {
+    "requestor": "",
+    "points": 0,
+    "head": "{\"Siri\":{\"ServiceDelivery\":{\"ResponseTimestamp\":\"2026-11-24T11:00:16Z\",\"Version\":\"2.0\",\"ProducerRef\":\"bordeaux\",\"ResponseMessageIdentifier\":\"bordeaux:StopMonitoring:5476052\",\"StopMonitoringDelivery\":["
+   }
+  ]
+ },
+ {
+  "title": "Réseau urbain et scolaire TBM",
+  "url": "https://bdx.mecatran.com/utw/ws/siri/2.0/bordeaux/lines-discovery.json?AccountKey=opendata-bordeaux-metropole-flux-gtfs-rt",
+  "kind": "lite",
+  "tries": [
+   {
+    "requestor": "",
+    "points": 0,
+    "head": "{\"Siri\":{\"LinesDelivery\":{\"ResponseTimestamp\":\"2026-11-24T11:00:16Z\",\"Version\":\"2.0\",\"Status\":true,\"ErrorCondition\":{\"UnapprovedKeyAccessError\":{\"ErrorText\":\"Missing required access key\"}}}}}"
+   }
+  ]
+ },
+ {
+  "title": "Réseau urbain et scolaire TBM",
+  "url": "https://bdx.mecatran.com/utw/ws/siri/2.0/bordeaux/estimated-timetable.json?AccountKey=opendata-bordeaux-metropole-flux-gtfs-rt&LineRef=bordeaux:Line:01:LOC&DirectionRef=0",
+  "kind": "lite",
+  "tries": [
+   {
+    "requestor": "",
+    "points": 0,
+    "head": "{\"Siri\":{\"ServiceDelivery\":{\"ResponseTimestamp\":\"2026-11-24T11:00:16Z\",\"Version\":\"2.0\",\"ProducerRef\":\"bordeaux\",\"ResponseMessageIdentifier\":\"bordeaux:EstimatedTimetable:5476051\",\"EstimatedTimetableDel"
+   }
+  ]
+ },
+ {
+  "title": "Réseau urbain et scolaire TBM",
+  "url": "https://bdx.mecatran.com/utw/ws/siri/2.0/bordeaux/check-status.json",
+  "kind": "lite",
+  "tries": [
+   {
+    "requestor": "",
+    "error": "HTTPStatusError: Client error '404 Not Found' for url 'https://bdx.mecatran.com/utw/ws/siri/2.0/bordeaux/check-status.json/stoppoints-discovery'\nFor more information check: https://developer.mozilla.o"
+   }
+  ]
+ },
+ {
+  "title": "Réseau urbain et scolaire TBM",
+  "url": "https://bdx.mecatran.com/utw/ws/siri/2.0/bordeaux/general-message.json?AccountKey=opendata-bordeaux-metropole-flux-gtfs-rt",
+  "kind": "lite",
+  "tries": [
+   {
+    "requestor": "",
+    "points": 0,
+    "head": "{\"Siri\":{\"ServiceDelivery\":{\"Version\":\"2.0\",\"ProducerRef\":\"bordeaux\",\"ResponseMessageIdentifier\":\"bordeaux:GeneralMessage:608149\",\"GeneralMessageDelivery\":[{\"ResponseTimestamp\":\"2026-11-24T11:00:16Z\","
+   }
+  ]
+ },
+ {
+  "title": "Réseau urbain Naolib",
+  "url": "https://api.okina.fr/gateway/sem/realtime/siri?api-key=transportdatagouv",
+  "kind": "lite",
+  "tries": [
+   {
+    "requestor": "",
+    "error": "ParseError: no element found: line 1, column 0"
+   }
+  ]
+ },
+ {
+  "title": "Réseau urbain Naolib",
+  "url": "https://api.okina.fr/gateway/sem/realtime/anshar/services",
+  "kind": "soap",
+  "tries": [
+   {
+    "requestor": "open-data",
+    "points": 0,
+    "head": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><S:Envelope xmlns:S=\"http://schemas.xmlsoap.org/soap/envelope/\"><S:Body><sw:StopPointsDiscovery xmlns:sw=\"http://wsdl.siri.org.uk\" xmlns:siri=\"http://www.siri.org"
+   },
+   {
+    "requestor": "opendata",
+    "error": "HTTPStatusError: Client error '429 Too Many Requests' for url 'https://api.okina.fr/gateway/sem/realtime/anshar/services'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/"
+   },
+   {
+    "requestor": "QuaiDheure",
+    "error": "HTTPStatusError: Client error '429 Too Many Requests' for url 'https://api.okina.fr/gateway/sem/realtime/anshar/services'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/"
+   },
+   {
+    "requestor": "anonymous",
+    "error": "HTTPStatusError: Client error '429 Too Many Requests' for url 'https://api.okina.fr/gateway/sem/realtime/anshar/services'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/"
+   }
+  ]
+ },
+ {
+  "title": "Réseau urbain Lignes d'Azur",
+  "url": "https://ara-api.enroute.mobi/rla/siri",
+  "kind": "soap",
+  "tries": [
+   {
+    "requestor": "open-data",
+    "points": 5453,
+    "head": "<?xml version='1.0' encoding='utf-8'?>\n<S:Envelope xmlns:S=\"http://schemas.xmlsoap.org/soap/envelope/\">\n<S:Body>\n<sw:StopPointsDiscoveryResponse xmlns:sw=\"http://wsdl.siri.org.uk\" xmlns:siri=\"http://w",
+    "visits": 11
+   }
+  ]
+ },
+ {
+  "title": "Réseau urbain CTS",
+  "url": "https://api.cts-strasbourg.eu/v1/siri/2.0",
+  "kind": "lite",
+  "tries": [
+   {
+    "requestor": "",
+    "error": "HTTPStatusError: Client error '401 Unauthorized' for url 'https://api.cts-strasbourg.eu/v1/siri/2.0/stoppoints-discovery'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/"
+   }
+  ]
+ },
+ {
+  "title": "Réseau urbain CTS",
+  "url": "https://api.cts-strasbourg.eu/v1/siri/2.0",
+  "kind": "lite",
+  "tries": [
+   {
+    "requestor": "",
+    "error": "HTTPStatusError: Client error '401 Unauthorized' for url 'https://api.cts-strasbourg.eu/v1/siri/2.0/stoppoints-discovery'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/"
+   }
+  ]
+ },
+ {
+  "title": "Réseau urbain CTS",
+  "url": "https://api.cts-strasbourg.eu/v1/siri/2.0",
+  "kind": "lite",
+  "tries": [
+   {
+    "requestor": "",
+    "error": "HTTPStatusError: Client error '401 Unauthorized' for url 'https://api.cts-strasbourg.eu/v1/siri/2.0/stoppoints-discovery'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/"
+   }
+  ]
+ },
+ {
+  "title": "Réseau urbain CTS",
+  "url": "https://api.cts-strasbourg.eu/v1/siri/2.0",
+  "kind": "lite",
+  "tries": [
+   {
+    "requestor": "",
+    "error": "HTTPStatusError: Client error '401 Unauthorized' for url 'https://api.cts-strasbourg.eu/v1/siri/2.0/stoppoints-discovery'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/"
+   }
+  ]
+ },
+ {
+  "title": "Réseau urbain CTS",
+  "url": "https://api.cts-strasbourg.eu/v1/siri/2.0",
+  "kind": "lite",
+  "tries": [
+   {
+    "requestor": "",
+    "error": "HTTPStatusError: Client error '401 Unauthorized' for url 'https://api.cts-strasbourg.eu/v1/siri/2.0/stoppoints-discovery'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/"
+   }
+  ]
+ },
+ {
+  "title": "Réseau urbain Mistral",
+  "url": "https://saes.ratpdev.com/rdtpm",
+  "kind": "soap",
+  "tries": [
+   {
+    "requestor": "open-data",
+    "points": 0,
+    "head": "<soap:Envelope xmlns:soap=\"http://schemas.xmlsoap.org/soap/envelope/\"><SOAP-ENV:Header xmlns:SOAP-ENV=\"http://schemas.xmlsoap.org/soap/envelope/\"/><soap:Body><ns1:StopPointsDiscoveryResponse xmlns:ns1"
+   },
+   {
+    "requestor": "opendata",
+    "points": 0,
+    "head": "<soap:Envelope xmlns:soap=\"http://schemas.xmlsoap.org/soap/envelope/\"><SOAP-ENV:Header xmlns:SOAP-ENV=\"http://schemas.xmlsoap.org/soap/envelope/\"/><soap:Body><ns1:StopPointsDiscoveryResponse xmlns:ns1"
+   },
+   {
+    "requestor": "QuaiDheure",
+    "points": 0,
+    "head": "<soap:Envelope xmlns:soap=\"http://schemas.xmlsoap.org/soap/envelope/\"><SOAP-ENV:Header xmlns:SOAP-ENV=\"http://schemas.xmlsoap.org/soap/envelope/\"/><soap:Body><ns1:StopPointsDiscoveryResponse xmlns:ns1"
+   },
+   {
+    "requestor": "anonymous",
+    "points": 0,
+    "head": "<soap:Envelope xmlns:soap=\"http://schemas.xmlsoap.org/soap/envelope/\"><SOAP-ENV:Header xmlns:SOAP-ENV=\"http://schemas.xmlsoap.org/soap/envelope/\"/><soap:Body><ns1:StopPointsDiscoveryResponse xmlns:ns1"
+   }
+  ]
+ },
+ {
+  "title": "Réseau interurbain - Dordogne (24)",
+  "url": "https://api.okina.fr/gateway/nam/realtime/anshar/ws/services/?datasetId=DORDOGNE",
+  "kind": "soap",
+  "tries": [
+   {
+    "requestor": "open-data",
+    "points": 0,
+    "head": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<soapenv:Envelope xmlns:soapenv=\"http://schemas.xmlsoap.org/soap/envelope/\">\n   <soapenv:Body>\n      <StopPointsDiscoveryResponse xmlns=\"http://wsdl.siri.org.uk\""
+   },
+   {
+    "requestor": "opendata",
+    "error": "HTTPStatusError: Client error '429 Too Many Requests' for url 'https://api.okina.fr/gateway/nam/realtime/anshar/ws/services/?datasetId=DORDOGNE'\nFor more information check: https://developer.mozilla.o"
+   },
+   {
+    "requestor": "QuaiDheure",
+    "error": "HTTPStatusError: Client error '429 Too Many Requests' for url 'https://api.okina.fr/gateway/nam/realtime/anshar/ws/services/?datasetId=DORDOGNE'\nFor more information check: https://developer.mozilla.o"
+   },
+   {
+    "requestor": "anonymous",
+    "error": "HTTPStatusError: Client error '429 Too Many Requests' for url 'https://api.okina.fr/gateway/nam/realtime/anshar/ws/services/?datasetId=DORDOGNE'\nFor more information check: https://developer.mozilla.o"
+   }
+  ]
+ },
+ {
+  "title": "Réseau urbain Transvilles",
+  "url": "https://ara-api.enroute.mobi/transvilles/siri",
+  "kind": "soap",
+  "tries": [
+   {
+    "requestor": "open-data",
+    "points": 1030,
+    "head": "<?xml version='1.0' encoding='utf-8'?>\n<S:Envelope xmlns:S=\"http://schemas.xmlsoap.org/soap/envelope/\">\n<S:Body>\n<sw:StopPointsDiscoveryResponse xmlns:sw=\"http://wsdl.siri.org.uk\" xmlns:siri=\"http://w",
+    "visits": 1
+   }
+  ]
+ },
+ {
+  "title": "Réseau urbain Irigo",
+  "url": "https://ara-api.enroute.mobi/irigo/siri",
+  "kind": "soap",
+  "tries": [
+   {
+    "requestor": "open-data",
+    "points": 0,
+    "head": "<?xml version='1.0' encoding='utf-8'?>\n<S:Envelope xmlns:S=\"http://schemas.xmlsoap.org/soap/envelope/\">\n<S:Body>\n\n  <S:Fault>\n    <faultcode>S:UnknownCredential</faultcode>\n    <faultstring>RequestorR"
+   },
+   {
+    "requestor": "opendata",
+    "points": 1761,
+    "head": "<?xml version='1.0' encoding='utf-8'?>\n<S:Envelope xmlns:S=\"http://schemas.xmlsoap.org/soap/envelope/\">\n<S:Body>\n<sw:StopPointsDiscoveryResponse xmlns:sw=\"http://wsdl.siri.org.uk\" xmlns:siri=\"http://w",
+    "visits": 18
+   }
+  ]
+ },
+ {
+  "title": "Réseau urbain Twisto",
+  "url": "https://api.okina.fr/gateway/cae/realtime/anshar/ws/services",
+  "kind": "soap",
+  "tries": [
+   {
+    "requestor": "open-data",
+    "points": 1588,
+    "head": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<soapenv:Envelope xmlns:soapenv=\"http://schemas.xmlsoap.org/soap/envelope/\">\n   <soapenv:Body>\n      <StopPointsDiscoveryResponse xmlns=\"http://wsdl.siri.org.uk\"",
+    "visits_error": "HTTPStatusError: Client error '429 Too Many Requests' for url 'https://api.okina.fr/gateway/cae/realtime/anshar/ws/services'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/HT"
+   }
+  ]
+ },
+ {
+  "title": "Réseau urbain LiA",
+  "url": "https://opendata.transports-lia.fr/api?wsdl",
+  "kind": "soap",
+  "tries": [
+   {
+    "requestor": "open-data",
+    "points": 0,
+    "head": "<soap:Envelope xmlns:soap=\"http://schemas.xmlsoap.org/soap/envelope/\"><soap:Header/><soap:Body><ns1:StopPointsDiscoveryResponse xmlns:ns1=\"http://wsdl.siri.org.uk\"><Answer xmlns:ns2=\"http://www.ifopt."
+   },
+   {
+    "requestor": "opendata",
+    "points": 1040,
+    "head": "<soap:Envelope xmlns:soap=\"http://schemas.xmlsoap.org/soap/envelope/\"><soap:Header/><soap:Body><ns1:StopPointsDiscoveryResponse xmlns:ns1=\"http://wsdl.siri.org.uk\"><Answer xmlns:ns2=\"http://www.ifopt.",
+    "visits": 5
+   }
+  ]
+ },
+ {
+  "title": "Réseau urbain Bibus",
+  "url": "https://ara-api.enroute.mobi/bibus/siri",
+  "kind": "soap",
+  "tries": [
+   {
+    "requestor": "open-data",
+    "points": 0,
+    "head": "<?xml version='1.0' encoding='utf-8'?>\n<S:Envelope xmlns:S=\"http://schemas.xmlsoap.org/soap/envelope/\">\n<S:Body>\n\n  <S:Fault>\n    <faultcode>S:UnknownCredential</faultcode>\n    <faultstring>RequestorR"
+   },
+   {
+    "requestor": "opendata",
+    "points": 1286,
+    "head": "<?xml version='1.0' encoding='utf-8'?>\n<S:Envelope xmlns:S=\"http://schemas.xmlsoap.org/soap/envelope/\">\n<S:Body>\n<sw:StopPointsDiscoveryResponse xmlns:sw=\"http://wsdl.siri.org.uk\" xmlns:siri=\"http://w",
+    "visits": 13
+   }
+  ]
+ },
+ {
+  "title": "Réseau urbain Ginko",
+  "url": "https://api.ginko.voyage/Siri/Siri.do",
+  "kind": "soap",
+  "tries": [
+   {
+    "requestor": "open-data",
+    "points": 0,
+    "head": "{ \"ok\": false, \"msg\": \"Une clé API est nécessaire pour utiliser l'API, plus d'information sur api.ginko.voyage\" }\n"
+   },
+   {
+    "requestor": "opendata",
+    "points": 0,
+    "head": "{ \"ok\": false, \"msg\": \"Une clé API est nécessaire pour utiliser l'API, plus d'information sur api.ginko.voyage\" }\n"
+   },
+   {
+    "requestor": "QuaiDheure",
+    "points": 0,
+    "head": "{ \"ok\": false, \"msg\": \"Une clé API est nécessaire pour utiliser l'API, plus d'information sur api.ginko.voyage\" }\n"
+   },
+   {
+    "requestor": "anonymous",
+    "points": 0,
+    "head": "{ \"ok\": false, \"msg\": \"Une clé API est nécessaire pour utiliser l'API, plus d'information sur api.ginko.voyage\" }\n"
+   }
+  ]
+ },
+ {
+  "title": "Réseau urbain DK'BUS",
+  "url": "https://ara-api.enroute.mobi/dkbus/siri",
+  "kind": "soap",
+  "tries": [
+   {
+    "requestor": "open-data",
+    "points": 780,
+    "head": "<?xml version='1.0' encoding='utf-8'?>\n<S:Envelope xmlns:S=\"http://schemas.xmlsoap.org/soap/envelope/\">\n<S:Body>\n<sw:StopPointsDiscoveryResponse xmlns:sw=\"http://wsdl.siri.org.uk\" xmlns:siri=\"http://w",
+    "visits": 7
+   }
+  ]
+ },
+ {
+  "title": "Réseau urbain Yélo",
+  "url": "https://api.okina.fr/gateway/nam/realtime/anshar/ws/services/?datasetId=CA_LA_ROCHELLE",
+  "kind": "soap",
+  "tries": [
+   {
+    "requestor": "open-data",
+    "error": "HTTPStatusError: Client error '429 Too Many Requests' for url 'https://api.okina.fr/gateway/nam/realtime/anshar/ws/services/?datasetId=CA_LA_ROCHELLE'\nFor more information check: https://developer.moz"
+   },
+   {
+    "requestor": "opendata",
+    "error": "HTTPStatusError: Client error '429 Too Many Requests' for url 'https://api.okina.fr/gateway/nam/realtime/anshar/ws/services/?datasetId=CA_LA_ROCHELLE'\nFor more information check: https://developer.moz"
+   },
+   {
+    "requestor": "QuaiDheure",
+    "error": "HTTPStatusError: Client error '429 Too Many Requests' for url 'https://api.okina.fr/gateway/nam/realtime/anshar/ws/services/?datasetId=CA_LA_ROCHELLE'\nFor more information check: https://developer.moz"
+   },
+   {
+    "requestor": "anonymous",
+    "error": "HTTPStatusError: Client error '429 Too Many Requests' for url 'https://api.okina.fr/gateway/nam/realtime/anshar/ws/services/?datasetId=CA_LA_ROCHELLE'\nFor more information check: https://developer.moz"
+   }
+  ]
+ },
+ {
+  "title": "Réseau urbain Idelis",
+  "url": "https://api.idelis.fr/siri.svc",
+  "kind": "soap",
+  "tries": [
+   {
+    "requestor": "open-data",
+    "error": "HTTPStatusError: Client error '403 Forbidden' for url 'https://api.idelis.fr/siri.svc'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/403"
+   },
+   {
+    "requestor": "opendata",
+    "points": 0,
+    "head": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\"><s:Body><s:Fault><faultcode xmlns:a=\"http://schemas.microsoft.com/ws/2005/05/addressing/none\">a:ActionNotSupported</faultcode><faultstri"
+   },
+   {
+    "requestor": "QuaiDheure",
+    "error": "HTTPStatusError: Client error '403 Forbidden' for url 'https://api.idelis.fr/siri.svc'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/403"
+   },
+   {
+    "requestor": "anonymous",
+    "error": "HTTPStatusError: Client error '403 Forbidden' for url 'https://api.idelis.fr/siri.svc'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/403"
+   }
+  ]
+ },
+ {
+  "title": "Réseau urbain Palmbus",
+  "url": "https://94.143.218.15:39435/ProfilSiri2_0pIDF2_4Producer-CANNES/SiriServices",
+  "kind": "soap",
+  "tries": [
+   {
+    "requestor": "open-data",
+    "error": "ConnectError: [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: self-signed certificate (_ssl.c:1011)"
+   },
+   {
+    "requestor": "opendata",
+    "error": "ConnectError: [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: self-signed certificate (_ssl.c:1011)"
+   },
+   {
+    "requestor": "QuaiDheure",
+    "error": "ConnectError: [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: self-signed certificate (_ssl.c:1011)"
+   },
+   {
+    "requestor": "anonymous",
+    "error": "ConnectError: [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: self-signed certificate (_ssl.c:1011)"
+   }
+  ]
+ },
+ {
+  "title": "Réseau urbain TUB",
+  "url": "http://134.90.136.118:8080/irys_server",
+  "kind": "soap",
+  "tries": [
+   {
+    "requestor": "open-data",
+    "points": 15918,
+    "head": "<SOAP-ENV:Envelope xmlns:SOAP-ENV=\"http://schemas.xmlsoap.org/soap/envelope/\"><SOAP-ENV:Header/><SOAP-ENV:Body><wsdl:StopPointsDiscoveryResponse xmlns:wsdl=\"http://wsdl.siri.org.uk\"><StopPointsDiscove",
+    "visits": 0
+   }
+  ]
+ },
+ {
+  "title": "Réseau urbain évolitY",
+  "url": "https://siri.evolity-si.fr/",
+  "kind": "soap",
+  "tries": [
+   {
+    "requestor": "open-data",
+    "error": "ParseError: mismatched tag: line 42, column 2"
+   },
+   {
+    "requestor": "opendata",
+    "error": "ParseError: mismatched tag: line 42, column 2"
+   },
+   {
+    "requestor": "QuaiDheure",
+    "error": "ParseError: mismatched tag: line 42, column 2"
+   },
+   {
+    "requestor": "anonymous",
+    "error": "ParseError: mismatched tag: line 42, column 2"
+   }
+  ]
+ },
+ {
+  "title": "Réseau Filibus",
+  "url": "https://navineo.filibus.sae-chartres.ovh:4435/ProfilSiri2_0pIDF2_4Producer-FILIBUS/SiriServices",
+  "kind": "soap",
+  "tries": [
+   {
+    "requestor": "open-data",
+    "points": 0,
+    "head": "<soap:Envelope xmlns:soap=\"http://schemas.xmlsoap.org/soap/envelope/\"><soap:Header/><soap:Body><ns1:StopPointsDiscoveryResponse xmlns:ns1=\"http://wsdl.siri.org.uk\"><Answer xmlns:ns2=\"http://www.ifopt."
+   },
+   {
+    "requestor": "opendata",
+    "points": 795,
+    "head": "<soap:Envelope xmlns:soap=\"http://schemas.xmlsoap.org/soap/envelope/\"><soap:Header/><soap:Body><ns1:StopPointsDiscoveryResponse xmlns:ns1=\"http://wsdl.siri.org.uk\"><Answer xmlns:ns2=\"http://www.ifopt.",
+    "visits": 0
+   }
+  ]
+ },
+ {
+  "title": "Réseau urbain Tanlib",
+  "url": "https://api.okina.fr/gateway/nam/realtime/anshar/ws/services/?datasetId=CA_DU_NIORTAIS",
+  "kind": "soap",
+  "tries": [
+   {
+    "requestor": "open-data",
+    "error": "HTTPStatusError: Client error '429 Too Many Requests' for url 'https://api.okina.fr/gateway/nam/realtime/anshar/ws/services/?datasetId=CA_DU_NIORTAIS'\nFor more information check: https://developer.moz"
+   },
+   {
+    "requestor": "opendata",
+    "error": "HTTPStatusError: Client error '429 Too Many Requests' for url 'https://api.okina.fr/gateway/nam/realtime/anshar/ws/services/?datasetId=CA_DU_NIORTAIS'\nFor more information check: https://developer.moz"
+   },
+   {
+    "requestor": "QuaiDheure",
+    "error": "HTTPStatusError: Client error '429 Too Many Requests' for url 'https://api.okina.fr/gateway/nam/realtime/anshar/ws/services/?datasetId=CA_DU_NIORTAIS'\nFor more information check: https://developer.moz"
+   },
+   {
+    "requestor": "anonymous",
+    "error": "HTTPStatusError: Client error '429 Too Many Requests' for url 'https://api.okina.fr/gateway/nam/realtime/anshar/ws/services/?datasetId=CA_DU_NIORTAIS'\nFor more information check: https://developer.moz"
+   }
+  ]
+ },
+ {
+  "title": "Réseau urbain Marinéo",
+  "url": "https://saes.ratpdev.com/ctb",
+  "kind": "soap",
+  "tries": [
+   {
+    "requestor": "open-data",
+    "points": 0,
+    "head": "<soap:Envelope xmlns:soap=\"http://schemas.xmlsoap.org/soap/envelope/\"><soap:Header/><soap:Body><ns1:StopPointsDiscoveryResponse xmlns:ns1=\"http://wsdl.siri.org.uk\"><Answer xmlns:ns2=\"http://www.ifopt."
+   },
+   {
+    "requestor": "opendata",
+    "points": 0,
+    "head": "<soap:Envelope xmlns:soap=\"http://schemas.xmlsoap.org/soap/envelope/\"><soap:Header/><soap:Body><ns1:StopPointsDiscoveryResponse xmlns:ns1=\"http://wsdl.siri.org.uk\"><Answer xmlns:ns2=\"http://www.ifopt."
+   },
+   {
+    "requestor": "QuaiDheure",
+    "points": 0,
+    "head": "<soap:Envelope xmlns:soap=\"http://schemas.xmlsoap.org/soap/envelope/\"><soap:Header/><soap:Body><ns1:StopPointsDiscoveryResponse xmlns:ns1=\"http://wsdl.siri.org.uk\"><Answer xmlns:ns2=\"http://www.ifopt."
+   },
+   {
+    "requestor": "anonymous",
+    "points": 0,
+    "head": "<soap:Envelope xmlns:soap=\"http://schemas.xmlsoap.org/soap/envelope/\"><soap:Header/><soap:Body><ns1:StopPointsDiscoveryResponse xmlns:ns1=\"http://wsdl.siri.org.uk\"><Answer xmlns:ns2=\"http://www.ifopt."
+   }
+  ]
+ },
+ {
+  "title": "Réseau urbain Azalys",
+  "url": "https://app.mecatran.com/utw/ws2/siri2.4/producer/blois",
+  "kind": "soap",
+  "tries": [
+   {
+    "requestor": "open-data",
+    "points": 0,
+    "head": "<soap:Envelope xmlns:soap=\"http://schemas.xmlsoap.org/soap/envelope/\"><soap:Body><ns1:StopPointsDiscoveryResponse xmlns:ns1=\"http://wsdl.siri.org.uk\"><Answer xmlns:ns2=\"http://datex2.eu/schema/2_0RC1/"
+   },
+   {
+    "requestor": "opendata",
+    "points": 0,
+    "head": "<soap:Envelope xmlns:soap=\"http://schemas.xmlsoap.org/soap/envelope/\"><soap:Body><ns1:StopPointsDiscoveryResponse xmlns:ns1=\"http://wsdl.siri.org.uk\"><Answer xmlns:ns2=\"http://datex2.eu/schema/2_0RC1/"
+   },
+   {
+    "requestor": "QuaiDheure",
+    "points": 0,
+    "head": "<soap:Envelope xmlns:soap=\"http://schemas.xmlsoap.org/soap/envelope/\"><soap:Body><ns1:StopPointsDiscoveryResponse xmlns:ns1=\"http://wsdl.siri.org.uk\"><Answer xmlns:ns2=\"http://datex2.eu/schema/2_0RC1/"
+   },
+   {
+    "requestor": "anonymous",
+    "points": 0,
+    "head": "<soap:Envelope xmlns:soap=\"http://schemas.xmlsoap.org/soap/envelope/\"><soap:Body><ns1:StopPointsDiscoveryResponse xmlns:ns1=\"http://wsdl.siri.org.uk\"><Answer xmlns:ns2=\"http://datex2.eu/schema/2_0RC1/"
+   }
+  ]
+ },
+ {
+  "title": "Réseau interurbain et TAD zonal Corolis",
+  "url": "https://api.oisemob.cityway.fr/dataflow/vehicule-tc-tr/download?provider=COROLIS_INT&dataFormat=SIRI-VM",
+  "kind": "soap",
+  "tries": [
+   {
+    "requestor": "open-data",
+    "error": "ConnectTimeout: "
+   },
+   {
+    "requestor": "opendata",
+    "error": "HTTPStatusError: Client error '405 Method Not Allowed' for url 'https://api.oisemob.cityway.fr/dataflow/vehicule-tc-tr/download?provider=COROLIS_INT&dataFormat=SIRI-VM'\nFor more information check: htt"
+   },
+   {
+    "requestor": "QuaiDheure",
+    "error": "HTTPStatusError: Client error '405 Method Not Allowed' for url 'https://api.oisemob.cityway.fr/dataflow/vehicule-tc-tr/download?provider=COROLIS_INT&dataFormat=SIRI-VM'\nFor more information check: htt"
+   },
+   {
+    "requestor": "anonymous",
+    "error": "HTTPStatusError: Client error '405 Method Not Allowed' for url 'https://api.oisemob.cityway.fr/dataflow/vehicule-tc-tr/download?provider=COROLIS_INT&dataFormat=SIRI-VM'\nFor more information check: htt"
+   }
+  ]
+ },
+ {
+  "title": "Réseau interurbain et TAD zonal Corolis",
+  "url": "https://api.oisemob.cityway.fr/dataflow/horaire-tc-tr/download?provider=COROLIS_INT&dataFormat=SIRI-SM",
+  "kind": "soap",
+  "tries": [
+   {
+    "requestor": "open-data",
+    "error": "ConnectTimeout: "
+   },
+   {
+    "requestor": "opendata",
+    "error": "HTTPStatusError: Client error '405 Method Not Allowed' for url 'https://api.oisemob.cityway.fr/dataflow/horaire-tc-tr/download?provider=COROLIS_INT&dataFormat=SIRI-SM'\nFor more information check: http"
+   },
+   {
+    "requestor": "QuaiDheure",
+    "error": "HTTPStatusError: Client error '405 Method Not Allowed' for url 'https://api.oisemob.cityway.fr/dataflow/horaire-tc-tr/download?provider=COROLIS_INT&dataFormat=SIRI-SM'\nFor more information check: http"
+   },
+   {
+    "requestor": "anonymous",
+    "error": "HTTPStatusError: Client error '405 Method Not Allowed' for url 'https://api.oisemob.cityway.fr/dataflow/horaire-tc-tr/download?provider=COROLIS_INT&dataFormat=SIRI-SM'\nFor more information check: http"
+   }
+  ]
+ },
+ {
+  "title": "Réseau urbain Corolis",
+  "url": "https://api.oisemob.cityway.fr/dataflow/horaire-tc-tr/download?provider=COROLIS_URB&dataFormat=SIRI-SM",
+  "kind": "soap",
+  "tries": [
+   {
+    "requestor": "open-data",
+    "error": "ConnectTimeout: "
+   },
+   {
+    "requestor": "opendata",
+    "error": "HTTPStatusError: Client error '405 Method Not Allowed' for url 'https://api.oisemob.cityway.fr/dataflow/horaire-tc-tr/download?provider=COROLIS_URB&dataFormat=SIRI-SM'\nFor more information check: http"
+   },
+   {
+    "requestor": "QuaiDheure",
+    "error": "HTTPStatusError: Client error '405 Method Not Allowed' for url 'https://api.oisemob.cityway.fr/dataflow/horaire-tc-tr/download?provider=COROLIS_URB&dataFormat=SIRI-SM'\nFor more information check: http"
+   },
+   {
+    "requestor": "anonymous",
+    "error": "HTTPStatusError: Client error '405 Method Not Allowed' for url 'https://api.oisemob.cityway.fr/dataflow/horaire-tc-tr/download?provider=COROLIS_URB&dataFormat=SIRI-SM'\nFor more information check: http"
+   }
+  ]
+ },
+ {
+  "title": "Réseau urbain Corolis",
+  "url": "https://api.oisemob.cityway.fr/dataflow/vehicule-tc-tr/download?provider=COROLIS_URB&dataFormat=SIRI-VM",
+  "kind": "soap",
+  "tries": [
+   {
+    "requestor": "open-data",
+    "error": "ConnectTimeout: "
+   },
+   {
+    "requestor": "opendata",
+    "error": "HTTPStatusError: Client error '405 Method Not Allowed' for url 'https://api.oisemob.cityway.fr/dataflow/vehicule-tc-tr/download?provider=COROLIS_URB&dataFormat=SIRI-VM'\nFor more information check: htt"
+   },
+   {
+    "requestor": "QuaiDheure",
+    "error": "HTTPStatusError: Client error '405 Method Not Allowed' for url 'https://api.oisemob.cityway.fr/dataflow/vehicule-tc-tr/download?provider=COROLIS_URB&dataFormat=SIRI-VM'\nFor more information check: htt"
+   },
+   {
+    "requestor": "anonymous",
+    "error": "HTTPStatusError: Client error '405 Method Not Allowed' for url 'https://api.oisemob.cityway.fr/dataflow/vehicule-tc-tr/download?provider=COROLIS_URB&dataFormat=SIRI-VM'\nFor more information check: htt"
+   }
+  ]
+ },
+ {
+  "title": "Réseau urbain Calibus",
+  "url": "https://api.okina.fr/gateway/nam/realtime/anshar/ws/services/?datasetId=CA_DU_LIBOURNAIS",
+  "kind": "soap",
+  "tries": [
+   {
+    "requestor": "open-data",
+    "error": "HTTPStatusError: Client error '429 Too Many Requests' for url 'https://api.okina.fr/gateway/nam/realtime/anshar/ws/services/?datasetId=CA_DU_LIBOURNAIS'\nFor more information check: https://developer.m"
+   },
+   {
+    "requestor": "opendata",
+    "error": "HTTPStatusError: Client error '429 Too Many Requests' for url 'https://api.okina.fr/gateway/nam/realtime/anshar/ws/services/?datasetId=CA_DU_LIBOURNAIS'\nFor more information check: https://developer.m"
+   },
+   {
+    "requestor": "QuaiDheure",
+    "error": "HTTPStatusError: Client error '429 Too Many Requests' for url 'https://api.okina.fr/gateway/nam/realtime/anshar/ws/services/?datasetId=CA_DU_LIBOURNAIS'\nFor more information check: https://developer.m"
+   },
+   {
+    "requestor": "anonymous",
+    "error": "HTTPStatusError: Client error '429 Too Many Requests' for url 'https://api.okina.fr/gateway/nam/realtime/anshar/ws/services/?datasetId=CA_DU_LIBOURNAIS'\nFor more information check: https://developer.m"
+   }
+  ]
+ },
+ {
+  "title": "Réseau urbain AXO",
+  "url": "https://api.oisemob.cityway.fr/dataflow/horaire-tc-tr/download?provider=AXO&dataFormat=SIRI-SM",
+  "kind": "soap",
+  "tries": [
+   {
+    "requestor": "open-data",
+    "error": "ConnectTimeout: "
+   },
+   {
+    "requestor": "opendata",
+    "error": "HTTPStatusError: Client error '405 Method Not Allowed' for url 'https://api.oisemob.cityway.fr/dataflow/horaire-tc-tr/download?provider=AXO&dataFormat=SIRI-SM'\nFor more information check: https://deve"
+   },
+   {
+    "requestor": "QuaiDheure",
+    "error": "HTTPStatusError: Client error '405 Method Not Allowed' for url 'https://api.oisemob.cityway.fr/dataflow/horaire-tc-tr/download?provider=AXO&dataFormat=SIRI-SM'\nFor more information check: https://deve"
+   },
+   {
+    "requestor": "anonymous",
+    "error": "HTTPStatusError: Client error '405 Method Not Allowed' for url 'https://api.oisemob.cityway.fr/dataflow/horaire-tc-tr/download?provider=AXO&dataFormat=SIRI-SM'\nFor more information check: https://deve"
+   }
+  ]
+ },
+ {
+  "title": "Réseau urbain AXO",
+  "url": "https://api.oisemob.cityway.fr/dataflow/vehicule-tc-tr/download?provider=AXO&dataFormat=SIRI-VM",
+  "kind": "soap",
+  "tries": [
+   {
+    "requestor": "open-data",
+    "error": "ConnectTimeout: "
+   },
+   {
+    "requestor": "opendata",
+    "error": "HTTPStatusError: Client error '405 Method Not Allowed' for url 'https://api.oisemob.cityway.fr/dataflow/vehicule-tc-tr/download?provider=AXO&dataFormat=SIRI-VM'\nFor more information check: https://dev"
+   },
+   {
+    "requestor": "QuaiDheure",
+    "error": "HTTPStatusError: Client error '405 Method Not Allowed' for url 'https://api.oisemob.cityway.fr/dataflow/vehicule-tc-tr/download?provider=AXO&dataFormat=SIRI-VM'\nFor more information check: https://dev"
+   },
+   {
+    "requestor": "anonymous",
+    "error": "HTTPStatusError: Client error '405 Method Not Allowed' for url 'https://api.oisemob.cityway.fr/dataflow/vehicule-tc-tr/download?provider=AXO&dataFormat=SIRI-VM'\nFor more information check: https://dev"
+   }
+  ]
+ },
+ {
+  "title": "Réseau interurbain TIC",
+  "url": "https://api.oisemob.cityway.fr/dataflow/horaire-tc-tr/download?provider=TIC_INT&dataFormat=SIRI-SM",
+  "kind": "soap",
+  "tries": [
+   {
+    "requestor": "open-data",
+    "error": "ConnectTimeout: "
+   },
+   {
+    "requestor": "opendata",
+    "error": "HTTPStatusError: Client error '405 Method Not Allowed' for url 'https://api.oisemob.cityway.fr/dataflow/horaire-tc-tr/download?provider=TIC_INT&dataFormat=SIRI-SM'\nFor more information check: https://"
+   },
+   {
+    "requestor": "QuaiDheure",
+    "error": "HTTPStatusError: Client error '405 Method Not Allowed' for url 'https://api.oisemob.cityway.fr/dataflow/horaire-tc-tr/download?provider=TIC_INT&dataFormat=SIRI-SM'\nFor more information check: https://"
+   },
+   {
+    "requestor": "anonymous",
+    "error": "HTTPStatusError: Client error '405 Method Not Allowed' for url 'https://api.oisemob.cityway.fr/dataflow/horaire-tc-tr/download?provider=TIC_INT&dataFormat=SIRI-SM'\nFor more information check: https://"
+   }
+  ]
+ },
+ {
+  "title": "Réseau interurbain TIC",
+  "url": "https://api.oisemob.cityway.fr/dataflow/vehicule-tc-tr/download?provider=TIC_INT&dataFormat=SIRI-VM",
+  "kind": "soap",
+  "tries": [
+   {
+    "requestor": "open-data",
+    "error": "ConnectTimeout: "
+   },
+   {
+    "requestor": "opendata",
+    "error": "HTTPStatusError: Client error '405 Method Not Allowed' for url 'https://api.oisemob.cityway.fr/dataflow/vehicule-tc-tr/download?provider=TIC_INT&dataFormat=SIRI-VM'\nFor more information check: https:/"
+   },
+   {
+    "requestor": "QuaiDheure",
+    "error": "HTTPStatusError: Client error '405 Method Not Allowed' for url 'https://api.oisemob.cityway.fr/dataflow/vehicule-tc-tr/download?provider=TIC_INT&dataFormat=SIRI-VM'\nFor more information check: https:/"
+   },
+   {
+    "requestor": "anonymous",
+    "error": "HTTPStatusError: Client error '405 Method Not Allowed' for url 'https://api.oisemob.cityway.fr/dataflow/vehicule-tc-tr/download?provider=TIC_INT&dataFormat=SIRI-VM'\nFor more information check: https:/"
+   }
+  ]
+ },
+ {
+  "title": "Réseau urbain TIC",
+  "url": "https://api.oisemob.cityway.fr/dataflow/horaire-tc-tr/download?provider=TIC_URB&dataFormat=SIRI-SM",
+  "kind": "soap",
+  "tries": [
+   {
+    "requestor": "open-data",
+    "error": "ConnectTimeout: "
+   },
+   {
+    "requestor": "opendata",
+    "error": "HTTPStatusError: Client error '405 Method Not Allowed' for url 'https://api.oisemob.cityway.fr/dataflow/horaire-tc-tr/download?provider=TIC_URB&dataFormat=SIRI-SM'\nFor more information check: https://"
+   },
+   {
+    "requestor": "QuaiDheure",
+    "error": "HTTPStatusError: Client error '405 Method Not Allowed' for url 'https://api.oisemob.cityway.fr/dataflow/horaire-tc-tr/download?provider=TIC_URB&dataFormat=SIRI-SM'\nFor more information check: https://"
+   },
+   {
+    "requestor": "anonymous",
+    "error": "HTTPStatusError: Client error '405 Method Not Allowed' for url 'https://api.oisemob.cityway.fr/dataflow/horaire-tc-tr/download?provider=TIC_URB&dataFormat=SIRI-SM'\nFor more information check: https://"
+   }
+  ]
+ },
+ {
+  "title": "Réseau urbain TIC",
+  "url": "https://api.oisemob.cityway.fr/dataflow/vehicule-tc-tr/download?provider=TIC_URB&dataFormat=SIRI-VM",
+  "kind": "soap",
+  "tries": [
+   {
+    "requestor": "open-data",
+    "error": "ConnectTimeout: "
+   },
+   {
+    "requestor": "opendata",
+    "error": "HTTPStatusError: Client error '405 Method Not Allowed' for url 'https://api.oisemob.cityway.fr/dataflow/vehicule-tc-tr/download?provider=TIC_URB&dataFormat=SIRI-VM'\nFor more information check: https:/"
+   },
+   {
+    "requestor": "QuaiDheure",
+    "error": "HTTPStatusError: Client error '405 Method Not Allowed' for url 'https://api.oisemob.cityway.fr/dataflow/vehicule-tc-tr/download?provider=TIC_URB&dataFormat=SIRI-VM'\nFor more information check: https:/"
+   },
+   {
+    "requestor": "anonymous",
+    "error": "HTTPStatusError: Client error '405 Method Not Allowed' for url 'https://api.oisemob.cityway.fr/dataflow/vehicule-tc-tr/download?provider=TIC_URB&dataFormat=SIRI-VM'\nFor more information check: https:/"
+   }
+  ]
+ },
+ {
+  "title": "Réseau urbain Tréma",
+  "url": "https://api.okina.fr/gateway/nam/realtime/anshar/ws/services/?datasetId=CA_BOCAGE_BRESSUIRAIS",
+  "kind": "soap",
+  "tries": [
+   {
+    "requestor": "open-data",
+    "error": "ConnectTimeout: "
+   },
+   {
+    "requestor": "opendata",
+    "error": "HTTPStatusError: Client error '429 Too Many Requests' for url 'https://api.okina.fr/gateway/nam/realtime/anshar/ws/services/?datasetId=CA_BOCAGE_BRESSUIRAIS'\nFor more information check: https://develo"
+   },
+   {
+    "requestor": "QuaiDheure",
+    "error": "HTTPStatusError: Client error '429 Too Many Requests' for url 'https://api.okina.fr/gateway/nam/realtime/anshar/ws/services/?datasetId=CA_BOCAGE_BRESSUIRAIS'\nFor more information check: https://develo"
+   },
+   {
+    "requestor": "anonymous",
+    "error": "HTTPStatusError: Client error '429 Too Many Requests' for url 'https://api.okina.fr/gateway/nam/realtime/anshar/ws/services/?datasetId=CA_BOCAGE_BRESSUIRAIS'\nFor more information check: https://develo"
+   }
+  ]
+ },
+ {
+  "title": "Réseau urbain R'Bus",
+  "url": "https://api.okina.fr/gateway/nam/realtime/anshar/ws/services/?datasetId=CA_ROCHEFORT_OCEAN",
+  "kind": "soap",
+  "tries": [
+   {
+    "requestor": "open-data",
+    "error": "ConnectTimeout: "
+   },
+   {
+    "requestor": "opendata",
+    "error": "HTTPStatusError: Client error '429 Too Many Requests' for url 'https://api.okina.fr/gateway/nam/realtime/anshar/ws/services/?datasetId=CA_ROCHEFORT_OCEAN'\nFor more information check: https://developer"
+   },
+   {
+    "requestor": "QuaiDheure",
+    "error": "HTTPStatusError: Client error '429 Too Many Requests' for url 'https://api.okina.fr/gateway/nam/realtime/anshar/ws/services/?datasetId=CA_ROCHEFORT_OCEAN'\nFor more information check: https://developer"
+   },
+   {
+    "requestor": "anonymous",
+    "error": "HTTPStatusError: Client error '429 Too Many Requests' for url 'https://api.okina.fr/gateway/nam/realtime/anshar/ws/services/?datasetId=CA_ROCHEFORT_OCEAN'\nFor more information check: https://developer"
+   }
+  ]
+ },
+ {
+  "title": "Réseau urbain PassThelle Bus",
+  "url": "https://api.oisemob.cityway.fr/dataflow/horaire-tc-tr/download?provider=PASSTHELLE&dataFormat=SIRI-SM",
+  "kind": "soap",
+  "tries": [
+   {
+    "requestor": "open-data",
+    "error": "ConnectTimeout: "
+   },
+   {
+    "requestor": "opendata",
+    "error": "HTTPStatusError: Client error '405 Method Not Allowed' for url 'https://api.oisemob.cityway.fr/dataflow/horaire-tc-tr/download?provider=PASSTHELLE&dataFormat=SIRI-SM'\nFor more information check: https"
+   },
+   {
+    "requestor": "QuaiDheure",
+    "error": "HTTPStatusError: Client error '405 Method Not Allowed' for url 'https://api.oisemob.cityway.fr/dataflow/horaire-tc-tr/download?provider=PASSTHELLE&dataFormat=SIRI-SM'\nFor more information check: https"
+   },
+   {
+    "requestor": "anonymous",
+    "error": "HTTPStatusError: Client error '405 Method Not Allowed' for url 'https://api.oisemob.cityway.fr/dataflow/horaire-tc-tr/download?provider=PASSTHELLE&dataFormat=SIRI-SM'\nFor more information check: https"
+   }
+  ]
+ },
+ {
+  "title": "Réseau urbain PassThelle Bus",
+  "url": "https://api.oisemob.cityway.fr/dataflow/vehicule-tc-tr/download?provider=PASSTHELLE&dataFormat=SIRI-VM",
+  "kind": "soap",
+  "tries": [
+   {
+    "requestor": "open-data",
+    "error": "ConnectTimeout: "
+   },
+   {
+    "requestor": "opendata",
+    "error": "HTTPStatusError: Client error '405 Method Not Allowed' for url 'https://api.oisemob.cityway.fr/dataflow/vehicule-tc-tr/download?provider=PASSTHELLE&dataFormat=SIRI-VM'\nFor more information check: http"
+   },
+   {
+    "requestor": "QuaiDheure",
+    "error": "HTTPStatusError: Client error '405 Method Not Allowed' for url 'https://api.oisemob.cityway.fr/dataflow/vehicule-tc-tr/download?provider=PASSTHELLE&dataFormat=SIRI-VM'\nFor more information check: http"
+   },
+   {
+    "requestor": "anonymous",
+    "error": "HTTPStatusError: Client error '405 Method Not Allowed' for url 'https://api.oisemob.cityway.fr/dataflow/vehicule-tc-tr/download?provider=PASSTHELLE&dataFormat=SIRI-VM'\nFor more information check: http"
+   }
+  ]
+ },
+ {
+  "title": "Réseau urbain Evalys",
+  "url": "https://api.okina.fr/gateway/nam/realtime/anshar/ws/services/?datasetId=CA_VAL_DE_GARONNE",
+  "kind": "soap",
+  "tries": [
+   {
+    "requestor": "open-data",
+    "error": "ConnectTimeout: "
+   },
+   {
+    "requestor": "opendata",
+    "error": "HTTPStatusError: Client error '429 Too Many Requests' for url 'https://api.okina.fr/gateway/nam/realtime/anshar/ws/services/?datasetId=CA_VAL_DE_GARONNE'\nFor more information check: https://developer."
+   },
+   {
+    "requestor": "QuaiDheure",
+    "error": "HTTPStatusError: Client error '429 Too Many Requests' for url 'https://api.okina.fr/gateway/nam/realtime/anshar/ws/services/?datasetId=CA_VAL_DE_GARONNE'\nFor more information check: https://developer."
+   },
+   {
+    "requestor": "anonymous",
+    "error": "HTTPStatusError: Client error '429 Too Many Requests' for url 'https://api.okina.fr/gateway/nam/realtime/anshar/ws/services/?datasetId=CA_VAL_DE_GARONNE'\nFor more information check: https://developer."
+   }
+  ]
+ },
+ {
+  "title": "Réseau urbain Mobi",
+  "url": "https://api.oisemob.cityway.fr/dataflow/horaire-tc-tr/download?provider=CYPRE&dataFormat=SIRI-SM",
+  "kind": "soap",
+  "tries": [
+   {
+    "requestor": "open-data",
+    "error": "ConnectTimeout: "
+   },
+   {
+    "requestor": "opendata",
+    "error": "HTTPStatusError: Client error '405 Method Not Allowed' for url 'https://api.oisemob.cityway.fr/dataflow/horaire-tc-tr/download?provider=CYPRE&dataFormat=SIRI-SM'\nFor more information check: https://de"
+   },
+   {
+    "requestor": "QuaiDheure",
+    "error": "HTTPStatusError: Client error '405 Method Not Allowed' for url 'https://api.oisemob.cityway.fr/dataflow/horaire-tc-tr/download?provider=CYPRE&dataFormat=SIRI-SM'\nFor more information check: https://de"
+   },
+   {
+    "requestor": "anonymous",
+    "error": "HTTPStatusError: Client error '405 Method Not Allowed' for url 'https://api.oisemob.cityway.fr/dataflow/horaire-tc-tr/download?provider=CYPRE&dataFormat=SIRI-SM'\nFor more information check: https://de"
+   }
+  ]
+ },
+ {
+  "title": "Réseau urbain Mobi",
+  "url": "https://api.oisemob.cityway.fr/dataflow/vehicule-tc-tr/download?provider=CYPRE&dataFormat=SIRI-VM",
+  "kind": "soap",
+  "tries": [
+   {
+    "requestor": "open-data",
+    "error": "ConnectTimeout: "
+   },
+   {
+    "requestor": "opendata",
+    "error": "HTTPStatusError: Client error '405 Method Not Allowed' for url 'https://api.oisemob.cityway.fr/dataflow/vehicule-tc-tr/download?provider=CYPRE&dataFormat=SIRI-VM'\nFor more information check: https://d"
+   },
+   {
+    "requestor": "QuaiDheure",
+    "error": "HTTPStatusError: Client error '405 Method Not Allowed' for url 'https://api.oisemob.cityway.fr/dataflow/vehicule-tc-tr/download?provider=CYPRE&dataFormat=SIRI-VM'\nFor more information check: https://d"
+   },
+   {
+    "requestor": "anonymous",
+    "error": "HTTPStatusError: Client error '405 Method Not Allowed' for url 'https://api.oisemob.cityway.fr/dataflow/vehicule-tc-tr/download?provider=CYPRE&dataFormat=SIRI-VM'\nFor more information check: https://d"
+   }
+  ]
+ },
+ {
+  "title": "Réseau urbain ARVI",
+  "url": "https://h16.hanoverdisplays.com/cluses/siri/r1/",
+  "kind": "soap",
+  "tries": [
+   {
+    "requestor": "open-data",
+    "error": "ConnectTimeout: "
+   },
+   {
+    "requestor": "opendata",
+    "error": "HTTPStatusError: Client error '403 Forbidden' for url 'https://h16.hanoverdisplays.com/cluses/siri/r1/'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/403"
+   },
+   {
+    "requestor": "QuaiDheure",
+    "error": "HTTPStatusError: Client error '403 Forbidden' for url 'https://h16.hanoverdisplays.com/cluses/siri/r1/'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/403"
+   },
+   {
+    "requestor": "anonymous",
+    "error": "HTTPStatusError: Client error '403 Forbidden' for url 'https://h16.hanoverdisplays.com/cluses/siri/r1/'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/403"
+   }
+  ]
+ },
+ {
+  "title": "Réseau urbain et interurbain Aire’MOB",
+  "url": "https://api.oisemob.cityway.fr/dataflow/horaire-tc-tr/download?provider=CCAC&dataFormat=SIRI-SM",
+  "kind": "soap",
+  "tries": [
+   {
+    "requestor": "open-data",
+    "error": "ConnectTimeout: "
+   },
+   {
+    "requestor": "opendata",
+    "error": "HTTPStatusError: Client error '405 Method Not Allowed' for url 'https://api.oisemob.cityway.fr/dataflow/horaire-tc-tr/download?provider=CCAC&dataFormat=SIRI-SM'\nFor more information check: https://dev"
+   },
+   {
+    "requestor": "QuaiDheure",
+    "error": "HTTPStatusError: Client error '405 Method Not Allowed' for url 'https://api.oisemob.cityway.fr/dataflow/horaire-tc-tr/download?provider=CCAC&dataFormat=SIRI-SM'\nFor more information check: https://dev"
+   },
+   {
+    "requestor": "anonymous",
+    "error": "HTTPStatusError: Client error '405 Method Not Allowed' for url 'https://api.oisemob.cityway.fr/dataflow/horaire-tc-tr/download?provider=CCAC&dataFormat=SIRI-SM'\nFor more information check: https://dev"
+   }
+  ]
+ },
+ {
+  "title": "Réseau urbain et interurbain Aire’MOB",
+  "url": "https://api.oisemob.cityway.fr/dataflow/vehicule-tc-tr/download?provider=CCAC&dataFormat=SIRI-VM",
+  "kind": "soap",
+  "tries": [
+   {
+    "requestor": "open-data",
+    "error": "ConnectTimeout: "
+   },
+   {
+    "requestor": "opendata",
+    "error": "HTTPStatusError: Client error '405 Method Not Allowed' for url 'https://api.oisemob.cityway.fr/dataflow/vehicule-tc-tr/download?provider=CCAC&dataFormat=SIRI-VM'\nFor more information check: https://de"
+   },
+   {
+    "requestor": "QuaiDheure",
+    "error": "HTTPStatusError: Client error '405 Method Not Allowed' for url 'https://api.oisemob.cityway.fr/dataflow/vehicule-tc-tr/download?provider=CCAC&dataFormat=SIRI-VM'\nFor more information check: https://de"
+   },
+   {
+    "requestor": "anonymous",
+    "error": "HTTPStatusError: Client error '405 Method Not Allowed' for url 'https://api.oisemob.cityway.fr/dataflow/vehicule-tc-tr/download?provider=CCAC&dataFormat=SIRI-VM'\nFor more information check: https://de"
+   }
+  ]
+ },
+ {
+  "title": "Réseau urbain TuT",
+  "url": "https://api.okina.fr/gateway/nam/realtime/anshar/ws/services/?datasetId=CA_TULLE",
+  "kind": "soap",
+  "tries": [
+   {
+    "requestor": "open-data",
+    "error": "ConnectTimeout: "
+   },
+   {
+    "requestor": "opendata",
+    "error": "HTTPStatusError: Client error '429 Too Many Requests' for url 'https://api.okina.fr/gateway/nam/realtime/anshar/ws/services/?datasetId=CA_TULLE'\nFor more information check: https://developer.mozilla.o"
+   },
+   {
+    "requestor": "QuaiDheure",
+    "error": "HTTPStatusError: Client error '429 Too Many Requests' for url 'https://api.okina.fr/gateway/nam/realtime/anshar/ws/services/?datasetId=CA_TULLE'\nFor more information check: https://developer.mozilla.o"
+   },
+   {
+    "requestor": "anonymous",
+    "error": "HTTPStatusError: Client error '429 Too Many Requests' for url 'https://api.okina.fr/gateway/nam/realtime/anshar/ws/services/?datasetId=CA_TULLE'\nFor more information check: https://developer.mozilla.o"
+   }
+  ]
+ },
+ {
+  "title": "Réseau urbain CC Sud Gironde Mobilités",
+  "url": "https://api.okina.fr/gateway/nam/realtime/anshar/ws/services/?datasetId=CC_SUD_GIRONDE",
+  "kind": "soap",
+  "tries": [
+   {
+    "requestor": "open-data",
+    "error": "ConnectTimeout: "
+   },
+   {
+    "requestor": "opendata",
+    "error": "HTTPStatusError: Client error '429 Too Many Requests' for url 'https://api.okina.fr/gateway/nam/realtime/anshar/ws/services/?datasetId=CC_SUD_GIRONDE'\nFor more information check: https://developer.moz"
+   },
+   {
+    "requestor": "QuaiDheure",
+    "error": "HTTPStatusError: Client error '429 Too Many Requests' for url 'https://api.okina.fr/gateway/nam/realtime/anshar/ws/services/?datasetId=CC_SUD_GIRONDE'\nFor more information check: https://developer.moz"
+   },
+   {
+    "requestor": "anonymous",
+    "error": "HTTPStatusError: Client error '429 Too Many Requests' for url 'https://api.okina.fr/gateway/nam/realtime/anshar/ws/services/?datasetId=CC_SUD_GIRONDE'\nFor more information check: https://developer.moz"
+   }
+  ]
+ },
+ {
+  "title": "Réseau urbain Sablons Bus",
+  "url": "https://api.oisemob.cityway.fr/dataflow/horaire-tc-tr/download?provider=SABLONS&dataFormat=SIRI-SM",
+  "kind": "soap",
+  "tries": [
+   {
+    "requestor": "open-data",
+    "error": "ConnectTimeout: "
+   },
+   {
+    "requestor": "opendata",
+    "error": "HTTPStatusError: Client error '405 Method Not Allowed' for url 'https://api.oisemob.cityway.fr/dataflow/horaire-tc-tr/download?provider=SABLONS&dataFormat=SIRI-SM'\nFor more information check: https://"
+   },
+   {
+    "requestor": "QuaiDheure",
+    "error": "HTTPStatusError: Client error '405 Method Not Allowed' for url 'https://api.oisemob.cityway.fr/dataflow/horaire-tc-tr/download?provider=SABLONS&dataFormat=SIRI-SM'\nFor more information check: https://"
+   },
+   {
+    "requestor": "anonymous",
+    "error": "HTTPStatusError: Client error '405 Method Not Allowed' for url 'https://api.oisemob.cityway.fr/dataflow/horaire-tc-tr/download?provider=SABLONS&dataFormat=SIRI-SM'\nFor more information check: https://"
+   }
+  ]
+ },
+ {
+  "title": "Réseau urbain Sablons Bus",
+  "url": "https://api.oisemob.cityway.fr/dataflow/vehicule-tc-tr/download?provider=SABLONS&dataFormat=SIRI-VM",
+  "kind": "soap",
+  "tries": [
+   {
+    "requestor": "open-data",
+    "error": "ConnectTimeout: "
+   },
+   {
+    "requestor": "opendata",
+    "error": "HTTPStatusError: Client error '405 Method Not Allowed' for url 'https://api.oisemob.cityway.fr/dataflow/vehicule-tc-tr/download?provider=SABLONS&dataFormat=SIRI-VM'\nFor more information check: https:/"
+   },
+   {
+    "requestor": "QuaiDheure",
+    "error": "HTTPStatusError: Client error '405 Method Not Allowed' for url 'https://api.oisemob.cityway.fr/dataflow/vehicule-tc-tr/download?provider=SABLONS&dataFormat=SIRI-VM'\nFor more information check: https:/"
+   },
+   {
+    "requestor": "anonymous",
+    "error": "HTTPStatusError: Client error '405 Method Not Allowed' for url 'https://api.oisemob.cityway.fr/dataflow/vehicule-tc-tr/download?provider=SABLONS&dataFormat=SIRI-VM'\nFor more information check: https:/"
+   }
+  ]
+ },
+ {
+  "title": "Réseau urbain Le Bus",
+  "url": "https://api.oisemob.cityway.fr/dataflow/horaire-tc-tr/download?provider=LEBUS&dataFormat=SIRI-SM",
+  "kind": "soap",
+  "tries": [
+   {
+    "requestor": "open-data",
+    "error": "ConnectTimeout: "
+   },
+   {
+    "requestor": "opendata",
+    "error": "HTTPStatusError: Client error '405 Method Not Allowed' for url 'https://api.oisemob.cityway.fr/dataflow/horaire-tc-tr/download?provider=LEBUS&dataFormat=SIRI-SM'\nFor more information check: https://de"
+   },
+   {
+    "requestor": "QuaiDheure",
+    "error": "HTTPStatusError: Client error '405 Method Not Allowed' for url 'https://api.oisemob.cityway.fr/dataflow/horaire-tc-tr/download?provider=LEBUS&dataFormat=SIRI-SM'\nFor more information check: https://de"
+   },
+   {
+    "requestor": "anonymous",
+    "error": "HTTPStatusError: Client error '405 Method Not Allowed' for url 'https://api.oisemob.cityway.fr/dataflow/horaire-tc-tr/download?provider=LEBUS&dataFormat=SIRI-SM'\nFor more information check: https://de"
+   }
+  ]
+ },
+ {
+  "title": "Réseau urbain Le Bus",
+  "url": "https://api.oisemob.cityway.fr/dataflow/vehicule-tc-tr/download?provider=LEBUS&dataFormat=SIRI-VM",
+  "kind": "soap",
+  "tries": [
+   {
+    "requestor": "open-data",
+    "error": "ConnectTimeout: "
+   },
+   {
+    "requestor": "opendata",
+    "error": "HTTPStatusError: Client error '405 Method Not Allowed' for url 'https://api.oisemob.cityway.fr/dataflow/vehicule-tc-tr/download?provider=LEBUS&dataFormat=SIRI-VM'\nFor more information check: https://d"
+   },
+   {
+    "requestor": "QuaiDheure",
+    "error": "HTTPStatusError: Client error '405 Method Not Allowed' for url 'https://api.oisemob.cityway.fr/dataflow/vehicule-tc-tr/download?provider=LEBUS&dataFormat=SIRI-VM'\nFor more information check: https://d"
+   },
+   {
+    "requestor": "anonymous",
+    "error": "HTTPStatusError: Client error '405 Method Not Allowed' for url 'https://api.oisemob.cityway.fr/dataflow/vehicule-tc-tr/download?provider=LEBUS&dataFormat=SIRI-VM'\nFor more information check: https://d"
+   }
+  ]
+ },
+ {
+  "title": "Réseau urbain T'Bus",
+  "url": "https://api.okina.fr/gateway/nam/realtime/anshar/ws/services/?datasetId=CC_DU_THOUARSAIS",
+  "kind": "soap",
+  "tries": [
+   {
+    "requestor": "open-data",
+    "error": "ConnectTimeout: "
+   },
+   {
+    "requestor": "opendata",
+    "error": "HTTPStatusError: Client error '429 Too Many Requests' for url 'https://api.okina.fr/gateway/nam/realtime/anshar/ws/services/?datasetId=CC_DU_THOUARSAIS'\nFor more information check: https://developer.m"
+   },
+   {
+    "requestor": "QuaiDheure",
+    "error": "HTTPStatusError: Client error '429 Too Many Requests' for url 'https://api.okina.fr/gateway/nam/realtime/anshar/ws/services/?datasetId=CC_DU_THOUARSAIS'\nFor more information check: https://developer.m"
+   },
+   {
+    "requestor": "anonymous",
+    "error": "HTTPStatusError: Client error '429 Too Many Requests' for url 'https://api.okina.fr/gateway/nam/realtime/anshar/ws/services/?datasetId=CC_DU_THOUARSAIS'\nFor more information check: https://developer.m"
+   }
+  ]
+ },
+ {
+  "title": "Réseau urbain TOHM",
+  "url": "https://api.oisemob.cityway.fr/dataflow/vehicule-tc-tr/download?provider=TOHM&dataFormat=SIRI-VM",
+  "kind": "soap",
+  "tries": [
+   {
+    "requestor": "open-data",
+    "error": "ConnectTimeout: "
+   },
+   {
+    "requestor": "opendata",
+    "error": "HTTPStatusError: Client error '405 Method Not Allowed' for url 'https://api.oisemob.cityway.fr/dataflow/vehicule-tc-tr/download?provider=TOHM&dataFormat=SIRI-VM'\nFor more information check: https://de"
+   },
+   {
+    "requestor": "QuaiDheure",
+    "error": "HTTPStatusError: Client error '405 Method Not Allowed' for url 'https://api.oisemob.cityway.fr/dataflow/vehicule-tc-tr/download?provider=TOHM&dataFormat=SIRI-VM'\nFor more information check: https://de"
+   },
+   {
+    "requestor": "anonymous",
+    "error": "HTTPStatusError: Client error '405 Method Not Allowed' for url 'https://api.oisemob.cityway.fr/dataflow/vehicule-tc-tr/download?provider=TOHM&dataFormat=SIRI-VM'\nFor more information check: https://de"
+   }
+  ]
+ },
+ {
+  "title": "Réseau urbain TOHM",
+  "url": "https://api.oisemob.cityway.fr/dataflow/horaire-tc-tr/download?provider=TOHM&dataFormat=SIRI-SM",
+  "kind": "soap",
+  "tries": [
+   {
+    "requestor": "open-data",
+    "error": "ConnectTimeout: "
+   },
+   {
+    "requestor": "opendata",
+    "error": "HTTPStatusError: Client error '405 Method Not Allowed' for url 'https://api.oisemob.cityway.fr/dataflow/horaire-tc-tr/download?provider=TOHM&dataFormat=SIRI-SM'\nFor more information check: https://dev"
+   },
+   {
+    "requestor": "QuaiDheure",
+    "error": "HTTPStatusError: Client error '405 Method Not Allowed' for url 'https://api.oisemob.cityway.fr/dataflow/horaire-tc-tr/download?provider=TOHM&dataFormat=SIRI-SM'\nFor more information check: https://dev"
+   },
+   {
+    "requestor": "anonymous",
+    "error": "HTTPStatusError: Client error '405 Method Not Allowed' for url 'https://api.oisemob.cityway.fr/dataflow/horaire-tc-tr/download?provider=TOHM&dataFormat=SIRI-SM'\nFor more information check: https://dev"
+   }
+  ]
+ },
+ {
+  "title": "Réseau urbain Lib'Bus",
+  "url": "https://api.oisemob.cityway.fr/dataflow/horaire-tc-tr/download?provider=LIBBUS&dataFormat=SIRI-SM",
+  "kind": "soap",
+  "tries": [
+   {
+    "requestor": "open-data",
+    "error": "ConnectTimeout: "
+   },
+   {
+    "requestor": "opendata",
+    "error": "HTTPStatusError: Client error '405 Method Not Allowed' for url 'https://api.oisemob.cityway.fr/dataflow/horaire-tc-tr/download?provider=LIBBUS&dataFormat=SIRI-SM'\nFor more information check: https://d"
+   },
+   {
+    "requestor": "QuaiDheure",
+    "error": "HTTPStatusError: Client error '405 Method Not Allowed' for url 'https://api.oisemob.cityway.fr/dataflow/horaire-tc-tr/download?provider=LIBBUS&dataFormat=SIRI-SM'\nFor more information check: https://d"
+   },
+   {
+    "requestor": "anonymous",
+    "error": "HTTPStatusError: Client error '405 Method Not Allowed' for url 'https://api.oisemob.cityway.fr/dataflow/horaire-tc-tr/download?provider=LIBBUS&dataFormat=SIRI-SM'\nFor more information check: https://d"
+   }
+  ]
+ },
+ {
+  "title": "Réseau urbain Lib'Bus",
+  "url": "https://api.oisemob.cityway.fr/dataflow/vehicule-tc-tr/download?provider=LIBBUS&dataFormat=SIRI-VM",
+  "kind": "soap",
+  "tries": [
+   {
+    "requestor": "open-data",
+    "error": "ConnectTimeout: "
+   },
+   {
+    "requestor": "opendata",
+    "error": "HTTPStatusError: Client error '405 Method Not Allowed' for url 'https://api.oisemob.cityway.fr/dataflow/vehicule-tc-tr/download?provider=LIBBUS&dataFormat=SIRI-VM'\nFor more information check: https://"
+   },
+   {
+    "requestor": "QuaiDheure",
+    "error": "HTTPStatusError: Client error '405 Method Not Allowed' for url 'https://api.oisemob.cityway.fr/dataflow/vehicule-tc-tr/download?provider=LIBBUS&dataFormat=SIRI-VM'\nFor more information check: https://"
+   },
+   {
+    "requestor": "anonymous",
+    "error": "HTTPStatusError: Client error '405 Method Not Allowed' for url 'https://api.oisemob.cityway.fr/dataflow/vehicule-tc-tr/download?provider=LIBBUS&dataFormat=SIRI-VM'\nFor more information check: https://"
+   }
+  ]
+ },
+ {
+  "title": "Réseau urbain et TAD zonal Libellule",
+  "url": "https://api.oisemob.cityway.fr/dataflow/horaire-tc-tr/download?provider=LELIBELLULE&dataFormat=SIRI-SM",
+  "kind": "soap",
+  "tries": [
+   {
+    "requestor": "open-data",
+    "error": "ConnectTimeout: "
+   },
+   {
+    "requestor": "opendata",
+    "error": "HTTPStatusError: Client error '405 Method Not Allowed' for url 'https://api.oisemob.cityway.fr/dataflow/horaire-tc-tr/download?provider=LELIBELLULE&dataFormat=SIRI-SM'\nFor more information check: http"
+   },
+   {
+    "requestor": "QuaiDheure",
+    "error": "HTTPStatusError: Client error '405 Method Not Allowed' for url 'https://api.oisemob.cityway.fr/dataflow/horaire-tc-tr/download?provider=LELIBELLULE&dataFormat=SIRI-SM'\nFor more information check: http"
+   },
+   {
+    "requestor": "anonymous",
+    "error": "HTTPStatusError: Client error '405 Method Not Allowed' for url 'https://api.oisemob.cityway.fr/dataflow/horaire-tc-tr/download?provider=LELIBELLULE&dataFormat=SIRI-SM'\nFor more information check: http"
+   }
+  ]
+ },
+ {
+  "title": "Réseau urbain et TAD zonal Libellule",
+  "url": "https://api.oisemob.cityway.fr/dataflow/vehicule-tc-tr/download?provider=LELIBELLULE&dataFormat=SIRI-VM",
+  "kind": "soap",
+  "tries": [
+   {
+    "requestor": "open-data",
+    "error": "ConnectTimeout: "
+   },
+   {
+    "requestor": "opendata",
+    "error": "HTTPStatusError: Client error '405 Method Not Allowed' for url 'https://api.oisemob.cityway.fr/dataflow/vehicule-tc-tr/download?provider=LELIBELLULE&dataFormat=SIRI-VM'\nFor more information check: htt"
+   },
+   {
+    "requestor": "QuaiDheure",
+    "error": "HTTPStatusError: Client error '405 Method Not Allowed' for url 'https://api.oisemob.cityway.fr/dataflow/vehicule-tc-tr/download?provider=LELIBELLULE&dataFormat=SIRI-VM'\nFor more information check: htt"
+   },
+   {
+    "requestor": "anonymous",
+    "error": "HTTPStatusError: Client error '405 Method Not Allowed' for url 'https://api.oisemob.cityway.fr/dataflow/vehicule-tc-tr/download?provider=LELIBELLULE&dataFormat=SIRI-VM'\nFor more information check: htt"
+   }
+  ]
+ },
+ {
+  "title": "Réseau urbain Hoplà",
+  "url": "https://api.oisemob.cityway.fr/dataflow/horaire-tc-tr/download?provider=HOPLA&dataFormat=SIRI-SM",
+  "kind": "soap",
+  "tries": [
+   {
+    "requestor": "open-data",
+    "error": "ConnectTimeout: "
+   },
+   {
+    "requestor": "opendata",
+    "error": "HTTPStatusError: Client error '405 Method Not Allowed' for url 'https://api.oisemob.cityway.fr/dataflow/horaire-tc-tr/download?provider=HOPLA&dataFormat=SIRI-SM'\nFor more information check: https://de"
+   },
+   {
+    "requestor": "QuaiDheure",
+    "error": "HTTPStatusError: Client error '405 Method Not Allowed' for url 'https://api.oisemob.cityway.fr/dataflow/horaire-tc-tr/download?provider=HOPLA&dataFormat=SIRI-SM'\nFor more information check: https://de"
+   },
+   {
+    "requestor": "anonymous",
+    "error": "HTTPStatusError: Client error '405 Method Not Allowed' for url 'https://api.oisemob.cityway.fr/dataflow/horaire-tc-tr/download?provider=HOPLA&dataFormat=SIRI-SM'\nFor more information check: https://de"
+   }
+  ]
+ },
+ {
+  "title": "Réseau urbain Hoplà",
+  "url": "https://api.oisemob.cityway.fr/dataflow/vehicule-tc-tr/download?provider=HOPLA&dataFormat=SIRI-VM",
+  "kind": "soap",
+  "tries": [
+   {
+    "requestor": "open-data",
+    "error": "ConnectTimeout: "
+   },
+   {
+    "requestor": "opendata",
+    "error": "HTTPStatusError: Client error '405 Method Not Allowed' for url 'https://api.oisemob.cityway.fr/dataflow/vehicule-tc-tr/download?provider=HOPLA&dataFormat=SIRI-VM'\nFor more information check: https://d"
+   },
+   {
+    "requestor": "QuaiDheure",
+    "error": "HTTPStatusError: Client error '405 Method Not Allowed' for url 'https://api.oisemob.cityway.fr/dataflow/vehicule-tc-tr/download?provider=HOPLA&dataFormat=SIRI-VM'\nFor more information check: https://d"
+   },
+   {
+    "requestor": "anonymous",
+    "error": "HTTPStatusError: Client error '405 Method Not Allowed' for url 'https://api.oisemob.cityway.fr/dataflow/vehicule-tc-tr/download?provider=HOPLA&dataFormat=SIRI-VM'\nFor more information check: https://d"
+   }
+  ]
+ }
+]
