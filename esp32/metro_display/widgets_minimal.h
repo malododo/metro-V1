@@ -1534,7 +1534,7 @@ void drawAlertBand(int y, JsonObject a, bool canGrow) {
       if (textWidth(cand[i].c_str(), fs[i]) <= tw) { s = cand[i]; f1 = fs[i]; break; }
   }
   int top = two ? y - 26 : y - 16, hh = two ? 44 : 32;
-  display.fillRoundRect(PX, top, W - 2 * PX, hh, 8, INK);  // coins arrondis comme le rendez-vous et l'appli
+  display.fillRect(PX, top, W - 2 * PX, hh, INK);
   int tx = PX + 14, cy = top + hh / 2;
   display.fillTriangle(tx + 9, cy - 9, tx, cy + 8, tx + 18, cy + 8, PAPER);
   display.fillRect(tx + 8, cy - 3, 2, 6, INK);

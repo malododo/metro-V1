@@ -1165,7 +1165,7 @@ function AlertBand(c: Ctx, y: number, a: BarItem, canGrow: boolean) {
   }
   const top = two ? y - 30 : y - 20;
   return (
-    <View key={key()} style={{ position: "absolute", left: PX, top, width: SCREEN_W - 2 * PX, height: two ? 44 : 32, borderRadius: 8, backgroundColor: c.ink, flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 14 }}>
+    <View key={key()} style={{ position: "absolute", left: PX, top, width: SCREEN_W - 2 * PX, height: two ? 44 : 32, backgroundColor: c.ink, flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 14 }}>
       <Lucide name="triangle-alert" size={20} color={c.paper} />
       <Text numberOfLines={two ? 2 : 1} ellipsizeMode="clip" style={[fontStyle(f1, c.paper), { flex: 1, lineHeight: two ? 18 : undefined }]}>
         {s}
