@@ -1,3 +1,6 @@
+// V10.5 : la découpe suit l'arrondi de l'élément (un seul voile, dessiné en SVG, troué par un rectangle arrondi) avec
+// un fin liseré blanc ; la bulle a une petite pointe vers la zone ; trois points d'étape et un vrai bouton ;
+// « Passer » toujours visible en haut à droite.
 // La présentation (V10, point 16) : trois bulles sur le vrai accueil, juste après le premier réglage (domicile et premier
 // transport), le reste de la page assombri, « Passer » toujours là. 1 l'aperçu de l'écran ; 2 le choix Transport,
 // Horloge, Maison ; 3 les réglages. Réglages › « Revoir la présentation » la relance. Elle remplace les cinq pages
@@ -5,6 +8,8 @@
 // Ce qu'on montre est repéré par `tourRef(id)` posé sur la vue (son cadre est mesuré à l'écran, étape par étape).
 import React, { useEffect, useRef, useState } from "react";
 import { Animated, Easing, Modal, Pressable, useWindowDimensions, View } from "react-native";
+import Svg, { Path } from "react-native-svg";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { reduceMotionNow } from "@/src/a11y";
 import { Text } from "@/src/components/TText";
@@ -30,8 +35,9 @@ export async function restartTour() {
 
 const STEPS = [
   { id: "preview", step: "1 sur 3", title: "Voici votre écran, en direct", text: "Ce que vous voyez ici est ce qu’affiche l’objet chez vous.", pad: 6, radius: 18 },
-  { id: "modes", step: "2 sur 3", title: "Choisissez ce qu’il affiche", text: "Transport, Horloge ou Maison : touchez, l’écran change.", pad: 4, radius: 14 },
-  { id: "settings", step: "3 sur 3", title: "Tout se règle ici", text: "L’écran, le téléphone, vos lieux et l’aide : tout est dans les réglages.", pad: 4, radius: 26 },
+  // radius -1 : la forme de l'élément (une pilule, un rond) — la moitié de son côté le plus court
+  { id: "modes", step: "2 sur 3", title: "Choisissez ce qu’il affiche", text: "Transport, Horloge ou Maison : touchez, l’écran change.", pad: 4, radius: -1 },
+  { id: "settings", step: "3 sur 3", title: "Tout se règle ici", text: "L’écran, le téléphone, vos lieux et l’aide : tout est dans les réglages.", pad: 4, radius: -1 },
 ];
 type Box = { x: number; y: number; w: number; h: number };
 const DIM = "rgba(0,0,0,0.56)";
@@ -40,6 +46,7 @@ export function HomeTour({ visible, onDone }: { visible: boolean; onDone: () => 
   const s = useStyles();
   const { colors, scheme } = useTheme();
   const win = useWindowDimensions();
+  const insets = useSafeAreaInsets();
   const [i, setI] = useState(0);
   const [box, setBox] = useState<Box | null>(null);
   const a = useRef(new Animated.Value(0)).current;
@@ -78,7 +85,8 @@ export function HomeTour({ visible, onDone }: { visible: boolean; onDone: () => 
   if (!visible) return null;
   const st = STEPS[i];
   const last = i === STEPS.length - 1;
-  const bubbleH = 168;
+  const bubbleH = 150;
+  const r = box ? (st.radius < 0 ? Math.min(box.w, box.h) / 2 : st.radius) : 0;
   const below = !box || box.y + box.h + 12 + bubbleH < win.height - 24;
   const top = box ? (below ? box.y + box.h + 12 : Math.max(24, box.y - 12 - bubbleH)) : win.height / 2 - bubbleH / 2;
   return (
@@ -86,16 +94,18 @@ export function HomeTour({ visible, onDone }: { visible: boolean; onDone: () => 
       <View style={{ flex: 1 }} testID="home-tour">
         {box ? (
           <>
-            {/* le reste assombri, en quatre bandes autour de ce qu'on montre */}
-            <View style={[s.dim, { left: 0, right: 0, top: 0, height: Math.max(0, box.y) }]} />
-            <View style={[s.dim, { left: 0, right: 0, top: box.y + box.h, bottom: 0 }]} />
-            <View style={[s.dim, { left: 0, width: Math.max(0, box.x), top: box.y, height: box.h }]} />
-            <View style={[s.dim, { left: box.x + box.w, right: 0, top: box.y, height: box.h }]} />
-            <View pointerEvents="none" style={[s.ring, { left: box.x, top: box.y, width: box.w, height: box.h, borderRadius: st.radius }]} />
+            {/* le reste assombri, troué à la forme de ce qu'on montre */}
+            <Svg width={win.width} height={win.height} style={{ position: "absolute", left: 0, top: 0 }} pointerEvents="none">
+              <Path d={`M0 0H${win.width}V${win.height}H0Z ${roundRect(box, r)}`} fill={DIM} fillRule="evenodd" />
+            </Svg>
+            <View pointerEvents="none" style={[s.ring, { left: box.x, top: box.y, width: box.w, height: box.h, borderRadius: r }]} />
           </>
         ) : (
           <View style={[s.dim, { left: 0, right: 0, top: 0, bottom: 0 }]} />
         )}
+        <Pressable onPress={finish} hitSlop={10} testID="home-tour-skip" style={[s.skipTop, { top: insets.top + 10 }, box && box.y < insets.top + 70 && box.x + box.w > win.width - 130 ? { right: undefined, left: 18 } : null]}>
+          <Text style={s.skipTopText}>{t("Passer")}</Text>
+        </Pressable>
         {box ? (
           <Animated.View
             testID={`home-tour-${i + 1}`}
@@ -105,19 +115,18 @@ export function HomeTour({ visible, onDone }: { visible: boolean; onDone: () => 
               { opacity: a, transform: [{ translateY: a.interpolate({ inputRange: [0, 1], outputRange: [below ? -8 : 8, 0] }) }] },
             ]}
           >
-            <Text style={[s.step, { color: colors.brandPrimary }]}>{t(st.step)}</Text>
+            {/* la pointe, vers le milieu de la zone */}
+            <View pointerEvents="none" style={[s.tip, below ? { top: -7 } : { bottom: -7 }, { left: Math.max(18, Math.min(win.width - 32 - 32, box.x + box.w / 2 - 16 - 7)), backgroundColor: scheme === "dark" ? "#2C2C2E" : "#FFFFFF" }]} />
             <Text style={s.title}>{t(st.title)}</Text>
             <Text style={s.text}>{t(st.text)}</Text>
             <View style={s.actions}>
-              {!last ? (
-                <Pressable onPress={finish} hitSlop={10} testID="home-tour-skip">
-                  <Text style={s.skip}>{t("Passer")}</Text>
-                </Pressable>
-              ) : (
-                <View />
-              )}
-              <Pressable onPress={() => (last ? finish() : setI(i + 1))} hitSlop={10} testID="home-tour-next">
-                <Text style={[s.next, { color: colors.brandPrimary }]}>{t(last ? "C’est parti" : "Suivant")}</Text>
+              <View style={s.dots}>
+                {STEPS.map((_, k) => (
+                  <View key={k} style={[s.dot, { backgroundColor: k === i ? colors.brandPrimary : colors.border }]} />
+                ))}
+              </View>
+              <Pressable onPress={() => (last ? finish() : setI(i + 1))} hitSlop={10} testID="home-tour-next" style={[s.nextBtn, { backgroundColor: colors.brandPrimary }]}>
+                <Text style={[s.next, { color: colors.onBrandPrimary }]}>{t(last ? "C’est parti" : "Suivant")}</Text>
               </Pressable>
             </View>
           </Animated.View>
@@ -127,6 +136,13 @@ export function HomeTour({ visible, onDone }: { visible: boolean; onDone: () => 
   );
 }
 
+// un rectangle arrondi, en chemin SVG (le trou du voile)
+function roundRect(b: Box, r: number) {
+  const k = Math.max(0, Math.min(r, b.w / 2, b.h / 2));
+  const x = b.x, y = b.y, w = b.w, h = b.h;
+  return `M${x + k} ${y}H${x + w - k}A${k} ${k} 0 0 1 ${x + w} ${y + k}V${y + h - k}A${k} ${k} 0 0 1 ${x + w - k} ${y + h}H${x + k}A${k} ${k} 0 0 1 ${x} ${y + h - k}V${y + k}A${k} ${k} 0 0 1 ${x + k} ${y}Z`;
+}
+
 const useStyles = makeStyles((c) => ({
   dim: { position: "absolute", backgroundColor: DIM },
   ring: { position: "absolute", borderWidth: 2, borderColor: "rgba(255,255,255,0.9)" },
@@ -134,7 +150,13 @@ const useStyles = makeStyles((c) => ({
   step: { fontFamily: fonts.semibold, fontSize: 15 },
   title: { fontFamily: fonts.semibold, fontSize: 20, lineHeight: 25, color: c.onSurface },
   text: { fontFamily: fonts.regular, fontSize: 16, lineHeight: 22, color: c.muted },
-  actions: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 10 },
+  actions: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 12 },
+  tip: { position: "absolute", width: 14, height: 14, transform: [{ rotate: "45deg" }], borderRadius: 2 },
+  dots: { flexDirection: "row", gap: 6 },
+  dot: { width: 7, height: 7, borderRadius: 4 },
+  nextBtn: { height: 40, paddingHorizontal: 18, borderRadius: 20, alignItems: "center", justifyContent: "center" },
+  skipTop: { position: "absolute", right: 18, paddingHorizontal: 14, height: 34, borderRadius: 17, backgroundColor: "rgba(255,255,255,0.92)", alignItems: "center", justifyContent: "center" },
+  skipTopText: { fontFamily: fonts.semibold, fontSize: 15, color: "#1C1C1E" },
   skip: { fontFamily: fonts.regular, fontSize: 17, color: c.muted },
   next: { fontFamily: fonts.semibold, fontSize: 17 },
 }));

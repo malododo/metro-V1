@@ -1,7 +1,6 @@
-// /reglages/taches (V10) : les Tâches sont dans la page Agenda. Ce chemin y mène.
-import { Redirect, useLocalSearchParams } from "expo-router";
+// Réglages de l'écran › Agenda › Liste de tâches (V10.5) : la liste Google Tasks montrée sur l'écran Maison.
+import TasksPart from "@/src/sections/taches";
 
-export default function Go() {
-  const p = useLocalSearchParams();
-  return <Redirect href={{ pathname: "/reglages/agenda" as any, params: { ...p } }} />;
+export default function Taches() {
+  return <TasksPart />;
 }

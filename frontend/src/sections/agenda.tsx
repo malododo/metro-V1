@@ -1,4 +1,5 @@
-// Réglages de l'écran › Agenda : relier l'agenda du téléphone, voir ce qui arrive, et ce que l'objet en affiche.
+// Réglages de l'écran › Agenda › Agendas et comptes (V10.5) : relier l'agenda du téléphone, les comptes, les agendas
+// montrés. Ce qui arrive (le prochain rendez-vous) et ce que l'objet affiche sont sur la page Agenda elle-même.
 // 10.0 : les rappels (1, 2 ou 3 h avant) se règlent dans Réglages du téléphone › Notifications (un lien ici).
 // Seuls le titre et l'heure des rendez-vous quittent le téléphone.
 import Lucide from "@react-native-vector-icons/lucide";
@@ -7,16 +8,14 @@ import { Linking, Pressable, View } from "react-native";
 import { Text } from "@/src/components/TText";
 
 import { openAddAccount } from "@/modules/app-icon";
-import { hm, linkAgenda, PhoneEvent, setChosenCalendars, setHiddenAccounts, unlinkAgenda } from "@/src/agenda";
+import { linkAgenda, setChosenCalendars, setHiddenAccounts, unlinkAgenda } from "@/src/agenda";
 import { iosAlert } from "@/src/components/Dialog";
 import { Sheet } from "@/src/components/Sheet";
-import { SCREEN_PRESETS } from "@/src/api";
-import { Group, Row, SubPage, TINT, ToggleRow, useGrouped } from "@/src/components/IosList";
+import { Group, Row, SubPage, TINT, useGrouped } from "@/src/components/IosList";
 import { ElsewhereRow } from "@/src/components/SettingsKit";
 import { PrimaryButton } from "@/src/components/ui";
 import { askNotifications, notificationsAllowed } from "@/src/notify";
 import { fonts, makeStyles, useTheme, radii } from "@/src/theme";
-import { useMetro } from "@/src/useMetro";
 import { useAgenda, useNotifPrefs } from "@/src/usePhone";
 
 const LEADS = [
@@ -25,38 +24,16 @@ const LEADS = [
   { v: 120 as const, label: "2 heures avant" },
   { v: 180 as const, label: "3 heures avant" },
 ];
-const WEEKDAYS = ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"];
-const MONTHS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
-
-function dayTitle(t: number) {
-  const d = new Date(t);
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  const n = Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() - today.getTime()) / 86400000);
-  const date = `${WEEKDAYS[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()]}`;
-  return n <= 0 ? `Aujourd’hui · ${date}` : n === 1 ? `Demain · ${date}` : date;
-}
-function inLabel(e: PhoneEvent) {
-  const m = Math.round((e.start - Date.now()) / 60000);
-  if (e.allDay || m > 12 * 60) return undefined;
-  if (m <= 0) return e.end > Date.now() ? "En cours" : undefined;
-  if (m < 60) return `Dans ${m} min`;
-  return `Dans ${Math.floor(m / 60)} h${m % 60 ? ` ${String(m % 60).padStart(2, "0")}` : ""}`;
-}
-
 export default function AgendaSettings() {
   const s = useStyles();
   const g = useGrouped();
   const { colors } = useTheme();
-  const m = useMetro();
   const { data, isLoading, resync } = useAgenda();
   const { prefs } = useNotifPrefs();
   const [denied, setDenied] = useState<"denied" | "error" | null>(null);
   const [addSheet, setAddSheet] = useState(false);
   const [notifOk, setNotifOk] = useState(true);
   const [busy, setBusy] = useState(false);
-  const [more, setMore] = useState(false);
-  const [applied, setApplied] = useState(false);
   const linked = !!data?.linked;
 
   useEffect(() => {
@@ -82,17 +59,9 @@ export default function AgendaSettings() {
     await setChosenCalendars(next.length === all.length ? null : next);
     resync();
   };
-  const applyAgendaPreset = () => {
-    const p = SCREEN_PRESETS.find((x) => x.id === "agenda");
-    if (!p) return;
-    m.patchProfile({ widgets: p.widgets() });
-    if (m.mode !== "transport") m.setScreen("transport", m.clockStyle);
-    setApplied(true);
-  };
-
   if (!linked) {
     return (
-      <SubPage title="Agenda" testID="settings-agenda">
+      <SubPage title="Agendas et comptes" testID="settings-agenda">
         <View style={[s.hero, { backgroundColor: g.card }]}>
           <View style={s.heroIcon}>
             <Lucide name="calendar-days" size={32} color="#FFFFFF" />
@@ -120,59 +89,12 @@ export default function AgendaSettings() {
     );
   }
 
-  // Rendez-vous groupés par jour
-  const events = (data?.events ?? []).slice(0, more ? 40 : 8);
-  const days: { title: string; items: PhoneEvent[] }[] = [];
-  for (const e of events) {
-    const t = dayTitle(e.start);
-    const last = days[days.length - 1];
-    if (last?.title === t) last.items.push(e);
-    else days.push({ title: t, items: [e] });
-  }
-  const firstTimed = (data?.events ?? []).find((e) => !e.allDay && e.end > Date.now()); // « Dans 2 h 20 » : seulement le prochain
   const accounts = Array.from(new Set((data?.calendars ?? []).map((c) => c.source)));
-  const colorOf = (id: string) => data?.calendars.find((c) => c.id === id)?.color ?? colors.muted;
   const chosen = data?.chosen;
   const lead = prefs?.agenda_lead ?? 60;
 
   return (
-    <SubPage title="Agenda" testID="settings-agenda">
-      {days.length ? (
-        days.map((d, i) => (
-          <Group key={d.title} title={d.title} testID={`agenda-day-${i}`}>
-            {d.items.map((e) => (
-              <View key={`${e.id}${e.start}`} style={s.event}>
-                <View style={[s.bar, { backgroundColor: e.color || colorOf(e.calendarId) }]} />
-                <View style={{ flex: 1, gap: 2 }}>
-                  <Text style={s.eventTitle} numberOfLines={1}>
-                    {e.title}
-                  </Text>
-                  <Text style={s.eventSub} numberOfLines={1}>
-                    {e.allDay ? "Toute la journée" : `${hm(e.start)} – ${hm(e.end)}`}
-                    {e.location ? ` · ${e.location}` : ""}
-                  </Text>
-                </View>
-                {e === firstTimed && inLabel(e) ? (
-                  <Text style={s.eventIn} numberOfLines={1}>
-                    {inLabel(e)}
-                  </Text>
-                ) : null}
-              </View>
-            ))}
-          </Group>
-        ))
-      ) : (
-        <View style={[s.empty, { backgroundColor: g.card }]}>
-          <Lucide name="calendar-check" size={28} color={colors.muted} />
-          <Text style={s.emptyText}>Rien de prévu cette semaine</Text>
-        </View>
-      )}
-      {(data?.events.length ?? 0) > 8 ? (
-        <Pressable testID="agenda-more" onPress={() => setMore(!more)} style={s.moreBtn}>
-          <Text style={s.moreText}>{more ? "Moins" : `Toute la semaine (${data!.events.length})`}</Text>
-        </Pressable>
-      ) : null}
-
+    <SubPage title="Agendas et comptes" testID="settings-agenda">
       {/* 10.0 : les rappels sont des notifications du téléphone : ils se règlent dans Réglages du téléphone › Notifications */}
       <Group
         title="Rappels sur ce téléphone"
@@ -189,18 +111,6 @@ export default function AgendaSettings() {
           to="/reglages/notifications"
         />
         {!notifOk && lead ? <Row icon="bell-off" tint={TINT.red} testID="agenda-notif-settings" label="Autoriser les notifications" onPress={() => Linking.openSettings()} /> : null}
-      </Group>
-
-      <Group title="Sur l’objet" footer="Le jour même, « 14:30 Dentiste » s’écrit en petit sur le trait de l’écran. Un anniversaire passe avant.">
-        <ToggleRow
-          icon="calendar-days"
-          tint={TINT.pink}
-          label="Prochain rendez-vous"
-          value={m.device?.agenda_on_screen ?? true}
-          onChange={(x) => m.patchDevice({ agenda_on_screen: x }, { agenda_on_screen: x })}
-          testID="agenda-on-screen"
-        />
-        <Row testID="agenda-preset" icon="layout-grid" tint={TINT.pink} label="Écran « Agenda »" sub="Départs, rendez-vous, heure et météo" value={applied ? "Appliqué" : undefined} onPress={applyAgendaPreset} chevron={!applied} />
       </Group>
 
       <Group title="Comptes" footer="Retirez un compte pour ne plus voir ses agendas, ni dans l’appli ni sur l’écran. « Ajouter un compte » le remet.">

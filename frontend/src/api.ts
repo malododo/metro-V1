@@ -319,7 +319,7 @@ export const WIDGET_META: Record<WidgetType, { label: string; icon: any; desc: s
 };
 // Ce que l'on propose dans une case (les autres types restent affichés s'ils existent déjà)
 // (le message s'écrit depuis Accueil › Messages : plus de case « texte »)
-export const PICKABLE: WidgetType[] = ["transit", "next", "agenda", "birthday", "clock", "weather", "alerts", "velib", "countdown", "month", "sky", "todo", "chores", "messages", "mail", "holiday", "air", "quote"];
+export const PICKABLE: WidgetType[] = ["transit", "next", "agenda", "birthday", "clock", "weather", "alerts", "velib", "countdown", "month", "sky", "todo", "chores", "mail", "holiday", "air", "quote"];
 // Tailles proposées pour une case (largeur × hauteur, grille 4 × 4), de la plus petite à la plus grande
 // 4.0 : toutes les tailles, de 1 × 1 à 4 × 4 (chaque case s'adapte à la place qu'on lui donne)
 const SIZE_NAMES: Record<string, string> = {
@@ -400,10 +400,9 @@ export const HOME_PRESETS: ScreenPreset[] = [
     widgets: () => [Q("agenda", 0, 0, 2, 4), Q("weather", 2, 0, 2, 1, { mode: "day" }), Q("chores", 2, 1, 2, 2, { items: [] }), Q("birthday", 2, 3, 2, 1)] },
   { id: "famille", label: "Famille", icon: "users", tint: "#FF9500",
     widgets: () => [Q("month", 0, 0, 2, 4), Q("agenda", 2, 0, 2, 2), Q("chores", 2, 2, 2, 1, { items: [] }), Q("birthday", 2, 3, 2, 1)] },
-  { id: "messages", label: "Messages", icon: "message-circle", tint: "#34C759",
-    widgets: () => [Q("messages", 0, 0, 2, 4), Q("agenda", 2, 0, 2, 2), Q("weather", 2, 2, 2, 1, { mode: "day" }), Q("chores", 2, 3, 2, 1, { items: [] })] },
+  // V10.5 : plus de modèle « Messages » (l'appli ne lit plus les notifications du téléphone)
   { id: "salon", label: "Le salon", icon: "sofa", tint: "#5856D6",
-    widgets: () => [Q("clock", 0, 0, 2, 2, { show_date: true }), Q("weather", 2, 0, 2, 2, { mode: "hourly" }), Q("messages", 0, 2, 2, 2), Q("mail", 2, 2, 2, 2)] },
+    widgets: () => [Q("clock", 0, 0, 2, 2, { show_date: true }), Q("weather", 2, 0, 2, 2, { mode: "hourly" }), Q("agenda", 0, 2, 2, 2), Q("mail", 2, 2, 2, 2)] },
   { id: "bureau", label: "Bureau", icon: "briefcase", tint: "#0A84FF",
     widgets: () => [Q("agenda", 0, 0, 2, 3), Q("mail", 2, 0, 2, 3), Q("clock", 0, 3, 2, 1, { show_date: true }), Q("weather", 2, 3, 2, 1, { mode: "now" })] },
   { id: "matin", label: "Le matin", icon: "sunrise", tint: "#FF2D55",

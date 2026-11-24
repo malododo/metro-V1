@@ -2,6 +2,7 @@
 // et comment l'objet l'affiche le jour venu (au réveil, toute la journée, ou jamais).
 // 10.0 : le rappel du matin sur le téléphone se règle dans Réglages du téléphone › Notifications (un lien ici).
 import Lucide from "@react-native-vector-icons/lucide";
+import { useLocalSearchParams } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
 import { Linking, Pressable, View } from "react-native";
 import { Text, TextInput } from "@/src/components/TText";
@@ -43,6 +44,12 @@ export default function BirthdaysSettings() {
   const { prefs } = useNotifPrefs();
   const list = useMemo(() => sortByNext(m.device?.birthdays ?? []), [m.device?.birthdays]);
   const [edit, setEdit] = useState<Birthday | null>(null);
+  // V10.5 : « + » de la carte d'anniversaire (page Agenda) : on arrive directement sur « Ajouter »
+  const params = useLocalSearchParams<{ add?: string }>();
+  useEffect(() => {
+    if (params.add) setEdit({ id: newBirthdayId(), name: "", day: new Date().getDate(), month: new Date().getMonth() + 1, year: null });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [params.add]);
   const [importing, setImporting] = useState<ContactBirthday[] | null>(null);
   const [importMsg, setImportMsg] = useState<string | null>(null);
 

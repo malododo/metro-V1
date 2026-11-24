@@ -32,7 +32,6 @@ const toMin = (hm: string) => {
 };
 const short = (hm: string) => hm.replace(/^0(\d)/, "$1"); // « 06:30 » → « 6:30 »
 const range = (a: string, b: string) => `${short(a)} – ${short(b)}`;
-const hhmm = (min: number) => `${String(Math.floor(min / 60) % 24).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`;
 // même règle que le serveur (transit.in_window) : un moment qui passe minuit compte pour son jour de début
 function inSlot(sl: ScreenSlot, wd: number, m: number) {
   const s = toMin(sl.start), e = toMin(sl.end);
@@ -97,10 +96,8 @@ export default function PlanningSettings() {
     if (last && last.k === k) last.to = (q + 1) * 15;
     else runs.push({ from: q * 15, to: (q + 1) * 15, k });
   }
-  // « Horloge 10:00 – 23:00 » quand le reste du temps tient d'un seul tenant (en passant minuit), sinon « le reste du temps »
-  const restRuns = runs.filter((r) => r.k === rest);
-  const restJoined = restRuns.length === 2 && restRuns[0].from === 0 && restRuns[1].to === 1440 ? [{ from: restRuns[1].from, to: restRuns[0].to }] : restRuns;
-  const restValue = restJoined.length === 1 ? range(hhmm(restJoined[0].from), hhmm(restJoined[0].to % 1440)) : t("Le reste du temps");
+  // V10.5 : la ligne « Le reste du temps » montrait ses heures (« 10:00 – 23:00 ») comme un moment qu'on ne pouvait pas
+  // régler ; elle dit maintenant seulement son écran. Ses heures se voient sur la barre, et changent avec les moments.
   const shown = all
     .map((sl, i) => ({ sl, i }))
     .filter(({ sl }) => sl.days.some((d) => days.includes(d)))
@@ -159,10 +156,10 @@ export default function PlanningSettings() {
             testID="moment-rest"
             icon={meta(rest).icon}
             tint={meta(rest).tint}
-            label={meta(rest).label}
+            label="Le reste du temps"
             value={rest}
-            valueLabel={restValue}
-            options={choices.map((x) => ({ value: x.v, label: x.label, sub: all.length ? "Le reste du temps" : "L’écran choisi maintenant" }))}
+            valueLabel={t(meta(rest).label)}
+            options={choices.map((x) => ({ value: x.v, label: x.label }))}
             onChange={(v) => (all.length ? m.setSchedule({ ...sc, other: v }) : m.setScreen(v, m.clockStyle))}
           />,
           <Row key="night" testID="moment-night" icon={NIGHT.icon} tint={NIGHT.row} label="Nuit" sub={nightClock ? "Horloge de nuit" : "Écran éteint"} value={range(qs, qe)} onPress={() => setNight(true)} />,

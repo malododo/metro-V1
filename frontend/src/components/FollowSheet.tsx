@@ -102,8 +102,19 @@ export function FollowSheet({ target, place, followed, onClose }: { target: Foll
 
         <Text style={s.head}>{t("Direction")}</Text>
         {q.isLoading ? <ActivityIndicator color={colors.muted} style={{ paddingVertical: 10 }} /> : null}
-        {!q.isLoading && groups.length ? (
+        {!q.isLoading && groups.length && groups.every((x) => x.name.length <= 14) ? (
           <Segmented testID="follow-dir" value={dir} onChange={setDir} options={[...groups.map((x) => ({ value: x.name, label: x.name })), { value: "both", label: "Les deux" }]} />
+        ) : null}
+        {/* V10.5 : des noms de terminus longs (« Porte de Clignancourt ») : une ligne chacun, plus de nom coupé */}
+        {!q.isLoading && groups.length && !groups.every((x) => x.name.length <= 14) ? (
+          <View style={[s.card, { backgroundColor: g.card }]}>
+            {[...groups.map((x) => ({ v: x.name, label: `→ ${x.name}` })), { v: "both", label: t("Les deux directions") }].map((o, i) => (
+              <Pressable key={o.v} testID={`follow-dir-${i}`} onPress={() => setDir(o.v)} style={[s.row, i > 0 && s.sepTop]}>
+                <Text style={s.rowText} numberOfLines={2}>{o.label}</Text>
+                {dir === o.v ? <Lucide name="check" size={18} color={colors.brandPrimary} /> : null}
+              </Pressable>
+            ))}
+          </View>
         ) : null}
         {!q.isLoading && !groups.length ? <Text style={s.note}>{t("Les deux directions s’afficheront.")}</Text> : null}
 

@@ -40,7 +40,9 @@ export function minutesUntil(hm: string, now = new Date()) {
   return Math.max(1, Math.round((at.getTime() - now.getTime()) / 60000));
 }
 
-export function PhoneShortcuts({ ctx = {}, testID = "phone-shortcuts" }: { ctx?: ShortcutCtx; testID?: string }) {
+// V10.5 (accueil version C) : `solid` = quatre carrés pleins de couleur, le nom dessous ; on les choisit dans
+// « Personnaliser cette page » (plus d'appui long : un seul endroit pour les changer)
+export function PhoneShortcuts({ ctx = {}, testID = "phone-shortcuts", solid = false }: { ctx?: ShortcutCtx; testID?: string; solid?: boolean }) {
   const s = useStyles();
   const g = useGrouped();
   const { colors } = useTheme();
@@ -159,6 +161,26 @@ export function PhoneShortcuts({ ctx = {}, testID = "phone-shortcuts" }: { ctx?:
     );
   };
 
+  if (solid)
+    return (
+      <>
+        <View style={s.solidRow} testID={testID}>
+          {keys.map((k) => {
+            const meta = shortcutMeta(k);
+            const x = tile(k);
+            return (
+              <PressableScale key={k} testID={`phone-${k}`} onPress={x.onPress} scaleTo={0.94} style={s.solidCell}>
+                <View style={[s.solidTile, { backgroundColor: meta.tint }, x.on && { borderWidth: 3, borderColor: colors.onSurface }]}>
+                  <Lucide name={(x.icon ?? meta.icon) as any} size={26} color="#FFFFFF" />
+                </View>
+                <Text style={s.solidLabel} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{x.title}</Text>
+              </PressableScale>
+            );
+          })}
+        </View>
+        {keys.includes("weather") ? <WeatherSheet visible={weather} onClose={() => setWeather(false)} cardBg={g.card} /> : null}
+      </>
+    );
   return (
     <>
       {moving ? (
@@ -338,6 +360,10 @@ function WeatherSheet({ visible, onClose, cardBg }: { visible: boolean; onClose:
 
 const useStyles = makeStyles((c) => ({
   grid: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
+  solidRow: { flexDirection: "row", gap: 10 },
+  solidCell: { flex: 1, alignItems: "center", gap: 6 },
+  solidTile: { width: "100%", aspectRatio: 1, maxWidth: 76, borderRadius: 20, alignItems: "center", justifyContent: "center" },
+  solidLabel: { fontFamily: fonts.medium, fontSize: 12.5, color: c.onSurface, textAlign: "center" },
   cell: { flexBasis: "45%", flexGrow: 1, minWidth: 0 },
   card: { flexGrow: 1, minHeight: 62, borderRadius: radii.tile, borderWidth: 1.5, borderColor: "transparent", paddingVertical: 12, paddingHorizontal: 12, flexDirection: "row", alignItems: "center", gap: 12 },
   add: { borderStyle: "dashed", backgroundColor: "transparent" },

@@ -295,7 +295,7 @@ with sync_playwright() as p:
             shot(page, "horaires-rer-trains", "point 17 : « Les prochains trains » : un train par colonne, « — » s'il ne s'arrête pas")
         page.close()
 
-    if want("telephone"):
+    if want("reglages-tel"):
         # V10 : Réglages du téléphone, version B (six lignes, des pages réunies)
         page = open_page(ctx, "/settings", 4000)
         shot(page, "tel-reglages", "Réglages du téléphone : le compte, puis six lignes")
@@ -312,6 +312,38 @@ with sync_playwright() as p:
             scroll_all(page)
             shot(page, name + "-bas", what + " (le bas)")
             page.close()
+
+    if want("v105"):
+        # V10.5 : Agenda (version B), Widgets (version B), Programme, l'accueil Téléphone (version C), Personnaliser,
+        # le tutoriel refait
+        for path, name, what in (
+            ("/reglages/agenda", "v105-agenda", "Agenda : l'anniversaire d'abord, le prochain rendez-vous, les tâches"),
+            ("/widgets", "v105-widgets", "Widgets : rangés par moment, Ajouter ou Posé"),
+            ("/reglages/planning", "v105-programme", "Programme : « Le reste du temps » dit seulement son écran"),
+        ):
+            page = open_page(ctx, path, 4500)
+            shot(page, name, what)
+            scroll_all(page)
+            shot(page, name + "-bas", what + " (le bas)")
+            page.close()
+        page = open_page(ctx, "/dashboard", 6000)
+        if tap(page, "home-tab-telephone", 2500):
+            shot(page, "v105-accueil-tel", "Accueil Téléphone, version C : le bandeau, la carte des lignes à cheval")
+            scroll_all(page)
+            shot(page, "v105-accueil-tel-bas", "Accueil Téléphone : les raccourcis en carrés, Personnaliser")
+            if tap(page, "phone-customize", 1500):
+                shot(page, "v105-personnaliser", "Personnaliser cette page : les blocs, Mes lignes, les raccourcis")
+            tap(page, "home-tab-ecran", 800)
+        page.close()
+        page = open_page(ctx, "/reglages/infos", 3500)
+        if tap(page, "row-tutorial", 5000):
+            page.wait_for_timeout(2500)
+            shot(page, "v105-tuto-1", "Tutoriel : la découpe arrondie, la bulle à pointe")
+            if tap(page, "home-tour-next", 1500):
+                shot(page, "v105-tuto-2", "Tutoriel : étape 2")
+                if tap(page, "home-tour-next", 1500):
+                    shot(page, "v105-tuto-3", "Tutoriel : étape 3, « Passer » à gauche quand la roue est à droite")
+        page.close()
 
     if want("musique"):
         # V10 : « Du téléphone » sans lecture des notifications : Spotify, Deezer (Last.fm) et Gmail lus par le serveur
