@@ -128,7 +128,8 @@ def _codes(net: str) -> list[str]:
 
 
 def _live(m: dict) -> bool:
-    return bool(m.get("rt") or m.get("siri") or m.get("live")) and not m.get("rt_trial")
+    return (bool(m.get("rt") or m.get("siri") or m.get("live") or str(m.get("region") or "") in france.SIRI_BY_REGION)
+            and not m.get("rt_trial"))
 
 
 def cmd_finish(_a):

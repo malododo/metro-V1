@@ -29,7 +29,7 @@ import geo
 import guard
 import realtime
 import stopsdump
-from france import in_cells
+from france import SIRI_BY_REGION, in_cells
 import asyncio
 from collections import OrderedDict, defaultdict
 from contextlib import asynccontextmanager
@@ -1461,9 +1461,6 @@ NETWORKS.update({k: {**{f: x for f, x in v.items() if f != "cells"}, "provider":
 _AUTO_CELLS = {k: {tuple(c) for c in v["cells"]} for k, v in AUTO_NETWORKS.items() if v.get("cells")}
 # V10, point 21 : les régions qui publient un flux SIRI commun à tous leurs réseaux (sondé par tools/probe_siri.py) ; un
 # réseau de toute la France sans flux à lui le lit (arrêts retrouvés par nom et position)
-SIRI_BY_REGION = {
-    "52": {"url": "https://api.okina.fr/gateway/pdl/realtime/anshar/ws/services", "kind": "soap", "requestor": "open-data", "rate": 3},
-}
 for _k, _v in AUTO_NETWORKS.items():
     if not _v.get("rt") and not _v.get("siri") and (_s := SIRI_BY_REGION.get(str(_v.get("region") or ""))):
         NETWORKS[_k]["siri"] = dict(_s)

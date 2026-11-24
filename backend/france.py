@@ -103,6 +103,13 @@ def _trip_updates(ds: Mapping):
     return out[0] if len(out) == 1 else out or None
 
 
+# V10, point 21 : les régions qui publient un flux SIRI commun à tous leurs réseaux (sondé par tools/probe_siri.py) ;
+# un réseau de toute la France sans flux à lui le lit (serveur) et compte en direct (couverture)
+SIRI_BY_REGION = {
+    "52": {"url": "https://api.okina.fr/gateway/pdl/realtime/anshar/ws/services", "kind": "soap", "requestor": "open-data", "rate": 3},
+}
+
+
 def live_gap(ds: Mapping) -> Optional[str]:
     """V10 : pourquoi un réseau n'a pas d'horaires en direct (None s'il en a) — pour viser 100 % : « siri » (un flux SIRI
     à brancher), « positions » (seulement la position des bus), « cle » (flux annoncé, mais derrière une clé) ou
