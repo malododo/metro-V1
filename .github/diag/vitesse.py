@@ -1,3 +1,4 @@
+# (relancé après la réparation de /stations/nearby)
 """Diagnostic de vitesse (V10) : temps de réponse du serveur pour ce que l'appli demande au premier lancement et sur la
 carte. N'affiche aucun secret."""
 import gzip, json, os, random, time, urllib.request
