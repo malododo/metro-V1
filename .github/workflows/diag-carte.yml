@@ -3,7 +3,7 @@ name: Diagnostic carte
 on:
   push:
     branches: [main]
-    paths: [".github/workflows/diag-carte.yml", ".github/diag/carte.py", ".github/diag/vitesse.py"]
+    paths: [".github/workflows/diag-carte.yml", ".github/diag/*.py"]
   workflow_dispatch:
 jobs:
   carte:
@@ -19,3 +19,43 @@ jobs:
         env:
           B: ${{ vars.BACKEND_URL }}
         run: python3 .github/diag/vitesse.py
+  photos:
+    # la vraie appli web branchée sur le vrai serveur : photos de la carte avec les vraies données (branche « captures »)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Installer le navigateur
+        run: |
+          pip install playwright
+          python -m playwright install --with-deps chromium
+      - name: Construire l'appli web (branchée sur le vrai serveur)
+        working-directory: frontend
+        env:
+          EXPO_PUBLIC_BACKEND_URL: ${{ vars.BACKEND_URL }}
+        run: |
+          yarn install --ignore-scripts
+          npx expo export --platform web --output-dir dist
+      - name: Photos de la carte
+        run: |
+          nohup npx --yes serve@14 -s frontend/dist -l 8080 > serve.log 2>&1 &
+          for i in $(seq 1 30); do curl -fs http://localhost:8080/ > /dev/null && break; sleep 1; done
+          python .github/diag/carte_photos.py http://localhost:8080 "$RUNNER_TEMP/shots"
+      - name: Ranger les photos sur la branche « captures »
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          SHA=carte-$(git rev-parse --short HEAD)
+          cd "$RUNNER_TEMP"
+          git clone --depth 1 --branch captures "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}" cap
+          mkdir -p "cap/$SHA" && cp shots/* "cap/$SHA/"
+          cd cap && git config user.name "Captures" && git config user.email "actions@github.com"
+          git add -A && git commit -qm "Photos de la carte $SHA" && git push -q origin captures
