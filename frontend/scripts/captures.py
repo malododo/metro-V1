@@ -8,6 +8,7 @@ Limites : c'est le rendu web, pas l'APK sur Android (les bulles natives, la barr
     python scripts/captures.py <adresse de l'appli web> <code de l'écran> <dossier de sortie>
 """
 import json
+import re
 import os
 import sys
 import time
@@ -354,7 +355,7 @@ with sync_playwright() as p:
         L6 = {"id": "C01376", "code": "6", "color": "#6ECA97", "text_color": "#000000", "mode": "metro"}
         LA = {"id": "C01742", "code": "A", "color": "#E2231A", "text_color": "#FFFFFF", "mode": "rer"}
         WORKS = {"id": "capt-a-we", "kind": "travaux", "title": "RER A", "text": "Travaux ce week-end", "short": "ce week-end",
-                 "tiny": "ce week-end", "line_codes": ["A"], "line_labels": ["RER A"], "level": 0, "upcoming": False}
+                 "tiny": "ce week-end", "line_codes": ["A"], "line_labels": ["RER A"], "level": 0, "upcoming": True}
         PLACES = [{"id": "home", "name": "Domicile", "icon": "house", "address": {"lat": 48.848, "lon": 2.396, "label": "Nation"}},
                   {"id": "work", "name": "Travail", "icon": "briefcase", "address": {"lat": 48.892, "lon": 2.238, "label": "La Défense"}},
                   {"id": "vac", "name": "Vacances", "icon": "tree-palm", "address": {"lat": 43.70, "lon": 7.27, "label": "Nice"}}]
@@ -374,8 +375,16 @@ with sync_playwright() as p:
                     data["alerts"] = [WORKS]
                     data["alert_banner"] = None
                     data["demo"] = False
-                    if isinstance(data.get("device"), dict):
-                        data["device"]["places"] = PLACES
+                route.fulfill(response=resp, json=data)
+            except Exception:  # noqa: BLE001
+                route.continue_()
+
+        def with_places(route):
+            try:
+                resp = route.fetch()
+                data = resp.json()
+                if isinstance(data, dict) and "device_id" in data:
+                    data["places"] = PLACES
                 route.fulfill(response=resp, json=data)
             except Exception:  # noqa: BLE001
                 route.continue_()
@@ -390,13 +399,14 @@ with sync_playwright() as p:
                                    locale="fr-FR", timezone_id="Europe/Paris", permissions=["geolocation"],
                                    geolocation={"latitude": 48.848, "longitude": 2.396})
         mctx.add_init_script(INIT + f"""
-localStorage.setItem("my_devices", {json.dumps(json.dumps([{"id": CODE, "name": "Entrée"}]))});
+localStorage.setItem("my_devices", {json.dumps(json.dumps(json.dumps([{"id": CODE, "name": "Entrée"}])))});
 localStorage.setItem("home_page", {json.dumps(json.dumps("1"))});
 localStorage.setItem("around_open", {json.dumps(json.dumps("0"))});
 """)
         page = mctx.new_page()
         page.route("**/dashboard/**", maquette)
         page.route("**/around?**", around)
+        page.route(re.compile(rf"/devices/{CODE}(\?.*)?$"), with_places)
         page.goto(f"{APP}/dashboard", wait_until="networkidle", timeout=90000)
         page.wait_for_timeout(6000)
         tap(page, "home-tab-telephone", 2500)
