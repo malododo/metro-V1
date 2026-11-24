@@ -263,7 +263,7 @@ def test_sketch_is_one_self_contained_file(s):
     r = s.get(f"{API}/esp32/sketch/ABC123")
     assert r.status_code == 200
     t = r.text
-    for h in ("logic.h", "widgets_minimal.h", "clock_alarm.h"):
+    for h in ("logic.h", "widgets_minimal.h", "clock_alarm.h", "art_1900.h"):
         assert f'#include "{h}"' not in t, h
     for marker in ("secondsToNextRing", "void drawTransit", "void ringAlarm", "BOARD_FIREBEETLE"):
         assert marker in t, marker

@@ -130,7 +130,7 @@ export default function WalkTimes() {
   }, [lines, places]);
 
   return (
-    <SubPage title="Temps de marche" back="Départs" testID="settings-walk" lead="Le temps à pied jusqu’au quai, pour chaque départ. Mesuré sur vos vrais trajets quand c’est possible.">
+    <SubPage title="Temps de marche" back="Mes lieux" testID="settings-walk" lead="Le temps à pied jusqu’au quai, pour chaque départ. Mesuré sur vos vrais trajets quand c’est possible.">
       {!lines.length ? <Text style={s.lead}>{t("Aucune ligne pour l’instant. Ajoutez celle que vous prenez le plus souvent.")}</Text> : null}
 
       {groups.map((gr) => (

@@ -1,0 +1,218 @@
+// V10 — chasse aux bugs : tests des calculs purs, sans dépendance.
+//   node --experimental-strip-types scripts/test-bugs.mjs
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import { CRASH_MAX, makeCrash, pushCrash } from "../src/crashLog.ts";
+import { NET_RULES_JS } from "../src/map/netRules.ts";
+import { STOPS_RULES_JS } from "../src/map/stopsRules.ts";
+import { pinKind, pinTarget } from "../src/pinStatus.ts";
+import { scrub } from "../src/scrub.ts";
+import { singleFlight } from "../src/singleFlight.ts";
+import { addDays, tomorrow } from "../src/dates.ts";
+import { hhmmAt, recountEntry, recountView } from "../src/recount.ts";
+
+// ---- Point 3 : l'écran du code PIN seulement quand le serveur parle vraiment du code
+assert.equal(pinKind("/devices/ABC123", 403, "PIN required"), "required");
+assert.equal(pinKind("/dashboard/ABC123", 403, ""), "required");
+assert.equal(pinKind("/devices/ABC123", 429, "Too many attempts"), "locked");
+// le bug : un 429 « Slow down » (codes inconnus, 4G partagée) ouvrait l'écran du code
+assert.equal(pinKind("/devices/ABC123", 429, "Slow down"), null);
+assert.equal(pinKind("/devices/ABC123", 429, ""), null);
+// hors des routes protégées, jamais
+assert.equal(pinKind("/account/login", 429, "Too many attempts"), null);
+assert.equal(pinKind("/map/stops?lat=1", 403, "PIN required"), null);
+assert.equal(pinKind("/devices/ABC123", 404, "Device not found"), null);
+assert.equal(pinKind("/devices/ABC123", 410, "Cet écran a été supprimé"), null);
+
+// le code PIN de l'écran visé par la demande (file des réglages hors ligne)
+assert.equal(pinTarget("/devices/K7Q2ZP/places/p1"), "K7Q2ZP");
+assert.equal(pinTarget("/devices/k7q2zp"), "K7Q2ZP");
+assert.equal(pinTarget("/dashboard/ABC123?view=1"), "ABC123");
+assert.equal(pinTarget("/devices"), null);
+assert.equal(pinTarget("/devices/TOOLONG1/x"), null);
+assert.equal(pinTarget("/account/me"), null);
+
+// ---- Point 6 : une version partielle du réseau (« loading ») ne remplace jamais une version complète
+// (le code exact posé dans la page de la carte)
+const { netReplace, netUseStored, netExtras, netExtrasSig } = new Function(`${NET_RULES_JS}; return { netReplace, netUseStored, netExtras, netExtrasSig };`)();
+const lines = (n) => Array.from({ length: n }, (_, i) => ({ properties: { kind: "line", id: `L${i}` } }));
+const full = { data: lines(40), full: true };
+const partial = { data: lines(12), full: false };
+assert.equal(netReplace(undefined, { features: lines(12), loading: true }), true); // rien d'affiché : mieux que vide
+assert.equal(netReplace(full, { features: lines(12), loading: true }), false); // le bug : la complète était remplacée
+assert.equal(netReplace(full, { features: lines(41), loading: false }), true); // une complète plus récente : oui
+assert.equal(netReplace(partial, { features: lines(40), loading: false }), true);
+assert.equal(netReplace(partial, { features: lines(20), loading: true }), true); // partielle plus fournie
+assert.equal(netReplace(partial, { features: lines(5), loading: true }), false);
+assert.equal(netReplace(undefined, { features: [], loading: true }), false);
+assert.equal(netReplace(full, { features: [], loading: false }), true); // complète et vide (aucun réseau lourd ici)
+// la version gardée sur le téléphone : seulement si la carte n'a pas déjà mieux
+assert.equal(netUseStored(undefined, { features: lines(40) }), true);
+assert.equal(netUseStored(partial, { features: lines(40) }), true); // arrivée après une partielle : elle la remplace
+assert.equal(netUseStored(full, { features: lines(40) }), false);
+assert.equal(netUseStored(undefined, { features: [] }), false);
+
+// ---- Fluidité : le réseau entier n'est renvoyé à la carte que si les stations en plus changent vraiment
+const known = { "idfmap:nation": 1, "idfmap:bastille": 1 };
+const app1 = [{ id: "idfmap:nation", big: true }, { id: "idfmap:bus1", big: false }, { id: "gtfs:x:9", big: true }, { id: "gtfs:x:9", big: true }];
+assert.deepEqual(netExtras(app1, known).map((x) => x.id), ["gtfs:x:9"]); // ni connue, ni arrêt de bus, ni doublon
+const app2 = [{ id: "idfmap:bastille", big: true }, { id: "gtfs:x:9", big: true }, { id: "idfmap:bus7", big: false }];
+assert.equal(netExtrasSig(netExtras(app1, known)), netExtrasSig(netExtras(app2, known))); // autres arrêts, mêmes stations en plus : rien à renvoyer
+assert.notEqual(netExtrasSig(netExtras(app1, known)), netExtrasSig(netExtras([{ id: "gtfs:y:1", big: true }], known)));
+assert.deepEqual(netExtras(null, known), []);
+
+// ---- Point 4 : les plantages, gardés sans rien de personnel
+const clean = (x) => scrub(x, "K7Q2ZP");
+const err = new TypeError("Impossible de lire « lat » pour malo@exemple.fr (écran K7Q2ZP), jeton abcdef0123456789ABCDEF42");
+err.stack = Array.from({ length: 40 }, (_, i) => `at f${i} (app.bundle:1:${i})`).join("\n");
+const c = makeCrash(err, "render", "/lieu?id=12&adresse=12 rue des Abbesses", "10.0.4", "android 35", 1000, clean);
+assert.equal(c.kind, "render");
+assert.equal(c.where, "/lieu"); // jamais les paramètres de la page (une adresse, un lieu)
+assert.ok(c.msg.startsWith("TypeError: Impossible de lire"));
+assert.ok(!c.msg.includes("malo@") && !c.msg.includes("K7Q2ZP") && !c.msg.includes("abcdef0123456789ABCDEF42"));
+assert.equal(c.stack.split("\n").length, 12);
+assert.equal(makeCrash("boum", "global", "", "", "", 1, clean).msg, "boum");
+assert.equal(makeCrash(null, "fatal", "/x", "1", "ios", 1, clean).msg, "null");
+assert.ok(makeCrash({ message: "x".repeat(900) }, "global", "/x", "1", "ios", 1, clean).msg.length <= 300);
+// le même plantage répété est compté, pas recopié ; 20 au plus, les plus récents
+let log = [];
+log = pushCrash(log, c);
+log = pushCrash(log, { ...c, at: 2000 });
+assert.equal(log.length, 1);
+assert.equal(log[0].count, 2);
+assert.equal(log[0].at, 2000);
+log = pushCrash(log, { ...c, at: 2000 + 3600_001 }); // plus d'une heure après : un nouveau
+assert.equal(log.length, 2);
+for (let i = 0; i < 30; i++) log = pushCrash(log, { ...c, msg: `E${i}`, at: 10_000 + i });
+assert.equal(log.length, CRASH_MAX);
+assert.equal(log[log.length - 1].msg, "E29");
+// scrub : ce que « Signaler un souci » utilisait déjà
+assert.equal(scrub("voir https://x.fr/a?token=1 et password=abc", null), "voir [lien retiré] et password : [retiré]");
+
+// ---- Point 5 : les arrêts trouvés par la page de la carte dans le fichier de la région (même calcul que /api/map/stops)
+const R = new Function(`${STOPS_RULES_JS}; return { stopsNear, stopsCovers, stopsFind, stopsIndexAdd, stopsStale, stopsUrl, STOPS_KEEP };`)();
+const dump = {
+  rank: ["metro", "rer", "train", "tram", "bus"],
+  nets: [{ id: "idf", n: 4, bbox: [2.36, 48.84, 2.40, 48.86] }],
+  lines: [["line:M1", "1", "#FFBE00", "#000000", "metro"], ["line:B20", "20", "#0055C8", "#FFFFFF", "bus"], ["line:RA", "A", "#E3051C", "#FFFFFF", "rer"]],
+  st: [
+    ["idfmap:bus1", "Arrêt tout près", 48.8484, 2.3960, [1]],
+    ["idfmap:nation", "Nation", 48.8483, 2.3959 + 0.004, [0, 2, 1]], // ~290 m ; lignes déjà rangées par le serveur
+    ["idfmap:loin", "Bastille", 48.8531, 2.3691, [0]], // ~2 km
+    ["idfmap:vide", "Sans ligne", 48.8484, 2.3961, []],
+  ],
+};
+let near = R.stopsNear(dump, 48.8483, 2.3959, 500);
+assert.deepEqual(near.map((x) => x.id), ["idfmap:nation", "idfmap:bus1"]); // la grande station d'abord, même plus loin
+assert.deepEqual(near[0].modes, ["metro", "rer", "bus"]); // rangés comme le serveur (métro, RER, train, tram, bus)
+assert.deepEqual(near[0].lines[0], { id: "line:M1", code: "1", color: "#FFBE00", text_color: "#000000", mode: "metro" });
+assert.ok(near[0].distance_m > 250 && near[0].distance_m < 320);
+assert.equal(R.stopsNear(dump, 48.8483, 2.3959, 5000).length, 3); // rayon plafonné à 3 km, comme le serveur
+assert.equal(R.stopsNear(dump, 48.8483, 2.3959, 10).length, 1); // et 150 m au moins
+const many = { ...dump, st: Array.from({ length: 400 }, (_, i) => [`s${i}`, `Arrêt ${i}`, 48.8483 + i * 1e-6, 2.3959, [1]]) };
+assert.equal(R.stopsNear(many, 48.8483, 2.3959, 800).length, 150);
+// quel fichier sert pour un point : la zone de son premier réseau
+assert.equal(R.stopsCovers(dump.nets[0].bbox, 48.85, 2.38), true);
+assert.equal(R.stopsCovers(dump.nets[0].bbox, 45.76, 4.83), false); // Lyon
+assert.equal(R.stopsCovers(null, 48.85, 2.38), false);
+const e1 = { u: "a", k: "idf", b: [2.0, 48.5, 2.8, 49.2], t: 1 };
+const e2 = { u: "b", k: "lyon", b: [4.6, 45.5, 5.1, 46.0], t: 2 };
+assert.equal(R.stopsFind([e1, e2], 45.76, 4.83).u, "b");
+assert.equal(R.stopsFind([e1, e2], 43.3, 5.37), null); // Marseille : pas encore de fichier
+// l'index garde 4 fichiers au plus ; un fichier des mêmes réseaux remplace l'ancien
+let ix = R.stopsIndexAdd([e1, e2], { u: "c", k: "idf", b: e1.b, t: 3 });
+assert.deepEqual(ix.ix.map((x) => x.u), ["c", "b"]);
+assert.deepEqual(ix.drop, ["a"]);
+ix = R.stopsIndexAdd([1, 2, 3, 4].map((i) => ({ u: `u${i}`, k: `k${i}`, t: i })), { u: "n", k: "kn", t: 9 });
+assert.equal(ix.ix.length, R.STOPS_KEEP);
+assert.deepEqual(ix.drop, ["u4"]);
+assert.equal(R.stopsStale({ t: 0 }, 8 * 86400000), true);
+assert.equal(R.stopsStale({ t: 0 }, 6 * 86400000), false);
+assert.equal(R.stopsUrl("https://x/api", 48.84831, 2.39591), "https://x/api/map/stops/region?lat=48.85&lon=2.40");
+
+// ---- Relecture : le code de l'écran tiré une seule fois au premier lancement, même avec des appels simultanés
+{
+  let stored = "";
+  let draws = 0;
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const load = singleFlight(async () => {
+    await wait(5); // lecture du stockage
+    if (!stored) {
+      draws++;
+      const id = `CODE${draws}`;
+      await wait(5); // écriture
+      stored = id;
+    }
+    return stored;
+  });
+  const ids = await Promise.all([load(), load(), load(), load(), load()]);
+  assert.equal(draws, 1);
+  assert.deepEqual(new Set(ids), new Set(["CODE1"]));
+  assert.equal(await load(), "CODE1"); // plus tard : relu, pas retiré
+  assert.equal(draws, 1);
+  // une erreur ne bloque pas l'essai suivant
+  let n = 0;
+  const flaky = singleFlight(async () => { n++; if (n === 1) throw new Error("x"); return "ok"; });
+  await assert.rejects(flaky());
+  assert.equal(await flaky(), "ok");
+}
+
+// ---- Relecture : « demain » est le jour suivant du calendrier, même la veille du passage à l'heure d'été
+{
+  const eve = new Date(2026, 2, 28, 23, 30); // samedi 28 mars 2026, 23:30 (heure d'été le 29 à 2:00, à Paris)
+  assert.equal(tomorrow(eve).getDate(), 29);
+  assert.equal(addDays(eve, 1).getHours(), 23);
+  assert.equal(addDays(new Date(2026, 9, 24, 23, 30), 1).getDate(), 25); // veille du retour à l'heure d'hiver
+  assert.equal(addDays(new Date(2026, 11, 31, 12), 1).getFullYear(), 2027);
+}
+
+// ---- Point 7 : hors ligne, les minutes recomptées dans le téléphone (même calcul que le serveur et l'objet)
+{
+  // 80 cas calculés par le serveur lui-même (backend/transit.py), dont le passage à l'heure d'été et trois fuseaux
+  const ref = JSON.parse(fs.readFileSync(new URL("./fixtures/recount_server.json", import.meta.url), "utf8"));
+  for (const c of ref.cases) {
+    const r = recountEntry(c.entry, c.now, c.off, 4);
+    const got = { state: r.state, minutes: r.minutes, time: r.time, leave: r.leave, following: r.following, skipped: r.skipped };
+    const e = { ...c.expect, ...(c.expect.state === "no_service" ? { skipped: null } : {}) };
+    assert.deepEqual(got, e, `cas ${c.now}`);
+  }
+  assert.equal(hhmmAt(0, 3600), "1:00");
+  assert.equal(hhmmAt(8 * 3600 + 5 * 60, 0), "8:05");
+  const T0 = 1_800_000_000; // 15 janvier 2027, 9:00 à Paris (UTC+1)
+  const entry = { id: "main", state: "ok", minutes: 6, time: "9:06", leave: 1, following: ["9:12", "9:20"], epochs: [T0 + 360, T0 + 720, T0 + 1200, T0 + 1800], walk: 5, use_walk: true };
+  // 7 min plus tard : le 9:06 est passé ; avec 5 min de marche, le 9:12 (5 min) est encore attrapable
+  let r = recountEntry(entry, T0 + 420, 3600);
+  assert.deepEqual([r.minutes, r.time, r.leave, r.following, r.skipped], [5, "9:12", 0, ["9:20", "9:30"], null]);
+  // tout est passé : plus de minute, jamais un chiffre faux
+  r = recountEntry(entry, T0 + 3600, 3600);
+  assert.deepEqual([r.state, r.minutes, r.following], ["no_service", null, []]);
+  // sans heures de passage (ancien serveur, démo) : rien ne change
+  assert.equal(recountEntry({ state: "ok", minutes: 4 }, T0, 0).minutes, 4);
+  // l'écran entier : départ principal, « Partir dans », « Puis », cases et heure
+  const view = {
+    clock: { epoch: T0, utc_offset: 3600, time: "9:00" },
+    transit: [entry, { id: "x1", state: "ok", minutes: 3, time: "9:03", leave: null, following: ["9:10"], epochs: [T0 + 180, T0 + 600], walk: 0, use_walk: false }],
+    next_minutes: 6, next_time: "9:06", leave_in_minutes: 1, following: ["9:12", "9:20"], following_all: ["9:12", "9:20", "9:30"], departures_count: 2,
+    widgets: [
+      { type: "next", data: { ...entry, stop: "main" } },
+      { type: "leave", data: { minutes: 1 } },
+      { type: "following", data: { times: ["9:10"], stop: "x1" } },
+      { type: "transit", data: { entries: [entry] } },
+      { type: "weather", data: { t: 12 } },
+    ],
+  };
+  const v2 = recountView(view, T0 + 420);
+  assert.deepEqual([v2.next_minutes, v2.next_time, v2.leave_in_minutes, v2.following, v2.following_all], [5, "9:12", 0, ["9:20", "9:30"], ["9:20", "9:30"]]);
+  assert.deepEqual([v2.clock.epoch, v2.clock.time], [T0 + 420, "9:07"]);
+  assert.equal(v2.transit[1].minutes, 3); // 9:10 dans 3 min (le 9:03 est passé)
+  assert.equal(v2.widgets[0].data.minutes, 5);
+  assert.equal(v2.widgets[1].data.minutes, 0);
+  assert.deepEqual(v2.widgets[2].data.times, []); // plus aucun passage connu après le 9:10
+  assert.equal(v2.widgets[3].data.entries[0].minutes, 5);
+  assert.equal(v2.widgets[4], view.widgets[4]); // les autres cases ne bougent pas
+  assert.equal(view.next_minutes, 6); // l'original n'est pas modifié
+  const noClock = { ...view, clock: null };
+  assert.equal(recountView(noClock, T0), noClock); // sans heure du serveur : rendu tel quel
+}
+
+console.log("Bugs V10 : tous les tests passent");

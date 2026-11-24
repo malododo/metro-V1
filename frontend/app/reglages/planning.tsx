@@ -1,196 +1,271 @@
-// Réglages › Programme des écrans (ancien « Écran selon l'heure ») : l'objet change d'écran tout seul. Une à trois
-// plages (un écran, des heures, des jours) et l'écran du reste du temps ; une frise montre la journée d'aujourd'hui.
-// Le bouton de l'objet reste libre : un appui change d'écran, le programme reprend au changement suivant.
+// Réglages › Programme (V10, point 11) : « Programme des écrans » et « Veille et nuit » réunis en une page. En haut,
+// Semaine / Week-end ; la journée en une barre (Nuit, Transport, Horloge, Maison) ; dessous, les moments
+// (« Transport 6:30 – 10:00 »), l'écran du reste du temps, la nuit (les heures calmes : l'écran se repose) et
+// « Ajouter un moment ». Le bouton de l'objet reste libre : après un appui, le programme reprend au changement suivant.
+// Ce qui était aussi dans « Veille et nuit » : le fond noir, le capteur de lumière, l'écran allumé et la pause sont
+// dans Réglages de l'écran › Écran ; l'absence (voyage) en bas de Mes lieux. /reglages/veille et /reglages/nuit mènent ici.
 import Lucide from "@react-native-vector-icons/lucide";
 import { useEffect, useState } from "react";
 import { Pressable, View } from "react-native";
 
-import { DAY_LETTERS, DisplayMode, ScreenSchedule, ScreenSlot } from "@/src/api";
-import { Group, SubPage, TINT, ToggleRow, useGrouped } from "@/src/components/IosList";
+import { DisplayMode, ScreenSchedule, ScreenSlot } from "@/src/api";
+import { Group, MenuRow, Row, SubPage, TINT, ToggleRow, useGrouped } from "@/src/components/IosList";
+import { QuietHoursSheet } from "@/src/components/QuietHoursSheet";
 import { Sheet } from "@/src/components/Sheet";
-import { durationLabel, MiniDial, TimeRangeDial } from "@/src/components/TimeRangeDial";
+import { TimeRangeDial } from "@/src/components/TimeRangeDial";
 import { Text } from "@/src/components/TText";
-import { PressableScale } from "@/src/components/ui";
+import { PressableScale, Segmented } from "@/src/components/ui";
 import { t } from "@/src/i18n";
-import { fonts, makeStyles, useTheme, radii } from "@/src/theme";
+import { fonts, makeStyles, useTheme } from "@/src/theme";
 import { useMetro } from "@/src/useMetro";
 
 const SCREENS: { v: DisplayMode; label: string; icon: string; tint: string }[] = [
-  { v: "transport", label: "Transports", icon: "train-front", tint: TINT.blue },
+  { v: "transport", label: "Transport", icon: "train-front", tint: TINT.blue },
   { v: "clock", label: "Horloge", icon: "clock", tint: TINT.orange },
   { v: "home", label: "Maison", icon: "house", tint: TINT.green },
 ];
+const NIGHT = { label: "Nuit", tint: "#3A3B45", icon: "moon", row: TINT.indigo };
 const meta = (v: DisplayMode) => SCREENS.find((x) => x.v === v) ?? SCREENS[0];
 const toMin = (hm: string) => {
   const [h, m] = hm.split(":").map(Number);
-  return h * 60 + m;
+  return (h % 24) * 60 + (m || 0);
 };
-// même règle que le serveur (transit.in_window) : une plage qui passe minuit compte pour son jour de début
+const short = (hm: string) => hm.replace(/^0(\d)/, "$1"); // « 06:30 » → « 6:30 »
+const range = (a: string, b: string) => `${short(a)} – ${short(b)}`;
+// même règle que le serveur (transit.in_window) : un moment qui passe minuit compte pour son jour de début
 function inSlot(sl: ScreenSlot, wd: number, m: number) {
   const s = toMin(sl.start), e = toMin(sl.end);
   if (s === e) return false;
   if (s < e) return sl.days.includes(wd) && s <= m && m < e;
   return (sl.days.includes(wd) && m >= s) || (sl.days.includes((wd + 6) % 7) && m < e);
 }
-const slotsOf = (sc: ScreenSchedule): ScreenSlot[] => [{ start: sc.start, end: sc.end, days: sc.days, screen: sc.screen ?? "transport" }, ...(sc.slots ?? [])];
+const inQuiet = (qs: number, qe: number, m: number) => (qs === qe ? false : qs < qe ? m >= qs && m < qe : m >= qs || m < qe);
+const slotsOf = (sc: ScreenSchedule): ScreenSlot[] =>
+  sc.enabled ? [{ start: sc.start, end: sc.end, days: sc.days, screen: sc.screen ?? "transport" }, ...(sc.slots ?? [])] : [];
+
+type Tab = "week" | "weekend";
+const TAB_DAYS: Record<Tab, number[]> = { week: [0, 1, 2, 3, 4], weekend: [5, 6] };
+const MAX_MOMENTS = 6;
 
 export default function PlanningSettings() {
   const m = useMetro();
   const s = useStyles();
   const g = useGrouped();
   const { colors } = useTheme();
-  const [editing, setEditing] = useState<number | null>(null);
+  const today = (new Date().getDay() + 6) % 7; // lundi = 0
+  const [tab, setTab] = useState<Tab>(today >= 5 ? "weekend" : "week");
+  const [editing, setEditing] = useState<{ i: number | null; slot: ScreenSlot } | null>(null);
+  const [night, setNight] = useState(false);
   const sc = m.schedule;
-  const slots = slotsOf(sc);
-  const other: DisplayMode = sc.other ?? "clock";
+  const all = slotsOf(sc);
+  const p = m.profile;
+  const qs = p?.quiet_start ?? "00:00";
+  const qe = p?.quiet_end ?? "06:00";
+  const nightClock = p?.night_mode ?? true;
   const homeOn = !!m.device?.home_enabled;
-  const choices = SCREENS.filter((x) => x.v !== "home" || homeOn || slots.some((sl) => sl.screen === "home") || other === "home");
-  const save = (list: ScreenSlot[], patch: Partial<ScreenSchedule> = {}) => {
-    const [first, ...rest] = list;
-    m.setSchedule({ ...sc, ...patch, start: first.start, end: first.end, days: first.days, screen: first.screen, slots: rest });
-  };
-  const setSlot = (i: number, p: Partial<ScreenSlot>) => save(slots.map((x, k) => (k === i ? { ...x, ...p } : x)));
-  const next = sc.next_switch ? new Date(sc.next_switch) : null;
+  // sans moment, le reste du temps est l'écran choisi maintenant ; avec, l'écran « du reste du temps »
+  const rest: DisplayMode = all.length ? sc.other ?? "clock" : m.mode;
+  const choices = SCREENS.filter((x) => x.v !== "home" || homeOn || all.some((sl) => sl.screen === "home") || rest === "home");
+  const days = TAB_DAYS[tab];
+  const wd = days.includes(today) ? today : days[0];
 
-  // la frise d'aujourd'hui : l'écran de chaque quart d'heure
-  const now = new Date();
-  const wd = (now.getDay() + 6) % 7;
-  const screenAt = (min: number) => slots.find((sl) => inSlot(sl, wd, min))?.screen ?? other;
-  const runs: { from: number; to: number; screen: DisplayMode }[] = [];
+  // le premier moment porte le programme côté serveur ; les autres vont dans « slots » ; plus de moment = programme arrêté
+  const save = (list: ScreenSlot[]) => {
+    if (!list.length) return m.setSchedule({ ...sc, enabled: false, slots: [] });
+    const [first, ...others] = list;
+    m.setSchedule({ ...sc, enabled: true, other: rest, start: first.start, end: first.end, days: first.days, screen: first.screen, slots: others });
+  };
+  // un moment qui vaut aussi pour l'autre onglet : on ne change que celui de cet onglet (il est séparé en deux)
+  const apply = (i: number | null, next: ScreenSlot | null) => {
+    if (i == null) return next && save([...all, { ...next, days }]);
+    const cur = all[i];
+    const others = all.filter((_, k) => k !== i);
+    const outside = cur.days.filter((d) => !days.includes(d));
+    const split = outside.length > 0 && cur.days.some((d) => days.includes(d)) && all.length < MAX_MOMENTS;
+    if (!next) return save(split ? [...others, { ...cur, days: outside }] : others);
+    save(split ? [...others, { ...cur, days: outside }, { ...next, days: cur.days.filter((d) => days.includes(d)) }] : [...others, { ...next, days: cur.days }]);
+  };
+
+  // la journée de l'onglet, par quarts d'heure : la nuit d'abord (l'écran se repose), puis les moments, puis le reste
+  const qsm = toMin(qs), qem = toMin(qe);
+  const at = (min: number): DisplayMode | "night" => (inQuiet(qsm, qem, min) ? "night" : all.find((sl) => inSlot(sl, wd, min))?.screen ?? rest);
+  const runs: { from: number; to: number; k: DisplayMode | "night" }[] = [];
   for (let q = 0; q < 96; q++) {
-    const sc2 = screenAt(q * 15);
+    const k = at(q * 15);
     const last = runs[runs.length - 1];
-    if (last && last.screen === sc2) last.to = (q + 1) * 15;
-    else runs.push({ from: q * 15, to: (q + 1) * 15, screen: sc2 });
+    if (last && last.k === k) last.to = (q + 1) * 15;
+    else runs.push({ from: q * 15, to: (q + 1) * 15, k });
   }
-  const nowMin = now.getHours() * 60 + now.getMinutes();
+  // V10.5 : la ligne « Le reste du temps » montrait ses heures (« 10:00 – 23:00 ») comme un moment qu'on ne pouvait pas
+  // régler ; elle dit maintenant seulement son écran. Ses heures se voient sur la barre, et changent avec les moments.
+  const shown = all
+    .map((sl, i) => ({ sl, i }))
+    .filter(({ sl }) => sl.days.some((d) => days.includes(d)))
+    .sort((a, b) => ((toMin(a.sl.start) - qem + 1440) % 1440) - ((toMin(b.sl.start) - qem + 1440) % 1440));
+  const next = sc.next_switch ? new Date(sc.next_switch) : null;
+  const [barW, setBarW] = useState(0);
 
   return (
-    <SubPage title="Programme des écrans" testID="settings-planning" lead="L’objet change d’écran tout seul selon l’heure. Le bouton reste libre : après un appui, le programme reprend au changement suivant.">
-      <Group>
-        <ToggleRow icon="calendar-clock" tint={TINT.purple} label="Changer d’écran tout seul" value={sc.enabled} onChange={(v) => m.setSchedule({ ...sc, enabled: v })} testID="schedule-toggle" />
-      </Group>
+    <SubPage title="Programme" testID="settings-planning">
+      <View style={{ marginTop: 16 }}>
+        <Segmented
+          testID="planning-tab"
+          value={tab}
+          onChange={setTab}
+          options={[
+            { value: "week", label: "Semaine" },
+            { value: "weekend", label: "Week-end" },
+          ]}
+        />
+      </View>
 
-      {sc.enabled ? (
-        <>
-          {/* aujourd'hui, d'un coup d'œil */}
-          <View style={[s.dayCard, { backgroundColor: g.card }]} testID="schedule-timeline">
-            <Text style={s.cap}>{t("Aujourd’hui")}</Text>
-            <View style={s.bar}>
-              {runs.map((r, i) => (
-                <View key={i} style={{ flex: r.to - r.from, backgroundColor: meta(r.screen).tint, marginLeft: i ? 2 : 0 }} />
-              ))}
-              <View style={[s.nowMark, { left: `${(nowMin / 1440) * 100}%`, borderColor: g.card, backgroundColor: colors.onSurface }]} />
-            </View>
-            <View style={s.hours}>
-              {["0 h", "6 h", "12 h", "18 h", "24 h"].map((h) => (
-                <Text key={h} style={s.hour}>{h}</Text>
-              ))}
-            </View>
-            <View style={s.legend}>
-              {SCREENS.filter((x) => runs.some((r) => r.screen === x.v)).map((x) => (
-                <View key={x.v} style={s.legendItem}>
-                  <View style={[s.legendDot, { backgroundColor: x.tint }]} />
-                  <Text style={s.legendText}>{t(x.label)}</Text>
-                </View>
-              ))}
-            </View>
-            {sc.override ? (
-              <Text style={s.note}>{t("Vous avez changé d’écran à la main : le programme reprend au prochain changement.")}</Text>
-            ) : next ? (
-              <Text style={s.note}>{`${t("Prochain changement à")} ${next.getHours()}:${String(next.getMinutes()).padStart(2, "0")}`}</Text>
-            ) : null}
-          </View>
-
-          <Text style={s.head}>{t("Plages")}</Text>
-          {slots.map((sl, i) => {
-            const mt = meta(sl.screen);
+      {/* la journée d'un coup d'œil : la nuit, puis l'écran de chaque moment */}
+      <View style={s.dayBox} testID="schedule-timeline">
+        <View style={s.bar} onLayout={(e: { nativeEvent: { layout: { width: number } } }) => setBarW(e.nativeEvent.layout.width)}>
+          {runs.map((r, i) => {
+            const c = r.k === "night" ? NIGHT : meta(r.k);
+            const label = t(c.label);
+            const w = ((r.to - r.from) / 1440) * barW;
             return (
-              <View key={i} style={[s.slot, { backgroundColor: g.card }]} testID={`slot-card-${i}`}>
-                <View style={s.slotTop}>
-                  <PressableScale testID={`slot-hours-${i}`} onPress={() => setEditing(i)} scaleTo={0.97} style={s.slotHours}>
-                    <MiniDial start={sl.start} end={sl.end} tint={mt.tint} track={g.page} />
-                    <View style={{ gap: 1 }}>
-                      <Text style={s.slotTime}>{`${sl.start} – ${sl.end}`}</Text>
-                      <Text style={s.slotDur}>{`${durationLabel(toMin(sl.start), toMin(sl.end))} · ${t("toucher pour changer")}`}</Text>
-                    </View>
-                  </PressableScale>
-                  {slots.length > 1 ? (
-                    <Pressable hitSlop={10} onPress={() => save(slots.filter((_, k) => k !== i))} testID={`slot-remove-${i}`}>
-                      <Lucide name="x" size={18} color={colors.muted} />
-                    </Pressable>
-                  ) : null}
-                </View>
-                <View style={s.chips}>
-                  {choices.map((x) => {
-                    const on = sl.screen === x.v;
-                    return (
-                      <Pressable key={x.v} testID={`slot-screen-${i}-${x.v}`} onPress={() => setSlot(i, { screen: x.v })} style={[s.chip, { backgroundColor: on ? x.tint : g.page }]}>
-                        <Lucide name={x.icon as any} size={14} color={on ? "#FFFFFF" : colors.muted} />
-                        <Text style={[s.chipText, { color: on ? "#FFFFFF" : colors.onSurface }]}>{t(x.label)}</Text>
-                      </Pressable>
-                    );
-                  })}
-                </View>
-                <View style={s.days}>
-                  {DAY_LETTERS.map((l, d) => {
-                    const on = sl.days.includes(d);
-                    return (
-                      <Pressable
-                        key={d}
-                        testID={`slot-day-${i}-${d}`}
-                        onPress={() => setSlot(i, { days: on ? sl.days.filter((x) => x !== d) : [...sl.days, d].sort() })}
-                        style={[s.day, { backgroundColor: on ? mt.tint : g.page }]}
-                      >
-                        <Text style={[s.dayText, on && { color: "#FFFFFF" }]}>{l}</Text>
-                      </Pressable>
-                    );
-                  })}
-                </View>
+              <View key={i} style={[s.seg, { flex: r.to - r.from, backgroundColor: c.tint }]}>
+                {w > label.length * 8.5 + 14 ? <Text style={s.segText} numberOfLines={1}>{label}</Text> : null}
               </View>
             );
           })}
-          {slots.length < 3 ? (
-            <PressableScale
-              testID="slot-add"
-              onPress={() => save([...slots, { start: "18:00", end: "22:00", days: [0, 1, 2, 3, 4, 5, 6], screen: homeOn ? "home" : other === "clock" ? "transport" : "clock" }])}
-              scaleTo={0.98}
-              style={[s.add, { backgroundColor: g.card }]}
-            >
-              <Lucide name="plus" size={18} color={colors.brandPrimary} />
-              <Text style={[s.addText, { color: colors.brandPrimary }]}>{t("Ajouter une plage")}</Text>
-            </PressableScale>
-          ) : null}
+        </View>
+        <View style={s.hours}>
+          {["0 h", "6 h", "12 h", "18 h", "24 h"].map((h) => (
+            <Text key={h} style={s.hour}>{h}</Text>
+          ))}
+        </View>
+        {sc.override ? (
+          <Text style={s.note}>{t("Vous avez changé d’écran à la main : le programme reprend au prochain changement.")}</Text>
+        ) : next && all.length && days.includes(today) ? (
+          <Text style={s.note}>{`${t("Prochain changement à")} ${next.getHours()}:${String(next.getMinutes()).padStart(2, "0")}`}</Text>
+        ) : null}
+      </View>
 
-          <Text style={s.head}>{t("Le reste du temps")}</Text>
-          <View style={[s.slot, { backgroundColor: g.card }]}>
-            <View style={s.chips}>
-              {choices.map((x) => {
-                const on = other === x.v;
-                return (
-                  <Pressable key={x.v} testID={`schedule-other-${x.v}`} onPress={() => m.setSchedule({ ...sc, other: x.v })} style={[s.chip, { backgroundColor: on ? x.tint : g.page }]}>
-                    <Lucide name={x.icon as any} size={14} color={on ? "#FFFFFF" : colors.muted} />
-                    <Text style={[s.chipText, { color: on ? "#FFFFFF" : colors.onSurface }]}>{t(x.label)}</Text>
-                  </Pressable>
-                );
-              })}
-            </View>
-          </View>
-          {!homeOn ? <Text style={s.foot}>{t("L’écran Maison s’active depuis l’accueil (tuile Maison).")}</Text> : null}
-        </>
-      ) : null}
+      <Group testID="moments">
+        {[
+          ...shown.map(({ sl, i }) => {
+            const mt = meta(sl.screen);
+            return <Row key={`m${i}`} testID={`moment-${i}`} icon={mt.icon} tint={mt.tint} label={mt.label} value={range(sl.start, sl.end)} onPress={() => setEditing({ i, slot: sl })} />;
+          }),
+          <MenuRow
+            key="rest"
+            testID="moment-rest"
+            icon={meta(rest).icon}
+            tint={meta(rest).tint}
+            label="Le reste du temps"
+            value={rest}
+            valueLabel={t(meta(rest).label)}
+            options={choices.map((x) => ({ value: x.v, label: x.label }))}
+            onChange={(v) => (all.length ? m.setSchedule({ ...sc, other: v }) : m.setScreen(v, m.clockStyle))}
+          />,
+          <Row key="night" testID="moment-night" icon={NIGHT.icon} tint={NIGHT.row} label="Nuit" sub={nightClock ? "Horloge de nuit" : "Écran éteint"} value={range(qs, qe)} onPress={() => setNight(true)} />,
+          all.length < MAX_MOMENTS ? (
+            <Row
+              key="add"
+              testID="moment-add"
+              icon="plus"
+              tint={TINT.gray}
+              label="Ajouter un moment"
+              chevron={false}
+              onPress={() =>
+                setEditing({
+                  i: null,
+                  slot: { start: tab === "week" ? "18:00" : "09:00", end: tab === "week" ? "22:00" : "12:00", days, screen: choices.find((x) => x.v !== rest)?.v ?? "transport" },
+                })
+              }
+            />
+          ) : null,
+        ]}
+      </Group>
 
-      <SlotSheet
-        slot={editing != null ? slots[editing] ?? null : null}
-        tint={editing != null ? meta(slots[editing]?.screen ?? "transport").tint : TINT.blue}
-        title={editing != null ? `${t("Plage")} · ${t(meta(slots[editing]?.screen ?? "transport").label)}` : ""}
+      <Group footer="Pendant la nuit, l’écran se repose : il affiche « en veille », ou l’heure et la météo de demain si l’horloge de nuit est allumée.">
+        <ToggleRow icon="clock" tint={TINT.indigo} label="Horloge la nuit" value={nightClock} onChange={(x) => m.patchProfile({ night_mode: x })} testID="toggle-night-mode" />
+      </Group>
+
+      <MomentSheet
+        edit={editing}
+        choices={choices}
         onClose={() => setEditing(null)}
-        onSave={(a, b) => {
-          if (editing != null) setSlot(editing, { start: a, end: b });
+        onSave={(sl) => {
+          apply(editing!.i, sl);
+          setEditing(null);
+        }}
+        onDelete={() => {
+          apply(editing!.i, null);
           setEditing(null);
         }}
       />
+      <QuietHoursSheet
+        visible={night}
+        start={qs}
+        end={qe}
+        title="Nuit"
+        description="L’écran se repose pendant ces heures, chaque jour."
+        onClose={() => setNight(false)}
+        onSave={(a, b) => {
+          setNight(false);
+          m.patchProfile({ quiet_start: a, quiet_end: b });
+        }}
+      />
     </SubPage>
+  );
+}
+
+// Un moment : son écran, ses heures (le cadran de 24 heures et quelques heures toutes faites), le retirer
+function MomentSheet({ edit, choices, onClose, onSave, onDelete }: { edit: { i: number | null; slot: ScreenSlot } | null; choices: typeof SCREENS; onClose: () => void; onSave: (sl: ScreenSlot) => void; onDelete: () => void }) {
+  const s = useStyles();
+  const g = useGrouped();
+  const { colors } = useTheme();
+  const [a, setA] = useState(edit?.slot.start ?? "07:00");
+  const [b, setB] = useState(edit?.slot.end ?? "09:00");
+  const [screen, setScreen] = useState<DisplayMode>(edit?.slot.screen ?? "transport");
+  useEffect(() => {
+    if (edit) {
+      setA(edit.slot.start);
+      setB(edit.slot.end);
+      setScreen(edit.slot.screen);
+    }
+  }, [edit]);
+  const tint = meta(screen).tint;
+  return (
+    <Sheet visible={!!edit} title={t(edit?.i == null ? "Nouveau moment" : "Moment")} onClose={onClose} testID="slot-sheet">
+      <View style={s.chips}>
+        {choices.map((x) => {
+          const on = screen === x.v;
+          return (
+            <Pressable key={x.v} testID={`slot-screen-${x.v}`} onPress={() => setScreen(x.v)} style={[s.chip, { backgroundColor: on ? x.tint : g.card }]}>
+              <Lucide name={x.icon as any} size={14} color={on ? "#FFFFFF" : colors.muted} />
+              <Text style={[s.chipText, { color: on ? "#FFFFFF" : colors.onSurface }]}>{t(x.label)}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
+      <Text style={s.dialHint}>{t("Tirez le début ou la fin. Tirez l’arc pour décaler toute la plage.")}</Text>
+      <TimeRangeDial start={a} end={b} tint={tint} onChange={(x, y) => (setA(x), setB(y))} testID="slot-dial" />
+      <View style={s.presets}>
+        {PRESETS.map((p) => {
+          const on = p.start === a && p.end === b;
+          return (
+            <Pressable key={p.label} testID={`slot-preset-${p.label}`} onPress={() => (setA(p.start), setB(p.end))} style={[s.preset, { backgroundColor: on ? tint : colors.surfaceTertiary }]}>
+              <Text style={[s.presetText, { color: on ? "#FFFFFF" : colors.onSurface }]}>{t(p.label)}</Text>
+              <Text style={[s.presetSub, { color: on ? "rgba(255,255,255,0.85)" : colors.muted }]}>{`${short(p.start)}–${short(p.end)}`}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
+      <PressableScale testID="slot-save" onPress={() => edit && onSave({ ...edit.slot, start: a, end: b, screen })} scaleTo={0.97} style={[s.save, { backgroundColor: colors.brandPrimary }]}>
+        <Text style={[s.saveText, { color: colors.onBrandPrimary }]}>{t("Valider")}</Text>
+      </PressableScale>
+      {edit?.i != null ? (
+        <Pressable testID="slot-remove" onPress={onDelete} style={s.remove} hitSlop={6}>
+          <Text style={[s.removeText, { color: colors.error }]}>{t("Retirer ce moment")}</Text>
+        </Pressable>
+      ) : null}
+    </Sheet>
   );
 }
 
@@ -201,72 +276,24 @@ const PRESETS: { label: string; start: string; end: string }[] = [
   { label: "Soirée", start: "18:30", end: "23:00" },
   { label: "Nuit", start: "23:00", end: "07:00" },
 ];
-function SlotSheet({ slot, tint, title, onClose, onSave }: { slot: ScreenSlot | null; tint: string; title: string; onClose: () => void; onSave: (a: string, b: string) => void }) {
-  const s = useStyles();
-  const { colors } = useTheme();
-  const [a, setA] = useState(slot?.start ?? "07:00");
-  const [b, setB] = useState(slot?.end ?? "09:00");
-  useEffect(() => {
-    if (slot) {
-      setA(slot.start);
-      setB(slot.end);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [!!slot, slot?.start, slot?.end]);
-  return (
-    <Sheet visible={!!slot} title={title} onClose={onClose} testID="slot-sheet">
-      <Text style={s.dialHint}>{t("Tirez le début ou la fin. Tirez l’arc pour décaler toute la plage.")}</Text>
-      <TimeRangeDial start={a} end={b} tint={tint} onChange={(x, y) => (setA(x), setB(y))} testID="slot-dial" />
-      <View style={s.presets}>
-        {PRESETS.map((p) => {
-          const on = p.start === a && p.end === b;
-          return (
-            <Pressable key={p.label} testID={`slot-preset-${p.label}`} onPress={() => (setA(p.start), setB(p.end))} style={[s.preset, { backgroundColor: on ? tint : colors.surfaceTertiary }]}>
-              <Text style={[s.presetText, { color: on ? "#FFFFFF" : colors.onSurface }]}>{t(p.label)}</Text>
-              <Text style={[s.presetSub, { color: on ? "rgba(255,255,255,0.85)" : colors.muted }]}>{`${p.start.replace(/^0/, "")}–${p.end.replace(/^0/, "")}`}</Text>
-            </Pressable>
-          );
-        })}
-      </View>
-      <PressableScale testID="slot-save" onPress={() => onSave(a, b)} scaleTo={0.97} style={[s.save, { backgroundColor: colors.brandPrimary }]}>
-        <Text style={[s.saveText, { color: colors.onBrandPrimary }]}>{t("Valider")}</Text>
-      </PressableScale>
-    </Sheet>
-  );
-}
-
 const useStyles = makeStyles((c) => ({
-  dialHint: { fontFamily: fonts.regular, fontSize: 14, lineHeight: 19, color: c.muted, textAlign: "center", paddingHorizontal: 12, marginBottom: 6 },
+  dialHint: { fontFamily: fonts.regular, fontSize: 14, lineHeight: 19, color: c.muted, textAlign: "center", paddingHorizontal: 12, marginTop: 14, marginBottom: 6 },
   presets: { flexDirection: "row", gap: 8, marginTop: 10 },
   preset: { flex: 1, borderRadius: 14, paddingVertical: 9, alignItems: "center", gap: 1 },
   presetText: { fontFamily: fonts.semibold, fontSize: 14 },
   presetSub: { fontFamily: fonts.regular, fontSize: 11.5, fontVariant: ["tabular-nums"] },
   save: { height: 50, borderRadius: 25, alignItems: "center", justifyContent: "center", marginTop: 14 },
   saveText: { fontFamily: fonts.semibold, fontSize: 17 },
-  dayCard: { marginTop: 18, borderRadius: radii.card, padding: 16, gap: 8 },
-  cap: { fontFamily: fonts.semibold, fontSize: 13, color: c.muted, textTransform: "uppercase", letterSpacing: 0.4 },
-  bar: { height: 22, borderRadius: 7, overflow: "visible", flexDirection: "row" },
-  nowMark: { position: "absolute", top: -5, width: 4, height: 32, marginLeft: -2, borderRadius: 2, borderWidth: 1 },
+  remove: { alignItems: "center", paddingVertical: 14 },
+  removeText: { fontFamily: fonts.regular, fontSize: 16 },
+  dayBox: { marginTop: 14, gap: 8 },
+  bar: { height: 44, borderRadius: 12, overflow: "hidden", flexDirection: "row" },
+  seg: { alignItems: "center", justifyContent: "center" },
+  segText: { fontFamily: fonts.semibold, fontSize: 13.5, color: "#FFFFFF" },
   hours: { flexDirection: "row", justifyContent: "space-between" },
-  hour: { fontFamily: fonts.regular, fontSize: 11.5, color: c.muted, fontVariant: ["tabular-nums"] },
-  legend: { flexDirection: "row", gap: 14, flexWrap: "wrap", marginTop: 2 },
-  legendItem: { flexDirection: "row", alignItems: "center", gap: 6 },
-  legendDot: { width: 9, height: 9, borderRadius: 5 },
-  legendText: { fontFamily: fonts.medium, fontSize: 13, color: c.onSurface },
+  hour: { fontFamily: fonts.regular, fontSize: 12, color: c.muted, fontVariant: ["tabular-nums"] },
   note: { fontFamily: fonts.regular, fontSize: 13, color: c.muted },
-  head: { marginTop: 22, marginBottom: 8, paddingHorizontal: 16, fontFamily: fonts.regular, fontSize: 13, color: c.muted, textTransform: "uppercase", letterSpacing: 0.3 },
-  slot: { borderRadius: 16, padding: 14, gap: 12, marginBottom: 10 },
-  slotTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  slotHours: { flexDirection: "row", alignItems: "center", gap: 12 },
-  slotDur: { fontFamily: fonts.regular, fontSize: 13, color: c.muted },
-  slotTime: { fontFamily: fonts.semibold, fontSize: 24, color: c.onSurface, letterSpacing: -0.4, fontVariant: ["tabular-nums"] },
-  chips: { flexDirection: "row", gap: 8, flexWrap: "wrap" },
-  chip: { flexDirection: "row", alignItems: "center", gap: 6, height: 34, paddingHorizontal: 12, borderRadius: 17 },
-  chipText: { fontFamily: fonts.semibold, fontSize: 14 },
-  days: { flexDirection: "row", gap: 6 },
-  day: { flex: 1, height: 34, borderRadius: 17, alignItems: "center", justifyContent: "center" },
-  dayText: { fontFamily: fonts.semibold, fontSize: 14, color: c.onSurface },
-  add: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, height: 50, borderRadius: 16 },
-  addText: { fontFamily: fonts.semibold, fontSize: 16 },
-  foot: { paddingHorizontal: 16, paddingTop: 8, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: c.muted },
+  chips: { flexDirection: "row", gap: 8, flexWrap: "wrap", justifyContent: "center" },
+  chip: { flexDirection: "row", alignItems: "center", gap: 6, height: 36, paddingHorizontal: 14, borderRadius: 18 },
+  chipText: { fontFamily: fonts.semibold, fontSize: 14.5 },
 }));

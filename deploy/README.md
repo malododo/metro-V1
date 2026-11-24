@@ -1,4 +1,4 @@
-# Installer le serveur Quai d'heure sur le VPS netcup
+# Installer le serveur OptiGo sur le VPS netcup
 
 Tout se fait depuis le téléphone, avec l'appli **Termius** (gratuite) pour se connecter au serveur.
 
@@ -37,6 +37,35 @@ Et le site : `https://<DOMAIN>` (il vient du dossier `site/` du dépôt et se me
 - L'objet suit l'adresse donnée par le serveur (voir le point « bascule » avec Claude avant d'éteindre Render).
 
 ## Plus tard : le nom de domaine
-Chez netcup (DNS du domaine), ajouter deux enregistrements `A` vers l'IP du serveur : `@` et `www`.
-Puis dans `.env` : `DOMAIN=ton-domaine.com, www.ton-domaine.com`, et relancer l'étape 5.
-Le site et le serveur sont à la même adresse (`/api/…` pour le serveur) : `BACKEND_URL` = `https://ton-domaine.com`.
+Chez netcup (DNS du domaine optigoing.fr), deux enregistrements `A` vers l'IP du serveur : `@` et `www`.
+Puis dans `.env` : `DOMAIN=optigoing.fr, www.optigoing.fr`, et relancer l'étape 5.
+Le site et le serveur sont à la même adresse (`/api/…` pour le serveur) : `BACKEND_URL` = `https://optigoing.fr`.
+## La bascule de l'objet (V10, point A)
+1. L'objet doit avoir le programme n° 35 ou plus : appli › Réglages › Objet › Mettre à jour (il le prend sur Render).
+2. Sur Render › Environment, ajouter `DEVICE_API_URL` = `https://<DOMAIN>` (l'adresse de ce serveur). Render l'envoie à
+   l'objet à sa prochaine synchro ; l'objet teste l'adresse avant de la garder, et revient à Render tout seul si le
+   nouveau serveur ne lui a jamais répondu (10 essais).
+3. Vérifier ici que l'objet arrive :  `cd /opt/quai/deploy && docker compose logs --since 15m api | grep /sync`
+4. Ne jamais mettre `DEVICE_API_URL` dans le `.env` de ce serveur.
+
+## Plus tard : la base sur ce serveur (V10, point 2 bis, après l'arrêt de Render)
+    bash /opt/quai/deploy/db-copy.sh
+
+Copie Atlas ici, vérifie le nombre d'écrans, fait passer le serveur sur sa propre base (Atlas reste noté en secours),
+et installe la sauvegarde de chaque nuit (3 h 30, les 14 dernières dans /opt/quai-backups). Le lendemain :
+
+    bash /opt/quai/deploy/db-backup.sh --check
+
+Mémoire : `docker stats --no-stream` (l'API est limitée à 3 Go, la base à 700 Mo).
+
+## Les mises à jour de l'appli (V10, point 8 bis)
+Une seule fois, la clé qui signe les mises à jour (elle reste sur ce serveur) :
+
+    bash /opt/quai/deploy/ota-keys.sh
+
+Puis un APK (Actions › APK Android) : il prend le certificat de ce serveur et reçoit ensuite les mises à jour.
+Pour publier une mise à jour : Actions › « Publier la mise à jour de l'appli » › Run workflow (les nouveautés, séparées
+par des « ; »). Le serveur la récupère dans les 5 minutes (branche « ota », recopiée dans /opt/quai-ota/current).
+Vérifier : `curl -s "https://<DOMAIN>/api/updates/latest?platform=android&runtime=apk-<n° de l'APK>"`.
+Si la partie native a changé (module, permission, widget, version d'Expo), la publication est refusée : refaire un APK.
+

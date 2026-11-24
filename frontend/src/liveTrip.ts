@@ -74,7 +74,7 @@ export async function startLive() {
         timeInterval: 20000,
         distanceInterval: 0,
         pausesUpdatesAutomatically: false,
-        foregroundService: { notificationTitle: t("Trajet en direct"), notificationBody: t("Quai d’heure suit votre trajet jusqu’à l’arrivée."), notificationColor: "#0A84FF", killServiceOnDestroy: false },
+        foregroundService: { notificationTitle: t("Trajet en direct"), notificationBody: t("OptiGo suit votre trajet jusqu’à l’arrivée."), notificationColor: "#0A84FF", killServiceOnDestroy: false },
       });
     await showStep(true);
   } catch {}

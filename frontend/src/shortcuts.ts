@@ -1,6 +1,6 @@
-// Raccourcis de la page Téléphone (10.0) : on en choisit six au plus, dans l'ordre voulu (Réglages du téléphone ›
-// Raccourcis, ou un appui long sur un raccourci de l'accueil). Le choix est gardé sur ce téléphone, comme les blocs
-// de la page (src/phoneBlocks.ts). Sans choix enregistré : les six d'avant la 10.0, dans le même ordre.
+// Raccourcis de la page Téléphone (V10, point 15) : quatre places, au départ Me prévenir, Trafic, Carte et Horaires.
+// Un appui long sur une tuile de l'accueil les change, les déplace ou les retire (src/components/PhoneShortcuts.tsx).
+// Le choix est gardé sur ce téléphone ; un choix d'avant (jusqu'à six) garde ses quatre premiers.
 import { useEffect, useState } from "react";
 
 import type { LaboFlags, LaboId } from "@/src/labo";
@@ -10,9 +10,9 @@ export type ShortcutKey = "timetables" | "home" | "alerts" | "leave" | "map" | "
 // labo : un raccourci qui n'existe que si sa fonction du Labo est allumée
 export type ShortcutMeta = { key: ShortcutKey; label: string; short: string; sub: string; icon: string; tint: string; labo?: LaboId };
 
-// label : le nom dans les listes ; short : le titre de la tuile ; sub : ce qu'il fait (listes de la page Raccourcis)
+// label : le nom dans la liste pour en choisir un ; short : le nom sur la tuile ; sub : ce qu'il fait (dans la liste)
 export const SHORTCUTS: ShortcutMeta[] = [
-  { key: "timetables", label: "Fiches horaires", short: "Fiches horaires", sub: "Les horaires théoriques de toutes les lignes", icon: "table-2", tint: "#30B0C7" },
+  { key: "timetables", label: "Fiches horaires", short: "Horaires", sub: "Les horaires théoriques de toutes les lignes", icon: "table-2", tint: "#30B0C7" },
   { key: "home", label: "Rentrer à la maison", short: "Rentrer", sub: "L’itinéraire depuis là où vous êtes", icon: "house", tint: "#0A84FF" },
   { key: "alerts", label: "Trafic", short: "Trafic", sub: "Les perturbations de vos lignes", icon: "triangle-alert", tint: "#FF3B30" },
   { key: "leave", label: "Me prévenir", short: "Me prévenir", sub: "Une alerte quand il faut partir", icon: "bell-ring", tint: "#FF9500" },
@@ -27,8 +27,8 @@ export const SHORTCUTS: ShortcutMeta[] = [
   { key: "walk", label: "Temps de marche", short: "Temps de marche", sub: "Mesuré pour de vrai", icon: "footprints", tint: "#AF52DE" },
   { key: "widgets", label: "Widgets", short: "Widgets", sub: "Sur l’écran d’accueil du téléphone", icon: "layout-dashboard", tint: "#5856D6" },
 ];
-export const MAX_SHORTCUTS = 6;
-export const DEFAULT_SHORTCUTS: ShortcutKey[] = ["leave", "alerts", "map", "widgets", "board", "walk"];
+export const MAX_SHORTCUTS = 4;
+export const DEFAULT_SHORTCUTS: ShortcutKey[] = ["leave", "alerts", "map", "timetables"];
 export const shortcutMeta = (k: ShortcutKey) => SHORTCUTS.find((x) => x.key === k)!;
 /** Le raccourci peut-il servir ? (ceux du Labo, seulement quand leur fonction est allumée) */
 export const shortcutAvailable = (k: ShortcutKey, labo: LaboFlags) => {
@@ -40,7 +40,7 @@ const KEY = "phone_shortcuts_v1";
 let mem: ShortcutKey[] | null = null;
 const subs = new Set<(k: ShortcutKey[]) => void>();
 
-/** Les raccourcis connus, sans doublon, six au plus (un raccourci retiré par une mise à jour disparaît). */
+/** Les raccourcis connus, sans doublon, quatre au plus (un raccourci retiré par une mise à jour disparaît). */
 export function normalizeShortcuts(list: unknown): ShortcutKey[] {
   if (!Array.isArray(list)) return DEFAULT_SHORTCUTS;
   const out: ShortcutKey[] = [];

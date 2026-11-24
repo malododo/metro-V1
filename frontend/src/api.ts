@@ -4,10 +4,12 @@ import React from "react";
 
 import { haversine } from "@/src/geo";
 import { getLang, t } from "@/src/i18n";
+import { pinKind, pinTarget } from "@/src/pinStatus";
+import { singleFlight } from "@/src/singleFlight";
 import { queryClient } from "@/src/query-client";
 export const queryClientRef = () => queryClient;
 import { storage } from "@/src/utils/storage";
-import { setMailEnabled, setMessagesEnabled, setMusicEnabled, setTileConfig } from "@/modules/app-icon";
+import { setTileConfig } from "@/modules/app-icon";
 
 export const BACKEND = process.env.EXPO_PUBLIC_BACKEND_URL;
 const BASE = `${BACKEND}/api`;
@@ -317,7 +319,7 @@ export const WIDGET_META: Record<WidgetType, { label: string; icon: any; desc: s
 };
 // Ce que l'on propose dans une case (les autres types restent affichés s'ils existent déjà)
 // (le message s'écrit depuis Accueil › Messages : plus de case « texte »)
-export const PICKABLE: WidgetType[] = ["transit", "next", "agenda", "birthday", "clock", "weather", "alerts", "velib", "countdown", "month", "sky", "todo", "chores", "messages", "mail", "holiday", "air", "quote"];
+export const PICKABLE: WidgetType[] = ["transit", "next", "agenda", "birthday", "clock", "weather", "alerts", "velib", "countdown", "month", "sky", "todo", "chores", "mail", "holiday", "air", "quote"];
 // Tailles proposées pour une case (largeur × hauteur, grille 4 × 4), de la plus petite à la plus grande
 // 4.0 : toutes les tailles, de 1 × 1 à 4 × 4 (chaque case s'adapte à la place qu'on lui donne)
 const SIZE_NAMES: Record<string, string> = {
@@ -398,10 +400,9 @@ export const HOME_PRESETS: ScreenPreset[] = [
     widgets: () => [Q("agenda", 0, 0, 2, 4), Q("weather", 2, 0, 2, 1, { mode: "day" }), Q("chores", 2, 1, 2, 2, { items: [] }), Q("birthday", 2, 3, 2, 1)] },
   { id: "famille", label: "Famille", icon: "users", tint: "#FF9500",
     widgets: () => [Q("month", 0, 0, 2, 4), Q("agenda", 2, 0, 2, 2), Q("chores", 2, 2, 2, 1, { items: [] }), Q("birthday", 2, 3, 2, 1)] },
-  { id: "messages", label: "Messages", icon: "message-circle", tint: "#34C759",
-    widgets: () => [Q("messages", 0, 0, 2, 4), Q("agenda", 2, 0, 2, 2), Q("weather", 2, 2, 2, 1, { mode: "day" }), Q("chores", 2, 3, 2, 1, { items: [] })] },
+  // V10.5 : plus de modèle « Messages » (l'appli ne lit plus les notifications du téléphone)
   { id: "salon", label: "Le salon", icon: "sofa", tint: "#5856D6",
-    widgets: () => [Q("clock", 0, 0, 2, 2, { show_date: true }), Q("weather", 2, 0, 2, 2, { mode: "hourly" }), Q("messages", 0, 2, 2, 2), Q("mail", 2, 2, 2, 2)] },
+    widgets: () => [Q("clock", 0, 0, 2, 2, { show_date: true }), Q("weather", 2, 0, 2, 2, { mode: "hourly" }), Q("agenda", 0, 2, 2, 2), Q("mail", 2, 2, 2, 2)] },
   { id: "bureau", label: "Bureau", icon: "briefcase", tint: "#0A84FF",
     widgets: () => [Q("agenda", 0, 0, 2, 3), Q("mail", 2, 0, 2, 3), Q("clock", 0, 3, 2, 1, { show_date: true }), Q("weather", 2, 3, 2, 1, { mode: "now" })] },
   { id: "matin", label: "Le matin", icon: "sunrise", tint: "#FF2D55",
@@ -468,12 +469,21 @@ export const PRESET_CITIES: City[] = [
 ].map(([city, lat, lon, timezone]) => ({ city: city as string, lat: lat as number, lon: lon as number, timezone: timezone as string }));
 
 // Any city in the world (Open-Meteo geocoding, free, no key)
+// V10 (relecture) : 10 s au plus (sans réponse, la recherche restait en attente), et les noms dans la langue de l'appli
 export async function searchCity(q: string): Promise<City[]> {
-  const res = await fetch(
-    `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=8&language=fr&format=json`,
-  );
-  if (!res.ok) throw new Error("city search failed");
-  const j = await res.json();
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), 10000);
+  let j: any;
+  try {
+    const res = await fetch(
+      `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=8&language=${encodeURIComponent(getLang() || "fr")}&format=json`,
+      { signal: ctl.signal },
+    );
+    if (!res.ok) throw new Error("city search failed");
+    j = await res.json();
+  } finally {
+    clearTimeout(timer);
+  }
   return (j.results || [])
     .filter((r: any) => r.timezone)
     .map((r: any) => ({
@@ -510,7 +520,7 @@ export function cityName(tz?: string) {
   return CITIES.find((c) => c.timezone === tz)?.city ?? "Paris";
 }
 export type ScreenFont = "helvetica" | "moderne" | "classique" | "machine" | "lucida" | "journal" | "dactylo" | "elegante" | "pixel";
-export type BoardStyle = "epure" | "tableau" | "londres" | "gare" | "quai" | "magazine" | "minimal" | "gros";
+export type BoardStyle = "epure" | "tableau" | "londres" | "gare" | "quai" | "magazine";
 export type BatteryShape = "barres" | "jauge" | "chiffres" | "anneau";
 export type Ringtone = "bips" | "carillon" | "oiseaux" | "montee" | "quai" | "pulsation" | "elise" | "joie" | "aube" | "valse" | "fichier";
 export type PhotoWhen = "off" | "night" | "weekend" | "always" | "pause" | "range";
@@ -594,7 +604,9 @@ export type Device = {
   text_step?: number; // 10.0 : taille du texte de l'objet, 6 crans (0 ou absent : d'après screen_text)
   bold_digits?: boolean; // 10.0 : grands chiffres plus gras
   light_sensor?: boolean;
-  music_band?: boolean; // « En écoute » : la musique du téléphone sur l'écran
+  music_band?: boolean; // « En écoute » : la musique en cours sur l'écran (lue par le serveur chez Spotify / Last.fm)
+  spotify?: { linked: boolean; name?: string };
+  lastfm_user?: string;
   card_style?: CardStyle; // en-têtes des cases
   sound_file?: { name: string; v: number; seconds: number } | null; // son de réveil envoyé du téléphone
   music_seconds?: 30 | 60 | 120 | 240;
@@ -715,10 +727,6 @@ export async function setPin(id: string, pin: string) {
 export async function syncTile() {
   const id = await ensureDeviceId();
   setTileConfig(BASE, id, await getPin(id));
-  const d = queryClient.getQueryData<Device>(["device"]);
-  if (d) setMusicEnabled(!!d.music_band); // « En écoute » : le téléphone relaie la musique seulement si c'est activé
-  if (d) setMailEnabled(!!d.mail_on); // « Mails sur l’écran » : pareil pour les mails
-  if (d) setMessagesEnabled(!!d.messages_on, d.messages_text !== false); // 6.0 : et pour les messages
 }
 export async function sendNowPlaying(title: string, artist: string, app: string) {
   const id = await ensureDeviceId();
@@ -762,22 +770,25 @@ export async function api<T = any>(path: string, init?: RequestInit & { timeout?
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), init?.timeout ?? 15000);
   try {
-    const pin = deviceIdMem ? await getPin(deviceIdMem) : "";
+    // V10 (relecture) : le code PIN de l'écran que vise la demande (« /devices/K7Q2ZP/… »), pas forcément celui ouvert :
+    // un réglage mis en attente hors ligne pour un autre écran partait avec le mauvais code et bloquait toute la file
+    const target = pinTarget(path) ?? deviceIdMem;
+    const pin = target ? await getPin(target) : "";
     const tok = await getToken();
     const res = await fetch(`${BASE}${path}`, {
       ...init,
       signal: ctrl.signal,
       headers: { "Content-Type": "application/json", ...(pin ? { "X-Pin": pin } : {}), ...(tok ? { Authorization: `Bearer ${tok}` } : {}), ...(init?.headers || {}) },
     });
-    const guarded = path.startsWith("/devices") || path.startsWith("/dashboard");
-    if (guarded && res.status === 403) throw new PinError(false);
-    if (guarded && res.status === 429) throw new PinError(true);
     if (!res.ok) {
       let detail = "";
       try {
         const j = await res.json();
         detail = typeof j?.detail === "string" ? j.detail : "";
       } catch {}
+      // V10 : l'écran du code seulement si le serveur parle vraiment du code PIN (voir src/pinStatus.ts)
+      const kind = pinKind(path, res.status, detail);
+      if (kind) throw new PinError(kind === "locked");
       throw new ApiError(res.status, detail || `HTTP ${res.status}`);
     }
     return (await res.json()) as T;
@@ -806,16 +817,21 @@ export function useServerStatus() {
 const ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 let deviceIdMem: string | null = null;
 
-export async function ensureDeviceId(): Promise<string> {
-  if (deviceIdMem) return deviceIdMem;
+// V10 (relecture) : les appels simultanés du premier lancement partagent une seule lecture (singleFlight) ; avant,
+// chacun pouvait tirer son propre code, et l'appli changeait de code au lancement suivant
+const loadDeviceId = singleFlight(async () => {
   const saved = await storage.getItem("device_id", "");
   let id: string = typeof saved === "string" ? saved : "";
   if (!id) {
     id = Array.from({ length: 6 }, () => ALPHABET[Math.floor(Math.random() * ALPHABET.length)]).join("");
     await storage.setItem("device_id", id);
   }
-  deviceIdMem = id;
-  return id;
+  if (!deviceIdMem) deviceIdMem = id; // un écran choisi entre-temps (activateDevice) garde la main
+  return deviceIdMem;
+});
+export async function ensureDeviceId(): Promise<string> {
+  if (deviceIdMem) return deviceIdMem;
+  return loadDeviceId();
 }
 
 export async function cacheDevice(d: Device) {
@@ -1380,15 +1396,23 @@ let ops: Op[] | null = null;
 let flushing = false;
 const listeners = new Set<(n: number) => void>();
 const notify = () => listeners.forEach((f) => f(ops?.length ?? 0));
-async function loadOps(): Promise<Op[]> {
-  if (ops) return ops;
+// V10 (relecture) : une seule lecture même si plusieurs appels arrivent ensemble (démarrage : envoi de la file, compteur,
+// réglage touché) ; avant, chacun pouvait créer sa propre copie de la file — un réglage perdu ou envoyé deux fois
+const readOps = singleFlight(async () => {
+  let list: Op[] = [];
   try {
     const raw = await storage.getItem(OPS_KEY, "[]");
-    ops = JSON.parse(String(raw)) as Op[];
+    const v = JSON.parse(String(raw));
+    list = Array.isArray(v) ? (v as Op[]) : [];
   } catch {
-    ops = [];
+    list = [];
   }
-  return ops!;
+  if (!ops) ops = list;
+  return ops;
+});
+async function loadOps(): Promise<Op[]> {
+  if (ops) return ops;
+  return readOps();
 }
 const saveOps = () => storage.setItem(OPS_KEY, JSON.stringify(ops ?? []));
 
@@ -1426,6 +1450,9 @@ export async function flushWrites(): Promise<boolean> {
         if (e instanceof ApiError && e.status >= 400 && e.status < 500 && e.status !== 408 && e.status !== 429) {
           // refusée (ex. trop de lignes) : on l'abandonne et on relit l'objet tel qu'il est
           queryClient.invalidateQueries({ queryKey: ["device"] });
+        } else if (isPinError(e) && pinTarget(op.path) && pinTarget(op.path) !== deviceIdMem) {
+          // V10 : code PIN refusé pour un AUTRE écran que celui ouvert : personne ne peut le taper ici, on l'abandonne
+          // (avant, elle restait en tête et bloquait pour toujours les réglages suivants)
         } else return false;
       }
       q.shift();
@@ -1644,3 +1671,14 @@ export const SCREEN_FONTS: { value: ScreenFont; label: string; sub: string }[] =
 export const fontLabel = (f?: string | null) => SCREEN_FONTS.find((x) => x.value === f)?.label ?? "Helvetica";
 // 1 à 6 : le cran choisi, sinon l'ancien réglage (« Grande » = 5, « Normale » = 3)
 export const textStep = (step?: number | null, size?: string | null) => (step && step >= 1 && step <= 6 ? step : size === "grand" ? 5 : 3);
+
+// V10 (vitesse du premier lancement) : les arrêts proches d'une adresse, mode par mode. La même lecture sert à l'étape
+// Station et au préchargement de l'étape Adresse : dès qu'une adresse est choisie, les cinq modes sont demandés en
+// arrière-plan, et la liste est déjà là quand on touche « Continuer ».
+export type NearbyResult = { demo: boolean; loading?: boolean; network_label?: string; stations: Station[] };
+export const nearbyQuery = (lat: number, lon: number, m: TransitMode) => ({
+  queryKey: ["nearby", lat, lon, m] as const,
+  queryFn: () => api<NearbyResult>(`/stations/nearby?lat=${lat}&lon=${lon}&mode=${m}`, { timeout: 40000 }),
+  staleTime: 10 * 60_000,
+});
+

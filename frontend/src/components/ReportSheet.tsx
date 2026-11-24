@@ -21,11 +21,11 @@ import { getLang, t } from "@/src/i18n";
 import { LABO_FEATURES, laboOn } from "@/src/labo";
 import { loadNotifPrefs, notificationsAllowed, notifPreset } from "@/src/notify";
 import { alarmRules, followingPhone, lastPhoneSync, readPhoneAlarm } from "@/src/phoneAlarm";
+import { scrub } from "@/src/scrub";
 import { fonts, getThemePreference, makeStyles, useTheme } from "@/src/theme";
 import { useMetro } from "@/src/useMetro";
 
-export const SUPPORT_PHONE = "0634081684";
-export const SUPPORT_MAIL = "matthewbressishum@gmail.com";
+export const SUPPORT_MAIL = "OptiGoassist@gmail.com"; // V10 : le contact, sans numéro de téléphone
 
 const pad = (n: number) => String(n).padStart(2, "0");
 const hm = (ms: number) => {
@@ -39,16 +39,9 @@ const ago = (ms: number | null) => {
 };
 const DAY = ["lun", "mar", "mer", "jeu", "ven", "sam", "dim"];
 
-/** Efface ce qui ressemble à un secret : adresses e-mail, clés et jetons, liens avec paramètres, le code de l'objet */
-export function scrub(text: string, deviceCode?: string | null): string {
-  let out = text
-    .replace(/[\w.+-]+@[\w-]+\.[\w.-]+/g, "[adresse retirée]")
-    .replace(/https?:\/\/\S+\?\S+/g, "[lien retiré]")
-    .replace(/\b(?=[A-Za-z0-9_-]*\d)(?=[A-Za-z0-9_-]*[A-Za-z])[A-Za-z0-9_-]{20,}\b/g, "[clé retirée]")
-    .replace(/(mot de passe|password|token|jeton|secret|api[_ ]?key)\s*[:=]\s*\S+/gi, "$1 : [retiré]");
-  if (deviceCode && deviceCode.length >= 4) out = out.split(deviceCode).join("[code de l’objet]");
-  return out;
-}
+/** Efface ce qui ressemble à un secret : adresses e-mail, clés et jetons, liens avec paramètres, le code de l'objet.
+ * V10 : déplacé dans src/scrub.ts (aussi utilisé par les rapports de plantage). */
+export { scrub };
 
 // Le journal de l'appli : ce qu'il faut pour comprendre un souci, rien de personnel
 async function appJournal(dev: Device | null, view: DashboardView | null | undefined, st: ServerStatus | undefined, stErr: boolean): Promise<string[]> {
@@ -127,7 +120,7 @@ export function ReportSheet({ visible, onClose, from, journal: journalDefault = 
 
   const code = m.device?.device_id ?? null;
   const text = [
-    `Quai d’heure · signalement${from ? ` depuis ${from}` : ""}`,
+    `OptiGo · signalement${from ? ` depuis ${from}` : ""}`,
     "",
     msg.trim() || "(pas de message)",
     ...(withJournal ? ["", "— Journal de l’appli", ...parts.journal.map((x) => scrub(x, code))] : []),
@@ -145,7 +138,7 @@ export function ReportSheet({ visible, onClose, from, journal: journalDefault = 
   };
   const mail = () => {
     const body = text.length > 1800 ? `${text.slice(0, 1800)}…` : text;
-    Linking.openURL(`mailto:${SUPPORT_MAIL}?subject=${encodeURIComponent(`Quai d’heure ${Constants.expoConfig?.version ?? ""} · ${t("Signaler un souci")}`)}&body=${encodeURIComponent(body)}`).catch(() => undefined);
+    Linking.openURL(`mailto:${SUPPORT_MAIL}?subject=${encodeURIComponent(`OptiGo ${Constants.expoConfig?.version ?? ""} · ${t("Signaler un souci")}`)}&body=${encodeURIComponent(body)}`).catch(() => undefined);
     onClose();
   };
 

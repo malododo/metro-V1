@@ -48,12 +48,12 @@ def test_resend_never_sends_from_a_webmail(env):
     env.setenv("SMTP_USER", "malo@gmail.com")
     rs = S.resend_settings()
     assert rs["ready"] and rs["from"] == S.RESEND_TEST_FROM and rs["test_sender"]  # plus l'adresse Gmail de SMTP_USER
-    env.setenv("RESEND_FROM", "Quai d'heure <malo@gmail.com>")
+    env.setenv("RESEND_FROM", "OptiGo <malo@gmail.com>")
     rs = S.resend_settings()
     assert rs["from"] == S.RESEND_TEST_FROM and rs["problems"]
-    env.setenv("RESEND_FROM", "Quai d'heure <bonjour@quaidheure.fr>")
+    env.setenv("RESEND_FROM", "OptiGo <bonjour@quaidheure.fr>")
     rs = S.resend_settings()
-    assert rs["from"] == "Quai d'heure <bonjour@quaidheure.fr>" and not rs["test_sender"] and not rs["problems"]
+    assert rs["from"] == "OptiGo <bonjour@quaidheure.fr>" and not rs["test_sender"] and not rs["problems"]
 
 
 def test_mail_ready(env):

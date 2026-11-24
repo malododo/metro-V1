@@ -5,7 +5,7 @@
 // 10.0 : changer de thème ou de calques ne recharge plus la page (le style est comparé dans la page, src/map/mapHtml.ts).
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
-import { BACKEND, Line } from "@/src/api";
+import { BACKEND, Line, MapStop } from "@/src/api";
 import { pageHtml, styleMessage } from "@/src/map/page";
 import type { Detail, MapType, Show } from "@/src/map/style";
 
@@ -18,6 +18,8 @@ export type Region = { center: LatLon; zoom: number; radiusM: number };
 export type VectorStop = { id: string; lat: number; lon: number; name: string; color: string; big: boolean; hub?: boolean; modes: string };
 /** Une station touchée sur la carte : ce que la carte sait d'elle (les lignes viennent du serveur avec les tracés). */
 export type TappedStop = { id: string; name: string; lat: number; lon: number; lines: Line[] };
+/** V10 : ce que la page de la carte a trouvé autour de la vue (voir onNear). */
+export type NearStops = { lat: number; lon: number; covered: boolean; list: MapStop[] | null };
 /** Les choix du bouton Calques. */
 export type MapLook = { type: MapType; detail: Detail; show: Show };
 /** Une rame en mouvement (Labo, pas encore activé) : un point posé sur le tracé d'une ligne (« line:IDFM:C01382 »),
@@ -43,6 +45,9 @@ export type VectorMapProps = {
   /** les rames en mouvement (Labo) : non utilisé pour l'instant */
   trains?: MovingTrain[];
   onRegion?: (r: Region) => void;
+  /** V10 : les arrêts autour de la vue, trouvés par la page dans le fichier de la région gardé sur le téléphone
+   *  (src/map/stopsRules.ts). `covered` : le fichier couvre tous les réseaux du lieu ; `list` nul : pas de fichier ici. */
+  onNear?: (n: NearStops) => void;
   onStopPress?: (id: string, st: TappedStop | null) => void;
   onPress?: (at: LatLon) => void;
   onLongPress?: (at: LatLon) => void;
@@ -80,6 +85,8 @@ export function useMapBridge(p: VectorMapProps, send: (json: string) => void) {
     } else if (m.type === "region") {
       reg.current = { center: { lat: m.lat, lon: m.lon }, zoom: m.zoom, radiusM: Math.min(m.radius, 60000) };
       c.onRegion?.(reg.current);
+    } else if (m.type === "near") {
+      c.onNear?.({ lat: Number(m.lat), lon: Number(m.lon), covered: !!m.covered, list: Array.isArray(m.list) ? m.list : null });
     } else if (m.type === "stop") c.onStopPress?.(m.id, m.st ?? null);
     else if (m.type === "press") c.onPress?.({ lat: m.lat, lon: m.lon });
     else if (m.type === "long") c.onLongPress?.({ lat: m.lat, lon: m.lon });

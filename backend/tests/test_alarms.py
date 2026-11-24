@@ -1,7 +1,7 @@
 """Réveils 10.0 — tests hors ligne (aucun serveur ni base nécessaire) : backend/alarms.py.
 
 Lancer :  python -m pytest -q backend/tests/test_alarms.py   (ou python -m unittest, depuis backend/)
-Ce qui est vérifié : la signature « reçu par l'objet », le réveil « Téléphone » (doublon d'un réveil de Quai d'heure,
+Ce qui est vérifié : la signature « reçu par l'objet », le réveil « Téléphone » (doublon d'un réveil de OptiGo,
 champs que seul le téléphone règle), « Sur l'objet » (écran au réveil, une seule fois), les moments où l'objet doit
 venir voir le serveur, « si la ligne est perturbée : 10 min plus tôt » (heure effective envoyée à l'objet, que
 l'ancien programme comprend déjà), et l'heure d'été européenne.

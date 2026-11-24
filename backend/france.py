@@ -82,11 +82,49 @@ def why_skipped(ds: Mapping, known_urls: Iterable[str] = ()) -> Optional[str]:
     return None
 
 
-def _trip_updates(ds: Mapping) -> Optional[str]:
+def _trip_updates(ds: Mapping):
+    """V10 : tous les flux « horaires en direct » (GTFS-RT TripUpdates) du jeu : un lien, une liste, ou None. Un flux dont
+    le point d'accès ne connaît pas encore le contenu compte s'il s'annonce comme tel (« trip-update » dans son nom)."""
+    out = []
     for r in ds.get("resources") or []:
-        if (r.get("format") or "").lower() == "gtfs-rt" and r.get("is_available", True) and "trip_updates" in (r.get("features") or []):
-            return r.get("original_url") or r.get("url")
-    return None
+        # V10 : un flux marqué indisponible est lu quand même (souvent une panne d'un jour) ; un flux dont le point
+        # d'accès ne connaît pas le contenu aussi (pysae, zenbus… mêlent horaires et positions) : seules les courses
+        # retrouvées dans le GTFS comptent, et un flux qui ne répond pas est espacé (realtime.py)
+        if (r.get("format") or "").lower() != "gtfs-rt":
+            continue
+        feats = r.get("features") or []
+        text = " ".join(str(r.get(f) or "") for f in ("title", "url", "original_url"))
+        named = re.search(r"trip[ _-]?update|tripupdate|horaires?[ _-]temps[ _-]r", text, re.I)
+        only_other = re.search(r"alert|vehicle|position|disruption", text, re.I) and not named
+        if "trip_updates" in feats or (not feats and (named or not only_other)):
+            u = r.get("original_url") or r.get("url")
+            if u and u not in out:
+                out.append(u)
+    return out[0] if len(out) == 1 else out or None
+
+
+# V10, point 21 : les régions qui publient un flux SIRI commun à tous leurs réseaux (sondé par tools/probe_siri.py) ;
+# un réseau de toute la France sans flux à lui le lit (serveur) et compte en direct (couverture)
+SIRI_BY_REGION = {
+    "52": {"url": "https://api.okina.fr/gateway/pdl/realtime/anshar/ws/services", "kind": "soap", "requestor": "open-data", "rate": 3},
+}
+
+
+def live_gap(ds: Mapping) -> Optional[str]:
+    """V10 : pourquoi un réseau n'a pas d'horaires en direct (None s'il en a) — pour viser 100 % : « siri » (un flux SIRI
+    à brancher), « positions » (seulement la position des bus), « cle » (flux annoncé, mais derrière une clé) ou
+    « rien » (le réseau ne publie aucun temps réel : il faut le lui demander)."""
+    if _trip_updates(ds):
+        return None
+    fmts = {(r.get("format") or "").lower() for r in ds.get("resources") or []}
+    if any("siri" in f for f in fmts):
+        return "siri"
+    rts = [r for r in ds.get("resources") or [] if (r.get("format") or "").lower() == "gtfs-rt"]
+    if any("vehicle_positions" in (r.get("features") or []) for r in rts):
+        return "positions"
+    if rts:
+        return "cle"
+    return "rien"
 
 
 def _known_ids(urls: Iterable[str]) -> set[str]:
@@ -116,7 +154,9 @@ def pick_feeds(datasets: Iterable[Mapping], known_urls: Iterable[str] = ()) -> d
         if SKIP_SUBTYPES & set(ds.get("sub_types") or []):
             continue
         feeds = _main_gtfs(ds)
-        rt = _trip_updates(ds) if len(feeds) == 1 else None  # plusieurs fichiers : on ne sait pas lequel le flux suit
+        # V10 : le flux suit chaque fichier du jeu (tram.zip, bus.zip…) : une course ne se retrouve que par son identifiant,
+        # donc un fichier que le flux ne concerne pas n'est pas touché
+        rt = _trip_updates(ds)
         # l'identifiant suit le jeu de données (stable d'une semaine à l'autre, même quand le fichier change) :
         # « fr » + la fin de son numéro, puis « -2 », « -3 »… pour ses autres fichiers
         feeds = sorted(feeds, key=lambda r: (r.get("title") or "", str(r.get("id"))))
@@ -128,6 +168,8 @@ def pick_feeds(datasets: Iterable[Mapping], known_urls: Iterable[str] = ()) -> d
                 continue
             offer = next(iter(ds.get("offers") or []), {}) or {}
             label = offer.get("nom_commercial") or ds.get("title") or pub
+            if any("Export_OpenData_SNCF_GTFS" in u for u in urls):
+                label = "SNCF"  # V10 : le fichier national (tous les trains de France), pas « TER-SNCF Auvergne Rhône-Alpes »
             meta: dict = {"label": label.strip(), "dataset": ds.get("id"), "static": [f"https://transport.data.gouv.fr/resources/{rid}/download", *urls],
                           "auto": True}
             if offer.get("nom_aom"):
@@ -139,6 +181,16 @@ def pick_feeds(datasets: Iterable[Mapping], known_urls: Iterable[str] = ()) -> d
                 meta["subset"] = True
             out[base if k == 0 else f"{base}-{k + 1}"] = meta
     return out
+
+
+# V10, point 2 : un grand réseau (une région, la SNCF nationale) ne garde en mémoire que les gares demandées. Le poids du
+# fichier n'est pas toujours connu (lien direct chez la SNCF) : on regarde aussi le nombre d'arrêts et l'étendue.
+SUBSET_STOPS = 2000
+SUBSET_RADIUS_KM = 150
+
+
+def needs_subset(meta: Mapping) -> bool:
+    return bool(meta.get("subset")) or (meta.get("stops") or 0) >= SUBSET_STOPS or (meta.get("radius_km") or 0) >= SUBSET_RADIUS_KM
 
 
 def haversine_km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:

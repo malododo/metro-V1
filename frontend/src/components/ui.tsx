@@ -22,6 +22,7 @@ export function PressableScale({
   testID,
   hitSlop,
   scaleTo = 0.96,
+  accessibilityLabel,
 }: {
   children: React.ReactNode;
   style?: StyleProp<ViewStyle>;
@@ -31,6 +32,7 @@ export function PressableScale({
   testID?: string;
   hitSlop?: number;
   scaleTo?: number;
+  accessibilityLabel?: string;
 }) {
   const a = useRef(new Animated.Value(1)).current;
   // « Réduire les animations » : le bouton ne rapetisse plus sous le doigt
@@ -42,6 +44,7 @@ export function PressableScale({
       onLongPress={onLongPress}
       disabled={disabled}
       hitSlop={hitSlop}
+      accessibilityLabel={accessibilityLabel}
       onPressIn={() => !disabled && to(scaleTo)}
       onPressOut={() => to(1)}
       style={[style, { transform: [{ scale: a }] }]}
@@ -301,8 +304,8 @@ const useStyles = makeStyles((c) => ({
     shadowOffset: { width: 0, height: 2 },
     elevation: 2,
   },
-  segmented: { flexDirection: "row", height: 40, borderRadius: 11, padding: 3 },
-  segPill: { position: "absolute", left: 3, top: 3, bottom: 3, borderRadius: 8, shadowColor: "#000", shadowOpacity: 0.12, shadowRadius: 4, shadowOffset: { width: 0, height: 2 }, elevation: 2 },
+  segmented: { flexDirection: "row", height: 40, borderRadius: 100, padding: 3 },
+  segPill: { position: "absolute", left: 3, top: 3, bottom: 3, borderRadius: 100, shadowColor: "#000", shadowOpacity: 0.12, shadowRadius: 4, shadowOffset: { width: 0, height: 2 }, elevation: 2 },
   segment: { flex: 1, alignItems: "center", justifyContent: "center" },
   segmentLabel: { fontFamily: fonts.medium, fontSize: 15, color: c.onSurface },
   segmentLabelActive: { fontFamily: fonts.semibold },

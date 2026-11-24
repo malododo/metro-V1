@@ -339,6 +339,32 @@ int main() {
     CHECK(styleFromName("nouveau") == STYLE_NOUVEAU && strcmp(styleName(STYLE_NOUVEAU), "nouveau") == 0);
     for (int i = 0; i < (int)(sizeof(STYLE_CYCLE) / sizeof(STYLE_CYCLE[0])); i++) CHECK(STYLE_CYCLE[i] != STYLE_NOUVEAU);
   }
+  // 10.0 (V10, point A) : changer de serveur à distance
+  {
+    const char* RENDER = "https://metro-api-tsrm.onrender.com/api";
+    const char* NETCUP = "https://62.83.133.222.sslip.io/api";
+    CHECK(apiCandidate(NETCUP, RENDER));
+    CHECK(!apiCandidate(NETCUP, NETCUP));                                   // déjà la bonne adresse
+    CHECK(!apiCandidate("http://62.83.133.222.sslip.io/api", RENDER));      // pas de https
+    CHECK(!apiCandidate("https://62.83.133.222.sslip.io", RENDER));         // il manque /api
+    CHECK(!apiCandidate("https://62.83.133.222.sslip.io/api/", RENDER));
+    CHECK(!apiCandidate("https://x y.io/api", RENDER) && !apiCandidate("https://a\"b.io/api", RENDER));
+    CHECK(!apiCandidate("", RENDER) && !apiCandidate(nullptr, RENDER) && !apiCandidate("https://{{X}}/api", RENDER));
+    std::string tooLong = "https://" + std::string(200, 'a') + ".io/api";
+    CHECK(!apiCandidate(tooLong.c_str(), RENDER));
+    CHECK(apiCandidate(NETCUP, nullptr));
+    // retour à l'ancienne adresse : seulement si la nouvelle n'a jamais répondu, après 10 échecs de suite
+    CHECK(!apiShouldRevert(9, true, false) && apiShouldRevert(10, true, false));
+    CHECK(!apiShouldRevert(50, true, true));    // la nouvelle a déjà répondu : on y reste
+    CHECK(!apiShouldRevert(50, false, false));  // pas d'ancienne adresse
+    // au démarrage
+    CHECK(strcmp(bootApi("{{API}}", NETCUP, ""), NETCUP) == 0);               // mis à jour par Wi-Fi : l'adresse gardée
+    CHECK(strcmp(bootApi("", NETCUP, ""), NETCUP) == 0);
+    CHECK(strcmp(bootApi(RENDER, RENDER, ""), RENDER) == 0);                  // téléchargé depuis l'appli, jamais changé
+    CHECK(strcmp(bootApi(RENDER, NETCUP, RENDER), NETCUP) == 0);              // même programme, adresse changée : gardée
+    CHECK(strcmp(bootApi(NETCUP, RENDER, "https://autre.io/api"), NETCUP) == 0);  // programme neuf : son adresse
+    CHECK(strcmp(bootApi("{{API}}", nullptr, nullptr), "") == 0);
+  }
   printf(fails ? "ECHECS: %d\n" : "logic.h : tous les tests passent\n", fails);
   return fails ? 1 : 0;
 }

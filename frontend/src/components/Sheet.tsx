@@ -3,6 +3,7 @@ import Lucide from "@react-native-vector-icons/lucide";
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Animated, Dimensions, Keyboard, Modal, PanResponder, Pressable, ScrollView, View } from "react-native";
 import { Text } from "@/src/components/TText";
+import { ScrollLock } from "@/src/components/ScrollLock";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { reduceMotionNow } from "@/src/a11y";
@@ -53,7 +54,7 @@ export function useKeyboardLift(visible: boolean) {
 export const SHEET_APRON = 48;
 export function useSheetDrag(onClose: () => void, visible: boolean) {
   const drag = useRef(new Animated.Value(stillFrame("sheetY") ?? 0)).current;
-  const live = useRef({ onClose, top: true });
+  const live = useRef({ onClose, top: true, locked: false });
   live.current.onClose = onClose;
   // 8.0 : la feuille monte d'en bas avec un ressort (le fond, lui, s'assombrit en fondu) — au lieu de glisser d'un bloc
   // avec son fond gris
@@ -70,8 +71,8 @@ export function useSheetDrag(onClose: () => void, visible: boolean) {
   const pan = useMemo(
     () =>
       PanResponder.create({
-        onMoveShouldSetPanResponder: (_e, g) => live.current.top && g.dy > 8 && Math.abs(g.dy) > Math.abs(g.dx) * 1.4,
-        onMoveShouldSetPanResponderCapture: (_e, g) => live.current.top && g.dy > 14 && Math.abs(g.dy) > Math.abs(g.dx) * 1.8,
+        onMoveShouldSetPanResponder: (_e, g) => !live.current.locked && live.current.top && g.dy > 8 && Math.abs(g.dy) > Math.abs(g.dx) * 1.4,
+        onMoveShouldSetPanResponderCapture: (_e, g) => !live.current.locked && live.current.top && g.dy > 14 && Math.abs(g.dy) > Math.abs(g.dx) * 1.8,
         onPanResponderTerminationRequest: () => false,
         onPanResponderMove: (_e, g) => drag.setValue(g.dy > 0 ? g.dy : g.dy / 8),
         onPanResponderRelease: (_e, g) => {
@@ -85,6 +86,10 @@ export function useSheetDrag(onClose: () => void, visible: boolean) {
     [drag],
   );
   return {
+    // V10.5 : pendant qu'on réordonne une liste au doigt dans la feuille, elle ne se ferme pas en glissant vers le bas
+    lock: (on: boolean) => {
+      live.current.locked = on;
+    },
     panHandlers: pan.panHandlers,
     style: { transform: [{ translateY: drag }] },
     onScroll: (e: { nativeEvent: { contentOffset: { y: number } } }) => {
@@ -116,6 +121,11 @@ export function Sheet({
   const insets = useSafeAreaInsets();
   const { kb, onLayout } = useKeyboardLift(visible);
   const drag = useSheetDrag(onClose, visible);
+  const [locked, setLocked] = useState(false);
+  const lockScroll = (on: boolean) => {
+    drag.lock(on);
+    setLocked(on);
+  };
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
       <View style={{ flex: 1 }} onLayout={onLayout}>
@@ -129,8 +139,8 @@ export function Sheet({
                 <Text style={s.title}>{title}</Text>
                 {right}
               </View>
-              <ScrollView style={{ maxHeight: kb ? 300 : 560 }} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" onScroll={drag.onScroll} scrollEventThrottle={drag.scrollEventThrottle}>
-                {children}
+              <ScrollView style={{ maxHeight: kb ? 300 : 560 }} scrollEnabled={!locked} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" onScroll={drag.onScroll} scrollEventThrottle={drag.scrollEventThrottle}>
+                <ScrollLock.Provider value={lockScroll}>{children}</ScrollLock.Provider>
               </ScrollView>
             </Pressable>
           </Animated.View>

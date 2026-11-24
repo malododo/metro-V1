@@ -14,6 +14,7 @@ import hashlib
 import hmac
 import base64
 import json
+import mimetypes
 import secrets
 from contextvars import ContextVar
 import logging
@@ -23,9 +24,12 @@ import re
 import os
 import httpx
 
+import crashes
 import geo
+import guard
 import realtime
-from france import in_cells
+import stopsdump
+from france import SIRI_BY_REGION, in_cells
 import asyncio
 from collections import OrderedDict, defaultdict
 from contextlib import asynccontextmanager
@@ -36,6 +40,7 @@ from transit import (delay_hint_from, delay_sample, fireflies_step, first_snow_d
                      pause_remaining_minutes, scheduled_screen, soonest, summarize_departures, traffic_adjusted,
                      velib_view, visible_entries, walk_for_stop, make_groups, group_by_geometry, direction_names, matches_direction,
                      info_bar, disrupted_lines, line_warn, text_step_of)
+import music  # V10 : « En écoute » lu chez Spotify / Last.fm par le serveur
 import alarms as alarm_logic  # 10.0 : réveils (signature lue par l'objet, réveil « Téléphone », écran au réveil…)
 
 ROOT_DIR = Path(__file__).parent
@@ -63,10 +68,13 @@ async def lifespan(_app):
     await db.devices.create_index("device_id", unique=True)
     await db.shared_layouts.create_index("code", unique=True)
     await db.accounts.create_index("email", unique=True)
+    await db.crashes.create_index("created_at", expireAfterSeconds=crashes.KEEP_DAYS * 86400)  # V10 : 30 jours au plus
     await account_secret()
     log_mail_config()  # 10.0 : ce qui est réglé pour les e-mails, sans secret, dans le journal de Render
     task = asyncio.create_task(keep_awake()) if os.environ.get("RENDER_EXTERNAL_URL") and os.environ.get("KEEP_AWAKE", "1") != "0" else None
-    warm = asyncio.create_task(warm_map()) if os.environ.get("RENDER_EXTERNAL_URL") and os.environ.get("WARM_MAP", "1") != "0" else None
+    # V10 : sur le VPS (pas de RENDER_EXTERNAL_URL), WARM_MAP=1 dans deploy/docker-compose.yml prépare aussi la carte d'avance
+    warm_on = os.environ.get("WARM_MAP") == "1" or (os.environ.get("RENDER_EXTERNAL_URL") and os.environ.get("WARM_MAP", "1") != "0")
+    warm = asyncio.create_task(warm_map()) if warm_on else None
     yield
     if task:
         task.cancel()
@@ -497,7 +505,7 @@ class ScreenSlot(BaseModel):
 
 
 class ScreenSchedule(BaseModel):
-    """Programme des écrans : un écran pendant une plage (et jusqu'à deux plages de plus), un autre le reste du temps.
+    """Programme des écrans : un écran pendant un moment (et jusqu’à cinq moments de plus), un autre le reste du temps.
     Par défaut (ancien « écran selon l'heure ») : Transports de 7 h à 9 h en semaine, l'horloge le reste du temps."""
     enabled: bool = False
     start: str = Field(default="07:00", pattern=HHMM_PATTERN)
@@ -505,7 +513,7 @@ class ScreenSchedule(BaseModel):
     days: List[int] = Field(default_factory=lambda: [0, 1, 2, 3, 4])
     screen: ScreenName = "transport"   # pendant la plage
     other: ScreenName = "clock"        # le reste du temps
-    slots: List[ScreenSlot] = Field(default_factory=list, max_length=2)
+    slots: List[ScreenSlot] = Field(default_factory=list, max_length=5)  # V10 : six moments en tout (Semaine, Week-end)
 
     @field_validator("days")
     @classmethod
@@ -665,6 +673,11 @@ def migrate_places(data: Any) -> Any:
     return data
 
 
+# V10, point 18 : les styles « Minimal » et « Gros texte » sont retirés ; un objet ou une appli qui les a encore passe à
+# « Quai » (à la lecture comme à l'écriture : la base se met à jour toute seule)
+TransportStyle = Annotated[Literal["epure", "tableau", "londres", "gare", "quai", "magazine"],
+                           BeforeValidator(lambda v: "quai" if v in ("minimal", "gros") else v)]
+
 class Device(BaseDocument):
     device_id: str
     active_profile: Literal["home", "work"] = "home"
@@ -719,7 +732,7 @@ class Device(BaseDocument):
     pin_hash: Optional[str] = None                    # code PIN facultatif pour régler l'objet (haché)
     # apparence de l'écran, batterie, son, messages
     screen_font: Literal["helvetica", "moderne", "classique", "machine", "lucida", "journal", "dactylo", "elegante", "pixel"] = "helvetica"
-    transport_style: Literal["epure", "tableau", "londres", "gare", "quai", "magazine", "minimal", "gros"] = "epure"  # Paris épuré, tableau des départs, matrice londonienne, grande gare
+    transport_style: TransportStyle = "epure"  # Paris épuré, tableau des départs, matrice londonienne, grande gare
     london_light: bool = False  # style Londres sur fond blanc
     gare: Optional[GareChoice] = None  # style « Gare » : la gare suivie
     battery_style: Literal["barres", "jauge", "chiffres", "anneau"] = "barres"
@@ -757,7 +770,9 @@ class Device(BaseDocument):
     sound_file: Optional[dict] = None  # son de réveil envoyé du téléphone : {name, v, seconds}  # en-têtes des cases : discrets (trait fin) ou bandeau noir
     music_band: bool = False                            # « En écoute » : bandeau du morceau lancé sur le téléphone
     music_seconds: Literal[30, 60, 120, 240] = 60       # combien de temps le bandeau reste
-    now_playing: Optional[dict] = None                  # {title, artist, app, at} : dernier morceau (relayé par le téléphone)
+    now_playing: Optional[dict] = None                  # {title, artist, app, at} : dernier morceau (Spotify / Last.fm, music.py)
+    spotify: Optional[dict] = None                      # V10 : {refresh, name} — compte Spotify relié (jamais envoyé à l'appli)
+    lastfm_user: str = ""                               # V10 : pseudo Last.fm (Deezer, Apple Music… y envoient ce qu'on écoute)
     places: List[Place] = Field(default_factory=list, max_length=MAX_PLACES)  # lieux d'où l'on part (4.0)
     places_v: int = 0                                   # 1 : lieux et lignes réunis sur un seul écran (migration 4.0)
     follow_phone_alarm: bool = False                    # l'objet suit le prochain réveil de l'appli Horloge du téléphone
@@ -828,7 +843,7 @@ class DeviceUpdate(BaseModel):
     message_sender: Optional[str] = Field(default=None, max_length=30)
     message_forever: Optional[bool] = None  # jusqu'à ce qu'on l'efface
     screen_font: Optional[Literal["helvetica", "moderne", "classique", "machine", "lucida", "journal", "dactylo", "elegante", "pixel"]] = None
-    transport_style: Optional[Literal["epure", "tableau", "londres", "gare", "quai", "magazine", "minimal", "gros"]] = None
+    transport_style: Optional[TransportStyle] = None
     london_light: Optional[bool] = None
     gare: Optional[GareChoice] = None
     battery_style: Optional[Literal["barres", "jauge", "chiffres", "anneau"]] = None
@@ -1239,20 +1254,36 @@ async def prim_ttl(family: str, key: str, floor: int) -> Optional[int]:
     return quota_interval(PRIM_QUOTAS[family], _prim_usage[family], seconds_left_today(), len(active), floor=floor)
 
 
+_prim_client: Optional[httpx.AsyncClient] = None
+
+
+def _prim_http() -> httpx.AsyncClient:
+    """V10 (vitesse) : une seule connexion gardée ouverte avec PRIM (avant : une nouvelle à chaque question, avec sa
+    poignée de main TLS)."""
+    global _prim_client
+    if _prim_client is None or _prim_client.is_closed:
+        _prim_client = httpx.AsyncClient(timeout=10, limits=httpx.Limits(max_connections=20, max_keepalive_connections=10))
+    return _prim_client
+
+
+async def _count_prim(day: str, fam: str) -> None:
+    try:
+        await db.prim_usage.update_one({"_id": f"{day}:{fam}"}, {"$inc": {"n": 1}}, upsert=True)
+    except Exception as e:  # noqa: BLE001
+        logger.warning("prim usage write failed: %s", e)
+
+
 async def prim_get(path: str, params: Optional[dict] = None) -> dict:
     fam = prim_family(path)
     day = await prim_usage_today()
     _prim_usage[fam] += 1
     if _prim_usage[fam] == int(PRIM_QUOTAS[fam] * 0.9):
         logger.warning("PRIM %s : 90 %% du quota du jour utilisé", fam)
+    # V10 (vitesse) : le compteur du quota s'écrit à côté, sans faire attendre la réponse
+    asyncio.create_task(_count_prim(day, fam))
     try:
-        await db.prim_usage.update_one({"_id": f"{day}:{fam}"}, {"$inc": {"n": 1}}, upsert=True)
-    except Exception as e:
-        logger.warning("prim usage write failed: %s", e)
-    try:
-        async with httpx.AsyncClient(timeout=10) as hc:
-            r = await hc.get(f"{PRIM_BASE}{path}", params=params,
-                             headers={"apikey": prim_key(), "Accept": "application/json"})
+        r = await _prim_http().get(f"{PRIM_BASE}{path}", params=params,
+                                   headers={"apikey": prim_key(), "Accept": "application/json"})
     except Exception as e:
         note_prim(False, None, "PRIM injoignable")
         raise
@@ -1285,15 +1316,36 @@ async def prim_station_lines(stop_area_id: str, mode: str = "metro", loose: bool
     return lines
 
 
+def idf_index_lines(stop_area_id: str, mode: str) -> List[Line]:
+    """V10 (vitesse) : les lignes d'un arrêt d'Île-de-France d'après l'index local d'IDFM (le même que la carte), pour
+    ne pas demander à PRIM arrêt par arrêt. « stop_area:IDFM:71264 » → « IDFM:71264 ». Vide si l'index ne le connaît pas."""
+    ix = stop_index("idf")
+    if not ix or not stop_area_id.startswith("stop_area:"):
+        return []
+    out = []
+    for x in ix.station_lines(stop_area_id.split(":", 1)[1]):
+        code = x["code"][1:] if x["mode"] == "metro" and re.fullmatch(r"M\d+b?", x["code"]) else x["code"]
+        m = repair_mode(code, x["mode"])
+        if m == mode:
+            out.append(Line(id=f"line:{x['id']}", code=code[:6], color=hex_color(x.get("color"), "#000000"),
+                            text_color=hex_color(x.get("text_color"), "#FFFFFF"), mode=m))
+    return sorted(out, key=lambda l: (len(l.code), l.code))
+
+
 async def _stations_from_places(data: dict, lat, lon, mode: str, loose: bool = False) -> List[Station]:
     out: List[Station] = []
-    for p in data.get("places_nearby", []):
-        sa = p.get("stop_area")
-        if not sa:
-            continue
+    places = [p for p in data.get("places_nearby", []) if p.get("stop_area")][: 12 if mode in ("bus", "tram") else 8]
+
+    # V10 (vitesse) : avant, une question à PRIM par arrêt, l'une après l'autre (jusqu'à 6 s au premier réglage).
+    # D'abord l'index local ; sinon PRIM, pour tous les arrêts en même temps.
+    async def lines_of(sa_id: str) -> List[Line]:
+        return idf_index_lines(sa_id, mode) or await prim_station_lines(sa_id, mode, loose)
+
+    found = await asyncio.gather(*[lines_of(p["stop_area"]["id"]) for p in places], return_exceptions=True)
+    for p, lines in zip(places, found):
+        sa = p["stop_area"]
         slat, slon = float(sa["coord"]["lat"]), float(sa["coord"]["lon"])
-        lines = await prim_station_lines(sa["id"], mode, loose)
-        if not lines:
+        if isinstance(lines, Exception) or not lines:
             continue
         out.append(Station(id=sa["id"], name=sa.get("name", p.get("name")), lat=slat, lon=slon,
                            distance_m=round(haversine_m(lat, lon, slat, slon)), lines=lines))
@@ -1410,6 +1462,20 @@ AUTO_NETWORKS = {k: v for k, v in (json.loads(_AUTO_FILE.read_text(encoding="utf
 NETWORKS.update({k: {**{f: x for f, x in v.items() if f != "cells"}, "provider": "gtfs", "center": tuple(v["center"])}
                  for k, v in AUTO_NETWORKS.items()})
 _AUTO_CELLS = {k: {tuple(c) for c in v["cells"]} for k, v in AUTO_NETWORKS.items() if v.get("cells")}
+# V10, point 21 : les régions qui publient un flux SIRI commun à tous leurs réseaux (sondé par tools/probe_siri.py) ; un
+# réseau de toute la France sans flux à lui le lit (arrêts retrouvés par nom et position)
+for _k, _v in AUTO_NETWORKS.items():
+    if not _v.get("rt") and not _v.get("siri") and (_s := SIRI_BY_REGION.get(str(_v.get("region") or ""))):
+        NETWORKS[_k]["siri"] = dict(_s)
+# V10 : là où chaque réseau a VRAIMENT des arrêts (data/geo.json, d'après son index : tools/build_geo.py). Le rayon écrit à
+# la main oubliait les lignes loin du centre (Zest : la Roya, de Sospel à Tende, à 35 km de Menton ; Nice : l'arrière-pays).
+# Le rayon s'élargit jusqu'à l'arrêt le plus loin, et les cases gardent le réseau là où il passe.
+_GEO_FILE = ROOT_DIR / "data" / "geo.json"
+_GEO = json.loads(_GEO_FILE.read_text(encoding="utf-8")) if _GEO_FILE.exists() else {}
+for _k, _g in _GEO.items():
+    if _k in NETWORKS and _k != "idf" and _g.get("cells"):
+        NETWORKS[_k]["radius_km"] = max(float(NETWORKS[_k].get("radius_km") or 0), float(_g.get("far_km") or 0) + 3)
+        _AUTO_CELLS[_k] = {tuple(c) for c in _g["cells"]}
 # la page Temps réel suit les réseaux choisis un à un (networks.json) ; ceux du point d'accès sont résumés par région
 # sur la page Couverture
 LISTED_NETWORKS = {k: v for k, v in NETWORKS.items() if not v.get("auto")}
@@ -1422,9 +1488,13 @@ def networks_at(lat: float, lon: float) -> list[str]:
     # 10.0 : en Île-de-France, PRIM d'abord (il couvre tout), même si un réseau voisin a son centre plus près
     # 10.0 : un réseau du point d'accès national n'est proposé que là où il a des arrêts (ses cases), pas dans tout son
     # rayon : un réseau de ferries Marseille–Ajaccio–Tunis ne s'invite pas à Mende
-    found = sorted((k != "idf", haversine_m(lat, lon, *n["center"]) / 1000, k) for k, n in NETWORKS.items()
+    # V10 : d'abord les réseaux qui ont des arrêts dans la case même du point (un village de la Roya : Zest avant Nice,
+    # dont le centre est plus loin mais dont le rayon déborde), puis du centre le plus proche au plus loin
+    here = (int(lat // 0.25), int(lon // 0.25))
+    found = sorted((k != "idf", k in _AUTO_CELLS and here not in _AUTO_CELLS[k], haversine_m(lat, lon, *n["center"]) / 1000, k)
+                   for k, n in NETWORKS.items()
                    if haversine_m(lat, lon, *n["center"]) / 1000 <= n["radius_km"] and (k not in _AUTO_CELLS or in_cells(lat, lon, _AUTO_CELLS[k])))
-    return [k for _, _, k in found] or ["idf"]
+    return [k for *_, k in found] or ["idf"]
 
 
 def network_at(lat: float, lon: float) -> str:
@@ -1913,6 +1983,51 @@ def sncf_key() -> Optional[str]:
     return os.environ.get("SNCF_API_KEY") or None
 
 
+# V10, point 20 : la SNCF sans clé. Les horaires de tous les trains de France (fichier national public, lu en « subset » :
+# seules les gares demandées) et leur direct public (sncf-gtfs-rt-trip-updates : retards, trains supprimés).
+# api.sncf.com ne sert plus qu'en secours, si une clé est posée.
+SNCF_FILE = "Export_OpenData_SNCF_GTFS"
+
+
+def sncf_net() -> Optional[str]:
+    for k, n in NETWORKS.items():
+        if n.get("provider") == "gtfs" and any(SNCF_FILE in u for u in n.get("static") or []):
+            return k
+    return None
+
+
+if (_k := sncf_net()):
+    NETWORKS[_k]["label"] = "SNCF"  # et non « TER-SNCF Auvergne Rhône-Alpes » : ce fichier couvre toute la France
+
+
+def sncf_station(uic: str) -> Optional[str]:
+    """« 87686006 » → l'identifiant de la gare dans le fichier SNCF (« StopArea:OCE87686006 »)."""
+    net = sncf_net()
+    idx = stop_index(net) if net else None
+    if not idx:
+        return None
+    sid = f"StopArea:OCE{uic}"
+    if idx.station(sid):
+        return sid
+    return next((k for k in idx.stations if k.endswith(uic)), None)
+
+
+async def sncf_open_rows(uic: str, now: datetime) -> Optional[List[dict]]:
+    """Les prochains trains d'une gare d'après les données publiques ; None si la gare n'y est pas."""
+    net, sid = sncf_net(), sncf_station(uic)
+    if not net or not sid:
+        return None
+    g = await gtfs_net(net, wait=GTFS_WAIT, need={sid})
+    rows = []
+    for d in g.board(sid, now, await gtfs_rt(net), limit=8):
+        ln = d["line"]
+        kind = ln["code"] if ln["mode"] == "train" and not re.fullmatch(r"[A-Z]?\d+", ln["code"] or "") else ("TER" if ln["mode"] == "train" else ln["code"])
+        rows.append({"time": hhmm(d["time"]), "type": kind or "Train", "number": d["number"], "dest": d["dest"], "platform": "",
+                     "delay": d["delay"], "cancelled": d["cancelled"]})
+    await rt_served(net, [{"realtime": True}] if any(d["delay"] or d["cancelled"] for d in rows) else [])
+    return rows
+
+
 def demo_gare_rows(gid: str, now: datetime) -> List[dict]:
     seed = int(hashlib.md5(gid.encode()).hexdigest(), 16)
     base = now.astimezone(PARIS).replace(second=0, microsecond=0)
@@ -1942,6 +2057,8 @@ async def gare_rows(gid: str, now: datetime) -> tuple[List[dict], bool]:
                 rows.append({"time": hhmm(dep), "type": e.get("category", ""), "number": str(e.get("number") or ""),
                              "dest": e.get("to", ""), "platform": ((st.get("prognosis") or {}).get("platform") or st.get("platform") or ""),
                              "delay": int(st.get("delay") or 0), "cancelled": False})
+        elif gid.startswith("sncf:") and not sncf_key() and (open_rows := await sncf_open_rows(gid[5:], now)) is not None:
+            rows = open_rows
         elif sncf_key():
             async with httpx.AsyncClient(timeout=12) as c:
                 r = await c.get(f"https://api.sncf.com/v1/coverage/sncf/stop_areas/stop_area:SNCF:{gid[5:]}/departures",
@@ -1969,6 +2086,12 @@ async def list_gares(q: str = ""):
     """Grandes gares proposées (style « Gare ») ; avec une clé SNCF, toutes les gares de France par leur nom."""
     qn = norm(q)
     out = [{"id": i, "name": n} for i, n in GARES if not qn or qn in norm(n)]
+    if len(qn) >= 3 and not sncf_key() and (net := sncf_net()) and (idx := stop_index(net)):
+        # V10 : toutes les gares de France, depuis l'index du fichier SNCF public (sans clé)
+        for st in idx.search(q, limit=10):
+            m = re.search(r"(\d{8})$", st["id"])
+            if m and not any(o["id"] == f"sncf:{m.group(1)}" for o in out):
+                out.append({"id": f"sncf:{m.group(1)}", "name": st["name"]})
     if len(qn) >= 3 and sncf_key():
         try:
             async with httpx.AsyncClient(timeout=10) as c:
@@ -1980,7 +2103,7 @@ async def list_gares(q: str = ""):
                     out.append({"id": f"sncf:{sid}", "name": pl.get("name", "")})
         except Exception as e:  # noqa: BLE001
             logger.info("recherche de gare : %s", e)
-    return {"gares": out[:20], "realtime": bool(sncf_key())}
+    return {"gares": out[:20], "realtime": bool(sncf_key() or sncf_net())}
 
 
 # ---------------------------------------------------------------- weather
@@ -2543,15 +2666,15 @@ def check_pin(dev: Device, x_pin: Optional[str]) -> None:
         raise HTTPException(403, "PIN required")
 
 
-_unknown_hits: dict[str, list] = {}
+_unknown_codes = guard.UnknownCodes()
 
 
-def note_unknown_code(ip: str) -> None:
-    """Quelqu'un essaie des codes au hasard : au-delà de 30 codes inconnus en 10 min, on le fait patienter."""
-    hits = [t for t in _unknown_hits.get(ip, []) if t > time.time() - 600] + [time.time()]
-    _unknown_hits[ip] = hits
-    if len(hits) > 30:
-        raise HTTPException(429, "Too many attempts")
+def note_unknown_code(ip: str, code: str) -> None:
+    """Quelqu'un essaie des codes au hasard : au-delà de 30 codes inconnus DIFFÉRENTS en 10 min, on le fait patienter.
+    V10 : le même code redemandé ne compte qu'une fois, et le message (« Slow down ») n'est pas celui du code PIN
+    (« Too many attempts »), pour que l'appli n'ouvre plus l'écran du code à tort (voir guard.py)."""
+    if _unknown_codes.note(ip, code):
+        raise HTTPException(429, guard.SLOW_DOWN)
 
 
 def caller_ip(request: Optional[Request]) -> str:
@@ -2568,7 +2691,7 @@ async def load_device(device_id: str, request: Optional[Request] = None) -> Devi
         if await device_deleted(device_id):  # 10.0 : supprimé pour de bon (410), à distinguer d'un code inconnu (404)
             raise HTTPException(410, "Cet écran a été supprimé")
         if request is not None:
-            note_unknown_code(caller_ip(request))
+            note_unknown_code(caller_ip(request), device_id)
         raise HTTPException(404, "Device not found")
     dev = Device.from_mongo(doc)
     if not doc.get("places_v"):  # lieux 4.0 : migration enregistrée une fois
@@ -2599,7 +2722,8 @@ async def save_diff(dev: Device, before: dict) -> None:
 
 
 def device_public(d: Device) -> dict:
-    out = d.model_dump(exclude={"id", "battery_log", "pin_hash", "account_ids", "google"})
+    out = d.model_dump(exclude={"id", "battery_log", "pin_hash", "account_ids", "google", "spotify"})
+    out["spotify"] = {"linked": True, "name": d.spotify.get("name", "")} if d.spotify and d.spotify.get("refresh") else {"linked": False}
     out["pin_set"] = bool(d.pin_hash)
     out["google"] = {"linked": True, "email": d.google.email, "lists": d.google.lists} if d.google and d.google.refresh_token else {"linked": False}
     out["firmware_latest"] = firmware_latest()
@@ -2769,6 +2893,24 @@ async def device_mode(device_id: str, body: ModeIn):
 
 
 # ---------------------------------------------------------------- stations
+def idf_none_near(lat: float, lon: float, mode: str) -> bool:
+    """Aucune station de ce mode (métro, RER, train, tram) dans le rayon de recherche, d'après l'index local d'IDFM
+    (avec 25 % de marge) ? Faux si l'index n'est pas là : on demande alors à PRIM comme avant."""
+    ix = stop_index("idf")
+    if not ix:
+        return False
+    reach = MODE_META[mode]["radius"] * 1.25
+    dlat = reach / 111000
+    for k, st in ix.stations.items():
+        if abs(st["lat"] - lat) > dlat or haversine_m(lat, lon, st["lat"], st["lon"]) > reach:
+            continue
+        for x in ix.station_lines(k):
+            code = x["code"][1:] if x["mode"] == "metro" and re.fullmatch(r"M\d+b?", x["code"]) else x["code"]
+            if repair_mode(code, x["mode"]) == mode:
+                return False
+    return True
+
+
 @api_router.get("/stations/nearby")
 async def stations_nearby(lat: float, lon: float, mode: Mode = "metro"):
     nets = networks_at(lat, lon)
@@ -2790,6 +2932,10 @@ async def stations_nearby(lat: float, lon: float, mode: Mode = "metro"):
     key = f"nearby:{round(lat, 3)}:{round(lon, 3)}:{mode}"  # les arrêts ne bougent pas : un appel PRIM par jour suffit
     if not demo and (hit := cache_get(key)) is not None:
         stations = hit
+    elif not demo and mode != "bus" and idf_none_near(lat, lon, mode):
+        # V10 (vitesse) : l'index des stations d'IDFM dit qu'il n'y a aucune gare de ce mode à portée — inutile
+        # d'attendre PRIM (jusqu'à 6 s pour le RER : deux questions de suite quand la première revient vide)
+        cache_set(key, [], 86400)
     elif not demo:
         try:
             stations = await prim_nearby(lat, lon, mode)
@@ -2999,6 +3145,57 @@ async def map_stops(lat: float = Query(ge=-90, le=90), lon: float = Query(ge=-18
     return hit
 
 
+# ---------------------------------------------------------------- V10 : les arrêts de toute une région (stopsdump.py)
+_REGION_STOPS: "OrderedDict[str, tuple]" = OrderedDict()
+_REGION_LOCKS: dict[str, asyncio.Lock] = {}
+
+
+async def _region_stops_payload(lat: float, lon: float) -> tuple:
+    """Les arrêts des réseaux présents au point (les mêmes que /map/stops, sur tout le réseau), compressés et gardés
+    12 h : (gzip, max_age). Fait depuis les index du dépôt (backend/data/stops) : prêt dès le démarrage du serveur."""
+    import gzip
+    nets = networks_at(lat, lon)[:3]
+    key = ",".join(nets)
+    hit = _REGION_STOPS.get(key)
+    if hit and hit[0] > time.time():
+        _REGION_STOPS.move_to_end(key)
+        return hit[1], hit[2]
+    async with _REGION_LOCKS.setdefault(key, asyncio.Lock()):
+        hit = _REGION_STOPS.get(key)
+        if hit and hit[0] > time.time():
+            return hit[1], hit[2]
+        parts: list = []
+        built = ""
+        for net in nets:
+            try:
+                if net == "idf":
+                    found = await _map_idf(lat, lon, 1e9) if stop_index("idf") else None
+                elif NETWORKS[net].get("provider") == "gtfs" and stop_index(net):
+                    found = await _map_gtfs(net, lat, lon, 1e9)
+                else:
+                    found = None  # pas d'index (Suisse, réseau pas encore recensé) : la carte demandera au serveur
+                ix = stop_index(net)
+                built = max(built, str((ix.meta.get("built") if ix else "") or ""))
+            except Exception as e:  # noqa: BLE001
+                logger.warning("arrêts de la région %s : %s", net, e)
+                found = None
+            parts.append((net, found))
+        body = json.dumps(stopsdump.pack(parts, built), ensure_ascii=False, separators=(",", ":")).encode()
+        gz = gzip.compress(body, 6)
+        _REGION_STOPS[key] = (time.time() + 12 * 3600, gz, 6 * 3600)
+        while len(_REGION_STOPS) > 12:
+            _REGION_STOPS.popitem(last=False)
+        return gz, 6 * 3600
+
+
+@api_router.get("/map/stops/region")
+async def map_stops_region(request: Request, lat: float = Query(ge=-90, le=90), lon: float = Query(ge=-180, le=180)):
+    """V10 : tous les arrêts de la région (réseaux présents au point), pour que la carte les garde dans le téléphone et
+    trouve elle-même ceux autour de la vue, sans attendre le serveur ni le réseau (voir stopsdump.py)."""
+    gz, max_age = await _region_stops_payload(lat, lon)
+    return _gz_json(request, gz, max_age)
+
+
 # ---------------------------------------------------------------- tracés des lignes (10.0, voir lines.py)
 # Île-de-France : « Tracés du réseau de transport ferré d'Île-de-France » d'IDFM (Licence Ouverte 2.0, ~3 Mo), téléchargé
 # au premier usage et gardé une semaine sur le disque. Les autres réseaux : shapes.txt de leur GTFS (le zip des horaires).
@@ -3149,15 +3346,18 @@ async def map_lines(request: Request, lat: float = Query(ge=-90, le=90), lon: fl
     nets = networks_at(lat, lon)[:3]
     feats: list = []
     loading = False
+    undrawn: set = set()
     for i, net in enumerate(nets):
         tr = await line_traces(net, wait=8 if i == 0 else 0)
         if tr is None:
             loading = True
             continue
         feats += tr.around(lat, lon, r, want, level)
+        if i > 0:
+            undrawn |= tr.undrawn
     heavy = set(want) - {"bus"}
     if stations and heavy:
-        feats += await _net_stations(nets, lat, lon, r, level, heavy)
+        feats += _drop_undrawn_stations(await _net_stations(nets, lat, lon, r, level, heavy), undrawn)
     body = json.dumps({"type": "FeatureCollection", "features": feats, "loading": loading, "networks": nets}, ensure_ascii=False,
                       separators=(",", ":")).encode()
     gz = gzip.compress(body, 6)
@@ -3169,6 +3369,23 @@ async def map_lines(request: Request, lat: float = Query(ge=-90, le=90), lon: fl
 
 
 _NETWORK_CACHE: "OrderedDict[str, tuple]" = OrderedDict()
+
+
+def _drop_undrawn_stations(feats: list, undrawn: set) -> list:
+    """V10 : les gares d'un réseau voisin dont aucune ligne n'est dessinée (SNCF nationale autour de Paris : seulement des
+    traits droits) ne s'affichent pas en ronds perdus ; le réseau principal (PRIM à Paris) a déjà les siennes."""
+    if not undrawn:
+        return feats
+    out = []
+    for f in feats:
+        try:
+            ids = {l["id"] for l in json.loads(f["properties"].get("lines") or "[]") if l.get("mode") in ("metro", "rer", "train", "tram")}
+        except (ValueError, TypeError):
+            ids = set()
+        if ids and ids <= undrawn:
+            continue
+        out.append(f)
+    return out
 
 
 async def _network_payload(lat: float, lon: float, modes: str = "metro,rer,train,tram") -> tuple:
@@ -3183,13 +3400,16 @@ async def _network_payload(lat: float, lon: float, modes: str = "metro,rer,train
         return hit[1], hit[2]
     feats: list = []
     loading = False
+    undrawn: set = set()
     for i, net in enumerate(nets):
         tr = await line_traces(net, wait=20 if i == 0 else 0)
         if tr is None:
             loading = True
             continue
         feats += tr.whole(want, "mid")
-    feats += await _net_stations(nets, lat, lon, 60000, "mid", set(want))
+        if i > 0:
+            undrawn |= tr.undrawn
+    feats += _drop_undrawn_stations(await _net_stations(nets, lat, lon, 60000, "mid", set(want)), undrawn)
     # la zone du réseau (ouest, sud, est, nord) : ce que « Précharger ma région » télécharge
     xs = [x for f in feats if f["properties"].get("kind") == "line" for part in f["geometry"]["coordinates"] for x, _ in part]
     ys = [y for f in feats if f["properties"].get("kind") == "line" for part in f["geometry"]["coordinates"] for _, y in part]
@@ -3626,7 +3846,7 @@ class PhoneAlarmIn(BaseModel):
     follow: Optional[bool] = None  # suivre (ou ne plus suivre) le réveil du téléphone
     app: Optional[str] = Field(default=None, max_length=120)  # 9.0 : l'appli qui a posé ce réveil (com.android.deskclock…)
     skipped: Optional[int] = Field(default=None, ge=0, le=4_102_444_800_000)  # 9.0 : un « réveil » écarté (heure du coucher, hors des heures de réveil), pour l'afficher
-    # 10.0 : Quai d'heure est la source des réveils. L'appli 10.0 envoie keep_others=true : suivre le téléphone vient EN
+    # 10.0 : OptiGo est la source des réveils. L'appli 10.0 envoie keep_others=true : suivre le téléphone vient EN
     # PLUS des réveils de l'appli (avant, ils étaient tous éteints, « mis en attente », dès qu'on reliait l'Horloge).
     keep_others: Optional[bool] = None
     by: Optional[str] = Field(default=None, max_length=12)  # qui envoie : « android » (récepteur), « app », « fond » (tâche de fond)
@@ -3691,7 +3911,7 @@ async def phone_alarm(device_id: str, body: PhoneAlarmIn, request: Request = Non
                 keep = p_at > now and body.skipped / 1000 < p_at.timestamp()
             except ValueError:
                 keep = False
-        # 10.0 : le téléphone sonne à l'heure d'un réveil de Quai d'heure (posé « aussi dans l'Horloge ») : c'est le même
+        # 10.0 : le téléphone sonne à l'heure d'un réveil de OptiGo (posé « aussi dans l'Horloge ») : c'est le même
         # réveil. Pas de réveil « Téléphone » en double (l'objet aurait affiché deux réveils et pu sonner deux fois).
         same = None if keep else alarm_logic.same_alarm(alarm_logic.as_dicts(dev.alarms), at)
         new = None if keep else phone_alarm_list(dev.alarms, None if same else at)
@@ -4002,7 +4222,7 @@ async def line_stations(line_id: str):
 
 
 # ---------------------------------------------------------------- 10.0 : fiche horaire d'une ligne à une station
-from transit import shared_trip_page, timetable_day, timetable_view, trip_view  # noqa: E402
+from transit import device_api_url, route_tables, shared_trip_page, timetable_day, timetable_view, trip_view  # noqa: E402
 
 
 async def _timetable_secs(station_id: str, line_id: str, day) -> tuple[list[tuple[int, str]], str]:
@@ -4033,6 +4253,50 @@ async def _timetable_secs(station_id: str, line_id: str, day) -> tuple[list[tupl
             out.append((int((t - base).total_seconds()), dest))
     out.sort()
     return out, src
+
+
+@api_router.get("/lines/trains")
+async def line_trains(station_id: str, line_id: str, direction: str = "", group: str = "", at: str = "",
+                      day: Literal["today", "week", "sat", "sun"] = "today", count: int = 6):
+    """V10, point 17 : RER, Transilien, TER — les prochains trains depuis une station, un par colonne avec son code
+    mission, et leurs heures aux arrêts suivants (« — » s'il ne s'arrête pas). Île-de-France (PRIM) seulement pour
+    l'instant ; ailleurs « unsupported » et l'appli garde la fiche heure par heure. `at` : « 8:00 » (sinon maintenant)."""
+    now = datetime.now(PARIS)
+    d = now.date() if day == "today" else timetable_day(day, now.date())
+    try:
+        hh, mm = (int(x) for x in at.split(":")) if at else (now.hour, now.minute)
+    except ValueError:
+        hh, mm = now.hour, now.minute
+    when = datetime(d.year, d.month, d.day, hh % 24, mm % 60, tzinfo=PARIS)
+    names = direction_names(direction, [x for x in group.split("|") if x]) if direction else []
+    count = max(2, min(count, 10))
+    if station_id.startswith(("gtfs:", "ch:", "nav:")):
+        return {"unsupported": True, "tables": []}
+    if station_id.startswith("mock:") or prim_key() is None:
+        # démonstration : quelques gares de la ligne A, des codes mission, un train sur deux sans arrêt au bout
+        stops = ["Nation", "Gare de Lyon", "Châtelet-Les Halles", "Auber", "Charles de Gaulle-Étoile", "La Défense", "Saint-Germain-en-Laye"]
+        codes = ["ZEUS", "QIKY", "ZEUS", "NEMO", "QIKY", "ZEUS", "NEMO", "QIKY", "ZEUS", "NEMO"]
+        base = hh * 60 + mm + 2
+        trains = [{"code": codes[k], "times": [f"{((base + 4 * k + o) // 60) % 24}:{(base + 4 * k + o) % 60:02d}" if (codes[k] != "NEMO" or i < 5) and (codes[k] != "QIKY" or i != 6) else None
+                                                for i, o in enumerate((0, 3, 5, 8, 14, 18, 32))]} for k in range(count)]
+        return {"demo": True, "date": d.isoformat(), "at": f"{hh}:{mm:02d}", "tables": [{"direction": "Saint-Germain-en-Laye", "stops": stops, "trains": trains}]}
+    key = f"rs:{station_id}:{line_id}:{when.strftime('%Y%m%dT%H%M')}:{count}"
+    data = cache_get(key)
+    if data is None:
+        try:
+            data = await prim_get(f"/v2/navitia/stop_areas/{station_id}/lines/{line_id}/route_schedules",
+                                  {"from_datetime": when.strftime("%Y%m%dT%H%M00"), "items_per_schedule": count, "data_freshness": "base_schedule", "depth": 1})
+            cache_set(key, data, 3600)
+        except Exception as e:  # noqa: BLE001
+            logger.warning("route schedules %s %s failed: %s", station_id, line_id, e)
+            raise HTTPException(502, "Trains unavailable")
+    name = ""
+    for rs in data.get("route_schedules") or []:
+        for r in (rs.get("table") or {}).get("rows") or []:
+            sa = (r.get("stop_point") or {}).get("stop_area") or {}
+            if sa.get("id") == station_id:
+                name = sa.get("name") or ""
+    return {"demo": False, "date": d.isoformat(), "at": f"{hh}:{mm:02d}", "tables": route_tables(data, station_id, name, names)}
 
 
 @api_router.get("/lines/timetable")
@@ -5230,6 +5494,7 @@ async def build_view(dev: Device, profile_key: str, layout: Optional[str] = None
                 it[k] = screen_text(it[k])
     view["info_bar"] = bar
     view["picture"] = picture_now(dev, p, now, tz)
+    await music_refresh(dev)
     view["music"] = music_now(dev, now)
     view["london_light"] = dev.london_light
     if dev.transport_style == "gare" and dev.gare:  # aperçu du style « Gare » dans l'appli
@@ -5282,6 +5547,9 @@ async def dashboard(device_id: str, profile: Optional[Literal["home", "work"]] =
 _status_check: dict = {"at": 0.0}
 
 
+_STARTED_AT = time.time()  # V10, point 24 : depuis quand le serveur tourne sans redémarrer (netcup tient-il ?)
+
+
 @api_router.get("/status")
 async def server_status(check: bool = False):
     """État du serveur pour l'appli : horaires en temps réel (clé PRIM présente et acceptée) ou démonstration.
@@ -5303,7 +5571,7 @@ async def server_status(check: bool = False):
         await get_weather(48.857, 2.352)  # vérifie aussi la météo (Open-Meteo, sinon MET Norway)
     await prim_usage_today()
     live = has_key and _prim_last["ok"] is not False
-    return {"live": live, "prim_key": has_key, "prim_ok": _prim_last["ok"], "prim_at": _prim_last["at"],
+    return {"uptime_h": round((time.time() - _STARTED_AT) / 3600, 1), "live": live, "prim_key": has_key, "prim_ok": _prim_last["ok"], "prim_at": _prim_last["at"],
             "prim_error": None if not has_key else _prim_last["error"],
             "reason": ("Clé PRIM absente sur le serveur" if not has_key else _prim_last["error"]),
             "usage": {"passages": _prim_usage["passages"], "navitia": _prim_usage["navitia"]},
@@ -5320,6 +5588,49 @@ async def cities():
 
 
 _rt_probe_task: dict[str, Any] = {"task": None}
+
+
+_siri_check_at: dict = {}
+_siri_check_last: dict = {}
+
+
+async def _siri_check_run(net: str, cfg: dict) -> None:
+    out: dict = {"at": datetime.now(PARIS).isoformat(timespec="seconds"), "url": cfg["url"]}
+    t0 = time.time()
+    host = "/".join(cfg["url"].split("/", 3)[:3]) + "/"
+    try:  # la page d'accueil du site, avec 20 s pour se connecter (pare-feu ? lenteur ?)
+        async with httpx.AsyncClient(timeout=httpx.Timeout(20, connect=20)) as c:
+            r = await c.get(host)
+        out["home"] = {"status": r.status_code, "ms": int((time.time() - t0) * 1000)}
+    except Exception as e:  # noqa: BLE001
+        out["home"] = {"error": f"{type(e).__name__}: {e}"[:200], "ms": int((time.time() - t0) * 1000)}
+    t0 = time.time()
+    try:
+        raw = await realtime._siri_call({**cfg}, "StopPointsDiscovery")
+        pts = realtime.parse_siri_stop_points(raw)
+        out.update(ok=True, points=len(pts), bytes=len(raw), sample=[p.get("name") for p in pts[:5]],
+                   head=None if pts else raw[:300].decode("utf-8", "replace"))
+    except Exception as e:  # noqa: BLE001
+        out.update(ok=False, error=f"{type(e).__name__}: {e}"[:300])
+    out["ms"] = int((time.time() - t0) * 1000)
+    _siri_check_last[net] = out
+
+
+@api_router.get("/realtime/siri-check", include_in_schema=False)
+async def siri_check(net: str):
+    """Diagnostic (rien de secret) : le serveur interroge lui-même un flux SIRI (la liste des arrêts) en arrière-plan ;
+    la réponse donne le dernier essai. Un essai par minute et par réseau au plus."""
+    meta = NETWORKS.get(net)
+    cfg = realtime.siri_config(meta) if meta else None
+    if not cfg:
+        raise HTTPException(404, "Pas de flux SIRI pour ce réseau")
+    now = time.time()
+    started = False
+    if now - _siri_check_at.get(net, 0) >= 60:
+        _siri_check_at[net] = now
+        asyncio.create_task(_siri_check_run(net, cfg))
+        started = True
+    return {"started": started, "last": _siri_check_last.get(net)}
 
 
 @api_router.get("/realtime/coverage")
@@ -5355,7 +5666,7 @@ async def coverage_france():
     return hit
 
 
-SKETCH_HEADERS = ("logic.h", "widgets_minimal.h", "clock_alarm.h")
+SKETCH_HEADERS = ("logic.h", "widgets_minimal.h", "clock_alarm.h", "art_1900.h")  # art_1900.h : inclus par clock_alarm.h
 
 
 @api_router.get("/esp32/firmware.bin")
@@ -5534,6 +5845,107 @@ def music_now(dev: Device, now: datetime) -> Optional[dict]:
     if now >= until:
         return None
     return {"text": music_text(np), "app": np.get("app", ""), "until": int(until.timestamp())}
+
+
+async def music_refresh(dev: Device, force: bool = False) -> None:
+    """V10 : relit le morceau en cours chez Spotify ou Last.fm (au plus toutes les 20 s) ; un nouveau morceau remet le
+    bandeau « En écoute » à zéro. Ne renvoie rien (sert aussi dans une expression : « (await …) or music_now(…) »)."""
+    if not dev.music_band or not ((dev.spotify or {}).get("refresh") or dev.lastfm_user):
+        return None
+    try:
+        got = await music.current(dev.device_id, (dev.spotify or {}).get("refresh", ""), dev.lastfm_user, force)
+    except Exception as e:
+        logger.warning("En écoute : %s", e)
+        return None
+    if got and not music.same(dev.now_playing, got):
+        dev.now_playing = {**got, "at": datetime.now(PARIS).isoformat()}
+        await db.devices.update_one({"_id": ObjectId(dev.id)}, {"$set": {"now_playing": dev.now_playing}})
+    return None
+
+
+_spotify_states: dict = {}  # état OAuth -> (appareil, expiration)
+
+
+def back_page(title: str, text: str, ok: bool, back: str) -> Response:
+    """Page de retour (Spotify) : même allure que celle de Google, puis retour dans l'appli."""
+    return google_page(title, text, ok, back=back + ("?linked=1" if ok else ""))
+
+
+@api_router.get("/devices/{device_id}/music")
+async def music_status(device_id: str, request: Request = None, x_pin: Optional[str] = Header(default=None)):
+    """Ce qui est relié pour « En écoute », et le dernier morceau lu."""
+    dev = await load_device(device_id, request)
+    check_pin(dev, x_pin)
+    await music_refresh(dev, force=True)
+    return {"spotify": {"ready": music.spotify_ready(), "linked": bool((dev.spotify or {}).get("refresh")), "name": (dev.spotify or {}).get("name", "")},
+            "lastfm": {"ready": music.lastfm_ready(), "user": dev.lastfm_user},
+            "now_playing": dev.now_playing}
+
+
+@api_router.post("/devices/{device_id}/spotify/link")
+async def spotify_link(device_id: str, request: Request = None, x_pin: Optional[str] = Header(default=None)):
+    dev = await load_device(device_id, request)
+    check_pin(dev, x_pin)
+    if not music.spotify_ready():
+        raise HTTPException(503, "Spotify n'est pas encore branché sur le serveur (SPOTIFY_CLIENT_ID et SPOTIFY_CLIENT_SECRET)")
+    state = secrets.token_urlsafe(24)
+    now = time.time()
+    for k in [k for k, v in _spotify_states.items() if v[1] < now]:
+        _spotify_states.pop(k, None)
+    _spotify_states[state] = (dev.device_id, now + 900)
+    from urllib.parse import urlencode
+    q = urlencode({"client_id": os.environ["SPOTIFY_CLIENT_ID"], "response_type": "code", "scope": music.SPOTIFY_SCOPE,
+                   "redirect_uri": f"{public_url(request)}/api/spotify/callback", "state": state, "show_dialog": "true"})
+    return {"url": f"{music.SPOTIFY_AUTH}?{q}"}
+
+
+@api_router.get("/spotify/callback")
+async def spotify_callback(request: Request, code: str = "", state: str = "", error: str = ""):
+    back = "frontend://reglages/notifs"
+    entry = _spotify_states.pop(state, None)
+    if error or not code or not entry or entry[1] < time.time():
+        return back_page("Pas relié", "Spotify n'a pas donné son accord, ou le lien a expiré. Recommencez depuis l'appli.", False, back)
+    got = await music.spotify_exchange(code, f"{public_url(request)}/api/spotify/callback")
+    if not got or not got.get("refresh"):
+        # Spotify refuse aussi un compte qui n'est pas dans la liste de l'appli (5 personnes au plus, ajoutées à la main)
+        return back_page("Pas relié", "Spotify a refusé. Votre compte doit d'abord être ajouté dans l'appli Spotify d'OptiGo (5 personnes au plus).", False, back)
+    dev = await load_device(entry[0])
+    music.remember_access(dev.device_id, got["access"], got["expires"])
+    await db.devices.update_one({"_id": ObjectId(dev.id)}, {"$set": {"spotify": {"refresh": got["refresh"], "name": got["name"], "at": time.time()}, "music_band": True}})
+    return back_page("Spotify est relié", "Le morceau que vous écoutez s'affiche un instant en bas de l'écran.", True, back)
+
+
+@api_router.delete("/devices/{device_id}/spotify")
+async def spotify_unlink(device_id: str, request: Request = None, x_pin: Optional[str] = Header(default=None)):
+    dev = await load_device(device_id, request)
+    check_pin(dev, x_pin)
+    music.forget(dev.device_id)
+    await db.devices.update_one({"_id": ObjectId(dev.id)}, {"$set": {"spotify": None}})
+    return {"ok": True}
+
+
+class LastfmIn(BaseModel):
+    user: str = Field(default="", max_length=40)
+
+
+@api_router.put("/devices/{device_id}/lastfm")
+async def lastfm_set(device_id: str, body: LastfmIn, request: Request = None, x_pin: Optional[str] = Header(default=None)):
+    """Le pseudo Last.fm (vide : délier). Vérifié chez Last.fm."""
+    dev = await load_device(device_id, request)
+    check_pin(dev, x_pin)
+    user = body.user.strip()
+    if user:
+        if not music.lastfm_ready():
+            raise HTTPException(503, "Last.fm n'est pas encore branché sur le serveur (LASTFM_API_KEY)")
+        if not re.fullmatch(r"[A-Za-z0-9_.-]{2,40}", user):
+            raise HTTPException(400, "Ce pseudo n'existe pas sur Last.fm")
+        name = await music.lastfm_check(user)
+        if not name:
+            raise HTTPException(404, "Ce pseudo n'existe pas sur Last.fm")
+        user = name
+    music.forget(dev.device_id)
+    await db.devices.update_one({"_id": ObjectId(dev.id)}, {"$set": {"lastfm_user": user, **({"music_band": True} if user else {})}})
+    return {"ok": True, "user": user}
 
 
 @api_router.put("/devices/{device_id}/now_playing")
@@ -5728,10 +6140,10 @@ async def google_link(device_id: str, what: str = "tasks", request: Request = No
     return {"url": f"{GOOGLE_AUTH}?{q}"}
 
 
-def google_page(title: str, text: str, ok: bool, what: str = "tasks") -> Response:
-    back = ("frontend://reglages/mails" if what == "gmail" else "frontend://reglages/taches") + ("?linked=1" if ok else "")
+def google_page(title: str, text: str, ok: bool, what: str = "tasks", back: str = "") -> Response:
+    back = back or ("frontend://reglages/mails" if what == "gmail" else "frontend://reglages/taches") + ("?linked=1" if ok else "")
     html = f"""<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Quai d'heure</title><style>body{{font-family:-apple-system,system-ui,sans-serif;background:#F2F2F7;margin:0;display:flex;min-height:100vh;align-items:center;justify-content:center}}
+<title>OptiGo</title><style>body{{font-family:-apple-system,system-ui,sans-serif;background:#F2F2F7;margin:0;display:flex;min-height:100vh;align-items:center;justify-content:center}}
 .c{{background:#fff;border-radius:22px;padding:32px 24px;max-width:340px;text-align:center;margin:16px}}h1{{font-size:24px;margin:12px 0 8px}}p{{color:#6b6b70;line-height:1.45}}
 a{{display:block;margin-top:22px;background:#0A84FF;color:#fff;text-decoration:none;font-weight:600;padding:14px;border-radius:26px}}</style></head>
 <body><div class="c"><div style="font-size:44px">{'✓' if ok else '!'}</div><h1>{title}</h1><p>{text}</p><a href="{back}">Revenir dans l'appli</a></div>
@@ -6170,7 +6582,7 @@ MESSAGES_FIRMWARE = 21  # 6.0 : la case Messages (et les cadres de l'écran Mais
 TRAIN_FIRMWARE = 22  # 7.0 : les trains (Transilien, TER) ont leur pastille ; avant, ils sont dessinés comme un RER
 FACES10_FIRMWARE = 29  # 10.0 : cadrans « Épuré » et « Affiche », réglages propres à chaque cadran ; thèmes de l'écran Transport
 # 10.0 : thèmes de l'écran Transport ; un programme plus ancien montre le style le plus proche
-THEMES10_FALLBACK = {"quai": "tableau", "magazine": "epure", "minimal": "epure", "gros": "epure"}
+THEMES10_FALLBACK = {"quai": "tableau", "magazine": "epure"}
 
 
 def theme_for(style: str, firmware: int) -> str:
@@ -6265,7 +6677,7 @@ async def _display_payload(dev: Device) -> dict:
                          # 10.0 (programme 24 et plus) : taille à 6 crans, grands chiffres plus gras
                          "text_step": text_step_of(dev.text_step, dev.screen_text), "bold_digits": dev.bold_digits},
               "picture": picture_now(dev, p, now, tz),
-              "music": music_now(dev, now),
+              "music": (await music_refresh(dev)) or music_now(dev, now),
               "transport_style": theme_for(dev.transport_style, dev.firmware_version or 0), "london_light": dev.london_light,
               "sound": {**dev.sound.model_dump(), **({"file": f"/esp32/sound/{dev.device_id}", "file_v": dev.sound_file["v"]}
                                                        if dev.sound.ringtone == "fichier" and dev.sound_file else {})},
@@ -6428,11 +6840,16 @@ async def device_sync(device_id: str, body: SyncIn):
     extra["syncs"] = syncs
     await record_status(dev, body.battery_level, body.wifi_ok, extra)
     if syncs == 1000 and not message_left_minutes(dev.message.model_dump() if dev.message else None, datetime.now(PARIS)):
-        dev.message = Message(text="Mille passages à l'heure. Merci !", sender="Quai d'heure",
+        dev.message = Message(text="Mille passages à l'heure. Merci !", sender="OptiGo",
                               until=(datetime.now(PARIS) + timedelta(hours=1)).isoformat())
         await db.devices.update_one({"_id": ObjectId(dev.id)}, {"$set": {"message": dev.message.model_dump()}})
     await upgrade_demo_stops(dev)
-    return await display_payload(dev)
+    out = await display_payload(dev)
+    # 10.0 (V10, point A) : la bascule vers un autre serveur. Réglée sur l'ancien serveur seulement (variable
+    # DEVICE_API_URL dans Render) ; l'objet (programme 35 et plus) teste l'adresse avant de la garder.
+    if api := device_api_url(os.environ.get("DEVICE_API_URL")):
+        out["api"] = api
+    return out
 
 
 # ---------------------------------------------------------------- partage de l'objet (famille)
@@ -6539,7 +6956,7 @@ def clean_email(e: str) -> str:
 FREE_MAIL_DOMAINS = {"gmail.com", "googlemail.com", "outlook.com", "outlook.fr", "hotmail.com", "hotmail.fr", "live.com", "live.fr",
                      "msn.com", "yahoo.com", "yahoo.fr", "icloud.com", "me.com", "mac.com", "orange.fr", "wanadoo.fr", "free.fr",
                      "sfr.fr", "laposte.net", "gmx.fr", "gmx.com", "gmx.de", "proton.me", "protonmail.com", "aol.com"}
-RESEND_TEST_FROM = "Quai d'heure <onboarding@resend.dev>"  # expéditeur d'essai de Resend : n'écrit qu'au titulaire du compte Resend
+RESEND_TEST_FROM = "OptiGo <onboarding@resend.dev>"  # expéditeur d'essai de Resend : n'écrit qu'au titulaire du compte Resend
 SMTP_TIMEOUT = 10
 SMTP_PAUSE = 1800
 MAIL_STATE: dict = {"last_ok": None, "last_fail": None, "smtp_skip_until": 0.0, "loaded": False}
@@ -6582,7 +6999,7 @@ def smtp_settings() -> dict:
 
 def smtp_from() -> str:
     user = _env("SMTP_USER")
-    return _env("MAIL_FROM") or (f"Quai d'heure <{user}>" if "@" in user else "Quai d'heure <noreply@quaidheure.app>")
+    return _env("MAIL_FROM") or (f"OptiGo <{user}>" if "@" in user else "OptiGo <noreply@quaidheure.app>")
 
 
 def resend_settings() -> dict:
@@ -6594,7 +7011,7 @@ def resend_settings() -> dict:
         problems.append(f"RESEND_FROM : une adresse @{_addr_domain(frm)} ne peut pas être l'expéditeur chez Resend (il faut un domaine à vous, vérifié chez Resend)")
         frm = ""
     if frm and "@" not in frm:
-        problems.append("RESEND_FROM doit contenir une adresse, par exemple Quai d'heure <bonjour@votre-domaine.fr>")
+        problems.append("RESEND_FROM doit contenir une adresse, par exemple OptiGo <bonjour@votre-domaine.fr>")
         frm = ""
     return {"key": _env("RESEND_API_KEY"), "from": frm or RESEND_TEST_FROM, "ready": bool(_env("RESEND_API_KEY")),
             "test_sender": not frm, "problems": problems}
@@ -6719,7 +7136,7 @@ async def send_mail_info(to: str, subject: str, text: str) -> dict:
     """Envoie un e-mail : SMTP d'abord (s'il est réglé et joignable), puis Resend en secours.
     Réponse : {ok, via ("smtp", "resend" ou None), error (phrase claire, sans secret, ou None)}."""
     html = "<div style=\"font-family:-apple-system,Segoe UI,Roboto,sans-serif;font-size:16px;line-height:1.5;color:#111\">" + \
-        "".join(f"<p>{p}</p>" for p in text.split("\n\n")) + "<p style=\"color:#888;font-size:13px\">Quai d'heure</p></div>"
+        "".join(f"<p>{p}</p>" for p in text.split("\n\n")) + "<p style=\"color:#888;font-size:13px\">OptiGo</p></div>"
     sm, rs = smtp_settings(), resend_settings()
     error = None
     if sm["ready"] and time.time() >= MAIL_STATE["smtp_skip_until"]:
@@ -6826,7 +7243,7 @@ async def send_verify_code(acc: dict) -> dict:
     Retient l'heure et le résultat de l'envoi (« Le mail est parti à 9:40 » dans l'appli)."""
     c = new_code()
     now = time.time()
-    res = await send_mail_info(acc["email"], f"{c['code']} : votre code Quai d'heure",
+    res = await send_mail_info(acc["email"], f"{c['code']} : votre code OptiGo",
                                f"Bonjour {acc.get('name', '')},\n\nVoici le code pour confirmer votre adresse : <b>{c['code']}</b>\n\n"
                                "Il est valable 30 minutes. Si vous n'avez pas créé de compte, ignorez ce message.")
     mail = {"at": datetime.now(timezone.utc).isoformat(), "ok": res["ok"], "via": res["via"]}
@@ -6988,7 +7405,7 @@ async def login(body: LoginIn):
         raise HTTPException(401, "E-mail ou mot de passe incorrect")
     _login_fails.pop(email, None)
     if acc.get("verified"):  # prévenir d'une connexion (on la voit si ce n'est pas nous)
-        asyncio.create_task(send_mail(email, "Nouvelle connexion à votre compte Quai d'heure",
+        asyncio.create_task(send_mail(email, "Nouvelle connexion à votre compte OptiGo",
                                       f"Bonjour {acc.get('name', '')},\n\nUn téléphone vient de se connecter à votre compte "
                                       f"(le {datetime.now(PARIS).strftime('%d/%m à %H:%M')}).\n\nSi ce n'est pas vous : "
                                       "changez votre mot de passe dans l'appli (Compte), puis « Déconnecter les autres appareils »."))
@@ -7078,7 +7495,7 @@ async def mail_code_request(body: MailCodeIn):
     await db.mail_codes.update_one({"_id": email}, {"$set": {**{k: v for k, v in c.items() if k != "code"}, "t": time.time()}}, upsert=True)
     acc = await db.accounts.find_one({"email": email})
     hello = f"Bonjour {acc.get('name', '')}," if acc else "Bonjour,"
-    ok = await send_mail(email, f"{c['code']} : votre code Quai d'heure",
+    ok = await send_mail(email, f"{c['code']} : votre code OptiGo",
                          f"{hello}\n\nVoici votre code pour {'vous connecter' if acc else 'créer votre compte'} : <b>{c['code']}</b>\n\n"
                          "Il est valable 30 minutes. Si vous n'avez rien demandé, ignorez ce message.")
     if not ok:
@@ -7445,7 +7862,7 @@ async def screens_state(body: ScreensIn, request: Request = None):
                 out.append({"id": did, "status": "deleted"})
             else:
                 if request is not None:
-                    note_unknown_code(caller_ip(request))
+                    note_unknown_code(caller_ip(request), did)
                 out.append({"id": did, "status": "unknown"})
             continue
         ph = doc.get("pin_hash")
@@ -7458,6 +7875,48 @@ async def screens_state(body: ScreensIn, request: Request = None):
                     "firmware_version": doc.get("firmware_version"), "paired": doc.get("last_seen") is not None,
                     **seen_state(doc.get("last_seen"))})
     return {"screens": out}
+
+
+# ---------------------------------------------------------------- V10 : rapports de plantage de l'appli (crashes.py)
+class CrashIn(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    kind: str = Field("global", max_length=10)
+    msg: str = Field("", max_length=400)
+    stack: str = Field("", max_length=2500)
+    where: str = Field("", max_length=200)
+    version: str = Field("", max_length=40)
+    os: str = Field("", max_length=40)
+    count: int = Field(1, ge=1, le=99999)
+
+
+class CrashesIn(BaseModel):
+    crashes: List[CrashIn] = Field(default_factory=list, max_length=20)
+
+
+_crash_budget = crashes.Budget()
+
+
+@api_router.post("/crash")
+async def crash_report(body: CrashesIn, request: Request):
+    """Les plantages gardés par l'appli, envoyés au lancement suivant (frontend/src/crash.ts). Rien de personnel n'est
+    reçu ni gardé (ni adresse internet, ni code d'écran) ; 30 jours au plus. Au-delà de 60 par heure et par adresse, les
+    suivants sont ignorés (réponse « ok » quand même : l'appli les efface)."""
+    n = _crash_budget.take(caller_ip(request), len(body.crashes))
+    docs = [c for c in (crashes.clean(x.model_dump()) for x in body.crashes[:n]) if c]
+    now = datetime.now(timezone.utc)
+    for d in docs:
+        d["created_at"] = now
+    if docs:
+        await db.crashes.insert_many(docs)
+    return {"ok": True, "kept": len(docs)}
+
+
+@api_router.get("/crash/summary")
+async def crash_summary(days: int = Query(7, ge=1, le=30)):
+    """Les plantages les plus fréquents des derniers jours, regroupés (pour le workflow « Diagnostic serveur »)."""
+    since = datetime.now(timezone.utc) - timedelta(days=days)
+    docs = await db.crashes.find({"created_at": {"$gte": since}}, {"_id": 0}).sort("created_at", -1).to_list(5000)
+    return {"days": days, **crashes.summarize(docs)}
 
 
 # ---------------------------------------------------------------- 10.0 : sauvegarde, export et restauration
@@ -7473,7 +7932,7 @@ BACKUP_MAX_CHARS = 4_000_000
 BACKUP_EVERY = 20 * 3600
 BACKUP_KEEP = 3
 BACKUP_SKIP = {"id", "device_id", "battery_level", "wifi_ok", "last_seen", "battery_log", "members", "account_ids", "shares",
-               "google", "pin_hash", "firmware_version", "firmware_update", "mail", "messages", "now_playing", "agenda",
+               "google", "spotify", "pin_hash", "firmware_version", "firmware_update", "mail", "messages", "now_playing", "agenda",
                "agenda_updated", "sound_test_at", "show_qr_until", "paused_until", "screen_override_until", "photo_version",
                "drawing_until", "drawing_version", "sound_file", "phone_alarm", "created_at", "places_v", "message",
                "message_history"}
@@ -7497,7 +7956,7 @@ def backup_summary(cfg: dict) -> dict:
 
 def export_config(dev: Device, name: str = "") -> dict:
     cfg = dev.model_dump(by_alias=True, include=set(backup_fields()))
-    return {"format": BACKUP_FORMAT, "version": BACKUP_VERSION, "app": "Quai d'heure",
+    return {"format": BACKUP_FORMAT, "version": BACKUP_VERSION, "app": "OptiGo",
             "exported_at": datetime.now(PARIS).isoformat(timespec="seconds"),
             "device": {"code": dev.device_id, "name": (name or "").strip()[:40]},
             "summary": backup_summary(cfg), "config": cfg}
@@ -7510,7 +7969,7 @@ def read_backup(raw: Any) -> dict:
     if isinstance(raw, str):
         s = raw.strip()
         if len(s) > BACKUP_MAX_CHARS:
-            raise ValueError("Fichier trop gros pour être une sauvegarde Quai d'heure")
+            raise ValueError("Fichier trop gros pour être une sauvegarde OptiGo")
         if s.startswith("data:"):
             try:
                 s = base64.b64decode(s.split(",", 1)[1]).decode("utf-8-sig")
@@ -7519,9 +7978,9 @@ def read_backup(raw: Any) -> dict:
         try:
             data = json.loads(s.lstrip("﻿"))
         except ValueError:
-            raise ValueError("Ce fichier n'est pas une sauvegarde Quai d'heure")
+            raise ValueError("Ce fichier n'est pas une sauvegarde OptiGo")
     if not isinstance(data, dict) or data.get("format") != BACKUP_FORMAT or not isinstance(data.get("config"), dict):
-        raise ValueError("Ce fichier n'est pas une sauvegarde Quai d'heure")
+        raise ValueError("Ce fichier n'est pas une sauvegarde OptiGo")
     v = data.get("version")
     if isinstance(v, bool) or not isinstance(v, int) or v < 1:
         raise ValueError("Sauvegarde sans numéro de version : elle ne peut pas être lue")
@@ -7687,6 +8146,96 @@ async def restore_backup(device_id: str, body: RestoreIn, request: Request = Non
     mark_live(dev.device_id)
     restored = Device.from_mongo(await db.devices.find_one({"device_id": dev.device_id}))
     return {**info, "restored": True, "device": device_public(restored)}
+
+
+# ---------------------------------------------------------------- V10, point 8 bis : mises à jour de l'appli (Expo Updates)
+# Les fichiers viennent de la branche « ota » (deploy/update.sh), la clé qui signe reste sur le serveur (deploy/ota-keys).
+import ota  # noqa: E402
+
+OTA_KEYS = Path(os.environ.get("OTA_KEYS_DIR") or "/ota-keys")
+
+
+def _ota_key() -> Optional[bytes]:
+    try:
+        return (OTA_KEYS / "private-key.pem").read_bytes()
+    except OSError:
+        return None
+
+
+@api_router.get("/updates/certificate.pem", include_in_schema=False)
+async def ota_certificate():
+    """Le certificat public (pas de secret) : GitHub le met dans l'APK pour vérifier chaque mise à jour."""
+    try:
+        return PlainTextResponse((OTA_KEYS / "certificate.pem").read_text(), media_type="application/x-pem-file")
+    except OSError:
+        raise HTTPException(404, "Pas encore de certificat : lancer deploy/ota-keys.sh sur le serveur")
+
+
+@api_router.get("/updates/manifest", include_in_schema=False)
+async def ota_manifest(request: Request, platform: Optional[str] = None, runtime: Optional[str] = Query(default=None, alias="runtime-version")):
+    h = request.headers
+    plat = h.get("expo-platform") or platform or ""
+    rt = h.get("expo-runtime-version") or runtime or ""
+    if plat not in ota.PLATFORMS or not ota.RUNTIME_RE.match(rt):
+        raise HTTPException(400, "expo-platform et expo-runtime-version attendus")
+    key = _ota_key()
+    want_sig = "expo-expect-signature" in h
+    if want_sig and not key:
+        raise HTTPException(503, "Clé de signature absente sur le serveur")
+    headers = {"expo-protocol-version": "1", "expo-sfv-version": "0", "cache-control": "private, max-age=0"}
+    ups = ota.updates_for(rt, plat)
+    current = (h.get("expo-current-update-id") or "").lower()
+    if ups:
+        m, _ = ota.manifest_for(ups[0], rt, plat, public_url(request))
+        if m["id"] != current:
+            body = json.dumps(m, ensure_ascii=False, separators=(",", ":"))
+            parts = [("manifest", body, ota.signature_header(body, key) if want_sig else None), ("extensions", json.dumps({"assetRequestHeaders": {}}), None)]
+            data, ctype = ota.multipart(parts)
+            return Response(content=data, media_type=ctype, headers=headers)
+    # rien de plus récent que ce que l'appli fait déjà tourner
+    body = json.dumps({"type": "noUpdateAvailable"})
+    data, ctype = ota.multipart([("directive", body, ota.signature_header(body, key) if want_sig else None)])
+    return Response(content=data, media_type=ctype, headers=headers)
+
+
+@api_router.get("/updates/asset", include_in_schema=False)
+async def ota_asset(runtime: str, update: str, path: str):
+    p = ota.asset_path(runtime, update, path)
+    if not p:
+        raise HTTPException(404, "Fichier inconnu")
+    ctype = "application/javascript" if p.suffix in (".hbc", ".bundle", ".js") else (mimetypes.guess_type(p.name)[0] or "application/octet-stream")
+    return FileResponse(str(p), media_type=ctype, headers={"cache-control": "public, max-age=31536000, immutable"})
+
+
+@api_router.get("/updates/where", include_in_schema=False)
+async def ota_where():
+    """Diagnostic (rien de secret) : ce que le serveur voit des mises à jour de l'appli recopiées par update.sh."""
+    import ota as _ota
+    base = _ota.root().parent
+    rev = base / ".rev"
+    out = {"dir": str(base), "exists": base.is_dir(), "rev": rev.read_text().strip()[:12] if rev.exists() else None,
+           "runtimes": {}, "parent": []}
+    try:
+        out["parent"] = sorted(p.name for p in base.parent.iterdir())[:20]
+    except OSError as e:
+        out["parent_error"] = str(e)
+    try:
+        out["current"] = sorted(p.name for p in base.iterdir())[:20]
+        out["updates_is_dir"] = _ota.root().is_dir()
+        for r in sorted(_ota.root().iterdir()):
+            out["runtimes"][r.name] = sorted(p.name for p in r.iterdir() if p.is_dir())
+    except OSError as e:
+        out["error"] = f"{type(e).__name__}: {e}"
+    out["uid"] = os.getuid()
+    out["key"] = (OTA_KEYS / "private-key.pem").exists()
+    return out
+
+
+@api_router.get("/updates/latest")
+async def ota_latest(request: Request, platform: str = "android", runtime: str = ""):
+    """Pour la page « Mise à jour de l'appli » : la dernière version publiée pour cet APK (nom, nouveautés, poids)."""
+    return {"update": ota.latest_info(runtime, platform, public_url(request))}
+
 
 
 import site_routes  # noqa: E402,F401  (10.1 : les routes du site, /api/site/…)

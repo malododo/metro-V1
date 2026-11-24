@@ -1,5 +1,5 @@
 import { Redirect } from "expo-router";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { Platform, View } from "react-native";
 import { Text } from "@/src/components/TText";
 
@@ -9,7 +9,6 @@ import { Intro } from "@/src/components/Intro";
 import { Landing } from "@/src/site/Landing";
 import { PrimaryButton } from "@/src/components/ui";
 import { fonts, makeStyles } from "@/src/theme";
-import { storage } from "@/src/utils/storage";
 
 // L'animation d'ouverture ne se joue qu'une fois par lancement
 let introPlayed = false;
@@ -21,21 +20,17 @@ export default function Index() {
   return <AppIndex />;
 }
 
-// L'appli elle-même : présentation, premier réglage ou accueil (aussi /demarrer, l'appli web depuis le site)
+// L'appli elle-même : premier réglage ou accueil (aussi /demarrer, l'appli web depuis le site)
 export function AppIndex() {
   const { data, isLoading, isError, refetch, isFetching } = useDevice();
   const s = useStyles();
   const [intro, setIntro] = useState(!introPlayed);
-  const [tuto, setTuto] = useState<boolean | null>(null); // présentation déjà vue ?
-  useEffect(() => {
-    storage.getItem("tutorial_seen", "").then((v) => setTuto(String(v) === "1")).catch(() => setTuto(true));
-  }, []);
   const finish = useCallback(() => {
     introPlayed = true;
     setIntro(false);
   }, []);
 
-  if (intro || isLoading || tuto === null) return <Intro ready={!isLoading && tuto !== null} onDone={finish} />;
+  if (intro || isLoading) return <Intro ready={!isLoading} onDone={finish} />;
   if (isError || !data) {
     return (
       <View style={[s.center, { paddingHorizontal: 24, gap: 16 }]} testID="boot-error">
@@ -48,9 +43,8 @@ export function AppIndex() {
     );
   }
   const configured = !!(data.profiles.home?.station || data.profiles.work?.station);
-  const target = configured ? "/dashboard" : "/welcome";
-  if (!tuto) return <Redirect href={`/tutoriel?next=${target}` as any} />;
-  return <Redirect href={target} />;
+  // V10, point 16 : plus de présentation avant le premier réglage ; ses trois bulles viennent sur l'accueil, après
+  return <Redirect href={configured ? "/dashboard" : "/welcome"} />;
 }
 
 const useStyles = makeStyles((c) => ({

@@ -9,9 +9,10 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { Animated, Platform, Pressable, useWindowDimensions, View } from "react-native";
 
 import { askBatteryUnrestricted, autostartState, batteryUnrestricted, openAutostart, phoneMaker } from "@/modules/app-icon";
-import { Group, MenuRow, SubPage, ToggleRow, useGrouped } from "@/src/components/IosList";
+import { Group, MenuRow, Row, Section, SubPage, TINT, ToggleRow, useGrouped } from "@/src/components/IosList";
+import BoardPart from "@/src/sections/tableau";
 import { Text } from "@/src/components/TText";
-import { LineBadge, PressableScale, PrimaryButton } from "@/src/components/ui";
+import { LineBadge, PressableScale } from "@/src/components/ui";
 import { CountdownPreview, widgetSize } from "@/src/components/WidgetPreviews";
 import { getLang, t } from "@/src/i18n";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
@@ -39,10 +40,14 @@ const KINDS: Kind[] = [
   { name: "QuaiReveil", label: "Réveil de l’écran", sub: "Le prochain réveil de votre objet", cols: 2, rows: 1, icon: "alarm-clock" },
 ];
 const kindOf = (name: string) => KINDS.find((k) => k.name === name);
+// V10.5 (version B) : rangés selon ce qu'on veut savoir
+const GROUPS: { title: string; names: string[] }[] = [
+  { title: "Pour partir à l’heure", names: ["QuaiDheure", "QuaiDepart", "QuaiPartir", "expo.modules.appicon.CountdownWidget"] },
+  { title: "Pour ma journée", names: ["QuaiJournee", "QuaiLignes", "QuaiTrafic", "QuaiReveil"] },
+];
 // guillemets et deux-points de la langue de l'appli (« … » : en français, “…”: en anglais, 「…」 en japonais…)
 const quote = (x: string) => (getLang() === "fr" ? `«\u00a0${x}\u00a0»` : getLang() === "ja" ? `「${x}」` : `“${x}”`);
 const colon = () => (getLang() === "fr" ? " : " : getLang() === "ja" || getLang() === "zh" ? "：" : ": ");
-const sizeLabel = (w: number, h: number) => (w < 200 ? "petit" : h >= 230 ? "grand" : "moyen");
 
 export default function Widgets() {
   const s = useStyles();
@@ -59,6 +64,7 @@ export default function Widgets() {
   const [toast, setToast] = useState<{ text: string; ok: boolean } | null>(null);
   const toastV = useRef(new Animated.Value(0)).current;
   const [spots, setSpots] = useState<Record<string, SpotWeather | null>>({}); // la météo des lieux des widgets « Composé »
+  const [openKind, setOpenKind] = useState<string | null>(null); // l'aperçu montré en grand
 
   // relu à chaque retour sur la page (un widget posé, une phrase créée, un réglage de Xiaomi changé)
   useFocusEffect(
@@ -120,7 +126,7 @@ export default function Widgets() {
     if (k.name === "QuaiCompose") return router.push("/widget-creer");
     const ok = await pinPhoneWidget(k.name);
     haptic("success");
-    showToast(ok ? `${t(k.label)} · ${t("confirmez sur l’écran d’accueil")}` : t("Appui long sur l’écran d’accueil › Widgets › Quai d’heure"), ok);
+    showToast(ok ? `${t(k.label)} · ${t("confirmez sur l’écran d’accueil")}` : t("Appui long sur l’écran d’accueil › Widgets › OptiGo"), ok);
   };
 
   // le dessin d'un widget, à la taille donnée, dans l'apparence choisie (« Mes lignes » sombre si demandé)
@@ -132,30 +138,9 @@ export default function Widgets() {
     return <WidgetPreview el={el} w={w} h={h} />;
   };
 
-  // ---- les widgets posés : ce qu'ils montrent, et où le changer
-  const main = d.stops?.[0] ?? null;
-  const placedRows = (Array.isArray(placed) ? placed : []).map((p) => {
-    const k = kindOf(p.name);
-    const rid = store.byWidget[String(p.id)];
-    const r = store.list.find((x) => x.id === rid) ?? null;
-    let sub = "";
-    let to: string | null = "/departs";
-    if (p.name === "QuaiLignes") sub = `${prefs.linesDark ? `${t("Sombre")} · ` : ""}${t(`${Math.min(3, d.stops?.filter((x) => !x.hidden).length ?? 0)} lignes`)}`;
-    else if (p.name === "QuaiCompose") {
-      sub = r ? quote(r.text) : t("Pas encore décrit");
-      to = r ? `/widget-creer?id=${r.id}` : "/widget-creer";
-    } else if (p.name === "QuaiReveil") {
-      sub = d.alarm ? `${d.alarm.time} · ${t(d.alarm.when)}` : t("Aucun réveil");
-      to = "/reglages/reveils";
-    } else if (p.name === "QuaiTrafic") sub = (d.lines ?? []).map((l) => l.code).join(" · ");
-    else if (p.name === "QuaiJournee") sub = t("Météo, alerte, trois lignes");
-    else sub = main?.station ?? "";
-    return { p, k, sub, to, line: ["QuaiDheure", "QuaiDepart", "QuaiPartir"].includes(p.name) ? (main?.line ?? null) : null, count: p.name === "QuaiLignes" ? Math.min(3, d.stops?.filter((x) => !x.hidden).length ?? 0) : 0 };
-  });
+  const isPlaced = (name: string) => Array.isArray(placed) && placed.some((p) => p.name === name);
   const waiting = store.list.filter((r) => !Object.values(store.byWidget).includes(r.id));
 
-  const big = KINDS.filter((k) => k.cols === 4);
-  const small = KINDS.filter((k) => k.cols < 4);
   const half = (W - 12) / 2;
   const sizeFor = (k: Kind, avail: number) => {
     const z = widgetSize(avail, k.cols, k.rows);
@@ -164,47 +149,9 @@ export default function Widgets() {
 
   return (
     <View style={{ flex: 1 }}>
-      <SubPage title="Widgets" back="Réglages" testID="widgets-page" lead="Quai d’heure sur l’écran d’accueil du téléphone, sans ouvrir l’appli.">
-        {/* posés sur votre téléphone */}
-        {placed ? (
-          <Group title="Posés sur votre téléphone" footer={placedRows.length ? undefined : "Touchez « Ajouter » sous un widget plus bas, ou appui long sur l’écran d’accueil › Widgets › Quai d’heure."} testID="widgets-poses">
-            {placedRows.length ? (
-              placedRows.map((x) => (
-                <Pressable
-                  key={`${x.p.name}-${x.p.id}`}
-                  testID={`widget-pose-${x.p.id}`}
-                  onPress={x.to ? () => router.push(x.to as any) : undefined}
-                  style={({ pressed }) => [s.prow, pressed && { backgroundColor: colors.surfaceTertiary }]}
-                >
-                  <Thumb line={x.line} count={x.count} icon={x.k?.icon ?? "layout-dashboard"} compose={x.p.name === "QuaiCompose"} />
-                  <View style={{ flex: 1, gap: 1, paddingVertical: 10 }}>
-                    <Text style={s.plabel} numberOfLines={1}>
-                      {`${t(x.k?.label ?? "Widget")} · ${t(sizeLabel(x.p.w, x.p.h))}`}
-                    </Text>
-                    {x.sub ? (
-                      <Text style={s.psub} numberOfLines={1}>
-                        {x.sub}
-                      </Text>
-                    ) : null}
-                  </View>
-                  {x.to ? <Lucide name="chevron-right" size={18} color={colors.border} /> : null}
-                </Pressable>
-              ))
-            ) : (
-              <View style={s.prow}>
-                <Text style={[s.psub, { fontSize: 16 }]}>{t("Aucun widget posé pour l’instant")}</Text>
-              </View>
-            )}
-          </Group>
-        ) : null}
-
-        {/* l'action principale de la page */}
-        <View style={{ marginTop: placed ? 18 : 8 }}>
-          <PrimaryButton testID="widgets-creer" label={`✦  ${t("Créer un widget")}`} onPress={() => router.push("/widget-creer")} />
-        </View>
-
+      <SubPage title="Widgets et tableau" back="Réglages" testID="widgets-page" lead="OptiGo sur l’écran d’accueil du téléphone, sans ouvrir l’appli.">
         {waiting.length ? (
-          <Group title="Décrits, à poser" footer="Appui long sur l’écran d’accueil › Widgets › Quai d’heure › « Composé » : il prend la dernière phrase créée." testID="widgets-a-poser">
+          <Group title="Décrits, à poser" footer="Appui long sur l’écran d’accueil › Widgets › OptiGo › « Composé » : il prend la dernière phrase créée." testID="widgets-a-poser">
             {waiting.map((r) => (
               <Pressable key={r.id} testID={`widget-phrase-${r.id}`} onPress={() => router.push(`/widget-creer?id=${r.id}` as any)} style={({ pressed }) => [s.prow, pressed && { backgroundColor: colors.surfaceTertiary }]}>
                 <Thumb line={null} count={0} icon="sparkles" compose />
@@ -217,8 +164,56 @@ export default function Widgets() {
           </Group>
         ) : null}
 
+        {/* V10.5 (version B) : les widgets rangés selon ce qu'on veut savoir ; un aperçu, « Ajouter » ou « Posé ✓ » ;
+            un toucher sur la ligne montre l'aperçu en grand */}
+        {GROUPS.map((gr) => (
+          <View key={gr.title}>
+            <Text style={s.head}>{t(gr.title)}</Text>
+            <View style={[s.card, { backgroundColor: g.card }]}>
+              {gr.names.map((name, i) => {
+                const k = kindOf(name)!;
+                const z = sizeFor(k, k.cols === 4 ? W - 32 : half - 24);
+                const scale = Math.min(92 / z.w, 64 / z.h);
+                const on = isPlaced(name);
+                const open = openKind === name;
+                return (
+                  <View key={name} testID={`widget-card-${name}`} style={i ? s.sepTop : undefined}>
+                    <Pressable onPress={() => setOpenKind(open ? null : name)} style={({ pressed }) => [s.wrow, pressed && { backgroundColor: colors.surfaceTertiary }]}>
+                      <View style={[s.thumbBox, { backgroundColor: well }]}>
+                        <View style={{ position: "absolute", left: (92 - z.w) / 2, top: (64 - z.h) / 2, width: z.w, height: z.h, transform: [{ scale }] }}>{draw(name, z.w, z.h)}</View>
+                      </View>
+                      <View style={{ flex: 1, gap: 1 }}>
+                        <Text style={s.name} numberOfLines={1}>{t(k.label)}</Text>
+                        <Text style={s.sub} numberOfLines={1}>{t(k.cols === 4 ? (k.rows >= 3 ? "Grand" : k.rows === 1 ? "Large" : "Moyen") : k.rows === 1 ? "Petit, en largeur" : "Petit")}</Text>
+                      </View>
+                      {on ? (
+                        <Text style={[s.posed, { color: colors.success }]}>{t("Posé ✓")}</Text>
+                      ) : (
+                        <PressableScale testID={`widget-add-${name}`} onPress={() => add(k)} scaleTo={0.94} style={[s.add, { backgroundColor: colors.brandHalo }]}>
+                          <Text style={[s.addText, { color: colors.brandPrimary }]}>{t("Ajouter")}</Text>
+                        </PressableScale>
+                      )}
+                    </Pressable>
+                    {open ? (
+                      <View style={[s.well, { backgroundColor: well, marginHorizontal: 12, marginBottom: 12, borderRadius: 16 }]} testID={`widget-big-${name}`}>
+                        {draw(name, z.w, z.h)}
+                        <Text style={[s.sub, { marginTop: 10, textAlign: "center", paddingHorizontal: 12 }]}>{t(k.sub)}</Text>
+                      </View>
+                    ) : null}
+                  </View>
+                );
+              })}
+            </View>
+          </View>
+        ))}
+
+        <Text style={s.head}>{t("À ma façon")}</Text>
+        <Group>
+          <Row testID="widgets-creer" icon="sparkles" tint={TINT.indigo} label="Créer un widget avec vos mots" value={isPlaced("QuaiCompose") ? t("Posé ✓") : undefined} onPress={() => router.push("/widget-creer")} />
+        </Group>
+
         {/* pour tous les widgets */}
-        <Group title="Pour tous les widgets" testID="widgets-communs">
+        <Group title="Tous les widgets" testID="widgets-communs">
           <MenuRow
             testID="widgets-apparence"
             label="Apparence"
@@ -274,47 +269,10 @@ export default function Widgets() {
           </View>
         ) : null}
 
-        {/* tous les widgets à ajouter */}
-        <Text style={s.head}>{t("Ajouter un widget")}</Text>
-        <View style={{ gap: 12 }}>
-          {big.map((k) => {
-            const z = sizeFor(k, W - 48);
-            return (
-              <View key={k.name} style={[s.card, { backgroundColor: g.card }]} testID={`widget-card-${k.name}`}>
-                <View style={[s.well, { backgroundColor: well }]}>{draw(k.name, z.w, z.h)}</View>
-                <View style={s.info}>
-                  <View style={{ flex: 1, gap: 1 }}>
-                    <Text style={s.name} numberOfLines={1}>{t(k.label)}</Text>
-                    <Text style={s.sub} numberOfLines={2}>{t(k.sub)}</Text>
-                  </View>
-                  <PressableScale testID={`widget-add-${k.name}`} onPress={() => add(k)} scaleTo={0.94} style={[s.add, { backgroundColor: colors.brandHalo }]}>
-                    <Text style={[s.addText, { color: colors.brandPrimary }]}>{t(k.name === "QuaiCompose" ? "Créer" : "Ajouter")}</Text>
-                  </PressableScale>
-                </View>
-              </View>
-            );
-          })}
-        </View>
-        <View style={[s.grid, { marginTop: 12 }]}>
-          {small.map((k) => {
-            const z = { w: half - 40, h: k.rows === 1 ? 64 : Math.min(140, half - 40) };
-            return (
-              <View key={k.name} style={[s.card, { backgroundColor: g.card, width: half }]} testID={`widget-card-${k.name}`}>
-                <View style={[s.well, { backgroundColor: well, height: 168, paddingVertical: 0 }]}>
-                  {draw(k.name, z.w, z.h)}
-                  <PressableScale testID={`widget-add-${k.name}`} onPress={() => add(k)} scaleTo={0.9} style={[s.plus, { backgroundColor: colors.brandPrimary }]}>
-                    <Lucide name="plus" size={18} color={colors.onBrandPrimary} />
-                  </PressableScale>
-                </View>
-                <View style={[s.info, { flexDirection: "column", alignItems: "flex-start", gap: 1 }]}>
-                  <Text style={s.name} numberOfLines={1}>{t(k.label)}</Text>
-                  <Text style={s.sub} numberOfLines={2}>{t(k.sub)}</Text>
-                </View>
-              </View>
-            );
-          })}
-        </View>
-        <Text style={s.foot}>{t("Les widgets suivent l’appli : vos lignes et leur ordre viennent de « Mes départs ».")}</Text>
+        <Text style={s.foot}>{t("Les widgets suivent l’appli : vos lignes et leur ordre viennent de « Mes lieux ».")}</Text>
+        <Section title="Mode tableau">
+          <BoardPart />
+        </Section>
         <View style={{ height: 70 }} />
       </SubPage>
       {toast ? (
@@ -377,6 +335,10 @@ const useStyles = makeStyles((c) => ({
   tip: { marginTop: 22, borderRadius: 22, padding: 16, gap: 10 },
   tipText: { fontFamily: fonts.regular, fontSize: 16, lineHeight: 22, color: c.onSurface },
   tipStrong: { fontFamily: fonts.semibold },
+  wrow: { flexDirection: "row", alignItems: "center", gap: 14, paddingHorizontal: 14, paddingVertical: 10 },
+  thumbBox: { width: 92, height: 64, borderRadius: 14, overflow: "hidden" },
+  sepTop: { borderTopWidth: 0.5, borderTopColor: c.border },
+  posed: { fontFamily: fonts.semibold, fontSize: 14 },
   tipRow: { flexDirection: "row", alignItems: "center", gap: 8 },
   tipLink: { fontFamily: fonts.semibold, fontSize: 16 },
   card: { borderRadius: 22, padding: 8, paddingBottom: 12 },

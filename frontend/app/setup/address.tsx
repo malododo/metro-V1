@@ -11,16 +11,25 @@ import { Text, TextInput } from "@/src/components/TText";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { AddressResult, homeAddress, ProfileKey, reverseAddress, savePlace, searchAddress, useDevice } from "@/src/api";
+import { AddressResult, homeAddress, nearbyQuery, ProfileKey, reverseAddress, savePlace, searchAddress, TRANSIT_MODES, useDevice } from "@/src/api";
+import { queryClient } from "@/src/query-client";
 import { LatLon, MiniMap, StopsAround, useStopsAround } from "@/src/components/MiniMap";
 import { PressableScale, PrimaryButton, SelectionCircle, SetupScaffold } from "@/src/components/ui";
 import { draft, startDraft } from "@/src/draft";
 import { pickOnMap } from "@/src/mapPick";
+import { PlaceAddress } from "@/src/components/PlaceAddress";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
 
 type PermState = null | "explain" | "blocked";
 
+// V10 (point 10) : l'adresse d'un lieu a sa propre page (src/components/PlaceAddress.tsx) : un toucher la garde
 export default function AddressStep() {
+  const params = useLocalSearchParams<{ purpose?: string }>();
+  if (params.purpose === "place" && draft.placeEdit) return <PlaceAddress />;
+  return <SetupAddress />;
+}
+
+function SetupAddress() {
   const s = useStyles();
   const { colors } = useTheme();
   const router = useRouter();
@@ -47,6 +56,12 @@ export default function AddressStep() {
   const [perm, setPerm] = useState<PermState>(null);
   const skipSearch = useRef(!!initial);
   const around = useStopsAround(selected ? { lat: selected.lat, lon: selected.lon } : null, device?.profiles?.home?.pace ?? "normal");
+  // V10 : la liste de l'étape suivante (les arrêts de chaque mode) se prépare pendant qu'on regarde la carte
+  useEffect(() => {
+    if (!selected || params.purpose === "place") return;
+    for (const m of TRANSIT_MODES) queryClient.prefetchQuery(nearbyQuery(selected.lat, selected.lon, m)).catch(() => undefined);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selected?.lat, selected?.lon]);
   // l'épingle déplacée sur la carte : le point exact, et l'adresse la plus proche dès qu'on la connaît
   const movePin = (p: LatLon) => {
     if (!selected) return;

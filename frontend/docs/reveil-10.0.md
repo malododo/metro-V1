@@ -1,6 +1,6 @@
 # Réveil 10.0 — pourquoi des réveils ont été ratés, et ce qui a changé
 
-Quai d'heure devient la source des réveils : on les crée dans l'appli (Réglages de l'écran › Réveils), le serveur
+OptiGo devient la source des réveils : on les crée dans l'appli (Réglages de l'écran › Réveils), le serveur
 les garde, l'objet les reçoit à sa synchro suivante (au plus 15 min) et sonne ensuite même sans Wi-Fi. Chaque réveil
 peut aussi être posé dans l'Horloge du téléphone. « Suivre le réveil du téléphone » reste en plus, rangé dans
 Réglages du téléphone. Tout ce qui se passe est noté dans un journal, lu par la page « Diagnostic du réveil ».

@@ -6,7 +6,7 @@
 import React from "react";
 import Svg, { Circle, G, Line, Path, Rect, Text as SvgText } from "react-native-svg";
 
-type Art = "epure" | "tableau" | "londres" | "gare" | "quai" | "magazine" | "minimal" | "gros" | "custom";
+type Art = "epure" | "tableau" | "londres" | "gare" | "quai" | "magazine" | "custom";
 
 const ACCENT = "#0A84FF";
 
@@ -21,7 +21,7 @@ export function StyleArt({ k, width, dark }: { k: Art; width: number; dark?: boo
       {/* l'écran au mur : 800 × 480, coins arrondis, un trait de cadre */}
       <Rect x="22" y="15" width="116" height="70" rx="9" fill={k === "londres" ? "#111113" : c.screen} stroke={c.edge} strokeWidth="1" />
       {k === "epure" ? <Epure c={c} /> : k === "tableau" ? <Tableau c={c} /> : k === "londres" ? <Londres /> : k === "gare" ? <Gare c={c} />
-        : k === "quai" ? <Quai c={c} /> : k === "magazine" ? <Magazine c={c} /> : k === "minimal" ? <Minimal c={c} /> : k === "gros" ? <Gros c={c} /> : <Custom c={c} />}
+        : k === "quai" ? <Quai c={c} /> : k === "magazine" ? <Magazine c={c} /> : <Custom c={c} />}
     </Svg>
   );
 }
@@ -138,39 +138,6 @@ function Magazine({ c }: { c: C }) {
     </G>
   );
 }
-// Minimal : l'heure en traits fins, une ligne d'info, beaucoup de blanc
-function Minimal({ c }: { c: C }) {
-  const seg = (x: number) => <Path key={x} d={`M${x} 30 H${x + 11} V43 H${x} Z M${x} 43 V56 H${x + 11} V43`} fill="none" stroke={c.ink} strokeWidth="1.2" />;
-  return (
-    <G>
-      {seg(34)}
-      <Circle cx="52.5" cy="38" r="0.9" fill={c.ink} />
-      <Circle cx="52.5" cy="48" r="0.9" fill={c.ink} />
-      {seg(58)}
-      {seg(74)}
-      <Rect x="34" y="66" width="8" height="3" rx="1" fill={c.soft} />
-      <Rect x="45" y="65.5" width="12" height="4" rx="1" fill={ACCENT} />
-      <Rect x="64" y="66" width="8" height="3" rx="1" fill={c.soft} />
-      <Rect x="75" y="65.5" width="12" height="4" rx="1" fill={c.ink} />
-    </G>
-  );
-}
-// Gros texte : deux infos, énormes
-function Gros({ c }: { c: C }) {
-  return (
-    <G>
-      <Rect x="30" y="22" width="15" height="22" rx="2" fill={c.ink} />
-      <Circle cx="50" cy="28" r="1.8" fill={c.ink} />
-      <Circle cx="50" cy="38" r="1.8" fill={c.ink} />
-      <Rect x="55" y="22" width="15" height="22" rx="2" fill={c.ink} />
-      <Rect x="73" y="22" width="15" height="22" rx="2" fill={c.ink} />
-      <Circle cx="38" cy="63" r="8.5" fill={ACCENT} />
-      <Rect x="52" y="53" width="15" height="21" rx="2" fill={c.ink} />
-      <Rect x="70" y="63" width="20" height="11" rx="2" fill={c.ink} />
-    </G>
-  );
-}
-
 // Sur mesure : quatre cases de tailles différentes, l'une tenue (accent), et la place libre en pointillés
 function Custom({ c }: { c: C }) {
   return (

@@ -1,4 +1,4 @@
-// Compte Quai d'heure (facultatif) : un e-mail et un mot de passe pour retrouver ses écrans sur un autre téléphone
+// Compte OptiGo (facultatif) : un e-mail et un mot de passe pour retrouver ses écrans sur un autre téléphone
 // et les partager avec ses proches. Les réglages des écrans restent sur le serveur, liés à leur code.
 import { useQuery } from "@tanstack/react-query";
 

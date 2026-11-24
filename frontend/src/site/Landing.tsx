@@ -180,7 +180,7 @@ export function Landing() {
         <View style={s.navIn}>
           <Pressable onPress={() => scroller.current?.scrollTo({ y: 0, animated: true })} style={s.brandRow}>
             <Image source={require("../../assets/images/icon.png")} style={s.logo} />
-            <Text style={s.brand}>Quai d’heure</Text>
+            <Text style={s.brand}>OptiGo</Text>
           </Pressable>
           {wide ? (
             <View style={s.links}>
@@ -205,7 +205,7 @@ export function Landing() {
       <ScrollView ref={scroller} style={{ flex: 1 }} contentContainerStyle={{ paddingTop: 64 }} testID="site-landing" scrollEventThrottle={16}>
         {/* ---------------------------------------------------------------- en grand */}
         <View style={s.hero} onLayout={mark("objet")}>
-          <Text style={[s.kicker, { color: colors.brandPrimary }]}>Quai d’heure</Text>
+          <Text style={[s.kicker, { color: colors.brandPrimary }]}>OptiGo</Text>
           <Text style={[s.h1, !wide && { fontSize: 40, lineHeight: 44 }]}>Le prochain métro,{"\n"}au mur.</Text>
           <Text style={[s.lead, { textAlign: "center" }]}>Un petit écran à encre, sans lumière ni bruit. Vos départs, l’heure et votre journée, d’un coup d’œil en passant.</Text>
           <View style={[s.ctas, { justifyContent: "center" }]}>
@@ -329,7 +329,7 @@ export function Landing() {
             {[
               { icon: "smartphone", title: "Android", text: "L’appli complète, avec ses widgets, son réveil et ses notifications.", cta: apk ? "Télécharger" : "", on: () => apk && (globalThis as any).open?.(apk, "_blank") },
               { icon: "share", title: "iPhone", text: "Ouvrez ce site dans Safari, touchez Partager puis « Sur l’écran d’accueil » : l’appli web s’ouvre en plein écran.", cta: "Ouvrir l’appli web", on: () => router.push("/demarrer" as any) },
-              { icon: "tablet", title: "Mode tableau", text: "Une vieille tablette ou un ordinateur devient un Quai d’heure : l’heure, la météo et vos départs, en grand.", cta: "Essayer", on: () => router.push("/espace") },
+              { icon: "tablet", title: "Mode tableau", text: "Une vieille tablette ou un ordinateur devient un OptiGo : l’heure, la météo et vos départs, en grand.", cta: "Essayer", on: () => router.push("/espace") },
             ].map((c) => (
               <View key={c.title} style={[s.card, { backgroundColor: colors.surfaceSecondary }, wide && { flex: 1 }]}>
                 <View style={[s.cardIcon, { backgroundColor: colors.onSurface }]}>
@@ -350,18 +350,13 @@ export function Landing() {
         {/* ---------------------------------------------------------------- bandeau final */}
         <View style={[s.band, { backgroundColor: colors.brandPrimary }]}>
           <Text style={s.bandTitle}>Vos passages, partout.</Text>
-          <Text style={s.bandText}>Créez votre compte Quai d’heure ici même, en un instant : les prochains départs de vos écrans, sur n’importe quel ordinateur, et le mode tableau.</Text>
+          <Text style={s.bandText}>Créez votre compte OptiGo ici même, en un instant : les prochains départs de vos écrans, sur n’importe quel ordinateur, et le mode tableau.</Text>
           <Pressable onPress={() => router.push("/espace")} style={s.bandBtn} testID="site-space-2">
             <Text style={[s.ctaText, { color: colors.brandPrimary }]}>Créer mon compte</Text>
           </Pressable>
         </View>
 
-        <View style={[s.section, { paddingBottom: 10 }]}>
-          <Text style={[s.kicker, { color: colors.brandPrimary }]}>Crédits</Text>
-          <Text style={[s.h2, { fontSize: 24 }]}>Imaginé par Matthew et Raphaël</Text>
-          <Text style={s.lead}>Ils ont eu l’idée et conçu l’objet. L’appli, le serveur et le programme de l’écran ont été réalisés avec l’aide de l’IA.</Text>
-        </View>
-        <Text style={s.footer}>© Quai d’heure · Horaires : Île-de-France Mobilités, réseaux en données ouvertes (transport.data.gouv.fr), transport.opendata.ch · Carte : © Esri, HERE, Garmin, OpenStreetMap · Adresses : IGN Géoplateforme, Photon · Météo : Open-Meteo</Text>
+        <Text style={s.footer}>© OptiGo · Horaires : Île-de-France Mobilités, réseaux en données ouvertes (transport.data.gouv.fr), transport.opendata.ch · Carte : © Esri, HERE, Garmin, OpenStreetMap · Adresses : IGN Géoplateforme, Photon · Météo : Open-Meteo</Text>
       </ScrollView>
     </View>
   );

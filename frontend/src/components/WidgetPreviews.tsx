@@ -229,7 +229,7 @@ export type PhoneWidget = {
 };
 
 export const PHONE_WIDGETS: PhoneWidget[] = [
-  { name: "QuaiDheure", label: "Quai d’heure", sub: "Votre prochain départ, les suivants et l’heure à laquelle partir", cols: 4, rows: 2, Draw: QuaiPreview },
+  { name: "QuaiDheure", label: "OptiGo", sub: "Votre prochain départ, les suivants et l’heure à laquelle partir", cols: 4, rows: 2, Draw: QuaiPreview },
   { name: "QuaiDepart", label: "Prochain départ", sub: "Votre prochain départ, en très grand", cols: 2, rows: 2, Draw: DepartPreview },
   { name: "QuaiPartir", label: "Quand partir", sub: "L’heure à laquelle sortir, marche comprise", cols: 2, rows: 2, Draw: PartirPreview },
   { name: "expo.modules.appicon.CountdownWidget", label: "Compte à rebours", sub: "Les minutes avant votre métro défilent jusqu’à zéro", cols: 2, rows: 2, Draw: CountdownPreview },

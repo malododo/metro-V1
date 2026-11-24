@@ -175,7 +175,7 @@ function restoreError(e: unknown, file: boolean) {
   if (e instanceof PinError) return t("Cet écran est protégé par un code à 4 chiffres.");
   const st = e instanceof ApiError ? e.status : 0;
   if (!st) return t("Pas de connexion au serveur.");
-  if (file && (st === 400 || st === 422)) return t("Ce fichier n’est pas une sauvegarde de Quai d’heure.");
+  if (file && (st === 400 || st === 422)) return t("Ce fichier n’est pas une sauvegarde de OptiGo.");
   return t("La restauration n’a pas abouti. Rien n’a changé.");
 }
 
@@ -513,6 +513,7 @@ function Profile() {
             onPress={() => switchDevice(d.id).then(() => router.replace("/dashboard"))}
           />
         ))}
+        <Row testID="account-screens" icon="monitor-smartphone" tint={TINT.blue} label="Gérer mes écrans" onPress={() => router.push("/reglages/objets")} />
         <Row testID="account-relink" icon="refresh-cw" tint={TINT.gray} label="Relier les écrans de ce téléphone" value={synced ? "Fait" : undefined} chevron={false} onPress={() => relinkThisPhone().then(() => setSynced(true)).catch(() => undefined)} />
       </Group>
 

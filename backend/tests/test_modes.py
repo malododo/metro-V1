@@ -47,6 +47,10 @@ def test_networks_at_overlap():
     assert S.networks_at(43.738, 7.425)[0] == "monaco"  # Monte-Carlo
     assert "zest" in S.networks_at(43.738, 7.425)  # … et le Zest de Menton passe aussi
     assert S.networks_at(43.776, 7.497)[0] == "zest"
+    # V10 : la vallée de la Roya (lignes de montagne du Zest), à 35 km de Menton : La Brigue, Tende, Sospel
+    assert S.networks_at(44.0436, 7.5823)[0] == "zest"
+    assert S.networks_at(44.090, 7.594)[0] == "zest"
+    assert S.networks_at(43.873, 7.517)[0] == "zest"
     assert S.networks_at(48.857, 2.352)[0] == "idf"  # 10.0 : PRIM d'abord ; les TER des régions voisines ensuite
     assert S.networks_at(44.84, -0.58)[0] == "bordeaux"  # 8.0 : Bordeaux (TBM)
     assert S.networks_at(43.604, 1.444)[0] == "toulouse"
@@ -100,3 +104,36 @@ def test_gtfs_memory_keeps_only_recent_networks():
     finally:
         S._GTFS.clear()
         S._GTFS.update(saved)
+
+
+def test_api_routes_lead_to_their_own_function():
+    """V10 : une fonction glissée entre « @api_router.get(…) » et la sienne prend sa place (la liste des stations
+    proches a répondu « false » un moment). Chaque adresse de l'API mène à une fonction qui n'est pas un simple test."""
+    routes = {r.path: r.endpoint.__name__ for r in S.app.routes if getattr(r, "path", "").startswith("/api/")}
+    assert routes["/api/stations/nearby"] == "stations_nearby"
+    assert routes["/api/lines/trains"] == "line_trains"
+    assert routes["/api/lines/timetable"] == "line_timetable"
+    import inspect
+    for r in S.app.routes:
+        ep = getattr(r, "endpoint", None)
+        if ep and getattr(r, "path", "").startswith("/api/"):
+            assert inspect.signature(ep).return_annotation is not bool, f"{r.path} → {ep.__name__}"
+
+
+def test_sncf_without_key():
+    # V10, point 20 : les gares SNCF par le fichier national public, sans clé
+    net = S.sncf_net()
+    assert net and S.NETWORKS[net]["label"] == "SNCF"
+    assert S.sncf_station("87686006") == "StopArea:OCE87686006"  # Paris Gare de Lyon
+    import asyncio
+    os.environ.pop("SNCF_API_KEY", None)
+    res = asyncio.run(S.list_gares("Tende"))
+    assert any(g["name"].startswith("Tende") and g["id"].startswith("sncf:") for g in res["gares"])
+
+
+def test_siri_for_regions_and_new_networks():
+    # V10, point 21 : Laval, La Roche-sur-Yon et les réseaux des Pays de la Loire sans flux lisent le SIRI régional
+    assert S.NETWORKS["laval"]["siri"]["url"].startswith("https://api.okina.fr/gateway/pdl/")
+    assert S.NETWORKS["saintbrieuc"].get("siri")
+    pdl = [k for k, v in S.AUTO_NETWORKS.items() if v.get("region") == "52" and not v.get("rt")]
+    assert pdl and all(S.NETWORKS[k].get("siri") for k in pdl)

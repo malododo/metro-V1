@@ -94,10 +94,10 @@ def with_aliases(rt: dict) -> dict:
     for tid, stops in rt.items():
         st = dict(stops)
         for k, v in stops.items():
-            if k.startswith("~d:"):
+            if k.startswith(("~d:", "~s:")):
                 c = id_core(k[3:])
                 if c != k[3:]:
-                    st.setdefault(f"~d:{c}", v)
+                    st.setdefault(f"{k[:3]}{c}", v)
             elif not k.startswith("~"):
                 c = id_core(k)
                 if c != k:
@@ -157,6 +157,9 @@ async def _get(url: str, headers: dict, params: dict, timeout: float = TIMEOUT, 
     return r.content
 
 
+_RT_FAILS: dict[str, int] = {}
+
+
 async def trip_updates(net: str, meta: Mapping, fetch: Optional[Callable] = None) -> dict:
     """Heures réelles du réseau ({course: {arrêt: heure}}), tous ses flux GTFS-RT réunis ; {} si aucun ne répond."""
     srcs = [s for s in rt_sources(meta.get("rt")) if s["enabled"]]
@@ -185,11 +188,16 @@ async def trip_updates(net: str, meta: Mapping, fetch: Optional[Callable] = None
         if errors and len(errors) == len(srcs):
             logger.warning("GTFS-RT %s : %s", net, " ; ".join(errors))
             _note_fetch(net, False, error=errors[0])
-            if hit and time.time() - hit[0] < RT_STALE:  # la dernière réponse, réessayée dans 10 s
-                _RT[net] = (time.time() - RT_TTL + 10, hit[1])
+            # V10 : un flux en panne est réessayé de plus en plus loin (10 s, 20 s, 40 s… jusqu'à 5 min), pour ne
+            # pas faire attendre chaque passage demandé
+            n = _RT_FAILS[net] = _RT_FAILS.get(net, 0) + 1
+            wait = min(300, 10 * 2 ** min(n - 1, 5))
+            if hit and time.time() - hit[0] < RT_STALE:  # la dernière réponse, en attendant
+                _RT[net] = (time.time() - RT_TTL + wait, hit[1])
                 return hit[1]
-            _RT[net] = (time.time() - RT_TTL + 10, {})
+            _RT[net] = (time.time() - RT_TTL + wait, {})
             return {}
+        _RT_FAILS.pop(net, None)
         _note_fetch(net, True, trips=len(merged))
         out = with_aliases(merged)
         _RT[net] = (time.time(), out)

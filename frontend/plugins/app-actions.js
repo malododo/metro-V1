@@ -1,4 +1,4 @@
-// 10.0 (Labo, « Ok Google, prochain métro ») : la réponse vient de Quai d'heure. Android lit res/xml/qh_shortcuts.xml :
+// 10.0 (Labo, « Ok Google, prochain métro ») : la réponse vient de OptiGo. Android lit res/xml/qh_shortcuts.xml :
 //   - une capacité App Actions « actions.intent.OPEN_APP_FEATURE » : l'Assistant montre le widget « Prochain départ »
 //     (react-native-android-widget, classe .widget.QuaiDepart) dans sa propre réponse, sans ouvrir l'appli ; s'il ne
 //     sait pas montrer un widget, il ouvre la petite page « Prochain départ » (frontend://prochain) ;

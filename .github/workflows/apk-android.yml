@@ -39,6 +39,10 @@ jobs:
     if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 75
+    # V10, point 8 bis : l'APK reçoit les mises à jour de notre serveur (app.config.js), pour son « runtime » à lui
+    env:
+      APP_RUNTIME: apk-${{ github.run_number }}
+      EXPO_PUBLIC_BACKEND_URL: ${{ vars.BACKEND_URL }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -53,8 +57,7 @@ jobs:
           if [ -z "${{ vars.BACKEND_URL }}" ]; then
             echo "::error::Ajoute la variable BACKEND_URL (Settings → Secrets and variables → Actions → Variables)"; exit 1
           fi
-      # Numéro de version : +0,1 à chaque APK (n°5 → 1.5 … n°9 → 1.9), puis 3.0 (n°10) et 3.5 (n°11, puis 3.6…),
-      # affiché dans Réglages › À propos
+      # Numéro de version : celui de la version de l'appli (src/changelog.ts), affiché dans Réglages › À propos
       - name: Numéro de version
         working-directory: frontend
         run: |
@@ -63,7 +66,10 @@ jobs:
             const app = JSON.parse(fs.readFileSync("app.json", "utf8"));
             // n°11 → 3.5 ; puis une version entière par APK : n°12 → 4.0, n°13 → 5.0… n°16 → 8.0 ; le n°17 (9.0) a été
             // arrêté avant la fin pour une dernière correction : 9.0 est le n°18, puis n°19 → 10.0…
-            app.expo.version = n >= 18 ? `${n - 9}.0` : n >= 12 ? `${n - 8}.0` : n === 11 ? "3.5" : n === 10 ? "3.0" : ((10 + n) / 10).toFixed(1);
+            // V10 : le numéro est celui de la version de l’appli (le premier de src/changelog.ts : « 10.0 »), et non
+            // plus un numéro par APK ; le numéro de l’APK reste dans versionCode
+            const cl = fs.readFileSync("src/changelog.ts", "utf8").match(/version:\s*"(\d+\.\d+)"/);
+            app.expo.version = cl ? cl[1] : `${n - 9}.0`;
             app.expo.android.versionCode = n;
             app.expo.extra = { ...(app.expo.extra || {}), buildDate: new Date().toISOString() };  // Réglages › À propos
             fs.writeFileSync("app.json", JSON.stringify(app, null, 2) + "\n");
@@ -77,6 +83,30 @@ jobs:
         run: |
           echo "EXPO_PUBLIC_BACKEND_URL=${{ vars.BACKEND_URL }}" > .env
           yarn install
+      # V10, point 8 bis : l'empreinte native de cet APK (gardée dans « Releases » avec yarn.lock) : « Publier la mise à
+      # jour de l'appli » refuse une mise à jour que cet APK ne saurait pas lancer. Puis le certificat du serveur, qui
+      # vérifie la signature de chaque mise à jour (sans lui, l'APK marche, mais sans mises à jour).
+      - name: Empreinte native et certificat des mises à jour
+        working-directory: frontend
+        env:
+          RUN: ${{ github.run_number }}
+        run: |
+          cp app.json /tmp/app.json.built && git show HEAD:frontend/app.json > app.json && mv .env /tmp/env.built
+          node scripts/native-fingerprint.js > /tmp/fp.json
+          mv /tmp/app.json.built app.json && mv /tmp/env.built .env
+          node -e '
+            const fp = JSON.parse(require("fs").readFileSync("/tmp/fp.json", "utf8"));
+            const out = { apk: Number(process.env.RUN), runtime: process.env.APP_RUNTIME, version: process.env.APP_VERSION, fingerprint: fp.hash };
+            require("fs").writeFileSync("native.json", JSON.stringify(out, null, 1) + "\n");
+            console.log("Empreinte native", fp.hash);
+          '
+          mkdir -p code-signing
+          if curl -fsS "${{ vars.BACKEND_URL }}/api/updates/certificate.pem" -o code-signing/certificate.pem; then
+            echo "Mises à jour de l'appli : branchées ($APP_RUNTIME)"
+          else
+            rm -f code-signing/certificate.pem
+            echo "::warning::Pas de certificat sur le serveur (lancer deploy/ota-keys.sh) : cet APK n'aura pas les mises à jour automatiques"
+          fi
       - name: Préparer et compiler l'APK
         id: build
         continue-on-error: true
@@ -107,6 +137,8 @@ jobs:
         run: |
           node scripts/no-widget/apply.js
           yarn install
+          # cet APK n'a pas le widget : aucune mise à jour (faite avec le widget) ne doit lui être envoyée
+          node -e 'const f="native.json",fs=require("fs"),j=JSON.parse(fs.readFileSync(f,"utf8"));j.fingerprint="sans-widget";fs.writeFileSync(f,JSON.stringify(j,null,1)+"\n")' 
           rm -rf android
           npx expo prebuild --platform android --no-install
           cd android && ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a
@@ -119,6 +151,9 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: apk-${{ github.run_number }}
-          name: Quai d'heure ${{ env.APP_VERSION }} (Android)
+          name: OptiGo ${{ env.APP_VERSION }} (Android)
           body: ${{ env.NO_WIDGET == '1' && 'Ouvre cette page sur ton téléphone Android et touche Metro.apk pour l''installer. (Compilé sans les widgets ni le choix d''icône.)' || 'Ouvre cette page sur ton téléphone Android et touche Metro.apk pour l''installer.' }}
-          files: Metro.apk
+          files: |
+            Metro.apk
+            frontend/native.json
+            frontend/yarn.lock

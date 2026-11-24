@@ -21,7 +21,7 @@
    "population": 8205557,
    "served": 3491,
    "served_pop": 8028374,
-   "live_pop": 5502455,
+   "live_pop": 5567523,
    "missing": [
     {
      "code": "01378",
@@ -50,9 +50,9 @@
     }
    ],
    "schedules": 98,
-   "live": 67,
-   "networks": 44,
-   "live_networks": 10
+   "live": 68,
+   "networks": 45,
+   "live_networks": 12
   },
   {
    "code": "75",
@@ -61,7 +61,7 @@
    "population": 6150451,
    "served": 2356,
    "served_pop": 5375787,
-   "live_pop": 3393156,
+   "live_pop": 3435305,
    "missing": [
     {
      "code": "40243",
@@ -115,7 +115,7 @@
     }
    ],
    "schedules": 87,
-   "live": 55,
+   "live": 56,
    "networks": 21,
    "live_networks": 9
   },
@@ -142,7 +142,7 @@
    "schedules": 92,
    "live": 89,
    "networks": 37,
-   "live_networks": 17
+   "live_networks": 19
   },
   {
    "code": "32",
@@ -151,7 +151,7 @@
    "population": 5992194,
    "served": 2822,
    "served_pop": 5461818,
-   "live_pop": 4281007,
+   "live_pop": 4349470,
    "missing": [
     {
      "code": "60346",
@@ -255,9 +255,9 @@
     }
    ],
    "schedules": 91,
-   "live": 71,
+   "live": 73,
    "networks": 32,
-   "live_networks": 11
+   "live_networks": 14
   },
   {
    "code": "44",
@@ -342,7 +342,7 @@
    "schedules": 99,
    "live": 90,
    "networks": 39,
-   "live_networks": 16
+   "live_networks": 23
   },
   {
    "code": "52",
@@ -351,7 +351,7 @@
    "population": 3907156,
    "served": 845,
    "served_pop": 3578339,
-   "live_pop": 2186336,
+   "live_pop": 3574789,
    "missing": [
     {
      "code": "85090",
@@ -455,9 +455,9 @@
     }
    ],
    "schedules": 92,
-   "live": 56,
-   "networks": 18,
-   "live_networks": 5
+   "live": 91,
+   "networks": 19,
+   "live_networks": 19
   },
   {
    "code": "53",
@@ -466,7 +466,7 @@
    "population": 3449370,
    "served": 851,
    "served_pop": 3132352,
-   "live_pop": 1780663,
+   "live_pop": 2798143,
    "missing": [
     {
      "code": "56119",
@@ -570,9 +570,9 @@
     }
    ],
    "schedules": 91,
-   "live": 52,
+   "live": 81,
    "networks": 32,
-   "live_networks": 11
+   "live_networks": 18
   },
   {
    "code": "28",
@@ -672,7 +672,7 @@
    "schedules": 87,
    "live": 86,
    "networks": 11,
-   "live_networks": 6
+   "live_networks": 8
   },
   {
    "code": "27",
@@ -681,7 +681,7 @@
    "population": 2802670,
    "served": 1999,
    "served_pop": 2328591,
-   "live_pop": 1463239,
+   "live_pop": 1466257,
    "missing": [
     {
      "code": "25321",
@@ -721,7 +721,7 @@
    "population": 2587031,
    "served": 1203,
    "served_pop": 2368746,
-   "live_pop": 1598089,
+   "live_pop": 1598948,
    "missing": [
     {
      "code": "37074",
@@ -737,7 +737,7 @@
    "schedules": 92,
    "live": 62,
    "networks": 9,
-   "live_networks": 5
+   "live_networks": 6
   },
   {
    "code": "94",
@@ -875,12 +875,12 @@
    "population": 360630,
    "served": 34,
    "served_pop": 360630,
-   "live_pop": 279610,
+   "live_pop": 360630,
    "missing": [],
    "schedules": 100,
-   "live": 78,
+   "live": 100,
    "networks": 5,
-   "live_networks": 2
+   "live_networks": 4
   },
   {
    "code": "03",
@@ -889,7 +889,7 @@
    "population": 293996,
    "served": 3,
    "served_pop": 126910,
-   "live_pop": 0,
+   "live_pop": 126910,
    "missing": [
     {
      "code": "97311",
@@ -958,9 +958,9 @@
     }
    ],
    "schedules": 43,
-   "live": 0,
+   "live": 43,
    "networks": 2,
-   "live_networks": 0
+   "live_networks": 2
   },
   {
    "code": "06",
@@ -1041,13 +1041,13 @@
  "france": {
   "population": 68350798,
   "schedules": 93,
-  "live": 75,
+  "live": 79,
   "communes": 34875,
   "served": 24159,
-  "networks": 314,
-  "live_networks": 112
+  "networks": 316,
+  "live_networks": 154
  },
  "near_km": 2.5,
- "built": "2026-11-22",
+ "built": "2026-11-24",
  "source": "transport.data.gouv.fr (horaires GTFS et flux GTFS-RT), INSEE via geo.api.gouv.fr (communes, population)"
 }

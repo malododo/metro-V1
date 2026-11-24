@@ -1,4 +1,4 @@
-// Réglages du téléphone › Notifications (10.0, refaite) : trois préréglages en haut (Calme, Normal, Tout) qui règlent
+// Réglages du téléphone › Alertes (V10 : les notifications, et le réveil du téléphone suivi par l'objet ; 10.0, refaite) : trois préréglages en haut (Calme, Normal, Tout) qui règlent
 // l'ensemble, puis chaque notification rangée par moment — Avant de partir, Pendant le trajet, Mes lignes, Réveil et
 // objet, Silence — avec une phrase qui dit ce qui arrivera, et « Tester une notification ». Tout est calculé et
 // programmé sur ce téléphone (src/notify.ts). Les rappels de l'agenda et des anniversaires se règlent ICI seulement
@@ -8,7 +8,9 @@ import { Linking, Pressable, View } from "react-native";
 
 import { morningWindow } from "@/src/background";
 import { scheduleBirthdays } from "@/src/birthdays";
-import { Group, MenuRow, Row, SubPage, TINT } from "@/src/components/IosList";
+import { Group, MenuRow, Row, Section, SubPage, TINT } from "@/src/components/IosList";
+import { followAvailable } from "@/src/phoneAlarm";
+import PhoneAlarmPart from "@/src/sections/reveil-telephone";
 import { QuietHoursSheet } from "@/src/components/QuietHoursSheet";
 import { ElsewhereRow, SwitchRow } from "@/src/components/SettingsKit";
 import { Text } from "@/src/components/TText";
@@ -78,9 +80,9 @@ export default function NotificationSettings() {
   };
 
   return (
-    <SubPage title="Notifications" testID="settings-notifications" lead="Ce que le téléphone vous signale : l’heure de partir, le trafic de vos lignes, l’agenda.">
+    <SubPage title="Alertes" testID="settings-notifications" lead="Ce que le téléphone vous signale : l’heure de partir, le trafic de vos lignes, l’agenda.">
       {!allowed ? (
-        <Group footer="Les notifications de Quai d’heure sont coupées sur ce téléphone.">
+        <Group footer="Les notifications de OptiGo sont coupées sur ce téléphone.">
           <Row
             testID="notif-allow"
             icon="bell-off"
@@ -228,7 +230,7 @@ export default function NotificationSettings() {
         style={[s.test, { backgroundColor: colors.brandHalo }]}
         onPress={async () => {
           await turnOn();
-          await notifyNow(t("Quai d’heure · essai"), t("Voici à quoi ressemble une notification. Tout fonctionne sur ce téléphone."), "traffic", undefined, { always: true });
+          await notifyNow(t("OptiGo · essai"), t("Voici à quoi ressemble une notification. Tout fonctionne sur ce téléphone."), "traffic", undefined, { always: true });
           setSent(true);
           setTimeout(() => setSent(false), 4000);
         }}
@@ -248,6 +250,11 @@ export default function NotificationSettings() {
           change({ quiet_from: x, quiet_to: y });
         }}
       />
+      {followAvailable() ? (
+        <Section title="Réveil du téléphone">
+          <PhoneAlarmPart />
+        </Section>
+      ) : null}
     </SubPage>
   );
 }

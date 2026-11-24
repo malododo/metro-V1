@@ -1,0 +1,21 @@
+# Diagnostic ponctuel de la carte (V10) : lancé quand ce fichier ou le script change. N'affiche aucun secret.
+name: Diagnostic carte
+on:
+  push:
+    branches: [main]
+    paths: [".github/workflows/diag-carte.yml", ".github/diag/*.py"]
+  workflow_dispatch:
+jobs:
+  carte:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Carte de Paris
+        env:
+          B: ${{ vars.BACKEND_URL }}
+        run: python3 .github/diag/carte.py
+      - name: Vitesse du serveur
+        env:
+          B: ${{ vars.BACKEND_URL }}
+        run: python3 .github/diag/vitesse.py

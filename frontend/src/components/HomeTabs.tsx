@@ -23,6 +23,13 @@ export function HomeTabs({ tabs, index, onChange, render }: { tabs: HomeTab[]; i
   live.current = { index, W, onChange, n: tabs.length };
   // les pages déjà ouvertes restent montées (le retour est instantané), les autres se dessinent à la première visite
   const [seen, setSeen] = useState<Set<number>>(() => new Set([index]));
+  // V10.5 : l'autre page se dessine en coulisse juste après l'ouverture, pour qu'elle arrive déjà prête au premier
+  // glissement (sinon son contenu apparaissait en fondu pendant la transition)
+  useEffect(() => {
+    const id = setTimeout(() => setSeen(new Set(tabs.map((_, i) => i))), 700);
+    return () => clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   useEffect(() => {
     setSeen((p) => (p.has(index) ? p : new Set([...p, index])));
     spring(x, { toValue: -index * W, useNativeDriver: true, damping: 24, stiffness: 220, mass: 0.9 }).start();
@@ -66,13 +73,14 @@ export function HomeTabs({ tabs, index, onChange, render }: { tabs: HomeTab[]; i
       <View style={{ flex: 1, overflow: "hidden" }} {...pan.panHandlers}>
         <Animated.View style={{ flex: 1, flexDirection: "row", width: W * tabs.length, transform: [{ translateX: x }] }}>
           {tabs.map((tb, i) => {
-            // pendant le geste, la page qui part recule un peu et pâlit, celle qui arrive s'avance (comme les pages d'iOS)
+            // V10.5 : les deux pages glissent côte à côte, en entier (en-tête compris), sans rétrécir ni pâlir : le
+            // bandeau du Téléphone arrive d'un bloc, comme les pages de l'appli Photos ; celle qui part s'assombrit à peine.
             const range = [-(i + 1) * W, -i * W, -(i - 1) * W];
-            const scale = x.interpolate({ inputRange: range, outputRange: [0.94, 1, 0.94], extrapolate: "clamp" });
-            const opacity = x.interpolate({ inputRange: range, outputRange: [0.45, 1, 0.45], extrapolate: "clamp" });
+            const shade = x.interpolate({ inputRange: range, outputRange: [0.12, 0, 0.12], extrapolate: "clamp" });
             return (
-              <Animated.View key={tb.key} style={{ width: W, flex: 1, opacity, transform: [{ scale }] }} testID={`home-page-${tb.key}`}>
+              <Animated.View key={tb.key} style={{ width: W, flex: 1, overflow: "hidden" }} testID={`home-page-${tb.key}`}>
                 {seen.has(i) ? render(i) : null}
+                <Animated.View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: "#000", opacity: shade }} />
               </Animated.View>
             );
           })}

@@ -11,6 +11,7 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 
 import { ErrorBoundary } from "@/src/components/error-boundary";
+import { installCrashHandlers, sendCrashes, setCrashPlace } from "@/src/crash";
 import { ensureDeviceId, flushWrites, isPinError, pendingCount, primeFromCache, setPin, syncTile, useDevice } from "@/src/api";
 import { registerBackground, syncAll } from "@/src/background";
 import { loadLabo } from "@/src/labo";
@@ -21,6 +22,7 @@ import { queryClient } from "@/src/query-client";
 import { restoreAppFont } from "@/src/appFonts";
 import { loadIcon, watchIconChange } from "@/src/appIcons";
 import { loadSecrets } from "@/src/secrets";
+import { autoUpdate, loadUpdatePrefs } from "@/src/appUpdates";
 import { useReduceMotion } from "@/src/a11y";
 import { loadLang, t, useLang } from "@/src/i18n";
 import { loadThemePreference, useTheme } from "@/src/theme";
@@ -29,21 +31,24 @@ import { loadThemePreference, useTheme } from "@/src/theme";
 // and agent works as expected.
 LogBox.ignoreAllLogs(true);
 SplashScreen.preventAutoHideAsync().catch(() => {});
+// V10 : les plantages sont gardés puis envoyés au serveur, sans rien de personnel (src/crash.ts)
+installCrashHandlers();
 
 // 7.0 : le geste retour d'Android ne sort plus de l'appli par surprise. Dans une page sans historique (ouverte depuis
 // une notification, un widget ou après un redémarrage), retour ramène à l'accueil ; sur l'accueil, on demande.
 function useBackGuard() {
   const path = usePathname();
+  useEffect(() => setCrashPlace(path), [path]); // V10 : la page où un plantage arrive (sans ses paramètres)
   useEffect(() => {
     if (Platform.OS !== "android") return;
     const sub = BackHandler.addEventListener("hardwareBackPress", () => {
-      const home = path === "/dashboard" || path === "/" || path === "/index" || path === "/welcome" || path === "/tutoriel";
+      const home = path === "/dashboard" || path === "/" || path === "/index" || path === "/welcome";
       if (!home) {
         if (router.canGoBack()) return false; // la page précédente existe : retour normal
         router.replace("/dashboard");
         return true;
       }
-      iosAlert(t("Quitter Quai d’heure ?"), t("L’écran continue tout seul, même sans l’appli."), [
+      iosAlert(t("Quitter OptiGo ?"), t("L’écran continue tout seul, même sans l’appli."), [
         { text: t("Rester"), style: "cancel" },
         { text: t("Quitter"), style: "destructive", onPress: () => BackHandler.exitApp() },
       ]);
@@ -89,7 +94,6 @@ function ThemedStack() {
             <Stack.Screen name="index" options={{ animation: "fade" }} />
             <Stack.Screen name="dashboard" options={{ animation: "fade" }} />
             <Stack.Screen name="welcome" options={{ animation: "fade" }} />
-            <Stack.Screen name="tutoriel" options={{ animation: "fade" }} />
             <Stack.Screen name="carte" options={{ animation: reduce ? "fade" : "fade_from_bottom" }} />
             <Stack.Screen name="tableau" options={{ animation: "fade" }} />
             <Stack.Screen name="demarrer" options={{ animation: "fade" }} />
@@ -131,6 +135,9 @@ function useForegroundSync() {
     setupNotifications().then(registerBackground).catch(() => undefined);
     syncTile().catch(() => undefined); // tuile « Pause de l'écran » d'Android
     const t = setTimeout(() => syncAll().catch(() => undefined), 1500);
+    const crashes = setTimeout(() => sendCrashes().catch(() => undefined), 4000); // V10 : les plantages des fois précédentes
+    // V10, point 8 bis : mise à jour de l'appli cherchée et téléchargée en arrière-plan (installée à la prochaine ouverture)
+    const upd = setTimeout(() => loadUpdatePrefs().then(autoUpdate).catch(() => undefined), 6000);
     // réglages en attente (serveur injoignable un instant) : renvoyés au retour dans l'appli, et toutes les 20 s
     flushWrites().catch(() => undefined);
     const retry = setInterval(() => {
@@ -140,6 +147,7 @@ function useForegroundSync() {
       if (st === "active") {
         syncAll().catch(() => undefined);
         flushWrites().catch(() => undefined);
+        autoUpdate().catch(() => undefined);
       }
     });
     // Toucher une notification ouvre la bonne page (agenda, anniversaires…)
@@ -152,6 +160,8 @@ function useForegroundSync() {
     } catch {}
     return () => {
       clearTimeout(t);
+      clearTimeout(crashes);
+      clearTimeout(upd);
       clearInterval(retry);
       sub.remove();
       tap?.remove();

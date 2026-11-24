@@ -337,7 +337,7 @@ export function BoardView({ id, opts, w, h, preview, now }: { id: string; opts: 
       </View>
       {!preview && !glow ? (
         <Text style={{ position: "absolute", bottom: 12, right: 18, fontFamily: fonts.medium, fontSize: 12, color: c.soft, opacity: 0.8 }}>
-          Quai d’heure{q.dataUpdatedAt ? ` · ${t("mis à jour")} ${clockIn(v?.timezone, new Date(q.dataUpdatedAt))}` : ""}
+          OptiGo{q.dataUpdatedAt ? ` · ${t("mis à jour")} ${clockIn(v?.timezone, new Date(q.dataUpdatedAt))}` : ""}
         </Text>
       ) : null}
     </View>

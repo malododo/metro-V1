@@ -1,5 +1,5 @@
 /*
-  Quai d'heure — écran e-ink 7,5" (800×480) pour ESP32
+  OptiGo — écran e-ink 7,5" (800×480) pour ESP32
   ------------------------------------------------
   Matériel : Waveshare 7.5" e-Paper V2 noir/blanc (GxEPD2_750_T7)
              + FireBeetle ESP32 / FireBeetle 2 ESP32-E (réglage par défaut), carte "Waveshare e-Paper ESP32 Driver Board"
@@ -23,7 +23,7 @@
 
   À modifier : rien d'obligatoire. Le code d'appairage et l'URL sont déjà remplis si vous avez
   téléchargé ce fichier depuis l'app (Réglages > Code ESP32). Le Wi-Fi se règle depuis votre
-  téléphone grâce au réseau « Quai-dheure » (bibliothèque WiFiManager de tzapu à installer).
+  téléphone grâce au réseau « OptiGo » (bibliothèque WiFiManager de tzapu à installer).
 */
 
 #include <WiFi.h>
@@ -47,7 +47,7 @@
 
 // ------------------------------------------------------------------ réglages
 // Plus besoin de saisir le Wi-Fi ici : au premier démarrage, l'écran crée le réseau
-// « Quai-dheure ». Connectez-y votre téléphone, choisissez votre Wi-Fi et validez.
+// « OptiGo ». Connectez-y votre téléphone, choisissez votre Wi-Fi et validez.
 // Pour recommencer : maintenez le bouton BOOT pendant 3 s au démarrage.
 const char* DEFAULT_PAIRING_CODE = "{{PAIRING_CODE}}";
 const char* DEFAULT_API_BASE = "{{API_BASE}}";    // ex. https://metro-api-xxxx.onrender.com/api
@@ -55,7 +55,7 @@ String API_BASE;                                  // gardée dans la carte : un 
 #ifndef FW_VERSION
 #define FW_VERSION 0                              // numéro donné par GitHub (Actions › Programme de l'objet) ; 0 = téléversé à la main
 #endif
-const char* SETUP_AP_NAME  = "Quai-dheure";
+const char* SETUP_AP_NAME  = "OptiGo";
 const int   RESET_BUTTON_PIN = 0;                // bouton BOOT de l'ESP32
 char PAIRING_CODE[7] = "";
 
@@ -192,6 +192,7 @@ RTC_DATA_ATTR int      gSyncOffset = 3600;
 RTC_DATA_ATTR time_t   gOffsetAt = 0;
 RTC_DATA_ATTR bool     gEuDst = false;
 RTC_DATA_ATTR time_t   gLastSync = 0;            // dernière synchronisation réussie avec le serveur
+RTC_DATA_ATTR int      gApiFails = 0;            // 10.0 : synchros ratées de suite (Wi-Fi connecté) depuis un changement de serveur
 RTC_DATA_ATTR long     gLastRing[MAX_ALARMS] = {-1, -1, -1, -1};  // jour de la dernière sonnerie de chaque réveil
 RTC_DATA_ATTR time_t   gSnoozeUntil = 0;         // heure de la prochaine répétition (0 : aucune)
 RTC_DATA_ATTR int      gSnoozeIdx = 0;           // réveil répété
@@ -226,7 +227,7 @@ RTC_DATA_ATTR bool     gSunValid = false;        // lever / coucher du soleil, p
 RTC_DATA_ATTR char     gSunRise[6] = "", gSunSet[6] = "";
 RTC_DATA_ATTR int8_t   gMoon = -1;
 RTC_DATA_ATTR uint8_t  gFont = FONT_HELV;        // police de l'écran
-RTC_DATA_ATTR uint8_t  gBoard = 0;               // style de l'écran Transport : 0 épuré, 1 tableau, 2 Londres, 3 gare ; 10.0 : 4 quai, 5 magazine, 6 minimal, 7 gros texte
+RTC_DATA_ATTR uint8_t  gBoard = 0;               // style de l'écran Transport : 0 épuré, 1 tableau, 2 Londres, 3 gare ; 10.0 : 4 quai, 5 magazine
 RTC_DATA_ATTR uint8_t  gBatStyle = 0;            // forme de la batterie : 0 barres, 1 jauge, 2 chiffres, 3 anneau
 RTC_DATA_ATTR bool     gBatPercent = false;      // « 58 % » à côté de l'icône
 RTC_DATA_ATTR uint8_t  gTone = 0;                // sonnerie (TONE_… dans logic.h)
@@ -385,7 +386,7 @@ void drawDisplay(JsonDocument& d) {
   } else if (!(d["screen_on"] | true)) {
     if (d["paused"] | false) text(M, H - M, pauseLine(time(nullptr)).c_str(), F_R14);  // pause rapide
     else if (!d["night"].isNull()) drawNight(d["night"]);                                              // mode nuit doux
-    else text(M, H - M, "Quai d'heure · en veille", F_R14);                                     // heures calmes
+    else text(M, H - M, "OptiGo · en veille", F_R14);                                     // heures calmes
   } else if (d["widgets"].size() > 0) {
     if (!d["trip"].isNull()) drawTrip(d);                                  // 10.0 : « En route » (trajet lancé par « Partir »)
     else if (gBoard == 3) drawGare(d);                                      // grande gare : trains au départ
@@ -393,11 +394,9 @@ void drawDisplay(JsonDocument& d) {
     else if (gBoard == 2 && !(d["custom_layout"] | false)) drawLondon(d);  // matrice londonienne (fond noir ou blanc)
     else if (gBoard == 4 && !(d["custom_layout"] | false)) drawQuai(d);      // 10.0 : thèmes
     else if (gBoard == 5 && !(d["custom_layout"] | false)) drawMagazine(d);
-    else if (gBoard == 6 && !(d["custom_layout"] | false)) drawMinimal(d);
-    else if (gBoard == 7 && !(d["custom_layout"] | false)) drawGros(d);
     else drawWidgets(d);
   } else {
-    drawMessage("Quai d'heure", "Rien à afficher : activez au moins une information dans l'app.");
+    drawMessage("OptiGo", "Rien à afficher : activez au moins une information dans l'app.");
   }
   drawBatteryCorner();
 }
@@ -418,7 +417,7 @@ void drawPairing() {
   display.fillScreen(PAPER);
   String payload = String("QUAIDHEURE:") + PAIRING_CODE;
   drawQr(payload.c_str(), 96, 103, 11);               // 275 px, à gauche
-  text(460, 170, "Quai d'heure", F_B24);
+  text(460, 170, "OptiGo", F_B24);
   text(460, 214, "Scannez avec l'appli", F_R18);
   text(460, 244, "Réglages > Famille", F_R18);
   text(460, 318, PAIRING_CODE, u8g2_font_logisoso42_tf);
@@ -449,15 +448,15 @@ bool connectWifi() {
     return WiFi.status() == WL_CONNECTED;
   }
 
-  // Aucun Wi-Fi enregistré (première utilisation ou bouton BOOT maintenu au démarrage) : portail « Quai-dheure »
+  // Aucun Wi-Fi enregistré (première utilisation ou bouton BOOT maintenu au démarrage) : portail « OptiGo »
   WiFiManager wm;
-  WiFiManagerParameter codeParam("code", "Code d'appairage (dans l'app Quai d'heure > Réglages)", PAIRING_CODE, 6);
+  WiFiManagerParameter codeParam("code", "Code d'appairage (dans l'app OptiGo > Réglages)", PAIRING_CODE, 6);
   wm.addParameter(&codeParam);
-  wm.setTitle("Quai d'heure");
+  wm.setTitle("OptiGo");
   wm.setConfigPortalTimeout(300);  // 5 min puis nouvel essai
   wm.setAPCallback([](WiFiManager*) {
     showMessage("Configurer le Wi-Fi",
-                "Sur votre téléphone, rejoignez le réseau « Quai-dheure », puis choisissez votre Wi-Fi.", true);
+                "Sur votre téléphone, rejoignez le réseau « OptiGo », puis choisissez votre Wi-Fi.", true);
   });
   auto saveCode = [&codeParam]() {
     String c = String(codeParam.getValue());
@@ -497,6 +496,59 @@ int syncServer(JsonDocument& doc) {
   if (code == 200 && deserializeJson(doc, http.getString())) code = -2;
   http.end();
   return code;
+}
+
+// 10.0 (V10, point A) : changer de serveur à distance. Le serveur donne une nouvelle adresse (« api ») ; l'objet la
+// teste (/status doit répondre) avant de la garder. L'ancienne reste en secours tant que la nouvelle n'a jamais répondu
+// à une synchro : après 10 échecs de suite, retour à l'ancienne (logic.h, apiShouldRevert).
+#ifdef HOST_HARNESS
+bool apiAnswers(const String&) { return false; }
+#else
+bool apiAnswers(const String& base) {
+  WiFiClientSecure client;
+  client.setInsecure();
+  HTTPClient http;
+  if (!http.begin(client, base + "/status")) return false;
+  http.setTimeout(8000);
+  int code = http.GET();
+  http.end();
+  return code == 200;
+}
+#endif
+
+void maybeSwitchApi(JsonDocument& d) {
+  const char* nu = d["api"] | "";
+  if (!apiCandidate(nu, API_BASE.c_str())) return;
+  if (!apiAnswers(String(nu))) return;  // le nouveau serveur ne répond pas : on garde l'adresse actuelle
+  prefs.putString("api_prev", API_BASE);
+  prefs.putString("api", nu);
+  prefs.putString("api_def", DEFAULT_API_BASE);  // le programme en place : son adresse ne doit plus écraser celle-ci
+  prefs.putBool("api_ok", false);
+  API_BASE = nu;
+  gApiFails = 0;
+  Serial.printf("Nouveau serveur : %s\n", nu);
+}
+
+void noteSyncResult(bool wifi, int code) {
+  if (!wifi || code == 404) return;  // sans Wi-Fi, ou code inconnu : ce n'est pas une question d'adresse
+  if (code == 200) {
+    gApiFails = 0;
+    if (!prefs.getBool("api_ok", true)) {  // la nouvelle adresse a répondu : l'ancienne n'est plus utile
+      prefs.putBool("api_ok", true);
+      prefs.remove("api_prev");
+    }
+    return;
+  }
+  gApiFails++;
+  String prev = prefs.getString("api_prev", "");
+  if (apiShouldRevert(gApiFails, prev.length() > 0, prefs.getBool("api_ok", true))) {
+    Serial.printf("Retour à l'ancien serveur : %s\n", prev.c_str());
+    prefs.putString("api", prev);
+    prefs.remove("api_prev");
+    prefs.putBool("api_ok", true);
+    API_BASE = prev;
+    gApiFails = 0;
+  }
 }
 
 // 10.0 : décalage horaire gardé dans la carte (survit à une coupure de courant), écrit seulement quand il change
@@ -636,9 +688,9 @@ void applyServerState(JsonDocument& d) {
   gFireflies = d["fireflies"] | 0;
   gSnow = d["snow"] | false;
   const char* ts = d["transport_style"] | "epure";
-  // 10.0 : thèmes Quai (4), Magazine (5), Minimal (6), Gros texte (7)
+  // 10.0 : thèmes Quai (4), Magazine (5). V10 : Minimal et Gros texte retirés ; reçus d'un ancien serveur → Quai
   gBoard = !strcmp(ts, "tableau") ? 1 : !strcmp(ts, "londres") ? 2 : !strcmp(ts, "gare") ? 3 : !strcmp(ts, "quai") ? 4
-         : !strcmp(ts, "magazine") ? 5 : !strcmp(ts, "minimal") ? 6 : !strcmp(ts, "gros") ? 7 : 0;
+         : !strcmp(ts, "magazine") ? 5 : (!strcmp(ts, "minimal") || !strcmp(ts, "gros")) ? 4 : 0;
   const char* bs = d["battery"]["style"] | "barres";
   gBatStyle = bs[0] == 'j' ? 1 : (bs[0] == 'c' ? 2 : (bs[0] == 'a' ? 3 : 0));
   gBatPercent = d["battery"]["percent"] | false;
@@ -1033,7 +1085,7 @@ void drawFlapDoc(JsonDocument& d) {
   setColors(false);
   display.fillScreen(PAPER);
   text(24, 62, "DEPARTS", u8g2_font_helvB24_tf);
-  text(W - 24, 62, "QUAI D'HEURE", F0_R18, true);
+  text(W - 24, 62, "OPTIGO", F0_R18, true);
   int y = 92;
   for (JsonArray row : d["easter"]["rows"].as<JsonArray>()) {
     if (y > H - 70) break;
@@ -1130,16 +1182,19 @@ void updateOnce(bool full) {
   bool stale = gHaveDoc && isBoard(gMode) && (now - gLastSync) < 20 * 60;  // réponse récente : utilisable sans réseau
   if (needNet) {
     int code = -1;
-    if (connectWifi()) code = syncServer(gLastDoc);
+    bool wifi = connectWifi();
+    if (wifi) code = syncServer(gLastDoc);
+    noteSyncResult(wifi, code);  // 10.0 : retour à l'ancien serveur si le nouveau ne répond jamais
     if (code != 200) ntpFallback();  // 10.0 : serveur muet après une coupure de courant : l'heure d'Internet
     if (code == 404) {
       gHaveDoc = false;
-      showMessage("Code inconnu", "Ouvrez l'app Quai d'heure pour vérifier le code d'appairage.", full);
+      showMessage("Code inconnu", "Ouvrez l'app OptiGo pour vérifier le code d'appairage.", full);
       return;
     }
     if (code == 200) {
       gHaveDoc = true;
       applyServerState(gLastDoc);
+      maybeSwitchApi(gLastDoc);  // 10.0 : nouvelle adresse du serveur, prise pour la prochaine synchro
       saveLastDoc();
       if (gPicKind) downloadPicture();         // nouvelle photo ou nouveau dessin : une seule fois par version
       if (gSndPath[0]) downloadSound();        // son de réveil envoyé du téléphone : une fois par version
@@ -1236,11 +1291,11 @@ void setup() {
   }
   saved.toCharArray(PAIRING_CODE, sizeof(PAIRING_CODE));
   // programme téléchargé depuis l'appli : l'adresse y est écrite ; programme mis à jour à distance : on reprend celle gardée
-  if (DEFAULT_API_BASE[0] != '{') {
-    API_BASE = DEFAULT_API_BASE;
-    if (prefs.getString("api", "") != API_BASE) prefs.putString("api", API_BASE);
-  } else {
-    API_BASE = prefs.getString("api", "");
+  // 10.0 : sauf si le serveur a changé l'adresse depuis ce même programme (logic.h, bootApi)
+  {
+    String savedApi = prefs.getString("api", ""), defAtSwitch = prefs.getString("api_def", "");
+    API_BASE = bootApi(DEFAULT_API_BASE, savedApi.c_str(), defAtSwitch.c_str());
+    if (savedApi != API_BASE) prefs.putString("api", API_BASE);
   }
   loadAlarms();
   loadOffset();  // 10.0 : décalage horaire gardé dans la carte (coupure de courant)

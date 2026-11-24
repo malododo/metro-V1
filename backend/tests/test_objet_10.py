@@ -126,3 +126,18 @@ def test_fireflies_steps_before_alarm():
     assert _t.fireflies_step([al(10, on=False), al(25)], now)[0] == 2  # un réveil éteint ne compte pas
     adj = {"enabled": True, "next": (now + _td(minutes=40)).isoformat(), "adjusted": {"ring": (now + _td(minutes=20)).isoformat()}}
     assert _t.fireflies_step([adj], now)[0] == 3  # avancé (ligne perturbée) : c'est l'heure avancée qui compte
+
+
+class DeviceApiUrl(unittest.TestCase):
+    """V10, point A : l'adresse donnée à l'objet pour changer de serveur (variable DEVICE_API_URL)."""
+
+    def test_forms(self):
+        self.assertEqual(t.device_api_url("https://62.83.133.222.sslip.io"), "https://62.83.133.222.sslip.io/api")
+        self.assertEqual(t.device_api_url(" https://62.83.133.222.sslip.io/api/ "), "https://62.83.133.222.sslip.io/api")
+        self.assertEqual(t.device_api_url("https://api.quaidheure.fr:8443/api"), "https://api.quaidheure.fr:8443/api")
+
+    def test_refused(self):
+        for bad in (None, "", "  ", "http://62.83.133.222.sslip.io", "https://a b.io", 'https://a"b.io', "62.83.133.222.sslip.io",
+                    "https://" + "a" * 130 + ".io"):
+            self.assertIsNone(t.device_api_url(bad), bad)
+

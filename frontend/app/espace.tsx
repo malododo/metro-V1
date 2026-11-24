@@ -1,6 +1,6 @@
 // Site › Mon espace (8.0) : créer son compte ici aussi (mot de passe, ou un simple code par e-mail), s'y connecter, puis
 // voir les prochains passages de ses écrans — ceux du compte et ceux qu'on vous partage — remis à jour chaque minute.
-// Chaque écran s'ouvre aussi en « mode tableau » : une tablette, un ordinateur, devient un Quai d'heure. Et sur iPhone,
+// Chaque écran s'ouvre aussi en « mode tableau » : une tablette, un ordinateur, devient un OptiGo. Et sur iPhone,
 // l'appli web s'installe sur l'écran d'accueil.
 import Lucide from "@react-native-vector-icons/lucide";
 import { useQuery } from "@tanstack/react-query";
@@ -72,7 +72,7 @@ function DeviceCard({ id, name, by }: { id: string; name: string; by?: string })
 
 const PERKS: [string, string, string][] = [
   ["radio", "Vos passages, en direct", "Les départs de vos écrans, ici, depuis n’importe quel ordinateur."],
-  ["tablet", "Le mode tableau", "Une tablette ou un vieil ordinateur devient un Quai d’heure, en grand, qui reste allumé."],
+  ["tablet", "Le mode tableau", "Une tablette ou un vieil ordinateur devient un OptiGo, en grand, qui reste allumé."],
   ["users", "À plusieurs", "Partagez un écran avec vos proches : chacun le règle de son côté."],
   ["smartphone", "Sur iPhone aussi", "L’appli web s’installe sur l’écran d’accueil, depuis Safari."],
 ];
@@ -91,7 +91,7 @@ export default function Space() {
       <View style={s.nav}>
         <Pressable onPress={() => router.replace("/")} hitSlop={8} style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
           <Lucide name="chevron-left" size={20} color={colors.onSurface} />
-          <Text style={s.brand}>Quai d’heure</Text>
+          <Text style={s.brand}>OptiGo</Text>
         </Pressable>
         {acc ? (
           <Pressable onPress={() => logout()} hitSlop={8} testID="space-logout">
@@ -159,7 +159,7 @@ function IphoneCard() {
       {[
         ["share", "Touchez Partager, en bas de Safari"],
         ["square-plus", "Choisissez « Sur l’écran d’accueil »"],
-        ["sparkles", "Quai d’heure s’ouvre en plein écran, comme une appli"],
+        ["sparkles", "OptiGo s’ouvre en plein écran, comme une appli"],
       ].map(([icon, text], i) => (
         <View key={icon} style={s.row}>
           <View style={[s.stepNum, { borderColor: colors.brandPrimary }]}>

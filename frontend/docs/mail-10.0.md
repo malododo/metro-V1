@@ -20,7 +20,7 @@ Resend (HTTPS, jamais bloquée), et SMTP n'est plus réessayé pendant 30 minute
 | Variable | Rôle |
 | --- | --- |
 | `RESEND_API_KEY` | Clé de l'API Resend (resend.com › API Keys). |
-| `RESEND_FROM` | Expéditeur, sur un domaine **vérifié chez Resend**, par exemple `Quai d'heure <bonjour@votre-domaine.fr>`. Une adresse Gmail, Outlook… n'est jamais acceptée par Resend. |
+| `RESEND_FROM` | Expéditeur, sur un domaine **vérifié chez Resend**, par exemple `OptiGo <bonjour@votre-domaine.fr>`. Une adresse Gmail, Outlook… n'est jamais acceptée par Resend. |
 
 Sans `RESEND_FROM` (ou avec une adresse Gmail), Resend utilise son expéditeur d'essai et **n'écrit qu'à l'adresse du
 compte Resend** : les autres personnes ne reçoivent rien.

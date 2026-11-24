@@ -106,3 +106,34 @@ def test_shared_page_before_and_ended():
     assert "Départ dans 5 min" in t.shared_trip_page(v, TRIP["legs"], "", "8:37")
     ended = t.shared_trip_page(None, [], "Malo", "9:20")
     assert "Ce trajet est terminé" in ended and "refresh" not in ended and "Malo" not in ended
+
+
+def test_timetable_bands_read_as_frequency():
+    """V10, point 17 : un métro « toutes les 2 min » à l'heure de pointe, « toutes les 4 à 6 min » tôt le matin."""
+    from transit import timetable_bands
+    early = list(range(5 * 3600 + 1800, 7 * 3600, 300))                     # toutes les 5 min
+    rush = list(range(7 * 3600, 9 * 3600 + 1800, 120))                     # toutes les 2 min
+    day = list(range(9 * 3600 + 1800, 21 * 3600, 240))                      # toutes les 4 min
+    b = timetable_bands(early + rush + day, now_sec=8 * 3600)
+    assert b[0]["from"] == "5:30" and b[0]["to"] == "7:00" and b[0]["lo"] == b[0]["hi"] == 5
+    assert b[1]["lo"] == b[1]["hi"] == 2 and b[1]["now"] is True
+    assert b[-1]["to"] == "20:58"
+    assert timetable_bands([3600]) == []
+
+
+def test_route_tables_one_train_per_column():
+    """V10, point 17 : un train par colonne avec son code mission, à partir de la station ; « None » sans arrêt."""
+    from transit import route_tables
+    row = lambda sid, name, *dts: {"stop_point": {"name": name, "stop_area": {"id": sid}}, "date_times": [{"date_time": x} for x in dts]}
+    data = {"route_schedules": [{
+        "display_informations": {"direction": "Saint-Germain-en-Laye (Saint-Germain-en-Laye)"},
+        "table": {"headers": [{"display_informations": {"trip_short_name": "ZEUS"}}, {"display_informations": {"trip_short_name": "QIKY"}}, {"display_informations": {"trip_short_name": "NEMO"}}],
+                  "rows": [row("sa:vin", "Vincennes", "20261124T075800", "", "20261124T080600"),
+                           row("sa:nat", "Nation", "20261124T080200", "20261124T080600", ""),
+                           row("sa:gdl", "Gare de Lyon", "20261124T080500", "", ""),
+                           row("sa:sgl", "Saint-Germain-en-Laye", "20261124T083400", "20261124T083800", "")]}}]}
+    t = route_tables(data, "sa:nat", "Nation")
+    assert len(t) == 1 and t[0]["stops"] == ["Nation", "Gare de Lyon", "Saint-Germain-en-Laye"]
+    assert [x["code"] for x in t[0]["trains"]] == ["ZEUS", "QIKY"]       # NEMO ne s'arrête pas à Nation
+    assert t[0]["trains"][1]["times"] == ["8:06", None, "8:38"]
+    assert route_tables(data, "sa:nat", "Nation", ["Boissy-Saint-Léger"]) == []

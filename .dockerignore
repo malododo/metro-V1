@@ -1,6 +1,7 @@
-# Seul backend/ va dans l'image du serveur (deploy/Dockerfile)
+# Seuls backend/ et le programme compilé de l'objet (esp32/build/) vont dans l'image du serveur (deploy/Dockerfile)
 *
 !backend/
+!esp32/build/
 backend/__pycache__/
 backend/tests/
 backend/.env

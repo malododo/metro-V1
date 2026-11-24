@@ -1,0 +1,22 @@
+# 200 vraies adresses cherchées sur les vraies sources (IGN, OpenStreetMap, Wikipédia). Dépend d'elles et prend du
+# temps : à lancer à la main (onglet Actions › « Tests des adresses » › Run workflow), plus à chaque envoi.
+name: Tests des adresses
+on:
+  workflow_dispatch:
+
+jobs:
+  adresses:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Installer
+        run: pip install -r backend/requirements.txt pytest pytest-xdist
+      - name: Adresses (en ligne)
+        working-directory: backend
+        env:
+          QH_ONLINE: "1"
+        run: python -m pytest -q -n 4 -m online tests/test_adresses_10.py

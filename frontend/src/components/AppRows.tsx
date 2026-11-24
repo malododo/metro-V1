@@ -8,7 +8,6 @@ import { useRef, useState, useSyncExternalStore } from "react";
 import { Pressable, View } from "react-native";
 import { Text } from "@/src/components/TText";
 
-import { APP_FONTS } from "@/src/appFonts";
 import { getIcon, ICON_COLORS, ICON_DESIGNS, iconImage, iconParts, subscribeIcon } from "@/src/appIcons";
 import { t } from "@/src/i18n";
 import { easterFlap } from "@/src/api";
@@ -41,16 +40,15 @@ export function AppearanceRow() {
   const s = useStyles();
   const router = useRouter();
   const { colors } = useTheme();
-  const { accent, appFont } = useAppearance();
-  const fontLabel = APP_FONTS.find((f) => f.key === appFont)?.label ?? "Inter";
+  const { accent } = useAppearance();
   return (
     <Pressable testID="row-appearance" onPress={() => router.push("/reglages/apparence")} style={({ pressed }: { pressed: boolean }) => [s.row, pressed && { backgroundColor: colors.surfaceTertiary }]}>
       <View style={[s.tile, { backgroundColor: colors.brandPrimary }]}>
         <Lucide name="palette" size={17} color={colors.onBrandPrimary} />
       </View>
-      <Text style={s.label}>{t("Apparence")}</Text>
+      <Text style={s.label}>{t("Apparence et langue")}</Text>
       <Text style={s.value} numberOfLines={1}>
-        {t(ACCENTS[accent].label)} · {fontLabel}
+        {t(ACCENTS[accent].label)}
       </Text>
       <Lucide name="chevron-right" size={18} color={colors.border} />
     </Pressable>

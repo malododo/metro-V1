@@ -144,7 +144,7 @@ export default function AlarmDiagnostic() {
           ) : null}
         </Group>
       ) : (
-        <Text style={[s.note, { textAlign: "left", marginTop: 22 }]}>{t("Sur iPhone, les réveils de l’Horloge ne peuvent pas être lus : seuls les réveils créés dans Quai d’heure vont sur l’objet.")}</Text>
+        <Text style={[s.note, { textAlign: "left", marginTop: 22 }]}>{t("Sur iPhone, les réveils de l’Horloge ne peuvent pas être lus : seuls les réveils créés dans OptiGo vont sur l’objet.")}</Text>
       )}
 
       <PressableScale testID="alarm-copy-log" onPress={copy} style={[s.copy, { backgroundColor: colors.brandHalo }]}>

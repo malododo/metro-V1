@@ -1,3 +1,4 @@
+#include "art_1900.h"
 // ------------------------------------------------------------------ horloges, réveil, batterie, bouton, buzzer
 // Inséré automatiquement dans metro_display.ino lors du téléchargement depuis l'app.
 // Utilise les variables et fonctions définies plus haut dans metro_display.ino (display, u8g2, gMode, gAlarms…).
@@ -869,51 +870,42 @@ void drawAnalogClock(time_t now, const struct tm& lt, bool station = false) {
 // 84 px (la police de 42 px dessinée deux fois plus grande) ; en 58 px si une ligne ne tient pas. La date et la météo dessous.
 // ------------------------------------------------------------------ 10.0 : « 1900 », le cadran Art nouveau (secret)
 // Façon entrées de métro d'époque : deux tiges qui montent des coins et se recourbent, leurs lanternes, la plaque
-// « QUAI D'HEURE » entre elles sous un arc, et l'heure en grand dessous. On l'obtient en écrivant « 1900 » dans
+// « OPTIGO » entre elles sous un arc, et l'heure en grand dessous. On l'obtient en écrivant « 1900 » dans
 // « Décrire » de l'appli.
-void stemArc(int cx, int cy, int r, float a0, float a1, int t) {  // un arc épais (t traits), de a0 à a1 (radians)
-  for (int k = 0; k < t; k++) {
-    int px = -1, py = -1;
-    for (int i = 0; i <= 24; i++) {
-      float a = a0 + (a1 - a0) * i / 24.0f;
-      int x = cx + (int)((r + k) * cosf(a)), y = cy + (int)((r + k) * sinf(a));
-      if (px >= 0) display.drawLine(px, py, x, y, INK);
-      px = x; py = y;
-    }
+// V10, point 19 : « 1900 », d'après l'entrée de Porte Dauphine (Guimard). La marquise en éventail, l'arc en fer à
+// cheval, les tiges, le panneau « OPTiGo » et les clôtures sont une image (art_1900.h, esp32/tools/gen_1900.py) ;
+// l'heure (chiffres de la même police, image aussi) et la date sont posées sous le panneau.
+int digits1900Width(const String& s) {
+  int w = 0;
+  for (unsigned i = 0; i < s.length(); i++) {
+    int g = s[i] == ':' ? 10 : s[i] - '0';
+    if (g >= 0 && g <= 10) w += DIG1900_W[g] - 2;
   }
+  return w;
 }
-void drawLantern(int cx, int cy) {
-  display.fillCircle(cx, cy, 17, INK);
-  display.fillCircle(cx, cy, 11, PAPER);
-  display.fillCircle(cx - 3, cy - 3, 4, INK);  // le reflet
-  display.fillRect(cx - 5, cy + 16, 11, 6, INK);  // la bague
+void drawDigits1900(int cx, int top, const String& s) {
+  int x = cx - digits1900Width(s) / 2;
+  for (unsigned i = 0; i < s.length(); i++) {
+    int g = s[i] == ':' ? 10 : s[i] - '0';
+    if (g < 0 || g > 10) continue;
+    display.drawBitmap(x - 1, top, DIG1900 + DIG1900_OFF[g], DIG1900_W[g], DIG1900_H, INK);
+    x += DIG1900_W[g] - 2;
+  }
 }
 void drawNouveauClock(time_t now, const struct tm& lt) {
-  // les deux tiges : des coins du bas jusqu'aux lanternes, recourbées vers l'intérieur en haut
-  for (int side = 0; side < 2; side++) {
-    int x = side ? W - 64 : 64, dir = side ? -1 : 1;
-    for (int k = -2; k <= 2; k++) display.drawLine(x + k, H - 22, x + k, 150, INK);
-    stemArc(x + dir * 46, 150, 44, side ? -0.1f : 3.24f, side ? -1.75f : 4.88f, 4);  // la crosse
-    for (int y = 196; y < H - 40; y += 64) stemArc(x - dir * 2, y, 9, side ? 1.0f : 2.14f, side ? 5.3f : -2.16f, 2);  // les nœuds
-    drawLantern(x + dir * 46, 92);
-  }
-  // l'arc et la plaque
-  stemArc(W / 2, 470, 380, 3.66f, 5.76f, 3);
-  display.fillRoundRect(170, 30, W - 340, 58, 10, INK);
-  display.drawRoundRect(162, 22, W - 324, 74, 14, INK);
-  u8g2.setForegroundColor(PAPER);
-  u8g2.setBackgroundColor(INK);
-  centerText(W / 2, 71, String("QUAI D'HEURE"), u8g2_font_ncenB24_tf);
-  u8g2.setForegroundColor(INK);
-  u8g2.setBackgroundColor(PAPER);
-  // l'heure sous l'arc, toujours à la même taille (92 px : la taille double déborderait de l'arc à 10:00 comme à 1:11)
+  display.drawBitmap(0, 0, ART_1900, W, H, INK);
   String hm = String(lt.tm_hour) + ":" + (lt.tm_min < 10 ? "0" : "") + lt.tm_min;
-  if (const char* nw = noonWord(lt.tm_hour, lt.tm_min)) drawNoonWord(nw, W / 2, 300);
-  else centerText(W / 2, 300, hm, u8g2_font_logisoso92_tn);
+  if (const char* nw = noonWord(lt.tm_hour, lt.tm_min)) drawNoonWord(nw, W / 2, 410);
+  else drawDigits1900(W / 2, 342, hm);
   String l1, l2;
   clockInfo(now, lt, l1, l2);
-  if (l1.length()) centerFit(W / 2, 384, l1, u8g2_font_ncenR24_tf, W - 300);
-  if (l2.length() && !clockMsgH()) centerFit(W / 2, 420, l2, u8g2_font_ncenR18_tf, W - 300);  // le message prend sa place
+  String info = l1;
+  if (l2.length() && !clockMsgH()) {
+    String r = l2;
+    if (r.startsWith("Réveil")) r = String("réveil") + r.substring(String("Réveil").length());
+    info = info.length() ? info + "  ·  " + r : r;
+  }
+  if (info.length()) centerFit(W / 2, 456, info, u8g2_font_fur14_tf, 300);
 }
 
 void drawPosterClock(time_t now, const struct tm& lt) {
@@ -1092,10 +1084,10 @@ void drawAlarmClock(time_t now, const struct tm& lt) {
 
 // ------------------------------------------------------------------ choix de l'écran horloge
 String pauseLine(time_t now) {
-  if (gPausedUntil <= now) return "Quai d'heure · en veille";
+  if (gPausedUntil <= now) return "OptiGo · en veille";
   struct tm pt;
   localTm(gPausedUntil, gUtcOffset, &pt);
-  return String("Quai d'heure · en pause jusqu'à ") + hhmmStr(pt.tm_hour, pt.tm_min);
+  return String("OptiGo · en pause jusqu'à ") + hhmmStr(pt.tm_hour, pt.tm_min);
 }
 
 // Palettes (tableaux d'aéroport à volets) : chaque chiffre sur sa plaque noire, fendue en son milieu
@@ -1396,89 +1388,100 @@ int richPara(int x, int y, int w, const String& s, const uint8_t* fr, const uint
   }
   return y + lh;
 }
+// V10 · Magazine (version B) : « Départs » et l'heure en grand, la station et la date en italique, puis une ligne par
+// transport — sa pastille, le terminus, des pointillés jusqu'aux minutes, les passages suivants en italique dessous —
+// et, en bas, une phrase (« Partez maintenant pour la 1. », ou le message du moment) et le prochain rendez-vous.
+// Une perturbation garde son bandeau noir à la place du bas de page.
+String hFr(const String& t) {  // « 6:05 » → « 6 h 05 »
+  int c = t.indexOf(':');
+  return c > 0 ? t.substring(0, c) + " h " + t.substring(c + 1) : t;
+}
+String lineArticleLow(JsonObject e) {
+  String s = lineArticle(e);
+  if (s.length() && s[0] >= 'A' && s[0] <= 'Z') s[0] = s[0] - 'A' + 'a';
+  return s;
+}
 void drawMagazine(JsonDocument& d) {
-  int reserve = boardBands(d);
-  struct tm lt;
-  localTm(time(nullptr), gUtcOffset, &lt);
-  const uint8_t *R = u8g2_font_timR18_tf, *B = u8g2_font_timB18_tf;
-  text(PX, PY + 20, (String(DAYS_CAP[mondayFirst(lt)]) + " " + lt.tm_mday + " " + MONTHS_LONG[lt.tm_mon]).c_str(), R);
-  String tmp = boardTemp(d);
-  if (tmp.length()) text(W - PX, PY + 20, tmp.c_str(), R, true);
-  display.fillRect(PX, PY + 32, W - 2 * PX, 1, INK);
-  String clk = boardClock(d);
-  int c = clk.indexOf(':');
-  String big = c > 0 ? clk.substring(0, c) + " h " + clk.substring(c + 1) : clk;
-  drawText2x(PX, PY + 32 + 66, big.c_str(), u8g2_font_timB24_tf);
-  JsonArray es = boardEntries(d);
-  int y = PY + 32 + 66 + 62, maxY = H - 20 - reserve;
-  if (!es.size()) { text(PX, y, "Aucun transport choisi.", R); return; }
-  int k = 0;
-  for (JsonObject e : es) {
-    if (k++ >= 3 || y > maxY) break;
-    String sp = lineArticle(e);
-    if (!e["direction"].isNull()) sp += String(" vers ") + (const char*)(e["direction"] | "");
-    if (!entryOkE(e)) sp += " : pas de départ pour le moment.";
-    else {
-      int m = e["minutes"] | 0;
-      sp += m <= 0 ? String(" part **maintenant**") : String(" passe dans **") + m + (m == 1 ? " minute**" : " minutes**");
-      JsonArray f = e["following"];
-      sp += f.size() ? String(", puis à ") + f[0].as<const char*>() + "." : String(".");
-    }
-    y = richPara(PX, y, W - 2 * PX, sp, u8g2_font_timR24_tf, u8g2_font_timB24_tf, 36, maxY) + 10;
+  const uint8_t *TB = u8g2_font_timB18_tf, *DB = u8g2_font_timB24_tf, *IT = u8g2_font_lubI14_tf;
+  JsonObject a = infoBarItem(d);
+  bool event = !a.isNull() && strcmp(a["kind"] | "", "event") == 0;
+  bool alert = !a.isNull() && !event;
+  bool music = false;
+  String msg = ruleTextFor(d, &music);
+  int reserve = 0;
+  if (alert) {
+    drawBands(a, true, String(""), false);
+    reserve = bandsReserve(true, false);
   }
-}
-
-// Largeur des grands chiffres de drawBigTime (pour les poser à gauche)
-int bigTimeWidth(int hour, int dw, int t) {
-  int gap = t <= 8 ? 22 : t + 10;
-  int d[4] = {hour / 10, hour % 10, 0, 0};
-  bool skip = !gClockOpts.zero && hour < 10;
-  int total = t + gap;
-  for (int i = skip ? 1 : 0; i < 4; i++) total += (i < 2 && d[i] == 1 ? t : dw) + gap;
-  return total - gap;
-}
-// Minimal : l'heure en chiffres fins, à gauche, et une seule ligne d'info : « 12  3 min    T2  6 min »
-void drawMinimal(JsonDocument& d) {
-  int reserve = boardBands(d);
   struct tm lt;
   localTm(time(nullptr), gUtcOffset, &lt);
-  int top = 96 - (reserve ? 30 : 0);
-  bool zero = gClockOpts.zero;
-  gClockOpts.zero = false;  // « 8:42 », jamais « 08:42 » : le thème garde son dessin
-  int tw = bigTimeWidth(lt.tm_hour, 74, 6);
-  drawBigTime(lt.tm_hour, lt.tm_min, PX + 20 + tw / 2, top, 74, 150, 6);
-  gClockOpts.zero = zero;
+  // en-tête
+  drawText2x(PX, PY + 42, "Départs", TB);
+  String clk = hFr(boardClock(d));
+  if (clk.length()) drawText2x(W - PX - 2 * textWidth(clk.c_str(), TB), PY + 42, clk.c_str(), TB);
   JsonArray es = boardEntries(d);
-  int x = PX + 20, base = top + 150 + 64;
+  String sub = es.size() ? String((const char*)(es[0]["station"] | "")) : String("");
+  String day = String(DAYS_LONG[mondayFirst(lt)]) + " " + lt.tm_mday + " " + MONTHS_LONG[lt.tm_mon];
+  sub = sub.length() ? sub + " · " + day : day;
+  String tmp = boardTemp(d);
+  if (tmp.length()) sub += String(" · ") + tmp;
+  u8g2.setFont(IT);
+  text(PX, PY + 72, cutToWidth(sub, W - 2 * PX).c_str(), IT);
+  display.fillRect(PX, PY + 84, W - 2 * PX, 3, INK);
+  // une ligne par transport
+  int footTop = alert ? H - reserve - 6 : H - 62;
+  int top = PY + 98;
+  if (!es.size()) { text(PX, top + 40, "Aucun transport choisi.", DB); }
+  int n = es.size() < 3 ? es.size() : 3;
+  int rowH = n ? (footTop - top) / n : 0;
+  if (rowH > 100) rowH = 100;
   int k = 0;
   for (JsonObject e : es) {
     if (k++ >= 3) break;
+    bool more = e["following"].size() > 0 && rowH >= 70;
+    int base = top + (more ? 36 : rowH / 2 + 12);
     String code = e["line"]["code"] | "?";
-    String mn = entryOkE(e) ? (minNum(e) + (*minUnit(e) ? " min" : "")) : String("-");
-    int need = textWidth(code.c_str(), F_R24) + 12 + textWidth(mn.c_str(), F_B24) + 40;
-    if (x + need > W - PX) break;
-    text(x, base, code.c_str(), F_R24);
-    x += textWidth(code.c_str(), F_R24) + 12;
-    text(x, base, mn.c_str(), F_B24);
-    x += textWidth(mn.c_str(), F_B24) + 40;
+    int bw = badge(PX, base - 10, 17, code.c_str(), e["line"]["mode"] | "metro");
+    int dx = PX + bw + 14;
+    String mn = entryOkE(e) ? minWithUnit(e) : String("—");
+    int mw = 2 * textWidth(mn.c_str(), TB);
+    drawText2x(W - PX - mw, base + 6, mn.c_str(), TB);
+    u8g2.setFont(DB);
+    String dest = cutToWidth(destOf(e), W - PX - mw - 48 - dx);
+    text(dx, base, dest.c_str(), DB);
+    for (int x = dx + textWidth(dest.c_str(), DB) + 12; x < W - PX - mw - 14; x += 7) display.fillRect(x, base - 2, 2, 2, INK);
+    if (more) {
+      String f = "puis";
+      int i = 0;
+      for (JsonVariant t : e["following"].as<JsonArray>()) {
+        if (i++ >= 3) break;
+        f += String(i == 1 ? " " : " · ") + hFr(String((const char*)(t | "")));
+      }
+      text(dx, base + 28, f.c_str(), IT);
+    }
+    top += rowH;
   }
-  if (!es.size()) text(PX + 20, base, "Aucun transport choisi", F_R24);
-}
-
-// Gros texte : l'heure et le prochain départ, énormes (deux fois la police de 58 px) ; rien d'autre
-void drawGros(JsonDocument& d) {
-  int reserve = boardBands(d);
-  String clk = boardClock(d);
-  int b1 = 150 - (reserve ? 16 : 0);
-  drawText2x(PX, b1, clk.c_str(), u8g2_font_logisoso58_tf);
-  JsonArray es = boardEntries(d);
-  if (!es.size()) { text(PX, b1 + 100, "Aucun transport choisi", F_B24); return; }
-  JsonObject e = es[0];
-  int b2 = b1 + 152 - (reserve ? 24 : 0);
-  int bw = badge(PX, b2 - 56, 46, e["line"]["code"] | "?", e["line"]["mode"] | "metro") + 24;
-  String num = entryOkE(e) ? minNum(e) : String("-");
-  drawText2x(PX + bw, b2, num.c_str(), u8g2_font_logisoso58_tf);
-  if (entryOkE(e) && *minUnit(e)) drawText2x(PX + bw + 2 * textWidth(num.c_str(), u8g2_font_logisoso58_tf) + 20, b2, "min", u8g2_font_logisoso42_tf);
+  // bas de page : une phrase et le prochain rendez-vous
+  if (alert) return;
+  display.fillRect(PX, H - 62, W - 2 * PX, 1, INK);
+  String right = "";
+  if (event) {
+    String t = a["time"] | "";
+    right = String((const char*)(a["title"] | "")) + (t.length() ? String(" ") + hFr(t) : String(""));
+  }
+  int rw = right.length() ? textWidth(right.c_str(), u8g2_font_timB14_tf) : 0;
+  if (rw > (W - 2 * PX) / 2) { u8g2.setFont(u8g2_font_timB14_tf); right = cutToWidth(right, (W - 2 * PX) / 2); rw = textWidth(right.c_str(), u8g2_font_timB14_tf); }
+  if (rw) text(W - PX, H - 30, right.c_str(), u8g2_font_timB14_tf, true);
+  String left = msg;
+  if (!left.length() && es.size() && entryOkE(es[0]) && !es[0]["leave"].isNull()) {
+    int v = es[0]["leave"] | 0;
+    left = (v <= 0 ? String("Partez maintenant pour ") : String("Partez dans ") + v + " min pour ") + lineArticleLow(es[0]) + ".";
+  }
+  if (left.length()) {
+    u8g2.setFont(IT);
+    left = cutToWidth(String("« ") + left + " »", W - 2 * PX - rw - 24);
+    text(PX, H - 30, left.c_str(), IT);
+  }
 }
 
 // ------------------------------------------------------------------ 10.0 · « En route » : le trajet lancé par « Partir »

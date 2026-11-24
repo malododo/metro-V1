@@ -1,12 +1,14 @@
 // Les horloges de l'objet, dessinées dans l'espace de l'écran (800 × 480 px) avec les mêmes positions que
 // clock_alarm.h : l'aperçu montre exactement ce que l'objet affiche (le message en bas, les lignes qui tiennent).
 import React from "react";
-import { Text, View } from "react-native";
+import { Image, Text, View } from "react-native";
 
 import { ClockOptions, ClockStyle, faceOptions } from "@/src/api";
 import { Ctx, fitText, FontKey, fontStyle, Icon, key, resetKeys, SCREEN_H, SCREEN_W, T, textW } from "@/src/components/EinkCanvas";
 import { AnalogDial, ClockData, EpureDial, frenchTime, gridWords, GRID_ROWS, SevenSegTime, StationDial } from "@/src/components/EinkClock";
 import { useTheme } from "@/src/theme";
+
+const ART_1900 = require("../../assets/images/clock-1900.png");
 
 const W = SCREEN_W;
 const H = SCREEN_H;
@@ -385,39 +387,14 @@ export function ClockCanvas({ style, data, options, message }: { style: ClockSty
       }),
     );
   } else if (style === "nouveau") {
-    // 10.0 · « 1900 », le cadran Art nouveau (secret : « 1900 » dans « Décrire ») : deux tiges recourbées et leurs
-    // lanternes, la plaque sous un arc, l'heure en grand dessous (comme drawNouveauClock)
-    const seg = (x1: number, y1: number, x2: number, y2: number, w = 3) => {
-      const len = Math.hypot(x2 - x1, y2 - y1), a = Math.atan2(y2 - y1, x2 - x1);
-      return <View key={key()} style={{ position: "absolute", left: (x1 + x2) / 2 - len / 2, top: (y1 + y2) / 2 - w / 2, width: len + 1, height: w, backgroundColor: c.ink, transform: [{ rotate: `${a}rad` }] }} />;
-    };
-    const arc = (cx: number, cy: number, r: number, a0: number, a1: number, w = 3, n = 24) => {
-      const p = Array.from({ length: n + 1 }, (_, i) => a0 + ((a1 - a0) * i) / n).map((a) => [cx + r * Math.cos(a), cy + r * Math.sin(a)]);
-      return p.slice(1).map((q, i) => seg(p[i][0], p[i][1], q[0], q[1], w));
-    };
-    for (const side of [0, 1]) {
-      const x = side ? W - 64 : 64, dir = side ? -1 : 1;
-      out.push(seg(x, H - 22, x, 150, 5));
-      out.push(...arc(x + dir * 46, 150, 45.5, side ? -0.1 : 3.24, side ? -1.75 : 4.88, 4));
-      for (let y = 196; y < H - 40; y += 64) out.push(...arc(x - dir * 2, y, 9.5, side ? 1.0 : 2.14, side ? 5.3 : -2.16, 2, 12)); // les nœuds
-      const lx = x + dir * 46;
-      out.push(
-        <View key={key()} style={{ position: "absolute", left: lx - 17, top: 92 - 17, width: 34, height: 34, borderRadius: 17, borderWidth: 6, borderColor: c.ink }} />,
-        <View key={key()} style={{ position: "absolute", left: lx - 7, top: 92 - 7, width: 8, height: 8, borderRadius: 4, backgroundColor: c.ink }} />,
-        <View key={key()} style={{ position: "absolute", left: lx - 5, top: 92 + 16, width: 11, height: 6, backgroundColor: c.ink }} />,
-      );
-    }
-    out.push(...arc(W / 2, 470, 380, 3.66, 5.76, 3, 40));
-    out.push(
-      <View key={key()} style={{ position: "absolute", left: 162, top: 22, width: W - 324, height: 74, borderRadius: 14, borderWidth: 2, borderColor: c.ink }} />,
-      <View key={key()} style={{ position: "absolute", left: 170, top: 30, width: W - 340, height: 58, borderRadius: 10, backgroundColor: c.ink }} />,
-    );
-    out.push(SerifC({ ink: c.paper, paper: c.ink }, 71, "QUAI D'HEURE", 22, true, W - 360));
+    // V10 · « 1900 », d'après Porte Dauphine (comme drawNouveauClock) : la même image que l'objet (marquise, arc,
+    // panneau, clôtures ; esp32/tools/gen_1900.py), l'heure et la date sous le panneau
+    out.push(<Image key={key()} source={ART_1900} style={{ position: "absolute", left: 0, top: 0, width: W, height: H, tintColor: c.ink }} />);
     const nw = noonWord(data.hour, data.minute);
-    out.push(T(c, W / 2, 300, nw ?? hm(data.hour, data.minute), nw ? "N116" : "N92", { w: W - 200, align: "center" }));
+    out.push(T(c, W / 2, 419, nw ?? hm(data.hour, data.minute), "N84", { w: 320, align: "center" }));
     const [n1, n2] = infoLines(data, o);
-    if (n1) out.push(SerifC(c, 384, n1, 22, false, W - 300));
-    if (n2 && !msgH) out.push(SerifC(c, 420, n2, 16, false, W - 300)); // le message prend sa place (comme l'objet)
+    const info = [n1, n2 && !msgH ? n2.replace(/^Réveil/, "réveil") : ""].filter(Boolean).join("  ·  ");
+    if (info) out.push(T(c, W / 2, 456, info, "R14", { w: 300, align: "center" }));
   } else if (style === "poster") {
     // 10.0 · Affiche : « Il est » en petit, puis chaque mot de l'heure sur sa ligne, à gauche, en très grand (drawPosterClock)
     const [w2, w3] = frenchTime(data.hour, data.minute);

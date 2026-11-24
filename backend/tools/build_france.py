@@ -68,10 +68,25 @@ def cmd_list(_a):
                             "aom": offer.get("nom_aom"), "why": why, "page": d.get("page_url")})
     from collections import Counter
     os.makedirs(os.path.dirname(REPORT), exist_ok=True)
-    json.dump({"datasets": len(pt), "files": len(feeds), "skipped": sorted(skipped, key=lambda x: (x["why"], x["title"] or ""))},
+    # V10 : les réseaux lus sans horaires en direct, et pourquoi (SIRI à brancher, positions seules, clé, rien publié)
+    live = []
+    for d in pt:
+        if france.why_skipped(d, known) not in (None, "deja-lu"):
+            continue
+        gap = france.live_gap(d)
+        if gap:
+            offer = next(iter(d.get("offers") or []), {}) or {}
+            live.append({"id": d.get("id"), "title": d.get("title"), "label": offer.get("nom_commercial"), "aom": offer.get("nom_aom"),
+                         "gap": gap, "page": d.get("page_url"),
+                         "rt": [{"format": r.get("format"), "url": r.get("original_url") or r.get("url"), "features": r.get("features")}
+                                for r in d.get("resources") or [] if "siri" in (r.get("format") or "").lower() or (r.get("format") or "").lower() == "gtfs-rt"]})
+    json.dump({"datasets": len(pt), "files": len(feeds), "skipped": sorted(skipped, key=lambda x: (x["why"], x["title"] or "")),
+               "not_live": sorted(live, key=lambda x: (x["gap"], x["title"] or ""))},
               open(REPORT, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     for why, n in Counter(x["why"].split(":")[0] for x in skipped).most_common():
         print(f"   {n} jeux laissés de côté : {why}")
+    for gap, n in Counter(x["gap"] for x in live).most_common():
+        print(f"   {n} réseaux sans horaires en direct : {gap}")
     for x in skipped:
         if x["why"].startswith("sans-gtfs"):
             print(f"   – {x['title']} ({x['why']})")
@@ -113,7 +128,8 @@ def _codes(net: str) -> list[str]:
 
 
 def _live(m: dict) -> bool:
-    return bool(m.get("rt") or m.get("siri") or m.get("live")) and not m.get("rt_trial")
+    return (bool(m.get("rt") or m.get("siri") or m.get("live") or str(m.get("region") or "") in france.SIRI_BY_REGION)
+            and not m.get("rt_trial"))
 
 
 def cmd_finish(_a):
@@ -175,6 +191,8 @@ def cmd_finish(_a):
         reg = near[1] if near else None
         m.update({"center": [lat, lon], "radius_km": radius, "region": reg, "stops": len(pts), "cells": france.cells(pts)})
         m["city"] = near[0] if near else m.get("aom") or m["label"]  # la commune au centre du réseau
+        if france.needs_subset(m):  # V10, point 2 : grand réseau, seules les gares demandées restent en mémoire
+            m["subset"] = True
         kept[k] = m
         areas.append(((lat, lon), radius, _codes(k)))
         for p in pts:

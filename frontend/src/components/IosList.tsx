@@ -8,6 +8,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { reduceMotionNow } from "@/src/a11y";
 import { stillFrame } from "@/src/motion";
+import { ScrollLock } from "@/src/components/ScrollLock";
 import { useKeyboardLift } from "@/src/components/Sheet";
 import { PressableScale, Toggle } from "@/src/components/ui";
 import { t } from "@/src/i18n";
@@ -319,12 +320,48 @@ export function AfterTransition({ children, height }: { children: React.ReactNod
 // tiré vers le bas, il grossit un peu. Le bouton retour nomme la page d'où l'on vient.
 // bleed : le contenu va d'un bord à l'autre (carrousels) ; chaque section remet elle-même ses marges
 // Une page qui défile peut se figer le temps d'un geste (déplacer une case de l'éditeur, tourner un cadran…)
-export const ScrollLock = React.createContext<(locked: boolean) => void>(() => undefined);
+export { ScrollLock };
+
+// V10 : une page de réglages posée dans une autre (pages réunies : « Agenda », « Réveils et son », « L'objet »…).
+// Sa SubPage ne dessine alors ni barre, ni grand titre : seulement un titre de partie, puis son contenu.
+export const Embedded = React.createContext(false);
+export function Section({ children, title }: { children: React.ReactNode; title?: string }) {
+  return (
+    <Embedded.Provider value={true}>
+      <EmbeddedPart title={title}>{children}</EmbeddedPart>
+    </Embedded.Provider>
+  );
+}
+const PartTitle = React.createContext<string | undefined>(undefined);
+function EmbeddedPart({ children, title }: { children: React.ReactNode; title?: string }) {
+  return <PartTitle.Provider value={title}>{children}</PartTitle.Provider>;
+}
+function EmbeddedPage({ title, children, testID, right }: { title: string; children: React.ReactNode; testID?: string; right?: React.ReactNode }) {
+  const s = useStyles();
+  const part = React.useContext(PartTitle);
+  const head = part === undefined ? title : part;
+  return (
+    <View testID={testID}>
+      {head ? (
+        <View style={s.partHead}>
+          <Text style={s.partTitle}>{t(head)}</Text>
+          {right ?? null}
+        </View>
+      ) : null}
+      {children}
+    </View>
+  );
+}
 
 // 10.0 (harmonisation) : un en-tête commun — le grand titre, `lead` (une phrase : à quoi sert la page) et `action`
 // (l'action principale de la page, en gros bouton sous la phrase)
 export type PageAction = { label: string; icon?: string; onPress: () => void; testID?: string };
-export function SubPage({ title, back = "Réglages", children, testID, right, bleed, lead, action }: { title: string; back?: string; children: React.ReactNode; testID?: string; right?: React.ReactNode; bleed?: boolean; lead?: string; action?: PageAction }) {
+export function SubPage(props: { title: string; back?: string; children: React.ReactNode; testID?: string; right?: React.ReactNode; bleed?: boolean; lead?: string; action?: PageAction }) {
+  const embedded = React.useContext(Embedded);
+  if (embedded) return <EmbeddedPage title={props.title} testID={props.testID} right={props.right}>{props.children}</EmbeddedPage>;
+  return <FullPage {...props} />;
+}
+function FullPage({ title, back = "Réglages", children, testID, right, bleed, lead, action }: { title: string; back?: string; children: React.ReactNode; testID?: string; right?: React.ReactNode; bleed?: boolean; lead?: string; action?: PageAction }) {
   const params = useLocalSearchParams<{ from?: string }>();
   if (params?.from === "home") back = "Accueil"; // page ouverte depuis l'accueil (tuile, bouton rond, « Aujourd'hui »…)
   else if (params?.from === "ecran") back = "Écran"; // depuis « Réglages de l'écran »
@@ -421,6 +458,8 @@ const useStyles = makeStyles((c) => ({
   navLine: { position: "absolute", left: 0, right: 0, bottom: 0, height: 1, backgroundColor: c.divider },
   back: { height: 44, maxWidth: 140, paddingHorizontal: 8, flexDirection: "row", alignItems: "center", alignSelf: "flex-start" },
   backText: { fontFamily: fonts.regular, fontSize: 17, color: c.brandPrimary },
+  partHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 40, marginBottom: -14, paddingHorizontal: 4 },
+  partTitle: { fontFamily: fonts.bold, fontSize: 22, letterSpacing: -0.4, color: c.onSurface },
   title: { fontFamily: fonts.bold, fontSize: 34, letterSpacing: -0.8, color: c.onSurface, paddingHorizontal: 4, marginTop: 4 },
   lead: { marginTop: 4, paddingHorizontal: 4, fontFamily: fonts.regular, fontSize: 15.5, lineHeight: 21.5, color: c.muted },
   action: { marginTop: 16, height: 50, borderRadius: 25, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, paddingHorizontal: 20 },

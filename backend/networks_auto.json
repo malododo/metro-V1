@@ -110,6 +110,7 @@
   ],
   "auto": true,
   "aom": "CA du Pays de Saint-Omer",
+  "rt": "https://proxy.transport.data.gouv.fr/resource/mouveo-saint-omer-gtfs-rt-trip-update",
   "center": [
    50.7347,
    2.2738
@@ -527,6 +528,7 @@
    "https://api.pysae.com/api/v4/groups/st-tropez/gtfs/pub"
   ],
   "auto": true,
+  "rt": "https://pysae.com/api/v2/groups/st-tropez/gtfs-rt",
   "center": [
    43.2645,
    6.6508
@@ -552,6 +554,7 @@
   ],
   "auto": true,
   "aom": "CC de la Plaine d'Estrées",
+  "rt": "https://api.oisemob.cityway.fr/dataflow/horaire-tc-tr/download?provider=HOPLA&dataFormat=gtfs-rt",
   "center": [
    49.3785,
    2.6608
@@ -647,18 +650,18 @@
   "static": [
    "https://transport.data.gouv.fr/resources/75062/download",
    "https://www.data.gouv.fr/api/1/datasets/r/b9a0f32e-4386-454c-8759-b82653fa861e",
-   "https://static.data.gouv.fr/resources/horaires-theoriques-des-lignes-urbaines-et-interurbaines-sur-le-reseau-alesy-gtfs/20261102-092556/gtfs-is-20261102.zip"
+   "https://static.data.gouv.fr/resources/horaires-theoriques-des-lignes-urbaines-et-interurbaines-sur-le-reseau-alesy-gtfs/20261123-071958/gtfs-is-20261123.zip"
   ],
   "auto": true,
   "aom": "SM transports publics du bassin d'Alès",
   "rt": "https://alesy.plateforme-2cloud.com/api/gtfsrt/2.0/tripupdates/ALESY-6574-4401-7572/bin",
   "center": [
    44.1339,
-   4.0835
+   4.0838
   ],
   "radius_km": 26.6,
   "region": "76",
-  "stops": 928,
+  "stops": 929,
   "city": "Alès",
   "cells": [
    [
@@ -702,12 +705,12 @@
   "auto": true,
   "aom": "Conseil régional du Grand-Est",
   "center": [
-   48.6947,
-   6.2498
+   48.6944,
+   6.2503
   ],
-  "radius_km": 176.3,
+  "radius_km": 176.4,
   "region": "44",
-  "stops": 16439,
+  "stops": 16432,
   "city": "Pulnoy",
   "cells": [
    [
@@ -1500,10 +1503,6 @@
    ],
    [
     199,
-    11
-   ],
-   [
-    199,
     16
    ],
    [
@@ -1560,10 +1559,6 @@
    ],
    [
     203,
-    17
-   ],
-   [
-    203,
     44
    ],
    [
@@ -1578,7 +1573,8 @@
     210,
     53
    ]
-  ]
+  ],
+  "subset": true
  },
  "fr183d769ad2": {
   "label": "Réseau maritime Corsica Ferries",
@@ -1658,7 +1654,8 @@
     177,
     33
    ]
-  ]
+  ],
+  "subset": true
  },
  "fr1a69f0752c": {
   "label": "Fablio",
@@ -1696,12 +1693,12 @@
   "auto": true,
   "aom": "Région Centre-Val de Loire (CC Vierzon-Sologne-Berry)",
   "center": [
-   47.6932,
+   47.6933,
    1.5083
   ],
   "radius_km": 122.1,
   "region": "24",
-  "stops": 6379,
+  "stops": 6378,
   "city": "Mer",
   "cells": [
    [
@@ -2096,7 +2093,8 @@
     195,
     6
    ]
-  ]
+  ],
+  "subset": true
  },
  "fr1e098ce41c": {
   "label": "Tanéo",
@@ -2144,6 +2142,7 @@
    "https://pysae.com/api/v2/groups/rayol-canadel/gtfs/pub"
   ],
   "auto": true,
+  "rt": "https://pysae.com/api/v2/groups/rayol-canadel/gtfs-rt",
   "center": [
    43.1598,
    6.4732
@@ -2408,6 +2407,35 @@
    [
     179,
     4
+   ]
+  ]
+ },
+ "fr2729738b53": {
+  "label": "Navettes saisonnières Val d'Isère",
+  "dataset": "6798942abc43332729738b53",
+  "static": [
+   "https://transport.data.gouv.fr/resources/83629/download",
+   "https://www.data.gouv.fr/api/1/datasets/r/d6c3eae8-fab6-4ff2-adc2-32bb2d213dd7",
+   "https://zenbus.net/gtfs/static/download.zip?dataset=valdisere"
+  ],
+  "auto": true,
+  "rt": "https://zenbus.net/gtfs/rt/poll.proto?dataset=valdisere",
+  "center": [
+   45.4619,
+   6.966
+  ],
+  "radius_km": 10.0,
+  "region": "84",
+  "stops": 10,
+  "city": "Val-d'Isère",
+  "cells": [
+   [
+    181,
+    27
+   ],
+   [
+    181,
+    28
    ]
   ]
  },
@@ -2866,12 +2894,12 @@
   "auto": true,
   "aom": "Nantes Métropole",
   "center": [
-   47.3488,
-   -0.9422
+   47.3492,
+   -0.9406
   ],
   "radius_km": 127.4,
   "region": "52",
-  "stops": 6515,
+  "stops": 6519,
   "city": "Montrelais",
   "cells": [
    [
@@ -3403,6 +3431,10 @@
     5
    ],
    [
+    193,
+    6
+   ],
+   [
     194,
     -16
    ],
@@ -3506,7 +3538,8 @@
     203,
     17
    ]
-  ]
+  ],
+  "subset": true
  },
  "fr36ebac182c": {
   "label": "BreizhGo",
@@ -4171,7 +4204,8 @@
     202,
     12
    ]
-  ]
+  ],
+  "subset": true
  },
  "fr38c17e8bc2": {
   "label": "La Navette de Gaillac",
@@ -4966,7 +5000,8 @@
     183,
     12
    ]
-  ]
+  ],
+  "subset": true
  },
  "fr3d391cbed7": {
   "label": "TER-SNCF Sud Provence Alpes Côte d'Azur (Zou)",
@@ -5360,7 +5395,8 @@
     185,
     19
    ]
-  ]
+  ],
+  "subset": true
  },
  "fr3d391cbeec": {
   "label": "Zou !",
@@ -5630,7 +5666,8 @@
     179,
     26
    ]
-  ]
+  ],
+  "subset": true
  },
  "fr3d6436b548": {
   "label": "TEDBUS",
@@ -5806,17 +5843,17 @@
   "static": [
    "https://transport.data.gouv.fr/resources/83787/download",
    "https://transport.data.gouv.fr/resources/83787/download",
-   "https://static.data.gouv.fr/resources/skibus-vallee-des-belleville/20261119-065657/gtfs-belleville.zip"
+   "https://static.data.gouv.fr/resources/skibus-vallee-des-belleville/20261123-141133/gtfs-prod-20112026-0320-1.zip"
   ],
   "auto": true,
   "center": [
-   45.3218,
-   6.5642
+   45.2988,
+   6.5775
   ],
-  "radius_km": 13.5,
+  "radius_km": 16.3,
   "region": "84",
-  "stops": 32,
-  "city": "Les Belleville",
+  "stops": 24,
+  "city": "Orelle",
   "cells": [
    [
     181,
@@ -5834,6 +5871,7 @@
   ],
   "auto": true,
   "aom": "CA du Pays de l'Or",
+  "rt": "https://proxy.transport.data.gouv.fr/resource/transpor-gtfs-rt-trip-update",
   "center": [
    43.5699,
    4.0065
@@ -5863,6 +5901,7 @@
   ],
   "auto": true,
   "aom": "CA du Pays de l'Or",
+  "rt": "https://proxy.transport.data.gouv.fr/resource/transpor-gtfs-rt-trip-update",
   "center": [
    43.5699,
    4.0077
@@ -6474,7 +6513,8 @@
     195,
     9
    ]
-  ]
+  ],
+  "subset": true
  },
  "fr5c607bc19e": {
   "label": "SudLib",
@@ -6486,6 +6526,7 @@
   ],
   "auto": true,
   "aom": "Martinique Transport",
+  "rt": "https://api.pysae.com/api/v4/groups/sud_lib/gtfs-rt",
   "center": [
    14.5584,
    -61.0545
@@ -6511,6 +6552,7 @@
   ],
   "auto": true,
   "aom": "Martinique Transport",
+  "rt": "https://api.pysae.com/api/v4/groups/sud_lib/gtfs-rt",
   "center": [
    14.5251,
    -60.9184
@@ -6670,7 +6712,8 @@
     183,
     19
    ]
-  ]
+  ],
+  "subset": true
  },
  "fr5f76593f69": {
   "label": "TUL",
@@ -6706,6 +6749,7 @@
    "https://api.pysae.com/api/v4/groups/cavalaire-h/gtfs/pub"
   ],
   "auto": true,
+  "rt": "https://pysae.com/api/v2/groups/cavalaire/gtfs-rt",
   "center": [
    43.1805,
    6.5219
@@ -7036,6 +7080,31 @@
    ]
   ]
  },
+ "fr6b8a911688": {
+  "label": "Réseau urbain Yolé",
+  "dataset": "69c2b4e8c305846b8a911688",
+  "static": [
+   "https://transport.data.gouv.fr/resources/84326/download",
+   "https://transport.data.gouv.fr/resources/84326/download",
+   "https://static.data.gouv.fr/resources/reseau-transport-urbain-yole-bus-gtfs-1/20261123-160348/yole-bus.zip"
+  ],
+  "auto": true,
+  "rt": "https://api.pysae.com/api/v4/groups/challans/gtfs-rt",
+  "center": [
+   46.845,
+   -1.8783
+  ],
+  "radius_km": 10.0,
+  "region": "52",
+  "stops": 80,
+  "cells": [
+   [
+    187,
+    -8
+   ]
+  ],
+  "city": "Challans"
+ },
  "fr6c5d8fdc46": {
   "label": "May'Bus",
   "dataset": "5cf8e07a6f44416c5d8fdc46",
@@ -7112,6 +7181,7 @@
   ],
   "auto": true,
   "aom": "CA du Bassin de Bourg-en-Bresse",
+  "rt": "https://proxy.transport.data.gouv.fr/resource/rubis-bourg-en-bresse-gtfs-rt-trip-update",
   "center": [
    46.2679,
    5.2118
@@ -7434,7 +7504,8 @@
     203,
     17
    ]
-  ]
+  ],
+  "subset": true
  },
  "fr7116a4bccd": {
   "label": "Navette estivale Ramatuelle",
@@ -7445,6 +7516,7 @@
    "https://api.pysae.com/api/v4/groups/keolis-yr25/gtfs/pub"
   ],
   "auto": true,
+  "rt": "https://pysae.com/api/v2/groups/keolis-yr25/gtfs-rt",
   "center": [
    43.2131,
    6.624
@@ -7802,6 +7874,7 @@
   ],
   "auto": true,
   "aom": "CA Quimperlé Communauté",
+  "rt": "https://pysae.com/api/v2/groups/quimperle/gtfs-rt",
   "center": [
    47.8732,
    -3.5828
@@ -7846,6 +7919,7 @@
    "https://api.pysae.com/api/v4/groups/suma-22ua/gtfs/pub"
   ],
   "auto": true,
+  "rt": "https://pysae.com/api/v2/groups/suma-22ua/gtfs-rt",
   "center": [
    43.274,
    6.5422
@@ -8362,6 +8436,7 @@
   ],
   "auto": true,
   "aom": "CA du Centre Littoral",
+  "rt": "https://cacl.plateforme-2cloud.com/api/gtfsrt/2.0/tripupdates/CACL-1823-7594-1349/bin",
   "center": [
    4.8506,
    -52.3297
@@ -8387,6 +8462,7 @@
   ],
   "auto": true,
   "aom": "CA du Centre Littoral",
+  "rt": "https://cacl.plateforme-2cloud.com/api/gtfsrt/2.0/tripupdates/CACL-1823-7594-1349/bin",
   "center": [
    4.9248,
    -52.3153
@@ -8592,7 +8668,7 @@
   ]
  },
  "fr81f6adfdf7": {
-  "label": "TER-SNCF Auvergne Rhône-Alpes",
+  "label": "SNCF",
   "dataset": "6853c089b3ed5781f6adfdf7",
   "static": [
    "https://transport.data.gouv.fr/resources/83582/download",
@@ -8603,12 +8679,12 @@
   "aom": "Conseil régional d’Auvergne-Rhône-Alpes",
   "rt": "https://proxy.transport.data.gouv.fr/resource/sncf-gtfs-rt-trip-updates",
   "center": [
-   47.3228,
-   3.9114
+   47.3234,
+   3.9125
   ],
-  "radius_km": 538.1,
+  "radius_km": 538.0,
   "region": "27",
-  "stops": 3422,
+  "stops": 3423,
   "city": "Chalaux",
   "cells": [
    [
@@ -11715,7 +11791,8 @@
     210,
     53
    ]
-  ]
+  ],
+  "subset": true
  },
  "fr82b47766ea": {
   "label": "Navette saisonnière Col'ette",
@@ -11784,16 +11861,16 @@
   "static": [
    "https://transport.data.gouv.fr/resources/82682/download",
    "https://transport.data.gouv.fr/resources/82682/download",
-   "https://static.data.gouv.fr/resources/meribus-hiver/20260619-102403/gtfs.zip"
+   "https://static.data.gouv.fr/resources/meribus-ete/20261123-141235/gtfs.zip"
   ],
   "auto": true,
   "center": [
-   45.4002,
-   6.5688
+   45.4009,
+   6.5679
   ],
   "radius_km": 10.0,
   "region": "84",
-  "stops": 37,
+  "stops": 41,
   "city": "Les Allues",
   "cells": [
    [
@@ -12307,13 +12384,17 @@
   "aom": "Conseil régional de Bourgogne-Franche-Comté",
   "center": [
    47.6626,
-   6.045
+   6.0459
   ],
   "radius_km": 58.3,
   "region": "27",
-  "stops": 209,
+  "stops": 214,
   "city": "Scye",
   "cells": [
+   [
+    188,
+    24
+   ],
    [
     189,
     22
@@ -12612,7 +12693,8 @@
     185,
     10
    ]
-  ]
+  ],
+  "subset": true
  },
  "fr8a8de38bde": {
   "label": "Navettes saisonnières Gratibus",
@@ -12726,6 +12808,7 @@
   ],
   "auto": true,
   "aom": "CA du Beauvaisis",
+  "rt": "https://api.oisemob.cityway.fr/dataflow/horaire-tc-tr/download?provider=COROLIS_INT&dataFormat=gtfs-rt",
   "center": [
    49.4268,
    2.085
@@ -12952,6 +13035,7 @@
   ],
   "auto": true,
   "aom": "CA Vitré Communauté",
+  "rt": "https://gtfs.bus-tracker.fr/gtfs-rt/vitre/",
   "center": [
    48.0902,
    -1.2247
@@ -12993,6 +13077,7 @@
   ],
   "auto": true,
   "aom": "CA Vitré Communauté",
+  "rt": "https://gtfs.bus-tracker.fr/gtfs-rt/vitre/",
   "center": [
    48.0916,
    -1.2259
@@ -13073,16 +13158,20 @@
   "aom": "Région Auvergne-Rhône-Alpes (CC de Haute-Tarentaise)",
   "rt": "https://zenbus.net/gtfs/rt/poll.proto?dataset=tignes",
   "center": [
-   45.4696,
-   6.9077
+   45.4762,
+   6.9272
   ],
   "radius_km": 10.0,
   "region": "84",
-  "stops": 5,
+  "stops": 11,
   "city": "Tignes",
   "cells": [
    [
     181,
+    27
+   ],
+   [
+    182,
     27
    ]
   ]
@@ -13630,7 +13719,8 @@
     209,
     19
    ]
-  ]
+  ],
+  "subset": true
  },
  "frb3f829a37e": {
   "label": "Réseau maritime Corsica Linea",
@@ -13638,7 +13728,7 @@
   "static": [
    "https://transport.data.gouv.fr/resources/83510/download",
    "https://www.data.gouv.fr/api/1/datasets/r/13977931-86ae-4b7a-9598-d222333a5fbd",
-   "https://static.data.gouv.fr/resources/programme-des-rotations-corsica-linea/20261121-215005/gtfszipvvjlxn.zip"
+   "https://static.data.gouv.fr/resources/programme-des-rotations-corsica-linea/20261122-215002/gtfszipz2oq0l.zip"
   ],
   "auto": true,
   "center": [
@@ -13686,7 +13776,8 @@
     173,
     21
    ]
-  ]
+  ],
+  "subset": true
  },
  "frb5e4b1f3bd": {
   "label": "La Ronde Bourg Saint-Maurice",
@@ -13977,6 +14068,7 @@
   ],
   "auto": true,
   "aom": "CC Intercom Bernay Terres de Normandie",
+  "rt": "https://zenbus.net/gtfs/rt/poll.proto?src=true&dataset=bernay",
   "center": [
    49.0905,
    0.5953
@@ -14169,16 +14261,16 @@
   "static": [
    "https://transport.data.gouv.fr/resources/84102/download",
    "https://www.data.gouv.fr/api/1/datasets/r/cefefa57-65ca-4f9e-94be-c1fd3dc5551a",
-   "https://static.data.gouv.fr/resources/skibus-courchevel-hiver/20260703-154441/gtfs-prod-03072026-1051-1.zip"
+   "https://static.data.gouv.fr/resources/skibus-courchevel-hiver/20261123-140915/gtfs-prod-23-11-2026-10-18.zip"
   ],
   "auto": true,
   "center": [
-   45.4207,
-   6.6364
+   45.419,
+   6.6358
   ],
-  "radius_km": 10.6,
+  "radius_km": 10.5,
   "region": "84",
-  "stops": 37,
+  "stops": 31,
   "city": "Courchevel",
   "cells": [
    [
@@ -14311,12 +14403,12 @@
   "auto": true,
   "aom": "Conseil régional de Hauts-de-France",
   "center": [
-   49.5849,
-   3.5118
+   49.5836,
+   3.5097
   ],
-  "radius_km": 67.6,
+  "radius_km": 67.4,
   "region": "32",
-  "stops": 1124,
+  "stops": 1123,
   "city": "Bucy-lès-Cerny",
   "cells": [
    [
@@ -14639,11 +14731,11 @@
   "auto": true,
   "center": [
    45.3998,
-   6.6298
+   6.6315
   ],
-  "radius_km": 38.3,
+  "radius_km": 38.5,
   "region": "84",
-  "stops": 253,
+  "stops": 254,
   "city": "Pralognan-la-Vanoise",
   "cells": [
    [
@@ -14831,6 +14923,7 @@
    "https://api.pysae.com/api/v4/groups/keolis-hH93/gtfs/pub"
   ],
   "auto": true,
+  "rt": "https://pysae.com/api/v2/groups/keolis-hH93/gtfs-rt",
   "center": [
    43.2565,
    6.5389
@@ -15608,7 +15701,8 @@
     187,
     17
    ]
-  ]
+  ],
+  "subset": true
  },
  "fre3b9441b69": {
   "label": "Navettes estivales Chorges - Chanteloube",
@@ -15643,6 +15737,7 @@
    "https://pysae.com/api/v2/groups/croix-valmer/gtfs/pub"
   ],
   "auto": true,
+  "rt": "https://pysae.com/api/v2/groups/croix-valmer/gtfs-rt",
   "center": [
    43.2026,
    6.5691
@@ -15669,12 +15764,12 @@
   "auto": true,
   "aom": "CA Rochefort Océan",
   "center": [
-   45.2029,
-   -0.4257
+   45.2037,
+   -0.4251
   ],
-  "radius_km": 217.4,
+  "radius_km": 217.5,
   "region": "75",
-  "stops": 16784,
+  "stops": 16798,
   "city": "Donnezac",
   "cells": [
    [
@@ -16433,7 +16528,8 @@
     188,
     2
    ]
-  ]
+  ],
+  "subset": true
  },
  "fre953c71b48": {
   "label": "Ar bus",
@@ -16576,6 +16672,7 @@
   ],
   "auto": true,
   "aom": "CC Chinon, Vienne et Loire",
+  "rt": "https://app.pysae.com/api/v2/groups/cc-cvl-navette-estivale/gtfs-rt",
   "center": [
    47.1658,
    0.2406
@@ -16635,6 +16732,7 @@
   ],
   "auto": true,
   "aom": "CA Seine Normandie Agglomération",
+  "rt": "https://proxy.transport.data.gouv.fr/resource/giverny-vernon-gtfs-rt",
   "center": [
    49.0936,
    1.4946
@@ -16822,7 +16920,7 @@
    ]
   ]
  },
- "frf574c71b48": {
+ "frf574c71b48-2": {
   "label": "BreizhGo",
   "dataset": "658626a8a582bbf574c71b48",
   "static": [
@@ -16832,6 +16930,10 @@
   ],
   "auto": true,
   "aom": "Conseil régional de Bretagne",
+  "rt": [
+   "https://www.korrigo.bzh/ftp/OPENDATA/gtfsrt/TIBUS.GtfsRt.pb",
+   "https://www.korrigo.bzh/ftp/OPENDATA/gtfsrt/BREIZHGO_CAR_35.GtfsRt.pb"
+  ],
   "center": [
    48.55,
    -2.6702
@@ -16923,7 +17025,7 @@
    ]
   ]
  },
- "frf574c71b48-2": {
+ "frf574c71b48-3": {
   "label": "BreizhGo",
   "dataset": "658626a8a582bbf574c71b48",
   "static": [
@@ -16933,6 +17035,10 @@
   ],
   "auto": true,
   "aom": "Conseil régional de Bretagne",
+  "rt": [
+   "https://www.korrigo.bzh/ftp/OPENDATA/gtfsrt/TIBUS.GtfsRt.pb",
+   "https://www.korrigo.bzh/ftp/OPENDATA/gtfsrt/BREIZHGO_CAR_35.GtfsRt.pb"
+  ],
   "center": [
    48.2765,
    -4.2712
@@ -17038,6 +17144,10 @@
   ],
   "auto": true,
   "aom": "Conseil régional de Bretagne",
+  "rt": [
+   "https://www.korrigo.bzh/ftp/OPENDATA/gtfsrt/TIBUS.GtfsRt.pb",
+   "https://www.korrigo.bzh/ftp/OPENDATA/gtfsrt/BREIZHGO_CAR_35.GtfsRt.pb"
+  ],
   "center": [
    47.7027,
    -2.9187

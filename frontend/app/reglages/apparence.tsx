@@ -6,8 +6,11 @@ import { Pressable, View } from "react-native";
 import { Text } from "@/src/components/TText";
 
 import { APP_FONTS, chooseAppFont, loadAllAppFonts } from "@/src/appFonts";
-import { Group, MenuRow, SubPage, TINT, ToggleRow, useGrouped } from "@/src/components/IosList";
-import { t, useLang } from "@/src/i18n";
+import { Group, MenuRow, Row, Section, SubPage, TINT, ToggleRow, useGrouped } from "@/src/components/IosList";
+import { IconRow } from "@/src/components/AppRows";
+import A11yPart from "@/src/sections/accessibilite";
+import { getLangPref, LANG_LABEL, t, useLang } from "@/src/i18n";
+import { useRouter } from "expo-router";
 import { useGold } from "@/src/secrets";
 import { Accent, accentHex, ACCENTS, fonts, makeStyles, setAccent, setAccentIcons, setThemePreference, ThemePreference, useAppearance, useTheme } from "@/src/theme";
 
@@ -23,6 +26,7 @@ export default function Appearance() {
   const { colors, scheme } = useTheme();
   const { accent, appFont, preference, accentIcons } = useAppearance();
   useLang();
+  const router = useRouter();
   const gold = useGold();
   const [fontsReady, setFontsReady] = useState(false);
   useEffect(() => {
@@ -32,7 +36,7 @@ export default function Appearance() {
   const font = APP_FONTS.find((f) => f.key === appFont) ?? APP_FONTS[0];
 
   return (
-    <SubPage title="Apparence" testID="settings-appearance">
+    <SubPage title="Apparence et langue" testID="settings-appearance">
       {/* aperçu : une carte de l'accueil, dans la couleur et la police choisies */}
       <View style={[s.preview, { backgroundColor: g.card }]} testID="appearance-preview">
         <View style={[s.leave, { backgroundColor: colors.brandPrimary }]}>
@@ -50,7 +54,7 @@ export default function Appearance() {
             <Lucide name="map-pin" size={14} color={colors.brandPrimary} />
             <Text style={[s.chipText, { color: colors.brandPrimary }]}>{t("Domicile")}</Text>
           </View>
-          <Text style={[s.link, { color: colors.brandPrimary }]}>{t("Mes départs")} ›</Text>
+          <Text style={[s.link, { color: colors.brandPrimary }]}>{t("Mes lieux")} ›</Text>
           <View style={[s.toggle, { backgroundColor: colors.brandPrimary }]}>
             <View style={s.knob} />
           </View>
@@ -101,6 +105,15 @@ export default function Appearance() {
 
       <Text style={[s.fontSample, fontsReady && { fontFamily: font.family }]}>{t("Le métro arrive dans 3 minutes.")}</Text>
       <Text style={s.fontNote}>{t("Les grands chiffres de l’écran gardent leur police d’affichage ; celle de l’objet se règle dans Écran › Police.")}</Text>
+
+      {/* V10 (version B) : l'icône, la langue et l'accessibilité, sur la même page */}
+      <Group>
+        <IconRow />
+        <Row testID="row-language" icon="languages" tint={TINT.blue} label="Langue" value={getLangPref() === "auto" ? t("Automatique") : LANG_LABEL[getLangPref()]} onPress={() => router.push("/reglages/langue")} />
+      </Group>
+      <Section title="Accessibilité">
+        <A11yPart />
+      </Section>
     </SubPage>
   );
 }

@@ -1,0 +1,41 @@
+# Vérifications de l'appli : réglages rangés d'un seul côté, mêmes icônes pour la même chose, calculs purs (Labo,
+# chasse aux bugs), puis les types TypeScript. Seulement quand l'appli change ; un envoi plus récent annule celui en cours.
+name: Tests de l'appli
+on:
+  push:
+    branches: [main]
+    paths: ["frontend/**", "!frontend/scripts/captures.py", ".github/workflows/tests-appli.yml"]
+  pull_request:
+    paths: ["frontend/**"]
+  workflow_dispatch:
+concurrency:
+  group: tests-appli-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  appli:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Réglages rangés d'un seul côté (écran ou téléphone)
+        working-directory: frontend
+        run: node scripts/check-settings.js
+      - name: Mêmes icônes et mêmes couleurs pour la même chose
+        working-directory: frontend
+        run: node scripts/check-icons.js
+      - name: Labo — trajet en direct et affluence estimée (calculs purs)
+        working-directory: frontend
+        run: node --experimental-strip-types scripts/test-labo.mjs
+      - name: Chasse aux bugs V10 — code PIN, carte, plantages (calculs purs)
+        working-directory: frontend
+        run: node --experimental-strip-types scripts/test-bugs.mjs
+      - name: Installer
+        working-directory: frontend
+        run: yarn install --ignore-scripts
+      - name: Types TypeScript
+        working-directory: frontend
+        run: npx tsc --noEmit

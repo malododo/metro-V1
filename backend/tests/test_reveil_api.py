@@ -1,7 +1,7 @@
 """Réveils 10.0 — l'API (serveur lancé, EXPO_BACKEND_URL), comme les autres tests d'API.
 
 Ce qui est vérifié : suivre le réveil du téléphone ne met plus les réveils de l'appli en attente (appli 10.0), et
-plus jamais deux fois ; le doublon « même heure qu'un réveil de Quai d'heure » est écarté ; l'heure du réveil
+plus jamais deux fois ; le doublon « même heure qu'un réveil de OptiGo » est écarté ; l'heure du réveil
 « Téléphone » n'est pas écrasée par une liste ancienne de l'appli ; « reçu par l'objet » ; les nouveaux champs
 (écran au réveil, aussi dans l'Horloge) ; ce que l'objet reçoit reste lisible par l'ancien programme.
 """

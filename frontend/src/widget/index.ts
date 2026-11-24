@@ -156,7 +156,7 @@ export async function refreshWidget(v: DashboardView) {
   // widget « Compte à rebours » (natif) : les minutes défilent toutes seules jusqu'au passage, puis le suivant
   const times = [v.next_time, ...(v.following ?? [])].map((t) => epochOf(t ?? "")).filter((t): t is number => t != null);
   const title = [v.line?.code ? (/^\d/.test(v.line.code) ? `M${v.line.code}` : v.line.code) : null, v.station].filter(Boolean).join(" · ");
-  setCountdown(title || "Quai d’heure", v.direction ? `→ ${v.direction}` : "", times);
+  setCountdown(title || "OptiGo", v.direction ? `→ ${v.direction}` : "", times);
   const d = await withMeeting(widgetData(v), await lastWidgetData());
   await storage.setItem("widget_data", JSON.stringify(d));
   await drawAll(d);

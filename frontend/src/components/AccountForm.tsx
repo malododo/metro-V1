@@ -95,7 +95,7 @@ export function AccountForm({ site = false, start = "signup" }: { site?: boolean
         <View style={[s.heroIcon, { backgroundColor: colors.brandPrimary }]}>
           <Lucide name="user-round" size={30} color={colors.onBrandPrimary} />
         </View>
-        <Text style={s.heroTitle}>Votre compte Quai d’heure</Text>
+        <Text style={s.heroTitle}>Votre compte OptiGo</Text>
         <Text style={s.heroText}>Facultatif, mais bien pratique :</Text>
         <View style={s.perks}>
           {[

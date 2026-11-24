@@ -124,6 +124,21 @@ def test_trip_updates_merges_feeds_and_falls_back():
     async def garbage(url, headers, params):
         return b"\x0f\xff\xff"
     assert asyncio.run(rt.trip_updates("t_garbage", {"rt": "https://g/x"}, garbage)) == {}
+    # V10 : un flux en panne est réessayé de plus en plus loin (10 s, puis 20 s, 40 s…)
+    calls = []
+
+    async def down(url, headers, params):
+        calls.append(url)
+        raise TimeoutError("trop long")
+    rt._RT.pop("t_back", None)
+    rt._RT_FAILS.pop("t_back", None)
+    asyncio.run(rt.trip_updates("t_back", {"rt": "https://down/y"}, down))
+    asyncio.run(rt.trip_updates("t_back", {"rt": "https://down/y"}, down))
+    assert len(calls) == 1  # pas de nouvel appel tout de suite
+    rt._RT["t_back"] = (rt._RT["t_back"][0] - 11, {})
+    asyncio.run(rt.trip_updates("t_back", {"rt": "https://down/y"}, down))
+    assert len(calls) == 2 and rt._RT_FAILS["t_back"] == 2
+    assert rt._RT["t_back"][0] - (time.time() - rt.RT_TTL) > 15  # la fois suivante, 20 s d'attente
     # aucun flux branché (ou clé absente) : aucun appel
     assert asyncio.run(rt.trip_updates("t_none", {"rt": {"url": "https://k", "key_env": "ZZ_ABSENT"}}, fetch)) == {}
 

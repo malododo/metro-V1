@@ -56,7 +56,7 @@ export function whyText(r?: string | null): string {
 export function skipText(r?: string | null): string {
   if (r === "hours") return "hors des heures de réveil suivies (souvent le rappel du coucher)";
   if (r === "ignored") return "vient d’une appli écartée";
-  if (r === "self") return "posé par Quai d’heure lui-même";
+  if (r === "self") return "posé par OptiGo lui-même";
   if (r === "same") return "même heure qu’un réveil de l’appli : pas de doublon";
   if (r === "none") return "aucun réveil sur le téléphone";
   return "écarté";
@@ -142,7 +142,7 @@ export function alarmHealth(x: HealthInput): Health {
   // 3. ce qui empêche de suivre le téléphone appli fermée (Android)
   if (x.following && x.android) {
     if (x.strict && x.autostart === "off")
-      problems.push({ id: "autostart", title: "Démarrage automatique désactivé", text: "Sans lui, ce téléphone bloque Quai d’heure appli fermée : l’objet ne suit l’Horloge qu’à l’ouverture de l’appli.", fix: "autostart" });
+      problems.push({ id: "autostart", title: "Démarrage automatique désactivé", text: "Sans lui, ce téléphone bloque OptiGo appli fermée : l’objet ne suit l’Horloge qu’à l’ouverture de l’appli.", fix: "autostart" });
     if (!x.battery)
       problems.push({ id: "battery", title: "Batterie limitée", text: "La nuit, Android coupe le réseau des applis fermées : le changement de réveil n’arrive pas.", fix: "battery" });
     if (x.status.bgAt && x.now - x.status.bgAt > BACKGROUND_MS)

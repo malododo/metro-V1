@@ -4,7 +4,7 @@ import { Text, View } from "react-native";
 
 import { Image } from "expo-image";
 
-import { BACKEND, batteryShown, faceOptions, CORNER_PX, DashboardView, getPin, Line, ScreenCorners, useDevice, weatherIcon } from "@/src/api";
+import { BACKEND, BoardStyle, batteryShown, faceOptions, CORNER_PX, DashboardView, getPin, Line, ScreenCorners, useDevice, weatherIcon } from "@/src/api";
 import { setInkBoldDigits, setInkCards, setInkLive, setInkTextSize } from "@/src/components/EinkCanvas";
 import { clockData, EinkBattery } from "@/src/components/EinkClock";
 import { EinkClockScaled } from "@/src/components/EinkClockCanvas";
@@ -24,6 +24,7 @@ type Props = {
   frameRef?: React.Ref<any>;
   showPicture?: boolean; // accueil : la photo ou le dessin affiché par l'objet
   width?: number; // largeur connue d'avance (mode tableau) : juste dès la première image
+  board?: BoardStyle; // V10, point 12 : un autre style Transport que celui de l'objet (la page Style)
 };
 
 // Mémorisé : l'aperçu (lourd) ne se redessine que si ses données changent, pas à chaque rendu de la page
@@ -37,12 +38,13 @@ export const EinkPreview = React.memo(
     a.frameRef === b.frameRef &&
     a.showPicture === b.showPicture &&
     a.width === b.width &&
+    a.board === b.board &&
     a.fallback.station === b.fallback.station &&
     a.fallback.line === b.fallback.line &&
     a.fallback.direction === b.fallback.direction,
 );
 
-function EinkPreviewInner({ view, fallback, unavailableStatus, editor, frameRef, showPicture, width }: Props) {
+function EinkPreviewInner({ view, fallback, unavailableStatus, editor, frameRef, showPicture, width, board: boardOverride }: Props) {
   const s = useStyles();
   const { colors } = useTheme();
   const station = view?.station ?? fallback.station ?? "—";
@@ -66,7 +68,7 @@ function EinkPreviewInner({ view, fallback, unavailableStatus, editor, frameRef,
   // « Fond noir » : réglage propre à chaque mode
   const night = !!view?.sun?.night && device?.auto_dark === "sun"; // fond noir du coucher au lever du soleil
   // style de l'écran Transport (tableau, matrice londonienne) : seulement pour l'écran par défaut
-  const board = !editor && !view?.widgets_custom ? (device?.transport_style ?? "epure") : "epure";
+  const board = boardOverride ?? (!editor && !view?.widgets_custom ? (device?.transport_style ?? "epure") : "epure");
   setInkFont(device?.screen_font ?? "helvetica");
   // 10.0 : « Moderne » s'approche par Manrope, chargée à la demande : l'aperçu se redessine une fois qu'elle est là
   const [, setFontReady] = React.useState(0);
@@ -154,12 +156,12 @@ function EinkPreviewInner({ view, fallback, unavailableStatus, editor, frameRef,
               }}
             />
           ) : (
-            <Text style={[s.nightWake, { left: 15, bottom: 12 }]}>{view.pause_minutes_left != null ? `Quai d’heure · en pause encore ${view.pause_minutes_left} min` : "Quai d’heure · en veille"}</Text>
+            <Text style={[s.nightWake, { left: 15, bottom: 12 }]}>{view.pause_minutes_left != null ? `OptiGo · en pause encore ${view.pause_minutes_left} min` : "OptiGo · en veille"}</Text>
           )}
         </View>
       ) : off && view?.pause_minutes_left != null ? (
         <View style={s.night} testID="eink-paused">
-          <Text style={s.nightWake}>Quai d’heure · en pause encore {view.pause_minutes_left} min</Text>
+          <Text style={s.nightWake}>OptiGo · en pause encore {view.pause_minutes_left} min</Text>
         </View>
       ) : off && view?.night ? (
         <View style={s.night} testID="eink-night">

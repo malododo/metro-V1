@@ -7,7 +7,7 @@ const path = require("path");
 
 const rules = path.join(__dirname, "..", "android", "app", "proguard-rules.pro");
 const KEEP = `
-# --- Quai d'heure 5.0 : gardés en entier (réflexion, JNI, manifeste)
+# --- OptiGo 5.0 : gardés en entier (réflexion, JNI, manifeste)
 -keep class expo.modules.** { *; }
 -keep class com.facebook.** { *; }
 -keep class com.swmansion.** { *; }
@@ -27,7 +27,7 @@ const KEEP = `
 `;
 if (fs.existsSync(rules)) {
   const cur = fs.readFileSync(rules, "utf8");
-  if (!cur.includes("Quai d'heure 5.0")) fs.writeFileSync(rules, cur + KEEP);
+  if (!cur.includes("OptiGo 5.0")) fs.writeFileSync(rules, cur + KEEP);
   console.log("Règles R8 ajoutées :", rules);
 } else {
   fs.writeFileSync(rules, KEEP);

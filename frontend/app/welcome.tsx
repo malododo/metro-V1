@@ -54,7 +54,7 @@ export default function Welcome() {
         ]}
       >
         <Text style={s.name} testID="welcome-app-name">
-          Quai d’heure
+          OptiGo
         </Text>
         <Text style={s.tagline}>Arrivez sur le quai pile à l’heure.</Text>
       </Animated.View>

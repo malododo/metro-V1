@@ -50,7 +50,7 @@ export default function FamilySettings() {
     const n = name.trim() || "Moi";
     await storage.setItem("member_name", n);
     await addMember(n).catch(() => undefined);
-    await Share.share({ message: `Rejoins notre écran Quai d’heure : app Quai d’heure › Réglages › Partager avec la famille, puis saisis le code ${code}.` }).catch(() => undefined);
+    await Share.share({ message: `Rejoins notre écran OptiGo : app OptiGo › Réglages › Partager avec la famille, puis saisis le code ${code}.` }).catch(() => undefined);
   };
   const join = async (code = joinCode, pin = "") => {
     setMsg(null);
@@ -78,7 +78,7 @@ export default function FamilySettings() {
     <SubPage title="Famille et partage" testID="settings-family" lead="Invitez vos proches à régler l’objet, ou rejoignez l’écran de quelqu’un.">
       <Group
         title="Partager par e-mail"
-        footer={acc ? (shareMsg ?? "La personne retrouve cet écran dans son appli (avec un compte Quai d’heure), sans code PIN.") : "Avec un compte, partagez cet écran avec quelqu’un en écrivant simplement son e-mail."}
+        footer={acc ? (shareMsg ?? "La personne retrouve cet écran dans son appli (avec un compte OptiGo), sans code PIN.") : "Avec un compte, partagez cet écran avec quelqu’un en écrivant simplement son e-mail."}
       >
         {acc ? (
           <>

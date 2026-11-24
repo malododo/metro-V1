@@ -8,11 +8,6 @@ const Native = requireOptionalNativeModule<{
   setIcon(chosen: string, all: string[]): boolean;
   getIcon(all: string[], fallback: string): string;
   setTileConfig(api: string, device: string, pin: string): boolean;
-  setMusicEnabled(on: boolean): boolean;
-  setMessagesEnabled?(on: boolean, text: boolean): boolean;
-  setMailEnabled?(on: boolean): boolean;
-  musicAccess(): boolean;
-  openMusicAccess(): boolean;
   openAppSettings(): boolean;
   openAutostart?(): boolean;
   batteryUnrestricted?(): boolean;
@@ -141,42 +136,16 @@ export function setTileConfig(api: string, device: string, pin: string) {
   } catch {}
 }
 
-// « En écoute » : la musique lancée sur le téléphone (Spotify, Deezer…), relayée vers l'objet par Android
-export const musicAvailable = () => !!Native && typeof Native.musicAccess === "function";
-export function setMusicEnabled(on: boolean) {
-  try {
-    if (Native) Native.setMusicEnabled(on);
-  } catch {}
-}
-// « Mails sur l'écran » : l'expéditeur et l'objet des nouveaux mails (Gmail, Outlook…), relayés par Android
-export const mailAvailable = () => !!Native && typeof Native.setMailEnabled === "function";
-export function setMailEnabled(on: boolean) {
-  try {
-    if (Native?.setMailEnabled) Native.setMailEnabled(on);
-  } catch {}
-}
-// « Messages » (6.0) : WhatsApp, Messages, Telegram, Signal… relayés par Android (même autorisation) ; text : le texte du
-// dernier message part aussi (sinon seulement qui écrit, et combien)
-export const messagesAvailable = () => !!Native && typeof Native.setMessagesEnabled === "function";
-export function setMessagesEnabled(on: boolean, text = true) {
-  try {
-    if (Native?.setMessagesEnabled) Native.setMessagesEnabled(on, text);
-  } catch {}
-}
-export function musicAccess(): boolean {
-  try {
-    return Native ? Native.musicAccess() : false;
-  } catch {
-    return false;
-  }
-}
-export function openMusicAccess() {
-  try {
-    return Native ? Native.openMusicAccess() : false;
-  } catch {
-    return false;
-  }
-}
+// V10 : l'appli ne lit plus les notifications du téléphone (Google Play Protect bloque l'installation des applis qui
+// le demandent). Ces fonctions restent pour le code qui les appelle encore, sans rien faire.
+export const musicAvailable = () => false;
+export const mailAvailable = () => false;
+export const messagesAvailable = () => false;
+export function setMusicEnabled(_on: boolean) {}
+export function setMailEnabled(_on: boolean) {}
+export function setMessagesEnabled(_on: boolean, _text = true) {}
+export const musicAccess = () => false;
+export const openMusicAccess = () => false;
 // 8.0 : la marque du téléphone, et sa page « Démarrage automatique »
 export function phoneMaker(): string {
   try {

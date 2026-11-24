@@ -11,9 +11,7 @@ name: Index des stations
 on:
   schedule:
     - cron: "17 3 * * 1"
-  push:
-    paths: ["backend/networks.json", "backend/gtfs.py", "backend/france.py", "backend/tools/build_stop_index.py",
-            "backend/tools/build_france.py", ".github/workflows/stops.yml"]
+  # V10 : plus de lancement à chaque envoi (une heure de minutes GitHub à chaque fois) : chaque lundi, ou à la main
   workflow_dispatch:
     inputs:
       nets:
@@ -136,11 +134,14 @@ jobs:
         if: needs.france-index.result == 'success'
         working-directory: backend
         run: python tools/build_france.py finish
+      - name: Où chaque réseau a vraiment des arrêts (data/geo.json)
+        working-directory: backend
+        run: python tools/build_geo.py
       - name: Enregistrer
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A backend/data/stops backend/networks_auto.json backend/data/coverage_france.json backend/data/france_report.json 2>/dev/null || git add backend/data/stops
+          git add -A backend/data/stops backend/data/geo.json backend/networks_auto.json backend/data/coverage_france.json backend/data/france_report.json 2>/dev/null || git add backend/data/stops
           if git diff --cached --quiet; then echo "Rien de nouveau"; exit 0; fi
           git commit -m "Index des stations et couverture de la France mis à jour ($(date +%F))"
           git pull --rebase -X theirs origin "${GITHUB_REF_NAME}" && git push origin "HEAD:${GITHUB_REF_NAME}"

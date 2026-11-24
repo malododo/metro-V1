@@ -283,7 +283,7 @@ def in_window(now_local: datetime, start: str, end: str, days: list[int]) -> boo
 
 def scheduled_screen(sched: dict, now_local: datetime) -> tuple[str, Optional[datetime]]:
     """Écran prévu par le programme et la date du prochain changement. La plage principale (start, end, days → screen,
-    « transport » par défaut), puis jusqu'à deux plages de plus (slots) ; « other » (l'horloge par défaut) en dehors."""
+    « transport » par défaut), puis jusqu'à cinq moments de plus (slots, V10) ; « other » (l'horloge par défaut) en dehors."""
     slots = [{"start": sched["start"], "end": sched["end"], "days": sched["days"], "screen": sched.get("screen") or "transport"},
              *(sched.get("slots") or [])]
     other = sched.get("other") or "clock"
@@ -787,7 +787,7 @@ def shared_trip_page(view: Optional[dict], legs: list, name: str, updated: str) 
     who = e(name.strip()[:30])
     head = ('<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,'
             'initial-scale=1"><meta name="robots" content="noindex">' + ('<meta http-equiv="refresh" content="30">' if view else "")
-            + "<title>Quai d’heure · trajet</title><style>"
+            + "<title>OptiGo · trajet</title><style>"
             ":root{--bg:#F2F2F7;--card:#fff;--ink:#1C1C1E;--mute:#8E8E93;--line:#E5E5EA;--brand:#0A84FF}"
             "@media (prefers-color-scheme:dark){:root{--bg:#000;--card:#1C1C1E;--ink:#fff;--mute:#98989F;--line:#38383A}}"
             "body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 -apple-system,system-ui,Roboto,sans-serif}"
@@ -799,7 +799,7 @@ def shared_trip_page(view: Optional[dict], legs: list, name: str, updated: str) 
             ".b{display:inline-block;min-width:26px;padding:2px 7px;border-radius:13px;font-weight:700;font-size:14px;text-align:center;margin-right:6px}"
             ".step{display:flex;gap:12px;padding:8px 0;border-top:1px solid var(--line)}.step:first-child{border-top:0}"
             ".step b{width:48px;font-variant-numeric:tabular-nums}footer{margin-top:18px;font-size:13px}</style></head><body><main>"
-            '<div class="brand">Quai d’heure</div>')
+            '<div class="brand">OptiGo</div>')
     if not view:
         return (head + "<h1>Ce trajet est terminé</h1><p class=\"mute\">Le lien s’éteint à l’arrivée, ou quand le trajet "
                 "est arrêté.</p></main></body></html>")
@@ -983,7 +983,36 @@ def timetable_view(secs: list, now_sec: Optional[int] = None) -> dict:
     nxt = next((x for x in s if x >= now_sec), None) if now_sec is not None else None
     return {"hours": [{"h": r["h"], "m": r["m"]} for r in rows], "first": fmt(s[0]) if s else None,
             "last": fmt(s[-1]) if s else None, "count": len(s),
-            "next": {"h": (nxt // 3600) % 24, "m": (nxt // 60) % 60} if nxt is not None else None}
+            "next": {"h": (nxt // 3600) % 24, "m": (nxt // 60) % 60} if nxt is not None else None,
+            "bands": timetable_bands(s, now_sec)}
+
+
+# V10, point 17 : un métro ou un tram se lit en fréquence. La journée en tranches (jusqu'à 7 h, l'heure de pointe du
+# matin, la journée, celle du soir, la soirée), et pour chacune l'écart entre deux passages : « toutes les 2 min »,
+# « toutes les 4 à 6 min » (du quart le plus serré au quart le plus large, pour qu'un trou isolé ne compte pas).
+BAND_EDGES = (7 * 3600, 9 * 3600 + 1800, 16 * 3600 + 1800, 20 * 3600)
+
+
+def timetable_bands(s: list, now_sec: Optional[int] = None) -> list[dict]:
+    if len(s) < 3:
+        return []
+
+    def fmt(x: int) -> str:
+        return f"{(x // 3600) % 24}:{(x // 60) % 60:02d}"
+
+    edges = [s[0], *[e for e in BAND_EDGES if s[0] < e < s[-1]], s[-1] + 1]
+    out = []
+    for a, b in zip(edges, edges[1:]):
+        inside = [x for x in s if a <= x < b]
+        gaps = sorted(round((y - x) / 60) for x, y in zip(inside, inside[1:]) if y > x)
+        if not gaps:
+            continue
+        lo, hi = gaps[len(gaps) // 4], gaps[(len(gaps) * 3) // 4]
+        lo, hi = max(1, lo), max(1, hi)
+        end = min(b, s[-1])
+        out.append({"from": fmt(a), "to": fmt(end), "lo": lo, "hi": hi,
+                    "now": now_sec is not None and a <= now_sec < b})
+    return out
 
 
 # ---------------------------------------------------------------- 10.0 : la barre d'info de l'objet
@@ -1062,3 +1091,64 @@ def text_step_of(step: int, screen_text: str) -> int:
     """Taille du texte de l'objet, de 1 à 6 (3 : d'origine, 5 : l'ancien « Grand ») : le cran choisi dans la page
     Police, sinon l'ancien réglage « Normale / Grande »."""
     return step if isinstance(step, int) and 1 <= step <= 6 else (5 if screen_text == "grand" else 3)
+
+
+# ---------------------------------------------------------------- 10.0 (V10, point A) : changer l'objet de serveur
+def device_api_url(raw: Optional[str]) -> Optional[str]:
+    """L'adresse que le serveur donne à l'objet dans /sync (champ « api », programme 35 et plus), d'après la variable
+    DEVICE_API_URL : « https://62.83.133.222.sslip.io » ou la même avec /api. None si elle est vide ou mal formée
+    (pas de https, espaces, guillemets) : l'objet garde alors son adresse."""
+    u = (raw or "").strip().rstrip("/")
+    if not u:
+        return None
+    if not u.endswith("/api"):
+        u += "/api"
+    if not re.fullmatch(r"https://[A-Za-z0-9.\-]+(:\d{1,5})?(/[A-Za-z0-9._\-]+)*/api", u) or len(u) > 120:
+        return None
+    return u
+
+
+
+# ---------------------------------------------------------------- V10, point 17 : les trains, un par colonne
+def route_tables(data: dict, station_id: str, station_name: str, names: Optional[list[str]] = None) -> list[dict]:
+    """Les grilles d'une ligne de train (RER, Transilien, TER) depuis une station, d'après « route_schedules » de Navitia :
+    une colonne par train (son code mission : ZEUS, QIKY…), une ligne par arrêt à partir de la station, « None » là où
+    le train ne s'arrête pas. Seulement les trains qui s'arrêtent à la station ; `names` : un seul sens."""
+    out = []
+    for rs in data.get("route_schedules") or []:
+        di = rs.get("display_informations") or {}
+        dest = di.get("direction") or ""
+        if names and not matches_direction(dest, names):
+            continue
+        table = rs.get("table") or {}
+        rows = table.get("rows") or []
+        heads = table.get("headers") or []
+
+        def is_here(r: dict) -> bool:
+            sp = r.get("stop_point") or {}
+            sa = sp.get("stop_area") or {}
+            return sa.get("id") == station_id or _dnorm(sp.get("name") or "") == _dnorm(station_name)
+
+        i0 = next((i for i, r in enumerate(rows) if is_here(r)), None)
+        if i0 is None:
+            continue
+        rows = rows[i0:]
+
+        def hm(dt: dict) -> Optional[str]:
+            v = (dt or {}).get("date_time") or ""
+            return f"{int(v[9:11])}:{v[11:13]}" if len(v) >= 13 else None
+
+        trains = []
+        for j, h in enumerate(heads):
+            times = [hm((r.get("date_times") or [{}] * (j + 1))[j] if j < len(r.get("date_times") or []) else {}) for r in rows]
+            if not times or times[0] is None:
+                continue
+            hd = h.get("display_informations") or {}
+            trains.append({"code": hd.get("trip_short_name") or hd.get("headsign") or hd.get("name") or "", "times": times})
+        # un arrêt où aucun des trains montrés ne s'arrête : on le retire
+        keep = [k for k in range(len(rows)) if any(tr["times"][k] for tr in trains)]
+        stops = [(rows[k].get("stop_point") or {}).get("name") or "" for k in keep]
+        trains = [{"code": tr["code"], "times": [tr["times"][k] for k in keep]} for tr in trains]
+        if trains:
+            out.append({"direction": dest, "stops": stops, "trains": trains})
+    return out

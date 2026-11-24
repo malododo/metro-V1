@@ -1,30 +1,33 @@
-// Accueil : le bandeau des perturbations (tant qu'il y en a), une carte du moment (Partez…), l'aperçu de l'écran en deux
-// pages qui suivent le doigt (Transport, Horloge), les réglages de l'écran, 4 boutons ronds ; puis ce que seul le téléphone
-// fait (itinéraire, me prévenir, alertes, widgets) et Aujourd'hui. La roue crantée ouvre les réglages de l'appli.
+// Accueil (V10, point 9, maquette « A · L'objet ») : la bannière d'une perturbation (petite, sous le titre), l'objet dans
+// son cadre en noyer (on le fait glisser : Transport, Horloge, Maison ; un toucher ouvre son réglage), « Au mur · vu il y
+// a … », le choix de l'écran, une liste façon Réglages d'iPhone (Affichage, Mes lieux, Programme, Écran) et 4 bulles
+// (Message, Dessin, Réveil, Fond noir) qui montrent leur état. Chaque changement d'écran ou de fond noir s'annule pendant
+// 5 s. Puis la page Téléphone (itinéraire, me prévenir, alertes, widgets). La roue crantée ouvre les réglages de l'appli.
 import Lucide from "@react-native-vector-icons/lucide";
-import * as Sharing from "expo-sharing";
-import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
+import { WALNUT } from "@/src/components/WalnutFrame";
+import { useFocusEffect, useRouter } from "expo-router";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ActivityIndicator, Animated, Easing, LayoutAnimation, Platform, Pressable, RefreshControl, ScrollView, View } from "react-native";
+import { ActivityIndicator, Animated, Easing, LayoutAnimation, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
+import { StatusBar } from "expo-status-bar";
+import { LinearGradient } from "expo-linear-gradient";
 import { Text } from "@/src/components/TText";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { captureRef } from "react-native-view-shot";
 import { InstallHint } from "@/src/components/InstallHint";
-import { PhoneCustomize } from "@/src/components/PhoneCustomize";
-import { usePhoneBlocks } from "@/src/phoneBlocks";
 import { Rolling } from "@/src/components/Rolling";
 import { ShakeTrain } from "@/src/components/ShakeTrain";
+import { HomeTour, tourPending, tourRef } from "@/src/components/HomeTour";
+import { useNewsCard } from "@/src/news";
 import { PhoneShortcuts } from "@/src/components/PhoneShortcuts";
-import { useShortcuts } from "@/src/shortcuts";
+import { PhoneHomeSheet } from "@/src/components/PhoneHomeSheet";
+import { orderLines, PhoneHome, usePhoneHome } from "@/src/phoneHome";
 import { useLabo } from "@/src/labo";
 
 import { hm } from "@/src/agenda";
 import { useQuery } from "@tanstack/react-query";
 import * as Location from "expo-location";
-import { ALERT_COLORS, alertLabels, ALERT_LEVEL_LABEL, api, CLOCK_STYLES, delayText, fetchAround, DashboardView, removeDrawing, DEFAULT_CLOCK_OPTIONS, DisplayMode, faceOptions, SCREEN_PRESETS, switchDevice, updateDevice, useMyDevices, usePendingWrites, weatherIcon } from "@/src/api";
-import { ageAt, daysUntil, nextOccurrence, sortByNext } from "@/src/birthdays";
+import { ALERT_COLORS, alertLabels, ALERT_LEVEL_LABEL, api, CLOCK_STYLES, delayText, fetchAround, DashboardView, removeDrawing, DEFAULT_CLOCK_OPTIONS, DisplayMode, faceOptions, SCREEN_PRESETS, switchDevice, updateDevice, useMyDevices, usePendingWrites } from "@/src/api";
 import { EinkPreview } from "@/src/components/EinkPreview";
-import { PopMenu, TINT, useGrouped } from "@/src/components/IosList";
+import { Group, PopMenu, Row, TINT, useGrouped } from "@/src/components/IosList";
 import { nextPhoneAlarm } from "@/modules/app-icon";
 import { iosAlert } from "@/src/components/Dialog";
 import { dayWink } from "@/src/easter";
@@ -35,13 +38,13 @@ import { locale, t } from "@/src/i18n";
 import { PressableScale } from "@/src/components/ui";
 import { HomeTabs } from "@/src/components/HomeTabs";
 import { ScreenPager } from "@/src/components/ScreenPager";
+import { screenLines } from "@/src/components/LineSheet";
 import { LineBadge } from "@/src/components/ui";
 import { loadNotifPrefs, replaceScheduled } from "@/src/notify";
 import { storage } from "@/src/utils/storage";
 import { fonts, makeStyles, useTheme, radii } from "@/src/theme";
 import { useMetro } from "@/src/useMetro";
 import { usePlace } from "@/src/usePlace";
-import { useAgenda } from "@/src/usePhone";
 import { departureSentence, haptic, reduceMotionNow, useA11y } from "@/src/a11y";
 import { move, spring } from "@/src/motion";
 
@@ -52,13 +55,15 @@ const RECOVERY: Record<Exclude<UiState, "ok">, { icon: string; title: string; de
   no_metro: { icon: "train-front", title: "Aucun départ trouvé", desc: "Aucun départ dans cette direction pour le moment.", status: "Aucune information de départ" },
   offline: { icon: "monitor-off", title: "Écran hors ligne", desc: "Il ne s’est pas connecté depuis un moment : est-il allumé ?", status: "Aperçu en pause · Écran hors ligne" },
   nowifi: { icon: "wifi-off", title: "Pas de Wi‑Fi sur l’écran", desc: "Il réessaie tout seul. Vérifiez la box si ça dure.", status: "Aperçu en pause · Pas de Wi‑Fi" },
-  network: { icon: "refresh-cw", title: "Reconnexion…", desc: "", status: "Dernier aperçu connu · reconnexion" },
+  // V10, point 7 : sans réseau, plus de carte « Reconnexion… » : une seule ligne « Hors ligne » (OfflineLine), et
+  // l'aperçu garde les dernières données, minutes recomptées dans le téléphone (src/recount.ts)
+  network: { icon: "wifi-off", title: "Hors ligne", desc: "", status: "Hors ligne" },
 };
 
 
-// 7.0 : la ligne de synchronisation, pour savoir où en est l'écran sans deviner : « Envoi à l'écran… » quand un
-// réglage attend le serveur, sinon quand l'objet s'est connecté pour la dernière fois (il relit chaque minute).
-function SyncLine({ lastSeen, paired, fetching }: { lastSeen: string | null; paired: boolean; fetching: boolean }) {
+// La ligne sous le cadre (V10, point 9) : « Au mur · vu il y a 2 min » (point vert : l'objet a lu il y a moins de 3 min,
+// orange sinon), et « Envoi à l'écran… » tant qu'un changement attend le serveur.
+function SyncLine({ lastSeen, paired }: { lastSeen: string | null; paired: boolean }) {
   const s = useStyles();
   const { colors } = useTheme();
   const pending = usePendingWrites();
@@ -71,16 +76,26 @@ function SyncLine({ lastSeen, paired, fetching }: { lastSeen: string | null; pai
   const ago = lastSeen ? Math.max(0, Math.round((Date.now() - new Date(lastSeen).getTime()) / 1000)) : null;
   const fresh = ago != null && ago < 180;
   // des phrases entières (pas des morceaux) : chaque langue garde son ordre des mots
-  const seen = ago == null ? t("Écran jamais connecté") : ago < 60 ? t("Écran vu à l’instant") : ago < 3600 ? t(`Écran vu il y a ${Math.round(ago / 60)} min`) : t(`Écran vu il y a ${Math.round(ago / 3600)} h`);
-  const label = pending ? t("Envoi à l’écran…") : fetching ? t("Mise à jour…") : seen;
-  // appli ouverte : l'objet passe en direct (il relit toutes les 15 s), un réglage arrive en quelques secondes
-  const sub = pending ? t("il l’affichera dans quelques secondes") : fresh ? t("en direct tant que l’appli est ouverte") : t("il ne s’est pas connecté depuis un moment");
+  const seen = ago == null ? t("Écran jamais connecté") : ago < 60 ? t("Au mur · à l’instant") : ago < 3600 ? t(`Au mur · vu il y a ${Math.round(ago / 60)} min`) : t(`Au mur · vu il y a ${Math.round(ago / 3600)} h`);
   return (
     <View style={s.sync} testID="dashboard-sync">
-      {pending || fetching ? <ActivityIndicator size="small" color={colors.muted} /> : <View style={[s.syncDot, { backgroundColor: fresh ? "#34C759" : colors.muted }]} />}
+      {pending ? <ActivityIndicator size="small" color={colors.brandPrimary} /> : <View style={[s.syncDot, { backgroundColor: fresh ? "#34C759" : TINT.orange }]} />}
+      <Text style={[s.syncText, pending ? { color: colors.brandPrimary } : null]} numberOfLines={1}>
+        {pending ? t("Envoi à l’écran…") : seen}
+      </Text>
+    </View>
+  );
+}
+
+// V10, point 7 : la seule trace du hors ligne à l'accueil. Rien à toucher : l'appli réessaie toute seule, les réglages
+// changés entre-temps partent au retour du réseau (« Envoi à l'écran… »).
+function OfflineLine() {
+  const s = useStyles();
+  return (
+    <View style={s.sync} testID="dashboard-offline">
+      <View style={[s.syncDot, { backgroundColor: TINT.orange }]} />
       <Text style={s.syncText} numberOfLines={1}>
-        {label}
-        <Text style={s.syncSub}> · {sub}</Text>
+        Hors ligne
       </Text>
     </View>
   );
@@ -89,18 +104,17 @@ function SyncLine({ lastSeen, paired, fetching }: { lastSeen: string | null; pai
 export default function Dashboard() {
   const s = useStyles();
   const g = useGrouped();
-  const { colors } = useTheme();
+  const { colors, scheme } = useTheme();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const m = useMetro();
   const { device, profile, v, dash } = m;
   const [refreshing, setRefreshing] = useState(false);
-  const previewRef = useRef<any>(null);
   const titleRef = useRef<any>(null); // vue native (measureInWindow)
   const [titleMenu, setTitleMenu] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
-  const [shareMsg, setShareMsg] = useState<string | null>(null);
   const [seenAlerts, setSeenAlerts] = useState<Record<string, number> | null>(null);
   const [remindAt, setRemindAt] = useState<string | null>(null);
+  const [newsCard, dismissNews] = useNewsCard(); // V10 : « OptiGo 10 est là », une seule fois
   const { data: screens = [] } = useMyDevices();
   // La roue crantée tourne quand on l'ouvre, et revient en place au retour
   const spin = useRef(new Animated.Value(0)).current;
@@ -117,15 +131,6 @@ export default function Dashboard() {
     move(spin, { toValue: 1, duration: 420, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
     setTimeout(() => router.push("/settings"), 120);
   };
-  // Hors connexion : depuis quand (le texte change si ça dure : serveur qui se réveille, puis réseau du téléphone)
-  const [lostAt, setLostAt] = useState<number | null>(null);
-  const [, tick] = useState(0);
-  useEffect(() => {
-    if (!dash.isError) return setLostAt(null);
-    setLostAt((t) => t ?? Date.now());
-    const i = setInterval(() => tick((n) => n + 1), 5000);
-    return () => clearInterval(i);
-  }, [dash.isError]);
   const cur = screens.findIndex((x) => x.id === device?.device_id);
   const screenName = screens[cur]?.name ?? "Mon écran";
 
@@ -146,21 +151,27 @@ export default function Dashboard() {
     storage.setItem("seen_alerts_v2", JSON.stringify(next));
   };
   const [alertsOpen, setAlertsOpen] = useState(false);
+  const [homeSheet, setHomeSheet] = useState(false); // V10.5 : « Personnaliser cette page »
+  const [phoneHome] = usePhoneHome();
   // page de l'accueil (Écran / Téléphone), retrouvée à la prochaine ouverture
   const [homePage, setHomePage] = useState(0);
-  const [phoneBlocks] = usePhoneBlocks();
-  const [shortcuts] = useShortcuts();
-  const [customize, setCustomize] = useState(false);
-  // « Page Téléphone » depuis la recherche des réglages ou les Nouveautés : la page Téléphone, et sa feuille ouverte
-  const { customize: askCustomize } = useLocalSearchParams<{ customize?: string }>();
   useEffect(() => {
-    if (askCustomize) {
-      setHomePage(1);
-      const h = setTimeout(() => setCustomize(true), 350);
-      return () => clearTimeout(h);
-    }
     storage.getItem("home_page", "0").then((x) => setHomePage(String(x) === "1" ? 1 : 0));
-  }, [askCustomize]);
+  }, []);
+  // V10, point 16 : la présentation en trois bulles, sur la page Écran, juste après le premier réglage (ou relancée
+  // depuis Réglages › Revoir la présentation)
+  const [tour, setTour] = useState(false);
+  useFocusEffect(
+    useCallback(() => {
+      let h: any;
+      tourPending().then((yes) => {
+        if (!yes) return;
+        setHomePage(0);
+        h = setTimeout(() => setTour(true), 900);
+      });
+      return () => clearTimeout(h);
+    }, []),
+  );
   const wink = useMemo(() => dayWink(), []);
   const [phoneOffer, setPhoneOffer] = useState<{ at: number; label: string } | null>(null);
   useEffect(() => {
@@ -181,7 +192,7 @@ export default function Dashboard() {
     queryKey: ["dashboard", device?.device_id, device?.active_profile ?? "home", "home"],
     enabled: !!device,
     queryFn: () => api<DashboardView>(`/dashboard/${device!.device_id}?profile=${device!.active_profile ?? "home"}&screen=home`),
-    refetchInterval: 120000,
+    refetchInterval: homeOn ? 120000 : false, // V10 : Maison pas activé, l'aperçu est lu une fois (plus toutes les 2 min)
   });
   // Aperçu en pages (Transport, Horloge, Maison) qui suivent le doigt ; chaque page montre son écran tel quel
   const views = useMemo(
@@ -193,30 +204,25 @@ export default function Dashboard() {
     [v, homeQ.data],
   );
 
-  const sharePreview = async () => {
-    setShareMsg(null);
-    try {
-      if (Platform.OS === "web" || !(await Sharing.isAvailableAsync())) {
-        setShareMsg("Sur téléphone");
-        setTimeout(() => setShareMsg(null), 3000);
-        return;
-      }
-      const uri = await captureRef(previewRef, { format: "png", quality: 1, result: "tmpfile" });
-      await Sharing.shareAsync(uri, { mimeType: "image/png", dialogTitle: "Mon écran Quai d’heure" });
-    } catch {
-      setShareMsg("Impossible");
-      setTimeout(() => setShareMsg(null), 3000);
-    }
-  };
-
   let state: UiState = "ok";
-  if (dash.isError) state = "network";
+  // V10 : hors ligne aussi quand la lecture est « en pause » faute de réseau (sur le web, la bibliothèque des requêtes
+  // n'essaie même pas : il n'y avait donc jamais d'erreur, et jamais « Hors ligne »)
+  if (dash.isError || dash.fetchStatus === "paused") state = "network";
   else if (v?.device.paired && v.device.online === false) state = "offline";
   else if (v?.device.paired && v.device.wifi_ok === false) state = "nowifi";
   else if (v?.state === "no_metro") state = "no_metro";
-  const rec = state !== "ok" ? RECOVERY[state] : null;
-  const lostFor = lostAt ? (Date.now() - lostAt) / 1000 : 0;
-  const netDesc = lostFor < 15 ? "Le serveur ne répond pas encore, l’appli réessaie toute seule." : lostFor < 90 ? "Le serveur se réveille : ça peut prendre une minute." : "Toujours rien : vérifiez le Wi‑Fi ou les données du téléphone.";
+  // V10 : « aucun départ » ne concerne que l'écran Transport (l'objet en Horloge ou en Maison n'en dit rien), et la nuit
+  // c'est la fin du service, pas une panne
+  const night = new Date().getHours() < 5;
+  const rec =
+    state === "ok" || (state === "no_metro" && m.mode !== "transport")
+      ? null
+      : state === "no_metro" && night
+        ? { ...RECOVERY.no_metro, icon: "moon", title: "Fin du service", desc: "Plus de départ cette nuit dans cette direction : reprise au premier passage du matin." }
+        : RECOVERY[state];
+  // hors ligne : l'aperçu montre les dernières données (minutes recomptées) ; « Hors ligne » seulement s'il ne reste rien
+  const offline = state === "network";
+  const previewStatus = offline ? (!v || v.next_minutes == null ? t("Hors ligne") : undefined) : rec?.status;
 
   const refresh = async () => {
     setRefreshing(true);
@@ -224,17 +230,15 @@ export default function Dashboard() {
     setRefreshing(false);
   };
 
-  // « Partez » : la prochaine ligne du lieu où vous êtes (Domicile le matin, Travail le soir…)
+  // « Me prévenir » : la prochaine ligne du lieu où vous êtes (Domicile le matin, Travail le soir…)
   const myPlaces = device?.places ?? [];
   const place = usePlace(myPlaces[0]?.address ?? profile?.address ?? profile?.station, myPlaces[1]?.address);
   const hour = new Date().getHours();
-  const toggles = profile?.toggles;
   const herePlace = place === "home" ? myPlaces[0]?.id ?? "home" : place === "work" ? myPlaces[1]?.id : place === "unknown" && hour >= 5 && hour < 10 ? myPlaces[0]?.id ?? "home" : null;
   const here = (v?.transit ?? [])
     .filter((e) => e.state === "ok" && e.leave != null && e.minutes != null && !e.far && (e.place_id ?? "home") === herePlace)
     .sort((a, b) => (a.leave ?? 99) - (b.leave ?? 99))[0];
   const leaveIn = here?.leave ?? null;
-  const showLeave = state === "ok" && !!v && !!toggles?.walking && !!here && leaveIn != null && leaveIn <= 10 && v.screen_on;
   const remind = async () => {
     if (!here || leaveIn == null) return;
     const at = new Date(Date.now() + Math.max(0, leaveIn - 0.25) * 60000);
@@ -253,7 +257,7 @@ export default function Dashboard() {
   const remindLast = async () => {
     const at = new Date(lastMetro.getTime() - 30 * 60000);
     if (at.getTime() <= Date.now()) return setLastRemind("Dans moins de 30 min");
-    await replaceScheduled("lastmetro-", [{ id: "lastmetro-tonight", title: "Dernier métro dans 30 min", body: `Vers ${hm(lastMetro.getTime())} : pensez à rentrer.`, date: at, channel: "traffic" }]);
+    await replaceScheduled("lastmetro-", [{ id: "lastmetro-tonight", title: t("Dernier métro dans 30 min"), body: t(`Vers ${hm(lastMetro.getTime())} : pensez à rentrer.`), date: at, channel: "traffic" }]);
     setLastRemind(hm(at.getTime()));
   };
 
@@ -273,7 +277,6 @@ export default function Dashboard() {
     if (!firstAlarm) return router.push("/reglages/reveils?from=home");
     m.saveAlarms(m.alarms.map((a, i) => (i === 0 ? { ...a, enabled: !a.enabled } : a)));
   };
-  const pausedLeft = v?.pause_minutes_left ?? null;
   // trajets favoris de l'itinéraire (étoile), en raccourcis sur la page Téléphone
   const [favTrips, setFavTrips] = useState<any[]>([]);
   useFocusEffect(
@@ -286,11 +289,15 @@ export default function Dashboard() {
     }, []),
   );
   const drawingOn = v?.picture?.kind === "drawing";
-  const [toast, setToast] = useState<string | null>(null);
-  const flash = (x: string) => {
-    setToast(x);
-    setTimeout(() => setToast(null), 2600);
+  // V10, point 9 : une bulle en bas, 5 s ; « Annuler » quand le geste se défait (écran choisi, fond noir)
+  const [toast, setToast] = useState<{ text: string; undo?: () => void } | null>(null);
+  const toastTimer = useRef<any>(null);
+  const flash = (text: string, undo?: () => void) => {
+    clearTimeout(toastTimer.current);
+    setToast({ text, undo });
+    toastTimer.current = setTimeout(() => setToast(null), undo ? 5000 : 2600);
   };
+  useEffect(() => () => clearTimeout(toastTimer.current), []);
   // Fond noir : celui choisi, ou celui de la nuit (du coucher au lever du soleil) — le bouton montre ce que l'écran affiche
   // 10.0 : en mode Horloge, le fond noir est celui du cadran affiché (chaque cadran a le sien)
   const darkSet = m.mode === "clock" ? faceOptions(device?.clock_options, m.clockStyle).dark : !!device?.transport_dark;
@@ -304,27 +311,20 @@ export default function Dashboard() {
     } else m.patchDevice({ transport_dark: on }, { transport_dark: on });
   };
   const toggleDark = () => {
-    if (darkSet) return setDark(false);
+    if (darkSet) return setDark(false), flash("Fond noir retiré", () => setDark(true));
     if (nightDark)
       return iosAlert("Fond noir de la nuit", "L’écran passe en fond noir du coucher au lever du soleil. Le garder blanc la nuit ?", [
         { text: "Annuler", style: "cancel" },
         { text: "Garder blanc", onPress: () => m.patchDevice({ auto_dark: "off" }, { auto_dark: "off" }) },
       ]);
     setDark(true);
+    flash("Fond noir activé", () => setDark(false));
   };
 
-  // « Aujourd'hui » : les rendez-vous du jour, les anniversaires du jour, la météo ; « À venir » : la suite
-  const agenda = useAgenda();
-  const isToday = (t: number) => new Date(t).toDateString() === new Date().toDateString();
-  const upcoming = (agenda.data?.events ?? []).filter((e) => e.end > Date.now());
-  const todayEvents = upcoming.filter((e) => isToday(e.start) || (e.allDay && e.start <= Date.now())).slice(0, 4);
-  const sortedB = sortByNext(device?.birthdays ?? []);
-  const bdayToday = sortedB.filter((b) => daysUntil(b) === 0);
   const preset = m.custom ? SCREEN_PRESETS.find((x) => {
     const want = x.widgets().map((w) => `${w.type}${w.x}${w.y}${w.w}${w.h}`).sort().join("|");
     return want === (profile?.widgets ?? []).map((w) => `${w.type}${w.x}${w.y}${w.w}${w.h}`).sort().join("|");
   }) : undefined;
-  const transportSub = m.custom ? (preset?.label ?? "Sur mesure") : `${m.count} ${t(m.count > 1 ? "transports" : "transport")}${profile?.station ? `\n${profile.station.name}` : ""}`;
   // Programme des écrans : ce qui est prévu, en une ligne
   const sch = device?.screen_schedule;
   const NAME: Record<string, string> = { transport: "Transport", clock: "Horloge", home: "Maison" };
@@ -333,23 +333,13 @@ export default function Dashboard() {
         .map((x) => `${t(NAME[x.screen ?? "transport"])} ${x.start}–${x.end}`)
         .join(" · ")
     : t("Changer d’écran tout seul, à vos heures");
-  const wx = v?.weather;
   const away = v?.away ?? null;
   const battery = v?.device.paired ? v.battery : undefined;
 
   // Une seule carte du moment, la plus utile
   type Card = { key: string; tint: string; icon: string; title: string; sub: string; full?: string; action?: { label: string; icon: string; done?: string | null; onPress?: () => void }; onPress?: () => void; onClose?: () => void };
   const cards: Card[] = [];
-  if (away) cards.push({ key: "away", tint: TINT.teal, icon: "plane", title: "Bon voyage", sub: `${away.text}. L’écran se rallume tout seul.`, onPress: () => router.push("/reglages/veille?from=home") });
-  if (showLeave && here)
-    cards.push({
-      key: "leave",
-      tint: colors.brandPrimary,
-      icon: "footprints",
-      title: leaveIn! <= 0 ? t("Partez maintenant") : `${t("Partez dans")} ${leaveIn} min`,
-      sub: `${here.line?.code ? `${here.line.code} · ` : ""}${here.station}${here.time ? ` · ${t("départ à")} ${here.time}` : ""}${here.place ? ` · ${here.place}` : ""}`,
-      action: leaveIn! > 0 ? { label: t("Me prévenir"), icon: "bell", done: remindAt, onPress: remind } : undefined,
-    });
+  if (away) cards.push({ key: "away", tint: TINT.teal, icon: "plane", title: "Bon voyage", sub: `${away.text}. L’écran se rallume tout seul.`, onPress: () => router.push("/departs") });
   if (showLastMetro)
     cards.push({
       key: "last",
@@ -383,24 +373,44 @@ export default function Dashboard() {
     });
   const card = cards.find((c) => c.key !== "away" && c.key !== "battery");
   const screenCard = cards.find((c) => c.key === "away" || c.key === "battery");
-  // le bandeau que l'écran affiche vraiment (pas de bandeau pour le tableau, Londres et l'horloge grille)
-  const noBand = m.mode === "home" || (m.mode === "clock" ? m.clockStyle === "grid" : !m.custom && ["tableau", "londres"].includes(device?.transport_style ?? ""));
-  const screenAlert = !noBand && state === "ok" ? v?.alert_banner ?? null : null;
 
   // ---------------------------------------------------------------- page « Écran » : ce que montre l'objet au mur
+  // V10, point 9 : la liste façon Réglages d'iPhone. « Affichage » règle ce que montre l'écran choisi.
+  const AFFICHAGE: Record<DisplayMode, { icon: string; tint: string; route: string; value: string }> = {
+    transport: {
+      icon: "train-front",
+      tint: TINT.blue,
+      route: "/reglages/transport?from=home",
+      value: m.custom
+        ? preset?.label ?? "Sur mesure"
+        : [...new Set(screenLines(device).filter((l) => l.visible).map((l) => l.station.name))].slice(0, 2).join(", ") || profile?.station?.name || "",
+    },
+    clock: { icon: "clock", tint: TINT.orange, route: "/reglages/horloge?from=home", value: CLOCK_STYLES.find((c) => c.style === m.clockStyle)?.label ?? "" },
+    home: { icon: "house", tint: TINT.green, route: "/screen-editor?screen=home", value: homeOn ? `${homeQ.data?.widgets?.filter((w) => !w.hidden).length ?? 0} ${t("cases")}` : "À activer" },
+  };
+  const aff = AFFICHAGE[m.mode] ?? AFFICHAGE.transport;
+  const CHOSEN: Record<DisplayMode, string> = { transport: "Transport choisi", clock: "Horloge choisie", home: "Maison choisie" };
+  // la perturbation que montre l'objet ; sinon la plus grave en cours sur les lignes suivies (pas les travaux à venir)
+  const onWall = state === "ok" ? v?.alert_banner ?? allAlerts.find((a) => !a.upcoming && a.kind !== "travaux") ?? null : null;
+  const banner = onWall && !(seenAlerts?.[onWall.id] && Date.now() - seenAlerts[onWall.id] < 8 * 3600000) ? onWall : null;
   const screenPage = (
     <>
-      {screenAlert ? (
-        <Appear key={`screen-alert-${screenAlert.title}`} delay={0}>
-          <Pressable onPress={() => setAlertsOpen(true)} style={[s.screenAlert, { backgroundColor: colors.einkInk }]} testID="screen-alert">
-            <Lucide name="triangle-alert" size={18} color={colors.einkBg} />
-            <View style={{ flex: 1, gap: 1 }}>
-              <Text style={[s.screenAlertCap, { color: colors.einkBg }]}>{t("Affiché sur l’écran")}</Text>
-              <Text style={[s.screenAlertText, { color: colors.einkBg }]} numberOfLines={2}>
-                {screenAlert.short || screenAlert.text}
-              </Text>
+      {banner ? (
+        <Appear key={`screen-alert-${banner.id}`} delay={0}>
+          <AlertBanner a={banner} onOpen={() => setAlertsOpen(true)} onClose={() => dismissAlert(banner.id)} />
+        </Appear>
+      ) : null}
+      {newsCard && !screenCard ? (
+        <Appear key="news-10" delay={0}>
+          <Pressable onPress={() => router.push("/reglages/nouveautes")} style={[s.card, { backgroundColor: colors.brandPrimary }]} testID="news-card">
+            <Lucide name="sparkles" size={21} color="#FFFFFF" />
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text style={s.cardTitle} numberOfLines={1}>{t("OptiGo 10 est là")}</Text>
+              <Text style={s.cardSub} numberOfLines={2}>{t("Ce qui change, en 1 minute")}</Text>
             </View>
-            <Lucide name="chevron-right" size={18} color={colors.einkBg} />
+            <Pressable onPress={dismissNews} hitSlop={12} testID="news-card-close" accessibilityLabel={t("Fermer")}>
+              <Lucide name="x" size={18} color="rgba(255,255,255,0.85)" />
+            </Pressable>
           </Pressable>
         </Appear>
       ) : null}
@@ -421,19 +431,31 @@ export default function Dashboard() {
             onChange={(to) => {
               // Maison pas encore activé : on montre la page et de quoi l'activer, sans rien changer sur l'objet
               if (to === "home" && !homeOn) return;
-              // 8.0 : le bandeau « Affiché sur l'écran » apparaît / disparaît en glissant, sans faire sauter la page
-              if (Platform.OS !== "web" && !reduceMotionNow()) LayoutAnimation.configureNext(LayoutAnimation.create(240, LayoutAnimation.Types.easeInEaseOut, LayoutAnimation.Properties.opacity));
+              const was = m.mode;
               m.setScreen(to, m.clockStyle);
+              flash(CHOSEN[to], () => m.setScreen(was, m.clockStyle));
             }}
             renderPage={(p) => (
-              <View>
-                <EinkPreview
-                  showPicture
-                  frameRef={p === m.mode ? previewRef : undefined}
-                  view={views[p]}
-                  fallback={{ station: profile?.station?.name, line: profile?.line, direction: profile?.both_directions ? null : profile?.direction }}
-                  unavailableStatus={rec?.status}
-                />
+              // un peu de marge dessous : l'ombre du cadre n'est pas coupée par le défilement
+              <View style={{ paddingBottom: 14 }}>
+                {/* l'objet tel qu'il est au mur : son cadre en noyer ; un toucher ouvre le réglage de cet écran */}
+                <View ref={p === m.mode ? tourRef("preview") : undefined} collapsable={false}>
+                <Pressable
+                  testID={`frame-${p}`}
+                  onPress={() => router.push(AFFICHAGE[p].route as any)}
+                  accessibilityRole="button"
+                  style={({ pressed }: { pressed: boolean }) => [s.walnut, { opacity: pressed ? 0.92 : 1 }]}
+                >
+                  <View style={{ opacity: scheme === "dark" ? 0.94 : 1 }}>
+                  <EinkPreview
+                    showPicture
+                    view={views[p]}
+                    fallback={{ station: profile?.station?.name, line: profile?.line, direction: profile?.both_directions ? null : profile?.direction }}
+                    unavailableStatus={p === "transport" || offline ? previewStatus : undefined}
+                  />
+                  </View>
+                </Pressable>
+                </View>
                 {p === "home" && !homeOn ? (
                   <View style={s.homeOffer} testID="home-offer">
                     <View style={[s.homeOfferCard, { backgroundColor: g.card }]}>
@@ -457,87 +479,34 @@ export default function Dashboard() {
                 ) : null}
               </View>
             )}
+            between={!rec && v ? <SyncLine lastSeen={v.device.last_seen} paired={v.device.paired} /> : offline ? <OfflineLine /> : null}
           />
         </Appear>
 
-
-      {!rec && v ? <SyncLine lastSeen={v.device.last_seen} paired={v.device.paired} fetching={m.fetching} /> : null}
-      {rec ? (
+      {rec && !offline ? (
         <View style={[s.status, { backgroundColor: g.card }]} testID={`dashboard-state-${state}`}>
-          {state === "network" ? <ActivityIndicator color={colors.muted} /> : <Lucide name={rec.icon as any} size={20} color={colors.muted} />}
+          <Lucide name={rec.icon as any} size={20} color={colors.muted} />
           <View style={{ flex: 1, gap: 1 }}>
             <Text style={s.statusTitle}>{rec.title}</Text>
-            <Text style={s.statusDesc}>{state === "network" ? netDesc : rec.desc}</Text>
+            <Text style={s.statusDesc}>{rec.desc}</Text>
           </View>
         </View>
       ) : null}
         <Appear delay={135}>
-          <View style={s.tiles}>
-            <ScreenTile
-              testID="tile-transport"
-              icon="train-front"
-              tint={TINT.blue}
-              title="Transport"
-              sub={transportSub}
-              live={m.mode === "transport"}
-              onPress={() => router.push("/reglages/transport?from=home")}
-            />
-            <ScreenTile
-              testID="tile-clock"
-              icon="clock"
-              tint={TINT.orange}
-              title="Horloge"
-              sub={CLOCK_STYLES.find((c) => c.style === m.clockStyle)?.label ?? ""}
-              live={m.mode === "clock"}
-              onPress={() => router.push("/reglages/horloge?from=home")}
-            />
-            <ScreenTile
-              testID="tile-home"
-              icon="house"
-              tint={TINT.green}
-              title="Maison"
-              sub={homeOn ? `${homeQ.data?.widgets?.filter((w) => !w.hidden).length ?? 0} ${t("cases")}` : t("À activer")}
-              live={m.mode === "home"}
-              onPress={() => router.push("/screen-editor?screen=home")}
-            />
+          <View style={{ marginTop: -22 }}>
+            <Group testID="home-list">
+              <Row testID="open-display" icon={aff.icon} tint={aff.tint} label="Affichage" onPress={() => router.push(aff.route as any)} />
+              <Row
+                testID="open-departures"
+                icon="map-pin"
+                tint={TINT.teal}
+                label="Mes lieux"
+                onPress={() => router.push("/departs")}
+              />
+              <Row testID="open-planning" icon="calendar-clock" tint={TINT.purple} label="Programme de l’écran" onPress={() => router.push("/reglages/planning?from=home")} />
+              <Row testID="open-screen-settings" icon="rectangle-horizontal" tint={TINT.gray} label="Écran" onPress={() => router.push("/mon-ecran")} />
+            </Group>
           </View>
-          <PressableScale testID="open-departures" onPress={() => router.push("/departs")} scaleTo={0.98} style={[s.allRow, { backgroundColor: g.card }]}>
-            <View style={[s.allIcon, { backgroundColor: TINT.teal }]}>
-              <Lucide name="map-pin" size={17} color="#FFFFFF" />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Text style={s.allTitle}>{t("Gérer mes départs")}</Text>
-              <Text style={s.allSub} numberOfLines={1}>
-                {myPlaces.length
-                  ? `${myPlaces.length > 2 ? `${myPlaces.length} ${t("lieux")}` : myPlaces.map((p) => p.name).join(", ")} · ${1 + (profile?.extras ?? []).length} ${t((profile?.extras ?? []).length ? "lignes" : "ligne")}`
-                  : profile?.station?.name ?? t("Vos lieux et vos lignes")}
-              </Text>
-            </View>
-            <Lucide name="chevron-right" size={18} color={colors.muted} />
-          </PressableScale>
-          <PressableScale testID="open-planning" onPress={() => router.push("/reglages/planning?from=home")} scaleTo={0.98} style={[s.allRow, { backgroundColor: g.card, marginTop: 10 }]}>
-            <View style={[s.allIcon, { backgroundColor: TINT.purple }]}>
-              <Lucide name="calendar-clock" size={17} color="#FFFFFF" />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Text style={s.allTitle}>{t("Programme des écrans")}</Text>
-              <Text style={s.allSub} numberOfLines={1}>{schSub}</Text>
-            </View>
-            {sch?.enabled ? <View style={[s.onPill, { backgroundColor: TINT.purple + "22" }]}><Text style={[s.onPillText, { color: TINT.purple }]}>{t("Activé")}</Text></View> : null}
-            <Lucide name="chevron-right" size={18} color={colors.muted} />
-          </PressableScale>
-          <PressableScale testID="open-screen-settings" onPress={() => router.push("/mon-ecran")} scaleTo={0.98} style={[s.allRow, { backgroundColor: g.card, marginTop: 10 }]}>
-            <View style={[s.allIcon, { backgroundColor: TINT.gray }]}>
-              <Lucide name="sliders-horizontal" size={17} color="#FFFFFF" />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Text style={s.allTitle}>{t("Réglages de l’écran")}</Text>
-              <Text style={s.allSub} numberOfLines={1}>
-                {t("Réveils, veille et nuit, son, photo, batterie…")}
-              </Text>
-            </View>
-            <Lucide name="chevron-right" size={18} color={colors.muted} />
-          </PressableScale>
         </Appear>
 
         <Appear delay={160}>
@@ -559,48 +528,87 @@ export default function Dashboard() {
               onPress={drawingOn ? () => (removeDrawing().then(() => m.refresh()).catch(() => undefined), flash("Dessin effacé de l’écran")) : () => router.push("/reglages/dessin?from=home")}
               onLongPress={() => router.push("/reglages/dessin?from=home")}
             />
-            <QuickButton
-              testID="quick-pause"
-              icon={pausedLeft != null ? "play" : "pause"}
-              label={pausedLeft != null ? `Reprendre` : "Pause 1 h"}
-              on={pausedLeft != null}
-              onPress={() => m.pause(pausedLeft != null ? 0 : 60)}
-            />
-            <QuickButton testID="quick-alarm" icon="alarm-clock" label={firstAlarm ? firstAlarm.time : "Réveil"} on={alarmOn} onPress={toggleAlarm} onLongPress={() => router.push("/reglages/reveils?from=home")} />
-            <QuickButton testID="quick-dark" icon="moon" label="Fond noir" on={dark} onPress={toggleDark} />
+            <QuickButton testID="quick-alarm" icon="alarm-clock" label="Réveil" sub={firstAlarm ? firstAlarm.time : undefined} on={alarmOn} onPress={toggleAlarm} onLongPress={() => router.push("/reglages/reveils?from=home")} />
+            <QuickButton testID="quick-dark" icon="moon" label="Fond noir" sub={dark ? "Activé" : undefined} on={dark} onPress={toggleDark} />
           </View>
-          {toast ? <Text style={[s.toast, { color: colors.brandPrimary }]}>{t(toast)}</Text> : null}
         </Appear>
 
     </>
   );
 
   // ---------------------------------------------------------------- page « Téléphone » : ses blocs (8.0 : à la carte)
+  // l'en-tête (titre de l'écran, Démo, roue) : en haut de la page Écran, ou dans le bandeau de la page Téléphone
+  const header = (onBand: string | null, tour = false) => (
+      <View style={s.header}>
+        <Pressable
+          testID="screen-title"
+          ref={titleRef}
+          collapsable={false}
+          onPress={() => titleRef.current?.measureInWindow((x: number, y: number, w: number, h: number) => setTitleMenu({ x, y, w: 264, h }))}
+          style={s.titleBtn}
+          hitSlop={6}
+        >
+          <Text style={[s.title, onBand ? { color: onBand, fontSize: 32, letterSpacing: -0.8 } : null]} numberOfLines={1}>
+            {screenName}
+          </Text>
+          <Lucide name="chevron-down" size={onBand ? 20 : 22} color={onBand ? "rgba(255,255,255,0.85)" : colors.muted} />
+        </Pressable>
+        <View style={s.headRight}>
+        {v?.demo ? (
+          <Pressable testID="demo-why" onPress={() => router.push("/reglages/serveur?from=home")} hitSlop={8} style={[s.demoPill, { backgroundColor: onBand ? "rgba(255,255,255,0.22)" : TINT.orange + "22" }]}>
+            <Lucide name="flask-conical" size={14} color={onBand ?? TINT.orange} />
+            <Text style={[s.demoText, { color: onBand ?? TINT.orange }]}>{t("Démo")}</Text>
+          </Pressable>
+        ) : null}
+        <View ref={tour ? tourRef("settings") : undefined} collapsable={false}>
+        <PressableScale testID="open-settings" onPress={openSettings} hitSlop={10} style={[s.gear, onBand ? s.gearBand : { backgroundColor: g.card }]} accessibilityLabel={t("Réglages")}>
+          <Animated.View style={{ transform: [{ rotate: spin.interpolate({ inputRange: [0, 1], outputRange: ["0deg", "180deg"] }) }] }}>
+            <Lucide name="settings" size={onBand ? 19 : 21} color={onBand ?? colors.onSurface} />
+          </Animated.View>
+        </PressableScale>
+        </View>
+        </View>
+      </View>
+  );
+  // V10.5 (maquette C3) : sur la page Téléphone, le bandeau bleu monte jusqu'en haut, sous le titre et la roue
+  const visibleBlocks = phoneHome.order.filter((k) => !phoneHome.hidden.includes(k));
+  // V10.5 : chaque page a son en-tête, qui glisse avec elle ; celui du Téléphone est dans le bandeau
+  const band = visibleBlocks[0] === "journey";
+  const hasLines = phoneLineRows(v, phoneHome).length > 0;
+  const onBand = band ? colors.onBrandPrimary : null;
   const journeyBlock = (
         <Appear delay={60}>
           {/* l'itinéraire au centre de la page : « Où allez-vous ? », vos lieux et vos trajets favoris en un toucher */}
-          <View style={[s.goCard, { backgroundColor: g.card }]} testID="phone-journey-card">
-            <View style={s.goHead}>
-              <Lucide name="route" size={16} color={colors.brandPrimary} />
-              <Text style={[s.goCap, { color: colors.brandPrimary }]}>{t("Itinéraire")}</Text>
-            </View>
-            <Text style={[s.goTitle, { color: colors.onSurface }]}>{t("Où allez-vous ?")}</Text>
-            <PressableScale testID="phone-journey" onPress={() => router.push({ pathname: "/itineraire", params: { pick: "to", here: "1" } } as any)} scaleTo={0.98} style={[s.goField, { backgroundColor: g.page }]}>
-              <Lucide name="search" size={18} color="#8E8E93" />
-              <Text style={s.goFieldText} numberOfLines={1}>{t("Une adresse, une station, un lieu…")}</Text>
+          {/* V10.5 (version C) : un bandeau à la couleur de l'appli, la recherche en pilule blanche */}
+          <View style={[s.goCard, { backgroundColor: colors.brandPrimary, overflow: "hidden" }, band && [s.goBand, { paddingTop: insets.top }]]} testID="phone-journey-card">
+            {band ? (
+              <>
+                {/* V10.5 (maquette C3) : dégradé de la couleur de l'appli, du plus clair en haut au plus foncé en bas */}
+                <LinearGradient pointerEvents="none" colors={[mixHex(colors.brandPrimary, "#FFFFFF", 0.2), mixHex(colors.brandPrimary, "#000000", 0.1)]} style={StyleSheet.absoluteFill} />
+                <View pointerEvents="none" style={[s.bandOver, { backgroundColor: mixHex(colors.brandPrimary, "#FFFFFF", 0.2) }]} />
+                <View pointerEvents="none" style={s.bandGlow} />
+                <View style={s.bandHeader}>{header(colors.onBrandPrimary)}</View>
+              </>
+            ) : (
+              <View pointerEvents="none" style={[s.goGlow, { backgroundColor: "#FFFFFF" }]} />
+            )}
+            <Text style={[s.goTitle, { color: colors.onBrandPrimary }, band && s.goTitleBand]}>{t("Où allez-vous ?")}</Text>
+            <PressableScale testID="phone-journey" onPress={() => router.push({ pathname: "/itineraire", params: { pick: "to", here: "1" } } as any)} scaleTo={0.98} style={[s.goField, { backgroundColor: "#FFFFFF" }, band && s.goFieldBand]}>
+              <Lucide name="search" size={20} color={colors.brandPrimary} />
+              <Text style={s.goFieldText} numberOfLines={1}>{t(band ? "Une adresse, une station…" : "Une adresse, une station, un lieu…")}</Text>
             </PressableScale>
             {myPlaces.length || favTrips.length ? (
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.goChips} style={{ marginHorizontal: -18 }}>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={[s.goChips, band && { paddingHorizontal: 16 }]} style={{ marginHorizontal: band ? -16 : -18 }}>
                 {myPlaces.slice(0, 4).map((p: any) => (
                   <PressableScale
                     key={p.id}
                     testID={`go-place-${p.id}`}
                     scaleTo={0.94}
                     onPress={() => router.push({ pathname: "/itineraire", params: { here: "1", to: JSON.stringify({ id: `${p.address.lon.toFixed(5)};${p.address.lat.toFixed(5)}`, name: p.name, icon: p.icon, sub: p.address.label }) } } as any)}
-                    style={[s.goChip, { backgroundColor: colors.brandHalo }]}
+                    style={[s.goChip, { backgroundColor: "rgba(255,255,255,0.1)", borderColor: "rgba(255,255,255,0.32)" }]}
                   >
-                    <Lucide name={(p.icon ?? "map-pin") as any} size={14} color={colors.brandPrimary} />
-                    <Text style={[s.goChipText, { color: colors.brandPrimary }]} numberOfLines={1}>{p.name}</Text>
+                    <Lucide name={(p.icon ?? "map-pin") as any} size={17} color={colors.onBrandPrimary} />
+                    <Text style={[s.goChipText, { color: colors.onBrandPrimary }]} numberOfLines={1}>{p.name}</Text>
                   </PressableScale>
                 ))}
                 {favTrips.map(([a, b]: any[], i: number) => (
@@ -609,10 +617,10 @@ export default function Dashboard() {
                     testID={`fav-trip-${i}`}
                     scaleTo={0.94}
                     onPress={() => router.push({ pathname: "/itineraire", params: { from: JSON.stringify(a), to: JSON.stringify(b) } } as any)}
-                    style={[s.goChip, { backgroundColor: colors.brandHalo }]}
+                    style={[s.goChip, { backgroundColor: "rgba(255,255,255,0.1)", borderColor: "rgba(255,255,255,0.32)" }]}
                   >
-                    <Lucide name="star" size={14} color={colors.brandPrimary} />
-                    <Text style={[s.goChipText, { color: colors.brandPrimary }]} numberOfLines={1}>{`${a.name} → ${b.name}`}</Text>
+                    <Lucide name="star" size={17} color={colors.onBrandPrimary} />
+                    <Text style={[s.goChipText, { color: colors.onBrandPrimary }]} numberOfLines={1}>{`${a.name} → ${b.name}`}</Text>
                   </PressableScale>
                 ))}
               </ScrollView>
@@ -623,67 +631,23 @@ export default function Dashboard() {
   );
   const shortcutsBlock = (
         <Appear delay={185}>
+          <View style={[s.shortCard, { backgroundColor: g.card }]}>
           <PhoneShortcuts
-            keys={shortcuts}
+            solid
             ctx={{
               leave: { sub: remindAt ? `${t("à")} ${remindAt}` : here?.time ? `${t("départ")} ${here.time}` : t("quand partir"), on: !!remindAt, onPress: remindAt || leaveIn == null ? () => router.push("/reglages/notifications?from=home") : remind },
               alerts: { count: allAlerts.length, onOpen: () => setAlertsOpen(true) },
             }}
-            onEdit={() => router.push("/reglages/raccourcis?from=home" as any)}
           />
-        </Appear>
-
-  );
-  const todayBlock = (
-        <Appear delay={210}>
-          <Text style={s.sectionTitle}>{t("Aujourd’hui")}</Text>
-          <View style={[s.list, { backgroundColor: g.card }]}>
-            {!agenda.data?.linked ? (
-              <TodayRow testID="today-agenda" icon="calendar-days" tint={TINT.pink} label="Relier mon agenda" onPress={() => router.push("/reglages/agenda?from=home")} />
-            ) : todayEvents.length ? (
-              todayEvents.map((e, i) => (
-                <TodayRow
-                  key={`${e.title}-${e.start}`}
-                  testID={i === 0 ? "today-agenda" : `today-agenda-${i}`}
-                  icon="calendar-days"
-                  tint={TINT.pink}
-                  bar={e.color}
-                  label={`${e.allDay ? "" : `${hm(e.start)} · `}${e.title}`}
-                  value={e.allDay ? "journée" : e.start <= Date.now() ? "en cours" : inMinutes(e.start)}
-                  onPress={() => router.push("/reglages/agenda?from=home")}
-                />
-              ))
-            ) : (
-              <TodayRow testID="today-agenda" icon="calendar-days" tint={TINT.pink} label="Rien de prévu aujourd’hui" onPress={() => router.push("/reglages/agenda?from=home")} />
-            )}
-            {bdayToday.map((b) => (
-              <TodayRow
-                key={b.name}
-                testID="today-birthday"
-                icon="cake"
-                tint={TINT.purple}
-                label={`${b.name}${ageAt(b, nextOccurrence(b)) ? ` a ${ageAt(b, nextOccurrence(b))} ans` : " fête son anniversaire"}`}
-                value="aujourd’hui"
-                onPress={() => router.push("/reglages/anniversaires?from=home")}
-              />
-            ))}
-            {wx ? (
-              <TodayRow
-                testID="today-weather"
-                icon={weatherIcon(wx.weather_code)}
-                tint={TINT.orange}
-                label={`${Math.round(wx.temperature)}°${wx.precip ? ` · ${wx.precip.toLowerCase()}` : ""}`}
-                value={wx.day ? `${wx.day.min}° / ${wx.day.max}°` : undefined}
-                last
-              />
-            ) : null}
           </View>
         </Appear>
 
   );
 
   // ---------------------------------------------------------------- page « Téléphone » : ce que seul le téléphone fait
-  const phonePage = (
+  // ce qui passe avant les blocs (conseil d'installation, alerte, carte du moment) ; avec le bandeau, juste après
+  // la première carte, pour que le bandeau reste en haut de la page
+  const phoneExtras = (
     <>
         <InstallHint />
         {newAlert ? (
@@ -723,59 +687,43 @@ export default function Dashboard() {
           </Appear>
         ) : null}
 
-        {phoneBlocks.filter((b) => b.on).map((b) => (
-          <React.Fragment key={b.key}>
-            {b.key === "journey" ? journeyBlock : b.key === "around" ? <Around /> : b.key === "lines" ? <PhoneLines v={v} onOpen={() => setAlertsOpen(true)} /> : b.key === "shortcuts" ? shortcutsBlock : todayBlock}
-          </React.Fragment>
-        ))}
-        {/* 8.0 : la page se règle — ce qu'on y voit, et dans quel ordre */}
-        <Pressable testID="phone-customize" onPress={() => setCustomize(true)} style={s.customize} hitSlop={6}>
-          <Lucide name="sliders-horizontal" size={15} color={colors.brandPrimary} />
+    </>
+  );
+  const phonePage = (
+    <>
+        {band ? null : phoneExtras}
+        {/* V10.5 : les blocs dans l'ordre choisi (« Personnaliser cette page ») ; la carte des lignes à cheval sur le bandeau */}
+        {visibleBlocks.map((k, i, list) => {
+          const afterBand = i > 0 && list[i - 1] === "journey";
+          // « Autour de moi » juste après « Mes lignes » : dans la même carte, en dernière ligne (maquette C3)
+          const aroundIn = k === "lines" && list[i + 1] === "around" && hasLines;
+          if (k === "journey") return <View key={k}>{journeyBlock}</View>;
+          if (k === "lines") return <PhoneLines key={k} v={v} prefs={phoneHome} overlap={afterBand} onOpen={() => setAlertsOpen(true)} footer={aroundIn ? <Around embedded /> : null} />;
+          if (k === "around") {
+            if (i > 0 && list[i - 1] === "lines" && hasLines) return null;
+            return <View key={k} style={afterBand ? s.overlap : undefined}><Around /></View>;
+          }
+          return <View key={k}>{shortcutsBlock}</View>;
+        }).flatMap((el, i) => (band && i === 1 ? [el, <React.Fragment key="extras">{phoneExtras}</React.Fragment>] : [el]))}
+        {band && visibleBlocks.length < 2 ? phoneExtras : null}
+        <Pressable testID="phone-customize" onPress={() => setHomeSheet(true)} style={s.customize} hitSlop={6}>
+          <Lucide name="sliders-horizontal" size={16} color={colors.brandPrimary} />
           <Text style={[s.customizeText, { color: colors.brandPrimary }]}>{t("Personnaliser cette page")}</Text>
         </Pressable>
+        <PhoneHomeSheet
+          visible={homeSheet}
+          onClose={() => setHomeSheet(false)}
+          lines={(() => {
+            const seen = new Set<string>();
+            return ((v?.transit ?? []) as any[]).filter((e) => e.line && !seen.has(e.line.code) && !!seen.add(e.line.code)).map((e) => ({ code: e.line.code, line: e.line, station: e.station }));
+          })()}
+        />
     </>
   );
 
   return (
-    <View style={[s.screen, { backgroundColor: g.page, paddingTop: insets.top }]} testID="dashboard-screen">
-      <View style={s.header}>
-        <Pressable
-          testID="screen-title"
-          ref={titleRef}
-          collapsable={false}
-          onPress={() => titleRef.current?.measureInWindow((x: number, y: number, w: number, h: number) => setTitleMenu({ x, y, w: 264, h }))}
-          style={s.titleBtn}
-          hitSlop={6}
-        >
-          <Text style={s.title} numberOfLines={1}>
-            {screenName}
-          </Text>
-          <Lucide name="chevron-down" size={22} color={colors.muted} />
-        </Pressable>
-        <View style={s.headRight}>
-        {v?.demo ? (
-          <Pressable testID="demo-why" onPress={() => router.push("/reglages/serveur?from=home")} hitSlop={8} style={[s.demoPill, { backgroundColor: TINT.orange + "22" }]}>
-            <Lucide name="flask-conical" size={14} color={TINT.orange} />
-            <Text style={[s.demoText, { color: TINT.orange }]}>{t("Démo")}</Text>
-          </Pressable>
-        ) : null}
-        {homePage === 0 ? (
-          <PressableScale testID="share-preview-row" onPress={sharePreview} hitSlop={8} style={[s.gear, { backgroundColor: g.card }]}>
-            {shareMsg ? <Text style={s.tipText}>{t(shareMsg)}</Text> : <Lucide name="share" size={19} color={colors.onSurface} />}
-          </PressableScale>
-        ) : null}
-        <PressableScale testID="open-settings" onPress={openSettings} hitSlop={10} style={[s.gear, { backgroundColor: g.card }]}>
-          <Animated.View style={{ transform: [{ rotate: spin.interpolate({ inputRange: [0, 1], outputRange: ["0deg", "180deg"] }) }] }}>
-            <Lucide name="settings" size={21} color={colors.onSurface} />
-          </Animated.View>
-        </PressableScale>
-        </View>
-      </View>
-      {wink ? (
-        <Text style={[s.wink, { color: colors.brandPrimary }]} testID="day-wink" numberOfLines={2}>
-          {t(wink)}
-        </Text>
-      ) : null}
+    <View style={[s.screen, { backgroundColor: g.page }]} testID="dashboard-screen">
+      {band && homePage === 1 ? <StatusBar style="light" /> : null}
       <PopMenu
         anchor={titleMenu}
         testID="screens-menu"
@@ -799,18 +747,51 @@ export default function Dashboard() {
           setHomePage(i);
           storage.setItem("home_page", String(i));
         }}
-        render={(i) => (
-          <ScrollView
-            contentContainerStyle={[s.content, { paddingBottom: insets.bottom + 110 }]}
-            showsVerticalScrollIndicator={false}
-            refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.muted} />}
-            testID={i === 0 ? "dashboard-scroll" : "phone-scroll"}
-          >
-            {i === 0 ? screenPage : phonePage}
-          </ScrollView>
-        )}
+        render={(i) => {
+          const inBand = i === 1 && band;
+          return (
+            <View style={{ flex: 1, paddingTop: inBand ? 0 : insets.top }}>
+              {inBand ? null : header(null, i === 0)}
+              {i === 0 && wink ? (
+                <Text style={[s.wink, { color: colors.brandPrimary }]} testID="day-wink" numberOfLines={2}>
+                  {t(wink)}
+                </Text>
+              ) : null}
+              <ScrollView
+                style={{ flex: 1 }}
+                contentContainerStyle={[s.content, { paddingBottom: insets.bottom + 110 }]}
+                showsVerticalScrollIndicator={false}
+                refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={inBand ? "#FFFFFF" : colors.muted} progressViewOffset={inBand ? insets.top : 0} />}
+                testID={i === 0 ? "dashboard-scroll" : "phone-scroll"}
+              >
+                {i === 0 ? screenPage : phonePage}
+              </ScrollView>
+            </View>
+          );
+        }}
       />
-      <PhoneCustomize visible={customize} onClose={() => setCustomize(false)} />
+      {toast ? (
+        <View pointerEvents="box-none" style={[s.toastWrap, { bottom: insets.bottom + 96 }]}>
+          <View style={[s.toastPill, { backgroundColor: scheme === "dark" ? "#3A3A3C" : "#1C1C1E" }]} testID="home-toast">
+            <Text style={s.toastText} numberOfLines={1}>{t(toast.text)}</Text>
+            {toast.undo ? (
+              <Pressable
+                testID="home-toast-undo"
+                hitSlop={8}
+                onPress={() => {
+                  const u = toast.undo;
+                  setToast(null);
+                  u?.();
+                }}
+                style={s.toastBtn}
+              >
+                <Text style={s.toastBtnText}>{t("Annuler")}</Text>
+              </Pressable>
+            ) : null}
+          </View>
+        </View>
+      ) : null}
+      <HomeTour visible={tour} onDone={() => setTour(false)} />
       <Sheet visible={alertsOpen} title={t("Info trafic")} onClose={() => setAlertsOpen(false)} testID="alerts-sheet">
         <View style={{ gap: 18, paddingBottom: 8 }}>
           {allAlerts.map((a) => (
@@ -844,6 +825,14 @@ export default function Dashboard() {
   );
 }
 
+// Mélange deux couleurs #RRGGBB (t = part de la seconde) : le dégradé du bandeau suit la couleur de l'appli
+function mixHex(a: string, b: string, t: number): string {
+  const p = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+  if (!/^#[0-9a-f]{6}$/i.test(a) || !/^#[0-9a-f]{6}$/i.test(b)) return a;
+  const [x, y] = [p(a), p(b)];
+  return "#" + x.map((v, i) => Math.round(v + (y[i] - v) * t).toString(16).padStart(2, "0")).join("");
+}
+
 // Heure habituelle du dernier métro parisien : vers 0 h 40 en semaine, 1 h 40 les nuits de vendredi et samedi
 function lastMetroTime(now: Date) {
   const base = new Date(now);
@@ -856,34 +845,6 @@ function lastMetroTime(now: Date) {
 }
 
 
-// Grande tuile de réglage de l'écran (Transport, Horloge) : la teinte de l'icône, ce qui est réglé, « À l'écran »
-function ScreenTile({ icon, tint, title, sub, live, onPress, testID }: { icon: string; tint: string; title: string; sub: string; live: boolean; onPress: () => void; testID: string }) {
-  const s = useStyles();
-  const g = useGrouped();
-  const { colors } = useTheme();
-  return (
-    <PressableScale testID={testID} onPress={onPress} scaleTo={0.96} style={[s.tile, { backgroundColor: g.card }]}>
-      <View style={s.tileTop}>
-        <View style={[s.tileIcon, { backgroundColor: tint }]}>
-          <Lucide name={icon as any} size={19} color="#FFFFFF" />
-        </View>
-        {live ? <View style={[s.liveDot, { backgroundColor: tint }]} testID={`${testID}-live`} /> : null}
-      </View>
-      <Text style={s.tileTitle}>{t(title)}</Text>
-      <Text style={s.tileSub} numberOfLines={2}>
-        {sub}
-      </Text>
-    </PressableScale>
-  );
-}
-
-function inMinutes(t: number) {
-  const m = Math.round((t - Date.now()) / 60000);
-  if (m <= 0) return "maintenant";
-  if (m < 60) return `dans ${m} min`;
-  const h = Math.floor(m / 60);
-  return `dans ${h} h${m % 60 ? ` ${String(m % 60).padStart(2, "0")}` : ""}`;
-}
 
 // Entrée douce : chaque bloc arrive en fondu, légèrement de bas en haut, l'un après l'autre
 // « État de vos lignes » (page Téléphone) : chaque ligne suivie, son état en direct (normal, perturbée, travaux à venir) —
@@ -949,7 +910,7 @@ function PhoneAlert({ a, more, v, onOpen, onDismiss, onRoute }: { a: any; more: 
 
 // Autour de moi (7.0) : là où est le téléphone, les arrêts les plus proches et leurs prochains passages — sans rien
 // régler, comme en arrivant dans un quartier qu'on ne connaît pas. La position n'est demandée qu'au premier toucher.
-function Around() {
+function Around({ embedded = false }: { embedded?: boolean }) {
   const [a11y] = useA11y();
   const s = useStyles();
   const g = useGrouped();
@@ -997,16 +958,20 @@ function Around() {
   const badges = first ? first.lines.map((l) => l.line).filter((l, i, all) => all.findIndex((x) => x.id === l.id) === i).slice(0, 4) : [];
   return (
     <Appear delay={30}>
-      <View style={[s.lines, { backgroundColor: g.card }]} testID="phone-around">
-        <Pressable onPress={perm === "granted" ? toggle : () => locate(true)} style={s.aroundBar} testID="around-toggle">
-          <View style={[s.aroundIcon, { backgroundColor: colors.brandHalo }]}>
-            <Lucide name="navigation" size={15} color={colors.brandPrimary} />
-          </View>
+      <View style={[s.lines, { backgroundColor: embedded ? "transparent" : g.card }]} testID="phone-around">
+        <Pressable onPress={perm === "granted" ? toggle : () => locate(true)} style={[s.aroundBar, embedded && s.aroundBarC]} testID="around-toggle">
+          {embedded ? (
+            <View style={s.aroundIconC}><Lucide name="navigation" size={19} color={colors.brandPrimary} /></View>
+          ) : (
+            <View style={[s.aroundIcon, { backgroundColor: colors.brandHalo }]}>
+              <Lucide name="navigation" size={15} color={colors.brandPrimary} />
+            </View>
+          )}
           <View style={{ flex: 1, gap: 1 }}>
-            <Text style={s.aroundTitle} numberOfLines={1}>{t("Autour de moi")}</Text>
+            <Text style={[s.aroundTitle, embedded && s.lineNameC]} numberOfLines={1}>{t("Autour de moi")}</Text>
             {perm !== "granted" ? (
               <Text style={s.lineState} numberOfLines={1}>{t("Les arrêts les plus proches, où que vous soyez")}</Text>
-            ) : first ? (
+            ) : embedded && !open && badges.length ? null : first ? (
               <Text style={s.lineState} numberOfLines={1}>{`${first.name} · ${first.walk_minutes} min ${t("à pied")}`}</Text>
             ) : (
               <Text style={s.lineState} numberOfLines={1}>{q.isSuccess ? t("Aucun arrêt à distance de marche.") : t("Recherche…")}</Text>
@@ -1016,10 +981,10 @@ function Around() {
             <Text style={[s.aroundBtn, { color: colors.brandPrimary }]}>{t("Activer")}</Text>
           ) : (
             <>
-              {!open && badges.length ? <View style={s.aroundBadges}>{badges.map((l) => <LineBadge key={l.id} line={l} />)}</View> : null}
-              {!open && soon < 999 ? <Text style={s.aroundSoon}>{soon <= 0 ? t("à quai") : `${soon}′`}</Text> : null}
+              {!open && badges.length ? <View style={embedded ? s.aroundBadgesC : s.aroundBadges}>{badges.slice(0, embedded ? 3 : 4).map((l) => <View key={l.id} style={embedded ? s.badgeC : undefined}><LineBadge line={l} /></View>)}</View> : null}
+              {!open && soon < 999 && !embedded ? <Text style={s.aroundSoon}>{soon <= 0 ? t("à quai") : `${soon}′`}</Text> : null}
               {q.isFetching && open ? <ActivityIndicator size="small" color={colors.muted} /> : null}
-              <Lucide name={open ? "chevron-up" : "chevron-down"} size={18} color={colors.muted} />
+              <Lucide name={open ? "chevron-up" : "chevron-down"} size={embedded ? 17 : 18} color={embedded ? "#C7C7CC" : colors.muted} />
             </>
           )}
         </Pressable>
@@ -1056,50 +1021,83 @@ function Around() {
   );
 }
 
-function PhoneLines({ v, onOpen }: { v: any; onOpen: () => void }) {
+// Les lignes suivies, une fois chacune, dans l'ordre et sans celles masquées (« Personnaliser cette page »)
+function phoneLineRows(v: any, prefs: PhoneHome): any[] {
+  const seen = new Set<string>();
+  const uniq = ((v?.transit ?? []) as any[]).filter((e) => e.line && !seen.has(e.line.code) && !!seen.add(e.line.code));
+  return orderLines(uniq, (e: any) => e.line.code, prefs).filter((e) => !prefs.linesHidden.includes(e.line.code)).slice(0, 6);
+}
+
+// V10.5 (maquette C3) : une carte blanche à cheval sur le bandeau ; pour chaque ligne « station → direction », le trafic
+// en couleur dessous, les minutes en grand à droite ; « Autour de moi » peut s'y ajouter en dernière ligne.
+function PhoneLines({ v, onOpen, prefs, overlap, footer }: { v: any; onOpen: () => void; prefs: PhoneHome; overlap?: boolean; footer?: React.ReactNode }) {
   const s = useStyles();
   const g = useGrouped();
   const { colors } = useTheme();
-  const seen = new Set<string>();
   const [labo] = useLabo();
-  const rows = ((v?.transit ?? []) as any[])
-    .filter((e) => e.line && !seen.has(e.line.code) && !!seen.add(e.line.code))
-    .slice(0, 6)
-    .map((e) => {
-      const al = ((v?.alerts ?? []) as any[]).filter((a) => a.line_codes?.includes(e.line.code)).sort((a, b) => (b.level ?? 1) - (a.level ?? 1));
-      const now = al.find((a) => !a.upcoming);
-      const soon = al.find((a) => a.upcoming);
-      const level = now ? (now.level ?? (now.kind === "travaux" ? 0 : 1)) : -1;
-      return {
-        e,
-        color: now ? ALERT_COLORS[level] : soon ? TINT.orange : TINT.green,
-        // 10.0 (Labo) : sans perturbation, le retard habituel de ce créneau quand il y en a un
-        state: now ? `${t(now.kind === "travaux" ? "Travaux" : "Perturbée")} · ${now.short || now.text}` : soon ? `${t("Travaux à venir")} · ${soon.short || soon.text}` : (labo.delay_forecast && delayText(e)) || t("Trafic normal"),
-      };
-    });
+  const rows = phoneLineRows(v, prefs).map((e) => {
+    const al = ((v?.alerts ?? []) as any[]).filter((a) => a.line_codes?.includes(e.line.code)).sort((a, b) => (b.level ?? 1) - (a.level ?? 1));
+    const now = al.find((a) => !a.upcoming);
+    const soon = al.find((a) => a.upcoming);
+    const level = now ? (now.level ?? (now.kind === "travaux" ? 0 : 1)) : -1;
+    return {
+      e,
+      color: now ? ALERT_COLORS[level] : soon ? TINT.orange : TINT.green,
+      // 10.0 (Labo) : sans perturbation, le retard habituel de ce créneau quand il y en a un
+      state: now ? `${t(now.kind === "travaux" ? "Travaux" : "Perturbée")} · ${now.short || now.text}` : soon ? `${t("Travaux à venir")} · ${soon.short || soon.text}` : (labo.delay_forecast && delayText(e)) || t("Trafic normal"),
+    };
+  });
   if (!rows.length) return null;
-  const bad = rows.filter((r) => r.color !== TINT.green).length;
   return (
     <Appear delay={40}>
-      <Pressable onPress={onOpen} style={({ pressed }: { pressed: boolean }) => [s.lines, { backgroundColor: g.card, opacity: pressed ? 0.85 : 1 }]} testID="phone-lines">
-        <View style={s.linesHead}>
-          <Lucide name="activity" size={17} color={bad ? TINT.orange : TINT.green} />
-          <Text style={s.linesTitle}>{t(bad ? "Vos lignes · à surveiller" : "Vos lignes · tout roule")}</Text>
-          <Text style={s.linesTime}>{v?.time ?? ""}</Text>
-        </View>
-        {rows.map((r) => (
-          <View key={r.e.line.code} style={s.lineRow}>
-            <LineBadge line={r.e.line} />
-            <View style={{ flex: 1, gap: 1 }}>
-              <Text style={s.lineName} numberOfLines={1}>{r.e.station}{r.e.direction ? ` → ${r.e.direction}` : ""}</Text>
-              <Text style={s.lineState} numberOfLines={2}>{r.state}</Text>
+      <View style={[s.lines, s.linesC, { backgroundColor: g.card }, overlap && s.overlap]} testID="phone-lines">
+        {rows.map((r, i) => (
+          <Pressable key={r.e.line.code} onPress={onOpen} style={({ pressed }: { pressed: boolean }) => [s.lineRowC, { opacity: pressed ? 0.6 : 1 }]} testID={`phone-line-${r.e.line.code}`}>
+            <View style={s.badgeC}><LineBadge line={r.e.line} /></View>
+            <View style={[s.lineBodyC, (i > 0) && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.divider }]}>
+              <View style={{ flex: 1, gap: 3 }}>
+                <Text style={s.lineNameC} numberOfLines={1}>{r.e.station}{r.e.direction ? ` → ${r.e.direction}` : ""}</Text>
+                <View style={s.lineStateRow}>
+                  <View style={[s.stateDotC, { backgroundColor: r.color === TINT.green ? "#248A3D" : r.color }]} />
+                  <Text style={[s.lineStateC, { color: r.color === TINT.green ? "#248A3D" : r.color }]} numberOfLines={1}>{r.state}</Text>
+                </View>
+              </View>
+              {prefs.minutes && r.e.state === "ok" && r.e.minutes != null ? (
+                <Text style={s.lineMinC}>{r.e.far ? r.e.time : r.e.minutes}{r.e.far ? null : <Text style={s.lineMinUnitC}> min</Text>}</Text>
+              ) : null}
             </View>
-            <View style={[s.stateDot, { backgroundColor: r.color }]} />
-          </View>
+          </Pressable>
         ))}
-        <View style={{ height: 6 }} />
-      </Pressable>
+        {footer ? <View style={[s.linesFoot, { borderTopColor: colors.divider }]}>{footer}</View> : null}
+      </View>
     </Appear>
+  );
+}
+
+// V10, point 9 : la perturbation affichée sur l'objet, en petit sous le titre (comme une notification d'iPhone) :
+// pastille, lignes touchées et gravité, une phrase ; un toucher ouvre Info trafic, × la cache 8 heures.
+function AlertBanner({ a, onOpen, onClose }: { a: any; onOpen: () => void; onClose: () => void }) {
+  const s = useStyles();
+  const g = useGrouped();
+  const { colors } = useTheme();
+  const level = a.level ?? (a.kind === "travaux" ? 0 : 1);
+  const tint = level >= 3 ? "#FF383C" : "#FF8D28";
+  // les mêmes mots qu'Info trafic (Trafic perturbé, très perturbé, interrompu)
+  const what = a.kind === "travaux" ? "Travaux" : ALERT_LEVEL_LABEL[Math.max(1, Math.min(3, level))];
+  const lines = alertLabels(a);
+  return (
+    <Pressable onPress={onOpen} style={({ pressed }: { pressed: boolean }) => [s.banner, { backgroundColor: g.card, opacity: pressed ? 0.9 : 1 }]} testID="screen-alert">
+      <View style={[s.bannerIcon, { backgroundColor: tint }]}>
+        <Lucide name={(level >= 3 ? "octagon-x" : a.kind === "travaux" ? "construction" : "triangle-alert") as any} size={16} color="#FFFFFF" />
+      </View>
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <Text style={s.bannerTitle} numberOfLines={1}>{lines ? `${lines} · ${t(what)}` : t(what)}</Text>
+        <Text style={s.bannerSub} numberOfLines={1}>{a.tiny || a.short || a.text}</Text>
+      </View>
+      <Pressable testID="screen-alert-close" onPress={onClose} hitSlop={10} style={[s.bannerClose, { backgroundColor: colors.surfaceTertiary }]} accessibilityLabel={t("Fermer")}>
+        <Lucide name="x" size={14} color={colors.muted} />
+      </Pressable>
+    </Pressable>
   );
 }
 
@@ -1112,7 +1110,7 @@ function Appear({ children, delay }: { children: React.ReactNode; delay: number 
 }
 
 // Bouton rond, comme le centre de contrôle d'iPhone : plein (couleur de l'appli) quand c'est activé
-function QuickButton({ icon, label, on, onPress, onLongPress, testID }: { icon: string; label: string; on: boolean; onPress: () => void; onLongPress?: () => void; testID: string }) {
+function QuickButton({ icon, label, sub, on, onPress, onLongPress, testID }: { icon: string; label: string; sub?: string; on: boolean; onPress: () => void; onLongPress?: () => void; testID: string }) {
   const s = useStyles();
   const g = useGrouped();
   const { colors } = useTheme();
@@ -1124,37 +1122,37 @@ function QuickButton({ icon, label, on, onPress, onLongPress, testID }: { icon: 
   return (
     <PressableScale testID={testID} onPress={onPress} onLongPress={onLongPress} style={s.quickCell} scaleTo={0.9}>
       <Animated.View style={[s.quickCircle, { backgroundColor: bg }]}>
-        <Lucide name={icon as any} size={24} color={on ? colors.onBrandPrimary : colors.onSurface} />
+        <Lucide name={icon as any} size={24} color={on ? colors.onBrandPrimary : colors.brandPrimary} />
       </Animated.View>
-      <Text style={s.quickLabel} numberOfLines={1}>
-        {label}
-      </Text>
+      <View style={{ alignItems: "center" }}>
+        <Text style={s.quickLabel} numberOfLines={1}>
+          {t(label)}
+        </Text>
+        {sub ? <Text style={s.quickSub} numberOfLines={1}>{t(sub)}</Text> : null}
+      </View>
     </PressableScale>
-  );
-}
-
-function TodayRow({ icon, tint, label, value, onPress, last, testID, bar }: { icon: string; tint: string; label: string; value?: string; onPress?: () => void; last?: boolean; testID: string; bar?: string }) {
-  const s = useStyles();
-  const { colors } = useTheme();
-  return (
-    <Pressable testID={testID} onPress={onPress} disabled={!onPress} style={({ pressed }: { pressed: boolean }) => [s.today, !last && s.todayLine, pressed && onPress ? { backgroundColor: colors.surfaceTertiary } : null]}>
-      {bar ? <View style={[s.todayBar, { backgroundColor: bar }]} /> : null}
-      <Lucide name={icon as any} size={20} color={bar || tint} />
-      <Text style={s.todayLabel} numberOfLines={1}>
-        {t(label)}
-      </Text>
-      {value ? <Text style={s.todayValue}>{value}</Text> : null}
-    </Pressable>
   );
 }
 
 const useStyles = makeStyles((c) => ({
   screen: { flex: 1 },
   wink: { marginTop: -6, marginBottom: 4, paddingHorizontal: 20, fontFamily: fonts.medium, fontSize: 14, lineHeight: 19 },
-  header: { minHeight: 58, paddingHorizontal: 20, paddingTop: 10, paddingBottom: 10, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 },
+  header: { minHeight: 58, paddingHorizontal: 18, paddingTop: 10, paddingBottom: 10, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 },
   titleBtn: { flexDirection: "row", alignItems: "center", gap: 6, flexShrink: 1 },
-  title: { fontFamily: fonts.bold, fontSize: 32, letterSpacing: -0.8, color: c.onSurface, flexShrink: 1 },
-  gear: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" },
+  title: { fontFamily: fonts.bold, fontSize: 34, letterSpacing: -0.9, color: c.onSurface, flexShrink: 1 },
+  gear: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center" },
+  // V10, point 9 : le cadre en noyer de l'objet (le seul « objet » de la page : une teinte, pas de veinage)
+  walnut: WALNUT,
+  banner: { flexDirection: "row", alignItems: "center", gap: 10, borderRadius: 18, paddingHorizontal: 12, minHeight: 56 },
+  bannerIcon: { width: 30, height: 30, borderRadius: 15, alignItems: "center", justifyContent: "center" },
+  bannerTitle: { fontFamily: fonts.semibold, fontSize: 15, color: c.onSurface },
+  bannerSub: { fontFamily: fonts.regular, fontSize: 13, color: c.muted },
+  bannerClose: { width: 28, height: 28, borderRadius: 14, alignItems: "center", justifyContent: "center" },
+  toastWrap: { position: "absolute", left: 0, right: 0, alignItems: "center" },
+  toastPill: { flexDirection: "row", alignItems: "center", gap: 12, height: 44, borderRadius: 22, paddingLeft: 18, paddingRight: 6, maxWidth: "92%", shadowColor: "#000", shadowOpacity: 0.2, shadowRadius: 12, shadowOffset: { width: 0, height: 6 }, elevation: 8 },
+  toastText: { fontFamily: fonts.medium, fontSize: 15, color: "#FFFFFF", flexShrink: 1 },
+  toastBtn: { height: 32, borderRadius: 16, paddingHorizontal: 12, justifyContent: "center", backgroundColor: "rgba(255,255,255,0.12)" },
+  toastBtnText: { fontFamily: fonts.semibold, fontSize: 15, color: "#64B5FF" },
   headRight: { flexDirection: "row", alignItems: "center", gap: 10 },
   homeOffer: { position: "absolute", left: 14, right: 14, bottom: 14 },
   homeOfferCard: { flexDirection: "row", alignItems: "center", gap: 12, borderRadius: 16, paddingHorizontal: 12, paddingVertical: 10, shadowColor: "#000", shadowOpacity: 0.16, shadowRadius: 14, shadowOffset: { width: 0, height: 4 }, elevation: 6 },
@@ -1190,15 +1188,43 @@ const useStyles = makeStyles((c) => ({
   alertHead: { flexDirection: "row", alignItems: "center", gap: 10 },
   alertLines: { flex: 1, fontFamily: fonts.semibold, fontSize: 15, color: c.onSurface },
   journeyCard: { flexDirection: "row", alignItems: "center", gap: 14, borderRadius: 18, paddingHorizontal: 16, paddingVertical: 14, marginBottom: 10 },
-  goCard: { borderRadius: 24, padding: 18, paddingBottom: 16, marginBottom: 14, gap: 4 },
-  goHead: { flexDirection: "row", alignItems: "center", gap: 6 },
-  goCap: { fontFamily: fonts.semibold, fontSize: 13.5, letterSpacing: 0.2 },
-  goTitle: { fontFamily: fonts.bold, fontSize: 28, letterSpacing: -0.6, marginTop: 2, marginBottom: 10 },
-  goField: { flexDirection: "row", alignItems: "center", gap: 10, height: 52, borderRadius: 16, paddingHorizontal: 14 },
-  goFieldText: { flex: 1, fontFamily: fonts.regular, fontSize: 16, color: "#8E8E93" },
-  goChips: { paddingHorizontal: 18, gap: 8, paddingTop: 12 },
-  goChip: { flexDirection: "row", alignItems: "center", gap: 6, height: 34, paddingHorizontal: 13, borderRadius: 17, maxWidth: 240 },
-  goChipText: { fontFamily: fonts.semibold, fontSize: 14, flexShrink: 1 },
+  goCard: { borderRadius: 26, padding: 18, paddingBottom: 44, marginBottom: 14, gap: 4 },
+  // V10.5 (maquette C3) : le bandeau prend toute la largeur et continue le haut de la page
+  // mesures relevées sur la maquette C3 (390 pt de large)
+  goBand: { marginHorizontal: -16, borderRadius: 0, borderBottomLeftRadius: 32, borderBottomRightRadius: 32, paddingHorizontal: 16, paddingBottom: 68, marginBottom: 0, gap: 0 },
+  bandOver: { position: "absolute", left: 0, right: 0, top: -1000, height: 1000 },
+  bandGlow: { position: "absolute", top: -100, right: -120, width: 300, height: 300, borderRadius: 150, backgroundColor: "rgba(255,255,255,0.07)" },
+  bandHeader: { marginHorizontal: -16, marginTop: -8 },
+  gearBand: { width: 36, height: 36, borderRadius: 18, backgroundColor: "rgba(255,255,255,0.2)" },
+  goTitleBand: { fontSize: 27, lineHeight: 32, letterSpacing: -0.5, marginTop: 13, marginBottom: 14 },
+  goFieldBand: { height: 48, borderRadius: 24, paddingHorizontal: 17, gap: 11 },
+  shortCard: { borderRadius: 22, paddingHorizontal: 0, paddingTop: 16, paddingBottom: 17, marginTop: -2 },
+  linesC: { borderRadius: 22 },
+  lineRowC: { flexDirection: "row", alignItems: "center", gap: 13, paddingLeft: 15 },
+  badgeC: { transform: [{ scale: 0.92 }] },
+  lineBodyC: { flex: 1, flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 11, paddingRight: 17, minHeight: 64 },
+  lineNameC: { fontFamily: fonts.semibold, fontSize: 16, lineHeight: 20, color: c.onSurface },
+  lineStateRow: { flexDirection: "row", alignItems: "center", gap: 6 },
+  stateDotC: { width: 7, height: 7, borderRadius: 3.5 },
+  lineStateC: { fontFamily: fonts.medium, fontSize: 13.5, lineHeight: 18, flexShrink: 1 },
+  lineMinC: { fontFamily: fonts.bold, fontSize: 22, letterSpacing: -0.4, color: c.onSurface },
+  lineMinUnitC: { fontFamily: fonts.medium, fontSize: 14, letterSpacing: 0, color: c.onSurface },
+  linesFoot: { borderTopWidth: StyleSheet.hairlineWidth, marginLeft: 16 },
+  aroundBarC: { paddingLeft: 0, paddingRight: 18, paddingVertical: 0, minHeight: 50, gap: 10 },
+  aroundIconC: { width: 22, alignItems: "flex-start" },
+  aroundBadgesC: { flexDirection: "row", gap: 12, marginRight: 4 },
+  goGlow: { position: "absolute", top: -90, right: -60, width: 240, height: 240, borderRadius: 120, opacity: 0.16 },
+  overlap: { marginTop: -56, marginHorizontal: 0, shadowColor: "#000", shadowOpacity: 0.08, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 3 },
+  lineMin: { fontFamily: fonts.bold, fontSize: 17, color: c.onSurface },
+  lineMinUnit: { fontFamily: fonts.regular, fontSize: 13, color: c.muted },
+  customize: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, paddingVertical: 12 },
+  customizeText: { fontFamily: fonts.semibold, fontSize: 16 },
+  goTitle: { fontFamily: fonts.bold, fontSize: 30, letterSpacing: -0.6, marginTop: 2, marginBottom: 12 },
+  goField: { flexDirection: "row", alignItems: "center", gap: 12, height: 52, borderRadius: 26, paddingHorizontal: 18 },
+  goFieldText: { flex: 1, fontFamily: fonts.regular, fontSize: 17, color: "#8E8E93" },
+  goChips: { paddingHorizontal: 18, gap: 9, paddingTop: 14 },
+  goChip: { flexDirection: "row", alignItems: "center", gap: 7, height: 35, paddingHorizontal: 13, borderRadius: 18, borderWidth: 1, maxWidth: 240 },
+  goChipText: { fontFamily: fonts.semibold, fontSize: 16, flexShrink: 1 },
   journeyIcon: { width: 42, height: 42, borderRadius: 21, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center" },
   journeyTitle: { fontFamily: fonts.semibold, fontSize: 18 },
   journeySub: { fontFamily: fonts.regular, fontSize: 13.5, opacity: 0.9 },
@@ -1206,7 +1232,6 @@ const useStyles = makeStyles((c) => ({
   dot: { width: 7, height: 7, borderRadius: 4 },
   sectionHead: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 4, marginTop: 10, marginBottom: -4 },
   sectionHeadText: { fontFamily: fonts.semibold, fontSize: 13, color: c.muted, textTransform: "uppercase", letterSpacing: 0.6 },
-  todayBar: { position: "absolute", left: 0, top: 10, bottom: 10, width: 4, borderTopRightRadius: 3, borderBottomRightRadius: 3 },
   levelPill: { alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 6, borderRadius: 100, paddingHorizontal: 10, paddingVertical: 5 },
   levelText: { fontFamily: fonts.semibold, fontSize: 13, color: "#FFFFFF" },
   infoText: { fontFamily: fonts.regular, fontSize: 16, lineHeight: 23, color: c.onSurface },
@@ -1215,9 +1240,9 @@ const useStyles = makeStyles((c) => ({
   tipText: { fontFamily: fonts.regular, fontSize: 12, color: c.muted, flexShrink: 1 },
   share: { height: 30, minWidth: 30, alignItems: "flex-end", justifyContent: "center" },
   status: { flexDirection: "row", alignItems: "center", gap: 12, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 11 },
-  sync: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7, paddingHorizontal: 20, paddingTop: 10, paddingBottom: 0 },
+  sync: { flexDirection: "row", alignItems: "center", gap: 7, paddingHorizontal: 4, paddingTop: 0, minHeight: 22 },
   syncDot: { width: 7, height: 7, borderRadius: 4 },
-  syncText: { fontFamily: fonts.medium, fontSize: 12.5, color: c.onSurface },
+  syncText: { fontFamily: fonts.medium, fontSize: 13, color: c.muted },
   syncSub: { fontFamily: fonts.regular, color: c.muted },
   statusTitle: { fontFamily: fonts.semibold, fontSize: 15, color: c.onSurface },
   statusDesc: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 17, color: c.muted },
@@ -1234,13 +1259,10 @@ const useStyles = makeStyles((c) => ({
   allIcon: { width: 29, height: 29, borderRadius: 7, alignItems: "center", justifyContent: "center" },
   allTitle: { fontFamily: fonts.regular, fontSize: 16, color: c.onSurface },
   allSub: { fontFamily: fonts.regular, fontSize: 12, color: c.muted },
-  quick: { flexDirection: "row", justifyContent: "space-between", paddingTop: 4 },
-  quickCell: { width: "19.5%", alignItems: "center", gap: 7 },
+  quick: { flexDirection: "row", justifyContent: "space-around", paddingTop: 8 },
+  quickCell: { width: "24%", alignItems: "center", gap: 7 },
   quickCircle: { width: 56, height: 56, borderRadius: 28, alignItems: "center", justifyContent: "center" },
   toast: { textAlign: "center", fontFamily: fonts.semibold, fontSize: 13.5, marginTop: 10 },
-  screenAlert: { borderRadius: 16, paddingHorizontal: 14, paddingVertical: 12, flexDirection: "row", alignItems: "center", gap: 12 },
-  screenAlertCap: { fontFamily: fonts.medium, fontSize: 11.5, opacity: 0.7, textTransform: "uppercase", letterSpacing: 0.5 },
-  screenAlertText: { fontFamily: fonts.semibold, fontSize: 14.5, lineHeight: 19 },
   lines: { borderRadius: 18, overflow: "hidden" },
   linesHead: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 16, paddingTop: 14, paddingBottom: 6 },
   linesTitle: { flex: 1, fontFamily: fonts.semibold, fontSize: 16, color: c.onSurface },
@@ -1249,8 +1271,6 @@ const useStyles = makeStyles((c) => ({
   lineName: { fontFamily: fonts.medium, fontSize: 15, color: c.onSurface },
   lineState: { fontFamily: fonts.regular, fontSize: 13, color: c.muted },
   stateDot: { width: 9, height: 9, borderRadius: 5 },
-  customize: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7, paddingVertical: 16, marginTop: 2 },
-  customizeText: { fontFamily: fonts.medium, fontSize: 14.5 },
   aroundAsk: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingBottom: 14 },
   aroundBar: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 14, paddingVertical: 12 },
   aroundIcon: { width: 32, height: 32, borderRadius: 16, alignItems: "center", justifyContent: "center" },
@@ -1265,11 +1285,7 @@ const useStyles = makeStyles((c) => ({
   aroundMin: { fontFamily: fonts.bold, fontSize: 17, color: c.onSurface, fontVariant: ["tabular-nums"] },
   aroundMinRow: { flexDirection: "row", alignItems: "baseline" },
   aroundMinSoft: { fontFamily: fonts.medium, fontSize: 13, color: c.muted },
-  quickLabel: { fontFamily: fonts.regular, fontSize: 12, color: c.muted },
-  sectionTitle: { paddingHorizontal: 16, paddingBottom: 6, paddingTop: 4, fontFamily: fonts.regular, fontSize: 13, color: c.muted, textTransform: "uppercase", letterSpacing: 0.3 },
+  quickLabel: { fontFamily: fonts.regular, fontSize: 12, color: c.onSurface },
+  quickSub: { fontFamily: fonts.regular, fontSize: 11, color: c.muted },
   list: { borderRadius: radii.card, overflow: "hidden" },
-  today: { minHeight: 48, paddingHorizontal: 16, flexDirection: "row", alignItems: "center", gap: 12 },
-  todayLine: { borderBottomWidth: 1, borderBottomColor: c.divider },
-  todayLabel: { flex: 1, fontFamily: fonts.regular, fontSize: 16, color: c.onSurface },
-  todayValue: { fontFamily: fonts.regular, fontSize: 14, color: c.muted },
 }));
