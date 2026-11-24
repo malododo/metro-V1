@@ -118,3 +118,14 @@ def test_api_routes_lead_to_their_own_function():
         ep = getattr(r, "endpoint", None)
         if ep and getattr(r, "path", "").startswith("/api/"):
             assert inspect.signature(ep).return_annotation is not bool, f"{r.path} → {ep.__name__}"
+
+
+def test_sncf_without_key():
+    # V10, point 20 : les gares SNCF par le fichier national public, sans clé
+    net = S.sncf_net()
+    assert net and S.NETWORKS[net]["label"] == "SNCF"
+    assert S.sncf_station("87686006") == "StopArea:OCE87686006"  # Paris Gare de Lyon
+    import asyncio
+    os.environ.pop("SNCF_API_KEY", None)
+    res = asyncio.run(S.list_gares("Tende"))
+    assert any(g["name"].startswith("Tende") and g["id"].startswith("sncf:") for g in res["gares"])

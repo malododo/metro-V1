@@ -252,6 +252,7 @@ class Gtfs:
         self.trip_route = array("i")
         self.trip_dir = array("b")
         self.trip_head: list[str] = []
+        self.trip_num: list[str] = []  # V10 : numéro commercial (trains : « 6611 »), pour le tableau d'une gare
         self.trip_service: list[str] = []
         route_ix = {rid: k for k, rid in enumerate(self.routes)}
         self.route_list = list(self.routes)
@@ -272,6 +273,7 @@ class Gtfs:
             if not hs and g("trip_id") in last_stop:  # pas de terminus écrit : le nom du dernier arrêt de la course
                 hs = self.stops.get(last_stop[g("trip_id")][1], ("",))[0]
             self.trip_head.append(hs)
+            self.trip_num.append(g("trip_short_name")[:8])
             self.trip_service.append(g("service_id"))
         # calendrier
         self.calendar: dict[str, tuple[str, int, int]] = {}  # service → (jours "1111100", début, fin)
@@ -478,6 +480,8 @@ class Gtfs:
             # 10.0 : l'identifiant exact, sinon sa forme courte (flux qui écrit « TCAR:1 » quand le GTFS dit « 1 »)
             tid = self.trip_ids[k]
             tu = (rt or {}).get(tid) or (rt or {}).get(id_core(tid)) or {}
+            if tu.get("~x") or tu.get(f"~s:{s}") or tu.get(f"~s:{id_core(s)}"):
+                continue  # V10 : course supprimée, ou qui ne s'arrête plus ici
             real = tu.get(s) or tu.get(id_core(s))
             if not real and (d := tu.get(f"~d:{s}", tu.get(f"~d:{id_core(s)}", tu.get("~d")))) is not None and abs(d) < 4 * 3600:
                 real = int(when.timestamp()) + d  # le flux ne donne que le retard
@@ -487,6 +491,38 @@ class Gtfs:
         out = [d for d in out if d["time"] >= now - timedelta(seconds=30)]
         out.sort(key=lambda d: d["time"])
         return out[:limit]
+
+    def board(self, station_id: str, now: datetime, rt: Optional[dict] = None, limit: int = 8) -> list[dict]:
+        """V10 : le tableau des départs d'une gare, toutes lignes : heure prévue, retard (min), ligne, numéro, terminus,
+        supprimé. Pour le style « Gare » sans clé SNCF (horaires et direct publics)."""
+        st = self.station(station_id)
+        if not st:
+            return []
+        seen = set()
+        out = []
+        for when, k, s in sorted(self._scheduled(st["children"], None, now), key=lambda x: x[0]):
+            if k in seen:
+                continue
+            seen.add(k)
+            tid = self.trip_ids[k]
+            tu = (rt or {}).get(tid) or (rt or {}).get(id_core(tid)) or {}
+            real = tu.get(s) or tu.get(id_core(s))
+            if not real and (d := tu.get(f"~d:{s}", tu.get(f"~d:{id_core(s)}", tu.get("~d")))) is not None and abs(d) < 4 * 3600:
+                real = int(when.timestamp()) + d
+            delay = max(0, round((real - when.timestamp()) / 60)) if real else 0
+            if when + timedelta(minutes=delay) < now - timedelta(seconds=30):
+                continue
+            r = self.routes[self.route_list[self.trip_route[k]]]
+            nums = getattr(self, "trip_num", None)
+            out.append({"time": when, "delay": delay, "line": r, "number": nums[k] if nums else "",
+                        "dest": self.trip_head[k] or r["name"], "realtime": bool(real),
+                        "cancelled": bool(tu.get("~x") or tu.get(f"~s:{s}") or tu.get(f"~s:{id_core(s)}"))})
+            # le terminus d'une course qui arrive ici (pas de départ) : la gare est son dernier arrêt
+            if out[-1]["dest"] and norm(out[-1]["dest"]) == norm(st["name"]):
+                out.pop()
+            if len(out) >= limit:
+                break
+        return out
 
     def timetable(self, station_id: str, route_id: str, day: date) -> list[tuple[int, str]]:
         """Fiche horaire (10.0) : tous les passages prévus d'une ligne à une station pour une journée de service,
@@ -673,6 +709,8 @@ def parse_trip_updates(data: bytes) -> dict[str, dict[str, int]]:
                     for f4, wt4, v4 in _fields(v):
                         if f4 == 1 and wt4 == 2:
                             trip_id = v4.decode("utf-8", "replace")
+                        elif f4 == 4 and wt4 == 0 and v4 == 3:  # V10 : course supprimée (CANCELED)
+                            stops["~x"] = 1
                 elif f3 == 5 and wt3 == 0:  # delay de toute la course
                     stops["~d"] = _int64(v)
                 elif f3 == 2 and wt3 == 2:  # stop_time_update
@@ -694,6 +732,8 @@ def parse_trip_updates(data: bytes) -> dict[str, dict[str, int]]:
                         elif f4 == 5 and wt4 == 0 and v4 == 1:  # SKIPPED
                             skipped = True
                     t = dep or arr
+                    if sid and skipped:  # V10 : l'arrêt est sauté (le train ne s'arrête plus ici)
+                        stops[f"~s:{sid}"] = 1
                     if sid and t and not skipped:
                         stops[sid] = t
                     elif sid and delay is not None and not skipped:

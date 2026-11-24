@@ -156,6 +156,8 @@ def pick_feeds(datasets: Iterable[Mapping], known_urls: Iterable[str] = ()) -> d
                 continue
             offer = next(iter(ds.get("offers") or []), {}) or {}
             label = offer.get("nom_commercial") or ds.get("title") or pub
+            if any("Export_OpenData_SNCF_GTFS" in u for u in urls):
+                label = "SNCF"  # V10 : le fichier national (tous les trains de France), pas « TER-SNCF Auvergne Rhône-Alpes »
             meta: dict = {"label": label.strip(), "dataset": ds.get("id"), "static": [f"https://transport.data.gouv.fr/resources/{rid}/download", *urls],
                           "auto": True}
             if offer.get("nom_aom"):

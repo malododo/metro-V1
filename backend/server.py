@@ -1970,6 +1970,51 @@ def sncf_key() -> Optional[str]:
     return os.environ.get("SNCF_API_KEY") or None
 
 
+# V10, point 20 : la SNCF sans clé. Les horaires de tous les trains de France (fichier national public, lu en « subset » :
+# seules les gares demandées) et leur direct public (sncf-gtfs-rt-trip-updates : retards, trains supprimés).
+# api.sncf.com ne sert plus qu'en secours, si une clé est posée.
+SNCF_FILE = "Export_OpenData_SNCF_GTFS"
+
+
+def sncf_net() -> Optional[str]:
+    for k, n in NETWORKS.items():
+        if n.get("provider") == "gtfs" and any(SNCF_FILE in u for u in n.get("static") or []):
+            return k
+    return None
+
+
+if (_k := sncf_net()):
+    NETWORKS[_k]["label"] = "SNCF"  # et non « TER-SNCF Auvergne Rhône-Alpes » : ce fichier couvre toute la France
+
+
+def sncf_station(uic: str) -> Optional[str]:
+    """« 87686006 » → l'identifiant de la gare dans le fichier SNCF (« StopArea:OCE87686006 »)."""
+    net = sncf_net()
+    idx = stop_index(net) if net else None
+    if not idx:
+        return None
+    sid = f"StopArea:OCE{uic}"
+    if idx.station(sid):
+        return sid
+    return next((k for k in idx.stations if k.endswith(uic)), None)
+
+
+async def sncf_open_rows(uic: str, now: datetime) -> Optional[List[dict]]:
+    """Les prochains trains d'une gare d'après les données publiques ; None si la gare n'y est pas."""
+    net, sid = sncf_net(), sncf_station(uic)
+    if not net or not sid:
+        return None
+    g = await gtfs_net(net, wait=GTFS_WAIT, need={sid})
+    rows = []
+    for d in g.board(sid, now, await gtfs_rt(net), limit=8):
+        ln = d["line"]
+        kind = ln["code"] if ln["mode"] == "train" and not re.fullmatch(r"[A-Z]?\d+", ln["code"] or "") else ("TER" if ln["mode"] == "train" else ln["code"])
+        rows.append({"time": hhmm(d["time"]), "type": kind or "Train", "number": d["number"], "dest": d["dest"], "platform": "",
+                     "delay": d["delay"], "cancelled": d["cancelled"]})
+    await rt_served(net, [{"realtime": True}] if any(d["delay"] or d["cancelled"] for d in rows) else [])
+    return rows
+
+
 def demo_gare_rows(gid: str, now: datetime) -> List[dict]:
     seed = int(hashlib.md5(gid.encode()).hexdigest(), 16)
     base = now.astimezone(PARIS).replace(second=0, microsecond=0)
@@ -1999,6 +2044,8 @@ async def gare_rows(gid: str, now: datetime) -> tuple[List[dict], bool]:
                 rows.append({"time": hhmm(dep), "type": e.get("category", ""), "number": str(e.get("number") or ""),
                              "dest": e.get("to", ""), "platform": ((st.get("prognosis") or {}).get("platform") or st.get("platform") or ""),
                              "delay": int(st.get("delay") or 0), "cancelled": False})
+        elif gid.startswith("sncf:") and not sncf_key() and (open_rows := await sncf_open_rows(gid[5:], now)) is not None:
+            rows = open_rows
         elif sncf_key():
             async with httpx.AsyncClient(timeout=12) as c:
                 r = await c.get(f"https://api.sncf.com/v1/coverage/sncf/stop_areas/stop_area:SNCF:{gid[5:]}/departures",
@@ -2026,6 +2073,12 @@ async def list_gares(q: str = ""):
     """Grandes gares proposées (style « Gare ») ; avec une clé SNCF, toutes les gares de France par leur nom."""
     qn = norm(q)
     out = [{"id": i, "name": n} for i, n in GARES if not qn or qn in norm(n)]
+    if len(qn) >= 3 and not sncf_key() and (net := sncf_net()) and (idx := stop_index(net)):
+        # V10 : toutes les gares de France, depuis l'index du fichier SNCF public (sans clé)
+        for st in idx.search(q, limit=10):
+            m = re.search(r"(\d{8})$", st["id"])
+            if m and not any(o["id"] == f"sncf:{m.group(1)}" for o in out):
+                out.append({"id": f"sncf:{m.group(1)}", "name": st["name"]})
     if len(qn) >= 3 and sncf_key():
         try:
             async with httpx.AsyncClient(timeout=10) as c:
@@ -2037,7 +2090,7 @@ async def list_gares(q: str = ""):
                     out.append({"id": f"sncf:{sid}", "name": pl.get("name", "")})
         except Exception as e:  # noqa: BLE001
             logger.info("recherche de gare : %s", e)
-    return {"gares": out[:20], "realtime": bool(sncf_key())}
+    return {"gares": out[:20], "realtime": bool(sncf_key() or sncf_net())}
 
 
 # ---------------------------------------------------------------- weather

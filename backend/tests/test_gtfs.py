@@ -136,8 +136,26 @@ def test_direction_groups_and_journeys():
 
 def test_rt_skipped_and_garbage():
     rt = parse_trip_updates(feed({"t1": [("A1", 100, True), ("B1", 200, False)], "t9": []}))
-    assert rt == {"t1": {"B1": 200}}
+    assert rt == {"t1": {"~s:A1": 1, "B1": 200}}  # V10 : l'arrêt sauté est noté
     assert parse_trip_updates(b"") == {}
+
+
+def test_cancelled_trip_and_station_board():
+    # V10 : une course supprimée (CANCELED) ne s'affiche plus dans les passages ; dans le tableau d'une gare, elle
+    # reste, marquée « supprimé » ; un retard donne le nombre de minutes
+    g = Gtfs(GTFS)
+    cancel = fld(1, fld(1, "t1") + fld(4, 3))
+    rt = parse_trip_updates(fld(2, fld(1, "e0") + fld(3, cancel)))
+    assert rt == {"t1": {"~x": 1}}
+    now = at(7, 58)
+    assert [d["time"].strftime("%H:%M") for d in g.departures("PA", "T1", now, rt)][:1] == ["08:12"]
+    rt["t2"] = {"A1": int(at(8, 27).timestamp())}
+    b = g.board("PA", now, rt)
+    first = b[0]
+    assert first["time"].strftime("%H:%M") == "08:00" and first["cancelled"] and first["dest"] == "Centre C"
+    t2 = next(x for x in b if x["time"].strftime("%H:%M") == "08:20")
+    assert t2["delay"] == 7 and t2["realtime"] and not t2["cancelled"]
+    assert all(x["dest"] != "Gare A" for x in b)  # t4 finit ici : pas un départ
 
 
 def test_subset_keeps_only_requested_stations():

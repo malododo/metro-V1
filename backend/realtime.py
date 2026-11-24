@@ -94,10 +94,10 @@ def with_aliases(rt: dict) -> dict:
     for tid, stops in rt.items():
         st = dict(stops)
         for k, v in stops.items():
-            if k.startswith("~d:"):
+            if k.startswith(("~d:", "~s:")):
                 c = id_core(k[3:])
                 if c != k[3:]:
-                    st.setdefault(f"~d:{c}", v)
+                    st.setdefault(f"{k[:3]}{c}", v)
             elif not k.startswith("~"):
                 c = id_core(k)
                 if c != k:
