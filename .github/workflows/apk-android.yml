@@ -66,8 +66,8 @@ jobs:
             const app = JSON.parse(fs.readFileSync("app.json", "utf8"));
             // n°11 → 3.5 ; puis une version entière par APK : n°12 → 4.0, n°13 → 5.0… n°16 → 8.0 ; le n°17 (9.0) a été
             // arrêté avant la fin pour une dernière correction : 9.0 est le n°18, puis n°19 → 10.0…
-            // V10 : le numéro est celui de la version de l'appli (le premier de src/changelog.ts : « 10.0 »), et non
-            // plus un numéro par APK ; le numéro de l'APK reste dans versionCode
+            // V10 : le numéro est celui de la version de l’appli (le premier de src/changelog.ts : « 10.0 »), et non
+            // plus un numéro par APK ; le numéro de l’APK reste dans versionCode
             const cl = fs.readFileSync("src/changelog.ts", "utf8").match(/version:\s*"(\d+\.\d+)"/);
             app.expo.version = cl ? cl[1] : `${n - 9}.0`;
             app.expo.android.versionCode = n;
