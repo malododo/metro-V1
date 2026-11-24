@@ -25,6 +25,9 @@ for m in ("metro", "rer", "train", "tram", "bus"):
 t(f"/api/around?lat={lat:.5f}&lon={lon:.5f}", 2)
 t("/api/geo/search?q=12%20rue%20des%20abbesses%20paris", 2)
 t("/api/stations/search?q=chatelet", 2)
+# V10 : comme l'appli (depuis chez soi), avec des mots jamais demandés
+for q in ("nation", "gare de lyon", "republique", "bastille", "porte maillot"):
+    t(f"/api/stations/search?q={q.replace(' ', '%20')}&lat={lat:.5f}&lon={lon:.5f}", 2)
 t(f"/api/map/stops?lat={lat:.5f}&lon={lon:.5f}&r=800", 2)
 t("/api/map/network?lat=48.86&lon=2.35", 2)
 t("/api/map/stops/region?lat=48.86&lon=2.35", 2)
