@@ -2777,6 +2777,24 @@ async def device_mode(device_id: str, body: ModeIn):
 
 # ---------------------------------------------------------------- stations
 @api_router.get("/stations/nearby")
+def idf_none_near(lat: float, lon: float, mode: str) -> bool:
+    """Aucune station de ce mode (métro, RER, train, tram) dans le rayon de recherche, d'après l'index local d'IDFM
+    (avec 25 % de marge) ? Faux si l'index n'est pas là : on demande alors à PRIM comme avant."""
+    ix = stop_index("idf")
+    if not ix:
+        return False
+    reach = MODE_META[mode]["radius"] * 1.25
+    dlat = reach / 111000
+    for k, st in ix.stations.items():
+        if abs(st["lat"] - lat) > dlat or haversine_m(lat, lon, st["lat"], st["lon"]) > reach:
+            continue
+        for x in ix.station_lines(k):
+            code = x["code"][1:] if x["mode"] == "metro" and re.fullmatch(r"M\d+b?", x["code"]) else x["code"]
+            if repair_mode(code, x["mode"]) == mode:
+                return False
+    return True
+
+
 async def stations_nearby(lat: float, lon: float, mode: Mode = "metro"):
     nets = networks_at(lat, lon)
     if nets[0] != "idf":  # Nancy, Nice, Lausanne… : leur propre source d'horaires ; aux frontières (Monaco, Menton,
@@ -2797,6 +2815,10 @@ async def stations_nearby(lat: float, lon: float, mode: Mode = "metro"):
     key = f"nearby:{round(lat, 3)}:{round(lon, 3)}:{mode}"  # les arrêts ne bougent pas : un appel PRIM par jour suffit
     if not demo and (hit := cache_get(key)) is not None:
         stations = hit
+    elif not demo and mode != "bus" and idf_none_near(lat, lon, mode):
+        # V10 (vitesse) : l'index des stations d'IDFM dit qu'il n'y a aucune gare de ce mode à portée — inutile
+        # d'attendre PRIM (jusqu'à 6 s pour le RER : deux questions de suite quand la première revient vide)
+        cache_set(key, [], 86400)
     elif not demo:
         try:
             stations = await prim_nearby(lat, lon, mode)

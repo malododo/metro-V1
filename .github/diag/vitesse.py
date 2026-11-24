@@ -1,6 +1,6 @@
 """Diagnostic de vitesse (V10) : temps de réponse du serveur pour ce que l'appli demande au premier lancement et sur la
 carte. N'affiche aucun secret."""
-import os, random, time, urllib.request
+import gzip, json, os, random, time, urllib.request
 
 B = os.environ["B"].rstrip("/")
 def t(path, n=1):
@@ -10,8 +10,15 @@ def t(path, n=1):
         try:
             req = urllib.request.Request(B + path, headers={"Accept-Encoding": "gzip"})
             with urllib.request.urlopen(req, timeout=120) as r:
-                size = len(r.read())
+                raw = r.read()
+                size = len(raw)
                 code = r.status
+                try:
+                    body = json.loads(gzip.decompress(raw) if raw[:2] == b"\x1f\x8b" else raw)
+                    if isinstance(body, dict) and isinstance(body.get("stations"), list):
+                        code = f"{code}, {len(body['stations'])} stations"
+                except Exception:  # noqa: BLE001
+                    pass
         except Exception as e:  # noqa: BLE001
             size, code = 0, str(e)[:60]
         out.append(f"{time.time() - t0:5.2f} s ({size // 1024} Ko, {code})")
