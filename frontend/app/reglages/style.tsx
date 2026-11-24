@@ -24,8 +24,8 @@ export default function StylePage() {
   const [gare, setGare] = useState(false);
   const [w, setW] = useState(0);
   const list = [...STYLES, ...OLD_STYLES.filter((x) => x.key === style)];
-  // l'écran Transport tel quel, sans les cases sur mesure, pour que chaque aperçu montre son style
-  const view = m.v ? { ...m.v, display_mode: "transport" as const, widgets: undefined, widgets_custom: false } : undefined;
+  // l'écran Transport tel quel (ses cases du serveur), dessiné dans chaque style
+  const view = m.v ? { ...m.v, display_mode: "transport" as const, widgets_custom: false } : undefined;
   const cw = w ? Math.floor((w - 12) / 2) : 0;
   return (
     <SubPage title="Style" back="Transport" testID="settings-style">
