@@ -1,0 +1,42 @@
+# V10, point 21 : ce qui manque pour avoir toute la France en direct (lancé à la main, une minute) : relit la liste du
+# point d'accès national et range dans le rapport chaque réseau sans horaires en direct, avec la raison.
+name: France · ce qui manque en direct
+on:
+  workflow_dispatch:
+jobs:
+  gaps:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install httpx
+      - name: Liste et rapport
+        working-directory: backend
+        run: |
+          python tools/build_france.py list
+          curl -sL https://transport.data.gouv.fr/api/datasets -o /tmp/datasets.json
+          python - <<'P'
+          import json
+          d = json.load(open("/tmp/datasets.json"))
+          out = []
+          for x in d:
+              if x.get("type") != "public-transit":
+                  continue
+              rs = [{"format": r.get("format"), "title": r.get("title"), "url": r.get("original_url") or r.get("url"),
+                     "features": r.get("features"), "type": r.get("type"), "available": r.get("is_available"),
+                     "requestor_ref": r.get("requestor_ref")} for r in x.get("resources") or []]
+              out.append({"id": x.get("id"), "title": x.get("title"), "aom": ((x.get("offers") or [{}])[0] or {}).get("nom_aom"),
+                          "region": (x.get("covered_area") or {}), "resources": rs})
+          json.dump(out, open("data/datasets_light.json", "w"), ensure_ascii=False)
+          P
+      - uses: actions/upload-artifact@v4
+        with:
+          name: france-gaps
+          path: |
+            backend/data/france_report.json
+            backend/networks_auto.json
+            backend/data/datasets_light.json
+          retention-days: 3
