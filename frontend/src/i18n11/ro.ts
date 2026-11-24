@@ -3153,5 +3153,9 @@ const T: Record<string, string> = {
   "Tous les passages": "Toate plecările",
   "Par gare": "După stație",
   "Toutes les lignes de la gare": "Toate liniile stației",
+  "Les prochains trains": "Următoarele trenuri",
+  "Leurs arrêts, train par train": "Opririle lor, tren cu tren",
+  "Toutes les {0} min en ce moment": "Acum la fiecare {0} min",
+  "Toutes les {0} à {1} min en ce moment": "Acum la fiecare {0}–{1} min",
 };
 export default T;

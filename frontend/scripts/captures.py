@@ -267,24 +267,20 @@ with sync_playwright() as p:
         page.close()
 
     if want("horaires"):
-        # V10, point 17 : la fiche horaire d'un métro, en fréquence
+        # V10, point 17 (en léger) : la fiche d'un métro, « toutes les … min en ce moment » au-dessus des horaires
         page = open_page(ctx, "/horaires?line=main&via=list", 6000)
-        shot(page, "horaires-metro", "point 17 : la fiche d'un métro : premier, dernier, « toutes les … min » par tranche")
-        if tap(page, "timetable-all", 1200):
-            shot(page, "horaires-metro-tout", "point 17 : « Voir tous les horaires » : la liste minute par minute dessous")
+        shot(page, "horaires-metro", "point 17 : la fiche d'un métro, comme avant, avec « toutes les … min en ce moment »")
         page.close()
 
     if want("horaires"):
-        # V10, point 17 : un RER (un train par colonne) et la page d'une gare (toutes ses lignes)
+        # un RER : la fiche comme avant, et « Les prochains trains » qui ouvre les trains et leurs arrêts
         import json as _json, urllib.parse as _up
         rer = {"station": {"id": "mock:rer:nation", "name": "Nation", "lat": 48.8483, "lon": 2.3958},
                "line": {"id": "mock:line:A", "code": "A", "color": "#E3051C", "text_color": "#FFFFFF", "mode": "rer"}}
         page = open_page(ctx, f"/horaires?any={_up.quote(_json.dumps(rer))}&via=station", 7000)
-        shot(page, "horaires-rer", "point 17 : un RER : un train par colonne, son code mission, « — » s'il ne s'arrête pas")
-        page.close()
-        page = open_page(ctx, "/horaires?via=list", 4000)
-        if tap(page, "timetable-station-0", 4000):
-            shot(page, "horaires-gare", "point 17 : la page d'une gare, avec toutes ses lignes")
+        shot(page, "horaires-rer", "point 17 : la fiche d'un RER, avec « Les prochains trains »")
+        if tap(page, "timetable-trains-open", 1500):
+            shot(page, "horaires-rer-trains", "point 17 : « Les prochains trains » : un train par colonne, « — » s'il ne s'arrête pas")
         page.close()
 
     if want("carte"):

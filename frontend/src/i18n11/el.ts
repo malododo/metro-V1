@@ -3153,5 +3153,9 @@ const T: Record<string, string> = {
   "Tous les passages": "Όλες οι αναχωρήσεις",
   "Par gare": "Ανά σταθμό",
   "Toutes les lignes de la gare": "Όλες οι γραμμές του σταθμού",
+  "Les prochains trains": "Επόμενα τρένα",
+  "Leurs arrêts, train par train": "Οι στάσεις τους, τρένο-τρένο",
+  "Toutes les {0} min en ce moment": "Τώρα κάθε {0} λεπ.",
+  "Toutes les {0} à {1} min en ce moment": "Τώρα κάθε {0} έως {1} λεπ.",
 };
 export default T;

@@ -3153,5 +3153,9 @@ const T: Record<string, string> = {
   "Tous les passages": "Alle avganger",
   "Par gare": "Etter stasjon",
   "Toutes les lignes de la gare": "Alle linjene på stasjonen",
+  "Les prochains trains": "Neste tog",
+  "Leurs arrêts, train par train": "Stoppene deres, tog for tog",
+  "Toutes les {0} min en ce moment": "Nå hvert {0}. min",
+  "Toutes les {0} à {1} min en ce moment": "Nå hvert {0}.–{1}. min",
 };
 export default T;

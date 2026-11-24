@@ -88,10 +88,14 @@ export const D: Record<string, Row10> = {
   "Tous les passages": ["All departures", "Tutti i passaggi", "Alle Abfahrten", "全部班次", "Todos los pasos", "Todas as passagens", "सभी रवानगियाँ", "Все отправления", "Alle vertrekken", "Tüm geçişler", "すべての発車", "모든 출발"],
   "Par gare": ["By station", "Per stazione", "Nach Bahnhof", "按车站", "Por estación", "Por estação", "स्टेशन के अनुसार", "По станциям", "Per station", "İstasyona göre", "駅ごと", "역별"],
   "Toutes les lignes de la gare": ["All lines at the station", "Tutte le linee della stazione", "Alle Linien des Bahnhofs", "车站的所有线路", "Todas las líneas de la estación", "Todas as linhas da estação", "स्टेशन की सभी लाइनें", "Все линии станции", "Alle lijnen van het station", "İstasyonun tüm hatları", "駅のすべての路線", "역의 모든 노선"],
+  "Les prochains trains": ["Next trains", "Prossimi treni", "Nächste Züge", "下一班列车", "Próximos trenes", "Próximos comboios", "अगली ट्रेनें", "Ближайшие поезда", "Volgende treinen", "Sonraki trenler", "次の列車", "다음 열차"],
+  "Leurs arrêts, train par train": ["Their stops, train by train", "Le fermate, treno per treno", "Ihre Halte, Zug für Zug", "各列车的停靠站", "Sus paradas, tren por tren", "As paragens, comboio a comboio", "उनके स्टॉप, ट्रेन दर ट्रेन", "Их остановки, поезд за поездом", "Hun haltes, trein per trein", "Durakları, tren tren", "列車ごとの停車駅", "열차별 정차역"],
 };
 
 // Gabarits avec valeurs : « Dans {0} min » (voir PATTERNS dans src/i18n.dict.ts)
 export const P: Record<string, Row10> = {
+  "Toutes les {0} min en ce moment": ["Every {0} min right now", "Ogni {0} min in questo momento", "Gerade alle {0} Min.", "目前每 {0} 分钟一班", "Cada {0} min ahora mismo", "A cada {0} min neste momento", "अभी हर {0} मिनट", "Сейчас каждые {0} мин", "Nu elke {0} min", "Şu an {0} dakikada bir", "いまは{0}分ごと", "지금은 {0}분마다"],
+  "Toutes les {0} à {1} min en ce moment": ["Every {0} to {1} min right now", "Ogni {0}–{1} min in questo momento", "Gerade alle {0} bis {1} Min.", "目前每 {0}–{1} 分钟一班", "Cada {0} a {1} min ahora mismo", "A cada {0} a {1} min neste momento", "अभी हर {0} से {1} मिनट", "Сейчас каждые {0}–{1} мин", "Nu elke {0} tot {1} min", "Şu an {0}–{1} dakikada bir", "いまは{0}〜{1}分ごと", "지금은 {0}~{1}분마다"],
   "toutes les {0} min": ["every {0} min", "ogni {0} min", "alle {0} Min.", "每 {0} 分钟", "cada {0} min", "a cada {0} min", "हर {0} मिनट", "каждые {0} мин", "elke {0} min", "{0} dakikada bir", "{0}分ごと", "{0}분마다"],
   "toutes les {0} à {1} min": ["every {0} to {1} min", "ogni {0}–{1} min", "alle {0} bis {1} Min.", "每 {0}–{1} 分钟", "cada {0} a {1} min", "a cada {0} a {1} min", "हर {0} से {1} मिनट", "каждые {0}–{1} мин", "elke {0} tot {1} min", "{0}–{1} dakikada bir", "{0}〜{1}分ごと", "{0}~{1}분마다"],
   // V10, point 8 bis
