@@ -1,0 +1,111 @@
+
+## Roma
+  ✓ https://romamobilita.it/sites/default/files/rome_static_gtfs.zip [connu] 2510/8321 arrêts près, fin 20261231, 48.4 Mo, {'bus': 428, 'tram': 3, 'métro': 4}, ['Atac', 'TROIANI'], ex. ['TERMINI (MA-MB-FS)', 'MANCINI', 'CORNELIA (MA)']
+  ✓ https://files.mobilitydatabase.org/mdb-1294/latest.zip [mdb-1294] 2412/7269 arrêts près, fin 20261231, 44.6 Mo, {'bus': 376, 'tram': 3, 'métro': 4}, ['Atac', 'TROIANI'], ex. ['TERMINI (MA-MB-FS)', 'MANCINI', 'CORNELIA (MA)']
+  ✓ direct https://romamobilita.it/sites/default/files/rome_rtgtfs_trip_updates_feed.pb [connu] 1344 courses, 1344 retrouvées
+
+## Milano
+  ✓ https://dati.comune.milano.it/gtfs.zip [connu] 2483/4919 arrêts près, fin 20261130, 25.5 Mo, {'tram': 17, 'bus': 148, 'métro': 5}, ['ATM'], ex. ['via rubattino, 6', 'lodi m3', 'v.le lunigiana']
+  ✓ https://files.mobilitydatabase.org/mdb-2666/latest.zip [mdb-2666] 2483/4919 arrêts près, fin 20261130, 25.5 Mo, {'tram': 17, 'bus': 148, 'métro': 5}, ['ATM'], ex. ['via rubattino, 6', 'lodi m3', 'v.le lunigiana']
+
+## Napoli
+  ✓ http://www.anm.it/google/google-transit.zip [connu] 1511/2392 arrêts près, fin 20261231, 6.3 Mo, {'bus': 99, 'trolleybus': 4, 'funiculaire': 3, 'métro': 3, 'tram': 3}, ['Azienda Napoletana Mobilità', 'Trenitalia'], ex. ['VERGINI', 'SALERNO - RIMINI', 'DE MARCO']
+  ✓ https://files.mobilitydatabase.org/mdb-893/latest.zip [mdb-893] 1511/2392 arrêts près, fin 20261231, 6.3 Mo, {'bus': 99, 'trolleybus': 4, 'funiculaire': 3, 'métro': 3, 'tram': 3}, ['Azienda Napoletana Mobilità', 'Trenitalia'], ex. ['VERGINI', 'SALERNO - RIMINI', 'DE MARCO']
+  ✓ https://www.anm.it/google/google-transit.zip [tld-47] 1511/2392 arrêts près, fin 20261231, 6.3 Mo, {'bus': 99, 'trolleybus': 4, 'funiculaire': 3, 'métro': 3, 'tram': 3}, ['Azienda Napoletana Mobilità', 'Trenitalia'], ex. ['VERGINI', 'SALERNO - RIMINI', 'DE MARCO']
+  ✓ https://files.mobilitydatabase.org/tld-47/latest.zip [tld-47] 1511/2392 arrêts près, fin 20261231, 6.3 Mo, {'bus': 99, 'trolleybus': 4, 'funiculaire': 3, 'métro': 3, 'tram': 3}, ['Azienda Napoletana Mobilità', 'Trenitalia'], ex. ['VERGINI', 'SALERNO - RIMINI', 'DE MARCO']
+  ✓ https://www.wimob.it/cfile/download.php?file=google-transit.zip [tld-4833] 300/4209 arrêts près, fin 20301231, 4.1 Mo, {'train': 16, 'bus': 108}, ['Eav srl - Divisione Ferrovia', 'Eav srl - Divisione Autolinea'], ex. ['Napoli Porta Nolana', 'Napoli P. Garibaldi', 'Via Gianturco']
+  ✓ https://files.mobilitydatabase.org/tld-4833/latest.zip [tld-4833] 300/4208 arrêts près, fin 20301231, 4.1 Mo, {'train': 16, 'bus': 108}, ['Eav srl - Divisione Ferrovia', 'Eav srl - Divisione Autolinea'], ex. ['Napoli Porta Nolana', 'Napoli P. Garibaldi', 'Via Gianturco']
+
+## Torino
+  ✓ https://www.gtt.to.it/open_data/gtt_gtfs.zip [connu] 2025/7056 arrêts près, fin 20270131, 20.2 Mo, {'métro': 1, 'tram': 9, 'bus': 206, 'funiculaire': 1}, ['GTT Servizio Extraurbano', 'GTT Servizio Ferroviario'], ex. ['Fermata 10 - RUBIANA', 'Fermata 100 - TOSCANA', 'Fermata 10001 - FIOCHETTO']
+  ✓ https://files.mobilitydatabase.org/mdb-2687/latest.zip [mdb-2687] 2025/7056 arrêts près, fin 20270131, 20.4 Mo, {'métro': 1, 'tram': 9, 'bus': 206, 'funiculaire': 1}, ['GTT Servizio Extraurbano', 'GTT Servizio Ferroviario'], ex. ['Fermata 10 - RUBIANA', 'Fermata 100 - TOSCANA', 'Fermata 10001 - FIOCHETTO']
+  ✓ https://proxy.busone.app/gtt/gtfs.zip [mdb-3587] 2025/7056 arrêts près, fin 20270131, 20.5 Mo, {'métro': 1, 'tram': 9, 'bus': 206, 'funiculaire': 1}, ['GTT Servizio Extraurbano', 'GTT Servizio Ferroviario'], ex. ['Fermata 10 - RUBIANA', 'Fermata 100 - TOSCANA', 'Fermata 10001 - FIOCHETTO']
+  ✓ https://files.mobilitydatabase.org/mdb-3587/latest.zip [mdb-3587] 2025/7056 arrêts près, fin 20270131, 20.5 Mo, {'métro': 1, 'tram': 9, 'bus': 206, 'funiculaire': 1}, ['GTT Servizio Extraurbano', 'GTT Servizio Ferroviario'], ex. ['Fermata 10 - RUBIANA', 'Fermata 100 - TOSCANA', 'Fermata 10001 - FIOCHETTO']
+  ✗ direct http://percorsieorari.gtt.to.it/das_gtfsrt/trip_update.aspx — ConnectTimeout: 
+  ✗ direct https://percorsieorari.gtt.to.it/das_gtfsrt/trip_update.as — ReadError: 
+  ✓ direct https://proxy.busone.app/gtt/gtfs-rt/trip-updates.pb [mdb-3588] 103 courses, 103 retrouvées
+
+## Genova
+  ✓ https://www.amt.genova.it/amt/GTFS/GTFS_AMT_GENOVA.zip [connu] 1636/2777 arrêts près, fin 20261130, 6.8 Mo, {'bus': 150, '': 11, 'train': 1, 'funiculaire': 2, 'métro': 1}, ['AMT Genova'], ex. ['CARICAMENTO/ACQUARIO', "GRAMSCI 1/METRO' DARSENA", 'GRAMSCI 2/STATUTO']
+  ✓ http://opendatagoogletransit.comune.genova.it/downloads/google_transit.zip [connu] 1614/2755 arrêts près, fin 20270108, 7.1 Mo, {'bus': 149, 'téléphérique': 10, 'train': 1, 'funiculaire': 3, 'métro': 1}, ['AMT Genova'], ex. ['CARICAMENTO/ACQUARIO', "GRAMSCI 1/METRO' DARSENA", 'GRAMSCI 2/STATUTO']
+  ✓ https://files.mobilitydatabase.org/tld-958/latest.zip [tld-958] 1614/2755 arrêts près, fin 20270108, 7.1 Mo, {'bus': 149, 'téléphérique': 10, 'train': 1, 'funiculaire': 3, 'métro': 1}, ['AMT Genova'], ex. ['CARICAMENTO/ACQUARIO', "GRAMSCI 1/METRO' DARSENA", 'GRAMSCI 2/STATUTO']
+
+## Bologna
+  ✗ https://solweb.tper.it/web/tools/open-data/open-data-download.aspx?source=solweb.tper.it&f — zip: File is not a zip file
+  ✗ https://solweb.tper.it/web/tools/open-data/open-data-download.aspx?source=solweb.tper.it&f — zip: File is not a zip file
+
+## Firenze
+  ✗ https://dati.toscana.it/dataset/8bb8f8fe-fe7d-41d0-90dc-49f2456180d1/resource/20813d08-a8d — HTTP 404
+  ✗ https://dati.toscana.it/dataset/8bb8f8fe-fe7d-41d0-90dc-49f2456180d1/resource/96d06179-eec — HTTP 404
+  ✓ https://files.mobilitydatabase.org/tld-6952/latest.zip [tld-6952] 50/3300 arrêts près, fin 20261231, 9.4 Mo, {'bus': 36}, ['Autolinee Toscane - ExtraUrbano Arezzo'], ex. ['Bagno A Ripoli Scuole_V', 'Bagno A Ripoli_V', 'Firenze Stazione S.M.N.']
+  ✗ https://dati.toscana.it/dataset/8bb8f8fe-fe7d-41d0-90dc-49f2456180d1/resource/d6dc70c1-24c — HTTP 404
+  ✓ https://files.mobilitydatabase.org/tld-6953/latest.zip [tld-6953] 268/3128 arrêts près, fin 20261231, 16.2 Mo, {'bus': 63}, ['Autolinee Toscane - ExtraUrbano Firenze'], ex. ['Sorgane', 'Istituto Volta-Gobetti', 'Bagno A Ripoli Scuole_V']
+  ✗ https://dati.toscana.it/dataset/8bb8f8fe-fe7d-41d0-90dc-49f2456180d1/resource/e7d8c9ae-95e — HTTP 404
+  ✓ https://files.mobilitydatabase.org/tld-6955/latest.zip [tld-6955] 29/2977 arrêts près, fin 20261231, 9.5 Mo, {'bus': 53}, ['Autolinee Toscane - ExtraUrbano Siena'], ex. ['Giampaolo Orsini 86', 'Giampaolo Orsini', "Datini Federico D'Antiochia"]
+  ✓ https://dati.toscana.it/dataset/8bb8f8fe-fe7d-41d0-90dc-49f2456180d1/resource/1f62d551-65f [tld-6956] 56/61 arrêts près, fin 20261230, 1.2 Mo, {'tram': 2}, ['GEST S.p.A.'], ex. ['Aldo Moro', 'Aldo Moro', 'Nenni - Torregalli']
+  ✓ https://files.mobilitydatabase.org/tld-6956/latest.zip [tld-6956] 56/61 arrêts près, fin 20261230, 1.2 Mo, {'tram': 2}, ['GEST S.p.A.'], ex. ['Aldo Moro', 'Aldo Moro', 'Nenni - Torregalli']
+  ✗ https://dati.toscana.it/dataset/8bb8f8fe-fe7d-41d0-90dc-49f2456180d1/resource/ae4594d4-d39 — HTTP 404
+  · https://files.mobilitydatabase.org/tld-6957/latest.zip [tld-6957] pas essayé
+  · https://dati.toscana.it/dataset/8bb8f8fe-fe7d-41d0-90dc-49f2456180d1/resource/3e42cdea-55c [tld-6958] pas essayé
+  · https://files.mobilitydatabase.org/tld-6958/latest.zip [tld-6958] pas essayé
+  · https://files.mobilitydatabase.org/tld-6959/latest.zip [tld-6959] pas essayé
+
+## Venezia
+  ✓ http://actv.avmspa.it/sites/default/files/attachments/opendata/navigazione/actv_nav.zip [connu] 134/152 arrêts près, fin 20261223, 1.8 Mo, {'bateau': 22}, ['ACTVs.p.a'], ex. ['Lido S.M.E. "B"', 'Lido S.M.E. "C"', 'Lido S.M.E. "D"']
+  ✓ http://actv.avmspa.it/sites/default/files/attachments/opendata/automobilistico/actv_aut.zi [connu] 106/2230 arrêts près, fin 20270115, 23.0 Mo, {'bus': 94, 'tram': 2}, ['ACTVs.p.a'], ex. ['Sabbadino Passo Campalto', 'Sabbadino Bagaron', 'Zendrini Villaggio Laguna']
+  ✓ http://www.alilaguna.it/attuale/alilaguna.zip [mdb-891] 31/34 arrêts près, fin 20270430, 0.0 Mo, {'bateau': 2}, ['Alilaguna S.p.A.'], ex. ['Lido (S.M.E.)', 'Lido (S.M.E.) "C"', 'Bacini - Arsenale Nord']
+  ✓ https://files.mobilitydatabase.org/mdb-891/latest.zip [mdb-891] 31/34 arrêts près, fin 20270430, 0.0 Mo, {'bateau': 2}, ['Alilaguna S.p.A.'], ex. ['Lido (S.M.E.)', 'Lido (S.M.E.) "C"', 'Bacini - Arsenale Nord']
+  ✓ https://files.mobilitydatabase.org/mdb-1062/latest.zip [mdb-1062] 106/2230 arrêts près, fin 20270115, 23.0 Mo, {'bus': 94, 'tram': 2}, ['ACTVs.p.a'], ex. ['Sabbadino Passo Campalto', 'Sabbadino Bagaron', 'Zendrini Villaggio Laguna']
+  ✓ https://files.mobilitydatabase.org/mdb-1063/latest.zip [mdb-1063] 134/152 arrêts près, fin 20261223, 1.8 Mo, {'bateau': 22}, ['ACTVs.p.a'], ex. ['Lido S.M.E. "B"', 'Lido S.M.E. "C"', 'Lido S.M.E. "D"']
+  ✓ https://proxy.busone.app/actv-nav/gtfs.zip [mdb-3548] 135/154 arrêts près, fin 20261029, 2.1 Mo, {'bateau': 201}, ['ACTVs.p.a'], ex. ["Deposito Pieta'", 'Rialto "A"', 'Guglie "B"']
+  ✓ https://files.mobilitydatabase.org/mdb-3548/latest.zip [mdb-3548] 135/154 arrêts près, fin 20261029, 2.1 Mo, {'bateau': 201}, ['ACTVs.p.a'], ex. ["Deposito Pieta'", 'Rialto "A"', 'Guglie "B"']
+  ✓ https://proxy.busone.app/biv/gtfs.zip [mdb-3584] 1/3877 arrêts près, fin 20261224, 7.3 Mo, {'bus': 98}, ['BUSITALIA VENETO spa', 'BUSITALIA'], ex. ['VENEZIA P.LE ROMA']
+  ✓ https://files.mobilitydatabase.org/mdb-3584/latest.zip [mdb-3584] 1/3877 arrêts près, fin 20261223, 7.3 Mo, {'bus': 98}, ['BUSITALIA VENETO spa', 'BUSITALIA'], ex. ['VENEZIA P.LE ROMA']
+  · https://proxy.busone.app/actv-aut/gtfs.zip [mdb-3590] pas essayé
+  · https://files.mobilitydatabase.org/mdb-3590/latest.zip [mdb-3590] pas essayé
+  ✓ direct https://tpl.actv.it/nav/GTFSRT/tripUpdates [mdb-3421] 48 courses, 0 retrouvées
+  ✓ direct https://tpl.actv.it/aut/GTFSRT/tripUpdates [mdb-3423] 161 courses, 137 retrouvées
+  ✓ direct https://proxy.busone.app/actv-aut/gtfs-rt/trip-updates.pb [mdb-3546] 368 courses, 12 retrouvées
+  ✓ direct https://proxy.busone.app/actv-nav/gtfs-rt/trip-updates.pb [mdb-3549] 59 courses, 32 retrouvées
+  ✓ direct https://proxy.busone.app/biv/gtfs-rt/trip-updates.pb [mdb-3585] 238 courses, 238 retrouvées
+
+## Mestre
+  ✓ http://actv.avmspa.it/sites/default/files/attachments/opendata/automobilistico/actv_aut.zi [connu] 628/2230 arrêts près, fin 20270115, 23.0 Mo, {'bus': 94, 'tram': 2}, ['ACTVs.p.a'], ex. ['Torino Rossetto', "Torino Universita'", 'Paganello Ticozzi']
+  ✓ https://files.mobilitydatabase.org/mdb-1062/latest.zip [mdb-1062] 628/2230 arrêts près, fin 20270115, 23.0 Mo, {'bus': 94, 'tram': 2}, ['ACTVs.p.a'], ex. ['Torino Rossetto', "Torino Universita'", 'Paganello Ticozzi']
+  ✓ https://proxy.busone.app/biv/gtfs.zip [mdb-3584] 15/3877 arrêts près, fin 20261224, 7.3 Mo, {'bus': 98}, ['BUSITALIA VENETO spa', 'BUSITALIA'], ex. ['MARGHERA AUTOSTRADA', 'MARGHERA V. RIZZARDI', 'MARGHERA V. PAOLUCCI']
+  ✓ https://files.mobilitydatabase.org/mdb-3584/latest.zip [mdb-3584] 15/3877 arrêts près, fin 20261223, 7.3 Mo, {'bus': 98}, ['BUSITALIA VENETO spa', 'BUSITALIA'], ex. ['MARGHERA AUTOSTRADA', 'MARGHERA V. RIZZARDI', 'MARGHERA V. PAOLUCCI']
+  ✓ https://proxy.busone.app/actv-aut/gtfs.zip [mdb-3590] 633/2240 arrêts près, fin 20261107, 21.3 Mo, {'bus': 768, 'tram': 7}, ['ACTVs.p.a'], ex. ["Ca' Solaro Osoppo", "Ca' Solaro Osoppo", 'CA SOLARO PASQUALIGO']
+  ✓ https://files.mobilitydatabase.org/mdb-3590/latest.zip [mdb-3590] 633/2240 arrêts près, fin 20261107, 21.0 Mo, {'bus': 768, 'tram': 7}, ['ACTVs.p.a'], ex. ["Ca' Solaro Osoppo", "Ca' Solaro Osoppo", 'CA SOLARO PASQUALIGO']
+  ✓ direct https://tpl.actv.it/aut/GTFSRT/tripUpdates [mdb-3423] 161 courses, 137 retrouvées
+  ✓ direct https://proxy.busone.app/actv-aut/gtfs-rt/trip-updates.pb [mdb-3546] 373 courses, 369 retrouvées
+  ✓ direct https://proxy.busone.app/biv/gtfs-rt/trip-updates.pb [mdb-3585] 238 courses, 238 retrouvées
+
+## Palermo
+  ✓ https://opendata.comune.palermo.it/js/server/uploads/dataset/gtfs/amat_gtfs.zip [mdb-2373] 1247/1651 arrêts près, fin 20261130, 2.5 Mo, {'bus': 62, 'tram': 4}, ['AMAT Palermo S.p.A.'], ex. ['A AMEDEO COLONNA ROTTA', 'LEONARDO DA VINCI SILVESTRI', 'LEONARDO DA VINCI TOMASI DI LAMPEDUSA']
+  ✓ https://files.mobilitydatabase.org/mdb-2373/latest.zip [mdb-2373] 1247/1651 arrêts près, fin 20261130, 2.5 Mo, {'bus': 62, 'tram': 4}, ['AMAT Palermo S.p.A.'], ex. ['A AMEDEO COLONNA ROTTA', 'LEONARDO DA VINCI SILVESTRI', 'LEONARDO DA VINCI TOMASI DI LAMPEDUSA']
+
+## Cagliari
+  ✓ https://www.arstspa.info/arst-cagliari-it.zip [connu] 118/3450 arrêts près, fin 20261231, 15.3 Mo, {'bus': 315, 'tram': 3, 'train': 4}, ['ARST SpA - Trasporti Regionali Della Sardegna'], ex. ['CAGLIARI AUTOSTAZIONE ARST', 'CAGLIARI VIALE MONASTIR 23', 'CAGLIARI VIA IS MAGLIAS-MEUCCI']
+  ✓ https://files.mobilitydatabase.org/mdb-895/latest.zip [mdb-895] 118/3450 arrêts près, fin 20261231, 15.3 Mo, {'bus': 315, 'tram': 3, 'train': 4}, ['ARST SpA - Trasporti Regionali Della Sardegna'], ex. ['CAGLIARI AUTOSTAZIONE ARST', 'CAGLIARI VIALE MONASTIR 23', 'CAGLIARI VIA IS MAGLIAS-MEUCCI']
+  ✓ http://www.sardegnamobilita.it/opendata/dati_mare.zip [mdb-1047] 0/7 arrêts près, fin 20270328, 0.0 Mo, {'bateau': 7}, ['Delcomar', 'Ensamar'], ex. []
+  ✓ https://files.mobilitydatabase.org/mdb-1047/latest.zip [mdb-1047] 0/7 arrêts près, fin 20270328, 0.0 Mo, {'bateau': 7}, ['Delcomar', 'Ensamar'], ex. []
+  ✓ http://www.sardegnamobilita.it/opendata/dati_trenitalia.zip [mdb-1052] 2/42 arrêts près, fin 20261212, 0.2 Mo, {'bus': 1, 'train': 1}, ['TRENITALIA'], ex. ['CAGLIARI S.GILLA', 'CAGLIARI']
+  ✓ https://files.mobilitydatabase.org/mdb-1052/latest.zip [mdb-1052] 2/42 arrêts près, fin 20261212, 0.2 Mo, {'bus': 1, 'train': 1}, ['TRENITALIA'], ex. ['CAGLIARI S.GILLA', 'CAGLIARI']
+  ✓ http://www.sardegnamobilita.it/opendata/R_SARDEGTRASP_00007_1_dati_privati.zip [mdb-2993] 101/1980 arrêts près, fin 20270630, 9.0 Mo, {'bus': 144}, ['ATZENI', 'AUTOLINEE DEL GOLFO SRL'], ex. ['Fermata di Cagliari (Fiera)', 'Fermata di PIRRI VIA VESALIO 8 (CAGLIARI)', 'Fermata di Coincidenza IP SS 195 (CAGLIARI)']
+  ✓ https://files.mobilitydatabase.org/mdb-2993/latest.zip [mdb-2993] 101/1980 arrêts près, fin 20270630, 9.0 Mo, {'bus': 144}, ['ATZENI', 'AUTOLINEE DEL GOLFO SRL'], ex. ['Fermata di Cagliari (Fiera)', 'Fermata di PIRRI VIA VESALIO 8 (CAGLIARI)', 'Fermata di Coincidenza IP SS 195 (CAGLIARI)']
+  ✓ https://www.ctmcagliari.it/open_data/GTFS.zip [tld-576] 726/1049 arrêts près, fin 20270131, 3.0 Mo, {'bus': 54}, ['CTM Spa'], ex. ['Diaz (Cronta)', 'delle Azalee (fronte civico 79)', 'Buoncammino (fronte Carcere)']
+  ✓ https://files.mobilitydatabase.org/tld-576/latest.zip [tld-576] 726/1049 arrêts près, fin 20270131, 3.0 Mo, {'bus': 54}, ['CTM Spa'], ex. ['Astri (ang. via delle Felci)', 'Buoncammino (ex carcere)', 'Caprera (lato civico 23)']
+
+## Bari
+  ✓ https://proxy.busone.app/amtab/gtfs.zip [mdb-3579] 770/1107 arrêts près, fin 20261222, 3.4 Mo, {'bus': 67}, ['Amtab  S.p.A'], ex. ['Capruzzi-Sorrentino', 'Conenna I', 'Conenna II']
+  ✓ https://files.mobilitydatabase.org/mdb-3579/latest.zip [mdb-3579] 768/1115 arrêts près, fin 20261130, 3.5 Mo, {'bus': 67}, ['Amtab  S.p.A'], ex. ['Capruzzi-Sorrentino', 'Conenna I', 'Conenna II']
+  ✓ direct https://proxy.busone.app/amtab/gtfs-rt/trip-updates.pb [mdb-3580] 88 courses, 88 retrouvées
+
+## Trieste
+  ✓ https://proxy.busone.app/TPLFVG/gtfs.zip [mdb-3566] 1054/7944 arrêts près, fin 20270228, 30.4 Mo, {'bus': 652}, ['TPL FVG'], ex. ["via Filzi 3 (Sant'Antonio, Ponte Rosso)", 'via Roma 18/b (Ponte rosso)', 'PIAZZA DELLA REPUBBLICA']
+  ✓ https://files.mobilitydatabase.org/mdb-3566/latest.zip [mdb-3566] 1054/7944 arrêts près, fin 20270228, 30.3 Mo, {'bus': 652}, ['TPL FVG'], ex. ["via Filzi 3 (Sant'Antonio, Ponte Rosso)", 'via Roma 18/b (Ponte rosso)', 'PIAZZA DELLA REPUBBLICA']
+  ✓ direct https://proxy.busone.app/TPLFVG/gtfs-rt/trip-updates.pb [mdb-3567] 290 courses, 290 retrouvées
+
+## Verona
+
+## Catania

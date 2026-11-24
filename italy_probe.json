@@ -1,0 +1,1757 @@
+{
+ "built": "2026-11-24 17:23",
+ "cities": {
+  "roma": {
+   "city": "Roma",
+   "center": [
+    41.893,
+    12.483
+   ],
+   "static": [
+    {
+     "url": "https://romamobilita.it/sites/default/files/rome_static_gtfs.zip",
+     "from": "connu",
+     "stops": 8321,
+     "near": 2510,
+     "modes": {
+      "bus": 428,
+      "tram": 3,
+      "métro": 4
+     },
+     "end": "20261231",
+     "trips": 174428,
+     "agencies": [
+      "Atac",
+      "TROIANI",
+      "TUSCIA",
+      "BIS"
+     ],
+     "sample": [
+      "TERMINI (MA-MB-FS)",
+      "MANCINI",
+      "CORNELIA (MA)",
+      "ARCO DI TRAVERTINO (MA)",
+      "CLODIO",
+      "SAN GIOVANNI (MA - MC)"
+     ],
+     "size_mb": 48.4
+    },
+    {
+     "url": "https://files.mobilitydatabase.org/mdb-1294/latest.zip",
+     "from": "mdb-1294",
+     "provider": "Roma Servizi per la Mobilità",
+     "name": "",
+     "stops": 7269,
+     "near": 2412,
+     "modes": {
+      "bus": 376,
+      "tram": 3,
+      "métro": 4
+     },
+     "end": "20261231",
+     "trips": 164969,
+     "agencies": [
+      "Atac",
+      "TROIANI",
+      "ATR Mobility"
+     ],
+     "sample": [
+      "TERMINI (MA-MB-FS)",
+      "MANCINI",
+      "CORNELIA (MA)",
+      "ARCO DI TRAVERTINO (MA)",
+      "CLODIO",
+      "SAN GIOVANNI (MA - MC)"
+     ],
+     "size_mb": 44.6
+    }
+   ],
+   "rt": [
+    {
+     "url": "https://romamobilita.it/sites/default/files/rome_rtgtfs_trip_updates_feed.pb",
+     "from": "connu",
+     "trips": 1344,
+     "matched": 1344,
+     "size_kb": 923.4
+    }
+   ]
+  },
+  "milano": {
+   "city": "Milano",
+   "center": [
+    45.464,
+    9.19
+   ],
+   "static": [
+    {
+     "url": "https://dati.comune.milano.it/gtfs.zip",
+     "from": "connu",
+     "stops": 4919,
+     "near": 2483,
+     "modes": {
+      "tram": 17,
+      "bus": 148,
+      "métro": 5
+     },
+     "end": "20261130",
+     "trips": 124557,
+     "agencies": [
+      "ATM"
+     ],
+     "sample": [
+      "via rubattino, 6",
+      "lodi m3",
+      "v.le lunigiana",
+      "P.za Aspromonte",
+      "P.za Gobetti",
+      "Via Rombon Via De Villard"
+     ],
+     "size_mb": 25.5
+    },
+    {
+     "url": "https://files.mobilitydatabase.org/mdb-2666/latest.zip",
+     "from": "mdb-2666",
+     "provider": "Azienda Trasporti MIlanesi (ATM)",
+     "name": "Accessible to European users only",
+     "stops": 4919,
+     "near": 2483,
+     "modes": {
+      "tram": 17,
+      "bus": 148,
+      "métro": 5
+     },
+     "end": "20261130",
+     "trips": 124557,
+     "agencies": [
+      "ATM"
+     ],
+     "sample": [
+      "via rubattino, 6",
+      "lodi m3",
+      "v.le lunigiana",
+      "P.za Aspromonte",
+      "P.za Gobetti",
+      "Via Rombon Via De Villard"
+     ],
+     "size_mb": 25.5
+    }
+   ],
+   "rt": []
+  },
+  "napoli": {
+   "city": "Napoli",
+   "center": [
+    40.852,
+    14.268
+   ],
+   "static": [
+    {
+     "url": "http://www.anm.it/google/google-transit.zip",
+     "from": "connu",
+     "stops": 2392,
+     "near": 1511,
+     "modes": {
+      "bus": 99,
+      "trolleybus": 4,
+      "funiculaire": 3,
+      "métro": 3,
+      "tram": 3
+     },
+     "end": "20261231",
+     "trips": 32177,
+     "agencies": [
+      "Azienda Napoletana Mobilità",
+      "Trenitalia"
+     ],
+     "sample": [
+      "VERGINI",
+      "SALERNO - RIMINI",
+      "DE MARCO",
+      "GUADAGNO ",
+      "ARENACCIA - OTTOCALLI",
+      "ARPINO"
+     ],
+     "size_mb": 6.3
+    },
+    {
+     "url": "https://files.mobilitydatabase.org/mdb-893/latest.zip",
+     "from": "mdb-893",
+     "provider": "Azienda Napoletana Mobilità",
+     "name": "",
+     "stops": 2392,
+     "near": 1511,
+     "modes": {
+      "bus": 99,
+      "trolleybus": 4,
+      "funiculaire": 3,
+      "métro": 3,
+      "tram": 3
+     },
+     "end": "20261231",
+     "trips": 32177,
+     "agencies": [
+      "Azienda Napoletana Mobilità",
+      "Trenitalia"
+     ],
+     "sample": [
+      "VERGINI",
+      "SALERNO - RIMINI",
+      "DE MARCO",
+      "GUADAGNO ",
+      "ARENACCIA - OTTOCALLI",
+      "ARPINO"
+     ],
+     "size_mb": 6.3
+    },
+    {
+     "url": "https://www.anm.it/google/google-transit.zip",
+     "from": "tld-47",
+     "provider": "Azienda Napoletana Mobilità, Trenitalia",
+     "name": "",
+     "stops": 2392,
+     "near": 1511,
+     "modes": {
+      "bus": 99,
+      "trolleybus": 4,
+      "funiculaire": 3,
+      "métro": 3,
+      "tram": 3
+     },
+     "end": "20261231",
+     "trips": 32177,
+     "agencies": [
+      "Azienda Napoletana Mobilità",
+      "Trenitalia"
+     ],
+     "sample": [
+      "VERGINI",
+      "SALERNO - RIMINI",
+      "DE MARCO",
+      "GUADAGNO ",
+      "ARENACCIA - OTTOCALLI",
+      "ARPINO"
+     ],
+     "size_mb": 6.3
+    },
+    {
+     "url": "https://files.mobilitydatabase.org/tld-47/latest.zip",
+     "from": "tld-47",
+     "provider": "Azienda Napoletana Mobilità, Trenitalia",
+     "name": "",
+     "stops": 2392,
+     "near": 1511,
+     "modes": {
+      "bus": 99,
+      "trolleybus": 4,
+      "funiculaire": 3,
+      "métro": 3,
+      "tram": 3
+     },
+     "end": "20261231",
+     "trips": 32177,
+     "agencies": [
+      "Azienda Napoletana Mobilità",
+      "Trenitalia"
+     ],
+     "sample": [
+      "VERGINI",
+      "SALERNO - RIMINI",
+      "DE MARCO",
+      "GUADAGNO ",
+      "ARENACCIA - OTTOCALLI",
+      "ARPINO"
+     ],
+     "size_mb": 6.3
+    },
+    {
+     "url": "https://www.wimob.it/cfile/download.php?file=google-transit.zip",
+     "from": "tld-4833",
+     "provider": "Ente Autonomo Volturno  S.r.l., Prova",
+     "name": "",
+     "stops": 4209,
+     "near": 300,
+     "modes": {
+      "train": 16,
+      "bus": 108
+     },
+     "end": "20301231",
+     "trips": 7416,
+     "agencies": [
+      "Eav srl - Divisione Ferrovia",
+      "Eav srl - Divisione Autolinea"
+     ],
+     "sample": [
+      "Napoli Porta Nolana",
+      "Napoli P. Garibaldi",
+      "Via Gianturco",
+      "S. Giovanni a Teduccio",
+      "Barra",
+      "Ponticelli"
+     ],
+     "size_mb": 4.1
+    },
+    {
+     "url": "https://files.mobilitydatabase.org/tld-4833/latest.zip",
+     "from": "tld-4833",
+     "provider": "Ente Autonomo Volturno  S.r.l., Prova",
+     "name": "",
+     "stops": 4208,
+     "near": 300,
+     "modes": {
+      "train": 16,
+      "bus": 108
+     },
+     "end": "20301231",
+     "trips": 7416,
+     "agencies": [
+      "Eav srl - Divisione Ferrovia",
+      "Eav srl - Divisione Autolinea"
+     ],
+     "sample": [
+      "Napoli Porta Nolana",
+      "Napoli P. Garibaldi",
+      "Via Gianturco",
+      "S. Giovanni a Teduccio",
+      "Barra",
+      "Ponticelli"
+     ],
+     "size_mb": 4.1
+    }
+   ],
+   "rt": []
+  },
+  "torino": {
+   "city": "Torino",
+   "center": [
+    45.07,
+    7.686
+   ],
+   "static": [
+    {
+     "url": "https://www.gtt.to.it/open_data/gtt_gtfs.zip",
+     "from": "connu",
+     "stops": 7056,
+     "near": 2025,
+     "modes": {
+      "métro": 1,
+      "tram": 9,
+      "bus": 206,
+      "funiculaire": 1
+     },
+     "end": "20270131",
+     "trips": 59967,
+     "agencies": [
+      "GTT Servizio Extraurbano",
+      "GTT Servizio Ferroviario",
+      "GTT Servizi Turistici",
+      "GTT Servizio Urbano"
+     ],
+     "sample": [
+      "Fermata 10 - RUBIANA",
+      "Fermata 100 - TOSCANA",
+      "Fermata 10001 - FIOCHETTO",
+      "Fermata 1007 - POMA",
+      "Fermata 1008 - POMA",
+      "Fermata 1009 - SIRACUSA"
+     ],
+     "size_mb": 20.2
+    },
+    {
+     "url": "https://files.mobilitydatabase.org/mdb-2687/latest.zip",
+     "from": "mdb-2687",
+     "provider": "Gruppo Torinese Trasporti (GTT)",
+     "name": "",
+     "stops": 7056,
+     "near": 2025,
+     "modes": {
+      "métro": 1,
+      "tram": 9,
+      "bus": 206,
+      "funiculaire": 1
+     },
+     "end": "20270131",
+     "trips": 60311,
+     "agencies": [
+      "GTT Servizio Extraurbano",
+      "GTT Servizio Ferroviario",
+      "GTT Servizi Turistici",
+      "GTT Servizio Urbano"
+     ],
+     "sample": [
+      "Fermata 10 - RUBIANA",
+      "Fermata 100 - TOSCANA",
+      "Fermata 10001 - FIOCHETTO",
+      "Fermata 1007 - POMA",
+      "Fermata 1008 - POMA",
+      "Fermata 1009 - SIRACUSA"
+     ],
+     "size_mb": 20.4
+    },
+    {
+     "url": "https://proxy.busone.app/gtt/gtfs.zip",
+     "from": "mdb-3587",
+     "provider": "Gruppo Torinese Trasporti (GTT)",
+     "name": "BusOne",
+     "stops": 7056,
+     "near": 2025,
+     "modes": {
+      "métro": 1,
+      "tram": 9,
+      "bus": 206,
+      "funiculaire": 1
+     },
+     "end": "20270131",
+     "trips": 59967,
+     "agencies": [
+      "GTT Servizio Extraurbano",
+      "GTT Servizio Ferroviario",
+      "GTT Servizi Turistici",
+      "GTT Servizio Urbano"
+     ],
+     "sample": [
+      "Fermata 10 - RUBIANA",
+      "Fermata 100 - TOSCANA",
+      "Fermata 10001 - FIOCHETTO",
+      "Fermata 1007 - POMA",
+      "Fermata 1008 - POMA",
+      "Fermata 1009 - SIRACUSA"
+     ],
+     "size_mb": 20.5
+    },
+    {
+     "url": "https://files.mobilitydatabase.org/mdb-3587/latest.zip",
+     "from": "mdb-3587",
+     "provider": "Gruppo Torinese Trasporti (GTT)",
+     "name": "BusOne",
+     "stops": 7056,
+     "near": 2025,
+     "modes": {
+      "métro": 1,
+      "tram": 9,
+      "bus": 206,
+      "funiculaire": 1
+     },
+     "end": "20270131",
+     "trips": 59967,
+     "agencies": [
+      "GTT Servizio Extraurbano",
+      "GTT Servizio Ferroviario",
+      "GTT Servizi Turistici",
+      "GTT Servizio Urbano"
+     ],
+     "sample": [
+      "Fermata 10 - RUBIANA",
+      "Fermata 100 - TOSCANA",
+      "Fermata 10001 - FIOCHETTO",
+      "Fermata 1007 - POMA",
+      "Fermata 1008 - POMA",
+      "Fermata 1009 - SIRACUSA"
+     ],
+     "size_mb": 20.5
+    }
+   ],
+   "rt": [
+    {
+     "url": "http://percorsieorari.gtt.to.it/das_gtfsrt/trip_update.aspx",
+     "from": "connu",
+     "error": "ConnectTimeout: "
+    },
+    {
+     "url": "https://percorsieorari.gtt.to.it/das_gtfsrt/trip_update.as",
+     "from": "mdb-2695",
+     "provider": "Gruppo Torinese Trasporti",
+     "entity": "tu",
+     "error": "ReadError: "
+    },
+    {
+     "url": "https://proxy.busone.app/gtt/gtfs-rt/trip-updates.pb",
+     "from": "mdb-3588",
+     "provider": "GTT - BusOne",
+     "entity": "tu",
+     "trips": 103,
+     "matched": 103,
+     "size_kb": 95.2
+    }
+   ]
+  },
+  "genova": {
+   "city": "Genova",
+   "center": [
+    44.407,
+    8.934
+   ],
+   "static": [
+    {
+     "url": "https://www.amt.genova.it/amt/GTFS/GTFS_AMT_GENOVA.zip",
+     "from": "connu",
+     "stops": 2777,
+     "near": 1636,
+     "modes": {
+      "bus": 150,
+      "": 11,
+      "train": 1,
+      "funiculaire": 2,
+      "métro": 1
+     },
+     "end": "20261130",
+     "trips": 48319,
+     "agencies": [
+      "AMT Genova"
+     ],
+     "sample": [
+      "CARICAMENTO/ACQUARIO",
+      "GRAMSCI 1/METRO' DARSENA",
+      "GRAMSCI 2/STATUTO",
+      "GRAMSCI 3/COMMENDA",
+      "MARITTIMA/PRINCIPE FS",
+      "BUOZZI 1/PIAZZA SAN TEODORO"
+     ],
+     "size_mb": 6.8
+    },
+    {
+     "url": "http://opendatagoogletransit.comune.genova.it/downloads/google_transit.zip",
+     "from": "connu",
+     "stops": 2755,
+     "near": 1614,
+     "modes": {
+      "bus": 149,
+      "téléphérique": 10,
+      "train": 1,
+      "funiculaire": 3,
+      "métro": 1
+     },
+     "end": "20270108",
+     "trips": 51083,
+     "agencies": [
+      "AMT Genova"
+     ],
+     "sample": [
+      "CARICAMENTO/ACQUARIO",
+      "GRAMSCI 1/METRO' DARSENA",
+      "GRAMSCI 2/STATUTO",
+      "GRAMSCI 3/COMMENDA",
+      "MARITTIMA/PRINCIPE FS",
+      "BUOZZI 1/PIAZZA SAN TEODORO"
+     ],
+     "size_mb": 7.1
+    },
+    {
+     "url": "https://files.mobilitydatabase.org/tld-958/latest.zip",
+     "from": "tld-958",
+     "provider": "Azienda Mobilità e Trasporti",
+     "name": "",
+     "stops": 2755,
+     "near": 1614,
+     "modes": {
+      "bus": 149,
+      "téléphérique": 10,
+      "train": 1,
+      "funiculaire": 3,
+      "métro": 1
+     },
+     "end": "20270108",
+     "trips": 51083,
+     "agencies": [
+      "AMT Genova"
+     ],
+     "sample": [
+      "CARICAMENTO/ACQUARIO",
+      "GRAMSCI 1/METRO' DARSENA",
+      "GRAMSCI 2/STATUTO",
+      "GRAMSCI 3/COMMENDA",
+      "MARITTIMA/PRINCIPE FS",
+      "BUOZZI 1/PIAZZA SAN TEODORO"
+     ],
+     "size_mb": 7.1
+    }
+   ],
+   "rt": []
+  },
+  "bologna": {
+   "city": "Bologna",
+   "center": [
+    44.494,
+    11.343
+   ],
+   "static": [
+    {
+     "url": "https://solweb.tper.it/web/tools/open-data/open-data-download.aspx?source=solweb.tper.it&filename=gommagtfsbo&format=zip",
+     "from": "connu",
+     "error": "zip: File is not a zip file"
+    },
+    {
+     "url": "https://solweb.tper.it/web/tools/open-data/open-data-download.aspx?source=solweb.tper.it&filename=gommagtfsbo&version=20260122&format=zip",
+     "from": "connu",
+     "error": "zip: File is not a zip file"
+    }
+   ],
+   "rt": []
+  },
+  "firenze": {
+   "city": "Firenze",
+   "center": [
+    43.773,
+    11.255
+   ],
+   "static": [
+    {
+     "url": "https://dati.toscana.it/dataset/8bb8f8fe-fe7d-41d0-90dc-49f2456180d1/resource/20813d08-a8dd-48ad-9fd5-38ca16a2fd79/download/48-urbanoareametropolitanafiorentina.gtfs",
+     "from": "connu",
+     "error": "HTTP 404"
+    },
+    {
+     "url": "https://dati.toscana.it/dataset/8bb8f8fe-fe7d-41d0-90dc-49f2456180d1/resource/96d06179-eec9-47d1-9673-54b691299238/download/28-extraurbanoarezzo.gtfs",
+     "from": "tld-6952",
+     "provider": "Autolinee Toscane - ExtraUrbano Arezzo",
+     "name": "",
+     "error": "HTTP 404"
+    },
+    {
+     "url": "https://files.mobilitydatabase.org/tld-6952/latest.zip",
+     "from": "tld-6952",
+     "provider": "Autolinee Toscane - ExtraUrbano Arezzo",
+     "name": "",
+     "stops": 3300,
+     "near": 50,
+     "modes": {
+      "bus": 36
+     },
+     "end": "20261231",
+     "trips": 3052,
+     "agencies": [
+      "Autolinee Toscane - ExtraUrbano Arezzo"
+     ],
+     "sample": [
+      "Bagno A Ripoli Scuole_V",
+      "Bagno A Ripoli_V",
+      "Firenze Stazione S.M.N.",
+      "Gran Bretagna Portogallo",
+      "Datini Traversari",
+      "Gran Bretagna D'Angio'"
+     ],
+     "size_mb": 9.4
+    },
+    {
+     "url": "https://dati.toscana.it/dataset/8bb8f8fe-fe7d-41d0-90dc-49f2456180d1/resource/d6dc70c1-24ca-4d18-8f9c-b266d64fe4c9/download/26-extraurbanofirenze.gtfs",
+     "from": "tld-6953",
+     "provider": "Autolinee Toscane - ExtraUrbano Firenze",
+     "name": "",
+     "error": "HTTP 404"
+    },
+    {
+     "url": "https://files.mobilitydatabase.org/tld-6953/latest.zip",
+     "from": "tld-6953",
+     "provider": "Autolinee Toscane - ExtraUrbano Firenze",
+     "name": "",
+     "stops": 3128,
+     "near": 268,
+     "modes": {
+      "bus": 63
+     },
+     "end": "20261231",
+     "trips": 4698,
+     "agencies": [
+      "Autolinee Toscane - ExtraUrbano Firenze"
+     ],
+     "sample": [
+      "Sorgane",
+      "Istituto Volta-Gobetti",
+      "Bagno A Ripoli Scuole_V",
+      "Grassina 1_Va",
+      "Grassina 1_Vb",
+      "Via Di Ritortoli"
+     ],
+     "size_mb": 16.2
+    },
+    {
+     "url": "https://dati.toscana.it/dataset/8bb8f8fe-fe7d-41d0-90dc-49f2456180d1/resource/e7d8c9ae-95ea-473f-8750-d3a40a0c2b43/download/29-extraurbanosiena.gtfs",
+     "from": "tld-6955",
+     "provider": "Autolinee Toscane - ExtraUrbano Siena",
+     "name": "",
+     "error": "HTTP 404"
+    },
+    {
+     "url": "https://files.mobilitydatabase.org/tld-6955/latest.zip",
+     "from": "tld-6955",
+     "provider": "Autolinee Toscane - ExtraUrbano Siena",
+     "name": "",
+     "stops": 2977,
+     "near": 29,
+     "modes": {
+      "bus": 53
+     },
+     "end": "20261231",
+     "trips": 2855,
+     "agencies": [
+      "Autolinee Toscane - ExtraUrbano Siena"
+     ],
+     "sample": [
+      "Giampaolo Orsini 86",
+      "Giampaolo Orsini",
+      "Datini Federico D'Antiochia",
+      "Datini Ser Lapo Mazzei",
+      "Datini Gualfredotto",
+      "Giovanni Dalle Bande Nere"
+     ],
+     "size_mb": 9.5
+    },
+    {
+     "url": "https://dati.toscana.it/dataset/8bb8f8fe-fe7d-41d0-90dc-49f2456180d1/resource/1f62d551-65f4-49f8-9a99-e19b02077be3/download/gest.gtfs",
+     "from": "tld-6956",
+     "provider": "GEST S.p.A.",
+     "name": "",
+     "stops": 61,
+     "near": 56,
+     "modes": {
+      "tram": 2
+     },
+     "end": "20261230",
+     "trips": 6974,
+     "agencies": [
+      "GEST S.p.A."
+     ],
+     "sample": [
+      "Aldo Moro",
+      "Aldo Moro",
+      "Nenni - Torregalli",
+      "Nenni - Torregalli",
+      "Arcipressi",
+      "Arcipressi"
+     ],
+     "size_mb": 1.2
+    },
+    {
+     "url": "https://files.mobilitydatabase.org/tld-6956/latest.zip",
+     "from": "tld-6956",
+     "provider": "GEST S.p.A.",
+     "name": "",
+     "stops": 61,
+     "near": 56,
+     "modes": {
+      "tram": 2
+     },
+     "end": "20261230",
+     "trips": 6974,
+     "agencies": [
+      "GEST S.p.A."
+     ],
+     "sample": [
+      "Aldo Moro",
+      "Aldo Moro",
+      "Nenni - Torregalli",
+      "Nenni - Torregalli",
+      "Arcipressi",
+      "Arcipressi"
+     ],
+     "size_mb": 1.2
+    },
+    {
+     "url": "https://dati.toscana.it/dataset/8bb8f8fe-fe7d-41d0-90dc-49f2456180d1/resource/ae4594d4-d395-4651-a097-446e878e9005/download/90-lineeregionali.gtfs",
+     "from": "tld-6957",
+     "provider": "Autolinee Toscane - Linee Regionali",
+     "name": "",
+     "error": "HTTP 404"
+    },
+    {
+     "url": "https://files.mobilitydatabase.org/tld-6957/latest.zip",
+     "from": "tld-6957",
+     "provider": "Autolinee Toscane - Linee Regionali",
+     "name": ""
+    },
+    {
+     "url": "https://dati.toscana.it/dataset/8bb8f8fe-fe7d-41d0-90dc-49f2456180d1/resource/3e42cdea-55cb-4843-91ff-d3eaa738cafb/download/98-servizisostitutiviferro.gtfs",
+     "from": "tld-6958",
+     "provider": "Autolinee Toscane - Servizi Sostitutivi Ferro",
+     "name": ""
+    },
+    {
+     "url": "https://files.mobilitydatabase.org/tld-6958/latest.zip",
+     "from": "tld-6958",
+     "provider": "Autolinee Toscane - Servizi Sostitutivi Ferro",
+     "name": ""
+    },
+    {
+     "url": "https://files.mobilitydatabase.org/tld-6959/latest.zip",
+     "from": "tld-6959",
+     "provider": "Autolinee Toscane - Urbano Area Metropolitana Fiorentina",
+     "name": ""
+    }
+   ],
+   "rt": []
+  },
+  "venezia": {
+   "city": "Venezia",
+   "center": [
+    45.437,
+    12.333
+   ],
+   "static": [
+    {
+     "url": "http://actv.avmspa.it/sites/default/files/attachments/opendata/navigazione/actv_nav.zip",
+     "from": "connu",
+     "stops": 152,
+     "near": 134,
+     "modes": {
+      "bateau": 22
+     },
+     "end": "20261223",
+     "trips": 11843,
+     "agencies": [
+      "ACTVs.p.a"
+     ],
+     "sample": [
+      "Lido S.M.E. \"B\"",
+      "Lido S.M.E. \"C\"",
+      "Lido S.M.E. \"D\"",
+      "S.Elena-Stadio Penzo \"B\"",
+      "S.Elena-Stadio Penzo \"C\"",
+      "Giardini Biennale \"B\""
+     ],
+     "size_mb": 1.8
+    },
+    {
+     "url": "http://actv.avmspa.it/sites/default/files/attachments/opendata/automobilistico/actv_aut.zip",
+     "from": "connu",
+     "stops": 2230,
+     "near": 106,
+     "modes": {
+      "bus": 94,
+      "tram": 2
+     },
+     "end": "20270115",
+     "trips": 64166,
+     "agencies": [
+      "ACTVs.p.a"
+     ],
+     "sample": [
+      "Sabbadino Passo Campalto",
+      "Sabbadino Bagaron",
+      "Zendrini Villaggio Laguna",
+      "Cortivo Zendrini",
+      "Liberta' Santa Chiara",
+      "Tronchetto Mercato"
+     ],
+     "size_mb": 23.0
+    },
+    {
+     "url": "http://www.alilaguna.it/attuale/alilaguna.zip",
+     "from": "mdb-891",
+     "provider": "Alilaguna",
+     "name": "",
+     "stops": 34,
+     "near": 31,
+     "modes": {
+      "bateau": 2
+     },
+     "end": "20270430",
+     "trips": 119,
+     "agencies": [
+      "Alilaguna S.p.A."
+     ],
+     "sample": [
+      "Lido (S.M.E.)",
+      "Lido (S.M.E.) \"C\"",
+      "Bacini - Arsenale Nord",
+      "Ospedale",
+      "F.te Nove",
+      "F.te Nove \"A\""
+     ],
+     "size_mb": 0.0
+    },
+    {
+     "url": "https://files.mobilitydatabase.org/mdb-891/latest.zip",
+     "from": "mdb-891",
+     "provider": "Alilaguna",
+     "name": "",
+     "stops": 34,
+     "near": 31,
+     "modes": {
+      "bateau": 2
+     },
+     "end": "20270430",
+     "trips": 119,
+     "agencies": [
+      "Alilaguna S.p.A."
+     ],
+     "sample": [
+      "Lido (S.M.E.)",
+      "Lido (S.M.E.) \"C\"",
+      "Bacini - Arsenale Nord",
+      "Ospedale",
+      "F.te Nove",
+      "F.te Nove \"A\""
+     ],
+     "size_mb": 0.0
+    },
+    {
+     "url": "https://files.mobilitydatabase.org/mdb-1062/latest.zip",
+     "from": "mdb-1062",
+     "provider": "Automobilistico",
+     "name": "",
+     "stops": 2230,
+     "near": 106,
+     "modes": {
+      "bus": 94,
+      "tram": 2
+     },
+     "end": "20270115",
+     "trips": 64166,
+     "agencies": [
+      "ACTVs.p.a"
+     ],
+     "sample": [
+      "Sabbadino Passo Campalto",
+      "Sabbadino Bagaron",
+      "Zendrini Villaggio Laguna",
+      "Cortivo Zendrini",
+      "Liberta' Santa Chiara",
+      "Tronchetto Mercato"
+     ],
+     "size_mb": 23.0
+    },
+    {
+     "url": "https://files.mobilitydatabase.org/mdb-1063/latest.zip",
+     "from": "mdb-1063",
+     "provider": "Azienda del Consorzio Trasporti Veneziano (ACTV) Navigazione",
+     "name": "",
+     "stops": 152,
+     "near": 134,
+     "modes": {
+      "bateau": 22
+     },
+     "end": "20261223",
+     "trips": 11843,
+     "agencies": [
+      "ACTVs.p.a"
+     ],
+     "sample": [
+      "Lido S.M.E. \"B\"",
+      "Lido S.M.E. \"C\"",
+      "Lido S.M.E. \"D\"",
+      "S.Elena-Stadio Penzo \"B\"",
+      "S.Elena-Stadio Penzo \"C\"",
+      "Giardini Biennale \"B\""
+     ],
+     "size_mb": 1.8
+    },
+    {
+     "url": "https://proxy.busone.app/actv-nav/gtfs.zip",
+     "from": "mdb-3548",
+     "provider": "Azienda del Consorzio Trasporti Veneziano (ACTV) Navigazione",
+     "name": "BusOne",
+     "stops": 154,
+     "near": 135,
+     "modes": {
+      "bateau": 201
+     },
+     "end": "20261029",
+     "trips": 19894,
+     "agencies": [
+      "ACTVs.p.a"
+     ],
+     "sample": [
+      "Deposito Pieta'",
+      "Rialto \"A\"",
+      "Guglie \"B\"",
+      "Ferrovia \"E\"",
+      "S. Marco-San Zaccaria\"B1\"",
+      "S. Marco-San Zaccaria \"B\""
+     ],
+     "size_mb": 2.1
+    },
+    {
+     "url": "https://files.mobilitydatabase.org/mdb-3548/latest.zip",
+     "from": "mdb-3548",
+     "provider": "Azienda del Consorzio Trasporti Veneziano (ACTV) Navigazione",
+     "name": "BusOne",
+     "stops": 154,
+     "near": 135,
+     "modes": {
+      "bateau": 201
+     },
+     "end": "20261029",
+     "trips": 19894,
+     "agencies": [
+      "ACTVs.p.a"
+     ],
+     "sample": [
+      "Deposito Pieta'",
+      "Rialto \"A\"",
+      "Guglie \"B\"",
+      "Ferrovia \"E\"",
+      "S. Marco-San Zaccaria\"B1\"",
+      "S. Marco-San Zaccaria \"B\""
+     ],
+     "size_mb": 2.1
+    },
+    {
+     "url": "https://proxy.busone.app/biv/gtfs.zip",
+     "from": "mdb-3584",
+     "provider": "Busitalia Veneto S.p.A.",
+     "name": "BusOne",
+     "stops": 3877,
+     "near": 1,
+     "modes": {
+      "bus": 98
+     },
+     "end": "20261224",
+     "trips": 11662,
+     "agencies": [
+      "BUSITALIA VENETO spa",
+      "BUSITALIA"
+     ],
+     "sample": [
+      "VENEZIA P.LE ROMA"
+     ],
+     "size_mb": 7.3
+    },
+    {
+     "url": "https://files.mobilitydatabase.org/mdb-3584/latest.zip",
+     "from": "mdb-3584",
+     "provider": "Busitalia Veneto S.p.A.",
+     "name": "BusOne",
+     "stops": 3877,
+     "near": 1,
+     "modes": {
+      "bus": 98
+     },
+     "end": "20261223",
+     "trips": 11656,
+     "agencies": [
+      "BUSITALIA VENETO spa",
+      "BUSITALIA"
+     ],
+     "sample": [
+      "VENEZIA P.LE ROMA"
+     ],
+     "size_mb": 7.3
+    },
+    {
+     "url": "https://proxy.busone.app/actv-aut/gtfs.zip",
+     "from": "mdb-3590",
+     "provider": "Azienda del Consorzio Trasporti Veneziano (ACTV) Automobilistico",
+     "name": "BusOne"
+    },
+    {
+     "url": "https://files.mobilitydatabase.org/mdb-3590/latest.zip",
+     "from": "mdb-3590",
+     "provider": "Azienda del Consorzio Trasporti Veneziano (ACTV) Automobilistico",
+     "name": "BusOne"
+    }
+   ],
+   "rt": [
+    {
+     "url": "https://tpl.actv.it/nav/GTFSRT/tripUpdates",
+     "from": "mdb-3421",
+     "provider": "Azienda del Consorzio Trasporti Veneziano (ACTV) Navigazione",
+     "entity": "tu",
+     "trips": 48,
+     "matched": 0,
+     "size_kb": 14.9
+    },
+    {
+     "url": "https://tpl.actv.it/aut/GTFSRT/tripUpdates",
+     "from": "mdb-3423",
+     "provider": "Azienda del Consorzio Trasporti Veneziano (ACTV) Automobilistico",
+     "entity": "tu",
+     "trips": 161,
+     "matched": 137,
+     "size_kb": 110.3
+    },
+    {
+     "url": "https://proxy.busone.app/actv-aut/gtfs-rt/trip-updates.pb",
+     "from": "mdb-3546",
+     "provider": "ACTV Automobilistico - BusOne",
+     "entity": "tu",
+     "trips": 368,
+     "matched": 12,
+     "size_kb": 302.2
+    },
+    {
+     "url": "https://proxy.busone.app/actv-nav/gtfs-rt/trip-updates.pb",
+     "from": "mdb-3549",
+     "provider": "ACTV Navigazione - BusOne",
+     "entity": "tu",
+     "trips": 59,
+     "matched": 32,
+     "size_kb": 21.8
+    },
+    {
+     "url": "https://proxy.busone.app/biv/gtfs-rt/trip-updates.pb",
+     "from": "mdb-3585",
+     "provider": "Busitalia Veneto - BusOne",
+     "entity": "tu",
+     "trips": 238,
+     "matched": 238,
+     "size_kb": 152.2
+    }
+   ]
+  },
+  "mestre": {
+   "city": "Mestre",
+   "center": [
+    45.49,
+    12.243
+   ],
+   "static": [
+    {
+     "url": "http://actv.avmspa.it/sites/default/files/attachments/opendata/automobilistico/actv_aut.zip",
+     "from": "connu",
+     "stops": 2230,
+     "near": 628,
+     "modes": {
+      "bus": 94,
+      "tram": 2
+     },
+     "end": "20270115",
+     "trips": 64166,
+     "agencies": [
+      "ACTVs.p.a"
+     ],
+     "sample": [
+      "Torino Rossetto",
+      "Torino Universita'",
+      "Paganello Ticozzi",
+      "Ca' Marcello Rossetto",
+      "Ca' Marcello Cappuccina",
+      "Gozzi Cappuccina"
+     ],
+     "size_mb": 23.0
+    },
+    {
+     "url": "https://files.mobilitydatabase.org/mdb-1062/latest.zip",
+     "from": "mdb-1062",
+     "provider": "Automobilistico",
+     "name": "",
+     "stops": 2230,
+     "near": 628,
+     "modes": {
+      "bus": 94,
+      "tram": 2
+     },
+     "end": "20270115",
+     "trips": 64166,
+     "agencies": [
+      "ACTVs.p.a"
+     ],
+     "sample": [
+      "Torino Rossetto",
+      "Torino Universita'",
+      "Paganello Ticozzi",
+      "Ca' Marcello Rossetto",
+      "Ca' Marcello Cappuccina",
+      "Gozzi Cappuccina"
+     ],
+     "size_mb": 23.0
+    },
+    {
+     "url": "https://proxy.busone.app/biv/gtfs.zip",
+     "from": "mdb-3584",
+     "provider": "Busitalia Veneto S.p.A.",
+     "name": "BusOne",
+     "stops": 3877,
+     "near": 15,
+     "modes": {
+      "bus": 98
+     },
+     "end": "20261224",
+     "trips": 11662,
+     "agencies": [
+      "BUSITALIA VENETO spa",
+      "BUSITALIA"
+     ],
+     "sample": [
+      "MARGHERA AUTOSTRADA",
+      "MARGHERA V. RIZZARDI",
+      "MARGHERA V. PAOLUCCI",
+      "MARGHERA V. RIGHI",
+      "MARGHERA V. PAOLUCCI R",
+      "MARGHERA FINCANTIERI"
+     ],
+     "size_mb": 7.3
+    },
+    {
+     "url": "https://files.mobilitydatabase.org/mdb-3584/latest.zip",
+     "from": "mdb-3584",
+     "provider": "Busitalia Veneto S.p.A.",
+     "name": "BusOne",
+     "stops": 3877,
+     "near": 15,
+     "modes": {
+      "bus": 98
+     },
+     "end": "20261223",
+     "trips": 11656,
+     "agencies": [
+      "BUSITALIA VENETO spa",
+      "BUSITALIA"
+     ],
+     "sample": [
+      "MARGHERA AUTOSTRADA",
+      "MARGHERA V. RIZZARDI",
+      "MARGHERA V. PAOLUCCI",
+      "MARGHERA V. RIGHI",
+      "MARGHERA V. PAOLUCCI R",
+      "MARGHERA FINCANTIERI"
+     ],
+     "size_mb": 7.3
+    },
+    {
+     "url": "https://proxy.busone.app/actv-aut/gtfs.zip",
+     "from": "mdb-3590",
+     "provider": "Azienda del Consorzio Trasporti Veneziano (ACTV) Automobilistico",
+     "name": "BusOne",
+     "stops": 2240,
+     "near": 633,
+     "modes": {
+      "bus": 768,
+      "tram": 7
+     },
+     "end": "20261107",
+     "trips": 81638,
+     "agencies": [
+      "ACTVs.p.a"
+     ],
+     "sample": [
+      "Ca' Solaro Osoppo",
+      "Ca' Solaro Osoppo",
+      "CA SOLARO PASQUALIGO",
+      "Ca' Solaro Pasqualigo",
+      "Vallon Borgoforte",
+      "Pasqualigo Braies"
+     ],
+     "size_mb": 21.3
+    },
+    {
+     "url": "https://files.mobilitydatabase.org/mdb-3590/latest.zip",
+     "from": "mdb-3590",
+     "provider": "Azienda del Consorzio Trasporti Veneziano (ACTV) Automobilistico",
+     "name": "BusOne",
+     "stops": 2240,
+     "near": 633,
+     "modes": {
+      "bus": 768,
+      "tram": 7
+     },
+     "end": "20261107",
+     "trips": 81638,
+     "agencies": [
+      "ACTVs.p.a"
+     ],
+     "sample": [
+      "Ca' Solaro Osoppo",
+      "Ca' Solaro Osoppo",
+      "CA SOLARO PASQUALIGO",
+      "Ca' Solaro Pasqualigo",
+      "Vallon Borgoforte",
+      "Pasqualigo Braies"
+     ],
+     "size_mb": 21.0
+    }
+   ],
+   "rt": [
+    {
+     "url": "https://tpl.actv.it/aut/GTFSRT/tripUpdates",
+     "from": "mdb-3423",
+     "provider": "Azienda del Consorzio Trasporti Veneziano (ACTV) Automobilistico",
+     "entity": "tu",
+     "trips": 161,
+     "matched": 137,
+     "size_kb": 110.3
+    },
+    {
+     "url": "https://proxy.busone.app/actv-aut/gtfs-rt/trip-updates.pb",
+     "from": "mdb-3546",
+     "provider": "ACTV Automobilistico - BusOne",
+     "entity": "tu",
+     "trips": 373,
+     "matched": 369,
+     "size_kb": 304.3
+    },
+    {
+     "url": "https://proxy.busone.app/biv/gtfs-rt/trip-updates.pb",
+     "from": "mdb-3585",
+     "provider": "Busitalia Veneto - BusOne",
+     "entity": "tu",
+     "trips": 238,
+     "matched": 238,
+     "size_kb": 152.2
+    }
+   ]
+  },
+  "palermo": {
+   "city": "Palermo",
+   "center": [
+    38.116,
+    13.361
+   ],
+   "static": [
+    {
+     "url": "https://opendata.comune.palermo.it/js/server/uploads/dataset/gtfs/amat_gtfs.zip",
+     "from": "mdb-2373",
+     "provider": "AMAT Palermo S.P.A.",
+     "name": "",
+     "stops": 1651,
+     "near": 1247,
+     "modes": {
+      "bus": 62,
+      "tram": 4
+     },
+     "end": "20261130",
+     "trips": 12609,
+     "agencies": [
+      "AMAT Palermo S.p.A."
+     ],
+     "sample": [
+      "A AMEDEO COLONNA ROTTA",
+      "LEONARDO DA VINCI SILVESTRI",
+      "LEONARDO DA VINCI TOMASI DI LAMPEDUSA",
+      "LEONARDO DA VINCI UDITORE",
+      "LEONI DON BOSCO",
+      "LEONI FAVORITA"
+     ],
+     "size_mb": 2.5
+    },
+    {
+     "url": "https://files.mobilitydatabase.org/mdb-2373/latest.zip",
+     "from": "mdb-2373",
+     "provider": "AMAT Palermo S.P.A.",
+     "name": "",
+     "stops": 1651,
+     "near": 1247,
+     "modes": {
+      "bus": 62,
+      "tram": 4
+     },
+     "end": "20261130",
+     "trips": 12609,
+     "agencies": [
+      "AMAT Palermo S.p.A."
+     ],
+     "sample": [
+      "A AMEDEO COLONNA ROTTA",
+      "LEONARDO DA VINCI SILVESTRI",
+      "LEONARDO DA VINCI TOMASI DI LAMPEDUSA",
+      "LEONARDO DA VINCI UDITORE",
+      "LEONI DON BOSCO",
+      "LEONI FAVORITA"
+     ],
+     "size_mb": 2.5
+    }
+   ],
+   "rt": []
+  },
+  "cagliari": {
+   "city": "Cagliari",
+   "center": [
+    39.217,
+    9.113
+   ],
+   "static": [
+    {
+     "url": "https://www.arstspa.info/arst-cagliari-it.zip",
+     "from": "connu",
+     "stops": 3450,
+     "near": 118,
+     "modes": {
+      "bus": 315,
+      "tram": 3,
+      "train": 4
+     },
+     "end": "20261231",
+     "trips": 5565,
+     "agencies": [
+      "ARST SpA - Trasporti Regionali Della Sardegna"
+     ],
+     "sample": [
+      "CAGLIARI AUTOSTAZIONE ARST",
+      "CAGLIARI VIALE MONASTIR 23",
+      "CAGLIARI VIA IS MAGLIAS-MEUCCI",
+      "CAGLIARI VIA LIGURIA-PACINOTTI",
+      "CAGLIARI VIA ROMA 86",
+      "CAGLIARI VIALE TRIESTE-ASS.TO TURISMO"
+     ],
+     "size_mb": 15.3
+    },
+    {
+     "url": "https://files.mobilitydatabase.org/mdb-895/latest.zip",
+     "from": "mdb-895",
+     "provider": "ARST SpA - Trasporti Regionali Della Sardegna",
+     "name": "",
+     "stops": 3450,
+     "near": 118,
+     "modes": {
+      "bus": 315,
+      "tram": 3,
+      "train": 4
+     },
+     "end": "20261231",
+     "trips": 5565,
+     "agencies": [
+      "ARST SpA - Trasporti Regionali Della Sardegna"
+     ],
+     "sample": [
+      "CAGLIARI AUTOSTAZIONE ARST",
+      "CAGLIARI VIALE MONASTIR 23",
+      "CAGLIARI VIA IS MAGLIAS-MEUCCI",
+      "CAGLIARI VIA LIGURIA-PACINOTTI",
+      "CAGLIARI VIA ROMA 86",
+      "CAGLIARI VIALE TRIESTE-ASS.TO TURISMO"
+     ],
+     "size_mb": 15.3
+    },
+    {
+     "url": "http://www.sardegnamobilita.it/opendata/dati_mare.zip",
+     "from": "mdb-1047",
+     "provider": "Delcomar",
+     "name": "Collegamenti marittimi isole minori",
+     "stops": 7,
+     "near": 0,
+     "modes": {
+      "bateau": 7
+     },
+     "end": "20270328",
+     "trips": 388,
+     "agencies": [
+      "Delcomar",
+      "Ensamar"
+     ],
+     "sample": [],
+     "size_mb": 0.0
+    },
+    {
+     "url": "https://files.mobilitydatabase.org/mdb-1047/latest.zip",
+     "from": "mdb-1047",
+     "provider": "Delcomar",
+     "name": "Collegamenti marittimi isole minori",
+     "stops": 7,
+     "near": 0,
+     "modes": {
+      "bateau": 7
+     },
+     "end": "20270328",
+     "trips": 388,
+     "agencies": [
+      "Delcomar",
+      "Ensamar"
+     ],
+     "sample": [],
+     "size_mb": 0.0
+    },
+    {
+     "url": "http://www.sardegnamobilita.it/opendata/dati_trenitalia.zip",
+     "from": "mdb-1052",
+     "provider": "TRENITALIA",
+     "name": "",
+     "stops": 42,
+     "near": 2,
+     "modes": {
+      "bus": 1,
+      "train": 1
+     },
+     "end": "20261212",
+     "trips": 796,
+     "agencies": [
+      "TRENITALIA"
+     ],
+     "sample": [
+      "CAGLIARI S.GILLA",
+      "CAGLIARI"
+     ],
+     "size_mb": 0.2
+    },
+    {
+     "url": "https://files.mobilitydatabase.org/mdb-1052/latest.zip",
+     "from": "mdb-1052",
+     "provider": "TRENITALIA",
+     "name": "",
+     "stops": 42,
+     "near": 2,
+     "modes": {
+      "bus": 1,
+      "train": 1
+     },
+     "end": "20261212",
+     "trips": 796,
+     "agencies": [
+      "TRENITALIA"
+     ],
+     "sample": [
+      "CAGLIARI S.GILLA",
+      "CAGLIARI"
+     ],
+     "size_mb": 0.2
+    },
+    {
+     "url": "http://www.sardegnamobilita.it/opendata/R_SARDEGTRASP_00007_1_dati_privati.zip",
+     "from": "mdb-2993",
+     "provider": "ASARA GIUSEPPE EREDI AUTOSERVIZI S.R.L.",
+     "name": "Quadri orari linee contributate",
+     "stops": 1980,
+     "near": 101,
+     "modes": {
+      "bus": 144
+     },
+     "end": "20270630",
+     "trips": 1732,
+     "agencies": [
+      "ATZENI",
+      "AUTOLINEE DEL GOLFO SRL",
+      "BAIRE MARIO",
+      "BALESTRUCCI SRL"
+     ],
+     "sample": [
+      "Fermata di Cagliari (Fiera)",
+      "Fermata di PIRRI VIA VESALIO 8 (CAGLIARI)",
+      "Fermata di Coincidenza IP SS 195 (CAGLIARI)",
+      "Fermata di Coincidenza Porto Canale (CAGLIARI)",
+      "Fermata di Cagliari - Via Roma 28",
+      "Fermata di Cagliari (V.le La Playa 1)"
+     ],
+     "size_mb": 9.0
+    },
+    {
+     "url": "https://files.mobilitydatabase.org/mdb-2993/latest.zip",
+     "from": "mdb-2993",
+     "provider": "ASARA GIUSEPPE EREDI AUTOSERVIZI S.R.L.",
+     "name": "Quadri orari linee contributate",
+     "stops": 1980,
+     "near": 101,
+     "modes": {
+      "bus": 144
+     },
+     "end": "20270630",
+     "trips": 1732,
+     "agencies": [
+      "ATZENI",
+      "AUTOLINEE DEL GOLFO SRL",
+      "BAIRE MARIO",
+      "BALESTRUCCI SRL"
+     ],
+     "sample": [
+      "Fermata di Cagliari (Fiera)",
+      "Fermata di PIRRI VIA VESALIO 8 (CAGLIARI)",
+      "Fermata di Coincidenza IP SS 195 (CAGLIARI)",
+      "Fermata di Coincidenza Porto Canale (CAGLIARI)",
+      "Fermata di Cagliari - Via Roma 28",
+      "Fermata di Cagliari (V.le La Playa 1)"
+     ],
+     "size_mb": 9.0
+    },
+    {
+     "url": "https://www.ctmcagliari.it/open_data/GTFS.zip",
+     "from": "tld-576",
+     "provider": "CTM SpA Cagliari",
+     "name": "",
+     "stops": 1049,
+     "near": 726,
+     "modes": {
+      "bus": 54
+     },
+     "end": "20270131",
+     "trips": 6840,
+     "agencies": [
+      "CTM Spa"
+     ],
+     "sample": [
+      "Diaz (Cronta)",
+      "delle Azalee (fronte civico 79)",
+      "Buoncammino (fronte Carcere)",
+      "Cadello (uffici Città Metropolitana)",
+      "Giotto (giardini)",
+      "La Plaia (mercato ittico)"
+     ],
+     "size_mb": 3.0
+    },
+    {
+     "url": "https://files.mobilitydatabase.org/tld-576/latest.zip",
+     "from": "tld-576",
+     "provider": "CTM SpA Cagliari",
+     "name": "",
+     "stops": 1049,
+     "near": 726,
+     "modes": {
+      "bus": 54
+     },
+     "end": "20270131",
+     "trips": 6840,
+     "agencies": [
+      "CTM Spa"
+     ],
+     "sample": [
+      "Astri (ang. via delle Felci)",
+      "Buoncammino (ex carcere)",
+      "Caprera (lato civico 23)",
+      "Corsica (angolo Curie)",
+      "Castiglione (angolo Grandi)",
+      "della Pineta (angolo Firenze)"
+     ],
+     "size_mb": 3.0
+    }
+   ],
+   "rt": []
+  },
+  "bari": {
+   "city": "Bari",
+   "center": [
+    41.117,
+    16.871
+   ],
+   "static": [
+    {
+     "url": "https://proxy.busone.app/amtab/gtfs.zip",
+     "from": "mdb-3579",
+     "provider": "AMTAB S.p.A.",
+     "name": "BusOne",
+     "stops": 1107,
+     "near": 770,
+     "modes": {
+      "bus": 67
+     },
+     "end": "20261222",
+     "trips": 4277,
+     "agencies": [
+      "Amtab  S.p.A"
+     ],
+     "sample": [
+      "Capruzzi-Sorrentino",
+      "Conenna I",
+      "Conenna II",
+      "Conenna III",
+      "AccoltiGil(Eurospin)",
+      "Accolti Gil (AIA)"
+     ],
+     "size_mb": 3.4
+    },
+    {
+     "url": "https://files.mobilitydatabase.org/mdb-3579/latest.zip",
+     "from": "mdb-3579",
+     "provider": "AMTAB S.p.A.",
+     "name": "BusOne",
+     "stops": 1115,
+     "near": 768,
+     "modes": {
+      "bus": 67
+     },
+     "end": "20261130",
+     "trips": 3898,
+     "agencies": [
+      "Amtab  S.p.A"
+     ],
+     "sample": [
+      "Capruzzi-Sorrentino",
+      "Conenna I",
+      "Conenna II",
+      "Conenna III",
+      "AccoltiGil(Eurospin)",
+      "Accolti Gil (AIA)"
+     ],
+     "size_mb": 3.5
+    }
+   ],
+   "rt": [
+    {
+     "url": "https://proxy.busone.app/amtab/gtfs-rt/trip-updates.pb",
+     "from": "mdb-3580",
+     "provider": "AMTAB - BusOne",
+     "entity": "tu",
+     "trips": 88,
+     "matched": 88,
+     "size_kb": 106.2
+    }
+   ]
+  },
+  "trieste": {
+   "city": "Trieste",
+   "center": [
+    45.65,
+    13.777
+   ],
+   "static": [
+    {
+     "url": "https://proxy.busone.app/TPLFVG/gtfs.zip",
+     "from": "mdb-3566",
+     "provider": "TPL FVG",
+     "name": "BusOne",
+     "stops": 7944,
+     "near": 1054,
+     "modes": {
+      "bus": 652
+     },
+     "end": "20270228",
+     "trips": 46207,
+     "agencies": [
+      "TPL FVG"
+     ],
+     "sample": [
+      "via Filzi 3 (Sant'Antonio, Ponte Rosso)",
+      "via Roma 18/b (Ponte rosso)",
+      "PIAZZA DELLA REPUBBLICA",
+      "VIA MAZZINI 4",
+      "via Mazzini (angolo Cassa di Risparmio)",
+      "PIAZZA TOMMASEO"
+     ],
+     "size_mb": 30.4
+    },
+    {
+     "url": "https://files.mobilitydatabase.org/mdb-3566/latest.zip",
+     "from": "mdb-3566",
+     "provider": "TPL FVG",
+     "name": "BusOne",
+     "stops": 7944,
+     "near": 1054,
+     "modes": {
+      "bus": 652
+     },
+     "end": "20270228",
+     "trips": 46207,
+     "agencies": [
+      "TPL FVG"
+     ],
+     "sample": [
+      "via Filzi 3 (Sant'Antonio, Ponte Rosso)",
+      "via Roma 18/b (Ponte rosso)",
+      "PIAZZA DELLA REPUBBLICA",
+      "VIA MAZZINI 4",
+      "via Mazzini (angolo Cassa di Risparmio)",
+      "PIAZZA TOMMASEO"
+     ],
+     "size_mb": 30.3
+    }
+   ],
+   "rt": [
+    {
+     "url": "https://proxy.busone.app/TPLFVG/gtfs-rt/trip-updates.pb",
+     "from": "mdb-3567",
+     "provider": "TPL FVG - BusOne",
+     "entity": "tu",
+     "trips": 290,
+     "matched": 290,
+     "size_kb": 205.9
+    }
+   ]
+  },
+  "verona": {
+   "city": "Verona",
+   "center": [
+    45.438,
+    10.993
+   ],
+   "static": [],
+   "rt": []
+  },
+  "catania": {
+   "city": "Catania",
+   "center": [
+    37.502,
+    15.087
+   ],
+   "static": [],
+   "rt": []
+  }
+ },
+ "catalog": {
+  "rows_it": 167,
+  "error": ""
+ }
+}
