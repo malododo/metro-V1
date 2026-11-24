@@ -41,7 +41,7 @@ export function minutesUntil(hm: string, now = new Date()) {
 }
 
 // V10.5 (accueil version C) : `solid` = quatre carrés pleins de couleur, le nom dessous ; on les choisit dans
-// « Personnaliser cette page » (plus d'appui long : un seul endroit pour les changer)
+// « Personnaliser cette page », ou d'un appui long sur le raccourci (redemandé par Malo)
 export function PhoneShortcuts({ ctx = {}, testID = "phone-shortcuts", solid = false }: { ctx?: ShortcutCtx; testID?: string; solid?: boolean }) {
   const s = useStyles();
   const g = useGrouped();
@@ -169,15 +169,25 @@ export function PhoneShortcuts({ ctx = {}, testID = "phone-shortcuts", solid = f
             const meta = shortcutMeta(k);
             const x = tile(k);
             return (
-              <PressableScale key={k} testID={`phone-${k}`} onPress={x.onPress} scaleTo={0.94} style={s.solidCell}>
+              // V10.5 : un appui long ouvre la liste pour changer ce raccourci (aussi dans « Personnaliser cette page »)
+              <PressableScale key={k} testID={`phone-${k}`} onPress={x.onPress} onLongPress={() => (haptic("medium"), setPicker({ replace: k }))} scaleTo={0.94} style={s.solidCell}>
                 <View style={[s.solidTile, { backgroundColor: meta.tint }, x.on && { borderWidth: 3, borderColor: colors.onSurface }]}>
-                  <Lucide name={(x.icon ?? meta.icon) as any} size={26} color="#FFFFFF" />
+                  <Lucide name={(x.icon ?? meta.icon) as any} size={24} color="#FFFFFF" />
                 </View>
                 <Text style={s.solidLabel} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{x.title}</Text>
               </PressableScale>
             );
           })}
         </View>
+      <Sheet visible={!!picker} title={t(picker?.replace ? "Changer de raccourci" : "Ajouter un raccourci")} onClose={() => setPicker(null)} testID="shortcut-picker">
+        {rest.length ? (
+          <Group>
+            {rest.map((x) => (
+              <Row key={x.key} testID={`shortcut-pick-${x.key}`} icon={x.icon} tint={x.tint} label={x.label} sub={x.sub} chevron={false} onPress={() => choose(x.key)} />
+            ))}
+          </Group>
+        ) : null}
+      </Sheet>
         {keys.includes("weather") ? <WeatherSheet visible={weather} onClose={() => setWeather(false)} cardBg={g.card} /> : null}
       </>
     );
@@ -362,7 +372,7 @@ const useStyles = makeStyles((c) => ({
   grid: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
   solidRow: { flexDirection: "row", gap: 10 },
   solidCell: { flex: 1, alignItems: "center", gap: 8 },
-  solidTile: { width: "100%", aspectRatio: 1, maxWidth: 50, borderRadius: 15, alignItems: "center", justifyContent: "center" },
+  solidTile: { width: 50, height: 50, borderRadius: 15, alignItems: "center", justifyContent: "center" },
   solidLabel: { fontFamily: fonts.medium, fontSize: 13, color: c.onSurface, opacity: 0.82, textAlign: "center" },
   cell: { flexBasis: "45%", flexGrow: 1, minWidth: 0 },
   card: { flexGrow: 1, minHeight: 62, borderRadius: radii.tile, borderWidth: 1.5, borderColor: "transparent", paddingVertical: 12, paddingHorizontal: 12, flexDirection: "row", alignItems: "center", gap: 12 },
