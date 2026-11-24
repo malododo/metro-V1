@@ -1,14 +1,15 @@
 // Réglages de l'écran › Écran (10.0, autrefois « Affichage ») : l'aperçu de l'objet, puis ce qui change son dessin —
 // la police, les séparations des cases, la barre d'info (et bientôt le thème), le message, les coins, la fréquence et la netteté
 // de l'encre. Chaque choix multiple s'ouvre en petit menu, comme dans les Réglages d'iPhone. (La batterie a sa page.)
-// 10.0 : le fond noir la nuit et le capteur de lumière sont rangés dans « Veille et nuit » (un lien ici).
+// V10, point 11 : le fond noir la nuit, le capteur de lumière, l'écran allumé et la pause sont ici (« Veille et nuit »
+// a rejoint le Programme).
 import { useRouter } from "expo-router";
 import { View } from "react-native";
 
 import { cardStyleLabel, CleanMinutes, fontLabel, RefreshMinutes, ScreenCorners, textStep } from "@/src/api";
 import { EinkPreview } from "@/src/components/EinkPreview";
 import { AfterTransition, Group, MenuOption, MenuRow, Row, SubPage, TINT } from "@/src/components/IosList";
-import { reglerDans } from "@/src/components/SettingsKit";
+import { SwitchRow } from "@/src/components/SettingsKit";
 import { t } from "@/src/i18n";
 import { useMetro } from "@/src/useMetro";
 
@@ -35,8 +36,10 @@ export default function ScreenSettings() {
   const m = useMetro();
   const router = useRouter();
   const d = m.device;
+  const sun = m.v?.sun;
+  const left = m.v?.pause_minutes_left ?? null;
   return (
-    <SubPage title="Écran" testID="settings-screen-look" lead="L’allure de l’écran de l’objet : police, séparations, barre d’info, et la nuit.">
+    <SubPage title="Écran" testID="settings-screen-look" lead="L’allure de l’écran de l’objet : police, séparations, barre d’info, le fond noir la nuit et la veille.">
       <View style={{ marginTop: 16 }}>
         <AfterTransition height={210}>
           <EinkPreview view={m.v} fallback={{ station: m.profile?.station?.name, line: m.profile?.line }} />
@@ -82,17 +85,48 @@ export default function ScreenSettings() {
         <MenuRow testID="screen-corners" icon="square-dashed" tint={TINT.blue} label="Coins" value={d?.screen_corners ?? "soft"} options={CORNERS} onChange={(c) => m.patchDevice({ screen_corners: c }, { screen_corners: c })} />
       </Group>
 
-      {/* 10.0 : le fond noir et le capteur de lumière ont rejoint « Veille et nuit » (un lien ici, pas une copie) */}
-      <Group title="La nuit">
-        <Row
-          testID="screen-night-link"
+      <Group title="Fond noir" footer={sun && d?.auto_dark === "sun" ? t(`Ce soir : fond noir de ${sun.set} à ${sun.rise}, d’après le soleil chez vous.`) : "Les heures de la nuit (l’écran se repose) se règlent dans le Programme."}>
+        <SwitchRow
           icon="sunset"
           tint={TINT.indigo}
-          label="Fond noir et capteur de lumière"
-          sub={reglerDans(null, "Veille et nuit")}
-          value={d?.auto_dark === "sun" ? "Oui" : "Non"}
-          onPress={() => router.push("/reglages/veille?from=ecran" as any)}
+          label="Fond noir la nuit"
+          sub="Du coucher au lever du soleil"
+          value={d?.auto_dark === "sun"}
+          onChange={(x) => m.patchDevice({ auto_dark: x ? "sun" : "off" }, { auto_dark: x ? "sun" : "off" })}
+          testID="auto-dark"
         />
+        <SwitchRow
+          icon="lightbulb"
+          tint={TINT.yellow}
+          label="Capteur de lumière"
+          sub="Fond noir quand la pièce est sombre"
+          value={!!d?.light_sensor}
+          onChange={(x) => m.patchDevice({ light_sensor: x }, { light_sensor: x })}
+          testID="light-sensor"
+        />
+      </Group>
+
+      <Group title="Veille" footer="Une pause met l’écran en veille puis il reprend tout seul (aussi d’un double appui sur l’objet). Le réveil reste actif.">
+        <SwitchRow icon="power" tint={TINT.green} label="Écran allumé" value={!!m.profile?.toggles.screen} onChange={(x) => m.setToggle("screen", x)} testID="toggle-screen" />
+        {left != null ? (
+          <Row testID="pause-resume" icon="play" tint={TINT.orange} label="Reprendre maintenant" sub={`En pause encore ${left} min`} onPress={() => m.pause(0)} chevron={false} />
+        ) : (
+          <MenuRow
+            testID="pause"
+            icon="pause"
+            tint={TINT.orange}
+            label="Pause"
+            value={0}
+            valueLabel="Choisir"
+            options={[
+              { value: 30, label: "30 minutes" },
+              { value: 60, label: "1 heure" },
+              { value: 180, label: "3 heures" },
+              { value: 480, label: "8 heures", sub: "Une nuit ou une journée" },
+            ]}
+            onChange={(min) => m.pause(min)}
+          />
+        )}
       </Group>
 
       <Group title="Luminosité" footer="L’écran à encre n’a pas de lumière : il se lit comme une page, à la lumière de la pièce, et ne consomme rien pour garder l’image. Pour la nuit, le fond noir et le capteur de lumière font le travail.">

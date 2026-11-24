@@ -213,6 +213,26 @@ with sync_playwright() as p:
                     shot(page, "lieu-8-cree-bas", "Ajouter un lieu : le bas de la page du lieu")
     page.close()
 
+    # V10, point 11 : le Programme (Semaine / Week-end, la barre de la journée, les moments, la nuit), puis ce qui est
+    # sorti de « Veille et nuit » : le fond noir, le capteur, l'écran allumé et la pause (Écran), l'absence (Mes lieux)
+    page = open_page(ctx, "/reglages/planning?from=home", 4000)
+    shot(page, "programme", "point 11 : le Programme, sans moment encore (le reste du temps, la nuit, « Ajouter un moment »)")
+    if tap(page, "moment-add", 1400):
+        shot(page, "programme-moment", "point 11 : « Ajouter un moment » : l'écran, les heures")
+        if tap(page, "slot-save", 2500):
+            shot(page, "programme-semaine", "point 11 : Semaine, avec un moment (la barre : Nuit, Transport, Horloge)")
+            if tap(page, "planning-tab-weekend", 1200):
+                shot(page, "programme-weekend", "point 11 : Week-end (le moment de la semaine n'y est pas)")
+    page.close()
+    page = open_page(ctx, "/reglages/ecran?from=ecran", 4500)
+    scroll_all(page)
+    shot(page, "ecran-fond-noir-veille", "point 11 : Réglages de l'écran › Écran : Fond noir la nuit, Capteur de lumière, Écran allumé, Pause")
+    page.close()
+    page = open_page(ctx, "/departs", 4500)
+    scroll_all(page)
+    shot(page, "mes-lieux-absence", "point 11 : en bas de Mes lieux, l'absence (« Je pars en voyage »)")
+    page.close()
+
     # V10 : la carte. Paris de loin (plus d'étoile de traits gris), puis Trinité de près (la ligne 12 n'est plus coupée,
     # le tram plus fin que le métro)
     def map_frame(page):

@@ -96,7 +96,7 @@ export default function About() {
 
       <Group footer={gold ? "Vous avez trouvé la ligne d’or. ✦" : "Fait avec soin, d’un quai à l’autre."}>
         <VersionRow />
-        <Row icon="cpu" tint={TINT.gray} label="Programme de l’objet" value={device?.firmware_version != null ? `n° ${device.firmware_version}` : "—"} onPress={() => router.push("/reglages/objet")} />
+        <Row icon="cpu" tint={TINT.gray} label="Logiciel de l’objet" value={device?.firmware_version != null ? `n° ${device.firmware_version}` : "—"} onPress={() => router.push("/reglages/objet")} />
         <Row testID="about-realtime" icon="radio" tint={TINT.green} label="Temps réel" value={coverage ? `${coverage.live} villes sur ${coverage.total}` : undefined} onPress={() => router.push("/reglages/temps-reel")} />
         <Row testID="about-coverage" icon="map" tint={TINT.blue} label="Couverture" value={cover ? t(`${cover.france.schedules} % des habitants`) : t("Toute la France")} onPress={() => router.push("/reglages/couverture" as any)} />
       </Group>

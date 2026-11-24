@@ -12,6 +12,7 @@ import { Text, TextInput } from "@/src/components/TText";
 
 import { MAX_PLACES, orderLines, Place, PLACE_ICONS, usePendingWrites } from "@/src/api";
 import { Group, Row, SubPage, TINT, useGrouped } from "@/src/components/IosList";
+import { AwayGroup } from "@/src/components/AwayGroup";
 import { DragList } from "@/src/components/DragList";
 import { LineSheet, ScreenLine, screenLines } from "@/src/components/LineSheet";
 import { MiniMap } from "@/src/components/MiniMap";
@@ -166,6 +167,9 @@ export default function Departures() {
         <Row testID="departs-walk" icon="footprints" tint={TINT.purple} label="Temps de marche" value={walk != null ? `${walk} min` : undefined} onPress={() => router.push("/reglages/marche" as any)} />
         <Row testID="departs-timetables" icon="table-2" tint={TINT.teal} label="Fiches horaires" onPress={() => router.push("/horaires" as any)} />
       </Group>
+
+      {/* V10, point 11 : l'absence (voyage), venue de « Veille et nuit » */}
+      <AwayGroup />
 
       <LineSheet line={open} places={places} onClose={() => setOpen(null)} />
       <NewPlaceSheet visible={creating} existing={places} onClose={() => setCreating(false)} />

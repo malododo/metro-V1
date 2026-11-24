@@ -283,7 +283,7 @@ def in_window(now_local: datetime, start: str, end: str, days: list[int]) -> boo
 
 def scheduled_screen(sched: dict, now_local: datetime) -> tuple[str, Optional[datetime]]:
     """Écran prévu par le programme et la date du prochain changement. La plage principale (start, end, days → screen,
-    « transport » par défaut), puis jusqu'à deux plages de plus (slots) ; « other » (l'horloge par défaut) en dehors."""
+    « transport » par défaut), puis jusqu'à cinq moments de plus (slots, V10) ; « other » (l'horloge par défaut) en dehors."""
     slots = [{"start": sched["start"], "end": sched["end"], "days": sched["days"], "screen": sched.get("screen") or "transport"},
              *(sched.get("slots") or [])]
     other = sched.get("other") or "clock"

@@ -120,7 +120,7 @@ export function useMetro() {
     override: v?.screen_schedule?.override,
   };
   const setSchedule = (sc: ScreenSchedule) => {
-    const clean = { enabled: sc.enabled, start: sc.start, end: sc.end, days: sc.days, screen: sc.screen ?? "transport", other: sc.other ?? "clock", slots: (sc.slots ?? []).slice(0, 2) };
+    const clean = { enabled: sc.enabled, start: sc.start, end: sc.end, days: sc.days, screen: sc.screen ?? "transport", other: sc.other ?? "clock", slots: (sc.slots ?? []).slice(0, 5) };
     patchDevice({ screen_schedule: clean }, { screen_schedule: clean });
   };
 

@@ -504,7 +504,7 @@ class ScreenSlot(BaseModel):
 
 
 class ScreenSchedule(BaseModel):
-    """Programme des écrans : un écran pendant une plage (et jusqu'à deux plages de plus), un autre le reste du temps.
+    """Programme des écrans : un écran pendant un moment (et jusqu’à cinq moments de plus), un autre le reste du temps.
     Par défaut (ancien « écran selon l'heure ») : Transports de 7 h à 9 h en semaine, l'horloge le reste du temps."""
     enabled: bool = False
     start: str = Field(default="07:00", pattern=HHMM_PATTERN)
@@ -512,7 +512,7 @@ class ScreenSchedule(BaseModel):
     days: List[int] = Field(default_factory=lambda: [0, 1, 2, 3, 4])
     screen: ScreenName = "transport"   # pendant la plage
     other: ScreenName = "clock"        # le reste du temps
-    slots: List[ScreenSlot] = Field(default_factory=list, max_length=2)
+    slots: List[ScreenSlot] = Field(default_factory=list, max_length=5)  # V10 : six moments en tout (Semaine, Week-end)
 
     @field_validator("days")
     @classmethod

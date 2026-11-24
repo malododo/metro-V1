@@ -80,7 +80,7 @@ export default function DeviceSettings() {
       </Group>
 
       <Group
-        title="Programme"
+        title="Logiciel de l’objet"
         footer={
           latest == null
             ? "Le premier téléversement se fait par câble (Partition Scheme : « Minimal SPIFFS »). Les suivants arrivent par le Wi‑Fi."

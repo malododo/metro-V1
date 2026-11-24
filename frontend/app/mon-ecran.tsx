@@ -38,17 +38,6 @@ export default function ScreenSettings() {
   const scheduleValue = !m.schedule.enabled ? "Non" : nSlots > 1 ? `${nSlots} ${t("plages")}` : `${t(SCREEN_NAME[m.schedule.screen ?? "transport"])} ${m.schedule.start}`;
   const on = m.alarms.filter((a) => a.enabled);
   const alarmValue = on.length === 0 ? "Aucun" : on.length === 1 ? on[0].time : `${on.length} actifs`;
-  const pausedLeft = v?.pause_minutes_left ?? null;
-  // Veille et nuit : ce qui se passe maintenant, sinon les heures calmes (« 23:00 – 6:00 »)
-  const sleepValue = v?.away
-    ? "En voyage"
-    : pausedLeft != null
-      ? `Pause ${pausedLeft} min`
-      : profile?.toggles.screen === false
-        ? "Écran éteint"
-        : profile?.quiet_start && profile?.quiet_end
-          ? `${profile.quiet_start} – ${profile.quiet_end}`
-          : undefined;
   const nextBday = sortByNext(device?.birthdays ?? [])[0];
   const msg = v?.message ?? device?.message;
   const newer = device?.firmware_latest != null && (device.firmware_version ?? 0) < device.firmware_latest && !device.firmware_update;
@@ -68,7 +57,6 @@ export default function ScreenSettings() {
             <Row testID="row-screen-look" icon="rectangle-horizontal" tint={TINT.gray} label="Écran" value={FONT_LABEL[device?.screen_font ?? "helvetica"]} onPress={() => go("/reglages/ecran")} />
             <Row testID="row-clock" icon="clock" tint={TINT.orange} label="Horloge" value={CLOCK_STYLES.find((c) => c.style === m.clockStyle)?.label ?? ""} onPress={() => go("/reglages/horloge")} />
             <Row testID="row-alarms" icon="alarm-clock" tint={TINT.red} label="Réveils" value={alarmValue} onPress={() => go("/reglages/reveils")} />
-            <Row testID="row-sleep" icon="moon" tint={TINT.indigo} label="Veille et nuit" value={sleepValue} onPress={() => go("/reglages/veille")} />
             <Row testID="row-sound" icon="volume-2" tint={TINT.orange} label="Son" value={RING[device?.sound?.ringtone ?? "bips"]} onPress={() => go("/reglages/son")} />
             <Row
               testID="row-battery"
@@ -104,7 +92,7 @@ export default function ScreenSettings() {
           <Group title="Écrans">
             <Row testID="row-transport" icon="train-front" tint={TINT.blue} label="Transport" onPress={() => go("/reglages/transport")} />
             <Row testID="row-home-screen" icon="house" tint={TINT.green} label="Écran Maison" value={device?.home_enabled ? "Activé" : "Non"} onPress={() => router.push("/screen-editor?screen=home" as any)} />
-            <Row testID="row-schedule" icon="calendar-clock" tint={TINT.purple} label="Programme des écrans" value={scheduleValue} onPress={() => go("/reglages/planning")} />
+            <Row testID="row-schedule" icon="calendar-clock" tint={TINT.purple} label="Programme" value={scheduleValue} onPress={() => go("/reglages/planning")} />
           </Group>
 
           <Group title="Mes trajets">

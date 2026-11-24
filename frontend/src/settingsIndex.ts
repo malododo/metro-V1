@@ -22,10 +22,10 @@ export const SETTINGS_INDEX: SettingEntry[] = [
   E("ecran", "L’objet", "Horloge", "clock", C.orange, "/reglages/horloge", "cadran montre heure soleil analogique numerique aiguilles"),
   E("ecran", "L’objet", "Réveils", "alarm-clock", C.red, "/reglages/reveils", "alarme reveil sonnerie matin snooze repetition lever debout"),
   E("ecran", "Réveils", "Diagnostic du réveil", "stethoscope", C.green, "/reglages/reveil-diagnostic", "reveil rate pas sonne probleme journal synchronise recu objet demarrage automatique batterie xiaomi copier"),
-  E("ecran", "L’objet", "Veille et nuit", "moon", C.indigo, "/reglages/veille", "veille nuit sommeil dormir eteindre pause economie heures calmes horloge de nuit"),
-  E("ecran", "Veille et nuit", "Fond noir la nuit", "sunset", C.indigo, "/reglages/veille", "sombre noir nuit coucher soleil inverser"),
-  E("ecran", "Veille et nuit", "Capteur de lumière", "lightbulb", C.yellow, "/reglages/veille", "lumiere luminosite piece sombre photoresistance"),
-  E("ecran", "Veille et nuit", "Absence et voyage", "plane", C.teal, "/reglages/veille", "voyage vacances absent absence parti retour"),
+  E("ecran", "Écran", "Fond noir la nuit", "sunset", C.indigo, "/reglages/ecran", "sombre noir nuit coucher soleil inverser"),
+  E("ecran", "Écran", "Capteur de lumière", "lightbulb", C.yellow, "/reglages/ecran", "lumiere luminosite piece sombre photoresistance"),
+  E("ecran", "Écran", "Pause", "pause", C.orange, "/reglages/ecran", "pause veille eteindre ecran allume economie"),
+  E("ecran", "Mes lieux", "Absence et voyage", "plane", C.teal, "/departs", "voyage vacances absent absence parti retour"),
   E("ecran", "L’objet", "Son", "volume-2", C.orange, "/reglages/son", "volume sonnerie bip melodie carillon musique du reveil"),
   E("ecran", "L’objet", "Batterie", "battery-medium", C.green, "/reglages/batterie", "charge autonomie pile recharger"),
   E("ecran", "L’objet", "Wi‑Fi et mise à jour", "wifi", C.green, "/reglages/objet", "wifi wi-fi connexion connecte programme firmware mise a jour code appairage qr bouton"),
@@ -42,7 +42,7 @@ export const SETTINGS_INDEX: SettingEntry[] = [
   // ---- Réglages de l'écran › Écrans
   E("ecran", "Écrans", "Transport", "train-front", C.blue, "/reglages/transport", "style tableau londres gare epure quai magazine minimal gros texte theme lignes departs direct prevu temps reel"),
   E("ecran", "Écrans", "Écran Maison", "house", C.green, "/screen-editor?screen=home", "maison cases cadres modeles famille"),
-  E("ecran", "Écrans", "Programme des écrans", "calendar-clock", C.purple, "/reglages/planning", "horaire plage heure automatique changer ecran maison horloge transport"),
+  E("ecran", "Écrans", "Programme", "calendar-clock", C.purple, "/reglages/planning", "programme des ecrans horaire moment heure automatique changer ecran maison horloge transport semaine week-end nuit veille sommeil heures calmes horloge de nuit"),
   // ---- Réglages de l'écran › Mes trajets
   E("ecran", "Mes trajets", "Lieux et départs", "map-pin", C.teal, "/departs", "station arret ligne lieu domicile travail adresse mes departs"),
   E("ecran", "Mes trajets", "Temps de marche", "footprints", C.purple, "/reglages/marche", "marche pied pas minutes chrono marge quai"),
