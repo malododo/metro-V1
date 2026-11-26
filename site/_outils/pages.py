@@ -1,4 +1,5 @@
 """Génère les pages du site (en-tête et pied communs)."""
+import hashlib
 import pathlib
 OUT = pathlib.Path(__file__).resolve().parent.parent
 BRAND = "OptiGo"
@@ -8,6 +9,10 @@ def search(ph, idn="q"):
     return (f'<div class="search" id="{idn}"><label>{SVG_S}<span class="sr">Rechercher une station</span>'
             f'<input type="search" placeholder="{ph}" autocomplete="off" enterkeyhint="search" spellcheck="false"></label>'
             f'<div class="results" role="listbox" hidden></div></div>')
+
+def asset_url(name):
+    digest = hashlib.sha256((OUT / "assets" / name).read_bytes()).hexdigest()[:10]
+    return f"/assets/{name}?v={digest}"
 
 def page(name, title, desc, body, script, cur="", nav=True, foot=True, extra_head=""):
     links = [("Stations", "/#stations", "home"), ("L’objet", "/objet", "objet"), ("Aide", "/aide", "aide")]
@@ -20,6 +25,7 @@ def page(name, title, desc, body, script, cur="", nav=True, foot=True, extra_hea
         footh = (f'<footer class="foot"><div class="W"><span>{BRAND}</span><a href="/objet">L’objet</a><a href="/aide">Aide</a>'
                  '<a href="/mentions">Mentions légales</a><span class="src">Horaires : Île-de-France Mobilités (PRIM) et les données ouvertes '
                  'des réseaux de transport, mis à jour en continu.</span></div></footer>')
+    script_tag = f'<script src="{asset_url(script)}" defer></script>' if script else ""
     full_title = f"{title} · {BRAND}" if title else f"{BRAND} · L’heure de partir"
     html = f'''<!doctype html>
 <html lang="fr">
@@ -36,9 +42,9 @@ def page(name, title, desc, body, script, cur="", nav=True, foot=True, extra_hea
 <link rel="icon" href="/assets/img/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/assets/img/icon-180.png">
 <link rel="preload" href="/assets/fonts/Inter-Regular.woff" as="font" type="font/woff" crossorigin>
-<link rel="stylesheet" href="/assets/site.css">
-{extra_head}<script src="/assets/site.js" defer></script>
-{f'<script src="/assets/{script}" defer></script>' if script else ''}
+<link rel="stylesheet" href="{asset_url("site.css")}">
+{extra_head}<script src="{asset_url("site.js")}" defer></script>
+{script_tag}
 </head>
 <body>
 {body.replace('{NAV}', navh) if '{NAV}' in body else navh + chr(10) + body}
