@@ -29,8 +29,8 @@ async function load() {
   rows.sort((a, b) => ORDER_RANK(a.e.line.mode) - ORDER_RANK(b.e.line.mode));
   $("#rows").innerHTML = rows.slice(0, 8).map(({ e, d }) =>
     `<div class="row">${badge(e.line)}<span class="dir">${esc(d.destination)}</span>${minutes(d.minutes[0])}<span class="next">${d.minutes[1] != null ? d.minutes[1] + " min" : ""}</span></div>`).join("")
-    || `<div class="row"><span class="dir mut">Pas de passage dans l’heure</span></div>`;
-  $("#upd").textContent = (r.demo ? "Horaires de démonstration" : "En direct") + " · mis à jour à " + r.time;
+    || `<div class="row"><span class="dir mut">${r.demo ? "Horaires indisponibles" : "Pas de passage dans l’heure"}</span></div>`;
+  $("#upd").textContent = (r.demo ? "Horaires indisponibles ou incomplets" : "Horaires") + " · mis à jour à " + r.time;
 }
 function ORDER_RANK(m) { return ["metro", "rer", "train", "tram", "bus"].indexOf(m); }
 

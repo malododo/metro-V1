@@ -38,6 +38,8 @@ async def _directions(station: "S.Station", line: "S.Line", now: datetime) -> di
         deps, demo = await S.fetch_stop_departures(station, line, None, True, now)
     except Exception:  # noqa: BLE001
         return {"line": line.model_dump(), "directions": [], "error": True}
+    if demo:
+        return {"line": line.model_dump(), "directions": [], "demo": True, "error": True}
     by_dest: dict[str, list] = {}
     for d in sorted(deps, key=lambda d: d["time"]):
         dest = S.clean_place(d["destination"]) or "?"
@@ -135,11 +137,11 @@ async def site_last(station_id: str, line_id: str):
             for g in groups[:2]:
                 tt = await S.line_timetable(station_id=station_id, line_id=line_id, direction=g["name"],
                                             group="|".join(g.get("names") or []), day=day)
-                if tt.get("last"):
+                if tt.get("last") and not tt.get("demo"):
                     out.append({"destination": g["name"], "last": tt["last"]})
         else:
             tt = await S.line_timetable(station_id=station_id, line_id=line_id, direction="", group="", day=day)
-            if tt.get("last"):
+            if tt.get("last") and not tt.get("demo"):
                 out.append({"destination": "", "last": tt["last"]})
     except HTTPException:
         out = []

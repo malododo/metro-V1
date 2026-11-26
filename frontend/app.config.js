@@ -10,6 +10,13 @@ const path = require("path");
 const CERT = "./code-signing/certificate.pem";
 
 module.exports = ({ config }) => {
+  if (process.env.EXPO_PUBLIC_WEB_BASE_PATH === "/app") {
+    config = {
+      ...config,
+      web: { ...config.web, lang: "fr", name: "OptiGo", themeColor: "#f6f8fc" },
+      experiments: { ...config.experiments, baseUrl: "/app" },
+    };
+  }
   const base = (process.env.EXPO_PUBLIC_BACKEND_URL || "").trim().replace(/\/+$/, "");
   const runtime = (process.env.APP_RUNTIME || "").trim();
   if (!base || !runtime || !fs.existsSync(path.join(__dirname, CERT))) return { ...config, updates: { ...(config.updates || {}), enabled: false } };

@@ -11,7 +11,9 @@ export const queryClientRef = () => queryClient;
 import { storage } from "@/src/utils/storage";
 import { setTileConfig } from "@/modules/app-icon";
 
-export const BACKEND = process.env.EXPO_PUBLIC_BACKEND_URL;
+export const BACKEND = process.env.EXPO_PUBLIC_WEB_BASE_PATH === "/app" && typeof window !== "undefined"
+  ? window.location.origin
+  : process.env.EXPO_PUBLIC_BACKEND_URL;
 const BASE = `${BACKEND}/api`;
 
 export type ProfileKey = "home" | "work";

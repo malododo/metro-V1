@@ -32,5 +32,7 @@ if [ "$(git rev-parse HEAD)" != "$(git rev-parse origin/main)" ]; then
   cd deploy && docker compose up -d --build && docker image prune -f >/dev/null
   echo "Serveur mis à jour : $(git rev-parse --short HEAD)"
 fi
+cd /opt/quai
+bash deploy/web-copy.sh
 exit 0
 }

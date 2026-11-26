@@ -41,7 +41,7 @@ async function paintMine() {
       const flat = [];
       for (const e of r.lines) for (const d of e.directions || []) flat.push({ line: e.line, directions: [d] });
       rows = flat.slice(0, 3).map(dirRows).join("") || `<div class="empty">Pas de passage dans l’heure</div>`;
-      state = stateLine(r);
+      state = r.demo ? '<small class="mut">Horaires incomplets</small>' : stateLine(r);
     } catch (e) { rows = `<div class="empty">${esc(e.message)}</div>`; }
     return `<div class="card"><a class="row" href="${esc(stationUrl(s))}" style="min-height:62px"><span class="stname"><b>${esc(s.name)}</b>${state}</span><span class="chev">›</span></a>${rows}</div>`;
   }));
@@ -54,7 +54,7 @@ async function near(ask) {
   try {
     if (ask || !at) { $("#locBtn").textContent = "…"; at = await locate(); }
   } catch (e) {
-    err.textContent = e.message; err.hidden = false; $("#locBtn").textContent = "Activer"; return;
+    err.textContent = e.message; err.hidden = false; $("#locBtn").textContent = "Trouver les arrêts autour de moi"; return;
   }
   err.hidden = true;
   store.set("nearOn", true);
@@ -64,12 +64,13 @@ async function near(ask) {
   let r;
   try { r = await api(`/around?lat=${at.lat}&lon=${at.lon}`); }
   catch (e) { box.innerHTML = `<div class="card pad"><p class="err" style="margin:0">${esc(e.message)}</p></div>`; return; }
+  if (r.demo) { box.innerHTML = '<div class="empty">Horaires à proximité indisponibles pour le moment.</div>'; $("#tonight").hidden = true; return; }
   const sts = (r.stations || []).filter((s) => s.lines && s.lines.length);
   if (!sts.length) { box.innerHTML = `<div class="card pad mut">Pas de station à pied d’ici. Cherchez-en une ci-dessus.</div>`; $("#tonight").hidden = true; return; }
   box.innerHTML = `<h2 class="lab">Autour de moi</h2>` + sts.map((s) => {
-    const rows = s.lines.map((e) => dirRows(e)).join("");
+    const rows = s.lines.map((e) => badge(e.line)).join("");
     const url = stationUrl({ id: s.id, name: s.name });
-    return `<div class="card"><a class="row" href="${esc(url)}"><span class="dir"><b>${esc(s.name)}</b> <span class="mut">· ${s.walk_minutes} min à pied</span></span><span class="chev">›</span></a>${rows}</div>`;
+    return `<div class="card"><a class="row" href="${esc(url)}"><span class="dir"><b>${esc(s.name)}</b> <span class="mut">· ${s.walk_minutes} min à pied</span></span><span class="chev">›</span></a><div class="chips" aria-label="Lignes à cet arrêt">${rows}</div></div>`;
   }).join("");
   setFull({ id: sts[0].id, name: sts[0].name });
   tonight(sts[0]);

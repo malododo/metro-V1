@@ -43,8 +43,8 @@ async function load() {
   }
   setName(data.station.name);
   $("#live").innerHTML = data.demo
-    ? `<span class="dot off"></span>Horaires de démonstration · ${esc(data.time)}`
-    : `<span class="dot"></span>En direct · ${esc(data.time)}`;
+    ? `<span class="dot off"></span>Données du réseau partiellement ou totalement indisponibles · ${esc(data.time)}`
+    : `<span class="dot"></span>Mise à jour · ${esc(data.time)}`;
   paint();
   if (!$("#last").dataset.done) last();
   for (const id of open) loadBus(id);
@@ -97,5 +97,5 @@ async function last() {
   const res = await Promise.all(pick.map((e) => api(`/site/last?station_id=${encodeURIComponent(ST.id)}&line_id=${encodeURIComponent(e.line.id)}`).then((r) => ({ e, r })).catch(() => ({ e, r: { directions: [] } }))));
   const rows = [];
   for (const { e, r } of res) for (const d of r.directions) rows.push(`<div class="row">${badge(e.line)}<span class="dir">${esc(d.destination || "Tous sens")}</span><span class="t">${esc(d.last)}</span></div>`);
-  box.innerHTML = rows.join("") || `<div class="empty">Pas d’horaires prévus pour ce soir</div>`;
+  box.innerHTML = rows.join("") || `<div class="empty">Derniers passages indisponibles pour ce soir</div>`;
 }

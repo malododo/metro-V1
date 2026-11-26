@@ -10,7 +10,8 @@
 		reverse_proxy api:8000
 	}
 
-	# l'appli dans le navigateur (export web d'Expo), si le dossier existe sur le serveur
+	# L’application web et ses liens directs, y compris depuis l’écran d’accueil iOS.
+	redir /app /app/ 308
 	handle_path /app/* {
 		root * /srv/app
 		try_files {path} /index.html

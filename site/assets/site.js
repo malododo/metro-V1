@@ -94,7 +94,7 @@ function attachSearch(root, { onPick, near } = {}) {
     if (!items.length) { box.innerHTML = `<div class="empty">Aucune station trouvée</div>`; return; }
     box.innerHTML = items.map((s, i) => {
       const ls = (s.lines || []).slice(0, 6).map(badge).join("");
-      const where = [s.city, s.network_label && s.network_label !== s.city ? s.network_label : ""].filter(Boolean).join(" · ");
+      const where = [...new Set([s.city, ...(s.network_label || "").split(" · ")].filter(Boolean))].join(" · ");
       return `<a class="res" role="option" id="r${i}" aria-selected="${i === sel}" href="${esc(stationUrl(s))}" data-i="${i}"><span class="t">${esc(s.name)}<small>${esc(where)}</small></span><span class="ls">${ls}</span></a>`;
     }).join("");
   };

@@ -16,7 +16,7 @@ let introPlayed = false;
 export default function Index() {
   // Sur le web, l'adresse du site présente d'abord le projet ; l'appli web reste à /dashboard. Posée sur l'écran
   // d'accueil (iPhone, Android), elle s'ouvre droit sur l'appli.
-  if (Platform.OS === "web" && !isStandalone()) return <Landing />;
+  if (Platform.OS === "web" && process.env.EXPO_PUBLIC_WEB_BASE_PATH !== "/app" && !isStandalone()) return <Landing />;
   return <AppIndex />;
 }
 
