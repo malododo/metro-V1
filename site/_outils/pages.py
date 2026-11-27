@@ -23,7 +23,7 @@ def page(name, title, desc, body, script, cur="", nav=True, foot=True, extra_hea
     footh = ""
     if foot:
         footh = (f'<footer class="foot"><div class="W"><span>{BRAND}</span><a href="/objet">L’objet</a><a href="/aide">Aide</a>'
-                 '<a href="/mentions">Mentions légales</a><span class="src">Horaires : Île-de-France Mobilités (PRIM) et les données ouvertes '
+                 '<a href="/mentions">Mentions légales</a><a href="/confidentialite">Confidentialité</a><span class="src">Horaires : Île-de-France Mobilités (PRIM) et les données ouvertes '
                  'des réseaux de transport, mis à jour en continu.</span></div></footer>')
     script_tag = f'<script src="{asset_url(script)}" defer></script>' if script else ""
     full_title = f"{title} · {BRAND}" if title else f"{BRAND} · L’heure de partir"
@@ -244,13 +244,64 @@ page("compte", "Compte", "Votre compte : vos écrans, vos stations et votre page
 </section>
 </main>''', "compte.js", cur="compte")
 
+page("confidentialite", "Politique de confidentialité", "Comment OptiGo utilise vos données, Google Tasks et Gmail, et comment gérer vos autorisations.", '''<main class="W" style="max-width:760px">
+<h1 class="H">Politique de confidentialité</h1>
+<p class="S">OptiGo · Mise à jour le 27 novembre 2026</p>
+<div class="card pad">
+<p>Cette politique concerne le site optigoing.fr, l’application OptiGo et ses fonctions destinées à l’écran connecté. OptiGo est un projet indépendant qui vous aide à consulter vos transports et à afficher les informations que vous choisissez sur votre écran.</p>
+<p>Pour toute question sur vos données ou pour exercer vos droits, contactez l’assistance OptiGo à <a href="mailto:optigoassist@gmail.com">optigoassist@gmail.com</a>.</p>
+</div>
+<h2 class="lab">Les informations utilisées par OptiGo</h2>
+<div class="card pad">
+<p>Selon les fonctions activées, OptiGo utilise vos stations et trajets favoris, les lieux que vous enregistrez, les réglages de votre écran et les contenus que vous lui transmettez. Votre position, lorsque vous autorisez son utilisation, sert aux recherches de proximité et aux itinéraires. Les lieux enregistrés dans vos profils peuvent être conservés avec les réglages de l’écran.</p>
+<p>La création d’un compte permet de retrouver vos écrans. L’adresse e-mail, le prénom renseigné, les informations d’authentification et les associations avec vos écrans servent à gérer ce compte. Certaines préférences et informations de session sont également conservées sur votre appareil ou dans votre navigateur.</p>
+<p>Les échanges avec le service produisent des informations techniques nécessaires à son fonctionnement et au diagnostic des erreurs, telles que les requêtes, leurs dates et leur résultat.</p>
+</div>
+<h2 class="lab">Connexion à Google et Google Tasks</h2>
+<div class="card pad">
+<p>Lorsque vous choisissez « Relier Google Tasks », Google vous présente les autorisations demandées. OptiGo reçoit l’adresse e-mail du compte choisi et une autorisation de lecture des tâches. Le serveur lit les identifiants et noms de vos listes, puis les titres et échéances des tâches de la liste sélectionnée pour les afficher dans l’application et sur votre écran.</p>
+<p>Google fournit des jetons d’autorisation au serveur OptiGo. Ils permettent d’actualiser les informations, y compris lorsque votre téléphone est fermé. L’adresse du compte, les informations sur les listes et le jeton de renouvellement sont enregistrés avec l’écran associé.</p>
+</div>
+<h2 class="lab">Connexion à Gmail</h2>
+<div class="card pad">
+<p>Lorsque vous activez Gmail, OptiGo demande l’autorisation Google de lecture des e-mails. Cette autorisation couvre la lecture de la boîte Gmail. La fonction actuelle recherche jusqu’à huit messages non lus dans la boîte de réception principale et récupère leur identifiant, leur expéditeur, leur objet et leur date pour les présenter sur l’écran.</p>
+<p>Ces informations sont traitées par le serveur et temporairement conservées en mémoire pour actualiser l’affichage. L’accès Google Tasks et l’accès Gmail utilisent la même connexion Google associée à l’écran.</p>
+</div>
+<h2 class="lab">Finalités et destinataires</h2>
+<div class="card pad">
+<p>Les données reçues de Google sont utilisées exclusivement pour les fonctions que vous activez, leur affichage, leur actualisation et le fonctionnement technique nécessaire à ces fonctions. L’utilisation des informations reçues des API Google respecte la <a href="https://developers.google.com/terms/api-services-user-data-policy">politique Google API Services User Data Policy</a>, notamment ses exigences d’utilisation limitée, ainsi que la <a href="https://developers.google.com/workspace/workspace-api-user-data-developer-policy">politique relative aux données Google Workspace</a>.</p>
+<p>Les données transitent entre Google, le serveur OptiGo, votre application et l’écran associé. Les personnes qui voient physiquement cet écran ou disposent d’un accès à ses réglages peuvent voir les informations que vous y affichez. Choisissez les informations affichées en fonction de cet accès.</p>
+<p>Le service est hébergé chez netcup GmbH, Daimlerstraße 25, 76185 Karlsruhe, Allemagne. Les prestataires techniques interviennent pour l’hébergement et le fonctionnement du service. Les e-mails de connexion OptiGo utilisent un service d’envoi distinct de la connexion Gmail destinée à votre écran.</p>
+</div>
+<h2 class="lab">Conservation et protection</h2>
+<div class="card pad">
+<p>Vos réglages et l’association à Google sont conservés tant que l’écran concerné existe et que cette association reste enregistrée. Les derniers résultats Google Tasks et Gmail sont mis en cache en mémoire pour limiter les appels et peuvent servir de dernier résultat disponible en cas d’erreur réseau. Ces caches sont renouvelés lors des lectures suivantes et disparaissent au redémarrage du service ou lors de la suppression des données de l’écran.</p>
+<p>Le jeton de renouvellement Google est conservé côté serveur pour permettre les actualisations. Les communications publiques avec OptiGo utilisent HTTPS. L’accès à un écran dépend de son association, de son code et, lorsqu’il est activé, de son code PIN.</p>
+</div>
+<h2 class="lab">Retirer les accès et supprimer les données</h2>
+<div class="card pad">
+<ul>
+<li>Dans les réglages des notifications, délier Gmail arrête sa lecture et efface son cache. La connexion Google reste disponible pour Google Tasks.</li>
+<li>Dans les réglages des tâches, « Délier Google Tasks » retire l’association Google enregistrée pour cet écran, y compris son jeton, et demande la révocation de l’autorisation Google. Cela affecte également Gmail pour cet écran.</li>
+<li>Vous pouvez retirer directement l’autorisation OptiGo depuis les <a href="https://myaccount.google.com/connections">connexions de votre compte Google</a>.</li>
+<li>La suppression des données d’un écran dans OptiGo efface ses réglages, ses connexions, ses caches et ses sauvegardes gérées par l’application. Cette opération concerne aussi les personnes qui partagent cet écran.</li>
+<li>La suppression du compte OptiGo efface le compte et ses sauvegardes associées. Les écrans partagés disposent de leur propre suppression. Pour retirer aussi leurs données, supprimez les écrans concernés ou contactez l’assistance.</li>
+</ul>
+<p>Un écran à encre électronique peut conserver sa dernière image jusqu’à son prochain rafraîchissement. Rafraîchissez-le après avoir retiré une information personnelle.</p>
+</div>
+<h2 class="lab">Vos choix et vos droits</h2>
+<div class="card pad">
+<p>Vous choisissez les connexions Google à activer et pouvez retirer votre autorisation à tout moment. Les données de compte et les réglages servent à fournir les fonctions demandées. La sécurité et le diagnostic technique servent au bon fonctionnement du service.</p>
+<p>Vous pouvez demander l’accès, la rectification ou la suppression de vos données et, selon votre situation, leur portabilité, la limitation du traitement ou vous y opposer. Écrivez à <a href="mailto:optigoassist@gmail.com">optigoassist@gmail.com</a> en indiquant l’adresse associée à votre compte ou le code de l’écran concerné. Une vérification de votre identité ou de votre accès à l’écran peut être nécessaire.</p>
+<p>Vous pouvez également adresser une réclamation à la <a href="https://www.cnil.fr/fr/plaintes">CNIL</a>. Les évolutions de cette politique seront indiquées sur cette page avec leur date de mise à jour.</p>
+</div>
+</main>''', "", extra_head='<link rel="canonical" href="https://optigoing.fr/confidentialite">\n')
+
 page("mentions", "Mentions légales", "Mentions légales et données personnelles.", '''<main class="W" style="max-width:760px">
 <h1 class="H">Mentions légales</h1>
-<h2 class="lab">Éditeur</h2><div class="card pad"><p style="margin:0">OptiGo, projet indépendant. Contact : à compléter.</p></div>
+<h2 class="lab">Éditeur</h2><div class="card pad"><p style="margin:0">OptiGo, projet indépendant. Contactez <a href="mailto:optigoassist@gmail.com">optigoassist@gmail.com</a>.</p></div>
 <h2 class="lab">Hébergement</h2><div class="card pad"><p style="margin:0">netcup GmbH, Daimlerstraße 25, 76185 Karlsruhe, Allemagne.</p></div>
-<h2 class="lab">Données personnelles</h2><div class="card pad"><p style="margin:0 0 10px">Le site ne pose pas de cookie publicitaire et ne fait pas de mesure d’audience.</p>
-<p style="margin:0 0 10px">Votre position ne sert qu’à trouver les stations proches ; elle reste dans votre navigateur et n’est pas enregistrée sur le serveur.</p>
-<p style="margin:0">Vos stations gardées restent dans votre navigateur. Le compte garde votre e-mail, votre prénom et vos écrans ; vous pouvez le supprimer depuis l’appli.</p></div>
+<h2 class="lab">Données personnelles</h2><div class="card pad"><p style="margin:0">Consultez la <a href="/confidentialite">politique de confidentialité</a> pour connaître les données utilisées par OptiGo, le fonctionnement des connexions Google Tasks et Gmail et les possibilités de suppression.</p></div>
 <h2 class="lab">Horaires</h2><div class="card pad"><p style="margin:0">Île-de-France Mobilités (PRIM), et les données ouvertes publiées par les réseaux sur transport.data.gouv.fr, sous leurs licences respectives.</p></div>
 </main>''', "", cur="")
 
