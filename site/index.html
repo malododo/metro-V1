@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>OptiGo · L’heure de partir</title>
 <meta name="description" content="Consultez les passages de votre station et retrouvez vos trajets dans OptiGo, directement sur votre téléphone.">
-<meta name="theme-color" content="#FAFBFD">
+<meta name="theme-color" content="#F2F2F7">
 <meta property="og:title" content="OptiGo · L’heure de partir">
 <meta property="og:description" content="Consultez les passages de votre station et retrouvez vos trajets dans OptiGo, directement sur votre téléphone.">
 <meta property="og:image" content="/assets/img/og.png">
@@ -13,18 +13,26 @@
 <link rel="icon" href="/assets/img/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/assets/img/icon-180.png">
 <link rel="preload" href="/assets/fonts/Inter-Regular.woff" as="font" type="font/woff" crossorigin>
-<link rel="stylesheet" href="/assets/site.css?v=27b11556fe">
-<script src="/assets/site.js?v=a0684e9181" defer></script>
+<link rel="stylesheet" href="/assets/site.css?v=16f5e0f1d2">
+<script src="/assets/site.js?v=08b22b4bf5" defer></script>
 <script src="/assets/home.js?v=5155613dc0" defer></script>
 </head>
-<body>
-<header class="W nav"><a class="home" href="/"><img src="/assets/img/icon.svg" alt="" width="30" height="30">OptiGo</a><a href="/#stations" aria-current=page class=opt>Stations</a><a href="/objet">L’objet</a><a href="/aide" class=opt>Aide</a><a class="nav-app" href="/app/">Ouvrir l’appli</a><a class="in" href="/compte">Se connecter</a></header>
-<main class="W front">
+<body class="page-index has-mobile-nav">
+<a class="skip-link" href="#contenu">Aller au contenu</a>
+<header class="site-header"><div class="W nav">
+<a class="home" href="/" aria-label="OptiGo, accueil"><img src="/assets/img/icon.svg" alt="" width="30" height="30">OptiGo</a>
+<nav class="desktop-links" aria-label="Navigation principale"><a href="/#stations" aria-current=page class=opt>Stations</a><a href="/objet">L’objet</a><a href="/aide" class=opt>Aide</a><a class="in" href="/compte">Se connecter</a></nav>
+<a class="nav-app" href="/app/">Ouvrir l’appli</a>
+<details class="mobile-menu"><summary aria-label="Menu de navigation"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14M5 16h14"/></svg></summary><nav aria-label="Toutes les pages"><a href="/#stations">Stations<span aria-hidden="true">›</span></a><a href="/app/itineraire">Itinéraires<span aria-hidden="true">›</span></a><a href="/app/carte">Carte<span aria-hidden="true">›</span></a><a href="/app/dashboard">Mon écran<span aria-hidden="true">›</span></a><a href="/trafic">Info trafic<span aria-hidden="true">›</span></a><a href="/objet">L’objet<span aria-hidden="true">›</span></a><a href="/compte">Mon compte<span aria-hidden="true">›</span></a><a href="/aide">Aide<span aria-hidden="true">›</span></a></nav></details>
+</div></header>
+<main id="contenu" tabindex="-1" class="W front">
 <section class="intro-grid" aria-labelledby="headline">
   <div class="intro-copy">
+    <p class="eyebrow">Vos transports, au bon moment</p>
     <h1 id="headline">Le bon moment<br><em>pour partir.</em></h1>
     <p>Votre tram dans 9 minutes. L’arrêt à 4 minutes à pied. OptiGo vous dit quand prendre vos clés.</p>
-    <div class="intro-actions"><a class="launch" href="/app/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="3"/><path d="M11 18.5h2"/></svg> Ouvrir l’appli</a><a class="plain-link" href="#stations">Consulter une station</a></div>
+    <div class="intro-actions"><a class="launch" href="/app/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="3"/><path d="M11 18.5h2"/></svg> Ouvrir l’appli</a><a class="plain-link" href="/app/itineraire">Préparer un trajet</a></div>
+    <p class="availability">Sur iPhone, Android et ordinateur, dans votre navigateur.</p>
   </div>
   <figure class="departure-example" aria-label="Exemple de calcul du départ">
     <figcaption>Exemple de trajet</figcaption>
@@ -45,7 +53,19 @@
 </section>
 <a class="object-teaser" href="/objet"><div><h2>L’écran d’entrée</h2><p>Vos départs sur un écran<br>qui se lit comme du papier.</p><span>Découvrir l’objet</span></div>
 <img src="/assets/img/epure.png" width="800" height="480" loading="lazy" alt="Les prochains départs sur l’écran OptiGo"></a>
-</div></main>
+</div>
+<section class="app-section" aria-labelledby="app-heading">
+<div class="section-heading"><div><p class="eyebrow">Votre quotidien</p><h2 id="app-heading">Retrouvez votre appli.</h2></div><a class="plain-link" href="/app/">Tout ouvrir dans OptiGo</a></div>
+<div class="feature-links">
+<a href="/app/itineraire"><span class="feature-icon blue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="5" r="2"/><circle cx="18" cy="19" r="2"/><path d="M6 7v6a3 3 0 0 0 3 3h6a3 3 0 0 0 0-6h-2"/></svg></span><span><strong>Mes trajets</strong><small>Préparer le départ et les correspondances.</small></span><span class="chev" aria-hidden="true">›</span></a>
+<a href="/app/carte"><span class="feature-icon purple"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 5 6-2 6 2 6-2v16l-6 2-6-2-6 2zM9 3v16M15 5v16"/></svg></span><span><strong>La carte</strong><small>Repérer les stations et les lignes.</small></span><span class="chev" aria-hidden="true">›</span></a>
+<a href="/app/dashboard"><span class="feature-icon green"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="3"/><path d="M8 21h8M12 17v4"/></svg></span><span><strong>Mon écran</strong><small>Retrouver l’affichage et ses réglages.</small></span><span class="chev" aria-hidden="true">›</span></a>
+<a href="/compte"><span class="feature-icon orange"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg></span><span><strong>Mon compte</strong><small>Mes écrans et ma page « Chez moi ».</small></span><span class="chev" aria-hidden="true">›</span></a>
+</div>
+<details class="install-guide"><summary><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="3"/><path d="M11 18.5h2"/></svg><span>OptiGo sur l’écran d’accueil de mon iPhone</span></summary><p>Ouvrez <a href="/app/">l’application web</a> dans Safari. Touchez <strong>Partager</strong>, puis <strong>Sur l’écran d’accueil</strong> et <strong>Ajouter</strong>. Si l’option apparaît, activez « Ouvrir comme app web ».</p></details>
+</section>
+</main>
 <footer class="foot"><div class="W"><span>OptiGo</span><a href="/objet">L’objet</a><a href="/aide">Aide</a><a href="/mentions">Mentions légales</a><a href="/confidentialite">Confidentialité</a><span class="src">Horaires : Île-de-France Mobilités (PRIM) et les données ouvertes des réseaux de transport, mis à jour en continu.</span></div></footer>
+<nav class="mobile-tabs" aria-label="Navigation mobile"><a href="/" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7v10H3z"/><path d="M9 20v-7h6v7"/></svg><span>Accueil</span></a><a href="/app/itineraire"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="5" r="2"/><circle cx="18" cy="19" r="2"/><path d="M6 7v6a3 3 0 0 0 3 3h6a3 3 0 0 0 0-6h-2"/></svg><span>Trajets</span></a><a href="/app/carte"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 5 6-2 6 2 6-2v16l-6 2-6-2-6 2zM9 3v16M15 5v16"/></svg><span>Carte</span></a><a href="/compte"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg><span>Compte</span></a></nav>
 </body>
 </html>

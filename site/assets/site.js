@@ -164,4 +164,16 @@ document.addEventListener("DOMContentLoaded", () => {
   const a = $(".nav .in");
   const me = store.get("me");
   if (a && store.get("token") && me) { a.textContent = me.name || "Mon compte"; a.classList.remove("in"); a.style.fontWeight = "600"; }
+  const menu = $(".mobile-menu");
+  if (menu) {
+    document.addEventListener("click", (event) => {
+      if (!menu.contains(event.target) || event.target.closest(".mobile-menu a")) menu.open = false;
+    });
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && menu.open) {
+        menu.open = false;
+        $("summary", menu).focus();
+      }
+    });
+  }
 });

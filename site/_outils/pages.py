@@ -5,6 +5,18 @@ OUT = pathlib.Path(__file__).resolve().parent.parent
 BRAND = "OptiGo"
 SVG_S = '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>'
 
+def icon(path):
+    return f'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{path}</svg>'
+
+ICONS = {
+    "home": icon('<path d="m3 10 9-7 9 7v10H3z"/><path d="M9 20v-7h6v7"/>'),
+    "route": icon('<circle cx="6" cy="5" r="2"/><circle cx="18" cy="19" r="2"/><path d="M6 7v6a3 3 0 0 0 3 3h6a3 3 0 0 0 0-6h-2"/>'),
+    "map": icon('<path d="m3 5 6-2 6 2 6-2v16l-6 2-6-2-6 2zM9 3v16M15 5v16"/>'),
+    "account": icon('<circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/>'),
+    "screen": icon('<rect x="3" y="4" width="18" height="13" rx="3"/><path d="M8 21h8M12 17v4"/>'),
+    "menu": icon('<path d="M5 8h14M5 16h14"/>'),
+}
+
 def search(ph, idn="q"):
     return (f'<div class="search" id="{idn}"><label>{SVG_S}<span class="sr">Rechercher une station</span>'
             f'<input type="search" placeholder="{ph}" autocomplete="off" enterkeyhint="search" spellcheck="false"></label>'
@@ -17,9 +29,22 @@ def asset_url(name):
 def page(name, title, desc, body, script, cur="", nav=True, foot=True, extra_head=""):
     links = [("Stations", "/#stations", "home"), ("L’objet", "/objet", "objet"), ("Aide", "/aide", "aide")]
     navh = ""
+    mobileh = ""
     if nav:
         items = "".join(f'<a href="{h}"{" aria-current=page" if k == cur else ""}{" class=opt" if k in ("aide", "home") else ""}>{t}</a>' for t, h, k in links)
-        navh = f'<header class="W nav"><a class="home" href="/"><img src="/assets/img/icon.svg" alt="" width="30" height="30">{BRAND}</a>{items}<a class="nav-app" href="/app/">Ouvrir l’appli</a><a class="in" href="/compte"{" aria-current=page" if cur == "compte" else ""}>Se connecter</a></header>'
+        menu_items = [("Stations", "/#stations"), ("Itinéraires", "/app/itineraire"), ("Carte", "/app/carte"), ("Mon écran", "/app/dashboard"), ("Info trafic", "/trafic"), ("L’objet", "/objet"), ("Mon compte", "/compte"), ("Aide", "/aide")]
+        menu = ''.join(f'<a href="{url}">{label}<span aria-hidden="true">›</span></a>' for label, url in menu_items)
+        navh = f'''<a class="skip-link" href="#contenu">Aller au contenu</a>
+<header class="site-header"><div class="W nav">
+<a class="home" href="/" aria-label="OptiGo, accueil"><img src="/assets/img/icon.svg" alt="" width="30" height="30">{BRAND}</a>
+<nav class="desktop-links" aria-label="Navigation principale">{items}<a class="in" href="/compte"{" aria-current=page" if cur == "compte" else ""}>Se connecter</a></nav>
+<a class="nav-app" href="/app/">Ouvrir l’appli</a>
+<details class="mobile-menu"><summary aria-label="Menu de navigation">{ICONS['menu']}</summary><nav aria-label="Toutes les pages">{menu}</nav></details>
+</div></header>'''
+        tabs = [("Accueil", "/", "home"), ("Trajets", "/app/itineraire", "route"), ("Carte", "/app/carte", "map"), ("Compte", "/compte", "account")]
+        mobileh = '<nav class="mobile-tabs" aria-label="Navigation mobile">' + ''.join(
+            f'<a href="{url}"' + (' aria-current="page"' if (key == "home" and name == "index") or (key == "account" and name == "compte") else '') + f'>{ICONS[key]}<span>{label}</span></a>'
+            for label, url, key in tabs) + '</nav>'
     footh = ""
     if foot:
         footh = (f'<footer class="foot"><div class="W"><span>{BRAND}</span><a href="/objet">L’objet</a><a href="/aide">Aide</a>'
@@ -34,7 +59,7 @@ def page(name, title, desc, body, script, cur="", nav=True, foot=True, extra_hea
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>{full_title}</title>
 <meta name="description" content="{desc}">
-<meta name="theme-color" content="{"#FAFBFD" if name == "index" else "#EBEBF0"}">
+<meta name="theme-color" content="#F2F2F7">
 <meta property="og:title" content="{full_title}">
 <meta property="og:description" content="{desc}">
 <meta property="og:image" content="/assets/img/og.png">
@@ -46,9 +71,10 @@ def page(name, title, desc, body, script, cur="", nav=True, foot=True, extra_hea
 {extra_head}<script src="{asset_url("site.js")}" defer></script>
 {script_tag}
 </head>
-<body>
-{body.replace('{NAV}', navh) if '{NAV}' in body else navh + chr(10) + body}
+<body class="page-{name}{' has-mobile-nav' if nav else ''}">
+{(body.replace('{NAV}', navh) if '{NAV}' in body else navh + chr(10) + body).replace('<main ', '<main id="contenu" tabindex="-1" ', 1)}
 {footh}
+{mobileh}
 </body>
 </html>
 '''
@@ -72,9 +98,11 @@ page("index", "", "Consultez les passages de votre station et retrouvez vos traj
 <main class="W front">
 <section class="intro-grid" aria-labelledby="headline">
   <div class="intro-copy">
+    <p class="eyebrow">Vos transports, au bon moment</p>
     <h1 id="headline">Le bon moment<br><em>pour partir.</em></h1>
     <p>Votre tram dans 9 minutes. L’arrêt à 4 minutes à pied. OptiGo vous dit quand prendre vos clés.</p>
-    <div class="intro-actions"><a class="launch" href="/app/">{SC_APP} Ouvrir l’appli</a><a class="plain-link" href="#stations">Consulter une station</a></div>
+    <div class="intro-actions"><a class="launch" href="/app/">{SC_APP} Ouvrir l’appli</a><a class="plain-link" href="/app/itineraire">Préparer un trajet</a></div>
+    <p class="availability">Sur iPhone, Android et ordinateur, dans votre navigateur.</p>
   </div>
   <figure class="departure-example" aria-label="Exemple de calcul du départ">
     <figcaption>Exemple de trajet</figcaption>
@@ -95,7 +123,18 @@ page("index", "", "Consultez les passages de votre station et retrouvez vos traj
 </section>
 <a class="object-teaser" href="/objet"><div><h2>L’écran d’entrée</h2><p>Vos départs sur un écran<br>qui se lit comme du papier.</p><span>Découvrir l’objet</span></div>
 <img src="/assets/img/epure.png" width="800" height="480" loading="lazy" alt="Les prochains départs sur l’écran OptiGo"></a>
-</div></main>''', "home.js", cur="home")
+</div>
+<section class="app-section" aria-labelledby="app-heading">
+<div class="section-heading"><div><p class="eyebrow">Votre quotidien</p><h2 id="app-heading">Retrouvez votre appli.</h2></div><a class="plain-link" href="/app/">Tout ouvrir dans OptiGo</a></div>
+<div class="feature-links">
+<a href="/app/itineraire"><span class="feature-icon blue">{ICONS['route']}</span><span><strong>Mes trajets</strong><small>Préparer le départ et les correspondances.</small></span><span class="chev" aria-hidden="true">›</span></a>
+<a href="/app/carte"><span class="feature-icon purple">{ICONS['map']}</span><span><strong>La carte</strong><small>Repérer les stations et les lignes.</small></span><span class="chev" aria-hidden="true">›</span></a>
+<a href="/app/dashboard"><span class="feature-icon green">{ICONS['screen']}</span><span><strong>Mon écran</strong><small>Retrouver l’affichage et ses réglages.</small></span><span class="chev" aria-hidden="true">›</span></a>
+<a href="/compte"><span class="feature-icon orange">{ICONS['account']}</span><span><strong>Mon compte</strong><small>Mes écrans et ma page « Chez moi ».</small></span><span class="chev" aria-hidden="true">›</span></a>
+</div>
+<details class="install-guide"><summary>{SC_APP}<span>OptiGo sur l’écran d’accueil de mon iPhone</span></summary><p>Ouvrez <a href="/app/">l’application web</a> dans Safari. Touchez <strong>Partager</strong>, puis <strong>Sur l’écran d’accueil</strong> et <strong>Ajouter</strong>. Si l’option apparaît, activez « Ouvrir comme app web ».</p></details>
+</section>
+</main>''', "home.js", cur="home")
 
 page("trafic", "Info trafic", "L’état du trafic sur les lignes de vos stations.", f'''<main class="W" style="max-width:820px">
 <h1 class="H">Info trafic</h1>
