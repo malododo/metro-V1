@@ -222,6 +222,9 @@ class Alarm(BaseModel):
     # (l'appli pose ce réveil dans l'Horloge). L'objet ne lit pas ces champs.
     screen: Optional[Literal["transport", "clock", "home"]] = None
     phone_clock: bool = False
+    # V11 (D28) : éteint à la main dans l'appli. Le réveil « Téléphone » reste alors éteint même si le téléphone renvoie
+    # son prochain réveil (avant, il se rallumait à chaque ouverture de l'appli). Rallumé à la main : False.
+    user_off: bool = False
 
     @field_validator("days")
     @classmethod
@@ -966,9 +969,23 @@ def norm(s: str) -> str:
     return re.sub(r"[^a-z0-9]", "", s)
 
 
+DIR_FILLER = re.compile(r"\b(gare|station|paris|de|du|des|la|le|les|l|d|sncf|rer|centre|ville)\b")
+
+
+def dir_core(s: str) -> str:
+    """V11 : le cœur d'un nom de terminus (« Gare Saint-Lazare » et « Paris Saint-Lazare » → « saintlazare »)."""
+    s = re.sub(r"\(.*?\)", "", s or "")
+    s = unicodedata.normalize("NFKD", s).encode("ascii", "ignore").decode().lower()
+    s = re.sub(r"[^a-z0-9]+", " ", s).replace("st ", "saint ").replace("ste ", "sainte ")
+    return re.sub(r"[^a-z0-9]", "", DIR_FILLER.sub(" ", s))
+
+
 def same_direction(a: str, b: str) -> bool:
     na, nb = norm(a), norm(b)
-    return bool(na and nb) and (na in nb or nb in na)
+    if na and nb and (na in nb or nb in na):
+        return True
+    ca, cb = dir_core(a), dir_core(b)  # V11 : « Gare Saint-Lazare » choisi, « Paris Saint-Lazare » annoncé
+    return len(ca) >= 4 and ca == cb
 
 
 def hhmm(dt: datetime) -> str:
@@ -2012,6 +2029,22 @@ def sncf_station(uic: str) -> Optional[str]:
     return next((k for k in idx.stations if k.endswith(uic)), None)
 
 
+TRAIN_BRANDS = {"TGV INOUI": "TGV INOUI", "OUIGO": "OUIGO", "INTERCITÉS": "Intercités", "INTERCITES": "Intercités", "TER": "TER",
+                "TRANSILIEN": "Transilien", "RER": "RER", "LYRIA": "TGV Lyria", "EUROSTAR": "Eurostar", "FRECCIAROSSA": "Frecciarossa",
+                "ICE": "ICE", "TGV": "TGV"}
+
+
+def train_kind(ln: dict) -> str:
+    """V11 (gares) : le type d'un train (« TGV INOUI », « TER »…), jamais un code interne comme « 631B »."""
+    code, name = (ln.get("code") or "").strip(), (ln.get("name") or "").upper()
+    if ln.get("mode") != "train":
+        return code or "Bus"
+    for key, label in TRAIN_BRANDS.items():
+        if key in name or key == code.upper():
+            return label
+    return "Train" if re.search(r"\d", code) else (code or "Train")
+
+
 async def sncf_open_rows(uic: str, now: datetime) -> Optional[List[dict]]:
     """Les prochains trains d'une gare d'après les données publiques ; None si la gare n'y est pas."""
     net, sid = sncf_net(), sncf_station(uic)
@@ -2021,7 +2054,7 @@ async def sncf_open_rows(uic: str, now: datetime) -> Optional[List[dict]]:
     rows = []
     for d in g.board(sid, now, await gtfs_rt(net), limit=8):
         ln = d["line"]
-        kind = ln["code"] if ln["mode"] == "train" and not re.fullmatch(r"[A-Z]?\d+", ln["code"] or "") else ("TER" if ln["mode"] == "train" else ln["code"])
+        kind = train_kind(ln)
         rows.append({"time": hhmm(d["time"]), "type": kind or "Train", "number": d["number"], "dest": d["dest"], "platform": "",
                      "delay": d["delay"], "cancelled": d["cancelled"]})
     await rt_served(net, [{"realtime": True}] if any(d["delay"] or d["cancelled"] for d in rows) else [])
@@ -2821,12 +2854,13 @@ async def update_device(device_id: str, body: DeviceUpdate, request: Request = N
         ids = [a.id for a in body.alarms]
         if len(set(ids)) != len(ids):
             raise HTTPException(422, "Duplicate alarm id")
-        new_alarms = body.alarms
+        new_alarms = alarm_logic.mark_user_off(alarm_logic.as_dicts(dev.alarms), alarm_logic.as_dicts(body.alarms))
+        new_alarms = [Alarm(**a) for a in new_alarms]
         if dev.follow_phone_alarm:
             # 10.0 : la liste de l'appli a pu être chargée avant que le téléphone change son réveil : l'heure et les jours
             # du réveil « Téléphone » restent ceux reçus du téléphone (avant, l'objet sonnait à l'ancienne heure)
             new_alarms = [Alarm(**a) for a in alarm_logic.merge_phone_alarm(alarm_logic.as_dicts(dev.alarms),
-                                                                             alarm_logic.as_dicts(body.alarms))]
+                                                                             alarm_logic.as_dicts(new_alarms))]
         dev.alarms = new_alarms
         dev.alarm = new_alarms[0] if new_alarms else Alarm()
     if body.message_text is not None:
@@ -3862,10 +3896,11 @@ def phone_alarm_list(alarms: List[Alarm], at: Optional[datetime]) -> Optional[Li
     t = f"{at.hour:02d}:{at.minute:02d}"
     day = at.weekday()
     cur = alarms[i] if i is not None else None
-    if cur and cur.enabled and cur.time == t and cur.days == [day]:
+    on = not (cur and cur.user_off)  # V11 (D28) : éteint à la main : il suit l'heure du téléphone mais reste éteint
+    if cur and cur.enabled == on and cur.time == t and cur.days == [day]:
         return None
     base = cur.model_dump() if cur else Alarm().model_dump()
-    a = Alarm(**{**base, "id": PHONE_ALARM_ID, "label": "Téléphone", "enabled": True, "time": t, "days": [day]})
+    a = Alarm(**{**base, "id": PHONE_ALARM_ID, "label": "Téléphone", "enabled": on, "time": t, "days": [day]})
     if i is not None:
         return [a if k == i else x for k, x in enumerate(alarms)]
     if len(alarms) >= MAX_ALARMS:

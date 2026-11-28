@@ -10,7 +10,7 @@ import { WALNUT } from "@/src/components/WalnutFrame";
 import { GUIMARD } from "@/src/guimard";
 import { useFocusEffect, useRouter } from "expo-router";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ActivityIndicator, Animated, Easing, LayoutAnimation, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
+import { ActivityIndicator, Animated, Easing, LayoutAnimation, Linking, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import { LinearGradient } from "expo-linear-gradient";
 import { Text } from "@/src/components/TText";
@@ -55,7 +55,7 @@ type UiState = "ok" | "no_metro" | "offline" | "nowifi" | "network";
 
 // Rien à toucher : l'appli réessaie toute seule (toutes les 5 s) et tout revient dès que le serveur répond.
 const RECOVERY: Record<Exclude<UiState, "ok">, { icon: string; title: string; desc: string; status: string }> = {
-  no_metro: { icon: "train-front", title: "Aucun départ trouvé", desc: "Aucun départ dans cette direction pour le moment.", status: "Aucune information de départ" },
+  no_metro: { icon: "train-front", title: "Aucun départ trouvé", desc: "Aucun départ dans cette direction pour le moment.", status: "Pas de départ pour l’instant" },
   offline: { icon: "monitor-off", title: "Écran hors ligne", desc: "Il ne s’est pas connecté depuis un moment : est-il allumé ?", status: "Aperçu en pause · Écran hors ligne" },
   nowifi: { icon: "wifi-off", title: "Pas de Wi‑Fi sur l’écran", desc: "Il réessaie tout seul. Vérifiez la box si ça dure.", status: "Aperçu en pause · Pas de Wi‑Fi" },
   // V10, point 7 : sans réseau, plus de carte « Reconnexion… » : une seule ligne « Hors ligne » (OfflineLine), et
@@ -540,7 +540,9 @@ export default function Dashboard() {
         </View>
       ) : null}
         <Appear delay={135}>
-          <View>
+          {/* V11 (C01) : la liste suit la pilule (ou la carte du dessus) sans grand vide : les 30 points d'un groupe
+              d'iPhone ramenés à 14 */}
+          <View style={{ marginTop: -16 }}>
             <Group testID="home-list">
               <Row testID="open-display" icon={aff.icon} tint={aff.tint} label="Affichage" onPress={() => router.push(aff.route as any)} />
               <Row
@@ -786,7 +788,7 @@ export default function Dashboard() {
               {inBand ? null : header(null)}
               <ScrollView
                 style={{ flex: 1 }}
-                contentContainerStyle={[s.content, { paddingBottom: insets.bottom + 110 }]}
+                contentContainerStyle={[s.content, { paddingBottom: insets.bottom + 150 }]}  // V11 (C02) : la dernière tuile passe au-dessus de la barre
                 showsVerticalScrollIndicator={false}
                 refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={inBand ? "#FFFFFF" : colors.muted} progressViewOffset={inBand ? insets.top : 0} />}
                 testID={i === 0 ? "dashboard-scroll" : "phone-scroll"}
@@ -944,15 +946,37 @@ function Around({ embedded = false }: { embedded?: boolean }) {
   const { colors } = useTheme();
   const [pos, setPos] = useState<{ lat: number; lon: number } | null>(null);
   const [perm, setPerm] = useState<"unknown" | "granted" | "denied">((globalThis as any).__STATIC ? "granted" : "unknown");
+  // V11 (D03) : un seul toucher suffit. « Recherche de votre position… » s'affiche aussitôt ; un 2ᵉ toucher pendant la
+  // recherche ne relance rien ; au bout de 10 s : « Réessayer » (avant : rien ne bougeait, on touchait 3 ou 4 fois).
+  const [busy, setBusy] = useState(false);
+  const [slow, setSlow] = useState(false);
+  const busyRef = useRef(false);
   const locate = useCallback(async (ask: boolean) => {
+    if (busyRef.current) return;
+    busyRef.current = true;
+    setSlow(false);
+    if (ask) setBusy(true);
     try {
       const p = ask ? await Location.requestForegroundPermissionsAsync() : await Location.getForegroundPermissionsAsync();
-      if (!p.granted) return setPerm("denied");
+      if (!p.granted) {
+        if (ask && p.canAskAgain === false) Linking.openSettings().catch(() => undefined); // refusée pour de bon : la page du téléphone
+        return setPerm(ask || p.status === "denied" ? "denied" : "unknown");
+      }
       setPerm("granted");
-      const at = (await Location.getLastKnownPositionAsync({ maxAge: 3 * 60000 })) ?? (await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }));
-      setPos({ lat: at.coords.latitude, lon: at.coords.longitude });
+      setBusy(true);
+      const last = await Location.getLastKnownPositionAsync({ maxAge: 10 * 60000 }).catch(() => null);
+      if (last) setPos({ lat: last.coords.latitude, lon: last.coords.longitude }); // tout de suite, puis la position précise
+      const fresh = await Promise.race([
+        Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }),
+        new Promise<null>((ok) => setTimeout(() => ok(null), 10000)),
+      ]);
+      if (fresh) setPos({ lat: fresh.coords.latitude, lon: fresh.coords.longitude });
+      else if (!last) setSlow(true);
     } catch {
-      setPerm("denied");
+      setSlow(true);
+    } finally {
+      busyRef.current = false;
+      setBusy(false);
     }
   }, []);
   useEffect(() => {
@@ -986,7 +1010,7 @@ function Around({ embedded = false }: { embedded?: boolean }) {
   return (
     <Appear delay={30}>
       <View style={[s.lines, { backgroundColor: embedded ? "transparent" : g.card }]} testID="phone-around">
-        <Pressable onPress={perm === "granted" ? toggle : () => locate(true)} style={[s.aroundBar, embedded && s.aroundBarC]} testID="around-toggle">
+        <Pressable onPress={busy ? undefined : slow ? () => locate(true) : perm === "granted" ? toggle : () => locate(true)} style={[s.aroundBar, embedded && s.aroundBarC]} testID="around-toggle">
           {embedded ? (
             <View style={s.aroundIconC}><Lucide name="navigation" size={19} color={colors.brandPrimary} /></View>
           ) : (
@@ -996,7 +1020,13 @@ function Around({ embedded = false }: { embedded?: boolean }) {
           )}
           <View style={{ flex: 1, gap: 1 }}>
             <Text style={[s.aroundTitle, embedded && s.lineNameC]} numberOfLines={1}>{t("Autour de moi")}</Text>
-            {perm !== "granted" ? (
+            {busy && !pos ? (
+              <Text style={[s.lineState, { color: colors.brandPrimary }]} numberOfLines={1}>{t("Recherche de votre position…")}</Text>
+            ) : slow && !pos ? (
+              <Text style={s.lineState} numberOfLines={1}>{t("Position introuvable pour l’instant")}</Text>
+            ) : perm === "denied" ? (
+              <Text style={s.lineState} numberOfLines={1}>{t("La position est coupée pour OptiGo")}</Text>
+            ) : perm !== "granted" ? (
               <Text style={s.lineState} numberOfLines={1}>{t("Les arrêts les plus proches, où que vous soyez")}</Text>
             ) : embedded && !open && badges.length ? null : first ? (
               <Text style={s.lineState} numberOfLines={1}>{`${first.name} · ${first.walk_minutes} min ${t("à pied")}`}</Text>
@@ -1004,8 +1034,12 @@ function Around({ embedded = false }: { embedded?: boolean }) {
               <Text style={s.lineState} numberOfLines={1}>{q.isSuccess ? t("Aucun arrêt à distance de marche.") : t("Recherche…")}</Text>
             )}
           </View>
-          {perm !== "granted" ? (
-            <Text style={[s.aroundBtn, { color: colors.brandPrimary }]}>{t("Activer")}</Text>
+          {busy && !pos ? (
+            <ActivityIndicator size="small" color={colors.brandPrimary} />
+          ) : slow && !pos ? (
+            <Text style={[s.aroundBtn, { color: colors.brandPrimary }]}>{t("Réessayer")}</Text>
+          ) : perm !== "granted" ? (
+            <Text style={[s.aroundBtn, { color: colors.brandPrimary }]}>{t(perm === "denied" ? "Autoriser" : "Activer")}</Text>
           ) : (
             <>
               {!open && badges.length ? <View style={embedded ? s.aroundBadgesC : s.aroundBadges}>{badges.slice(0, embedded ? 3 : 4).map((l) => <View key={l.id} style={embedded ? s.badgeC : undefined}><LineBadge line={l} /></View>)}</View> : null}

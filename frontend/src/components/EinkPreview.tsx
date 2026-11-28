@@ -44,6 +44,15 @@ export const EinkPreview = React.memo(
     a.fallback.direction === b.fallback.direction,
 );
 
+function localTime(): string {
+  try {
+    return new Date().toLocaleTimeString("fr-FR", { hour: "numeric", minute: "2-digit", timeZone: "Europe/Paris" });
+  } catch {
+    const d = new Date();
+    return `${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}`;
+  }
+}
+
 function EinkPreviewInner({ view, fallback, unavailableStatus, editor, frameRef, showPicture, width, board: boardOverride }: Props) {
   const s = useStyles();
   const { colors } = useTheme();
@@ -209,11 +218,10 @@ function EinkPreviewInner({ view, fallback, unavailableStatus, editor, frameRef,
         </View>
       ) : unavailableStatus || !view || view.next_minutes == null ? (
         <View style={s.unavailable}>
-          <Text style={s.dash}>— min</Text>
+          {/* V11 (C04) : une seule phrase claire, plus de « — min » ni de « Partir dans — » */}
           <Text style={s.status} testID="eink-status">
-            {unavailableStatus ?? "Aucune information de départ"}
+            {unavailableStatus ?? "Pas de départ pour l’instant"}
           </Text>
-          <Text style={s.small}>Partir dans — · Prochains départs —</Text>
         </View>
       ) : (
         <View style={s.guidance}>
@@ -244,7 +252,8 @@ function EinkPreviewInner({ view, fallback, unavailableStatus, editor, frameRef,
       <View style={s.separator} />
       <View style={s.footer}>
         {unavailableStatus ? (
-          <Text style={s.clock}>Heure indisponible</Text>
+          // V11 (C04) : l'heure ne dépend pas des transports : elle reste affichée (heure du téléphone, à Paris)
+          <Text style={s.clock} testID="eink-clock">{view?.time ?? localTime()}</Text>
         ) : (
           <Text style={s.clock} testID="eink-clock" numberOfLines={1}>
             {t?.time && !off ? view?.time : ""}
@@ -350,7 +359,7 @@ const useStyles = makeStyles((c) => ({
   then: { fontFamily: inkFonts.regular, fontSize: 13, lineHeight: 22, color: c.einkInk },
   unavailable: { flex: 1, justifyContent: "center", gap: 6 },
   dash: { fontFamily: inkFonts.semibold, fontSize: 32, color: c.einkInk },
-  status: { fontFamily: inkFonts.regular, fontSize: 14, color: c.einkInk },
+  status: { fontFamily: inkFonts.semibold, fontSize: 20, lineHeight: 26, color: c.einkInk },
   small: { fontFamily: inkFonts.regular, fontSize: 13, color: c.einkInk },
   center: { flex: 1, justifyContent: "center", gap: 6 },
   offTitle: { fontFamily: inkFonts.semibold, fontSize: 28, color: c.einkInk },

@@ -1,7 +1,7 @@
 // Feuille qui monte du bas (style iOS), un calendrier mensuel compact, et le cercle d'initiales des contacts.
 import Lucide from "@react-native-vector-icons/lucide";
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { Animated, Dimensions, Keyboard, Modal, PanResponder, Pressable, ScrollView, View } from "react-native";
+import { Animated, Dimensions, Keyboard, Modal, PanResponder, Platform, Pressable, ScrollView, StatusBar, useWindowDimensions, View } from "react-native";
 import { Text } from "@/src/components/TText";
 import { ScrollLock } from "@/src/components/ScrollLock";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -122,6 +122,12 @@ export function Sheet({
   const { kb, onLayout } = useKeyboardLift(visible);
   const drag = useSheetDrag(onClose, visible);
   const [locked, setLocked] = useState(false);
+  // V11 (bug « Personnaliser cette page ») : dans une fenêtre Modal d'Android, la barre de navigation du système n'est
+  // pas toujours comptée (insets.bottom = 0) et la feuille faisait 560 points quoi qu'il arrive : sur un téléphone plus
+  // petit, le bas de la liste restait sous l'écran et on ne pouvait plus l'atteindre. La hauteur suit maintenant l'écran.
+  const win = useWindowDimensions();
+  const navBar = Platform.OS === "android" && insets.bottom === 0 ? Math.max(0, Dimensions.get("screen").height - win.height - (StatusBar.currentHeight ?? 0)) : 0;
+  const listMax = Math.max(220, Math.min(560, win.height - insets.top - navBar - 200));
   const lockScroll = (on: boolean) => {
     drag.lock(on);
     setLocked(on);
@@ -131,7 +137,7 @@ export function Sheet({
       <View style={{ flex: 1 }} onLayout={onLayout}>
         <Pressable style={s.backdrop} onPress={onClose}>
           <Animated.View style={drag.style} {...drag.panHandlers}>
-            <Pressable style={[s.sheet, { marginBottom: -SHEET_APRON, paddingBottom: SHEET_APRON + insets.bottom + 16 + kb }]} testID={testID}>
+            <Pressable style={[s.sheet, { marginBottom: -SHEET_APRON, paddingBottom: SHEET_APRON + insets.bottom + navBar + 16 + kb }]} testID={testID}>
               <View style={s.grabZone}>
                 <View style={s.grabber} />
               </View>
@@ -139,7 +145,7 @@ export function Sheet({
                 <Text style={s.title}>{title}</Text>
                 {right}
               </View>
-              <ScrollView style={{ maxHeight: kb ? 300 : 560 }} scrollEnabled={!locked} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" onScroll={drag.onScroll} scrollEventThrottle={drag.scrollEventThrottle}>
+              <ScrollView style={{ maxHeight: kb ? 300 : listMax }} nestedScrollEnabled scrollEnabled={!locked} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" onScroll={drag.onScroll} scrollEventThrottle={drag.scrollEventThrottle}>
                 <ScrollLock.Provider value={lockScroll}>{children}</ScrollLock.Provider>
               </ScrollView>
             </Pressable>

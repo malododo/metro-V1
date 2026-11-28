@@ -54,12 +54,33 @@ def same_alarm(alarms: list[dict], at: Optional[datetime]) -> Optional[str]:
         return None
     minute = at.replace(second=0, microsecond=0)
     for a in alarms:
-        if a.get("id") == PHONE_ALARM_ID or not a.get("enabled"):
+        if a.get("id") == PHONE_ALARM_ID:
             continue
+        if not a.get("enabled"):
+            # V11 (D28) : éteint dans l'appli mais encore posé dans l'Horloge du téléphone : c'est toujours le même
+            # réveil, il ne doit pas revenir sous la forme d'un réveil « Téléphone » allumé
+            if not a.get("phone_clock"):
+                continue
+            a = {**a, "enabled": True}
         n = next_alarm(a, minute - timedelta(seconds=30))
         if n is not None and n.replace(second=0, microsecond=0) == minute:
             return a.get("id")
     return None
+
+
+def mark_user_off(old: list[dict], new: list[dict]) -> list[dict]:
+    """V11 (D28) : un réveil que l'appli éteint est noté « éteint à la main » (user_off) ; rallumé, la note s'efface.
+    Le serveur ne le rallume plus jamais tout seul (réveil « Téléphone » renvoyé par le téléphone, Horloge…)."""
+    prev = {a.get("id"): a for a in old}
+    out = []
+    for a in new:
+        p = prev.get(a.get("id"))
+        if not a.get("enabled") and (p is None or p.get("enabled") or p.get("user_off")):
+            a = {**a, "user_off": True}
+        elif a.get("enabled"):
+            a = {**a, "user_off": False}
+        out.append(a)
+    return out
 
 
 def merge_phone_alarm(old: list[dict], new: list[dict]) -> list[dict]:
