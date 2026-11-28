@@ -90,12 +90,17 @@ export default function TransportSettings() {
         </>
       ) : null}
 
-      <Text style={s.head}>{t("Mes lignes, dans l’ordre")}</Text>
-      <ScreenLinesList draggable />
-      <Group>
-        <Row testID="transport-add-line" icon="plus" tint={TINT.blue} label="Ajouter une ligne" onPress={() => router.push("/carte?want=lines" as any)} />
-        {countable && count > rows && rows > 0 ? <Row icon="info" tint={TINT.gray} label={`Ajoutez ${count - rows} ligne${count - rows > 1 ? "s" : ""} pour en voir ${count}`} chevron={false} onPress={() => router.push("/carte?want=lines" as any)} /> : null}
-      </Group>
+      {/* V11 : en style Gare, l'écran montre le tableau de la gare : pas de lignes, de séparations ni d'infos de ligne ici */}
+      {style !== "gare" ? (
+        <>
+          <Text style={s.head}>{t("Mes lignes, dans l’ordre")}</Text>
+          <ScreenLinesList draggable />
+          <Group>
+            <Row testID="transport-add-line" icon="plus" tint={TINT.blue} label="Ajouter une ligne" onPress={() => router.push("/carte?want=lines" as any)} />
+            {countable && count > rows && rows > 0 ? <Row icon="info" tint={TINT.gray} label={`Ajoutez ${count - rows} ligne${count - rows > 1 ? "s" : ""} pour en voir ${count}`} chevron={false} onPress={() => router.push("/carte?want=lines" as any)} /> : null}
+          </Group>
+        </>
+      ) : null}
 
       <Group title={`${t("Options")} · ${t(cur.label)}`}>
         {style === "epure" ? (
@@ -124,19 +129,23 @@ export default function TransportSettings() {
           />
         ) : null}
       </Group>
-      {style === "gare" ? <Text style={s.note}>{t("Gares suisses : horaires réels. Gares françaises : réels avec la clé SNCF du serveur, sinon marqués « démo ».")}</Text> : null}
+      {style === "gare" ? <Text style={s.note}>{t("Horaires réels, et retards en direct quand la SNCF ou les CFF les publient.")}</Text> : null}
 
       {/* V10, point 12 : la séparation de l'écran Transport vit ici (celle de Maison, dans la page Maison) */}
-      <Group title="Séparation" footer="Les traits entre les cases de l’écran Transport.">
-        <SeparationPicker testID="separations" value={m.device?.card_style ?? "discret"} onChange={(v) => m.patchDevice({ card_style: v }, { card_style: v })} />
-      </Group>
+      {style !== "gare" ? (
+        <>
+          <Group title="Séparation" footer="Les traits entre les cases de l’écran Transport.">
+            <SeparationPicker testID="separations" value={m.device?.card_style ?? "discret"} onChange={(v) => m.patchDevice({ card_style: v }, { card_style: v })} />
+          </Group>
 
-      <Group title="Informations">
-        <ToggleRow icon="footprints" tint={TINT.purple} label="Temps de marche" sub="« Partir dans… » sous les minutes" value={!!t0?.walking} onChange={(x) => m.setToggle("walking", x)} testID="toggle-walking" />
-        <ToggleRow icon="list-ordered" tint={TINT.blue} label="Passages suivants" value={!!t0?.departures} onChange={(x) => m.setToggle("departures", x)} testID="toggle-departures" />
-        <ToggleRow icon="radio" tint={TINT.green} label="Direct ou prévu" sub="Après « min » : un signal si la minute est en direct, « prévu » sinon" value={t0?.live !== false} onChange={(x) => m.setToggle("live", x)} testID="toggle-live" />
-        <ToggleRow icon="cloud-rain" tint={TINT.teal} label="Pluie annoncée" sub="« Pluie vers 17h » à côté de la météo" value={p?.rain_alert ?? true} onChange={(x) => m.patchProfile({ rain_alert: x })} testID="toggle-rain" />
-      </Group>
+          <Group title="Informations">
+            <ToggleRow icon="footprints" tint={TINT.purple} label="Temps de marche" sub="« Partir dans… » sous les minutes" value={!!t0?.walking} onChange={(x) => m.setToggle("walking", x)} testID="toggle-walking" />
+            <ToggleRow icon="list-ordered" tint={TINT.blue} label="Passages suivants" value={!!t0?.departures} onChange={(x) => m.setToggle("departures", x)} testID="toggle-departures" />
+            <ToggleRow icon="radio" tint={TINT.green} label="Direct ou prévu" sub="Après « min » : un signal si la minute est en direct, « prévu » sinon" value={t0?.live !== false} onChange={(x) => m.setToggle("live", x)} testID="toggle-live" />
+            <ToggleRow icon="cloud-rain" tint={TINT.teal} label="Pluie annoncée" sub="« Pluie vers 17h » à côté de la météo" value={p?.rain_alert ?? true} onChange={(x) => m.patchProfile({ rain_alert: x })} testID="toggle-rain" />
+          </Group>
+        </>
+      ) : null}
 
       <GareSheet visible={gareSheet} onClose={() => setGareSheet(false)} />
     </SubPage>

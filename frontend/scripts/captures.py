@@ -565,6 +565,8 @@ localStorage.setItem("around_open", {json.dumps(json.dumps("0"))});
         shot(page, "v11-gare-departs", "D17 : Transport › style Gare, onglet « Départs » ; colonnes Heure, Train, Destination, Voie, État")
         if tap(page, "transport-gare-board-arrivees", 6000):
             shot(page, "v11-gare-arrivees", "D17 : onglet « Arrivées » : la gare d’origine dans la colonne « Provenance »")
+        scroll_all(page)
+        shot(page, "v11-gare-options", "V11 : en style Gare, seulement les options de la gare (plus de « Mes lignes », Séparation ni Informations)")
         page.close()
         put({"transport_style": "epure"})
 

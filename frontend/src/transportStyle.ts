@@ -16,7 +16,7 @@ export const STYLES: StyleInfo[] = [
   { key: "tableau", label: "Tableau", sub: "Une ligne par départ, minutes en colonne", icon: "rows-3", tint: TINT.gray },
   { key: "magazine", label: "Magazine", sub: "En serif, des phrases plutôt que des cases", icon: "newspaper", tint: TINT.red },
   { key: "londres", label: "Londres", sub: "Matrice lumineuse, fond noir ou blanc", icon: "grip", tint: TINT.orange },
-  { key: "gare", label: "Gare", sub: "Les trains au départ d’une grande gare", icon: "train-front", tint: TINT.indigo },
+  { key: "gare", label: "Gare", sub: "Les départs ou les arrivées d’une grande gare", icon: "train-front", tint: TINT.indigo },
 ];
 // ceux d'avant, montrés seulement quand l'objet les a encore
 export const OLD_STYLES: StyleInfo[] = [
