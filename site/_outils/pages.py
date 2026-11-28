@@ -94,47 +94,45 @@ SHORTCUTS = (f'<nav class="card sc" aria-label="Raccourcis">'
   f'<a href="/compte#chez"><i style="background:#34C759">{SC_HOME}</i>Chez moi</a>'
   f'<a href="/app/itineraire"><i style="background:#295CBA">{SC_APP}</i>Itinéraire</a></nav>')
 
-page("index", "", "Consultez les passages de votre station et retrouvez vos trajets dans OptiGo, directement sur votre téléphone.", f'''{{NAV}}
-<main class="W front">
-<section class="intro-grid" aria-labelledby="headline">
-  <div class="intro-copy">
-    <p class="eyebrow">Vos transports, au bon moment</p>
-    <h1 id="headline">Le bon moment<br><em>pour partir.</em></h1>
-    <p>Votre tram dans 9 minutes. L’arrêt à 4 minutes à pied. OptiGo vous dit quand prendre vos clés.</p>
-    <div class="intro-actions"><a class="launch" href="/app/">{SC_APP} Ouvrir l’appli</a><a class="plain-link" href="/app/itineraire">Préparer un trajet</a></div>
-    <p class="availability">Sur iPhone, Android et ordinateur, dans votre navigateur.</p>
+page("index", "", "OptiGo vous aide à choisir quand partir, marche jusqu’à l’arrêt comprise. Stations, itinéraires et écran connecté.", f'''{{NAV}}
+<main class="W home-content">
+<div class="home-layout">
+  <div class="home-primary">
+    <section class="home-intro" aria-labelledby="headline">
+      <h1 id="headline">À quelle heure<br> partir ?</h1>
+      <p>OptiGo compte aussi la marche jusqu’à l’arrêt.</p>
+      <a class="launch" href="/app/itineraire">{ICONS['route']} Calculer mon itinéraire</a>
+    </section>
+    <section class="departure-search" id="stations" aria-labelledby="station-heading">
+      <h2 id="station-heading">Les prochains passages</h2>
+      {search("Un arrêt ou une ville")}
+      <section id="mine" hidden><h3>Mes stations</h3><div id="mineList"></div></section>
+      <section id="nearBox"><div id="nearAsk">{LOC}<button class="link" id="locBtn" type="button">Autour de moi</button></div>
+      <p class="err" id="locErr" role="status" hidden></p><div id="near"></div></section>
+      <div class="card tonight" id="tonight" hidden><span class="mut" id="tonightTxt"></span><span class="t" id="tonightT"></span></div>
+      <nav class="station-actions" aria-label="Services des stations"><a href="/trafic">Info trafic</a><a href="/plein" id="scFull">Plein écran</a><a href="/compte#chez">Chez moi</a></nav>
+    </section>
   </div>
-  <figure class="departure-example" aria-label="Exemple de calcul du départ">
-    <figcaption>Exemple de trajet</figcaption>
-    <p>Partez dans <strong>5 <small>min</small></strong></p>
-    <div class="trip-ruler"><span>Maison</span><span>4 min à pied</span><span>Arrêt</span></div>
-    <div class="trip-summary"><span>Prochain tram</span><b>dans 9 min</b></div>
-  </figure>
-</section>
-<div class="tools-grid">
-<section class="station-panel" id="stations" aria-labelledby="station-heading">
-  <h2 id="station-heading">Les départs en station</h2>
-  {search("Rechercher un arrêt ou une ville")}
-  <section id="mine" hidden><h3>Mes stations</h3><div id="mineList"></div></section>
-  <section id="nearBox"><div id="nearAsk">{LOC}<button class="link" id="locBtn" type="button">Trouver les arrêts autour de moi</button></div>
-  <p class="err" id="locErr" role="status" hidden></p><div id="near"></div></section>
-  <div class="card tonight" id="tonight" hidden><span class="mut" id="tonightTxt"></span><span class="t" id="tonightT"></span></div>
-  {SHORTCUTS}
-</section>
-<a class="object-teaser" href="/objet"><div><h2>L’écran d’entrée</h2><p>Vos départs sur un écran<br>qui se lit comme du papier.</p><span>Découvrir l’objet</span></div>
-<img src="/assets/img/epure.png" width="800" height="480" loading="lazy" alt="Les prochains départs sur l’écran OptiGo"></a>
+  <aside class="home-secondary" aria-label="Comprendre OptiGo">
+    <figure class="departure-note">
+      <figcaption>Un exemple</figcaption>
+      <p class="departure-answer">Vous partez dans <strong>5 <span>min</span></strong></p>
+      <dl><div><dt>Le tram passe dans</dt><dd>9 min</dd></div><div><dt>La marche jusqu’à l’arrêt</dt><dd>4 min</dd></div></dl>
+      <p class="example-caption">Encore cinq minutes avant de prendre vos clés.</p>
+    </figure>
+    <section class="home-object" aria-labelledby="object-heading">
+      <a href="/objet" class="object-image" aria-label="Découvrir l’écran OptiGo"><img src="/assets/img/epure.png" width="800" height="480" loading="lazy" alt="L’écran OptiGo affiche les lignes, les prochains passages, l’heure et la météo."></a>
+      <div><h2 id="object-heading">À la maison aussi.</h2><p>Les départs sur un écran à encre électronique, posé dans l’entrée.</p><a class="plain-link" href="/objet">Découvrir l’écran</a></div>
+    </section>
+  </aside>
 </div>
-<section class="app-section" aria-labelledby="app-heading">
-<div class="section-heading"><div><p class="eyebrow">Votre quotidien</p><h2 id="app-heading">Retrouvez votre appli.</h2></div><a class="plain-link" href="/app/">Tout ouvrir dans OptiGo</a></div>
-<div class="feature-links">
-<a href="/app/itineraire"><span class="feature-icon blue">{ICONS['route']}</span><span><strong>Mes trajets</strong><small>Préparer le départ et les correspondances.</small></span><span class="chev" aria-hidden="true">›</span></a>
-<a href="/app/carte"><span class="feature-icon purple">{ICONS['map']}</span><span><strong>La carte</strong><small>Repérer les stations et les lignes.</small></span><span class="chev" aria-hidden="true">›</span></a>
-<a href="/app/dashboard"><span class="feature-icon green">{ICONS['screen']}</span><span><strong>Mon écran</strong><small>Retrouver l’affichage et ses réglages.</small></span><span class="chev" aria-hidden="true">›</span></a>
-<a href="/compte"><span class="feature-icon orange">{ICONS['account']}</span><span><strong>Mon compte</strong><small>Mes écrans et ma page « Chez moi ».</small></span><span class="chev" aria-hidden="true">›</span></a>
-</div>
-<details class="install-guide"><summary>{SC_APP}<span>OptiGo sur l’écran d’accueil de mon iPhone</span></summary><p>Ouvrez <a href="/app/">l’application web</a> dans Safari. Touchez <strong>Partager</strong>, puis <strong>Sur l’écran d’accueil</strong> et <strong>Ajouter</strong>. Si l’option apparaît, activez « Ouvrir comme app web ».</p></details>
-</section>
-</main>''', "home.js", cur="home")
+<nav class="home-links" aria-label="Accès directs à OptiGo">
+  <a href="/app/carte">{ICONS['map']}<span>Carte du réseau</span><span aria-hidden="true">›</span></a>
+  <a href="/app/dashboard">{ICONS['screen']}<span>Mon écran</span><span aria-hidden="true">›</span></a>
+  <a href="/compte">{ICONS['account']}<span>Mon compte</span><span aria-hidden="true">›</span></a>
+</nav>
+<details class="install-guide home-install"><summary>{SC_APP}<span>Ajouter OptiGo à mon écran d’accueil sur iPhone</span></summary><p>Ouvrez <a href="/app/">l’application web</a> dans Safari. Touchez <strong>Partager</strong>, puis <strong>Sur l’écran d’accueil</strong> et <strong>Ajouter</strong>. Si l’option apparaît, activez « Ouvrir comme app web ».</p></details>
+</main>''', "home.js", cur="home", extra_head=f'<link rel="stylesheet" href="{asset_url("home.css")}">\n')
 
 page("trafic", "Info trafic", "L’état du trafic sur les lignes de vos stations.", f'''<main class="W" style="max-width:820px">
 <h1 class="H">Info trafic</h1>
