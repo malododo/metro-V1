@@ -44,6 +44,26 @@ export type AlarmSync = { sig: string; received: boolean; seen_at: string | null
 export const phoneState = (dev?: Device | null) => (dev?.phone_alarm ?? null) as PhoneAlarmState | null;
 export const alarmSync = (dev?: Device | null) => ((dev as (Device & { alarm_sync?: AlarmSync }) | null | undefined)?.alarm_sync ?? null);
 
+// V11 (D28) : ce que l'objet a confirmé, pas ce que l'appli a demandé. `received` : l'objet a relu la liste actuelle
+// des réveils (même signature) ; `seen_at` : à quelle heure. Sert sous chaque réveil et sur la tuile Réveil de l'accueil.
+export type ObjectConfirm = { ok: boolean; at: string | null; text: string };
+const hm = (iso: string) => {
+  const d = new Date(iso);
+  if (isNaN(d.getTime())) return null;
+  const o: Intl.DateTimeFormatOptions = { timeZone: "Europe/Paris" };
+  const day = (x: Date) => x.toLocaleDateString("fr-FR", { ...o, year: "numeric", month: "2-digit", day: "2-digit" });
+  const time = d.toLocaleTimeString("fr-FR", { ...o, hour: "2-digit", minute: "2-digit" }).replace(/^0(\d)/, "$1");
+  return day(d) === day(new Date()) ? `à ${time}` : `le ${d.toLocaleDateString("fr-FR", { ...o, day: "numeric", month: "short" })}`;
+};
+export function objectConfirm(dev: Device | null | undefined, enabled?: boolean): ObjectConfirm | null {
+  const sync = alarmSync(dev);
+  if (!sync) return null;
+  if (!sync.received) return { ok: false, at: null, text: "Envoi à l’objet…" };
+  const at = sync.seen_at ? hm(sync.seen_at) : null;
+  const state = enabled == null ? "Sur l’objet" : enabled ? "Allumé sur l’objet" : "Éteint sur l’objet";
+  return { ok: true, at, text: at ? `${state} · confirmé ${at}` : state };
+}
+
 // ------------------------------------------------------------------ quels réveils du téléphone comptent
 // 9.0 : Android ne donne que le prochain « réveil » de tout le téléphone : le rappel « heure du coucher » (souvent
 // 22:00), un agenda, une appli de sommeil passaient devant le vrai réveil. On ne suit que les heures de réveil (le

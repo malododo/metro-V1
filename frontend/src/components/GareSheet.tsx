@@ -36,7 +36,8 @@ export function GareSheet({ visible, onClose }: { visible: boolean; onClose: () 
               chevron={false}
               right={m.device?.gare?.id === gr.id ? <Text style={{ color: colors.brandPrimary, fontFamily: fonts.semibold }}>✓</Text> : undefined}
               onPress={() => {
-                m.patchDevice({ gare: gr, transport_style: "gare" }, { gare: gr, transport_style: "gare" });
+                const gare = { ...gr, board: m.device?.gare?.board ?? "departs" }; // V11 : l'onglet choisi reste
+                m.patchDevice({ gare, transport_style: "gare" }, { gare, transport_style: "gare" });
                 if (m.custom) m.patchProfile({ widgets: null });
                 if (m.mode !== "transport") m.setScreen("transport", m.clockStyle);
                 onClose();

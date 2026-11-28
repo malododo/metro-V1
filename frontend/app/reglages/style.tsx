@@ -6,7 +6,7 @@ import { useState } from "react";
 import { View } from "react-native";
 
 import { EinkPreview } from "@/src/components/EinkPreview";
-import { AfterTransition, SubPage } from "@/src/components/IosList";
+import { AfterTransition, Group, Row, SubPage, TINT } from "@/src/components/IosList";
 import { GareSheet } from "@/src/components/GareSheet";
 import { Text } from "@/src/components/TText";
 import { PressableScale } from "@/src/components/ui";
@@ -23,7 +23,7 @@ export default function StylePage() {
   const { style, apply } = useTransportStyle();
   const [gare, setGare] = useState(false);
   const [w, setW] = useState(0);
-  const list = [...STYLES, ...OLD_STYLES.filter((x) => x.key === style)];
+  const list = [...STYLES, ...OLD_STYLES.filter((x) => x.key === style && x.key !== "custom")]; // « Sur mesure » : sa carte, sous la grille
   // l'écran Transport tel quel (ses cases du serveur), dessiné dans chaque style
   const view = m.v ? { ...m.v, display_mode: "transport" as const, widgets_custom: false } : undefined;
   const cw = w ? Math.floor((w - 12) / 2) : 0;
@@ -58,6 +58,20 @@ export default function StylePage() {
               );
             })
           : null}
+      </View>
+      {/* V11 (D26) : sous les six styles, l'écran fait à la main (ses cases, où l'on veut), dans l'éditeur existant */}
+      <View style={{ marginTop: 6 }}>
+        <Group>
+          <Row
+            testID="style-custom"
+            icon="layout-grid"
+            tint={TINT.purple}
+            label="Sur mesure"
+            sub="Vos cases, où vous voulez"
+            value={style === "custom" ? "Choisi" : undefined}
+            onPress={() => router.push("/screen-editor" as any)}
+          />
+        </Group>
       </View>
       <Text style={s.note}>{t("Chaque aperçu montre vos départs du moment, comme l’objet les afficherait.")}</Text>
       <GareSheet visible={gare} onClose={() => { setGare(false); router.back(); }} />

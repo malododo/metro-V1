@@ -11,6 +11,7 @@ import { Sheet } from "@/src/components/Sheet";
 import { PrimaryButton } from "@/src/components/ui";
 import { Group, MenuRow, Row, SubPage, TINT, ToggleRow, useGrouped } from "@/src/components/IosList";
 import { QuietHoursSheet } from "@/src/components/QuietHoursSheet";
+import { LearnMore } from "@/src/components/LearnMore";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
 import { useMetro } from "@/src/useMetro";
 
@@ -82,7 +83,7 @@ export default function SoundSettings() {
 
   return (
     <SubPage title="Son" testID="settings-sound" lead="Les sons de l’objet : la sonnerie du réveil, le clic du bouton et le carillon des heures.">
-      <Group title="Réveil" footer="Gardés dans l’objet : le réveil sonne pareil, même sans Wi‑Fi. Le réveil progressif part du plus doux et monte jusqu’à ce volume en une minute. ">
+      <Group title="Réveil">
         <MenuRow testID="sound-ringtone" icon="music" tint={TINT.red} label="Sonnerie" value={snd.ringtone} options={tones} onChange={(v) => set({ ringtone: v })} />
         <View style={s.volume}>
           <Text style={s.volLabel}>Volume</Text>
@@ -97,10 +98,7 @@ export default function SoundSettings() {
         <Row testID="sound-test" icon="volume-2" tint={TINT.blue} label={sent ? "Envoyé : écoutez l’objet" : "Écouter sur l’objet"} chevron={false} onPress={sent ? undefined : test} />
       </Group>
 
-      <Group
-        title="Votre son"
-        footer="Un MP3, un WAV, un FLAC ou un OGG du téléphone : les 12 premières secondes sont converties pour l’objet, qui les garde en mémoire. Un petit buzzer rend un son grêle : pour un vrai son, ajoutez un mini haut-parleur (voir le guide)."
-      >
+      <Group title="Votre son">
         {file ? (
           <Row
             testID="sound-file"
@@ -143,14 +141,26 @@ export default function SoundSettings() {
         </View>
       </Sheet>
 
-      <Group title="Bouton" footer="Un petit clic confirme chaque appui sur le bouton de l’objet.">
+      <Group title="Bouton">
         <ToggleRow icon="mouse-pointer-click" tint={TINT.gray} label="Clic du bouton" value={snd.button_beep} onChange={(x) => set({ button_beep: x })} testID="sound-beep" />
       </Group>
 
-      <Group title="Carillon" footer="Deux notes douces à chaque heure pile, seulement sur cette plage.">
+      <Group title="Carillon">
         <ToggleRow icon="bell-ring" tint={TINT.orange} label="Sonner les heures" value={snd.hourly_chime} onChange={(x) => set({ hourly_chime: x })} testID="sound-chime" />
         {snd.hourly_chime ? <Row icon="clock" tint={TINT.orange} testID="sound-chime-hours" label="Plage" value={`${snd.chime_start} – ${snd.chime_end}`} onPress={() => setHours(true)} /> : null}
       </Group>
+
+      <LearnMore
+        title="Les sons"
+        testID="sound-learn"
+        items={[
+          { title: "Sonnerie et volume", text: "Gardés dans l’objet : le réveil sonne pareil, même sans Wi‑Fi. Le réveil part du plus doux et monte jusqu’à ce volume en une minute." },
+          { title: "Écouter sur l’objet", text: "L’objet joue la sonnerie à sa prochaine connexion, en moins d’une minute d’habitude." },
+          { title: "Votre son", text: "Un MP3, un WAV, un FLAC ou un OGG du téléphone : les 12 premières secondes sont converties pour l’objet, qui les garde en mémoire. Un petit buzzer rend un son grêle : pour un vrai son, ajoutez un mini haut-parleur (voir le guide)." },
+          { title: "Clic du bouton", text: "Un petit clic confirme chaque appui sur le bouton de l’objet." },
+          { title: "Carillon", text: "Deux notes douces à chaque heure pile, seulement sur la plage choisie." },
+        ]}
+      />
 
       <QuietHoursSheet
         visible={hours}

@@ -227,14 +227,32 @@ class Gtfs:
         heads = _has_headsigns(z)
         last_stop: dict[str, tuple[int, str]] = {}  # course → (heure, quai) du dernier arrêt, si les terminus manquent
         pre: Optional[list[tuple[str, int, str]]] = [] if kept is not None else None
+        # V11 (gares, onglet Arrivées) : pour les réseaux chargés en partie (les trains SNCF), la gare d'origine de
+        # chaque course gardée et l'arrêt (arrivée → départ) à chaque quai gardé. Les lignes d'une course se suivent
+        # dans stop_times.txt : on garde la plus petite stop_sequence de chaque groupe, sans lire les heures des autres.
+        origin_stop: dict[str, str] = {}
+        dwell_at: dict[tuple[str, str], int] = {}
         if kept is not None or not heads:
             it = _rows(z, "stop_times.txt")
             head = next(it, [])
             ix = {h: i for i, h in enumerate(head)}
             i_trip, i_dep, i_arr, i_stop = ix.get("trip_id"), ix.get("departure_time"), ix.get("arrival_time"), ix.get("stop_id")
+            i_seq = ix.get("stop_sequence")
+            g_tid: Optional[str] = None
+            g_first: tuple[int, str] = (1 << 30, "")
+            g_kept = False
             for r in it:
                 try:
                     s = r[i_stop]
+                    if pre is not None:
+                        tid = r[i_trip]
+                        if tid != g_tid:
+                            if g_kept and g_first[1]:
+                                origin_stop[g_tid] = g_first[1]
+                            g_tid, g_first, g_kept = tid, (1 << 30, ""), False
+                        q = int(r[i_seq]) if i_seq is not None and r[i_seq] else (0 if not g_first[1] else 1 << 31)
+                        if q < g_first[0]:
+                            g_first = (q, s)
                     if kept is not None and s not in kept and heads:
                         continue
                     t = r[i_dep] or r[i_arr]
@@ -247,8 +265,13 @@ class Gtfs:
                             last_stop[tid] = (sec, s)
                     if pre is not None and s in kept:
                         pre.append((tid, sec, s))
+                        g_kept = True
+                        if r[i_dep] and r[i_arr] and (dw := sec - secs(r[i_arr])) > 0:
+                            dwell_at[(tid, s)] = min(dw, 3600)
                 except (IndexError, ValueError, TypeError):
                     continue
+            if pre is not None and g_kept and g_first[1]:
+                origin_stop[g_tid] = g_first[1]
         need = {x[0] for x in pre} if pre is not None else None
         # courses
         self.trip_ids: list[str] = []
@@ -257,6 +280,7 @@ class Gtfs:
         self.trip_dir = array("b")
         self.trip_head: list[str] = []
         self.trip_num: list[str] = []  # V10 : numéro commercial (trains : « 6611 »), pour le tableau d'une gare
+        self.trip_orig: list[str] = []  # V11 : la gare d'origine (onglet Arrivées) ; vide hors réseaux chargés en partie
         self.trip_service: list[str] = []
         route_ix = {rid: k for k, rid in enumerate(self.routes)}
         self.route_list = list(self.routes)
@@ -281,6 +305,7 @@ class Gtfs:
                 hs = self.stops.get(last_stop[g("trip_id")][1], ("",))[0]
             self.trip_head.append(hs)
             self.trip_num.append(num[:8])
+            self.trip_orig.append(self.stops.get(origin_stop[g("trip_id")], ("",))[0] if g("trip_id") in origin_stop else "")
             self.trip_service.append(g("service_id"))
         # calendrier
         self.calendar: dict[str, tuple[str, int, int]] = {}  # service → (jours "1111100", début, fin)
@@ -306,13 +331,17 @@ class Gtfs:
         # horaires : pour chaque quai, (départ, course) triés par heure
         st_secs: dict[str, array] = defaultdict(lambda: array("i"))
         st_trip: dict[str, array] = defaultdict(lambda: array("i"))
+        st_dwell: dict[str, array] = defaultdict(lambda: array("i"))
         subset = pre is not None
         for tid, sec, s in pre or ():
             k = self.trip_index.get(tid)
             if k is not None:
                 st_secs[s].append(sec)
                 st_trip[s].append(k)
+                st_dwell[s].append(dwell_at.get((tid, s), 0))
         pre = None
+        dwell_at = {}
+        origin_stop = {}
         it = iter(()) if subset else _rows(z, "stop_times.txt")
         head = next(it, [])
         ix = {h: i for i, h in enumerate(head)}
@@ -333,12 +362,16 @@ class Gtfs:
                 continue
         self.st_secs: dict[str, array] = {}
         self.st_trip: dict[str, array] = {}
+        self.st_dwell: dict[str, array] = {}  # V11 : secondes d'arrêt à quai (réseaux chargés en partie seulement)
         self.stop_routes: dict[str, set[int]] = {}
         for s, a in st_secs.items():
             order = sorted(range(len(a)), key=a.__getitem__)
             tr = st_trip[s]
             self.st_secs[s] = array("i", (a[j] for j in order))
             self.st_trip[s] = array("i", (tr[j] for j in order))
+            if s in st_dwell:
+                dw = st_dwell[s]
+                self.st_dwell[s] = array("i", (dw[j] for j in order))
             self.stop_routes[s] = {self.trip_route[k] for k in self.st_trip[s]}
         # lignes dont les courses ont bien deux sens (direction_id 0 et 1)
         seen_dir: dict[int, set] = defaultdict(set)
@@ -499,18 +532,41 @@ class Gtfs:
         out.sort(key=lambda d: d["time"])
         return out[:limit]
 
-    def board(self, station_id: str, now: datetime, rt: Optional[dict] = None, limit: int = 8) -> list[dict]:
+    def _dwell(self, s: str, when: datetime, k: int) -> int:
+        """Secondes d'arrêt à quai de la course k (0 si on ne sait pas)."""
+        dw = self.st_dwell.get(s)
+        if not dw:
+            return 0
+        a, tr = self.st_secs[s], self.st_trip[s]
+        base = datetime(when.year, when.month, when.day, tzinfo=when.tzinfo)
+        sec = int((when - base).total_seconds())
+        for x in (sec, sec + 86400):  # une course d'après minuit est rangée à « 24:xx » de la veille
+            i = bisect_left(a, x)
+            while i < len(a) and a[i] == x:
+                if tr[i] == k:
+                    return dw[i]
+                i += 1
+        return 0
+
+    def board(self, station_id: str, now: datetime, rt: Optional[dict] = None, limit: int = 8, arrivals: bool = False) -> list[dict]:
         """V10 : le tableau des départs d'une gare, toutes lignes : heure prévue, retard (min), ligne, numéro, terminus,
-        supprimé. Pour le style « Gare » sans clé SNCF (horaires et direct publics)."""
+        supprimé. Pour le style « Gare » sans clé SNCF (horaires et direct publics).
+        V11 : `arrivals` — les trains qui arrivent : heure d'arrivée, et la gare d'origine dans « dest »."""
         st = self.station(station_id)
         if not st:
             return []
         seen = set()
         out = []
+        here = norm(st["name"])
         for when, k, s in sorted(self._scheduled(st["children"], None, now), key=lambda x: x[0]):
             if k in seen:
                 continue
             seen.add(k)
+            if arrivals:
+                orig = self.trip_orig[k] if k < len(self.trip_orig) else ""
+                if not orig or norm(orig) == here:  # la course part d'ici : pas une arrivée
+                    continue
+                when = when - timedelta(seconds=self._dwell(s, when, k))
             tid = self.trip_ids[k]
             tu = (rt or {}).get(tid) or (rt or {}).get(id_core(tid)) or {}
             real = tu.get(s) or tu.get(id_core(s))
@@ -524,11 +580,15 @@ class Gtfs:
             out.append({"time": when, "delay": delay, "line": r, "number": nums[k] if nums else "",
                         "dest": self.trip_head[k] or r["name"], "realtime": bool(real),
                         "cancelled": bool(tu.get("~x") or tu.get(f"~s:{s}") or tu.get(f"~s:{id_core(s)}"))})
+            if arrivals:
+                out[-1]["dest"] = orig
             # le terminus d'une course qui arrive ici (pas de départ) : la gare est son dernier arrêt
-            if out[-1]["dest"] and norm(out[-1]["dest"]) == norm(st["name"]):
+            elif out[-1]["dest"] and norm(out[-1]["dest"]) == here:
                 out.pop()
             if len(out) >= limit:
                 break
+        if arrivals:
+            out.sort(key=lambda d: d["time"])
         return out
 
     def timetable(self, station_id: str, route_id: str, day: date) -> list[tuple[int, str]]:

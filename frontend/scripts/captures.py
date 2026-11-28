@@ -27,6 +27,7 @@ localStorage.setItem("lang_pref", {json.dumps(json.dumps("fr"))});
 done: list[str] = []
 # V10 (minutes GitHub) : « [captures:horaires,carte] » dans le message du commit ne refait que ces parties-là ;
 # « [captures] » seul refait tout. Parties : accueil lieux tuto telephone lieu programme transport horaires carte maj sombre
+# V11 : reveils11 style11 gare11
 ONLY = {x.strip() for x in os.environ.get("ONLY", "").split(",") if x.strip()}
 
 
@@ -50,7 +51,8 @@ def open_page(ctx, route: str, wait_ms: int = 4000):
 
 
 with sync_playwright() as p:
-    browser = p.chromium.launch()
+    # V11 : sur le serveur netcup, le navigateur tourne dans le conteneur de Playwright (PW_WS) ; ailleurs, lancé ici
+    browser = p.chromium.connect(os.environ["PW_WS"]) if os.environ.get("PW_WS") else p.chromium.launch()
     ctx = browser.new_context(viewport={"width": 393, "height": 852}, device_scale_factor=2, is_mobile=True, has_touch=True,
                               locale="fr-FR", timezone_id="Europe/Paris")
     ctx.add_init_script(INIT)
@@ -508,6 +510,63 @@ localStorage.setItem("around_open", {json.dumps(json.dumps("0"))});
             page = open_page(ctx, "/reglages/mise-a-jour" + (f"?apercu={kind}" if kind else ""), 3500)
             shot(page, f"maj-{kind or 'web'}", "Mise à jour de l’appli : " + note)
             page.close()
+
+    # ------------------------------------------------------------------ V11
+    import requests  # noqa: E402
+
+    API = os.environ.get("API", "http://localhost:8001/api").rstrip("/")
+
+    def put(body: dict):
+        try:
+            requests.put(f"{API}/devices/{CODE}", json=body, timeout=30).raise_for_status()
+        except Exception as e:  # noqa: BLE001
+            done.append(f"réglage {list(body)} impossible : {e}"[:200])
+
+    def object_sync():  # l'objet passe voir le serveur : il lit les réveils (« confirmé à … »)
+        try:
+            requests.post(f"{API}/device/{CODE}/sync", json={"wifi_ok": True}, timeout=30)
+        except Exception as e:  # noqa: BLE001
+            done.append(f"synchro de l'objet impossible : {e}"[:200])
+
+    ALARMS = [
+        {"id": "a1", "label": "", "enabled": True, "time": "07:00", "days": [0, 1, 2, 3, 4], "snooze_minutes": 9, "gentle": True, "traffic_advance": 0},
+        {"id": "a2", "label": "Week-end", "enabled": False, "time": "09:30", "days": [5, 6], "snooze_minutes": 9, "gentle": True, "traffic_advance": 0},
+    ]
+    if want("reveils11"):
+        # D28 : sous chaque réveil, ce que l'objet a confirmé ; règle 14 : les explications derrière « En savoir plus »
+        put({"alarms": ALARMS})
+        object_sync()
+        page = open_page(ctx, "/reglages/reveils", 4500)
+        shot(page, "v11-reveils-confirme", "D28 : chaque réveil dit « Allumé / Éteint sur l’objet · confirmé à HH:MM » (l’objet vient de les lire)")
+        scroll_all(page)
+        shot(page, "v11-reveils-son-bas", "règle 14 : Son épuré (libellé, valeur, une action), sans les longs textes sous chaque groupe")
+        page.close()
+        put({"alarms": [ALARMS[0], {**ALARMS[1], "enabled": True}]})  # l'appli change un réveil : l'objet ne l'a pas encore lu
+        page = open_page(ctx, "/reglages/reveils", 4500)
+        shot(page, "v11-reveils-envoi", "D28 : juste après un changement, « Envoi à l’objet… » tant que l’objet ne l’a pas relu")
+        if tap(page, "alarms-learn", 1500):
+            shot(page, "v11-reveils-en-savoir-plus", "règle 14 : « En savoir plus » ouvre les explications dans une feuille")
+        page.close()
+        object_sync()
+
+    if want("style11"):
+        # D26 : « Sur mesure » sous les six styles, qui ouvre l'éditeur existant
+        page = open_page(ctx, "/reglages/style", 6000)
+        scroll_all(page)
+        shot(page, "v11-style-sur-mesure", "D26 : la carte « Sur mesure » sous les six styles")
+        if tap(page, "style-custom", 3500):
+            shot(page, "v11-sur-mesure-editeur", "D26 : elle ouvre l’éditeur de cases (Sur mesure)")
+        page.close()
+
+    if want("gare11"):
+        # D17 / C05 / C06 : l'onglet Départs / Arrivées, « ? » quand la voie n'est pas affichée, l'état dans sa colonne
+        put({"transport_style": "gare", "gare": {"id": "sncf:87686006", "name": "Paris Gare de Lyon", "board": "departs"}})
+        page = open_page(ctx, "/reglages/transport", 7000)
+        shot(page, "v11-gare-departs", "D17 : Transport › style Gare, onglet « Départs » ; colonnes Heure, Train, Destination, Voie, État")
+        if tap(page, "transport-gare-board-arrivees", 6000):
+            shot(page, "v11-gare-arrivees", "D17 : onglet « Arrivées » : la gare d’origine dans la colonne « Provenance »")
+        page.close()
+        put({"transport_style": "epure"})
 
     if want("sombre"):
         # Le même accueil en sombre (Réglages › Apparence › Sombre)

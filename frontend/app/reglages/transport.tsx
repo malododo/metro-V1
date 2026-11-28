@@ -64,6 +64,25 @@ export default function TransportSettings() {
         <Row testID="transport-style-row" icon="palette" tint={TINT.purple} label="Style" value={t(cur.label)} onPress={() => router.push("/reglages/style" as any)} />
       </Group>
 
+      {/* V11 (D17) : l'onglet du tableau d'une grande gare, comme sur les quais : les départs ou les arrivées */}
+      {style === "gare" && m.device?.gare ? (
+        <>
+          <Text style={s.head}>{t("Tableau")}</Text>
+          <Segmented
+            testID="transport-gare-board"
+            value={m.device.gare.board ?? "departs"}
+            onChange={(v) => {
+              const gare = { ...m.device!.gare!, board: v };
+              m.patchDevice({ gare }, { gare });
+            }}
+            options={[
+              { value: "departs" as const, label: t("Départs") },
+              { value: "arrivees" as const, label: t("Arrivées") },
+            ]}
+          />
+        </>
+      ) : null}
+
       {countable ? (
         <>
           <Text style={s.head}>{t("Lignes sur l’écran")}</Text>

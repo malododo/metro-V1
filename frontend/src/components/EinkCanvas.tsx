@@ -1415,22 +1415,25 @@ function London(c: Ctx, widgets: ResolvedWidget[], bands: Bands = {}) {
   return out;
 }
 // Grande gare : trains au départ (heure, train, destination, voie, état)
-export type GareView = { name: string; rows: { time: string; type: string; number: string; dest: string; platform: string; delay: number; cancelled: boolean }[]; demo?: boolean } | null;
+export type GareView = { name: string; rows: { time: string; type: string; number: string; dest: string; platform: string; delay: number; cancelled: boolean }[]; demo?: boolean; board?: "departs" | "arrivees" } | null;
 function Gare(c: Ctx, widgets: ResolvedWidget[], g: GareView | undefined, bands: Bands = {}) {
   const W = SCREEN_W;
   const inv: Ctx = { ink: c.paper, paper: c.ink };
   const { clk } = boardData(widgets);
-  const out: React.ReactNode[] = [hline(c, 0, 0, W, 66), T(inv, PX, 44, "Départs", "B24", { w: 200 })];
-  const hx = PX + textW("Départs", "B24") + 16;
+  // V11 (D17) : l'onglet choisi dans l'appli — les départs, ou les arrivées (la gare d'origine à la place de la destination)
+  const arr = g?.board === "arrivees";
+  const head = arr ? "Arrivées" : "Départs";
+  const out: React.ReactNode[] = [hline(c, 0, 0, W, 66), T(inv, PX, 44, head, "B24", { w: 200 })];
+  const hx = PX + textW(head, "B24") + 16;
   const CLK_R = W - PX - 56;
   out.push(L(inv, hx, 43, CLK_R - hx - 90, `${g?.name ?? "Choisissez une gare"}${g?.demo ? " · démo" : ""}`, "R18"));
   if (clk) out.push(T(inv, CLK_R, 44, clk, "B24", { w: 100, align: "right" }));
   const rows = g?.rows ?? [];
   const reserve = bandsReserve(bands);
   out.push(...BandsNodes(c, bands));
-  if (!rows.length) return [...out, T(c, PX, 160, g ? "Aucun départ pour le moment" : "Choisissez une gare dans l’appli (Transport › Style)", "R18", { w: W - 2 * PX })];
+  if (!rows.length) return [...out, T(c, PX, 160, g ? (arr ? "Aucune arrivée pour le moment" : "Aucun départ pour le moment") : "Choisissez une gare dans l’appli (Transport › Style)", "R18", { w: W - 2 * PX })];
   const X_TRAIN = PX + 104, X_DEST = PX + 240, X_VOIE = W - PX - 186, H_ROW = 45;
-  out.push(T(c, PX, 92, "Heure", "R14", { w: 90 }), T(c, X_TRAIN, 92, "Train", "R14", { w: 120 }), T(c, X_DEST, 92, "Destination", "R14", { w: 200 }), T(c, X_VOIE, 92, "Voie", "R14", { w: 80 }));
+  out.push(T(c, PX, 92, "Heure", "R14", { w: 90 }), T(c, X_TRAIN, 92, "Train", "R14", { w: 120 }), T(c, X_DEST, 92, arr ? "Provenance" : "Destination", "R14", { w: 200 }), T(c, X_VOIE, 92, "Voie", "R14", { w: 80 }), T(c, W - PX, 92, "État", "R14", { w: 80, align: "right" }));
   const nRows = Math.min(rows.length, 8, Math.floor((SCREEN_H - 14 - reserve - 104) / H_ROW));
   rows.slice(0, nRows).forEach((r, i) => {
     const y = 104 + i * H_ROW;
@@ -1438,12 +1441,12 @@ function Gare(c: Ctx, widgets: ResolvedWidget[], g: GareView | undefined, bands:
     out.push(T(c, PX, base, r.time, "B24", { w: 120 }));
     out.push(L(c, X_TRAIN, base - 10, X_DEST - X_TRAIN - 10, r.type, "B14"), L(c, X_TRAIN, base + 8, X_DEST - X_TRAIN - 10, r.number, "R14"));
     out.push(L(c, X_DEST, base, X_VOIE - X_DEST - 14, r.dest, "B24"));
-    if (r.platform) {
-      const vw = Math.max(40, textW(r.platform, "B18") + 16);
-      out.push(<View key={key()} style={{ position: "absolute", left: X_VOIE, top: y + 10, width: vw, height: 32, borderRadius: 5, borderWidth: 1, borderColor: c.ink }} />);
-      out.push(T(c, X_VOIE + vw / 2, base - 1, r.platform, "B18", { w: vw, align: "center" }));
-    }
-    const st = r.cancelled ? "Supprimé" : r.delay > 0 ? `+${r.delay} min` : "à l’heure";
+    // V11 (C05) : la voie n'est pas encore affichée → « ? » dans une case en pointillés, jamais une case vide
+    const voie = r.platform || "?";
+    const vw = Math.max(40, textW(voie, "B18") + 16);
+    out.push(<View key={key()} style={{ position: "absolute", left: X_VOIE, top: y + 10, width: vw, height: 32, borderRadius: 5, borderWidth: 1, borderColor: c.ink, borderStyle: r.platform ? "solid" : "dashed" }} />);
+    out.push(T(c, X_VOIE + vw / 2, base - 1, voie, r.platform ? "B18" : "R18", { w: vw, align: "center" }));
+    const st = r.cancelled ? "Supprimé" : r.delay > 0 ? `+${r.delay} min` : "À l’heure";
     if (r.cancelled || r.delay > 0) {
       const sw = textW(st, "B14") + 14;
       out.push(<View key={key()} style={{ position: "absolute", left: W - PX - sw, top: y + 12, width: sw, height: 26, borderRadius: 13, backgroundColor: c.ink }} />);

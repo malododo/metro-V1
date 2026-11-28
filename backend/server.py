@@ -147,6 +147,7 @@ class Line(BaseModel):
 class GareChoice(BaseModel):
     id: str = Field(max_length=40)
     name: str = Field(max_length=60)
+    board: Literal["departs", "arrivees"] = "departs"  # V11 (D17) : l'onglet du tableau, choisi dans l'appli
 
 
 class Address(BaseModel):
@@ -2045,14 +2046,14 @@ def train_kind(ln: dict) -> str:
     return "Train" if re.search(r"\d", code) else (code or "Train")
 
 
-async def sncf_open_rows(uic: str, now: datetime) -> Optional[List[dict]]:
+async def sncf_open_rows(uic: str, now: datetime, arrivals: bool = False) -> Optional[List[dict]]:
     """Les prochains trains d'une gare d'après les données publiques ; None si la gare n'y est pas."""
     net, sid = sncf_net(), sncf_station(uic)
     if not net or not sid:
         return None
     g = await gtfs_net(net, wait=GTFS_WAIT, need={sid})
     rows = []
-    for d in g.board(sid, now, await gtfs_rt(net), limit=8):
+    for d in g.board(sid, now, await gtfs_rt(net), limit=8, arrivals=arrivals):
         ln = d["line"]
         kind = train_kind(ln)
         rows.append({"time": hhmm(d["time"]), "type": kind or "Train", "number": d["number"], "dest": d["dest"], "platform": "",
@@ -2061,8 +2062,8 @@ async def sncf_open_rows(uic: str, now: datetime) -> Optional[List[dict]]:
     return rows
 
 
-def demo_gare_rows(gid: str, now: datetime) -> List[dict]:
-    seed = int(hashlib.md5(gid.encode()).hexdigest(), 16)
+def demo_gare_rows(gid: str, now: datetime, arrivals: bool = False) -> List[dict]:
+    seed = int(hashlib.md5((gid + (":a" if arrivals else "")).encode()).hexdigest(), 16)
     base = now.astimezone(PARIS).replace(second=0, microsecond=0)
     rows = []
     for i, (kind, dest) in enumerate(DEMO_TRAINS):
@@ -2073,42 +2074,50 @@ def demo_gare_rows(gid: str, now: datetime) -> List[dict]:
     return rows
 
 
-async def gare_rows(gid: str, now: datetime) -> tuple[List[dict], bool]:
-    """Les 8 prochains trains au départ (heure, type, numéro, destination, voie, retard, supprimé)."""
-    key = f"gare:{gid}"
+async def gare_rows(gid: str, now: datetime, board: str = "departs") -> tuple[List[dict], bool]:
+    """Les 8 prochains trains au départ (heure, type, numéro, destination, voie, retard, supprimé).
+    V11 (D17) : board="arrivees" — les 8 prochains trains à l'arrivée, la gare d'origine à la place de la destination."""
+    arr = board == "arrivees"
+    key = f"gare:{gid}" + (":arr" if arr else "")
     if (c := cache_get(key)) is not None:
         return c, False
     rows: List[dict] = []
     try:
         if gid.startswith("ch:"):
-            data = await ch_get("/stationboard", {"id": gid[3:], "limit": 12, "transportations[]": "train"})
+            data = await ch_get("/stationboard", {"id": gid[3:], "limit": 12, "transportations[]": "train",
+                                                  **({"type": "arrival"} if arr else {})})
             for e in data.get("stationboard") or []:
                 st = e.get("stop") or {}
-                dep = ch_time(st["departure"]) if st.get("departure") else None
+                when = st.get("arrival") if arr else st.get("departure")
+                dep = ch_time(when) if when else None
                 if not dep:
                     continue
+                pl = e.get("passList") or []
+                frm = ((pl[0].get("station") or {}).get("name") if pl else "") or ""
                 rows.append({"time": hhmm(dep), "type": e.get("category", ""), "number": str(e.get("number") or ""),
-                             "dest": e.get("to", ""), "platform": ((st.get("prognosis") or {}).get("platform") or st.get("platform") or ""),
+                             "dest": (frm if arr else e.get("to", "")) or e.get("to", ""), "platform": ((st.get("prognosis") or {}).get("platform") or st.get("platform") or ""),
                              "delay": int(st.get("delay") or 0), "cancelled": False})
-        elif gid.startswith("sncf:") and not sncf_key() and (open_rows := await sncf_open_rows(gid[5:], now)) is not None:
+        # (les arrivées viennent toujours des données publiques : l'API SNCF n'y donne pas la gare d'origine)
+        elif gid.startswith("sncf:") and (not sncf_key() or arr) and (open_rows := await sncf_open_rows(gid[5:], now, arr)) is not None:
             rows = open_rows
         elif sncf_key():
             async with httpx.AsyncClient(timeout=12) as c:
-                r = await c.get(f"https://api.sncf.com/v1/coverage/sncf/stop_areas/stop_area:SNCF:{gid[5:]}/departures",
+                r = await c.get(f"https://api.sncf.com/v1/coverage/sncf/stop_areas/stop_area:SNCF:{gid[5:]}/{'arrivals' if arr else 'departures'}",
                                 params={"count": 12, "data_freshness": "realtime", "depth": 1}, auth=(sncf_key(), ""))
             r.raise_for_status()
-            for d in r.json().get("departures", []):
+            wk = "arrival_date_time" if arr else "departure_date_time"
+            for d in r.json().get("arrivals" if arr else "departures", []):
                 di, sd = d.get("display_informations", {}), d.get("stop_date_time", {})
-                t = datetime.strptime(sd["departure_date_time"], "%Y%m%dT%H%M%S")
-                base = datetime.strptime(sd.get("base_departure_date_time") or sd["departure_date_time"], "%Y%m%dT%H%M%S")
+                t = datetime.strptime(sd[wk], "%Y%m%dT%H%M%S")
+                base = datetime.strptime(sd.get("base_" + wk) or sd[wk], "%Y%m%dT%H%M%S")
                 dest = re.sub(r"\s*\(.*\)$", "", di.get("direction", ""))
                 rows.append({"time": hhmm(base), "type": di.get("commercial_mode", ""), "number": di.get("headsign", ""),
                              "dest": dest, "platform": "", "delay": max(0, round((t - base).total_seconds() / 60)), "cancelled": False})
         else:
-            return demo_gare_rows(gid, now), True
+            return demo_gare_rows(gid, now, arr), True
     except Exception as e:  # noqa: BLE001
         logger.warning("gare %s failed: %s", gid, e)
-        return demo_gare_rows(gid, now), True
+        return demo_gare_rows(gid, now, arr), True
     rows = [{**r, "dest": r["dest"][:40], "type": r["type"][:14]} for r in rows[:8]]
     cache_set(key, rows, 60)
     return rows, False
@@ -5533,8 +5542,8 @@ async def build_view(dev: Device, profile_key: str, layout: Optional[str] = None
     view["music"] = music_now(dev, now)
     view["london_light"] = dev.london_light
     if dev.transport_style == "gare" and dev.gare:  # aperçu du style « Gare » dans l'appli
-        rows, gdemo = await gare_rows(dev.gare.id, now)
-        view["gare"] = {"name": dev.gare.name, "rows": rows, "demo": gdemo}
+        rows, gdemo = await gare_rows(dev.gare.id, now, dev.gare.board)
+        view["gare"] = {"name": dev.gare.name, "rows": rows, "demo": gdemo, "board": dev.gare.board}
     view["agenda_next"] = agenda_view([e.model_dump() for e in dev.agenda], now, tz, 3)
     view["birthdays_today"] = birthdays_on([b.model_dump() for b in dev.birthdays], now.astimezone(tz).date())
     view["sun"] = sun_view(p, now)
@@ -6760,8 +6769,8 @@ async def _display_payload(dev: Device) -> dict:
     board = dev.transport_style in ("tableau", "londres") and not v.get("widgets_custom")  # tableaux fixes : sans bandeau
     if dev.transport_style == "gare":  # grande gare : les trains au départ
         if dev.gare:
-            rows, gdemo = await gare_rows(dev.gare.id, now)
-            common["gare"] = {"name": dev.gare.name, "rows": rows, "demo": gdemo}
+            rows, gdemo = await gare_rows(dev.gare.id, now, dev.gare.board)
+            common["gare"] = {"name": dev.gare.name, "rows": rows, "demo": gdemo, "board": dev.gare.board}
         else:
             common["gare"] = None
     # (10.0 : avec le style d'une case de transport quand il en a un, voir case_style)

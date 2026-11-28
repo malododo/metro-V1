@@ -19,6 +19,7 @@ import { t } from "@/src/i18n";
 import { useAccount } from "@/src/account";
 import { useLabo } from "@/src/labo";
 import { MAX_SHORTCUTS, SHORTCUTS, ShortcutKey, shortcutAvailable, shortcutMeta, useShortcuts } from "@/src/shortcuts";
+import { objectConfirm } from "@/src/phoneAlarm";
 import { shareActiveTrip, useActiveTrip } from "@/src/trip";
 import { fonts, makeStyles, useTheme, radii } from "@/src/theme";
 import { useMetro } from "@/src/useMetro";
@@ -28,7 +29,7 @@ export type ShortcutCtx = {
   leave?: { sub: string; on: boolean; onPress: () => void };
   alerts?: { count: number; onOpen: () => void };
 };
-type Tile = { title: string; icon?: string; on?: boolean; onPress: () => void };
+type Tile = { title: string; sub?: string; icon?: string; on?: boolean; onPress: () => void };
 
 
 /** Les minutes d'ici la prochaine fois qu'il sera `hm` (« 07:00 »), au moins une. */
@@ -127,7 +128,10 @@ export function PhoneShortcuts({ ctx = {}, testID = "phone-shortcuts", solid = f
       }
       case "alarm": {
         const next = (v?.alarms ?? []).filter((a) => a.enabled && a.next_in_minutes != null).sort((a, b) => (a.next_in_minutes ?? 0) - (b.next_in_minutes ?? 0))[0];
-        return { title: t(meta.short), onPress: () => go(next?.id ? `/reglages/reveils?from=home&edit=${encodeURIComponent(next.id)}` : "/reglages/reveils?from=home") };
+        // V11 (D28) : la tuile lit la même confirmation que la page Réveils (l'objet a-t-il reçu la liste ?)
+        const c = next ? objectConfirm(m.device) : null;
+        const sub = next ? `${next.time.replace(/^0(\d)/, "$1")}${c ? (c.ok ? " · sur l’objet ✓" : " · envoi…") : ""}` : undefined;
+        return { title: t(meta.short), sub, onPress: () => go(next?.id ? `/reglages/reveils?from=home&edit=${encodeURIComponent(next.id)}` : "/reglages/reveils?from=home") };
       }
       case "weather": {
         const wx = v?.weather;
@@ -152,6 +156,7 @@ export function PhoneShortcuts({ ctx = {}, testID = "phone-shortcuts", solid = f
         icon={x.icon ?? meta.icon}
         tint={meta.tint}
         title={x.title}
+        sub={x.sub}
         on={x.on}
         ring={extra?.ring}
         style={extra?.style}

@@ -582,7 +582,7 @@ export type Device = {
   screen_font?: ScreenFont;
   transport_style?: BoardStyle;
   london_light?: boolean;
-  gare?: { id: string; name: string } | null;
+  gare?: { id: string; name: string; board?: "departs" | "arrivees" } | null;
   battery_style?: BatteryShape;
   battery_percent?: boolean;
   sound?: Sound;
@@ -663,7 +663,7 @@ export type DashboardView = {
   alert_banner?: Alert | null;
   info_bar?: InfoBar | null; // 10.0 : remplace alert_banner (et le mot du jour : « band ») sur l'objet 24 et plus
   london_light?: boolean; // style Londres sur fond blanc
-  gare?: { name: string; rows: { time: string; type: string; number: string; dest: string; platform: string; delay: number; cancelled: boolean }[]; demo?: boolean } | null;
+  gare?: { name: string; rows: { time: string; type: string; number: string; dest: string; platform: string; delay: number; cancelled: boolean }[]; demo?: boolean; board?: "departs" | "arrivees" } | null;
   state: "ok" | "no_metro" | "not_configured";
   toggles: Toggles;
   quiet_start: string;
@@ -942,7 +942,7 @@ export async function updateDevice(body: {
   screen_font?: ScreenFont;
   transport_style?: BoardStyle;
   london_light?: boolean;
-  gare?: { id: string; name: string } | null;
+  gare?: { id: string; name: string; board?: "departs" | "arrivees" } | null;
   battery_style?: BatteryShape;
   battery_percent?: boolean;
   sound?: Sound;
