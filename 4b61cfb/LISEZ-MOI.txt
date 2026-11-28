@@ -1,0 +1,13 @@
+Captures de la vraie appli (version web, taille téléphone), 2026-11-28 23:17 UTC
+01-v11b-mon-ecran.png : D02 · C03 : Mon écran — Affichage « Épuré », Mes lieux, Programme, L’objet « Connecté » ; barre Mon écran · Mes transports
+02-v11b-mon-ecran-bas.png : C02 : on fait défiler jusqu’aux tuiles Message, Dessin, Réveil, Fond noir, au-dessus de la barre
+03-v11b-mes-transports.png : D02 · C01 : Mes transports a son titre, à la même hauteur que Mon écran
+04-v11b-style.png : D26 : la tuile « Sur mesure » sous les six styles
+05-v11b-transport.png : D13 : Transport court — Style, Options (avec la ligne Séparation), Informations
+06-v11b-separation.png : D13 : la sous-page Séparation, avec les mêmes choix
+07-v11b-reglages.png : D13 · D16 : Réglages en quatre familles
+08-v11b-reglages-ecran.png : D13 · D16 : Réglages de l’écran, « Messages du téléphone »
+09-v11b-notifications.png : D15 : Notifications — autorisées, Combien, Mes départs, Mes lignes, Le reste
+10-v11b-mes-lieux.png : D13 : le nombre de lignes et leur ordre, maintenant dans Mes lieux
+11-v11b-gare-departs.png : D17 : Horaires › Paris Gare de Lyon, Départs
+12-v11b-gare-arrivees.png : D17 : Arrivées, « de » la gare d’origine
