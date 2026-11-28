@@ -5,7 +5,7 @@
 // 10.5 (maquette « vert Guimard ») : les pages d'aperçu vivent dans le bandeau vert (avec l'en-tête, passé en `band`),
 // et la pilule Transport · Horloge · Maison est à cheval sur le bas du bandeau (moitié sur le vert, moitié sur le
 // gris) : fond blanc, légère ombre, onglet choisi en vert #2F5A4C avec le texte blanc. Ce qu'on passe en « between »
-// (la ligne « Au mur · vu il y a … ») se place sous la pilule.
+// (la ligne « Au mur · vu il y a … ») se place dans le bandeau, juste au-dessus de la pilule (V11).
 import React, { useEffect, useRef, useState } from "react";
 import { LinearGradient } from "expo-linear-gradient";
 import { Animated, Pressable, useWindowDimensions, View } from "react-native";
@@ -113,6 +113,8 @@ export function ScreenPager({ mode, onChange, renderPage, between, header, topIn
             })}
           </Animated.ScrollView>
         </View>
+        {/* V11 (maquette « ecran-v11 ») : « Au mur · vu il y a … » dans le bandeau, sous l'aperçu, au-dessus de la pilule */}
+        {between ? <View style={{ marginTop: 2, marginBottom: 8 }}>{between}</View> : null}
       </View>
       {/* la pilule, à cheval sur le bas du bandeau */}
       <View ref={tourRef("modes")} collapsable={false} style={[s.pill, { backgroundColor: dark ? "#2C2C2E" : "#FFFFFF" }]} testID="mode-switch">
@@ -136,7 +138,6 @@ export function ScreenPager({ mode, onChange, renderPage, between, header, topIn
           </Pressable>
         ))}
       </View>
-      {between ? <View style={{ marginTop: 8 }}>{between}</View> : null}
     </View>
   );
 }

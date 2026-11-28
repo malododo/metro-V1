@@ -25,7 +25,8 @@ export default function StylePage() {
   const [w, setW] = useState(0);
   const list = [...STYLES, ...OLD_STYLES.filter((x) => x.key === style && x.key !== "custom")]; // « Sur mesure » : sa carte, sous la grille
   // l'écran Transport tel quel (ses cases du serveur), dessiné dans chaque style
-  const view = m.v ? { ...m.v, display_mode: "transport" as const, widgets_custom: false } : undefined;
+  // V11 : même la nuit (écran au repos), chaque aperçu montre le style, pas l'écran de nuit
+  const view = m.v ? { ...m.v, display_mode: "transport" as const, widgets_custom: false, screen_on: true } : undefined;
   const cw = w ? Math.floor((w - 12) / 2) : 0;
   return (
     <SubPage title="Style" back="Transport" testID="settings-style">

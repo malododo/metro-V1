@@ -69,6 +69,11 @@ with sync_playwright() as p:
     def scroll_end(page, test_id: str = "dashboard-scroll"):
         try:
             page.get_by_test_id(test_id).first.evaluate("el => el.scrollTo(0, el.scrollHeight)")
+            page.wait_for_timeout(500)
+            page.mouse.move(196, 500)  # V11 : et à la molette, si la page défile dans une boîte intérieure
+            for _ in range(8):
+                page.mouse.wheel(0, 900)
+                page.wait_for_timeout(120)
             page.wait_for_timeout(900)
         except Exception as e:  # noqa: BLE001
             done.append(f"défilement de {test_id} impossible : {e}"[:200])

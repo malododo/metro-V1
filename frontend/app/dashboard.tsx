@@ -67,7 +67,7 @@ const RECOVERY: Record<Exclude<UiState, "ok">, { icon: string; title: string; de
 
 // La ligne sous le cadre (V10, point 9) : « Au mur · vu il y a 2 min » (point vert : l'objet a lu il y a moins de 3 min,
 // orange sinon), et « Envoi à l'écran… » tant qu'un changement attend le serveur.
-function SyncLine({ lastSeen, paired }: { lastSeen: string | null; paired: boolean }) {
+function SyncLine({ lastSeen, paired, onBand }: { lastSeen: string | null; paired: boolean; onBand?: boolean }) {
   const s = useStyles();
   const { colors } = useTheme();
   const pending = usePendingWrites();
@@ -84,7 +84,7 @@ function SyncLine({ lastSeen, paired }: { lastSeen: string | null; paired: boole
   return (
     <View style={s.sync} testID="dashboard-sync">
       {pending ? <ActivityIndicator size="small" color={colors.brandPrimary} /> : <View style={[s.syncDot, { backgroundColor: fresh ? "#34C759" : TINT.orange }]} />}
-      <Text style={[s.syncText, pending ? { color: colors.brandPrimary } : null]} numberOfLines={1}>
+      <Text style={[s.syncText, onBand && { color: "rgba(255,255,255,0.85)" }, pending ? { color: onBand ? "#FFFFFF" : colors.brandPrimary } : null]} numberOfLines={1}>
         {pending ? t("Envoi à l’écran…") : seen}
       </Text>
     </View>
@@ -93,12 +93,12 @@ function SyncLine({ lastSeen, paired }: { lastSeen: string | null; paired: boole
 
 // V10, point 7 : la seule trace du hors ligne à l'accueil. Rien à toucher : l'appli réessaie toute seule, les réglages
 // changés entre-temps partent au retour du réseau (« Envoi à l'écran… »).
-function OfflineLine() {
+function OfflineLine({ onBand }: { onBand?: boolean }) {
   const s = useStyles();
   return (
     <View style={s.sync} testID="dashboard-offline">
       <View style={[s.syncDot, { backgroundColor: TINT.orange }]} />
-      <Text style={s.syncText} numberOfLines={1}>
+      <Text style={[s.syncText, onBand && { color: "rgba(255,255,255,0.85)" }]} numberOfLines={1}>
         Hors ligne
       </Text>
     </View>
@@ -429,7 +429,7 @@ export default function Dashboard() {
         </Pressable>
         )}
         <View style={s.headRight}>
-        {v?.demo ? (
+        {v?.demo && !fixedTitle ? (
           <Pressable testID="demo-why" onPress={() => router.push("/reglages/serveur?from=home")} hitSlop={8} style={[s.demoPill, { backgroundColor: onBand ? "rgba(255,255,255,0.22)" : TINT.orange + "22" }]}>
             <Lucide name="flask-conical" size={14} color={onBand ?? TINT.orange} />
             <Text style={[s.demoText, { color: onBand ?? TINT.orange }]}>{t("Démo")}</Text>
@@ -512,7 +512,7 @@ export default function Dashboard() {
                 ) : null}
               </View>
             )}
-            between={!rec && v ? <SyncLine lastSeen={v.device.last_seen} paired={v.device.paired} /> : offline ? <OfflineLine /> : null}
+            between={!rec && v ? <SyncLine lastSeen={v.device.last_seen} paired={v.device.paired} onBand /> : offline ? <OfflineLine onBand /> : null}
           />
 
       {banner ? (
