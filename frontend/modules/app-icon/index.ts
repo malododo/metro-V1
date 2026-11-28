@@ -50,7 +50,7 @@ export const nextPhoneAlarm = (): number | null => call(() => {
   return t > 0 ? t : null;
 }, null);
 // 9.0 : le prochain réveil tel qu'Android le donne, avec l'appli qui l'a posé et s'il est suivi
-export type PhoneAlarmInfo = { at: number | null; pkg: string; app: string; kept: boolean; reason: "ok" | "hours" | "ignored" | "self" | "none" };
+export type PhoneAlarmInfo = { at: number | null; pkg: string; app: string; kept: boolean; reason: "ok" | "hours" | "ignored" | "not_clock" | "self" | "none" };
 export const phoneAlarmInfo = (): PhoneAlarmInfo | null =>
   call(() => {
     if (!Native?.phoneAlarmInfo) return null;

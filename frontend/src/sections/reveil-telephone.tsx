@@ -6,7 +6,7 @@
 // Le détail de chaque étape est dans « Diagnostic du réveil » (Réglages de l'écran › Réveils).
 import Lucide from "@react-native-vector-icons/lucide";
 import { useEffect, useState } from "react";
-import { AppState, Platform, View } from "react-native";
+import { AppState, Platform, Pressable, View } from "react-native";
 
 import { askBatteryUnrestricted, batteryUnrestricted, openAutostart, PhoneAlarmInfo, phoneMaker } from "@/modules/app-icon";
 import { iosAlert } from "@/src/components/Dialog";
@@ -148,8 +148,25 @@ export default function PhoneAlarmSettings() {
                   ? t(`${new Date(info.at).getHours()}:${pad(new Date(info.at).getMinutes())} n’est pas une heure de réveil : l’objet ne sonne pas (souvent le rappel « heure du coucher »). Le vrai réveil est lu juste après.`)
                   : info.reason === "ignored"
                     ? t(`${new Date(info.at).getHours()}:${pad(new Date(info.at).getMinutes())} vient d’une appli écartée : l’objet ne sonne pas.`)
-                    : t("Ce réveil vient de OptiGo lui-même : il n’est pas recopié.")}
+                    : info.reason === "not_clock"
+                      ? t(`${new Date(info.at).getHours()}:${pad(new Date(info.at).getMinutes())} vient de ${info.app || "une autre appli"}, qui n’est pas un réveil : l’objet ne sonne pas. Le vrai réveil est lu juste après.`)
+                      : t("Ce réveil vient de OptiGo lui-même : il n’est pas recopié.")}
               </Text>
+              {/* V11 : une appli de réveil peu connue peut être écartée à tort : on la suit d'un toucher */}
+              {info.reason === "not_clock" && info.pkg && rules ? (
+                <Pressable
+                  testID="alarm-follow-app"
+                  hitSlop={8}
+                  onPress={async () => {
+                    const r = { ...rules, ignore: [...rules.ignore.filter((x) => x !== `+${info.pkg}`), `+${info.pkg}`] };
+                    setRules(r);
+                    await saveAlarmRules(r);
+                    reread();
+                  }}
+                >
+                  <Text style={[s.skippedText, { color: colors.brandPrimary, fontWeight: "600" }]}>{t("La suivre quand même")}</Text>
+                </Pressable>
+              ) : null}
             </View>
           ) : null}
           <Group footer={strict ? "Android ne partage que le prochain réveil de l’appli Horloge : l’objet garde un réveil « Téléphone » calé dessus. Ce téléphone bloque les applis fermées : autorisez le « Démarrage automatique » de OptiGo, sinon l’objet ne suit qu’à l’ouverture de l’appli." : "Android ne partage que le prochain réveil de l’appli Horloge : l’objet garde un réveil « Téléphone » calé dessus, même appli fermée."}>

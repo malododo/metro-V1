@@ -56,6 +56,7 @@ export function whyText(r?: string | null): string {
 export function skipText(r?: string | null): string {
   if (r === "hours") return "hors des heures de réveil suivies (souvent le rappel du coucher)";
   if (r === "ignored") return "vient d’une appli écartée";
+  if (r === "not_clock") return "posé par une appli qui n’est pas un réveil (rappels, agenda, sport…)";
   if (r === "self") return "posé par OptiGo lui-même";
   if (r === "same") return "même heure qu’un réveil de l’appli : pas de doublon";
   if (r === "none") return "aucun réveil sur le téléphone";
