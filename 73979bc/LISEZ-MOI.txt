@@ -1,0 +1,11 @@
+Captures de la vraie appli (version web, taille téléphone), 2026-11-28 23:43 UTC
+01-v11c-personnaliser.png : BUG 3 : Personnaliser est une vraie page qui défile (Retour · Personnaliser · OK)
+02-v11c-personnaliser-bas.png : BUG 3 : on atteint le bas (Minutes à droite, Ajouter une ligne)
+03-v11c-maison.png : D23 : Maison s’ouvre sans rien activer
+04-v11c-langue.png : D10 : « Comme le téléphone », la langue réelle dessous
+05-v11c-tuto-1.png : D21 : présentation, étape 1 sur 6
+06-v11c-tuto-2.png : D21 : présentation, étape 2 sur 6
+07-v11c-tuto-3.png : D21 : présentation, étape 3 sur 6
+08-v11c-tuto-4.png : D21 : présentation, étape 4 sur 6
+09-v11c-tuto-5.png : D21 : présentation, étape 5 sur 6
+10-v11c-tuto-6.png : D21 : présentation, étape 6 sur 6
