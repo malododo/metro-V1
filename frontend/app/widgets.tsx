@@ -161,7 +161,8 @@ export default function Widgets() {
   const cell = (name: string) => {
     const k = kindOf(name)!;
     const wide = k.cols === 4;
-    const z = sizeFor(k, wide ? W : half);
+    // à leur vraie forme : un grand widget toute la largeur, un petit en carré (deux par rangée), « Réveil » en bandeau
+    const z = wide ? sizeFor(k, W) : { w: Math.round(half), h: k.rows === 1 ? Math.round(half / 2) : Math.round(half) };
     const on = isPlaced(name);
     return (
       <PressableScale key={name} testID={`widget-card-${name}`} scaleTo={0.97} onPress={() => (on ? showToast(`${t(k.label)} · ${t("déjà posé")}`, true) : add(k))} style={{ width: wide ? W : half, alignItems: "center" }}>

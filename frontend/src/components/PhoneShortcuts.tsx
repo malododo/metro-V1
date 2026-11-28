@@ -179,7 +179,9 @@ export function PhoneShortcuts({ ctx = {}, testID = "phone-shortcuts", solid = f
       let list = [...keys];
       const cost = (l: ShortcutKey[]) => l.reduce((n, x) => n + (next.includes(x) ? 2 : 1), 0);
       while (cost(list) > MAX_SHORTCUTS && list.length > 1) {
-        const drop = [...list].reverse().find((x) => x !== k);
+        // le voisin dans lequel il s'agrandit (celui d'après, sinon celui d'avant)
+        const at = list.indexOf(k);
+        const drop = list[at + 1] ?? list[at - 1];
         if (!drop) break;
         list = list.filter((x) => x !== drop);
       }
@@ -370,7 +372,7 @@ export function LiftMenu({ anchor, tile, onSelect, onClose, resize, canRemove = 
   const below = anchor.y + anchor.h + 12 + H + 24 < win.height;
   const top = below ? anchor.y + anchor.h + 12 : Math.max(24, anchor.y - 12 - H);
   const items: { key: "change" | "move" | "remove"; label: string; icon: string; danger?: boolean }[] = [
-    { key: "change", label: "Changer", icon: "replace" },
+    { key: "change", label: "Changer", icon: "arrow-up-down" },
     { key: "move", label: "Déplacer", icon: "move" },
     { key: "remove", label: "Retirer", icon: "trash-2", danger: true },
   ];

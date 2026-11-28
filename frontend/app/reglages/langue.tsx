@@ -44,7 +44,7 @@ export default function Language() {
     );
   };
   return (
-    <SubPage title="Langue" back="Apparence et langue" testID="settings-language">
+    <SubPage title="Langue" back="Apparence" testID="settings-language">
       {/* V11 (D10, maquette « langue-v11 ») : par défaut, comme le téléphone ; la langue réelle dessous */}
       <Group>
         <Item k="auto" title={t("Comme le téléphone")} sub={LANG_LABEL[langOf(phoneLocale())]} />
