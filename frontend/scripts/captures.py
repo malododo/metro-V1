@@ -605,10 +605,20 @@ localStorage.setItem("around_open", {json.dumps(json.dumps("0"))});
 
     if want("v11c"):
         # V11, troisième série : Personnaliser (BUG 3), Maison d'origine (D23), langue (D10), présentation (D21)
-        page = open_page(ctx, "/personnaliser", 4000)
-        shot(page, "v11c-personnaliser", "BUG 3 : Personnaliser est une vraie page qui défile (Retour · Personnaliser · OK)")
-        scroll_all(page)
-        shot(page, "v11c-personnaliser-bas", "BUG 3 : on atteint le bas (Minutes à droite, Ajouter une ligne)")
+        page = open_page(ctx, "/dashboard", 6000)
+        if tap(page, "home-tab-telephone", 2000):
+            scroll_end(page, "phone-scroll")
+            if tap(page, "phone-customize", 2000):
+                shot(page, "v11c-personnaliser", "BUG 3 : la feuille « Personnaliser cette page », avec les interrupteurs de l’appli")
+                try:
+                    page.mouse.move(196, 700)
+                    for _ in range(6):
+                        page.mouse.wheel(0, 500)
+                        page.wait_for_timeout(150)
+                    page.wait_for_timeout(800)
+                except Exception:  # noqa: BLE001
+                    pass
+                shot(page, "v11c-personnaliser-bas", "BUG 3 : la feuille défile jusqu’en bas (Minutes à droite, Ajouter une ligne)")
         page.close()
         page = open_page(ctx, "/dashboard", 6000)
         if tap(page, "home-tab-ecran", 1500) and tap(page, "mode-home", 3500):

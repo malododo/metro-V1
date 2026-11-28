@@ -21,6 +21,7 @@ import { ShakeTrain } from "@/src/components/ShakeTrain";
 import { HomeTour, tourPending, tourRef } from "@/src/components/HomeTour";
 import { useNewsCard } from "@/src/news";
 import { PhoneShortcuts } from "@/src/components/PhoneShortcuts";
+import { PhoneHomeSheet } from "@/src/components/PhoneHomeSheet";
 import { orderLines, PhoneHome, usePhoneHome } from "@/src/phoneHome";
 import { useLabo } from "@/src/labo";
 
@@ -156,6 +157,7 @@ export default function Dashboard() {
     storage.setItem("seen_alerts_v2", JSON.stringify(next));
   };
   const [alertsOpen, setAlertsOpen] = useState(false);
+  const [homeSheet, setHomeSheet] = useState(false); // « Personnaliser cette page »
   const [phoneHome] = usePhoneHome();
   // page de l'accueil (Écran / Téléphone), retrouvée à la prochaine ouverture
   const [homePage, setHomePage] = useState(0);
@@ -850,10 +852,18 @@ export default function Dashboard() {
           return <View key={k}>{shortcutsBlock}</View>;
         }).flatMap((el, i) => (band && i === 1 ? [el, <React.Fragment key="extras">{phoneExtras}</React.Fragment>] : [el]))}
         {band && visibleBlocks.length < 2 ? phoneExtras : null}
-        <Pressable testID="phone-customize" onPress={() => router.push("/personnaliser" as any)} style={s.customize} hitSlop={6}>
+        <Pressable testID="phone-customize" onPress={() => setHomeSheet(true)} style={s.customize} hitSlop={6}>
           <Lucide name="sliders-horizontal" size={16} color={colors.brandPrimary} />
           <Text style={[s.customizeText, { color: colors.brandPrimary }]}>{t("Personnaliser cette page")}</Text>
         </Pressable>
+        <PhoneHomeSheet
+          visible={homeSheet}
+          onClose={() => setHomeSheet(false)}
+          lines={(() => {
+            const seen = new Set<string>();
+            return ((v?.transit ?? []) as any[]).filter((e) => e.line && !seen.has(e.line.code) && !!seen.add(e.line.code)).map((e) => ({ code: e.line.code, line: e.line, station: e.station }));
+          })()}
+        />
     </>
   );
 
