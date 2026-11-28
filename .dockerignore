@@ -1,7 +1,8 @@
-# Seuls backend/ et le programme compilé de l'objet (esp32/build/) vont dans l'image du serveur (deploy/Dockerfile)
+# Seuls backend/, le programme compilé de l'objet (esp32/build/) et son code source (esp32/metro_display/, pour « Code de l'écran ») vont dans l'image du serveur (deploy/Dockerfile)
 *
 !backend/
 !esp32/build/
+!esp32/metro_display/
 backend/__pycache__/
 backend/tests/
 backend/.env
