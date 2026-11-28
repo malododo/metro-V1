@@ -139,7 +139,9 @@ export function DragList<T>({ items, keyOf, render, onOrder, separator, testID }
             }}
           >
             {render(it, i, handle, me)}
-            {!held && separator && i < items.length - 1 ? separator(i) : null}
+            {/* V11 (BUG 3) : le trait reste toujours là (caché pendant le geste) : les hauteurs ne changent plus quand on
+                attrape une ligne, et aucune ne paraît plus haute que l'autre */}
+            {separator && i < items.length - 1 ? <View style={{ opacity: held ? 0 : 1 }}>{separator(i)}</View> : null}
           </Animated.View>
         );
       })}

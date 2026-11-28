@@ -769,18 +769,7 @@ export default function ScreenEditor() {
         {msg ? <Text style={s.msg}>{t(msg)}</Text> : null}
       </View>
 
-      {isHome ? (
-        <Group footer="Coupé : le bouton passe seulement des transports à l’horloge. L’écran Maison peut aussi venir à heure fixe (Réglages › Programme des écrans).">
-          <ToggleRow
-            icon="house"
-            tint={TINT.green}
-            testID="home-enabled-toggle"
-            label="Écran Maison sur l’objet"
-            value={!!device?.home_enabled}
-            onChange={(v) => updateDevice({ home_enabled: v }).catch(() => setMsg("Enregistrement impossible"))}
-          />
-        </Group>
-      ) : null}
+      {/* V11 (D23) : plus d’interrupteur « Écran Maison sur l’objet » : Maison est disponible d’origine */}
       {layoutKey === "weekend" ? (
         <Group footer="Coupé : le week-end, l’écran garde les cases de la semaine.">
           <ToggleRow icon="calendar-range" tint={TINT.purple}

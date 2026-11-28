@@ -2,7 +2,7 @@
 // 10.0 : « Supprimer définitivement » efface l'écran pour de bon (serveur, compte, ce téléphone) ; la feuille dit avant
 // exactement ce qui va disparaître, et l'objet revient à l'écran d'association à sa prochaine connexion.
 import Lucide from "@react-native-vector-icons/lucide";
-import { useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import { Pressable, View } from "react-native";
 import { Text, TextInput } from "@/src/components/TText";
@@ -24,6 +24,11 @@ export default function MyScreens() {
   const [info, setInfo] = useState<MyDevice | null>(null);
   const [name, setName] = useState("");
   const [adding, setAdding] = useState(false);
+  // V11 (D21) : « Relier mon écran » à la fin de la présentation ouvre directement l'ajout
+  const { add: addParam } = useLocalSearchParams<{ add?: string }>();
+  useEffect(() => {
+    if (addParam) setAdding(true);
+  }, [addParam]);
   const [newName, setNewName] = useState("");
   const [doomed, setDoomed] = useState<MyDevice | null>(null);
   useEffect(() => setName(info?.name ?? ""), [info]);

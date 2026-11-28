@@ -2,12 +2,10 @@
 // ordre, au doigt par la poignée ≡) et Mes lignes (les voir ou non, leur ordre, les minutes à droite ou rien). Les raccourcis se changent
 // seulement d'un appui long sur le raccourci (demandé par Malo). La couleur du bandeau reste dans Réglages › Apparence.
 import Lucide from "@react-native-vector-icons/lucide";
-import { useRouter } from "expo-router";
 import { Switch, View } from "react-native";
 
 import { DragList } from "@/src/components/DragList";
 import { Group, Row, ToggleRow, useGrouped } from "@/src/components/IosList";
-import { Sheet } from "@/src/components/Sheet";
 import { LineBadge } from "@/src/components/ui";
 import { Text } from "@/src/components/TText";
 import { t } from "@/src/i18n";
@@ -16,10 +14,12 @@ import { fonts, makeStyles, useTheme } from "@/src/theme";
 
 type LineItem = { code: string; line: any; station: string };
 
-export function PhoneHomeSheet({ visible, onClose, lines }: { visible: boolean; onClose: () => void; lines: LineItem[] }) {
+// V11 (BUG 3, maquette « perso-v11 ») : plus une feuille du bas (hauteur fixe, geste vertical disputé entre la feuille,
+// la liste et les poignées : on ne pouvait plus descendre) mais le contenu d'une vraie page qui défile,
+// app/personnaliser.tsx (« Retour · Personnaliser · OK ») ; seule la poignée ≡ déplace une ligne.
+export function PhoneHomeEditor({ lines, onAddLine }: { lines: LineItem[]; onAddLine: () => void }) {
   const s = useStyles();
   const { colors } = useTheme();
-  const router = useRouter();
   const [p, save] = usePhoneHome();
 
   const g = useGrouped();
@@ -31,8 +31,8 @@ export function PhoneHomeSheet({ visible, onClose, lines }: { visible: boolean; 
   const sep = () => <View style={[s.sep, { backgroundColor: colors.divider }]} />;
 
   return (
-    <Sheet visible={visible} title={t("Personnaliser cette page")} onClose={onClose} testID="phone-home-sheet">
-      <Group title="Les blocs" footer="Glissez un bloc par sa poignée pour changer l’ordre.">
+    <View testID="phone-home-sheet">
+      <Group title="Les blocs" footer="Glissez par la poignée ≡ pour changer l’ordre.">
         <DragList
           testID="phone-blocks-drag"
           items={blocks}
@@ -52,7 +52,7 @@ export function PhoneHomeSheet({ visible, onClose, lines }: { visible: boolean; 
         />
       </Group>
 
-      <Group title="Mes lignes" footer={sortedLines.length > 1 ? "Glissez une ligne par sa poignée pour changer l’ordre." : undefined}>
+      <Group title="Mes lignes">
         {sortedLines.length ? (
           <DragList
             testID="phone-lines-drag"
@@ -71,14 +71,14 @@ export function PhoneHomeSheet({ visible, onClose, lines }: { visible: boolean; 
           />
         ) : null}
         <ToggleRow testID="phone-lines-minutes" icon="timer" tint="#FF9500" label="Minutes à droite" value={p.minutes} onChange={(on) => save({ ...p, minutes: on })} />
-        <Row testID="phone-lines-add" icon="plus" tint="#0A84FF" label="Ajouter une ligne" onPress={() => (onClose(), router.push("/departs"))} />
+        <Row testID="phone-lines-add" icon="plus" tint="#0A84FF" label="Ajouter une ligne" onPress={onAddLine} />
       </Group>
-    </Sheet>
+    </View>
   );
 }
 
 const useStyles = makeStyles((c) => ({
-  dragRow: { flexDirection: "row", alignItems: "center", gap: 10, paddingLeft: 4, paddingRight: 16, minHeight: 52 },
+  dragRow: { flexDirection: "row", alignItems: "center", gap: 10, paddingLeft: 4, paddingRight: 16, height: 52 }, // V11 : toutes les lignes à la même hauteur
   icon: { width: 29, height: 29, borderRadius: 7, alignItems: "center", justifyContent: "center" },
   sep: { height: 1, marginLeft: 54 },
   lineName: { flex: 1, fontFamily: fonts.regular, fontSize: 16, color: c.onSurface },

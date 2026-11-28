@@ -148,7 +148,7 @@ export default function AlarmSettings() {
         visible={edit != null && draft != null}
         alarm={draft ?? (newAlarm(list) as Alarm10)}
         isNew={edit === "new"}
-        home={!!m.device?.home_enabled}
+        home
         onClose={() => setEdit(null)}
         onSave={(a) => {
           const isNew = edit === "new";

@@ -21,7 +21,6 @@ import { ShakeTrain } from "@/src/components/ShakeTrain";
 import { HomeTour, tourPending, tourRef } from "@/src/components/HomeTour";
 import { useNewsCard } from "@/src/news";
 import { PhoneShortcuts } from "@/src/components/PhoneShortcuts";
-import { PhoneHomeSheet } from "@/src/components/PhoneHomeSheet";
 import { orderLines, PhoneHome, usePhoneHome } from "@/src/phoneHome";
 import { useLabo } from "@/src/labo";
 
@@ -155,7 +154,6 @@ export default function Dashboard() {
     storage.setItem("seen_alerts_v2", JSON.stringify(next));
   };
   const [alertsOpen, setAlertsOpen] = useState(false);
-  const [homeSheet, setHomeSheet] = useState(false); // V10.5 : « Personnaliser cette page »
   const [phoneHome] = usePhoneHome();
   // page de l'accueil (Écran / Téléphone), retrouvée à la prochaine ouverture
   const [homePage, setHomePage] = useState(0);
@@ -170,7 +168,7 @@ export default function Dashboard() {
       let h: any;
       tourPending().then((yes) => {
         if (!yes) return;
-        setHomePage(0);
+        setHomePage(1); // V11 (D21) : la présentation commence sur Mes transports
         h = setTimeout(() => setTour(true), 900);
       });
       return () => clearTimeout(h);
@@ -191,7 +189,7 @@ export default function Dashboard() {
   const newAlert = allAlerts.find((a) => !(seenAlerts?.[a.id] && Date.now() - seenAlerts[a.id] < 8 * 3600000));
 
   // Écran Maison (quand il est activé) : son contenu vient d'une lecture à part, plus espacée
-  const homeOn = !!device?.home_enabled;
+  const homeOn = true; // V11 (D23) : Maison disponible d’origine, sans interrupteur
   const homeQ = useQuery({
     queryKey: ["dashboard", device?.device_id, device?.active_profile ?? "home", "home"],
     enabled: !!device,
@@ -451,7 +449,7 @@ export default function Dashboard() {
             header={
               <>
                 {/* l'en-tête reprend toute la largeur du bandeau (le bandeau a déjà 16 de marge) */}
-                <View style={{ marginHorizontal: -16 }}>{header("#FFFFFF", true, true)}</View>
+                <View style={{ marginHorizontal: -16 }}>{header("#FFFFFF", false, true)}</View>
                 {wink ? (
                   <Text style={[s.wink, { color: "rgba(255,255,255,0.85)", paddingHorizontal: 4 }]} testID="day-wink" numberOfLines={2}>
                     {t(wink)}
@@ -639,16 +637,18 @@ export default function Dashboard() {
                 <LinearGradient pointerEvents="none" colors={[mixHex(colors.brandPrimary, "#FFFFFF", 0.2), mixHex(colors.brandPrimary, "#000000", 0.1)]} style={StyleSheet.absoluteFill} />
                 <View pointerEvents="none" style={[s.bandOver, { backgroundColor: mixHex(colors.brandPrimary, "#FFFFFF", 0.2) }]} />
                 <View pointerEvents="none" style={s.bandGlow} />
-                <View style={s.bandHeader}>{header(colors.onBrandPrimary, false, true, "Mes transports")}</View>
+                <View style={s.bandHeader}>{header(colors.onBrandPrimary, true, true, "Mes transports")}</View>
               </>
             ) : (
               <View pointerEvents="none" style={[s.goGlow, { backgroundColor: "#FFFFFF" }]} />
             )}
             <Text style={[s.goTitle, { color: colors.onBrandPrimary }, band && s.goTitleBand]}>{t("Où allez-vous ?")}</Text>
+            <View ref={tour ? tourRef("journey") : undefined} collapsable={false}>
             <PressableScale testID="phone-journey" onPress={() => router.push({ pathname: "/itineraire", params: { pick: "to", here: "1" } } as any)} scaleTo={0.98} style={[s.goField, { backgroundColor: "#FFFFFF" }, band && s.goFieldBand]}>
               <Lucide name="search" size={20} color={colors.brandPrimary} />
               <Text style={s.goFieldText} numberOfLines={1}>{t(band ? "Une adresse, une station…" : "Une adresse, une station, un lieu…")}</Text>
             </PressableScale>
+            </View>
             {myPlaces.length || favTrips.length ? (
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={[s.goChips, band && { paddingHorizontal: 16 }]} style={{ marginHorizontal: band ? -16 : -18 }}>
                 {myPlaces.slice(0, 4).map((p: any) => (
@@ -683,7 +683,7 @@ export default function Dashboard() {
   );
   const shortcutsBlock = (
         <Appear delay={185}>
-          <View style={[s.shortCard, { backgroundColor: g.card }]}>
+          <View ref={tour ? tourRef("shortcuts") : undefined} collapsable={false} style={[s.shortCard, { backgroundColor: g.card }]}>
           <PhoneShortcuts
             solid
             ctx={{
@@ -750,7 +750,12 @@ export default function Dashboard() {
           // « Autour de moi » juste après « Mes lignes » : dans la même carte, en dernière ligne (maquette C3)
           const aroundIn = k === "lines" && list[i + 1] === "around" && hasLines;
           if (k === "journey") return <View key={k}>{journeyBlock}</View>;
-          if (k === "lines") return <PhoneLines key={k} v={v} prefs={phoneHome} overlap={afterBand} onOpen={() => setAlertsOpen(true)} footer={aroundIn ? <Around embedded /> : null} />;
+          if (k === "lines")
+            return (
+              <View key={k} ref={tour ? tourRef("lines") : undefined} collapsable={false}>
+                <PhoneLines v={v} prefs={phoneHome} overlap={afterBand} onOpen={() => setAlertsOpen(true)} footer={aroundIn ? <Around embedded /> : null} />
+              </View>
+            );
           if (k === "around") {
             if (i > 0 && list[i - 1] === "lines" && hasLines) return null;
             return <View key={k} style={afterBand ? s.overlap : undefined}><Around /></View>;
@@ -758,18 +763,10 @@ export default function Dashboard() {
           return <View key={k}>{shortcutsBlock}</View>;
         }).flatMap((el, i) => (band && i === 1 ? [el, <React.Fragment key="extras">{phoneExtras}</React.Fragment>] : [el]))}
         {band && visibleBlocks.length < 2 ? phoneExtras : null}
-        <Pressable testID="phone-customize" onPress={() => setHomeSheet(true)} style={s.customize} hitSlop={6}>
+        <Pressable testID="phone-customize" onPress={() => router.push("/personnaliser" as any)} style={s.customize} hitSlop={6}>
           <Lucide name="sliders-horizontal" size={16} color={colors.brandPrimary} />
           <Text style={[s.customizeText, { color: colors.brandPrimary }]}>{t("Personnaliser cette page")}</Text>
         </Pressable>
-        <PhoneHomeSheet
-          visible={homeSheet}
-          onClose={() => setHomeSheet(false)}
-          lines={(() => {
-            const seen = new Set<string>();
-            return ((v?.transit ?? []) as any[]).filter((e) => e.line && !seen.has(e.line.code) && !!seen.add(e.line.code)).map((e) => ({ code: e.line.code, line: e.line, station: e.station }));
-          })()}
-        />
     </>
   );
 
@@ -838,7 +835,7 @@ export default function Dashboard() {
           </View>
         </View>
       ) : null}
-      <HomeTour visible={tour} onDone={() => setTour(false)} />
+      <HomeTour visible={tour} onDone={() => setTour(false)} onLink={() => router.push("/reglages/objets?add=1" as any)} />
       <Sheet visible={alertsOpen} title={t("Info trafic")} onClose={() => setAlertsOpen(false)} testID="alerts-sheet">
         <View style={{ gap: 18, paddingBottom: 8 }}>
           {allAlerts.map((a) => (

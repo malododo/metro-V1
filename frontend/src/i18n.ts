@@ -6,6 +6,7 @@
 // Les composants communs (listes, boutons, fenêtres, bulles d'aide) traduisent leurs textes tout seuls.
 // L'écran de l'objet reste en français (ses polices n'ont que l'alphabet latin : pas de devanagari, de cyrillique ni de chinois).
 import { useSyncExternalStore } from "react";
+import { AppState, NativeModules, Platform } from "react-native";
 
 import { EXTRA, PATTERNS } from "@/src/i18n.dict";
 import { D10, P10 } from "@/src/i18n10";
@@ -259,13 +260,32 @@ const D: Record<string, [string, string, string, string, string, string, string,
 const IDX: Record<Exclude<Lang, "fr">, number> = { en: 0, it: 1, de: 2, zh: 3, es: 4, pt: 5, hi: 6, ru: 7, nl: 8, tr: 9, ja: 10, ko: 11,
   pl: 0, uk: 0, sv: 0, da: 0, nb: 0, fi: 0, cs: 0, ro: 0, ca: 0, el: 0 };
 
-function deviceLang(): Lang {
+// V11 (D10) : la langue du téléphone, lue au système (Android : I18nManager ; iPhone : AppleLocale ; web : le
+// navigateur), puis Intl en secours. Une langue que l'appli n'a pas : l'anglais (et non plus le français).
+export function phoneLocale(): string {
   try {
-    const loc = Intl.DateTimeFormat().resolvedOptions().locale.toLowerCase();
-    if (/^(nb|nn|no)\b/.test(loc)) return "nb"; // norvégien : bokmål, nynorsk ou « no »
-    for (const l of ["en", "it", "de", "zh", "es", "pt", "hi", "ru", "nl", "tr", "ja", "ko", "pl", "uk", "sv", "da", "fi", "cs", "ro", "ca", "el"] as Lang[]) if (loc.startsWith(l)) return l;
+    const nm: any = NativeModules;
+    const sys =
+      Platform.OS === "android"
+        ? nm.I18nManager?.localeIdentifier
+        : Platform.OS === "ios"
+          ? nm.SettingsManager?.settings?.AppleLocale ?? nm.SettingsManager?.settings?.AppleLanguages?.[0]
+          : (globalThis as any).navigator?.language;
+    if (typeof sys === "string" && sys) return sys.replace("_", "-");
   } catch {}
-  return "fr";
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().locale;
+  } catch {}
+  return "fr-FR";
+}
+export function langOf(locale: string): Lang {
+  const loc = locale.toLowerCase();
+  if (/^(nb|nn|no)\b/.test(loc)) return "nb"; // norvégien : bokmål, nynorsk ou « no »
+  for (const l of ["fr", "en", "it", "de", "zh", "es", "pt", "hi", "ru", "nl", "tr", "ja", "ko", "pl", "uk", "sv", "da", "fi", "cs", "ro", "ca", "el"] as Lang[]) if (loc.startsWith(l)) return l;
+  return "en";
+}
+function deviceLang(): Lang {
+  return langOf(phoneLocale());
 }
 
 let pref: LangPref = "auto";
@@ -291,6 +311,18 @@ export async function loadLang() {
   lang = pref === "auto" ? deviceLang() : pref;
   ver++;
 }
+// V11 (D10) : « Comme le téléphone » suit un changement de langue du téléphone au retour dans l'appli ; un choix
+// manuel reste prioritaire
+try {
+  AppState.addEventListener("change", (st) => {
+    if (st !== "active" || pref !== "auto") return;
+    const next = deviceLang();
+    if (next === lang) return;
+    lang = next;
+    ver++;
+    subs.forEach((f) => f());
+  });
+} catch {}
 export function useLang() {
   useSyncExternalStore(
     (f) => (subs.add(f), () => subs.delete(f)),

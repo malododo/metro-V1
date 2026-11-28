@@ -36,7 +36,7 @@ export default function ScreenSettings() {
       <Group title="Les trois écrans">
         <Row testID="row-transport" icon="train-front" tint={TINT.blue} label="Transport" value={profile?.station?.name} onPress={() => go("/reglages/transport")} />
         <Row testID="row-clock" icon="clock" tint={TINT.orange} label="Horloge" value={CLOCK_STYLES.find((c) => c.style === m.clockStyle)?.label ?? ""} onPress={() => go("/reglages/horloge")} />
-        <Row testID="row-home-screen" icon="house" tint={TINT.green} label="Maison" value={device?.home_enabled ? "Prête" : "Non"} onPress={() => router.push("/screen-editor?screen=home" as any)} />
+        <Row testID="row-home-screen" icon="house" tint={TINT.green} label="Maison" value="Prête" onPress={() => router.push("/screen-editor?screen=home" as any)} />
       </Group>
 
       <Group title="Ce que l’écran montre">

@@ -697,7 +697,7 @@ class Device(BaseDocument):
     battery_display: Literal["always", "low", "never"] = "always"
     clock_options: ClockOptions = Field(default_factory=ClockOptions)
     transport_dark: bool = False  # fond noir en mode Transport
-    home_enabled: bool = False  # écran Maison : le bouton passe Transports → Horloge → Maison
+    home_enabled: bool = True  # V11 (D23) : Maison disponible d’origine, comme Transport et Horloge (le champ reste pour les anciens réglages)
     mail_on: bool = False       # mails reliés (accès aux notifications du téléphone)
     mail: List[MailItem] = Field(default_factory=list, max_length=30)  # mails non lus (expéditeur, objet), envoyés par le téléphone
     messages_on: bool = False   # 6.0 : messages reliés (WhatsApp, SMS, Telegram, Signal…)
@@ -5418,7 +5418,7 @@ async def build_view(dev: Device, profile_key: str, layout: Optional[str] = None
     use_weekend = not home and (layout == "weekend" or (layout is None and p.weekend_enabled and weekend_now))
     view["layout"] = "home" if home else "weekend" if use_weekend else "week"
     view["weekend_enabled"] = p.weekend_enabled
-    view["home_enabled"] = dev.home_enabled
+    view["home_enabled"] = True  # V11 (D23)
     if home:
         widgets = p.home_widgets if p.home_widgets is not None else default_home_widgets(p)
     elif use_weekend:
@@ -6799,7 +6799,7 @@ async def _display_payload(dev: Device) -> dict:
     return {
         "display_mode": "home" if home and fw >= HOME_FIRMWARE else "transport",
         **({"trip": trip} if trip else {}),
-        "home_on": dev.home_enabled,
+        "home_on": True,  # V11 (D23) : le bouton de l’objet passe toujours par Maison
         **common,
         **({"transport_style": "epure"} if home else {}),
         "alarm": v["alarm"],
@@ -6885,7 +6885,7 @@ async def device_sync(device_id: str, body: SyncIn):
     if ws and not (dev.away_until and away_view(dev, now_l, now_l.tzinfo)):
         screen, key = ws
         extra["alarm_screen_done"] = key
-        if not body.display_mode and (screen != "home" or dev.home_enabled):
+        if not body.display_mode:  # V11 (D23) : Maison toujours disponible
             manual_screen_change(dev, screen, now_l)
             extra.update({"display_mode": dev.display_mode, "screen_override_until": dev.screen_override_until})
     # 10.0 : les réveils que l'objet vient de lire (« Reçu par l'objet » dans l'appli)

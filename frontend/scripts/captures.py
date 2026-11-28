@@ -603,6 +603,32 @@ localStorage.setItem("around_open", {json.dumps(json.dumps("0"))});
             shot(page, "v11b-gare-arrivees", "D17 : Arrivées, « de » la gare d’origine")
         page.close()
 
+    if want("v11c"):
+        # V11, troisième série : Personnaliser (BUG 3), Maison d'origine (D23), langue (D10), présentation (D21)
+        page = open_page(ctx, "/personnaliser", 4000)
+        shot(page, "v11c-personnaliser", "BUG 3 : Personnaliser est une vraie page qui défile (Retour · Personnaliser · OK)")
+        scroll_all(page)
+        shot(page, "v11c-personnaliser-bas", "BUG 3 : on atteint le bas (Minutes à droite, Ajouter une ligne)")
+        page.close()
+        page = open_page(ctx, "/dashboard", 6000)
+        if tap(page, "home-tab-ecran", 1500) and tap(page, "mode-home", 3500):
+            shot(page, "v11c-maison", "D23 : Maison s’ouvre sans rien activer")
+        page.close()
+        page = open_page(ctx, "/reglages/langue", 3000)
+        shot(page, "v11c-langue", "D10 : « Comme le téléphone », la langue réelle dessous")
+        page.close()
+        tour = browser.new_context(viewport={"width": 393, "height": 852}, device_scale_factor=2, is_mobile=True, has_touch=True, locale="fr-FR", timezone_id="Europe/Paris")
+        tour.add_init_script(INIT.replace('localStorage.setItem("tutorial_seen", "\\"1\\"");', ""))
+        tour.add_init_script('localStorage.removeItem("tutorial_seen");')
+        page = open_page(tour, "/dashboard", 7000)
+        for k in range(1, 7):
+            page.wait_for_timeout(1200)
+            shot(page, f"v11c-tuto-{k}", f"D21 : présentation, étape {k} sur 6")
+            if k < 6 and not tap(page, "home-tour-next", 600):
+                break
+        page.close()
+        tour.close()
+
     if want("sombre"):
         # Le même accueil en sombre (Réglages › Apparence › Sombre)
         dark = browser.new_context(viewport={"width": 393, "height": 852}, device_scale_factor=2, is_mobile=True, has_touch=True,

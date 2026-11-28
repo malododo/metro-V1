@@ -6,7 +6,7 @@ import React from "react";
 import { Pressable, Text as RNText, View } from "react-native";
 
 import { Group, SubPage } from "@/src/components/IosList";
-import { getLang, getLangPref, LANG_LABEL, LangPref, setLangPref, t, useLang } from "@/src/i18n";
+import { getLangPref, LANG_LABEL, LangPref, langOf, phoneLocale, setLangPref, t, useLang } from "@/src/i18n";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
 import { haptic } from "@/src/a11y";
 
@@ -44,11 +44,12 @@ export default function Language() {
     );
   };
   return (
-    <SubPage title="Langue" testID="settings-language" lead="La langue de l’appli sur ce téléphone.">
+    <SubPage title="Langue" back="Apparence et langue" testID="settings-language">
+      {/* V11 (D10, maquette « langue-v11 ») : par défaut, comme le téléphone ; la langue réelle dessous */}
       <Group>
-        <Item k="auto" title={t("Automatique")} sub={`${t("Comme le téléphone")} · ${LANG_LABEL[getLang()]}`} />
+        <Item k="auto" title={t("Comme le téléphone")} sub={LANG_LABEL[langOf(phoneLocale())]} />
       </Group>
-      <Group title="Langues" footer="L’écran de l’objet garde le français : ses polices n’ont que l’alphabet latin.">
+      <Group title="Choisir une autre langue" footer="Change les textes de l’appli. Les lignes et les pays couverts restent les mêmes ; l’écran de l’objet garde le français.">
         {ORDER.map((k) => {
           const native = LANG_LABEL[k];
           const here = t(NAME_FR[k]);
