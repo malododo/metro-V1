@@ -122,6 +122,9 @@ def _rows(z: zipfile.ZipFile, name: str) -> Iterable[list[str]]:
         yield from r
 
 
+NUMERIC_HEAD = re.compile(r"\d{2,6}[A-Z]?")  # « 6127 », « 891 » : un numéro de train, pas un terminus
+
+
 def _has_headsigns(z: zipfile.ZipFile) -> bool:
     it = _rows(z, "trips.txt")
     head = next(it, [])
@@ -131,7 +134,8 @@ def _has_headsigns(z: zipfile.ZipFile) -> bool:
     n = filled = 0
     for r in it:
         n += 1
-        filled += bool(i < len(r) and r[i].strip())
+        v = r[i].strip() if i < len(r) else ""
+        filled += bool(v) and not NUMERIC_HEAD.fullmatch(v)  # V11 : SNCF met le numéro du train à la place du terminus
         if n >= 300:
             break
     return filled * 2 >= n
@@ -270,10 +274,13 @@ class Gtfs:
             d = g("direction_id", "0")
             self.trip_dir.append(int(d) if d in ("0", "1") else 0)
             hs = tidy_name(g("trip_headsign"))
+            num = g("trip_short_name")
+            if NUMERIC_HEAD.fullmatch(hs or ""):  # V11 (gares) : le « terminus » est le numéro du train
+                num, hs = num or hs, ""
             if not hs and g("trip_id") in last_stop:  # pas de terminus écrit : le nom du dernier arrêt de la course
                 hs = self.stops.get(last_stop[g("trip_id")][1], ("",))[0]
             self.trip_head.append(hs)
-            self.trip_num.append(g("trip_short_name")[:8])
+            self.trip_num.append(num[:8])
             self.trip_service.append(g("service_id"))
         # calendrier
         self.calendar: dict[str, tuple[str, int, int]] = {}  # service → (jours "1111100", début, fin)

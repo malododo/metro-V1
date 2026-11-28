@@ -159,3 +159,23 @@ class SummerTime(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class UserOff(unittest.TestCase):
+    """V11 (D28) : un réveil éteint dans l'appli ne se rallume plus tout seul."""
+
+    def test_eteint_a_la_main(self):
+        old = [alarm(id="telephone", enabled=True)]
+        new = al.mark_user_off(old, [alarm(id="telephone", enabled=False)])
+        self.assertTrue(new[0]["user_off"])
+        again = al.mark_user_off(new, [alarm(id="telephone", enabled=True)])
+        self.assertFalse(again[0]["user_off"])
+
+    def test_reste_note_tant_quil_est_eteint(self):
+        old = [alarm(id="telephone", enabled=False, user_off=True)]
+        self.assertTrue(al.mark_user_off(old, [alarm(id="telephone", enabled=False)])[0]["user_off"])
+
+    def test_eteint_mais_dans_lhorloge_reste_le_meme(self):
+        a = alarm(id="a1", enabled=False, phone_clock=True)
+        self.assertEqual(al.same_alarm([a], MON + timedelta(days=1)), "a1")
+        self.assertIsNone(al.same_alarm([alarm(id="a1", enabled=False)], MON + timedelta(days=1)))
