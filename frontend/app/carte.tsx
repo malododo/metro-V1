@@ -155,15 +155,28 @@ export default function MapPage() {
     covered.current = n.covered && n.list ? { lat: n.lat, lon: n.lon, at: Date.now() } : null;
     if (n.covered && n.list) setLoading(false);
   };
+  // V11 (D09, « la carte recharge à chaque déplacement ») : les zones déjà demandées au serveur (cercles) restent connues
+  // 5 minutes ; une vue qui tient dans l'une d'elles ne redemande rien et n'affiche plus le chargement
+  const fetched = useRef<{ lat: number; lon: number; r: number; at: number }[]>([]);
   useEffect(() => {
     if (!region || region.zoom < STOPS_FROM) return;
     let live = true;
     const h = setTimeout(() => {
       const c = covered.current;
       if (c && Date.now() - c.at < 3000 && Math.abs(c.lat - region.center.lat) < 0.0005 && Math.abs(c.lon - region.center.lon) < 0.0005) return;
+      const want = Math.min(3000, region.radiusM * 1.15);
+      const now = Date.now();
+      fetched.current = fetched.current.filter((f) => now - f.at < 300000).slice(-30);
+      const inside = fetched.current.some((f) => {
+        const dy = (f.lat - region.center.lat) * 111320;
+        const dx = (f.lon - region.center.lon) * 111320 * Math.cos((region.center.lat * Math.PI) / 180);
+        return Math.hypot(dx, dy) + Math.min(want, region.radiusM) <= f.r;
+      });
+      if (inside) return;
       setLoading(true);
-      fetchMapStops(region.center.lat, region.center.lon, Math.min(3000, region.radiusM * 1.15))
+      fetchMapStops(region.center.lat, region.center.lon, want)
         .then((r) => {
+          fetched.current.push({ lat: region.center.lat, lon: region.center.lon, r: want, at: Date.now() });
           if (live) mergeStops(r.stations);
         })
         .catch(() => undefined)
