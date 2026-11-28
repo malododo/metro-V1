@@ -47,6 +47,7 @@ import { loadNotifPrefs, replaceScheduled } from "@/src/notify";
 import { storage } from "@/src/utils/storage";
 import { fonts, makeStyles, useTheme, radii } from "@/src/theme";
 import { useMetro } from "@/src/useMetro";
+import { useTransportStyle } from "@/src/transportStyle";
 import { usePlace } from "@/src/usePlace";
 import { departureSentence, haptic, reduceMotionNow, useA11y } from "@/src/a11y";
 import { move, spring } from "@/src/motion";
@@ -244,6 +245,8 @@ export default function Dashboard() {
   const leaveIn = here?.leave ?? null;
   const remind = async () => {
     if (!here || leaveIn == null) return;
+    // V11 (D15) : « Me prévenir de partir » coupé dans Notifications : on y mène plutôt que d'ignorer le toucher
+    if ((await loadNotifPrefs()).leave === false) return router.push("/reglages/notifications?from=home" as any);
     const at = new Date(Date.now() + Math.max(0, leaveIn - 0.25) * 60000);
     await replaceScheduled("leave-", [
       { id: "leave-now", title: t("C’est l’heure de partir"), body: `${here.line?.code ? `${here.line.code} · ` : ""}${here.station ?? ""}${here.time ? ` · ${t("départ à")} ${here.time}` : ""}`, date: at, channel: "traffic" },
@@ -324,6 +327,7 @@ export default function Dashboard() {
     flash("Fond noir activé", () => setDark(false));
   };
 
+  const tStyle = useTransportStyle();
   const preset = m.custom ? SCREEN_PRESETS.find((x) => {
     const want = x.widgets().map((w) => `${w.type}${w.x}${w.y}${w.w}${w.h}`).sort().join("|");
     return want === (profile?.widgets ?? []).map((w) => `${w.type}${w.x}${w.y}${w.w}${w.h}`).sort().join("|");
@@ -392,13 +396,24 @@ export default function Dashboard() {
     home: { icon: "house", tint: TINT.green, route: "/screen-editor?screen=home", value: homeOn ? `${homeQ.data?.widgets?.filter((w) => !w.hidden).length ?? 0} ${t("cases")}` : "À activer" },
   };
   const aff = AFFICHAGE[m.mode] ?? AFFICHAGE.transport;
+  // V11 (C03) : les valeurs de la liste — le style de l'écran choisi, les heures du programme, l'état de l'objet
+  const affValue = m.mode === "transport" ? t(m.custom ? preset?.label ?? "Sur mesure" : tStyle.info.label) : AFFICHAGE[m.mode]?.value;
+  const schValue = sch?.enabled ? `${sch.start} – ${sch.end}` : t("Non");
+  const objValue = !v?.device.paired ? t("À relier") : v.device.online === false ? t("Hors ligne") : t("Connecté");
   const CHOSEN: Record<DisplayMode, string> = { transport: "Transport choisi", clock: "Horloge choisie", home: "Maison choisie" };
   // la perturbation que montre l'objet ; sinon la plus grave en cours sur les lignes suivies (pas les travaux à venir)
   const onWall = state === "ok" ? v?.alert_banner ?? allAlerts.find((a) => !a.upcoming && a.kind !== "travaux") ?? null : null;
   const banner = onWall && !(seenAlerts?.[onWall.id] && Date.now() - seenAlerts[onWall.id] < 8 * 3600000) ? onWall : null;
   // l'en-tête (titre de l'écran, Démo, roue) : en haut de la page Écran, ou dans le bandeau de la page Téléphone
-  const header = (onBand: string | null, tour = false, big = false) => (
+  // V11 (D02 · C01) : « Mes transports » a son propre titre (sans menu d'écran) ; les deux en-têtes sont identiques
+  // (même marge, même taille, même roue) : seul le texte change quand on glisse d'une page à l'autre
+  const header = (onBand: string | null, tour = false, big = false, fixedTitle?: string) => (
       <View style={s.header}>
+        {fixedTitle ? (
+          <Text testID="phone-title" style={[s.title, onBand ? { color: onBand, fontSize: big ? 34 : 32, letterSpacing: -0.8 } : null]} numberOfLines={1}>
+            {t(fixedTitle)}
+          </Text>
+        ) : (
         <Pressable
           testID="screen-title"
           ref={titleRef}
@@ -412,6 +427,7 @@ export default function Dashboard() {
           </Text>
           <Lucide name="chevron-down" size={onBand ? 20 : 22} color={onBand ? "rgba(255,255,255,0.85)" : colors.muted} />
         </Pressable>
+        )}
         <View style={s.headRight}>
         {v?.demo ? (
           <Pressable testID="demo-why" onPress={() => router.push("/reglages/serveur?from=home")} hitSlop={8} style={[s.demoPill, { backgroundColor: onBand ? "rgba(255,255,255,0.22)" : TINT.orange + "22" }]}>
@@ -544,16 +560,18 @@ export default function Dashboard() {
               d'iPhone ramenés à 14 */}
           <View style={{ marginTop: -16 }}>
             <Group testID="home-list">
-              <Row testID="open-display" icon={aff.icon} tint={aff.tint} label="Affichage" onPress={() => router.push(aff.route as any)} />
+              {/* V11 (C03, maquette « ecran-v11 ») : chaque ligne porte sa valeur ; « Écran » devient « L'objet » */}
+              <Row testID="open-display" icon={aff.icon} tint={aff.tint} label="Affichage" value={affValue} onPress={() => router.push(aff.route as any)} />
               <Row
                 testID="open-departures"
                 icon="map-pin"
                 tint={TINT.teal}
                 label="Mes lieux"
+                value={[...new Set(screenLines(device).filter((l) => l.visible).map((l) => l.station.name))][0] || profile?.station?.name || undefined}
                 onPress={() => router.push("/departs")}
               />
-              <Row testID="open-planning" icon="calendar-clock" tint={TINT.purple} label="Programme de l’écran" onPress={() => router.push("/reglages/planning?from=home")} />
-              <Row testID="open-screen-settings" icon="rectangle-horizontal" tint={TINT.gray} label="Écran" onPress={() => router.push("/mon-ecran")} />
+              <Row testID="open-planning" icon="calendar-clock" tint={TINT.purple} label="Programme" value={schValue} onPress={() => router.push("/reglages/planning?from=home")} />
+              <Row testID="open-screen-settings" icon="rectangle-horizontal" tint={TINT.gray} label="L’objet" value={objValue} onPress={() => router.push("/mon-ecran")} />
             </Group>
           </View>
         </Appear>
@@ -621,7 +639,7 @@ export default function Dashboard() {
                 <LinearGradient pointerEvents="none" colors={[mixHex(colors.brandPrimary, "#FFFFFF", 0.2), mixHex(colors.brandPrimary, "#000000", 0.1)]} style={StyleSheet.absoluteFill} />
                 <View pointerEvents="none" style={[s.bandOver, { backgroundColor: mixHex(colors.brandPrimary, "#FFFFFF", 0.2) }]} />
                 <View pointerEvents="none" style={s.bandGlow} />
-                <View style={s.bandHeader}>{header(colors.onBrandPrimary)}</View>
+                <View style={s.bandHeader}>{header(colors.onBrandPrimary, false, true, "Mes transports")}</View>
               </>
             ) : (
               <View pointerEvents="none" style={[s.goGlow, { backgroundColor: "#FFFFFF" }]} />
@@ -773,8 +791,8 @@ export default function Dashboard() {
 
       <HomeTabs
         tabs={[
-          { key: "ecran", label: t("Écran"), icon: "monitor", tint: scheme === "dark" ? "#FFFFFF" : "#000000", halo: scheme === "dark" ? GUIMARD.barTabDark : GUIMARD.barTab },
-          { key: "telephone", label: t("Téléphone"), icon: "smartphone" },
+          { key: "ecran", label: t("Mon écran"), icon: "monitor", tint: scheme === "dark" ? "#FFFFFF" : "#000000", halo: scheme === "dark" ? GUIMARD.barTabDark : GUIMARD.barTab },
+          { key: "telephone", label: t("Mes transports"), icon: "smartphone" },
         ]}
         index={homePage}
         onChange={(i) => {
@@ -785,7 +803,7 @@ export default function Dashboard() {
           const inBand = i === 0 || band; // Écran : bandeau vert ; Téléphone : bandeau bleu (s'il est en tête)
           return (
             <View style={{ flex: 1, paddingTop: inBand ? 0 : insets.top }}>
-              {inBand ? null : header(null)}
+              {inBand ? null : header(null, false, false, i === 0 ? undefined : "Mes transports")}
               <ScrollView
                 style={{ flex: 1 }}
                 contentContainerStyle={[s.content, { paddingBottom: insets.bottom + 150 }]}  // V11 (C02) : la dernière tuile passe au-dessus de la barre
@@ -1258,7 +1276,7 @@ const useStyles = makeStyles((c) => ({
   goBand: { marginHorizontal: -16, borderRadius: 0, borderBottomLeftRadius: 32, borderBottomRightRadius: 32, paddingHorizontal: 16, paddingBottom: 68, marginBottom: 0, gap: 0 },
   bandOver: { position: "absolute", left: 0, right: 0, top: -1000, height: 1000 },
   bandGlow: { position: "absolute", top: -100, right: -120, width: 300, height: 300, borderRadius: 150, backgroundColor: "rgba(255,255,255,0.07)" },
-  bandHeader: { marginHorizontal: -16, marginTop: -8 },
+  bandHeader: { marginHorizontal: -16 },  // V11 (C01) : à la même hauteur que l'en-tête de Mon écran
   gearBand: { width: 36, height: 36, borderRadius: 18, backgroundColor: "rgba(255,255,255,0.2)" },
   gearBig: { width: 44, height: 44, borderRadius: 22, backgroundColor: "rgba(255,255,255,0.2)" },
   goTitleBand: { fontSize: 27, lineHeight: 32, letterSpacing: -0.5, marginTop: 13, marginBottom: 14 },

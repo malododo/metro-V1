@@ -2148,6 +2148,18 @@ async def list_gares(q: str = ""):
     return {"gares": out[:20], "realtime": bool(sncf_key() or sncf_net())}
 
 
+@api_router.get("/gares/board")
+async def gare_board(id: str = Query(..., max_length=40), board: Literal["departs", "arrivees"] = "departs"):
+    """V11 (D17) : le tableau d'une grande gare pour l'appli (Horaires › une gare) : départs ou arrivées, avec
+    l'heure prévue, le train, la destination (ou la provenance), la voie si la gare l'annonce, le retard, supprimé."""
+    if not re.fullmatch(r"(sncf:\d{8}|ch:\d{5,9})", id):
+        raise HTTPException(status_code=400, detail="gare inconnue")
+    now = datetime.now(PARIS)
+    rows, demo = await gare_rows(id, now, board)
+    return {"id": id, "board": board, "rows": rows, "demo": demo, "source": "CFF" if id.startswith("ch:") else "SNCF",
+            "updated": now.strftime("%H:%M")}
+
+
 # ---------------------------------------------------------------- weather
 def weather_icon(code: int) -> str:
     if code == 0:

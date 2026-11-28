@@ -124,6 +124,7 @@ export type NotifPrefs = {
   quiet?: boolean; // 10.0 : heures de silence
   quiet_from?: string; // « 22:00 »
   quiet_to?: string; // « 07:00 »
+  leave?: boolean; // V11 (D15) : « Me prévenir de partir » — l'alerte de l'heure de partir, demandée depuis l'accueil
 };
 export const DEFAULT_NOTIF: NotifPrefs = {
   agenda_lead: 60,

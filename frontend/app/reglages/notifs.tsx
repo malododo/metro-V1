@@ -1,4 +1,4 @@
-// Réglages › Du téléphone (V10) : la musique en cours et les mails, sur l'écran.
+// Réglages de l'écran › Messages du téléphone (V11, D15 : autrefois « Du téléphone » ; V10) : la musique en cours et les mails, sur l'écran.
 // L'appli ne lit plus les notifications du téléphone : Google Play Protect bloque l'installation (hors Play Store) des
 // applis qui le demandent. Le serveur lit donc lui-même Spotify, Last.fm (Deezer, Apple Music…) et Gmail.
 // /reglages/messages, /mails et /musique mènent ici.
@@ -147,7 +147,7 @@ export default function Notifs() {
   const np = m.data?.now_playing;
 
   return (
-    <SubPage title="Du téléphone" testID="settings-notifs" lead="L’écran peut montrer la musique que vous écoutez et vos mails.">
+    <SubPage title="Messages du téléphone" back="Réglages de l’écran" testID="settings-notifs" lead="L’écran peut montrer la musique que vous écoutez et vos mails.">
       <Group title="Musique" footer="Le morceau s’affiche un instant en bas de l’écran.">
         <ToggleRow testID="notifs-music" icon="music" tint={TINT.pink} label="En écoute" value={musicOn} onChange={(v) => patch({ music_band: v })} />
         {musicOn ? <MenuRow testID="notifs-music-duration" icon="timer" tint={TINT.orange} label="Pendant" value={device?.music_seconds ?? 60} options={DURATIONS} onChange={(v) => patch({ music_seconds: v })} /> : null}

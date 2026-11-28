@@ -6,7 +6,7 @@ import { useState } from "react";
 import { View } from "react-native";
 
 import { EinkPreview } from "@/src/components/EinkPreview";
-import { AfterTransition, Group, Row, SubPage, TINT } from "@/src/components/IosList";
+import { AfterTransition, SubPage } from "@/src/components/IosList";
 import { GareSheet } from "@/src/components/GareSheet";
 import { Text } from "@/src/components/TText";
 import { PressableScale } from "@/src/components/ui";
@@ -58,20 +58,24 @@ export default function StylePage() {
               );
             })
           : null}
-      </View>
-      {/* V11 (D26) : sous les six styles, l'écran fait à la main (ses cases, où l'on veut), dans l'éditeur existant */}
-      <View style={{ marginTop: 6 }}>
-        <Group>
-          <Row
-            testID="style-custom"
-            icon="layout-grid"
-            tint={TINT.purple}
-            label="Sur mesure"
-            sub="Vos cases, où vous voulez"
-            value={style === "custom" ? "Choisi" : undefined}
-            onPress={() => router.push("/screen-editor" as any)}
-          />
-        </Group>
+        {/* V11 (D26, maquette « style-v11 ») : sous les six styles, la tuile « Sur mesure » ; elle ouvre l'éditeur
+            existant, avec les cases déjà enregistrées */}
+        {cw ? (
+          <PressableScale testID="style-custom" scaleTo={0.97} style={{ width: cw }} onPress={() => router.push("/screen-editor" as any)}>
+            <View style={[s.frame, s.custom, { height: Math.round(cw * 0.6) + 6, borderColor: colors.brandPrimary, backgroundColor: "#FFFFFF" }]}>
+              <View style={[s.block, { flex: 2, backgroundColor: "#111111" }]} />
+              <View style={{ flex: 1, gap: 8 }}>
+                <View style={[s.block, { flex: 1, backgroundColor: "#9A9A9A" }]} />
+                <View style={[s.block, { flex: 1, borderWidth: 1.5, borderStyle: "dashed", borderColor: "#9A9A9A" }]} />
+              </View>
+            </View>
+            <View style={s.labelRow}>
+              <Text style={[s.label, style === "custom" && { color: colors.brandPrimary }]} numberOfLines={1}>{t("Sur mesure")}</Text>
+              <Lucide name="chevron-right" size={17} color={colors.border} />
+            </View>
+            <Text style={s.customSub} numberOfLines={1}>{t("Vos cases, à votre place")}</Text>
+          </PressableScale>
+        ) : null}
       </View>
       <Text style={s.note}>{t("Chaque aperçu montre vos départs du moment, comme l’objet les afficherait.")}</Text>
       <GareSheet visible={gare} onClose={() => { setGare(false); router.back(); }} />
@@ -84,5 +88,8 @@ const useStyles = makeStyles((c) => ({
   frame: { borderRadius: 10, overflow: "hidden" },
   labelRow: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: 8 },
   label: { fontFamily: fonts.semibold, fontSize: 16, color: c.onSurface },
+  custom: { borderWidth: 3, flexDirection: "row", gap: 8, padding: 10 },
+  block: { borderRadius: 6 },
+  customSub: { marginTop: 2, fontFamily: fonts.regular, fontSize: 15, color: c.muted },
   note: { paddingHorizontal: 4, paddingTop: 18, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: c.muted },
 }));

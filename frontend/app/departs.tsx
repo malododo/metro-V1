@@ -14,6 +14,7 @@ import { MAX_PLACES, Place, PLACE_ICONS } from "@/src/api";
 import { Group, Row, SubPage, TINT, useGrouped } from "@/src/components/IosList";
 import { AwayGroup } from "@/src/components/AwayGroup";
 import { screenLines } from "@/src/components/LineSheet";
+import { ScreenCount } from "@/src/components/ScreenCount";
 import { ScreenLinesList } from "@/src/components/ScreenLinesList";
 import { MiniMap } from "@/src/components/MiniMap";
 import { Sheet } from "@/src/components/Sheet";
@@ -78,9 +79,12 @@ export default function Departures() {
         ) : null}
       </View>
 
-      {/* les lignes de l'écran, sans poignée : leur ordre se règle dans Réglages › Transport (V10, point 12) */}
-      <Text style={s.head}>{t("Départs suivis")}</Text>
-      <ScreenLinesList draggable={false} footer={t("L’ordre des lignes sur l’écran se change dans Réglages de l’écran › Transport.")} />
+      {/* V11 (D13) : les lignes de l'écran se rangent ici, à la poignée, avec leur nombre sur l'écran (la page Transport
+          ne garde que le style, ses options et les informations) */}
+      <Text style={s.head}>{t("Lignes sur l’écran")}</Text>
+      <ScreenCount />
+      <Text style={s.head}>{t("Départs suivis, dans l’ordre de l’écran")}</Text>
+      <ScreenLinesList draggable />
 
       {/* ajouter un départ : la carte (toutes les stations autour) ou la recherche (n'importe quelle station, ligne, ville) */}
       <Group>

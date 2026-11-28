@@ -568,6 +568,36 @@ localStorage.setItem("around_open", {json.dumps(json.dumps("0"))});
         page.close()
         put({"transport_style": "epure"})
 
+    if want("v11b"):
+        # V11, deuxième série : chaque page comparée à sa maquette (doc V11)
+        put({"transport_style": "epure", "card_style": "filets"})
+        page = open_page(ctx, "/dashboard", 6000)
+        shot(page, "v11b-mon-ecran", "D02 · C03 : Mon écran — Affichage « Épuré », Mes lieux, Programme, L’objet « Connecté » ; barre Mon écran · Mes transports")
+        scroll_end(page)
+        shot(page, "v11b-mon-ecran-bas", "C02 : on fait défiler jusqu’aux tuiles Message, Dessin, Réveil, Fond noir, au-dessus de la barre")
+        if tap(page, "home-tab-telephone", 2500):
+            shot(page, "v11b-mes-transports", "D02 · C01 : Mes transports a son titre, à la même hauteur que Mon écran")
+        page.close()
+        for route, name, note in (
+            ("/reglages/style", "v11b-style", "D26 : la tuile « Sur mesure » sous les six styles"),
+            ("/reglages/transport", "v11b-transport", "D13 : Transport court — Style, Options (avec la ligne Séparation), Informations"),
+            ("/reglages/separations", "v11b-separation", "D13 : la sous-page Séparation, avec les mêmes choix"),
+            ("/settings", "v11b-reglages", "D13 · D16 : Réglages en quatre familles"),
+            ("/mon-ecran", "v11b-reglages-ecran", "D13 · D16 : Réglages de l’écran, « Messages du téléphone »"),
+            ("/reglages/notifications", "v11b-notifications", "D15 : Notifications — autorisées, Combien, Mes départs, Mes lignes, Le reste"),
+            ("/departs", "v11b-mes-lieux", "D13 : le nombre de lignes et leur ordre, maintenant dans Mes lieux"),
+        ):
+            page = open_page(ctx, route, 6000)
+            if route in ("/reglages/style", "/reglages/transport", "/departs"):
+                scroll_all(page)
+            shot(page, name, note)
+            page.close()
+        page = open_page(ctx, "/gare?id=sncf%3A87686006&name=Paris%20Gare%20de%20Lyon", 9000)
+        shot(page, "v11b-gare-departs", "D17 : Horaires › Paris Gare de Lyon, Départs")
+        if tap(page, "gare-tab-arrivees", 7000):
+            shot(page, "v11b-gare-arrivees", "D17 : Arrivées, « de » la gare d’origine")
+        page.close()
+
     if want("sombre"):
         # Le même accueil en sombre (Réglages › Apparence › Sombre)
         dark = browser.new_context(viewport={"width": 393, "height": 852}, device_scale_factor=2, is_mobile=True, has_touch=True,

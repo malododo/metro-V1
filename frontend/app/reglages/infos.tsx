@@ -11,7 +11,6 @@ import { restartTour } from "@/src/components/HomeTour";
 import { Group, Row, SubPage, TINT, useGrouped } from "@/src/components/IosList";
 import { resetTips } from "@/src/components/Tip";
 import { Text } from "@/src/components/TText";
-import { CHANGELOG } from "@/src/changelog";
 import { t } from "@/src/i18n";
 import { fonts, makeStyles } from "@/src/theme";
 
@@ -33,7 +32,6 @@ export default function Infos() {
       </View>
       <Group>
         <Row testID="row-app-update" icon="download" tint={TINT.gray} label="Mise à jour de l’appli" badge={waiting ? 1 : undefined} onPress={() => router.push("/reglages/mise-a-jour")} />
-        <Row testID="row-whats-new" icon="sparkles" tint={TINT.pink} label="Nouveautés" value={CHANGELOG[0]?.version ?? ""} onPress={() => router.push("/reglages/nouveautes")} />
       </Group>
       <Group title="Aide">
         <Row testID="row-help" icon="life-buoy" tint={TINT.green} label="Aide" onPress={() => router.push("/reglages/aide")} />

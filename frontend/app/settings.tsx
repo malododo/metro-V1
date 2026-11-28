@@ -11,6 +11,8 @@ import { View } from "react-native";
 import { Text } from "@/src/components/TText";
 
 import { useServerStatus, useMyDevices } from "@/src/api";
+import { CHANGELOG } from "@/src/changelog";
+import { useMetro } from "@/src/useMetro";
 import { useAccount } from "@/src/account";
 import { Avatar } from "@/src/components/Avatar";
 import { AppearanceRow } from "@/src/components/AppRows";
@@ -37,6 +39,8 @@ export default function Settings() {
   const [labo] = useLabo();
   const live = st?.live;
   const search = useSettingsSearch();
+  const m = useMetro();
+  const places = m.device?.places?.length ?? 0;
 
   const preset = prefs ? notifPreset(prefs) : "normal";
   const nLabo = laboCount(labo);
@@ -61,33 +65,33 @@ export default function Settings() {
                 {acc ? acc.name || acc.email : "Se connecter"}
               </Text>
               <Text style={s.accSub} numberOfLines={2}>
-                {acc ? t(`Compte, ${screens.length} écrans et partage`) : "Retrouvez vos écrans sur un autre téléphone et partagez-les"}
+                {acc ? t(`Compte, ${screens.length} écrans et partage`) : t("Vos lieux et vos écrans sur tous vos appareils")}
               </Text>
             </View>
             <Lucide name="chevron-right" size={18} color={colors.border} />
           </PressableScale>
-          {/* V10 (version B) : six lignes, de vraies pages réunies */}
-          {!acc ? (
-            <Group>
-              <Row testID="row-screens" icon="monitor-smartphone" tint={TINT.blue} label="Mes écrans" value={`${screens.length}`} onPress={() => router.push("/reglages/objets")} />
-            </Group>
-          ) : null}
-
-          <Group title="Ce téléphone">
-            <Row testID="row-notifications" icon="bell" tint={TINT.red} label="Alertes" value={preset ? NOTIF_PRESET_LABEL[preset] : "Sur mesure"} onPress={() => router.push("/reglages/notifications")} />
-            <Row testID="row-widgets" icon="layout-dashboard" tint={TINT.indigo} label="Widgets et tableau" onPress={() => router.push("/widgets")} />
-          </Group>
-
-          <Group title="L’appli" footer={live === false ? "Les minutes affichées sont inventées : touchez Données et carte pour voir pourquoi et comment corriger." : undefined}>
-            <AppearanceRow />
+          {/* V11 (D13 · D16, maquette « reglages-v11 ») : quatre familles courtes, chaque réglage à un seul endroit */}
+          <Group title="Mes transports" footer={live === false ? "Les minutes affichées sont inventées : touchez Horaires et carte pour voir pourquoi et comment corriger." : undefined}>
+            <Row testID="row-places" icon="map-pin" tint={TINT.teal} label="Mes lieux" value={places ? `${places}` : undefined} onPress={() => router.push("/departs")} />
+            <Row testID="row-notifications" icon="bell" tint={TINT.red} label="Notifications" value={preset ? NOTIF_PRESET_LABEL[preset] : "Sur mesure"} onPress={() => router.push("/reglages/notifications")} />
             <Row
               testID="row-server"
               icon="map"
-              tint={live === false ? TINT.orange : TINT.green}
-              label="Données et carte"
-              value={stErr ? "Injoignable" : st ? (live ? "En direct" : "Démo") : "…"}
+              tint={TINT.orange}
+              label="Horaires et carte"
+              value={stErr ? "Injoignable" : st ? (live ? "À jour" : "Démo") : "…"}
               onPress={() => router.push("/reglages/donnees")}
             />
+          </Group>
+
+          <Group title="Mon écran">
+            <Row testID="row-screens" icon="monitor" tint={TINT.blue} label="Mes écrans" value={`${screens.length}`} onPress={() => router.push("/reglages/objets")} />
+            <Row testID="elsewhere-screen-settings" icon="rectangle-horizontal" tint={TINT.gray} label="Réglages de l’écran" onPress={() => router.push("/mon-ecran")} />
+          </Group>
+
+          <Group title="L’appli">
+            <Row testID="row-widgets" icon="layout-dashboard" tint={TINT.indigo} label="Widgets" onPress={() => router.push("/widgets")} />
+            <AppearanceRow />
             <Row
               testID="row-labo"
               icon="flask-conical"
@@ -106,13 +110,9 @@ export default function Settings() {
             />
           </Group>
 
-          <Group>
+          <Group title="Aide">
+            <Row testID="row-whats-new" icon="sparkles" tint={TINT.pink} label="Nouveautés" value={CHANGELOG[0]?.version ?? ""} onPress={() => router.push("/reglages/nouveautes")} />
             <Row testID="row-infos" icon="life-buoy" tint={TINT.green} label="Aide et infos" badge={appUpdate.state === "available" || appUpdate.state === "ready" ? 1 : undefined} onPress={() => router.push("/reglages/infos")} />
-          </Group>
-
-          {/* l'autre endroit : ce que fait l'objet (un lien, jamais une copie) */}
-          <Group footer="Ce que fait l’objet (réveils, veille et nuit, son, photo, batterie…) se règle à part, depuis la partie Écran de l’accueil.">
-            <Row testID="elsewhere-screen-settings" icon="monitor" tint={TINT.gray} label="Réglages de l’écran" onPress={() => router.push("/mon-ecran")} />
           </Group>
         </>
       )}
