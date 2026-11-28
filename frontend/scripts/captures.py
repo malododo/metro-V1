@@ -538,14 +538,12 @@ localStorage.setItem("around_open", {json.dumps(json.dumps("0"))});
         object_sync()
         page = open_page(ctx, "/reglages/reveils", 4500)
         shot(page, "v11-reveils-confirme", "D28 : chaque réveil dit « Allumé / Éteint sur l’objet · confirmé à HH:MM » (l’objet vient de les lire)")
-        scroll_all(page)
-        shot(page, "v11-reveils-son-bas", "règle 14 : Son épuré (libellé, valeur, une action), sans les longs textes sous chaque groupe")
+        if tap(page, "sound-ringtone-page", 3000):
+            shot(page, "v11-sonnerie", "Son › Sonnerie : sa page (sonnerie, volume, votre son, clic, carillon)")
         page.close()
         put({"alarms": [ALARMS[0], {**ALARMS[1], "enabled": True}]})  # l'appli change un réveil : l'objet ne l'a pas encore lu
         page = open_page(ctx, "/reglages/reveils", 4500)
         shot(page, "v11-reveils-envoi", "D28 : juste après un changement, « Envoi à l’objet… » tant que l’objet ne l’a pas relu")
-        if tap(page, "alarms-learn", 1500):
-            shot(page, "v11-reveils-en-savoir-plus", "règle 14 : « En savoir plus » ouvre les explications dans une feuille")
         page.close()
         object_sync()
 

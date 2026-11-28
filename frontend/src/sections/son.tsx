@@ -82,9 +82,9 @@ export default function SoundSettings() {
   };
 
   return (
-    <SubPage title="Son" testID="settings-sound" lead="Les sons de l’objet : la sonnerie du réveil, le clic du bouton et le carillon des heures.">
+    <SubPage title="Sonnerie" back="Réveils et son" testID="settings-sound">
       <Group title="Réveil">
-        <MenuRow testID="sound-ringtone" icon="music" tint={TINT.red} label="Sonnerie" value={snd.ringtone} options={tones} onChange={(v) => set({ ringtone: v })} />
+        <MenuRow testID="sound-ringtone" icon="bell" tint={TINT.red} label="Sonnerie" value={snd.ringtone} options={tones} onChange={(v) => set({ ringtone: v })} />
         <View style={s.volume}>
           <Text style={s.volLabel}>Volume</Text>
           <View style={s.steps}>
@@ -95,7 +95,7 @@ export default function SoundSettings() {
             ))}
           </View>
         </View>
-        <Row testID="sound-test" icon="volume-2" tint={TINT.blue} label={sent ? "Envoyé : écoutez l’objet" : "Écouter sur l’objet"} chevron={false} onPress={sent ? undefined : test} />
+        <Row testID="sound-test-here" icon="volume-2" tint={TINT.blue} label="Écouter sur l’objet" value={sent ? "Envoyé" : undefined} onPress={sent ? undefined : test} />
       </Group>
 
       <Group title="Votre son">
