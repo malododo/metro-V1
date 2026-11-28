@@ -3,6 +3,20 @@ export type Release = { version: string; date: string; title: string; items: str
 
 export const CHANGELOG: Release[] = [
   {
+    version: "10.5.1",
+    date: "28 novembre 2026",
+    title: "Corrections",
+    items: [
+      "Un réveil éteint dans l’appli ne se rallume plus tout seul.",
+      "Autour de moi répond dès le premier toucher, et dit quand il cherche votre position.",
+      "L’aperçu de l’écran garde l’heure et dit clairement quand il n’y a pas de départ.",
+      "« Personnaliser cette page » descend jusqu’en bas, même sur un petit téléphone.",
+      "Accueil Écran : moins de vide, et les tuiles du bas ne passent plus sous la barre.",
+      "Gares : la vraie destination et le type de train au lieu d’un numéro.",
+      "Les trains vers « Paris Saint-Lazare » s’affichent pour un sens enregistré « Gare Saint-Lazare ».",
+    ],
+  },
+  {
     version: "10.5",
     date: "24 novembre 2026",
     title: "Plus clair, plus simple",
