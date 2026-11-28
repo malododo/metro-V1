@@ -32,6 +32,7 @@ export const DEFAULT_SHORTCUTS: ShortcutKey[] = ["leave", "alerts", "map", "time
 export const shortcutMeta = (k: ShortcutKey) => SHORTCUTS.find((x) => x.key === k)!;
 /** Le raccourci peut-il servir ? (ceux du Labo, seulement quand leur fonction est allumée) */
 export const shortcutAvailable = (k: ShortcutKey, labo: LaboFlags) => {
+  if (k === "board") return false; // V11 (D01) : le mode tableau disparaît des menus
   const m = shortcutMeta(k);
   return !m.labo || labo[m.labo] === true;
 };
@@ -75,3 +76,54 @@ export function useShortcuts(): [ShortcutKey[], (k: ShortcutKey[]) => void] {
   };
   return [list, save];
 }
+
+// ---------------------------------------------------------------- V11 (D18) : la taille des raccourcis, et ceux de Mon écran
+// Un raccourci agrandi (tiré par son coin, dans l'appui long) prend deux places. Gardé sur ce téléphone, par page.
+const lists: Record<string, string[] | undefined> = {};
+const listSubs: Record<string, Set<(v: string[]) => void>> = {};
+export function useStoredList(key: string, def: string[]): [string[], (v: string[]) => void] {
+  const [v, setV] = useState<string[]>(lists[key] ?? def);
+  useEffect(() => {
+    const subs = (listSubs[key] ??= new Set());
+    subs.add(setV);
+    if (!lists[key])
+      storage
+        .getItem(key, "")
+        .then((raw) => {
+          let x = def;
+          try {
+            if (raw) {
+              const p = JSON.parse(String(raw));
+              if (Array.isArray(p)) x = p.filter((k) => typeof k === "string");
+            }
+          } catch {}
+          lists[key] = x;
+          subs.forEach((f) => f(x));
+        })
+        .catch(() => undefined);
+    return () => {
+      subs.delete(setV);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key]);
+  const save = (x: string[]) => {
+    lists[key] = x;
+    (listSubs[key] ?? new Set()).forEach((f) => f(x));
+    storage.setItem(key, JSON.stringify(x)).catch(() => undefined);
+  };
+  return [v, save];
+}
+export const WIDE_KEY = { phone: "phone_shortcuts_wide_v1", screen: "screen_tiles_wide_v1" };
+
+// Les tuiles de Mon écran (Message, Dessin, Réveil, Fond noir…) : leur dessin à elles (tuile blanche, rond de couleur)
+export type ScreenTileKey = "message" | "drawing" | "alarm" | "dark" | "pause" | "photo";
+export const SCREEN_TILES: { key: ScreenTileKey; label: string; sub: string; icon: string; tint: string }[] = [
+  { key: "message", label: "Message", sub: "Écrire un mot sur l’écran", icon: "message-square", tint: "#FF9500" },
+  { key: "drawing", label: "Dessin", sub: "Dessiner sur l’écran", icon: "pencil", tint: "#FF2D55" },
+  { key: "alarm", label: "Réveil", sub: "Le prochain réveil, et l’allumer", icon: "alarm-clock", tint: "#34C759" },
+  { key: "dark", label: "Fond noir", sub: "L’écran en blanc sur noir", icon: "moon", tint: "#5856D6" },
+  { key: "pause", label: "Pause", sub: "Mettre l’écran en veille une heure", icon: "pause", tint: "#FF9500" },
+  { key: "photo", label: "Photo", sub: "Envoyer une photo à l’écran", icon: "image", tint: "#30B0C7" },
+];
+export const DEFAULT_SCREEN_TILES: ScreenTileKey[] = ["message", "drawing", "alarm", "dark"];
+export const MAX_SCREEN_TILES = 4;

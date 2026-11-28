@@ -31,7 +31,7 @@ export const SETTINGS_INDEX: SettingEntry[] = [
   E("ecran", "Réglages de l’écran", "L’objet", "rectangle-horizontal", C.gray, "/reglages/objet", "wifi wi-fi connexion connecte programme firmware mise a jour code appairage qr bouton"),
   // ---- Réglages de l'écran › Ce que l'écran montre
   E("ecran", "Ce que l’écran montre", "Envoyer à l’écran", "send", C.teal, "/reglages/envoyer", "envoyer message mot texte bandeau ecrire pensee du jour"),
-  E("ecran", "Envoyer à l’écran", "Dessin", "pencil", C.yellow, "/reglages/dessin", "dessiner croquis"),
+  E("ecran", "Envoyer à l’écran", "Dessin", "pencil", C.pink, "/reglages/dessin", "dessiner croquis"),
   E("ecran", "Envoyer à l’écran", "Photo", "image", C.teal, "/reglages/photo", "image cadre photo souvenir"),
   E("ecran", "Ce que l’écran montre", "Agenda", "calendar-days", C.pink, "/reglages/agenda", "calendrier rendez-vous google outlook evenement"),
   E("ecran", "Agenda", "Anniversaires", "cake", C.purple, "/reglages/anniversaires", "fete anniversaire age"),
@@ -61,10 +61,9 @@ export const SETTINGS_INDEX: SettingEntry[] = [
   E("telephone", "Notifications", "Rappels de l’agenda", "calendar-days", C.pink, "/reglages/notifications", "rendez-vous rappel calendrier agenda"),
   E("telephone", "Notifications", "Dernier métro", "moon-star", C.indigo, "/reglages/notifications", "dernier metro soir rentrer"),
   E("telephone", "Notifications", "Réveil du téléphone", "alarm-clock", C.orange, "/reglages/reveil-telephone", "horloge alarme telephone android relier suivre reveil du telephone heure du coucher heures suivies"),
-  E("telephone", "Ce téléphone", "Widgets et tableau", "layout-dashboard", C.indigo, "/widgets", "ecran d'accueil android widget widgets"),
-  E("telephone", "Widgets et tableau", "Créer un widget", "sparkles", C.indigo, "/widget-creer", "decrire compose mes mots widget meteo metro du matin"),
-  E("telephone", "Widgets et tableau", "Apparence des widgets", "layout-dashboard", C.indigo, "/widgets", "widget clair sombre minutes heures toucher xiaomi hyperos demarrage automatique batterie"),
-  E("telephone", "Widgets et tableau", "Mode tableau", "tablet", C.teal, "/widgets", "tablette plein ecran grand mur ordinateur veilleuse horloge oled"),
+  E("telephone", "L’appli", "Widgets", "layout-dashboard", C.indigo, "/widgets", "ecran d'accueil android widget widgets"),
+  E("telephone", "Widgets", "Créer un widget", "sparkles", C.indigo, "/widgets?tab=creer", "decrire compose mes mots widget meteo metro du matin"),
+  E("telephone", "Widgets", "Apparence des widgets", "layout-dashboard", C.indigo, "/widgets", "widget clair sombre minutes heures toucher xiaomi hyperos demarrage automatique batterie"),
   E("telephone", "Ce téléphone", "Carte", "map", C.green, "/carte?want=lines", "plan carte stations arrets autour ou trouver"),
   E("telephone", "Ce téléphone", "Itinéraire", "route", C.blue, "/itineraire", "trajet aller chemin"),
   // ---- Réglages du téléphone › L'appli

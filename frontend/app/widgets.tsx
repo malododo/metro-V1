@@ -1,18 +1,18 @@
-// Téléphone › Widgets (10.0, maquette QH10-09) : les widgets posés sur l'écran d'accueil, « Créer un widget » (le
+// Réglages › Widgets (V11 : onglets Tous / Créer ; le mode tableau n'est plus là). 10.0, maquette QH10-09 : les widgets posés sur l'écran d'accueil, « Créer un widget » (le
 // widget décrit avec vos mots), ce qui vaut pour tous les widgets (apparence, minutes ou heures, ce que fait un
 // toucher), l'aide pour Xiaomi / HyperOS (démarrage automatique, batterie sans restriction : sinon les widgets
 // prennent du retard), puis tous les widgets à ajouter, chacun dessiné à sa taille avec vos départs (le même dessin
 // que sur Android, src/widget/Preview.tsx). Pas de couleurs en plus : celles des lignes et de l'appli.
 import Lucide from "@react-native-vector-icons/lucide";
-import { useFocusEffect, useRouter } from "expo-router";
+import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Animated, Platform, Pressable, useWindowDimensions, View } from "react-native";
 
 import { askBatteryUnrestricted, autostartState, batteryUnrestricted, openAutostart, phoneMaker } from "@/modules/app-icon";
 import { Group, MenuRow, Row, Section, SubPage, TINT, ToggleRow, useGrouped } from "@/src/components/IosList";
-import BoardPart from "@/src/sections/tableau";
+import WidgetCreer from "@/src/sections/widget-creer";
 import { Text } from "@/src/components/TText";
-import { LineBadge, PressableScale } from "@/src/components/ui";
+import { LineBadge, PressableScale, Segmented } from "@/src/components/ui";
 import { CountdownPreview, widgetSize } from "@/src/components/WidgetPreviews";
 import { getLang, t } from "@/src/i18n";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
@@ -64,9 +64,16 @@ export default function Widgets() {
   const [toast, setToast] = useState<{ text: string; ok: boolean } | null>(null);
   const toastV = useRef(new Animated.Value(0)).current;
   const [spots, setSpots] = useState<Record<string, SpotWeather | null>>({}); // la météo des lieux des widgets « Composé »
-  const [openKind, setOpenKind] = useState<string | null>(null); // l'aperçu montré en grand
+  const { tab: tab0 } = useLocalSearchParams<{ tab?: string }>();
+  const [tab, setTab] = useState<"tous" | "creer">(tab0 === "creer" ? "creer" : "tous");
 
   // relu à chaque retour sur la page (un widget posé, une phrase créée, un réglage de Xiaomi changé)
+  const reload = () => {
+    loadRecipes().then(setStore).catch(() => undefined);
+    placedWidgets()
+      .then((p) => setPlaced(Platform.OS === "android" ? p : null))
+      .catch(() => undefined);
+  };
   useFocusEffect(
     useCallback(() => {
       placedWidgets()
@@ -147,132 +154,127 @@ export default function Widgets() {
     return { w: z.w, h: k.rows === 3 ? Math.round(z.w * 0.8) : z.h };
   };
 
+  // V11 (D14 · D01, maquettes « wid-c2-tous » et « wid-c2-creer ») : deux onglets. « Tous » : chaque widget dessiné à sa
+  // vraie forme et à sa taille, « ✓ posé » sur ceux déjà sur l'écran d'accueil ; un toucher l'ajoute. « Créer » : la phrase,
+  // ce que l'appli a compris, l'aperçu, « Ajouter à l'écran d'accueil », et dessous les widgets déjà créés.
+  const ORDER = ["QuaiDheure", "QuaiDepart", "QuaiLignes", "QuaiPartir", "expo.modules.appicon.CountdownWidget", "QuaiJournee", "QuaiTrafic", "QuaiReveil"];
+  const cell = (name: string) => {
+    const k = kindOf(name)!;
+    const wide = k.cols === 4;
+    const z = sizeFor(k, wide ? W : half);
+    const on = isPlaced(name);
+    return (
+      <PressableScale key={name} testID={`widget-card-${name}`} scaleTo={0.97} onPress={() => (on ? showToast(`${t(k.label)} · ${t("déjà posé")}`, true) : add(k))} style={{ width: wide ? W : half, alignItems: "center" }}>
+        <View style={s.shadow}>{draw(name, z.w, z.h)}</View>
+        <Text style={s.cellName} numberOfLines={1}>
+          {t(k.label)}
+          {on ? <Text style={[s.cellPosed, { color: colors.success }]}>{`  ✓ ${t("posé")}`}</Text> : null}
+        </Text>
+      </PressableScale>
+    );
+  };
   return (
     <View style={{ flex: 1 }}>
-      <SubPage title="Widgets et tableau" back="Réglages" testID="widgets-page" lead="OptiGo sur l’écran d’accueil du téléphone, sans ouvrir l’appli.">
-        {waiting.length ? (
-          <Group title="Décrits, à poser" footer="Appui long sur l’écran d’accueil › Widgets › OptiGo › « Composé » : il prend la dernière phrase créée." testID="widgets-a-poser">
-            {waiting.map((r) => (
-              <Pressable key={r.id} testID={`widget-phrase-${r.id}`} onPress={() => router.push(`/widget-creer?id=${r.id}` as any)} style={({ pressed }) => [s.prow, pressed && { backgroundColor: colors.surfaceTertiary }]}>
-                <Thumb line={null} count={0} icon="sparkles" compose />
-                <Text style={[s.plabel, { flex: 1, paddingVertical: 14 }]} numberOfLines={2}>
-                  {quote(r.text)}
-                </Text>
-                <Lucide name="chevron-right" size={18} color={colors.border} />
-              </Pressable>
-            ))}
-          </Group>
-        ) : null}
+      <SubPage title="Widgets" back="Réglages" testID="widgets-page">
+        <View style={{ marginTop: 14 }}>
+          <Segmented
+            testID="widgets-tab"
+            value={tab}
+            onChange={setTab}
+            options={[
+              { value: "tous" as const, label: t("Tous") },
+              { value: "creer" as const, label: t("Créer") },
+            ]}
+          />
+        </View>
 
-        {/* V10.5 (version B) : les widgets rangés selon ce qu'on veut savoir ; un aperçu, « Ajouter » ou « Posé ✓ » ;
-            un toucher sur la ligne montre l'aperçu en grand */}
-        {GROUPS.map((gr) => (
-          <View key={gr.title}>
-            <Text style={s.head}>{t(gr.title)}</Text>
-            <View style={[s.card, { backgroundColor: g.card }]}>
-              {gr.names.map((name, i) => {
-                const k = kindOf(name)!;
-                const z = sizeFor(k, k.cols === 4 ? W - 32 : half - 24);
-                const scale = Math.min(92 / z.w, 64 / z.h);
-                const on = isPlaced(name);
-                const open = openKind === name;
-                return (
-                  <View key={name} testID={`widget-card-${name}`} style={i ? s.sepTop : undefined}>
-                    <Pressable onPress={() => setOpenKind(open ? null : name)} style={({ pressed }) => [s.wrow, pressed && { backgroundColor: colors.surfaceTertiary }]}>
-                      <View style={[s.thumbBox, { backgroundColor: well }]}>
-                        <View style={{ position: "absolute", left: (92 - z.w) / 2, top: (64 - z.h) / 2, width: z.w, height: z.h, transform: [{ scale }] }}>{draw(name, z.w, z.h)}</View>
-                      </View>
-                      <View style={{ flex: 1, gap: 1 }}>
-                        <Text style={s.name} numberOfLines={1}>{t(k.label)}</Text>
-                        <Text style={s.sub} numberOfLines={1}>{t(k.cols === 4 ? (k.rows >= 3 ? "Grand" : k.rows === 1 ? "Large" : "Moyen") : k.rows === 1 ? "Petit, en largeur" : "Petit")}</Text>
-                      </View>
-                      {on ? (
-                        <Text style={[s.posed, { color: colors.success }]}>{t("Posé ✓")}</Text>
-                      ) : (
-                        <PressableScale testID={`widget-add-${name}`} onPress={() => add(k)} scaleTo={0.94} style={[s.add, { backgroundColor: colors.brandHalo }]}>
-                          <Text style={[s.addText, { color: colors.brandPrimary }]}>{t("Ajouter")}</Text>
-                        </PressableScale>
-                      )}
-                    </Pressable>
-                    {open ? (
-                      <View style={[s.well, { backgroundColor: well, marginHorizontal: 12, marginBottom: 12, borderRadius: 16 }]} testID={`widget-big-${name}`}>
-                        {draw(name, z.w, z.h)}
-                        <Text style={[s.sub, { marginTop: 10, textAlign: "center", paddingHorizontal: 12 }]}>{t(k.sub)}</Text>
-                      </View>
-                    ) : null}
-                  </View>
-                );
-              })}
+        {tab === "tous" ? (
+          <>
+            <View style={s.grid} testID="widgets-grid">
+              {ORDER.map(cell)}
             </View>
-          </View>
-        ))}
+            <Text style={s.foot}>{t("Touchez un widget pour l’ajouter à l’écran d’accueil.")}</Text>
 
-        <Text style={s.head}>{t("À ma façon")}</Text>
-        <Group>
-          <Row testID="widgets-creer" icon="sparkles" tint={TINT.indigo} label="Créer un widget avec vos mots" value={isPlaced("QuaiCompose") ? t("Posé ✓") : undefined} onPress={() => router.push("/widget-creer")} />
-        </Group>
+            <Group title="Pour tous les widgets" testID="widgets-communs">
+              <MenuRow
+                testID="widgets-apparence"
+                label="Thème"
+                value={prefs.theme}
+                options={[
+                  { value: "auto", label: "Automatique", sub: "Comme le téléphone" },
+                  { value: "light", label: "Clair" },
+                  { value: "dark", label: "Sombre" },
+                ]}
+                onChange={(v) => setPref({ theme: v })}
+              />
+              <MenuRow
+                testID="widgets-toucher"
+                label="Toucher un widget"
+                value={prefs.tap}
+                options={[
+                  { value: "app", label: "Ouvre l’appli" },
+                  { value: "refresh", label: "Le met à jour" },
+                  { value: "route", label: "Ouvre l’itinéraire" },
+                ]}
+                onChange={(v) => setPref({ tap: v })}
+              />
+              <MenuRow
+                testID="widgets-passages"
+                label="Les passages"
+                value={prefs.units}
+                options={[
+                  { value: "min", label: "En minutes", sub: "« 4 min », juste à chaque mise à jour" },
+                  { value: "time", label: "À l’heure", sub: "« 8:42 », toujours juste" },
+                ]}
+                onChange={(v) => setPref({ units: v })}
+              />
+              <ToggleRow testID="widgets-lignes-sombre" label="Mes lignes en sombre" value={prefs.linesDark} onChange={(v) => setPref({ linesDark: v })} />
+            </Group>
 
-        {/* pour tous les widgets */}
-        <Group title="Tous les widgets" testID="widgets-communs">
-          <MenuRow
-            testID="widgets-apparence"
-            label="Apparence"
-            value={prefs.theme}
-            options={[
-              { value: "auto", label: "Automatique", sub: "Comme le téléphone" },
-              { value: "light", label: "Clair" },
-              { value: "dark", label: "Sombre" },
-            ]}
-            onChange={(v) => setPref({ theme: v })}
-          />
-          <ToggleRow testID="widgets-lignes-sombre" label="Mes lignes en sombre" value={prefs.linesDark} onChange={(v) => setPref({ linesDark: v })} />
-          <MenuRow
-            testID="widgets-passages"
-            label="Les passages"
-            value={prefs.units}
-            options={[
-              { value: "min", label: "En minutes", sub: "« 4 min », juste à chaque mise à jour" },
-              { value: "time", label: "À l’heure", sub: "« 8:42 », toujours juste" },
-            ]}
-            onChange={(v) => setPref({ units: v })}
-          />
-          <MenuRow
-            testID="widgets-toucher"
-            label="Toucher un widget"
-            value={prefs.tap}
-            options={[
-              { value: "app", label: "Ouvre l’appli" },
-              { value: "refresh", label: "Le met à jour" },
-              { value: "route", label: "Ouvre l’itinéraire" },
-            ]}
-            onChange={(v) => setPref({ tap: v })}
-          />
-        </Group>
-
-        {/* Xiaomi / HyperOS : sans démarrage automatique, les widgets prennent du retard */}
-        {strict ? (
-          <View style={[s.tip, { backgroundColor: allOk ? g.card : scheme === "dark" ? "#2B2416" : "#FFF6E6" }]} testID="widgets-aide-xiaomi">
-            <Text style={s.tipText}>
-              <Text style={s.tipStrong}>{`${/xiaomi|redmi|poco/.test(maker) ? "Xiaomi" : t("Ce téléphone")}${colon()}`}</Text>
-              {t(allOk ? "tout est réglé, les widgets restent à l’heure." : "autorisez le démarrage automatique et la batterie sans restriction, pour que les widgets restent à l’heure.")}
-            </Text>
-            <Pressable testID="widgets-autostart" onPress={() => openAutostart()} style={s.tipRow} hitSlop={4}>
-              <Lucide name={phone.autostart === "on" ? "circle-check" : "rocket"} size={18} color={phone.autostart === "on" ? colors.muted : colors.brandPrimary} />
-              <Text style={[s.tipLink, { color: phone.autostart === "on" ? colors.muted : colors.brandPrimary }]}>
-                {t(phone.autostart === "on" ? "Démarrage automatique autorisé" : "Ouvrir le démarrage automatique")}
-              </Text>
-            </Pressable>
-            <Pressable testID="widgets-batterie" onPress={() => askBatteryUnrestricted()} style={s.tipRow} hitSlop={4}>
-              <Lucide name={phone.battery ? "circle-check" : "battery"} size={18} color={phone.battery ? colors.muted : colors.brandPrimary} />
-              <Text style={[s.tipLink, { color: phone.battery ? colors.muted : colors.brandPrimary }]}>{t(phone.battery ? "Batterie sans restriction" : "Régler la batterie")}</Text>
-            </Pressable>
-          </View>
-        ) : null}
-
-        <Text style={s.foot}>{t("Les widgets suivent l’appli : vos lignes et leur ordre viennent de « Mes lieux ».")}</Text>
-        <Section title="Mode tableau">
-          <BoardPart />
-        </Section>
+            {/* Xiaomi / HyperOS : sans démarrage automatique, les widgets prennent du retard */}
+            {strict ? (
+              <View style={[s.tip, { backgroundColor: allOk ? g.card : scheme === "dark" ? "#2B2416" : "#FFF6E6" }]} testID="widgets-aide-xiaomi">
+                <Text style={s.tipText}>
+                  <Text style={s.tipStrong}>{`${/xiaomi|redmi|poco/.test(maker) ? "Xiaomi" : t("Ce téléphone")}${colon()}`}</Text>
+                  {t(allOk ? "tout est réglé, les widgets restent à l’heure." : "autorisez le démarrage automatique et la batterie sans restriction, pour que les widgets restent à l’heure.")}
+                </Text>
+                <Pressable testID="widgets-autostart" onPress={() => openAutostart()} style={s.tipRow} hitSlop={4}>
+                  <Lucide name={phone.autostart === "on" ? "circle-check" : "rocket"} size={18} color={phone.autostart === "on" ? colors.muted : colors.brandPrimary} />
+                  <Text style={[s.tipLink, { color: phone.autostart === "on" ? colors.muted : colors.brandPrimary }]}>
+                    {t(phone.autostart === "on" ? "Démarrage automatique autorisé" : "Ouvrir le démarrage automatique")}
+                  </Text>
+                </Pressable>
+                <Pressable testID="widgets-batterie" onPress={() => askBatteryUnrestricted()} style={s.tipRow} hitSlop={4}>
+                  <Lucide name={phone.battery ? "circle-check" : "battery"} size={18} color={phone.battery ? colors.muted : colors.brandPrimary} />
+                  <Text style={[s.tipLink, { color: phone.battery ? colors.muted : colors.brandPrimary }]}>{t(phone.battery ? "Batterie sans restriction" : "Régler la batterie")}</Text>
+                </Pressable>
+              </View>
+            ) : null}
+          </>
+        ) : (
+          <>
+            <Section title="">
+              <WidgetCreer embedded onCreated={reload} />
+            </Section>
+            {store.list.length ? (
+              <Group title="Mes widgets créés" testID="widgets-crees">
+                {store.list.map((r) => {
+                  const posed = Object.values(store.byWidget).includes(r.id);
+                  const when = r.created ? new Date(r.created).toLocaleDateString(getLang(), { day: "numeric", month: "short" }) : "";
+                  return (
+                    <Row
+                      key={r.id}
+                      testID={`widget-phrase-${r.id}`}
+                      label={r.text}
+                      sub={[when ? `${t("Créé le")} ${when}` : "", posed ? t("posé") : t("à poser")].filter(Boolean).join(" · ")}
+                      onPress={() => router.push(`/widget-creer?id=${r.id}` as any)}
+                    />
+                  );
+                })}
+              </Group>
+            ) : null}
+          </>
+        )}
         <View style={{ height: 70 }} />
       </SubPage>
       {toast ? (
@@ -349,7 +351,10 @@ const useStyles = makeStyles((c) => ({
   add: { height: 34, paddingHorizontal: 14, borderRadius: 14, justifyContent: "center" },
   addText: { fontFamily: fonts.semibold, fontSize: 16 },
   plus: { position: "absolute", top: 8, right: 8, width: 30, height: 30, borderRadius: 15, alignItems: "center", justifyContent: "center" },
-  grid: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
+  grid: { flexDirection: "row", flexWrap: "wrap", gap: 12, rowGap: 18, marginTop: 18 },
+  shadow: { shadowColor: "#000", shadowOpacity: 0.08, shadowRadius: 10, shadowOffset: { width: 0, height: 2 }, elevation: 3, borderRadius: 22 },
+  cellName: { marginTop: 8, fontFamily: fonts.semibold, fontSize: 15, color: c.onSurface, textAlign: "center" },
+  cellPosed: { fontFamily: fonts.semibold, fontSize: 15 },
   foot: { marginTop: 20, paddingHorizontal: 4, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: c.muted },
   toast: { position: "absolute", left: 24, right: 24, bottom: 34, minHeight: 50, borderRadius: 25, flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 18, paddingVertical: 12 },
   toastText: { flex: 1, fontFamily: fonts.semibold, fontSize: 14 },

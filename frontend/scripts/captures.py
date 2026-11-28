@@ -629,6 +629,50 @@ localStorage.setItem("around_open", {json.dumps(json.dumps("0"))});
         page.close()
         tour.close()
 
+    def long_press(page, test_id: str, wait_ms: int = 1500) -> bool:
+        try:
+            el = page.get_by_test_id(test_id).first
+            box = el.bounding_box()
+            page.mouse.move(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
+            page.mouse.down()
+            page.wait_for_timeout(900)
+            page.mouse.up()
+            page.wait_for_timeout(wait_ms)
+            return True
+        except Exception as e:  # noqa: BLE001
+            done.append(f"appui long sur {test_id} impossible : {e}"[:200])
+            return False
+
+    if want("v11d"):
+        # V11, quatrième série : Widgets (D14 · D01) et raccourcis (D18)
+        page = open_page(ctx, "/widgets", 6000)
+        shot(page, "v11d-widgets-tous", "D14 : Widgets › Tous — chaque widget à sa vraie forme")
+        scroll_all(page)
+        shot(page, "v11d-widgets-tous-bas", "D14 : le bas de « Tous » : les autres widgets et « Pour tous les widgets »")
+        page.close()
+        page = open_page(ctx, "/widgets?tab=creer", 5000)
+        try:
+            page.get_by_test_id("widget-creer-texte").first.fill("mon métro du matin et la météo")
+            page.wait_for_timeout(3500)
+        except Exception as e:  # noqa: BLE001
+            done.append(f"phrase du widget impossible : {e}"[:200])
+        shot(page, "v11d-widgets-creer", "D14 : Widgets › Créer — la phrase, ce qui est compris, l’aperçu")
+        page.close()
+        page = open_page(ctx, "/dashboard", 6000)
+        if tap(page, "home-tab-telephone", 2500):
+            if long_press(page, "phone-leave"):
+                shot(page, "v11d-raccourci-menu", "D18 : appui long sur un raccourci de Mes transports — Changer, Déplacer, Retirer, et le coin")
+                if tap(page, "shortcut-resize", 2000):
+                    shot(page, "v11d-raccourci-grand", "D18 : après avoir tiré le coin, le raccourci prend deux places")
+        if tap(page, "home-tab-ecran", 2000):
+            scroll_end(page)
+            if long_press(page, "quick-alarm"):
+                shot(page, "v11d-tuile-menu", "D18 : appui long sur la tuile Réveil de Mon écran")
+                if tap(page, "shortcut-resize", 2000):
+                    scroll_end(page)
+                    shot(page, "v11d-tuile-grande", "D18 : le Réveil en grand montre l’heure et son interrupteur")
+        page.close()
+
     if want("sombre"):
         # Le même accueil en sombre (Réglages › Apparence › Sombre)
         dark = browser.new_context(viewport={"width": 393, "height": 852}, device_scale_factor=2, is_mobile=True, has_touch=True,

@@ -6,8 +6,8 @@
 // `ctx`. Une tuile « allumée » (rappel prévu, message sur l'objet, mode nuit…) prend sa couleur.
 import Lucide from "@react-native-vector-icons/lucide";
 import { useRouter } from "expo-router";
-import React, { useEffect, useRef, useState } from "react";
-import { Animated, Easing, Modal, Pressable, StyleProp, StyleSheet, useWindowDimensions, View, ViewStyle } from "react-native";
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import { Animated, Easing, Modal, PanResponder, Pressable, StyleProp, StyleSheet, useWindowDimensions, View, ViewStyle } from "react-native";
 
 import { homeAddress, weatherIcon } from "@/src/api";
 import type { Measurable } from "@/src/components/HomeTour";
@@ -18,7 +18,7 @@ import { PressableScale } from "@/src/components/ui";
 import { t } from "@/src/i18n";
 import { useAccount } from "@/src/account";
 import { useLabo } from "@/src/labo";
-import { MAX_SHORTCUTS, SHORTCUTS, ShortcutKey, shortcutAvailable, shortcutMeta, useShortcuts } from "@/src/shortcuts";
+import { MAX_SHORTCUTS, SHORTCUTS, ShortcutKey, shortcutAvailable, shortcutMeta, useShortcuts, useStoredList, WIDE_KEY } from "@/src/shortcuts";
 import { objectConfirm } from "@/src/phoneAlarm";
 import { shareActiveTrip, useActiveTrip } from "@/src/trip";
 import { fonts, makeStyles, useTheme, radii } from "@/src/theme";
@@ -54,6 +54,8 @@ export function PhoneShortcuts({ ctx = {}, testID = "phone-shortcuts", solid = f
   const trip = useActiveTrip();
   const account = useAccount();
   const [all, save] = useShortcuts();
+  const [wideRaw, saveWide] = useStoredList(WIDE_KEY.phone, []);
+  const wide = wideRaw as ShortcutKey[];
   const keys = all.filter((k) => shortcutAvailable(k, labo)).slice(0, MAX_SHORTCUTS); // un raccourci du Labo éteint disparaît
   const setKeys = (list: ShortcutKey[]) => save([...list, ...all.filter((k) => !shortcutAvailable(k, labo))]);
   const v = m.v;
@@ -166,24 +168,95 @@ export function PhoneShortcuts({ ctx = {}, testID = "phone-shortcuts", solid = f
     );
   };
 
+  // V11 (D18) : Mes transports — des carrés de couleur, le nom dessous ; un raccourci agrandi prend deux places et porte
+  // son nom dedans. Appui long : le menu (Changer, Déplacer, Retirer) et le coin à tirer. Quatre places au plus.
+  const units = (k: ShortcutKey) => (wide.includes(k) ? 2 : 1);
+  const used = keys.reduce((n, k) => n + units(k), 0);
+  const setWide = (k: ShortcutKey, on: boolean) => {
+    const next = on ? [...wide.filter((x) => x !== k), k] : wide.filter((x) => x !== k);
+    if (on) {
+      // plus assez de place : le dernier autre raccourci laisse la sienne (il n'est pas supprimé, seulement retiré)
+      let list = [...keys];
+      const cost = (l: ShortcutKey[]) => l.reduce((n, x) => n + (next.includes(x) ? 2 : 1), 0);
+      while (cost(list) > MAX_SHORTCUTS && list.length > 1) {
+        const drop = [...list].reverse().find((x) => x !== k);
+        if (!drop) break;
+        list = list.filter((x) => x !== drop);
+      }
+      if (list.length !== keys.length) setKeys(list);
+    }
+    saveWide(next);
+  };
+  const solidTile = (k: ShortcutKey, still = false) => {
+    const meta = shortcutMeta(k);
+    const x = tile(k);
+    const big = wide.includes(k);
+    return (
+      <View style={[s.solidTile, big && s.solidWide, { backgroundColor: meta.tint }, x.on && !still && { borderWidth: 3, borderColor: colors.onSurface }]}>
+        <Lucide name={(x.icon ?? meta.icon) as any} size={24} color="#FFFFFF" />
+        {big ? <Text style={s.solidWideText} numberOfLines={1}>{x.title}</Text> : null}
+      </View>
+    );
+  };
   if (solid)
     return (
       <>
+        {moving ? (
+          <View style={s.moveHint} testID={`${testID}-moving`}>
+            <Lucide name="move" size={15} color={colors.muted} />
+            <Text style={s.moveText} numberOfLines={1}>{t("Touchez la place où le mettre")}</Text>
+            <Pressable onPress={() => setMoving(null)} hitSlop={8} testID={`${testID}-moving-cancel`}>
+              <Text style={[s.moveCancel, { color: colors.brandPrimary }]}>{t("Annuler")}</Text>
+            </Pressable>
+          </View>
+        ) : null}
         <View style={s.solidRow} testID={testID}>
           {keys.map((k) => {
-            const meta = shortcutMeta(k);
             const x = tile(k);
+            const big = wide.includes(k);
             return (
-              // V10.5 : un appui long ouvre la liste pour changer ce raccourci (le seul moyen de les changer)
-              <PressableScale key={k} testID={`phone-${k}`} onPress={x.onPress} onLongPress={() => (haptic("medium"), setPicker({ replace: k }))} scaleTo={0.94} style={s.solidCell}>
-                <View style={[s.solidTile, { backgroundColor: meta.tint }, x.on && { borderWidth: 3, borderColor: colors.onSurface }]}>
-                  <Lucide name={(x.icon ?? meta.icon) as any} size={24} color="#FFFFFF" />
+              <PressableScale
+                key={k}
+                testID={`phone-${k}`}
+                onPress={moving ? () => moveTo(k) : x.onPress}
+                onLongPress={() => lift(k)}
+                scaleTo={0.94}
+                style={[s.solidCell, { flex: big ? 2 : 1 }]}
+              >
+                <View ref={(r: any) => { refs.current[k] = r; }} collapsable={false} style={[{ width: big ? "100%" : undefined }, moving === k && { opacity: 0.55 }]}>
+                  {solidTile(k)}
                 </View>
-                <Text style={s.solidLabel} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{x.title}</Text>
+                <Text style={s.solidLabel} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{big ? " " : x.title}</Text>
               </PressableScale>
             );
           })}
+          {used < MAX_SHORTCUTS ? (
+            <PressableScale testID={`${testID}-add`} onPress={() => (setMoving(null), setPicker({}))} scaleTo={0.94} style={[s.solidCell, { flex: MAX_SHORTCUTS - used }]}>
+              <View style={[s.solidTile, s.solidAdd, { borderColor: colors.border }]}>
+                <Lucide name="plus" size={22} color={colors.muted} />
+              </View>
+              <Text style={[s.solidLabel, { color: colors.muted }]} numberOfLines={1}>{t("Ajouter")}</Text>
+            </PressableScale>
+          ) : null}
         </View>
+        <LiftMenu
+          anchor={menu}
+          radius={15}
+          tile={menu ? <View style={{ flex: 1 }}>{solidTile(menu.k, true)}</View> : null}
+          canRemove={keys.length > 1}
+          resize={menu ? { wide: wide.includes(menu.k), onChange: (on) => (setWide(menu.k, on), setMenu(null)) } : undefined}
+          onClose={() => setMenu(null)}
+          onSelect={(what) => {
+            const k = menu!.k;
+            setMenu(null);
+            if (what === "change") setPicker({ replace: k });
+            else if (what === "move") setMoving(k);
+            else if (keys.length > 1) {
+              haptic("select");
+              setKeys(keys.filter((x) => x !== k));
+            }
+          }}
+        />
       <Sheet visible={!!picker} title={t(picker?.replace ? "Changer de raccourci" : "Ajouter un raccourci")} onClose={() => setPicker(null)} testID="shortcut-picker">
         {rest.length ? (
           <Group>
@@ -257,7 +330,10 @@ export function PhoneShortcuts({ ctx = {}, testID = "phone-shortcuts", solid = f
 
 // L'appui long : la page s'efface, la tuile reste à sa place un peu soulevée, le menu juste dessous (ou dessus s'il
 // n'y a pas la place)
-function LiftMenu({ anchor, tile, onSelect, onClose }: { anchor: { x: number; y: number; w: number; h: number } | null; tile: React.ReactNode; onSelect: (what: "change" | "move" | "remove") => void; onClose: () => void }) {
+// V11 (D18, maquettes « sc3-* ») : sur le raccourci soulevé, un petit coin en bas à droite ; on le tire vers la droite
+// pour l'agrandir (deux places), vers la gauche pour le réduire (un toucher fait l'un ou l'autre). Pas d'icônes qui
+// tremblent, pas de badges. « Retirer » est grisé s'il ne reste qu'un raccourci.
+export function LiftMenu({ anchor, tile, onSelect, onClose, resize, canRemove = true, radius }: { anchor: { x: number; y: number; w: number; h: number } | null; tile: React.ReactNode; onSelect: (what: "change" | "move" | "remove") => void; onClose: () => void; resize?: { wide: boolean; onChange: (wide: boolean) => void }; canRemove?: boolean; radius?: number }) {
   const s = useStyles();
   const g = useGrouped();
   const { colors, scheme } = useTheme();
@@ -268,8 +344,27 @@ function LiftMenu({ anchor, tile, onSelect, onClose }: { anchor: { x: number; y:
     a.setValue(reduceMotionNow() ? 1 : 0);
     Animated.timing(a, { toValue: 1, duration: 200, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
   }, [anchor, a]);
+  const live = useRef(resize);
+  live.current = resize;
+  const pan = useMemo(
+    () =>
+      PanResponder.create({
+        onStartShouldSetPanResponder: () => true,
+        onMoveShouldSetPanResponder: () => true,
+        onPanResponderTerminationRequest: () => false,
+        onPanResponderRelease: (_e, g) => {
+          const r = live.current;
+          if (!r) return;
+          haptic("medium");
+          if (Math.abs(g.dx) < 8 && Math.abs(g.dy) < 8) r.onChange(!r.wide);
+          else if (g.dx > 20) r.onChange(true);
+          else if (g.dx < -20) r.onChange(false);
+        },
+      }),
+    [],
+  );
   if (!anchor) return null;
-  const W = Math.max(anchor.w + 40, 232);
+  const W = Math.max(Math.min(anchor.w, 260) + 40, 232);
   const H = 3 * 52;
   const left = Math.max(12, Math.min(anchor.x, win.width - W - 12));
   const below = anchor.y + anchor.h + 12 + H + 24 < win.height;
@@ -285,10 +380,21 @@ function LiftMenu({ anchor, tile, onSelect, onClose }: { anchor: { x: number; y:
         <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: g.page, opacity: a.interpolate({ inputRange: [0, 1], outputRange: [0, 0.86] }) }]} />
         <Animated.View
           pointerEvents="none"
-          style={[s.lifted, { left: anchor.x, top: anchor.y, width: anchor.w, height: anchor.h, transform: [{ scale: a.interpolate({ inputRange: [0, 1], outputRange: [1, 1.04] }) }] }]}
+          style={[s.lifted, radius != null && { borderRadius: radius }, { left: anchor.x, top: anchor.y, width: anchor.w, height: anchor.h, transform: [{ scale: a.interpolate({ inputRange: [0, 1], outputRange: [1, 1.04] }) }] }]}
         >
           {tile}
         </Animated.View>
+        {resize ? (
+          <View
+            {...pan.panHandlers}
+            testID="shortcut-resize"
+            accessibilityRole="button"
+            accessibilityLabel={t(resize.wide ? "Réduire" : "Agrandir")}
+            style={[s.corner, { left: anchor.x + anchor.w - 18, top: anchor.y + anchor.h - 18, backgroundColor: scheme === "dark" ? "#3A3A3C" : "#FFFFFF" }]}
+          >
+            <View style={[s.cornerMark, { borderColor: colors.brandPrimary }]} />
+          </View>
+        ) : null}
         <Animated.View
           testID="shortcut-menu"
           style={[
@@ -301,8 +407,8 @@ function LiftMenu({ anchor, tile, onSelect, onClose }: { anchor: { x: number; y:
             <Pressable
               key={o.key}
               testID={`shortcut-menu-${o.key}`}
-              onPress={() => onSelect(o.key)}
-              style={({ pressed }: { pressed: boolean }) => [s.menuItem, i > 0 && { borderTopWidth: 0.5, borderTopColor: colors.divider }, pressed && { backgroundColor: colors.surfaceTertiary }]}
+              onPress={() => (o.key === "remove" && !canRemove ? undefined : onSelect(o.key))}
+              style={({ pressed }: { pressed: boolean }) => [s.menuItem, i > 0 && { borderTopWidth: 0.5, borderTopColor: colors.divider }, pressed && { backgroundColor: colors.surfaceTertiary }, o.key === "remove" && !canRemove && { opacity: 0.35 }]}
             >
               <Text style={[s.menuLabel, o.danger && { color: "#FF3B30" }]} numberOfLines={1}>
                 {t(o.label)}
@@ -378,6 +484,7 @@ const useStyles = makeStyles((c) => ({
   solidRow: { flexDirection: "row", gap: 10 },
   solidCell: { flex: 1, alignItems: "center", gap: 8 },
   solidTile: { width: 50, height: 50, borderRadius: 15, alignItems: "center", justifyContent: "center" },
+  solidAdd: { borderWidth: 1.5, borderStyle: "dashed" },
   solidLabel: { fontFamily: fonts.medium, fontSize: 13, color: c.onSurface, opacity: 0.82, textAlign: "center" },
   cell: { flexBasis: "45%", flexGrow: 1, minWidth: 0 },
   card: { flexGrow: 1, minHeight: 62, borderRadius: radii.tile, borderWidth: 1.5, borderColor: "transparent", paddingVertical: 12, paddingHorizontal: 12, flexDirection: "row", alignItems: "center", gap: 12 },
@@ -388,6 +495,10 @@ const useStyles = makeStyles((c) => ({
   moveHint: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 4, marginBottom: -2 },
   moveText: { flex: 1, fontFamily: fonts.regular, fontSize: 14, color: c.muted },
   moveCancel: { fontFamily: fonts.semibold, fontSize: 14.5, paddingVertical: 4, paddingLeft: 8 },
+  corner: { position: "absolute", width: 30, height: 30, borderRadius: 15, alignItems: "center", justifyContent: "center", shadowColor: "#000", shadowOpacity: 0.2, shadowRadius: 6, shadowOffset: { width: 0, height: 2 }, elevation: 6 },
+  cornerMark: { width: 10, height: 10, borderRightWidth: 2.5, borderBottomWidth: 2.5, borderBottomRightRadius: 3, marginLeft: -2, marginTop: -2 },
+  solidWide: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 14, width: "100%" },
+  solidWideText: { flex: 1, fontFamily: fonts.semibold, fontSize: 16, color: "#FFFFFF" },
   lifted: { position: "absolute", borderRadius: radii.tile, shadowColor: "#000", shadowOpacity: 0.18, shadowRadius: 18, shadowOffset: { width: 0, height: 8 }, elevation: 10 },
   menu: { position: "absolute", borderRadius: 14, overflow: "hidden", shadowColor: "#000", shadowOpacity: 0.16, shadowRadius: 24, shadowOffset: { width: 0, height: 10 }, elevation: 12 },
   menuItem: { height: 52, paddingHorizontal: 16, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 },
