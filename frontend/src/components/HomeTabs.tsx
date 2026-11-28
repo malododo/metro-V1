@@ -6,7 +6,6 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Animated, PanResponder, Pressable, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { Text } from "@/src/components/TText";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
 import { haptic } from "@/src/a11y";
 import { spring } from "@/src/motion";
@@ -67,7 +66,7 @@ export function HomeTabs({ tabs, index, onChange, render }: { tabs: HomeTab[]; i
     [],
   );
 
-  const TAB_W = 112;
+  const TAB_W = 76; // V11 : les dessins seuls, sans les mots (le nom reste lu par le lecteur d'écran)
   const knob = x.interpolate({ inputRange: tabs.map((_, i) => -i * W).reverse(), outputRange: tabs.map((_, i) => i * TAB_W).reverse(), extrapolate: "clamp" });
 
   return (
@@ -121,9 +120,11 @@ export function HomeTabs({ tabs, index, onChange, render }: { tabs: HomeTab[]; i
                 }}
                 style={[s.tab, { width: TAB_W }]}
                 hitSlop={6}
+                accessibilityRole="tab"
+                accessibilityLabel={tb.label}
+                accessibilityState={{ selected: on }}
               >
-                <Lucide name={tb.icon as any} size={19} color={on ? tb.tint ?? colors.brandPrimary : colors.muted} />
-                <Text style={[s.tabText, { color: on ? tb.tint ?? colors.brandPrimary : colors.muted }]}>{tb.label}</Text>
+                <Lucide name={tb.icon as any} size={23} color={on ? tb.tint ?? colors.brandPrimary : colors.muted} />
               </Pressable>
             );
           })}
@@ -146,6 +147,5 @@ const useStyles = makeStyles((c) => ({
     elevation: 10,
   },
   knob: { position: "absolute", left: 4, top: 4, bottom: 4, borderRadius: 26 },
-  tab: { height: 50, alignItems: "center", justifyContent: "center", gap: 2 },
-  tabText: { fontFamily: fonts.semibold, fontSize: 12 },
+  tab: { height: 46, alignItems: "center", justifyContent: "center" },
 }));
