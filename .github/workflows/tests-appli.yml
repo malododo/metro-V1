@@ -14,13 +14,15 @@ concurrency:
 
 jobs:
   appli:
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, netcup]  # le serveur netcup : ne compte pas dans les minutes GitHub
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: yarn (sur le serveur)
+        run: corepack enable
       - name: Réglages rangés d'un seul côté (écran ou téléphone)
         working-directory: frontend
         run: node scripts/check-settings.js

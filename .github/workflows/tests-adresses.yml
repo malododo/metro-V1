@@ -6,13 +6,15 @@ on:
 
 jobs:
   adresses:
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, netcup]  # le serveur netcup : ne compte pas dans les minutes GitHub
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
+      - name: Python 3.12 (sur le serveur)
+        run: |
+          command -v uv >/dev/null || [ -x "$HOME/.local/bin/uv" ] || curl -LsSf https://astral.sh/uv/install.sh | sh
+          "$HOME/.local/bin/uv" venv -q --seed --clear --python 3.12 "$RUNNER_TEMP/py"
+          echo "$RUNNER_TEMP/py/bin" >> "$GITHUB_PATH"
       - name: Installer
         run: pip install -r backend/requirements.txt pytest pytest-xdist
       - name: Adresses (en ligne)

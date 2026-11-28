@@ -25,7 +25,7 @@ concurrency:
 
 jobs:
   publier:
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, netcup]  # le serveur netcup : ne compte pas dans les minutes GitHub
     timeout-minutes: 30
     env:
       EXPO_PUBLIC_BACKEND_URL: ${{ vars.BACKEND_URL }}
@@ -37,6 +37,16 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: yarn (sur le serveur)
+        run: corepack enable
+      - name: gh (sur le serveur)
+        run: |
+          if ! command -v gh >/dev/null; then
+            V=$(curl -fsSL https://api.github.com/repos/cli/cli/releases/latest | jq -r .tag_name | sed 's/^v//')
+            mkdir -p "$HOME/.local/bin" && curl -fsSL "https://github.com/cli/cli/releases/download/v$V/gh_${V}_linux_amd64.tar.gz" | tar xz -C "$RUNNER_TEMP"
+            cp "$RUNNER_TEMP/gh_${V}_linux_amd64/bin/gh" "$HOME/.local/bin/"
+          fi
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
 
       - name: Le dernier APK (son runtime, son empreinte, ses dépendances)
         run: |

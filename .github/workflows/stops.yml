@@ -26,13 +26,15 @@ concurrency:
 jobs:
   # les réseaux choisis un à un (networks.json) et l'Île-de-France (pour la carte)
   listed:
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, netcup]  # le serveur netcup : ne compte pas dans les minutes GitHub
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
+      - name: Python 3.12 (sur le serveur)
+        run: |
+          command -v uv >/dev/null || [ -x "$HOME/.local/bin/uv" ] || curl -LsSf https://astral.sh/uv/install.sh | sh
+          "$HOME/.local/bin/uv" venv -q --seed --clear --python 3.12 "$RUNNER_TEMP/py"
+          echo "$RUNNER_TEMP/py/bin" >> "$GITHUB_PATH"
       - run: pip install httpx
       - name: Construire les index
         working-directory: backend
@@ -52,13 +54,15 @@ jobs:
   # 1. la liste de toute la France
   france-list:
     if: github.event.inputs.nets == '' || github.event.inputs.nets == null
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, netcup]  # le serveur netcup : ne compte pas dans les minutes GitHub
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
+      - name: Python 3.12 (sur le serveur)
+        run: |
+          command -v uv >/dev/null || [ -x "$HOME/.local/bin/uv" ] || curl -LsSf https://astral.sh/uv/install.sh | sh
+          "$HOME/.local/bin/uv" venv -q --seed --clear --python 3.12 "$RUNNER_TEMP/py"
+          echo "$RUNNER_TEMP/py/bin" >> "$GITHUB_PATH"
       - run: pip install httpx
       - name: Lister les réseaux de France
         working-directory: backend
@@ -74,7 +78,7 @@ jobs:
   # 2. leurs index, en six parts
   france-index:
     needs: france-list
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, netcup]  # le serveur netcup : ne compte pas dans les minutes GitHub
     timeout-minutes: 150
     strategy:
       fail-fast: false
@@ -82,9 +86,11 @@ jobs:
         shard: [0, 1, 2, 3, 4, 5]
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
+      - name: Python 3.12 (sur le serveur)
+        run: |
+          command -v uv >/dev/null || [ -x "$HOME/.local/bin/uv" ] || curl -LsSf https://astral.sh/uv/install.sh | sh
+          "$HOME/.local/bin/uv" venv -q --seed --clear --python 3.12 "$RUNNER_TEMP/py"
+          echo "$RUNNER_TEMP/py/bin" >> "$GITHUB_PATH"
       - run: pip install httpx
       - uses: actions/download-artifact@v4
         with:
@@ -107,13 +113,15 @@ jobs:
   save:
     needs: [listed, france-list, france-index]
     if: always() && needs.listed.result == 'success'
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, netcup]  # le serveur netcup : ne compte pas dans les minutes GitHub
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
+      - name: Python 3.12 (sur le serveur)
+        run: |
+          command -v uv >/dev/null || [ -x "$HOME/.local/bin/uv" ] || curl -LsSf https://astral.sh/uv/install.sh | sh
+          "$HOME/.local/bin/uv" venv -q --seed --clear --python 3.12 "$RUNNER_TEMP/py"
+          echo "$RUNNER_TEMP/py/bin" >> "$GITHUB_PATH"
       - run: pip install httpx
       - uses: actions/download-artifact@v4
         with:
