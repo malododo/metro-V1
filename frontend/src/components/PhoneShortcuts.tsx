@@ -28,6 +28,7 @@ import { haptic, reduceMotionNow } from "@/src/a11y";
 export type ShortcutCtx = {
   leave?: { sub: string; on: boolean; onPress: () => void };
   alerts?: { count: number; onOpen: () => void };
+  offline?: boolean; // V11 (D22) : sans réseau, ce qui ne marche pas (Trafic) est grisé
 };
 type Tile = { title: string; sub?: string; icon?: string; on?: boolean; onPress: () => void };
 
@@ -220,15 +221,16 @@ export function PhoneShortcuts({ ctx = {}, testID = "phone-shortcuts", solid = f
               <PressableScale
                 key={k}
                 testID={`phone-${k}`}
+                disabled={!!ctx.offline && k === "alerts" && !moving}
                 onPress={moving ? () => moveTo(k) : x.onPress}
                 onLongPress={() => lift(k)}
                 scaleTo={0.94}
                 style={[s.solidCell, { flex: big ? 2 : 1 }]}
               >
-                <View ref={(r: any) => { refs.current[k] = r; }} collapsable={false} style={[{ width: big ? "100%" : undefined }, moving === k && { opacity: 0.55 }]}>
+                <View ref={(r: any) => { refs.current[k] = r; }} collapsable={false} style={[{ width: big ? "100%" : undefined }, moving === k && { opacity: 0.55 }, ctx.offline && k === "alerts" && { opacity: 0.35 }]}>
                   {solidTile(k)}
                 </View>
-                <Text style={s.solidLabel} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{big ? " " : x.title}</Text>
+                <Text style={[s.solidLabel, ctx.offline && k === "alerts" && { opacity: 0.4 }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{big ? " " : x.title}</Text>
               </PressableScale>
             );
           })}

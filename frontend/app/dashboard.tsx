@@ -766,9 +766,11 @@ export default function Dashboard() {
             ctx={{
               leave: { sub: remindAt ? `${t("à")} ${remindAt}` : here?.time ? `${t("départ")} ${here.time}` : t("quand partir"), on: !!remindAt, onPress: remindAt || leaveIn == null ? () => router.push("/reglages/notifications?from=home") : remind },
               alerts: { count: allAlerts.length, onOpen: () => setAlertsOpen(true) },
+              offline,
             }}
           />
           </View>
+          {offline ? <Text style={s.offlineNote} testID="offline-note">{t("Trafic : indisponible hors ligne. Le reste marche avec les horaires prévus.")}</Text> : null}
         </Appear>
 
   );
@@ -830,7 +832,7 @@ export default function Dashboard() {
           if (k === "lines")
             return (
               <View key={k} ref={tour ? tourRef("lines") : undefined} collapsable={false}>
-                <PhoneLines v={v} prefs={phoneHome} overlap={afterBand} onOpen={() => setAlertsOpen(true)} footer={aroundIn ? <Around embedded /> : null} />
+                <PhoneLines v={v} prefs={phoneHome} overlap={afterBand} onOpen={() => setAlertsOpen(true)} footer={aroundIn ? <Around embedded /> : null} offlineAt={offline ? dash.dataUpdatedAt : null} />
               </View>
             );
           if (k === "around") {
@@ -1219,7 +1221,9 @@ function phoneLineRows(v: any, prefs: PhoneHome): any[] {
 
 // V10.5 (maquette C3) : une carte blanche à cheval sur le bandeau ; pour chaque ligne « station → direction », le trafic
 // en couleur dessous, les minutes en grand à droite ; « Autour de moi » peut s'y ajouter en dernière ligne.
-function PhoneLines({ v, onOpen, prefs, overlap, footer }: { v: any; onOpen: () => void; prefs: PhoneHome; overlap?: boolean; footer?: React.ReactNode }) {
+// V11 (D22, maquette « horsligne-v11 ») : sans réseau, un bandeau dit l'heure des données gardées, chaque ligne dit
+// « Horaire prévu » et montre l'heure du prochain passage (plus des minutes qui ne se recomptent pas en direct).
+function PhoneLines({ v, onOpen, prefs, overlap, footer, offlineAt }: { v: any; onOpen: () => void; prefs: PhoneHome; overlap?: boolean; footer?: React.ReactNode; offlineAt?: number | null }) {
   const s = useStyles();
   const g = useGrouped();
   const { colors } = useTheme();
@@ -1240,18 +1244,36 @@ function PhoneLines({ v, onOpen, prefs, overlap, footer }: { v: any; onOpen: () 
   return (
     <Appear delay={40}>
       <View style={[s.lines, s.linesC, { backgroundColor: g.card }, overlap && s.overlap]} testID="phone-lines">
+        {offlineAt != null ? (
+          <View style={[s.offlineHead, { backgroundColor: colors.surfaceSecondary }]} testID="offline-head">
+            <Lucide name="wifi-off" size={18} color={colors.muted} />
+            <Text style={s.offlineText}>
+              <Text style={{ fontFamily: fonts.semibold, color: colors.onSurface }}>{t("Hors ligne")}</Text>
+              {offlineAt ? ` · ${t("horaires prévus enregistrés à")} ${hm(offlineAt)}` : ""}
+            </Text>
+          </View>
+        ) : null}
         {rows.map((r, i) => (
           <Pressable key={r.e.line.code} onPress={onOpen} style={({ pressed }: { pressed: boolean }) => [s.lineRowC, { opacity: pressed ? 0.6 : 1 }]} testID={`phone-line-${r.e.line.code}`}>
             <View style={s.badgeC}><LineBadge line={r.e.line} /></View>
             <View style={[s.lineBodyC, (i > 0) && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.divider }]}>
               <View style={{ flex: 1, gap: 3 }}>
                 <Text style={s.lineNameC} numberOfLines={1}>{r.e.station}{r.e.direction ? ` → ${r.e.direction}` : ""}</Text>
+                {offlineAt != null ? (
+                  <View style={s.lineStateRow}>
+                    <View style={[s.stateDotC, { backgroundColor: colors.muted }]} />
+                    <Text style={[s.lineStateC, { color: colors.muted }]} numberOfLines={1}>{t("Horaire prévu")}</Text>
+                  </View>
+                ) : (
                 <View style={s.lineStateRow}>
                   <View style={[s.stateDotC, { backgroundColor: r.color === TINT.green ? "#248A3D" : r.color }]} />
                   <Text style={[s.lineStateC, { color: r.color === TINT.green ? "#248A3D" : r.color }]} numberOfLines={1}>{r.state}</Text>
                 </View>
+                )}
               </View>
-              {prefs.minutes && r.e.state === "ok" && r.e.minutes != null ? (
+              {offlineAt != null && r.e.time ? (
+                <Text style={s.lineMinC}>{r.e.time}</Text>
+              ) : prefs.minutes && r.e.state === "ok" && r.e.minutes != null ? (
                 <Text style={s.lineMinC}>{r.e.far ? r.e.time : r.e.minutes}{r.e.far ? null : <Text style={s.lineMinUnitC}> min</Text>}</Text>
               ) : null}
             </View>
@@ -1457,6 +1479,9 @@ const useStyles = makeStyles((c) => ({
   sc: { flexGrow: 1, flexDirection: "row", alignItems: "center", gap: 11, height: 64, paddingLeft: 13, paddingRight: 10, borderRadius: 24 },
   scBig: { height: 76, paddingRight: 14 },
   scTime: { fontFamily: fonts.bold, fontSize: 26, letterSpacing: -0.5, color: c.onSurface, fontVariant: ["tabular-nums"] },
+  offlineHead: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 12 },
+  offlineText: { flex: 1, fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: c.onSurface },
+  offlineNote: { paddingHorizontal: 16, paddingTop: 8, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: c.muted },
   newsLead: { marginTop: -8, fontFamily: fonts.regular, fontSize: 17, color: c.muted },
   newsRow: { flexDirection: "row", alignItems: "center", gap: 14 },
   newsIcon: { width: 44, height: 44, borderRadius: 12, alignItems: "center", justifyContent: "center" },

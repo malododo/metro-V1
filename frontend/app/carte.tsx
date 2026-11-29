@@ -16,7 +16,8 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, Animated, Keyboard, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { AddressResult, Device, fetchMapStops, homeAddress, Line, MapStop, placeIcon, reverseAddress, searchAddress, searchStations, SearchStation, TransitMode, useDevice } from "@/src/api";
+import { AddressResult, api, Device, fetchMapStops, homeAddress, Line, MapStop, MODE_LABEL, placeIcon, reverseAddress, searchAddress, searchStations, SearchStation, TransitMode, useDevice } from "@/src/api";
+import { useQuery } from "@tanstack/react-query";
 import { screenLines } from "@/src/components/LineSheet";
 import { useLabo } from "@/src/labo";
 import type { MovingTrain, NearStops } from "@/src/map/bridge";
@@ -322,6 +323,19 @@ export default function MapPage() {
   };
 
   const selStop = sel?.kind === "stop" ? sel.stop : null;
+  // V11 (C08) : les prochains départs de la station touchée (même lecture qu'« Autour de moi »)
+  const next = useQuery({
+    queryKey: ["stop-next", selStop?.id ?? ""],
+    enabled: !!selStop,
+    queryFn: () =>
+      api<{ lines: { line: Line; directions: { destination: string; minutes: number[] }[] }[] }>("/stop/next", {
+        method: "POST",
+        body: JSON.stringify({ id: selStop!.id, name: selStop!.name, lat: selStop!.lat, lon: selStop!.lon, distance_m: 0, lines: selStop!.lines }),
+        timeout: 20000,
+      }),
+    staleTime: 30000,
+  });
+  const nextRows = (next.data?.lines ?? []).flatMap((l) => l.directions.filter((d) => d.minutes.length).map((d) => ({ line: l.line, ...d }))).slice(0, 4);
   // le lieu de départ d'une ligne ajoutée : celui choisi, sinon le plus proche de la station (le temps de marche part de là)
   const fromPlace = useMemo(() => {
     if (placeId) return places.find((p) => p.id === placeId) ?? null;
@@ -503,11 +517,44 @@ export default function MapPage() {
       >
         {selStop ? (
           <>
-            <Text style={s.cardTitle} numberOfLines={1}>{selStop.name}</Text>
-            <View style={s.cardLines}>
-              {selStop.lines.slice(0, 10).map((l) => <LineBadge key={l.id} line={l} />)}
+            {/* V11 (C08 · D30, maquette « carte-v11 ») : une fiche courte — le nom, la ligne et la marche, les prochains
+                départs de chaque sens, puis « Y aller » et « Suivre la ligne » */}
+            <View style={s.cardHead}>
+              <Text style={[s.cardTitle, { flex: 1 }]} numberOfLines={1}>{selStop.name}</Text>
+              <Pressable onPress={() => setSel(null)} hitSlop={10} testID="map-card-close" accessibilityLabel={t("Fermer")}>
+                <Lucide name="x" size={22} color={colors.muted} />
+              </Pressable>
             </View>
-            {me ? <Text style={s.cardSub}>{t(`${km(Math.hypot((selStop.lat - me.lat) * 111000, (selStop.lon - me.lon) * 111000 * Math.cos((me.lat * Math.PI) / 180)))} de vous`)}</Text> : null}
+            <Text style={s.cardSub} numberOfLines={1}>
+              {[
+                (() => {
+                  const l = selStop.lines.find((x) => x.mode !== "bus") ?? selStop.lines[0];
+                  return l ? `${t(MODE_LABEL[(l.mode ?? "metro") as TransitMode])} ${l.code}${selStop.lines.length > 1 ? ` +${selStop.lines.length - 1}` : ""}` : "";
+                })(),
+                me ? t(`${Math.max(1, Math.round(Math.hypot((selStop.lat - me.lat) * 111000, (selStop.lon - me.lon) * 111000 * Math.cos((me.lat * Math.PI) / 180)) / 80))} min à pied`) : "",
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+            </Text>
+            <View style={[s.nextBox, { borderTopColor: colors.divider }]} testID="map-card-next">
+              {next.isLoading ? (
+                <ActivityIndicator size="small" color={colors.muted} style={{ paddingVertical: 10 }} />
+              ) : nextRows.length ? (
+                nextRows.map((r, i) => (
+                  <View key={`${r.line.id}-${r.destination}`} style={[s.nextRow, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.divider }]}>
+                    <LineBadge line={r.line} />
+                    <Text style={s.nextDest} numberOfLines={1}>{`→ ${r.destination}`}</Text>
+                    <Text style={s.nextMin}>
+                      {r.minutes[0]}
+                      <Text style={s.nextUnit}> min</Text>
+                    </Text>
+                    <Text style={s.nextThen}>{r.minutes[1] != null ? String(r.minutes[1]) : ""}</Text>
+                  </View>
+                ))
+              ) : (
+                <View style={s.cardLines}>{selStop.lines.slice(0, 10).map((l) => <LineBadge key={l.id} line={l} />)}</View>
+              )}
+            </View>
             {want === "lines" && places.length > 1 ? (
               <View style={s.fromRow}>
                 <Text style={[s.cardSub, { flexShrink: 0 }]}>{t("Depuis")}</Text>
@@ -524,9 +571,25 @@ export default function MapPage() {
                 </ScrollView>
               </View>
             ) : null}
-            <PressableScale testID="map-choose-stop" onPress={() => chooseStop(selStop)} scaleTo={0.97} style={[s.cta, { backgroundColor: colors.brandPrimary }]}>
-              <Text style={[s.ctaText, { color: colors.onBrandPrimary }]}>{want === "lines" ? t("Voir ses lignes") : t("Choisir cette station")}</Text>
-            </PressableScale>
+            {want === "lines" ? (
+              <View style={s.ctaRow}>
+                <PressableScale
+                  testID="map-go"
+                  onPress={() => router.push({ pathname: "/itineraire", params: { here: "1", to: JSON.stringify({ id: `${selStop.lon.toFixed(5)};${selStop.lat.toFixed(5)}`, name: selStop.name, icon: "train-front" }) } } as any)}
+                  scaleTo={0.97}
+                  style={[s.cta, { flex: 1, backgroundColor: colors.brandPrimary }]}
+                >
+                  <Text style={[s.ctaText, { color: colors.onBrandPrimary }]}>{t("Y aller")}</Text>
+                </PressableScale>
+                <PressableScale testID="map-choose-stop" onPress={() => chooseStop(selStop)} scaleTo={0.97} style={[s.cta, { flex: 1, backgroundColor: colors.brandHalo }]}>
+                  <Text style={[s.ctaText, { color: colors.brandPrimary }]}>{t("Suivre la ligne")}</Text>
+                </PressableScale>
+              </View>
+            ) : (
+              <PressableScale testID="map-choose-stop" onPress={() => chooseStop(selStop)} scaleTo={0.97} style={[s.cta, { backgroundColor: colors.brandPrimary }]}>
+                <Text style={[s.ctaText, { color: colors.onBrandPrimary }]}>{t("Choisir cette station")}</Text>
+              </PressableScale>
+            )}
           </>
         ) : sel?.kind === "pin" ? (
           <>
@@ -665,6 +728,14 @@ const useStyles = makeStyles((c) => ({
   cardSub: { fontFamily: fonts.regular, fontSize: 13.5, color: c.muted },
   cardLines: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
   cta: { height: 50, borderRadius: 25, alignItems: "center", justifyContent: "center", marginTop: 8 },
+  ctaRow: { flexDirection: "row", gap: 10 },
+  cardHead: { flexDirection: "row", alignItems: "center", gap: 10 },
+  nextBox: { borderTopWidth: StyleSheet.hairlineWidth, marginTop: 4 },
+  nextRow: { flexDirection: "row", alignItems: "center", gap: 10, minHeight: 46 },
+  nextDest: { flex: 1, fontFamily: fonts.regular, fontSize: 16.5, color: c.onSurface },
+  nextMin: { fontFamily: fonts.bold, fontSize: 20, color: c.onSurface, fontVariant: ["tabular-nums"] },
+  nextUnit: { fontFamily: fonts.medium, fontSize: 14 },
+  nextThen: { width: 26, textAlign: "right", fontFamily: fonts.regular, fontSize: 15, color: c.muted },
   ctaText: { fontFamily: fonts.semibold, fontSize: 16.5 },
   fromRow: { flexDirection: "row", alignItems: "center", gap: 10, marginTop: 2 },
   fromChip: { flexDirection: "row", alignItems: "center", gap: 5, height: 30, paddingHorizontal: 11, borderRadius: 15 },

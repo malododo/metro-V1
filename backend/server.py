@@ -3603,6 +3603,28 @@ async def around(lat: float, lon: float):
     return {"demo": demo, "stations": merged}
 
 
+@api_router.post("/stop/next")
+async def stop_next(station: Station):
+    """V11 (C08 · D30) : la fiche courte d'une station touchée sur la carte — pour chaque ligne (quatre au plus) et chaque
+    sens, les deux prochains départs en minutes. Même lecture que « Autour de moi », partagée par le cache des départs."""
+    now = datetime.now(PARIS)
+    out = []
+    for ln in station.lines[:4]:
+        try:
+            deps, _ = await fetch_stop_departures(station, ln, None, True, now)
+        except Exception:  # noqa: BLE001
+            deps = []
+        by_dest: dict[str, list] = {}
+        for d in sorted(deps, key=lambda d: d["time"]):
+            dest = clean_place(d["destination"]) or "?"
+            if norm(dest) == norm(station.name):  # le terminus, c'est ici
+                continue
+            by_dest.setdefault(dest, []).append(max(0, round((d["time"] - now).total_seconds() / 60)))
+        dirs = [{"destination": k, "minutes": v[:2]} for k, v in sorted(by_dest.items(), key=lambda kv: kv[1][0])][:2]
+        out.append({"line": ln.model_dump(), "directions": dirs})
+    return {"id": station.id, "name": station.name, "lines": out}
+
+
 async def prim_direction_groups(station_id: str, line_id: str, lat: Optional[float] = None, lon: Optional[float] = None) -> List[dict]:
     """Les deux sens d'une ligne à une station (PRIM). Les terminus partiels (« Jules Joffrin » sur la 12) rejoignent leur sens :
     d'abord par le sens indiqué par les données (direction_type), sinon par quai (un quai = un sens), sinon par la géographie."""

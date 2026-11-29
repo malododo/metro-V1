@@ -704,6 +704,46 @@ localStorage.setItem("around_open", {json.dumps(json.dumps("0"))});
         page.close()
         fresh.close()
 
+    if want("v11f"):
+        # V11 : hors ligne (D22) — le navigateur coupé du réseau, la page relit ses données au bout de 30 s
+        off = browser.new_context(viewport={"width": 393, "height": 852}, device_scale_factor=2, is_mobile=True, has_touch=True, locale="fr-FR", timezone_id="Europe/Paris")
+        off.add_init_script(INIT)
+        page = open_page(off, "/dashboard", 6000)
+        tap(page, "home-tab-telephone", 2000)
+        off.set_offline(True)
+        page.evaluate("() => window.dispatchEvent(new Event('offline'))")
+        page.wait_for_timeout(36000)
+        shot(page, "v11f-hors-ligne", "D22 : hors ligne — l’heure des données gardées, « Horaire prévu », Trafic grisé et expliqué")
+        off.set_offline(False)
+        page.close()
+        off.close()
+
+    if want("v11g"):
+        # V11 (C08 · D30) : une station touchée sur la carte → la fiche courte (prochains départs, Y aller, Suivre la ligne).
+        # Le banc ne sait pas « toucher » un point de la carte : on envoie à l'appli le même message que la carte quand
+        # on touche une station (une vraie station du serveur, ses vraies lignes).
+        try:
+            st = requests.get(f"{API}/stations/nearby", params={"lat": 48.8762, "lon": 2.3354}, timeout=30).json()["stations"][0]
+            page = ctx.new_page()
+            page.goto(f"{APP}/carte?want=lines", wait_until="networkidle", timeout=90000)
+            page.wait_for_timeout(15000)
+            msg = json.dumps({"type": "stop", "id": st["id"], "st": {"id": st["id"], "name": st["name"], "lat": st["lat"], "lon": st["lon"], "lines": st["lines"]}})
+            sent = False
+            for fr in page.frames:
+                if fr == page.main_frame:
+                    continue
+                try:
+                    fr.evaluate("(m) => window.parent.postMessage({__qh: m}, '*')", msg)
+                    sent = True
+                    break
+                except Exception:  # noqa: BLE001
+                    pass
+            page.wait_for_timeout(6000)
+            shot(page, "v11g-carte-fiche", f"C08 · D30 : la fiche courte de {st['name']} — prochains départs, « Y aller », « Suivre la ligne »" + ("" if sent else " (message non envoyé)"))
+            page.close()
+        except Exception as e:  # noqa: BLE001
+            done.append(f"fiche de la carte impossible : {e}"[:200])
+
     if want("sombre"):
         # Le même accueil en sombre (Réglages › Apparence › Sombre)
         dark = browser.new_context(viewport={"width": 393, "height": 852}, device_scale_factor=2, is_mobile=True, has_touch=True,
