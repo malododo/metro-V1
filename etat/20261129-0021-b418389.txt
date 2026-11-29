@@ -1,0 +1,46 @@
+# État du serveur netcup — 2026-11-29 00:20 UTC
+
+## Machine
+ 01:20:56 up 5 days, 12:42,  1 user,  load average: 1.88, 2.00, 1.84
+processeurs : 2
+
+## Mémoire (Mo)
+               total        used        free      shared  buff/cache   available
+Mem:            3921        1461        1270          76        1552        2460
+Swap:           4095         273        3822
+
+## Disque
+total 78G, utilisé 34G, libre 42G (45%)
+
+## Conteneurs (3 relevés, 10 s d'écart)
+deploy-api-1	0.33%	709.7MiB / 3GiB	23.10%
+deploy-caddy-1	0.00%	40.36MiB / 3.83GiB	1.03%
+
+deploy-api-1	0.36%	709.7MiB / 3GiB	23.10%
+deploy-caddy-1	0.00%	40.36MiB / 3.83GiB	1.03%
+
+deploy-api-1	0.33%	709.7MiB / 3GiB	23.10%
+deploy-caddy-1	0.00%	40.36MiB / 3.83GiB	1.03%
+
+## Images, volumes, cache Docker
+TYPE            TOTAL     ACTIVE    SIZE      RECLAIMABLE
+Images          5         2         5.413GB   4.99GB (92%)
+Containers      2         2         32.77kB   0B (0%)
+Local Volumes   53        3         8.454GB   7.872GB (93%)
+Build Cache     119       0         1.336GB   1.005GB
+
+## Ce que le serveur dit de lui (quota PRIM par fonction, fichiers d'horaires refusés)
+{
+ "uptime_h": 4.7,
+ "live": false,
+ "usage": {
+  "passages": 26,
+  "navitia": 46
+ },
+ "quota": {
+  "passages": 10000,
+  "navitia": 10000
+ },
+ "usage_by_function": null,
+ "gtfs_refused": null
+}
