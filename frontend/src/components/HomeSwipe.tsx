@@ -10,6 +10,8 @@ import { NativeScrollEvent, NativeSyntheticEvent, ScrollView } from "react-nativ
 import { GestureDetector, useNativeGesture } from "react-native-gesture-handler";
 
 export type HomeSwipe = { pan: any; go: (dir: 1 | -1) => void };
+/** Version web (HomeTabs.web.tsx) : un doigt posé sur une bande qui défile de côté, et si elle est à un de ses bouts. */
+export const strip = { active: false, atStart: true, atEnd: true };
 export const HomeSwipeContext = createContext<HomeSwipe | null>(null);
 export const useHomeSwipe = () => useContext(HomeSwipeContext);
 
@@ -37,9 +39,18 @@ export function useEdgeHandoff(size: () => { offset: number; content: number; vi
   const t0 = useRef<{ x: number; off: number } | null>(null);
   return {
     onTouchStart: (e: any) => {
-      t0.current = { x: e.nativeEvent.pageX, off: size().offset };
+      const z = size();
+      t0.current = { x: e.nativeEvent.pageX, off: z.offset };
+      strip.active = true;
+      strip.atStart = z.offset <= 2;
+      strip.atEnd = z.offset >= z.content - z.view - 2;
+    },
+    onTouchCancel: () => {
+      strip.active = false;
+      t0.current = null;
     },
     onTouchEnd: (e: any) => {
+      strip.active = false;
       const s0 = t0.current;
       t0.current = null;
       if (!s0 || !home) return;

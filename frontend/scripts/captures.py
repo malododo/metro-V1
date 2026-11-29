@@ -813,8 +813,9 @@ localStorage.setItem("around_open", {json.dumps(json.dumps("0"))});
             done.append(f"q02 : pas de toucher du doigt simulé ({e})"[:200])
 
         def scrolled(tid):
+            # tout ce qui a défilé dans la page (la boîte qui défile n'est pas toujours celle qui porte le nom)
             try:
-                return page.get_by_test_id(tid).first.evaluate("el => el.scrollTop")
+                return page.evaluate("() => [...document.querySelectorAll('div')].reduce((a, d) => a + d.scrollTop, 0)")
             except Exception:  # noqa: BLE001
                 return 0
 
@@ -848,7 +849,7 @@ localStorage.setItem("around_open", {json.dumps(json.dumps("0"))});
                         rows.append((("Mes transports → Mon écran" if start_phone else "Mon écran → Mes transports"), angle, "rapide" if fast else "lent", None, None))
                         continue
                     tid = "phone-scroll" if start_phone else "dashboard-scroll"
-                    page.get_by_test_id(tid).first.evaluate("el => el.scrollTo(0, 0)")
+                    page.evaluate("() => document.querySelectorAll('div').forEach(d => { if (d.scrollTop) d.scrollTop = 0; })")
                     page.wait_for_timeout(300)
                     before = scrolled(tid)
                     # vers l'autre accueil : de Mon écran on glisse vers la gauche, de Mes transports vers la droite ;

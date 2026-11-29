@@ -11,6 +11,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
 import { haptic } from "@/src/a11y";
 import { spring } from "@/src/motion";
+import { strip } from "@/src/components/HomeSwipe";
 
 // `tint` : couleur du texte et de l'icône quand l'onglet est choisi ; `halo` : couleur du curseur derrière lui.
 // Sans l'un ni l'autre : la couleur de l'appli (bleu) — c'est le cas de l'onglet Téléphone.
@@ -38,11 +39,34 @@ export function HomeTabs({ tabs, index, onChange, render }: { tabs: HomeTab[]; i
     spring(x, { toValue: -index * W, useNativeDriver: true, damping: 24, stiffness: 220, mass: 0.9 }).start();
   }, [index, W, x]);
 
+  // V11 (Q02) : la direction se décide dans les premiers millimètres et ne change plus : 8 px de côté (jusqu'à ~50° de
+  // biais) avant 12 px en hauteur → on change d'accueil ; sinon la page défile jusqu'au lever du doigt. Le glissement
+  // passe AVANT la page (phase de capture). Sur une bande qui défile de côté (aperçu des écrans, pastilles), la bande
+  // garde le geste, sauf à son bout. Un petit coup rapide suffit.
+  const lock = useRef<"h" | "v" | null>(null);
+  const t0 = useRef(0);
+  const decide = (g: { dx: number; dy: number }) => {
+    if (lock.current) return lock.current === "h";
+    const ax = Math.abs(g.dx);
+    const ay = Math.abs(g.dy);
+    if (ay >= 12 && ay > ax * 1.19) lock.current = "v";
+    else if (ax >= 8 && ax > ay * 0.84) {
+      if (strip.active && !((g.dx < 0 && strip.atEnd) || (g.dx > 0 && strip.atStart))) lock.current = "v";
+      else lock.current = "h";
+    }
+    return lock.current === "h";
+  };
   const pan = useMemo(
     () =>
       PanResponder.create({
-        // seulement un vrai geste horizontal (l'aperçu de l'écran garde ses propres glissements, il répond avant)
-        onMoveShouldSetPanResponder: (_e, g) => Math.abs(g.dx) > 14 && Math.abs(g.dx) > Math.abs(g.dy) * 1.6,
+        onStartShouldSetPanResponderCapture: () => {
+          lock.current = null;
+          t0.current = Date.now();
+          return false;
+        },
+        onMoveShouldSetPanResponderCapture: (_e, g) => decide(g),
+        onMoveShouldSetPanResponder: (_e, g) => decide(g),
+        onPanResponderTerminationRequest: () => false,
         onPanResponderGrant: () => x.stopAnimation(),
         onPanResponderMove: (_e, g) => {
           const { index: i, W: w, n } = live.current;
@@ -54,8 +78,9 @@ export function HomeTabs({ tabs, index, onChange, render }: { tabs: HomeTab[]; i
         onPanResponderRelease: (_e, g) => {
           const { index: i, W: w, n, onChange: change } = live.current;
           let to = i;
-          if ((g.dx < -w * 0.2 || g.vx < -0.5) && i < n - 1) to = i + 1;
-          else if ((g.dx > w * 0.2 || g.vx > 0.5) && i > 0) to = i - 1;
+          const quick = Date.now() - t0.current < 260; // un petit coup rapide
+          if ((g.dx < -w * 0.18 || g.vx < -0.3 || (quick && g.dx < -36)) && i < n - 1) to = i + 1;
+          else if ((g.dx > w * 0.18 || g.vx > 0.3 || (quick && g.dx > 36)) && i > 0) to = i - 1;
           spring(x, { toValue: -to * w, velocity: g.vx, useNativeDriver: true, damping: 24, stiffness: 220, mass: 0.9 }).start();
           if (to !== i) {
             haptic("select");
