@@ -13,6 +13,9 @@ import { Group, Row, SubPage, TINT, ToggleRow } from "@/src/components/IosList";
 import { Text } from "@/src/components/TText";
 import { locale, t } from "@/src/i18n";
 import { PRELOAD_BASE, preloadHtml } from "@/src/map/preload";
+import { nativeMapAvailable } from "@/src/map/NativeMap";
+import { nativePreload } from "@/src/map/nativePreload";
+import { useLabo } from "@/src/labo";
 import { fonts, useTheme } from "@/src/theme";
 import { storage } from "@/src/utils/storage";
 
@@ -46,7 +49,16 @@ export default function MapSettings() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [home?.lat, home?.lon, s.wifi],
   );
-  const send = (m: object) => web.current?.injectJavaScript(`window.qh(${JSON.stringify(m)});true;`);
+  // V11 (Q06) : avec la carte native, le préchargement passe par ses paquets hors ligne (mêmes messages)
+  const [labo] = useLabo();
+  const useNative = nativeMapAvailable && !labo.web_map;
+  const onMsgRef = useRef<(raw: string) => void>(() => undefined);
+  const nat = useMemo(
+    () => (useNative && home && loaded ? nativePreload({ api: `${BACKEND}/api`, lat: home.lat, lon: home.lon, wifiOnly: s.wifi }, (m) => onMsgRef.current(JSON.stringify(m))) : null),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [useNative, loaded, home?.lat, home?.lon, s.wifi],
+  );
+  const send = (m: object) => (nat ? nat.send(m as any) : web.current?.injectJavaScript(`window.qh(${JSON.stringify(m)});true;`));
   const onMsg = (raw: string) => {
     let m: { type: string; done?: number; total?: number; at?: number; bytes?: number; items?: number; why?: string; capped?: boolean };
     try {
@@ -66,6 +78,7 @@ export default function MapSettings() {
     } else if (m.type === "wait") setNote(t("En attente du Wi-Fi."));
     else if (m.type === "error") (setProg(null), setNote(t("Le préchargement n’a pas abouti. Réessayez plus tard.")));
   };
+  onMsgRef.current = onMsg;
   const pct = prog && prog.total ? Math.round((prog.done / prog.total) * 100) : 0;
   const when = s.at ? new Date(s.at).toLocaleString(locale(), { weekday: "long", hour: "2-digit", minute: "2-digit" }) : null;
   const native = Platform.OS !== "web";
@@ -113,7 +126,7 @@ export default function MapSettings() {
           onPress={() => (send({ type: "clear" }), save({ ...s, on: false, at: undefined, bytes: 0 }), setProg(null))}
         />
       </Group>
-      {native && loaded && html ? (
+      {native && loaded && html && !nat ? (
         <View style={{ width: 1, height: 1, opacity: 0, position: "absolute" }} pointerEvents="none">
           <WebView
             ref={web}
