@@ -1,0 +1,2 @@
+Captures de la vraie appli (version web, taille téléphone), 2026-11-29 08:28 UTC
+01-q05-mesures.png : Q05 : temps d'affichage, blocages et images par seconde, page par page
