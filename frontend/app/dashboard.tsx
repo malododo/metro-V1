@@ -40,6 +40,7 @@ import { Sheet } from "@/src/components/Sheet";
 import { Tip } from "@/src/components/Tip";
 import { locale, t } from "@/src/i18n";
 import { PressableScale, Toggle } from "@/src/components/ui";
+import { HomeHScroll, HomeVScroll } from "@/src/components/HomeSwipe";
 import { HomeTabs } from "@/src/components/HomeTabs";
 import { ScreenPager } from "@/src/components/ScreenPager";
 import { screenLines } from "@/src/components/LineSheet";
@@ -727,7 +728,7 @@ export default function Dashboard() {
             </PressableScale>
             </View>
             {myPlaces.length || favTrips.length ? (
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={[s.goChips, band && { paddingHorizontal: 16 }]} style={{ marginHorizontal: band ? -16 : -18 }}>
+              <HomeHScroll showsHorizontalScrollIndicator={false} contentContainerStyle={[s.goChips, band && { paddingHorizontal: 16 }]} style={{ marginHorizontal: band ? -16 : -18 }}>
                 {myPlaces.slice(0, 4).map((p: any) => (
                   <PressableScale
                     key={p.id}
@@ -752,7 +753,7 @@ export default function Dashboard() {
                     <Text style={[s.goChipText, { color: colors.onBrandPrimary }]} numberOfLines={1}>{`${a.name} → ${b.name}`}</Text>
                   </PressableScale>
                 ))}
-              </ScrollView>
+              </HomeHScroll>
             ) : null}
           </View>
         </Appear>
@@ -888,7 +889,7 @@ export default function Dashboard() {
           return (
             <View style={{ flex: 1, paddingTop: inBand ? 0 : insets.top }}>
               {inBand ? null : header(null, false, false, i === 0 ? undefined : "Mes transports")}
-              <ScrollView
+              <HomeVScroll
                 style={{ flex: 1 }}
                 contentContainerStyle={[s.content, { paddingBottom: insets.bottom + 150 }]}  // V11 (C02) : la dernière tuile passe au-dessus de la barre
                 showsVerticalScrollIndicator={false}
@@ -896,7 +897,7 @@ export default function Dashboard() {
                 testID={i === 0 ? "dashboard-scroll" : "phone-scroll"}
               >
                 {i === 0 ? screenPage : phonePage}
-              </ScrollView>
+              </HomeVScroll>
             </View>
           );
         }}

@@ -760,6 +760,77 @@ localStorage.setItem("around_open", {json.dumps(json.dumps("0"))});
         except Exception as e:  # noqa: BLE001
             done.append(f"fiche de la carte impossible : {e}"[:200])
 
+    if want("q02"):
+        # V11 (Q02) : passer d'un accueil à l'autre. Des glissements du doigt en biais (0° à 55°), lents et rapides, depuis
+        # chaque accueil ; on note l'accueil affiché après, et si la page a défilé. Puis l'aperçu des trois écrans : il
+        # garde ses glissements (l'accueil ne change pas).
+        import math
+
+        page = open_page(ctx, "/dashboard", 6000)
+
+        def on_phone():
+            try:
+                return page.get_by_test_id("home-tab-telephone").first.get_attribute("aria-selected") == "true"
+            except Exception:  # noqa: BLE001
+                return None
+
+        def scrolled(tid):
+            try:
+                return page.get_by_test_id(tid).first.evaluate("el => el.scrollTop")
+            except Exception:  # noqa: BLE001
+                return 0
+
+        def drag(x0, y0, dist, angle, fast):
+            dx = dist * math.cos(math.radians(angle))
+            dy = dist * math.sin(math.radians(angle))
+            steps = 6 if fast else 24
+            page.mouse.move(x0, y0)
+            page.mouse.down()
+            for k in range(1, steps + 1):
+                page.mouse.move(x0 + dx * k / steps, y0 + dy * k / steps)
+                page.wait_for_timeout(8 if fast else 16)
+            page.mouse.up()
+            page.wait_for_timeout(900)
+
+        rows = []
+        for start_phone in (False, True):
+            for angle in (0, 10, 20, 30, 40, 55, 70):
+                for fast in (False, True):
+                    tap(page, "home-tab-telephone" if start_phone else "home-tab-ecran", 900)
+                    tid = "phone-scroll" if start_phone else "dashboard-scroll"
+                    page.get_by_test_id(tid).first.evaluate("el => el.scrollTo(0, 0)")
+                    page.wait_for_timeout(300)
+                    before = scrolled(tid)
+                    # vers l'autre accueil : de Mon écran on glisse vers la gauche, de Mes transports vers la droite ;
+                    # le doigt descend en biais (l'angle), au milieu de la page (sous l'aperçu des écrans)
+                    if start_phone:
+                        drag(80, 620, 150 if not fast else 90, angle if angle < 90 else 89, fast)
+                        page.mouse.move(0, 0)
+                    else:
+                        drag(320, 640, -150 if not fast else -90, -angle, fast)
+                    now_phone = on_phone()
+                    changed = (now_phone != start_phone)
+                    moved = abs(scrolled(tid) - before) > 3
+                    rows.append((("Mes transports → Mon écran" if start_phone else "Mon écran → Mes transports"), angle, "rapide" if fast else "lent", changed, moved))
+        # l'aperçu des trois écrans (Mon écran) garde son glissement
+        tap(page, "home-tab-ecran", 900)
+        page.get_by_test_id("dashboard-scroll").first.evaluate("el => el.scrollTo(0, 0)")
+        drag(330, 300, -200, 0, False)
+        pager_ok = on_phone() is False
+        exp = lambda a: a <= 40  # noqa: E731  attendu : de côté jusqu'à ~50°, au-delà la page défile
+        html = "<html><body style='font-family:Inter,Arial;padding:18px;font-size:13px'><h2 style='margin:0 0 8px'>Q02 · glissements testés</h2>"
+        html += "<table style='border-collapse:collapse;width:100%'><tr><th align=left>Départ</th><th>Angle</th><th>Geste</th><th>Accueil changé</th><th>Page défilée</th><th>Attendu</th></tr>"
+        for a, ang, sp, ch, mv in rows:
+            ok = (ch == exp(ang)) or ang == 55
+            html += f"<tr style='border-top:1px solid #ddd;color:{'#111' if ok else '#C2410C'}'><td>{a}</td><td align=center>{ang}°</td><td align=center>{sp}</td><td align=center>{'oui' if ch else 'non'}</td><td align=center>{'oui' if mv else 'non'}</td><td align=center>{'change' if exp(ang) else ('l’un ou l’autre' if ang == 55 else 'défile')}</td></tr>"
+        html += f"</table><p>Aperçu des trois écrans glissé vers la gauche : {'l’accueil reste « Mon écran » ✓' if pager_ok else 'l’accueil a changé ✗'}</p></body></html>"
+        res = ctx.new_page()
+        res.set_content(html)
+        res.wait_for_timeout(500)
+        shot(res, "q02-gestes", f"Q02 : {sum(1 for r in rows if r[3] == exp(r[1]) or r[1] == 55)}/{len(rows)} gestes comme attendu ; aperçu {'gardé' if pager_ok else 'PERDU'}")
+        res.close()
+        page.close()
+
     if want("v11h"):
         # V11 (D04 · P01 · P02 · P03 · P04) : un itinéraire entre deux adresses (serveur de test : trajets de démonstration)
         import urllib.parse as up

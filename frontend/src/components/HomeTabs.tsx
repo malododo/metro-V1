@@ -2,26 +2,36 @@
 // « Téléphone » (ce que seul le téléphone fait). On passe de l'une à l'autre d'un glissement du doigt ou avec la barre
 // flottante en bas ; la page suit le doigt et se pose avec un léger ressort.
 import Lucide from "@react-native-vector-icons/lucide";
-import React, { useEffect, useMemo, useRef, useState } from "react";
-import { Animated, PanResponder, Pressable, useWindowDimensions, View } from "react-native";
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import { Pressable, useWindowDimensions, View } from "react-native";
+import { GestureDetector, usePanGesture } from "react-native-gesture-handler";
+import Animated, { cancelAnimation, Extrapolation, interpolate, runOnJS, SharedValue, useAnimatedStyle, useSharedValue, withSpring, withTiming } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { fonts, makeStyles, useTheme } from "@/src/theme";
-import { haptic } from "@/src/a11y";
-import { spring } from "@/src/motion";
+import { haptic, reduceMotionNow } from "@/src/a11y";
+import { HomeSwipeContext } from "@/src/components/HomeSwipe";
 
 // `tint` : couleur du texte et de l'icône quand l'onglet est choisi ; `halo` : couleur du curseur derrière lui.
 // Sans l'un ni l'autre : la couleur de l'appli (bleu) — c'est le cas de l'onglet Téléphone.
 export type HomeTab = { key: string; label: string; icon: string; tint?: string; halo?: string };
 
+const SPRING = { damping: 24, stiffness: 220, mass: 0.9 };
+
+// V11 (Q02) : le glissement d'un accueil à l'autre passe par la gestion des gestes native (et non plus par le fil
+// JavaScript) : la direction se décide dans les premiers millimètres — 8 px de côté avant 12 px en hauteur : on change
+// d'accueil, sinon la page défile — et ne change plus jusqu'au lever du doigt ; la page suit le doigt sur le fil de
+// l'affichage, sans retard ; un petit coup rapide suffit (vitesse), même sur une courte distance.
 export function HomeTabs({ tabs, index, onChange, render }: { tabs: HomeTab[]; index: number; onChange: (i: number) => void; render: (i: number) => React.ReactNode }) {
   const s = useStyles();
   const { colors, scheme } = useTheme();
   const insets = useSafeAreaInsets();
   const { width: W } = useWindowDimensions();
-  const x = useRef(new Animated.Value(-index * W)).current;
-  const live = useRef({ index, W, onChange, n: tabs.length });
-  live.current = { index, W, onChange, n: tabs.length };
+  const x = useSharedValue(-index * W);
+  const start = useSharedValue(0);
+  const cur = useSharedValue(index);
+  const wv = useSharedValue(W);
+  const n = tabs.length;
   // les pages déjà ouvertes restent montées (le retour est instantané), les autres se dessinent à la première visite
   const [seen, setSeen] = useState<Set<number>>(() => new Set([index]));
   // V10.5 : l'autre page se dessine en coulisse juste après l'ouverture, pour qu'elle arrive déjà prête au premier
@@ -33,79 +43,78 @@ export function HomeTabs({ tabs, index, onChange, render }: { tabs: HomeTab[]; i
   }, []);
   useEffect(() => {
     setSeen((p) => (p.has(index) ? p : new Set([...p, index])));
-    spring(x, { toValue: -index * W, useNativeDriver: true, damping: 24, stiffness: 220, mass: 0.9 }).start();
-  }, [index, W, x]);
+    cur.value = index;
+    wv.value = W;
+    x.value = reduceMotionNow() ? withTiming(-index * W, { duration: 0 }) : withSpring(-index * W, SPRING);
+  }, [index, W, x, cur, wv]);
 
-  const pan = useMemo(
-    () =>
-      PanResponder.create({
-        // seulement un vrai geste horizontal (l'aperçu de l'écran garde ses propres glissements, il répond avant)
-        onMoveShouldSetPanResponder: (_e, g) => Math.abs(g.dx) > 14 && Math.abs(g.dx) > Math.abs(g.dy) * 1.6,
-        onPanResponderGrant: () => x.stopAnimation(),
-        onPanResponderMove: (_e, g) => {
-          const { index: i, W: w, n } = live.current;
-          let v = -i * w + g.dx;
-          if (v > 0) v /= 3;
-          if (v < -(n - 1) * w) v = -(n - 1) * w + (v + (n - 1) * w) / 3;
-          x.setValue(v);
-        },
-        onPanResponderRelease: (_e, g) => {
-          const { index: i, W: w, n, onChange: change } = live.current;
-          let to = i;
-          if ((g.dx < -w * 0.2 || g.vx < -0.5) && i < n - 1) to = i + 1;
-          else if ((g.dx > w * 0.2 || g.vx > 0.5) && i > 0) to = i - 1;
-          spring(x, { toValue: -to * w, velocity: g.vx, useNativeDriver: true, damping: 24, stiffness: 220, mass: 0.9 }).start();
-          if (to !== i) {
-            haptic("select");
-            change(to);
-          }
-        },
-        onPanResponderTerminate: () => Animated.spring(x, { toValue: -live.current.index * live.current.W, useNativeDriver: true }).start(),
-      }),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [],
+  const changeRef = useRef(onChange);
+  changeRef.current = onChange;
+  const settle = useCallback((to: number) => {
+    haptic("select");
+    changeRef.current(to);
+  }, []);
+  const pan = usePanGesture({
+    activeOffsetX: [-8, 8],
+    failOffsetY: [-12, 12],
+    onActivate: () => {
+      "worklet";
+      cancelAnimation(x);
+      start.value = x.value;
+    },
+    onUpdate: (e) => {
+      "worklet";
+      const w = wv.value;
+      let v = start.value + e.translationX;
+      if (v > 0) v /= 3; // au bord, la page résiste
+      if (v < -(n - 1) * w) v = -(n - 1) * w + (v + (n - 1) * w) / 3;
+      x.value = v;
+    },
+    onDeactivate: (e) => {
+      "worklet";
+      const w = wv.value;
+      const i = cur.value;
+      const moved = x.value + i * w; // déplacement depuis la page de départ
+      let to = i;
+      if ((moved < -w * 0.18 || e.velocityX < -450) && i < n - 1) to = i + 1;
+      else if ((moved > w * 0.18 || e.velocityX > 450) && i > 0) to = i - 1;
+      x.value = withSpring(-to * w, { ...SPRING, velocity: e.velocityX });
+      if (to !== i) {
+        cur.value = to;
+        runOnJS(settle)(to);
+      }
+    },
+  });
+
+  // les bandes qui défilent dans la page passent la main ici, à leur bout (src/components/HomeSwipe.tsx)
+  const swipe = React.useMemo(
+    () => ({
+      pan,
+      go: (d: 1 | -1) => {
+        const to = Math.max(0, Math.min(n - 1, cur.value + d));
+        if (to !== cur.value) settle(to);
+      },
+    }),
+    [pan, n, cur, settle],
   );
-
   const TAB_W = 76; // V11 : les dessins seuls, sans les mots (le nom reste lu par le lecteur d'écran)
-  const knob = x.interpolate({ inputRange: tabs.map((_, i) => -i * W).reverse(), outputRange: tabs.map((_, i) => i * TAB_W).reverse(), extrapolate: "clamp" });
 
   return (
     <View style={{ flex: 1 }}>
-      <View style={{ flex: 1, overflow: "hidden" }} {...pan.panHandlers}>
-        <Animated.View style={{ flex: 1, flexDirection: "row", width: W * tabs.length, transform: [{ translateX: x }] }}>
-          {tabs.map((tb, i) => {
-            // V10.5 : les deux pages glissent côte à côte, en entier (en-tête compris), sans rétrécir ni pâlir : le
-            // bandeau du Téléphone arrive d'un bloc, comme les pages de l'appli Photos ; celle qui part s'assombrit à peine.
-            const range = [-(i + 1) * W, -i * W, -(i - 1) * W];
-            const shade = x.interpolate({ inputRange: range, outputRange: [0.12, 0, 0.12], extrapolate: "clamp" });
-            return (
-              <Animated.View key={tb.key} style={{ width: W, flex: 1, overflow: "hidden" }} testID={`home-page-${tb.key}`}>
-                {seen.has(i) ? render(i) : null}
-                <Animated.View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: "#000", opacity: shade }} />
-              </Animated.View>
-            );
-          })}
-        </Animated.View>
-      </View>
+      <HomeSwipeContext.Provider value={swipe}>
+        <GestureDetector gesture={pan}>
+          <View style={{ flex: 1, overflow: "hidden" }} testID="home-pager">
+            <Pages x={x} W={W} tabs={tabs} seen={seen} render={render} />
+          </View>
+        </GestureDetector>
+      </HomeSwipeContext.Provider>
       {/* barre flottante : une pastille, l'onglet actif en couleur, qui glisse avec la page */}
       <View pointerEvents="box-none" style={[s.barWrap, { bottom: insets.bottom + 14 }]}>
         <View style={[s.bar, { backgroundColor: scheme === "dark" ? "rgba(44,44,46,0.96)" : "rgba(255,255,255,0.97)", width: TAB_W * tabs.length + 8 }]} testID="home-tabs">
           {/* un curseur par onglet, tous au même endroit : celui de la page affichée apparaît, les autres s'effacent
               (le fondu d'une couleur à l'autre ne peut pas passer par le moteur natif, l'opacité si) */}
           {tabs.map((tb, i) => (
-            <Animated.View
-              key={`knob-${tb.key}`}
-              pointerEvents="none"
-              style={[
-                s.knob,
-                {
-                  width: TAB_W,
-                  backgroundColor: tb.halo ?? colors.brandHalo,
-                  opacity: x.interpolate({ inputRange: [-(i + 1) * W, -i * W, -(i - 1) * W], outputRange: [0, 1, 0], extrapolate: "clamp" }),
-                  transform: [{ translateX: knob }],
-                },
-              ]}
-            />
+            <Knob key={`knob-${tb.key}`} x={x} W={W} i={i} n={n} tabW={TAB_W} color={tb.halo ?? colors.brandHalo} style={s.knob} />
           ))}
           {tabs.map((tb, i) => {
             const on = i === index;
@@ -132,6 +141,35 @@ export function HomeTabs({ tabs, index, onChange, render }: { tabs: HomeTab[]; i
       </View>
     </View>
   );
+}
+
+// les pages côte à côte, qui suivent le doigt ; celle qui part s'assombrit à peine (comme l'appli Photos)
+function Pages({ x, W, tabs, seen, render }: { x: SharedValue<number>; W: number; tabs: HomeTab[]; seen: Set<number>; render: (i: number) => React.ReactNode }) {
+  const row = useAnimatedStyle(() => ({ transform: [{ translateX: x.value }] }));
+  return (
+    <Animated.View style={[{ flex: 1, flexDirection: "row", width: W * tabs.length }, row]}>
+      {tabs.map((tb, i) => (
+        <View key={tb.key} style={{ width: W, flex: 1, overflow: "hidden" }} testID={`home-page-${tb.key}`}>
+          {seen.has(i) ? render(i) : null}
+          <Shade x={x} W={W} i={i} />
+        </View>
+      ))}
+    </Animated.View>
+  );
+}
+
+function Shade({ x, W, i }: { x: SharedValue<number>; W: number; i: number }) {
+  const st = useAnimatedStyle(() => ({ opacity: interpolate(x.value, [-(i + 1) * W, -i * W, -(i - 1) * W], [0.12, 0, 0.12], Extrapolation.CLAMP) }));
+  return <Animated.View pointerEvents="none" style={[{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: "#000" }, st]} />;
+}
+
+// un curseur par onglet, tous au même endroit : celui de la page affichée apparaît, les autres s'effacent
+function Knob({ x, W, i, n, tabW, color, style }: { x: SharedValue<number>; W: number; i: number; n: number; tabW: number; color: string; style: any }) {
+  const st = useAnimatedStyle(() => ({
+    opacity: interpolate(x.value, [-(i + 1) * W, -i * W, -(i - 1) * W], [0, 1, 0], Extrapolation.CLAMP),
+    transform: [{ translateX: interpolate(-x.value / W, [0, n - 1], [0, (n - 1) * tabW], Extrapolation.CLAMP) }],
+  }));
+  return <Animated.View pointerEvents="none" style={[style, { width: tabW, backgroundColor: color }, st]} />;
 }
 
 const useStyles = makeStyles((c) => ({

@@ -1,0 +1,81 @@
+// V11 (Q02) : le glissement d'un accueil à l'autre et les zones qui défilent dans la page, sans se disputer le doigt.
+// - La page (défilement vertical) attend que le geste de côté ait échoué : en biais mais plutôt de côté, on change
+//   d'accueil ; plutôt vertical, la page défile (12 px de hauteur avant 8 px de côté).
+// - Une bande qui défile de côté (l'aperçu des trois écrans, les pastilles « Où allez-vous ? ») garde la priorité ; arrivé à
+//   son bout, un glissement de plus passe à l'accueil voisin.
+// Les défilements restent ceux du téléphone (natifs) ; la gestion des gestes les relie au glissement de l'accueil
+// (useNativeGesture, le défilement étant l'enfant direct de son GestureDetector).
+import React, { createContext, useContext, useRef } from "react";
+import { NativeScrollEvent, NativeSyntheticEvent, ScrollView } from "react-native";
+import { GestureDetector, useNativeGesture } from "react-native-gesture-handler";
+
+export type HomeSwipe = { pan: any; go: (dir: 1 | -1) => void };
+export const HomeSwipeContext = createContext<HomeSwipe | null>(null);
+export const useHomeSwipe = () => useContext(HomeSwipeContext);
+
+/** Relie un défilement au glissement de l'accueil : `wait` (vertical) — il attend que le glissement échoue ;
+ *  `first` (horizontal) — il passe avant, le glissement attend qu'il échoue. Sans accueil autour : tel quel. */
+export function HomeLink({ kind, children }: { kind: "wait" | "first"; children: React.ReactElement }) {
+  const home = useHomeSwipe();
+  const native = useNativeGesture(home ? (kind === "wait" ? { requireToFail: home.pan } : { block: home.pan }) : {});
+  if (!home) return children;
+  return <GestureDetector gesture={native}>{children}</GestureDetector>;
+}
+
+/** Le défilement vertical d'un accueil. */
+export function HomeVScroll(props: React.ComponentProps<typeof ScrollView>) {
+  return (
+    <HomeLink kind="wait">
+      <ScrollView {...props} />
+    </HomeLink>
+  );
+}
+
+/** Au bout d'une bande horizontale, un glissement de plus (48 px) passe à l'accueil voisin. */
+export function useEdgeHandoff(size: () => { offset: number; content: number; view: number }) {
+  const home = useHomeSwipe();
+  const t0 = useRef<{ x: number; off: number } | null>(null);
+  return {
+    onTouchStart: (e: any) => {
+      t0.current = { x: e.nativeEvent.pageX, off: size().offset };
+    },
+    onTouchEnd: (e: any) => {
+      const s0 = t0.current;
+      t0.current = null;
+      if (!s0 || !home) return;
+      const { offset, content, view } = size();
+      if (Math.abs(offset - s0.off) > 2) return; // la bande a bougé : le geste était pour elle
+      const dx = e.nativeEvent.pageX - s0.x;
+      if (offset >= content - view - 2 && dx < -48) home.go(1);
+      else if (offset <= 2 && dx > 48) home.go(-1);
+    },
+  };
+}
+
+/** Une bande horizontale (les pastilles) qui garde la priorité et passe la main à son bout. */
+export function HomeHScroll(props: React.ComponentProps<typeof ScrollView>) {
+  const m = useRef({ offset: 0, content: 0, view: 0 });
+  const edge = useEdgeHandoff(() => m.current);
+  return (
+    <HomeLink kind="first">
+      <ScrollView
+        {...props}
+        horizontal
+        {...edge}
+        scrollEventThrottle={32}
+        onScroll={(e: NativeSyntheticEvent<NativeScrollEvent>) => {
+          m.current.offset = e.nativeEvent.contentOffset.x;
+          props.onScroll?.(e);
+        }}
+        onContentSizeChange={(w: number, h: number) => {
+          m.current.content = w;
+          props.onContentSizeChange?.(w, h);
+        }}
+        onLayout={(e) => {
+          m.current.view = e.nativeEvent.layout.width;
+          props.onLayout?.(e);
+        }}
+      />
+    </HomeLink>
+  );
+}
