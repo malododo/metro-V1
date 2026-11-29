@@ -37,10 +37,11 @@ jobs:
 
   apk:
     if: github.event_name == 'workflow_dispatch'
-    # V11 : compilé chez GitHub (16 Go de mémoire, environ 20 min). Sur le serveur netcup (4 Go), la compilation dépassait
-    # 2 h et s'arrêtait avant la fin ; le serveur garde les captures et les tests.
-    runs-on: ubuntu-latest
-    timeout-minutes: 90
+    # V11 : compilé sur le serveur netcup (le runner « netcup ») : les minutes GitHub ne sont pas disponibles sur ce compte.
+    # Le serveur a 4 Go de mémoire : Gradle est bridé, un échange temporaire de 4 Go est ajouté le temps de la compilation,
+    # et l'élagage R8 (le plus gourmand en mémoire, plus de 2 h ici) n'est pas fait : l'APK est plus gros, mais il sort.
+    runs-on: [self-hosted, netcup]
+    timeout-minutes: 240
     # V10, point 8 bis : l'APK reçoit les mises à jour de notre serveur (app.config.js), pour son « runtime » à lui
     env:
       APP_RUNTIME: apk-${{ github.run_number }}
@@ -150,7 +151,7 @@ jobs:
         run: |
           npx expo prebuild --platform android --no-install
           node scripts/shrink-android.js
-          cd android && ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a -Pandroid.enableMinifyInReleaseBuilds=true -Pandroid.enableProguardInReleaseBuilds=true -Pandroid.enableShrinkResourcesInReleaseBuilds=true
+          cd android && ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a
       # Si l'élagage R8 bloque la compilation : même appli, sans élagage (un APK plus gros, mais un APK)
       - name: Compiler sans élagage (seulement si l'étape précédente a échoué)
         id: build2
