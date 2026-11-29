@@ -1,0 +1,14 @@
+Normal · /tableau · plus large que l'écran · 412 px
+Mode sombre · /tableau · plus large que l'écran · 412 px
+Réseau lent (2,5 s par réponse) · /dashboard · n'a pas chargé · Page.evaluate: unsupported operand type(s) for /: 'Request' and 'int'
+Réseau lent (2,5 s par réponse) · /settings · n'a pas chargé · Page.evaluate: unsupported operand type(s) for /: 'Request' and 'int'
+Réseau lent (2,5 s par réponse) · /mon-ecran · n'a pas chargé · Page.evaluate: unsupported operand type(s) for /: 'Request' and 'int'
+Réseau lent (2,5 s par réponse) · /carte · n'a pas chargé · Page.evaluate: : unsupported operand type(s) for /: 'Request' and 'int'
+Réseau lent (2,5 s par réponse) · /itineraire · n'a pas chargé · Page.evaluate: unsupported operand type(s) for /: 'Request' and 'int'
+Réseau lent (2,5 s par réponse) · /horaires · n'a pas chargé · Page.evaluate: unsupported operand type(s) for /: 'Request' and 'int'
+Réseau lent (2,5 s par réponse) · /widgets · n'a pas chargé · Page.evaluate: unsupported operand type(s) for /: 'Request' and 'int'
+Réseau lent (2,5 s par réponse) · /reglages/notifications · n'a pas chargé · Page.evaluate: unsupported operand type(s) for /: 'Request' and 'int'
+Réseau lent (2,5 s par réponse) · /reglages/transport · n'a pas chargé · Page.evaluate: unsupported operand type(s) for /: 'Request' and 'int'
+Réseau lent (2,5 s par réponse) · /reglages/reveils · n'a pas chargé · Page.evaluate: unsupported operand type(s) for /: 'Request' and 'int'
+Réseau lent (2,5 s par réponse) · /reglages/compte · n'a pas chargé · Page.evaluate: unsupported operand type(s) for /: 'Request' and 'int'
+Réseau lent (2,5 s par réponse) · /reglages/nouveautes · n'a pas chargé · Page.evaluate: unsupported operand type(s) for /: 'Request' and 'int'
