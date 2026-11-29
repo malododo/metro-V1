@@ -67,7 +67,7 @@ export default function WhatsNew() {
   return (
     <SubPage title="Nouveautés" testID="whats-new">
       <Text style={s.version} testID="whats-new-version">
-        {`OptiGo ${rel?.version ?? ""}${when ? ` · ${t("installée le")} ${when}` : ""}`}
+        {`OptiGo ${(rel?.version ?? "").replace(/\.0$/, "")}${when ? ` · ${t("installée le")} ${when}` : ""}`}
       </Text>
 
       {FEATURES.map((f, i) => (

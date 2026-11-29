@@ -16,10 +16,10 @@ import { pickOnMap } from "@/src/mapPick";
 import { router, useLocalSearchParams } from "expo-router";
 import * as Location from "expo-location";
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { ActivityIndicator, Animated, Linking, Modal, Platform, Pressable, ScrollView, Share, View } from "react-native";
+import { ActivityIndicator, Animated, Linking, Modal, Platform, Pressable, ScrollView, Share, View, StyleSheet } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { fetchJourney, Journey, JourneyProfile, placeIcon, searchAddress, searchStations, SearchStation, TransitMode, useDevice } from "@/src/api";
+import { fetchJourney, Journey, JourneyProfile, MODE_LABEL, placeIcon, searchAddress, searchStations, SearchStation, TransitMode, useDevice } from "@/src/api";
 import { SubPage, TINT, ToggleRow, useGrouped } from "@/src/components/IosList";
 import { Sheet } from "@/src/components/Sheet";
 import { measureRect, Rect, ZoomPage } from "@/src/components/ZoomPage";
@@ -102,6 +102,15 @@ export default function JourneyPage() {
   const [detail, setDetail] = useState<number | null>(null); // le trajet dont le détail est ouvert
   const [detailFrom, setDetailFrom] = useState<Rect | null>(null); // la carte d'où sort la page du détail (planche 14)
   const [later, setLater] = useState<Date | null>(null); // « Plus tard » : après le dernier trajet affiché
+  // V11 (P05) : « Arriver avant 9:00 » garde une marge (réglable, retenue sur ce téléphone)
+  const [margin, setMarginState] = useState(10);
+  useEffect(() => {
+    storage.getItem("journey_margin", "10").then((x) => setMarginState(Math.max(0, Math.min(30, Number(x) || 0)))).catch(() => undefined);
+  }, []);
+  const setMargin = (n: number) => {
+    setMarginState(n);
+    storage.setItem("journey_margin", String(n)).catch(() => undefined);
+  };
   const [toast, setToast] = useState<string | null>(null);
   const [plan, setPlan] = useState<Journey | null>(null); // « Réveil pour ce trajet »
   const active = useActiveTrip();
@@ -143,11 +152,12 @@ export default function JourneyPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [places.length]);
 
-  const at = later ?? (when.mode === "now" ? null : when.at);
+  const arriveBy = when.mode === "arrive" && !later;
+  const at = later ?? (when.mode === "now" ? null : arriveBy ? new Date(when.at.getTime() - margin * 60000) : when.at);
   // une heure déjà passée : la machine à remonter le temps est en panne (clin d'œil)
   const past = when.mode !== "now" && !later && when.at.getTime() < Date.now() - 2 * 60000;
   const q = useQuery({
-    queryKey: ["journey", from?.id, to?.id, at?.getTime() ?? 0, when.mode, profile, avoid.join(",")],
+    queryKey: ["journey", from?.id, to?.id, at?.getTime() ?? 0, when.mode, profile, avoid.join(","), margin],
     enabled: !!from && !!to && from.id !== to.id && !past,
     queryFn: () => fetchJourney(from!.id, to!.id, from!.name, to!.name, { at, arrive: !later && when.mode === "arrive", profile, avoid }),
     refetchInterval: (qq) => (qq.state.data?.loading ? 6000 : when.mode === "now" && !later ? 60000 : false),
@@ -166,6 +176,21 @@ export default function JourneyPage() {
   const js = useMemo(() => q.data?.journeys ?? [], [q.data]);
   const cur = sel >= 0 && sel < js.length ? sel : 0;
   const verdicts = useMemo(() => js.map((_, i) => verdict10(js, i)), [js]);
+  // V11 (P01) : plusieurs départs du même parcours (mêmes lignes, dans le même ordre) : un seul bloc, « Même trajet à
+  // 8:17 · 8:22 » dessous, au lieu de trajets qui ont l'air différents
+  const groups = useMemo(() => {
+    const sig = (j: Journey) => j.legs.map((l) => (l.kind === "ride" ? l.line.code : "")).filter(Boolean).join(">") || "walk";
+    const out: { i: number; same: number[] }[] = [];
+    js.forEach((j, i) => {
+      const g0 = out.find((g) => sig(js[g.i]) === sig(j));
+      if (g0) g0.same.push(i);
+      else out.push({ i, same: [] });
+    });
+    return out;
+  }, [js]);
+  // l'heure de la porte : le trajet compte la marche jusqu'au lieu choisi (une adresse, un lieu), pas seulement la station
+  const toPlace = !!to && /^-?\d+(\.\d+)?;-?\d+(\.\d+)?$/.test(to.id);
+  const fromPlace = !!from && /^-?\d+(\.\d+)?;-?\d+(\.\d+)?$/.test(from.id);
   const easy = useMemo(() => (when.mode === "arrive" && !later ? null : relaxed(js)), [js, when.mode, later]);
   // 8.0 : « À pied, c'est presque pareil » — quand marcher ne prend guère plus de temps que le meilleur trajet (et moins
   // de 35 min), on le dit, avec de quoi suivre le chemin dans l'appli de plans du téléphone
@@ -210,6 +235,7 @@ export default function JourneyPage() {
   // « Partir » : sur l'objet, au serveur (trajet en cours), et les deux rappels du téléphone (src/trip.ts)
   const go = async (j: Journey) => {
     if (!from || !to) return;
+    rememberUsual(j);
     setDetail(null);
     haptic("success");
     const r = await startTrip(j, from.name, to.name, (text, minutes) => m.sendMessage(text, minutes));
@@ -228,6 +254,75 @@ export default function JourneyPage() {
     setDetail(i);
   };
   const easyRef = useRef<React.ComponentRef<typeof View>>(null);
+
+  // V11 (P02) : le parcours habituel d'un trajet (celui lancé par « Partir » les dernières fois), pour dire quand le
+  // meilleur trajet du moment est différent
+  const sigOf = (j: Journey) => ridesOf(j).map((l) => l.line.code).join(" › ");
+  const pairKey = from && to ? `${from.id}|${to.id}` : "";
+  const [usual, setUsual] = useState<Record<string, string>>({});
+  useEffect(() => {
+    storage.getItem("usual_routes_v1", "{}").then((x) => {
+      try {
+        setUsual(JSON.parse(String(x)) || {});
+      } catch {}
+    });
+  }, []);
+  const rememberUsual = (j: Journey) => {
+    if (!pairKey) return;
+    const next = { ...usual, [pairKey]: sigOf(j) };
+    setUsual(next);
+    storage.setItem("usual_routes_v1", JSON.stringify(next)).catch(() => undefined);
+  };
+  // V11 (P03) : une correspondance de 3 min ou moins : le plan B, le trajet suivant qui ne la prend pas
+  const tightOf = (j: Journey) => {
+    const rides = ridesOf(j);
+    for (let k = 1; k < rides.length; k++) {
+      const a = rides[k - 1], b = rides[k];
+      if (a.arr_ts && b.dep_ts && (b.dep_ts - a.arr_ts) / 60 <= 3) return { at: a.to, min: Math.max(0, Math.round((b.dep_ts - a.arr_ts) / 60)) };
+    }
+    return null;
+  };
+  const notesFor = (j: Journey) => {
+    const out: { strong: string; text: string; tone: "warn" | "info"; testID: string }[] = [];
+    const u = pairKey ? usual[pairKey] : undefined;
+    if (u && sigOf(j) && u !== sigOf(j)) out.push({ strong: "Différent d’habitude :", text: `${sigOf(j)} au lieu de ${u}.`, tone: "warn", testID: "journey-unusual" });
+    const tight = tightOf(j);
+    if (tight) {
+      const b = js.find((x) => x.dep_ts > j.dep_ts && !tightOf(x));
+      const r = b ? ridesOf(b)[0] : null;
+      out.push({
+        strong: "Correspondance serrée",
+        text: `à ${tight.at} (${tight.min} min).${b && r ? ` Plan B : ${t(MODE_LABEL[r.line.mode] ?? "")} ${r.line.code} de ${b.dep}, arrivée ${b.arr}.` : ""}`,
+        tone: "info",
+        testID: "journey-planb",
+      });
+    }
+    return out;
+  };
+  // V11 (P04) : « Vérifier mon retour » — le dernier trajet du retour ce soir (marche comprise, service après minuit
+  // compris) : on demande les trajets de 23:00, puis on avance après le dernier trouvé, tant qu'il y en a
+  const [returnText, setReturnText] = useState<string | null>(null);
+  useEffect(() => setReturnText(null), [detail]);
+  const checkReturn = async () => {
+    if (!from || !to) return;
+    setReturnText(t("Recherche du dernier retour…"));
+    try {
+      let at = new Date();
+      at.setHours(23, 0, 0, 0);
+      if (at.getTime() < Date.now()) at = new Date(Date.now() + 60000);
+      let last: Journey | null = null;
+      for (let k = 0; k < 4; k++) {
+        const r = await fetchJourney(to.id, from.id, to.name, from.name, { at });
+        const after = (r.journeys ?? []).filter((x) => !last || x.dep_ts > last.dep_ts);
+        if (!after.length) break;
+        last = after[after.length - 1];
+        at = new Date(last.dep_ts * 1000 + 60000);
+      }
+      setReturnText(last ? t(`Dernier retour possible ce soir : ${last.dep}, arrivée ${last.arr}, marche comprise.`) : t("Aucun retour trouvé après 23:00 : vérifiez les horaires du réseau."));
+    } catch {
+      setReturnText(t("Retour indisponible pour l’instant : réessayez dans un moment."));
+    }
+  };
   const shown = detail != null && detail < js.length ? js[detail] : null;
 
   return (
@@ -285,6 +380,17 @@ export default function JourneyPage() {
           <Text style={[s.whenText, { color: colors.brandPrimary }]} numberOfLines={1}>{whenLabel}</Text>
           <Lucide name="chevron-down" size={16} color={colors.brandPrimary} />
         </Pressable>
+        {arriveBy ? (
+          <Pressable
+            testID="journey-margin"
+            onPress={() => setMargin([0, 5, 10, 15, 20][([0, 5, 10, 15, 20].indexOf(margin) + 1) % 5])}
+            hitSlop={6}
+            style={[s.marginChip, { backgroundColor: g.card }]}
+            accessibilityLabel={t("Marge avant l’heure")}
+          >
+            <Text style={s.marginText}>{margin ? t(`Marge ${margin} min`) : t("Sans marge")}</Text>
+          </Pressable>
+        ) : null}
         <View style={{ flex: 1 }} />
         <Pressable testID="journey-options" accessibilityLabel={t("Options")} onPress={() => setSheet("options")} hitSlop={6} style={[s.iconBtn, { backgroundColor: optCount ? colors.brandHalo : g.card }]}>
           <Lucide name="sliders-horizontal" size={17} color={optCount ? colors.brandPrimary : colors.onSurface} />
@@ -377,9 +483,25 @@ export default function JourneyPage() {
         </PressableScale>
       ) : null}
 
-      {js.map((j, i) => (
-        <JourneyCard key={`${j.dep_ts}-${i}`} j={j} v={verdicts[i]} on={i === cur} onPress={(r) => open(i, r)} testID={`journey-card-${i}`} />
-      ))}
+      {js.length && (fromPlace || toPlace) ? <Text style={s.head}>{t(fromPlace ? "Départs de chez vous" : "Départs")}</Text> : null}
+      {groups.map(({ i, same }) => {
+        const j = js[i];
+        return (
+          <JourneyCard
+            key={`${j.dep_ts}-${i}`}
+            j={j}
+            v={verdicts[i]}
+            on={i === cur || same.includes(cur)}
+            onPress={(r) => open(i, r)}
+            testID={`journey-card-${i}`}
+            deadline={arriveBy ? when.at : null}
+            place={toPlace ? to!.name : null}
+            same={same.map((k) => ({ dep: js[k].dep, k }))}
+            onSame={(k) => (setSel(k), open(k, null))}
+          />
+        );
+      })}
+      {js.length && toPlace ? <Text style={s.foot}>{t(`Heures à la porte de ${to!.name}, marche comprise.`)}</Text> : null}
       {js.length ? (
         <PressableScale testID="journey-go" onPress={() => go(js[cur])} scaleTo={0.97} style={[s.go, { backgroundColor: colors.brandPrimary, marginTop: 14 }]}>
           <Text style={[s.goText, { color: colors.onBrandPrimary }]}>{`${t("Partir")} · ${js[cur].dep}`}</Text>
@@ -406,6 +528,9 @@ export default function JourneyPage() {
         onGo={go}
         onShare={share}
         onPlan={(j) => (setDetail(null), setPlan(j))}
+        notes={shown ? notesFor(shown) : []}
+        onReturn={shown ? () => checkReturn() : undefined}
+        returnText={returnText}
       />
       <RouteEditor
         visible={!!picking}
@@ -546,7 +671,9 @@ function VerdictLine({ v, big }: { v: Verdict10 | null; big?: boolean }) {
 }
 
 // Un trajet en trois lignes : « 8:42 → 9:08 · 26 min », les lignes, le verdict. Le trajet choisi a sa bordure bleue.
-function JourneyCard({ j, v, on, onPress, testID }: { j: Journey; v: Verdict10; on: boolean; onPress: (from: Rect | null) => void; testID: string }) {
+// V11 (D04 · P05 · P01, maquette « itin-v11 ») : avec « Arriver avant », l'avance à la porte (marche comprise) ; les
+// autres départs du même parcours en une ligne « Même trajet à 8:17 · 8:22 ».
+function JourneyCard({ j, v, on, onPress, testID, deadline, place, same = [], onSame }: { j: Journey; v: Verdict10; on: boolean; onPress: (from: Rect | null) => void; testID: string; deadline?: Date | null; place?: string | null; same?: { dep: string; k: number }[]; onSame?: (k: number) => void }) {
   const s = useStyles();
   const g = useGrouped();
   const { colors } = useTheme();
@@ -562,7 +689,32 @@ function JourneyCard({ j, v, on, onPress, testID }: { j: Journey; v: Verdict10; 
         {leave < 60 ? <Text style={[s.jleave, leave <= 2 && { color: colors.error }]}>{leave <= 0 ? t("Maintenant") : t(`Dans ${leave} min`)}</Text> : null}
       </View>
       <LegChain j={j} />
-      <VerdictLine v={v} />
+      {deadline && j.arr_ts ? (
+        (() => {
+          const adv = Math.round((deadline.getTime() / 1000 - j.arr_ts) / 60);
+          const late = adv < 0;
+          return (
+            <Text style={[s.jadv, { color: late ? colors.warning : colors.success }]} numberOfLines={2} testID={`${testID}-advance`}>
+              {late
+                ? t(`Arrivée à ${j.arr} : ${-adv} min trop tard`)
+                : `${place ? t(`Arrivée à ${place} à ${j.arr}`) : t(`Arrivée à ${j.arr}`)} · ${t(`${adv} min d’avance`)}`}
+            </Text>
+          );
+        })()
+      ) : (
+        <VerdictLine v={v} />
+      )}
+      {same.length ? (
+        <View style={[s.jsame, { borderTopColor: colors.divider }]}>
+          <Text style={s.jsameText}>{t("Même trajet à")} </Text>
+          {same.slice(0, 3).map((x, n) => (
+            <Pressable key={x.k} onPress={() => onSame?.(x.k)} hitSlop={6} testID={`${testID}-same-${n}`}>
+              <Text style={[s.jsameText, { fontFamily: fonts.semibold, color: colors.onSurface }]}>{`${n ? " · " : ""}${x.dep}`}</Text>
+            </Pressable>
+          ))}
+          <Lucide name="chevron-right" size={15} color={colors.brandPrimary} />
+        </View>
+      ) : null}
     </PressableScale>
     </View>
   );
@@ -585,8 +737,9 @@ function CrowdChip({ c, testID }: { c: Crowd; testID: string }) {
   );
 }
 
-function JourneyDetail({ j, v, calm, from, to, rect, onClose, onGo, onShare, onPlan }: {
+function JourneyDetail({ j, v, calm, from, to, rect, onClose, onGo, onShare, onPlan, notes = [], onReturn, returnText }: {
   j: Journey | null; v: Verdict10 | null; calm: Calm | null; from: string; to: string; rect: Rect | null; onClose: () => void; onGo: (j: Journey) => void; onShare: (j: Journey) => void; onPlan: (j: Journey) => void;
+  notes?: { strong: string; text: string; tone: "warn" | "info"; testID: string }[]; onReturn?: () => void; returnText?: string | null;
 }) {
   const s = useStyles();
   const g = useGrouped();
@@ -707,6 +860,15 @@ function JourneyDetail({ j, v, calm, from, to, rect, onClose, onGo, onShare, onP
         <VerdictLine v={v} big />
         {calm && calmLine(calm) ? <Text style={s.dCalm} testID="journey-calm">{calmLine(calm)}</Text> : null}
       </View>
+      {/* V11 (P02 · P03, maquette « itin-detail-v11 ») : ce qui change d'habitude, et le plan B d'une correspondance serrée */}
+      {notes.map((n) => (
+        <View key={n.testID} testID={n.testID} style={[s.note11, { backgroundColor: n.tone === "warn" ? (colors.warning + "1A") : (colors.brandPrimary + "14") }]}>
+          <Text style={s.note11Text}>
+            <Text style={{ fontFamily: fonts.semibold }}>{t(n.strong)}</Text>
+            {` ${t(n.text)}`}
+          </Text>
+        </View>
+      ))}
       <View style={s.timeline} testID="journey-timeline">{rows}</View>
       {j.co2_g != null ? (
         <View style={s.co2}>
@@ -714,9 +876,17 @@ function JourneyDetail({ j, v, calm, from, to, rect, onClose, onGo, onShare, onP
           <Text style={[s.co2Text, { color: colors.success }]}>{`${j.co2_g < 1000 ? `${j.co2_g} g` : `${(j.co2_g / 1000).toFixed(1).replace(".", ",")} kg`} ${t("de CO₂, environ dix fois moins qu’en voiture")}`}</Text>
         </View>
       ) : null}
-      <PressableScale testID="journey-detail-go" onPress={() => onGo(j)} scaleTo={0.97} style={[s.go, { backgroundColor: colors.brandPrimary }]}>
-        <Text style={[s.goText, { color: colors.onBrandPrimary }]}>{t("Partir · envoyer sur l’objet")}</Text>
-      </PressableScale>
+      <View style={{ flexDirection: "row", gap: 10 }}>
+        <PressableScale testID="journey-detail-go" onPress={() => onGo(j)} scaleTo={0.97} style={[s.go, { flex: 1, backgroundColor: colors.brandPrimary }]}>
+          <Text style={[s.goText, { color: colors.onBrandPrimary }]}>{t("Partir")}</Text>
+        </PressableScale>
+        {onReturn ? (
+          <PressableScale testID="journey-return" onPress={onReturn} scaleTo={0.97} style={[s.go, { flex: 1, backgroundColor: colors.brandHalo }]}>
+            <Text style={[s.goText, { color: colors.brandPrimary }]}>{t("Vérifier mon retour")}</Text>
+          </PressableScale>
+        ) : null}
+      </View>
+      {returnText ? <Text style={[s.goNote, { color: colors.onSurface }]} testID="journey-return-text">{returnText}</Text> : null}
       <Text style={s.goNote}>{t("Le trajet s’affiche sur l’objet jusqu’au départ. Le téléphone vous prévient quand partir, puis deux arrêts avant de descendre.")}</Text>
       {far ? (
         <Pressable testID="journey-plan" onPress={() => onPlan(j)} hitSlop={6} style={s.planLink}>
@@ -1150,6 +1320,11 @@ const useStyles = makeStyles((c) => ({
   // la carte d'un trajet (trois lignes)
   jcard: { marginTop: 12, borderRadius: 22, paddingHorizontal: 16, paddingVertical: 14, gap: 9, borderWidth: 2 },
   jtop: { flexDirection: "row", alignItems: "baseline", gap: 8 },
+  jadv: { fontFamily: fonts.medium, fontSize: 15 },
+  jsame: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 9 },
+  jsameText: { fontFamily: fonts.regular, fontSize: 15, color: c.muted },
+  marginChip: { height: 34, borderRadius: 17, paddingHorizontal: 12, alignItems: "center", justifyContent: "center" },
+  marginText: { fontFamily: fonts.medium, fontSize: 15, color: c.onSurface },
   jdep: { fontFamily: fonts.bold, fontSize: 28, letterSpacing: -0.6, color: c.onSurface, fontVariant: ["tabular-nums"] },
   jarr: { fontFamily: fonts.regular, fontSize: 16, color: c.muted, flexShrink: 1, fontVariant: ["tabular-nums"] },
   jleave: { fontFamily: fonts.medium, fontSize: 13, color: c.muted },
@@ -1160,6 +1335,8 @@ const useStyles = makeStyles((c) => ({
   verdict: { flexDirection: "row", alignItems: "center", gap: 6 },
   verdictText: { flex: 1, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18 },
   go: { height: 52, borderRadius: 14, alignItems: "center", justifyContent: "center" },
+  note11: { borderRadius: 16, paddingHorizontal: 14, paddingVertical: 12, marginTop: 10 },
+  note11Text: { fontFamily: fonts.regular, fontSize: 15.5, lineHeight: 21, color: c.onSurface },
   goText: { fontFamily: fonts.semibold, fontSize: 16 },
   goNote: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: c.muted, textAlign: "center", marginTop: -4, paddingHorizontal: 6 },
   later: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 4, paddingVertical: 14 },

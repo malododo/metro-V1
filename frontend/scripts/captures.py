@@ -744,6 +744,20 @@ localStorage.setItem("around_open", {json.dumps(json.dumps("0"))});
         except Exception as e:  # noqa: BLE001
             done.append(f"fiche de la carte impossible : {e}"[:200])
 
+    if want("v11h"):
+        # V11 (D04 · P01 · P02 · P03 · P04) : un itinéraire entre deux adresses (serveur de test : trajets de démonstration)
+        import urllib.parse as up
+        a_ = json.dumps({"id": "2.34700;48.86060", "name": "Domicile", "icon": "house", "sub": "12 rue de Rivoli"})
+        b_ = json.dumps({"id": "2.33540;48.87620", "name": "Salle de sport", "icon": "dumbbell", "sub": "12 rue des Abbesses"})
+        page = open_page(ctx, f"/itineraire?from={up.quote(a_)}&to={up.quote(b_)}", 9000)
+        shot(page, "v11h-itineraire", "D04 · P01 : « Départs de chez vous », un bloc par parcours avec « Même trajet à … », l’heure à la porte")
+        if tap(page, "journey-card-0", 3500):
+            scroll_all(page)
+            shot(page, "v11h-itineraire-detail", "P03 · P04 : le détail, le plan B si la correspondance est serrée, « Vérifier mon retour »")
+            if tap(page, "journey-return", 9000):
+                shot(page, "v11h-itineraire-retour", "P04 : le dernier retour possible ce soir")
+        page.close()
+
     if want("sombre"):
         # Le même accueil en sombre (Réglages › Apparence › Sombre)
         dark = browser.new_context(viewport={"width": 393, "height": 852}, device_scale_factor=2, is_mobile=True, has_touch=True,

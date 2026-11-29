@@ -924,7 +924,7 @@ export default function Dashboard() {
       ) : null}
       {/* V11 (D32, maquette « resume-maj-v11 ») : après une mise à jour, trois choses à savoir, une seule fois, jamais pendant
           un trajet en cours ni pendant la présentation */}
-      <Sheet visible={newsCard && !tour && !activeTrip} title={t(`OptiGo ${NEWS_VERSION} est là`)} onClose={dismissNews} testID="news-summary">
+      <Sheet visible={newsCard && !tour && !activeTrip} title={t(`OptiGo ${NEWS_VERSION.replace(/\.0$/, "")} est là`)} onClose={dismissNews} testID="news-summary">
         <Text style={s.newsLead}>{t("Trois choses à savoir")}</Text>
         <View style={{ gap: 16, marginTop: 16 }}>
           {[
@@ -1482,7 +1482,7 @@ const useStyles = makeStyles((c) => ({
   offlineHead: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 12 },
   offlineText: { flex: 1, fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: c.onSurface },
   offlineNote: { paddingHorizontal: 16, paddingTop: 8, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: c.muted },
-  newsLead: { marginTop: -8, fontFamily: fonts.regular, fontSize: 17, color: c.muted },
+  newsLead: { fontFamily: fonts.regular, fontSize: 17, color: c.muted },
   newsRow: { flexDirection: "row", alignItems: "center", gap: 14 },
   newsIcon: { width: 44, height: 44, borderRadius: 12, alignItems: "center", justifyContent: "center" },
   newsTitle: { fontFamily: fonts.semibold, fontSize: 17, color: c.onSurface },
