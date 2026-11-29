@@ -96,7 +96,7 @@ window.apply=async(v)=>{
       const ring=f.geometry.coordinates[0].slice(0,4);
       try{
         const pt=(ll,e)=>{const mc=maplibregl.MercatorCoordinate.fromLngLat(ll,0);const q=map.transform.coordinatePoint(mc,e);return [q.x,q.y]};
-        out.cars.push({id:p.id,i:p.i,color:p.color,roof:p.roof,base:ring.map(ll=>pt(ll,0.3)),top:ring.map(ll=>pt(ll,3.7))});
+        out.cars.push({id:p.id,i:p.i,color:p.color,roof:p.roof,base:ring.map(ll=>pt(ll,0.3)),top:ring.map(ll=>pt(ll,4.2))});
       }catch(e){out.err=String(e)}
     }
   }
