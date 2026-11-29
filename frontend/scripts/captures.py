@@ -64,8 +64,17 @@ with sync_playwright() as p:
             page.wait_for_timeout(wait_ms)
             return True
         except Exception as e:  # noqa: BLE001
-            done.append(f"appui sur {test_id} impossible : {e}"[:200])
-            return False
+            why = " ".join(str(e).split())
+            # V11 : la raison complète (une seule fois par bouton), puis un appui forcé
+            if not any(d.startswith(f"appui sur {test_id}") for d in done):
+                done.append(f"appui sur {test_id} difficile : {why[-600:]}")
+            try:
+                page.get_by_test_id(test_id).first.click(timeout=4000, force=True)
+                page.wait_for_timeout(wait_ms)
+                return True
+            except Exception as e2:  # noqa: BLE001
+                done.append(f"appui sur {test_id} impossible : {str(e2)[:200]}")
+                return False
 
     def scroll_end(page, test_id: str = "dashboard-scroll"):
         try:
