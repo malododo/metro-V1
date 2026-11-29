@@ -100,14 +100,14 @@ export default function CartePlaceholder() {
   return <View style={{ flex: 1, backgroundColor: colors.surface }} testID="carte-place" />;
 }
 
-export function CarteView({ params, visible }: { params: CarteParams; visible: boolean }) {
+export function CarteView({ params, visible: onScreen }: { params: CarteParams; visible: boolean }) {
   const s = useStyles();
   const { colors, scheme } = useTheme();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const want = (params.want as "lines" | "place" | "any") || "lines";
   const { data: device } = useDevice();
-  const trains = useMovingTrains(device, visible);
+  const trains = useMovingTrains(device, onScreen);
   const places = device?.places ?? [];
   const place0 = places.find((p) => p.id === params.place) ?? null;
   const [placeId, setPlaceId] = useState<string | null>(null); // le lieu d'où l'on part (sinon le plus proche de la station)
@@ -151,9 +151,9 @@ export function CarteView({ params, visible }: { params: CarteParams; visible: b
   const velibOk = velibHere(center.lat, center.lon);
 
   // en partant sans choisir : la page qui attendait reçoit « rien » (la carte est cachée, pas détruite)
-  const shown = useRef(visible);
+  const wasOnScreen = useRef(onScreen);
   useEffect(() => {
-    if (visible && !shown.current) {
+    if (onScreen && !wasOnScreen.current) {
       // de retour sur la carte : une nouvelle visite, avec ce qu'elle demande (un endroit, un lieu, les Vélib')
       answered.current = false;
       setSel(null);
@@ -164,13 +164,13 @@ export function CarteView({ params, visible }: { params: CarteParams; visible: b
       const p = params.lat && params.lon ? { lat: Number(params.lat), lon: Number(params.lon) } : params.place ? places.find((x) => x.id === params.place)?.address ?? null : null;
       if (p) map.current?.flyTo({ lat: p.lat, lon: p.lon }, params.lat ? 16 : 15);
     }
-    if (!visible && shown.current) {
+    if (!onScreen && wasOnScreen.current) {
       if (!answered.current) answerPick(null);
       Keyboard.dismiss();
     }
-    shown.current = visible;
+    wasOnScreen.current = onScreen;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [visible]);
+  }, [onScreen]);
   useEffect(() => () => {
     if (!answered.current) answerPick(null);
   }, []);
