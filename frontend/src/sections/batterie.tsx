@@ -34,7 +34,7 @@ export default function BatterySettings() {
     <SubPage title="Batterie" back="L’objet" testID="settings-battery">
       {/* V11 (maquettes des réglages) : le niveau et l'autonomie, la courbe, puis la forme et l'affichage ; sans petites phrases */}
       <View style={[s.hero, { backgroundColor: g.card }]}>
-        <Text style={s.level}>{d?.battery_level != null ? `${d.battery_level} %` : t("Objet pas encore relié")}</Text>
+        {d?.battery_level != null ? <Text style={s.level}>{`${d.battery_level} %`}</Text> : <Text style={s.autonomy}>{t("Objet pas encore relié")}</Text>}
         {d?.battery_level != null ? <Text style={s.autonomy}>{t(autonomy)}</Text> : null}
       </View>
 

@@ -58,7 +58,7 @@ export default function DeviceSettings() {
             </View>
             <View style={[s.sep, { backgroundColor: colors.divider }]} />
             <View style={s.stat}>
-              <Text style={s.statValue}>{pending ? `${cur ?? "—"} → ${latest}` : `${cur ?? latest ?? "—"}`}</Text>
+              <Text style={s.statValue}>{pending ? `${cur ?? "—"} → ${latest}` : `${cur ?? "—"}`}</Text>
               <Text style={s.statLabel}>{t(pending ? "À la prochaine connexion" : newer || latest == null ? "Version" : "À jour")}</Text>
             </View>
           </View>

@@ -87,7 +87,7 @@ export default function FamilyInvite() {
 
 const useStyles = makeStyles((c) => ({
   inputRow: { flexDirection: "row", alignItems: "center", gap: 8, paddingLeft: 16, paddingRight: 8, paddingVertical: 8 },
-  input: { flex: 1, minHeight: 40, fontFamily: fonts.regular, fontSize: 17, color: c.onSurface },
-  go: { height: 40, paddingHorizontal: 16, borderRadius: 10, backgroundColor: c.brandPrimary, alignItems: "center", justifyContent: "center" },
+  input: { flex: 1, minWidth: 0, minHeight: 40, fontFamily: fonts.regular, fontSize: 17, color: c.onSurface },
+  go: { flexShrink: 0, height: 40, paddingHorizontal: 16, borderRadius: 10, backgroundColor: c.brandPrimary, alignItems: "center", justifyContent: "center" },
   goText: { fontFamily: fonts.semibold, fontSize: 16, color: c.onBrandPrimary },
 }));
