@@ -49,3 +49,15 @@
 **Pourquoi :** du code ne sert plus, des fichiers sont trop gros.
 
 **Ce que je fais :** retirer le code mort (pages et composants d’avant, traductions et images inutilisées) ; découper les très gros fichiers (serveur, itinéraire, carte, accueil) sans changer ce qu’ils font, tests à l’appui ; alléger l’appli et les mises à jour ; un seul endroit pour un même calcul. En continu, sous chaque point.
+
+## État au 29 novembre
+
+| Point | État | Preuve |
+|---|---|---|
+| Q01 Sécurité | Fait (serveur, comptes, en-têtes, sauvegarde de la base). SSH du serveur et clé de l'objet : à décider ensemble. | docs/securite-v11.md, tests test_q01_security.py et test_guard_q01.py, relevé « etat » |
+| Q02 Accueils | Fait. Web : 28 gestes sur 28 comme attendu (avant : 16). Téléphone : gestion des gestes native, à essayer sur le téléphone (le banc ne la simule pas). | captures q02 |
+| Q03 Chasse au bug | Fait : 68 pages × normal, sombre, anglais ; réseau lent ; premier lancement. 2 bugs corrigés (B09, B10). | captures q03, docs/bugs-v11.md |
+| Q04 Icône et couleur | Fait dans l'appli (vérifié en « Rose ») ; notifications et raccourcis de l'icône : avec l'APK. | captures q04 |
+| Q05 Fluidité | Mesuré (≈ 60 images/s partout sauf la carte) ; tuiles en fondu natif ; traductions chargées seulement hors français. | captures q05 |
+| Q06 Carte | Étape 1 faite (rien pendant le geste, réseau entier, stations sur leurs lignes, pas de copies du monde). Étape 2 (carte native) : à décider. | captures v11g |
+| Q07 Code | Code mort retiré (3 composants, 260 Ko d'images). Découpage du serveur (8 500 lignes) : après la publication, pour ne rien casser juste avant. | |
