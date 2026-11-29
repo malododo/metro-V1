@@ -776,6 +776,23 @@ localStorage.setItem("around_open", {json.dumps(json.dumps("0"))});
         import math
 
         page = open_page(ctx, "/dashboard", 6000)
+        # diagnostic : où est la barre du bas, et qu'est-ce qui la cache ?
+        try:
+            info = page.evaluate("""() => {
+              const el = document.querySelector('[data-testid="home-tab-ecran"]');
+              if (!el) return 'absent';
+              const r = el.getBoundingClientRect();
+              const chain = [];
+              for (let x = el; x && x !== document.body; x = x.parentElement) {
+                const cs = getComputedStyle(x);
+                if (cs.display === 'none' || cs.visibility !== 'visible' || x.getBoundingClientRect().width === 0) chain.push((x.dataset.testid || x.tagName) + ':' + cs.display + '/' + cs.visibility + '/' + Math.round(x.getBoundingClientRect().width) + 'x' + Math.round(x.getBoundingClientRect().height));
+              }
+              return JSON.stringify({x: r.x, y: r.y, w: r.width, h: r.height, chain: chain.slice(0, 6)});
+            }""")
+            done.append(f"q02 barre : {info}"[:600])
+        except Exception as e:  # noqa: BLE001
+            done.append(f"q02 barre : {e}"[:300])
+        shot(page, "q02-depart", "Q02 : l'accueil au départ du test")
 
         def on_phone():
             try:
