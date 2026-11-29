@@ -88,6 +88,18 @@ window.apply=async(v)=>{
   for(const f of (await fetch('rames.json').then(r=>r.json())).features){
     if(f.properties.part==='center'||f.properties.part==='head'){const p=map.project(f.geometry.coordinates);(out.rames[f.properties.id]??={})[f.properties.part]=[p.x,p.y];}
   }
+  // les rames en volume dessinées par-dessus (maquette) : les coins de chaque voiture, au sol et sur le toit
+  if(v.overlay3d){
+    out.cars=[];out.err=null;
+    const rf=(await fetch('rames.json').then(r=>r.json())).features;
+    for(const f of rf){const p=f.properties;if(p.part!=='box'||p.w!=='real'||!v.overlay3d.includes(p.id))continue;
+      const ring=f.geometry.coordinates[0].slice(0,4);
+      try{
+        const pt=(ll,e)=>{const mc=maplibregl.MercatorCoordinate.fromLngLat(ll,0);const q=map.transform.coordinatePoint(mc,e);return [q.x,q.y]};
+        out.cars.push({id:p.id,i:p.i,color:p.color,roof:p.roof,base:ring.map(ll=>pt(ll,0.3)),top:ring.map(ll=>pt(ll,3.7))});
+      }catch(e){out.err=String(e)}
+    }
+  }
   if(deep){
     const net=await fetch('net.json').then(r=>r.json());
     for(const f of net.features) if(f.properties.kind==='st'){const p=map.project(f.geometry.coordinates);if(p.x>-20&&p.x<410&&p.y>-20&&p.y<864) out.stations.push({name:f.properties.name,x:p.x,y:p.y,d:f.properties.dgrp*7,hub:f.properties.hub});}

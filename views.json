@@ -75,20 +75,20 @@
  {
   "name": "05-vue-embarquee",
   "center": [
-   2.3382591636624985,
-   48.87778735345457
+   2.338297829935301,
+   48.87775028716547
   ],
-  "zoom": 18.4,
-  "pitch": 64,
+  "zoom": 19.2,
+  "pitch": 62,
   "bearing": 145.5230786794414,
   "padding": {
-   "top": 430,
+   "top": 330,
    "bottom": 0,
    "left": 0,
    "right": 0
   },
-  "rames": "real",
-  "only": [
+  "rames": "none",
+  "overlay3d": [
    "e1"
   ],
   "bldOpacity": 0.6
@@ -162,9 +162,9 @@
    "left": 0,
    "right": 0
   },
-  "rames": "real",
+  "rames": "none",
   "ring": "z1",
-  "only": [
+  "overlay3d": [
    "z1"
   ],
   "bldOpacity": 0.55
