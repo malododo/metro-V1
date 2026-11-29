@@ -11,7 +11,7 @@
 //   layer=velib : les stations Vélib' affichées pour cette visite (raccourci « Vélib' autour »), sans changer les calques
 import Lucide from "@react-native-vector-icons/lucide";
 import * as Location from "expo-location";
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { useRouter } from "expo-router";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, Animated, Keyboard, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -31,6 +31,7 @@ import { getLang, t } from "@/src/i18n";
 import { LayersSheet, useMapLook } from "@/src/map/LayersSheet";
 import { satelliteHere, velibHere } from "@/src/map/style";
 import { answerPick, MapPick } from "@/src/mapPick";
+import { requestCarte } from "@/src/map/carteStore";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
 import { haptic } from "@/src/a11y";
 import { spring } from "@/src/motion";
@@ -51,15 +52,15 @@ type Sel = { kind: "stop"; stop: MapStop } | { kind: "pin"; at: LatLon; address:
 // elle glisse toutes les 5 secondes, jusqu'à la station. C'est une estimation : le temps réel donne l'heure de passage,
 // pas la position des rames.
 const SPEED_M_PER_MIN: Record<string, number> = { metro: 450, rer: 750, train: 900, transilien: 800, tram: 300, bus: 250 };
-function useMovingTrains(device: Device | undefined): MovingTrain[] | undefined {
+function useMovingTrains(device: Device | undefined, visible = true): MovingTrain[] | undefined {
   const [labo] = useLabo();
   const m = useMetro();
   const [now, setNow] = useState(Date.now());
   useEffect(() => {
-    if (!labo.moving_train) return;
+    if (!labo.moving_train || !visible) return; // carte cachée (V11, Q06) : elle ne travaille pas
     const id = setInterval(() => setNow(Date.now()), 5000);
     return () => clearInterval(id);
-  }, [labo.moving_train]);
+  }, [labo.moving_train, visible]);
   const lines = new Map(screenLines(device).map((l) => [l.id, l]));
   const at = (m.v?.clock?.epoch ?? now / 1000) * 1000; // l'heure à laquelle les minutes ont été calculées
   const out: MovingTrain[] = [];
@@ -88,15 +89,25 @@ function useMovingTrains(device: Device | undefined): MovingTrain[] | undefined 
 // V11 (M03) : en revenant sur la carte, la même position et le même zoom qu'en la quittant (tant que l'appli est ouverte)
 let lastView: { center: LatLon; zoom: number } | null = null;
 
-export default function MapPage() {
+// V11 (Q06) : la carte reste vivante. La route /carte n'affiche qu'une place vide ; la vraie carte (CarteView) est posée
+// au-dessus de l'appli par CarteHost (src/map/CarteHost.tsx), une seule fois, puis cachée quand on la quitte et montrée
+// de nouveau quand on revient : pas de page de carte à relancer, les lignes sont déjà là, même endroit, même zoom.
+export type CarteParams = { want?: string; place?: string; lat?: string; lon?: string; title?: string; for?: string; layer?: string };
+
+export default function CartePlaceholder() {
+  const { colors } = useTheme();
+  useEffect(() => requestCarte(), []);
+  return <View style={{ flex: 1, backgroundColor: colors.surface }} testID="carte-place" />;
+}
+
+export function CarteView({ params, visible }: { params: CarteParams; visible: boolean }) {
   const s = useStyles();
   const { colors, scheme } = useTheme();
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const params = useLocalSearchParams<{ want?: string; place?: string; lat?: string; lon?: string; title?: string; for?: string; layer?: string }>();
   const want = (params.want as "lines" | "place" | "any") || "lines";
   const { data: device } = useDevice();
-  const trains = useMovingTrains(device);
+  const trains = useMovingTrains(device, visible);
   const places = device?.places ?? [];
   const place0 = places.find((p) => p.id === params.place) ?? null;
   const [placeId, setPlaceId] = useState<string | null>(null); // le lieu d'où l'on part (sinon le plus proche de la station)
@@ -139,7 +150,27 @@ export default function MapPage() {
   const satHere = satelliteHere(center.lat, center.lon);
   const velibOk = velibHere(center.lat, center.lon);
 
-  // en partant sans choisir : la page qui attendait reçoit « rien »
+  // en partant sans choisir : la page qui attendait reçoit « rien » (la carte est cachée, pas détruite)
+  const shown = useRef(visible);
+  useEffect(() => {
+    if (visible && !shown.current) {
+      // de retour sur la carte : une nouvelle visite, avec ce qu'elle demande (un endroit, un lieu, les Vélib')
+      answered.current = false;
+      setSel(null);
+      setSheetStation(null);
+      setQ("");
+      setResults(null);
+      setVelibNow(params.layer === "velib");
+      const p = params.lat && params.lon ? { lat: Number(params.lat), lon: Number(params.lon) } : params.place ? places.find((x) => x.id === params.place)?.address ?? null : null;
+      if (p) map.current?.flyTo({ lat: p.lat, lon: p.lon }, params.lat ? 16 : 15);
+    }
+    if (!visible && shown.current) {
+      if (!answered.current) answerPick(null);
+      Keyboard.dismiss();
+    }
+    shown.current = visible;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [visible]);
   useEffect(() => () => {
     if (!answered.current) answerPick(null);
   }, []);

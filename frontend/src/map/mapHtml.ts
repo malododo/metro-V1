@@ -33,7 +33,7 @@ export type MapHtmlOpts = {
   web?: boolean;
 };
 
-export const MAPLIBRE_VERSION = "4.7.1";
+export const MAPLIBRE_VERSION = "5.6.0"; // V11 (Q06) : la version 5, plus rapide sur téléphone
 
 // les carreaux de tracés : finesse du serveur (selon le zoom de l'appli, tuiles de 256 px) → taille du carreau
 // (niveau de tuile : 12 ≈ 6,4 km, 11 ≈ 13 km, 9 ≈ 51 km à l'équateur) et zoom envoyé au serveur
@@ -195,9 +195,9 @@ function start(){if(started)return;started=true;
   // par précaution : une fois la carte entièrement chargée, stations et lignes sont reposées une fois (si un envoi fait
   // plus tôt, pendant la lecture du style, avait été perdu)
   map.once("load",function(){if(ready)refill()});
-  map.on("moveend",function(){region();net()});
+  map.on("moveend",function(){gest=false;region();net();if(pendingTick){pendingTick=false;tick()}});
   // V11 (D12) : rien n'est chargé pendant le geste ; tout attend que le doigt s'arrête (moveend, plus haut)
-  map.on("movestart",function(e){if(e&&e.originalEvent){selBack=null;post({type:"gesture"})}});
+  map.on("movestart",function(e){if(e&&e.originalEvent){gest=true;selBack=null;post({type:"gesture"})}});
   map.on("click",click);
   longPress();
   setAttr();
@@ -337,8 +337,9 @@ function stopNamed(name){var n=norm(name);if(!n)return null;var best=null;Object
 function upstream(g,m){var s=snap(g,m.st);if(!s)return null;var T=stopNamed(m.dest);if(!T)return null;var t=snap(g,{lon:T[0],lat:T[1]});
   if(!t||t.part!==s.part||Math.abs(t.d-s.d)<50)return null;var sign=t.d>s.d?-1:1;var part=g[s.part];
   return{part:s.part,d:Math.max(0,Math.min(part.len,s.d+sign*Math.max(0,m.back||0)))}}
-var ticking=false;
-function tick(){if(ticking)return;ticking=true;requestAnimationFrame(function(){ticking=false;var now=Date.now(),more=false;pushMov(now);
+// V11 (Q06) : pendant que le doigt bouge la carte, les rames ne sont pas redessinées (tout le temps de dessin va au geste)
+var ticking=false,gest=false,pendingTick=false;
+function tick(){if(ticking)return;ticking=true;requestAnimationFrame(function(){ticking=false;if(gest){pendingTick=true;return}var now=Date.now(),more=false;pushMov(now);
   Object.keys(movs).forEach(function(k){var m=movs[k];if(m.ms&&now-m.t0<m.ms)more=true});if(more)tick()})}
 function pushMov(now){now=now||Date.now();src("qh-mov",{type:"FeatureCollection",features:Object.keys(movs).map(function(k){var m=movs[k],t=m.ms?Math.min(1,(now-m.t0)/m.ms):1,e=t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
   return{type:"Feature",geometry:{type:"Point",coordinates:at(m.g[m.part],m.from+(m.to-m.from)*e)},properties:{id:k,color:m.color,label:m.label}}})})}

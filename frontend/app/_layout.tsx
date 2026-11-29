@@ -10,6 +10,7 @@ import { DialogHost, iosAlert } from "@/src/components/Dialog";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 
+import { CarteHost } from "@/src/map/CarteHost";
 import { ErrorBoundary } from "@/src/components/error-boundary";
 import { installCrashHandlers, sendCrashes, setCrashPlace } from "@/src/crash";
 import { ensureDeviceId, flushWrites, isPinError, pendingCount, primeFromCache, setPin, syncTile, useDevice } from "@/src/api";
@@ -98,6 +99,8 @@ function ThemedStack() {
             <Stack.Screen name="tableau" options={{ animation: "fade" }} />
             <Stack.Screen name="demarrer" options={{ animation: "fade" }} />
           </Stack>
+          {/* V11 (Q06) : la carte, gardée vivante au-dessus de l'appli, visible seulement sur /carte */}
+          <CarteHost />
         </PinGate>
       </React.Fragment>
       <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: colors.surfaceSecondary, opacity: veil }]} />

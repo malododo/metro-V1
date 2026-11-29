@@ -1063,6 +1063,43 @@ localStorage.setItem("around_open", {json.dumps(json.dumps("0"))});
         shot(res, "q05-mesures", "Q05 : temps d'affichage, blocages et images par seconde, page par page")
         res.close()
 
+    if want("q06"):
+        # V11 (Q06) : la carte gardée vivante. Depuis l'accueil, on ouvre la carte (comme avec le doigt), on revient, on la
+        # rouvre : le second affichage doit être immédiat (pas de page de carte relancée).
+        page = open_page(ctx, "/dashboard", 6000)
+        page.mouse.click(234, 811)  # Mes transports
+        page.wait_for_timeout(1200)
+
+        def canvas_ready():
+            for fr in page.frames:
+                try:
+                    if fr.evaluate("() => !!document.querySelector('.maplibregl-canvas')"):
+                        return True
+                except Exception:  # noqa: BLE001
+                    pass
+            return False
+
+        def host_shown():
+            try:
+                return page.evaluate("() => { const h = document.querySelector('[data-testid=\"carte-host\"]'); return !!h && parseFloat(getComputedStyle(h).opacity) > 0.98; }")
+            except Exception:  # noqa: BLE001
+                return False
+
+        times = []
+        for k in (1, 2):
+            t0 = time.time()
+            if not tap(page, "phone-map", 300):
+                break
+            while time.time() - t0 < 40 and not (canvas_ready() and host_shown()):
+                page.wait_for_timeout(50)
+            times.append(time.time() - t0)
+            page.wait_for_timeout(2500)
+            shot(page, f"q06-carte-{k}", f"Q06 : carte ouverte ({'première' if k == 1 else 'deuxième'} fois) — prête en {times[-1]:.1f} s")
+            page.go_back()
+            page.wait_for_timeout(2500)
+        done.append("q06 : ouverture de la carte " + " puis ".join(f"{x:.1f} s" for x in times))
+        page.close()
+
     if want("v11h"):
         # V11 (D04 · P01 · P02 · P03 · P04) : un itinéraire entre deux adresses (serveur de test : trajets de démonstration)
         import urllib.parse as up
