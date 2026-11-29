@@ -27,3 +27,34 @@ jobs:
           echo "--- Voies : le tableau public de Gares & Connexions"
           curl -sS --max-time 30 -A "Mozilla/5.0" -H "Accept: application/json" -o /tmp/gc.json -w "gares-connexions -> %{http_code}, %{size_download} octets\n" "https://www.garesetconnexions.sncf/schedule-table/Departures/0087686006" || true
           head -c 2500 /tmp/gc.json; echo
+      # V11 suite, maquettes de la carte (points 15 et 16) : le vrai fond de carte de l'appli (Esri gris clair, tuiles
+      # 256 px) autour de Trinité et de Paris, et le réseau entier tel que l'appli le reçoit, pour dessiner les rames
+      # sur la vraie carte, à la bonne place
+      - name: Fond de carte et réseau pour les maquettes
+        run: |
+          B="${{ vars.BACKEND_URL }}"
+          O="$RUNNER_TEMP/maquettes"; mkdir -p "$O/tiles"
+          curl -sS --compressed --max-time 120 -o "$O/network.json" "$B/api/map/network?lat=48.86&lon=2.35" || true
+          python3 - "$O" <<'PY'
+          import math, subprocess, sys
+          o = sys.argv[1]
+          def tile(lon, lat, z):
+              n = 2 ** z
+              x = int((lon + 180) / 360 * n)
+              y = int((1 - math.asinh(math.tan(math.radians(lat))) / math.pi) / 2 * n)
+              return x, y
+          zones = [(13, 2.22, 48.80, 2.47, 48.92), (15, 2.300, 48.862, 2.372, 48.894), (16, 2.318, 48.868, 2.352, 48.888)]
+          for z, w, s, e, nn in zones:
+              x0, y0 = tile(w, nn, z); x1, y1 = tile(e, s, z)
+              for x in range(x0, x1 + 1):
+                  for y in range(y0, y1 + 1):
+                      for part in ("Base", "Reference"):
+                          url = f"https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_{part}/MapServer/tile/{z}/{y}/{x}"
+                          subprocess.run(["curl", "-sS", "--max-time", "30", "-o", f"{o}/tiles/{part}_{z}_{x}_{y}.png", url])
+          PY
+          ls "$O/tiles" | wc -l; ls -la "$O/network.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: maquettes-carte
+          path: ${{ runner.temp }}/maquettes
+          retention-days: 3
