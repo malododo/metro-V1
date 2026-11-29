@@ -36,6 +36,7 @@ import { haptic } from "@/src/a11y";
 import { spring } from "@/src/motion";
 
 const STOPS_FROM = 13.5; // en dessous, trop d'arrêts : on invite à zoomer (carte en images)
+const HUBS_FROM = 10; // carte vectorielle : les grandes correspondances se montrent dès ce zoom (src/map/style.ts, qh-hub)
 const STATIONS_FROM = 12.4; // carte vectorielle : les stations se montrent dès ce zoom (les grandes correspondances avant)
 const PARIS = { lat: 48.8566, lon: 2.3522 };
 const HEAVY: TransitMode[] = ["metro", "rer", "train", "tram"];
@@ -503,8 +504,12 @@ export default function MapPage() {
       ) : null}
       {zoom < (vector ? STATIONS_FROM : STOPS_FROM) ? (
         <View style={[s.hint, { bottom: 40 + insets.bottom, backgroundColor: colors.surface }]} pointerEvents="none">
-          <Lucide name="zoom-in" size={15} color={colors.muted} />
-          <Text style={s.hintText}>{t("Zoomez pour voir les arrêts")}</Text>
+          {/* V11 (C07) : la consigne dit toujours ce qu'on peut faire ; de loin, seules les grandes stations sont dessinées
+              (et se touchent), de très loin aucune */}
+          <Lucide name={vector && zoom >= HUBS_FROM ? "hand" : "zoom-in"} size={15} color={colors.muted} />
+          <Text style={s.hintText}>
+            {!vector ? t("Zoomez pour voir les arrêts") : zoom >= HUBS_FROM ? t("Touchez une grande station, ou zoomez") : t("Zoomez pour voir les stations")}
+          </Text>
         </View>
       ) : loading && !visible.length ? (
         <View style={[s.hint, { bottom: 40 + insets.bottom, backgroundColor: colors.surface }]} pointerEvents="none">
@@ -514,10 +519,7 @@ export default function MapPage() {
       ) : !sel ? (
         <View style={[s.hint, { bottom: 40 + insets.bottom, backgroundColor: colors.surface }]} pointerEvents="none">
           <Lucide name="hand" size={15} color={colors.muted} />
-          {/* V11 (C07) : la consigne dit toujours ce qu'on peut faire : de trop loin, aucune station n'est dessinée */}
-          <Text style={s.hintText}>
-            {zoom < 10 ? t("Rapprochez-vous pour voir les stations") : want === "lines" ? t("Touchez une station") : t("Touchez une station, ou appuyez longuement")}
-          </Text>
+          <Text style={s.hintText}>{want === "lines" ? t("Touchez une station") : t("Touchez une station, ou appuyez longuement")}</Text>
         </View>
       ) : null}
 

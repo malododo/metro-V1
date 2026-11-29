@@ -850,7 +850,7 @@ function JourneyDetail({ j, v, calm, from, to, rect, onClose, onGo, onShare, onP
       <View style={{ gap: 14, paddingBottom: 6 }}>
         <Text style={s.dSub11} numberOfLines={2}>{[`${j.minutes} min`, to].filter(Boolean).join(" · ")}</Text>
         {v || (calm && calmLine(calm)) ? (
-          <View style={{ gap: 4, marginTop: -6 }}>
+          <View style={{ gap: 4 }}>
             <VerdictLine v={v} />
             {calm && calmLine(calm) ? <Text style={s.dCalm} testID="journey-calm">{calmLine(calm)}</Text> : null}
           </View>
@@ -1330,7 +1330,7 @@ const useStyles = makeStyles((c) => ({
   note11: { borderRadius: 16, paddingHorizontal: 14, paddingVertical: 12, marginTop: 10 },
   note11Text: { fontFamily: fonts.regular, fontSize: 15.5, lineHeight: 21, color: c.onSurface },
   goText: { fontFamily: fonts.semibold, fontSize: 16 },
-  dSub11: { fontFamily: fonts.regular, fontSize: 15, color: c.muted, marginTop: -10 },
+  dSub11: { fontFamily: fonts.regular, fontSize: 15, color: c.muted },
   goNote: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: c.muted, textAlign: "center", marginTop: -4, paddingHorizontal: 6 },
   later: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 4, paddingVertical: 14 },
   laterText: { fontFamily: fonts.semibold, fontSize: 16 },
