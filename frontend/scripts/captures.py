@@ -28,7 +28,7 @@ localStorage.setItem("news_seen", {json.dumps(json.dumps("11.0"))});
 done: list[str] = []
 # V10 (minutes GitHub) : « [captures:horaires,carte] » dans le message du commit ne refait que ces parties-là ;
 # « [captures] » seul refait tout. Parties : accueil lieux tuto telephone lieu programme transport horaires carte maj sombre
-# V11 : reveils11 style11 gare11 ; V11 suite : v11s
+# V11 : reveils11 style11 gare11 ; V11 suite : v11s v11t
 ONLY = {x.strip() for x in os.environ.get("ONLY", "").split(",") if x.strip()}
 
 
@@ -1223,6 +1223,81 @@ localStorage.setItem("around_open", {json.dumps(json.dumps("0"))});
             page.close()
         except Exception as e:  # noqa: BLE001
             done.append(f"style Gare impossible : {e}"[:200])
+
+    if want("v11t"):
+        # V11 suite, points 4 à 9 : la Gare (types de trains, voie, arrivées), Maison, les tuiles de Mon écran et de
+        # Mes transports en trois tailles, le menu Changer et la feuille Minuteur
+        def stored(key, val):
+            return f'localStorage.setItem({json.dumps(key)}, {json.dumps(json.dumps(json.dumps(val)))});\n'
+        tiles = browser.new_context(viewport={"width": 393, "height": 852}, device_scale_factor=2, is_mobile=True, has_touch=True,
+                                    locale="fr-FR", timezone_id="Europe/Paris")
+        tiles.add_init_script(INIT + stored("screen_tiles_v1", ["refresh", "timer", "weather", "birthday"])
+                              + stored("screen_tiles_wide_v1", ["refresh"])
+                              + stored("phone_shortcuts_v1", ["leave", "alerts", "lastmetro"])
+                              + stored("phone_shortcuts_grand_v1", ["leave"]))
+        def long_press(page, test_id):
+            try:
+                box = page.get_by_test_id(test_id).first.bounding_box()
+                page.mouse.move(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
+                page.mouse.down()
+                page.wait_for_timeout(900)
+                page.mouse.up()
+                page.wait_for_timeout(1200)
+                return True
+            except Exception as e:  # noqa: BLE001
+                done.append(f"appui long {test_id} impossible : {e}"[:200])
+                return False
+        try:
+            page = open_page(tiles, "/dashboard", 6000)
+            scroll_end(page)
+            shot(page, "v11t-mon-ecran-tuiles", "Points 6 à 8 : Mon écran — Rafraîchir en large, Minuteur, Météo, Anniversaire (Wi-Fi invités remplacé par Météo)")
+            if long_press(page, "quick-timer"):
+                shot(page, "v11t-mon-ecran-changer", "Point 7 : appui long — le menu Changer, la poignée pour agrandir")
+                tap(page, "shortcut-menu-backdrop", 800)
+            if tap(page, "quick-timer", 1500):
+                shot(page, "v11t-minuteur", "Point 8 : la feuille Minuteur — 5 à 60 minutes, la fin s’affiche sur l’écran")
+            page.close()
+            page = open_page(tiles, "/dashboard", 6000)
+            if tap(page, "home-tab-telephone", 2500):
+                shot(page, "v11t-mes-transports", "Point 9 : Mes transports — Partir en grand, Alertes, Dernier métro")
+                if long_press(page, "phone-alerts"):
+                    shot(page, "v11t-mes-transports-changer", "Point 9 : appui long — Changer, et la poignée pour agrandir")
+                    tap(page, "shortcut-menu-backdrop", 800)
+            page.close()
+        except Exception as e:  # noqa: BLE001
+            done.append(f"tuiles impossible : {e}"[:200])
+        tiles.close()
+        page = open_page(ctx, "/screen-editor?screen=home", 5000)
+        shot(page, "v11t-maison", "Point 5 : Maison — la séparation change dans l’aperçu à l’instant")
+        page.close()
+        try:
+            page = open_page(ctx, "/reglages/style", 3000)
+            tap(page, "style-gare", 2500)
+            if page.locator("[data-testid='gare-sheet']").count():
+                shot(page, "v11t-gare-choisir", "Point 4 : Choisir une gare — chaque gare avec ses trains (TGV, TER, RER…)")
+                try:
+                    page.get_by_test_id("gare-search").first.fill("Lyon")
+                    page.wait_for_timeout(3000)
+                    shot(page, "v11t-gare-recherche", "Point 4 : recherche « Lyon » — toutes les gares, dès deux lettres")
+                except Exception as e:  # noqa: BLE001
+                    done.append(f"recherche gare impossible : {e}"[:200])
+                first = page.locator("[data-testid^='gare-']:not([data-testid='gare-sheet']):not([data-testid='gare-search'])").first
+                first.click(timeout=6000)
+                page.wait_for_timeout(2500)
+            page.close()
+            page = open_page(ctx, "/reglages/transport", 7000)
+            shot(page, "v11t-gare-departs", "Point 4 : Gare — départs avec la voie (Gares & Connexions)")
+            if tap(page, "transport-gare-board-arrivees", 6000):
+                shot(page, "v11t-gare-arrivees", "Point 4 : Gare — arrivées, la provenance et la voie")
+            page.close()
+            page = open_page(ctx, "/dashboard", 6000)
+            shot(page, "v11t-gare-apercu", "Point 4 : Mon écran — l’aperçu prend la gare tout de suite")
+            page.close()
+            page = open_page(ctx, "/reglages/style", 3000)
+            tap(page, "style-epure", 2000)
+            page.close()
+        except Exception as e:  # noqa: BLE001
+            done.append(f"gare impossible : {e}"[:200])
 
     if want("sombre"):
         # Le même accueil en sombre (Réglages › Apparence › Sombre)

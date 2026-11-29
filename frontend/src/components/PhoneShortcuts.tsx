@@ -7,9 +7,12 @@
 import Lucide from "@react-native-vector-icons/lucide";
 import { useRouter } from "expo-router";
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { Animated, Easing, Modal, PanResponder, Pressable, StyleProp, StyleSheet, useWindowDimensions, View, ViewStyle } from "react-native";
+import { Animated, Easing, LayoutAnimation, Modal, PanResponder, Pressable, StyleProp, StyleSheet, useWindowDimensions, View, ViewStyle } from "react-native";
 
-import { homeAddress, weatherIcon } from "@/src/api";
+import { Alert, homeAddress, weatherIcon } from "@/src/api";
+import { hm } from "@/src/agenda";
+import { MiniMap } from "@/src/components/MiniMap";
+import { LineBadge } from "@/src/components/ui";
 import type { Measurable } from "@/src/components/HomeTour";
 import { Group, Row, useGrouped } from "@/src/components/IosList";
 import { Sheet } from "@/src/components/Sheet";
@@ -18,20 +21,35 @@ import { PressableScale } from "@/src/components/ui";
 import { t } from "@/src/i18n";
 import { useAccount } from "@/src/account";
 import { useLabo } from "@/src/labo";
-import { MAX_SHORTCUTS, SHORTCUTS, ShortcutKey, shortcutAvailable, shortcutMeta, useShortcuts, useStoredList, WIDE_KEY } from "@/src/shortcuts";
-import { objectConfirm } from "@/src/phoneAlarm";
+import { GRAND_KEY, MAX_SHORTCUTS, SHORTCUTS, ShortcutKey, shortcutAvailable, shortcutMeta, useShortcuts, useStoredList, WIDE_KEY } from "@/src/shortcuts";
 import { shareActiveTrip, useActiveTrip } from "@/src/trip";
 import { fonts, makeStyles, useTheme, radii } from "@/src/theme";
 import { useMetro } from "@/src/useMetro";
 import { haptic, reduceMotionNow } from "@/src/a11y";
 
+// V11 suite, point 8 : une perturbation en deux mots, dans un raccourci « Trafic » agrandi
+const ALERT_SHORT = ["info", "perturbée", "très perturbée", "interrompue"];
+
 export type ShortcutCtx = {
   leave?: { sub: string; on: boolean; onPress: () => void };
-  alerts?: { count: number; onOpen: () => void };
+  alerts?: { count: number; onOpen: () => void; list?: Alert[] };
+  lastMetro?: { at: string; on: boolean; onPress: () => void }; // V11 suite, point 6 : « Dernier métro »
   offline?: boolean; // V11 (D22) : sans réseau, ce qui ne marche pas (Trafic) est grisé
 };
 type Tile = { title: string; sub?: string; icon?: string; on?: boolean; onPress: () => void };
 
+
+/** V11 suite, point 7 : une tuile qui grandit, rétrécit, bouge ou s'en va — toutes les tuiles se replacent ensemble,
+ * d'un seul ressort (rien, si « Réduire les animations » est allumé). */
+export function springLayout() {
+  if (reduceMotionNow()) return;
+  LayoutAnimation.configureNext({
+    duration: 380,
+    create: { type: "easeInEaseOut", property: "opacity", duration: 220 },
+    update: { type: "spring", springDamping: 0.82 },
+    delete: { type: "easeInEaseOut", property: "scaleXY", duration: 200 },
+  });
+}
 
 /** Les minutes d'ici la prochaine fois qu'il sera `hm` (« 07:00 »), au moins une. */
 export function minutesUntil(hm: string, now = new Date()) {
@@ -58,7 +76,10 @@ export function PhoneShortcuts({ ctx = {}, testID = "phone-shortcuts", solid = f
   const [wideRaw, saveWide] = useStoredList(WIDE_KEY.phone, []);
   const wide = wideRaw as ShortcutKey[];
   const keys = all.filter((k) => shortcutAvailable(k, labo)).slice(0, MAX_SHORTCUTS); // un raccourci du Labo éteint disparaît
-  const setKeys = (list: ShortcutKey[]) => save([...list, ...all.filter((k) => !shortcutAvailable(k, labo))]);
+  const setKeys = (list: ShortcutKey[]) => {
+    springLayout(); // V11 suite, point 7 : les autres se replacent en douceur
+    save([...list, ...all.filter((k) => !shortcutAvailable(k, labo))]);
+  };
   const v = m.v;
   const go = (to: string) => router.push(to as any);
   const tap = (f: () => void) => () => {
@@ -122,28 +143,14 @@ export function PhoneShortcuts({ ctx = {}, testID = "phone-shortcuts", solid = f
         return { title: t(meta.short), onPress: () => go("/carte?want=lines") };
       case "share":
         return { title: t(meta.short), on: !!trip, onPress: () => (trip ? shareActiveTrip(account.data?.name ?? "").catch(() => undefined) : go("/itineraire?here=1")) };
-      case "message":
-        return { title: t(meta.short), on: !!m.device?.message?.text, onPress: () => go("/reglages/message?from=home") };
-      case "night": {
-        const left = v?.pause_minutes_left ?? null;
-        const end = m.profile?.quiet_end || "07:00";
-        return { title: t(meta.short), on: left != null, onPress: tap(() => m.pause(left != null ? 0 : minutesUntil(end))) };
-      }
-      case "alarm": {
-        const next = (v?.alarms ?? []).filter((a) => a.enabled && a.next_in_minutes != null).sort((a, b) => (a.next_in_minutes ?? 0) - (b.next_in_minutes ?? 0))[0];
-        // V11 (D28) : la tuile lit la même confirmation que la page Réveils (l'objet a-t-il reçu la liste ?)
-        const c = next ? objectConfirm(m.device) : null;
-        const sub = next ? `${next.time.replace(/^0(\d)/, "$1")}${c ? (c.ok ? " · sur l’objet ✓" : " · envoi…") : ""}` : undefined;
-        return { title: t(meta.short), sub, onPress: () => go(next?.id ? `/reglages/reveils?from=home&edit=${encodeURIComponent(next.id)}` : "/reglages/reveils?from=home") };
-      }
       case "weather": {
         const wx = v?.weather;
         return { title: t(meta.short), icon: wx ? weatherIcon(wx.weather_code) : undefined, onPress: () => setWeather(true) };
       }
+      case "lastmetro":
+        return { title: t(meta.short), on: !!ctx.lastMetro?.on, onPress: tap(() => ctx.lastMetro?.onPress()) };
       case "velib":
         return { title: t(meta.short), onPress: () => go("/carte?want=lines&layer=velib") };
-      case "board":
-        return { title: t(meta.short), onPress: () => go("/reglages/tableau?from=home") };
       case "walk":
         return { title: t(meta.short), onPress: () => go("/reglages/marche?from=home") };
       case "widgets":
@@ -171,16 +178,22 @@ export function PhoneShortcuts({ ctx = {}, testID = "phone-shortcuts", solid = f
 
   // V11 (D18) : Mes transports — des carrés de couleur, le nom dessous ; un raccourci agrandi prend deux places et porte
   // son nom dedans. Appui long : le menu (Changer, Déplacer, Retirer) et le coin à tirer. Quatre places au plus.
-  const units = (k: ShortcutKey) => (wide.includes(k) ? 2 : 1);
+  // V11 suite, points 7 et 8 : trois tailles — normal (une place), large (deux places, la réponse tout de suite) et grand
+  // (deux places, deux fois plus haut : un petit tableau). Quatre places au plus ; agrandir pousse le voisin.
+  const [grandRaw, saveGrand] = useStoredList(GRAND_KEY, []);
+  const grand = grandRaw as ShortcutKey[];
+  const sizeOf = (k: ShortcutKey): 0 | 1 | 2 => (grand.includes(k) ? 2 : wide.includes(k) ? 1 : 0);
+  const units = (k: ShortcutKey) => (sizeOf(k) ? 2 : 1);
   const used = keys.reduce((n, k) => n + units(k), 0);
-  const setWide = (k: ShortcutKey, on: boolean) => {
-    const next = on ? [...wide.filter((x) => x !== k), k] : wide.filter((x) => x !== k);
-    if (on) {
-      // plus assez de place : le dernier autre raccourci laisse la sienne (il n'est pas supprimé, seulement retiré)
+  const setSize = (k: ShortcutKey, size: 0 | 1 | 2) => {
+    springLayout();
+    const nextWide = size === 1 ? [...wide.filter((x) => x !== k), k] : wide.filter((x) => x !== k);
+    const nextGrand = size === 2 ? [...grand.filter((x) => x !== k), k] : grand.filter((x) => x !== k);
+    if (size) {
+      // plus assez de place : le voisin dans lequel il s'agrandit laisse la sienne (il n'est pas supprimé, seulement retiré)
       let list = [...keys];
-      const cost = (l: ShortcutKey[]) => l.reduce((n, x) => n + (next.includes(x) ? 2 : 1), 0);
+      const cost = (l: ShortcutKey[]) => l.reduce((n, x) => n + (nextWide.includes(x) || nextGrand.includes(x) ? 2 : 1), 0);
       while (cost(list) > MAX_SHORTCUTS && list.length > 1) {
-        // le voisin dans lequel il s'agrandit (celui d'après, sinon celui d'avant)
         const at = list.indexOf(k);
         const drop = list[at + 1] ?? list[at - 1];
         if (!drop) break;
@@ -188,16 +201,116 @@ export function PhoneShortcuts({ ctx = {}, testID = "phone-shortcuts", solid = f
       }
       if (list.length !== keys.length) setKeys(list);
     }
-    saveWide(next);
+    saveWide(nextWide);
+    saveGrand(nextGrand);
+  };
+  // ce qu'un raccourci agrandi dit tout de suite (maquette « Un raccourci agrandi montre plus », validée)
+  const first = (v?.transit ?? []).find((e) => e.visible !== false && e.state === "ok" && e.minutes != null);
+  const lines = (v?.transit ?? []).filter((e) => e.visible !== false).slice(0, 3);
+  const alertList = ctx.alerts?.list ?? [];
+  const rich = (k: ShortcutKey): { head: string; sub: string } => {
+    const meta = shortcutMeta(k);
+    switch (k) {
+      case "leave": {
+        if (!first || first.leave == null) return { head: t(meta.short), sub: ctx.leave?.sub ?? t(meta.sub) };
+        const at = hm(Date.now() + Math.max(0, first.leave) * 60000);
+        return { head: first.leave <= 0 ? t("Partez maintenant") : `${t("Dans")} ${first.leave} min`, sub: ctx.leave?.on ? ctx.leave.sub : `${t("Partez à")} ${at}` };
+      }
+      case "alerts": {
+        const n = ctx.alerts?.count ?? 0;
+        if (!n) return { head: t("Trafic normal"), sub: t("Sur vos lignes") };
+        const a = alertList[0];
+        const codes = a?.line_codes?.length ? a.line_codes.join(", ") : "";
+        return { head: n > 1 ? `${n} ${t("perturbations")}` : codes ? `${codes} ${t(ALERT_SHORT[a?.level ?? 1])}` : t("Perturbation"), sub: a?.title ?? "" };
+      }
+      case "timetables":
+        return first ? { head: `${first.line.code} · ${first.time ?? `${first.minutes} min`}`, sub: first.following?.length ? `${t("puis")} ${first.following.slice(0, 2).join(" · ")}` : first.station } : { head: t(meta.short), sub: t(meta.sub) };
+      case "map":
+        return { head: t(meta.short), sub: first?.station ?? t("Autour de vous") };
+      case "weather": {
+        const wx = v?.weather;
+        return wx ? { head: `${Math.round(wx.temperature)}°`, sub: t(wx.precip ?? "Pas de pluie dans les 12 heures") } : { head: t(meta.short), sub: t(meta.sub) };
+      }
+      case "lastmetro":
+        return { head: ctx.lastMetro ? `${t("Vers")} ${ctx.lastMetro.at}` : t(meta.short), sub: ctx.lastMetro?.on ? t("Rappel 30 min avant ✓") : t("Toucher : rappel 30 min avant") };
+      case "walk": {
+        const p = m.profile;
+        const w = p?.station ? Math.max(1, p.walk_auto + p.walk_adjust) : null;
+        return { head: w != null ? `${w} min` : t(meta.short), sub: t("Temps de marche") };
+      }
+      case "home": {
+        const place = m.device?.places?.find((x) => x.icon === "house") ?? m.device?.places?.[0];
+        return { head: t(meta.short), sub: place?.name ?? t("L’itinéraire depuis là où vous êtes") };
+      }
+      default:
+        return { head: t(meta.short), sub: t(meta.sub) };
+    }
+  };
+  // en grand : un petit tableau
+  const grandBody = (k: ShortcutKey) => {
+    if (k === "map") {
+      const place = m.device?.places?.[0]?.address ?? homeAddress(m.device);
+      return place ? (
+        <View style={{ flex: 1, borderRadius: 12, overflow: "hidden", marginTop: 6 }} pointerEvents="none">
+          <MiniMap at={{ lat: place.lat, lon: place.lon }} zoom={15} height={70} radius={12} labels={false} halo={false} />
+        </View>
+      ) : null;
+    }
+    if ((k === "alerts" || k === "timetables") && lines.length) {
+      return (
+        <View style={{ gap: 4, marginTop: 6 }}>
+          {lines.slice(0, 2).map((e) => {
+            const warn = alertList.some((a) => a.line_codes?.includes(e.line.code));
+            return (
+              <View key={e.id} style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+                <LineBadge line={e.line} />
+                <Text style={s.grandLine} numberOfLines={1}>
+                  {k === "alerts" ? t(warn ? "Perturbée" : "Trafic normal") : [e.time, ...(e.following ?? []).slice(0, 1)].filter(Boolean).join(" · ")}
+                </Text>
+              </View>
+            );
+          })}
+        </View>
+      );
+    }
+    const r = rich(k);
+    return (
+      <View style={{ marginTop: 4 }}>
+        <Text style={s.grandHead} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>{r.head}</Text>
+        <Text style={s.grandSub} numberOfLines={2}>{r.sub}</Text>
+      </View>
+    );
   };
   const solidTile = (k: ShortcutKey, still = false) => {
     const meta = shortcutMeta(k);
     const x = tile(k);
-    const big = wide.includes(k);
+    const size = sizeOf(k);
+    const ring = x.on && !still ? { borderWidth: 3, borderColor: colors.onSurface } : null;
+    if (size === 2)
+      return (
+        <View style={[s.solidTile, s.solidGrand, { backgroundColor: meta.tint }, ring]}>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+            <Lucide name={(x.icon ?? meta.icon) as any} size={20} color="#FFFFFF" />
+            <Text style={s.grandTitle} numberOfLines={1}>{x.title}</Text>
+          </View>
+          {grandBody(k)}
+        </View>
+      );
+    if (size === 1) {
+      const r = rich(k);
+      return (
+        <View style={[s.solidTile, s.solidWide, { backgroundColor: meta.tint }, ring]}>
+          <Lucide name={(x.icon ?? meta.icon) as any} size={22} color="#FFFFFF" />
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <Text style={s.solidWideText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>{r.head}</Text>
+            <Text style={s.solidWideSub} numberOfLines={1}>{r.sub}</Text>
+          </View>
+        </View>
+      );
+    }
     return (
-      <View style={[s.solidTile, big && s.solidWide, { backgroundColor: meta.tint }, x.on && !still && { borderWidth: 3, borderColor: colors.onSurface }]}>
+      <View style={[s.solidTile, { backgroundColor: meta.tint }, ring]}>
         <Lucide name={(x.icon ?? meta.icon) as any} size={24} color="#FFFFFF" />
-        {big ? <Text style={s.solidWideText} numberOfLines={1}>{x.title}</Text> : null}
       </View>
     );
   };
@@ -216,7 +329,7 @@ export function PhoneShortcuts({ ctx = {}, testID = "phone-shortcuts", solid = f
         <View style={s.solidRow} testID={testID}>
           {keys.map((k) => {
             const x = tile(k);
-            const big = wide.includes(k);
+            const big = sizeOf(k) > 0;
             return (
               <PressableScale
                 key={k}
@@ -230,7 +343,7 @@ export function PhoneShortcuts({ ctx = {}, testID = "phone-shortcuts", solid = f
                 <View ref={(r: any) => { refs.current[k] = r; }} collapsable={false} style={[{ width: big ? "100%" : undefined }, moving === k && { opacity: 0.55 }, ctx.offline && k === "alerts" && { opacity: 0.35 }]}>
                   {solidTile(k)}
                 </View>
-                <Text style={[s.solidLabel, ctx.offline && k === "alerts" && { opacity: 0.4 }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{big ? " " : x.title}</Text>
+                {big ? null : <Text style={[s.solidLabel, ctx.offline && k === "alerts" && { opacity: 0.4 }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{x.title}</Text>}
               </PressableScale>
             );
           })}
@@ -248,7 +361,7 @@ export function PhoneShortcuts({ ctx = {}, testID = "phone-shortcuts", solid = f
           radius={15}
           tile={menu ? <View style={{ flex: 1 }}>{solidTile(menu.k, true)}</View> : null}
           canRemove={keys.length > 1}
-          resize={menu ? { wide: wide.includes(menu.k), onChange: (on) => (setWide(menu.k, on), setMenu(null)) } : undefined}
+          resize={menu ? { size: sizeOf(menu.k), max: 2, onChange: (n) => (setMenu(null), setSize(menu.k, n)) } : undefined}
           onClose={() => setMenu(null)}
           onSelect={(what) => {
             const k = menu!.k;
@@ -337,7 +450,7 @@ export function PhoneShortcuts({ ctx = {}, testID = "phone-shortcuts", solid = f
 // V11 (D18, maquettes « sc3-* ») : sur le raccourci soulevé, un petit coin en bas à droite ; on le tire vers la droite
 // pour l'agrandir (deux places), vers la gauche pour le réduire (un toucher fait l'un ou l'autre). Pas d'icônes qui
 // tremblent, pas de badges. « Retirer » est grisé s'il ne reste qu'un raccourci.
-export function LiftMenu({ anchor, tile, onSelect, onClose, resize, canRemove = true, radius }: { anchor: { x: number; y: number; w: number; h: number } | null; tile: React.ReactNode; onSelect: (what: "change" | "move" | "remove") => void; onClose: () => void; resize?: { wide: boolean; onChange: (wide: boolean) => void }; canRemove?: boolean; radius?: number }) {
+export function LiftMenu({ anchor, tile, onSelect, onClose, resize, canRemove = true, radius }: { anchor: { x: number; y: number; w: number; h: number } | null; tile: React.ReactNode; onSelect: (what: "change" | "move" | "remove") => void; onClose: () => void; resize?: { size: number; max: number; onChange: (size: 0 | 1 | 2) => void }; canRemove?: boolean; radius?: number }) {
   const s = useStyles();
   const g = useGrouped();
   const { colors, scheme } = useTheme();
@@ -350,22 +463,34 @@ export function LiftMenu({ anchor, tile, onSelect, onClose, resize, canRemove = 
   }, [anchor, a]);
   const live = useRef(resize);
   live.current = resize;
+  // V11 suite, point 7 : la tuile soulevée s'étire sous le doigt quand on tire son coin, puis tout se pose d'un ressort
+  const stretch = useRef(new Animated.Value(0)).current;
+  const anchorW = useRef(0);
+  anchorW.current = anchor?.w ?? 0;
   const pan = useMemo(
     () =>
       PanResponder.create({
         onStartShouldSetPanResponder: () => true,
         onMoveShouldSetPanResponder: () => true,
         onPanResponderTerminationRequest: () => false,
+        onPanResponderMove: (_e, g) => {
+          const w = anchorW.current;
+          stretch.setValue(Math.max(-w * 0.4, Math.min(g.dx + Math.max(0, g.dy) * 0.6, w * 1.1)));
+        },
         onPanResponderRelease: (_e, g) => {
           const r = live.current;
+          Animated.spring(stretch, { toValue: 0, useNativeDriver: false, speed: 18, bounciness: 6 }).start();
           if (!r) return;
           haptic("medium");
-          if (Math.abs(g.dx) < 8 && Math.abs(g.dy) < 8) r.onChange(!r.wide);
-          else if (g.dx > 20) r.onChange(true);
-          else if (g.dx < -20) r.onChange(false);
+          const up = Math.max(0, g.dy) > 40 && r.size >= 1; // vers le bas : la tuile large devient grande
+          let next = r.size;
+          if (Math.abs(g.dx) < 8 && Math.abs(g.dy) < 8) next = r.size >= r.max ? 0 : r.size + 1; // un toucher : la taille d'après
+          else if (g.dx > 20 || up) next = Math.min(r.max, r.size + 1);
+          else if (g.dx < -20) next = Math.max(0, r.size - 1);
+          if (next !== r.size) r.onChange(next as 0 | 1 | 2);
         },
       }),
-    [],
+    [stretch],
   );
   if (!anchor) return null;
   const W = Math.max(Math.min(anchor.w, 260) + 40, 232);
@@ -384,20 +509,20 @@ export function LiftMenu({ anchor, tile, onSelect, onClose, resize, canRemove = 
         <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: g.page, opacity: a.interpolate({ inputRange: [0, 1], outputRange: [0, 0.86] }) }]} />
         <Animated.View
           pointerEvents="none"
-          style={[s.lifted, radius != null && { borderRadius: radius }, { left: anchor.x, top: anchor.y, width: anchor.w, height: anchor.h, transform: [{ scale: a.interpolate({ inputRange: [0, 1], outputRange: [1, 1.04] }) }] }]}
+          style={[s.lifted, radius != null && { borderRadius: radius }, { left: anchor.x, top: anchor.y, transform: [{ scale: a.interpolate({ inputRange: [0, 1], outputRange: [1, 1.04] }) }] }]}
         >
-          {tile}
+          <Animated.View style={{ width: Animated.add(anchor.w, stretch), height: anchor.h }}>{tile}</Animated.View>
         </Animated.View>
         {resize ? (
-          <View
+          <Animated.View
             {...pan.panHandlers}
             testID="shortcut-resize"
             accessibilityRole="button"
-            accessibilityLabel={t(resize.wide ? "Réduire" : "Agrandir")}
-            style={[s.corner, { left: anchor.x + anchor.w - 18, top: anchor.y + anchor.h - 18, backgroundColor: scheme === "dark" ? "#3A3A3C" : "#FFFFFF" }]}
+            accessibilityLabel={t(resize.size >= resize.max ? "Réduire" : "Agrandir")}
+            style={[s.corner, { left: anchor.x + anchor.w - 18, top: anchor.y + anchor.h - 18, backgroundColor: scheme === "dark" ? "#3A3A3C" : "#FFFFFF", transform: [{ translateX: stretch }] }]}
           >
             <View style={[s.cornerMark, { borderColor: colors.brandPrimary }]} />
-          </View>
+          </Animated.View>
         ) : null}
         <Animated.View
           testID="shortcut-menu"
@@ -449,7 +574,7 @@ export function PhoneCard({ icon, tint, title, sub, on, ring, onPress, onLongPre
 }
 
 // « Météo de l'heure » : maintenant, la pluie à venir, puis les huit prochaines heures
-function WeatherSheet({ visible, onClose, cardBg }: { visible: boolean; onClose: () => void; cardBg: string }) {
+export function WeatherSheet({ visible, onClose, cardBg }: { visible: boolean; onClose: () => void; cardBg: string }) {
   const s = useStyles();
   const { colors } = useTheme();
   const m = useMetro();
@@ -485,7 +610,7 @@ function WeatherSheet({ visible, onClose, cardBg }: { visible: boolean; onClose:
 
 const useStyles = makeStyles((c) => ({
   grid: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
-  solidRow: { flexDirection: "row", gap: 10 },
+  solidRow: { flexDirection: "row", gap: 10, alignItems: "flex-start" },
   solidCell: { flex: 1, alignItems: "center", gap: 8 },
   solidTile: { width: 50, height: 50, borderRadius: 15, alignItems: "center", justifyContent: "center" },
   solidAdd: { borderWidth: 1.5, borderStyle: "dashed" },
@@ -502,7 +627,13 @@ const useStyles = makeStyles((c) => ({
   corner: { position: "absolute", width: 30, height: 30, borderRadius: 15, alignItems: "center", justifyContent: "center", shadowColor: "#000", shadowOpacity: 0.2, shadowRadius: 6, shadowOffset: { width: 0, height: 2 }, elevation: 6 },
   cornerMark: { width: 10, height: 10, borderRightWidth: 2.5, borderBottomWidth: 2.5, borderBottomRightRadius: 3, marginLeft: -2, marginTop: -2 },
   solidWide: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 14, width: "100%" },
-  solidWideText: { flex: 1, fontFamily: fonts.semibold, fontSize: 16, color: "#FFFFFF" },
+  solidWideText: { fontFamily: fonts.semibold, fontSize: 15, color: "#FFFFFF" },
+  solidWideSub: { fontFamily: fonts.regular, fontSize: 12, color: "rgba(255,255,255,0.9)" },
+  solidGrand: { width: "100%", height: 126, alignItems: "stretch", justifyContent: "flex-start", padding: 12, borderRadius: 18 },
+  grandTitle: { flex: 1, fontFamily: fonts.semibold, fontSize: 13, color: "rgba(255,255,255,0.92)" },
+  grandHead: { fontFamily: fonts.bold, fontSize: 28, color: "#FFFFFF", fontVariant: ["tabular-nums"] },
+  grandSub: { fontFamily: fonts.medium, fontSize: 12.5, lineHeight: 16, color: "rgba(255,255,255,0.92)" },
+  grandLine: { flex: 1, fontFamily: fonts.semibold, fontSize: 13, color: "#FFFFFF" },
   lifted: { position: "absolute", borderRadius: radii.tile, shadowColor: "#000", shadowOpacity: 0.18, shadowRadius: 18, shadowOffset: { width: 0, height: 8 }, elevation: 10 },
   menu: { position: "absolute", borderRadius: 14, overflow: "hidden", shadowColor: "#000", shadowOpacity: 0.16, shadowRadius: 24, shadowOffset: { width: 0, height: 10 }, elevation: 12 },
   menuItem: { height: 52, paddingHorizontal: 16, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 },

@@ -284,12 +284,18 @@ export default function ScreenEditor() {
   };
   // L'aperçu suit la disposition du téléphone tout de suite (le serveur renvoie ensuite le contenu des cases) :
   // une case déplacée ou agrandie bouge sous le doigt, une case nouvelle montre son icône le temps d'arriver
+  // V11 suite, point 5 : la séparation de l'écran Maison change dans l'aperçu dès qu'on touche ; l'envoi se fait derrière
+  const [cardsNow, setCardsNow] = useState<CardStyle | null>(null);
+  useEffect(() => {
+    if (cardsNow && dash.data?.cards === cardsNow) setCardsNow(null);
+  }, [dash.data?.cards, cardsNow]);
   const preview = useMemo(() => {
     if (!dash.data) return dash.data;
-    if (!layout) return dash.data;
+    const base = isHome && cardsNow ? ({ ...dash.data, cards: cardsNow } as DashboardView) : dash.data;
+    if (!layout) return base;
     const got = new Map<string, ResolvedWidget>((dash.data.widgets ?? []).map((w) => [w.id, w] as [string, ResolvedWidget]));
     return {
-      ...dash.data,
+      ...base,
       widgets: layout.map((w) => {
         const r = got.get(w.id);
         // une case masquée sur l'objet (Info trafic sans perturbation…) reste visible ici : sinon on croit la place
@@ -298,7 +304,7 @@ export default function ScreenEditor() {
         return { ...w, hidden: false, data: null, pending: true };
       }),
     } as DashboardView;
-  }, [dash.data, layout]);
+  }, [dash.data, layout, isHome, cardsNow]);
   // une feuille secondaire (station, météo…) se ferme : on revient aux réglages de la case
   const backToCase = () => setSheet(selW ? "case" : null);
   // le message sous l'aperçu s'efface tout seul
@@ -656,8 +662,16 @@ export default function ScreenEditor() {
             <Text style={s.sepHead}>{t("Séparation")}</Text>
             <Segmented
               testID="home-cards"
-              value={HOME_SEPS.some((x) => x.value === (device?.home_cards ?? "cadre")) ? (device?.home_cards ?? "cadre") : ("" as CardStyle)}
-              onChange={(v: CardStyle) => updateDevice({ home_cards: v }).catch(() => setMsg("Enregistrement impossible"))}
+              value={(() => {
+                const cur = cardsNow ?? device?.home_cards ?? "cadre";
+                return HOME_SEPS.some((x) => x.value === cur) ? cur : ("" as CardStyle);
+              })()}
+              onChange={(v: CardStyle) => {
+                setCardsNow(v);
+                updateDevice({ home_cards: v })
+                  .then(() => dash.refetch())
+                  .catch(() => (setCardsNow(null), setMsg("Enregistrement impossible")));
+              }}
               options={HOME_SEPS.map((x) => ({ value: x.value, label: t(x.label) }))}
             />
           </View>

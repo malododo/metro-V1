@@ -21,7 +21,7 @@ import { ShakeTrain } from "@/src/components/ShakeTrain";
 import { HomeTour, tourPending, tourRef } from "@/src/components/HomeTour";
 import { NEWS_VERSION, useNewsCard } from "@/src/news";
 import { useActiveTrip } from "@/src/trip";
-import { PhoneShortcuts } from "@/src/components/PhoneShortcuts";
+import { PhoneShortcuts, springLayout, WeatherSheet } from "@/src/components/PhoneShortcuts";
 import { PhoneHomeSheet } from "@/src/components/PhoneHomeSheet";
 import { orderLines, PhoneHome, usePhoneHome } from "@/src/phoneHome";
 import { useLabo } from "@/src/labo";
@@ -52,6 +52,8 @@ import { useMetro } from "@/src/useMetro";
 import { useTransportStyle } from "@/src/transportStyle";
 import { DEFAULT_SCREEN_TILES, MAX_SCREEN_TILES, SCREEN_TILES, ScreenTileKey, useStoredList, WIDE_KEY } from "@/src/shortcuts";
 import { LiftMenu } from "@/src/components/PhoneShortcuts";
+import { objectConfirm } from "@/src/phoneAlarm";
+import { sortByNext, daysUntil, whenLabel } from "@/src/birthdays";
 import { usePlace } from "@/src/usePlace";
 import { departureSentence, haptic, reduceMotionNow, useA11y } from "@/src/a11y";
 import { move, spring } from "@/src/motion";
@@ -336,7 +338,7 @@ export default function Dashboard() {
   // V11 (D18) : les tuiles de Mon écran, leur ordre et leur taille (gardés sur ce téléphone)
   const [tilesRaw, saveTilesRaw] = useStoredList("screen_tiles_v1", DEFAULT_SCREEN_TILES);
   const screenTiles = (tilesRaw as ScreenTileKey[]).filter((k) => SCREEN_TILES.some((x) => x.key === k)).slice(0, MAX_SCREEN_TILES);
-  const saveTiles = (l: ScreenTileKey[]) => saveTilesRaw(l);
+  const saveTiles = (l: ScreenTileKey[]) => (springLayout(), saveTilesRaw(l)); // V11 suite, point 7 : en douceur
   const [wideTiles, saveWideTiles] = useStoredList(WIDE_KEY.screen, []);
   const tileRefs = useRef<Record<string, any>>({});
   const [tileMenu, setTileMenu] = useState<{ k: ScreenTileKey; x: number; y: number; w: number; h: number } | null>(null);
@@ -359,37 +361,124 @@ export default function Dashboard() {
     setTileMoving(null);
   };
   const pausedLeft = (v as any)?.pause_minutes_left ?? null;
+  // V11 suite, points 6, 8 et 9 : les raccourcis de l'écran ; agrandi (toute la largeur), chacun montre plus
+  const [timerSheet, setTimerSheet] = useState(false);
+  const [wxSheet, setWxSheet] = useState(false);
+  // le texte se lit sur l'encre (pas d'émoji : les polices de l'objet ne l'ont pas)
+  const TIMER_PREFIX = `${t("Minuteur")} · `;
+  const timerOn = !!v?.message?.text && v.message.text.startsWith(TIMER_PREFIX);
+  const startTimer = (min: number) => {
+    setTimerSheet(false);
+    const end = Date.now() + min * 60000;
+    m.sendMessage(`${TIMER_PREFIX}${t("fin à")} ${hm(end)}`, min);
+    replaceScheduled("timer-", [{ id: "timer-end", title: t("Minuteur terminé"), body: t(`${min} min`), date: new Date(end), channel: "traffic" }]).catch(() => undefined);
+    flash(`${t("Minuteur")} : ${min} min`);
+  };
+  const stopTimer = () => {
+    m.clearMessage();
+    replaceScheduled("timer-", []).catch(() => undefined);
+    flash("Minuteur arrêté");
+  };
+  const nextBday = sortByNext(device?.birthdays ?? [])[0];
+  const bdayIn = nextBday ? daysUntil(nextBday) : null;
+  const wxNow = v?.weather;
+  const alarmConfirm = firstAlarm ? objectConfirm(device) : null;
+  // une tuile agrandie : le dessin du raccourci à gauche (ou un petit écran), deux lignes, une action à droite
+  const bigTile = (o: { testID: string; icon: string; color: string; on: boolean; title: string; sub: string; mini?: React.ReactNode; right?: React.ReactNode; onPress: () => void; onLongPress?: () => void; bigText?: boolean }) => (
+    <PressableScale testID={o.testID} onPress={o.onPress} onLongPress={o.onLongPress} style={[s.sc, s.scBig, { backgroundColor: g.card }]} scaleTo={0.98} accessibilityLabel={`${t(o.title)}, ${o.sub}`}>
+      {o.mini ?? (
+        <View style={[s.scCircle, { backgroundColor: o.on ? o.color : scheme === "dark" ? GUIMARD.offDark : GUIMARD.off }]}>
+          <Lucide name={o.icon as any} size={21} color={o.on ? "#FFFFFF" : o.color} />
+        </View>
+      )}
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <Text style={o.bigText ? s.scTime : s.scLabel} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>{o.title}</Text>
+        <Text style={[s.scState, { color: colors.muted }]} numberOfLines={1}>{o.sub}</Text>
+      </View>
+      {o.right}
+    </PressableScale>
+  );
+  const pill = (label: string, onPress: () => void, testID: string) => (
+    <Pressable testID={testID} onPress={onPress} hitSlop={6} style={[s.scPill, { backgroundColor: scheme === "dark" ? "#3A3A3C" : "#F2F2F7" }]}>
+      <Text style={[s.scPillText, { color: colors.brandPrimary }]} numberOfLines={1}>{t(label)}</Text>
+    </Pressable>
+  );
+  // le petit écran en noyer d'une tuile agrandie (Message, Fond noir)
+  const miniScreen = (txt: string, inverted = false) => (
+    <View style={[s.miniWalnut]}>
+      <View style={[s.miniInk, inverted && { backgroundColor: "#000000" }]}>
+        <Text style={[s.miniText, inverted && { color: "#FFFFFF" }]} numberOfLines={2}>{txt}</Text>
+      </View>
+    </View>
+  );
   const quickTile = (k: ScreenTileKey, still = false): React.ReactNode => {
     const meta = SCREEN_TILES.find((x) => x.key === k)!;
     const big = wideTiles.includes(k);
     const lp = still ? undefined : () => liftTile(k);
     const pick = (f: () => void) => (still ? () => undefined : tileMoving ? () => moveTileTo(k) : f);
     if (k === "message") {
-      const msgOn = !!v?.message?.text && !v?.message?.daily;
-      return <ShortcutTile testID="quick-message" icon={v?.message?.text ? "message-square-x" : "message-square"} label="Message" state={msgOn ? "Retirer" : "Écrire"} color={meta.tint} on={msgOn} onPress={pick(msgOn ? () => (m.clearMessage(), flash("Message retiré de l’écran")) : () => router.push("/reglages/message?from=home"))} onLongPress={lp} />;
+      const msgOn = !!v?.message?.text && !v?.message?.daily && !timerOn;
+      const go = pick(msgOn ? () => (m.clearMessage(), flash("Message retiré de l’écran")) : () => router.push("/reglages/message?from=home"));
+      if (big)
+        return bigTile({ testID: "quick-message", icon: "message-square", color: meta.tint, on: msgOn, title: t("Message"), sub: msgOn ? t("À l’écran") : t("Rien à l’écran"), mini: miniScreen(msgOn ? v!.message!.text : "…"), right: pill(msgOn ? "Retirer" : "Écrire", go, "quick-message-go"), onPress: pick(() => router.push("/reglages/message?from=home")), onLongPress: lp });
+      return <ShortcutTile testID="quick-message" icon={v?.message?.text && msgOn ? "message-square-x" : "message-square"} label="Message" state={msgOn ? "Retirer" : "Écrire"} color={meta.tint} on={msgOn} onPress={go} onLongPress={lp} />;
     }
-    if (k === "drawing")
-      return <ShortcutTile testID="quick-drawing" icon={drawingOn ? "eraser" : "pencil"} label="Dessin" state={drawingOn ? "Effacer" : "Dessiner"} color={meta.tint} on={drawingOn} onPress={pick(drawingOn ? () => (removeDrawing().then(() => m.refresh()).catch(() => undefined), flash("Dessin effacé de l’écran")) : () => router.push("/reglages/dessin?from=home"))} onLongPress={lp} />;
-    if (k === "alarm")
-      return big && firstAlarm ? (
-        // en grand : l'heure du réveil et son interrupteur
-        <PressableScale testID="quick-alarm" onPress={pick(() => router.push("/reglages/reveils?from=home"))} onLongPress={lp} style={[s.sc, s.scBig, { backgroundColor: g.card }]} scaleTo={0.98}>
-          <View style={[s.scCircle, { backgroundColor: alarmOn ? meta.tint : scheme === "dark" ? GUIMARD.offDark : GUIMARD.off }]}>
-            <Lucide name="alarm-clock" size={21} color={alarmOn ? "#FFFFFF" : meta.tint} />
-          </View>
-          <View style={{ flex: 1 }}>
-            <Text style={s.scLabel}>{t("Réveil")}</Text>
-            <Text style={[s.scTime, !alarmOn && { color: colors.muted }]}>{firstAlarm.time.replace(/^0(\d)/, "$1")}</Text>
-          </View>
-          <Toggle testID="quick-alarm-toggle" value={alarmOn} onChange={() => (still ? undefined : toggleAlarm())} />
-        </PressableScale>
-      ) : (
-        <ShortcutTile testID="quick-alarm" icon="alarm-clock" label="Réveil" state={firstAlarm ? `${firstAlarm.time} · ${t(alarmOn ? "activé" : "désactivé")}` : "Ajouter"} color={meta.tint} on={alarmOn} onPress={pick(toggleAlarm)} onLongPress={lp} />
-      );
-    if (k === "dark") return <ShortcutTile testID="quick-dark" icon="moon" label="Fond noir" state={dark ? "Allumé" : "Éteint"} color={meta.tint} on={dark} onPress={pick(toggleDark)} onLongPress={lp} />;
-    if (k === "pause")
-      return <ShortcutTile testID="quick-pause" icon="pause" label="Pause" state={pausedLeft != null ? t(`Encore ${pausedLeft} min`) : "Une heure"} color={meta.tint} on={pausedLeft != null} onPress={pick(() => m.pause(pausedLeft != null ? 0 : 60))} onLongPress={lp} />;
-    return <ShortcutTile testID="quick-photo" icon="image" label="Photo" state="Envoyer" color={meta.tint} on={false} onPress={pick(() => router.push("/reglages/photo?from=home"))} onLongPress={lp} />;
+    if (k === "drawing") {
+      const go = pick(drawingOn ? () => (removeDrawing().then(() => m.refresh()).catch(() => undefined), flash("Dessin effacé de l’écran")) : () => router.push("/reglages/dessin?from=home"));
+      if (big)
+        return bigTile({ testID: "quick-drawing", icon: drawingOn ? "eraser" : "pencil", color: meta.tint, on: drawingOn, title: t("Dessin"), sub: drawingOn ? t("À l’écran") : t("Rien à l’écran"), right: pill(drawingOn ? "Effacer" : "Dessiner", go, "quick-drawing-go"), onPress: pick(() => router.push("/reglages/dessin?from=home")), onLongPress: lp });
+      return <ShortcutTile testID="quick-drawing" icon={drawingOn ? "eraser" : "pencil"} label="Dessin" state={drawingOn ? "Effacer" : "Dessiner"} color={meta.tint} on={drawingOn} onPress={go} onLongPress={lp} />;
+    }
+    if (k === "alarm") {
+      const time = firstAlarm?.time.replace(/^0(\d)/, "$1");
+      if (big && firstAlarm)
+        // en grand : l'heure, l'interrupteur, et ce que l'objet a reçu
+        return bigTile({
+          testID: "quick-alarm", icon: "alarm-clock", color: meta.tint, on: alarmOn, bigText: true, title: time ?? "",
+          sub: alarmOn ? `${t("Demain")}${alarmConfirm ? (alarmConfirm.ok ? ` · ${t("reçu par l’objet")} ✓` : ` · ${t("envoi…")}`) : ""}` : t("Éteint"),
+          right: <Toggle testID="quick-alarm-toggle" value={alarmOn} onChange={() => (still ? undefined : toggleAlarm())} />,
+          onPress: pick(() => router.push("/reglages/reveils?from=home")), onLongPress: lp,
+        });
+      // V11 suite, point 9 : l'heure et « demain » sur une seule ligne, jamais une lettre par ligne
+      return <ShortcutTile testID="quick-alarm" icon="alarm-clock" label="Réveil" state={firstAlarm ? `${time} · ${t(alarmOn ? "demain" : "éteint")}` : "Ajouter"} color={meta.tint} on={alarmOn} onPress={pick(toggleAlarm)} onLongPress={lp} />;
+    }
+    if (k === "dark") {
+      if (big)
+        return bigTile({ testID: "quick-dark", icon: "moon", color: meta.tint, on: dark, title: t("Fond noir"), sub: t(dark ? "Allumé" : "Éteint"), mini: miniScreen(profile?.station?.name ?? "OptiGo", true), right: <Toggle testID="quick-dark-toggle" value={dark} onChange={() => (still ? undefined : toggleDark())} />, onPress: pick(toggleDark), onLongPress: lp });
+      return <ShortcutTile testID="quick-dark" icon="moon" label="Fond noir" state={dark ? "Allumé" : "Éteint"} color={meta.tint} on={dark} onPress={pick(toggleDark)} onLongPress={lp} />;
+    }
+    if (k === "pause") {
+      const go = pick(() => m.pause(pausedLeft != null ? 0 : 60));
+      if (big)
+        return bigTile({ testID: "quick-pause", icon: "pause", color: meta.tint, on: pausedLeft != null, title: t("Pause"), sub: pausedLeft != null ? t(`Encore ${pausedLeft} min`) : t("L’écran en veille une heure"), right: pill(pausedLeft != null ? "Reprendre" : "1 h", go, "quick-pause-go"), onPress: go, onLongPress: lp });
+      return <ShortcutTile testID="quick-pause" icon="pause" label="Pause" state={pausedLeft != null ? t(`Encore ${pausedLeft} min`) : "Une heure"} color={meta.tint} on={pausedLeft != null} onPress={go} onLongPress={lp} />;
+    }
+    if (k === "refresh") {
+      const go = pick(() => (m.patchDevice({}, { clean_now: true }), haptic("success"), flash("L’écran se redessine à son prochain passage")));
+      if (big) return bigTile({ testID: "quick-refresh", icon: "refresh-cw", color: meta.tint, on: false, title: t("Rafraîchir"), sub: t("Redessiner l’écran, sans traces"), right: pill("Rafraîchir", go, "quick-refresh-go"), onPress: go, onLongPress: lp });
+      return <ShortcutTile testID="quick-refresh" icon="refresh-cw" label="Rafraîchir" state="Encre nette" color={meta.tint} on={false} onPress={go} onLongPress={lp} />;
+    }
+    if (k === "timer") {
+      const go = pick(timerOn ? stopTimer : () => setTimerSheet(true));
+      const state = timerOn ? t("En cours") : t("Choisir");
+      if (big) return bigTile({ testID: "quick-timer", icon: "timer", color: meta.tint, on: timerOn, title: timerOn ? v!.message!.text.slice(TIMER_PREFIX.length) : t("Minuteur"), sub: timerOn ? t("Sur l’écran") : t("Un compte à rebours sur l’écran"), right: pill(timerOn ? "Arrêter" : "Lancer", go, "quick-timer-go"), onPress: go, onLongPress: lp });
+      return <ShortcutTile testID="quick-timer" icon="timer" label="Minuteur" state={state} color={meta.tint} on={timerOn} onPress={go} onLongPress={lp} />;
+    }
+    if (k === "birthday") {
+      const go = pick(() => router.push("/reglages/anniversaires?from=home"));
+      const sub = nextBday ? `${nextBday.name} · ${t(whenLabel(bdayIn ?? 0)).toLowerCase()}` : t("Ajouter");
+      if (big && nextBday) return bigTile({ testID: "quick-birthday", icon: "cake", color: meta.tint, on: bdayIn === 0, bigText: true, title: nextBday.name, sub: t(whenLabel(bdayIn ?? 0)), onPress: go, onLongPress: lp });
+      return <ShortcutTile testID="quick-birthday" icon="cake" label="Anniversaire" state={sub} color={meta.tint} on={bdayIn === 0} onPress={go} onLongPress={lp} />;
+    }
+    if (k === "weather") {
+      const go = pick(() => setWxSheet(true));
+      const sub = wxNow ? `${Math.round(wxNow.temperature)}°` : t("Bientôt");
+      if (big && wxNow) return bigTile({ testID: "quick-weather", icon: "cloud-sun", color: meta.tint, on: false, bigText: true, title: `${Math.round(wxNow.temperature)}°`, sub: t(wxNow.precip ?? "Pas de pluie dans les 12 heures"), onPress: go, onLongPress: lp });
+      return <ShortcutTile testID="quick-weather" icon="cloud-sun" label="Météo" state={sub} color={meta.tint} on={false} onPress={go} onLongPress={lp} />;
+    }
+    const goPhoto = pick(() => router.push("/reglages/photo?from=home"));
+    if (big) return bigTile({ testID: "quick-photo", icon: "image", color: meta.tint, on: false, title: t("Photo"), sub: t("Envoyer une photo à l’écran"), right: pill("Envoyer", goPhoto, "quick-photo-go"), onPress: goPhoto, onLongPress: lp });
+    return <ShortcutTile testID="quick-photo" icon="image" label="Photo" state="Envoyer" color={meta.tint} on={false} onPress={goPhoto} onLongPress={lp} />;
   };
   const preset = m.custom ? SCREEN_PRESETS.find((x) => {
     const want = x.widgets().map((w) => `${w.type}${w.x}${w.y}${w.w}${w.h}`).sort().join("|");
@@ -662,7 +751,7 @@ export default function Dashboard() {
             radius={24}
             tile={tileMenu ? <View style={{ flex: 1 }} pointerEvents="none">{quickTile(tileMenu.k, true)}</View> : null}
             canRemove={screenTiles.length > 1}
-            resize={tileMenu ? { wide: wideTiles.includes(tileMenu.k), onChange: (on) => (saveWideTiles(on ? [...wideTiles.filter((x) => x !== tileMenu.k), tileMenu.k] : wideTiles.filter((x) => x !== tileMenu.k)), setTileMenu(null)) } : undefined}
+            resize={tileMenu ? { size: wideTiles.includes(tileMenu.k) ? 1 : 0, max: 1, onChange: (n) => { const k = tileMenu.k; setTileMenu(null); springLayout(); saveWideTiles(n ? [...wideTiles.filter((x) => x !== k), k] : wideTiles.filter((x) => x !== k)); } } : undefined}
             onClose={() => setTileMenu(null)}
             onSelect={(what) => {
               const k = tileMenu!.k;
@@ -672,6 +761,15 @@ export default function Dashboard() {
               else if (screenTiles.length > 1) saveTiles(screenTiles.filter((x) => x !== k));
             }}
           />
+          {/* V11 suite, point 6 : le minuteur (un message qui dit l'heure de fin, et une alerte sur le téléphone) */}
+          <Sheet visible={timerSheet} title={t("Minuteur")} onClose={() => setTimerSheet(false)} testID="timer-sheet">
+            <Group>
+              {[5, 10, 15, 20, 30, 45, 60].map((n) => (
+                <Row key={n} testID={`timer-${n}`} icon="timer" tint={TINT.red} label={`${n} min`} chevron={false} onPress={() => startTimer(n)} />
+              ))}
+            </Group>
+          </Sheet>
+          <WeatherSheet visible={wxSheet} onClose={() => setWxSheet(false)} cardBg={g.card} />
           <Sheet visible={!!tilePicker} title={t(tilePicker?.replace ? "Changer de raccourci" : "Ajouter un raccourci")} onClose={() => setTilePicker(null)} testID="screen-tile-picker">
             <Group>
               {SCREEN_TILES.filter((x) => !screenTiles.includes(x.key)).map((x) => (
@@ -766,7 +864,8 @@ export default function Dashboard() {
             solid
             ctx={{
               leave: { sub: remindAt ? `${t("à")} ${remindAt}` : here?.time ? `${t("départ")} ${here.time}` : t("quand partir"), on: !!remindAt, onPress: remindAt || leaveIn == null ? () => router.push("/reglages/notifications?from=home") : remind },
-              alerts: { count: allAlerts.length, onOpen: () => setAlertsOpen(true) },
+              alerts: { count: allAlerts.length, onOpen: () => setAlertsOpen(true), list: allAlerts },
+              lastMetro: { at: hm(lastMetro.getTime()), on: !!lastRemind, onPress: () => (lastRemind ? undefined : remindLast().catch(() => undefined)) },
               offline,
             }}
           />
@@ -1338,8 +1437,9 @@ function ShortcutTile({ icon, label, state, color, on, onPress, onLongPress, tes
         <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: color, opacity: a }]} />
         <Lucide name={icon as any} size={21} color={on ? "#FFFFFF" : color} />
       </View>
-      <View style={{ flex: 1 }}>
-        <Text style={s.scLabel} numberOfLines={1}>
+      {/* V11 suite, point 9 : le texte rétrécit, il ne passe jamais à la ligne lettre par lettre */}
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <Text style={s.scLabel} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
           {t(label)}
         </Text>
         <Text style={[s.scState, { color: on ? color : colors.muted }]} numberOfLines={1}>
@@ -1499,6 +1599,12 @@ const useStyles = makeStyles((c) => ({
   scCircle: { width: 38, height: 38, borderRadius: 19, alignItems: "center", justifyContent: "center" },
   scLabel: { fontFamily: fonts.bold, fontSize: 16, color: c.onSurface },
   scState: { fontFamily: fonts.regular, fontSize: 14.5 },
+  // V11 suite, point 8 : l'action d'une tuile agrandie, et son petit écran en noyer
+  scPill: { height: 34, borderRadius: 17, paddingHorizontal: 14, alignItems: "center", justifyContent: "center", flexShrink: 0 },
+  scPillText: { fontFamily: fonts.semibold, fontSize: 15 },
+  miniWalnut: { width: 74, height: 50, borderRadius: 9, backgroundColor: "#5A3E2B", padding: 4, flexShrink: 0 },
+  miniInk: { flex: 1, borderRadius: 5, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center", paddingHorizontal: 3 },
+  miniText: { fontFamily: fonts.bold, fontSize: 9.5, lineHeight: 12, color: "#000000", textAlign: "center" },
   toast: { textAlign: "center", fontFamily: fonts.semibold, fontSize: 13.5, marginTop: 10 },
   lines: { borderRadius: 18, overflow: "hidden" },
   linesHead: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 16, paddingTop: 14, paddingBottom: 6 },
