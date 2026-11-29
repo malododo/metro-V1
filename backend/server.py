@@ -2241,7 +2241,7 @@ def gare_kinds(gid: str) -> str:
         if r.get("mode") != "train":  # les cars des gares routières (« K7 », « E04 ») ne sont pas des trains
             continue
         k = train_kind(r)
-        if k and k not in kinds and k != "Train" and k.upper() not in ("INCONNU", "UNKNOWN", "AUTRE"):
+        if k and k not in kinds and k != "Train" and not re.match(r"(?i)^(inconn|unknown|autre)", k):
             kinds.append(k)
     return " · ".join(kinds[:4])
 

@@ -257,10 +257,14 @@ export function PhoneShortcuts({ ctx = {}, testID = "phone-shortcuts", solid = f
       const at = hm(Date.now() + Math.max(0, first.leave) * 60000);
       return (
         <>
-          <Text style={s.grandBig} numberOfLines={1}>
-            {String(Math.max(0, first.leave))}
-            <Text style={s.grandBigUnit}> min</Text>
-          </Text>
+          {first.leave <= 0 ? (
+            <Text style={s.grandHead} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>{t("Partez")}</Text>
+          ) : (
+            <Text style={s.grandBig} numberOfLines={1}>
+              {String(first.leave)}
+              <Text style={s.grandBigUnit}> min</Text>
+            </Text>
+          )}
           <Text style={s.grandFoot} numberOfLines={1}>{`${t("Partez à")} ${at} · ${first.line.code} ${first.station}`}</Text>
         </>
       );
