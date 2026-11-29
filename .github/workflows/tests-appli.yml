@@ -32,6 +32,9 @@ jobs:
       - name: Labo — trajet en direct et affluence estimée (calculs purs)
         working-directory: frontend
         run: node --experimental-strip-types scripts/test-labo.mjs
+      - name: Rames en direct (V11 suite)
+        working-directory: frontend
+        run: node --experimental-strip-types scripts/test-rames.mjs
       - name: Chasse aux bugs V10 — code PIN, carte, plantages (calculs purs)
         working-directory: frontend
         run: node --experimental-strip-types scripts/test-bugs.mjs

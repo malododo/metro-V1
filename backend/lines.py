@@ -447,6 +447,104 @@ def snap_stations(feats: list[dict], max_m: float = 150.0) -> int:
     return moved
 
 
+def round_corners(feats: list[dict], min_turn: float = 12.0, passes: int = 2) -> int:
+    """V11 suite (point 15) : des tracés plus beaux — les angles des lignes arrondis (coupe des coins de Chaikin, seulement
+    là où le tracé tourne de plus de `min_turn` degrés : les lignes droites gardent leurs points, le réseau ne grossit
+    pas pour rien). Les deux bouts de chaque morceau restent en place. Renvoie le nombre de coins arrondis."""
+    n = 0
+    for f in feats:
+        if f["properties"].get("kind") != "line":
+            continue
+        parts = []
+        for part in f["geometry"]["coordinates"]:
+            pts = [tuple(p) for p in part]
+            for _ in range(passes):
+                if len(pts) < 3:
+                    break
+                k = math.cos(math.radians(pts[0][1]))
+                out = [pts[0]]
+                for a, b, c in zip(pts, pts[1:], pts[2:]):
+                    ux, uy = (b[0] - a[0]) * k, b[1] - a[1]
+                    vx, vy = (c[0] - b[0]) * k, c[1] - b[1]
+                    la, lb = math.hypot(ux, uy), math.hypot(vx, vy)
+                    turn = math.degrees(math.acos(max(-1.0, min(1.0, (ux * vx + uy * vy) / (la * lb))))) if la and lb else 0.0
+                    if turn < min_turn:
+                        out.append(b)
+                        continue
+                    n += 1
+                    out.append((0.75 * b[0] + 0.25 * a[0], 0.75 * b[1] + 0.25 * a[1]))
+                    out.append((0.75 * b[0] + 0.25 * c[0], 0.75 * b[1] + 0.25 * c[1]))
+                out.append(pts[-1])
+                pts = out
+            parts.append([[round(x, 6), round(y, 6)] for x, y in pts])
+        f["geometry"]["coordinates"] = parts
+    return n
+
+
+def merge_twins(feats: list[dict], max_m: float = 160.0) -> int:
+    """V11 suite (point 15) : « Gare Saint-Lazare » (trains) et « Saint-Lazare » (métro), à quelques pas l'une de
+    l'autre, ne font qu'un seul point sur la carte : la station qui a le plus de lignes garde son nom et prend les lignes
+    de l'autre (celle du métro d'abord). Seulement quand un nom contient l'autre. Renvoie le nombre de stations fusionnées."""
+    def key(s: str) -> str:
+        return re.sub(r"[^a-z0-9]", "", (s or "").lower().replace("gare ", "").replace("gare de ", ""))
+    sts = [f for f in feats if f["properties"].get("kind") == "st"]
+    drop = set()
+    for i, a in enumerate(sts):
+        if id(a) in drop:
+            continue
+        pa = a["properties"]
+        for b in sts[i + 1:]:
+            if id(b) in drop:
+                continue
+            pb = b["properties"]
+            ka, kb = key(pa.get("name", "")), key(pb.get("name", ""))
+            if not ka or not kb or (ka not in kb and kb not in ka):
+                continue
+            (x1, y1), (x2, y2) = a["geometry"]["coordinates"], b["geometry"]["coordinates"]
+            if math.hypot((x1 - x2) * 111320 * math.cos(math.radians(y1)), (y1 - y2) * 110540) > max_m:
+                continue
+            la, lb = json.loads(pa.get("lines") or "[]"), json.loads(pb.get("lines") or "[]")
+            ha = sum(1 for l in la if l.get("mode") in HEAVY and l.get("mode") != "train")
+            hb = sum(1 for l in lb if l.get("mode") in HEAVY and l.get("mode") != "train")
+            keep, gone = (a, b) if (ha, len(la)) >= (hb, len(lb)) else (b, a)
+            kp, gp = keep["properties"], gone["properties"]
+            have = {(l.get("mode"), l.get("code")) for l in json.loads(kp.get("lines") or "[]")}
+            merged = json.loads(kp.get("lines") or "[]") + [l for l in json.loads(gp.get("lines") or "[]") if (l.get("mode"), l.get("code")) not in have]
+            kp["lines"] = json.dumps(merged, ensure_ascii=False, separators=(",", ":"))
+            for fld in ("modes", "heavy"):
+                if gp.get(fld):
+                    kp[fld] = ",".join(dict.fromkeys((kp.get(fld) or "").split(",") + gp[fld].split(","))).strip(",")
+            kp["hub"] = 1 if kp.get("hub") or gp.get("hub") else kp.get("hub", 0)
+            drop.add(id(gone))
+            if gone is a:
+                break
+    if drop:
+        feats[:] = [f for f in feats if id(f) not in drop]
+    return len(drop)
+
+
+# V11 suite (« Sous la ville ») : la profondeur habituelle de chaque ligne sous la rue, en mètres (arrondie aux
+# paliers de la carte : 0, 6, 8, 10, 12, 14, 16, 18, 22, 26). Le tram et les trains restent à la rue (0).
+DEPTH_M = {("metro", "1"): 6, ("metro", "2"): 8, ("metro", "3"): 10, ("metro", "3B"): 10, ("metro", "4"): 12, ("metro", "5"): 10,
+           ("metro", "6"): 6, ("metro", "7"): 12, ("metro", "7B"): 12, ("metro", "8"): 10, ("metro", "9"): 10, ("metro", "10"): 10,
+           ("metro", "11"): 16, ("metro", "12"): 14, ("metro", "13"): 12, ("metro", "14"): 22, ("metro", "15"): 26, ("metro", "16"): 26,
+           ("metro", "17"): 26, ("metro", "18"): 6, ("rer", "A"): 22, ("rer", "B"): 18, ("rer", "C"): 10, ("rer", "D"): 18, ("rer", "E"): 26}
+
+
+def add_depths(feats: list[dict]) -> None:
+    """« depth » sur chaque ligne (sa profondeur) et chaque station (la plus profonde de ses lignes)."""
+    for f in feats:
+        pr = f["properties"]
+        if pr.get("kind") == "line":
+            pr["depth"] = DEPTH_M.get((pr.get("mode"), (pr.get("code") or "").upper()), 0)
+        elif pr.get("kind") == "st":
+            try:
+                ls = json.loads(pr.get("lines") or "[]")
+            except ValueError:
+                ls = []
+            pr["depth"] = max([DEPTH_M.get((l.get("mode"), (l.get("code") or "").upper()), 0) for l in ls] or [0])
+
+
 def from_idfm(geo: dict, routes: Optional[dict] = None, mode_fix: Optional[Callable] = None) -> list[dict]:
     """Le GeoJSON « Tracés du réseau ferré » d'IDFM → lignes. `routes` : référence de ligne (« C01371 ») → la ligne telle
     que l'appli la connaît (id, code, mode, couleurs : l'index des stations) ; sinon les champs du fichier (mode, indice

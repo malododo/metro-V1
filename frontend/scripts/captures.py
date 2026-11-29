@@ -28,7 +28,7 @@ localStorage.setItem("news_seen", {json.dumps(json.dumps("11.0"))});
 done: list[str] = []
 # V10 (minutes GitHub) : « [captures:horaires,carte] » dans le message du commit ne refait que ces parties-là ;
 # « [captures] » seul refait tout. Parties : accueil lieux tuto telephone lieu programme transport horaires carte maj sombre
-# V11 : reveils11 style11 gare11 ; V11 suite : v11s v11t v11u
+# V11 : reveils11 style11 gare11 ; V11 suite : v11s v11t v11u v11v
 ONLY = {x.strip() for x in os.environ.get("ONLY", "").split(",") if x.strip()}
 
 
@@ -1331,6 +1331,20 @@ localStorage.setItem("around_open", {json.dumps(json.dumps("0"))});
                 break
         page.close()
         tour.close()
+
+    if want("v11v"):
+        # V11 suite, point 15 : la carte — la barre du haut (l'heure, « Temps réel »), le panneau du haut, le bouton 3D,
+        # « Sous la ville » (la carte web du banc ne dessine pas les rames : elles se voient sur le téléphone)
+        page = open_page(ctx, "/carte", 12000)
+        shot(page, "v11v-carte", "Point 15 : la carte — en haut l'heure à la seconde et « Temps réel », à droite Calques, 3D, Ma position")
+        if tap(page, "map-clock", 1500):
+            shot(page, "v11v-panneau", "Point 15 : le panneau du haut — chercher, info trafic, lignes affichées, Vélib’, Sous la ville")
+            if tap(page, "map-deep-open", 2500):
+                shot(page, "v11v-sous-la-ville", "Point 15 : Sous la ville — la profondeur de la rue à −26 m, « Cacher les rues »")
+                tap(page, "deep-close", 1500)
+        if tap(page, "map-3d", 2500):
+            shot(page, "v11v-carte-3d", "Point 15 : le bouton 3D devient « 2D »")
+        page.close()
 
     if want("sombre"):
         # Le même accueil en sombre (Réglages › Apparence › Sombre)

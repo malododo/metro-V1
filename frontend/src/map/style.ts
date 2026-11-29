@@ -157,6 +157,11 @@ const vis = (on: boolean) => ({ visibility: on ? "visible" : "none" });
 const cls = (...names: string[]) => ["match", ["get", "class"], names, true, false];
 const NONE = ["==", ["get", "kind"], "__none__"];
 const EMPTY = { type: "FeatureCollection", features: [] };
+// V11 suite (point 15) : les rames se montrent dès ce zoom (MapLibre) ; les profondeurs des lignes (m, données du serveur) ;
+// le voile de « Sous la ville » : un seul rectangle sur le monde (son opacité dans « o »)
+export const VEIL = (o: number) => ({ type: "FeatureCollection", features: [{ type: "Feature", properties: { o }, geometry: { type: "Polygon", coordinates: [[[-180, -85], [180, -85], [180, 85], [-180, 85], [-180, -85]]] } }] });
+export const RAMES_FROM = 12.5;
+export const DEPTHS = [0, 6, 8, 10, 12, 14, 16, 18, 22, 26];
 const tunnelFade = (o: number) => ["case", ["==", ["get", "brunnel"], "tunnel"], o * 0.45, o];
 // une station porte ses modes lourds dans « heavy » (« metro,rer ») : visible si l'un d'eux est allumé
 const anyMode = (prop: string, modes: string[]) => (modes.length ? ["any", ...modes.map((m) => ["in", m, ["get", prop]])] : NONE);
@@ -282,6 +287,9 @@ export function mapStyle(o: StyleOpts): MapStyle {
       paint: { "line-color": p.boundary, "line-dasharray": [3, 2], "line-width": lin(3, 0.6, 10, 1.4) } },
     // ---------------------------------------------------------------- tracés des lignes (serveur : /map/lines), liseré puis couleur
     // les bus (10.0) : leur propre source, demandée par zone, sous le réseau lourd qui ne bouge plus
+    // V11 suite (point 15, « Sous la ville ») : un voile sur les rues (caché d'origine) ; plus haut, chaque ligne descendue
+    // à sa profondeur. La carte montre ou cache ces couches et règle la descente (src/map/NativeMap.tsx).
+    { id: "qh-veil", type: "fill", source: "qh-veil", paint: { "fill-color": p.land, "fill-opacity": ["coalesce", ["get", "o"], 0.62] } },
     { id: "qh-busline-case", type: "line", source: "qh-netbus", filter: busLineFilter,
       layout: { "line-cap": "round", "line-join": "round", ...vis(busLines) },
       paint: { "line-color": p.lineCase, "line-width": lineWidth(w, 2), "line-opacity": lin(11, 0, 12, 1) } },
@@ -294,6 +302,15 @@ export function mapStyle(o: StyleOpts): MapStyle {
     { id: "qh-line", type: "line", source: "qh-net", filter: lineFilter,
       layout: { "line-cap": "round", "line-join": "round", "line-sort-key": ["get", "rank"], ...vis(lines.length > 0) },
       paint: { "line-color": ["get", "color"], "line-width": lineWidth(w), "line-opacity": lin(6.5, 0, 7.5, 1) } },
+    ...DEPTHS.flatMap((d) => [
+      { id: `qh-deep-case-${d}`, type: "line", source: "qh-net", filter: ["all", lineFilter, ["==", ["get", "depth"], d]], layout: { "line-cap": "round", "line-join": "round", visibility: "none" },
+        paint: { "line-color": p.lineCase, "line-width": lineWidth(w, 2), "line-translate": [0, 0], "line-translate-anchor": "viewport" } },
+      { id: `qh-deep-${d}`, type: "line", source: "qh-net", filter: ["all", lineFilter, ["==", ["get", "depth"], d]], layout: { "line-cap": "round", "line-join": "round", visibility: "none" },
+        paint: { "line-color": ["get", "color"], "line-width": lineWidth(w), "line-translate": [0, 0], "line-translate-anchor": "viewport" } },
+      { id: `qh-deep-st-${d}`, type: "circle", source: "qh-net", filter: ["all", ["==", ["get", "kind"], "st"], ["==", ["get", "depth"], d]], layout: { visibility: "none" },
+        paint: { "circle-radius": ["case", ["==", ["get", "hub"], 1], 7, 4.5], "circle-color": "#FFFFFF", "circle-stroke-width": 2.2,
+          "circle-stroke-color": ["case", ["==", ["get", "hub"], 1], p.hubStroke, ["get", "color"]], "circle-translate": [0, 0], "circle-translate-anchor": "viewport", "circle-pitch-alignment": "viewport" } },
+    ]),
     // tracés posés par l'appli (un trajet, une ligne choisie) : en trait plein, la marche en pointillés
     { id: "qh-shape", type: "line", source: "qh-shape", filter: ["all", ["==", ["geometry-type"], "LineString"], ["!=", ["get", "walk"], 1]], layout: { "line-cap": "round", "line-join": "round" },
       paint: { "line-color": ["coalesce", ["get", "color"], "#0A84FF"], "line-width": lin(10, 3, 16, 7) } },
@@ -342,6 +359,25 @@ export function mapStyle(o: StyleOpts): MapStyle {
       filter: ["all", ["==", ["get", "kind"], "st"], ["==", ["get", "hub"], 1], anyMode("heavy", heavy)], layout: vis(heavy.length > 0),
       paint: { "circle-radius": lin(9, 3.4, 11, 4.4, 13, 5.6, 15, 7.6, 17, 10), "circle-color": "#FFFFFF", "circle-stroke-color": p.hubStroke,
         "circle-stroke-width": lin(9, 1, 13, 2, 17, 3) } },
+    // ---------------------------------------------------------------- V11 suite (point 15) : les rames en direct
+    // à plat : une gélule liserée de blanc, coupée en voitures, la cabine à l'avant ; de près ou en 3D : chaque voiture
+    // en volume (côtés à la couleur de la ligne, bande de vitres sombre, toit plus clair), comme les immeubles
+    { id: "qh-r-ring", type: "circle", source: "qh-rames", filter: ["all", ["==", ["get", "part"], "center"], ["==", ["get", "sel"], 1]],
+      paint: { "circle-radius": exp(1.6, 13, 20, 15, 46, 18, 150), "circle-color": ["get", "color"], "circle-opacity": 0.13, "circle-stroke-color": ["get", "color"], "circle-stroke-width": 2, "circle-pitch-alignment": "map" } },
+    { id: "qh-r-shadow", type: "line", source: "qh-rames", minzoom: RAMES_FROM, filter: ["==", ["get", "part"], "rame"], layout: { "line-cap": "round", "line-join": "round" },
+      paint: { "line-color": "#000000", "line-opacity": 0.22, "line-blur": 2, "line-translate": [0, 1.5], "line-width": lin(12.5, 8, 15, 17, 17, 27) } },
+    { id: "qh-r-case", type: "line", source: "qh-rames", minzoom: RAMES_FROM, filter: ["==", ["get", "part"], "rame"], layout: { "line-cap": "round", "line-join": "round" },
+      paint: { "line-color": "#FFFFFF", "line-width": lin(12.5, 7, 15, 16, 17, 25) } },
+    { id: "qh-r-car", type: "line", source: "qh-rames", minzoom: RAMES_FROM, filter: ["==", ["get", "part"], "car"], layout: { "line-cap": "butt", "line-join": "round" },
+      paint: { "line-color": ["get", "color"], "line-width": lin(12.5, 4.6, 15, 11.5, 17, 19) } },
+    { id: "qh-r-cab", type: "circle", source: "qh-rames", minzoom: 14, filter: ["==", ["get", "part"], "head"],
+      paint: { "circle-radius": lin(14, 1.8, 15, 2.5, 17, 4), "circle-color": "#FFFFFF", "circle-opacity": 0.9 } },
+    { id: "qh-r3-body", type: "fill-extrusion", source: "qh-rames", filter: ["==", ["get", "part"], "box"],
+      paint: { "fill-extrusion-color": ["get", "color"], "fill-extrusion-height": ["coalesce", ["get", "h"], 3.3], "fill-extrusion-base": 0.3, "fill-extrusion-vertical-gradient": false } },
+    { id: "qh-r3-win", type: "fill-extrusion", source: "qh-rames", filter: ["==", ["get", "part"], "win"],
+      paint: { "fill-extrusion-color": "#1F2833", "fill-extrusion-height": ["*", ["coalesce", ["get", "h"], 3.3], 0.83], "fill-extrusion-base": ["*", ["coalesce", ["get", "h"], 3.3], 0.53], "fill-extrusion-vertical-gradient": false } },
+    { id: "qh-r3-roof", type: "fill-extrusion", source: "qh-rames", filter: ["==", ["get", "part"], "box"],
+      paint: { "fill-extrusion-color": ["get", "roof"], "fill-extrusion-height": ["*", ["coalesce", ["get", "h"], 3.3], 1.12], "fill-extrusion-base": ["coalesce", ["get", "h"], 3.3], "fill-extrusion-vertical-gradient": false } },
     // ---------------------------------------------------------------- Vélib' (vert : des vélos ; gris : aucun, ou station fermée)
     { id: "qh-velib", type: "circle", source: "qh-velib", minzoom: 13.4, layout: vis(o.show.velib),
       paint: { "circle-radius": lin(13.4, 5, 15, 8, 17, 10), "circle-color": ["case", ["all", ["==", ["get", "ok"], 1], [">", ["get", "bikes"], 0]], p.velib, p.velibOff],
@@ -398,6 +434,8 @@ export function mapStyle(o: StyleOpts): MapStyle {
       "qh-velib": { type: "geojson", data: EMPTY },
       "qh-sel": { type: "geojson", data: EMPTY },
       "qh-mov": { type: "geojson", data: EMPTY },
+      "qh-rames": { type: "geojson", data: EMPTY, buffer: 32, tolerance: 0.2 },
+      "qh-veil": { type: "geojson", data: EMPTY },
     },
     layers,
   };

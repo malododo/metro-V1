@@ -13,7 +13,8 @@ import { BACKEND } from "@/src/api";
 import type { LatLon, Region, VectorMapHandle, VectorMapProps } from "@/src/map/bridge";
 import { EMPTY, MapEngine, SourceId } from "@/src/map/engine";
 import { styleMessage } from "@/src/map/page";
-import { ATTRIBUTION } from "@/src/map/style";
+import { ATTRIBUTION, DEPTHS, VEIL } from "@/src/map/style";
+import { RamesLayer, type RameCenter } from "@/src/map/RamesLayer";
 import { useTheme } from "@/src/theme";
 import type * as MLT from "@maplibre/maplibre-react-native";
 
@@ -29,7 +30,10 @@ if (Platform.OS !== "web") {
 export const nativeMapAvailable = !!(ML && ML.Map && ML.Camera && ML.GeoJSONSource && ML.Layer);
 
 // les sources que l'appli remplit (les autres viennent du style : fond, satellite, images de secours)
-const APP_SOURCES = ["qh-net", "qh-netbus", "qh-shape", "qh-bus", "qh-velib", "qh-sel", "qh-mov"] as const;
+const APP_SOURCES = ["qh-net", "qh-netbus", "qh-shape", "qh-bus", "qh-velib", "qh-sel", "qh-mov", "qh-veil"] as const;
+// V11 suite (point 15) : les rames ont leur propre source, redessinée seule (src/map/RamesLayer.tsx)
+const RAMES_SRC = "qh-rames";
+const RAME_TAP = ["qh-r-car", "qh-r-case", "qh-r3-body", "qh-r3-roof"];
 type AppSource = (typeof APP_SOURCES)[number];
 const TAP = ["qh-hub", "qh-st", "qh-bus", "qh-bus-cluster"];
 // les arbres ronds des parcs (Cartoon, Nuit douce) : les mêmes dessins que la page, faits d'avance (assets/map)
@@ -67,14 +71,19 @@ export const NativeMap = forwardRef<VectorMapHandle, VectorMapProps>(function Na
   const cb = useRef(p);
   cb.current = p;
   const [ready, setReady] = useState(false);
+  // V11 suite (points 15-16) : ce que montre l'écran (lu par les rames à chaque image, sans redessiner la carte), un
+  // geste en cours, et « de près » (les voitures en volume dès le zoom 16,5)
+  const busy = useRef(false);
+  const area = useRef<{ box: [number, number, number, number] | null; zoom: number }>({ box: null, zoom: p.initialZoom - 1 });
+  const [close, setClose] = useState(p.initialZoom - 1 >= 16.5);
   const [raster, setRaster] = useState(false);
   const [data, setData] = useState<Record<SourceId, any>>({ "qh-net": EMPTY, "qh-netbus": EMPTY, "qh-bus": EMPTY, "qh-velib": EMPTY, "qh-mov": EMPTY });
 
   // ------------------------------------------------------------ le style : le même que la page, partagé en deux
   const msg = useMemo(() => styleMessage({ look: p.look, dark: p.dark, lang: p.lang, satHere: p.satHere }), [p.look, p.dark, p.lang, p.satHere]);
-  const { base, appLayers } = useMemo(() => {
+  const { base, appLayers, ramesLayers } = useMemo(() => {
     const st: any = JSON.parse(JSON.stringify(msg.style));
-    const isApp = (l: any) => (APP_SOURCES as readonly string[]).includes(l.source);
+    const isApp = (l: any) => (APP_SOURCES as readonly string[]).includes(l.source) || l.source === RAMES_SRC;
     // en secours (le fond vectoriel ne vient pas) : le fond en images d'Esri, comme la page
     if (raster)
       st.layers.forEach((l: any) => {
@@ -97,7 +106,8 @@ export const NativeMap = forwardRef<VectorMapHandle, VectorMapProps>(function Na
       });
     const sources = { ...st.sources };
     APP_SOURCES.forEach((k) => delete sources[k]);
-    return { base: { ...st, sources, layers: layers.filter((l) => !isApp(l)) }, appLayers: app };
+    delete sources[RAMES_SRC];
+    return { base: { ...st, sources, layers: layers.filter((l) => !isApp(l)) }, appLayers: app.filter((l) => l.source !== RAMES_SRC), ramesLayers: app.filter((l) => l.source === RAMES_SRC) };
   }, [msg, raster]);
   const srcOpts = (msg.style as any).sources as Record<string, any>;
 
@@ -106,7 +116,8 @@ export const NativeMap = forwardRef<VectorMapHandle, VectorMapProps>(function Na
     () =>
       new MapEngine(
         `${BACKEND}/api`,
-        (id, fc) => setData((d) => ({ ...d, [id]: fc })),
+        // V11 suite (point 16) : la même donnée renvoyée ne redessine rien
+        (id, fc) => setData((d) => (d[id] === fc ? d : { ...d, [id]: fc })),
         (n) => cb.current.onNear?.(n),
       ),
     [],
@@ -157,6 +168,42 @@ export const NativeMap = forwardRef<VectorMapHandle, VectorMapProps>(function Na
       .catch(() => undefined);
   }, [sel?.lat, sel?.lon, sel?.hide]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // ------------------------------------------------------------ V11 suite (point 15) : carte inclinée, rame suivie, vue embarquée
+  const rv = p.rames;
+  const riding = !!rv?.ride && !!rv?.sel;
+  const following = !!rv?.follow && !!rv?.sel && !riding;
+  useEffect(() => {
+    if (riding) return; // la vue embarquée pose elle-même sa caméra
+    cam.current?.easeTo({ pitch: p.tilt ? 60 : 0, ...(p.tilt ? {} : { bearing: 0 }), duration: 650 });
+  }, [p.tilt, riding]); // eslint-disable-line react-hooks/exhaustive-deps
+  const onRameCenter = (c: RameCenter) => {
+    if (busy.current) return; // le doigt d'abord
+    if (riding) {
+      // derrière la rame, un peu au-dessus : elle part vers le haut de l'écran
+      const { h } = size.current;
+      cam.current?.easeTo({ center: [c.lon, c.lat], zoom: 18.3, pitch: 68, bearing: c.bearing, duration: 380, padding: { top: Math.round(h * 0.42), right: 0, bottom: 0, left: 0 } });
+    } else if (following) cam.current?.easeTo({ center: [c.lon, c.lat], duration: 380 });
+  };
+  useEffect(() => {
+    if (!riding) cam.current?.easeTo({ padding: { top: 0, right: 0, bottom: 0, left: 0 }, ...(p.tilt ? {} : { pitch: 0, bearing: 0 }), duration: 500 });
+  }, [riding]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // « Sous la ville » : chaque ligne descendue à sa profondeur (k : 0 à la rue, 1 vraie profondeur), les rues voilées
+  const deep = p.depth;
+  const layerFor0 = (l: any) => {
+    const id: string = l.id;
+    if (id.startsWith("qh-deep")) {
+      const d = Number(id.split("-").pop());
+      const dy = deep ? d * 9 * deep.k : 0;
+      const paint = { ...(l.paint || {}) };
+      if (paint["line-translate"]) paint["line-translate"] = [0, dy];
+      if (paint["circle-translate"]) paint["circle-translate"] = [0, dy];
+      return { layout: { ...(l.layout || {}), visibility: deep ? "visible" : "none" }, paint };
+    }
+    if (deep && (id === "qh-line" || id === "qh-line-case" || id === "qh-st" || id === "qh-hub")) return { layout: { ...(l.layout || {}), visibility: "none" }, paint: l.paint || {} };
+    return { layout: l.layout, paint: lineOpacity(id, l.paint || {}) };
+  };
+
   // ------------------------------------------------------------ « va là »
   useImperativeHandle(
     ref,
@@ -180,6 +227,7 @@ export const NativeMap = forwardRef<VectorMapHandle, VectorMapProps>(function Na
   const onRegionWillChange = (e: any) => {
     const ev = e?.nativeEvent ?? e;
     if (ev?.userInteraction) {
+      busy.current = true;
       selBack.current = null;
       engine.gesture(true);
       cb.current.onGesture?.();
@@ -188,6 +236,7 @@ export const NativeMap = forwardRef<VectorMapHandle, VectorMapProps>(function Na
   const onRegionDidChange = (e: any) => {
     const ev = e?.nativeEvent ?? e;
     engine.gesture(false);
+    busy.current = false;
     const c = ev?.center;
     if (!c) return;
     const lon = Array.isArray(c) ? c[0] : c.lng ?? c.lon;
@@ -196,6 +245,8 @@ export const NativeMap = forwardRef<VectorMapHandle, VectorMapProps>(function Na
     const b = bbox(ev.bounds) ?? [lon - 0.01, lat - 0.01, lon + 0.01, lat + 0.01];
     const radius = dM([lon, lat], [b[2], b[3]]);
     reg.current = { center: { lat, lon }, zoom: z + 1, radiusM: Math.min(radius, 60000) };
+    area.current = { box: b, zoom: z };
+    if (z >= 16.5 !== close) setClose(z >= 16.5);
     cb.current.onRegion?.(reg.current);
     engine.view({ lat, lon, z, w: b[0], s: b[1], e: b[2], n: b[3], radius });
   };
@@ -209,6 +260,17 @@ export const NativeMap = forwardRef<VectorMapHandle, VectorMapProps>(function Na
     const x = Array.isArray(pt) ? pt[0] : pt?.x;
     const y = Array.isArray(pt) ? pt[1] : pt?.y;
     const z = reg.current.zoom - 1;
+    // V11 suite (point 15) : une rame touchée (avant les stations) : sa fiche
+    if (cb.current.rames && cb.current.onRamePress && x != null && mapRef.current?.queryRenderedFeatures) {
+      try {
+        const rf = (await mapRef.current.queryRenderedFeatures([[x - 16, y - 16], [x + 16, y + 16]], { layers: RAME_TAP })) ?? [];
+        const id = rf.find((f: any) => f?.properties?.id)?.properties?.id;
+        if (id) {
+          cb.current.onRamePress(String(id));
+          return;
+        }
+      } catch {}
+    }
     // V11 (C07) : de loin, une grande station se touche facilement (zone de toucher plus grande)
     const r = z < 11 ? 22 : 14;
     let feats: any[] = [];
@@ -261,15 +323,29 @@ export const NativeMap = forwardRef<VectorMapHandle, VectorMapProps>(function Na
     cb.current.onLongPress?.({ lat: Array.isArray(ll) ? ll[1] : ll.lat, lon: Array.isArray(ll) ? ll[0] : ll.lng ?? ll.lon });
   };
 
+  const iso = p.rames?.line ?? null;
+  const lineOpacity = (id: string, paint: any) =>
+    iso && (id === "qh-line" || id === "qh-line-case")
+      ? { ...paint, "line-opacity": ["case", ["==", ["get", "id"], iso], 1, id === "qh-line" ? 0.16 : 0] }
+      : iso && (id === "qh-st" || id === "qh-hub")
+        ? { ...paint, "circle-opacity": ["case", ["in", iso, ["get", "lines"]], 1, 0.22], "circle-stroke-opacity": ["case", ["in", iso, ["get", "lines"]], 1, 0.22] }
+        : (id === "qh-line" || id === "qh-line-case") && hl
+      ? { ...paint, "line-opacity": ["interpolate", ["linear"], ["zoom"], 6.5, 0, 7.5, ["case", ["in", ["concat", ["get", "mode"], ":", ["upcase", ["get", "code"]]], ["literal", hl]], 1, 0.22]] }
+      : paint;
+  // V11 suite (point 16) : les réglages de chaque couche calculés une fois par changement réel (profondeur, ligne isolée,
+  // station choisie) ; entre deux, les mêmes objets : le moteur natif ne reçoit rien de nouveau à chaque geste
+  const layerProps = useMemo(() => {
+    const m: Record<string, { layout: any; paint: any }> = {};
+    for (const l of appLayers) m[l.id] = layerFor0(l);
+    return m;
+  }, [appLayers, deep?.k, deep?.hideStreets, !!deep, iso, (hl ?? []).join(",")]); // eslint-disable-line react-hooks/exhaustive-deps
+  const layerFor = (l: any) => layerProps[l.id] ?? { layout: l.layout, paint: l.paint || {} };
+  const veil = useMemo(() => (deep ? VEIL(deep.hideStreets ? 0.95 : 0.62) : EMPTY), [!!deep, deep?.hideStreets]); // eslint-disable-line react-hooks/exhaustive-deps
+  const sourceData: Record<AppSource, any> = { ...data, "qh-sel": selFc, "qh-shape": (p.shape as any) || EMPTY, "qh-veil": veil };
   if (!nativeMapAvailable) return null;
   // les composants typés (vérifiés par la compilation) ; la couche reçoit le style tel quel (types dynamiques)
   const { Map, Camera, GeoJSONSource, Images, Marker } = ML as typeof MLT;
   const Layer = ML.Layer as React.ComponentType<any>;
-  const lineOpacity = (id: string, paint: any) =>
-    (id === "qh-line" || id === "qh-line-case") && hl
-      ? { ...paint, "line-opacity": ["interpolate", ["linear"], ["zoom"], 6.5, 0, 7.5, ["case", ["in", ["concat", ["get", "mode"], ":", ["upcase", ["get", "code"]]], ["literal", hl]], 1, 0.22]] }
-      : paint;
-  const sourceData: Record<AppSource, any> = { ...data, "qh-sel": selFc, "qh-shape": (p.shape as any) || EMPTY };
   const opts = (id: string) => {
     const s = srcOpts[id] || {};
     const o: any = {};
@@ -332,12 +408,13 @@ export const NativeMap = forwardRef<VectorMapHandle, VectorMapProps>(function Na
                   {...(l.filter ? { filter: l.filter } : {})}
                   {...(l.minzoom != null ? { minzoom: l.minzoom } : {})}
                   {...(l.maxzoom != null ? { maxzoom: l.maxzoom } : {})}
-                  {...(l.layout ? { layout: l.layout } : {})}
-                  paint={lineOpacity(l.id, l.paint || {})}
+                  {...(layerFor(l).layout ? { layout: layerFor(l).layout } : {})}
+                  paint={layerFor(l).paint}
                 />
               ))}
           </GeoJSONSource>
         ))}
+        <RamesLayer ML={ML} layers={ramesLayers} net={data["qh-net"]} view={rv} solid={!!p.tilt || riding || close} area={area} busy={busy} onCenter={onRameCenter} />
         {p.me ? (
           <Marker lngLat={[p.me.lon, p.me.lat]} anchor="center">
             <MeDot color={acc} />

@@ -30,6 +30,9 @@ import { LineBadge, PressableScale } from "@/src/components/ui";
 import { getLang, t } from "@/src/i18n";
 import { LayersSheet, useMapLook } from "@/src/map/LayersSheet";
 import { satelliteHere, velibHere } from "@/src/map/style";
+import { ClockBar, DeepSheet, LineSheet, liveState, PanelBody, PanelHead, RameSheet, RideBar, RideStops, useRames } from "@/src/map/RamesUi";
+import type { Rame } from "@/src/map/rames";
+import { FpsMeter } from "@/src/map/FpsMeter";
 import { answerPick, MapPick } from "@/src/mapPick";
 import { requestCarte } from "@/src/map/carteStore";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
@@ -136,6 +139,17 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
   const [searching, setSearching] = useState(false);
   const [sheetStation, setSheetStation] = useState<{ id: string; name: string; lat: number; lon: number } | null>(null);
   const [layersOpen, setLayersOpen] = useState(false);
+  // V11 suite (point 15) : le panneau du haut, la rame choisie (suivie, vue de l'intérieur), la ligne isolée, la carte
+  // inclinée (bouton 3D) et « Sous la ville »
+  const [panel, setPanel] = useState(false);
+  const [rameId, setRameId] = useState<string | null>(null);
+  const [follow, setFollow] = useState(false);
+  const [ride, setRide] = useState(false);
+  const [iso, setIso] = useState<Rame | null>(null);
+  const [tilt, setTilt] = useState(false);
+  const [deep, setDeep] = useState<{ k: number; hideStreets: boolean } | null>(null);
+  const metro = useMetro();
+  const [labo] = useLabo();
   const [savedLook, saveLook] = useMapLook();
   // « Vélib' autour » : les vélos montrés pour cette visite ; le bouton Calques reprend la main dès qu'on y touche
   const [velibNow, setVelibNow] = useState(params.layer === "velib");
@@ -393,6 +407,30 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
 
   const title = params.title || (want === "lines" ? t("Choisir une station") : t("Choisir sur la carte"));
   const showResults = !!results && q.trim().length >= 2;
+  const rames = useRames(onScreen, center, region?.radiusM ?? 1500, zoom, !!iso);
+  const live = liveState(rames);
+  const rameList = rames?.feed.rames ?? [];
+  const rame = rameId ? rameList.find((r) => r.id === rameId) ?? null : null;
+  const ramesView = useMemo(
+    () => (rames ? { feed: rames.feed, skew: rames.skew, sel: rame ? rame.id : null, follow: follow && !!rame, ride: ride && !!rame, line: iso?.line ?? null } : null),
+    [rames, rame?.id, follow, ride, iso?.line], // eslint-disable-line react-hooks/exhaustive-deps
+  );
+  const closeRame = () => {
+    setRameId(null);
+    setFollow(false);
+    setRide(false);
+  };
+  const pressRame = (id: string) => {
+    haptic("select");
+    Keyboard.dismiss();
+    setSel(null);
+    setPanel(false);
+    setDeep(null);
+    setRameId(id);
+    setFollow(false);
+  };
+  const riding = ride && !!rame;
+  const bottomSheet = riding ? null : deep ? "deep" : iso ? "line" : rame ? "rame" : null;
 
   return (
     <View style={[s.page, { backgroundColor: colors.surfaceSecondary }]} testID="map-page">
@@ -418,10 +456,16 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
           onPress={() => {
             Keyboard.dismiss();
             setSel(null);
+            setPanel(false);
+            if (!follow && !ride) setRameId(null);
           }}
           onLongPress={dropPin}
           onFail={() => setVector(false)}
-          trains={trains}
+          trains={rames?.feed.rames.length ? undefined : trains}
+          rames={ramesView}
+          onRamePress={pressRame}
+          tilt={tilt || !!deep}
+          depth={deep}
         />
       ) : (
         <TileMap
@@ -445,29 +489,52 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
       )}
 
       {/* en haut : retour, recherche, filtres */}
-      <View style={[s.top, { paddingTop: insets.top + 8 }]} pointerEvents="box-none">
-        <View style={[s.bar, { backgroundColor: colors.surface }]}>
-          <Pressable onPress={() => router.back()} hitSlop={10} style={s.barBtn} testID="map-back">
-            <Lucide name="chevron-left" size={24} color={colors.onSurface} />
-          </Pressable>
-          <TextInput
-            value={q}
-            onChangeText={setQ}
-            placeholder={title}
-            placeholderTextColor={colors.muted}
-            style={[s.input, { color: colors.onSurface }]}
-            returnKeyType="search"
-            testID="map-search"
-          />
-          {searching ? <ActivityIndicator size="small" color={colors.muted} /> : q ? (
-            <Pressable onPress={() => setQ("")} hitSlop={8} style={s.barBtn}>
-              <Lucide name="circle-x" size={18} color={colors.muted} />
-            </Pressable>
-          ) : (
-            <Lucide name="search" size={18} color={colors.muted} style={{ marginRight: 14 }} />
-          )}
-        </View>
-        {showResults ? (
+      {/* V11 suite (point 15) : en haut, l'heure à la seconde et « Temps réel » ; on la touche : le panneau (chercher, info
+          trafic, lignes affichées, Vélib', Sous la ville). Pendant la vue embarquée, seulement sa barre. */}
+      {riding && rame ? (
+        <>
+          <RideBar r={rame} top={insets.top + 8} onQuit={() => (setRide(false), setFollow(false))} />
+          <RideStops r={rame} bottom={insets.bottom + 24} />
+        </>
+      ) : null}
+      <View style={[s.top, { paddingTop: insets.top + 8 }, riding && { display: "none" }]} pointerEvents="box-none">
+        {!panel ? (
+          <ClockBar live={live} onBack={() => router.back()} onOpen={() => (setSel(null), setPanel(true))} onSearch={() => (setSel(null), setPanel(true))} />
+        ) : (
+          <View style={[s.panel, { backgroundColor: colors.surface }]}>
+            <PanelHead live={live} onBack={() => router.back()} onClose={() => (Keyboard.dismiss(), setQ(""), setPanel(false))} />
+            <View style={[s.search, { backgroundColor: colors.surfaceSecondary }]}>
+              <Lucide name="search" size={18} color={colors.muted} />
+              <TextInput
+                value={q}
+                onChangeText={setQ}
+                placeholder={want === "lines" || params.title ? title : t("Une station, une ligne, une adresse…")}
+                placeholderTextColor={colors.muted}
+                style={[s.input, { color: colors.onSurface }]}
+                returnKeyType="search"
+                autoFocus
+                testID="map-search"
+              />
+              {searching ? <ActivityIndicator size="small" color={colors.muted} /> : q ? (
+                <Pressable onPress={() => setQ("")} hitSlop={8}>
+                  <Lucide name="circle-x" size={18} color={colors.muted} />
+                </Pressable>
+              ) : null}
+            </View>
+            {!q.trim() ? (
+              <PanelBody
+                alerts={(metro.v?.alerts ?? []) as any}
+                show={look.show}
+                onShow={(k, on) => setLook({ ...savedLook, show: { ...savedLook.show, [k]: on } })}
+                velibHere={velibOk}
+                onDeep={() => (setPanel(false), setRameId(null), setIso(null), setDeep({ k: 1, hideStreets: false }))}
+              />
+            ) : (
+              <View style={{ height: 10 }} />
+            )}
+          </View>
+        )}
+        {panel && showResults ? (
           <View style={[s.results, { backgroundColor: colors.surface }]}>
             <ScrollView keyboardShouldPersistTaps="handled" style={{ maxHeight: 340 }}>
               {results!.stations.map((st) => (
@@ -520,11 +587,23 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
       </View>
 
       {/* à droite, sous la recherche : les calques et votre position */}
-      {!showResults ? (
+      {!panel && !riding ? (
         <View style={[s.side, { top: insets.top + 8 + 50 + 12, backgroundColor: colors.surface }]}>
           {vector ? (
             <Pressable onPress={() => (haptic("select"), Keyboard.dismiss(), setLayersOpen(true))} style={s.sideBtn} testID="map-layers" accessibilityRole="button" accessibilityLabel={t("Calques")}>
               <Lucide name="layers" size={21} color={colors.onSurface} />
+            </Pressable>
+          ) : null}
+          {vector ? <View style={[s.sideSep, { backgroundColor: colors.surfaceTertiary }]} /> : null}
+          {vector ? (
+            <Pressable
+              onPress={() => (haptic("select"), deep ? setDeep(null) : setTilt(!tilt))}
+              style={s.sideBtn}
+              testID="map-3d"
+              accessibilityRole="button"
+              accessibilityLabel={t(tilt || deep ? "Carte à plat" : "Carte inclinée")}
+            >
+              <Text style={[s.side3d, { color: tilt || deep ? colors.brandPrimary : colors.onSurface }]}>{tilt || deep ? "2D" : "3D"}</Text>
             </Pressable>
           ) : null}
           {vector ? <View style={[s.sideSep, { backgroundColor: colors.surfaceTertiary }]} /> : null}
@@ -533,7 +612,7 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
           </Pressable>
         </View>
       ) : null}
-      {zoom < (vector ? STATIONS_FROM : STOPS_FROM) ? (
+      {bottomSheet || riding || panel ? null : zoom < (vector ? STATIONS_FROM : STOPS_FROM) ? (
         <View style={[s.hint, { bottom: 40 + insets.bottom, backgroundColor: colors.surface }]} pointerEvents="none">
           {/* V11 (C07) : la consigne dit toujours ce qu'on peut faire ; de loin, seules les grandes stations sont dessinées
               (et se touchent), de très loin aucune */}
@@ -680,6 +759,27 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
         ) : null}
       </Animated.View>
 
+      {labo.fps ? <FpsMeter top={insets.top + 8 + 50 + 12} /> : null}
+      {bottomSheet ? (
+        <View style={[s.card, { backgroundColor: colors.surface, paddingBottom: insets.bottom + 22 }]} testID="map-rame-card">
+          <View style={[s.grab, { backgroundColor: colors.divider }]} />
+          {bottomSheet === "rame" && rame ? (
+            <RameSheet
+              r={rame}
+              follow={follow}
+              onFollow={() => setFollow(!follow)}
+              onRide={() => (setRide(true), setFollow(true))}
+              onIsolate={() => (setIso(rame), closeRame())}
+              onClose={closeRame}
+            />
+          ) : bottomSheet === "line" && iso ? (
+            <LineSheet line={iso} rames={rameList} alerts={(metro.v?.alerts ?? []) as any} onAll={() => setIso(null)} />
+          ) : bottomSheet === "deep" && deep ? (
+            <DeepSheet k={deep.k} hide={deep.hideStreets} onK={(k) => setDeep({ ...deep, k })} onHide={() => setDeep({ ...deep, hideStreets: !deep.hideStreets })} onClose={() => setDeep(null)} />
+          ) : null}
+        </View>
+      ) : null}
+
       <LayersSheet visible={layersOpen} look={look} onChange={setLook} onClose={() => setLayersOpen(false)} satHere={satHere} velibHere={velibOk} />
       <StationSheet
         station={sheetStation}
@@ -768,6 +868,9 @@ const useStyles = makeStyles((c) => ({
   top: { position: "absolute", left: 0, right: 0, top: 0, paddingHorizontal: 12, gap: 8 },
   bar: { height: 50, borderRadius: 25, flexDirection: "row", alignItems: "center", paddingLeft: 4, elevation: 6, shadowColor: "#000", shadowOpacity: 0.12, shadowRadius: 12, shadowOffset: { width: 0, height: 3 } },
   barBtn: { width: 42, height: 42, alignItems: "center", justifyContent: "center" },
+  panel: { borderRadius: 25, paddingTop: 4, paddingBottom: 14, elevation: 8, shadowColor: "#000", shadowOpacity: 0.18, shadowRadius: 24, shadowOffset: { width: 0, height: 6 } },
+  search: { marginTop: 6, marginHorizontal: 14, height: 44, borderRadius: 22, flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 14 },
+  side3d: { fontFamily: fonts.bold, fontSize: 15, letterSpacing: -0.2 },
   input: { flex: 1, fontFamily: fonts.regular, fontSize: 16.5, paddingVertical: 0 },
   results: { borderRadius: 20, paddingVertical: 6, elevation: 6, shadowColor: "#000", shadowOpacity: 0.12, shadowRadius: 12, shadowOffset: { width: 0, height: 3 } },
   res: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 14, paddingVertical: 9 },

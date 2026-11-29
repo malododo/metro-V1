@@ -9,6 +9,7 @@ import { BACKEND, Line, MapStop } from "@/src/api";
 import { pageHtml, styleMessage } from "@/src/map/page";
 import { useTheme } from "@/src/theme";
 import type { Detail, MapType, Show } from "@/src/map/style";
+import type { RamesFeed } from "@/src/map/rames";
 
 export { styleMessage } from "@/src/map/page";
 
@@ -27,6 +28,7 @@ export type MapLook = { type: MapType; detail: Detail; show: Show };
  *  à une position (il se colle au tracé) ou à une fraction du parcours (0 → 1), qui glisse jusque-là en `ms`. */
 // 10.0 (Labo) : st + back + dest — à « back » mètres en amont de la station « st », à l'opposé du terminus « dest »
 export type MovingTrain = { id: string; line: string; color: string; p?: LatLon; frac?: number; ms?: number; label?: string; st?: LatLon; back?: number; dest?: string };
+export type RamesView = { feed: RamesFeed; skew: number; sel: string | null; follow: boolean; ride: boolean; line: string | null };
 export type VectorMapHandle = { flyTo: (p: LatLon, zoom?: number) => void; region: () => Region };
 export type VectorMapProps = {
   initial: LatLon;
@@ -46,6 +48,14 @@ export type VectorMapProps = {
   shape?: object | null;
   /** les rames en mouvement (Labo) : non utilisé pour l'instant */
   trains?: MovingTrain[];
+  /** V11 suite (point 15) : les rames en direct (serveur) et ce que la carte en fait : la rame choisie (entourée), suivie
+   *  (la carte reste centrée dessus), vue de l'intérieur (caméra derrière elle), la ligne isolée, la carte inclinée */
+  rames?: RamesView | null;
+  onRamePress?: (id: string) => void;
+  /** V11 suite (« Sous la ville ») : les lignes à leur profondeur ; `k` 0 (à la rue) → 1 (vraie profondeur) */
+  depth?: { k: number; hideStreets: boolean } | null;
+  /** la carte inclinée (bouton 3D) */
+  tilt?: boolean;
   onRegion?: (r: Region) => void;
   /** V10 : les arrêts autour de la vue, trouvés par la page dans le fichier de la région gardé sur le téléphone
    *  (src/map/stopsRules.ts). `covered` : le fichier couvre tous les réseaux du lieu ; `list` nul : pas de fichier ici. */

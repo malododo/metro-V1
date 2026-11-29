@@ -76,7 +76,9 @@ async def lifespan(_app):
     # V10 : sur le VPS (pas de RENDER_EXTERNAL_URL), WARM_MAP=1 dans deploy/docker-compose.yml prépare aussi la carte d'avance
     warm_on = os.environ.get("WARM_MAP") == "1" or (os.environ.get("RENDER_EXTERNAL_URL") and os.environ.get("WARM_MAP", "1") != "0")
     warm = asyncio.create_task(warm_map()) if warm_on else None
+    rames_task = asyncio.create_task(rames_loop())  # V11 suite (point 15) : ne fait rien tant qu'aucune carte n'est ouverte
     yield
+    rames_task.cancel()
     if task:
         task.cancel()
     if warm:
@@ -1229,9 +1231,11 @@ def mock_departures(station_id: str, line_code: str, direction: Optional[str], n
 # ---------------------------------------------------------------- PRIM
 # Quotas PRIM par jour (jetons créés depuis mars 2024 : 1000 par API). Relevables si PRIM vous accorde plus.
 PRIM_QUOTAS = {"passages": int(os.environ.get("PRIM_QUOTA_PASSAGES", "1000")),
-               "navitia": int(os.environ.get("PRIM_QUOTA_NAVITIA", "1000"))}
-_prim_usage: dict = {"day": None, "passages": 0, "navitia": 0}
-_prim_active: dict[str, dict[str, float]] = {"passages": {}, "navitia": {}}
+               "navitia": int(os.environ.get("PRIM_QUOTA_NAVITIA", "1000")),
+               # V11 suite (point 15) : la requête globale (toutes les lignes d'un coup), pour les rames en direct
+               "global": int(os.environ.get("PRIM_QUOTA_GLOBAL", "1000"))}
+_prim_usage: dict = {"day": None, "passages": 0, "navitia": 0, "global": 0}
+_prim_active: dict[str, dict[str, float]] = {"passages": {}, "navitia": {}, "global": {}}
 # Dernier appel à PRIM : réussi ou non, et pourquoi (affiché dans l'appli : « Horaires en temps réel »)
 _prim_last: dict = {"ok": None, "at": None, "status": None, "error": None}
 
@@ -1241,6 +1245,8 @@ def note_prim(ok: bool, status: Optional[int] = None, error: Optional[str] = Non
 
 
 def prim_family(path: str) -> str:
+    if path.startswith("/estimated-timetable"):
+        return "global"
     return "passages" if path.startswith("/stop-monitoring") else "navitia"
 
 
@@ -1248,9 +1254,9 @@ async def prim_usage_today() -> str:
     """Compteurs du jour, relus dans la base au changement de jour (ils survivent ainsi à un redémarrage du serveur)."""
     day = datetime.now(PARIS).date().isoformat()
     if _prim_usage["day"] != day:
-        _prim_usage.update(day=day, passages=0, navitia=0)
+        _prim_usage.update(day=day, passages=0, navitia=0, **{"global": 0})
         try:
-            for fam in ("passages", "navitia"):
+            for fam in ("passages", "navitia", "global"):
                 doc = await db.prim_usage.find_one({"_id": f"{day}:{fam}"})
                 if doc:
                     _prim_usage[fam] = int(doc.get("n", 0))
@@ -1313,14 +1319,14 @@ def _note_prim_fn(day: str) -> None:
     _prim_by_fn["n"][fn] = _prim_by_fn["n"].get(fn, 0) + 1
 
 
-async def prim_get(path: str, params: Optional[dict] = None) -> dict:
+async def prim_get(path: str, params: Optional[dict] = None, timeout: float = 10) -> dict:
     key = path + "?" + "&".join(f"{k}={params[k]}" for k in sorted(params or {}))
     if (fut := _prim_inflight.get(key)) is not None:
         return await asyncio.shield(fut)
     fut = asyncio.get_running_loop().create_future()
     _prim_inflight[key] = fut
     try:
-        res = await _prim_get(path, params)
+        res = await _prim_get(path, params, timeout)
         fut.set_result(res)
         return res
     except Exception as e:
@@ -1331,7 +1337,7 @@ async def prim_get(path: str, params: Optional[dict] = None) -> dict:
         _prim_inflight.pop(key, None)
 
 
-async def _prim_get(path: str, params: Optional[dict] = None) -> dict:
+async def _prim_get(path: str, params: Optional[dict] = None, timeout: float = 10) -> dict:
     fam = prim_family(path)
     day = await prim_usage_today()
     _note_prim_fn(day)
@@ -1341,7 +1347,7 @@ async def _prim_get(path: str, params: Optional[dict] = None) -> dict:
     # V10 (vitesse) : le compteur du quota s'écrit à côté, sans faire attendre la réponse
     asyncio.create_task(_count_prim(day, fam))
     try:
-        r = await _prim_http().get(f"{PRIM_BASE}{path}", params=params,
+        r = await _prim_http().get(f"{PRIM_BASE}{path}", params=params, timeout=timeout,
                                    headers={"apikey": prim_key(), "Accept": "application/json"})
     except Exception as e:
         note_prim(False, None, "PRIM injoignable")
@@ -1355,6 +1361,8 @@ async def _prim_get(path: str, params: Optional[dict] = None) -> dict:
     else:
         note_prim(True, r.status_code)
     r.raise_for_status()
+    if path.startswith("/estimated-timetable"):  # (plusieurs Mo) : lu à côté, sans bloquer les autres requêtes
+        return await asyncio.to_thread(json.loads, r.content)
     return r.json()
 
 
@@ -3626,7 +3634,7 @@ async def _network_payload(lat: float, lon: float, modes: str = "metro,rer,train
     import gzip
     want = tuple(sorted({m for m in modes.split(",") if m in ("metro", "rer", "train", "tram")})) or ("metro", "rer", "train", "tram")
     nets = networks_at(lat, lon)[:3]
-    key = f"{','.join(nets)}:{','.join(want)}"
+    key = f"v2:{','.join(nets)}:{','.join(want)}"  # v2 (V11 suite) : tracés arrondis, stations jumelles fusionnées
     hit = _NETWORK_CACHE.get(key)
     if hit and hit[0] > time.time():
         _NETWORK_CACHE.move_to_end(key)
@@ -3649,9 +3657,13 @@ async def _network_payload(lat: float, lon: float, modes: str = "metro,rer,train
         if i > 0:
             undrawn |= tr.undrawn
     feats += _drop_undrawn_stations(await _net_stations(nets, lat, lon, 60000, "mid", set(want)), undrawn)
-    # V11 (D25) : les stations posées sur leurs tracés (la vraie position reste dans lat0/lon0)
+    # V11 (D25) : les stations posées sur leurs tracés (la vraie position reste dans lat0/lon0) ; V11 suite (point 15) :
+    # les angles des tracés arrondis d'abord, et les stations jumelles (« Gare Saint-Lazare » / « Saint-Lazare ») fusionnées
     import lines as L
+    await asyncio.to_thread(L.round_corners, feats)
+    await asyncio.to_thread(L.merge_twins, feats)
     await asyncio.to_thread(L.snap_stations, feats)
+    L.add_depths(feats)
     # la zone du réseau (ouest, sud, est, nord) : ce que « Précharger ma région » télécharge
     xs = [x for f in feats if f["properties"].get("kind") == "line" for part in f["geometry"]["coordinates"] for x, _ in part]
     ys = [y for f in feats if f["properties"].get("kind") == "line" for part in f["geometry"]["coordinates"] for _, y in part]
@@ -3677,6 +3689,112 @@ async def map_network(request: Request, lat: float = Query(ge=-90, le=90), lon: 
     Les bus, trop nombreux, restent demandés par zone (/map/lines)."""
     gz, max_age = await _network_payload(lat, lon, modes)
     return _gz_json(request, gz, max_age)
+
+
+# ---------------------------------------------------------------- V11 suite, point 15 : les rames en direct
+# Une requête globale à PRIM (toutes les lignes) environ une fois par minute, seulement quand une carte est ouverte
+# (/map/rames demandé dans les 3 dernières minutes), sous le quota du jour ; les quais de PRIM (« Q:… ») placés grâce
+# au référentiel des arrêts d'IDFM (téléchargé une fois par semaine). Le téléphone fait avancer les rames entre deux.
+import rames as rames_mod  # noqa: E402
+
+_RAMES: dict = {"list": [], "at": None, "ok": None, "why": None, "n": 0, "quays": 0, "seen": 0.0, "next": 0.0}
+_QUAYS: dict = {"map": {}, "at": 0.0}
+QUAYS_URL = ("https://data.iledefrance-mobilites.fr/api/explore/v2.1/catalog/datasets/arrets/exports/json"
+             "?select=arrid,arrname,arrtype,arrgeopoint&where=arrtype%20in%20(%22metro%22,%22rail%22,%22tram%22,%22funicular%22)")
+
+
+async def idf_quays() -> dict:
+    """Les quais métro, RER, train, tram d'IDFM : {numéro : (lon, lat, nom)} ; gardés une semaine (aussi sur le disque)."""
+    if _QUAYS["map"] and time.time() - _QUAYS["at"] < 7 * 86400:
+        return _QUAYS["map"]
+    f = NET_DISK / "idf_quays.json"
+    try:
+        if f.exists() and time.time() - f.stat().st_mtime < 7 * 86400:
+            _QUAYS.update(map={k: tuple(v) for k, v in json.loads(f.read_text()).items()}, at=f.stat().st_mtime)
+            return _QUAYS["map"]
+    except (OSError, ValueError):
+        pass
+    try:
+        async with httpx.AsyncClient(timeout=90, follow_redirects=True) as c:
+            r = await c.get(QUAYS_URL)
+        r.raise_for_status()
+        m = rames_mod.load_quays(r.json())
+        if m:
+            _QUAYS.update(map=m, at=time.time())
+            try:
+                NET_DISK.mkdir(parents=True, exist_ok=True)
+                f.write_text(json.dumps(m))
+            except OSError:
+                pass
+    except Exception as e:  # noqa: BLE001
+        logger.warning("quais IDFM : %s", e)
+    return _QUAYS["map"]
+
+
+def _rames_lines(tr) -> dict:
+    """référence IDFM (« C01382 ») → la ligne de l'appli, métro, RER, train, tram"""
+    out = {}
+    for lid, ln in tr.lines.items():
+        m = re.search(r"(C\d{5})", lid)
+        if m and (ln.get("mode") or "") in ("metro", "rer", "tram", "train"):
+            out[m.group(1)] = {"id": lid, "code": ln.get("code"), "mode": ln.get("mode"), "color": ln.get("color"), "text_color": ln.get("text_color")}
+    return out
+
+
+async def _rames_fetch() -> None:
+    now = time.time()
+    if not prim_key():
+        _RAMES.update(ok=False, why="Clé PRIM absente sur le serveur", next=now + 600)
+        return
+    gap = await prim_ttl("global", "rames", floor=60)
+    if gap is None:
+        _RAMES.update(ok=False, why="Quota PRIM du jour atteint", next=now + 900)
+        return
+    _RAMES["next"] = now + gap
+    quays = await idf_quays()
+    tr = await line_traces("idf", wait=20)
+    if not quays or tr is None:
+        _RAMES.update(why="Préparation", next=now + 30)
+        return
+    try:
+        data = await prim_get("/estimated-timetable", None, timeout=60)
+    except httpx.HTTPStatusError as e:
+        code = e.response.status_code
+        _RAMES.update(ok=False, why=("Requête globale non autorisée pour cette clé PRIM" if code in (401, 403) else f"Erreur PRIM {code}"),
+                      next=now + (3600 if code in (401, 403) else 300))
+        return
+    except Exception as e:  # noqa: BLE001
+        _RAMES.update(ok=False, why="PRIM injoignable", next=now + 300)
+        logger.warning("rames : %s", e)
+        return
+    lst = await asyncio.to_thread(rames_mod.parse_et, data, quays, _rames_lines(tr), time.time())
+    del data
+    _RAMES.update(list=lst, at=int(time.time()), ok=True, why=None, n=len(lst), quays=len(quays))
+
+
+async def rames_loop():
+    await asyncio.sleep(5)
+    while True:
+        try:
+            now = time.time()
+            if now - _RAMES["seen"] < 180 and now >= _RAMES["next"]:
+                await _rames_fetch()
+        except Exception as e:  # noqa: BLE001
+            logger.warning("rames_loop : %s", e)
+            _RAMES["next"] = time.time() + 120
+        await asyncio.sleep(3)
+
+
+@api_router.get("/map/rames")
+async def map_rames(w: float = Query(default=2.0, ge=-180, le=180), s: float = Query(default=48.6, ge=-90, le=90),
+                    e: float = Query(default=2.7, ge=-180, le=180), n: float = Query(default=49.1, ge=-90, le=90)):
+    """V11 suite (point 15) : les rames en circulation dans la zone (ouest, sud, est, nord). « at » : l'heure des données
+    de PRIM ; chaque rame donne l'arrêt d'avant, le prochain et celui d'après avec leurs heures : le téléphone la place
+    sur le tracé et la fait avancer. « ok » faux avec « why » : pas de rames en direct (le téléphone le dit)."""
+    _RAMES["seen"] = time.time()
+    box = (min(w, e), min(s, n), max(w, e), max(s, n))
+    lst = [r for r in _RAMES["list"] if rames_mod.in_box(r, box)]
+    return {"at": _RAMES["at"], "now": int(time.time()), "ok": _RAMES["ok"], "why": _RAMES["why"], "rames": lst[:900]}
 
 
 async def warm_map():
@@ -5847,7 +5965,8 @@ async def server_status(check: bool = False):
     return {"uptime_h": round((time.time() - _STARTED_AT) / 3600, 1), "live": live, "prim_key": has_key, "prim_ok": _prim_last["ok"], "prim_at": _prim_last["at"],
             "prim_error": None if not has_key else _prim_last["error"],
             "reason": ("Clé PRIM absente sur le serveur" if not has_key else _prim_last["error"]),
-            "usage": {"passages": _prim_usage["passages"], "navitia": _prim_usage["navitia"]},
+            "usage": {"passages": _prim_usage["passages"], "navitia": _prim_usage["navitia"], "global": _prim_usage["global"]},
+            "rames": {k: _RAMES[k] for k in ("ok", "why", "at", "n", "quays")},
             "gtfs_refused": _gtfs_refused,
             "usage_by_function": dict(sorted(_prim_by_fn["n"].items(), key=lambda kv: -kv[1])) if _prim_by_fn["day"] == datetime.now(PARIS).date().isoformat() else {},
             "quota": PRIM_QUOTAS, "db": db_ok, "firmware": firmware_latest(),
