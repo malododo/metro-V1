@@ -242,3 +242,35 @@ def test_terminus_and_branch_are_not_bridged():
     far = [(2.36 + i * 0.002, 48.80) for i in range(5)]                    # à plus de 3 km
     out = bridge([trunk, branch, far])
     assert len(out) == 3
+
+
+# ---------------------------------------------------------------- V11 (D25) : les stations sur leurs tracés
+def test_snap_stations_puts_station_on_its_line_and_keeps_real_position():
+    from lines import snap_stations
+    line = {"type": "Feature", "geometry": {"type": "MultiLineString", "coordinates": [[[2.30, 48.85], [2.32, 48.85]]]},
+            "properties": {"kind": "line", "code": "12", "mode": "metro"}}
+    lines_json = json.dumps([{"code": "12", "mode": "metro"}])
+    near = {"type": "Feature", "geometry": {"type": "Point", "coordinates": [2.31, 48.8504]},  # ≈ 45 m au nord
+            "properties": {"kind": "st", "id": "a", "lines": lines_json}}
+    far = {"type": "Feature", "geometry": {"type": "Point", "coordinates": [2.31, 48.86]},  # ≈ 1,1 km : on ne bouge pas
+           "properties": {"kind": "st", "id": "b", "lines": lines_json}}
+    other = {"type": "Feature", "geometry": {"type": "Point", "coordinates": [2.31, 48.8503]},  # pas sur cette ligne
+             "properties": {"kind": "st", "id": "c", "lines": json.dumps([{"code": "4", "mode": "metro"}])}}
+    assert snap_stations([line, near, far, other]) == 1
+    assert near["geometry"]["coordinates"] == [2.31, 48.85]
+    assert (near["properties"]["lon0"], near["properties"]["lat0"]) == (2.31, 48.8504)
+    assert far["geometry"]["coordinates"] == [2.31, 48.86] and "lat0" not in far["properties"]
+    assert other["geometry"]["coordinates"] == [2.31, 48.8503]
+
+
+def test_snap_stations_hub_goes_where_its_lines_meet():
+    from lines import snap_stations
+    a = {"type": "Feature", "geometry": {"type": "MultiLineString", "coordinates": [[[2.30, 48.85], [2.32, 48.85]]]},
+         "properties": {"kind": "line", "code": "1", "mode": "metro"}}
+    b = {"type": "Feature", "geometry": {"type": "MultiLineString", "coordinates": [[[2.31, 48.84], [2.31, 48.86]]]},
+         "properties": {"kind": "line", "code": "2", "mode": "metro"}}
+    hub = {"type": "Feature", "geometry": {"type": "Point", "coordinates": [2.3105, 48.8505]},
+           "properties": {"kind": "st", "id": "h", "lines": json.dumps([{"code": "1", "mode": "metro"}, {"code": "2", "mode": "metro"}])}}
+    snap_stations([a, b, hub])
+    x, y = hub["geometry"]["coordinates"]
+    assert abs(x - 2.31) < 1e-4 and abs(y - 48.85) < 1e-4

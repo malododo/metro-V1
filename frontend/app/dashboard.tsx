@@ -832,11 +832,11 @@ export default function Dashboard() {
           if (k === "lines")
             return (
               <View key={k} ref={tour ? tourRef("lines") : undefined} collapsable={false}>
-                <PhoneLines v={v} prefs={phoneHome} overlap={afterBand} onOpen={() => setAlertsOpen(true)} footer={aroundIn ? <Around embedded /> : null} offlineAt={offline ? dash.dataUpdatedAt : null} />
+                <PhoneLines v={v} prefs={phoneHome} overlap={afterBand} onOpen={() => setAlertsOpen(true)} footer={aroundIn && !offline ? <Around embedded /> : null} offlineAt={offline ? dash.dataUpdatedAt : null} />
               </View>
             );
           if (k === "around") {
-            if (i > 0 && list[i - 1] === "lines" && hasLines) return null;
+            if (offline || (i > 0 && list[i - 1] === "lines" && hasLines)) return null;
             return <View key={k} style={afterBand ? s.overlap : undefined}><Around /></View>;
           }
           return <View key={k}>{shortcutsBlock}</View>;

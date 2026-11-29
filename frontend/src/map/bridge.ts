@@ -36,7 +36,8 @@ export type VectorMapProps = {
   /** les photos de l'IGN couvrent-elles la vue ? (sinon « Satellite » montre le fond Plans) */
   satHere?: boolean;
   stops: VectorStop[];
-  selected: (LatLon & { color?: string }) | null;
+  /** `hide` : la hauteur cachée par la fiche en bas ; la carte se décale si la station serait dessous */
+  selected: (LatLon & { color?: string; hide?: number; hl?: string[] }) | null;
   me: LatLon | null;
   pin: LatLon | null;
   pinColor?: string;
@@ -112,7 +113,7 @@ export function useMapBridge(p: VectorMapProps, send: (json: string) => void) {
   }, [ready, stopsJson]);
   const selJson = JSON.stringify(p.selected ?? null);
   useEffect(() => {
-    if (ready) sendRef.current(`{"type":"sel","p":${selJson},"color":${JSON.stringify(p.selected?.color ?? null)}}`);
+    if (ready) sendRef.current(`{"type":"sel","p":${selJson},"color":${JSON.stringify(p.selected?.color ?? null)},"hide":${p.selected?.hide ?? 0},"hl":${JSON.stringify(p.selected?.hl ?? null)}}`);
   }, [ready, selJson, p.selected?.color]);
   const meJson = JSON.stringify(p.me ?? null);
   useEffect(() => {

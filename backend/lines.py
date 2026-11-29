@@ -381,6 +381,72 @@ def station_feature(st: dict) -> Optional[dict]:
 
 
 # ---------------------------------------------------------------------- Île-de-France (IDFM)
+def snap_stations(feats: list[dict], max_m: float = 150.0) -> int:
+    """V11 (D25) : chaque station dessinée SUR ses propres tracés, là où sont ses quais, et non au centre de la zone
+    d'arrêt (souvent à côté des lignes). Seulement pour l'affichage : la vraie position reste dans `lat0`/`lon0` (c'est
+    elle qu'on donne pour un trajet). Une station plus loin que `max_m` de ses tracés ne bouge pas (on ne déplace pas
+    une donnée juste pour faire joli). Plusieurs lignes : le point de ses tracés le plus proche de toutes. Renvoie le
+    nombre de stations placées."""
+    by_line: dict = defaultdict(list)
+    for f in feats:
+        pr = f["properties"]
+        if pr.get("kind") == "line":
+            # en petits morceaux (32 points) avec leur cadre : on ne regarde que ceux d'à côté
+            by_line[(pr.get("mode"), (pr.get("code") or "").upper())].extend(
+                (bbox(part[i:i + 33]), part[i:i + 33]) for part in f["geometry"]["coordinates"] for i in range(0, max(1, len(part) - 1), 32) if len(part[i:i + 33]) >= 2)
+    pad = max_m / 60000.0  # en degrés, assez large (≈ 2 × max_m)
+
+    def nearest(parts, q, xy):
+        qx, qy = xy(q)
+        best, bd = None, float("inf")
+        for (w, so, e, n), part in parts:
+            if q[0] < w - pad or q[0] > e + pad or q[1] < so - pad or q[1] > n + pad:
+                continue  # trop loin de ce morceau
+            pts = [xy(p) for p in part]
+            for (ax, ay), (bx, by), a, b in zip(pts, pts[1:], part, part[1:]):
+                dx, dy = bx - ax, by - ay
+                L2 = dx * dx + dy * dy
+                t = 0.0 if not L2 else max(0.0, min(1.0, ((qx - ax) * dx + (qy - ay) * dy) / L2))
+                px, py = ax + t * dx, ay + t * dy
+                d = (px - qx) ** 2 + (py - qy) ** 2
+                if d < bd:
+                    bd, best = d, (a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1]))
+        return best, math.sqrt(bd)
+
+    moved = 0
+    for f in feats:
+        pr = f["properties"]
+        if pr.get("kind") != "st":
+            continue
+        try:
+            ls = json.loads(pr.get("lines") or "[]")
+        except ValueError:
+            continue
+        keys = {(l.get("mode"), (l.get("code") or "").upper()) for l in ls if l.get("mode") in HEAVY}
+        traces = [by_line[k] for k in keys if by_line.get(k)]
+        if not traces:
+            continue
+        q = tuple(f["geometry"]["coordinates"])
+        xy = _xy(q[1])
+        cands = [c for c in (nearest(t, q, xy) for t in traces) if c[0] is not None and c[1] <= max_m]
+        if not cands:
+            continue
+        pt = min(cands, key=lambda c: c[1])[0]
+        if len(traces) > 1:  # là où ses lignes se croisent : projections successives sur chacune (elles convergent)
+            p = pt
+            for _ in range(8):
+                for t in traces:
+                    p = nearest(t, p, xy)[0] or p
+            qx, qy = xy(q)
+            px, py = xy(p)
+            if math.hypot(px - qx, py - qy) <= max_m:
+                pt = p
+        pr["lon0"], pr["lat0"] = q[0], q[1]
+        f["geometry"]["coordinates"] = [round(pt[0], 6), round(pt[1], 6)]
+        moved += 1
+    return moved
+
+
 def from_idfm(geo: dict, routes: Optional[dict] = None, mode_fix: Optional[Callable] = None) -> list[dict]:
     """Le GeoJSON « Tracés du réseau ferré » d'IDFM → lignes. `routes` : référence de ligne (« C01371 ») → la ligne telle
     que l'appli la connaît (id, code, mode, couleurs : l'index des stations) ; sinon les champs du fichier (mode, indice

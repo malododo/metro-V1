@@ -340,7 +340,7 @@ export function mapStyle(o: StyleOpts): MapStyle {
         "circle-stroke-width": lin(11, 1, 14, 1.8, 17, 2.6), "circle-opacity": lin(11, 0, 11.8, 1), "circle-stroke-opacity": lin(11, 0, 11.8, 1) } },
     { id: "qh-hub", type: "circle", source: "qh-net", minzoom: 9,
       filter: ["all", ["==", ["get", "kind"], "st"], ["==", ["get", "hub"], 1], anyMode("heavy", heavy)], layout: vis(heavy.length > 0),
-      paint: { "circle-radius": lin(9, 2.4, 11, 3.6, 13, 5.4, 15, 7.6, 17, 10), "circle-color": "#FFFFFF", "circle-stroke-color": p.hubStroke,
+      paint: { "circle-radius": lin(9, 3.4, 11, 4.4, 13, 5.6, 15, 7.6, 17, 10), "circle-color": "#FFFFFF", "circle-stroke-color": p.hubStroke,
         "circle-stroke-width": lin(9, 1, 13, 2, 17, 3) } },
     // ---------------------------------------------------------------- Vélib' (vert : des vélos ; gris : aucun, ou station fermée)
     { id: "qh-velib", type: "circle", source: "qh-velib", minzoom: 13.4, layout: vis(o.show.velib),

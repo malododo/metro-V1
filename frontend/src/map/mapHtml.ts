@@ -195,8 +195,8 @@ function start(){if(started)return;started=true;
   // plus tôt, pendant la lecture du style, avait été perdu)
   map.once("load",function(){if(ready)refill()});
   map.on("moveend",function(){region();net()});
-  var lastMove=0;map.on("move",function(){var t=Date.now();if(t-lastMove>350){lastMove=t;net()}});
-  map.on("movestart",function(e){if(e&&e.originalEvent)post({type:"gesture"})});
+  // V11 (D12) : rien n'est chargé pendant le geste ; tout attend que le doigt s'arrête (moveend, plus haut)
+  map.on("movestart",function(e){if(e&&e.originalEvent){selBack=null;post({type:"gesture"})}});
   map.on("click",click);
   longPress();
   setAttr();
@@ -226,7 +226,11 @@ function apply(next){
 function src(id,data){var s=map&&map.getSource(id);if(s)s.setData(data||EMPTY)}
 function refill(){wholeSig="";netSig="";pushNet();pushBus();pushVelib();pushSel();pushShape();pushMov()}
 function pushBus(){src("qh-bus",{type:"FeatureCollection",features:appStops.filter(function(s){return!s.big}).map(function(s){return{type:"Feature",geometry:{type:"Point",coordinates:[s.lon,s.lat]},properties:{id:s.id,name:s.name,color:s.color}}})})}
-function pushSel(){src("qh-sel",selP?{type:"FeatureCollection",features:[{type:"Feature",geometry:{type:"Point",coordinates:[selP.lon,selP.lat]},properties:{color:selColor||"#0A84FF"}}]}:EMPTY)}
+// V11 (M01) : la station touchée fait ressortir ses lignes, les autres s'effacent
+var selHl=null,selBack=null;
+function pushHl(){["qh-line","qh-line-case"].forEach(function(id){if(!map.getLayer(id))return;
+  map.setPaintProperty(id,"line-opacity",selHl&&selHl.length?["interpolate",["linear"],["zoom"],6.5,0,7.5,["case",["in",["concat",["get","mode"],":",["upcase",["get","code"]]],["literal",selHl]],1,0.22]]:["interpolate",["linear"],["zoom"],6.5,0,7.5,1])})}
+function pushSel(){pushHl();src("qh-sel",selP?{type:"FeatureCollection",features:[{type:"Feature",geometry:{type:"Point",coordinates:[selP.lon,selP.lat]},properties:{color:selColor||"#0A84FF"}}]}:EMPTY)}
 function pushShape(){src("qh-shape",shape||EMPTY)}
 
 // ------------------------------------------------------------------ tracés et stations, par carreaux fixes
@@ -284,14 +288,18 @@ function pushNet(){if(!map||!map.getSource("qh-net"))return;
   // les stations que l'appli connaît déjà et que le réseau n'a pas (réseaux sans tracés, ou en attendant le serveur)
   var extra=netExtras(appStops,wholeIds),sig=ws+"|"+netExtrasSig(extra);
   if(sig!==wholeSig){wholeSig=sig;var feats=[],seen={};
-    wk.forEach(function(k){whole[k].data.forEach(function(f){if(f.properties.kind==="st"){if(seen[f.properties.id])return;seen[f.properties.id]=1}feats.push(f)})});
+    // V11 (D29) : les tracés d'une version partielle (le serveur prépare encore un réseau) ne sont pas dessinés : un
+    // réseau n'apparaît qu'entier, jamais des lignes à moitié tracées ; ses stations, elles, se montrent déjà
+    wk.forEach(function(k){var part=!whole[k].full;whole[k].data.forEach(function(f){if(f.properties.kind==="st"){if(seen[f.properties.id])return;seen[f.properties.id]=1}else if(part)return;feats.push(f)})});
     extra.forEach(function(s){var heavy=(s.modes||"").split(",").filter(function(m){return m&&m!=="bus"});
       feats.push({type:"Feature",geometry:{type:"Point",coordinates:[s.lon,s.lat]},properties:{kind:"st",id:s.id,name:s.name,color:s.color,hub:s.hub?1:0,heavy:heavy.join(","),modes:s.modes,lines:""}})});
     src("qh-net",{type:"FeatureCollection",features:feats})}
   pushBusLines()}
 function pushBusLines(){if(!map.getSource("qh-netbus"))return;if(!busOn()){if(netSig!=="off"){netSig="off";src("qh-netbus",EMPTY)}return}
   var az=map.getZoom()+1,lv=levelOf(az),mk="|"+netModes(),use=[],missing=false;
-  if(lv)viewCells(lv).forEach(function(c){var h=cells[c.key+mk];if(h&&h.data){h.use=++cellUse;use.push(c.key+mk)}else missing=true});
+  if(lv)viewCells(lv).forEach(function(c){var h=cells[c.key+mk];if(h&&h.data){h.use=++cellUse;use.push(c.key+mk)}else if(!h||h.busy)missing=true});
+  // V11 (D29) : tant qu'une case de la vue arrive encore, on garde le dessin d'avant (pas de lignes de bus coupées net)
+  if(lv&&missing&&netSig&&netSig!=="off")return;
   if(lv&&missing){var b=map.getBounds();Object.keys(cells).forEach(function(k){var h=cells[k];if(!h.data||k.indexOf(mk)<0||h.c.level===lv)return;
     var c=h.c,w=c.x/c.n*360-180,e=(c.x+1)/c.n*360-180,nn=tileLat(c.y,c.n),s=tileLat(c.y+1,c.n);
     if(e>=b.getWest()&&w<=b.getEast()&&nn>=b.getSouth()&&s<=b.getNorth())use.push(k)})}
@@ -340,7 +348,12 @@ function handle(m){
     document.body.style.background=m.bg||document.body.style.background;document.body.className=m.dark?"dk":"";
     apply(m.style);setAttr();if(changed){netSig="";net();pushVelib()}}
   else if(m.type==="stops"){appStops=m.list||[];appVer++;pushBus();pushNet()}
-  else if(m.type==="sel"){selP=m.p||null;selColor=m.color||null;pushSel()}
+  else if(m.type==="sel"){var wasSel=!!selP;selP=m.p||null;selColor=m.color||null;selHl=m.hl||null;pushSel();
+    if(!selP&&wasSel&&selBack){var b=selBack;selBack=null;map.easeTo({center:b.c,zoom:b.z,duration:350})}
+    // V11 (C08) : la station touchée reste visible au-dessus de la fiche ; la carte ne bouge que si elle serait cachée
+    if(selP&&m.hide){var pt=map.project([selP.lon,selP.lat]),H=map.getCanvas().clientHeight,W=map.getCanvas().clientWidth;
+      if(pt.y>H-m.hide-30||pt.y<90||pt.x<20||pt.x>W-20){if(!wasSel||!selBack)selBack={c:map.getCenter(),z:map.getZoom()};
+        map.easeTo({center:[selP.lon,selP.lat],offset:[0,-m.hide/2],duration:350})}}}
   else if(m.type==="me"){if(!m.p){if(meMk){meMk.remove();meMk=null}return}
     if(!meMk){var e=document.createElement("div");e.className="me";meMk=new maplibregl.Marker({element:e}).setLngLat([m.p.lon,m.p.lat]).addTo(map)}else meMk.setLngLat([m.p.lon,m.p.lat])}
   else if(m.type==="pin"){if(pinMk){pinMk.remove();pinMk=null}if(!m.p)return;
@@ -359,12 +372,13 @@ function region(){if(!map)return;var c=map.getCenter();post({type:"region",lat:c
 
 // un toucher : une station (ou un groupe d'arrêts, qu'on ouvre en zoomant), sinon un point
 var TAP=["qh-hub","qh-st","qh-bus","qh-bus-cluster"];
-function stopAt(pt){var r=14;var f=map.queryRenderedFeatures([[pt.x-r,pt.y-r],[pt.x+r,pt.y+r]],{layers:TAP.filter(function(l){return map.getLayer(l)})});
+function stopAt(pt){var r=map.getZoom()<11?22:14;// V11 (C07) : de loin, une grande station se touche facilementvar f=map.queryRenderedFeatures([[pt.x-r,pt.y-r],[pt.x+r,pt.y+r]],{layers:TAP.filter(function(l){return map.getLayer(l)})});
   if(!f.length)return null;var best=null,bd=1e9;f.forEach(function(x){var p=map.project(x.geometry.coordinates);var big=x.properties.kind==="st"?(x.properties.hub?90:60):0;var d=(p.x-pt.x)*(p.x-pt.x)+(p.y-pt.y)*(p.y-pt.y)-big;if(d<bd){bd=d;best=x}});return best}
 function click(e){if(longFired){longFired=false;return}var f=stopAt(e.point);
   if(f&&f.properties.cluster){var s=map.getSource("qh-bus"),c=f.geometry.coordinates;try{var r=s.getClusterExpansionZoom(f.properties.cluster_id);if(r&&r.then)r.then(function(z){map.easeTo({center:c,zoom:z+0.3})})}catch(x){}return}
   if(f&&f.properties.id){var p=f.properties,c2=f.geometry.coordinates,lines=[];try{lines=p.lines?JSON.parse(p.lines):[]}catch(x){}
-    post({type:"stop",id:p.id,st:{id:p.id,name:p.name,lat:c2[1],lon:c2[0],lines:lines}});return}
+    // V11 (D25) : la station est dessinée sur ses tracés ; on garde sa vraie position (lat0/lon0) pour la suite
+    post({type:"stop",id:p.id,st:{id:p.id,name:p.name,lat:p.lat0!=null?p.lat0:c2[1],lon:p.lon0!=null?p.lon0:c2[0],lines:lines}});return}
   post({type:"press",lat:e.lngLat.lat,lon:e.lngLat.lng})}
 
 // appui long : épingle (au doigt) ; clic droit à la souris

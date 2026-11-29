@@ -84,6 +84,9 @@ function useMovingTrains(device: Device | undefined): MovingTrain[] | undefined 
   return labo.moving_train ? list : undefined;
 }
 
+// V11 (M03) : en revenant sur la carte, la même position et le même zoom qu'en la quittant (tant que l'appli est ouverte)
+let lastView: { center: LatLon; zoom: number } | null = null;
+
 export default function MapPage() {
   const s = useStyles();
   const { colors, scheme } = useTheme();
@@ -99,13 +102,19 @@ export default function MapPage() {
   const start = useMemo<LatLon>(() => {
     if ((globalThis as any).__MAPSTART) return (globalThis as any).__MAPSTART; // aperçus (captures)
     if (params.lat && params.lon) return { lat: Number(params.lat), lon: Number(params.lon) };
+    if (lastView && !params.place) return lastView.center;
     const a = place0?.address ?? homeAddress(device);
     return a ? { lat: a.lat, lon: a.lon } : PARIS;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const map = useRef<{ flyTo: (p: LatLon, zoom?: number) => void; region: () => Region }>(null);
   const [vector, setVector] = useState(!(globalThis as any).__STATIC); // la carte vectorielle, sinon l'ancienne (secours)
-  const [region, setRegion] = useState<Region | null>(null);
+  const [region, setRegionState] = useState<Region | null>(null);
+  const setRegion = (r: Region) => {
+    lastView = { center: r.center, zoom: r.zoom };
+    setRegionState(r);
+  };
+  const startZoom = useMemo(() => (params.lat ? 16 : lastView && !params.place && !(globalThis as any).__MAPSTART ? lastView.zoom : 15), []); // eslint-disable-line react-hooks/exhaustive-deps
   const [stops, setStops] = useState<Record<string, MapStop>>({});
   const [loading, setLoading] = useState(false);
   const [me, setMe] = useState<LatLon | null>(null);
@@ -328,7 +337,7 @@ export default function MapPage() {
     queryKey: ["stop-next", selStop?.id ?? ""],
     enabled: !!selStop,
     queryFn: () =>
-      api<{ lines: { line: Line; directions: { destination: string; minutes: number[] }[] }[] }>("/stop/next", {
+      api<{ lines: { line: Line; directions: { destination: string; minutes: number[] }[] }[]; traffic?: { normal: boolean; text?: string } | null }>("/stop/next", {
         method: "POST",
         body: JSON.stringify({ id: selStop!.id, name: selStop!.name, lat: selStop!.lat, lon: selStop!.lon, distance_m: 0, lines: selStop!.lines }),
         timeout: 20000,
@@ -360,13 +369,13 @@ export default function MapPage() {
           ref={map as any}
           testID="map"
           initial={start}
-          initialZoom={params.lat ? 16 : 15}
+          initialZoom={startZoom}
           dark={scheme === "dark"}
           lang={getLang()}
           look={look}
           satHere={satHere}
           stops={vstops}
-          selected={selStop ? { lat: selStop.lat, lon: selStop.lon, color: (selStop.lines.find((l) => l.mode !== "bus") ?? selStop.lines[0])?.color || colors.brandPrimary } : null}
+          selected={selStop ? { lat: selStop.lat, lon: selStop.lon, color: (selStop.lines.find((l) => l.mode !== "bus") ?? selStop.lines[0])?.color || colors.brandPrimary, hide: 360 + insets.bottom, hl: selStop.lines.filter((l) => l.mode !== "bus").map((l) => `${l.mode}:${(l.code ?? "").toUpperCase()}`) } : null}
           me={me}
           pin={sel?.kind === "pin" ? sel.at : null}
           pinColor={colors.brandPrimary}
@@ -387,7 +396,7 @@ export default function MapPage() {
           ref={map as any}
           testID="map"
           initial={start}
-          initialZoom={params.lat ? 16 : 15}
+          initialZoom={startZoom}
           dark={scheme === "dark"}
           bg={scheme === "dark" ? "#242424" : "#E4E4E1"}
           markers={markers}
@@ -505,7 +514,10 @@ export default function MapPage() {
       ) : !sel ? (
         <View style={[s.hint, { bottom: 40 + insets.bottom, backgroundColor: colors.surface }]} pointerEvents="none">
           <Lucide name="hand" size={15} color={colors.muted} />
-          <Text style={s.hintText}>{want === "lines" ? t("Touchez une station") : t("Touchez une station, ou appuyez longuement")}</Text>
+          {/* V11 (C07) : la consigne dit toujours ce qu'on peut faire : de trop loin, aucune station n'est dessinée */}
+          <Text style={s.hintText}>
+            {zoom < 10 ? t("Rapprochez-vous pour voir les stations") : want === "lines" ? t("Touchez une station") : t("Touchez une station, ou appuyez longuement")}
+          </Text>
         </View>
       ) : null}
 
@@ -519,6 +531,7 @@ export default function MapPage() {
           <>
             {/* V11 (C08 · D30, maquette « carte-v11 ») : une fiche courte — le nom, la ligne et la marche, les prochains
                 départs de chaque sens, puis « Y aller » et « Suivre la ligne » */}
+            <View style={[s.grab, { backgroundColor: colors.divider }]} />
             <View style={s.cardHead}>
               <Text style={[s.cardTitle, { flex: 1 }]} numberOfLines={1}>{selStop.name}</Text>
               <Pressable onPress={() => setSel(null)} hitSlop={10} testID="map-card-close" accessibilityLabel={t("Fermer")}>
@@ -531,11 +544,22 @@ export default function MapPage() {
                   const l = selStop.lines.find((x) => x.mode !== "bus") ?? selStop.lines[0];
                   return l ? `${t(MODE_LABEL[(l.mode ?? "metro") as TransitMode])} ${l.code}${selStop.lines.length > 1 ? ` +${selStop.lines.length - 1}` : ""}` : "";
                 })(),
-                me ? t(`${Math.max(1, Math.round(Math.hypot((selStop.lat - me.lat) * 111000, (selStop.lon - me.lon) * 111000 * Math.cos((me.lat * Math.PI) / 180)) / 80))} min à pied`) : "",
+                (() => {
+                  // la marche seulement quand elle a du sens (moins de 30 min)
+                  if (!me) return "";
+                  const w = Math.max(1, Math.round(Math.hypot((selStop.lat - me.lat) * 111000, (selStop.lon - me.lon) * 111000 * Math.cos((me.lat * Math.PI) / 180)) / 80));
+                  return w <= 30 ? `${w} ${t("min à pied")}` : "";
+                })(),
+                next.data?.traffic?.normal ? t("Trafic normal").toLowerCase() : "",
               ]
                 .filter(Boolean)
                 .join(" · ")}
             </Text>
+            {next.data?.traffic && !next.data.traffic.normal && next.data.traffic.text ? (
+              <Text style={[s.cardSub, { color: scheme === "dark" ? "#FF9F0A" : "#C2410C", marginTop: 2 }]} numberOfLines={2} testID="map-card-traffic">
+                {next.data.traffic.text}
+              </Text>
+            ) : null}
             <View style={[s.nextBox, { borderTopColor: colors.divider }]} testID="map-card-next">
               {next.isLoading ? (
                 <ActivityIndicator size="small" color={colors.muted} style={{ paddingVertical: 10 }} />
@@ -723,12 +747,13 @@ const useStyles = makeStyles((c) => ({
   sideSep: { height: StyleSheet.hairlineWidth, marginHorizontal: 9 },
   hint: { position: "absolute", alignSelf: "center", flexDirection: "row", alignItems: "center", gap: 8, height: 38, paddingHorizontal: 16, borderRadius: 19, elevation: 4, shadowColor: "#000", shadowOpacity: 0.1, shadowRadius: 8, shadowOffset: { width: 0, height: 2 } },
   hintText: { fontFamily: fonts.medium, fontSize: 13.5, color: c.onSurface },
-  card: { position: "absolute", left: 8, right: 8, bottom: 8, borderRadius: 28, paddingHorizontal: 20, paddingTop: 18, gap: 8, elevation: 10, shadowColor: "#000", shadowOpacity: 0.15, shadowRadius: 18, shadowOffset: { width: 0, height: -2 } },
+  card: { position: "absolute", left: 0, right: 0, bottom: 0, borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingHorizontal: 20, paddingTop: 18, gap: 8, elevation: 10, shadowColor: "#000", shadowOpacity: 0.15, shadowRadius: 18, shadowOffset: { width: 0, height: -2 } },
   cardTitle: { fontFamily: fonts.bold, fontSize: 21, letterSpacing: -0.4, color: c.onSurface },
   cardSub: { fontFamily: fonts.regular, fontSize: 13.5, color: c.muted },
   cardLines: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
   cta: { height: 50, borderRadius: 25, alignItems: "center", justifyContent: "center", marginTop: 8 },
   ctaRow: { flexDirection: "row", gap: 10 },
+  grab: { alignSelf: "center", width: 36, height: 5, borderRadius: 3, marginTop: -10, marginBottom: 2 },
   cardHead: { flexDirection: "row", alignItems: "center", gap: 10 },
   nextBox: { borderTopWidth: StyleSheet.hairlineWidth, marginTop: 4 },
   nextRow: { flexDirection: "row", alignItems: "center", gap: 10, minHeight: 46 },

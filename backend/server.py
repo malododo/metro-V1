@@ -3526,6 +3526,9 @@ async def _network_payload(lat: float, lon: float, modes: str = "metro,rer,train
         if i > 0:
             undrawn |= tr.undrawn
     feats += _drop_undrawn_stations(await _net_stations(nets, lat, lon, 60000, "mid", set(want)), undrawn)
+    # V11 (D25) : les stations posées sur leurs tracés (la vraie position reste dans lat0/lon0)
+    import lines as L
+    await asyncio.to_thread(L.snap_stations, feats)
     # la zone du réseau (ouest, sud, est, nord) : ce que « Précharger ma région » télécharge
     xs = [x for f in feats if f["properties"].get("kind") == "line" for part in f["geometry"]["coordinates"] for x, _ in part]
     ys = [y for f in feats if f["properties"].get("kind") == "line" for part in f["geometry"]["coordinates"] for _, y in part]
@@ -3683,7 +3686,13 @@ async def stop_next(station: Station):
             by_dest.setdefault(dest, []).append(max(0, round((d["time"] - now).total_seconds() / 60)))
         dirs = [{"destination": k, "minutes": v[:2]} for k, v in sorted(by_dest.items(), key=lambda kv: kv[1][0])][:2]
         out.append({"line": ln.model_dump(), "directions": dirs})
-    return {"id": station.id, "name": station.name, "lines": out}
+    # l'état du trafic des lignes de la station (info trafic gardée 5 min par ligne) : « normal », le texte court de
+    # la perturbation en cours, ou rien quand on ne sait pas (sans clé PRIM, ou hors Île-de-France)
+    traffic = None
+    if prim_key() is not None and any(not l.id.startswith("mock:") for l in station.lines):
+        alerts = [a for a in await lines_alerts(station.lines[:4]) if not a.get("upcoming") and a.get("level", 0) >= 1]
+        traffic = {"normal": True} if not alerts else {"normal": False, "text": f"{alerts[0]['line_labels'][0]} : {alerts[0]['tiny']}" if alerts[0].get("line_labels") else alerts[0]["tiny"]}
+    return {"id": station.id, "name": station.name, "lines": out, "traffic": traffic}
 
 
 async def prim_direction_groups(station_id: str, line_id: str, lat: Optional[float] = None, lon: Optional[float] = None) -> List[dict]:

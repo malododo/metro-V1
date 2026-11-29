@@ -727,19 +727,35 @@ localStorage.setItem("around_open", {json.dumps(json.dumps("0"))});
             page = ctx.new_page()
             page.goto(f"{APP}/carte?want=lines", wait_until="networkidle", timeout=90000)
             page.wait_for_timeout(15000)
+            frame = next((fr for fr in page.frames if fr != page.main_frame), None)
+
+            def fly(lat, lon, z, wait=7000):
+                # la carte reçoit ce que l'appli lui envoie (window.qh) : on la déplace comme le ferait un doigt
+                if frame:
+                    try:
+                        frame.evaluate("([a, b, z]) => window.qh({type: 'fly', p: {lat: a, lon: b}, zoom: z})", [lat, lon, z])
+                    except Exception:  # noqa: BLE001
+                        pass
+                page.wait_for_timeout(wait)
+
+            # C07 : de très loin, aucune station : la consigne le dit ; un peu plus près, seulement les grandes stations
+            fly(48.8566, 2.3422, 9.4, 9000)
+            shot(page, "v11g-carte-loin", "C07 : de très loin — la consigne dit « Rapprochez-vous pour voir les stations »")
+            fly(48.8640, 2.3422, 11.6, 9000)
+            shot(page, "v11g-carte-grandes", "C07 · D25 : de loin, seulement les grandes stations (plusieurs lignes), posées sur leurs lignes")
+            fly(st["lat"], st["lon"], 15.2, 8000)
             msg = json.dumps({"type": "stop", "id": st["id"], "st": {"id": st["id"], "name": st["name"], "lat": st["lat"], "lon": st["lon"], "lines": st["lines"]}})
             sent = False
-            for fr in page.frames:
-                if fr == page.main_frame:
-                    continue
+            if frame:
                 try:
-                    fr.evaluate("(m) => window.parent.postMessage({__qh: m}, '*')", msg)
+                    frame.evaluate("(m) => window.parent.postMessage({__qh: m}, '*')", msg)
                     sent = True
-                    break
                 except Exception:  # noqa: BLE001
                     pass
-            page.wait_for_timeout(6000)
-            shot(page, "v11g-carte-fiche", f"C08 · D30 : la fiche courte de {st['name']} — prochains départs, « Y aller », « Suivre la ligne »" + ("" if sent else " (message non envoyé)"))
+            page.wait_for_timeout(7000)
+            shot(page, "v11g-carte-fiche", f"C08 · D30 · M01 : la fiche courte de {st['name']} — ses lignes ressortent, prochains départs, « Y aller », « Suivre la ligne »" + ("" if sent else " (message non envoyé)"))
+            if tap(page, "map-card-close", 3000):
+                shot(page, "v11g-carte-retour", "M03 : fiche fermée — la carte revient où elle était, toutes les lignes à nouveau")
             page.close()
         except Exception as e:  # noqa: BLE001
             done.append(f"fiche de la carte impossible : {e}"[:200])
