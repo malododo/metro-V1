@@ -76,9 +76,8 @@ export default function Board() {
               <Text style={{ fontFamily: fonts.semibold, fontSize: 14, color: opts.look === l ? c.bg : c.ink }}>{l === "auto" ? t("Auto") : l === "paper" ? t("Jour") : t("Nuit")}</Text>
             </Pressable>
           ))}
-          <Pressable testID="board-settings" onPress={() => router.push("/reglages/tableau" as any)} style={[pill, { width: 40, paddingHorizontal: 0, alignItems: "center" }]}>
-            <Lucide name="settings-2" size={18} color={c.ink} />
-          </Pressable>
+          {/* V11 (Q03) : plus de roue des réglages — la page Mode tableau n'existe plus (D01), elle ramenait à l'accueil ;
+              et sur un téléphone, la rangée de boutons dépassait de l'écran */}
           {Platform.OS === "web" ? (
             <Pressable testID="board-full" onPress={full} style={[pill, { width: 40, paddingHorizontal: 0, alignItems: "center" }]}>
               <Lucide name="maximize" size={18} color={c.ink} />

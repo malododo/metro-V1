@@ -893,7 +893,7 @@ localStorage.setItem("around_open", {json.dumps(json.dumps("0"))});
             c2 = browser.new_context(viewport={"width": 393, "height": 852}, device_scale_factor=1, is_mobile=True, has_touch=True, locale="fr-FR", timezone_id="Europe/Paris")
             c2.add_init_script(init)
             if delay:
-                def slow(route, d=delay):
+                def slow(route, *_a, d=delay):
                     if "/api/" in route.request.url:
                         time.sleep(d / 1000)
                     route.continue_()
