@@ -1,0 +1,122 @@
+Captures de la vraie appli (version web, taille téléphone), 2026-11-29 09:02 UTC
+appui sur home-tab-ecran difficile : - locator resolved to <div role="tab" tabindex="0" aria-label="Mon écran" data-testid="home-tab-ecran" class="css-g5y9jx r-1loqt21 r-1otgn73 r-1awozwy r-195d4m8 r-1777fci">…</div> - - attempting click action - 2 × waiting for element to be visible, enabled and stable - - element is not visible - - retrying click action - - waiting 20ms - 2 × waiting for element to be visible, enabled and stable - - element is not visible - - retrying click action - - waiting 100ms - 15 × waiting for element to be visible, enabled and stable - - element is not visible - - retrying click action - - waiting 500ms
+appui sur home-tab-ecran impossible : Locator.click: Element is not visible
+Call log:
+  - waiting for get_by_test_id("home-tab-ecran").first
+  -     - locator resolved to <div role="tab" tabindex="0" aria-label="Mon écran" data-testid="ho
+appui sur home-tab-ecran impossible : Locator.click: Element is not visible
+Call log:
+  - waiting for get_by_test_id("home-tab-ecran").first
+  -     - locator resolved to <div role="tab" tabindex="0" aria-label="Mon écran" data-testid="ho
+appui sur home-tab-ecran impossible : Locator.click: Element is not visible
+Call log:
+  - waiting for get_by_test_id("home-tab-ecran").first
+  -     - locator resolved to <div role="tab" tabindex="0" aria-label="Mon écran" data-testid="ho
+appui sur home-tab-ecran impossible : Locator.click: Element is not visible
+Call log:
+  - waiting for get_by_test_id("home-tab-ecran").first
+  -     - locator resolved to <div role="tab" tabindex="0" aria-label="Mon écran" data-testid="ho
+appui sur home-tab-ecran impossible : Locator.click: Element is not visible
+Call log:
+  - waiting for get_by_test_id("home-tab-ecran").first
+  -     - locator resolved to <div role="tab" tabindex="0" aria-label="Mon écran" data-testid="ho
+appui sur home-tab-ecran impossible : Locator.click: Element is not visible
+Call log:
+  - waiting for get_by_test_id("home-tab-ecran").first
+  -     - locator resolved to <div role="tab" tabindex="0" aria-label="Mon écran" data-testid="ho
+appui sur home-tab-ecran impossible : Locator.click: Element is not visible
+Call log:
+  - waiting for get_by_test_id("home-tab-ecran").first
+  -     - locator resolved to <div role="tab" tabindex="0" aria-label="Mon écran" data-testid="ho
+appui sur home-tab-ecran impossible : Locator.click: Element is not visible
+Call log:
+  - waiting for get_by_test_id("home-tab-ecran").first
+  -     - locator resolved to <div role="tab" tabindex="0" aria-label="Mon écran" data-testid="ho
+appui sur home-tab-ecran impossible : Locator.click: Element is not visible
+Call log:
+  - waiting for get_by_test_id("home-tab-ecran").first
+  -     - locator resolved to <div role="tab" tabindex="0" aria-label="Mon écran" data-testid="ho
+appui sur home-tab-ecran impossible : Locator.click: Element is not visible
+Call log:
+  - waiting for get_by_test_id("home-tab-ecran").first
+  -     - locator resolved to <div role="tab" tabindex="0" aria-label="Mon écran" data-testid="ho
+appui sur home-tab-ecran impossible : Locator.click: Element is not visible
+Call log:
+  - waiting for get_by_test_id("home-tab-ecran").first
+  -     - locator resolved to <div role="tab" tabindex="0" aria-label="Mon écran" data-testid="ho
+appui sur home-tab-ecran impossible : Locator.click: Element is not visible
+Call log:
+  - waiting for get_by_test_id("home-tab-ecran").first
+  -     - locator resolved to <div role="tab" tabindex="0" aria-label="Mon écran" data-testid="ho
+appui sur home-tab-ecran impossible : Locator.click: Element is not visible
+Call log:
+  - waiting for get_by_test_id("home-tab-ecran").first
+  -     - locator resolved to <div role="tab" tabindex="0" aria-label="Mon écran" data-testid="ho
+appui sur home-tab-telephone difficile :  resolved to <div role="tab" tabindex="0" aria-label="Mes transports" data-testid="home-tab-telephone" class="css-g5y9jx r-1loqt21 r-1otgn73 r-1awozwy r-195d4m8 r-1777fci">…</div> - - attempting click action - 2 × waiting for element to be visible, enabled and stable - - element is not visible - - retrying click action - - waiting 20ms - 2 × waiting for element to be visible, enabled and stable - - element is not visible - - retrying click action - - waiting 100ms - 15 × waiting for element to be visible, enabled and stable - - element is not visible - - retrying click action - - waiting 500ms
+appui sur home-tab-telephone impossible : Locator.click: Element is not visible
+Call log:
+  - waiting for get_by_test_id("home-tab-telephone").first
+  -     - locator resolved to <div role="tab" tabindex="0" aria-label="Mes transports" data-t
+appui sur home-tab-telephone impossible : Locator.click: Element is not visible
+Call log:
+  - waiting for get_by_test_id("home-tab-telephone").first
+  -     - locator resolved to <div role="tab" tabindex="0" aria-label="Mes transports" data-t
+appui sur home-tab-telephone impossible : Locator.click: Element is not visible
+Call log:
+  - waiting for get_by_test_id("home-tab-telephone").first
+  -     - locator resolved to <div role="tab" tabindex="0" aria-label="Mes transports" data-t
+appui sur home-tab-telephone impossible : Locator.click: Element is not visible
+Call log:
+  - waiting for get_by_test_id("home-tab-telephone").first
+  -     - locator resolved to <div role="tab" tabindex="0" aria-label="Mes transports" data-t
+appui sur home-tab-telephone impossible : Locator.click: Element is not visible
+Call log:
+  - waiting for get_by_test_id("home-tab-telephone").first
+  -     - locator resolved to <div role="tab" tabindex="0" aria-label="Mes transports" data-t
+appui sur home-tab-telephone impossible : Locator.click: Element is not visible
+Call log:
+  - waiting for get_by_test_id("home-tab-telephone").first
+  -     - locator resolved to <div role="tab" tabindex="0" aria-label="Mes transports" data-t
+appui sur home-tab-telephone impossible : Locator.click: Element is not visible
+Call log:
+  - waiting for get_by_test_id("home-tab-telephone").first
+  -     - locator resolved to <div role="tab" tabindex="0" aria-label="Mes transports" data-t
+appui sur home-tab-telephone impossible : Locator.click: Element is not visible
+Call log:
+  - waiting for get_by_test_id("home-tab-telephone").first
+  -     - locator resolved to <div role="tab" tabindex="0" aria-label="Mes transports" data-t
+appui sur home-tab-telephone impossible : Locator.click: Element is not visible
+Call log:
+  - waiting for get_by_test_id("home-tab-telephone").first
+  -     - locator resolved to <div role="tab" tabindex="0" aria-label="Mes transports" data-t
+appui sur home-tab-telephone impossible : Locator.click: Element is not visible
+Call log:
+  - waiting for get_by_test_id("home-tab-telephone").first
+  -     - locator resolved to <div role="tab" tabindex="0" aria-label="Mes transports" data-t
+appui sur home-tab-telephone impossible : Locator.click: Element is not visible
+Call log:
+  - waiting for get_by_test_id("home-tab-telephone").first
+  -     - locator resolved to <div role="tab" tabindex="0" aria-label="Mes transports" data-t
+appui sur home-tab-telephone impossible : Locator.click: Element is not visible
+Call log:
+  - waiting for get_by_test_id("home-tab-telephone").first
+  -     - locator resolved to <div role="tab" tabindex="0" aria-label="Mes transports" data-t
+appui sur home-tab-telephone impossible : Locator.click: Element is not visible
+Call log:
+  - waiting for get_by_test_id("home-tab-telephone").first
+  -     - locator resolved to <div role="tab" tabindex="0" aria-label="Mes transports" data-t
+appui sur home-tab-telephone impossible : Locator.click: Element is not visible
+Call log:
+  - waiting for get_by_test_id("home-tab-telephone").first
+  -     - locator resolved to <div role="tab" tabindex="0" aria-label="Mes transports" data-t
+appui sur home-tab-ecran impossible : Locator.click: Element is not visible
+Call log:
+  - waiting for get_by_test_id("home-tab-ecran").first
+  -     - locator resolved to <div role="tab" tabindex="0" aria-label="Mon écran" data-testid="ho
+31-q02-gestes.png : Q02 : 16/28 gestes comme attendu ; aperçu gardé
+32-q03-normal.png : Q03 : Normal — 68 pages, 0 à regarder (cadre rouge)
+33-q03-sombre.png : Q03 : Mode sombre — 68 pages, 0 à regarder (cadre rouge)
+34-q03-anglais.png : Q03 : En anglais — 68 pages, 0 à regarder (cadre rouge)
+35-q03-lent.png : Q03 : Réseau lent (2,5 s par réponse) — 12 pages, 0 à regarder (cadre rouge)
+36-q03-nouveau.png : Q03 : Premier lancement, sans écran relié — 7 pages, 0 à regarder (cadre rouge)
+q03-releve.txt : 0 relevés
