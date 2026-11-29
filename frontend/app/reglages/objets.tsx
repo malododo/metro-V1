@@ -123,7 +123,7 @@ export default function MyScreens() {
               }}
             />
           </View>
-          <Row testID="screen-join" icon="qr-code" tint={TINT.purple} label="Rejoindre l’écran d’un proche" sub="Avec son code ou son QR code" onPress={() => { setAdding(false); router.push("/reglages/partage"); }} />
+          <Row testID="screen-join" icon="qr-code" tint={TINT.purple} label="Rejoindre l’écran d’un proche" sub="Avec son code ou son QR code" onPress={() => { setAdding(false); router.push("/reglages/partage-rejoindre" as any); }} />
         </View>
       </Sheet>
     </SubPage>
