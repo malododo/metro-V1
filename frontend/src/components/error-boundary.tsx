@@ -66,7 +66,7 @@ function ErrorFallback({ error, resetError }: { error: Error; resetError: () => 
         </Pressable>
         {__DEV__ ? (
           <Pressable onPress={() => setShowDetails((v) => !v)} accessibilityRole="button" hitSlop={8}>
-            <Text style={styles.detailsToggle}>{showDetails ? "Hide details" : "Show details"}</Text>
+            <Text style={styles.detailsToggle}>{showDetails ? "Masquer le détail" : "Voir le détail"}</Text>
           </Pressable>
         ) : null}
       </View>

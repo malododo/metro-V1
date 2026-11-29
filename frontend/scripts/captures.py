@@ -852,6 +852,86 @@ localStorage.setItem("around_open", {json.dumps(json.dumps("0"))});
         page.close()
         rose.close()
 
+    if want("q03"):
+        # V11 (Q03) : chasse au bug. Chaque page de l'appli ouverte dans des cas difficiles ; on relève ce qui plante
+        # (erreur JavaScript, écran « Un souci est survenu »), les textes cassés (« undefined », « NaN », « [object
+        # Object] »), une page plus large que l'écran, une page vide. Une planche de vignettes par cas, et le relevé.
+        import base64
+        ROUTES = ["/dashboard", "/settings", "/mon-ecran", "/carte", "/itineraire", "/horaires", "/departs", "/widgets", "/widget-creer",
+                  "/gare?name=Paris%20Gare%20de%20Lyon", "/recherche", "/espace", "/lieu", "/prochain", "/tableau", "/screen-editor",
+                  "/reglages/notifications", "/reglages/transport", "/reglages/style", "/reglages/separations", "/reglages/reveils", "/reglages/son",
+                  "/reglages/horloge", "/reglages/apparence", "/reglages/icone", "/reglages/police", "/reglages/langue", "/reglages/nouveautes",
+                  "/reglages/compte", "/reglages/objets", "/reglages/objet", "/reglages/code", "/reglages/partage", "/reglages/planning",
+                  "/reglages/veille", "/reglages/nuit", "/reglages/batterie", "/reglages/message", "/reglages/messages", "/reglages/dessin",
+                  "/reglages/photo", "/reglages/agenda", "/reglages/anniversaires", "/reglages/mails", "/reglages/musique", "/reglages/taches",
+                  "/reglages/trajets", "/reglages/marche", "/reglages/temps-reel", "/reglages/carte", "/reglages/barre-info", "/reglages/ecran",
+                  "/reglages/accessibilite", "/reglages/confidentialite", "/reglages/donnees", "/reglages/aide", "/reglages/apropos",
+                  "/reglages/infos", "/reglages/mise-a-jour", "/reglages/labo", "/reglages/couverture", "/reglages/serveur", "/reglages/envoyer",
+                  "/reglages/reveil-telephone", "/reglages/reveil-diagnostic", "/reglages/notifs", "/welcome", "/demarrer"]
+        KEY = ["/dashboard", "/settings", "/mon-ecran", "/carte", "/itineraire", "/horaires", "/widgets", "/reglages/notifications",
+               "/reglages/transport", "/reglages/reveils", "/reglages/compte", "/reglages/nouveautes"]
+        CASES = [
+            ("normal", "Normal", "", ROUTES, None),
+            ("sombre", "Mode sombre", 'localStorage.setItem("theme_pref", JSON.stringify("dark"));', ROUTES, None),
+            ("anglais", "En anglais", 'localStorage.setItem("lang_pref", JSON.stringify("en"));', ROUTES, None),
+            ("lent", "Réseau lent (2,5 s par réponse)", "", KEY, 2500),
+            ("nouveau", "Premier lancement, sans écran relié", "NEW", ["/", "/dashboard", "/settings", "/carte", "/itineraire", "/widgets", "/reglages/compte"], None),
+        ]
+        BROKEN = ["undefined", "NaN", "[object Object]", "Invalid Date", "null min"]
+        report = []
+        for key, label, extra, routes, delay in CASES:
+            init = ('localStorage.setItem("lang_pref", JSON.stringify("fr"));' if extra == "NEW" else INIT + extra)
+            c2 = browser.new_context(viewport={"width": 393, "height": 852}, device_scale_factor=1, is_mobile=True, has_touch=True, locale="fr-FR", timezone_id="Europe/Paris")
+            c2.add_init_script(init)
+            if delay:
+                def slow(route, d=delay):
+                    if "/api/" in route.request.url:
+                        time.sleep(d / 1000)
+                    route.continue_()
+                c2.route("**/*", slow)
+            thumbs = []
+            for r in routes:
+                pg = c2.new_page()
+                errs = []
+                pg.on("pageerror", lambda e, errs=errs: errs.append(str(e)[:160]))
+                try:
+                    pg.goto(f"{APP}{r}", wait_until="domcontentloaded", timeout=60000)
+                    pg.wait_for_timeout(5500 if not delay else 9000)
+                    body = pg.evaluate("() => document.body.innerText") or ""
+                    wide = pg.evaluate("() => Math.max(document.documentElement.scrollWidth, document.body.scrollWidth)")
+                    crash = "Un souci est survenu" in body
+                    bad = [b for b in BROKEN if b in body]
+                    empty = len(body.strip()) < 8
+                    png = pg.screenshot()
+                    thumbs.append((r, base64.b64encode(png).decode(), bool(errs or crash or bad or empty or wide > 400)))
+                    for e in errs:
+                        report.append((label, r, "erreur JavaScript", e))
+                    if crash:
+                        report.append((label, r, "plantage", "« Un souci est survenu »"))
+                    for b in bad:
+                        i = body.find(b)
+                        report.append((label, r, "texte cassé", body[max(0, i - 50):i + 30].replace("\n", " ")))
+                    if wide > 400:
+                        report.append((label, r, "plus large que l'écran", f"{wide} px"))
+                    if empty:
+                        report.append((label, r, "page vide", ""))
+                except Exception as e:  # noqa: BLE001
+                    report.append((label, r, "n'a pas chargé", str(e)[:120]))
+                pg.close()
+            c2.close()
+            # la planche de vignettes de ce cas
+            cells = "".join(f"<div style='display:inline-block;width:131px;margin:3px;vertical-align:top;font:10px Arial;text-align:center'><img src='data:image/png;base64,{b}' style='width:131px;border-radius:8px;outline:{'3px solid #E8352B' if flag else '1px solid #ccc'}'><div>{r}</div></div>" for r, b, flag in thumbs)
+            board = ctx.new_page()
+            board.set_viewport_size({"width": 1200, "height": 900})
+            board.set_content(f"<html><body style='margin:10px;font-family:Arial'><h2 style='margin:4px'>Q03 · {label} · {len(thumbs)} pages</h2>{cells}</body></html>")
+            board.wait_for_timeout(400)
+            path = OUT / f"{len(done) + 1:02d}-q03-{key}.png"
+            board.screenshot(path=str(path), full_page=True)
+            done.append(f"{path.name} : Q03 : {label} — {len(thumbs)} pages, {sum(1 for t in thumbs if t[2])} à regarder (cadre rouge)")
+            board.close()
+        (OUT / "q03-releve.txt").write_text("\n".join(f"{a} · {b} · {c} · {d}" for a, b, c, d in report) or "rien de relevé", encoding="utf-8")
+        done.append(f"q03-releve.txt : {len(report)} relevés")
+
     if want("v11h"):
         # V11 (D04 · P01 · P02 · P03 · P04) : un itinéraire entre deux adresses (serveur de test : trajets de démonstration)
         import urllib.parse as up
