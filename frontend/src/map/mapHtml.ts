@@ -375,7 +375,8 @@ function region(){if(!map)return;var c=map.getCenter();post({type:"region",lat:c
 
 // un toucher : une station (ou un groupe d'arrêts, qu'on ouvre en zoomant), sinon un point
 var TAP=["qh-hub","qh-st","qh-bus","qh-bus-cluster"];
-function stopAt(pt){var r=map.getZoom()<11?22:14;// V11 (C07) : de loin, une grande station se touche facilementvar f=map.queryRenderedFeatures([[pt.x-r,pt.y-r],[pt.x+r,pt.y+r]],{layers:TAP.filter(function(l){return map.getLayer(l)})});
+// V11 (C07) : de loin, une grande station se touche facilement (zone de toucher plus grande)
+function stopAt(pt){var r=map.getZoom()<11?22:14;var f=map.queryRenderedFeatures([[pt.x-r,pt.y-r],[pt.x+r,pt.y+r]],{layers:TAP.filter(function(l){return map.getLayer(l)})});
   if(!f.length)return null;var best=null,bd=1e9;f.forEach(function(x){var p=map.project(x.geometry.coordinates);var big=x.properties.kind==="st"?(x.properties.hub?90:60):0;var d=(p.x-pt.x)*(p.x-pt.x)+(p.y-pt.y)*(p.y-pt.y)-big;if(d<bd){bd=d;best=x}});return best}
 function click(e){if(longFired){longFired=false;return}var f=stopAt(e.point);
   if(f&&f.properties.cluster){var s=map.getSource("qh-bus"),c=f.geometry.coordinates;try{var r=s.getClusterExpansionZoom(f.properties.cluster_id);if(r&&r.then)r.then(function(z){map.easeTo({center:c,zoom:z+0.3})})}catch(x){}return}
