@@ -37,10 +37,10 @@ jobs:
 
   apk:
     if: github.event_name == 'workflow_dispatch'
-    # V11 : compilé sur le serveur netcup (le runner « netcup »), sans minutes GitHub. Le serveur a 4 Go de mémoire :
-    # Gradle est bridé et un fichier d'échange temporaire de 4 Go est ajouté le temps de la compilation, puis retiré.
-    runs-on: [self-hosted, netcup]
-    timeout-minutes: 150
+    # V11 : compilé chez GitHub (16 Go de mémoire, environ 20 min). Sur le serveur netcup (4 Go), la compilation dépassait
+    # 2 h et s'arrêtait avant la fin ; le serveur garde les captures et les tests.
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
     # V10, point 8 bis : l'APK reçoit les mises à jour de notre serveur (app.config.js), pour son « runtime » à lui
     env:
       APP_RUNTIME: apk-${{ github.run_number }}
