@@ -1133,6 +1133,41 @@ localStorage.setItem("around_open", {json.dumps(json.dumps("0"))});
                 shot(page, "v11h-itineraire-retour", "P04 : le dernier retour possible ce soir")
         page.close()
 
+    if want("v11r"):
+        # V11 (maquettes des réglages, « Maquettes des réglages — V11 ») : chaque page refaite, en haut puis en bas
+        PAGES = [
+            ("/settings", "reglages", "Réglages : Horaires et carte ; Apparence, Langue, Accessibilité ; Aide et infos", True),
+            ("/reglages/apparence", "apparence", "Apparence : aperçu, Thème, Police, Couleur (pastilles sans nom), Icône de l’appli", True),
+            ("/reglages/langue", "langue", "Langue : « Comme le téléphone » puis « Autres langues », un nom par ligne", False),
+            ("/reglages/accessibilite", "accessibilite", "Accessibilité : cinq interrupteurs, sans exemple ni petites phrases", False),
+            ("/reglages/donnees", "horaires-carte", "Horaires et carte : l’état des horaires, Aujourd’hui, puis la carte hors ligne", True),
+            ("/reglages/infos", "aide-infos", "Aide et infos : Mise à jour ; Aide, Signaler, Présentation ; Confidentialité, À propos", False),
+            ("/reglages/confidentialite", "confidentialite", "Confidentialité : Envoyé à l’écran, Utilisé pour calculer, une valeur courte à droite", False),
+            ("/reglages/ecran", "aspect", "Aspect de l’écran : l’aperçu puis six lignes", False),
+            ("/reglages/police", "aspect-texte", "Aspect › Texte : les neuf polices en liste, la taille, les chiffres plus gras", True),
+            ("/reglages/barre-info", "aspect-en-bas", "Aspect › En bas de l’écran : Perturbations, Prochain rendez-vous, Temps pour y aller", False),
+            ("/reglages/ecran-nuit", "aspect-nuit", "Aspect › Nuit : Fond noir la nuit (heures de ce soir), Capteur de lumière", False),
+            ("/reglages/ecran-veille", "aspect-veille", "Aspect › Veille : Écran allumé, Pause", False),
+            ("/reglages/ecran-encre", "aspect-encre", "Aspect › Encre : Départs, Netteté", False),
+            ("/reglages/objet", "objet", "L’objet : la carte d’état, Batterie, Code PIN, Le bouton, Programme à téléverser", False),
+            ("/reglages/batterie", "objet-batterie", "L’objet › Batterie : niveau et autonomie, courbe, forme, affichage", True),
+            ("/reglages/code", "objet-pin", "L’objet › Code PIN : les actions seules", False),
+            ("/reglages/bouton", "objet-bouton", "L’objet › Le bouton : les gestes, puis pendant un réveil", False),
+            ("/reglages/partage", "famille", "Famille et partage : Inviter, Rejoindre, les personnes, votre prénom", False),
+            ("/reglages/partage-inviter", "famille-inviter", "Famille › Inviter : par e-mail, Envoyer le code, QR code sur l’objet", False),
+            ("/reglages/partage-rejoindre", "famille-rejoindre", "Famille › Rejoindre : Scanner son QR code, ou son code", False),
+        ]
+        for route, name, note, long in PAGES:
+            try:
+                page = open_page(ctx, route, 3500)
+                shot(page, f"v11r-{name}", note)
+                if long:
+                    scroll_all(page)
+                    shot(page, f"v11r-{name}-bas", f"{note} (bas de la page)")
+                page.close()
+            except Exception as e:  # noqa: BLE001
+                done.append(f"{route} impossible : {e}"[:200])
+
     if want("sombre"):
         # Le même accueil en sombre (Réglages › Apparence › Sombre)
         dark = browser.new_context(viewport={"width": 393, "height": 852}, device_scale_factor=2, is_mobile=True, has_touch=True,

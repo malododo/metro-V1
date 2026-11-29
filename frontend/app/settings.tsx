@@ -1,7 +1,7 @@
 // Réglages du téléphone (roue crantée de l'accueil) : l'appli et ce téléphone, jamais ce que fait l'objet.
 // V10 (version B, comme Réglages de l'écran) : le Compte en tête (compte, écrans, partage), puis six lignes, chacune
-// une page réunie — Alertes (notifications + réveil du téléphone), Widgets et tableau, Apparence et langue (thème,
-// couleur, icône, langue, accessibilité), Données et carte (horaires, carte hors ligne, confidentialité), Labo, Aide
+// une page réunie — Alertes (notifications + réveil du téléphone), Widgets et tableau, Apparence (thème, police,
+// couleur, icône), Langue, Accessibilité, Horaires et carte (V11 ; la confidentialité est dans Aide et infos), Labo, Aide
 // et infos (mise à jour, nouveautés, aide, présentation, à propos). La recherche trouve un réglage des deux côtés.
 // Le test frontend/scripts/check-settings.js échoue si une même page est listée ici et dans Réglages de l'écran.
 import Lucide from "@react-native-vector-icons/lucide";

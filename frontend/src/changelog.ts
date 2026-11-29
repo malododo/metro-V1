@@ -13,6 +13,8 @@ export const CHANGELOG: Release[] = [
       "Widgets à leur vraie forme, et l’onglet « Créer » pour décrire le vôtre avec vos mots.",
       "Les gares : départs et arrivées, la voie quand la gare l’annonce, l’état à part.",
       "Réglages rangés en quatre familles, Notifications refaites, Transport plus court, Séparation dans sa page.",
+      "Réglages épurés, sans petites phrases ni doublons : Aspect de l’écran, L’objet et Famille et partage en sous-pages claires.",
+      "Apparence, Langue et Accessibilité chacune à sa place ; Horaires et carte réunis ; Confidentialité dans Aide et infos.",
       "Maison disponible d’origine ; la langue du téléphone dès le premier lancement ; une présentation en six étapes.",
       "Corrections : la feuille « Personnaliser cette page » défile ; la carte ne recharge plus ce qu’elle a déjà ; la tuile Sur mesure revient dans Style.",
     ],
