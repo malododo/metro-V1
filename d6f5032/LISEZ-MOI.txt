@@ -1,0 +1,12 @@
+Captures de la vraie appli (version web, taille téléphone), 2026-11-29 22:55 UTC
+01-v11t-mon-ecran-tuiles.png : Points 6 à 8 : Mon écran — Rafraîchir en large, Minuteur, Météo, Anniversaire (Wi-Fi invités remplacé par Météo)
+02-v11t-mon-ecran-changer.png : Point 7 : appui long — le menu Changer, la poignée pour agrandir
+03-v11t-minuteur.png : Point 8 : la feuille Minuteur — 5 à 60 minutes, la fin s’affiche sur l’écran
+04-v11t-mes-transports.png : Point 9 : Mes transports — Partir en grand, Alertes, Dernier métro
+05-v11t-mes-transports-changer.png : Point 9 : appui long — Changer, et la poignée pour agrandir
+06-v11t-maison.png : Point 5 : Maison — la séparation change dans l’aperçu à l’instant
+07-v11t-gare-choisir.png : Point 4 : Choisir une gare — chaque gare avec ses trains (TGV, TER, RER…)
+08-v11t-gare-recherche.png : Point 4 : recherche « Lyon » — toutes les gares, dès deux lettres
+09-v11t-gare-departs.png : Point 4 : Gare — départs avec la voie (Gares & Connexions)
+10-v11t-gare-arrivees.png : Point 4 : Gare — arrivées, la provenance et la voie
+11-v11t-gare-apercu.png : Point 4 : Mon écran — l’aperçu prend la gare tout de suite
