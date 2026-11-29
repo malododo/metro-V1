@@ -1,0 +1,26 @@
+Captures de la vraie appli (version web, taille téléphone), 2026-11-29 17:08 UTC
+01-v11r-reglages.png : Réglages : Horaires et carte ; Apparence, Langue, Accessibilité ; Aide et infos
+02-v11r-reglages-bas.png : Réglages : Horaires et carte ; Apparence, Langue, Accessibilité ; Aide et infos (bas de la page)
+03-v11r-apparence.png : Apparence : aperçu, Thème, Police, Couleur (pastilles sans nom), Icône de l’appli
+04-v11r-apparence-bas.png : Apparence : aperçu, Thème, Police, Couleur (pastilles sans nom), Icône de l’appli (bas de la page)
+05-v11r-langue.png : Langue : « Comme le téléphone » puis « Autres langues », un nom par ligne
+06-v11r-accessibilite.png : Accessibilité : cinq interrupteurs, sans exemple ni petites phrases
+07-v11r-horaires-carte.png : Horaires et carte : l’état des horaires, Aujourd’hui, puis la carte hors ligne
+08-v11r-horaires-carte-bas.png : Horaires et carte : l’état des horaires, Aujourd’hui, puis la carte hors ligne (bas de la page)
+09-v11r-aide-infos.png : Aide et infos : Mise à jour ; Aide, Signaler, Présentation ; Confidentialité, À propos
+10-v11r-confidentialite.png : Confidentialité : Envoyé à l’écran, Utilisé pour calculer, une valeur courte à droite
+11-v11r-aspect.png : Aspect de l’écran : l’aperçu puis six lignes
+12-v11r-aspect-texte.png : Aspect › Texte : les neuf polices en liste, la taille, les chiffres plus gras
+13-v11r-aspect-texte-bas.png : Aspect › Texte : les neuf polices en liste, la taille, les chiffres plus gras (bas de la page)
+14-v11r-aspect-en-bas.png : Aspect › En bas de l’écran : Perturbations, Prochain rendez-vous, Temps pour y aller
+15-v11r-aspect-nuit.png : Aspect › Nuit : Fond noir la nuit (heures de ce soir), Capteur de lumière
+16-v11r-aspect-veille.png : Aspect › Veille : Écran allumé, Pause
+17-v11r-aspect-encre.png : Aspect › Encre : Départs, Netteté
+18-v11r-objet.png : L’objet : la carte d’état, Batterie, Code PIN, Le bouton, Programme à téléverser
+19-v11r-objet-batterie.png : L’objet › Batterie : niveau et autonomie, courbe, forme, affichage
+20-v11r-objet-batterie-bas.png : L’objet › Batterie : niveau et autonomie, courbe, forme, affichage (bas de la page)
+21-v11r-objet-pin.png : L’objet › Code PIN : les actions seules
+22-v11r-objet-bouton.png : L’objet › Le bouton : les gestes, puis pendant un réveil
+23-v11r-famille.png : Famille et partage : Inviter, Rejoindre, les personnes, votre prénom
+24-v11r-famille-inviter.png : Famille › Inviter : par e-mail, Envoyer le code, QR code sur l’objet
+25-v11r-famille-rejoindre.png : Famille › Rejoindre : Scanner son QR code, ou son code
