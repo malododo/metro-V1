@@ -2770,12 +2770,14 @@ def check_pin(dev: Device, x_pin: Optional[str]) -> None:
     if not dev.pin_hash:
         return
     acc = CALLER.get()
-    if acc and (acc["a"] in dev.account_ids or any(sh.email == acc["e"] for sh in dev.shares)):
+    # V11 (Q01) : un partage par e-mail ne compte que pour un compte dont l'adresse est confirmée (sinon, créer un compte
+    # avec l'adresse de quelqu'un d'autre ouvrait ses écrans partagés)
+    if acc and (acc["a"] in dev.account_ids or (acc.get("ok") and any(sh.email == acc["e"] for sh in dev.shares))):
         return
-    fails = [t for t in _pin_fails.get(dev.device_id, []) if t > time.time() - 600]
-    if len(fails) >= 10:
+    fails = [t for t in _pin_fails.get(dev.device_id, []) if t > time.time() - 86400]
+    if guard.pin_locked(fails):
         raise HTTPException(429, "Too many attempts")
-    if not x_pin or pin_hash(dev.device_id, x_pin) != dev.pin_hash:
+    if not x_pin or not hmac.compare_digest(pin_hash(dev.device_id, x_pin), dev.pin_hash):
         if x_pin:
             _pin_fails[dev.device_id] = fails + [time.time()]
         raise HTTPException(403, "PIN required")
@@ -2794,7 +2796,7 @@ def note_unknown_code(ip: str, code: str) -> None:
 
 def caller_ip(request: Optional[Request]) -> str:
     try:
-        return (request.headers.get("x-forwarded-for") or request.client.host or "").split(",")[0].strip()
+        return guard.client_ip(request.headers.get("x-forwarded-for"), request.client.host if request.client else None)
     except Exception:
         return "?"
 
@@ -2868,8 +2870,11 @@ def manual_screen_change(dev: Device, mode: str, now: datetime) -> None:
         dev.screen_override_until = nxt.isoformat() if nxt else None
 
 
+_new_devices = guard.Window(12, 3600)  # V11 (Q01) : au plus 12 nouveaux écrans par heure depuis une même adresse
+
+
 @api_router.post("/devices/{device_id}")
-async def register_device(device_id: str, x_pin: Optional[str] = Header(default=None)):
+async def register_device(device_id: str, request: Request = None, x_pin: Optional[str] = Header(default=None)):
     device_id = device_id.upper()
     if not re.fullmatch(r"[A-Z0-9]{6}", device_id):
         raise HTTPException(400, "Invalid pairing code")
@@ -2877,6 +2882,8 @@ async def register_device(device_id: str, x_pin: Optional[str] = Header(default=
     if not doc:
         if await device_deleted(device_id):  # 10.0 : un écran supprimé ne renaît pas d'un téléphone qui l'avait gardé
             raise HTTPException(410, "Cet écran a été supprimé")
+        if request is not None and _new_devices.hit(caller_ip(request)):  # sinon on remplissait la base de faux écrans
+            raise HTTPException(429, guard.SLOW_DOWN)
         dev = Device(device_id=device_id)
         await db.devices.insert_one(dev.to_mongo())
         doc = await db.devices.find_one({"device_id": device_id})
@@ -2990,16 +2997,16 @@ async def record_status(dev: Device, battery_level: Optional[int], wifi_ok: bool
 
 
 @api_router.post("/device/{device_id}/status")
-async def device_status(device_id: str, body: StatusIn):
-    dev = await load_device(device_id)
+async def device_status(device_id: str, body: StatusIn, request: Request = None):
+    dev = await load_device(device_id, request)
     level = await record_status(dev, body.battery_level, body.wifi_ok)
     return {"ok": True, "battery_level": level, "wifi_ok": body.wifi_ok}
 
 
 @api_router.post("/device/{device_id}/mode")
-async def device_mode(device_id: str, body: ModeIn):
+async def device_mode(device_id: str, body: ModeIn, request: Request = None):
     """Appelé par le bouton de l'objet pour changer d'affichage (Transports ↔ Horloge)."""
-    dev = await load_device(device_id)
+    dev = await load_device(device_id, request)
     manual_screen_change(dev, body.display_mode, datetime.now(PARIS))
     update = {"display_mode": dev.display_mode, "screen_override_until": dev.screen_override_until}
     if body.clock_style:
@@ -6979,9 +6986,9 @@ async def _display_payload(dev: Device) -> dict:
 
 
 @api_router.get("/display/{device_id}")
-async def display(device_id: str):
+async def display(device_id: str, request: Request = None):
     try:
-        dev = await load_device(device_id)
+        dev = await load_device(device_id, request)  # V11 (Q01) : les codes inconnus essayés ici comptent aussi
     except HTTPException as e:
         if e.status_code == 410:  # 10.0 : écran supprimé → l'objet revient à l'écran d'association
             return pairing_payload(device_id.upper(), datetime.now(PARIS))
@@ -6990,10 +6997,10 @@ async def display(device_id: str):
 
 
 @api_router.post("/device/{device_id}/sync")
-async def device_sync(device_id: str, body: SyncIn):
+async def device_sync(device_id: str, body: SyncIn, request: Request = None):
     """Un seul aller-retour par cycle pour l'objet (au lieu de status + mode + display) : moins de Wi-Fi, moins de batterie."""
     try:
-        dev = await load_device(device_id)
+        dev = await load_device(device_id, request)
     except HTTPException as e:
         if e.status_code == 410:  # 10.0 : écran supprimé → l'objet revient à l'écran d'association
             return pairing_payload(device_id.upper(), datetime.now(PARIS))
@@ -7080,6 +7087,10 @@ async def remove_member(device_id: str, name: str, x_pin: Optional[str] = Header
 CALLER: ContextVar[Optional[dict]] = ContextVar("caller", default=None)  # compte de la requête en cours
 _SECRET: dict = {"v": None}
 _login_fails: dict[str, list] = {}
+_login_ip = guard.Window(40, 600)        # V11 (Q01) : 40 mots de passe faux en 10 min depuis une adresse, tous comptes confondus
+_mail_codes_mail = guard.Window(6, 3600)  # … au plus 6 codes par heure vers une même adresse e-mail (pas de bombardement)
+_mail_codes_ip = guard.Window(20, 3600)   # … et 20 par heure depuis une même adresse internet
+_code_fails_mail = guard.Window(20, 86400)  # … et 20 codes faux par jour pour une adresse e-mail
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 TOKEN_DAYS = 365
 
@@ -7520,7 +7531,8 @@ async def current_account(authorization: Optional[str]) -> dict:
 async def account_public(acc: dict) -> dict:
     owned = acc.get("devices", [])
     shared = []
-    async for doc in db.devices.find({"shares.email": acc["email"]}, {"device_id": 1, "shares": 1}):
+    # V11 (Q01) : les écrans partagés à cette adresse seulement une fois l'adresse confirmée
+    async for doc in db.devices.find({"shares.email": acc["email"] if acc.get("verified") else "\x00"}, {"device_id": 1, "shares": 1}):
         if any(d["id"] == doc["device_id"] for d in owned):
             continue
         by = next((sh.get("by", "") for sh in doc.get("shares", []) if sh.get("email") == acc["email"]), "")
@@ -7554,7 +7566,7 @@ async def spread_birthday(acc: dict) -> None:
     aid = f"acc-{acc['_id']}"[:40]
     b = acc.get("birthday")
     ids = [d["id"] for d in acc.get("devices", [])]
-    async for doc in db.devices.find({"shares.email": acc["email"]}, {"device_id": 1}):
+    async for doc in db.devices.find({"shares.email": acc["email"] if acc.get("verified") else "\x00"}, {"device_id": 1}):
         ids.append(doc["device_id"])
     for did in dict.fromkeys(ids):
         doc = await db.devices.find_one({"device_id": did})
@@ -7585,15 +7597,17 @@ async def signup(body: SignupIn):
 
 
 @api_router.post("/account/login")
-async def login(body: LoginIn):
+async def login(body: LoginIn, request: Request = None):
     await account_secret()
     email = clean_email(body.email)
+    ip = caller_ip(request) if request is not None else "?"
     fails = [t for t in _login_fails.get(email, []) if t > time.time() - 600]
-    if len(fails) >= 10:
+    if len(fails) >= 10 or _login_ip.blocked(ip):
         raise HTTPException(429, "Trop d'essais : réessayez dans 10 minutes")
     acc = await db.accounts.find_one({"email": email})
     if not acc or not password_ok(body.password, acc.get("pw", "")):
         _login_fails[email] = fails + [time.time()]
+        _login_ip.hit(ip)
         raise HTTPException(401, "E-mail ou mot de passe incorrect")
     _login_fails.pop(email, None)
     if acc.get("verified"):  # prévenir d'une connexion (on la voit si ce n'est pas nous)
@@ -7615,6 +7629,7 @@ async def verify_email(body: CodeIn, authorization: Optional[str] = Header(defau
     await db.accounts.update_one({"_id": acc["_id"]}, {"$set": {"verified": True}, "$unset": {"verify": "", "verify_old": "", "verify_mail": ""}})
     acc["verified"] = True
     return await account_public(acc)
+    _acc_state.pop(str(acc["_id"]), None)  # V11 (Q01) : pris en compte tout de suite
 
 
 @api_router.post("/account/verify/send")
@@ -7661,6 +7676,7 @@ async def reset_confirm(body: ResetConfirmIn):
                                                        "$unset": {"reset": ""}})
     acc.update(ver=ver, verified=True)
     return {**_auth_out(acc), "account": await account_public(acc)}
+    _acc_state.pop(str(acc["_id"]), None)  # V11 (Q01) : pris en compte tout de suite
 
 
 class MailCodeIn(BaseModel):
@@ -7674,7 +7690,7 @@ class MailCodeConfirmIn(BaseModel):
 
 
 @api_router.post("/account/code")
-async def mail_code_request(body: MailCodeIn):
+async def mail_code_request(body: MailCodeIn, request: Request = None):
     """8.0 : se connecter (ou créer son compte) avec un code reçu par e-mail, sans mot de passe à retenir."""
     await account_secret()
     email = clean_email(body.email)
@@ -7683,6 +7699,11 @@ async def mail_code_request(body: MailCodeIn):
     rec = await db.mail_codes.find_one({"_id": email}) or {}
     if rec.get("t", 0) > time.time() - 45:  # un e-mail toutes les 45 s au plus
         raise HTTPException(429, "Un code vient d'être envoyé : patientez un instant")
+    ip = caller_ip(request) if request is not None else "?"
+    if _mail_codes_mail.blocked(email) or _mail_codes_ip.blocked(ip) or _code_fails_mail.blocked(email):
+        raise HTTPException(429, "Trop de codes demandés : réessayez dans une heure")
+    _mail_codes_mail.hit(email)
+    _mail_codes_ip.hit(ip)
     c = new_code()
     await db.mail_codes.update_one({"_id": email}, {"$set": {**{k: v for k, v in c.items() if k != "code"}, "t": time.time()}}, upsert=True)
     acc = await db.accounts.find_one({"email": email})
@@ -7700,9 +7721,10 @@ async def mail_code_confirm(body: MailCodeConfirmIn):
     await account_secret()
     email = clean_email(body.email)
     rec = await db.mail_codes.find_one({"_id": email})
-    if not code_ok(rec, body.code):
+    if _code_fails_mail.blocked(email) or not code_ok(rec, body.code):
         if rec:
             await db.mail_codes.update_one({"_id": email}, {"$inc": {"n": 1}})
+            _code_fails_mail.hit(email)
         raise HTTPException(400, "Code incorrect ou expiré")
     await db.mail_codes.delete_one({"_id": email})
     acc = await db.accounts.find_one({"email": email})
@@ -7712,8 +7734,12 @@ async def mail_code_confirm(body: MailCodeConfirmIn):
         res = await db.accounts.insert_one(doc)
         acc = await db.accounts.find_one({"_id": res.inserted_id})
     elif not acc.get("verified"):
-        await db.accounts.update_one({"_id": acc["_id"]}, {"$set": {"verified": True}})
-        acc["verified"] = True
+        # V11 (Q01) : la vraie propriétaire de l'adresse arrive. Un compte jamais confirmé a pu être créé par quelqu'un
+        # d'autre avec son adresse : ses sessions sont fermées et son mot de passe ne sert plus
+        ver = acc.get("ver", 0) + 1
+        await db.accounts.update_one({"_id": acc["_id"]}, {"$set": {"verified": True, "ver": ver, "pw": hash_password(secrets.token_urlsafe(24))}})
+        acc.update(verified=True, ver=ver)
+        _acc_state.pop(str(acc["_id"]), None)
     return {**_auth_out(acc), "account": await account_public(acc)}
 
 
@@ -7724,6 +7750,7 @@ async def logout_others(authorization: Optional[str] = Header(default=None)):
     ver = acc.get("ver", 0) + 1
     await db.accounts.update_one({"_id": acc["_id"]}, {"$set": {"ver": ver}})
     acc["ver"] = ver
+    _acc_state.pop(str(acc["_id"]), None)  # V11 (Q01) : pris en compte tout de suite
     return _auth_out(acc)
 
 
@@ -7774,6 +7801,7 @@ async def change_password(body: PasswordIn, authorization: Optional[str] = Heade
     ver = acc.get("ver", 0) + 1  # les autres téléphones devront se reconnecter
     await db.accounts.update_one({"_id": acc["_id"]}, {"$set": {"pw": hash_password(body.new), "ver": ver}})
     acc["ver"] = ver
+    _acc_state.pop(str(acc["_id"]), None)  # V11 (Q01) : pris en compte tout de suite
     return _auth_out(acc)
 
 
@@ -7789,6 +7817,7 @@ async def delete_account(body: LoginIn, authorization: Optional[str] = Header(de
             await db.devices.update_one({"device_id": d["id"]}, {"$set": {"account_ids": [x for x in doc.get("account_ids", []) if x != aid]}})
     await db.backups.delete_many({"account_id": aid})  # 10.0 : ses sauvegardes automatiques partent avec lui
     await db.accounts.delete_one({"_id": acc["_id"]})
+    _acc_state.pop(str(acc["_id"]), None)  # V11 (Q01) : pris en compte tout de suite
     return {"deleted": True}
 
 
@@ -8030,10 +8059,10 @@ def pin_try(did: str, stored: Optional[str], pin: Optional[str]) -> bool:
     """Code PIN essayé hors de check_pin : les erreurs comptent aussi (10 erreurs → 10 min de pause)."""
     if not stored or not pin:
         return False
-    fails = [t for t in _pin_fails.get(did, []) if t > time.time() - 600]
-    if len(fails) >= 10:
+    fails = [t for t in _pin_fails.get(did, []) if t > time.time() - 86400]
+    if guard.pin_locked(fails):
         return False
-    if pin_hash(did, pin) == stored:
+    if hmac.compare_digest(pin_hash(did, pin), stored):
         return True
     _pin_fails[did] = fails + [time.time()]
     return False
@@ -8059,7 +8088,7 @@ async def screens_state(body: ScreensIn, request: Request = None):
             continue
         ph = doc.get("pin_hash")
         mine = bool(caller and caller.get("a") and (caller["a"] in doc.get("account_ids", [])
-                                                    or any(sh.get("email") == caller.get("e") for sh in doc.get("shares", []))))
+                                                    or (caller.get("ok") and any(sh.get("email") == caller.get("e") for sh in doc.get("shares", [])))))
         if ph and not mine and not pin_try(did, ph, body.pins.get(did)):
             out.append({"id": did, "status": "locked"})
             continue
@@ -8438,16 +8467,40 @@ except Exception as _e:  # noqa: BLE001
 app.include_router(api_router)
 
 
+_acc_state: dict[str, tuple] = {}  # compte → (version du jeton, adresse confirmée, lu à)
+
+
+async def live_caller(t: Optional[dict]) -> Optional[dict]:
+    """V11 (Q01) : un jeton signé ne suffit plus pour passer le code PIN. Le compte doit exister encore, le jeton ne doit
+    pas avoir été fermé (« Déconnecter les autres appareils », mot de passe changé), et « ok » dit si l'adresse est
+    confirmée. Lu dans la base au plus une fois par minute et par compte."""
+    if not t:
+        return None
+    hit = _acc_state.get(t.get("a", ""))
+    if not hit or hit[2] < time.time() - 60:
+        try:
+            acc = await db.accounts.find_one({"_id": ObjectId(t["a"])}, {"ver": 1, "verified": 1})
+        except Exception:
+            acc = None
+        hit = (acc.get("ver", 0), bool(acc.get("verified")), time.time()) if acc else (None, False, time.time())
+        if len(_acc_state) > 50000:
+            _acc_state.clear()
+        _acc_state[t["a"]] = hit
+    if hit[0] is None or hit[0] != t.get("v", 0):
+        return None
+    return {**t, "ok": hit[1]}
+
+
 @app.middleware("http")
 async def account_context(request: Request, call_next):
     """Le jeton du compte (en-tête Authorization), lu une fois par requête : check_pin s'en sert."""
     auth = request.headers.get("authorization") or ""
-    CALLER.set(read_token(auth[7:]) if auth.lower().startswith("bearer ") else None)
+    CALLER.set(await live_caller(read_token(auth[7:])) if auth.lower().startswith("bearer ") else None)
     return await call_next(request)
 
 app.add_middleware(
     CORSMiddleware,
-    allow_credentials=True,
+    allow_credentials=False,  # V11 (Q01) : aucun cookie ; le compte passe par l'en-tête Authorization
     allow_origins=["*"],
     allow_methods=["*"],
     allow_headers=["*"],

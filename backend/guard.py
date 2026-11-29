@@ -41,3 +41,43 @@ class UnknownCodes:
 
     def __len__(self) -> int:
         return len(self._seen)
+
+
+class Window:
+    """V11 (Q01) : au plus `limit` événements par clé (une adresse, un e-mail…) sur `window` secondes. Sans dépendance."""
+
+    def __init__(self, limit: int, window: float, max_keys: int = 20000):
+        self.limit, self.window, self.max_keys = limit, window, max_keys
+        self._hits: dict[str, list] = {}
+
+    def count(self, key: str, now: Optional[float] = None) -> int:
+        now = time.time() if now is None else now
+        return len([t for t in self._hits.get(key, []) if t > now - self.window])
+
+    def blocked(self, key: str, now: Optional[float] = None) -> bool:
+        """Vrai si la clé a déjà atteint la limite (sans compter un nouvel événement)."""
+        return self.count(key, now) >= self.limit
+
+    def hit(self, key: str, now: Optional[float] = None) -> bool:
+        """Compte un événement ; vrai s'il dépasse la limite (il est compté quand même)."""
+        now = time.time() if now is None else now
+        lst = [t for t in self._hits.get(key, []) if t > now - self.window] + [now]
+        self._hits[key] = lst[-(self.limit * 4):]
+        if len(self._hits) > self.max_keys:
+            for k in [k for k, v in self._hits.items() if not v or v[-1] <= now - self.window]:
+                del self._hits[k]
+        return len(lst) > self.limit
+
+
+def client_ip(xff: Optional[str], peer: Optional[str]) -> str:
+    """V11 (Q01) : l'adresse du téléphone. Caddy ajoute l'adresse qu'il voit à la FIN de X-Forwarded-For : c'est la seule
+    sûre ; le début de l'en-tête est écrit par le client et peut être inventé (il servait à contourner les limites)."""
+    parts = [p.strip() for p in (xff or "").split(",") if p.strip()]
+    return parts[-1] if parts else (peer or "?")
+
+
+def pin_locked(fails: list, now: Optional[float] = None) -> bool:
+    """V11 (Q01) : code PIN — 10 erreurs en 10 min : 10 min de pause ; 30 erreurs en 24 h : pause jusqu'au lendemain
+    (un code à 4 chiffres ne se devine plus en quelques jours)."""
+    now = time.time() if now is None else now
+    return len([t for t in fails if t > now - 600]) >= 10 or len([t for t in fails if t > now - 86400]) >= 30

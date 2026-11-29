@@ -28,6 +28,19 @@ jobs:
             echo "## Images, volumes, cache Docker"; docker system df
             echo; echo "## Ce que le serveur dit de lui (quota PRIM par fonction, fichiers d'horaires refusés)"
             curl -fsS --max-time 20 https://62.83.133.222.sslip.io/api/status | python3 -c 'import json,sys; d=json.load(sys.stdin); print(json.dumps({k: d.get(k) for k in ("uptime_h","live","usage","quota","usage_by_function","gtfs_refused")}, ensure_ascii=False, indent=1))' || echo "(statut injoignable)"
+            # V11 (Q01) : la sécurité de la machine, sans afficher aucun secret (ni le contenu du .env, ni de clé)
+            echo; echo "## Sécurité · ports ouverts (en écoute)"; ss -tlnH 2>/dev/null | awk '{print $4}' | sort -u
+            echo; echo "## Sécurité · ports publiés par Docker"; docker ps --format '{{.Names}}  {{.Ports}}'
+            echo; echo "## Sécurité · SSH"; grep -hEi '^\s*(PermitRootLogin|PasswordAuthentication|PubkeyAuthentication|Port)\b' /etc/ssh/sshd_config /etc/ssh/sshd_config.d/*.conf 2>/dev/null || echo "(réglages SSH illisibles)"
+            echo; echo "## Sécurité · services"; for x in ssh unattended-upgrades fail2ban nftables ufw; do printf '%s : %s\n' "$x" "$(systemctl is-active $x 2>/dev/null || true)"; done
+            echo; echo "## Sécurité · pare-feu"; (sudo -n nft list ruleset 2>/dev/null | grep -cE 'drop|reject' | sed 's/^/règles qui bloquent : /') || echo "(lecture refusée sans root)"
+            echo; echo "## Sécurité · mises à jour Debian en attente"; apt list --upgradable 2>/dev/null | tail -n +2 | wc -l | sed 's/^/paquets : /'; apt list --upgradable 2>/dev/null | grep -ci security | sed 's/^/dont sécurité : /'
+            echo; echo "## Sécurité · droits du fichier de secrets (.env)"; stat -c '%a %U:%G' /opt/quai/deploy/.env 2>/dev/null || echo "(introuvable)"
+            echo; echo "## Sécurité · sauvegardes de la base"; (crontab -l 2>/dev/null; sudo -n crontab -l 2>/dev/null; ls /etc/cron.d 2>/dev/null) | grep -iE 'mongo|backup|sauve|dump' || echo "(aucune tâche de sauvegarde trouvée)"; docker volume ls --format '{{.Name}}' | grep -i mongo || echo "(pas de volume mongo)"
+            echo; echo "## Sécurité · HTTPS (en-têtes et certificat)"
+            curl -sI --max-time 15 https://optigoing.fr/ | grep -iE '^(strict-transport|x-frame|x-content|content-security|referrer|server):' || true
+            curl -sI --max-time 15 https://optigoing.fr/api/health | grep -iE '^(strict-transport|x-frame|x-content|access-control|server):' || true
+            echo | openssl s_client -connect optigoing.fr:443 -servername optigoing.fr 2>/dev/null | openssl x509 -noout -enddate 2>/dev/null || echo "(certificat illisible)"
           } > "$OUT" 2>&1
           cat "$OUT"
       - name: Ranger le relevé sur la branche « captures »
