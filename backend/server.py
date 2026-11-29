@@ -9,6 +9,7 @@ from datetime import datetime, timezone, timedelta
 from zoneinfo import ZoneInfo
 from pathlib import Path
 from bson import ObjectId
+import sys
 import unicodedata
 import hashlib
 import hmac
@@ -1291,9 +1292,45 @@ async def _count_prim(day: str, fam: str) -> None:
         logger.warning("prim usage write failed: %s", e)
 
 
+# V11 (D05) : les appels à PRIM comptés par fonction (prim_departures, prim_station_lines…), pour savoir ce qui
+# consomme le quota et le montrer à PRIM avec une demande de hausse ; et une seule question à la fois pour une même
+# donnée : si dix téléphones demandent le même arrêt au même instant, PRIM n'est appelé qu'une fois.
+_prim_by_fn: dict = {"day": None, "n": {}}
+_prim_inflight: dict[str, asyncio.Future] = {}
+
+
+def _note_prim_fn(day: str) -> None:
+    try:
+        fn = sys._getframe(3).f_code.co_name  # _note_prim_fn ← _prim_get ← prim_get ← la fonction qui demande
+    except Exception:  # noqa: BLE001
+        fn = "?"
+    if _prim_by_fn["day"] != day:
+        _prim_by_fn.update(day=day, n={})
+    _prim_by_fn["n"][fn] = _prim_by_fn["n"].get(fn, 0) + 1
+
+
 async def prim_get(path: str, params: Optional[dict] = None) -> dict:
+    key = path + "?" + "&".join(f"{k}={params[k]}" for k in sorted(params or {}))
+    if (fut := _prim_inflight.get(key)) is not None:
+        return await asyncio.shield(fut)
+    fut = asyncio.get_running_loop().create_future()
+    _prim_inflight[key] = fut
+    try:
+        res = await _prim_get(path, params)
+        fut.set_result(res)
+        return res
+    except Exception as e:
+        fut.set_exception(e)
+        fut.exception()  # (lue : pas d'avertissement « exception jamais récupérée » quand personne n'attendait)
+        raise
+    finally:
+        _prim_inflight.pop(key, None)
+
+
+async def _prim_get(path: str, params: Optional[dict] = None) -> dict:
     fam = prim_family(path)
     day = await prim_usage_today()
+    _note_prim_fn(day)
     _prim_usage[fam] += 1
     if _prim_usage[fam] == int(PRIM_QUOTAS[fam] * 0.9):
         logger.warning("PRIM %s : 90 %% du quota du jour utilisé", fam)
@@ -1664,6 +1701,23 @@ async def _gtfs_zip(net: str) -> Path:
     raise RuntimeError(f"GTFS {net} injoignable : {err}")
 
 
+_gtfs_refused: dict[str, dict] = {}
+
+
+def gtfs_suspect(new, old, subset: bool) -> Optional[str]:
+    """V11 (D08) : ce qui cloche dans un nouveau fichier d'horaires, comparé à celui qui sert (None : il est bon)."""
+    if not new.stations or not new.routes:
+        return "aucune station ou aucune ligne"
+    if not subset and old.stations and len(new.stations) < 0.5 * len(old.stations):
+        return f"{len(new.stations)} stations au lieu de {len(old.stations)}"
+    if old.routes and len(new.routes) < 0.5 * len(old.routes):
+        return f"{len(new.routes)} lignes au lieu de {len(old.routes)}"
+    today = datetime.now(PARIS).date()
+    if not any(new.active(today + timedelta(days=d)) for d in range(8)):
+        return "aucun service dans les 7 prochains jours"
+    return None
+
+
 async def _gtfs_load(net: str):
     from gtfs import Gtfs
     lock = _GTFS_LOCKS.setdefault(net, asyncio.Lock())
@@ -1676,6 +1730,13 @@ async def _gtfs_load(net: str):
         try:
             path = await _gtfs_zip(net)
             g = await asyncio.to_thread(Gtfs, str(path), keep, NETWORKS[net].get("remap"))
+            # V11 (D08) : un nouveau fichier est contrôlé avant de remplacer l'ancien — vide, à moitié, ou sans aucun
+            # service ni aujourd'hui ni dans la semaine : on garde la version précédente et on le note
+            if hit and (why := gtfs_suspect(g, hit[1], subset)):
+                logger.warning("GTFS %s : nouveau fichier refusé (%s), l'ancien reste", net, why)
+                _gtfs_refused[net] = {"at": datetime.now(PARIS).isoformat(), "why": why}
+                _gtfs_keep(net, (time.time() - 86400 + 6 * 3600, hit[1]))  # nouvel essai dans 6 h
+                return hit[1]
             _gtfs_keep(net, (time.time(), g))
             logger.info("GTFS %s : %d stations, %d lignes%s", net, len(g.stations), len(g.routes), f" ({len(keep)} demandées)" if subset else "")
             return g
@@ -5653,6 +5714,8 @@ async def server_status(check: bool = False):
             "prim_error": None if not has_key else _prim_last["error"],
             "reason": ("Clé PRIM absente sur le serveur" if not has_key else _prim_last["error"]),
             "usage": {"passages": _prim_usage["passages"], "navitia": _prim_usage["navitia"]},
+            "gtfs_refused": _gtfs_refused,
+            "usage_by_function": dict(sorted(_prim_by_fn["n"].items(), key=lambda kv: -kv[1])) if _prim_by_fn["day"] == datetime.now(PARIS).date().isoformat() else {},
             "quota": PRIM_QUOTAS, "db": db_ok, "firmware": firmware_latest(),
             "weather": {k: v for k, v in _wx_last.items()},
             "keys": {"sncf": bool(sncf_key()), "navitia": bool(navitia_key()), "mail": mail_ready(), "google": google_ready()},
