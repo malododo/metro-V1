@@ -67,7 +67,11 @@ with sync_playwright() as p:
             why = " ".join(str(e).split())
             # V11 : la raison complète (une seule fois par bouton), puis un appui forcé
             if not any(d.startswith(f"appui sur {test_id}") for d in done):
-                done.append(f"appui sur {test_id} difficile : {why[-600:]}")
+                try:
+                    rects = page.evaluate("(id) => [...document.querySelectorAll(`[data-testid='${id}']`)].map(e => { const r = e.getBoundingClientRect(); return [Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height), getComputedStyle(e).visibility]; })", test_id)
+                except Exception as e3:  # noqa: BLE001
+                    rects = str(e3)[:100]
+                done.append(f"appui sur {test_id} difficile : {len(rects) if isinstance(rects, list) else '?'} élément(s) {rects} — {why[-300:]}")
             try:
                 page.get_by_test_id(test_id).first.click(timeout=4000, force=True)
                 page.wait_for_timeout(wait_ms)
@@ -822,7 +826,9 @@ localStorage.setItem("around_open", {json.dumps(json.dumps("0"))});
         for start_phone in (False, True):
             for angle in (0, 10, 20, 30, 40, 55, 70):
                 for fast in (False, True):
-                    tap(page, "home-tab-telephone" if start_phone else "home-tab-ecran", 900)
+                    # l'onglet de la barre du bas, touché à sa place (le banc le voyait parfois « invisible »)
+                    page.mouse.click(234 if start_phone else 158, 811)
+                    page.wait_for_timeout(900)
                     tid = "phone-scroll" if start_phone else "dashboard-scroll"
                     page.get_by_test_id(tid).first.evaluate("el => el.scrollTo(0, 0)")
                     page.wait_for_timeout(300)
@@ -839,7 +845,8 @@ localStorage.setItem("around_open", {json.dumps(json.dumps("0"))});
                     moved = abs(scrolled(tid) - before) > 3
                     rows.append((("Mes transports → Mon écran" if start_phone else "Mon écran → Mes transports"), angle, "rapide" if fast else "lent", changed, moved))
         # l'aperçu des trois écrans (Mon écran) garde son glissement
-        tap(page, "home-tab-ecran", 900)
+        page.mouse.click(158, 811)
+        page.wait_for_timeout(900)
         page.get_by_test_id("dashboard-scroll").first.evaluate("el => el.scrollTo(0, 0)")
         drag(330, 300, -200, 0, False)
         pager_ok = on_phone() is False
