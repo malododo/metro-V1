@@ -3,6 +3,21 @@ export type Release = { version: string; date: string; title: string; items: str
 
 export const CHANGELOG: Release[] = [
   {
+    version: "11.0",
+    date: "décembre 2026",
+    title: "Mon écran, Mes transports",
+    items: [
+      "Deux accueils, deux rôles clairs : Mon écran pour l’objet au mur, Mes transports pour vos trajets ; la barre du bas en deux dessins.",
+      "Le réveil confirmé par l’objet : sous chaque réveil, l’heure à laquelle l’objet l’a reçu ; un réveil éteint reste éteint.",
+      "Raccourcis et tuiles à votre main : appui long pour changer, déplacer, retirer, et le coin à tirer pour en mettre un en grand.",
+      "Widgets à leur vraie forme, et l’onglet « Créer » pour décrire le vôtre avec vos mots.",
+      "Les gares : départs et arrivées, la voie quand la gare l’annonce, l’état à part.",
+      "Réglages rangés en quatre familles, Notifications refaites, Transport plus court, Séparation dans sa page.",
+      "Maison disponible d’origine ; la langue du téléphone dès le premier lancement ; une présentation en six étapes.",
+      "Corrections : la feuille « Personnaliser cette page » défile ; la carte ne recharge plus ce qu’elle a déjà ; la tuile Sur mesure revient dans Style.",
+    ],
+  },
+  {
     version: "10.5.1",
     date: "28 novembre 2026",
     title: "Corrections",

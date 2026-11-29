@@ -19,7 +19,8 @@ import { InstallHint } from "@/src/components/InstallHint";
 import { Rolling } from "@/src/components/Rolling";
 import { ShakeTrain } from "@/src/components/ShakeTrain";
 import { HomeTour, tourPending, tourRef } from "@/src/components/HomeTour";
-import { useNewsCard } from "@/src/news";
+import { NEWS_VERSION, useNewsCard } from "@/src/news";
+import { useActiveTrip } from "@/src/trip";
 import { PhoneShortcuts } from "@/src/components/PhoneShortcuts";
 import { PhoneHomeSheet } from "@/src/components/PhoneHomeSheet";
 import { orderLines, PhoneHome, usePhoneHome } from "@/src/phoneHome";
@@ -120,7 +121,8 @@ export default function Dashboard() {
   const [titleMenu, setTitleMenu] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
   const [seenAlerts, setSeenAlerts] = useState<Record<string, number> | null>(null);
   const [remindAt, setRemindAt] = useState<string | null>(null);
-  const [newsCard, dismissNews] = useNewsCard(); // V10 : « OptiGo 10 est là », une seule fois
+  const [newsCard, dismissNews] = useNewsCard(); // V11 : le résumé de la version, une seule fois
+  const activeTrip = useActiveTrip();
   const { data: screens = [] } = useMyDevices();
   // La roue crantée tourne quand on l'ouvre, et revient en place au retour
   const spin = useRef(new Animated.Value(0)).current;
@@ -580,20 +582,6 @@ export default function Dashboard() {
           <AlertBanner a={banner} onOpen={() => setAlertsOpen(true)} onClose={() => dismissAlert(banner.id)} />
         </Appear>
       ) : null}
-      {newsCard && !screenCard ? (
-        <Appear key="news-10" delay={0}>
-          <Pressable onPress={() => router.push("/reglages/nouveautes")} style={[s.card, { backgroundColor: colors.brandPrimary }]} testID="news-card">
-            <Lucide name="sparkles" size={21} color="#FFFFFF" />
-            <View style={{ flex: 1, gap: 2 }}>
-              <Text style={s.cardTitle} numberOfLines={1}>{t("OptiGo 10 est là")}</Text>
-              <Text style={s.cardSub} numberOfLines={2}>{t("Ce qui change, en 1 minute")}</Text>
-            </View>
-            <Pressable onPress={dismissNews} hitSlop={12} testID="news-card-close" accessibilityLabel={t("Fermer")}>
-              <Lucide name="x" size={18} color="rgba(255,255,255,0.85)" />
-            </Pressable>
-          </Pressable>
-        </Appear>
-      ) : null}
       {screenCard ? (
         <Appear key={screenCard.key} delay={0}>
           <Pressable onPress={screenCard.onPress} disabled={!screenCard.onPress} style={[s.card, { backgroundColor: screenCard.tint }]} testID={`moment-${screenCard.key}`}>
@@ -932,6 +920,34 @@ export default function Dashboard() {
           </View>
         </View>
       ) : null}
+      {/* V11 (D32, maquette « resume-maj-v11 ») : après une mise à jour, trois choses à savoir, une seule fois, jamais pendant
+          un trajet en cours ni pendant la présentation */}
+      <Sheet visible={newsCard && !tour && !activeTrip} title={t(`OptiGo ${NEWS_VERSION} est là`)} onClose={dismissNews} testID="news-summary">
+        <Text style={s.newsLead}>{t("Trois choses à savoir")}</Text>
+        <View style={{ gap: 16, marginTop: 16 }}>
+          {[
+            { icon: "monitor", tint: GUIMARD.tab, title: "Mon écran et Mes transports", sub: "Deux onglets, deux rôles clairs" },
+            { icon: "alarm-clock-check", tint: "#34C759", title: "Réveil fiable", sub: "Éteint reste éteint, confirmé par l’objet" },
+            { icon: "pointer", tint: "#FF9500", title: "À votre main", sub: "Appui long sur un raccourci pour le changer ou l’agrandir" },
+          ].map((x) => (
+            <View key={x.title} style={s.newsRow}>
+              <View style={[s.newsIcon, { backgroundColor: x.tint }]}>
+                <Lucide name={x.icon as any} size={22} color="#FFFFFF" />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={s.newsTitle}>{t(x.title)}</Text>
+                <Text style={s.newsSub}>{t(x.sub)}</Text>
+              </View>
+            </View>
+          ))}
+        </View>
+        <PressableScale testID="news-summary-detail" onPress={() => (dismissNews(), router.push("/reglages/nouveautes"))} scaleTo={0.98} style={[s.newsBtn, { backgroundColor: colors.brandPrimary }]}>
+          <Text style={[s.newsBtnText, { color: colors.onBrandPrimary }]}>{t("Voir le détail")}</Text>
+        </PressableScale>
+        <Pressable testID="news-summary-close" onPress={dismissNews} hitSlop={8} style={{ alignSelf: "center", paddingVertical: 12 }}>
+          <Text style={[s.newsBtnText, { color: colors.brandPrimary }]}>{t("Fermer")}</Text>
+        </Pressable>
+      </Sheet>
       <HomeTour visible={tour} onDone={() => setTour(false)} onLink={() => router.push("/reglages/objets?add=1" as any)} />
       <Sheet visible={alertsOpen} title={t("Info trafic")} onClose={() => setAlertsOpen(false)} testID="alerts-sheet">
         <View style={{ gap: 18, paddingBottom: 8 }}>
@@ -1441,6 +1457,13 @@ const useStyles = makeStyles((c) => ({
   sc: { flexGrow: 1, flexDirection: "row", alignItems: "center", gap: 11, height: 64, paddingLeft: 13, paddingRight: 10, borderRadius: 24 },
   scBig: { height: 76, paddingRight: 14 },
   scTime: { fontFamily: fonts.bold, fontSize: 26, letterSpacing: -0.5, color: c.onSurface, fontVariant: ["tabular-nums"] },
+  newsLead: { marginTop: -8, fontFamily: fonts.regular, fontSize: 17, color: c.muted },
+  newsRow: { flexDirection: "row", alignItems: "center", gap: 14 },
+  newsIcon: { width: 44, height: 44, borderRadius: 12, alignItems: "center", justifyContent: "center" },
+  newsTitle: { fontFamily: fonts.semibold, fontSize: 17, color: c.onSurface },
+  newsSub: { fontFamily: fonts.regular, fontSize: 15, color: c.muted },
+  newsBtn: { marginTop: 22, height: 52, borderRadius: 26, alignItems: "center", justifyContent: "center" },
+  newsBtnText: { fontFamily: fonts.semibold, fontSize: 17 },
   tileHalf: { flexBasis: "45%", flexGrow: 1 },
   tileWide: { flexBasis: "100%" },
   tileAdd: { borderWidth: 1.5, borderStyle: "dashed", justifyContent: "center", backgroundColor: "transparent" },

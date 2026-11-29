@@ -23,6 +23,7 @@ INIT = f"""
 localStorage.setItem("device_id", {json.dumps(json.dumps(CODE))});
 localStorage.setItem("tutorial_seen", {json.dumps(json.dumps("1"))});
 localStorage.setItem("lang_pref", {json.dumps(json.dumps("fr"))});
+localStorage.setItem("news_seen", {json.dumps(json.dumps("11.0"))});
 """
 done: list[str] = []
 # V10 (minutes GitHub) : « [captures:horaires,carte] » dans le message du commit ne refait que ces parties-là ;
@@ -682,6 +683,26 @@ localStorage.setItem("around_open", {json.dumps(json.dumps("0"))});
                     scroll_end(page)
                     shot(page, "v11d-tuile-grande", "D18 : le Réveil en grand montre l’heure et son interrupteur")
         page.close()
+
+    if want("v11e"):
+        # V11, cinquième série : Nouveautés (D32), le résumé après une mise à jour
+        page = open_page(ctx, "/reglages/nouveautes", 5000)
+        shot(page, "v11e-nouveautes", "D32 : Nouveautés à la façon d’HyperOS 4 — la version, une grande carte par nouveauté, une illustration dessinée")
+        for k in range(1, 4):
+            try:
+                page.get_by_test_id(f"news-{k}").first.scroll_into_view_if_needed()
+                page.wait_for_timeout(900)
+            except Exception:  # noqa: BLE001
+                scroll_all(page)
+            shot(page, f"v11e-nouveautes-{k + 1}", f"D32 : Nouveautés, carte {k + 1}" if k < 3 else "D32 : corrections et versions précédentes, repliées")
+        page.close()
+        fresh = browser.new_context(viewport={"width": 393, "height": 852}, device_scale_factor=2, is_mobile=True, has_touch=True, locale="fr-FR", timezone_id="Europe/Paris")
+        fresh.add_init_script(INIT)
+        fresh.add_init_script('localStorage.removeItem("news_seen");')
+        page = open_page(fresh, "/dashboard", 7000)
+        shot(page, "v11e-resume-maj", "D32 : après la mise à jour, « OptiGo 11 est là », trois choses à savoir (une seule fois)")
+        page.close()
+        fresh.close()
 
     if want("sombre"):
         # Le même accueil en sombre (Réglages › Apparence › Sombre)
