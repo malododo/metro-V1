@@ -29,41 +29,39 @@ jobs:
           echo "--- Voies : le tableau public de Gares & Connexions"
           curl -sS --max-time 30 -A "Mozilla/5.0" -H "Accept: application/json" -o /tmp/gc.json -w "gares-connexions -> %{http_code}, %{size_download} octets\n" "https://www.garesetconnexions.sncf/schedule-table/Departures/0087686006" || true
           head -c 2500 /tmp/gc.json; echo
-      # V11 suite, maquettes de la carte (points 15 et 16) : le vrai fond de carte de l'appli (Esri gris clair, tuiles
-      # 256 px) autour de Trinité et de Paris, et le réseau entier tel que l'appli le reçoit, pour dessiner les rames
-      # sur la vraie carte, à la bonne place
-      - name: Fond de carte et réseau pour les maquettes
-        run: |
-          B="${{ vars.BACKEND_URL }}"
-          O="$RUNNER_TEMP/maquettes"; mkdir -p "$O/tiles"
-          curl -sS --compressed --max-time 120 -o "$O/network.json" "$B/api/map/network?lat=48.86&lon=2.35" || true
-          python3 - "$O" <<'PY'
-          import math, subprocess, sys
-          o = sys.argv[1]
-          def tile(lon, lat, z):
-              n = 2 ** z
-              x = int((lon + 180) / 360 * n)
-              y = int((1 - math.asinh(math.tan(math.radians(lat))) / math.pi) / 2 * n)
-              return x, y
-          zones = [(13, 2.22, 48.80, 2.47, 48.92), (15, 2.300, 48.862, 2.372, 48.894), (16, 2.318, 48.868, 2.352, 48.888), (17, 2.3215, 48.8725, 2.3415, 48.8825)]
-          for z, w, s, e, nn in zones:
-              x0, y0 = tile(w, nn, z); x1, y1 = tile(e, s, z)
-              for x in range(x0, x1 + 1):
-                  for y in range(y0, y1 + 1):
-                      for part in ("Base", "Reference"):
-                          url = f"https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_{part}/MapServer/tile/{z}/{y}/{x}"
-                          subprocess.run(["curl", "-sS", "--max-time", "30", "-o", f"{o}/tiles/{part}_{z}_{x}_{y}.png", url])
-          PY
-          ls "$O/tiles" | wc -l; ls -la "$O/network.json"
-      # rangés dans la branche « maquettes-data » (les artefacts d'Actions ne sont pas lisibles depuis la session)
-      - name: Ranger le fond de carte dans une branche
+      # V11 suite, maquettes de la carte (points 15 et 16) : rendues avec le VRAI style de la carte de l'appli (MapLibre,
+      # style « Plans »), le réseau arrangé (tracés arrondis, stations posées sur leurs lignes) et les rames (branche
+      # « maquettes-carte ») ; les images vont dans la branche « maquettes-out »
+      - uses: actions/checkout@v4
+        with:
+          path: metro
+      - uses: actions/checkout@v4
+        with:
+          ref: maquettes-carte
+          path: mq
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Le style de la carte de l'appli
+        run: cd mq && node --experimental-strip-types style-dump.mjs > style.json && ls -la style.json
+      - name: Rendu des maquettes
         env:
+          PW: "1.49.0"
           TOKEN: ${{ github.token }}
         run: |
-          cd "$RUNNER_TEMP/maquettes"
-          gzip -kf network.json || true
-          rm -f network.json
-          git init -q && git checkout -q -b maquettes-data
+          command -v uv >/dev/null || [ -x "$HOME/.local/bin/uv" ] || curl -LsSf https://astral.sh/uv/install.sh | sh
+          "$HOME/.local/bin/uv" venv -q --seed --clear --python 3.12 "$RUNNER_TEMP/py"
+          "$RUNNER_TEMP/py/bin/pip" install -q "playwright==$PW"
+          docker rm -f pw-mq >/dev/null 2>&1 || true
+          docker run -d --rm --name pw-mq --network host --init --ipc=host --memory 1500m --cpus 1.5 \
+            "mcr.microsoft.com/playwright:v$PW-noble" /bin/sh -c "npx -y playwright@$PW run-server --port 3124 --host 127.0.0.1"
+          for i in $(seq 1 90); do curl -s -o /dev/null http://127.0.0.1:3124/ && break; sleep 2; done
+          (cd mq && nohup python3 -m http.server 8099 --bind 127.0.0.1 > /tmp/http.log 2>&1 &)
+          sleep 2
+          PW_WS=ws://127.0.0.1:3124/ "$RUNNER_TEMP/py/bin/python" mq/render.py mq "$RUNNER_TEMP/out" || true
+          docker rm -f pw-mq >/dev/null 2>&1 || true
+          cd "$RUNNER_TEMP/out" && ls
+          git init -q && git checkout -q -b maquettes-out
           git -c user.name=bot -c user.email=bot@example.com add -A
-          git -c user.name=bot -c user.email=bot@example.com commit -qm "Fond de carte et réseau pour les maquettes"
-          git push -qf "https://x-access-token:$TOKEN@github.com/${{ github.repository }}" maquettes-data
+          git -c user.name=bot -c user.email=bot@example.com commit -qm "Maquettes de la carte"
+          git push -qf "https://x-access-token:$TOKEN@github.com/${{ github.repository }}" maquettes-out
