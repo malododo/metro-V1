@@ -1,7 +1,6 @@
-// /reglages/son (V10) : le Son est dans la page Réveils et son. Ce chemin y mène.
-import { Redirect, useLocalSearchParams } from "expo-router";
+// Réglages › Réveils et son › Sonnerie (V11) : la sonnerie, le volume, votre son, le clic du bouton et le carillon.
+import SoundPart from "@/src/sections/son";
 
-export default function Go() {
-  const p = useLocalSearchParams();
-  return <Redirect href={{ pathname: "/reglages/reveils" as any, params: { ...p } }} />;
+export default function SoundPage() {
+  return <SoundPart />;
 }

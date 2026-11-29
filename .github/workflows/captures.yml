@@ -13,38 +13,63 @@ jobs:
   captures:
     # « [captures] » : toutes les captures ; « [captures:horaires,transport] » : seulement ces parties (minutes GitHub)
     if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[captures')
-    runs-on: ubuntu-latest
-    timeout-minutes: 40
+    # V11 : sur le serveur netcup (ne compte pas dans les minutes GitHub). Le navigateur tourne dans le conteneur officiel
+    # de Playwright (toutes ses bibliothèques dedans, rien à installer sur Debian), limité à 1,2 Go ; le script s'y branche.
+    runs-on: [self-hosted, netcup]
+    timeout-minutes: 50
+    env:
+      PW: "1.49.0"  # la même version pour le script (pip) et le navigateur (image Docker)
     services:
       mongo:
         image: mongo:7
-        ports: ["27017:27017"]
+        ports: ["127.0.0.1:27017:27017"]  # seulement sur le serveur lui-même
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
+      - name: Python 3.12 (sur le serveur)
+        run: |
+          command -v uv >/dev/null || [ -x "$HOME/.local/bin/uv" ] || curl -LsSf https://astral.sh/uv/install.sh | sh
+          "$HOME/.local/bin/uv" venv -q --seed --clear --python 3.12 "$RUNNER_TEMP/py"
+          echo "$RUNNER_TEMP/py/bin" >> "$GITHUB_PATH"
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Installer le serveur et le navigateur
+      - name: yarn (sur le serveur)
+        run: corepack enable
+      - name: Installer le serveur
+        run: pip install -r backend/requirements.txt requests "playwright==$PW"
+      - name: Le navigateur, dans son conteneur
         run: |
-          pip install -r backend/requirements.txt requests playwright
-          python -m playwright install --with-deps chromium
+          docker rm -f pw-captures >/dev/null 2>&1 || true
+          docker run -d --rm --name pw-captures --network host --init --ipc=host --memory 1200m --cpus 1.5 \
+            "mcr.microsoft.com/playwright:v$PW-noble" /bin/sh -c "npx -y playwright@$PW run-server --port 3123 --host 127.0.0.1"
+          for i in $(seq 1 90); do curl -s -o /dev/null http://127.0.0.1:3123/ && break; sleep 2; done
+          echo "PW_WS=ws://127.0.0.1:3123/" >> "$GITHUB_ENV"
       - name: Lancer le serveur (données de démonstration) et un écran de démonstration
         working-directory: backend
         env:
           MONGO_URL: mongodb://localhost:27017
           DB_NAME: captures
         run: |
+          # V11 : les horaires téléchargés et les réseaux de la carte gardés sur le serveur d'un passage à l'autre (sinon
+          # la carte du banc n'a jamais ses lignes : le réseau se prépare encore quand on prend les photos)
+          export GTFS_CACHE_DIR="$HOME/.cache/quai-banc/gtfs" MAP_CACHE_DIR="$HOME/.cache/quai-banc/map"
+          mkdir -p "$GTFS_CACHE_DIR" "$MAP_CACHE_DIR"
           nohup python -m uvicorn server:app --port 8001 > server.log 2>&1 &
           for i in $(seq 1 40); do curl -fs http://localhost:8001/health && break; sleep 1; done
           EXPO_BACKEND_URL=http://localhost:8001 python tests/seed_ui_device.py CAPT01
           curl -fsS -X POST http://localhost:8001/api/device/CAPT01/sync -H "Content-Type: application/json" -d '{"wifi_ok": true}' > /dev/null
+          # le réseau de Paris prêt avant les photos de la carte (au plus 12 min la toute première fois, ensuite gardé)
+          for i in $(seq 1 72); do
+            curl -fs --compressed "http://localhost:8001/api/map/network?lat=48.86&lon=2.35" | grep -q '"loading": *false' && { echo "réseau de la carte prêt"; break; }
+            sleep 10
+          done
+          # le fond de carte (OpenFreeMap) joignable depuis ce serveur ? (sinon la carte passe au fond gris de secours)
+          curl -s -o /dev/null -w "OpenFreeMap : %{http_code} en %{time_total} s\n" https://tiles.openfreemap.org/planet || true
       - name: Construire l'appli web
         working-directory: frontend
         env:
           EXPO_PUBLIC_BACKEND_URL: http://localhost:8001
+          NODE_OPTIONS: --max-old-space-size=1280
         run: |
           yarn install --ignore-scripts
           npx expo export --platform web --output-dir dist
@@ -72,3 +97,6 @@ jobs:
       - name: Journal du serveur
         if: always()
         run: tail -n 40 backend/server.log || true
+      - name: Arrêter le navigateur
+        if: always()
+        run: docker rm -f pw-captures >/dev/null 2>&1 || true

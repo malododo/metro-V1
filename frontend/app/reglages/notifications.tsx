@@ -1,4 +1,4 @@
-// Réglages du téléphone › Alertes (V10 : les notifications, et le réveil du téléphone suivi par l'objet ; 10.0, refaite) : trois préréglages en haut (Calme, Normal, Tout) qui règlent
+// Réglages du téléphone › Notifications (V11, D15 : autrefois « Alertes ». V10 : les notifications, et le réveil du téléphone suivi par l'objet ; 10.0, refaite) : trois préréglages en haut (Calme, Normal, Tout) qui règlent
 // l'ensemble, puis chaque notification rangée par moment — Avant de partir, Pendant le trajet, Mes lignes, Réveil et
 // objet, Silence — avec une phrase qui dit ce qui arrivera, et « Tester une notification ». Tout est calculé et
 // programmé sur ce téléphone (src/notify.ts). Les rappels de l'agenda et des anniversaires se règlent ICI seulement
@@ -8,13 +8,14 @@ import { Linking, Pressable, View } from "react-native";
 
 import { morningWindow } from "@/src/background";
 import { scheduleBirthdays } from "@/src/birthdays";
-import { Group, MenuRow, Row, Section, SubPage, TINT } from "@/src/components/IosList";
+import Lucide from "@react-native-vector-icons/lucide";
+import { useRouter } from "expo-router";
+import { Group, MenuRow, Row, SubPage, TINT, ToggleRow } from "@/src/components/IosList";
 import { followAvailable } from "@/src/phoneAlarm";
-import PhoneAlarmPart from "@/src/sections/reveil-telephone";
 import { QuietHoursSheet } from "@/src/components/QuietHoursSheet";
-import { ElsewhereRow, SwitchRow } from "@/src/components/SettingsKit";
+import { Sheet } from "@/src/components/Sheet";
 import { Text } from "@/src/components/TText";
-import { PressableScale } from "@/src/components/ui";
+import { useLabo } from "@/src/labo";
 import { t } from "@/src/i18n";
 import { askNotifications, DEFAULT_NOTIF, NOTIF_PRESET_LABEL, NOTIF_PRESETS, NotifPrefs, NotifPreset, notificationsAllowed, notifPreset, notifyNow } from "@/src/notify";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
@@ -29,17 +30,11 @@ const LEADS: { v: 0 | 60 | 120 | 180; label: string; sub: string }[] = [
   { v: 180, label: "3 heures avant", sub: "3 h avant" },
 ];
 const PRESET_TEXT: Record<NotifPreset | "custom", string> = {
-  calme: "Le minimum : les grèves et travaux de demain, la veille au soir. Rien la nuit.",
-  normal: "Comme à l’installation : rappels de l’agenda, anniversaires, grèves et travaux de demain.",
-  tout: "Tout ce que l’appli sait dire, même le week-end et le soir.",
+  calme: "Calme : les grèves et travaux de demain, rien la nuit.",
+  normal: "Normal : vos départs, le trafic de vos lignes, l’agenda.",
+  tout: "Tout : tout ce que l’appli sait dire, même le soir et le week-end.",
   custom: "Sur mesure : vos propres choix, ci-dessous.",
 };
-
-// Une option : son interrupteur, et dessous la phrase qui dit ce qui arrivera
-function Option({ icon, tint, label, phrase, value, onChange, testID }: { icon: string; tint: string; label: string; phrase: string; value: boolean; onChange: (v: boolean) => void; testID: string }) {
-  // le nom passe à la ligne s'il le faut (traductions longues), jamais coupé par l'interrupteur
-  return <SwitchRow testID={testID} icon={icon} tint={tint} label={label} sub={phrase} value={value} onChange={onChange} />;
-}
 
 export default function NotificationSettings() {
   const s = useStyles();
@@ -50,6 +45,12 @@ export default function NotificationSettings() {
   const [allowed, setAllowed] = useState(true);
   const [sent, setSent] = useState(false);
   const [quietOpen, setQuietOpen] = useState(false);
+  const [hoursOpen, setHoursOpen] = useState(false);
+  const [trafficOpen, setTrafficOpen] = useState(false);
+  const [learn, setLearn] = useState(false);
+  const router = useRouter();
+  const [labo] = useLabo();
+  const green = scheme === "dark" ? "#30D158" : "#1F9D47";
   useEffect(() => {
     notificationsAllowed().then(setAllowed);
   }, []);
@@ -79,24 +80,39 @@ export default function NotificationSettings() {
     reschedule();
   };
 
+  const laboOn = !!labo.live_trip;
   return (
-    <SubPage title="Alertes" testID="settings-notifications" lead="Ce que le téléphone vous signale : l’heure de partir, le trafic de vos lignes, l’agenda.">
-      {!allowed ? (
-        <Group footer="Les notifications de OptiGo sont coupées sur ce téléphone.">
-          <Row
-            testID="notif-allow"
-            icon="bell-off"
-            tint={TINT.red}
-            label="Autoriser les notifications"
-            onPress={async () => {
-              await turnOn();
-              if (!(await notificationsAllowed())) Linking.openSettings();
-            }}
-          />
-        </Group>
-      ) : null}
+    <SubPage title="Notifications" testID="settings-notifications">
+      {/* V11 (D15 · D16 · S08, maquette « notifs-v11 ») : l'autorisation du téléphone en tête */}
+      <Group>
+        <Row
+          testID={allowed ? "notif-allowed" : "notif-allow"}
+          icon="bell"
+          tint={TINT.red}
+          label="Sur ce téléphone"
+          chevron={!allowed}
+          right={
+            allowed ? (
+              <View style={s.allowed}>
+                <Lucide name="check" size={17} color={green} />
+                <Text style={[s.allowedText, { color: green }]}>{t("Autorisées")}</Text>
+              </View>
+            ) : undefined
+          }
+          value={allowed ? undefined : t("Autoriser")}
+          onPress={
+            allowed
+              ? undefined
+              : async () => {
+                  await turnOn();
+                  if (!(await notificationsAllowed())) Linking.openSettings();
+                }
+          }
+        />
+      </Group>
 
-      {/* trois préréglages : un toucher règle tout ; un réglage changé à la main donne « Sur mesure » */}
+      {/* Combien : un toucher règle tout ; un réglage changé à la main donne « Sur mesure » */}
+      <Text style={s.head}>{t("Combien")}</Text>
       <View style={[s.presets, { backgroundColor: scheme === "dark" ? "rgba(118,118,128,0.24)" : "rgba(118,118,128,0.12)" }]} testID="notif-presets">
         {(Object.keys(NOTIF_PRESETS) as NotifPreset[]).map((k) => {
           const on = preset === k;
@@ -115,152 +131,117 @@ export default function NotificationSettings() {
         })}
       </View>
       <Text style={s.presetNote} testID="notif-preset-text">
-        {PRESET_TEXT[preset ?? "custom"]}
+        {t(PRESET_TEXT[preset ?? "custom"])}
       </Text>
 
-      <Group title="Avant de partir" footer="« Partez maintenant » : touchez « Me prévenir » sur l’accueil ou dans un itinéraire, le téléphone sonne à l’heure de partir.">
-        {linked ? (
-          <View>
-            <MenuRow
-              testID="notif-agenda-lead"
-              icon="calendar-days"
-              tint={TINT.pink}
-              label="Rappels de l’agenda"
-              value={lead}
-              valueLabel={LEADS.find((l) => l.v === lead)?.sub ?? ""}
-              options={LEADS.map((l) => ({ value: l.v, label: l.label }))}
-              onChange={(v) => change({ agenda_lead: v as 0 | 60 | 120 | 180 }, v > 0)}
-            />
-            <Text style={s.phrase}>{lead ? t(`Une notification ${LEADS.find((l) => l.v === lead)?.sub ?? ""} chaque rendez-vous, avec l’heure et le lieu.`) : t("Aucun rappel avant vos rendez-vous.")}</Text>
-          </View>
-        ) : (
-          <ElsewhereRow testID="elsewhere-agenda-link" icon="calendar-days" tint={TINT.pink} label="Rappels de l’agenda" value="Non relié" side="ecran" place="Agenda" to="/reglages/agenda" />
-        )}
-        {linked && lead ? (
-          <Option
-            icon="sun-medium"
-            tint={TINT.orange}
-            label="Journées entières"
-            phrase="Un rappel à 8 h le jour même, pour ce qui dure toute la journée."
-            value={!!p.agenda_all_day}
-            onChange={(x) => change({ agenda_all_day: x }, x)}
-            testID="notif-agenda-all-day"
-          />
-        ) : null}
-      </Group>
-
-      <Group title="Pendant le trajet">
-        <Option
-          icon="moon-star"
-          tint={TINT.indigo}
-          label="Dernier métro"
-          phrase="Le soir, si vous n’êtes pas chez vous, un rappel 30 min avant le dernier métro."
-          value={!!p.last_metro}
-          onChange={(x) => change({ last_metro: x }, x)}
-          testID="notif-last-metro"
-        />
-        <ElsewhereRow testID="elsewhere-live-trip" icon="navigation" tint={TINT.blue} label="Trajet en direct" side={null} place="Labo" to="/reglages/labo" />
+      <Group title="Mes départs">
+        <ToggleRow testID="notif-leave" icon="bell" tint={TINT.orange} label="Me prévenir de partir" value={p.leave !== false} onChange={(x) => change({ leave: x }, x)} />
+        <ToggleRow testID="notif-last-metro" icon="moon-star" tint={TINT.indigo} label="Dernier métro" value={!!p.last_metro} onChange={(x) => change({ last_metro: x }, x)} />
+        <Row testID="elsewhere-live-trip" icon="navigation" tint={TINT.blue} label="Trajet en direct" value={t(laboOn ? "Activé" : "Non")} onPress={() => router.push("/reglages/labo" as any)} />
       </Group>
 
       <Group title="Mes lignes">
-        <Option
-          icon="triangle-alert"
-          tint={TINT.red}
-          label="Alerte trafic du matin"
-          phrase={t(`Si une de vos lignes est perturbée entre ${hhmm(a)} et ${hhmm(b)}, vous êtes prévenu. Android choisit le moment exact.`)}
-          value={!!p.traffic}
-          onChange={(x) => change({ traffic: x }, x)}
-          testID="notif-traffic"
-        />
-        {p.traffic ? (
-          <Option
-            icon="calendar-range"
-            tint={TINT.purple}
-            label="Aussi le week-end"
-            phrase="Le samedi et le dimanche matin aussi."
-            value={!!p.traffic_weekend}
-            onChange={(x) => change({ traffic_weekend: x })}
-            testID="notif-traffic-weekend"
+        <Row testID="notif-traffic" icon="triangle-alert" tint={TINT.red} label="Trafic du matin" value={p.traffic ? `${hhmm(a)} – ${hhmm(b)}` : t("Non")} onPress={() => setTrafficOpen(true)} />
+        <ToggleRow testID="notif-traffic-eve" icon="calendar" tint={TINT.orange} label="Grèves et travaux" value={p.traffic_eve !== false} onChange={(x) => change({ traffic_eve: x }, x)} />
+      </Group>
+
+      <Group title="Le reste">
+        <ToggleRow testID="notif-birthdays" icon="cake" tint={TINT.purple} label="Anniversaires" value={p.birthdays !== false} onChange={(x) => change({ birthdays: x }, x)} />
+        {linked ? (
+          <MenuRow
+            testID="notif-agenda-lead"
+            icon="calendar-days"
+            tint={TINT.pink}
+            label="Rappels de l’agenda"
+            value={lead}
+            valueLabel={LEADS.find((l) => l.v === lead)?.sub ?? ""}
+            options={LEADS.map((l) => ({ value: l.v, label: l.label }))}
+            onChange={(v) => change({ agenda_lead: v as 0 | 60 | 120 | 180 }, v > 0)}
           />
         ) : null}
-        <Option
-          icon="calendar-x"
-          tint={TINT.orange}
-          label="Grèves et travaux"
-          phrase="La veille vers 19 h, ceux de demain sur vos lignes (le vendredi : tout le week-end)."
-          value={p.traffic_eve !== false}
-          onChange={(x) => change({ traffic_eve: x }, x)}
-          testID="notif-traffic-eve"
-        />
+        <Row testID="notif-quiet" icon="moon" tint={TINT.indigo} label="Heures de silence" value={p.quiet ? `${from} – ${to}` : t("Non")} onPress={() => setQuietOpen(true)} />
+        {followAvailable() ? <Row testID="row-phone-alarm" icon="alarm-clock" tint={TINT.orange} label="Réveil du téléphone" onPress={() => router.push("/reglages/reveil-telephone" as any)} /> : null}
       </Group>
 
-      <Group title="Réveil et objet">
-        <Option
-          icon="cake"
-          tint={TINT.purple}
-          label="Anniversaires"
-          phrase="À 9 h, le matin d’un anniversaire enregistré sur l’objet."
-          value={p.birthdays !== false}
-          onChange={(x) => change({ birthdays: x }, x)}
-          testID="notif-birthdays"
-        />
-      </Group>
+      {/* « En savoir plus » : les phrases qui disaient ce qui arrivera ; « Tester » : voir une vraie notification arriver */}
+      <View style={s.links}>
+        <Pressable testID="notif-learn" onPress={() => setLearn(true)} hitSlop={6}>
+          <Text style={[s.link, { color: colors.brandPrimary }]}>{t("En savoir plus")}</Text>
+        </Pressable>
+        <Text style={s.linkDot}> · </Text>
+        <Pressable
+          testID="notif-test"
+          hitSlop={6}
+          onPress={async () => {
+            await turnOn();
+            await notifyNow(t("OptiGo · essai"), t("Voici à quoi ressemble une notification. Tout fonctionne sur ce téléphone."), "traffic", undefined, { always: true });
+            setSent(true);
+            setTimeout(() => setSent(false), 4000);
+          }}
+        >
+          <Text style={[s.link, { color: colors.brandPrimary }]}>{t(sent ? "Envoyée : regardez en haut de l’écran" : "Tester une notification")}</Text>
+        </Pressable>
+      </View>
 
-      <Group title="Silence">
-        <Option
-          icon="moon"
-          tint={TINT.indigo}
-          label="Heures de silence"
-          phrase={
-            p.quiet
-              ? t(`Rien d’automatique ne sonne de ${from} à ${to} : une alerte attend la fin du silence. Ce que vous demandez vous-même passe toujours.`)
-              : t("Les notifications peuvent arriver à toute heure.")
-          }
-          value={!!p.quiet}
-          onChange={(x) => change({ quiet: x })}
-          testID="notif-quiet"
-        />
-        {p.quiet ? <Row testID="notif-quiet-hours" icon="clock" tint={TINT.gray} label="De – à" value={`${from} – ${to}`} onPress={() => setQuietOpen(true)} /> : null}
-      </Group>
+      <Sheet visible={trafficOpen} title={t("Trafic du matin")} onClose={() => setTrafficOpen(false)} testID="notif-traffic-sheet">
+        <Group>
+          <ToggleRow testID="notif-traffic-on" icon="triangle-alert" tint={TINT.red} label="Alerte trafic du matin" value={!!p.traffic} onChange={(x) => change({ traffic: x }, x)} />
+          {p.traffic ? <ToggleRow testID="notif-traffic-weekend" icon="calendar-range" tint={TINT.purple} label="Aussi le week-end" value={!!p.traffic_weekend} onChange={(x) => change({ traffic_weekend: x })} /> : null}
+        </Group>
+        <Text style={s.presetNote}>{t(`Si une de vos lignes est perturbée entre ${hhmm(a)} et ${hhmm(b)}, vous êtes prévenu. Android choisit le moment exact.`)}</Text>
+      </Sheet>
 
-      {/* l'action de la page : voir une vraie notification arriver */}
-      <PressableScale
-        testID="notif-test"
-        scaleTo={0.98}
-        style={[s.test, { backgroundColor: colors.brandHalo }]}
-        onPress={async () => {
-          await turnOn();
-          await notifyNow(t("OptiGo · essai"), t("Voici à quoi ressemble une notification. Tout fonctionne sur ce téléphone."), "traffic", undefined, { always: true });
-          setSent(true);
-          setTimeout(() => setSent(false), 4000);
-        }}
-      >
-        <Text style={[s.testText, { color: colors.brandPrimary }]}>{sent ? "Envoyée : regardez en haut de l’écran" : "Tester une notification"}</Text>
-      </PressableScale>
-
+      <Sheet visible={quietOpen} title={t("Heures de silence")} onClose={() => setQuietOpen(false)} testID="notif-quiet-sheet">
+        <Group>
+          <ToggleRow testID="notif-quiet-on" icon="moon" tint={TINT.indigo} label="Heures de silence" value={!!p.quiet} onChange={(x) => change({ quiet: x })} />
+          {p.quiet ? <Row testID="notif-quiet-hours" icon="clock" tint={TINT.gray} label="De – à" value={`${from} – ${to}`} onPress={() => setHoursOpen(true)} /> : null}
+        </Group>
+        <Text style={s.presetNote}>{t("Pendant ces heures, rien d’automatique ne sonne : une alerte attend la fin du silence. Ce que vous demandez vous-même passe toujours.")}</Text>
+      </Sheet>
       <QuietHoursSheet
-        visible={quietOpen}
+        visible={hoursOpen}
         start={from}
         end={to}
         title="Heures de silence"
         description="Pendant ces heures, rien d’automatique ne sonne. Une alerte attend la fin du silence."
-        onClose={() => setQuietOpen(false)}
+        onClose={() => setHoursOpen(false)}
         onSave={(x, y) => {
-          setQuietOpen(false);
+          setHoursOpen(false);
           change({ quiet_from: x, quiet_to: y });
         }}
       />
-      {followAvailable() ? (
-        <Section title="Réveil du téléphone">
-          <PhoneAlarmPart />
-        </Section>
-      ) : null}
+
+      <Sheet visible={learn} title={t("Notifications")} onClose={() => setLearn(false)} testID="notif-learn-sheet">
+        <View style={{ gap: 14, paddingBottom: 8 }}>
+          {[
+            ["Me prévenir de partir", "Touchez « Me prévenir » sur l’accueil ou dans un itinéraire : le téléphone sonne à l’heure de partir."],
+            ["Dernier métro", "Le soir, si vous n’êtes pas chez vous, un rappel 30 min avant le dernier métro."],
+            ["Trafic du matin", "Si une de vos lignes est perturbée le matin, vous êtes prévenu."],
+            ["Grèves et travaux", "La veille vers 19 h, ceux de demain sur vos lignes (le vendredi : tout le week-end)."],
+            ["Anniversaires", "À 9 h, le matin d’un anniversaire enregistré sur l’objet."],
+            ["Rappels de l’agenda", "Avant vos rendez-vous, avec l’heure et le lieu (agenda relié dans Mon écran › Agenda)."],
+          ].map(([h, x]) => (
+            <View key={h} style={{ gap: 3 }}>
+              <Text style={s.learnTitle}>{t(h)}</Text>
+              <Text style={s.learnText}>{t(x)}</Text>
+            </View>
+          ))}
+        </View>
+      </Sheet>
     </SubPage>
   );
 }
 
 const useStyles = makeStyles((c) => ({
-  presets: { marginTop: 18, borderRadius: 14, padding: 3, flexDirection: "row" },
+  head: { marginTop: 22, marginBottom: 8, paddingHorizontal: 16, fontFamily: fonts.regular, fontSize: 13, color: c.muted, textTransform: "uppercase", letterSpacing: 0.3 },
+  allowed: { flexDirection: "row", alignItems: "center", gap: 6 },
+  allowedText: { fontFamily: fonts.regular, fontSize: 17 },
+  links: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", paddingHorizontal: 16, paddingTop: 10 },
+  link: { fontFamily: fonts.regular, fontSize: 15 },
+  linkDot: { fontFamily: fonts.regular, fontSize: 15, color: c.muted },
+  learnTitle: { fontFamily: fonts.semibold, fontSize: 16, color: c.onSurface },
+  learnText: { fontFamily: fonts.regular, fontSize: 15, lineHeight: 21, color: c.muted },
+  presets: { marginTop: 0, borderRadius: 14, padding: 3, flexDirection: "row" },
   preset: { flex: 1, height: 36, borderRadius: 11, alignItems: "center", justifyContent: "center" },
   presetText: { fontFamily: fonts.medium, fontSize: 16 },
   presetNote: { paddingHorizontal: 16, paddingTop: 8, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: c.muted },

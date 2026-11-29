@@ -1,91 +1,174 @@
-// Réglages › Nouveautés : ce qui change avec la dernière version, en grandes lignes (le détail est dans À propos).
-// V10 : un bandeau « OptiGo 10 », puis une grande carte par nouveauté.
-import Lucide from "@react-native-vector-icons/lucide";
+// Réglages › Nouveautés (V11, D32) : comprendre une version en 20 secondes, dans l'esprit d'HyperOS 4 et d'iOS. En tête,
+// la version installée et sa date ; puis deux ou trois nouveautés, chacune en grande carte : un titre, une phrase, une
+// illustration dessinée (pas de captures de l'appli), les « Nouveau : … » en points, et « Essayer » qui ouvre la
+// fonction. Les corrections et les versions précédentes sont repliées en bas.
 import { useRouter } from "expo-router";
-import { useEffect } from "react";
-import { Image, View } from "react-native";
+import { useEffect, useState } from "react";
+import { Pressable, View } from "react-native";
 
-import { SubPage, TINT, useGrouped } from "@/src/components/IosList";
 import { Appear } from "@/src/components/Appear";
+import { Group, Row, SubPage, TINT, useGrouped } from "@/src/components/IosList";
+import { ArtKind, NewsArt } from "@/src/components/NewsArt";
+import { Sheet } from "@/src/components/Sheet";
 import { Text } from "@/src/components/TText";
-import { PressableScale } from "@/src/components/ui";
-import { t } from "@/src/i18n";
-import { markNewsSeen } from "@/src/news";
-import { fonts, makeStyles, useTheme, radii } from "@/src/theme";
+import { CHANGELOG } from "@/src/changelog";
+import { locale, t } from "@/src/i18n";
+import { installedAt, markNewsSeen } from "@/src/news";
+import { fonts, makeStyles, useTheme } from "@/src/theme";
 
-// V10 : une grande carte par nouveauté, avec une vraie image de l'appli (assets/images/news), et un lien pour essayer
-const IMG = {
-  accueil: require("../../assets/images/news/accueil.jpg"),
-  programme: require("../../assets/images/news/programme.jpg"),
-  reglages: require("../../assets/images/news/reglages.jpg"),
-  horaires: require("../../assets/images/news/horaires.jpg"),
-  lieux: require("../../assets/images/news/lieux.jpg"),
-  trains: require("../../assets/images/news/trains.jpg"),
-  magazine: require("../../assets/images/news/magazine.jpg"),
-};
-const NEWS: { icon: string; tint: string; title: string; text: string; img?: keyof typeof IMG; go?: string }[] = [
-  { icon: "house", tint: TINT.blue, title: "Un accueil plus clair", text: "L’aperçu dans son cadre, la couleur de l’appli au choix.", img: "accueil", go: "/reglages/apparence" },
-  { icon: "download", tint: TINT.green, title: "Mises à jour sans réinstaller", text: "L’appli se met à jour toute seule, sans nouvel APK.", go: "/reglages/mise-a-jour" },
-  { icon: "calendar-clock", tint: TINT.purple, title: "Le Programme", text: "La semaine et le week-end, des moments dans la journée, la nuit.", img: "programme", go: "/reglages/planning?from=home" },
-  { icon: "sliders-horizontal", tint: TINT.gray, title: "Des réglages plus simples", text: "Chaque réglage à un seul endroit, les pages réunies.", img: "reglages", go: "/mon-ecran" },
-  { icon: "clock", tint: TINT.orange, title: "Des horaires plus légers", text: "La fréquence pour le métro, les trains d’une gare.", img: "horaires", go: "/horaires" },
-  { icon: "map", tint: TINT.teal, title: "Toute la France", text: "Chaque réseau partout où il passe, le direct pour 35 réseaux de plus.", img: "lieux", go: "/departs" },
-  { icon: "train-front", tint: TINT.indigo, title: "Les gares SNCF", text: "Retards et trains supprimés, sans clé à créer.", img: "trains", go: "/horaires" },
-  { icon: "newspaper", tint: TINT.red, title: "Le nouveau Magazine", text: "Sur l’objet : les départs comme une page de journal.", img: "magazine", go: "/reglages/style" },
+// les nouveautés de la version (les corrections sont à part). V11 suite (point 13, maquette « Nouveautés 11.0 ») : trois
+// cartes en tête — les raccourcis à leur place, toutes les gares avec la voie, et « Et aussi » (le reste, en points).
+type Feature = { art?: ArtKind; title: string; sub?: string; notes?: string[]; list?: string[]; go?: string };
+const FEATURES: Feature[] = [
+  {
+    art: "places",
+    title: "Les raccourcis à leur place",
+    sub: "Ceux de l’écran sur Mon écran, ceux des trajets sur Mes transports.",
+    notes: ["Nouveau : Rafraîchir, Minuteur, Anniversaire et Météo pour l’écran", "Nouveau : agrandir ou réduire en douceur"],
+    go: "/dashboard",
+  },
+  {
+    art: "voie",
+    title: "Toutes les gares, avec la voie",
+    sub: "Départs et arrivées, et le tableau change dès qu’on choisit une gare.",
+    go: "/reglages/style",
+  },
+  {
+    title: "Et aussi",
+    list: [
+      "Votre dernier écran, retrouvé en vous connectant",
+      "Transport : le nombre de lignes et leur ordre",
+      "Maison : la séparation change à l’instant",
+      "Le widget suit votre phrase",
+      "L’icône et la couleur choisies, sur le téléphone",
+      "Une carte plus fluide, et les rames en direct",
+    ],
+  },
+  {
+    art: "accueils",
+    title: "Deux accueils, deux rôles clairs",
+    sub: "Mon écran pour l’objet au mur, Mes transports pour vos trajets.",
+    notes: [
+      "Nouveau : la barre du bas en deux dessins, les titres à la même hauteur",
+      "Nouveau : chaque ligne de Mon écran dit sa valeur (Épuré, votre station, le programme, l’objet connecté)",
+      "Nouveau : les Réglages rangés en quatre familles",
+    ],
+    go: "/dashboard",
+  },
+  {
+    art: "reveil",
+    title: "Un réveil fiable",
+    sub: "Ce que l’objet a vraiment reçu, jamais un ancien réglage.",
+    notes: ["Nouveau : « confirmé à 7:02 » sous chaque réveil", "Nouveau : un réveil éteint reste éteint", "Nouveau : la sonnerie et le volume dans leur page"],
+    go: "/reglages/reveils",
+  },
+  {
+    art: "raccourcis",
+    title: "Raccourcis et widgets à votre main",
+    sub: "Un appui long suffit : rien de plus dans les réglages.",
+    notes: [
+      "Nouveau : changer, déplacer, retirer un raccourci, ou tirer son coin pour le mettre en grand",
+      "Nouveau : les widgets à leur vraie forme, et « Créer » pour décrire le vôtre",
+      "Nouveau : les gares en départs et arrivées, la voie dès qu’elle est annoncée",
+    ],
+    go: "/widgets",
+  },
 ];
+const FIXES = (CHANGELOG[0]?.items ?? []).filter((x) => x.startsWith("Corrections"));
 
 export default function WhatsNew() {
   const s = useStyles();
   const g = useGrouped();
   const router = useRouter();
   const { colors } = useTheme();
+  const [at, setAt] = useState<number | null>(null);
+  const [sheet, setSheet] = useState<"fixes" | "older" | null>(null);
+  const rel = CHANGELOG[0];
   useEffect(() => {
-    markNewsSeen(); // la carte de l'accueil ne revient plus
-  }, []);
+    markNewsSeen(); // le résumé de l'accueil ne revient plus
+    installedAt(rel?.version ?? "").then(setAt).catch(() => undefined);
+  }, [rel?.version]);
+  const when = at ? new Date(at).toLocaleDateString(locale(), { day: "numeric", month: "long" }) : null;
+  const fixes = FIXES.length ? FIXES[0].replace(/^Corrections\s*:\s*/, "").split(/\s*;\s*/) : [];
   return (
     <SubPage title="Nouveautés" testID="whats-new">
-      <View style={[s.hero, { backgroundColor: colors.brandPrimary }]}>
-        <Text style={s.heroTitle}>{t("OptiGo 10")}</Text>
-        <Text style={s.heroText}>{t("Plus clair, plus simple, et toute la France en direct.")}</Text>
-      </View>
-      {NEWS.map((n, i) => (
-        <Appear key={n.title} delay={60 + i * 50}>
-          <PressableScale disabled={!n.go} onPress={() => n.go && router.push(n.go as any)} scaleTo={0.98} style={[s.card, { backgroundColor: g.card }]} testID={`news-${i}`}>
-            {n.img ? (
-              <View style={[s.img, { borderColor: colors.divider }]}>
-                <Image source={IMG[n.img]} style={{ position: "absolute", left: 0, top: 0, right: 0, bottom: 0, width: "100%", height: "100%" }} resizeMode="contain" />
+      <Text style={s.version} testID="whats-new-version">
+        {`OptiGo ${(rel?.version ?? "").replace(/\.0$/, "")}${when ? ` · ${t("installée le")} ${when}` : ""}`}
+      </Text>
+
+      {FEATURES.map((f, i) => (
+        <Appear key={f.title} delay={40 + i * 60}>
+          <View style={[s.card, { backgroundColor: g.card }]} testID={`news-${i}`}>
+            <Text style={s.title}>{t(f.title)}</Text>
+            {f.sub ? <Text style={s.sub}>{t(f.sub)}</Text> : null}
+            {f.art ? (
+              <View style={{ marginTop: 14, marginBottom: f.art === "places" || f.art === "voie" ? -6 : 0 }}>
+                <NewsArt kind={f.art} />
               </View>
-            ) : (
-              <View style={[s.img, s.imgIcon, { backgroundColor: n.tint + "1F", borderColor: colors.divider }]}>
-                <Lucide name={n.icon as any} size={52} color={n.tint} />
+            ) : null}
+            {f.notes?.length ? <Text style={s.notesHead}>{t("Notes :")}</Text> : null}
+            {(f.notes ?? f.list ?? []).map((n) => (
+              <View key={n} style={s.note}>
+                <Text style={s.dot}>•</Text>
+                <Text style={s.noteText}>{t(n)}</Text>
               </View>
-            )}
-            <View style={s.body}>
-              <Text style={s.title}>{t(n.title)}</Text>
-              <Text style={s.text}>{t(n.text)}</Text>
-              {n.go ? <Text style={[s.go, { color: colors.brandPrimary }]}>{t("Essayer")} ›</Text> : null}
-            </View>
-          </PressableScale>
+            ))}
+            {f.go ? (
+              <Pressable testID={`news-try-${i}`} onPress={() => router.push(f.go as any)} hitSlop={8} style={{ alignSelf: "flex-start", marginTop: 12 }}>
+                <Text style={[s.go, { color: colors.brandPrimary }]}>{`${t("Essayer")} ›`}</Text>
+              </Pressable>
+            ) : null}
+          </View>
         </Appear>
       ))}
-      <PressableScale onPress={() => router.push("/reglages/apropos")} scaleTo={0.98} style={s.more}>
-        <Text style={[s.moreText, { color: colors.brandPrimary }]}>{t("Tout le détail, version par version")}</Text>
-      </PressableScale>
+
+      {/* repliés : les corrections et les versions précédentes */}
+      <Group>
+        <Row testID="news-fixes" icon="check" tint={TINT.green} label={t(`${fixes.length} corrections`)} sub={fixes.slice(0, 2).join(", ")} onPress={() => setSheet("fixes")} />
+        <Row testID="news-older" icon="clock" tint={TINT.gray} label="Versions précédentes" onPress={() => setSheet("older")} />
+      </Group>
+      <View style={{ height: 30 }} />
+
+      <Sheet visible={sheet === "fixes"} title={t("Corrections")} onClose={() => setSheet(null)} testID="news-fixes-sheet">
+        <View style={{ gap: 10, paddingBottom: 8 }}>
+          {fixes.map((x) => (
+            <View key={x} style={s.note}>
+              <Text style={s.dot}>•</Text>
+              <Text style={s.noteText}>{t(x.charAt(0).toUpperCase() + x.slice(1))}</Text>
+            </View>
+          ))}
+        </View>
+      </Sheet>
+      <Sheet visible={sheet === "older"} title={t("Versions précédentes")} onClose={() => setSheet(null)} testID="news-older-sheet">
+        <View style={{ gap: 18, paddingBottom: 8 }}>
+          {CHANGELOG.slice(1).map((r) => (
+            <View key={r.version} style={{ gap: 4 }}>
+              <Text style={s.oldTitle}>{`OptiGo ${r.version} · ${t(r.title)}`}</Text>
+              <Text style={s.oldDate}>{r.date}</Text>
+              {r.items.map((x) => (
+                <View key={x} style={s.note}>
+                  <Text style={s.dot}>•</Text>
+                  <Text style={[s.noteText, { fontSize: 15 }]}>{t(x)}</Text>
+                </View>
+              ))}
+            </View>
+          ))}
+        </View>
+      </Sheet>
     </SubPage>
   );
 }
 
 const useStyles = makeStyles((c) => ({
-  hero: { marginTop: 14, borderRadius: radii.card, padding: 18, gap: 4 },
-  heroTitle: { fontFamily: fonts.bold, fontSize: 28, letterSpacing: -0.5, color: "#FFFFFF" },
-  heroText: { fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: "rgba(255,255,255,0.9)" },
-  card: { marginTop: 12, borderRadius: radii.card, overflow: "hidden" },
-  img: { width: "100%", aspectRatio: 690 / 316, borderBottomWidth: 1, overflow: "hidden" },
-  imgIcon: { alignItems: "center", justifyContent: "center" },
-  body: { paddingHorizontal: 14, paddingTop: 12, paddingBottom: 14, gap: 3 },
-  title: { fontFamily: fonts.semibold, fontSize: 17, color: c.onSurface },
-  text: { fontFamily: fonts.regular, fontSize: 14, lineHeight: 19, color: c.muted },
-  go: { fontFamily: fonts.semibold, fontSize: 14, marginTop: 6 },
-  more: { alignItems: "center", paddingVertical: 20 },
-  moreText: { fontFamily: fonts.semibold, fontSize: 15.5 },
+  version: { paddingHorizontal: 4, marginTop: 2, fontFamily: fonts.regular, fontSize: 17, color: c.muted },
+  card: { marginTop: 16, borderRadius: 26, paddingHorizontal: 18, paddingTop: 20, paddingBottom: 18 },
+  title: { fontFamily: fonts.bold, fontSize: 23, lineHeight: 28, letterSpacing: -0.4, color: c.onSurface },
+  sub: { marginTop: 4, fontFamily: fonts.regular, fontSize: 16, lineHeight: 22, color: c.muted },
+  notesHead: { marginTop: 18, marginBottom: 6, fontFamily: fonts.bold, fontSize: 17, color: c.onSurface },
+  note: { flexDirection: "row", gap: 10, paddingVertical: 3 },
+  dot: { fontFamily: fonts.bold, fontSize: 17, lineHeight: 23, color: c.onSurface },
+  noteText: { flex: 1, fontFamily: fonts.regular, fontSize: 16, lineHeight: 23, color: c.onSurface },
+  go: { fontFamily: fonts.semibold, fontSize: 16 },
+  oldTitle: { fontFamily: fonts.semibold, fontSize: 16, color: c.onSurface },
+  oldDate: { fontFamily: fonts.regular, fontSize: 13, color: c.muted, marginBottom: 4 },
 }));

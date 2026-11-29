@@ -5,9 +5,22 @@
 {$DOMAIN} {
 	encode zstd gzip
 
+	# V11 (Q01) : en-têtes de sécurité partout (site, appli web, serveur) : HTTPS imposé au navigateur pendant un an, pas
+	# d'affichage dans le cadre d'un autre site, pas de devinette du type de fichier, et l'adresse de la page gardée pour soi
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		X-Frame-Options SAMEORIGIN
+		Permissions-Policy "camera=(self), microphone=(), payment=(), usb=()"
+		-Server
+	}
+
 	@api path /api/* /health /t/*
 	handle @api {
-		reverse_proxy api:8000
+		reverse_proxy api:8000 {
+			header_down -Server  # V11 (Q01) : ne pas dire quel serveur tourne derrière
+		}
 	}
 
 	# L’application web et ses liens directs, y compris depuis l’écran d’accueil iOS.

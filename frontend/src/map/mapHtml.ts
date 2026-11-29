@@ -33,7 +33,7 @@ export type MapHtmlOpts = {
   web?: boolean;
 };
 
-export const MAPLIBRE_VERSION = "4.7.1";
+export const MAPLIBRE_VERSION = "5.6.0"; // V11 (Q06) : la version 5, plus rapide sur téléphone
 
 // les carreaux de tracés : finesse du serveur (selon le zoom de l'appli, tuiles de 256 px) → taille du carreau
 // (niveau de tuile : 12 ≈ 6,4 km, 11 ≈ 13 km, 9 ≈ 51 km à l'équateur) et zoom envoyé au serveur
@@ -56,8 +56,8 @@ html,body,#map{margin:0;padding:0;width:100%;height:100%;overflow:hidden;backgro
 .maplibregl-marker{position:absolute;top:0;left:0;will-change:transform}
 #attr{position:absolute;left:8px;bottom:4px;font:10px/14px -apple-system,Roboto,sans-serif;color:rgba(0,0,0,.5);pointer-events:none;z-index:2}
 body.dk #attr{color:rgba(255,255,255,.55)}
-.me{width:22px;height:22px;border-radius:50%;background:#0A84FF;border:3px solid #fff;box-sizing:border-box;box-shadow:0 1px 4px rgba(0,0,0,.35)}
-.me:before{content:"";position:absolute;left:-14px;top:-14px;width:44px;height:44px;border-radius:50%;background:rgba(10,132,255,.22);animation:pulse 2.4s ease-out infinite}
+.me{width:22px;height:22px;border-radius:50%;background:var(--acc,#0A84FF);border:3px solid #fff;box-sizing:border-box;box-shadow:0 1px 4px rgba(0,0,0,.35)}
+.me:before{content:"";position:absolute;left:-14px;top:-14px;width:44px;height:44px;border-radius:50%;background:rgba(10,132,255,.22);background:color-mix(in srgb,var(--acc,#0A84FF) 22%,transparent);animation:pulse 2.4s ease-out infinite}
 @keyframes pulse{0%{transform:scale(.4);opacity:1}100%{transform:scale(1.4);opacity:0}}
 .pin{width:34px;height:46px;transform-origin:50% 100%;animation:drop .38s cubic-bezier(.2,1.4,.4,1)}
 @keyframes drop{0%{transform:translateY(-26px) scale(.7);opacity:0}100%{transform:none;opacity:1}}
@@ -68,6 +68,7 @@ var O=${init};
 var map=null,ready=false,queue=[],cur=O.style,applied=O.style,raster=false,sat=O.sat,NET=O.net,API=O.api,meMk=null,pinMk=null,selP=null,selColor=null;
 var appStops=[],appVer=0,whole={},wholeAt=null,wholeBusy=false,wholeSig="",cells={},cellUse=0,netVer=0,netSig="",netTimer=null,inflight=0,waiting=[],velib={key:"",at:0,data:null},shape=null,movs={},lineGeo={};
 var EMPTY={type:"FeatureCollection",features:[]};
+var ACC="#0A84FF"; // V11 (Q04) : la couleur de l'appli (Apparence), envoyée par l'appli : position, station choisie, épingle
 ${NET_RULES_JS}
 ${STOPS_RULES_JS}
 function post(m){var s=JSON.stringify(m);try{if(window.ReactNativeWebView)window.ReactNativeWebView.postMessage(s);else if(window.parent&&window.parent!==window)window.parent.postMessage({__qh:s},"*")}catch(e){}}
@@ -176,16 +177,16 @@ function start(){if(started)return;started=true;
   try{
     map=new maplibregl.Map({container:"map",style:cur,center:[O.lon,O.lat],zoom:O.zoom-1,minZoom:2,maxZoom:19,maxPitch:60,attributionControl:false,
       pixelRatio:Math.min(window.devicePixelRatio||1,2),validateStyle:false,dragRotate:false,pitchWithRotate:false,touchPitch:true,
-      fadeDuration:150,maxTileCacheSize:256,refreshExpiredTiles:false,renderWorldCopies:true,localIdeographFontFamily:"sans-serif"});
+      fadeDuration:150,maxTileCacheSize:256,refreshExpiredTiles:false,renderWorldCopies:false,localIdeographFontFamily:"sans-serif"});
   }catch(e){post({type:"error",why:"map"});return}
   map.touchZoomRotate.disableRotation();
   map.on("styleimagemissing",function(e){try{treeImg(e.id)}catch(x){}});
   // les tuiles vectorielles ne viennent pas (réseau, serveur) : fond en images
   var got=false,fell=false;
-  function fallback(){if(got||fell)return;fell=true;raster=true;apply(cur);setAttr();post({type:"log",msg:"raster"})}
-  var timer=setTimeout(fallback,9000);
+  function fallback(why){if(got||fell)return;fell=true;raster=true;apply(cur);setAttr();post({type:"log",msg:"raster "+(why||"")})}
+  var timer=setTimeout(function(){fallback("9 s sans tuile")},9000);
   map.on("sourcedata",function(e){if(e.sourceId==="omt"&&e.tile){got=true;clearTimeout(timer)}});
-  map.on("error",function(e){var src=e&&e.sourceId;var msg=String(e&&e.error&&e.error.message||"");if(!got&&(src==="omt"||/openfreemap|tiles\\.json|planet/i.test(msg)))fallback()});
+  map.on("error",function(e){var src=e&&e.sourceId;var msg=String(e&&e.error&&e.error.message||"");if(!got&&(src==="omt"||/openfreemap|tiles\\.json|planet/i.test(msg)))fallback((src||"")+" "+msg)});
   // V10 (vitesse) : la carte se montre et reçoit ses données dès que son style est lu, sans attendre toutes les tuiles
   // de la première vue (« load ») : les stations et les lignes apparaissent pendant que le fond se dessine
   function first(){if(ready)return;ready=true;setAttr();post({type:"ready",raster:raster});
@@ -194,9 +195,9 @@ function start(){if(started)return;started=true;
   // par précaution : une fois la carte entièrement chargée, stations et lignes sont reposées une fois (si un envoi fait
   // plus tôt, pendant la lecture du style, avait été perdu)
   map.once("load",function(){if(ready)refill()});
-  map.on("moveend",function(){region();net()});
-  var lastMove=0;map.on("move",function(){var t=Date.now();if(t-lastMove>350){lastMove=t;net()}});
-  map.on("movestart",function(e){if(e&&e.originalEvent)post({type:"gesture"})});
+  map.on("moveend",function(){gest=false;region();net();if(pendingTick){pendingTick=false;tick()}});
+  // V11 (D12) : rien n'est chargé pendant le geste ; tout attend que le doigt s'arrête (moveend, plus haut)
+  map.on("movestart",function(e){if(e&&e.originalEvent){gest=true;selBack=null;post({type:"gesture"})}});
   map.on("click",click);
   longPress();
   setAttr();
@@ -226,7 +227,11 @@ function apply(next){
 function src(id,data){var s=map&&map.getSource(id);if(s)s.setData(data||EMPTY)}
 function refill(){wholeSig="";netSig="";pushNet();pushBus();pushVelib();pushSel();pushShape();pushMov()}
 function pushBus(){src("qh-bus",{type:"FeatureCollection",features:appStops.filter(function(s){return!s.big}).map(function(s){return{type:"Feature",geometry:{type:"Point",coordinates:[s.lon,s.lat]},properties:{id:s.id,name:s.name,color:s.color}}})})}
-function pushSel(){src("qh-sel",selP?{type:"FeatureCollection",features:[{type:"Feature",geometry:{type:"Point",coordinates:[selP.lon,selP.lat]},properties:{color:selColor||"#0A84FF"}}]}:EMPTY)}
+// V11 (M01) : la station touchée fait ressortir ses lignes, les autres s'effacent
+var selHl=null,selBack=null;
+function pushHl(){["qh-line","qh-line-case"].forEach(function(id){if(!map.getLayer(id))return;
+  map.setPaintProperty(id,"line-opacity",selHl&&selHl.length?["interpolate",["linear"],["zoom"],6.5,0,7.5,["case",["in",["concat",["get","mode"],":",["upcase",["get","code"]]],["literal",selHl]],1,0.22]]:["interpolate",["linear"],["zoom"],6.5,0,7.5,1])})}
+function pushSel(){pushHl();src("qh-sel",selP?{type:"FeatureCollection",features:[{type:"Feature",geometry:{type:"Point",coordinates:[selP.lon,selP.lat]},properties:{color:selColor||ACC}}]}:EMPTY)}
 function pushShape(){src("qh-shape",shape||EMPTY)}
 
 // ------------------------------------------------------------------ tracés et stations, par carreaux fixes
@@ -284,14 +289,18 @@ function pushNet(){if(!map||!map.getSource("qh-net"))return;
   // les stations que l'appli connaît déjà et que le réseau n'a pas (réseaux sans tracés, ou en attendant le serveur)
   var extra=netExtras(appStops,wholeIds),sig=ws+"|"+netExtrasSig(extra);
   if(sig!==wholeSig){wholeSig=sig;var feats=[],seen={};
-    wk.forEach(function(k){whole[k].data.forEach(function(f){if(f.properties.kind==="st"){if(seen[f.properties.id])return;seen[f.properties.id]=1}feats.push(f)})});
+    // V11 (D29) : les tracés d'une version partielle (le serveur prépare encore un réseau) ne sont pas dessinés : un
+    // réseau n'apparaît qu'entier, jamais des lignes à moitié tracées ; ses stations, elles, se montrent déjà
+    wk.forEach(function(k){var part=!whole[k].full;whole[k].data.forEach(function(f){if(f.properties.kind==="st"){if(seen[f.properties.id])return;seen[f.properties.id]=1}else if(part)return;feats.push(f)})});
     extra.forEach(function(s){var heavy=(s.modes||"").split(",").filter(function(m){return m&&m!=="bus"});
       feats.push({type:"Feature",geometry:{type:"Point",coordinates:[s.lon,s.lat]},properties:{kind:"st",id:s.id,name:s.name,color:s.color,hub:s.hub?1:0,heavy:heavy.join(","),modes:s.modes,lines:""}})});
     src("qh-net",{type:"FeatureCollection",features:feats})}
   pushBusLines()}
 function pushBusLines(){if(!map.getSource("qh-netbus"))return;if(!busOn()){if(netSig!=="off"){netSig="off";src("qh-netbus",EMPTY)}return}
   var az=map.getZoom()+1,lv=levelOf(az),mk="|"+netModes(),use=[],missing=false;
-  if(lv)viewCells(lv).forEach(function(c){var h=cells[c.key+mk];if(h&&h.data){h.use=++cellUse;use.push(c.key+mk)}else missing=true});
+  if(lv)viewCells(lv).forEach(function(c){var h=cells[c.key+mk];if(h&&h.data){h.use=++cellUse;use.push(c.key+mk)}else if(!h||h.busy)missing=true});
+  // V11 (D29) : tant qu'une case de la vue arrive encore, on garde le dessin d'avant (pas de lignes de bus coupées net)
+  if(lv&&missing&&netSig&&netSig!=="off")return;
   if(lv&&missing){var b=map.getBounds();Object.keys(cells).forEach(function(k){var h=cells[k];if(!h.data||k.indexOf(mk)<0||h.c.level===lv)return;
     var c=h.c,w=c.x/c.n*360-180,e=(c.x+1)/c.n*360-180,nn=tileLat(c.y,c.n),s=tileLat(c.y+1,c.n);
     if(e>=b.getWest()&&w<=b.getEast()&&nn>=b.getSouth()&&s<=b.getNorth())use.push(k)})}
@@ -319,7 +328,7 @@ function snap(parts,p){var best=null;parts.forEach(function(part,pi){for(var i=1
 function handleMov(list){var keep={};(list||[]).forEach(function(m){keep[m.id]=1;var g=lineGeo[m.line];
   if(!g){if(g!==null){lineGeo[m.line]=null;fetch(API+"/map/line/"+encodeURIComponent(m.line)+"?z=13").then(function(r){return r.json()}).then(function(fc){lineGeo[m.line]=lineParts(fc);handleMov(list)}).catch(function(){delete lineGeo[m.line]})}return}
   if(!g.length)return;var tgt=m.st?upstream(g,m):m.p?snap(g,m.p):{part:0,d:(m.frac||0)*g[0].len};if(!tgt)return;
-  var mv=movs[m.id];if(!mv||mv.part!==tgt.part){movs[m.id]={part:tgt.part,from:tgt.d,to:tgt.d,t0:0,ms:0,color:m.color||"#0A84FF",label:m.label||"",g:g}}
+  var mv=movs[m.id];if(!mv||mv.part!==tgt.part){movs[m.id]={part:tgt.part,from:tgt.d,to:tgt.d,t0:0,ms:0,color:m.color||ACC,label:m.label||"",g:g}}
   else{var now=Date.now(),d=mv.ms?mv.from+(mv.to-mv.from)*Math.min(1,(now-mv.t0)/mv.ms):mv.to;mv.from=d;mv.to=tgt.d;mv.t0=now;mv.ms=Math.max(0,m.ms==null?1200:m.ms);mv.color=m.color||mv.color;mv.label=m.label||mv.label}});
   Object.keys(movs).forEach(function(k){if(!keep[k])delete movs[k]});tick()}
 function norm(x){return String(x||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g," ").trim()}
@@ -328,8 +337,9 @@ function stopNamed(name){var n=norm(name);if(!n)return null;var best=null;Object
 function upstream(g,m){var s=snap(g,m.st);if(!s)return null;var T=stopNamed(m.dest);if(!T)return null;var t=snap(g,{lon:T[0],lat:T[1]});
   if(!t||t.part!==s.part||Math.abs(t.d-s.d)<50)return null;var sign=t.d>s.d?-1:1;var part=g[s.part];
   return{part:s.part,d:Math.max(0,Math.min(part.len,s.d+sign*Math.max(0,m.back||0)))}}
-var ticking=false;
-function tick(){if(ticking)return;ticking=true;requestAnimationFrame(function(){ticking=false;var now=Date.now(),more=false;pushMov(now);
+// V11 (Q06) : pendant que le doigt bouge la carte, les rames ne sont pas redessinées (tout le temps de dessin va au geste)
+var ticking=false,gest=false,pendingTick=false;
+function tick(){if(ticking)return;ticking=true;requestAnimationFrame(function(){ticking=false;if(gest){pendingTick=true;return}var now=Date.now(),more=false;pushMov(now);
   Object.keys(movs).forEach(function(k){var m=movs[k];if(m.ms&&now-m.t0<m.ms)more=true});if(more)tick()})}
 function pushMov(now){now=now||Date.now();src("qh-mov",{type:"FeatureCollection",features:Object.keys(movs).map(function(k){var m=movs[k],t=m.ms?Math.min(1,(now-m.t0)/m.ms):1,e=t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
   return{type:"Feature",geometry:{type:"Point",coordinates:at(m.g[m.part],m.from+(m.to-m.from)*e)},properties:{id:k,color:m.color,label:m.label}}})})}
@@ -339,13 +349,19 @@ function handle(m){
   if(m.type==="style"){O.attr=m.attr||O.attr;sat=!!m.sat;var nn=m.net||NET,changed=!same(nn,NET);NET=nn;
     document.body.style.background=m.bg||document.body.style.background;document.body.className=m.dark?"dk":"";
     apply(m.style);setAttr();if(changed){netSig="";net();pushVelib()}}
+  else if(m.type==="acc"){ACC=m.c||ACC;document.documentElement.style.setProperty("--acc",ACC);if(ready)pushSel()}
   else if(m.type==="stops"){appStops=m.list||[];appVer++;pushBus();pushNet()}
-  else if(m.type==="sel"){selP=m.p||null;selColor=m.color||null;pushSel()}
+  else if(m.type==="sel"){var wasSel=!!selP;selP=m.p||null;selColor=m.color||null;selHl=m.hl||null;pushSel();
+    if(!selP&&wasSel&&selBack){var b=selBack;selBack=null;map.easeTo({center:b.c,zoom:b.z,duration:350})}
+    // V11 (C08) : la station touchée reste visible au-dessus de la fiche ; la carte ne bouge que si elle serait cachée
+    if(selP&&m.hide){var pt=map.project([selP.lon,selP.lat]),H=map.getCanvas().clientHeight,W=map.getCanvas().clientWidth;
+      if(pt.y>H-m.hide-30||pt.y<90||pt.x<20||pt.x>W-20){if(!wasSel||!selBack)selBack={c:map.getCenter(),z:map.getZoom()};
+        map.easeTo({center:[selP.lon,selP.lat],offset:[0,-m.hide/2],duration:350})}}}
   else if(m.type==="me"){if(!m.p){if(meMk){meMk.remove();meMk=null}return}
     if(!meMk){var e=document.createElement("div");e.className="me";meMk=new maplibregl.Marker({element:e}).setLngLat([m.p.lon,m.p.lat]).addTo(map)}else meMk.setLngLat([m.p.lon,m.p.lat])}
   else if(m.type==="pin"){if(pinMk){pinMk.remove();pinMk=null}if(!m.p)return;
     var e2=document.createElement("div");e2.className="pin";
-    e2.innerHTML='<svg width="34" height="46" viewBox="0 0 34 46"><path d="M17 45c0 0 15-15.5 15-27A15 15 0 0 0 2 18c0 11.5 15 27 15 27z" fill="'+(m.color||"#0A84FF")+'" stroke="#fff" stroke-width="3"/><circle cx="17" cy="18" r="5.2" fill="#fff"/></svg>';
+    e2.innerHTML='<svg width="34" height="46" viewBox="0 0 34 46"><path d="M17 45c0 0 15-15.5 15-27A15 15 0 0 0 2 18c0 11.5 15 27 15 27z" fill="'+(m.color||ACC)+'" stroke="#fff" stroke-width="3"/><circle cx="17" cy="18" r="5.2" fill="#fff"/></svg>';
     pinMk=new maplibregl.Marker({element:e2,anchor:"bottom"}).setLngLat([m.p.lon,m.p.lat]).addTo(map)}
   else if(m.type==="fly"){map.flyTo({center:[m.p.lon,m.p.lat],zoom:m.zoom!=null?m.zoom-1:map.getZoom(),speed:1.6,curve:1.3,essential:true})}
   else if(m.type==="padding"){map.easeTo({padding:{top:m.top||0,bottom:m.bottom||0,left:0,right:0},duration:250})}
@@ -359,12 +375,14 @@ function region(){if(!map)return;var c=map.getCenter();post({type:"region",lat:c
 
 // un toucher : une station (ou un groupe d'arrêts, qu'on ouvre en zoomant), sinon un point
 var TAP=["qh-hub","qh-st","qh-bus","qh-bus-cluster"];
-function stopAt(pt){var r=14;var f=map.queryRenderedFeatures([[pt.x-r,pt.y-r],[pt.x+r,pt.y+r]],{layers:TAP.filter(function(l){return map.getLayer(l)})});
+// V11 (C07) : de loin, une grande station se touche facilement (zone de toucher plus grande)
+function stopAt(pt){var r=map.getZoom()<11?22:14;var f=map.queryRenderedFeatures([[pt.x-r,pt.y-r],[pt.x+r,pt.y+r]],{layers:TAP.filter(function(l){return map.getLayer(l)})});
   if(!f.length)return null;var best=null,bd=1e9;f.forEach(function(x){var p=map.project(x.geometry.coordinates);var big=x.properties.kind==="st"?(x.properties.hub?90:60):0;var d=(p.x-pt.x)*(p.x-pt.x)+(p.y-pt.y)*(p.y-pt.y)-big;if(d<bd){bd=d;best=x}});return best}
 function click(e){if(longFired){longFired=false;return}var f=stopAt(e.point);
   if(f&&f.properties.cluster){var s=map.getSource("qh-bus"),c=f.geometry.coordinates;try{var r=s.getClusterExpansionZoom(f.properties.cluster_id);if(r&&r.then)r.then(function(z){map.easeTo({center:c,zoom:z+0.3})})}catch(x){}return}
   if(f&&f.properties.id){var p=f.properties,c2=f.geometry.coordinates,lines=[];try{lines=p.lines?JSON.parse(p.lines):[]}catch(x){}
-    post({type:"stop",id:p.id,st:{id:p.id,name:p.name,lat:c2[1],lon:c2[0],lines:lines}});return}
+    // V11 (D25) : la station est dessinée sur ses tracés ; on garde sa vraie position (lat0/lon0) pour la suite
+    post({type:"stop",id:p.id,st:{id:p.id,name:p.name,lat:p.lat0!=null?p.lat0:c2[1],lon:p.lon0!=null?p.lon0:c2[0],lines:lines}});return}
   post({type:"press",lat:e.lngLat.lat,lon:e.lngLat.lng})}
 
 // appui long : épingle (au doigt) ; clic droit à la souris

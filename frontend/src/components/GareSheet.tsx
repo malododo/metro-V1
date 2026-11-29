@@ -1,4 +1,5 @@
-// Choisir la grande gare du style « Gare » (Réglages › Transport, et la page Style quand on le choisit sans gare)
+// Choisir la grande gare du style « Gare » (Réglages › Transport, et la page Style quand on le choisit sans gare).
+// V11 suite, point 4 : toutes les gares de France (dès 2 lettres, jusqu'à 30), chacune avec ses trains sous son nom.
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { View } from "react-native";
@@ -18,7 +19,7 @@ export function GareSheet({ visible, onClose }: { visible: boolean; onClose: () 
   const gares = useQuery({
     queryKey: ["gares", q.trim()],
     enabled: visible,
-    queryFn: () => api<{ gares: { id: string; name: string }[]; realtime: boolean }>(`/gares?q=${encodeURIComponent(q.trim())}`),
+    queryFn: () => api<{ gares: { id: string; name: string; kinds?: string }[]; realtime: boolean }>(`/gares?q=${encodeURIComponent(q.trim())}`),
     staleTime: 3600000,
   });
   return (
@@ -33,10 +34,12 @@ export function GareSheet({ visible, onClose }: { visible: boolean; onClose: () 
               icon={gr.id.startsWith("ch:") ? "mountain-snow" : "train-front"}
               tint={TINT.indigo}
               label={gr.name}
+              sub={gr.kinds || undefined}
               chevron={false}
               right={m.device?.gare?.id === gr.id ? <Text style={{ color: colors.brandPrimary, fontFamily: fonts.semibold }}>✓</Text> : undefined}
               onPress={() => {
-                m.patchDevice({ gare: gr, transport_style: "gare" }, { gare: gr, transport_style: "gare" });
+                const gare = { ...gr, board: m.device?.gare?.board ?? "departs" }; // V11 : l'onglet choisi reste
+                m.patchDevice({ gare, transport_style: "gare" }, { gare, transport_style: "gare" });
                 if (m.custom) m.patchProfile({ widgets: null });
                 if (m.mode !== "transport") m.setScreen("transport", m.clockStyle);
                 onClose();

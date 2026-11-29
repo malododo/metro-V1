@@ -23,10 +23,12 @@ INIT = f"""
 localStorage.setItem("device_id", {json.dumps(json.dumps(CODE))});
 localStorage.setItem("tutorial_seen", {json.dumps(json.dumps("1"))});
 localStorage.setItem("lang_pref", {json.dumps(json.dumps("fr"))});
+localStorage.setItem("news_seen", {json.dumps(json.dumps("11.0"))});
 """
 done: list[str] = []
 # V10 (minutes GitHub) : « [captures:horaires,carte] » dans le message du commit ne refait que ces parties-là ;
 # « [captures] » seul refait tout. Parties : accueil lieux tuto telephone lieu programme transport horaires carte maj sombre
+# V11 : reveils11 style11 gare11 ; V11 suite : v11s v11t v11u v11v
 ONLY = {x.strip() for x in os.environ.get("ONLY", "").split(",") if x.strip()}
 
 
@@ -50,7 +52,12 @@ def open_page(ctx, route: str, wait_ms: int = 4000):
 
 
 with sync_playwright() as p:
-    browser = p.chromium.launch()
+    # V11 : sur le serveur netcup, le navigateur tourne dans le conteneur de Playwright (PW_WS) ; ailleurs, lancé ici
+    # La carte a besoin de WebGL : dans le conteneur, sans carte graphique, Chromium le fait au processeur (SwiftShader),
+    # à demander explicitement ; sinon l'appli montre l'ancienne carte en images (fond gris, sans lignes)
+    GL = ["--enable-unsafe-swiftshader", "--use-angle=swiftshader", "--ignore-gpu-blocklist", "--enable-webgl"]
+    browser = (p.chromium.connect(os.environ["PW_WS"], headers={"x-playwright-launch-options": json.dumps({"args": GL})})
+               if os.environ.get("PW_WS") else p.chromium.launch(args=GL))
     ctx = browser.new_context(viewport={"width": 393, "height": 852}, device_scale_factor=2, is_mobile=True, has_touch=True,
                               locale="fr-FR", timezone_id="Europe/Paris")
     ctx.add_init_script(INIT)
@@ -61,12 +68,30 @@ with sync_playwright() as p:
             page.wait_for_timeout(wait_ms)
             return True
         except Exception as e:  # noqa: BLE001
-            done.append(f"appui sur {test_id} impossible : {e}"[:200])
-            return False
+            why = " ".join(str(e).split())
+            # V11 : la raison complète (une seule fois par bouton), puis un appui forcé
+            if not any(d.startswith(f"appui sur {test_id}") for d in done):
+                try:
+                    rects = page.evaluate("(id) => [...document.querySelectorAll(`[data-testid='${id}']`)].map(e => { const r = e.getBoundingClientRect(); return [Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height), getComputedStyle(e).visibility]; })", test_id)
+                except Exception as e3:  # noqa: BLE001
+                    rects = str(e3)[:100]
+                done.append(f"appui sur {test_id} difficile : {len(rects) if isinstance(rects, list) else '?'} élément(s) {rects} — {why[-300:]}")
+            try:
+                page.get_by_test_id(test_id).first.click(timeout=4000, force=True)
+                page.wait_for_timeout(wait_ms)
+                return True
+            except Exception as e2:  # noqa: BLE001
+                done.append(f"appui sur {test_id} impossible : {str(e2)[:200]}")
+                return False
 
     def scroll_end(page, test_id: str = "dashboard-scroll"):
         try:
             page.get_by_test_id(test_id).first.evaluate("el => el.scrollTo(0, el.scrollHeight)")
+            page.wait_for_timeout(500)
+            page.mouse.move(196, 500)  # V11 : et à la molette, si la page défile dans une boîte intérieure
+            for _ in range(8):
+                page.mouse.wheel(0, 900)
+                page.wait_for_timeout(120)
             page.wait_for_timeout(900)
         except Exception as e:  # noqa: BLE001
             done.append(f"défilement de {test_id} impossible : {e}"[:200])
@@ -508,6 +533,818 @@ localStorage.setItem("around_open", {json.dumps(json.dumps("0"))});
             page = open_page(ctx, "/reglages/mise-a-jour" + (f"?apercu={kind}" if kind else ""), 3500)
             shot(page, f"maj-{kind or 'web'}", "Mise à jour de l’appli : " + note)
             page.close()
+
+    # ------------------------------------------------------------------ V11
+    import requests  # noqa: E402
+
+    API = os.environ.get("API", "http://localhost:8001/api").rstrip("/")
+
+    def put(body: dict):
+        try:
+            requests.put(f"{API}/devices/{CODE}", json=body, timeout=30).raise_for_status()
+        except Exception as e:  # noqa: BLE001
+            done.append(f"réglage {list(body)} impossible : {e}"[:200])
+
+    def object_sync():  # l'objet passe voir le serveur : il lit les réveils (« confirmé à … »)
+        try:
+            requests.post(f"{API}/device/{CODE}/sync", json={"wifi_ok": True}, timeout=30)
+        except Exception as e:  # noqa: BLE001
+            done.append(f"synchro de l'objet impossible : {e}"[:200])
+
+    ALARMS = [
+        {"id": "a1", "label": "", "enabled": True, "time": "07:00", "days": [0, 1, 2, 3, 4], "snooze_minutes": 9, "gentle": True, "traffic_advance": 0},
+        {"id": "a2", "label": "Week-end", "enabled": False, "time": "09:30", "days": [5, 6], "snooze_minutes": 9, "gentle": True, "traffic_advance": 0},
+    ]
+    if want("reveils11"):
+        # D28 : sous chaque réveil, ce que l'objet a confirmé ; règle 14 : les explications derrière « En savoir plus »
+        put({"alarms": ALARMS})
+        object_sync()
+        page = open_page(ctx, "/reglages/reveils", 4500)
+        shot(page, "v11-reveils-confirme", "D28 : chaque réveil dit « Allumé / Éteint sur l’objet · confirmé à HH:MM » (l’objet vient de les lire)")
+        if tap(page, "sound-ringtone-page", 3000):
+            shot(page, "v11-sonnerie", "Son › Sonnerie : sa page (sonnerie, volume, votre son, clic, carillon)")
+        page.close()
+        put({"alarms": [ALARMS[0], {**ALARMS[1], "enabled": True}]})  # l'appli change un réveil : l'objet ne l'a pas encore lu
+        page = open_page(ctx, "/reglages/reveils", 4500)
+        shot(page, "v11-reveils-envoi", "D28 : juste après un changement, « Envoi à l’objet… » tant que l’objet ne l’a pas relu")
+        page.close()
+        object_sync()
+
+    if want("style11"):
+        # D26 : « Sur mesure » sous les six styles, qui ouvre l'éditeur existant
+        page = open_page(ctx, "/reglages/style", 6000)
+        scroll_all(page)
+        shot(page, "v11-style-sur-mesure", "D26 : la carte « Sur mesure » sous les six styles")
+        if tap(page, "style-custom", 3500):
+            shot(page, "v11-sur-mesure-editeur", "D26 : elle ouvre l’éditeur de cases (Sur mesure)")
+        page.close()
+
+    if want("gare11"):
+        # D17 / C05 / C06 : l'onglet Départs / Arrivées, « ? » quand la voie n'est pas affichée, l'état dans sa colonne
+        put({"transport_style": "gare", "gare": {"id": "sncf:87686006", "name": "Paris Gare de Lyon", "board": "departs"}})
+        page = open_page(ctx, "/reglages/transport", 7000)
+        shot(page, "v11-gare-departs", "D17 : Transport › style Gare, onglet « Départs » ; colonnes Heure, Train, Destination, Voie, État")
+        if tap(page, "transport-gare-board-arrivees", 6000):
+            shot(page, "v11-gare-arrivees", "D17 : onglet « Arrivées » : la gare d’origine dans la colonne « Provenance »")
+        scroll_all(page)
+        shot(page, "v11-gare-options", "V11 : en style Gare, seulement les options de la gare (plus de « Mes lignes », Séparation ni Informations)")
+        page.close()
+        put({"transport_style": "epure"})
+
+    if want("v11b"):
+        # V11, deuxième série : chaque page comparée à sa maquette (doc V11)
+        put({"transport_style": "epure", "card_style": "filets"})
+        page = open_page(ctx, "/dashboard", 6000)
+        shot(page, "v11b-mon-ecran", "D02 · C03 : Mon écran — Affichage « Épuré », Mes lieux, Programme, L’objet « Connecté » ; barre Mon écran · Mes transports")
+        scroll_end(page)
+        shot(page, "v11b-mon-ecran-bas", "C02 : on fait défiler jusqu’aux tuiles Message, Dessin, Réveil, Fond noir, au-dessus de la barre")
+        if tap(page, "home-tab-telephone", 2500):
+            shot(page, "v11b-mes-transports", "D02 · C01 : Mes transports a son titre, à la même hauteur que Mon écran")
+        page.close()
+        for route, name, note in (
+            ("/reglages/style", "v11b-style", "D26 : la tuile « Sur mesure » sous les six styles"),
+            ("/reglages/transport", "v11b-transport", "D13 : Transport court — Style, Options (avec la ligne Séparation), Informations"),
+            ("/reglages/separations", "v11b-separation", "D13 : la sous-page Séparation, avec les mêmes choix"),
+            ("/settings", "v11b-reglages", "D13 · D16 : Réglages en quatre familles"),
+            ("/mon-ecran", "v11b-reglages-ecran", "D13 · D16 : Réglages de l’écran, « Messages du téléphone »"),
+            ("/reglages/notifications", "v11b-notifications", "D15 : Notifications — autorisées, Combien, Mes départs, Mes lignes, Le reste"),
+            ("/departs", "v11b-mes-lieux", "D13 : le nombre de lignes et leur ordre, maintenant dans Mes lieux"),
+        ):
+            page = open_page(ctx, route, 6000)
+            if route in ("/reglages/style", "/reglages/transport", "/departs"):
+                scroll_all(page)
+            shot(page, name, note)
+            page.close()
+        page = open_page(ctx, "/gare?id=sncf%3A87686006&name=Paris%20Gare%20de%20Lyon", 9000)
+        shot(page, "v11b-gare-departs", "D17 : Horaires › Paris Gare de Lyon, Départs")
+        if tap(page, "gare-tab-arrivees", 7000):
+            shot(page, "v11b-gare-arrivees", "D17 : Arrivées, « de » la gare d’origine")
+        page.close()
+
+    if want("v11c"):
+        # V11, troisième série : Personnaliser (BUG 3), Maison d'origine (D23), langue (D10), présentation (D21)
+        page = open_page(ctx, "/dashboard", 6000)
+        if tap(page, "home-tab-telephone", 2000):
+            scroll_end(page, "phone-scroll")
+            if tap(page, "phone-customize", 2000):
+                shot(page, "v11c-personnaliser", "BUG 3 : la feuille « Personnaliser cette page », avec les interrupteurs de l’appli")
+                try:
+                    page.mouse.move(196, 700)
+                    for _ in range(6):
+                        page.mouse.wheel(0, 500)
+                        page.wait_for_timeout(150)
+                    page.wait_for_timeout(800)
+                except Exception:  # noqa: BLE001
+                    pass
+                shot(page, "v11c-personnaliser-bas", "BUG 3 : la feuille défile jusqu’en bas (Minutes à droite, Ajouter une ligne)")
+        page.close()
+        page = open_page(ctx, "/dashboard", 6000)
+        if tap(page, "home-tab-ecran", 1500) and tap(page, "mode-home", 3500):
+            shot(page, "v11c-maison", "D23 : Maison s’ouvre sans rien activer")
+        page.close()
+        page = open_page(ctx, "/reglages/langue", 3000)
+        shot(page, "v11c-langue", "D10 : « Comme le téléphone », la langue réelle dessous")
+        page.close()
+        tour = browser.new_context(viewport={"width": 393, "height": 852}, device_scale_factor=2, is_mobile=True, has_touch=True, locale="fr-FR", timezone_id="Europe/Paris")
+        tour.add_init_script(INIT.replace('localStorage.setItem("tutorial_seen", "\\"1\\"");', ""))
+        tour.add_init_script('localStorage.removeItem("tutorial_seen");')
+        page = open_page(tour, "/dashboard", 7000)
+        for k in range(1, 7):
+            page.wait_for_timeout(1200)
+            shot(page, f"v11c-tuto-{k}", f"D21 : présentation, étape {k} sur 6")
+            if k < 6 and not tap(page, "home-tour-next", 600):
+                break
+        page.close()
+        tour.close()
+
+    def long_press(page, test_id: str, wait_ms: int = 1500) -> bool:
+        try:
+            el = page.get_by_test_id(test_id).first
+            box = el.bounding_box()
+            page.mouse.move(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
+            page.mouse.down()
+            page.wait_for_timeout(900)
+            page.mouse.up()
+            page.wait_for_timeout(wait_ms)
+            return True
+        except Exception as e:  # noqa: BLE001
+            done.append(f"appui long sur {test_id} impossible : {e}"[:200])
+            return False
+
+    if want("v11d"):
+        # V11, quatrième série : Widgets (D14 · D01) et raccourcis (D18)
+        page = open_page(ctx, "/widgets", 6000)
+        shot(page, "v11d-widgets-tous", "D14 : Widgets › Tous — chaque widget à sa vraie forme")
+        scroll_all(page)
+        shot(page, "v11d-widgets-tous-bas", "D14 : le bas de « Tous » : les autres widgets et « Pour tous les widgets »")
+        page.close()
+        page = open_page(ctx, "/widgets?tab=creer", 5000)
+        try:
+            page.get_by_test_id("widget-creer-texte").first.fill("mon métro du matin et la météo")
+            page.wait_for_timeout(3500)
+        except Exception as e:  # noqa: BLE001
+            done.append(f"phrase du widget impossible : {e}"[:200])
+        shot(page, "v11d-widgets-creer", "D14 : Widgets › Créer — la phrase, ce qui est compris, l’aperçu")
+        page.close()
+        page = open_page(ctx, "/dashboard", 6000)
+        if tap(page, "home-tab-telephone", 2500):
+            if long_press(page, "phone-leave"):
+                shot(page, "v11d-raccourci-menu", "D18 : appui long sur un raccourci de Mes transports — Changer, Déplacer, Retirer, et le coin")
+                if tap(page, "shortcut-resize", 2000):
+                    shot(page, "v11d-raccourci-grand", "D18 : après avoir tiré le coin, le raccourci prend deux places")
+        if tap(page, "home-tab-ecran", 2000):
+            scroll_end(page)
+            if long_press(page, "quick-alarm"):
+                shot(page, "v11d-tuile-menu", "D18 : appui long sur la tuile Réveil de Mon écran")
+                if tap(page, "shortcut-resize", 2000):
+                    scroll_end(page)
+                    shot(page, "v11d-tuile-grande", "D18 : le Réveil en grand montre l’heure et son interrupteur")
+        page.close()
+
+    if want("v11e"):
+        # V11, cinquième série : Nouveautés (D32), le résumé après une mise à jour
+        page = open_page(ctx, "/reglages/nouveautes", 5000)
+        shot(page, "v11e-nouveautes", "D32 : Nouveautés à la façon d’HyperOS 4 — la version, une grande carte par nouveauté, une illustration dessinée")
+        for k in range(1, 4):
+            try:
+                page.get_by_test_id(f"news-{k}").first.scroll_into_view_if_needed()
+                page.wait_for_timeout(900)
+            except Exception:  # noqa: BLE001
+                scroll_all(page)
+            shot(page, f"v11e-nouveautes-{k + 1}", f"D32 : Nouveautés, carte {k + 1}" if k < 3 else "D32 : corrections et versions précédentes, repliées")
+        page.close()
+        fresh = browser.new_context(viewport={"width": 393, "height": 852}, device_scale_factor=2, is_mobile=True, has_touch=True, locale="fr-FR", timezone_id="Europe/Paris")
+        fresh.add_init_script(INIT)
+        fresh.add_init_script('localStorage.removeItem("news_seen");')
+        page = open_page(fresh, "/dashboard", 7000)
+        shot(page, "v11e-resume-maj", "D32 : après la mise à jour, « OptiGo 11 est là », trois choses à savoir (une seule fois)")
+        page.close()
+        fresh.close()
+
+    if want("v11f"):
+        # V11 : hors ligne (D22) — le navigateur coupé du réseau, la page relit ses données au bout de 30 s
+        off = browser.new_context(viewport={"width": 393, "height": 852}, device_scale_factor=2, is_mobile=True, has_touch=True, locale="fr-FR", timezone_id="Europe/Paris")
+        off.add_init_script(INIT)
+        page = open_page(off, "/dashboard", 6000)
+        tap(page, "home-tab-telephone", 2000)
+        off.set_offline(True)
+        page.evaluate("() => window.dispatchEvent(new Event('offline'))")
+        page.wait_for_timeout(36000)
+        shot(page, "v11f-hors-ligne", "D22 : hors ligne — l’heure des données gardées, « Horaire prévu », Trafic grisé et expliqué")
+        off.set_offline(False)
+        page.close()
+        off.close()
+
+    if want("v11g"):
+        # V11 (C08 · D30) : une station touchée sur la carte → la fiche courte (prochains départs, Y aller, Suivre la ligne).
+        # Le banc ne sait pas « toucher » un point de la carte : on envoie à l'appli le même message que la carte quand
+        # on touche une station (une vraie station du serveur, ses vraies lignes).
+        try:
+            st = requests.get(f"{API}/stations/nearby", params={"lat": 48.8762, "lon": 2.3354}, timeout=30).json()["stations"][0]
+            page = ctx.new_page()
+            # diagnostic du fond de carte : messages de la carte, requêtes du fond (OpenFreeMap) et erreurs de la page
+            diag = []
+            page.add_init_script("window.addEventListener('message', (e) => { try { const d = e.data && e.data.__qh; if (d) (window.__qhlog = window.__qhlog || []).push(String(d).slice(0, 300)) } catch (x) {} })")
+            page.on("console", lambda m: diag.append(f"console {m.type}: {m.text}"[:240]) if m.type in ("error", "warning") else None)
+            page.on("requestfailed", lambda r: diag.append(f"échec {r.url[:120]} : {r.failure}"[:240]))
+            page.on("response", lambda r: diag.append(f"{r.status} {r.url[:140]}") if ("openfreemap" in r.url or "qhc" in r.url) and len([d for d in diag if d[:3].isdigit()]) < 12 else None)
+            page.goto(f"{APP}/carte?want=lines", wait_until="networkidle", timeout=90000)
+            page.wait_for_timeout(15000)
+            try:
+                for d in (page.evaluate("() => window.__qhlog || []") or []):
+                    if '"log"' in d or '"error"' in d or '"ready"' in d:
+                        diag.append(f"carte → appli : {d}"[:240])
+            except Exception as e:  # noqa: BLE001
+                diag.append(f"journal de la carte illisible : {e}"[:200])
+            done.extend(["DIAG " + d for d in diag[:40]])
+            gl = page.evaluate("() => { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')) }")
+            done.append(f"WebGL dans le navigateur du banc : {'oui' if gl else 'non'}")
+            frame = next((fr for fr in page.frames if fr != page.main_frame), None)
+
+            def fly(lat, lon, z, wait=7000):
+                # la carte reçoit ce que l'appli lui envoie (window.qh) : on la déplace comme le ferait un doigt
+                if frame:
+                    try:
+                        frame.evaluate("([a, b, z]) => window.qh({type: 'fly', p: {lat: a, lon: b}, zoom: z})", [lat, lon, z])
+                    except Exception:  # noqa: BLE001
+                        pass
+                page.wait_for_timeout(wait)
+
+            # C07 : de très loin, aucune station : la consigne le dit ; un peu plus près, seulement les grandes stations
+            fly(48.8566, 2.3422, 9.4, 9000)
+            shot(page, "v11g-carte-loin", "C07 : de très loin — la consigne dit « Rapprochez-vous pour voir les stations »")
+            fly(48.8640, 2.3422, 11.6, 9000)
+            shot(page, "v11g-carte-grandes", "C07 · D25 : de loin, seulement les grandes stations (plusieurs lignes), posées sur leurs lignes")
+            fly(st["lat"], st["lon"], 15.2, 8000)
+            msg = json.dumps({"type": "stop", "id": st["id"], "st": {"id": st["id"], "name": st["name"], "lat": st["lat"], "lon": st["lon"], "lines": st["lines"]}})
+            sent = False
+            if frame:
+                try:
+                    frame.evaluate("(m) => window.parent.postMessage({__qh: m}, '*')", msg)
+                    sent = True
+                except Exception:  # noqa: BLE001
+                    pass
+            page.wait_for_timeout(7000)
+            shot(page, "v11g-carte-fiche", f"C08 · D30 · M01 : la fiche courte de {st['name']} — ses lignes ressortent, prochains départs, « Y aller », « Suivre la ligne »" + ("" if sent else " (message non envoyé)"))
+            if tap(page, "map-card-close", 3000):
+                shot(page, "v11g-carte-retour", "M03 : fiche fermée — la carte revient où elle était, toutes les lignes à nouveau")
+            page.close()
+        except Exception as e:  # noqa: BLE001
+            done.append(f"fiche de la carte impossible : {e}"[:200])
+
+    if want("q02"):
+        # V11 (Q02) : passer d'un accueil à l'autre. Des glissements du doigt en biais (0° à 55°), lents et rapides, depuis
+        # chaque accueil ; on note l'accueil affiché après, et si la page a défilé. Puis l'aperçu des trois écrans : il
+        # garde ses glissements (l'accueil ne change pas).
+        import math
+
+        page = open_page(ctx, "/dashboard", 6000)
+        # diagnostic : où est la barre du bas, et qu'est-ce qui la cache ?
+        try:
+            info = page.evaluate("""() => {
+              const el = document.querySelector('[data-testid="home-tab-ecran"]');
+              if (!el) return 'absent';
+              const r = el.getBoundingClientRect();
+              const chain = [];
+              for (let x = el; x && x !== document.body; x = x.parentElement) {
+                const cs = getComputedStyle(x);
+                if (cs.display === 'none' || cs.visibility !== 'visible' || x.getBoundingClientRect().width === 0) chain.push((x.dataset.testid || x.tagName) + ':' + cs.display + '/' + cs.visibility + '/' + Math.round(x.getBoundingClientRect().width) + 'x' + Math.round(x.getBoundingClientRect().height));
+              }
+              return JSON.stringify({x: r.x, y: r.y, w: r.width, h: r.height, chain: chain.slice(0, 6)});
+            }""")
+            done.append(f"q02 barre : {info}"[:600])
+        except Exception as e:  # noqa: BLE001
+            done.append(f"q02 barre : {e}"[:300])
+        shot(page, "q02-depart", "Q02 : l'accueil au départ du test")
+
+        def on_phone():
+            # l'accueil affiché : celui dont la page est à sa place (x ≈ 0) dans le cadre
+            try:
+                x = page.evaluate("() => { const e = document.querySelector('[data-testid=\"home-page-telephone\"]'); return e ? e.getBoundingClientRect().x : null; }")
+                return None if x is None else abs(x) < 40
+            except Exception:  # noqa: BLE001
+                return None
+
+        cdp = None
+        try:
+            cdp = page.context.new_cdp_session(page)  # de vrais toucher du doigt (et pas la souris)
+        except Exception as e:  # noqa: BLE001
+            done.append(f"q02 : pas de toucher du doigt simulé ({e})"[:200])
+
+        def scrolled(tid):
+            # tout ce qui a défilé dans la page (la boîte qui défile n'est pas toujours celle qui porte le nom)
+            try:
+                return page.evaluate("() => [...document.querySelectorAll('div')].reduce((a, d) => a + d.scrollTop, 0)")
+            except Exception:  # noqa: BLE001
+                return 0
+
+        def drag(x0, y0, dist, angle, fast):
+            dx = dist * math.cos(math.radians(angle))
+            dy = dist * math.sin(math.radians(angle))
+            steps = 6 if fast else 24
+            if cdp is not None:
+                cdp.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [{"x": x0, "y": y0}]})
+                for k in range(1, steps + 1):
+                    page.wait_for_timeout(8 if fast else 16)
+                    cdp.send("Input.dispatchTouchEvent", {"type": "touchMove", "touchPoints": [{"x": x0 + dx * k / steps, "y": y0 + dy * k / steps}]})
+                cdp.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
+            else:
+                page.mouse.move(x0, y0)
+                page.mouse.down()
+                for k in range(1, steps + 1):
+                    page.mouse.move(x0 + dx * k / steps, y0 + dy * k / steps)
+                    page.wait_for_timeout(8 if fast else 16)
+                page.mouse.up()
+            page.wait_for_timeout(900)
+
+        rows = []
+        for start_phone in (False, True):
+            for angle in (0, 10, 20, 30, 40, 55, 70):
+                for fast in (False, True):
+                    # l'onglet de la barre du bas, touché à sa place (le banc le voyait parfois « invisible »)
+                    page.mouse.click(234 if start_phone else 158, 811)
+                    page.wait_for_timeout(900)
+                    if on_phone() != start_phone:  # l'onglet n'a pas pris : on note, le geste ne compterait pas
+                        rows.append((("Mes transports → Mon écran" if start_phone else "Mon écran → Mes transports"), angle, "rapide" if fast else "lent", None, None))
+                        continue
+                    tid = "phone-scroll" if start_phone else "dashboard-scroll"
+                    page.evaluate("() => document.querySelectorAll('div').forEach(d => { if (d.scrollTop) d.scrollTop = 0; })")
+                    page.wait_for_timeout(300)
+                    before = scrolled(tid)
+                    # vers l'autre accueil : de Mon écran on glisse vers la gauche, de Mes transports vers la droite ;
+                    # le doigt descend en biais (l'angle), au milieu de la page (sous l'aperçu des écrans)
+                    if start_phone:
+                        drag(80, 620, 150 if not fast else 90, angle if angle < 90 else 89, fast)
+                        page.mouse.move(0, 0)
+                    else:
+                        drag(320, 640, -150 if not fast else -90, -angle, fast)
+                    now_phone = on_phone()
+                    changed = (now_phone != start_phone)
+                    moved = abs(scrolled(tid) - before) > 3
+                    rows.append((("Mes transports → Mon écran" if start_phone else "Mon écran → Mes transports"), angle, "rapide" if fast else "lent", changed, moved))
+        # le banc lui-même : un toucher vertical fait-il défiler une page simple (Réglages) ?
+        bench = None
+        try:
+            sp = ctx.new_page()
+            sp.goto(f"{APP}/settings", wait_until="networkidle", timeout=60000)
+            sp.wait_for_timeout(4000)
+            c3 = sp.context.new_cdp_session(sp)
+            top0 = sp.evaluate("() => Math.max(...[...document.querySelectorAll('div')].map(d => d.scrollTop))")
+            c3.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [{"x": 200, "y": 700}]})
+            for k in range(1, 21):
+                sp.wait_for_timeout(16)
+                c3.send("Input.dispatchTouchEvent", {"type": "touchMove", "touchPoints": [{"x": 200, "y": 700 - k * 15}]})
+            c3.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
+            sp.wait_for_timeout(800)
+            bench = sp.evaluate("() => Math.max(...[...document.querySelectorAll('div')].map(d => d.scrollTop))") - top0
+            sp.close()
+        except Exception as e:  # noqa: BLE001
+            bench = f"? {e}"[:120]
+        done.append(f"q02 banc : un toucher vertical sur Réglages fait défiler de {bench} px")
+        # l'aperçu des trois écrans (Mon écran) garde son glissement
+        page.mouse.click(158, 811)
+        page.wait_for_timeout(900)
+        page.get_by_test_id("dashboard-scroll").first.evaluate("el => el.scrollTo(0, 0)")
+        drag(330, 300, -200, 0, False)
+        pager_ok = on_phone() is False
+        exp = lambda a: a <= 40  # noqa: E731  attendu : de côté jusqu'à ~50°, au-delà la page défile
+        html = "<html><body style='font-family:Inter,Arial;padding:18px;font-size:13px'><h2 style='margin:0 0 8px'>Q02 · glissements testés</h2>"
+        html += "<table style='border-collapse:collapse;width:100%'><tr><th align=left>Départ</th><th>Angle</th><th>Geste</th><th>Accueil changé</th><th>Page défilée</th><th>Attendu</th></tr>"
+        for a, ang, sp, ch, mv in rows:
+            if ch is None:
+                html += f"<tr style='border-top:1px solid #ddd;color:#888'><td>{a}</td><td align=center>{ang}°</td><td align=center>{sp}</td><td colspan=3 align=center>départ impossible (onglet)</td></tr>"
+                continue
+            ok = (ch == exp(ang)) or ang == 55
+            html += f"<tr style='border-top:1px solid #ddd;color:{'#111' if ok else '#C2410C'}'><td>{a}</td><td align=center>{ang}°</td><td align=center>{sp}</td><td align=center>{'oui' if ch else 'non'}</td><td align=center>{'oui' if mv else 'non'}</td><td align=center>{'change' if exp(ang) else ('l’un ou l’autre' if ang == 55 else 'défile')}</td></tr>"
+        html += f"</table><p>Aperçu des trois écrans glissé vers la gauche : {'l’accueil reste « Mon écran » ✓' if pager_ok else 'l’accueil a changé ✗'}</p></body></html>"
+        res = ctx.new_page()
+        res.set_content(html)
+        res.wait_for_timeout(500)
+        shot(res, "q02-gestes", f"Q02 : {sum(1 for r in rows if r[3] is not None and (r[3] == exp(r[1]) or r[1] == 55))}/{len(rows)} gestes comme attendu ; aperçu {'gardé' if pager_ok else 'PERDU'}")
+        res.close()
+        page.close()
+
+    if want("q04"):
+        # V11 (Q04) : la couleur choisie (ici « Rose », comme une icône rose) partout dans l'appli : le bandeau, la
+        # pastille de position sur la carte, les dessins des styles, « Ajouter une ligne ».
+        rose = browser.new_context(viewport={"width": 393, "height": 852}, device_scale_factor=2, is_mobile=True, has_touch=True, locale="fr-FR", timezone_id="Europe/Paris",
+                                   geolocation={"latitude": 48.8762, "longitude": 2.3354}, permissions=["geolocation"])
+        rose.add_init_script(INIT + 'localStorage.setItem("accent_pref", JSON.stringify("rose"));')
+        page = open_page(rose, "/dashboard", 6000)
+        tap(page, "home-tab-telephone", 1500)
+        shot(page, "q04-rose-accueil", "Q04 : couleur « Rose » — le bandeau de Mes transports")
+        page.close()
+        page = open_page(rose, "/reglages/style", 5000)
+        shot(page, "q04-rose-styles", "Q04 : les dessins des styles prennent la couleur choisie")
+        page.close()
+        page = rose.new_page()
+        page.goto(f"{APP}/carte?want=lines", wait_until="networkidle", timeout=90000)
+        page.wait_for_timeout(9000)
+        tap(page, "map-locate", 6000)
+        shot(page, "q04-rose-carte", "Q04 : la pastille de position sur la carte, à la couleur choisie")
+        page.close()
+        rose.close()
+
+    if want("q03"):
+        # V11 (Q03) : chasse au bug. Chaque page de l'appli ouverte dans des cas difficiles ; on relève ce qui plante
+        # (erreur JavaScript, écran « Un souci est survenu »), les textes cassés (« undefined », « NaN », « [object
+        # Object] »), une page plus large que l'écran, une page vide. Une planche de vignettes par cas, et le relevé.
+        import base64
+        ROUTES = ["/dashboard", "/settings", "/mon-ecran", "/carte", "/itineraire", "/horaires", "/departs", "/widgets", "/widget-creer",
+                  "/gare?name=Paris%20Gare%20de%20Lyon", "/recherche", "/espace", "/lieu", "/prochain", "/tableau", "/screen-editor",
+                  "/reglages/notifications", "/reglages/transport", "/reglages/style", "/reglages/separations", "/reglages/reveils", "/reglages/son",
+                  "/reglages/horloge", "/reglages/apparence", "/reglages/icone", "/reglages/police", "/reglages/langue", "/reglages/nouveautes",
+                  "/reglages/compte", "/reglages/objets", "/reglages/objet", "/reglages/code", "/reglages/partage", "/reglages/planning",
+                  "/reglages/veille", "/reglages/nuit", "/reglages/batterie", "/reglages/message", "/reglages/messages", "/reglages/dessin",
+                  "/reglages/photo", "/reglages/agenda", "/reglages/anniversaires", "/reglages/mails", "/reglages/musique", "/reglages/taches",
+                  "/reglages/trajets", "/reglages/marche", "/reglages/temps-reel", "/reglages/carte", "/reglages/barre-info", "/reglages/ecran",
+                  "/reglages/accessibilite", "/reglages/confidentialite", "/reglages/donnees", "/reglages/aide", "/reglages/apropos",
+                  "/reglages/infos", "/reglages/mise-a-jour", "/reglages/labo", "/reglages/couverture", "/reglages/serveur", "/reglages/envoyer",
+                  "/reglages/reveil-telephone", "/reglages/reveil-diagnostic", "/reglages/notifs", "/welcome", "/demarrer"]
+        KEY = ["/dashboard", "/settings", "/mon-ecran", "/carte", "/itineraire", "/horaires", "/widgets", "/reglages/notifications",
+               "/reglages/transport", "/reglages/reveils", "/reglages/compte", "/reglages/nouveautes"]
+        CASES = [
+            ("normal", "Normal", "", ROUTES, None),
+            ("sombre", "Mode sombre", 'localStorage.setItem("theme_pref", JSON.stringify("dark"));', ROUTES, None),
+            ("anglais", "En anglais", 'localStorage.setItem("lang_pref", JSON.stringify("en"));', ROUTES, None),
+            ("lent", "Réseau lent (2,5 s par réponse)", "", KEY, 2500),
+            ("nouveau", "Premier lancement, sans écran relié", "NEW", ["/", "/dashboard", "/settings", "/carte", "/itineraire", "/widgets", "/reglages/compte"], None),
+        ]
+        BROKEN = ["undefined", "NaN", "[object Object]", "Invalid Date", "null min"]
+        report = []
+        for key, label, extra, routes, delay in CASES:
+            init = ('localStorage.setItem("lang_pref", JSON.stringify("fr"));' if extra == "NEW" else INIT + extra)
+            c2 = browser.new_context(viewport={"width": 393, "height": 852}, device_scale_factor=1, is_mobile=True, has_touch=True, locale="fr-FR", timezone_id="Europe/Paris")
+            c2.add_init_script(init)
+            if delay:
+                def slow(route, *_a, d=delay):
+                    if "/api/" in route.request.url:
+                        time.sleep(d / 1000)
+                    route.continue_()
+                c2.route("**/*", slow)
+            thumbs = []
+            for r in routes:
+                pg = c2.new_page()
+                errs = []
+                pg.on("pageerror", lambda e, errs=errs: errs.append(str(e)[:160]))
+                try:
+                    pg.goto(f"{APP}{r}", wait_until="domcontentloaded", timeout=60000)
+                    pg.wait_for_timeout(5500 if not delay else 9000)
+                    body = pg.evaluate("() => document.body.innerText") or ""
+                    wide = pg.evaluate("() => Math.max(document.documentElement.scrollWidth, document.body.scrollWidth)")
+                    crash = "Un souci est survenu" in body
+                    bad = [b for b in BROKEN if b in body]
+                    empty = len(body.strip()) < 8
+                    png = pg.screenshot()
+                    thumbs.append((r, base64.b64encode(png).decode(), bool(errs or crash or bad or empty or wide > 400)))
+                    for e in errs:
+                        report.append((label, r, "erreur JavaScript", e))
+                    if crash:
+                        report.append((label, r, "plantage", "« Un souci est survenu »"))
+                    for b in bad:
+                        i = body.find(b)
+                        report.append((label, r, "texte cassé", body[max(0, i - 50):i + 30].replace("\n", " ")))
+                    if wide > 400:
+                        report.append((label, r, "plus large que l'écran", f"{wide} px"))
+                    if empty:
+                        report.append((label, r, "page vide", ""))
+                except Exception as e:  # noqa: BLE001
+                    report.append((label, r, "n'a pas chargé", str(e)[:120]))
+                pg.close()
+            c2.close()
+            # la planche de vignettes de ce cas
+            cells = "".join(f"<div style='display:inline-block;width:131px;margin:3px;vertical-align:top;font:10px Arial;text-align:center'><img src='data:image/png;base64,{b}' style='width:131px;border-radius:8px;outline:{'3px solid #E8352B' if flag else '1px solid #ccc'}'><div>{r}</div></div>" for r, b, flag in thumbs)
+            board = ctx.new_page()
+            board.set_viewport_size({"width": 1200, "height": 900})
+            board.set_content(f"<html><body style='margin:10px;font-family:Arial'><h2 style='margin:4px'>Q03 · {label} · {len(thumbs)} pages</h2>{cells}</body></html>")
+            board.wait_for_timeout(400)
+            path = OUT / f"{len(done) + 1:02d}-q03-{key}.png"
+            board.screenshot(path=str(path), full_page=True)
+            done.append(f"{path.name} : Q03 : {label} — {len(thumbs)} pages, {sum(1 for t in thumbs if t[2])} à regarder (cadre rouge)")
+            board.close()
+        (OUT / "q03-releve.txt").write_text("\n".join(f"{a} · {b} · {c} · {d}" for a, b, c, d in report) or "rien de relevé", encoding="utf-8")
+        done.append(f"q03-releve.txt : {len(report)} relevés")
+
+    if want("q05"):
+        # V11 (Q05) : mesurer avant d'optimiser. Pour chaque page : le temps jusqu'au premier contenu, les blocages du fil
+        # JavaScript (tâches longues de plus de 50 ms) pendant les 8 premières secondes, et des images par seconde pendant
+        # un geste (glisser d'un accueil à l'autre, défiler). Version web, sur le serveur : utile pour comparer avant/après,
+        # pas pour la valeur exacte sur ton téléphone.
+        PERF = """
+        window.__lt = []; window.__fr = 0;
+        try { new PerformanceObserver(l => l.getEntries().forEach(e => window.__lt.push(e.duration))).observe({type: 'longtask', buffered: true}); } catch (e) {}
+        (function f(){ window.__fr++; requestAnimationFrame(f); })();
+        """
+        perf = browser.new_context(viewport={"width": 393, "height": 852}, device_scale_factor=1, is_mobile=True, has_touch=True, locale="fr-FR", timezone_id="Europe/Paris")
+        perf.add_init_script(INIT + PERF)
+        rows = []
+        for r, ready in [("/dashboard", "dashboard-screen"), ("/settings", None), ("/carte", None), ("/itineraire", None), ("/horaires", None),
+                         ("/widgets", None), ("/reglages/notifications", None), ("/reglages/transport", None), ("/reglages/style", None), ("/mon-ecran", None)]:
+            pg = perf.new_page()
+            t0 = time.time()
+            pg.goto(f"{APP}{r}", wait_until="domcontentloaded", timeout=60000)
+            try:
+                if ready:
+                    pg.get_by_test_id(ready).first.wait_for(timeout=30000)
+                else:
+                    pg.wait_for_function("() => document.body.innerText.trim().length > 40", timeout=30000)
+                first = time.time() - t0
+            except Exception:  # noqa: BLE001
+                first = None
+            pg.wait_for_timeout(8000)
+            lt = pg.evaluate("() => window.__lt")
+            fps = None
+            try:  # un geste : défiler la page (ou glisser d'un accueil à l'autre sur l'accueil)
+                f0 = pg.evaluate("() => window.__fr")
+                t1 = time.time()
+                pg.mouse.move(330, 600)
+                pg.mouse.down()
+                for k in range(30):
+                    pg.mouse.move(330 - (k * 8 if r == "/dashboard" else 0), 600 - (0 if r == "/dashboard" else k * 12))
+                    pg.wait_for_timeout(16)
+                pg.mouse.up()
+                pg.wait_for_timeout(600)
+                fps = (pg.evaluate("() => window.__fr") - f0) / (time.time() - t1)
+            except Exception:  # noqa: BLE001
+                pass
+            rows.append((r, first, len(lt), sum(lt), max(lt) if lt else 0, fps))
+            pg.close()
+        perf.close()
+        html = "<html><body style='font-family:Arial;padding:16px;font-size:13px'><h2 style='margin:0 0 8px'>Q05 · mesures (web, serveur netcup)</h2><table style='border-collapse:collapse;width:100%'>"
+        html += "<tr><th align=left>Page</th><th>1er contenu</th><th>Blocages</th><th>Total bloqué</th><th>Plus long</th><th>Images/s (geste)</th></tr>"
+        for r, first, n, tot, mx, fps in rows:
+            html += f"<tr style='border-top:1px solid #ddd'><td>{r}</td><td align=center>{'—' if first is None else f'{first:.1f} s'}</td><td align=center>{n}</td><td align=center>{tot:.0f} ms</td><td align=center style='color:{'#C2410C' if mx > 200 else '#111'}'>{mx:.0f} ms</td><td align=center>{'—' if fps is None else f'{fps:.0f}'}</td></tr>"
+        html += "</table></body></html>"
+        (OUT / "q05-mesures.txt").write_text("\n".join(f"{r}\t{first}\t{n}\t{tot:.0f}\t{mx:.0f}\t{fps}" for r, first, n, tot, mx, fps in rows), encoding="utf-8")
+        res = ctx.new_page()
+        res.set_content(html)
+        res.wait_for_timeout(300)
+        shot(res, "q05-mesures", "Q05 : temps d'affichage, blocages et images par seconde, page par page")
+        res.close()
+
+    if want("q06"):
+        # V11 (Q06) : la carte gardée vivante. Depuis l'accueil, on ouvre la carte (comme avec le doigt), on revient, on la
+        # rouvre : le second affichage doit être immédiat (pas de page de carte relancée).
+        page = open_page(ctx, "/dashboard", 6000)
+        page.mouse.click(234, 811)  # Mes transports
+        page.wait_for_timeout(1200)
+
+        def canvas_ready():
+            for fr in page.frames:
+                try:
+                    if fr.evaluate("() => !!document.querySelector('.maplibregl-canvas')"):
+                        return True
+                except Exception:  # noqa: BLE001
+                    pass
+            return False
+
+        def host_shown():
+            try:
+                return page.evaluate("() => { const h = document.querySelector('[data-testid=\"carte-host\"]'); return !!h && parseFloat(getComputedStyle(h).opacity) > 0.98; }")
+            except Exception:  # noqa: BLE001
+                return False
+
+        times = []
+        for k in (1, 2):
+            t0 = time.time()
+            if not tap(page, "phone-map", 300):
+                break
+            while time.time() - t0 < 40 and not (canvas_ready() and host_shown()):
+                page.wait_for_timeout(50)
+            times.append(time.time() - t0)
+            page.wait_for_timeout(2500)
+            shot(page, f"q06-carte-{k}", f"Q06 : carte ouverte ({'première' if k == 1 else 'deuxième'} fois) — prête en {times[-1]:.1f} s")
+            page.go_back()
+            page.wait_for_timeout(2500)
+        done.append("q06 : ouverture de la carte " + " puis ".join(f"{x:.1f} s" for x in times))
+        page.close()
+
+    if want("v11h"):
+        # V11 (D04 · P01 · P02 · P03 · P04) : un itinéraire entre deux adresses (serveur de test : trajets de démonstration)
+        import urllib.parse as up
+        a_ = json.dumps({"id": "2.34700;48.86060", "name": "Domicile", "icon": "house", "sub": "12 rue de Rivoli"})
+        b_ = json.dumps({"id": "2.33540;48.87620", "name": "Salle de sport", "icon": "dumbbell", "sub": "12 rue des Abbesses"})
+        page = open_page(ctx, f"/itineraire?from={up.quote(a_)}&to={up.quote(b_)}", 9000)
+        shot(page, "v11h-itineraire", "D04 · P01 : « Départs de chez vous », un bloc par parcours avec « Même trajet à … », l’heure à la porte")
+        if tap(page, "journey-card-0", 3500):
+            scroll_all(page)
+            shot(page, "v11h-itineraire-detail", "P03 · P04 : le détail, le plan B si la correspondance est serrée, « Vérifier mon retour »")
+            if tap(page, "journey-return", 9000):
+                shot(page, "v11h-itineraire-retour", "P04 : le dernier retour possible ce soir")
+        page.close()
+
+    if want("v11r"):
+        # V11 (maquettes des réglages, « Maquettes des réglages — V11 ») : chaque page refaite, en haut puis en bas
+        PAGES = [
+            ("/settings", "reglages", "Réglages : Horaires et carte ; Apparence, Langue, Accessibilité ; Aide et infos", True),
+            ("/reglages/apparence", "apparence", "Apparence : aperçu, Thème, Police, Couleur (pastilles sans nom), Icône de l’appli", True),
+            ("/reglages/langue", "langue", "Langue : « Comme le téléphone » puis « Autres langues », un nom par ligne", False),
+            ("/reglages/accessibilite", "accessibilite", "Accessibilité : cinq interrupteurs, sans exemple ni petites phrases", False),
+            ("/reglages/donnees", "horaires-carte", "Horaires et carte : l’état des horaires, Aujourd’hui, puis la carte hors ligne", True),
+            ("/reglages/infos", "aide-infos", "Aide et infos : Mise à jour ; Aide, Signaler, Présentation ; Confidentialité, À propos", False),
+            ("/reglages/confidentialite", "confidentialite", "Confidentialité : Envoyé à l’écran, Utilisé pour calculer, une valeur courte à droite", False),
+            ("/reglages/ecran", "aspect", "Aspect de l’écran : l’aperçu puis six lignes", False),
+            ("/reglages/police", "aspect-texte", "Aspect › Texte : les neuf polices en liste, la taille, les chiffres plus gras", True),
+            ("/reglages/barre-info", "aspect-en-bas", "Aspect › En bas de l’écran : Perturbations, Prochain rendez-vous, Temps pour y aller", False),
+            ("/reglages/ecran-nuit", "aspect-nuit", "Aspect › Nuit : Fond noir la nuit (heures de ce soir), Capteur de lumière", False),
+            ("/reglages/ecran-veille", "aspect-veille", "Aspect › Veille : Écran allumé, Pause", False),
+            ("/reglages/ecran-encre", "aspect-encre", "Aspect › Encre : Départs, Netteté", False),
+            ("/reglages/objet", "objet", "L’objet : la carte d’état, Batterie, Code PIN, Le bouton, Programme à téléverser", False),
+            ("/reglages/batterie", "objet-batterie", "L’objet › Batterie : niveau et autonomie, courbe, forme, affichage", True),
+            ("/reglages/code", "objet-pin", "L’objet › Code PIN : les actions seules", False),
+            ("/reglages/bouton", "objet-bouton", "L’objet › Le bouton : les gestes, puis pendant un réveil", False),
+            ("/reglages/partage", "famille", "Famille et partage : Inviter, Rejoindre, les personnes, votre prénom", False),
+            ("/reglages/partage-inviter", "famille-inviter", "Famille › Inviter : par e-mail, Envoyer le code, QR code sur l’objet", False),
+            ("/reglages/partage-rejoindre", "famille-rejoindre", "Famille › Rejoindre : Scanner son QR code, ou son code", False),
+        ]
+        for route, name, note, long in PAGES:
+            try:
+                page = open_page(ctx, route, 3500)
+                shot(page, f"v11r-{name}", note)
+                if long:
+                    scroll_all(page)
+                    shot(page, f"v11r-{name}-bas", f"{note} (bas de la page)")
+                page.close()
+            except Exception as e:  # noqa: BLE001
+                done.append(f"{route} impossible : {e}"[:200])
+
+    if want("v11s"):
+        # V11 suite, points 1 à 3 (PDF « OptiGo-V11-suite ») : Transport et ses lignes, Informations, Mes lieux, Style à six,
+        # Sur mesure restylé ; puis Transport en style Gare
+        def v11s(route, name, note, long=False, wait=3500):
+            try:
+                page = open_page(ctx, route, wait)
+                shot(page, f"v11s-{name}", note)
+                if long:
+                    scroll_all(page)
+                    shot(page, f"v11s-{name}-bas", f"{note} (bas de la page)")
+                return page
+            except Exception as e:  # noqa: BLE001
+                done.append(f"{route} impossible : {e}"[:200])
+                return None
+        page = v11s("/reglages/transport", "transport", "Point 1 : Transport — Style, Lignes sur l’écran (pilule), Mes lignes dans l’ordre, Ajouter une ligne", True)
+        if page:
+            page.evaluate("() => document.querySelectorAll('div').forEach(d => { d.scrollTop = 0; })")
+            if tap(page, "transport-count-2", 2500):
+                shot(page, "v11s-transport-2-lignes", "Point 1 : deux lignes à l’écran — la deuxième sort de la réserve")
+                scroll_all(page)
+                shot(page, "v11s-transport-2-lignes-bas", "Point 1 : deux lignes, le bas : options et Informations › 4 sur 4")
+                page.evaluate("() => document.querySelectorAll('div').forEach(d => { d.scrollTop = 0; })")
+                tap(page, "transport-count-1", 1500)
+            page.close()
+        page = v11s("/reglages/informations", "informations", "Point 1 : la sous-page Informations, quatre interrupteurs")
+        if page:
+            page.close()
+        page = v11s("/departs", "mes-lieux", "Point 1 : Mes lieux sans « Lignes sur l’écran », les départs suivis sans poignée", True)
+        if page:
+            page.close()
+        page = v11s("/reglages/style", "style", "Point 2 : Style — six styles dessinés, un seul cadre, ✓ sur le choisi ; Magazine retiré")
+        if page:
+            page.close()
+        page = v11s("/screen-editor", "sur-mesure", "Point 3 : Sur mesure — l’aperçu dans le cadre en noyer, sans « Décrivez une case », sans phrases d’aide", True, 5000)
+        if page:
+            page.close()
+        # le style Gare : pas de lignes à régler
+        try:
+            page = open_page(ctx, "/reglages/style", 3000)
+            tap(page, "style-gare", 2500)
+            if page.locator("[data-testid='gare-sheet']").count():
+                shot(page, "v11s-gare-choisir", "Point 4 (avant) : la feuille Choisir une gare, telle qu’aujourd’hui")
+                first = page.locator("[data-testid^='gare-']:not([data-testid='gare-sheet']):not([data-testid='gare-search'])").first
+                first.click(timeout=6000)
+                page.wait_for_timeout(2000)
+            page.close()
+            page = v11s("/reglages/transport", "transport-gare", "Point 1 : Transport en style Gare — ni nombre ni liste de lignes, pas d’Informations")
+            if page:
+                page.close()
+            page = open_page(ctx, "/reglages/style", 3000)
+            shot(page, "v11s-style-gare", "Point 2 : Style avec Gare choisi — l’anneau et le ✓ sur Gare")
+            tap(page, "style-epure", 2000)
+            page.close()
+        except Exception as e:  # noqa: BLE001
+            done.append(f"style Gare impossible : {e}"[:200])
+
+    if want("v11t"):
+        # V11 suite, points 4 à 9 : la Gare (types de trains, voie, arrivées), Maison, les tuiles de Mon écran et de
+        # Mes transports en trois tailles, le menu Changer et la feuille Minuteur
+        def stored(key, val):
+            return f'localStorage.setItem({json.dumps(key)}, {json.dumps(json.dumps(json.dumps(val)))});\n'
+        tiles = browser.new_context(viewport={"width": 393, "height": 852}, device_scale_factor=2, is_mobile=True, has_touch=True,
+                                    locale="fr-FR", timezone_id="Europe/Paris")
+        tiles.add_init_script(INIT + stored("screen_tiles_v1", ["refresh", "timer", "weather", "birthday"])
+                              + stored("screen_tiles_wide_v1", ["refresh"])
+                              + stored("phone_shortcuts_v1", ["leave", "alerts", "lastmetro"])
+                              + stored("phone_shortcuts_grand_v1", ["leave"]))
+        def long_press(page, test_id):
+            try:
+                box = page.get_by_test_id(test_id).first.bounding_box()
+                page.mouse.move(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
+                page.mouse.down()
+                page.wait_for_timeout(900)
+                page.mouse.up()
+                page.wait_for_timeout(1200)
+                return True
+            except Exception as e:  # noqa: BLE001
+                done.append(f"appui long {test_id} impossible : {e}"[:200])
+                return False
+        try:
+            page = open_page(tiles, "/dashboard", 6000)
+            scroll_end(page)
+            shot(page, "v11t-mon-ecran-tuiles", "Points 6 à 8 : Mon écran — Rafraîchir en large, Minuteur, Météo, Anniversaire (Wi-Fi invités remplacé par Météo)")
+            if long_press(page, "quick-timer"):
+                shot(page, "v11t-mon-ecran-changer", "Point 7 : appui long — le menu Changer, la poignée pour agrandir")
+                tap(page, "shortcut-menu-backdrop", 800)
+            if tap(page, "quick-timer", 1500):
+                shot(page, "v11t-minuteur", "Point 8 : la feuille Minuteur — 5 à 60 minutes, la fin s’affiche sur l’écran")
+            page.close()
+            page = open_page(tiles, "/dashboard", 6000)
+            if tap(page, "home-tab-telephone", 2500):
+                shot(page, "v11t-mes-transports", "Point 9 : Mes transports — Partir en grand, Alertes, Dernier métro")
+                if long_press(page, "phone-alerts"):
+                    shot(page, "v11t-mes-transports-changer", "Point 9 : appui long — Changer, et la poignée pour agrandir")
+                    tap(page, "shortcut-menu-backdrop", 800)
+            page.close()
+        except Exception as e:  # noqa: BLE001
+            done.append(f"tuiles impossible : {e}"[:200])
+        tiles.close()
+        page = open_page(ctx, "/screen-editor?screen=home", 5000)
+        shot(page, "v11t-maison", "Point 5 : Maison — la séparation change dans l’aperçu à l’instant")
+        page.close()
+        try:
+            page = open_page(ctx, "/reglages/style", 3000)
+            tap(page, "style-gare", 2500)
+            if page.locator("[data-testid='gare-sheet']").count():
+                shot(page, "v11t-gare-choisir", "Point 4 : Choisir une gare — chaque gare avec ses trains (TGV, TER, RER…)")
+                try:
+                    page.get_by_test_id("gare-search").first.fill("Lyon")
+                    page.wait_for_timeout(3000)
+                    shot(page, "v11t-gare-recherche", "Point 4 : recherche « Lyon » — toutes les gares, dès deux lettres")
+                except Exception as e:  # noqa: BLE001
+                    done.append(f"recherche gare impossible : {e}"[:200])
+                page.get_by_text("Paris Gare de Lyon", exact=True).first.click(timeout=8000)
+                page.wait_for_timeout(2500)
+            page.close()
+            page = open_page(ctx, "/reglages/transport", 7000)
+            shot(page, "v11t-gare-departs", "Point 4 : Gare — départs avec la voie (Gares & Connexions)")
+            if tap(page, "transport-gare-board-arrivees", 6000):
+                shot(page, "v11t-gare-arrivees", "Point 4 : Gare — arrivées, la provenance et la voie")
+            page.close()
+            page = open_page(ctx, "/dashboard", 6000)
+            shot(page, "v11t-gare-apercu", "Point 4 : Mon écran — l’aperçu prend la gare tout de suite")
+            page.close()
+            page = open_page(ctx, "/reglages/style", 3000)
+            tap(page, "style-epure", 2000)
+            page.close()
+        except Exception as e:  # noqa: BLE001
+            done.append(f"gare impossible : {e}"[:200])
+
+    if want("v11u"):
+        # V11 suite, points 10 à 14 : le widget qui suit la phrase, le menu des écrans, les Nouveautés, le tutoriel en 6
+        page = open_page(ctx, "/widgets?tab=creer", 5000)
+        try:
+            page.get_by_test_id("widget-creer-texte").first.fill("mon métro du matin et la météo, en grand sur fond noir")
+            page.wait_for_timeout(3500)
+            shot(page, "v11u-widget", "Point 10 : « en grand sur fond noir » — les pastilles En grand et Fond noir, l’aperçu suit la phrase")
+            page.get_by_test_id("widget-creer-texte").first.fill("le 4 et la météo")
+            page.wait_for_timeout(3000)
+            shot(page, "v11u-widget-normal", "Point 10 : la même phrase sans « en grand » ni « fond noir » — l’aperçu revient")
+        except Exception as e:  # noqa: BLE001
+            done.append(f"widget impossible : {e}"[:200])
+        page.close()
+        page = open_page(ctx, "/dashboard", 6000)
+        if tap(page, "home-tab-ecran", 1500) and tap(page, "screen-title", 1500):
+            shot(page, "v11u-menu-ecrans", "Point 11 : le menu du titre — les écrans, leur code, « le dernier ouvert »")
+        page.close()
+        page = open_page(ctx, "/reglages/nouveautes", 4000)
+        shot(page, "v11u-nouveautes", "Point 13 : Nouveautés — Les raccourcis à leur place")
+        scroll_all(page)
+        shot(page, "v11u-nouveautes-bas", "Point 13 : Toutes les gares, avec la voie ; Et aussi")
+        page.close()
+        tour = browser.new_context(viewport={"width": 393, "height": 852}, device_scale_factor=2, is_mobile=True, has_touch=True, locale="fr-FR", timezone_id="Europe/Paris")
+        tour.add_init_script(INIT.replace('localStorage.setItem("tutorial_seen", "\\"1\\"");', ""))
+        tour.add_init_script('localStorage.removeItem("tutorial_seen");')
+        page = open_page(tour, "/dashboard", 7000)
+        for k in range(1, 7):
+            page.wait_for_timeout(1600)
+            shot(page, f"v11u-tuto-{k}", f"Point 14 : présentation, étape {k} sur 6")
+            if k < 6 and not tap(page, "home-tour-next", 600):
+                break
+        page.close()
+        tour.close()
+
+    if want("v11v"):
+        # V11 suite, point 15 : la carte — la barre du haut (l'heure, « Temps réel »), le panneau du haut, le bouton 3D,
+        # « Sous la ville » (la carte web du banc ne dessine pas les rames : elles se voient sur le téléphone)
+        page = open_page(ctx, "/carte", 12000)
+        shot(page, "v11v-carte", "Point 15 : la carte — en haut l'heure à la seconde et « Temps réel », à droite Calques, 3D, Ma position")
+        if tap(page, "map-clock", 1500):
+            shot(page, "v11v-panneau", "Point 15 : le panneau du haut — chercher, info trafic, lignes affichées, Vélib’, Sous la ville")
+            if tap(page, "map-deep-open", 2500):
+                shot(page, "v11v-sous-la-ville", "Point 15 : Sous la ville — la profondeur de la rue à −26 m, « Cacher les rues »")
+                tap(page, "deep-close", 1500)
+        if tap(page, "map-3d", 2500):
+            shot(page, "v11v-carte-3d", "Point 15 : le bouton 3D devient « 2D »")
+        page.close()
 
     if want("sombre"):
         # Le même accueil en sombre (Réglages › Apparence › Sombre)

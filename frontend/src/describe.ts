@@ -324,8 +324,9 @@ export type WidgetPart =
   | { kind: "agenda" }
   | { kind: "alerts" }
   | { kind: "birthday" };
-export type WidgetChip = { kind: "line" | "moment" | "days" | "weather" | "agenda" | "alerts" | "birthday"; label: string; line?: WLine | null };
-export type WidgetRecipe = { id: string; text: string; parts: WidgetPart[]; created: number };
+export type WidgetChip = { kind: "line" | "moment" | "days" | "weather" | "agenda" | "alerts" | "birthday" | "big" | "dark"; label: string; line?: WLine | null };
+// V11 suite, point 10 : « en grand », « sur fond noir » — le widget suit aussi l'apparence demandée dans la phrase
+export type WidgetRecipe = { id: string; text: string; parts: WidgetPart[]; created: number; big?: boolean; dark?: boolean };
 export type WidgetUnderstanding = {
   parts: WidgetPart[];
   chips: WidgetChip[];
@@ -333,7 +334,14 @@ export type WidgetUnderstanding = {
   notInWidget: string[]; // compris, mais pas (encore) dans un widget : « l'heure à Tokyo »
   tooMany: string[]; // au-delà de trois cases, le widget serait illisible
   noStop: boolean; // « mon métro », mais aucun trajet n'est réglé
+  big: boolean; // « en grand » : le premier départ en très gros
+  dark: boolean; // « sur fond noir » : le widget en sombre, quel que soit le téléphone
 };
+
+// « en grand », « gros », « grand format » ; « fond noir », « en noir », « sombre » (et en anglais)
+const BIG_RE = /\b(?:en (?:tr[eè]s )?(?:grand|gros)|grand format|gros caract[eè]res|big|large)\b/i;
+const DARK_RE = /\b(?:(?:sur )?(?:un )?fond noir|en noir|sombre|dark|black)\b/i;
+const LOOK_WORDS = /^(?:en|sur|un|fond|noir|grand|gros|tr[eè]s|format|caract[eè]res|sombre|big|large|dark|black|on|a|in)$/i;
 export const WIDGET_MAX_CELLS = 3;
 
 type StopRef = { id: string; station: string; line: WLine; place: string | null };
@@ -413,7 +421,13 @@ export async function describeWidget(
     else if (p.kind === "alerts") chips.push({ kind: "alerts", label: "Info trafic" });
     else chips.push({ kind: "birthday", label: "Anniversaires" });
   }
-  return { parts, chips, missed: r.missed, notInWidget, tooMany, noStop };
+  const big = BIG_RE.test(text);
+  const dark = DARK_RE.test(text);
+  if (big) chips.push({ kind: "big", label: "En grand" });
+  if (dark) chips.push({ kind: "dark", label: "Fond noir" });
+  // ces mots-là sont compris : on ne les dit plus « pas compris »
+  const missed = big || dark ? r.missed.filter((x) => !x.split(/\s+/).every((w) => LOOK_WORDS.test(w))) : r.missed;
+  return { parts, chips, missed, notInWidget, tooMany, noStop, big, dark };
 }
 
 /** L'arrêt à montrer, selon l'heure : celui de la phrase, ou le retour en dehors de ses heures et de ses jours. */

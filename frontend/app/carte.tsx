@@ -11,12 +11,13 @@
 //   layer=velib : les stations Vélib' affichées pour cette visite (raccourci « Vélib' autour »), sans changer les calques
 import Lucide from "@react-native-vector-icons/lucide";
 import * as Location from "expo-location";
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { useRouter } from "expo-router";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, Animated, Keyboard, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { AddressResult, Device, fetchMapStops, homeAddress, Line, MapStop, placeIcon, reverseAddress, searchAddress, searchStations, SearchStation, TransitMode, useDevice } from "@/src/api";
+import { AddressResult, api, Device, fetchMapStops, homeAddress, Line, MapStop, MODE_LABEL, placeIcon, reverseAddress, searchAddress, searchStations, SearchStation, TransitMode, useDevice } from "@/src/api";
+import { useQuery } from "@tanstack/react-query";
 import { screenLines } from "@/src/components/LineSheet";
 import { useLabo } from "@/src/labo";
 import type { MovingTrain, NearStops } from "@/src/map/bridge";
@@ -29,12 +30,17 @@ import { LineBadge, PressableScale } from "@/src/components/ui";
 import { getLang, t } from "@/src/i18n";
 import { LayersSheet, useMapLook } from "@/src/map/LayersSheet";
 import { satelliteHere, velibHere } from "@/src/map/style";
+import { ClockBar, DeepSheet, LineSheet, liveState, PanelBody, PanelHead, RameSheet, RideBar, RideStops, useRames } from "@/src/map/RamesUi";
+import type { Rame } from "@/src/map/rames";
+import { FpsMeter } from "@/src/map/FpsMeter";
 import { answerPick, MapPick } from "@/src/mapPick";
+import { requestCarte } from "@/src/map/carteStore";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
 import { haptic } from "@/src/a11y";
 import { spring } from "@/src/motion";
 
 const STOPS_FROM = 13.5; // en dessous, trop d'arrêts : on invite à zoomer (carte en images)
+const HUBS_FROM = 10; // carte vectorielle : les grandes correspondances se montrent dès ce zoom (src/map/style.ts, qh-hub)
 const STATIONS_FROM = 12.4; // carte vectorielle : les stations se montrent dès ce zoom (les grandes correspondances avant)
 const PARIS = { lat: 48.8566, lon: 2.3522 };
 const HEAVY: TransitMode[] = ["metro", "rer", "train", "tram"];
@@ -49,15 +55,15 @@ type Sel = { kind: "stop"; stop: MapStop } | { kind: "pin"; at: LatLon; address:
 // elle glisse toutes les 5 secondes, jusqu'à la station. C'est une estimation : le temps réel donne l'heure de passage,
 // pas la position des rames.
 const SPEED_M_PER_MIN: Record<string, number> = { metro: 450, rer: 750, train: 900, transilien: 800, tram: 300, bus: 250 };
-function useMovingTrains(device: Device | undefined): MovingTrain[] | undefined {
+function useMovingTrains(device: Device | undefined, visible = true): MovingTrain[] | undefined {
   const [labo] = useLabo();
   const m = useMetro();
   const [now, setNow] = useState(Date.now());
   useEffect(() => {
-    if (!labo.moving_train) return;
+    if (!labo.moving_train || !visible) return; // carte cachée (V11, Q06) : elle ne travaille pas
     const id = setInterval(() => setNow(Date.now()), 5000);
     return () => clearInterval(id);
-  }, [labo.moving_train]);
+  }, [labo.moving_train, visible]);
   const lines = new Map(screenLines(device).map((l) => [l.id, l]));
   const at = (m.v?.clock?.epoch ?? now / 1000) * 1000; // l'heure à laquelle les minutes ont été calculées
   const out: MovingTrain[] = [];
@@ -83,28 +89,47 @@ function useMovingTrains(device: Device | undefined): MovingTrain[] | undefined 
   return labo.moving_train ? list : undefined;
 }
 
-export default function MapPage() {
+// V11 (M03) : en revenant sur la carte, la même position et le même zoom qu'en la quittant (tant que l'appli est ouverte)
+let lastView: { center: LatLon; zoom: number } | null = null;
+
+// V11 (Q06) : la carte reste vivante. La route /carte n'affiche qu'une place vide ; la vraie carte (CarteView) est posée
+// au-dessus de l'appli par CarteHost (src/map/CarteHost.tsx), une seule fois, puis cachée quand on la quitte et montrée
+// de nouveau quand on revient : pas de page de carte à relancer, les lignes sont déjà là, même endroit, même zoom.
+export type CarteParams = { want?: string; place?: string; lat?: string; lon?: string; title?: string; for?: string; layer?: string };
+
+export default function CartePlaceholder() {
+  const { colors } = useTheme();
+  useEffect(() => requestCarte(), []);
+  return <View style={{ flex: 1, backgroundColor: colors.surface }} testID="carte-place" />;
+}
+
+export function CarteView({ params, visible: onScreen }: { params: CarteParams; visible: boolean }) {
   const s = useStyles();
   const { colors, scheme } = useTheme();
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const params = useLocalSearchParams<{ want?: string; place?: string; lat?: string; lon?: string; title?: string; for?: string; layer?: string }>();
   const want = (params.want as "lines" | "place" | "any") || "lines";
   const { data: device } = useDevice();
-  const trains = useMovingTrains(device);
+  const trains = useMovingTrains(device, onScreen);
   const places = device?.places ?? [];
   const place0 = places.find((p) => p.id === params.place) ?? null;
   const [placeId, setPlaceId] = useState<string | null>(null); // le lieu d'où l'on part (sinon le plus proche de la station)
   const start = useMemo<LatLon>(() => {
     if ((globalThis as any).__MAPSTART) return (globalThis as any).__MAPSTART; // aperçus (captures)
     if (params.lat && params.lon) return { lat: Number(params.lat), lon: Number(params.lon) };
+    if (lastView && !params.place) return lastView.center;
     const a = place0?.address ?? homeAddress(device);
     return a ? { lat: a.lat, lon: a.lon } : PARIS;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const map = useRef<{ flyTo: (p: LatLon, zoom?: number) => void; region: () => Region }>(null);
   const [vector, setVector] = useState(!(globalThis as any).__STATIC); // la carte vectorielle, sinon l'ancienne (secours)
-  const [region, setRegion] = useState<Region | null>(null);
+  const [region, setRegionState] = useState<Region | null>(null);
+  const setRegion = (r: Region) => {
+    lastView = { center: r.center, zoom: r.zoom };
+    setRegionState(r);
+  };
+  const startZoom = useMemo(() => (params.lat ? 16 : lastView && !params.place && !(globalThis as any).__MAPSTART ? lastView.zoom : 15), []); // eslint-disable-line react-hooks/exhaustive-deps
   const [stops, setStops] = useState<Record<string, MapStop>>({});
   const [loading, setLoading] = useState(false);
   const [me, setMe] = useState<LatLon | null>(null);
@@ -114,6 +139,17 @@ export default function MapPage() {
   const [searching, setSearching] = useState(false);
   const [sheetStation, setSheetStation] = useState<{ id: string; name: string; lat: number; lon: number } | null>(null);
   const [layersOpen, setLayersOpen] = useState(false);
+  // V11 suite (point 15) : le panneau du haut, la rame choisie (suivie, vue de l'intérieur), la ligne isolée, la carte
+  // inclinée (bouton 3D) et « Sous la ville »
+  const [panel, setPanel] = useState(false);
+  const [rameId, setRameId] = useState<string | null>(null);
+  const [follow, setFollow] = useState(false);
+  const [ride, setRide] = useState(false);
+  const [iso, setIso] = useState<Rame | null>(null);
+  const [tilt, setTilt] = useState(false);
+  const [deep, setDeep] = useState<{ k: number; hideStreets: boolean } | null>(null);
+  const metro = useMetro();
+  const [labo] = useLabo();
   const [savedLook, saveLook] = useMapLook();
   // « Vélib' autour » : les vélos montrés pour cette visite ; le bouton Calques reprend la main dès qu'on y touche
   const [velibNow, setVelibNow] = useState(params.layer === "velib");
@@ -128,7 +164,27 @@ export default function MapPage() {
   const satHere = satelliteHere(center.lat, center.lon);
   const velibOk = velibHere(center.lat, center.lon);
 
-  // en partant sans choisir : la page qui attendait reçoit « rien »
+  // en partant sans choisir : la page qui attendait reçoit « rien » (la carte est cachée, pas détruite)
+  const wasOnScreen = useRef(onScreen);
+  useEffect(() => {
+    if (onScreen && !wasOnScreen.current) {
+      // de retour sur la carte : une nouvelle visite, avec ce qu'elle demande (un endroit, un lieu, les Vélib')
+      answered.current = false;
+      setSel(null);
+      setSheetStation(null);
+      setQ("");
+      setResults(null);
+      setVelibNow(params.layer === "velib");
+      const p = params.lat && params.lon ? { lat: Number(params.lat), lon: Number(params.lon) } : params.place ? places.find((x) => x.id === params.place)?.address ?? null : null;
+      if (p) map.current?.flyTo({ lat: p.lat, lon: p.lon }, params.lat ? 16 : 15);
+    }
+    if (!onScreen && wasOnScreen.current) {
+      if (!answered.current) answerPick(null);
+      Keyboard.dismiss();
+    }
+    wasOnScreen.current = onScreen;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [onScreen]);
   useEffect(() => () => {
     if (!answered.current) answerPick(null);
   }, []);
@@ -155,15 +211,28 @@ export default function MapPage() {
     covered.current = n.covered && n.list ? { lat: n.lat, lon: n.lon, at: Date.now() } : null;
     if (n.covered && n.list) setLoading(false);
   };
+  // V11 (D09, « la carte recharge à chaque déplacement ») : les zones déjà demandées au serveur (cercles) restent connues
+  // 5 minutes ; une vue qui tient dans l'une d'elles ne redemande rien et n'affiche plus le chargement
+  const fetched = useRef<{ lat: number; lon: number; r: number; at: number }[]>([]);
   useEffect(() => {
     if (!region || region.zoom < STOPS_FROM) return;
     let live = true;
     const h = setTimeout(() => {
       const c = covered.current;
       if (c && Date.now() - c.at < 3000 && Math.abs(c.lat - region.center.lat) < 0.0005 && Math.abs(c.lon - region.center.lon) < 0.0005) return;
+      const want = Math.min(3000, region.radiusM * 1.15);
+      const now = Date.now();
+      fetched.current = fetched.current.filter((f) => now - f.at < 300000).slice(-30);
+      const inside = fetched.current.some((f) => {
+        const dy = (f.lat - region.center.lat) * 111320;
+        const dx = (f.lon - region.center.lon) * 111320 * Math.cos((region.center.lat * Math.PI) / 180);
+        return Math.hypot(dx, dy) + Math.min(want, region.radiusM) <= f.r;
+      });
+      if (inside) return;
       setLoading(true);
-      fetchMapStops(region.center.lat, region.center.lon, Math.min(3000, region.radiusM * 1.15))
+      fetchMapStops(region.center.lat, region.center.lon, want)
         .then((r) => {
+          fetched.current.push({ lat: region.center.lat, lon: region.center.lon, r: want, at: Date.now() });
           if (live) mergeStops(r.stations);
         })
         .catch(() => undefined)
@@ -309,6 +378,19 @@ export default function MapPage() {
   };
 
   const selStop = sel?.kind === "stop" ? sel.stop : null;
+  // V11 (C08) : les prochains départs de la station touchée (même lecture qu'« Autour de moi »)
+  const next = useQuery({
+    queryKey: ["stop-next", selStop?.id ?? ""],
+    enabled: !!selStop,
+    queryFn: () =>
+      api<{ lines: { line: Line; directions: { destination: string; minutes: number[] }[] }[]; traffic?: { normal: boolean; text?: string } | null }>("/stop/next", {
+        method: "POST",
+        body: JSON.stringify({ id: selStop!.id, name: selStop!.name, lat: selStop!.lat, lon: selStop!.lon, distance_m: 0, lines: selStop!.lines }),
+        timeout: 20000,
+      }),
+    staleTime: 30000,
+  });
+  const nextRows = (next.data?.lines ?? []).flatMap((l) => l.directions.filter((d) => d.minutes.length).map((d) => ({ line: l.line, ...d }))).slice(0, 4);
   // le lieu de départ d'une ligne ajoutée : celui choisi, sinon le plus proche de la station (le temps de marche part de là)
   const fromPlace = useMemo(() => {
     if (placeId) return places.find((p) => p.id === placeId) ?? null;
@@ -325,6 +407,30 @@ export default function MapPage() {
 
   const title = params.title || (want === "lines" ? t("Choisir une station") : t("Choisir sur la carte"));
   const showResults = !!results && q.trim().length >= 2;
+  const rames = useRames(onScreen, center, region?.radiusM ?? 1500, zoom, !!iso);
+  const live = liveState(rames);
+  const rameList = rames?.feed.rames ?? [];
+  const rame = rameId ? rameList.find((r) => r.id === rameId) ?? null : null;
+  const ramesView = useMemo(
+    () => (rames ? { feed: rames.feed, skew: rames.skew, sel: rame ? rame.id : null, follow: follow && !!rame, ride: ride && !!rame, line: iso?.line ?? null } : null),
+    [rames, rame?.id, follow, ride, iso?.line], // eslint-disable-line react-hooks/exhaustive-deps
+  );
+  const closeRame = () => {
+    setRameId(null);
+    setFollow(false);
+    setRide(false);
+  };
+  const pressRame = (id: string) => {
+    haptic("select");
+    Keyboard.dismiss();
+    setSel(null);
+    setPanel(false);
+    setDeep(null);
+    setRameId(id);
+    setFollow(false);
+  };
+  const riding = ride && !!rame;
+  const bottomSheet = riding ? null : deep ? "deep" : iso ? "line" : rame ? "rame" : null;
 
   return (
     <View style={[s.page, { backgroundColor: colors.surfaceSecondary }]} testID="map-page">
@@ -333,13 +439,13 @@ export default function MapPage() {
           ref={map as any}
           testID="map"
           initial={start}
-          initialZoom={params.lat ? 16 : 15}
+          initialZoom={startZoom}
           dark={scheme === "dark"}
           lang={getLang()}
           look={look}
           satHere={satHere}
           stops={vstops}
-          selected={selStop ? { lat: selStop.lat, lon: selStop.lon, color: (selStop.lines.find((l) => l.mode !== "bus") ?? selStop.lines[0])?.color || colors.brandPrimary } : null}
+          selected={selStop ? { lat: selStop.lat, lon: selStop.lon, color: (selStop.lines.find((l) => l.mode !== "bus") ?? selStop.lines[0])?.color || colors.brandPrimary, hide: 360 + insets.bottom, hl: selStop.lines.filter((l) => l.mode !== "bus").map((l) => `${l.mode}:${(l.code ?? "").toUpperCase()}`) } : null}
           me={me}
           pin={sel?.kind === "pin" ? sel.at : null}
           pinColor={colors.brandPrimary}
@@ -350,17 +456,23 @@ export default function MapPage() {
           onPress={() => {
             Keyboard.dismiss();
             setSel(null);
+            setPanel(false);
+            if (!follow && !ride) setRameId(null);
           }}
           onLongPress={dropPin}
           onFail={() => setVector(false)}
-          trains={trains}
+          trains={rames?.feed.rames.length ? undefined : trains}
+          rames={ramesView}
+          onRamePress={pressRame}
+          tilt={tilt || !!deep}
+          depth={deep}
         />
       ) : (
         <TileMap
           ref={map as any}
           testID="map"
           initial={start}
-          initialZoom={params.lat ? 16 : 15}
+          initialZoom={startZoom}
           dark={scheme === "dark"}
           bg={scheme === "dark" ? "#242424" : "#E4E4E1"}
           markers={markers}
@@ -377,29 +489,52 @@ export default function MapPage() {
       )}
 
       {/* en haut : retour, recherche, filtres */}
-      <View style={[s.top, { paddingTop: insets.top + 8 }]} pointerEvents="box-none">
-        <View style={[s.bar, { backgroundColor: colors.surface }]}>
-          <Pressable onPress={() => router.back()} hitSlop={10} style={s.barBtn} testID="map-back">
-            <Lucide name="chevron-left" size={24} color={colors.onSurface} />
-          </Pressable>
-          <TextInput
-            value={q}
-            onChangeText={setQ}
-            placeholder={title}
-            placeholderTextColor={colors.muted}
-            style={[s.input, { color: colors.onSurface }]}
-            returnKeyType="search"
-            testID="map-search"
-          />
-          {searching ? <ActivityIndicator size="small" color={colors.muted} /> : q ? (
-            <Pressable onPress={() => setQ("")} hitSlop={8} style={s.barBtn}>
-              <Lucide name="circle-x" size={18} color={colors.muted} />
-            </Pressable>
-          ) : (
-            <Lucide name="search" size={18} color={colors.muted} style={{ marginRight: 14 }} />
-          )}
-        </View>
-        {showResults ? (
+      {/* V11 suite (point 15) : en haut, l'heure à la seconde et « Temps réel » ; on la touche : le panneau (chercher, info
+          trafic, lignes affichées, Vélib', Sous la ville). Pendant la vue embarquée, seulement sa barre. */}
+      {riding && rame ? (
+        <>
+          <RideBar r={rame} top={insets.top + 8} onQuit={() => (setRide(false), setFollow(false))} />
+          <RideStops r={rame} bottom={insets.bottom + 24} />
+        </>
+      ) : null}
+      <View style={[s.top, { paddingTop: insets.top + 8 }, riding && { display: "none" }]} pointerEvents="box-none">
+        {!panel ? (
+          <ClockBar live={live} onBack={() => router.back()} onOpen={() => (setSel(null), setPanel(true))} onSearch={() => (setSel(null), setPanel(true))} />
+        ) : (
+          <View style={[s.panel, { backgroundColor: colors.surface }]}>
+            <PanelHead live={live} onBack={() => router.back()} onClose={() => (Keyboard.dismiss(), setQ(""), setPanel(false))} />
+            <View style={[s.search, { backgroundColor: colors.surfaceSecondary }]}>
+              <Lucide name="search" size={18} color={colors.muted} />
+              <TextInput
+                value={q}
+                onChangeText={setQ}
+                placeholder={want === "lines" || params.title ? title : t("Une station, une ligne, une adresse…")}
+                placeholderTextColor={colors.muted}
+                style={[s.input, { color: colors.onSurface }]}
+                returnKeyType="search"
+                autoFocus
+                testID="map-search"
+              />
+              {searching ? <ActivityIndicator size="small" color={colors.muted} /> : q ? (
+                <Pressable onPress={() => setQ("")} hitSlop={8}>
+                  <Lucide name="circle-x" size={18} color={colors.muted} />
+                </Pressable>
+              ) : null}
+            </View>
+            {!q.trim() ? (
+              <PanelBody
+                alerts={(metro.v?.alerts ?? []) as any}
+                show={look.show}
+                onShow={(k, on) => setLook({ ...savedLook, show: { ...savedLook.show, [k]: on } })}
+                velibHere={velibOk}
+                onDeep={() => (setPanel(false), setRameId(null), setIso(null), setDeep({ k: 1, hideStreets: false }))}
+              />
+            ) : (
+              <View style={{ height: 10 }} />
+            )}
+          </View>
+        )}
+        {panel && showResults ? (
           <View style={[s.results, { backgroundColor: colors.surface }]}>
             <ScrollView keyboardShouldPersistTaps="handled" style={{ maxHeight: 340 }}>
               {results!.stations.map((st) => (
@@ -452,11 +587,23 @@ export default function MapPage() {
       </View>
 
       {/* à droite, sous la recherche : les calques et votre position */}
-      {!showResults ? (
+      {!panel && !riding ? (
         <View style={[s.side, { top: insets.top + 8 + 50 + 12, backgroundColor: colors.surface }]}>
           {vector ? (
             <Pressable onPress={() => (haptic("select"), Keyboard.dismiss(), setLayersOpen(true))} style={s.sideBtn} testID="map-layers" accessibilityRole="button" accessibilityLabel={t("Calques")}>
               <Lucide name="layers" size={21} color={colors.onSurface} />
+            </Pressable>
+          ) : null}
+          {vector ? <View style={[s.sideSep, { backgroundColor: colors.surfaceTertiary }]} /> : null}
+          {vector ? (
+            <Pressable
+              onPress={() => (haptic("select"), deep ? setDeep(null) : setTilt(!tilt))}
+              style={s.sideBtn}
+              testID="map-3d"
+              accessibilityRole="button"
+              accessibilityLabel={t(tilt || deep ? "Carte à plat" : "Carte inclinée")}
+            >
+              <Text style={[s.side3d, { color: tilt || deep ? colors.brandPrimary : colors.onSurface }]}>{tilt || deep ? "2D" : "3D"}</Text>
             </Pressable>
           ) : null}
           {vector ? <View style={[s.sideSep, { backgroundColor: colors.surfaceTertiary }]} /> : null}
@@ -465,10 +612,14 @@ export default function MapPage() {
           </Pressable>
         </View>
       ) : null}
-      {zoom < (vector ? STATIONS_FROM : STOPS_FROM) ? (
+      {bottomSheet || riding || panel ? null : zoom < (vector ? STATIONS_FROM : STOPS_FROM) ? (
         <View style={[s.hint, { bottom: 40 + insets.bottom, backgroundColor: colors.surface }]} pointerEvents="none">
-          <Lucide name="zoom-in" size={15} color={colors.muted} />
-          <Text style={s.hintText}>{t("Zoomez pour voir les arrêts")}</Text>
+          {/* V11 (C07) : la consigne dit toujours ce qu'on peut faire ; de loin, seules les grandes stations sont dessinées
+              (et se touchent), de très loin aucune */}
+          <Lucide name={vector && zoom >= HUBS_FROM ? "hand" : "zoom-in"} size={15} color={colors.muted} />
+          <Text style={s.hintText}>
+            {!vector ? t("Zoomez pour voir les arrêts") : zoom >= HUBS_FROM ? t("Touchez une grande station, ou zoomez") : t("Zoomez pour voir les stations")}
+          </Text>
         </View>
       ) : loading && !visible.length ? (
         <View style={[s.hint, { bottom: 40 + insets.bottom, backgroundColor: colors.surface }]} pointerEvents="none">
@@ -490,11 +641,56 @@ export default function MapPage() {
       >
         {selStop ? (
           <>
-            <Text style={s.cardTitle} numberOfLines={1}>{selStop.name}</Text>
-            <View style={s.cardLines}>
-              {selStop.lines.slice(0, 10).map((l) => <LineBadge key={l.id} line={l} />)}
+            {/* V11 (C08 · D30, maquette « carte-v11 ») : une fiche courte — le nom, la ligne et la marche, les prochains
+                départs de chaque sens, puis « Y aller » et « Suivre la ligne » */}
+            <View style={[s.grab, { backgroundColor: colors.divider }]} />
+            <View style={s.cardHead}>
+              <Text style={[s.cardTitle, { flex: 1 }]} numberOfLines={1}>{selStop.name}</Text>
+              <Pressable onPress={() => setSel(null)} hitSlop={10} testID="map-card-close" accessibilityLabel={t("Fermer")}>
+                <Lucide name="x" size={22} color={colors.muted} />
+              </Pressable>
             </View>
-            {me ? <Text style={s.cardSub}>{t(`${km(Math.hypot((selStop.lat - me.lat) * 111000, (selStop.lon - me.lon) * 111000 * Math.cos((me.lat * Math.PI) / 180)))} de vous`)}</Text> : null}
+            <Text style={s.cardSub} numberOfLines={1}>
+              {[
+                (() => {
+                  const l = selStop.lines.find((x) => x.mode !== "bus") ?? selStop.lines[0];
+                  return l ? `${t(MODE_LABEL[(l.mode ?? "metro") as TransitMode])} ${l.code}${selStop.lines.length > 1 ? ` +${selStop.lines.length - 1}` : ""}` : "";
+                })(),
+                (() => {
+                  // la marche seulement quand elle a du sens (moins de 30 min)
+                  if (!me) return "";
+                  const w = Math.max(1, Math.round(Math.hypot((selStop.lat - me.lat) * 111000, (selStop.lon - me.lon) * 111000 * Math.cos((me.lat * Math.PI) / 180)) / 80));
+                  return w <= 30 ? `${w} ${t("min à pied")}` : "";
+                })(),
+                next.data?.traffic?.normal ? t("Trafic normal").toLowerCase() : "",
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+            </Text>
+            {next.data?.traffic && !next.data.traffic.normal && next.data.traffic.text ? (
+              <Text style={[s.cardSub, { color: scheme === "dark" ? "#FF9F0A" : "#C2410C", marginTop: 2 }]} numberOfLines={2} testID="map-card-traffic">
+                {next.data.traffic.text}
+              </Text>
+            ) : null}
+            <View style={[s.nextBox, { borderTopColor: colors.divider }]} testID="map-card-next">
+              {next.isLoading ? (
+                <ActivityIndicator size="small" color={colors.muted} style={{ paddingVertical: 10 }} />
+              ) : nextRows.length ? (
+                nextRows.map((r, i) => (
+                  <View key={`${r.line.id}-${r.destination}`} style={[s.nextRow, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.divider }]}>
+                    <LineBadge line={r.line} />
+                    <Text style={s.nextDest} numberOfLines={1}>{`→ ${r.destination}`}</Text>
+                    <Text style={s.nextMin}>
+                      {r.minutes[0]}
+                      <Text style={s.nextUnit}> min</Text>
+                    </Text>
+                    <Text style={s.nextThen}>{r.minutes[1] != null ? String(r.minutes[1]) : ""}</Text>
+                  </View>
+                ))
+              ) : (
+                <View style={s.cardLines}>{selStop.lines.slice(0, 10).map((l) => <LineBadge key={l.id} line={l} />)}</View>
+              )}
+            </View>
             {want === "lines" && places.length > 1 ? (
               <View style={s.fromRow}>
                 <Text style={[s.cardSub, { flexShrink: 0 }]}>{t("Depuis")}</Text>
@@ -511,9 +707,25 @@ export default function MapPage() {
                 </ScrollView>
               </View>
             ) : null}
-            <PressableScale testID="map-choose-stop" onPress={() => chooseStop(selStop)} scaleTo={0.97} style={[s.cta, { backgroundColor: colors.brandPrimary }]}>
-              <Text style={[s.ctaText, { color: colors.onBrandPrimary }]}>{want === "lines" ? t("Voir ses lignes") : t("Choisir cette station")}</Text>
-            </PressableScale>
+            {want === "lines" ? (
+              <View style={s.ctaRow}>
+                <PressableScale
+                  testID="map-go"
+                  onPress={() => router.push({ pathname: "/itineraire", params: { here: "1", to: JSON.stringify({ id: `${selStop.lon.toFixed(5)};${selStop.lat.toFixed(5)}`, name: selStop.name, icon: "train-front" }) } } as any)}
+                  scaleTo={0.97}
+                  style={[s.cta, { flex: 1, backgroundColor: colors.brandPrimary }]}
+                >
+                  <Text style={[s.ctaText, { color: colors.onBrandPrimary }]}>{t("Y aller")}</Text>
+                </PressableScale>
+                <PressableScale testID="map-choose-stop" onPress={() => chooseStop(selStop)} scaleTo={0.97} style={[s.cta, { flex: 1, backgroundColor: colors.brandHalo }]}>
+                  <Text style={[s.ctaText, { color: colors.brandPrimary }]}>{t("Suivre la ligne")}</Text>
+                </PressableScale>
+              </View>
+            ) : (
+              <PressableScale testID="map-choose-stop" onPress={() => chooseStop(selStop)} scaleTo={0.97} style={[s.cta, { backgroundColor: colors.brandPrimary }]}>
+                <Text style={[s.ctaText, { color: colors.onBrandPrimary }]}>{t("Choisir cette station")}</Text>
+              </PressableScale>
+            )}
           </>
         ) : sel?.kind === "pin" ? (
           <>
@@ -546,6 +758,27 @@ export default function MapPage() {
           </>
         ) : null}
       </Animated.View>
+
+      {labo.fps ? <FpsMeter top={insets.top + 8 + 50 + 12} /> : null}
+      {bottomSheet ? (
+        <View style={[s.card, { backgroundColor: colors.surface, paddingBottom: insets.bottom + 22 }]} testID="map-rame-card">
+          <View style={[s.grab, { backgroundColor: colors.divider }]} />
+          {bottomSheet === "rame" && rame ? (
+            <RameSheet
+              r={rame}
+              follow={follow}
+              onFollow={() => setFollow(!follow)}
+              onRide={() => (setRide(true), setFollow(true))}
+              onIsolate={() => (setIso(rame), closeRame())}
+              onClose={closeRame}
+            />
+          ) : bottomSheet === "line" && iso ? (
+            <LineSheet line={iso} rames={rameList} alerts={(metro.v?.alerts ?? []) as any} onAll={() => setIso(null)} />
+          ) : bottomSheet === "deep" && deep ? (
+            <DeepSheet k={deep.k} hide={deep.hideStreets} onK={(k) => setDeep({ ...deep, k })} onHide={() => setDeep({ ...deep, hideStreets: !deep.hideStreets })} onClose={() => setDeep(null)} />
+          ) : null}
+        </View>
+      ) : null}
 
       <LayersSheet visible={layersOpen} look={look} onChange={setLook} onClose={() => setLayersOpen(false)} satHere={satHere} velibHere={velibOk} />
       <StationSheet
@@ -601,9 +834,10 @@ function StopDot({ big, color, on, name, showName, dark }: { big: boolean; color
 }
 
 function MeDot() {
+  const acc = useTheme().colors.brandPrimary; // V11 (Q04) : la couleur de l'appli
   return (
-    <View style={{ width: 26, height: 26, borderRadius: 13, backgroundColor: "rgba(10,132,255,0.18)", alignItems: "center", justifyContent: "center" }}>
-      <View style={{ width: 14, height: 14, borderRadius: 7, backgroundColor: "#0A84FF", borderWidth: 2.5, borderColor: "#FFFFFF" }} />
+    <View style={{ width: 26, height: 26, borderRadius: 13, backgroundColor: acc + "2E", alignItems: "center", justifyContent: "center" }}>
+      <View style={{ width: 14, height: 14, borderRadius: 7, backgroundColor: acc, borderWidth: 2.5, borderColor: "#FFFFFF" }} />
     </View>
   );
 }
@@ -634,6 +868,9 @@ const useStyles = makeStyles((c) => ({
   top: { position: "absolute", left: 0, right: 0, top: 0, paddingHorizontal: 12, gap: 8 },
   bar: { height: 50, borderRadius: 25, flexDirection: "row", alignItems: "center", paddingLeft: 4, elevation: 6, shadowColor: "#000", shadowOpacity: 0.12, shadowRadius: 12, shadowOffset: { width: 0, height: 3 } },
   barBtn: { width: 42, height: 42, alignItems: "center", justifyContent: "center" },
+  panel: { borderRadius: 25, paddingTop: 4, paddingBottom: 14, elevation: 8, shadowColor: "#000", shadowOpacity: 0.18, shadowRadius: 24, shadowOffset: { width: 0, height: 6 } },
+  search: { marginTop: 6, marginHorizontal: 14, height: 44, borderRadius: 22, flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 14 },
+  side3d: { fontFamily: fonts.bold, fontSize: 15, letterSpacing: -0.2 },
   input: { flex: 1, fontFamily: fonts.regular, fontSize: 16.5, paddingVertical: 0 },
   results: { borderRadius: 20, paddingVertical: 6, elevation: 6, shadowColor: "#000", shadowOpacity: 0.12, shadowRadius: 12, shadowOffset: { width: 0, height: 3 } },
   res: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 14, paddingVertical: 9 },
@@ -647,11 +884,20 @@ const useStyles = makeStyles((c) => ({
   sideSep: { height: StyleSheet.hairlineWidth, marginHorizontal: 9 },
   hint: { position: "absolute", alignSelf: "center", flexDirection: "row", alignItems: "center", gap: 8, height: 38, paddingHorizontal: 16, borderRadius: 19, elevation: 4, shadowColor: "#000", shadowOpacity: 0.1, shadowRadius: 8, shadowOffset: { width: 0, height: 2 } },
   hintText: { fontFamily: fonts.medium, fontSize: 13.5, color: c.onSurface },
-  card: { position: "absolute", left: 8, right: 8, bottom: 8, borderRadius: 28, paddingHorizontal: 20, paddingTop: 18, gap: 8, elevation: 10, shadowColor: "#000", shadowOpacity: 0.15, shadowRadius: 18, shadowOffset: { width: 0, height: -2 } },
+  card: { position: "absolute", left: 0, right: 0, bottom: 0, borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingHorizontal: 20, paddingTop: 18, gap: 8, elevation: 10, shadowColor: "#000", shadowOpacity: 0.15, shadowRadius: 18, shadowOffset: { width: 0, height: -2 } },
   cardTitle: { fontFamily: fonts.bold, fontSize: 21, letterSpacing: -0.4, color: c.onSurface },
   cardSub: { fontFamily: fonts.regular, fontSize: 13.5, color: c.muted },
   cardLines: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
   cta: { height: 50, borderRadius: 25, alignItems: "center", justifyContent: "center", marginTop: 8 },
+  ctaRow: { flexDirection: "row", gap: 10 },
+  grab: { alignSelf: "center", width: 36, height: 5, borderRadius: 3, marginTop: -10, marginBottom: 2 },
+  cardHead: { flexDirection: "row", alignItems: "center", gap: 10 },
+  nextBox: { borderTopWidth: StyleSheet.hairlineWidth, marginTop: 4 },
+  nextRow: { flexDirection: "row", alignItems: "center", gap: 10, minHeight: 46 },
+  nextDest: { flex: 1, fontFamily: fonts.regular, fontSize: 16.5, color: c.onSurface },
+  nextMin: { fontFamily: fonts.bold, fontSize: 20, color: c.onSurface, fontVariant: ["tabular-nums"] },
+  nextUnit: { fontFamily: fonts.medium, fontSize: 14 },
+  nextThen: { width: 26, textAlign: "right", fontFamily: fonts.regular, fontSize: 15, color: c.muted },
   ctaText: { fontFamily: fonts.semibold, fontSize: 16.5 },
   fromRow: { flexDirection: "row", alignItems: "center", gap: 10, marginTop: 2 },
   fromChip: { flexDirection: "row", alignItems: "center", gap: 5, height: 30, paddingHorizontal: 11, borderRadius: 15 },

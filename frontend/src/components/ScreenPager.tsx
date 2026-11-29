@@ -5,7 +5,7 @@
 // 10.5 (maquette « vert Guimard ») : les pages d'aperçu vivent dans le bandeau vert (avec l'en-tête, passé en `band`),
 // et la pilule Transport · Horloge · Maison est à cheval sur le bas du bandeau (moitié sur le vert, moitié sur le
 // gris) : fond blanc, légère ombre, onglet choisi en vert #2F5A4C avec le texte blanc. Ce qu'on passe en « between »
-// (la ligne « Au mur · vu il y a … ») se place sous la pilule.
+// (la ligne « Au mur · vu il y a … ») se place dans le bandeau, juste au-dessus de la pilule (V11).
 import React, { useEffect, useRef, useState } from "react";
 import { LinearGradient } from "expo-linear-gradient";
 import { Animated, Pressable, useWindowDimensions, View } from "react-native";
@@ -17,6 +17,7 @@ import { fonts, makeStyles, useTheme } from "@/src/theme";
 import { haptic } from "@/src/a11y";
 import { tourRef } from "@/src/components/HomeTour";
 import { GUIMARD } from "@/src/guimard";
+import { HomeLink, useEdgeHandoff } from "@/src/components/HomeSwipe";
 
 const LABEL: Record<DisplayMode, string> = { transport: "Transport", clock: "Horloge", home: "Maison" };
 export const PAGES: DisplayMode[] = ["transport", "clock", "home"];
@@ -63,6 +64,8 @@ export function ScreenPager({ mode, onChange, renderPage, between, header, topIn
     haptic("select");
     onChange(PAGES[i]);
   };
+  // V11 (Q02) : au bout de l'aperçu (Maison), un glissement de plus passe à l'accueil « Mes transports »
+  const edge = useEdgeHandoff(() => ({ offset: page.current * pw, content: PAGES.length * pw, view: pw }));
   const tabW = (w - 2 * PILL_PAD) / 3;
   const knob = x.interpolate({ inputRange: [0, pw, 2 * pw], outputRange: [PILL_PAD, PILL_PAD + tabW, PILL_PAD + 2 * tabW], extrapolate: "clamp" });
 
@@ -77,8 +80,11 @@ export function ScreenPager({ mode, onChange, renderPage, between, header, topIn
         </View>
         {header}
         <View style={{ marginHorizontal: -BLEED }} onLayout={(e) => setW(Math.round(e.nativeEvent.layout.width) - 2 * BLEED)}>
+          {/* V11 (Q02) : le défilement des trois écrans passe avant le glissement d'un accueil à l'autre */}
+          <HomeLink kind="first">
           <Animated.ScrollView
             ref={scroller}
+            {...edge}
             horizontal
             pagingEnabled
             decelerationRate="fast"
@@ -112,7 +118,10 @@ export function ScreenPager({ mode, onChange, renderPage, between, header, topIn
               );
             })}
           </Animated.ScrollView>
+          </HomeLink>
         </View>
+        {/* V11 (maquette « ecran-v11 ») : « Au mur · vu il y a … » dans le bandeau, sous l'aperçu, au-dessus de la pilule */}
+        {between ? <View style={{ marginTop: 2, marginBottom: 8 }}>{between}</View> : null}
       </View>
       {/* la pilule, à cheval sur le bas du bandeau */}
       <View ref={tourRef("modes")} collapsable={false} style={[s.pill, { backgroundColor: dark ? "#2C2C2E" : "#FFFFFF" }]} testID="mode-switch">
@@ -136,7 +145,6 @@ export function ScreenPager({ mode, onChange, renderPage, between, header, topIn
           </Pressable>
         ))}
       </View>
-      {between ? <View style={{ marginTop: 8 }}>{between}</View> : null}
     </View>
   );
 }

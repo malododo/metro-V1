@@ -62,7 +62,7 @@ export default function PlanningSettings() {
   const qs = p?.quiet_start ?? "00:00";
   const qe = p?.quiet_end ?? "06:00";
   const nightClock = p?.night_mode ?? true;
-  const homeOn = !!m.device?.home_enabled;
+  const homeOn = true; // V11 (D23)
   // sans moment, le reste du temps est l'écran choisi maintenant ; avec, l'écran « du reste du temps »
   const rest: DisplayMode = all.length ? sc.other ?? "clock" : m.mode;
   const choices = SCREENS.filter((x) => x.v !== "home" || homeOn || all.some((sl) => sl.screen === "home") || rest === "home");

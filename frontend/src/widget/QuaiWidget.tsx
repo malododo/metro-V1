@@ -595,6 +595,9 @@ export function ComposeWidget(props: WProps) {
   const solo = cells.length === 1;
   const dense = cells.length >= 3;
   const c: CellProps = { d, now, prefs, p, solo, dense };
+  // V11 suite, point 10 : « en grand » — le premier départ en très gros, la météo en haut à droite, le reste en petit
+  const firstTransit = cells.find((x): x is TransitPart => x.kind === "transit");
+  if (r.big && firstTransit && w >= 250 && h >= 140) return <BigCompose part={firstTransit} recipe={r} spots={props.spots} c={c} alert={alert} />;
   if (w < 250 && cells.length > 1) {
     const [first, ...rest] = cells;
     return (
@@ -637,6 +640,44 @@ export function ComposeWidget(props: WProps) {
   );
 }
 
+function BigCompose({ part, recipe, spots, c, alert }: { part: TransitPart; recipe: WidgetRecipe; spots: WProps["spots"]; c: CellProps; alert: WidgetData["alert"] | null }) {
+  const { d, now, prefs, p } = c;
+  const all = stopsOf(d, now, true);
+  const which = activeStop(part, new Date(now));
+  const s = all.find((x) => x.id === which.stop) ?? all.find((x) => x.id === part.stop);
+  const wxPart = recipe.parts.find((x): x is Extract<WidgetRecipe["parts"][number], { kind: "weather" }> => x.kind === "weather");
+  const w = !wxPart ? null : wxPart.lat != null && wxPart.lon != null ? (spots?.[spotKey(wxPart.lat, wxPart.lon)] ?? null) : d.wx ? { temp: d.wx.temp, code: d.wx.code, night: d.wx.night } : null;
+  const u = s ? upcoming(s, now) : { deps: [] as number[], leaveAt: null as number | null };
+  const nx = u.deps[1] != null ? `${t("puis")} ${hm(u.deps[1])}` : "";
+  const go = part.leave && u.leaveAt != null ? `${t("Partez à")} ${hm(u.leaveAt as number)}` : "";
+  const precip = d.wx?.precip ?? null;
+  const second = alert ? `${alert.label} · ${t(alert.text)}` : wxPart && wxPart.lat == null && precip ? t(precip) : (wxPart?.place ?? "");
+  return (
+    <Root p={p} prefs={prefs} label={recipe.text} pad={18}>
+      <FlexWidget style={{ width: "match_parent", flexDirection: "row", alignItems: "center" }}>
+        {s ? <Badge line={s.line} size={24} p={p} /> : null}
+        <FlexWidget style={{ flex: 1, marginLeft: 8 }}>
+          <T s={s?.station ?? part.station} size={16} color={p.ink} weight="700" />
+        </FlexWidget>
+        {wxPart ? (
+          <FlexWidget style={{ flexDirection: "row", alignItems: "center" }}>
+            <Icon name={weatherIcon(w?.code, w?.night)} color={p.ink} size={18} />
+            <T s={w ? `${w.temp}°` : "—"} size={18} color={p.ink} weight="700" style={{ marginLeft: 5 }} />
+          </FlexWidget>
+        ) : null}
+      </FlexWidget>
+      <FlexWidget style={{ flex: 1 }} />
+      <FlexWidget style={{ width: "match_parent", flexDirection: "row", alignItems: "flex-end" }}>
+        <Big dep={u.deps[0] ?? null} now={now} units={prefs.units} size={52} p={p} />
+        <FlexWidget style={{ flex: 1, flexDirection: "column", alignItems: "flex-end" }}>
+          {go || nx ? <T s={go || nx} size={15} color={go ? p.ink : p.muted} weight={go ? "600" : "400"} /> : null}
+          {second ? <T s={second} size={15} color={p.muted} /> : null}
+        </FlexWidget>
+      </FlexWidget>
+    </Root>
+  );
+}
+
 function a11y(s: WidgetStop, u: { deps: number[]; leaveAt: number | null }, now: number) {
   const first = u.deps[0];
   return [`${s.line.code} ${s.station}`, first != null ? t(`Dans ${mins(first, now)} min`) : "", u.leaveAt != null ? `${t("Partez à")} ${hm(u.leaveAt)}` : ""].filter(Boolean).join(", ");
@@ -668,6 +709,7 @@ export function representation(name: string, props: Omit<WProps, "dark">): Widge
   const W = WIDGETS[name] ?? QuaiWidget;
   const prefs = props.prefs ?? DEFAULT_PREFS;
   if (name === "QuaiLignes" && prefs.linesDark) return W({ ...props, dark: true });
+  if (name === "QuaiCompose" && props.recipe?.dark) return W({ ...props, dark: true }); // « sur fond noir »
   if (prefs.theme === "light") return W({ ...props, dark: false });
   if (prefs.theme === "dark") return W({ ...props, dark: true });
   return { light: W({ ...props, dark: false }), dark: W({ ...props, dark: true }) };

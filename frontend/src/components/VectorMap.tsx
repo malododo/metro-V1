@@ -9,11 +9,20 @@ import { WebView as RNWebView } from "react-native-webview";
 const WebView = RNWebView as unknown as React.ComponentType<any>;
 
 import { firstMapHtml, useMapBridge, VectorMapHandle, VectorMapProps } from "@/src/map/bridge";
+import { NativeMap, nativeMapAvailable } from "@/src/map/NativeMap";
+import { useLabo } from "@/src/labo";
 import { mapBg } from "@/src/map/style";
 
 export type { MapLook, MovingTrain, TappedStop, VectorMapHandle, VectorMapProps, VectorStop } from "@/src/map/bridge";
 
+// V11 (Q06) : la carte native quand l'APK la contient (sauf si le Labo demande l'ancienne) ; sinon la page MapLibre
 export const VectorMap = forwardRef<VectorMapHandle, VectorMapProps>(function VectorMap(props, ref) {
+  const [labo] = useLabo();
+  if (nativeMapAvailable && !labo.web_map) return <NativeMap ref={ref} {...props} />;
+  return <WebMap ref={ref} {...props} />;
+});
+
+const WebMap = forwardRef<VectorMapHandle, VectorMapProps>(function WebMap(props, ref) {
   const web = useRef<any>(null);
   // la page est écrite une fois : le thème et les calques changent ensuite par messages (pas de rechargement)
   // eslint-disable-next-line react-hooks/exhaustive-deps

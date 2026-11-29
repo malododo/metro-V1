@@ -1,7 +1,7 @@
 // Feuille qui monte du bas (style iOS), un calendrier mensuel compact, et le cercle d'initiales des contacts.
 import Lucide from "@react-native-vector-icons/lucide";
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { Animated, Dimensions, Keyboard, Modal, PanResponder, Platform, Pressable, ScrollView, StatusBar, useWindowDimensions, View } from "react-native";
+import { Animated, Dimensions, Keyboard, Modal, PanResponder, Platform, Pressable, ScrollView, StatusBar, StyleSheet, useWindowDimensions, View } from "react-native";
 import { Text } from "@/src/components/TText";
 import { ScrollLock } from "@/src/components/ScrollLock";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -132,12 +132,22 @@ export function Sheet({
     drag.lock(on);
     setLocked(on);
   };
+  // V11 (BUG 3) : un geste interrompu (la feuille fermée pendant qu'on tenait une ligne) ne laisse jamais la liste figée
+  useEffect(() => {
+    drag.lock(false);
+    setLocked(false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [visible]);
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
       <View style={{ flex: 1 }} onLayout={onLayout}>
-        <Pressable style={s.backdrop} onPress={onClose}>
+        {/* V11 (BUG 3) : le fond qu'on touche pour fermer est posé DERRIÈRE la feuille, et non plus autour d'elle. Avant, la
+            liste était dans deux « Pressable » imbriqués (le fond, puis la feuille pour ne pas fermer) : sur Android, ils
+            prenaient le doigt avant la liste, qui ne défilait plus (« Personnaliser cette page » restait coupée). */}
+        <Pressable style={StyleSheet.absoluteFill} onPress={onClose} testID={testID ? `${testID}-backdrop` : undefined} />
+        <View style={s.backdrop} pointerEvents="box-none">
           <Animated.View style={drag.style} {...drag.panHandlers}>
-            <Pressable style={[s.sheet, { marginBottom: -SHEET_APRON, paddingBottom: SHEET_APRON + insets.bottom + navBar + 16 + kb }]} testID={testID}>
+            <View style={[s.sheet, { marginBottom: -SHEET_APRON, paddingBottom: SHEET_APRON + insets.bottom + navBar + 16 + kb }]} testID={testID}>
               <View style={s.grabZone}>
                 <View style={s.grabber} />
               </View>
@@ -145,12 +155,12 @@ export function Sheet({
                 <Text style={s.title}>{title}</Text>
                 {right}
               </View>
-              <ScrollView style={{ maxHeight: kb ? 300 : listMax }} nestedScrollEnabled scrollEnabled={!locked} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" onScroll={drag.onScroll} scrollEventThrottle={drag.scrollEventThrottle}>
+              <ScrollView style={{ maxHeight: kb ? 300 : listMax, flexGrow: 0 }} nestedScrollEnabled scrollEnabled={!locked} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" onScroll={drag.onScroll} scrollEventThrottle={drag.scrollEventThrottle}>
                 <ScrollLock.Provider value={lockScroll}>{children}</ScrollLock.Provider>
               </ScrollView>
-            </Pressable>
+            </View>
           </Animated.View>
-        </Pressable>
+        </View>
       </View>
     </Modal>
   );

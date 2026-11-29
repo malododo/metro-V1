@@ -1,19 +1,27 @@
-// Réglages › Transport › Style (V10, point 12) : les vrais rendus de l'écran, un par style, avec vos départs du moment.
-// On touche un style : l'objet le prend tout de suite, et la page revient à Transport.
+// Réglages › Transport › Style (V11 suite, point 2, maquette « Style : 6 styles dessinés ») : six styles — Quai, Épuré,
+// Tableau, Londres, Gare, Sur mesure — chacun dessiné comme Sur mesure (des cases noires aux coins arrondis), tous dans
+// le même cadre fin et gris ; le style choisi a un anneau fin à la couleur de l'appli et un ✓ devant son nom.
+// Magazine est retiré. On touche un style : l'objet le prend tout de suite, et la page revient à Transport ;
+// Sur mesure ouvre l'éditeur de cases.
 import Lucide from "@react-native-vector-icons/lucide";
 import { useRouter } from "expo-router";
 import { useState } from "react";
 import { View } from "react-native";
 
-import { EinkPreview } from "@/src/components/EinkPreview";
-import { AfterTransition, SubPage } from "@/src/components/IosList";
 import { GareSheet } from "@/src/components/GareSheet";
+import { SubPage } from "@/src/components/IosList";
+import { StyleThumb } from "@/src/components/StyleThumb";
 import { Text } from "@/src/components/TText";
 import { PressableScale } from "@/src/components/ui";
 import { t } from "@/src/i18n";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
-import { OLD_STYLES, STYLES, useTransportStyle } from "@/src/transportStyle";
+import { STYLES, StyleKey, useTransportStyle } from "@/src/transportStyle";
 import { useMetro } from "@/src/useMetro";
+
+const ORDER: { key: StyleKey; label: string }[] = [
+  ...STYLES.map((x) => ({ key: x.key, label: x.label })),
+  { key: "custom", label: "Sur mesure" },
+];
 
 export default function StylePage() {
   const m = useMetro();
@@ -23,15 +31,12 @@ export default function StylePage() {
   const { style, apply } = useTransportStyle();
   const [gare, setGare] = useState(false);
   const [w, setW] = useState(0);
-  const list = [...STYLES, ...OLD_STYLES.filter((x) => x.key === style)];
-  // l'écran Transport tel quel (ses cases du serveur), dessiné dans chaque style
-  const view = m.v ? { ...m.v, display_mode: "transport" as const, widgets_custom: false } : undefined;
-  const cw = w ? Math.floor((w - 12) / 2) : 0;
+  const cw = w ? Math.floor((w - 14) / 2) : 0;
   return (
     <SubPage title="Style" back="Transport" testID="settings-style">
       <View style={s.grid} onLayout={(e) => setW(Math.floor(e.nativeEvent.layout.width))}>
         {cw
-          ? list.map((x) => {
+          ? ORDER.map((x) => {
               const on = x.key === style;
               return (
                 <PressableScale
@@ -39,19 +44,20 @@ export default function StylePage() {
                   testID={`style-${x.key}`}
                   scaleTo={0.97}
                   style={{ width: cw }}
+                  accessibilityLabel={on ? `${t(x.label)}, ${t("choisi")}` : t(x.label)}
                   onPress={() => {
+                    if (x.key === "custom") return router.push("/screen-editor" as any);
                     if (on) return router.back();
                     apply(x.key, () => setGare(true));
                     if (x.key !== "gare" || m.device?.gare) setTimeout(() => router.back(), 350);
                   }}
                 >
-                  <View style={[s.frame, { borderColor: on ? colors.brandPrimary : colors.divider, borderWidth: on ? 3 : 1 }]}>
-                    <AfterTransition height={Math.round(cw * 0.6)}>
-                      <EinkPreview view={view} board={x.key === "custom" ? undefined : x.key} width={cw - (on ? 6 : 2)} fallback={{ station: m.profile?.station?.name, line: m.profile?.line }} />
-                    </AfterTransition>
+                  {/* un seul cadre pour tous : 1 point gris ; choisi : un anneau de 2,5 points, le dessin ne bouge pas */}
+                  <View style={[s.frame, { borderColor: on ? colors.brandPrimary : colors.divider }, on ? s.frameOn : null]}>
+                    <StyleThumb k={x.key} line={m.profile?.line} station={m.profile?.station?.name} />
                   </View>
                   <View style={s.labelRow}>
-                    {on ? <Lucide name="circle-check" size={17} color={colors.brandPrimary} /> : null}
+                    {on ? <Lucide name="check" size={17} color={colors.brandPrimary} /> : null}
                     <Text style={[s.label, on && { color: colors.brandPrimary }]} numberOfLines={1}>{t(x.label)}</Text>
                   </View>
                 </PressableScale>
@@ -59,16 +65,15 @@ export default function StylePage() {
             })
           : null}
       </View>
-      <Text style={s.note}>{t("Chaque aperçu montre vos départs du moment, comme l’objet les afficherait.")}</Text>
       <GareSheet visible={gare} onClose={() => { setGare(false); router.back(); }} />
     </SubPage>
   );
 }
 
 const useStyles = makeStyles((c) => ({
-  grid: { flexDirection: "row", flexWrap: "wrap", gap: 12, rowGap: 18, marginTop: 16 },
-  frame: { borderRadius: 10, overflow: "hidden" },
-  labelRow: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: 8 },
-  label: { fontFamily: fonts.semibold, fontSize: 16, color: c.onSurface },
-  note: { paddingHorizontal: 4, paddingTop: 18, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: c.muted },
+  grid: { flexDirection: "row", flexWrap: "wrap", columnGap: 14, rowGap: 18, marginTop: 16 },
+  frame: { height: 104, borderRadius: 14, borderWidth: 1, backgroundColor: "#FFFFFF", padding: 8 },
+  frameOn: { borderWidth: 2.5, padding: 6.5 },
+  labelRow: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: 8, paddingLeft: 2 },
+  label: { fontFamily: fonts.semibold, fontSize: 17, color: c.onSurface },
 }));

@@ -1,10 +1,13 @@
-// V10 : la carte « OptiGo 10 est là » de l'accueil, montrée une seule fois après la mise à jour (pas à une première
-// installation : la présentation passe d'abord). Fermée, ou la page Nouveautés ouverte : elle ne revient plus.
+// V11 (D32) : après une mise à jour, un résumé court (« OptiGo 11 est là · Trois choses à savoir »), une seule fois, jamais
+// pendant un trajet en cours ; pas à une première installation (la présentation passe d'abord). Fermé, ou la page
+// Nouveautés ouverte : il ne revient plus. On retient aussi la date où chaque version a été ouverte la première fois
+// (« installée le 2 décembre »).
 import { useEffect, useState } from "react";
 
+import { CHANGELOG } from "@/src/changelog";
 import { storage } from "@/src/utils/storage";
 
-export const NEWS_VERSION = "10.0";
+export const NEWS_VERSION = CHANGELOG[0]?.version ?? "11.0";
 const KEY = "news_seen";
 const listeners = new Set<(v: boolean) => void>();
 
@@ -13,12 +16,23 @@ export async function markNewsSeen() {
   listeners.forEach((f) => f(false));
 }
 
-/** true : montrer la carte (quelqu'un qui avait déjà l'appli, et qui n'a pas encore vu les nouveautés de la V10). */
+/** La date (ms) où cette version a été ouverte pour la première fois sur ce téléphone. */
+export async function installedAt(version: string): Promise<number> {
+  const k = `installed_at_${version}`;
+  const v = Number(await storage.getItem(k, ""));
+  if (v > 0) return v;
+  const now = Date.now();
+  await storage.setItem(k, String(now));
+  return now;
+}
+
+/** true : montrer le résumé (quelqu'un qui avait déjà l'appli, et qui n'a pas encore vu les nouveautés de cette version). */
 export function useNewsCard(): [boolean, () => void] {
   const [show, setShow] = useState(false);
   useEffect(() => {
     let alive = true;
     (async () => {
+      installedAt(NEWS_VERSION).catch(() => undefined);
       const seen = String(await storage.getItem(KEY, ""));
       const known = String(await storage.getItem("tutorial_seen", "")) === "1";
       if (alive) setShow(seen !== NEWS_VERSION && known);

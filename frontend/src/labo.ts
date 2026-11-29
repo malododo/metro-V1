@@ -15,7 +15,9 @@ export type LaboId =
   | "ink_grain" // le grain de l'encre : une photo tramée
   | "delay_forecast" // prévision du retard
   | "share_trip" // partager mon trajet en direct
-  | "fireflies"; // mode Lucioles avant le réveil
+  | "fireflies" // mode Lucioles avant le réveil
+  | "web_map" // V11 (Q06) : revenir à l'ancienne carte (page web) au lieu de la carte native
+  | "fps"; // V11 suite (point 16) : le compteur d'images par seconde sur la carte (mesurer la fluidité)
 
 export type LaboFeature = { id: LaboId; title: string; text: string; icon: string; tint: string; ready: boolean };
 
@@ -29,7 +31,9 @@ export const LABO_FEATURES: LaboFeature[] = [
   { id: "ink_grain", title: "Le grain de l’encre", text: "Une photo de la semaine, tramée en noir et blanc, l’heure dans un coin.", icon: "image", tint: "#8E8E93", ready: true },
   { id: "delay_forecast", title: "Prévision du retard", text: "« Ce bus a souvent 4 min de retard le jeudi matin », avec une heure corrigée.", icon: "chart-line", tint: "#FF3B30", ready: true },
   { id: "share_trip", title: "Partager mon trajet", text: "Un lien en direct qu’un proche ouvre dans son navigateur. Il s’éteint à l’arrivée.", icon: "share-2", tint: "#5856D6", ready: true },
+  { id: "web_map", title: "Ancienne carte", text: "La carte d’avant (page web) au lieu de la nouvelle carte native, si quelque chose cloche.", icon: "map", tint: "#8E8E93", ready: true },
   { id: "fireflies", title: "Mode Lucioles", text: "Une demi-heure avant le réveil, l’écran s’éclaircit par étapes de trame.", icon: "sparkles", tint: "#FFCC00", ready: true },
+  { id: "fps", title: "Images par seconde", text: "Sur la carte, un petit compteur : combien d’images par seconde, et la plus lente des dernières secondes.", icon: "gauge", tint: "#FF2D55", ready: true },
 ];
 
 export type LaboFlags = Partial<Record<LaboId, boolean>>;

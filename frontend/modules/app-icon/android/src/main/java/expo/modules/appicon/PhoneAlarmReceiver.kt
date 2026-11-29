@@ -89,6 +89,10 @@ class PhoneAlarmReceiver : BroadcastReceiver() {
       if (pkg != null && pkg == ctx.packageName) return Next(at, pkg, false, "self")
       val ignored = p.getStringSet("alarm_ignore", emptySet()) ?: emptySet()
       if (pkg != null && ignored.contains(pkg)) return Next(at, pkg, false, "ignored")
+      // V11 — le « mauvais réveil » : Android donne le prochain réveil de TOUT le téléphone. Une appli de rappels, de
+      // tâches, d'agenda ou de sport qui pose un « réveil » le matin passait devant le vrai réveil de l'Horloge. On ne
+      // suit plus que les applis de réveil (Horloge, applis de sommeil…), sauf celles qu'on a choisi de suivre (« +nom »).
+      if (pkg != null && !isAlarmApp(pkg) && !ignored.contains("+$pkg")) return Next(at, pkg, false, "not_clock")
       val from = p.getInt("alarm_from", 3)
       val to = p.getInt("alarm_to", 13)
       if (from != to) {
@@ -99,6 +103,14 @@ class PhoneAlarmReceiver : BroadcastReceiver() {
         if (!inside) return Next(at, pkg, false, "hours")
       }
       return Next(at, pkg, true, "ok")
+    }
+
+    // Une appli de réveil ? Les horloges des fabricants (com.android.deskclock, com.google.android.deskclock,
+    // com.sec.android.app.clockpackage, com.oneplus.deskclock…) et les applis de réveil ou de sommeil.
+    private val ALARM_WORDS = listOf("clock", "alarm", "sleep", "wake", "reveil", "réveil", "deskclock")
+    fun isAlarmApp(pkg: String): Boolean {
+      val p = pkg.lowercase()
+      return ALARM_WORDS.any { p.contains(it) } || p == "droom.sleepifucan"
     }
 
     // Le nom de l'appli (« Horloge »…), sinon son identifiant

@@ -33,7 +33,7 @@ export function useHomeCase(type: WidgetType) {
     }
     return false;
   };
-  return { present, add, homeOn: !!m.device?.home_enabled };
+  return { present, add, homeOn: true };
 }
 
 // « 14:32 » aujourd'hui, sinon « dim. 8 »

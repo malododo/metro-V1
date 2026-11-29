@@ -37,8 +37,11 @@ jobs:
 
   apk:
     if: github.event_name == 'workflow_dispatch'
-    runs-on: ubuntu-latest
-    timeout-minutes: 75
+    # V11 : compilé sur le serveur netcup (le runner « netcup ») : les minutes GitHub ne sont pas disponibles sur ce compte.
+    # Le serveur a 4 Go de mémoire : Gradle est bridé, un échange temporaire de 4 Go est ajouté le temps de la compilation,
+    # et l'élagage R8 (le plus gourmand en mémoire, plus de 2 h ici) n'est pas fait : l'APK est plus gros, mais il sort.
+    runs-on: [self-hosted, netcup]
+    timeout-minutes: 240
     # V10, point 8 bis : l'APK reçoit les mises à jour de notre serveur (app.config.js), pour son « runtime » à lui
     env:
       APP_RUNTIME: apk-${{ github.run_number }}
@@ -52,6 +55,31 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
+      - name: yarn (sur le serveur)
+        run: corepack enable && yarn --version
+      # V11 : le SDK Android sur le serveur (gardé d'une fois sur l'autre dans ~/android-sdk) ; ce qui manque encore
+      # (NDK, CMake, plateformes) est téléchargé par Gradle lui-même, licences acceptées ici
+      - name: SDK Android (sur le serveur)
+        run: |
+          export ANDROID_HOME="$HOME/android-sdk"
+          if [ ! -x "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" ]; then
+            mkdir -p "$ANDROID_HOME/cmdline-tools" && cd "$RUNNER_TEMP"
+            curl -fsSL -o clt.zip https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip
+            rm -rf cmdline-tools && unzip -q clt.zip && rm -rf "$ANDROID_HOME/cmdline-tools/latest" && mv cmdline-tools "$ANDROID_HOME/cmdline-tools/latest"
+          fi
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platform-tools" >/dev/null
+          echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$ANDROID_HOME" >> "$GITHUB_ENV"
+          mkdir -p "$HOME/.gradle"
+          printf '%s\n' "org.gradle.jvmargs=-Xmx2560m -XX:MaxMetaspaceSize=768m -XX:+UseParallelGC" "org.gradle.workers.max=2" "org.gradle.parallel=false" "org.gradle.caching=true" "kotlin.daemon.jvmargs=-Xmx1024m" "kotlin.compiler.execution.strategy=in-process" > "$HOME/.gradle/gradle.properties"
+          free -m; df -h / | tail -1
+      - name: Mémoire d'appoint (échange temporaire de 4 Go)
+        run: |
+          if ! swapon --show | grep -q swapfile-apk; then
+            docker run --rm --privileged --pid=host alpine:3.20 nsenter -t 1 -m -u -n -i sh -c 'test -f /swapfile-apk || (fallocate -l 4G /swapfile-apk && chmod 600 /swapfile-apk && mkswap /swapfile-apk >/dev/null); swapon /swapfile-apk' || echo "::warning::Pas d'échange temporaire (la compilation peut manquer de mémoire)"
+          fi
+          free -m
       - name: Vérifier l'adresse du serveur
         run: |
           if [ -z "${{ vars.BACKEND_URL }}" ]; then
@@ -83,6 +111,13 @@ jobs:
         run: |
           echo "EXPO_PUBLIC_BACKEND_URL=${{ vars.BACKEND_URL }}" > .env
           yarn install
+      # V11 : le paquet JavaScript d'Android d'abord (3 min) : une erreur d'import se voit tout de suite, pas après 50 min
+      # de compilation native
+      - name: Vérifier le paquet JavaScript d'Android
+        working-directory: frontend
+        env:
+          NODE_OPTIONS: --max-old-space-size=2048
+        run: npx expo export --platform android --output-dir "$RUNNER_TEMP/js-check" && rm -rf "$RUNNER_TEMP/js-check"
       # V10, point 8 bis : l'empreinte native de cet APK (gardée dans « Releases » avec yarn.lock) : « Publier la mise à
       # jour de l'appli » refuse une mise à jour que cet APK ne saurait pas lancer. Puis le certificat du serveur, qui
       # vérifie la signature de chaque mise à jour (sans lui, l'APK marche, mais sans mises à jour).
@@ -116,7 +151,7 @@ jobs:
         run: |
           npx expo prebuild --platform android --no-install
           node scripts/shrink-android.js
-          cd android && ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a -Pandroid.enableMinifyInReleaseBuilds=true -Pandroid.enableProguardInReleaseBuilds=true -Pandroid.enableShrinkResourcesInReleaseBuilds=true
+          cd android && ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a
       # Si l'élagage R8 bloque la compilation : même appli, sans élagage (un APK plus gros, mais un APK)
       - name: Compiler sans élagage (seulement si l'étape précédente a échoué)
         id: build2
@@ -143,6 +178,11 @@ jobs:
           npx expo prebuild --platform android --no-install
           cd android && ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a
           echo "NO_WIDGET=1" >> "$GITHUB_ENV"
+      - name: Retirer la mémoire d'appoint
+        if: always()
+        run: |
+          docker run --rm --privileged --pid=host alpine:3.20 nsenter -t 1 -m -u -n -i sh -c 'swapoff /swapfile-apk 2>/dev/null; rm -f /swapfile-apk' || true
+          free -m
       - name: Renommer
         run: |
           cp frontend/android/app/build/outputs/apk/release/app-release.apk Metro.apk

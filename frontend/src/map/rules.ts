@@ -1,0 +1,97 @@
+// V11 (Q06) : les mêmes règles que la page de la carte (src/map/netRules.ts et src/map/stopsRules.ts, écrites en
+// JavaScript simple pour la WebView), en TypeScript pour la carte native (src/map/engine.ts). Mêmes calculs, mêmes seuils.
+import type { MapStop } from "@/src/api";
+
+type Feat = { type: "Feature"; geometry: any; properties: any };
+export type NetResp = { features?: Feat[]; loading?: boolean; networks?: string[] };
+export type NetHeld = { data: Feat[]; full: boolean; use?: number; old?: boolean };
+
+/** Vrai si la réponse du serveur doit remplacer ce qui est montré (une version partielle ne remplace jamais une complète). */
+export function netReplace(cur: NetHeld | undefined, inc: NetResp | null): boolean {
+  const n = (inc?.features ?? []).length;
+  if (!inc) return false;
+  if (!inc.loading) return true;
+  if (!n) return false;
+  if (!cur) return true;
+  if (cur.full) return false;
+  return n >= (cur.data ?? []).length;
+}
+/** La version gardée sur le téléphone : seulement si la carte n'a pas déjà une version complète. */
+export function netUseStored(cur: NetHeld | undefined, stored: NetResp | null): boolean {
+  return !!(stored && (stored.features ?? []).length && !(cur && cur.full));
+}
+type AppStop = { id: string; lat: number; lon: number; name: string; color: string; big: boolean; hub?: boolean; modes: string };
+export function netExtras(list: AppStop[], ids: Record<string, 1>): AppStop[] {
+  const out: AppStop[] = [];
+  const seen: Record<string, 1> = {};
+  for (const s of list ?? []) {
+    if (!s || !s.big || ids[s.id] || seen[s.id]) continue;
+    seen[s.id] = 1;
+    out.push(s);
+  }
+  return out;
+}
+export const netExtrasSig = (extras: AppStop[]) => extras.map((s) => s.id).sort().join(",");
+
+// ---------------------------------------------------------------- les arrêts de la région (comme stopsRules.ts)
+export const STOPS_ZOOM = 13.5;
+const STOPS_KEEP = 4;
+const STOPS_OLD = 7 * 86400000;
+export type StopsDump = { rank?: string[]; lines?: any[]; st?: any[]; nets?: { id: string; bbox: number[] }[]; complete?: boolean };
+export type StopsEntry = { u: string; k: string; b: number[] | null; t: number };
+function hav(a: number, b: number, c: number, d: number) {
+  const p1 = (a * Math.PI) / 180;
+  const p2 = (c * Math.PI) / 180;
+  const dp = ((c - a) * Math.PI) / 180;
+  const dl = ((d - b) * Math.PI) / 180;
+  const x = Math.sin(dp / 2) ** 2 + Math.cos(p1) * Math.cos(p2) * Math.sin(dl / 2) ** 2;
+  return 2 * 6371000 * Math.asin(Math.sqrt(x));
+}
+export function stopsNear(dump: StopsDump, lat: number, lon: number, r: number): MapStop[] {
+  r = Math.max(150, Math.min(3000, r));
+  const R = dump.rank || ["metro", "rer", "train", "tram", "bus"];
+  const L = dump.lines || [];
+  const S = dump.st || [];
+  const rank = (m: string) => {
+    const i = R.indexOf(m);
+    return i < 0 ? 5 : i;
+  };
+  const out: any[] = [];
+  const dla = r / 110000;
+  const dlo = r / (110000 * Math.max(0.2, Math.cos((lat * Math.PI) / 180)));
+  for (const s of S) {
+    if (Math.abs(s[2] - lat) > dla || Math.abs(s[3] - lon) > dlo) continue;
+    const d = hav(lat, lon, s[2], s[3]);
+    if (d > r) continue;
+    const lines: any[] = [];
+    const modes: string[] = [];
+    for (const j of s[4]) {
+      const l = L[j];
+      if (!l) continue;
+      const m = l[4] || "bus";
+      lines.push({ id: l[0], code: l[1], color: l[2], text_color: l[3], mode: m });
+      if (!modes.includes(m)) modes.push(m);
+    }
+    if (!lines.length) continue;
+    modes.sort((a, b) => rank(a) - rank(b));
+    out.push({ id: s[0], name: s[1], lat: s[2], lon: s[3], distance_m: Math.round(d), modes, lines });
+  }
+  const big = (x: any) => (x.modes.some((m: string) => m !== "bus") ? 0 : 1);
+  out.sort((a, b) => big(a) - big(b) || a.distance_m - b.distance_m);
+  return out.slice(0, 150);
+}
+export const stopsCovers = (b: number[] | null | undefined, lat: number, lon: number) =>
+  !!b && lon >= b[0] - 0.01 && lon <= b[2] + 0.01 && lat >= b[1] - 0.01 && lat <= b[3] + 0.01;
+export const stopsFind = (ix: StopsEntry[], lat: number, lon: number) => ix.find((e) => stopsCovers(e.b, lat, lon)) ?? null;
+export function stopsIndexAdd(ix: StopsEntry[], e: StopsEntry) {
+  const keep = [e];
+  const drop: string[] = [];
+  for (const x of ix) {
+    if (x.u === e.u) continue;
+    if (x.k === e.k || keep.length >= STOPS_KEEP) drop.push(x.u);
+    else keep.push(x);
+  }
+  return { ix: keep, drop };
+}
+export const stopsStale = (e: StopsEntry | null | undefined, now: number) => !e || now - e.t > STOPS_OLD;
+export const stopsUrl = (api: string, lat: number, lon: number) => `${api}/map/stops/region?lat=${lat.toFixed(2)}&lon=${lon.toFixed(2)}`;

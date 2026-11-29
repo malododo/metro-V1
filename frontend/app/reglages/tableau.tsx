@@ -1,7 +1,9 @@
-// /reglages/tableau (V10, Réglages du téléphone version B) : le mode tableau est dans la page Widgets et tableau. Ce chemin y mène.
-import { Redirect, useLocalSearchParams } from "expo-router";
+// /reglages/tableau : V11 (D01) — le mode tableau disparaît des menus ; un ancien lien ouvre Mes transports.
+import { Redirect } from "expo-router";
+
+import { storage } from "@/src/utils/storage";
 
 export default function Go() {
-  const p = useLocalSearchParams();
-  return <Redirect href={{ pathname: "/widgets" as any, params: { ...p } }} />;
+  storage.setItem("home_page", "1").catch(() => undefined);
+  return <Redirect href={"/dashboard" as any} />;
 }

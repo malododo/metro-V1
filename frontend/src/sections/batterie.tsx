@@ -7,7 +7,8 @@ import Svg, { Circle, Line as SvgLine, Path } from "react-native-svg";
 
 import { BatteryDisplay, BatteryShape } from "@/src/api";
 import { BatteryIcon } from "@/src/components/EinkClock";
-import { Group, MenuRow, Row, SubPage, TINT, ToggleRow, useGrouped } from "@/src/components/IosList";
+import { t } from "@/src/i18n";
+import { Group, MenuRow, SubPage, TINT, ToggleRow, useGrouped } from "@/src/components/IosList";
 import { fonts, makeStyles, useTheme, radii } from "@/src/theme";
 import { useMetro } from "@/src/useMetro";
 
@@ -30,15 +31,16 @@ export default function BatterySettings() {
   const autonomy = est?.charging ? "En charge" : est?.days_left != null ? (est.days_left >= 1 ? `≈ ${Math.round(est.days_left)} jours` : `≈ ${est.hours_left} h`) : "Calcul en cours";
 
   return (
-    <SubPage title="Batterie" testID="settings-battery">
+    <SubPage title="Batterie" back="L’objet" testID="settings-battery">
+      {/* V11 (maquettes des réglages) : le niveau et l'autonomie, la courbe, puis la forme et l'affichage ; sans petites phrases */}
       <View style={[s.hero, { backgroundColor: g.card }]}>
-        <BatteryIcon level={level} shape={shape} percent={!!d?.battery_percent} color={colors.onSurface} paper={g.card} k={4.2} />
-        <Text style={s.level}>{d?.battery_level != null ? `${d.battery_level} %` : "Objet pas encore relié"}</Text>
+        {d?.battery_level != null ? <Text style={s.level}>{`${d.battery_level} %`}</Text> : <Text style={s.autonomy}>{t("Objet pas encore relié")}</Text>}
+        {d?.battery_level != null ? <Text style={s.autonomy}>{t(autonomy)}</Text> : null}
       </View>
 
       <BatteryChart history={d?.battery_history ?? []} />
 
-      <Group title="Forme sur l’écran">
+      <Group title="Sur l’écran">
         <View style={s.grid}>
           {SHAPES.map((x) => {
             const on = shape === x.v;
@@ -52,10 +54,9 @@ export default function BatterySettings() {
             );
           })}
         </View>
-        <ToggleRow icon="percent" tint={TINT.green} label="Pourcentage à côté" value={!!d?.battery_percent} onChange={(x) => m.patchDevice({ battery_percent: x }, { battery_percent: x })} testID="battery-percent" />
       </Group>
 
-      <Group title="Affichage" footer="« Si faible » : l’icône n’apparaît que sous 20 %, quand il est temps de recharger.">
+      <Group>
         <MenuRow
           testID="battery-display"
           icon="eye"
@@ -69,7 +70,7 @@ export default function BatterySettings() {
           ]}
           onChange={(b) => m.setBatteryDisplay(b)}
         />
-        <Row icon="battery-charging" tint={TINT.green} label="Autonomie" value={autonomy} />
+        <ToggleRow icon="percent" tint={TINT.green} label="Pourcentage à côté" value={!!d?.battery_percent} onChange={(x) => m.patchDevice({ battery_percent: x }, { battery_percent: x })} testID="battery-percent" />
       </Group>
     </SubPage>
   );
@@ -108,7 +109,7 @@ function BatteryChart({ history }: { history: [number, number][] }) {
     return `${DAYS[d.getDay()]} ${d.getHours()} h`;
   };
   return (
-    <Group title="Les derniers jours" footer={ok ? `Un point par heure, sur les deux dernières charges au plus${charges.length ? ` · ${charges.length} recharge${charges.length > 1 ? "s" : ""}` : ""}.` : "La courbe se dessine au fil des heures : l’objet note sa batterie à chaque connexion."}>
+    <Group>
       <View style={s.chart} onLayout={(e: { nativeEvent: { layout: { width: number } } }) => setW(e.nativeEvent.layout.width)} testID="battery-chart">
         {w > 0 ? (
           <Svg width={w} height={H}>
@@ -143,8 +144,9 @@ const useStyles = makeStyles((c) => ({
   axis: { position: "absolute", left: 8, fontFamily: fonts.regular, fontSize: 11, color: c.muted },
   xAxis: { position: "absolute", bottom: 2, flexDirection: "row", justifyContent: "space-between" },
   axisX: { fontFamily: fonts.regular, fontSize: 11, color: c.muted },
-  hero: { marginTop: 20, borderRadius: radii.card, paddingVertical: 26, alignItems: "center", gap: 14 },
-  level: { fontFamily: fonts.semibold, fontSize: 17, color: c.onSurface },
+  hero: { marginTop: 20, borderRadius: radii.card, paddingVertical: 18, paddingHorizontal: 16, flexDirection: "row", alignItems: "baseline", justifyContent: "space-between" },
+  level: { fontFamily: fonts.bold, fontSize: 40, letterSpacing: -0.5, color: c.onSurface },
+  autonomy: { fontFamily: fonts.regular, fontSize: 17, color: c.muted },
   grid: { flexDirection: "row", justifyContent: "space-between", padding: 14 },
   cell: { alignItems: "center", gap: 8, width: "24%" },
   tile: { width: "100%", aspectRatio: 1.25, borderRadius: 14, borderWidth: 2, alignItems: "center", justifyContent: "center" },

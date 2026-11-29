@@ -10,6 +10,7 @@ import { WALNUT } from "@/src/components/WalnutFrame";
 import { GUIMARD } from "@/src/guimard";
 import { useFocusEffect, useRouter } from "expo-router";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useAccount } from "@/src/account";
 import { ActivityIndicator, Animated, Easing, LayoutAnimation, Linking, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import { LinearGradient } from "expo-linear-gradient";
@@ -19,8 +20,9 @@ import { InstallHint } from "@/src/components/InstallHint";
 import { Rolling } from "@/src/components/Rolling";
 import { ShakeTrain } from "@/src/components/ShakeTrain";
 import { HomeTour, tourPending, tourRef } from "@/src/components/HomeTour";
-import { useNewsCard } from "@/src/news";
-import { PhoneShortcuts } from "@/src/components/PhoneShortcuts";
+import { NEWS_VERSION, useNewsCard } from "@/src/news";
+import { useActiveTrip } from "@/src/trip";
+import { PhoneShortcuts, springLayout, WeatherSheet } from "@/src/components/PhoneShortcuts";
 import { PhoneHomeSheet } from "@/src/components/PhoneHomeSheet";
 import { orderLines, PhoneHome, usePhoneHome } from "@/src/phoneHome";
 import { useLabo } from "@/src/labo";
@@ -28,7 +30,7 @@ import { useLabo } from "@/src/labo";
 import { hm } from "@/src/agenda";
 import { useQuery } from "@tanstack/react-query";
 import * as Location from "expo-location";
-import { ALERT_COLORS, alertLabels, ALERT_LEVEL_LABEL, api, CLOCK_STYLES, delayText, fetchAround, DashboardView, removeDrawing, DEFAULT_CLOCK_OPTIONS, DisplayMode, faceOptions, SCREEN_PRESETS, switchDevice, updateDevice, useMyDevices, usePendingWrites } from "@/src/api";
+import { ALERT_COLORS, alertLabels, ALERT_LEVEL_LABEL, api, CLOCK_STYLES, delayText, fetchAround, DashboardView, removeDrawing, DEFAULT_CLOCK_OPTIONS, DisplayMode, faceOptions, markLastDevice, SCREEN_PRESETS, switchDevice, updateDevice, useMyDevices, usePendingWrites } from "@/src/api";
 import { EinkPreview } from "@/src/components/EinkPreview";
 import { Group, PopMenu, Row, TINT, useGrouped } from "@/src/components/IosList";
 import { nextPhoneAlarm } from "@/modules/app-icon";
@@ -38,7 +40,8 @@ import { followAvailable, followingPhone, setFollowingPhone } from "@/src/phoneA
 import { Sheet } from "@/src/components/Sheet";
 import { Tip } from "@/src/components/Tip";
 import { locale, t } from "@/src/i18n";
-import { PressableScale } from "@/src/components/ui";
+import { PressableScale, Toggle } from "@/src/components/ui";
+import { HomeHScroll, HomeVScroll, type Scroller } from "@/src/components/HomeSwipe";
 import { HomeTabs } from "@/src/components/HomeTabs";
 import { ScreenPager } from "@/src/components/ScreenPager";
 import { screenLines } from "@/src/components/LineSheet";
@@ -47,6 +50,11 @@ import { loadNotifPrefs, replaceScheduled } from "@/src/notify";
 import { storage } from "@/src/utils/storage";
 import { fonts, makeStyles, useTheme, radii } from "@/src/theme";
 import { useMetro } from "@/src/useMetro";
+import { useTransportStyle } from "@/src/transportStyle";
+import { DEFAULT_SCREEN_TILES, MAX_SCREEN_TILES, SCREEN_TILES, ScreenTileKey, useStoredList, WIDE_KEY } from "@/src/shortcuts";
+import { LiftMenu } from "@/src/components/PhoneShortcuts";
+import { objectConfirm } from "@/src/phoneAlarm";
+import { sortByNext, daysUntil, whenLabel } from "@/src/birthdays";
 import { usePlace } from "@/src/usePlace";
 import { departureSentence, haptic, reduceMotionNow, useA11y } from "@/src/a11y";
 import { move, spring } from "@/src/motion";
@@ -66,7 +74,7 @@ const RECOVERY: Record<Exclude<UiState, "ok">, { icon: string; title: string; de
 
 // La ligne sous le cadre (V10, point 9) : « Au mur · vu il y a 2 min » (point vert : l'objet a lu il y a moins de 3 min,
 // orange sinon), et « Envoi à l'écran… » tant qu'un changement attend le serveur.
-function SyncLine({ lastSeen, paired }: { lastSeen: string | null; paired: boolean }) {
+function SyncLine({ lastSeen, paired, onBand }: { lastSeen: string | null; paired: boolean; onBand?: boolean }) {
   const s = useStyles();
   const { colors } = useTheme();
   const pending = usePendingWrites();
@@ -83,7 +91,7 @@ function SyncLine({ lastSeen, paired }: { lastSeen: string | null; paired: boole
   return (
     <View style={s.sync} testID="dashboard-sync">
       {pending ? <ActivityIndicator size="small" color={colors.brandPrimary} /> : <View style={[s.syncDot, { backgroundColor: fresh ? "#34C759" : TINT.orange }]} />}
-      <Text style={[s.syncText, pending ? { color: colors.brandPrimary } : null]} numberOfLines={1}>
+      <Text style={[s.syncText, onBand && { color: "rgba(255,255,255,0.85)" }, pending ? { color: onBand ? "#FFFFFF" : colors.brandPrimary } : null]} numberOfLines={1}>
         {pending ? t("Envoi à l’écran…") : seen}
       </Text>
     </View>
@@ -92,12 +100,12 @@ function SyncLine({ lastSeen, paired }: { lastSeen: string | null; paired: boole
 
 // V10, point 7 : la seule trace du hors ligne à l'accueil. Rien à toucher : l'appli réessaie toute seule, les réglages
 // changés entre-temps partent au retour du réseau (« Envoi à l'écran… »).
-function OfflineLine() {
+function OfflineLine({ onBand }: { onBand?: boolean }) {
   const s = useStyles();
   return (
     <View style={s.sync} testID="dashboard-offline">
       <View style={[s.syncDot, { backgroundColor: TINT.orange }]} />
-      <Text style={s.syncText} numberOfLines={1}>
+      <Text style={[s.syncText, onBand && { color: "rgba(255,255,255,0.85)" }]} numberOfLines={1}>
         Hors ligne
       </Text>
     </View>
@@ -117,8 +125,14 @@ export default function Dashboard() {
   const [titleMenu, setTitleMenu] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
   const [seenAlerts, setSeenAlerts] = useState<Record<string, number> | null>(null);
   const [remindAt, setRemindAt] = useState<string | null>(null);
-  const [newsCard, dismissNews] = useNewsCard(); // V10 : « OptiGo 10 est là », une seule fois
+  const [newsCard, dismissNews] = useNewsCard(); // V11 : le résumé de la version, une seule fois
+  const activeTrip = useActiveTrip();
   const { data: screens = [] } = useMyDevices();
+  // V11 suite (point 11) : le compte retient l'écran ouvert ; dans le menu du titre, « le dernier ouvert »
+  const { data: account } = useAccount();
+  useEffect(() => {
+    if (account && device?.device_id) markLastDevice(device.device_id);
+  }, [account?.email, device?.device_id]); // eslint-disable-line react-hooks/exhaustive-deps
   // La roue crantée tourne quand on l'ouvre, et revient en place au retour
   const spin = useRef(new Animated.Value(0)).current;
   // la page à l'écran : la rame qu'on secoue (ShakeTrain) n'écoute l'accéléromètre que pendant ce temps
@@ -154,7 +168,7 @@ export default function Dashboard() {
     storage.setItem("seen_alerts_v2", JSON.stringify(next));
   };
   const [alertsOpen, setAlertsOpen] = useState(false);
-  const [homeSheet, setHomeSheet] = useState(false); // V10.5 : « Personnaliser cette page »
+  const [homeSheet, setHomeSheet] = useState(false); // « Personnaliser cette page »
   const [phoneHome] = usePhoneHome();
   // page de l'accueil (Écran / Téléphone), retrouvée à la prochaine ouverture
   const [homePage, setHomePage] = useState(0);
@@ -169,12 +183,20 @@ export default function Dashboard() {
       let h: any;
       tourPending().then((yes) => {
         if (!yes) return;
-        setHomePage(0);
+        setHomePage(0); // V11 suite (point 14) : la présentation commence sur Mon écran, puis passe à Mes transports
         h = setTimeout(() => setTour(true), 900);
       });
       return () => clearTimeout(h);
     }, []),
   );
+  // l'accueil suit la présentation : la bonne page, et défilée jusqu'aux raccourcis de l'écran
+  const pageScroll = useRef<(Scroller | null)[]>([]);
+  const onTourStep = useCallback((page: 0 | 1, id: string) => {
+    setHomePage(page);
+    const sv = pageScroll.current[page];
+    if (id === "tiles") sv?.scrollToEnd({ animated: true });
+    else sv?.scrollTo({ y: 0, animated: true });
+  }, []);
   const wink = useMemo(() => dayWink(), []);
   const [phoneOffer, setPhoneOffer] = useState<{ at: number; label: string } | null>(null);
   useEffect(() => {
@@ -190,7 +212,7 @@ export default function Dashboard() {
   const newAlert = allAlerts.find((a) => !(seenAlerts?.[a.id] && Date.now() - seenAlerts[a.id] < 8 * 3600000));
 
   // Écran Maison (quand il est activé) : son contenu vient d'une lecture à part, plus espacée
-  const homeOn = !!device?.home_enabled;
+  const homeOn = true; // V11 (D23) : Maison disponible d’origine, sans interrupteur
   const homeQ = useQuery({
     queryKey: ["dashboard", device?.device_id, device?.active_profile ?? "home", "home"],
     enabled: !!device,
@@ -244,6 +266,8 @@ export default function Dashboard() {
   const leaveIn = here?.leave ?? null;
   const remind = async () => {
     if (!here || leaveIn == null) return;
+    // V11 (D15) : « Me prévenir de partir » coupé dans Notifications : on y mène plutôt que d'ignorer le toucher
+    if ((await loadNotifPrefs()).leave === false) return router.push("/reglages/notifications?from=home" as any);
     const at = new Date(Date.now() + Math.max(0, leaveIn - 0.25) * 60000);
     await replaceScheduled("leave-", [
       { id: "leave-now", title: t("C’est l’heure de partir"), body: `${here.line?.code ? `${here.line.code} · ` : ""}${here.station ?? ""}${here.time ? ` · ${t("départ à")} ${here.time}` : ""}`, date: at, channel: "traffic" },
@@ -324,6 +348,152 @@ export default function Dashboard() {
     flash("Fond noir activé", () => setDark(false));
   };
 
+  const tStyle = useTransportStyle();
+  // V11 (D18) : les tuiles de Mon écran, leur ordre et leur taille (gardés sur ce téléphone)
+  const [tilesRaw, saveTilesRaw] = useStoredList("screen_tiles_v1", DEFAULT_SCREEN_TILES);
+  const screenTiles = (tilesRaw as ScreenTileKey[]).filter((k) => SCREEN_TILES.some((x) => x.key === k)).slice(0, MAX_SCREEN_TILES);
+  const saveTiles = (l: ScreenTileKey[]) => (springLayout(), saveTilesRaw(l)); // V11 suite, point 7 : en douceur
+  const [wideTiles, saveWideTiles] = useStoredList(WIDE_KEY.screen, []);
+  const tileRefs = useRef<Record<string, any>>({});
+  const [tileMenu, setTileMenu] = useState<{ k: ScreenTileKey; x: number; y: number; w: number; h: number } | null>(null);
+  const [tilePicker, setTilePicker] = useState<{ replace?: ScreenTileKey } | null>(null);
+  const [tileMoving, setTileMoving] = useState<ScreenTileKey | null>(null);
+  const liftTile = (k: ScreenTileKey) => {
+    haptic("medium");
+    setTileMoving(null);
+    tileRefs.current[k]?.measureInWindow((x: number, y: number, w: number, h: number) => setTileMenu({ k, x, y, w, h }));
+  };
+  const moveTileTo = (k: ScreenTileKey) => {
+    if (tileMoving && k !== tileMoving) {
+      const next = [...screenTiles];
+      const a = next.indexOf(tileMoving);
+      const b = next.indexOf(k);
+      next[a] = k;
+      next[b] = tileMoving;
+      saveTiles(next);
+    }
+    setTileMoving(null);
+  };
+  const pausedLeft = (v as any)?.pause_minutes_left ?? null;
+  // V11 suite, points 6, 8 et 9 : les raccourcis de l'écran ; agrandi (toute la largeur), chacun montre plus
+  const [timerSheet, setTimerSheet] = useState(false);
+  const [wxSheet, setWxSheet] = useState(false);
+  // le texte se lit sur l'encre (pas d'émoji : les polices de l'objet ne l'ont pas)
+  const TIMER_PREFIX = `${t("Minuteur")} · `;
+  const timerOn = !!v?.message?.text && v.message.text.startsWith(TIMER_PREFIX);
+  const startTimer = (min: number) => {
+    setTimerSheet(false);
+    const end = Date.now() + min * 60000;
+    m.sendMessage(`${TIMER_PREFIX}${t("fin à")} ${hm(end)}`, min);
+    replaceScheduled("timer-", [{ id: "timer-end", title: t("Minuteur terminé"), body: t(`${min} min`), date: new Date(end), channel: "traffic" }]).catch(() => undefined);
+    flash(`${t("Minuteur")} : ${min} min`);
+  };
+  const stopTimer = () => {
+    m.clearMessage();
+    replaceScheduled("timer-", []).catch(() => undefined);
+    flash("Minuteur arrêté");
+  };
+  const nextBday = sortByNext(device?.birthdays ?? [])[0];
+  const bdayIn = nextBday ? daysUntil(nextBday) : null;
+  const wxNow = v?.weather;
+  const alarmConfirm = firstAlarm ? objectConfirm(device) : null;
+  // une tuile agrandie : le dessin du raccourci à gauche (ou un petit écran), deux lignes, une action à droite
+  const bigTile = (o: { testID: string; icon: string; color: string; on: boolean; title: string; sub: string; mini?: React.ReactNode; right?: React.ReactNode; onPress: () => void; onLongPress?: () => void; bigText?: boolean }) => (
+    <PressableScale testID={o.testID} onPress={o.onPress} onLongPress={o.onLongPress} style={[s.sc, s.scBig, { backgroundColor: g.card }]} scaleTo={0.98} accessibilityLabel={`${t(o.title)}, ${o.sub}`}>
+      {o.mini ?? (
+        <View style={[s.scCircle, { backgroundColor: o.on ? o.color : scheme === "dark" ? GUIMARD.offDark : GUIMARD.off }]}>
+          <Lucide name={o.icon as any} size={21} color={o.on ? "#FFFFFF" : o.color} />
+        </View>
+      )}
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <Text style={o.bigText ? s.scTime : s.scLabel} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>{o.title}</Text>
+        <Text style={[s.scState, { color: colors.muted }]} numberOfLines={1}>{o.sub}</Text>
+      </View>
+      {o.right}
+    </PressableScale>
+  );
+  const pill = (label: string, onPress: () => void, testID: string) => (
+    <Pressable testID={testID} onPress={onPress} hitSlop={6} style={[s.scPill, { backgroundColor: scheme === "dark" ? "#3A3A3C" : "#F2F2F7" }]}>
+      <Text style={[s.scPillText, { color: colors.brandPrimary }]} numberOfLines={1}>{t(label)}</Text>
+    </Pressable>
+  );
+  // le petit écran en noyer d'une tuile agrandie (Message, Fond noir)
+  const miniScreen = (txt: string, inverted = false) => (
+    <View style={[s.miniWalnut]}>
+      <View style={[s.miniInk, inverted && { backgroundColor: "#000000" }]}>
+        <Text style={[s.miniText, inverted && { color: "#FFFFFF" }]} numberOfLines={2}>{txt}</Text>
+      </View>
+    </View>
+  );
+  const quickTile = (k: ScreenTileKey, still = false): React.ReactNode => {
+    const meta = SCREEN_TILES.find((x) => x.key === k)!;
+    const big = wideTiles.includes(k);
+    const lp = still ? undefined : () => liftTile(k);
+    const pick = (f: () => void) => (still ? () => undefined : tileMoving ? () => moveTileTo(k) : f);
+    if (k === "message") {
+      const msgOn = !!v?.message?.text && !v?.message?.daily && !timerOn;
+      const go = pick(msgOn ? () => (m.clearMessage(), flash("Message retiré de l’écran")) : () => router.push("/reglages/message?from=home"));
+      if (big)
+        return bigTile({ testID: "quick-message", icon: "message-square", color: meta.tint, on: msgOn, title: t("Message"), sub: msgOn ? t("À l’écran") : t("Rien à l’écran"), mini: miniScreen(msgOn ? v!.message!.text : "…"), right: pill(msgOn ? "Retirer" : "Écrire", go, "quick-message-go"), onPress: pick(() => router.push("/reglages/message?from=home")), onLongPress: lp });
+      return <ShortcutTile testID="quick-message" icon={v?.message?.text && msgOn ? "message-square-x" : "message-square"} label="Message" state={msgOn ? "Retirer" : "Écrire"} color={meta.tint} on={msgOn} onPress={go} onLongPress={lp} />;
+    }
+    if (k === "drawing") {
+      const go = pick(drawingOn ? () => (removeDrawing().then(() => m.refresh()).catch(() => undefined), flash("Dessin effacé de l’écran")) : () => router.push("/reglages/dessin?from=home"));
+      if (big)
+        return bigTile({ testID: "quick-drawing", icon: drawingOn ? "eraser" : "pencil", color: meta.tint, on: drawingOn, title: t("Dessin"), sub: drawingOn ? t("À l’écran") : t("Rien à l’écran"), right: pill(drawingOn ? "Effacer" : "Dessiner", go, "quick-drawing-go"), onPress: pick(() => router.push("/reglages/dessin?from=home")), onLongPress: lp });
+      return <ShortcutTile testID="quick-drawing" icon={drawingOn ? "eraser" : "pencil"} label="Dessin" state={drawingOn ? "Effacer" : "Dessiner"} color={meta.tint} on={drawingOn} onPress={go} onLongPress={lp} />;
+    }
+    if (k === "alarm") {
+      const time = firstAlarm?.time.replace(/^0(\d)/, "$1");
+      if (big && firstAlarm)
+        // en grand : l'heure, l'interrupteur, et ce que l'objet a reçu
+        return bigTile({
+          testID: "quick-alarm", icon: "alarm-clock", color: meta.tint, on: alarmOn, bigText: true, title: time ?? "",
+          sub: alarmOn ? `${t("Demain")}${alarmConfirm ? (alarmConfirm.ok ? ` · ${t("reçu par l’objet")} ✓` : ` · ${t("envoi…")}`) : ""}` : t("Éteint"),
+          right: <Toggle testID="quick-alarm-toggle" value={alarmOn} onChange={() => (still ? undefined : toggleAlarm())} />,
+          onPress: pick(() => router.push("/reglages/reveils?from=home")), onLongPress: lp,
+        });
+      // V11 suite, point 9 : l'heure et « demain » sur une seule ligne, jamais une lettre par ligne
+      return <ShortcutTile testID="quick-alarm" icon="alarm-clock" label="Réveil" state={firstAlarm ? `${time} · ${t(alarmOn ? "demain" : "éteint")}` : "Ajouter"} color={meta.tint} on={alarmOn} onPress={pick(toggleAlarm)} onLongPress={lp} />;
+    }
+    if (k === "dark") {
+      if (big)
+        return bigTile({ testID: "quick-dark", icon: "moon", color: meta.tint, on: dark, title: t("Fond noir"), sub: t(dark ? "Allumé" : "Éteint"), mini: miniScreen(profile?.station?.name ?? "OptiGo", true), right: <Toggle testID="quick-dark-toggle" value={dark} onChange={() => (still ? undefined : toggleDark())} />, onPress: pick(toggleDark), onLongPress: lp });
+      return <ShortcutTile testID="quick-dark" icon="moon" label="Fond noir" state={dark ? "Allumé" : "Éteint"} color={meta.tint} on={dark} onPress={pick(toggleDark)} onLongPress={lp} />;
+    }
+    if (k === "pause") {
+      const go = pick(() => m.pause(pausedLeft != null ? 0 : 60));
+      if (big)
+        return bigTile({ testID: "quick-pause", icon: "pause", color: meta.tint, on: pausedLeft != null, title: t("Pause"), sub: pausedLeft != null ? t(`Encore ${pausedLeft} min`) : t("L’écran en veille une heure"), right: pill(pausedLeft != null ? "Reprendre" : "1 h", go, "quick-pause-go"), onPress: go, onLongPress: lp });
+      return <ShortcutTile testID="quick-pause" icon="pause" label="Pause" state={pausedLeft != null ? t(`Encore ${pausedLeft} min`) : "Une heure"} color={meta.tint} on={pausedLeft != null} onPress={go} onLongPress={lp} />;
+    }
+    if (k === "refresh") {
+      const go = pick(() => (m.patchDevice({}, { clean_now: true }), haptic("success"), flash("L’écran se redessine à son prochain passage")));
+      if (big) return bigTile({ testID: "quick-refresh", icon: "refresh-cw", color: meta.tint, on: false, title: t("Rafraîchir"), sub: t("Redessiner l’écran, sans traces"), right: pill("Rafraîchir", go, "quick-refresh-go"), onPress: go, onLongPress: lp });
+      return <ShortcutTile testID="quick-refresh" icon="refresh-cw" label="Rafraîchir" state="Encre nette" color={meta.tint} on={false} onPress={go} onLongPress={lp} />;
+    }
+    if (k === "timer") {
+      const go = pick(timerOn ? stopTimer : () => setTimerSheet(true));
+      const state = timerOn ? t("En cours") : t("Choisir");
+      if (big) return bigTile({ testID: "quick-timer", icon: "timer", color: meta.tint, on: timerOn, title: timerOn ? v!.message!.text.slice(TIMER_PREFIX.length) : t("Minuteur"), sub: timerOn ? t("Sur l’écran") : t("Un compte à rebours sur l’écran"), right: pill(timerOn ? "Arrêter" : "Lancer", go, "quick-timer-go"), onPress: go, onLongPress: lp });
+      return <ShortcutTile testID="quick-timer" icon="timer" label="Minuteur" state={state} color={meta.tint} on={timerOn} onPress={go} onLongPress={lp} />;
+    }
+    if (k === "birthday") {
+      const go = pick(() => router.push("/reglages/anniversaires?from=home"));
+      const sub = nextBday ? `${nextBday.name} · ${t(whenLabel(bdayIn ?? 0)).toLowerCase()}` : t("Ajouter");
+      if (big && nextBday) return bigTile({ testID: "quick-birthday", icon: "cake", color: meta.tint, on: bdayIn === 0, bigText: true, title: nextBday.name, sub: t(whenLabel(bdayIn ?? 0)), onPress: go, onLongPress: lp });
+      return <ShortcutTile testID="quick-birthday" icon="cake" label="Anniversaire" state={sub} color={meta.tint} on={bdayIn === 0} onPress={go} onLongPress={lp} />;
+    }
+    if (k === "weather") {
+      const go = pick(() => setWxSheet(true));
+      const sub = wxNow ? `${Math.round(wxNow.temperature)}°` : t("Bientôt");
+      if (big && wxNow) return bigTile({ testID: "quick-weather", icon: "cloud-sun", color: meta.tint, on: false, bigText: true, title: `${Math.round(wxNow.temperature)}°`, sub: t(wxNow.precip ?? "Pas de pluie dans les 12 heures"), onPress: go, onLongPress: lp });
+      return <ShortcutTile testID="quick-weather" icon="cloud-sun" label="Météo" state={sub} color={meta.tint} on={false} onPress={go} onLongPress={lp} />;
+    }
+    const goPhoto = pick(() => router.push("/reglages/photo?from=home"));
+    if (big) return bigTile({ testID: "quick-photo", icon: "image", color: meta.tint, on: false, title: t("Photo"), sub: t("Envoyer une photo à l’écran"), right: pill("Envoyer", goPhoto, "quick-photo-go"), onPress: goPhoto, onLongPress: lp });
+    return <ShortcutTile testID="quick-photo" icon="image" label="Photo" state="Envoyer" color={meta.tint} on={false} onPress={goPhoto} onLongPress={lp} />;
+  };
   const preset = m.custom ? SCREEN_PRESETS.find((x) => {
     const want = x.widgets().map((w) => `${w.type}${w.x}${w.y}${w.w}${w.h}`).sort().join("|");
     return want === (profile?.widgets ?? []).map((w) => `${w.type}${w.x}${w.y}${w.w}${w.h}`).sort().join("|");
@@ -392,13 +562,24 @@ export default function Dashboard() {
     home: { icon: "house", tint: TINT.green, route: "/screen-editor?screen=home", value: homeOn ? `${homeQ.data?.widgets?.filter((w) => !w.hidden).length ?? 0} ${t("cases")}` : "À activer" },
   };
   const aff = AFFICHAGE[m.mode] ?? AFFICHAGE.transport;
+  // V11 (C03) : les valeurs de la liste — le style de l'écran choisi, les heures du programme, l'état de l'objet
+  const affValue = m.mode === "transport" ? t(m.custom ? preset?.label ?? "Sur mesure" : tStyle.info.label) : AFFICHAGE[m.mode]?.value;
+  const schValue = sch?.enabled ? `${sch.start} – ${sch.end}` : t("Non");
+  const objValue = !v?.device.paired ? t("À relier") : v.device.online === false ? t("Hors ligne") : t("Connecté");
   const CHOSEN: Record<DisplayMode, string> = { transport: "Transport choisi", clock: "Horloge choisie", home: "Maison choisie" };
   // la perturbation que montre l'objet ; sinon la plus grave en cours sur les lignes suivies (pas les travaux à venir)
   const onWall = state === "ok" ? v?.alert_banner ?? allAlerts.find((a) => !a.upcoming && a.kind !== "travaux") ?? null : null;
   const banner = onWall && !(seenAlerts?.[onWall.id] && Date.now() - seenAlerts[onWall.id] < 8 * 3600000) ? onWall : null;
   // l'en-tête (titre de l'écran, Démo, roue) : en haut de la page Écran, ou dans le bandeau de la page Téléphone
-  const header = (onBand: string | null, tour = false, big = false) => (
+  // V11 (D02 · C01) : « Mes transports » a son propre titre (sans menu d'écran) ; les deux en-têtes sont identiques
+  // (même marge, même taille, même roue) : seul le texte change quand on glisse d'une page à l'autre
+  const header = (onBand: string | null, tour = false, big = false, fixedTitle?: string) => (
       <View style={s.header}>
+        {fixedTitle ? (
+          <Text testID="phone-title" style={[s.title, onBand ? { color: onBand, fontSize: big ? 34 : 32, letterSpacing: -0.8 } : null]} numberOfLines={1}>
+            {t(fixedTitle)}
+          </Text>
+        ) : (
         <Pressable
           testID="screen-title"
           ref={titleRef}
@@ -412,8 +593,9 @@ export default function Dashboard() {
           </Text>
           <Lucide name="chevron-down" size={onBand ? 20 : 22} color={onBand ? "rgba(255,255,255,0.85)" : colors.muted} />
         </Pressable>
+        )}
         <View style={s.headRight}>
-        {v?.demo ? (
+        {v?.demo && !fixedTitle ? (
           <Pressable testID="demo-why" onPress={() => router.push("/reglages/serveur?from=home")} hitSlop={8} style={[s.demoPill, { backgroundColor: onBand ? "rgba(255,255,255,0.22)" : TINT.orange + "22" }]}>
             <Lucide name="flask-conical" size={14} color={onBand ?? TINT.orange} />
             <Text style={[s.demoText, { color: onBand ?? TINT.orange }]}>{t("Démo")}</Text>
@@ -435,7 +617,7 @@ export default function Dashboard() {
             header={
               <>
                 {/* l'en-tête reprend toute la largeur du bandeau (le bandeau a déjà 16 de marge) */}
-                <View style={{ marginHorizontal: -16 }}>{header("#FFFFFF", true, true)}</View>
+                <View style={{ marginHorizontal: -16 }}>{header("#FFFFFF", false, true)}</View>
                 {wink ? (
                   <Text style={[s.wink, { color: "rgba(255,255,255,0.85)", paddingHorizontal: 4 }]} testID="day-wink" numberOfLines={2}>
                     {t(wink)}
@@ -496,26 +678,12 @@ export default function Dashboard() {
                 ) : null}
               </View>
             )}
-            between={!rec && v ? <SyncLine lastSeen={v.device.last_seen} paired={v.device.paired} /> : offline ? <OfflineLine /> : null}
+            between={!rec && v ? <SyncLine lastSeen={v.device.last_seen} paired={v.device.paired} onBand /> : offline ? <OfflineLine onBand /> : null}
           />
 
       {banner ? (
         <Appear key={`screen-alert-${banner.id}`} delay={0}>
           <AlertBanner a={banner} onOpen={() => setAlertsOpen(true)} onClose={() => dismissAlert(banner.id)} />
-        </Appear>
-      ) : null}
-      {newsCard && !screenCard ? (
-        <Appear key="news-10" delay={0}>
-          <Pressable onPress={() => router.push("/reglages/nouveautes")} style={[s.card, { backgroundColor: colors.brandPrimary }]} testID="news-card">
-            <Lucide name="sparkles" size={21} color="#FFFFFF" />
-            <View style={{ flex: 1, gap: 2 }}>
-              <Text style={s.cardTitle} numberOfLines={1}>{t("OptiGo 10 est là")}</Text>
-              <Text style={s.cardSub} numberOfLines={2}>{t("Ce qui change, en 1 minute")}</Text>
-            </View>
-            <Pressable onPress={dismissNews} hitSlop={12} testID="news-card-close" accessibilityLabel={t("Fermer")}>
-              <Lucide name="x" size={18} color="rgba(255,255,255,0.85)" />
-            </Pressable>
-          </Pressable>
         </Appear>
       ) : null}
       {screenCard ? (
@@ -544,60 +712,98 @@ export default function Dashboard() {
               d'iPhone ramenés à 14 */}
           <View style={{ marginTop: -16 }}>
             <Group testID="home-list">
-              <Row testID="open-display" icon={aff.icon} tint={aff.tint} label="Affichage" onPress={() => router.push(aff.route as any)} />
+              {/* V11 (C03, maquette « ecran-v11 ») : chaque ligne porte sa valeur ; « Écran » devient « L'objet » */}
+              <Row testID="open-display" icon={aff.icon} tint={aff.tint} label="Affichage" value={affValue} onPress={() => router.push(aff.route as any)} />
               <Row
                 testID="open-departures"
                 icon="map-pin"
                 tint={TINT.teal}
                 label="Mes lieux"
+                value={[...new Set(screenLines(device).filter((l) => l.visible).map((l) => l.station.name))][0] || profile?.station?.name || undefined}
                 onPress={() => router.push("/departs")}
               />
-              <Row testID="open-planning" icon="calendar-clock" tint={TINT.purple} label="Programme de l’écran" onPress={() => router.push("/reglages/planning?from=home")} />
-              <Row testID="open-screen-settings" icon="rectangle-horizontal" tint={TINT.gray} label="Écran" onPress={() => router.push("/mon-ecran")} />
+              <Row testID="open-planning" icon="calendar-clock" tint={TINT.purple} label="Programme" value={schValue} onPress={() => router.push("/reglages/planning?from=home")} />
+              <Row testID="open-screen-settings" icon="rectangle-horizontal" tint={TINT.gray} label="L’objet" value={objValue} onPress={() => router.push("/mon-ecran")} />
             </Group>
           </View>
         </Appear>
 
         <Appear delay={160}>
-          <View style={s.quick}>
-            {/* allumé : un toucher retire le message (ou le dessin) de l'écran ; appui long : le modifier */}
-            {(() => {
-              const msgOn = !!v?.message?.text && !v?.message?.daily;
-              return (
-                <ShortcutTile
-                  testID="quick-message"
-                  icon={v?.message?.text ? "message-square-x" : "message-square"}
-                  label="Message"
-                  state={msgOn ? "Retirer" : "Écrire"}
-                  color={TINT.orange}
-                  on={msgOn}
-                  onPress={msgOn ? () => (m.clearMessage(), flash("Message retiré de l’écran")) : () => router.push("/reglages/message?from=home")}
-                  onLongPress={() => router.push("/reglages/message?from=home")}
-                />
-              );
-            })()}
-            <ShortcutTile
-              testID="quick-drawing"
-              icon={drawingOn ? "eraser" : "pencil"}
-              label="Dessin"
-              state={drawingOn ? "Effacer" : "Dessiner"}
-              color={TINT.pink}
-              on={drawingOn}
-              onPress={drawingOn ? () => (removeDrawing().then(() => m.refresh()).catch(() => undefined), flash("Dessin effacé de l’écran")) : () => router.push("/reglages/dessin?from=home")}
-              onLongPress={() => router.push("/reglages/dessin?from=home")}
-            />
-            <ShortcutTile
-              testID="quick-alarm"
-              icon="alarm-clock"
-              label="Réveil"
-              state={firstAlarm ? `${firstAlarm.time} · ${t(alarmOn ? "activé" : "désactivé")}` : "Ajouter"}
-              color={TINT.green}
-              on={alarmOn}
-              onPress={toggleAlarm}
-              onLongPress={() => router.push("/reglages/reveils?from=home")}
-            />
-            <ShortcutTile testID="quick-dark" icon="moon" label="Fond noir" state={dark ? "Allumé" : "Éteint"} color={TINT.indigo} on={dark} onPress={toggleDark} />
+          {/* V11 (D18, maquette « sc3-ec ») : les tuiles de Mon écran, à votre main — appui long : Changer, Déplacer,
+              Retirer, et le coin à tirer pour une tuile en grand (le Réveil montre alors l'heure et son interrupteur) */}
+          {tileMoving ? (
+            <View style={s.tileHint} testID="screen-tiles-moving">
+              <Lucide name="move" size={15} color={colors.muted} />
+              <Text style={s.tileHintText} numberOfLines={1}>{t("Touchez la place où la mettre")}</Text>
+              <Pressable onPress={() => setTileMoving(null)} hitSlop={8}>
+                <Text style={{ color: colors.brandPrimary, fontFamily: fonts.semibold, fontSize: 15 }}>{t("Annuler")}</Text>
+              </Pressable>
+            </View>
+          ) : null}
+          <View style={s.quick} testID="screen-tiles" ref={tourRef("tiles")} collapsable={false}>
+            {screenTiles.map((k) => (
+              <View
+                key={k}
+                ref={(r: any) => {
+                  tileRefs.current[k] = r;
+                }}
+                collapsable={false}
+                style={[wideTiles.includes(k) ? s.tileWide : s.tileHalf, tileMoving === k && { opacity: 0.55 }]}
+              >
+                {quickTile(k)}
+              </View>
+            ))}
+            {screenTiles.length < MAX_SCREEN_TILES ? (
+              <PressableScale testID="screen-tiles-add" onPress={() => setTilePicker({})} style={[s.tileHalf, s.sc, s.tileAdd, { borderColor: colors.border }]} scaleTo={0.96}>
+                <Lucide name="plus" size={20} color={colors.muted} />
+                <Text style={[s.scLabel, { color: colors.muted }]}>{t("Ajouter")}</Text>
+              </PressableScale>
+            ) : null}
           </View>
+          <LiftMenu
+            anchor={tileMenu}
+            radius={24}
+            tile={tileMenu ? <View style={{ flex: 1 }} pointerEvents="none">{quickTile(tileMenu.k, true)}</View> : null}
+            canRemove={screenTiles.length > 1}
+            resize={tileMenu ? { size: wideTiles.includes(tileMenu.k) ? 1 : 0, max: 1, onChange: (n) => { const k = tileMenu.k; setTileMenu(null); springLayout(); saveWideTiles(n ? [...wideTiles.filter((x) => x !== k), k] : wideTiles.filter((x) => x !== k)); } } : undefined}
+            onClose={() => setTileMenu(null)}
+            onSelect={(what) => {
+              const k = tileMenu!.k;
+              setTileMenu(null);
+              if (what === "change") setTilePicker({ replace: k });
+              else if (what === "move") setTileMoving(k);
+              else if (screenTiles.length > 1) saveTiles(screenTiles.filter((x) => x !== k));
+            }}
+          />
+          {/* V11 suite, point 6 : le minuteur (un message qui dit l'heure de fin, et une alerte sur le téléphone) */}
+          <Sheet visible={timerSheet} title={t("Minuteur")} onClose={() => setTimerSheet(false)} testID="timer-sheet">
+            <Group>
+              {[5, 10, 15, 20, 30, 45, 60].map((n) => (
+                <Row key={n} testID={`timer-${n}`} icon="timer" tint={TINT.red} label={`${n} min`} chevron={false} onPress={() => startTimer(n)} />
+              ))}
+            </Group>
+          </Sheet>
+          <WeatherSheet visible={wxSheet} onClose={() => setWxSheet(false)} cardBg={g.card} />
+          <Sheet visible={!!tilePicker} title={t(tilePicker?.replace ? "Changer de raccourci" : "Ajouter un raccourci")} onClose={() => setTilePicker(null)} testID="screen-tile-picker">
+            <Group>
+              {SCREEN_TILES.filter((x) => !screenTiles.includes(x.key)).map((x) => (
+                <Row
+                  key={x.key}
+                  testID={`screen-tile-pick-${x.key}`}
+                  icon={x.icon}
+                  tint={x.tint}
+                  label={x.label}
+                  sub={x.sub}
+                  chevron={false}
+                  onPress={() => {
+                    const was = tilePicker?.replace;
+                    setTilePicker(null);
+                    saveTiles(was ? screenTiles.map((y) => (y === was ? x.key : y)) : [...screenTiles, x.key]);
+                  }}
+                />
+              ))}
+            </Group>
+          </Sheet>
         </Appear>
 
     </>
@@ -621,18 +827,20 @@ export default function Dashboard() {
                 <LinearGradient pointerEvents="none" colors={[mixHex(colors.brandPrimary, "#FFFFFF", 0.2), mixHex(colors.brandPrimary, "#000000", 0.1)]} style={StyleSheet.absoluteFill} />
                 <View pointerEvents="none" style={[s.bandOver, { backgroundColor: mixHex(colors.brandPrimary, "#FFFFFF", 0.2) }]} />
                 <View pointerEvents="none" style={s.bandGlow} />
-                <View style={s.bandHeader}>{header(colors.onBrandPrimary)}</View>
+                <View style={s.bandHeader}>{header(colors.onBrandPrimary, true, true, "Mes transports")}</View>
               </>
             ) : (
               <View pointerEvents="none" style={[s.goGlow, { backgroundColor: "#FFFFFF" }]} />
             )}
             <Text style={[s.goTitle, { color: colors.onBrandPrimary }, band && s.goTitleBand]}>{t("Où allez-vous ?")}</Text>
+            <View ref={tour ? tourRef("journey") : undefined} collapsable={false}>
             <PressableScale testID="phone-journey" onPress={() => router.push({ pathname: "/itineraire", params: { pick: "to", here: "1" } } as any)} scaleTo={0.98} style={[s.goField, { backgroundColor: "#FFFFFF" }, band && s.goFieldBand]}>
               <Lucide name="search" size={20} color={colors.brandPrimary} />
               <Text style={s.goFieldText} numberOfLines={1}>{t(band ? "Une adresse, une station…" : "Une adresse, une station, un lieu…")}</Text>
             </PressableScale>
+            </View>
             {myPlaces.length || favTrips.length ? (
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={[s.goChips, band && { paddingHorizontal: 16 }]} style={{ marginHorizontal: band ? -16 : -18 }}>
+              <HomeHScroll showsHorizontalScrollIndicator={false} contentContainerStyle={[s.goChips, band && { paddingHorizontal: 16 }]} style={{ marginHorizontal: band ? -16 : -18 }}>
                 {myPlaces.slice(0, 4).map((p: any) => (
                   <PressableScale
                     key={p.id}
@@ -657,7 +865,7 @@ export default function Dashboard() {
                     <Text style={[s.goChipText, { color: colors.onBrandPrimary }]} numberOfLines={1}>{`${a.name} → ${b.name}`}</Text>
                   </PressableScale>
                 ))}
-              </ScrollView>
+              </HomeHScroll>
             ) : null}
           </View>
         </Appear>
@@ -665,15 +873,18 @@ export default function Dashboard() {
   );
   const shortcutsBlock = (
         <Appear delay={185}>
-          <View style={[s.shortCard, { backgroundColor: g.card }]}>
+          <View ref={tour ? tourRef("shortcuts") : undefined} collapsable={false} style={[s.shortCard, { backgroundColor: g.card }]}>
           <PhoneShortcuts
             solid
             ctx={{
               leave: { sub: remindAt ? `${t("à")} ${remindAt}` : here?.time ? `${t("départ")} ${here.time}` : t("quand partir"), on: !!remindAt, onPress: remindAt || leaveIn == null ? () => router.push("/reglages/notifications?from=home") : remind },
-              alerts: { count: allAlerts.length, onOpen: () => setAlertsOpen(true) },
+              alerts: { count: allAlerts.length, onOpen: () => setAlertsOpen(true), list: allAlerts },
+              lastMetro: { at: hm(lastMetro.getTime()), on: !!lastRemind, onPress: () => (lastRemind ? undefined : remindLast().catch(() => undefined)) },
+              offline,
             }}
           />
           </View>
+          {offline ? <Text style={s.offlineNote} testID="offline-note">{t("Trafic : indisponible hors ligne. Le reste marche avec les horaires prévus.")}</Text> : null}
         </Appear>
 
   );
@@ -732,9 +943,15 @@ export default function Dashboard() {
           // « Autour de moi » juste après « Mes lignes » : dans la même carte, en dernière ligne (maquette C3)
           const aroundIn = k === "lines" && list[i + 1] === "around" && hasLines;
           if (k === "journey") return <View key={k}>{journeyBlock}</View>;
-          if (k === "lines") return <PhoneLines key={k} v={v} prefs={phoneHome} overlap={afterBand} onOpen={() => setAlertsOpen(true)} footer={aroundIn ? <Around embedded /> : null} />;
+          if (k === "lines")
+            return (
+              <View key={k}>
+                {/* la présentation montre la carte elle-même (elle remonte sur le bandeau : son cadre n'est pas celui de la vue autour) */}
+                <PhoneLines cardRef={tour ? tourRef("lines") : undefined} v={v} prefs={phoneHome} overlap={afterBand} onOpen={() => setAlertsOpen(true)} footer={aroundIn && !offline ? <Around embedded /> : null} offlineAt={offline ? dash.dataUpdatedAt : null} />
+              </View>
+            );
           if (k === "around") {
-            if (i > 0 && list[i - 1] === "lines" && hasLines) return null;
+            if (offline || (i > 0 && list[i - 1] === "lines" && hasLines)) return null;
             return <View key={k} style={afterBand ? s.overlap : undefined}><Around /></View>;
           }
           return <View key={k}>{shortcutsBlock}</View>;
@@ -762,7 +979,7 @@ export default function Dashboard() {
         anchor={titleMenu}
         testID="screens-menu"
         value={device?.device_id}
-        options={[...screens.map((x) => ({ value: x.id, label: x.name, sub: `Code ${x.id}` })), { value: "__add", label: "Mes écrans…", sub: "Ajouter, renommer", icon: "monitor-smartphone" }]}
+        options={[...screens.map((x) => ({ value: x.id, label: x.name, sub: account?.last_device === x.id ? `Code ${x.id} · ${t("le dernier ouvert")}` : `Code ${x.id}` })), { value: "__add", label: "Mes écrans…", sub: "Ajouter, renommer", icon: "monitor-smartphone" }]}
         onClose={() => setTitleMenu(null)}
         onSelect={(id) => {
           setTitleMenu(null);
@@ -773,8 +990,8 @@ export default function Dashboard() {
 
       <HomeTabs
         tabs={[
-          { key: "ecran", label: t("Écran"), icon: "monitor", tint: scheme === "dark" ? "#FFFFFF" : "#000000", halo: scheme === "dark" ? GUIMARD.barTabDark : GUIMARD.barTab },
-          { key: "telephone", label: t("Téléphone"), icon: "smartphone" },
+          { key: "ecran", label: t("Mon écran"), icon: "monitor", tint: scheme === "dark" ? "#FFFFFF" : "#000000", halo: scheme === "dark" ? GUIMARD.barTabDark : GUIMARD.barTab },
+          { key: "telephone", label: t("Mes transports"), icon: "smartphone" },
         ]}
         index={homePage}
         onChange={(i) => {
@@ -785,8 +1002,11 @@ export default function Dashboard() {
           const inBand = i === 0 || band; // Écran : bandeau vert ; Téléphone : bandeau bleu (s'il est en tête)
           return (
             <View style={{ flex: 1, paddingTop: inBand ? 0 : insets.top }}>
-              {inBand ? null : header(null)}
-              <ScrollView
+              {inBand ? null : header(null, tour && i === 1, false, i === 0 ? undefined : "Mes transports")}
+              <HomeVScroll
+                ref={(r) => {
+                  pageScroll.current[i] = r;
+                }}
                 style={{ flex: 1 }}
                 contentContainerStyle={[s.content, { paddingBottom: insets.bottom + 150 }]}  // V11 (C02) : la dernière tuile passe au-dessus de la barre
                 showsVerticalScrollIndicator={false}
@@ -794,7 +1014,7 @@ export default function Dashboard() {
                 testID={i === 0 ? "dashboard-scroll" : "phone-scroll"}
               >
                 {i === 0 ? screenPage : phonePage}
-              </ScrollView>
+              </HomeVScroll>
             </View>
           );
         }}
@@ -820,7 +1040,35 @@ export default function Dashboard() {
           </View>
         </View>
       ) : null}
-      <HomeTour visible={tour} onDone={() => setTour(false)} />
+      {/* V11 (D32, maquette « resume-maj-v11 ») : après une mise à jour, trois choses à savoir, une seule fois, jamais pendant
+          un trajet en cours ni pendant la présentation */}
+      <Sheet visible={newsCard && !tour && !activeTrip} title={t(`OptiGo ${NEWS_VERSION.replace(/\.0$/, "")} est là`)} onClose={dismissNews} testID="news-summary">
+        <Text style={s.newsLead}>{t("Trois choses à savoir")}</Text>
+        <View style={{ gap: 16, marginTop: 16 }}>
+          {[
+            { icon: "monitor", tint: GUIMARD.tab, title: "Mon écran et Mes transports", sub: "Deux onglets, deux rôles clairs" },
+            { icon: "alarm-clock-check", tint: "#34C759", title: "Réveil fiable", sub: "Éteint reste éteint, confirmé par l’objet" },
+            { icon: "pointer", tint: "#FF9500", title: "À votre main", sub: "Appui long sur un raccourci pour le changer ou l’agrandir" },
+          ].map((x) => (
+            <View key={x.title} style={s.newsRow}>
+              <View style={[s.newsIcon, { backgroundColor: x.tint }]}>
+                <Lucide name={x.icon as any} size={22} color="#FFFFFF" />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={s.newsTitle}>{t(x.title)}</Text>
+                <Text style={s.newsSub}>{t(x.sub)}</Text>
+              </View>
+            </View>
+          ))}
+        </View>
+        <PressableScale testID="news-summary-detail" onPress={() => (dismissNews(), router.push("/reglages/nouveautes"))} scaleTo={0.98} style={[s.newsBtn, { backgroundColor: colors.brandPrimary }]}>
+          <Text style={[s.newsBtnText, { color: colors.onBrandPrimary }]}>{t("Voir le détail")}</Text>
+        </PressableScale>
+        <Pressable testID="news-summary-close" onPress={dismissNews} hitSlop={8} style={{ alignSelf: "center", paddingVertical: 12 }}>
+          <Text style={[s.newsBtnText, { color: colors.brandPrimary }]}>{t("Fermer")}</Text>
+        </Pressable>
+      </Sheet>
+      <HomeTour visible={tour} onDone={() => setTour(false)} onStep={onTourStep} />
       <Sheet visible={alertsOpen} title={t("Info trafic")} onClose={() => setAlertsOpen(false)} testID="alerts-sheet">
         <View style={{ gap: 18, paddingBottom: 8 }}>
           {allAlerts.map((a) => (
@@ -1091,7 +1339,9 @@ function phoneLineRows(v: any, prefs: PhoneHome): any[] {
 
 // V10.5 (maquette C3) : une carte blanche à cheval sur le bandeau ; pour chaque ligne « station → direction », le trafic
 // en couleur dessous, les minutes en grand à droite ; « Autour de moi » peut s'y ajouter en dernière ligne.
-function PhoneLines({ v, onOpen, prefs, overlap, footer }: { v: any; onOpen: () => void; prefs: PhoneHome; overlap?: boolean; footer?: React.ReactNode }) {
+// V11 (D22, maquette « horsligne-v11 ») : sans réseau, un bandeau dit l'heure des données gardées, chaque ligne dit
+// « Horaire prévu » et montre l'heure du prochain passage (plus des minutes qui ne se recomptent pas en direct).
+function PhoneLines({ v, onOpen, prefs, overlap, footer, offlineAt, cardRef }: { v: any; onOpen: () => void; prefs: PhoneHome; overlap?: boolean; footer?: React.ReactNode; offlineAt?: number | null; cardRef?: (r: any) => void }) {
   const s = useStyles();
   const g = useGrouped();
   const { colors } = useTheme();
@@ -1111,19 +1361,37 @@ function PhoneLines({ v, onOpen, prefs, overlap, footer }: { v: any; onOpen: () 
   if (!rows.length) return null;
   return (
     <Appear delay={40}>
-      <View style={[s.lines, s.linesC, { backgroundColor: g.card }, overlap && s.overlap]} testID="phone-lines">
+      <View ref={cardRef} collapsable={false} style={[s.lines, s.linesC, { backgroundColor: g.card }, overlap && s.overlap]} testID="phone-lines">
+        {offlineAt != null ? (
+          <View style={[s.offlineHead, { backgroundColor: colors.surfaceSecondary }]} testID="offline-head">
+            <Lucide name="wifi-off" size={18} color={colors.muted} />
+            <Text style={s.offlineText}>
+              <Text style={{ fontFamily: fonts.semibold, color: colors.onSurface }}>{t("Hors ligne")}</Text>
+              {offlineAt ? ` · ${t("horaires prévus enregistrés à")} ${hm(offlineAt)}` : ""}
+            </Text>
+          </View>
+        ) : null}
         {rows.map((r, i) => (
           <Pressable key={r.e.line.code} onPress={onOpen} style={({ pressed }: { pressed: boolean }) => [s.lineRowC, { opacity: pressed ? 0.6 : 1 }]} testID={`phone-line-${r.e.line.code}`}>
             <View style={s.badgeC}><LineBadge line={r.e.line} /></View>
             <View style={[s.lineBodyC, (i > 0) && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.divider }]}>
               <View style={{ flex: 1, gap: 3 }}>
                 <Text style={s.lineNameC} numberOfLines={1}>{r.e.station}{r.e.direction ? ` → ${r.e.direction}` : ""}</Text>
+                {offlineAt != null ? (
+                  <View style={s.lineStateRow}>
+                    <View style={[s.stateDotC, { backgroundColor: colors.muted }]} />
+                    <Text style={[s.lineStateC, { color: colors.muted }]} numberOfLines={1}>{t("Horaire prévu")}</Text>
+                  </View>
+                ) : (
                 <View style={s.lineStateRow}>
                   <View style={[s.stateDotC, { backgroundColor: r.color === TINT.green ? "#248A3D" : r.color }]} />
                   <Text style={[s.lineStateC, { color: r.color === TINT.green ? "#248A3D" : r.color }]} numberOfLines={1}>{r.state}</Text>
                 </View>
+                )}
               </View>
-              {prefs.minutes && r.e.state === "ok" && r.e.minutes != null ? (
+              {offlineAt != null && r.e.time ? (
+                <Text style={s.lineMinC}>{r.e.time}</Text>
+              ) : prefs.minutes && r.e.state === "ok" && r.e.minutes != null ? (
                 <Text style={s.lineMinC}>{r.e.far ? r.e.time : r.e.minutes}{r.e.far ? null : <Text style={s.lineMinUnitC}> min</Text>}</Text>
               ) : null}
             </View>
@@ -1178,16 +1446,18 @@ function ShortcutTile({ icon, label, state, color, on, onPress, onLongPress, tes
   const { colors, scheme } = useTheme();
   const a = useRef(new Animated.Value(on ? 1 : 0)).current;
   useEffect(() => {
-    Animated.timing(a, { toValue: on ? 1 : 0, duration: 200, useNativeDriver: false }).start();
+    // V11 (Q05) : un fondu d'opacité (sur le fil natif) au lieu d'un mélange de couleurs (sur le fil JavaScript)
+    Animated.timing(a, { toValue: on ? 1 : 0, duration: 200, useNativeDriver: true }).start();
   }, [on, a]);
-  const bg = a.interpolate({ inputRange: [0, 1], outputRange: [scheme === "dark" ? GUIMARD.offDark : GUIMARD.off, color] });
   return (
     <PressableScale testID={testID} onPress={onPress} onLongPress={onLongPress} style={[s.sc, { backgroundColor: g.card }]} scaleTo={0.96} accessibilityLabel={`${t(label)}, ${t(state)}`}>
-      <Animated.View style={[s.scCircle, { backgroundColor: bg }]}>
+      <View style={[s.scCircle, { backgroundColor: scheme === "dark" ? GUIMARD.offDark : GUIMARD.off, overflow: "hidden" }]}>
+        <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: color, opacity: a }]} />
         <Lucide name={icon as any} size={21} color={on ? "#FFFFFF" : color} />
-      </Animated.View>
-      <View style={{ flex: 1 }}>
-        <Text style={s.scLabel} numberOfLines={1}>
+      </View>
+      {/* V11 suite, point 9 : le texte rétrécit, il ne passe jamais à la ligne lettre par lettre */}
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <Text style={s.scLabel} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
           {t(label)}
         </Text>
         <Text style={[s.scState, { color: on ? color : colors.muted }]} numberOfLines={1}>
@@ -1258,7 +1528,7 @@ const useStyles = makeStyles((c) => ({
   goBand: { marginHorizontal: -16, borderRadius: 0, borderBottomLeftRadius: 32, borderBottomRightRadius: 32, paddingHorizontal: 16, paddingBottom: 68, marginBottom: 0, gap: 0 },
   bandOver: { position: "absolute", left: 0, right: 0, top: -1000, height: 1000 },
   bandGlow: { position: "absolute", top: -100, right: -120, width: 300, height: 300, borderRadius: 150, backgroundColor: "rgba(255,255,255,0.07)" },
-  bandHeader: { marginHorizontal: -16, marginTop: -8 },
+  bandHeader: { marginHorizontal: -16 },  // V11 (C01) : à la même hauteur que l'en-tête de Mon écran
   gearBand: { width: 36, height: 36, borderRadius: 18, backgroundColor: "rgba(255,255,255,0.2)" },
   gearBig: { width: 44, height: 44, borderRadius: 22, backgroundColor: "rgba(255,255,255,0.2)" },
   goTitleBand: { fontSize: 27, lineHeight: 32, letterSpacing: -0.5, marginTop: 13, marginBottom: 14 },
@@ -1326,10 +1596,33 @@ const useStyles = makeStyles((c) => ({
   allSub: { fontFamily: fonts.regular, fontSize: 12, color: c.muted },
   // 4 tuiles en 2 × 2
   quick: { flexDirection: "row", flexWrap: "wrap", gap: 10, paddingTop: 2 },
-  sc: { flexGrow: 1, flexBasis: "45%", flexDirection: "row", alignItems: "center", gap: 11, height: 64, paddingLeft: 13, paddingRight: 10, borderRadius: 24 },
+  sc: { flexGrow: 1, flexDirection: "row", alignItems: "center", gap: 11, height: 64, paddingLeft: 13, paddingRight: 10, borderRadius: 24 },
+  scBig: { height: 76, paddingRight: 14 },
+  scTime: { fontFamily: fonts.bold, fontSize: 26, letterSpacing: -0.5, color: c.onSurface, fontVariant: ["tabular-nums"] },
+  offlineHead: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 12 },
+  offlineText: { flex: 1, fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: c.onSurface },
+  offlineNote: { paddingHorizontal: 16, paddingTop: 8, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: c.muted },
+  newsLead: { fontFamily: fonts.regular, fontSize: 17, color: c.muted },
+  newsRow: { flexDirection: "row", alignItems: "center", gap: 14 },
+  newsIcon: { width: 44, height: 44, borderRadius: 12, alignItems: "center", justifyContent: "center" },
+  newsTitle: { fontFamily: fonts.semibold, fontSize: 17, color: c.onSurface },
+  newsSub: { fontFamily: fonts.regular, fontSize: 15, color: c.muted },
+  newsBtn: { marginTop: 22, height: 52, borderRadius: 26, alignItems: "center", justifyContent: "center" },
+  newsBtnText: { fontFamily: fonts.semibold, fontSize: 17 },
+  tileHalf: { flexBasis: "45%", flexGrow: 1 },
+  tileWide: { flexBasis: "100%" },
+  tileAdd: { borderWidth: 1.5, borderStyle: "dashed", justifyContent: "center", backgroundColor: "transparent" },
+  tileHint: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 4, marginTop: 14, marginBottom: -4 },
+  tileHintText: { flex: 1, fontFamily: fonts.regular, fontSize: 14, color: c.muted },
   scCircle: { width: 38, height: 38, borderRadius: 19, alignItems: "center", justifyContent: "center" },
   scLabel: { fontFamily: fonts.bold, fontSize: 16, color: c.onSurface },
   scState: { fontFamily: fonts.regular, fontSize: 14.5 },
+  // V11 suite, point 8 : l'action d'une tuile agrandie, et son petit écran en noyer
+  scPill: { height: 34, borderRadius: 17, paddingHorizontal: 14, alignItems: "center", justifyContent: "center", flexShrink: 0 },
+  scPillText: { fontFamily: fonts.semibold, fontSize: 15 },
+  miniWalnut: { width: 74, height: 50, borderRadius: 9, backgroundColor: "#5A3E2B", padding: 4, flexShrink: 0 },
+  miniInk: { flex: 1, borderRadius: 5, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center", paddingHorizontal: 3 },
+  miniText: { fontFamily: fonts.bold, fontSize: 9.5, lineHeight: 12, color: "#000000", textAlign: "center" },
   toast: { textAlign: "center", fontFamily: fonts.semibold, fontSize: 13.5, marginTop: 10 },
   lines: { borderRadius: 18, overflow: "hidden" },
   linesHead: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 16, paddingTop: 14, paddingBottom: 6 },

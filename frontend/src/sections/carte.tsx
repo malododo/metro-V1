@@ -13,6 +13,9 @@ import { Group, Row, SubPage, TINT, ToggleRow } from "@/src/components/IosList";
 import { Text } from "@/src/components/TText";
 import { locale, t } from "@/src/i18n";
 import { PRELOAD_BASE, preloadHtml } from "@/src/map/preload";
+import { nativeMapAvailable } from "@/src/map/NativeMap";
+import { nativePreload } from "@/src/map/nativePreload";
+import { useLabo } from "@/src/labo";
 import { fonts, useTheme } from "@/src/theme";
 import { storage } from "@/src/utils/storage";
 
@@ -46,7 +49,16 @@ export default function MapSettings() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [home?.lat, home?.lon, s.wifi],
   );
-  const send = (m: object) => web.current?.injectJavaScript(`window.qh(${JSON.stringify(m)});true;`);
+  // V11 (Q06) : avec la carte native, le préchargement passe par ses paquets hors ligne (mêmes messages)
+  const [labo] = useLabo();
+  const useNative = nativeMapAvailable && !labo.web_map;
+  const onMsgRef = useRef<(raw: string) => void>(() => undefined);
+  const nat = useMemo(
+    () => (useNative && home && loaded ? nativePreload({ api: `${BACKEND}/api`, lat: home.lat, lon: home.lon, wifiOnly: s.wifi }, (m) => onMsgRef.current(JSON.stringify(m))) : null),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [useNative, loaded, home?.lat, home?.lon, s.wifi],
+  );
+  const send = (m: object) => (nat ? nat.send(m as any) : web.current?.injectJavaScript(`window.qh(${JSON.stringify(m)});true;`));
   const onMsg = (raw: string) => {
     let m: { type: string; done?: number; total?: number; at?: number; bytes?: number; items?: number; why?: string; capped?: boolean };
     try {
@@ -66,22 +78,20 @@ export default function MapSettings() {
     } else if (m.type === "wait") setNote(t("En attente du Wi-Fi."));
     else if (m.type === "error") (setProg(null), setNote(t("Le préchargement n’a pas abouti. Réessayez plus tard.")));
   };
+  onMsgRef.current = onMsg;
   const pct = prog && prog.total ? Math.round((prog.done / prog.total) * 100) : 0;
-  const when = s.at ? new Date(s.at).toLocaleString(locale(), { weekday: "long", hour: "2-digit", minute: "2-digit" }) : null;
+  const when = s.at ? new Date(s.at).toLocaleString(locale(), { weekday: "long" }) : null;
   const native = Platform.OS !== "web";
 
   return (
-    <SubPage title="Carte" back="Réglages" testID="settings-map" lead="Précharger votre région rend la carte fluide, même avec peu de réseau.">
-      <Group
-        title="Préchargement"
-        footer="La carte, les tracés des lignes et les arrêts de votre région sont gardés sur le téléphone : zoom et dézoom sans attendre le serveur, même sans réseau. Mis à jour chaque semaine."
-      >
+    <SubPage title="Carte hors ligne" back="Réglages" testID="settings-map">
+      {/* V11 (maquettes des réglages) : la carte hors ligne, sous les horaires ; une ligne par réglage, sans explication */}
+      <Group title="Carte hors ligne">
         <ToggleRow
           testID="map-offline"
           icon="download"
           tint={TINT.blue}
-          label="Précharger ma région"
-          sub={!native ? "Sur le téléphone seulement" : home ? `${home.city || home.label} · ${s.on ? mb(s.bytes) : t("jusqu’à 150 Mo")}` : "Choisissez d’abord votre domicile"}
+          label={home ? `${t("Précharger")} ${home.city || home.label}` : "Précharger ma région"}
           value={s.on}
           onChange={(on) => {
             if (!native || !home) return;
@@ -91,29 +101,28 @@ export default function MapSettings() {
             else send({ type: "stop" });
           }}
         />
-        {prog ? <Row testID="map-offline-progress" icon="loader" tint={TINT.teal} label={`Téléchargement… ${pct} %`} chevron={false} /> : null}
-        {s.on && when && !prog ? <Row testID="map-offline-at" icon="refresh-cw" tint={TINT.gray} label="Dernière mise à jour" value={when} chevron={false} onPress={() => send({ type: "start" })} /> : null}
+        {prog ? <Row testID="map-offline-progress" icon="loader" tint={TINT.teal} label="Téléchargement" value={`${pct} %`} chevron={false} /> : null}
         <ToggleRow testID="map-offline-wifi" icon="wifi" tint={TINT.green} label="Seulement en Wi-Fi" value={s.wifi} onChange={(wifi) => save({ ...s, wifi })} />
+        {s.on && when && !prog ? <Row testID="map-offline-at" icon="refresh-cw" tint={TINT.gray} label="Mise à jour" value={when} chevron={false} onPress={() => send({ type: "start" })} /> : null}
+        <Row testID="map-offline-size" icon="hard-drive" tint={TINT.gray} label="Espace utilisé" value={mb(s.bytes)} chevron={false} />
       </Group>
       {prog ? (
         <View style={{ height: 6, borderRadius: 3, backgroundColor: colors.border ?? "#E5E5EA", marginHorizontal: 20, marginTop: 2, marginBottom: 18 }}>
           <View style={{ width: `${pct}%`, height: 6, borderRadius: 3, backgroundColor: TINT.blue }} />
         </View>
       ) : null}
-      {note ? <Text style={{ fontFamily: fonts.regular, fontSize: 13.5, color: colors.muted, marginHorizontal: 20, marginBottom: 14 }}>{note}</Text> : null}
-      <Group title="Stockage">
-        <Row testID="map-offline-size" icon="hard-drive" tint={TINT.gray} label="Espace utilisé" value={mb(s.bytes)} chevron={false} />
+      {!native || !home ? <Text style={{ fontFamily: fonts.regular, fontSize: 15, color: colors.muted, marginHorizontal: 20, marginBottom: 14 }}>{t(!native ? "Sur le téléphone seulement." : "Choisissez d’abord votre domicile.")}</Text> : null}
+      {note ? <Text style={{ fontFamily: fonts.regular, fontSize: 15, color: colors.muted, marginHorizontal: 20, marginBottom: 14 }}>{note}</Text> : null}
+      <Group>
         <Row
           testID="map-offline-clear"
-          icon="trash-2"
-          tint={TINT.red}
-          label="Vider le préchargement"
+          label="Vider la carte"
           danger
           chevron={false}
           onPress={() => (send({ type: "clear" }), save({ ...s, on: false, at: undefined, bytes: 0 }), setProg(null))}
         />
       </Group>
-      {native && loaded && html ? (
+      {native && loaded && html && !nat ? (
         <View style={{ width: 1, height: 1, opacity: 0, position: "absolute" }} pointerEvents="none">
           <WebView
             ref={web}

@@ -1,10 +1,11 @@
 // Aperçu de l'écran Transport / « Sur mesure » : le dessin de l'objet (EinkCanvas, 800 × 480 px) mis à l'échelle.
 // numbered : affiche le numéro de chaque case (éditeur « Sur mesure ») ; selected : la case en cours de réglage.
 import Lucide from "@react-native-vector-icons/lucide";
+import { useQuery } from "@tanstack/react-query";
 import React, { useContext, useMemo, useRef, useState } from "react";
 import { Animated, LayoutAnimation, PanResponder, Platform, Pressable, Text, View } from "react-native";
 
-import { DashboardView, ResolvedWidget, WIDGET_META } from "@/src/api";
+import { api, DashboardView, ResolvedWidget, useDevice, WIDGET_META } from "@/src/api";
 import { BarItem, BoardStyle, COLS, EDIT_STEP, editorRect, SCREEN_H, SCREEN_W, SETTLE, TransportScreen } from "@/src/components/EinkCanvas";
 import { ScrollLock } from "@/src/components/IosList";
 import { Box, planLayout, sameRect } from "@/src/gridLayout";
@@ -105,6 +106,23 @@ function DragTile({ r, wd, on, held, grow, colors }: { r: { left: number; top: n
   );
 }
 
+type GareBoard = NonNullable<DashboardView["gare"]>;
+/** V11 suite, point 4 : une gare (ou un onglet Départs / Arrivées) qu'on vient de choisir s'affiche tout de suite dans
+ * l'aperçu — son nom à l'instant, ses trains dès qu'ils arrivent — sans attendre que le serveur refasse tout l'écran. */
+function useLiveGare(vg: DashboardView["gare"] | undefined, dev: ReturnType<typeof useDevice>["data"]): DashboardView["gare"] | undefined {
+  const want = dev?.transport_style === "gare" ? dev?.gare : null;
+  const board = want?.board ?? "departs";
+  const stale = !!want && (!vg || vg.id !== want.id || (vg.board ?? "departs") !== board);
+  const q = useQuery({
+    queryKey: ["gare-board", want?.id, board],
+    queryFn: () => api<{ rows: GareBoard["rows"]; demo: boolean }>(`/gares/board?id=${encodeURIComponent(want!.id)}&board=${board}`),
+    enabled: stale,
+    staleTime: 60000,
+  });
+  if (!stale) return vg;
+  return { id: want!.id, name: want!.name, rows: q.data?.rows ?? [], demo: q.data?.demo, board };
+}
+
 export function EinkGrid({
   view,
   width,
@@ -122,6 +140,10 @@ export function EinkGrid({
   numbered?: boolean;
   selected?: string | null;
 }) {
+  const dev = useDevice().data;
+  const liveGare = useLiveGare(view?.gare, dev);
+  // V11 suite, point 5 : la séparation choisie (Transport ou Maison) se voit tout de suite, avant la réponse du serveur
+  const liveCards = view?.display_mode === "home" ? (dev?.home_cards ?? view?.cards) : view?.display_mode === "transport" ? (dev?.card_style ?? view?.cards) : view?.cards;
   const { colors } = useTheme();
   const lockScroll = useContext(ScrollLock);
   const items: ResolvedWidget[] = slotOrder((view?.widgets ?? []).filter((w) => !w.hidden));
@@ -332,7 +354,7 @@ export function EinkGrid({
               borderWidth: 3,
               borderStyle: "dashed",
               borderColor: ghost.ok ? colors.brandPrimary : colors.error,
-              backgroundColor: ghost.ok ? "rgba(10,132,255,0.10)" : "rgba(255,59,48,0.10)",
+              backgroundColor: ghost.ok ? colors.brandPrimary + "1A" : "rgba(255,59,48,0.10)",
               alignItems: "center",
               justifyContent: "center",
             }}
@@ -352,10 +374,10 @@ export function EinkGrid({
           message={numbered ? null : message}
           board={board}
           londonLight={!!view?.london_light}
-          gare={view?.gare}
+          gare={liveGare}
           trip={numbered ? null : (view as any)?.trip}
           uniform={!!numbered}
-          cards={view?.cards}
+          cards={liveCards}
           lift={drag && drag.kind === "move" ? { id: drag.id, pan } : null}
           empty={
             edit?.onAdd

@@ -6,9 +6,20 @@
 // Les composants communs (listes, boutons, fenêtres, bulles d'aide) traduisent leurs textes tout seuls.
 // L'écran de l'objet reste en français (ses polices n'ont que l'alphabet latin : pas de devanagari, de cyrillique ni de chinois).
 import { useSyncExternalStore } from "react";
+import { AppState, NativeModules, Platform } from "react-native";
 
-import { EXTRA, PATTERNS } from "@/src/i18n.dict";
-import { D10, P10 } from "@/src/i18n10";
+// V11 (Q05 · Q07) : les grandes tables (près de 1,5 Mo de texte) ne sont lues qu'à la première traduction : en
+// français (la langue de l'appli), elles ne sont jamais chargées, et l'ouverture de l'appli est plus rapide.
+type Row12 = readonly string[];
+let big: { EXTRA: Record<string, Row12>; PATTERNS: Record<string, string[]>; D10: Record<string, Row12>; P10: Record<string, string[]> } | null = null;
+const tables = () => {
+  if (!big) {
+    const a = require("@/src/i18n.dict");
+    const b = require("@/src/i18n10");
+    big = { EXTRA: a.EXTRA, PATTERNS: a.PATTERNS, D10: b.D10, P10: b.P10 };
+  }
+  return big!;
+};
 import { storage } from "@/src/utils/storage";
 
 export type Lang = "fr" | "en" | "it" | "de" | "zh" | "es" | "pt" | "hi" | "ru" | "nl" | "tr" | "ja" | "ko" | NewLang;
@@ -259,13 +270,32 @@ const D: Record<string, [string, string, string, string, string, string, string,
 const IDX: Record<Exclude<Lang, "fr">, number> = { en: 0, it: 1, de: 2, zh: 3, es: 4, pt: 5, hi: 6, ru: 7, nl: 8, tr: 9, ja: 10, ko: 11,
   pl: 0, uk: 0, sv: 0, da: 0, nb: 0, fi: 0, cs: 0, ro: 0, ca: 0, el: 0 };
 
-function deviceLang(): Lang {
+// V11 (D10) : la langue du téléphone, lue au système (Android : I18nManager ; iPhone : AppleLocale ; web : le
+// navigateur), puis Intl en secours. Une langue que l'appli n'a pas : l'anglais (et non plus le français).
+export function phoneLocale(): string {
   try {
-    const loc = Intl.DateTimeFormat().resolvedOptions().locale.toLowerCase();
-    if (/^(nb|nn|no)\b/.test(loc)) return "nb"; // norvégien : bokmål, nynorsk ou « no »
-    for (const l of ["en", "it", "de", "zh", "es", "pt", "hi", "ru", "nl", "tr", "ja", "ko", "pl", "uk", "sv", "da", "fi", "cs", "ro", "ca", "el"] as Lang[]) if (loc.startsWith(l)) return l;
+    const nm: any = NativeModules;
+    const sys =
+      Platform.OS === "android"
+        ? nm.I18nManager?.localeIdentifier
+        : Platform.OS === "ios"
+          ? nm.SettingsManager?.settings?.AppleLocale ?? nm.SettingsManager?.settings?.AppleLanguages?.[0]
+          : (globalThis as any).navigator?.language;
+    if (typeof sys === "string" && sys) return sys.replace("_", "-");
   } catch {}
-  return "fr";
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().locale;
+  } catch {}
+  return "fr-FR";
+}
+export function langOf(locale: string): Lang {
+  const loc = locale.toLowerCase();
+  if (/^(nb|nn|no)\b/.test(loc)) return "nb"; // norvégien : bokmål, nynorsk ou « no »
+  for (const l of ["fr", "en", "it", "de", "zh", "es", "pt", "hi", "ru", "nl", "tr", "ja", "ko", "pl", "uk", "sv", "da", "fi", "cs", "ro", "ca", "el"] as Lang[]) if (loc.startsWith(l)) return l;
+  return "en";
+}
+function deviceLang(): Lang {
+  return langOf(phoneLocale());
 }
 
 let pref: LangPref = "auto";
@@ -291,6 +321,18 @@ export async function loadLang() {
   lang = pref === "auto" ? deviceLang() : pref;
   ver++;
 }
+// V11 (D10) : « Comme le téléphone » suit un changement de langue du téléphone au retour dans l'appli ; un choix
+// manuel reste prioritaire
+try {
+  AppState.addEventListener("change", (st) => {
+    if (st !== "active" || pref !== "auto") return;
+    const next = deviceLang();
+    if (next === lang) return;
+    lang = next;
+    ver++;
+    subs.forEach((f) => f());
+  });
+} catch {}
 export function useLang() {
   useSyncExternalStore(
     (f) => (subs.add(f), () => subs.delete(f)),
@@ -301,13 +343,17 @@ export function useLang() {
 }
 
 const own = Object.prototype.hasOwnProperty;
-const row = (k: string) => (own.call(D, k) ? D[k] : own.call(EXTRA, k) ? EXTRA[k] : own.call(D10, k) ? D10[k] : undefined);
+const row = (k: string) => {
+  if (own.call(D, k)) return D[k];
+  const { EXTRA, D10 } = tables();
+  return own.call(EXTRA, k) ? EXTRA[k] : own.call(D10, k) ? D10[k] : undefined;
+};
 const esc = (x: string) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 // Gabarits compilés une fois, les plus précis d'abord
 let compiled: { k: string; re: RegExp; out: string[] }[] | null = null;
 function patterns() {
   if (!compiled)
-    compiled = Object.entries({ ...PATTERNS, ...P10 })
+    compiled = Object.entries({ ...tables().PATTERNS, ...tables().P10 })
       .sort((a, b) => b[0].replace(/\{\d\}/g, "").length - a[0].replace(/\{\d\}/g, "").length)
       .map(([k, out]) => ({ k, re: new RegExp("^" + k.split(/(\{\d\})/).map((p) => (/^\{\d\}$/.test(p) ? "(.+?)" : esc(p))).join("") + "$"), out }));
   return compiled;

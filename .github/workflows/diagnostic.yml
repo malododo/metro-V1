@@ -2,6 +2,13 @@
 name: Diagnostic serveur
 on:
   workflow_dispatch:
+    inputs:
+      part:
+        description: "status | maquettes | arrets"
+        required: false
+        default: "status"
+permissions:
+  contents: write
 jobs:
   status:
     runs-on: [self-hosted, netcup]  # le serveur netcup : ne compte pas dans les minutes GitHub
@@ -20,3 +27,60 @@ jobs:
           done
           echo "--- Plantages de l'appli (7 derniers jours, regroupés)"
           curl -sS --max-time 60 "$B/api/crash/summary" | python3 -m json.tool | head -c 6000; echo
+          echo "--- V11 suite, point 4 : tableau d'une gare (Paris Gare de Lyon), départs puis arrivées"
+          curl -sS --max-time 60 "$B/api/gares/board?id=sncf:87686006&board=departs" | head -c 1500; echo
+          curl -sS --max-time 60 "$B/api/gares/board?id=sncf:87686006&board=arrivees" | head -c 1500; echo
+          curl -sS --max-time 60 "$B/api/gares?q=lyon" | head -c 1500; echo
+          echo "--- Voies : le tableau public de Gares & Connexions"
+          curl -sS --max-time 30 -A "Mozilla/5.0" -H "Accept: application/json" -o /tmp/gc.json -w "gares-connexions -> %{http_code}, %{size_download} octets\n" "https://www.garesetconnexions.sncf/schedule-table/Departures/0087686006" || true
+          head -c 2500 /tmp/gc.json; echo
+      # V11 suite, maquettes de la carte (points 15 et 16) : rendues avec le VRAI style de la carte de l'appli (MapLibre,
+      # style « Plans »), le réseau arrangé (tracés arrondis, stations posées sur leurs lignes) et les rames (branche
+      # « maquettes-carte ») ; les images vont dans la branche « maquettes-out »
+      - uses: actions/checkout@v4
+        if: inputs.part == 'maquettes'
+        with:
+          path: metro
+      - uses: actions/checkout@v4
+        if: inputs.part == 'maquettes'
+        with:
+          ref: maquettes-carte
+          path: mq
+      - uses: actions/setup-node@v4
+        if: inputs.part == 'maquettes'
+        with:
+          node-version: 22
+      - name: Le style de la carte de l'appli
+        if: inputs.part == 'maquettes'
+        run: cd mq && node --experimental-strip-types style-dump.mjs > style.json && ls -la style.json
+      - name: Rendu des maquettes
+        if: inputs.part == 'maquettes'
+        env:
+          PW: "1.49.0"
+          TOKEN: ${{ github.token }}
+        run: |
+          command -v uv >/dev/null || [ -x "$HOME/.local/bin/uv" ] || curl -LsSf https://astral.sh/uv/install.sh | sh
+          "$HOME/.local/bin/uv" venv -q --seed --clear --python 3.12 "$RUNNER_TEMP/py"
+          "$RUNNER_TEMP/py/bin/pip" install -q "playwright==$PW"
+          docker rm -f pw-mq >/dev/null 2>&1 || true
+          docker run -d --rm --name pw-mq --network host --init --ipc=host --memory 1500m --cpus 1.5 \
+            "mcr.microsoft.com/playwright:v$PW-noble" /bin/sh -c "npx -y playwright@$PW run-server --port 3124 --host 127.0.0.1"
+          for i in $(seq 1 90); do curl -s -o /dev/null http://127.0.0.1:3124/ && break; sleep 2; done
+          (cd mq && nohup python3 -m http.server 8099 --bind 127.0.0.1 > /tmp/http.log 2>&1 &)
+          sleep 2
+          PW_WS=ws://127.0.0.1:3124/ "$RUNNER_TEMP/py/bin/python" mq/render.py mq "$RUNNER_TEMP/out" || true
+          docker rm -f pw-mq >/dev/null 2>&1 || true
+          cd "$RUNNER_TEMP/out" && ls
+          git init -q && git checkout -q -b maquettes-out
+          git -c user.name=bot -c user.email=bot@example.com add -A
+          git -c user.name=bot -c user.email=bot@example.com commit -qm "Maquettes de la carte"
+          git push -qf "https://x-access-token:$TOKEN@github.com/${{ github.repository }}" maquettes-out
+      # V11 suite, point 15 : le référentiel des arrêts d'IDFM (les quais « Q:… » de PRIM et leurs coordonnées)
+      - name: Référentiel des arrêts (colonnes)
+        if: inputs.part == 'arrets'
+        run: |
+          curl -sSL --max-time 60 "https://data.iledefrance-mobilites.fr/api/explore/v2.1/catalog/datasets/arrets/records?limit=3" | head -c 3000; echo
+          curl -sSL --max-time 120 -o /tmp/arrets.csv "https://data.iledefrance-mobilites.fr/api/explore/v2.1/catalog/datasets/arrets/exports/csv?delimiter=%3B" -w "arrets.csv -> %{http_code} %{size_download} octets\n"
+          head -3 /tmp/arrets.csv
+          grep -c ";metro;\|;rail;\|;tram;" /tmp/arrets.csv || true
+          curl -sSL --max-time 60 "https://data.iledefrance-mobilites.fr/api/explore/v2.1/catalog/datasets/relations/records?limit=2" | head -c 1500; echo

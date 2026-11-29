@@ -227,7 +227,8 @@
         }
       ],
       "./plugins/app-icons",
-      "./plugins/app-actions"
+      "./plugins/app-actions",
+      "@maplibre/maplibre-react-native"
     ],
     "experiments": {
       "typedRoutes": true

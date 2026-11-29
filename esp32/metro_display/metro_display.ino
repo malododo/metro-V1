@@ -214,6 +214,7 @@ RTC_DATA_ATTR uint16_t gRefreshSec = 60;         // mode Transport : connexion a
 RTC_DATA_ATTR time_t   gLiveUntil = 0;           // 7.0 : appli ouverte (ou réglage tout juste changé) : synchro toutes les 15 s
 #define LIVE_SECONDS 15
 RTC_DATA_ATTR uint16_t gCleanMin = 60;           // rafraîchissement complet (anti-traces) toutes les N minutes
+RTC_DATA_ATTR long     gCleanReq = 0;            // V11 suite : dernière demande « Rafraîchir » de l'appli (horodatage)
 RTC_DATA_ATTR time_t   gLastFull = 0;
 RTC_DATA_ATTR char     gBand[96] = "";           // bandeau du jour : anniversaire ou prochain rendez-vous
 RTC_DATA_ATTR char     gMusic[84] = "";          // « En écoute » : morceau lancé sur le téléphone (« Titre · Artiste »)
@@ -659,6 +660,8 @@ void applyServerState(JsonDocument& d) {
     gRefreshSec = (uint16_t)(rs < 60 ? 60 : (rs > 600 ? 600 : rs));
     int cl = scr["clean"] | 60;
     gCleanMin = (uint16_t)(cl < 15 ? 15 : (cl > 240 ? 240 : cl));
+    long ca = scr["clean_at"] | 0L;  // V11 suite : « Rafraîchir » dans l'appli → tout l'écran redessiné une fois
+    if (ca > gCleanReq) { if (gCleanReq != 0) gForceFull = true; gCleanReq = ca; }
   }
   if (!scr.isNull()) {
     uint8_t f = fontFromName(scr["font"] | "helvetica");

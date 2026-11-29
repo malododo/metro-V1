@@ -286,3 +286,27 @@ def test_search_abbreviations():
     from gtfs import query_words
     assert query_words("St Charles") == ["saint", "charles"]
     assert query_words("pte  maillot") == ["porte", "maillot"]
+
+
+def test_station_board_arrivals():
+    # V11 (D17) : l'onglet Arrivées d'une gare (réseaux chargés en partie, comme les trains SNCF) : les courses qui
+    # arrivent ici, la gare d'origine à la place de la destination, l'heure d'arrivée (avant l'arrêt à quai)
+    z = make_zip({
+        "routes.txt": "route_id,route_short_name,route_long_name,route_type\nTER,TER,TER,2\n",
+        "stops.txt": "stop_id,stop_name,stop_lat,stop_lon,location_type,parent_station\n"
+                     "PG,Grande Gare,48.84,2.37,1,\nG1,Grande Gare,48.84,2.37,0,PG\nO1,Origine,48.0,2.0,0,\nF1,Fin,49.0,3.0,0,\n",
+        "trips.txt": "route_id,service_id,trip_id,trip_headsign,trip_short_name,direction_id\n"
+                     "TER,S,r1,Fin,861001,0\nTER,S,r2,Grande Gare,861002,0\nTER,S,r3,Fin,861003,0\n",
+        "calendar.txt": "service_id,monday,tuesday,wednesday,thursday,friday,saturday,sunday,start_date,end_date\n"
+                        "S,1,1,1,1,1,1,1,20260101,20271231\n",
+        "stop_times.txt": "trip_id,arrival_time,departure_time,stop_id,stop_sequence\n"
+                          "r1,08:00:00,08:00:00,O1,1\nr1,08:20:00,08:24:00,G1,2\nr1,09:00:00,09:00:00,F1,3\n"
+                          "r2,08:05:00,08:05:00,O1,1\nr2,08:30:00,08:30:00,G1,2\n"
+                          "r3,08:40:00,08:40:00,G1,1\nr3,09:10:00,09:10:00,F1,2\n",
+    })
+    g = Gtfs(z, keep={"G1"})
+    now = at(8, 10)
+    arr = g.board("PG", now, arrivals=True)
+    assert [(d["time"].strftime("%H:%M"), d["dest"], d["number"]) for d in arr] == [("08:20", "Origine", "861001"), ("08:30", "Origine", "861002")]
+    dep = g.board("PG", now)
+    assert [(d["time"].strftime("%H:%M"), d["dest"]) for d in dep] == [("08:24", "Fin"), ("08:40", "Fin")]  # r2 finit ici, r3 part d'ici

@@ -14,11 +14,10 @@ import { whyText } from "@/src/alarmHealth";
 import { AlarmSheet, daysText, SCREEN_NAME } from "@/src/components/AlarmSheet";
 import { iosAlert } from "@/src/components/Dialog";
 import { Group, Row, SubPage, TINT, useGrouped } from "@/src/components/IosList";
-import { ElsewhereRow } from "@/src/components/SettingsKit";
 import { Text } from "@/src/components/TText";
 import { PressableScale, Toggle } from "@/src/components/ui";
 import { t } from "@/src/i18n";
-import { Alarm10, followAvailable, ownAlarms, saveAlarmList } from "@/src/phoneAlarm";
+import { Alarm10, objectConfirm, ownAlarms, saveAlarmList } from "@/src/phoneAlarm";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
 import { useAlarmHealth } from "@/src/useAlarmHealth";
 import { useMetro } from "@/src/useMetro";
@@ -31,14 +30,13 @@ export default function AlarmSettings() {
   const g = useGrouped();
   const router = useRouter();
   const { colors, scheme } = useTheme();
-  const { health, input } = useAlarmHealth();
+  const { health } = useAlarmHealth();
   const [edit, setEdit] = useState<string | null>(null); // id du réveil ouvert, « new » : nouveau réveil
   const [draft, setDraft] = useState<Alarm10 | null>(null);
   const list = m.alarms as Alarm10[];
   const mine = ownAlarms(list);
   const live = (m.v?.alarms ?? []) as Alarm10[];
   const full = list.length >= MAX_ALARMS;
-  const linked = input.following;
 
   const save = async (next: Alarm10[]) => {
     const r = await saveAlarmList(next, list);
@@ -74,6 +72,7 @@ export default function AlarmSettings() {
     return parts.join(" · ");
   };
 
+  const okTone = scheme === "dark" ? "#30D158" : colors.success;
   const diag = health.level === "ok" ? { text: "Tout va bien", tone: scheme === "dark" ? "#30D158" : colors.success, icon: "check", tint: TINT.green } : health.level === "wait" ? { text: "En route vers l’objet", tone: colors.muted, icon: "clock", tint: TINT.blue } : { text: health.problems.length === 1 ? "Un point à vérifier" : `${health.problems.length} points à vérifier`, tone: TINT.orange, icon: "triangle-alert", tint: TINT.orange };
 
   return (
@@ -86,47 +85,46 @@ export default function AlarmSettings() {
         </PressableScale>
       }
     >
-      <View style={[s.card, { backgroundColor: g.card }]} testID="alarms-list">
+      {/* V11 (D28, maquette « Réveil : l'état confirmé par l'objet ») : une carte par réveil ; sous un trait, ce que
+          l'objet a confirmé — jamais l'ancien réglage */}
+      <View testID="alarms-list" style={s.list}>
         {mine.length ? (
           mine.map((a, i) => {
             const v = live.find((x) => x.id === a.id);
             const early = a.enabled ? v?.adjusted : null;
+            const c = objectConfirm(m.device, a.enabled);
             return (
-              <View key={a.id ?? i} style={[s.row, i > 0 && s.sep]} testID={`alarm-row-${i}`}>
-                <PressableScale testID={`alarm-open-${i}`} style={{ flex: 1 }} onPress={() => open(a.id ?? "")} scaleTo={0.98}>
-                  <Text style={[s.time, !a.enabled && { color: colors.muted }, early ? { color: colors.warning } : null]}>{short(early ? early.time : a.time)}</Text>
-                  <Text style={[s.sub, early ? { color: colors.warning } : null]} numberOfLines={2}>
-                    {a.label ? <RawText>{a.label} · </RawText> : null}
-                    {subOf(a)}
-                  </Text>
-                </PressableScale>
-                <Toggle testID={`alarm-toggle-${i}`} value={a.enabled} onChange={(on) => save(list.map((x) => (x.id === a.id ? { ...x, enabled: on } : x)))} />
+              <View key={a.id ?? i} style={[s.card, { backgroundColor: g.card }]} testID={`alarm-row-${i}`}>
+                <View style={s.row}>
+                  <PressableScale testID={`alarm-open-${i}`} style={{ flex: 1 }} onPress={() => open(a.id ?? "")} scaleTo={0.98}>
+                    <Text style={[s.time, !a.enabled && { color: colors.muted }, early ? { color: colors.warning } : null]}>{short(early ? early.time : a.time)}</Text>
+                    <Text style={[s.sub, early ? { color: colors.warning } : null]} numberOfLines={2}>
+                      {a.label ? <RawText>{a.label} · </RawText> : null}
+                      {subOf(a)}
+                    </Text>
+                  </PressableScale>
+                  <Toggle testID={`alarm-toggle-${i}`} value={a.enabled} onChange={(on) => save(list.map((x) => (x.id === a.id ? { ...x, enabled: on } : x)))} />
+                </View>
+                {c ? (
+                  <View style={s.confirm} testID={`alarm-confirm-${i}`}>
+                    {c.ok ? <Lucide name="check" size={16} color={okTone} /> : <View style={[s.spin, { borderColor: `${colors.brandPrimary}33`, borderTopColor: colors.brandPrimary }]} />}
+                    <Text style={[s.confirmText, { color: c.ok ? okTone : colors.brandPrimary }]}>
+                      {t(c.ok ? c.text : "Envoi à l’objet… il le confirmera à sa prochaine lecture")}
+                    </Text>
+                  </View>
+                ) : null}
               </View>
             );
           })
         ) : (
-          <PressableScale testID="alarm-empty" onPress={add} style={s.empty}>
+          <PressableScale testID="alarm-empty" onPress={add} style={[s.card, s.empty, { backgroundColor: g.card }]}>
             <Lucide name="alarm-clock" size={28} color={colors.muted} />
             <Text style={s.emptyTitle}>Aucun réveil</Text>
-            <Text style={s.sub}>Touchez « + » pour en créer un : il est envoyé à l’objet et peut être posé aussi dans l’Horloge du téléphone.</Text>
+            <Text style={s.sub}>Touchez « + » pour en créer un.</Text>
           </PressableScale>
         )}
       </View>
-      <Text style={s.foot}>{t("Le réveil est enregistré dans l’objet : il sonne même sans Wi‑Fi. Sur l’objet : appui court = répéter, appui long = arrêter.")}</Text>
-
-      {followAvailable() ? (
-        <Group title="Depuis le téléphone" footer="Ce réglage vit dans Réglages du téléphone : ici, seulement un lien.">
-          <ElsewhereRow
-            testID="elsewhere-phone-alarm"
-            icon="alarm-clock"
-            tint={TINT.orange}
-            label="Réveil du téléphone"
-            side="telephone"
-            to="/reglages/reveil-telephone"
-            value={linked ? "Suivi" : "Non suivi"}
-          />
-        </Group>
-      ) : null}
+      <Text style={s.foot}>{t("L’objet garde les réveils, même sans Wi‑Fi. L’appli affiche ce que l’objet a confirmé, jamais un ancien réglage.")}</Text>
 
       <Group>
         <Row
@@ -150,7 +148,7 @@ export default function AlarmSettings() {
         visible={edit != null && draft != null}
         alarm={draft ?? (newAlarm(list) as Alarm10)}
         isNew={edit === "new"}
-        home={!!m.device?.home_enabled}
+        home
         onClose={() => setEdit(null)}
         onSave={(a) => {
           const isNew = edit === "new";
@@ -181,13 +179,16 @@ export default function AlarmSettings() {
 
 const useStyles = makeStyles((c) => ({
   plus: { width: 36, height: 36, alignItems: "flex-end", justifyContent: "center" },
-  card: { marginTop: 20, borderRadius: 22, overflow: "hidden" },
-  row: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 18, paddingTop: 10, paddingBottom: 12 },
-  sep: { borderTopWidth: 1, borderTopColor: c.divider },
-  time: { fontFamily: fonts.regular, fontSize: 48, lineHeight: 56, letterSpacing: -1.5, color: c.onSurface, fontVariant: ["tabular-nums"] },
-  sub: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: c.muted },
+  list: { marginTop: 8, gap: 10 },
+  card: { borderRadius: 22, overflow: "hidden", paddingHorizontal: 16, paddingTop: 14, paddingBottom: 12 },
+  row: { flexDirection: "row", alignItems: "center", gap: 12 },
+  time: { fontFamily: fonts.regular, fontSize: 44, lineHeight: 52, letterSpacing: -1, color: c.onSurface, fontVariant: ["tabular-nums"] },
+  sub: { fontFamily: fonts.regular, fontSize: 14, lineHeight: 19, color: c.muted },
   empty: { alignItems: "center", gap: 6, paddingVertical: 28, paddingHorizontal: 24 },
   emptyTitle: { fontFamily: fonts.semibold, fontSize: 17, color: c.onSurface },
+  confirm: { flexDirection: "row", alignItems: "center", gap: 7, marginTop: 10, paddingTop: 10, borderTopWidth: 1, borderTopColor: c.divider },
+  confirmText: { fontFamily: fonts.regular, fontSize: 14, lineHeight: 19, flexShrink: 1 },
+  spin: { width: 15, height: 15, borderRadius: 8, borderWidth: 2 },
   foot: { paddingHorizontal: 16, paddingTop: 6, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: c.muted },
   state: { flexDirection: "row", alignItems: "center", gap: 6, maxWidth: "62%" },
   stateText: { fontFamily: fonts.regular, fontSize: 16 },

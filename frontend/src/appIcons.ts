@@ -116,10 +116,14 @@ export function subscribeIcon(l: () => void) {
   };
 }
 
+// V11 suite (point 12) : avant, au démarrage, l'icône en place sur le téléphone remplaçait le choix gardé — si Android
+// n'avait pas encore changé l'icône (appli fermée d'un geste, lanceur Xiaomi lent), le choix était perdu pour de bon.
+// Maintenant le choix gardé reste la référence : tant que le téléphone montre une autre icône, on la remet au prochain
+// passage en arrière-plan.
 export async function loadIcon() {
   const v = String((await storage.getItem("app_icon", DEFAULT_ICON)) ?? DEFAULT_ICON);
   current = v in IMAGES ? v : DEFAULT_ICON;
-  if (iconSwitchSupported) current = getAppIcon(ALL_ICONS, current);
+  if (iconSwitchSupported && getAppIcon(ALL_ICONS, current) !== current) pending = current;
 }
 
 export function chooseIcon(name: string, matchAccent = true) {
@@ -136,10 +140,9 @@ export function chooseIcon(name: string, matchAccent = true) {
 export function watchIconChange() {
   if (!iconSwitchSupported) return () => undefined;
   const sub = AppState.addEventListener("change", (st) => {
-    if (st === "background" && pending) {
-      setAppIcon(pending, ALL_ICONS);
-      pending = null;
-    }
+    if (st !== "background") return;
+    const want = pending ?? (getAppIcon(ALL_ICONS, current) !== current ? current : null);
+    if (want && setAppIcon(want, ALL_ICONS)) pending = null;
   });
   return () => sub.remove();
 }

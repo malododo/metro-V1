@@ -3,12 +3,12 @@
 // seulement d'un appui long sur le raccourci (demandé par Malo). La couleur du bandeau reste dans Réglages › Apparence.
 import Lucide from "@react-native-vector-icons/lucide";
 import { useRouter } from "expo-router";
-import { Switch, View } from "react-native";
+import { View } from "react-native";
 
 import { DragList } from "@/src/components/DragList";
 import { Group, Row, ToggleRow, useGrouped } from "@/src/components/IosList";
 import { Sheet } from "@/src/components/Sheet";
-import { LineBadge } from "@/src/components/ui";
+import { LineBadge, Toggle } from "@/src/components/ui";
 import { Text } from "@/src/components/TText";
 import { t } from "@/src/i18n";
 import { orderLines, PHONE_BLOCKS, PhoneBlock, usePhoneHome } from "@/src/phoneHome";
@@ -16,6 +16,8 @@ import { fonts, makeStyles, useTheme } from "@/src/theme";
 
 type LineItem = { code: string; line: any; station: string };
 
+// V11 (BUG 3) : la feuille défile de nouveau (src/components/Sheet.tsx) ; les lignes ont toutes la même hauteur et
+// les interrupteurs sont ceux de l'appli (comme « Minutes à droite »)
 export function PhoneHomeSheet({ visible, onClose, lines }: { visible: boolean; onClose: () => void; lines: LineItem[] }) {
   const s = useStyles();
   const { colors } = useTheme();
@@ -32,7 +34,7 @@ export function PhoneHomeSheet({ visible, onClose, lines }: { visible: boolean; 
 
   return (
     <Sheet visible={visible} title={t("Personnaliser cette page")} onClose={onClose} testID="phone-home-sheet">
-      <Group title="Les blocs" footer="Glissez un bloc par sa poignée pour changer l’ordre.">
+      <Group title="Les blocs" footer="Glissez par la poignée ≡ pour changer l’ordre.">
         <DragList
           testID="phone-blocks-drag"
           items={blocks}
@@ -46,13 +48,13 @@ export function PhoneHomeSheet({ visible, onClose, lines }: { visible: boolean; 
                 <Lucide name={b.icon as any} size={17} color="#FFFFFF" />
               </View>
               <Text style={s.lineName} numberOfLines={1}>{t(b.label)}</Text>
-              <Switch value={!p.hidden.includes(b.key)} onValueChange={(on) => toggleBlock(b.key, on)} testID={`phone-block-${b.key}-on`} />
+              <Toggle value={!p.hidden.includes(b.key)} onChange={(on) => toggleBlock(b.key, on)} testID={`phone-block-${b.key}-on`} />
             </View>
           )}
         />
       </Group>
 
-      <Group title="Mes lignes" footer={sortedLines.length > 1 ? "Glissez une ligne par sa poignée pour changer l’ordre." : undefined}>
+      <Group title="Mes lignes">
         {sortedLines.length ? (
           <DragList
             testID="phone-lines-drag"
@@ -65,20 +67,20 @@ export function PhoneHomeSheet({ visible, onClose, lines }: { visible: boolean; 
                 {handle}
                 <LineBadge line={l.line} />
                 <Text style={s.lineName} numberOfLines={1}>{l.station}</Text>
-                <Switch value={!p.linesHidden.includes(l.code)} onValueChange={(on) => toggleLine(l.code, on)} testID={`phone-line-${l.code}-on`} />
+                <Toggle value={!p.linesHidden.includes(l.code)} onChange={(on) => toggleLine(l.code, on)} testID={`phone-line-${l.code}-on`} />
               </View>
             )}
           />
         ) : null}
         <ToggleRow testID="phone-lines-minutes" icon="timer" tint="#FF9500" label="Minutes à droite" value={p.minutes} onChange={(on) => save({ ...p, minutes: on })} />
-        <Row testID="phone-lines-add" icon="plus" tint="#0A84FF" label="Ajouter une ligne" onPress={() => (onClose(), router.push("/departs"))} />
+        <Row testID="phone-lines-add" icon="plus" tint={colors.brandPrimary} label="Ajouter une ligne" onPress={() => (onClose(), router.push("/departs"))} />
       </Group>
     </Sheet>
   );
 }
 
 const useStyles = makeStyles((c) => ({
-  dragRow: { flexDirection: "row", alignItems: "center", gap: 10, paddingLeft: 4, paddingRight: 16, minHeight: 52 },
+  dragRow: { flexDirection: "row", alignItems: "center", gap: 10, paddingLeft: 4, paddingRight: 16, height: 52 }, // V11 : toutes les lignes à la même hauteur
   icon: { width: 29, height: 29, borderRadius: 7, alignItems: "center", justifyContent: "center" },
   sep: { height: 1, marginLeft: 54 },
   lineName: { flex: 1, fontFamily: fonts.regular, fontSize: 16, color: c.onSurface },

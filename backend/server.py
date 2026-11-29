@@ -9,6 +9,7 @@ from datetime import datetime, timezone, timedelta
 from zoneinfo import ZoneInfo
 from pathlib import Path
 from bson import ObjectId
+import sys
 import unicodedata
 import hashlib
 import hmac
@@ -75,7 +76,9 @@ async def lifespan(_app):
     # V10 : sur le VPS (pas de RENDER_EXTERNAL_URL), WARM_MAP=1 dans deploy/docker-compose.yml prépare aussi la carte d'avance
     warm_on = os.environ.get("WARM_MAP") == "1" or (os.environ.get("RENDER_EXTERNAL_URL") and os.environ.get("WARM_MAP", "1") != "0")
     warm = asyncio.create_task(warm_map()) if warm_on else None
+    rames_task = asyncio.create_task(rames_loop())  # V11 suite (point 15) : ne fait rien tant qu'aucune carte n'est ouverte
     yield
+    rames_task.cancel()
     if task:
         task.cancel()
     if warm:
@@ -147,6 +150,7 @@ class Line(BaseModel):
 class GareChoice(BaseModel):
     id: str = Field(max_length=40)
     name: str = Field(max_length=60)
+    board: Literal["departs", "arrivees"] = "departs"  # V11 (D17) : l'onglet du tableau, choisi dans l'appli
 
 
 class Address(BaseModel):
@@ -677,9 +681,11 @@ def migrate_places(data: Any) -> Any:
 
 
 # V10, point 18 : les styles « Minimal » et « Gros texte » sont retirés ; un objet ou une appli qui les a encore passe à
-# « Quai » (à la lecture comme à l'écriture : la base se met à jour toute seule)
-TransportStyle = Annotated[Literal["epure", "tableau", "londres", "gare", "quai", "magazine"],
-                           BeforeValidator(lambda v: "quai" if v in ("minimal", "gros") else v)]
+# « Quai » (à la lecture comme à l'écriture : la base se met à jour toute seule). V11 suite, point 2 : « Magazine » est
+# retiré à son tour (six styles) ; il passe à « Épuré », le plus proche.
+RETIRED_STYLES = {"minimal": "quai", "gros": "quai", "magazine": "epure"}
+TransportStyle = Annotated[Literal["epure", "tableau", "londres", "gare", "quai"],
+                           BeforeValidator(lambda v: RETIRED_STYLES.get(v, v))]
 
 class Device(BaseDocument):
     device_id: str
@@ -696,7 +702,7 @@ class Device(BaseDocument):
     battery_display: Literal["always", "low", "never"] = "always"
     clock_options: ClockOptions = Field(default_factory=ClockOptions)
     transport_dark: bool = False  # fond noir en mode Transport
-    home_enabled: bool = False  # écran Maison : le bouton passe Transports → Horloge → Maison
+    home_enabled: bool = True  # V11 (D23) : Maison disponible d’origine, comme Transport et Horloge (le champ reste pour les anciens réglages)
     mail_on: bool = False       # mails reliés (accès aux notifications du téléphone)
     mail: List[MailItem] = Field(default_factory=list, max_length=30)  # mails non lus (expéditeur, objet), envoyés par le téléphone
     messages_on: bool = False   # 6.0 : messages reliés (WhatsApp, SMS, Telegram, Signal…)
@@ -738,6 +744,7 @@ class Device(BaseDocument):
     transport_style: TransportStyle = "epure"  # Paris épuré, tableau des départs, matrice londonienne, grande gare
     london_light: bool = False  # style Londres sur fond blanc
     gare: Optional[GareChoice] = None  # style « Gare » : la gare suivie
+    clean_request_at: Optional[int] = None  # V11 suite, point 6 : « Rafraîchir » — l'objet redessine tout l'écran (anti-traces)
     battery_style: Literal["barres", "jauge", "chiffres", "anneau"] = "barres"
     battery_percent: bool = False                     # « 58 % » à côté de l'icône
     sound: Sound = Field(default_factory=Sound)
@@ -849,6 +856,7 @@ class DeviceUpdate(BaseModel):
     transport_style: Optional[TransportStyle] = None
     london_light: Optional[bool] = None
     gare: Optional[GareChoice] = None
+    clean_now: Optional[bool] = None  # V11 suite, point 6 : le raccourci « Rafraîchir » de Mon écran
     battery_style: Optional[Literal["barres", "jauge", "chiffres", "anneau"]] = None
     battery_percent: Optional[bool] = None
     sound: Optional[Sound] = None
@@ -1223,9 +1231,11 @@ def mock_departures(station_id: str, line_code: str, direction: Optional[str], n
 # ---------------------------------------------------------------- PRIM
 # Quotas PRIM par jour (jetons créés depuis mars 2024 : 1000 par API). Relevables si PRIM vous accorde plus.
 PRIM_QUOTAS = {"passages": int(os.environ.get("PRIM_QUOTA_PASSAGES", "1000")),
-               "navitia": int(os.environ.get("PRIM_QUOTA_NAVITIA", "1000"))}
-_prim_usage: dict = {"day": None, "passages": 0, "navitia": 0}
-_prim_active: dict[str, dict[str, float]] = {"passages": {}, "navitia": {}}
+               "navitia": int(os.environ.get("PRIM_QUOTA_NAVITIA", "1000")),
+               # V11 suite (point 15) : la requête globale (toutes les lignes d'un coup), pour les rames en direct
+               "global": int(os.environ.get("PRIM_QUOTA_GLOBAL", "1000"))}
+_prim_usage: dict = {"day": None, "passages": 0, "navitia": 0, "global": 0}
+_prim_active: dict[str, dict[str, float]] = {"passages": {}, "navitia": {}, "global": {}}
 # Dernier appel à PRIM : réussi ou non, et pourquoi (affiché dans l'appli : « Horaires en temps réel »)
 _prim_last: dict = {"ok": None, "at": None, "status": None, "error": None}
 
@@ -1235,6 +1245,8 @@ def note_prim(ok: bool, status: Optional[int] = None, error: Optional[str] = Non
 
 
 def prim_family(path: str) -> str:
+    if path.startswith("/estimated-timetable"):
+        return "global"
     return "passages" if path.startswith("/stop-monitoring") else "navitia"
 
 
@@ -1242,9 +1254,9 @@ async def prim_usage_today() -> str:
     """Compteurs du jour, relus dans la base au changement de jour (ils survivent ainsi à un redémarrage du serveur)."""
     day = datetime.now(PARIS).date().isoformat()
     if _prim_usage["day"] != day:
-        _prim_usage.update(day=day, passages=0, navitia=0)
+        _prim_usage.update(day=day, passages=0, navitia=0, **{"global": 0})
         try:
-            for fam in ("passages", "navitia"):
+            for fam in ("passages", "navitia", "global"):
                 doc = await db.prim_usage.find_one({"_id": f"{day}:{fam}"})
                 if doc:
                     _prim_usage[fam] = int(doc.get("n", 0))
@@ -1290,16 +1302,52 @@ async def _count_prim(day: str, fam: str) -> None:
         logger.warning("prim usage write failed: %s", e)
 
 
-async def prim_get(path: str, params: Optional[dict] = None) -> dict:
+# V11 (D05) : les appels à PRIM comptés par fonction (prim_departures, prim_station_lines…), pour savoir ce qui
+# consomme le quota et le montrer à PRIM avec une demande de hausse ; et une seule question à la fois pour une même
+# donnée : si dix téléphones demandent le même arrêt au même instant, PRIM n'est appelé qu'une fois.
+_prim_by_fn: dict = {"day": None, "n": {}}
+_prim_inflight: dict[str, asyncio.Future] = {}
+
+
+def _note_prim_fn(day: str) -> None:
+    try:
+        fn = sys._getframe(3).f_code.co_name  # _note_prim_fn ← _prim_get ← prim_get ← la fonction qui demande
+    except Exception:  # noqa: BLE001
+        fn = "?"
+    if _prim_by_fn["day"] != day:
+        _prim_by_fn.update(day=day, n={})
+    _prim_by_fn["n"][fn] = _prim_by_fn["n"].get(fn, 0) + 1
+
+
+async def prim_get(path: str, params: Optional[dict] = None, timeout: float = 10) -> dict:
+    key = path + "?" + "&".join(f"{k}={params[k]}" for k in sorted(params or {}))
+    if (fut := _prim_inflight.get(key)) is not None:
+        return await asyncio.shield(fut)
+    fut = asyncio.get_running_loop().create_future()
+    _prim_inflight[key] = fut
+    try:
+        res = await _prim_get(path, params, timeout)
+        fut.set_result(res)
+        return res
+    except Exception as e:
+        fut.set_exception(e)
+        fut.exception()  # (lue : pas d'avertissement « exception jamais récupérée » quand personne n'attendait)
+        raise
+    finally:
+        _prim_inflight.pop(key, None)
+
+
+async def _prim_get(path: str, params: Optional[dict] = None, timeout: float = 10) -> dict:
     fam = prim_family(path)
     day = await prim_usage_today()
+    _note_prim_fn(day)
     _prim_usage[fam] += 1
     if _prim_usage[fam] == int(PRIM_QUOTAS[fam] * 0.9):
         logger.warning("PRIM %s : 90 %% du quota du jour utilisé", fam)
     # V10 (vitesse) : le compteur du quota s'écrit à côté, sans faire attendre la réponse
     asyncio.create_task(_count_prim(day, fam))
     try:
-        r = await _prim_http().get(f"{PRIM_BASE}{path}", params=params,
+        r = await _prim_http().get(f"{PRIM_BASE}{path}", params=params, timeout=timeout,
                                    headers={"apikey": prim_key(), "Accept": "application/json"})
     except Exception as e:
         note_prim(False, None, "PRIM injoignable")
@@ -1313,6 +1361,8 @@ async def prim_get(path: str, params: Optional[dict] = None) -> dict:
     else:
         note_prim(True, r.status_code)
     r.raise_for_status()
+    if path.startswith("/estimated-timetable"):  # (plusieurs Mo) : lu à côté, sans bloquer les autres requêtes
+        return await asyncio.to_thread(json.loads, r.content)
     return r.json()
 
 
@@ -1663,6 +1713,23 @@ async def _gtfs_zip(net: str) -> Path:
     raise RuntimeError(f"GTFS {net} injoignable : {err}")
 
 
+_gtfs_refused: dict[str, dict] = {}
+
+
+def gtfs_suspect(new, old, subset: bool) -> Optional[str]:
+    """V11 (D08) : ce qui cloche dans un nouveau fichier d'horaires, comparé à celui qui sert (None : il est bon)."""
+    if not new.stations or not new.routes:
+        return "aucune station ou aucune ligne"
+    if not subset and old.stations and len(new.stations) < 0.5 * len(old.stations):
+        return f"{len(new.stations)} stations au lieu de {len(old.stations)}"
+    if old.routes and len(new.routes) < 0.5 * len(old.routes):
+        return f"{len(new.routes)} lignes au lieu de {len(old.routes)}"
+    today = datetime.now(PARIS).date()
+    if not any(new.active(today + timedelta(days=d)) for d in range(8)):
+        return "aucun service dans les 7 prochains jours"
+    return None
+
+
 async def _gtfs_load(net: str):
     from gtfs import Gtfs
     lock = _GTFS_LOCKS.setdefault(net, asyncio.Lock())
@@ -1675,6 +1742,13 @@ async def _gtfs_load(net: str):
         try:
             path = await _gtfs_zip(net)
             g = await asyncio.to_thread(Gtfs, str(path), keep, NETWORKS[net].get("remap"))
+            # V11 (D08) : un nouveau fichier est contrôlé avant de remplacer l'ancien — vide, à moitié, ou sans aucun
+            # service ni aujourd'hui ni dans la semaine : on garde la version précédente et on le note
+            if hit and (why := gtfs_suspect(g, hit[1], subset)):
+                logger.warning("GTFS %s : nouveau fichier refusé (%s), l'ancien reste", net, why)
+                _gtfs_refused[net] = {"at": datetime.now(PARIS).isoformat(), "why": why}
+                _gtfs_keep(net, (time.time() - 86400 + 6 * 3600, hit[1]))  # nouvel essai dans 6 h
+                return hit[1]
             _gtfs_keep(net, (time.time(), g))
             logger.info("GTFS %s : %d stations, %d lignes%s", net, len(g.stations), len(g.routes), f" ({len(keep)} demandées)" if subset else "")
             return g
@@ -2045,14 +2119,14 @@ def train_kind(ln: dict) -> str:
     return "Train" if re.search(r"\d", code) else (code or "Train")
 
 
-async def sncf_open_rows(uic: str, now: datetime) -> Optional[List[dict]]:
+async def sncf_open_rows(uic: str, now: datetime, arrivals: bool = False) -> Optional[List[dict]]:
     """Les prochains trains d'une gare d'après les données publiques ; None si la gare n'y est pas."""
     net, sid = sncf_net(), sncf_station(uic)
     if not net or not sid:
         return None
     g = await gtfs_net(net, wait=GTFS_WAIT, need={sid})
     rows = []
-    for d in g.board(sid, now, await gtfs_rt(net), limit=8):
+    for d in g.board(sid, now, await gtfs_rt(net), limit=8, arrivals=arrivals):
         ln = d["line"]
         kind = train_kind(ln)
         rows.append({"time": hhmm(d["time"]), "type": kind or "Train", "number": d["number"], "dest": d["dest"], "platform": "",
@@ -2061,8 +2135,8 @@ async def sncf_open_rows(uic: str, now: datetime) -> Optional[List[dict]]:
     return rows
 
 
-def demo_gare_rows(gid: str, now: datetime) -> List[dict]:
-    seed = int(hashlib.md5(gid.encode()).hexdigest(), 16)
+def demo_gare_rows(gid: str, now: datetime, arrivals: bool = False) -> List[dict]:
+    seed = int(hashlib.md5((gid + (":a" if arrivals else "")).encode()).hexdigest(), 16)
     base = now.astimezone(PARIS).replace(second=0, microsecond=0)
     rows = []
     for i, (kind, dest) in enumerate(DEMO_TRAINS):
@@ -2073,62 +2147,129 @@ def demo_gare_rows(gid: str, now: datetime) -> List[dict]:
     return rows
 
 
-async def gare_rows(gid: str, now: datetime) -> tuple[List[dict], bool]:
-    """Les 8 prochains trains au départ (heure, type, numéro, destination, voie, retard, supprimé)."""
-    key = f"gare:{gid}"
+GC_URL = "https://www.garesetconnexions.sncf/schedule-table"
+
+
+async def gc_rows(uic: str, arr: bool) -> Optional[List[dict]]:
+    """V11 suite, point 4 : le tableau public de Gares & Connexions (celui des écrans en gare) — départs ou arrivées,
+    avec la voie, le retard et les trains supprimés, pour toutes les gares SNCF (TGV, TER, RER, Transilien).
+    None si la source ne répond pas (on retombe alors sur les données publiques)."""
+    try:
+        async with httpx.AsyncClient(timeout=10, headers={"User-Agent": "Mozilla/5.0 (OptiGo)", "Accept": "application/json"}) as c:
+            r = await c.get(f"{GC_URL}/{'Arrivals' if arr else 'Departures'}/00{uic}")
+        r.raise_for_status()
+        data = r.json()
+    except Exception as e:  # noqa: BLE001
+        logger.info("gares & connexions %s: %s", uic, e)
+        return None
+    if not isinstance(data, list):
+        return None
+    rows: List[dict] = []
+    for e in data:
+        try:
+            sched = datetime.fromisoformat(str(e.get("scheduledTime")).replace("Z", "+00:00")).astimezone(PARIS)
+            act_s = e.get("actualTime")
+            act = datetime.fromisoformat(str(act_s).replace("Z", "+00:00")).astimezone(PARIS) if act_s else sched
+        except Exception:  # noqa: BLE001
+            continue
+        info = e.get("informationStatus") or {}
+        status = str(info.get("trainStatus") or "")
+        traffic = e.get("traffic") or {}
+        line = e.get("trainLine")
+        kind = str(e.get("trainType") or "")
+        if line and kind.upper() in ("TRANSILIEN", "RER"):
+            kind = ("RER " if len(str(line)) == 1 and str(line) in "ABCDE" else "") + str(line)
+        plat = (e.get("platform") or {}).get("track") or ""
+        rows.append({"time": hhmm(sched), "type": kind, "number": str(e.get("missionCode") or e.get("trainNumber") or ""),
+                     "dest": str((traffic.get("origin") if arr else traffic.get("destination")) or ""),
+                     "platform": str(plat) if (e.get("platform") or {}).get("isTrackactive", True) else "",
+                     "delay": max(0, round((act - sched).total_seconds() / 60)),
+                     "cancelled": status.lower() in ("cancelled", "deleted", "supprime", "supprimé")})
+    return rows
+
+
+async def gare_rows(gid: str, now: datetime, board: str = "departs") -> tuple[List[dict], bool]:
+    """Les 8 prochains trains au départ (heure, type, numéro, destination, voie, retard, supprimé).
+    V11 (D17) : board="arrivees" — les 8 prochains trains à l'arrivée, la gare d'origine à la place de la destination."""
+    arr = board == "arrivees"
+    key = f"gare:{gid}" + (":arr" if arr else "")
     if (c := cache_get(key)) is not None:
         return c, False
     rows: List[dict] = []
     try:
         if gid.startswith("ch:"):
-            data = await ch_get("/stationboard", {"id": gid[3:], "limit": 12, "transportations[]": "train"})
+            data = await ch_get("/stationboard", {"id": gid[3:], "limit": 12, "transportations[]": "train",
+                                                  **({"type": "arrival"} if arr else {})})
             for e in data.get("stationboard") or []:
                 st = e.get("stop") or {}
-                dep = ch_time(st["departure"]) if st.get("departure") else None
+                when = st.get("arrival") if arr else st.get("departure")
+                dep = ch_time(when) if when else None
                 if not dep:
                     continue
+                pl = e.get("passList") or []
+                frm = ((pl[0].get("station") or {}).get("name") if pl else "") or ""
                 rows.append({"time": hhmm(dep), "type": e.get("category", ""), "number": str(e.get("number") or ""),
-                             "dest": e.get("to", ""), "platform": ((st.get("prognosis") or {}).get("platform") or st.get("platform") or ""),
+                             "dest": (frm if arr else e.get("to", "")) or e.get("to", ""), "platform": ((st.get("prognosis") or {}).get("platform") or st.get("platform") or ""),
                              "delay": int(st.get("delay") or 0), "cancelled": False})
-        elif gid.startswith("sncf:") and not sncf_key() and (open_rows := await sncf_open_rows(gid[5:], now)) is not None:
+        # V11 suite, point 4 : d'abord le tableau de Gares & Connexions (voies, retards, arrivées)
+        elif gid.startswith("sncf:") and (gc := await gc_rows(gid[5:], arr)):
+            rows = gc
+        # (les arrivées viennent toujours des données publiques : l'API SNCF n'y donne pas la gare d'origine)
+        elif gid.startswith("sncf:") and (not sncf_key() or arr) and (open_rows := await sncf_open_rows(gid[5:], now, arr)) is not None:
             rows = open_rows
         elif sncf_key():
             async with httpx.AsyncClient(timeout=12) as c:
-                r = await c.get(f"https://api.sncf.com/v1/coverage/sncf/stop_areas/stop_area:SNCF:{gid[5:]}/departures",
+                r = await c.get(f"https://api.sncf.com/v1/coverage/sncf/stop_areas/stop_area:SNCF:{gid[5:]}/{'arrivals' if arr else 'departures'}",
                                 params={"count": 12, "data_freshness": "realtime", "depth": 1}, auth=(sncf_key(), ""))
             r.raise_for_status()
-            for d in r.json().get("departures", []):
+            wk = "arrival_date_time" if arr else "departure_date_time"
+            for d in r.json().get("arrivals" if arr else "departures", []):
                 di, sd = d.get("display_informations", {}), d.get("stop_date_time", {})
-                t = datetime.strptime(sd["departure_date_time"], "%Y%m%dT%H%M%S")
-                base = datetime.strptime(sd.get("base_departure_date_time") or sd["departure_date_time"], "%Y%m%dT%H%M%S")
+                t = datetime.strptime(sd[wk], "%Y%m%dT%H%M%S")
+                base = datetime.strptime(sd.get("base_" + wk) or sd[wk], "%Y%m%dT%H%M%S")
                 dest = re.sub(r"\s*\(.*\)$", "", di.get("direction", ""))
                 rows.append({"time": hhmm(base), "type": di.get("commercial_mode", ""), "number": di.get("headsign", ""),
                              "dest": dest, "platform": "", "delay": max(0, round((t - base).total_seconds() / 60)), "cancelled": False})
         else:
-            return demo_gare_rows(gid, now), True
+            return demo_gare_rows(gid, now, arr), True
     except Exception as e:  # noqa: BLE001
         logger.warning("gare %s failed: %s", gid, e)
-        return demo_gare_rows(gid, now), True
+        return demo_gare_rows(gid, now, arr), True
     rows = [{**r, "dest": r["dest"][:40], "type": r["type"][:14]} for r in rows[:8]]
     cache_set(key, rows, 60)
     return rows, False
 
 
+def gare_kinds(gid: str) -> str:
+    """V11 suite, point 4 : les trains d'une gare, sous son nom (« TGV INOUI · TER · Intercités »), d'après l'index public."""
+    if not gid.startswith("sncf:") or not (net := sncf_net()) or not (idx := stop_index(net)) or not (sid := sncf_station(gid[5:])):
+        return ""
+    kinds: list[str] = []
+    for r in idx.station_lines(sid):
+        if r.get("mode") != "train":  # les cars des gares routières (« K7 », « E04 ») ne sont pas des trains
+            continue
+        k = train_kind(r)
+        if k and k not in kinds and k != "Train" and not re.match(r"(?i)^(inconn|unknown|autre)", k):
+            kinds.append(k)
+    return " · ".join(kinds[:4])
+
+
 @api_router.get("/gares")
 async def list_gares(q: str = ""):
-    """Grandes gares proposées (style « Gare ») ; avec une clé SNCF, toutes les gares de France par leur nom."""
+    """Grandes gares proposées (style « Gare ») ; avec une clé SNCF, toutes les gares de France par leur nom.
+    V11 suite, point 4 : jusqu'à 30 gares (dès 2 lettres), chacune avec ses trains."""
     qn = norm(q)
     out = [{"id": i, "name": n} for i, n in GARES if not qn or qn in norm(n)]
-    if len(qn) >= 3 and not sncf_key() and (net := sncf_net()) and (idx := stop_index(net)):
+    if len(qn) >= 2 and not sncf_key() and (net := sncf_net()) and (idx := stop_index(net)):
         # V10 : toutes les gares de France, depuis l'index du fichier SNCF public (sans clé)
-        for st in idx.search(q, limit=10):
+        for st in idx.search(q, limit=30):
             m = re.search(r"(\d{8})$", st["id"])
             if m and not any(o["id"] == f"sncf:{m.group(1)}" for o in out):
                 out.append({"id": f"sncf:{m.group(1)}", "name": st["name"]})
-    if len(qn) >= 3 and sncf_key():
+    if len(qn) >= 2 and sncf_key():
         try:
             async with httpx.AsyncClient(timeout=10) as c:
-                r = await c.get("https://api.sncf.com/v1/coverage/sncf/places", params={"q": q, "type[]": "stop_area", "count": 10},
+                r = await c.get("https://api.sncf.com/v1/coverage/sncf/places", params={"q": q, "type[]": "stop_area", "count": 20},
                                 auth=(sncf_key(), ""))
             for pl in r.json().get("places", []):
                 sid = pl.get("id", "").split(":")[-1]
@@ -2136,7 +2277,25 @@ async def list_gares(q: str = ""):
                     out.append({"id": f"sncf:{sid}", "name": pl.get("name", "")})
         except Exception as e:  # noqa: BLE001
             logger.info("recherche de gare : %s", e)
-    return {"gares": out[:20], "realtime": bool(sncf_key() or sncf_net())}
+    out = out[:30]
+    for o in out:
+        try:
+            o["kinds"] = gare_kinds(o["id"]) if o["id"].startswith("sncf:") else ("Grandes lignes · Régional" if o["id"].startswith("ch:") else "")
+        except Exception:  # noqa: BLE001
+            o["kinds"] = ""
+    return {"gares": out, "realtime": bool(sncf_key() or sncf_net())}
+
+
+@api_router.get("/gares/board")
+async def gare_board(id: str = Query(..., max_length=40), board: Literal["departs", "arrivees"] = "departs"):
+    """V11 (D17) : le tableau d'une grande gare pour l'appli (Horaires › une gare) : départs ou arrivées, avec
+    l'heure prévue, le train, la destination (ou la provenance), la voie si la gare l'annonce, le retard, supprimé."""
+    if not re.fullmatch(r"(sncf:\d{8}|ch:\d{5,9})", id):
+        raise HTTPException(status_code=400, detail="gare inconnue")
+    now = datetime.now(PARIS)
+    rows, demo = await gare_rows(id, now, board)
+    return {"id": id, "board": board, "rows": rows, "demo": demo, "source": "CFF" if id.startswith("ch:") else "SNCF",
+            "updated": now.strftime("%H:%M")}
 
 
 # ---------------------------------------------------------------- weather
@@ -2688,12 +2847,14 @@ def check_pin(dev: Device, x_pin: Optional[str]) -> None:
     if not dev.pin_hash:
         return
     acc = CALLER.get()
-    if acc and (acc["a"] in dev.account_ids or any(sh.email == acc["e"] for sh in dev.shares)):
+    # V11 (Q01) : un partage par e-mail ne compte que pour un compte dont l'adresse est confirmée (sinon, créer un compte
+    # avec l'adresse de quelqu'un d'autre ouvrait ses écrans partagés)
+    if acc and (acc["a"] in dev.account_ids or (acc.get("ok") and any(sh.email == acc["e"] for sh in dev.shares))):
         return
-    fails = [t for t in _pin_fails.get(dev.device_id, []) if t > time.time() - 600]
-    if len(fails) >= 10:
+    fails = [t for t in _pin_fails.get(dev.device_id, []) if t > time.time() - 86400]
+    if guard.pin_locked(fails):
         raise HTTPException(429, "Too many attempts")
-    if not x_pin or pin_hash(dev.device_id, x_pin) != dev.pin_hash:
+    if not x_pin or not hmac.compare_digest(pin_hash(dev.device_id, x_pin), dev.pin_hash):
         if x_pin:
             _pin_fails[dev.device_id] = fails + [time.time()]
         raise HTTPException(403, "PIN required")
@@ -2706,13 +2867,13 @@ def note_unknown_code(ip: str, code: str) -> None:
     """Quelqu'un essaie des codes au hasard : au-delà de 30 codes inconnus DIFFÉRENTS en 10 min, on le fait patienter.
     V10 : le même code redemandé ne compte qu'une fois, et le message (« Slow down ») n'est pas celui du code PIN
     (« Too many attempts »), pour que l'appli n'ouvre plus l'écran du code à tort (voir guard.py)."""
-    if _unknown_codes.note(ip, code):
+    if not guard.local(ip) and _unknown_codes.note(ip, code):
         raise HTTPException(429, guard.SLOW_DOWN)
 
 
 def caller_ip(request: Optional[Request]) -> str:
     try:
-        return (request.headers.get("x-forwarded-for") or request.client.host or "").split(",")[0].strip()
+        return guard.client_ip(request.headers.get("x-forwarded-for"), request.client.host if request.client else None)
     except Exception:
         return "?"
 
@@ -2786,8 +2947,11 @@ def manual_screen_change(dev: Device, mode: str, now: datetime) -> None:
         dev.screen_override_until = nxt.isoformat() if nxt else None
 
 
+_new_devices = guard.Window(12, 3600)  # V11 (Q01) : au plus 12 nouveaux écrans par heure depuis une même adresse
+
+
 @api_router.post("/devices/{device_id}")
-async def register_device(device_id: str, x_pin: Optional[str] = Header(default=None)):
+async def register_device(device_id: str, request: Request = None, x_pin: Optional[str] = Header(default=None)):
     device_id = device_id.upper()
     if not re.fullmatch(r"[A-Z0-9]{6}", device_id):
         raise HTTPException(400, "Invalid pairing code")
@@ -2795,6 +2959,9 @@ async def register_device(device_id: str, x_pin: Optional[str] = Header(default=
     if not doc:
         if await device_deleted(device_id):  # 10.0 : un écran supprimé ne renaît pas d'un téléphone qui l'avait gardé
             raise HTTPException(410, "Cet écran a été supprimé")
+        ip = caller_ip(request) if request is not None else "?"
+        if not guard.local(ip) and _new_devices.hit(ip):  # sinon on remplissait la base de faux écrans
+            raise HTTPException(429, guard.SLOW_DOWN)
         dev = Device(device_id=device_id)
         await db.devices.insert_one(dev.to_mongo())
         doc = await db.devices.find_one({"device_id": device_id})
@@ -2816,6 +2983,10 @@ async def update_device(device_id: str, body: DeviceUpdate, request: Request = N
     check_pin(dev, x_pin)
     mark_live(dev.device_id)
     before = dev.to_mongo()
+    # V11 suite, point 4 : une gare (ou un onglet) qui change → son tableau se prépare tout de suite, pour que l'objet,
+    # à son prochain passage, n'attende pas le chargement des horaires
+    if body.gare:
+        asyncio.create_task(gare_rows(body.gare.id, datetime.now(PARIS), body.gare.board))
     if body.active_profile:
         dev.active_profile = body.active_profile
     now = datetime.now(PARIS)
@@ -2863,6 +3034,8 @@ async def update_device(device_id: str, body: DeviceUpdate, request: Request = N
                                                                              alarm_logic.as_dicts(new_alarms))]
         dev.alarms = new_alarms
         dev.alarm = new_alarms[0] if new_alarms else Alarm()
+    if body.clean_now:
+        dev.clean_request_at = int(now.timestamp())
     if body.message_text is not None:
         txt = body.message_text.strip()
         minutes = 60 * 24 * 365 if body.message_forever else (body.message_minutes or 180)
@@ -2908,16 +3081,16 @@ async def record_status(dev: Device, battery_level: Optional[int], wifi_ok: bool
 
 
 @api_router.post("/device/{device_id}/status")
-async def device_status(device_id: str, body: StatusIn):
-    dev = await load_device(device_id)
+async def device_status(device_id: str, body: StatusIn, request: Request = None):
+    dev = await load_device(device_id, request)
     level = await record_status(dev, body.battery_level, body.wifi_ok)
     return {"ok": True, "battery_level": level, "wifi_ok": body.wifi_ok}
 
 
 @api_router.post("/device/{device_id}/mode")
-async def device_mode(device_id: str, body: ModeIn):
+async def device_mode(device_id: str, body: ModeIn, request: Request = None):
     """Appelé par le bouton de l'objet pour changer d'affichage (Transports ↔ Horloge)."""
-    dev = await load_device(device_id)
+    dev = await load_device(device_id, request)
     manual_screen_change(dev, body.display_mode, datetime.now(PARIS))
     update = {"display_mode": dev.display_mode, "screen_override_until": dev.screen_override_until}
     if body.clock_style:
@@ -3403,6 +3576,40 @@ async def map_lines(request: Request, lat: float = Query(ge=-90, le=90), lon: fl
 
 
 _NETWORK_CACHE: "OrderedDict[str, tuple]" = OrderedDict()
+# V11 (D24) : relevé du serveur netcup (etat/…, 29/11) : 4 Go de mémoire dont 2,4 libres, 42 Go de disque libres. La
+# marge sert aux réseaux préparés d'avance, sur le disque, avec un plafond (les plus anciens partent d'abord).
+NET_DISK = Path(os.environ.get("MAP_CACHE_DIR") or "/tmp/quai_map")
+NET_DISK_MAX = int(os.environ.get("MAP_CACHE_MAX_MB") or "800") * 1024 * 1024
+
+
+def _net_disk_name(key: str) -> Path:
+    return NET_DISK / (hashlib.sha1(key.encode()).hexdigest()[:20] + ".json.gz")
+
+
+def _net_disk_get(key: str) -> Optional[bytes]:
+    try:
+        f = _net_disk_name(key)
+        if f.exists() and time.time() - f.stat().st_mtime < 6 * 3600:
+            return f.read_bytes()
+    except OSError:
+        pass
+    return None
+
+
+def _net_disk_put(key: str, gz: bytes) -> None:
+    try:
+        NET_DISK.mkdir(parents=True, exist_ok=True)
+        tmp = _net_disk_name(key).with_suffix(".tmp")
+        tmp.write_bytes(gz)
+        tmp.replace(_net_disk_name(key))
+        files = sorted(NET_DISK.glob("*.json.gz"), key=lambda f: f.stat().st_mtime)
+        total = sum(f.stat().st_size for f in files)
+        while files and total > NET_DISK_MAX:  # le plafond : on oublie les plus anciens
+            old = files.pop(0)
+            total -= old.stat().st_size
+            old.unlink(missing_ok=True)
+    except OSError as e:
+        logger.info("réseau sur le disque : %s", e)
 
 
 def _drop_undrawn_stations(feats: list, undrawn: set) -> list:
@@ -3427,11 +3634,17 @@ async def _network_payload(lat: float, lon: float, modes: str = "metro,rer,train
     import gzip
     want = tuple(sorted({m for m in modes.split(",") if m in ("metro", "rer", "train", "tram")})) or ("metro", "rer", "train", "tram")
     nets = networks_at(lat, lon)[:3]
-    key = f"{','.join(nets)}:{','.join(want)}"
+    key = f"v2:{','.join(nets)}:{','.join(want)}"  # v2 (V11 suite) : tracés arrondis, stations jumelles fusionnées
     hit = _NETWORK_CACHE.get(key)
     if hit and hit[0] > time.time():
         _NETWORK_CACHE.move_to_end(key)
         return hit[1], hit[2]
+    # V11 (D24) : le réseau déjà préparé reste aussi sur le disque (6 h) : après un redémarrage du serveur, la carte
+    # l'a tout de suite, sans relire les tracés
+    disk = _net_disk_get(key)
+    if disk is not None:
+        _NETWORK_CACHE[key] = (time.time() + 6 * 3600, disk, 3600)
+        return disk, 3600
     feats: list = []
     loading = False
     undrawn: set = set()
@@ -3444,6 +3657,13 @@ async def _network_payload(lat: float, lon: float, modes: str = "metro,rer,train
         if i > 0:
             undrawn |= tr.undrawn
     feats += _drop_undrawn_stations(await _net_stations(nets, lat, lon, 60000, "mid", set(want)), undrawn)
+    # V11 (D25) : les stations posées sur leurs tracés (la vraie position reste dans lat0/lon0) ; V11 suite (point 15) :
+    # les angles des tracés arrondis d'abord, et les stations jumelles (« Gare Saint-Lazare » / « Saint-Lazare ») fusionnées
+    import lines as L
+    await asyncio.to_thread(L.round_corners, feats)
+    await asyncio.to_thread(L.merge_twins, feats)
+    await asyncio.to_thread(L.snap_stations, feats)
+    L.add_depths(feats)
     # la zone du réseau (ouest, sud, est, nord) : ce que « Précharger ma région » télécharge
     xs = [x for f in feats if f["properties"].get("kind") == "line" for part in f["geometry"]["coordinates"] for x, _ in part]
     ys = [y for f in feats if f["properties"].get("kind") == "line" for part in f["geometry"]["coordinates"] for _, y in part]
@@ -3453,6 +3673,8 @@ async def _network_payload(lat: float, lon: float, modes: str = "metro,rer,train
     gz = gzip.compress(body, 6)
     max_age = 0 if loading else 3600
     _NETWORK_CACHE[key] = (time.time() + (30 if loading else 6 * 3600), gz, max_age)
+    if not loading:
+        _net_disk_put(key, gz)
     while len(_NETWORK_CACHE) > 40:
         _NETWORK_CACHE.popitem(last=False)
     return gz, max_age
@@ -3467,6 +3689,112 @@ async def map_network(request: Request, lat: float = Query(ge=-90, le=90), lon: 
     Les bus, trop nombreux, restent demandés par zone (/map/lines)."""
     gz, max_age = await _network_payload(lat, lon, modes)
     return _gz_json(request, gz, max_age)
+
+
+# ---------------------------------------------------------------- V11 suite, point 15 : les rames en direct
+# Une requête globale à PRIM (toutes les lignes) environ une fois par minute, seulement quand une carte est ouverte
+# (/map/rames demandé dans les 3 dernières minutes), sous le quota du jour ; les quais de PRIM (« Q:… ») placés grâce
+# au référentiel des arrêts d'IDFM (téléchargé une fois par semaine). Le téléphone fait avancer les rames entre deux.
+import rames as rames_mod  # noqa: E402
+
+_RAMES: dict = {"list": [], "at": None, "ok": None, "why": None, "n": 0, "quays": 0, "seen": 0.0, "next": 0.0}
+_QUAYS: dict = {"map": {}, "at": 0.0}
+QUAYS_URL = ("https://data.iledefrance-mobilites.fr/api/explore/v2.1/catalog/datasets/arrets/exports/json"
+             "?select=arrid,arrname,arrtype,arrgeopoint&where=arrtype%20in%20(%22metro%22,%22rail%22,%22tram%22,%22funicular%22)")
+
+
+async def idf_quays() -> dict:
+    """Les quais métro, RER, train, tram d'IDFM : {numéro : (lon, lat, nom)} ; gardés une semaine (aussi sur le disque)."""
+    if _QUAYS["map"] and time.time() - _QUAYS["at"] < 7 * 86400:
+        return _QUAYS["map"]
+    f = NET_DISK / "idf_quays.json"
+    try:
+        if f.exists() and time.time() - f.stat().st_mtime < 7 * 86400:
+            _QUAYS.update(map={k: tuple(v) for k, v in json.loads(f.read_text()).items()}, at=f.stat().st_mtime)
+            return _QUAYS["map"]
+    except (OSError, ValueError):
+        pass
+    try:
+        async with httpx.AsyncClient(timeout=90, follow_redirects=True) as c:
+            r = await c.get(QUAYS_URL)
+        r.raise_for_status()
+        m = rames_mod.load_quays(r.json())
+        if m:
+            _QUAYS.update(map=m, at=time.time())
+            try:
+                NET_DISK.mkdir(parents=True, exist_ok=True)
+                f.write_text(json.dumps(m))
+            except OSError:
+                pass
+    except Exception as e:  # noqa: BLE001
+        logger.warning("quais IDFM : %s", e)
+    return _QUAYS["map"]
+
+
+def _rames_lines(tr) -> dict:
+    """référence IDFM (« C01382 ») → la ligne de l'appli, métro, RER, train, tram"""
+    out = {}
+    for lid, ln in tr.lines.items():
+        m = re.search(r"(C\d{5})", lid)
+        if m and (ln.get("mode") or "") in ("metro", "rer", "tram", "train"):
+            out[m.group(1)] = {"id": lid, "code": ln.get("code"), "mode": ln.get("mode"), "color": ln.get("color"), "text_color": ln.get("text_color")}
+    return out
+
+
+async def _rames_fetch() -> None:
+    now = time.time()
+    if not prim_key():
+        _RAMES.update(ok=False, why="Clé PRIM absente sur le serveur", next=now + 600)
+        return
+    gap = await prim_ttl("global", "rames", floor=60)
+    if gap is None:
+        _RAMES.update(ok=False, why="Quota PRIM du jour atteint", next=now + 900)
+        return
+    _RAMES["next"] = now + gap
+    quays = await idf_quays()
+    tr = await line_traces("idf", wait=20)
+    if not quays or tr is None:
+        _RAMES.update(why="Préparation", next=now + 30)
+        return
+    try:
+        data = await prim_get("/estimated-timetable", None, timeout=60)
+    except httpx.HTTPStatusError as e:
+        code = e.response.status_code
+        _RAMES.update(ok=False, why=("Requête globale non autorisée pour cette clé PRIM" if code in (401, 403) else f"Erreur PRIM {code}"),
+                      next=now + (3600 if code in (401, 403) else 300))
+        return
+    except Exception as e:  # noqa: BLE001
+        _RAMES.update(ok=False, why="PRIM injoignable", next=now + 300)
+        logger.warning("rames : %s", e)
+        return
+    lst = await asyncio.to_thread(rames_mod.parse_et, data, quays, _rames_lines(tr), time.time())
+    del data
+    _RAMES.update(list=lst, at=int(time.time()), ok=True, why=None, n=len(lst), quays=len(quays))
+
+
+async def rames_loop():
+    await asyncio.sleep(5)
+    while True:
+        try:
+            now = time.time()
+            if now - _RAMES["seen"] < 180 and now >= _RAMES["next"]:
+                await _rames_fetch()
+        except Exception as e:  # noqa: BLE001
+            logger.warning("rames_loop : %s", e)
+            _RAMES["next"] = time.time() + 120
+        await asyncio.sleep(3)
+
+
+@api_router.get("/map/rames")
+async def map_rames(w: float = Query(default=2.0, ge=-180, le=180), s: float = Query(default=48.6, ge=-90, le=90),
+                    e: float = Query(default=2.7, ge=-180, le=180), n: float = Query(default=49.1, ge=-90, le=90)):
+    """V11 suite (point 15) : les rames en circulation dans la zone (ouest, sud, est, nord). « at » : l'heure des données
+    de PRIM ; chaque rame donne l'arrêt d'avant, le prochain et celui d'après avec leurs heures : le téléphone la place
+    sur le tracé et la fait avancer. « ok » faux avec « why » : pas de rames en direct (le téléphone le dit)."""
+    _RAMES["seen"] = time.time()
+    box = (min(w, e), min(s, n), max(w, e), max(s, n))
+    lst = [r for r in _RAMES["list"] if rames_mod.in_box(r, box)]
+    return {"at": _RAMES["at"], "now": int(time.time()), "ok": _RAMES["ok"], "why": _RAMES["why"], "rames": lst[:900]}
 
 
 async def warm_map():
@@ -3580,6 +3908,34 @@ async def around(lat: float, lon: float):
         else:
             merged.append(st)
     return {"demo": demo, "stations": merged}
+
+
+@api_router.post("/stop/next")
+async def stop_next(station: Station):
+    """V11 (C08 · D30) : la fiche courte d'une station touchée sur la carte — pour chaque ligne (quatre au plus) et chaque
+    sens, les deux prochains départs en minutes. Même lecture que « Autour de moi », partagée par le cache des départs."""
+    now = datetime.now(PARIS)
+    out = []
+    for ln in station.lines[:4]:
+        try:
+            deps, _ = await fetch_stop_departures(station, ln, None, True, now)
+        except Exception:  # noqa: BLE001
+            deps = []
+        by_dest: dict[str, list] = {}
+        for d in sorted(deps, key=lambda d: d["time"]):
+            dest = clean_place(d["destination"]) or "?"
+            if norm(dest) == norm(station.name):  # le terminus, c'est ici
+                continue
+            by_dest.setdefault(dest, []).append(max(0, round((d["time"] - now).total_seconds() / 60)))
+        dirs = [{"destination": k, "minutes": v[:2]} for k, v in sorted(by_dest.items(), key=lambda kv: kv[1][0])][:2]
+        out.append({"line": ln.model_dump(), "directions": dirs})
+    # l'état du trafic des lignes de la station (info trafic gardée 5 min par ligne) : « normal », le texte court de
+    # la perturbation en cours, ou rien quand on ne sait pas (sans clé PRIM, ou hors Île-de-France)
+    traffic = None
+    if prim_key() is not None and any(not l.id.startswith("mock:") for l in station.lines):
+        alerts = [a for a in await lines_alerts(station.lines[:4]) if not a.get("upcoming") and a.get("level", 0) >= 1]
+        traffic = {"normal": True} if not alerts else {"normal": False, "text": f"{alerts[0]['line_labels'][0]} : {alerts[0]['tiny']}" if alerts[0].get("line_labels") else alerts[0]["tiny"]}
+    return {"id": station.id, "name": station.name, "lines": out, "traffic": traffic}
 
 
 async def prim_direction_groups(station_id: str, line_id: str, lat: Optional[float] = None, lon: Optional[float] = None) -> List[dict]:
@@ -5397,7 +5753,7 @@ async def build_view(dev: Device, profile_key: str, layout: Optional[str] = None
     use_weekend = not home and (layout == "weekend" or (layout is None and p.weekend_enabled and weekend_now))
     view["layout"] = "home" if home else "weekend" if use_weekend else "week"
     view["weekend_enabled"] = p.weekend_enabled
-    view["home_enabled"] = dev.home_enabled
+    view["home_enabled"] = True  # V11 (D23)
     if home:
         widgets = p.home_widgets if p.home_widgets is not None else default_home_widgets(p)
     elif use_weekend:
@@ -5533,8 +5889,8 @@ async def build_view(dev: Device, profile_key: str, layout: Optional[str] = None
     view["music"] = music_now(dev, now)
     view["london_light"] = dev.london_light
     if dev.transport_style == "gare" and dev.gare:  # aperçu du style « Gare » dans l'appli
-        rows, gdemo = await gare_rows(dev.gare.id, now)
-        view["gare"] = {"name": dev.gare.name, "rows": rows, "demo": gdemo}
+        rows, gdemo = await gare_rows(dev.gare.id, now, dev.gare.board)
+        view["gare"] = {"id": dev.gare.id, "name": dev.gare.name, "rows": rows, "demo": gdemo, "board": dev.gare.board}
     view["agenda_next"] = agenda_view([e.model_dump() for e in dev.agenda], now, tz, 3)
     view["birthdays_today"] = birthdays_on([b.model_dump() for b in dev.birthdays], now.astimezone(tz).date())
     view["sun"] = sun_view(p, now)
@@ -5609,7 +5965,10 @@ async def server_status(check: bool = False):
     return {"uptime_h": round((time.time() - _STARTED_AT) / 3600, 1), "live": live, "prim_key": has_key, "prim_ok": _prim_last["ok"], "prim_at": _prim_last["at"],
             "prim_error": None if not has_key else _prim_last["error"],
             "reason": ("Clé PRIM absente sur le serveur" if not has_key else _prim_last["error"]),
-            "usage": {"passages": _prim_usage["passages"], "navitia": _prim_usage["navitia"]},
+            "usage": {"passages": _prim_usage["passages"], "navitia": _prim_usage["navitia"], "global": _prim_usage["global"]},
+            "rames": {k: _RAMES[k] for k in ("ok", "why", "at", "n", "quays")},
+            "gtfs_refused": _gtfs_refused,
+            "usage_by_function": dict(sorted(_prim_by_fn["n"].items(), key=lambda kv: -kv[1])) if _prim_by_fn["day"] == datetime.now(PARIS).date().isoformat() else {},
             "quota": PRIM_QUOTAS, "db": db_ok, "firmware": firmware_latest(),
             "weather": {k: v for k, v in _wx_last.items()},
             "keys": {"sncf": bool(sncf_key()), "navitia": bool(navitia_key()), "mail": mail_ready(), "google": google_ready()},
@@ -6708,6 +7067,8 @@ async def _display_payload(dev: Device) -> dict:
     common = {"profile": key, "clock_style": style, "battery": battery_payload(dev),
               "screen": {"corners": SCREEN_CORNERS[dev.screen_corners], "refresh": dev.refresh_minutes * 60,
                          "clean": dev.clean_minutes, "font": dev.screen_font,
+                         # V11 suite, point 6 : « Rafraîchir » ; l'objet redessine tout l'écran si la demande est nouvelle
+                         "clean_at": dev.clean_request_at or 0,
                          "size": dev.screen_text, "light_sensor": dev.light_sensor, "cards": dev.card_style,
                          # 10.0 (programme 24 et plus) : taille à 6 crans, grands chiffres plus gras
                          "text_step": text_step_of(dev.text_step, dev.screen_text), "bold_digits": dev.bold_digits},
@@ -6760,8 +7121,8 @@ async def _display_payload(dev: Device) -> dict:
     board = dev.transport_style in ("tableau", "londres") and not v.get("widgets_custom")  # tableaux fixes : sans bandeau
     if dev.transport_style == "gare":  # grande gare : les trains au départ
         if dev.gare:
-            rows, gdemo = await gare_rows(dev.gare.id, now)
-            common["gare"] = {"name": dev.gare.name, "rows": rows, "demo": gdemo}
+            rows, gdemo = await gare_rows(dev.gare.id, now, dev.gare.board)
+            common["gare"] = {"id": dev.gare.id, "name": dev.gare.name, "rows": rows, "demo": gdemo, "board": dev.gare.board}
         else:
             common["gare"] = None
     # (10.0 : avec le style d'une case de transport quand il en a un, voir case_style)
@@ -6778,7 +7139,7 @@ async def _display_payload(dev: Device) -> dict:
     return {
         "display_mode": "home" if home and fw >= HOME_FIRMWARE else "transport",
         **({"trip": trip} if trip else {}),
-        "home_on": dev.home_enabled,
+        "home_on": True,  # V11 (D23) : le bouton de l’objet passe toujours par Maison
         **common,
         **({"transport_style": "epure"} if home else {}),
         "alarm": v["alarm"],
@@ -6822,9 +7183,9 @@ async def _display_payload(dev: Device) -> dict:
 
 
 @api_router.get("/display/{device_id}")
-async def display(device_id: str):
+async def display(device_id: str, request: Request = None):
     try:
-        dev = await load_device(device_id)
+        dev = await load_device(device_id, request)  # V11 (Q01) : les codes inconnus essayés ici comptent aussi
     except HTTPException as e:
         if e.status_code == 410:  # 10.0 : écran supprimé → l'objet revient à l'écran d'association
             return pairing_payload(device_id.upper(), datetime.now(PARIS))
@@ -6833,10 +7194,10 @@ async def display(device_id: str):
 
 
 @api_router.post("/device/{device_id}/sync")
-async def device_sync(device_id: str, body: SyncIn):
+async def device_sync(device_id: str, body: SyncIn, request: Request = None):
     """Un seul aller-retour par cycle pour l'objet (au lieu de status + mode + display) : moins de Wi-Fi, moins de batterie."""
     try:
-        dev = await load_device(device_id)
+        dev = await load_device(device_id, request)
     except HTTPException as e:
         if e.status_code == 410:  # 10.0 : écran supprimé → l'objet revient à l'écran d'association
             return pairing_payload(device_id.upper(), datetime.now(PARIS))
@@ -6864,7 +7225,7 @@ async def device_sync(device_id: str, body: SyncIn):
     if ws and not (dev.away_until and away_view(dev, now_l, now_l.tzinfo)):
         screen, key = ws
         extra["alarm_screen_done"] = key
-        if not body.display_mode and (screen != "home" or dev.home_enabled):
+        if not body.display_mode:  # V11 (D23) : Maison toujours disponible
             manual_screen_change(dev, screen, now_l)
             extra.update({"display_mode": dev.display_mode, "screen_override_until": dev.screen_override_until})
     # 10.0 : les réveils que l'objet vient de lire (« Reçu par l'objet » dans l'appli)
@@ -6923,6 +7284,10 @@ async def remove_member(device_id: str, name: str, x_pin: Optional[str] = Header
 CALLER: ContextVar[Optional[dict]] = ContextVar("caller", default=None)  # compte de la requête en cours
 _SECRET: dict = {"v": None}
 _login_fails: dict[str, list] = {}
+_login_ip = guard.Window(40, 600)        # V11 (Q01) : 40 mots de passe faux en 10 min depuis une adresse, tous comptes confondus
+_mail_codes_mail = guard.Window(6, 3600)  # … au plus 6 codes par heure vers une même adresse e-mail (pas de bombardement)
+_mail_codes_ip = guard.Window(20, 3600)   # … et 20 par heure depuis une même adresse internet
+_code_fails_mail = guard.Window(20, 86400)  # … et 20 codes faux par jour pour une adresse e-mail
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 TOKEN_DAYS = 365
 
@@ -7332,6 +7697,7 @@ class AccountUpdate(BaseModel):
     bio: Optional[str] = Field(default=None, max_length=80)  # un petit mot sur soi
     color: Optional[str] = Field(default=None, pattern=r"^#[0-9A-Fa-f]{6}$")
     auto_backup: Optional[bool] = None  # 10.0 : une copie des réglages de ses écrans, chaque jour, sur le serveur
+    last_device: Optional[str] = Field(default=None, pattern=r"^[A-Z0-9]{6}$")  # V11 suite : le dernier écran ouvert
 
 
 class PasswordIn(BaseModel):
@@ -7363,7 +7729,8 @@ async def current_account(authorization: Optional[str]) -> dict:
 async def account_public(acc: dict) -> dict:
     owned = acc.get("devices", [])
     shared = []
-    async for doc in db.devices.find({"shares.email": acc["email"]}, {"device_id": 1, "shares": 1}):
+    # V11 (Q01) : les écrans partagés à cette adresse seulement une fois l'adresse confirmée
+    async for doc in db.devices.find({"shares.email": acc["email"] if acc.get("verified") else "\x00"}, {"device_id": 1, "shares": 1}):
         if any(d["id"] == doc["device_id"] for d in owned):
             continue
         by = next((sh.get("by", "") for sh in doc.get("shares", []) if sh.get("email") == acc["email"]), "")
@@ -7377,7 +7744,9 @@ async def account_public(acc: dict) -> dict:
             # 10.0 : le dernier mail de confirmation (parti ou non, et quand), l'attente avant « Renvoyer », la sauvegarde
             "verify_mail": None if acc.get("verified") else acc.get("verify_mail"),
             "verify_wait": 0 if acc.get("verified") else resend_wait(acc.get("verify_sends", []), time.time()),
-            "auto_backup": acc.get("auto_backup", True), "backup_at": acc.get("backup_at")}
+            "auto_backup": acc.get("auto_backup", True), "backup_at": acc.get("backup_at"),
+            # V11 suite (point 11) : en se connectant sur un autre téléphone, on rouvre ce dernier écran
+            "last_device": acc.get("last_device")}
 
 
 def avatar_jpeg(b64: str) -> str:
@@ -7397,7 +7766,7 @@ async def spread_birthday(acc: dict) -> None:
     aid = f"acc-{acc['_id']}"[:40]
     b = acc.get("birthday")
     ids = [d["id"] for d in acc.get("devices", [])]
-    async for doc in db.devices.find({"shares.email": acc["email"]}, {"device_id": 1}):
+    async for doc in db.devices.find({"shares.email": acc["email"] if acc.get("verified") else "\x00"}, {"device_id": 1}):
         ids.append(doc["device_id"])
     for did in dict.fromkeys(ids):
         doc = await db.devices.find_one({"device_id": did})
@@ -7428,15 +7797,17 @@ async def signup(body: SignupIn):
 
 
 @api_router.post("/account/login")
-async def login(body: LoginIn):
+async def login(body: LoginIn, request: Request = None):
     await account_secret()
     email = clean_email(body.email)
+    ip = caller_ip(request) if request is not None else "?"
     fails = [t for t in _login_fails.get(email, []) if t > time.time() - 600]
-    if len(fails) >= 10:
+    if len(fails) >= 10 or (not guard.local(ip) and _login_ip.blocked(ip)):
         raise HTTPException(429, "Trop d'essais : réessayez dans 10 minutes")
     acc = await db.accounts.find_one({"email": email})
     if not acc or not password_ok(body.password, acc.get("pw", "")):
         _login_fails[email] = fails + [time.time()]
+        _login_ip.hit(ip)
         raise HTTPException(401, "E-mail ou mot de passe incorrect")
     _login_fails.pop(email, None)
     if acc.get("verified"):  # prévenir d'une connexion (on la voit si ce n'est pas nous)
@@ -7458,6 +7829,7 @@ async def verify_email(body: CodeIn, authorization: Optional[str] = Header(defau
     await db.accounts.update_one({"_id": acc["_id"]}, {"$set": {"verified": True}, "$unset": {"verify": "", "verify_old": "", "verify_mail": ""}})
     acc["verified"] = True
     return await account_public(acc)
+    _acc_state.pop(str(acc["_id"]), None)  # V11 (Q01) : pris en compte tout de suite
 
 
 @api_router.post("/account/verify/send")
@@ -7504,6 +7876,7 @@ async def reset_confirm(body: ResetConfirmIn):
                                                        "$unset": {"reset": ""}})
     acc.update(ver=ver, verified=True)
     return {**_auth_out(acc), "account": await account_public(acc)}
+    _acc_state.pop(str(acc["_id"]), None)  # V11 (Q01) : pris en compte tout de suite
 
 
 class MailCodeIn(BaseModel):
@@ -7517,7 +7890,7 @@ class MailCodeConfirmIn(BaseModel):
 
 
 @api_router.post("/account/code")
-async def mail_code_request(body: MailCodeIn):
+async def mail_code_request(body: MailCodeIn, request: Request = None):
     """8.0 : se connecter (ou créer son compte) avec un code reçu par e-mail, sans mot de passe à retenir."""
     await account_secret()
     email = clean_email(body.email)
@@ -7526,6 +7899,11 @@ async def mail_code_request(body: MailCodeIn):
     rec = await db.mail_codes.find_one({"_id": email}) or {}
     if rec.get("t", 0) > time.time() - 45:  # un e-mail toutes les 45 s au plus
         raise HTTPException(429, "Un code vient d'être envoyé : patientez un instant")
+    ip = caller_ip(request) if request is not None else "?"
+    if _mail_codes_mail.blocked(email) or (not guard.local(ip) and _mail_codes_ip.blocked(ip)) or _code_fails_mail.blocked(email):
+        raise HTTPException(429, "Trop de codes demandés : réessayez dans une heure")
+    _mail_codes_mail.hit(email)
+    _mail_codes_ip.hit(ip)
     c = new_code()
     await db.mail_codes.update_one({"_id": email}, {"$set": {**{k: v for k, v in c.items() if k != "code"}, "t": time.time()}}, upsert=True)
     acc = await db.accounts.find_one({"email": email})
@@ -7543,9 +7921,10 @@ async def mail_code_confirm(body: MailCodeConfirmIn):
     await account_secret()
     email = clean_email(body.email)
     rec = await db.mail_codes.find_one({"_id": email})
-    if not code_ok(rec, body.code):
+    if _code_fails_mail.blocked(email) or not code_ok(rec, body.code):
         if rec:
             await db.mail_codes.update_one({"_id": email}, {"$inc": {"n": 1}})
+            _code_fails_mail.hit(email)
         raise HTTPException(400, "Code incorrect ou expiré")
     await db.mail_codes.delete_one({"_id": email})
     acc = await db.accounts.find_one({"email": email})
@@ -7555,8 +7934,12 @@ async def mail_code_confirm(body: MailCodeConfirmIn):
         res = await db.accounts.insert_one(doc)
         acc = await db.accounts.find_one({"_id": res.inserted_id})
     elif not acc.get("verified"):
-        await db.accounts.update_one({"_id": acc["_id"]}, {"$set": {"verified": True}})
-        acc["verified"] = True
+        # V11 (Q01) : la vraie propriétaire de l'adresse arrive. Un compte jamais confirmé a pu être créé par quelqu'un
+        # d'autre avec son adresse : ses sessions sont fermées et son mot de passe ne sert plus
+        ver = acc.get("ver", 0) + 1
+        await db.accounts.update_one({"_id": acc["_id"]}, {"$set": {"verified": True, "ver": ver, "pw": hash_password(secrets.token_urlsafe(24))}})
+        acc.update(verified=True, ver=ver)
+        _acc_state.pop(str(acc["_id"]), None)
     return {**_auth_out(acc), "account": await account_public(acc)}
 
 
@@ -7567,6 +7950,7 @@ async def logout_others(authorization: Optional[str] = Header(default=None)):
     ver = acc.get("ver", 0) + 1
     await db.accounts.update_one({"_id": acc["_id"]}, {"$set": {"ver": ver}})
     acc["ver"] = ver
+    _acc_state.pop(str(acc["_id"]), None)  # V11 (Q01) : pris en compte tout de suite
     return _auth_out(acc)
 
 
@@ -7601,6 +7985,8 @@ async def update_account(body: AccountUpdate, authorization: Optional[str] = Hea
             upd[k] = getattr(body, k).strip()
     if body.auto_backup is not None:
         upd["auto_backup"] = body.auto_backup
+    if body.last_device is not None:
+        upd["last_device"] = body.last_device
     if upd:
         await db.accounts.update_one({"_id": acc["_id"]}, {"$set": upd})
         acc.update(upd)
@@ -7617,6 +8003,7 @@ async def change_password(body: PasswordIn, authorization: Optional[str] = Heade
     ver = acc.get("ver", 0) + 1  # les autres téléphones devront se reconnecter
     await db.accounts.update_one({"_id": acc["_id"]}, {"$set": {"pw": hash_password(body.new), "ver": ver}})
     acc["ver"] = ver
+    _acc_state.pop(str(acc["_id"]), None)  # V11 (Q01) : pris en compte tout de suite
     return _auth_out(acc)
 
 
@@ -7632,6 +8019,7 @@ async def delete_account(body: LoginIn, authorization: Optional[str] = Header(de
             await db.devices.update_one({"device_id": d["id"]}, {"$set": {"account_ids": [x for x in doc.get("account_ids", []) if x != aid]}})
     await db.backups.delete_many({"account_id": aid})  # 10.0 : ses sauvegardes automatiques partent avec lui
     await db.accounts.delete_one({"_id": acc["_id"]})
+    _acc_state.pop(str(acc["_id"]), None)  # V11 (Q01) : pris en compte tout de suite
     return {"deleted": True}
 
 
@@ -7873,10 +8261,10 @@ def pin_try(did: str, stored: Optional[str], pin: Optional[str]) -> bool:
     """Code PIN essayé hors de check_pin : les erreurs comptent aussi (10 erreurs → 10 min de pause)."""
     if not stored or not pin:
         return False
-    fails = [t for t in _pin_fails.get(did, []) if t > time.time() - 600]
-    if len(fails) >= 10:
+    fails = [t for t in _pin_fails.get(did, []) if t > time.time() - 86400]
+    if guard.pin_locked(fails):
         return False
-    if pin_hash(did, pin) == stored:
+    if hmac.compare_digest(pin_hash(did, pin), stored):
         return True
     _pin_fails[did] = fails + [time.time()]
     return False
@@ -7902,7 +8290,7 @@ async def screens_state(body: ScreensIn, request: Request = None):
             continue
         ph = doc.get("pin_hash")
         mine = bool(caller and caller.get("a") and (caller["a"] in doc.get("account_ids", [])
-                                                    or any(sh.get("email") == caller.get("e") for sh in doc.get("shares", []))))
+                                                    or (caller.get("ok") and any(sh.get("email") == caller.get("e") for sh in doc.get("shares", [])))))
         if ph and not mine and not pin_try(did, ph, body.pins.get(did)):
             out.append({"id": did, "status": "locked"})
             continue
@@ -8281,16 +8669,40 @@ except Exception as _e:  # noqa: BLE001
 app.include_router(api_router)
 
 
+_acc_state: dict[str, tuple] = {}  # compte → (version du jeton, adresse confirmée, lu à)
+
+
+async def live_caller(t: Optional[dict]) -> Optional[dict]:
+    """V11 (Q01) : un jeton signé ne suffit plus pour passer le code PIN. Le compte doit exister encore, le jeton ne doit
+    pas avoir été fermé (« Déconnecter les autres appareils », mot de passe changé), et « ok » dit si l'adresse est
+    confirmée. Lu dans la base au plus une fois par minute et par compte."""
+    if not t:
+        return None
+    hit = _acc_state.get(t.get("a", ""))
+    if not hit or hit[2] < time.time() - 60:
+        try:
+            acc = await db.accounts.find_one({"_id": ObjectId(t["a"])}, {"ver": 1, "verified": 1})
+        except Exception:
+            acc = None
+        hit = (acc.get("ver", 0), bool(acc.get("verified")), time.time()) if acc else (None, False, time.time())
+        if len(_acc_state) > 50000:
+            _acc_state.clear()
+        _acc_state[t["a"]] = hit
+    if hit[0] is None or hit[0] != t.get("v", 0):
+        return None
+    return {**t, "ok": hit[1]}
+
+
 @app.middleware("http")
 async def account_context(request: Request, call_next):
     """Le jeton du compte (en-tête Authorization), lu une fois par requête : check_pin s'en sert."""
     auth = request.headers.get("authorization") or ""
-    CALLER.set(read_token(auth[7:]) if auth.lower().startswith("bearer ") else None)
+    CALLER.set(await live_caller(read_token(auth[7:])) if auth.lower().startswith("bearer ") else None)
     return await call_next(request)
 
 app.add_middleware(
     CORSMiddleware,
-    allow_credentials=True,
+    allow_credentials=False,  # V11 (Q01) : aucun cookie ; le compte passe par l'en-tête Authorization
     allow_origins=["*"],
     allow_methods=["*"],
     allow_headers=["*"],

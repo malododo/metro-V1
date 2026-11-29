@@ -110,6 +110,18 @@ export default function Timetables() {
           </View>
         ) : null}
         {stLines.isError ? <Text style={s.lead}>{t("Fiche horaire indisponible pour l’instant. Réessayez dans un moment.")}</Text> : null}
+        {/* V11 (D17) : une gare avec des trains : son tableau des départs et des arrivées, comme sur les quais */}
+        {ls.some((l) => l.mode === "train" || l.mode === "rer") ? (
+          <Pressable
+            testID="station-gare-board"
+            onPress={() => router.push({ pathname: "/gare", params: { name: station.name } } as any)}
+            style={({ pressed }) => [s.card, s.row, { backgroundColor: g.card, marginTop: 16 }, pressed && { opacity: 0.7 }]}
+          >
+            <Lucide name="train-front" size={20} color={colors.brandPrimary} />
+            <Text style={[s.rowName, { flex: 1 }]} numberOfLines={1}>{t("Départs et arrivées")}</Text>
+            <Lucide name="chevron-right" size={18} color={colors.border} />
+          </Pressable>
+        ) : null}
         {by.map(({ md, ls: group }) => (
           <React.Fragment key={md}>
             <Text style={s.groupHead}>{t(MODE_LABEL[md])}</Text>

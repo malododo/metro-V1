@@ -1,0 +1,55 @@
+# V11 (D24) : la mémoire, le processeur et le disque du serveur netcup, relevés là où ils sont (le runner tourne sur la
+# même machine). Lancé à la main, ou par un envoi dont le message contient « [etat] ». Le relevé va sur la branche
+# « captures » (dossier etat/), à côté des captures, pour être lu sans se connecter au serveur.
+name: État du serveur
+on:
+  push:
+    branches-ignore: [captures]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  etat:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[etat]')
+    runs-on: [self-hosted, netcup]
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Relevé
+        run: |
+          OUT="$RUNNER_TEMP/etat.txt"
+          {
+            echo "# État du serveur netcup — $(date -u '+%Y-%m-%d %H:%M UTC')"
+            echo; echo "## Machine"; uptime; nproc | sed 's/^/processeurs : /'
+            echo; echo "## Mémoire (Mo)"; free -m
+            echo; echo "## Disque"; df -h / | sed 1d | awk '{print "total "$2", utilisé "$3", libre "$4" ("$5")"}'
+            echo; echo "## Conteneurs (3 relevés, 10 s d'écart)"
+            for i in 1 2 3; do docker stats --no-stream --format '{{.Name}}\t{{.CPUPerc}}\t{{.MemUsage}}\t{{.MemPerc}}'; echo; sleep 10; done
+            echo "## Images, volumes, cache Docker"; docker system df
+            echo; echo "## Ce que le serveur dit de lui (quota PRIM par fonction, fichiers d'horaires refusés)"
+            curl -fsS --max-time 20 https://62.83.133.222.sslip.io/api/status | python3 -c 'import json,sys; d=json.load(sys.stdin); print(json.dumps({k: d.get(k) for k in ("uptime_h","live","usage","quota","usage_by_function","gtfs_refused")}, ensure_ascii=False, indent=1))' || echo "(statut injoignable)"
+            # V11 (Q01) : la sécurité de la machine, sans afficher aucun secret (ni le contenu du .env, ni de clé)
+            echo; echo "## Sécurité · ports ouverts (en écoute)"; ss -tlnH 2>/dev/null | awk '{print $4}' | sort -u
+            echo; echo "## Sécurité · ports publiés par Docker"; docker ps --format '{{.Names}}  {{.Ports}}'
+            echo; echo "## Sécurité · SSH"; grep -hEi '^\s*(PermitRootLogin|PasswordAuthentication|PubkeyAuthentication|Port)\b' /etc/ssh/sshd_config /etc/ssh/sshd_config.d/*.conf 2>/dev/null || echo "(réglages SSH illisibles)"
+            echo; echo "## Sécurité · services"; for x in ssh unattended-upgrades fail2ban nftables ufw; do printf '%s : %s\n' "$x" "$(systemctl is-active $x 2>/dev/null || true)"; done
+            echo; echo "## Sécurité · pare-feu"; (sudo -n nft list ruleset 2>/dev/null | grep -cE 'drop|reject' | sed 's/^/règles qui bloquent : /') || echo "(lecture refusée sans root)"
+            echo; echo "## Sécurité · mises à jour Debian en attente"; apt list --upgradable 2>/dev/null | tail -n +2 | wc -l | sed 's/^/paquets : /'; apt list --upgradable 2>/dev/null | grep -ci security | sed 's/^/dont sécurité : /'
+            echo; echo "## Sécurité · droits du fichier de secrets (.env)"; stat -c '%a %U:%G' /opt/quai/deploy/.env 2>/dev/null || echo "(introuvable)"
+            echo; echo "## Sécurité · sauvegardes de la base"; (crontab -l 2>/dev/null; sudo -n crontab -l 2>/dev/null; ls /etc/cron.d 2>/dev/null) | grep -iE 'mongo|backup|sauve|dump' || echo "(aucune tâche de sauvegarde trouvée)"; docker volume ls --format '{{.Name}}' | grep -i mongo || echo "(pas de volume mongo)"
+            echo; echo "## Sécurité · HTTPS (en-têtes et certificat)"
+            curl -sI --max-time 15 https://optigoing.fr/ | grep -iE '^(strict-transport|x-frame|x-content|content-security|referrer|server):' || true
+            curl -sI --max-time 15 https://optigoing.fr/api/health | grep -iE '^(strict-transport|x-frame|x-content|access-control|server):' || true
+            echo | openssl s_client -connect optigoing.fr:443 -servername optigoing.fr 2>/dev/null | openssl x509 -noout -enddate 2>/dev/null || echo "(certificat illisible)"
+          } > "$OUT" 2>&1
+          cat "$OUT"
+      - name: Ranger le relevé sur la branche « captures »
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          SHA=$(git rev-parse --short HEAD)
+          cd "$RUNNER_TEMP"
+          rm -rf cap && git clone -q --depth 1 --branch captures "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}" cap
+          mkdir -p cap/etat && cp etat.txt "cap/etat/$(date -u +%Y%m%d-%H%M)-$SHA.txt"
+          cd cap && git config user.name "État" && git config user.email "actions@github.com"
+          git add -A && git commit -qm "État du serveur ($SHA)" && git push -q origin captures

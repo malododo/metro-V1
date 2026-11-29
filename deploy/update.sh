@@ -34,5 +34,33 @@ if [ "$(git rev-parse HEAD)" != "$(git rev-parse origin/main)" ]; then
 fi
 cd /opt/quai
 bash deploy/web-copy.sh
+# V11 (D24) : une fois par semaine, le ménage de Docker (relevé du 29/11 : 7,9 Go de volumes sans conteneur, 1 Go de cache de construction ;
+# l'image des captures reste). Les volumes nommés en service (base, caches, Caddy) ne sont pas touchés.
+STAMP=/opt/quai-prune.stamp
+if [ ! -f "$STAMP" ] || [ -n "$(find "$STAMP" -mtime +6 2>/dev/null)" ]; then
+  docker image prune -f >/dev/null 2>&1 || true   # seulement les images orphelines (celle des captures reste)
+  docker builder prune -f --filter "until=168h" >/dev/null 2>&1 || true
+  docker volume prune -f --filter "label!=com.docker.compose.project" >/dev/null 2>&1 || true   # jamais ceux de docker compose
+  touch "$STAMP"
+  echo "Ménage Docker fait"
+fi
+# V11 (Q01) : une copie de la base chaque nuit (relevé du 29/11 : aucune sauvegarde trouvée). L'adresse de la base est
+# lue dans deploy/.env sans jamais être affichée ; les copies restent sur ce serveur, lisibles par root seulement, 14 jours.
+BK=/opt/quai-backup
+BSTAMP=$BK/.stamp
+if [ ! -f "$BSTAMP" ] || [ -n "$(find "$BSTAMP" -mmin +1380 2>/dev/null)" ]; then
+  MURL=$( (grep -E '^MONGO_URL=' /opt/quai/deploy/.env 2>/dev/null || true) | head -1 | cut -d= -f2- | sed -e 's/^"//' -e 's/"$//')
+  if [ -n "$MURL" ]; then
+    mkdir -p "$BK" && chmod 700 "$BK"
+    F="$BK/base-$(date +%Y%m%d).archive.gz"
+    if docker run --rm --network host -v "$BK:/b" mongo:7 mongodump --quiet --uri "$MURL" --gzip --archive="/b/$(basename "$F")" >/dev/null 2>&1; then
+      chmod 600 "$F"; touch "$BSTAMP"; echo "Copie de la base faite"
+      find "$BK" -name 'base-*.archive.gz' -mtime +14 -delete
+    else
+      echo "Copie de la base ratée"
+    fi
+  fi
+  unset MURL
+fi
 exit 0
 }

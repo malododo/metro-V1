@@ -6,7 +6,9 @@ import { useEffect, useState } from "react";
 import type { LaboFlags, LaboId } from "@/src/labo";
 import { storage } from "@/src/utils/storage";
 
-export type ShortcutKey = "timetables" | "home" | "alerts" | "leave" | "map" | "share" | "message" | "night" | "alarm" | "weather" | "velib" | "board" | "walk" | "widgets";
+// V11 suite, point 6 : Mes transports ne garde que les trajets ; Message, Mode nuit et Réveil sont sur Mon écran, et le
+// mode tableau a été supprimé (D01). Nouveau : Dernier métro.
+export type ShortcutKey = "timetables" | "home" | "alerts" | "leave" | "map" | "share" | "lastmetro" | "weather" | "velib" | "walk" | "widgets";
 // labo : un raccourci qui n'existe que si sa fonction du Labo est allumée
 export type ShortcutMeta = { key: ShortcutKey; label: string; short: string; sub: string; icon: string; tint: string; labo?: LaboId };
 
@@ -18,12 +20,9 @@ export const SHORTCUTS: ShortcutMeta[] = [
   { key: "leave", label: "Me prévenir", short: "Me prévenir", sub: "Une alerte quand il faut partir", icon: "bell-ring", tint: "#FF9500" },
   { key: "map", label: "Carte", short: "Carte", sub: "Les stations et les lignes autour", icon: "map", tint: "#34C759" },
   { key: "share", label: "Partager mon trajet", short: "Partager", sub: "Un lien en direct pour un proche", icon: "share-2", tint: "#5856D6", labo: "share_trip" },
-  { key: "message", label: "Message sur l’objet", short: "Message", sub: "Écrire un mot qui s’affiche à la maison", icon: "message-square", tint: "#34C759" },
-  { key: "night", label: "Objet en mode nuit", short: "Mode nuit", sub: "Éteindre l’écran tout de suite", icon: "moon", tint: "#5856D6" },
-  { key: "alarm", label: "Réveil de demain", short: "Réveil", sub: "Voir et changer l’heure en un geste", icon: "alarm-clock", tint: "#FF3B30" },
   { key: "weather", label: "Météo de l’heure", short: "Météo", sub: "Pluie dans l’heure, heure par heure", icon: "cloud-sun", tint: "#0A84FF" },
   { key: "velib", label: "Vélib’ autour", short: "Vélib’", sub: "Vélos et places libres", icon: "bike", tint: "#34C759" },
-  { key: "board", label: "Mode tableau", short: "Mode tableau", sub: "Le téléphone en grand", icon: "tablet", tint: "#30B0C7" },
+  { key: "lastmetro", label: "Dernier métro", short: "Dernier métro", sub: "L’heure du dernier, et un rappel 30 min avant", icon: "moon-star", tint: "#5856D6" },
   { key: "walk", label: "Temps de marche", short: "Temps de marche", sub: "Mesuré pour de vrai", icon: "footprints", tint: "#AF52DE" },
   { key: "widgets", label: "Widgets", short: "Widgets", sub: "Sur l’écran d’accueil du téléphone", icon: "layout-dashboard", tint: "#5856D6" },
 ];
@@ -44,7 +43,11 @@ const subs = new Set<(k: ShortcutKey[]) => void>();
 export function normalizeShortcuts(list: unknown): ShortcutKey[] {
   if (!Array.isArray(list)) return DEFAULT_SHORTCUTS;
   const out: ShortcutKey[] = [];
-  for (const k of list) if (SHORTCUTS.some((x) => x.key === k) && !out.includes(k as ShortcutKey)) out.push(k as ShortcutKey);
+  // V11 suite, point 6 : un « Mode tableau » posé laisse sa place à Fiches horaires
+  for (const raw of list) {
+    const k = raw === "board" ? "timetables" : raw;
+    if (SHORTCUTS.some((x) => x.key === k) && !out.includes(k as ShortcutKey)) out.push(k as ShortcutKey);
+  }
   return out.slice(0, MAX_SHORTCUTS);
 }
 
@@ -75,3 +78,62 @@ export function useShortcuts(): [ShortcutKey[], (k: ShortcutKey[]) => void] {
   };
   return [list, save];
 }
+
+// ---------------------------------------------------------------- V11 (D18) : la taille des raccourcis, et ceux de Mon écran
+// Un raccourci agrandi (tiré par son coin, dans l'appui long) prend deux places. Gardé sur ce téléphone, par page.
+const lists: Record<string, string[] | undefined> = {};
+const listSubs: Record<string, Set<(v: string[]) => void>> = {};
+export function useStoredList(key: string, def: string[]): [string[], (v: string[]) => void] {
+  const [v, setV] = useState<string[]>(lists[key] ?? def);
+  useEffect(() => {
+    const subs = (listSubs[key] ??= new Set());
+    subs.add(setV);
+    if (!lists[key])
+      storage
+        .getItem(key, "")
+        .then((raw) => {
+          let x = def;
+          try {
+            if (raw) {
+              const p = JSON.parse(String(raw));
+              if (Array.isArray(p)) x = p.filter((k) => typeof k === "string");
+            }
+          } catch {}
+          lists[key] = x;
+          subs.forEach((f) => f(x));
+        })
+        .catch(() => undefined);
+    return () => {
+      subs.delete(setV);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key]);
+  const save = (x: string[]) => {
+    lists[key] = x;
+    (listSubs[key] ?? new Set()).forEach((f) => f(x));
+    storage.setItem(key, JSON.stringify(x)).catch(() => undefined);
+  };
+  return [v, save];
+}
+export const WIDE_KEY = { phone: "phone_shortcuts_wide_v1", screen: "screen_tiles_wide_v1" };
+// V11 suite, point 8 : un raccourci de Mes transports peut aussi passer en « grand » (deux places, deux fois plus haut :
+// un petit tableau) ; gardé à part, la liste « wide » restant celle des deux places
+export const GRAND_KEY = "phone_shortcuts_grand_v1";
+
+// Les tuiles de Mon écran (Message, Dessin, Réveil, Fond noir…) : leur dessin à elles (tuile blanche, rond de couleur)
+export type ScreenTileKey = "message" | "drawing" | "alarm" | "dark" | "pause" | "photo" | "refresh" | "timer" | "birthday" | "weather";
+export const SCREEN_TILES: { key: ScreenTileKey; label: string; sub: string; icon: string; tint: string }[] = [
+  { key: "message", label: "Message", sub: "Écrire un mot sur l’écran", icon: "message-square", tint: "#FF9500" },
+  { key: "drawing", label: "Dessin", sub: "Dessiner sur l’écran", icon: "pencil", tint: "#FF2D55" },
+  { key: "alarm", label: "Réveil", sub: "Le prochain réveil, et l’allumer", icon: "alarm-clock", tint: "#34C759" },
+  { key: "dark", label: "Fond noir", sub: "L’écran en blanc sur noir", icon: "moon", tint: "#5856D6" },
+  { key: "pause", label: "Pause", sub: "Mettre l’écran en veille une heure", icon: "pause", tint: "#FF9500" },
+  { key: "photo", label: "Photo", sub: "Envoyer une photo à l’écran", icon: "image", tint: "#30B0C7" },
+  // V11 suite, point 6 : quatre nouveaux, rien que pour l'écran
+  { key: "refresh", label: "Rafraîchir", sub: "Redessiner l’écran, sans traces", icon: "refresh-cw", tint: "#0A84FF" },
+  { key: "timer", label: "Minuteur", sub: "Un compte à rebours sur l’écran", icon: "timer", tint: "#FF3B30" },
+  { key: "birthday", label: "Anniversaire", sub: "Le prochain, en grand sur l’écran", icon: "cake", tint: "#AF52DE" },
+  { key: "weather", label: "Météo", sub: "Le temps qu’affiche l’écran, heure par heure", icon: "cloud-sun", tint: "#0A84FF" },
+];
+export const DEFAULT_SCREEN_TILES: ScreenTileKey[] = ["message", "drawing", "alarm", "dark"];
+export const MAX_SCREEN_TILES = 4;

@@ -1,8 +1,8 @@
 // Mes lieux (V10, point 10 ; ex-« Mes départs ») : d'où vous partez (vos lieux) et les lignes que l'écran affiche, de tous vos lieux à la fois.
 // Un lieu n'est pas un autre écran : c'est un point de départ (Domicile, Travail, Maison de vacances…) qui sert à trouver
 // les stations proches et à compter le temps de marche. Les premières lignes de la liste s'affichent sur l'objet.
-// 10.0 (Mes trajets) : les lieux avec leur mini-carte, les départs suivis qu'on réordonne directement au doigt (la poignée
-// ≡ de chaque ligne, sans passer par « Modifier »), puis le temps de marche et les fiches horaires.
+// 10.0 (Mes trajets) : les lieux avec leur mini-carte, les départs suivis, puis le temps de marche et les fiches horaires.
+// V11 suite, point 1 : leur nombre sur l'écran et leur ordre se règlent dans Réglages › Transport ; ici, sans poignée.
 // 10.0 (temps réel) : sous chaque minute, « en direct » (signal vert) ou « prévu » (horaire de la fiche), d'après le serveur.
 import Lucide from "@react-native-vector-icons/lucide";
 import { useRouter } from "expo-router";
@@ -42,7 +42,7 @@ export default function Departures() {
   const walk = p?.station ? Math.max(1, p.walk_auto + p.walk_adjust) : null;
 
   return (
-    <SubPage title="Mes lieux" back="Accueil" testID="departures" lead="Vos lieux et les lignes suivies depuis chacun, dans l’ordre de l’écran.">
+    <SubPage title="Mes lieux" back="Accueil" testID="departures">
       {/* les lieux, chacun avec sa mini-carte */}
       <Text style={s.head}>{t("Lieux")}</Text>
       <View style={[s.card, { backgroundColor: g.card }]}>
@@ -78,9 +78,10 @@ export default function Departures() {
         ) : null}
       </View>
 
-      {/* les lignes de l'écran, sans poignée : leur ordre se règle dans Réglages › Transport (V10, point 12) */}
+      {/* V11 suite, point 1 : le nombre de lignes et leur ordre se règlent dans Réglages › Transport (un seul endroit) ;
+          ici, les départs suivis, sans poignée */}
       <Text style={s.head}>{t("Départs suivis")}</Text>
-      <ScreenLinesList draggable={false} footer={t("L’ordre des lignes sur l’écran se change dans Réglages de l’écran › Transport.")} />
+      <ScreenLinesList draggable={false} footer="" />
 
       {/* ajouter un départ : la carte (toutes les stations autour) ou la recherche (n'importe quelle station, ligne, ville) */}
       <Group>
