@@ -34,8 +34,8 @@ type AppSource = (typeof APP_SOURCES)[number];
 const TAP = ["qh-hub", "qh-st", "qh-bus", "qh-bus-cluster"];
 // les arbres ronds des parcs (Cartoon, Nuit douce) : les mêmes dessins que la page, faits d'avance (assets/map)
 const TREES: Record<string, number> = {
-  "qh-tree-7CC46A-4E8E3E": require("../../assets/map/qh-tree-7CC46A-4E8E3E@2x.png"),
-  "qh-tree-2E5B3B-18331F": require("../../assets/map/qh-tree-2E5B3B-18331F@2x.png"),
+  "qh-tree-7CC46A-4E8E3E": require("../../assets/map/qh-tree-7CC46A-4E8E3E.png"),
+  "qh-tree-2E5B3B-18331F": require("../../assets/map/qh-tree-2E5B3B-18331F.png"),
 };
 
 const metersPerPx = (lat: number, z: number) => (40075016 * Math.cos((lat * Math.PI) / 180)) / (512 * Math.pow(2, z));

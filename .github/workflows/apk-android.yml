@@ -110,6 +110,13 @@ jobs:
         run: |
           echo "EXPO_PUBLIC_BACKEND_URL=${{ vars.BACKEND_URL }}" > .env
           yarn install
+      # V11 : le paquet JavaScript d'Android d'abord (3 min) : une erreur d'import se voit tout de suite, pas après 50 min
+      # de compilation native
+      - name: Vérifier le paquet JavaScript d'Android
+        working-directory: frontend
+        env:
+          NODE_OPTIONS: --max-old-space-size=2048
+        run: npx expo export --platform android --output-dir "$RUNNER_TEMP/js-check" && rm -rf "$RUNNER_TEMP/js-check"
       # V10, point 8 bis : l'empreinte native de cet APK (gardée dans « Releases » avec yarn.lock) : « Publier la mise à
       # jour de l'appli » refuse une mise à jour que cet APK ne saurait pas lancer. Puis le certificat du serveur, qui
       # vérifie la signature de chaque mise à jour (sans lui, l'APK marche, mais sans mises à jour).
