@@ -73,7 +73,7 @@ export function PhoneHomeSheet({ visible, onClose, lines }: { visible: boolean; 
           />
         ) : null}
         <ToggleRow testID="phone-lines-minutes" icon="timer" tint="#FF9500" label="Minutes à droite" value={p.minutes} onChange={(on) => save({ ...p, minutes: on })} />
-        <Row testID="phone-lines-add" icon="plus" tint="#0A84FF" label="Ajouter une ligne" onPress={() => (onClose(), router.push("/departs"))} />
+        <Row testID="phone-lines-add" icon="plus" tint={colors.brandPrimary} label="Ajouter une ligne" onPress={() => (onClose(), router.push("/departs"))} />
       </Group>
     </Sheet>
   );

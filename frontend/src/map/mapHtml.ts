@@ -56,8 +56,8 @@ html,body,#map{margin:0;padding:0;width:100%;height:100%;overflow:hidden;backgro
 .maplibregl-marker{position:absolute;top:0;left:0;will-change:transform}
 #attr{position:absolute;left:8px;bottom:4px;font:10px/14px -apple-system,Roboto,sans-serif;color:rgba(0,0,0,.5);pointer-events:none;z-index:2}
 body.dk #attr{color:rgba(255,255,255,.55)}
-.me{width:22px;height:22px;border-radius:50%;background:#0A84FF;border:3px solid #fff;box-sizing:border-box;box-shadow:0 1px 4px rgba(0,0,0,.35)}
-.me:before{content:"";position:absolute;left:-14px;top:-14px;width:44px;height:44px;border-radius:50%;background:rgba(10,132,255,.22);animation:pulse 2.4s ease-out infinite}
+.me{width:22px;height:22px;border-radius:50%;background:var(--acc,#0A84FF);border:3px solid #fff;box-sizing:border-box;box-shadow:0 1px 4px rgba(0,0,0,.35)}
+.me:before{content:"";position:absolute;left:-14px;top:-14px;width:44px;height:44px;border-radius:50%;background:rgba(10,132,255,.22);background:color-mix(in srgb,var(--acc,#0A84FF) 22%,transparent);animation:pulse 2.4s ease-out infinite}
 @keyframes pulse{0%{transform:scale(.4);opacity:1}100%{transform:scale(1.4);opacity:0}}
 .pin{width:34px;height:46px;transform-origin:50% 100%;animation:drop .38s cubic-bezier(.2,1.4,.4,1)}
 @keyframes drop{0%{transform:translateY(-26px) scale(.7);opacity:0}100%{transform:none;opacity:1}}
@@ -68,6 +68,7 @@ var O=${init};
 var map=null,ready=false,queue=[],cur=O.style,applied=O.style,raster=false,sat=O.sat,NET=O.net,API=O.api,meMk=null,pinMk=null,selP=null,selColor=null;
 var appStops=[],appVer=0,whole={},wholeAt=null,wholeBusy=false,wholeSig="",cells={},cellUse=0,netVer=0,netSig="",netTimer=null,inflight=0,waiting=[],velib={key:"",at:0,data:null},shape=null,movs={},lineGeo={};
 var EMPTY={type:"FeatureCollection",features:[]};
+var ACC="#0A84FF"; // V11 (Q04) : la couleur de l'appli (Apparence), envoyée par l'appli : position, station choisie, épingle
 ${NET_RULES_JS}
 ${STOPS_RULES_JS}
 function post(m){var s=JSON.stringify(m);try{if(window.ReactNativeWebView)window.ReactNativeWebView.postMessage(s);else if(window.parent&&window.parent!==window)window.parent.postMessage({__qh:s},"*")}catch(e){}}
@@ -230,7 +231,7 @@ function pushBus(){src("qh-bus",{type:"FeatureCollection",features:appStops.filt
 var selHl=null,selBack=null;
 function pushHl(){["qh-line","qh-line-case"].forEach(function(id){if(!map.getLayer(id))return;
   map.setPaintProperty(id,"line-opacity",selHl&&selHl.length?["interpolate",["linear"],["zoom"],6.5,0,7.5,["case",["in",["concat",["get","mode"],":",["upcase",["get","code"]]],["literal",selHl]],1,0.22]]:["interpolate",["linear"],["zoom"],6.5,0,7.5,1])})}
-function pushSel(){pushHl();src("qh-sel",selP?{type:"FeatureCollection",features:[{type:"Feature",geometry:{type:"Point",coordinates:[selP.lon,selP.lat]},properties:{color:selColor||"#0A84FF"}}]}:EMPTY)}
+function pushSel(){pushHl();src("qh-sel",selP?{type:"FeatureCollection",features:[{type:"Feature",geometry:{type:"Point",coordinates:[selP.lon,selP.lat]},properties:{color:selColor||ACC}}]}:EMPTY)}
 function pushShape(){src("qh-shape",shape||EMPTY)}
 
 // ------------------------------------------------------------------ tracés et stations, par carreaux fixes
@@ -327,7 +328,7 @@ function snap(parts,p){var best=null;parts.forEach(function(part,pi){for(var i=1
 function handleMov(list){var keep={};(list||[]).forEach(function(m){keep[m.id]=1;var g=lineGeo[m.line];
   if(!g){if(g!==null){lineGeo[m.line]=null;fetch(API+"/map/line/"+encodeURIComponent(m.line)+"?z=13").then(function(r){return r.json()}).then(function(fc){lineGeo[m.line]=lineParts(fc);handleMov(list)}).catch(function(){delete lineGeo[m.line]})}return}
   if(!g.length)return;var tgt=m.st?upstream(g,m):m.p?snap(g,m.p):{part:0,d:(m.frac||0)*g[0].len};if(!tgt)return;
-  var mv=movs[m.id];if(!mv||mv.part!==tgt.part){movs[m.id]={part:tgt.part,from:tgt.d,to:tgt.d,t0:0,ms:0,color:m.color||"#0A84FF",label:m.label||"",g:g}}
+  var mv=movs[m.id];if(!mv||mv.part!==tgt.part){movs[m.id]={part:tgt.part,from:tgt.d,to:tgt.d,t0:0,ms:0,color:m.color||ACC,label:m.label||"",g:g}}
   else{var now=Date.now(),d=mv.ms?mv.from+(mv.to-mv.from)*Math.min(1,(now-mv.t0)/mv.ms):mv.to;mv.from=d;mv.to=tgt.d;mv.t0=now;mv.ms=Math.max(0,m.ms==null?1200:m.ms);mv.color=m.color||mv.color;mv.label=m.label||mv.label}});
   Object.keys(movs).forEach(function(k){if(!keep[k])delete movs[k]});tick()}
 function norm(x){return String(x||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g," ").trim()}
@@ -347,6 +348,7 @@ function handle(m){
   if(m.type==="style"){O.attr=m.attr||O.attr;sat=!!m.sat;var nn=m.net||NET,changed=!same(nn,NET);NET=nn;
     document.body.style.background=m.bg||document.body.style.background;document.body.className=m.dark?"dk":"";
     apply(m.style);setAttr();if(changed){netSig="";net();pushVelib()}}
+  else if(m.type==="acc"){ACC=m.c||ACC;document.documentElement.style.setProperty("--acc",ACC);if(ready)pushSel()}
   else if(m.type==="stops"){appStops=m.list||[];appVer++;pushBus();pushNet()}
   else if(m.type==="sel"){var wasSel=!!selP;selP=m.p||null;selColor=m.color||null;selHl=m.hl||null;pushSel();
     if(!selP&&wasSel&&selBack){var b=selBack;selBack=null;map.easeTo({center:b.c,zoom:b.z,duration:350})}
@@ -358,7 +360,7 @@ function handle(m){
     if(!meMk){var e=document.createElement("div");e.className="me";meMk=new maplibregl.Marker({element:e}).setLngLat([m.p.lon,m.p.lat]).addTo(map)}else meMk.setLngLat([m.p.lon,m.p.lat])}
   else if(m.type==="pin"){if(pinMk){pinMk.remove();pinMk=null}if(!m.p)return;
     var e2=document.createElement("div");e2.className="pin";
-    e2.innerHTML='<svg width="34" height="46" viewBox="0 0 34 46"><path d="M17 45c0 0 15-15.5 15-27A15 15 0 0 0 2 18c0 11.5 15 27 15 27z" fill="'+(m.color||"#0A84FF")+'" stroke="#fff" stroke-width="3"/><circle cx="17" cy="18" r="5.2" fill="#fff"/></svg>';
+    e2.innerHTML='<svg width="34" height="46" viewBox="0 0 34 46"><path d="M17 45c0 0 15-15.5 15-27A15 15 0 0 0 2 18c0 11.5 15 27 15 27z" fill="'+(m.color||ACC)+'" stroke="#fff" stroke-width="3"/><circle cx="17" cy="18" r="5.2" fill="#fff"/></svg>';
     pinMk=new maplibregl.Marker({element:e2,anchor:"bottom"}).setLngLat([m.p.lon,m.p.lat]).addTo(map)}
   else if(m.type==="fly"){map.flyTo({center:[m.p.lon,m.p.lat],zoom:m.zoom!=null?m.zoom-1:map.getZoom(),speed:1.6,curve:1.3,essential:true})}
   else if(m.type==="padding"){map.easeTo({padding:{top:m.top||0,bottom:m.bottom||0,left:0,right:0},duration:250})}

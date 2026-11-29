@@ -16,7 +16,7 @@ import { Device, fetchJourney, updateDevice } from "@/src/api";
 import { t } from "@/src/i18n";
 import { laboOn, loadLabo } from "@/src/labo";
 import { liveStep } from "@/src/liveStep";
-import { notifyNow, setupNotifications } from "@/src/notify";
+import { notifColor, notifyNow, setupNotifications } from "@/src/notify";
 import { loadTrip, onTrip, startTrip } from "@/src/trip";
 import { storage } from "@/src/utils/storage";
 
@@ -54,7 +54,7 @@ async function showStep(force = false) {
   await setupNotifications();
   await Notifications.scheduleNotificationAsync({
     identifier: LIVE_ID, // le même identifiant : la notification est remplacée, pas ajoutée
-    content: { title: step.title, body: step.body, data: { url: "/itineraire" }, sticky: !step.done, autoDismiss: step.done },
+    content: { title: step.title, body: step.body, color: await notifColor(), data: { url: "/itineraire" }, sticky: !step.done, autoDismiss: step.done },
     trigger: { channelId: step.alert ? "traffic" : "live" } as any,
   });
   if (step.done) await stopLive(false);
@@ -74,7 +74,7 @@ export async function startLive() {
         timeInterval: 20000,
         distanceInterval: 0,
         pausesUpdatesAutomatically: false,
-        foregroundService: { notificationTitle: t("Trajet en direct"), notificationBody: t("OptiGo suit votre trajet jusqu’à l’arrivée."), notificationColor: "#0A84FF", killServiceOnDestroy: false },
+        foregroundService: { notificationTitle: t("Trajet en direct"), notificationBody: t("OptiGo suit votre trajet jusqu’à l’arrivée."), notificationColor: await notifColor(), killServiceOnDestroy: false },
       });
     await showStep(true);
   } catch {}

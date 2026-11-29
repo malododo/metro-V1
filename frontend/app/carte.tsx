@@ -703,9 +703,10 @@ function StopDot({ big, color, on, name, showName, dark }: { big: boolean; color
 }
 
 function MeDot() {
+  const acc = useTheme().colors.brandPrimary; // V11 (Q04) : la couleur de l'appli
   return (
-    <View style={{ width: 26, height: 26, borderRadius: 13, backgroundColor: "rgba(10,132,255,0.18)", alignItems: "center", justifyContent: "center" }}>
-      <View style={{ width: 14, height: 14, borderRadius: 7, backgroundColor: "#0A84FF", borderWidth: 2.5, borderColor: "#FFFFFF" }} />
+    <View style={{ width: 26, height: 26, borderRadius: 13, backgroundColor: acc + "2E", alignItems: "center", justifyContent: "center" }}>
+      <View style={{ width: 14, height: 14, borderRadius: 7, backgroundColor: acc, borderWidth: 2.5, borderColor: "#FFFFFF" }} />
     </View>
   );
 }

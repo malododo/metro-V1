@@ -332,7 +332,7 @@ export function EinkGrid({
               borderWidth: 3,
               borderStyle: "dashed",
               borderColor: ghost.ok ? colors.brandPrimary : colors.error,
-              backgroundColor: ghost.ok ? "rgba(10,132,255,0.10)" : "rgba(255,59,48,0.10)",
+              backgroundColor: ghost.ok ? colors.brandPrimary + "1A" : "rgba(255,59,48,0.10)",
               alignItems: "center",
               justifyContent: "center",
             }}

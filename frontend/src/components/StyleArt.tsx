@@ -6,33 +6,34 @@
 import React from "react";
 import Svg, { Circle, G, Line, Path, Rect, Text as SvgText } from "react-native-svg";
 
-type Art = "epure" | "tableau" | "londres" | "gare" | "quai" | "magazine" | "custom";
+import { useTheme } from "@/src/theme";
 
-const ACCENT = "#0A84FF";
+type Art = "epure" | "tableau" | "londres" | "gare" | "quai" | "magazine" | "custom";
 
 export function StyleArt({ k, width, dark }: { k: Art; width: number; dark?: boolean }) {
   const h = Math.round((width * 100) / 160);
+  const acc = useTheme().colors.brandPrimary; // V11 (Q04) : l'accent des dessins suit la couleur de l'appli
   const c = dark
-    ? { bg: "#2C2C2E", screen: "#1C1C1E", edge: "#3A3A3C", ink: "#F2F2F7", soft: "#636366", faint: "#3A3A3C" }
-    : { bg: "#ECECF1", screen: "#FFFFFF", edge: "#DCDCE2", ink: "#1C1C1E", soft: "#AEAEB2", faint: "#E5E5EA" };
+    ? { bg: "#2C2C2E", screen: "#1C1C1E", edge: "#3A3A3C", ink: "#F2F2F7", soft: "#636366", faint: "#3A3A3C", acc }
+    : { bg: "#ECECF1", screen: "#FFFFFF", edge: "#DCDCE2", ink: "#1C1C1E", soft: "#AEAEB2", faint: "#E5E5EA", acc };
   return (
     <Svg width={width} height={h} viewBox="0 0 160 100">
       <Rect x="0" y="0" width="160" height="100" fill={c.bg} />
       {/* l'écran au mur : 800 × 480, coins arrondis, un trait de cadre */}
       <Rect x="22" y="15" width="116" height="70" rx="9" fill={k === "londres" ? "#111113" : c.screen} stroke={c.edge} strokeWidth="1" />
-      {k === "epure" ? <Epure c={c} /> : k === "tableau" ? <Tableau c={c} /> : k === "londres" ? <Londres /> : k === "gare" ? <Gare c={c} />
+      {k === "epure" ? <Epure c={c} /> : k === "tableau" ? <Tableau c={c} /> : k === "londres" ? <Londres c={c} /> : k === "gare" ? <Gare c={c} />
         : k === "quai" ? <Quai c={c} /> : k === "magazine" ? <Magazine c={c} /> : <Custom c={c} />}
     </Svg>
   );
 }
 
-type C = { ink: string; soft: string; faint: string; screen: string };
+type C = { ink: string; soft: string; faint: string; screen: string; acc: string };
 
 // Paris épuré : la pastille de la ligne, un grand « 4 », une ligne fine pour la suite
 function Epure({ c }: { c: C }) {
   return (
     <G>
-      <Circle cx="38" cy="31" r="6.5" fill={ACCENT} />
+      <Circle cx="38" cy="31" r="6.5" fill={c.acc} />
       <Rect x="49" y="28" width="34" height="3.5" rx="1.75" fill={c.ink} />
       <Rect x="49" y="34" width="22" height="2.5" rx="1.25" fill={c.soft} />
       {/* le grand « 4 », en traits épais et arrondis, puis « min » */}
@@ -56,8 +57,8 @@ function Tableau({ c }: { c: C }) {
             <Rect key={i} x={32 + i * 11} y={y} width="9" height="13" rx="1.6" fill={r === 0 ? c.ink : c.faint} />
           ))}
           <Line x1="32" y1={y + 6.5} x2="98" y2={y + 6.5} stroke={c.screen} strokeWidth="0.9" />
-          <Rect x="106" y={y} width="9" height="13" rx="1.6" fill={r === 0 ? ACCENT : c.faint} />
-          <Rect x="117" y={y} width="9" height="13" rx="1.6" fill={r === 0 ? ACCENT : c.faint} />
+          <Rect x="106" y={y} width="9" height="13" rx="1.6" fill={r === 0 ? c.acc : c.faint} />
+          <Rect x="117" y={y} width="9" height="13" rx="1.6" fill={r === 0 ? c.acc : c.faint} />
           <Line x1="106" y1={y + 6.5} x2="126" y2={y + 6.5} stroke={c.screen} strokeWidth="0.9" />
         </G>
       ))}
@@ -66,7 +67,7 @@ function Tableau({ c }: { c: C }) {
 }
 
 // Londres : sur fond noir, des rangées de points ambrés, la première allumée, les autres en veille
-function Londres() {
+function Londres({ c }: { c: C }) {
   const dots: React.ReactNode[] = [];
   const rows = [30, 46, 62];
   rows.forEach((y, r) => {
@@ -90,12 +91,12 @@ function Gare({ c }: { c: C }) {
       })}
       <Line x1="50" y1="50" x2="50" y2="38" stroke={c.ink} strokeWidth="2.2" strokeLinecap="round" />
       <Line x1="50" y1="50" x2="59" y2="54" stroke={c.ink} strokeWidth="2.2" strokeLinecap="round" />
-      <Circle cx="50" cy="50" r="2" fill={ACCENT} />
+      <Circle cx="50" cy="50" r="2" fill={c.acc} />
       {[30, 44, 58].map((y, i) => (
         <G key={y}>
           <Rect x="80" y={y} width={i === 0 ? 30 : 24} height="3.5" rx="1.75" fill={i === 0 ? c.ink : c.soft} />
           <Rect x="80" y={y + 6} width="18" height="2.5" rx="1.25" fill={c.faint} />
-          <Rect x="118" y={y - 1} width="10" height="9" rx="2.5" fill={i === 0 ? ACCENT : c.faint} />
+          <Rect x="118" y={y - 1} width="10" height="9" rx="2.5" fill={i === 0 ? c.acc : c.faint} />
         </G>
       ))}
     </G>
@@ -111,7 +112,7 @@ function Quai({ c }: { c: C }) {
       <Rect x="108" y="21" width="22" height="4" rx="1.5" fill={c.screen} />
       {[40, 56, 72].map((y, i) => (
         <G key={y}>
-          <Circle cx="33" cy={y - 3} r="3.6" fill={i === 0 ? ACCENT : c.ink} />
+          <Circle cx="33" cy={y - 3} r="3.6" fill={i === 0 ? c.acc : c.ink} />
           <Rect x="40" y={y - 5} width={i === 1 ? 34 : 44} height="4" rx="1" fill={c.ink} />
           <Rect x="112" y={y - 7} width="7" height="8" rx="1.5" fill={c.ink} />
           <Rect x="122" y={y - 5} width="7" height="4" rx="1" fill={c.soft} />
@@ -144,7 +145,7 @@ function Custom({ c }: { c: C }) {
     <G>
       <Rect x="30" y="23" width="48" height="26" rx="5" fill={c.faint} />
       <Rect x="30" y="53" width="22" height="24" rx="5" fill={c.faint} />
-      <Rect x="56" y="53" width="22" height="24" rx="5" fill={ACCENT} />
+      <Rect x="56" y="53" width="22" height="24" rx="5" fill={c.acc} />
       <Rect x="82" y="23" width="48" height="54" rx="5" fill="none" stroke={c.soft} strokeWidth="1.4" strokeDasharray="3 3" />
       <Line x1="106" y1="44" x2="106" y2="56" stroke={c.soft} strokeWidth="2" strokeLinecap="round" />
       <Line x1="100" y1="50" x2="112" y2="50" stroke={c.soft} strokeWidth="2" strokeLinecap="round" />

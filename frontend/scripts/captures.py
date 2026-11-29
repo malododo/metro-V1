@@ -831,6 +831,27 @@ localStorage.setItem("around_open", {json.dumps(json.dumps("0"))});
         res.close()
         page.close()
 
+    if want("q04"):
+        # V11 (Q04) : la couleur choisie (ici « Rose », comme une icône rose) partout dans l'appli : le bandeau, la
+        # pastille de position sur la carte, les dessins des styles, « Ajouter une ligne ».
+        rose = browser.new_context(viewport={"width": 393, "height": 852}, device_scale_factor=2, is_mobile=True, has_touch=True, locale="fr-FR", timezone_id="Europe/Paris",
+                                   geolocation={"latitude": 48.8762, "longitude": 2.3354}, permissions=["geolocation"])
+        rose.add_init_script(INIT + 'localStorage.setItem("accent_pref", JSON.stringify("rose"));')
+        page = open_page(rose, "/dashboard", 6000)
+        tap(page, "home-tab-telephone", 1500)
+        shot(page, "q04-rose-accueil", "Q04 : couleur « Rose » — le bandeau de Mes transports")
+        page.close()
+        page = open_page(rose, "/reglages/style", 5000)
+        shot(page, "q04-rose-styles", "Q04 : les dessins des styles prennent la couleur choisie")
+        page.close()
+        page = rose.new_page()
+        page.goto(f"{APP}/carte?want=lines", wait_until="networkidle", timeout=90000)
+        page.wait_for_timeout(9000)
+        tap(page, "map-locate", 6000)
+        shot(page, "q04-rose-carte", "Q04 : la pastille de position sur la carte, à la couleur choisie")
+        page.close()
+        rose.close()
+
     if want("v11h"):
         # V11 (D04 · P01 · P02 · P03 · P04) : un itinéraire entre deux adresses (serveur de test : trajets de démonstration)
         import urllib.parse as up

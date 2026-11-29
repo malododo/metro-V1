@@ -13,7 +13,7 @@ const SHORTCUTS_META = { $: { "android:name": "android.app.shortcuts", "android:
 const SYNONYMS = ["prochain métro", "prochain départ", "prochain bus", "prochain train", "prochain RER", "prochain tram", "next metro", "next departure", "next train", "next bus"];
 const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/'/g, "\\'");
 
-function shortcutsXml(pkg, scheme) {
+function shortcutsXml(pkg, scheme, icon = "qh_quai_nuit") {
   return `<?xml version="1.0" encoding="utf-8"?>
 <shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
   <capability android:name="actions.intent.OPEN_APP_FEATURE">
@@ -25,7 +25,7 @@ function shortcutsXml(pkg, scheme) {
       <parameter android:name="feature.name" android:key="feature" />
     </intent>
   </capability>
-  <shortcut android:shortcutId="qh_next" android:enabled="true" android:icon="@mipmap/qh_quai_nuit"
+  <shortcut android:shortcutId="qh_next" android:enabled="true" android:icon="@mipmap/${icon}"
     android:shortcutShortLabel="@string/qh_next_short" android:shortcutLongLabel="@string/qh_next_long">
     <intent android:action="android.intent.action.VIEW" android:targetPackage="${pkg}" android:targetClass="${pkg}.MainActivity" android:data="${scheme}://prochain" />
     <capability-binding android:key="actions.intent.OPEN_APP_FEATURE">
@@ -45,6 +45,8 @@ const withActionFiles = (config) =>
       const scheme = Array.isArray(cfg.scheme) ? cfg.scheme[0] : cfg.scheme || "frontend";
       for (const dir of ["xml", "values"]) fs.mkdirSync(path.join(res, dir), { recursive: true });
       fs.writeFileSync(path.join(res, "xml", "qh_shortcuts.xml"), shortcutsXml(pkg, scheme));
+      // V11 (Q04) : un fichier par icône (dessin × couleur), chacun avec sa propre image (plugins/app-icons.js)
+      for (const [d, c] of require("./app-icons").variants()) fs.writeFileSync(path.join(res, "xml", `qh_shortcuts_${d}_${c}.xml`), shortcutsXml(pkg, scheme, `qh_${d}_${c}`));
       const items = SYNONYMS.map((x) => `    <item>${esc(x)}</item>`).join("\n");
       fs.writeFileSync(
         path.join(res, "values", "qh_app_actions.xml"),

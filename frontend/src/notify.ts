@@ -5,7 +5,19 @@
 import { Platform } from "react-native";
 import * as Notifications from "expo-notifications";
 
+import { accentHex, ACCENTS, Accent } from "@/src/theme";
 import { storage } from "@/src/utils/storage";
+
+/** V11 (Q04) : la couleur des notifications (petite icône, nom de l'appli) suit la couleur choisie dans l'appli (ou
+ *  celle de l'icône), lue dans les réglages gardés : juste aussi quand l'appli n'est pas ouverte (tâche de fond). */
+export async function notifColor(): Promise<string> {
+  try {
+    const a = String((await storage.getItem("accent_pref", "bleu")) ?? "bleu");
+    return accentHex((a in ACCENTS ? a : "bleu") as Accent, "light");
+  } catch {
+    return "#0A84FF";
+  }
+}
 
 export type Channel = "agenda" | "birthdays" | "traffic" | "live";
 const CHANNELS: Record<Channel, { name: string; description: string }> = {
@@ -30,7 +42,7 @@ export async function setupNotifications() {
           name: c.name,
           description: c.description,
           importance: id === "traffic" ? Notifications.AndroidImportance.HIGH : id === "live" ? Notifications.AndroidImportance.LOW : Notifications.AndroidImportance.DEFAULT,
-          lightColor: "#0A84FF",
+          lightColor: await notifColor(),
         });
       }
     }
@@ -82,7 +94,7 @@ export async function replaceScheduled(prefix: string, list: Planned[]) {
       if (p.date.getTime() <= now + 30000) continue;
       await Notifications.scheduleNotificationAsync({
         identifier: p.id,
-        content: { title: p.title, body: p.body, data: { ...(p.data ?? {}), url: p.data?.url ?? "/dashboard" } },
+        content: { title: p.title, body: p.body, color: await notifColor(), data: { ...(p.data ?? {}), url: p.data?.url ?? "/dashboard" } },
         trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: p.date, channelId: p.channel },
       });
     }
@@ -100,7 +112,7 @@ export async function notifyNow(title: string, body: string, channel: Channel, d
     try {
       await setupNotifications();
       await Notifications.scheduleNotificationAsync({
-        content: { title, body, data: data ?? {} },
+        content: { title, body, color: await notifColor(), data: data ?? {} },
         trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: quietEnd(new Date(), prefs), channelId: channel },
       });
     } catch {}
@@ -108,7 +120,7 @@ export async function notifyNow(title: string, body: string, channel: Channel, d
   }
   try {
     await setupNotifications();
-    await Notifications.scheduleNotificationAsync({ content: { title, body, data: data ?? {} }, trigger: { channelId: channel } as any });
+    await Notifications.scheduleNotificationAsync({ content: { title, body, color: await notifColor(), data: data ?? {} }, trigger: { channelId: channel } as any });
   } catch {}
 }
 

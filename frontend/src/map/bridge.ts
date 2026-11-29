@@ -7,6 +7,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { BACKEND, Line, MapStop } from "@/src/api";
 import { pageHtml, styleMessage } from "@/src/map/page";
+import { useTheme } from "@/src/theme";
 import type { Detail, MapType, Show } from "@/src/map/style";
 
 export { styleMessage } from "@/src/map/page";
@@ -94,6 +95,12 @@ export function useMapBridge(p: VectorMapProps, send: (json: string) => void) {
     else if (m.type === "gesture") c.onGesture?.();
     else if (m.type === "error") c.onFail?.(String(m.why || "error"));
   }, []);
+
+  // V11 (Q04) : la couleur de l'appli (Apparence › Couleur, ou celle de l'icône) pour la position, la station choisie
+  const accent = useTheme().colors.brandPrimary;
+  useEffect(() => {
+    if (ready) sendRef.current(JSON.stringify({ type: "acc", c: accent }));
+  }, [ready, accent]);
 
   // chaque état part quand il change ; le premier style est déjà dans la page (rien à renvoyer tant qu'il est le même)
   const styleJson = useMemo(
