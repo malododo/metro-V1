@@ -81,3 +81,9 @@ def pin_locked(fails: list, now: Optional[float] = None) -> bool:
     (un code à 4 chiffres ne se devine plus en quelques jours)."""
     now = time.time() if now is None else now
     return len([t for t in fails if t > now - 600]) >= 10 or len([t for t in fails if t > now - 86400]) >= 30
+
+
+def local(ip: str) -> bool:
+    """La machine elle-même (tests, outils du serveur) : jamais limitée par adresse. Les téléphones passent par Caddy et
+    arrivent avec leur vraie adresse (client_ip)."""
+    return ip in ("127.0.0.1", "::1", "localhost", "testclient")

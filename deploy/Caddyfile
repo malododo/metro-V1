@@ -18,7 +18,9 @@
 
 	@api path /api/* /health /t/*
 	handle @api {
-		reverse_proxy api:8000
+		reverse_proxy api:8000 {
+			header_down -Server  # V11 (Q01) : ne pas dire quel serveur tourne derrière
+		}
 	}
 
 	# L’application web et ses liens directs, y compris depuis l’écran d’accueil iOS.

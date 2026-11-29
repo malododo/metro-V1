@@ -44,5 +44,23 @@ if [ ! -f "$STAMP" ] || [ -n "$(find "$STAMP" -mtime +6 2>/dev/null)" ]; then
   touch "$STAMP"
   echo "Ménage Docker fait"
 fi
+# V11 (Q01) : une copie de la base chaque nuit (relevé du 29/11 : aucune sauvegarde trouvée). L'adresse de la base est
+# lue dans deploy/.env sans jamais être affichée ; les copies restent sur ce serveur, lisibles par root seulement, 14 jours.
+BK=/opt/quai-backup
+BSTAMP=$BK/.stamp
+if [ ! -f "$BSTAMP" ] || [ -n "$(find "$BSTAMP" -mmin +1380 2>/dev/null)" ]; then
+  MURL=$( (grep -E '^MONGO_URL=' /opt/quai/deploy/.env 2>/dev/null || true) | head -1 | cut -d= -f2- | sed -e 's/^"//' -e 's/"$//')
+  if [ -n "$MURL" ]; then
+    mkdir -p "$BK" && chmod 700 "$BK"
+    F="$BK/base-$(date +%Y%m%d).archive.gz"
+    if docker run --rm --network host -v "$BK:/b" mongo:7 mongodump --quiet --uri "$MURL" --gzip --archive="/b/$(basename "$F")" >/dev/null 2>&1; then
+      chmod 600 "$F"; touch "$BSTAMP"; echo "Copie de la base faite"
+      find "$BK" -name 'base-*.archive.gz' -mtime +14 -delete
+    else
+      echo "Copie de la base ratée"
+    fi
+  fi
+  unset MURL
+fi
 exit 0
 }

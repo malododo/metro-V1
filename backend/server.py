@@ -2790,7 +2790,7 @@ def note_unknown_code(ip: str, code: str) -> None:
     """Quelqu'un essaie des codes au hasard : au-delà de 30 codes inconnus DIFFÉRENTS en 10 min, on le fait patienter.
     V10 : le même code redemandé ne compte qu'une fois, et le message (« Slow down ») n'est pas celui du code PIN
     (« Too many attempts »), pour que l'appli n'ouvre plus l'écran du code à tort (voir guard.py)."""
-    if _unknown_codes.note(ip, code):
+    if not guard.local(ip) and _unknown_codes.note(ip, code):
         raise HTTPException(429, guard.SLOW_DOWN)
 
 
@@ -2882,7 +2882,8 @@ async def register_device(device_id: str, request: Request = None, x_pin: Option
     if not doc:
         if await device_deleted(device_id):  # 10.0 : un écran supprimé ne renaît pas d'un téléphone qui l'avait gardé
             raise HTTPException(410, "Cet écran a été supprimé")
-        if request is not None and _new_devices.hit(caller_ip(request)):  # sinon on remplissait la base de faux écrans
+        ip = caller_ip(request) if request is not None else "?"
+        if not guard.local(ip) and _new_devices.hit(ip):  # sinon on remplissait la base de faux écrans
             raise HTTPException(429, guard.SLOW_DOWN)
         dev = Device(device_id=device_id)
         await db.devices.insert_one(dev.to_mongo())
@@ -7602,7 +7603,7 @@ async def login(body: LoginIn, request: Request = None):
     email = clean_email(body.email)
     ip = caller_ip(request) if request is not None else "?"
     fails = [t for t in _login_fails.get(email, []) if t > time.time() - 600]
-    if len(fails) >= 10 or _login_ip.blocked(ip):
+    if len(fails) >= 10 or (not guard.local(ip) and _login_ip.blocked(ip)):
         raise HTTPException(429, "Trop d'essais : réessayez dans 10 minutes")
     acc = await db.accounts.find_one({"email": email})
     if not acc or not password_ok(body.password, acc.get("pw", "")):
@@ -7700,7 +7701,7 @@ async def mail_code_request(body: MailCodeIn, request: Request = None):
     if rec.get("t", 0) > time.time() - 45:  # un e-mail toutes les 45 s au plus
         raise HTTPException(429, "Un code vient d'être envoyé : patientez un instant")
     ip = caller_ip(request) if request is not None else "?"
-    if _mail_codes_mail.blocked(email) or _mail_codes_ip.blocked(ip) or _code_fails_mail.blocked(email):
+    if _mail_codes_mail.blocked(email) or (not guard.local(ip) and _mail_codes_ip.blocked(ip)) or _code_fails_mail.blocked(email):
         raise HTTPException(429, "Trop de codes demandés : réessayez dans une heure")
     _mail_codes_mail.hit(email)
     _mail_codes_ip.hit(ip)
