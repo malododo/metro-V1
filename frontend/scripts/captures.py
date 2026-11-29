@@ -799,10 +799,18 @@ localStorage.setItem("around_open", {json.dumps(json.dumps("0"))});
         shot(page, "q02-depart", "Q02 : l'accueil au départ du test")
 
         def on_phone():
+            # l'accueil affiché : celui dont la page est à sa place (x ≈ 0) dans le cadre
             try:
-                return page.get_by_test_id("home-tab-telephone").first.get_attribute("aria-selected") == "true"
+                x = page.evaluate("() => { const e = document.querySelector('[data-testid=\"home-page-telephone\"]'); return e ? e.getBoundingClientRect().x : null; }")
+                return None if x is None else abs(x) < 40
             except Exception:  # noqa: BLE001
                 return None
+
+        cdp = None
+        try:
+            cdp = page.context.new_cdp_session(page)  # de vrais toucher du doigt (et pas la souris)
+        except Exception as e:  # noqa: BLE001
+            done.append(f"q02 : pas de toucher du doigt simulé ({e})"[:200])
 
         def scrolled(tid):
             try:
@@ -814,12 +822,19 @@ localStorage.setItem("around_open", {json.dumps(json.dumps("0"))});
             dx = dist * math.cos(math.radians(angle))
             dy = dist * math.sin(math.radians(angle))
             steps = 6 if fast else 24
-            page.mouse.move(x0, y0)
-            page.mouse.down()
-            for k in range(1, steps + 1):
-                page.mouse.move(x0 + dx * k / steps, y0 + dy * k / steps)
-                page.wait_for_timeout(8 if fast else 16)
-            page.mouse.up()
+            if cdp is not None:
+                cdp.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [{"x": x0, "y": y0}]})
+                for k in range(1, steps + 1):
+                    page.wait_for_timeout(8 if fast else 16)
+                    cdp.send("Input.dispatchTouchEvent", {"type": "touchMove", "touchPoints": [{"x": x0 + dx * k / steps, "y": y0 + dy * k / steps}]})
+                cdp.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
+            else:
+                page.mouse.move(x0, y0)
+                page.mouse.down()
+                for k in range(1, steps + 1):
+                    page.mouse.move(x0 + dx * k / steps, y0 + dy * k / steps)
+                    page.wait_for_timeout(8 if fast else 16)
+                page.mouse.up()
             page.wait_for_timeout(900)
 
         rows = []
@@ -829,6 +844,9 @@ localStorage.setItem("around_open", {json.dumps(json.dumps("0"))});
                     # l'onglet de la barre du bas, touché à sa place (le banc le voyait parfois « invisible »)
                     page.mouse.click(234 if start_phone else 158, 811)
                     page.wait_for_timeout(900)
+                    if on_phone() != start_phone:  # l'onglet n'a pas pris : on note, le geste ne compterait pas
+                        rows.append((("Mes transports → Mon écran" if start_phone else "Mon écran → Mes transports"), angle, "rapide" if fast else "lent", None, None))
+                        continue
                     tid = "phone-scroll" if start_phone else "dashboard-scroll"
                     page.get_by_test_id(tid).first.evaluate("el => el.scrollTo(0, 0)")
                     page.wait_for_timeout(300)
@@ -854,13 +872,16 @@ localStorage.setItem("around_open", {json.dumps(json.dumps("0"))});
         html = "<html><body style='font-family:Inter,Arial;padding:18px;font-size:13px'><h2 style='margin:0 0 8px'>Q02 · glissements testés</h2>"
         html += "<table style='border-collapse:collapse;width:100%'><tr><th align=left>Départ</th><th>Angle</th><th>Geste</th><th>Accueil changé</th><th>Page défilée</th><th>Attendu</th></tr>"
         for a, ang, sp, ch, mv in rows:
+            if ch is None:
+                html += f"<tr style='border-top:1px solid #ddd;color:#888'><td>{a}</td><td align=center>{ang}°</td><td align=center>{sp}</td><td colspan=3 align=center>départ impossible (onglet)</td></tr>"
+                continue
             ok = (ch == exp(ang)) or ang == 55
             html += f"<tr style='border-top:1px solid #ddd;color:{'#111' if ok else '#C2410C'}'><td>{a}</td><td align=center>{ang}°</td><td align=center>{sp}</td><td align=center>{'oui' if ch else 'non'}</td><td align=center>{'oui' if mv else 'non'}</td><td align=center>{'change' if exp(ang) else ('l’un ou l’autre' if ang == 55 else 'défile')}</td></tr>"
         html += f"</table><p>Aperçu des trois écrans glissé vers la gauche : {'l’accueil reste « Mon écran » ✓' if pager_ok else 'l’accueil a changé ✗'}</p></body></html>"
         res = ctx.new_page()
         res.set_content(html)
         res.wait_for_timeout(500)
-        shot(res, "q02-gestes", f"Q02 : {sum(1 for r in rows if r[3] == exp(r[1]) or r[1] == 55)}/{len(rows)} gestes comme attendu ; aperçu {'gardé' if pager_ok else 'PERDU'}")
+        shot(res, "q02-gestes", f"Q02 : {sum(1 for r in rows if r[3] is not None and (r[3] == exp(r[1]) or r[1] == 55))}/{len(rows)} gestes comme attendu ; aperçu {'gardé' if pager_ok else 'PERDU'}")
         res.close()
         page.close()
 
