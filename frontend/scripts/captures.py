@@ -28,7 +28,7 @@ localStorage.setItem("news_seen", {json.dumps(json.dumps("11.0"))});
 done: list[str] = []
 # V10 (minutes GitHub) : « [captures:horaires,carte] » dans le message du commit ne refait que ces parties-là ;
 # « [captures] » seul refait tout. Parties : accueil lieux tuto telephone lieu programme transport horaires carte maj sombre
-# V11 : reveils11 style11 gare11 ; V11 suite : v11s v11t
+# V11 : reveils11 style11 gare11 ; V11 suite : v11s v11t v11u
 ONLY = {x.strip() for x in os.environ.get("ONLY", "").split(",") if x.strip()}
 
 
@@ -1281,8 +1281,7 @@ localStorage.setItem("around_open", {json.dumps(json.dumps("0"))});
                     shot(page, "v11t-gare-recherche", "Point 4 : recherche « Lyon » — toutes les gares, dès deux lettres")
                 except Exception as e:  # noqa: BLE001
                     done.append(f"recherche gare impossible : {e}"[:200])
-                first = page.locator("[data-testid^='gare-']:not([data-testid='gare-sheet']):not([data-testid='gare-search'])").first
-                first.click(timeout=6000)
+                page.get_by_text("Paris Gare de Lyon", exact=True).first.click(timeout=8000)
                 page.wait_for_timeout(2500)
             page.close()
             page = open_page(ctx, "/reglages/transport", 7000)
@@ -1298,6 +1297,45 @@ localStorage.setItem("around_open", {json.dumps(json.dumps("0"))});
             page.close()
         except Exception as e:  # noqa: BLE001
             done.append(f"gare impossible : {e}"[:200])
+
+    if want("v11u"):
+        # V11 suite, points 10 à 14 : le widget qui suit la phrase, le menu des écrans, les Nouveautés, le tutoriel en 6
+        page = open_page(ctx, "/widgets?tab=creer", 5000)
+        try:
+            page.get_by_test_id("widget-creer-texte").first.fill("mon métro du matin et la météo, en grand sur fond noir")
+            page.wait_for_timeout(3500)
+            shot(page, "v11u-widget", "Point 10 : « en grand sur fond noir » — les pastilles En grand et Fond noir, l’aperçu suit la phrase")
+            page.get_by_test_id("widget-creer-texte").first.fill("le 4 et la météo")
+            page.wait_for_timeout(3000)
+            shot(page, "v11u-widget-normal", "Point 10 : la même phrase sans « en grand » ni « fond noir » — l’aperçu revient")
+        except Exception as e:  # noqa: BLE001
+            done.append(f"widget impossible : {e}"[:200])
+        page.close()
+        page = open_page(ctx, "/dashboard", 6000)
+        if tap(page, "home-tab-ecran", 1500) and tap(page, "screen-title", 1500):
+            shot(page, "v11u-menu-ecrans", "Point 11 : le menu du titre — les écrans, leur code, « le dernier ouvert »")
+        page.close()
+        page = open_page(ctx, "/reglages/nouveautes", 4000)
+        shot(page, "v11u-nouveautes", "Point 13 : Nouveautés — Les raccourcis à leur place")
+        scroll_all(page)
+        shot(page, "v11u-nouveautes-bas", "Point 13 : Toutes les gares, avec la voie ; Et aussi")
+        page.close()
+        page = open_page(ctx, "/reglages/transport", 7000)
+        shot(page, "v11u-gare-departs", "Point 4 : Gare — départs avec la voie (Gares & Connexions)")
+        if tap(page, "transport-gare-board-arrivees", 6000):
+            shot(page, "v11u-gare-arrivees", "Point 4 : Gare — arrivées, la provenance et la voie")
+        page.close()
+        tour = browser.new_context(viewport={"width": 393, "height": 852}, device_scale_factor=2, is_mobile=True, has_touch=True, locale="fr-FR", timezone_id="Europe/Paris")
+        tour.add_init_script(INIT.replace('localStorage.setItem("tutorial_seen", "\\"1\\"");', ""))
+        tour.add_init_script('localStorage.removeItem("tutorial_seen");')
+        page = open_page(tour, "/dashboard", 7000)
+        for k in range(1, 7):
+            page.wait_for_timeout(1600)
+            shot(page, f"v11u-tuto-{k}", f"Point 14 : présentation, étape {k} sur 6")
+            if k < 6 and not tap(page, "home-tour-next", 600):
+                break
+        page.close()
+        tour.close()
 
     if want("sombre"):
         # Le même accueil en sombre (Réglages › Apparence › Sombre)

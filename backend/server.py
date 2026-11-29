@@ -2238,8 +2238,10 @@ def gare_kinds(gid: str) -> str:
         return ""
     kinds: list[str] = []
     for r in idx.station_lines(sid):
+        if r.get("mode") != "train":  # les cars des gares routières (« K7 », « E04 ») ne sont pas des trains
+            continue
         k = train_kind(r)
-        if k and k not in kinds and k != "Train":
+        if k and k not in kinds and k != "Train" and k.upper() not in ("INCONNU", "UNKNOWN", "AUTRE"):
             kinds.append(k)
     return " · ".join(kinds[:4])
 
@@ -7576,6 +7578,7 @@ class AccountUpdate(BaseModel):
     bio: Optional[str] = Field(default=None, max_length=80)  # un petit mot sur soi
     color: Optional[str] = Field(default=None, pattern=r"^#[0-9A-Fa-f]{6}$")
     auto_backup: Optional[bool] = None  # 10.0 : une copie des réglages de ses écrans, chaque jour, sur le serveur
+    last_device: Optional[str] = Field(default=None, pattern=r"^[A-Z0-9]{6}$")  # V11 suite : le dernier écran ouvert
 
 
 class PasswordIn(BaseModel):
@@ -7622,7 +7625,9 @@ async def account_public(acc: dict) -> dict:
             # 10.0 : le dernier mail de confirmation (parti ou non, et quand), l'attente avant « Renvoyer », la sauvegarde
             "verify_mail": None if acc.get("verified") else acc.get("verify_mail"),
             "verify_wait": 0 if acc.get("verified") else resend_wait(acc.get("verify_sends", []), time.time()),
-            "auto_backup": acc.get("auto_backup", True), "backup_at": acc.get("backup_at")}
+            "auto_backup": acc.get("auto_backup", True), "backup_at": acc.get("backup_at"),
+            # V11 suite (point 11) : en se connectant sur un autre téléphone, on rouvre ce dernier écran
+            "last_device": acc.get("last_device")}
 
 
 def avatar_jpeg(b64: str) -> str:
@@ -7861,6 +7866,8 @@ async def update_account(body: AccountUpdate, authorization: Optional[str] = Hea
             upd[k] = getattr(body, k).strip()
     if body.auto_backup is not None:
         upd["auto_backup"] = body.auto_backup
+    if body.last_device is not None:
+        upd["last_device"] = body.last_device
     if upd:
         await db.accounts.update_one({"_id": acc["_id"]}, {"$set": upd})
         acc.update(upd)

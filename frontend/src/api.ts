@@ -963,6 +963,7 @@ export async function updateDevice(body: {
   music_band?: boolean;
   music_seconds?: 30 | 60 | 120 | 240;
   card_style?: CardStyle;
+  clean_now?: boolean; // V11 suite, point 6 : « Rafraîchir »
 }) {
   const id = await ensureDeviceId();
   const d = await api<Device>(`/devices/${id}`, { method: "PUT", body: JSON.stringify(body) });
@@ -1268,6 +1269,19 @@ export async function switchDevice(id: string) {
   await rememberDevice(id);
   await activateDevice(id);
   syncTile().catch(() => undefined);
+  markLastDevice(id);
+}
+// V11 suite (point 11) : le compte retient le dernier écran ouvert, pour le rouvrir en se connectant ailleurs
+let lastMarked: string | null = null;
+export function markLastDevice(id: string | null | undefined) {
+  if (!id || id === lastMarked) return;
+  lastMarked = id;
+  getToken()
+    .then((tk) => (tk ? api("/account", { method: "PUT", body: JSON.stringify({ last_device: id }) }) : null))
+    .then((acc) => acc && queryClient.setQueryData(["account"], acc))
+    .catch(() => {
+      lastMarked = null;
+    });
 }
 // Nouvel objet : un nouveau code, comme au premier lancement
 export async function newDevice(name: string) {

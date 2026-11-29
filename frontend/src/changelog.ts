@@ -16,6 +16,8 @@ export const CHANGELOG: Release[] = [
       "Réglages épurés, sans petites phrases ni doublons : Aspect de l’écran, L’objet et Famille et partage en sous-pages claires.",
       "Apparence, Langue et Accessibilité chacune à sa place ; Horaires et carte réunis ; Confidentialité dans Aide et infos.",
       "Maison disponible d’origine ; la langue du téléphone dès le premier lancement ; une présentation en six étapes.",
+      "Rafraîchir, Minuteur, Anniversaire et Météo pour l’écran ; Dernier métro et trois tailles pour vos raccourcis.",
+      "Toutes les gares de France, avec la voie et les arrivées ; votre dernier écran retrouvé en vous connectant ; le widget suit votre phrase (en grand, sur fond noir).",
       "Corrections : la feuille « Personnaliser cette page » défile ; la carte ne recharge plus ce qu’elle a déjà ; la tuile Sur mesure revient dans Style.",
     ],
   },

@@ -6,7 +6,7 @@ import { useQuery } from "@tanstack/react-query";
 // dans un fichier et la restauration (vérifiée par le serveur, puis confirmée) des réglages d'un écran.
 import { Linking, Platform } from "react-native";
 
-import { api, ApiError, BACKEND, Device, dropDevice, ensureDeviceId, getPin, getToken, linkToAccount, myDevices, queryClientRef, rememberDevice, setToken } from "@/src/api";
+import { api, ApiError, BACKEND, Device, dropDevice, ensureDeviceId, forgetMyDevice, getPin, getToken, linkToAccount, myDevices, queryClientRef, rememberDevice, setToken, switchDevice } from "@/src/api";
 import { getLang, t } from "@/src/i18n";
 
 // « 3 lieux », « 1 réveil » : le nombre et le mot, traduits ensemble (gabarits de src/i18n10/compte.ts). Une espace
@@ -34,6 +34,7 @@ export type Account = {
   verify_wait?: number; // secondes avant de pouvoir le renvoyer
   auto_backup?: boolean; // sauvegarde automatique (active d'origine)
   backup_at?: string | null; // la dernière
+  last_device?: string | null; // V11 suite : le dernier écran ouvert (sur n'importe quel téléphone)
 };
 
 export async function fetchAccount(): Promise<Account | null> {
@@ -53,10 +54,17 @@ export function useAccount() {
 }
 
 // Après la connexion : les écrans de ce téléphone rejoignent le compte, ceux du compte arrivent sur ce téléphone
+// V11 suite (point 11) : sur un téléphone neuf, le code tiré à la première ouverture n'est pas un écran — il ne
+// rejoint pas le compte (avant, chaque connexion ajoutait un « Mon écran » vide) ; on rouvre le dernier écran ouvert.
 async function syncDevices(acc: Account): Promise<Account> {
   let out = acc;
   const local = await myDevices();
+  const owned = [...acc.devices, ...acc.shared];
+  const cur = await ensureDeviceId();
+  const curDev = queryClientRef().getQueryData<Device>(["device"]) ?? (await api<Device>(`/devices/${cur}`).catch(() => null));
+  const blank = owned.length > 0 && !owned.some((x) => x.id === cur) && !(curDev?.profiles?.home?.station || curDev?.profiles?.work?.station);
   for (const d of local) {
+    if (blank && d.id === cur) continue;
     if (acc.devices.some((x) => x.id === d.id)) continue;
     try {
       out = (await linkToAccount(d.id, d.name)) ?? out;
@@ -66,6 +74,12 @@ async function syncDevices(acc: Account): Promise<Account> {
     }
   }
   for (const d of [...out.devices, ...out.shared]) await rememberDevice(d.id, d.name);
+  if (blank) {
+    const all = [...out.devices, ...out.shared];
+    const target = all.find((x) => x.id === out.last_device) ?? all[0];
+    await switchDevice(target.id);
+    await forgetMyDevice(cur);
+  }
   queryClientRef().setQueryData(["account"], out);
   return out;
 }

@@ -140,6 +140,19 @@ async function test(name, fn) {
     assert.deepEqual(r.parts[0].days, [0, 1, 2, 3, 4]);
     assert.equal(r.chips.find((c) => c.kind === "days").label, "en semaine");
   });
+  await test("V11 : « en grand sur fond noir » — deux pastilles, et rien de « pas compris »", async () => {
+    const r = await D.describeWidget("mon métro du matin et la météo, en grand sur fond noir", ctx);
+    assert.equal(r.big, true);
+    assert.equal(r.dark, true);
+    assert.deepEqual(r.chips.slice(-2).map((c) => c.label), ["En grand", "Fond noir"]);
+    assert.deepEqual(r.missed, []);
+    assert.equal(r.parts.length, 2);
+  });
+  await test("V11 : sans ces mots, ni grand ni noir", async () => {
+    const r = await D.describeWidget("le 12 et la météo", ctx);
+    assert.equal(r.big, false);
+    assert.equal(r.dark, false);
+  });
 
   console.log("activeStop");
   const part = { kind: "transit", stop: "main", station: "Abbesses", line: null, hours: [5, 12], days: [0, 1, 2, 3, 4], back: "x1" };

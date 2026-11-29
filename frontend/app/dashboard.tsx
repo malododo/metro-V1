@@ -10,6 +10,7 @@ import { WALNUT } from "@/src/components/WalnutFrame";
 import { GUIMARD } from "@/src/guimard";
 import { useFocusEffect, useRouter } from "expo-router";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useAccount } from "@/src/account";
 import { ActivityIndicator, Animated, Easing, LayoutAnimation, Linking, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import { LinearGradient } from "expo-linear-gradient";
@@ -29,7 +30,7 @@ import { useLabo } from "@/src/labo";
 import { hm } from "@/src/agenda";
 import { useQuery } from "@tanstack/react-query";
 import * as Location from "expo-location";
-import { ALERT_COLORS, alertLabels, ALERT_LEVEL_LABEL, api, CLOCK_STYLES, delayText, fetchAround, DashboardView, removeDrawing, DEFAULT_CLOCK_OPTIONS, DisplayMode, faceOptions, SCREEN_PRESETS, switchDevice, updateDevice, useMyDevices, usePendingWrites } from "@/src/api";
+import { ALERT_COLORS, alertLabels, ALERT_LEVEL_LABEL, api, CLOCK_STYLES, delayText, fetchAround, DashboardView, removeDrawing, DEFAULT_CLOCK_OPTIONS, DisplayMode, faceOptions, markLastDevice, SCREEN_PRESETS, switchDevice, updateDevice, useMyDevices, usePendingWrites } from "@/src/api";
 import { EinkPreview } from "@/src/components/EinkPreview";
 import { Group, PopMenu, Row, TINT, useGrouped } from "@/src/components/IosList";
 import { nextPhoneAlarm } from "@/modules/app-icon";
@@ -127,6 +128,11 @@ export default function Dashboard() {
   const [newsCard, dismissNews] = useNewsCard(); // V11 : le résumé de la version, une seule fois
   const activeTrip = useActiveTrip();
   const { data: screens = [] } = useMyDevices();
+  // V11 suite (point 11) : le compte retient l'écran ouvert ; dans le menu du titre, « le dernier ouvert »
+  const { data: account } = useAccount();
+  useEffect(() => {
+    if (account && device?.device_id) markLastDevice(device.device_id);
+  }, [account?.email, device?.device_id]); // eslint-disable-line react-hooks/exhaustive-deps
   // La roue crantée tourne quand on l'ouvre, et revient en place au retour
   const spin = useRef(new Animated.Value(0)).current;
   // la page à l'écran : la rame qu'on secoue (ShakeTrain) n'écoute l'accéléromètre que pendant ce temps
@@ -177,12 +183,20 @@ export default function Dashboard() {
       let h: any;
       tourPending().then((yes) => {
         if (!yes) return;
-        setHomePage(1); // V11 (D21) : la présentation commence sur Mes transports
+        setHomePage(0); // V11 suite (point 14) : la présentation commence sur Mon écran, puis passe à Mes transports
         h = setTimeout(() => setTour(true), 900);
       });
       return () => clearTimeout(h);
     }, []),
   );
+  // l'accueil suit la présentation : la bonne page, et défilée jusqu'aux raccourcis de l'écran
+  const pageScroll = useRef<(ScrollView | null)[]>([]);
+  const onTourStep = useCallback((page: 0 | 1, id: string) => {
+    setHomePage(page);
+    const sv = pageScroll.current[page];
+    if (id === "tiles") sv?.scrollToEnd({ animated: true });
+    else sv?.scrollTo({ y: 0, animated: true });
+  }, []);
   const wink = useMemo(() => dayWink(), []);
   const [phoneOffer, setPhoneOffer] = useState<{ at: number; label: string } | null>(null);
   useEffect(() => {
@@ -726,7 +740,7 @@ export default function Dashboard() {
               </Pressable>
             </View>
           ) : null}
-          <View style={s.quick} testID="screen-tiles">
+          <View style={s.quick} testID="screen-tiles" ref={tourRef("tiles")} collapsable={false}>
             {screenTiles.map((k) => (
               <View
                 key={k}
@@ -964,7 +978,7 @@ export default function Dashboard() {
         anchor={titleMenu}
         testID="screens-menu"
         value={device?.device_id}
-        options={[...screens.map((x) => ({ value: x.id, label: x.name, sub: `Code ${x.id}` })), { value: "__add", label: "Mes écrans…", sub: "Ajouter, renommer", icon: "monitor-smartphone" }]}
+        options={[...screens.map((x) => ({ value: x.id, label: x.name, sub: account?.last_device === x.id ? `Code ${x.id} · ${t("le dernier ouvert")}` : `Code ${x.id}` })), { value: "__add", label: "Mes écrans…", sub: "Ajouter, renommer", icon: "monitor-smartphone" }]}
         onClose={() => setTitleMenu(null)}
         onSelect={(id) => {
           setTitleMenu(null);
@@ -987,8 +1001,11 @@ export default function Dashboard() {
           const inBand = i === 0 || band; // Écran : bandeau vert ; Téléphone : bandeau bleu (s'il est en tête)
           return (
             <View style={{ flex: 1, paddingTop: inBand ? 0 : insets.top }}>
-              {inBand ? null : header(null, false, false, i === 0 ? undefined : "Mes transports")}
+              {inBand ? null : header(null, tour && i === 1, false, i === 0 ? undefined : "Mes transports")}
               <HomeVScroll
+                ref={(r) => {
+                  pageScroll.current[i] = r;
+                }}
                 style={{ flex: 1 }}
                 contentContainerStyle={[s.content, { paddingBottom: insets.bottom + 150 }]}  // V11 (C02) : la dernière tuile passe au-dessus de la barre
                 showsVerticalScrollIndicator={false}
@@ -1050,7 +1067,7 @@ export default function Dashboard() {
           <Text style={[s.newsBtnText, { color: colors.brandPrimary }]}>{t("Fermer")}</Text>
         </Pressable>
       </Sheet>
-      <HomeTour visible={tour} onDone={() => setTour(false)} onLink={() => router.push("/reglages/objets?add=1" as any)} />
+      <HomeTour visible={tour} onDone={() => setTour(false)} onStep={onTourStep} />
       <Sheet visible={alertsOpen} title={t("Info trafic")} onClose={() => setAlertsOpen(false)} testID="alerts-sheet">
         <View style={{ gap: 18, paddingBottom: 8 }}>
           {allAlerts.map((a) => (

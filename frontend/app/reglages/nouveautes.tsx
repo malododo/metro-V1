@@ -16,8 +16,34 @@ import { locale, t } from "@/src/i18n";
 import { installedAt, markNewsSeen } from "@/src/news";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
 
-// les nouveautés de la version (les corrections sont à part)
-const FEATURES: { art: ArtKind; title: string; sub: string; notes: string[]; go: string }[] = [
+// les nouveautés de la version (les corrections sont à part). V11 suite (point 13, maquette « Nouveautés 11.0 ») : trois
+// cartes en tête — les raccourcis à leur place, toutes les gares avec la voie, et « Et aussi » (le reste, en points).
+type Feature = { art?: ArtKind; title: string; sub?: string; notes?: string[]; list?: string[]; go?: string };
+const FEATURES: Feature[] = [
+  {
+    art: "places",
+    title: "Les raccourcis à leur place",
+    sub: "Ceux de l’écran sur Mon écran, ceux des trajets sur Mes transports.",
+    notes: ["Nouveau : Rafraîchir, Minuteur, Anniversaire et Météo pour l’écran", "Nouveau : agrandir ou réduire en douceur"],
+    go: "/dashboard",
+  },
+  {
+    art: "voie",
+    title: "Toutes les gares, avec la voie",
+    sub: "Départs et arrivées, et le tableau change dès qu’on choisit une gare.",
+    go: "/reglages/style",
+  },
+  {
+    title: "Et aussi",
+    list: [
+      "Votre dernier écran, retrouvé en vous connectant",
+      "Transport : le nombre de lignes et leur ordre",
+      "Maison : la séparation change à l’instant",
+      "Le widget suit votre phrase",
+      "L’icône et la couleur choisies, sur le téléphone",
+      "Une carte plus fluide, et les rames en direct",
+    ],
+  },
   {
     art: "accueils",
     title: "Deux accueils, deux rôles clairs",
@@ -74,20 +100,24 @@ export default function WhatsNew() {
         <Appear key={f.title} delay={40 + i * 60}>
           <View style={[s.card, { backgroundColor: g.card }]} testID={`news-${i}`}>
             <Text style={s.title}>{t(f.title)}</Text>
-            <Text style={s.sub}>{t(f.sub)}</Text>
-            <View style={{ marginTop: 14 }}>
-              <NewsArt kind={f.art} />
-            </View>
-            <Text style={s.notesHead}>{t("Notes :")}</Text>
-            {f.notes.map((n) => (
+            {f.sub ? <Text style={s.sub}>{t(f.sub)}</Text> : null}
+            {f.art ? (
+              <View style={{ marginTop: 14, marginBottom: f.art === "places" || f.art === "voie" ? -6 : 0 }}>
+                <NewsArt kind={f.art} />
+              </View>
+            ) : null}
+            {f.notes?.length ? <Text style={s.notesHead}>{t("Notes :")}</Text> : null}
+            {(f.notes ?? f.list ?? []).map((n) => (
               <View key={n} style={s.note}>
                 <Text style={s.dot}>•</Text>
                 <Text style={s.noteText}>{t(n)}</Text>
               </View>
             ))}
-            <Pressable testID={`news-try-${i}`} onPress={() => router.push(f.go as any)} hitSlop={8} style={{ alignSelf: "flex-start", marginTop: 12 }}>
-              <Text style={[s.go, { color: colors.brandPrimary }]}>{`${t("Essayer")} ›`}</Text>
-            </Pressable>
+            {f.go ? (
+              <Pressable testID={`news-try-${i}`} onPress={() => router.push(f.go as any)} hitSlop={8} style={{ alignSelf: "flex-start", marginTop: 12 }}>
+                <Text style={[s.go, { color: colors.brandPrimary }]}>{`${t("Essayer")} ›`}</Text>
+              </Pressable>
+            ) : null}
           </View>
         </Appear>
       ))}

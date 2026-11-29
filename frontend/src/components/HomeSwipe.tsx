@@ -25,13 +25,14 @@ export function HomeLink({ kind, children }: { kind: "wait" | "first"; children:
 }
 
 /** Le défilement vertical d'un accueil. */
-export function HomeVScroll(props: React.ComponentProps<typeof ScrollView>) {
+// V11 suite (point 14) : avec sa ref, la présentation fait défiler la page jusqu'à ce qu'elle montre
+export const HomeVScroll = React.forwardRef<ScrollView, React.ComponentProps<typeof ScrollView>>(function HomeVScroll(props, ref) {
   return (
     <HomeLink kind="wait">
-      <ScrollView {...props} />
+      <ScrollView ref={ref} {...props} />
     </HomeLink>
   );
-}
+});
 
 /** Au bout d'une bande horizontale, un glissement de plus (48 px) passe à l'accueil voisin. */
 export function useEdgeHandoff(size: () => { offset: number; content: number; view: number }) {

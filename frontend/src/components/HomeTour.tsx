@@ -34,22 +34,23 @@ export async function restartTour() {
   await storage.setItem("tutorial_seen", "");
 }
 
-// V11 (D21, maquettes « tuto-v11-1 » et « tuto-v11-3 », six étapes à la demande de Malo) : la présentation commence
-// sur Mes transports et apprend à se servir de l'appli ; l'écran OptiGo vient en dernier, en option (Relier · Plus tard).
-// id null : une carte au milieu, sans zone montrée.
-const STEPS: { id: string | null; title: string; text: string; pad: number; radius: number; icon?: string }[] = [
-  { id: "journey", title: "Où allez-vous ?", text: "Tapez une adresse, un lieu ou une station : OptiGo vous dit quand partir.", pad: 4, radius: -1 },
-  { id: "lines", title: "Vos lignes, en direct", text: "Les prochains départs de vos lignes et leur trafic. Touchez une ligne pour ses horaires.", pad: 4, radius: 22 },
-  { id: "shortcuts", title: "Me prévenir de partir", text: "Touchez « Me prévenir » : le téléphone sonne à l’heure de partir, marche comprise.", pad: 4, radius: 22 },
-  { id: "shortcuts", title: "Vos raccourcis, à votre main", text: "Appui long sur un raccourci : le changer, le déplacer, ou tirer son coin pour l’agrandir.", pad: 4, radius: 22 },
-  // radius -1 : la forme de l'élément (une pilule, un rond) — la moitié de son côté le plus court
-  { id: "settings", title: "Tout se règle ici", text: "Vos lieux, les notifications, les widgets, l’apparence et l’aide : tout est dans les réglages.", pad: 4, radius: -1 },
-  { id: null, icon: "monitor", title: "Vous avez un écran OptiGo ?", text: "Reliez-le maintenant, ou plus tard depuis l’onglet Mon écran. L’appli marche très bien sans.", pad: 0, radius: 0 },
+// V11 suite (point 14, maquettes « Tutoriel » 1 à 6) : six bulles, trois sur Mon écran (l'aperçu, Transport · Horloge ·
+// Maison, les raccourcis de l'écran) puis trois sur Mes transports (Où allez-vous, les lignes, les réglages) ; l'appli
+// passe toute seule d'une page à l'autre. En tête de chaque bulle : « Mon écran · 2 sur 6 » ; à la fin, « Terminer ».
+// radius -1 : la forme de l'élément (une pilule, un rond) — la moitié de son côté le plus court.
+const STEPS: { id: string; page: 0 | 1; title: string; text: string; pad: number; radius: number }[] = [
+  { id: "preview", page: 0, title: "Votre écran, en direct", text: "Ce que l’objet affiche en ce moment. « Au mur » dit quand il s’est mis à jour.", pad: 4, radius: 22 },
+  { id: "modes", page: 0, title: "Ce qu’il affiche", text: "Transport, Horloge ou Maison : touchez, l’objet change tout de suite.", pad: 4, radius: -1 },
+  { id: "tiles", page: 0, title: "Les raccourcis de l’écran", text: "Un mot, un dessin, le réveil… Appui long pour changer, tirez le coin pour agrandir.", pad: 4, radius: 22 },
+  { id: "journey", page: 1, title: "Où allez-vous ?", text: "Une adresse ou une station : OptiGo vous dit quand partir.", pad: 4, radius: -1 },
+  { id: "lines", page: 1, title: "Vos lignes, en direct", text: "Les prochains départs et le trafic. Touchez une ligne pour ses horaires.", pad: 4, radius: 22 },
+  { id: "settings", page: 1, title: "Tout se règle ici", text: "Vos lieux, l’écran, les notifications, les widgets et l’aide.", pad: 4, radius: -1 },
 ];
 type Box = { x: number; y: number; w: number; h: number };
 const DIM = "rgba(0,0,0,0.56)";
 
-export function HomeTour({ visible, onDone, onLink }: { visible: boolean; onDone: () => void; onLink?: () => void }) {
+/** `onStep` : la page (0 Mon écran, 1 Mes transports) et ce que montre l'étape, pour que l'accueil s'y place. */
+export function HomeTour({ visible, onDone, onStep }: { visible: boolean; onDone: () => void; onLink?: () => void; onStep?: (page: 0 | 1, id: string) => void }) {
   const s = useStyles();
   const { colors, scheme } = useTheme();
   const win = useWindowDimensions();
@@ -61,31 +62,26 @@ export function HomeTour({ visible, onDone, onLink }: { visible: boolean; onDone
   useEffect(() => {
     if (visible) setI(0);
   }, [visible]);
-  // la vue de l'étape, mesurée là où elle est ; une vue absente (pas encore là) : l'étape suivante
+  // la vue de l'étape, mesurée là où elle est (après que l'accueil a changé de page ou défilé) ; une vue absente : l'étape suivante
   useEffect(() => {
     if (!visible) return;
     let alive = true;
     setBox(null);
+    const st = STEPS[i];
+    const moved = i === 0 || STEPS[i - 1].page !== st.page || st.id === "tiles" || STEPS[i - 1].id === "tiles";
+    onStep?.(st.page, st.id);
     const h = setTimeout(() => {
-      const id = STEPS[i].id;
-      if (id === null) {
-        // la dernière carte, au milieu de l'écran
-        setBox({ x: 0, y: 0, w: 0, h: 0 });
-        a.setValue(reduceMotionNow() ? 1 : 0);
-        Animated.timing(a, { toValue: 1, duration: 240, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
-        return;
-      }
-      const r = targets[id];
+      const r = targets[st.id];
       if (!r) return alive && (i < STEPS.length - 1 ? setI(i + 1) : finish());
       r.measureInWindow((x, y, w, hh) => {
         if (!alive) return;
-        if (!w || !hh) return i < STEPS.length - 1 ? setI(i + 1) : finish();
-        const p = STEPS[i].pad;
+        if (!w || !hh || y > win.height || y + hh < 0) return i < STEPS.length - 1 ? setI(i + 1) : finish();
+        const p = st.pad;
         setBox({ x: x - p, y: y - p, w: w + 2 * p, h: hh + 2 * p });
         a.setValue(reduceMotionNow() ? 1 : 0);
         Animated.timing(a, { toValue: 1, duration: 240, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
       });
-    }, 260);
+    }, moved ? 650 : 280);
     return () => {
       alive = false;
       clearTimeout(h);
@@ -100,72 +96,55 @@ export function HomeTour({ visible, onDone, onLink }: { visible: boolean; onDone
   if (!visible) return null;
   const st = STEPS[i];
   const last = i === STEPS.length - 1;
-  const bubbleH = 150;
+  const bubbleH = 178;
   const r = box ? (st.radius < 0 ? Math.min(box.w, box.h) / 2 : st.radius) : 0;
   const below = !box || box.y + box.h + 12 + bubbleH < win.height - 24;
-  const top = box ? (below ? box.y + box.h + 12 : Math.max(24, box.y - 12 - bubbleH)) : win.height / 2 - bubbleH / 2;
-  const center = st.id === null;
+  const top = box ? (below ? box.y + box.h + 12 : Math.max(insets.top + 12, box.y - 12 - bubbleH)) : win.height / 2 - bubbleH / 2;
   const card = scheme === "dark" ? "#2C2C2E" : "#FFFFFF";
-  const dots = (
-    <View style={s.dots}>
-      {STEPS.map((_, k) => (
-        <View key={k} style={[s.dot, { backgroundColor: k === i ? colors.brandPrimary : colors.border }]} />
-      ))}
-    </View>
-  );
   return (
     <Modal visible transparent animationType="fade" statusBarTranslucent navigationBarTranslucent onRequestClose={finish}>
       <View style={{ flex: 1 }} testID="home-tour">
-        {box && !center ? (
+        {box ? (
           <>
             {/* le reste assombri, troué à la forme de ce qu'on montre */}
             <Svg width={win.width} height={win.height} style={{ position: "absolute", left: 0, top: 0 }} pointerEvents="none">
               <Path d={`M0 0H${win.width}V${win.height}H0Z ${roundRect(box, r)}`} fill={DIM} fillRule="evenodd" />
             </Svg>
             <View pointerEvents="none" style={[s.ring, { left: box.x, top: box.y, width: box.w, height: box.h, borderRadius: r, borderColor: colors.brandPrimary }]} />
+            <Animated.View
+              testID={`home-tour-${i + 1}`}
+              style={[
+                s.bubble,
+                { top, backgroundColor: card },
+                { opacity: a, transform: [{ translateY: a.interpolate({ inputRange: [0, 1], outputRange: [below ? -8 : 8, 0] }) }] },
+              ]}
+            >
+              <View style={s.pg}>
+                <Lucide name={st.page === 0 ? "monitor" : "smartphone"} size={15} color={colors.muted} />
+                <Text style={s.pgText}>{`${t(st.page === 0 ? "Mon écran" : "Mes transports")} · ${i + 1} ${t("sur")} ${STEPS.length}`}</Text>
+              </View>
+              <Text style={s.title}>{t(st.title)}</Text>
+              <Text style={s.text}>{t(st.text)}</Text>
+              <View style={s.actions}>
+                <View style={s.dots}>
+                  {STEPS.map((_, k) => (
+                    <View key={k} style={[s.dot, k === i ? { width: 18, backgroundColor: colors.brandPrimary } : { backgroundColor: colors.border }]} />
+                  ))}
+                </View>
+                <View style={s.right}>
+                  <Pressable onPress={finish} hitSlop={10} testID="home-tour-skip">
+                    <Text style={s.skip}>{t("Passer")}</Text>
+                  </Pressable>
+                  <Pressable onPress={() => (last ? finish() : setI(i + 1))} hitSlop={10} testID="home-tour-next" style={[s.nextBtn, { backgroundColor: colors.brandPrimary }]}>
+                    <Text style={[s.next, { color: colors.onBrandPrimary }]}>{t(last ? "Terminer" : "Suivant")}</Text>
+                  </Pressable>
+                </View>
+              </View>
+            </Animated.View>
           </>
         ) : (
           <View style={[s.dim, { left: 0, right: 0, top: 0, bottom: 0 }]} />
         )}
-        {box && center ? (
-          <Animated.View testID={`home-tour-${i + 1}`} style={[s.bubble, s.center, { top: win.height / 2 - 170, backgroundColor: card }, { opacity: a, transform: [{ scale: a.interpolate({ inputRange: [0, 1], outputRange: [0.96, 1] }) }] }]}>
-            <View style={[s.iconTile, { backgroundColor: "#2F5A4C" }]}>
-              <Lucide name={(st.icon ?? "monitor") as any} size={26} color="#FFFFFF" />
-            </View>
-            <Text style={s.title}>{t(st.title)}</Text>
-            <Text style={s.text}>{t(st.text)}</Text>
-            <Pressable testID="home-tour-link" onPress={() => (finish(), onLink?.())} style={[s.bigBtn, { backgroundColor: colors.brandPrimary }]}>
-              <Text style={[s.next, { color: colors.onBrandPrimary }]}>{t("Relier mon écran")}</Text>
-            </Pressable>
-            <Pressable testID="home-tour-later" onPress={finish} hitSlop={8} style={{ alignSelf: "center", paddingVertical: 6 }}>
-              <Text style={[s.next, { color: colors.brandPrimary }]}>{t("Plus tard")}</Text>
-            </Pressable>
-            <View style={{ alignItems: "center", marginTop: 2 }}>{dots}</View>
-          </Animated.View>
-        ) : box ? (
-          <Animated.View
-            testID={`home-tour-${i + 1}`}
-            style={[
-              s.bubble,
-              { top, backgroundColor: card },
-              { opacity: a, transform: [{ translateY: a.interpolate({ inputRange: [0, 1], outputRange: [below ? -8 : 8, 0] }) }] },
-            ]}
-          >
-            <Text style={s.title}>{t(st.title)}</Text>
-            <Text style={s.text}>{t(st.text)}</Text>
-            <View style={s.actions}>
-              {dots}
-              <View style={s.right}>
-                <Pressable onPress={finish} hitSlop={10} testID="home-tour-skip">
-                  <Text style={s.skip}>{t("Passer")}</Text>
-                </Pressable>
-                <Pressable onPress={() => (last ? finish() : setI(i + 1))} hitSlop={10} testID="home-tour-next" style={[s.nextBtn, { backgroundColor: colors.brandPrimary }]}>
-                  <Text style={[s.next, { color: colors.onBrandPrimary }]}>{t("Suivant")}</Text>
-                </Pressable>
-              </View>
-            </View>
-          </Animated.View>
-        ) : null}
       </View>
     </Modal>
   );
@@ -181,15 +160,14 @@ function roundRect(b: Box, r: number) {
 const useStyles = makeStyles((c) => ({
   dim: { position: "absolute", backgroundColor: DIM },
   ring: { position: "absolute", borderWidth: 3 },
-  center: { paddingTop: 20, paddingBottom: 16, gap: 8 },
-  iconTile: { width: 48, height: 48, borderRadius: 13, alignItems: "center", justifyContent: "center", marginBottom: 4 },
-  bigBtn: { marginTop: 10, height: 50, borderRadius: 25, alignItems: "center", justifyContent: "center" },
+  pg: { flexDirection: "row", alignItems: "center", gap: 6, marginBottom: 0 },
+  pgText: { fontFamily: fonts.semibold, fontSize: 13, color: c.muted },
   right: { flexDirection: "row", alignItems: "center", gap: 18 },
   bubble: { position: "absolute", left: 16, right: 16, borderRadius: 22, paddingHorizontal: 20, paddingTop: 18, paddingBottom: 14, gap: 6, shadowColor: "#000", shadowOpacity: 0.2, shadowRadius: 22, shadowOffset: { width: 0, height: 8 }, elevation: 12 },
   step: { fontFamily: fonts.semibold, fontSize: 15 },
   title: { fontFamily: fonts.semibold, fontSize: 20, lineHeight: 25, color: c.onSurface },
   text: { fontFamily: fonts.regular, fontSize: 16, lineHeight: 22, color: c.muted },
-  actions: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 12 },
+  actions: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 8 },
   tip: { position: "absolute", width: 14, height: 14, transform: [{ rotate: "45deg" }], borderRadius: 2 },
   dots: { flexDirection: "row", gap: 6 },
   dot: { width: 7, height: 7, borderRadius: 4 },

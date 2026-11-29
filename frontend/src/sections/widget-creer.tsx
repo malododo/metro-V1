@@ -30,7 +30,7 @@ const EXAMPLES: Record<"fr" | "en", string[]> = {
   fr: ["mon métro du matin et la météo de la salle de sport", "le 12, l’agenda et l’info trafic", "mon trajet et les anniversaires"],
   en: ["my morning metro and the weather at the gym", "the 12, my calendar and traffic info", "my route and birthdays"],
 };
-const CHIP_ICON: Record<WidgetChip["kind"], string> = { line: "train-front", moment: "clock", days: "calendar-days", weather: "cloud-sun", agenda: "calendar", alerts: "triangle-alert", birthday: "cake" };
+const CHIP_ICON: Record<WidgetChip["kind"], string> = { line: "train-front", moment: "clock", days: "calendar-days", weather: "cloud-sun", agenda: "calendar", alerts: "triangle-alert", birthday: "cake", big: "layout-dashboard", dark: "moon" };
 
 type Done = "pinned" | "manual" | "saved" | null;
 // guillemets et deux-points de la langue de l'appli (« … » : en français, “…”: en anglais, 「…」 en japonais…)
@@ -123,12 +123,13 @@ export default function WidgetCreer({ embedded = false, onCreated }: { embedded?
     };
   }, [text, device, profile]);
 
-  const recipe: WidgetRecipe | null = u?.parts.length ? { id: editing?.id ?? "apercu", text: text.trim(), parts: u.parts, created: editing?.created ?? 0 } : null;
+  const recipe: WidgetRecipe | null = u?.parts.length ? { id: editing?.id ?? "apercu", text: text.trim(), parts: u.parts, created: editing?.created ?? 0, big: u.big || undefined, dark: u.dark || undefined } : null;
   const back = recipe?.parts.some((p) => p.kind === "transit" && !!p.back && !!(p.hours || p.days?.length));
   // l'aperçu : un widget 4 × 2 à la largeur de la page, dans l'apparence des widgets (Téléphone › Widgets)
   const pw = Math.min(width, 520) - 32 - 32;
   const ph = Math.round(pw * 0.47);
-  const dark = prefs.theme === "dark" || (prefs.theme === "auto" && scheme === "dark");
+  // « sur fond noir » dans la phrase : l'aperçu passe en noir tout de suite, comme le widget sur le téléphone
+  const dark = !!recipe?.dark || prefs.theme === "dark" || (prefs.theme === "auto" && scheme === "dark");
   const d = data ?? (m.v ? widgetData(m.v) : null);
   const preview = useMemo(
     () => (recipe && d ? ComposeWidget({ d, w: pw, h: ph, dark, prefs, recipe, spots }) : null),

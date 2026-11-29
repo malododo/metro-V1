@@ -9,10 +9,9 @@ import { useRouter } from "expo-router";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Animated, Easing, LayoutAnimation, Modal, PanResponder, Pressable, StyleProp, StyleSheet, useWindowDimensions, View, ViewStyle } from "react-native";
 
-import { Alert, homeAddress, weatherIcon } from "@/src/api";
+import { Alert, homeAddress, TransitEntry, weatherIcon } from "@/src/api";
 import { hm } from "@/src/agenda";
 import { MiniMap } from "@/src/components/MiniMap";
-import { LineBadge } from "@/src/components/ui";
 import type { Measurable } from "@/src/components/HomeTour";
 import { Group, Row, useGrouped } from "@/src/components/IosList";
 import { Sheet } from "@/src/components/Sheet";
@@ -246,39 +245,63 @@ export function PhoneShortcuts({ ctx = {}, testID = "phone-shortcuts", solid = f
         return { head: t(meta.short), sub: t(meta.sub) };
     }
   };
-  // en grand : un petit tableau
+  // en grand : un petit tableau (maquette « Grand (4 places) » : l'icône et le nom en haut, la réponse au milieu,
+  // le détail en bas ; la carte remplit toute la tuile)
+  const dot = (e: TransitEntry, d = 16, ring = false) => (
+    <View key={e.id} style={[{ width: d, height: d, borderRadius: d / 2, backgroundColor: e.line.color ?? "#1C1C1E", alignItems: "center", justifyContent: "center" }, ring && { borderWidth: 2, borderColor: "#FFFFFF", width: d + 4, height: d + 4, borderRadius: d / 2 + 2 }]}>
+      <Text allowFontScaling={false} style={{ fontFamily: fonts.bold, fontSize: d * 0.56, lineHeight: d * 0.7, color: e.line.text_color ?? "#FFFFFF" }}>{e.line.code}</Text>
+    </View>
+  );
   const grandBody = (k: ShortcutKey) => {
-    if (k === "map") {
-      const place = m.device?.places?.[0]?.address ?? homeAddress(m.device);
-      return place ? (
-        <View style={{ flex: 1, borderRadius: 12, overflow: "hidden", marginTop: 6 }} pointerEvents="none">
-          <MiniMap at={{ lat: place.lat, lon: place.lon }} zoom={15} height={70} radius={12} labels={false} halo={false} />
-        </View>
-      ) : null;
-    }
-    if ((k === "alerts" || k === "timetables") && lines.length) {
+    if (k === "leave" && first && first.leave != null) {
+      const at = hm(Date.now() + Math.max(0, first.leave) * 60000);
       return (
-        <View style={{ gap: 4, marginTop: 6 }}>
-          {lines.slice(0, 2).map((e) => {
-            const warn = alertList.some((a) => a.line_codes?.includes(e.line.code));
-            return (
-              <View key={e.id} style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-                <LineBadge line={e.line} />
-                <Text style={s.grandLine} numberOfLines={1}>
-                  {k === "alerts" ? t(warn ? "Perturbée" : "Trafic normal") : [e.time, ...(e.following ?? []).slice(0, 1)].filter(Boolean).join(" · ")}
-                </Text>
+        <>
+          <Text style={s.grandBig} numberOfLines={1}>
+            {String(Math.max(0, first.leave))}
+            <Text style={s.grandBigUnit}> min</Text>
+          </Text>
+          <Text style={s.grandFoot} numberOfLines={1}>{`${t("Partez à")} ${at} · ${first.line.code} ${first.station}`}</Text>
+        </>
+      );
+    }
+    if (k === "alerts" && lines.length) {
+      const bad = lines.filter((e) => alertList.some((a) => a.line_codes?.includes(e.line.code)));
+      const ok = lines.filter((e) => !bad.includes(e));
+      const and = (xs: TransitEntry[]) => xs.map((e) => e.line.code).join(xs.length === 2 ? ` ${t("et")} ` : ", ");
+      const level = alertList.find((a) => a.line_codes?.includes(bad[0]?.line.code ?? ""))?.level ?? 1;
+      return (
+        <>
+          <View style={{ flexDirection: "row", gap: 4 }}>{lines.map((e) => dot(e, 16, true))}</View>
+          <Text style={s.grandLines} numberOfLines={2}>
+            {bad.length ? `${and(bad)} : ${t(ALERT_SHORT[level])}` : t("Trafic normal")}
+            {bad.length && ok.length ? <Text style={{ opacity: 0.85, fontFamily: fonts.medium }}>{`\n${and(ok)} : ${t("normal")}`}</Text> : null}
+          </Text>
+        </>
+      );
+    }
+    if (k === "timetables" && lines.length) {
+      const two = lines.slice(0, 2);
+      return (
+        <>
+          <View style={{ gap: 3 }}>
+            {two.map((e) => (
+              <View key={e.id} style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
+                {dot(e, 14)}
+                <Text style={s.grandLines} numberOfLines={1}>{[e.time, ...(e.following ?? []).slice(0, 1)].filter(Boolean).join(" · ")}</Text>
               </View>
-            );
-          })}
-        </View>
+            ))}
+          </View>
+          <Text style={[s.grandFoot, { opacity: 0.85 }]} numberOfLines={1}>{[...new Set(two.map((e) => e.station))].join(" · ")}</Text>
+        </>
       );
     }
     const r = rich(k);
     return (
-      <View style={{ marginTop: 4 }}>
-        <Text style={s.grandHead} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>{r.head}</Text>
-        <Text style={s.grandSub} numberOfLines={2}>{r.sub}</Text>
-      </View>
+      <>
+        <Text style={s.grandHead} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>{r.head}</Text>
+        <Text style={s.grandFoot} numberOfLines={1}>{r.sub}</Text>
+      </>
     );
   };
   const solidTile = (k: ShortcutKey, still = false) => {
@@ -286,16 +309,32 @@ export function PhoneShortcuts({ ctx = {}, testID = "phone-shortcuts", solid = f
     const x = tile(k);
     const size = sizeOf(k);
     const ring = x.on && !still ? { borderWidth: 3, borderColor: colors.onSurface } : null;
-    if (size === 2)
+    if (size === 2) {
+      if (k === "map") {
+        const place = m.device?.places?.[0]?.address ?? homeAddress(m.device);
+        return (
+          <View style={[s.solidTile, s.solidGrand, { backgroundColor: "#E9F0E6", padding: 0, overflow: "hidden" }, ring]}>
+            {place ? (
+              <View style={StyleSheet.absoluteFill} pointerEvents="none">
+                <MiniMap at={{ lat: place.lat, lon: place.lon }} zoom={15} height={122} radius={0} labels={false} halo={false} />
+              </View>
+            ) : null}
+            <View style={s.grandChip}>
+              <Text style={s.grandChipText} numberOfLines={1}>{first?.station ?? t(x.title)}</Text>
+            </View>
+          </View>
+        );
+      }
       return (
         <View style={[s.solidTile, s.solidGrand, { backgroundColor: meta.tint }, ring]}>
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+          <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
             <Lucide name={(x.icon ?? meta.icon) as any} size={20} color="#FFFFFF" />
             <Text style={s.grandTitle} numberOfLines={1}>{x.title}</Text>
           </View>
           {grandBody(k)}
         </View>
       );
+    }
     if (size === 1) {
       const r = rich(k);
       return (
@@ -343,7 +382,7 @@ export function PhoneShortcuts({ ctx = {}, testID = "phone-shortcuts", solid = f
                 <View ref={(r: any) => { refs.current[k] = r; }} collapsable={false} style={[{ width: big ? "100%" : undefined }, moving === k && { opacity: 0.55 }, ctx.offline && k === "alerts" && { opacity: 0.35 }]}>
                   {solidTile(k)}
                 </View>
-                {big ? null : <Text style={[s.solidLabel, ctx.offline && k === "alerts" && { opacity: 0.4 }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{x.title}</Text>}
+                {big ? null : <Text style={[s.solidLabel, ctx.offline && k === "alerts" && { opacity: 0.4 }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>{x.title}</Text>}
               </PressableScale>
             );
           })}
@@ -629,11 +668,15 @@ const useStyles = makeStyles((c) => ({
   solidWide: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 14, width: "100%" },
   solidWideText: { fontFamily: fonts.semibold, fontSize: 15, color: "#FFFFFF" },
   solidWideSub: { fontFamily: fonts.regular, fontSize: 12, color: "rgba(255,255,255,0.9)" },
-  solidGrand: { width: "100%", height: 126, alignItems: "stretch", justifyContent: "flex-start", padding: 12, borderRadius: 18 },
-  grandTitle: { flex: 1, fontFamily: fonts.semibold, fontSize: 13, color: "rgba(255,255,255,0.92)" },
-  grandHead: { fontFamily: fonts.bold, fontSize: 28, color: "#FFFFFF", fontVariant: ["tabular-nums"] },
-  grandSub: { fontFamily: fonts.medium, fontSize: 12.5, lineHeight: 16, color: "rgba(255,255,255,0.92)" },
-  grandLine: { flex: 1, fontFamily: fonts.semibold, fontSize: 13, color: "#FFFFFF" },
+  solidGrand: { width: "100%", height: 122, alignItems: "stretch", justifyContent: "space-between", paddingVertical: 10, paddingHorizontal: 12, borderRadius: 16 },
+  grandTitle: { flexShrink: 1, fontFamily: fonts.semibold, fontSize: 12, color: "#FFFFFF" },
+  grandHead: { fontFamily: fonts.bold, fontSize: 30, lineHeight: 34, color: "#FFFFFF", fontVariant: ["tabular-nums"] },
+  grandBig: { fontFamily: fonts.bold, fontSize: 38, lineHeight: 40, color: "#FFFFFF", fontVariant: ["tabular-nums"] },
+  grandBigUnit: { fontFamily: fonts.bold, fontSize: 14, color: "#FFFFFF" },
+  grandFoot: { fontFamily: fonts.semibold, fontSize: 12, color: "#FFFFFF" },
+  grandLines: { flexShrink: 1, fontFamily: fonts.semibold, fontSize: 13, lineHeight: 17, color: "#FFFFFF", fontVariant: ["tabular-nums"] },
+  grandChip: { position: "absolute", left: 8, bottom: 8, maxWidth: "85%", backgroundColor: "#FFFFFF", borderRadius: 10, paddingHorizontal: 8, paddingVertical: 3 },
+  grandChipText: { fontFamily: fonts.semibold, fontSize: 12, color: "#000000" },
   lifted: { position: "absolute", borderRadius: radii.tile, shadowColor: "#000", shadowOpacity: 0.18, shadowRadius: 18, shadowOffset: { width: 0, height: 8 }, elevation: 10 },
   menu: { position: "absolute", borderRadius: 14, overflow: "hidden", shadowColor: "#000", shadowOpacity: 0.16, shadowRadius: 24, shadowOffset: { width: 0, height: 10 }, elevation: 12 },
   menuItem: { height: 52, paddingHorizontal: 16, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 },

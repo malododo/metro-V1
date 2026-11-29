@@ -5,9 +5,10 @@ import Lucide from "@react-native-vector-icons/lucide";
 import { View } from "react-native";
 
 import { GUIMARD } from "@/src/guimard";
-import { useTheme } from "@/src/theme";
+import { Text } from "@/src/components/TText";
+import { inkFonts, useTheme } from "@/src/theme";
 
-export type ArtKind = "accueils" | "reveil" | "raccourcis" | "gares" | "widgets";
+export type ArtKind = "accueils" | "reveil" | "raccourcis" | "gares" | "widgets" | "places" | "voie";
 
 const bar = (w: number | string, h = 6, c = "#D9D9DE", r = 3) => <View style={{ width: w as any, height: h, borderRadius: r, backgroundColor: c }} />;
 
@@ -25,6 +26,46 @@ export function NewsArt({ kind, height = 190 }: { kind: ArtKind; height?: number
   const { scheme, colors } = useTheme();
   const bg = scheme === "dark" ? "#2C2C2E" : "#ECECF0";
   const blue = colors.brandPrimary;
+  // V11 suite (point 13, maquette « Nouveautés 11.0 ») : deux dessins plus bas (150 points), sans téléphone
+  if (kind === "places" || kind === "voie")
+    return (
+      <View style={{ height: 150, borderRadius: 18, backgroundColor: scheme === "dark" ? "#2C2C2E" : "#EEF0F4", overflow: "hidden" }} testID={`news-art-${kind}`}>
+        {kind === "places" ? (
+          <>
+            {/* les tuiles de Mon écran et de Mes transports, à côté de l'écran en noyer */}
+            <View style={{ position: "absolute", left: 24, top: 22, flexDirection: "row", gap: 8 }}>
+              {["#FF9500", "#FF3B30", "#34C759"].map((c) => (
+                <View key={c} style={{ width: 44, height: 44, borderRadius: 13, backgroundColor: c }} />
+              ))}
+            </View>
+            <View style={{ position: "absolute", left: 24, top: 80, flexDirection: "row", gap: 8 }}>
+              <View style={{ width: 96, height: 44, borderRadius: 13, backgroundColor: "#0A84FF" }} />
+              <View style={{ width: 44, height: 44, borderRadius: 13, backgroundColor: "#30B0C7" }} />
+            </View>
+            <View style={{ position: "absolute", right: 22, top: 26, width: 110, height: 100, borderRadius: 16, backgroundColor: "#2E5D48", alignItems: "center", justifyContent: "center" }}>
+              <View style={{ width: 86, height: 60, borderRadius: 8, backgroundColor: "#FFFFFF" }} />
+            </View>
+          </>
+        ) : (
+          /* le tableau d'une gare : deux trains et leur voie */
+          <View style={{ position: "absolute", left: 28, right: 28, top: 26, bottom: 26, borderRadius: 12, backgroundColor: "#5B3A22", padding: 7 }}>
+            <View style={{ flex: 1, borderRadius: 7, backgroundColor: "#FFFFFF", overflow: "hidden" }}>
+              <View style={{ backgroundColor: "#000000", paddingHorizontal: 8, paddingVertical: 4 }}>
+                <Text allowFontScaling={false} style={{ color: "#FFFFFF", fontFamily: inkFonts.bold, fontSize: 11 }}>Départs · Paris Gare de Lyon</Text>
+              </View>
+              {[["9:00 Lyon Perrache", "K"], ["9:10 Hyères", "19"]].map(([x, v], i) => (
+                <View key={v} style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingHorizontal: 8, paddingVertical: 4, borderBottomWidth: i ? 0 : 1, borderColor: "#000000" }}>
+                  <Text allowFontScaling={false} style={{ color: "#000000", fontFamily: inkFonts.bold, fontSize: 11 }}>{x}</Text>
+                  <View style={{ borderWidth: 1.5, borderColor: "#000000", paddingHorizontal: 4 }}>
+                    <Text allowFontScaling={false} style={{ color: "#000000", fontFamily: inkFonts.bold, fontSize: 11 }}>{v}</Text>
+                  </View>
+                </View>
+              ))}
+            </View>
+          </View>
+        )}
+      </View>
+    );
   return (
     <View style={{ height, borderRadius: 22, backgroundColor: bg, overflow: "hidden" }} testID={`news-art-${kind}`}>
       {kind === "accueils" ? (
