@@ -41,7 +41,7 @@ import { Sheet } from "@/src/components/Sheet";
 import { Tip } from "@/src/components/Tip";
 import { locale, t } from "@/src/i18n";
 import { PressableScale, Toggle } from "@/src/components/ui";
-import { HomeHScroll, HomeVScroll } from "@/src/components/HomeSwipe";
+import { HomeHScroll, HomeVScroll, type Scroller } from "@/src/components/HomeSwipe";
 import { HomeTabs } from "@/src/components/HomeTabs";
 import { ScreenPager } from "@/src/components/ScreenPager";
 import { screenLines } from "@/src/components/LineSheet";
@@ -190,7 +190,7 @@ export default function Dashboard() {
     }, []),
   );
   // l'accueil suit la présentation : la bonne page, et défilée jusqu'aux raccourcis de l'écran
-  const pageScroll = useRef<(ScrollView | null)[]>([]);
+  const pageScroll = useRef<(Scroller | null)[]>([]);
   const onTourStep = useCallback((page: 0 | 1, id: string) => {
     setHomePage(page);
     const sv = pageScroll.current[page];
@@ -945,8 +945,9 @@ export default function Dashboard() {
           if (k === "journey") return <View key={k}>{journeyBlock}</View>;
           if (k === "lines")
             return (
-              <View key={k} ref={tour ? tourRef("lines") : undefined} collapsable={false}>
-                <PhoneLines v={v} prefs={phoneHome} overlap={afterBand} onOpen={() => setAlertsOpen(true)} footer={aroundIn && !offline ? <Around embedded /> : null} offlineAt={offline ? dash.dataUpdatedAt : null} />
+              <View key={k}>
+                {/* la présentation montre la carte elle-même (elle remonte sur le bandeau : son cadre n'est pas celui de la vue autour) */}
+                <PhoneLines cardRef={tour ? tourRef("lines") : undefined} v={v} prefs={phoneHome} overlap={afterBand} onOpen={() => setAlertsOpen(true)} footer={aroundIn && !offline ? <Around embedded /> : null} offlineAt={offline ? dash.dataUpdatedAt : null} />
               </View>
             );
           if (k === "around") {
@@ -1340,7 +1341,7 @@ function phoneLineRows(v: any, prefs: PhoneHome): any[] {
 // en couleur dessous, les minutes en grand à droite ; « Autour de moi » peut s'y ajouter en dernière ligne.
 // V11 (D22, maquette « horsligne-v11 ») : sans réseau, un bandeau dit l'heure des données gardées, chaque ligne dit
 // « Horaire prévu » et montre l'heure du prochain passage (plus des minutes qui ne se recomptent pas en direct).
-function PhoneLines({ v, onOpen, prefs, overlap, footer, offlineAt }: { v: any; onOpen: () => void; prefs: PhoneHome; overlap?: boolean; footer?: React.ReactNode; offlineAt?: number | null }) {
+function PhoneLines({ v, onOpen, prefs, overlap, footer, offlineAt, cardRef }: { v: any; onOpen: () => void; prefs: PhoneHome; overlap?: boolean; footer?: React.ReactNode; offlineAt?: number | null; cardRef?: (r: any) => void }) {
   const s = useStyles();
   const g = useGrouped();
   const { colors } = useTheme();
@@ -1360,7 +1361,7 @@ function PhoneLines({ v, onOpen, prefs, overlap, footer, offlineAt }: { v: any; 
   if (!rows.length) return null;
   return (
     <Appear delay={40}>
-      <View style={[s.lines, s.linesC, { backgroundColor: g.card }, overlap && s.overlap]} testID="phone-lines">
+      <View ref={cardRef} collapsable={false} style={[s.lines, s.linesC, { backgroundColor: g.card }, overlap && s.overlap]} testID="phone-lines">
         {offlineAt != null ? (
           <View style={[s.offlineHead, { backgroundColor: colors.surfaceSecondary }]} testID="offline-head">
             <Lucide name="wifi-off" size={18} color={colors.muted} />

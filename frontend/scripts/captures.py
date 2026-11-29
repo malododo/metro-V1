@@ -1320,11 +1320,6 @@ localStorage.setItem("around_open", {json.dumps(json.dumps("0"))});
         scroll_all(page)
         shot(page, "v11u-nouveautes-bas", "Point 13 : Toutes les gares, avec la voie ; Et aussi")
         page.close()
-        page = open_page(ctx, "/reglages/transport", 7000)
-        shot(page, "v11u-gare-departs", "Point 4 : Gare — départs avec la voie (Gares & Connexions)")
-        if tap(page, "transport-gare-board-arrivees", 6000):
-            shot(page, "v11u-gare-arrivees", "Point 4 : Gare — arrivées, la provenance et la voie")
-        page.close()
         tour = browser.new_context(viewport={"width": 393, "height": 852}, device_scale_factor=2, is_mobile=True, has_touch=True, locale="fr-FR", timezone_id="Europe/Paris")
         tour.add_init_script(INIT.replace('localStorage.setItem("tutorial_seen", "\\"1\\"");', ""))
         tour.add_init_script('localStorage.removeItem("tutorial_seen");')

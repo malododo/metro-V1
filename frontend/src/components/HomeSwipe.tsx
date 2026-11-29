@@ -26,10 +26,11 @@ export function HomeLink({ kind, children }: { kind: "wait" | "first"; children:
 
 /** Le défilement vertical d'un accueil. */
 // V11 suite (point 14) : avec sa ref, la présentation fait défiler la page jusqu'à ce qu'elle montre
-export const HomeVScroll = React.forwardRef<ScrollView, React.ComponentProps<typeof ScrollView>>(function HomeVScroll(props, ref) {
+export type Scroller = { scrollTo: (o: { y: number; animated?: boolean }) => void; scrollToEnd: (o?: { animated?: boolean }) => void };
+export const HomeVScroll = React.forwardRef<Scroller, React.ComponentProps<typeof ScrollView>>(function HomeVScroll(props, ref) {
   return (
     <HomeLink kind="wait">
-      <ScrollView ref={ref} {...props} />
+      <ScrollView ref={ref as any} {...props} />
     </HomeLink>
   );
 });
