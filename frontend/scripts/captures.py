@@ -862,6 +862,25 @@ localStorage.setItem("around_open", {json.dumps(json.dumps("0"))});
                     changed = (now_phone != start_phone)
                     moved = abs(scrolled(tid) - before) > 3
                     rows.append((("Mes transports → Mon écran" if start_phone else "Mon écran → Mes transports"), angle, "rapide" if fast else "lent", changed, moved))
+        # le banc lui-même : un toucher vertical fait-il défiler une page simple (Réglages) ?
+        bench = None
+        try:
+            sp = ctx.new_page()
+            sp.goto(f"{APP}/settings", wait_until="networkidle", timeout=60000)
+            sp.wait_for_timeout(4000)
+            c3 = sp.context.new_cdp_session(sp)
+            top0 = sp.evaluate("() => Math.max(...[...document.querySelectorAll('div')].map(d => d.scrollTop))")
+            c3.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [{"x": 200, "y": 700}]})
+            for k in range(1, 21):
+                sp.wait_for_timeout(16)
+                c3.send("Input.dispatchTouchEvent", {"type": "touchMove", "touchPoints": [{"x": 200, "y": 700 - k * 15}]})
+            c3.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
+            sp.wait_for_timeout(800)
+            bench = sp.evaluate("() => Math.max(...[...document.querySelectorAll('div')].map(d => d.scrollTop))") - top0
+            sp.close()
+        except Exception as e:  # noqa: BLE001
+            bench = f"? {e}"[:120]
+        done.append(f"q02 banc : un toucher vertical sur Réglages fait défiler de {bench} px")
         # l'aperçu des trois écrans (Mon écran) garde son glissement
         page.mouse.click(158, 811)
         page.wait_for_timeout(900)
