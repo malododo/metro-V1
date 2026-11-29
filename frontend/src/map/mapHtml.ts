@@ -177,7 +177,7 @@ function start(){if(started)return;started=true;
   try{
     map=new maplibregl.Map({container:"map",style:cur,center:[O.lon,O.lat],zoom:O.zoom-1,minZoom:2,maxZoom:19,maxPitch:60,attributionControl:false,
       pixelRatio:Math.min(window.devicePixelRatio||1,2),validateStyle:false,dragRotate:false,pitchWithRotate:false,touchPitch:true,
-      fadeDuration:150,maxTileCacheSize:256,refreshExpiredTiles:false,renderWorldCopies:true,localIdeographFontFamily:"sans-serif"});
+      fadeDuration:150,maxTileCacheSize:256,refreshExpiredTiles:false,renderWorldCopies:false,localIdeographFontFamily:"sans-serif"});
   }catch(e){post({type:"error",why:"map"});return}
   map.touchZoomRotate.disableRotation();
   map.on("styleimagemissing",function(e){try{treeImg(e.id)}catch(x){}});
