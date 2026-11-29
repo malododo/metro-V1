@@ -3485,6 +3485,40 @@ async def map_lines(request: Request, lat: float = Query(ge=-90, le=90), lon: fl
 
 
 _NETWORK_CACHE: "OrderedDict[str, tuple]" = OrderedDict()
+# V11 (D24) : relevé du serveur netcup (etat/…, 29/11) : 4 Go de mémoire dont 2,4 libres, 42 Go de disque libres. La
+# marge sert aux réseaux préparés d'avance, sur le disque, avec un plafond (les plus anciens partent d'abord).
+NET_DISK = Path(os.environ.get("MAP_CACHE_DIR") or "/tmp/quai_map")
+NET_DISK_MAX = int(os.environ.get("MAP_CACHE_MAX_MB") or "800") * 1024 * 1024
+
+
+def _net_disk_name(key: str) -> Path:
+    return NET_DISK / (hashlib.sha1(key.encode()).hexdigest()[:20] + ".json.gz")
+
+
+def _net_disk_get(key: str) -> Optional[bytes]:
+    try:
+        f = _net_disk_name(key)
+        if f.exists() and time.time() - f.stat().st_mtime < 6 * 3600:
+            return f.read_bytes()
+    except OSError:
+        pass
+    return None
+
+
+def _net_disk_put(key: str, gz: bytes) -> None:
+    try:
+        NET_DISK.mkdir(parents=True, exist_ok=True)
+        tmp = _net_disk_name(key).with_suffix(".tmp")
+        tmp.write_bytes(gz)
+        tmp.replace(_net_disk_name(key))
+        files = sorted(NET_DISK.glob("*.json.gz"), key=lambda f: f.stat().st_mtime)
+        total = sum(f.stat().st_size for f in files)
+        while files and total > NET_DISK_MAX:  # le plafond : on oublie les plus anciens
+            old = files.pop(0)
+            total -= old.stat().st_size
+            old.unlink(missing_ok=True)
+    except OSError as e:
+        logger.info("réseau sur le disque : %s", e)
 
 
 def _drop_undrawn_stations(feats: list, undrawn: set) -> list:
@@ -3514,6 +3548,12 @@ async def _network_payload(lat: float, lon: float, modes: str = "metro,rer,train
     if hit and hit[0] > time.time():
         _NETWORK_CACHE.move_to_end(key)
         return hit[1], hit[2]
+    # V11 (D24) : le réseau déjà préparé reste aussi sur le disque (6 h) : après un redémarrage du serveur, la carte
+    # l'a tout de suite, sans relire les tracés
+    disk = _net_disk_get(key)
+    if disk is not None:
+        _NETWORK_CACHE[key] = (time.time() + 6 * 3600, disk, 3600)
+        return disk, 3600
     feats: list = []
     loading = False
     undrawn: set = set()
@@ -3538,6 +3578,8 @@ async def _network_payload(lat: float, lon: float, modes: str = "metro,rer,train
     gz = gzip.compress(body, 6)
     max_age = 0 if loading else 3600
     _NETWORK_CACHE[key] = (time.time() + (30 if loading else 6 * 3600), gz, max_age)
+    if not loading:
+        _net_disk_put(key, gz)
     while len(_NETWORK_CACHE) > 40:
         _NETWORK_CACHE.popitem(last=False)
     return gz, max_age

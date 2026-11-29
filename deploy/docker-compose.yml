@@ -9,6 +9,8 @@ services:
       GTFS_KEEP: "4"                 # 4 réseaux d'horaires gardés en mémoire (16 avant)
       GTFS_CACHE_DIR: /cache/gtfs    # les fichiers d'horaires téléchargés restent sur le disque entre deux redémarrages
       WARM_MAP: "1"                  # la carte d'Île-de-France préparée dès le démarrage (sinon seulement sur Render)
+      MAP_CACHE_DIR: /cache/map      # V11 (D24) : les réseaux de la carte préparés restent sur le disque (6 h)
+      MAP_CACHE_MAX_MB: "800"        # … avec un plafond (42 Go libres relevés le 29/11, on en prend peu)
     volumes:
       - cache:/cache
       # V10, point 8 bis : les mises à jour de l'appli (recopiées de la branche « ota » par update.sh) et la clé qui les

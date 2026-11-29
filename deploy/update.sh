@@ -34,5 +34,15 @@ if [ "$(git rev-parse HEAD)" != "$(git rev-parse origin/main)" ]; then
 fi
 cd /opt/quai
 bash deploy/web-copy.sh
+# V11 (D24) : une fois par semaine, le ménage de Docker (relevé du 29/11 : 7,9 Go de volumes sans conteneur, 1 Go de cache de construction ;
+# l'image des captures reste). Les volumes nommés en service (base, caches, Caddy) ne sont pas touchés.
+STAMP=/opt/quai-prune.stamp
+if [ ! -f "$STAMP" ] || [ -n "$(find "$STAMP" -mtime +6 2>/dev/null)" ]; then
+  docker image prune -f >/dev/null 2>&1 || true   # seulement les images orphelines (celle des captures reste)
+  docker builder prune -f --filter "until=168h" >/dev/null 2>&1 || true
+  docker volume prune -f --filter "label!=com.docker.compose.project" >/dev/null 2>&1 || true   # jamais ceux de docker compose
+  touch "$STAMP"
+  echo "Ménage Docker fait"
+fi
 exit 0
 }

@@ -22,7 +22,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { fetchJourney, Journey, JourneyProfile, MODE_LABEL, placeIcon, searchAddress, searchStations, SearchStation, TransitMode, useDevice } from "@/src/api";
 import { SubPage, TINT, ToggleRow, useGrouped } from "@/src/components/IosList";
 import { Sheet } from "@/src/components/Sheet";
-import { measureRect, Rect, ZoomPage } from "@/src/components/ZoomPage";
+import { measureRect, Rect } from "@/src/components/ZoomPage";
 import { Text, TextInput } from "@/src/components/TText";
 import { LineBadge, PressableScale, Segmented } from "@/src/components/ui";
 import { Wheel, WheelGroup } from "@/src/components/Wheel";
@@ -376,9 +376,10 @@ export default function JourneyPage() {
 
       {/* « Partir maintenant ▾ » (partir à, arriver à), les options et le favori */}
       <View style={s.whenRow}>
-        <Pressable testID="journey-when" onPress={() => setSheet("time")} hitSlop={8} style={s.when}>
-          <Text style={[s.whenText, { color: colors.brandPrimary }]} numberOfLines={1}>{whenLabel}</Text>
-          <Lucide name="chevron-down" size={16} color={colors.brandPrimary} />
+        {/* maquette « itin-v11 » : deux pastilles blanches, « Arriver avant 9:00 ▾ » puis « Marge 10 min » */}
+        <Pressable testID="journey-when" onPress={() => setSheet("time")} hitSlop={8} style={[s.when, s.marginChip, { backgroundColor: g.card }]}>
+          <Text style={[s.whenText, { color: colors.onSurface }]} numberOfLines={1}>{whenLabel}</Text>
+          <Lucide name="chevron-down" size={16} color={colors.onSurface} />
         </Pressable>
         {arriveBy ? (
           <Pressable
@@ -743,7 +744,6 @@ function JourneyDetail({ j, v, calm, from, to, rect, onClose, onGo, onShare, onP
 }) {
   const s = useStyles();
   const g = useGrouped();
-  const insets = useSafeAreaInsets();
   const { colors } = useTheme();
   const [stopsOpen, setStopsOpen] = useState<number | null>(null);
   const [lab] = useLabo();
@@ -833,71 +833,63 @@ function JourneyDetail({ j, v, calm, from, to, rect, onClose, onGo, onShare, onP
       </TRow>,
     );
   const far = j.dep_ts * 1000 - Date.now() > 50 * 60000;
-  // 10.0 (planche 14) : le détail est une page qui sort de la carte touchée ; en haut, un bandeau aux couleurs de la
-  // première ligne prise, avec ses lignes ; puis « 8:42 → 9:08 » en titre
-  const tint = ridesOf(j)[0]?.line.color ?? colors.brandPrimary;
+  // V11 (maquette « itin-detail-v11 ») : le détail monte en feuille par-dessus la liste (on voit encore d'où l'on vient) :
+  // « 8:12 → 8:39 », la durée et l'arrivée, ce qui change, la frise, puis « Partir » et « Vérifier mon retour »
   return (
-    <ZoomPage visible from={rect} color={g.card} onClose={onClose} testID="journey-detail">
-      {(close) => (
-    <View style={{ flex: 1, backgroundColor: g.page }}>
-      <View style={[s.dBand, { backgroundColor: tint + "26", paddingTop: insets.top + 10 }]}>
-        <View style={s.dBandTop}>
-          <Pressable testID="journey-detail-close" accessibilityRole="button" accessibilityLabel={t("Fermer")} onPress={close} hitSlop={8} style={[s.dShare, { backgroundColor: g.card }]}>
-            <Lucide name="chevron-down" size={20} color={colors.onSurface} />
-          </Pressable>
-          <Pressable testID="journey-share" accessibilityRole="button" accessibilityLabel={t("Partager")} onPress={() => onShare(j)} hitSlop={8} style={[s.dShare, { backgroundColor: g.card }]}>
-            <Lucide name="share" size={17} color={colors.onSurface} />
-          </Pressable>
-        </View>
-        <LegChain j={j} />
-      </View>
-      <ScrollView contentContainerStyle={[s.dPage, { paddingBottom: insets.bottom + 28 }]} showsVerticalScrollIndicator={false}>
-      <View style={s.dHead}>
-        <Text style={s.dTitle} accessibilityRole="header">{`${j.dep} → ${j.arr}`}</Text>
-        <Text style={s.dDur}>{`${j.minutes} min`}</Text>
-      </View>
-      <View style={{ gap: 4 }}>
-        <VerdictLine v={v} big />
-        {calm && calmLine(calm) ? <Text style={s.dCalm} testID="journey-calm">{calmLine(calm)}</Text> : null}
-      </View>
-      {/* V11 (P02 · P03, maquette « itin-detail-v11 ») : ce qui change d'habitude, et le plan B d'une correspondance serrée */}
-      {notes.map((n) => (
-        <View key={n.testID} testID={n.testID} style={[s.note11, { backgroundColor: n.tone === "warn" ? (colors.warning + "1A") : (colors.brandPrimary + "14") }]}>
-          <Text style={s.note11Text}>
-            <Text style={{ fontFamily: fonts.semibold }}>{t(n.strong)}</Text>
-            {` ${t(n.text)}`}
-          </Text>
-        </View>
-      ))}
-      <View style={s.timeline} testID="journey-timeline">{rows}</View>
-      {j.co2_g != null ? (
-        <View style={s.co2}>
-          <Lucide name="leaf" size={14} color={colors.success} />
-          <Text style={[s.co2Text, { color: colors.success }]}>{`${j.co2_g < 1000 ? `${j.co2_g} g` : `${(j.co2_g / 1000).toFixed(1).replace(".", ",")} kg`} ${t("de CO₂, environ dix fois moins qu’en voiture")}`}</Text>
-        </View>
-      ) : null}
-      <View style={{ flexDirection: "row", gap: 10 }}>
-        <PressableScale testID="journey-detail-go" onPress={() => onGo(j)} scaleTo={0.97} style={[s.go, { flex: 1, backgroundColor: colors.brandPrimary }]}>
-          <Text style={[s.goText, { color: colors.onBrandPrimary }]}>{t("Partir")}</Text>
-        </PressableScale>
-        {onReturn ? (
-          <PressableScale testID="journey-return" onPress={onReturn} scaleTo={0.97} style={[s.go, { flex: 1, backgroundColor: colors.brandHalo }]}>
-            <Text style={[s.goText, { color: colors.brandPrimary }]}>{t("Vérifier mon retour")}</Text>
+    <Sheet
+      visible
+      title={`${j.dep} → ${j.arr}`}
+      onClose={onClose}
+      testID="journey-detail"
+      right={
+        <Pressable testID="journey-share" accessibilityRole="button" accessibilityLabel={t("Partager")} onPress={() => onShare(j)} hitSlop={8} style={[s.dShare, { backgroundColor: g.page }]}>
+          <Lucide name="share" size={17} color={colors.onSurface} />
+        </Pressable>
+      }
+    >
+      <View style={{ gap: 14, paddingBottom: 6 }}>
+        <Text style={s.dSub11} numberOfLines={2}>{[`${j.minutes} min`, to].filter(Boolean).join(" · ")}</Text>
+        {v || (calm && calmLine(calm)) ? (
+          <View style={{ gap: 4, marginTop: -6 }}>
+            <VerdictLine v={v} />
+            {calm && calmLine(calm) ? <Text style={s.dCalm} testID="journey-calm">{calmLine(calm)}</Text> : null}
+          </View>
+        ) : null}
+        {/* V11 (P02 · P03) : ce qui change d'habitude, et le plan B d'une correspondance serrée */}
+        {notes.map((n) => (
+          <View key={n.testID} testID={n.testID} style={[s.note11, { backgroundColor: n.tone === "warn" ? (colors.warning + "1A") : (colors.brandPrimary + "14") }]}>
+            <Text style={s.note11Text}>
+              <Text style={{ fontFamily: fonts.semibold }}>{t(n.strong)}</Text>
+              {` ${t(n.text)}`}
+            </Text>
+          </View>
+        ))}
+        <View style={s.timeline} testID="journey-timeline">{rows}</View>
+        <View style={{ flexDirection: "row", gap: 10 }}>
+          <PressableScale testID="journey-detail-go" onPress={() => onGo(j)} scaleTo={0.97} style={[s.go, { flex: 1, backgroundColor: colors.brandPrimary }]}>
+            <Text style={[s.goText, { color: colors.onBrandPrimary }]}>{t("Partir")}</Text>
           </PressableScale>
+          {onReturn ? (
+            <PressableScale testID="journey-return" onPress={onReturn} scaleTo={0.97} style={[s.go, { flex: 1, backgroundColor: colors.brandHalo }]}>
+              <Text style={[s.goText, { color: colors.brandPrimary }]}>{t("Vérifier mon retour")}</Text>
+            </PressableScale>
+          ) : null}
+        </View>
+        {returnText ? <Text style={[s.goNote, { marginTop: -6 }]} testID="journey-return-text">{returnText}</Text> : null}
+        {j.co2_g != null ? (
+          <View style={[s.co2, { justifyContent: "center" }]}>
+            <Lucide name="leaf" size={13} color={colors.success} />
+            <Text style={[s.co2Text, { color: colors.success }]}>{`${j.co2_g < 1000 ? `${j.co2_g} g` : `${(j.co2_g / 1000).toFixed(1).replace(".", ",")} kg`} ${t("de CO₂, environ dix fois moins qu’en voiture")}`}</Text>
+          </View>
+        ) : null}
+        {far ? (
+          <Pressable testID="journey-plan" onPress={() => onPlan(j)} hitSlop={6} style={s.planLink}>
+            <Lucide name="alarm-clock" size={15} color={colors.brandPrimary} />
+            <Text style={[s.planLinkText, { color: colors.brandPrimary }]}>{t("Régler mon réveil pour ce trajet")}</Text>
+          </Pressable>
         ) : null}
       </View>
-      {returnText ? <Text style={[s.goNote, { color: colors.onSurface }]} testID="journey-return-text">{returnText}</Text> : null}
-      <Text style={s.goNote}>{t("Le trajet s’affiche sur l’objet jusqu’au départ. Le téléphone vous prévient quand partir, puis deux arrêts avant de descendre.")}</Text>
-      {far ? (
-        <Pressable testID="journey-plan" onPress={() => onPlan(j)} hitSlop={6} style={s.planLink}>
-          <Lucide name="alarm-clock" size={15} color={colors.brandPrimary} />
-          <Text style={[s.planLinkText, { color: colors.brandPrimary }]}>{t("Régler mon réveil pour ce trajet")}</Text>
-        </Pressable>
-      ) : null}
-      </ScrollView>
-    </View>
-      )}
-    </ZoomPage>
+    </Sheet>
   );
 }
 
@@ -1301,9 +1293,9 @@ const useStyles = makeStyles((c) => ({
   endSep: { height: 0.5, marginLeft: 24 },
   swap: { width: 38, height: 38, borderRadius: 19, alignItems: "center", justifyContent: "center" },
   // quand, options, favori
-  whenRow: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 12, paddingLeft: 4 },
+  whenRow: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 12 },
   when: { flexDirection: "row", alignItems: "center", gap: 4, flexShrink: 1 },
-  whenText: { fontFamily: fonts.semibold, fontSize: 16, flexShrink: 1 },
+  whenText: { fontFamily: fonts.semibold, fontSize: 15, flexShrink: 1 },
   iconBtn: { height: 36, minWidth: 36, paddingHorizontal: 9, borderRadius: 14, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 4 },
   iconBtnCount: { fontFamily: fonts.semibold, fontSize: 13 },
   lead: { marginTop: 18, paddingHorizontal: 4, fontFamily: fonts.regular, fontSize: 16, lineHeight: 22, color: c.muted },
@@ -1323,7 +1315,7 @@ const useStyles = makeStyles((c) => ({
   jadv: { fontFamily: fonts.medium, fontSize: 15 },
   jsame: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 9 },
   jsameText: { fontFamily: fonts.regular, fontSize: 15, color: c.muted },
-  marginChip: { height: 34, borderRadius: 17, paddingHorizontal: 12, alignItems: "center", justifyContent: "center" },
+  marginChip: { height: 38, borderRadius: 19, paddingHorizontal: 14, alignItems: "center", justifyContent: "center" },
   marginText: { fontFamily: fonts.medium, fontSize: 15, color: c.onSurface },
   jdep: { fontFamily: fonts.bold, fontSize: 28, letterSpacing: -0.6, color: c.onSurface, fontVariant: ["tabular-nums"] },
   jarr: { fontFamily: fonts.regular, fontSize: 16, color: c.muted, flexShrink: 1, fontVariant: ["tabular-nums"] },
@@ -1338,6 +1330,7 @@ const useStyles = makeStyles((c) => ({
   note11: { borderRadius: 16, paddingHorizontal: 14, paddingVertical: 12, marginTop: 10 },
   note11Text: { fontFamily: fonts.regular, fontSize: 15.5, lineHeight: 21, color: c.onSurface },
   goText: { fontFamily: fonts.semibold, fontSize: 16 },
+  dSub11: { fontFamily: fonts.regular, fontSize: 15, color: c.muted, marginTop: -10 },
   goNote: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: c.muted, textAlign: "center", marginTop: -4, paddingHorizontal: 6 },
   later: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 4, paddingVertical: 14 },
   laterText: { fontFamily: fonts.semibold, fontSize: 16 },
