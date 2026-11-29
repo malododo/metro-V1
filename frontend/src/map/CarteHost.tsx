@@ -13,7 +13,12 @@ export function CarteHost() {
   const path = usePathname();
   const gp = useGlobalSearchParams();
   const [on, setOn] = useState(carteWanted());
-  useEffect(() => onCarteWanted(() => setOn(true)), []);
+  useEffect(() => {
+    const off = onCarteWanted(() => setOn(true));
+    // demandée avant que ce composant écoute (ouverture directe sur /carte) : on la montre quand même
+    if (carteWanted()) setOn(true);
+    return off;
+  }, []);
   useEffect(() => {
     if (Platform.OS === "web" || (globalThis as any).__STATIC) return; // le site et les aperçus : seulement à la demande
     const id = setTimeout(requestCarte, 6000);
