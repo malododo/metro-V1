@@ -13,6 +13,13 @@ pas de cause inventée. Chaque correction est rejouée sur Android et sur le web
 | B06 | Personnaliser cette page | 10.5 | Xiaomi (Android) | Ouvrir, descendre | Atteindre la dernière ligne | Le bas reste coupé | Toujours | Bloque | **Corrigé en V11** : la feuille suit la hauteur de l'écran (src/components/Sheet.tsx) |
 | B07 | Réveil | 10.5 | Xiaomi (Android) | Suivre le réveil du téléphone | Le réveil de l'Horloge | Un autre « réveil » (rappel, appli de sommeil) | Souvent | Faux | **Corrigé dans v11, attend l'APK** (après le 1er décembre) : seules les applis d'horloge comptent ; « La suivre quand même » sinon |
 | B08 | Réveils | 10.5 | Xiaomi (Android) | Éteindre le réveil « Téléphone » | Il reste éteint | Il se rallume à la synchro | Toujours | Perd un réglage | **Corrigé en V11** : un réveil éteint à la main le reste (user_off, backend/alarms.py, 3 tests) |
+| B09 | Mode tableau | 10.5 | Web, téléphone | Ouvrir le mode tableau sur un téléphone | Les boutons tiennent dans l'écran | La rangée dépasse (412 px pour 393) ; la roue ramène à l'accueil | Toujours | Gêne | **Corrigé en V11 (Q03)** : roue retirée (sa page n'existe plus depuis D01), la rangée tient |
+| B10 | Écran d'erreur | 10.5 | Tous | Un plantage de page | Tout en français | « Show details » / « Hide details » en anglais | Rare | Gêne | **Corrigé en V11 (Q03)** : « Voir le détail » / « Masquer le détail » |
+| B11 | Compte, code PIN | 10.5 | Serveur | Voir docs/securite-v11.md | — | Partage ouvert à une adresse non confirmée ; jeton fermé encore accepté | — | Sécurité | **Corrigé en V11 (Q01)**, avec tests |
+| B12 | Accueil | 10.5 | Xiaomi (Android) | Glisser vers l'autre accueil, le doigt un peu en biais | L'autre accueil | La page défile au lieu de changer | Souvent | Gêne | **Corrigé en V11 (Q02)** : gestion des gestes native, direction choisie dès les premiers millimètres ; à confirmer sur le téléphone avec l'APK ou la mise à jour |
+
+Chasse au bug (Q03, 29/11) : les 68 pages ouvertes une à une en mode normal, sombre, anglais, réseau lent et premier
+lancement (captures « q03 ») : aucun plantage, aucun texte cassé ; une page trop large (B09).
 
 ## Comment remplir une fiche
 
