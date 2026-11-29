@@ -53,7 +53,11 @@ def open_page(ctx, route: str, wait_ms: int = 4000):
 
 with sync_playwright() as p:
     # V11 : sur le serveur netcup, le navigateur tourne dans le conteneur de Playwright (PW_WS) ; ailleurs, lancé ici
-    browser = p.chromium.connect(os.environ["PW_WS"]) if os.environ.get("PW_WS") else p.chromium.launch()
+    # La carte a besoin de WebGL : dans le conteneur, sans carte graphique, Chromium le fait au processeur (SwiftShader),
+    # à demander explicitement ; sinon l'appli montre l'ancienne carte en images (fond gris, sans lignes)
+    GL = ["--enable-unsafe-swiftshader", "--use-angle=swiftshader", "--ignore-gpu-blocklist", "--enable-webgl"]
+    browser = (p.chromium.connect(os.environ["PW_WS"], headers={"x-playwright-launch-options": json.dumps({"args": GL})})
+               if os.environ.get("PW_WS") else p.chromium.launch(args=GL))
     ctx = browser.new_context(viewport={"width": 393, "height": 852}, device_scale_factor=2, is_mobile=True, has_touch=True,
                               locale="fr-FR", timezone_id="Europe/Paris")
     ctx.add_init_script(INIT)
@@ -740,6 +744,8 @@ localStorage.setItem("around_open", {json.dumps(json.dumps("0"))});
             page = ctx.new_page()
             page.goto(f"{APP}/carte?want=lines", wait_until="networkidle", timeout=90000)
             page.wait_for_timeout(15000)
+            gl = page.evaluate("() => { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')) }")
+            done.append(f"WebGL dans le navigateur du banc : {'oui' if gl else 'non'}")
             frame = next((fr for fr in page.frames if fr != page.main_frame), None)
 
             def fly(lat, lon, z, wait=7000):
