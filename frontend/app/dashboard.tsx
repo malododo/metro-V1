@@ -1329,14 +1329,15 @@ function ShortcutTile({ icon, label, state, color, on, onPress, onLongPress, tes
   const { colors, scheme } = useTheme();
   const a = useRef(new Animated.Value(on ? 1 : 0)).current;
   useEffect(() => {
-    Animated.timing(a, { toValue: on ? 1 : 0, duration: 200, useNativeDriver: false }).start();
+    // V11 (Q05) : un fondu d'opacité (sur le fil natif) au lieu d'un mélange de couleurs (sur le fil JavaScript)
+    Animated.timing(a, { toValue: on ? 1 : 0, duration: 200, useNativeDriver: true }).start();
   }, [on, a]);
-  const bg = a.interpolate({ inputRange: [0, 1], outputRange: [scheme === "dark" ? GUIMARD.offDark : GUIMARD.off, color] });
   return (
     <PressableScale testID={testID} onPress={onPress} onLongPress={onLongPress} style={[s.sc, { backgroundColor: g.card }]} scaleTo={0.96} accessibilityLabel={`${t(label)}, ${t(state)}`}>
-      <Animated.View style={[s.scCircle, { backgroundColor: bg }]}>
+      <View style={[s.scCircle, { backgroundColor: scheme === "dark" ? GUIMARD.offDark : GUIMARD.off, overflow: "hidden" }]}>
+        <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: color, opacity: a }]} />
         <Lucide name={icon as any} size={21} color={on ? "#FFFFFF" : color} />
-      </Animated.View>
+      </View>
       <View style={{ flex: 1 }}>
         <Text style={s.scLabel} numberOfLines={1}>
           {t(label)}

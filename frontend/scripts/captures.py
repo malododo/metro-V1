@@ -932,6 +932,63 @@ localStorage.setItem("around_open", {json.dumps(json.dumps("0"))});
         (OUT / "q03-releve.txt").write_text("\n".join(f"{a} · {b} · {c} · {d}" for a, b, c, d in report) or "rien de relevé", encoding="utf-8")
         done.append(f"q03-releve.txt : {len(report)} relevés")
 
+    if want("q05"):
+        # V11 (Q05) : mesurer avant d'optimiser. Pour chaque page : le temps jusqu'au premier contenu, les blocages du fil
+        # JavaScript (tâches longues de plus de 50 ms) pendant les 8 premières secondes, et des images par seconde pendant
+        # un geste (glisser d'un accueil à l'autre, défiler). Version web, sur le serveur : utile pour comparer avant/après,
+        # pas pour la valeur exacte sur ton téléphone.
+        PERF = """
+        window.__lt = []; window.__fr = 0;
+        try { new PerformanceObserver(l => l.getEntries().forEach(e => window.__lt.push(e.duration))).observe({type: 'longtask', buffered: true}); } catch (e) {}
+        (function f(){ window.__fr++; requestAnimationFrame(f); })();
+        """
+        perf = browser.new_context(viewport={"width": 393, "height": 852}, device_scale_factor=1, is_mobile=True, has_touch=True, locale="fr-FR", timezone_id="Europe/Paris")
+        perf.add_init_script(INIT + PERF)
+        rows = []
+        for r, ready in [("/dashboard", "dashboard-screen"), ("/settings", None), ("/carte", None), ("/itineraire", None), ("/horaires", None),
+                         ("/widgets", None), ("/reglages/notifications", None), ("/reglages/transport", None), ("/reglages/style", None), ("/mon-ecran", None)]:
+            pg = perf.new_page()
+            t0 = time.time()
+            pg.goto(f"{APP}{r}", wait_until="domcontentloaded", timeout=60000)
+            try:
+                if ready:
+                    pg.get_by_test_id(ready).first.wait_for(timeout=30000)
+                else:
+                    pg.wait_for_function("() => document.body.innerText.trim().length > 40", timeout=30000)
+                first = time.time() - t0
+            except Exception:  # noqa: BLE001
+                first = None
+            pg.wait_for_timeout(8000)
+            lt = pg.evaluate("() => window.__lt")
+            fps = None
+            try:  # un geste : défiler la page (ou glisser d'un accueil à l'autre sur l'accueil)
+                f0 = pg.evaluate("() => window.__fr")
+                t1 = time.time()
+                pg.mouse.move(330, 600)
+                pg.mouse.down()
+                for k in range(30):
+                    pg.mouse.move(330 - (k * 8 if r == "/dashboard" else 0), 600 - (0 if r == "/dashboard" else k * 12))
+                    pg.wait_for_timeout(16)
+                pg.mouse.up()
+                pg.wait_for_timeout(600)
+                fps = (pg.evaluate("() => window.__fr") - f0) / (time.time() - t1)
+            except Exception:  # noqa: BLE001
+                pass
+            rows.append((r, first, len(lt), sum(lt), max(lt) if lt else 0, fps))
+            pg.close()
+        perf.close()
+        html = "<html><body style='font-family:Arial;padding:16px;font-size:13px'><h2 style='margin:0 0 8px'>Q05 · mesures (web, serveur netcup)</h2><table style='border-collapse:collapse;width:100%'>"
+        html += "<tr><th align=left>Page</th><th>1er contenu</th><th>Blocages</th><th>Total bloqué</th><th>Plus long</th><th>Images/s (geste)</th></tr>"
+        for r, first, n, tot, mx, fps in rows:
+            html += f"<tr style='border-top:1px solid #ddd'><td>{r}</td><td align=center>{'—' if first is None else f'{first:.1f} s'}</td><td align=center>{n}</td><td align=center>{tot:.0f} ms</td><td align=center style='color:{'#C2410C' if mx > 200 else '#111'}'>{mx:.0f} ms</td><td align=center>{'—' if fps is None else f'{fps:.0f}'}</td></tr>"
+        html += "</table></body></html>"
+        (OUT / "q05-mesures.txt").write_text("\n".join(f"{r}\t{first}\t{n}\t{tot:.0f}\t{mx:.0f}\t{fps}" for r, first, n, tot, mx, fps in rows), encoding="utf-8")
+        res = ctx.new_page()
+        res.set_content(html)
+        res.wait_for_timeout(300)
+        shot(res, "q05-mesures", "Q05 : temps d'affichage, blocages et images par seconde, page par page")
+        res.close()
+
     if want("v11h"):
         # V11 (D04 · P01 · P02 · P03 · P04) : un itinéraire entre deux adresses (serveur de test : trajets de démonstration)
         import urllib.parse as up
