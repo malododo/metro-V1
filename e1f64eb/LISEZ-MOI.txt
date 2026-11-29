@@ -1,0 +1,16 @@
+Captures de la vraie appli (version web, taille téléphone), 2026-11-29 19:14 UTC
+01-v11s-transport.png : Point 1 : Transport — Style, Lignes sur l’écran (pilule), Mes lignes dans l’ordre, Ajouter une ligne
+02-v11s-transport-bas.png : Point 1 : Transport — Style, Lignes sur l’écran (pilule), Mes lignes dans l’ordre, Ajouter une ligne (bas de la page)
+03-v11s-transport-2-lignes.png : Point 1 : deux lignes à l’écran — la deuxième sort de la réserve
+04-v11s-transport-2-lignes-bas.png : Point 1 : deux lignes, le bas : options et Informations › 4 sur 4
+05-v11s-informations.png : Point 1 : la sous-page Informations, quatre interrupteurs
+06-v11s-mes-lieux.png : Point 1 : Mes lieux sans « Lignes sur l’écran », les départs suivis sans poignée
+07-v11s-mes-lieux-bas.png : Point 1 : Mes lieux sans « Lignes sur l’écran », les départs suivis sans poignée (bas de la page)
+08-v11s-style.png : Point 2 : Style — six styles dessinés, un seul cadre, ✓ sur le choisi ; Magazine retiré
+09-v11s-sur-mesure.png : Point 3 : Sur mesure — l’aperçu dans le cadre en noyer, sans « Décrivez une case », sans phrases d’aide
+10-v11s-sur-mesure-bas.png : Point 3 : Sur mesure — l’aperçu dans le cadre en noyer, sans « Décrivez une case », sans phrases d’aide (bas de la page)
+11-v11s-gare-choisir.png : Point 4 (avant) : la feuille Choisir une gare, telle qu’aujourd’hui
+style Gare impossible : Locator.click: Timeout 6000ms exceeded.
+Call log:
+  - waiting for locator("[data-testid^='gare-']:not([data-testid='gare-sheet']):not([data-testid='gare-search'])").first
+  -  
