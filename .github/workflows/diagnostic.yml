@@ -2,6 +2,11 @@
 name: Diagnostic serveur
 on:
   workflow_dispatch:
+    inputs:
+      part:
+        description: "status | maquettes | arrets"
+        required: false
+        default: "status"
 permissions:
   contents: write
 jobs:
@@ -33,18 +38,23 @@ jobs:
       # style « Plans »), le réseau arrangé (tracés arrondis, stations posées sur leurs lignes) et les rames (branche
       # « maquettes-carte ») ; les images vont dans la branche « maquettes-out »
       - uses: actions/checkout@v4
+        if: inputs.part == 'maquettes'
         with:
           path: metro
       - uses: actions/checkout@v4
+        if: inputs.part == 'maquettes'
         with:
           ref: maquettes-carte
           path: mq
       - uses: actions/setup-node@v4
+        if: inputs.part == 'maquettes'
         with:
           node-version: 22
       - name: Le style de la carte de l'appli
+        if: inputs.part == 'maquettes'
         run: cd mq && node --experimental-strip-types style-dump.mjs > style.json && ls -la style.json
       - name: Rendu des maquettes
+        if: inputs.part == 'maquettes'
         env:
           PW: "1.49.0"
           TOKEN: ${{ github.token }}
@@ -65,3 +75,12 @@ jobs:
           git -c user.name=bot -c user.email=bot@example.com add -A
           git -c user.name=bot -c user.email=bot@example.com commit -qm "Maquettes de la carte"
           git push -qf "https://x-access-token:$TOKEN@github.com/${{ github.repository }}" maquettes-out
+      # V11 suite, point 15 : le référentiel des arrêts d'IDFM (les quais « Q:… » de PRIM et leurs coordonnées)
+      - name: Référentiel des arrêts (colonnes)
+        if: inputs.part == 'arrets'
+        run: |
+          curl -sSL --max-time 60 "https://data.iledefrance-mobilites.fr/api/explore/v2.1/catalog/datasets/arrets/records?limit=3" | head -c 3000; echo
+          curl -sSL --max-time 120 -o /tmp/arrets.csv "https://data.iledefrance-mobilites.fr/api/explore/v2.1/catalog/datasets/arrets/exports/csv?delimiter=%3B" -w "arrets.csv -> %{http_code} %{size_download} octets\n"
+          head -3 /tmp/arrets.csv
+          grep -c ";metro;\|;rail;\|;tram;" /tmp/arrets.csv || true
+          curl -sSL --max-time 60 "https://data.iledefrance-mobilites.fr/api/explore/v2.1/catalog/datasets/relations/records?limit=2" | head -c 1500; echo
