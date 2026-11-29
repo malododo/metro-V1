@@ -71,7 +71,7 @@ jobs:
           echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
           echo "ANDROID_SDK_ROOT=$ANDROID_HOME" >> "$GITHUB_ENV"
           mkdir -p "$HOME/.gradle"
-          printf '%s\n' "org.gradle.jvmargs=-Xmx2560m -XX:MaxMetaspaceSize=768m -XX:+UseParallelGC" "org.gradle.workers.max=2" "org.gradle.parallel=false" "kotlin.daemon.jvmargs=-Xmx1024m" "kotlin.compiler.execution.strategy=in-process" > "$HOME/.gradle/gradle.properties"
+          printf '%s\n' "org.gradle.jvmargs=-Xmx2560m -XX:MaxMetaspaceSize=768m -XX:+UseParallelGC" "org.gradle.workers.max=2" "org.gradle.parallel=false" "org.gradle.caching=true" "kotlin.daemon.jvmargs=-Xmx1024m" "kotlin.compiler.execution.strategy=in-process" > "$HOME/.gradle/gradle.properties"
           free -m; df -h / | tail -1
       - name: Mémoire d'appoint (échange temporaire de 4 Go)
         run: |
