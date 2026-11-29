@@ -8,8 +8,18 @@
 import { useSyncExternalStore } from "react";
 import { AppState, NativeModules, Platform } from "react-native";
 
-import { EXTRA, PATTERNS } from "@/src/i18n.dict";
-import { D10, P10 } from "@/src/i18n10";
+// V11 (Q05 · Q07) : les grandes tables (près de 1,5 Mo de texte) ne sont lues qu'à la première traduction : en
+// français (la langue de l'appli), elles ne sont jamais chargées, et l'ouverture de l'appli est plus rapide.
+type Row12 = readonly string[];
+let big: { EXTRA: Record<string, Row12>; PATTERNS: Record<string, string[]>; D10: Record<string, Row12>; P10: Record<string, string[]> } | null = null;
+const tables = () => {
+  if (!big) {
+    const a = require("@/src/i18n.dict");
+    const b = require("@/src/i18n10");
+    big = { EXTRA: a.EXTRA, PATTERNS: a.PATTERNS, D10: b.D10, P10: b.P10 };
+  }
+  return big!;
+};
 import { storage } from "@/src/utils/storage";
 
 export type Lang = "fr" | "en" | "it" | "de" | "zh" | "es" | "pt" | "hi" | "ru" | "nl" | "tr" | "ja" | "ko" | NewLang;
@@ -333,13 +343,17 @@ export function useLang() {
 }
 
 const own = Object.prototype.hasOwnProperty;
-const row = (k: string) => (own.call(D, k) ? D[k] : own.call(EXTRA, k) ? EXTRA[k] : own.call(D10, k) ? D10[k] : undefined);
+const row = (k: string) => {
+  if (own.call(D, k)) return D[k];
+  const { EXTRA, D10 } = tables();
+  return own.call(EXTRA, k) ? EXTRA[k] : own.call(D10, k) ? D10[k] : undefined;
+};
 const esc = (x: string) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 // Gabarits compilés une fois, les plus précis d'abord
 let compiled: { k: string; re: RegExp; out: string[] }[] | null = null;
 function patterns() {
   if (!compiled)
-    compiled = Object.entries({ ...PATTERNS, ...P10 })
+    compiled = Object.entries({ ...tables().PATTERNS, ...tables().P10 })
       .sort((a, b) => b[0].replace(/\{\d\}/g, "").length - a[0].replace(/\{\d\}/g, "").length)
       .map(([k, out]) => ({ k, re: new RegExp("^" + k.split(/(\{\d\})/).map((p) => (/^\{\d\}$/.test(p) ? "(.+?)" : esc(p))).join("") + "$"), out }));
   return compiled;
