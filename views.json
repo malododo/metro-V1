@@ -1,0 +1,164 @@
+[
+ {
+  "name": "01-carte",
+  "center": [
+   2.3318,
+   48.8786
+  ],
+  "zoom": 14.2,
+  "rames": "flat",
+  "hide": [
+   "f1",
+   "e1",
+   "z1"
+  ]
+ },
+ {
+  "name": "02-carte-3d",
+  "center": [
+   2.332,
+   48.8768
+  ],
+  "zoom": 15.1,
+  "pitch": 60,
+  "bearing": -18,
+  "rames": "wide",
+  "hide": [
+   "f1",
+   "e1",
+   "z1"
+  ]
+ },
+ {
+  "name": "03-rame",
+  "center": [
+   2.337647841144916,
+   48.88096447562595
+  ],
+  "zoom": 15.4,
+  "padding": {
+   "top": 70,
+   "bottom": 440,
+   "left": 0,
+   "right": 0
+  },
+  "rames": "flat",
+  "ring": "r1",
+  "hide": [
+   "f1",
+   "e1",
+   "z1"
+  ]
+ },
+ {
+  "name": "04-suivi",
+  "center": [
+   2.3373245105509097,
+   48.87954854493108
+  ],
+  "zoom": 15.4,
+  "padding": {
+   "top": 70,
+   "bottom": 440,
+   "left": 0,
+   "right": 0
+  },
+  "rames": "flat",
+  "ring": "f1",
+  "hide": [
+   "r1",
+   "e1",
+   "z1"
+  ]
+ },
+ {
+  "name": "05-vue-embarquee",
+  "center": [
+   2.3381044985712873,
+   48.87793561861097
+  ],
+  "zoom": 17.6,
+  "pitch": 74,
+  "bearing": 145.5230786794414,
+  "padding": {
+   "top": 360,
+   "bottom": 0,
+   "left": 0,
+   "right": 0
+  },
+  "rames": "real",
+  "only": [
+   "e1"
+  ],
+  "labels3d": true
+ },
+ {
+  "name": "06-ligne-isolee",
+  "center": [
+   2.33,
+   48.879
+  ],
+  "zoom": 13.4,
+  "padding": {
+   "top": 0,
+   "bottom": 380,
+   "left": 0,
+   "right": 0
+  },
+  "rames": "flat",
+  "dim": "12",
+  "onlyLine": "12",
+  "hide": [
+   "f1",
+   "e1",
+   "z1"
+  ]
+ },
+ {
+  "name": "07-panneau",
+  "center": [
+   2.3318,
+   48.8786
+  ],
+  "zoom": 14.2,
+  "rames": "flat",
+  "hide": [
+   "f1",
+   "e1",
+   "z1"
+  ]
+ },
+ {
+  "name": "08-sous-la-ville",
+  "center": [
+   2.33,
+   48.8772
+  ],
+  "zoom": 14.9,
+  "pitch": 55,
+  "bearing": -18,
+  "padding": {
+   "top": 0,
+   "bottom": 260,
+   "left": 0,
+   "right": 0
+  },
+  "rames": "none",
+  "depth": true
+ },
+ {
+  "name": "09-zoom-3d",
+  "center": [
+   2.328559251073454,
+   48.875774852458285
+  ],
+  "zoom": 18.0,
+  "pitch": 55,
+  "bearing": 7.51291319124519,
+  "rames": "real",
+  "ring": "z1",
+  "only": [
+   "z1"
+  ]
+ }
+]
