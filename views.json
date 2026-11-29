@@ -19,10 +19,11 @@
    2.332,
    48.8768
   ],
-  "zoom": 15.1,
+  "zoom": 15.3,
   "pitch": 60,
   "bearing": -18,
   "rames": "wide",
+  "bldOpacity": 0.8,
   "hide": [
    "f1",
    "e1",
@@ -74,14 +75,14 @@
  {
   "name": "05-vue-embarquee",
   "center": [
-   2.3381044985712873,
-   48.87793561861097
+   2.3382591636624985,
+   48.87778735345457
   ],
-  "zoom": 17.6,
-  "pitch": 74,
+  "zoom": 18.4,
+  "pitch": 64,
   "bearing": 145.5230786794414,
   "padding": {
-   "top": 360,
+   "top": 430,
    "bottom": 0,
    "left": 0,
    "right": 0
@@ -90,7 +91,7 @@
   "only": [
    "e1"
   ],
-  "labels3d": true
+  "bldOpacity": 0.6
  },
  {
   "name": "06-ligne-isolee",
@@ -152,13 +153,20 @@
    2.328559251073454,
    48.875774852458285
   ],
-  "zoom": 18.0,
-  "pitch": 55,
-  "bearing": 7.51291319124519,
+  "zoom": 18.6,
+  "pitch": 52,
+  "bearing": 42.51291319124519,
+  "padding": {
+   "top": 120,
+   "bottom": 0,
+   "left": 0,
+   "right": 0
+  },
   "rames": "real",
   "ring": "z1",
   "only": [
    "z1"
-  ]
+  ],
+  "bldOpacity": 0.55
  }
 ]

@@ -7,9 +7,17 @@
 const DEPTHS=[6,7,8,9,10,12,14,22,24,26];
 window.ready=(async()=>{
   const [style,net,rames]=await Promise.all(['style.json','net.json','rames.json'].map(u=>fetch(u).then(r=>r.json())));
-  style.sources['qh-net'].data=net;
+  style.sources['qh-net'].data=net; style.sources['qh-net'].buffer=512; style.sources['qh-net'].tolerance=0.2;
   style.sources['rames']={type:'geojson',data:rames};
   const L=style.layers;
+  const M=['match',['get','mode'],'rer',1.15,'tram',0.62,1];
+  const LW=(e)=>['interpolate',['exponential',1.4],['zoom'],11,['*',2.2+e*0.6,M],13,['*',3.8+e,M],15,['*',6.6+e*1.2,M],17,['*',11+e*1.6,M],19,['*',16+e*2,M]];
+  for(const l of L){
+    if(l.id==='qh-line') l.paint['line-width']=LW(0);
+    if(l.id==='qh-line-case') l.paint['line-width']=LW(2.6);
+    if(l.id==='qh-st'){l.paint['circle-radius']=['interpolate',['linear'],['zoom'],11,1.8,13,3.4,15,5.4,17,8];l.paint['circle-stroke-width']=['interpolate',['linear'],['zoom'],11,1,13,2,15,2.6,17,3.4];}
+    if(l.id==='qh-hub'){l.paint['circle-radius']=['interpolate',['linear'],['zoom'],9,3.4,13,6,15,8.6,17,12];l.paint['circle-stroke-width']=['interpolate',['linear'],['zoom'],9,1,13,2.4,17,3.6];}
+  }
   const at=(id)=>L.findIndex(l=>l.id===id);
   // le voile (rues effacées sous la ville), juste sous les tracés
   L.splice(at('qh-busline-case'),0,{id:'veil',type:'background',paint:{'background-color':'#FBF7EE','background-opacity':0},layout:{visibility:'none'}});
@@ -26,16 +34,16 @@ window.ready=(async()=>{
   const flat=['==',['get','part'],'rame'];
   L.push(
     {id:'r-ring',type:'circle',source:'rames',filter:['all',['==',['get','part'],'center'],['==',['get','id'],'']],paint:{'circle-radius':['interpolate',['linear'],['zoom'],14,26,16,48,18,150],'circle-color':['get','color'],'circle-opacity':0.13,'circle-stroke-color':['get','color'],'circle-stroke-width':2,'circle-pitch-alignment':'map'}},
-    {id:'r-shadow',type:'line',source:'rames',filter:flat,layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#000','line-opacity':0.22,'line-blur':2,'line-translate':[0,1.5],'line-width':['interpolate',['linear'],['zoom'],13,9,15,13,17,22]}},
-    {id:'r-case',type:'line',source:'rames',filter:flat,layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#fff','line-width':['interpolate',['linear'],['zoom'],13,8,15,12,17,20]}},
-    {id:'r-car',type:'line',source:'rames',filter:['==',['get','part'],'car'],layout:{'line-cap':'butt','line-join':'round'},paint:{'line-color':['get','color'],'line-width':['interpolate',['linear'],['zoom'],13,5.5,15,8.5,17,15]}},
-    {id:'r-cab',type:'circle',source:'rames',filter:['==',['get','part'],'head'],paint:{'circle-radius':['interpolate',['linear'],['zoom'],13,1.2,15,1.9,17,3.2],'circle-color':'#fff','circle-opacity':0.9}},
+    {id:'r-shadow',type:'line',source:'rames',filter:flat,layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#000','line-opacity':0.22,'line-blur':2,'line-translate':[0,1.5],'line-width':['interpolate',['linear'],['zoom'],13,12,15,17,17,27]}},
+    {id:'r-case',type:'line',source:'rames',filter:flat,layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#fff','line-width':['interpolate',['linear'],['zoom'],13,11,15,16,17,25]}},
+    {id:'r-car',type:'line',source:'rames',filter:['==',['get','part'],'car'],layout:{'line-cap':'butt','line-join':'round'},paint:{'line-color':['get','color'],'line-width':['interpolate',['linear'],['zoom'],13,7.6,15,11.5,17,19]}},
+    {id:'r-cab',type:'circle',source:'rames',filter:['==',['get','part'],'head'],paint:{'circle-radius':['interpolate',['linear'],['zoom'],13,1.6,15,2.5,17,4],'circle-color':'#fff','circle-opacity':0.9}},
     {id:'r3-body',type:'fill-extrusion',source:'rames',filter:['all',['==',['get','part'],'box'],['==',['get','w'],'real']],paint:{'fill-extrusion-color':['get','color'],'fill-extrusion-height':3.3,'fill-extrusion-base':0.3,'fill-extrusion-vertical-gradient':false}},
     {id:'r3-win',type:'fill-extrusion',source:'rames',filter:['all',['==',['get','part'],'win'],['==',['get','w'],'real']],paint:{'fill-extrusion-color':'#1F2833','fill-extrusion-height':2.75,'fill-extrusion-base':1.75,'fill-extrusion-vertical-gradient':false}},
     {id:'r3-roof',type:'fill-extrusion',source:'rames',filter:['all',['==',['get','part'],'box'],['==',['get','w'],'real']],paint:{'fill-extrusion-color':['get','roof'],'fill-extrusion-height':3.7,'fill-extrusion-base':3.3,'fill-extrusion-vertical-gradient':false}},
-    {id:'r3w-body',type:'fill-extrusion',source:'rames',filter:['all',['==',['get','part'],'box'],['==',['get','w'],'wide']],paint:{'fill-extrusion-color':['get','color'],'fill-extrusion-height':10,'fill-extrusion-base':0,'fill-extrusion-vertical-gradient':false}},
-    {id:'r3w-win',type:'fill-extrusion',source:'rames',filter:['all',['==',['get','part'],'win'],['==',['get','w'],'wide']],paint:{'fill-extrusion-color':'#1F2833','fill-extrusion-height':8,'fill-extrusion-base':5,'fill-extrusion-vertical-gradient':false}},
-    {id:'r3w-roof',type:'fill-extrusion',source:'rames',filter:['all',['==',['get','part'],'box'],['==',['get','w'],'wide']],paint:{'fill-extrusion-color':['get','roof'],'fill-extrusion-height':11,'fill-extrusion-base':10,'fill-extrusion-vertical-gradient':false}},
+    {id:'r3w-body',type:'fill-extrusion',source:'rames',filter:['all',['==',['get','part'],'box'],['==',['get','w'],'wide']],paint:{'fill-extrusion-color':['get','color'],'fill-extrusion-height':15,'fill-extrusion-base':0,'fill-extrusion-vertical-gradient':false}},
+    {id:'r3w-win',type:'fill-extrusion',source:'rames',filter:['all',['==',['get','part'],'win'],['==',['get','w'],'wide']],paint:{'fill-extrusion-color':'#1F2833','fill-extrusion-height':12,'fill-extrusion-base':7,'fill-extrusion-vertical-gradient':false}},
+    {id:'r3w-roof',type:'fill-extrusion',source:'rames',filter:['all',['==',['get','part'],'box'],['==',['get','w'],'wide']],paint:{'fill-extrusion-color':['get','roof'],'fill-extrusion-height':16.5,'fill-extrusion-base':15,'fill-extrusion-vertical-gradient':false}},
   );
   window.map=new maplibregl.Map({container:'m',style,center:[2.3318,48.8786],zoom:14,maxPitch:85,attributionControl:false,fadeDuration:0,preserveDrawingBuffer:true,pixelRatio:2});
   await new Promise(r=>map.on('load',r));
@@ -70,6 +78,8 @@ window.apply=async(v)=>{
   vis(['qh-line','qh-line-case','qh-st','qh-hub','qh-st-name','qh-hub-name'],!deep);
   vis(DEPTHS.flatMap(d=>['d-case-'+d,'d-line-'+d,'d-st-'+d]),deep);
   if(map.getLayer('building-3d')) vis(['building-3d'],!deep);
+  if(v.pitch){try{map.setSky({'sky-color':'#E8EEF5','horizon-color':'#F3F1EC','fog-color':'#F3F1EC','fog-ground-blend':0.55,'horizon-fog-blend':0.7,'sky-horizon-blend':0.6,'atmosphere-blend':0})}catch(e){}}
+  if(map.getLayer('building-3d')) map.setPaintProperty('building-3d','fill-extrusion-opacity',v.bldOpacity??0.88);
   map.jumpTo({center:v.center,zoom:v.zoom,pitch:v.pitch||0,bearing:v.bearing||0,padding:v.padding||{top:0,bottom:0,left:0,right:0}});
   await new Promise(r=>{let done=false;const fin=()=>{if(!done){done=true;r()}};map.once('idle',fin);setTimeout(fin,25000)});
   await new Promise(r=>setTimeout(r,800));
