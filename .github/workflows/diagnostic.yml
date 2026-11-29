@@ -2,6 +2,8 @@
 name: Diagnostic serveur
 on:
   workflow_dispatch:
+permissions:
+  contents: write
 jobs:
   status:
     runs-on: [self-hosted, netcup]  # le serveur netcup : ne compte pas dans les minutes GitHub
@@ -53,8 +55,15 @@ jobs:
                           subprocess.run(["curl", "-sS", "--max-time", "30", "-o", f"{o}/tiles/{part}_{z}_{x}_{y}.png", url])
           PY
           ls "$O/tiles" | wc -l; ls -la "$O/network.json"
-      - uses: actions/upload-artifact@v4
-        with:
-          name: maquettes-carte
-          path: ${{ runner.temp }}/maquettes
-          retention-days: 3
+      # rangés dans la branche « maquettes-data » (les artefacts d'Actions ne sont pas lisibles depuis la session)
+      - name: Ranger le fond de carte dans une branche
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          cd "$RUNNER_TEMP/maquettes"
+          gzip -kf network.json || true
+          rm -f network.json
+          git init -q && git checkout -q -b maquettes-data
+          git -c user.name=bot -c user.email=bot@example.com add -A
+          git -c user.name=bot -c user.email=bot@example.com commit -qm "Fond de carte et réseau pour les maquettes"
+          git push -qf "https://x-access-token:$TOKEN@github.com/${{ github.repository }}" maquettes-data
