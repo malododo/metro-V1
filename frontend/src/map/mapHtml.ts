@@ -183,10 +183,10 @@ function start(){if(started)return;started=true;
   map.on("styleimagemissing",function(e){try{treeImg(e.id)}catch(x){}});
   // les tuiles vectorielles ne viennent pas (réseau, serveur) : fond en images
   var got=false,fell=false;
-  function fallback(){if(got||fell)return;fell=true;raster=true;apply(cur);setAttr();post({type:"log",msg:"raster"})}
-  var timer=setTimeout(fallback,9000);
+  function fallback(why){if(got||fell)return;fell=true;raster=true;apply(cur);setAttr();post({type:"log",msg:"raster "+(why||"")})}
+  var timer=setTimeout(function(){fallback("9 s sans tuile")},9000);
   map.on("sourcedata",function(e){if(e.sourceId==="omt"&&e.tile){got=true;clearTimeout(timer)}});
-  map.on("error",function(e){var src=e&&e.sourceId;var msg=String(e&&e.error&&e.error.message||"");if(!got&&(src==="omt"||/openfreemap|tiles\\.json|planet/i.test(msg)))fallback()});
+  map.on("error",function(e){var src=e&&e.sourceId;var msg=String(e&&e.error&&e.error.message||"");if(!got&&(src==="omt"||/openfreemap|tiles\\.json|planet/i.test(msg)))fallback((src||"")+" "+msg)});
   // V10 (vitesse) : la carte se montre et reçoit ses données dès que son style est lu, sans attendre toutes les tuiles
   // de la première vue (« load ») : les stations et les lignes apparaissent pendant que le fond se dessine
   function first(){if(ready)return;ready=true;setAttr();post({type:"ready",raster:raster});

@@ -742,8 +742,21 @@ localStorage.setItem("around_open", {json.dumps(json.dumps("0"))});
         try:
             st = requests.get(f"{API}/stations/nearby", params={"lat": 48.8762, "lon": 2.3354}, timeout=30).json()["stations"][0]
             page = ctx.new_page()
+            # diagnostic du fond de carte : messages de la carte, requêtes du fond (OpenFreeMap) et erreurs de la page
+            diag = []
+            page.add_init_script("window.addEventListener('message', (e) => { try { const d = e.data && e.data.__qh; if (d) (window.__qhlog = window.__qhlog || []).push(String(d).slice(0, 300)) } catch (x) {} })")
+            page.on("console", lambda m: diag.append(f"console {m.type}: {m.text}"[:240]) if m.type in ("error", "warning") else None)
+            page.on("requestfailed", lambda r: diag.append(f"échec {r.url[:120]} : {r.failure}"[:240]))
+            page.on("response", lambda r: diag.append(f"{r.status} {r.url[:140]}") if ("openfreemap" in r.url or "qhc" in r.url) and len([d for d in diag if d[:3].isdigit()]) < 12 else None)
             page.goto(f"{APP}/carte?want=lines", wait_until="networkidle", timeout=90000)
             page.wait_for_timeout(15000)
+            try:
+                for d in (page.evaluate("() => window.__qhlog || []") or []):
+                    if '"log"' in d or '"error"' in d or '"ready"' in d:
+                        diag.append(f"carte → appli : {d}"[:240])
+            except Exception as e:  # noqa: BLE001
+                diag.append(f"journal de la carte illisible : {e}"[:200])
+            done.extend(["DIAG " + d for d in diag[:40]])
             gl = page.evaluate("() => { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')) }")
             done.append(f"WebGL dans le navigateur du banc : {'oui' if gl else 'non'}")
             frame = next((fr for fr in page.frames if fr != page.main_frame), None)
