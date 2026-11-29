@@ -1,0 +1,5 @@
+Captures de la vraie appli (version web, taille téléphone), 2026-11-29 11:03 UTC
+01-v11g-carte-loin.png : C07 : de très loin — la consigne dit « Rapprochez-vous pour voir les stations »
+02-v11g-carte-grandes.png : C07 · D25 : de loin, seulement les grandes stations (plusieurs lignes), posées sur leurs lignes
+03-v11g-carte-fiche.png : C08 · D30 · M01 : la fiche courte de Opéra — ses lignes ressortent, prochains départs, « Y aller », « Suivre la ligne »
+04-v11g-carte-retour.png : M03 : fiche fermée — la carte revient où elle était, toutes les lignes à nouveau
