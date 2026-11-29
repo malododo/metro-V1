@@ -10,12 +10,6 @@ import { getLangPref, LANG_LABEL, LangPref, langOf, phoneLocale, setLangPref, t,
 import { fonts, makeStyles, useTheme } from "@/src/theme";
 import { haptic } from "@/src/a11y";
 
-// le nom de chaque langue, en français (traduit dans la langue choisie)
-const NAME_FR: Record<Exclude<LangPref, "auto">, string> = {
-  fr: "Français", en: "Anglais", es: "Espagnol", pt: "Portugais (Brésil)", it: "Italien", de: "Allemand", ru: "Russe", hi: "Hindi", zh: "Chinois",
-  nl: "Néerlandais", tr: "Turc", ja: "Japonais", ko: "Coréen",
-  pl: "Polonais", uk: "Ukrainien", sv: "Suédois", da: "Danois", nb: "Norvégien", fi: "Finnois", cs: "Tchèque", ro: "Roumain", ca: "Catalan", el: "Grec",
-};
 // 10.0 : 23 langues, les voisines ensemble (latines, germaniques et nordiques, slaves, puis les autres alphabets)
 const ORDER: Exclude<LangPref, "auto">[] = ["fr", "en", "es", "ca", "pt", "it", "ro", "de", "nl", "sv", "da", "nb", "fi", "pl", "cs", "tr", "el", "uk", "ru", "hi", "zh", "ja", "ko"];
 
@@ -30,38 +24,37 @@ export default function Language() {
     (globalThis as any).__afterLang = "/reglages/langue"; // l'appli se redessine : on revient ici
     setLangPref(p);
   };
-  const Item = ({ k, title, sub }: { k: LangPref; title: string; sub?: string }) => {
+  // V11 (maquettes des réglages) : une ligne, un nom ; la langue du téléphone en valeur à droite, sans sous-titre
+  const Item = ({ k, title, value }: { k: LangPref; title: string; value?: string }) => {
     const on = pref === k;
     return (
       <Pressable testID={`lang-${k}`} onPress={() => pick(k)} style={({ pressed }) => [s.row, pressed && { backgroundColor: colors.surfaceTertiary }]}>
-        <View style={{ flex: 1, gap: 2 }}>
+        <View style={{ flex: 1 }}>
           {/* le nom natif n'est pas traduit : on le garde tel quel */}
           <RNText style={[s.title, on && { color: colors.brandPrimary }]}>{title}</RNText>
-          {sub ? <RNText style={s.sub}>{sub}</RNText> : null}
         </View>
+        {value ? <RNText style={s.value}>{value}</RNText> : null}
         {on ? <Lucide name="check" size={20} color={colors.brandPrimary} /> : null}
       </Pressable>
     );
   };
   return (
-    <SubPage title="Langue" back="Apparence" testID="settings-language">
+    <SubPage title="Langue" back="Réglages" testID="settings-language">
       {/* V11 (D10, maquette « langue-v11 ») : par défaut, comme le téléphone ; la langue réelle dessous */}
       <Group>
-        <Item k="auto" title={t("Comme le téléphone")} sub={LANG_LABEL[langOf(phoneLocale())]} />
+        <Item k="auto" title={t("Comme le téléphone")} value={LANG_LABEL[langOf(phoneLocale())]} />
       </Group>
-      <Group title="Choisir une autre langue" footer="Change les textes de l’appli. Les lignes et les pays couverts restent les mêmes ; l’écran de l’objet garde le français.">
-        {ORDER.map((k) => {
-          const native = LANG_LABEL[k];
-          const here = t(NAME_FR[k]);
-          return <Item key={k} k={k} title={native} sub={here !== native ? here : undefined} />;
-        })}
+      <Group title="Autres langues">
+        {ORDER.map((k) => (
+          <Item key={k} k={k} title={LANG_LABEL[k]} />
+        ))}
       </Group>
     </SubPage>
   );
 }
 
 const useStyles = makeStyles((c) => ({
-  row: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, minHeight: 56, paddingVertical: 9 },
-  title: { fontFamily: fonts.medium, fontSize: 17, color: c.onSurface },
-  sub: { fontFamily: fonts.regular, fontSize: 13.5, color: c.muted },
+  row: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, minHeight: 48, paddingVertical: 9 },
+  title: { fontFamily: fonts.regular, fontSize: 17, color: c.onSurface },
+  value: { fontFamily: fonts.regular, fontSize: 17, color: c.muted },
 }));

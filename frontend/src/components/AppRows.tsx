@@ -12,7 +12,7 @@ import { getIcon, ICON_COLORS, ICON_DESIGNS, iconImage, iconParts, subscribeIcon
 import { t } from "@/src/i18n";
 import { easterFlap } from "@/src/api";
 import { unlockGold, useGold } from "@/src/secrets";
-import { ACCENTS, fonts, makeStyles, useAppearance, useTheme } from "@/src/theme";
+import { fonts, makeStyles, useAppearance, useTheme } from "@/src/theme";
 import { haptic } from "@/src/a11y";
 
 // « Icône » : l'icône choisie, son dessin et sa couleur
@@ -26,29 +26,30 @@ export function IconRow() {
   return (
     <Pressable testID="row-icon" onPress={() => router.push("/reglages/icone" as any)} style={({ pressed }: { pressed: boolean }) => [s.row, pressed && { backgroundColor: colors.surfaceTertiary }]}>
       <Image source={iconImage(icon)} style={s.icon} contentFit="contain" />
-      <Text style={s.label}>{t("Icône")}</Text>
+      <Text style={s.label}>{t("Icône de l’appli")}</Text>
       <Text style={s.value} numberOfLines={1}>
-        {d ? `${t(d.label)} · ${t(ICON_COLORS[color]?.label ?? "")}` : ""}
+        {d ? t(d.label) : ""}
       </Text>
       <Lucide name="chevron-right" size={18} color={colors.border} />
     </Pressable>
   );
 }
 
-// « Apparence » : thème, couleur principale, police
+// « Apparence » : thème, police, couleur principale, icône (V11 : la langue et l'accessibilité ont leur propre ligne)
+const THEME_SHORT = { auto: "Auto", light: "Clair", dark: "Sombre" } as const;
 export function AppearanceRow() {
   const s = useStyles();
   const router = useRouter();
   const { colors } = useTheme();
-  const { accent } = useAppearance();
+  const { preference } = useAppearance();
   return (
     <Pressable testID="row-appearance" onPress={() => router.push("/reglages/apparence")} style={({ pressed }: { pressed: boolean }) => [s.row, pressed && { backgroundColor: colors.surfaceTertiary }]}>
       <View style={[s.tile, { backgroundColor: colors.brandPrimary }]}>
         <Lucide name="palette" size={17} color={colors.onBrandPrimary} />
       </View>
-      <Text style={s.label}>{t("Apparence et langue")}</Text>
+      <Text style={s.label}>{t("Apparence")}</Text>
       <Text style={s.value} numberOfLines={1}>
-        {t(ACCENTS[accent].label)}
+        {t(THEME_SHORT[preference] ?? "Auto")}
       </Text>
       <Lucide name="chevron-right" size={18} color={colors.border} />
     </Pressable>

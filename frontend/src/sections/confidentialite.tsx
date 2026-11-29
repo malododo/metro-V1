@@ -1,39 +1,27 @@
-// Réglages › Confidentialité : ce qui quitte le téléphone, pourquoi, combien de temps — et où le couper.
+// Aide et infos › Confidentialité : ce qui quitte le téléphone, pourquoi, combien de temps — et où le couper.
 import { useRouter } from "expo-router";
 
 import { useDevice } from "@/src/api";
 import { Group, Row, SubPage, TINT } from "@/src/components/IosList";
-import { Text } from "@/src/components/TText";
-import { t } from "@/src/i18n";
-import { fonts, makeStyles } from "@/src/theme";
 
 export default function Privacy() {
-  const s = useStyles();
   const router = useRouter();
   const { data: device } = useDevice();
   return (
-    <SubPage title="Confidentialité" testID="privacy" lead="L’objet affiche ce que vous lui envoyez, rien de plus. Voici ce qui passe par le serveur de OptiGo, et où le couper.">
-      <Group title="Envoyé à l’écran" footer="Chaque ligne s’arrête d’un toucher ; ce qui a été envoyé disparaît alors du serveur.">
-        <Row icon="calendar-days" tint={TINT.pink} label="Agenda" sub="Titre et heure des rendez-vous à venir" value={device?.agenda_on_screen ? "Oui" : "Non"} onPress={() => router.push("/reglages/agenda")} />
-        <Row icon="mail" tint={TINT.blue} label="Mails" sub="Gmail : expéditeur et objet des non lus, jamais le texte" value={device?.mail_on ? "Oui" : "Non"} onPress={() => router.push("/reglages/mails")} />
-        <Row icon="music" tint={TINT.pink} label="Musique" sub="Titre et artiste du morceau en cours, lus chez Spotify ou Last.fm" value={device?.music_band ? "Oui" : "Non"} onPress={() => router.push("/reglages/musique")} />
-        <Row icon="image" tint={TINT.teal} label="Photo et dessin" sub="L’image envoyée, en noir et blanc, jusqu’à ce que vous la retiriez" onPress={() => router.push("/reglages/photo")} />
+    <SubPage title="Confidentialité" back="Aide et infos" testID="privacy">
+      {/* V11 (maquettes des réglages) : une valeur courte à droite au lieu des explications ; le Code PIN et la Famille
+          sont dans L'objet et dans Famille et partage (plus de doublon) */}
+      <Group title="Envoyé à l’écran">
+        <Row icon="calendar-days" tint={TINT.pink} label="Agenda" value={device?.agenda_on_screen ? "Oui" : "Non"} onPress={() => router.push("/reglages/agenda")} />
+        <Row icon="mail" tint={TINT.blue} label="Mails" value={device?.mail_on ? "Oui" : "Non"} onPress={() => router.push("/reglages/mails")} />
+        <Row icon="music" tint={TINT.pink} label="Musique" value={device?.music_band ? "Oui" : "Non"} onPress={() => router.push("/reglages/musique")} />
+        <Row icon="image" tint={TINT.teal} label="Photo et dessin" onPress={() => router.push("/reglages/photo")} />
       </Group>
-      <Group title="Pour calculer" footer="Les horaires viennent d’Île-de-France Mobilités et des réseaux en données ouvertes ; la météo d’Open-Meteo. Ils ne reçoivent que des stations et des positions de lieux, jamais votre identité.">
-        <Row icon="map-pin" tint={TINT.red} label="Vos lieux" sub="Leur position, pour la marche et la météo" chevron={false} />
-        <Row icon="locate" tint={TINT.blue} label="Votre position" sub="Seulement quand vous touchez « Ma position » ou « Près de moi »" chevron={false} />
-      </Group>
-      {/* V10 : envoyés au lancement suivant pour corriger les bugs (src/crash.ts) */}
-      <Group>
-        <Row icon="bug" tint={TINT.gray} label="Rapports de plantage" sub="Le message d’erreur et la page, sans rien de personnel ; 30 jours" chevron={false} />
-      </Group>
-      <Group title="Protéger l’objet">
-        <Row icon="lock" tint={TINT.gray} label="Code PIN" value={device?.pin_set ? "Activé" : "Non"} onPress={() => router.push("/reglages/code")} />
-        <Row icon="users" tint={TINT.purple} label="Famille et partage" onPress={() => router.push("/reglages/partage")} />
+      <Group title="Utilisé pour calculer">
+        <Row icon="map-pin" tint={TINT.red} label="Vos lieux" value="Marche, météo" chevron={false} />
+        <Row icon="locate" tint={TINT.blue} label="Votre position" value="Sur demande" chevron={false} />
+        <Row icon="bug" tint={TINT.gray} label="Rapports de plantage" value="30 jours" chevron={false} />
       </Group>
     </SubPage>
   );
 }
-
-const useStyles = makeStyles((c) => ({
-}));

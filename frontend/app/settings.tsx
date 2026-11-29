@@ -18,7 +18,7 @@ import { Avatar } from "@/src/components/Avatar";
 import { AppearanceRow } from "@/src/components/AppRows";
 import { Group, Row, SubPage, TINT, useGrouped } from "@/src/components/IosList";
 import { useSettingsSearch } from "@/src/components/SettingsKit";
-import { t, useLang } from "@/src/i18n";
+import { getLangPref, LANG_LABEL, langOf, phoneLocale, t, useLang } from "@/src/i18n";
 import { laboCount, useLabo } from "@/src/labo";
 import { NOTIF_PRESET_LABEL, notifPreset } from "@/src/notify";
 import { PressableScale } from "@/src/components/ui";
@@ -92,6 +92,9 @@ export default function Settings() {
           <Group title="L’appli">
             <Row testID="row-widgets" icon="layout-dashboard" tint={TINT.indigo} label="Widgets" onPress={() => router.push("/widgets")} />
             <AppearanceRow />
+            {/* V11 (maquettes des réglages) : la langue et l'accessibilité, chacune sa ligne */}
+            <Row testID="row-language" icon="languages" tint={TINT.blue} label="Langue" value={getLangPref() === "auto" ? LANG_LABEL[langOf(phoneLocale())] : LANG_LABEL[getLangPref()]} onPress={() => router.push("/reglages/langue")} />
+            <Row testID="row-accessibility" icon="accessibility" tint={TINT.blue} label="Accessibilité" onPress={() => router.push("/reglages/accessibilite")} />
             <Row
               testID="row-labo"
               icon="flask-conical"
