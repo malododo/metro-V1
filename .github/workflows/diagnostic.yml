@@ -20,3 +20,10 @@ jobs:
           done
           echo "--- Plantages de l'appli (7 derniers jours, regroupés)"
           curl -sS --max-time 60 "$B/api/crash/summary" | python3 -m json.tool | head -c 6000; echo
+          echo "--- V11 suite, point 4 : tableau d'une gare (Paris Gare de Lyon), départs puis arrivées"
+          curl -sS --max-time 60 "$B/api/gares/board?id=sncf:87686006&board=departs" | head -c 1500; echo
+          curl -sS --max-time 60 "$B/api/gares/board?id=sncf:87686006&board=arrivees" | head -c 1500; echo
+          curl -sS --max-time 60 "$B/api/gares?q=lyon" | head -c 1500; echo
+          echo "--- Voies : le tableau public de Gares & Connexions"
+          curl -sS --max-time 30 -A "Mozilla/5.0" -H "Accept: application/json" -o /tmp/gc.json -w "gares-connexions -> %{http_code}, %{size_download} octets\n" "https://www.garesetconnexions.sncf/schedule-table/Departures/0087686006" || true
+          head -c 2500 /tmp/gc.json; echo
