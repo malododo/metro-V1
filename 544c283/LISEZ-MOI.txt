@@ -1,0 +1,13 @@
+Captures de la vraie appli (version web, taille téléphone), 2026-11-29 10:58 UTC
+01-v11g-carte-loin.png : C07 : de très loin — la consigne dit « Rapprochez-vous pour voir les stations »
+02-v11g-carte-grandes.png : C07 · D25 : de loin, seulement les grandes stations (plusieurs lignes), posées sur leurs lignes
+03-v11g-carte-fiche.png : C08 · D30 · M01 : la fiche courte de Opéra — ses lignes ressortent, prochains départs, « Y aller », « Suivre la ligne » (message non envoyé)
+appui sur map-card-close difficile : 0 élément(s) [] — Locator.click: Timeout 8000ms exceeded. Call log: - waiting for get_by_test_id("map-card-close").first
+appui sur map-card-close impossible : Locator.click: Timeout 4000ms exceeded.
+Call log:
+  - waiting for get_by_test_id("map-card-close").first
+
+06-q05-mesures.png : Q05 : temps d'affichage, blocages et images par seconde, page par page
+07-q06-carte-1.png : Q06 : carte ouverte (première fois) — prête en 1.9 s
+08-q06-carte-2.png : Q06 : carte ouverte (deuxième fois) — prête en 0.4 s
+q06 : ouverture de la carte 1.9 s puis 0.4 s
