@@ -27,7 +27,7 @@ export const SETTINGS_INDEX: SettingEntry[] = [
   E("ecran", "Aspect de l’écran", "Pause", "pause", C.orange, "/reglages/ecran-veille", "pause veille eteindre ecran allume economie"),
   E("telephone", "Mes lieux", "Absence et voyage", "plane", C.teal, "/departs", "voyage vacances absent absence parti retour"),
   E("ecran", "Réveils et son", "Son", "volume-2", C.orange, "/reglages/reveils", "volume sonnerie bip melodie carillon musique du reveil"),
-  E("ecran", "L’objet", "Batterie", "battery-medium", C.green, "/reglages/objet", "charge autonomie pile recharger"),
+  E("ecran", "L’objet", "Batterie", "battery-medium", C.green, "/reglages/batterie", "charge autonomie pile recharger"),
   E("ecran", "Réglages de l’écran", "L’objet", "rectangle-horizontal", C.gray, "/reglages/objet", "wifi wi-fi connexion connecte programme firmware mise a jour code appairage qr bouton"),
   // ---- Réglages de l'écran › Ce que l'écran montre
   E("ecran", "Ce que l’écran montre", "Envoyer à l’écran", "send", C.teal, "/reglages/envoyer", "envoyer message mot texte bandeau ecrire pensee du jour"),
@@ -49,7 +49,7 @@ export const SETTINGS_INDEX: SettingEntry[] = [
   E("ecran", "Mes lieux", "Temps de marche", "footprints", C.purple, "/reglages/marche", "marche pied pas minutes chrono marge quai"),
   // ---- Réglages de l'écran › Partage
   E("ecran", "L’objet", "Famille et partage", "users", C.purple, "/reglages/partage", "partager famille invite proche"),
-  E("ecran", "L’objet", "Code PIN", "lock", C.gray, "/reglages/objet", "code pin securite verrou"),
+  E("ecran", "L’objet", "Code PIN", "lock", C.gray, "/reglages/code", "code pin securite verrou"),
 
   // ---- Réglages du téléphone › Compte
   E("telephone", "Compte", "Compte", "user-round", C.orange, "/reglages/compte", "profil connexion mot de passe e-mail ville pas photo"),

@@ -1,25 +1,16 @@
-// Accueil › Objet : l'état de l'écran (connexion, batterie), son code, son programme et ses mises à jour par le Wi‑Fi,
-// le QR code d'appairage et ce que fait son bouton.
-import * as Clipboard from "expo-clipboard";
+// Réglages de l'écran › L'objet : son état (connexion, batterie, version et mise à jour par le Wi‑Fi), puis la batterie,
+// le code PIN et le bouton en sous-pages, et le programme à téléverser.
+import { useRouter } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
-import { useState } from "react";
-import { View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 import { Text } from "@/src/components/TText";
 
 import { BACKEND } from "@/src/api";
-import { Group, Row, SubPage, TINT } from "@/src/components/IosList";
-import { fonts, makeStyles } from "@/src/theme";
+import { Group, Row, SubPage, TINT, useGrouped } from "@/src/components/IosList";
+import { PrimaryButton } from "@/src/components/ui";
+import { t } from "@/src/i18n";
+import { fonts, makeStyles, useTheme } from "@/src/theme";
 import { useMetro } from "@/src/useMetro";
-
-const BUTTON = [
-  { gesture: "Un appui", what: "Transport ⇄ Horloge" },
-  { gesture: "Appui long", what: "Cadran suivant" },
-  { gesture: "Deux appuis", what: "Changer de trajet" },
-  { gesture: "Trois appuis", what: "QR code d’appairage" },
-  { gesture: "Appui de 4 s", what: "Tout recharger" },
-  { gesture: "Réveil : un appui", what: "Répéter" },
-  { gesture: "Réveil : appui long", what: "Arrêter" },
-];
 
 function ago(iso: string | null | undefined) {
   if (!iso) return "Jamais connecté";
@@ -32,11 +23,12 @@ function ago(iso: string | null | undefined) {
 
 export default function DeviceSettings() {
   const s = useStyles();
+  const g = useGrouped();
+  const { colors } = useTheme();
+  const router = useRouter();
   const m = useMetro();
   const d = m.device;
   const vd = m.v?.device;
-  const [qrSent, setQrSent] = useState(false);
-  const [copied, setCopied] = useState(false);
   const code = d?.device_id ?? "——————";
   const cur = d?.firmware_version ?? null;
   const latest = d?.firmware_latest ?? null;
@@ -44,88 +36,76 @@ export default function DeviceSettings() {
   const pending = !!d?.firmware_update && newer;
   const status = !vd?.paired ? "Pas encore relié" : vd.online === false ? "Hors ligne" : vd.wifi_ok === false ? "Wi‑Fi déconnecté" : "Connecté";
 
+  const level = d?.battery_level ?? null;
+  const online = !!vd?.paired && vd.online !== false && vd.wifi_ok !== false;
+  const dot = !vd?.paired ? TINT.orange : online ? TINT.green : TINT.gray;
+
+  // V11 (maquettes des réglages) : une carte d'état (connexion, batterie, version, mise à jour), puis les sous-pages.
+  // Le code d'appairage et le QR code sont dans Famille et partage (plus de doublon ici).
   return (
-    <SubPage title="Objet" testID="settings-device" lead="L’état de l’objet, son appairage, ses mises à jour et son bouton.">
-      <Group title="État" footer={!vd?.paired ? "Téléversez le programme dans l’objet, puis rejoignez le Wi‑Fi « OptiGo » avec votre téléphone pour le connecter." : undefined}>
-        <Row icon={vd?.paired && vd.online !== false ? "wifi" : "wifi-off"} tint={vd?.paired && vd.online !== false ? TINT.green : TINT.gray} label={status} value={ago(vd?.last_seen ?? d?.last_seen)} />
+    <SubPage title="L’objet" testID="settings-device-page">
+      <View style={[s.card, { backgroundColor: g.card }]} testID="device-status">
+        <View style={s.top}>
+          <View style={[s.dot, { backgroundColor: dot }]} />
+          <Text style={s.status}>{t(status)}</Text>
+          {vd?.paired ? <Text style={s.ago}>{t(ago(vd?.last_seen ?? d?.last_seen))}</Text> : null}
+        </View>
+        {vd?.paired ? (
+          <View style={s.stats}>
+            <View style={s.stat}>
+              <Text style={s.statValue}>{level != null ? `${level} %` : "—"}</Text>
+              <Text style={s.statLabel}>{t("Batterie")}</Text>
+            </View>
+            <View style={[s.sep, { backgroundColor: colors.divider }]} />
+            <View style={s.stat}>
+              <Text style={s.statValue}>{pending ? `${cur ?? "—"} → ${latest}` : `${cur ?? latest ?? "—"}`}</Text>
+              <Text style={s.statLabel}>{t(pending ? "À la prochaine connexion" : newer || latest == null ? "Version" : "À jour")}</Text>
+            </View>
+          </View>
+        ) : (
+          <Text style={s.help}>{t("Branchez l’objet, puis rejoignez le Wi‑Fi « OptiGo » avec ce téléphone.")}</Text>
+        )}
+        {newer && !pending ? (
+          <PrimaryButton testID="firmware-update" label={`${t("Mettre à jour vers la version")} ${latest}`} onPress={() => m.patchDevice({ firmware_update: true }, { firmware_update: true })} />
+        ) : null}
+        {pending ? (
+          <Pressable testID="firmware-cancel" onPress={() => m.patchDevice({ firmware_update: false }, { firmware_update: false })} style={[s.cancel, { backgroundColor: g.page }]}>
+            <Text style={[s.cancelText, { color: colors.error }]}>{t("Annuler la mise à jour")}</Text>
+          </Pressable>
+        ) : null}
+      </View>
+
+      <Group>
+        <Row testID="device-battery" icon="battery-medium" tint={TINT.green} label="Batterie" onPress={() => router.push("/reglages/batterie")} />
+        <Row testID="device-pin" icon="lock" tint={TINT.gray} label="Code PIN" value={d?.pin_set ? "Activé" : "Non"} onPress={() => router.push("/reglages/code")} />
+        <Row testID="device-button" icon="circle-dot" tint={TINT.orange} label="Le bouton" onPress={() => router.push("/reglages/bouton" as any)} />
       </Group>
 
-      <Group title="Appairage" footer="Le QR code reste 3 minutes sur l’écran. Un proche le scanne dans l’appli pour régler l’objet avec vous.">
-        <Row
-          testID="copy-pairing-code-button"
-          icon="key-round"
-          tint={TINT.blue}
-          label="Code d’appairage"
-          value={copied ? "Copié" : code}
-          chevron={false}
-          onPress={async () => {
-            await Clipboard.setStringAsync(code);
-            setCopied(true);
-            setTimeout(() => setCopied(false), 2000);
-          }}
-        />
-        <Row
-          testID="show-qr"
-          icon="qr-code"
-          tint={TINT.purple}
-          label="Afficher le QR code sur l’objet"
-          value={qrSent ? "Envoyé" : undefined}
-          chevron={false}
-          onPress={() => {
-            m.patchDevice({}, { show_qr: true });
-            setQrSent(true);
-            setTimeout(() => setQrSent(false), 180000);
-          }}
-        />
-      </Group>
-
-      <Group
-        title="Logiciel de l’objet"
-        footer={
-          latest == null
-            ? "Le premier téléversement se fait par câble (Partition Scheme : « Minimal SPIFFS »). Les suivants arrivent par le Wi‑Fi."
-            : pending
-              ? "L’objet se met à jour à sa prochaine connexion, puis redémarre tout seul."
-              : newer
-                ? `Votre objet a la version ${cur ?? "d’origine"}. La mise à jour passe par le Wi‑Fi : rien à brancher.`
-                : `Version ${cur}. À jour.`
-        }
-      >
-        <Row
-          testID="firmware-update"
-          icon="download"
-          tint={newer ? TINT.red : TINT.gray}
-          label={newer && !pending ? "Mettre à jour" : "Mise à jour"}
-          badge={newer && !pending ? 1 : undefined}
-          value={latest == null ? "—" : pending ? "Demandée" : newer ? `Version ${latest}` : "À jour"}
-          chevron={false}
-          onPress={newer && !pending ? () => m.patchDevice({ firmware_update: true }, { firmware_update: true }) : undefined}
-        />
-        {pending ? <Row icon="circle-x" tint={TINT.gray} testID="firmware-cancel" label="Annuler la mise à jour" chevron={false} onPress={() => m.patchDevice({ firmware_update: false }, { firmware_update: false })} /> : null}
+      <Group>
         <Row
           testID="download-esp32-sketch-button"
           icon="cpu"
           tint={TINT.gray}
           label="Programme à téléverser"
-          sub="Code et adresse déjà remplis"
           onPress={() => WebBrowser.openBrowserAsync(`${BACKEND}/api/esp32/sketch/${code}`)}
         />
-      </Group>
-
-      <Group title="Le bouton de l’objet">
-        {BUTTON.map((b) => (
-          <View key={b.gesture} style={s.row}>
-            <Text style={s.gesture}>{b.gesture}</Text>
-            <Text style={s.what}>{b.what}</Text>
-          </View>
-        ))}
       </Group>
     </SubPage>
   );
 }
 
 const useStyles = makeStyles((c) => ({
-  row: { minHeight: 46, paddingHorizontal: 16, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 },
-  gesture: { fontFamily: fonts.regular, fontSize: 16, color: c.onSurface },
-  what: { fontFamily: fonts.regular, fontSize: 15, color: c.muted, flexShrink: 1, textAlign: "right" },
+  card: { marginTop: 16, borderRadius: 22, padding: 16, gap: 16 },
+  top: { flexDirection: "row", alignItems: "center", gap: 8 },
+  dot: { width: 10, height: 10, borderRadius: 5 },
+  status: { flex: 1, fontFamily: fonts.semibold, fontSize: 17, color: c.onSurface },
+  ago: { fontFamily: fonts.regular, fontSize: 17, color: c.muted },
+  stats: { flexDirection: "row" },
+  stat: { flex: 1, alignItems: "center", gap: 3 },
+  statValue: { fontFamily: fonts.bold, fontSize: 24, color: c.onSurface },
+  statLabel: { fontFamily: fonts.regular, fontSize: 15, color: c.muted },
+  sep: { width: StyleSheet.hairlineWidth },
+  help: { fontFamily: fonts.regular, fontSize: 17, lineHeight: 23, color: c.onSurface },
+  cancel: { height: 46, borderRadius: 14, alignItems: "center", justifyContent: "center" },
+  cancelText: { fontFamily: fonts.semibold, fontSize: 17 },
 }));
