@@ -6,13 +6,12 @@ import { useQuery } from "@tanstack/react-query";
 import * as Linking from "expo-linking";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import React, { useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, Pressable, ScrollView, Share, useWindowDimensions, View } from "react-native";
+import { Pressable, ScrollView, Share, useWindowDimensions, View } from "react-native";
 import { Text, TextInput } from "@/src/components/TText";
 
 import {
   api,
   CardStyle,
-  CITIES,
   City,
   DashboardView,
   ExtraStop,
@@ -25,7 +24,6 @@ import {
   ResolvedWidget,
   SCREEN_PRESETS,
   ScreenPreset,
-  searchAddress,
   updateDevice,
   useDevice,
   VelibStation,
@@ -46,13 +44,12 @@ import { EinkPreview } from "@/src/components/EinkPreview";
 import { IconSheet } from "@/src/components/IconGrid";
 import { LayoutThumb } from "@/src/components/LayoutThumb";
 import { Group, MenuRow, Row, SubPage, TINT, ToggleRow, useGrouped } from "@/src/components/IosList";
+import { WalnutFrame } from "@/src/components/WalnutFrame";
 import { OptionSheet } from "@/src/components/OptionSheet";
 import { MonthGrid, Sheet } from "@/src/components/Sheet";
-import { PrimaryButton, Segmented } from "@/src/components/ui";
-import { daysLabel, describeTiles, DescribeResult, hoursLabel, placeTiles } from "@/src/describe";
+import { Segmented } from "@/src/components/ui";
+import { daysLabel, hoursLabel } from "@/src/describe";
 import { locale, t } from "@/src/i18n";
-import { iosAlert } from "@/src/components/Dialog";
-import { unlock1900 } from "@/src/secrets";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
 
 const defaults = (t: WidgetType): Record<string, any> =>
@@ -65,15 +62,6 @@ const HOME_SEPS: { value: CardStyle; label: string }[] = [
   { value: "cadre", label: "Cadres" },
   { value: "aere", label: "Rien" },
 ];
-// « de la salle de sport », « du travail », « de chez moi » : pour les exemples de phrases
-const dePlace = (p: { name: string; icon: string }) => {
-  const n = p.name.toLowerCase();
-  if (p.icon === "house" && /^(domicile|maison|chez)/.test(n)) return "de chez moi";
-  if (/^(travail|bureau|boulot|lycée|collège|parc|club)/.test(n)) return `du ${n}`;
-  if (/^(salle|maison|école|ecole|fac|gym|piscine|crèche|creche)/.test(n)) return `de la ${n}`;
-  return `de ${p.name}`;
-};
-
 // ---- grille 4 × 4 : place libre, tailles possibles, déplacements
 const cellsOf = (w: { x: number; y: number; w: number; h: number }) => {
   const out: string[] = [];
@@ -176,11 +164,8 @@ export default function ScreenEditor() {
   // la disposition modifiée ici (null : celle du profil, sinon celle que l'écran affiche par défaut)
   const [edited, setLayout] = useState<Widget[] | null>(null);
   const [sel, setSel] = useState<string | null>(null);
-  const [sheet, setSheet] = useState<null | "case" | "type" | "add" | "stop" | "velib" | "weather" | "city" | "countdown" | "compose">(null);
+  const [sheet, setSheet] = useState<null | "case" | "type" | "add" | "stop" | "velib" | "weather" | "city" | "countdown">(null);
   // 9.0 : « une case décrite avec ses mots »
-  const [desc, setDesc] = useState("");
-  const [composed, setComposed] = useState<DescribeResult | null>(null);
-  const [thinking, setThinking] = useState(false);
   const [addAt, setAddAt] = useState<{ x: number; y: number } | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const [importCode, setImportCode] = useState("");
@@ -262,66 +247,6 @@ export default function ScreenEditor() {
     openCase(id, 380);
   };
   const removeCase = (wd: Widget) => save((layout ?? []).filter((x) => x.id !== wd.id));
-  // « Mon trajet du mardi et la météo de la salle de sport » → les cases, réglées (src/describe.ts)
-  const compose = async (text: string) => {
-    const q = text.trim();
-    if (!q || thinking) return;
-    // 10.0 (easter egg) : « 1900 » met l'objet à l'heure des premières entrées du métro
-    if (q === "1900") {
-      unlock1900();
-      haptic("success");
-      await updateDevice({ display_mode: "clock", clock_style: "nouveau" }).catch(() => undefined);
-      iosAlert(t("Paris, 1900"), t("L’objet prend l’heure des premières entrées du métro. Le cadran reste dans Horloge, à la fin de la liste."));
-      return;
-    }
-    setThinking(true);
-    try {
-      const r = await describeTiles(
-        q,
-        { places: device?.places ?? [], extras: (profile?.extras ?? []) as ExtraStop[], main: profile ? { station: profile.station, line: profile.line } : null, cities: CITIES },
-        async (city) => {
-          const res = await searchAddress(city).catch(() => []);
-          const a = res.find((x) => x.kind === "city") ?? res[0];
-          return a ? { lat: a.lat, lon: a.lon, name: a.kind === "city" ? a.label : a.city || a.label } : null;
-        },
-      );
-      setComposed(r);
-      setSel(null);
-      setSheet("compose");
-    } finally {
-      setThinking(false);
-    }
-  };
-  const composedSpots = composed ? placeTiles(layout ?? [], composed.tiles, GRID_COLS, GRID_ROWS) : [];
-  const composedFits = !!composed?.tiles.length && composedSpots.every(Boolean);
-  const applyComposed = (replace: boolean) => {
-    if (!composed?.tiles.length) return;
-    const base = replace ? [] : (layout ?? []);
-    const spots = replace ? placeTiles([], composed.tiles, GRID_COLS, GRID_ROWS) : composedSpots;
-    const add: Widget[] = [];
-    composed.tiles.forEach((tl, i) => {
-      const sp = spots[i];
-      if (sp) add.push({ id: newId(tl.type), type: tl.type, ...sp, settings: { ...defaults(tl.type), ...tl.settings } });
-    });
-    setPresetOn(null);
-    save([...base, ...add]);
-    haptic("success");
-    setSheet(null);
-    setComposed(null);
-    setDesc("");
-  };
-  // des exemples tirés de vos lieux et de vos lignes
-  const examples = useMemo(() => {
-    const places = device?.places ?? [];
-    const other = places.find((p) => p.icon !== "house") ?? places[1];
-    const ex = (profile?.extras ?? [])[0] as ExtraStop | undefined;
-    return [
-      `mon trajet du mardi et la météo ${other ? dePlace(other) : "heure par heure"}`,
-      ex ? `le ${ex.line.code} le matin et l’info trafic` : "mes transports le matin et l’info trafic",
-      "l’heure à Tokyo et la lune",
-      "les anniversaires et l’agenda le week-end",
-    ];
-  }, [device?.places, profile?.extras]);
   // gestes sur l'aperçu : fonctions stables (l'aperçu est mémorisé), qui lisent toujours la disposition à jour
   const live = React.useRef({ layout, save, setMsg, openCase });
   live.current = { layout, save, setMsg, openCase };
@@ -717,7 +642,14 @@ export default function ScreenEditor() {
             ]}
           />
         )}
-        <EinkPreview view={preview} fallback={{}} editor={{ selected: sel, ...grid }} />
+        {/* V11 suite, point 3 : l'aperçu de Sur mesure dans le cadre en noyer, comme partout ailleurs */}
+        {isHome ? (
+          <EinkPreview view={preview} fallback={{}} editor={{ selected: sel, ...grid }} />
+        ) : (
+          <WalnutFrame testID="editor-frame">
+            <EinkPreview view={preview} fallback={{}} editor={{ selected: sel, ...grid }} />
+          </WalnutFrame>
+        )}
         {/* V10, point 13 : la séparation de l'écran Maison, juste sous l'aperçu, en trois choix */}
         {isHome ? (
           <View style={{ gap: 8 }}>
@@ -730,42 +662,14 @@ export default function ScreenEditor() {
             />
           </View>
         ) : null}
-        {/* 9.0 : décrire une case avec ses mots (plus sur l'écran Maison depuis la V10, point 13 : on range ses blocs soi-même) */}
-        {!isHome ? (
-        <>
-        <View style={[s.describe, { backgroundColor: g.card }]} testID="describe">
-          <Lucide name="sparkles" size={18} color={colors.brandPrimary} />
-          <TextInput
-            testID="describe-input"
-            value={desc}
-            onChangeText={setDesc}
-            placeholder={t("Décrivez une case avec vos mots…")}
-            placeholderTextColor={colors.muted}
-            returnKeyType="go"
-            onSubmitEditing={() => compose(desc)}
-            style={s.describeInput}
-          />
-          {desc.trim() ? (
-            <Pressable testID="describe-go" onPress={() => compose(desc)} hitSlop={8} style={[s.describeGo, { backgroundColor: colors.brandPrimary }]}>
-              {thinking ? <ActivityIndicator size="small" color={colors.onBrandPrimary} /> : <Lucide name="arrow-up" size={18} color={colors.onBrandPrimary} />}
-            </Pressable>
-          ) : null}
-        </View>
-        {!desc.trim() ? (
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingHorizontal: 2 }} testID="describe-examples">
-            {examples.map((x, i) => (
-              <Pressable key={x} testID={`describe-example-${i}`} onPress={() => (setDesc(x), compose(x))} style={({ pressed }) => [s.example, { backgroundColor: g.card, opacity: pressed ? 0.6 : 1 }]}>
-                <Text style={s.exampleText} numberOfLines={1}>« {t(x)} »</Text>
-              </Pressable>
-            ))}
-          </ScrollView>
+        {/* V11 suite, point 3 : « Décrivez une case avec vos mots » et ses exemples sont retirés (ne servaient pas) */}
+        {/* V11 suite, point 3 : Sur mesure sans phrases d'aide ; l'écran Maison garde la sienne */}
+        {isHome ? (
+          <View style={s.hintRow}>
+            <Lucide name="hand" size={15} color={colors.muted} />
+            <Text style={s.dragHint}>{t("Touchez « + » pour ajouter une case, une case pour la régler. Glissez-la pour la déplacer, tirez son coin pour l’agrandir.")}</Text>
+          </View>
         ) : null}
-        </>
-        ) : null}
-        <View style={s.hintRow}>
-          <Lucide name="hand" size={15} color={colors.muted} />
-          <Text style={s.dragHint}>{t("Touchez « + » pour ajouter une case, une case pour la régler. Glissez-la pour la déplacer, tirez son coin pour l’agrandir.")}</Text>
-        </View>
         {msg ? <Text style={s.msg}>{t(msg)}</Text> : null}
       </View>
 
@@ -816,7 +720,7 @@ export default function ScreenEditor() {
           })}
         </View>
       ) : (
-        <Group footer="Chaque case s’adapte à sa taille : le texte se raccourcit, les chiffres rapetissent, rien ne déborde.">
+        <Group footer={isHome ? "Chaque case s’adapte à sa taille : le texte se raccourcit, les chiffres rapetissent, rien ne déborde." : undefined}>
           {ordered.map((w, i) => (
             <Row
               key={w.id}
@@ -830,7 +734,7 @@ export default function ScreenEditor() {
             />
           ))}
           {freeSpot(layout ?? [], null, 1, 1) ? (
-            <Row testID="add-case" icon="plus" tint={TINT.blue} label="Ajouter une case" chevron={false} onPress={() => (setSel(null), setAddAt(null), setSheet("add"))} />
+            <Row testID="add-case" icon="plus" tint={TINT.green} label="Ajouter une case" chevron={false} onPress={() => (setSel(null), setAddAt(null), setSheet("add"))} />
           ) : null}
         </Group>
       )}
@@ -867,47 +771,6 @@ export default function ScreenEditor() {
           }).catch(() => setMsg("Enregistrement impossible"))}
         />
       </Group>
-
-      {/* 9.0 : ce que la phrase a donné */}
-      <Sheet visible={sheet === "compose" && !!composed} title={t("Votre description")} onClose={() => setSheet(null)} testID="compose-sheet">
-        {composed ? (
-          <>
-            <Text style={s.composeQuote} numberOfLines={3}>« {desc.trim()} »</Text>
-            {composed.tiles.length ? (
-              <Group>
-                {composed.tiles.map((tl, i) => {
-                  const sp = composedSpots[i];
-                  return (
-                    <Row
-                      key={`${tl.type}-${i}`}
-                      testID={`compose-tile-${i}`}
-                      icon={WIDGET_META[tl.type].icon}
-                      tint={WIDGET_META[tl.type].tint}
-                      label={WIDGET_META[tl.type].label}
-                      sub={tl.details.length ? tl.details.map((d) => t(d)).join(" · ") : WIDGET_META[tl.type].desc}
-                      value={sp ? `${sp.w} × ${sp.h}` : `${tl.w} × ${tl.h}`}
-                      chevron={false}
-                    />
-                  );
-                })}
-              </Group>
-            ) : (
-              <Text style={s.desc}>{t("Rien de reconnu. Essayez avec « météo », « trajet », « le 13 », « agenda », « anniversaires », et « le mardi » ou « le matin ».")}</Text>
-            )}
-            {composed.missed.length ? <Text style={s.desc}>{`${t("Pas compris")} : « ${composed.missed.join(" », « ")} »`}</Text> : null}
-            {composed.tiles.length ? (
-              composedFits ? (
-                <PrimaryButton testID="compose-add" label={t(composed.tiles.length > 1 ? "Ajouter ces cases" : "Ajouter cette case")} onPress={() => applyComposed(false)} />
-              ) : (
-                <>
-                  <Text style={s.desc}>{t("Pas assez de place à côté de vos cases : elles peuvent remplacer tout l’écran.")}</Text>
-                  <PrimaryButton testID="compose-replace" label={t("Remplacer l’écran")} onPress={() => applyComposed(true)} />
-                </>
-              )
-            ) : null}
-          </>
-        ) : null}
-      </Sheet>
 
       {/* Réglages d'une case : ce qu'elle montre, sa taille, ses options */}
       <Sheet visible={sheet === "case" && !!selW} title={selW ? `${t("Case")} ${ordered.indexOf(selW) + 1}` : ""} onClose={() => setSheet(null)} testID="case-sheet">
@@ -1148,7 +1011,6 @@ const useStyles = makeStyles((c) => ({
   mini: { width: MINI_W, height: MINI_H, borderRadius: 6, borderWidth: 1, marginBottom: 4 },
   sizeName: { fontFamily: fonts.medium, fontSize: 11.5, color: c.muted, maxWidth: MINI_W + 10 },
   sizeDim: { fontFamily: fonts.regular, fontSize: 11, color: c.muted },
-  desc: { fontFamily: fonts.regular, fontSize: 14, lineHeight: 19, color: c.muted, paddingHorizontal: 4 },
   sizeBox: { flexDirection: "row", alignItems: "center", gap: 16, borderRadius: 16, padding: 14, backgroundColor: c.surfaceSecondary },
   sizeHint: { fontFamily: fonts.regular, fontSize: 12.5, lineHeight: 16, color: c.muted },
   sizeGrid: { gap: 4 },
@@ -1156,12 +1018,6 @@ const useStyles = makeStyles((c) => ({
   sizeCell: { width: 30, height: 19, borderRadius: 5 },
   sizeCorner: { borderWidth: 2, borderColor: c.onBrandPrimary },
   inputRow: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 16, paddingVertical: 8 },
-  describe: { flexDirection: "row", alignItems: "center", gap: 10, minHeight: 48, borderRadius: 24, paddingLeft: 16, paddingRight: 6 },
-  describeInput: { flex: 1, fontFamily: fonts.regular, fontSize: 16, color: c.onSurface, paddingVertical: 10 },
-  describeGo: { width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center" },
-  example: { height: 34, borderRadius: 17, paddingHorizontal: 14, justifyContent: "center", maxWidth: 320 },
-  exampleText: { fontFamily: fonts.regular, fontSize: 13.5, color: c.muted },
-  composeQuote: { fontFamily: fonts.semibold, fontSize: 18, lineHeight: 24, color: c.onSurface, paddingHorizontal: 4 },
   homeLead: { fontFamily: fonts.regular, fontSize: 15, lineHeight: 21, color: c.muted, paddingHorizontal: 4 },
   sepHead: { fontFamily: fonts.regular, fontSize: 13, color: c.muted, textTransform: "uppercase", letterSpacing: 0.3, paddingHorizontal: 16, marginTop: 6 },
   choreRow: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 10 },

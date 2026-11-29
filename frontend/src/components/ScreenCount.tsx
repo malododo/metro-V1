@@ -1,4 +1,4 @@
-// « Lignes sur l'écran : 1 à 4 » (V11 : depuis Réglages › Transport, désormais dans Mes lieux, avec les lignes qu'on range)
+// « Lignes sur l'écran : 1 à 4 » (V11 suite, point 1 : dans Réglages › Transport, au-dessus des lignes qu'on range ; plus dans Mes lieux)
 import { Widget } from "@/src/api";
 import { Segmented } from "@/src/components/ui";
 import { useTransportStyle } from "@/src/transportStyle";

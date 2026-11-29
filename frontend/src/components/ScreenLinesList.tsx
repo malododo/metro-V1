@@ -100,15 +100,18 @@ export function ScreenLinesList({ draggable, footer }: { draggable: boolean; foo
           <Text style={s.emptyText}>{t("Aucune ligne pour l’instant. Ajoutez celle que vous prenez le plus souvent.")}</Text>
         </View>
       )}
-      <Text style={s.footer}>
-        {footer ?? (
-          <>
-            {draggable && lines.length > 1 ? `${t("Glissez une ligne par sa poignée pour changer l’ordre.")} ` : ""}
-            {m.custom ? t("Écran « Sur mesure » : chaque case choisit sa ligne.") : shown > 1 ? `${t("Les")} ${shown} ${t("premières lignes s’affichent sur l’écran.")}` : t("Seule la première ligne s’affiche sur l’écran.")}
-          </>
-        )}
-        {pending ? `  ${t("Envoi en cours…")}` : ""}
-      </Text>
+      {/* V11 suite, point 1 : footer="" → pas de phrase sous la liste (seulement « Envoi en cours… » au besoin) */}
+      {footer === "" && !pending ? null : (
+        <Text style={s.footer}>
+          {footer ?? (
+            <>
+              {draggable && lines.length > 1 ? `${t("Glissez une ligne par sa poignée pour changer l’ordre.")} ` : ""}
+              {m.custom ? t("Écran « Sur mesure » : chaque case choisit sa ligne.") : shown > 1 ? `${t("Les")} ${shown} ${t("premières lignes s’affichent sur l’écran.")}` : t("Seule la première ligne s’affiche sur l’écran.")}
+            </>
+          )}
+          {pending ? `  ${t("Envoi en cours…")}` : ""}
+        </Text>
+      )}
       <LineSheet line={open} places={places} onClose={() => setOpen(null)} />
     </>
   );

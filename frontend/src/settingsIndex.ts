@@ -17,6 +17,7 @@ export const SETTINGS_INDEX: SettingEntry[] = [
   // ---- Réglages de l'écran › L'objet
   E("ecran", "L’objet", "Aspect de l’écran", "rectangle-horizontal", C.gray, "/reglages/ecran", "ecran affichage aspect police caracteres typo coins taille du texte gros texte objet encre rafraichissement nettete nettoyage"),
   E("ecran", "Aspect de l’écran", "Police de l’écran", "type", C.gray, "/reglages/police", "police font typo caracteres ecriture helvetica lettres taille du texte gros texte grand curseur chiffres plus gras epais lisible"),
+  E("ecran", "Transport", "Informations", "info", C.blue, "/reglages/informations", "informations temps de marche passages suivants direct prevu temps reel pluie annoncee sous les minutes"),
   E("ecran", "Transport", "Séparation", "layout-grid", C.teal, "/reglages/separations", "separation des cases filets fins cases arrondies espace seul titres inverses cadres traits bandeaux relief pointilles etiquettes aere maison"),
   E("ecran", "Aspect de l’écran", "Barre d’info", "panel-bottom", C.orange, "/reglages/barre-info", "barre info bandeau perturbation grave alerte trafic rendez-vous agenda partir priorites alternance"),
   E("ecran", "Écrans", "Horloge", "clock", C.orange, "/reglages/horloge", "cadran montre heure soleil analogique numerique aiguilles"),
@@ -41,7 +42,7 @@ export const SETTINGS_INDEX: SettingEntry[] = [
   E("ecran", "Messages du téléphone", "Musique", "music", C.pink, "/reglages/notifs", "spotify deezer lastfm last.fm chanson en ecoute"),
   // ---- Réglages de l'écran › Écrans
   E("ecran", "Écrans", "Transport", "train-front", C.blue, "/reglages/transport", "lignes sur l ecran nombre ordre departs direct prevu temps reel"),
-  E("ecran", "Transport", "Style", "sparkles", C.pink, "/reglages/style", "style tableau londres gare epure quai magazine theme apparence"),
+  E("ecran", "Transport", "Style", "sparkles", C.pink, "/reglages/style", "style tableau londres gare epure quai sur mesure theme apparence"),
   E("ecran", "Écrans", "Maison", "house", C.green, "/screen-editor?screen=home", "maison cases cadres modeles famille"),
   E("ecran", "Accueil", "Programme", "calendar-clock", C.purple, "/reglages/planning", "programme des ecrans horaire moment heure automatique changer ecran maison horloge transport semaine week-end nuit veille sommeil heures calmes horloge de nuit"),
   // ---- sur l'accueil : Programme, Mes lieux (et le temps de marche)

@@ -1,6 +1,8 @@
-// Réglages de l'écran › Transport (V11, D13, maquette « transport-v11 ») : l'aperçu en direct en haut, puis une page
-// courte : « Style » (la page des vrais rendus), les options du style avec la ligne « Séparation » (sa sous-page), et les
-// informations sous les minutes. Le nombre de lignes et leur ordre se règlent dans Mes lieux (app/departs.tsx).
+// Réglages de l'écran › Transport (V11 suite, point 1, maquette « Transport (Épuré) ») : l'aperçu en direct en haut,
+// « Style », puis — sauf en style Gare, qui montre une gare et pas des lignes — « Lignes sur l'écran » (1 à 4) et
+// « Mes lignes, dans l'ordre » (rangées à la poignée, celles en trop en réserve) avec « Ajouter une ligne » ; les options
+// du style ; et « Informations › 4 sur 4 », la sous-page des informations sous les minutes. Mes lieux ne règle plus le
+// nombre de lignes (un seul endroit).
 import { WalnutFrame } from "@/src/components/WalnutFrame";
 import { useRouter } from "expo-router";
 import React, { useState } from "react";
@@ -10,6 +12,8 @@ import { Text } from "@/src/components/TText";
 import { cardStyleLabel } from "@/src/api";
 import { EinkPreview } from "@/src/components/EinkPreview";
 import { GareSheet } from "@/src/components/GareSheet";
+import { ScreenCount } from "@/src/components/ScreenCount";
+import { ScreenLinesList } from "@/src/components/ScreenLinesList";
 import { AfterTransition, Group, MenuOption, MenuRow, Row, SubPage, TINT, ToggleRow } from "@/src/components/IosList";
 import { Segmented } from "@/src/components/ui";
 import { t } from "@/src/i18n";
@@ -24,6 +28,12 @@ const BESIDE: MenuOption<Beside>[] = [
   { value: "journee", label: "Agenda et anniversaires", sub: "L’un au-dessus de l’autre" },
 ];
 const BESIDE_SHORT: Record<Beside, string> = { rien: "Rien", agenda: "Agenda", anniv: "Anniversaires", journee: "Les deux" };
+
+/** Combien des quatre informations sont allumées (« Informations › 3 sur 4 »). */
+function infosOn(m: ReturnType<typeof useMetro>) {
+  const t0 = m.profile?.toggles;
+  return [!!t0?.walking, !!t0?.departures, t0?.live !== false, m.profile?.rain_alert ?? true].filter(Boolean).length;
+}
 
 export default function TransportSettings() {
   const m = useMetro();
@@ -44,11 +54,23 @@ export default function TransportSettings() {
         </AfterTransition>
       </View>
 
-      {/* V11 (D13, maquette « transport-v11 ») : une page courte — le style, ses options (la séparation n'y est plus
-          qu'une ligne, qui ouvre sa sous-page), les informations. Les lignes de l'écran se rangent dans Mes lieux. */}
       <Group>
         <Row testID="transport-style-row" icon="sparkles" tint={TINT.pink} label="Style" value={t(cur.label)} onPress={() => router.push("/reglages/style" as any)} />
       </Group>
+
+      {/* V11 suite, point 1 : le nombre de lignes et leur ordre reviennent ici, sauf en style Gare (et Sur mesure, où
+          chaque case choisit sa ligne) */}
+      {style !== "gare" && style !== "custom" ? (
+        <>
+          <Text style={s.head}>{t("Lignes sur l’écran")}</Text>
+          <ScreenCount />
+          <Text style={s.head}>{t("Mes lignes, dans l’ordre")}</Text>
+          <ScreenLinesList draggable footer="" />
+          <Group>
+            <Row testID="transport-add-line" icon="plus" tint={TINT.blue} label="Ajouter une ligne" chevron={false} onPress={() => router.push("/carte?want=lines" as any)} />
+          </Group>
+        </>
+      ) : null}
 
       {/* V11 (D17) : l'onglet du tableau d'une grande gare, comme sur les quais : les départs ou les arrivées */}
       {style === "gare" && m.device?.gare ? (
@@ -69,7 +91,7 @@ export default function TransportSettings() {
         </>
       ) : null}
 
-      <Group title={`${t("Options")} · ${t(cur.label)}`} footer={style !== "gare" ? "Séparation : les traits entre les cases de l’écran." : undefined}>
+      <Group title={`${t("Options")} · ${t(cur.label)}`}>
         {style === "epure" ? (
           <MenuRow testID="transport-beside" icon="columns-2" tint={TINT.pink} label="À droite" value={beside ?? "rien"} valueLabel={BESIDE_SHORT[beside ?? "rien"]} options={BESIDE} onChange={setBeside} />
         ) : null}
@@ -102,11 +124,8 @@ export default function TransportSettings() {
       {style === "gare" ? <Text style={s.note}>{t("Horaires réels, et retards en direct quand la SNCF ou les CFF les publient.")}</Text> : null}
 
       {style !== "gare" ? (
-        <Group title="Informations">
-          <ToggleRow icon="footprints" tint={TINT.purple} label="Temps de marche" value={!!t0?.walking} onChange={(x) => m.setToggle("walking", x)} testID="toggle-walking" />
-          <ToggleRow icon="list-ordered" tint={TINT.blue} label="Passages suivants" value={!!t0?.departures} onChange={(x) => m.setToggle("departures", x)} testID="toggle-departures" />
-          <ToggleRow icon="radio" tint={TINT.green} label="Direct ou prévu" value={t0?.live !== false} onChange={(x) => m.setToggle("live", x)} testID="toggle-live" />
-          <ToggleRow icon="cloud-rain" tint={TINT.teal} label="Pluie annoncée" value={p?.rain_alert ?? true} onChange={(x) => m.patchProfile({ rain_alert: x })} testID="toggle-rain" />
+        <Group>
+          <Row testID="transport-informations" icon="info" tint={TINT.blue} label="Informations" value={`${infosOn(m)} ${t("sur")} 4`} onPress={() => router.push("/reglages/informations" as any)} />
         </Group>
       ) : null}
 

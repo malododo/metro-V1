@@ -28,7 +28,7 @@ localStorage.setItem("news_seen", {json.dumps(json.dumps("11.0"))});
 done: list[str] = []
 # V10 (minutes GitHub) : « [captures:horaires,carte] » dans le message du commit ne refait que ces parties-là ;
 # « [captures] » seul refait tout. Parties : accueil lieux tuto telephone lieu programme transport horaires carte maj sombre
-# V11 : reveils11 style11 gare11
+# V11 : reveils11 style11 gare11 ; V11 suite : v11s
 ONLY = {x.strip() for x in os.environ.get("ONLY", "").split(",") if x.strip()}
 
 
@@ -1167,6 +1167,62 @@ localStorage.setItem("around_open", {json.dumps(json.dumps("0"))});
                 page.close()
             except Exception as e:  # noqa: BLE001
                 done.append(f"{route} impossible : {e}"[:200])
+
+    if want("v11s"):
+        # V11 suite, points 1 à 3 (PDF « OptiGo-V11-suite ») : Transport et ses lignes, Informations, Mes lieux, Style à six,
+        # Sur mesure restylé ; puis Transport en style Gare
+        def v11s(route, name, note, long=False, wait=3500):
+            try:
+                page = open_page(ctx, route, wait)
+                shot(page, f"v11s-{name}", note)
+                if long:
+                    scroll_all(page)
+                    shot(page, f"v11s-{name}-bas", f"{note} (bas de la page)")
+                return page
+            except Exception as e:  # noqa: BLE001
+                done.append(f"{route} impossible : {e}"[:200])
+                return None
+        page = v11s("/reglages/transport", "transport", "Point 1 : Transport — Style, Lignes sur l’écran (pilule), Mes lignes dans l’ordre, Ajouter une ligne", True)
+        if page:
+            page.evaluate("() => document.querySelectorAll('div').forEach(d => { d.scrollTop = 0; })")
+            if tap(page, "transport-count-2", 2500):
+                shot(page, "v11s-transport-2-lignes", "Point 1 : deux lignes à l’écran — la deuxième sort de la réserve")
+                scroll_all(page)
+                shot(page, "v11s-transport-2-lignes-bas", "Point 1 : deux lignes, le bas : options et Informations › 4 sur 4")
+                page.evaluate("() => document.querySelectorAll('div').forEach(d => { d.scrollTop = 0; })")
+                tap(page, "transport-count-1", 1500)
+            page.close()
+        page = v11s("/reglages/informations", "informations", "Point 1 : la sous-page Informations, quatre interrupteurs")
+        if page:
+            page.close()
+        page = v11s("/departs", "mes-lieux", "Point 1 : Mes lieux sans « Lignes sur l’écran », les départs suivis sans poignée", True)
+        if page:
+            page.close()
+        page = v11s("/reglages/style", "style", "Point 2 : Style — six styles dessinés, un seul cadre, ✓ sur le choisi ; Magazine retiré")
+        if page:
+            page.close()
+        page = v11s("/screen-editor", "sur-mesure", "Point 3 : Sur mesure — l’aperçu dans le cadre en noyer, sans « Décrivez une case », sans phrases d’aide", True, 5000)
+        if page:
+            page.close()
+        # le style Gare : pas de lignes à régler
+        try:
+            page = open_page(ctx, "/reglages/style", 3000)
+            tap(page, "style-gare", 2500)
+            if page.locator("[data-testid='gare-sheet']").count():
+                shot(page, "v11s-gare-choisir", "Point 4 (avant) : la feuille Choisir une gare, telle qu’aujourd’hui")
+                first = page.locator("[data-testid^='gare-']:not([data-testid='gare-sheet']):not([data-testid='gare-search'])").first
+                first.click(timeout=6000)
+                page.wait_for_timeout(2000)
+            page.close()
+            page = v11s("/reglages/transport", "transport-gare", "Point 1 : Transport en style Gare — ni nombre ni liste de lignes, pas d’Informations")
+            if page:
+                page.close()
+            page = open_page(ctx, "/reglages/style", 3000)
+            shot(page, "v11s-style-gare", "Point 2 : Style avec Gare choisi — l’anneau et le ✓ sur Gare")
+            tap(page, "style-epure", 2000)
+            page.close()
+        except Exception as e:  # noqa: BLE001
+            done.append(f"style Gare impossible : {e}"[:200])
 
     if want("sombre"):
         # Le même accueil en sombre (Réglages › Apparence › Sombre)

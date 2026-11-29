@@ -1,5 +1,6 @@
-// Le style de l'écran Transport (V10, point 12) : la liste validée — Quai, Épuré, Tableau, Magazine, Londres, Gare — et
-// ce qu'il faut pour en changer. « Sur mesure » (ses cases) n'est plus dans la liste ; un écran déjà sur mesure le
+// Le style de l'écran Transport (V10, point 12) : la liste validée — Quai, Épuré, Tableau, Londres, Gare — et
+// ce qu'il faut pour en changer. V11 suite, point 2 : Magazine est retiré ; un objet encore sur Magazine est montré en
+// Épuré (le serveur l'enregistre en Épuré). « Sur mesure » (ses cases) n'est plus dans la liste ; un écran déjà sur mesure le
 // reste tant qu'on ne choisit pas un style. Minimal et Gros texte s'affichent encore s'ils sont choisis (point 18).
 import { useRouter } from "expo-router";
 
@@ -14,7 +15,6 @@ export const STYLES: StyleInfo[] = [
   { key: "quai", label: "Quai", sub: "Bandeau noir et majuscules, comme un panneau de quai", icon: "panel-top", tint: TINT.gray },
   { key: "epure", label: "Épuré", sub: "Grandes minutes, l’heure et la météo en bas", icon: "square", tint: TINT.blue },
   { key: "tableau", label: "Tableau", sub: "Une ligne par départ, minutes en colonne", icon: "rows-3", tint: TINT.gray },
-  { key: "magazine", label: "Magazine", sub: "En serif, des phrases plutôt que des cases", icon: "newspaper", tint: TINT.red },
   { key: "londres", label: "Londres", sub: "Matrice lumineuse, fond noir ou blanc", icon: "grip", tint: TINT.orange },
   { key: "gare", label: "Gare", sub: "Les départs ou les arrivées d’une grande gare", icon: "train-front", tint: TINT.indigo },
 ];
@@ -40,7 +40,8 @@ export function useTransportStyle() {
         : types === "agenda,birthday,clock,transit,weather"
           ? "journee"
           : null;
-  const style: StyleKey = m.custom && beside === null ? "custom" : ((m.device?.transport_style ?? "epure") as BoardStyle);
+  const raw = (m.device?.transport_style ?? "epure") as BoardStyle;
+  const style: StyleKey = m.custom && beside === null ? "custom" : raw === "magazine" ? "epure" : raw;
   const info = [...STYLES, ...OLD_STYLES].find((x) => x.key === style) ?? STYLES[1];
   const toTransport = () => {
     if (m.mode !== "transport") m.setScreen("transport", m.clockStyle);

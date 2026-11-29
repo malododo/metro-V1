@@ -679,9 +679,11 @@ def migrate_places(data: Any) -> Any:
 
 
 # V10, point 18 : les styles « Minimal » et « Gros texte » sont retirés ; un objet ou une appli qui les a encore passe à
-# « Quai » (à la lecture comme à l'écriture : la base se met à jour toute seule)
-TransportStyle = Annotated[Literal["epure", "tableau", "londres", "gare", "quai", "magazine"],
-                           BeforeValidator(lambda v: "quai" if v in ("minimal", "gros") else v)]
+# « Quai » (à la lecture comme à l'écriture : la base se met à jour toute seule). V11 suite, point 2 : « Magazine » est
+# retiré à son tour (six styles) ; il passe à « Épuré », le plus proche.
+RETIRED_STYLES = {"minimal": "quai", "gros": "quai", "magazine": "epure"}
+TransportStyle = Annotated[Literal["epure", "tableau", "londres", "gare", "quai"],
+                           BeforeValidator(lambda v: RETIRED_STYLES.get(v, v))]
 
 class Device(BaseDocument):
     device_id: str
