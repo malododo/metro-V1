@@ -1,0 +1,6 @@
+Captures de la vraie appli (version web, taille téléphone), 2026-11-30 08:44 UTC
+01-s4-1-carte-repos.png : Point 4 : au repos — Tout / Métro / RER / Tram / Bus sous la barre, « Autour » en bas
+02-s4-2-metro.png : Point 4 : le filtre « Métro »
+03-s4-3-lignes.png : Point 4 : « Lignes sur la carte » — pour chaque ligne, son tracé et ses rames
+04-s4-4-ligne-cachee.png : Point 4 : le tracé d’une ligne éteint
+05-s4-5-ligne-suivie.png : Point 4 : une ligne touchée dans « Autour » : suivie, ses deux sens, les prochaines rames
