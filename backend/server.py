@@ -3634,7 +3634,7 @@ async def _network_payload(lat: float, lon: float, modes: str = "metro,rer,train
     import gzip
     want = tuple(sorted({m for m in modes.split(",") if m in ("metro", "rer", "train", "tram")})) or ("metro", "rer", "train", "tram")
     nets = networks_at(lat, lon)[:3]
-    key = f"v2:{','.join(nets)}:{','.join(want)}"  # v2 (V11 suite) : tracés arrondis, stations jumelles fusionnées
+    key = f"v3:{','.join(nets)}:{','.join(want)}"  # v2 (V11 suite) : tracés arrondis, stations jumelles fusionnées ; v3 : tracés repris (point 5)
     hit = _NETWORK_CACHE.get(key)
     if hit and hit[0] > time.time():
         _NETWORK_CACHE.move_to_end(key)
@@ -3678,6 +3678,72 @@ async def _network_payload(lat: float, lon: float, modes: str = "metro,rer,train
     while len(_NETWORK_CACHE) > 40:
         _NETWORK_CACHE.popitem(last=False)
     return gz, max_age
+
+
+_AUDIT: dict = {}
+
+
+@api_router.get("/map/audit", include_in_schema=False)
+async def map_audit(lat: float = Query(ge=-90, le=90), lon: float = Query(ge=-180, le=180), img: int = 0, far: float = 120.0, top: int = 24):
+    """V11 suite, point 5 (diagnostic, rien de secret) : toutes les lignes lourdes des réseaux au point, contrôlées avant
+    (l'ancienne façon de reconstruire les tracés) et après (la nouvelle) : stations loin de leur tracé, traits qui
+    reviennent sur eux-mêmes, bouts libres. `img=1` : la planche des lignes signalées, avant (gris) et après (couleur)."""
+    import lines as L
+    want = ("metro", "rer", "train", "tram")
+    nets = networks_at(lat, lon)[:3]
+    ck = f"{','.join(nets)}:{far}"
+    hit = _AUDIT.get(ck)
+    if not hit or hit[0] < time.time() - 1800:
+        stations = await _net_stations(nets, lat, lon, 60000, "mid", set(want))
+        built = {}
+        for legacy in (True, False):
+            feats: list = []
+            for net in nets:
+                if net == "idf":
+                    path = await _idf_traces_file()
+                    data = await asyncio.to_thread(lambda: L.from_idfm(json.loads(path.read_bytes()), _idf_routes(), repair_mode))
+                elif NETWORKS.get(net, {}).get("provider") == "gtfs":
+                    path = await _gtfs_zip(net)
+                    data = await asyncio.to_thread(L.from_gtfs, str(path), L.MODES, lambda rid, n=net: f"gtfs:{n}:{rid}", NETWORKS[net].get("remap"))
+                else:
+                    data = []
+                tr = await asyncio.to_thread(L.Traces, data, legacy)
+                feats += tr.whole(want, "mid")
+            feats += json.loads(json.dumps(stations))
+            await asyncio.to_thread(lambda f=feats, lg=legacy: L.round_corners(f, max_turn=181.0 if lg else 100.0))
+            built[legacy] = (feats, await asyncio.to_thread(L.audit, feats, far))
+        hit = (time.time(), built)
+        _AUDIT[ck] = hit
+    built = hit[1]
+    before, after = built[True][1], built[False][1]
+    tot = lambda rep, k: sum(x[k] for x in rep)  # noqa: E731
+    if not img:
+        b_by = {(x["mode"], x["code"]): x for x in before}
+        return {"networks": nets, "far_m": far, "lines": len(after),
+                "before": {"far": tot(before, "far_n"), "back": tot(before, "back"), "ends": tot(before, "ends"), "flagged": sum(1 for x in before if x["score"])},
+                "after": {"far": tot(after, "far_n"), "back": tot(after, "back"), "ends": tot(after, "ends"), "flagged": sum(1 for x in after if x["score"])},
+                "worst": [{**x, "before": {k: b_by.get((x["mode"], x["code"]), {}).get(k) for k in ("far_n", "back", "ends", "score")}} for x in after[:top]]}
+    score = {}
+    for rep in (before, after):
+        for x in rep:
+            score[(x["mode"], x["code"])] = score.get((x["mode"], x["code"]), 0) + x["score"]
+    pick = [k for k, v in sorted(score.items(), key=lambda kv: -kv[1]) if v][:top]
+    a_by = {(x["mode"], x["code"]): x for x in after}
+
+    def geom(feats, k):
+        return [[tuple(p) for p in part] for f in feats if f["properties"].get("kind") == "line" and (f["properties"].get("mode"), f["properties"].get("code")) == k
+                for part in f["geometry"]["coordinates"]]
+
+    def st_of(feats, k):
+        out = []
+        for f in feats:
+            pr = f["properties"]
+            if pr.get("kind") == "st" and any((l.get("mode"), (l.get("code") or "").upper()) == (k[0], (k[1] or "").upper()) for l in json.loads(pr.get("lines") or "[]")):
+                out.append((pr.get("name") or "", tuple(f["geometry"]["coordinates"])))
+        return out
+    pairs = [(a_by.get(k, {"mode": k[0], "code": k[1]}), geom(built[True][0], k), geom(built[False][0], k), st_of(built[False][0], k)) for k in pick]
+    png = await asyncio.to_thread(L.planche, pairs)
+    return Response(content=png, media_type="image/png")
 
 
 @api_router.get("/map/network")

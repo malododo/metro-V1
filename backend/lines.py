@@ -153,8 +153,34 @@ def _covered(pts: list[Point], grid: set, xy, cell_m: float = 40.0) -> bool:
     return hit >= 0.95 * n
 
 
-def dedupe(parts: list[list[Point]]) -> list[list[Point]]:
-    """Garde les morceaux dans l'ordre, sauf ceux qui repassent entièrement sur un morceau déjà gardé."""
+def _seg_hits(a: Point, b: Point, grid: set, xy, cell_m: float = 40.0) -> float:
+    """La part du segment [a, b] (suivi tous les `cell_m / 2` mètres) qui tombe sur des cases déjà prises."""
+    (ax, ay), (bx, by) = xy(a), xy(b)
+    steps = max(1, int(math.hypot(bx - ax, by - ay) / (cell_m / 2)))
+    hit = 0
+    for k in range(steps + 1):
+        x, y = ax + (bx - ax) * k / steps, ay + (by - ay) * k / steps
+        cx, cy = int(x // cell_m), int(y // cell_m)
+        if any((cx + i, cy + j) in grid for i in (-1, 0, 1) for j in (-1, 0, 1)):
+            hit += 1
+    return hit / (steps + 1)
+
+
+def _len_m(pts: list[Point], xy) -> float:
+    q = [xy(p) for p in pts]
+    return sum(math.hypot(b[0] - a[0], b[1] - a[1]) for a, b in zip(q, q[1:]))
+
+
+# V11 suite, point 5 : un morceau presque entièrement déjà dessiné n'est plus jeté EN ENTIER : on garde ses bouts qui ne
+# le sont pas (la fin d'une branche, l'arrivée en gare : le RER A qui s'arrêtait à 100 m de Nanterre-Préfecture). Au
+# milieu, seulement les passages d'au moins 150 m (pas de petits doubles traits là où les deux sens s'écartent un peu) ;
+# au bout d'un morceau, dès 30 m.
+DEDUPE_RUN_M = 150.0
+DEDUPE_TAIL_M = 30.0
+
+
+def dedupe_legacy(parts: list[list[Point]]) -> list[list[Point]]:
+    """Avant la V11 suite (gardé pour la planche « avant / après ») : un morceau couvert à 95 % était jeté en entier."""
     parts = [p for p in parts if len(p) >= 2]
     if not parts:
         return []
@@ -166,6 +192,49 @@ def dedupe(parts: list[list[Point]]) -> list[list[Point]]:
             continue
         kept.append(p)
         grid |= _cells(p, xy)
+    return kept
+
+
+def dedupe(parts: list[list[Point]]) -> list[list[Point]]:
+    """Garde les morceaux dans l'ordre (les plus longs d'abord) ; d'un morceau qui repasse sur un morceau déjà gardé,
+    seulement les passages qui ne sont pas déjà dessinés."""
+    parts = [p for p in parts if len(p) >= 2]
+    if not parts:
+        return []
+    xy = _xy(parts[0][0][1])
+    grid: set = set()
+    kept = []
+    for p in sorted(parts, key=lambda x: -len(x)):
+        if not grid or not _covered(p, grid, xy) and not any(_seg_hits(a, b, grid, xy) >= 0.9 for a, b in zip(p, p[1:])):
+            kept.append(p)
+            grid |= _cells(p, xy)
+            continue
+        free = [_seg_hits(a, b, grid, xy) < 0.9 for a, b in zip(p, p[1:])]
+        if not any(free):
+            continue
+        if all(free) and not _covered(p, grid, xy):
+            kept.append(p)
+            grid |= _cells(p, xy)
+            continue
+        runs, i, n = [], 0, len(free)
+        while i < n:
+            if not free[i]:
+                i += 1
+                continue
+            j = i
+            while j + 1 < n and free[j + 1]:
+                j += 1
+            runs.append((i, j + 1))  # points i … j+1 : les segments libres et le point d'attache de chaque côté
+            i = j + 1
+        add = []
+        for a, b in runs:
+            run = p[a:b + 1]
+            tail = a == 0 or b == len(p) - 1
+            if _len_m(run, xy) >= (DEDUPE_TAIL_M if tail else DEDUPE_RUN_M):
+                add.append(p[max(0, a - 1):min(len(p), b + 2)])  # un point de plus de chaque côté : raccordé, sans trou
+        for run in add:
+            kept.append(run)
+            grid |= _cells(run, xy)
     return kept
 
 
@@ -214,7 +283,7 @@ TOUCH_KM = 0.03
 BRIDGED_MODES = {"metro", "tram", "rer", "train"}
 
 
-def bridge(parts: list[list[Point]]) -> list[list[Point]]:
+def bridge(parts: list[list[Point]], strict: bool = True) -> list[list[Point]]:
     if len(parts) < 2:
         return parts
     xy = _xy(parts[0][0][1])
@@ -245,11 +314,55 @@ def bridge(parts: list[list[Point]]) -> list[list[Point]]:
     ends = [(p[k], i) for i, p in enumerate(parts) for k in (0, -1) if not (near(cell_of(p[k])) - {i})]
     pairs = sorted((_hop_km(a[0], b[0]), n, m) for n, a in enumerate(ends) for m, b in enumerate(ends) if n < m and a[1] != b[1])
     out = list(parts)
+
+    def outward(pt: Point, i: int):
+        """La direction dans laquelle le morceau i « sort » par ce bout (du point intérieur vers le bout)."""
+        p = parts[i]
+        k = 0 if p[0] == pt else -1
+        inner = p[1] if k == 0 else p[-2]
+        for q in (p[1:6] if k == 0 else p[-6:-1][::-1]):  # un point à au moins 20 m, pour une direction stable
+            inner = q
+            if _hop_km(pt, q) > 0.02:
+                break
+        (x0, y0), (x1, y1) = xy(inner), xy(pt)
+        return x1 - x0, y1 - y0
+
+    def angle(u, v) -> float:
+        lu, lv = math.hypot(*u), math.hypot(*v)
+        if not lu or not lv:
+            return 0.0
+        return math.degrees(math.acos(max(-1.0, min(1.0, (u[0] * v[0] + u[1] * v[1]) / (lu * lv)))))
+
+    def crosses_others(a: Point, b: Point, ia: int, ib: int) -> bool:
+        """Le trait passe-t-il sur une autre forme de la ligne (à plus de 60 m de ses deux bouts) ? Alors ce n'est pas un
+        trou à boucher : la ligne existe déjà par là."""
+        (ax, ay), (bx, by) = xy(a), xy(b)
+        L = math.hypot(bx - ax, by - ay)
+        if L < 130:
+            return False
+        steps = int(L / 15)
+        for k in range(1, steps):
+            t = k / steps
+            if t * L < 60 or (1 - t) * L < 60:
+                continue
+            x, y = ax + (bx - ax) * t, ay + (by - ay) * t
+            c = (int(x // cell), int(y // cell))
+            if near(c) - {ia, ib}:
+                return True
+        return False
+
     for d, n, m in pairs:
         if d > BRIDGE_KM:
             break
         a, b = ends[n], ends[m]
         if find(a[1]) == find(b[1]):
+            continue
+        # V11 suite, point 5 : seulement un trait qui CONTINUE la ligne des deux côtés (pas un retour en arrière, pas un
+        # trait qui coupe à travers : le faux trait droit du T1 à Gennevilliers) et qui ne passe pas sur la ligne
+        (ax, ay), (bx, by) = xy(a[0]), xy(b[0])
+        if strict and d > 0.05 and (angle(outward(a[0], a[1]), (bx - ax, by - ay)) > 100 or angle(outward(b[0], b[1]), (ax - bx, ay - by)) > 100):
+            continue
+        if strict and crosses_others(a[0], b[0], a[1], b[1]):
             continue
         boss[find(a[1])] = find(b[1])
         out.append([a[0], b[0]])
@@ -260,7 +373,7 @@ def bridge(parts: list[list[Point]]) -> list[list[Point]]:
 class Traces:
     """Les tracés d'un réseau, une entrée par ligne : {id, code, mode, color, text_color, parts: [[(lon, lat)…]…]}."""
 
-    def __init__(self, lines: Iterable[dict]):
+    def __init__(self, lines: Iterable[dict], legacy: bool = False):
         merged: dict[str, dict] = {}
         for ln in lines:
             parts = [[(float(x), float(y)) for x, y, *_ in p] for p in ln.get("parts") or [] if len(p) >= 2]
@@ -279,9 +392,9 @@ class Traces:
             if not parts:
                 self.undrawn.add(lid)
                 continue
-            ln["parts"] = dedupe(parts)
+            ln["parts"] = (dedupe_legacy if legacy else dedupe)(parts)
             if (ln.get("mode") or "") in BRIDGED_MODES:
-                ln["parts"] = bridge(ln["parts"])
+                ln["parts"] = bridge(ln["parts"], strict=not legacy)
             self.lines[lid] = ln
             for lv, (tol, _) in LEVELS.items():
                 simp = [simplify(p, tol) for p in ln["parts"]]
@@ -447,7 +560,7 @@ def snap_stations(feats: list[dict], max_m: float = 150.0) -> int:
     return moved
 
 
-def round_corners(feats: list[dict], min_turn: float = 12.0, passes: int = 2) -> int:
+def round_corners(feats: list[dict], min_turn: float = 12.0, passes: int = 2, max_turn: float = 100.0) -> int:
     """V11 suite (point 15) : des tracés plus beaux — les angles des lignes arrondis (coupe des coins de Chaikin, seulement
     là où le tracé tourne de plus de `min_turn` degrés : les lignes droites gardent leurs points, le réseau ne grossit
     pas pour rien). Les deux bouts de chaque morceau restent en place. Renvoie le nombre de coins arrondis."""
@@ -469,6 +582,13 @@ def round_corners(feats: list[dict], min_turn: float = 12.0, passes: int = 2) ->
                     la, lb = math.hypot(ux, uy), math.hypot(vx, vy)
                     turn = math.degrees(math.acos(max(-1.0, min(1.0, (ux * vx + uy * vy) / (la * lb))))) if la and lb else 0.0
                     if turn < min_turn:
+                        out.append(b)
+                        continue
+                    # V11 suite, point 5 : un demi-tour (terminus, boucle) garde son point : l'arrondir tirait un détour
+                    # qui n'existe pas. Un pic (le tracé fait un aller-retour de quelques mètres) est retiré.
+                    if turn > max_turn:
+                        if turn > 165 and min(la, lb) * 111320 < 40:
+                            continue
                         out.append(b)
                         continue
                     n += 1
@@ -679,3 +799,112 @@ def from_gtfs(src, modes: Iterable[str] = MODES, line_id: Callable[[str], str] =
         if parts:
             out.append({**ln, "parts": parts})
     return out
+
+
+# ---------------------------------------------------------------------- V11 suite, point 5 : le contrôle des tracés
+def _dist_to_parts(q: Point, parts: list, xy) -> float:
+    qx, qy = xy(q)
+    best = float("inf")
+    for part in parts:
+        pts = [xy(p) for p in part]
+        for (ax, ay), (bx, by) in zip(pts, pts[1:]):
+            dx, dy = bx - ax, by - ay
+            L2 = dx * dx + dy * dy
+            t = 0.0 if not L2 else max(0.0, min(1.0, ((qx - ax) * dx + (qy - ay) * dy) / L2))
+            d = math.hypot(ax + t * dx - qx, ay + t * dy - qy)
+            if d < best:
+                best = d
+    return best
+
+
+def audit(feats: list[dict], far_m: float = 30.0) -> list[dict]:
+    """Toutes les lignes d'un réseau préparé pour la carte, contrôlées : les stations à plus de `far_m` de leur tracé (un
+    trou, un bout qui s'arrête avant la gare), les traits qui reviennent sur eux-mêmes (demi-tour de plus de 165° sur
+    des bouts d'au moins 10 m), le nombre de bouts libres (qui ne touchent rien). Les pires d'abord."""
+    lines_by: dict = defaultdict(list)
+    meta: dict = {}
+    for f in feats:
+        pr = f["properties"]
+        if pr.get("kind") == "line":
+            k = (pr.get("mode"), (pr.get("code") or "").upper())
+            lines_by[k] += [[tuple(p) for p in part] for part in f["geometry"]["coordinates"]]
+            meta.setdefault(k, {"id": pr.get("id"), "code": pr.get("code"), "mode": pr.get("mode"), "color": pr.get("color")})
+    sts: dict = defaultdict(list)
+    for f in feats:
+        pr = f["properties"]
+        if pr.get("kind") != "st":
+            continue
+        pos = (pr["lon0"], pr["lat0"]) if "lon0" in pr else tuple(f["geometry"]["coordinates"])
+        try:
+            ls = json.loads(pr.get("lines") or "[]")
+        except ValueError:
+            ls = []
+        for l in ls:
+            k = (l.get("mode"), (l.get("code") or "").upper())
+            if k in lines_by:
+                sts[k].append((pr.get("name") or "", pos))
+    out = []
+    for k, parts in lines_by.items():
+        if not parts:
+            continue
+        xy = _xy(parts[0][0][1])
+        far = []
+        for name, pos in sts.get(k, []):
+            d = _dist_to_parts(pos, parts, xy)
+            if d > far_m:
+                far.append({"name": name, "m": round(d)})
+        back = 0
+        for part in parts:
+            q = [xy(p) for p in part]
+            for a, b, c in zip(q, q[1:], q[2:]):
+                u, v = (b[0] - a[0], b[1] - a[1]), (c[0] - b[0], c[1] - b[1])
+                lu, lv = math.hypot(*u), math.hypot(*v)
+                if lu >= 10 and lv >= 10 and (u[0] * v[0] + u[1] * v[1]) / (lu * lv) < math.cos(math.radians(165)):
+                    back += 1
+        ends = 0
+        for i, part in enumerate(parts):
+            for e in (part[0], part[-1]):
+                if all(_dist_to_parts(e, [o], xy) > 30 for j, o in enumerate(parts) if j != i):
+                    ends += 1
+        score = 3 * len(far) + 2 * back + max(0, ends - 4)
+        out.append({**meta[k], "far": sorted(far, key=lambda x: -x["m"])[:8], "far_n": len(far), "back": back, "ends": ends,
+                    "parts": len(parts), "stations": len(sts.get(k, [])), "score": score})
+    out.sort(key=lambda x: -x["score"])
+    return out
+
+
+def planche(pairs: list[tuple[dict, list, list, list]], cols: int = 4, size: int = 360) -> bytes:
+    """Une planche PNG : pour chaque ligne signalée, l'avant (gris) et l'après (la couleur de la ligne), ses stations
+    (cercles ; en rouge celles à plus de 30 m du tracé après). `pairs` : (ligne d'audit, morceaux avant, après, stations)."""
+    from PIL import Image, ImageDraw
+    rows = max(1, (len(pairs) + cols - 1) // cols)
+    W, H = cols * size, rows * (size + 34)
+    img = Image.new("RGB", (W, H), "white")
+    dr = ImageDraw.Draw(img)
+    for n, (info, before, after, stations) in enumerate(pairs):
+        ox, oy = (n % cols) * size, (n // cols) * (size + 34)
+        pts = [p for part in before + after for p in part] + [s for _, s in stations]
+        if not pts:
+            continue
+        w, so, e, no = bbox(pts)
+        k = math.cos(math.radians((so + no) / 2))
+        span = max((e - w) * k, no - so, 1e-6)
+        sc = (size - 30) / span
+
+        def P(p):
+            return (ox + 15 + (p[0] - w) * k * sc, oy + 34 + size - 15 - (p[1] - so) * sc - (size - 30 - (no - so) * sc) / 2)
+        for part in before:
+            dr.line([P(p) for p in part], fill=(205, 205, 210), width=7)
+        col = info.get("color") or "#0055C8"
+        for part in after:
+            dr.line([P(p) for p in part], fill=col, width=3)
+        bad = {f["name"] for f in info.get("far", [])}
+        for name, s0 in stations:
+            x, y = P(s0)
+            dr.ellipse([x - 4, y - 4, x + 4, y + 4], outline=(220, 30, 30) if name in bad else (30, 30, 30), width=2)
+        title = f"{info.get('mode')} {info.get('code')} · loin {info.get('far_n')} · retours {info.get('back')} · bouts {info.get('ends')}"
+        dr.text((ox + 10, oy + 10), title, fill=(0, 0, 0))
+        dr.rectangle([ox, oy, ox + size - 1, oy + size + 33], outline=(225, 225, 230))
+    buf = io.BytesIO()
+    img.save(buf, "PNG", optimize=True)
+    return buf.getvalue()

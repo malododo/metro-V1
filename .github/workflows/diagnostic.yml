@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       part:
-        description: "status | maquettes | arrets | villes"
+        description: "status | maquettes | arrets | villes | traces"
         required: false
         default: "status"
 permissions:
@@ -12,10 +12,10 @@ permissions:
 jobs:
   status:
     runs-on: [self-hosted, netcup]  # le serveur netcup : ne compte pas dans les minutes GitHub
-    timeout-minutes: 5
+    timeout-minutes: 45
     steps:
       - name: État du serveur
-        if: inputs.part != 'villes'
+        if: inputs.part == 'status' || inputs.part == ''
         run: |
           B="${{ vars.BACKEND_URL }}"
           curl -sS --max-time 90 "$B/health"; echo
@@ -100,3 +100,23 @@ jobs:
           for n in strasbourg marseille aix; do echo "-- $n"; curl -sS --max-time 30 "$B/api/realtime/siri-check?net=$n"; echo; done
           echo "=== Page Couverture (villes à l'essai)"
           curl -sS --max-time 60 "$B/api/realtime/coverage" | python3 -c "import json,sys;d=json.load(sys.stdin);print(json.dumps(d,ensure_ascii=False)[:4000])"
+      # V11 suite, point 5 : tous les tracés contrôlés, avant / après, et la planche des lignes signalées (branche « maquettes-out »)
+      - name: Tracés contrôlés
+        if: inputs.part == 'traces'
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          B="${{ vars.BACKEND_URL }}"
+          mkdir -p "$RUNNER_TEMP/tr" && cd "$RUNNER_TEMP/tr"
+          for c in "paris 48.8566 2.3522" "lyon 45.7600 4.8350" "marseille 43.2965 5.3698" "toulouse 43.6045 1.4440"; do
+            set -- $c
+            echo "=== $1"
+            curl -sS --max-time 900 "$B/api/map/audit?lat=$2&lon=$3" -o "$1.json" || { echo "pas de réponse"; continue; }
+            python3 -c "import json,sys;d=json.load(open('$1.json'));print('réseaux',d.get('networks'),'lignes',d.get('lines'));print('avant',d.get('before'));print('après',d.get('after'));[print('  ',x['mode'],x['code'],'loin',x['far_n'],[f['name']+' '+str(f['m'])+' m' for f in x['far'][:4]],'retours',x['back'],'bouts',x['ends'],'| avant',x['before']) for x in d.get('worst',[])[:16]]" || head -c 600 "$1.json"
+            curl -sS --max-time 900 "$B/api/map/audit?lat=$2&lon=$3&img=1" -o "$1.png" || true
+          done
+          ls -la
+          git init -q && git checkout -q -b maquettes-out
+          git -c user.name=bot -c user.email=bot@example.com add -A
+          git -c user.name=bot -c user.email=bot@example.com commit -qm "Tracés contrôlés"
+          git push -qf "https://x-access-token:$TOKEN@github.com/${{ github.repository }}" maquettes-out

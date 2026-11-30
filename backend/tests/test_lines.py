@@ -274,3 +274,54 @@ def test_snap_stations_hub_goes_where_its_lines_meet():
     snap_stations([a, b, hub])
     x, y = hub["geometry"]["coordinates"]
     assert abs(x - 2.31) < 1e-4 and abs(y - 48.85) < 1e-4
+
+
+# ---------------------------------------------------------------- V11 suite, point 5 : les tracés repris
+def test_dedupe_keeps_the_tail_that_is_not_drawn_yet():
+    """Le RER A qui s'arrêtait à 100 m de Nanterre-Préfecture : un morceau presque entièrement sur un autre, mais avec un
+    bout à lui (l'arrivée en gare) ; ce bout reste, le reste (déjà dessiné) part."""
+    main = [(2.30 + i * 0.001, 48.80) for i in range(30)]
+    other = main[5:29] + [(main[28][0], 48.80 - k * 0.0005) for k in range(1, 5)]  # 220 m vers le sud, au bout
+    kept = dedupe([main, other])
+    assert main in kept and len(kept) == 2
+    tail = [k for k in kept if k is not main][0]
+    assert tail[-1] == other[-1] and len(tail) <= 7
+
+
+def test_dedupe_ignores_small_doubles_in_the_middle():
+    """Les deux sens qui s'écartent un peu sur 60 m au milieu : pas de petit double trait."""
+    main = [(2.30 + i * 0.001, 48.80) for i in range(30)]
+    other = main[:10] + [(2.3105, 48.8004), (2.3115, 48.8004)] + main[12:]
+    assert dedupe([main, other]) == [main]
+
+
+def test_bridge_never_goes_backwards():
+    """Un trait qui repartirait en arrière (le faux trait droit du T1) n'est pas tracé ; un trou dans la suite de la ligne l'est."""
+    west = [(2.300, 48.80), (2.305, 48.80), (2.310, 48.80)]
+    ahead = [(2.312, 48.80), (2.317, 48.80), (2.322, 48.80)]
+    assert len(bridge([west, ahead])) == 3
+    behind = [(2.312, 48.8000), (2.306, 48.8020), (2.300, 48.8040)]  # son bout est à côté, mais elle revient vers l'ouest
+    assert len(bridge([west, behind])) == 2
+
+
+def test_round_corners_keeps_u_turns():
+    from lines import round_corners
+    u = [[2.30, 48.80], [2.31, 48.80], [2.31, 48.8002], [2.30, 48.8002]]  # boucle de terminus : deux virages de 90°
+    loop = {"type": "Feature", "geometry": {"type": "MultiLineString", "coordinates": [u]}, "properties": {"kind": "line"}}
+    hair = [[2.30, 48.80], [2.31, 48.80], [2.30, 48.80001]]  # demi-tour sec
+    pin = {"type": "Feature", "geometry": {"type": "MultiLineString", "coordinates": [hair]}, "properties": {"kind": "line"}}
+    round_corners([loop, pin])
+    assert [2.31, 48.8] in pin["geometry"]["coordinates"][0]
+
+
+def test_audit_finds_station_far_from_its_line_and_planche_draws():
+    from lines import audit, planche
+    line = {"type": "Feature", "geometry": {"type": "MultiLineString", "coordinates": [[[2.30, 48.80], [2.32, 48.80]]]},
+            "properties": {"kind": "line", "id": "a", "code": "A", "mode": "rer", "color": "#E2231A"}}
+    lines_json = json.dumps([{"mode": "rer", "code": "A"}])
+    near = {"type": "Feature", "geometry": {"type": "Point", "coordinates": [2.31, 48.8001]}, "properties": {"kind": "st", "name": "Près", "lines": lines_json}}
+    far = {"type": "Feature", "geometry": {"type": "Point", "coordinates": [2.3215, 48.8015]}, "properties": {"kind": "st", "name": "Loin", "lines": lines_json}}
+    rep = audit([line, near, far], 120)
+    assert rep[0]["far_n"] == 1 and rep[0]["far"][0]["name"] == "Loin" and rep[0]["ends"] == 2
+    png = planche([(rep[0], [[(2.30, 48.80), (2.32, 48.80)]], [[(2.30, 48.80), (2.32, 48.80)]], [("Près", (2.31, 48.8001))])])
+    assert png[:4] == b"\x89PNG"
