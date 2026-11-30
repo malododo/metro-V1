@@ -3329,7 +3329,5 @@ const T: Record<string, string> = {
   "dans": "za",
   "Pas de rame en direct sur cette ligne par ici pour l’instant.": "Teraz w pobliżu nie ma składu tej linii na żywo.",
   "Sous la ville": "Pod miastem",
-  "Carte web ou carte native": "Mapa internetowa czy natywna",
-  "Pour comparer : la carte en page web au lieu de la carte native. Avec « Images par seconde », on voit laquelle est la plus douce.": "Do porównania: mapa jako strona internetowa zamiast natywnej. Z „Klatkami na sekundę” widać, która jest płynniejsza.",
 };
 export default T;

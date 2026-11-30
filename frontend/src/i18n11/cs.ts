@@ -3329,7 +3329,5 @@ const T: Record<string, string> = {
   "dans": "za",
   "Pas de rame en direct sur cette ligne par ici pour l’instant.": "Teď tu na této lince není žádná souprava živě.",
   "Sous la ville": "Pod městem",
-  "Carte web ou carte native": "Webová, nebo nativní mapa",
-  "Pour comparer : la carte en page web au lieu de la carte native. Avec « Images par seconde », on voit laquelle est la plus douce.": "Pro srovnání: mapa jako webová stránka místo nativní. S „Snímky za sekundu“ uvidíte, která je plynulejší.",
 };
 export default T;

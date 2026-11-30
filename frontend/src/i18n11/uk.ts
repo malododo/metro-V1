@@ -3329,7 +3329,5 @@ const T: Record<string, string> = {
   "dans": "через",
   "Pas de rame en direct sur cette ligne par ici pour l’instant.": "Зараз тут немає поїздів цієї лінії наживо.",
   "Sous la ville": "Під містом",
-  "Carte web ou carte native": "Вебмапа чи вбудована мапа",
-  "Pour comparer : la carte en page web au lieu de la carte native. Avec « Images par seconde », on voit laquelle est la plus douce.": "Для порівняння: мапа у вебсторінці замість вбудованої. З «Кадрами за секунду» видно, яка плавніша.",
 };
 export default T;

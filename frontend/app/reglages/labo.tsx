@@ -13,7 +13,6 @@ import { Text } from "@/src/components/TText";
 import { t } from "@/src/i18n";
 import { iosAlert } from "@/src/components/Dialog";
 import { LABO_FEATURES, LaboId, laboCount, useLabo } from "@/src/labo";
-import { nativeMapAvailable } from "@/src/map/NativeMap";
 import { askBackgroundLocation, startLive, stopLive, syncAutoDepart } from "@/src/liveTrip";
 import { useMetro } from "@/src/useMetro";
 import { router } from "expo-router";
@@ -68,7 +67,7 @@ export default function Labo() {
       </View>
 
       <Group title="Fonctions en test" footer={n ? (n > 1 ? `${n} allumées` : "1 allumée") : "Tout est éteint : l’appli marche comme d’habitude."}>
-        {LABO_FEATURES.filter((f) => f.id !== "web_map" || nativeMapAvailable).map((f) => (
+        {LABO_FEATURES.map((f) => (
           <SwitchRow key={f.id} testID={`labo-${f.id}`} icon={f.icon} tint={f.tint} label={f.title} sub={f.text} soon={!f.ready} value={f.id === "fireflies" ? !!m.device?.labo_fireflies : f.id === "ink_grain" ? !!m.device?.labo_ink : flags[f.id] === true} onChange={(v) => toggle(f.id, v)} />
         ))}
       </Group>

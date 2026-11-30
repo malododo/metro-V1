@@ -3329,7 +3329,5 @@ const T: Record<string, string> = {
   "dans": "päästä",
   "Pas de rame en direct sur cette ligne par ici pour l’instant.": "Tällä linjalla ei juuri nyt ole junia livenä täällä.",
   "Sous la ville": "Kaupungin alla",
-  "Carte web ou carte native": "Verkkokartta vai natiivikartta",
-  "Pour comparer : la carte en page web au lieu de la carte native. Avec « Images par seconde », on voit laquelle est la plus douce.": "Vertailuun: verkkosivukartta natiivikartan sijaan. ”Kuvaa sekunnissa” näyttää, kumpi on sulavampi.",
 };
 export default T;

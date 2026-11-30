@@ -3329,7 +3329,5 @@ const T: Record<string, string> = {
   "dans": "în",
   "Pas de rame en direct sur cette ligne par ici pour l’instant.": "Acum nu e niciun tren în direct pe această linie pe aici.",
   "Sous la ville": "Sub oraș",
-  "Carte web ou carte native": "Hartă web sau hartă nativă",
-  "Pour comparer : la carte en page web au lieu de la carte native. Avec « Images par seconde », on voit laquelle est la plus douce.": "Pentru comparație: harta în pagină web în loc de cea nativă. Cu „Imagini pe secundă” se vede care e mai fluidă.",
 };
 export default T;

@@ -3329,7 +3329,5 @@ const T: Record<string, string> = {
   "dans": "σε",
   "Pas de rame en direct sur cette ligne par ici pour l’instant.": "Αυτή τη στιγμή δεν υπάρχει συρμός ζωντανά σε αυτή τη γραμμή εδώ.",
   "Sous la ville": "Κάτω από την πόλη",
-  "Carte web ou carte native": "Χάρτης web ή εγγενής χάρτης",
-  "Pour comparer : la carte en page web au lieu de la carte native. Avec « Images par seconde », on voit laquelle est la plus douce.": "Για σύγκριση: ο χάρτης σε ιστοσελίδα αντί για τον εγγενή. Με τα «Καρέ ανά δευτερόλεπτο» φαίνεται ποιος είναι πιο ομαλός.",
 };
 export default T;

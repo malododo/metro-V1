@@ -3329,7 +3329,5 @@ const T: Record<string, string> = {
   "dans": "om",
   "Pas de rame en direct sur cette ligne par ici pour l’instant.": "Inget livetåg på den här linjen här just nu.",
   "Sous la ville": "Under staden",
-  "Carte web ou carte native": "Webbkarta eller inbyggd karta",
-  "Pour comparer : la carte en page web au lieu de la carte native. Avec « Images par seconde », on voit laquelle est la plus douce.": "För att jämföra: kartan som webbsida i stället för den inbyggda. Med ”Bilder per sekund” ser man vilken som är jämnast.",
 };
 export default T;

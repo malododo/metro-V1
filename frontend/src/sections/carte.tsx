@@ -15,7 +15,6 @@ import { locale, t } from "@/src/i18n";
 import { PRELOAD_BASE, preloadHtml } from "@/src/map/preload";
 import { nativeMapAvailable } from "@/src/map/NativeMap";
 import { nativePreload } from "@/src/map/nativePreload";
-import { useLabo } from "@/src/labo";
 import { fonts, useTheme } from "@/src/theme";
 import { storage } from "@/src/utils/storage";
 
@@ -49,9 +48,9 @@ export default function MapSettings() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [home?.lat, home?.lon, s.wifi],
   );
-  // V11 (Q06) : avec la carte native, le préchargement passe par ses paquets hors ligne (mêmes messages)
-  const [labo] = useLabo();
-  const useNative = nativeMapAvailable && !labo.web_map;
+  // V11 (Q06) : avec la carte native, le préchargement passe par ses paquets hors ligne (mêmes messages) ; la page web
+  // cachée ne sert plus qu'à un téléphone dont l'APK n'a pas le moteur natif
+  const useNative = nativeMapAvailable;
   const onMsgRef = useRef<(raw: string) => void>(() => undefined);
   const nat = useMemo(
     () => (useNative && home && loaded ? nativePreload({ api: `${BACKEND}/api`, lat: home.lat, lon: home.lon, wifiOnly: s.wifi }, (m) => onMsgRef.current(JSON.stringify(m))) : null),
