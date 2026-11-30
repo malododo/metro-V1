@@ -1,0 +1,4 @@
+Captures de la vraie appli (version web, taille téléphone), 2026-11-30 08:56 UTC
+01-s8-1-bandeau.png : Point 8 : le bandeau, le dégradé et l’onglet choisi à la couleur de la ligne en tête (la 4)
+02-s11-bloc-tenu-bas.png : Point 11 : un bloc tiré bien au-delà du bas : il reste dans la liste (petit rebond au bord)
+03-s9-creer-rer-a.png : Point 9 : « RER A Cergy » n’est pas dans vos lignes : les gares de tout le réseau, on choisit ; le bouton reste gris
