@@ -3309,5 +3309,9 @@ const T: Record<string, string> = {
   "Touchez pour en créer un": "Atinge pentru a crea unul",
   "Agrandir": "Mărește",
   "Réduire": "Micșorează",
+  "Une station, une gare, une ligne…": "O stație, o gară, o linie…",
+  "Gares et stations": "Gări și stații",
+  "Quelle ligne ?": "Ce linie?",
+  "Rien trouvé. Essayez un autre nom, ou choisissez sur la carte.": "Nu s-a găsit nimic. Încearcă alt nume sau alege pe hartă.",
 };
 export default T;

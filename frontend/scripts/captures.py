@@ -28,7 +28,7 @@ localStorage.setItem("news_seen", {json.dumps(json.dumps("11.0"))});
 done: list[str] = []
 # V10 (minutes GitHub) : « [captures:horaires,carte] » dans le message du commit ne refait que ces parties-là ;
 # « [captures] » seul refait tout. Parties : accueil lieux tuto telephone lieu programme transport horaires carte maj sombre
-# V11 : reveils11 style11 gare11 ; V11 suite : v11s v11t v11u v11v v11s7
+# V11 : reveils11 style11 gare11 ; V11 suite : v11s v11t v11u v11v v11s6 v11s7
 ONLY = {x.strip() for x in os.environ.get("ONLY", "").split(",") if x.strip()}
 
 
@@ -1335,6 +1335,27 @@ localStorage.setItem("around_open", {json.dumps(json.dumps("0"))});
                 tap(page, "deep-close", 1500)
         if tap(page, "map-3d", 2500):
             shot(page, "v11v-carte-3d", "Point 15 : le bouton 3D devient « 2D »")
+        page.close()
+
+    if want("v11s6"):
+        # V11 suite, point 6 : Fiches horaires — la recherche en haut, « Cergy », puis la gare et ses lignes
+        page = open_page(ctx, "/horaires", 5000)
+        shot(page, "s6-1-fiches", "Point 6 : Fiches horaires, la recherche en haut ; « Choisir sur la carte » en bas")
+        try:
+            page.get_by_test_id("timetable-search").first.fill("Cergy")
+            page.wait_for_timeout(6000)
+        except Exception as e:  # noqa: BLE001
+            done.append(f"recherche impossible : {e}"[:200])
+        shot(page, "s6-2-cergy", "Point 6 : on écrit « Cergy » : les gares et les stations, leurs lignes")
+        try:
+            page.locator('[data-testid^="timetable-result-"]').first.click(timeout=8000)
+            page.wait_for_timeout(6000)
+            shot(page, "s6-3-gare", "Point 6 : la gare choisie — « Quelle ligne ? », chaque ligne avec ses directions")
+            page.locator('[data-testid^="station-line-"]').first.click(timeout=8000)
+            page.wait_for_timeout(6000)
+            shot(page, "s6-4-fiche", "Point 6 : la fiche horaire de la ligne")
+        except Exception as e:  # noqa: BLE001
+            done.append(f"résultat impossible : {e}"[:200])
         page.close()
 
     if want("v11s7"):

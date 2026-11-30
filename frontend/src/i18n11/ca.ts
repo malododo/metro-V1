@@ -3309,5 +3309,9 @@ const T: Record<string, string> = {
   "Touchez pour en créer un": "Toca per crear-ne un",
   "Agrandir": "Amplia",
   "Réduire": "Redueix",
+  "Une station, une gare, une ligne…": "Una parada, una estació, una línia…",
+  "Gares et stations": "Estacions i parades",
+  "Quelle ligne ?": "Quina línia?",
+  "Rien trouvé. Essayez un autre nom, ou choisissez sur la carte.": "No s’ha trobat res. Proveu un altre nom o trieu al mapa.",
 };
 export default T;

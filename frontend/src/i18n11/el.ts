@@ -3309,5 +3309,9 @@ const T: Record<string, string> = {
   "Touchez pour en créer un": "Πατήστε για να δημιουργήσετε ένα",
   "Agrandir": "Μεγέθυνση",
   "Réduire": "Σμίκρυνση",
+  "Une station, une gare, une ligne…": "Μια στάση, ένας σταθμός, μια γραμμή…",
+  "Gares et stations": "Σταθμοί και στάσεις",
+  "Quelle ligne ?": "Ποια γραμμή;",
+  "Rien trouvé. Essayez un autre nom, ou choisissez sur la carte.": "Δεν βρέθηκε τίποτα. Δοκιμάστε άλλο όνομα ή επιλέξτε στον χάρτη.",
 };
 export default T;

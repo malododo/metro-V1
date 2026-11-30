@@ -3309,5 +3309,9 @@ const T: Record<string, string> = {
   "Touchez pour en créer un": "Luo uusi napauttamalla",
   "Agrandir": "Suurenna",
   "Réduire": "Pienennä",
+  "Une station, une gare, une ligne…": "Pysäkki, asema, linja…",
+  "Gares et stations": "Asemat ja pysäkit",
+  "Quelle ligne ?": "Mikä linja?",
+  "Rien trouvé. Essayez un autre nom, ou choisissez sur la carte.": "Ei tuloksia. Kokeile toista nimeä tai valitse kartalta.",
 };
 export default T;

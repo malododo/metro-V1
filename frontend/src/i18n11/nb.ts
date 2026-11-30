@@ -3309,5 +3309,9 @@ const T: Record<string, string> = {
   "Touchez pour en créer un": "Trykk for å lage en",
   "Agrandir": "Forstørr",
   "Réduire": "Forminsk",
+  "Une station, une gare, une ligne…": "Et stopp, en stasjon, en linje …",
+  "Gares et stations": "Stasjoner og stopp",
+  "Quelle ligne ?": "Hvilken linje?",
+  "Rien trouvé. Essayez un autre nom, ou choisissez sur la carte.": "Fant ingenting. Prøv et annet navn, eller velg på kartet.",
 };
 export default T;

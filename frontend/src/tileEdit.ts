@@ -25,7 +25,9 @@ export const setTileAdd = (onAdd: (() => void) | null, canAdd: boolean) => {
   if (state.onAdd !== onAdd || state.canAdd !== canAdd) emit({ onAdd, canAdd });
 };
 /** Pendant qu'une tuile suit le doigt : la page ne défile plus et ne change plus d'onglet. */
-export const setTileDragging = (dragging: boolean) => state.dragging !== dragging && emit({ dragging });
+export const setTileDragging = (dragging: boolean): void => {
+  if (state.dragging !== dragging) emit({ dragging });
+};
 export const tileEditState = () => state;
 export function useTileEdit(): State {
   return useSyncExternalStore(sub, () => state, () => state);

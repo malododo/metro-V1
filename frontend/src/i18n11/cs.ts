@@ -3309,5 +3309,9 @@ const T: Record<string, string> = {
   "Touchez pour en créer un": "Klepnutím vytvoříte nový",
   "Agrandir": "Zvětšit",
   "Réduire": "Zmenšit",
+  "Une station, une gare, une ligne…": "Zastávka, nádraží, linka…",
+  "Gares et stations": "Nádraží a zastávky",
+  "Quelle ligne ?": "Která linka?",
+  "Rien trouvé. Essayez un autre nom, ou choisissez sur la carte.": "Nic nenalezeno. Zkuste jiný název nebo vyberte na mapě.",
 };
 export default T;

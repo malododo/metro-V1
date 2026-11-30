@@ -4,16 +4,16 @@
 // Pour une ligne : l'heure en cours mise en avant (les heures passées en retrait), le prochain passage en bleu, le
 // premier et le dernier, et « Afficher sur l'objet » : les prochains passages en message sur l'écran au mur, une heure.
 import Lucide from "@react-native-vector-icons/lucide";
-import { useQuery } from "@tanstack/react-query";
+import { useQueries, useQuery } from "@tanstack/react-query";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, View } from "react-native";
 
-import { fetchDirections, Line, MAIN_STOP_ID, MODE_LABEL, Station, stationLines, TransitMode } from "@/src/api";
+import { fetchDirections, homeAddress, Line, MAIN_STOP_ID, MODE_ICON, MODE_LABEL, SearchStation, searchStations, Station, stationLines, TransitMode } from "@/src/api";
 import { SubPage, useGrouped } from "@/src/components/IosList";
 import { Sheet } from "@/src/components/Sheet";
 import { ScreenLine, screenLines } from "@/src/components/LineSheet";
-import { Text } from "@/src/components/TText";
+import { Text, TextInput } from "@/src/components/TText";
 import { LineBadge, PressableScale, Segmented } from "@/src/components/ui";
 import { locale, t } from "@/src/i18n";
 import { fetchTimetable, fetchTrains, nextTimes, TimetableDay, todayKind } from "@/src/timetable";
@@ -97,19 +97,65 @@ export default function Timetables() {
     queryFn: () => stationLines(station!.id, undefined, undefined, station!.name, station!.lat != null && station!.lon != null ? { lat: station!.lat, lon: station!.lon } : undefined),
     staleTime: 3600000,
   });
+  // V11 suite, point 6 : sous chaque ligne de la gare, ses directions (les huit premières lignes)
+  const stLs = (stLines.data?.station.lines ?? []).slice(0, 8);
+  const dirQs = useQueries({
+    queries: stLs.map((l) => ({
+      queryKey: ["directions", station?.id ?? "", l.id],
+      enabled: !!station,
+      queryFn: () => fetchDirections(station!.id, l.id, stLines.data?.station.lat, stLines.data?.station.lon),
+      staleTime: 3600000,
+    })),
+  });
+  const lineDirs: Record<string, string> = {};
+  stLs.forEach((l, i) => {
+    const d = dirQs[i]?.data?.directions ?? [];
+    if (d.length) lineDirs[l.id] = d.slice(0, 3).join(", ");
+  });
+  // V11 suite, point 6 : écrire la station ou la gare (« Cergy »), puis choisir la ligne
+  const [query, setQuery] = useState("");
+  const [deb, setDeb] = useState("");
+  useEffect(() => {
+    const id = setTimeout(() => setDeb(query.trim()), 280);
+    return () => clearTimeout(id);
+  }, [query]);
+  const near = homeAddress(m.device);
+  const found = useQuery({
+    queryKey: ["tt-search", deb, near?.lat ?? 0],
+    enabled: deb.length >= 2 && !line && !station,
+    queryFn: () => searchStations(deb, near?.lat, near?.lon),
+    staleTime: 60000,
+  });
   if (station) {
     const ls = stLines.data?.station.lines ?? [];
     const ORDER: TransitMode[] = ["rer", "train", "metro", "tram", "bus"];
-    const by = ORDER.map((md) => ({ md, ls: ls.filter((l) => (l.mode ?? "metro") === md) })).filter((x) => x.ls.length);
+    const sorted = ORDER.flatMap((md) => ls.filter((l) => (l.mode ?? "metro") === md));
     const open = (l: Line) => router.push(`/horaires?any=${encodeURIComponent(JSON.stringify({ station: { ...station, ...(stLines.data?.station ? { lat: stLines.data.station.lat, lon: stLines.data.station.lon } : {}) }, line: l }))}&via=station` as any);
     return (
-      <SubPage title={station.name} back="Horaires" testID="timetable-station">
+      <SubPage title={station.name} back="Fiches horaires" testID="timetable-station" lead="Quelle ligne ?">
         {stLines.isLoading ? (
           <View style={s.wait}>
             <ActivityIndicator color={colors.muted} />
           </View>
         ) : null}
         {stLines.isError ? <Text style={s.lead}>{t("Fiche horaire indisponible pour l’instant. Réessayez dans un moment.")}</Text> : null}
+        {sorted.length ? (
+          <View style={[s.card, { backgroundColor: g.card, marginTop: 16 }]} testID="station-lines">
+            {sorted.map((l, i) => (
+              <React.Fragment key={l.id}>
+                {i ? <View style={s.sep} /> : null}
+                <Pressable testID={`station-line-${l.code}`} onPress={() => open(l)} style={({ pressed }) => [s.row, pressed && { backgroundColor: colors.surfaceTertiary }]}>
+                  <LineBadge line={l} />
+                  <View style={{ flex: 1, gap: 2 }}>
+                    <Text style={s.rowName} numberOfLines={1}>{`${t(MODE_LABEL[l.mode ?? "metro"])} ${l.code}`}</Text>
+                    {lineDirs[l.id] ? <Text style={s.rowSub} numberOfLines={1}>{`→ ${lineDirs[l.id]}`}</Text> : null}
+                  </View>
+                  <Lucide name="chevron-right" size={18} color={colors.border} />
+                </Pressable>
+              </React.Fragment>
+            ))}
+          </View>
+        ) : null}
         {/* V11 (D17) : une gare avec des trains : son tableau des départs et des arrivées, comme sur les quais */}
         {ls.some((l) => l.mode === "train" || l.mode === "rer") ? (
           <Pressable
@@ -122,23 +168,6 @@ export default function Timetables() {
             <Lucide name="chevron-right" size={18} color={colors.border} />
           </Pressable>
         ) : null}
-        {by.map(({ md, ls: group }) => (
-          <React.Fragment key={md}>
-            <Text style={s.groupHead}>{t(MODE_LABEL[md])}</Text>
-            <View style={[s.card, { backgroundColor: g.card }]}>
-              {group.map((l, i) => (
-                <React.Fragment key={l.id}>
-                  {i ? <View style={s.sep} /> : null}
-                  <Pressable testID={`station-line-${l.code}`} onPress={() => open(l)} style={({ pressed }) => [s.row, pressed && { backgroundColor: colors.surfaceTertiary }]}>
-                    <LineBadge line={l} />
-                    <Text style={[s.rowName, { flex: 1 }]} numberOfLines={1}>{`${t(MODE_LABEL[md])} ${l.code}`}</Text>
-                    <Lucide name="chevron-right" size={18} color={colors.border} />
-                  </Pressable>
-                </React.Fragment>
-              ))}
-            </View>
-          </React.Fragment>
-        ))}
       </SubPage>
     );
   }
@@ -156,15 +185,21 @@ export default function Timetables() {
       </SubPage>
     );
 
-  // ---- sans ligne : la liste des départs suivis, et « Une autre ligne »
+  // ---- sans ligne : la recherche, la liste des départs suivis, et « Choisir sur la carte »
+  const openStation = (x: SearchStation) => {
+    haptic("select");
+    router.push(`/horaires?station=${encodeURIComponent(JSON.stringify({ id: x.id, name: x.name, lat: x.lat, lon: x.lon }))}` as any);
+  };
+  const searching = query.trim().length >= 2;
+  const results = found.data?.stations ?? [];
   const other = (
     <View style={[s.card, { backgroundColor: g.card, marginTop: 16 }]}>
       <Pressable testID="timetable-other" onPress={() => router.push("/carte?want=lines&for=timetable" as any)} style={({ pressed }) => [s.row, pressed && { backgroundColor: colors.surfaceTertiary }]}>
         <View style={[s.otherIcon, { backgroundColor: colors.brandHalo }]}>
-          <Lucide name="search" size={17} color={colors.brandPrimary} />
+          <Lucide name="map" size={17} color={colors.brandPrimary} />
         </View>
         <View style={{ flex: 1, gap: 2 }}>
-          <Text style={s.rowName}>{t("Une autre ligne")}</Text>
+          <Text style={s.rowName}>{t("Choisir sur la carte")}</Text>
           <Text style={s.rowSub}>{t("Une station sur la carte, puis sa ligne")}</Text>
         </View>
         <Lucide name="chevron-right" size={18} color={colors.border} />
@@ -174,26 +209,70 @@ export default function Timetables() {
   if (!line)
     return (
       <SubPage title="Fiches horaires" back="Mes lieux" testID="timetables" lead="Tous les passages prévus d’une ligne, en semaine, le samedi et le dimanche.">
-        {lines.length ? (
-          <View style={[s.card, { backgroundColor: g.card, marginTop: 16 }]}>
-            {lines.map((l, i) => (
-              <React.Fragment key={l.id}>
-                {i ? <View style={s.sep} /> : null}
-                <Pressable testID={`timetable-line-${l.id}`} onPress={() => router.push(`/horaires?line=${encodeURIComponent(l.id)}&via=list` as any)} style={({ pressed }) => [s.row, pressed && { backgroundColor: colors.surfaceTertiary }]}>
-                  <LineBadge line={l.line} />
-                  <View style={{ flex: 1, gap: 2 }}>
-                    <Text style={s.rowName} numberOfLines={1}>{l.station.name}</Text>
-                    <Text style={s.rowSub} numberOfLines={1}>{l.both ? t("Les deux directions") : `→ ${l.direction ?? ""}`}</Text>
-                  </View>
-                  <Lucide name="chevron-right" size={18} color={colors.border} />
-                </Pressable>
-              </React.Fragment>
-            ))}
-          </View>
+        <View style={[s.search, { backgroundColor: query ? g.card : colors.surfaceTertiary }]}>
+          <Lucide name="search" size={17} color={colors.muted} />
+          <TextInput
+            testID="timetable-search"
+            value={query}
+            onChangeText={setQuery}
+            placeholder={t("Une station, une gare, une ligne…")}
+            placeholderTextColor={colors.muted}
+            style={s.searchInput}
+            autoCorrect={false}
+            returnKeyType="search"
+            clearButtonMode="while-editing"
+          />
+          {query ? (
+            <Pressable onPress={() => setQuery("")} hitSlop={10} testID="timetable-search-clear" accessibilityLabel={t("Effacer")}>
+              <Lucide name="circle-x" size={17} color={colors.muted} />
+            </Pressable>
+          ) : null}
+        </View>
+        {searching ? (
+          <>
+            <Text style={s.groupHead}>{t("Gares et stations")}</Text>
+            {found.isFetching && !results.length ? (
+              <View style={s.wait}>
+                <ActivityIndicator color={colors.muted} />
+              </View>
+            ) : results.length ? (
+              <View style={[s.card, { backgroundColor: g.card }]} testID="timetable-results">
+                {results.map((x, i) => (
+                  <React.Fragment key={`${x.id}-${i}`}>
+                    {i ? <View style={s.sep} /> : null}
+                    <SearchRow x={x} q={query.trim()} onPress={() => openStation(x)} />
+                  </React.Fragment>
+                ))}
+              </View>
+            ) : found.isFetched ? (
+              <Text style={s.lead}>{t("Rien trouvé. Essayez un autre nom, ou choisissez sur la carte.")}</Text>
+            ) : null}
+            {other}
+          </>
         ) : (
-          <Text style={s.lead}>{lineId ? t("Cette ligne n’est plus suivie.") : t("Aucune ligne suivie pour l’instant.")}</Text>
+          <>
+            {lines.length ? (
+              <View style={[s.card, { backgroundColor: g.card, marginTop: 16 }]}>
+                {lines.map((l, i) => (
+                  <React.Fragment key={l.id}>
+                    {i ? <View style={s.sep} /> : null}
+                    <Pressable testID={`timetable-line-${l.id}`} onPress={() => router.push(`/horaires?line=${encodeURIComponent(l.id)}&via=list` as any)} style={({ pressed }) => [s.row, pressed && { backgroundColor: colors.surfaceTertiary }]}>
+                      <LineBadge line={l.line} />
+                      <View style={{ flex: 1, gap: 2 }}>
+                        <Text style={s.rowName} numberOfLines={1}>{l.station.name}</Text>
+                        <Text style={s.rowSub} numberOfLines={1}>{l.both ? t("Les deux directions") : `→ ${l.direction ?? ""}`}</Text>
+                      </View>
+                      <Lucide name="chevron-right" size={18} color={colors.border} />
+                    </Pressable>
+                  </React.Fragment>
+                ))}
+              </View>
+            ) : (
+              <Text style={s.lead}>{lineId ? t("Cette ligne n’est plus suivie.") : t("Aucune ligne suivie pour l’instant.")}</Text>
+            )}
+            {other}
+          </>
         )}
-        {other}
       </SubPage>
     );
 
@@ -378,7 +457,61 @@ export default function Timetables() {
   );
 }
 
+// V11 suite, point 6 (maquette « 4-horaires ») : une gare ou une station trouvée — son dessin, le nom (le début écrit
+// en gras), ses lignes en mots, et les pastilles des lignes de train et de métro
+const MODE_TINT: Record<TransitMode, string> = { rer: "#5856D6", train: "#5856D6", metro: "#0A84FF", tram: "#34C759", bus: "#8E8E93" };
+const plain = (ch: string) => ch.normalize("NFD")[0].toLowerCase();
+function SearchRow({ x, q, onPress }: { x: SearchStation; q: string; onPress: () => void }) {
+  const s = useStyles();
+  const { colors } = useTheme();
+  const ORDER: TransitMode[] = ["rer", "train", "metro", "tram", "bus"];
+  const ls = ORDER.flatMap((md) => (x.lines ?? []).filter((l) => (l.mode ?? "metro") === md));
+  const top = (ORDER.find((md) => (x.modes ?? []).includes(md) || ls.some((l) => l.mode === md)) ?? "bus") as TransitMode;
+  const name = [...x.name];
+  const qq = [...q].map(plain).join("");
+  const flat = name.map(plain).join("");
+  const at = qq ? flat.indexOf(qq) : -1;
+  const sub =
+    ls.length && ls.length <= 3 && ls.every((l) => l.mode !== "bus")
+      ? ls.map((l) => `${t(MODE_LABEL[l.mode ?? "metro"])} ${l.code}`).join(" · ")
+      : ls.length
+        ? `${[...new Set(ls.map((l) => t(MODE_LABEL[l.mode ?? "metro"])))].join(", ")} · ${ls.length} ${t(ls.length > 1 ? "lignes" : "ligne")}`
+        : x.city || x.network_label;
+  const badges = ls.filter((l) => l.mode !== "bus").slice(0, 3);
+  return (
+    <Pressable testID={`timetable-result-${x.id}`} onPress={onPress} style={({ pressed }) => [s.row, pressed && { backgroundColor: colors.surfaceTertiary }]}>
+      <View style={[s.resIcon, { backgroundColor: MODE_TINT[top] }]}>
+        <Lucide name={MODE_ICON[top] as any} size={17} color="#FFFFFF" />
+      </View>
+      <View style={{ flex: 1, gap: 1, minWidth: 0 }}>
+        <Text style={s.rowName} numberOfLines={1}>
+          {at >= 0 ? (
+            <>
+              {name.slice(0, at).join("")}
+              <Text style={{ fontFamily: fonts.bold }}>{name.slice(at, at + qq.length).join("")}</Text>
+              {name.slice(at + qq.length).join("")}
+            </>
+          ) : (
+            x.name
+          )}
+        </Text>
+        {sub ? <Text style={s.rowSub} numberOfLines={1}>{sub}</Text> : null}
+      </View>
+      {badges.length ? (
+        <View style={{ flexDirection: "row", gap: 5 }}>
+          {badges.map((l) => (
+            <View key={l.id} style={{ transform: [{ scale: 0.82 }] }}><LineBadge line={l} /></View>
+          ))}
+        </View>
+      ) : null}
+    </Pressable>
+  );
+}
+
 const useStyles = makeStyles((c) => ({
+  search: { marginTop: 16, height: 44, borderRadius: 12, flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 12 },
+  searchInput: { flex: 1, height: 44, fontFamily: fonts.regular, fontSize: 17, color: c.onSurface, paddingVertical: 0 },
+  resIcon: { width: 32, height: 32, borderRadius: 9, alignItems: "center", justifyContent: "center" },
   lead: { marginTop: 14, paddingHorizontal: 4, fontFamily: fonts.regular, fontSize: 16, lineHeight: 22, color: c.muted },
   note: { marginTop: 8, paddingHorizontal: 16, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: c.muted },
   head: { flexDirection: "row", alignItems: "center", gap: 10, marginTop: 4, paddingHorizontal: 4 },

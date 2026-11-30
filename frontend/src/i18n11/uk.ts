@@ -3309,5 +3309,9 @@ const T: Record<string, string> = {
   "Touchez pour en créer un": "Торкніться, щоб створити",
   "Agrandir": "Збільшити",
   "Réduire": "Зменшити",
+  "Une station, une gare, une ligne…": "Зупинка, вокзал, лінія…",
+  "Gares et stations": "Вокзали й станції",
+  "Quelle ligne ?": "Яка лінія?",
+  "Rien trouvé. Essayez un autre nom, ou choisissez sur la carte.": "Нічого не знайдено. Спробуйте іншу назву або виберіть на мапі.",
 };
 export default T;
