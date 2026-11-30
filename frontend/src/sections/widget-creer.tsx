@@ -332,7 +332,8 @@ function AskCard({ q, onPick }: { q: string; onPick: (st: SearchStation) => void
   const all = res.data?.stations ?? [];
   const withLine = p.code ? all.filter((x) => (x.lines ?? []).some(fits)) : all;
   const list = (withLine.length ? withLine : all).slice(0, 5);
-  const label = `${p.mode ? `${t(MODE_LABEL[(p.mode === "train" ? "train" : p.mode) as TransitMode] ?? p.mode)} ` : p.code ? `${t("Ligne")} ` : ""}${p.code ?? ""}${p.place ? ` · ${p.place}` : ""}`.trim();
+  const cap = (x: string) => x.replace(/(^|[\s-])([a-zà-ÿ])/g, (_m, a: string, b: string) => a + b.toUpperCase());
+  const label = `${p.mode ? `${t(MODE_LABEL[(p.mode === "train" ? "train" : p.mode) as TransitMode] ?? p.mode)} ` : p.code ? `${t("Ligne")} ` : ""}${p.code ?? ""}${p.place ? ` · ${cap(p.place)}` : ""}`.trim();
   return (
     <View style={[s.ask, { backgroundColor: g.card }]} testID="widget-creer-demande">
       <Text style={s.askTitle}>{`${quote(label || q)} ${t("n’est pas dans vos lignes.")}`}</Text>

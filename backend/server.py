@@ -6105,6 +6105,7 @@ async def live_check(net: str):
     out: dict = {"net": net, "label": meta.get("label"), "trial": bool(meta.get("rt_trial")), "stops": []}
     t0 = time.time()
     seen = 0
+    first_st: Optional[dict] = None
     for mode in ("tram", "metro", "bus"):
         try:
             res = await other_nearby(net, lat, lon, mode)
@@ -6115,6 +6116,8 @@ async def live_check(net: str):
             out["loading"] = True
         for st in (res.get("stations") or [])[:3]:
             st = st if isinstance(st, dict) else st.model_dump()
+            if first_st is None and st.get("lines"):
+                first_st = {"name": st.get("name") or "", "lat": st.get("lat"), "lon": st.get("lon"), "code": st["lines"][0].get("code") or ""}
             for ln in (st.get("lines") or [])[:2]:
                 if seen >= 6:
                     break
@@ -6128,6 +6131,28 @@ async def live_check(net: str):
                     out["stops"].append({"stop": st.get("name"), "line": ln.get("code"), "error": f"{type(e).__name__}: {e}"[:160], "_sid": st["id"], "_lid": ln["id"]})
                     if str(st["id"]).startswith("gtfs:"):
                         out.setdefault("_ids", []).append({"id": st["id"]})
+    # V11 suite, point 1 : pour un flux SIRI (CTS…), le détail du premier arrêt : les arrêts SIRI retenus, le début de la
+    # réponse StopMonitoring et les passages lus (rien de secret : la clé n'apparaît jamais)
+    cfg = realtime.siri_config(meta)
+    if cfg and first_st:
+        dbg: dict = {}
+        try:
+            pts = await realtime.siri_points(net, cfg)
+            dbg["points"] = len(pts)
+            refs = realtime.pick_refs(pts, first_st["name"], first_st["lat"], first_st["lon"], first_st["code"])
+            dbg["refs"] = refs[:4]
+            near = sorted(pts, key=lambda p: haversine_m(first_st["lat"], first_st["lon"], p.get("lat") or 0, p.get("lon") or 0))[:3]
+            dbg["near_points"] = [{k: p.get(k) for k in ("ref", "name", "lat", "lon", "lines")} for p in near]
+            if refs:
+                raw = await realtime._siri_call({**cfg}, "StopMonitoring", refs[0])
+                dbg["raw_head"] = raw[:700].decode("utf-8", "replace")
+                vis = realtime.parse_siri_visits(raw)
+                dbg["visits"] = len(vis)
+                dbg["sample"] = [{"line": v.get("line"), "line_ref": v.get("line_ref"), "dest": v.get("destination"), "rt": v.get("realtime"),
+                                  "matches": realtime.line_matches(first_st["code"], v.get("line") or "", v.get("line_ref") or "")} for v in vis[:6]]
+        except Exception as e:  # noqa: BLE001
+            dbg["error"] = f"{type(e).__name__}: {e}"[:300]
+        out["siri"] = dbg
     if any("GtfsLoading" in (x.get("error") or "") for x in out["stops"]):
         # premier chargement des horaires de ce réseau : on l'attend (2 min au plus), puis on redemande les passages
         sids = {x["id"].split(":", 2)[2] for x in out.pop("_ids", [])}

@@ -144,7 +144,7 @@ export function EditTiles<K extends string>(p: Props<K>) {
   };
   const cornerPan = (k: K) => {
     if (corners.current[k]) return corners.current[k]!;
-    const st = { base: 0, applied: 0 };
+    const st = { base: 0, applied: 0, dx: 0, dy: 0 };
     const want = (dx: number, dy: number) => {
       const max = P.current.maxSize;
       let s = dx > 30 ? 1 : dx < -30 ? -1 : 0;
@@ -158,9 +158,12 @@ export function EditTiles<K extends string>(p: Props<K>) {
       onShouldBlockNativeResponder: () => true,
       onPanResponderGrant: () => {
         st.base = st.applied = P.current.size(k);
+        st.dx = st.dy = 0;
         setTileDragging(true);
       },
       onPanResponderMove: (_e, g) => {
+        st.dx = g.dx;
+        st.dy = g.dy;
         const w = want(g.dx, g.dy);
         if (w !== st.applied && P.current.onResize(k, w, true)) {
           st.applied = w;
@@ -181,7 +184,12 @@ export function EditTiles<K extends string>(p: Props<K>) {
           P.current.onResize(k, w, false);
         }
       },
-      onPanResponderTerminate: () => setTileDragging(false),
+      // le geste coupé en route (la page, le système) : la taille visée est quand même posée
+      onPanResponderTerminate: () => {
+        setTileDragging(false);
+        const w = want(st.dx, st.dy);
+        if ((Math.abs(st.dx) >= 8 || Math.abs(st.dy) >= 8) && w !== st.applied) P.current.onResize(k, w, false);
+      },
     });
     corners.current[k] = r;
     return r;
@@ -191,7 +199,7 @@ export function EditTiles<K extends string>(p: Props<K>) {
   const badge = scheme === "dark" ? "#636366" : "#8E8E93";
   const cornerBg = scheme === "dark" ? "#3A3A3C" : "#FFFFFF";
   return (
-    <View style={[p.style, { overflow: "visible" }]} testID={p.testID}>
+    <View style={[p.style, { overflow: "visible" }, p.editing && ({ userSelect: "none" } as any)]} testID={p.testID}>
       {list.map((k, i) => {
         const c = cells[k];
         const f = c ? p.frameOf(k, c) : null;

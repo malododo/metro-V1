@@ -45,7 +45,7 @@ export function ModeChips({ look, onLook, top, right }: { look: MapLook; onLook:
   };
   return (
     <View style={[s.modes, { top, right }]} pointerEvents="box-none" testID="map-modes">
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, paddingRight: 6 }} keyboardShouldPersistTaps="handled">
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 5, paddingRight: 4 }} keyboardShouldPersistTaps="handled">
         {chip("all", "Tout")}
         {chip("metro", "Métro")}
         {chip("rer", "RER")}
@@ -304,7 +304,7 @@ export function FollowPanel({ line, rames, alerts, center, onClose, bottom }: { 
 
 const useStyles = makeStyles((c) => ({
   modes: { position: "absolute", left: 12 },
-  modeChip: { height: 34, paddingHorizontal: 14, borderRadius: 17, alignItems: "center", justifyContent: "center", elevation: 3, shadowColor: "#000", shadowOpacity: 0.12, shadowRadius: 6, shadowOffset: { width: 0, height: 2 } },
+  modeChip: { height: 34, paddingHorizontal: 11, borderRadius: 17, alignItems: "center", justifyContent: "center", elevation: 3, shadowColor: "#000", shadowOpacity: 0.12, shadowRadius: 6, shadowOffset: { width: 0, height: 2 } },
   modeText: { fontFamily: fonts.semibold, fontSize: 15 },
   sheet: { position: "absolute", left: 0, right: 0, bottom: 0, borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingHorizontal: 20, paddingTop: 18, elevation: 10, shadowColor: "#000", shadowOpacity: 0.15, shadowRadius: 18, shadowOffset: { width: 0, height: -2 } },
   tall: { maxHeight: "66%" },
