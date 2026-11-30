@@ -3297,5 +3297,17 @@ const T: Record<string, string> = {
   "Une adresse, une station…": "Адреса, станція…",
   "Programme de l’écran": "Розклад екрана",
   "Glissez un bloc par sa poignée pour changer l’ordre.": "Перетягніть блок за ручку, щоб змінити порядок.",
+  "Modifier les raccourcis": "Змінити ярлики",
+  "En route": "У дорозі",
+  "toucher pour partager": "торкніться, щоб поділитися",
+  "vélos": "велосипедів",
+  "vélo": "велосипед",
+  "places libres": "вільних місць",
+  "place libre": "вільне місце",
+  "posés": "розміщено",
+  "posé": "розміщено",
+  "Touchez pour en créer un": "Торкніться, щоб створити",
+  "Agrandir": "Збільшити",
+  "Réduire": "Зменшити",
 };
 export default T;

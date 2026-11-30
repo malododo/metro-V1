@@ -3297,5 +3297,17 @@ const T: Record<string, string> = {
   "Une adresse, une station…": "O adresă, o stație…",
   "Programme de l’écran": "Programul ecranului",
   "Glissez un bloc par sa poignée pour changer l’ordre.": "Trageți un bloc de mâner pentru a schimba ordinea.",
+  "Modifier les raccourcis": "Editează scurtăturile",
+  "En route": "Pe drum",
+  "toucher pour partager": "atinge pentru a distribui",
+  "vélos": "biciclete",
+  "vélo": "bicicletă",
+  "places libres": "locuri libere",
+  "place libre": "loc liber",
+  "posés": "plasate",
+  "posé": "plasat",
+  "Touchez pour en créer un": "Atinge pentru a crea unul",
+  "Agrandir": "Mărește",
+  "Réduire": "Micșorează",
 };
 export default T;

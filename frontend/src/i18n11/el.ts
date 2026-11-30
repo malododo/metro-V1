@@ -3297,5 +3297,17 @@ const T: Record<string, string> = {
   "Une adresse, une station…": "Μια διεύθυνση, ένας σταθμός…",
   "Programme de l’écran": "Πρόγραμμα οθόνης",
   "Glissez un bloc par sa poignée pour changer l’ordre.": "Σύρετε ένα μπλοκ από τη λαβή για να αλλάξετε τη σειρά.",
+  "Modifier les raccourcis": "Επεξεργασία συντομεύσεων",
+  "En route": "Καθ’ οδόν",
+  "toucher pour partager": "πατήστε για κοινοποίηση",
+  "vélos": "ποδήλατα",
+  "vélo": "ποδήλατο",
+  "places libres": "ελεύθερες θέσεις",
+  "place libre": "ελεύθερη θέση",
+  "posés": "τοποθετημένα",
+  "posé": "τοποθετημένο",
+  "Touchez pour en créer un": "Πατήστε για να δημιουργήσετε ένα",
+  "Agrandir": "Μεγέθυνση",
+  "Réduire": "Σμίκρυνση",
 };
 export default T;

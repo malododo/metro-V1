@@ -3297,5 +3297,17 @@ const T: Record<string, string> = {
   "Une adresse, une station…": "En adresse, en station…",
   "Programme de l’écran": "Skærmens tidsplan",
   "Glissez un bloc par sa poignée pour changer l’ordre.": "Træk en blok i håndtaget for at ændre rækkefølgen.",
+  "Modifier les raccourcis": "Rediger genveje",
+  "En route": "På vej",
+  "toucher pour partager": "tryk for at dele",
+  "vélos": "cykler",
+  "vélo": "cykel",
+  "places libres": "ledige pladser",
+  "place libre": "ledig plads",
+  "posés": "placeret",
+  "posé": "placeret",
+  "Touchez pour en créer un": "Tryk for at oprette en",
+  "Agrandir": "Forstør",
+  "Réduire": "Formindsk",
 };
 export default T;

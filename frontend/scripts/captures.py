@@ -28,7 +28,7 @@ localStorage.setItem("news_seen", {json.dumps(json.dumps("11.0"))});
 done: list[str] = []
 # V10 (minutes GitHub) : « [captures:horaires,carte] » dans le message du commit ne refait que ces parties-là ;
 # « [captures] » seul refait tout. Parties : accueil lieux tuto telephone lieu programme transport horaires carte maj sombre
-# V11 : reveils11 style11 gare11 ; V11 suite : v11s v11t v11u v11v
+# V11 : reveils11 style11 gare11 ; V11 suite : v11s v11t v11u v11v v11s7
 ONLY = {x.strip() for x in os.environ.get("ONLY", "").split(",") if x.strip()}
 
 
@@ -217,10 +217,6 @@ with sync_playwright() as p:
                     shot(page, "raccourci-changer", "point 15 : « Changer » : la liste des autres raccourcis")
                     page.keyboard.press("Escape")
                     page.wait_for_timeout(900)
-            if long_press("phone-map") and tap(page, "shortcut-menu-move", 900):
-                shot(page, "raccourci-deplacer", "point 15 : « Déplacer » : on touche la place voulue")
-                if tap(page, "phone-leave", 1200):
-                    shot(page, "raccourci-deplace", "point 15 : Carte a pris la place de Me prévenir")
             if long_press("phone-timetables") and tap(page, "shortcut-menu-remove", 1200):
                 shot(page, "raccourci-retire", "point 15 : « Retirer » : la place devient « Ajouter »")
             tap(page, "home-tab-ecran", 800)  # l'accueil rouvre ensuite sur Écran, comme avant
@@ -689,16 +685,11 @@ localStorage.setItem("around_open", {json.dumps(json.dumps("0"))});
         page = open_page(ctx, "/dashboard", 6000)
         if tap(page, "home-tab-telephone", 2500):
             if long_press(page, "phone-leave"):
-                shot(page, "v11d-raccourci-menu", "D18 : appui long sur un raccourci de Mes transports — Changer, Déplacer, Retirer, et le coin")
-                if tap(page, "shortcut-resize", 2000):
-                    shot(page, "v11d-raccourci-grand", "D18 : après avoir tiré le coin, le raccourci prend deux places")
+                shot(page, "v11d-raccourci-menu", "D18 : appui long sur un raccourci de Mes transports")
         if tap(page, "home-tab-ecran", 2000):
             scroll_end(page)
             if long_press(page, "quick-alarm"):
                 shot(page, "v11d-tuile-menu", "D18 : appui long sur la tuile Réveil de Mon écran")
-                if tap(page, "shortcut-resize", 2000):
-                    scroll_end(page)
-                    shot(page, "v11d-tuile-grande", "D18 : le Réveil en grand montre l’heure et son interrupteur")
         page.close()
 
     if want("v11e"):
@@ -1345,6 +1336,106 @@ localStorage.setItem("around_open", {json.dumps(json.dumps("0"))});
         if tap(page, "map-3d", 2500):
             shot(page, "v11v-carte-3d", "Point 15 : le bouton 3D devient « 2D »")
         page.close()
+
+    if want("v11s7"):
+        # V11 suite, point 7 : les raccourcis façon iOS / HyperOS 4 — l'appui long et son menu, le mode modification
+        # (« − » et le coin), une tuile qu'on glisse (sa place en pointillés), le coin qu'on tire ; puis toutes les formes
+        def drag(page, a: dict, dx: float, dy: float, name: str, note: str, steps: int = 14) -> bool:
+            try:
+                x0, y0 = a["x"], a["y"]
+                page.mouse.move(x0, y0)
+                page.mouse.down()
+                page.wait_for_timeout(120)
+                for i in range(1, steps + 1):
+                    page.mouse.move(x0 + dx * i / steps, y0 + dy * i / steps)
+                    page.wait_for_timeout(35)
+                page.wait_for_timeout(500)
+                shot(page, name, note)
+                page.mouse.up()
+                page.wait_for_timeout(900)
+                return True
+            except Exception as e:  # noqa: BLE001
+                done.append(f"glisser impossible ({name}) : {e}"[:200])
+                return False
+
+        def center(page, test_id: str):
+            try:
+                b = page.get_by_test_id(test_id).first.bounding_box()
+                return {"x": b["x"] + b["width"] / 2, "y": b["y"] + b["height"] / 2} if b else None
+            except Exception:  # noqa: BLE001
+                return None
+
+        def keys_in(page, prefix: str):
+            return page.evaluate(f"() => [...document.querySelectorAll('[data-testid^=\"{prefix}\"]')].map(e => e.dataset.testid.slice({len(prefix)}))")
+
+        page = open_page(ctx, "/dashboard", 6000)
+        if tap(page, "home-tab-telephone", 2500):
+            if long_press(page, "phone-leave"):
+                shot(page, "s7-1-menu-transports", "Point 7 · 1 : appui long — la tuile se soulève, le reste s’efface, Modifier les raccourcis / Changer / Retirer")
+                if tap(page, "shortcut-menu-edit", 1500):
+                    shot(page, "s7-2-modification-transports", "Point 7 · 2 : mode modification — les tuiles bougent, « − » et le coin ; « + » et « OK » en haut")
+                    ks = keys_in(page, "phone-shortcuts-edit-")
+                    a, b = (center(page, f"phone-shortcuts-edit-{ks[0]}"), center(page, f"phone-shortcuts-edit-{ks[2]}")) if len(ks) > 2 else (None, None)
+                    if a and b:
+                        drag(page, a, b["x"] - a["x"], b["y"] - a["y"], "s7-3-deplacer-transports", "Point 7 · 3 : on glisse « " + ks[0] + " » : sa place en pointillés, les autres se poussent")
+                        shot(page, "s7-3b-deplace-transports", "Point 7 · 3 : posé à sa nouvelle place")
+                    ks = keys_in(page, "phone-shortcuts-corner-")
+                    c = center(page, f"phone-shortcuts-corner-{ks[0]}") if ks else None
+                    if c:
+                        drag(page, c, 70, 0, "s7-4-agrandir-transports", "Point 7 · 4 : on tire le coin vers la droite : petit → large, tout de suite")
+                        c = center(page, f"phone-shortcuts-corner-{ks[0]}")
+                        if c:
+                            drag(page, c, 10, 70, "s7-4b-grand-transports", "Point 7 · 4 : et vers le bas : large → grand")
+                    if tap(page, "tiles-done", 1500):
+                        shot(page, "s7-5-fini-transports", "Point 7 : « OK » — la rangée garde sa nouvelle forme")
+        if tap(page, "home-tab-ecran", 2500):
+            scroll_end(page)
+            if long_press(page, "quick-alarm"):
+                shot(page, "s7-6-menu-ecran", "Point 7 · 1 : Mon écran, appui long sur le Réveil")
+                if tap(page, "shortcut-menu-edit", 1500):
+                    scroll_end(page)
+                    shot(page, "s7-7-modification-ecran", "Point 7 · 2 : Mon écran en modification")
+                    a, b = center(page, "screen-tiles-edit-message"), center(page, "screen-tiles-edit-dark")
+                    if a and b:
+                        drag(page, a, b["x"] - a["x"], b["y"] - a["y"], "s7-8-deplacer-ecran", "Point 7 · 3 : on glisse Message : sa place en pointillés, les autres se poussent")
+                    c = center(page, "screen-tiles-corner-alarm")
+                    if c:
+                        drag(page, c, 80, 0, "s7-9-agrandir-ecran", "Point 7 · 4 : on tire le coin du Réveil : petite → large")
+                    if tap(page, "tiles-done", 1500):
+                        scroll_end(page)
+                        shot(page, "s7-10-fini-ecran", "Point 7 : Mon écran après « OK »")
+        page.close()
+        # toutes les formes, posées directement (deux raccourcis par rangée en large, puis en grand ; Mon écran agrandi)
+        allk = ["timetables", "home", "alerts", "leave", "map", "share", "weather", "velib", "lastmetro", "walk", "widgets"]
+        pairs = [allk[i:i + 2] for i in range(0, len(allk), 2)]
+        for size, key in (("large", "phone_shortcuts_wide_v1"), ("grand", "phone_shortcuts_grand_v1")):
+            for n, pair in enumerate(pairs, 1):
+                c2 = browser.new_context(viewport={"width": 393, "height": 852}, device_scale_factor=2, is_mobile=True, has_touch=True, locale="fr-FR", timezone_id="Europe/Paris")
+                c2.add_init_script(INIT)
+                c2.add_init_script("localStorage.setItem('home_page', JSON.stringify('1'));")
+                c2.add_init_script(f"localStorage.setItem('phone_shortcuts_v1', {json.dumps(json.dumps(json.dumps(pair)))});")
+                c2.add_init_script(f"localStorage.setItem('{key}', {json.dumps(json.dumps(json.dumps(pair)))});")
+                pg = open_page(c2, "/dashboard", 6500)
+                try:
+                    pg.get_by_test_id("phone-shortcuts").first.scroll_into_view_if_needed()
+                except Exception:  # noqa: BLE001
+                    pass
+                pg.wait_for_timeout(600)
+                shot(pg, f"s7-cat-{size}-{n}", f"Point 7 · catalogue : {' et '.join(pair)} en {size}")
+                pg.close()
+                c2.close()
+        tiles = ["message", "drawing", "alarm", "dark", "pause", "photo", "refresh", "timer", "birthday", "weather"]
+        for n in range(0, len(tiles), 3):
+            group = tiles[n:n + 3]
+            c2 = browser.new_context(viewport={"width": 393, "height": 852}, device_scale_factor=2, is_mobile=True, has_touch=True, locale="fr-FR", timezone_id="Europe/Paris")
+            c2.add_init_script(INIT)
+            c2.add_init_script(f"localStorage.setItem('screen_tiles_v1', {json.dumps(json.dumps(json.dumps(group)))});")
+            c2.add_init_script(f"localStorage.setItem('screen_tiles_wide_v1', {json.dumps(json.dumps(json.dumps(group)))});")
+            pg = open_page(c2, "/dashboard", 6500)
+            scroll_end(pg)
+            shot(pg, f"s7-cat-ecran-{n // 3 + 1}", f"Point 7 · catalogue : Mon écran agrandi — {', '.join(group)}")
+            pg.close()
+            c2.close()
 
     if want("sombre"):
         # Le même accueil en sombre (Réglages › Apparence › Sombre)

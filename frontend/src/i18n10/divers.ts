@@ -222,6 +222,19 @@ export const D: Record<string, Row10> = {
   "Une adresse, une station…": ["An address, a station…", "Un indirizzo, una stazione…", "Eine Adresse, ein Bahnhof…", "地址、车站…", "Una dirección, una estación…", "Um endereço, uma estação…", "पता, स्टेशन…", "Адрес, станция…", "Een adres, een station…", "Bir adres, bir istasyon…", "住所、駅…", "주소, 역…"],
   "Programme de l’écran": ["Screen schedule", "Programma dello schermo", "Zeitplan des Bildschirms", "屏幕日程", "Programación de la pantalla", "Programação do ecrã", "स्क्रीन का कार्यक्रम", "Расписание экрана", "Schema van het scherm", "Ekran programı", "画面のスケジュール", "화면 일정"],
   "Glissez un bloc par sa poignée pour changer l’ordre.": ["Drag a block by its handle to change the order.", "Trascina un blocco dalla maniglia per cambiare l’ordine.", "Ziehen Sie einen Block am Griff, um die Reihenfolge zu ändern.", "拖动方块的手柄即可调整顺序。", "Arrastra un bloque por su asa para cambiar el orden.", "Arraste um bloco pela pega para mudar a ordem.", "क्रम बदलने के लिए ब्लॉक को उसके हैंडल से खींचें।", "Перетащите блок за ручку, чтобы изменить порядок.", "Sleep een blok aan de greep om de volgorde te wijzigen.", "Sırayı değiştirmek için bir bloğu tutamağından sürükleyin.", "ハンドルをドラッグしてブロックの順番を変えます。", "핸들을 끌어 블록 순서를 바꾸세요."],
+  // V11 suite, point 7 : les raccourcis façon iOS / HyperOS (mode modification, formes agrandies)
+  "Modifier les raccourcis": ["Edit shortcuts", "Modifica scorciatoie", "Kurzbefehle bearbeiten", "编辑快捷方式", "Editar accesos directos", "Editar atalhos", "शॉर्टकट बदलें", "Изменить ярлыки", "Snelkoppelingen bewerken", "Kısayolları düzenle", "ショートカットを編集", "바로가기 편집"],
+  "En route": ["On the way", "In viaggio", "Unterwegs", "在路上", "En camino", "A caminho", "रास्ते में", "В пути", "Onderweg", "Yolda", "移動中", "이동 중"],
+  "toucher pour partager": ["tap to share", "tocca per condividere", "zum Teilen tippen", "点按分享", "toca para compartir", "toque para partilhar", "शेयर करने के लिए टैप करें", "нажмите, чтобы поделиться", "tik om te delen", "paylaşmak için dokunun", "タップして共有", "탭하여 공유"],
+  "vélos": ["bikes", "bici", "Räder", "辆单车", "bicis", "bicicletas", "साइकिलें", "велосипедов", "fietsen", "bisiklet", "台", "대"],
+  "vélo": ["bike", "bici", "Rad", "辆单车", "bici", "bicicleta", "साइकिल", "велосипед", "fiets", "bisiklet", "台", "대"],
+  "places libres": ["free docks", "posti liberi", "freie Plätze", "个空位", "anclajes libres", "lugares livres", "खाली जगहें", "свободных мест", "vrije plekken", "boş yer", "空き", "빈 자리"],
+  "place libre": ["free dock", "posto libero", "freier Platz", "个空位", "anclaje libre", "lugar livre", "खाली जगह", "свободное место", "vrije plek", "boş yer", "空き", "빈 자리"],
+  "posés": ["placed", "posizionati", "platziert", "个已放置", "colocados", "colocados", "लगे हुए", "размещено", "geplaatst", "yerleştirildi", "個を配置", "개 배치됨"],
+  "posé": ["placed", "posizionato", "platziert", "个已放置", "colocado", "colocado", "लगा हुआ", "размещён", "geplaatst", "yerleştirildi", "個を配置", "개 배치됨"],
+  "Touchez pour en créer un": ["Tap to create one", "Tocca per crearne uno", "Tippen, um eines zu erstellen", "点按以新建", "Toca para crear uno", "Toque para criar um", "एक बनाने के लिए टैप करें", "Нажмите, чтобы создать", "Tik om er een te maken", "Oluşturmak için dokunun", "タップして作成", "탭하여 만들기"],
+  "Agrandir": ["Enlarge", "Ingrandisci", "Vergrößern", "放大", "Ampliar", "Ampliar", "बड़ा करें", "Увеличить", "Vergroten", "Büyüt", "大きくする", "크게"],
+  "Réduire": ["Shrink", "Riduci", "Verkleinern", "缩小", "Reducir", "Reduzir", "छोटा करें", "Уменьшить", "Verkleinen", "Küçült", "小さくする", "작게"],
 };
 
 // Gabarits avec valeurs : « Dans {0} min » (voir PATTERNS dans src/i18n.dict.ts)

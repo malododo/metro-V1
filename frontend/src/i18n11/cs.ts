@@ -3297,5 +3297,17 @@ const T: Record<string, string> = {
   "Une adresse, une station…": "Adresa, stanice…",
   "Programme de l’écran": "Program obrazovky",
   "Glissez un bloc par sa poignée pour changer l’ordre.": "Přetažením bloku za úchyt změníte pořadí.",
+  "Modifier les raccourcis": "Upravit zkratky",
+  "En route": "Na cestě",
+  "toucher pour partager": "klepnutím sdílet",
+  "vélos": "kol",
+  "vélo": "kolo",
+  "places libres": "volných míst",
+  "place libre": "volné místo",
+  "posés": "umístěno",
+  "posé": "umístěn",
+  "Touchez pour en créer un": "Klepnutím vytvoříte nový",
+  "Agrandir": "Zvětšit",
+  "Réduire": "Zmenšit",
 };
 export default T;

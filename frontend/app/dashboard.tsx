@@ -11,7 +11,7 @@ import { GUIMARD } from "@/src/guimard";
 import { useFocusEffect, useRouter } from "expo-router";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useAccount } from "@/src/account";
-import { ActivityIndicator, Animated, Easing, LayoutAnimation, Linking, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
+import { ActivityIndicator, Animated, BackHandler, Easing, LayoutAnimation, Linking, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import { LinearGradient } from "expo-linear-gradient";
 import { Text } from "@/src/components/TText";
@@ -30,7 +30,8 @@ import { useLabo } from "@/src/labo";
 import { hm } from "@/src/agenda";
 import { useQuery } from "@tanstack/react-query";
 import * as Location from "expo-location";
-import { ALERT_COLORS, alertLabels, ALERT_LEVEL_LABEL, api, CLOCK_STYLES, delayText, fetchAround, DashboardView, removeDrawing, DEFAULT_CLOCK_OPTIONS, DisplayMode, faceOptions, markLastDevice, SCREEN_PRESETS, switchDevice, updateDevice, useMyDevices, usePendingWrites } from "@/src/api";
+import { Image as ExpoImage } from "expo-image";
+import { ALERT_COLORS, alertLabels, ALERT_LEVEL_LABEL, api, pictureSource, CLOCK_STYLES, delayText, fetchAround, DashboardView, removeDrawing, DEFAULT_CLOCK_OPTIONS, DisplayMode, faceOptions, markLastDevice, SCREEN_PRESETS, switchDevice, updateDevice, useMyDevices, usePendingWrites } from "@/src/api";
 import { EinkPreview } from "@/src/components/EinkPreview";
 import { Group, PopMenu, Row, TINT, useGrouped } from "@/src/components/IosList";
 import { nextPhoneAlarm } from "@/modules/app-icon";
@@ -53,6 +54,8 @@ import { useMetro } from "@/src/useMetro";
 import { useTransportStyle } from "@/src/transportStyle";
 import { DEFAULT_SCREEN_TILES, MAX_SCREEN_TILES, SCREEN_TILES, ScreenTileKey, useStoredList, WIDE_KEY } from "@/src/shortcuts";
 import { LiftMenu } from "@/src/components/PhoneShortcuts";
+import { EditTiles } from "@/src/components/EditTiles";
+import { setTileAdd, startTileEdit, stopTileEdit, useTileEdit } from "@/src/tileEdit";
 import { objectConfirm } from "@/src/phoneAlarm";
 import { sortByNext, daysUntil, whenLabel } from "@/src/birthdays";
 import { usePlace } from "@/src/usePlace";
@@ -357,23 +360,24 @@ export default function Dashboard() {
   const tileRefs = useRef<Record<string, any>>({});
   const [tileMenu, setTileMenu] = useState<{ k: ScreenTileKey; x: number; y: number; w: number; h: number } | null>(null);
   const [tilePicker, setTilePicker] = useState<{ replace?: ScreenTileKey } | null>(null);
-  const [tileMoving, setTileMoving] = useState<ScreenTileKey | null>(null);
   const liftTile = (k: ScreenTileKey) => {
     haptic("medium");
-    setTileMoving(null);
     tileRefs.current[k]?.measureInWindow((x: number, y: number, w: number, h: number) => setTileMenu({ k, x, y, w, h }));
   };
-  const moveTileTo = (k: ScreenTileKey) => {
-    if (tileMoving && k !== tileMoving) {
-      const next = [...screenTiles];
-      const a = next.indexOf(tileMoving);
-      const b = next.indexOf(k);
-      next[a] = k;
-      next[b] = tileMoving;
-      saveTiles(next);
-    }
-    setTileMoving(null);
-  };
+  // V11 suite, point 7 : le mode modification (une page à la fois) ; « + » en haut ouvre la liste des raccourcis
+  const tileEdit = useTileEdit();
+  const openTileAdd = useCallback(() => setTilePicker({}), []);
+  const tilesLeft = SCREEN_TILES.filter((x) => !screenTiles.includes(x.key)).length;
+  // le bouton retour d'Android et le départ de l'accueil quittent la modification
+  useEffect(() => {
+    if (!tileEdit.owner) return;
+    const sub = BackHandler.addEventListener("hardwareBackPress", () => (stopTileEdit(), true));
+    return () => sub.remove();
+  }, [tileEdit.owner]);
+  useEffect(() => () => stopTileEdit(), []);
+  useEffect(() => {
+    if (tileEdit.owner === "screen") setTileAdd(openTileAdd, screenTiles.length < MAX_SCREEN_TILES && tilesLeft > 0);
+  }, [tileEdit.owner, screenTiles.length, tilesLeft, openTileAdd]);
   const pausedLeft = (v as any)?.pause_minutes_left ?? null;
   // V11 suite, points 6, 8 et 9 : les raccourcis de l'écran ; agrandi (toute la largeur), chacun montre plus
   const [timerSheet, setTimerSheet] = useState(false);
@@ -429,7 +433,7 @@ export default function Dashboard() {
     const meta = SCREEN_TILES.find((x) => x.key === k)!;
     const big = wideTiles.includes(k);
     const lp = still ? undefined : () => liftTile(k);
-    const pick = (f: () => void) => (still ? () => undefined : tileMoving ? () => moveTileTo(k) : f);
+    const pick = (f: () => void) => (still ? () => undefined : f);
     if (k === "message") {
       const msgOn = !!v?.message?.text && !v?.message?.daily && !timerOn;
       const go = pick(msgOn ? () => (m.clearMessage(), flash("Message retiré de l’écran")) : () => router.push("/reglages/message?from=home"));
@@ -440,7 +444,7 @@ export default function Dashboard() {
     if (k === "drawing") {
       const go = pick(drawingOn ? () => (removeDrawing().then(() => m.refresh()).catch(() => undefined), flash("Dessin effacé de l’écran")) : () => router.push("/reglages/dessin?from=home"));
       if (big)
-        return bigTile({ testID: "quick-drawing", icon: drawingOn ? "eraser" : "pencil", color: meta.tint, on: drawingOn, title: t("Dessin"), sub: drawingOn ? t("À l’écran") : t("Rien à l’écran"), right: pill(drawingOn ? "Effacer" : "Dessiner", go, "quick-drawing-go"), onPress: pick(() => router.push("/reglages/dessin?from=home")), onLongPress: lp });
+        return bigTile({ testID: "quick-drawing", icon: drawingOn ? "eraser" : "pencil", color: meta.tint, on: drawingOn, title: t("Dessin"), sub: drawingOn ? t("À l’écran") : t("Rien à l’écran"), mini: drawingOn ? <MiniPicture kind="drawing" v={v?.picture?.v} /> : undefined, right: pill(drawingOn ? "Effacer" : "Dessiner", go, "quick-drawing-go"), onPress: pick(() => router.push("/reglages/dessin?from=home")), onLongPress: lp });
       return <ShortcutTile testID="quick-drawing" icon={drawingOn ? "eraser" : "pencil"} label="Dessin" state={drawingOn ? "Effacer" : "Dessiner"} color={meta.tint} on={drawingOn} onPress={go} onLongPress={lp} />;
     }
     if (k === "alarm") {
@@ -491,7 +495,9 @@ export default function Dashboard() {
       return <ShortcutTile testID="quick-weather" icon="cloud-sun" label="Météo" state={sub} color={meta.tint} on={false} onPress={go} onLongPress={lp} />;
     }
     const goPhoto = pick(() => router.push("/reglages/photo?from=home"));
-    if (big) return bigTile({ testID: "quick-photo", icon: "image", color: meta.tint, on: false, title: t("Photo"), sub: t("Envoyer une photo à l’écran"), right: pill("Envoyer", goPhoto, "quick-photo-go"), onPress: goPhoto, onLongPress: lp });
+    // V11 suite, point 7 (proposé) : la photo à l'écran en vignette, et « Changer »
+    const photoOn = v?.picture?.kind === "photo";
+    if (big) return bigTile({ testID: "quick-photo", icon: "image", color: meta.tint, on: photoOn, title: t("Photo"), sub: photoOn ? t("À l’écran") : t("Envoyer une photo à l’écran"), mini: photoOn ? <MiniPicture kind="photo" v={v?.picture?.v} /> : undefined, right: pill(photoOn ? "Changer" : "Envoyer", goPhoto, "quick-photo-go"), onPress: goPhoto, onLongPress: lp });
     return <ShortcutTile testID="quick-photo" icon="image" label="Photo" state="Envoyer" color={meta.tint} on={false} onPress={goPhoto} onLongPress={lp} />;
   };
   const preset = m.custom ? SCREEN_PRESETS.find((x) => {
@@ -594,6 +600,17 @@ export default function Dashboard() {
           <Lucide name="chevron-down" size={onBand ? 20 : 22} color={onBand ? "rgba(255,255,255,0.85)" : colors.muted} />
         </Pressable>
         )}
+        {tileEdit.owner === (fixedTitle ? "phone" : "screen") ? (
+          // V11 suite, point 7 : en modification, « + » (ajouter un raccourci) et « OK » à la place des boutons
+          <View style={s.headRight}>
+            <PressableScale testID="tiles-add" disabled={!tileEdit.canAdd} onPress={() => tileEdit.onAdd?.()} hitSlop={6} scaleTo={0.92} style={[s.editPlus, { backgroundColor: onBand ? "#FFFFFF" : g.card, opacity: tileEdit.canAdd ? 1 : 0.45 }]} accessibilityLabel={t("Ajouter un raccourci")}>
+              <Lucide name="plus" size={20} color={TINT.blue} />
+            </PressableScale>
+            <PressableScale testID="tiles-done" onPress={() => (haptic("select"), stopTileEdit())} hitSlop={6} scaleTo={0.94} style={[s.editOk, { backgroundColor: onBand ? "#FFFFFF" : g.card }]}>
+              <Text style={[s.editOkText, { color: TINT.blue }]}>{t("OK")}</Text>
+            </PressableScale>
+          </View>
+        ) : (
         <View style={s.headRight}>
         {v?.demo && !fixedTitle ? (
           <Pressable testID="demo-why" onPress={() => router.push("/reglages/serveur?from=home")} hitSlop={8} style={[s.demoPill, { backgroundColor: onBand ? "rgba(255,255,255,0.22)" : TINT.orange + "22" }]}>
@@ -609,6 +626,7 @@ export default function Dashboard() {
         </PressableScale>
         </View>
         </View>
+        )}
       </View>
   );
   const screenPage = (
@@ -731,47 +749,61 @@ export default function Dashboard() {
         <Appear delay={160}>
           {/* V11 (D18, maquette « sc3-ec ») : les tuiles de Mon écran, à votre main — appui long : Changer, Déplacer,
               Retirer, et le coin à tirer pour une tuile en grand (le Réveil montre alors l'heure et son interrupteur) */}
-          {tileMoving ? (
-            <View style={s.tileHint} testID="screen-tiles-moving">
-              <Lucide name="move" size={15} color={colors.muted} />
-              <Text style={s.tileHintText} numberOfLines={1}>{t("Touchez la place où la mettre")}</Text>
-              <Pressable onPress={() => setTileMoving(null)} hitSlop={8}>
-                <Text style={{ color: colors.brandPrimary, fontFamily: fonts.semibold, fontSize: 15 }}>{t("Annuler")}</Text>
-              </Pressable>
-            </View>
-          ) : null}
-          <View style={s.quick} testID="screen-tiles" ref={tourRef("tiles")} collapsable={false}>
-            {screenTiles.map((k) => (
-              <View
-                key={k}
-                ref={(r: any) => {
-                  tileRefs.current[k] = r;
-                }}
-                collapsable={false}
-                style={[wideTiles.includes(k) ? s.tileWide : s.tileHalf, tileMoving === k && { opacity: 0.55 }]}
-              >
-                {quickTile(k)}
-              </View>
-            ))}
-            {screenTiles.length < MAX_SCREEN_TILES ? (
-              <PressableScale testID="screen-tiles-add" onPress={() => setTilePicker({})} style={[s.tileHalf, s.sc, s.tileAdd, { borderColor: colors.border }]} scaleTo={0.96}>
-                <Lucide name="plus" size={20} color={colors.muted} />
-                <Text style={[s.scLabel, { color: colors.muted }]}>{t("Ajouter")}</Text>
-              </PressableScale>
-            ) : null}
+          {/* V11 suite, point 7 : en modification (« Modifier les raccourcis »), on glisse une tuile et on tire son coin */}
+          <View ref={tourRef("tiles")} collapsable={false}>
+            <EditTiles
+              keys={screenTiles}
+              editing={tileEdit.owner === "screen"}
+              testID="screen-tiles"
+              style={s.quick}
+              radius={24}
+              cellStyle={(k) => (wideTiles.includes(k) ? s.tileWide : s.tileHalf)}
+              frameOf={(_k, c) => ({ x: 0, y: 0, w: c.w, h: c.h })}
+              render={(k, still) =>
+                still ? (
+                  quickTile(k, true)
+                ) : (
+                  <View
+                    ref={(r: any) => {
+                      tileRefs.current[k] = r;
+                    }}
+                    collapsable={false}
+                  >
+                    {quickTile(k)}
+                  </View>
+                )
+              }
+              onReorder={saveTiles}
+              onRemove={(k) => screenTiles.length > 1 && saveTiles(screenTiles.filter((x) => x !== k))}
+              canRemove={screenTiles.length > 1}
+              size={(k) => (wideTiles.includes(k) ? 1 : 0)}
+              maxSize={1}
+              onResize={(k, n) => {
+                springLayout();
+                saveWideTiles(n ? [...wideTiles.filter((x) => x !== k), k] : wideTiles.filter((x) => x !== k));
+                return true;
+              }}
+              trailing={
+                screenTiles.length < MAX_SCREEN_TILES ? (
+                  <PressableScale testID="screen-tiles-add" onPress={openTileAdd} style={[s.tileHalf, s.sc, s.tileAdd, { borderColor: colors.border }]} scaleTo={0.96}>
+                    <Lucide name="plus" size={20} color={colors.muted} />
+                    <Text style={[s.scLabel, { color: colors.muted }]}>{t("Ajouter")}</Text>
+                  </PressableScale>
+                ) : null
+              }
+            />
           </View>
           <LiftMenu
             anchor={tileMenu}
             radius={24}
             tile={tileMenu ? <View style={{ flex: 1 }} pointerEvents="none">{quickTile(tileMenu.k, true)}</View> : null}
             canRemove={screenTiles.length > 1}
-            resize={tileMenu ? { size: wideTiles.includes(tileMenu.k) ? 1 : 0, max: 1, onChange: (n) => { const k = tileMenu.k; setTileMenu(null); springLayout(); saveWideTiles(n ? [...wideTiles.filter((x) => x !== k), k] : wideTiles.filter((x) => x !== k)); } } : undefined}
             onClose={() => setTileMenu(null)}
             onSelect={(what) => {
               const k = tileMenu!.k;
               setTileMenu(null);
               if (what === "change") setTilePicker({ replace: k });
-              else if (what === "move") setTileMoving(k);
+              else if (what === "edit") startTileEdit("screen");
               else if (screenTiles.length > 1) saveTiles(screenTiles.filter((x) => x !== k));
             }}
           />
@@ -994,7 +1026,9 @@ export default function Dashboard() {
           { key: "telephone", label: t("Mes transports"), icon: "smartphone" },
         ]}
         index={homePage}
+        locked={!!tileEdit.owner}
         onChange={(i) => {
+          stopTileEdit();
           setHomePage(i);
           storage.setItem("home_page", String(i));
         }}
@@ -1010,6 +1044,7 @@ export default function Dashboard() {
                 style={{ flex: 1 }}
                 contentContainerStyle={[s.content, { paddingBottom: insets.bottom + 150 }]}  // V11 (C02) : la dernière tuile passe au-dessus de la barre
                 showsVerticalScrollIndicator={false}
+                scrollEnabled={!tileEdit.dragging}
                 refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={inBand ? "#FFFFFF" : colors.muted} progressViewOffset={inBand ? insets.top : 0} />}
                 testID={i === 0 ? "dashboard-scroll" : "phone-scroll"}
               >
@@ -1438,6 +1473,26 @@ function Appear({ children, delay }: { children: React.ReactNode; delay: number 
   return <Animated.View style={{ opacity: a, transform: [{ translateY: a.interpolate({ inputRange: [0, 1], outputRange: [12, 0] }) }] }}>{children}</Animated.View>;
 }
 
+// V11 suite, point 7 (proposé) : le dessin ou la photo qui est sur l'objet, en petit, dans son cadre en noyer
+function MiniPicture({ kind, v }: { kind: "drawing" | "photo"; v?: number | null }) {
+  const s = useStyles();
+  const [src, setSrc] = useState<{ uri: string; headers?: Record<string, string> } | null>(null);
+  useEffect(() => {
+    let alive = true;
+    pictureSource(kind, v).then((x) => alive && setSrc(x)).catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [kind, v]);
+  return (
+    <View style={s.miniWalnut} testID={`mini-${kind}`}>
+      <View style={[s.miniInk, { paddingHorizontal: 0, overflow: "hidden" }]}>
+        {src ? <ExpoImage source={src} style={{ width: "100%", height: "100%" }} contentFit={kind === "photo" ? "cover" : "contain"} transition={150} /> : null}
+      </View>
+    </View>
+  );
+}
+
 // Tuile du bas, comme le Centre de contrôle d'iOS : pastille ronde à gauche, nom en gras, état dessous.
 // Éteinte : pastille grise, icône en couleur. Allumée : pastille pleine de sa couleur (icône blanche), état dans cette couleur.
 function ShortcutTile({ icon, label, state, color, on, onPress, onLongPress, testID }: { icon: string; label: string; state: string; color: string; on: boolean; onPress: () => void; onLongPress?: () => void; testID: string }) {
@@ -1488,6 +1543,9 @@ const useStyles = makeStyles((c) => ({
   toastBtn: { height: 32, borderRadius: 16, paddingHorizontal: 12, justifyContent: "center", backgroundColor: "rgba(255,255,255,0.12)" },
   toastBtnText: { fontFamily: fonts.semibold, fontSize: 15, color: "#64B5FF" },
   headRight: { flexDirection: "row", alignItems: "center", gap: 10 },
+  editPlus: { width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center" },
+  editOk: { height: 36, minWidth: 64, paddingHorizontal: 16, borderRadius: 18, alignItems: "center", justifyContent: "center" },
+  editOkText: { fontFamily: fonts.bold, fontSize: 17 },
   homeOffer: { position: "absolute", left: 14, right: 14, bottom: 14 },
   homeOfferCard: { flexDirection: "row", alignItems: "center", gap: 12, borderRadius: 16, paddingHorizontal: 12, paddingVertical: 10, shadowColor: "#000", shadowOpacity: 0.16, shadowRadius: 14, shadowOffset: { width: 0, height: 4 }, elevation: 6 },
   offerBtn: { height: 34, paddingHorizontal: 16, borderRadius: 17, alignItems: "center", justifyContent: "center" },

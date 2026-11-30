@@ -22,7 +22,7 @@ const SPRING = { damping: 24, stiffness: 220, mass: 0.9 };
 // JavaScript) : la direction se décide dans les premiers millimètres — 8 px de côté avant 12 px en hauteur : on change
 // d'accueil, sinon la page défile — et ne change plus jusqu'au lever du doigt ; la page suit le doigt sur le fil de
 // l'affichage, sans retard ; un petit coup rapide suffit (vitesse), même sur une courte distance.
-export function HomeTabs({ tabs, index, onChange, render }: { tabs: HomeTab[]; index: number; onChange: (i: number) => void; render: (i: number) => React.ReactNode }) {
+export function HomeTabs({ tabs, index, onChange, render, locked = false }: { tabs: HomeTab[]; index: number; onChange: (i: number) => void; render: (i: number) => React.ReactNode; locked?: boolean }) {
   const s = useStyles();
   const { colors, scheme } = useTheme();
   const insets = useSafeAreaInsets();
@@ -54,7 +54,9 @@ export function HomeTabs({ tabs, index, onChange, render }: { tabs: HomeTab[]; i
     haptic("select");
     changeRef.current(to);
   }, []);
+  // V11 suite, point 7 : pendant la modification des raccourcis, la page ne change pas d'onglet sous le doigt
   const pan = usePanGesture({
+    enabled: !locked,
     activeOffsetX: [-8, 8],
     failOffsetY: [-12, 12],
     onActivate: () => {

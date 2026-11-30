@@ -3297,5 +3297,17 @@ const T: Record<string, string> = {
   "Une adresse, une station…": "Una adreça, una estació…",
   "Programme de l’écran": "Programa de la pantalla",
   "Glissez un bloc par sa poignée pour changer l’ordre.": "Arrossegueu un bloc per la nansa per canviar l’ordre.",
+  "Modifier les raccourcis": "Edita les dreceres",
+  "En route": "De camí",
+  "toucher pour partager": "toca per compartir",
+  "vélos": "bicis",
+  "vélo": "bici",
+  "places libres": "llocs lliures",
+  "place libre": "lloc lliure",
+  "posés": "posats",
+  "posé": "posat",
+  "Touchez pour en créer un": "Toca per crear-ne un",
+  "Agrandir": "Amplia",
+  "Réduire": "Redueix",
 };
 export default T;

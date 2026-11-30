@@ -3297,5 +3297,17 @@ const T: Record<string, string> = {
   "Une adresse, une station…": "Osoite, asema…",
   "Programme de l’écran": "Näytön aikataulu",
   "Glissez un bloc par sa poignée pour changer l’ordre.": "Vaihda järjestystä vetämällä lohkoa kahvasta.",
+  "Modifier les raccourcis": "Muokkaa pikakuvakkeita",
+  "En route": "Matkalla",
+  "toucher pour partager": "jaa napauttamalla",
+  "vélos": "pyörää",
+  "vélo": "pyörä",
+  "places libres": "vapaata paikkaa",
+  "place libre": "vapaa paikka",
+  "posés": "sijoitettu",
+  "posé": "sijoitettu",
+  "Touchez pour en créer un": "Luo uusi napauttamalla",
+  "Agrandir": "Suurenna",
+  "Réduire": "Pienennä",
 };
 export default T;
