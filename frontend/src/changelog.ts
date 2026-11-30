@@ -3,6 +3,22 @@ export type Release = { version: string; date: string; title: string; items: str
 
 export const CHANGELOG: Release[] = [
   {
+    version: "11.1",
+    date: "30 novembre 2026",
+    title: "Raccourcis au doigt, carte repensée",
+    items: [
+      "Raccourcis comme sur iOS et HyperOS : appui long › « Modifier les raccourcis », on glisse une tuile (les autres se poussent) et on tire son coin pour l’agrandir.",
+      "Raccourcis en grand plus riches : la durée pour rentrer, les vélos Vélib’ autour, les widgets posés, le dessin et la photo en vignette.",
+      "Carte : Tout / Métro / RER / Tram / Bus sous la barre, « Autour » en bas, « Lignes sur la carte » (tracé et rames ligne par ligne), une ligne qu’on suit.",
+      "Carte plus douce : les rames bougent sans ralentir le doigt ; seule la carte native reste.",
+      "Tracés des lignes repris : plus de lignes coupées ni de traits qui partent tout droit.",
+      "Fiches horaires : écrivez la station ou la gare, puis choisissez la ligne.",
+      "Le bandeau de Mon écran prend la couleur de votre première ligne.",
+      "Widget « Créer » : une ligne que vous ne suivez pas est cherchée dans tout le réseau, jamais remplacée par une autre.",
+      "Autour de moi : au-delà d’une heure, l’heure du départ ; « Personnaliser cette page » : les blocs restent dans leur liste.",
+    ],
+  },
+  {
     version: "11.0",
     date: "décembre 2026",
     title: "Mon écran, Mes transports",

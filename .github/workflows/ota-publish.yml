@@ -54,7 +54,7 @@ jobs:
           TAG=$(gh release list --limit 50 --json tagName -q '[.[] | select(.tagName | startswith("apk-"))][0].tagName')
           [ -n "$TAG" ] || { echo "::error::Aucun APK dans « Releases »"; exit 1; }
           N=${TAG#apk-}
-          mkdir -p /tmp/apk
+          rm -rf /tmp/apk && mkdir -p /tmp/apk  # le serveur garde /tmp d'un lancement à l'autre
           if ! gh release download "$TAG" -p native.json -p yarn.lock -D /tmp/apk; then
             echo "::error::L'APK n°$N date d'avant les mises à jour de l'appli : il faut d'abord refaire un APK (Actions › APK Android)."
             exit 1
