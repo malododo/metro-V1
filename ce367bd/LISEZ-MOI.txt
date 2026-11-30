@@ -1,0 +1,35 @@
+Captures de la vraie appli (version web, taille téléphone), 2026-11-30 08:33 UTC
+01-s6-1-fiches.png : Point 6 : Fiches horaires, la recherche en haut ; « Choisir sur la carte » en bas
+02-s6-2-cergy.png : Point 6 : on écrit « Cergy » : les gares et les stations, leurs lignes
+résultat impossible : Locator.click: Timeout 8000ms exceeded.
+Call log:
+  - waiting for locator("[data-testid^=\"timetable-result-\"]").first
+
+04-s7-1-menu-transports.png : Point 7 · 1 : appui long — la tuile se soulève, le reste s’efface, Modifier les raccourcis / Changer / Retirer
+05-s7-2-modification-transports.png : Point 7 · 2 : mode modification — les tuiles bougent, « − » et le coin ; « + » et « OK » en haut
+06-s7-3-deplacer-transports.png : Point 7 · 3 : on glisse « leave » : sa place en pointillés, les autres se poussent
+07-s7-3b-deplace-transports.png : Point 7 · 3 : posé à sa nouvelle place
+08-s7-4-agrandir-transports.png : Point 7 · 4 : on tire le coin vers la droite : petit → large, tout de suite
+09-s7-4b-grand-transports.png : Point 7 · 4 : et vers le bas : large → grand
+10-s7-5-fini-transports.png : Point 7 : « OK » — la rangée garde sa nouvelle forme
+11-s7-6-menu-ecran.png : Point 7 · 1 : Mon écran, appui long sur le Réveil
+12-s7-7-modification-ecran.png : Point 7 · 2 : Mon écran en modification
+13-s7-8-deplacer-ecran.png : Point 7 · 3 : on glisse Message : sa place en pointillés, les autres se poussent
+14-s7-9-agrandir-ecran.png : Point 7 · 4 : on tire le coin du Réveil : petite → large
+15-s7-10-fini-ecran.png : Point 7 : Mon écran après « OK »
+16-s7-cat-large-1.png : Point 7 · catalogue : timetables et home en large
+17-s7-cat-large-2.png : Point 7 · catalogue : alerts et leave en large
+18-s7-cat-large-3.png : Point 7 · catalogue : map et share en large
+19-s7-cat-large-4.png : Point 7 · catalogue : weather et velib en large
+20-s7-cat-large-5.png : Point 7 · catalogue : lastmetro et walk en large
+21-s7-cat-large-6.png : Point 7 · catalogue : widgets en large
+22-s7-cat-grand-1.png : Point 7 · catalogue : timetables et home en grand
+23-s7-cat-grand-2.png : Point 7 · catalogue : alerts et leave en grand
+24-s7-cat-grand-3.png : Point 7 · catalogue : map et share en grand
+25-s7-cat-grand-4.png : Point 7 · catalogue : weather et velib en grand
+26-s7-cat-grand-5.png : Point 7 · catalogue : lastmetro et walk en grand
+27-s7-cat-grand-6.png : Point 7 · catalogue : widgets en grand
+28-s7-cat-ecran-1.png : Point 7 · catalogue : Mon écran agrandi — message, drawing, alarm
+29-s7-cat-ecran-2.png : Point 7 · catalogue : Mon écran agrandi — dark, pause, photo
+30-s7-cat-ecran-3.png : Point 7 · catalogue : Mon écran agrandi — refresh, timer, birthday
+31-s7-cat-ecran-4.png : Point 7 · catalogue : Mon écran agrandi — weather
