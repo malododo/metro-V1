@@ -15,6 +15,7 @@ import { GestureDetector, useExclusiveGestures, useLongPressGesture, usePanGestu
 import Animated, { runOnJS, SharedValue, useAnimatedStyle, useSharedValue, withSpring, withTiming } from "react-native-reanimated";
 
 import { haptic, reduceMotionNow } from "@/src/a11y";
+import { useHomeSwipe } from "@/src/components/HomeSwipe";
 import { Text } from "@/src/components/TText";
 import { t } from "@/src/i18n";
 import { cellAt, fitsWith, freeCells, GridSpec, moveOver, pack, sizeFromDrag } from "@/src/tileGrid";
@@ -420,7 +421,10 @@ function GridTile<K extends string>(p: {
     onActivate: () => p.onLift(k),
     onFinalize: (e) => p.onRelease(k, e.canceled),
   });
+  // le glissement d'un accueil à l'autre attend que ce geste ait échoué (un raccourci tenu garde le doigt)
+  const home = useHomeSwipe();
   const pan = usePanGesture({
+    ...(home ? { block: home.pan } : {}),
     activateAfterLongPress: p.editing ? 0 : 400,
     minDistance: p.editing ? 6 : 0,
     onActivate: () => {

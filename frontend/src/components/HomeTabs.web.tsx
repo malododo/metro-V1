@@ -12,19 +12,20 @@ import { fonts, makeStyles, useTheme } from "@/src/theme";
 import { haptic } from "@/src/a11y";
 import { spring } from "@/src/motion";
 import { strip } from "@/src/components/HomeSwipe";
+import { tileEditState } from "@/src/tileEdit";
 
 // `tint` : couleur du texte et de l'icône quand l'onglet est choisi ; `halo` : couleur du curseur derrière lui.
 // Sans l'un ni l'autre : la couleur de l'appli (bleu) — c'est le cas de l'onglet Téléphone.
 export type HomeTab = { key: string; label: string; icon: string; tint?: string; halo?: string };
 
-export function HomeTabs({ tabs, index, onChange, render }: { tabs: HomeTab[]; index: number; onChange: (i: number) => void; render: (i: number) => React.ReactNode }) {
+export function HomeTabs({ tabs, index, onChange, render, locked = false }: { tabs: HomeTab[]; index: number; onChange: (i: number) => void; render: (i: number) => React.ReactNode; locked?: boolean }) {
   const s = useStyles();
   const { colors, scheme } = useTheme();
   const insets = useSafeAreaInsets();
   const { width: W } = useWindowDimensions();
   const x = useRef(new Animated.Value(-index * W)).current;
-  const live = useRef({ index, W, onChange, n: tabs.length });
-  live.current = { index, W, onChange, n: tabs.length };
+  const live = useRef({ index, W, onChange, n: tabs.length, locked });
+  live.current = { index, W, onChange, n: tabs.length, locked };
   // les pages déjà ouvertes restent montées (le retour est instantané), les autres se dessinent à la première visite
   const [seen, setSeen] = useState<Set<number>>(() => new Set([index]));
   // V10.5 : l'autre page se dessine en coulisse juste après l'ouverture, pour qu'elle arrive déjà prête au premier
@@ -46,6 +47,9 @@ export function HomeTabs({ tabs, index, onChange, render }: { tabs: HomeTab[]; i
   const lock = useRef<"h" | "v" | null>(null);
   const t0 = useRef(0);
   const decide = (g: { dx: number; dy: number }) => {
+    // V11 suite n°2 : un raccourci tenu, soulevé ou en modification garde le doigt (la page ne change pas d'accueil)
+    const te = tileEditState();
+    if (live.current.locked || te.dragging || te.focus || te.owner) return false;
     if (lock.current) return lock.current === "h";
     const ax = Math.abs(g.dx);
     const ay = Math.abs(g.dy);
