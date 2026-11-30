@@ -69,6 +69,7 @@ export function TileGrid<K extends string>(p: TileGridProps<K>) {
   const [dragKey, setDragKey] = useState<K | null>(null);
   const [ghost, setGhost] = useState<{ k: K; size: number } | null>(null);
   const order = dragOrder ?? p.keys;
+  const stable = useMemo(() => [...p.keys].sort(), [p.keys.join("|")]); // eslint-disable-line react-hooks/exhaustive-deps
   const orderRef = useRef<K[]>(order);
   orderRef.current = order;
   const sig = order.map((k) => `${k}:${p.sizeOf(k)}`).join("|");
@@ -285,15 +286,6 @@ export function TileGrid<K extends string>(p: TileGridProps<K>) {
   return (
     <Animated.View ref={ref as any} collapsable={false} testID={p.testID} style={[{ width: "100%" }, heightStyle]} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
       {width
-        ? hole
-          ? (() => {
-              const b = boxOf(hole.c, hole.r, hole.w, hole.h);
-              const f = p.frameOf(p.sizeOf(hole.k), b.w, b.h);
-              return <View pointerEvents="none" testID={`${p.testID}-hole`} style={[st.abs, { left: b.x + f.x, top: b.y + f.y, width: f.w, height: f.h, borderRadius: p.radius, borderWidth: 2, borderStyle: "dashed", borderColor: colors.muted }]} />;
-            })()
-          : null
-        : null}
-      {width
         ? slots.map(({ c, r }) => {
             const b = boxOf(c, r, 1, 1);
             const f = p.frameOf(0, b.w, b.h);
@@ -305,8 +297,10 @@ export function TileGrid<K extends string>(p: TileGridProps<K>) {
             );
           })
         : null}
+      {/* les tuiles restent dans le même ordre dans l'arbre de l'affichage (seule leur place change) : déplacer la vue
+          sous le doigt pendant le geste le coupait net */}
       {width
-        ? order.map((k) => {
+        ? stable.map((k) => {
             const pl = placed.find((x) => x.k === k);
             if (!pl) return null;
             const b = boxOf(pl.c, pl.r, pl.w, pl.h);
@@ -339,6 +333,15 @@ export function TileGrid<K extends string>(p: TileGridProps<K>) {
               </GridTile>
             );
           })
+        : null}
+      {width
+        ? hole
+          ? (() => {
+              const b = boxOf(hole.c, hole.r, hole.w, hole.h);
+              const f = p.frameOf(p.sizeOf(hole.k), b.w, b.h);
+              return <View pointerEvents="none" testID={`${p.testID}-hole`} style={[st.abs, { left: b.x + f.x, top: b.y + f.y, width: f.w, height: f.h, borderRadius: p.radius, borderWidth: 2, borderStyle: "dashed", borderColor: colors.muted, zIndex: 0 }]} />;
+            })()
+          : null
         : null}
       {width && ghost && ghostPl
         ? (() => {
