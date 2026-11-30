@@ -3335,5 +3335,16 @@ const T: Record<string, string> = {
   "Touchez la gare, puis choisissez la ligne et le sens.": "Торкніться станції, потім виберіть лінію й напрямок.",
   "Cette ligne ne passe par aucune de ces gares.": "Ця лінія не проходить через жодну з цих станцій.",
   "Rien trouvé dans le réseau. Écrivez le nom de la gare, par exemple « RER A Cergy-le-Haut ».": "У мережі нічого не знайдено. Напишіть назву станції, наприклад «RER A Cergy-le-Haut».",
+  "Modifier l’accueil": "Змінити головну",
+  "Plus de place : retirez-en un": "Немає місця: приберіть один",
+  "Petit · 1 place": "Малий · 1 місце",
+  "Large · 2 places": "Широкий · 2 місця",
+  "Grand · 4 places": "Великий · 4 місця",
+  "Large · toute la ligne": "Широкий · увесь рядок",
+  "Petit · une demi-ligne": "Малий · пів рядка",
+  "À la même place, à la même taille": "Те саме місце, той самий розмір",
+  "déjà là": "вже є",
+  "retiré": "прибрано",
+  "Changer la taille": "Змінити розмір",
 };
 export default T;

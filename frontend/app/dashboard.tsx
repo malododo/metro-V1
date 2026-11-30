@@ -22,7 +22,7 @@ import { ShakeTrain } from "@/src/components/ShakeTrain";
 import { HomeTour, tourPending, tourRef } from "@/src/components/HomeTour";
 import { NEWS_VERSION, useNewsCard } from "@/src/news";
 import { useActiveTrip } from "@/src/trip";
-import { PhoneShortcuts, springLayout, WeatherSheet } from "@/src/components/PhoneShortcuts";
+import { PhoneShortcuts, WeatherSheet } from "@/src/components/PhoneShortcuts";
 import { PhoneHomeSheet } from "@/src/components/PhoneHomeSheet";
 import { orderLines, PhoneHome, usePhoneHome } from "@/src/phoneHome";
 import { useLabo } from "@/src/labo";
@@ -53,9 +53,11 @@ import { fonts, makeStyles, useTheme, radii } from "@/src/theme";
 import { useMetro } from "@/src/useMetro";
 import { useTransportStyle } from "@/src/transportStyle";
 import { DEFAULT_SCREEN_TILES, MAX_SCREEN_TILES, SCREEN_TILES, ScreenTileKey, useStoredList, WIDE_KEY } from "@/src/shortcuts";
-import { LiftMenu } from "@/src/components/PhoneShortcuts";
-import { EditTiles } from "@/src/components/EditTiles";
-import { setTileAdd, startTileEdit, stopTileEdit, useTileEdit } from "@/src/tileEdit";
+import { TileGrid } from "@/src/components/TileGrid";
+import { TileFocusLayer } from "@/src/components/TileFocusLayer";
+import { TilePicker } from "@/src/components/TilePicker";
+import { canAdd as gridCanAdd, SCREEN_GRID } from "@/src/tileGrid";
+import { closeTileFocus, setTileAdd, stopTileEdit, tilePressBlocked, useTileEdit } from "@/src/tileEdit";
 import { objectConfirm } from "@/src/phoneAlarm";
 import { sortByNext, daysUntil, whenLabel } from "@/src/birthdays";
 import { usePlace } from "@/src/usePlace";
@@ -355,15 +357,11 @@ export default function Dashboard() {
   // V11 (D18) : les tuiles de Mon écran, leur ordre et leur taille (gardés sur ce téléphone)
   const [tilesRaw, saveTilesRaw] = useStoredList("screen_tiles_v1", DEFAULT_SCREEN_TILES);
   const screenTiles = (tilesRaw as ScreenTileKey[]).filter((k) => SCREEN_TILES.some((x) => x.key === k)).slice(0, MAX_SCREEN_TILES);
-  const saveTiles = (l: ScreenTileKey[]) => (springLayout(), saveTilesRaw(l)); // V11 suite, point 7 : en douceur
+  const saveTiles = (l: ScreenTileKey[]) => saveTilesRaw(l); // V11 suite n°2 : la grille anime elle-même
   const [wideTiles, saveWideTiles] = useStoredList(WIDE_KEY.screen, []);
-  const tileRefs = useRef<Record<string, any>>({});
-  const [tileMenu, setTileMenu] = useState<{ k: ScreenTileKey; x: number; y: number; w: number; h: number } | null>(null);
   const [tilePicker, setTilePicker] = useState<{ replace?: ScreenTileKey } | null>(null);
-  const liftTile = (k: ScreenTileKey) => {
-    haptic("medium");
-    tileRefs.current[k]?.measureInWindow((x: number, y: number, w: number, h: number) => setTileMenu({ k, x, y, w, h }));
-  };
+  const screenSize = (k: ScreenTileKey) => (wideTiles.includes(k) ? 1 : 0);
+  const screenRoom = (size: number) => gridCanAdd(screenTiles, screenSize, size, SCREEN_GRID, "__new" as ScreenTileKey);
   // V11 suite, point 7 : le mode modification (une page à la fois) ; « + » en haut ouvre la liste des raccourcis
   const tileEdit = useTileEdit();
   const openTileAdd = useCallback(() => setTilePicker({}), []);
@@ -376,8 +374,8 @@ export default function Dashboard() {
   }, [tileEdit.owner]);
   useEffect(() => () => stopTileEdit(), []);
   useEffect(() => {
-    if (tileEdit.owner === "screen") setTileAdd(openTileAdd, screenTiles.length < MAX_SCREEN_TILES && tilesLeft > 0);
-  }, [tileEdit.owner, screenTiles.length, tilesLeft, openTileAdd]);
+    if (tileEdit.owner === "screen") setTileAdd(openTileAdd, screenRoom(0) && tilesLeft > 0);
+  }, [tileEdit.owner, screenTiles.join("|"), wideTiles.join("|"), tilesLeft, openTileAdd]); // eslint-disable-line react-hooks/exhaustive-deps
   const pausedLeft = (v as any)?.pause_minutes_left ?? null;
   // V11 suite, points 6, 8 et 9 : les raccourcis de l'écran ; agrandi (toute la largeur), chacun montre plus
   const [timerSheet, setTimerSheet] = useState(false);
@@ -432,8 +430,9 @@ export default function Dashboard() {
   const quickTile = (k: ScreenTileKey, still = false): React.ReactNode => {
     const meta = SCREEN_TILES.find((x) => x.key === k)!;
     const big = wideTiles.includes(k);
-    const lp = still ? undefined : () => liftTile(k);
-    const pick = (f: () => void) => (still ? () => undefined : f);
+    // V11 suite n°2 : l'appui long est suivi par la grille (TileGrid) ; un toucher qui finit un appui long n'ouvre rien
+    const lp = undefined;
+    const pick = (f: () => void) => (still ? () => undefined : () => (tilePressBlocked() ? undefined : f()));
     if (k === "message") {
       const msgOn = !!v?.message?.text && !v?.message?.daily && !timerOn;
       const go = pick(msgOn ? () => (m.clearMessage(), flash("Message retiré de l’écran")) : () => router.push("/reglages/message?from=home"));
@@ -604,11 +603,8 @@ export default function Dashboard() {
         </Pressable>
         )}
         {tileEdit.owner === (fixedTitle ? "phone" : "screen") ? (
-          // V11 suite, point 7 : en modification, « + » (ajouter un raccourci) et « OK » à la place des boutons
+          // V11 suite n°2 (planche F) : en modification, « OK » seul ; on ajoute dans les places libres de la grille
           <View style={s.headRight}>
-            <PressableScale testID="tiles-add" disabled={!tileEdit.canAdd} onPress={() => tileEdit.onAdd?.()} hitSlop={6} scaleTo={0.92} style={[s.editPlus, { backgroundColor: onBand ? "#FFFFFF" : g.card, opacity: tileEdit.canAdd ? 1 : 0.45 }]} accessibilityLabel={t("Ajouter un raccourci")}>
-              <Lucide name="plus" size={20} color={TINT.blue} />
-            </PressableScale>
             <PressableScale testID="tiles-done" onPress={() => (haptic("select"), stopTileEdit())} hitSlop={6} scaleTo={0.94} style={[s.editOk, { backgroundColor: onBand ? "#FFFFFF" : g.card }]}>
               <Text style={[s.editOkText, { color: TINT.blue }]}>{t("OK")}</Text>
             </PressableScale>
@@ -755,62 +751,34 @@ export default function Dashboard() {
               Retirer, et le coin à tirer pour une tuile en grand (le Réveil montre alors l'heure et son interrupteur) */}
           {/* V11 suite, point 7 : en modification (« Modifier les raccourcis »), on glisse une tuile et on tire son coin */}
           <View ref={tourRef("tiles")} collapsable={false}>
-            <EditTiles
+            <TileGrid
+              owner="screen"
               keys={screenTiles}
-              editing={tileEdit.owner === "screen"}
-              testID="screen-tiles"
-              style={s.quick}
+              spec={SCREEN_GRID}
+              rowH={68}
+              gapX={10}
+              gapY={10}
               radius={24}
-              cellStyle={(k) => (wideTiles.includes(k) ? s.tileWide : s.tileHalf)}
-              frameOf={(_k, c) => ({ x: 0, y: 0, w: c.w, h: c.h })}
-              render={(k, still) =>
-                still ? (
-                  quickTile(k, true)
-                ) : (
-                  <View
-                    ref={(r: any) => {
-                      tileRefs.current[k] = r;
-                    }}
-                    collapsable={false}
-                  >
-                    {quickTile(k)}
-                  </View>
-                )
-              }
-              onReorder={saveTiles}
-              onRemove={(k) => screenTiles.length > 1 && saveTiles(screenTiles.filter((x) => x !== k))}
-              canRemove={screenTiles.length > 1}
-              size={(k) => (wideTiles.includes(k) ? 1 : 0)}
-              maxSize={1}
-              onResize={(k, n) => {
-                springLayout();
-                saveWideTiles(n ? [...wideTiles.filter((x) => x !== k), k] : wideTiles.filter((x) => x !== k));
-                return true;
+              sizeOf={screenSize}
+              render={(k) => quickTile(k)}
+              frameOf={(_n, w, h) => ({ x: 0, y: 0, w, h })}
+              onOrder={saveTiles}
+              onSize={(k, n) => saveWideTiles(n ? [...wideTiles.filter((x) => x !== k), k] : wideTiles.filter((x) => x !== k))}
+              onRemove={(k) => {
+                if (screenTiles.length <= 1) return;
+                const before = { tiles: screenTiles, wide: wideTiles };
+                saveTiles(screenTiles.filter((x) => x !== k));
+                flash(`${t(SCREEN_TILES.find((x) => x.key === k)!.label)} ${t("retiré")}`, () => (saveTilesRaw(before.tiles), saveWideTiles(before.wide)));
               }}
-              trailing={
-                screenTiles.length < MAX_SCREEN_TILES ? (
-                  <PressableScale testID="screen-tiles-add" onPress={openTileAdd} style={[s.tileHalf, s.sc, s.tileAdd, { borderColor: colors.border }]} scaleTo={0.96}>
-                    <Lucide name="plus" size={20} color={colors.muted} />
-                    <Text style={[s.scLabel, { color: colors.muted }]}>{t("Ajouter")}</Text>
-                  </PressableScale>
-                ) : null
-              }
+              onChange={(k) => setTilePicker({ replace: k })}
+              onAdd={openTileAdd}
+              canRemove={screenTiles.length > 1}
+              sizeName={(n) => t(n ? "Large · toute la ligne" : "Petit · une demi-ligne")}
+              addSlots="first"
+              canAddMore={screenRoom(0) && tilesLeft > 0}
+              testID="screen-tiles"
             />
           </View>
-          <LiftMenu
-            anchor={tileMenu}
-            radius={24}
-            tile={tileMenu ? <View style={{ flex: 1 }} pointerEvents="none">{quickTile(tileMenu.k, true)}</View> : null}
-            canRemove={screenTiles.length > 1}
-            onClose={() => setTileMenu(null)}
-            onSelect={(what) => {
-              const k = tileMenu!.k;
-              setTileMenu(null);
-              if (what === "change") setTilePicker({ replace: k });
-              else if (what === "edit") startTileEdit("screen");
-              else if (screenTiles.length > 1) saveTiles(screenTiles.filter((x) => x !== k));
-            }}
-          />
           {/* V11 suite, point 6 : le minuteur (un message qui dit l'heure de fin, et une alerte sur le téléphone) */}
           <Sheet visible={timerSheet} title={t("Minuteur")} onClose={() => setTimerSheet(false)} testID="timer-sheet">
             <Group>
@@ -820,26 +788,30 @@ export default function Dashboard() {
             </Group>
           </Sheet>
           <WeatherSheet visible={wxSheet} onClose={() => setWxSheet(false)} cardBg={g.card} />
-          <Sheet visible={!!tilePicker} title={t(tilePicker?.replace ? "Changer de raccourci" : "Ajouter un raccourci")} onClose={() => setTilePicker(null)} testID="screen-tile-picker">
-            <Group>
-              {SCREEN_TILES.filter((x) => !screenTiles.includes(x.key)).map((x) => (
-                <Row
-                  key={x.key}
-                  testID={`screen-tile-pick-${x.key}`}
-                  icon={x.icon}
-                  tint={x.tint}
-                  label={x.label}
-                  sub={x.sub}
-                  chevron={false}
-                  onPress={() => {
-                    const was = tilePicker?.replace;
-                    setTilePicker(null);
-                    saveTiles(was ? screenTiles.map((y) => (y === was ? x.key : y)) : [...screenTiles, x.key]);
-                  }}
-                />
-              ))}
-            </Group>
-          </Sheet>
+          <TilePicker
+            visible={!!tilePicker}
+            mode={tilePicker?.replace ? "change" : "add"}
+            changing={tilePicker?.replace ? t(SCREEN_TILES.find((x) => x.key === tilePicker.replace)!.label) : undefined}
+            items={SCREEN_TILES.map((x) => ({ key: x.key, label: x.label, icon: x.icon, tint: x.tint }))}
+            present={screenTiles}
+            look="rows"
+            sizes={() => [0, 1].map((n) => ({ value: n, label: n ? "Large" : "Petit", ok: screenRoom(n) }))}
+            onPick={(key, size) => {
+              const k = key as ScreenTileKey;
+              const was = tilePicker?.replace;
+              setTilePicker(null);
+              if (was) {
+                const big = wideTiles.includes(was);
+                saveTiles(screenTiles.map((y) => (y === was ? k : y)));
+                saveWideTiles(big ? [...wideTiles.filter((x) => x !== was && x !== k), k] : wideTiles.filter((x) => x !== was && x !== k));
+              } else {
+                saveTiles([...screenTiles, k]);
+                saveWideTiles(size ? [...wideTiles.filter((x) => x !== k), k] : wideTiles.filter((x) => x !== k));
+              }
+            }}
+            onClose={() => setTilePicker(null)}
+            testID="screen-tile-picker"
+          />
         </Appear>
 
     </>
@@ -912,6 +884,7 @@ export default function Dashboard() {
           <View ref={tour ? tourRef("shortcuts") : undefined} collapsable={false} style={[s.shortCard, { backgroundColor: g.card }]}>
           <PhoneShortcuts
             solid
+            onToast={flash}
             ctx={{
               leave: { sub: remindAt ? `${t("à")} ${remindAt}` : here?.time ? `${t("départ")} ${here.time}` : t("quand partir"), on: !!remindAt, onPress: remindAt || leaveIn == null ? () => router.push("/reglages/notifications?from=home") : remind },
               alerts: { count: allAlerts.length, onOpen: () => setAlertsOpen(true), list: allAlerts },
@@ -1024,15 +997,19 @@ export default function Dashboard() {
         }}
       />
 
+      {/* V11 suite n°2 (planche A, HyperOS 3) : pendant l'appui long sur un raccourci, l'accueil devient flou ; le raccourci
+          soulevé, le menu et l'arc sont dessinés net par-dessus (TileFocusLayer) */}
+      <View style={[{ flex: 1 }, tileEdit.focus && (tileEdit.focus.phase === "lift" || tileEdit.focus.phase === "menu") ? ({ filter: [{ blur: 9 }] } as any) : null]}>
       <HomeTabs
         tabs={[
           { key: "ecran", label: t("Mon écran"), icon: "monitor", tint: scheme === "dark" ? "#FFFFFF" : "#000000", halo: scheme === "dark" ? GUIMARD.barTabDark : GUIMARD.barTab },
           { key: "telephone", label: t("Mes transports"), icon: "smartphone" },
         ]}
         index={homePage}
-        locked={!!tileEdit.owner}
+        locked={!!tileEdit.owner || !!tileEdit.focus || tileEdit.dragging}
         onChange={(i) => {
           stopTileEdit();
+          closeTileFocus();
           setHomePage(i);
           storage.setItem("home_page", String(i));
         }}
@@ -1048,7 +1025,7 @@ export default function Dashboard() {
                 style={{ flex: 1 }}
                 contentContainerStyle={[s.content, { paddingBottom: insets.bottom + 150 }]}  // V11 (C02) : la dernière tuile passe au-dessus de la barre
                 showsVerticalScrollIndicator={false}
-                scrollEnabled={!tileEdit.dragging}
+                scrollEnabled={!tileEdit.dragging && !tileEdit.focus}
                 refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={inBand ? "#FFFFFF" : colors.muted} progressViewOffset={inBand ? insets.top : 0} />}
                 testID={i === 0 ? "dashboard-scroll" : "phone-scroll"}
               >
@@ -1058,6 +1035,8 @@ export default function Dashboard() {
           );
         }}
       />
+      </View>
+      <TileFocusLayer />
       {toast ? (
         <View pointerEvents="box-none" style={[s.toastWrap, { bottom: insets.bottom + 96 }]}>
           <View style={[s.toastPill, { backgroundColor: scheme === "dark" ? "#3A3A3C" : "#1C1C1E" }]} testID="home-toast">
@@ -1678,8 +1657,8 @@ const useStyles = makeStyles((c) => ({
   allSub: { fontFamily: fonts.regular, fontSize: 12, color: c.muted },
   // 4 tuiles en 2 × 2
   quick: { flexDirection: "row", flexWrap: "wrap", gap: 10, paddingTop: 2 },
-  sc: { flexGrow: 1, flexDirection: "row", alignItems: "center", gap: 11, height: 64, paddingLeft: 13, paddingRight: 10, borderRadius: 24 },
-  scBig: { height: 76, paddingRight: 14 },
+  sc: { flexGrow: 1, flexDirection: "row", alignItems: "center", gap: 11, height: 68, paddingLeft: 13, paddingRight: 10, borderRadius: 24 },
+  scBig: { height: 68, paddingRight: 14 },
   scTime: { fontFamily: fonts.bold, fontSize: 26, letterSpacing: -0.5, color: c.onSurface, fontVariant: ["tabular-nums"] },
   offlineHead: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 12 },
   offlineText: { flex: 1, fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: c.onSurface },

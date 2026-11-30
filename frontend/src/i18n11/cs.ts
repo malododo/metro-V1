@@ -3335,5 +3335,16 @@ const T: Record<string, string> = {
   "Touchez la gare, puis choisissez la ligne et le sens.": "Klepněte na stanici a vyberte linku a směr.",
   "Cette ligne ne passe par aucune de ces gares.": "Tato linka nejede přes žádnou z těchto stanic.",
   "Rien trouvé dans le réseau. Écrivez le nom de la gare, par exemple « RER A Cergy-le-Haut ».": "V síti nic nenalezeno. Napište název stanice, např. „RER A Cergy-le-Haut“.",
+  "Modifier l’accueil": "Upravit domovskou",
+  "Plus de place : retirez-en un": "Není místo: jednu odeberte",
+  "Petit · 1 place": "Malý · 1 místo",
+  "Large · 2 places": "Široký · 2 místa",
+  "Grand · 4 places": "Velký · 4 místa",
+  "Large · toute la ligne": "Široký · celý řádek",
+  "Petit · une demi-ligne": "Malý · půl řádku",
+  "À la même place, à la même taille": "Stejné místo, stejná velikost",
+  "déjà là": "už je tam",
+  "retiré": "odebráno",
+  "Changer la taille": "Změnit velikost",
 };
 export default T;

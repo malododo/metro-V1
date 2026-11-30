@@ -3335,5 +3335,16 @@ const T: Record<string, string> = {
   "Touchez la gare, puis choisissez la ligne et le sens.": "Πατήστε τον σταθμό και διαλέξτε γραμμή και κατεύθυνση.",
   "Cette ligne ne passe par aucune de ces gares.": "Αυτή η γραμμή δεν περνά από κανέναν από αυτούς τους σταθμούς.",
   "Rien trouvé dans le réseau. Écrivez le nom de la gare, par exemple « RER A Cergy-le-Haut ».": "Δεν βρέθηκε τίποτα στο δίκτυο. Γράψτε το όνομα του σταθμού, π.χ. «RER A Cergy-le-Haut».",
+  "Modifier l’accueil": "Επεξεργασία αρχικής",
+  "Plus de place : retirez-en un": "Δεν υπάρχει χώρος: αφαιρέστε ένα",
+  "Petit · 1 place": "Μικρό · 1 θέση",
+  "Large · 2 places": "Φαρδύ · 2 θέσεις",
+  "Grand · 4 places": "Μεγάλο · 4 θέσεις",
+  "Large · toute la ligne": "Φαρδύ · όλη η σειρά",
+  "Petit · une demi-ligne": "Μικρό · μισή σειρά",
+  "À la même place, à la même taille": "Ίδια θέση, ίδιο μέγεθος",
+  "déjà là": "υπάρχει ήδη",
+  "retiré": "αφαιρέθηκε",
+  "Changer la taille": "Αλλαγή μεγέθους",
 };
 export default T;

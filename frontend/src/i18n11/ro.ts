@@ -3335,5 +3335,16 @@ const T: Record<string, string> = {
   "Touchez la gare, puis choisissez la ligne et le sens.": "Atinge stația, apoi alege linia și sensul.",
   "Cette ligne ne passe par aucune de ces gares.": "Linia nu trece prin niciuna dintre aceste stații.",
   "Rien trouvé dans le réseau. Écrivez le nom de la gare, par exemple « RER A Cergy-le-Haut ».": "Nu s-a găsit nimic în rețea. Scrie numele stației, de exemplu „RER A Cergy-le-Haut”.",
+  "Modifier l’accueil": "Editează pagina principală",
+  "Plus de place : retirez-en un": "Nu mai e loc: scoate unul",
+  "Petit · 1 place": "Mic · 1 loc",
+  "Large · 2 places": "Lat · 2 locuri",
+  "Grand · 4 places": "Mare · 4 locuri",
+  "Large · toute la ligne": "Lat · tot rândul",
+  "Petit · une demi-ligne": "Mic · jumătate de rând",
+  "À la même place, à la même taille": "Același loc, aceeași mărime",
+  "déjà là": "deja există",
+  "retiré": "scos",
+  "Changer la taille": "Schimbă mărimea",
 };
 export default T;

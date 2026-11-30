@@ -26,8 +26,9 @@ export const SHORTCUTS: ShortcutMeta[] = [
   { key: "walk", label: "Temps de marche", short: "Temps de marche", sub: "Mesuré pour de vrai", icon: "footprints", tint: "#AF52DE" },
   { key: "widgets", label: "Widgets", short: "Widgets", sub: "Sur l’écran d’accueil du téléphone", icon: "layout-dashboard", tint: "#5856D6" },
 ];
-export const MAX_SHORTCUTS = 4;
-export const DEFAULT_SHORTCUTS: ShortcutKey[] = ["leave", "alerts", "map", "timetables"];
+// V11 suite n°2, point 2 : 8 places (4 × 2) ; d'origine 4 petits : Horaires, Me prévenir, Trafic, Carte
+export const MAX_SHORTCUTS = 8;
+export const DEFAULT_SHORTCUTS: ShortcutKey[] = ["timetables", "leave", "alerts", "map"];
 export const shortcutMeta = (k: ShortcutKey) => SHORTCUTS.find((x) => x.key === k)!;
 /** Le raccourci peut-il servir ? (ceux du Labo, seulement quand leur fonction est allumée) */
 export const shortcutAvailable = (k: ShortcutKey, labo: LaboFlags) => {
@@ -39,7 +40,7 @@ const KEY = "phone_shortcuts_v1";
 let mem: ShortcutKey[] | null = null;
 const subs = new Set<(k: ShortcutKey[]) => void>();
 
-/** Les raccourcis connus, sans doublon, quatre au plus (un raccourci retiré par une mise à jour disparaît). */
+/** Les raccourcis connus, sans doublon, huit au plus (un raccourci retiré par une mise à jour disparaît). */
 export function normalizeShortcuts(list: unknown): ShortcutKey[] {
   if (!Array.isArray(list)) return DEFAULT_SHORTCUTS;
   const out: ShortcutKey[] = [];
@@ -136,4 +137,5 @@ export const SCREEN_TILES: { key: ScreenTileKey; label: string; sub: string; ico
   { key: "weather", label: "Météo", sub: "Le temps qu’affiche l’écran, heure par heure", icon: "cloud-sun", tint: "#0A84FF" },
 ];
 export const DEFAULT_SCREEN_TILES: ScreenTileKey[] = ["message", "drawing", "alarm", "dark"];
-export const MAX_SCREEN_TILES = 4;
+// V11 suite n°2, point 4 : Mon écran a 6 places (2 × 3) ; d'origine Message, Dessin, Réveil, Fond noir
+export const MAX_SCREEN_TILES = 6;

@@ -1,13 +1,13 @@
-// Les raccourcis de la page Téléphone (V10, point 15) : quatre tuiles, juste une icône et le nom (src/shortcuts.ts).
-// Un appui long soulève la tuile, le reste de la page s'efface, et un menu propose Changer (un autre raccourci à sa
-// place), Déplacer (puis toucher la place voulue) ou Retirer (la place devient « Ajouter »). Le choix est gardé sur ce
-// téléphone ; il n'y a plus de page Raccourcis dans les réglages.
+// Les raccourcis de Mes transports (src/shortcuts.ts) : des carrés de couleur, le nom dessous.
+// V11 suite n°2 (planches A à F, HyperOS 3) : une grille de 4 × 2 places (TileGrid) ; appui long : le raccourci se
+// soulève et l'accueil devient flou ; on bouge sans lâcher pour le déplacer, ou on lâche pour le menu (Changer,
+// Modifier l'accueil, Retirer) et l'arc de taille. « Ajouter » seulement dans « Modifier l'accueil ».
 // Ce que fait chaque tuile vient de l'appli ; « Me prévenir » et « Trafic » dépendent de l'accueil, qui les passe dans
 // `ctx`. Une tuile « allumée » (rappel prévu, message sur l'objet, mode nuit…) prend sa couleur.
 import Lucide from "@react-native-vector-icons/lucide";
 import { useRouter } from "expo-router";
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Animated, Easing, Modal, PanResponder, Platform, Pressable, StyleProp, StyleSheet, useWindowDimensions, View, ViewStyle } from "react-native";
+import React, { useCallback, useEffect, useState } from "react";
+import { Platform, StyleProp, StyleSheet, View, ViewStyle } from "react-native";
 
 import * as Location from "expo-location";
 
@@ -15,7 +15,6 @@ import { Alert, api, fetchJourney, homeAddress, TransitEntry, VelibStation, weat
 import { placedWidgets } from "@/src/widget";
 import { hm } from "@/src/agenda";
 import { MiniMap } from "@/src/components/MiniMap";
-import type { Measurable } from "@/src/components/HomeTour";
 import { Group, Row, useGrouped } from "@/src/components/IosList";
 import { Sheet } from "@/src/components/Sheet";
 import { Text } from "@/src/components/TText";
@@ -27,9 +26,11 @@ import { GRAND_KEY, MAX_SHORTCUTS, SHORTCUTS, ShortcutKey, shortcutAvailable, sh
 import { shareActiveTrip, useActiveTrip } from "@/src/trip";
 import { fonts, makeStyles, useTheme, radii } from "@/src/theme";
 import { useMetro } from "@/src/useMetro";
-import { EditTiles, springLayout } from "@/src/components/EditTiles";
-import { setTileAdd, startTileEdit, useTileEdit } from "@/src/tileEdit";
-import { haptic, reduceMotionNow } from "@/src/a11y";
+import { TileGrid } from "@/src/components/TileGrid";
+import { TilePicker } from "@/src/components/TilePicker";
+import { canAdd as gridCanAdd, PHONE_GRID } from "@/src/tileGrid";
+import { setTileAdd, tilePressBlocked, useTileEdit } from "@/src/tileEdit";
+import { haptic } from "@/src/a11y";
 
 // V11 suite, point 8 : une perturbation en deux mots, dans un raccourci « Trafic » agrandi
 const ALERT_SHORT = ["info", "perturbée", "très perturbée", "interrompue"];
@@ -72,8 +73,6 @@ export type ShortcutCtx = {
 type Tile = { title: string; sub?: string; icon?: string; on?: boolean; onPress: () => void };
 
 
-// V11 suite, point 7 : le ressort commun vit avec la modification au doigt (EditTiles)
-export { springLayout };
 
 /** Les minutes d'ici la prochaine fois qu'il sera `hm` (« 07:00 »), au moins une. */
 export function minutesUntil(hm: string, now = new Date()) {
@@ -88,7 +87,12 @@ export function minutesUntil(hm: string, now = new Date()) {
 // un appui long sur le raccourci, et seulement là (demandé par Malo)
 // V11 suite, point 7 : l'appui long ouvre le menu (Modifier les raccourcis, Changer, Retirer) ; « Modifier les
 // raccourcis » passe la rangée en modification, comme iOS et HyperOS : on glisse, on tire le coin (EditTiles).
-export function PhoneShortcuts({ ctx = {}, testID = "phone-shortcuts" }: { ctx?: ShortcutCtx; testID?: string; solid?: boolean }) {
+// V11 suite n°2 (planches A à F) : la grille de 4 × 2 places, les gestes de HyperOS 3 (TileGrid)
+export const PHONE_ROW_H = 76;
+export const PHONE_GAP_Y = 12;
+export const GRAND_H = PHONE_ROW_H + PHONE_GAP_Y + 50;
+const SIZE_NAMES = ["Petit · 1 place", "Large · 2 places", "Grand · 4 places"];
+export function PhoneShortcuts({ ctx = {}, testID = "phone-shortcuts", onToast }: { ctx?: ShortcutCtx; testID?: string; solid?: boolean; onToast?: (text: string, undo?: () => void) => void }) {
   const s = useStyles();
   const g = useGrouped();
   const { colors } = useTheme();
@@ -103,7 +107,7 @@ export function PhoneShortcuts({ ctx = {}, testID = "phone-shortcuts" }: { ctx?:
   const wide = wideRaw as ShortcutKey[];
   const keys = all.filter((k) => shortcutAvailable(k, labo)).slice(0, MAX_SHORTCUTS); // un raccourci du Labo éteint disparaît
   const setKeys = (list: ShortcutKey[]) => {
-    springLayout(); // V11 suite, point 7 : les autres se replacent en douceur
+    // V11 suite n°2 : la grille anime elle-même (ressort sur le fil de l'affichage)
     save([...list, ...all.filter((k) => !shortcutAvailable(k, labo))]);
   };
   const edit = useTileEdit();
@@ -114,21 +118,23 @@ export function PhoneShortcuts({ ctx = {}, testID = "phone-shortcuts" }: { ctx?:
     haptic("select");
     f();
   };
-  // appui long : la tuile soulevée et son menu ; puis la liste pour en changer (ou en ajouter un)
-  const refs = useRef<Record<string, Measurable | null>>({});
-  const [menu, setMenu] = useState<{ k: ShortcutKey; x: number; y: number; w: number; h: number } | null>(null);
   const [picker, setPicker] = useState<{ replace?: ShortcutKey } | null>(null);
-  const lift = (k: ShortcutKey) => {
-    haptic("medium");
-    const r = refs.current[k];
-    if (r) r.measureInWindow((x, y, w, h) => setMenu({ k, x, y, w, h }));
-  };
   const rest = SHORTCUTS.filter((x) => !keys.includes(x.key) && shortcutAvailable(x.key, labo));
-  const choose = (k: ShortcutKey) => {
+  const choose = (k: ShortcutKey, size = 0) => {
     haptic("select");
     const was = picker?.replace;
     setPicker(null);
-    setKeys(was ? keys.map((x) => (x === was ? k : x)) : [...keys, k]);
+    if (was) {
+      // même place, même taille
+      const sz = sizeOf(was);
+      setKeys(keys.map((x) => (x === was ? k : x)));
+      saveWide(sz === 1 ? [...wide.filter((x) => x !== was && x !== k), k] : wide.filter((x) => x !== was && x !== k));
+      saveGrand(sz === 2 ? [...grand.filter((x) => x !== was && x !== k), k] : grand.filter((x) => x !== was && x !== k));
+    } else {
+      setKeys([...keys, k]);
+      saveWide(size === 1 ? [...wide.filter((x) => x !== k), k] : wide.filter((x) => x !== k));
+      saveGrand(size === 2 ? [...grand.filter((x) => x !== k), k] : grand.filter((x) => x !== k));
+    }
   };
   const openAdd = useCallback(() => setPicker({}), []);
 
@@ -179,26 +185,10 @@ export function PhoneShortcuts({ ctx = {}, testID = "phone-shortcuts" }: { ctx?:
   const [grandRaw, saveGrand] = useStoredList(GRAND_KEY, []);
   const grand = grandRaw as ShortcutKey[];
   const sizeOf = (k: ShortcutKey): 0 | 1 | 2 => (grand.includes(k) ? 2 : wide.includes(k) ? 1 : 0);
-  const units = (k: ShortcutKey) => (sizeOf(k) ? 2 : 1);
-  const used = keys.reduce((n, k) => n + units(k), 0);
+    // V11 suite n°2, point 1 (bug 7) et planche D : jamais un voisin retiré en douce ; la grille ne demande qu'une taille qui tient
   const setSize = (k: ShortcutKey, size: 0 | 1 | 2) => {
-    springLayout();
-    const nextWide = size === 1 ? [...wide.filter((x) => x !== k), k] : wide.filter((x) => x !== k);
-    const nextGrand = size === 2 ? [...grand.filter((x) => x !== k), k] : grand.filter((x) => x !== k);
-    if (size) {
-      // plus assez de place : le voisin dans lequel il s'agrandit laisse la sienne (il n'est pas supprimé, seulement retiré)
-      let list = [...keys];
-      const cost = (l: ShortcutKey[]) => l.reduce((n, x) => n + (nextWide.includes(x) || nextGrand.includes(x) ? 2 : 1), 0);
-      while (cost(list) > MAX_SHORTCUTS && list.length > 1) {
-        const at = list.indexOf(k);
-        const drop = list[at + 1] ?? list[at - 1];
-        if (!drop) break;
-        list = list.filter((x) => x !== drop);
-      }
-      if (list.length !== keys.length) setKeys(list);
-    }
-    saveWide(nextWide);
-    saveGrand(nextGrand);
+    saveWide(size === 1 ? [...wide.filter((x) => x !== k), k] : wide.filter((x) => x !== k));
+    saveGrand(size === 2 ? [...grand.filter((x) => x !== k), k] : grand.filter((x) => x !== k));
   };
   // ce qu'un raccourci agrandi dit tout de suite (maquette « Un raccourci agrandi montre plus », validée)
   const first = (v?.transit ?? []).find((e) => e.visible !== false && e.state === "ok" && e.minutes != null);
@@ -366,7 +356,7 @@ export function PhoneShortcuts({ ctx = {}, testID = "phone-shortcuts" }: { ctx?:
           <View style={[s.solidTile, s.solidGrand, { backgroundColor: "#E9F0E6", padding: 0, overflow: "hidden" }, ring]}>
             {place ? (
               <View style={StyleSheet.absoluteFill} pointerEvents="none">
-                <MiniMap at={{ lat: place.lat, lon: place.lon }} zoom={15} height={122} radius={0} labels={false} halo={false} />
+                <MiniMap at={{ lat: place.lat, lon: place.lon }} zoom={15} height={GRAND_H} radius={0} labels={false} halo={false} />
               </View>
             ) : null}
             <View style={s.grandChip}>
@@ -403,199 +393,75 @@ export function PhoneShortcuts({ ctx = {}, testID = "phone-shortcuts" }: { ctx?:
       </View>
     );
   };
-  // V11 suite, point 7 : la modification au doigt (comme iOS et HyperOS)
-  const units2 = (k: ShortcutKey, size: number) => (size ? 2 : 1);
-  const resize = (k: ShortcutKey, size: number, live: boolean) => {
-    const cost = keys.reduce((n, x) => n + (x === k ? units2(x, size) : units(x)), 0);
-    if (live && cost > MAX_SHORTCUTS) return false; // pendant le geste, jamais un voisin retiré : seulement au lever du doigt
-    setSize(k, size as 0 | 1 | 2);
-    return true;
-  };
+  // V11 suite n°2 : « + » n'existe que dans « Modifier l'accueil » (TileGrid) ; il reste une place pour un petit ?
+  const roomFor = (size: number) => gridCanAdd(keys, sizeOf, size, PHONE_GRID, "__new" as ShortcutKey);
   useEffect(() => {
-    if (editing) setTileAdd(openAdd, used < MAX_SHORTCUTS && rest.length > 0);
-  }, [editing, used, rest.length, openAdd]);
-  const cellOf = (k: ShortcutKey, still: boolean) => {
+    if (editing) setTileAdd(openAdd, roomFor(0) && rest.length > 0);
+  }, [editing, keys.join("|"), wide.join("|"), grand.join("|"), rest.length, openAdd]); // eslint-disable-line react-hooks/exhaustive-deps
+  const cellOf = (k: ShortcutKey) => {
     const x = tile(k);
     const big = sizeOf(k) > 0;
     const off = !!ctx.offline && k === "alerts";
-    const body = (
-      <>
-        <View ref={still ? undefined : (r: any) => { refs.current[k] = r; }} collapsable={false} style={[{ width: big ? "100%" : undefined }, off && { opacity: 0.35 }]}>
-          {solidTile(k, still)}
+    return (
+      <PressableScale testID={`phone-${k}`} disabled={off} onPress={() => (tilePressBlocked() ? undefined : x.onPress())} scaleTo={0.94} style={s.solidInner}>
+        <View collapsable={false} style={[{ width: big ? "100%" : undefined }, off && { opacity: 0.35 }]}>
+          {solidTile(k)}
         </View>
         {big ? null : <Text style={[s.solidLabel, off && { opacity: 0.4 }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>{x.title}</Text>}
-      </>
-    );
-    if (still) return <View style={s.solidInner}>{body}</View>;
-    return (
-      <PressableScale testID={`phone-${k}`} disabled={off} onPress={x.onPress} onLongPress={() => lift(k)} scaleTo={0.94} style={s.solidInner}>
-        {body}
       </PressableScale>
     );
   };
+  const remove = (k: ShortcutKey) => {
+    if (keys.length <= 1) return;
+    const before = { keys, wide, grand };
+    setKeys(keys.filter((x) => x !== k));
+    onToast?.(`${t(shortcutMeta(k).short)} ${t("retiré")}`, () => {
+      save([...before.keys, ...all.filter((x) => !shortcutAvailable(x, labo))]);
+      saveWide(before.wide);
+      saveGrand(before.grand);
+    });
+  };
+  const items = rest.length || picker ? SHORTCUTS.filter((x) => shortcutAvailable(x.key, labo)).map((x) => ({ key: x.key, label: x.short, icon: x.icon, tint: x.tint })) : [];
   return (
     <>
-      <EditTiles
+      <View style={{ paddingHorizontal: 14 }}>
+      <TileGrid
+        owner="phone"
         keys={keys}
-        editing={editing}
+        spec={PHONE_GRID}
+        rowH={PHONE_ROW_H}
+        gapX={10}
+        gapY={PHONE_GAP_Y}
+        radius={15}
+        sizeOf={sizeOf}
+        render={(k) => cellOf(k)}
+        frameOf={(size, w, h) => (size === 2 ? { x: 0, y: 0, w, h: h - (PHONE_ROW_H - 50) } : size === 1 ? { x: 0, y: 0, w, h: 50 } : { x: (w - 50) / 2, y: 0, w: 50, h: 50 })}
+        onOrder={setKeys}
+        onSize={(k, n) => setSize(k, n as 0 | 1 | 2)}
+        onRemove={remove}
+        onChange={(k) => setPicker({ replace: k })}
+        onAdd={openAdd}
+        canRemove={keys.length > 1}
+        sizeName={(n) => t(SIZE_NAMES[n] ?? SIZE_NAMES[0])}
+        addSlots="all"
+        canAddMore={roomFor(0) && rest.length > 0}
         testID={testID}
-        style={s.solidRow}
-        radius={15}
-        cellStyle={(k) => ({ flex: sizeOf(k) ? 2 : 1, minWidth: 0 })}
-        frameOf={(k, c) => (sizeOf(k) === 2 ? { x: 0, y: 0, w: c.w, h: 122 } : sizeOf(k) === 1 ? { x: 0, y: 0, w: c.w, h: 50 } : { x: (c.w - 50) / 2, y: 0, w: 50, h: 50 })}
-        render={cellOf}
-        onReorder={setKeys}
-        onRemove={(k) => keys.length > 1 && setKeys(keys.filter((x) => x !== k))}
-        canRemove={keys.length > 1}
-        size={sizeOf}
-        maxSize={2}
-        onResize={resize}
-        trailing={
-          used < MAX_SHORTCUTS ? (
-            <PressableScale testID={`${testID}-add`} onPress={openAdd} scaleTo={0.94} style={[s.solidCell, { flex: MAX_SHORTCUTS - used }]}>
-              <View style={[s.solidTile, s.solidAdd, { borderColor: colors.border }]}>
-                <Lucide name="plus" size={22} color={colors.muted} />
-              </View>
-              <Text style={[s.solidLabel, { color: colors.muted }]} numberOfLines={1}>{t("Ajouter")}</Text>
-            </PressableScale>
-          ) : null
-        }
       />
-      <LiftMenu
-        anchor={menu}
-        radius={15}
-        tile={menu ? <View style={{ flex: 1 }}>{solidTile(menu.k, true)}</View> : null}
-        canRemove={keys.length > 1}
-        onClose={() => setMenu(null)}
-        onSelect={(what) => {
-          const k = menu!.k;
-          setMenu(null);
-          if (what === "change") setPicker({ replace: k });
-          else if (what === "edit") startTileEdit("phone");
-          else if (keys.length > 1) {
-            haptic("select");
-            setKeys(keys.filter((x) => x !== k));
-          }
-        }}
+      </View>
+      <TilePicker
+        visible={!!picker}
+        mode={picker?.replace ? "change" : "add"}
+        changing={picker?.replace ? t(shortcutMeta(picker.replace).short) : undefined}
+        items={items}
+        present={keys}
+        look="squares"
+        sizes={() => [0, 1, 2].map((n) => ({ value: n, label: ["Petit", "Large", "Grand"][n], ok: roomFor(n) }))}
+        onPick={(k, size) => choose(k as ShortcutKey, size)}
+        onClose={() => setPicker(null)}
+        testID="shortcut-picker"
       />
-      <Sheet visible={!!picker} title={t(picker?.replace ? "Changer de raccourci" : "Ajouter un raccourci")} onClose={() => setPicker(null)} testID="shortcut-picker">
-        {rest.length ? (
-          <Group>
-            {rest.map((x) => (
-              <Row key={x.key} testID={`shortcut-pick-${x.key}`} icon={x.icon} tint={x.tint} label={x.label} sub={x.sub} chevron={false} onPress={() => choose(x.key)} />
-            ))}
-          </Group>
-        ) : null}
-      </Sheet>
       {keys.includes("weather") ? <WeatherSheet visible={weather} onClose={() => setWeather(false)} cardBg={g.card} /> : null}
     </>
-  );
-}
-
-// L'appui long : la page s'efface, la tuile reste à sa place un peu soulevée, le menu juste dessous (ou dessus s'il
-// n'y a pas la place)
-// V11 (D18, maquettes « sc3-* ») : sur le raccourci soulevé, un petit coin en bas à droite ; on le tire vers la droite
-// pour l'agrandir (deux places), vers la gauche pour le réduire (un toucher fait l'un ou l'autre). Pas d'icônes qui
-// tremblent, pas de badges. « Retirer » est grisé s'il ne reste qu'un raccourci.
-export function LiftMenu({ anchor, tile, onSelect, onClose, resize, canRemove = true, radius }: { anchor: { x: number; y: number; w: number; h: number } | null; tile: React.ReactNode; onSelect: (what: "edit" | "change" | "remove") => void; onClose: () => void; resize?: { size: number; max: number; onChange: (size: 0 | 1 | 2) => void }; canRemove?: boolean; radius?: number }) {
-  const s = useStyles();
-  const g = useGrouped();
-  const { colors, scheme } = useTheme();
-  const win = useWindowDimensions();
-  const a = useRef(new Animated.Value(0)).current;
-  useEffect(() => {
-    if (!anchor) return;
-    a.setValue(reduceMotionNow() ? 1 : 0);
-    Animated.timing(a, { toValue: 1, duration: 200, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
-  }, [anchor, a]);
-  const live = useRef(resize);
-  live.current = resize;
-  // V11 suite, point 7 : la tuile soulevée s'étire sous le doigt quand on tire son coin, puis tout se pose d'un ressort
-  const stretch = useRef(new Animated.Value(0)).current;
-  const anchorW = useRef(0);
-  anchorW.current = anchor?.w ?? 0;
-  const pan = useMemo(
-    () =>
-      PanResponder.create({
-        onStartShouldSetPanResponder: () => true,
-        onMoveShouldSetPanResponder: () => true,
-        onPanResponderTerminationRequest: () => false,
-        onPanResponderMove: (_e, g) => {
-          const w = anchorW.current;
-          stretch.setValue(Math.max(-w * 0.4, Math.min(g.dx + Math.max(0, g.dy) * 0.6, w * 1.1)));
-        },
-        onPanResponderRelease: (_e, g) => {
-          const r = live.current;
-          Animated.spring(stretch, { toValue: 0, useNativeDriver: false, speed: 18, bounciness: 6 }).start();
-          if (!r) return;
-          haptic("medium");
-          const up = Math.max(0, g.dy) > 40 && r.size >= 1; // vers le bas : la tuile large devient grande
-          let next = r.size;
-          if (Math.abs(g.dx) < 8 && Math.abs(g.dy) < 8) next = r.size >= r.max ? 0 : r.size + 1; // un toucher : la taille d'après
-          else if (g.dx > 20 || up) next = Math.min(r.max, r.size + 1);
-          else if (g.dx < -20) next = Math.max(0, r.size - 1);
-          if (next !== r.size) r.onChange(next as 0 | 1 | 2);
-        },
-      }),
-    [stretch],
-  );
-  if (!anchor) return null;
-  const W = Math.max(Math.min(anchor.w, 260) + 40, 232);
-  const H = 3 * 52;
-  const left = Math.max(12, Math.min(anchor.x, win.width - W - 12));
-  const below = anchor.y + anchor.h + 12 + H + 24 < win.height;
-  const top = below ? anchor.y + anchor.h + 12 : Math.max(24, anchor.y - 12 - H);
-  // V11 suite, point 7 (maquette « 12-flux ») : Modifier les raccourcis (le mode où l'on glisse et agrandit), Changer, Retirer
-  const items: { key: "edit" | "change" | "remove"; label: string; icon: string; danger?: boolean }[] = [
-    { key: "edit", label: "Modifier les raccourcis", icon: "grip" },
-    { key: "change", label: "Changer", icon: "chevron-right" },
-    { key: "remove", label: "Retirer", icon: "x", danger: true },
-  ];
-  return (
-    <Modal visible transparent animationType="none" statusBarTranslucent navigationBarTranslucent onRequestClose={onClose}>
-      <Pressable style={{ flex: 1 }} onPress={onClose} testID="shortcut-menu-backdrop">
-        <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: g.page, opacity: a.interpolate({ inputRange: [0, 1], outputRange: [0, 0.86] }) }]} />
-        <Animated.View
-          pointerEvents="none"
-          style={[s.lifted, radius != null && { borderRadius: radius }, { left: anchor.x, top: anchor.y, transform: [{ scale: a.interpolate({ inputRange: [0, 1], outputRange: [1, 1.04] }) }] }]}
-        >
-          <Animated.View style={{ width: Animated.add(anchor.w, stretch), height: anchor.h }}>{tile}</Animated.View>
-        </Animated.View>
-        {resize ? (
-          <Animated.View
-            {...pan.panHandlers}
-            testID="shortcut-resize"
-            accessibilityRole="button"
-            accessibilityLabel={t(resize.size >= resize.max ? "Réduire" : "Agrandir")}
-            style={[s.corner, { left: anchor.x + anchor.w - 18, top: anchor.y + anchor.h - 18, backgroundColor: scheme === "dark" ? "#3A3A3C" : "#FFFFFF", transform: [{ translateX: stretch }] }]}
-          >
-            <View style={[s.cornerMark, { borderColor: colors.brandPrimary }]} />
-          </Animated.View>
-        ) : null}
-        <Animated.View
-          testID="shortcut-menu"
-          style={[
-            s.menu,
-            { left, top, width: W, backgroundColor: scheme === "dark" ? "#2C2C2E" : "#FFFFFF" },
-            { opacity: a, transform: [{ translateY: a.interpolate({ inputRange: [0, 1], outputRange: [below ? -8 : 8, 0] }) }, { scale: a.interpolate({ inputRange: [0, 1], outputRange: [0.94, 1] }) }] },
-          ]}
-        >
-          {items.map((o, i) => (
-            <Pressable
-              key={o.key}
-              testID={`shortcut-menu-${o.key}`}
-              onPress={() => (o.key === "remove" && !canRemove ? undefined : onSelect(o.key))}
-              style={({ pressed }: { pressed: boolean }) => [s.menuItem, i > 0 && { borderTopWidth: 0.5, borderTopColor: colors.divider }, pressed && { backgroundColor: colors.surfaceTertiary }, o.key === "remove" && !canRemove && { opacity: 0.35 }]}
-            >
-              <Text style={[s.menuLabel, o.danger && { color: "#FF3B30" }]} numberOfLines={1}>
-                {t(o.label)}
-              </Text>
-              <Lucide name={o.icon as any} size={19} color={o.danger ? "#FF3B30" : colors.onSurface} />
-            </Pressable>
-          ))}
-        </Animated.View>
-      </Pressable>
-    </Modal>
   );
 }
 
@@ -678,7 +544,7 @@ const useStyles = makeStyles((c) => ({
   solidWide: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 14, width: "100%" },
   solidWideText: { fontFamily: fonts.semibold, fontSize: 15, color: "#FFFFFF" },
   solidWideSub: { fontFamily: fonts.regular, fontSize: 12, color: "rgba(255,255,255,0.9)" },
-  solidGrand: { width: "100%", height: 122, alignItems: "stretch", justifyContent: "space-between", paddingVertical: 10, paddingHorizontal: 12, borderRadius: 16 },
+  solidGrand: { width: "100%", height: GRAND_H, alignItems: "stretch", justifyContent: "space-between", paddingVertical: 10, paddingHorizontal: 12, borderRadius: 16 },
   grandTitle: { flexShrink: 1, fontFamily: fonts.semibold, fontSize: 12, color: "#FFFFFF" },
   grandHead: { fontFamily: fonts.bold, fontSize: 30, lineHeight: 34, color: "#FFFFFF", fontVariant: ["tabular-nums"] },
   grandBig: { fontFamily: fonts.bold, fontSize: 38, lineHeight: 40, color: "#FFFFFF", fontVariant: ["tabular-nums"] },

@@ -242,3 +242,47 @@ console.log("Bugs V10 : tous les tests passent");
   assert.deepEqual(u.ask, ["4 chatelet"]);
   console.log("point 9 (widget Créer) : ok");
 }
+
+// ---- V11 suite n°2, points 2 à 4 : la grille des raccourcis (HyperOS)
+{
+  const G = await import("../src/tileGrid.ts");
+  const P = G.PHONE_GRID, S = G.SCREEN_GRID;
+  const sz = (m) => (k) => m[k] ?? 0;
+  // 4 petits d'origine : une rangée
+  let r = G.pack(["timetables", "leave", "alerts", "map"], sz({}), P);
+  assert.deepEqual(r.placed.map((p) => [p.k, p.c, p.r]), [["timetables", 0, 0], ["leave", 1, 0], ["alerts", 2, 0], ["map", 3, 0]]);
+  assert.equal(r.rows, 1);
+  assert.equal(G.freeCells(r.placed, P).length, 4); // les 4 « + » de la 2e rangée
+  // Me prévenir en large : la Carte passe à la rangée d'après (planche C, image 2)
+  r = G.pack(["timetables", "leave", "alerts", "map"], sz({ leave: 1 }), P);
+  assert.deepEqual(r.placed.map((p) => [p.k, p.c, p.r]), [["timetables", 0, 0], ["leave", 1, 0], ["alerts", 3, 0], ["map", 0, 1]]);
+  // la Carte en grand et 4 petits : 8 places, sans trou (planche D, exemple)
+  r = G.pack(["map", "timetables", "leave", "weather", "alerts"], sz({ map: 2 }), P);
+  assert.deepEqual(r.placed.map((p) => [p.k, p.c, p.r]), [["map", 0, 0], ["timetables", 2, 0], ["leave", 3, 0], ["weather", 2, 1], ["alerts", 3, 1]]);
+  assert.equal(r.overflow.length, 0);
+  // 8 sur 8 : agrandir ne tient pas, rien n'est retiré
+  const eight = ["timetables", "map", "leave", "alerts", "weather", "lastmetro", "velib", "home"];
+  assert.equal(G.fitsWith(eight, sz({}), "leave", 1, P), false);
+  assert.equal(G.canAdd(eight, sz({}), 0, P, "walk"), false);
+  assert.equal(G.canAdd(["timetables"], sz({}), 2, P, "walk"), true);
+  // l'arc du coin : à droite d'une colonne → large ; plus bas → grand ; en arrière → plus petit
+  assert.equal(G.sizeFromDrag(0, 80, 0, 74, 84, P), 1);
+  assert.equal(G.sizeFromDrag(1, 0, 90, 74, 84, P), 2);
+  assert.equal(G.sizeFromDrag(2, 0, -90, 74, 84, P), 1);
+  assert.equal(G.sizeFromDrag(1, -80, 0, 74, 84, P), 0);
+  assert.equal(G.sizeFromDrag(0, 10, 10, 74, 84, P), 0);
+  assert.equal(G.sizeFromDrag(0, 180, 0, 170, 70, S), 1); // Mon écran : large = toute la ligne
+  assert.equal(G.sizeFromDrag(0, 180, 200, 170, 70, S), 1); // jamais « grand » sur Mon écran
+  // glisser : Me prévenir tenu sur la place de Trafic → Trafic recule (planche B)
+  assert.deepEqual(G.moveOver(["timetables", "leave", "alerts", "map"], sz({}), "leave", { c: 2, r: 0 }, P), ["timetables", "alerts", "leave", "map"]);
+  assert.deepEqual(G.moveOver(["timetables", "leave", "alerts", "map"], sz({}), "leave", { c: 3, r: 0 }, P), ["timetables", "alerts", "map", "leave"]);
+  assert.deepEqual(G.moveOver(["timetables", "alerts", "map", "leave"], sz({}), "leave", { c: 0, r: 0 }, P), ["leave", "timetables", "alerts", "map"]);
+  assert.equal(G.moveOver(["timetables", "leave"], sz({}), "leave", { c: 1, r: 0 }, P), null); // sur sa propre place
+  // une place vide de la 2e rangée : il va au bout
+  assert.deepEqual(G.moveOver(["timetables", "leave", "alerts"], sz({}), "leave", { c: 0, r: 1 }, P), ["timetables", "alerts", "leave"]);
+  // Mon écran : 4 petits sur deux rangées, Message en large prend toute la ligne
+  r = G.pack(["message", "drawing", "alarm", "dark"], sz({ message: 1 }), S);
+  assert.deepEqual(r.placed.map((p) => [p.k, p.c, p.r, p.w]), [["message", 0, 0, 2], ["drawing", 0, 1, 1], ["alarm", 1, 1, 1], ["dark", 0, 2, 1]]);
+  assert.equal(G.used(["message", "drawing"], sz({ message: 1 }), S), 3);
+  console.log("raccourcis HyperOS (grille) : ok");
+}

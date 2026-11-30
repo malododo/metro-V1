@@ -3335,5 +3335,16 @@ const T: Record<string, string> = {
   "Touchez la gare, puis choisissez la ligne et le sens.": "Dotknij stacji, potem wybierz linię i kierunek.",
   "Cette ligne ne passe par aucune de ces gares.": "Ta linia nie przejeżdża przez żadną z tych stacji.",
   "Rien trouvé dans le réseau. Écrivez le nom de la gare, par exemple « RER A Cergy-le-Haut ».": "Nic nie znaleziono w sieci. Wpisz nazwę stacji, np. „RER A Cergy-le-Haut”.",
+  "Modifier l’accueil": "Edytuj ekran główny",
+  "Plus de place : retirez-en un": "Brak miejsca: usuń jeden",
+  "Petit · 1 place": "Mały · 1 miejsce",
+  "Large · 2 places": "Szeroki · 2 miejsca",
+  "Grand · 4 places": "Duży · 4 miejsca",
+  "Large · toute la ligne": "Szeroki · cały rząd",
+  "Petit · une demi-ligne": "Mały · pół rzędu",
+  "À la même place, à la même taille": "To samo miejsce, ten sam rozmiar",
+  "déjà là": "już jest",
+  "retiré": "usunięto",
+  "Changer la taille": "Zmień rozmiar",
 };
 export default T;

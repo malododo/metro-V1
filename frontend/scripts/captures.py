@@ -28,7 +28,7 @@ localStorage.setItem("news_seen", {json.dumps(json.dumps("11.0"))});
 done: list[str] = []
 # V10 (minutes GitHub) : « [captures:horaires,carte] » dans le message du commit ne refait que ces parties-là ;
 # « [captures] » seul refait tout. Parties : accueil lieux tuto telephone lieu programme transport horaires carte maj sombre
-# V11 : reveils11 style11 gare11 ; V11 suite : v11s v11t v11u v11v v11s4 v11s6 v11s7 v11s8
+# V11 : reveils11 style11 gare11 ; V11 suite : v11s v11t v11u v11v v11s4 v11s6 v11s8 ; V11 suite n°2 : v11n2
 ONLY = {x.strip() for x in os.environ.get("ONLY", "").split(",") if x.strip()}
 
 
@@ -1415,29 +1415,10 @@ localStorage.setItem("around_open", {json.dumps(json.dumps("0"))});
             done.append(f"résultat impossible : {e}"[:200])
         page.close()
 
-    if want("v11s7"):
-        # V11 suite, point 7 : les raccourcis façon iOS / HyperOS 4 — l'appui long et son menu, le mode modification
-        # (« − » et le coin), une tuile qu'on glisse (sa place en pointillés), le coin qu'on tire ; puis toutes les formes
-        def drag(page, a: dict, dx: float, dy: float, name: str, note: str, steps: int = 14) -> bool:
-            try:
-                x0, y0 = a["x"], a["y"]
-                hit = page.evaluate(f"() => {{ let e = document.elementFromPoint({x0}, {y0}); const out = []; while (e && out.length < 4) {{ if (e.dataset && e.dataset.testid) out.push(e.dataset.testid); e = e.parentElement; }} return out.join(' < '); }}")
-                done.append(f"({name} : sous le doigt {hit})")
-                page.mouse.move(x0, y0)
-                page.mouse.down()
-                page.wait_for_timeout(120)
-                for i in range(1, steps + 1):
-                    page.mouse.move(x0 + dx * i / steps, y0 + dy * i / steps)
-                    page.wait_for_timeout(35)
-                page.wait_for_timeout(500)
-                shot(page, name, note)
-                page.mouse.up()
-                page.wait_for_timeout(900)
-                return True
-            except Exception as e:  # noqa: BLE001
-                done.append(f"glisser impossible ({name}) : {e}"[:200])
-                return False
-
+    if want("v11n2"):
+        # V11 suite n°2 (planches A à G) : les raccourcis comme HyperOS 3 — l'appui long (soulevé, flou), on bouge pour
+        # déplacer ou on lâche pour le menu en verre et l'arc ; la taille (arc, − et +) ; plus de place ; Changer,
+        # Retirer et Annuler ; Modifier l'accueil et Ajouter ; puis Mon écran
         def center(page, test_id: str):
             try:
                 b = page.get_by_test_id(test_id).first.bounding_box()
@@ -1445,77 +1426,149 @@ localStorage.setItem("around_open", {json.dumps(json.dumps("0"))});
             except Exception:  # noqa: BLE001
                 return None
 
-        def keys_in(page, prefix: str):
-            return page.evaluate(f"() => [...document.querySelectorAll('[data-testid^=\"{prefix}\"]')].map(e => e.dataset.testid.slice({len(prefix)}))")
+        def corner(page, test_id: str):
+            try:
+                b = page.get_by_test_id(test_id).first.bounding_box()
+                return {"x": b["x"] + b["width"] / 2, "y": b["y"] + b["height"] / 2} if b else None
+            except Exception:  # noqa: BLE001
+                return None
+
+        def hold(page, test_id: str, name: str = "", note: str = "", ms: int = 700, release: bool = True):
+            c = center(page, test_id)
+            if not c:
+                done.append(f"{test_id} introuvable")
+                return None
+            page.mouse.move(c["x"], c["y"])
+            page.mouse.down()
+            page.wait_for_timeout(ms)
+            if name:
+                shot(page, name, note)
+            if release:
+                page.mouse.up()
+                page.wait_for_timeout(500)
+            return c
+
+        def move(page, a: dict, dx: float, dy: float, steps: int = 14):
+            for i in range(1, steps + 1):
+                page.mouse.move(a["x"] + dx * i / steps, a["y"] + dy * i / steps)
+                page.wait_for_timeout(35)
+            page.wait_for_timeout(450)
+
+        def pull(page, a: dict, dx: float, dy: float, name: str, note: str, after: str = "", after_note: str = ""):
+            page.mouse.move(a["x"], a["y"])
+            page.mouse.down()
+            page.wait_for_timeout(120)
+            move(page, a, dx, dy)
+            shot(page, name, note)
+            page.mouse.up()
+            page.wait_for_timeout(700)
+            if after:
+                shot(page, after, after_note)
 
         page = open_page(ctx, "/dashboard", 6000)
         if tap(page, "home-tab-telephone", 2500):
-            if long_press(page, "phone-leave"):
-                shot(page, "s7-1-menu-transports", "Point 7 · 1 : appui long — la tuile se soulève, le reste s’efface, Modifier les raccourcis / Changer / Retirer")
-                if tap(page, "shortcut-menu-edit", 1500):
-                    shot(page, "s7-2-modification-transports", "Point 7 · 2 : mode modification — les tuiles bougent, « − » et le coin ; « + » et « OK » en haut")
-                    ks = keys_in(page, "phone-shortcuts-edit-")
-                    a, b = (center(page, f"phone-shortcuts-edit-{ks[0]}"), center(page, f"phone-shortcuts-edit-{ks[2]}")) if len(ks) > 2 else (None, None)
+            try:
+                page.get_by_test_id("phone-shortcuts").first.scroll_into_view_if_needed()
+            except Exception:  # noqa: BLE001
+                pass
+            page.wait_for_timeout(500)
+            shot(page, "n2-a1-repos", "A1 : au repos — 4 petits, aucun bouton en plus")
+            # A2 → A3 : appui, puis lâché sans bouger
+            hold(page, "phone-leave", "n2-a2-appui", "A2 : appui 0,4 s — soulevé, l'accueil flou")
+            shot(page, "n2-a3-menu", "A3 : lâché sans bouger — le menu en verre (Changer, Modifier l'accueil, Retirer) et l'arc")
+            # C : l'arc tiré à droite → large, puis vers le bas → grand ; − et +
+            a = corner(page, "tile-arc")
+            if a:
+                pull(page, a, 80, 0, "n2-c2-tirer-large", "C2 : on tire l'arc à droite — large, les autres se rangent",
+                     "n2-c3-large", "C3 : lâché — large ; l'arc et la pastille « Large · 2 places » restent")
+                a = corner(page, "tile-arc")
+                if a:
+                    pull(page, a, 0, 90, "n2-c4-tirer-grand", "C4 : vers le bas — grand (4 places)", "n2-c5-grand", "C5 : grand ; − et + au-dessus")
+                if tap(page, "tile-size-minus", 900):
+                    shot(page, "n2-c6-moins", "C6 : « − » — une taille de moins")
+                tap(page, "tile-size-minus", 900)
+            tap(page, "tile-focus-backdrop", 700)
+            shot(page, "n2-a5-ferme", "A5 : toucher à côté — tout se ferme")
+            # B : appui, puis on bouge sans lâcher
+            a = hold(page, "phone-leave", ms=650, release=False)
+            b = center(page, "phone-map")
+            if a and b:
+                move(page, a, (b["x"] - a["x"]) * 0.6, 4)
+                shot(page, "n2-b2-glisser", "B2 : on bouge sans lâcher — le flou part, les autres se poussent, la place en pointillé")
+                move(page, {"x": a["x"] + (b["x"] - a["x"]) * 0.6, "y": a["y"] + 4}, (b["x"] - a["x"]) * 0.4, 0)
+                shot(page, "n2-b3-plus-loin", "B3 : plus loin — la place se décale")
+            page.mouse.up()
+            page.wait_for_timeout(900)
+            shot(page, "n2-b4-pose", "B4 : lâché — posé à sa nouvelle place")
+            # E : Changer, puis Retirer et Annuler
+            hold(page, "phone-alerts")
+            if tap(page, "shortcut-menu-change", 1200):
+                shot(page, "n2-e2-changer", "E2 : Changer — tous les raccourcis, ceux déjà là grisés")
+                if tap(page, "shortcut-picker-weather", 1200):
+                    shot(page, "n2-e3-change", "E3 : Météo à la même place, à la même taille")
+            hold(page, "phone-weather")
+            if tap(page, "shortcut-menu-remove", 900):
+                shot(page, "n2-e5-retire", "E5 : Retirer — les autres ferment le trou ; « Annuler » 5 s")
+                if tap(page, "home-toast-undo", 900):
+                    shot(page, "n2-e6-annule", "E5 bis : Annuler — il revient")
+            # F : Modifier l'accueil, + , ajouter, OK
+            hold(page, "phone-timetables")
+            if tap(page, "shortcut-menu-edit", 1200):
+                shot(page, "n2-f2-modifier", "F2 : Modifier l'accueil — cadres, « − », « + » dans les places libres, OK")
+                if tap(page, "phone-shortcuts-add", 1200):
+                    shot(page, "n2-f3-ajouter", "F3 : « + » — le raccourci et sa taille")
+                    tap(page, "shortcut-picker-velib", 500)
+                    if tap(page, "shortcut-picker-add", 1200):
+                        shot(page, "n2-f4-ajoute", "F4 : ajouté dans la 1re place libre")
+                ks = page.evaluate("() => [...document.querySelectorAll('[data-testid^=\"phone-shortcuts-edit-\"]')].map(e => e.dataset.testid.slice(20))")
+                if len(ks) > 2:
+                    a, b = center(page, f"phone-shortcuts-edit-{ks[0]}"), center(page, f"phone-shortcuts-edit-{ks[2]}")
                     if a and b:
-                        drag(page, a, b["x"] - a["x"], b["y"] - a["y"], "s7-3-deplacer-transports", "Point 7 · 3 : on glisse « " + ks[0] + " » : sa place en pointillés, les autres se poussent")
-                        shot(page, "s7-3b-deplace-transports", "Point 7 · 3 : posé à sa nouvelle place")
-                    ks = keys_in(page, "phone-shortcuts-corner-")
-                    c = center(page, f"phone-shortcuts-corner-{ks[0]}") if ks else None
-                    if c:
-                        drag(page, c, 70, 0, "s7-4-agrandir-transports", "Point 7 · 4 : on tire le coin vers la droite : petit → large, tout de suite")
-                        c = center(page, f"phone-shortcuts-corner-{ks[0]}")
-                        if c:
-                            drag(page, c, 10, 70, "s7-4b-grand-transports", "Point 7 · 4 : et vers le bas : large → grand")
-                    if tap(page, "tiles-done", 1500):
-                        shot(page, "s7-5-fini-transports", "Point 7 : « OK » — la rangée garde sa nouvelle forme")
-        if tap(page, "home-tab-ecran", 2500):
-            scroll_end(page)
-            if long_press(page, "quick-alarm"):
-                shot(page, "s7-6-menu-ecran", "Point 7 · 1 : Mon écran, appui long sur le Réveil")
-                if tap(page, "shortcut-menu-edit", 1500):
-                    scroll_end(page)
-                    shot(page, "s7-7-modification-ecran", "Point 7 · 2 : Mon écran en modification")
-                    a, b = center(page, "screen-tiles-edit-message"), center(page, "screen-tiles-edit-dark")
-                    if a and b:
-                        drag(page, a, b["x"] - a["x"], b["y"] - a["y"], "s7-8-deplacer-ecran", "Point 7 · 3 : on glisse Message : sa place en pointillés, les autres se poussent")
-                    c = center(page, "screen-tiles-corner-alarm")
-                    if c:
-                        drag(page, c, 80, 0, "s7-9-agrandir-ecran", "Point 7 · 4 : on tire le coin du Réveil : petite → large")
-                    if tap(page, "tiles-done", 1500):
-                        scroll_end(page)
-                        shot(page, "s7-10-fini-ecran", "Point 7 : Mon écran après « OK »")
+                        pull(page, a, b["x"] - a["x"], b["y"] - a["y"], "n2-f5-glisser", "F : en modification, on glisse directement", "n2-f5b-pose", "F : posé")
+                if tap(page, "tiles-done", 1200):
+                    shot(page, "n2-f6-ok", "F6 : OK — de retour au repos")
         page.close()
-        # toutes les formes, posées directement (deux raccourcis par rangée en large, puis en grand ; Mon écran agrandi)
-        allk = ["timetables", "home", "alerts", "leave", "map", "share", "weather", "velib", "lastmetro", "walk", "widgets"]
-        pairs = [allk[i:i + 2] for i in range(0, len(allk), 2)]
-        for size, key in (("large", "phone_shortcuts_wide_v1"), ("grand", "phone_shortcuts_grand_v1")):
-            for n, pair in enumerate(pairs, 1):
-                c2 = browser.new_context(viewport={"width": 393, "height": 852}, device_scale_factor=2, is_mobile=True, has_touch=True, locale="fr-FR", timezone_id="Europe/Paris")
-                c2.add_init_script(INIT)
-                c2.add_init_script("localStorage.setItem('home_page', JSON.stringify('1'));")
-                c2.add_init_script(f"localStorage.setItem('phone_shortcuts_v1', {json.dumps(json.dumps(json.dumps(pair)))});")
-                c2.add_init_script(f"localStorage.setItem('{key}', {json.dumps(json.dumps(json.dumps(pair)))});")
-                pg = open_page(c2, "/dashboard", 6500)
-                try:
-                    pg.get_by_test_id("phone-shortcuts").first.scroll_into_view_if_needed()
-                except Exception:  # noqa: BLE001
-                    pass
-                pg.wait_for_timeout(600)
-                shot(pg, f"s7-cat-{size}-{n}", f"Point 7 · catalogue : {' et '.join(pair)} en {size}")
-                pg.close()
-                c2.close()
-        tiles = ["message", "drawing", "alarm", "dark", "pause", "photo", "refresh", "timer", "birthday", "weather"]
-        for n in range(0, len(tiles), 3):
-            group = tiles[n:n + 3]
-            c2 = browser.new_context(viewport={"width": 393, "height": 852}, device_scale_factor=2, is_mobile=True, has_touch=True, locale="fr-FR", timezone_id="Europe/Paris")
-            c2.add_init_script(INIT)
-            c2.add_init_script(f"localStorage.setItem('screen_tiles_v1', {json.dumps(json.dumps(json.dumps(group)))});")
-            c2.add_init_script(f"localStorage.setItem('screen_tiles_wide_v1', {json.dumps(json.dumps(json.dumps(group)))});")
-            pg = open_page(c2, "/dashboard", 6500)
-            scroll_end(pg)
-            shot(pg, f"s7-cat-ecran-{n // 3 + 1}", f"Point 7 · catalogue : Mon écran agrandi — {', '.join(group)}")
-            pg.close()
-            c2.close()
+        # D : 8 sur 8, agrandir ne tient pas
+        c2 = browser.new_context(viewport={"width": 393, "height": 852}, device_scale_factor=2, is_mobile=True, has_touch=True, locale="fr-FR", timezone_id="Europe/Paris")
+        c2.add_init_script(INIT)
+        c2.add_init_script("localStorage.setItem('home_page', JSON.stringify('1'));")
+        eight = ["timetables", "map", "leave", "alerts", "weather", "lastmetro", "velib", "home"]
+        c2.add_init_script(f"localStorage.setItem('phone_shortcuts_v1', {json.dumps(json.dumps(json.dumps(eight)))});")
+        c2.add_init_script("localStorage.setItem('phone_shortcuts_wide_v1', JSON.stringify('[]')); localStorage.setItem('phone_shortcuts_grand_v1', JSON.stringify('[]'));")
+        pg = open_page(c2, "/dashboard", 6500)
+        try:
+            pg.get_by_test_id("phone-shortcuts").first.scroll_into_view_if_needed()
+        except Exception:  # noqa: BLE001
+            pass
+        pg.wait_for_timeout(500)
+        shot(pg, "n2-d0-huit", "D : 8 raccourcis sur 2 rangées")
+        hold(pg, "phone-leave")
+        a = corner(pg, "tile-arc")
+        if a:
+            pull(pg, a, 80, 0, "n2-d2-plus-de-place", "D2 : on tire quand même — aperçu rouge, « Plus de place : retirez-en un »", "n2-d3-rien", "D3 : lâché — rien n'a bougé, rien n'est retiré")
+        pg.close()
+        c2.close()
+        # G : Mon écran
+        page = open_page(ctx, "/dashboard", 6000)
+        if tap(page, "home-tab-ecran", 2000):
+            scroll_end(page)
+            shot(page, "n2-g1-repos", "G1 : Mon écran au repos — Message, Dessin, Réveil, Fond noir ; pas d'« Ajouter »")
+            hold(page, "quick-message", "n2-g2-appui", "G2 : appui long — soulevé, flou")
+            shot(page, "n2-g2b-menu", "G2 : le menu et l'arc")
+            a = corner(page, "tile-arc")
+            if a:
+                pull(page, a, 150, 0, "n2-g3-tirer", "G3 : on tire l'arc — toute la ligne", "n2-g4-large", "G4 : large ; les autres se rangent dessous")
+            tap(page, "tile-focus-backdrop", 600)
+            hold(page, "quick-drawing")
+            if tap(page, "shortcut-menu-edit", 1200):
+                scroll_end(page)
+                shot(page, "n2-g5-modifier", "G5 : Modifier l'accueil — « − », « Ajouter », OK")
+                if tap(page, "screen-tiles-add", 1200):
+                    shot(page, "n2-g6-ajouter", "G6 : Ajouter — la liste, ceux déjà là grisés, Petit ou Large")
+                    page.keyboard.press("Escape")
+                    page.wait_for_timeout(700)
+                tap(page, "tiles-done", 900)
+        page.close()
 
     if want("sombre"):
         # Le même accueil en sombre (Réglages › Apparence › Sombre)

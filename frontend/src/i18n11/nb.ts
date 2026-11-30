@@ -3335,5 +3335,16 @@ const T: Record<string, string> = {
   "Touchez la gare, puis choisissez la ligne et le sens.": "Trykk på stasjonen, og velg linje og retning.",
   "Cette ligne ne passe par aucune de ces gares.": "Linjen stopper ikke ved noen av disse stasjonene.",
   "Rien trouvé dans le réseau. Écrivez le nom de la gare, par exemple « RER A Cergy-le-Haut ».": "Fant ingenting i nettet. Skriv navnet på stasjonen, for eksempel «RER A Cergy-le-Haut».",
+  "Modifier l’accueil": "Rediger start",
+  "Plus de place : retirez-en un": "Ikke mer plass: fjern en",
+  "Petit · 1 place": "Liten · 1 plass",
+  "Large · 2 places": "Bred · 2 plasser",
+  "Grand · 4 places": "Stor · 4 plasser",
+  "Large · toute la ligne": "Bred · hele raden",
+  "Petit · une demi-ligne": "Liten · halv rad",
+  "À la même place, à la même taille": "Samme plass, samme størrelse",
+  "déjà là": "finnes allerede",
+  "retiré": "fjernet",
+  "Changer la taille": "Endre størrelse",
 };
 export default T;

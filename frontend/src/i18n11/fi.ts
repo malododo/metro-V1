@@ -3335,5 +3335,16 @@ const T: Record<string, string> = {
   "Touchez la gare, puis choisissez la ligne et le sens.": "Napauta asemaa ja valitse linja ja suunta.",
   "Cette ligne ne passe par aucune de ces gares.": "Linja ei kulje minkään näistä asemista kautta.",
   "Rien trouvé dans le réseau. Écrivez le nom de la gare, par exemple « RER A Cergy-le-Haut ».": "Verkosta ei löytynyt mitään. Kirjoita aseman nimi, esim. ”RER A Cergy-le-Haut”.",
+  "Modifier l’accueil": "Muokkaa aloitusta",
+  "Plus de place : retirez-en un": "Ei tilaa: poista yksi",
+  "Petit · 1 place": "Pieni · 1 paikka",
+  "Large · 2 places": "Leveä · 2 paikkaa",
+  "Grand · 4 places": "Suuri · 4 paikkaa",
+  "Large · toute la ligne": "Leveä · koko rivi",
+  "Petit · une demi-ligne": "Pieni · puoli riviä",
+  "À la même place, à la même taille": "Sama paikka, sama koko",
+  "déjà là": "jo mukana",
+  "retiré": "poistettu",
+  "Changer la taille": "Muuta kokoa",
 };
 export default T;

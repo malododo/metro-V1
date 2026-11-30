@@ -1,0 +1,445 @@
+// V11 suite n°2, points 2 à 4 (planches A à G) : la grille des raccourcis, comme l'écran d'accueil de HyperOS 3.
+// Les gestes sont suivis par le téléphone lui-même (react-native-gesture-handler, déjà dans l'APK), pas par le fil
+// JavaScript : la tuile colle au doigt et la page ne peut plus le voler en route.
+// - appui de 0,4 s : le raccourci se soulève, l'accueil devient flou (couche TileFocusLayer) ;
+// - le doigt bouge sans se lever : on le déplace, les autres se poussent (ressort), sa place reste en pointillé ;
+// - le doigt se lève sans bouger : le menu en verre (Changer, Modifier l'accueil, Retirer) et l'arc blanc du coin ;
+// - l'arc tiré (ou − et +) : la taille change case par case ; si ça ne tient pas, l'aperçu est rouge et rien ne bouge ;
+// - « Modifier l'accueil » : un cadre et un « − » sur chaque tuile, un « + » dans les places libres (seul endroit où
+//   l'on ajoute), on glisse directement ; toucher une tuile montre son arc et − / +.
+// Le placement (sans trou, 8 places au plus…) vient de src/tileGrid.ts, testé à part.
+import Lucide from "@react-native-vector-icons/lucide";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Pressable, StyleSheet, View } from "react-native";
+import { GestureDetector, useExclusiveGestures, useLongPressGesture, usePanGesture, useSimultaneousGestures, useTapGesture } from "react-native-gesture-handler";
+import Animated, { runOnJS, SharedValue, useAnimatedStyle, useSharedValue, withSpring, withTiming } from "react-native-reanimated";
+
+import { haptic, reduceMotionNow } from "@/src/a11y";
+import { Text } from "@/src/components/TText";
+import { t } from "@/src/i18n";
+import { cellAt, fitsWith, freeCells, GridSpec, moveOver, pack, sizeFromDrag } from "@/src/tileGrid";
+import { blockTilePress, Focus, FocusApi, patchTileFocus, setTileDragging, setTileFocus, startTileEdit, tileEditState, TileOwner, useTileEdit } from "@/src/tileEdit";
+import { fonts, useTheme } from "@/src/theme";
+
+export type Frame = { x: number; y: number; w: number; h: number };
+type Box = Frame;
+const SPRING = { damping: 20, stiffness: 240, mass: 0.8 };
+
+export type TileGridProps<K extends string> = {
+  owner: TileOwner;
+  keys: K[];
+  spec: GridSpec;
+  /** la hauteur d'une rangée (tuile et nom dessous), et les écarts */
+  rowH: number;
+  gapX: number;
+  gapY: number;
+  radius: number;
+  sizeOf: (k: K) => number;
+  /** le raccourci dessiné dans sa place (largeur et hauteur de la place) */
+  render: (k: K, size: number) => React.ReactNode;
+  /** où est la tuile visible dans sa place (le cadre, l'arc et l'aperçu s'y accrochent) */
+  frameOf: (size: number, w: number, h: number) => Frame;
+  onOrder: (keys: K[]) => void;
+  onSize: (k: K, size: number) => void;
+  onRemove: (k: K) => void;
+  onChange: (k: K) => void;
+  onAdd: () => void;
+  canRemove: boolean;
+  /** « Large · 2 places »… */
+  sizeName: (size: number) => string;
+  /** « + » dans chaque place libre (Mes transports) ou une seule place « Ajouter » (Mon écran) */
+  addSlots: "all" | "first";
+  canAddMore: boolean;
+  testID: string;
+};
+
+// les valeurs animées de chaque tuile, pour poser celle qu'on lâche exactement où elle est
+type TileSV = { bx: SharedValue<number>; by: SharedValue<number>; tx: SharedValue<number>; ty: SharedValue<number> };
+
+export function TileGrid<K extends string>(p: TileGridProps<K>) {
+  const { colors, scheme } = useTheme();
+  const edit = useTileEdit();
+  const editing = edit.owner === p.owner;
+  const focus = edit.focus?.owner === p.owner ? edit.focus : null;
+  const P = useRef(p);
+  P.current = p;
+  const [width, setWidth] = useState(0);
+  const [dragOrder, setDragOrder] = useState<K[] | null>(null);
+  const [dragKey, setDragKey] = useState<K | null>(null);
+  const [ghost, setGhost] = useState<{ k: K; size: number } | null>(null);
+  const order = dragOrder ?? p.keys;
+  const orderRef = useRef<K[]>(order);
+  orderRef.current = order;
+  const sig = order.map((k) => `${k}:${p.sizeOf(k)}`).join("|");
+  const placed = useMemo(() => pack(order, p.sizeOf, p.spec).placed, [sig, p.spec]); // eslint-disable-line react-hooks/exhaustive-deps
+  const { cols, rows: maxRows } = p.spec;
+  const cw = width ? (width - p.gapX * (cols - 1)) / cols : 0;
+  const boxOf = (c: number, r: number, w: number, h: number): Box => ({ x: c * (cw + p.gapX), y: r * (p.rowH + p.gapY), w: w * cw + (w - 1) * p.gapX, h: h * p.rowH + (h - 1) * p.gapY });
+  const used = placed.reduce((n, x) => Math.max(n, x.r + x.h), 0);
+  const free = editing ? freeCells(placed, p.spec) : [];
+  const slots = editing && p.canAddMore ? (p.addSlots === "all" ? free : free.slice(0, 1)) : [];
+  const shownRows = Math.max(1, used, editing ? (p.addSlots === "all" ? maxRows : slots.length ? slots[0].r + 1 : used) : 0);
+  const H = shownRows * p.rowH + (shownRows - 1) * p.gapY;
+  const hv = useSharedValue(H);
+  useEffect(() => {
+    hv.value = reduceMotionNow() ? H : withTiming(H, { duration: 240 });
+  }, [H, hv]);
+  const heightStyle = useAnimatedStyle(() => ({ height: hv.value }));
+
+  // la place du raccourci tenu, en coordonnées de la fenêtre (pour la couche du dessus)
+  const ref = useRef<View>(null);
+  const svs = useRef<Partial<Record<K, TileSV>>>({});
+  const session = useRef({ dragged: false });
+  const dragRef = useRef<{ k: K; start: Box; last: string; until: number; outside: boolean } | null>(null);
+  const sizeRef = useRef<{ k: K; base: number } | null>(null);
+  const boxOfKey = (k: K) => {
+    const pl = pack(orderRef.current, P.current.sizeOf, P.current.spec).placed.find((x) => x.k === k);
+    return pl ? boxOf(pl.c, pl.r, pl.w, pl.h) : null;
+  };
+  const measure = (k: K, then: (rect: Box, frame: Frame) => void) => {
+    const b = boxOfKey(k);
+    if (!b || !ref.current) return;
+    const size = P.current.sizeOf(k);
+    ref.current.measureInWindow((ox, oy) => then({ x: ox + b.x, y: oy + b.y, w: b.w, h: b.h }, P.current.frameOf(size, b.w, b.h)));
+  };
+
+  const api = (k: K): FocusApi => ({
+    render: () => P.current.render(k, P.current.sizeOf(k)),
+    radius: P.current.radius,
+    canRemove: P.current.canRemove,
+    onAction: (a) => {
+      setTileFocus(null);
+      if (a === "change") P.current.onChange(k);
+      else if (a === "edit") startTileEdit(P.current.owner);
+      else if (P.current.canRemove) P.current.onRemove(k);
+    },
+    sizeLabel: () => P.current.sizeName(P.current.sizeOf(k)),
+    canStep: (d) => {
+      const n = P.current.sizeOf(k) + d;
+      return n >= 0 && n <= P.current.spec.maxSize && fitsWith(P.current.keys, P.current.sizeOf, k, n, P.current.spec);
+    },
+    onStep: (d) => {
+      const n = P.current.sizeOf(k) + d;
+      if (n < 0 || n > P.current.spec.maxSize) return;
+      if (fitsWith(P.current.keys, P.current.sizeOf, k, n, P.current.spec)) {
+        haptic("select");
+        P.current.onSize(k, n);
+        patchTileFocus({ noRoom: false });
+      } else {
+        haptic("warning");
+        patchTileFocus({ noRoom: true });
+      }
+    },
+    onArcMove: (dx, dy) => {
+      if (!sizeRef.current) {
+        sizeRef.current = { k, base: P.current.sizeOf(k) };
+        setTileDragging(true);
+        patchTileFocus({ phase: "size" });
+      }
+      const cur = P.current.sizeOf(k);
+      const want = sizeFromDrag(sizeRef.current.base, dx, dy, cw + P.current.gapX, P.current.rowH + P.current.gapY, P.current.spec);
+      if (want === cur) {
+        setGhost(null);
+        patchTileFocus({ noRoom: false });
+        return;
+      }
+      if (fitsWith(P.current.keys, P.current.sizeOf, k, want, P.current.spec)) {
+        haptic("select");
+        P.current.onSize(k, want);
+        setGhost(null);
+        patchTileFocus({ noRoom: false });
+      } else {
+        setGhost((g) => {
+          if (!g || g.size !== want) haptic("warning");
+          return { k, size: want };
+        });
+        patchTileFocus({ noRoom: true });
+      }
+    },
+    onArcEnd: () => {
+      sizeRef.current = null;
+      setGhost(null);
+      setTileDragging(false);
+      patchTileFocus({ noRoom: false });
+    },
+    onClose: () => {
+      sizeRef.current = null;
+      setGhost(null);
+      setTileDragging(false);
+    },
+  });
+  const open = (k: K, phase: Focus["phase"]) => measure(k, (rect, frame) => setTileFocus({ owner: P.current.owner, key: k, rect, frame, phase, noRoom: false, api: api(k) }));
+
+  // ---- les gestes (appelés depuis le fil des gestes)
+  const lift = useCallback((k: K) => {
+    if (tileEditState().owner === P.current.owner) return;
+    session.current.dragged = false;
+    blockTilePress();
+    haptic("medium");
+    open(k, "lift");
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const liftEnd = useCallback((k: K, canceled: boolean) => {
+    const f = tileEditState().focus;
+    if (!f || f.owner !== P.current.owner || f.key !== k || f.phase !== "lift" || session.current.dragged) return;
+    if (canceled) setTileFocus(null);
+    else patchTileFocus({ phase: "menu" });
+  }, []);
+  const select = useCallback((k: K) => {
+    haptic("select");
+    open(k, "size");
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const dragStart = useCallback((k: K) => {
+    session.current.dragged = true;
+    blockTilePress();
+    if (tileEditState().focus) setTileFocus(null);
+    const start = boxOfKey(k);
+    if (!start) return;
+    dragRef.current = { k, start, last: "", until: 0, outside: false };
+    setDragKey(k);
+    setDragOrder(P.current.keys);
+    setTileDragging(true);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const dragMove = useCallback((k: K, dx: number, dy: number) => {
+    const d = dragRef.current;
+    if (!d || d.k !== k) return;
+    const g = P.current;
+    const x = d.start.x + d.start.w / 2 + dx;
+    const y = d.start.y + Math.min(d.start.h, g.rowH) / 2 + dy;
+    const h = g.spec.rows * g.rowH + (g.spec.rows - 1) * g.gapY;
+    d.outside = y < -g.rowH * 0.8 || y > h + g.rowH * 0.8;
+    if (d.outside || Date.now() < d.until) return;
+    const cell = cellAt(x, y, cw, g.rowH, g.gapX, g.gapY, g.spec);
+    const key = `${cell.c},${cell.r}`;
+    if (key === d.last) return;
+    d.last = key;
+    const next = moveOver(orderRef.current, g.sizeOf, k, cell, g.spec);
+    if (!next) return;
+    haptic("select");
+    d.until = Date.now() + 220;
+    orderRef.current = next;
+    setDragOrder(next);
+  }, [cw]);
+  const dragEnd = useCallback((k: K) => {
+    const d = dragRef.current;
+    if (!d || d.k !== k) return;
+    const final = d.outside ? P.current.keys : orderRef.current;
+    const pl = pack(final, P.current.sizeOf, P.current.spec).placed.find((x) => x.k === k);
+    const sv = svs.current[k];
+    if (pl && sv) {
+      const b = boxOf(pl.c, pl.r, pl.w, pl.h);
+      const vx = sv.bx.value + sv.tx.value;
+      const vy = sv.by.value + sv.ty.value;
+      sv.bx.value = b.x;
+      sv.by.value = b.y;
+      sv.tx.value = vx - b.x;
+      sv.ty.value = vy - b.y;
+      sv.tx.value = reduceMotionNow() ? 0 : withSpring(0, { damping: 16, stiffness: 260 });
+      sv.ty.value = reduceMotionNow() ? 0 : withSpring(0, { damping: 16, stiffness: 260 });
+    }
+    haptic("light");
+    dragRef.current = null;
+    if (final.join("|") !== P.current.keys.join("|")) P.current.onOrder(final);
+    setDragOrder(null);
+    setDragKey(null);
+    setTileDragging(false);
+  }, [cw]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // la place du raccourci en main bouge (il a changé de taille, les autres se sont rangés) : la couche suit
+  const fb = focus ? placed.find((x) => x.k === focus.key) : undefined;
+  const fsig = fb ? `${fb.c},${fb.r},${fb.w},${fb.h},${width}` : "";
+  useEffect(() => {
+    if (!focus || !fb) return;
+    const id = setTimeout(() => measure(focus.key as K, (rect, frame) => patchTileFocus({ rect, frame })), 260);
+    return () => clearTimeout(id);
+  }, [fsig]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => () => setTileDragging(false), []);
+
+  const hole = dragKey ? placed.find((x) => x.k === dragKey) : undefined;
+  const ghostPl = ghost ? placed.find((x) => x.k === ghost.k) : undefined;
+  return (
+    <Animated.View ref={ref as any} collapsable={false} testID={p.testID} style={[{ width: "100%" }, heightStyle]} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
+      {width
+        ? hole
+          ? (() => {
+              const b = boxOf(hole.c, hole.r, hole.w, hole.h);
+              const f = p.frameOf(p.sizeOf(hole.k), b.w, b.h);
+              return <View pointerEvents="none" testID={`${p.testID}-hole`} style={[st.abs, { left: b.x + f.x, top: b.y + f.y, width: f.w, height: f.h, borderRadius: p.radius, borderWidth: 2, borderStyle: "dashed", borderColor: colors.muted }]} />;
+            })()
+          : null
+        : null}
+      {width
+        ? slots.map(({ c, r }) => {
+            const b = boxOf(c, r, 1, 1);
+            const f = p.frameOf(0, b.w, b.h);
+            return (
+              <Pressable key={`add-${c}-${r}`} testID={`${p.testID}-add`} onPress={() => (haptic("select"), p.onAdd())} accessibilityRole="button" accessibilityLabel={t("Ajouter un raccourci")} style={[st.abs, { left: b.x + f.x, top: b.y + f.y, width: f.w, height: f.h, borderRadius: p.radius, borderWidth: 1.5, borderStyle: "dashed", borderColor: colors.border, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 6 }]}>
+                <Lucide name="plus" size={20} color={colors.muted} />
+                {p.addSlots === "first" ? <Text style={[st.addText, { color: colors.muted }]}>{t("Ajouter")}</Text> : null}
+              </Pressable>
+            );
+          })
+        : null}
+      {width
+        ? order.map((k) => {
+            const pl = placed.find((x) => x.k === k);
+            if (!pl) return null;
+            const b = boxOf(pl.c, pl.r, pl.w, pl.h);
+            const size = p.sizeOf(k);
+            return (
+              <GridTile
+                key={k}
+                k={k}
+                box={b}
+                frame={p.frameOf(size, b.w, b.h)}
+                radius={p.radius}
+                editing={editing}
+                dragging={dragKey === k}
+                lifted={focus?.key === k && focus.phase === "lift"}
+                hidden={focus?.key === k && (focus.phase === "lift" || focus.phase === "menu")}
+                svs={svs.current}
+                testID={p.testID}
+                canRemove={p.canRemove}
+                onRemove={() => (haptic("select"), p.onRemove(k))}
+                onLift={lift}
+                onLiftEnd={liftEnd}
+                onSelect={select}
+                onDragStart={dragStart}
+                onDragMove={dragMove}
+                onDragEnd={dragEnd}
+                badge={scheme === "dark" ? "#636366" : "#8E8E93"}
+              >
+                {p.render(k, size)}
+              </GridTile>
+            );
+          })
+        : null}
+      {width && ghost && ghostPl
+        ? (() => {
+            const g = pack(order, (x) => (x === ghost.k ? ghost.size : p.sizeOf(x)), { ...p.spec, rows: p.spec.rows + 2 }).placed.find((x) => x.k === ghost.k);
+            const b = boxOf(ghostPl.c, ghostPl.r, g?.w ?? ghostPl.w, g?.h ?? ghostPl.h);
+            const f = p.frameOf(ghost.size, Math.min(b.w, width - b.x), b.h);
+            return <View pointerEvents="none" testID={`${p.testID}-noroom`} style={[st.abs, { left: b.x + f.x, top: b.y + f.y, width: f.w, height: f.h, borderRadius: p.radius, borderWidth: 2.5, borderStyle: "dashed", borderColor: "#FF3B30", backgroundColor: "rgba(255,59,48,0.08)", zIndex: 40 }]} />;
+          })()
+        : null}
+    </Animated.View>
+  );
+}
+
+function GridTile<K extends string>(p: {
+  k: K;
+  box: Box;
+  frame: Frame;
+  radius: number;
+  editing: boolean;
+  dragging: boolean;
+  lifted: boolean;
+  hidden: boolean;
+  svs: Partial<Record<K, TileSV>>;
+  testID: string;
+  canRemove: boolean;
+  badge: string;
+  onRemove: () => void;
+  onLift: (k: K) => void;
+  onLiftEnd: (k: K, canceled: boolean) => void;
+  onSelect: (k: K) => void;
+  onDragStart: (k: K) => void;
+  onDragMove: (k: K, dx: number, dy: number) => void;
+  onDragEnd: (k: K) => void;
+  children: React.ReactNode;
+}) {
+  const { k } = p;
+  const bx = useSharedValue(p.box.x);
+  const by = useSharedValue(p.box.y);
+  const bw = useSharedValue(p.box.w);
+  const bh = useSharedValue(p.box.h);
+  const tx = useSharedValue(0);
+  const ty = useSharedValue(0);
+  const lift = useSharedValue(0);
+  const held = useSharedValue(0);
+  p.svs[k] = { bx, by, tx, ty };
+  const first = useRef(true);
+  useEffect(() => {
+    if (first.current) {
+      first.current = false;
+      return;
+    }
+    if (p.dragging) return; // celle qu'on tient reste sous le doigt ; elle se pose au lâcher
+    const now = reduceMotionNow();
+    bx.value = now ? p.box.x : withSpring(p.box.x, SPRING);
+    by.value = now ? p.box.y : withSpring(p.box.y, SPRING);
+    bw.value = now ? p.box.w : withSpring(p.box.w, SPRING);
+    bh.value = now ? p.box.h : withSpring(p.box.h, SPRING);
+  }, [p.box.x, p.box.y, p.box.w, p.box.h]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    lift.value = reduceMotionNow() ? (p.lifted || p.dragging ? 1 : 0) : withTiming(p.lifted || p.dragging ? 1 : 0, { duration: 180 });
+  }, [p.lifted, p.dragging, lift]);
+  const style = useAnimatedStyle(() => ({
+    width: bw.value,
+    height: bh.value,
+    transform: [{ translateX: bx.value + tx.value }, { translateY: by.value + ty.value }, { scale: 1 + 0.06 * lift.value }],
+    zIndex: held.value ? 50 : 1,
+  }));
+
+  const longPress = useLongPressGesture({
+    enabled: !p.editing,
+    minDuration: 400,
+    maxDistance: 10,
+    runOnJS: true,
+    onActivate: () => p.onLift(k),
+    onFinalize: (e) => p.onLiftEnd(k, e.canceled),
+  });
+  const pan = usePanGesture({
+    activateAfterLongPress: p.editing ? 0 : 400,
+    minDistance: p.editing ? 6 : 2,
+    onActivate: () => {
+      "worklet";
+      held.value = 1;
+      runOnJS(p.onDragStart)(k);
+    },
+    onUpdate: (e) => {
+      "worklet";
+      tx.value = e.translationX;
+      ty.value = e.translationY;
+      runOnJS(p.onDragMove)(k, e.translationX, e.translationY);
+    },
+    onDeactivate: () => {
+      "worklet";
+      held.value = 0;
+      runOnJS(p.onDragEnd)(k);
+    },
+  });
+  const tap = useTapGesture({ enabled: p.editing, runOnJS: true, onActivate: () => p.onSelect(k) });
+  const gesture = useExclusiveGestures(useSimultaneousGestures(longPress, pan), tap);
+  const f = p.frame;
+  return (
+    <Animated.View style={[st.abs, { left: 0, top: 0 }, style, p.hidden && { opacity: 0 }]} testID={p.editing ? `${p.testID}-edit-${k}` : undefined}>
+      <GestureDetector gesture={gesture}>
+        <View collapsable={false} style={{ width: "100%", height: "100%" }} pointerEvents={p.editing ? "box-only" : "auto"}>
+          {p.dragging ? <View style={{ flex: 1, shadowColor: "#000", shadowOpacity: 0.28, shadowRadius: 16, shadowOffset: { width: 0, height: 10 }, elevation: 18 }}>{p.children}</View> : p.children}
+        </View>
+      </GestureDetector>
+      {p.editing && !p.dragging ? (
+        <>
+          <View pointerEvents="none" style={[st.abs, { left: f.x - 4, top: f.y - 4, width: f.w + 8, height: f.h + 8, borderRadius: p.radius + 4, borderWidth: 2, borderColor: "#0A84FF" }]} />
+          <Pressable
+            testID={`${p.testID}-remove-${k}`}
+            onPress={() => (p.canRemove ? p.onRemove() : undefined)}
+            hitSlop={10}
+            accessibilityRole="button"
+            accessibilityLabel={t("Retirer")}
+            style={[st.minus, { left: f.x - 10, top: f.y - 10, backgroundColor: p.badge, opacity: p.canRemove ? 1 : 0.4 }]}
+          >
+            <View style={st.minusBar} />
+          </Pressable>
+        </>
+      ) : null}
+    </Animated.View>
+  );
+}
+
+const st = StyleSheet.create({
+  abs: { position: "absolute" },
+  minus: { position: "absolute", width: 22, height: 22, borderRadius: 11, alignItems: "center", justifyContent: "center", zIndex: 3, borderWidth: 1.5, borderColor: "#FFFFFF" },
+  minusBar: { width: 10, height: 2.2, borderRadius: 1.1, backgroundColor: "#FFFFFF" },
+  addText: { fontFamily: fonts.semibold, fontSize: 16 },
+});
