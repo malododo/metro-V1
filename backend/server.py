@@ -6059,7 +6059,28 @@ async def live_check(net: str):
                                          "live": sum(1 for d in deps if d.get("realtime")),
                                          "next": [d.get("time") for d in deps[:3]]})
                 except Exception as e:  # noqa: BLE001
-                    out["stops"].append({"stop": st.get("name"), "line": ln.get("code"), "error": f"{type(e).__name__}: {e}"[:160]})
+                    out["stops"].append({"stop": st.get("name"), "line": ln.get("code"), "error": f"{type(e).__name__}: {e}"[:160], "_sid": st["id"], "_lid": ln["id"]})
+                    if str(st["id"]).startswith("gtfs:"):
+                        out.setdefault("_ids", []).append({"id": st["id"]})
+    if any("GtfsLoading" in (x.get("error") or "") for x in out["stops"]):
+        # premier chargement des horaires de ce réseau : on l'attend (2 min au plus), puis on redemande les passages
+        sids = {x["id"].split(":", 2)[2] for x in out.pop("_ids", [])}
+        try:
+            await gtfs_net(net, 120, need=sids or None)
+        except Exception as e:  # noqa: BLE001
+            out.setdefault("errors", []).append(f"chargement : {type(e).__name__}: {e}"[:200])
+        for x in out["stops"]:
+            if "GtfsLoading" in (x.get("error") or "") and x.get("_sid"):
+                try:
+                    deps = await other_departures(x["_sid"], x["_lid"])
+                    x.pop("error", None)
+                    x.update(n=len(deps), live=sum(1 for d in deps if d.get("realtime")), next=[d.get("time") for d in deps[:3]])
+                except Exception as e:  # noqa: BLE001
+                    x["error"] = f"{type(e).__name__}: {e}"[:160]
+    out.pop("_ids", None)
+    for x in out["stops"]:
+        x.pop("_sid", None)
+        x.pop("_lid", None)
     out["live_total"] = sum(s.get("live", 0) for s in out["stops"])
     out["ms"] = int((time.time() - t0) * 1000)
     return out
