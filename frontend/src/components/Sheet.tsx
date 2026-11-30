@@ -1,9 +1,9 @@
 // Feuille qui monte du bas (style iOS), un calendrier mensuel compact, et le cercle d'initiales des contacts.
 import Lucide from "@react-native-vector-icons/lucide";
-import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Animated, Dimensions, Keyboard, Modal, PanResponder, Platform, Pressable, ScrollView, StatusBar, StyleSheet, useWindowDimensions, View } from "react-native";
 import { Text } from "@/src/components/TText";
-import { ScrollLock } from "@/src/components/ScrollLock";
+import { ScrollLock, ScrollNudge } from "@/src/components/ScrollLock";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { reduceMotionNow } from "@/src/a11y";
@@ -128,6 +128,18 @@ export function Sheet({
   const win = useWindowDimensions();
   const navBar = Platform.OS === "android" && insets.bottom === 0 ? Math.max(0, Dimensions.get("screen").height - win.height - (StatusBar.currentHeight ?? 0)) : 0;
   const listMax = Math.max(220, Math.min(560, win.height - insets.top - navBar - 200));
+  // V11 suite, point 11 : la feuille défile d'elle-même quand on tient une ligne près de son bord
+  const scrollRef = useRef<any>(null);
+  const scrollAt = useRef({ y: 0, view: 0, content: 0 });
+  const nudge = useCallback((dy: number) => {
+    const a = scrollAt.current;
+    const to = Math.max(0, Math.min(Math.max(0, a.content - a.view), a.y + dy));
+    const d = to - a.y;
+    if (!d) return 0;
+    a.y = to;
+    scrollRef.current?.scrollTo({ y: to, animated: false });
+    return d;
+  }, []);
   const lockScroll = (on: boolean) => {
     drag.lock(on);
     setLocked(on);
@@ -155,8 +167,24 @@ export function Sheet({
                 <Text style={s.title}>{title}</Text>
                 {right}
               </View>
-              <ScrollView style={{ maxHeight: kb ? 300 : listMax, flexGrow: 0 }} nestedScrollEnabled scrollEnabled={!locked} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" onScroll={drag.onScroll} scrollEventThrottle={drag.scrollEventThrottle}>
-                <ScrollLock.Provider value={lockScroll}>{children}</ScrollLock.Provider>
+              <ScrollView
+                ref={scrollRef}
+                style={{ maxHeight: kb ? 300 : listMax, flexGrow: 0 }}
+                nestedScrollEnabled
+                scrollEnabled={!locked}
+                showsVerticalScrollIndicator={false}
+                keyboardShouldPersistTaps="handled"
+                onScroll={(e: any) => {
+                  scrollAt.current.y = e.nativeEvent.contentOffset.y;
+                  drag.onScroll(e);
+                }}
+                onLayout={(e: any) => (scrollAt.current.view = e.nativeEvent.layout.height)}
+                onContentSizeChange={(_w: number, h: number) => (scrollAt.current.content = h)}
+                scrollEventThrottle={drag.scrollEventThrottle}
+              >
+                <ScrollNudge.Provider value={nudge}>
+                  <ScrollLock.Provider value={lockScroll}>{children}</ScrollLock.Provider>
+                </ScrollNudge.Provider>
               </ScrollView>
             </View>
           </Animated.View>

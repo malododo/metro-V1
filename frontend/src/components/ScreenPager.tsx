@@ -16,7 +16,7 @@ import { t } from "@/src/i18n";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
 import { haptic } from "@/src/a11y";
 import { tourRef } from "@/src/components/HomeTour";
-import { GUIMARD } from "@/src/guimard";
+import { BandPalette, GUIMARD } from "@/src/guimard";
 import { HomeLink, useEdgeHandoff } from "@/src/components/HomeSwipe";
 
 const LABEL: Record<DisplayMode, string> = { transport: "Transport", clock: "Horloge", home: "Maison" };
@@ -26,7 +26,7 @@ const BLEED = 16;
 export const PILL_H = 44; // hauteur de la pilule : la moitié déborde du bandeau
 const PILL_PAD = 3; // marge entre la pilule et son onglet choisi
 
-export function ScreenPager({ mode, onChange, renderPage, between, header, topInset = 0, testID }: {
+export function ScreenPager({ mode, onChange, renderPage, between, header, topInset = 0, testID, palette }: {
   mode: DisplayMode;
   onChange: (m: DisplayMode) => void; // une page posée (glissement ou onglet)
   renderPage: (m: DisplayMode) => React.ReactNode;
@@ -34,7 +34,9 @@ export function ScreenPager({ mode, onChange, renderPage, between, header, topIn
   header?: React.ReactNode; // l'en-tête (titre de l'écran, roue), posé en haut du bandeau vert
   topInset?: number; // la zone de la barre d'état, au-dessus de l'en-tête
   testID?: string;
+  palette?: BandPalette; // V11 suite, point 8 : les couleurs de la ligne en tête (sinon le vert Guimard)
 }) {
+  const P = palette ?? GUIMARD;
   const s = useStyles();
   const { colors, scheme } = useTheme();
   const dark = scheme === "dark";
@@ -73,9 +75,9 @@ export function ScreenPager({ mode, onChange, renderPage, between, header, topIn
     <View testID={testID}>
       {/* le bandeau vert : dégradé, grand rond clair en haut à droite, coins du bas arrondis ; il sort de la marge (16) */}
       <View style={[s.band, { paddingTop: topInset }]} testID="home-band">
-        <View pointerEvents="none" style={s.bandOver} />
+        <View pointerEvents="none" style={[s.bandOver, { backgroundColor: P.bandTop }]} />
         <View pointerEvents="none" style={s.bandFill}>
-          <LinearGradient pointerEvents="none" colors={[GUIMARD.bandTop, GUIMARD.bandBottom]} style={{ flex: 1 }} />
+          <LinearGradient pointerEvents="none" colors={[P.bandTop, P.bandBottom]} style={{ flex: 1 }} />
           <View style={s.bandGlow} />
         </View>
         {header}
@@ -125,7 +127,7 @@ export function ScreenPager({ mode, onChange, renderPage, between, header, topIn
       </View>
       {/* la pilule, à cheval sur le bas du bandeau */}
       <View ref={tourRef("modes")} collapsable={false} style={[s.pill, { backgroundColor: dark ? "#2C2C2E" : "#FFFFFF" }]} testID="mode-switch">
-        <Animated.View style={[s.knob, { width: tabW, backgroundColor: GUIMARD.tab, transform: [{ translateX: knob }] }]} />
+        <Animated.View style={[s.knob, { width: tabW, backgroundColor: P.tab, transform: [{ translateX: knob }] }]} />
         {PAGES.map((p, i) => (
           <Pressable
             key={p}

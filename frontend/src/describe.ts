@@ -40,6 +40,52 @@ export const norm = (s: string) =>
     .trim();
 const has = (s: string, words: string[]) => words.some((w) => new RegExp(`(^| )${w}( |$)`).test(s));
 
+// V11 suite, point 9 : ce qui reste d'un morceau de phrase une fois retirés les mots qui ne désignent rien de précis
+// (« mon », « le matin », « métro »…) : « rer a cergy », « 95 vers montparnasse » ; vide pour « mon métro du matin »
+const VAGUE = new Set(["mon", "ma", "mes", "le", "la", "les", "l", "un", "une", "de", "du", "des", "d", "a", "au", "aux", "en", "et", "pour", "sur", "avec", "my", "the", "of", "at", "to", "in", "for", "mi", "il", "lo", "el", "mein", "meine",
+  "metro", "metros", "trajet", "trajets", "transport", "transports", "ligne", "lignes", "depart", "departs", "prochain", "prochains", "passages", "commute", "journey", "trip", "departures", "line",
+  "matin", "soir", "midi", "nuit", "semaine", "week", "end", "weekend", "aujourd", "hui", "demain", "maintenant", "jour", "journee", "morning", "evening", "today", "tomorrow", "now",
+  "grand", "gros", "format", "fond", "noir", "sombre", "big", "large", "dark", "black", "tres", "quand", "partir", "heure", "quelle"]);
+export function specificQuery(part: string): string {
+  let q = part;
+  for (const ws of [...DAY_WORDS, ...MOMENTS.map((x) => x.words), TIME_WORDS]) for (const w of ws) q = q.replace(new RegExp(`(^| )${w}(?= |$)`, "g"), " ");
+  const words = q.split(/\s+/).filter(Boolean);
+  // « rer a », « ligne 4 », « bus 95 », « tram t3 » : le code de la ligne reste (même d'une lettre, après rer/train)
+  const keep: string[] = [];
+  for (let i = 0; i < words.length; i++) {
+    const w = words[i];
+    const prev = words[i - 1];
+    if (/^(rer|train|transilien|bus|tram|metro|ligne|line)$/.test(w)) {
+      if (w !== "metro" && w !== "ligne" && w !== "line") keep.push(w);
+      continue;
+    }
+    if (prev && ((/^(rer|train|transilien)$/.test(prev) && /^([a-z]|\d{1,3})$/.test(w)) || (/^(ligne|line|metro|bus|tram)$/.test(prev) && /^t?\d{1,3}[a-z]?$/.test(w)))) {
+      keep.push(w);
+      continue;
+    }
+    if (VAGUE.has(w)) continue;
+    keep.push(w);
+  }
+  const out = keep.join(" ").trim();
+  return /[a-z0-9]{2,}/.test(out) || /^(rer|train|transilien) [a-z]$/.test(out) ? out : "";
+}
+
+/** « rer a cergy » → { code: "A", mode: "rer", place: "cergy", dir: false } ; « 95 vers montparnasse » → code 95, dir. */
+export function parseLineQuery(q: string): { code: string | null; mode: string | null; place: string; dir: boolean } {
+  const m = q.match(/(?:^| )(rer|train|transilien|bus|tram)? ?\b(t?\d{1,3}[a-z]?|[a-e]|[h-u])\b/);
+  let code: string | null = null;
+  let mode: string | null = null;
+  let rest = q;
+  if (m && (m[1] || /\d/.test(m[2]))) {
+    code = m[2].toUpperCase();
+    mode = m[1] === "transilien" ? "train" : m[1] ?? null;
+    rest = q.replace(m[0], " ");
+  }
+  const dir = /(^| )(vers|direction|dir|to|towards)( |$)/.test(rest);
+  rest = rest.replace(/(^| )(vers|direction|dir|to|towards|rer|train|transilien|bus|tram)(?= |$)/g, " ").replace(/\s+/g, " ").trim();
+  return { code, mode, place: rest, dir };
+}
+
 // ---- les jours (0 = lundi) et les moments
 const DAY_WORDS: string[][] = [
   ["lundi", "lundis", "monday", "mondays", "lunes", "lunedi", "montag", "montags"],
@@ -181,7 +227,9 @@ export async function describeTiles(text: string, ctx: DescribeCtx, geocode?: (q
   for (const part of parts) {
     const days = findDays(part);
     const moment = MOMENTS.find((m) => has(part, m.words));
-    const kind = KINDS.find((k) => has(part, k.words)) ?? (findLine(part, ctx) ? KINDS.find((k) => k.type === "transit") : undefined);
+    // V11 suite, point 9 : « le 4 à Châtelet », « 95 vers Montparnasse » : un numéro de ligne en tête, c'est un départ
+    const lineFirst = /^(?:le |la |ligne |line )?t?\d{1,3}[ab]?(?: |$)/.test(part) && !/(?:^| )(?:jours?|min|minutes?|h|heures?)(?: |$)/.test(part);
+    const kind = KINDS.find((k) => has(part, k.words)) ?? (findLine(part, ctx) || lineFirst ? KINDS.find((k) => k.type === "transit") : undefined);
     if (!kind) {
       const pl = findPlace(part, ctx.places);
       const last = tiles[tiles.length - 1];
@@ -233,6 +281,11 @@ export async function describeTiles(text: string, ctx: DescribeCtx, geocode?: (q
         details.push(`${modeWord(ofPlace.line.mode)}${ofPlace.line.code} · ${place!.name}`);
       } else if (place) {
         details.push(place.name);
+      } else {
+        // V11 suite, point 9 : une ligne ou une gare nommée qu'on ne suit pas (« RER A Cergy ») : on la cherchera dans tout
+        // le réseau ; jamais une autre ligne prise à sa place
+        const q = specificQuery(part);
+        if (q) settings.query = q;
       }
       if (type === "transit") settings.count = 2;
     } else if (type === "clock") {
@@ -334,6 +387,7 @@ export type WidgetUnderstanding = {
   notInWidget: string[]; // compris, mais pas (encore) dans un widget : « l'heure à Tokyo »
   tooMany: string[]; // au-delà de trois cases, le widget serait illisible
   noStop: boolean; // « mon métro », mais aucun trajet n'est réglé
+  ask: string[]; // V11 suite, point 9 : une ligne ou une gare nommée qu'on ne suit pas : à chercher dans tout le réseau
   big: boolean; // « en grand » : le premier départ en très gros
   dark: boolean; // « sur fond noir » : le widget en sombre, quel que soit le téléphone
 };
@@ -375,11 +429,17 @@ export async function describeWidget(
   const notInWidget: string[] = [];
   const tooMany: string[] = [];
   let noStop = false;
+  const ask: string[] = [];
   const cells = () => parts.filter((p) => p.kind !== "alerts").length;
   for (const tl of r.tiles) {
     const s = tl.settings;
     let part: WidgetPart;
     if (tl.type === "next" || tl.type === "transit" || tl.type === "leave") {
+      // V11 suite, point 9 : une ligne nommée qu'on ne suit pas n'est jamais remplacée par la première de vos lignes
+      if (!s.stop && s.query) {
+        if (!ask.includes(s.query)) ask.push(s.query);
+        continue;
+      }
       const st = stops.find((x) => x.id === s.stop) ?? stops[0];
       if (!st) {
         noStop = true;
@@ -427,7 +487,7 @@ export async function describeWidget(
   if (dark) chips.push({ kind: "dark", label: "Fond noir" });
   // ces mots-là sont compris : on ne les dit plus « pas compris »
   const missed = big || dark ? r.missed.filter((x) => !x.split(/\s+/).every((w) => LOOK_WORDS.test(w))) : r.missed;
-  return { parts, chips, missed, notInWidget, tooMany, noStop, big, dark };
+  return { parts, chips, missed, notInWidget, tooMany, noStop, big, dark, ask };
 }
 
 /** L'arrêt à montrer, selon l'heure : celui de la phrase, ou le retour en dehors de ses heures et de ses jours. */

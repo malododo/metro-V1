@@ -3329,5 +3329,11 @@ const T: Record<string, string> = {
   "dans": "om",
   "Pas de rame en direct sur cette ligne par ici pour l’instant.": "Lige nu intet live-tog på denne linje her.",
   "Sous la ville": "Under byen",
+  "premier": "første",
+  "n’est pas dans vos lignes.": "er ikke blandt dine linjer.",
+  "Laquelle ? Touchez la gare, puis choisissez la ligne et le sens.": "Hvilken? Tryk på stationen, og vælg linje og retning.",
+  "Touchez la gare, puis choisissez la ligne et le sens.": "Tryk på stationen, og vælg linje og retning.",
+  "Cette ligne ne passe par aucune de ces gares.": "Linjen standser ikke ved nogen af disse stationer.",
+  "Rien trouvé dans le réseau. Écrivez le nom de la gare, par exemple « RER A Cergy-le-Haut ».": "Intet fundet i nettet. Skriv stationens navn, fx »RER A Cergy-le-Haut«.",
 };
 export default T;

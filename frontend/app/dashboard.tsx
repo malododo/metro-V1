@@ -7,7 +7,7 @@
 // 5 s. Puis la page Téléphone (itinéraire, me prévenir, alertes, widgets). La roue crantée ouvre les réglages de l'appli.
 import Lucide from "@react-native-vector-icons/lucide";
 import { WALNUT } from "@/src/components/WalnutFrame";
-import { GUIMARD } from "@/src/guimard";
+import { GUIMARD, lineBand } from "@/src/guimard";
 import { useFocusEffect, useRouter } from "expo-router";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useAccount } from "@/src/account";
@@ -579,6 +579,9 @@ export default function Dashboard() {
   // l'en-tête (titre de l'écran, Démo, roue) : en haut de la page Écran, ou dans le bandeau de la page Téléphone
   // V11 (D02 · C01) : « Mes transports » a son propre titre (sans menu d'écran) ; les deux en-têtes sont identiques
   // (même marge, même taille, même roue) : seul le texte change quand on glisse d'une page à l'autre
+  // V11 suite, point 8 : la ligne en tête de la liste (Mes lieux) donne sa couleur au bandeau de Mon écran
+  const headLine = screenLines(device).find((l) => l.visible)?.line;
+  const bandPalette = useMemo(() => lineBand(headLine?.color), [headLine?.color]);
   const header = (onBand: string | null, tour = false, big = false, fixedTitle?: string) => (
       <View style={s.header}>
         {fixedTitle ? (
@@ -632,6 +635,7 @@ export default function Dashboard() {
   const screenPage = (
     <>
           <ScreenPager
+            palette={bandPalette}
             header={
               <>
                 {/* l'en-tête reprend toute la largeur du bandeau (le bandeau a déjà 16 de marge) */}
@@ -1137,6 +1141,18 @@ export default function Dashboard() {
   );
 }
 
+// V11 suite, point 10 : « dans 274 min » devient l'heure du départ (5:39) ; la nuit, un départ du petit matin est le
+// premier de la journée
+function clockIn(min: number, now = new Date()): string {
+  const d = new Date(now.getTime() + min * 60000);
+  return `${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}`;
+}
+function firstOfDay(min: number, now = new Date()): boolean {
+  const d = new Date(now.getTime() + min * 60000);
+  const h = now.getHours();
+  return min >= 60 && (h >= 22 || h < 5) && d.getHours() >= 4 && d.getHours() < 8;
+}
+
 // Mélange deux couleurs #RRGGBB (t = part de la seconde) : le dégradé du bandeau suit la couleur de l'appli
 function mixHex(a: string, b: string, t: number): string {
   const p = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
@@ -1326,7 +1342,7 @@ function Around({ embedded = false }: { embedded?: boolean }) {
           ) : (
             <>
               {!open && badges.length ? <View style={embedded ? s.aroundBadgesC : s.aroundBadges}>{badges.slice(0, embedded ? 3 : 4).map((l) => <View key={l.id} style={embedded ? s.badgeC : undefined}><LineBadge line={l} /></View>)}</View> : null}
-              {!open && soon < 999 && !embedded ? <Text style={s.aroundSoon}>{soon <= 0 ? t("à quai") : `${soon}′`}</Text> : null}
+              {!open && soon < 999 && !embedded ? <Text style={s.aroundSoon}>{soon <= 0 ? t("à quai") : soon >= 60 ? clockIn(soon) : `${soon}′`}</Text> : null}
               {q.isFetching && open ? <ActivityIndicator size="small" color={colors.muted} /> : null}
               <Lucide name={open ? "chevron-up" : "chevron-down"} size={embedded ? 17 : 18} color={embedded ? "#C7C7CC" : colors.muted} />
             </>
@@ -1340,22 +1356,30 @@ function Around({ embedded = false }: { embedded?: boolean }) {
                   <Lucide name="footprints" size={12} color={colors.muted} />
                   <Text style={s.lineState}>{t(`${st.walk_minutes} min`)}</Text>
                 </View>
-                {st.lines.flatMap((l) =>
-                  (l.directions.length ? l.directions : [{ destination: "", minutes: [] as number[] }]).map((d, k) => (
+                {/* V11 suite, point 10 : les départs du plus proche au plus lointain */}
+                {st.lines
+                  .flatMap((l) => (l.directions.length ? l.directions : [{ destination: "", minutes: [] as number[] }]).map((d, k) => ({ l, d, k })))
+                  .sort((a, b) => (a.d.minutes[0] ?? 1e9) - (b.d.minutes[0] ?? 1e9))
+                  .map(({ l, d, k }) => (
                     <View key={`${l.line.id}-${k}`} style={s.aroundRow}>
                       <LineBadge line={l.line} />
                       <Text style={s.aroundDest} numberOfLines={1}>{d.destination ? `→ ${d.destination}` : t("Pas de passage annoncé")}</Text>
-                      {d.minutes.length ? (
+                      {d.minutes.length && d.minutes[0] >= 60 ? (
+                        // V11 suite, point 10 : au-delà d'une heure, l'heure du départ (5:39), et « premier » la nuit
+                        <View style={s.aroundMinRow} testID="around-at">
+                          {firstOfDay(d.minutes[0]) ? <Text style={s.aroundMinSoft}>{`${t("premier")} `}</Text> : null}
+                          <Text style={s.aroundMin}>{clockIn(d.minutes[0])}</Text>
+                        </View>
+                      ) : d.minutes.length ? (
                         // 10.0 : les minutes défilent quand elles changent (Rolling) ; lues en une phrase au lecteur d'écran
                         <View style={s.aroundMinRow} accessible={a11y.speak} accessibilityLabel={a11y.speak ? departureSentence(l.line.code, st.name, d.minutes[0], d.destination) : undefined}>
                           <Rolling value={d.minutes[0] <= 0 ? t("à quai") : d.minutes[0]} style={s.aroundMin} />
                           {d.minutes[0] > 0 ? <Text style={s.aroundMinSoft}> min</Text> : null}
-                          {d.minutes[1] != null ? <Text style={s.aroundMinSoft}>{`  ·  ${d.minutes[1]}`}</Text> : null}
+                          {d.minutes[1] != null ? <Text style={s.aroundMinSoft}>{`  ·  ${d.minutes[1] >= 60 ? clockIn(d.minutes[1]) : d.minutes[1]}`}</Text> : null}
                         </View>
                       ) : null}
                     </View>
-                  )),
-                )}
+                  ))}
               </View>
             ))
           : null}

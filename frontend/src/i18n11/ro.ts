@@ -3329,5 +3329,11 @@ const T: Record<string, string> = {
   "dans": "în",
   "Pas de rame en direct sur cette ligne par ici pour l’instant.": "Acum nu e niciun tren în direct pe această linie pe aici.",
   "Sous la ville": "Sub oraș",
+  "premier": "primul",
+  "n’est pas dans vos lignes.": "nu e printre liniile tale.",
+  "Laquelle ? Touchez la gare, puis choisissez la ligne et le sens.": "Care? Atinge stația, apoi alege linia și sensul.",
+  "Touchez la gare, puis choisissez la ligne et le sens.": "Atinge stația, apoi alege linia și sensul.",
+  "Cette ligne ne passe par aucune de ces gares.": "Linia nu trece prin niciuna dintre aceste stații.",
+  "Rien trouvé dans le réseau. Écrivez le nom de la gare, par exemple « RER A Cergy-le-Haut ».": "Nu s-a găsit nimic în rețea. Scrie numele stației, de exemplu „RER A Cergy-le-Haut”.",
 };
 export default T;

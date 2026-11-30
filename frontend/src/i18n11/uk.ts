@@ -3329,5 +3329,11 @@ const T: Record<string, string> = {
   "dans": "через",
   "Pas de rame en direct sur cette ligne par ici pour l’instant.": "Зараз тут немає поїздів цієї лінії наживо.",
   "Sous la ville": "Під містом",
+  "premier": "перший",
+  "n’est pas dans vos lignes.": "немає серед ваших ліній.",
+  "Laquelle ? Touchez la gare, puis choisissez la ligne et le sens.": "Яка? Торкніться станції, потім виберіть лінію й напрямок.",
+  "Touchez la gare, puis choisissez la ligne et le sens.": "Торкніться станції, потім виберіть лінію й напрямок.",
+  "Cette ligne ne passe par aucune de ces gares.": "Ця лінія не проходить через жодну з цих станцій.",
+  "Rien trouvé dans le réseau. Écrivez le nom de la gare, par exemple « RER A Cergy-le-Haut ».": "У мережі нічого не знайдено. Напишіть назву станції, наприклад «RER A Cergy-le-Haut».",
 };
 export default T;

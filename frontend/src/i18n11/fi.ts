@@ -3329,5 +3329,11 @@ const T: Record<string, string> = {
   "dans": "päästä",
   "Pas de rame en direct sur cette ligne par ici pour l’instant.": "Tällä linjalla ei juuri nyt ole junia livenä täällä.",
   "Sous la ville": "Kaupungin alla",
+  "premier": "ensimmäinen",
+  "n’est pas dans vos lignes.": "ei ole linjoissasi.",
+  "Laquelle ? Touchez la gare, puis choisissez la ligne et le sens.": "Mikä? Napauta asemaa ja valitse linja ja suunta.",
+  "Touchez la gare, puis choisissez la ligne et le sens.": "Napauta asemaa ja valitse linja ja suunta.",
+  "Cette ligne ne passe par aucune de ces gares.": "Linja ei kulje minkään näistä asemista kautta.",
+  "Rien trouvé dans le réseau. Écrivez le nom de la gare, par exemple « RER A Cergy-le-Haut ».": "Verkosta ei löytynyt mitään. Kirjoita aseman nimi, esim. ”RER A Cergy-le-Haut”.",
 };
 export default T;

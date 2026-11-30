@@ -216,3 +216,29 @@ assert.equal(R.stopsUrl("https://x/api", 48.84831, 2.39591), "https://x/api/map/
 }
 
 console.log("Bugs V10 : tous les tests passent");
+
+// ---- V11 suite, point 9 : « Créer » un widget ne prend plus une ligne au hasard (le 12 à Abbesses pour « RER A Cergy »)
+{
+  const { describeWidget, parseLineQuery } = await import("../src/describe.ts");
+  const ctx = { places: [{ id: "p1", name: "Maison", icon: "house", address: { lat: 48.88, lon: 2.34 } }], extras: [], main: { station: { name: "Abbesses" }, line: { code: "12", mode: "metro", color: "#007852" }, place_id: "p1" }, cities: [] };
+  const w = async (ph) => describeWidget(ph, ctx);
+  let u = await w("RER A Cergy");
+  assert.deepEqual(u.parts, []);
+  assert.deepEqual(u.ask, ["rer a cergy"]);
+  assert.deepEqual(parseLineQuery(u.ask[0]), { code: "A", mode: "rer", place: "cergy", dir: false });
+  u = await w("12 Abbesses le matin");
+  assert.equal(u.parts[0].kind, "transit");
+  assert.equal(u.parts[0].station, "Abbesses");
+  assert.deepEqual(u.parts[0].hours, [5, 12]);
+  u = await w("bus 95 vers Montparnasse");
+  assert.deepEqual(u.parts, []);
+  assert.deepEqual(parseLineQuery(u.ask[0]), { code: "95", mode: "bus", place: "montparnasse", dir: true });
+  u = await w("météo et ma ligne en grand");
+  assert.deepEqual(u.parts.map((p) => p.kind), ["weather", "transit"]);
+  assert.deepEqual(u.ask, []);
+  assert.equal(u.big, true);
+  u = await w("le 4 à Châtelet");
+  assert.deepEqual(u.parts, []);
+  assert.deepEqual(u.ask, ["4 chatelet"]);
+  console.log("point 9 (widget Créer) : ok");
+}

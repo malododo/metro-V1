@@ -3329,5 +3329,11 @@ const T: Record<string, string> = {
   "dans": "za",
   "Pas de rame en direct sur cette ligne par ici pour l’instant.": "Teď tu na této lince není žádná souprava živě.",
   "Sous la ville": "Pod městem",
+  "premier": "první",
+  "n’est pas dans vos lignes.": "není mezi vašimi linkami.",
+  "Laquelle ? Touchez la gare, puis choisissez la ligne et le sens.": "Která? Klepněte na stanici a vyberte linku a směr.",
+  "Touchez la gare, puis choisissez la ligne et le sens.": "Klepněte na stanici a vyberte linku a směr.",
+  "Cette ligne ne passe par aucune de ces gares.": "Tato linka nejede přes žádnou z těchto stanic.",
+  "Rien trouvé dans le réseau. Écrivez le nom de la gare, par exemple « RER A Cergy-le-Haut ».": "V síti nic nenalezeno. Napište název stanice, např. „RER A Cergy-le-Haut“.",
 };
 export default T;

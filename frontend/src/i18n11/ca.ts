@@ -3329,5 +3329,11 @@ const T: Record<string, string> = {
   "dans": "d’aquí a",
   "Pas de rame en direct sur cette ligne par ici pour l’instant.": "Ara no hi ha cap tren en directe d’aquesta línia per aquí.",
   "Sous la ville": "Sota la ciutat",
+  "premier": "primer",
+  "n’est pas dans vos lignes.": "no és a les vostres línies.",
+  "Laquelle ? Touchez la gare, puis choisissez la ligne et le sens.": "Quina? Toqueu l’estació i trieu la línia i el sentit.",
+  "Touchez la gare, puis choisissez la ligne et le sens.": "Toqueu l’estació i trieu la línia i el sentit.",
+  "Cette ligne ne passe par aucune de ces gares.": "Aquesta línia no passa per cap d’aquestes estacions.",
+  "Rien trouvé dans le réseau. Écrivez le nom de la gare, par exemple « RER A Cergy-le-Haut ».": "No s’ha trobat res a la xarxa. Escriviu el nom de l’estació, per exemple «RER A Cergy-le-Haut».",
 };
 export default T;

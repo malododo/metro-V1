@@ -3,9 +3,10 @@
 // lignes peuvent avoir des hauteurs différentes (mesurées). Pendant le geste, la page ne défile plus (ScrollLock).
 import Lucide from "@react-native-vector-icons/lucide";
 import React, { useContext, useMemo, useRef, useState } from "react";
-import { Animated, PanResponder, View } from "react-native";
+import { Animated, PanResponder, useWindowDimensions, View } from "react-native";
 
 import { ScrollLock } from "@/src/components/IosList";
+import { ScrollNudge } from "@/src/components/ScrollLock";
 import { useTheme } from "@/src/theme";
 import { haptic } from "@/src/a11y";
 
@@ -21,11 +22,15 @@ type Props<T> = {
 export function DragList<T>({ items, keyOf, render, onOrder, separator, testID }: Props<T>) {
   const { colors } = useTheme();
   const lock = useContext(ScrollLock);
+  const nudge = useContext(ScrollNudge);
+  const win = useWindowDimensions();
+  const winH = useRef(win.height);
+  winH.current = win.height;
   const heights = useRef<Record<string, number>>({});
   const shifts = useRef<Record<string, Animated.Value>>({}).current;
   const lift = useRef(new Animated.Value(0)).current;
   const [held, setHeld] = useState<string | null>(null);
-  const st = useRef({ from: -1, to: -1, keys: [] as string[] }).current;
+  const st = useRef({ from: -1, to: -1, keys: [] as string[], dy: 0, y: 0, scrolled: 0, timer: null as any }).current;
   const live = useRef({ items, onOrder });
   live.current = { items, onOrder };
   const shiftOf = (k: string) => (shifts[k] ??= new Animated.Value(0));
@@ -65,27 +70,60 @@ export function DragList<T>({ items, keyOf, render, onOrder, separator, testID }
       onMoveShouldSetPanResponder: () => true,
       onPanResponderTerminationRequest: () => false,
       onShouldBlockNativeResponder: () => true,
-      onPanResponderGrant: () => {
+      onPanResponderGrant: (_e, g) => {
         st.keys = live.current.items.map(keyOf);
         st.from = st.to = st.keys.indexOf(key);
+        st.dy = 0;
+        st.y = g.y0;
+        st.scrolled = 0;
         lift.setValue(0);
         lock(true);
         setHeld(key);
         haptic("medium");
+        // V11 suite, point 11 : près du haut ou du bas de l'écran, la feuille défile d'elle-même (la ligne reste sous le doigt)
+        clearInterval(st.timer);
+        if (nudge)
+          st.timer = setInterval(() => {
+            const edge = 130;
+            const v = st.y < edge ? -Math.ceil((edge - st.y) / 14) : st.y > winH.current - edge ? Math.ceil((st.y - (winH.current - edge)) / 14) : 0;
+            if (!v) return;
+            const d = nudge(v);
+            if (d) {
+              st.scrolled += d;
+              place(st.dy);
+            }
+          }, 16);
       },
       onPanResponderMove: (_e, g) => {
-        lift.setValue(g.dy);
-        const to = slotFor(st.from, g.dy, st.keys);
-        if (to !== st.to) {
-          st.to = to;
-          layoutShifts(st.from, to, st.keys);
-          haptic("select");
-        }
+        st.dy = g.dy;
+        st.y = g.moveY;
+        place(g.dy);
       },
       onPanResponderRelease: () => finish(true),
       onPanResponderTerminate: () => finish(false),
     });
+  // V11 suite, point 11 : la ligne tenue reste entre le haut et le bas de sa liste (au bord, elle résiste un peu, comme sur
+  // iOS) ; avant, rien ne l'arrêtait : elle sortait de la liste et même de la feuille
+  const place = (fingerDy: number) => {
+    const { from, keys } = st;
+    const h = (k: string) => heights.current[k] ?? 64;
+    let up = 0;
+    for (let j = 0; j < from; j++) up += h(keys[j]);
+    let down = 0;
+    for (let j = from + 1; j < keys.length; j++) down += h(keys[j]);
+    const raw = fingerDy + st.scrolled;
+    const bounded = raw < -up ? -up + (raw + up) / 4 : raw > down ? down + (raw - down) / 4 : raw;
+    lift.setValue(Math.max(-up - 24, Math.min(down + 24, bounded)));
+    const to = slotFor(from, Math.max(-up, Math.min(down, raw)), keys);
+    if (to !== st.to) {
+      st.to = to;
+      layoutShifts(from, to, keys);
+      haptic("select");
+    }
+  };
   const finish = (commit: boolean) => {
+    clearInterval(st.timer);
+    st.timer = null;
     const { from, to, keys } = st;
     // la ligne glisse à sa nouvelle place, puis l'ordre est enregistré (et tout revient à zéro)
     let target = 0;

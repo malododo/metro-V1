@@ -9,11 +9,14 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import React, { useEffect, useMemo, useState } from "react";
 import { Pressable, useWindowDimensions, View } from "react-native";
 
-import { CITIES, ExtraStop, searchAddress } from "@/src/api";
+import { useQuery } from "@tanstack/react-query";
+
+import { CITIES, ExtraStop, homeAddress, Line, MODE_LABEL, SearchStation, searchAddress, searchStations, TransitMode } from "@/src/api";
+import { StationSheet } from "@/src/components/StationSheet";
 import { Group, Row, SubPage, useGrouped } from "@/src/components/IosList";
 import { Text, TextInput } from "@/src/components/TText";
 import { LineBadge, PrimaryButton } from "@/src/components/ui";
-import { describeWidget, WIDGET_MAX_CELLS, type WidgetChip, type WidgetRecipe, type WidgetUnderstanding } from "@/src/describe";
+import { describeWidget, parseLineQuery, WIDGET_MAX_CELLS, type WidgetChip, type WidgetRecipe, type WidgetUnderstanding } from "@/src/describe";
 import { getLang, t } from "@/src/i18n";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
 import { useMetro } from "@/src/useMetro";
@@ -55,6 +58,7 @@ export default function WidgetCreer({ embedded = false, onCreated }: { embedded?
   const [busy, setBusy] = useState(false);
   const [data, setData] = useState<WidgetData | null>(null); // vos départs, avec le rendez-vous de l'agenda du téléphone
   const [prefs, setPrefs] = useState<WidgetPrefs>(DEFAULT_PREFS);
+  const [pickSt, setPickSt] = useState<SearchStation | null>(null); // V11 suite, point 9 : la gare choisie, puis sa ligne
 
   // modifier une phrase déjà créée
   useEffect(() => {
@@ -242,8 +246,21 @@ export default function WidgetCreer({ embedded = false, onCreated }: { embedded?
               {n}
             </Text>
           ))}
+          {/* V11 suite, point 9 : une ligne ou une gare qu'on ne suit pas : cherchée dans tout le réseau, on choisit */}
+          {u.ask.map((q) => (
+            <AskCard key={q} q={q} onPick={(st) => setPickSt(st)} />
+          ))}
         </View>
       ) : null}
+      <StationSheet
+        station={pickSt}
+        place={(() => {
+          const pl = device?.places?.find((x) => x.icon === "house") ?? device?.places?.[0];
+          const a = pl?.address ?? homeAddress(device);
+          return a ? { id: pl?.id ?? "home", lat: a.lat, lon: a.lon } : null;
+        })()}
+        onClose={() => setPickSt(null)}
+      />
 
       {preview ? <Text style={[s.head, { marginTop: 22 }]}>{t("Aperçu")}</Text> : null}
       {preview ? (
@@ -276,7 +293,7 @@ export default function WidgetCreer({ embedded = false, onCreated }: { embedded?
           </View>
         ) : (
           <View style={{ marginTop: 22 }}>
-            <PrimaryButton testID="widget-creer-ajouter" label={editing ? "Enregistrer" : "Ajouter à l’écran d’accueil"} onPress={add} loading={busy} />
+            <PrimaryButton testID="widget-creer-ajouter" label={editing ? "Enregistrer" : "Ajouter à l’écran d’accueil"} onPress={add} loading={busy} disabled={!!u?.ask.length} />
             <Text style={[s.note, { textAlign: "center" }]}>
               {t(back ? "En dehors de ces heures, le widget montre tout seul votre retour." : "Vous pourrez en créer d’autres : chaque widget garde sa phrase.")}
             </Text>
@@ -294,7 +311,70 @@ export default function WidgetCreer({ embedded = false, onCreated }: { embedded?
   );
 }
 
+// V11 suite, point 9 : « RER A Cergy » n'est pas dans vos lignes : les gares trouvées dans tout le réseau (celles où passe
+// la ligne nommée d'abord) ; on en touche une, puis on choisit la ligne et le sens (ajoutés à vos lignes). Plusieurs
+// réponses : on demande ; aucune : on le dit, et le bouton reste gris.
+function AskCard({ q, onPick }: { q: string; onPick: (st: SearchStation) => void }) {
+  const s = useStyles();
+  const g = useGrouped();
+  const { colors } = useTheme();
+  const m = useMetro();
+  const p = parseLineQuery(q);
+  const near = homeAddress(m.device);
+  const term = p.place || q;
+  const res = useQuery({
+    queryKey: ["widget-ask", term, near?.lat ?? 0],
+    enabled: term.length >= 2,
+    queryFn: () => searchStations(term, near?.lat, near?.lon),
+    staleTime: 60000,
+  });
+  const fits = (l: Line) => !!p.code && l.code.toUpperCase() === p.code && (!p.mode || l.mode === p.mode || (p.mode === "rer" && l.mode === "train"));
+  const all = res.data?.stations ?? [];
+  const withLine = p.code ? all.filter((x) => (x.lines ?? []).some(fits)) : all;
+  const list = (withLine.length ? withLine : all).slice(0, 5);
+  const label = `${p.mode ? `${t(MODE_LABEL[(p.mode === "train" ? "train" : p.mode) as TransitMode] ?? p.mode)} ` : p.code ? `${t("Ligne")} ` : ""}${p.code ?? ""}${p.place ? ` · ${p.place}` : ""}`.trim();
+  return (
+    <View style={[s.ask, { backgroundColor: g.card }]} testID="widget-creer-demande">
+      <Text style={s.askTitle}>{`${quote(label || q)} ${t("n’est pas dans vos lignes.")}`}</Text>
+      {res.isLoading ? (
+        <Text style={s.note}>{t("Recherche…")}</Text>
+      ) : list.length ? (
+        <>
+          <Text style={[s.note, { marginTop: 2 }]}>{t(list.length > 1 ? "Laquelle ? Touchez la gare, puis choisissez la ligne et le sens." : "Touchez la gare, puis choisissez la ligne et le sens.")}</Text>
+          {p.code && !withLine.length ? <Text style={s.note}>{t("Cette ligne ne passe par aucune de ces gares.")}</Text> : null}
+          {list.map((x) => (
+            <Pressable key={x.id} testID={`widget-creer-gare-${x.id}`} onPress={() => (haptic("select"), onPick(x))} style={({ pressed }) => [s.askRow, pressed && { opacity: 0.6 }]}>
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text style={s.askName} numberOfLines={1}>{x.name}</Text>
+                {x.city ? <Text style={s.note2} numberOfLines={1}>{x.city}</Text> : null}
+              </View>
+              <View style={{ flexDirection: "row", gap: 4 }}>
+                {(x.lines ?? [])
+                  .filter((l) => !p.code || fits(l))
+                  .slice(0, 3)
+                  .map((l) => (
+                    <View key={l.id} style={{ transform: [{ scale: 0.82 }] }}>
+                      <LineBadge line={l} />
+                    </View>
+                  ))}
+              </View>
+              <Lucide name="chevron-right" size={17} color={colors.border} />
+            </Pressable>
+          ))}
+        </>
+      ) : (
+        <Text style={s.note}>{t("Rien trouvé dans le réseau. Écrivez le nom de la gare, par exemple « RER A Cergy-le-Haut ».")}</Text>
+      )}
+    </View>
+  );
+}
+
 const useStyles = makeStyles((c) => ({
+  ask: { marginTop: 12, borderRadius: 18, paddingHorizontal: 16, paddingVertical: 12 },
+  askTitle: { fontFamily: fonts.semibold, fontSize: 15.5, lineHeight: 21, color: c.onSurface },
+  askRow: { flexDirection: "row", alignItems: "center", gap: 10, minHeight: 50, borderTopWidth: 0.5, borderTopColor: c.border, marginTop: 6 },
+  askName: { fontFamily: fonts.medium, fontSize: 16, color: c.onSurface },
+  note2: { fontFamily: fonts.regular, fontSize: 13, color: c.muted },
   field: { marginTop: 0, borderRadius: 22, paddingHorizontal: 18, paddingTop: 16, paddingBottom: 18, minHeight: 112 },
   input: { fontFamily: fonts.regular, fontSize: 16, lineHeight: 23, padding: 0, paddingRight: 22, textAlignVertical: "top", minHeight: 70 },
   clear: { position: "absolute", top: 14, right: 14 },

@@ -3329,5 +3329,11 @@ const T: Record<string, string> = {
   "dans": "σε",
   "Pas de rame en direct sur cette ligne par ici pour l’instant.": "Αυτή τη στιγμή δεν υπάρχει συρμός ζωντανά σε αυτή τη γραμμή εδώ.",
   "Sous la ville": "Κάτω από την πόλη",
+  "premier": "πρώτο",
+  "n’est pas dans vos lignes.": "δεν είναι στις γραμμές σας.",
+  "Laquelle ? Touchez la gare, puis choisissez la ligne et le sens.": "Ποια; Πατήστε τον σταθμό και διαλέξτε γραμμή και κατεύθυνση.",
+  "Touchez la gare, puis choisissez la ligne et le sens.": "Πατήστε τον σταθμό και διαλέξτε γραμμή και κατεύθυνση.",
+  "Cette ligne ne passe par aucune de ces gares.": "Αυτή η γραμμή δεν περνά από κανέναν από αυτούς τους σταθμούς.",
+  "Rien trouvé dans le réseau. Écrivez le nom de la gare, par exemple « RER A Cergy-le-Haut ».": "Δεν βρέθηκε τίποτα στο δίκτυο. Γράψτε το όνομα του σταθμού, π.χ. «RER A Cergy-le-Haut».",
 };
 export default T;

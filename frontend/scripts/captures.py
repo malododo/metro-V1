@@ -28,7 +28,7 @@ localStorage.setItem("news_seen", {json.dumps(json.dumps("11.0"))});
 done: list[str] = []
 # V10 (minutes GitHub) : « [captures:horaires,carte] » dans le message du commit ne refait que ces parties-là ;
 # « [captures] » seul refait tout. Parties : accueil lieux tuto telephone lieu programme transport horaires carte maj sombre
-# V11 : reveils11 style11 gare11 ; V11 suite : v11s v11t v11u v11v v11s4 v11s6 v11s7
+# V11 : reveils11 style11 gare11 ; V11 suite : v11s v11t v11u v11v v11s4 v11s6 v11s7 v11s8
 ONLY = {x.strip() for x in os.environ.get("ONLY", "").split(",") if x.strip()}
 
 
@@ -1335,6 +1335,38 @@ localStorage.setItem("around_open", {json.dumps(json.dumps("0"))});
                 tap(page, "deep-close", 1500)
         if tap(page, "map-3d", 2500):
             shot(page, "v11v-carte-3d", "Point 15 : le bouton 3D devient « 2D »")
+        page.close()
+
+    if want("v11s8"):
+        # V11 suite, points 8, 9 et 11 : le bandeau à la couleur de la ligne en tête, « Créer » un widget avec une ligne
+        # qu'on ne suit pas, et un bloc de « Personnaliser cette page » tenu au-delà du bas de la liste
+        page = open_page(ctx, "/dashboard", 6000)
+        tap(page, "home-tab-ecran", 1500)
+        shot(page, "s8-1-bandeau", "Point 8 : le bandeau, le dégradé et l’onglet choisi à la couleur de la ligne en tête (la 4)")
+        if tap(page, "home-tab-telephone", 2000) and tap(page, "phone-customize", 2000):
+            try:
+                hs = page.locator('[data-testid^="drag-"]')
+                b = hs.first.bounding_box()
+                x0, y0 = b["x"] + b["width"] / 2, b["y"] + b["height"] / 2
+                page.mouse.move(x0, y0)
+                page.mouse.down()
+                for i in range(1, 21):
+                    page.mouse.move(x0, y0 + 30 * i)
+                    page.wait_for_timeout(30)
+                page.wait_for_timeout(500)
+                shot(page, "s11-bloc-tenu-bas", "Point 11 : un bloc tiré bien au-delà du bas : il reste dans la liste (petit rebond au bord)")
+                page.mouse.up()
+                page.wait_for_timeout(900)
+            except Exception as e:  # noqa: BLE001
+                done.append(f"bloc impossible : {e}"[:200])
+        page.close()
+        page = open_page(ctx, "/widgets?tab=creer", 5000)
+        try:
+            page.get_by_test_id("widget-creer-texte").first.fill("RER A Cergy et la météo")
+            page.wait_for_timeout(7000)
+        except Exception as e:  # noqa: BLE001
+            done.append(f"phrase impossible : {e}"[:200])
+        shot(page, "s9-creer-rer-a", "Point 9 : « RER A Cergy » n’est pas dans vos lignes : les gares de tout le réseau, on choisit ; le bouton reste gris")
         page.close()
 
     if want("v11s4"):
