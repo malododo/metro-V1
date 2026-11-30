@@ -3346,5 +3346,12 @@ const T: Record<string, string> = {
   "déjà là": "er der allerede",
   "retiré": "fjernet",
   "Changer la taille": "Skift størrelse",
+  "Lignes ici": "Linjer her",
+  "Toucher : cacher ou montrer · appui long : suivre": "Tryk: skjul eller vis · langt tryk: følg",
+  "Rames en direct": "Tog live",
+  "ici": "her",
+  "les couloirs et les quais": "gange og perroner",
+  "Plan": "Kort",
+  "sens": "retning",
 };
 export default T;

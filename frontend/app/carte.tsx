@@ -28,12 +28,12 @@ import { TappedStop, VectorMap, VectorStop } from "@/src/components/VectorMap";
 import { Text, TextInput } from "@/src/components/TText";
 import { LineBadge, PressableScale } from "@/src/components/ui";
 import { getLang, t } from "@/src/i18n";
-import { LayersSheet, useMapLook } from "@/src/map/LayersSheet";
+import { useMapLook } from "@/src/map/LayersSheet";
 import { satelliteHere, velibHere } from "@/src/map/style";
 import { ClockBar, DeepSheet, LineSheet, liveState, PanelBody, PanelHead, RameSheet, RideBar, RideStops, useRames } from "@/src/map/RamesUi";
 import type { Rame } from "@/src/map/rames";
 import { FpsMeter } from "@/src/map/FpsMeter";
-import { AroundPanel, FollowPanel, lineKey, LinesPanel, MapLine, ModeChips } from "@/src/map/LinesUi";
+import { FollowBar, LayersPop, lineKey, LinesPop, MapLine } from "@/src/map/LinesUi";
 import { answerPick, MapPick } from "@/src/mapPick";
 import { requestCarte } from "@/src/map/carteStore";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
@@ -139,7 +139,8 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
   const [results, setResults] = useState<{ stations: SearchStation[]; places: AddressResult[] } | null>(null);
   const [searching, setSearching] = useState(false);
   const [sheetStation, setSheetStation] = useState<{ id: string; name: string; lat: number; lon: number } | null>(null);
-  const [layersOpen, setLayersOpen] = useState(false);
+  // V11 suite n°2, point 6 : la bulle ouverte à côté de la colonne de droite (Calques ou Lignes)
+  const [pop, setPop] = useState<"layers" | "lines" | null>(null);
   // V11 suite (point 15) : le panneau du haut, la rame choisie (suivie, vue de l'intérieur), la ligne isolée, la carte
   // inclinée (bouton 3D) et « Sous la ville »
   const [panel, setPanel] = useState(false);
@@ -150,7 +151,6 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
   const [tilt, setTilt] = useState(false);
   const [deep, setDeep] = useState<{ k: number; hideStreets: boolean } | null>(null);
   // V11 suite, point 4 : « Lignes sur la carte » ouvert, et la ligne suivie (touchée dans « Autour »)
-  const [linesOpen, setLinesOpen] = useState(false);
   const [followed, setFollowed] = useState<Line | null>(null);
   const metro = useMetro();
   const [labo] = useLabo();
@@ -377,7 +377,7 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
     }
     if (!st) return;
     haptic("select");
-    setLinesOpen(false);
+    setPop(null);
     setFollowed(null);
     setSel({ kind: "stop", stop: st });
     Keyboard.dismiss();
@@ -481,7 +481,7 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
     setFollow(false);
   };
   const riding = ride && !!rame;
-  const bottomSheet = riding ? null : deep ? "deep" : iso ? "line" : rame ? "rame" : linesOpen ? "lines" : followed ? "follow" : null;
+  const bottomSheet = riding ? null : deep ? "deep" : iso ? "line" : rame ? "rame" : null;
 
   return (
     <View style={[s.page, { backgroundColor: colors.surfaceSecondary }]} testID="map-page">
@@ -508,7 +508,7 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
             Keyboard.dismiss();
             setSel(null);
             setPanel(false);
-            setLinesOpen(false);
+            setPop(null);
             if (!follow && !ride) setRameId(null);
           }}
           onLongPress={dropPin}
@@ -550,7 +550,7 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
         </>
       ) : null}
       <View style={[s.top, { paddingTop: insets.top + 8 }, riding && { display: "none" }]} pointerEvents="box-none">
-        {!panel ? (
+        {!panel && followed ? null : !panel ? (
           <ClockBar live={live} onBack={() => router.back()} onOpen={() => (setSel(null), setPanel(true))} onSearch={() => (setSel(null), setPanel(true))} />
         ) : (
           <View style={[s.panel, { backgroundColor: colors.surface }]}>
@@ -638,12 +638,27 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
         ) : null}
       </View>
 
-      {/* à droite, sous la recherche : les calques et votre position */}
+      {/* V11 suite n°2, point 6 (maquette « 8-carte-cote ») : à droite, la colonne qui reste la même — Calques, Lignes, 3D,
+          Position ; Calques et Lignes ouvrent une bulle à côté. Plus rien en bas au repos. */}
       {!panel && !riding ? (
-        <View style={[s.side, { top: insets.top + 8 + 50 + 12, backgroundColor: colors.surface }]}>
+        <View style={[s.side, { top: insets.top + 8 + (followed ? 56 : 50) + 12, backgroundColor: colors.surface }]}>
           {vector ? (
-            <Pressable onPress={() => (haptic("select"), Keyboard.dismiss(), setLayersOpen(true))} style={s.sideBtn} testID="map-layers" accessibilityRole="button" accessibilityLabel={t("Calques")}>
-              <Lucide name="layers" size={21} color={colors.onSurface} />
+            <Pressable onPress={() => (haptic("select"), Keyboard.dismiss(), setSel(null), setPop(pop === "layers" ? null : "layers"))} style={[s.sideBtn, s.sideTop, pop === "layers" && { backgroundColor: "#1C1C1E" }]} testID="map-layers" accessibilityRole="button" accessibilityState={{ expanded: pop === "layers" }} accessibilityLabel={t("Calques")}>
+              <Lucide name="layers" size={21} color={pop === "layers" ? "#FFFFFF" : colors.onSurface} />
+            </Pressable>
+          ) : null}
+          {vector ? <View style={[s.sideSep, { backgroundColor: colors.surfaceTertiary }]} /> : null}
+          {vector ? (
+            <Pressable onPress={() => (haptic("select"), Keyboard.dismiss(), setSel(null), setPop(pop === "lines" ? null : "lines"))} style={[s.sideBtn, pop === "lines" && { backgroundColor: "#1C1C1E" }]} testID="map-lines-btn" accessibilityRole="button" accessibilityState={{ expanded: pop === "lines" }} accessibilityLabel={t("Lignes")}>
+              {allLines.length ? (
+                <View style={{ flexDirection: "row", gap: 2 }}>
+                  {allLines.slice(0, 2).map((x) => (
+                    <View key={x.key} style={[s.sideDot, { backgroundColor: x.line.color || "#8E8E93" }]} />
+                  ))}
+                </View>
+              ) : (
+                <Lucide name="list" size={20} color={pop === "lines" ? "#FFFFFF" : colors.onSurface} />
+              )}
             </Pressable>
           ) : null}
           {vector ? <View style={[s.sideSep, { backgroundColor: colors.surfaceTertiary }]} /> : null}
@@ -659,43 +674,47 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
             </Pressable>
           ) : null}
           {vector ? <View style={[s.sideSep, { backgroundColor: colors.surfaceTertiary }]} /> : null}
-          <Pressable onPress={locate} style={s.sideBtn} testID="map-locate" accessibilityRole="button" accessibilityLabel={t("Ma position")}>
+          <Pressable onPress={locate} style={[s.sideBtn, s.sideBottom]} testID="map-locate" accessibilityRole="button" accessibilityLabel={t("Ma position")}>
             <Lucide name="navigation" size={19} color={colors.brandPrimary} />
           </Pressable>
         </View>
       ) : null}
-      {/* V11 suite, point 4 : les filtres par mode, sous la barre */}
-      {!panel && !riding && vector ? <ModeChips look={look} onLook={setLook} top={insets.top + 8 + 50 + 12} right={12 + 46 + 8} /> : null}
-      {bottomSheet || riding || panel ? null : vector && want === "lines" && !sel && zoom >= HUBS_FROM && !(loading && !visible.length) ? (
-        <AroundPanel
-          lines={aroundLines}
-          ramesLive={rameList.length}
-          onLine={(l) => (setSel(null), setRameId(null), setFollowed(l))}
-          onLines={() => (setSel(null), setLinesOpen(true))}
+      {!panel && !riding && vector && pop === "layers" ? (
+        <LayersPop
+          look={look}
+          onLook={setLook}
+          ramesHere={rameList.length}
           velibHere={velibOk}
           velibOn={look.show.velib}
           onVelib={() => setLook({ ...savedLook, show: { ...savedLook.show, velib: !look.show.velib } })}
-          onDeep={() => (setRameId(null), setIso(null), setDeep({ k: 1, hideStreets: false }))}
-          bottom={insets.bottom + 18}
+          deepOn={!!deep}
+          onDeep={(on) => (on ? (setRameId(null), setIso(null), setPop(null), setDeep({ k: 1, hideStreets: false })) : setDeep(null))}
+          satHere={satHere}
+          top={insets.top + 8 + (followed ? 56 : 50) + 12}
+          right={12 + 46 + 8}
         />
-      ) : zoom < (vector ? STATIONS_FROM : STOPS_FROM) ? (
-        <View style={[s.hint, { bottom: 40 + insets.bottom, backgroundColor: colors.surface }]} pointerEvents="none">
-          {/* V11 (C07) : la consigne dit toujours ce qu'on peut faire ; de loin, seules les grandes stations sont dessinées
-              (et se touchent), de très loin aucune */}
-          <Lucide name={vector && zoom >= HUBS_FROM ? "hand" : "zoom-in"} size={15} color={colors.muted} />
-          <Text style={s.hintText}>
-            {!vector ? t("Zoomez pour voir les arrêts") : zoom >= HUBS_FROM ? t("Touchez une grande station, ou zoomez") : t("Zoomez pour voir les stations")}
-          </Text>
-        </View>
-      ) : loading && !visible.length ? (
+      ) : null}
+      {!panel && !riding && vector && pop === "lines" ? (
+        <LinesPop
+          lines={allLines}
+          look={look}
+          onLook={setLook}
+          alerts={(metro.v?.alerts ?? []) as any}
+          onFollow={(l) => (setSel(null), setRameId(null), setPop(null), setFollowed(l))}
+          top={insets.top + 8 + (followed ? 56 : 50) + 12}
+          right={12 + 46 + 8}
+        />
+      ) : null}
+      {followed && !panel && !riding ? <FollowBar line={followed} rames={rameList} alerts={(metro.v?.alerts ?? []) as any} center={center} onClose={() => setFollowed(null)} top={insets.top + 8} /> : null}
+      {bottomSheet || riding || panel ? null : loading && !visible.length && zoom >= (vector ? STATIONS_FROM : STOPS_FROM) ? (
         <View style={[s.hint, { bottom: 40 + insets.bottom, backgroundColor: colors.surface }]} pointerEvents="none">
           <ActivityIndicator size="small" color={colors.muted} />
           <Text style={s.hintText}>{t("Les arrêts arrivent…")}</Text>
         </View>
-      ) : !sel ? (
+      ) : !vector && zoom < STOPS_FROM && !sel ? (
         <View style={[s.hint, { bottom: 40 + insets.bottom, backgroundColor: colors.surface }]} pointerEvents="none">
-          <Lucide name="hand" size={15} color={colors.muted} />
-          <Text style={s.hintText}>{want === "lines" ? t("Touchez une station") : t("Touchez une station, ou appuyez longuement")}</Text>
+          <Lucide name="zoom-in" size={15} color={colors.muted} />
+          <Text style={s.hintText}>{t("Zoomez pour voir les arrêts")}</Text>
         </View>
       ) : null}
 
@@ -845,13 +864,6 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
           ) : null}
         </View>
       ) : null}
-      {bottomSheet === "lines" ? (
-        <LinesPanel lines={allLines} look={look} onLook={setLook} alerts={(metro.v?.alerts ?? []) as any} onClose={() => setLinesOpen(false)} bottom={insets.bottom + 16} />
-      ) : bottomSheet === "follow" && followed ? (
-        <FollowPanel line={followed} rames={rameList} alerts={(metro.v?.alerts ?? []) as any} center={center} onClose={() => setFollowed(null)} bottom={insets.bottom + 18} />
-      ) : null}
-
-      <LayersSheet visible={layersOpen} look={look} onChange={setLook} onClose={() => setLayersOpen(false)} satHere={satHere} velibHere={velibOk} />
       <StationSheet
         station={sheetStation}
         place={fromPlace ? { id: fromPlace.id, lat: fromPlace.address.lat, lon: fromPlace.address.lon } : null}
@@ -952,6 +964,9 @@ const useStyles = makeStyles((c) => ({
   empty: { padding: 16, fontFamily: fonts.regular, fontSize: 14, color: c.muted, textAlign: "center" },
   side: { position: "absolute", right: 12, width: 46, borderRadius: 14, elevation: 5, shadowColor: "#000", shadowOpacity: 0.14, shadowRadius: 8, shadowOffset: { width: 0, height: 2 } },
   sideBtn: { width: 46, height: 46, alignItems: "center", justifyContent: "center" },
+  sideTop: { borderTopLeftRadius: 14, borderTopRightRadius: 14 },
+  sideBottom: { borderBottomLeftRadius: 14, borderBottomRightRadius: 14 },
+  sideDot: { width: 13, height: 13, borderRadius: 7, borderWidth: 1.5, borderColor: "#FFFFFF" },
   sideSep: { height: StyleSheet.hairlineWidth, marginHorizontal: 9 },
   hint: { position: "absolute", alignSelf: "center", flexDirection: "row", alignItems: "center", gap: 8, height: 38, paddingHorizontal: 16, borderRadius: 19, elevation: 4, shadowColor: "#000", shadowOpacity: 0.1, shadowRadius: 8, shadowOffset: { width: 0, height: 2 } },
   hintText: { fontFamily: fonts.medium, fontSize: 13.5, color: c.onSurface },

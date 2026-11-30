@@ -3346,5 +3346,12 @@ const T: Record<string, string> = {
   "déjà là": "υπάρχει ήδη",
   "retiré": "αφαιρέθηκε",
   "Changer la taille": "Αλλαγή μεγέθους",
+  "Lignes ici": "Γραμμές εδώ",
+  "Toucher : cacher ou montrer · appui long : suivre": "Πάτημα: απόκρυψη ή εμφάνιση · παρατεταμένο: παρακολούθηση",
+  "Rames en direct": "Συρμοί σε πραγματικό χρόνο",
+  "ici": "εδώ",
+  "les couloirs et les quais": "διάδρομοι και αποβάθρες",
+  "Plan": "Χάρτης",
+  "sens": "κατεύθυνση",
 };
 export default T;

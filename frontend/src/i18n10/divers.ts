@@ -277,6 +277,14 @@ export const D: Record<string, Row10> = {
   "déjà là": ["already there", "già presente", "schon da", "已添加", "ya está", "já está", "पहले से है", "уже есть", "al aanwezig", "zaten var", "追加済み", "이미 있음"],
   "retiré": ["removed", "rimosso", "entfernt", "已移除", "quitado", "removido", "हटाया गया", "убран", "verwijderd", "kaldırıldı", "を外しました", "제거됨"],
   "Changer la taille": ["Resize", "Cambia misura", "Größe ändern", "调整大小", "Cambiar el tamaño", "Mudar o tamanho", "आकार बदलें", "Изменить размер", "Grootte wijzigen", "Boyutu değiştir", "サイズを変更", "크기 바꾸기"],
+  // V11 suite n°2, point 6 : la carte sans bande en bas
+  "Lignes ici": ["Lines here", "Linee qui", "Linien hier", "这里的线路", "Líneas aquí", "Linhas aqui", "यहाँ की लाइनें", "Линии здесь", "Lijnen hier", "Buradaki hatlar", "ここの路線", "여기 노선"],
+  "Toucher : cacher ou montrer · appui long : suivre": ["Tap: hide or show · long press: follow", "Tocca: nascondi o mostra · tieni premuto: segui", "Tippen: aus- oder einblenden · lange drücken: folgen", "轻点：隐藏或显示 · 长按：跟随", "Toca: ocultar o mostrar · mantén pulsado: seguir", "Toque: ocultar ou mostrar · toque longo: seguir", "टैप: छिपाएँ या दिखाएँ · देर तक दबाएँ: फ़ॉलो करें", "Нажмите: скрыть или показать · удерживайте: следить", "Tik: verbergen of tonen · lang drukken: volgen", "Dokun: gizle veya göster · basılı tut: takip et", "タップ：表示・非表示 · 長押し：追跡", "탭: 숨기기·보이기 · 길게 누르기: 따라가기"],
+  "Rames en direct": ["Live trains", "Treni in diretta", "Züge live", "实时列车", "Trenes en directo", "Trens ao vivo", "लाइव ट्रेनें", "Поезда в реальном времени", "Live treinen", "Canlı trenler", "リアルタイムの車両", "실시간 열차"],
+  "ici": ["here", "qui", "hier", "在此", "aquí", "aqui", "यहाँ", "здесь", "hier", "burada", "ここ", "여기"],
+  "les couloirs et les quais": ["corridors and platforms", "corridoi e banchine", "Gänge und Bahnsteige", "通道和站台", "pasillos y andenes", "corredores e plataformas", "गलियारे और प्लेटफ़ॉर्म", "переходы и платформы", "gangen en perrons", "koridorlar ve peronlar", "通路とホーム", "통로와 승강장"],
+  "Plan": ["Map", "Mappa", "Karte", "地图", "Mapa", "Mapa", "नक्शा", "Карта", "Kaart", "Harita", "地図", "지도"],
+  "sens": ["direction", "direzione", "Richtung", "方向", "sentido", "sentido", "दिशा", "направление", "richting", "yön", "方向", "방향"],
 };
 
 // Gabarits avec valeurs : « Dans {0} min » (voir PATTERNS dans src/i18n.dict.ts)

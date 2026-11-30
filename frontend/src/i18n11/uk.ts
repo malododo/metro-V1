@@ -3346,5 +3346,12 @@ const T: Record<string, string> = {
   "déjà là": "вже є",
   "retiré": "прибрано",
   "Changer la taille": "Змінити розмір",
+  "Lignes ici": "Лінії тут",
+  "Toucher : cacher ou montrer · appui long : suivre": "Торкніться: сховати чи показати · утримуйте: стежити",
+  "Rames en direct": "Потяги наживо",
+  "ici": "тут",
+  "les couloirs et les quais": "переходи й платформи",
+  "Plan": "Мапа",
+  "sens": "напрямок",
 };
 export default T;

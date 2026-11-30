@@ -3346,5 +3346,12 @@ const T: Record<string, string> = {
   "déjà là": "jo mukana",
   "retiré": "poistettu",
   "Changer la taille": "Muuta kokoa",
+  "Lignes ici": "Linjat täällä",
+  "Toucher : cacher ou montrer · appui long : suivre": "Napauta: piilota tai näytä · pitkä painallus: seuraa",
+  "Rames en direct": "Junat livenä",
+  "ici": "täällä",
+  "les couloirs et les quais": "käytävät ja laiturit",
+  "Plan": "Kartta",
+  "sens": "suunta",
 };
 export default T;

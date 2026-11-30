@@ -3921,6 +3921,22 @@ async def map_velib(lat: float = Query(ge=-90, le=90), lon: float = Query(ge=-18
 AROUND_REACH = {"metro": 900, "rer": 1500, "train": 1500, "tram": 700, "bus": 450}  # jusqu'où l'on va à pied, par mode
 
 
+def group_by_destination(deps: List[dict], here: str, now: datetime) -> List[dict]:
+    """Les deux prochains départs de chaque direction (Autour de moi). V11 suite n°2, bug 5 : les directions sont
+    regroupées par leur nom simplifié (« Cergy le Haut » et « Cergy-le-Haut » sont la même), sinon le 2e départ d'une
+    direction tombait une heure plus loin (16:20 au lieu du train suivant, rangé sous l'autre orthographe)."""
+    by_dest: dict[str, list] = {}
+    names: dict[str, str] = {}
+    for d in sorted(deps, key=lambda d: d["time"]):
+        dest = clean_place(d["destination"]) or "?"
+        key = norm(dest)
+        if key == norm(here):  # le terminus, c'est ici : ces trains-là ne repartent pas
+            continue
+        names.setdefault(key, dest)
+        by_dest.setdefault(key, []).append(max(0, round((d["time"] - now).total_seconds() / 60)))
+    return [{"destination": names[k], "minutes": v[:2]} for k, v in sorted(by_dest.items(), key=lambda kv: kv[1][0])][:2]
+
+
 @api_router.get("/around")
 async def around(lat: float, lon: float):
     """Les prochains passages autour du téléphone, là où il est : les arrêts les plus proches (un par mode, à distance de
@@ -3955,13 +3971,7 @@ async def around(lat: float, lon: float):
                 deps, _ = await fetch_stop_departures(station, ln, None, True, now)
             except Exception:  # noqa: BLE001
                 deps = []
-            by_dest: dict[str, list] = {}
-            for d in sorted(deps, key=lambda d: d["time"]):
-                dest = clean_place(d["destination"]) or "?"
-                if norm(dest) == norm(station.name):  # le terminus, c'est ici : ces trains-là ne repartent pas
-                    continue
-                by_dest.setdefault(dest, []).append(max(0, round((d["time"] - now).total_seconds() / 60)))
-            dirs = [{"destination": k, "minutes": v[:2]} for k, v in sorted(by_dest.items(), key=lambda kv: kv[1][0])][:2]
+            dirs = group_by_destination(deps, station.name, now)
             out.append({"line": ln.model_dump(), "directions": dirs})
         return {"id": station.id, "name": station.name, "distance_m": station.distance_m, "walk_minutes": walk_minutes(station.distance_m), "lines": out}
 
@@ -3987,13 +3997,7 @@ async def stop_next(station: Station):
             deps, _ = await fetch_stop_departures(station, ln, None, True, now)
         except Exception:  # noqa: BLE001
             deps = []
-        by_dest: dict[str, list] = {}
-        for d in sorted(deps, key=lambda d: d["time"]):
-            dest = clean_place(d["destination"]) or "?"
-            if norm(dest) == norm(station.name):  # le terminus, c'est ici
-                continue
-            by_dest.setdefault(dest, []).append(max(0, round((d["time"] - now).total_seconds() / 60)))
-        dirs = [{"destination": k, "minutes": v[:2]} for k, v in sorted(by_dest.items(), key=lambda kv: kv[1][0])][:2]
+        dirs = group_by_destination(deps, station.name, now)
         out.append({"line": ln.model_dump(), "directions": dirs})
     # l'état du trafic des lignes de la station (info trafic gardée 5 min par ligne) : « normal », le texte court de
     # la perturbation en cours, ou rien quand on ne sait pas (sans clé PRIM, ou hors Île-de-France)

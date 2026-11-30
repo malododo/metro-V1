@@ -3346,5 +3346,12 @@ const T: Record<string, string> = {
   "déjà là": "ja hi és",
   "retiré": "tret",
   "Changer la taille": "Canvia la mida",
+  "Lignes ici": "Línies aquí",
+  "Toucher : cacher ou montrer · appui long : suivre": "Toca: amaga o mostra · prem llargament: segueix",
+  "Rames en direct": "Trens en directe",
+  "ici": "aquí",
+  "les couloirs et les quais": "passadissos i andanes",
+  "Plan": "Mapa",
+  "sens": "sentit",
 };
 export default T;

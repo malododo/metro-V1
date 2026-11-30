@@ -3346,5 +3346,12 @@ const T: Record<string, string> = {
   "déjà là": "już jest",
   "retiré": "usunięto",
   "Changer la taille": "Zmień rozmiar",
+  "Lignes ici": "Linie tutaj",
+  "Toucher : cacher ou montrer · appui long : suivre": "Dotknij: ukryj lub pokaż · przytrzymaj: śledź",
+  "Rames en direct": "Składy na żywo",
+  "ici": "tutaj",
+  "les couloirs et les quais": "korytarze i perony",
+  "Plan": "Mapa",
+  "sens": "kierunek",
 };
 export default T;

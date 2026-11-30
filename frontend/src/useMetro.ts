@@ -72,11 +72,19 @@ export function useMetro() {
   // de passage envoyées par le serveur, comme le fait l'objet (src/recount.ts) ; les données de moins de 45 s restent
   // telles quelles
   const [nowSec, setNowSec] = useState(() => Math.floor(Date.now() / 1000));
+  const raw = dash.data;
+  // V11 suite n°2, point 5 : l'horloge ne redessine l'accueil que si elle change quelque chose — quand les données ont
+  // plus de 45 s ; avant, tout l'accueil (raccourcis, lignes, carte miniature) était redessiné toutes les 15 s pour rien
+  const epochRef = useRef<number | null>(null);
+  epochRef.current = typeof raw?.clock?.epoch === "number" ? raw.clock.epoch : null;
   useEffect(() => {
-    const id = setInterval(() => setNowSec(Math.floor(Date.now() / 1000)), 15000);
+    const id = setInterval(() => {
+      const n = Math.floor(Date.now() / 1000);
+      const at = epochRef.current;
+      if (at != null && n - at > 45) setNowSec(n);
+    }, 15000);
     return () => clearInterval(id);
   }, []);
-  const raw = dash.data;
   const v = useMemo(() => {
     const at = raw?.clock?.epoch;
     return raw && typeof at === "number" && nowSec - at > 45 ? recountView(raw, nowSec) : raw;

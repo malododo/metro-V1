@@ -1,9 +1,11 @@
-// V11 suite, point 4 (maquette « 7-carte ») : une nouvelle façon de choisir ses lignes sur la carte.
-//   - sous la barre du haut, les filtres par mode : Tout, Métro, RER, Tram, Bus ;
-//   - au repos, en bas, « Autour » (à la place de « Touchez une station ») : les rames en direct, les lignes autour (on en
-//     touche une pour la suivre), puis Lignes, Vélib’ et Sous la ville ;
-//   - « Lignes sur la carte » : ligne par ligne, deux interrupteurs — son tracé, et ses rames en direct ;
-//   - une ligne suivie : son trafic, ses deux sens, les prochaines rames.
+// V11 suite n°2, point 6 (maquette « 8-carte-cote ») : la carte sans bande en bas. Tout est dans la barre du haut et la
+// colonne de droite (Calques, Lignes, 3D, Position), qui reste la même :
+//   - Calques : une bulle — les modes (Métro, RER, Tram, Bus), Rames en direct, Vélib’, Sous la ville, le type de carte
+//     et le détail ;
+//   - Lignes : une bulle — une pastille par ligne d'ici ; un toucher la cache ou la montre (tracé et rames), un appui
+//     long la suit ; « Toutes » et « Mes lignes » ;
+//   - une ligne suivie : la barre du haut devient la ligne (trafic, prochaine rame, l'autre sens) ; on la touche pour les
+//     prochaines rames.
 import Lucide from "@react-native-vector-icons/lucide";
 import React, { useMemo, useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
@@ -11,9 +13,10 @@ import { Pressable, ScrollView, View } from "react-native";
 import { Alert, Line, MODE_LABEL, TransitMode } from "@/src/api";
 import { haptic } from "@/src/a11y";
 import { Text } from "@/src/components/TText";
-import { LineBadge, PressableScale, Segmented, Toggle } from "@/src/components/ui";
+import { LineBadge, PressableScale, Toggle } from "@/src/components/ui";
 import { t } from "@/src/i18n";
 import type { MapLook } from "@/src/map/bridge";
+import type { Detail, MapType } from "@/src/map/style";
 import type { Rame } from "@/src/map/rames";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
 
@@ -21,205 +24,186 @@ export const lineKey = (mode: string | undefined, code: string | undefined) => `
 const RAMES_MODES = ["metro", "rer", "train", "tram"];
 export type MapLine = { key: string; line: Line; label: string; mine: boolean };
 
-/** Les filtres par mode, sous la barre du haut. « Tout » : tout ; un mode : seulement lui. */
 type ModeK = "metro" | "rer" | "tram" | "bus";
-export function ModeChips({ look, onLook, top, right }: { look: MapLook; onLook: (l: MapLook) => void; top: number; right: number }) {
+const MODES: { k: ModeK; label: string }[] = [
+  { k: "metro", label: "Métro" },
+  { k: "rer", label: "RER" },
+  { k: "tram", label: "Tram" },
+  { k: "bus", label: "Bus" },
+];
+const TYPES: { k: MapType; label: string }[] = [
+  { k: "plans", label: "Plan" },
+  { k: "transport", label: "Transports" },
+  { k: "satellite", label: "Satellite" },
+  { k: "dark", label: "Sombre" },
+];
+const DETAIL: { k: Detail; label: string }[] = [
+  { k: "simple", label: "Simple" },
+  { k: "normal", label: "Normal" },
+  { k: "all", label: "Tout" },
+];
+
+/** Une petite bulle à côté de la colonne de droite. */
+function Pop({ top, right, children, testID }: { top: number; right: number; children: React.ReactNode; testID: string }) {
   const s = useStyles();
   const { colors } = useTheme();
-  const sh = look.show;
-  const all = sh.metro && sh.rer && sh.tram && sh.bus;
-  const one = (["metro", "rer", "tram", "bus"] as ModeK[]).filter((k) => sh[k]);
-  const cur: "all" | ModeK | null = all ? "all" : one.length === 1 ? one[0] : null;
-  const pick = (k: "all" | ModeK) => {
-    haptic("select");
-    const show = k === "all" ? { ...sh, metro: true, rer: true, tram: true, bus: true } : { ...sh, metro: k === "metro", rer: k === "rer", tram: k === "tram", bus: k === "bus" };
-    onLook({ ...look, show });
-  };
-  const chip = (k: "all" | ModeK, label: string) => {
-    const on = cur === k;
-    return (
-      <Pressable key={k} onPress={() => pick(k)} style={[s.modeChip, { backgroundColor: on ? "#1C1C1E" : colors.surface }]} testID={`map-mode-${k}`} accessibilityRole="button" accessibilityState={{ selected: on }}>
-        <Text style={[s.modeText, { color: on ? "#FFFFFF" : colors.onSurface }]}>{t(label)}</Text>
-      </Pressable>
-    );
-  };
   return (
-    <View style={[s.modes, { top, right }]} pointerEvents="box-none" testID="map-modes">
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 5, paddingRight: 4 }} keyboardShouldPersistTaps="handled">
-        {chip("all", "Tout")}
-        {chip("metro", "Métro")}
-        {chip("rer", "RER")}
-        {chip("tram", "Tram")}
-        {chip("bus", "Bus")}
-      </ScrollView>
+    <View style={[s.pop, { top, right, backgroundColor: colors.surface }]} testID={testID}>
+      {children}
     </View>
   );
 }
 
-/** Au repos, en bas : « Autour ». */
-export function AroundPanel({
-  lines,
-  ramesLive,
-  onLine,
-  onLines,
-  velibHere,
-  velibOn,
-  onVelib,
-  onDeep,
-  bottom,
-}: {
-  lines: Line[];
-  ramesLive: number;
-  onLine: (l: Line) => void;
-  onLines: () => void;
+function Seg<T extends string>({ items, value, onPick, off, testID }: { items: { k: T; label: string }[]; value: T; onPick: (k: T) => void; off?: (k: T) => boolean; testID: string }) {
+  const s = useStyles();
+  const { colors } = useTheme();
+  return (
+    <View style={[s.seg, { backgroundColor: colors.surfaceSecondary }]}>
+      {items.map((x) => {
+        const on = x.k === value;
+        const no = !!off?.(x.k);
+        return (
+          <Pressable key={x.k} testID={`${testID}-${x.k}`} disabled={no} onPress={() => (haptic("select"), onPick(x.k))} style={[s.segBtn, on && [s.segOn, { backgroundColor: colors.surface }], no && { opacity: 0.35 }]}>
+            <Text style={[s.segText, { color: on ? colors.onSurface : colors.muted }]} numberOfLines={1}>{t(x.label)}</Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+function SwitchRow({ label, sub, value, onChange, testID }: { label: string; sub?: string; value: boolean; onChange: (v: boolean) => void; testID: string }) {
+  const s = useStyles();
+  const { colors } = useTheme();
+  return (
+    <View style={[s.swRow, { borderTopColor: colors.divider }]}>
+      <View style={{ flex: 1 }}>
+        <Text style={s.swLabel}>{t(label)}</Text>
+        {sub ? <Text style={s.swSub}>{sub}</Text> : null}
+      </View>
+      <Toggle value={value} onChange={(v) => (haptic("select"), onChange(v))} testID={testID} />
+    </View>
+  );
+}
+
+/** Calques : les modes, les rames, Vélib’, Sous la ville, le type de carte et le détail. */
+export function LayersPop({ look, onLook, ramesHere, velibHere, velibOn, onVelib, deepOn, onDeep, satHere, top, right }: {
+  look: MapLook;
+  onLook: (l: MapLook) => void;
+  ramesHere: number;
   velibHere: boolean;
   velibOn: boolean;
   onVelib: () => void;
-  onDeep: () => void;
-  bottom: number;
+  deepOn: boolean;
+  onDeep: (on: boolean) => void;
+  satHere: boolean;
+  top: number;
+  right: number;
 }) {
   const s = useStyles();
   const { colors } = useTheme();
+  const sh = look.show;
+  const toggleMode = (k: ModeK) => {
+    const next = { ...sh, [k]: !sh[k] };
+    if (!next.metro && !next.rer && !next.tram && !next.bus) return; // au moins un mode reste
+    haptic("select");
+    onLook({ ...look, show: next });
+  };
+  const ramesOn = look.rames == null || look.rames.length > 0;
   return (
-    <View style={[s.sheet, { backgroundColor: colors.surface, paddingBottom: bottom }]} testID="map-around">
-      <View style={[s.grab, { backgroundColor: colors.divider }]} />
-      <View style={s.hd}>
-        <Text style={s.title}>{t("Autour")}</Text>
-        {ramesLive ? (
-          <View style={s.livePill} testID="map-around-live">
-            <Text style={s.liveText}>{`${ramesLive} ${t(ramesLive > 1 ? "rames en direct" : "rame en direct")}`}</Text>
-          </View>
-        ) : null}
+    <Pop top={top} right={right} testID="map-layers-pop">
+      <Text style={s.popTitle}>{t("Calques")}</Text>
+      <View style={s.modeRow}>
+        {MODES.map(({ k, label }) => (
+          <Pressable key={k} onPress={() => toggleMode(k)} style={[s.modeChip, { backgroundColor: sh[k] ? "#1C1C1E" : colors.surfaceSecondary }]} testID={`map-mode-${k}`} accessibilityRole="switch" accessibilityState={{ checked: sh[k] }}>
+            <Text style={[s.modeText, { color: sh[k] ? "#FFFFFF" : colors.onSurface }]}>{t(label)}</Text>
+          </Pressable>
+        ))}
       </View>
-      {lines.length ? (
-        <View style={s.aroundRow}>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, alignItems: "center" }} style={{ flexGrow: 0, maxWidth: "58%" }}>
-            {lines.slice(0, 8).map((l) => (
-              <Pressable key={l.id} onPress={() => (haptic("select"), onLine(l))} hitSlop={4} testID={`map-around-${l.code}`} accessibilityLabel={`${t(MODE_LABEL[(l.mode ?? "metro") as TransitMode])} ${l.code}`}>
-                <LineBadge line={l} />
-              </Pressable>
-            ))}
-          </ScrollView>
-          <Text style={s.aroundHint} numberOfLines={2}>{t("Touchez une ligne pour la suivre")}</Text>
-        </View>
-      ) : (
-        <Text style={[s.aroundHint, { marginTop: 6 }]}>{t("Touchez une station")}</Text>
-      )}
-      <View style={s.chipRow}>
-        <PressableScale onPress={() => (haptic("select"), onLines())} scaleTo={0.96} style={[s.chip, { backgroundColor: colors.surfaceSecondary }]} testID="map-around-lines">
-          <Lucide name="layers" size={15} color={colors.onSurface} />
-          <Text style={s.chipText}>{t("Lignes")}</Text>
-        </PressableScale>
-        {velibHere ? (
-          <PressableScale onPress={() => (haptic("select"), onVelib())} scaleTo={0.96} style={[s.chip, { backgroundColor: velibOn ? "#34C759" : colors.surfaceSecondary }]} testID="map-around-velib">
-            <Lucide name="bike" size={15} color={velibOn ? "#FFFFFF" : colors.onSurface} />
-            <Text style={[s.chipText, velibOn && { color: "#FFFFFF" }]}>{t("Vélib’")}</Text>
-          </PressableScale>
-        ) : null}
-        <PressableScale onPress={() => (haptic("select"), onDeep())} scaleTo={0.96} style={[s.chip, { backgroundColor: colors.surfaceSecondary }]} testID="map-around-deep">
-          <Lucide name="layers-2" size={15} color={colors.onSurface} />
-          <Text style={s.chipText}>{t("Sous la ville")}</Text>
-        </PressableScale>
+      <SwitchRow label="Rames en direct" sub={ramesHere ? `${ramesHere} ${t("ici")}` : undefined} value={ramesOn} onChange={(v) => onLook({ ...look, rames: v ? null : [] })} testID="map-layers-rames" />
+      {velibHere ? <SwitchRow label="Vélib’" value={velibOn} onChange={onVelib} testID="map-layers-velib" /> : null}
+      <SwitchRow label="Sous la ville" sub={t("les couloirs et les quais")} value={deepOn} onChange={onDeep} testID="map-layers-deep" />
+      <View style={{ marginTop: 8 }}>
+        <Seg items={TYPES} value={look.type} onPick={(k) => onLook({ ...look, type: k })} off={(k) => k === "satellite" && !satHere} testID="layers-type" />
       </View>
-    </View>
+      <View style={{ marginTop: 6 }}>
+        <Seg items={DETAIL} value={look.detail} onPick={(k) => onLook({ ...look, detail: k })} testID="layers-detail" />
+      </View>
+    </Pop>
   );
 }
 
-/** « Lignes sur la carte » : vos lignes, puis celles autour ; pour chacune, son tracé et ses rames. */
-type Tab = "mine" | "metro" | "rer" | "tram" | "bus";
-export function LinesPanel({ lines, look, onLook, alerts, onClose, bottom }: { lines: MapLine[]; look: MapLook; onLook: (l: MapLook) => void; alerts: Alert[]; onClose: () => void; bottom: number }) {
+/** Lignes : une pastille par ligne d'ici ; toucher = cacher ou montrer, appui long = suivre. */
+export function LinesPop({ lines, look, onLook, alerts, onFollow, top, right }: { lines: MapLine[]; look: MapLook; onLook: (l: MapLook) => void; alerts: Alert[]; onFollow: (l: Line) => void; top: number; right: number }) {
   const s = useStyles();
-  const { colors } = useTheme();
-  const [tab, setTab] = useState<Tab>("mine");
   const hide = new Set(look.hide ?? []);
-  const rames = look.rames == null ? null : new Set(look.rames);
-  const list = tab === "mine" ? lines : lines.filter((x) => (x.line.mode === "train" ? "rer" : x.line.mode ?? "metro") === tab);
   const bad = alerts.filter((a) => !a.upcoming && (a.line_codes ?? []).some((c) => lines.some((x) => x.mine && (x.line.code ?? "").toUpperCase() === c.toUpperCase())));
-  const setTrace = (k: string, on: boolean) => {
+  const withRames = lines.filter((x) => RAMES_MODES.includes(x.line.mode ?? "metro")).map((x) => x.key);
+  // cacher une ligne cache son tracé et ses rames ; la montrer remet les deux
+  const toggle = (k: string) => {
+    haptic("select");
     const h = new Set(hide);
-    if (on) h.delete(k);
-    else h.add(k);
-    onLook({ ...look, hide: [...h] });
-  };
-  const setRames = (k: string, on: boolean) => {
-    // la première fois : on part de « toutes les lignes autour » (ce qu'on voyait), puis on retire ou ajoute celle-ci
-    const cur = new Set(rames ?? lines.filter((x) => RAMES_MODES.includes(x.line.mode ?? "metro")).map((x) => x.key));
-    if (on) cur.add(k);
-    else cur.delete(k);
-    onLook({ ...look, rames: [...cur] });
+    const r = new Set(look.rames ?? withRames);
+    if (h.has(k)) {
+      h.delete(k);
+      if (look.rames != null && withRames.includes(k)) r.add(k);
+    } else {
+      h.add(k);
+      r.delete(k);
+    }
+    onLook({ ...look, hide: [...h], rames: look.rames == null && !h.size ? null : [...r] });
   };
   const mine = lines.filter((x) => x.mine).map((x) => x.key);
   return (
-    <View style={[s.sheet, s.tall, { backgroundColor: colors.surface, paddingBottom: bottom }]} testID="map-lines">
-      <View style={[s.grab, { backgroundColor: colors.divider }]} />
-      <View style={s.hd}>
-        <Text style={[s.title, { flex: 1 }]}>{t("Lignes sur la carte")}</Text>
-        <Pressable onPress={onClose} hitSlop={10} testID="map-lines-ok">
-          <Text style={[s.ok, { color: colors.brandPrimary }]}>{t("OK")}</Text>
-        </Pressable>
-      </View>
+    <Pop top={top} right={right} testID="map-lines">
+      <Text style={s.popTitle}>{t("Lignes ici")}</Text>
+      <Text style={s.popHint}>{t("Toucher : cacher ou montrer · appui long : suivre")}</Text>
       <View style={s.okRow}>
         <View style={[s.dot, { backgroundColor: bad.length ? "#FF9500" : "#34C759" }]} />
-        <Text style={[s.okText, bad.length ? { color: "#C25E00" } : null]} numberOfLines={1}>
-          {bad.length ? bad[0].tiny || bad[0].title : t("Trafic normal sur vos lignes")}
-        </Text>
+        <Text style={[s.okText, bad.length ? { color: "#C25E00" } : null]} numberOfLines={1}>{bad.length ? bad[0].tiny || bad[0].title : t("Trafic normal sur vos lignes")}</Text>
       </View>
-      <View style={{ marginTop: 10 }}>
-        <Segmented
-          testID="map-lines-tab"
-          value={tab}
-          onChange={(v) => setTab(v as Tab)}
-          options={[
-            { value: "mine", label: t("Mes lignes") },
-            { value: "metro", label: t("Métro") },
-            { value: "rer", label: t("RER") },
-            { value: "tram", label: t("Tram") },
-            { value: "bus", label: t("Bus") },
-          ]}
-        />
-      </View>
-      <Text style={s.section}>{t(tab === "mine" ? "Vos lignes, puis celles autour" : "Autour")}</Text>
-      <ScrollView style={{ flexShrink: 1 }} contentContainerStyle={{ paddingBottom: 6 }}>
-        {list.length ? null : <Text style={s.aroundHint}>{t("Aucune ligne ici. Déplacez la carte ou zoomez.")}</Text>}
-        {list.map((x, i) => {
-          const canRames = RAMES_MODES.includes(x.line.mode ?? "metro");
-          const rOn = canRames && (rames ? rames.has(x.key) : true);
-          return (
-            <View key={x.key} style={[s.lineRow, i > 0 && { borderTopWidth: 0.5, borderTopColor: colors.divider }]} testID={`map-line-${x.key}`}>
+      {lines.length ? (
+        <ScrollView style={{ maxHeight: 260 }} contentContainerStyle={s.badgeGrid}>
+          {lines.map((x) => (
+            <Pressable
+              key={x.key}
+              onPress={() => toggle(x.key)}
+              onLongPress={() => (haptic("medium"), onFollow(x.line))}
+              delayLongPress={380}
+              style={[s.badgeCell, hide.has(x.key) && { opacity: 0.28 }]}
+              testID={`map-line-${x.key}`}
+              accessibilityRole="switch"
+              accessibilityState={{ checked: !hide.has(x.key) }}
+              accessibilityLabel={x.label}
+            >
               <LineBadge line={x.line} />
-              <Text style={s.lineLabel} numberOfLines={2}>{x.label}</Text>
-              <View style={s.tog}>
-                <Toggle value={!hide.has(x.key)} onChange={(v) => (haptic("select"), setTrace(x.key, v))} testID={`map-line-trace-${x.key}`} />
-                <Text style={s.togCap}>{t("tracé")}</Text>
-              </View>
-              <View style={[s.tog, !canRames && { opacity: 0.35 }]} pointerEvents={canRames ? "auto" : "none"}>
-                <Toggle value={rOn} onChange={(v) => (haptic("select"), setRames(x.key, v))} testID={`map-line-rames-${x.key}`} />
-                <Text style={s.togCap}>{t("rames")}</Text>
-              </View>
-            </View>
-          );
-        })}
-      </ScrollView>
+            </Pressable>
+          ))}
+        </ScrollView>
+      ) : (
+        <Text style={s.popHint}>{t("Aucune ligne ici. Déplacez la carte ou zoomez.")}</Text>
+      )}
       <View style={s.chipRow}>
-        <PressableScale onPress={() => (haptic("select"), onLook({ ...look, hide: [], rames: null }))} scaleTo={0.96} style={[s.chip, { backgroundColor: colors.surfaceSecondary }]} testID="map-lines-all">
-          <Text style={s.chipText}>{t("Tout afficher")}</Text>
+        <PressableScale onPress={() => (haptic("select"), onLook({ ...look, hide: [], rames: null }))} scaleTo={0.96} style={[s.chip, { backgroundColor: "#F2F2F7" }]} testID="map-lines-all">
+          <Text style={s.chipText}>{t("Toutes")}</Text>
         </PressableScale>
         <PressableScale
           onPress={() => (haptic("select"), onLook({ ...look, hide: lines.filter((x) => !x.mine).map((x) => x.key), rames: mine }))}
           scaleTo={0.96}
-          style={[s.chip, { backgroundColor: colors.surfaceSecondary }, !mine.length && { opacity: 0.4 }]}
+          style={[s.chip, { backgroundColor: "#F2F2F7" }, !mine.length && { opacity: 0.4 }]}
           disabled={!mine.length}
           testID="map-lines-mine"
         >
-          <Text style={s.chipText}>{t("Seulement mes lignes")}</Text>
+          <Text style={s.chipText}>{t("Mes lignes")}</Text>
         </PressableScale>
       </View>
-    </View>
+    </Pop>
   );
 }
 
-/** Une ligne suivie : son trafic, ses deux sens (d'après les rames en direct), les prochaines rames. */
-export function FollowPanel({ line, rames, alerts, center, onClose, bottom }: { line: Line; rames: Rame[]; alerts: Alert[]; center: { lat: number; lon: number }; onClose: () => void; bottom: number }) {
+/** Une ligne suivie : la barre du haut dit la ligne, le sens, le trafic et la prochaine rame ; on la touche pour les
+ * prochaines rames ; « sens » passe à l'autre sens. */
+export function FollowBar({ line, rames, alerts, center, onClose, top }: { line: Line; rames: Rame[]; alerts: Alert[]; center: { lat: number; lon: number }; onClose: () => void; top: number }) {
   const s = useStyles();
   const { colors } = useTheme();
   const key = lineKey(line.mode, line.code);
@@ -234,7 +218,6 @@ export function FollowPanel({ line, rames, alerts, center, onClose, bottom }: { 
     let ax = 0;
     let ay = 0;
     for (const m of mv) {
-      // l'axe : la somme des déplacements, retournés pour aller tous dans le même demi-plan
       const sgn = m.dx * ax + m.dy * ay < 0 ? -1 : 1;
       ax += sgn * m.dx;
       ay += sgn * m.dy;
@@ -247,13 +230,14 @@ export function FollowPanel({ line, rames, alerts, center, onClose, bottom }: { 
       rs.forEach((r) => (n[r.dest] = (n[r.dest] ?? 0) + 1));
       return Object.entries(n)
         .sort((a, b) => b[1] - a[1])
-        .slice(0, 3)
+        .slice(0, 2)
         .map(([d]) => d)
         .join(", ");
     };
     return [A, B].filter((x) => x.length).map((rs) => ({ rs, label: label(rs) }));
   }, [mine.map((r) => r.id).join(",")]); // eslint-disable-line react-hooks/exhaustive-deps
   const [side, setSide] = useState(0);
+  const [open, setOpen] = useState(false);
   const cur = sides[Math.min(side, Math.max(0, sides.length - 1))];
   const now = Date.now() / 1000;
   const d2 = (p: { lat: number; lon: number }) => (p.lat - center.lat) ** 2 + ((p.lon - center.lon) * Math.cos((center.lat * Math.PI) / 180)) ** 2;
@@ -264,76 +248,77 @@ export function FollowPanel({ line, rames, alerts, center, onClose, bottom }: { 
     .sort((a, b) => a.min - b.min);
   const al = alerts.filter((a) => !a.upcoming && (a.line_codes ?? []).some((c) => c.toUpperCase() === (line.code ?? "").toUpperCase())).sort((a, b) => (b.level ?? 1) - (a.level ?? 1))[0];
   const word = line.mode === "rer" || line.mode === "train" ? "Train à" : "Rame à";
+  const name = `${t(MODE_LABEL[(line.mode ?? "metro") as TransitMode])} ${line.code}`;
+  const first = next[0];
   return (
-    <View style={[s.sheet, { backgroundColor: colors.surface, paddingBottom: bottom }]} testID="map-follow">
-      <View style={[s.grab, { backgroundColor: colors.divider }]} />
-      <View style={s.hd}>
-        <LineBadge line={line} />
-        <Text style={[s.title, { flex: 1 }]} numberOfLines={1}>{`${t(MODE_LABEL[(line.mode ?? "metro") as TransitMode])} ${line.code}`}</Text>
-        <View style={[s.state, { backgroundColor: al ? "#FFF1E0" : "#E6F6EA" }]}>
-          <View style={[s.dot, { backgroundColor: al ? "#FF9500" : "#34C759" }]} />
-          <Text style={[s.stateText, { color: al ? "#C25E00" : "#1E7B34" }]} numberOfLines={1}>{al ? al.tiny || al.title : t("Trafic normal")}</Text>
-        </View>
-        <Pressable onPress={onClose} hitSlop={8} style={[s.round, { backgroundColor: colors.surfaceSecondary }]} testID="map-follow-close" accessibilityLabel={t("Fermer")}>
-          <Lucide name="x" size={18} color={colors.muted} />
+    <View style={[s.followWrap, { top }]} pointerEvents="box-none" testID="map-follow">
+      <Pressable onPress={() => (haptic("select"), setOpen(!open))} style={[s.followBar, { backgroundColor: colors.surface }]} testID="map-follow-bar">
+        <Pressable onPress={onClose} hitSlop={10} testID="map-follow-close" accessibilityLabel={t("Fermer")} style={s.followBack}>
+          <Lucide name="chevron-left" size={22} color={colors.onSurface} />
         </Pressable>
-      </View>
-      {sides.length > 1 ? (
-        <View style={[s.dirs, { backgroundColor: colors.surfaceSecondary }]} testID="map-follow-dirs">
-          {sides.map((x, i) => (
-            <Pressable key={i} onPress={() => (haptic("select"), setSide(i))} style={[s.dir, side === i && { backgroundColor: colors.surface }]} testID={`map-follow-dir-${i}`}>
-              <Text style={s.dirText} numberOfLines={2}>{`→ ${x.label}`}</Text>
-            </Pressable>
-          ))}
+        <LineBadge line={line} />
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text style={s.followTitle} numberOfLines={1}>{cur ? `${name} → ${cur.label}` : name}</Text>
+          <Text style={[s.followSub, { color: al ? "#C25E00" : "#248A3D" }]} numberOfLines={1}>
+            {`● ${al ? al.tiny || al.title : t("Trafic normal")}${first ? ` · ${first.min < 1 ? t("à quai") : `${t("dans")} ${first.min} min`}` : ""}`}
+          </Text>
+        </View>
+        {sides.length > 1 ? (
+          <Pressable onPress={() => (haptic("select"), setSide(side ? 0 : 1))} hitSlop={6} style={[s.sens, { backgroundColor: colors.surfaceSecondary }]} testID="map-follow-dir">
+            <Text style={s.sensText}>{`⇄ ${t("sens")}`}</Text>
+          </Pressable>
+        ) : null}
+      </Pressable>
+      {open ? (
+        <View style={[s.followList, { backgroundColor: colors.surface }]} testID="map-follow-list">
+          {next.length ? (
+            next.map((x) => (
+              <View key={x.r.id} style={s.nextRow}>
+                <View style={[s.dot, { backgroundColor: line.color || x.r.color }]} />
+                <Text style={s.nextName} numberOfLines={1}>{`${t(word)} ${x.stop.name}`}</Text>
+                <Text style={s.nextMin}>{x.min < 1 ? t("à quai") : `${t("dans")} ${x.min} min`}</Text>
+              </View>
+            ))
+          ) : (
+            <Text style={s.popHint}>{t("Pas de rame en direct sur cette ligne par ici pour l’instant.")}</Text>
+          )}
         </View>
       ) : null}
-      {next.length ? (
-        next.map((x) => (
-          <View key={x.r.id} style={s.nextRow}>
-            <View style={[s.dot, { backgroundColor: line.color || x.r.color }]} />
-            <Text style={s.nextName} numberOfLines={1}>{`${t(word)} ${x.stop.name}`}</Text>
-            <Text style={s.nextMin}>{x.min < 1 ? t("à quai") : `${t("dans")} ${x.min} min`}</Text>
-          </View>
-        ))
-      ) : (
-        <Text style={[s.aroundHint, { marginTop: 8 }]}>{t("Pas de rame en direct sur cette ligne par ici pour l’instant.")}</Text>
-      )}
     </View>
   );
 }
 
 const useStyles = makeStyles((c) => ({
-  modes: { position: "absolute", left: 12 },
-  modeChip: { height: 34, paddingHorizontal: 11, borderRadius: 17, alignItems: "center", justifyContent: "center", elevation: 3, shadowColor: "#000", shadowOpacity: 0.12, shadowRadius: 6, shadowOffset: { width: 0, height: 2 } },
-  modeText: { fontFamily: fonts.semibold, fontSize: 15 },
-  sheet: { position: "absolute", left: 0, right: 0, bottom: 0, borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingHorizontal: 20, paddingTop: 18, elevation: 10, shadowColor: "#000", shadowOpacity: 0.15, shadowRadius: 18, shadowOffset: { width: 0, height: -2 } },
-  tall: { maxHeight: "66%" },
-  grab: { alignSelf: "center", width: 36, height: 5, borderRadius: 3, marginTop: -10, marginBottom: 10 },
-  hd: { flexDirection: "row", alignItems: "center", gap: 10 },
-  title: { fontFamily: fonts.bold, fontSize: 22, letterSpacing: -0.4, color: c.onSurface },
-  ok: { fontFamily: fonts.semibold, fontSize: 17 },
-  livePill: { marginLeft: "auto", height: 30, paddingHorizontal: 12, borderRadius: 15, backgroundColor: "#E5F0FF", alignItems: "center", justifyContent: "center" },
-  liveText: { fontFamily: fonts.semibold, fontSize: 14.5, color: "#0A84FF" },
-  aroundRow: { flexDirection: "row", alignItems: "center", gap: 12, marginTop: 12 },
-  aroundHint: { flex: 1, fontFamily: fonts.regular, fontSize: 14, lineHeight: 19, color: c.muted },
-  chipRow: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 14 },
-  chip: { height: 36, paddingHorizontal: 13, borderRadius: 18, flexDirection: "row", alignItems: "center", gap: 6 },
-  chipText: { fontFamily: fonts.semibold, fontSize: 14.5, color: c.onSurface },
-  okRow: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: 4 },
+  pop: { position: "absolute", width: 272, borderRadius: 20, paddingHorizontal: 14, paddingTop: 12, paddingBottom: 12, elevation: 12, shadowColor: "#000", shadowOpacity: 0.2, shadowRadius: 20, shadowOffset: { width: 0, height: 8 } },
+  popTitle: { fontFamily: fonts.bold, fontSize: 17, color: c.onSurface },
+  popHint: { marginTop: 3, fontFamily: fonts.regular, fontSize: 12.5, lineHeight: 16, color: c.muted },
+  modeRow: { flexDirection: "row", gap: 5, marginTop: 10, marginBottom: 8 },
+  modeChip: { height: 30, paddingHorizontal: 10, borderRadius: 15, alignItems: "center", justifyContent: "center" },
+  modeText: { fontFamily: fonts.semibold, fontSize: 13.5 },
+  swRow: { flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 7, borderTopWidth: 0.5 },
+  swLabel: { fontFamily: fonts.regular, fontSize: 15, color: c.onSurface },
+  swSub: { fontFamily: fonts.regular, fontSize: 12, color: c.muted },
+  seg: { flexDirection: "row", borderRadius: 10, padding: 3 },
+  segBtn: { flex: 1, borderRadius: 8, paddingVertical: 6, alignItems: "center", justifyContent: "center" },
+  segOn: { shadowColor: "#000", shadowOpacity: 0.1, shadowRadius: 3, shadowOffset: { width: 0, height: 1 }, elevation: 1 },
+  segText: { fontFamily: fonts.semibold, fontSize: 12.5 },
+  badgeGrid: { flexDirection: "row", flexWrap: "wrap", rowGap: 10, paddingVertical: 10 },
+  badgeCell: { width: "25%", alignItems: "center" },
+  chipRow: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 4 },
+  chip: { height: 32, paddingHorizontal: 12, borderRadius: 16, flexDirection: "row", alignItems: "center", gap: 6 },
+  chipText: { fontFamily: fonts.semibold, fontSize: 13.5, color: "#1C1C1E" },
+  okRow: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: 6 },
   dot: { width: 8, height: 8, borderRadius: 4 },
-  okText: { flex: 1, fontFamily: fonts.regular, fontSize: 14, color: "#248A3D" },
-  section: { marginTop: 16, marginBottom: 4, fontFamily: fonts.regular, fontSize: 13, color: c.muted, textTransform: "uppercase", letterSpacing: 0.3 },
-  lineRow: { flexDirection: "row", alignItems: "center", gap: 10, minHeight: 62, paddingVertical: 6 },
-  lineLabel: { flex: 1, fontFamily: fonts.regular, fontSize: 15.5, lineHeight: 20, color: c.onSurface },
-  tog: { alignItems: "center", gap: 2, width: 58 },
-  togCap: { fontFamily: fonts.regular, fontSize: 11.5, color: c.muted },
-  state: { flexDirection: "row", alignItems: "center", gap: 6, height: 28, paddingHorizontal: 10, borderRadius: 14, maxWidth: 170 },
-  stateText: { fontFamily: fonts.semibold, fontSize: 13.5, flexShrink: 1 },
-  round: { width: 32, height: 32, borderRadius: 16, alignItems: "center", justifyContent: "center" },
-  dirs: { flexDirection: "row", borderRadius: 12, padding: 3, marginTop: 14, gap: 3 },
-  dir: { flex: 1, borderRadius: 10, paddingVertical: 8, paddingHorizontal: 8, alignItems: "center", justifyContent: "center" },
-  dirText: { fontFamily: fonts.semibold, fontSize: 13.5, color: c.onSurface, textAlign: "center" },
-  nextRow: { flexDirection: "row", alignItems: "center", gap: 10, minHeight: 40 },
-  nextName: { flex: 1, fontFamily: fonts.regular, fontSize: 16, color: c.onSurface },
-  nextMin: { fontFamily: fonts.bold, fontSize: 16, color: c.onSurface, fontVariant: ["tabular-nums"] },
+  okText: { flex: 1, fontFamily: fonts.regular, fontSize: 13, color: "#248A3D" },
+  followWrap: { position: "absolute", left: 12, right: 12 },
+  followBar: { minHeight: 56, borderRadius: 28, flexDirection: "row", alignItems: "center", gap: 9, paddingLeft: 8, paddingRight: 10, elevation: 8, shadowColor: "#000", shadowOpacity: 0.16, shadowRadius: 14, shadowOffset: { width: 0, height: 4 } },
+  followBack: { width: 30, height: 40, alignItems: "center", justifyContent: "center" },
+  followTitle: { fontFamily: fonts.bold, fontSize: 16, color: c.onSurface },
+  followSub: { fontFamily: fonts.regular, fontSize: 12.5 },
+  sens: { height: 30, paddingHorizontal: 10, borderRadius: 15, alignItems: "center", justifyContent: "center" },
+  sensText: { fontFamily: fonts.semibold, fontSize: 13, color: c.onSurface },
+  followList: { marginTop: 8, borderRadius: 20, paddingHorizontal: 16, paddingVertical: 8, elevation: 8, shadowColor: "#000", shadowOpacity: 0.14, shadowRadius: 14, shadowOffset: { width: 0, height: 4 } },
+  nextRow: { flexDirection: "row", alignItems: "center", gap: 10, minHeight: 38 },
+  nextName: { flex: 1, fontFamily: fonts.regular, fontSize: 15, color: c.onSurface },
+  nextMin: { fontFamily: fonts.bold, fontSize: 15, color: c.onSurface, fontVariant: ["tabular-nums"] },
 }));

@@ -23,9 +23,17 @@ export function Rolling({ value, style, testID }: { value: string | number; styl
     const old = last.current;
     last.current = cur;
     if (reduce || !h) return setPrev(null);
+    // V11 suite n°2, bug 3 : l'ancien chiffre est toujours effacé, que l'animation aille au bout ou soit coupée (nouvelle
+    // minute, appli en arrière-plan) ; avant, coupée, elle laissait les deux nombres l'un sur l'autre (« 4:23 », « 5 min »)
+    k.stopAnimation();
     setPrev(old);
     k.setValue(0);
-    Animated.timing(k, { toValue: 1, duration: 420, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start(({ finished }) => finished && setPrev(null));
+    const done = setTimeout(() => setPrev(null), 600);
+    Animated.timing(k, { toValue: 1, duration: 420, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start(() => {
+      clearTimeout(done);
+      setPrev(null);
+    });
+    return () => clearTimeout(done);
   }, [cur, reduce, h, k]);
 
   const up = k.interpolate({ inputRange: [0, 1], outputRange: [0, -h] });

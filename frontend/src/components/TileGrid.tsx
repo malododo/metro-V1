@@ -9,7 +9,7 @@
 //   l'on ajoute), on glisse directement ; toucher une tuile montre son arc et − / +.
 // Le placement (sans trou, 8 places au plus…) vient de src/tileGrid.ts, testé à part.
 import Lucide from "@react-native-vector-icons/lucide";
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { GestureDetector, useExclusiveGestures, useLongPressGesture, usePanGesture, useSimultaneousGestures, useTapGesture } from "react-native-gesture-handler";
 import Animated, { runOnJS, SharedValue, useAnimatedStyle, useSharedValue, withSpring, withTiming } from "react-native-reanimated";
@@ -74,7 +74,14 @@ export function TileGrid<K extends string>(p: TileGridProps<K>) {
   const placed = useMemo(() => pack(order, p.sizeOf, p.spec).placed, [sig, p.spec]); // eslint-disable-line react-hooks/exhaustive-deps
   const { cols, rows: maxRows } = p.spec;
   const cw = width ? (width - p.gapX * (cols - 1)) / cols : 0;
-  const boxOf = (c: number, r: number, w: number, h: number): Box => ({ x: c * (cw + p.gapX), y: r * (p.rowH + p.gapY), w: w * cw + (w - 1) * p.gapX, h: h * p.rowH + (h - 1) * p.gapY });
+  // la largeur d'une colonne, toujours celle du moment (les gestes la lisent plus tard)
+  const cwRef = useRef(cw);
+  cwRef.current = cw;
+  const boxOf = (c: number, r: number, w: number, h: number): Box => {
+    const k = cwRef.current;
+    const g = P.current;
+    return { x: c * (k + g.gapX), y: r * (g.rowH + g.gapY), w: w * k + (w - 1) * g.gapX, h: h * g.rowH + (h - 1) * g.gapY };
+  };
   const used = placed.reduce((n, x) => Math.max(n, x.r + x.h), 0);
   const free = editing ? freeCells(placed, p.spec) : [];
   const slots = editing && p.canAddMore ? (p.addSlots === "all" ? free : free.slice(0, 1)) : [];
@@ -89,7 +96,7 @@ export function TileGrid<K extends string>(p: TileGridProps<K>) {
   // la place du raccourci tenu, en coordonnées de la fenêtre (pour la couche du dessus)
   const ref = useRef<View>(null);
   const svs = useRef<Partial<Record<K, TileSV>>>({});
-  const session = useRef({ dragged: false });
+  const session = useRef({ dragged: false, released: false, canceled: false, lifted: false });
   const dragRef = useRef<{ k: K; start: Box; last: string; until: number; outside: boolean } | null>(null);
   const sizeRef = useRef<{ k: K; base: number } | null>(null);
   const boxOfKey = (k: K) => {
@@ -137,7 +144,7 @@ export function TileGrid<K extends string>(p: TileGridProps<K>) {
         patchTileFocus({ phase: "size" });
       }
       const cur = P.current.sizeOf(k);
-      const want = sizeFromDrag(sizeRef.current.base, dx, dy, cw + P.current.gapX, P.current.rowH + P.current.gapY, P.current.spec);
+      const want = sizeFromDrag(sizeRef.current.base, dx, dy, cwRef.current + P.current.gapX, P.current.rowH + P.current.gapY, P.current.spec);
       if (want === cur) {
         setGhost(null);
         patchTileFocus({ noRoom: false });
@@ -168,27 +175,45 @@ export function TileGrid<K extends string>(p: TileGridProps<K>) {
       setTileDragging(false);
     },
   });
-  const open = (k: K, phase: Focus["phase"]) => measure(k, (rect, frame) => setTileFocus({ owner: P.current.owner, key: k, rect, frame, phase, noRoom: false, api: api(k) }));
+  const open = (k: K, phase: Focus["phase"]) =>
+    measure(k, (rect, frame) => {
+      // le doigt a pu se lever (ou glisser) avant la fin de la mesure
+      if (phase === "lift" && session.current.dragged) return;
+      if (phase === "lift" && session.current.released) {
+        if (session.current.canceled) return;
+        phase = "menu";
+      }
+      setTileFocus({ owner: P.current.owner, key: k, rect, frame, phase, noRoom: false, api: api(k) });
+    });
 
   // ---- les gestes (appelés depuis le fil des gestes)
-  const lift = useCallback((k: K) => {
-    if (tileEditState().owner === P.current.owner) return;
-    session.current.dragged = false;
+  // une pression commence : une nouvelle séance (rien n'est encore soulevé)
+  const pressStart = (_k: K) => {
+    session.current = { dragged: false, released: false, canceled: false, lifted: false };
+  };
+  const lift = (k: K) => {
+    if (tileEditState().owner === P.current.owner || session.current.lifted || session.current.dragged) return;
+    session.current.lifted = true;
     blockTilePress();
     haptic("medium");
     open(k, "lift");
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  const liftEnd = useCallback((k: K, canceled: boolean) => {
+  };
+  // le doigt se lève (ou le geste est coupé) sans avoir déplacé le raccourci : le menu, une seule fois
+  const release = (k: K, canceled: boolean) => {
+    if (session.current.released || session.current.dragged) return;
+    session.current.released = true;
+    session.current.canceled = canceled;
     const f = tileEditState().focus;
-    if (!f || f.owner !== P.current.owner || f.key !== k || f.phase !== "lift" || session.current.dragged) return;
+    if (!f || f.owner !== P.current.owner || f.key !== k || f.phase !== "lift") return;
     if (canceled) setTileFocus(null);
     else patchTileFocus({ phase: "menu" });
-  }, []);
-  const select = useCallback((k: K) => {
+  };
+  const select = (k: K) => {
     haptic("select");
     open(k, "size");
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  const dragStart = useCallback((k: K) => {
+  };
+  const dragStart = (k: K) => {
+    if (session.current.dragged && dragRef.current) return;
     session.current.dragged = true;
     blockTilePress();
     if (tileEditState().focus) setTileFocus(null);
@@ -198,8 +223,8 @@ export function TileGrid<K extends string>(p: TileGridProps<K>) {
     setDragKey(k);
     setDragOrder(P.current.keys);
     setTileDragging(true);
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  const dragMove = useCallback((k: K, dx: number, dy: number) => {
+  };
+  const dragMove = (k: K, dx: number, dy: number) => {
     const d = dragRef.current;
     if (!d || d.k !== k) return;
     const g = P.current;
@@ -208,7 +233,7 @@ export function TileGrid<K extends string>(p: TileGridProps<K>) {
     const h = g.spec.rows * g.rowH + (g.spec.rows - 1) * g.gapY;
     d.outside = y < -g.rowH * 0.8 || y > h + g.rowH * 0.8;
     if (d.outside || Date.now() < d.until) return;
-    const cell = cellAt(x, y, cw, g.rowH, g.gapX, g.gapY, g.spec);
+    const cell = cellAt(x, y, cwRef.current, g.rowH, g.gapX, g.gapY, g.spec);
     const key = `${cell.c},${cell.r}`;
     if (key === d.last) return;
     d.last = key;
@@ -218,8 +243,8 @@ export function TileGrid<K extends string>(p: TileGridProps<K>) {
     d.until = Date.now() + 220;
     orderRef.current = next;
     setDragOrder(next);
-  }, [cw]);
-  const dragEnd = useCallback((k: K) => {
+  };
+  const dragEnd = (k: K) => {
     const d = dragRef.current;
     if (!d || d.k !== k) return;
     const final = d.outside ? P.current.keys : orderRef.current;
@@ -242,7 +267,7 @@ export function TileGrid<K extends string>(p: TileGridProps<K>) {
     setDragOrder(null);
     setDragKey(null);
     setTileDragging(false);
-  }, [cw]); // eslint-disable-line react-hooks/exhaustive-deps
+  };
 
   // la place du raccourci en main bouge (il a changé de taille, les autres se sont rangés) : la couche suit
   const fb = focus ? placed.find((x) => x.k === focus.key) : undefined;
@@ -300,8 +325,9 @@ export function TileGrid<K extends string>(p: TileGridProps<K>) {
                 testID={p.testID}
                 canRemove={p.canRemove}
                 onRemove={() => (haptic("select"), p.onRemove(k))}
+                onPressStart={pressStart}
                 onLift={lift}
-                onLiftEnd={liftEnd}
+                onRelease={release}
                 onSelect={select}
                 onDragStart={dragStart}
                 onDragMove={dragMove}
@@ -339,8 +365,9 @@ function GridTile<K extends string>(p: {
   canRemove: boolean;
   badge: string;
   onRemove: () => void;
+  onPressStart: (k: K) => void;
   onLift: (k: K) => void;
-  onLiftEnd: (k: K, canceled: boolean) => void;
+  onRelease: (k: K, canceled: boolean) => void;
   onSelect: (k: K) => void;
   onDragStart: (k: K) => void;
   onDragMove: (k: K, dx: number, dy: number) => void;
@@ -380,32 +407,46 @@ function GridTile<K extends string>(p: {
     zIndex: held.value ? 50 : 1,
   }));
 
+  // V11 suite n°2 : l'appui (0,4 s) soulève ; le doigt bouge de plus de 8 points : on déplace ; il se lève sans bouger :
+  // le menu. Les deux gestes appellent les mêmes fonctions (sans effet la deuxième fois) : selon le téléphone, c'est l'un
+  // ou l'autre qui voit l'appui long en premier.
+  const moving = useSharedValue(0);
   const longPress = useLongPressGesture({
     enabled: !p.editing,
     minDuration: 400,
     maxDistance: 10,
     runOnJS: true,
+    onBegin: () => p.onPressStart(k),
     onActivate: () => p.onLift(k),
-    onFinalize: (e) => p.onLiftEnd(k, e.canceled),
+    onFinalize: (e) => p.onRelease(k, e.canceled),
   });
   const pan = usePanGesture({
     activateAfterLongPress: p.editing ? 0 : 400,
-    minDistance: p.editing ? 6 : 2,
+    minDistance: p.editing ? 6 : 0,
     onActivate: () => {
       "worklet";
-      held.value = 1;
-      runOnJS(p.onDragStart)(k);
+      moving.value = 0;
+      if (!p.editing) runOnJS(p.onLift)(k);
     },
     onUpdate: (e) => {
       "worklet";
+      if (!moving.value) {
+        if (e.translationX * e.translationX + e.translationY * e.translationY < 64) return;
+        moving.value = 1;
+        held.value = 1;
+        runOnJS(p.onDragStart)(k);
+      }
       tx.value = e.translationX;
       ty.value = e.translationY;
       runOnJS(p.onDragMove)(k, e.translationX, e.translationY);
     },
-    onDeactivate: () => {
+    onDeactivate: (e) => {
       "worklet";
       held.value = 0;
-      runOnJS(p.onDragEnd)(k);
+      if (moving.value) {
+        moving.value = 0;
+        runOnJS(p.onDragEnd)(k);
+      } else runOnJS(p.onRelease)(k, e.canceled);
     },
   });
   const tap = useTapGesture({ enabled: p.editing, runOnJS: true, onActivate: () => p.onSelect(k) });

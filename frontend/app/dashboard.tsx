@@ -11,11 +11,11 @@ import { GUIMARD, lineBand } from "@/src/guimard";
 import { useFocusEffect, useRouter } from "expo-router";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useAccount } from "@/src/account";
-import { ActivityIndicator, Animated, BackHandler, Easing, LayoutAnimation, Linking, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
+import { ActivityIndicator, Animated, BackHandler, Easing, LayoutAnimation, Linking, Platform, Pressable, RefreshControl, ScrollView, StatusBar as RNStatusBar, StyleSheet, View } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import { LinearGradient } from "expo-linear-gradient";
 import { Text } from "@/src/components/TText";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { initialWindowMetrics, useSafeAreaInsets } from "react-native-safe-area-context";
 import { InstallHint } from "@/src/components/InstallHint";
 import { Rolling } from "@/src/components/Rolling";
 import { ShakeTrain } from "@/src/components/ShakeTrain";
@@ -122,7 +122,11 @@ export default function Dashboard() {
   const g = useGrouped();
   const { colors, scheme } = useTheme();
   const router = useRouter();
-  const insets = useSafeAreaInsets();
+  const safe = useSafeAreaInsets();
+  // V11 suite n°2, bug 1 : l'accueil est dessiné avant que la hauteur de la barre d'état soit connue (marge 0) ; on prend
+  // la plus grande des trois mesures, pour que le titre ne passe jamais sous l'heure du téléphone
+  const topIn = Math.max(safe.top, initialWindowMetrics?.insets.top ?? 0, Platform.OS === "android" ? RNStatusBar.currentHeight ?? 0 : 0);
+  const insets = { ...safe, top: topIn };
   const m = useMetro();
   const { device, profile, v, dash } = m;
   const [refreshing, setRefreshing] = useState(false);
@@ -1306,7 +1310,9 @@ function Around({ embedded = false }: { embedded?: boolean }) {
               <Text style={s.lineState} numberOfLines={1}>{t("La position est coupée pour OptiGo")}</Text>
             ) : perm !== "granted" ? (
               <Text style={s.lineState} numberOfLines={1}>{t("Les arrêts les plus proches, où que vous soyez")}</Text>
-            ) : embedded && !open && badges.length ? null : first ? (
+            ) : first ? (
+              // V11 suite n°2, bug 8 : toujours « Rome · 2 min à pied » sous le titre ; un « 2 » seul ressemblait à un nombre
+             
               <Text style={s.lineState} numberOfLines={1}>{`${first.name} · ${first.walk_minutes} min ${t("à pied")}`}</Text>
             ) : (
               <Text style={s.lineState} numberOfLines={1}>{q.isSuccess ? t("Aucun arrêt à distance de marche.") : t("Recherche…")}</Text>
@@ -1354,7 +1360,8 @@ function Around({ embedded = false }: { embedded?: boolean }) {
                         <View style={s.aroundMinRow} accessible={a11y.speak} accessibilityLabel={a11y.speak ? departureSentence(l.line.code, st.name, d.minutes[0], d.destination) : undefined}>
                           <Rolling value={d.minutes[0] <= 0 ? t("à quai") : d.minutes[0]} style={s.aroundMin} />
                           {d.minutes[0] > 0 ? <Text style={s.aroundMinSoft}> min</Text> : null}
-                          {d.minutes[1] != null ? <Text style={s.aroundMinSoft}>{`  ·  ${d.minutes[1] >= 60 ? clockIn(d.minutes[1]) : d.minutes[1]}`}</Text> : null}
+                          {/* V11 suite n°2, bug 5 : un 2e départ très loin du 1er est dit « puis à 16:20 », pas « · 16:20 » */}
+                          {d.minutes[1] != null ? <Text style={s.aroundMinSoft}>{d.minutes[1] >= 60 ? `  ·  ${t("puis")} ${clockIn(d.minutes[1])}` : `  ·  ${d.minutes[1]}`}</Text> : null}
                         </View>
                       ) : null}
                     </View>

@@ -3346,5 +3346,12 @@ const T: Record<string, string> = {
   "déjà là": "už je tam",
   "retiré": "odebráno",
   "Changer la taille": "Změnit velikost",
+  "Lignes ici": "Linky tady",
+  "Toucher : cacher ou montrer · appui long : suivre": "Klepnutí: skrýt nebo zobrazit · podržení: sledovat",
+  "Rames en direct": "Soupravy živě",
+  "ici": "tady",
+  "les couloirs et les quais": "chodby a nástupiště",
+  "Plan": "Mapa",
+  "sens": "směr",
 };
 export default T;

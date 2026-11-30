@@ -3346,5 +3346,12 @@ const T: Record<string, string> = {
   "déjà là": "deja există",
   "retiré": "scos",
   "Changer la taille": "Schimbă mărimea",
+  "Lignes ici": "Linii aici",
+  "Toucher : cacher ou montrer · appui long : suivre": "Atinge: ascunde sau arată · apăsare lungă: urmărește",
+  "Rames en direct": "Trenuri în direct",
+  "ici": "aici",
+  "les couloirs et les quais": "coridoare și peroane",
+  "Plan": "Hartă",
+  "sens": "sens",
 };
 export default T;
