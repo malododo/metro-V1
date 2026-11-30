@@ -207,19 +207,19 @@ export function EditTiles<K extends string>(p: Props<K>) {
               if (!prev || Math.abs(prev.w - L.width) > 0.5 || Math.abs(prev.h - L.height) > 0.5) setCells((x) => ({ ...x, [k]: { w: L.width, h: L.height } }) as Partial<Record<K, { w: number; h: number }>>);
             }}
           >
-            {drag?.k === k ? (
-              <View testID={`${p.testID}-hole`}>
-                <View style={{ opacity: 0 }} pointerEvents="none">
-                  {p.render(k, true)}
+            {/* V11 suite, point 7 : la tuile tenue reste montée à sa place (vidée, en pointillés) : c'est elle qui garde le
+                doigt jusqu'au bout du geste (la démonter l'arrêtait net) */}
+            {p.editing || drag?.k === k ? (
+              <Wobble index={i} still={drag?.k === k}>
+                <View {...dragPan(k).panHandlers} testID={drag?.k === k ? `${p.testID}-hole` : `${p.testID}-edit-${k}`}>
+                  <View pointerEvents="none" style={drag?.k === k ? { opacity: 0 } : undefined}>
+                    {p.render(k, true)}
+                  </View>
+                  {drag?.k === k && f ? (
+                    <View pointerEvents="none" style={{ position: "absolute", left: f.x, top: f.y, width: f.w, height: f.h, borderRadius: p.radius, borderWidth: 2, borderStyle: "dashed", borderColor: colors.muted }} />
+                  ) : null}
                 </View>
-                {f ? <View pointerEvents="none" style={{ position: "absolute", left: f.x, top: f.y, width: f.w, height: f.h, borderRadius: p.radius, borderWidth: 2, borderStyle: "dashed", borderColor: colors.muted }} /> : null}
-              </View>
-            ) : p.editing ? (
-              <Wobble index={i}>
-                <View {...dragPan(k).panHandlers} testID={`${p.testID}-edit-${k}`}>
-                  <View pointerEvents="none">{p.render(k, true)}</View>
-                </View>
-                {f ? (
+                {f && drag?.k !== k ? (
                   <>
                     <Pressable
                       testID={`${p.testID}-remove-${k}`}
@@ -279,10 +279,10 @@ export function EditTiles<K extends string>(p: Props<K>) {
 }
 
 // les tuiles en modification bougent un peu, chacune à contretemps de sa voisine
-function Wobble({ index, children }: { index: number; children: React.ReactNode }) {
+function Wobble({ index, children, still = false }: { index: number; children: React.ReactNode; still?: boolean }) {
   const r = useRef(new Animated.Value(0)).current;
   useEffect(() => {
-    if (reduceMotionNow()) return;
+    if (reduceMotionNow() || still) return;
     const d = index % 2 ? -1 : 1;
     const step = (to: number) => Animated.timing(r, { toValue: to, duration: 130, easing: Easing.inOut(Easing.quad), useNativeDriver: true });
     const loop = Animated.loop(Animated.sequence([step(d), step(-d)]));
@@ -291,7 +291,7 @@ function Wobble({ index, children }: { index: number; children: React.ReactNode 
       loop.stop();
       r.setValue(0);
     };
-  }, [index, r]);
+  }, [index, r, still]);
   return <Animated.View style={{ transform: [{ rotate: r.interpolate({ inputRange: [-1, 1], outputRange: ["-1.3deg", "1.3deg"] }) }] }}>{children}</Animated.View>;
 }
 

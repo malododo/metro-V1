@@ -1389,6 +1389,8 @@ localStorage.setItem("around_open", {json.dumps(json.dumps("0"))});
         def drag(page, a: dict, dx: float, dy: float, name: str, note: str, steps: int = 14) -> bool:
             try:
                 x0, y0 = a["x"], a["y"]
+                hit = page.evaluate(f"() => {{ let e = document.elementFromPoint({x0}, {y0}); const out = []; while (e && out.length < 4) {{ if (e.dataset && e.dataset.testid) out.push(e.dataset.testid); e = e.parentElement; }} return out.join(' < '); }}")
+                done.append(f"({name} : sous le doigt {hit})")
                 page.mouse.move(x0, y0)
                 page.mouse.down()
                 page.wait_for_timeout(120)
