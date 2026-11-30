@@ -463,7 +463,7 @@ function GridTile<K extends string>(p: {
     <Animated.View style={[st.abs, { left: 0, top: 0 }, style, p.hidden && { opacity: 0 }]} testID={p.editing ? `${p.testID}-edit-${k}` : undefined}>
       <GestureDetector gesture={gesture}>
         <View collapsable={false} style={{ width: "100%", height: "100%" }} pointerEvents={p.editing ? "box-only" : "auto"}>
-          {p.dragging ? <View style={{ flex: 1, shadowColor: "#000", shadowOpacity: 0.28, shadowRadius: 16, shadowOffset: { width: 0, height: 10 }, elevation: 18 }}>{p.children}</View> : p.children}
+          {p.children}
         </View>
       </GestureDetector>
       {p.editing && !p.dragging ? (
