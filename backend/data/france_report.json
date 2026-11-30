@@ -1014,21 +1014,6 @@
    ]
   },
   {
-   "id": "678d0721a9efa066b6eed606",
-   "title": "Navettes saisonnières Transaltitude - Isère",
-   "label": null,
-   "aom": null,
-   "gap": "cle",
-   "page": "https://transport.data.gouv.fr/datasets/desserte-des-stations-de-ski-iseroises-transaltitude-38",
-   "rt": [
-    {
-     "format": "gtfs-rt",
-     "url": "https://api.oura3.cityway.fr/dataflow/horaire-tr/download?provider=TRANSALTITUDE&dataFormat=GTFS-RT&dataProfil=OPENDATA",
-     "features": null
-    }
-   ]
-  },
-  {
    "id": "5f11962cc694e04ea707f124",
    "title": "Réseau urbain Impulsyon",
    "label": "Impulsyon",
@@ -3174,12 +3159,7 @@
    "rt": [
     {
      "format": "SIRI Lite",
-     "url": "https://api.cts-strasbourg.eu/v1/siri/2.0/estimated-timetable",
-     "features": null
-    },
-    {
-     "format": "SIRI Lite",
-     "url": "https://api.cts-strasbourg.eu/v1/siri/2.0/general-message",
+     "url": "https://api.cts-strasbourg.eu/v1/siri/2.0/stop-monitoring",
      "features": null
     },
     {
@@ -3189,12 +3169,17 @@
     },
     {
      "format": "SIRI Lite",
-     "url": "https://api.cts-strasbourg.eu/v1/siri/2.0/stop-monitoring",
+     "url": "https://api.cts-strasbourg.eu/v1/siri/2.0/lines-discovery",
      "features": null
     },
     {
      "format": "SIRI Lite",
-     "url": "https://api.cts-strasbourg.eu/v1/siri/2.0/lines-discovery",
+     "url": "https://api.cts-strasbourg.eu/v1/siri/2.0/general-message",
+     "features": null
+    },
+    {
+     "format": "SIRI Lite",
+     "url": "https://api.cts-strasbourg.eu/v1/siri/2.0/estimated-timetable",
      "features": null
     }
    ]
@@ -3304,12 +3289,12 @@
     },
     {
      "format": "SIRI Lite",
-     "url": "https://data.grandlyon.com/siri-lite/2.0/estimated-timetables.json",
+     "url": "https://data.grandlyon.com/siri-lite/2.0/situation-exchange.json",
      "features": null
     },
     {
      "format": "SIRI Lite",
-     "url": "https://data.grandlyon.com/siri-lite/2.0/situation-exchange.json",
+     "url": "https://data.grandlyon.com/siri-lite/2.0/estimated-timetables.json",
      "features": null
     }
    ]
@@ -3414,71 +3399,6 @@
    "rt": [
     {
      "format": "SIRI",
-     "url": "https://siri.lametropolemobilite.fr/ULY_RTMOM",
-     "features": null
-    },
-    {
-     "format": "SIRI",
-     "url": "https://siri.lametropolemobilite.fr/COL_SUMIAN",
-     "features": null
-    },
-    {
-     "format": "SIRI",
-     "url": "https://siri.lametropolemobilite.fr/PAM_REG_GAR",
-     "features": null
-    },
-    {
-     "format": "SIRI",
-     "url": "https://siri.lametropolemobilite.fr/ULY_TRANSDEV",
-     "features": null
-    },
-    {
-     "format": "SIRI",
-     "url": "https://siri.lametropolemobilite.fr/CTZ_SUMA",
-     "features": null
-    },
-    {
-     "format": "SIRI",
-     "url": "https://siri.lametropolemobilite.fr/PAM_SUMIAN",
-     "features": null
-    },
-    {
-     "format": "SIRI",
-     "url": "https://siri.lametropolemobilite.fr/MRC_SUMA",
-     "features": null
-    },
-    {
-     "format": "SIRI",
-     "url": "https://siri.lametropolemobilite.fr/PAM_TRANSDEV",
-     "features": null
-    },
-    {
-     "format": "SIRI",
-     "url": "https://siri.lametropolemobilite.fr/CTZ_TRANSDEV",
-     "features": null
-    },
-    {
-     "format": "SIRI",
-     "url": "https://siri.lametropolemobilite.fr/BDE_URB",
-     "features": null
-    },
-    {
-     "format": "SIRI",
-     "url": "https://siri.lametropolemobilite.fr/AER_RDT13",
-     "features": null
-    },
-    {
-     "format": "SIRI",
-     "url": "https://siri.lametropolemobilite.fr/KPA",
-     "features": null
-    },
-    {
-     "format": "SIRI",
-     "url": "https://siri.lametropolemobilite.fr/LIB_URB",
-     "features": null
-    },
-    {
-     "format": "SIRI",
      "url": "https://siri.lametropolemobilite.fr/COL_RTMEM",
      "features": null
     },
@@ -3489,7 +3409,7 @@
     },
     {
      "format": "SIRI",
-     "url": "https://siri.lametropolemobilite.fr/RTM",
+     "url": "https://siri.lametropolemobilite.fr/CTZ_RDT13",
      "features": null
     },
     {
@@ -3499,12 +3419,7 @@
     },
     {
      "format": "SIRI",
-     "url": "https://siri.lametropolemobilite.fr/CIG_RTMEM",
-     "features": null
-    },
-    {
-     "format": "SIRI",
-     "url": "https://siri.lametropolemobilite.fr/CTZ_AZU",
+     "url": "https://siri.lametropolemobilite.fr/CIO_RTMEM",
      "features": null
     },
     {
@@ -3514,12 +3429,17 @@
     },
     {
      "format": "SIRI",
-     "url": "https://siri.lametropolemobilite.fr/PAM_SAP",
+     "url": "https://siri.lametropolemobilite.fr/PAM_REG_GAR",
      "features": null
     },
     {
      "format": "SIRI",
-     "url": "https://siri.lametropolemobilite.fr/COL_SUMA",
+     "url": "https://siri.lametropolemobilite.fr/ULY_KEOLIS",
+     "features": null
+    },
+    {
+     "format": "SIRI",
+     "url": "https://siri.lametropolemobilite.fr/BDE_URB",
      "features": null
     },
     {
@@ -3529,7 +3449,77 @@
     },
     {
      "format": "SIRI",
+     "url": "https://siri.lametropolemobilite.fr/PAM_SUMIAN",
+     "features": null
+    },
+    {
+     "format": "SIRI",
+     "url": "https://siri.lametropolemobilite.fr/CTZ_AZU",
+     "features": null
+    },
+    {
+     "format": "SIRI",
+     "url": "https://siri.lametropolemobilite.fr/CTB_RDT13",
+     "features": null
+    },
+    {
+     "format": "SIRI",
+     "url": "https://siri.lametropolemobilite.fr/COL_SUMIAN",
+     "features": null
+    },
+    {
+     "format": "SIRI",
+     "url": "https://siri.lametropolemobilite.fr/PAM_SAP",
+     "features": null
+    },
+    {
+     "format": "SIRI",
+     "url": "https://siri.lametropolemobilite.fr/ULY_TRANSDEV",
+     "features": null
+    },
+    {
+     "format": "SIRI",
+     "url": "https://siri.lametropolemobilite.fr/LIB_URB",
+     "features": null
+    },
+    {
+     "format": "SIRI",
+     "url": "https://siri.lametropolemobilite.fr/RTM",
+     "features": null
+    },
+    {
+     "format": "SIRI",
+     "url": "https://siri.lametropolemobilite.fr/KPA",
+     "features": null
+    },
+    {
+     "format": "SIRI",
+     "url": "https://siri.lametropolemobilite.fr/CTB_TRANSDEV",
+     "features": null
+    },
+    {
+     "format": "SIRI",
+     "url": "https://siri.lametropolemobilite.fr/CTZ_TRANSDEV",
+     "features": null
+    },
+    {
+     "format": "SIRI",
      "url": "https://siri.lametropolemobilite.fr/AER_TRANSDEV",
+     "features": null
+    },
+    {
+     "format": "SIRI",
+     "url": "https://siri.lametropolemobilite.fr/MRC_SUMA",
+     "features": null
+    },
+    {
+     "format": "SIRI",
+     "url": "https://siri.lametropolemobilite.fr/AER_RDT13",
+     "features": null
+    },
+    {
+     "format": "SIRI",
+     "url": "https://siri.lametropolemobilite.fr/CTB_AZU",
      "features": null
     },
     {
@@ -3541,32 +3531,27 @@
     },
     {
      "format": "SIRI",
-     "url": "https://siri.lametropolemobilite.fr/ULY_KEOLIS",
+     "url": "https://siri.lametropolemobilite.fr/PAM_TRANSDEV",
      "features": null
     },
     {
      "format": "SIRI",
-     "url": "https://siri.lametropolemobilite.fr/CTZ_RDT13",
+     "url": "https://siri.lametropolemobilite.fr/COL_SUMA",
      "features": null
     },
     {
      "format": "SIRI",
-     "url": "https://siri.lametropolemobilite.fr/CTB_TRANSDEV",
+     "url": "https://siri.lametropolemobilite.fr/CTZ_SUMA",
      "features": null
     },
     {
      "format": "SIRI",
-     "url": "https://siri.lametropolemobilite.fr/CIO_RTMEM",
+     "url": "https://siri.lametropolemobilite.fr/CIG_RTMEM",
      "features": null
     },
     {
      "format": "SIRI",
-     "url": "https://siri.lametropolemobilite.fr/CTB_RDT13",
-     "features": null
-    },
-    {
-     "format": "SIRI",
-     "url": "https://siri.lametropolemobilite.fr/CTB_AZU",
+     "url": "https://siri.lametropolemobilite.fr/ULY_RTMOM",
      "features": null
     }
    ]
@@ -3657,6 +3642,7 @@
   "MOVE",
   "Maélis",
   "MobiVals",
+  "Mobilité en Velay",
   "Mobivie",
   "Moca",
   "Mouveo",
@@ -3664,7 +3650,6 @@
   "NOSBUS",
   "Navette Pontorson – Le Mont-Saint-Michel",
   "Nomad",
-  "OLEANE",
   "Ondéa Grand Lac",
   "Pass Thelle Bus",
   "Pass'O",
@@ -3759,12 +3744,11 @@
   "Irigo",
   "Le bus",
   "Ligne parc d'activité",
-  "Maélis",
   "Mobigo",
-  "Mobilité en Velay",
   "Mobilité en Velay",
   "Navettes Bagnères-de-Bigorre - La Mongie",
   "Navettes hivernales de l'Alpe d'Huez",
+  "OLEANE",
   "Pass Thelle Bus",
   "RUBAN",
   "Réseau urbain U Vagabondu",
@@ -3772,7 +3756,6 @@
   "SETRAM",
   "STAR",
   "Sablons bus",
-  "TAD réseau Mobilité en Velay",
   "TAO le Réseau de l'AgglO",
   "TCL Lyon",
   "Transport à la demande FLEXI'TUS",
