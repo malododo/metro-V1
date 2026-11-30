@@ -6027,6 +6027,44 @@ async def siri_check(net: str):
     return {"started": started, "last": _siri_check_last.get(net)}
 
 
+@api_router.get("/realtime/live-check", include_in_schema=False)
+async def live_check(net: str):
+    """V11 suite, point 1 (diagnostic, rien de secret) : pour un réseau, quelques arrêts près du centre et leurs prochains
+    passages ; dit combien viennent du direct. Un réseau « à l'essai » vu en direct ici compte ensuite comme « en direct »
+    sur la page Couverture (rt_served)."""
+    meta = NETWORKS.get(net)
+    if not meta or not meta.get("center"):
+        raise HTTPException(404, "Réseau inconnu")
+    lat, lon = meta["center"]
+    out: dict = {"net": net, "label": meta.get("label"), "trial": bool(meta.get("rt_trial")), "stops": []}
+    t0 = time.time()
+    seen = 0
+    for mode in ("tram", "metro", "bus"):
+        try:
+            res = await other_nearby(net, lat, lon, mode)
+        except Exception as e:  # noqa: BLE001
+            out.setdefault("errors", []).append(f"{mode}: {type(e).__name__}: {e}"[:200])
+            continue
+        if res.get("loading"):
+            out["loading"] = True
+        for st in (res.get("stations") or [])[:3]:
+            st = st if isinstance(st, dict) else st.model_dump()
+            for ln in (st.get("lines") or [])[:2]:
+                if seen >= 6:
+                    break
+                seen += 1
+                try:
+                    deps = await other_departures(st["id"], ln["id"])
+                    out["stops"].append({"stop": st.get("name"), "line": ln.get("code"), "mode": mode, "n": len(deps),
+                                         "live": sum(1 for d in deps if d.get("realtime")),
+                                         "next": [d.get("time") for d in deps[:3]]})
+                except Exception as e:  # noqa: BLE001
+                    out["stops"].append({"stop": st.get("name"), "line": ln.get("code"), "error": f"{type(e).__name__}: {e}"[:160]})
+    out["live_total"] = sum(s.get("live", 0) for s in out["stops"])
+    out["ms"] = int((time.time() - t0) * 1000)
+    return out
+
+
 @api_router.get("/realtime/coverage")
 async def realtime_coverage():
     """10.0 · Réglages › À propos › Temps réel : les 30 plus grandes villes de France et, pour chacune, des minutes en

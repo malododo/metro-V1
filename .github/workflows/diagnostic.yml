@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       part:
-        description: "status | maquettes | arrets"
+        description: "status | maquettes | arrets | villes"
         required: false
         default: "status"
 permissions:
@@ -15,6 +15,7 @@ jobs:
     timeout-minutes: 5
     steps:
       - name: État du serveur
+        if: inputs.part != 'villes'
         run: |
           B="${{ vars.BACKEND_URL }}"
           curl -sS --max-time 90 "$B/health"; echo
@@ -84,3 +85,18 @@ jobs:
           head -3 /tmp/arrets.csv
           grep -c ";metro;\|;rail;\|;tram;" /tmp/arrets.csv || true
           curl -sSL --max-time 60 "https://data.iledefrance-mobilites.fr/api/explore/v2.1/catalog/datasets/relations/records?limit=2" | head -c 1500; echo
+      # V11 suite, point 1 : le direct des villes « à l'essai » (Strasbourg CTS d'abord) ; aucun secret affiché
+      - name: Villes à l'essai
+        if: inputs.part == 'villes'
+        run: |
+          B="${{ vars.BACKEND_URL }}"
+          for n in strasbourg marseille aix; do curl -sS --max-time 30 "$B/api/realtime/siri-check?net=$n" >/dev/null || true; done
+          for n in strasbourg grenoble caen mulhouse perpignan larochelle chambery lorient valenciennes arras blois carcassonne tarbes auxerre marseille aix; do
+            echo "=== $n"
+            curl -sS --max-time 170 "$B/api/realtime/live-check?net=$n" | python3 -c "import json,sys;d=json.load(sys.stdin);print('direct :',d.get('live_total'),'passages ·',d.get('ms'),'ms',('CHARGEMENT' if d.get('loading') else ''));[print('  ',x) for x in d.get('stops',[])];[print('  !',e) for e in d.get('errors',[])]" || echo "pas de réponse"
+          done
+          sleep 30
+          echo "=== Flux SIRI (liste des arrêts)"
+          for n in strasbourg marseille aix; do echo "-- $n"; curl -sS --max-time 30 "$B/api/realtime/siri-check?net=$n"; echo; done
+          echo "=== Page Couverture (villes à l'essai)"
+          curl -sS --max-time 60 "$B/api/realtime/coverage" | python3 -c "import json,sys;d=json.load(sys.stdin);print(json.dumps(d,ensure_ascii=False)[:4000])"
