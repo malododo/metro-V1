@@ -1,0 +1,38 @@
+Captures de la vraie appli (version web, taille téléphone), 2026-11-30 19:27 UTC
+01-s4-1-carte-repos.png : Point 6 : au repos — la barre en haut, la colonne à droite, rien en bas
+02-s4-2-calques.png : Point 6 : Calques — les modes, Rames en direct, Vélib’, Sous la ville, le type de carte, le détail
+03-s4-2b-sans-bus.png : Point 6 : Bus éteint
+04-s4-3-lignes.png : Point 6 : Lignes — une pastille par ligne d’ici
+05-s4-4-ligne-cachee.png : Point 6 : un toucher — la ligne cachée (pastille pâle)
+06-s4-5-ligne-suivie.png : Point 6 : appui long — la ligne suivie dans la barre du haut
+07-s4-6-prochaines.png : Point 6 : on touche la barre — les prochaines rames
+08-n2-a1-repos.png : A1 : au repos — 4 petits, aucun bouton en plus
+09-n2-a2-appui.png : A2 : appui 0,4 s — soulevé, l'accueil flou
+10-n2-a3-menu.png : A3 : lâché sans bouger — le menu en verre (Changer, Modifier l'accueil, Retirer) et l'arc
+11-n2-c2-tirer-large.png : C2 : on tire l'arc à droite — large, les autres se rangent
+12-n2-c3-large.png : C3 : lâché — large ; l'arc et la pastille « Large · 2 places » restent
+13-n2-c4-tirer-grand.png : C4 : vers le bas — grand (4 places)
+14-n2-c5-grand.png : C5 : grand ; − et + au-dessus
+15-n2-c6-moins.png : C6 : « − » — une taille de moins
+16-n2-a5-ferme.png : A5 : toucher à côté — tout se ferme
+17-n2-b2-glisser.png : B2 : on bouge sans lâcher — le flou part, les autres se poussent, la place en pointillé
+18-n2-b3-plus-loin.png : B3 : plus loin — la place se décale
+19-n2-b4-pose.png : B4 : lâché — posé à sa nouvelle place
+20-n2-e2-changer.png : E2 : Changer — tous les raccourcis, ceux déjà là grisés
+21-n2-e3-change.png : E3 : Météo à la même place, à la même taille
+22-n2-e5-retire.png : E5 : Retirer — les autres ferment le trou ; « Annuler » 5 s
+23-n2-e6-annule.png : E5 bis : Annuler — il revient
+24-n2-f2-modifier.png : F2 : Modifier l'accueil — cadres, « − », « + » dans les places libres, OK
+25-n2-f3-ajouter.png : F3 : « + » — le raccourci et sa taille
+26-n2-f4-ajoute.png : F4 : ajouté dans la 1re place libre
+27-n2-f6-ok.png : F6 : OK — de retour au repos
+28-n2-d0-huit.png : D : 8 raccourcis sur 2 rangées
+29-n2-d2-plus-de-place.png : D2 : on tire quand même — aperçu rouge, « Plus de place : retirez-en un »
+30-n2-d3-rien.png : D3 : lâché — rien n'a bougé, rien n'est retiré
+31-n2-g1-repos.png : G1 : Mon écran au repos — Message, Dessin, Réveil, Fond noir ; pas d'« Ajouter »
+32-n2-g2-appui.png : G2 : appui long — soulevé, flou
+33-n2-g2b-menu.png : G2 : le menu et l'arc
+34-n2-g3-tirer.png : G3 : on tire l'arc — toute la ligne
+35-n2-g4-large.png : G4 : large ; les autres se rangent dessous
+36-n2-g5-modifier.png : G5 : Modifier l'accueil — « − », « Ajouter », OK
+37-n2-g6-ajouter.png : G6 : Ajouter — la liste, ceux déjà là grisés, Petit ou Large
