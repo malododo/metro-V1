@@ -108,7 +108,7 @@ export function TileGrid<K extends string>(p: TileGridProps<K>) {
     const b = boxOfKey(k);
     if (!b || !ref.current) return;
     const size = P.current.sizeOf(k);
-    ref.current.measureInWindow((ox, oy) => then({ x: ox + b.x, y: oy + b.y, w: b.w, h: b.h }, P.current.frameOf(size, b.w, b.h)));
+    ref.current.measureInWindow((ox: number, oy: number) => then({ x: ox + b.x, y: oy + b.y, w: b.w, h: b.h }, P.current.frameOf(size, b.w, b.h)));
   };
 
   const api = (k: K): FocusApi => ({

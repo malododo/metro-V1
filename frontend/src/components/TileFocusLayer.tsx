@@ -58,7 +58,7 @@ export function TileFocusLayer() {
     },
   });
 
-  if (!focus || !api) return <View ref={ref} pointerEvents="none" style={StyleSheet.absoluteFill} onLayout={() => ref.current?.measureInWindow((x, y) => setOrigin({ x, y }))} />;
+  if (!focus || !api) return <View ref={ref} pointerEvents="none" style={StyleSheet.absoluteFill} onLayout={() => ref.current?.measureInWindow((x: number, y: number) => setOrigin({ x, y }))} />;
   const r = { x: focus.rect.x - origin.x, y: focus.rect.y - origin.y, w: focus.rect.w, h: focus.rect.h };
   const f = focus.frame;
   const corner = { x: r.x + f.x + f.w, y: r.y + f.y + f.h };
@@ -72,7 +72,7 @@ export function TileFocusLayer() {
   const showCopy = focus.phase === "lift" || focus.phase === "menu";
   const interactive = focus.phase !== "lift";
   return (
-    <View ref={ref} pointerEvents="box-none" style={StyleSheet.absoluteFill} onLayout={() => ref.current?.measureInWindow((x, y) => setOrigin({ x, y }))} testID="tile-focus">
+    <View ref={ref} pointerEvents="box-none" style={StyleSheet.absoluteFill} onLayout={() => ref.current?.measureInWindow((x: number, y: number) => setOrigin({ x, y }))} testID="tile-focus">
       {interactive ? <Pressable style={StyleSheet.absoluteFill} onPress={closeTileFocus} testID="tile-focus-backdrop" accessibilityLabel={t("Fermer")} /> : null}
       {showCopy ? (
         <>
