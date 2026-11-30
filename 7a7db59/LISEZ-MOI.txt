@@ -1,0 +1,41 @@
+Captures de la vraie appli (version web, taille téléphone), 2026-11-30 19:15 UTC
+01-n2-a1-repos.png : A1 : au repos — 4 petits, aucun bouton en plus
+02-n2-a2-appui.png : A2 : appui 0,4 s — soulevé, l'accueil flou
+03-n2-a3-menu.png : A3 : lâché sans bouger — le menu en verre (Changer, Modifier l'accueil, Retirer) et l'arc
+appui sur tile-focus-backdrop difficile : 0 élément(s) [] — Locator.click: Timeout 8000ms exceeded. Call log: - waiting for get_by_test_id("tile-focus-backdrop").first
+appui sur tile-focus-backdrop impossible : Locator.click: Timeout 4000ms exceeded.
+Call log:
+  - waiting for get_by_test_id("tile-focus-backdrop").first
+
+06-n2-a5-ferme.png : A5 : toucher à côté — tout se ferme
+07-n2-b2-glisser.png : B2 : on bouge sans lâcher — le flou part, les autres se poussent, la place en pointillé
+08-n2-b3-plus-loin.png : B3 : plus loin — la place se décale
+09-n2-b4-pose.png : B4 : lâché — posé à sa nouvelle place
+appui sur shortcut-menu-change difficile : 0 élément(s) [] — Locator.click: Timeout 8000ms exceeded. Call log: - waiting for get_by_test_id("shortcut-menu-change").first
+appui sur shortcut-menu-change impossible : Locator.click: Timeout 4000ms exceeded.
+Call log:
+  - waiting for get_by_test_id("shortcut-menu-change").first
+
+phone-weather introuvable
+appui sur shortcut-menu-remove difficile : 0 élément(s) [] — Locator.click: Timeout 8000ms exceeded. Call log: - waiting for get_by_test_id("shortcut-menu-remove").first
+appui sur shortcut-menu-remove impossible : Locator.click: Timeout 4000ms exceeded.
+Call log:
+  - waiting for get_by_test_id("shortcut-menu-remove").first
+
+appui sur shortcut-menu-edit difficile : 0 élément(s) [] — Locator.click: Timeout 8000ms exceeded. Call log: - waiting for get_by_test_id("shortcut-menu-edit").first
+appui sur shortcut-menu-edit impossible : Locator.click: Timeout 4000ms exceeded.
+Call log:
+  - waiting for get_by_test_id("shortcut-menu-edit").first
+
+17-n2-d0-huit.png : D : 8 raccourcis sur 2 rangées
+18-n2-g1-repos.png : G1 : Mon écran au repos — Message, Dessin, Réveil, Fond noir ; pas d'« Ajouter »
+19-n2-g2-appui.png : G2 : appui long — soulevé, flou
+20-n2-g2b-menu.png : G2 : le menu et l'arc
+appui sur tile-focus-backdrop impossible : Locator.click: Timeout 4000ms exceeded.
+Call log:
+  - waiting for get_by_test_id("tile-focus-backdrop").first
+
+appui sur shortcut-menu-edit impossible : Locator.click: Timeout 4000ms exceeded.
+Call log:
+  - waiting for get_by_test_id("shortcut-menu-edit").first
+
