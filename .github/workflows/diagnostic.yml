@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       part:
-        description: "status | maquettes | arrets | villes | traces"
+        description: "status | maquettes | arrets | villes | traces | journal"
         required: false
         default: "status"
 permissions:
@@ -120,3 +120,22 @@ jobs:
           git -c user.name=bot -c user.email=bot@example.com add -A
           git -c user.name=bot -c user.email=bot@example.com commit -qm "Tracés contrôlés"
           git push -qf "https://x-access-token:$TOKEN@github.com/${{ github.repository }}" maquettes-out
+      # V11 suite n°2 (fluidité, chasse aux bugs) : les erreurs du serveur des dernières 48 h, regroupées, et le temps de
+      # réponse des adresses les plus utilisées ; les longues suites de lettres et de chiffres (clés) sont masquées
+      - name: Journal et temps de réponse
+        if: inputs.part == 'journal'
+        run: |
+          B="${{ vars.BACKEND_URL }}"
+          C=$(docker ps --format '{{.Names}}' | grep -E 'api' | head -1)
+          echo "conteneur : $C"
+          MASK='s/[A-Za-z0-9_\-]{24,}/***/g; s/(key|token|apikey|password|pass|secret)=[^& ]*/\1=***/Ig'
+          echo "=== Erreurs (48 h), regroupées"
+          docker logs --since 48h "$C" 2>&1 | grep -E "ERROR|Traceback|Exception|Error:|WARNING" | sed -E "$MASK" | sed -E 's/^[0-9-]+ [0-9:,]+ - //; s/[0-9]{2,}/N/g' | sort | uniq -c | sort -rn | head -60
+          echo "=== Dernières traces d'erreur"
+          docker logs --since 48h "$C" 2>&1 | grep -A14 "Traceback" | sed -E "$MASK" | tail -120
+          echo "=== Réponses 5xx"
+          docker logs --since 48h "$C" 2>&1 | grep -E '" 5[0-9]{2}' | sed -E "$MASK" | sed -E 's/\?[^ "]*//' | awk '{print $(NF-3), $(NF-2), $NF}' | sort | uniq -c | sort -rn | head -30
+          echo "=== Temps de réponse (s)"
+          for u in "/api/map/networks" "/api/map/network?lat=48.86&lon=2.35" "/api/map/network?lat=45.76&lon=4.84" "/api/map/network?lat=43.30&lon=5.37" "/api/map/network?lat=43.60&lon=1.44" "/api/map/network?lat=50.63&lon=3.06" "/api/stations/search?q=chatelet&lat=48.857&lon=2.352" "/api/stations/search?q=bellecour&lat=45.758&lon=4.832" "/api/geo/search?q=rue%20de%20rivoli&lat=48.86&lon=2.35" "/api/around?lat=48.8566&lon=2.3522" "/api/status"; do
+            for i in 1 2; do curl -sS -o /dev/null --compressed --max-time 60 -w "%{time_total}s %{size_download}o %{http_code}  $u\n" "$B$u" || echo "échec $u"; done
+          done
