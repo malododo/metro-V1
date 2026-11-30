@@ -78,7 +78,7 @@ export function TilePicker(p: {
     <Sheet visible={p.visible} title={title} onClose={p.onClose} testID={p.testID}>
       {p.mode === "change" ? <Text style={[st.sub, { color: colors.muted }]}>{t("À la même place, à la même taille")}</Text> : null}
       <View style={[p.look === "rows" ? st.rows : st.grid, { backgroundColor: g.card }]}>{p.items.map(cell)}</View>
-      {p.mode === "add" && sizes.length > 1 ? (
+      {p.mode === "add" && okSizes.length > 1 ? (
         <View style={{ marginTop: 14 }}>
           <Segmented
             testID={`${p.testID}-size`}

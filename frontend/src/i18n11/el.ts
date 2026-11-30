@@ -3353,5 +3353,6 @@ const T: Record<string, string> = {
   "les couloirs et les quais": "διάδρομοι και αποβάθρες",
   "Plan": "Χάρτης",
   "sens": "κατεύθυνση",
+  "Sur la carte et sur l’accueil, un petit compteur : combien d’images par seconde, et la plus lente des dernières secondes.": "Στον χάρτη και στην αρχική, ένας μικρός μετρητής: καρέ ανά δευτερόλεπτο και το πιο αργό των τελευταίων δευτερολέπτων.",
 };
 export default T;

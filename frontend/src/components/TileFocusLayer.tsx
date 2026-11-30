@@ -28,7 +28,7 @@ export function TileFocusLayer() {
   const { focus } = useTileEdit();
   const { scheme, colors } = useTheme();
   const win = useWindowDimensions();
-  const ref = useRef<View>(null);
+  const ref = useRef<any>(null);
   const [origin, setOrigin] = useState({ x: 0, y: 0 });
   const appear = useSharedValue(0);
   const phase = focus?.phase ?? null;
@@ -136,7 +136,7 @@ export function TileFocusLayer() {
 }
 
 const st = StyleSheet.create({
-  copy: { position: "absolute", shadowColor: "#000", shadowOpacity: 0.22, shadowRadius: 18, shadowOffset: { width: 0, height: 10 }, elevation: 14 },
+  copy: { position: "absolute" },
   menu: { position: "absolute", borderRadius: 24, borderWidth: 1, paddingVertical: 6, overflow: "hidden", shadowColor: "#000", shadowOpacity: 0.2, shadowRadius: 26, shadowOffset: { width: 0, height: 12 }, elevation: 16 },
   item: { height: 52, flexDirection: "row", alignItems: "center", gap: 14, paddingHorizontal: 18 },
   label: { fontFamily: fonts.medium, fontSize: 17 },

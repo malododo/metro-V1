@@ -64,7 +64,7 @@ function Seg<T extends string>({ items, value, onPick, off, testID }: { items: {
         const no = !!off?.(x.k);
         return (
           <Pressable key={x.k} testID={`${testID}-${x.k}`} disabled={no} onPress={() => (haptic("select"), onPick(x.k))} style={[s.segBtn, on && [s.segOn, { backgroundColor: colors.surface }], no && { opacity: 0.35 }]}>
-            <Text style={[s.segText, { color: on ? colors.onSurface : colors.muted }]} numberOfLines={1}>{t(x.label)}</Text>
+            <Text style={[s.segText, { color: on ? colors.onSurface : colors.muted }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>{t(x.label)}</Text>
           </Pressable>
         );
       })}
@@ -299,7 +299,7 @@ const useStyles = makeStyles((c) => ({
   swLabel: { fontFamily: fonts.regular, fontSize: 15, color: c.onSurface },
   swSub: { fontFamily: fonts.regular, fontSize: 12, color: c.muted },
   seg: { flexDirection: "row", borderRadius: 10, padding: 3 },
-  segBtn: { flex: 1, borderRadius: 8, paddingVertical: 6, alignItems: "center", justifyContent: "center" },
+  segBtn: { flex: 1, borderRadius: 8, paddingVertical: 6, paddingHorizontal: 2, alignItems: "center", justifyContent: "center" },
   segOn: { shadowColor: "#000", shadowOpacity: 0.1, shadowRadius: 3, shadowOffset: { width: 0, height: 1 }, elevation: 1 },
   segText: { fontFamily: fonts.semibold, fontSize: 12.5 },
   badgeGrid: { flexDirection: "row", flexWrap: "wrap", rowGap: 10, paddingVertical: 10 },

@@ -3353,5 +3353,6 @@ const T: Record<string, string> = {
   "les couloirs et les quais": "passadissos i andanes",
   "Plan": "Mapa",
   "sens": "sentit",
+  "Sur la carte et sur l’accueil, un petit compteur : combien d’images par seconde, et la plus lente des dernières secondes.": "Al mapa i a l’inici, un petit comptador: quantes imatges per segon i la més lenta dels últims segons.",
 };
 export default T;

@@ -3353,5 +3353,6 @@ const T: Record<string, string> = {
   "les couloirs et les quais": "переходи й платформи",
   "Plan": "Мапа",
   "sens": "напрямок",
+  "Sur la carte et sur l’accueil, un petit compteur : combien d’images par seconde, et la plus lente des dernières secondes.": "На мапі й на головній — маленький лічильник: скільки кадрів за секунду й найповільніший за останні секунди.",
 };
 export default T;

@@ -3353,5 +3353,6 @@ const T: Record<string, string> = {
   "les couloirs et les quais": "käytävät ja laiturit",
   "Plan": "Kartta",
   "sens": "suunta",
+  "Sur la carte et sur l’accueil, un petit compteur : combien d’images par seconde, et la plus lente des dernières secondes.": "Kartalla ja aloitusnäytöllä pieni laskuri: kuvaa sekunnissa ja hitain viime sekunneilta.",
 };
 export default T;

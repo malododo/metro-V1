@@ -94,7 +94,7 @@ export function TileGrid<K extends string>(p: TileGridProps<K>) {
   const heightStyle = useAnimatedStyle(() => ({ height: hv.value }));
 
   // la place du raccourci tenu, en coordonnées de la fenêtre (pour la couche du dessus)
-  const ref = useRef<View>(null);
+  const ref = useRef<any>(null);
   const svs = useRef<Partial<Record<K, TileSV>>>({});
   const session = useRef({ dragged: false, released: false, canceled: false, lifted: false });
   const dragRef = useRef<{ k: K; start: Box; last: string; until: number; outside: boolean } | null>(null);

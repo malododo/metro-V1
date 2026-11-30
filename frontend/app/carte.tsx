@@ -845,7 +845,7 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
       </Animated.View>
 
       {labo.fps ? <FpsMeter top={insets.top + 8 + 50 + 12} /> : null}
-      {bottomSheet && bottomSheet !== "lines" && bottomSheet !== "follow" ? (
+      {bottomSheet ? (
         <View style={[s.card, { backgroundColor: colors.surface, paddingBottom: insets.bottom + 22 }]} testID="map-rame-card">
           <View style={[s.grab, { backgroundColor: colors.divider }]} />
           {bottomSheet === "rame" && rame ? (

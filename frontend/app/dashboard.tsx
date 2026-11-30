@@ -55,6 +55,7 @@ import { useTransportStyle } from "@/src/transportStyle";
 import { DEFAULT_SCREEN_TILES, MAX_SCREEN_TILES, SCREEN_TILES, ScreenTileKey, useStoredList, WIDE_KEY } from "@/src/shortcuts";
 import { TileGrid } from "@/src/components/TileGrid";
 import { TileFocusLayer } from "@/src/components/TileFocusLayer";
+import { FpsMeter } from "@/src/map/FpsMeter";
 import { TilePicker } from "@/src/components/TilePicker";
 import { canAdd as gridCanAdd, SCREEN_GRID } from "@/src/tileGrid";
 import { closeTileFocus, setTileAdd, stopTileEdit, tilePressBlocked, useTileEdit } from "@/src/tileEdit";
@@ -127,6 +128,7 @@ export default function Dashboard() {
   // la plus grande des trois mesures, pour que le titre ne passe jamais sous l'heure du téléphone
   const topIn = Math.max(safe.top, initialWindowMetrics?.insets.top ?? 0, Platform.OS === "android" ? RNStatusBar.currentHeight ?? 0 : 0);
   const insets = { ...safe, top: topIn };
+  const [laboFlags] = useLabo(); // V11 suite n°2, point 5 : le compteur d'images par seconde, aussi sur l'accueil
   const m = useMetro();
   const { device, profile, v, dash } = m;
   const [refreshing, setRefreshing] = useState(false);
@@ -1041,6 +1043,7 @@ export default function Dashboard() {
       />
       </View>
       <TileFocusLayer />
+      {laboFlags.fps ? <FpsMeter top={insets.top + 64} /> : null}
       {toast ? (
         <View pointerEvents="box-none" style={[s.toastWrap, { bottom: insets.bottom + 96 }]}>
           <View style={[s.toastPill, { backgroundColor: scheme === "dark" ? "#3A3A3C" : "#1C1C1E" }]} testID="home-toast">
