@@ -38,10 +38,13 @@ export function parseLook(raw: unknown): MapLook {
   if (!o || typeof o !== "object") return DEFAULT_LOOK;
   const show = { ...DEFAULT_SHOW };
   for (const { k } of SHOW) if (typeof o.show?.[k] === "boolean") show[k] = o.show[k];
+  const strs = (x: unknown) => (Array.isArray(x) ? x.filter((k) => typeof k === "string").slice(0, 300) : undefined);
   return {
     type: MAP_TYPES.includes(o.type) ? o.type : DEFAULT_LOOK.type,
     detail: DETAILS.includes(o.detail) ? o.detail : DEFAULT_LOOK.detail,
     show,
+    ...(strs(o.hide)?.length ? { hide: strs(o.hide) } : {}),
+    ...(Array.isArray(o.rames) ? { rames: strs(o.rames) ?? [] } : {}),
   };
 }
 

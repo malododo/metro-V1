@@ -33,6 +33,7 @@ import { satelliteHere, velibHere } from "@/src/map/style";
 import { ClockBar, DeepSheet, LineSheet, liveState, PanelBody, PanelHead, RameSheet, RideBar, RideStops, useRames } from "@/src/map/RamesUi";
 import type { Rame } from "@/src/map/rames";
 import { FpsMeter } from "@/src/map/FpsMeter";
+import { AroundPanel, FollowPanel, lineKey, LinesPanel, MapLine, ModeChips } from "@/src/map/LinesUi";
 import { answerPick, MapPick } from "@/src/mapPick";
 import { requestCarte } from "@/src/map/carteStore";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
@@ -148,6 +149,9 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
   const [iso, setIso] = useState<Rame | null>(null);
   const [tilt, setTilt] = useState(false);
   const [deep, setDeep] = useState<{ k: number; hideStreets: boolean } | null>(null);
+  // V11 suite, point 4 : « Lignes sur la carte » ouvert, et la ligne suivie (touchée dans « Autour »)
+  const [linesOpen, setLinesOpen] = useState(false);
+  const [followed, setFollowed] = useState<Line | null>(null);
   const metro = useMetro();
   const [labo] = useLabo();
   const [savedLook, saveLook] = useMapLook();
@@ -373,6 +377,8 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
     }
     if (!st) return;
     haptic("select");
+    setLinesOpen(false);
+    setFollowed(null);
     setSel({ kind: "stop", stop: st });
     Keyboard.dismiss();
   };
@@ -409,12 +415,57 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
   const showResults = !!results && q.trim().length >= 2;
   const rames = useRames(onScreen, center, region?.radiusM ?? 1500, zoom, !!iso);
   const live = liveState(rames);
-  const rameList = rames?.feed.rames ?? [];
-  const rame = rameId ? rameList.find((r) => r.id === rameId) ?? null : null;
-  const ramesView = useMemo(
-    () => (rames ? { feed: rames.feed, skew: rames.skew, sel: rame ? rame.id : null, follow: follow && !!rame, ride: ride && !!rame, line: iso?.line ?? null } : null),
-    [rames, rame?.id, follow, ride, iso?.line], // eslint-disable-line react-hooks/exhaustive-deps
+  // V11 suite, point 4 : seulement les rames des lignes choisies (« Lignes sur la carte » ; toutes si rien n'est choisi)
+  const ramesAllowed = look.rames == null ? null : new Set(look.rames);
+  const rameList = useMemo(
+    () => (rames?.feed.rames ?? []).filter((r) => !ramesAllowed || ramesAllowed.has(lineKey(r.mode, r.code))),
+    [rames, (look.rames ?? []).join(","), look.rames == null], // eslint-disable-line react-hooks/exhaustive-deps
   );
+  const rame = rameId ? rameList.find((r) => r.id === rameId) ?? null : null;
+  const isoLine = iso?.line ?? followed?.id ?? null;
+  const ramesView = useMemo(
+    () =>
+      rames || followed
+        ? { feed: rames ? { ...rames.feed, rames: rameList } : { at: null, now: Date.now() / 1000, ok: null, why: null, rames: [] }, skew: rames?.skew ?? 0, sel: rame ? rame.id : null, follow: follow && !!rame, ride: ride && !!rame, line: isoLine }
+        : null,
+    [rames, rameList, rame?.id, follow, ride, isoLine], // eslint-disable-line react-hooks/exhaustive-deps
+  );
+  // les lignes : les vôtres (Mes lieux), puis celles des stations autour de la vue
+  const mineLines = useMemo<MapLine[]>(() => {
+    const seen = new Set<string>();
+    const out: MapLine[] = [];
+    for (const l of screenLines(device)) {
+      const k = lineKey(l.line.mode, l.line.code);
+      if (seen.has(k)) continue;
+      seen.add(k);
+      out.push({ key: k, line: l.line, label: l.both || !l.direction ? l.station.name : `${l.station.name} → ${l.direction}`, mine: true });
+    }
+    return out;
+  }, [device]);
+  const aroundLines = useMemo<Line[]>(() => {
+    if (!region) return [];
+    const ORDER: string[] = ["rer", "train", "metro", "tram", "bus"];
+    const c = region.center;
+    const r = Math.max(400, region.radiusM);
+    const near = Object.values(stops)
+      .map((st) => ({ st, d: Math.hypot((st.lat - c.lat) * 111000, (st.lon - c.lon) * 111000 * Math.cos((c.lat * Math.PI) / 180)) }))
+      .filter((x) => x.d <= r)
+      .sort((a, b) => a.d - b.d);
+    const seen = new Set<string>();
+    const out: Line[] = [];
+    for (const { st } of near)
+      for (const l of st.lines ?? []) {
+        const k = lineKey(l.mode, l.code);
+        if (seen.has(k) || !shown.has(l.mode ?? "metro")) continue;
+        seen.add(k);
+        out.push(l);
+      }
+    return out.sort((a, b) => ORDER.indexOf(a.mode ?? "metro") - ORDER.indexOf(b.mode ?? "metro"));
+  }, [stops, region, shown]);
+  const allLines = useMemo<MapLine[]>(() => {
+    const keys = new Set(mineLines.map((x) => x.key));
+    return [...mineLines, ...aroundLines.filter((l) => !keys.has(lineKey(l.mode, l.code))).map((l) => ({ key: lineKey(l.mode, l.code), line: l, label: `${t(MODE_LABEL[(l.mode ?? "metro") as TransitMode])} ${l.code}`, mine: false }))];
+  }, [mineLines, aroundLines]);
   const closeRame = () => {
     setRameId(null);
     setFollow(false);
@@ -430,7 +481,7 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
     setFollow(false);
   };
   const riding = ride && !!rame;
-  const bottomSheet = riding ? null : deep ? "deep" : iso ? "line" : rame ? "rame" : null;
+  const bottomSheet = riding ? null : deep ? "deep" : iso ? "line" : rame ? "rame" : linesOpen ? "lines" : followed ? "follow" : null;
 
   return (
     <View style={[s.page, { backgroundColor: colors.surfaceSecondary }]} testID="map-page">
@@ -457,6 +508,7 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
             Keyboard.dismiss();
             setSel(null);
             setPanel(false);
+            setLinesOpen(false);
             if (!follow && !ride) setRameId(null);
           }}
           onLongPress={dropPin}
@@ -612,7 +664,21 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
           </Pressable>
         </View>
       ) : null}
-      {bottomSheet || riding || panel ? null : zoom < (vector ? STATIONS_FROM : STOPS_FROM) ? (
+      {/* V11 suite, point 4 : les filtres par mode, sous la barre */}
+      {!panel && !riding && vector ? <ModeChips look={look} onLook={setLook} top={insets.top + 8 + 50 + 12} right={12 + 46 + 8} /> : null}
+      {bottomSheet || riding || panel ? null : vector && want === "lines" && !sel && zoom >= HUBS_FROM && !(loading && !visible.length) ? (
+        <AroundPanel
+          lines={aroundLines}
+          ramesLive={rameList.length}
+          onLine={(l) => (setSel(null), setRameId(null), setFollowed(l))}
+          onLines={() => (setSel(null), setLinesOpen(true))}
+          velibHere={velibOk}
+          velibOn={look.show.velib}
+          onVelib={() => setLook({ ...savedLook, show: { ...savedLook.show, velib: !look.show.velib } })}
+          onDeep={() => (setRameId(null), setIso(null), setDeep({ k: 1, hideStreets: false }))}
+          bottom={insets.bottom + 18}
+        />
+      ) : zoom < (vector ? STATIONS_FROM : STOPS_FROM) ? (
         <View style={[s.hint, { bottom: 40 + insets.bottom, backgroundColor: colors.surface }]} pointerEvents="none">
           {/* V11 (C07) : la consigne dit toujours ce qu'on peut faire ; de loin, seules les grandes stations sont dessinées
               (et se touchent), de très loin aucune */}
@@ -760,7 +826,7 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
       </Animated.View>
 
       {labo.fps ? <FpsMeter top={insets.top + 8 + 50 + 12} /> : null}
-      {bottomSheet ? (
+      {bottomSheet && bottomSheet !== "lines" && bottomSheet !== "follow" ? (
         <View style={[s.card, { backgroundColor: colors.surface, paddingBottom: insets.bottom + 22 }]} testID="map-rame-card">
           <View style={[s.grab, { backgroundColor: colors.divider }]} />
           {bottomSheet === "rame" && rame ? (
@@ -778,6 +844,11 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
             <DeepSheet k={deep.k} hide={deep.hideStreets} onK={(k) => setDeep({ ...deep, k })} onHide={() => setDeep({ ...deep, hideStreets: !deep.hideStreets })} onClose={() => setDeep(null)} />
           ) : null}
         </View>
+      ) : null}
+      {bottomSheet === "lines" ? (
+        <LinesPanel lines={allLines} look={look} onLook={setLook} alerts={(metro.v?.alerts ?? []) as any} onClose={() => setLinesOpen(false)} bottom={insets.bottom + 16} />
+      ) : bottomSheet === "follow" && followed ? (
+        <FollowPanel line={followed} rames={rameList} alerts={(metro.v?.alerts ?? []) as any} center={center} onClose={() => setFollowed(null)} bottom={insets.bottom + 18} />
       ) : null}
 
       <LayersSheet visible={layersOpen} look={look} onChange={setLook} onClose={() => setLayersOpen(false)} satHere={satHere} velibHere={velibOk} />

@@ -28,7 +28,7 @@ localStorage.setItem("news_seen", {json.dumps(json.dumps("11.0"))});
 done: list[str] = []
 # V10 (minutes GitHub) : « [captures:horaires,carte] » dans le message du commit ne refait que ces parties-là ;
 # « [captures] » seul refait tout. Parties : accueil lieux tuto telephone lieu programme transport horaires carte maj sombre
-# V11 : reveils11 style11 gare11 ; V11 suite : v11s v11t v11u v11v v11s6 v11s7
+# V11 : reveils11 style11 gare11 ; V11 suite : v11s v11t v11u v11v v11s4 v11s6 v11s7
 ONLY = {x.strip() for x in os.environ.get("ONLY", "").split(",") if x.strip()}
 
 
@@ -1335,6 +1335,31 @@ localStorage.setItem("around_open", {json.dumps(json.dumps("0"))});
                 tap(page, "deep-close", 1500)
         if tap(page, "map-3d", 2500):
             shot(page, "v11v-carte-3d", "Point 15 : le bouton 3D devient « 2D »")
+        page.close()
+
+    if want("v11s4"):
+        # V11 suite, points 3 et 4 : la carte — les filtres par mode, « Autour » en bas, « Lignes sur la carte », une ligne suivie
+        page = open_page(ctx, "/carte", 12000)
+        shot(page, "s4-1-carte-repos", "Point 4 : au repos — Tout / Métro / RER / Tram / Bus sous la barre, « Autour » en bas")
+        if tap(page, "map-mode-metro", 1500):
+            shot(page, "s4-2-metro", "Point 4 : le filtre « Métro »")
+            tap(page, "map-mode-all", 1200)
+        if tap(page, "map-around-lines", 2000):
+            shot(page, "s4-3-lignes", "Point 4 : « Lignes sur la carte » — pour chaque ligne, son tracé et ses rames")
+            try:
+                page.locator('[data-testid^="map-line-trace-"]').first.click(timeout=5000)
+                page.wait_for_timeout(1200)
+                shot(page, "s4-4-ligne-cachee", "Point 4 : le tracé d’une ligne éteint")
+            except Exception as e:  # noqa: BLE001
+                done.append(f"interrupteur impossible : {e}"[:200])
+            tap(page, "map-lines-all", 1000)
+            tap(page, "map-lines-ok", 1200)
+        try:
+            page.locator('[data-testid^="map-around-"]:not([data-testid="map-around-lines"]):not([data-testid="map-around-velib"]):not([data-testid="map-around-deep"]):not([data-testid="map-around-live"])').first.click(timeout=5000)
+            page.wait_for_timeout(2500)
+            shot(page, "s4-5-ligne-suivie", "Point 4 : une ligne touchée dans « Autour » : suivie, ses deux sens, les prochaines rames")
+        except Exception as e:  # noqa: BLE001
+            done.append(f"ligne suivie impossible : {e}"[:200])
         page.close()
 
     if want("v11s6"):

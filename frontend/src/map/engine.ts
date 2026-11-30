@@ -120,13 +120,30 @@ export class MapEngine {
       this.pushVelib();
     }
   }
+  // V11 suite, point 3 : les arrêts de l'appli ne repartent vers la carte que s'ils ont changé, et jamais pendant un geste
+  // (avant : à chaque fin de geste, tout le réseau — près de 900 Ko — était renvoyé et redécoupé)
+  private stopsSig = "";
+  private busSig = "";
+  private netAfterGesture = false;
   setStops(list: VectorStop[]) {
+    const sig = list.map((s) => s.id).join(",");
+    if (sig === this.stopsSig) return;
+    this.stopsSig = sig;
     this.appStops = list;
+    if (this.gest) {
+      this.netAfterGesture = true;
+      return;
+    }
     this.pushBus();
     this.pushNet();
   }
   gesture(on: boolean) {
     this.gest = on;
+    if (!on && this.netAfterGesture) {
+      this.netAfterGesture = false;
+      this.pushBus();
+      this.pushNet();
+    }
     if (!on && Object.keys(this.movs).length) this.tick();
   }
   /** la vue après un mouvement (zoom de MapLibre, tuiles de 512) */
@@ -139,6 +156,7 @@ export class MapEngine {
   refill() {
     this.wholeSig = "";
     this.netSig = "";
+    this.busSig = "";
     this.pushNet();
     this.pushBus();
     this.pushVelib();
@@ -372,6 +390,9 @@ export class MapEngine {
 
   // ------------------------------------------------------------ arrêts de bus de l'appli (couche regroupée)
   private pushBus() {
+    const sig = this.appStops.filter((s) => !s.big).map((s) => s.id).join(",");
+    if (sig === this.busSig) return;
+    this.busSig = sig;
     this.emit("qh-bus", {
       type: "FeatureCollection",
       features: this.appStops.filter((s) => !s.big).map((s) => ({ type: "Feature", geometry: { type: "Point", coordinates: [s.lon, s.lat] }, properties: { id: s.id, name: s.name, color: s.color } })),

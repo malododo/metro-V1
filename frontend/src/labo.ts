@@ -31,7 +31,7 @@ export const LABO_FEATURES: LaboFeature[] = [
   { id: "ink_grain", title: "Le grain de l’encre", text: "Une photo de la semaine, tramée en noir et blanc, l’heure dans un coin.", icon: "image", tint: "#8E8E93", ready: true },
   { id: "delay_forecast", title: "Prévision du retard", text: "« Ce bus a souvent 4 min de retard le jeudi matin », avec une heure corrigée.", icon: "chart-line", tint: "#FF3B30", ready: true },
   { id: "share_trip", title: "Partager mon trajet", text: "Un lien en direct qu’un proche ouvre dans son navigateur. Il s’éteint à l’arrivée.", icon: "share-2", tint: "#5856D6", ready: true },
-  { id: "web_map", title: "Ancienne carte", text: "La carte d’avant (page web) au lieu de la nouvelle carte native, si quelque chose cloche.", icon: "map", tint: "#8E8E93", ready: true },
+  { id: "web_map", title: "Carte web ou carte native", text: "Pour comparer : la carte en page web au lieu de la carte native. Avec « Images par seconde », on voit laquelle est la plus douce.", icon: "map", tint: "#8E8E93", ready: true },
   { id: "fireflies", title: "Mode Lucioles", text: "Une demi-heure avant le réveil, l’écran s’éclaircit par étapes de trame.", icon: "sparkles", tint: "#FFCC00", ready: true },
   { id: "fps", title: "Images par seconde", text: "Sur la carte, un petit compteur : combien d’images par seconde, et la plus lente des dernières secondes.", icon: "gauge", tint: "#FF2D55", ready: true },
 ];

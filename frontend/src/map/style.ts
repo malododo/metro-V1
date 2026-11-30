@@ -16,7 +16,7 @@
 export type MapType = "plans" | "transport" | "satellite" | "dark";
 export type Detail = "simple" | "normal" | "all";
 export type Show = { metro: boolean; rer: boolean; tram: boolean; bus: boolean; velib: boolean };
-export type StyleOpts = { type: MapType; detail: Detail; show: Show; dark: boolean; lang: string };
+export type StyleOpts = { type: MapType; detail: Detail; show: Show; dark: boolean; lang: string; hide?: string[] };
 export type MapStyle = { version: 8; name: string; glyphs: string; light?: object; sources: Record<string, object>; layers: Layer[] };
 // une couche MapLibre (forme libre : la spécification est vérifiée par MapLibre lui-même)
 export type Layer = {
@@ -211,8 +211,10 @@ export function mapStyle(o: StyleOpts): MapStyle {
     layout: { "line-cap": "round", "line-join": "round", ...vis(on) },
     paint: { "line-color": color, "line-width": width, "line-opacity": tunnelFade(opacity * p.roadOpacity) },
   });
-  const lineFilter = ["all", ["==", ["get", "kind"], "line"], ["in", ["get", "mode"], ["literal", lines.filter((m) => m !== "bus")]]];
-  const busLineFilter = ["all", ["==", ["get", "kind"], "line"], ["==", ["get", "mode"], "bus"]];
+  // V11 suite, point 4 : les lignes cachées une à une (« Lignes sur la carte »)
+  const shown1 = o.hide?.length ? [["!", ["in", ["concat", ["get", "mode"], ":", ["upcase", ["get", "code"]]], ["literal", o.hide]]]] : [];
+  const lineFilter = ["all", ["==", ["get", "kind"], "line"], ["in", ["get", "mode"], ["literal", lines.filter((m) => m !== "bus")]], ...shown1];
+  const busLineFilter = ["all", ["==", ["get", "kind"], "line"], ["==", ["get", "mode"], "bus"], ...shown1];
   const busLines = lines.includes("bus");
   const stName = (hub: 0 | 1, minzoom: number, size: unknown, offset: number): Layer => ({
     id: hub ? "qh-hub-name" : "qh-st-name", type: "symbol", source: "qh-net", minzoom,

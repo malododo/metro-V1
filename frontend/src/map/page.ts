@@ -4,14 +4,14 @@
 import { mapHtml } from "@/src/map/mapHtml";
 import { ATTRIBUTION, Detail, isDarkMap, lineModes, mapBg, mapStyle, MapType, Show } from "@/src/map/style";
 
-export type PageLook = { type: MapType; detail: Detail; show: Show };
+export type PageLook = { type: MapType; detail: Detail; show: Show; hide?: string[] };
 
 /** Ce que la page reçoit pour un choix de calques : le style complet, son fond, l'attribution, les données à demander. */
 export function styleMessage(p: { look: PageLook; dark: boolean; lang: string; satHere?: boolean }) {
   const { look } = p;
   return {
     type: "style" as const,
-    style: mapStyle({ type: look.type, detail: look.detail, show: look.show, dark: p.dark, lang: p.lang }),
+    style: mapStyle({ type: look.type, detail: look.detail, show: look.show, dark: p.dark, lang: p.lang, hide: look.hide }),
     bg: mapBg(look.type, p.dark),
     dark: isDarkMap(look.type, p.dark) || look.type === "satellite",
     attr: ATTRIBUTION,

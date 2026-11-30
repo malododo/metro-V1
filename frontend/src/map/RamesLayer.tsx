@@ -1,6 +1,6 @@
 // V11 suite (points 15 et 16) : les rames en direct, dans leur propre source de la carte native. Ce petit composant se
-// redessine seul (pas toute la carte) : une image toutes les 16 ms quand peu de rames sont à l'écran, toutes les 33 ms
-// sinon, et 10 fois par seconde pendant un geste (le doigt garde la priorité). Une seule source, une seule passe.
+// redessine seul (pas toute la carte). V11 suite, point 3 : 2 fois par seconde (4 de très près, 10 pour une rame suivie),
+// et rien pendant un geste. Une seule source, une seule passe.
 import React, { useEffect, useMemo, useRef, useState } from "react";
 
 import type { RamesView } from "@/src/map/bridge";
@@ -49,8 +49,10 @@ export function RamesLayer({
       const c = cfg.current;
       if (!c.view) return;
       const { box, zoom } = area.current;
-      const n = c.view.feed.rames.length;
-      const every = busy.current ? 100 : n > 60 ? 33 : 16;
+      // V11 suite, point 3 : pendant un geste, rien (le doigt d'abord) ; sinon 2 fois par seconde, 4 de très près, et 10
+      // pour une rame suivie (la caméra la suit) — au lieu de 60 : la carte n'a plus à tout redécouper sans arrêt
+      if (busy.current) return;
+      const every = c.view.follow || c.view.ride ? 100 : zoom >= 16 ? 250 : 500;
       if (t - last < every) return;
       last = t;
       if (zoom < 12.5) {
