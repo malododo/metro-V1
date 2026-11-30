@@ -424,7 +424,7 @@ function GridTile<K extends string>(p: {
   // le glissement d'un accueil à l'autre attend que ce geste ait échoué (un raccourci tenu garde le doigt)
   const home = useHomeSwipe();
   const pan = usePanGesture({
-    ...(home ? { block: home.pan } : {}),
+    block: home ? home.pan : undefined,
     activateAfterLongPress: p.editing ? 0 : 400,
     minDistance: p.editing ? 6 : 0,
     onActivate: () => {
