@@ -71,7 +71,7 @@ export function FollowSheet({ target, place, followed, onClose, onAdded, addLabe
       both_directions: !grp,
       direction_group: grp ? grp.names : [],
       walk_minutes: time !== target.walk ? time : 0, // 0 : le serveur compte la marche depuis le lieu
-      place_id: place.id,
+      place_id: place.id || null, // V11 : sans lieu enregistré (Ajouter une ligne de la page Transport), aucun lieu
     }).catch(() => undefined);
     qc.invalidateQueries({ queryKey: ["dashboard"] });
     haptic("success");

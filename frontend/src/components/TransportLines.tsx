@@ -10,7 +10,7 @@ import React, { useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, View } from "react-native";
 
 import { haptic } from "@/src/a11y";
-import { fetchAround, orderLines, Place, searchRefetch, searchStations, Station, walkMinutes } from "@/src/api";
+import { fetchAround, homeAddress, orderLines, Place, searchRefetch, searchStations, Station, walkMinutes } from "@/src/api";
 import { DragList } from "@/src/components/DragList";
 import { FollowSheet, FollowTarget } from "@/src/components/FollowSheet";
 import { useGrouped } from "@/src/components/IosList";
@@ -182,7 +182,9 @@ function AddLineSheet({ visible, places, followed, onMap, onAdded, onClose }: { 
   const { colors } = useTheme();
   const m = useMetro();
   const [placeId, setPlaceId] = useState<string | null>(null);
-  const place = places.find((p) => p.id === placeId) ?? places.find((p) => p.icon === "house") ?? places[0] ?? null;
+  // sans lieu enregistré : l'adresse de chez soi (celle du trajet principal) sert de point de départ
+  const home = homeAddress(m.device);
+  const place: Place | null = places.find((p) => p.id === placeId) ?? places.find((p) => p.icon === "house") ?? places[0] ?? (home ? { id: "", name: t("Domicile"), icon: "house", address: home } : null);
   const [q, setQ] = useState("");
   const [deb, setDeb] = useState("");
   const [target, setTarget] = useState<FollowTarget | null>(null);
