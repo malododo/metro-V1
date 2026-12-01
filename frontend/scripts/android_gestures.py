@@ -144,6 +144,16 @@ def home() -> None:
     time.sleep(3)
 
 
+def open_link(path: str, expect: str = "", tries: int = 3, wait: float = 6) -> bool:
+    """Ouvre une page de l'appli par son lien ; recommence si l'appli est restée ailleurs."""
+    for _ in range(tries):
+        sh(f"am start -W -a android.intent.action.VIEW -d 'frontend://{path}' {PKG}")
+        time.sleep(wait)
+        if not expect or find(expect, 10):
+            return True
+    return False
+
+
 def close_focus() -> None:
     b = find("tile-focus-backdrop", 2)
     if b:
@@ -162,11 +172,11 @@ print("Éléments lus sur l'accueil :", sorted(nodes())[:60], flush=True)
 if check("L'accueil s'ouvre", tab is not None, "" if tab else "l'onglet « Mes transports » n'est pas apparu en 90 s"):
     sh(f"input tap {int(tab['x'])} {int(tab['y'])}")
     time.sleep(2.5)
-leave = find("phone-leave", 10)
+leave = find("phone-leave", 40)  # la page se dessine lentement sur l'émulateur
 if not leave:  # plus bas sur la page
     sh("input swipe 540 1600 540 900 400")
     time.sleep(1.5)
-    leave = find("phone-leave", 6)
+    leave = find("phone-leave", 20)
 shot("a1-raccourcis", "« Mes transports » : les raccourcis au repos")
 check("Les raccourcis sont là", leave is not None, "" if leave else "le raccourci « Partir » est introuvable")
 
@@ -241,8 +251,7 @@ if leave:
 
 # 6. La carte : les lignes en tuiles, dessinées par le téléphone lui-même
 t0 = tiles_asked()
-sh(f"am start -W -a android.intent.action.VIEW -d 'frontend:///carte?lat=48.8606&lon=2.347' {PKG}")
-time.sleep(12)
+open_link("/carte?lat=48.8606&lon=2.347", "", 1, 12)
 shot("f1-carte", "La carte à Châtelet (zoom 16) : les lignes en tuiles")
 for dx, dy in ((-350, 0), (0, -450), (420, 300)):
     sh(f"input swipe 540 1300 {540 + dx} {1300 + dy} 350")
@@ -252,8 +261,7 @@ t1 = tiles_asked()
 check("La carte demande ses tuiles au serveur", t1 > t0 >= 0, f"{max(t1 - t0, 0)} tuiles demandées" if t1 >= 0 else "journal du serveur illisible")
 
 # 7. Réglages › Transport
-sh(f"am start -W -a android.intent.action.VIEW -d 'frontend:///reglages/transport' {PKG}")
-time.sleep(5)
+open_link("/reglages/transport", "transport-add-line")
 n = nodes()
 shot("g1-transport", "Réglages › Transport")
 check("La page Transport s'ouvre", bool(pick(n, "transport-add-line")) or any(k.startswith("tline-") for k in n),
