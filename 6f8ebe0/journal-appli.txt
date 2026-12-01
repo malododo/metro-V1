@@ -1,0 +1,13 @@
+--------- beginning of main
+I/ReactNativeJS( 3485): Running "main"
+W/ReactNativeJS( 3485): TaskManager.defineTask: the task "qh-live-trip" was defined after the JavaScript bundle finished loading.
+W/ReactNativeJS( 3485): The call was most likely inside a React component. Components are not mounted when the app is launched in the background. In that case this task will not be defined.
+W/ReactNativeJS( 3485): Call `TaskManager.defineTask` synchronously in the global scope of a module imported at startup.
+W/ReactNativeJS( 3485): TaskManager.defineTask: the task "qh-auto-depart" was defined after the JavaScript bundle finished loading.
+W/ReactNativeJS( 3485): The call was most likely inside a React component. Components are not mounted when the app is launched in the background. In that case this task will not be defined.
+W/ReactNativeJS( 3485): Call `TaskManager.defineTask` synchronously in the global scope of a module imported at startup.
+W/ReactNativeJS( 3485): MapLibre Native [WARN] [Mbgl] {Worker 3}[General]: Invalid geometry in line layer
+W/ReactNativeJS( 3485): MapLibre Native [WARN] [Mbgl-HttpRequest] Request failed due to a permanent error: stream was reset: CANCEL 
+W/ReactNativeJS( 3485): MapLibre Native [WARN] [Mbgl-HttpRequest] Request failed due to a permanent error: stream was reset: CANCEL 
+W/ReactNativeJS( 3485): MapLibre Native [WARN] [Mbgl-HttpRequest] Request failed due to a permanent error: stream was reset: CANCEL 
+W/ReactNativeJS( 3485): MapLibre Native [WARN] [Mbgl-HttpRequest] Request failed due to a permanent error: stream was reset: CANCEL 
