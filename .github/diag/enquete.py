@@ -30,6 +30,23 @@ for p in ["/status", "/map/networks", "/map/network?lat=43.30&lon=5.37", "/map/n
     get(p)
     get(p)
 
+print("=== V12 : tuiles de la carte, État du serveur (Labo)")
+import math
+def tile(lat, lon, z):
+    n = 2 ** z
+    return z, int((lon + 180) / 360 * n), int((1 - math.asinh(math.tan(math.radians(lat))) / math.pi) / 2 * n)
+get("/map/tiles.json")
+for lat, lon, z in [(48.86, 2.35, 12), (48.86, 2.35, 14), (43.30, 5.37, 12), (45.76, 4.84, 13), (48.86, 2.35, 8)]:
+    zz, x, y = tile(lat, lon, z)
+    try:
+        t0 = time.time()
+        with urllib.request.urlopen(urllib.request.Request(B + f"/map/tiles/{zz}/{x}/{y}.pbf", headers={"Accept-Encoding": "gzip"}), timeout=20) as r:
+            body = r.read()
+            print(f"{time.time() - t0:6.2f} s  {len(body):8d} o  tuile {zz}/{x}/{y} ({r.status}, {r.headers.get('Content-Encoding')})")
+    except Exception as e:  # noqa: BLE001
+        print("tuile", zz, x, y, "ÉCHEC", e)
+print(json.dumps(get("/labo/serveur"), ensure_ascii=False)[:900])
+
 print("=== Marseille : contenu du réseau de la carte")
 d = get("/map/network?lat=43.30&lon=5.37", timeout=90)
 if d:
