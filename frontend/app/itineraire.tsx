@@ -19,7 +19,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, Animated, Linking, Modal, Platform, Pressable, ScrollView, Share, View, StyleSheet } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { fetchJourney, Journey, JourneyProfile, MODE_LABEL, placeIcon, searchAddress, searchStations, SearchStation, TransitMode, useDevice } from "@/src/api";
+import { fetchJourney, Journey, JourneyProfile, MODE_LABEL, placeIcon, searchAddress, searchStations, SearchStation, TransitMode, useDevice, searchRefetch } from "@/src/api";
 import { SubPage, TINT, ToggleRow, useGrouped } from "@/src/components/IosList";
 import { Sheet } from "@/src/components/Sheet";
 import { measureRect, Rect } from "@/src/components/ZoomPage";
@@ -1110,7 +1110,7 @@ function RouteEditor({ visible, from, to, field, initial, places, recents, near,
     const h = setTimeout(() => setDeb(q.trim()), 220);
     return () => clearTimeout(h);
   }, [q]);
-  const res = useQuery({ queryKey: ["search", deb, near?.lat], enabled: deb.length >= 2, queryFn: () => searchStations(deb, near?.lat, near?.lon), staleTime: 60000 });
+  const res = useQuery({ queryKey: ["search", deb, near?.lat], enabled: deb.length >= 2, queryFn: () => searchStations(deb, near?.lat, near?.lon), refetchInterval: searchRefetch, staleTime: 60000 });
   const addr = useQuery({ queryKey: ["search-addr", deb], enabled: deb.length >= 3, queryFn: () => searchAddress(deb), staleTime: 60000 });
   const focus = (f: "from" | "to") => {
     setActive(f);

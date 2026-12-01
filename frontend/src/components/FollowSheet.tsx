@@ -7,7 +7,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, View } from "react-native";
 
-import { addLine, fetchDirections, Line, MAX_EXTRAS, Pace, Place, searchStations, Station, useDevice, walkMinutes } from "@/src/api";
+import { addLine, fetchDirections, Line, MAX_EXTRAS, Pace, Place, searchStations, Station, useDevice, walkMinutes, searchRefetch } from "@/src/api";
 import { iosAlert } from "@/src/components/Dialog";
 import { useGrouped } from "@/src/components/IosList";
 import { Sheet } from "@/src/components/Sheet";
@@ -164,7 +164,7 @@ export function StationSearchSheet({ visible, place, pace, onPick, onClose }: { 
   const r = useQuery({
     queryKey: ["station-search", deb, place.address.lat.toFixed(3), place.address.lon.toFixed(3)],
     enabled: visible && deb.length >= 2,
-    queryFn: () => searchStations(deb, place.address.lat, place.address.lon),
+    queryFn: () => searchStations(deb, place.address.lat, place.address.lon), refetchInterval: searchRefetch,
     staleTime: 600000,
   });
   const list = (r.data?.stations ?? []).filter((x) => x.lines?.length).slice(0, 12).map((x) => {

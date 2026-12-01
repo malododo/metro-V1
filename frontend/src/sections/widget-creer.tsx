@@ -11,7 +11,7 @@ import { Pressable, useWindowDimensions, View } from "react-native";
 
 import { useQuery } from "@tanstack/react-query";
 
-import { CITIES, ExtraStop, homeAddress, Line, MODE_LABEL, SearchStation, searchAddress, searchStations, TransitMode } from "@/src/api";
+import { CITIES, ExtraStop, homeAddress, Line, MODE_LABEL, SearchStation, searchAddress, searchStations, TransitMode, searchRefetch } from "@/src/api";
 import { StationSheet } from "@/src/components/StationSheet";
 import { Group, Row, SubPage, useGrouped } from "@/src/components/IosList";
 import { Text, TextInput } from "@/src/components/TText";
@@ -325,7 +325,7 @@ function AskCard({ q, onPick }: { q: string; onPick: (st: SearchStation) => void
   const res = useQuery({
     queryKey: ["widget-ask", term, near?.lat ?? 0],
     enabled: term.length >= 2,
-    queryFn: () => searchStations(term, near?.lat, near?.lon),
+    queryFn: () => searchStations(term, near?.lat, near?.lon), refetchInterval: searchRefetch,
     staleTime: 60000,
   });
   const fits = (l: Line) => !!p.code && l.code.toUpperCase() === p.code && (!p.mode || l.mode === p.mode || (p.mode === "rer" && l.mode === "train"));

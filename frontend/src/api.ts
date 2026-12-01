@@ -1587,8 +1587,11 @@ export type SearchStation = { id: string; name: string; city: string; lat: numbe
 export type SearchLine = Line & { name: string; network: string; network_label: string };
 // V11 suite n°2 (fluidité) : une même recherche (même texte, même coin à ~100 m) ne repart pas au serveur pendant 5 min ;
 // deux écrans qui demandent la même chose en même temps partagent la même réponse
-type StationHits = { stations: SearchStation[]; lines: SearchLine[]; demo: boolean };
+type StationHits = { stations: SearchStation[]; lines: SearchLine[]; demo: boolean; partial?: boolean };
 const searchMemo = new Map<string, { at: number; p: Promise<StationHits> }>();
+/** V11 : pour les useQuery de recherche, redemander une liste partielle (au plus 5 fois, toutes les 2,5 s) */
+export const searchRefetch = (q: { state: { data?: { partial?: boolean }; dataUpdateCount: number } }) =>
+  q.state.data?.partial && q.state.dataUpdateCount < 6 ? 2500 : false;
 export const searchStations = (q: string, lat?: number, lon?: number): Promise<StationHits> => {
   const where = lat != null && lon != null ? `&lat=${lat.toFixed(3)}&lon=${lon.toFixed(3)}` : "";
   const url = `/stations/search?q=${encodeURIComponent(q.trim())}${where}`;
@@ -1596,7 +1599,8 @@ export const searchStations = (q: string, lat?: number, lon?: number): Promise<S
   if (hit && Date.now() - hit.at < 5 * 60000) return hit.p;
   const p = api<StationHits>(url, { timeout: 30000 });
   searchMemo.set(url, { at: Date.now(), p });
-  p.catch(() => searchMemo.delete(url));
+  // une liste encore partielle (une source lente côté serveur) n'est pas gardée : la question suivante la complète
+  p.then((r) => r?.partial && searchMemo.delete(url)).catch(() => searchMemo.delete(url));
   if (searchMemo.size > 80) searchMemo.delete(searchMemo.keys().next().value as string);
   return p;
 };

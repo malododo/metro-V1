@@ -8,7 +8,7 @@ import { ActivityIndicator, Pressable, ScrollView, View } from "react-native";
 import { Text, TextInput } from "@/src/components/TText";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { AddressResult, homeAddress, Line, lineStations, MODE_LABEL, placeIcon, searchAddress, searchStations, SearchLine, SearchStation, stationLines, TransitMode, useDevice } from "@/src/api";
+import { AddressResult, homeAddress, Line, lineStations, MODE_LABEL, placeIcon, searchAddress, searchStations, SearchLine, SearchStation, stationLines, TransitMode, useDevice, searchRefetch } from "@/src/api";
 import { useGrouped } from "@/src/components/IosList";
 import { Sheet } from "@/src/components/Sheet";
 import { StationSheet } from "@/src/components/StationSheet";
@@ -67,7 +67,7 @@ export default function Search() {
   const res = useQuery({
     queryKey: ["search", deb, lat, lon],
     enabled: norm(deb).length >= 2,
-    queryFn: () => searchStations(deb, lat, lon),
+    queryFn: () => searchStations(deb, lat, lon), refetchInterval: searchRefetch,
     staleTime: 5 * 60000,
     placeholderData: keepPreviousData, // on garde la liste pendant qu'on tape
     retry: 2,

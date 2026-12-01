@@ -272,10 +272,16 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
         setResults({ stations: st ?? [], places: (pl ?? []).slice(0, 5) });
         if (st && pl) setSearching(false);
       };
-      searchStations(qq, c.lat, c.lon)
-        .then((r) => r.stations.slice(0, 5))
-        .catch(() => [] as SearchStation[])
-        .then((x) => ((st = x), show()));
+      const ask = (left: number) =>
+        searchStations(qq, c.lat, c.lon)
+          .then((r) => {
+            // V11 : une liste partielle (source lente côté serveur) se complète d'elle-même 2,5 s plus tard
+            if (r.partial && left > 0) setTimeout(() => live && ask(left - 1), 2500);
+            return r.stations.slice(0, 5);
+          })
+          .catch(() => st ?? ([] as SearchStation[]))
+          .then((x) => ((st = x), show()));
+      ask(3);
       if (qq.length >= 3)
         searchAddress(qq, c)
           .catch(() => [] as AddressResult[])

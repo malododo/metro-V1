@@ -9,7 +9,7 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import React, { useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, View } from "react-native";
 
-import { fetchDirections, homeAddress, Line, MAIN_STOP_ID, MODE_ICON, MODE_LABEL, SearchStation, searchStations, Station, stationLines, TransitMode } from "@/src/api";
+import { fetchDirections, homeAddress, Line, MAIN_STOP_ID, MODE_ICON, MODE_LABEL, SearchStation, searchStations, Station, stationLines, TransitMode, searchRefetch } from "@/src/api";
 import { SubPage, useGrouped } from "@/src/components/IosList";
 import { Sheet } from "@/src/components/Sheet";
 import { ScreenLine, screenLines } from "@/src/components/LineSheet";
@@ -123,7 +123,7 @@ export default function Timetables() {
   const found = useQuery({
     queryKey: ["tt-search", deb, near?.lat ?? 0],
     enabled: deb.length >= 2 && !line && !station,
-    queryFn: () => searchStations(deb, near?.lat, near?.lon),
+    queryFn: () => searchStations(deb, near?.lat, near?.lon), refetchInterval: searchRefetch,
     staleTime: 60000,
     placeholderData: keepPreviousData, // V11 suite n°2 : la liste reste pendant qu'on tape (pas de clignotement)
   });

@@ -332,7 +332,8 @@ export class MapEngine {
     this.stampsMem = m;
     diskPut("qh-net-stamps", JSON.stringify(m));
   }
-  /** les autres villes à métro ou tram, gardées sur le téléphone une à une, sans gêner (tous les trois jours) */
+  /** les autres villes à métro ou tram, gardées sur le téléphone une à une, sans gêner (une fois par semaine : les tracés
+   *  changent rarement, et la ville regardée se rafraîchit d’elle-même toutes les 12 h) */
   private async prefetch() {
     if (this.prefetched || !this.index || this.dead) return;
     this.prefetched = true;
@@ -341,7 +342,7 @@ export class MapEngine {
     for (const x of list) {
       if (this.dead) return;
       const nu = this.netUrl(x.lat, x.lon);
-      if (Date.now() - (this.stamps()[nu] ?? 0) < 3 * 24 * 3600000 || this.busyUrls[nu]) continue;
+      if (Date.now() - (this.stamps()[nu] ?? 0) < 7 * 24 * 3600000 || this.busyUrls[nu]) continue;
       while (this.gest && !this.dead) await new Promise((r) => setTimeout(r, 500));
       try {
         const text = await (await fetch(nu)).text();

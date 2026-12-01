@@ -4691,6 +4691,8 @@ async def stations_search(q: str, lat: Optional[float] = None, lon: Optional[flo
         if not failed:
             cache_set(key, hit, 86400 if hit["stations"] or hit["lines"] else 600)
         else:
+            if pending:
+                hit["partial"] = True  # V11 : l'appli redemande dans 2,5 s et reçoit alors la recherche complète
             if hit["stations"] or hit["lines"]:
                 cache_set(key, hit, 60)
             if pending:
@@ -4710,7 +4712,7 @@ async def stations_search(q: str, lat: Optional[float] = None, lon: Optional[flo
         if any(norm(o["name"]) == norm(s["name"]) and haversine_m(o["lat"], o["lon"], s["lat"], s["lon"]) < 250 for o in seen):
             continue
         seen.append(s)
-    return {"stations": seen[:12], "lines": hit["lines"][:8], "demo": prim_key() is None}
+    return {"stations": seen[:12], "lines": hit["lines"][:8], "demo": prim_key() is None, "partial": bool(hit.get("partial"))}
 
 
 def search_rank(q: str, name: str, dist: Optional[int]) -> tuple:
