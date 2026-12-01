@@ -3468,6 +3468,7 @@ _LINES_CACHE: "OrderedDict[str, tuple]" = OrderedDict()
 LINE_LEVELS = ((14.5, "fine"), (12.5, "mid"), (0.0, "coarse"))  # zoom de l'appli (tuiles de 256 px) → finesse
 
 
+MAP_BUILD = os.environ.get("MAP_BUILD", "1") != "0"  # V11 (1/12) : 0 sur le VPS, les cartes viennent de GitHub
 _TRACES_SEEN: dict = {}
 TRACES_KEEP = int(os.environ.get("TRACES_KEEP") or "4")
 
@@ -3759,10 +3760,16 @@ async def _network_payload(lat: float, lon: float, modes: str = "metro,rer,train
     # suite, sans relire les tracés
     disk = _net_disk_get(key, stale_ok=True)
     if disk is not None:
-        if _net_disk_age(key) > 10 * 86400 and (key not in _NET_REBUILD or _NET_REBUILD[key].done()):
+        if MAP_BUILD and _net_disk_age(key) > 10 * 86400 and (key not in _NET_REBUILD or _NET_REBUILD[key].done()):
             _NET_REBUILD[key] = asyncio.create_task(_network_build(lat, lon, nets, want, key))
         _NETWORK_CACHE[key] = (time.time() + 6 * 3600, disk, 3600)
         return disk, 3600
+    # V11 (1/12, mémoire) : sur le VPS, MAP_BUILD=0 : les villes viennent préparées par GitHub (build_maps.py) ; le
+    # serveur ne lit plus jamais les horaires des réseaux pour la carte (des centaines de Mo chaque fois)
+    if not MAP_BUILD:
+        import gzip
+        body = json.dumps({"type": "FeatureCollection", "features": [], "loading": True, "networks": nets}, separators=(",", ":")).encode()
+        return gzip.compress(body, 6), 0
     # V11 (fluidité du serveur) : jamais vu : il se prépare en arrière-plan (un à la fois) et la réponse part tout de suite,
     # « en préparation » ; la carte redemande d'elle-même quelques secondes plus tard (avant : jusqu'à 60 s d'attente, et
     # plusieurs villes préparées en même temps saturaient le serveur)
