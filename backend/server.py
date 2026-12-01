@@ -6248,6 +6248,35 @@ _status_check: dict = {"at": 0.0}
 _STARTED_AT = time.time()  # V10, point 24 : depuis quand le serveur tourne sans redémarrer (netcup tient-il ?)
 
 
+@api_router.get("/labo/serveur")
+async def labo_serveur():
+    """V12 (1/12) : Réglages › Labo › État du serveur. La mémoire maintenant (cgroup du conteneur), la dernière mesure de la
+    veille (deploy/veille.sh : temps de réponse, alerte), le temps réel, les cartes préparées par GitHub. Rien de privé."""
+    def rd(p):
+        try:
+            return Path(p).read_text().strip()
+        except OSError:
+            return ""
+    cur, mx = rd("/sys/fs/cgroup/memory.current"), rd("/sys/fs/cgroup/memory.max")
+    mem = {"used_mb": round(int(cur) / 1e6) if cur.isdigit() else None,
+           "max_mb": round(int(mx) / 1e6) if mx.isdigit() else None}
+    try:
+        veille = json.loads(rd("/veille/etat.json") or "{}")
+    except ValueError:
+        veille = {}
+    veille.pop("usage", None)
+    cartes = {"date": None, "ready": 0, "total": 0}
+    txt = rd(NET_PREBUILT / "LISEZ-MOI.txt")
+    if txt:
+        lines = txt.splitlines()
+        m = re.search(r"(\d{4}-\d{2}-\d{2} \d{2}:\d{2}) UTC", lines[0])
+        cartes = {"date": m.group(1) if m else None, "ready": sum(" PRÊT" in x for x in lines[1:]),
+                  "total": sum(" : " in x for x in lines[1:])}
+    has_key = prim_key() is not None
+    return {"memory": mem, "veille": veille, "cartes": cartes, "uptime_h": round((time.time() - _STARTED_AT) / 3600, 1),
+            "live": has_key and _prim_last["ok"] is not False}
+
+
 @api_router.get("/status")
 async def server_status(check: bool = False):
     """État du serveur pour l'appli : horaires en temps réel (clé PRIM présente et acceptée) ou démonstration.

@@ -54,6 +54,8 @@ if [ "$(git rev-parse HEAD)" != "$(git rev-parse origin/main)" ]; then
 fi
 cd /opt/quai
 bash deploy/web-copy.sh
+# V12 (1/12) : la veille du serveur (mémoire, temps de réponse, e-mail d'alerte) ; elle mesure toutes les 10 minutes
+bash deploy/veille.sh || true
 # V11 (D24) : une fois par semaine, le ménage de Docker (relevé du 29/11 : 7,9 Go de volumes sans conteneur, 1 Go de cache de construction ;
 # l'image des captures reste). Les volumes nommés en service (base, caches, Caddy) ne sont pas touchés.
 STAMP=/opt/quai-prune.stamp

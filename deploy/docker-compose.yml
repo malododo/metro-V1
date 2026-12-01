@@ -20,6 +20,8 @@ services:
       # V11 (1/12) : les cartes des grandes villes préparées chaque semaine par GitHub (branche « cartes », recopiée par
       # update.sh dans /opt/quai-cartes/current) ; le serveur les sert sans rien recalculer
       - /opt/quai-cartes:/cartes-root:ro
+      # V12 (1/12) : l'état mesuré par la veille (deploy/veille.sh), montré dans Réglages › Labo › État du serveur
+      - /opt/quai-veille:/veille:ro
       - ./ota-keys:/ota-keys:ro
     restart: unless-stopped          # redémarre tout seul s'il plante, et au démarrage du serveur
     mem_limit: 3g                    # le serveur a 4 Go : on en laisse pour le système et Caddy

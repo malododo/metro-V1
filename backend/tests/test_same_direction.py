@@ -33,3 +33,10 @@ def test_tableau_de_bord_funiculaire():
     assert matches_direction("Funiculaire Gare haute", ["Funiculaire de Montmartre - Gare haute"])
     assert not matches_direction("Funiculaire Gare basse", ["Funiculaire de Montmartre - Gare haute"])
     assert not matches_direction("Nation", ["Porte Dauphine"])
+
+
+def test_labo_serveur_sans_veille():
+    """V12 : la page Labo › État du serveur répond même sans veille ni cartes (développement, CI)."""
+    import asyncio
+    r = asyncio.run(S.labo_serveur())
+    assert set(r) >= {"memory", "veille", "cartes", "uptime_h", "live"}

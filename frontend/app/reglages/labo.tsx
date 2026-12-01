@@ -6,7 +6,7 @@ import Lucide from "@react-native-vector-icons/lucide";
 import { useState } from "react";
 import { Pressable, View } from "react-native";
 
-import { Group, SubPage, useGrouped } from "@/src/components/IosList";
+import { Group, Row, SubPage, TINT, useGrouped } from "@/src/components/IosList";
 import { ReportSheet } from "@/src/components/ReportSheet";
 import { SwitchRow } from "@/src/components/SettingsKit";
 import { Text } from "@/src/components/TText";
@@ -72,6 +72,11 @@ export default function Labo() {
         ))}
       </Group>
       {LABO_FEATURES.some((f) => !f.ready) ? <Text style={[s.note, { color: colors.muted }]}>{t("« bientôt » : l’interrupteur est prêt, la fonction arrive dans une prochaine version.")}</Text> : null}
+
+      {/* V12 : l'état du serveur (mémoire, temps de réponse, cartes, alerte par e-mail) */}
+      <Group>
+        <Row testID="labo-serveur" icon="server" tint={TINT.gray} label="État du serveur" onPress={() => router.push("/reglages/labo-serveur" as any)} />
+      </Group>
 
       <Pressable testID="labo-report" onPress={() => setReport(true)} style={({ pressed }: { pressed: boolean }) => [s.report, { backgroundColor: g.card }, pressed && { opacity: 0.7 }]}>
         <Lucide name="message-square-warning" size={18} color={colors.brandPrimary} />
