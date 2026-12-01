@@ -1420,6 +1420,35 @@ localStorage.setItem("around_open", {json.dumps(json.dumps("0"))});
             done.append(f"résultat impossible : {e}"[:200])
         page.close()
 
+    if want("v11tr"):
+        # V11 (PDF suite n°2, point 8) : la page Transport comme les réglages d'iOS — Sur l'écran (« − » rouge) et En réserve
+        # (« + » vert), la poignée à droite, « Ajouter une ligne » qui ouvre sa feuille sur place
+        try:
+            page = open_page(ctx, "/reglages/transport", 7000)
+            page.evaluate("() => document.querySelectorAll('[data-testid^=\"tline-\"]')[0]?.scrollIntoView({block: 'center'})")
+            page.wait_for_timeout(700)
+            shot(page, "v11tr-transport", "Point 8 : Sur l’écran · N sur 4, En réserve, Ajouter une ligne")
+            up = page.locator('[data-testid^="tline-up-"]')
+            if up.count():
+                up.first.click()
+                page.wait_for_timeout(1800)
+                shot(page, "v11tr-transport-plus", "Point 8 : « + » vert : la ligne monte sur l’écran (2 sur 4)")
+                down = page.locator('[data-testid^="tline-down-"]')
+                if down.count() > 1:
+                    down.last.click()
+                    page.wait_for_timeout(1800)
+                    shot(page, "v11tr-transport-moins", "Point 8 : « − » rouge : elle redescend dans la réserve")
+            page.get_by_test_id("transport-add-line").first.click()
+            page.wait_for_timeout(3500)
+            shot(page, "v11tr-ajouter", "Point 8 : Ajouter une ligne — la recherche, les stations proches, Choisir sur la carte")
+            st = page.get_by_test_id("add-line-st-0")
+            if st.count():
+                st.first.click()
+                page.wait_for_timeout(3000)
+                shot(page, "v11tr-ajouter-sens", "Point 8 : la ligne et le sens, puis « Ajouter à l’écran »")
+            page.close()
+        except Exception as e:  # noqa: BLE001
+            done.append(f"v11tr impossible : {e}"[:200])
     if want("v11n2"):
         # V11 suite n°2 (planches A à G) : les raccourcis comme HyperOS 3 — l'appui long (soulevé, flou), on bouge pour
         # déplacer ou on lâche pour le menu en verre et l'arc ; la taille (arc, − et +) ; plus de place ; Changer,

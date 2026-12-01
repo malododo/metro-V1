@@ -286,3 +286,16 @@ console.log("Bugs V10 : tous les tests passent");
   assert.equal(G.used(["message", "drawing"], sz({ message: 1 }), S), 3);
   console.log("raccourcis HyperOS (grille) : ok");
 }
+
+// V11 (page Transport) : glisser une ligne d'un groupe à l'autre change le nombre de lignes sur l'écran
+{
+  const { afterDrag, movedId } = await import("../src/transportRules.ts");
+  const eq = (a, b, m) => { if (a !== b) throw new Error(`${m} : ${a} au lieu de ${b}`); };
+  eq(movedId(["A", "B", "C", "D"], ["B", "C", "A", "D"]), "A", "ligne glissée");
+  eq(afterDrag(["A", "B", "C", "D"], ["A", "D", "B", "C"], 2, 4), 3, "montée de la réserve");
+  eq(afterDrag(["A", "B", "C", "D"], ["B", "C", "A", "D"], 2, 4), 1, "descendue dans la réserve");
+  eq(afterDrag(["A", "B", "C", "D", "E"], ["E", "A", "B", "C", "D"], 4, 4), 4, "écran plein : le nombre reste");
+  eq(afterDrag(["A", "B", "C", "D"], ["B", "A", "C", "D"], 2, 4), 2, "rangée dans son groupe");
+  eq(afterDrag(["A", "B", "C", "D"], ["A", "B", "D", "C"], 2, 4), 2, "rangée dans la réserve");
+  console.log("page Transport (Sur l’écran / En réserve) : ok");
+}

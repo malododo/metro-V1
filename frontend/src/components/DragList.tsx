@@ -16,10 +16,12 @@ type Props<T> = {
   render: (it: T, i: number, handle: React.ReactNode, dragging: boolean) => React.ReactNode;
   onOrder: (keys: string[]) => void;
   separator?: (i: number) => React.ReactNode; // entre la ligne i et la suivante (hors geste)
+  /** V11 (page Transport) : un séparateur qui reste visible pendant le geste (le titre « En réserve ») */
+  keepSeparator?: (i: number) => boolean;
   testID?: string;
 };
 
-export function DragList<T>({ items, keyOf, render, onOrder, separator, testID }: Props<T>) {
+export function DragList<T>({ items, keyOf, render, onOrder, separator, keepSeparator, testID }: Props<T>) {
   const { colors } = useTheme();
   const lock = useContext(ScrollLock);
   const nudge = useContext(ScrollNudge);
@@ -179,7 +181,7 @@ export function DragList<T>({ items, keyOf, render, onOrder, separator, testID }
             {render(it, i, handle, me)}
             {/* V11 (BUG 3) : le trait reste toujours là (caché pendant le geste) : les hauteurs ne changent plus quand on
                 attrape une ligne, et aucune ne paraît plus haute que l'autre */}
-            {separator && i < items.length - 1 ? <View style={{ opacity: held ? 0 : 1 }}>{separator(i)}</View> : null}
+            {separator && i < items.length - 1 ? <View style={{ opacity: held && !keepSeparator?.(i) ? 0 : 1 }}>{separator(i)}</View> : null}
           </Animated.View>
         );
       })}

@@ -3410,5 +3410,13 @@ const T: Record<string, string> = {
   "Voir le détail": "Mostra el detall",
   "Mon écran et Mes transports": "La meva pantalla i Els meus transports",
   "Deux onglets, deux rôles clairs": "Dues pestanyes, dos papers clars",
+  "L’écran est plein.": "La pantalla és plena.",
+  "Les lignes montrées sur l’écran, dans l’ordre.": "Les línies que es veuen a la pantalla, en ordre.",
+  "Mettre en réserve": "Passa a reserva",
+  "Montrer sur l’écran": "Mostra a la pantalla",
+  "Une station, une ligne…": "Una estació, una línia…",
+  "Près de": "A prop de",
+  "Ajouter à l’écran": "Afegeix a la pantalla",
+  "sur": "de",
 };
 export default T;

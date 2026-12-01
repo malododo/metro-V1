@@ -12,8 +12,7 @@ import { Text } from "@/src/components/TText";
 import { cardStyleLabel } from "@/src/api";
 import { EinkPreview } from "@/src/components/EinkPreview";
 import { GareSheet } from "@/src/components/GareSheet";
-import { ScreenCount } from "@/src/components/ScreenCount";
-import { ScreenLinesList } from "@/src/components/ScreenLinesList";
+import { TransportLines } from "@/src/components/TransportLines";
 import { AfterTransition, Group, MenuOption, MenuRow, Row, SubPage, TINT, ToggleRow } from "@/src/components/IosList";
 import { Segmented } from "@/src/components/ui";
 import { t } from "@/src/i18n";
@@ -62,13 +61,8 @@ export default function TransportSettings() {
           chaque case choisit sa ligne) */}
       {style !== "gare" && style !== "custom" ? (
         <>
-          <Text style={s.head}>{t("Lignes sur l’écran")}</Text>
-          <ScreenCount />
-          <Text style={s.head}>{t("Mes lignes, dans l’ordre")}</Text>
-          <ScreenLinesList draggable footer="" />
-          <Group>
-            <Row testID="transport-add-line" icon="plus" tint={TINT.blue} label="Ajouter une ligne" chevron={false} onPress={() => router.push("/carte?want=lines" as any)} />
-          </Group>
+          {/* V11 (PDF suite n°2, point 8) : « Sur l'écran » et « En réserve », comme les réglages d'iOS */}
+          <TransportLines />
         </>
       ) : null}
 

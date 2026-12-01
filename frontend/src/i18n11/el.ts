@@ -3410,5 +3410,13 @@ const T: Record<string, string> = {
   "Voir le détail": "Δείτε λεπτομέρειες",
   "Mon écran et Mes transports": "Η Οθόνη μου και οι Μετακινήσεις μου",
   "Deux onglets, deux rôles clairs": "Δύο καρτέλες, δύο σαφείς ρόλοι",
+  "L’écran est plein.": "Η οθόνη είναι γεμάτη.",
+  "Les lignes montrées sur l’écran, dans l’ordre.": "Οι γραμμές στην οθόνη, με τη σειρά.",
+  "Mettre en réserve": "Μετακίνηση στην εφεδρεία",
+  "Montrer sur l’écran": "Εμφάνιση στην οθόνη",
+  "Une station, une ligne…": "Ένας σταθμός, μια γραμμή…",
+  "Près de": "Κοντά σε",
+  "Ajouter à l’écran": "Προσθήκη στην οθόνη",
+  "sur": "από",
 };
 export default T;

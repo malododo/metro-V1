@@ -3410,5 +3410,13 @@ const T: Record<string, string> = {
   "Voir le détail": "Докладніше",
   "Mon écran et Mes transports": "«Мій екран» і «Мій транспорт»",
   "Deux onglets, deux rôles clairs": "Дві вкладки, дві чіткі ролі",
+  "L’écran est plein.": "Екран заповнений.",
+  "Les lignes montrées sur l’écran, dans l’ordre.": "Лінії на екрані, по порядку.",
+  "Mettre en réserve": "Перемістити в резерв",
+  "Montrer sur l’écran": "Показати на екрані",
+  "Une station, une ligne…": "Станція, лінія…",
+  "Près de": "Поруч із",
+  "Ajouter à l’écran": "Додати на екран",
+  "sur": "з",
 };
 export default T;

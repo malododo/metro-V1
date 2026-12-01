@@ -3410,5 +3410,13 @@ const T: Record<string, string> = {
   "Voir le détail": "Se detaljer",
   "Mon écran et Mes transports": "Min skjerm og Min transport",
   "Deux onglets, deux rôles clairs": "To faner, to klare roller",
+  "L’écran est plein.": "Skjermen er full.",
+  "Les lignes montrées sur l’écran, dans l’ordre.": "Linjene på skjermen, i rekkefølge.",
+  "Mettre en réserve": "Flytt til reserve",
+  "Montrer sur l’écran": "Vis på skjermen",
+  "Une station, une ligne…": "En stasjon, en linje…",
+  "Près de": "Nær",
+  "Ajouter à l’écran": "Legg til på skjermen",
+  "sur": "av",
 };
 export default T;

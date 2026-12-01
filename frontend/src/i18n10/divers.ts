@@ -348,6 +348,16 @@ export const D: Record<string, Row10> = {
   "Voir le détail": ["See details", "Vedi i dettagli", "Details ansehen", "查看详情", "Ver el detalle", "Ver detalhes", "विवरण देखें", "Подробнее", "Details bekijken", "Ayrıntıları gör", "詳細を見る", "자세히 보기"],
   "Mon écran et Mes transports": ["My screen and My transport", "Il mio schermo e I miei trasporti", "Mein Bildschirm und Meine Verbindungen", "我的屏幕和我的出行", "Mi pantalla y Mis transportes", "Minha tela e Meus transportes", "मेरी स्क्रीन और मेरे सफ़र", "«Мой экран» и «Мой транспорт»", "Mijn scherm en Mijn vervoer", "Ekranım ve Ulaşımım", "マイ画面とマイ交通", "내 화면과 내 교통"],
   "Deux onglets, deux rôles clairs": ["Two tabs, two clear roles", "Due schede, due ruoli chiari", "Zwei Tabs, zwei klare Rollen", "两个标签页，分工清晰", "Dos pestañas, dos funciones claras", "Duas abas, dois papéis claros", "दो टैब, दो साफ़ भूमिकाएँ", "Две вкладки, две понятные роли", "Twee tabbladen, twee duidelijke rollen", "İki sekme, iki net görev", "2つのタブ、はっきりした役割", "두 개의 탭, 분명한 역할"],
+  // V11 : page Transport, Sur l’écran et En réserve
+  "Sur l’écran": ["On the screen", "Sullo schermo", "Auf dem Bildschirm", "屏幕上", "En la pantalla", "Na tela", "स्क्रीन पर", "На экране", "Op het scherm", "Ekranda", "画面に表示", "화면에"],
+  "L’écran est plein.": ["The screen is full.", "Lo schermo è pieno.", "Der Bildschirm ist voll.", "屏幕已满。", "La pantalla está llena.", "A tela está cheia.", "स्क्रीन भर गई है।", "Экран заполнен.", "Het scherm is vol.", "Ekran dolu.", "画面がいっぱいです。", "화면이 가득 찼어요."],
+  "Les lignes montrées sur l’écran, dans l’ordre.": ["The lines shown on the screen, in order.", "Le linee mostrate sullo schermo, in ordine.", "Die Linien auf dem Bildschirm, der Reihe nach.", "屏幕上显示的线路，按顺序。", "Las líneas que se ven en la pantalla, en orden.", "As linhas mostradas na tela, em ordem.", "स्क्रीन पर दिखने वाली लाइनें, क्रम से।", "Линии на экране, по порядку.", "De lijnen op het scherm, op volgorde.", "Ekranda gösterilen hatlar, sırasıyla.", "画面に表示する路線（順番どおり）。", "화면에 보이는 노선, 순서대로."],
+  "Mettre en réserve": ["Move to reserve", "Metti in riserva", "In Reserve legen", "移到备用", "Pasar a reserva", "Mover para reserva", "रिज़र्व में रखें", "Убрать в резерв", "Naar reserve", "Yedeğe al", "控えに移す", "예비로 옮기기"],
+  "Montrer sur l’écran": ["Show on the screen", "Mostra sullo schermo", "Auf dem Bildschirm zeigen", "在屏幕上显示", "Mostrar en la pantalla", "Mostrar na tela", "स्क्रीन पर दिखाएँ", "Показать на экране", "Op het scherm tonen", "Ekranda göster", "画面に表示", "화면에 보이기"],
+  "Une station, une ligne…": ["A station, a line…", "Una stazione, una linea…", "Eine Station, eine Linie…", "车站或线路…", "Una estación, una línea…", "Uma estação, uma linha…", "कोई स्टेशन, कोई लाइन…", "Станция, линия…", "Een station, een lijn…", "Bir istasyon, bir hat…", "駅や路線…", "역, 노선…"],
+  "Près de": ["Near", "Vicino a", "In der Nähe von", "附近：", "Cerca de", "Perto de", "के पास", "Рядом с", "Bij", "Yakın:", "近く：", "근처:"],
+  "Ajouter à l’écran": ["Add to the screen", "Aggiungi allo schermo", "Zum Bildschirm hinzufügen", "添加到屏幕", "Añadir a la pantalla", "Adicionar à tela", "स्क्रीन में जोड़ें", "Добавить на экран", "Aan het scherm toevoegen", "Ekrana ekle", "画面に追加", "화면에 추가"],
+  "sur": ["of", "su", "von", "/", "de", "de", "में से", "из", "van", "/", "/", "/"],
 };
 
 // Gabarits avec valeurs : « Dans {0} min » (voir PATTERNS dans src/i18n.dict.ts)

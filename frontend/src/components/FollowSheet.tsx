@@ -26,7 +26,7 @@ export const lineName = (l: Line) => (l.mode === "rer" ? `RER ${l.code}` : `${t(
 export const followLabel = (l: Line) =>
   t(l.mode === "rer" ? `Suivre le RER ${l.code}` : l.mode === "bus" ? `Suivre le bus ${l.code}` : l.mode === "tram" ? `Suivre le tram ${l.code}` : l.mode === "train" ? `Suivre le train ${l.code}` : `Suivre la ligne ${l.code}`);
 
-export function FollowSheet({ target, place, followed, onClose }: { target: FollowTarget | null; place: Place; followed: { stationId: string; lineId: string }[]; onClose: () => void }) {
+export function FollowSheet({ target, place, followed, onClose, onAdded, addLabel }: { target: FollowTarget | null; place: Place; followed: { stationId: string; lineId: string }[]; onClose: () => void; onAdded?: (id: string) => void; addLabel?: string }) {
   const s = useStyles();
   const g = useGrouped();
   const { colors } = useTheme();
@@ -62,8 +62,9 @@ export function FollowSheet({ target, place, followed, onClose }: { target: Foll
       return;
     }
     const grp = groups.find((x) => x.name === dir);
+    const id = `x${Date.now().toString(36)}`;
     addLine({
-      id: `x${Date.now().toString(36)}`,
+      id,
       station: { id: st.id, name: st.name, lat: st.lat, lon: st.lon, distance_m: st.distance_m, lines: st.lines },
       line,
       direction: grp ? grp.name : null,
@@ -74,6 +75,7 @@ export function FollowSheet({ target, place, followed, onClose }: { target: Foll
     }).catch(() => undefined);
     qc.invalidateQueries({ queryKey: ["dashboard"] });
     haptic("success");
+    onAdded?.(id);
     onClose();
   };
 
@@ -143,7 +145,7 @@ export function FollowSheet({ target, place, followed, onClose }: { target: Foll
         ) : null}
 
         <View style={{ marginTop: 14 }}>
-          <PrimaryButton testID="follow-go" label={line ? followLabel(line) : t("Suivre")} disabled={!line} onPress={follow} />
+          <PrimaryButton testID="follow-go" label={addLabel ? t(addLabel) : line ? followLabel(line) : t("Suivre")} disabled={!line} onPress={follow} />
         </View>
       </View>
     </Sheet>

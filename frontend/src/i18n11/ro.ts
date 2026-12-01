@@ -3410,5 +3410,13 @@ const T: Record<string, string> = {
   "Voir le détail": "Vezi detaliile",
   "Mon écran et Mes transports": "Ecranul meu și Transporturile mele",
   "Deux onglets, deux rôles clairs": "Două file, două roluri clare",
+  "L’écran est plein.": "Ecranul e plin.",
+  "Les lignes montrées sur l’écran, dans l’ordre.": "Liniile afișate pe ecran, în ordine.",
+  "Mettre en réserve": "Mută în rezervă",
+  "Montrer sur l’écran": "Arată pe ecran",
+  "Une station, une ligne…": "O stație, o linie…",
+  "Près de": "Lângă",
+  "Ajouter à l’écran": "Adaugă pe ecran",
+  "sur": "din",
 };
 export default T;
