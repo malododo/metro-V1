@@ -159,7 +159,9 @@ def close_focus() -> None:
     b = find("tile-focus-backdrop", 2)
     if b:
         sh(f"input tap {int(b['left'] + 40 * DP)} {int(b['top'] + b['h'] * 0.85)}")
-        time.sleep(1)
+        end = time.time() + 8
+        while time.time() < end and pick(nodes(), "tile-focus-backdrop"):
+            time.sleep(0.5)
 
 
 dens = re.findall(r"\d+", sh("wm density"))
@@ -192,14 +194,14 @@ check("Les raccourcis sont là", leave is not None, "" if leave else "le raccour
 
 if leave:
     # 1. Un appui court ne fait pas bouger le raccourci (« dès que j'en touche un il bouge sans raison »)
-    before = find("phone-leave", 3)
+    before = find("phone-leave", 3) or leave
     sh(f"input tap {int(before['x'])} {int(before['y'])}")
-    time.sleep(1.8)
+    time.sleep(3)
     shot("b1-appui-court", "Un appui court : il s'ouvre, il ne bouge pas")
-    if not find("home-tabs", 2):
-        sh("input keyevent KEYCODE_BACK")
-        time.sleep(2)
     after = find("phone-leave", 6)
+    if not after:  # il a ouvert une autre page : on revient
+        sh("input keyevent KEYCODE_BACK")
+        after = find("phone-leave", 12)
     moved = after is None or abs(after["x"] - before["x"]) > 6 or abs(after["y"] - before["y"]) > 6
     check("Un appui court ne déplace pas le raccourci", not moved,
           "" if not moved else f"il est passé de {before['x']:.0f},{before['y']:.0f} à {after and (round(after['x']), round(after['y']))}")
@@ -208,7 +210,8 @@ if leave:
     # 2. Appui long puis lâché sans bouger : le menu et l'arc (« si je touche longtemps rien n'apparaît »)
     c = find("phone-leave", 4) or before
     sh(f"input swipe {int(c['x'])} {int(c['y'])} {int(c['x'])} {int(c['y'])} 900")
-    time.sleep(1.2)
+    find("shortcut-menu-change", 10)  # l'émulateur est lent : on attend le menu jusqu'à 10 s
+    time.sleep(0.8)
     n = nodes()
     shot("c1-menu", "Appui long (0,9 s) puis lâché : le menu en verre et l'arc")
     check("Appui long → le menu apparaît", bool(pick(n, "shortcut-menu-change")), "" if pick(n, "shortcut-menu-change") else "pas de menu après l'appui long")
@@ -218,7 +221,7 @@ if leave:
     arc = pick(n, "tile-arc")
     if arc:
         sh(f"input swipe {int(arc['x'])} {int(arc['y'])} {int(arc['x'] + 90 * DP)} {int(arc['y'])} 700")
-        time.sleep(1.2)
+        find("tile-size-minus", 8)
         shot("c2-arc", "L'arc tiré à droite : le raccourci devient large")
         m = find("tile-size-minus", 3)
         check("L'arc change la taille (« − » apparaît)", m is not None)
@@ -234,7 +237,8 @@ if leave:
     # 4. Appui très long (2,5 s) puis lâché : le menu doit quand même venir
     c = find("phone-leave", 4) or c
     sh(f"input swipe {int(c['x'])} {int(c['y'])} {int(c['x'])} {int(c['y'])} 2500")
-    time.sleep(1.2)
+    find("shortcut-menu-change", 10)
+    time.sleep(0.8)
     n = nodes()
     shot("d1-tres-long", "Appui très long (2,5 s) puis lâché : le menu quand même")
     check("Appui très long → le menu apparaît", bool(pick(n, "shortcut-menu-change")))
@@ -243,11 +247,13 @@ if leave:
     # 5. Appui long puis on glisse sur « Carte » : il change de place
     a, b = find("phone-leave", 4), find("phone-map", 4)
     if a and b:
-        sh(f"input draganddrop {int(a['x'])} {int(a['y'])} {int(b['x'])} {int(b['y'])} 1500")
-        time.sleep(1.8)
+        sh(f"input draganddrop {int(a['x'])} {int(a['y'])} {int(b['x'])} {int(b['y'])} 2500")
+        moved, a2, end = False, None, time.time() + 10
+        while time.time() < end and not moved:
+            a2 = pick(nodes(), "phone-leave")
+            moved = a2 is not None and not pick(nodes(), "tile-focus-backdrop") and (abs(a2["x"] - a["x"]) > 20 or abs(a2["y"] - a["y"]) > 20)
+            time.sleep(0.5)
         shot("e1-deplace", "Appui long puis glissé sur « Carte » : posé à sa nouvelle place")
-        a2 = find("phone-leave", 4)
-        moved = a2 is not None and (abs(a2["x"] - a["x"]) > 20 or abs(a2["y"] - a["y"]) > 20)
         check("Glisser déplace le raccourci", moved, "" if moved else "il est resté à sa place")
         close_focus()
         # et on le remet où il était
