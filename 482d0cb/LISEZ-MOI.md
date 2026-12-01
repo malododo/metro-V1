@@ -1,0 +1,16 @@
+## Gestes sur Android (émulateur)
+
+| Essai | Résultat |
+|---|---|
+| L'accueil s'ouvre | ✅ |
+| Les raccourcis sont là | ❌ le raccourci « Partir » est introuvable |
+| La carte demande ses tuiles au serveur | ✅ |
+| La page Transport s'ouvre | ❌ raté |
+
+Photos : `a0-accueil`, `a1-raccourcis`, `f1-carte`, `f2-carte-deplacee`, `g1-transport`
+
+- a0-accueil.png : L'accueil au démarrage
+- a1-raccourcis.png : « Mes transports » : les raccourcis au repos
+- f1-carte.png : La carte à Châtelet (zoom 16) : les lignes en tuiles
+- f2-carte-deplacee.png : On fait glisser la carte : les lignes suivent
+- g1-transport.png : Réglages › Transport
