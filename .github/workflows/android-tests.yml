@@ -72,12 +72,18 @@ jobs:
         if: steps.apk.outputs.cache-hit != 'true'
         working-directory: frontend
         run: |
+          # de la place et de la mémoire : la machine de GitHub s'arrête net si elle en manque (« shutdown signal »)
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/share/swift /usr/local/share/boost "$AGENT_TOOLSDIRECTORY/CodeQL" || true
+          sudo fallocate -l 6G /swapfile-apk && sudo chmod 600 /swapfile-apk && sudo mkswap /swapfile-apk >/dev/null && sudo swapon /swapfile-apk || true
+          free -m; df -h / | tail -1
           mkdir -p "$HOME/.gradle"
-          printf '%s\n' "org.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=1g" "org.gradle.workers.max=4" > "$HOME/.gradle/gradle.properties"
+          printf '%s\n' "org.gradle.jvmargs=-Xmx3g -XX:MaxMetaspaceSize=768m -XX:+UseParallelGC" "org.gradle.workers.max=2" "org.gradle.parallel=false" "kotlin.daemon.jvmargs=-Xmx1024m" "kotlin.compiler.execution.strategy=in-process" > "$HOME/.gradle/gradle.properties"
+          export CMAKE_BUILD_PARALLEL_LEVEL=2
           npx expo prebuild --platform android --no-install
           cd android && ./gradlew assembleDebug --no-daemon -PreactNativeArchitectures=x86_64
           mkdir -p "$RUNNER_TEMP/apk" && cp app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/apk/"
           ls -la "$RUNNER_TEMP/apk"
+          rm -rf android/app/build "$HOME/.gradle/caches/transforms-4"; df -h / | tail -1
       - name: Metro (le JavaScript du jour)
         working-directory: frontend
         env:
