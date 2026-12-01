@@ -267,6 +267,24 @@ if leave:
     else:
         check("Glisser déplace le raccourci", False, "« Carte » introuvable")
 
+# 5 bis. Le raccourci « Carte » en grand : la petite carte doit montrer les lignes et les stations comme la grande carte
+    c = find("phone-map", 4)
+    if c:
+        sh(f"input swipe {int(c['x'])} {int(c['y'])} {int(c['x'])} {int(c['y'])} 900")
+        arc = find("tile-arc", 10)
+        if arc:
+            sh(f"input swipe {int(arc['x'])} {int(arc['y'])} {int(arc['x'] + 90 * DP)} {int(arc['y'])} 700")
+            time.sleep(1.5)
+            arc = find("tile-arc", 6)
+            if arc:
+                sh(f"input swipe {int(arc['x'])} {int(arc['y'])} {int(arc['x'])} {int(arc['y'] + 100 * DP)} 700")
+                time.sleep(1.5)
+        close_focus()
+        time.sleep(4)
+        n = nodes()
+        shot("e2-carte-raccourci", "Le raccourci « Carte » en grand : les lignes et les stations comme sur la grande carte")
+        print("Petite carte : réseau dessiné" if "minimap-network" in n else "Petite carte : réseau non repéré (voir la photo)", flush=True)
+
 # 6. La carte : les lignes en tuiles, dessinées par le téléphone lui-même
 t0 = tiles_asked()
 open_link("/carte?lat=48.8606&lon=2.347", "", 1, 12)
@@ -278,13 +296,48 @@ shot("f2-carte-deplacee", "On fait glisser la carte : les lignes suivent")
 t1 = tiles_asked()
 check("La carte demande ses tuiles au serveur", t1 > t0 >= 0, f"{max(t1 - t0, 0)} tuiles demandées" if t1 >= 0 else "journal du serveur illisible")
 
-# 7. Réglages › Transport
+# 7. Réglages › Transport : la page, puis une ligne glissée de « En réserve » à « Sur l'écran ». Après le lâché, toutes
+# les lignes doivent être alignées (même bord, même largeur) et ne pas se chevaucher (avant : une ligne restait plus large,
+# ou décalée, et un trou restait dans « En réserve »)
 open_link("/reglages/transport", "transport-add-line")
 n = nodes()
 shot("g1-transport", "Réglages › Transport")
 check("La page Transport s'ouvre", bool(pick(n, "transport-add-line")) or any(k.startswith("tline-") for k in n),
       "" if n else "écran illisible")
-print("Éléments lus sur cet écran :", sorted(k for k in n if not k.startswith("text:"))[:40], flush=True)
+SUB = ("tline-down-", "tline-up-", "tline-open-", "tline-min-")
+
+
+def rows(n: dict) -> list:
+    return sorted(((k, b) for k, b in n.items() if k.startswith("tline-") and not k.startswith(SUB) and b), key=lambda kb: kb[1]["top"])
+
+
+r0 = rows(n)
+print("Lignes de la page Transport :", [k for k, _ in r0], flush=True)
+if len(r0) >= 2:
+    last, first = r0[-1], r0[0]
+    hd = pick(n, "drag-" + last[0][6:])
+    if hd:
+        sh(f"input swipe {int(hd['x'])} {int(hd['y'])} {int(hd['x'])} {int(first[1]['top'] + 10)} 1800")
+        time.sleep(3)
+        n = nodes()
+        r1 = rows(n)
+        shot("g2-transport-glisse", "Une ligne glissée de « En réserve » vers le haut, puis lâchée")
+        bad = []
+        for (ka, a), (kb, b) in zip(r1, r1[1:]):
+            if abs(a["left"] - b["left"]) > 3 or abs(a["w"] - b["w"]) > 3:
+                bad.append(f"{kb} n'est pas alignée")
+            if b["top"] < a["top"] + a["h"] - 3:
+                bad.append(f"{kb} chevauche {ka}")
+        moved = [k for k, _ in r1] != [k for k, _ in r0]
+        check("Transport : la ligne glissée change de place", moved, "" if moved else "l'ordre n'a pas changé")
+        check("Transport : après le lâché, les lignes sont bien rangées", not bad and len(r1) == len(r0), "; ".join(bad[:3]) or ("" if len(r1) == len(r0) else "une ligne a disparu"))
+    else:
+        check("Transport : la poignée ≡ est là", False, "poignée introuvable")
+else:
+    check("Transport : au moins deux lignes à essayer", False, f"{len(r0)} ligne(s)")
+
+# 8. La carte de l'accueil (raccourci « Carte » en grand) : le même dessin que la grande carte (lignes et stations)
+#    — vérifiée dans les captures web (n2-carte-raccourci) : la petite carte n'a pas d'élément lisible ici
 
 # Bilan
 ok = all(r[1] for r in results)

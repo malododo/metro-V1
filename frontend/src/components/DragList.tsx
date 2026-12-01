@@ -29,13 +29,17 @@ export function DragList<T>({ items, keyOf, render, onOrder, separator, keepSepa
   const winH = useRef(win.height);
   winH.current = win.height;
   const heights = useRef<Record<string, number>>({});
+  // V11 : une valeur de position et une de taille par ligne, toujours les mêmes, animées sans le « pilote natif ».
+  // Avant, la ligne tenue passait d'une valeur à une autre (lift ↔ shift) avec le pilote natif : sur Android, après le
+  // lâché, des lignes restaient décalées ou agrandies (un trou dans « En réserve », une ligne plus large que les autres).
   const shifts = useRef<Record<string, Animated.Value>>({}).current;
-  const lift = useRef(new Animated.Value(0)).current;
+  const scales = useRef<Record<string, Animated.Value>>({}).current;
   const [held, setHeld] = useState<string | null>(null);
   const st = useRef({ from: -1, to: -1, keys: [] as string[], dy: 0, y: 0, scrolled: 0, timer: null as any }).current;
   const live = useRef({ items, onOrder });
   live.current = { items, onOrder };
   const shiftOf = (k: string) => (shifts[k] ??= new Animated.Value(0));
+  const scaleOf = (k: string) => (scales[k] ??= new Animated.Value(1));
 
   // où tombe la ligne tenue quand le doigt a bougé de dy
   const slotFor = (from: number, dy: number, keys: string[]) => {
@@ -62,7 +66,7 @@ export function DragList<T>({ items, keyOf, render, onOrder, separator, keepSepa
     keys.forEach((k, j) => {
       if (j === from) return;
       const v = from < to && j > from && j <= to ? -hh : from > to && j < from && j >= to ? hh : 0;
-      Animated.spring(shiftOf(k), { toValue: v, useNativeDriver: true, speed: 22, bounciness: 4 }).start();
+      Animated.spring(shiftOf(k), { toValue: v, useNativeDriver: false, speed: 22, bounciness: 4 }).start();
     });
   };
 
@@ -78,7 +82,11 @@ export function DragList<T>({ items, keyOf, render, onOrder, separator, keepSepa
         st.dy = 0;
         st.y = g.y0;
         st.scrolled = 0;
-        lift.setValue(0);
+        for (const k of st.keys) {
+          shiftOf(k).stopAnimation();
+          shiftOf(k).setValue(0);
+          scaleOf(k).setValue(k === key ? 1.02 : 1);
+        }
         lock(true);
         setHeld(key);
         haptic("medium");
@@ -115,7 +123,7 @@ export function DragList<T>({ items, keyOf, render, onOrder, separator, keepSepa
     for (let j = from + 1; j < keys.length; j++) down += h(keys[j]);
     const raw = fingerDy + st.scrolled;
     const bounded = raw < -up ? -up + (raw + up) / 4 : raw > down ? down + (raw - down) / 4 : raw;
-    lift.setValue(Math.max(-up - 24, Math.min(down + 24, bounded)));
+    shiftOf(keys[from]).setValue(Math.max(-up - 24, Math.min(down + 24, bounded)));
     const to = slotFor(from, Math.max(-up, Math.min(down, raw)), keys);
     if (to !== st.to) {
       st.to = to;
@@ -133,15 +141,19 @@ export function DragList<T>({ items, keyOf, render, onOrder, separator, keepSepa
       if (to > from) for (let j = from + 1; j <= to; j++) target += heights.current[keys[j]] ?? 64;
       else for (let j = to; j < from; j++) target -= heights.current[keys[j]] ?? 64;
     }
-    Animated.spring(lift, { toValue: target, useNativeDriver: true, speed: 24, bounciness: 3 }).start(() => {
+    const heldKey = keys[from];
+    Animated.spring(shiftOf(heldKey), { toValue: target, useNativeDriver: false, speed: 24, bounciness: 3 }).start(() => {
       if (commit && to !== from) {
         const next = [...keys];
         const [k] = next.splice(from, 1);
         next.splice(to, 0, k);
         live.current.onOrder(next);
       }
-      keys.forEach((k) => shiftOf(k).setValue(0));
-      lift.setValue(0);
+      keys.forEach((k) => {
+        shiftOf(k).stopAnimation();
+        shiftOf(k).setValue(0);
+        scaleOf(k).setValue(1);
+      });
       setHeld(null);
       lock(false);
     });
@@ -171,7 +183,7 @@ export function DragList<T>({ items, keyOf, render, onOrder, separator, keepSepa
             style={{
               zIndex: me ? 10 : 0,
               elevation: me ? 8 : 0,
-              transform: [{ translateY: me ? lift : shiftOf(k) }, { scale: me ? 1.02 : 1 }],
+              transform: [{ translateY: shiftOf(k) }, { scale: scaleOf(k) }],
               shadowColor: "#000",
               shadowOpacity: me ? 0.18 : 0,
               shadowRadius: 12,

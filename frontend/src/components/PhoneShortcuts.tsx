@@ -356,7 +356,7 @@ export function PhoneShortcuts({ ctx = {}, testID = "phone-shortcuts", onToast }
           <View style={[s.solidTile, s.solidGrand, { backgroundColor: "#E9F0E6", padding: 0, overflow: "hidden" }, ring]}>
             {place ? (
               <View style={StyleSheet.absoluteFill} pointerEvents="none">
-                <MiniMap at={{ lat: place.lat, lon: place.lon }} zoom={15} height={GRAND_H} radius={0} labels={false} halo={false} />
+                <MiniMap at={{ lat: place.lat, lon: place.lon }} zoom={15} height={GRAND_H} radius={0} labels halo={false} network />
               </View>
             ) : null}
             <View style={s.grandChip}>

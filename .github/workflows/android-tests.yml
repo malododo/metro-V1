@@ -55,6 +55,7 @@ jobs:
           nohup python -m uvicorn server:app --host 127.0.0.1 --port 8001 > server.log 2>&1 &
           for i in $(seq 1 60); do curl -fs http://localhost:8001/health >/dev/null && break; sleep 1; done
           EXPO_BACKEND_URL=http://localhost:8001 python tests/seed_ui_device.py CAPT01
+          EXPO_BACKEND_URL=http://localhost:8001 python tests/seed_extras.py CAPT01
           curl -fsS -X POST http://localhost:8001/api/device/CAPT01/sync -H "Content-Type: application/json" -d '{"wifi_ok": true}' > /dev/null
           curl -fsS http://localhost:8001/api/map/tiles.json; echo
       - name: Installer les dépendances de l'appli

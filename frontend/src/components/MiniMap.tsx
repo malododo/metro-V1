@@ -9,8 +9,10 @@ import { Image } from "expo-image";
 import Lucide from "@react-native-vector-icons/lucide";
 import React, { useMemo, useState } from "react";
 import { GestureResponderEvent, LayoutChangeEvent, Pressable, View } from "react-native";
+import Svg, { Circle, Polyline } from "react-native-svg";
 
-import { fetchMapStops, Line, MapStop, Pace, walkMinutes } from "@/src/api";
+import { BACKEND, fetchMapStops, Line, MapStop, Pace, walkMinutes } from "@/src/api";
+import { decodeTile } from "@/src/map/mvt";
 import { useGrouped } from "@/src/components/IosList";
 import { Text } from "@/src/components/TText";
 import { LineBadge } from "@/src/components/ui";
@@ -51,6 +53,7 @@ export function MiniMap({
   halo = true,
   radius = 22,
   hint,
+  network = false,
   testID,
 }: {
   at: LatLon;
@@ -63,6 +66,8 @@ export function MiniMap({
   halo?: boolean;
   radius?: number;
   hint?: string;
+  /** V11 : les lignes et les stations de la grande carte (mêmes tuiles du serveur, même dessin) */
+  network?: boolean;
   testID?: string;
 }) {
   const s = useStyles();
@@ -102,6 +107,7 @@ export function MiniMap({
     <Pressable onPress={onMove ? press : undefined} disabled={!onMove} onLayout={onLayout} testID={testID} style={[s.map, { height: h, width: width ?? "100%", borderRadius: radius, backgroundColor: dark ? "#1B1C1E" : "#ECEBE7" }]}>
       <View pointerEvents="none" style={{ position: "absolute", left: 0, top: 0, width: w, height: h }}>
         {tiles}
+        {network ? <NetOverlay left={left} top={top} w={w} h={h} zoom={zoom} dark={dark} /> : null}
         {halo ? <View style={[s.halo, { left: w / 2 - haloR, top: h / 2 - haloR, width: haloR * 2, height: haloR * 2, borderRadius: haloR, backgroundColor: colors.brandPrimary + "14", borderColor: colors.brandPrimary + "55" }]} /> : null}
         {stops.map((st) => {
           const p = world(st.lat, st.lon, zoom);
@@ -122,6 +128,98 @@ export function MiniMap({
         </View>
       ) : null}
     </Pressable>
+  );
+}
+
+// ---------------------------------------------------------------- V11 : le réseau dessiné comme sur la grande carte
+// Les mêmes tuiles vectorielles que la grande carte (zoom 14 au plus), lues ici (src/map/mvt.ts) et dessinées en SVG avec
+// les mêmes largeurs, couleurs et ronds que src/map/style.ts (qh-line-case, qh-line, qh-st, qh-hub) au même zoom.
+const NET_Z = 14;
+type NetLine = { pts: string; color: string; mode: string; rank: number };
+type NetStation = { x: number; y: number; color: string; hub: boolean };
+const lerp = (z: number, a: [number, number][]) => {
+  if (z <= a[0][0]) return a[0][1];
+  for (let i = 1; i < a.length; i++)
+    if (z <= a[i][0]) return a[i - 1][1] + ((a[i][1] - a[i - 1][1]) * (z - a[i - 1][0])) / (a[i][0] - a[i - 1][0]);
+  return a[a.length - 1][1];
+};
+// largeur d'une ligne (style.ts, lineWidth) : par mode, aux zooms 8,5 / 11 / 13 / 16
+const MODE_W: Record<string, number[]> = { rer: [1.0, 2.0, 3.3, 6.0], train: [0.75, 1.5, 2.4, 4.1], tram: [0.5, 1.1, 1.8, 3.3] };
+const widthAt = (mode: string, z: number, k: number, extra = 0) => {
+  const m = MODE_W[mode] ?? [0.85, 1.85, 3.1, 5.5];
+  return lerp(z, [[8.5, k * (m[0] + extra * 0.5)], [11, k * (m[1] + extra)], [13, k * (m[2] + extra)], [16, k * (m[3] + extra * 1.2)]]);
+};
+
+async function fetchNetTile(x: number, y: number): Promise<{ lines: { rings: [number, number][][]; color: string; mode: string; rank: number }[]; stations: NetStation[]; extent: number }> {
+  const r = await fetch(`${BACKEND}/api/map/tiles/${NET_Z}/${x}/${y}.pbf`);
+  if (r.status !== 200) return { lines: [], stations: [], extent: 4096 };
+  const buf = new Uint8Array(await r.arrayBuffer());
+  if (buf[0] === 0x1f && buf[1] === 0x8b) return { lines: [], stations: [], extent: 4096 }; // pas décompressé : rien plutôt qu'une erreur
+  const layer = decodeTile(buf).find((l) => l.name === "net");
+  if (!layer) return { lines: [], stations: [], extent: 4096 };
+  const lines: { rings: [number, number][][]; color: string; mode: string; rank: number }[] = [];
+  const stations: NetStation[] = [];
+  for (const f of layer.features) {
+    const p = f.props;
+    if (p.kind === "line" && p.mode !== "bus") lines.push({ rings: f.rings, color: String(p.color || "#888888"), mode: String(p.mode || "metro"), rank: Number(p.rank || 0) });
+    else if (p.kind === "st" && p.heavy && f.rings[0]?.[0]) stations.push({ x: f.rings[0][0][0], y: f.rings[0][0][1], color: String(p.color || "#888888"), hub: Number(p.hub) === 1 });
+  }
+  return { lines, stations, extent: layer.extent };
+}
+
+function NetOverlay({ left, top, w, h, zoom, dark }: { left: number; top: number; w: number; h: number; zoom: number; dark: boolean }) {
+  const size = TILE * 2 ** (zoom - NET_Z); // une tuile du réseau, en points de la petite carte
+  const n = 2 ** NET_Z;
+  const keys: [number, number][] = [];
+  for (let ty = Math.floor(top / size); ty <= Math.floor((top + h) / size); ty++)
+    for (let tx = Math.floor(left / size); tx <= Math.floor((left + w) / size); tx++) if (ty >= 0 && ty < n) keys.push([((tx % n) + n) % n, ty]);
+  const q = useQuery({
+    queryKey: ["net-tiles", keys.map((k) => k.join("/")).join(",")],
+    queryFn: () => Promise.all(keys.map(([x, y]) => fetchNetTile(x, y).catch(() => null))),
+    staleTime: 6 * 3600000,
+    gcTime: 6 * 3600000,
+  });
+  const drawn = useMemo(() => {
+    const lines: NetLine[] = [];
+    const stations: NetStation[] = [];
+    (q.data ?? []).forEach((tl, i) => {
+      if (!tl) return;
+      const [tx, ty] = keys[i];
+      const k = size / tl.extent;
+      const ox = tx * size - left, oy = ty * size - top;
+      for (const l of tl.lines)
+        for (const ring of l.rings) lines.push({ pts: ring.map(([x, y]) => `${(ox + x * k).toFixed(1)},${(oy + y * k).toFixed(1)}`).join(" "), color: l.color, mode: l.mode, rank: l.rank });
+      for (const st of tl.stations) {
+        const x = ox + st.x * k, y = oy + st.y * k;
+        if (x > -12 && y > -12 && x < w + 12 && y < h + 12) stations.push({ ...st, x, y });
+      }
+    });
+    lines.sort((a, b) => a.rank - b.rank);
+    return { lines, stations };
+  }, [q.data, left, top, w, h, size]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!drawn.lines.length && !drawn.stations.length) return null;
+  // le zoom de la grande carte (tuiles de 512) pour la même échelle que cette petite carte (images de 256) : un de moins
+  const mz = zoom - 1;
+  const lw = dark ? 1.65 : 1.75; // style.ts : p.lineW
+  const caseColor = dark ? "#1E2633" : "#FFFFFF";
+  const hubStroke = dark ? "#0E131B" : "#2B2B2B";
+  const stR = lerp(mz, [[11, 1.6], [12, 2.4], [14, 4], [17, 6]]), stW = lerp(mz, [[11, 1], [14, 1.8], [17, 2.6]]);
+  const hubR = lerp(mz, [[9, 3.4], [11, 4.4], [13, 5.6], [15, 7.6], [17, 10]]), hubW = lerp(mz, [[9, 1], [13, 2], [17, 3]]);
+  return (
+    <Svg width={w} height={h} style={{ position: "absolute", left: 0, top: 0 }} testID="minimap-network">
+      {drawn.lines.map((l, i) => (
+        <Polyline key={`c${i}`} points={l.pts} fill="none" stroke={caseColor} strokeWidth={widthAt(l.mode, mz, lw, 2)} strokeLinecap="round" strokeLinejoin="round" />
+      ))}
+      {drawn.lines.map((l, i) => (
+        <Polyline key={`l${i}`} points={l.pts} fill="none" stroke={l.color} strokeWidth={widthAt(l.mode, mz, lw)} strokeLinecap="round" strokeLinejoin="round" />
+      ))}
+      {drawn.stations.filter((x) => !x.hub).map((x, i) => (
+        <Circle key={`s${i}`} cx={x.x} cy={x.y} r={stR} fill="#FFFFFF" stroke={x.color} strokeWidth={stW} />
+      ))}
+      {drawn.stations.filter((x) => x.hub).map((x, i) => (
+        <Circle key={`h${i}`} cx={x.x} cy={x.y} r={hubR} fill="#FFFFFF" stroke={hubStroke} strokeWidth={hubW} />
+      ))}
+    </Svg>
   );
 }
 
