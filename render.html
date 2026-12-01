@@ -3,107 +3,27 @@
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <style>html,body{margin:0;width:390px;height:844px;overflow:hidden}#m{width:390px;height:844px}.maplibregl-ctrl-attrib,.maplibregl-ctrl-logo{display:none!important}</style>
 </head><body><div id="m"></div><script>
-// Les maquettes de la carte : le vrai style de l'appli, le réseau arrangé, et les rames (à plat ou en volume)
-const DEPTHS=[6,7,8,9,10,12,14,22,24,26];
+// V12 (maquettes « carte en tuiles ») : le vrai style de l'appli et les vrais tracés des 32 villes préparés par GitHub
+// (branche « cartes »), toutes les villes en même temps ; « low » : la proposition, les lignes visibles dès le zoom 4,5
+let map;
 window.ready=(async()=>{
-  const [style,net,rames]=await Promise.all(['style.json','net.json','rames.json'].map(u=>fetch(u).then(r=>r.json())));
-  style.sources['qh-net'].data=net; style.sources['qh-net'].buffer=512; style.sources['qh-net'].tolerance=0.2;
-  style.sources['rames']={type:'geojson',data:rames};
-  const L=style.layers;
-  const M=['match',['get','mode'],'rer',1.15,'tram',0.62,1];
-  const LW=(e)=>['interpolate',['exponential',1.4],['zoom'],11,['*',2.2+e*0.6,M],13,['*',3.8+e,M],15,['*',6.6+e*1.2,M],17,['*',11+e*1.6,M],19,['*',16+e*2,M]];
-  for(const l of L){
-    if(l.id==='qh-line') l.paint['line-width']=LW(0);
-    if(l.id==='qh-line-case') l.paint['line-width']=LW(2.6);
-    if(l.id==='qh-st'){l.paint['circle-radius']=['interpolate',['linear'],['zoom'],11,1.8,13,3.4,15,5.4,17,8];l.paint['circle-stroke-width']=['interpolate',['linear'],['zoom'],11,1,13,2,15,2.6,17,3.4];}
-    if(l.id==='qh-hub'){l.paint['circle-radius']=['interpolate',['linear'],['zoom'],9,3.4,13,6,15,8.6,17,12];l.paint['circle-stroke-width']=['interpolate',['linear'],['zoom'],9,1,13,2.4,17,3.6];}
-  }
-  const at=(id)=>L.findIndex(l=>l.id===id);
-  // le voile (rues effacées sous la ville), juste sous les tracés
-  L.splice(at('qh-busline-case'),0,{id:'veil',type:'background',paint:{'background-color':'#FBF7EE','background-opacity':0},layout:{visibility:'none'}});
-  // la profondeur : chaque groupe de lignes décalé vers le bas de l'écran
-  const dl=[];
-  for(const d of DEPTHS){
-    const tr=[0,d*7];
-    dl.push({id:'d-case-'+d,type:'line',source:'qh-net',filter:['all',['==',['get','kind'],'line'],['==',['get','dgrp'],d]],layout:{'line-cap':'round','line-join':'round',visibility:'none'},paint:{'line-color':'#fff','line-width':9,'line-translate':tr,'line-translate-anchor':'viewport'}});
-    dl.push({id:'d-line-'+d,type:'line',source:'qh-net',filter:['all',['==',['get','kind'],'line'],['==',['get','dgrp'],d]],layout:{'line-cap':'round','line-join':'round',visibility:'none'},paint:{'line-color':['get','color'],'line-width':5.5,'line-translate':tr,'line-translate-anchor':'viewport'}});
-    dl.push({id:'d-st-'+d,type:'circle',source:'qh-net',filter:['all',['==',['get','kind'],'st'],['==',['get','dgrp'],d]],layout:{visibility:'none'},paint:{'circle-radius':['case',['==',['get','hub'],1],8,5],'circle-color':'#fff','circle-stroke-width':2.4,'circle-stroke-color':['case',['==',['get','hub'],1],'#2B2B2B',['get','color']],'circle-translate':tr,'circle-translate-anchor':'viewport','circle-pitch-alignment':'viewport'}});
-  }
-  L.push(...dl);
-  // les rames
-  const flat=['==',['get','part'],'rame'];
-  L.push(
-    {id:'r-ring',type:'circle',source:'rames',filter:['all',['==',['get','part'],'center'],['==',['get','id'],'']],paint:{'circle-radius':['interpolate',['linear'],['zoom'],14,26,16,48,18,150],'circle-color':['get','color'],'circle-opacity':0.13,'circle-stroke-color':['get','color'],'circle-stroke-width':2,'circle-pitch-alignment':'map'}},
-    {id:'r-shadow',type:'line',source:'rames',filter:flat,layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#000','line-opacity':0.22,'line-blur':2,'line-translate':[0,1.5],'line-width':['interpolate',['linear'],['zoom'],13,12,15,17,17,27]}},
-    {id:'r-case',type:'line',source:'rames',filter:flat,layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#fff','line-width':['interpolate',['linear'],['zoom'],13,11,15,16,17,25]}},
-    {id:'r-car',type:'line',source:'rames',filter:['==',['get','part'],'car'],layout:{'line-cap':'butt','line-join':'round'},paint:{'line-color':['get','color'],'line-width':['interpolate',['linear'],['zoom'],13,7.6,15,11.5,17,19]}},
-    {id:'r-cab',type:'circle',source:'rames',filter:['==',['get','part'],'head'],paint:{'circle-radius':['interpolate',['linear'],['zoom'],13,1.6,15,2.5,17,4],'circle-color':'#fff','circle-opacity':0.9}},
-    {id:'r3-body',type:'fill-extrusion',source:'rames',filter:['all',['==',['get','part'],'box'],['==',['get','w'],'real']],paint:{'fill-extrusion-color':['get','color'],'fill-extrusion-height':3.3,'fill-extrusion-base':0.3,'fill-extrusion-vertical-gradient':false}},
-    {id:'r3-win',type:'fill-extrusion',source:'rames',filter:['all',['==',['get','part'],'win'],['==',['get','w'],'real']],paint:{'fill-extrusion-color':'#1F2833','fill-extrusion-height':2.75,'fill-extrusion-base':1.75,'fill-extrusion-vertical-gradient':false}},
-    {id:'r3-roof',type:'fill-extrusion',source:'rames',filter:['all',['==',['get','part'],'box'],['==',['get','w'],'real']],paint:{'fill-extrusion-color':['get','roof'],'fill-extrusion-height':3.7,'fill-extrusion-base':3.3,'fill-extrusion-vertical-gradient':false}},
-    {id:'r3w-body',type:'fill-extrusion',source:'rames',filter:['all',['==',['get','part'],'box'],['==',['get','w'],'wide']],paint:{'fill-extrusion-color':['get','color'],'fill-extrusion-height':15,'fill-extrusion-base':0,'fill-extrusion-vertical-gradient':false}},
-    {id:'r3w-win',type:'fill-extrusion',source:'rames',filter:['all',['==',['get','part'],'win'],['==',['get','w'],'wide']],paint:{'fill-extrusion-color':'#1F2833','fill-extrusion-height':12,'fill-extrusion-base':7,'fill-extrusion-vertical-gradient':false}},
-    {id:'r3w-roof',type:'fill-extrusion',source:'rames',filter:['all',['==',['get','part'],'box'],['==',['get','w'],'wide']],paint:{'fill-extrusion-color':['get','roof'],'fill-extrusion-height':16.5,'fill-extrusion-base':15,'fill-extrusion-vertical-gradient':false}},
-  );
-  window.map=new maplibregl.Map({container:'m',style,center:[2.3318,48.8786],zoom:14,maxPitch:85,attributionControl:false,fadeDuration:0,preserveDrawingBuffer:true,pixelRatio:2});
-  await new Promise(r=>map.on('load',r));
-  return true;
+  const [style,net]=await Promise.all(['style.json','net.json'].map(u=>fetch(u).then(r=>r.json())));
+  style.sources['qh-net'].data=net;
+  map=new maplibregl.Map({container:'m',style,center:[2.5,46.6],zoom:5,attributionControl:false,fadeDuration:0,preserveDrawingBuffer:true,pixelRatio:2});
+  await new Promise(r=>map.once('load',r));
 })();
-const vis=(ids,on)=>ids.forEach(id=>map.getLayer(id)&&map.setLayoutProperty(id,'visibility',on?'visible':'none'));
 window.apply=async(v)=>{
   await window.ready;
-  const mode=v.rames||'flat';
-  vis(['r-shadow','r-case','r-car','r-cab'],mode==='flat');
-  vis(['r3-body','r3-win','r3-roof'],mode==='real');
-  vis(['r3w-body','r3w-win','r3w-roof'],mode==='wide');
-  // quelles rames
-  let rf=['all'];
-  if(v.only) rf.push(['in',['get','id'],['literal',v.only]]);
-  if(v.hide) rf.push(['!',['in',['get','id'],['literal',v.hide]]]);
-  if(v.onlyLine) rf.push(['==',['get','code'],v.onlyLine]);
-  const base={'r-shadow':['==',['get','part'],'rame'],'r-case':['==',['get','part'],'rame'],'r-car':['==',['get','part'],'car'],'r-cab':['==',['get','part'],'head'],
-    'r3-body':['all',['==',['get','part'],'box'],['==',['get','w'],'real']],'r3-win':['all',['==',['get','part'],'win'],['==',['get','w'],'real']],'r3-roof':['all',['==',['get','part'],'box'],['==',['get','w'],'real']],
-    'r3w-body':['all',['==',['get','part'],'box'],['==',['get','w'],'wide']],'r3w-win':['all',['==',['get','part'],'win'],['==',['get','w'],'wide']],'r3w-roof':['all',['==',['get','part'],'box'],['==',['get','w'],'wide']]};
-  for(const [id,f] of Object.entries(base)) map.setFilter(id,['all',f,rf]);
-  map.setFilter('r-ring',['all',['==',['get','part'],'center'],['==',['get','id'],v.ring||'']]);
-  // une ligne isolée : les autres pâlissent
-  const dim=v.dim?['case',['==',['get','code'],v.dim],1,0.16]:1;
-  for(const id of ['qh-line','qh-line-case']) map.getLayer(id)&&map.setPaintProperty(id,'line-opacity',v.dim?(id==='qh-line-case'?['case',['==',['get','code'],v.dim],1,0]:dim):['interpolate',['linear'],['zoom'],6.5,0,7.5,1]);
-  const stOn=v.dim?['case',['in','"code":"'+v.dim+'"',['get','lines']],1,0.2]:['interpolate',['linear'],['zoom'],11,0,11.8,1];
-  for(const id of ['qh-st']) map.getLayer(id)&&(map.setPaintProperty(id,'circle-opacity',stOn),map.setPaintProperty(id,'circle-stroke-opacity',stOn));
-  for(const id of ['qh-hub']) map.getLayer(id)&&(map.setPaintProperty(id,'circle-opacity',v.dim?stOn:1),map.setPaintProperty(id,'circle-stroke-opacity',v.dim?stOn:1));
-  // sous la ville
-  const deep=!!v.depth;
-  vis(['veil'],deep); if(deep) map.setPaintProperty('veil','background-opacity',0.62);
-  vis(['qh-line','qh-line-case','qh-st','qh-hub','qh-st-name','qh-hub-name'],!deep);
-  vis(DEPTHS.flatMap(d=>['d-case-'+d,'d-line-'+d,'d-st-'+d]),deep);
-  if(map.getLayer('building-3d')) vis(['building-3d'],!deep);
-  if(v.pitch){try{map.setSky({'sky-color':'#E8EEF5','horizon-color':'#F3F1EC','fog-color':'#F3F1EC','fog-ground-blend':0.55,'horizon-fog-blend':0.7,'sky-horizon-blend':0.6,'atmosphere-blend':0})}catch(e){}}
-  if(map.getLayer('building-3d')) map.setPaintProperty('building-3d','fill-extrusion-opacity',v.bldOpacity??0.88);
-  map.jumpTo({center:v.center,zoom:v.zoom,pitch:v.pitch||0,bearing:v.bearing||0,padding:v.padding||{top:0,bottom:0,left:0,right:0}});
-  await new Promise(r=>{let done=false;const fin=()=>{if(!done){done=true;r()}};map.once('idle',fin);setTimeout(fin,25000)});
-  await new Promise(r=>setTimeout(r,800));
-  // ce dont la maquette a besoin : où sont les rames et les stations à l'écran
-  const out={rames:{},stations:[]};
-  for(const f of (await fetch('rames.json').then(r=>r.json())).features){
-    if(f.properties.part==='center'||f.properties.part==='head'){const p=map.project(f.geometry.coordinates);(out.rames[f.properties.id]??={})[f.properties.part]=[p.x,p.y];}
+  const low=!!v.low;
+  for(const id of ['qh-line','qh-line-case']){
+    if(!map.getLayer(id))continue;
+    map.setPaintProperty(id,'line-opacity',low?['interpolate',['linear'],['zoom'],4,0.9,7,1]:['interpolate',['linear'],['zoom'],6.5,0,7.5,1]);
+    if(low){const c=id==='qh-line-case'?1.6:0;map.setPaintProperty(id,'line-width',['interpolate',['exponential',1.4],['zoom'],4,0.7+c*0.4,7,1.6+c*0.6,10,2.4+c,12,3.4+c,14,5+c,16,8+c*1.4]);}
   }
-  // les rames en volume dessinées par-dessus (maquette) : les coins de chaque voiture, au sol et sur le toit
-  if(v.overlay3d){
-    out.cars=[];out.err=null;
-    const rf=(await fetch('rames.json').then(r=>r.json())).features;
-    for(const f of rf){const p=f.properties;if(p.part!=='box'||p.w!=='real'||!v.overlay3d.includes(p.id))continue;
-      const ring=f.geometry.coordinates[0].slice(0,4);
-      try{
-        const pt=(ll,e)=>{const mc=maplibregl.MercatorCoordinate.fromLngLat(ll,0);const q=map.transform.coordinatePoint(mc,e);return [q.x,q.y]};
-        out.cars.push({id:p.id,i:p.i,color:p.color,roof:p.roof,base:ring.map(ll=>pt(ll,0.3)),top:ring.map(ll=>pt(ll,4.2))});
-      }catch(e){out.err=String(e)}
-    }
-  }
-  if(deep){
-    const net=await fetch('net.json').then(r=>r.json());
-    for(const f of net.features) if(f.properties.kind==='st'){const p=map.project(f.geometry.coordinates);if(p.x>-20&&p.x<410&&p.y>-20&&p.y<864) out.stations.push({name:f.properties.name,x:p.x,y:p.y,d:f.properties.dgrp*7,hub:f.properties.hub});}
-  }
-  return out;
+  for(const id of ['qh-st','qh-hub','qh-st-name','qh-hub-name']) if(map.getLayer(id)) map.setLayoutProperty(id,'visibility',(v.stations===false)?'none':'visible');
+  map.jumpTo({center:v.center,zoom:v.zoom,pitch:0,bearing:0});
+  await new Promise(r=>{let done=false;const fin=()=>{if(!done){done=true;r()}};map.once('idle',fin);setTimeout(fin,30000)});
+  await new Promise(r=>setTimeout(r,1500));
+  return {};
 };
 </script></body></html>
