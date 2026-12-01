@@ -347,7 +347,9 @@ export class MapEngine {
       while (this.gest && !this.dead) await new Promise((r) => setTimeout(r, 500));
       try {
         const text = await (await fetch(nu)).text();
-        if (!JSON.parse(text).loading) {
+        // V11 (fluidité) : sans décoder tout le réseau (près de 1 Mo, une saccade) : seul « loading » compte ici
+        const tail = text.slice(-400);
+        if (text.length > 200 && tail.includes('"loading":false') && text.startsWith("{")) {
           diskPut(nu, text);
           this.stamp(nu);
         }

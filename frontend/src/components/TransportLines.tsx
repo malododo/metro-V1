@@ -114,7 +114,7 @@ export function TransportLines() {
           hitSlop={10}
           style={[s.round, { backgroundColor: on ? "#FF3B30" : full ? colors.border : "#34C759" }, on && shown <= 1 && { opacity: 0.35 }]}
         >
-          {on ? <View style={s.bar} /> : <Lucide name="plus" size={14} color="#FFFFFF" strokeWidth={3} />}
+          {on ? <View style={s.bar} /> : <Lucide name="plus" size={15} color="#FFFFFF" />}
         </Pressable>
         <Pressable testID={`tline-open-${l.id}`} onPress={() => setOpen(l)} style={s.main}>
           <LineBadge line={l.line} />
@@ -146,7 +146,7 @@ export function TransportLines() {
           {shown === sorted.length ? <Text style={[s.foot, { backgroundColor: g.page }]}>{t(shown >= max ? "L’écran est plein." : "Les lignes montrées sur l’écran, dans l’ordre.")}</Text> : null}
           <Pressable testID="transport-add-line" onPress={() => (haptic("select"), setAdding(true))} style={[s.add, { backgroundColor: g.card }, shown === sorted.length ? s.allRound : s.bottomRound, shown < sorted.length && s.addSep]}>
             <View style={[s.round, { backgroundColor: colors.brandPrimary }]}>
-              <Lucide name="plus" size={14} color="#FFFFFF" strokeWidth={3} />
+              <Lucide name="plus" size={15} color="#FFFFFF" />
             </View>
             <Text style={[s.addText, { color: colors.brandPrimary }]}>{t("Ajouter une ligne")}</Text>
           </Pressable>
@@ -154,7 +154,7 @@ export function TransportLines() {
       ) : (
         <Pressable testID="transport-add-line" onPress={() => setAdding(true)} style={[s.add, s.allRound, { backgroundColor: g.card }]}>
           <View style={[s.round, { backgroundColor: colors.brandPrimary }]}>
-            <Lucide name="plus" size={14} color="#FFFFFF" strokeWidth={3} />
+            <Lucide name="plus" size={15} color="#FFFFFF" />
           </View>
           <Text style={[s.addText, { color: colors.brandPrimary }]}>{t("Ajouter une ligne")}</Text>
         </Pressable>
@@ -213,10 +213,10 @@ function AddLineSheet({ visible, places, followed, onMap, onAdded, onClose }: { 
     refetchInterval: searchRefetch,
     staleTime: 60000,
   });
-  const pace = m.device?.pace ?? "normal";
+  const pace = m.profile?.pace ?? "normal";
   const list: { st: Station; walk: number; dist: number }[] =
     deb.length >= 2
-      ? (found.data?.stations ?? []).filter((x) => x.lines?.length).slice(0, 10).map((x) => ({ st: { id: x.id, name: x.name, lat: x.lat, lon: x.lon, distance_m: x.distance_m ?? 0, lines: x.lines } as Station, walk: walkMinutes(x.distance_m ?? 0, pace as any), dist: x.distance_m ?? 0 }))
+      ? (found.data?.stations ?? []).filter((x) => x.lines?.length).slice(0, 10).map((x) => ({ st: { id: x.id, name: x.name, lat: x.lat, lon: x.lon, distance_m: x.distance_m ?? 0, lines: x.lines } as Station, walk: walkMinutes(x.distance_m ?? 0, pace), dist: x.distance_m ?? 0 }))
       : (near.data?.stations ?? []).slice(0, 8).map((x) => ({ st: { id: x.id, name: x.name, lat: lat!, lon: lon!, distance_m: x.distance_m, lines: x.lines.map((l) => l.line) } as Station, walk: x.walk_minutes, dist: x.distance_m }));
   const busy = deb.length >= 2 ? found.isFetching && !found.data : near.isLoading;
   const dist = (d: number) => (d >= 1000 ? `${(d / 1000).toFixed(1).replace(".", ",")} km` : `${Math.round(d / 10) * 10} m`);

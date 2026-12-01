@@ -206,9 +206,14 @@ export function TileGrid<K extends string>(p: TileGridProps<K>) {
     session.current.released = true;
     // V11 (téléphone) : une fois soulevé, le raccourci garde son menu même si le téléphone a coupé le geste en route
     session.current.canceled = canceled && !session.current.lifted;
-    const f = tileEditState().focus;
-    if (!f || f.owner !== P.current.owner || f.key !== k || f.phase !== "lift") return;
-    patchTileFocus({ phase: "menu" });
+    const toMenu = () => {
+      const f = tileEditState().focus;
+      if (session.current.dragged || !f || f.owner !== P.current.owner || f.key !== k || f.phase !== "lift") return;
+      patchTileFocus({ phase: "menu" });
+    };
+    // coupé (le doigt est parti, le glissement va peut-être commencer) : on attend un instant avant le menu
+    if (canceled) setTimeout(toMenu, 150);
+    else toMenu();
   };
   const select = (k: K) => {
     haptic("select");
@@ -431,10 +436,9 @@ function GridTile<K extends string>(p: {
       armed.value = 1;
       p.onLift(k);
     },
-    onFinalize: (e) => {
-      if (!moving.value) armed.value = 0;
-      p.onRelease(k, e.canceled);
-    },
+    // l'appui long se termine dès que le doigt part (plus de 10 points) : la tuile reste armée pour le glissement, qui
+    // la désarme lui-même quand il finit
+    onFinalize: (e) => p.onRelease(k, e.canceled),
   });
   // le glissement d'un accueil à l'autre attend que ce geste ait échoué (un raccourci tenu garde le doigt)
   const home = useHomeSwipe();
