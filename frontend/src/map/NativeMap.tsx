@@ -128,6 +128,26 @@ export const NativeMap = forwardRef<VectorMapHandle, VectorMapProps>(function Na
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [engine]);
   useEffect(() => engine.setNet(msg.net), [engine, msg.net]);
+  // V12 : les lignes et les stations en tuiles vectorielles (fabriquées par GitHub, servies telles quelles par le serveur) :
+  // le moteur de carte du téléphone les dessine lui-même, pendant le geste. Sans tuiles (serveur ancien, hors ligne au
+  // premier lancement), la carte garde l'ancienne façon (le réseau envoyé à la carte).
+  const [tiles, setTiles] = useState<number | null>(null);
+  useEffect(() => {
+    let on = true;
+    if (!ML.VectorSource) return;
+    fetch(`${BACKEND}/api/map/tiles.json`)
+      .then((r) => r.json())
+      .then((j) => {
+        if (on && j?.available && j.version) {
+          setTiles(j.version);
+          engine.setTiles(true);
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      on = false;
+    };
+  }, [engine]);
   useEffect(() => engine.setStops(p.stops), [engine, p.stops]);
   useEffect(() => {
     if (p.trains) engine.trains(p.trains, acc);
@@ -345,7 +365,7 @@ export const NativeMap = forwardRef<VectorMapHandle, VectorMapProps>(function Na
   const sourceData: Record<AppSource, any> = { ...data, "qh-sel": selFc, "qh-shape": (p.shape as any) || EMPTY, "qh-veil": veil };
   if (!nativeMapAvailable) return null;
   // les composants typés (vérifiés par la compilation) ; la couche reçoit le style tel quel (types dynamiques)
-  const { Map, Camera, GeoJSONSource, Images, Marker } = ML as typeof MLT;
+  const { Map, Camera, GeoJSONSource, VectorSource, Images, Marker } = ML as typeof MLT;
   const Layer = ML.Layer as React.ComponentType<any>;
   const opts = (id: string) => {
     const s = srcOpts[id] || {};
@@ -395,26 +415,35 @@ export const NativeMap = forwardRef<VectorMapHandle, VectorMapProps>(function Na
       >
         <Camera ref={cam} initialViewState={{ center: [p.initial.lon, p.initial.lat], zoom: p.initialZoom - 1 }} minZoom={2} maxZoom={19} />
         <Images images={TREES} />
-        {APP_SOURCES.map((id) => (
-          <GeoJSONSource key={id} id={id} ref={id === "qh-bus" ? busRef : undefined} data={sourceData[id]} {...opts(id)}>
-            {appLayers
-              .filter((l) => l.source === id)
-              .map((l) => (
-                <Layer
-                  key={l.id}
-                  id={l.id}
-                  type={l.type}
-                  source={id}
-                  {...(l.beforeId ? { beforeId: l.beforeId } : {})}
-                  {...(l.filter ? { filter: l.filter } : {})}
-                  {...(l.minzoom != null ? { minzoom: l.minzoom } : {})}
-                  {...(l.maxzoom != null ? { maxzoom: l.maxzoom } : {})}
-                  {...(layerFor(l).layout ? { layout: layerFor(l).layout } : {})}
-                  paint={layerFor(l).paint}
-                />
-              ))}
-          </GeoJSONSource>
-        ))}
+        {APP_SOURCES.map((id) => {
+          const vec = id === "qh-net" && tiles != null;
+          const kids = appLayers
+            .filter((l) => l.source === id)
+            .map((l) => (
+              <Layer
+                key={l.id}
+                id={l.id}
+                type={l.type}
+                source={id}
+                {...(vec ? { "source-layer": "net" } : {})}
+                {...(l.beforeId ? { beforeId: l.beforeId } : {})}
+                {...(l.filter ? { filter: l.filter } : {})}
+                {...(l.minzoom != null ? { minzoom: l.minzoom } : {})}
+                {...(l.maxzoom != null ? { maxzoom: l.maxzoom } : {})}
+                {...(layerFor(l).layout ? { layout: layerFor(l).layout } : {})}
+                paint={layerFor(l).paint}
+              />
+            ));
+          return vec ? (
+            <VectorSource key="qh-net-tuiles" id={id} tiles={[`${BACKEND}/api/map/tiles/{z}/{x}/{y}.pbf?v=${tiles}`]} minzoom={6} maxzoom={14}>
+              {kids}
+            </VectorSource>
+          ) : (
+            <GeoJSONSource key={id} id={id} ref={id === "qh-bus" ? busRef : undefined} data={sourceData[id]} {...opts(id)}>
+              {kids}
+            </GeoJSONSource>
+          );
+        })}
         <RamesLayer ML={ML} layers={ramesLayers} net={data["qh-net"]} view={rv} solid={!!p.tilt || riding || close} area={area} busy={busy} onCenter={onRameCenter} />
         {p.me ? (
           <Marker lngLat={[p.me.lon, p.me.lat]} anchor="center">

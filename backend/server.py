@@ -6248,6 +6248,50 @@ _status_check: dict = {"at": 0.0}
 _STARTED_AT = time.time()  # V10, point 24 : depuis quand le serveur tourne sans redémarrer (netcup tient-il ?)
 
 
+# V12 (1/12) : les lignes et les stations de la carte en tuiles vectorielles (net.mbtiles, fait par GitHub chaque
+# lundi : backend/build_tiles.py et tippecanoe, branche « cartes »). Une simple lecture dans le fichier : aucun calcul.
+_TILES: dict = {"db": None, "mtime": 0.0}
+
+
+def _tiles_db():
+    import sqlite3
+    f = NET_PREBUILT / "net.mbtiles"
+    try:
+        mt = f.stat().st_mtime
+    except OSError:
+        return None
+    if _TILES["db"] is None or _TILES["mtime"] != mt:
+        try:
+            if _TILES["db"] is not None:
+                _TILES["db"].close()
+        except Exception:  # noqa: BLE001
+            pass
+        _TILES["db"] = sqlite3.connect(f"file:{f}?mode=ro&immutable=1", uri=True, check_same_thread=False)
+        _TILES["mtime"] = mt
+    return _TILES["db"]
+
+
+@api_router.get("/map/tiles.json")
+async def map_tiles_info():
+    db = _tiles_db()
+    return {"available": db is not None, "version": int(_TILES["mtime"]) if db is not None else None, "minzoom": 6, "maxzoom": 14, "layer": "net"}
+
+
+@api_router.get("/map/tiles/{z}/{x}/{y}.pbf")
+async def map_tile(z: int, x: int, y: int):
+    db = _tiles_db()
+    if db is None or not (0 <= z <= 22):
+        return Response(status_code=204)
+    row = db.execute("SELECT tile_data FROM tiles WHERE zoom_level=? AND tile_column=? AND tile_row=?", (z, x, (1 << z) - 1 - y)).fetchone()
+    if not row or not row[0]:
+        return Response(status_code=204, headers={"Cache-Control": "public, max-age=21600"})
+    data = bytes(row[0])
+    headers = {"Cache-Control": "public, max-age=21600"}
+    if data[:2] == b"\x1f\x8b":
+        headers["Content-Encoding"] = "gzip"
+    return Response(content=data, media_type="application/x-protobuf", headers=headers)
+
+
 @api_router.get("/labo/serveur")
 async def labo_serveur():
     """V12 (1/12) : Réglages › Labo › État du serveur. La mémoire maintenant (cgroup du conteneur), la dernière mesure de la

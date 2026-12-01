@@ -40,3 +40,28 @@ def test_labo_serveur_sans_veille():
     import asyncio
     r = asyncio.run(S.labo_serveur())
     assert set(r) >= {"memory", "veille", "cartes", "uptime_h", "live"}
+
+
+def test_tuiles_de_la_carte(tmp_path):
+    """V12 : une tuile lue dans net.mbtiles (ligne y retournée à la manière TMS), gzip annoncé ; sans fichier : 204."""
+    import asyncio
+    import gzip
+    import sqlite3
+    old = S.NET_PREBUILT
+    try:
+        S.NET_PREBUILT = tmp_path
+        S._TILES.update({"db": None, "mtime": 0.0})
+        assert asyncio.run(S.map_tile(10, 1, 2)).status_code == 204
+        assert asyncio.run(S.map_tiles_info())["available"] is False
+        c = sqlite3.connect(tmp_path / "net.mbtiles")
+        c.execute("CREATE TABLE tiles (zoom_level integer, tile_column integer, tile_row integer, tile_data blob)")
+        c.execute("INSERT INTO tiles VALUES (10, 1, ?, ?)", ((1 << 10) - 1 - 2, gzip.compress(b"tuile")))
+        c.commit()
+        c.close()
+        r = asyncio.run(S.map_tile(10, 1, 2))
+        assert r.status_code == 200 and r.headers["content-encoding"] == "gzip" and gzip.decompress(r.body) == b"tuile"
+        assert asyncio.run(S.map_tile(10, 1, 3)).status_code == 204
+        assert asyncio.run(S.map_tiles_info())["available"] is True
+    finally:
+        S.NET_PREBUILT = old
+        S._TILES.update({"db": None, "mtime": 0.0})

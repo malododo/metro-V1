@@ -7,9 +7,14 @@ on:
   schedule:
     - cron: "17 2 * * 1"  # le lundi à 3 h 17 (heure de Paris en hiver)
   workflow_dispatch:
+    inputs:
+      tuiles:
+        description: "Seulement les tuiles, à partir des tracés déjà prêts (branche « cartes ») : 3 minutes au lieu de 45"
+        type: boolean
+        default: false
   push:
     branches: [main]
-    paths: ["backend/build_maps.py", "backend/lines.py", ".github/workflows/cartes.yml"]
+    paths: ["backend/build_maps.py", "backend/build_tiles.py", "backend/lines.py", ".github/workflows/cartes.yml"]
 permissions:
   contents: write
 concurrency:
@@ -27,12 +32,30 @@ jobs:
           "$HOME/.local/bin/uv" venv -q --seed --clear --python 3.12 "$RUNNER_TEMP/py"
           echo "$RUNNER_TEMP/py/bin" >> "$GITHUB_PATH"
       - name: Installer
+        if: ${{ !inputs.tuiles }}
         run: pip install -q -r backend/requirements.txt
+      - name: Les tracés déjà prêts (seulement les tuiles)
+        if: inputs.tuiles
+        run: |
+          git fetch -q origin +refs/heads/cartes:refs/remotes/origin/cartes
+          mkdir -p "$RUNNER_TEMP/cartes" && git archive origin/cartes | tar -x -C "$RUNNER_TEMP/cartes"
+          rm -f "$RUNNER_TEMP/cartes/net.mbtiles"
       - name: Préparer les cartes
+        if: ${{ !inputs.tuiles }}
         working-directory: backend
         env:
           GTFS_CACHE_DIR: ${{ runner.temp }}/gtfs
         run: python build_maps.py "$RUNNER_TEMP/cartes"
+      # V12 (1/12) : les mêmes lignes et stations en tuiles vectorielles (net.mbtiles, couche « net », zooms 6 à 14),
+      # que le moteur de carte du téléphone dessine lui-même pendant le geste
+      - name: Les tuiles de la carte
+        run: |
+          sudo apt-get -qq update && sudo apt-get -qq install -y tippecanoe >/dev/null
+          python backend/build_tiles.py "$RUNNER_TEMP/cartes" "$RUNNER_TEMP/net.geojson"
+          tippecanoe -q -o "$RUNNER_TEMP/cartes/net.mbtiles" -l net -Z 6 -z 14 --full-detail=14 -r1 \
+            --no-feature-limit --no-tile-size-limit --simplification=2 --force "$RUNNER_TEMP/net.geojson"
+          ls -la "$RUNNER_TEMP/cartes/net.mbtiles"
+          python -c "import sqlite3,sys;c=sqlite3.connect(sys.argv[1]);print(c.execute('select count(*),min(zoom_level),max(zoom_level) from tiles').fetchone())" "$RUNNER_TEMP/cartes/net.mbtiles"
       - name: Ranger dans la branche « cartes »
         env:
           TOKEN: ${{ github.token }}

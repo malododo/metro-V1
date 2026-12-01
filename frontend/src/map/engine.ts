@@ -335,8 +335,14 @@ export class MapEngine {
   }
   /** les autres villes à métro ou tram, gardées sur le téléphone une à une, sans gêner (une fois par semaine : les tracés
    *  changent rarement, et la ville regardée se rafraîchit d’elle-même toutes les 12 h) */
+  /** V12 : les lignes dessinées par les tuiles (le moteur de carte natif les lit lui-même) : plus de téléchargement
+   *  d'avance des grandes villes ; le réseau de la vue reste chargé pour la bulle Lignes et les rames en direct */
+  tiles = false;
+  setTiles(on: boolean) {
+    this.tiles = on;
+  }
   private async prefetch() {
-    if (this.prefetched || !this.index || this.dead) return;
+    if (this.prefetched || !this.index || this.dead || this.tiles) return;
     this.prefetched = true;
     const v = this.v;
     const list = [...this.index].sort((a, b) => (v ? dist([a.lon, a.lat], [v.lon, v.lat]) - dist([b.lon, b.lat], [v.lon, v.lat]) : 0));
