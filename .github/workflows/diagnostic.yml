@@ -148,4 +148,9 @@ jobs:
         if: inputs.part == 'enquete'
         env:
           B: ${{ vars.BACKEND_URL }}
-        run: python3 .github/diag/enquete.py
+        run: |
+          docker ps -a --format '{{.Names}}  {{.Status}}' | head -12
+          C=$(docker ps -a --format '{{.Names}}' | grep -E 'api' | head -1)
+          docker logs --tail 60 "$C" 2>&1 | sed -E 's/[A-Za-z0-9_\-]{24,}/***/g' | cut -c1-300
+          sleep 20
+          python3 .github/diag/enquete.py
