@@ -15,6 +15,11 @@ on:
         description: "Numéro de version à montrer (ex. 10.5) ; vide = calculé tout seul"
         required: false
         default: ""
+      sans_gestes:
+        description: "Publier sans essayer d'abord les gestes sur Android (seulement en cas d'urgence)"
+        type: boolean
+        required: false
+        default: false
 
 permissions:
   contents: write
@@ -24,7 +29,14 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # V11 suite : d'abord les gestes sur un vrai Android (.github/workflows/android-tests.yml) ; si un geste ne marche pas,
+  # la mise à jour n'est pas publiée
+  gestes:
+    if: ${{ !inputs.sans_gestes }}
+    uses: ./.github/workflows/android-tests.yml
   publier:
+    needs: gestes
+    if: ${{ always() && (needs.gestes.result == 'success' || needs.gestes.result == 'skipped') }}
     runs-on: ubuntu-latest  # V11 (1/12) : sur GitHub, pour laisser au serveur toute sa mémoire et ses cœurs
     timeout-minutes: 30
     env:

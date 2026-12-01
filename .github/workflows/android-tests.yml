@@ -1,0 +1,133 @@
+# V11 suite : les gestes de l'accueil (raccourcis : appui court, appui long, menu, arc, glisser) et la carte en tuiles,
+# essayés sur un VRAI Android (un émulateur) avec les doigts d'Android, plus seulement dans un navigateur.
+# Se lance à la main (Actions › Gestes sur Android), quand le message d'un envoi contient « [android] », et AVANT chaque
+# « Publier la mise à jour de l'appli » : si un geste ne marche pas, la mise à jour n'est pas publiée.
+# L'APK de test (mode développeur, pour x86_64) est compilé une seule fois puis gardé tant que la partie native ne change
+# pas ; le JavaScript, lui, vient à chaque fois du code du jour (Metro). Les photos vont sur la branche « android-tests ».
+# Rien de secret n'est utilisé.
+name: Gestes sur Android
+on:
+  workflow_dispatch:
+  workflow_call:
+  push:
+    branches: [main]
+permissions:
+  contents: write
+concurrency:
+  group: android-tests-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  gestes:
+    if: github.event_name != 'push' || contains(github.event.head_commit.message, '[android]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    services:
+      mongo:
+        image: mongo:7
+        ports: ["127.0.0.1:27017:27017"]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Les réseaux et les tuiles de la carte (branche « cartes »)
+        run: |
+          git clone -q --depth 1 --branch cartes "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}" "$RUNNER_TEMP/cartes"
+          ls -la "$RUNNER_TEMP/cartes" | head -5; ls "$RUNNER_TEMP/cartes"/net.mbtiles
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Lancer le serveur (données de démonstration)
+        working-directory: backend
+        env:
+          MONGO_URL: mongodb://localhost:27017
+          DB_NAME: gestes
+          MAP_BUILD: "0"
+          WARM_MAP: "0"
+        run: |
+          pip install -q -r requirements.txt requests
+          export MAP_PREBUILT_DIR="$RUNNER_TEMP/cartes" MAP_CACHE_DIR="$RUNNER_TEMP/map" GTFS_CACHE_DIR="$RUNNER_TEMP/gtfs"
+          mkdir -p "$MAP_CACHE_DIR" "$GTFS_CACHE_DIR"
+          nohup python -m uvicorn server:app --host 127.0.0.1 --port 8001 > server.log 2>&1 &
+          for i in $(seq 1 60); do curl -fs http://localhost:8001/health >/dev/null && break; sleep 1; done
+          EXPO_BACKEND_URL=http://localhost:8001 python tests/seed_ui_device.py CAPT01
+          curl -fsS -X POST http://localhost:8001/api/device/CAPT01/sync -H "Content-Type: application/json" -d '{"wifi_ok": true}' > /dev/null
+          curl -fsS http://localhost:8001/api/map/tiles.json; echo
+      - name: Installer les dépendances de l'appli
+        working-directory: frontend
+        run: corepack enable && yarn install
+      # La partie native de l'APK de test : gardée tant que les paquets, app.json, les plugins et les modules natifs
+      # ne changent pas (sinon environ 20 minutes de compilation)
+      - name: APK de test déjà prêt ?
+        id: apk
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/apk
+          key: apk-test-v1-${{ hashFiles('frontend/package.json', 'frontend/app.json', 'frontend/app.config.js', 'frontend/plugins/**', 'frontend/modules/**') }}
+      - name: Compiler l'APK de test (seulement s'il n'est pas déjà prêt)
+        if: steps.apk.outputs.cache-hit != 'true'
+        working-directory: frontend
+        run: |
+          mkdir -p "$HOME/.gradle"
+          printf '%s\n' "org.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=1g" "org.gradle.workers.max=4" > "$HOME/.gradle/gradle.properties"
+          npx expo prebuild --platform android --no-install
+          cd android && ./gradlew assembleDebug --no-daemon -PreactNativeArchitectures=x86_64
+          mkdir -p "$RUNNER_TEMP/apk" && cp app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/apk/"
+          ls -la "$RUNNER_TEMP/apk"
+      - name: Metro (le JavaScript du jour)
+        working-directory: frontend
+        env:
+          EXPO_PUBLIC_BACKEND_URL: http://localhost:8001
+          CI: "1"
+          EXPO_OFFLINE: "1"
+        run: |
+          nohup npx expo start --port 8081 > metro.log 2>&1 &
+          for i in $(seq 1 120); do curl -fs http://localhost:8081/status | grep -q running && break; sleep 2; done
+          # le paquet préparé d'avance, pour que l'appli démarre tout de suite
+          for u in ".expo/.virtual-metro-entry.bundle" "index.bundle"; do
+            curl -s -o /dev/null -m 900 -w "$u : %{http_code} en %{time_total} s\n" \
+              "http://localhost:8081/$u?platform=android&dev=false&minify=true&app=com.emergent.metroeink.cero7c" || true
+          done
+          tail -n 15 metro.log
+      - name: Maestro (pour lire l'écran si uiautomator n'y arrive pas)
+        run: |
+          curl -fsSL "https://get.maestro.mobile.dev" | bash || true
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+      - name: Accélération de l'émulateur (KVM)
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Les gestes, sur l'émulateur
+        id: gestes
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          ram-size: 4096M
+          disable-animations: false
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: bash frontend/scripts/android-run.sh "$RUNNER_TEMP/apk/app-debug.apk" "$RUNNER_TEMP/shots" "$GITHUB_WORKSPACE/backend/server.log"
+      - name: Ranger les photos sur la branche « android-tests »
+        if: always()
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          [ -d "$RUNNER_TEMP/shots" ] || exit 0
+          SHA=$(git rev-parse --short HEAD)
+          cp backend/server.log "$RUNNER_TEMP/shots/journal-serveur.txt" 2>/dev/null || true
+          cp frontend/metro.log "$RUNNER_TEMP/shots/journal-metro.txt" 2>/dev/null || true
+          cd "$RUNNER_TEMP"
+          git clone -q --depth 1 --branch android-tests "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}" at 2>/dev/null || {
+            mkdir at && cd at && git init -q -b android-tests && git remote add origin "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}" && cd ..; }
+          rm -rf "at/$SHA" && mkdir -p "at/$SHA" && cp shots/* "at/$SHA/"
+          cd at && git config user.name "Gestes Android" && git config user.email "actions@github.com"
+          git add -A && git commit -qm "Gestes Android de $SHA" && git push -q origin android-tests
+      - name: Journal du serveur
+        if: always()
+        run: grep -v "/api/map/tiles/" backend/server.log | tail -n 40 || true

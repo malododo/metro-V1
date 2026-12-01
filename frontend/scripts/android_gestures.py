@@ -1,0 +1,240 @@
+"""V11 suite : les gestes de l'accueil essayés sur un vrai Android (un émulateur sur GitHub), avec les vrais doigts d'Android
+(adb input) et non une souris de navigateur. Chaque essai dit en clair ce qu'il vérifie ; une photo par étape.
+
+  python android_gestures.py <dossier des photos> <journal du serveur>
+
+Sort avec le code 1 si un geste ne marche pas (la publication de la mise à jour s'arrête alors).
+"""
+import json
+import os
+import re
+import subprocess
+import sys
+import time
+import xml.etree.ElementTree as ET
+
+PKG = "com.emergent.metroeink.cero7c"
+OUT = sys.argv[1] if len(sys.argv) > 1 else "/tmp/android-shots"
+LOG = sys.argv[2] if len(sys.argv) > 2 else ""
+os.makedirs(OUT, exist_ok=True)
+results: list[tuple[str, bool, str]] = []  # (essai, réussi, détail)
+shots: list[tuple[str, str]] = []
+
+
+def adb(*args: str, timeout: int = 60) -> str:
+    try:
+        return subprocess.run(["adb", *args], capture_output=True, text=True, timeout=timeout).stdout
+    except subprocess.TimeoutExpired:
+        return ""
+
+
+def sh(cmd: str, timeout: int = 60) -> str:
+    return adb("shell", cmd, timeout=timeout)
+
+
+def shot(name: str, note: str) -> None:
+    with open(os.path.join(OUT, f"{name}.png"), "wb") as f:
+        f.write(subprocess.run(["adb", "exec-out", "screencap", "-p"], capture_output=True, timeout=60).stdout)
+    shots.append((name, note))
+    print(f"  photo {name} : {note}", flush=True)
+
+
+def _bounds(s: str):
+    m = re.findall(r"\d+", s or "")
+    if len(m) != 4:
+        return None
+    x1, y1, x2, y2 = map(int, m)
+    return {"x": (x1 + x2) / 2, "y": (y1 + y2) / 2, "w": x2 - x1, "h": y2 - y1, "top": y1, "left": x1}
+
+
+def _walk_maestro(node, acc):
+    a = node.get("attributes") or {}
+    rid = a.get("resource-id") or ""
+    if rid:
+        acc.setdefault(rid.split("/")[-1], _bounds(a.get("bounds", "")))
+    for c in node.get("children") or []:
+        _walk_maestro(c, acc)
+
+
+def nodes() -> dict:
+    """Les éléments à l'écran : testID → position. D'abord uiautomator ; s'il n'y arrive pas (une animation qui ne
+    s'arrête jamais), Maestro, qui n'attend pas que l'écran soit immobile."""
+    for _ in range(2):
+        out = sh("uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; cat /sdcard/ui.xml", timeout=40)
+        if "<hierarchy" in out:
+            acc = {}
+            try:
+                for n in ET.fromstring(out[out.index("<?xml") if "<?xml" in out else out.index("<hierarchy"):]).iter("node"):
+                    rid = (n.get("resource-id") or "").split("/")[-1]
+                    if rid and rid not in acc:
+                        acc[rid] = _bounds(n.get("bounds", ""))
+                return acc
+            except Exception as e:  # noqa: BLE001
+                print("  uiautomator illisible :", e)
+        time.sleep(1)
+    try:
+        out = subprocess.run(["maestro", "hierarchy"], capture_output=True, text=True, timeout=120).stdout
+        acc = {}
+        _walk_maestro(json.loads(out[out.index("{"):]), acc)
+        return acc
+    except Exception as e:  # noqa: BLE001
+        print("  Maestro non plus :", e)
+        return {}
+
+
+def find(test_id: str, wait: float = 8.0):
+    end = time.time() + wait
+    while True:
+        n = nodes()
+        if n.get(test_id):
+            return n[test_id]
+        if time.time() > end:
+            return None
+        time.sleep(1)
+
+
+def check(name: str, ok: bool, detail: str = "") -> bool:
+    results.append((name, bool(ok), detail))
+    print(("OK   " if ok else "RATÉ ") + name + (f" — {detail}" if detail else ""), flush=True)
+    return bool(ok)
+
+
+def tiles_asked() -> int:
+    try:
+        with open(LOG, encoding="utf-8", errors="replace") as f:
+            return sum(1 for line in f if "/api/map/tiles/" in line and ".pbf" in line)
+    except OSError:
+        return -1
+
+
+def home() -> None:
+    sh(f"am start -W -a android.intent.action.VIEW -d 'frontend:///dashboard' {PKG}")
+    time.sleep(3)
+
+
+def close_focus() -> None:
+    b = find("tile-focus-backdrop", 2)
+    if b:
+        sh(f"input tap {int(b['left'] + 40 * DP)} {int(b['top'] + b['h'] * 0.85)}")
+        time.sleep(1)
+
+
+dens = re.findall(r"\d+", sh("wm density"))
+DP = (int(dens[-1]) / 160) if dens else 2.625
+print(f"Écran : {sh('wm size').strip()} — densité {DP}", flush=True)
+
+# 0. L'accueil s'ouvre, l'onglet « Mes transports »
+tab = find("home-tab-telephone", 90)
+shot("a0-accueil", "L'accueil au démarrage")
+if check("L'accueil s'ouvre", tab is not None, "" if tab else "l'onglet « Mes transports » n'est pas apparu en 90 s"):
+    sh(f"input tap {int(tab['x'])} {int(tab['y'])}")
+    time.sleep(2.5)
+leave = find("phone-leave", 10)
+if not leave:  # plus bas sur la page
+    sh("input swipe 540 1600 540 900 400")
+    time.sleep(1.5)
+    leave = find("phone-leave", 6)
+shot("a1-raccourcis", "« Mes transports » : les raccourcis au repos")
+check("Les raccourcis sont là", leave is not None, "" if leave else "le raccourci « Partir » est introuvable")
+
+if leave:
+    # 1. Un appui court ne fait pas bouger le raccourci (« dès que j'en touche un il bouge sans raison »)
+    before = find("phone-leave", 3)
+    sh(f"input tap {int(before['x'])} {int(before['y'])}")
+    time.sleep(1.8)
+    shot("b1-appui-court", "Un appui court : il s'ouvre, il ne bouge pas")
+    if not find("home-tabs", 2):
+        sh("input keyevent KEYCODE_BACK")
+        time.sleep(2)
+    after = find("phone-leave", 6)
+    moved = after is None or abs(after["x"] - before["x"]) > 6 or abs(after["y"] - before["y"]) > 6
+    check("Un appui court ne déplace pas le raccourci", not moved,
+          "" if not moved else f"il est passé de {before['x']:.0f},{before['y']:.0f} à {after and (round(after['x']), round(after['y']))}")
+    close_focus()
+
+    # 2. Appui long puis lâché sans bouger : le menu et l'arc (« si je touche longtemps rien n'apparaît »)
+    c = find("phone-leave", 4) or before
+    sh(f"input swipe {int(c['x'])} {int(c['y'])} {int(c['x'])} {int(c['y'])} 900")
+    time.sleep(1.2)
+    n = nodes()
+    shot("c1-menu", "Appui long (0,9 s) puis lâché : le menu en verre et l'arc")
+    check("Appui long → le menu apparaît", "shortcut-menu-change" in n, "" if "shortcut-menu-change" in n else "pas de menu après l'appui long")
+    check("Appui long → l'arc de taille apparaît", "tile-arc" in n)
+
+    # 3. L'arc tiré à droite : la taille change, puis « − » pour revenir
+    arc = n.get("tile-arc")
+    if arc:
+        sh(f"input swipe {int(arc['x'])} {int(arc['y'])} {int(arc['x'] + 90 * DP)} {int(arc['y'])} 700")
+        time.sleep(1.2)
+        shot("c2-arc", "L'arc tiré à droite : le raccourci devient large")
+        m = find("tile-size-minus", 3)
+        check("L'arc change la taille (« − » apparaît)", m is not None)
+        if m:
+            sh(f"input tap {int(m['x'])} {int(m['y'])}")
+            time.sleep(1)
+            shot("c3-moins", "« − » : il revient à sa taille")
+    close_focus()
+    gone = "shortcut-menu-change" not in nodes()
+    shot("c4-ferme", "Toucher à côté : tout se ferme")
+    check("Toucher à côté ferme le menu", gone)
+
+    # 4. Appui très long (2,5 s) puis lâché : le menu doit quand même venir
+    c = find("phone-leave", 4) or c
+    sh(f"input swipe {int(c['x'])} {int(c['y'])} {int(c['x'])} {int(c['y'])} 2500")
+    time.sleep(1.2)
+    n = nodes()
+    shot("d1-tres-long", "Appui très long (2,5 s) puis lâché : le menu quand même")
+    check("Appui très long → le menu apparaît", "shortcut-menu-change" in n)
+    close_focus()
+
+    # 5. Appui long puis on glisse sur « Carte » : il change de place
+    a, b = find("phone-leave", 4), find("phone-map", 4)
+    if a and b:
+        sh(f"input draganddrop {int(a['x'])} {int(a['y'])} {int(b['x'])} {int(b['y'])} 1500")
+        time.sleep(1.8)
+        shot("e1-deplace", "Appui long puis glissé sur « Carte » : posé à sa nouvelle place")
+        a2 = find("phone-leave", 4)
+        moved = a2 is not None and (abs(a2["x"] - a["x"]) > 20 or abs(a2["y"] - a["y"]) > 20)
+        check("Glisser déplace le raccourci", moved, "" if moved else "il est resté à sa place")
+        close_focus()
+        # et on le remet où il était
+        a3, b3 = find("phone-leave", 3), find("phone-map", 3)
+        if moved and a3 and b3:
+            sh(f"input draganddrop {int(a3['x'])} {int(a3['y'])} {int(b3['x'])} {int(b3['y'])} 1500")
+            time.sleep(1.5)
+            close_focus()
+    else:
+        check("Glisser déplace le raccourci", False, "« Carte » introuvable")
+
+# 6. La carte : les lignes en tuiles, dessinées par le téléphone lui-même
+t0 = tiles_asked()
+sh(f"am start -W -a android.intent.action.VIEW -d 'frontend:///carte?lat=48.8606&lon=2.347' {PKG}")
+time.sleep(12)
+shot("f1-carte", "La carte à Châtelet (zoom 16) : les lignes en tuiles")
+for dx, dy in ((-350, 0), (0, -450), (420, 300)):
+    sh(f"input swipe 540 1300 {540 + dx} {1300 + dy} 350")
+    time.sleep(2.5)
+shot("f2-carte-deplacee", "On fait glisser la carte : les lignes suivent")
+t1 = tiles_asked()
+check("La carte demande ses tuiles au serveur", t1 > t0 >= 0, f"{max(t1 - t0, 0)} tuiles demandées" if t1 >= 0 else "journal du serveur illisible")
+
+# 7. Réglages › Transport
+sh(f"am start -W -a android.intent.action.VIEW -d 'frontend:///reglages/transport' {PKG}")
+time.sleep(5)
+n = nodes()
+shot("g1-transport", "Réglages › Transport")
+check("La page Transport s'ouvre", "transport-add-line" in n or any(k.startswith("tline-") for k in n),
+      "" if n else "écran illisible")
+
+# Bilan
+ok = all(r[1] for r in results)
+lines = ["## Gestes sur Android (émulateur)", "", "| Essai | Résultat |", "|---|---|"]
+lines += [f"| {r[0]} | {'✅' if r[1] else '❌ ' + (r[2] or 'raté')} |" for r in results]
+lines += ["", "Photos : " + ", ".join(f"`{s[0]}`" for s in shots)]
+with open(os.path.join(OUT, "LISEZ-MOI.md"), "w", encoding="utf-8") as f:
+    f.write("\n".join(lines) + "\n\n" + "\n".join(f"- {s[0]}.png : {s[1]}" for s in shots) + "\n")
+if os.environ.get("GITHUB_STEP_SUMMARY"):
+    with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
+        f.write("\n".join(lines) + "\n")
+print("\n".join(lines))
+sys.exit(0 if ok else 1)
