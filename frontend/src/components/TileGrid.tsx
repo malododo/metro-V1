@@ -204,11 +204,11 @@ export function TileGrid<K extends string>(p: TileGridProps<K>) {
   const release = (k: K, canceled: boolean) => {
     if (session.current.released || session.current.dragged) return;
     session.current.released = true;
-    session.current.canceled = canceled;
+    // V11 (téléphone) : une fois soulevé, le raccourci garde son menu même si le téléphone a coupé le geste en route
+    session.current.canceled = canceled && !session.current.lifted;
     const f = tileEditState().focus;
     if (!f || f.owner !== P.current.owner || f.key !== k || f.phase !== "lift") return;
-    if (canceled) setTileFocus(null);
-    else patchTileFocus({ phase: "menu" });
+    patchTileFocus({ phase: "menu" });
   };
   const select = (k: K) => {
     haptic("select");
@@ -415,14 +415,26 @@ function GridTile<K extends string>(p: {
   // le menu. Les deux gestes appellent les mêmes fonctions (sans effet la deuxième fois) : selon le téléphone, c'est l'un
   // ou l'autre qui voit l'appui long en premier.
   const moving = useSharedValue(0);
+  // V11 (téléphone) : seul l'appui long « arme » la tuile ; avant lui, le glissement ne peut rien bouger (un simple toucher
+  // ne déplace jamais un raccourci, quel que soit l'ordre dans lequel le téléphone réveille les gestes)
+  const armed = useSharedValue(0);
   const longPress = useLongPressGesture({
     enabled: !p.editing,
     minDuration: 400,
     maxDistance: 10,
     runOnJS: true,
-    onBegin: () => p.onPressStart(k),
-    onActivate: () => p.onLift(k),
-    onFinalize: (e) => p.onRelease(k, e.canceled),
+    onBegin: () => {
+      armed.value = 0;
+      p.onPressStart(k);
+    },
+    onActivate: () => {
+      armed.value = 1;
+      p.onLift(k);
+    },
+    onFinalize: (e) => {
+      if (!moving.value) armed.value = 0;
+      p.onRelease(k, e.canceled);
+    },
   });
   // le glissement d'un accueil à l'autre attend que ce geste ait échoué (un raccourci tenu garde le doigt)
   const home = useHomeSwipe();
@@ -433,10 +445,10 @@ function GridTile<K extends string>(p: {
     onActivate: () => {
       "worklet";
       moving.value = 0;
-      if (!p.editing) runOnJS(p.onLift)(k);
     },
     onUpdate: (e) => {
       "worklet";
+      if (!p.editing && !armed.value) return; // pas encore soulevé : rien ne bouge
       if (!moving.value) {
         if (e.translationX * e.translationX + e.translationY * e.translationY < 64) return;
         moving.value = 1;
@@ -450,10 +462,11 @@ function GridTile<K extends string>(p: {
     onDeactivate: (e) => {
       "worklet";
       held.value = 0;
+      armed.value = 0;
       if (moving.value) {
         moving.value = 0;
         runOnJS(p.onDragEnd)(k);
-      } else runOnJS(p.onRelease)(k, e.canceled);
+      } else if (!p.editing) runOnJS(p.onRelease)(k, e.canceled);
     },
   });
   const tap = useTapGesture({ enabled: p.editing, runOnJS: true, onActivate: () => p.onSelect(k) });

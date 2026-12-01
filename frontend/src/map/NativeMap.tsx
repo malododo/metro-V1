@@ -30,12 +30,12 @@ if (Platform.OS !== "web") {
 export const nativeMapAvailable = !!(ML && ML.Map && ML.Camera && ML.GeoJSONSource && ML.Layer);
 
 // les sources que l'appli remplit (les autres viennent du style : fond, satellite, images de secours)
-const APP_SOURCES = ["qh-net", "qh-netbus", "qh-shape", "qh-bus", "qh-velib", "qh-sel", "qh-mov", "qh-veil"] as const;
+const APP_SOURCES = ["qh-net", "qh-netx", "qh-netbus", "qh-shape", "qh-bus", "qh-velib", "qh-sel", "qh-mov", "qh-veil"] as const;
 // V11 suite (point 15) : les rames ont leur propre source, redessinée seule (src/map/RamesLayer.tsx)
 const RAMES_SRC = "qh-rames";
 const RAME_TAP = ["qh-r-car", "qh-r-case", "qh-r3-body", "qh-r3-roof"];
 type AppSource = (typeof APP_SOURCES)[number];
-const TAP = ["qh-hub", "qh-st", "qh-bus", "qh-bus-cluster"];
+const TAP = ["qh-hub", "qh-st", "qh-hub-x", "qh-st-x", "qh-bus", "qh-bus-cluster"];
 // les arbres ronds des parcs (Cartoon, Nuit douce) : les mêmes dessins que la page, faits d'avance (assets/map)
 const TREES: Record<string, number> = {
   "qh-tree-7CC46A-4E8E3E": require("../../assets/map/qh-tree-7CC46A-4E8E3E.png"),
@@ -77,7 +77,7 @@ export const NativeMap = forwardRef<VectorMapHandle, VectorMapProps>(function Na
   const area = useRef<{ box: [number, number, number, number] | null; zoom: number }>({ box: null, zoom: p.initialZoom - 1 });
   const [close, setClose] = useState(p.initialZoom - 1 >= 16.5);
   const [raster, setRaster] = useState(false);
-  const [data, setData] = useState<Record<SourceId, any>>({ "qh-net": EMPTY, "qh-netbus": EMPTY, "qh-bus": EMPTY, "qh-velib": EMPTY, "qh-mov": EMPTY });
+  const [data, setData] = useState<Record<SourceId, any>>({ "qh-net": EMPTY, "qh-netx": EMPTY, "qh-netbus": EMPTY, "qh-bus": EMPTY, "qh-velib": EMPTY, "qh-mov": EMPTY });
 
   // ------------------------------------------------------------ le style : le même que la page, partagé en deux
   const msg = useMemo(() => styleMessage({ look: p.look, dark: p.dark, lang: p.lang, satHere: p.satHere }), [p.look, p.dark, p.lang, p.satHere]);
@@ -191,7 +191,7 @@ export const NativeMap = forwardRef<VectorMapHandle, VectorMapProps>(function Na
   // « Sous la ville » : chaque ligne descendue à sa profondeur (k : 0 à la rue, 1 vraie profondeur), les rues voilées
   const deep = p.depth;
   const layerFor0 = (l: any) => {
-    const id: string = l.id;
+    const id: string = l.id.replace(/-x$/, "");
     if (id.startsWith("qh-deep")) {
       const d = Number(id.split("-").pop());
       const dy = deep ? d * 9 * deep.k : 0;
@@ -325,7 +325,7 @@ export const NativeMap = forwardRef<VectorMapHandle, VectorMapProps>(function Na
   };
 
   const iso = p.rames?.line ?? null;
-  const lineOpacity = (id: string, paint: any) =>
+  const lineOpacity = (id0: string, paint: any, id = id0.replace(/-x$/, "")) =>
     iso && (id === "qh-line" || id === "qh-line-case")
       ? { ...paint, "line-opacity": ["case", ["==", ["get", "id"], iso], 1, id === "qh-line" ? 0.16 : 0] }
       : iso && (id === "qh-st" || id === "qh-hub")

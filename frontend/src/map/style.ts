@@ -417,6 +417,12 @@ export function mapStyle(o: StyleOpts): MapStyle {
     { id: "qh-mov", type: "circle", source: "qh-mov",
       paint: { "circle-radius": lin(10, 5, 16, 8.5), "circle-color": ["get", "color"], "circle-stroke-color": "#FFFFFF", "circle-stroke-width": lin(10, 2, 16, 3) } },
   ];
+  // V11 (fluidité) : les grandes stations de l'appli absentes du réseau ont leur petite source (« qh-netx ») et les mêmes
+  // couches : quand elles changent après un geste, le réseau entier (près de 1 Mo pour Paris) n'est plus renvoyé
+  for (const id of ["qh-st", "qh-hub", "qh-st-name", "qh-hub-name"]) {
+    const i = layers.findIndex((l) => l.id === id);
+    if (i >= 0) layers.splice(i + 1, 0, { ...layers[i], id: `${id}-x`, source: "qh-netx" } as Layer);
+  }
 
   const esriDark = isDarkMap(o.type, o.dark);
   return {
@@ -430,6 +436,7 @@ export function mapStyle(o: StyleOpts): MapStyle {
       esri: { type: "raster", tiles: [ESRI(esriDark, "Base")], tileSize: 256, maxzoom: 16 },
       "esri-ref": { type: "raster", tiles: [ESRI(esriDark, "Reference")], tileSize: 256, maxzoom: 16 },
       "qh-net": { type: "geojson", data: EMPTY, tolerance: 0.3, buffer: 64 },
+      "qh-netx": { type: "geojson", data: EMPTY, tolerance: 0.3, buffer: 64 },
       "qh-netbus": { type: "geojson", data: EMPTY, tolerance: 0.4, buffer: 64 },
       "qh-shape": { type: "geojson", data: EMPTY },
       "qh-bus": { type: "geojson", data: EMPTY, cluster: true, clusterRadius: 34, clusterMaxZoom: 14 },

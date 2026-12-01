@@ -28,7 +28,7 @@ import type { MovingTrain, NearStops, VectorStop } from "@/src/map/bridge";
 
 type Feat = { type: "Feature"; geometry: any; properties: any };
 type FC = { type: "FeatureCollection"; features: Feat[] };
-export type SourceId = "qh-net" | "qh-netbus" | "qh-bus" | "qh-velib" | "qh-mov";
+export type SourceId = "qh-net" | "qh-netx" | "qh-netbus" | "qh-bus" | "qh-velib" | "qh-mov";
 export const EMPTY: FC = { type: "FeatureCollection", features: [] };
 type View = { lat: number; lon: number; z: number; w: number; s: number; e: number; n: number; radius: number };
 type Level = keyof typeof NET_LEVELS;
@@ -166,6 +166,7 @@ export class MapEngine {
   /** tout reposer (style rechargé) */
   refill() {
     this.wholeSig = "";
+    this.extraSig = "";
     this.netSig = "";
     this.busSig = "";
     this.pushNet();
@@ -354,18 +355,29 @@ export class MapEngine {
       await new Promise((r) => setTimeout(r, 700));
     }
   }
+  private extraSig = "";
+  /** V11 (fluidité) : les réseaux que la vue touche ; les autres restent en mémoire mais ne chargent pas la carte */
+  private shownKeys(): string[] {
+    const all = Object.keys(this.whole).sort();
+    if (!this.index || !this.v) return all;
+    const on = new Set(this.wanted().map((x) => this.urlKey[this.netUrl(x.lat, x.lon)]).filter(Boolean));
+    if (this.wholeAt) {
+      const k = this.urlKey[this.netUrl(this.wholeAt.lat, this.wholeAt.lon)];
+      if (k) on.add(k);
+    }
+    const out = all.filter((k) => on.has(k));
+    return out.length ? out : all;
+  }
   private pushNet() {
-    const wk = Object.keys(this.whole).sort();
+    const wk = this.shownKeys();
     const ws = wk.join(";") + "#" + this.wholeVer;
     if (ws !== this.wholeIdsSig) {
       this.wholeIdsSig = ws;
       this.wholeIds = {};
       wk.forEach((k) => this.whole[k].data.forEach((f) => f.properties.kind === "st" && (this.wholeIds[f.properties.id] = 1)));
     }
-    const extra = netExtras(this.appStops, this.wholeIds);
-    const sig = ws + "|" + netExtrasSig(extra);
-    if (sig !== this.wholeSig) {
-      this.wholeSig = sig;
+    if (ws !== this.wholeSig) {
+      this.wholeSig = ws;
       const feats: Feat[] = [];
       const seen: Record<string, 1> = {};
       // V11 (D29) : un réseau encore partiel montre ses stations, pas ses tracés (jamais de lignes coupées)
@@ -379,11 +391,20 @@ export class MapEngine {
           feats.push(f);
         });
       });
-      extra.forEach((s) => {
-        const heavy = (s.modes || "").split(",").filter((m) => m && m !== "bus");
-        feats.push({ type: "Feature", geometry: { type: "Point", coordinates: [s.lon, s.lat] }, properties: { kind: "st", id: s.id, name: s.name, color: s.color, hub: s.hub ? 1 : 0, heavy: heavy.join(","), modes: s.modes, lines: "" } });
-      });
       this.emit("qh-net", { type: "FeatureCollection", features: feats });
+    }
+    // les grandes stations de l'appli absentes du réseau : leur propre petite source
+    const extra = netExtras(this.appStops, this.wholeIds);
+    const xs = netExtrasSig(extra);
+    if (xs !== this.extraSig) {
+      this.extraSig = xs;
+      this.emit("qh-netx", {
+        type: "FeatureCollection",
+        features: extra.map((s) => {
+          const heavy = (s.modes || "").split(",").filter((m) => m && m !== "bus");
+          return { type: "Feature", geometry: { type: "Point", coordinates: [s.lon, s.lat] }, properties: { kind: "st", id: s.id, name: s.name, color: s.color, hub: s.hub ? 1 : 0, heavy: heavy.join(","), modes: s.modes, lines: "" } } as Feat;
+        }),
+      });
     }
     this.pushBusLines();
   }

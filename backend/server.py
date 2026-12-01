@@ -3378,7 +3378,7 @@ async def _region_stops_payload(lat: float, lon: float) -> tuple:
     # de 12 h, une neuve se prépare en arrière-plan.
     disk = _net_disk_get("region:" + key, stale_ok=True)
     if disk:
-        old = _net_disk_age("region:" + key) > 12 * 3600
+        old = _net_disk_age("region:" + key) > 7 * 86400
         _REGION_STOPS[key] = (time.time() + (60 if old else 12 * 3600), disk, 6 * 3600)
         if old and (key not in _REGION_REBUILD or _REGION_REBUILD[key].done()):
             _REGION_REBUILD[key] = asyncio.create_task(_region_stops_build(lat, lon, nets, key, force=True))
@@ -3399,10 +3399,12 @@ async def _region_stops_build(lat: float, lon: float, nets: list, key: str, forc
         built = ""
         for net in nets:
             try:
+                # V11 : avec l'index du dépôt, ces deux fonctions n'attendent rien ; elles tournent à part (un fil à elles,
+                # sa propre boucle) pour que le serveur continue de répondre pendant ce long calcul (4,5 s pour Paris)
                 if net == "idf":
-                    found = await _map_idf(lat, lon, 1e9) if stop_index("idf") else None
+                    found = await asyncio.to_thread(lambda: asyncio.run(_map_idf(lat, lon, 1e9))) if stop_index("idf") else None
                 elif NETWORKS[net].get("provider") == "gtfs" and stop_index(net):
-                    found = await _map_gtfs(net, lat, lon, 1e9)
+                    found = await asyncio.to_thread(lambda n=net: asyncio.run(_map_gtfs(n, lat, lon, 1e9)))
                 else:
                     found = None  # pas d'index (Suisse, réseau pas encore recensé) : la carte demandera au serveur
                 ix = stop_index(net)
@@ -3411,8 +3413,7 @@ async def _region_stops_build(lat: float, lon: float, nets: list, key: str, forc
                 logger.warning("arrêts de la région %s : %s", net, e)
                 found = None
             parts.append((net, found))
-        body = json.dumps(stopsdump.pack(parts, built), ensure_ascii=False, separators=(",", ":")).encode()
-        gz = gzip.compress(body, 6)
+        gz = await asyncio.to_thread(lambda: gzip.compress(json.dumps(stopsdump.pack(parts, built), ensure_ascii=False, separators=(",", ":")).encode(), 6))
         _REGION_STOPS[key] = (time.time() + 12 * 3600, gz, 6 * 3600)
         await asyncio.to_thread(_net_disk_put, "region:" + key, gz)
         while len(_REGION_STOPS) > 12:
@@ -3535,6 +3536,21 @@ def _gz_json(request: Request, gz: bytes, max_age: int) -> Response:
     return Response(content=gzip.decompress(gz), media_type="application/json", headers=headers)
 
 
+async def _stations_apart(net: str, lat: float, lon: float, r: float) -> list:
+    """V11 (fluidité du serveur) : les stations d'un réseau autour d'un point. Avec l'index du dépôt, le calcul (des milliers
+    de stations pour les réseaux de toute la France) tourne dans un fil à part, avec sa propre boucle : il n'attend rien,
+    et le serveur continue de répondre aux téléphones pendant ce temps."""
+    if net == "idf":
+        if stop_index("idf"):
+            return await asyncio.to_thread(lambda: asyncio.run(_map_idf(lat, lon, r)))
+        return await _map_idf(lat, lon, r)
+    if NETWORKS.get(net, {}).get("provider") == "gtfs":
+        if stop_index(net):
+            return await asyncio.to_thread(lambda: asyncio.run(_map_gtfs(net, lat, lon, r)))
+        return await _map_gtfs(net, lat, lon, r)
+    return []
+
+
 async def _net_stations(nets: list, lat: float, lon: float, r: float, level: str, modes: set) -> list:
     """Les stations des lignes lourdes autour du point (points GeoJSON, voir lines.station_feature) ; de loin, seulement
     les grandes correspondances."""
@@ -3542,22 +3558,22 @@ async def _net_stations(nets: list, lat: float, lon: float, r: float, level: str
     found: list = []
     for net in nets:
         try:
-            if net == "idf":
-                found += await _map_idf(lat, lon, r)
-            elif NETWORKS.get(net, {}).get("provider") == "gtfs":
-                found += await _map_gtfs(net, lat, lon, r)
+            found += await _stations_apart(net, lat, lon, r)
         except Exception as e:  # noqa: BLE001
             logger.warning("stations %s pour la carte : %s", net, e)
-    feats = []
-    for st in found:
-        f = L.station_feature(st)
-        if not f or not (set(f["properties"]["heavy"].split(",")) & modes):
-            continue
-        if level == "coarse" and not f["properties"]["hub"]:
-            continue
-        feats.append(f)
-    feats.sort(key=lambda f: -f["properties"]["hub"])
-    return feats[:1500]
+    def shape() -> list:
+        feats = []
+        for st in found:
+            f = L.station_feature(st)
+            if not f or not (set(f["properties"]["heavy"].split(",")) & modes):
+                continue
+            if level == "coarse" and not f["properties"]["hub"]:
+                continue
+            feats.append(f)
+        feats.sort(key=lambda f: -f["properties"]["hub"])
+        return feats[:1500]
+
+    return await asyncio.to_thread(shape)
 
 
 @api_router.get("/map/lines")
@@ -3933,7 +3949,6 @@ async def warm_map():
             try:
                 had = net in _TRACES
                 gz, _ = await _network_payload(*n["center"])
-                await _region_stops_payload(*n["center"])
                 nets = networks_at(*n["center"])[:3]
                 key = f"v3:{','.join(nets)}:metro,rer,train,tram"
                 if key not in _NET_BBOX:
@@ -3945,7 +3960,7 @@ async def warm_map():
                     _TRACES.pop(net, None)
             except Exception as e:  # noqa: BLE001
                 logger.info("warm_map %s : %s", net, e)
-            await asyncio.sleep(2)
+            await asyncio.sleep(5)  # une ville à la fois, sans presser le serveur
         await asyncio.sleep(6 * 3600 - 120)
 
 

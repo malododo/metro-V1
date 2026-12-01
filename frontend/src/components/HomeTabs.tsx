@@ -55,8 +55,13 @@ export function HomeTabs({ tabs, index, onChange, render, locked = false }: { ta
     changeRef.current(to);
   }, []);
   // V11 suite, point 7 : pendant la modification des raccourcis, la page ne change pas d'onglet sous le doigt
+  // V11 (téléphone) : le geste n'est jamais reconfiguré pendant un appui (ça coupait l'appui long d'un raccourci) ;
+  // le verrou est une valeur lue par le geste
+  const lockedSV = useSharedValue(locked ? 1 : 0);
+  useEffect(() => {
+    lockedSV.value = locked ? 1 : 0;
+  }, [locked, lockedSV]);
   const pan = usePanGesture({
-    enabled: !locked,
     activeOffsetX: [-8, 8],
     failOffsetY: [-12, 12],
     onActivate: () => {
@@ -66,6 +71,7 @@ export function HomeTabs({ tabs, index, onChange, render, locked = false }: { ta
     },
     onUpdate: (e) => {
       "worklet";
+      if (lockedSV.value) return;
       const w = wv.value;
       let v = start.value + e.translationX;
       if (v > 0) v /= 3; // au bord, la page résiste
@@ -76,6 +82,10 @@ export function HomeTabs({ tabs, index, onChange, render, locked = false }: { ta
       "worklet";
       const w = wv.value;
       const i = cur.value;
+      if (lockedSV.value) {
+        x.value = withSpring(-i * w, SPRING);
+        return;
+      }
       const moved = x.value + i * w; // déplacement depuis la page de départ
       let to = i;
       if ((moved < -w * 0.18 || e.velocityX < -450) && i < n - 1) to = i + 1;

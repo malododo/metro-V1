@@ -1005,7 +1005,9 @@ export default function Dashboard() {
 
       {/* V11 suite n°2 (planche A, HyperOS 3) : pendant l'appui long sur un raccourci, l'accueil devient flou ; le raccourci
           soulevé, le menu et l'arc sont dessinés net par-dessus (TileFocusLayer) */}
-      <View style={[{ flex: 1 }, tileEdit.focus && (tileEdit.focus.phase === "lift" || tileEdit.focus.phase === "menu") ? ({ filter: [{ blur: 9 }] } as any) : null]}>
+      {/* collapsable={false} : la vue existe toujours sur le téléphone ; sinon, le flou qui arrive la créait et déplaçait
+          les raccourcis dessous, ce qui coupait l'appui en cours (Android) */}
+      <View collapsable={false} style={[{ flex: 1 }, tileEdit.focus && (tileEdit.focus.phase === "lift" || tileEdit.focus.phase === "menu") ? ({ filter: [{ blur: 9 }] } as any) : null]}>
       <HomeTabs
         tabs={[
           { key: "ecran", label: t("Mon écran"), icon: "monitor", tint: scheme === "dark" ? "#FFFFFF" : "#000000", halo: scheme === "dark" ? GUIMARD.barTabDark : GUIMARD.barTab },
