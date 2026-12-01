@@ -17,6 +17,7 @@ PKG = "com.emergent.metroeink.cero7c"
 OUT = sys.argv[1] if len(sys.argv) > 1 else "/tmp/android-shots"
 LOG = sys.argv[2] if len(sys.argv) > 2 else ""
 os.makedirs(OUT, exist_ok=True)
+LAST = {"xml": ""}  # le dernier écran lu (gardé avec chaque photo, pour comprendre un raté)
 results: list[tuple[str, bool, str]] = []  # (essai, réussi, détail)
 shots: list[tuple[str, str]] = []
 
@@ -36,6 +37,9 @@ def shot(name: str, note: str) -> None:
     with open(os.path.join(OUT, f"{name}.png"), "wb") as f:
         f.write(subprocess.run(["adb", "exec-out", "screencap", "-p"], capture_output=True, timeout=60).stdout)
     shots.append((name, note))
+    nodes()
+    with open(os.path.join(OUT, f"{name}.xml"), "w", encoding="utf-8") as f:
+        f.write(LAST["xml"])
     print(f"  photo {name} : {note}", flush=True)
 
 
@@ -64,10 +68,21 @@ def nodes() -> dict:
         if "<hierarchy" in out:
             acc = {}
             try:
-                for n in ET.fromstring(out[out.index("<?xml") if "<?xml" in out else out.index("<hierarchy"):]).iter("node"):
+                xml = out[out.index("<?xml") if "<?xml" in out else out.index("<hierarchy"):]
+                LAST["xml"] = xml
+                for n in ET.fromstring(xml).iter("node"):
+                    b = _bounds(n.get("bounds", ""))
                     rid = (n.get("resource-id") or "").split("/")[-1]
-                    if rid and rid not in acc:
-                        acc[rid] = _bounds(n.get("bounds", ""))
+                    for k in (rid, "text:" + (n.get("text") or "") if n.get("text") else "", "desc:" + (n.get("content-desc") or "") if n.get("content-desc") else ""):
+                        if k and k not in acc:
+                            acc[k] = b
+                # une fenêtre « … ne répond pas » d'Android (émulateur lent) : « Attendre »
+                if any(k.startswith("text:") and ("isn't responding" in k or "ne répond pas" in k) for k in acc):
+                    w = acc.get("text:Wait") or acc.get("text:Attendre")
+                    if w:
+                        sh(f"input tap {int(w['x'])} {int(w['y'])}")
+                        time.sleep(1.5)
+                        continue
                 return acc
             except Exception as e:  # noqa: BLE001
                 print("  uiautomator illisible :", e)
@@ -82,12 +97,29 @@ def nodes() -> dict:
         return {}
 
 
+# si un testID n'est pas visible pour Android, le texte ou le nom lu à voix haute de l'élément
+ALT = {
+    "home-tab-telephone": ["desc:Mes transports", "text:Mes transports"],
+    "transport-add-line": ["text:Ajouter une ligne"],
+    "shortcut-menu-change": ["text:Changer", "desc:Changer"],
+    "tile-arc": ["desc:Changer la taille"],
+    "tile-focus-backdrop": ["desc:Fermer"],
+}
+
+
+def pick(n: dict, test_id: str):
+    for k in [test_id, *ALT.get(test_id, [])]:
+        if n.get(k):
+            return n[k]
+    return None
+
+
 def find(test_id: str, wait: float = 8.0):
     end = time.time() + wait
     while True:
         n = nodes()
-        if n.get(test_id):
-            return n[test_id]
+        if pick(n, test_id):
+            return pick(n, test_id)
         if time.time() > end:
             return None
         time.sleep(1)
@@ -126,6 +158,7 @@ print(f"Écran : {sh('wm size').strip()} — densité {DP}", flush=True)
 # 0. L'accueil s'ouvre, l'onglet « Mes transports »
 tab = find("home-tab-telephone", 90)
 shot("a0-accueil", "L'accueil au démarrage")
+print("Éléments lus sur l'accueil :", sorted(nodes())[:60], flush=True)
 if check("L'accueil s'ouvre", tab is not None, "" if tab else "l'onglet « Mes transports » n'est pas apparu en 90 s"):
     sh(f"input tap {int(tab['x'])} {int(tab['y'])}")
     time.sleep(2.5)
@@ -158,11 +191,11 @@ if leave:
     time.sleep(1.2)
     n = nodes()
     shot("c1-menu", "Appui long (0,9 s) puis lâché : le menu en verre et l'arc")
-    check("Appui long → le menu apparaît", "shortcut-menu-change" in n, "" if "shortcut-menu-change" in n else "pas de menu après l'appui long")
-    check("Appui long → l'arc de taille apparaît", "tile-arc" in n)
+    check("Appui long → le menu apparaît", bool(pick(n, "shortcut-menu-change")), "" if pick(n, "shortcut-menu-change") else "pas de menu après l'appui long")
+    check("Appui long → l'arc de taille apparaît", bool(pick(n, "tile-arc")))
 
     # 3. L'arc tiré à droite : la taille change, puis « − » pour revenir
-    arc = n.get("tile-arc")
+    arc = pick(n, "tile-arc")
     if arc:
         sh(f"input swipe {int(arc['x'])} {int(arc['y'])} {int(arc['x'] + 90 * DP)} {int(arc['y'])} 700")
         time.sleep(1.2)
@@ -174,7 +207,7 @@ if leave:
             time.sleep(1)
             shot("c3-moins", "« − » : il revient à sa taille")
     close_focus()
-    gone = "shortcut-menu-change" not in nodes()
+    gone = not pick(nodes(), "shortcut-menu-change")
     shot("c4-ferme", "Toucher à côté : tout se ferme")
     check("Toucher à côté ferme le menu", gone)
 
@@ -184,7 +217,7 @@ if leave:
     time.sleep(1.2)
     n = nodes()
     shot("d1-tres-long", "Appui très long (2,5 s) puis lâché : le menu quand même")
-    check("Appui très long → le menu apparaît", "shortcut-menu-change" in n)
+    check("Appui très long → le menu apparaît", bool(pick(n, "shortcut-menu-change")))
     close_focus()
 
     # 5. Appui long puis on glisse sur « Carte » : il change de place
@@ -223,8 +256,9 @@ sh(f"am start -W -a android.intent.action.VIEW -d 'frontend:///reglages/transpor
 time.sleep(5)
 n = nodes()
 shot("g1-transport", "Réglages › Transport")
-check("La page Transport s'ouvre", "transport-add-line" in n or any(k.startswith("tline-") for k in n),
+check("La page Transport s'ouvre", bool(pick(n, "transport-add-line")) or any(k.startswith("tline-") for k in n),
       "" if n else "écran illisible")
+print("Éléments lus sur cet écran :", sorted(k for k in n if not k.startswith("text:"))[:40], flush=True)
 
 # Bilan
 ok = all(r[1] for r in results)

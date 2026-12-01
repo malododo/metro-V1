@@ -14,6 +14,8 @@ adb reverse tcp:8081 tcp:8081
 adb reverse tcp:8001 tcp:8001
 for p in ACCESS_FINE_LOCATION ACCESS_COARSE_LOCATION POST_NOTIFICATIONS; do adb shell pm grant $PKG android.permission.$p 2>/dev/null || true; done
 adb emu geo fix 2.3470 48.8606 || true
+# pas de fenêtre « … ne répond pas » (l'émulateur est lent, ce n'est pas l'appli)
+adb shell settings put global hide_error_dialogs 1 || true
 
 # Ce que l'appli garde sur le téléphone (AsyncStorage = la base « RKStorage »), comme les captures web : l'appareil de
 # démonstration, le tutoriel vu, le français, les nouveautés vues
