@@ -1,0 +1,45 @@
+--------- beginning of main
+I/ReactNativeJS( 3456): Running "main"
+W/ReactNativeJS( 3456): TaskManager.defineTask: the task "qh-live-trip" was defined after the JavaScript bundle finished loading.
+W/ReactNativeJS( 3456): The call was most likely inside a React component. Components are not mounted when the app is launched in the background. In that case this task will not be defined.
+W/ReactNativeJS( 3456): Call `TaskManager.defineTask` synchronously in the global scope of a module imported at startup.
+W/ReactNativeJS( 3456): TaskManager.defineTask: the task "qh-auto-depart" was defined after the JavaScript bundle finished loading.
+W/ReactNativeJS( 3456): The call was most likely inside a React component. Components are not mounted when the app is launched in the background. In that case this task will not be defined.
+W/ReactNativeJS( 3456): Call `TaskManager.defineTask` synchronously in the global scope of a module imported at startup.
+W/ReactNativeJS( 3456): MapLibre Native [WARN] [Mbgl] {Worker 3}[General]: Invalid geometry in line layer
+--------- beginning of crash
+E/AndroidRuntime( 6970): FATAL EXCEPTION: UiAutomation
+E/AndroidRuntime( 6970): PID: 6970
+E/AndroidRuntime( 6970): java.lang.RuntimeException: Bad file descriptor
+E/AndroidRuntime( 6970): 	at android.os.BinderProxy.transactNative(Native Method)
+E/AndroidRuntime( 6970): 	at android.os.BinderProxy.transact(BinderProxy.java:584)
+E/AndroidRuntime( 6970): 	at android.accessibilityservice.IAccessibilityServiceConnection$Stub$Proxy.findAccessibilityNodeInfoByAccessibilityId(IAccessibilityServiceConnection.java:1161)
+E/AndroidRuntime( 6970): 	at android.view.accessibility.AccessibilityInteractionClient.findAccessibilityNodeInfoByAccessibilityId(AccessibilityInteractionClient.java:665)
+E/AndroidRuntime( 6970): 	at android.view.accessibility.AccessibilityNodeInfo.refresh(AccessibilityNodeInfo.java:1120)
+E/AndroidRuntime( 6970): 	at android.view.accessibility.AccessibilityCache$AccessibilityNodeRefresher.refreshNode(AccessibilityCache.java:888)
+E/AndroidRuntime( 6970): 	at android.view.accessibility.AccessibilityCache.onAccessibilityEvent(AccessibilityCache.java:294)
+E/AndroidRuntime( 6970): 	at android.view.accessibility.AccessibilityInteractionClient.onAccessibilityEvent(AccessibilityInteractionClient.java:1158)
+E/AndroidRuntime( 6970): 	at android.accessibilityservice.AccessibilityService$IAccessibilityServiceClientWrapper.lambda$onAccessibilityEvent$2(AccessibilityService.java:2925)
+E/AndroidRuntime( 6970): 	at android.accessibilityservice.AccessibilityService$IAccessibilityServiceClientWrapper.$r8$lambda$09cnCCQeC7txVafv5NeCrjYkmcY(Unknown Source:0)
+E/AndroidRuntime( 6970): 	at android.accessibilityservice.AccessibilityService$IAccessibilityServiceClientWrapper$$ExternalSyntheticLambda8.run(Unknown Source:6)
+E/AndroidRuntime( 6970): 	at android.os.Handler.handleCallback(Handler.java:958)
+E/AndroidRuntime( 6970): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+E/AndroidRuntime( 6970): 	at android.os.Looper.loopOnce(Looper.java:205)
+E/AndroidRuntime( 6970): 	at android.os.Looper.loop(Looper.java:294)
+E/AndroidRuntime( 6970): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+E/AndroidRuntime( 6970): Error reporting crash
+E/AndroidRuntime( 6970): java.lang.RuntimeException: Bad file descriptor
+E/AndroidRuntime( 6970): 	at android.os.BinderProxy.transactNative(Native Method)
+E/AndroidRuntime( 6970): 	at android.os.BinderProxy.transact(BinderProxy.java:584)
+E/AndroidRuntime( 6970): 	at android.os.IServiceManager$Stub$Proxy.checkService(IServiceManager.java:443)
+E/AndroidRuntime( 6970): 	at android.os.ServiceManagerProxy.getService(ServiceManagerNative.java:63)
+E/AndroidRuntime( 6970): 	at android.os.ServiceManager.rawGetService(ServiceManager.java:378)
+E/AndroidRuntime( 6970): 	at android.os.ServiceManager.getService(ServiceManager.java:147)
+E/AndroidRuntime( 6970): 	at android.app.ActivityManager$3.create(ActivityManager.java:5214)
+E/AndroidRuntime( 6970): 	at android.app.ActivityManager$3.create(ActivityManager.java:5211)
+E/AndroidRuntime( 6970): 	at android.util.Singleton.get(Singleton.java:43)
+E/AndroidRuntime( 6970): 	at android.app.ActivityManager.getService(ActivityManager.java:5202)
+E/AndroidRuntime( 6970): 	at com.android.internal.os.RuntimeInit$KillApplicationHandler.uncaughtException(RuntimeInit.java:160)
+E/AndroidRuntime( 6970): 	at java.lang.ThreadGroup.uncaughtException(ThreadGroup.java:1071)
+E/AndroidRuntime( 6970): 	at java.lang.ThreadGroup.uncaughtException(ThreadGroup.java:1066)
+E/AndroidRuntime( 6970): 	at java.lang.Thread.dispatchUncaughtException(Thread.java:2306)
