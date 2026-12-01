@@ -1,0 +1,45 @@
+Captures de la vraie appli (version web, taille téléphone), 2026-12-01 08:16 UTC
+01-v11tr-transport.png : Point 8 : Sur l’écran · N sur 4, En réserve, Ajouter une ligne
+02-v11tr-ajouter.png : Point 8 : Ajouter une ligne — la recherche, les stations proches, Choisir sur la carte
+appui sur home-tab-telephone difficile : 1 élément(s) [[197, 788, 76, 46, 'visible']] — iting 100ms - 15 × waiting for element to be visible, enabled and stable - - element is visible, enabled and stable - - scrolling into view if needed - - done scrolling - - <div class="css-g5y9jx">…</div> from <div>…</div> subtree intercepts pointer events - - retrying click action - - waiting 500ms
+04-n2-a1-repos.png : A1 : au repos — 4 petits, aucun bouton en plus
+05-n2-a2-appui.png : A2 : appui 0,4 s — soulevé, l'accueil flou
+06-n2-a3-menu.png : A3 : lâché sans bouger — le menu en verre (Changer, Modifier l'accueil, Retirer) et l'arc
+appui sur tile-focus-backdrop difficile : 0 élément(s) [] — Locator.click: Timeout 8000ms exceeded. Call log: - waiting for get_by_test_id("tile-focus-backdrop").first
+appui sur tile-focus-backdrop impossible : Locator.click: Timeout 4000ms exceeded.
+Call log:
+  - waiting for get_by_test_id("tile-focus-backdrop").first
+
+09-n2-a5-ferme.png : A5 : toucher à côté — tout se ferme
+10-n2-b2-glisser.png : B2 : on bouge sans lâcher — le flou part, les autres se poussent, la place en pointillé
+11-n2-b3-plus-loin.png : B3 : plus loin — la place se décale
+12-n2-b4-pose.png : B4 : lâché — posé à sa nouvelle place
+appui sur shortcut-menu-change difficile : 0 élément(s) [] — Locator.click: Timeout 8000ms exceeded. Call log: - waiting for get_by_test_id("shortcut-menu-change").first
+appui sur shortcut-menu-change impossible : Locator.click: Timeout 4000ms exceeded.
+Call log:
+  - waiting for get_by_test_id("shortcut-menu-change").first
+
+phone-weather introuvable
+appui sur shortcut-menu-remove difficile : 0 élément(s) [] — Locator.click: Timeout 8000ms exceeded. Call log: - waiting for get_by_test_id("shortcut-menu-remove").first
+appui sur shortcut-menu-remove impossible : Locator.click: Timeout 4000ms exceeded.
+Call log:
+  - waiting for get_by_test_id("shortcut-menu-remove").first
+
+18-n2-f2-modifier.png : F2 : Modifier l'accueil — cadres, « − », « + » dans les places libres, OK
+19-n2-f3-ajouter.png : F3 : « + » — le raccourci et sa taille
+20-n2-f4-ajoute.png : F4 : ajouté dans la 1re place libre
+21-n2-f6-ok.png : F6 : OK — de retour au repos
+22-n2-d0-huit.png : D : 8 raccourcis sur 2 rangées
+appui sur home-tab-ecran difficile : 1 élément(s) [[121, 788, 76, 46, 'visible']] — iting 100ms - 15 × waiting for element to be visible, enabled and stable - - element is visible, enabled and stable - - scrolling into view if needed - - done scrolling - - <div class="css-g5y9jx">…</div> from <div>…</div> subtree intercepts pointer events - - retrying click action - - waiting 500ms
+24-n2-g1-repos.png : G1 : Mon écran au repos — Message, Dessin, Réveil, Fond noir ; pas d'« Ajouter »
+25-n2-g2-appui.png : G2 : appui long — soulevé, flou
+26-n2-g2b-menu.png : G2 : le menu et l'arc
+appui sur tile-focus-backdrop impossible : Locator.click: Timeout 4000ms exceeded.
+Call log:
+  - waiting for get_by_test_id("tile-focus-backdrop").first
+
+appui sur shortcut-menu-edit difficile : 0 élément(s) [] — Locator.click: Timeout 8000ms exceeded. Call log: - waiting for get_by_test_id("shortcut-menu-edit").first
+appui sur shortcut-menu-edit impossible : Locator.click: Timeout 4000ms exceeded.
+Call log:
+  - waiting for get_by_test_id("shortcut-menu-edit").first
+
