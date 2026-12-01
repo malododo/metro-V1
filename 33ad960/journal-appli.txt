@@ -1,0 +1,36 @@
+--------- beginning of crash
+E/AndroidRuntime( 2393): FATAL EXCEPTION: Blocking Thread #2
+E/AndroidRuntime( 2393): Process: com.google.android.gm, PID: 2393
+E/AndroidRuntime( 2393): android.os.RemoteException: The com.google.android.gms.auth.accounts provider is not available.
+E/AndroidRuntime( 2393): 	at qwz.k(PG:7)
+E/AndroidRuntime( 2393): 	at aaaa.a(PG:4)
+E/AndroidRuntime( 2393): 	at zxe.g(PG:9)
+E/AndroidRuntime( 2393): 	at zxa.invokeSuspend(PG:4)
+E/AndroidRuntime( 2393): 	at zxa.invoke(PG:2)
+E/AndroidRuntime( 2393): 	at zxc.invokeSuspend(PG:3)
+E/AndroidRuntime( 2393): 	at bbcd.resumeWith(PG:5)
+E/AndroidRuntime( 2393): 	at bbjb.run(PG:8)
+E/AndroidRuntime( 2393): 	at bbjo.k(PG:15)
+E/AndroidRuntime( 2393): 	at bbej.t(PG:10)
+E/AndroidRuntime( 2393): 	at bbej.w(PG:2)
+E/AndroidRuntime( 2393): 	at kle.apply(PG:29)
+E/AndroidRuntime( 2393): 	at aemz.a(PG:17)
+E/AndroidRuntime( 2393): 	at avfd.a(PG:3)
+E/AndroidRuntime( 2393): 	at avep.c(PG:2)
+E/AndroidRuntime( 2393): 	at aver.run(PG:9)
+E/AndroidRuntime( 2393): 	at yqa.run(PG:1)
+E/AndroidRuntime( 2393): 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+E/AndroidRuntime( 2393): 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+E/AndroidRuntime( 2393): 	at wvy.run(PG:9)
+E/AndroidRuntime( 2393): 	at java.lang.Thread.run(Thread.java:1012)
+E/AndroidRuntime( 2393): 	at yqd.run(PG:6)
+E/AndroidRuntime( 2393): 	Suppressed: bbiz: [bbku{Cancelling}@a771523, ErrorLogging[avgy@936da20[ypr@790cfd9[Running, pool size = 13, active threads = 7, queued tasks = 0, completed tasks = 74]]]]
+--------- beginning of main
+I/ReactNativeJS( 3373): Running "main"
+W/ReactNativeJS( 3373): TaskManager.defineTask: the task "qh-live-trip" was defined after the JavaScript bundle finished loading.
+W/ReactNativeJS( 3373): The call was most likely inside a React component. Components are not mounted when the app is launched in the background. In that case this task will not be defined.
+W/ReactNativeJS( 3373): Call `TaskManager.defineTask` synchronously in the global scope of a module imported at startup.
+W/ReactNativeJS( 3373): TaskManager.defineTask: the task "qh-auto-depart" was defined after the JavaScript bundle finished loading.
+W/ReactNativeJS( 3373): The call was most likely inside a React component. Components are not mounted when the app is launched in the background. In that case this task will not be defined.
+W/ReactNativeJS( 3373): Call `TaskManager.defineTask` synchronously in the global scope of a module imported at startup.
+W/ReactNativeJS( 3373): MapLibre Native [WARN] [Mbgl] {Worker 1}[General]: Invalid geometry in line layer
