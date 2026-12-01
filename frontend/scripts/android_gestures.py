@@ -64,7 +64,8 @@ def nodes() -> dict:
     """Les éléments à l'écran : testID → position. D'abord uiautomator ; s'il n'y arrive pas (une animation qui ne
     s'arrête jamais), Maestro, qui n'attend pas que l'écran soit immobile."""
     for _ in range(2):
-        out = sh("uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; cat /sdcard/ui.xml", timeout=40)
+        # (le fichier effacé d'abord : sinon, quand la lecture échoue, on relisait l'écran d'avant)
+        out = sh("rm -f /sdcard/ui.xml; uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; cat /sdcard/ui.xml 2>/dev/null", timeout=40)
         if "<hierarchy" in out:
             acc = {}
             try:
@@ -87,6 +88,7 @@ def nodes() -> dict:
             except Exception as e:  # noqa: BLE001
                 print("  uiautomator illisible :", e)
         time.sleep(1)
+    print("  uiautomator n'a pas pu lire l'écran (il bouge sans arrêt) : Maestro", flush=True)
     try:
         out = subprocess.run(["maestro", "hierarchy"], capture_output=True, text=True, timeout=120).stdout
         acc = {}
