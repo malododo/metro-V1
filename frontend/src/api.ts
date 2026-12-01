@@ -1585,8 +1585,21 @@ export async function orderLines(order: string[]) {
 // ---------------------------------------------------------------- recherche, lignes d'une station, itinéraire
 export type SearchStation = { id: string; name: string; city: string; lat: number; lon: number; network: string; network_label: string; modes: TransitMode[]; lines: Line[]; distance_m: number | null };
 export type SearchLine = Line & { name: string; network: string; network_label: string };
-export const searchStations = (q: string, lat?: number, lon?: number) =>
-  api<{ stations: SearchStation[]; lines: SearchLine[]; demo: boolean }>(`/stations/search?q=${encodeURIComponent(q)}${lat != null ? `&lat=${lat}&lon=${lon}` : ""}`, { timeout: 30000 });
+// V11 suite n°2 (fluidité) : une même recherche (même texte, même coin à ~100 m) ne repart pas au serveur pendant 5 min ;
+// deux écrans qui demandent la même chose en même temps partagent la même réponse
+type StationHits = { stations: SearchStation[]; lines: SearchLine[]; demo: boolean };
+const searchMemo = new Map<string, { at: number; p: Promise<StationHits> }>();
+export const searchStations = (q: string, lat?: number, lon?: number): Promise<StationHits> => {
+  const where = lat != null && lon != null ? `&lat=${lat.toFixed(3)}&lon=${lon.toFixed(3)}` : "";
+  const url = `/stations/search?q=${encodeURIComponent(q.trim())}${where}`;
+  const hit = searchMemo.get(url);
+  if (hit && Date.now() - hit.at < 5 * 60000) return hit.p;
+  const p = api<StationHits>(url, { timeout: 30000 });
+  searchMemo.set(url, { at: Date.now(), p });
+  p.catch(() => searchMemo.delete(url));
+  if (searchMemo.size > 80) searchMemo.delete(searchMemo.keys().next().value as string);
+  return p;
+};
 export const stationLines = (stationId: string, lat?: number, lon?: number, name = "", at?: { lat: number; lon: number }) =>
   api<{ demo: boolean; station: Station }>(
     `/stations/lines?station_id=${encodeURIComponent(stationId)}${lat != null ? `&lat=${lat}&lon=${lon}` : ""}&name=${encodeURIComponent(name)}${at ? `&slat=${at.lat}&slon=${at.lon}` : ""}`,

@@ -4,7 +4,7 @@
 // Pour une ligne : l'heure en cours mise en avant (les heures passées en retrait), le prochain passage en bleu, le
 // premier et le dernier, et « Afficher sur l'objet » : les prochains passages en message sur l'écran au mur, une heure.
 import Lucide from "@react-native-vector-icons/lucide";
-import { useQueries, useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQueries, useQuery } from "@tanstack/react-query";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import React, { useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, View } from "react-native";
@@ -116,7 +116,7 @@ export default function Timetables() {
   const [query, setQuery] = useState("");
   const [deb, setDeb] = useState("");
   useEffect(() => {
-    const id = setTimeout(() => setDeb(query.trim()), 280);
+    const id = setTimeout(() => setDeb(query.trim()), 200);
     return () => clearTimeout(id);
   }, [query]);
   const near = homeAddress(m.device);
@@ -125,6 +125,7 @@ export default function Timetables() {
     enabled: deb.length >= 2 && !line && !station,
     queryFn: () => searchStations(deb, near?.lat, near?.lon),
     staleTime: 60000,
+    placeholderData: keepPreviousData, // V11 suite n°2 : la liste reste pendant qu'on tape (pas de clignotement)
   });
   if (station) {
     const ls = stLines.data?.station.lines ?? [];

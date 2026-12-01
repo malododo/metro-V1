@@ -1464,8 +1464,15 @@ async def prim_departures(station_id: str, line_id: str) -> List[dict]:
     sa_num = station_id.split(":")[-1]
     line_num = line_id.split(":")[-1]
     try:
-        data = await prim_get("/stop-monitoring", {"MonitoringRef": f"STIF:StopArea:SP:{sa_num}:",
-                                                   "LineRef": f"STIF:Line::{line_num}:"})
+        try:
+            data = await prim_get("/stop-monitoring", {"MonitoringRef": f"STIF:StopArea:SP:{sa_num}:",
+                                                       "LineRef": f"STIF:Line::{line_num}:"})
+        except httpx.HTTPStatusError as e:
+            # V11 suite n°2 : PRIM refuse parfois le couple arrêt + ligne (« 400 Bad Request », vu 11 fois en 48 h, dont le
+            # funiculaire) : on redemande l'arrêt seul, la ligne est triée ici (plus bas)
+            if e.response is None or e.response.status_code != 400:
+                raise
+            data = await prim_get("/stop-monitoring", {"MonitoringRef": f"STIF:StopArea:SP:{sa_num}:"})
         deliveries = data.get("Siri", {}).get("ServiceDelivery", {}).get("StopMonitoringDelivery", [])
         for dl in deliveries:
             for v in dl.get("MonitoredStopVisit", []):
@@ -3586,14 +3593,23 @@ def _net_disk_name(key: str) -> Path:
     return NET_DISK / (hashlib.sha1(key.encode()).hexdigest()[:20] + ".json.gz")
 
 
-def _net_disk_get(key: str) -> Optional[bytes]:
+def _net_disk_get(key: str, stale_ok: bool = False) -> Optional[bytes]:
+    """Le réseau préparé, gardé sur le disque. `stale_ok` (V11 suite n°2, fluidité) : même vieux de plus de 6 h, il sert
+    tout de suite (les tracés changent rarement), et une version neuve se prépare en arrière-plan."""
     try:
         f = _net_disk_name(key)
-        if f.exists() and time.time() - f.stat().st_mtime < 6 * 3600:
+        if f.exists() and (stale_ok or time.time() - f.stat().st_mtime < 6 * 3600):
             return f.read_bytes()
     except OSError:
         pass
     return None
+
+
+def _net_disk_age(key: str) -> float:
+    try:
+        return time.time() - _net_disk_name(key).stat().st_mtime
+    except OSError:
+        return 1e9
 
 
 def _net_disk_put(key: str, gz: bytes) -> None:
@@ -3629,9 +3645,14 @@ def _drop_undrawn_stations(feats: list, undrawn: set) -> list:
     return out
 
 
+_NET_REBUILD: dict = {}  # V11 suite n°2 : les réseaux qu'on prépare à neuf en arrière-plan (clé → tâche)
+_NET_BBOX: dict = {}  # la zone de chaque réseau préparé (pour /map/networks)
+
+
 async def _network_payload(lat: float, lon: float, modes: str = "metro,rer,train,tram") -> tuple:
-    """Le réseau lourd entier au point (lignes entières, stations, zone), compressé et gardé 6 h : (gzip, max_age)."""
-    import gzip
+    """Le réseau lourd entier au point (lignes entières, stations, zone), compressé et gardé 6 h : (gzip, max_age).
+    V11 suite n°2 (fluidité) : une version gardée sur le disque sert TOUJOURS tout de suite, même vieille ; la version neuve
+    se prépare en arrière-plan. Ainsi aucune ville déjà vue n'attend la lecture de ses tracés."""
     want = tuple(sorted({m for m in modes.split(",") if m in ("metro", "rer", "train", "tram")})) or ("metro", "rer", "train", "tram")
     nets = networks_at(lat, lon)[:3]
     key = f"v3:{','.join(nets)}:{','.join(want)}"  # v2 (V11 suite) : tracés arrondis, stations jumelles fusionnées ; v3 : tracés repris (point 5)
@@ -3639,12 +3660,19 @@ async def _network_payload(lat: float, lon: float, modes: str = "metro,rer,train
     if hit and hit[0] > time.time():
         _NETWORK_CACHE.move_to_end(key)
         return hit[1], hit[2]
-    # V11 (D24) : le réseau déjà préparé reste aussi sur le disque (6 h) : après un redémarrage du serveur, la carte
-    # l'a tout de suite, sans relire les tracés
-    disk = _net_disk_get(key)
+    # V11 (D24) : le réseau déjà préparé reste aussi sur le disque : après un redémarrage du serveur, la carte l'a tout de
+    # suite, sans relire les tracés
+    disk = _net_disk_get(key, stale_ok=True)
     if disk is not None:
+        if _net_disk_age(key) > 6 * 3600 and (key not in _NET_REBUILD or _NET_REBUILD[key].done()):
+            _NET_REBUILD[key] = asyncio.create_task(_network_build(lat, lon, nets, want, key))
         _NETWORK_CACHE[key] = (time.time() + 6 * 3600, disk, 3600)
         return disk, 3600
+    return await _network_build(lat, lon, nets, want, key)
+
+
+async def _network_build(lat: float, lon: float, nets: list, want: tuple, key: str) -> tuple:
+    import gzip
     feats: list = []
     loading = False
     undrawn: set = set()
@@ -3668,9 +3696,11 @@ async def _network_payload(lat: float, lon: float, modes: str = "metro,rer,train
     xs = [x for f in feats if f["properties"].get("kind") == "line" for part in f["geometry"]["coordinates"] for x, _ in part]
     ys = [y for f in feats if f["properties"].get("kind") == "line" for part in f["geometry"]["coordinates"] for _, y in part]
     box = [round(min(xs), 4), round(min(ys), 4), round(max(xs), 4), round(max(ys), 4)] if xs else None
+    if box:
+        _NET_BBOX[key] = box
     body = json.dumps({"type": "FeatureCollection", "features": feats, "loading": loading, "networks": nets, "bbox": box}, ensure_ascii=False,
                       separators=(",", ":")).encode()
-    gz = gzip.compress(body, 6)
+    gz = await asyncio.to_thread(gzip.compress, body, 6)
     max_age = 0 if loading else 3600
     _NETWORK_CACHE[key] = (time.time() + (30 if loading else 6 * 3600), gz, max_age)
     if not loading:
@@ -3753,6 +3783,8 @@ async def map_network(request: Request, lat: float = Query(ge=-90, le=90), lon: 
     stations, en une seule réponse préparée une fois et gardée 6 h (et 1 h dans le téléphone). La carte le charge une fois
     puis ne redemande plus rien en zoomant : plus de lignes coupées ni de lignes qui apparaissent et disparaissent.
     Les bus, trop nombreux, restent demandés par zone (/map/lines)."""
+    for k in networks_at(lat, lon)[:3]:
+        _NET_USED[k] = time.time()
     gz, max_age = await _network_payload(lat, lon, modes)
     return _gz_json(request, gz, max_age)
 
@@ -3863,16 +3895,61 @@ async def map_rames(w: float = Query(default=2.0, ge=-180, le=180), s: float = Q
     return {"at": _RAMES["at"], "now": int(time.time()), "ok": _RAMES["ok"], "why": _RAMES["why"], "rames": lst[:900]}
 
 
+# V11 suite n°2 (fluidité de la carte) : les réseaux qui ont métro, tram ou RER — préparés d'avance, et proposés au
+# téléphone pour qu'il les garde (/map/networks) : changer de ville affiche ses tracés tout de suite
+HEAVY_NETWORKS = ["idf", "lyon", "marseille", "lille", "toulouse", "bordeaux", "nantes", "strasbourg", "rennes", "montpellier",
+                  "grenoble", "nice", "nancy", "dijon", "brest", "saintetienne", "tours", "angers", "clermont", "reims", "orleans",
+                  "caen", "mulhouse", "lemans", "rouen", "besancon", "avignon", "lehavre", "valenciennes", "annemasse", "milan", "lausanne"]
+
+
 async def warm_map():
     """10.0 : au démarrage (et toutes les 6 h), le réseau d'Île-de-France est préparé d'avance : la première carte ouverte
-    après un réveil du serveur n'attend plus la lecture des tracés."""
+    après un réveil du serveur n'attend plus la lecture des tracés. V11 suite n°2 : toutes les villes à métro ou tram, une
+    à une ; les tracés lus seulement pour ça sont oubliés aussitôt (la mémoire du serveur reste petite)."""
     await asyncio.sleep(15)
     while True:
-        try:
-            await _network_payload(48.8566, 2.3522)
-        except Exception as e:  # noqa: BLE001
-            logger.info("warm_map : %s", e)
+        for net in HEAVY_NETWORKS:
+            n = NETWORKS.get(net)
+            if not n:
+                continue
+            try:
+                had = net in _TRACES
+                gz, _ = await _network_payload(*n["center"])
+                nets = networks_at(*n["center"])[:3]
+                key = f"v3:{','.join(nets)}:metro,rer,train,tram"
+                if key not in _NET_BBOX:
+                    import gzip
+                    box = (await asyncio.to_thread(lambda: json.loads(gzip.decompress(gz)))).get("bbox")
+                    if box:
+                        _NET_BBOX[key] = box
+                if not had and net != "idf" and net in _TRACES and time.time() - _NET_USED.get(net, 0) > 3600:
+                    _TRACES.pop(net, None)
+            except Exception as e:  # noqa: BLE001
+                logger.info("warm_map %s : %s", net, e)
+            await asyncio.sleep(2)
         await asyncio.sleep(6 * 3600 - 120)
+
+
+_NET_USED: dict = {}
+
+
+@api_router.get("/map/networks")
+async def map_networks():
+    """V11 suite n°2 : les villes à métro ou tram, leur centre et leur zone : le téléphone garde leurs tracés d'avance et les
+    affiche dès que la vue les touche."""
+    out = []
+    for net in HEAVY_NETWORKS:
+        n = NETWORKS.get(net)
+        if not n:
+            continue
+        lat, lon = n["center"]
+        nets = networks_at(lat, lon)[:3]
+        key = f"v3:{','.join(nets)}:metro,rer,train,tram"
+        r = float(n.get("radius_km") or 25)
+        dla, dlo = r / 111, r / (111 * max(0.2, math.cos(math.radians(lat))))
+        out.append({"id": net, "city": n.get("city") or n.get("label"), "lat": round(lat, 2), "lon": round(lon, 2),
+                    "bbox": _NET_BBOX.get(key) or [round(lon - dlo, 3), round(lat - dla, 3), round(lon + dlo, 3), round(lat + dla, 3)]})
+    return {"networks": out}
 
 
 @api_router.get("/map/line/{line_id:path}")
@@ -3965,14 +4042,16 @@ async def around(lat: float, lon: float):
 
     async def lines_of(st: dict) -> dict:
         station = Station(**{k: st[k] for k in ("id", "name", "lat", "lon", "distance_m", "lines") if k in st})
-        out = []
-        for ln in station.lines[:3]:
+
+        # V11 suite n°2 (fluidité) : les lignes d'un arrêt demandées en même temps (avant : l'une après l'autre, 15 s à froid)
+        async def one(ln) -> dict:
             try:
                 deps, _ = await fetch_stop_departures(station, ln, None, True, now)
             except Exception:  # noqa: BLE001
                 deps = []
-            dirs = group_by_destination(deps, station.name, now)
-            out.append({"line": ln.model_dump(), "directions": dirs})
+            return {"line": ln.model_dump(), "directions": group_by_destination(deps, station.name, now)}
+
+        out = list(await asyncio.gather(*[one(ln) for ln in station.lines[:3]]))
         return {"id": station.id, "name": station.name, "distance_m": station.distance_m, "walk_minutes": walk_minutes(station.distance_m), "lines": out}
 
     stations = await asyncio.gather(*[lines_of(st) for st in picked])
@@ -3991,19 +4070,26 @@ async def stop_next(station: Station):
     """V11 (C08 · D30) : la fiche courte d'une station touchée sur la carte — pour chaque ligne (quatre au plus) et chaque
     sens, les deux prochains départs en minutes. Même lecture que « Autour de moi », partagée par le cache des départs."""
     now = datetime.now(PARIS)
-    out = []
-    for ln in station.lines[:4]:
+
+    # V11 suite n°2 (fluidité) : les lignes et l'info trafic demandées en même temps (avant : l'une après l'autre)
+    async def one(ln) -> dict:
         try:
             deps, _ = await fetch_stop_departures(station, ln, None, True, now)
         except Exception:  # noqa: BLE001
             deps = []
-        dirs = group_by_destination(deps, station.name, now)
-        out.append({"line": ln.model_dump(), "directions": dirs})
+        return {"line": ln.model_dump(), "directions": group_by_destination(deps, station.name, now)}
+
+    async def no_alerts() -> list:
+        return []
+
+    want_alerts = prim_key() is not None and any(not l.id.startswith("mock:") for l in station.lines)
+    out_t, raw_alerts = await asyncio.gather(asyncio.gather(*[one(ln) for ln in station.lines[:4]]), lines_alerts(station.lines[:4]) if want_alerts else no_alerts())
+    out = list(out_t)
     # l'état du trafic des lignes de la station (info trafic gardée 5 min par ligne) : « normal », le texte court de
     # la perturbation en cours, ou rien quand on ne sait pas (sans clé PRIM, ou hors Île-de-France)
     traffic = None
-    if prim_key() is not None and any(not l.id.startswith("mock:") for l in station.lines):
-        alerts = [a for a in await lines_alerts(station.lines[:4]) if not a.get("upcoming") and a.get("level", 0) >= 1]
+    if want_alerts:
+        alerts = [a for a in raw_alerts if not a.get("upcoming") and a.get("level", 0) >= 1]
         traffic = {"normal": True} if not alerts else {"normal": False, "text": f"{alerts[0]['line_labels'][0]} : {alerts[0]['tiny']}" if alerts[0].get("line_labels") else alerts[0]["tiny"]}
     return {"id": station.id, "name": station.name, "lines": out, "traffic": traffic}
 
@@ -4563,22 +4649,38 @@ async def stations_search(q: str, lat: Optional[float] = None, lon: Optional[flo
                 jobs.append(_search_gtfs(net, q))
         if len(norm(q)) >= 3 and (lat is None or haversine_m(lat, lon, 46.52, 6.63) < 250_000):
             jobs.append(_search_ch(q))
-        res = await asyncio.gather(*[asyncio.wait_for(j, 20) for j in jobs], return_exceptions=True)
-        stations, lines = [], []
-        failed = False
-        for r in res:
-            if isinstance(r, Exception):
-                logger.info("search: %s", r)
-                failed = True
-                continue
-            stations += r[0]
-            lines += r[1]
-        hit = {"stations": stations, "lines": lines}
+        # V11 suite n°2 (fluidité) : on répond avec les sources prêtes en 2,5 s ; les plus lentes finissent en arrière-plan
+        # et la recherche complète est gardée pour la fois suivante (avant : la plus lente, jusqu'à 20 s, faisait attendre)
+        tasks = [asyncio.ensure_future(asyncio.wait_for(j, 20)) for j in jobs]
+        done, pending = await asyncio.wait(tasks, timeout=2.5)
+
+        def collect(ts):
+            st, ln, bad = [], [], False
+            for t in ts:
+                e = t.exception() if t.done() and not t.cancelled() else None
+                if not t.done() or t.cancelled() or e is not None:
+                    if e is not None:
+                        logger.info("search: %s", e)
+                    bad = True
+                    continue
+                st += t.result()[0]
+                ln += t.result()[1]
+            return {"stations": st, "lines": ln}, bad
+
+        hit, failed = collect(tasks)
         # 7.0 : une source qui n'a pas répondu (PRIM lent) ne fige plus une recherche vide pendant dix minutes
         if not failed:
-            cache_set(key, hit, 86400 if stations or lines else 600)
-        elif stations or lines:
-            cache_set(key, hit, 120)
+            cache_set(key, hit, 86400 if hit["stations"] or hit["lines"] else 600)
+        else:
+            if hit["stations"] or hit["lines"]:
+                cache_set(key, hit, 60)
+            if pending:
+                async def finish():
+                    await asyncio.wait(tasks)
+                    full, bad = collect(tasks)
+                    if full["stations"] or full["lines"]:
+                        cache_set(key, full, 86400 if not bad else 120)
+                asyncio.create_task(finish())
     stations = [dict(s) for s in hit["stations"]]
     for s in stations:
         s["distance_m"] = round(haversine_m(lat, lon, s["lat"], s["lon"])) if lat is not None else None

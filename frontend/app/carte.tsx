@@ -261,18 +261,26 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
       return;
     }
     let live = true;
-    const h = setTimeout(async () => {
+    // V11 suite n°2 : les stations s'affichent dès qu'elles arrivent ; les adresses (plus lentes) les rejoignent ensuite
+    const h = setTimeout(() => {
       setSearching(true);
       const c = map.current?.region().center ?? start;
-      const [st, pl] = await Promise.all([
-        searchStations(qq, c.lat, c.lon).then((r) => r.stations.slice(0, 5)).catch(() => [] as SearchStation[]),
-        qq.length >= 3 ? searchAddress(qq, c).catch(() => [] as AddressResult[]) : Promise.resolve([] as AddressResult[]),
-      ]);
-      if (live) {
-        setResults({ stations: st, places: pl.slice(0, 5) });
-        setSearching(false);
-      }
-    }, 380);
+      let st: SearchStation[] | null = null;
+      let pl: AddressResult[] | null = qq.length >= 3 ? null : [];
+      const show = () => {
+        if (!live) return;
+        setResults({ stations: st ?? [], places: (pl ?? []).slice(0, 5) });
+        if (st && pl) setSearching(false);
+      };
+      searchStations(qq, c.lat, c.lon)
+        .then((r) => r.stations.slice(0, 5))
+        .catch(() => [] as SearchStation[])
+        .then((x) => ((st = x), show()));
+      if (qq.length >= 3)
+        searchAddress(qq, c)
+          .catch(() => [] as AddressResult[])
+          .then((x) => ((pl = x), show()));
+    }, 220);
     return () => {
       live = false;
       clearTimeout(h);

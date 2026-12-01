@@ -66,7 +66,6 @@ export class MapEngine {
   private appStops: VectorStop[] = [];
   private whole: Record<string, NetHeld> = {};
   private wholeAt: { lat: number; lon: number } | null = null;
-  private wholeBusy = false;
   private wholeVer = 0;
   private wholeSig = "";
   private wholeIdsSig = "";
@@ -108,8 +107,20 @@ export class MapEngine {
 
   /** dès l'ouverture : le réseau du lieu et les arrêts de la région, avant même que la carte soit prête */
   warm(lat: number, lon: number) {
+    diskGet("qh-net-stamps").then((t) => {
+      try {
+        if (t && !this.stampsMem) this.stampsMem = JSON.parse(t);
+      } catch {}
+    });
+    this.loadIndex();
     this.wholeNet({ lat, lon });
     this.stopsWarm(lat, lon);
+  }
+  /** V11 suite n°2 : la carte va vers ce point (recherche, « ma position ») : ses tracés se chargent tout de suite */
+  prepare(lat: number, lon: number) {
+    const hit = (this.index ?? []).filter((x) => Array.isArray(x.bbox) && x.bbox[0] <= lon && x.bbox[2] >= lon && x.bbox[1] <= lat && x.bbox[3] >= lat);
+    if (hit.length) hit.forEach((x) => this.loadNet(this.netUrl(x.lat, x.lon)));
+    else this.wholeNet({ lat, lon });
   }
   setNet(net: { modes: string[]; velib: boolean }) {
     const changed = JSON.stringify(net) !== JSON.stringify(this.net);
@@ -183,60 +194,163 @@ export class MapEngine {
     this.pushNet();
     this.velibNet();
   }
+  // V11 suite n°2 (fluidité) : les villes à métro ou tram (/map/networks), leur zone ; chacune a UNE adresse (son centre),
+  // donc une seule réserve sur le téléphone, retrouvée d'où qu'on arrive. Leurs tracés se chargent dès que la vue touche
+  // leur zone (pas seulement à 30 km du centre, une fois la carte arrêtée), plusieurs à la fois, et sont gardés d'avance.
+  private index: { id: string; lat: number; lon: number; bbox: number[] }[] | null = null;
+  private indexBusy = false;
+  private busyUrls: Record<string, 1> = {};
+  private urlKey: Record<string, string> = {};
+  private prefetched = false;
+  private netUrl(lat: number, lon: number) {
+    return `${this.api}/map/network?lat=${lat.toFixed(2)}&lon=${lon.toFixed(2)}`;
+  }
+  private async loadIndex() {
+    if (this.index || this.indexBusy) return;
+    this.indexBusy = true;
+    const u = `${this.api}/map/networks`;
+    const take = (t: string | null) => {
+      try {
+        const d = t ? JSON.parse(t) : null;
+        if (Array.isArray(d?.networks) && d.networks.length) this.index = d.networks;
+      } catch {}
+    };
+    take(await diskGet(u));
+    if (this.index) this.refresh();
+    try {
+      const t = await (await fetch(u)).text();
+      take(t);
+      if (this.index) diskPut(u, t);
+    } catch {}
+    this.indexBusy = false;
+    if (this.index) this.refresh();
+  }
+  /** les villes dont la zone touche la vue (un peu agrandie), de la plus proche à la plus loin */
+  private wanted(): { lat: number; lon: number }[] {
+    const v = this.v;
+    if (!v || !this.index) return [];
+    const padX = (v.e - v.w) * 0.35;
+    const padY = (v.n - v.s) * 0.35;
+    const w = v.w - padX, e = v.e + padX, s = v.s - padY, n = v.n + padY;
+    return this.index
+      .filter((x) => Array.isArray(x.bbox) && x.bbox[0] <= e && x.bbox[2] >= w && x.bbox[1] <= n && x.bbox[3] >= s)
+      .sort((a, b) => dist([a.lon, a.lat], [v.lon, v.lat]) - dist([b.lon, b.lat], [v.lon, v.lat]))
+      .slice(0, 4);
+  }
   private async wholeNet(at?: { lat: number; lon: number }) {
-    if (this.wholeBusy) return;
+    if (!this.index) this.loadIndex();
+    const list = at ? [] : this.wanted();
+    if (list.length) {
+      list.forEach((x) => this.loadNet(this.netUrl(x.lat, x.lon)));
+      if (!this.prefetched) this.later(() => this.prefetch(), 4000);
+      return;
+    }
+    // ailleurs (un réseau sans métro ni tram) : comme avant, le réseau au centre de la vue, redemandé à plus de 30 km
     const p = at ?? (this.v ? { lat: this.v.lat, lon: this.v.lon } : null);
     if (!p) return;
     if (this.wholeAt && dist([this.wholeAt.lon, this.wholeAt.lat], [p.lon, p.lat]) < 30000) return;
-    this.wholeBusy = true;
-    const nu = `${this.api}/map/network?lat=${p.lat.toFixed(2)}&lon=${p.lon.toFixed(2)}`;
-    // la dernière version gardée sur le téléphone s'affiche tout de suite (serveur endormi, pas de réseau)
-    diskGet(nu).then((t) => {
-      if (!t || this.dead) return;
+    this.wholeAt = p;
+    this.loadNet(this.netUrl(p.lat, p.lon), () => (this.wholeAt = null));
+  }
+  /** un réseau : d'abord la réserve du téléphone (tout de suite), puis le serveur */
+  private async loadNet(nu: string, failed?: () => void) {
+    const known = this.urlKey[nu];
+    if (known && this.whole[known]?.full) {
+      this.whole[known].use = Date.now();
+      return;
+    }
+    if (this.busyUrls[nu]) return;
+    this.busyUrls[nu] = 1;
+    const take = (d: any) => {
+      const k = (d.networks || []).join(",") || "?";
+      this.urlKey[nu] = k;
+      return k;
+    };
+    let fresh = false;
+    const t0 = await diskGet(nu);
+    if (t0 && !this.dead) {
       try {
-        const d = JSON.parse(t);
-        const k = (d.networks || []).join(",") || "?";
+        const d = JSON.parse(t0);
+        const k = take(d);
         if (netUseStored(this.whole[k], d)) {
           this.whole[k] = { data: d.features, use: Date.now(), old: true, full: true };
           this.wholeVer++;
+          this.trim();
           this.pushNet();
         }
+        fresh = Date.now() - (this.stamps()[nu] ?? 0) < 12 * 3600000;
       } catch {}
-    });
+    }
+    if (fresh) {
+      delete this.busyUrls[nu];
+      return;
+    }
     try {
       const r = await fetch(nu);
       const text = await r.text();
       const d = JSON.parse(text);
-      if (!d.loading) diskPut(nu, text);
-      const k = (d.networks || []).join(",") || "?";
-      if (!netReplace(this.whole[k], d)) {
-        if (this.whole[k]) this.whole[k].use = Date.now();
-        this.later(() => {
-          this.wholeBusy = false;
-          this.wholeAt = null;
-          this.refresh();
-        }, (d.features || []).length ? 6000 : 5000);
-        return;
+      if (!d.loading) {
+        diskPut(nu, text);
+        this.stamp(nu);
       }
-      this.whole[k] = { data: d.features || [], use: Date.now(), full: !d.loading };
-      this.wholeVer++;
-      this.wholeAt = d.loading ? null : p;
-      const ks = Object.keys(this.whole);
-      if (ks.length > 3) {
-        ks.sort((a, b) => (this.whole[a].use ?? 0) - (this.whole[b].use ?? 0));
-        delete this.whole[ks[0]];
-      }
-      this.wholeBusy = false;
-      this.pushNet();
+      const k = take(d);
+      if (netReplace(this.whole[k], d)) {
+        this.whole[k] = { data: d.features || [], use: Date.now(), full: !d.loading };
+        this.wholeVer++;
+        this.trim();
+        this.pushNet();
+      } else if (this.whole[k]) this.whole[k].use = Date.now();
+      delete this.busyUrls[nu];
       if (d.loading)
         this.later(() => {
-          this.wholeAt = null;
+          failed?.();
           this.refresh();
-        }, 6000);
+        }, 5000);
     } catch {
       this.later(() => {
-        this.wholeBusy = false;
-      }, 15000);
+        delete this.busyUrls[nu];
+        failed?.();
+      }, 8000);
+    }
+  }
+  /** au plus 6 réseaux en mémoire ; jamais ceux que la vue touche */
+  private trim() {
+    const keep = new Set(this.wanted().map((x) => this.urlKey[this.netUrl(x.lat, x.lon)]).filter(Boolean));
+    const ks = Object.keys(this.whole).filter((k) => !keep.has(k));
+    while (Object.keys(this.whole).length > 6 && ks.length) {
+      ks.sort((a, b) => (this.whole[a].use ?? 0) - (this.whole[b].use ?? 0));
+      delete this.whole[ks.shift()!];
+    }
+  }
+  // quand chaque réseau a été gardé sur le téléphone
+  private stampsMem: Record<string, number> | null = null;
+  private stamps(): Record<string, number> {
+    return this.stampsMem ?? {};
+  }
+  private stamp(nu: string) {
+    const m = { ...this.stamps(), [nu]: Date.now() };
+    this.stampsMem = m;
+    diskPut("qh-net-stamps", JSON.stringify(m));
+  }
+  /** les autres villes à métro ou tram, gardées sur le téléphone une à une, sans gêner (tous les trois jours) */
+  private async prefetch() {
+    if (this.prefetched || !this.index || this.dead) return;
+    this.prefetched = true;
+    const v = this.v;
+    const list = [...this.index].sort((a, b) => (v ? dist([a.lon, a.lat], [v.lon, v.lat]) - dist([b.lon, b.lat], [v.lon, v.lat]) : 0));
+    for (const x of list) {
+      if (this.dead) return;
+      const nu = this.netUrl(x.lat, x.lon);
+      if (Date.now() - (this.stamps()[nu] ?? 0) < 3 * 24 * 3600000 || this.busyUrls[nu]) continue;
+      while (this.gest && !this.dead) await new Promise((r) => setTimeout(r, 500));
+      try {
+        const text = await (await fetch(nu)).text();
+        if (!JSON.parse(text).loading) {
+          diskPut(nu, text);
+          this.stamp(nu);
+        }
+      } catch {}
+      await new Promise((r) => setTimeout(r, 700));
     }
   }
   private pushNet() {

@@ -208,7 +208,8 @@ export const NativeMap = forwardRef<VectorMapHandle, VectorMapProps>(function Na
   useImperativeHandle(
     ref,
     () => ({
-      flyTo: (pt: LatLon, zoom?: number) => cam.current?.flyTo({ center: [pt.lon, pt.lat], ...(zoom != null ? { zoom: zoom - 1 } : {}), duration: 1100 }),
+      // V11 suite n°2 : les tracés de la ville visée se chargent pendant le vol (pas à l'arrivée)
+      flyTo: (pt: LatLon, zoom?: number) => (engine.prepare(pt.lat, pt.lon), cam.current?.flyTo({ center: [pt.lon, pt.lat], ...(zoom != null ? { zoom: zoom - 1 } : {}), duration: 1100 })),
       region: () => reg.current,
     }),
     [],

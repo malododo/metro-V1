@@ -3354,5 +3354,7 @@ const T: Record<string, string> = {
   "Plan": "Karta",
   "sens": "riktning",
   "Sur la carte et sur l’accueil, un petit compteur : combien d’images par seconde, et la plus lente des dernières secondes.": "På kartan och startsidan en liten räknare: bilder per sekund och den långsammaste de senaste sekunderna.",
+  "autres bus": "andra bussar",
+  "autre bus": "annan buss",
 };
 export default T;

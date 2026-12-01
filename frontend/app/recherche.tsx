@@ -58,7 +58,7 @@ export default function Search() {
   const [station, setStation] = useState<SearchStation | { id: string; name: string; lat: number; lon: number; preLine?: Line } | null>(null);
   const [line, setLine] = useState<SearchLine | null>(null);
   useEffect(() => {
-    const h = setTimeout(() => setDeb(q.trim()), 450);
+    const h = setTimeout(() => setDeb(q.trim()), 220); // V11 suite n°2 : plus vif
     return () => clearTimeout(h);
   }, [q]);
   // sans lieu choisi : l'adresse de l'écran, pour mettre d'abord ce qui est près de chez soi

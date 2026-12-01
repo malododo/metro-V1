@@ -1107,7 +1107,7 @@ function RouteEditor({ visible, from, to, field, initial, places, recents, near,
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visible]);
   useEffect(() => {
-    const h = setTimeout(() => setDeb(q.trim()), 300);
+    const h = setTimeout(() => setDeb(q.trim()), 220);
     return () => clearTimeout(h);
   }, [q]);
   const res = useQuery({ queryKey: ["search", deb, near?.lat], enabled: deb.length >= 2, queryFn: () => searchStations(deb, near?.lat, near?.lon), staleTime: 60000 });

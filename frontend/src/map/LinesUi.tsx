@@ -154,6 +154,11 @@ export function LinesPop({ lines, look, onLook, alerts, onFollow, top, right }: 
     onLook({ ...look, hide: [...h], rames: look.rames == null && !h.size ? null : [...r] });
   };
   const mine = lines.filter((x) => x.mine).map((x) => x.key);
+  // V11 suite n°2 (ergonomie) : toutes les lignes lourdes, et seulement les 12 bus les plus proches (les bus de nuit
+  // noyaient la bulle) ; vos lignes restent toujours là
+  const buses = lines.filter((x) => (x.line.mode ?? "metro") === "bus" && !x.mine);
+  const shown = [...lines.filter((x) => (x.line.mode ?? "metro") !== "bus" || x.mine), ...buses.slice(0, 12)];
+  const more = buses.length - Math.min(12, buses.length);
   return (
     <Pop top={top} right={right} testID="map-lines">
       <Text style={s.popTitle}>{t("Lignes ici")}</Text>
@@ -164,7 +169,7 @@ export function LinesPop({ lines, look, onLook, alerts, onFollow, top, right }: 
       </View>
       {lines.length ? (
         <ScrollView style={{ maxHeight: 260 }} contentContainerStyle={s.badgeGrid}>
-          {lines.map((x) => (
+          {shown.map((x) => (
             <Pressable
               key={x.key}
               onPress={() => toggle(x.key)}
@@ -183,6 +188,7 @@ export function LinesPop({ lines, look, onLook, alerts, onFollow, top, right }: 
       ) : (
         <Text style={s.popHint}>{t("Aucune ligne ici. Déplacez la carte ou zoomez.")}</Text>
       )}
+      {more > 0 ? <Text style={[s.popHint, { marginTop: 0, marginBottom: 6 }]}>{`+ ${more} ${t(more > 1 ? "autres bus" : "autre bus")}`}</Text> : null}
       <View style={s.chipRow}>
         <PressableScale onPress={() => (haptic("select"), onLook({ ...look, hide: [], rames: null }))} scaleTo={0.96} style={[s.chip, { backgroundColor: "#F2F2F7" }]} testID="map-lines-all">
           <Text style={s.chipText}>{t("Toutes")}</Text>
