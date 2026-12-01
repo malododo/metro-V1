@@ -35,7 +35,7 @@ async def one_city(net: str) -> str:
     key = f"v3:{','.join(nets)}:{','.join(WANT)}"
     t0 = time.time()
     body = {"loading": True}
-    for _ in range(12):  # les tracés des réseaux voisins se lisent en arrière-plan : on redemande jusqu'à ce qu'ils soient là
+    for _ in range(40):  # les tracés des réseaux voisins se lisent en arrière-plan : on redemande jusqu'à ce qu'ils soient là
         gz, _ = await S._network_build1(lat, lon, nets, WANT, key)
         body = json.loads(gzip.decompress(gz))
         if not body.get("loading"):
@@ -52,7 +52,7 @@ async def one_city(net: str) -> str:
 
 
 async def main() -> None:
-    S.TRACES_KEEP = 6
+    S.TRACES_KEEP = 10
     report = []
     for net in S.HEAVY_NETWORKS:
         try:
