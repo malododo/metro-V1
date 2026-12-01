@@ -3468,6 +3468,23 @@ _LINES_CACHE: "OrderedDict[str, tuple]" = OrderedDict()
 LINE_LEVELS = ((14.5, "fine"), (12.5, "mid"), (0.0, "coarse"))  # zoom de l'appli (tuiles de 256 px) → finesse
 
 
+_TRACES_SEEN: dict = {}
+TRACES_KEEP = int(os.environ.get("TRACES_KEEP") or "4")
+
+
+def _traces_trim() -> None:
+    """V11 (mémoire du serveur) : au plus TRACES_KEEP réseaux de tracés en mémoire en plus de l'Île-de-France, les moins
+    récemment servis partent (relevé du 1/12 : 2,9 Go sur 3 et 3 Go sur le disque d'échange, le serveur ne répondait
+    plus). Chaque réseau préparé reste sur le disque (copie de la carte) : on n'en a plus besoin pour le servir."""
+    others = sorted((k for k in _TRACES if k != "idf"), key=lambda k: _TRACES_SEEN.get(k, 0))
+    while len(others) > TRACES_KEEP:
+        k = others.pop(0)
+        _TRACES.pop(k, None)
+        logger.info("Tracés %s oubliés (mémoire)", k)
+    import gc
+    gc.collect()
+
+
 def _traces_ttl(net: str) -> int:
     return 7 * 86400 if net == "idf" else 86400
 
@@ -3476,6 +3493,7 @@ async def line_traces(net: str, wait: float = 0):
     """Les tracés d'un réseau (lines.Traces), ou None s'ils se préparent encore (au plus `wait` secondes d'attente).
     Rechargés en arrière-plan quand ils ont vieilli ; l'ancienne version sert en attendant."""
     hit = _TRACES.get(net)
+    _TRACES_SEEN[net] = time.time()
     if hit and time.time() - hit[0] < _traces_ttl(net):
         return hit[1]
     if net not in _TRACES_TASKS or _TRACES_TASKS[net].done():
@@ -3542,7 +3560,9 @@ async def _traces_load(net: str):
             data = []
         tr = await asyncio.to_thread(L.Traces, data)
         _TRACES[net] = (time.time(), tr)
+        _TRACES_SEEN[net] = time.time()
         logger.info("Tracés %s : %d lignes", net, len(tr))
+        _traces_trim()
         return tr
     except Exception as e:  # noqa: BLE001
         logger.warning("Tracés %s indisponibles : %s", net, e)
