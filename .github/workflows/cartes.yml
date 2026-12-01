@@ -1,0 +1,47 @@
+# V11 (1/12) : les cartes des grandes villes préparées par GitHub, plus par le serveur (backend/build_maps.py) — tracés
+# de toutes les lignes lourdes et arrêts de la région, les mêmes fichiers que le serveur faisait lui-même. Rangées dans
+# la branche « cartes » ; le serveur les recopie dans les 5 minutes (deploy/update.sh) et les sert sans rien recalculer.
+# Une fois par semaine (les tracés changent rarement, environ 20 minutes GitHub), ou à la main (Actions › Cartes).
+name: Cartes
+on:
+  schedule:
+    - cron: "17 2 * * 1"  # le lundi à 3 h 17 (heure de Paris en hiver)
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["backend/build_maps.py", "backend/lines.py", ".github/workflows/cartes.yml"]
+permissions:
+  contents: write
+concurrency:
+  group: cartes
+  cancel-in-progress: true
+jobs:
+  cartes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Python 3.12
+        run: |
+          command -v uv >/dev/null || [ -x "$HOME/.local/bin/uv" ] || curl -LsSf https://astral.sh/uv/install.sh | sh
+          "$HOME/.local/bin/uv" venv -q --seed --clear --python 3.12 "$RUNNER_TEMP/py"
+          echo "$RUNNER_TEMP/py/bin" >> "$GITHUB_PATH"
+      - name: Installer
+        run: pip install -q -r backend/requirements.txt
+      - name: Préparer les cartes
+        working-directory: backend
+        env:
+          GTFS_CACHE_DIR: ${{ runner.temp }}/gtfs
+        run: python build_maps.py "$RUNNER_TEMP/cartes"
+      - name: Ranger dans la branche « cartes »
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          cd "$RUNNER_TEMP/cartes"
+          n=$(ls *.json.gz 2>/dev/null | wc -l)
+          echo "$n fichiers" && cat LISEZ-MOI.txt
+          [ "$n" -ge 10 ] || { echo "::error::Trop peu de cartes ($n) : rien n'est remplacé"; exit 1; }
+          git init -q && git checkout -q -b cartes
+          git -c user.name=bot -c user.email=bot@example.com add -A
+          git -c user.name=bot -c user.email=bot@example.com commit -qm "Cartes préparées par GitHub"
+          git push -qf "https://x-access-token:$TOKEN@github.com/${{ github.repository }}" cartes

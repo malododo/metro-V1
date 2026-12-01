@@ -26,7 +26,7 @@ concurrency:
 jobs:
   # les réseaux choisis un à un (networks.json) et l'Île-de-France (pour la carte)
   listed:
-    runs-on: [self-hosted, netcup]  # le serveur netcup : ne compte pas dans les minutes GitHub
+    runs-on: ubuntu-latest  # V11 (1/12) : sur GitHub, pour laisser au serveur toute sa mémoire et ses cœurs
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
@@ -54,7 +54,7 @@ jobs:
   # 1. la liste de toute la France
   france-list:
     if: github.event.inputs.nets == '' || github.event.inputs.nets == null
-    runs-on: [self-hosted, netcup]  # le serveur netcup : ne compte pas dans les minutes GitHub
+    runs-on: ubuntu-latest  # V11 (1/12) : sur GitHub, pour laisser au serveur toute sa mémoire et ses cœurs
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
@@ -78,7 +78,7 @@ jobs:
   # 2. leurs index, en six parts
   france-index:
     needs: france-list
-    runs-on: [self-hosted, netcup]  # le serveur netcup : ne compte pas dans les minutes GitHub
+    runs-on: ubuntu-latest  # V11 (1/12) : sur GitHub, pour laisser au serveur toute sa mémoire et ses cœurs
     timeout-minutes: 150
     strategy:
       fail-fast: false
@@ -113,7 +113,7 @@ jobs:
   save:
     needs: [listed, france-list, france-index]
     if: always() && needs.listed.result == 'success'
-    runs-on: [self-hosted, netcup]  # le serveur netcup : ne compte pas dans les minutes GitHub
+    runs-on: ubuntu-latest  # V11 (1/12) : sur GitHub, pour laisser au serveur toute sa mémoire et ses cœurs
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4

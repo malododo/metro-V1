@@ -20,6 +20,10 @@
 	handle @api {
 		reverse_proxy api:8000 {
 			header_down -Server  # V11 (Q01) : ne pas dire quel serveur tourne derrière
+			# V11 (1/12) : pendant le redémarrage du serveur (une mise à jour), la demande attend qu'il revienne au lieu
+			# d'échouer : plus de « Hors ligne » dans l'appli, juste une réponse un peu plus lente
+			lb_try_duration 25s
+			lb_try_interval 500ms
 		}
 	}
 

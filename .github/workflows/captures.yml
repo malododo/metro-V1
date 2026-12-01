@@ -15,7 +15,7 @@ jobs:
     if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[captures')
     # V11 : sur le serveur netcup (ne compte pas dans les minutes GitHub). Le navigateur tourne dans le conteneur officiel
     # de Playwright (toutes ses bibliothèques dedans, rien à installer sur Debian), limité à 1,2 Go ; le script s'y branche.
-    runs-on: [self-hosted, netcup]
+    runs-on: ubuntu-latest  # V11 (1/12) : sur GitHub, pour laisser au serveur toute sa mémoire et ses cœurs
     timeout-minutes: 50
     env:
       PW: "1.49.0"  # la même version pour le script (pip) et le navigateur (image Docker)

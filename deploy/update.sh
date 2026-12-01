@@ -25,11 +25,31 @@ ota_copy() {
 }
 ota_copy || true
 
+# V11 (1/12) : les cartes préparées par GitHub (workflow cartes.yml, branche « cartes »), recopiées comme les mises à
+# jour de l'appli : /opt/quai-cartes ne bouge jamais (le serveur le voit en /cartes-root), on remplace current d'un coup
+cartes_copy() {
+  git fetch -q origin +refs/heads/cartes:refs/remotes/origin/cartes 2>/dev/null || return 0
+  local NEW; NEW=$(git rev-parse origin/cartes)
+  [ "$NEW" = "$(cat /opt/quai-cartes/current/.rev 2>/dev/null || true)" ] && return 0
+  mkdir -p /opt/quai-cartes
+  rm -rf /opt/quai-cartes/next /opt/quai-cartes/old
+  mkdir /opt/quai-cartes/next
+  git archive "$NEW" | tar -x -C /opt/quai-cartes/next || { echo "Cartes : copie ratée"; return 1; }
+  echo "$NEW" > /opt/quai-cartes/next/.rev
+  if [ -d /opt/quai-cartes/current ]; then mv /opt/quai-cartes/current /opt/quai-cartes/old; fi
+  mv /opt/quai-cartes/next /opt/quai-cartes/current
+  rm -rf /opt/quai-cartes/old
+  echo "Cartes : $(git rev-parse --short "$NEW")"
+}
+cartes_copy || true
+
 {
 git fetch -q origin main
 if [ "$(git rev-parse HEAD)" != "$(git rev-parse origin/main)" ]; then
   git reset -q --hard origin/main
   cd deploy && docker compose up -d --build && docker image prune -f >/dev/null
+  # V11 (1/12) : Caddy relit sa configuration (sinon un changement du Caddyfile n'était pris qu'au redémarrage du serveur)
+  docker compose exec -T caddy caddy reload --config /etc/caddy/Caddyfile >/dev/null 2>&1 || true
   echo "Serveur mis à jour : $(git rev-parse --short HEAD)"
 fi
 cd /opt/quai

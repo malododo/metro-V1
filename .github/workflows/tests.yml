@@ -16,7 +16,7 @@ concurrency:
 
 jobs:
   serveur:
-    runs-on: [self-hosted, netcup]  # le serveur netcup : ne compte pas dans les minutes GitHub
+    runs-on: ubuntu-latest  # V11 (1/12) : sur GitHub, pour laisser au serveur toute sa mémoire et ses cœurs
     timeout-minutes: 15
     services:
       mongo:

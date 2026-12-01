@@ -3397,7 +3397,7 @@ async def _region_stops_payload(lat: float, lon: float) -> tuple:
     # de 12 h, une neuve se prépare en arrière-plan.
     disk = _net_disk_get("region:" + key, stale_ok=True)
     if disk:
-        old = _net_disk_age("region:" + key) > 7 * 86400
+        old = _net_disk_age("region:" + key) > 10 * 86400
         _REGION_STOPS[key] = (time.time() + (60 if old else 12 * 3600), disk, 6 * 3600)
         if old and (key not in _REGION_REBUILD or _REGION_REBUILD[key].done()):
             _REGION_REBUILD[key] = asyncio.create_task(_region_stops_build(lat, lon, nets, key, force=True))
@@ -3671,12 +3671,28 @@ def _net_disk_name(key: str) -> Path:
     return NET_DISK / (hashlib.sha1(key.encode()).hexdigest()[:20] + ".json.gz")
 
 
+# V11 (1/12) : les cartes préparées chaque semaine par GitHub (backend/build_maps.py, branche « cartes », recopiée par
+# deploy/update.sh) : mêmes noms de fichiers ; la plus récente des deux copies (celle de GitHub, celle du serveur) sert
+NET_PREBUILT = Path(os.environ.get("MAP_PREBUILT_DIR") or "/cartes-root/current")
+
+
+def _net_disk_file(key: str) -> Optional[Path]:
+    best = None
+    for f in (_net_disk_name(key), NET_PREBUILT / _net_disk_name(key).name):
+        try:
+            if f.exists() and (best is None or f.stat().st_mtime > best.stat().st_mtime):
+                best = f
+        except OSError:
+            pass
+    return best
+
+
 def _net_disk_get(key: str, stale_ok: bool = False) -> Optional[bytes]:
     """Le réseau préparé, gardé sur le disque. `stale_ok` (V11 suite n°2, fluidité) : même vieux de plus de 6 h, il sert
     tout de suite (les tracés changent rarement), et une version neuve se prépare en arrière-plan."""
     try:
-        f = _net_disk_name(key)
-        if f.exists() and (stale_ok or time.time() - f.stat().st_mtime < 6 * 3600):
+        f = _net_disk_file(key)
+        if f is not None and (stale_ok or time.time() - f.stat().st_mtime < 6 * 3600):
             return f.read_bytes()
     except OSError:
         pass
@@ -3685,7 +3701,8 @@ def _net_disk_get(key: str, stale_ok: bool = False) -> Optional[bytes]:
 
 def _net_disk_age(key: str) -> float:
     try:
-        return time.time() - _net_disk_name(key).stat().st_mtime
+        f = _net_disk_file(key)
+        return time.time() - f.stat().st_mtime if f is not None else 1e9
     except OSError:
         return 1e9
 
@@ -3742,7 +3759,7 @@ async def _network_payload(lat: float, lon: float, modes: str = "metro,rer,train
     # suite, sans relire les tracés
     disk = _net_disk_get(key, stale_ok=True)
     if disk is not None:
-        if _net_disk_age(key) > 3 * 86400 and (key not in _NET_REBUILD or _NET_REBUILD[key].done()):
+        if _net_disk_age(key) > 10 * 86400 and (key not in _NET_REBUILD or _NET_REBUILD[key].done()):
             _NET_REBUILD[key] = asyncio.create_task(_network_build(lat, lon, nets, want, key))
         _NETWORK_CACHE[key] = (time.time() + 6 * 3600, disk, 3600)
         return disk, 3600
@@ -3765,7 +3782,7 @@ _HEAVY = asyncio.Semaphore(1)  # V11 : un seul long calcul de carte à la fois (
 async def _network_build(lat: float, lon: float, nets: list, want: tuple, key: str) -> tuple:
     async with _HEAVY:
         hit = _NETWORK_CACHE.get(key)
-        if hit and hit[0] > time.time() and _net_disk_age(key) < 3 * 86400:
+        if hit and hit[0] > time.time() and _net_disk_age(key) < 10 * 86400:
             return hit[1], hit[2]
         return await _network_build1(lat, lon, nets, want, key)
 
@@ -4021,7 +4038,7 @@ async def warm_map():
             try:
                 had = net in _TRACES
                 nets0 = networks_at(*n["center"])[:3]
-                if _net_disk_age(f"v3:{','.join(nets0)}:metro,rer,train,tram") < 3 * 86400 and net != "idf":
+                if _net_disk_age(f"v3:{','.join(nets0)}:metro,rer,train,tram") < 10 * 86400:
                     continue  # déjà sur le disque : rien à refaire au démarrage
                 gz, _ = await _network_payload(*n["center"])
                 nets = networks_at(*n["center"])[:3]

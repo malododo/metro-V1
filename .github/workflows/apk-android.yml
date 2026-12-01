@@ -40,7 +40,7 @@ jobs:
     # V11 : compilé sur le serveur netcup (le runner « netcup ») : les minutes GitHub ne sont pas disponibles sur ce compte.
     # Le serveur a 4 Go de mémoire : Gradle est bridé, un échange temporaire de 4 Go est ajouté le temps de la compilation,
     # et l'élagage R8 (le plus gourmand en mémoire, plus de 2 h ici) n'est pas fait : l'APK est plus gros, mais il sort.
-    runs-on: [self-hosted, netcup]
+    runs-on: ubuntu-latest  # V11 (1/12) : sur GitHub, pour laisser au serveur toute sa mémoire et ses cœurs
     timeout-minutes: 240
     # V10, point 8 bis : l'APK reçoit les mises à jour de notre serveur (app.config.js), pour son « runtime » à lui
     env:
