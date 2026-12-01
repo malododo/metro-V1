@@ -1,0 +1,41 @@
+--------- beginning of crash
+E/AndroidRuntime( 3320): FATAL EXCEPTION: main
+E/AndroidRuntime( 3320): Process: com.emergent.metroeink.cero7c, PID: 3320
+E/AndroidRuntime( 3320): java.lang.RuntimeException: Unable to load script.
+E/AndroidRuntime( 3320): 
+E/AndroidRuntime( 3320): Make sure you're running Metro or that your bundle 'index.android.bundle' is packaged correctly for release.
+E/AndroidRuntime( 3320): 
+E/AndroidRuntime( 3320): The device must either be USB connected (with bundler set to "localhost:8081") or be on the same Wi-Fi network as your computer (with bundler set to your computer IP) to connect to Metro.
+E/AndroidRuntime( 3320): 
+E/AndroidRuntime( 3320): If you're using USB on a physical device, make sure you also run this command:
+E/AndroidRuntime( 3320):   adb reverse tcp:8081 tcp:8081
+E/AndroidRuntime( 3320): 	at com.facebook.react.runtime.ReactInstance.loadJSBundleFromAssets(Native Method)
+E/AndroidRuntime( 3320): 	at com.facebook.react.runtime.ReactInstance.access$loadJSBundleFromAssets(ReactInstance.kt:85)
+E/AndroidRuntime( 3320): 	at com.facebook.react.runtime.ReactInstance$loadJSBundle$1.loadScriptFromAssets(ReactInstance.kt:330)
+E/AndroidRuntime( 3320): 	at com.facebook.react.bridge.JSBundleLoader$Companion$createAssetLoader$1.loadScript(JSBundleLoader.kt:33)
+E/AndroidRuntime( 3320): 	at com.facebook.react.runtime.ReactInstance.loadJSBundle(ReactInstance.kt:309)
+E/AndroidRuntime( 3320): 	at com.facebook.react.runtime.ReactHostImpl.getOrCreateReactInstanceTask$lambda$45$lambda$41(ReactHostImpl.kt:1058)
+E/AndroidRuntime( 3320): 	at com.facebook.react.runtime.ReactHostImpl$$ExternalSyntheticLambda8.then(D8$$SyntheticClass:0)
+E/AndroidRuntime( 3320): 	at com.facebook.react.runtime.internal.bolts.Task$Companion.completeImmediately$lambda$3(Task.kt:359)
+E/AndroidRuntime( 3320): 	at com.facebook.react.runtime.internal.bolts.Task$Companion$$ExternalSyntheticLambda3.run(D8$$SyntheticClass:0)
+E/AndroidRuntime( 3320): 	at com.facebook.react.runtime.internal.bolts.Executors$ImmediateExecutor.execute(Executors.kt:41)
+E/AndroidRuntime( 3320): 	at com.facebook.react.runtime.internal.bolts.Task$Companion.completeImmediately(Task.kt:357)
+E/AndroidRuntime( 3320): 	at com.facebook.react.runtime.internal.bolts.Task$Companion.access$completeImmediately(Task.kt:253)
+E/AndroidRuntime( 3320): 	at com.facebook.react.runtime.internal.bolts.Task.continueWith(Task.kt:134)
+E/AndroidRuntime( 3320): 	at com.facebook.react.runtime.internal.bolts.Task.continueWith$default(Task.kt:118)
+E/AndroidRuntime( 3320): 	at com.facebook.react.runtime.internal.bolts.Task.onSuccess$lambda$12(Task.kt:176)
+E/AndroidRuntime( 3320): 	at com.facebook.react.runtime.internal.bolts.Task$$ExternalSyntheticLambda2.then(D8$$SyntheticClass:0)
+E/AndroidRuntime( 3320): 	at com.facebook.react.runtime.internal.bolts.Task$Companion.completeAfterTask$lambda$5(Task.kt:393)
+E/AndroidRuntime( 3320): 	at com.facebook.react.runtime.internal.bolts.Task$Companion$$ExternalSyntheticLambda4.run(D8$$SyntheticClass:0)
+E/AndroidRuntime( 3320): 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+E/AndroidRuntime( 3320): 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+E/AndroidRuntime( 3320): 	at java.lang.Thread.run(Thread.java:1012)
+--------- beginning of main
+I/ReactNativeJS( 4846): Running "main"
+W/ReactNativeJS( 4846): TaskManager.defineTask: the task "qh-live-trip" was defined after the JavaScript bundle finished loading.
+W/ReactNativeJS( 4846): The call was most likely inside a React component. Components are not mounted when the app is launched in the background. In that case this task will not be defined.
+W/ReactNativeJS( 4846): Call `TaskManager.defineTask` synchronously in the global scope of a module imported at startup.
+W/ReactNativeJS( 4846): TaskManager.defineTask: the task "qh-auto-depart" was defined after the JavaScript bundle finished loading.
+W/ReactNativeJS( 4846): The call was most likely inside a React component. Components are not mounted when the app is launched in the background. In that case this task will not be defined.
+W/ReactNativeJS( 4846): Call `TaskManager.defineTask` synchronously in the global scope of a module imported at startup.
+W/ReactNativeJS( 4846): MapLibre Native [WARN] [Mbgl] {Worker 1}[General]: Invalid geometry in line layer
