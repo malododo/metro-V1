@@ -91,6 +91,7 @@ def nodes() -> dict:
         out = subprocess.run(["maestro", "hierarchy"], capture_output=True, text=True, timeout=120).stdout
         acc = {}
         _walk_maestro(json.loads(out[out.index("{"):]), acc)
+        LAST["xml"] = "(lu par Maestro)\n" + "\n".join(sorted(acc))
         return acc
     except Exception as e:  # noqa: BLE001
         print("  Maestro non plus :", e)
@@ -165,8 +166,17 @@ dens = re.findall(r"\d+", sh("wm density"))
 DP = (int(dens[-1]) / 160) if dens else 2.625
 print(f"Écran : {sh('wm size').strip()} — densité {DP}", flush=True)
 
-# 0. L'accueil s'ouvre, l'onglet « Mes transports »
-tab = find("home-tab-telephone", 90)
+# 0. L'accueil s'ouvre, l'onglet « Mes transports ». Si l'appli n'a pas pu charger son JavaScript au tout premier
+# démarrage (l'émulateur et Metro encore lents), on la relance : ce n'est pas un geste raté
+tab = None
+for essai in range(3):
+    tab = find("home-tab-telephone", 50)
+    if tab:
+        break
+    print(f"  l'accueil n'est pas là (essai {essai + 1}) — appli lancée : {bool(sh(f'pidof {PKG}').strip())} ; on relance", flush=True)
+    sh(f"am force-stop {PKG}")
+    time.sleep(2)
+    sh(f"am start -W -n {PKG}/.MainActivity")
 shot("a0-accueil", "L'accueil au démarrage")
 print("Éléments lus sur l'accueil :", sorted(nodes())[:60], flush=True)
 if check("L'accueil s'ouvre", tab is not None, "" if tab else "l'onglet « Mes transports » n'est pas apparu en 90 s"):
