@@ -64,7 +64,7 @@ jobs:
       # ne changent pas (sinon environ 20 minutes de compilation)
       - name: APK de test déjà prêt ?
         id: apk
-        uses: actions/cache@v4
+        uses: actions/cache/restore@v4
         with:
           path: ${{ runner.temp }}/apk
           key: apk-test-v1-${{ hashFiles('frontend/package.json', 'frontend/app.json', 'frontend/app.config.js', 'frontend/plugins/**', 'frontend/modules/**') }}
@@ -83,7 +83,21 @@ jobs:
           cd android && ./gradlew assembleDebug --no-daemon -PreactNativeArchitectures=x86_64
           mkdir -p "$RUNNER_TEMP/apk" && cp app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/apk/"
           ls -la "$RUNNER_TEMP/apk"
-          rm -rf android/app/build "$HOME/.gradle/caches/transforms-4"; df -h / | tail -1
+      # gardé tout de suite (même si un geste rate ensuite, il n'est pas à recompiler)
+      - name: Garder l'APK de test
+        if: steps.apk.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}/apk
+          key: ${{ steps.apk.outputs.cache-primary-key }}
+      - name: Faire de la place pour l'émulateur
+        run: |
+          sudo swapoff /swapfile-apk 2>/dev/null; sudo rm -f /swapfile-apk
+          rm -rf frontend/android "$HOME/.gradle" "$HOME/.android/build-cache"
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/share/swift /usr/local/share/boost /usr/local/share/powershell \
+            /usr/local/lib/android/sdk/ndk /opt/hostedtoolcache/CodeQL /opt/hostedtoolcache/go /opt/hostedtoolcache/PyPy || true
+          docker image prune -af >/dev/null 2>&1 || true
+          df -h / | tail -1
       - name: Metro (le JavaScript du jour)
         working-directory: frontend
         env:
@@ -116,6 +130,7 @@ jobs:
           arch: x86_64
           profile: pixel_6
           ram-size: 4096M
+          disk-size: 4096M
           disable-animations: false
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           script: bash frontend/scripts/android-run.sh "$RUNNER_TEMP/apk/app-debug.apk" "$RUNNER_TEMP/shots" "$GITHUB_WORKSPACE/backend/server.log"
