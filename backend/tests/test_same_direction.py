@@ -26,3 +26,10 @@ def test_terminus_differents():
 def test_memes_terminus():
     assert S.same_direction("Gare Saint-Lazare", "Paris Saint-Lazare")
     assert S.same_direction("Mairie d'Issy", "Mairie d'Issy")
+
+
+def test_tableau_de_bord_funiculaire():
+    from transit import matches_direction
+    assert matches_direction("Funiculaire Gare haute", ["Funiculaire de Montmartre - Gare haute"])
+    assert not matches_direction("Funiculaire Gare basse", ["Funiculaire de Montmartre - Gare haute"])
+    assert not matches_direction("Nation", ["Porte Dauphine"])

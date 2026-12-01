@@ -704,12 +704,32 @@ def direction_names(direction: Optional[str], group: Optional[list[str]]) -> lis
     return list(dict.fromkeys(names))
 
 
+_DIR_FILLER = re.compile(r"\b(gare|station|paris|de|du|des|la|le|les|l|d|sncf|rer|centre|ville)\b")
+
+
+def _dwords(s: str) -> set:
+    """Les mots d'un terminus sans les mots de liaison (« Funiculaire de Montmartre - Gare haute » → funiculaire,
+    montmartre, haute)."""
+    import unicodedata
+    s = re.sub(r"\(.*?\)", "", s or "")
+    s = unicodedata.normalize("NFKD", s).encode("ascii", "ignore").decode().lower()
+    s = re.sub(r"[^a-z0-9]+", " ", s).replace("st ", "saint ").replace("ste ", "sainte ")
+    return {w for w in _DIR_FILLER.sub(" ", s).split() if w}
+
+
 def matches_direction(dest: str, names: list[str]) -> bool:
-    """Un passage va-t-il dans ce sens ? (« Mairie d'Issy » ≈ « Mairie d'Issy (Issy-les-Moulineaux) »)"""
+    """Un passage va-t-il dans ce sens ? (« Mairie d'Issy » ≈ « Mairie d'Issy (Issy-les-Moulineaux) »). V11 : aussi
+    quand PRIM écrit le terminus autrement (« Funiculaire Gare haute » pour « Funiculaire de Montmartre - Gare haute ») :
+    tous les mots du nom le plus court sont dans l'autre, dont au moins un de 5 lettres."""
     nd = _dnorm(dest)
+    wd = _dwords(dest)
     for n in names:
         nn = _dnorm(n)
         if nd and nn and (nd in nn or nn in nd):
+            return True
+        wn = _dwords(n)
+        small, big = (wd, wn) if len(wd) <= len(wn) else (wn, wd)
+        if small and small <= big and any(len(w) >= 5 for w in small):
             return True
     return False
 
