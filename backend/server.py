@@ -71,6 +71,10 @@ async def lifespan(_app):
     await db.accounts.create_index("email", unique=True)
     await db.crashes.create_index("created_at", expireAfterSeconds=crashes.KEEP_DAYS * 86400)  # V10 : 30 jours au plus
     await account_secret()
+    # V11 (fluidité du serveur) : pendant les longs calculs faits à part (tracés, stations), la boucle qui répond aux
+    # téléphones reprend la main plus souvent (5 ms par défaut : les réponses simples attendaient derrière eux)
+    import sys as _sys
+    _sys.setswitchinterval(0.0005)
     log_mail_config()  # 10.0 : ce qui est réglé pour les e-mails, sans secret, dans le journal de Render
     task = asyncio.create_task(keep_awake()) if os.environ.get("RENDER_EXTERNAL_URL") and os.environ.get("KEEP_AWAKE", "1") != "0" else None
     # V10 : sur le VPS (pas de RENDER_EXTERNAL_URL), WARM_MAP=1 dans deploy/docker-compose.yml prépare aussi la carte d'avance
@@ -3405,6 +3409,11 @@ _REGION_REBUILD: dict[str, asyncio.Task] = {}
 
 
 async def _region_stops_build(lat: float, lon: float, nets: list, key: str, force: bool = False) -> tuple:
+    async with _HEAVY:
+        return await _region_stops_build1(lat, lon, nets, key, force)
+
+
+async def _region_stops_build1(lat: float, lon: float, nets: list, key: str, force: bool = False) -> tuple:
     import gzip
     async with _REGION_LOCKS.setdefault(key, asyncio.Lock()):
         hit = _REGION_STOPS.get(key)
@@ -3713,14 +3722,35 @@ async def _network_payload(lat: float, lon: float, modes: str = "metro,rer,train
     # suite, sans relire les tracés
     disk = _net_disk_get(key, stale_ok=True)
     if disk is not None:
-        if _net_disk_age(key) > 6 * 3600 and (key not in _NET_REBUILD or _NET_REBUILD[key].done()):
+        if _net_disk_age(key) > 3 * 86400 and (key not in _NET_REBUILD or _NET_REBUILD[key].done()):
             _NET_REBUILD[key] = asyncio.create_task(_network_build(lat, lon, nets, want, key))
         _NETWORK_CACHE[key] = (time.time() + 6 * 3600, disk, 3600)
         return disk, 3600
-    return await _network_build(lat, lon, nets, want, key)
+    # V11 (fluidité du serveur) : jamais vu : il se prépare en arrière-plan (un à la fois) et la réponse part tout de suite,
+    # « en préparation » ; la carte redemande d'elle-même quelques secondes plus tard (avant : jusqu'à 60 s d'attente, et
+    # plusieurs villes préparées en même temps saturaient le serveur)
+    if key not in _NET_REBUILD or _NET_REBUILD[key].done():
+        _NET_REBUILD[key] = asyncio.create_task(_network_build(lat, lon, nets, want, key))
+    try:
+        return await asyncio.wait_for(asyncio.shield(_NET_REBUILD[key]), 2.5)
+    except asyncio.TimeoutError:
+        import gzip
+        body = json.dumps({"type": "FeatureCollection", "features": [], "loading": True, "networks": nets}, separators=(",", ":")).encode()
+        return gzip.compress(body, 6), 0
+
+
+_HEAVY = asyncio.Semaphore(1)  # V11 : un seul long calcul de carte à la fois (réseau ou arrêts d'une région)
 
 
 async def _network_build(lat: float, lon: float, nets: list, want: tuple, key: str) -> tuple:
+    async with _HEAVY:
+        hit = _NETWORK_CACHE.get(key)
+        if hit and hit[0] > time.time() and _net_disk_age(key) < 3 * 86400:
+            return hit[1], hit[2]
+        return await _network_build1(lat, lon, nets, want, key)
+
+
+async def _network_build1(lat: float, lon: float, nets: list, want: tuple, key: str) -> tuple:
     import gzip
     feats: list = []
     loading = False
@@ -3730,17 +3760,18 @@ async def _network_build(lat: float, lon: float, nets: list, want: tuple, key: s
         if tr is None:
             loading = True
             continue
-        feats += tr.whole(want, "mid")
+        feats += await asyncio.to_thread(tr.whole, want, "mid")
         if i > 0:
             undrawn |= tr.undrawn
-    feats += _drop_undrawn_stations(await _net_stations(nets, lat, lon, 60000, "mid", set(want)), undrawn)
+    st_feats = await _net_stations(nets, lat, lon, 60000, "mid", set(want))
+    feats += await asyncio.to_thread(_drop_undrawn_stations, st_feats, undrawn)
     # V11 (D25) : les stations posées sur leurs tracés (la vraie position reste dans lat0/lon0) ; V11 suite (point 15) :
     # les angles des tracés arrondis d'abord, et les stations jumelles (« Gare Saint-Lazare » / « Saint-Lazare ») fusionnées
     import lines as L
     await asyncio.to_thread(L.round_corners, feats)
     await asyncio.to_thread(L.merge_twins, feats)
     await asyncio.to_thread(L.snap_stations, feats)
-    L.add_depths(feats)
+    await asyncio.to_thread(L.add_depths, feats)
     # la zone du réseau (ouest, sud, est, nord) : ce que « Précharger ma région » télécharge
     xs = [x for f in feats if f["properties"].get("kind") == "line" for part in f["geometry"]["coordinates"] for x, _ in part]
     ys = [y for f in feats if f["properties"].get("kind") == "line" for part in f["geometry"]["coordinates"] for _, y in part]
@@ -3969,6 +4000,9 @@ async def warm_map():
                 continue
             try:
                 had = net in _TRACES
+                nets0 = networks_at(*n["center"])[:3]
+                if _net_disk_age(f"v3:{','.join(nets0)}:metro,rer,train,tram") < 3 * 86400 and net != "idf":
+                    continue  # déjà sur le disque : rien à refaire au démarrage
                 gz, _ = await _network_payload(*n["center"])
                 nets = networks_at(*n["center"])[:3]
                 key = f"v3:{','.join(nets)}:metro,rer,train,tram"
