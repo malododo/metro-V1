@@ -276,41 +276,6 @@ if leave:
     else:
         check("Glisser déplace le raccourci", False, "« Carte » introuvable")
 
-# 5 bis. Le raccourci « Carte » en grand : la petite carte doit montrer les lignes et les stations comme la grande carte
-    #        (sur la photo : assez de points de couleur vive dans la tuile, alors que le fond de carte est gris)
-    if not find("phone-map", 3):
-        t = find("home-tab-telephone", 5)
-        if t:
-            sh(f"input tap {int(t['x'])} {int(t['y'])}")
-    c = find("phone-map", 8)
-    small = find("phone-alerts", 3)
-    if c and small:
-        sh(f"input swipe {int(c['x'])} {int(c['y'])} {int(c['x'])} {int(c['y'])} 900")
-        for _ in range(3):
-            plus = find("tile-size-plus", 8)
-            if not plus:
-                break
-            sh(f"input tap {int(plus['x'])} {int(plus['y'])}")
-            time.sleep(1.5)
-        close_focus()
-        time.sleep(6)
-        c = find("phone-map", 8)
-        shot("e2-carte-raccourci", "Le raccourci « Carte » en grand : les lignes et les stations comme sur la grande carte")
-        grand = bool(c) and c["h"] > small["h"] * 1.6
-        vivid = -1
-        if grand:
-            try:
-                from PIL import Image
-                im = Image.open(os.path.join(OUT, "e2-carte-raccourci.png")).convert("RGB")
-                crop = im.crop((int(c["left"]), int(c["top"]), int(c["left"] + c["w"]), int(c["top"] + c["h"])))
-                vivid = sum(1 for (r, g, bb) in crop.getdata() if max(r, g, bb) - min(r, g, bb) > 90)
-            except Exception as e:  # noqa: BLE001
-                print("  photo illisible :", e)
-        check("Raccourci « Carte » en grand : les lignes sont dessinées", grand and vivid > 6000,
-              "" if grand and vivid > 6000 else ("il n'est pas passé en grand" if not grand else f"presque rien de coloré ({vivid} points)"))
-    else:
-        check("Raccourci « Carte » en grand : les lignes sont dessinées", False, "raccourci « Carte » introuvable")
-
 # 6. La carte : les lignes en tuiles, dessinées par le téléphone lui-même
 t0 = tiles_asked()
 open_link("/carte?lat=48.8606&lon=2.347", "", 1, 12)
@@ -362,8 +327,69 @@ if len(r0) >= 2:
 else:
     check("Transport : au moins deux lignes à essayer", False, f"{len(r0)} ligne(s)")
 
-# 8. La carte de l'accueil (raccourci « Carte » en grand) : le même dessin que la grande carte (lignes et stations)
-#    — vérifiée dans les captures web (n2-carte-raccourci) : la petite carte n'a pas d'élément lisible ici
+# 8. Le raccourci « Carte » en grand : la petite carte doit montrer les lignes et les stations comme la grande carte.
+#    La taille est posée directement dans ce que l'appli garde (les gestes de taille sont essayés plus haut), puis on
+#    vérifie la photo : assez de points de couleur vive dans la tuile, alors que le fond de carte est gris.
+def set_storage(pairs: dict) -> bool:
+    """Écrit dans ce que l'appli garde (AsyncStorage) : la valeur est ce que l'appli y met (déjà en JSON), encore mise en JSON
+    par src/utils/storage, comme le fait l'appli."""
+    import sqlite3
+    sh(f"am force-stop {PKG}")
+    time.sleep(1.5)
+    tmp = os.path.join(OUT, "_rk")
+    os.makedirs(tmp, exist_ok=True)
+    for suf in ("", "-wal", "-shm"):
+        data = subprocess.run(["adb", "exec-out", f"run-as {PKG} cat databases/RKStorage{suf}"], capture_output=True, timeout=60).stdout
+        f = os.path.join(tmp, "RKStorage" + suf)
+        if data and not data.startswith(b"cat:"):
+            open(f, "wb").write(data)
+        elif os.path.exists(f):
+            os.remove(f)
+    try:
+        db = sqlite3.connect(os.path.join(tmp, "RKStorage"))
+        for key, value in pairs.items():
+            db.execute("INSERT OR REPLACE INTO catalystLocalStorage (key, value) VALUES (?, ?)", (key, json.dumps(value)))
+        db.commit()
+        db.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+        db.execute("PRAGMA journal_mode=DELETE")
+        db.close()
+    except Exception as e:  # noqa: BLE001
+        print("  stockage illisible :", e)
+        return False
+    adb("push", os.path.join(tmp, "RKStorage"), "/data/local/tmp/RKStorage")
+    sh("chmod 644 /data/local/tmp/RKStorage")
+    sh(f"run-as {PKG} sh -c 'cp /data/local/tmp/RKStorage databases/RKStorage && rm -f databases/RKStorage-wal databases/RKStorage-shm databases/RKStorage-journal'")
+    import shutil
+    shutil.rmtree(tmp, ignore_errors=True)
+    return True
+
+
+# trois raccourcis (Horaires, Trafic, Carte en grand) : quatre places en tout
+ok_set = set_storage({"phone_shortcuts_v1": json.dumps(["timetables", "alerts", "map"]),
+                      "phone_shortcuts_grand_v1": json.dumps(["map"]), "phone_shortcuts_wide_v1": json.dumps([])})
+sh(f"am start -W -n {PKG}/.MainActivity")
+tab = find("home-tab-telephone", 90)
+if tab:
+    sh(f"input tap {int(tab['x'])} {int(tab['y'])}")
+c = find("phone-map", 40)
+small = find("phone-alerts", 5) or find("phone-timetables", 3)
+print("Raccourcis après la relance :", sorted(k for k in nodes() if k.startswith("phone-") and not k.startswith("phone-line")), flush=True)
+time.sleep(8)  # les tuiles du réseau arrivent
+c = find("phone-map", 5) or c
+shot("h1-carte-raccourci", "Le raccourci « Carte » en grand : les lignes et les stations comme sur la grande carte")
+grand = bool(c and small) and c["h"] > small["h"] * 1.6
+vivid = -1
+if grand:
+    try:
+        from PIL import Image
+        im = Image.open(os.path.join(OUT, "h1-carte-raccourci.png")).convert("RGB")
+        crop = im.crop((int(c["left"]), int(c["top"]), int(c["left"] + c["w"]), int(c["top"] + c["h"])))
+        vivid = sum(1 for (r, g, bb) in crop.getdata() if max(r, g, bb) - min(r, g, bb) > 90)
+    except Exception as e:  # noqa: BLE001
+        print("  photo illisible :", e)
+print(f"Petite carte : stockage {'posé' if ok_set else 'raté'}, tuile {c and (c['w'], c['h'])}, {vivid} points de couleur", flush=True)
+check("Raccourci « Carte » en grand : les lignes sont dessinées", grand and vivid > 6000,
+      "" if grand and vivid > 6000 else ("il n'est pas en grand" if not grand else f"presque rien de coloré ({vivid} points)"))
 
 # Bilan
 ok = all(r[1] for r in results)
