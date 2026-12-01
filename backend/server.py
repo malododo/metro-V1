@@ -988,12 +988,27 @@ def dir_core(s: str) -> str:
     return re.sub(r"[^a-z0-9]", "", DIR_FILLER.sub(" ", s))
 
 
+def dir_words(s: str) -> set:
+    """Les mots d'un nom de terminus, sans les mots de liaison (« Funiculaire de Montmartre - Gare haute » →
+    {funiculaire, montmartre, haute})."""
+    s = re.sub(r"\(.*?\)", "", s or "")
+    s = unicodedata.normalize("NFKD", s).encode("ascii", "ignore").decode().lower()
+    s = re.sub(r"[^a-z0-9]+", " ", s).replace("st ", "saint ").replace("ste ", "sainte ")
+    return {w for w in DIR_FILLER.sub(" ", s).split() if w}
+
+
 def same_direction(a: str, b: str) -> bool:
     na, nb = norm(a), norm(b)
     if na and nb and (na in nb or nb in na):
         return True
     ca, cb = dir_core(a), dir_core(b)  # V11 : « Gare Saint-Lazare » choisi, « Paris Saint-Lazare » annoncé
-    return len(ca) >= 4 and ca == cb
+    if len(ca) >= 4 and ca == cb:
+        return True
+    # V11 : « Funiculaire de Montmartre - Gare haute » choisi, « Funiculaire Gare haute » annoncé par PRIM : tous les mots
+    # du nom le plus court sont dans l'autre (au moins un mot de 5 lettres, pour ne pas confondre deux terminus)
+    wa, wb = dir_words(a), dir_words(b)
+    small, big = (wa, wb) if len(wa) <= len(wb) else (wb, wa)
+    return bool(small) and small <= big and any(len(w) >= 5 for w in small)
 
 
 def hhmm(dt: datetime) -> str:
@@ -3730,9 +3745,15 @@ async def _network_build(lat: float, lon: float, nets: list, want: tuple, key: s
     xs = [x for f in feats if f["properties"].get("kind") == "line" for part in f["geometry"]["coordinates"] for x, _ in part]
     ys = [y for f in feats if f["properties"].get("kind") == "line" for part in f["geometry"]["coordinates"] for _, y in part]
     box = [round(min(xs), 4), round(min(ys), 4), round(max(xs), 4), round(max(ys), 4)] if xs else None
-    if box:
-        _NET_BBOX[key] = box
-    body = json.dumps({"type": "FeatureCollection", "features": feats, "loading": loading, "networks": nets, "bbox": box}, ensure_ascii=False,
+    # V11 : la zone de la ville elle-même (métro, RER, tram), sans les trains régionaux qui la faisaient couvrir toute la
+    # France : c'est elle qui dit au téléphone quand montrer la ville (/map/networks)
+    city = [f for f in feats if f["properties"].get("kind") == "line" and f["properties"].get("mode") in ("metro", "rer", "tram")]
+    cx = [x for f in city for part in f["geometry"]["coordinates"] for x, _ in part]
+    cy = [y for f in city for part in f["geometry"]["coordinates"] for _, y in part]
+    city_box = [round(min(cx), 4), round(min(cy), 4), round(max(cx), 4), round(max(cy), 4)] if cx else box
+    if city_box:
+        _NET_BBOX[key] = city_box
+    body = json.dumps({"type": "FeatureCollection", "features": feats, "loading": loading, "networks": nets, "bbox": box, "city_bbox": city_box}, ensure_ascii=False,
                       separators=(",", ":")).encode()
     gz = await asyncio.to_thread(gzip.compress, body, 6)
     max_age = 0 if loading else 3600
@@ -3953,7 +3974,7 @@ async def warm_map():
                 key = f"v3:{','.join(nets)}:metro,rer,train,tram"
                 if key not in _NET_BBOX:
                     import gzip
-                    box = (await asyncio.to_thread(lambda: json.loads(gzip.decompress(gz)))).get("bbox")
+                    box = (await asyncio.to_thread(lambda: json.loads(gzip.decompress(gz)))).get("city_bbox")
                     if box:
                         _NET_BBOX[key] = box
                 if not had and net != "idf" and net in _TRACES and time.time() - _NET_USED.get(net, 0) > 3600:
