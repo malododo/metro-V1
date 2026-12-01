@@ -1420,6 +1420,51 @@ localStorage.setItem("around_open", {json.dumps(json.dumps("0"))});
             done.append(f"résultat impossible : {e}"[:200])
         page.close()
 
+    if want("v12base"):
+        # V12 (maquettes) : les vrais écrans d'aujourd'hui, à reprendre dans les maquettes — Réglages, Aide et infos, Aide,
+        # À propos, Compte, Informations, Mon écran tout en bas (l'écart avant la pilule), la feuille « Changer »
+        for route, name, note in (("/settings", "v12-reglages", "Réglages"), ("/reglages/infos", "v12-aide-et-infos", "Aide et infos"),
+                                  ("/reglages/aide", "v12-aide", "Aide"), ("/reglages/apropos", "v12-apropos", "À propos"),
+                                  ("/reglages/compte", "v12-compte", "Compte"), ("/reglages/informations", "v12-informations", "Informations"),
+                                  ("/reglages/icone", "v12-icone", "Icône"), ("/reglages/labo", "v12-labo", "Labo")):
+            try:
+                page = open_page(ctx, route, 5000)
+                shot(page, name, note)
+                page.mouse.move(196, 500)
+                for _ in range(6):
+                    page.mouse.wheel(0, 700)
+                    page.wait_for_timeout(150)
+                page.wait_for_timeout(600)
+                shot(page, name + "-bas", note + " (bas de la page)")
+                page.close()
+            except Exception as e:  # noqa: BLE001
+                done.append(f"{route} impossible : {e}"[:200])
+        try:
+            def stored12(key, val):
+                return f'localStorage.setItem({json.dumps(key)}, {json.dumps(json.dumps(json.dumps(val)))});\n'
+            c12 = browser.new_context(viewport={"width": 393, "height": 852}, device_scale_factor=2, is_mobile=True, has_touch=True,
+                                      locale="fr-FR", timezone_id="Europe/Paris")
+            c12.add_init_script(INIT + stored12("screen_tiles_v1", ["message", "drawing", "alarm", "dark", "pause", "birthday"])
+                                + stored12("phone_shortcuts_v1", ["timetables", "alerts", "map"]) + stored12("phone_shortcuts_grand_v1", ["map"]))
+            page = open_page(c12, "/dashboard", 6000)
+            scroll_end(page)
+            shot(page, "v12-mon-ecran-bas", "Mon écran tout en bas : l'écart avant la pilule")
+            box = page.get_by_test_id("quick-pause").first.bounding_box()
+            if box:
+                page.mouse.move(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
+                page.mouse.down()
+                page.wait_for_timeout(900)
+                page.mouse.up()
+                page.wait_for_timeout(1200)
+                if tap(page, "shortcut-menu-change", 1500):
+                    shot(page, "v12-changer", "La feuille « Changer » d'un raccourci de Mon écran")
+            page.close()
+            page = open_page(c12, "/dashboard", 5000)
+            if tap(page, "home-tab-telephone", 6000):
+                shot(page, "v12-mes-transports", "Mes transports : le raccourci Carte en grand")
+            page.close()
+        except Exception as e:  # noqa: BLE001
+            done.append(f"v12 Mon écran impossible : {e}"[:200])
     if want("v11tr"):
         # V11 (PDF suite n°2, point 8) : la page Transport comme les réglages d'iOS — Sur l'écran (« − » rouge) et En réserve
         # (« + » vert), la poignée à droite, « Ajouter une ligne » qui ouvre sa feuille sur place
