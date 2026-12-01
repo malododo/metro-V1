@@ -1,0 +1,8 @@
+Captures de la vraie appli (version web, taille téléphone), 2026-12-01 06:44 UTC
+01-s4-1-carte-repos.png : Point 6 : au repos — la barre en haut, la colonne à droite, rien en bas
+02-s4-2-calques.png : Point 6 : Calques — les modes, Rames en direct, Vélib’, Sous la ville, le type de carte, le détail
+03-s4-2b-sans-bus.png : Point 6 : Bus éteint
+04-s4-3-lignes.png : Point 6 : Lignes — une pastille par ligne d’ici
+05-s4-4-ligne-cachee.png : Point 6 : un toucher — la ligne cachée (pastille pâle)
+06-s4-5-ligne-suivie.png : Point 6 : appui long — la ligne suivie dans la barre du haut
+07-s4-6-prochaines.png : Point 6 : on touche la barre — les prochaines rames
