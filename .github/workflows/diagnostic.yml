@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       part:
-        description: "status | maquettes | arrets | villes | traces | journal"
+        description: "status | maquettes | arrets | villes | traces | journal | enquete"
         required: false
         default: "status"
 permissions:
@@ -139,3 +139,13 @@ jobs:
           for u in "/api/map/networks" "/api/map/network?lat=48.86&lon=2.35" "/api/map/network?lat=45.76&lon=4.84" "/api/map/network?lat=43.30&lon=5.37" "/api/map/network?lat=43.60&lon=1.44" "/api/map/network?lat=50.63&lon=3.06" "/api/stations/search?q=chatelet&lat=48.857&lon=2.352" "/api/stations/search?q=bellecour&lat=45.758&lon=4.832" "/api/geo/search?q=rue%20de%20rivoli&lat=48.86&lon=2.35" "/api/around?lat=48.8566&lon=2.3522" "/api/status"; do
             for i in 1 2; do curl -sS -o /dev/null --compressed --max-time 60 -w "%{time_total}s %{size_download}o %{http_code}  $u\n" "$B$u" || echo "échec $u"; done
           done
+      # V11 : enquête ciblée (funiculaire, fiche d'une station, Marseille, temps de réponse), voir .github/diag/enquete.py
+      - uses: actions/checkout@v4
+        if: inputs.part == 'enquete'
+        with:
+          sparse-checkout: .github/diag
+      - name: Enquête
+        if: inputs.part == 'enquete'
+        env:
+          B: ${{ vars.BACKEND_URL }}
+        run: python3 .github/diag/enquete.py

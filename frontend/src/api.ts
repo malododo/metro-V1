@@ -1712,7 +1712,8 @@ export const textStep = (step?: number | null, size?: string | null) => (step &&
 export type NearbyResult = { demo: boolean; loading?: boolean; network_label?: string; stations: Station[] };
 export const nearbyQuery = (lat: number, lon: number, m: TransitMode) => ({
   queryKey: ["nearby", lat, lon, m] as const,
-  queryFn: () => api<NearbyResult>(`/stations/nearby?lat=${lat}&lon=${lon}&mode=${m}`, { timeout: 40000 }),
+  queryFn: () => api<NearbyResult>(`/stations/nearby?lat=${lat}&lon=${lon}&mode=${m}`, { timeout: 20000 }),
   staleTime: 10 * 60_000,
+  retry: 1, // V11 : « Réessayer » arrive vite si le serveur ne répond pas (avant : plusieurs minutes de « Recherche des lignes… »)
 });
 
