@@ -157,6 +157,15 @@ def open_link(path: str, expect: str = "", tries: int = 3, wait: float = 6) -> b
     return False
 
 
+def drag(x1: float, y1: float, x2: float, y2: float, hold: float = 0.7, steps: int = 8) -> None:
+    """Comme un doigt : on pose, on attend un peu (hold), puis on glisse jusqu'au bout et on lâche (un seul appel adb)."""
+    cmds = [f"input motionevent DOWN {int(x1)} {int(y1)}", f"sleep {hold}"]
+    for i in range(1, steps + 1):
+        cmds.append(f"input motionevent MOVE {int(x1 + (x2 - x1) * i / steps)} {int(y1 + (y2 - y1) * i / steps)}")
+    cmds += ["sleep 0.4", f"input motionevent UP {int(x2)} {int(y2)}"]
+    sh("; ".join(cmds), timeout=90)
+
+
 def close_focus() -> None:
     b = find("tile-focus-backdrop", 2)
     if b:
@@ -249,7 +258,7 @@ if leave:
     # 5. Appui long puis on glisse sur « Carte » : il change de place
     a, b = find("phone-leave", 4), find("phone-map", 4)
     if a and b:
-        sh(f"input draganddrop {int(a['x'])} {int(a['y'])} {int(b['x'])} {int(b['y'])} 2500")
+        drag(a["x"], a["y"], b["x"], b["y"], hold=0.9)
         moved, a2, end = False, None, time.time() + 10
         while time.time() < end and not moved:
             a2 = pick(nodes(), "phone-leave")
@@ -261,14 +270,18 @@ if leave:
         # et on le remet où il était
         a3, b3 = find("phone-leave", 3), find("phone-map", 3)
         if moved and a3 and b3:
-            sh(f"input draganddrop {int(a3['x'])} {int(a3['y'])} {int(b3['x'])} {int(b3['y'])} 1500")
+            drag(a3["x"], a3["y"], b3["x"], b3["y"], hold=0.9)
             time.sleep(1.5)
             close_focus()
     else:
         check("Glisser déplace le raccourci", False, "« Carte » introuvable")
 
 # 5 bis. Le raccourci « Carte » en grand : la petite carte doit montrer les lignes et les stations comme la grande carte
-    c = find("phone-map", 4)
+    if not find("phone-map", 3):
+        t = find("home-tab-telephone", 5)
+        if t:
+            sh(f"input tap {int(t['x'])} {int(t['y'])}")
+    c = find("phone-map", 8)
     if c:
         sh(f"input swipe {int(c['x'])} {int(c['y'])} {int(c['x'])} {int(c['y'])} 900")
         arc = find("tile-arc", 10)
@@ -317,7 +330,7 @@ if len(r0) >= 2:
     last, first = r0[-1], r0[0]
     hd = pick(n, "drag-" + last[0][6:])
     if hd:
-        sh(f"input swipe {int(hd['x'])} {int(hd['y'])} {int(hd['x'])} {int(first[1]['top'] + 10)} 1800")
+        drag(hd["x"], hd["y"], hd["x"], first[1]["top"] + 10, hold=0.5, steps=10)
         time.sleep(3)
         n = nodes()
         r1 = rows(n)
