@@ -162,7 +162,9 @@ export function LinesPop({ lines, look, onLook, alerts, onFollow, top, right }: 
   return (
     <Pop top={top} right={right} testID="map-lines">
       <Text style={s.popTitle}>{t("Lignes ici")}</Text>
-      <Text style={s.popHint}>{t("Toucher : cacher ou montrer · appui long : suivre")}</Text>
+      {t("Toucher : cacher ou montrer · appui long : suivre").split(/\s*·\s*/).map((x, i) => (
+        <Text key={i} style={[s.popHint, i > 0 && { marginTop: 0 }]} numberOfLines={1}>{x.charAt(0).toUpperCase() + x.slice(1)}</Text>
+      ))}
       <View style={s.okRow}>
         <View style={[s.dot, { backgroundColor: bad.length ? "#FF9500" : "#34C759" }]} />
         <Text style={[s.okText, bad.length ? { color: "#C25E00" } : null]} numberOfLines={1}>{bad.length ? bad[0].tiny || bad[0].title : t("Trafic normal sur vos lignes")}</Text>
@@ -305,7 +307,7 @@ const useStyles = makeStyles((c) => ({
   swLabel: { fontFamily: fonts.regular, fontSize: 15, color: c.onSurface },
   swSub: { fontFamily: fonts.regular, fontSize: 12, color: c.muted },
   seg: { flexDirection: "row", borderRadius: 10, padding: 3 },
-  segBtn: { flex: 1, borderRadius: 8, paddingVertical: 6, paddingHorizontal: 2, alignItems: "center", justifyContent: "center" },
+  segBtn: { flexGrow: 1, flexShrink: 1, flexBasis: "auto", borderRadius: 8, paddingVertical: 6, paddingHorizontal: 6, alignItems: "center", justifyContent: "center" },
   segOn: { shadowColor: "#000", shadowOpacity: 0.1, shadowRadius: 3, shadowOffset: { width: 0, height: 1 }, elevation: 1 },
   segText: { fontFamily: fonts.semibold, fontSize: 12.5 },
   badgeGrid: { flexDirection: "row", flexWrap: "wrap", rowGap: 10, paddingVertical: 10 },

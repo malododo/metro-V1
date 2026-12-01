@@ -8,7 +8,7 @@ import { GUIMARD } from "@/src/guimard";
 import { Text } from "@/src/components/TText";
 import { inkFonts, useTheme } from "@/src/theme";
 
-export type ArtKind = "accueils" | "reveil" | "raccourcis" | "gares" | "widgets" | "places" | "voie";
+export type ArtKind = "accueils" | "reveil" | "raccourcis" | "gares" | "widgets" | "places" | "voie" | "hyperos" | "carte";
 
 const bar = (w: number | string, h = 6, c = "#D9D9DE", r = 3) => <View style={{ width: w as any, height: h, borderRadius: r, backgroundColor: c }} />;
 
@@ -153,6 +153,58 @@ export function NewsArt({ kind, height = 190 }: { kind: ArtKind; height?: number
             </View>
             <View style={{ position: "absolute", left: 136, top: 62, width: 22, height: 22, borderRadius: 11, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center", shadowColor: "#000", shadowOpacity: 0.2, shadowRadius: 4, elevation: 3 }}>
               <View style={{ width: 7, height: 7, borderRightWidth: 2, borderBottomWidth: 2, borderColor: blue, marginLeft: -2, marginTop: -2 }} />
+            </View>
+          </Phone>
+        </>
+      ) : kind === "hyperos" ? (
+        <>
+          {/* V11 suite n°2 : l'accueil flou, le raccourci soulevé, le menu en verre et l'arc blanc du coin */}
+          <Phone w={300} h={230} left={30} top={30}>
+            <View style={{ position: "absolute", left: 0, top: 0, right: 0, bottom: 0, backgroundColor: "#EEF2F8" }} />
+            <View style={{ position: "absolute", left: 18, top: 36, width: 250, height: 44, borderRadius: 12, backgroundColor: "#DCE7F7", opacity: 0.6 }} />
+            {["#9BD8E4", "#F7A9A4", "#A7E3B4"].map((c, i) => (
+              <View key={c} style={{ position: "absolute", left: [18, 148, 212][i], top: 96, width: 50, height: 50, borderRadius: 14, backgroundColor: c, opacity: 0.45 }} />
+            ))}
+            <View style={{ position: "absolute", left: 80, top: 92, width: 56, height: 56, borderRadius: 16, backgroundColor: "#FF9500", alignItems: "center", justifyContent: "center", shadowColor: "#000", shadowOpacity: 0.25, shadowRadius: 10, shadowOffset: { width: 0, height: 6 }, elevation: 8 }}>
+              <Lucide name="bell" size={26} color="#FFFFFF" />
+            </View>
+            <View style={{ position: "absolute", left: 122, top: 134, width: 22, height: 22, borderRightWidth: 4, borderBottomWidth: 4, borderColor: "#FFFFFF", borderBottomRightRadius: 16 }} />
+            <View style={{ position: "absolute", left: 150, top: 24, width: 128, borderRadius: 16, backgroundColor: "rgba(250,250,252,0.97)", paddingVertical: 4, shadowColor: "#000", shadowOpacity: 0.18, shadowRadius: 12, elevation: 6 }}>
+              {[["repeat", "#1C1C1E", 64], ["square-pen", "#1C1C1E", 76], ["trash-2", "#FF3B30", 52]].map(([ic, c, w]) => (
+                <View key={ic as string} style={{ height: 26, flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 11 }}>
+                  <Lucide name={ic as any} size={13} color={c as string} />
+                  {bar(w as number, 6, c === "#FF3B30" ? "#FF3B30" : "#C7C7CC")}
+                </View>
+              ))}
+            </View>
+          </Phone>
+        </>
+      ) : kind === "carte" ? (
+        <>
+          {/* V11 suite n°2 : la carte sans bande en bas — la colonne de droite et la bulle des lignes */}
+          <Phone w={300} h={230} left={30} top={30}>
+            <View style={{ position: "absolute", left: 0, top: 0, right: 0, bottom: 0, backgroundColor: "#F1ECDF" }} />
+            <View style={{ position: "absolute", left: -20, top: 150, width: 360, height: 7, backgroundColor: "#E2231A", transform: [{ rotate: "-14deg" }] }} />
+            <View style={{ position: "absolute", left: 40, top: 60, width: 7, height: 220, backgroundColor: "#0055C8", transform: [{ rotate: "-18deg" }] }} />
+            <View style={{ position: "absolute", left: -20, top: 100, width: 360, height: 6, backgroundColor: "#00643C", transform: [{ rotate: "8deg" }] }} />
+            <View style={{ position: "absolute", left: 14, top: 26, width: 190, height: 30, borderRadius: 15, backgroundColor: "#FFFFFF", flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 10, elevation: 3 }}>
+              <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: "#34C759" }} />
+              {bar(80, 7, "#1C1C1E", 4)}
+            </View>
+            <View style={{ position: "absolute", right: 12, top: 66, width: 32, borderRadius: 10, backgroundColor: "#FFFFFF", overflow: "hidden", elevation: 3 }}>
+              {[0, 1, 2, 3].map((i) => (
+                <View key={i} style={{ height: 28, alignItems: "center", justifyContent: "center", backgroundColor: i === 1 ? "#1C1C1E" : "#FFFFFF" }}>
+                  {i === 1 ? <View style={{ flexDirection: "row", gap: 2 }}>{["#E2231A", "#0055C8"].map((c) => <View key={c} style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: c }} />)}</View> : bar(12, 4, "#8E8E93", 2)}
+                </View>
+              ))}
+            </View>
+            <View style={{ position: "absolute", right: 52, top: 66, width: 130, borderRadius: 14, backgroundColor: "#FFFFFF", padding: 9, gap: 6, elevation: 5 }}>
+              {bar(60, 7, "#1C1C1E", 4)}
+              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
+                {["#E2231A", "#0055C8", "#00643C", "#BE418D", "#FFCD00", "#7FB2E5", "#62259D", "#D5C900"].map((c, i) => (
+                  <View key={c} style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: c, opacity: i === 3 ? 0.3 : 1 }} />
+                ))}
+              </View>
             </View>
           </Phone>
         </>

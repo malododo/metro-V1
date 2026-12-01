@@ -8,11 +8,13 @@ import { CHANGELOG } from "@/src/changelog";
 import { storage } from "@/src/utils/storage";
 
 export const NEWS_VERSION = CHANGELOG[0]?.version ?? "11.0";
+// V11 suite n°2 : la version reste 11.0, mais le résumé revient une fois pour montrer cette mise à jour
+const SEEN = `${NEWS_VERSION}-2`;
 const KEY = "news_seen";
 const listeners = new Set<(v: boolean) => void>();
 
 export async function markNewsSeen() {
-  await storage.setItem(KEY, NEWS_VERSION);
+  await storage.setItem(KEY, SEEN);
   listeners.forEach((f) => f(false));
 }
 
@@ -35,7 +37,7 @@ export function useNewsCard(): [boolean, () => void] {
       installedAt(NEWS_VERSION).catch(() => undefined);
       const seen = String(await storage.getItem(KEY, ""));
       const known = String(await storage.getItem("tutorial_seen", "")) === "1";
-      if (alive) setShow(seen !== NEWS_VERSION && known);
+      if (alive) setShow(seen !== SEEN && known);
     })();
     listeners.add(setShow);
     return () => {

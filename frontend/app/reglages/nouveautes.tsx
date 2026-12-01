@@ -19,7 +19,26 @@ import { fonts, makeStyles, useTheme } from "@/src/theme";
 // les nouveautés de la version (les corrections sont à part). V11 suite (point 13, maquette « Nouveautés 11.0 ») : trois
 // cartes en tête — les raccourcis à leur place, toutes les gares avec la voie, et « Et aussi » (le reste, en points).
 type Feature = { art?: ArtKind; title: string; sub?: string; notes?: string[]; list?: string[]; go?: string };
+// V11 suite n°2 (maquette « Nouveautés de la V11 ») : deux cartes en tête, les raccourcis comme HyperOS et la carte
 const FEATURES: Feature[] = [
+  {
+    art: "hyperos",
+    title: "Vos raccourcis, comme sur HyperOS",
+    sub: "Un appui long : on le glisse sans lâcher, ou on choisit dans le menu.",
+    notes: [
+      "Nouveau : l’arc du coin pour la taille, et − / +",
+      "Nouveau : jusqu’à 8 raccourcis sur Mes transports, 6 sur Mon écran",
+      "Nouveau : « Annuler » après Retirer ; « Ajouter » dans Modifier l’accueil",
+    ],
+    go: "/dashboard",
+  },
+  {
+    art: "carte",
+    title: "Une carte légère et instantanée",
+    sub: "Rien en bas : Calques et Lignes sur le côté, et les tracés de chaque ville tout de suite.",
+    notes: ["Nouveau : une pastille par ligne, un toucher pour la cacher", "Nouveau : la ligne suivie dans la barre du haut", "Nouveau : les grandes villes gardées sur le téléphone"],
+    go: "/carte",
+  },
   {
     art: "places",
     title: "Les raccourcis à leur place",
@@ -36,12 +55,12 @@ const FEATURES: Feature[] = [
   {
     title: "Et aussi",
     list: [
+      "Recherches plus vives : les stations d’abord, les adresses ensuite",
+      "Autour de moi et la fiche d’une station plus rapides",
       "Votre dernier écran, retrouvé en vous connectant",
-      "Transport : le nombre de lignes et leur ordre",
       "Maison : la séparation change à l’instant",
       "Le widget suit votre phrase",
       "L’icône et la couleur choisies, sur le téléphone",
-      "Une carte plus fluide, et les rames en direct",
     ],
   },
   {
@@ -64,10 +83,9 @@ const FEATURES: Feature[] = [
   },
   {
     art: "raccourcis",
-    title: "Raccourcis et widgets à votre main",
-    sub: "Un appui long suffit : rien de plus dans les réglages.",
+    title: "Des widgets à votre main",
+    sub: "À leur vraie forme, ou décrits avec vos mots.",
     notes: [
-      "Nouveau : changer, déplacer, retirer un raccourci, ou tirer son coin pour le mettre en grand",
       "Nouveau : les widgets à leur vraie forme, et « Créer » pour décrire le vôtre",
       "Nouveau : les gares en départs et arrivées, la voie dès qu’elle est annoncée",
     ],
@@ -124,7 +142,7 @@ export default function WhatsNew() {
 
       {/* repliés : les corrections et les versions précédentes */}
       <Group>
-        <Row testID="news-fixes" icon="check" tint={TINT.green} label={t(`${fixes.length} corrections`)} sub={fixes.slice(0, 2).join(", ")} onPress={() => setSheet("fixes")} />
+        <Row testID="news-fixes" icon="check" tint={TINT.green} label={`${fixes.length} ${t("corrections")}`} sub={fixes.slice(0, 2).map((x) => t(x.charAt(0).toUpperCase() + x.slice(1))).join(" · ")} onPress={() => setSheet("fixes")} />
         <Row testID="news-older" icon="clock" tint={TINT.gray} label="Versions précédentes" onPress={() => setSheet("older")} />
       </Group>
       <View style={{ height: 30 }} />

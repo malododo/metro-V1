@@ -3374,9 +3374,26 @@ async def _region_stops_payload(lat: float, lon: float) -> tuple:
     if hit and hit[0] > time.time():
         _REGION_STOPS.move_to_end(key)
         return hit[1], hit[2]
+    # V11 (fluidité) : après un redémarrage, la copie du disque sert tout de suite (4,5 s pour Paris sinon) ; si elle a plus
+    # de 12 h, une neuve se prépare en arrière-plan.
+    disk = _net_disk_get("region:" + key, stale_ok=True)
+    if disk:
+        old = _net_disk_age("region:" + key) > 12 * 3600
+        _REGION_STOPS[key] = (time.time() + (60 if old else 12 * 3600), disk, 6 * 3600)
+        if old and (key not in _REGION_REBUILD or _REGION_REBUILD[key].done()):
+            _REGION_REBUILD[key] = asyncio.create_task(_region_stops_build(lat, lon, nets, key, force=True))
+        return disk, 6 * 3600
+    return await _region_stops_build(lat, lon, nets, key)
+
+
+_REGION_REBUILD: dict[str, asyncio.Task] = {}
+
+
+async def _region_stops_build(lat: float, lon: float, nets: list, key: str, force: bool = False) -> tuple:
+    import gzip
     async with _REGION_LOCKS.setdefault(key, asyncio.Lock()):
         hit = _REGION_STOPS.get(key)
-        if hit and hit[0] > time.time():
+        if hit and hit[0] > time.time() and not force:
             return hit[1], hit[2]
         parts: list = []
         built = ""
@@ -3397,6 +3414,7 @@ async def _region_stops_payload(lat: float, lon: float) -> tuple:
         body = json.dumps(stopsdump.pack(parts, built), ensure_ascii=False, separators=(",", ":")).encode()
         gz = gzip.compress(body, 6)
         _REGION_STOPS[key] = (time.time() + 12 * 3600, gz, 6 * 3600)
+        await asyncio.to_thread(_net_disk_put, "region:" + key, gz)
         while len(_REGION_STOPS) > 12:
             _REGION_STOPS.popitem(last=False)
         return gz, 6 * 3600
@@ -3915,6 +3933,7 @@ async def warm_map():
             try:
                 had = net in _TRACES
                 gz, _ = await _network_payload(*n["center"])
+                await _region_stops_payload(*n["center"])
                 nets = networks_at(*n["center"])[:3]
                 key = f"v3:{','.join(nets)}:metro,rer,train,tram"
                 if key not in _NET_BBOX:

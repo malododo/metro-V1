@@ -1072,8 +1072,9 @@ export default function Dashboard() {
         <View style={{ gap: 16, marginTop: 16 }}>
           {[
             { icon: "monitor", tint: GUIMARD.tab, title: "Mon écran et Mes transports", sub: "Deux onglets, deux rôles clairs" },
-            { icon: "alarm-clock-check", tint: "#34C759", title: "Réveil fiable", sub: "Éteint reste éteint, confirmé par l’objet" },
-            { icon: "pointer", tint: "#FF9500", title: "À votre main", sub: "Appui long sur un raccourci pour le changer ou l’agrandir" },
+            // V11 suite n°2 (maquette « Nouveautés de la V11 ») : les raccourcis comme HyperOS et la carte instantanée
+            { icon: "pointer", tint: "#FF9500", title: "Raccourcis comme sur HyperOS", sub: "Appui long : on le glisse, ou on choisit" },
+            { icon: "map", tint: "#34C759", title: "Une carte instantanée", sub: "Les tracés de chaque ville tout de suite" },
           ].map((x) => (
             <View key={x.title} style={s.newsRow}>
               <View style={[s.newsIcon, { backgroundColor: x.tint }]}>
