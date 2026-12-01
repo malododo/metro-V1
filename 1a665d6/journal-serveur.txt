@@ -1,0 +1,47 @@
+INFO:     Started server process [2561]
+INFO:     Waiting for application startup.
+2026-12-01 16:58:53,513 - server - INFO - E-mails : SMTP non réglé, Resend non réglé
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8001 (Press CTRL+C to quit)
+INFO:     127.0.0.1:43642 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43646 - "GET /api/stations/nearby?lat=48.8606&lon=2.347 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43646 - "POST /api/devices/CAPT01 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43646 - "PUT /api/devices/CAPT01 HTTP/1.1" 200 OK
+2026-12-01 16:58:54,848 - httpx - INFO - HTTP Request: GET https://api.open-meteo.com/v1/forecast?latitude=48.8606&longitude=2.347&current=temperature_2m%2Cweather_code&hourly=temperature_2m%2Cweather_code&daily=temperature_2m_max%2Ctemperature_2m_min%2Cweather_code&forecast_days=2&timezone=auto "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:43646 - "GET /api/dashboard/CAPT01 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43656 - "POST /api/device/CAPT01/sync HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43668 - "GET /api/map/tiles.json HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51621 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51621 - "POST /api/devices/CAPT01 HTTP/1.1" 200 OK
+2026-12-01 17:35:06,800 - httpx - INFO - HTTP Request: GET https://api.open-meteo.com/v1/forecast?latitude=48.8606&longitude=2.347&current=temperature_2m%2Cweather_code&hourly=temperature_2m%2Cweather_code&daily=temperature_2m_max%2Ctemperature_2m_min%2Cweather_code&forecast_days=2&timezone=auto "HTTP/1.1 200 OK"
+2026-12-01 17:35:06,820 - httpx - INFO - HTTP Request: GET https://api.open-meteo.com/v1/forecast?latitude=48.8606&longitude=2.347&current=temperature_2m%2Cweather_code&hourly=temperature_2m%2Cweather_code&daily=temperature_2m_max%2Ctemperature_2m_min%2Cweather_code&forecast_days=2&timezone=auto "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:55685 - "GET /api/dashboard/CAPT01?profile=home&screen=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:48503 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:48503 - "GET /api/map/tiles.json HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55685 - "GET /api/map/networks HTTP/1.1" 200 OK
+INFO:     127.0.0.1:41249 - "GET /api/map/network?lat=48.86&lon=2.35 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40487 - "GET /api/map/stops/region?lat=48.86&lon=2.35 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51105 - "GET /api/map/network?lat=45.44&lon=4.39 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:34015 - "PUT /api/devices/CAPT01 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:34015 - "GET /api/map/stops?lat=48.8606&lon=2.3470&r=1802 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:37513 - "GET /api/map/tiles/14/8299/5636.pbf?v=1796144322 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:37513 - "GET /api/map/tiles/14/8298/5637.pbf?v=1796144322 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:41881 - "GET /api/map/tiles/10/518/352.pbf?v=1796144322 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45283 - "GET /api/map/tiles/14/8299/5637.pbf?v=1796144322 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54509 - "GET /api/map/tiles/14/8299/5635.pbf?v=1796144322 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:37887 - "GET /api/map/tiles/14/8298/5636.pbf?v=1796144322 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46969 - "GET /api/map/tiles/14/8298/5635.pbf?v=1796144322 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:34015 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:33441 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59151 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53041 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53041 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53041 - "POST /api/devices/CAPT01 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53041 - "GET /api/dashboard/CAPT01?profile=home&screen=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53041 - "GET /api/map/rames?w=2.3127&s=48.8380&e=2.3813&n=48.8832 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39021 - "GET /api/map/tiles/11/1037/704.pbf?v=1796144322 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49959 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49959 - "GET /api/map/rames?w=2.3269&s=48.8497&e=2.3612&n=48.8723 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49959 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:33015 - "GET /api/dashboard/CAPT01?profile=home&screen=home HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49959 - "GET /api/dashboard/CAPT01?profile=home HTTP/1.1" 200 OK
