@@ -49,7 +49,7 @@ jobs:
           MAP_BUILD: "0"
           WARM_MAP: "0"
         run: |
-          pip install -q -r requirements.txt requests
+          pip install -q -r requirements.txt requests pillow
           export MAP_PREBUILT_DIR="$RUNNER_TEMP/cartes" MAP_CACHE_DIR="$RUNNER_TEMP/map" GTFS_CACHE_DIR="$RUNNER_TEMP/gtfs"
           mkdir -p "$MAP_CACHE_DIR" "$GTFS_CACHE_DIR"
           nohup python -m uvicorn server:app --host 127.0.0.1 --port 8001 > server.log 2>&1 &

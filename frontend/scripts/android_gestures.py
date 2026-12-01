@@ -277,26 +277,39 @@ if leave:
         check("Glisser déplace le raccourci", False, "« Carte » introuvable")
 
 # 5 bis. Le raccourci « Carte » en grand : la petite carte doit montrer les lignes et les stations comme la grande carte
+    #        (sur la photo : assez de points de couleur vive dans la tuile, alors que le fond de carte est gris)
     if not find("phone-map", 3):
         t = find("home-tab-telephone", 5)
         if t:
             sh(f"input tap {int(t['x'])} {int(t['y'])}")
     c = find("phone-map", 8)
-    if c:
+    small = find("phone-alerts", 3)
+    if c and small:
         sh(f"input swipe {int(c['x'])} {int(c['y'])} {int(c['x'])} {int(c['y'])} 900")
-        arc = find("tile-arc", 10)
-        if arc:
-            sh(f"input swipe {int(arc['x'])} {int(arc['y'])} {int(arc['x'] + 90 * DP)} {int(arc['y'])} 700")
+        for _ in range(3):
+            plus = find("tile-size-plus", 8)
+            if not plus:
+                break
+            sh(f"input tap {int(plus['x'])} {int(plus['y'])}")
             time.sleep(1.5)
-            arc = find("tile-arc", 6)
-            if arc:
-                sh(f"input swipe {int(arc['x'])} {int(arc['y'])} {int(arc['x'])} {int(arc['y'] + 100 * DP)} 700")
-                time.sleep(1.5)
         close_focus()
-        time.sleep(4)
-        n = nodes()
+        time.sleep(6)
+        c = find("phone-map", 8)
         shot("e2-carte-raccourci", "Le raccourci « Carte » en grand : les lignes et les stations comme sur la grande carte")
-        print("Petite carte : réseau dessiné" if "minimap-network" in n else "Petite carte : réseau non repéré (voir la photo)", flush=True)
+        grand = bool(c) and c["h"] > small["h"] * 1.6
+        vivid = -1
+        if grand:
+            try:
+                from PIL import Image
+                im = Image.open(os.path.join(OUT, "e2-carte-raccourci.png")).convert("RGB")
+                crop = im.crop((int(c["left"]), int(c["top"]), int(c["left"] + c["w"]), int(c["top"] + c["h"])))
+                vivid = sum(1 for (r, g, bb) in crop.getdata() if max(r, g, bb) - min(r, g, bb) > 90)
+            except Exception as e:  # noqa: BLE001
+                print("  photo illisible :", e)
+        check("Raccourci « Carte » en grand : les lignes sont dessinées", grand and vivid > 6000,
+              "" if grand and vivid > 6000 else ("il n'est pas passé en grand" if not grand else f"presque rien de coloré ({vivid} points)"))
+    else:
+        check("Raccourci « Carte » en grand : les lignes sont dessinées", False, "raccourci « Carte » introuvable")
 
 # 6. La carte : les lignes en tuiles, dessinées par le téléphone lui-même
 t0 = tiles_asked()
