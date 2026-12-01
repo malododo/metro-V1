@@ -92,7 +92,7 @@ jobs:
           key: ${{ steps.apk.outputs.cache-primary-key }}
       - name: Faire de la place pour l'émulateur
         run: |
-          sudo swapoff /swapfile-apk 2>/dev/null; sudo rm -f /swapfile-apk
+          sudo swapoff /swapfile-apk 2>/dev/null || true; sudo rm -f /swapfile-apk
           rm -rf frontend/android "$HOME/.gradle" "$HOME/.android/build-cache"
           sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/share/swift /usr/local/share/boost /usr/local/share/powershell \
             /usr/local/lib/android/sdk/ndk /opt/hostedtoolcache/CodeQL /opt/hostedtoolcache/go /opt/hostedtoolcache/PyPy || true
