@@ -21,6 +21,11 @@ MEMMAX=$(get VEILLE_MEM); MEMMAX=${MEMMAX:-80}
 SLOW=$(get VEILLE_SLOW); SLOW=${SLOW:-3}
 C=$(docker compose ps -q api 2>/dev/null | head -1)
 MEM="null"; USAGE=""; TIMES="{}"; UP=0
+# juste après un redémarrage (une mise à jour), le serveur se lance : on mesure au passage suivant (pas de fausse alerte)
+if [ -n "$C" ]; then
+  ST=$(docker inspect -f '{{.State.StartedAt}}' "$C" 2>/dev/null | cut -d. -f1)
+  if [ -n "$ST" ] && [ $((NOW - $(date -d "$ST" +%s 2>/dev/null || echo 0))) -lt 90 ]; then echo "$LAST" > "$V/last"; exit 0; fi
+fi
 if [ -n "$C" ]; then
   read -r MEM USAGE < <(docker stats --no-stream --format '{{.MemPerc}} {{.MemUsage}}' "$C" 2>/dev/null | sed 's/%//') || true
   TIMES=$(timeout 60 docker exec -i "$C" python - <<'PY' 2>/dev/null || echo '{}'
