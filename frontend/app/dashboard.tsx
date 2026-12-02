@@ -1073,10 +1073,10 @@ export default function Dashboard() {
         <Text style={s.newsLead}>{t("Trois choses à savoir")}</Text>
         <View style={{ gap: 16, marginTop: 16 }}>
           {[
-            { icon: "monitor", tint: GUIMARD.tab, title: "Mon écran et Mes transports", sub: "Deux onglets, deux rôles clairs" },
-            // V11 suite n°2 (maquette « Nouveautés de la V11 ») : les raccourcis comme HyperOS et la carte instantanée
-            { icon: "pointer", tint: "#FF9500", title: "Raccourcis comme sur HyperOS", sub: "Appui long : on le glisse, ou on choisit" },
-            { icon: "map", tint: "#34C759", title: "Une carte instantanée", sub: "Les tracés de chaque ville tout de suite" },
+            // V12 : les trois choses de la mise à jour 12
+            { icon: "sparkles", tint: "#0A84FF", title: "OptiGo Quai", sub: "L’interface a un nom, en grand dans À propos" },
+            { icon: "info", tint: "#8E8E93", title: "À propos et Aide, réunis", sub: "Signaler un souci et les questions fréquentes" },
+            { icon: "flask-conical", tint: "#FF9500", title: "Le programme bêta", sub: "Les nouveautés avant tout le monde, avec un code" },
           ].map((x) => (
             <View key={x.title} style={s.newsRow}>
               <View style={[s.newsIcon, { backgroundColor: x.tint }]}>

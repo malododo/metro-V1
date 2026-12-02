@@ -16,11 +16,14 @@ import { LABO_FEATURES, LaboId, laboCount, useLabo } from "@/src/labo";
 import { askBackgroundLocation, startLive, stopLive, syncAutoDepart } from "@/src/liveTrip";
 import { useMetro } from "@/src/useMetro";
 import { router } from "expo-router";
+import { useQuery } from "@tanstack/react-query";
+import { fetchBeta } from "@/src/beta";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
 
 const BETA = "#FF9500";
 
 export default function Labo() {
+  const beta = useQuery({ queryKey: ["beta-state", "labo"], queryFn: fetchBeta, staleTime: 60_000, retry: false });
   const s = useStyles();
   const g = useGrouped();
   const { colors, scheme } = useTheme();
@@ -76,6 +79,10 @@ export default function Labo() {
       {/* V12 : l'état du serveur (mémoire, temps de réponse, cartes, alerte par e-mail) */}
       <Group>
         <Row testID="labo-serveur" icon="server" tint={TINT.gray} label="État du serveur" onPress={() => router.push("/reglages/labo-serveur" as any)} />
+        {/* V12 : les bêta-testeurs, pour l'organisateur de la bêta (ou tant que personne ne l'organise) */}
+        {beta.data?.admin || beta.data?.claimable ? (
+          <Row testID="labo-beta-testers" icon="users" tint={TINT.orange} label="Mes testeurs" value={beta.data?.admin ? `${beta.data.testers?.length ?? 0}` : undefined} onPress={() => router.push("/reglages/beta-testeurs" as any)} />
+        ) : null}
       </Group>
 
       <Pressable testID="labo-report" onPress={() => setReport(true)} style={({ pressed }: { pressed: boolean }) => [s.report, { backgroundColor: g.card }, pressed && { opacity: 0.7 }]}>

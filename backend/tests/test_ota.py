@@ -101,6 +101,18 @@ class Ota(unittest.TestCase):
         self.assertGreater(info["size"], 0)
         self.assertIsNone(ota.latest_info("apk-99", "android", "https://srv.example", str(self.base)))
 
+    def test_beta_channel(self):
+        """V12 : une mise à jour « bêta » ne va qu'aux testeurs, jusqu'à ce qu'elle soit donnée à tout le monde."""
+        make_update(self.base, "apk-20", "0001", "11.1")
+        u = make_update(self.base, "apk-20", "0002", "12.0 bêta")
+        info = json.loads((u / "info.json").read_text()); info["channel"] = "beta"; (u / "info.json").write_text(json.dumps(info))
+        names = lambda **k: [x.name for x in ota.updates_for("apk-20", "android", str(self.base), **k)]
+        self.assertEqual(names(), ["0001"])
+        self.assertEqual(names(beta=True), ["0002", "0001"])
+        self.assertEqual(names(promoted=frozenset({"0002"})), ["0002", "0001"])
+        self.assertTrue(ota.latest_info("apk-20", "android", "https://srv.example", str(self.base), beta=True)["beta"])
+        self.assertEqual(ota.latest_info("apk-20", "android", "https://srv.example", str(self.base))["label"], "11.1")
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -24,6 +24,7 @@ import { restoreAppFont } from "@/src/appFonts";
 import { loadIcon, watchIconChange } from "@/src/appIcons";
 import { loadSecrets } from "@/src/secrets";
 import { autoUpdate, loadUpdatePrefs } from "@/src/appUpdates";
+import { loadBeta } from "@/src/beta";
 import { useReduceMotion } from "@/src/a11y";
 import { loadLang, t, useLang } from "@/src/i18n";
 import { loadThemePreference, useTheme } from "@/src/theme";
@@ -140,7 +141,7 @@ function useForegroundSync() {
     const t = setTimeout(() => syncAll().catch(() => undefined), 1500);
     const crashes = setTimeout(() => sendCrashes().catch(() => undefined), 4000); // V10 : les plantages des fois précédentes
     // V10, point 8 bis : mise à jour de l'appli cherchée et téléchargée en arrière-plan (installée à la prochaine ouverture)
-    const upd = setTimeout(() => loadUpdatePrefs().then(autoUpdate).catch(() => undefined), 6000);
+    const upd = setTimeout(() => loadBeta().catch(() => undefined).then(loadUpdatePrefs).then(autoUpdate).catch(() => undefined), 6000);
     // réglages en attente (serveur injoignable un instant) : renvoyés au retour dans l'appli, et toutes les 20 s
     flushWrites().catch(() => undefined);
     const retry = setInterval(() => {

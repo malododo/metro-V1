@@ -8,6 +8,7 @@ import { useSyncExternalStore } from "react";
 import { Platform } from "react-native";
 
 import { BACKEND } from "@/src/api";
+import { betaToken } from "@/src/beta";
 import { storage } from "@/src/utils/storage";
 
 export type UpdateState = "off" | "idle" | "checking" | "available" | "downloading" | "ready" | "uptodate" | "error";
@@ -50,7 +51,9 @@ export function setAutoUpdates(on: boolean) {
 // le nom de la version, ses nouveautés et son poids (le serveur les a rangés à la publication)
 async function fetchInfo(): Promise<UpdateInfo | undefined> {
   try {
-    const q = `platform=${Platform.OS}&runtime=${encodeURIComponent(Updates.runtimeVersion ?? "")}`;
+    // V12 : un bêta-testeur voit la dernière bêta (son jeton)
+    const tok = betaToken();
+    const q = `platform=${Platform.OS}&runtime=${encodeURIComponent(Updates.runtimeVersion ?? "")}${tok ? `&beta=${encodeURIComponent(tok)}` : ""}`;
     const r = await fetch(`${BACKEND}/api/updates/latest?${q}`);
     const j = await r.json();
     return j?.update ? { label: j.update.label, notes: j.update.notes ?? [], size: j.update.size, created_at: j.update.created_at } : undefined;

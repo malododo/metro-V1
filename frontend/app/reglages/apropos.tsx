@@ -1,53 +1,45 @@
-// Réglages › À propos : la version (et sa date), le temps réel des grandes villes (10.0), les nouveautés de chaque mise à
-// jour, le support, et « Réinitialiser l'appli ». Le petit secret de la version est toujours là (7 touchers).
-import Lucide from "@react-native-vector-icons/lucide";
+// Réglages › À propos (V12 : remplace aussi « Aide et infos » et « Nouveautés » des Réglages) : le nom de l'interface et la
+// version sur les couleurs des lignes, la mise à jour, les nouveautés, l'aide, le programme bêta, l'objet, le temps réel,
+// la confidentialité et « Réinitialiser l'appli ». Le petit secret de la version est toujours là (7 touchers sur
+// Version) ; un appui long sur le nom fait l'annonce de quai.
 import { useQuery } from "@tanstack/react-query";
 import Constants from "expo-constants";
-import { Image } from "expo-image";
 import { useRouter } from "expo-router";
-import { useRef, useState, useSyncExternalStore } from "react";
-import { Animated, Easing, Linking, Pressable, View } from "react-native";
+import { useState } from "react";
 import { Text } from "@/src/components/TText";
 
 import { forgetEverything, useDevice } from "@/src/api";
-import { getIcon, iconImage, subscribeIcon } from "@/src/appIcons";
+import { useAppUpdate } from "@/src/appUpdates";
+import { useBetaToken } from "@/src/beta";
+import { restartTour } from "@/src/components/HomeTour";
+import { LinesHero } from "@/src/components/LinesHero";
+import { resetTips } from "@/src/components/Tip";
 import { VersionRow } from "@/src/components/AppRows";
 import { iosAlert } from "@/src/components/Dialog";
-import { Group, Row, SubPage, TINT, useGrouped } from "@/src/components/IosList";
+import { Group, Row, SubPage } from "@/src/components/IosList";
 import { CHANGELOG } from "@/src/changelog";
 import { announce } from "@/src/easter";
 import { locale, t } from "@/src/i18n";
 import { COVERAGE_KEY, fetchCoverage } from "@/src/realtime";
 import { COVER_KEY, fetchCover } from "@/src/coverage";
 import { useGold } from "@/src/secrets";
-import { SUPPORT_MAIL } from "@/src/components/ReportSheet";
-import { fonts, makeStyles, useTheme, radii } from "@/src/theme";
+import { fonts, makeStyles, useTheme } from "@/src/theme";
 import { haptic } from "@/src/a11y";
-import { move } from "@/src/motion";
 
-
-const SHOWN = 3;
 
 export default function About() {
   const s = useStyles();
-  const g = useGrouped();
   const router = useRouter();
   const { colors } = useTheme();
   const { data: device } = useDevice();
-  const icon = useSyncExternalStore(subscribeIcon, getIcon, getIcon);
   const gold = useGold();
   // 10.0 : combien des 30 plus grandes villes ont les minutes en direct (même cache que la page Temps réel)
   const { data: coverage } = useQuery({ queryKey: COVERAGE_KEY, queryFn: fetchCoverage, staleTime: 10 * 60_000 });
   // 10.0 : toute la France (même cache que la page Couverture)
   const { data: cover } = useQuery({ queryKey: COVER_KEY, queryFn: fetchCover, staleTime: 60 * 60_000, retry: false });
-  const [open, setOpen] = useState<string | null>(CHANGELOG[0]?.version ?? null);
-  const [allReleases, setAllReleases] = useState(false); // les 3 dernières versions, « … » pour les autres
-  const spin = useRef(new Animated.Value(0)).current;
   const [said, setSaid] = useState<string | null>(null);
   const roll = () => {
     haptic("heavy");
-    spin.setValue(0);
-    move(spin, { toValue: 1, duration: 900, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
     setSaid(announce());
     setTimeout(() => setSaid(null), 3500);
   };
@@ -55,10 +47,6 @@ export default function About() {
   const built = (Constants.expoConfig?.extra as { buildDate?: string } | undefined)?.buildDate;
   const builtLabel = built ? new Date(built).toLocaleDateString(locale(), { day: "numeric", month: "long", year: "numeric" }) : CHANGELOG[0]?.date;
 
-  const mail = () =>
-    Linking.openURL(
-      `mailto:${SUPPORT_MAIL}?subject=${encodeURIComponent(`OptiGo ${version}`)}&body=${encodeURIComponent(`\n\n—\nVersion ${version} · objet ${device?.device_id ?? "?"} · programme n° ${device?.firmware_version ?? "?"}`)}`,
-    ).catch(() => undefined);
   const reset = () =>
     iosAlert(
       "Réinitialiser l’appli ?",
@@ -76,105 +64,56 @@ export default function About() {
       ],
     );
 
+  // V12 : l'état de la mise à jour, dans la pastille sous la version
+  const up = useAppUpdate();
+  const waiting = up.state === "available" || up.state === "ready";
+  const beta = useBetaToken();
+  const chip = waiting ? t("Mise à jour disponible") : beta ? t("BÊTA") : up.state === "uptodate" || up.state === "off" || up.state === "idle" ? `● ${t("À jour")}` : undefined;
+
   return (
     <SubPage title="À propos" back="Réglages" testID="settings-about">
-      <View style={[s.hero, { backgroundColor: g.card }]}>
-        {/* clin d'œil : une longue pression fait faire un tour à l'icône, avec une annonce de quai */}
-        <Pressable testID="about-icon" onLongPress={roll} delayLongPress={450}>
-          <Animated.View style={{ transform: [{ rotate: spin.interpolate({ inputRange: [0, 1], outputRange: ["0deg", "360deg"] }) }] }}>
-            <Image source={iconImage(icon)} style={s.heroIcon} contentFit="contain" />
-          </Animated.View>
-        </Pressable>
-        {said ? <Text style={[s.said, { color: colors.brandPrimary }]}>« {t(said)} »</Text> : null}
-        <Text style={s.heroName}>OptiGo</Text>
-        <Text style={s.heroSub}>
-          Version {version}
-          {builtLabel ? ` · ${builtLabel}` : ""}
-        </Text>
-      </View>
+      {/* V12 (maquette « Les lignes ») : le nom de l'interface sur les couleurs des lignes, la version, puis des
+          cartes en texte seul (une sous-page n'a pas d'icônes, comme sur iOS). Aide et infos et Nouveautés sont ici. */}
+      <LinesHero
+        testID="about-hero"
+        version={`${version}${builtLabel ? ` · ${builtLabel}` : ""}`}
+        chip={chip}
+        chipTone={waiting ? "info" : beta ? "beta" : "ok"}
+        onNameLongPress={roll}
+      />
+      {said ? <Text style={[s.said, { color: colors.brandPrimary, textAlign: "center" }]}>« {t(said)} »</Text> : null}
 
+      <Group>
+        <Row testID="row-app-update" label="Mise à jour de l’appli" badge={waiting ? 1 : undefined} onPress={() => router.push("/reglages/mise-a-jour")} />
+      </Group>
+      <Group>
+        <Row testID="row-whats-new" label="Nouveautés" value={CHANGELOG[0]?.version ?? ""} onPress={() => router.push("/reglages/nouveautes")} />
+        <Row testID="row-help" label="Aide et signaler un souci" onPress={() => router.push("/reglages/aide")} />
+        <Row testID="row-beta" label="Programme bêta" value={beta ? t("Oui") : t("Non")} onPress={() => router.push("/reglages/beta" as any)} />
+        <Row testID="row-tutorial" label="Revoir la présentation" onPress={() => resetTips().then(restartTour).then(() => router.dismissTo("/dashboard"))} />
+      </Group>
       <Group footer={gold ? "Vous avez trouvé la ligne d’or. ✦" : "Fait avec soin, d’un quai à l’autre."}>
-        <VersionRow />
-        <Row icon="cpu" tint={TINT.gray} label="Logiciel de l’objet" value={device?.firmware_version != null ? `n° ${device.firmware_version}` : "—"} onPress={() => router.push("/reglages/objet")} />
-        <Row testID="about-realtime" icon="radio" tint={TINT.green} label="Temps réel" value={coverage ? `${coverage.live} villes sur ${coverage.total}` : undefined} onPress={() => router.push("/reglages/temps-reel")} />
-        <Row testID="about-coverage" icon="map" tint={TINT.blue} label="Couverture" value={cover ? t(`${cover.france.schedules} % des habitants`) : t("Toute la France")} onPress={() => router.push("/reglages/couverture" as any)} />
+        <VersionRow plain />
+        <Row label="Logiciel de l’objet" value={device?.firmware_version != null ? `n° ${device.firmware_version}` : "—"} onPress={() => router.push("/reglages/objet")} />
+        <Row testID="about-realtime" label="Temps réel" value={coverage ? `${coverage.live} villes sur ${coverage.total}` : undefined} onPress={() => router.push("/reglages/temps-reel")} />
+        <Row testID="about-coverage" label="Couverture" value={cover ? t(`${cover.france.schedules} % des habitants`) : t("Toute la France")} onPress={() => router.push("/reglages/couverture" as any)} />
       </Group>
-
-      <Group title="Nouveautés">
-        {(allReleases ? CHANGELOG : CHANGELOG.slice(0, SHOWN)).map((r) => {
-          const on = open === r.version;
-          return (
-            <View key={r.version}>
-              <Pressable testID={`release-${r.version}`} onPress={() => setOpen(on ? null : r.version)} style={({ pressed }: { pressed: boolean }) => [s.release, pressed && { backgroundColor: colors.surfaceTertiary }]}>
-                <View style={[s.vTag, { backgroundColor: r.version === version ? colors.brandPrimary : colors.surfaceTertiary }]}>
-                  <Text style={[s.vText, { color: r.version === version ? colors.onBrandPrimary : colors.onSurface }]}>{r.version}</Text>
-                </View>
-                <View style={{ flex: 1, gap: 1 }}>
-                  <Text style={s.relTitle} numberOfLines={2}>
-                    {r.title}
-                  </Text>
-                  <Text style={s.relDate}>{r.date}</Text>
-                </View>
-                <Lucide name={on ? "chevron-up" : "chevron-down"} size={18} color={colors.muted} />
-              </Pressable>
-              {on ? (
-                <View style={s.items}>
-                  {r.items.map((it, i) => (
-                    <View key={i} style={s.item}>
-                      <View style={[s.bullet, { backgroundColor: colors.brandPrimary }]} />
-                      <Text style={s.itemText}>{it}</Text>
-                    </View>
-                  ))}
-                </View>
-              ) : null}
-            </View>
-          );
-        })}
-        {CHANGELOG.length > SHOWN ? (
-          <Pressable testID="releases-more" onPress={() => setAllReleases(!allReleases)} style={({ pressed }: { pressed: boolean }) => [s.more, pressed && { backgroundColor: colors.surfaceTertiary }]}>
-            <View style={[s.moreDots, { backgroundColor: colors.surfaceTertiary }]}>
-              <Lucide name={allReleases ? "chevron-up" : "ellipsis"} size={18} color={colors.muted} />
-            </View>
-            <Text style={[s.moreText, { color: colors.brandPrimary }]}>
-              {allReleases ? t("Moins de versions") : `${t("Versions précédentes")} (${CHANGELOG.length - SHOWN})`}
-            </Text>
-          </Pressable>
-        ) : null}
+      <Group>
+        <Row testID="row-privacy" label="Confidentialité" onPress={() => router.push("/reglages/confidentialite")} />
       </Group>
-
-      <Group title="Support" footer="Un souci, une idée ? Écrivez-nous : la version et le code de l’objet sont ajoutés au message.">
-        <Row testID="support-mail" icon="mail" tint={TINT.blue} label="Écrire un e-mail" sub={SUPPORT_MAIL} onPress={mail} />
-      </Group>
-
       <Group footer="Les réglages des objets restent enregistrés : seule l’appli de ce téléphone repart de zéro.">
         <Row testID="reset-app" label="Réinitialiser l’appli" danger chevron={false} onPress={reset} />
       </Group>
       {/* appli de développement seulement : tous les composants, en clair et en sombre */}
       {__DEV__ ? (
         <Group>
-          <Row testID="about-reference" icon="palette" tint={TINT.gray} label="Composants" value="dév." onPress={() => router.push("/reference" as any)} />
+          <Row testID="about-reference" label="Composants" value="dév." onPress={() => router.push("/reference" as any)} />
         </Group>
       ) : null}
     </SubPage>
   );
 }
 
-const useStyles = makeStyles((c) => ({
-  said: { fontFamily: fonts.medium, fontSize: 14, marginTop: -4, marginBottom: 4 },
-  more: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, minHeight: 52 },
-  moreDots: { width: 44, height: 26, borderRadius: 8, alignItems: "center", justifyContent: "center" },
-  moreText: { fontFamily: fonts.medium, fontSize: 16 },
-  hero: { marginTop: 20, borderRadius: radii.card, paddingVertical: 22, alignItems: "center", gap: 4 },
-  heroIcon: { width: 76, height: 76, marginBottom: 8 },
-  heroName: { fontFamily: fonts.semibold, fontSize: 20, color: c.onSurface, letterSpacing: -0.3 },
-  heroSub: { fontFamily: fonts.regular, fontSize: 14, color: c.muted },
-  release: { minHeight: 58, paddingHorizontal: 16, paddingVertical: 8, flexDirection: "row", alignItems: "center", gap: 12 },
-  vTag: { minWidth: 44, height: 28, borderRadius: 14, paddingHorizontal: 8, alignItems: "center", justifyContent: "center" },
-  vText: { fontFamily: fonts.semibold, fontSize: 14 },
-  relTitle: { fontFamily: fonts.medium, fontSize: 16, color: c.onSurface },
-  relDate: { fontFamily: fonts.regular, fontSize: 13, color: c.muted },
-  items: { paddingLeft: 72, paddingRight: 16, paddingBottom: 12, gap: 8 },
-  item: { flexDirection: "row", gap: 10, alignItems: "flex-start" },
-  bullet: { width: 6, height: 6, borderRadius: 3, marginTop: 7 },
-  itemText: { flex: 1, fontFamily: fonts.regular, fontSize: 14, lineHeight: 20, color: c.onSurface },
+const useStyles = makeStyles(() => ({
+  said: { fontFamily: fonts.medium, fontSize: 14, marginTop: -4, marginBottom: 8 },
 }));

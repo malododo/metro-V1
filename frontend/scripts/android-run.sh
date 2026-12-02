@@ -25,7 +25,7 @@ f = sys.argv[1]
 if os.path.exists(f): os.remove(f)
 db = sqlite3.connect(f)
 db.execute("CREATE TABLE catalystLocalStorage (key TEXT PRIMARY KEY, value TEXT NOT NULL)")
-for k, v in {"device_id": "CAPT01", "tutorial_seen": "1", "lang_pref": "fr", "news_seen": "11.0-2"}.items():
+for k, v in {"device_id": "CAPT01", "tutorial_seen": "1", "lang_pref": "fr", "news_seen": "12.0"}.items():
     db.execute("INSERT INTO catalystLocalStorage VALUES (?, ?)", (k, json.dumps(v)))
 db.execute("PRAGMA user_version = 1")
 db.commit(); db.close()

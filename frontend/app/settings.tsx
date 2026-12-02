@@ -11,6 +11,7 @@ import { View } from "react-native";
 import { Text } from "@/src/components/TText";
 
 import { useServerStatus, useMyDevices } from "@/src/api";
+import { INTERFACE_NAME } from "@/src/components/LinesHero";
 import { CHANGELOG } from "@/src/changelog";
 import { useMetro } from "@/src/useMetro";
 import { useAccount } from "@/src/account";
@@ -113,9 +114,9 @@ export default function Settings() {
             />
           </Group>
 
-          <Group title="Aide">
-            <Row testID="row-whats-new" icon="sparkles" tint={TINT.pink} label="Nouveautés" value={CHANGELOG[0]?.version ?? ""} onPress={() => router.push("/reglages/nouveautes")} />
-            <Row testID="row-infos" icon="life-buoy" tint={TINT.green} label="Aide et infos" badge={appUpdate.state === "available" || appUpdate.state === "ready" ? 1 : undefined} onPress={() => router.push("/reglages/infos")} />
+          {/* V12 : Nouveautés et Aide et infos laissent place à une seule ligne, À propos (elles sont dedans) */}
+          <Group>
+            <Row testID="row-about" icon="info" tint={TINT.gray} label="À propos" value={`${INTERFACE_NAME} ${(CHANGELOG[0]?.version ?? "").split(".")[0]}`} badge={appUpdate.state === "available" || appUpdate.state === "ready" ? 1 : undefined} onPress={() => router.push("/reglages/apropos")} />
           </Group>
         </>
       )}

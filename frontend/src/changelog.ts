@@ -3,6 +3,18 @@ export type Release = { version: string; date: string; title: string; items: str
 
 export const CHANGELOG: Release[] = [
   {
+    version: "12.0",
+    date: "décembre 2026",
+    title: "OptiGo Quai",
+    items: [
+      "L’interface a un nom : OptiGo Quai. Il est en grand dans À propos, sur les couleurs des lignes du métro.",
+      "À propos réunit la mise à jour, les nouveautés, l’aide et l’objet ; « Aide et infos » et « Nouveautés » quittent les Réglages.",
+      "Aide : « Signaler un souci » en haut, puis les questions qu’on pose vraiment, avec leur réponse sur place.",
+      "Programme bêta : avec un code d’invitation, recevez les nouveautés avant tout le monde, donnez votre avis, et revenez à la version normale quand vous voulez.",
+      "Les sous-pages perdent leurs icônes, comme sur iPhone : plus calme, plus lisible.",
+    ],
+  },
+  {
     version: "11.0",
     date: "décembre 2026",
     title: "Mon écran, Mes transports",

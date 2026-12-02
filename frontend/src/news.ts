@@ -8,8 +8,8 @@ import { CHANGELOG } from "@/src/changelog";
 import { storage } from "@/src/utils/storage";
 
 export const NEWS_VERSION = CHANGELOG[0]?.version ?? "11.0";
-// V11 suite n°2 : la version reste 11.0, mais le résumé revient une fois pour montrer cette mise à jour
-const SEEN = `${NEWS_VERSION}-2`;
+// V11 suite n°2 : « 11.0-2 » ; V12 : la version elle-même
+const SEEN = NEWS_VERSION;
 const KEY = "news_seen";
 const listeners = new Set<(v: boolean) => void>();
 

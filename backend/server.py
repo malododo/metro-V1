@@ -9070,7 +9070,11 @@ async def ota_manifest(request: Request, platform: Optional[str] = None, runtime
     if want_sig and not key:
         raise HTTPException(503, "Clé de signature absente sur le serveur")
     headers = {"expo-protocol-version": "1", "expo-sfv-version": "0", "cache-control": "private, max-age=0"}
-    ups = ota.updates_for(rt, plat)
+    # V12 : un testeur de la bêta se reconnaît à son jeton (Updates.setExtraParamAsync → en-tête Expo-Extra-Params)
+    m_tok = re.search(r'beta="([^"]{8,80})"', h.get("expo-extra-params") or "")
+    beta = bool(m_tok) and await beta_token_ok(m_tok.group(1))
+    promoted = await beta_promoted()
+    ups = ota.updates_for(rt, plat, beta=beta, promoted=promoted)
     current = (h.get("expo-current-update-id") or "").lower()
     if ups:
         m, _ = ota.manifest_for(ups[0], rt, plat, public_url(request))
@@ -9079,6 +9083,14 @@ async def ota_manifest(request: Request, platform: Optional[str] = None, runtime
             parts = [("manifest", body, ota.signature_header(body, key) if want_sig else None), ("extensions", json.dumps({"assetRequestHeaders": {}}), None)]
             data, ctype = ota.multipart(parts)
             return Response(content=data, media_type=ctype, headers=headers)
+    # V12 : quelqu'un qui a quitté la bêta tourne encore sur une bêta (plus récente que tout le reste) : on le ramène à la
+    # version de son APK, qui reprend ensuite la dernière mise à jour pour tous
+    if current and not beta:
+        for u in ota.updates_for(rt, plat, beta=True, promoted=promoted):
+            if ota.is_beta(u, promoted) and ota.manifest_for(u, rt, plat, public_url(request))[0]["id"] == current:
+                body = json.dumps({"type": "rollBackToEmbedded", "parameters": {"commitTime": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.000Z")}})
+                data, ctype = ota.multipart([("directive", body, ota.signature_header(body, key) if want_sig else None)])
+                return Response(content=data, media_type=ctype, headers=headers)
     # rien de plus récent que ce que l'appli fait déjà tourner
     body = json.dumps({"type": "noUpdateAvailable"})
     data, ctype = ota.multipart([("directive", body, ota.signature_header(body, key) if want_sig else None)])
@@ -9119,9 +9131,148 @@ async def ota_where():
 
 
 @api_router.get("/updates/latest")
-async def ota_latest(request: Request, platform: str = "android", runtime: str = ""):
-    """Pour la page « Mise à jour de l'appli » : la dernière version publiée pour cet APK (nom, nouveautés, poids)."""
-    return {"update": ota.latest_info(runtime, platform, public_url(request))}
+async def ota_latest(request: Request, platform: str = "android", runtime: str = "", beta: str = ""):
+    """Pour la page « Mise à jour de l'appli » : la dernière version publiée pour cet APK (nom, nouveautés, poids).
+    V12 : `beta` = le jeton d'un testeur (la dernière bêta passe alors avant)."""
+    ok = bool(beta) and await beta_token_ok(beta)
+    return {"update": ota.latest_info(runtime, platform, public_url(request), beta=ok, promoted=await beta_promoted())}
+
+
+# ---------------------------------------------------------------- V12 : les bêta-testeurs
+# Malo devient l'organisateur (le premier téléphone qui le demande, depuis le Labo), crée un code d'invitation et le
+# donne ; un testeur entre le code (Réglages › À propos › Programme bêta) et reçoit un jeton : l'appli l'envoie avec ses
+# demandes de mise à jour, le serveur lui sert alors les mises à jour publiées « en bêta ». « Donner à tout le monde »
+# rend une bêta publique (sans rien republier). Rien de secret n'est stocké ici.
+_BETA = {"tok": {}, "promo": (0.0, frozenset())}
+
+
+def _beta_code() -> str:
+    import secrets as _s
+    return "QUAI-" + "".join(_s.choice("ABCDEFGHJKLMNPQRSTUVWXYZ23456789") for _ in range(4))
+
+
+async def beta_token_ok(token: str) -> bool:
+    hit = _BETA["tok"].get(token)
+    if hit and time.time() - hit[0] < 60:
+        return hit[1]
+    ok = bool(token) and await db.beta_testers.find_one({"token": token}, {"_id": 1}) is not None
+    _BETA["tok"][token] = (time.time(), ok)
+    return ok
+
+
+async def beta_promoted() -> frozenset:
+    at, val = _BETA["promo"]
+    if time.time() - at < 30:
+        return val
+    doc = await db.beta.find_one({"_id": "config"}) or {}
+    val = frozenset(doc.get("promoted") or [])
+    _BETA["promo"] = (time.time(), val)
+    return val
+
+
+class BetaJoin(BaseModel):
+    device: str = Field(min_length=1, max_length=40)
+    code: str = Field(min_length=4, max_length=20)
+    name: str = Field(default="", max_length=40)
+
+
+class BetaDevice(BaseModel):
+    device: str = Field(min_length=1, max_length=40)
+
+
+@api_router.get("/beta/state")
+async def beta_state(request: Request, device: str = "", version: str = "", runtime: str = ""):
+    cfg = await db.beta.find_one({"_id": "config"}) or {}
+    me = await db.beta_testers.find_one({"device": device}) if device else None
+    if me:
+        await db.beta_testers.update_one({"_id": me["_id"]}, {"$set": {"version": version[:20], "seen": datetime.now(timezone.utc)}})
+    admin = bool(device) and cfg.get("admin") == device
+    out = {"member": bool(me), "token": me["token"] if me else None, "admin": admin, "claimable": not cfg.get("admin")}
+    promoted = await beta_promoted()
+    if runtime:
+        info = ota.latest_info(runtime, "android", public_url(request), beta=True, promoted=promoted)
+        out["latest"] = info if info and info.get("beta") else None
+    if admin:
+        out["code"] = cfg.get("code")
+        out["testers"] = [{"name": t.get("name") or "", "device": t["device"], "version": t.get("version") or "",
+                           "seen": t["seen"].isoformat() if t.get("seen") else None}
+                          async for t in db.beta_testers.find({}).sort("joined", 1).limit(200)]
+    return out
+
+
+@api_router.post("/beta/join")
+async def beta_join(body: BetaJoin):
+    cfg = await db.beta.find_one({"_id": "config"}) or {}
+    if not cfg.get("code") or body.code.strip().upper() != cfg["code"]:
+        raise HTTPException(400, "Ce code ne marche pas.")
+    me = await db.beta_testers.find_one({"device": body.device})
+    if me:
+        return {"token": me["token"]}
+    import secrets as _s
+    token = _s.token_urlsafe(18)
+    await db.beta_testers.insert_one({"device": body.device, "name": body.name.strip(), "token": token, "joined": datetime.now(timezone.utc)})
+    _BETA["tok"].pop(token, None)
+    return {"token": token}
+
+
+@api_router.post("/beta/leave")
+async def beta_leave(body: BetaDevice):
+    me = await db.beta_testers.find_one({"device": body.device})
+    if me:
+        await db.beta_testers.delete_one({"_id": me["_id"]})
+        _BETA["tok"].pop(me["token"], None)
+    return {"ok": True}
+
+
+@api_router.post("/beta/claim")
+async def beta_claim(body: BetaDevice):
+    """Le premier téléphone qui le demande devient l'organisateur de la bêta (celui de Malo)."""
+    cfg = await db.beta.find_one({"_id": "config"}) or {}
+    if cfg.get("admin") and cfg["admin"] != body.device:
+        raise HTTPException(403, "La bêta a déjà un organisateur.")
+    await db.beta.update_one({"_id": "config"}, {"$set": {"admin": body.device, "code": cfg.get("code") or _beta_code()}}, upsert=True)
+    return {"ok": True}
+
+
+async def _beta_admin(device: str) -> dict:
+    cfg = await db.beta.find_one({"_id": "config"}) or {}
+    if not device or cfg.get("admin") != device:
+        raise HTTPException(403, "Réservé à l’organisateur de la bêta.")
+    return cfg
+
+
+@api_router.post("/beta/code")
+async def beta_new_code(body: BetaDevice):
+    await _beta_admin(body.device)
+    code = _beta_code()
+    await db.beta.update_one({"_id": "config"}, {"$set": {"code": code}})
+    return {"code": code}
+
+
+class BetaPromote(BetaDevice):
+    name: str = Field(min_length=1, max_length=12)
+
+
+@api_router.post("/beta/promote")
+async def beta_promote(body: BetaPromote):
+    """« Donner à tout le monde » : la bêta (son dossier, ex. « 0007 ») devient la mise à jour de tous."""
+    await _beta_admin(body.device)
+    if not re.fullmatch(r"[0-9]{1,8}", body.name):
+        raise HTTPException(400, "Mise à jour inconnue")
+    await db.beta.update_one({"_id": "config"}, {"$addToSet": {"promoted": body.name}})
+    _BETA["promo"] = (0.0, frozenset())
+    return {"ok": True}
+
+
+@api_router.post("/beta/remove")
+async def beta_remove(body: BetaJoin):
+    """L'organisateur retire un testeur (code = l'identifiant de son appareil)."""
+    await _beta_admin(body.device)
+    me = await db.beta_testers.find_one({"device": body.code})
+    if me:
+        await db.beta_testers.delete_one({"_id": me["_id"]})
+        _BETA["tok"].pop(me["token"], None)
+    return {"ok": True}
 
 
 

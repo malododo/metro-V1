@@ -23,7 +23,7 @@ INIT = f"""
 localStorage.setItem("device_id", {json.dumps(json.dumps(CODE))});
 localStorage.setItem("tutorial_seen", {json.dumps(json.dumps("1"))});
 localStorage.setItem("lang_pref", {json.dumps(json.dumps("fr"))});
-localStorage.setItem("news_seen", {json.dumps(json.dumps("11.0-2"))});
+localStorage.setItem("news_seen", {json.dumps(json.dumps("12.0"))});
 """
 done: list[str] = []
 # V10 (minutes GitHub) : « [captures:horaires,carte] » dans le message du commit ne refait que ces parties-là ;
@@ -1420,6 +1420,44 @@ localStorage.setItem("around_open", {json.dumps(json.dumps("0"))});
             done.append(f"résultat impossible : {e}"[:200])
         page.close()
 
+    if want("v12a"):
+        # V12 (ce soir) : À propos (les lignes, sans icônes), Aide (Signaler + questions), Réglages (une seule ligne À
+        # propos), Programme bêta, Labo › Mes testeurs. Le vrai serveur n'est jamais touché pour la bêta : l'état est
+        # simulé (sinon le navigateur du banc deviendrait l'organisateur à la place du téléphone de Malo)
+        TESTERS = [{"name": "Malo", "device": "a1", "version": "12", "seen": "2026-12-02T07:00:00Z"},
+                   {"name": "Léa", "device": "b2", "version": "12", "seen": "2026-12-01T21:00:00Z"},
+                   {"name": "Hugo", "device": "c3", "version": "11", "seen": "2026-11-29T18:00:00Z"}]
+        LATEST = {"label": "12.1 bêta", "name": "x", "created_at": "2026-12-02T06:00:00Z",
+                  "notes": ["Carte plus fluide", "Nouvelle feuille « Changer »"]}
+        STATES = {
+            "libre": {"member": False, "token": None, "admin": False, "claimable": True},
+            "testeur": {"member": True, "token": "tok-captures-quai", "admin": True, "claimable": False,
+                        "code": "QUAI-7K2P", "testers": TESTERS, "latest": LATEST},
+        }
+
+        def v12(route, name, note, state="libre", wait=5000, after=None, bas=False):
+            try:
+                page = ctx.new_page()
+                page.route("**/api/beta/**", lambda r, st=STATES[state]: r.fulfill(status=200, content_type="application/json", body=json.dumps(st)))
+                page.goto(f"{APP}{route}", wait_until="networkidle", timeout=90000)
+                page.wait_for_timeout(wait)
+                if after:
+                    after(page)
+                shot(page, name, note)
+                if bas:
+                    scroll_all(page)
+                    shot(page, name + "-bas", note + " (bas)")
+                page.close()
+            except Exception as e:  # noqa: BLE001
+                done.append(f"{route} impossible : {e}"[:200])
+        v12("/reglages/apropos", "v12a-apropos", "À propos : OptiGo Quai sur les lignes, sans icônes", bas=True)
+        v12("/settings", "v12a-reglages", "Réglages : une seule ligne À propos tout en bas", bas=True)
+        v12("/reglages/aide", "v12a-aide", "Aide : Signaler un souci, puis les questions (la 1re ouverte)", after=lambda pg: tap(pg, "help-faq-0", 1200))
+        v12("/reglages/beta", "v12a-beta-code", "Programme bêta : le code d’invitation")
+        v12("/reglages/beta-testeurs", "v12a-testeurs-libre", "Labo › Mes testeurs : personne n’organise encore")
+        v12("/reglages/beta", "v12a-beta-testeur", "Programme bêta, testeur : BÊTA, l’avis, revenir", state="testeur", bas=True)
+        v12("/reglages/beta-testeurs", "v12a-testeurs", "Mes testeurs : le code, les testeurs, la bêta en cours", state="testeur", bas=True)
+        v12("/reglages/apropos", "v12a-apropos-beta", "À propos d’un testeur : la pastille BÊTA", state="testeur")
     if want("v12base"):
         # V12 (maquettes) : les vrais écrans d'aujourd'hui, à reprendre dans les maquettes — Réglages, Aide et infos, Aide,
         # À propos, Compte, Informations, Mon écran tout en bas (l'écart avant la pilule), la feuille « Changer »

@@ -15,6 +15,11 @@ on:
         description: "Numéro de version à montrer (ex. 10.5) ; vide = calculé tout seul"
         required: false
         default: ""
+      canal:
+        description: "À qui : tout le monde, ou seulement les bêta-testeurs (V12)"
+        type: choice
+        options: [tous, beta]
+        default: tous
       sans_gestes:
         description: "Publier sans essayer d'abord les gestes sur Android (seulement en cas d'urgence)"
         type: boolean
@@ -97,6 +102,7 @@ jobs:
         env:
           NOTES: ${{ github.event.inputs.notes }}
           LABEL_IN: ${{ github.event.inputs.label }}
+          CANAL: ${{ github.event.inputs.canal }}
         run: |
           git fetch -q origin ota:refs/remotes/origin/ota || true
           LAST=$( (git ls-tree -d --name-only "origin/ota:updates/$APP_RUNTIME" 2>/dev/null || true) | sort | tail -1 )
@@ -129,7 +135,7 @@ jobs:
           npx expo config --json --type public > /tmp/out/expoConfig.json
           node -e '
             const notes = (process.env.NOTES || "").split(";").map((x) => x.trim()).filter(Boolean);
-            const info = { label: process.env.LABEL_V, notes, created_at: new Date().toISOString(), apk: Number(process.env.APK_N), commit: process.env.GITHUB_SHA };
+            const info = { label: process.env.LABEL_V, notes, created_at: new Date().toISOString(), apk: Number(process.env.APK_N), commit: process.env.GITHUB_SHA, channel: process.env.CANAL === "beta" ? "beta" : "tous" };
             require("fs").writeFileSync("/tmp/out/info.json", JSON.stringify(info, null, 1) + "\n");
           '
           echo "Mise à jour $LABEL : $(du -sh /tmp/out | cut -f1)"

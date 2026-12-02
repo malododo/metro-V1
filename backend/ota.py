@@ -43,8 +43,14 @@ def update_id(metadata_bytes: bytes) -> str:
     return str(uuid.UUID(hashlib.sha256(metadata_bytes).hexdigest()[:32]))
 
 
-def updates_for(runtime: str, platform: str, base: Optional[str] = None) -> list[Path]:
-    """Les mises à jour d'un runtime qui ont des fichiers pour cette plateforme, de la plus récente à la plus ancienne."""
+def is_beta(u: Path, promoted: frozenset = frozenset()) -> bool:
+    """V12 : une mise à jour publiée « en bêta » (info.json : channel = beta) que Malo n'a pas encore donnée à tout le monde."""
+    return read_info(u).get("channel") == "beta" and u.name not in promoted
+
+
+def updates_for(runtime: str, platform: str, base: Optional[str] = None, beta: bool = False, promoted: frozenset = frozenset()) -> list[Path]:
+    """Les mises à jour d'un runtime qui ont des fichiers pour cette plateforme, de la plus récente à la plus ancienne.
+    V12 : les mises à jour « bêta » ne vont qu'aux testeurs (beta=True), sauf celles données à tout le monde (promoted)."""
     if not RUNTIME_RE.match(runtime or "") or platform not in PLATFORMS:
         return []
     d = root(base) / runtime
@@ -56,7 +62,7 @@ def updates_for(runtime: str, platform: str, base: Optional[str] = None) -> list
             meta = json.loads((u / "metadata.json").read_text(encoding="utf-8"))
         except (OSError, ValueError):
             continue
-        if (meta.get("fileMetadata") or {}).get(platform, {}).get("bundle"):
+        if (meta.get("fileMetadata") or {}).get(platform, {}).get("bundle") and (beta or not is_beta(u, promoted)):
             out.append(u)
     return out
 
@@ -145,11 +151,12 @@ def multipart(parts: list[tuple[str, str, Optional[str]]]) -> tuple[bytes, str]:
     return "".join(out).encode("utf-8"), f"multipart/mixed; boundary={boundary}"
 
 
-def latest_info(runtime: str, platform: str, url_base: str, base: Optional[str] = None) -> Optional[dict]:
+def latest_info(runtime: str, platform: str, url_base: str, base: Optional[str] = None, beta: bool = False, promoted: frozenset = frozenset()) -> Optional[dict]:
     """Ce que montre la page « Mise à jour de l'appli » : la dernière version, ses nouveautés et son poids."""
-    ups = updates_for(runtime, platform, base)
+    ups = updates_for(runtime, platform, base, beta, promoted)
     if not ups:
         return None
     m, size = manifest_for(ups[0], runtime, platform, url_base)
     info = read_info(ups[0])
-    return {"id": m["id"], "label": info.get("label"), "notes": info.get("notes") or [], "created_at": m["createdAt"], "size": size}
+    return {"id": m["id"], "label": info.get("label"), "notes": info.get("notes") or [], "created_at": m["createdAt"], "size": size,
+            "beta": is_beta(ups[0], promoted), "name": ups[0].name}

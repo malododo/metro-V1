@@ -56,7 +56,7 @@ export function AppearanceRow() {
   );
 }
 
-export function VersionRow() {
+export function VersionRow({ plain = false }: { plain?: boolean } = {}) {
   const s = useStyles();
   const gold = useGold();
   const [taps, setTaps] = useState(0);
@@ -80,9 +80,12 @@ export function VersionRow() {
     taps >= 3 && taps < 7 ? t(`Encore ${7 - taps} touchers…`) : taps >= 7 ? t(firstGold ? "Ligne d’or débloquée" : "Regardez l’objet") : version;
   return (
     <Pressable testID="row-version" onPress={tap} style={s.row}>
-      <View style={[s.tile, { backgroundColor: gold ? "#B8860B" : "#8E8E93" }]}>
-        <Lucide name={gold ? "sparkles" : "info"} size={17} color="#FFFFFF" />
-      </View>
+      {/* V12 : sans icône dans À propos (une sous-page, comme sur iOS) */}
+      {plain ? null : (
+        <View style={[s.tile, { backgroundColor: gold ? "#B8860B" : "#8E8E93" }]}>
+          <Lucide name={gold ? "sparkles" : "info"} size={17} color="#FFFFFF" />
+        </View>
+      )}
       <Text style={s.label}>Version</Text>
       <Text style={s.value}>{value}</Text>
     </Pressable>
