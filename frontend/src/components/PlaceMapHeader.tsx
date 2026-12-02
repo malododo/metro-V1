@@ -5,7 +5,7 @@
 // toucher ouvre la grande carte autour du lieu. Sans moteur natif (vieil APK) : la carte en images, même mise en page.
 import React, { useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
-import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
+import { LinearGradient } from "expo-linear-gradient";
 
 import { MiniMap } from "@/src/components/MiniMap";
 import { VectorMap } from "@/src/components/VectorMap";
@@ -50,25 +50,11 @@ export function PlaceMapHeader({ at, page, onOpen, children, testID = "place-map
           />
         )}
       </View>
-      {w ? (
-        <Svg pointerEvents="none" width={w} height={PLACE_MAP_H} style={StyleSheet.absoluteFill}>
-          <Defs>
-            <LinearGradient id="pm-top" x1="0" y1="0" x2="0" y2="1">
-              <Stop offset="0" stopColor="#000000" stopOpacity={0.38} />
-              <Stop offset="1" stopColor="#000000" stopOpacity={0} />
-            </LinearGradient>
-            <LinearGradient id="pm-bottom" x1="0" y1="0" x2="0" y2="1">
-              <Stop offset="0" stopColor={page} stopOpacity={0} />
-              <Stop offset="0.55" stopColor={page} stopOpacity={0.82} />
-              <Stop offset="1" stopColor={page} stopOpacity={1} />
-            </LinearGradient>
-          </Defs>
-          {/* le cercle de marche, centré sur le lieu */}
-          <Rect x={w / 2 - r} y={cy - r} width={r * 2} height={r * 2} rx={r} fill={colors.brandPrimary} fillOpacity={0.12} stroke={colors.brandPrimary} strokeOpacity={0.75} strokeWidth={1.5} />
-          <Rect x={0} y={0} width={w} height={120} fill="url(#pm-top)" />
-          <Rect x={0} y={PLACE_MAP_H - 170} width={w} height={170} fill="url(#pm-bottom)" />
-        </Svg>
-      ) : null}
+      {/* le cercle de marche, centré sur le lieu */}
+      <View pointerEvents="none" style={{ position: "absolute", left: (w || 0) / 2 - r, top: cy - r, width: r * 2, height: r * 2, borderRadius: r, backgroundColor: colors.brandPrimary + "1F", borderWidth: 1.5, borderColor: colors.brandPrimary + "BF", opacity: w ? 1 : 0 }} />
+      {/* en haut, un voile pour lire la barre ; en bas, la carte se fond dans la page */}
+      <LinearGradient pointerEvents="none" colors={["rgba(0,0,0,0.38)", "rgba(0,0,0,0)"]} style={{ position: "absolute", left: 0, right: 0, top: 0, height: 120 }} />
+      <LinearGradient pointerEvents="none" colors={[page + "00", page + "D1", page]} locations={[0, 0.55, 1]} style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 170 }} />
       {onOpen ? <Pressable testID={`${testID}-open`} onPress={onOpen} style={[StyleSheet.absoluteFill, { bottom: 110 }]} accessibilityLabel="Ouvrir la carte" /> : null}
       <View style={styles.hero}>{children}</View>
     </View>

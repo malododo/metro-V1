@@ -6,8 +6,8 @@
 import Lucide from "@react-native-vector-icons/lucide";
 import { useQuery } from "@tanstack/react-query";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import React, { useMemo, useState } from "react";
-import { Pressable, ScrollView, View } from "react-native";
+import React, { useMemo, useRef, useState } from "react";
+import { Animated, Pressable, StyleSheet, View } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text } from "@/src/components/TText";
@@ -19,7 +19,7 @@ import { FollowSheet, FollowTarget, StationSearchSheet } from "@/src/components/
 import { LineSheet, ScreenLine, screenLines } from "@/src/components/LineSheet";
 import { aroundList, LatLon } from "@/src/components/MiniMap";
 import { OptionSheet } from "@/src/components/OptionSheet";
-import { PlaceMapHeader } from "@/src/components/PlaceMapHeader";
+import { PLACE_MAP_H, PlaceMapHeader } from "@/src/components/PlaceMapHeader";
 import { LineBadge } from "@/src/components/ui";
 import { startPlaceDraft } from "@/src/draft";
 import { t } from "@/src/i18n";
@@ -49,6 +49,10 @@ export default function PlacePage() {
   const [reach, setReach] = useState<Reach>("10");
   const [reachSheet, setReachSheet] = useState(false);
   const insets = useSafeAreaInsets();
+  // la barre du haut devient pleine quand la carte est passée
+  const scrollY = useRef(new Animated.Value(0)).current;
+  const solid = scrollY.interpolate({ inputRange: [PLACE_MAP_H - 200, PLACE_MAP_H - 130], outputRange: [0, 1], extrapolate: "clamp" });
+  const clear = solid.interpolate({ inputRange: [0, 1], outputRange: [1, 0] });
   const at: LatLon | null = place ? { lat: place.address.lat, lon: place.address.lon } : null;
   const q = useQuery({
     queryKey: ["stops-reach", at ? at.lat.toFixed(4) : "", at ? at.lon.toFixed(4) : "", reach],
@@ -75,7 +79,12 @@ export default function PlacePage() {
   return (
     <View style={[s.page, { backgroundColor: g.page }]} testID="place-page">
       <StatusBar style="light" />
-      <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + 30 }} showsVerticalScrollIndicator={false}>
+      <Animated.ScrollView
+        contentContainerStyle={{ paddingBottom: insets.bottom + 30 }}
+        showsVerticalScrollIndicator={false}
+        scrollEventThrottle={16}
+        onScroll={Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], { useNativeDriver: true })}
+      >
         <PlaceMapHeader at={{ lat: place.address.lat, lon: place.address.lon }} page={g.page} onOpen={() => router.push(`/carte?want=lines&place=${place.id}` as any)}>
           <View style={s.heroRow}>
             <PlaceIcon place={place} size={52} />
@@ -164,16 +173,27 @@ export default function PlacePage() {
             </Pressable>
           </View>
         </View>
-      </ScrollView>
+      </Animated.ScrollView>
 
-      {/* la barre du haut, sur la carte : le retour et « Modifier », en blanc */}
+      {/* la barre du haut : sur la carte, le retour et « Modifier » en blanc ; une fois la carte passée, une barre pleine
+          avec le nom du lieu, comme dans Réglages */}
+      <Animated.View pointerEvents="none" style={[s.navBg, { height: insets.top + 50, backgroundColor: g.page, borderBottomColor: colors.divider, opacity: solid }]}>
+        <Text style={[s.navTitle, { top: insets.top + 14 }]} numberOfLines={1}>{place.name}</Text>
+      </Animated.View>
       <View style={[s.nav, { top: insets.top + 4 }]} pointerEvents="box-none">
         <Pressable testID="place-back" onPress={() => router.back()} hitSlop={10} style={s.navLeft}>
-          <Lucide name="chevron-left" size={26} color="#FFFFFF" />
-          <Text style={s.navText}>{t("Mes lieux")}</Text>
+          <View>
+            <Animated.View style={{ opacity: clear }}><Lucide name="chevron-left" size={26} color="#FFFFFF" /></Animated.View>
+            <Animated.View style={[StyleSheet.absoluteFill, { opacity: solid }]}><Lucide name="chevron-left" size={26} color={colors.brandPrimary} /></Animated.View>
+          </View>
+          <View>
+            <Animated.Text style={[s.navText, { opacity: clear }]}>{t("Mes lieux")}</Animated.Text>
+            <Animated.Text style={[s.navText, s.navSolid, { color: colors.brandPrimary, opacity: solid }]}>{t("Mes lieux")}</Animated.Text>
+          </View>
         </Pressable>
         <Pressable testID="place-edit" onPress={() => setEditing(true)} hitSlop={10}>
-          <Text style={s.navText}>{t("Modifier")}</Text>
+          <Animated.Text style={[s.navText, { opacity: clear }]}>{t("Modifier")}</Animated.Text>
+          <Animated.Text style={[s.navText, s.navSolid, { color: colors.brandPrimary, opacity: solid }]}>{t("Modifier")}</Animated.Text>
         </Pressable>
       </View>
 
@@ -214,6 +234,9 @@ const useStyles = makeStyles((c) => ({
   nav: { position: "absolute", left: 10, right: 16, height: 44, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   navLeft: { flexDirection: "row", alignItems: "center", gap: 2 },
   navText: { fontFamily: fonts.regular, fontSize: 17, color: "#FFFFFF", textShadowColor: "rgba(0,0,0,0.35)", textShadowRadius: 6, textShadowOffset: { width: 0, height: 1 } },
+  navSolid: { position: "absolute", left: 0, top: 0, textShadowRadius: 0, textShadowColor: "transparent" },
+  navBg: { position: "absolute", left: 0, right: 0, top: 0, borderBottomWidth: StyleSheet.hairlineWidth },
+  navTitle: { position: "absolute", left: 110, right: 110, textAlign: "center", fontFamily: fonts.semibold, fontSize: 17, color: c.onSurface },
   heroRow: { flexDirection: "row", alignItems: "center", gap: 14 },
   heroName: { fontFamily: fonts.bold, fontSize: 30, letterSpacing: -0.6, color: c.onSurface },
   addrText: { fontFamily: fonts.regular, fontSize: 15, color: c.muted },

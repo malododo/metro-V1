@@ -1471,7 +1471,7 @@ localStorage.setItem("around_open", {json.dumps(json.dumps("0"))});
         v121("/departs", "v121-lieux", "Mes lieux : une carte par lieu, le plan de ligne en fondu, un seul +", wait=7000, bas=True)
         v121("/departs", "v121-ajouter", "Ajouter un lieu : son type en un toucher", after=lambda pg: tap(pg, "place-new", 1500))
         v121("/departs", "v121-ajouter-autre", "Ajouter un lieu › Autre : le nom", after=lambda pg: (tap(pg, "place-new", 1500), tap(pg, "new-place-kind-star", 900)))
-        v121("/lieu?id=home", "v121-lieu", "La page du lieu : la carte en grand, le cercle de marche, le nom dessous", wait=7000, bas=True)
+        v121("/lieu?id=home", "v121-lieu", "La page du lieu : la vraie carte en grand, le cercle de marche, le fondu, le nom dessus", wait=14000, bas=True)
         v121("/lieu?id=home", "v121-icone", "Nom et icône : les 16 icônes par familles", after=lambda pg: tap(pg, "place-edit", 1500))
         v121("/lieu?id=home", "v121-icone-plus", "Nom et icône (bas) : la couleur, devinée, emoji, initiale",
              after=lambda pg: (tap(pg, "place-edit", 1500), pg.mouse.move(196, 600), [pg.mouse.wheel(0, 900) for _ in range(6)], pg.wait_for_timeout(900)))
