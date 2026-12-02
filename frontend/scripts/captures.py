@@ -1435,8 +1435,8 @@ localStorage.setItem("around_open", {json.dumps(json.dumps("0"))});
                   {"id": "pgym", "name": "Salle de sport", "icon": "dumbbell", "color": "#30B0C7", "address": {"label": "Rue de Rivoli", "city": "Paris", "lat": 48.8566, "lon": 2.3522}},
                   {"id": "pvac", "name": "Maison de vacances", "icon": "emoji:🏖️", "address": {"label": "Nice", "city": "Nice", "lat": 43.7, "lon": 7.27}}]
 
-        def with_places(r, *_):
-            if r.request.method != "GET":
+        def with_places121(r, *_):
+            if r.request.method not in ("GET", "POST"):  # l'appli lit son écran par un POST /devices/<code>
                 return r.continue_()
             resp = r.fetch()
             try:
@@ -1453,7 +1453,7 @@ localStorage.setItem("around_open", {json.dumps(json.dumps("0"))});
         def v121(route, name, note, wait=5000, after=None, bas=False, account=False):
             try:
                 page = ctx.new_page()
-                page.route(re.compile(r".*/api/devices/CAPT01(\?.*)?$"), with_places)
+                page.route(re.compile(rf".*/devices/{CODE}(\?.*)?$"), with_places121)
                 if account:
                     page.add_init_script('localStorage.setItem("account_token_b", JSON.stringify("tok-captures"));')
                     page.route("**/api/account", lambda r, *_: r.fulfill(status=200, content_type="application/json", body=json.dumps(ACC)))
