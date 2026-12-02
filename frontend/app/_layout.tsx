@@ -135,13 +135,15 @@ function PinGate({ children }: { children: React.ReactNode }) {
 // À chaque retour dans l'appli : agenda, anniversaires et widget remis à jour (sans bloquer l'affichage)
 function useForegroundSync() {
   useEffect(() => {
+    // V12 : le jeton bêta tout de suite (une seule lecture), pour que À propos et la bêta le montrent dès l'ouverture
+    const beta = loadBeta().catch(() => undefined);
     if (Platform.OS === "web") return;
     setupNotifications().then(registerBackground).catch(() => undefined);
     syncTile().catch(() => undefined); // tuile « Pause de l'écran » d'Android
     const t = setTimeout(() => syncAll().catch(() => undefined), 1500);
     const crashes = setTimeout(() => sendCrashes().catch(() => undefined), 4000); // V10 : les plantages des fois précédentes
     // V10, point 8 bis : mise à jour de l'appli cherchée et téléchargée en arrière-plan (installée à la prochaine ouverture)
-    const upd = setTimeout(() => loadBeta().catch(() => undefined).then(loadUpdatePrefs).then(autoUpdate).catch(() => undefined), 6000);
+    const upd = setTimeout(() => beta.then(loadUpdatePrefs).then(autoUpdate).catch(() => undefined), 6000);
     // réglages en attente (serveur injoignable un instant) : renvoyés au retour dans l'appli, et toutes les 20 s
     flushWrites().catch(() => undefined);
     const retry = setInterval(() => {
