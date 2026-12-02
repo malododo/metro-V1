@@ -20,8 +20,8 @@ on:
         type: choice
         options: [tous, beta]
         default: tous
-      sans_gestes:
-        description: "Publier sans essayer d'abord les gestes sur Android (seulement en cas d'urgence)"
+      avec_gestes:
+        description: "Essayer d'abord les gestes sur Android (≈ 25 min de GitHub) : seulement quand Malo le demande pour un bug"
         type: boolean
         required: false
         default: false
@@ -34,10 +34,10 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  # V11 suite : d'abord les gestes sur un vrai Android (.github/workflows/android-tests.yml) ; si un geste ne marche pas,
-  # la mise à jour n'est pas publiée
+  # V11 suite : les gestes sur un vrai Android (.github/workflows/android-tests.yml) ; si un geste ne marche pas, la mise
+  # à jour n'est pas publiée. V12 (2/12) : seulement sur demande (avec_gestes), pour garder les minutes de GitHub
   gestes:
-    if: ${{ !inputs.sans_gestes }}
+    if: ${{ inputs.avec_gestes }}
     uses: ./.github/workflows/android-tests.yml
   publier:
     needs: gestes
