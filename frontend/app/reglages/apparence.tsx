@@ -12,6 +12,8 @@ import { IconRow } from "@/src/components/AppRows";
 import { t, useLang } from "@/src/i18n";
 import { useMetro } from "@/src/useMetro";
 import { useGold } from "@/src/secrets";
+import { updateProfile, useAccount } from "@/src/account";
+import { PressableScale } from "@/src/components/ui";
 import { Accent, accentHex, ACCENTS, fonts, makeStyles, setAccent, setAccentIcons, setThemePreference, ThemePreference, useAppearance, useTheme } from "@/src/theme";
 
 const THEMES: { value: ThemePreference; label: string }[] = [
@@ -95,6 +97,8 @@ export default function Appearance() {
         <ToggleRow testID="accent-icons" icon="palette" tint={TINT.purple} label="Pastilles à ma couleur" value={accentIcons} onChange={setAccentIcons} />
       </Group>
 
+      <ProfileColor />
+
       <Group>
         <IconRow />
       </Group>
@@ -102,7 +106,34 @@ export default function Appearance() {
   );
 }
 
+// V12.1 (point 6) : la couleur du rond de profil (sans photo) quitte la page Compte : un réglage à un seul endroit
+const AVATAR_COLORS = ["#0A84FF", "#FF2D55", "#FF9500", "#34C759", "#AF52DE", "#30B0C7", "#5856D6", "#1C1C1E"];
+function ProfileColor() {
+  const s = useStyles();
+  const { colors, scheme } = useTheme();
+  const { data: acc } = useAccount();
+  if (!acc || acc.avatar) return null;
+  const cur = acc.color ?? AVATAR_COLORS[0];
+  return (
+    <Group title="Couleur de mon profil">
+      <View style={s.dots}>
+        {AVATAR_COLORS.map((c) => {
+          const dark = c === "#1C1C1E" && scheme === "dark";
+          return (
+            <PressableScale key={c} testID={`account-color-${c}`} onPress={() => updateProfile({ color: c }).catch(() => undefined)} scaleTo={0.85} style={[s.dotRing, cur === c && { borderColor: dark ? colors.muted : c }]}>
+              <View style={[s.dot, { backgroundColor: c }, dark && { borderWidth: 1, borderColor: colors.muted }]} />
+            </PressableScale>
+          );
+        })}
+      </View>
+    </Group>
+  );
+}
+
 const useStyles = makeStyles((c) => ({
+  dots: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", rowGap: 8, paddingHorizontal: 14, paddingVertical: 12 },
+  dotRing: { width: 36, height: 36, borderRadius: 18, borderWidth: 2.5, borderColor: "transparent", alignItems: "center", justifyContent: "center" },
+  dot: { width: 26, height: 26, borderRadius: 13 },
   preview: { marginTop: 18, borderRadius: 20, padding: 14, gap: 12 },
   leave: { borderRadius: 16, padding: 14, flexDirection: "row", alignItems: "center", gap: 12 },
   leaveTitle: { fontFamily: fonts.semibold, fontSize: 17 },

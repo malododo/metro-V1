@@ -16,7 +16,8 @@ import { useMetro } from "@/src/useMetro";
 import { haptic } from "@/src/a11y";
 
 
-export function FontPicker() {
+/** V12.1 (point 5) : `onLight` allume en orange, sur l'aperçu au-dessus, ce que le choix change */
+export function FontPicker({ onLight }: { onLight?: (text: string, y?: number) => void } = {}) {
   const m = useMetro();
   const s = useStyles();
   const { colors } = useTheme();
@@ -31,8 +32,13 @@ export function FontPicker() {
   const setFont = (f: ScreenFont) => {
     haptic("select");
     m.patchDevice({ screen_font: f }, { screen_font: f });
+    const label = SCREEN_FONTS.find((x) => x.value === f)?.label;
+    if (label) onLight?.(`${t("Police")} : ${t(label)}`, 0.45);
   };
-  const setStep = (v: number) => m.patchDevice({ text_step: v, screen_text: v >= 5 ? "grand" : "normal" }, { text_step: v });
+  const setStep = (v: number) => {
+    m.patchDevice({ text_step: v, screen_text: v >= 5 ? "grand" : "normal" }, { text_step: v });
+    onLight?.(t("La taille de tout le texte"), 0.45);
+  };
   // V11 (maquettes des réglages, Aspect › Texte) : les neuf polices en liste, chacune écrite dans sa police, une coche ;
   // puis la taille et les chiffres plus gras, sans petites phrases
   return (
@@ -59,7 +65,7 @@ export function FontPicker() {
 
       <Group title="Taille">
         <StepSlider testID="font-size" label={t("Taille du texte")} value={step} steps={6} onChange={setStep} />
-        <ToggleRow testID="font-bold-digits" icon="bold" tint={TINT.gray} label="Chiffres plus gras" value={!!d?.bold_digits} onChange={(v) => m.patchDevice({ bold_digits: v }, { bold_digits: v })} />
+        <ToggleRow testID="font-bold-digits" icon="bold" tint={TINT.gray} label="Chiffres plus gras" value={!!d?.bold_digits} onChange={(v) => (m.patchDevice({ bold_digits: v }, { bold_digits: v }), onLight?.(v ? t("Les minutes, plus grasses") : t("Les minutes, normales"), 0.4))} />
       </Group>
     </>
   );

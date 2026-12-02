@@ -3,17 +3,15 @@
 // « Mes lignes, dans l'ordre » (rangées à la poignée, celles en trop en réserve) avec « Ajouter une ligne » ; les options
 // du style ; et « Informations › 4 sur 4 », la sous-page des informations sous les minutes. Mes lieux ne règle plus le
 // nombre de lignes (un seul endroit).
-import { WalnutFrame } from "@/src/components/WalnutFrame";
 import { useRouter } from "expo-router";
-import React, { useState } from "react";
-import { View } from "react-native";
+import { useState } from "react";
 import { Text } from "@/src/components/TText";
 
 import { cardStyleLabel } from "@/src/api";
-import { EinkPreview } from "@/src/components/EinkPreview";
+import { LitPreview, useLit } from "@/src/components/LitPreview";
 import { GareSheet } from "@/src/components/GareSheet";
 import { TransportLines } from "@/src/components/TransportLines";
-import { AfterTransition, Group, MenuOption, MenuRow, Row, SubPage, TINT, ToggleRow } from "@/src/components/IosList";
+import { Group, MenuOption, MenuRow, Row, SubPage, TINT, ToggleRow } from "@/src/components/IosList";
 import { Segmented } from "@/src/components/ui";
 import { t } from "@/src/i18n";
 import { fonts, makeStyles } from "@/src/theme";
@@ -42,16 +40,12 @@ export default function TransportSettings() {
   const t0 = p?.toggles;
   const { style, info: cur, beside, setBeside } = useTransportStyle();
   const [gareSheet, setGareSheet] = useState(false);
+  const { lit, light } = useLit();
 
   return (
     <SubPage title="Transport" testID="settings-transport">
-      <View style={{ marginTop: 16, paddingBottom: 6 }}>
-        <AfterTransition height={226}>
-          <WalnutFrame testID="preview-frame">
-            <EinkPreview view={m.v ? { ...m.v, display_mode: "transport" } : undefined} fallback={{ station: p?.station?.name, line: p?.line, direction: p?.both_directions ? null : p?.direction }} />
-          </WalnutFrame>
-        </AfterTransition>
-      </View>
+      {/* V12.1 (point 5) : « Fond noir » et « Heure et météo en bas » s'allument en orange sur l'aperçu */}
+      <LitPreview lit={lit} transport caption={false} />
 
       <Group>
         <Row testID="transport-style-row" icon="sparkles" tint={TINT.pink} label="Style" value={t(cur.label)} onPress={() => router.push("/reglages/style" as any)} />
@@ -99,7 +93,7 @@ export default function TransportSettings() {
           <Row testID="transport-edit-layout" icon="layout-grid" tint={TINT.blue} label="Modifier les cases" sub="Glisser, agrandir, ajouter, retirer" onPress={() => router.push("/screen-editor")} />
         ) : null}
         {style !== "londres" ? (
-          <ToggleRow icon="moon" tint={TINT.indigo} label="Fond noir" value={!!m.device?.transport_dark} onChange={(x) => m.patchDevice({ transport_dark: x }, { transport_dark: x })} testID="toggle-transport-dark" />
+          <ToggleRow icon="moon" tint={TINT.indigo} label="Fond noir" value={!!m.device?.transport_dark} onChange={(x) => (m.patchDevice({ transport_dark: x }, { transport_dark: x }), light(x ? t("Fond noir, texte blanc") : t("Fond blanc, texte noir"), 0.5))} testID="toggle-transport-dark" />
         ) : null}
         {style === "epure" && beside === "rien" ? (
           <ToggleRow
@@ -107,7 +101,11 @@ export default function TransportSettings() {
             tint={TINT.gray}
             label="Heure et météo en bas"
             value={!!t0?.time && !!t0?.weather}
-            onChange={(x) => p && m.patchProfile({ toggles: { ...p.toggles, time: x, weather: x } })}
+            onChange={(x) => {
+              if (!p) return;
+              m.patchProfile({ toggles: { ...p.toggles, time: x, weather: x } });
+              light(x ? t("L’heure et la météo, en bas") : t("L’heure et la météo disparaissent"), 0.86);
+            }}
             testID="toggle-footer"
           />
         ) : null}

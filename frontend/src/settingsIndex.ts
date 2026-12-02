@@ -53,7 +53,11 @@ export const SETTINGS_INDEX: SettingEntry[] = [
   E("ecran", "L’objet", "Code PIN", "lock", C.gray, "/reglages/code", "code pin securite verrou"),
 
   // ---- Réglages du téléphone › Compte
-  E("telephone", "Compte", "Compte", "user-round", C.orange, "/reglages/compte", "profil connexion mot de passe e-mail ville pas photo"),
+  E("telephone", "Compte", "Compte", "user-round", C.orange, "/reglages/compte", "profil connexion e-mail ville pas photo anniversaire"),
+  // V12.1 (point 6) : les sous-pages du compte
+  E("telephone", "Compte", "Mot de passe et appareils", "key-round", C.gray, "/reglages/compte?vue=securite", "mot de passe securite deconnecter appareils"),
+  E("telephone", "Compte", "Exporter ou restaurer", "cloud-upload", C.blue, "/reglages/compte?vue=sauvegarde", "sauvegarde exporter restaurer fichier"),
+  E("telephone", "Apparence", "Couleur de mon profil", "palette", C.purple, "/reglages/apparence", "couleur profil rond avatar"),
   E("telephone", "Mon écran", "Mes écrans", "monitor", C.blue, "/reglages/objets", "objets appareils ajouter renommer oublier"),
   // ---- Réglages du téléphone › Ce téléphone (V10, version B : des pages réunies)
   E("telephone", "Mes transports", "Notifications", "bell", C.red, "/reglages/notifications", "alerte rappel trafic prevenir notification notifications"),

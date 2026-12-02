@@ -3,7 +3,7 @@
 // 10.0 : un bandeau clair tant que l'adresse n'est pas confirmée (et l'heure du dernier mail), l'état de chaque écran
 // (à jour, hors ligne depuis…), et la sauvegarde : automatique, exportée dans un fichier, restaurée après vérification.
 import Lucide from "@react-native-vector-icons/lucide";
-import { useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import { View } from "react-native";
 import { Text, TextInput } from "@/src/components/TText";
@@ -17,21 +17,26 @@ import * as ImageManipulator from "expo-image-manipulator";
 import * as DocumentPicker from "expo-document-picker";
 import * as ImagePicker from "expo-image-picker";
 import { iosAlert } from "@/src/components/Dialog";
-import { Group, MenuRow, Row, SubPage, TINT, ToggleRow, useGrouped } from "@/src/components/IosList";
+import { Group, MenuRow, Row, SubPage, TINT, ToggleRow } from "@/src/components/IosList";
 import { locale, t } from "@/src/i18n";
 import { Sheet } from "@/src/components/Sheet";
 import { PressableScale, PrimaryButton } from "@/src/components/ui";
-import { fonts, makeStyles, useTheme, radii } from "@/src/theme";
+import { fonts, makeStyles, useTheme } from "@/src/theme";
 import { useMetro } from "@/src/useMetro";
 
 const MONTHS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
 const DAYS = Array.from({ length: 31 }, (_, i) => String(i + 1));
 const YEARS = [0, ...Array.from({ length: 100 }, (_, i) => new Date().getFullYear() - i)];
-const AVATAR_COLORS = ["#0A84FF", "#FF2D55", "#FF9500", "#34C759", "#AF52DE", "#30B0C7", "#5856D6", "#1C1C1E"];
-const DARK_DOT = "#1C1C1E"; // la pastille noire : cerclée en mode sombre pour rester visible
 
+// V12.1 (point 6, maquette « Le compte, plus simple ») : la page Compte ne garde que l'essentiel ; trois sous-pages,
+// dans le même fichier : ?vue=sauvegarde (exporter ou restaurer), ?vue=securite (mot de passe et appareils),
+// ?vue=partages (les écrans partagés avec moi)
 export default function AccountPage() {
   const { data: acc, isLoading } = useAccount();
+  const { vue } = useLocalSearchParams<{ vue?: string }>();
+  if (vue === "sauvegarde") return <SubPage title="Sauvegarde" back="Compte" testID="settings-account-backup">{acc ? <BackupPage acc={acc} /> : null}</SubPage>;
+  if (vue === "securite") return <SubPage title="Mot de passe et appareils" back="Compte" testID="settings-account-security">{acc ? <SecurityPage /> : null}</SubPage>;
+  if (vue === "partages") return <SubPage title="Partagés avec moi" back="Compte" testID="settings-account-shared">{acc ? <SharedPage acc={acc} /> : null}</SubPage>;
   return (
     <SubPage title="Compte" testID="settings-account">
       {isLoading ? null : acc ? <Profile /> : <AccountForm />}
@@ -127,35 +132,134 @@ function stateLabel(st?: ScreenState) {
 
 // Sauvegarde (10.0) : automatique chaque nuit sur le serveur, ou dans un fichier ; la restauration montre d'abord ce
 // qu'elle va remettre (lieux, lignes, cases, réveils) et ne s'applique qu'après confirmation.
-function BackupGroup({ acc, id, name }: { acc: Account; id: string; name: string }) {
+// V12.1 : la page Sauvegarde (Compte › Exporter ou restaurer) : exporter dans un fichier, ou restaurer
+function BackupPage({ acc }: { acc: Account }) {
+  const { data: device } = useDevice();
   const [open, setOpen] = useState(false);
   const [err, setErr] = useState<string | null>(null);
-  // « Dernière : mardi 03:00 » ; plus d'une semaine : « Dernière : 2 novembre 03:00 »
-  const at = acc.backup_at ? new Date(acc.backup_at) : null;
-  const old = at ? Date.now() - at.getTime() > 6 * 86400000 : false;
-  const when = at ? at.toLocaleString(locale(), old ? { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" } : { weekday: "long", hour: "2-digit", minute: "2-digit" }) : null;
+  const id = device?.device_id;
+  if (!id) return null;
+  const name = acc.devices.find((d) => d.id === id)?.name ?? id;
   const onExport = () => {
     setErr(null);
     exportBackup(id, name).catch((e) => setErr(e instanceof PinError ? t("Cet écran est protégé par un code à 4 chiffres.") : t("Export impossible pour le moment.")));
   };
   return (
     <>
-      <Group title="Sauvegarde" footer="Lieux, lignes, cases de l’écran, réveils et anniversaires. Les mots de passe ne sont jamais sauvegardés.">
-        <ToggleRow
-          testID="account-auto-backup"
-          icon="cloud-upload"
-          tint={TINT.blue}
-          label="Sauvegarde automatique"
-          sub={acc.auto_backup !== false ? (when ? `Dernière : ${when}` : "Chaque nuit, sur le serveur") : "Désactivée"}
-          value={acc.auto_backup !== false}
-          onChange={(v) => (setErr(null), setAutoBackup(v).catch(() => setErr(t("Pas de connexion au serveur."))))}
-        />
-        <Row testID="account-export" icon="download" tint={TINT.green} label="Exporter dans un fichier" chevron={false} onPress={onExport} />
-        <Row testID="account-restore" icon="history" tint={TINT.purple} label="Restaurer…" onPress={() => (setErr(null), setOpen(true))} />
+      <Group footer="Lieux, lignes, cases de l’écran, réveils et anniversaires. Les mots de passe ne sont jamais sauvegardés.">
+        <Row testID="account-export" label="Exporter dans un fichier" chevron={false} onPress={onExport} />
+        <Row testID="account-restore" label="Restaurer…" onPress={() => (setErr(null), setOpen(true))} />
       </Group>
       {err ? <ErrorNote testID="account-backup-error" text={err} /> : null}
       <RestoreSheet visible={open} id={id} name={name} onClose={() => setOpen(false)} />
     </>
+  );
+}
+
+// « Dernière : mardi 03:00 » ; plus d'une semaine : « Dernière : 2 novembre 03:00 »
+function backupWhen(acc: Account) {
+  const at = acc.backup_at ? new Date(acc.backup_at) : null;
+  const old = at ? Date.now() - at.getTime() > 6 * 86400000 : false;
+  return at ? at.toLocaleString(locale(), old ? { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" } : { weekday: "long", hour: "2-digit", minute: "2-digit" }) : null;
+}
+
+// V12.1 : Compte › Mot de passe et appareils : changer le mot de passe, où l'on est connecté, déconnecter le reste
+function SecurityPage() {
+  const s = useStyles();
+  const { colors } = useTheme();
+  const [pwSheet, setPwSheet] = useState(false);
+  const [old, setOld] = useState("");
+  const [nw, setNw] = useState("");
+  const [msg, setMsg] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [synced, setSynced] = useState(false);
+  const savePw = async () => {
+    setBusy(true);
+    setMsg(null);
+    try {
+      await changePassword(old, nw);
+      setPwSheet(false);
+      setOld("");
+      setNw("");
+    } catch (e) {
+      setMsg(errText(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <>
+      <Group>
+        <Row testID="account-password" label="Changer le mot de passe" onPress={() => (setMsg(null), setOld(""), setNw(""), setPwSheet(true))} />
+      </Group>
+      <Group title="Connecté sur" footer="Les écrans de ce téléphone sont reliés au compte tout seuls ; « Relier » les rattache s’il en manque.">
+        <Row testID="account-this-phone" label="Ce téléphone" value={t("maintenant")} chevron={false} />
+        <Row testID="account-relink" label="Relier les écrans de ce téléphone" value={synced ? "Fait" : undefined} chevron={false} onPress={() => relinkThisPhone().then(() => setSynced(true)).catch(() => undefined)} />
+      </Group>
+      <Group>
+        <Row
+          testID="account-logout-others"
+          label="Déconnecter les autres appareils"
+          danger
+          chevron={false}
+          onPress={() =>
+            iosAlert("Déconnecter les autres appareils ?", "Les autres téléphones et le site devront se reconnecter. Celui-ci reste connecté.", [
+              { text: "Annuler", style: "cancel" },
+              { text: "Déconnecter", style: "destructive", onPress: () => logoutOthers().then(() => iosAlert("C’est fait", "Seul ce téléphone reste connecté.")).catch(() => undefined) },
+            ])
+          }
+        />
+      </Group>
+      <Sheet visible={pwSheet} title="Nouveau mot de passe" onClose={() => setPwSheet(false)} testID="account-password-sheet">
+        <View style={s.sheetCard}>
+          <Field icon="lock" value={old} onChange={setOld} placeholder="Mot de passe actuel" secure testID="pw-old" />
+          <Field icon="key-round" value={nw} onChange={setNw} placeholder="Nouveau (8 caractères minimum)" secure testID="pw-new" />
+        </View>
+        {msg ? <Text style={[s.note, { color: colors.error }]}>{msg}</Text> : null}
+        <View style={{ marginTop: 14 }}>
+          <PrimaryButton testID="pw-save" label="Enregistrer" disabled={!old || nw.length < 8} loading={busy} onPress={savePw} />
+        </View>
+        <Text style={s.note}>Les autres téléphones connectés devront se reconnecter.</Text>
+      </Sheet>
+    </>
+  );
+}
+
+// V12.1 : Compte › Partagés avec moi : les écrans que des proches m'ont partagés (toucher : l'afficher)
+function SharedPage({ acc }: { acc: Account }) {
+  const s = useStyles();
+  const { colors } = useTheme();
+  const router = useRouter();
+  const { data: states = {} } = useScreenStates();
+  if (!acc.shared.length) return <Text style={s.note}>{t("Personne ne vous a encore partagé d’écran.")}</Text>;
+  return (
+    <Group footer="Touchez un écran pour l’afficher.">
+      {acc.shared.map((d) => (
+        <Row
+          key={d.id}
+          testID={`account-shared-${d.id}`}
+          icon="users"
+          tint={TINT.green}
+          label={d.name}
+          sub={[d.by ? `Partagé par ${d.by}` : null, stateLabel(states[d.id])].filter(Boolean).join(" · ") || undefined}
+          onPress={() => switchDevice(d.id).then(() => router.replace("/dashboard"))}
+          right={
+            <Text
+              testID={`account-shared-remove-${d.id}`}
+              style={[s.action, { color: colors.error }]}
+              onPress={() =>
+                iosAlert("Ne plus suivre cet écran ?", "Il disparaît de votre compte. La personne qui l’a partagé pourra vous le repartager.", [
+                  { text: "Annuler", style: "cancel" },
+                  { text: "Ne plus suivre", style: "destructive", onPress: () => unlinkDevice(d.id).catch(() => undefined) },
+                ])
+              }
+            >
+              Retirer
+            </Text>
+          }
+        />
+      ))}
+    </Group>
   );
 }
 
@@ -344,25 +448,20 @@ export function RestoreSheetView(p: {
 
 function Profile() {
   const s = useStyles();
-  const g = useGrouped();
   const m = useMetro();
-  const { colors, scheme } = useTheme();
+  const { colors } = useTheme();
   const router = useRouter();
   const { data: acc } = useAccount();
-  const { data: device } = useDevice();
   const [name, setName] = useState(acc?.name ?? "");
-  const [pwSheet, setPwSheet] = useState(false);
   const [delSheet, setDelSheet] = useState(false);
   const [old, setOld] = useState("");
-  const [nw, setNw] = useState("");
   const [msg, setMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [synced, setSynced] = useState(false);
   const [city, setCity] = useState(acc?.city ?? "");
   const [bdSheet, setBdSheet] = useState(false);
   const [bd, setBd] = useState({ day: 1, month: 1, year: 0 });
   const [photoBusy, setPhotoBusy] = useState(false);
-  const { data: states = {} } = useScreenStates();
+  const [backupErr, setBackupErr] = useState<string | null>(null);
   if (!acc) return null;
 
   const pickPhoto = async () => {
@@ -385,21 +484,6 @@ function Profile() {
     setBdSheet(false);
     await updateProfile({ birthday: { day: bd.day, month: bd.month, year: bd.year || null } }).catch(() => undefined);
   };
-
-  const savePw = async () => {
-    setBusy(true);
-    setMsg(null);
-    try {
-      await changePassword(old, nw);
-      setPwSheet(false);
-      setOld("");
-      setNw("");
-    } catch (e) {
-      setMsg(errText(e));
-    } finally {
-      setBusy(false);
-    }
-  };
   const del = async () => {
     setBusy(true);
     setMsg(null);
@@ -413,18 +497,26 @@ function Profile() {
       setBusy(false);
     }
   };
+  const when = backupWhen(acc);
+  const auto = acc.auto_backup !== false;
 
+  // V12.1 (point 6) : toi en haut (l'initiale ou la photo, le prénom, l'adresse et « confirmée ») ; Mes écrans et
+  // Partagés avec moi tout de suite ; puis Moi, Sauvegarde, Sécurité ; se déconnecter, puis supprimer, petit, en bas.
+  // La couleur est partie dans Apparence (un réglage à un seul endroit).
   return (
     <>
-      <View style={[s.hero, { backgroundColor: g.card }]}>
+      <View style={s.hero}>
         <PressableScale testID="account-photo" onPress={pickPhoto} scaleTo={0.94} style={{ marginBottom: 6 }}>
           <Avatar acc={acc} size={84} />
-          <View style={[s.camera, { backgroundColor: colors.brandPrimary, borderColor: g.card }]}>
+          <View style={[s.camera, { backgroundColor: colors.brandPrimary, borderColor: colors.surfaceSecondary }]}>
             <Lucide name={photoBusy ? "loader" : "camera"} size={14} color="#FFFFFF" />
           </View>
         </PressableScale>
         <Text style={s.heroTitle}>{acc.name || acc.email}</Text>
-        <Text style={s.heroText}>{acc.email}</Text>
+        <Text style={s.heroText}>
+          {acc.email}
+          {acc.email_verified ? <Text style={{ color: "#248A3D" }}>{` · ${t("confirmée")}`}</Text> : null}
+        </Text>
         {acc.avatar ? (
           <Text testID="account-photo-remove" style={[s.link, { color: colors.error }]} onPress={() => updateProfile({ avatar: "" }).catch(() => undefined)}>
             Retirer la photo
@@ -434,38 +526,34 @@ function Profile() {
 
       {!acc.email_verified ? <VerifyCard acc={acc} /> : null}
 
-      <Group title="Profil">
+      <Group>
+        <Row testID="account-screens" icon="monitor" tint={TINT.blue} label="Mes écrans" value={String(acc.devices.length)} onPress={() => router.push("/reglages/objets")} />
+        <Row testID="account-shared" icon="users" tint={TINT.green} label="Partagés avec moi" value={String(acc.shared.length)} onPress={() => router.push("/reglages/compte?vue=partages" as any)} />
+      </Group>
+
+      <Group title="Moi" footer="Votre anniversaire s’ajoute aux écrans de votre compte et à ceux qu’on vous partage. Votre ville règle la météo et le réseau proposés ; votre pas, les temps de marche.">
         <View style={s.field}>
-          <View style={[s.tileIcon, { backgroundColor: TINT.orange }]}>
-            <Lucide name="user" size={17} color="#FFFFFF" />
-          </View>
           <TextInput
             testID="account-rename"
             value={name}
-            onChangeText={(t: string) => setName(t.slice(0, 40))}
+            onChangeText={(x: string) => setName(x.slice(0, 40))}
             onEndEditing={() => name.trim() && name.trim() !== acc.name && renameAccount(name.trim()).catch(() => undefined)}
             placeholder="Prénom"
             placeholderTextColor={colors.muted}
             style={s.input}
           />
         </View>
-        <Row icon="mail" tint={TINT.blue} label="E-mail" value={acc.email} chevron={false} />
         <Row
           testID="account-birthday"
-          icon="cake"
-          tint={TINT.purple}
           label="Anniversaire"
           value={acc.birthday ? birthdayLabel(acc.birthday) : "Ajouter"}
           onPress={() => (setBd(acc.birthday ? { day: acc.birthday.day, month: acc.birthday.month, year: acc.birthday.year ?? 0 } : { day: 1, month: 1, year: 0 }), setBdSheet(true))}
         />
         <View style={s.field}>
-          <View style={[s.tileIcon, { backgroundColor: TINT.teal }]}>
-            <Lucide name="map-pin" size={17} color="#FFFFFF" />
-          </View>
           <TextInput
             testID="account-city"
             value={city}
-            onChangeText={(t: string) => setCity(t.slice(0, 40))}
+            onChangeText={(x: string) => setCity(x.slice(0, 40))}
             onEndEditing={() => city.trim() !== (acc.city ?? "") && updateProfile({ city: city.trim() }).catch(() => undefined)}
             placeholder="Ville (météo, réseau)"
             placeholderTextColor={colors.muted}
@@ -474,9 +562,7 @@ function Profile() {
         </View>
         <MenuRow
           testID="account-pace"
-          icon="footprints"
-          tint={TINT.purple}
-          label="Votre pas"
+          label="Mon pas"
           value={m.profile?.pace ?? "normal"}
           options={[
             { value: "relaxed", label: "Tranquille", sub: "3,5 km/h : on prend son temps" },
@@ -486,89 +572,31 @@ function Profile() {
           onChange={(v: "relaxed" | "normal" | "fast") => m.patchProfile({ pace: v })}
         />
       </Group>
-      <Text style={s.note}>Votre anniversaire s’ajoute aux écrans de votre compte et à ceux qu’on vous partage : vos proches le verront le jour venu. Votre ville règle la météo et le réseau proposés ; votre pas, les temps de marche.</Text>
 
-      {!acc.avatar ? (
-        <Group title="Couleur">
-          <View style={s.colors}>
-            {AVATAR_COLORS.map((c) => (
-              <PressableScale key={c} testID={`account-color-${c}`} onPress={() => updateProfile({ color: c }).catch(() => undefined)} scaleTo={0.85} style={[s.dotRing, (acc.color ?? AVATAR_COLORS[0]) === c && { borderColor: c === DARK_DOT && scheme === "dark" ? colors.muted : c }]}>
-                <View style={[s.dot, { backgroundColor: c }, c === DARK_DOT && scheme === "dark" && { borderWidth: 1, borderColor: colors.muted }]} />
-              </PressableScale>
-            ))}
-          </View>
-        </Group>
-      ) : null}
-
-      <Group title="Mes écrans" footer="Touchez un écran pour l’afficher. Ceux de ce téléphone sont reliés au compte tout seuls.">
-        {acc.devices.map((d) => (
-          <Row
-            key={d.id}
-            testID={`account-device-${d.id}`}
-            icon="monitor"
-            tint={TINT.blue}
-            label={d.name}
-            sub={stateLabel(states[d.id]) ?? undefined}
-            value={d.id === device?.device_id ? "Affiché" : d.id}
-            onPress={() => switchDevice(d.id).then(() => router.replace("/dashboard"))}
-          />
-        ))}
-        <Row testID="account-screens" icon="monitor-smartphone" tint={TINT.blue} label="Gérer mes écrans" onPress={() => router.push("/reglages/objets")} />
-        <Row testID="account-relink" icon="refresh-cw" tint={TINT.gray} label="Relier les écrans de ce téléphone" value={synced ? "Fait" : undefined} chevron={false} onPress={() => relinkThisPhone().then(() => setSynced(true)).catch(() => undefined)} />
-      </Group>
-
-      {acc.shared.length ? (
-        <Group title="Partagés avec moi">
-          {acc.shared.map((d) => (
-            <Row
-              key={d.id}
-              testID={`account-shared-${d.id}`}
-              icon="users"
-              tint={TINT.purple}
-              label={d.name}
-              sub={[d.by ? `Partagé par ${d.by}` : null, stateLabel(states[d.id])].filter(Boolean).join(" · ") || undefined}
-              onPress={() => switchDevice(d.id).then(() => router.replace("/dashboard"))}
-              right={
-                <Text
-                  testID={`account-shared-remove-${d.id}`}
-                  style={[s.action, { color: colors.error }]}
-                  onPress={() =>
-                    iosAlert("Ne plus suivre cet écran ?", "Il disparaît de votre compte. La personne qui l’a partagé pourra vous le repartager.", [
-                      { text: "Annuler", style: "cancel" },
-                      { text: "Ne plus suivre", style: "destructive", onPress: () => unlinkDevice(d.id).catch(() => undefined) },
-                    ])
-                  }
-                >
-                  Retirer
-                </Text>
-              }
-            />
-          ))}
-        </Group>
-      ) : null}
-
-      {device?.device_id ? <BackupGroup acc={acc} id={device.device_id} name={acc.devices.find((d) => d.id === device.device_id)?.name ?? device.device_id} /> : null}
-
-      <Group>
-        <Row testID="account-password" icon="key-round" tint={TINT.gray} label="Changer le mot de passe" onPress={() => (setMsg(null), setOld(""), setNw(""), setPwSheet(true))} />
-        <Row
-          testID="account-logout-others"
-          icon="shield-check"
-          tint={TINT.green}
-          label="Déconnecter les autres appareils"
-          chevron={false}
-          onPress={() =>
-            iosAlert("Déconnecter les autres appareils ?", "Les autres téléphones et le site devront se reconnecter. Celui-ci reste connecté.", [
-              { text: "Annuler", style: "cancel" },
-              { text: "Déconnecter", style: "destructive", onPress: () => logoutOthers().then(() => iosAlert("C’est fait", "Seul ce téléphone reste connecté.")).catch(() => undefined) },
-            ])
-          }
+      <Group title="Sauvegarde">
+        <ToggleRow
+          testID="account-auto-backup"
+          label="Sauvegarde automatique"
+          sub={auto ? (when ? `Dernière : ${when}` : "Chaque nuit, sur le serveur") : "Désactivée"}
+          value={auto}
+          onChange={(v) => (setBackupErr(null), setAutoBackup(v).catch(() => setBackupErr(t("Pas de connexion au serveur."))))}
         />
-        <Row testID="account-logout" icon="log-out" tint={TINT.gray} label="Se déconnecter" chevron={false} onPress={() => logout().then(() => router.back())} />
+        <Row testID="account-backup" label="Exporter ou restaurer" onPress={() => router.push("/reglages/compte?vue=sauvegarde" as any)} />
       </Group>
-      <Group footer="Supprime le compte et ses liens. Les écrans gardent leurs réglages et restent accessibles avec leur code.">
-        <Row testID="account-delete" label="Supprimer le compte" danger chevron={false} onPress={() => (setMsg(null), setOld(""), setDelSheet(true))} />
+      {backupErr ? <ErrorNote testID="account-backup-error" text={backupErr} /> : null}
+
+      <Group title="Sécurité">
+        <Row testID="account-security" label="Mot de passe et appareils" onPress={() => router.push("/reglages/compte?vue=securite" as any)} />
       </Group>
+
+      <View style={s.bottom}>
+        <Text testID="account-logout" style={[s.logout, { color: colors.brandPrimary }]} onPress={() => logout().then(() => router.back())}>
+          {t("Se déconnecter")}
+        </Text>
+        <Text testID="account-delete" style={[s.delete, { color: colors.error }]} onPress={() => (setMsg(null), setOld(""), setDelSheet(true))}>
+          {t("Supprimer le compte")}
+        </Text>
+      </View>
 
       <Sheet
         visible={bdSheet}
@@ -595,19 +623,8 @@ function Profile() {
           <PrimaryButton testID="bd-save" label="Enregistrer" onPress={saveBirthday} />
         </View>
       </Sheet>
-      <Sheet visible={pwSheet} title="Nouveau mot de passe" onClose={() => setPwSheet(false)} testID="account-password-sheet">
-        <View style={s.sheetCard}>
-          <Field icon="lock" value={old} onChange={setOld} placeholder="Mot de passe actuel" secure testID="pw-old" />
-          <Field icon="key-round" value={nw} onChange={setNw} placeholder="Nouveau (8 caractères minimum)" secure testID="pw-new" />
-        </View>
-        {msg ? <Text style={[s.note, { color: colors.error }]}>{msg}</Text> : null}
-        <View style={{ marginTop: 14 }}>
-          <PrimaryButton testID="pw-save" label="Enregistrer" disabled={!old || nw.length < 8} loading={busy} onPress={savePw} />
-        </View>
-        <Text style={s.note}>Les autres téléphones connectés devront se reconnecter.</Text>
-      </Sheet>
       <Sheet visible={delSheet} title="Supprimer le compte" onClose={() => setDelSheet(false)} testID="account-delete-sheet">
-        <Text style={s.note}>Confirmez avec votre mot de passe. C’est définitif.</Text>
+        <Text style={s.note}>Confirmez avec votre mot de passe. C’est définitif. Les écrans gardent leurs réglages et restent accessibles avec leur code.</Text>
         <View style={s.sheetCard}>
           <Field icon="lock" value={old} onChange={setOld} placeholder="Mot de passe" secure testID="del-password" />
         </View>
@@ -624,7 +641,10 @@ const useStyles = makeStyles((c) => ({
   perks: { alignSelf: "stretch", gap: 10, marginTop: 6 },
   perk: { flexDirection: "row", alignItems: "center", gap: 10 },
   perkText: { flex: 1, fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: c.onSurface },
-  hero: { marginTop: 18, borderRadius: radii.card, paddingVertical: 22, paddingHorizontal: 22, alignItems: "center", gap: 6 },
+  hero: { marginTop: 10, paddingVertical: 8, paddingHorizontal: 22, alignItems: "center", gap: 4 },
+  bottom: { alignItems: "center", gap: 14, marginTop: 26, paddingBottom: 8 },
+  logout: { fontFamily: fonts.regular, fontSize: 17, paddingVertical: 6 },
+  delete: { fontFamily: fonts.regular, fontSize: 14, paddingVertical: 4 },
   heroIcon: { width: 60, height: 60, borderRadius: 30, alignItems: "center", justifyContent: "center", marginBottom: 6 },
   heroTitle: { fontFamily: fonts.semibold, fontSize: 20, color: c.onSurface, letterSpacing: -0.3, textAlign: "center" },
   heroText: { fontFamily: fonts.regular, fontSize: 14, lineHeight: 19, color: c.muted, textAlign: "center" },
