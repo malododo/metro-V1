@@ -58,7 +58,7 @@ export function PlaceIconSheet({ visible, value, address, onChange, onClose, onD
             {f.icons.map((x) => {
               const on = value.icon === x.icon;
               return (
-                <Pressable key={x.icon} testID={`${testID}-${x.icon}`} onPress={() => set({ icon: x.icon })} style={[s.tile, { backgroundColor: colors.surface, borderColor: on ? colors.brandPrimary : "transparent" }]}>
+                <Pressable key={x.icon} testID={`${testID}-${x.icon}`} onPress={() => set({ icon: x.icon })} style={[s.tile, { backgroundColor: colors.surfaceSecondary, borderColor: on ? colors.brandPrimary : "transparent" }]}>
                   <View style={[s.tileIcon, { backgroundColor: on ? cur : (PLACE_TINT[x.icon] ?? colors.brandPrimary) }]}>
                     <Lucide name={x.icon as any} size={19} color="#FFFFFF" />
                   </View>
@@ -71,7 +71,7 @@ export function PlaceIconSheet({ visible, value, address, onChange, onClose, onD
       ))}
 
       <Text style={s.head}>{t("La couleur")}</Text>
-      <View style={[s.colors, { backgroundColor: colors.surface }]}>
+      <View style={[s.colors, { backgroundColor: colors.surfaceSecondary }]}>
         {PLACE_COLORS.map((c) => {
           const on = value.color ? value.color === c : cur === c;
           return (
@@ -85,7 +85,7 @@ export function PlaceIconSheet({ visible, value, address, onChange, onClose, onD
       {guess || byName !== "map-pin" ? (
         <>
           <Text style={s.head}>{t("Deviné tout seul")}</Text>
-          <View style={[s.card, { backgroundColor: colors.surface }]}>
+          <View style={[s.card, { backgroundColor: colors.surfaceSecondary }]}>
             {guess ? (
               <Pressable testID={`${testID}-guess-address`} onPress={() => set({ icon: guess.icon })} style={s.row}>
                 <PlaceIcon place={{ icon: guess.icon, name, color: null }} size={28} />
@@ -109,7 +109,7 @@ export function PlaceIconSheet({ visible, value, address, onChange, onClose, onD
       ) : null}
 
       <Text style={s.head}>{t("Ou à toi")}</Text>
-      <View style={[s.card, { backgroundColor: colors.surface }]}>
+      <View style={[s.card, { backgroundColor: colors.surfaceSecondary }]}>
         <View style={s.row}>
           <View style={[s.emojiBox, { backgroundColor: "#FFF4D6" }]}>
             <TextInput
@@ -137,7 +137,7 @@ export function PlaceIconSheet({ visible, value, address, onChange, onClose, onD
       <Text style={s.foot}>{t("L’icône se voit dans Mes lieux, sur l’accueil et dans la recherche.")}</Text>
 
       {onDelete ? (
-        <Pressable testID={`${testID}-delete`} onPress={onDelete} style={[s.card, s.del, { backgroundColor: colors.surface }]}>
+        <Pressable testID={`${testID}-delete`} onPress={onDelete} style={[s.card, s.del, { backgroundColor: colors.surfaceSecondary }]}>
           <Text style={[s.rowText, { color: colors.error }]}>{t("Supprimer ce lieu")}</Text>
         </Pressable>
       ) : null}
