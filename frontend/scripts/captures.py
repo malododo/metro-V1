@@ -1421,6 +1421,45 @@ localStorage.setItem("around_open", {json.dumps(json.dumps("0"))});
             done.append(f"résultat impossible : {e}"[:200])
         page.close()
 
+    if want("v121"):
+        # V12.1 (bêta) : Mes lieux refait (plan de ligne en fondu), Ajouter un lieu, la page d'un lieu, Nom et icône,
+        # l'aperçu qui s'allume en orange (Informations, Séparation), le compte refait (simulé : un compte confirmé),
+        # l'accueil (16 points au-dessus de la pilule)
+        ACC = {"email": "malo@exemple.fr", "name": "Malo", "devices": [{"id": "CAPT01", "name": "Salon"}], "shared": [{"id": "FAM001", "name": "Chez mamie", "by": "Léa"}],
+               "prefs": {}, "birthday": {"day": 12, "month": 3, "year": None}, "city": "Paris", "email_verified": True, "mail_ready": True,
+               "auto_backup": True, "backup_at": "2026-12-02T03:00:00Z", "color": "#5856D6"}
+
+        def v121(route, name, note, wait=5000, after=None, bas=False, account=False):
+            try:
+                page = ctx.new_page()
+                if account:
+                    page.add_init_script('localStorage.setItem("account_token_b", JSON.stringify("tok-captures"));')
+                    page.route("**/api/account", lambda r, *_: r.fulfill(status=200, content_type="application/json", body=json.dumps(ACC)))
+                page.goto(f"{APP}{route}", wait_until="load", timeout=90000)
+                page.wait_for_timeout(wait)
+                if after:
+                    after(page)
+                shot(page, name, note)
+                if bas:
+                    scroll_all(page)
+                    shot(page, name + "-bas", note + " (bas)")
+                page.close()
+            except Exception as e:  # noqa: BLE001
+                done.append(f"{route} impossible : {e}"[:200])
+        v121("/departs", "v121-lieux", "Mes lieux : une carte par lieu, le plan de ligne en fondu, un seul +", wait=7000, bas=True)
+        v121("/departs", "v121-ajouter", "Ajouter un lieu : son type en un toucher", after=lambda pg: tap(pg, "place-new", 1500))
+        v121("/departs", "v121-ajouter-autre", "Ajouter un lieu › Autre : le nom", after=lambda pg: (tap(pg, "place-new", 1500), tap(pg, "new-place-kind-star", 900)))
+        v121("/lieu?id=home", "v121-lieu", "La page du lieu : la carte en grand, le cercle de marche, le nom dessous", wait=7000, bas=True)
+        v121("/lieu?id=home", "v121-icone", "Nom et icône : les 16 icônes par familles", after=lambda pg: tap(pg, "place-edit", 1500))
+        v121("/lieu?id=home", "v121-icone-plus", "Nom et icône (bas) : la couleur, devinée, emoji, initiale",
+             after=lambda pg: (tap(pg, "place-edit", 1500), pg.mouse.move(196, 600), [pg.mouse.wheel(0, 900) for _ in range(6)], pg.wait_for_timeout(900)))
+        v121("/reglages/informations", "v121-informations", "Informations : l'aperçu en haut ; « Temps de marche » touché s'allume en orange",
+             after=lambda pg: (tap(pg, "toggle-walking", 700), tap(pg, "toggle-walking", 500)))
+        v121("/reglages/separations", "v121-separation", "Séparation : l'aperçu en haut, le choix s'allume en orange", after=lambda pg: tap(pg, "separations-cadre", 600))
+        v121("/reglages/compte", "v121-compte", "Le compte refait : toi en haut, Mes écrans, Moi, Sauvegarde, Sécurité", account=True, bas=True)
+        v121("/reglages/compte?vue=securite", "v121-securite", "Compte › Mot de passe et appareils", account=True)
+        v121("/reglages/apparence", "v121-apparence", "Apparence : la couleur du profil est ici maintenant", account=True, bas=True)
+        v121("/dashboard", "v121-accueil", "Accueil : la page s'arrête 16 points au-dessus de la pilule", wait=6000, after=lambda pg: scroll_end(pg))
     if want("v12a"):
         # V12 (ce soir) : À propos (les lignes, sans icônes), Aide (Signaler + questions), Réglages (une seule ligne À
         # propos), Programme bêta, Labo › Mes testeurs. Le vrai serveur n'est jamais touché pour la bêta : l'état est
