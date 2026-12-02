@@ -107,7 +107,8 @@ jobs:
           # V12.1 : « + » obligatoire (la branche ota est réécrite à chaque fois) ; sans lui la copie locale restait
           # l'ancienne, la mise à jour reprenait le numéro 0001 et écrasait la précédente
           git fetch -q origin +ota:refs/remotes/origin/ota || true
-          LAST=$( (git ls-tree -d --name-only "origin/ota:updates/$APP_RUNTIME" 2>/dev/null || true) | sort | tail -1 )
+          # --full-tree : lancé depuis frontend/, ls-tree ne montrait que ce qui est sous « frontend/ » (rien) → toujours 0001
+          LAST=$( (git ls-tree --full-tree -d --name-only "origin/ota:updates/$APP_RUNTIME" 2>/dev/null || true) | sort | tail -1 )
           K=$(( 10#${LAST:-0} + 1 ))
           SEQ=$(printf "%04d" "$K")
           # V10 : la version de l'appli (src/changelog.ts : « 10.0 » → mises à jour 10.1, 10.2…)
