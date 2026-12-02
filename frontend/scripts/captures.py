@@ -1429,9 +1429,31 @@ localStorage.setItem("around_open", {json.dumps(json.dumps("0"))});
                "prefs": {}, "birthday": {"day": 12, "month": 3, "year": None}, "city": "Paris", "email_verified": True, "mail_ready": True,
                "auto_backup": True, "backup_at": "2026-12-02T03:00:00Z", "color": "#5856D6"}
 
+        # le banc n'a pas de lieux : on lui en prête trois (Domicile avec la ligne principale, une salle de sport avec la
+        # 1re ligne en plus, une maison de vacances en emoji), sans rien écrire sur le serveur
+        PLACES = [{"id": "home", "name": "Domicile", "icon": "house", "address": {"label": "12 rue Berger", "city": "Paris", "lat": 48.8619, "lon": 2.3455}},
+                  {"id": "pgym", "name": "Salle de sport", "icon": "dumbbell", "color": "#30B0C7", "address": {"label": "Rue de Rivoli", "city": "Paris", "lat": 48.8566, "lon": 2.3522}},
+                  {"id": "pvac", "name": "Maison de vacances", "icon": "emoji:🏖️", "address": {"label": "Nice", "city": "Nice", "lat": 43.7, "lon": 7.27}}]
+
+        def with_places(r, *_):
+            if r.request.method != "GET":
+                return r.continue_()
+            resp = r.fetch()
+            try:
+                d = resp.json()
+                d["places"] = PLACES
+                hp = (d.get("profiles") or {}).get("home") or {}
+                hp["place_id"] = "home"
+                for i, x in enumerate(hp.get("extras") or []):
+                    x["place_id"] = "pgym" if i == 0 else "home"
+                return r.fulfill(response=resp, body=json.dumps(d))
+            except Exception:  # noqa: BLE001
+                return r.fulfill(response=resp)
+
         def v121(route, name, note, wait=5000, after=None, bas=False, account=False):
             try:
                 page = ctx.new_page()
+                page.route(re.compile(r".*/api/devices/CAPT01(\?.*)?$"), with_places)
                 if account:
                     page.add_init_script('localStorage.setItem("account_token_b", JSON.stringify("tok-captures"));')
                     page.route("**/api/account", lambda r, *_: r.fulfill(status=200, content_type="application/json", body=json.dumps(ACC)))
