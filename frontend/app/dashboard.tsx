@@ -43,6 +43,7 @@ import { Tip } from "@/src/components/Tip";
 import { locale, t } from "@/src/i18n";
 import { PressableScale, Toggle } from "@/src/components/ui";
 import { HomeHScroll, HomeVScroll, type Scroller } from "@/src/components/HomeSwipe";
+import { lucideOf } from "@/src/places";
 import { HomeTabs, PILL_TOP } from "@/src/components/HomeTabs";
 import { ScreenPager } from "@/src/components/ScreenPager";
 import { screenLines } from "@/src/components/LineSheet";
@@ -863,7 +864,7 @@ export default function Dashboard() {
                     onPress={() => router.push({ pathname: "/itineraire", params: { here: "1", to: JSON.stringify({ id: `${p.address.lon.toFixed(5)};${p.address.lat.toFixed(5)}`, name: p.name, icon: p.icon, sub: p.address.label }) } } as any)}
                     style={[s.goChip, { backgroundColor: "rgba(255,255,255,0.1)", borderColor: "rgba(255,255,255,0.32)" }]}
                   >
-                    <Lucide name={(p.icon ?? "map-pin") as any} size={17} color={colors.onBrandPrimary} />
+                    <Lucide name={lucideOf(p.icon) as any} size={17} color={colors.onBrandPrimary} />
                     <Text style={[s.goChipText, { color: colors.onBrandPrimary }]} numberOfLines={1}>{p.name}</Text>
                   </PressableScale>
                 ))}

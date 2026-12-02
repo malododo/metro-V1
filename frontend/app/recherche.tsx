@@ -15,7 +15,7 @@ import { StationSheet } from "@/src/components/StationSheet";
 import { LineBadge } from "@/src/components/ui";
 import { draft, startLineDraft } from "@/src/draft";
 import { t } from "@/src/i18n";
-import { PLACE_TINT } from "@/src/places";
+import { lucideOf, PLACE_TINT } from "@/src/places";
 import { fonts, makeStyles, useTheme, radii } from "@/src/theme";
 
 // Stations fantômes du métro parisien : fermées, on ne peut pas y monter… (une petite surprise)
@@ -117,10 +117,10 @@ export default function Search() {
           <Text style={s.chipsLabel}>{t("Depuis")}</Text>
           {places.map((p) => {
             const on = p.id === placeId;
-            const tint = PLACE_TINT[p.icon] ?? colors.brandPrimary;
+            const tint = p.color || PLACE_TINT[p.icon] || colors.brandPrimary;
             return (
               <Pressable key={p.id} onPress={() => setPlaceId(on ? null : p.id)} style={[s.chip, { backgroundColor: on ? tint : g.card }]}>
-                <Lucide name={p.icon as any} size={14} color={on ? "#FFFFFF" : tint} />
+                <Lucide name={lucideOf(p.icon) as any} size={14} color={on ? "#FFFFFF" : tint} />
                 <Text style={[s.chipText, { color: on ? "#FFFFFF" : colors.onSurface }]}>{p.name}</Text>
               </Pressable>
             );

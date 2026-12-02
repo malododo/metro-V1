@@ -31,7 +31,7 @@ import { askNotifications, replaceScheduled } from "@/src/notify";
 import { Calm, calmLine, calmOf, relaxed, Verdict10, verdict10, verdictText, wakeFor } from "@/src/calm";
 import { haversine } from "@/src/geo";
 import { tomorrow } from "@/src/dates";
-import { PLACE_TINT } from "@/src/places";
+import { lucideOf, PLACE_TINT } from "@/src/places";
 import { RamePos } from "@/src/components/RamePos";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
 import { ridesOf, shareActiveTrip, startTrip, stopTrip, useActiveTrip } from "@/src/trip";
@@ -570,7 +570,7 @@ export default function JourneyPage() {
             const on = profile === p.v;
             return (
               <Pressable key={p.v} testID={`journey-profile-${p.v}`} onPress={() => setProfile(p.v)} style={[s.chip, { backgroundColor: on ? colors.brandPrimary : colors.surfaceTertiary }]}>
-                <Lucide name={p.icon as any} size={15} color={on ? colors.onBrandPrimary : colors.onSurface} />
+                <Lucide name={lucideOf(p.icon) as any} size={15} color={on ? colors.onBrandPrimary : colors.onSurface} />
                 <Text style={[s.chipText, { color: on ? colors.onBrandPrimary : colors.onSurface }]}>{t(p.label)}</Text>
               </Pressable>
             );
@@ -607,7 +607,7 @@ function EndRow({ kind, end, onPress, testID }: { kind: "from" | "to"; end: End 
       <View style={[kind === "from" ? s.endDot : s.endSquare, { backgroundColor: kind === "from" ? colors.brandPrimary : colors.error }]} />
       <View style={{ flex: 1, gap: 1 }}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-          {end?.icon ? <Lucide name={end.icon as any} size={14} color={tint ?? colors.muted} /> : null}
+          {end?.icon ? <Lucide name={lucideOf(end.icon) as any} size={14} color={tint ?? colors.muted} /> : null}
           <Text style={[s.endName, !end && { color: colors.muted, fontFamily: fonts.regular }]} numberOfLines={1}>{end?.name ?? t(kind === "from" ? "D’où partez-vous ?" : "Où allez-vous ?")}</Text>
         </View>
         {end?.sub && end.sub !== end.name ? <Text style={s.endSub} numberOfLines={1}>{end.sub}</Text> : null}
@@ -1205,7 +1205,7 @@ function RouteEditor({ visible, from, to, field, initial, places, recents, near,
               {places
                 .filter((p) => p.id !== other?.id)
                 .map((p) => (
-                  <PickRow key={p.id} icon={p.icon ?? "map-pin"} tint={PLACE_TINT[p.icon ?? ""] ?? colors.brandPrimary} title={p.name} sub={p.sub} onPress={() => pick(p)} />
+                  <PickRow key={p.id} icon={lucideOf(p.icon)} tint={PLACE_TINT[p.icon ?? ""] ?? colors.brandPrimary} title={p.name} sub={p.sub} onPress={() => pick(p)} />
                 ))}
               {recents
                 .filter((p) => p.id !== other?.id)

@@ -48,7 +48,8 @@ export type ExtraStop = {
   direction_group?: string[]; // tous les terminus de ce sens (« Jules Joffrin » avec « Mairie d'Aubervilliers »)
 };
 // 4.0 : les lieux d'où l'on part (Domicile, Travail, Maison de vacances…) — leurs départs vont tous sur le même écran
-export type Place = { id: string; name: string; icon: string; address: Address };
+// V12.1 (point 13) : `color` choisie (sinon celle de l'icône) ; `icon` peut être « emoji:🏖️ » ou « letter » (l'initiale)
+export type Place = { id: string; name: string; icon: string; address: Address; color?: string | null };
 /** L'adresse « de chez soi » d'un écran : le lieu Domicile, sinon le premier lieu, sinon l'adresse du trajet principal
  * (9.0 : on lisait device.address, qui n'existe pas, et la recherche ne partait jamais de chez vous). */
 export function homeAddress(d?: { places?: Place[]; profiles?: Record<string, { address?: Address | null } | undefined>; active_profile?: string } | null): Address | null {
@@ -1612,6 +1613,10 @@ export const stationLines = (stationId: string, lat?: number, lon?: number, name
 // Autour de moi (7.0) : les prochains passages des arrêts les plus proches du téléphone
 export type AroundStation = { id: string; name: string; distance_m: number; walk_minutes: number; lines: { line: Line; directions: { destination: string; minutes: number[] }[] }[] };
 export const fetchAround = (lat: number, lon: number) => api<{ demo: boolean; stations: AroundStation[] }>(`/around?lat=${lat.toFixed(4)}&lon=${lon.toFixed(4)}`, { timeout: 30000 });
+// V12.1 (Mes lieux) : la station d'avant, celle d'après et le terminus d'une ligne suivie, dans son sens
+export type LineNeighbors = { prev?: string | null; next?: string | null; terminus?: string | null; station?: string };
+export const lineNeighbors = (stationId: string, lineId: string, direction: string) =>
+  api<LineNeighbors>(`/lines/neighbors?station_id=${encodeURIComponent(stationId)}&line_id=${encodeURIComponent(lineId)}&direction=${encodeURIComponent(direction)}`, { timeout: 20000 });
 export const lineStations = (lineId: string) => api<{ stations: { id: string; name: string; lat: number; lon: number }[] }>(`/lines/stations?line_id=${encodeURIComponent(lineId)}`, { timeout: 30000 });
 export type JourneyStop = { name: string; time: string; ts: number };
 /** Où se placer dans la rame (9.0, métro et RER A/B d'Île-de-France) : la voiture (1 = en tête) la plus proche de la

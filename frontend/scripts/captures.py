@@ -226,7 +226,8 @@ with sync_playwright() as p:
         # « Ajouter un lieu », du début à la fin : la feuille Nouveau lieu, l'adresse, la carte, la page du lieu créé
         page = open_page(ctx, "/departs", 5000)
         if tap(page, "place-new", 1500):
-            shot(page, "lieu-1-feuille", "Ajouter un lieu : la feuille « Nouveau lieu » (suggestions, nom, icône)")
+            shot(page, "lieu-1-feuille", "Ajouter un lieu : son type en un toucher (Domicile, Travail, École, Autre)")
+            tap(page, "new-place-kind-star", 800)  # V12.1 : « Autre » demande un nom
             try:
                 page.get_by_test_id("new-place-name").first.fill("Salle de sport")
                 page.wait_for_timeout(600)

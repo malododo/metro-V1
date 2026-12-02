@@ -155,7 +155,7 @@ function SetupAddress() {
     if (!selected) return;
     if (placeEdit) {
       const address = { label: selected.label, city: selected.city, lat: selected.lat, lon: selected.lon };
-      savePlace({ id: placeEdit.id, name: placeEdit.name, icon: placeEdit.icon, address }).catch(() => undefined);
+      savePlace({ id: placeEdit.id, name: placeEdit.name, icon: placeEdit.icon, color: placeEdit.color ?? null, address }).catch(() => undefined);
       draft.address = address;
       if (placeEdit.isNew) router.replace(`/lieu?id=${placeEdit.id}&created=1` as any);
       else router.back();

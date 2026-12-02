@@ -16,7 +16,7 @@ export type Draft = {
   direction_group?: string[]; // 4.0 : tous les terminus du sens choisi
   lineId?: string | null; // 4.0 : on change la direction d'une ligne déjà à l'écran (même identifiant)
   placeId: string | null; // 4.0 : lieu d'où l'on part (la ligne s'ajoute à l'écran, marquée avec ce lieu)
-  placeEdit: { id: string; name: string; icon: string; isNew: boolean } | null; // 4.0 : on choisit l'adresse d'un lieu
+  placeEdit: { id: string; name: string; icon: string; color?: string | null; isNew: boolean } | null; // 4.0 : on choisit l'adresse d'un lieu
 };
 
 export const draft: Draft = {
@@ -93,6 +93,6 @@ export function startLineDraft(place: { id: string; address: Address } | null, m
 }
 
 // 4.0 : choisir (ou changer) l'adresse d'un lieu
-export function startPlaceDraft(p: { id: string; name: string; icon: string; address?: Address | null }, isNew: boolean) {
-  Object.assign(draft, { profileKey: "home", address: p.address ?? null, placeEdit: { id: p.id, name: p.name, icon: p.icon, isNew }, extra: true, placeId: p.id, lineId: null });
+export function startPlaceDraft(p: { id: string; name: string; icon: string; color?: string | null; address?: Address | null }, isNew: boolean) {
+  Object.assign(draft, { profileKey: "home", address: p.address ?? null, placeEdit: { id: p.id, name: p.name, icon: p.icon, color: p.color ?? null, isNew }, extra: true, placeId: p.id, lineId: null });
 }

@@ -1172,3 +1172,29 @@ def route_tables(data: dict, station_id: str, station_name: str, names: Optional
         if trains:
             out.append({"direction": dest, "stops": stops, "trains": trains})
     return out
+
+
+def line_neighbors(data: dict, station_id: str, station_name: str, names: Optional[list[str]] = None) -> Optional[dict]:
+    """V12.1 (Mes lieux, le plan de ligne en fondu) : la station d'avant, celle d'après et le terminus, dans le sens
+    suivi, d'après « route_schedules » de Navitia (les arrêts y sont dans l'ordre du trajet). None si la station n'y est
+    pas. `names` : les noms du sens suivi (sinon le premier sens trouvé)."""
+    best = None
+    for rs in data.get("route_schedules") or []:
+        dest = (rs.get("display_informations") or {}).get("direction") or ""
+        if names and not matches_direction(dest, names):
+            continue
+        rows = (rs.get("table") or {}).get("rows") or []
+
+        def here(r: dict) -> bool:
+            sp = r.get("stop_point") or {}
+            sa = sp.get("stop_area") or {}
+            return sa.get("id") == station_id or _dnorm(sp.get("name") or "") == _dnorm(station_name)
+
+        i0 = next((i for i, r in enumerate(rows) if here(r)), None)
+        if i0 is None:
+            continue
+        nm = [((r.get("stop_point") or {}).get("name") or "") for r in rows]
+        best = {"prev": nm[i0 - 1] if i0 > 0 else None, "next": nm[i0 + 1] if i0 + 1 < len(nm) else None,
+                "terminus": dest or (nm[-1] if nm else None), "station": nm[i0]}
+        break
+    return best

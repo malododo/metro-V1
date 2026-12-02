@@ -207,8 +207,9 @@ class Place(BaseModel):
     """Un lieu d'où l'on part : Domicile, Travail, Maison de vacances… Les départs de tous les lieux vont sur le même écran."""
     id: str = Field(min_length=1, max_length=20)
     name: str = Field(min_length=1, max_length=30)
-    icon: str = Field(default="map-pin", max_length=24)
+    icon: str = Field(default="map-pin", max_length=24)  # V12.1 : aussi « emoji:🏖️ » ou « letter » (l'initiale)
     address: Address
+    color: Optional[str] = Field(default=None, max_length=9)  # V12.1 : la couleur choisie (« #FF9500 »)
 
 
 MAX_PLACES = 8
@@ -4920,7 +4921,7 @@ async def line_stations(line_id: str):
 
 
 # ---------------------------------------------------------------- 10.0 : fiche horaire d'une ligne à une station
-from transit import device_api_url, route_tables, shared_trip_page, timetable_day, timetable_view, trip_view  # noqa: E402
+from transit import device_api_url, line_neighbors, route_tables, shared_trip_page, timetable_day, timetable_view, trip_view  # noqa: E402
 
 
 async def _timetable_secs(station_id: str, line_id: str, day) -> tuple[list[tuple[int, str]], str]:
@@ -4995,6 +4996,38 @@ async def line_trains(station_id: str, line_id: str, direction: str = "", group:
             if sa.get("id") == station_id:
                 name = sa.get("name") or ""
     return {"demo": False, "date": d.isoformat(), "at": f"{hh}:{mm:02d}", "tables": route_tables(data, station_id, name, names)}
+
+
+@api_router.get("/lines/neighbors")
+async def line_neighbors_api(station_id: str, line_id: str, direction: str = "", group: str = ""):
+    """V12.1 (Mes lieux) : la station d'avant, celle d'après et le terminus d'une ligne suivie, dans son sens. Gardé une
+    semaine. Hors Île-de-France (ou sans réponse) : {} ; l'appli dessine alors le plan sans les voisines."""
+    if station_id.startswith("mock:") or prim_key() is None:
+        return {"prev": "Lamarck-Caulaincourt", "next": "Pigalle", "terminus": direction or "Mairie d'Issy", "station": ""}
+    if station_id.startswith(("gtfs:", "ch:", "nav:")):
+        return {}
+    names = direction_names(direction, [x for x in group.split("|") if x]) if direction else []
+    key = f"nb:{station_id}:{line_id}:{direction}"
+    if (c := cache_get(key)) is not None:
+        return c
+    now = datetime.now(PARIS)
+    try:
+        data = await prim_get(f"/v2/navitia/stop_areas/{station_id}/lines/{line_id}/route_schedules",
+                              {"from_datetime": now.strftime("%Y%m%dT%H%M00"), "items_per_schedule": 1, "data_freshness": "base_schedule", "depth": 1})
+    except Exception as e:  # noqa: BLE001
+        logger.warning("neighbors %s %s failed: %s", station_id, line_id, e)
+        return {}
+    name = ""
+    for rs in data.get("route_schedules") or []:
+        for r in (rs.get("table") or {}).get("rows") or []:
+            sa = (r.get("stop_point") or {}).get("stop_area") or {}
+            if sa.get("id") == station_id:
+                name = sa.get("name") or ""
+    out = line_neighbors(data, station_id, name, names) or {}
+    if out:
+        out = {k: (clean_place(v) if isinstance(v, str) else v) for k, v in out.items()}
+        cache_set(key, out, 7 * 86400)
+    return out
 
 
 @api_router.get("/lines/timetable")

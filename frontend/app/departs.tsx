@@ -10,86 +10,105 @@ import React, { useState } from "react";
 import { Pressable, View } from "react-native";
 import { Text, TextInput } from "@/src/components/TText";
 
-import { MAX_PLACES, Place, PLACE_ICONS } from "@/src/api";
+import { MAX_PLACES, Place } from "@/src/api";
 import { Group, Row, SubPage, TINT, useGrouped } from "@/src/components/IosList";
 import { AwayGroup } from "@/src/components/AwayGroup";
-import { screenLines } from "@/src/components/LineSheet";
-import { ScreenLinesList } from "@/src/components/ScreenLinesList";
-import { MiniMap } from "@/src/components/MiniMap";
+import { LinePlan } from "@/src/components/LinePlan";
+import { LineSheet, ScreenLine, screenLines } from "@/src/components/LineSheet";
+import { PlaceIcon } from "@/src/components/PlaceIcon";
 import { Sheet } from "@/src/components/Sheet";
-import { PrimaryButton } from "@/src/components/ui";
+import { LineBadge, PrimaryButton } from "@/src/components/ui";
 import { startPlaceDraft } from "@/src/draft";
 import { t } from "@/src/i18n";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
 import { guessPlaceIcon, PLACE_TINT } from "@/src/places";
 import { useMetro } from "@/src/useMetro";
 
-const SUGGEST: { name: string; icon: string }[] = [
-  { name: "Domicile", icon: "house" }, { name: "Travail", icon: "briefcase" }, { name: "Maison de vacances", icon: "tree-palm" },
-  { name: "École", icon: "school" }, { name: "Sport", icon: "dumbbell" }, { name: "Chez mes parents", icon: "heart" }, { name: "Amis", icon: "users" },
-];
-
+// V12.1 (point 12, maquette « Mes lieux, refait ») : un lieu = une carte. En haut, le fin plan de ligne en fondu (une
+// rangée par ligne suivie, dans le sens suivi) ; puis l'icône, le nom et l'adresse ; puis ses lignes avec les minutes
+// en direct. Un seul « + » en haut pour ajouter un lieu ; « Horaires et marche » (Temps de marche, Fiches horaires) et
+// l'absence restent en bas. Les lignes qui ne partent d'aucun lieu ont leur carte « Autres départs ».
 export default function Departures() {
   const m = useMetro();
   const s = useStyles();
   const g = useGrouped();
-  const { colors, scheme } = useTheme();
+  const { colors } = useTheme();
   const router = useRouter();
   const places = m.device?.places ?? [];
   const lines = screenLines(m.device);
   const [creating, setCreating] = useState(false);
+  const [open, setOpen] = useState<ScreenLine | null>(null);
   const p = m.profile;
   const walk = p?.station ? Math.max(1, p.walk_auto + p.walk_adjust) : null;
+  const live = new Map((m.v?.transit ?? []).map((e: any) => [e.id, e]));
+  const orphans = lines.filter((l) => !l.placeId || !places.some((pl) => pl.id === l.placeId));
+
+  const lineRow = (l: ScreenLine, first: boolean) => {
+    const e: any = live.get(l.id);
+    return (
+      <Pressable key={l.id} testID={`place-line-${l.id}`} onPress={() => setOpen(l)} style={({ pressed }) => [s.line, pressed && { backgroundColor: colors.surfaceTertiary }]}>
+        <View style={s.badge}><LineBadge line={l.line} /></View>
+        <View style={[s.lineBody, !first && { borderTopWidth: 0.5, borderTopColor: colors.border }]}>
+          <Text style={s.lineName} numberOfLines={1}>
+            {l.station.name}
+            <Text style={s.lineDir}>{l.both ? ` · ${t("les deux sens")}` : l.direction ? ` → ${l.direction}` : ""}</Text>
+          </Text>
+          {e && e.state === "ok" && e.minutes != null ? (
+            e.far ? <Text style={s.min}>{e.time}</Text> : <Text style={s.min}>{e.minutes}<Text style={s.minUnit}> min</Text></Text>
+          ) : (
+            <Text style={s.minUnit}>—</Text>
+          )}
+        </View>
+      </Pressable>
+    );
+  };
 
   return (
-    <SubPage title="Mes lieux" back="Accueil" testID="departures">
-      {/* les lieux, chacun avec sa mini-carte */}
-      <Text style={s.head}>{t("Lieux")}</Text>
-      <View style={[s.card, { backgroundColor: g.card }]}>
-        {places.map((pl, i) => {
-          const n = lines.filter((l) => l.placeId === pl.id).length;
-          return (
-            <React.Fragment key={pl.id}>
-              {i ? <View style={[s.sep, { marginLeft: 76 }]} /> : null}
-              <Pressable testID={`place-${pl.id}`} onPress={() => router.push(`/lieu?id=${pl.id}` as any)} style={({ pressed }) => [s.place, pressed && { backgroundColor: colors.surfaceTertiary }]}>
-                <View style={s.thumb}>
-                  <MiniMap at={{ lat: pl.address.lat, lon: pl.address.lon }} zoom={15} width={48} height={48} radius={12} labels={false} halo={false} />
-                </View>
-                <View style={{ flex: 1, gap: 2 }}>
-                  <View style={s.placeTop}>
-                    <Lucide name={pl.icon as any} size={14} color={PLACE_TINT[pl.icon] ?? colors.brandPrimary} />
-                    <Text style={s.placeName} numberOfLines={1}>{pl.name}</Text>
-                  </View>
-                  <Text style={s.placeSub} numberOfLines={1}>{`${pl.address.label} · ${n ? `${n} ${t(n > 1 ? "lignes" : "ligne")}` : t("Aucune ligne")}`}</Text>
-                </View>
-                <Lucide name="chevron-right" size={18} color={colors.border} />
-              </Pressable>
-            </React.Fragment>
-          );
-        })}
-        {places.length < MAX_PLACES ? (
-          <>
-            {places.length ? <View style={s.sep} /> : null}
-            <Pressable testID="place-new" onPress={() => setCreating(true)} style={({ pressed }) => [s.add, pressed && { backgroundColor: colors.surfaceTertiary }]}>
-              <Lucide name="plus" size={18} color={colors.brandPrimary} />
-              <Text style={[s.addText, { color: colors.brandPrimary }]}>{t("Ajouter un lieu")}</Text>
+    <SubPage
+      title="Mes lieux"
+      back="Accueil"
+      testID="departures"
+      right={
+        places.length < MAX_PLACES ? (
+          <Pressable testID="place-new" onPress={() => setCreating(true)} hitSlop={10} accessibilityLabel={t("Ajouter un lieu")} style={[s.plusBtn, { backgroundColor: colors.brandPrimary }]}>
+            <Lucide name="plus" size={20} color={colors.onBrandPrimary} />
+          </Pressable>
+        ) : undefined
+      }
+    >
+      {!places.length ? (
+        <Pressable testID="place-new-empty" onPress={() => setCreating(true)} style={[s.card, s.empty, { backgroundColor: g.card }]}>
+          <Lucide name="map-pin-plus" size={26} color={colors.brandPrimary} />
+          <Text style={s.emptyText}>{t("Ajoutez votre premier lieu : Domicile, Travail, École…")}</Text>
+        </Pressable>
+      ) : null}
+
+      {places.map((pl) => {
+        const mine = lines.filter((l) => l.placeId === pl.id);
+        return (
+          <View key={pl.id} style={[s.card, { backgroundColor: g.card }]} testID={`place-card-${pl.id}`}>
+            <LinePlan lines={mine} testID={`place-plan-${pl.id}`} />
+            <Pressable testID={`place-${pl.id}`} onPress={() => router.push(`/lieu?id=${pl.id}` as any)} style={({ pressed }) => [s.place, mine.length ? { borderTopWidth: 0.5, borderTopColor: colors.border } : null, pressed && { backgroundColor: colors.surfaceTertiary }]}>
+              <PlaceIcon place={pl} size={34} />
+              <View style={{ flex: 1, gap: 1 }}>
+                <Text style={s.placeName} numberOfLines={1}>{pl.name}</Text>
+                <Text style={s.placeSub} numberOfLines={1}>{mine.length ? pl.address.label : `${pl.address.label} · ${t("Aucune ligne")}`}</Text>
+              </View>
+              <Lucide name="chevron-right" size={18} color={colors.border} />
             </Pressable>
-          </>
-        ) : null}
-      </View>
+            {mine.map((l, i) => lineRow(l, i === 0))}
+          </View>
+        );
+      })}
 
-      {/* V11 suite, point 1 : le nombre de lignes et leur ordre se règlent dans Réglages › Transport (un seul endroit) ;
-          ici, les départs suivis, sans poignée */}
-      <Text style={s.head}>{t("Départs suivis")}</Text>
-      <ScreenLinesList draggable={false} footer="" />
+      {orphans.length ? (
+        <>
+          <Text style={s.head}>{t("Autres départs")}</Text>
+          <View style={[s.card, { backgroundColor: g.card, marginTop: 0 }]}>{orphans.map((l, i) => lineRow(l, i === 0))}</View>
+        </>
+      ) : null}
 
-      {/* ajouter un départ : la carte (toutes les stations autour) ou la recherche (n'importe quelle station, ligne, ville) */}
-      <Group>
-        <Row testID="add-map" icon="map" tint={TINT.green} label="Ajouter depuis la carte" sub={t("Les stations autour de vos lieux")} onPress={() => router.push(`/carte?want=lines${places[0] ? `&place=${places[0].id}` : ""}` as any)} />
-        <Row testID="add-search" icon="search" tint={TINT.blue} label="Chercher une station ou une ligne" onPress={() => router.push("/recherche" as any)} />
-      </Group>
-
-      <Group>
+      <Group title="Horaires et marche">
         <Row testID="departs-walk" icon="footprints" tint={TINT.purple} label="Temps de marche" value={walk != null ? `${walk} min` : undefined} onPress={() => router.push("/reglages/marche" as any)} />
         <Row testID="departs-timetables" icon="table-2" tint={TINT.teal} label="Fiches horaires" onPress={() => router.push("/horaires" as any)} />
       </Group>
@@ -97,22 +116,34 @@ export default function Departures() {
       {/* V10, point 11 : l'absence (voyage), venue de « Veille et nuit » */}
       <AwayGroup />
 
+      <LineSheet line={open} places={places} onClose={() => setOpen(null)} />
       <NewPlaceSheet visible={creating} existing={places} onClose={() => setCreating(false)} />
     </SubPage>
   );
 }
 
-// Nouveau lieu (V10, point 10) : un nom, l'icône devinée d'après lui (on la touche pour la changer), ou un lieu courant
-// en un toucher ; puis l'adresse
+// Nouveau lieu (V12.1, maquette « Ajouter un lieu ») : son type en un toucher (Domicile, Travail, École, Autre), puis
+// l'adresse (une adresse, ma position ou la carte, sur la page suivante). « Autre » demande d'abord un nom ; l'icône est
+// devinée d'après lui (elle se change ensuite dans la page du lieu › Modifier).
+const KINDS: { name: string; icon: string }[] = [
+  { name: "Domicile", icon: "house" },
+  { name: "Travail", icon: "briefcase" },
+  { name: "École", icon: "school" },
+  { name: "Autre", icon: "star" },
+];
 function NewPlaceSheet({ visible, existing, onClose }: { visible: boolean; existing: Place[]; onClose: () => void }) {
   const s = useStyles();
   const { colors } = useTheme();
   const router = useRouter();
+  const [other, setOther] = useState(false);
   const [name, setName] = useState("");
-  const [picked, setPicked] = useState<string | null>(null); // icône choisie à la main (sinon devinée)
-  const [picking, setPicking] = useState(false);
-  const icon = picked ?? guessPlaceIcon(name);
-  const go = (n = name, ic = icon) => {
+  React.useEffect(() => {
+    if (visible) {
+      setOther(false);
+      setName("");
+    }
+  }, [visible]);
+  const go = (n: string, ic: string) => {
     const nm = n.trim();
     if (!nm) return;
     // « home » seulement pour le Domicile : la première ligne de l'écran lui appartient déjà. Un autre premier lieu
@@ -121,61 +152,50 @@ function NewPlaceSheet({ visible, existing, onClose }: { visible: boolean; exist
     const id = isHome ? "home" : `p${Date.now().toString(36)}`;
     startPlaceDraft({ id, name: nm, icon: ic }, true);
     onClose();
-    setName("");
-    setPicked(null);
-    setPicking(false);
     router.push("/setup/address?purpose=place");
   };
-  const free = SUGGEST.filter((x) => !existing.some((p) => p.name === x.name || p.name === t(x.name)));
+  const taken = (k: string) => k !== "Autre" && existing.some((p) => p.name === k || p.name === t(k));
   return (
-    <Sheet visible={visible} title={t("Nouveau lieu")} onClose={onClose} testID="new-place">
+    <Sheet visible={visible} title={t("Ajouter un lieu")} onClose={onClose} testID="new-place">
       <View style={{ gap: 14 }}>
-        <View style={[s.nameCard, { backgroundColor: colors.surfaceTertiary }]}>
-          <Pressable testID="new-place-icon" onPress={() => setPicking((x) => !x)} style={[s.iconBig, { backgroundColor: PLACE_TINT[icon] ?? colors.brandPrimary }]} hitSlop={6}>
-            <Lucide name={icon as any} size={24} color="#FFFFFF" />
-          </Pressable>
-          <View style={{ flex: 1, gap: 2 }}>
+        <View style={s.kinds}>
+          {KINDS.map((k) => {
+            const on = other && k.name === "Autre";
+            const off = taken(k.name);
+            return (
+              <Pressable
+                key={k.name}
+                testID={`new-place-kind-${k.icon}`}
+                disabled={off}
+                onPress={() => (k.name === "Autre" ? setOther(true) : go(t(k.name), k.icon))}
+                style={[s.kind, { backgroundColor: colors.surfaceTertiary, borderColor: on ? colors.brandPrimary : "transparent", opacity: off ? 0.4 : 1 }]}
+              >
+                <View style={[s.kindIcon, { backgroundColor: PLACE_TINT[k.icon] ?? colors.brandPrimary }]}>
+                  <Lucide name={k.icon as any} size={18} color="#FFFFFF" />
+                </View>
+                <Text style={s.kindText} numberOfLines={1}>{t(k.name)}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
+        {other ? (
+          <>
             <TextInput
               testID="new-place-name"
               value={name}
               onChangeText={setName}
-              placeholder={t("Nom du lieu")}
+              placeholder={t("Nom du lieu (Salle de sport, Chez mes parents…)")}
               placeholderTextColor={colors.muted}
               maxLength={30}
               autoFocus
-              style={[s.nameInput, { color: colors.onSurface }]}
+              style={[s.input, { backgroundColor: colors.surfaceTertiary, color: colors.onSurface }]}
               returnKeyType="next"
-              onSubmitEditing={() => go()}
+              onSubmitEditing={() => go(name, guessPlaceIcon(name))}
             />
-            <Text style={s.iconHint}>{t(picked ? "Touchez l’icône pour la changer" : "Icône choisie d’après le nom · touchez-la pour changer")}</Text>
-          </View>
-        </View>
-        {picking ? (
-          <View style={s.icons}>
-            {PLACE_ICONS.map((ic) => {
-              const on = ic === icon;
-              return (
-                <Pressable key={ic} testID={`new-place-icon-${ic}`} onPress={() => { setPicked(ic); setPicking(false); }} style={[s.iconPick, { backgroundColor: on ? (PLACE_TINT[ic] ?? colors.brandPrimary) : colors.surfaceTertiary }]}>
-                  <Lucide name={ic as any} size={18} color={on ? "#FFFFFF" : colors.onSurface} />
-                </Pressable>
-              );
-            })}
-          </View>
-        ) : null}
-        {free.length ? (
-          <>
-            <Text style={s.chipsHead}>{t("Ou en un toucher")}</Text>
-            <View style={s.suggest}>
-              {free.map((x) => (
-                <Pressable key={x.name} testID={`new-place-sugg-${x.icon}`} onPress={() => go(t(x.name), x.icon)} style={[s.sugg, { backgroundColor: colors.surfaceTertiary }]}>
-                  <Lucide name={x.icon as any} size={15} color={PLACE_TINT[x.icon] ?? colors.brandPrimary} />
-                  <Text style={s.suggText}>{t(x.name)}</Text>
-                </Pressable>
-              ))}
-            </View>
+            <PrimaryButton testID="new-place-next" label={t("Choisir l’adresse")} disabled={!name.trim()} onPress={() => go(name, guessPlaceIcon(name))} />
           </>
         ) : null}
-        <PrimaryButton testID="new-place-next" label={t("Choisir l’adresse")} disabled={!name.trim()} onPress={() => go()} />
+        <Text style={s.footer}>{t("Ensuite : une adresse, votre position ou la carte ; puis les lignes autour, à suivre d’un « + ».")}</Text>
       </View>
     </Sheet>
   );
@@ -183,38 +203,24 @@ function NewPlaceSheet({ visible, existing, onClose }: { visible: boolean; exist
 
 const useStyles = makeStyles((c) => ({
   head: { marginTop: 22, marginBottom: 8, paddingHorizontal: 16, fontFamily: fonts.regular, fontSize: 13, color: c.muted, textTransform: "uppercase", letterSpacing: 0.3 },
-  card: { borderRadius: 22, overflow: "hidden" },
-  place: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 14, paddingVertical: 10 },
-  thumb: { width: 48, height: 48, borderRadius: 12, overflow: "hidden" },
-  placeTop: { flexDirection: "row", alignItems: "center", gap: 6 },
-  placeName: { fontFamily: fonts.medium, fontSize: 16, color: c.onSurface, flexShrink: 1 },
-  placeSub: { fontFamily: fonts.regular, fontSize: 13, color: c.muted },
-  add: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 16, height: 50 },
-  addText: { fontFamily: fonts.medium, fontSize: 16 },
-  line: { flexDirection: "row", alignItems: "center", paddingLeft: 4 },
-  lineMain: { flex: 1, flexDirection: "row", alignItems: "center", gap: 12, paddingRight: 14, minHeight: 60, paddingVertical: 8 },
-  lineName: { fontFamily: fonts.medium, fontSize: 16, color: c.onSurface },
-  lineSub: { fontFamily: fonts.regular, fontSize: 13, color: c.muted },
-  min: { fontFamily: fonts.bold, fontSize: 16, color: c.onSurface, minWidth: 44, textAlign: "right" },
-  minUnit: { fontFamily: fonts.regular, fontSize: 13, color: c.muted },
-  minCol: { alignItems: "flex-end", gap: 1 },
-  live: { flexDirection: "row", alignItems: "center", gap: 3 },
-  liveText: { fontFamily: fonts.regular, fontSize: 13, color: c.muted },
-  sep: { height: 0.5, marginLeft: 16, backgroundColor: c.border },
-  reserve: { paddingHorizontal: 16, paddingVertical: 7 },
-  reserveText: { fontFamily: fonts.medium, fontSize: 13, color: c.muted },
-  empty: { borderRadius: 22, padding: 22, alignItems: "center", gap: 10 },
+  card: { borderRadius: 22, overflow: "hidden", marginTop: 14 },
+  plusBtn: { width: 32, height: 32, borderRadius: 16, alignItems: "center", justifyContent: "center" },
+  empty: { padding: 22, alignItems: "center", gap: 10 },
   emptyText: { fontFamily: fonts.regular, fontSize: 16, lineHeight: 22, color: c.muted, textAlign: "center" },
-  footer: { paddingHorizontal: 16, paddingTop: 8, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: c.muted },
-  suggest: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  sugg: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 12, height: 34, borderRadius: 14 },
-  suggText: { fontFamily: fonts.medium, fontSize: 13, color: c.onSurface },
+  place: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 14, paddingVertical: 11 },
+  placeName: { fontFamily: fonts.semibold, fontSize: 16.5, color: c.onSurface },
+  placeSub: { fontFamily: fonts.regular, fontSize: 13, color: c.muted },
+  line: { flexDirection: "row", alignItems: "center", gap: 12, paddingLeft: 14 },
+  badge: { width: 34, alignItems: "center" },
+  lineBody: { flex: 1, flexDirection: "row", alignItems: "center", gap: 10, minHeight: 48, paddingRight: 16 },
+  lineName: { flex: 1, fontFamily: fonts.medium, fontSize: 15.5, color: c.onSurface },
+  lineDir: { fontFamily: fonts.regular, color: c.muted },
+  min: { fontFamily: fonts.bold, fontSize: 17, color: c.onSurface },
+  minUnit: { fontFamily: fonts.regular, fontSize: 13, color: c.muted },
+  kinds: { flexDirection: "row", gap: 8 },
+  kind: { flex: 1, alignItems: "center", gap: 7, paddingVertical: 12, borderRadius: 16, borderWidth: 2 },
+  kindIcon: { width: 36, height: 36, borderRadius: 10, alignItems: "center", justifyContent: "center" },
+  kindText: { fontFamily: fonts.medium, fontSize: 13, color: c.onSurface },
   input: { height: 48, borderRadius: 14, paddingHorizontal: 14, fontFamily: fonts.regular, fontSize: 16 },
-  icons: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  iconPick: { width: 40, height: 40, borderRadius: 12, alignItems: "center", justifyContent: "center" },
-  nameCard: { flexDirection: "row", alignItems: "center", gap: 12, borderRadius: 18, padding: 12 },
-  iconBig: { width: 48, height: 48, borderRadius: 14, alignItems: "center", justifyContent: "center" },
-  nameInput: { fontFamily: fonts.medium, fontSize: 18, paddingVertical: 4 },
-  iconHint: { fontFamily: fonts.regular, fontSize: 12, lineHeight: 16, color: c.muted },
-  chipsHead: { fontFamily: fonts.regular, fontSize: 13, color: c.muted, textTransform: "uppercase", letterSpacing: 0.3, marginBottom: -4, paddingHorizontal: 4 },
+  footer: { paddingHorizontal: 4, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: c.muted },
 }));
