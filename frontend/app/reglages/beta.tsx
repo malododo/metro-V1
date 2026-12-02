@@ -87,6 +87,11 @@ export default function Beta() {
           {busy ? <ActivityIndicator /> : <PrimaryButton testID="beta-join" label="Rejoindre la bêta" onPress={join} disabled={code.trim().length < 4} />}
         </View>
         {admin}
+        {q.data?.claimable ? (
+          <Group footer="Personne n’organise encore la bêta. Ce téléphone en deviendra l’organisateur, et testeur en même temps.">
+            <Row testID="beta-organize" label="Organiser la bêta" onPress={() => router.push("/reglages/beta-testeurs" as any)} />
+          </Group>
+        ) : null}
       </SubPage>
     );
 

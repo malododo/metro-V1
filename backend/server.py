@@ -9231,7 +9231,15 @@ async def beta_claim(body: BetaDevice):
     if cfg.get("admin") and cfg["admin"] != body.device:
         raise HTTPException(403, "La bêta a déjà un organisateur.")
     await db.beta.update_one({"_id": "config"}, {"$set": {"admin": body.device, "code": cfg.get("code") or _beta_code()}}, upsert=True)
-    return {"ok": True}
+    # V12.1 : l'organisateur est aussi testeur (sans se donner un code à lui-même) ; l'appli reprend le jeton à la relecture
+    me = await db.beta_testers.find_one({"device": body.device})
+    if not me:
+        import secrets as _s
+        token = _s.token_urlsafe(18)
+        await db.beta_testers.insert_one({"device": body.device, "name": "Malo", "token": token, "joined": datetime.now(timezone.utc)})
+        _BETA["tok"].pop(token, None)
+        return {"ok": True, "token": token}
+    return {"ok": True, "token": me["token"]}
 
 
 async def _beta_admin(device: str) -> dict:
