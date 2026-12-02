@@ -23,7 +23,7 @@ INIT = f"""
 localStorage.setItem("device_id", {json.dumps(json.dumps(CODE))});
 localStorage.setItem("tutorial_seen", {json.dumps(json.dumps("1"))});
 localStorage.setItem("lang_pref", {json.dumps(json.dumps("fr"))});
-localStorage.setItem("news_seen", {json.dumps(json.dumps("12.0"))});
+localStorage.setItem("news_seen", {json.dumps(json.dumps("12.1"))});
 """
 done: list[str] = []
 # V10 (minutes GitHub) : « [captures:horaires,carte] » dans le message du commit ne refait que ces parties-là ;

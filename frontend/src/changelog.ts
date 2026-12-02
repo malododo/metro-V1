@@ -3,6 +3,18 @@ export type Release = { version: string; date: string; title: string; items: str
 
 export const CHANGELOG: Release[] = [
   {
+    version: "12.1",
+    date: "décembre 2026",
+    title: "Mes lieux, refait",
+    items: [
+      "Mes lieux : un lieu, une carte. En haut, le plan de ses lignes en fondu dans votre sens ; puis ses lignes avec les minutes en direct.",
+      "16 icônes pour vos lieux, une couleur au choix, l’icône devinée d’après l’adresse, ou un emoji, ou l’initiale.",
+      "Les petites pages de réglages montrent l’écran en haut : ce que change un réglage s’allume en orange.",
+      "Le compte, plus simple : vous en haut, vos écrans tout de suite, puis Moi, Sauvegarde et Sécurité.",
+      "Les feuilles redescendent toujours en douceur ; on change de page même en partant d’un raccourci.",
+    ],
+  },
+  {
     version: "12.0",
     date: "décembre 2026",
     title: "OptiGo Quai",
