@@ -15,7 +15,7 @@ import { useTheme } from "@/src/theme";
 
 export const PLACE_MAP_H = 380;
 const ZOOM = 16.4;
-const WALK_M = 320; // le cercle : un peu moins de 5 minutes à pied
+const WALK_M = 150; // le cercle de marche : environ 2 minutes à pied autour du lieu (la taille de la maquette)
 
 // mètres par point à l'écran, pour le moteur (tuiles de 512 points ; la caméra est à ZOOM - 1, comme la grande carte)
 const mPerPt = (lat: number) => (40075016 * Math.cos((lat * Math.PI) / 180)) / (512 * Math.pow(2, ZOOM - 1));
