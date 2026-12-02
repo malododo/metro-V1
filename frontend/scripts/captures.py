@@ -1438,8 +1438,10 @@ localStorage.setItem("around_open", {json.dumps(json.dumps("0"))});
         def v12(route, name, note, state="libre", wait=5000, after=None, bas=False):
             try:
                 page = ctx.new_page()
-                page.route("**/api/beta/**", lambda r, st=STATES[state]: r.fulfill(status=200, content_type="application/json", body=json.dumps(st)))
-                page.goto(f"{APP}{route}", wait_until="networkidle", timeout=90000)
+                body = json.dumps(STATES[state])
+                # Playwright donne (route, requête) : la réponse simulée est figée ici, pas en paramètre par défaut
+                page.route("**/api/beta/**", lambda r, *_: r.fulfill(status=200, content_type="application/json", body=body))
+                page.goto(f"{APP}{route}", wait_until="load", timeout=90000)
                 page.wait_for_timeout(wait)
                 if after:
                     after(page)
