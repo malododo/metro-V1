@@ -104,7 +104,9 @@ jobs:
           LABEL_IN: ${{ github.event.inputs.label }}
           CANAL: ${{ github.event.inputs.canal }}
         run: |
-          git fetch -q origin ota:refs/remotes/origin/ota || true
+          # V12.1 : « + » obligatoire (la branche ota est réécrite à chaque fois) ; sans lui la copie locale restait
+          # l'ancienne, la mise à jour reprenait le numéro 0001 et écrasait la précédente
+          git fetch -q origin +ota:refs/remotes/origin/ota || true
           LAST=$( (git ls-tree -d --name-only "origin/ota:updates/$APP_RUNTIME" 2>/dev/null || true) | sort | tail -1 )
           K=$(( 10#${LAST:-0} + 1 ))
           SEQ=$(printf "%04d" "$K")
@@ -143,6 +145,11 @@ jobs:
       - name: Ranger dans la branche « ota » (10 mises à jour par APK, les 3 derniers APK)
         run: |
           rm -rf /tmp/ota && mkdir -p /tmp/ota
+          git fetch -q origin +ota:refs/remotes/origin/ota || true
+          if git rev-parse -q --verify refs/remotes/origin/ota >/dev/null && git ls-tree -d --name-only "refs/remotes/origin/ota:updates/$APP_RUNTIME/$SEQ" >/dev/null 2>&1; then
+            echo "::error::Le dossier $APP_RUNTIME/$SEQ existe déjà dans la branche ota : la mise à jour précédente serait écrasée."
+            exit 1
+          fi
           if git rev-parse -q --verify refs/remotes/origin/ota >/dev/null; then git archive refs/remotes/origin/ota | tar -x -C /tmp/ota; fi
           mkdir -p "/tmp/ota/updates/$APP_RUNTIME/$SEQ"
           cp -r /tmp/out/. "/tmp/ota/updates/$APP_RUNTIME/$SEQ/"
