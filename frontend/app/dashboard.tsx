@@ -43,7 +43,7 @@ import { Tip } from "@/src/components/Tip";
 import { locale, t } from "@/src/i18n";
 import { PressableScale, Toggle } from "@/src/components/ui";
 import { HomeHScroll, HomeVScroll, type Scroller } from "@/src/components/HomeSwipe";
-import { HomeTabs } from "@/src/components/HomeTabs";
+import { HomeTabs, PILL_TOP } from "@/src/components/HomeTabs";
 import { ScreenPager } from "@/src/components/ScreenPager";
 import { screenLines } from "@/src/components/LineSheet";
 import { LineBadge } from "@/src/components/ui";
@@ -1031,7 +1031,7 @@ export default function Dashboard() {
                   pageScroll.current[i] = r;
                 }}
                 style={{ flex: 1 }}
-                contentContainerStyle={[s.content, { paddingBottom: insets.bottom + 150 }]}  // V11 (C02) : la dernière tuile passe au-dessus de la barre
+                contentContainerStyle={[s.content, { paddingBottom: insets.bottom + PILL_TOP + 16 }]}  // V12.1 (point 9) : la page s’arrête 16 points au-dessus de la pilule
                 showsVerticalScrollIndicator={false}
                 scrollEnabled={!tileEdit.dragging && !tileEdit.focus}
                 refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={inBand ? "#FFFFFF" : colors.muted} progressViewOffset={inBand ? insets.top : 0} />}
@@ -1619,7 +1619,8 @@ const useStyles = makeStyles((c) => ({
   lineMinC: { fontFamily: fonts.bold, fontSize: 22, letterSpacing: -0.4, color: c.onSurface },
   lineMinUnitC: { fontFamily: fonts.medium, fontSize: 14, letterSpacing: 0, color: c.onSurface },
   linesFoot: { borderTopWidth: StyleSheet.hairlineWidth, marginLeft: 16 },
-  aroundBarC: { paddingLeft: 0, paddingRight: 18, paddingVertical: 0, minHeight: 50, gap: 10 },
+  // V12.1 (point 14) : « Autour de moi » en bas de la carte des lignes respire autant que la 1re ligne en haut (+8 pt)
+  aroundBarC: { paddingLeft: 0, paddingRight: 18, paddingTop: 3, paddingBottom: 11, minHeight: 64, gap: 10 },
   aroundIconC: { width: 22, alignItems: "flex-start" },
   aroundBadgesC: { flexDirection: "row", gap: 12, marginRight: 4 },
   goGlow: { position: "absolute", top: -90, right: -60, width: 240, height: 240, borderRadius: 120, opacity: 0.16 },

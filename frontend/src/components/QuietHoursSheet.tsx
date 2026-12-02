@@ -1,7 +1,7 @@
 import Lucide from "@react-native-vector-icons/lucide";
 import { useState, useEffect } from "react";
 import { Animated, Modal, Pressable, View } from "react-native";
-import { SHEET_APRON, useSheetDrag } from "@/src/components/Sheet";
+import { SHEET_APRON, SheetDim, useSheetDrag } from "@/src/components/Sheet";
 import { Text } from "@/src/components/TText";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -44,7 +44,8 @@ export function QuietHoursSheet({
   }, [visible, start, end]);
 
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+    <Modal visible={drag.shown} transparent animationType="none" onRequestClose={onClose}>
+      <SheetDim fade={drag.fade} />
       <Pressable style={s.backdrop} onPress={onClose} testID="quiet-hours-backdrop">
         <Animated.View style={drag.style} {...drag.panHandlers}>
         <Pressable style={[s.sheet, { marginBottom: -SHEET_APRON, paddingBottom: SHEET_APRON + insets.bottom + 24 }]} testID="quiet-hours-sheet">
@@ -86,7 +87,7 @@ function TimeRow({ label, value, onChange, testID }: { label: string; value: str
 }
 
 const useStyles = makeStyles((c) => ({
-  backdrop: { flex: 1, backgroundColor: c.backdrop, justifyContent: "flex-end" },
+  backdrop: { flex: 1, justifyContent: "flex-end" },
   sheet: { backgroundColor: c.surface, borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingHorizontal: 24, paddingTop: 12, gap: 16 },
   grabber: { alignSelf: "center", width: 36, height: 5, borderRadius: 100, backgroundColor: c.border },
   title: { fontFamily: fonts.bold, fontSize: 24, letterSpacing: -0.6, color: c.onSurface },

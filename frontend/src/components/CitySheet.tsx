@@ -1,7 +1,7 @@
 import Lucide from "@react-native-vector-icons/lucide";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, Animated, Modal, Pressable, ScrollView, View } from "react-native";
-import { SHEET_APRON, useKeyboardLift, useSheetDrag } from "@/src/components/Sheet";
+import { SHEET_APRON, useKeyboardLift, SheetDim, useSheetDrag } from "@/src/components/Sheet";
 import { Text, TextInput } from "@/src/components/TText";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -56,7 +56,8 @@ export function CitySheet({
   const list = results ?? PRESET_CITIES;
 
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
+    <Modal visible={drag.shown} transparent animationType="none" onRequestClose={onClose} statusBarTranslucent>
+      <SheetDim fade={drag.fade} />
       <View style={{ flex: 1 }} onLayout={lift.onLayout}>
       <Pressable style={s.backdrop} onPress={onClose} testID="city-sheet-backdrop">
         <Animated.View style={drag.style} {...drag.panHandlers}>
@@ -114,7 +115,7 @@ export function CitySheet({
 }
 
 const useStyles = makeStyles((c) => ({
-  backdrop: { flex: 1, backgroundColor: c.backdrop, justifyContent: "flex-end" },
+  backdrop: { flex: 1, justifyContent: "flex-end" },
   sheet: { backgroundColor: c.surface, borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingHorizontal: 24, paddingTop: 12, gap: 14 },
   grabber: { alignSelf: "center", width: 36, height: 5, borderRadius: 100, backgroundColor: c.border },
   title: { fontFamily: fonts.bold, fontSize: 24, letterSpacing: -0.6, color: c.onSurface },

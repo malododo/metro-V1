@@ -7,7 +7,7 @@
 import Lucide from "@react-native-vector-icons/lucide";
 import { useEffect, useState } from "react";
 import { Modal, Pressable, ScrollView, View, Animated, useWindowDimensions } from "react-native";
-import { SHEET_APRON, useKeyboardLift, useSheetDrag } from "@/src/components/Sheet";
+import { SHEET_APRON, useKeyboardLift, SheetDim, useSheetDrag } from "@/src/components/Sheet";
 import { Text, TextInput } from "@/src/components/TText";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -170,7 +170,8 @@ export function AlarmSheet({
   };
 
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
+    <Modal visible={drag.shown} transparent animationType="none" onRequestClose={onClose} statusBarTranslucent>
+      <SheetDim fade={drag.fade} />
       <View style={{ flex: 1 }} onLayout={lift.onLayout}>
         <Pressable style={s.backdrop} onPress={onClose} testID="alarm-backdrop">
           <Animated.View style={drag.style} {...drag.panHandlers}>
@@ -310,7 +311,7 @@ export function AlarmSheet({
 }
 
 const useStyles = makeStyles((c) => ({
-  backdrop: { flex: 1, backgroundColor: c.backdrop, justifyContent: "flex-end" },
+  backdrop: { flex: 1, justifyContent: "flex-end" },
   sheet: { backgroundColor: c.surface, borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingHorizontal: 20, paddingTop: 8 },
   grabber: { alignSelf: "center", width: 36, height: 5, borderRadius: 100, backgroundColor: c.border },
   head: { height: 52, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },

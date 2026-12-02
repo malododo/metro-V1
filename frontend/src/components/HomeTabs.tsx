@@ -16,6 +16,10 @@ import { HomeSwipeContext } from "@/src/components/HomeSwipe";
 // Sans l'un ni l'autre : la couleur de l'appli (bleu) — c'est le cas de l'onglet Téléphone.
 export type HomeTab = { key: string; label: string; icon: string; tint?: string; halo?: string };
 
+// V12.1 : le haut de la pilule au-dessus du bas sûr de l'écran (14 de marge + 4 + 46 + 4) ; l'accueil s'arrête 16 points
+// au-dessus
+export const PILL_TOP = 68;
+
 const SPRING = { damping: 24, stiffness: 220, mass: 0.9 };
 
 // V11 (Q02) : le glissement d'un accueil à l'autre passe par la gestion des gestes native (et non plus par le fil

@@ -1,7 +1,7 @@
 // Choix par icônes, comme le Centre de contrôle : une pastille de couleur et deux ou trois mots, rien de plus.
 import Lucide from "@react-native-vector-icons/lucide";
 import { Animated, Modal, Pressable, View } from "react-native";
-import { SHEET_APRON, useSheetDrag } from "@/src/components/Sheet";
+import { SHEET_APRON, SheetDim, useSheetDrag } from "@/src/components/Sheet";
 import { Text } from "@/src/components/TText";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -49,7 +49,8 @@ export function IconSheet<T extends string>({ visible, title, options, value, on
   const drag = useSheetDrag(onClose, visible);
   const g = useGrouped();
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+    <Modal visible={drag.shown} transparent animationType="none" onRequestClose={onClose}>
+      <SheetDim fade={drag.fade} />
       <Pressable style={s.backdrop} onPress={onClose} testID={`${testID}-backdrop`}>
         <Animated.View style={drag.style} {...drag.panHandlers}>
         <Pressable style={[s.sheet, { backgroundColor: g.page, marginBottom: -SHEET_APRON, paddingBottom: SHEET_APRON + insets.bottom + 20 }]} testID={testID}>
@@ -71,7 +72,7 @@ const useStyles = makeStyles((c) => ({
   tile: { alignItems: "center", gap: 7 },
   tileIcon: { width: 60, height: 60, borderRadius: 16, borderWidth: 2, alignItems: "center", justifyContent: "center" },
   tileLabel: { fontFamily: fonts.medium, fontSize: 12, lineHeight: 15, color: c.muted, textAlign: "center" },
-  backdrop: { flex: 1, backgroundColor: c.backdrop, justifyContent: "flex-end" },
+  backdrop: { flex: 1, justifyContent: "flex-end" },
   sheet: { borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingHorizontal: 20, paddingTop: 12, gap: 18 },
   grabber: { alignSelf: "center", width: 36, height: 5, borderRadius: 100, backgroundColor: c.border },
   title: { fontFamily: fonts.bold, fontSize: 22, letterSpacing: -0.5, color: c.onSurface, textAlign: "center" },

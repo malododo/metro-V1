@@ -1,6 +1,6 @@
 import Lucide from "@react-native-vector-icons/lucide";
 import { Animated, Modal, Pressable, ScrollView, View } from "react-native";
-import { SHEET_APRON, useSheetDrag } from "@/src/components/Sheet";
+import { SHEET_APRON, SheetDim, useSheetDrag } from "@/src/components/Sheet";
 import { Text } from "@/src/components/TText";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -28,7 +28,8 @@ export function OptionSheet<T extends string>({
   const insets = useSafeAreaInsets();
   const drag = useSheetDrag(onClose, visible);
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+    <Modal visible={drag.shown} transparent animationType="none" onRequestClose={onClose}>
+      <SheetDim fade={drag.fade} />
       <Pressable style={s.backdrop} onPress={onClose} testID={`${testID}-backdrop`}>
         <Animated.View style={drag.style} {...drag.panHandlers}>
         <Pressable style={[s.sheet, { marginBottom: -SHEET_APRON, paddingBottom: SHEET_APRON + insets.bottom + 16 }]} testID={testID}>
@@ -60,7 +61,7 @@ export function OptionSheet<T extends string>({
 }
 
 const useStyles = makeStyles((c) => ({
-  backdrop: { flex: 1, backgroundColor: c.backdrop, justifyContent: "flex-end" },
+  backdrop: { flex: 1, justifyContent: "flex-end" },
   sheet: { backgroundColor: c.surface, borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingHorizontal: 24, paddingTop: 12, gap: 16 },
   grabber: { alignSelf: "center", width: 36, height: 5, borderRadius: 100, backgroundColor: c.border },
   title: { fontFamily: fonts.bold, fontSize: 24, letterSpacing: -0.6, color: c.onSurface },

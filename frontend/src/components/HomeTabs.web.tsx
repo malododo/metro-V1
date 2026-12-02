@@ -18,6 +18,9 @@ import { tileEditState } from "@/src/tileEdit";
 // Sans l'un ni l'autre : la couleur de l'appli (bleu) — c'est le cas de l'onglet Téléphone.
 export type HomeTab = { key: string; label: string; icon: string; tint?: string; halo?: string };
 
+// V12.1 : le haut de la pilule au-dessus du bas sûr (voir HomeTabs.tsx)
+export const PILL_TOP = 68;
+
 export function HomeTabs({ tabs, index, onChange, render, locked = false }: { tabs: HomeTab[]; index: number; onChange: (i: number) => void; render: (i: number) => React.ReactNode; locked?: boolean }) {
   const s = useStyles();
   const { colors, scheme } = useTheme();

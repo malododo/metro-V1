@@ -1,7 +1,7 @@
 // Feuille qui monte du bas (style iOS), un calendrier mensuel compact, et le cercle d'initiales des contacts.
 import Lucide from "@react-native-vector-icons/lucide";
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { Animated, Dimensions, Keyboard, Modal, PanResponder, Platform, Pressable, ScrollView, StatusBar, StyleSheet, useWindowDimensions, View } from "react-native";
+import { Animated, Dimensions, Easing, Keyboard, Modal, PanResponder, Platform, Pressable, ScrollView, StatusBar, StyleSheet, useWindowDimensions, View } from "react-native";
 import { Text } from "@/src/components/TText";
 import { ScrollLock, ScrollNudge } from "@/src/components/ScrollLock";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -54,20 +54,49 @@ export function useKeyboardLift(visible: boolean) {
 export const SHEET_APRON = 48;
 export function useSheetDrag(onClose: () => void, visible: boolean) {
   const drag = useRef(new Animated.Value(stillFrame("sheetY") ?? 0)).current;
-  const live = useRef({ onClose, top: true, locked: false });
+  // V12.1 (point 10) : le fond assombri a sa propre valeur (il s'éclaircit pendant que la feuille redescend), et la
+  // fenêtre reste ouverte (`shown`) le temps que la feuille soit sortie de l'écran
+  const fade = useRef(new Animated.Value(visible ? 1 : 0)).current;
+  const [shown, setShown] = useState(visible);
+  const live = useRef({ onClose, top: true, locked: false, shown: visible });
   live.current.onClose = onClose;
   // 8.0 : la feuille monte d'en bas avec un ressort (le fond, lui, s'assombrit en fondu) — au lieu de glisser d'un bloc
   // avec son fond gris
   useLayoutEffect(() => {
+    const still = (globalThis as any).__STATIC || reduceMotionNow();
     if (visible) {
       live.current.top = true;
-      // « Réduire les animations » : la feuille est là, le fond s'assombrit en fondu (Modal)
-      if ((globalThis as any).__STATIC || reduceMotionNow()) return drag.setValue(stillFrame("sheetY") ?? 0);
+      live.current.shown = true;
+      setShown(true);
+      fade.stopAnimation();
+      // « Réduire les animations » : la feuille est là, le fond s'assombrit en fondu
+      if (still) {
+        drag.setValue(stillFrame("sheetY") ?? 0);
+        if ((globalThis as any).__STATIC) return fade.setValue(1);
+        return Animated.timing(fade, { toValue: 1, duration: 180, useNativeDriver: true }).start();
+      }
       drag.setValue(Math.min(700, Dimensions.get("window").height * 0.7));
+      Animated.timing(fade, { toValue: 1, duration: 220, useNativeDriver: true }).start();
       // amortissement ≈ 0,69 : environ 5 % de dépassement (une trentaine de points), puis la feuille se pose
       Animated.spring(drag, { toValue: 0, useNativeDriver: true, damping: 20, stiffness: 230, mass: 0.9 }).start();
+      return;
     }
-  }, [visible, drag]);
+    if (!live.current.shown) return;
+    // V12.1 (point 10) : fermée de n'importe quelle façon (toucher à côté, OK, retour) : la feuille redescend en 0,25 s
+    // pendant que le fond s'éclaircit, comme quand on la tire au doigt. Animations réduites : un simple fondu.
+    const done = () => {
+      live.current.shown = false;
+      setShown(false);
+    };
+    if ((globalThis as any).__STATIC) return done();
+    const out = still
+      ? Animated.timing(fade, { toValue: 0, duration: 160, useNativeDriver: true })
+      : Animated.parallel([
+          Animated.timing(drag, { toValue: Dimensions.get("window").height, duration: 250, easing: Easing.in(Easing.cubic), useNativeDriver: true }),
+          Animated.timing(fade, { toValue: 0, duration: 250, useNativeDriver: true }),
+        ]);
+    out.start(done);
+  }, [visible, drag, fade]);
   const pan = useMemo(
     () =>
       PanResponder.create({
@@ -78,7 +107,7 @@ export function useSheetDrag(onClose: () => void, visible: boolean) {
         onPanResponderRelease: (_e, g) => {
           if (g.dy > 110 || g.vy > 0.9) {
             Keyboard.dismiss();
-            Animated.timing(drag, { toValue: 900, duration: 200, useNativeDriver: true }).start(() => live.current.onClose());
+            Animated.timing(drag, { toValue: Dimensions.get("window").height, duration: 200, useNativeDriver: true }).start(() => live.current.onClose());
           } else Animated.spring(drag, { toValue: 0, useNativeDriver: true, speed: 18, bounciness: 5 }).start();
         },
         onPanResponderTerminate: () => Animated.spring(drag, { toValue: 0, useNativeDriver: true }).start(),
@@ -86,6 +115,10 @@ export function useSheetDrag(onClose: () => void, visible: boolean) {
     [drag],
   );
   return {
+    /** la fenêtre de la feuille (Modal visible) : reste ouverte pendant la descente */
+    shown: visible || shown,
+    /** l'opacité du fond assombri (à donner à SheetDim) */
+    fade,
     // V10.5 : pendant qu'on réordonne une liste au doigt dans la feuille, elle ne se ferme pas en glissant vers le bas
     lock: (on: boolean) => {
       live.current.locked = on;
@@ -97,6 +130,13 @@ export function useSheetDrag(onClose: () => void, visible: boolean) {
     },
     scrollEventThrottle: 16,
   };
+}
+
+/** V12.1 : le fond assombri des feuilles, qui s'éclaircit pendant que la feuille redescend (le fond touché pour fermer
+ *  reste à chaque feuille, transparent, par-dessus) */
+export function SheetDim({ fade }: { fade: Animated.Value }) {
+  const { colors } = useTheme();
+  return <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: colors.backdrop, opacity: fade }]} />;
 }
 
 // Feuille du bas : on la ferme d'un glissement vers le bas (par sa poignée, ou partout quand son contenu ne défile pas),
@@ -151,7 +191,8 @@ export function Sheet({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visible]);
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
+    <Modal visible={drag.shown} transparent animationType="none" onRequestClose={onClose} statusBarTranslucent>
+      <SheetDim fade={drag.fade} />
       <View style={{ flex: 1 }} onLayout={onLayout}>
         {/* V11 (BUG 3) : le fond qu'on touche pour fermer est posé DERRIÈRE la feuille, et non plus autour d'elle. Avant, la
             liste était dans deux « Pressable » imbriqués (le fond, puis la feuille pour ne pas fermer) : sur Android, ils
@@ -274,7 +315,7 @@ export function Initials({ name, size = 32, tint }: { name: string; size?: numbe
 }
 
 const useStyles = makeStyles((c) => ({
-  backdrop: { flex: 1, backgroundColor: c.backdrop, justifyContent: "flex-end" },
+  backdrop: { flex: 1, justifyContent: "flex-end" },
   sheet: { backgroundColor: c.surface, borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingHorizontal: 20, paddingTop: 12, gap: 14 },
   grabZone: { alignSelf: "stretch", alignItems: "center", paddingBottom: 2, marginTop: -4, paddingTop: 4 },
   grabber: { alignSelf: "center", width: 36, height: 5, borderRadius: 100, backgroundColor: c.border },

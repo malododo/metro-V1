@@ -446,6 +446,9 @@ function GridTile<K extends string>(p: {
     block: home ? home.pan : undefined,
     activateAfterLongPress: p.editing ? 0 : 400,
     minDistance: p.editing ? 6 : 0,
+    // V12.1 (point 9) : le doigt part (plus de 10 points) avant les 0,4 s de l'appui long : le raccourci lâche tout de
+    // suite (le geste échoue) et c'est la page qui glisse ou défile. Seul un appui long tenu garde le raccourci.
+    ...(p.editing ? {} : { failOffsetX: [-10, 10] as [number, number], failOffsetY: [-10, 10] as [number, number] }),
     onActivate: () => {
       "worklet";
       moving.value = 0;
