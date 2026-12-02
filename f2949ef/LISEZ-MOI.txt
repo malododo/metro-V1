@@ -1,0 +1,17 @@
+Captures de la vraie appli (version web, taille téléphone), 2026-12-02 08:57 UTC
+01-v121-lieux.png : Mes lieux : une carte par lieu, le plan de ligne en fondu, un seul +
+02-v121-lieux-bas.png : Mes lieux : une carte par lieu, le plan de ligne en fondu, un seul + (bas)
+03-v121-ajouter.png : Ajouter un lieu : son type en un toucher
+04-v121-ajouter-autre.png : Ajouter un lieu › Autre : le nom
+05-v121-lieu.png : La page du lieu : la carte en grand, le cercle de marche, le nom dessous
+06-v121-lieu-bas.png : La page du lieu : la carte en grand, le cercle de marche, le nom dessous (bas)
+07-v121-icone.png : Nom et icône : les 16 icônes par familles
+08-v121-icone-plus.png : Nom et icône (bas) : la couleur, devinée, emoji, initiale
+09-v121-informations.png : Informations : l'aperçu en haut ; « Temps de marche » touché s'allume en orange
+10-v121-separation.png : Séparation : l'aperçu en haut, le choix s'allume en orange
+11-v121-compte.png : Le compte refait : toi en haut, Mes écrans, Moi, Sauvegarde, Sécurité
+12-v121-compte-bas.png : Le compte refait : toi en haut, Mes écrans, Moi, Sauvegarde, Sécurité (bas)
+13-v121-securite.png : Compte › Mot de passe et appareils
+14-v121-apparence.png : Apparence : la couleur du profil est ici maintenant
+15-v121-apparence-bas.png : Apparence : la couleur du profil est ici maintenant (bas)
+16-v121-accueil.png : Accueil : la page s'arrête 16 points au-dessus de la pilule
