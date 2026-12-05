@@ -1,0 +1,50 @@
+# V12 (5/12) : sur le serveur netcup (le runner y tourne : aucune minute GitHub), le relevé avant le ménage et le passage
+# de la base d'Atlas au serveur. Rien n'est effacé ici : ce relevé dit ce qui sert et ce qui ne sert plus (volumes,
+# images), par où partent les e-mails (sans aucun secret : /api/mail/status ne donne ni mot de passe ni clé), et l'état
+# des copies de la base. Le relevé va sur la branche « captures » (dossier etat/).
+name: Ménage du serveur (relevé)
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  releve:
+    runs-on: [self-hosted, netcup]
+    timeout-minutes: 10
+    steps:
+      - name: Relevé
+        run: |
+          OUT="$RUNNER_TEMP/menage.txt"
+          {
+            echo "# Relevé avant ménage — $(date -u '+%Y-%m-%d %H:%M UTC')"
+            echo; echo "## Disque"; df -h / | sed 1d | awk '{print "total "$2", utilisé "$3", libre "$4" ("$5")"}'
+            echo; echo "## Conteneurs"; docker ps -a --format '{{.Names}}  {{.Image}}  {{.Status}}'
+            echo; echo "## Volumes (nom · utilisé par · taille · projet compose)"
+            USED=$(docker ps -aq | xargs -r docker inspect --format '{{range .Mounts}}{{.Name}} {{end}}' | tr ' ' '\n' | sort -u)
+            docker system df -v --format '{{range .Volumes}}{{.Name}}|{{.Size}}|{{.Links}}{{"\n"}}{{end}}' 2>/dev/null | grep -v '^$' | while IFS='|' read -r n sz ln; do
+              p=$(docker volume inspect --format '{{index .Labels "com.docker.compose.project"}}' "$n" 2>/dev/null)
+              u=$(echo "$USED" | grep -qx "$n" && echo "EN SERVICE" || echo "libre")
+              echo "$n · $u · $sz · ${p:-aucun}"
+            done
+            echo; echo "## Images (dépôt:étiquette · taille · utilisée par un conteneur ?)"
+            IMGS=$(docker ps -a --format '{{.Image}}' | sort -u)
+            docker images --format '{{.Repository}}:{{.Tag}}|{{.Size}}|{{.ID}}' | while IFS='|' read -r n sz id; do
+              u=$(echo "$IMGS" | grep -qx "$n" && echo "EN SERVICE" || echo "libre"); echo "$n · $sz · $u"; done
+            echo; echo "## Cache de construction"; docker system df | sed -n '1p;/Build Cache/p'
+            echo; echo "## Les e-mails (/api/mail/status : sans mot de passe ni clé)"
+            curl -fsS --max-time 20 https://optigoing.fr/api/mail/status | python3 -m json.tool || echo "(statut injoignable)"
+            echo; echo "## Les copies de la base (dossier réservé à root, lu sans rien changer)"
+            docker run --rm -v /opt:/o:ro alpine:3.20 sh -c 'ls -la /o/quai-backup 2>/dev/null | tail -n 6 || echo "(aucune)"; ls -la /o/quai-backups 2>/dev/null | tail -n 3 || true'
+            echo; echo "## La base utilisée (le nom de l'hôte seulement, jamais l'adresse complète)"
+            docker exec deploy-api-1 python -c "import os,re; u=os.environ.get('MONGO_URL',''); h=re.sub(r'^.*@','',u).split('/')[0].split('?')[0]; print('Atlas (mongodb.net)' if 'mongodb.net' in h else ('ce serveur' if h.startswith('mongo') else 'autre'))" 2>/dev/null || echo "(illisible)"
+          } > "$OUT" 2>&1
+          cat "$OUT"
+      - name: Ranger le relevé sur la branche « captures »
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          cd "$RUNNER_TEMP"
+          rm -rf cap && git clone -q --depth 1 --branch captures "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}" cap
+          mkdir -p cap/etat && cp menage.txt "cap/etat/menage-$(date -u +%Y%m%d-%H%M).txt"
+          cd cap && git config user.name "Ménage" && git config user.email "actions@github.com"
+          git add -A && git commit -qm "Relevé avant ménage" && git push -q origin captures
