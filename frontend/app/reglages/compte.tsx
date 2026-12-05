@@ -606,13 +606,13 @@ function MePage() {
         <Row testID="account-rename" icon="user" tint={TINT.gray} label="Nom" value={acc.name || ""} onPress={() => (setText(acc.name ?? ""), setEdit("name"))} />
         <Row
           testID="account-birthday"
-          icon="gift"
-          tint={TINT.pink}
+          icon="cake"
+          tint={TINT.purple}
           label="Anniversaire"
           value={acc.birthday ? birthdayLabel(acc.birthday) : "Ajouter"}
           onPress={() => (setBd(acc.birthday ? { day: acc.birthday.day, month: acc.birthday.month, year: acc.birthday.year ?? 0 } : { day: 1, month: 1, year: 0 }), setBdSheet(true))}
         />
-        <Row testID="account-city" icon="building-2" tint={TINT.teal} label="Ville" value={acc.city || "Ajouter"} onPress={() => (setText(acc.city ?? ""), setEdit("city"))} />
+        <Row testID="account-city" icon="globe" tint={TINT.teal} label="Ville" value={acc.city || "Ajouter"} onPress={() => (setText(acc.city ?? ""), setEdit("city"))} />
         <MenuRow
           testID="account-pace"
           icon="footprints"
@@ -645,7 +645,7 @@ function MePage() {
 
       <Sheet visible={edit != null} title={edit === "city" ? "Ville" : "Nom"} onClose={() => setEdit(null)} testID="account-text-sheet">
         <View style={s.sheetCard}>
-          <Field icon={edit === "city" ? "building-2" : "user"} value={text} onChange={(x) => setText(x.slice(0, 40))} placeholder={edit === "city" ? "Ville (météo, réseau)" : "Prénom"} testID="account-text" auto={edit === "name" ? "name" : undefined} />
+          <Field icon={edit === "city" ? "globe" : "user"} value={text} onChange={(x) => setText(x.slice(0, 40))} placeholder={edit === "city" ? "Ville (météo, réseau)" : "Prénom"} testID="account-text" auto={edit === "name" ? "name" : undefined} />
         </View>
         <View style={{ marginTop: 14 }}>
           <PrimaryButton testID="account-text-save" label="Enregistrer" disabled={edit === "name" && !text.trim()} onPress={saveText} />
