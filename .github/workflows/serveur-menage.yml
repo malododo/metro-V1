@@ -16,7 +16,9 @@ jobs:
         run: |
           OUT="$RUNNER_TEMP/menage.txt"
           {
-            echo "# Relevé avant ménage — $(date -u '+%Y-%m-%d %H:%M UTC')"
+            echo "# Relevé du serveur — $(date -u '+%Y-%m-%d %H:%M UTC')"
+            echo; echo "## Tâches uniques faites par le serveur (deploy/once)"
+            for f in /opt/quai-once/*.log; do [ -f "$f" ] && { echo "### $(basename "$f" .log)"; cat "$f"; echo; }; done 2>/dev/null || echo "(aucune)"
             echo; echo "## Disque"; df -h / | sed 1d | awk '{print "total "$2", utilisé "$3", libre "$4" ("$5")"}'
             echo; echo "## Conteneurs"; docker ps -a --format '{{.Names}}  {{.Image}}  {{.Status}}'
             echo; echo "## Volumes (nom · utilisé par · taille · projet compose)"

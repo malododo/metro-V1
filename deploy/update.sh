@@ -56,6 +56,19 @@ cd /opt/quai
 bash deploy/web-copy.sh
 # V12 (1/12) : la veille du serveur (mémoire, temps de réponse, e-mail d'alerte) ; elle mesure toutes les 10 minutes
 bash deploy/veille.sh || true
+# V12 (6/12) : les tâches à faire UNE seule fois (deploy/once/*.sh), lancées ici en root, chacune une fois pour toutes
+# (même si elle échoue : elle dit pourquoi, on en écrit une autre). Le journal, sans aucun secret (les adresses de base
+# sont masquées), est lisible dans /opt/quai-once, y compris par le runner de GitHub qui le relève.
+mkdir -p /opt/quai-once && chmod 755 /opt/quai-once
+for t in /opt/quai/deploy/once/*.sh; do
+  [ -f "$t" ] || continue
+  n=$(basename "$t" .sh)
+  [ -f "/opt/quai-once/$n.done" ] && continue
+  touch "/opt/quai-once/$n.done"
+  echo "Tâche unique : $n"
+  (bash "$t" 2>&1 || echo "(sortie en erreur)") | sed -E 's#mongodb(\+srv)?://[^ "]*#mongodb://•••#g' > "/opt/quai-once/$n.log" || true
+  chmod 644 "/opt/quai-once/$n.log" || true
+done
 # V11 (D24) : une fois par semaine, le ménage de Docker (relevé du 29/11 : 7,9 Go de volumes sans conteneur, 1 Go de cache de construction ;
 # l'image des captures reste). Les volumes nommés en service (base, caches, Caddy) ne sont pas touchés.
 STAMP=/opt/quai-prune.stamp
@@ -75,7 +88,15 @@ if [ ! -f "$BSTAMP" ] || [ -n "$(find "$BSTAMP" -mmin +1380 2>/dev/null)" ]; the
   if [ -n "$MURL" ]; then
     mkdir -p "$BK" && chmod 700 "$BK"
     F="$BK/base-$(date +%Y%m%d).archive.gz"
-    if docker run --rm --network host -v "$BK:/b" mongo:7 mongodump --quiet --uri "$MURL" --gzip --archive="/b/$(basename "$F")" >/dev/null 2>&1; then
+    # V12 (6/12) : la base est sur ce serveur (conteneur « mongo », sans port ouvert) : la copie se fait dans son conteneur
+    if [ "${MURL#mongodb://mongo:}" != "$MURL" ]; then
+      DBN=$( (grep -E '^DB_NAME=' /opt/quai/deploy/.env 2>/dev/null || true) | tail -1 | cut -d= -f2-); DBN=${DBN:-metro}
+      BOK=0; (cd /opt/quai/deploy && docker compose exec -T mongo mongodump --db="$DBN" --archive --gzip --quiet > "$F.tmp") && [ -s "$F.tmp" ] && mv "$F.tmp" "$F" && BOK=1
+      rm -f "$F.tmp"
+    else
+      BOK=0; docker run --rm --network host -v "$BK:/b" mongo:7 mongodump --quiet --uri "$MURL" --gzip --archive="/b/$(basename "$F")" >/dev/null 2>&1 && BOK=1
+    fi
+    if [ "$BOK" = 1 ]; then
       chmod 600 "$F"; touch "$BSTAMP"; echo "Copie de la base faite"
       find "$BK" -name 'base-*.archive.gz' -mtime +14 -delete
     else
