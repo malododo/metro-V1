@@ -29,6 +29,9 @@ const Native = requireOptionalNativeModule<{
   autostartState?(): string;
   openAddAccount(): boolean;
   pinWidget(name: string): boolean;
+  syncIconExtras?(name: string, design: string, tint: string): boolean;
+  tuneMaps?(baseMs: number, threshold: number): boolean;
+  onWifi?(): boolean;
 }>("AppIcon");
 
 const call = <T,>(f: () => T, fallback: T): T => {
@@ -128,6 +131,14 @@ export function getAppIcon(all: string[], fallback: string): string {
     return fallback;
   }
 }
+
+// V12 (point 7) : la petite icône des notifications et la vignette des applis récentes suivent l'icône choisie
+export const syncIconExtras = (name: string, design: string, tint: string) =>
+  call(() => (Native?.syncIconExtras ? Native.syncIconExtras(name, design, tint) : false), false);
+// V12 (point 2) : l'élan de la carte (lancé plus long et plus doux, zoom qui continue après le lâcher)
+// V12 (point 2) : sur un réseau sans compteur (Wi-Fi) ? Faux si on ne peut pas savoir (rien n'est alors téléchargé)
+export const onWifi = () => call(() => (Native?.onWifi ? Native.onWifi() : false), false);
+export const tuneMaps = (baseMs: number, threshold: number) => call(() => (Native?.tuneMaps ? Native.tuneMaps(baseMs, threshold) : false), false);
 
 // Tuile « Pause de l'écran » du volet rapide d'Android
 export function setTileConfig(api: string, device: string, pin: string) {

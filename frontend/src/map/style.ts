@@ -236,10 +236,11 @@ export function mapStyle(o: StyleOpts): MapStyle {
       paint: { "line-color": p.parkLine, "line-width": lin(12, 0.4, 14, 1.2, 18, 2.6), "line-opacity": lin(12, 0, 13, 1) } },
     // 10.0 Cartoon : des arbres ronds semés dans les parcs et les bois (l'image est dessinée par la page, voir treeImage)
     ...(p.tree && !sat ? [
-      { id: "park-trees", type: "fill", source: "omt", "source-layer": "park", minzoom: 13,
-        paint: { "fill-pattern": treeImage(p), "fill-opacity": lin(13, 0, 14.5, 1), "fill-antialias": false } },
-      { id: "wood-trees", type: "fill", source: "omt", "source-layer": "landcover", minzoom: 13, filter: cls("wood"),
-        paint: { "fill-pattern": treeImage(p), "fill-opacity": lin(13, 0, 14.5, 1), "fill-antialias": false } },
+      // V12 (point 2, carte plus fluide) : les arbres seulement de très près
+      { id: "park-trees", type: "fill", source: "omt", "source-layer": "park", minzoom: 14.5,
+        paint: { "fill-pattern": treeImage(p), "fill-opacity": lin(14.5, 0, 15.5, 1), "fill-antialias": false } },
+      { id: "wood-trees", type: "fill", source: "omt", "source-layer": "landcover", minzoom: 14.5, filter: cls("wood"),
+        paint: { "fill-pattern": treeImage(p), "fill-opacity": lin(14.5, 0, 15.5, 1), "fill-antialias": false } },
     ] as Layer[] : []),
     { id: "landuse", type: "fill", source: "omt", "source-layer": "landuse", minzoom: 9,
       filter: cls("hospital", "school", "university", "college", "kindergarten", "industrial", "commercial", "retail", "garages", "railway", "cemetery", "pitch", "playground", "stadium", "track", "golf", "zoo", "theme_park"),
@@ -261,7 +262,7 @@ export function mapStyle(o: StyleOpts): MapStyle {
       paint: { "line-color": p.runway, "line-width": exp(1.5, 10, ["match", ["get", "class"], "runway", 1, 0.25], 12, ["match", ["get", "class"], "runway", 3, 0.5], 16, ["match", ["get", "class"], "runway", 30, 8]) } },
     { id: "building", type: "fill", source: "omt", "source-layer": "building", minzoom: 13.6, layout: vis(!sat),
       paint: { "fill-color": p.bld, "fill-outline-color": p.bldLine, "fill-opacity": lin(13.6, 0, 14.4, transport ? 0.7 : 1) } },
-    { id: "building-3d", type: "fill-extrusion", source: "omt", "source-layer": "building", minzoom: 14.6, filter: ["!=", ["get", "hide_3d"], true],
+    { id: "building-3d", type: "fill-extrusion", source: "omt", "source-layer": "building", minzoom: 15.4, // V12 : la 3D de plus près filter: ["!=", ["get", "hide_3d"], true],
       layout: vis(!sat && !simple),
       paint: {
         "fill-extrusion-color": p.bld3d,
@@ -325,12 +326,12 @@ export function mapStyle(o: StyleOpts): MapStyle {
     { id: "water-name", type: "symbol", source: "omt", "source-layer": "water_name", filter: ["==", ["geometry-type"], "Point"],
       layout: { "text-field": name, "text-font": I, "text-size": ["match", ["get", "class"], ["ocean", "sea"], 14, 12], "text-letter-spacing": 0.08, "text-max-width": 6 },
       paint: { "text-color": p.waterLabel, "text-halo-color": p.halo, "text-halo-width": 1.2 } },
-    { id: "road-name", type: "symbol", source: "omt", "source-layer": "transportation_name", minzoom: simple ? 14 : 13,
+    { id: "road-name", type: "symbol", source: "omt", "source-layer": "transportation_name", minzoom: simple ? 14.5 : 13.6, // V12 : moins de noms à la fois
       filter: simple ? cls("motorway", "trunk", "primary", "secondary") : all ? ["has", "name"] : ["!", cls("service", "path", "track")],
       layout: { "text-field": ["coalesce", ["get", `name:${o.lang}`], ["get", "name"]], "text-font": R, "text-size": lin(13, 10, 15, 11.5, 18, 14),
-        "symbol-placement": "line", "symbol-spacing": 320, "text-max-angle": 28, "text-letter-spacing": 0.02, "text-padding": 2 },
+        "symbol-placement": "line", "symbol-spacing": 420, "text-max-angle": 28, "text-letter-spacing": 0.02, "text-padding": 6 },
       paint: { "text-color": p.roadLabel, "text-halo-color": p.halo, "text-halo-width": 1.5 } },
-    { id: "poi", type: "symbol", source: "omt", "source-layer": "poi", minzoom: all ? 14.6 : 15.4,
+    { id: "poi", type: "symbol", source: "omt", "source-layer": "poi", minzoom: all ? 15 : 16,
       filter: all ? ["<=", ["coalesce", ["get", "rank"], 99], 40] : ["all", ["<=", ["coalesce", ["get", "rank"], 99], 12], cls("park", "museum", "attraction", "hospital", "college", "stadium", "town_hall", "castle", "monument", "theatre", "cinema", "library", "railway")],
       layout: { "text-field": name, "text-font": R, "text-size": lin(15, 10.5, 18, 12.5), "text-max-width": 8, "text-padding": 4, ...vis(!simple && (!transport || all)) },
       paint: {
@@ -395,7 +396,7 @@ export function mapStyle(o: StyleOpts): MapStyle {
       paint: { "text-color": p.busLabel, "text-halo-color": p.halo, "text-halo-width": 1.4 } },
     // ---------------------------------------------------------------- villes, quartiers, pays (au-dessus de tout le reste) ; le fond de secours Esri porte ses propres noms
     { id: "esri-ref", type: "raster", source: "esri-ref", layout: vis(false), paint: { "raster-fade-duration": 120 } },
-    { id: "place-minor", type: "symbol", source: "omt", "source-layer": "place", minzoom: 11.5, maxzoom: 16, filter: simple ? cls("suburb") : cls("suburb", "quarter", "neighbourhood"),
+    { id: "place-minor", type: "symbol", source: "omt", "source-layer": "place", minzoom: 12, maxzoom: 16, filter: simple ? cls("suburb") : cls("suburb", "quarter", "neighbourhood"),
       layout: { "text-field": name, "text-font": B, "text-size": lin(11.5, 9.5, 15, 11.5), "text-transform": "uppercase", "text-letter-spacing": 0.12, "text-max-width": 8, "text-padding": 4 },
       paint: { "text-color": p.labelMinor, "text-halo-color": p.halo, "text-halo-width": 1.4 } },
     { id: "place-village", type: "symbol", source: "omt", "source-layer": "place", minzoom: 10, filter: cls("village", "hamlet"),

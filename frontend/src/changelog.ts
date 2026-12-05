@@ -3,6 +3,16 @@ export type Release = { version: string; date: string; title: string; items: str
 
 export const CHANGELOG: Release[] = [
   {
+    version: "12.2",
+    date: "décembre 2026",
+    title: "Votre icône, partout",
+    items: [
+      "Les icônes redessinées, en deux styles : Classique (le dessin blanc sur une couleur) ou Signature (fond noir, un seul détail en couleur). Le « M » devient « Go ».",
+      "L’icône choisie suit aussi dans les applis récentes, la petite icône des notifications et l’ouverture de l’appli.",
+      "La carte plus fluide : le fond de votre ville gardé sur le téléphone (téléchargé tout seul en Wi-Fi), rien ne se recharge pendant le geste, un élan plus long et plus doux, comme Google Maps.",
+    ],
+  },
+  {
     version: "12.1",
     date: "décembre 2026",
     title: "Mes lieux, refait",

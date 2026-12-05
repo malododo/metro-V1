@@ -29,6 +29,7 @@
       },
       "package": "com.emergent.metroeink.cero7c",
       "permissions": [
+        "ACCESS_NETWORK_STATE",
         "ACCESS_BACKGROUND_LOCATION",
         "ACCESS_COARSE_LOCATION",
         "ACCESS_FINE_LOCATION",

@@ -1,106 +1,87 @@
-// Icône de l'appli (Réglages › Apparence › Icône) : 6 dessins sur le thème du transport, 8 couleurs chacun.
+// Icône de l'appli (Réglages › Apparence › Icône) : 6 dessins sur le thème du transport, en deux styles (V12) et 8 couleurs.
 // Le changement est appliqué quand l'appli passe en arrière-plan (Android ferme sinon l'écran en cours).
 import { AppState, Platform } from "react-native";
 
-import { appIconAvailable, getAppIcon, setAppIcon } from "@/modules/app-icon";
+import { appIconAvailable, getAppIcon, setAppIcon, syncIconExtras } from "@/modules/app-icon";
+import { ICON_FG, ICON_IMAGES } from "@/src/appIconImages";
 import { Accent, setAccent } from "@/src/theme";
 import { storage } from "@/src/utils/storage";
 
 export type IconDesign = "quai" | "rame" | "ticket" | "ligne" | "pastille" | "depart";
-export type IconColor = "nuit" | "bleu" | "vert" | "corail" | "violet" | "orange" | "rose" | "menthe" | "or";
+export type IconColor = "nuit" | "bleu" | "vert" | "corail" | "violet" | "orange" | "rose" | "menthe" | "or" | "jaune";
+// V12 (point 7) : deux styles. Classique : le dessin blanc sur une couleur ; Signature : fond noir, un détail en couleur.
+export type IconStyle = "classique" | "signature";
 
+// V12 : « Pastille » devient « Go » (une flèche dans un rond) ; la clé reste « pastille » pour les choix déjà faits
 export const ICON_DESIGNS: { key: IconDesign; label: string; sub: string }[] = [
-  { key: "quai", label: "Quai", sub: "L’horloge du quai (l’icône d’origine)" },
+  { key: "quai", label: "Quai", sub: "L’horloge du quai" },
   { key: "rame", label: "Rame", sub: "Une rame de métro, vue de face" },
   { key: "ticket", label: "Ticket", sub: "Le ticket poinçonné" },
   { key: "ligne", label: "Ligne", sub: "Un plan de ligne et ses stations" },
-  { key: "pastille", label: "Pastille", sub: "Le « M » des entrées de métro" },
+  { key: "pastille", label: "Go", sub: "Une flèche dans un rond" },
   { key: "depart", label: "Départ", sub: "L’afficheur : « 3 min »" },
 ];
 
-// bg : fond de l'icône (repris par l'écran d'ouverture) ; accent : couleur de l'appli assortie
-export const ICON_COLORS: Record<IconColor, { label: string; bg: string; accent: Accent | null; secret?: boolean }> = {
-  nuit: { label: "Nuit", bg: "#000000", accent: null },
-  bleu: { label: "Bleu", bg: "#0A84FF", accent: "bleu" },
-  vert: { label: "Vert", bg: "#1E9E57", accent: "vert" },
-  corail: { label: "Corail", bg: "#FF5A4E", accent: "rouge" },
-  violet: { label: "Violet", bg: "#62259D", accent: "violet" },
-  orange: { label: "Orange", bg: "#F07D00", accent: "orange" },
-  rose: { label: "Rose", bg: "#E8438B", accent: "rose" },
-  menthe: { label: "Menthe", bg: "#00A88E", accent: "menthe" },
-  or: { label: "Or", bg: "#B8860B", accent: "or", secret: true },
+// Classique — bg : le fond (haut et bas du dégradé, comme l'icône) ; accent : la couleur de l'appli assortie
+export const ICON_COLORS: Record<IconColor, { label: string; bg: string; bg2: string; accent: Accent | null; secret?: boolean }> = {
+  nuit: { label: "Nuit", bg: "#2C2C2E", bg2: "#000000", accent: null },
+  bleu: { label: "Bleu", bg: "#4BA3FF", bg2: "#0060DF", accent: "bleu" },
+  vert: { label: "Vert", bg: "#3CC97A", bg2: "#128A47", accent: "vert" },
+  corail: { label: "Corail", bg: "#FF8077", bg2: "#F0453A", accent: "rouge" },
+  violet: { label: "Violet", bg: "#8A4FD0", bg2: "#4E1B86", accent: "violet" },
+  orange: { label: "Orange", bg: "#FFA43A", bg2: "#E46D00", accent: "orange" },
+  rose: { label: "Rose", bg: "#FF6FAE", bg2: "#D62E78", accent: "rose" },
+  menthe: { label: "Menthe", bg: "#2FD3B6", bg2: "#008C76", accent: "menthe" },
+  or: { label: "Or", bg: "#D9A93A", bg2: "#9A6E08", accent: "or", secret: true },
+  jaune: { label: "Jaune", bg: "#FFD60A", bg2: "#FFD60A", accent: null }, // Signature seulement
 };
+// Signature — la couleur du détail (le fond est toujours noir)
+export const SIG_COLORS: Partial<Record<IconColor, string>> = {
+  jaune: "#FFD60A", bleu: "#409CFF", vert: "#32D74B", corail: "#FF6961", violet: "#BF5AF2", orange: "#FF9F0A", rose: "#FF6FAE", menthe: "#63E6E2", or: "#E0B33A",
+};
+const CLASSIC_ORDER: IconColor[] = ["nuit", "bleu", "vert", "corail", "violet", "orange", "rose", "menthe", "or"];
+const SIG_ORDER: IconColor[] = ["jaune", "bleu", "vert", "corail", "violet", "orange", "rose", "menthe", "or"];
 
-const IMAGES: Record<string, number> = {
-  quai_nuit: require("../assets/app-icons/quai_nuit.png"),
-  quai_bleu: require("../assets/app-icons/quai_bleu.png"),
-  quai_vert: require("../assets/app-icons/quai_vert.png"),
-  quai_corail: require("../assets/app-icons/quai_corail.png"),
-  quai_violet: require("../assets/app-icons/quai_violet.png"),
-  quai_orange: require("../assets/app-icons/quai_orange.png"),
-  quai_rose: require("../assets/app-icons/quai_rose.png"),
-  quai_menthe: require("../assets/app-icons/quai_menthe.png"),
-  rame_nuit: require("../assets/app-icons/rame_nuit.png"),
-  rame_bleu: require("../assets/app-icons/rame_bleu.png"),
-  rame_vert: require("../assets/app-icons/rame_vert.png"),
-  rame_corail: require("../assets/app-icons/rame_corail.png"),
-  rame_violet: require("../assets/app-icons/rame_violet.png"),
-  rame_orange: require("../assets/app-icons/rame_orange.png"),
-  rame_rose: require("../assets/app-icons/rame_rose.png"),
-  rame_menthe: require("../assets/app-icons/rame_menthe.png"),
-  ticket_nuit: require("../assets/app-icons/ticket_nuit.png"),
-  ticket_bleu: require("../assets/app-icons/ticket_bleu.png"),
-  ticket_vert: require("../assets/app-icons/ticket_vert.png"),
-  ticket_corail: require("../assets/app-icons/ticket_corail.png"),
-  ticket_violet: require("../assets/app-icons/ticket_violet.png"),
-  ticket_orange: require("../assets/app-icons/ticket_orange.png"),
-  ticket_rose: require("../assets/app-icons/ticket_rose.png"),
-  ticket_menthe: require("../assets/app-icons/ticket_menthe.png"),
-  ligne_nuit: require("../assets/app-icons/ligne_nuit.png"),
-  ligne_bleu: require("../assets/app-icons/ligne_bleu.png"),
-  ligne_vert: require("../assets/app-icons/ligne_vert.png"),
-  ligne_corail: require("../assets/app-icons/ligne_corail.png"),
-  ligne_violet: require("../assets/app-icons/ligne_violet.png"),
-  ligne_orange: require("../assets/app-icons/ligne_orange.png"),
-  ligne_rose: require("../assets/app-icons/ligne_rose.png"),
-  ligne_menthe: require("../assets/app-icons/ligne_menthe.png"),
-  pastille_nuit: require("../assets/app-icons/pastille_nuit.png"),
-  pastille_bleu: require("../assets/app-icons/pastille_bleu.png"),
-  pastille_vert: require("../assets/app-icons/pastille_vert.png"),
-  pastille_corail: require("../assets/app-icons/pastille_corail.png"),
-  pastille_violet: require("../assets/app-icons/pastille_violet.png"),
-  pastille_orange: require("../assets/app-icons/pastille_orange.png"),
-  pastille_rose: require("../assets/app-icons/pastille_rose.png"),
-  pastille_menthe: require("../assets/app-icons/pastille_menthe.png"),
-  depart_nuit: require("../assets/app-icons/depart_nuit.png"),
-  depart_bleu: require("../assets/app-icons/depart_bleu.png"),
-  depart_vert: require("../assets/app-icons/depart_vert.png"),
-  depart_corail: require("../assets/app-icons/depart_corail.png"),
-  depart_violet: require("../assets/app-icons/depart_violet.png"),
-  depart_orange: require("../assets/app-icons/depart_orange.png"),
-  depart_rose: require("../assets/app-icons/depart_rose.png"),
-  depart_menthe: require("../assets/app-icons/depart_menthe.png"),
-  ticket_or: require("../assets/app-icons/ticket_or.png"),
-};
-// pictogramme seul (blanc sur transparent), pour l'animation d'ouverture
+const IMAGES = ICON_IMAGES;
+// premier plan seul (pour l'animation d'ouverture) : Classique blanc, Signature avec son détail en couleur
 export const ICON_GLYPHS: Record<IconDesign, number> = {
-  quai: require("../assets/app-icons/fg_quai.png"),
-  rame: require("../assets/app-icons/fg_rame.png"),
-  ticket: require("../assets/app-icons/fg_ticket.png"),
-  ligne: require("../assets/app-icons/fg_ligne.png"),
-  pastille: require("../assets/app-icons/fg_pastille.png"),
-  depart: require("../assets/app-icons/fg_depart.png"),
+  quai: ICON_FG.quai,
+  rame: ICON_FG.rame,
+  ticket: ICON_FG.ticket,
+  ligne: ICON_FG.ligne,
+  pastille: ICON_FG.pastille,
+  depart: ICON_FG.depart,
+};
+export const iconGlyph = (name: string) => {
+  const p = iconParts(name);
+  return (p.style === "signature" ? ICON_FG[`${p.design}_${p.color}_sig`] : undefined) ?? ICON_GLYPHS[p.design];
 };
 
 export const ALL_ICONS = Object.keys(IMAGES);
 export const DEFAULT_ICON = "quai_nuit";
 export const iconImage = (name: string) => IMAGES[name] ?? IMAGES[DEFAULT_ICON];
+export const iconName = (design: IconDesign, color: IconColor, style: IconStyle) => `${design}_${color}${style === "signature" ? "_sig" : ""}`;
 export const iconParts = (name: string) => {
-  const [d, c] = name.split("_") as [IconDesign, IconColor];
-  return { design: d in ICON_GLYPHS ? d : "quai", color: c in ICON_COLORS ? c : "nuit" } as { design: IconDesign; color: IconColor };
+  const [d, c, sig] = name.split("_");
+  const style: IconStyle = sig === "sig" ? "signature" : "classique";
+  const design = (d in ICON_GLYPHS ? d : "quai") as IconDesign;
+  const ok = (style === "signature" ? SIG_ORDER : CLASSIC_ORDER).includes(c as IconColor);
+  const color = (ok ? c : style === "signature" ? "jaune" : "nuit") as IconColor;
+  return { design, color, style };
 };
-export const colorsFor = (d: IconDesign, secret: boolean) =>
-  (Object.keys(ICON_COLORS) as IconColor[]).filter((c) => !ICON_COLORS[c].secret || (secret && d === "ticket"));
+/** Les couleurs proposées pour ce dessin et ce style (l'or : seulement le Ticket, une fois trouvé). */
+export const colorsFor = (d: IconDesign, secret: boolean, style: IconStyle = "classique") =>
+  (style === "signature" ? SIG_ORDER : CLASSIC_ORDER).filter((c) => !ICON_COLORS[c].secret || (secret && d === "ticket"));
+/** La couleur gardée en changeant de style (ou de dessin) ; sinon la première. */
+export const keepColor = (d: IconDesign, c: IconColor, style: IconStyle, secret: boolean): IconColor => {
+  const list = colorsFor(d, secret, style);
+  if (list.includes(c)) return c;
+  if (style === "signature" && c === "nuit") return "jaune";
+  if (style === "classique" && c === "jaune") return "nuit";
+  return list[0];
+};
+/** Pour les cercles de couleur : Classique, le dégradé du fond ; Signature, le détail. */
+export const swatchOf = (c: IconColor, style: IconStyle) => (style === "signature" ? SIG_COLORS[c] ?? "#FFD60A" : ICON_COLORS[c].bg2);
 
 export const iconSwitchSupported = Platform.OS === "android" && appIconAvailable;
 
@@ -124,6 +105,15 @@ export async function loadIcon() {
   const v = String((await storage.getItem("app_icon", DEFAULT_ICON)) ?? DEFAULT_ICON);
   current = v in IMAGES ? v : DEFAULT_ICON;
   if (iconSwitchSupported && getAppIcon(ALL_ICONS, current) !== current) pending = current;
+  extras(current);
+}
+
+// V12 (point 7) : l'icône choisie suit aussi dans les applis récentes (Android) et dans la petite icône des notifications
+function extras(name: string) {
+  if (!iconSwitchSupported) return;
+  const p = iconParts(name);
+  const tint = p.style === "signature" ? SIG_COLORS[p.color] ?? "#000000" : ICON_COLORS[p.color].bg2;
+  syncIconExtras(name, p.design, tint);
 }
 
 export function chooseIcon(name: string, matchAccent = true) {
@@ -131,6 +121,7 @@ export function chooseIcon(name: string, matchAccent = true) {
   current = name;
   pending = name;
   storage.setItem("app_icon", name);
+  extras(name);
   const a = ICON_COLORS[iconParts(name).color].accent;
   if (matchAccent && a) setAccent(a);
   listeners.forEach((l) => l());

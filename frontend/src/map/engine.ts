@@ -157,11 +157,28 @@ export class MapEngine {
     }
     if (!on && Object.keys(this.movs).length) this.tick();
   }
-  /** la vue après un mouvement (zoom de MapLibre, tuiles de 512) */
+  /** la vue après un mouvement (zoom de MapLibre, tuiles de 512). V12 (point 2) : une chose à la fois — d'abord les
+   *  tracés, puis les bus, les Vélib', les arrêts — chacune à 90 ms de la précédente, et abandonnée si la carte repart. */
+  private viewSeq = 0;
   view(v: View) {
     this.v = v;
-    this.refresh();
-    this.stopsView();
+    const tok = ++this.viewSeq;
+    const steps: (() => void)[] = [
+      () => {
+        this.wholeNet();
+        this.pushNet();
+      },
+      () => {
+        const lv = this.levelOf(v.z + 1);
+        if (lv && this.busOn()) this.viewCells(lv).forEach((c) => this.fetchCell(c));
+      },
+      () => this.velibNet(),
+      () => this.stopsView(),
+    ];
+    steps.forEach((f, i) => {
+      if (i === 0) f();
+      else this.later(() => tok === this.viewSeq && !this.gest && f(), i * 90);
+    });
   }
   /** tout reposer (style rechargé) */
   refill() {

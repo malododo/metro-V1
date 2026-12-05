@@ -122,8 +122,16 @@ jobs:
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      # V12 (point 2) : le chiffre des images ratées de la carte de la dernière fois (s'il monte, pas de publication)
+      - name: Le chiffre d'avant (images de la carte)
+        run: |
+          git clone -q --depth 1 --branch android-tests "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}" "$RUNNER_TEMP/prev" 2>/dev/null || true
+          cp "$RUNNER_TEMP/prev/carte-images.json" "$RUNNER_TEMP/prev-frames.json" 2>/dev/null && cat "$RUNNER_TEMP/prev-frames.json" || echo "pas encore de chiffre"
+          rm -rf "$RUNNER_TEMP/prev"
       - name: Les gestes, sur l'émulateur
         id: gestes
+        env:
+          PREV_FRAMES: ${{ runner.temp }}/prev-frames.json
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
@@ -149,6 +157,8 @@ jobs:
           git clone -q --depth 1 --branch android-tests "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}" at 2>/dev/null || {
             mkdir at && cd at && git init -q -b android-tests && git remote add origin "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}" && cd ..; }
           rm -rf "at/$SHA" && mkdir -p "at/$SHA" && cp shots/* "at/$SHA/"
+          # le chiffre des images de la carte, gardé pour la prochaine fois (seulement si les gestes ont réussi)
+          [ "${{ steps.gestes.outcome }}" = "success" ] && cp shots/carte-images.json at/carte-images.json 2>/dev/null || true
           cd at && git config user.name "Gestes Android" && git config user.email "actions@github.com"
           git add -A && git commit -qm "Gestes Android de $SHA" && git push -q origin android-tests
       - name: Journal du serveur

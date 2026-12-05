@@ -22,6 +22,7 @@ import { setupNotifications } from "@/src/notify";
 import { queryClient } from "@/src/query-client";
 import { restoreAppFont } from "@/src/appFonts";
 import { loadIcon, watchIconChange } from "@/src/appIcons";
+import { autoCityMap } from "@/src/map/nativePreload";
 import { loadSecrets } from "@/src/secrets";
 import { autoUpdate, loadUpdatePrefs } from "@/src/appUpdates";
 import { loadBeta } from "@/src/beta";
@@ -117,6 +118,21 @@ function PinGate({ children }: { children: React.ReactNode }) {
     if (Platform.OS !== "web" && device) loadLabo().then(() => syncAutoDepart(device)).catch(() => undefined);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [home?.address?.lat, home?.address?.lon]);
+  // V12 (point 2) : le fond de carte de la ville (20 km autour du Domicile, 10 km autour des lieux éloignés) gardé sur
+  // le téléphone, téléchargé tout seul en Wi-Fi, un peu après l'ouverture (rien ne ralentit le démarrage)
+  const spots = (device?.places ?? [])
+    .slice()
+    .sort((a, b) => (a === home ? -1 : b === home ? 1 : 0))
+    .map((p) => p.address)
+    .filter((a): a is NonNullable<typeof a> => !!a && Number.isFinite(a.lat) && Number.isFinite(a.lon))
+    .map((a) => ({ lat: a.lat, lon: a.lon }));
+  const spotsSig = spots.map((p) => `${p.lat.toFixed(2)},${p.lon.toFixed(2)}`).join(";");
+  useEffect(() => {
+    if (Platform.OS === "web" || !spots.length) return;
+    const h = setTimeout(() => autoCityMap(spots).catch(() => undefined), 15000);
+    return () => clearTimeout(h);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [spotsSig]);
   if (!isPinError(error)) return <>{children}</>;
   return (
     <PinScreen

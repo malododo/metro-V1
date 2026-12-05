@@ -6,6 +6,8 @@
 import { diskPut } from "@/src/map/diskCache";
 import { mapStyle } from "@/src/map/style";
 import { stopsUrl } from "@/src/map/rules";
+import { onWifi } from "@/modules/app-icon";
+import { storage } from "@/src/utils/storage";
 
 let ML: any = null;
 try {
@@ -119,4 +121,66 @@ export function nativePreload(o: { api: string; lat: number; lon: number; wifiOn
       } else if (m.type === "stat") stat();
     },
   };
+}
+
+// V12 (point 2) : le fond de carte de la ville gardé sur le téléphone, tout seul. La zone de tes lieux (environ 20 km
+// autour du Domicile, 10 km autour des autres lieux éloignés) est téléchargée une fois, en Wi-Fi seulement, puis refaite
+// chaque mois ou quand un lieu change ; et la réserve ordinaire de la carte (ce qu'on a déjà regardé) passe à 250 Mo.
+// Seul le fond vectoriel est rangé (pas les photos satellite ni le fond de secours) : environ 40 Mo pour Paris.
+const AUTO = "qh-auto";
+const AUTO_KEY = "map_auto";
+const MONTH = 30 * 86400000;
+let autoBusy = false;
+export async function autoCityMap(spots: { lat: number; lon: number }[]) {
+  const OM = ML?.OfflineManager;
+  if (!OM || autoBusy || !spots.length) return;
+  autoBusy = true;
+  try {
+    try {
+      await OM.setMaximumAmbientCacheSize?.(250 * 1048576);
+    } catch {}
+    // le Domicile d'abord (20 km), puis les lieux à plus de 15 km de lui (10 km chacun, trois au plus)
+    const home = spots[0];
+    const far = spots.slice(1).filter((p) => Math.hypot((p.lat - home.lat) * 111, (p.lon - home.lon) * 111 * Math.cos((home.lat * Math.PI) / 180)) > 15).slice(0, 3);
+    const zones = [{ ...home, km: 20 }, ...far.map((p) => ({ ...p, km: 10 }))];
+    const sig = zones.map((z) => `${z.lat.toFixed(2)},${z.lon.toFixed(2)},${z.km}`).join(";");
+    let saved: { at?: number; sig?: string } = {};
+    try {
+      saved = JSON.parse(String((await storage.getItem(AUTO_KEY, "")) || "{}"));
+    } catch {}
+    if (saved.sig === sig && saved.at && Date.now() - saved.at < MONTH) return;
+    if (!onWifi()) return; // jamais sur les données mobiles : on réessaiera au prochain lancement
+    const full: any = mapStyle({ type: "plans", detail: "normal", show: { metro: true, rer: true, tram: true, bus: true, velib: false }, dark: false, lang: "fr" });
+    const style = JSON.stringify({ ...full, sources: { omt: full.sources.omt }, layers: full.layers.filter((l: any) => !l.source || l.source === "omt") });
+    for (let i = 0; i < 4; i++) {
+      try {
+        await OM.deletePack?.(`${AUTO}-${i}`);
+      } catch {}
+    }
+    let ok = true;
+    for (let i = 0; i < zones.length; i++) {
+      const z = zones[i];
+      const done = await new Promise<boolean>((res) => {
+        try {
+          OM.createPack(
+            { name: `${AUTO}-${i}`, mapStyle: style, bounds: around(z.lat, z.lon, z.km), minZoom: 6, maxZoom: 14, metadata: { at: Date.now(), auto: true } },
+            (_p: any, st: any) => {
+              if ((st?.completedResourceSize ?? 0) > BUDGET) {
+                OM.deletePack?.(`${AUTO}-${i}`).catch?.(() => undefined);
+                res(false);
+              } else if (Number(st?.percentage ?? 0) >= 100 || st?.state === "complete" || st?.state === 2) res(true);
+            },
+            () => res(false),
+          );
+        } catch {
+          res(false);
+        }
+      });
+      ok = ok && done;
+    }
+    if (ok) await storage.setItem(AUTO_KEY, JSON.stringify({ at: Date.now(), sig }));
+  } catch {
+  } finally {
+    autoBusy = false;
+  }
 }

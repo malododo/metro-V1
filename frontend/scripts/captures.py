@@ -23,7 +23,7 @@ INIT = f"""
 localStorage.setItem("device_id", {json.dumps(json.dumps(CODE))});
 localStorage.setItem("tutorial_seen", {json.dumps(json.dumps("1"))});
 localStorage.setItem("lang_pref", {json.dumps(json.dumps("fr"))});
-localStorage.setItem("news_seen", {json.dumps(json.dumps("12.1"))});
+localStorage.setItem("news_seen", {json.dumps(json.dumps("12.2"))});
 """
 done: list[str] = []
 # V10 (minutes GitHub) : « [captures:horaires,carte] » dans le message du commit ne refait que ces parties-là ;
@@ -1751,6 +1751,29 @@ localStorage.setItem("around_open", {json.dumps(json.dumps("0"))});
                 tap(page, "tiles-done", 900)
         page.close()
 
+    if want("v12i"):
+        # V12 (point 7) : Réglages › Apparence › Icône, comme les maquettes du PDF V12 (pages 8 et 9) — Classique (Quai,
+        # Bleu), Signature (Quai, Jaune), en sombre aussi ; et l'ouverture de l'appli avec une icône Signature
+        def icone(name, note, style, color, theme=None):
+            try:
+                c2 = browser.new_context(viewport={"width": 393, "height": 852}, device_scale_factor=2, is_mobile=True, has_touch=True,
+                                         locale="fr-FR", timezone_id="Europe/Paris")
+                c2.add_init_script(INIT + (f'localStorage.setItem("theme_pref", {json.dumps(json.dumps(theme))});\n' if theme else ""))
+                page = c2.new_page()
+                page.goto(f"{APP}/reglages/icone", wait_until="load", timeout=90000)
+                page.wait_for_timeout(4500)
+                tap(page, f"icon-style-{style}", 700)
+                tap(page, "icon-quai", 500)
+                tap(page, f"icon-color-{color}", 900)
+                shot(page, name, note)
+                scroll_all(page)
+                shot(page, name + "-bas", note + " (bas)")
+                c2.close()
+            except Exception as e:  # noqa: BLE001
+                done.append(f"icône {name} impossible : {e}"[:200])
+        icone("v12i-icone-classique", "Apparence › Icône : Classique, Quai bleu", "classique", "bleu")
+        icone("v12i-icone-signature", "Apparence › Icône : Signature, Quai jaune", "signature", "jaune")
+        icone("v12i-icone-sombre", "Apparence › Icône en sombre : Signature, Quai violet", "signature", "violet", theme="dark")
     if want("sombre"):
         # Le même accueil en sombre (Réglages › Apparence › Sombre)
         dark = browser.new_context(viewport={"width": 393, "height": 852}, device_scale_factor=2, is_mobile=True, has_touch=True,

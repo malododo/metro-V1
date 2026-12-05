@@ -278,14 +278,44 @@ if leave:
 
 # 6. La carte : les lignes en tuiles, dessinées par le téléphone lui-même
 t0 = tiles_asked()
+sh("logcat -c")
 open_link("/carte?lat=48.8606&lon=2.347", "", 1, 12)
 shot("f1-carte", "La carte à Châtelet (zoom 16) : les lignes en tuiles")
+# V12 (point 2) : on mesure à chaque fois. Android compte lui-même les images de l'appli et celles qui ont raté leur
+# moment (dumpsys gfxinfo) : on remet le compteur à zéro, puis le robot glisse, lance et zoome la carte.
+sh(f"dumpsys gfxinfo {PKG} reset")
 for dx, dy in ((-350, 0), (0, -450), (420, 300)):
     sh(f"input swipe 540 1300 {540 + dx} {1300 + dy} 350")
     time.sleep(2.5)
-shot("f2-carte-deplacee", "On fait glisser la carte : les lignes suivent")
+for dx, dy in ((-500, 0), (0, 600)):  # des lancés : un glisser court et rapide, l'élan fait le reste
+    sh(f"input swipe 540 1300 {540 + dx} {1300 + dy} 90")
+    time.sleep(2.5)
+sh("input tap 540 1200; sleep 0.12; input tap 540 1200")  # zoom : double toucher
+time.sleep(2.5)
+gfx = sh(f"dumpsys gfxinfo {PKG}")
+mt = re.search(r"Total frames rendered:\s*(\d+)", gfx)
+mj = re.search(r"Janky frames:\s*(\d+)\s*\(([\d.]+)%\)", gfx)
+frames = {"total": int(mt.group(1)) if mt else -1, "janky": int(mj.group(1)) if mj else -1, "pct": float(mj.group(2)) if mj else -1.0}
+with open(os.path.join(OUT, "carte-images.json"), "w", encoding="utf-8") as f:
+    json.dump(frames, f)
+prev = None
+try:
+    with open(os.environ.get("PREV_FRAMES", ""), encoding="utf-8") as f:
+        prev = json.load(f)
+except (OSError, ValueError):
+    prev = None
+print(f"Images de la carte : {frames} (avant : {prev})", flush=True)
+# l'émulateur dessine sans carte graphique (lent, et variable d'une fois à l'autre) : on tolère 10 points de plus
+worse = bool(prev and prev.get("pct", -1) >= 0 and frames["pct"] > prev["pct"] + 10)
+check("Carte : les images ratées ne montent pas", frames["total"] > 0 and not worse,
+      f"{frames['janky']} ratées sur {frames['total']} ({frames['pct']} %)" + (f", avant {prev['pct']} %" if prev else ""))
+shot("f2-carte-deplacee", "On fait glisser, on lance et on zoome la carte : les lignes suivent")
 t1 = tiles_asked()
 check("La carte demande ses tuiles au serveur", t1 > t0 >= 0, f"{max(t1 - t0, 0)} tuiles demandées" if t1 >= 0 else "journal du serveur illisible")
+# l'élan comme Google Maps : le moteur de la carte a bien reçu ses réglages (journal « QhMapTune » du module natif)
+tune = adb("logcat", "-d", "-s", "QhMapTune", timeout=30)
+check("Carte : l'élan est réglé (lancé et zoom qui continuent)", "setFlingAnimationBaseTime = 300" in tune and "setScaleVelocityAnimationEnabled = true" in tune,
+      " ; ".join(x.split(": ", 1)[-1] for x in tune.strip().splitlines()[-5:]) or "aucun réglage lu")
 
 # 7. Réglages › Transport : la page, puis une ligne glissée de « En réserve » à « Sur l'écran ». Après le lâché, toutes
 # les lignes doivent être alignées (même bord, même largeur) et ne pas se chevaucher (avant : une ligne restait plus large,
@@ -390,6 +420,45 @@ if grand:
 print(f"Petite carte : stockage {'posé' if ok_set else 'raté'}, tuile {c and (c['w'], c['h'])}, {vivid} points de couleur", flush=True)
 check("Raccourci « Carte » en grand : les lignes sont dessinées", grand and vivid > 6000,
       "" if grand and vivid > 6000 else ("il n'est pas en grand" if not grand else f"presque rien de coloré ({vivid} points)"))
+
+# 9. V12 (point 7) : Réglages › Apparence › Icône, les deux styles ; l'icône Signature passe sur le téléphone quand on
+# quitte l'appli (l'alias « icon_quai_jaune_sig » devient le seul actif), et on la photographie dans la liste des applis
+open_link("/reglages/icone", "icon-style", 2, 8)
+shot("i1-icone-classique", "Apparence › Icône : le style Classique")
+sig = find("icon-style-signature", 6)
+if sig:
+    sh(f"input tap {int(sig['x'])} {int(sig['y'])}")
+    time.sleep(1.5)
+    q = find("icon-quai", 4)
+    if q:
+        sh(f"input tap {int(q['x'])} {int(q['y'])}")
+        time.sleep(1)
+    j = find("icon-color-jaune", 4)
+    if j:
+        sh(f"input tap {int(j['x'])} {int(j['y'])}")
+        time.sleep(1.5)
+    shot("i2-icone-signature", "Apparence › Icône : le style Signature, Quai jaune")
+    sh("input keyevent KEYCODE_HOME")
+    time.sleep(6)
+    pkg = sh(f"dumpsys package {PKG}", timeout=90)
+    en = re.search(r"enabledComponents:([\s\S]*?)(?:disabledComponents:|\n\s*\n)", pkg)
+    enabled = [x.strip() for x in (en.group(1) if en else "").splitlines() if "icon_" in x]
+    check("Icône : la Signature est posée sur le téléphone", any(x.endswith(".icon_quai_jaune_sig") for x in enabled) and len(enabled) == 1, ", ".join(enabled) or "aucun alias activé")
+    sh("input swipe 540 2000 540 600 300")  # la liste des applis
+    time.sleep(3)
+    shot("i3-icone-liste-applis", "La liste des applis du téléphone : OptiGo avec l'icône Signature")
+    sh("input keyevent KEYCODE_HOME")
+    open_link("/reglages/icone", "icon-style", 2, 8)
+    c = find("icon-style-classique", 4)
+    if c:
+        sh(f"input tap {int(c['x'])} {int(c['y'])}")
+        time.sleep(1)
+    n2 = find("icon-color-nuit", 4)
+    if n2:
+        sh(f"input tap {int(n2['x'])} {int(n2['y'])}")
+        time.sleep(1)
+else:
+    check("Icône : la bande Classique · Signature", False, "introuvable")
 
 # Bilan
 ok = all(r[1] for r in results)

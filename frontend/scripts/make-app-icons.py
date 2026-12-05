@@ -1,103 +1,163 @@
-# Icônes de l'appli (Réglages › Apparence › Icône) : 6 dessins liés aux transports, en 8 couleurs.
-# Produit assets/app-icons/fg_<dessin>.png (premier plan blanc, 432 px, pour les icônes adaptatives Android)
-# et assets/app-icons/<dessin>_<couleur>.png (icône complète 192 px, pour l'appli et les anciens Android).
-# Chaque dessin est recentré d'après sa vraie silhouette et mis à la même taille : rien ne paraît décalé,
-# et tout reste dans la zone sûre des icônes adaptatives (le lanceur peut les découper en cercle).
-from PIL import Image, ImageDraw, ImageFont
-import os
+# V12 (point 7) : les icônes de l'appli, redessinées comme les maquettes du PDF V12 (pages 8 et 9), en deux styles.
+#   · Classique : le dessin blanc sur une couleur en léger dégradé (les trous — phares, ticket — laissent voir le fond) ;
+#   · Signature : toujours un fond noir, et un seul détail du dessin en couleur.
+# Les dessins sont tracés en SVG (même trait partout) puis rendus par Chromium (Playwright), donc nets et identiques aux
+# maquettes. Produit, dans assets/app-icons :
+#   fg_<dessin>.png              premier plan blanc (432 px) : icône adaptative Classique, et icône « thème » d'Android
+#   fgs_<dessin>_<couleur>.png   premier plan Signature (432 px), le détail en couleur
+#   <dessin>_<couleur>.png       icône complète Classique (288 px), pour l'appli
+#   <dessin>_<couleur>_sig.png   icône complète Signature (288 px)
+#   leg_<nom>.png                icône complète 192 px (anciens Android, raccourcis)
+#   nt_<dessin>.png              silhouette blanche 96 px (petite icône des notifications)
+# et src/appIconImages.ts (la table des images pour l'appli).
+#   python scripts/make-app-icons.py
+import base64, os
+from playwright.sync_api import sync_playwright
 
-HERE = os.path.dirname(__file__)
+HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "..", "assets", "app-icons")
-BOLD = os.path.join(HERE, "..", "assets", "fonts", "Inter-Bold.ttf")
-DESIGNS = ["quai", "rame", "ticket", "ligne", "pastille", "depart"]
-COLORS = {"nuit": "#000000", "bleu": "#0A84FF", "vert": "#1E9E57", "corail": "#FF5A4E",
-          "violet": "#62259D", "orange": "#F07D00", "rose": "#E8438B", "menthe": "#00A88E", "or": "#B8860B"}
-S = 4          # dessin agrandi puis réduit : bords lisses
-FILL = 0.50    # le dessin occupe la moitié du carré (zone sûre Android : 61 %)
-CLEAR = (0, 0, 0, 0)
-WHITE = (255, 255, 255, 255)
+TS = os.path.join(HERE, "..", "src", "appIconImages.ts")
+DESIGNS = ["quai", "rame", "ticket", "ligne", "pastille", "depart"]  # « pastille » s'appelle « Go » dans l'appli
+# Classique : (haut, bas) du dégradé ; Signature : la couleur du détail
+CLASSIC = {"nuit": ("#2C2C2E", "#000000"), "bleu": ("#4BA3FF", "#0060DF"), "vert": ("#3CC97A", "#128A47"), "corail": ("#FF8077", "#F0453A"),
+           "violet": ("#8A4FD0", "#4E1B86"), "orange": ("#FFA43A", "#E46D00"), "rose": ("#FF6FAE", "#D62E78"), "menthe": ("#2FD3B6", "#008C76"),
+           "or": ("#D9A93A", "#9A6E08")}
+SIGNATURE = {"jaune": "#FFD60A", "bleu": "#409CFF", "vert": "#32D74B", "corail": "#FF6961", "violet": "#BF5AF2", "orange": "#FF9F0A",
+             "rose": "#FF6FAE", "menthe": "#63E6E2", "or": "#E0B33A"}
+SIG_BG = ("#2C2C2E", "#000000")
+W = "#fff"
+ST = 'stroke-width="15" stroke-linecap="round" stroke-linejoin="round" fill="none"'
+_n = [0]
 
 
-def raw(name, W):
-    """Dessin blanc sur transparent, à peu près centré ; recentré ensuite d'après sa silhouette."""
-    im = Image.new("RGBA", (W, W), CLEAR)
-    d = ImageDraw.Draw(im)
-    c = W / 2
-    k = W / 432
-    if name == "quai":  # cadran, quart d'heure plein, quai
-        r, t = 82 * k, 17 * k
-        d.ellipse([c - r, c - r, c + r, c + r], outline=WHITE, width=int(t))
-        d.pieslice([c - r + t * 1.6, c - r + t * 1.6, c + r - t * 1.6, c + r - t * 1.6], -90, 0, fill=WHITE)
-        d.ellipse([c - 9 * k, c - 9 * k, c + 9 * k, c + 9 * k], fill=WHITE)
-        d.rounded_rectangle([c - 104 * k, c + r + 30 * k, c + 104 * k, c + r + 30 * k + t], radius=t / 2, fill=WHITE)
-    elif name == "rame":  # l'avant d'une rame de métro, sur ses rails
-        w, h = 168 * k, 196 * k
-        x0, y0 = c - w / 2, c - h / 2
-        d.rounded_rectangle([x0, y0, x0 + w, y0 + h], radius=46 * k, fill=WHITE)
-        d.rounded_rectangle([x0 + 24 * k, y0 + 28 * k, x0 + w - 24 * k, y0 + 96 * k], radius=16 * k, fill=CLEAR)
-        for dx in (-46, 46):
-            d.ellipse([c + dx * k - 15 * k, y0 + 136 * k, c + dx * k + 15 * k, y0 + 166 * k], fill=CLEAR)
-        d.rounded_rectangle([c - 112 * k, y0 + h + 22 * k, c + 112 * k, y0 + h + 38 * k], radius=8 * k, fill=WHITE)
-    elif name == "ticket":  # un ticket, ses encoches et sa piste magnétique
-        w, h = 232 * k, 142 * k
-        x0, y0 = c - w / 2, c - h / 2
-        d.rounded_rectangle([x0, y0, x0 + w, y0 + h], radius=20 * k, fill=WHITE)
-        for x in (x0, x0 + w):
-            d.ellipse([x - 22 * k, c - 22 * k, x + 22 * k, c + 22 * k], fill=CLEAR)
-        d.rectangle([x0, y0 + h - 44 * k, x0 + w, y0 + h - 24 * k], fill=CLEAR)
-        d.ellipse([x0 + w - 70 * k, y0 + 26 * k, x0 + w - 40 * k, y0 + 56 * k], fill=CLEAR)
-        d.rounded_rectangle([x0 + 34 * k, y0 + 30 * k, x0 + 120 * k, y0 + 44 * k], radius=7 * k, fill=CLEAR)
-        d.rounded_rectangle([x0 + 34 * k, y0 + 58 * k, x0 + 92 * k, y0 + 72 * k], radius=7 * k, fill=CLEAR)
-    elif name == "ligne":  # un plan de ligne en escalier : trois stations, la dernière pleine
-        pts = [(c - 100 * k, c + 80 * k), (c - 20 * k, c + 80 * k), (c + 60 * k, c), (c + 60 * k, c - 80 * k)]
-        d.line(pts, fill=WHITE, width=int(28 * k), joint="curve")
-        for i, (x, y) in enumerate((pts[0], pts[2], pts[3])):
-            d.ellipse([x - 32 * k, y - 32 * k, x + 32 * k, y + 32 * k], fill=WHITE)
-            if i < 2:
-                d.ellipse([x - 14 * k, y - 14 * k, x + 14 * k, y + 14 * k], fill=CLEAR)
-    elif name == "pastille":  # la pastille « M » des entrées de métro
-        r, t = 100 * k, 16 * k
-        d.ellipse([c - r, c - r, c + r, c + r], outline=WHITE, width=int(t))
-        f = ImageFont.truetype(BOLD, int(118 * k))
-        d.text((c, c + 2 * k), "M", font=f, fill=WHITE, anchor="mm")
-    elif name == "depart":  # l'afficheur : « 3 min »
-        f = ImageFont.truetype(BOLD, int(190 * k))
-        fs = ImageFont.truetype(BOLD, int(64 * k))
-        base = c + 64 * k
-        d.text((c + 2 * k, base), "3", font=f, fill=WHITE, anchor="rs")
-        d.text((c + 18 * k, base), "min", font=fs, fill=WHITE, anchor="ls")
-        d.rounded_rectangle([c - 108 * k, base + 34 * k, c + 128 * k, base + 50 * k], radius=8 * k, fill=WHITE)
-    return im
+def uid():
+    _n[0] += 1
+    return _n[0]
 
 
-def glyph(name, size):
-    """Glyphe recentré (centre de sa silhouette au centre du carré) et à la même taille que les autres."""
-    W = size * S
-    im = raw(name, W)
-    box = im.getbbox()
-    crop = im.crop(box)
-    target = W * FILL
-    scale = target / max(crop.width, crop.height)
-    crop = crop.resize((max(1, int(crop.width * scale)), max(1, int(crop.height * scale))), Image.LANCZOS)
-    out = Image.new("RGBA", (W, W), CLEAR)
-    out.alpha_composite(crop, ((W - crop.width) // 2, (W - crop.height) // 2))
-    return out.resize((size, size), Image.LANCZOS)
+def masked(white, cuts):
+    i = uid()
+    return (f'<mask id="m{i}" maskUnits="userSpaceOnUse" x="0" y="0" width="300" height="300"><rect width="300" height="300" fill="#fff"/>{cuts}</mask>'
+            f'<g mask="url(#m{i})">{white}</g>')
+
+
+# chaque dessin dans une boîte de 300 (la partie visible de l'icône) ; a = couleur du détail (blanc en Classique)
+def quai(a, classic):
+    return (f'<circle cx="150" cy="122" r="82" stroke="{W}" {ST}/><path d="M150 122V64A58 58 0 0 1 208 122Z" fill="{a}"/>'
+            f'<circle cx="150" cy="122" r="10" fill="{W}"/><path d="M58 248H242" stroke="{a}" {ST}/>')
+
+
+def rame(a, classic):
+    body = '<path d="M110 40H190A42 42 0 0 1 232 82V178A42 42 0 0 1 190 220H110A42 42 0 0 1 68 178V82A42 42 0 0 1 110 40Z" fill="#fff"/>'
+    cuts = '<rect x="96" y="66" width="108" height="70" rx="14" fill="#000"/><circle cx="108" cy="180" r="15" fill="#000"/><circle cx="192" cy="180" r="15" fill="#000"/>'
+    s = masked(body, cuts) + f'<path d="M62 252H238" stroke="{W}" {ST} stroke-width="13"/>'
+    if not classic:
+        s += f'<circle cx="108" cy="180" r="15" fill="{a}"/><circle cx="192" cy="180" r="15" fill="{a}"/>'
+    return s
+
+
+def ticket(a, classic):
+    body = ('<path d="M58 92H242A16 16 0 0 1 258 108V134A20 20 0 0 0 258 170V196A16 16 0 0 1 242 212H58A16 16 0 0 1 42 196V170A20 20 0 0 0 '
+            '42 134V108A16 16 0 0 1 58 92Z" fill="#fff"/>')
+    cuts = ('<path d="M82 128H150M82 156H128" stroke="#000" stroke-width="12" stroke-linecap="round"/><path d="M40 184H260" stroke="#000" stroke-width="7"/>'
+            '<circle cx="212" cy="130" r="17" fill="#000"/>')
+    s = masked(body, cuts)
+    if not classic:
+        s += f'<circle cx="212" cy="130" r="17" fill="{a}"/>'
+    return s
+
+
+def ligne(a, classic):
+    # le trait s'arrête au bord des ronds : il n'entre plus dedans
+    return (f'<path d="M228 104V118" stroke="{W}" {ST}/><path d="M205.4 172.6L163 215A30 30 0 0 1 142 224H106" stroke="{W}" {ST}/>'
+            f'<circle cx="228" cy="150" r="24" stroke="{W}" {ST}/><circle cx="74" cy="224" r="24" stroke="{W}" {ST}/><circle cx="228" cy="70" r="34" fill="{a}"/>')
+
+
+def pastille(a, classic):  # « Go » : une flèche dans un rond (plus le « M » des entrées de métro)
+    return f'<circle cx="150" cy="150" r="88" stroke="{W}" {ST}/><path d="M104 150H192M156 114L192 150L156 186" stroke="{a}" {ST} stroke-width="17"/>'
+
+
+def depart(a, classic):
+    return (f'<text x="138" y="196" font-family="Inter" font-weight="800" font-size="168" letter-spacing="-6" fill="{W}" text-anchor="end">3</text>'
+            f'<text x="152" y="194" font-family="Inter" font-weight="700" font-size="50" fill="{W}">min</text><path d="M58 240H242" stroke="{a}" {ST}/>')
+
+
+GLYPH = {"quai": quai, "rame": rame, "ticket": ticket, "ligne": ligne, "pastille": pastille, "depart": depart}
+
+
+def tile(d, classic, color, size):
+    top, bot = CLASSIC[color] if classic else SIG_BG
+    a = W if classic else SIGNATURE[color]
+    i = uid()
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 300" width="{size}" height="{size}"><defs>'
+            f'<linearGradient id="g{i}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{top}"/><stop offset="1" stop-color="{bot}"/></linearGradient>'
+            f'<linearGradient id="h{i}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".10"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>'
+            f'<rect width="300" height="300" rx="68" fill="url(#g{i})"/><rect width="300" height="300" rx="68" fill="url(#h{i})"/>'
+            f'<g transform="translate(30 30) scale(0.8)">{GLYPH[d](a, classic)}</g>'
+            f'<rect x=".75" y=".75" width="298.5" height="298.5" rx="67.5" fill="none" stroke="#fff" stroke-opacity=".08" stroke-width="1.5"/></svg>')
+
+
+def fg(d, classic, color=None):
+    # icône adaptative : 108 dp, dont 72 dp visibles au centre → la boîte de 300 devient 288 px sur 432, décalée de 72
+    a = W if classic else SIGNATURE[color]
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 432 432" width="432" height="432">'
+            f'<g transform="translate(100.8 100.8) scale(0.768)">{GLYPH[d](a, classic)}</g></svg>')
+
+
+def notif(d):
+    return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="22 22 256 256" width="96" height="96">{GLYPH[d](W, True)}</svg>'
+
+
+def names():
+    out = []
+    for d in DESIGNS:
+        for c in CLASSIC:
+            if c != "or" or d == "ticket":
+                out.append((d, c, True, f"{d}_{c}"))
+        for c in SIGNATURE:
+            if c != "or" or d == "ticket":
+                out.append((d, c, False, f"{d}_{c}_sig"))
+    return out
+
+
+def main():
+    os.makedirs(OUT, exist_ok=True)
+    for f in os.listdir(OUT):
+        if f.endswith(".png"):
+            os.remove(os.path.join(OUT, f))
+    jobs = []
+    for d in DESIGNS:
+        jobs.append((f"fg_{d}.png", fg(d, True), 432))
+        jobs.append((f"nt_{d}.png", notif(d), 96))
+        for c in SIGNATURE:
+            if c != "or" or d == "ticket":
+                jobs.append((f"fgs_{d}_{c}.png", fg(d, False, c), 432))
+    for d, c, classic, n in names():
+        jobs.append((f"{n}.png", tile(d, classic, c, 288), 288))
+        jobs.append((f"leg_{n}.png", tile(d, classic, c, 192), 192))
+    with sync_playwright() as p:
+        b = p.chromium.launch()
+        pg = b.new_page()
+        for fname, svg, size in jobs:
+            pg.set_viewport_size({"width": size, "height": size})
+            pg.set_content(f'<html><body style="margin:0;background:transparent">{svg}</body></html>')
+            pg.screenshot(path=os.path.join(OUT, fname), omit_background=True, clip={"x": 0, "y": 0, "width": size, "height": size})
+        b.close()
+    # la table des images pour l'appli (require statiques : Metro les met dans le paquet)
+    lines = ["// Fait par scripts/make-app-icons.py (V12, point 7) : ne pas modifier à la main.", "/* eslint-disable */",
+             "export const ICON_IMAGES: Record<string, number> = {"]
+    lines += [f'  {n}: require("../assets/app-icons/{n}.png"),' for _, _, _, n in names()]
+    lines += ["};", "// premier plan seul (Classique : blanc ; Signature : le détail en couleur), pour l'animation d'ouverture",
+              "export const ICON_FG: Record<string, number> = {"]
+    for d in DESIGNS:
+        lines.append(f'  {d}: require("../assets/app-icons/fg_{d}.png"),')
+        for c in SIGNATURE:
+            if c != "or" or d == "ticket":
+                lines.append(f'  {d}_{c}_sig: require("../assets/app-icons/fgs_{d}_{c}.png"),')
+    lines += ["};", ""]
+    open(TS, "w").write("\n".join(lines))
+    print(len(jobs), "images")
 
 
 if __name__ == "__main__":
-    os.makedirs(OUT, exist_ok=True)
-    for f in os.listdir(OUT):
-        os.remove(os.path.join(OUT, f))
-    for name in DESIGNS:
-        glyph(name, 432).save(os.path.join(OUT, f"fg_{name}.png"))
-        g = glyph(name, 192)
-        for col, hexa in COLORS.items():
-            if col == "or" and name != "ticket":
-                continue  # couleur secrète : seulement le ticket doré
-            n = 192
-            bg = Image.new("RGBA", (n * S, n * S), CLEAR)
-            ImageDraw.Draw(bg).rounded_rectangle([0, 0, n * S - 1, n * S - 1], radius=int(n * S * 0.225), fill=hexa)
-            bg = bg.resize((n, n), Image.LANCZOS)
-            bg.alpha_composite(g)
-            bg.save(os.path.join(OUT, f"{name}_{col}.png"))
-    print("icônes :", len(os.listdir(OUT)))
+    main()

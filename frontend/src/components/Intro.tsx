@@ -8,7 +8,7 @@ import { useEffect, useRef, useState } from "react";
 import { Animated, Easing, StyleSheet, View } from "react-native";
 import { Text } from "@/src/components/TText";
 
-import { getIcon, ICON_COLORS, ICON_GLYPHS, IconDesign, iconParts } from "@/src/appIcons";
+import { getIcon, ICON_COLORS, IconDesign, iconGlyph, iconParts } from "@/src/appIcons";
 import { introLine } from "@/src/secrets";
 import { ACCENTS, fonts, getAccent, useTheme } from "@/src/theme";
 import { move } from "@/src/motion";
@@ -21,9 +21,10 @@ const GLYPH = 218; // même taille que l'image de l'écran de démarrage : pas d
 
 export function Intro({ ready, onDone }: { ready: boolean; onDone: () => void }) {
   const { colors, scheme } = useTheme();
-  const { design, color } = iconParts(getIcon());
-  // la couleur choisie dans Apparence (ou celle de l'icône si elle en a une) : jamais un noir imposé
-  const bg = color === "nuit" ? ACCENTS[getAccent()][scheme] : ICON_COLORS[color].bg;
+  const { design, color, style } = iconParts(getIcon());
+  // la couleur choisie dans Apparence (ou celle de l'icône si elle en a une) : jamais un noir imposé ; V12 : une icône
+  // Signature s'ouvre sur son fond noir, avec son détail en couleur (comme l'icône)
+  const bg = style === "signature" ? "#000000" : color === "nuit" ? ACCENTS[getAccent()][scheme] : ICON_COLORS[color].bg2;
   const reveal = useRef(new Animated.Value(0)).current;
   const appear = useRef(new Animated.Value(0)).current;
   const train = useRef(new Animated.Value(0)).current;
@@ -90,7 +91,7 @@ export function Intro({ ready, onDone }: { ready: boolean; onDone: () => void })
           style={[st.disc, { backgroundColor: bg, transform: [{ scale: reveal.interpolate({ inputRange: [0, 1], outputRange: [0.05, 1] }) }] }]}
         />
         <Animated.View style={entry(design, appear, out)}>
-          <Image source={ICON_GLYPHS[design]} style={{ width: GLYPH, height: GLYPH }} contentFit="contain" onLoad={() => setLoaded(true)} onDisplay={() => setLoaded(true)} />
+          <Image source={iconGlyph(getIcon())} style={{ width: GLYPH, height: GLYPH }} contentFit="contain" onLoad={() => setLoaded(true)} onDisplay={() => setLoaded(true)} />
         </Animated.View>
         <Animated.View style={[st.bottom, { opacity: appear }]}>
           <View style={{ width: TRACK, height: 16, justifyContent: "center" }}>

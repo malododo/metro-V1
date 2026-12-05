@@ -16,6 +16,7 @@ import { styleMessage } from "@/src/map/page";
 import { ATTRIBUTION, DEPTHS, VEIL } from "@/src/map/style";
 import { RamesLayer, type RameCenter } from "@/src/map/RamesLayer";
 import { useTheme } from "@/src/theme";
+import { tuneMaps } from "@/modules/app-icon";
 import type * as MLT from "@maplibre/maplibre-react-native";
 
 // le moteur natif n'est dans l'APK qu'à partir de la V11 : sans lui, l'appli garde la carte web
@@ -31,6 +32,13 @@ export const nativeMapAvailable = !!(ML && ML.Map && ML.Camera && ML.GeoJSONSour
 
 // les sources que l'appli remplit (les autres viennent du style : fond, satellite, images de secours)
 const APP_SOURCES = ["qh-net", "qh-netx", "qh-netbus", "qh-shape", "qh-bus", "qh-velib", "qh-sel", "qh-mov", "qh-veil"] as const;
+// V12 (point 2) : rien n'est rechargé pendant le geste ni juste après : on attend que la carte soit immobile 0,3 s
+const IDLE_MS = 300;
+// V12 (point 2) : un élan comme Google Maps (réglages du moteur, voir modules/app-icon : tuneMaps) — le lancé glisse
+// plus longtemps et plus doucement (300 ms de base au lieu de 150), part dès un geste plus lent, et le zoom à deux
+// doigts continue un peu après le lâcher
+const FLING_BASE_MS = 300;
+const FLING_THRESHOLD = 650;
 // V11 suite (point 15) : les rames ont leur propre source, redessinée seule (src/map/RamesLayer.tsx)
 const RAMES_SRC = "qh-rames";
 const RAME_TAP = ["qh-r-car", "qh-r-case", "qh-r3-body", "qh-r3-roof"];
@@ -76,6 +84,8 @@ export const NativeMap = forwardRef<VectorMapHandle, VectorMapProps>(function Na
   const busy = useRef(false);
   const area = useRef<{ box: [number, number, number, number] | null; zoom: number }>({ box: null, zoom: p.initialZoom - 1 });
   const [close, setClose] = useState(p.initialZoom - 1 >= 16.5);
+  const closeRef = useRef(close);
+  closeRef.current = close;
   const [raster, setRaster] = useState(false);
   const [data, setData] = useState<Record<SourceId, any>>({ "qh-net": EMPTY, "qh-netx": EMPTY, "qh-netbus": EMPTY, "qh-bus": EMPTY, "qh-velib": EMPTY, "qh-mov": EMPTY });
 
@@ -245,9 +255,14 @@ export const NativeMap = forwardRef<VectorMapHandle, VectorMapProps>(function Na
   }, []);
 
   // ------------------------------------------------------------ gestes
+  const idle = useRef<any>(null);
+  const byFinger = useRef(false); // le mouvement vient du doigt (sinon : caméra de l'appli, rame suivie…)
+  useEffect(() => () => clearTimeout(idle.current), []);
   const onRegionWillChange = (e: any) => {
     const ev = e?.nativeEvent ?? e;
+    clearTimeout(idle.current); // la carte repart : ce qui attendait l'immobilité attendra encore
     if (ev?.userInteraction) {
+      byFinger.current = true;
       busy.current = true;
       selBack.current = null;
       engine.gesture(true);
@@ -256,20 +271,30 @@ export const NativeMap = forwardRef<VectorMapHandle, VectorMapProps>(function Na
   };
   const onRegionDidChange = (e: any) => {
     const ev = e?.nativeEvent ?? e;
-    engine.gesture(false);
-    busy.current = false;
     const c = ev?.center;
-    if (!c) return;
+    clearTimeout(idle.current);
+    if (!c) {
+      engine.gesture(false);
+      busy.current = false;
+      return;
+    }
     const lon = Array.isArray(c) ? c[0] : c.lng ?? c.lon;
     const lat = Array.isArray(c) ? c[1] : c.lat;
     const z = Number(ev.zoom ?? reg.current.zoom - 1);
     const b = bbox(ev.bounds) ?? [lon - 0.01, lat - 0.01, lon + 0.01, lat + 0.01];
     const radius = dM([lon, lat], [b[2], b[3]]);
+    // tout de suite : ce que l'écran montre (lu sans rien redessiner) ; le reste, une fois la carte immobile 0,3 s
     reg.current = { center: { lat, lon }, zoom: z + 1, radiusM: Math.min(radius, 60000) };
     area.current = { box: b, zoom: z };
-    if (z >= 16.5 !== close) setClose(z >= 16.5);
-    cb.current.onRegion?.(reg.current);
-    engine.view({ lat, lon, z, w: b[0], s: b[1], e: b[2], n: b[3], radius });
+    const wait = byFinger.current ? IDLE_MS : 0; // une caméra posée par l'appli (rame suivie, « va là ») : tout de suite, comme avant
+    idle.current = setTimeout(() => {
+      byFinger.current = false;
+      engine.gesture(false);
+      busy.current = false;
+      if (z >= 16.5 !== closeRef.current) setClose(z >= 16.5);
+      cb.current.onRegion?.(reg.current);
+      engine.view({ lat, lon, z, w: b[0], s: b[1], e: b[2], n: b[3], radius });
+    }, wait);
   };
   const onPress = async (e: any) => {
     const ev = e?.nativeEvent ?? e;
@@ -408,6 +433,7 @@ export const NativeMap = forwardRef<VectorMapHandle, VectorMapProps>(function Na
         }}
         onDidFinishLoadingMap={() => {
           loaded.current = true;
+          tuneMaps(FLING_BASE_MS, FLING_THRESHOLD);
         }}
         onDidFailLoadingMap={() => {
           if (!loaded.current) setRaster(true);
@@ -418,7 +444,8 @@ export const NativeMap = forwardRef<VectorMapHandle, VectorMapProps>(function Na
         {APP_SOURCES.map((id) => {
           const vec = id === "qh-net" && tiles != null;
           const kids = appLayers
-            .filter((l) => l.source === id)
+            // V12 (point 2) : les 30 couches « Sous la ville » n'existent que quand on l'ouvre (avant : toujours là, cachées)
+            .filter((l) => l.source === id && (deep || !l.id.startsWith("qh-deep")))
             .map((l) => (
               <Layer
                 key={l.id}

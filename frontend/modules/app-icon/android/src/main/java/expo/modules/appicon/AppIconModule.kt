@@ -332,6 +332,102 @@ class AppIconModule : Module() {
       }
     }
 
+    // V12 (point 7) : l'icône choisie suit aussi ailleurs qu'à l'écran d'accueil. La petite icône des notifications (lue
+    // par expo-notifications, voir plugins/app-icons.js) et la vignette des applis récentes (TaskDescription).
+    Function("syncIconExtras") { name: String, design: String, tint: String ->
+      val ctx = appContext.reactContext ?: return@Function false
+      val res = ctx.resources
+      val pkg = ctx.packageName
+      val nt = res.getIdentifier("qh_nt_$design", "drawable", pkg)
+      ctx.getSharedPreferences("quai_tile", android.content.Context.MODE_PRIVATE).edit()
+        .putString("notif_icon", if (nt != 0) "qh_nt_$design" else null).apply()
+      val act = appContext.currentActivity ?: return@Function true
+      val color = try { android.graphics.Color.parseColor(tint) } catch (e: Exception) { android.graphics.Color.BLACK }
+      val icon = res.getIdentifier("qh_$name", "mipmap", pkg)
+      val label = try { ctx.applicationInfo.loadLabel(ctx.packageManager).toString() } catch (e: Exception) { "OptiGo" }
+      act.runOnUiThread {
+        try {
+          if (android.os.Build.VERSION.SDK_INT >= 33 && icon != 0) {
+            act.setTaskDescription(android.app.ActivityManager.TaskDescription.Builder().setLabel(label).setIcon(icon).setPrimaryColor(color).build())
+          } else if (android.os.Build.VERSION.SDK_INT >= 28 && icon != 0) {
+            @Suppress("DEPRECATION")
+            act.setTaskDescription(android.app.ActivityManager.TaskDescription(label, icon, color))
+          } else {
+            val bmp = if (icon != 0) android.graphics.BitmapFactory.decodeResource(res, icon) else null
+            @Suppress("DEPRECATION")
+            act.setTaskDescription(android.app.ActivityManager.TaskDescription(label, bmp, color))
+          }
+        } catch (e: Exception) {
+        }
+      }
+      true
+    }
+
+    // V12 (point 2) : l'élan de la carte comme Google Maps. Les réglages du moteur MapLibre (UiSettings) ne sont pas
+    // proposés par la bibliothèque React Native : on retrouve chaque carte affichée et on les règle directement, par leur
+    // nom (si une version du moteur n'a pas un réglage, il est simplement ignoré).
+    Function("tuneMaps") { baseMs: Double, threshold: Double ->
+      val act = appContext.currentActivity ?: return@Function false
+      act.runOnUiThread {
+        try {
+          val cbClass = Class.forName("org.maplibre.android.maps.OnMapReadyCallback")
+          val mapViewClass = Class.forName("org.maplibre.android.maps.MapView")
+          val found = ArrayList<android.view.View>()
+          fun walk(v: android.view.View) {
+            if (mapViewClass.isInstance(v)) found.add(v)
+            if (v is android.view.ViewGroup) for (i in 0 until v.childCount) walk(v.getChildAt(i))
+          }
+          walk(act.window.decorView)
+          for (mv in found) {
+            val cb = java.lang.reflect.Proxy.newProxyInstance(cbClass.classLoader, arrayOf(cbClass)) { _, m, args ->
+              if (m.name == "onMapReady" && args != null && args.isNotEmpty()) {
+                try {
+                  val ui = args[0]!!.javaClass.getMethod("getUiSettings").invoke(args[0])
+                  fun set(name: String, type: Class<*>, value: Any) {
+                    try {
+                      ui.javaClass.getMethod(name, type).invoke(ui, value)
+                      android.util.Log.i("QhMapTune", "$name = $value")
+                    } catch (e: Exception) {
+                      android.util.Log.w("QhMapTune", "$name absent")
+                    }
+                  }
+                  set("setFlingVelocityAnimationEnabled", Boolean::class.javaPrimitiveType!!, true)
+                  set("setScaleVelocityAnimationEnabled", Boolean::class.javaPrimitiveType!!, true)
+                  set("setRotateVelocityAnimationEnabled", Boolean::class.javaPrimitiveType!!, true)
+                  set("setFlingAnimationBaseTime", Long::class.javaPrimitiveType!!, baseMs.toLong())
+                  set("setFlingThreshold", Long::class.javaPrimitiveType!!, threshold.toLong())
+                } catch (e: Exception) {
+                }
+              }
+              when (m.name) {
+                "hashCode" -> System.identityHashCode(mv)
+                "equals" -> (args?.getOrNull(0) === mv)
+                "toString" -> "QhMapTune"
+                else -> null
+              }
+            }
+            mapViewClass.getMethod("getMapAsync", cbClass).invoke(mv, cb)
+          }
+        } catch (e: Exception) {
+        }
+      }
+      true
+    }
+
+    // V12 (point 2) : le fond de la ville ne se télécharge qu'en Wi-Fi (un réseau sans compteur)
+    Function("onWifi") {
+      val ctx = appContext.reactContext ?: return@Function false
+      try {
+        val cm = ctx.getSystemService(android.content.Context.CONNECTIVITY_SERVICE) as android.net.ConnectivityManager
+        val caps = cm.getNetworkCapabilities(cm.activeNetwork) ?: return@Function false
+        caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI) ||
+          caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_ETHERNET) ||
+          caps.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_NOT_METERED)
+      } catch (e: Exception) {
+        false
+      }
+    }
+
     Function("getIcon") { all: List<String>, fallback: String ->
       val ctx = appContext.reactContext ?: return@Function fallback
       val pm = ctx.packageManager
