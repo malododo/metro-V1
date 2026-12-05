@@ -1,0 +1,58 @@
+# Relevé avant ménage — 2026-12-05 22:57 UTC
+
+## Disque
+total 78G, utilisé 44G, libre 32G (59%)
+
+## Conteneurs
+deploy-api-1  373088567f85  Up 3 days (healthy)
+deploy-caddy-1  caddy:2  Up 6 days
+
+## Volumes (nom · utilisé par · taille · projet compose)
+
+## Images (dépôt:étiquette · taille · utilisée par un conteneur ?)
+deploy-api:latest · 331MB · libre
+mongo:7 · 1.2GB · libre
+node:22-slim · 329MB · libre
+caddy:2 · 92MB · EN SERVICE
+alpine:3.20 · 12.2MB · libre
+mcr.microsoft.com/playwright:v1.49.0-noble · 3.47GB · libre
+
+## Cache de construction
+TYPE            TOTAL     ACTIVE    SIZE      RECLAIMABLE
+Build Cache     210       0         1.799GB   1.469GB
+
+## Les e-mails (/api/mail/status : sans mot de passe ni clé)
+{
+    "ready": true,
+    "smtp": {
+        "configured": false,
+        "user_set": false,
+        "password_set": false,
+        "host": "smtp.gmail.com",
+        "port": 465,
+        "from": null,
+        "paused_seconds": 0,
+        "problems": []
+    },
+    "resend": {
+        "configured": true,
+        "from": "OptiGo <o\u2022\u2022\u2022@resend.dev>",
+        "test_sender": true,
+        "problems": []
+    },
+    "last_ok": null,
+    "last_fail": {
+        "at": "2026-12-03T08:20:26.833105+00:00",
+        "via": "resend",
+        "error": "Resend : sans domaine v\u00e9rifi\u00e9, Resend n'\u00e9crit qu'\u00e0 l'adresse de votre compte Resend. V\u00e9rifiez un domaine chez Resend et mettez une adresse de ce domaine dans RESEND_FROM"
+    },
+    "hint": "Sans RESEND_FROM sur un domaine v\u00e9rifi\u00e9, Resend n'\u00e9crit qu'\u00e0 l'adresse de votre compte Resend."
+}
+
+## Les copies de la base (dossier réservé à root, lu sans rien changer)
+total 8
+drwx------    2 root     root          4096 Nov 30 00:01 .
+drwxr-xr-x   10 root     root          4096 Dec  1 15:39 ..
+
+## La base utilisée (le nom de l'hôte seulement, jamais l'adresse complète)
+Atlas (mongodb.net)
