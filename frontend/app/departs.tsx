@@ -15,6 +15,7 @@ import { Group, Row, SubPage, TINT, useGrouped } from "@/src/components/IosList"
 import { AwayGroup } from "@/src/components/AwayGroup";
 import { LinePlan } from "@/src/components/LinePlan";
 import { LineSheet, ScreenLine, screenLines } from "@/src/components/LineSheet";
+import { PassageCell } from "@/src/components/PassageCell";
 import { PlaceIcon } from "@/src/components/PlaceIcon";
 import { Sheet } from "@/src/components/Sheet";
 import { LineBadge, PrimaryButton } from "@/src/components/ui";
@@ -53,11 +54,8 @@ export default function Departures() {
             {l.station.name}
             <Text style={s.lineDir}>{l.both ? ` · ${t("les deux sens")}` : l.direction ? ` → ${l.direction}` : ""}</Text>
           </Text>
-          {e && e.state === "ok" && e.minutes != null ? (
-            e.far ? <Text style={s.min}>{e.time}</Text> : <Text style={s.min}>{e.minutes}<Text style={s.minUnit}> min</Text></Text>
-          ) : (
-            <Text style={s.minUnit}>—</Text>
-          )}
+          {/* V12 (point 29) : toujours quelque chose — minutes, heure prévue, « demain » ou « Pas de passage » */}
+          <PassageCell line={l} entry={e} testID={`place-min-${l.id}`} />
         </View>
       </Pressable>
     );

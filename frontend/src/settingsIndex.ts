@@ -55,9 +55,11 @@ export const SETTINGS_INDEX: SettingEntry[] = [
   // ---- Réglages du téléphone › Compte
   E("telephone", "Compte", "Compte", "user-round", C.orange, "/reglages/compte", "profil connexion e-mail ville pas photo anniversaire"),
   // V12.1 (point 6) : les sous-pages du compte
+  E("telephone", "Compte", "Moi", "user-round", C.orange, "/reglages/compte?vue=moi", "nom prenom photo anniversaire ville pas couleur rond"),
+  E("telephone", "Compte", "Adresse e-mail", "mail", C.indigo, "/reglages/compte?vue=email", "e-mail adresse confirmer code"),
   E("telephone", "Compte", "Mot de passe et appareils", "key-round", C.gray, "/reglages/compte?vue=securite", "mot de passe securite deconnecter appareils"),
   E("telephone", "Compte", "Exporter ou restaurer", "cloud-upload", C.blue, "/reglages/compte?vue=sauvegarde", "sauvegarde exporter restaurer fichier"),
-  E("telephone", "Apparence", "Couleur de mon profil", "palette", C.purple, "/reglages/apparence", "couleur profil rond avatar"),
+  E("telephone", "Apparence", "Couleur de mon profil", "palette", C.purple, "/reglages/couleur", "couleur profil rond avatar"),
   E("telephone", "Mon écran", "Mes écrans", "monitor", C.blue, "/reglages/objets", "objets appareils ajouter renommer oublier"),
   // ---- Réglages du téléphone › Ce téléphone (V10, version B : des pages réunies)
   E("telephone", "Mes transports", "Notifications", "bell", C.red, "/reglages/notifications", "alerte rappel trafic prevenir notification notifications"),
@@ -74,6 +76,8 @@ export const SETTINGS_INDEX: SettingEntry[] = [
   // ---- Réglages du téléphone › L'appli
   E("telephone", "L’appli", "Apparence", "palette", C.blue, "/reglages/apparence", "theme couleur sombre clair accent police de l'appli apparence icone"),
   E("telephone", "Apparence", "Thème sombre", "moon", C.indigo, "/reglages/apparence", "sombre dark nuit clair automatique"),
+  E("telephone", "Apparence", "Couleur", "palette", C.blue, "/reglages/couleur", "couleur accent bleu rose vert ma ligne pastilles"),
+  E("telephone", "Apparence", "Police", "type", C.gray, "/reglages/police-appli", "police de l'appli ecriture caracteres inter manrope"),
   E("telephone", "Apparence", "Icône", "app-window", C.gray, "/reglages/icone", "icone logo appli saison noel ete"),
   E("telephone", "L’appli", "Langue", "languages", C.blue, "/reglages/langue", "langue language idioma lingua sprache english espanol portugues russe hindi chinois nederlands turkce japonais coreen traduction"),
   E("telephone", "L’appli", "Accessibilité", "accessibility", C.blue, "/reglages/accessibilite", "accessibilite gros texte taille police lisible contraste animations vibrations lecteur d'ecran malvoyant"),

@@ -5052,6 +5052,37 @@ async def line_neighbors_api(station_id: str, line_id: str, direction: str = "",
     return out
 
 
+@api_router.get("/lines/next-passage")
+async def line_next_passage(station_id: str, line_id: str, direction: str = "", group: str = ""):
+    """V12 (point 29, Mes lieux) : le prochain passage prévu quand il n'y a rien dans les départs à venir — plus tard
+    aujourd'hui, demain, ou un autre jour des 7 prochains. {"time": "6:12", "date": "AAAA-MM-JJ", "days": 1} (« days » :
+    0 aujourd'hui, 1 demain…), {"none": true} s'il n'y a aucun passage dans les 7 jours, {"unknown": true} sans fiche."""
+    if station_id.startswith("ch:") or station_id.startswith("mock:") or (not station_id.startswith(("gtfs:", "nav:")) and prim_key() is None):
+        return {"unknown": True}
+    now = datetime.now(PARIS)
+    names = direction_names(direction, [x for x in group.split("|") if x]) if direction else []
+    for k in range(8):
+        d = (now + timedelta(days=k)).date()
+        key = f"tt:{station_id}:{line_id}:{d.isoformat()}"
+        rows = cache_get(key)
+        if rows is None:
+            try:
+                rows, _ = await _timetable_secs(station_id, line_id, d)
+                cache_set(key, rows, 86400 if rows else 600)
+            except GtfsLoading:
+                return {"loading": True}
+            except Exception as e:  # noqa: BLE001
+                logger.warning("next passage %s %s failed: %s", station_id, line_id, e)
+                return {"unknown": True}
+        base = datetime(d.year, d.month, d.day, tzinfo=PARIS)
+        times = sorted(base + timedelta(seconds=x) for x, dest in rows if not names or matches_direction(dest, names))
+        nxt = next((x for x in times if x >= now), None)
+        if nxt is not None:
+            return {"time": hhmm(nxt), "date": nxt.date().isoformat(), "days": (nxt.date() - now.date()).days,
+                    "minutes": int((nxt - now).total_seconds() // 60)}
+    return {"none": True}
+
+
 @api_router.get("/lines/timetable")
 async def line_timetable(station_id: str, line_id: str, direction: str = "", group: str = "",
                          day: Literal["week", "sat", "sun"] = "week"):

@@ -60,7 +60,7 @@ export function CitySheet({
       <SheetDim fade={drag.fade} />
       <View style={{ flex: 1 }} onLayout={lift.onLayout}>
       <Pressable style={s.backdrop} onPress={onClose} testID="city-sheet-backdrop">
-        <Animated.View style={drag.style} {...drag.panHandlers}>
+        <Animated.View style={drag.style} onLayout={drag.onLayout} {...drag.panHandlers}>
         <Pressable style={[s.sheet, { marginBottom: -SHEET_APRON, paddingBottom: SHEET_APRON + insets.bottom + 16 + lift.kb }]} testID="city-sheet">
           <View style={s.grabber} />
           <Text style={s.title}>{title}</Text>

@@ -1,17 +1,17 @@
 // Une ligne de l'écran : sa direction, son lieu de départ, le temps de marche, l'afficher ou non, la retirer.
 // Tout est enregistré tout de suite sur le téléphone puis envoyé au serveur (et renvoyé s'il ne répond pas).
 import Lucide from "@react-native-vector-icons/lucide";
+import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
 import React from "react";
-import { View } from "react-native";
+import { Pressable, View } from "react-native";
 import { Text } from "@/src/components/TText";
 
-import { delayText, Device, ExtraStop, Line, MAIN_STOP_ID, patchLine, Place, removeLine, Station, useDevice } from "@/src/api";
+import { delayText, Device, DirectionGroup, ExtraStop, fetchDirections, Line, MAIN_STOP_ID, patchLine, Place, removeLine, Station, useDevice } from "@/src/api";
 import { iosAlert } from "@/src/components/Dialog";
-import { Group, MenuRow, Row, TINT, ToggleRow } from "@/src/components/IosList";
+import { Group, MenuRow, Row, TINT, ToggleRow, useGrouped } from "@/src/components/IosList";
 import { Sheet } from "@/src/components/Sheet";
 import { LineBadge } from "@/src/components/ui";
-import { draft } from "@/src/draft";
 import { t } from "@/src/i18n";
 import { useLabo } from "@/src/labo";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
@@ -44,6 +44,7 @@ const WALK_OPTIONS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 12, 15, 20, 25, 30];
 
 export function LineSheet({ line: opened, places, onClose }: { line: ScreenLine | null; places: Place[]; onClose: () => void }) {
   const s = useStyles();
+  const g = useGrouped();
   const { colors } = useTheme();
   const router = useRouter();
   const { data: dev } = useDevice();
@@ -51,28 +52,84 @@ export function LineSheet({ line: opened, places, onClose }: { line: ScreenLine 
   const [labo] = useLabo();
   // la ligne telle qu'elle est maintenant (et pas telle qu'à l'ouverture) : « Depuis », la marche… changent sous les yeux
   const line = opened ? (screenLines(dev).find((l) => l.id === opened.id) ?? opened) : null;
+  // V12 (point 30) : les deux sens de la ligne à cette station, pour la bande des directions
+  const dq = useQuery({
+    queryKey: ["directions", line?.station.id, line?.line.id],
+    enabled: !!line,
+    staleTime: 3600_000,
+    queryFn: () => fetchDirections(line!.station.id, line!.line.id, line!.station.lat, line!.station.lon),
+  });
   if (!line) return <Sheet visible={false} title="" onClose={onClose}>{null}</Sheet>;
   // la marche mesurée par le serveur, depuis le lieu de départ de la ligne (« Trop loin à pied » au-delà de 2,5 km)
   const entry = (v?.transit ?? []).find((e) => e.id === line.id);
   const margin = dev?.profiles?.home?.margin ?? 0;
-  const measured = entry?.too_far ? t("Trop loin à pied") : entry?.walk_total != null ? `${Math.max(1, entry.walk_total - margin)} min · ${t("calculé")}` : t("Calculé");
-  const changeDirection = () => {
-    // même parcours que pour ajouter une ligne : la ligne garde son identifiant, elle est simplement remplacée
-    Object.assign(draft, { profileKey: "home", address: null, station: line.station, line: line.line, direction: line.direction, both_directions: line.both, extra: true, placeId: line.placeId, placeEdit: null, lineId: line.id });
-    onClose();
-    router.push("/setup/direction");
+  const place = places.find((p) => p.id === line.placeId);
+  const measuredMin = entry?.walk_total != null ? Math.max(1, entry.walk_total - margin) : null;
+  const measured = entry?.too_far ? t("Trop loin à pied") : measuredMin != null ? `${measuredMin} min` : t("Calculé");
+  const groups: DirectionGroup[] = (dq.data?.groups ?? (dq.data?.directions ?? []).map((n) => ({ name: n, names: [n], partial: [] }))).slice(0, 2);
+  const onDir = (gr: DirectionGroup) => {
+    if (!line.both && line.direction && gr.names.includes(line.direction)) return;
+    patchLine(line.id, { direction: gr.name, both_directions: false, direction_group: gr.names }).catch(() => undefined);
   };
-  return (
-    <Sheet visible title={`${line.line.code} · ${line.station.name}`} onClose={onClose} testID="line-sheet">
-      <View style={s.head}>
-        <LineBadge line={line.line} />
-        <View style={{ flex: 1 }}>
-          <Text style={s.station} numberOfLines={1}>{line.station.name}</Text>
-          <Text style={s.dir} numberOfLines={1}>{line.both ? t("Les deux directions") : `→ ${line.direction ?? ""}`}</Text>
+  // les 3 prochains passages : les minutes et l'heure (d'après les heures de passage envoyées par le serveur)
+  const now = Date.now() / 1000;
+  const next = ((entry?.epochs ?? []) as number[]).filter((x) => x >= now - 30).slice(0, 3);
+
+  const header = (
+    <View style={s.head}>
+      <View style={s.bigBadge}>
+        <View style={{ transform: [{ scale: 1.3 }] }}>
+          <LineBadge line={line.line} />
         </View>
       </View>
-      <Group>
-        <Row testID="line-direction" icon="arrow-left-right" tint={TINT.blue} label="Direction" value={line.both ? "Les deux" : line.direction ?? ""} onPress={changeDirection} />
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <Text style={s.station} numberOfLines={1}>{line.station.name}</Text>
+        <Text style={s.sub} numberOfLines={1}>{`${t(MODE_LABEL[line.line.mode] ?? "Ligne")} ${line.line.code}`}</Text>
+      </View>
+      <Pressable testID="line-sheet-close" onPress={onClose} hitSlop={10} accessibilityLabel={t("Fermer")} style={[s.close, { backgroundColor: colors.surfaceTertiary }]}>
+        <Lucide name="x" size={16} color={colors.muted} />
+      </Pressable>
+    </View>
+  );
+
+  return (
+    <Sheet visible title={line.station.name} header={header} grouped onClose={onClose} testID="line-sheet">
+      {/* la bande des directions : un toucher pour changer de sens */}
+      {groups.length >= 2 ? (
+        <View style={[s.seg, { backgroundColor: colors.surfaceTertiary }]} testID="line-directions">
+          {groups.map((gr) => {
+            const on = !line.both && !!line.direction && (gr.names.includes(line.direction) || gr.name === line.direction);
+            return (
+              <Pressable key={gr.name} testID={`line-dir-${gr.name}`} onPress={() => onDir(gr)} style={[s.segItem, on && [s.segOn, { backgroundColor: g.card }]]}>
+                <Text style={[s.segText, on && s.segTextOn]} numberOfLines={1}>{`→ ${gr.name}`}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      ) : null}
+
+      <Group title="Prochains passages">
+        <View style={s.times} testID="line-next">
+          {next.length ? (
+            next.map((x, i) => {
+              const d = new Date(x * 1000);
+              return (
+                <View key={i} style={s.time}>
+                  <Text style={s.timeMin} numberOfLines={1}>
+                    {Math.max(0, Math.floor((x - now) / 60))}
+                    <Text style={s.timeUnit}> min</Text>
+                  </Text>
+                  <Text style={s.timeClock}>{`${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}`}</Text>
+                </View>
+              );
+            })
+          ) : (
+            <Text style={s.noTimes}>{t("Pas de passage pour le moment")}</Text>
+          )}
+        </View>
+      </Group>
+
+      <Group title="Réglages">
         <MenuRow
           testID="line-place"
           icon="map-pin"
@@ -87,6 +144,7 @@ export function LineSheet({ line: opened, places, onClose }: { line: ScreenLine 
           icon="footprints"
           tint={TINT.purple}
           label="Temps de marche"
+          sub={line.walk ? undefined : place ? `${t("Calculé depuis")} ${place.name}` : t("Calculé d’après la distance")}
           value={line.walk}
           valueLabel={line.walk ? `${line.walk} min` : measured}
           options={WALK_OPTIONS.map((m) => ({ value: m, label: m ? `${m} min` : t("Calculé d’après la distance"), sub: m ? undefined : measured }))}
@@ -104,32 +162,43 @@ export function LineSheet({ line: opened, places, onClose }: { line: ScreenLine 
       <Group>
         <Row testID="line-timetable" icon="table-2" tint={TINT.teal} label="Fiche horaire" onPress={() => (onClose(), router.push(`/horaires?line=${encodeURIComponent(line.id)}` as any))} />
       </Group>
-      <Group>
-        <Row
-          testID="line-remove"
-          label="Retirer cette ligne"
-          danger
-          chevron={false}
-          onPress={() =>
-            iosAlert(t("Retirer cette ligne ?"), `${line.line.code} · ${line.station.name}`, [
-              { text: t("Annuler"), style: "cancel" },
-              { text: t("Retirer"), style: "destructive", onPress: () => { removeLine(line.id).catch(() => undefined); onClose(); } },
-            ])
-          }
-        />
-      </Group>
-      <View style={s.note}>
-        <Lucide name="circle-check" size={14} color={colors.muted} />
-        <Text style={s.noteText}>{t("Enregistré sur le téléphone, envoyé à l’écran dès que possible.")}</Text>
-      </View>
+      <Pressable
+        testID="line-remove"
+        style={({ pressed }) => [s.remove, { backgroundColor: pressed ? colors.surfaceTertiary : g.card }]}
+        onPress={() =>
+          iosAlert(t("Retirer cette ligne ?"), `${line.line.code} · ${line.station.name}`, [
+            { text: t("Annuler"), style: "cancel" },
+            { text: t("Retirer"), style: "destructive", onPress: () => { removeLine(line.id).catch(() => undefined); onClose(); } },
+          ])
+        }
+      >
+        <Text style={[s.removeText, { color: colors.error }]}>{t("Retirer cette ligne")}</Text>
+      </Pressable>
+      <Text style={s.noteText}>{t("Enregistré sur le téléphone, envoyé à l’écran dès que possible.")}</Text>
     </Sheet>
   );
 }
 
+const MODE_LABEL: Record<string, string> = { metro: "Ligne", rer: "RER", train: "Ligne", bus: "Bus", tram: "Tram" };
+
 const useStyles = makeStyles((c) => ({
-  head: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 4, paddingBottom: 4 },
-  station: { fontFamily: fonts.semibold, fontSize: 18, color: c.onSurface },
-  dir: { fontFamily: fonts.regular, fontSize: 15, color: c.muted },
-  note: { flexDirection: "row", alignItems: "center", gap: 6, justifyContent: "center", paddingVertical: 10 },
-  noteText: { fontFamily: fonts.regular, fontSize: 12, color: c.muted },
+  head: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 2, minHeight: 44 },
+  bigBadge: { width: 40, height: 40, alignItems: "center", justifyContent: "center" },
+  station: { fontFamily: fonts.bold, fontSize: 20, letterSpacing: -0.3, color: c.onSurface },
+  sub: { fontFamily: fonts.regular, fontSize: 14, color: c.muted },
+  close: { width: 30, height: 30, borderRadius: 15, alignItems: "center", justifyContent: "center" },
+  seg: { flexDirection: "row", borderRadius: 999, padding: 3 },
+  segItem: { flex: 1, borderRadius: 999, paddingVertical: 8, paddingHorizontal: 8, alignItems: "center" },
+  segOn: { shadowColor: "#000", shadowOpacity: 0.12, shadowRadius: 6, shadowOffset: { width: 0, height: 2 }, elevation: 2 },
+  segText: { fontFamily: fonts.medium, fontSize: 14, color: c.onSurface },
+  segTextOn: { fontFamily: fonts.semibold },
+  times: { flexDirection: "row", paddingVertical: 12, paddingHorizontal: 8 },
+  time: { flex: 1, alignItems: "center", gap: 2 },
+  timeMin: { fontFamily: fonts.bold, fontSize: 22, color: c.onSurface },
+  timeUnit: { fontFamily: fonts.semibold, fontSize: 13 },
+  timeClock: { fontFamily: fonts.regular, fontSize: 12, color: c.muted },
+  noTimes: { flex: 1, textAlign: "center", fontFamily: fonts.regular, fontSize: 15, color: c.muted, paddingVertical: 4 },
+  remove: { borderRadius: 22, minHeight: 48, alignItems: "center", justifyContent: "center", marginTop: 16 },
+  removeText: { fontFamily: fonts.regular, fontSize: 17 },
+  noteText: { fontFamily: fonts.regular, fontSize: 12, color: c.muted, paddingHorizontal: 30, marginTop: -6 },
 }));

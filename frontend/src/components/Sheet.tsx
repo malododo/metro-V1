@@ -58,7 +58,7 @@ export function useSheetDrag(onClose: () => void, visible: boolean) {
   // fenêtre reste ouverte (`shown`) le temps que la feuille soit sortie de l'écran
   const fade = useRef(new Animated.Value(visible ? 1 : 0)).current;
   const [shown, setShown] = useState(visible);
-  const live = useRef({ onClose, top: true, locked: false, shown: visible });
+  const live = useRef({ onClose, top: true, locked: false, shown: visible, h: 0 });
   live.current.onClose = onClose;
   // 8.0 : la feuille monte d'en bas avec un ressort (le fond, lui, s'assombrit en fondu) — au lieu de glisser d'un bloc
   // avec son fond gris
@@ -103,17 +103,36 @@ export function useSheetDrag(onClose: () => void, visible: boolean) {
         onMoveShouldSetPanResponder: (_e, g) => !live.current.locked && live.current.top && g.dy > 8 && Math.abs(g.dy) > Math.abs(g.dx) * 1.4,
         onMoveShouldSetPanResponderCapture: (_e, g) => !live.current.locked && live.current.top && g.dy > 14 && Math.abs(g.dy) > Math.abs(g.dx) * 1.8,
         onPanResponderTerminationRequest: () => false,
-        onPanResponderMove: (_e, g) => drag.setValue(g.dy > 0 ? g.dy : g.dy / 8),
-        onPanResponderRelease: (_e, g) => {
-          if (g.dy > 110 || g.vy > 0.9) {
-            Keyboard.dismiss();
-            Animated.timing(drag, { toValue: Dimensions.get("window").height, duration: 200, useNativeDriver: true }).start(() => live.current.onClose());
-          } else Animated.spring(drag, { toValue: 0, useNativeDriver: true, speed: 18, bounciness: 5 }).start();
+        // V12 (point 31) : la feuille suit le doigt, et le fond s'éclaircit à mesure qu'elle descend
+        onPanResponderMove: (_e, g) => {
+          drag.setValue(g.dy > 0 ? g.dy : g.dy / 8);
+          fade.setValue(1 - Math.min(1, Math.max(0, g.dy) / sheetH()));
         },
-        onPanResponderTerminate: () => Animated.spring(drag, { toValue: 0, useNativeDriver: true }).start(),
+        // lâchée au-delà du tiers de sa hauteur (ou lancée vers le bas) : elle se ferme ; sinon elle revient en place
+        onPanResponderRelease: (_e, g) => {
+          if (g.dy > sheetH() / 3 || g.vy > 1.1) {
+            Keyboard.dismiss();
+            const rest = Math.max(120, Math.min(260, ((sheetH() - g.dy) / Math.max(0.6, g.vy)) | 0));
+            Animated.parallel([
+              Animated.timing(drag, { toValue: Math.max(sheetH(), g.dy) + SHEET_APRON, duration: rest, easing: Easing.out(Easing.quad), useNativeDriver: true }),
+              Animated.timing(fade, { toValue: 0, duration: rest, useNativeDriver: true }),
+            ]).start(() => live.current.onClose());
+          } else back();
+        },
+        onPanResponderTerminate: () => back(),
       }),
-    [drag],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [drag, fade],
   );
+  function sheetH() {
+    return live.current.h > 80 ? live.current.h : Dimensions.get("window").height * 0.6;
+  }
+  function back() {
+    Animated.parallel([
+      Animated.spring(drag, { toValue: 0, useNativeDriver: true, damping: 22, stiffness: 260, mass: 0.9 }),
+      Animated.timing(fade, { toValue: 1, duration: 200, useNativeDriver: true }),
+    ]).start();
+  }
   return {
     /** la fenêtre de la feuille (Modal visible) : reste ouverte pendant la descente */
     shown: visible || shown,
@@ -125,6 +144,10 @@ export function useSheetDrag(onClose: () => void, visible: boolean) {
     },
     panHandlers: pan.panHandlers,
     style: { transform: [{ translateY: drag }] },
+    /** la hauteur de la feuille (le tiers au-delà duquel elle se ferme) : à poser sur la vue qui porte `style` */
+    onLayout: (e: { nativeEvent: { layout: { height: number } } }) => {
+      live.current.h = e.nativeEvent.layout.height - SHEET_APRON;
+    },
     onScroll: (e: { nativeEvent: { contentOffset: { y: number } } }) => {
       live.current.top = e.nativeEvent.contentOffset.y <= 2;
     },
@@ -148,6 +171,8 @@ export function Sheet({
   onClose,
   children,
   right,
+  header,
+  grouped,
   testID,
 }: {
   visible: boolean;
@@ -155,9 +180,14 @@ export function Sheet({
   onClose: () => void;
   children: React.ReactNode;
   right?: React.ReactNode;
+  /** V12 (point 30) : un en-tête à soi à la place du titre (la fiche de ligne : pastille, nom, ligne, croix) */
+  header?: React.ReactNode;
+  /** fond gris des pages groupées d'iPhone, les cartes blanches dessus */
+  grouped?: boolean;
   testID?: string;
 }) {
   const s = useStyles();
+  const { colors, scheme } = useTheme();
   const insets = useSafeAreaInsets();
   const { kb, onLayout } = useKeyboardLift(visible);
   const drag = useSheetDrag(onClose, visible);
@@ -199,15 +229,17 @@ export function Sheet({
             prenaient le doigt avant la liste, qui ne défilait plus (« Personnaliser cette page » restait coupée). */}
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} testID={testID ? `${testID}-backdrop` : undefined} />
         <View style={s.backdrop} pointerEvents="box-none">
-          <Animated.View style={drag.style} {...drag.panHandlers}>
-            <View style={[s.sheet, { marginBottom: -SHEET_APRON, paddingBottom: SHEET_APRON + insets.bottom + navBar + 16 + kb }]} testID={testID}>
+          <Animated.View style={drag.style} onLayout={drag.onLayout} {...drag.panHandlers}>
+            <View style={[s.sheet, grouped && { backgroundColor: scheme === "dark" ? colors.surface : colors.surfaceSecondary }, { marginBottom: -SHEET_APRON, paddingBottom: SHEET_APRON + insets.bottom + navBar + 16 + kb }]} testID={testID}>
               <View style={s.grabZone}>
                 <View style={s.grabber} />
               </View>
-              <View style={s.head}>
-                <Text style={s.title}>{title}</Text>
-                {right}
-              </View>
+              {header ?? (
+                <View style={s.head}>
+                  <Text style={s.title}>{title}</Text>
+                  {right}
+                </View>
+              )}
               <ScrollView
                 ref={scrollRef}
                 style={{ maxHeight: kb ? 300 : listMax, flexGrow: 0 }}

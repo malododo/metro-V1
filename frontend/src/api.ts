@@ -1617,6 +1617,10 @@ export const fetchAround = (lat: number, lon: number) => api<{ demo: boolean; st
 export type LineNeighbors = { prev?: string | null; next?: string | null; terminus?: string | null; station?: string };
 export const lineNeighbors = (stationId: string, lineId: string, direction: string) =>
   api<LineNeighbors>(`/lines/neighbors?station_id=${encodeURIComponent(stationId)}&line_id=${encodeURIComponent(lineId)}&direction=${encodeURIComponent(direction)}`, { timeout: 20000 });
+// V12 (point 29, Mes lieux) : le prochain passage prévu quand les départs à venir sont vides (plus tard, demain…)
+export type NextPassage = { time?: string; date?: string; days?: number; minutes?: number; none?: boolean; unknown?: boolean; loading?: boolean };
+export const lineNextPassage = (stationId: string, lineId: string, direction: string) =>
+  api<NextPassage>(`/lines/next-passage?station_id=${encodeURIComponent(stationId)}&line_id=${encodeURIComponent(lineId)}&direction=${encodeURIComponent(direction)}`, { timeout: 30000 });
 export const lineStations = (lineId: string) => api<{ stations: { id: string; name: string; lat: number; lon: number }[] }>(`/lines/stations?line_id=${encodeURIComponent(lineId)}`, { timeout: 30000 });
 export type JourneyStop = { name: string; time: string; ts: number };
 /** Où se placer dans la rame (9.0, métro et RER A/B d'Île-de-France) : la voiture (1 = en tête) la plus proche de la

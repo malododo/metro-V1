@@ -174,7 +174,7 @@ export function AlarmSheet({
       <SheetDim fade={drag.fade} />
       <View style={{ flex: 1 }} onLayout={lift.onLayout}>
         <Pressable style={s.backdrop} onPress={onClose} testID="alarm-backdrop">
-          <Animated.View style={drag.style} {...drag.panHandlers}>
+          <Animated.View style={drag.style} onLayout={drag.onLayout} {...drag.panHandlers}>
             <Pressable style={[s.sheet, { maxHeight: winH * 0.94 - lift.kb + SHEET_APRON, marginBottom: -SHEET_APRON, paddingBottom: SHEET_APRON + insets.bottom + 24 + lift.kb }]} testID="alarm-sheet">
               <View style={s.grabber} />
               <View style={s.head}>

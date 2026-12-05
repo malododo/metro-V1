@@ -3,7 +3,7 @@ import * as Font from "expo-font";
 import { AppFont, setAppFontApplied, storedAppFont } from "@/src/theme";
 
 export const APP_FONTS: { key: AppFont; label: string; sub: string; family: string }[] = [
-  { key: "inter", label: "Inter", sub: "Nette et neutre, comme les réglages d’iPhone", family: "Inter-Medium" },
+  { key: "inter", label: "Inter", sub: "Nette et neutre, comme sur iPhone", family: "Inter-Medium" },
   { key: "system", label: "Système", sub: "La police de votre téléphone", family: "sans-serif-medium" },
   { key: "manrope", label: "Manrope", sub: "Géométrique et douce", family: "Manrope-Medium" },
   { key: "dmsans", label: "DM Sans", sub: "Moderne et compacte", family: "DMSans-Medium" },

@@ -31,7 +31,7 @@ export function OptionSheet<T extends string>({
     <Modal visible={drag.shown} transparent animationType="none" onRequestClose={onClose}>
       <SheetDim fade={drag.fade} />
       <Pressable style={s.backdrop} onPress={onClose} testID={`${testID}-backdrop`}>
-        <Animated.View style={drag.style} {...drag.panHandlers}>
+        <Animated.View style={drag.style} onLayout={drag.onLayout} {...drag.panHandlers}>
         <Pressable style={[s.sheet, { marginBottom: -SHEET_APRON, paddingBottom: SHEET_APRON + insets.bottom + 16 }]} testID={testID}>
           <View style={s.grabber} />
           <Text style={s.title}>{title}</Text>
