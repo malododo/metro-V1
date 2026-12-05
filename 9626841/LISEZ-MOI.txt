@@ -1,0 +1,7 @@
+Captures de la vraie appli (version web, taille téléphone), 2026-12-05 20:00 UTC
+01-v12i-icone-classique.png : Apparence › Icône : Classique, Quai bleu
+02-v12i-icone-classique-bas.png : Apparence › Icône : Classique, Quai bleu (bas)
+03-v12i-icone-signature.png : Apparence › Icône : Signature, Quai jaune
+04-v12i-icone-signature-bas.png : Apparence › Icône : Signature, Quai jaune (bas)
+05-v12i-icone-sombre.png : Apparence › Icône en sombre : Signature, Quai violet
+06-v12i-icone-sombre-bas.png : Apparence › Icône en sombre : Signature, Quai violet (bas)
