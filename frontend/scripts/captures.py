@@ -1774,6 +1774,63 @@ localStorage.setItem("around_open", {json.dumps(json.dumps("0"))});
         icone("v12i-icone-classique", "Apparence › Icône : Classique, Quai bleu", "classique", "bleu")
         icone("v12i-icone-signature", "Apparence › Icône : Signature, Quai jaune", "signature", "jaune")
         icone("v12i-icone-sombre", "Apparence › Icône en sombre : Signature, Quai violet", "signature", "violet", theme="dark")
+    if want("v12b"):
+        # V12 (la mise à jour, PDF V12) : l'écran Gare (B4), Apparence et ses sous-pages (28), Mes lieux (29), la fiche
+        # de ligne (30), Compte et « Moi » (32)
+        ACCB = {"email": "matthew@exemple.fr", "name": "Matthew", "devices": [{"id": "CAPT01", "name": "Salon"}], "shared": [],
+                "prefs": {}, "birthday": {"day": 16, "month": 8, "year": None}, "city": "Paris", "email_verified": True, "mail_ready": True,
+                "auto_backup": True, "backup_at": "2026-12-05T03:00:00Z", "color": "#0A84FF"}
+        PLB = [{"id": "home", "name": "Domicile", "icon": "house", "address": {"label": "12 rue des Abbesses", "city": "Paris", "lat": 48.8845, "lon": 2.3387}}]
+
+        def with_placesb(r, *_):
+            if r.request.method not in ("GET", "POST"):
+                return r.continue_()
+            resp = r.fetch()
+            try:
+                d = resp.json()
+                d["places"] = PLB
+                hp = (d.get("profiles") or {}).get("home") or {}
+                hp["place_id"] = "home"
+                for x in hp.get("extras") or []:
+                    x["place_id"] = "home"
+                return r.fulfill(response=resp, body=json.dumps(d))
+            except Exception:  # noqa: BLE001
+                return r.fulfill(response=resp)
+
+        def v12b(route, name, note, wait=5000, after=None, bas=False, theme=None):
+            try:
+                c2 = browser.new_context(viewport={"width": 393, "height": 852}, device_scale_factor=2, is_mobile=True, has_touch=True,
+                                         locale="fr-FR", timezone_id="Europe/Paris")
+                c2.add_init_script(INIT + 'localStorage.setItem("account_token_b", JSON.stringify("tok-captures"));\n'
+                                   + (f'localStorage.setItem("theme_pref", {json.dumps(json.dumps(theme))});\n' if theme else ""))
+                page = c2.new_page()
+                page.route(re.compile(rf".*/devices/{CODE}(\?.*)?$"), with_placesb)
+                page.route("**/api/account", lambda r, *_: r.fulfill(status=200, content_type="application/json", body=json.dumps(ACCB)))
+                page.goto(f"{APP}{route}", wait_until="load", timeout=90000)
+                page.wait_for_timeout(wait)
+                if after:
+                    after(page)
+                shot(page, name, note)
+                if bas:
+                    scroll_all(page)
+                    shot(page, name + "-bas", note + " (bas)")
+                c2.close()
+            except Exception as e:  # noqa: BLE001
+                done.append(f"{route} impossible : {e}"[:200])
+
+        v12b("/reglages/apparence", "v12b-apparence", "28 · Apparence : les deux vignettes, Automatique, puis Couleur, Police, Icône")
+        v12b("/reglages/apparence", "v12b-apparence-sombre", "28 · Apparence en sombre", theme="dark")
+        v12b("/reglages/couleur", "v12b-couleur", "28 · Couleur : l'aperçu, les 11 couleurs nommées, les pastilles, mon profil", bas=True)
+        v12b("/reglages/police-appli", "v12b-police", "28 · Police : la carte de départ dans la police choisie, puis la liste", wait=6000,
+             after=lambda pg: tap(pg, "font-outfit", 1500))
+        v12b("/departs", "v12b-lieux", "29 · Mes lieux : jamais « — » (minutes, prévu, heure, demain)", wait=8000)
+        v12b("/departs", "v12b-fiche-ligne", "30 · La fiche de ligne : en-tête, bande des directions, 3 passages, Réglages",
+             wait=8000, after=lambda pg: (tap(pg, "place-line-main", 2500)))
+        v12b("/reglages/compte", "v12b-compte", "32 · Compte : ma ligne en haut, Mes écrans, e-mail / mot de passe / sauvegarde")
+        v12b("/reglages/compte?vue=moi", "v12b-moi", "32 · Moi : la photo, Nom, Anniversaire, Ville, Mon pas, la couleur du rond")
+        put({"transport_style": "gare", "gare": {"id": "sncf:87686006", "name": "Paris Gare de Lyon", "board": "departs"}})
+        v12b("/reglages/transport", "v12b-gare", "B4 · Écran Gare : 6 trains, le nom du train en entier, le numéro dessous, sans bande", wait=8000)
+        put({"transport_style": "epure"})
     if want("sombre"):
         # Le même accueil en sombre (Réglages › Apparence › Sombre)
         dark = browser.new_context(viewport={"width": 393, "height": 852}, device_scale_factor=2, is_mobile=True, has_touch=True,
