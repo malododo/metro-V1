@@ -1,0 +1,24 @@
+# V12 : appeler quelques adresses de l'API publique depuis le serveur netcup (aucune minute GitHub) pour comprendre un
+# bug sans rien changer. Les réponses (publiques, sans secret) sont dans le journal du workflow.
+name: Essai de l'API
+on:
+  workflow_dispatch:
+    inputs:
+      chemins:
+        description: "Chemins après /api, séparés par des espaces (ex. /stations/search?q=Rome)"
+        required: true
+jobs:
+  essai:
+    runs-on: [self-hosted, netcup]
+    timeout-minutes: 5
+    steps:
+      - name: Appels
+        env:
+          CHEMINS: ${{ inputs.chemins }}
+        run: |
+          for p in $CHEMINS; do
+            echo "=== $p"
+            curl -sS --max-time 40 -w '\n(HTTP %{http_code}, %{time_total} s)\n' "https://optigoing.fr/api$p" | head -c 6000; echo
+          done
+          echo "=== journal de l'API (directions, 15 dernières lignes utiles)"
+          docker logs --since 30m deploy-api-1 2>&1 | grep -iE "direction|PRIM|error|warning" | tail -n 15 || true
