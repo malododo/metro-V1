@@ -48,15 +48,33 @@ export function ScreenPager({ mode, onChange, renderPage, between, header, topIn
   const scroller = useRef<any>(null);
   const page = useRef(idx); // la page posée (pour ne pas relancer un défilement déjà fait)
   const [cur, setCur] = useState(idx); // onglet en gras : la page posée
+  // V12 (bug B2) : après « Horloge choisie », l'aperçu restait coincé entre deux écrans et la pilule entre deux onglets.
+  // Un défilement lancé par l'appli (onglet, choix venu d'ailleurs) peut être interrompu en route (la page se redessine
+  // pendant qu'il glisse), et Android ne dit pas quand il s'arrête. On note où en est le défilement et, une fois le geste
+  // fini, on pose la page pile à sa place si elle n'y est pas.
+  const off = useRef(idx * pw);
+  useEffect(() => {
+    const id = x.addListener(({ value }) => (off.current = value));
+    return () => x.removeListener(id);
+  }, [x]);
+  const settle = useRef<any>(null);
+  const goTo = (i: number, animated: boolean) => {
+    scroller.current?.scrollTo({ x: i * pw, animated });
+    clearTimeout(settle.current);
+    settle.current = setTimeout(() => {
+      if (Math.abs(off.current - page.current * pw) > 1) scroller.current?.scrollTo({ x: page.current * pw, animated: false });
+    }, animated ? 520 : 60);
+  };
+  useEffect(() => () => clearTimeout(settle.current), []);
   // changement venu d'ailleurs (onglet, programme, autre téléphone) : la page glisse jusqu'à sa place
   useEffect(() => {
     if (page.current === idx) {
-      scroller.current?.scrollTo({ x: idx * pw, animated: false });
+      goTo(idx, false);
       return;
     }
     page.current = idx;
     setCur(idx);
-    scroller.current?.scrollTo({ x: idx * pw, animated: true });
+    goTo(idx, true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [idx, pw]);
   const land = (i: number) => {
@@ -97,6 +115,18 @@ export function ScreenPager({ mode, onChange, renderPage, between, header, topIn
             scrollEventThrottle={16}
             onScroll={Animated.event([{ nativeEvent: { contentOffset: { x } } }], { useNativeDriver: true })}
             onMomentumScrollEnd={(e: any) => land(Math.max(0, Math.min(2, Math.round(e.nativeEvent.contentOffset.x / pw))))}
+            // V12 (B2) : un doigt levé sans élan (Android n'envoie alors pas de « fin d'élan ») : la page la plus proche
+            onScrollEndDrag={(e: any) => {
+              const i = Math.max(0, Math.min(2, Math.round(e.nativeEvent.contentOffset.x / pw)));
+              clearTimeout(settle.current);
+              settle.current = setTimeout(() => {
+                if (Math.abs(off.current - i * pw) > 1 && Math.abs(off.current - Math.round(off.current / pw) * pw) > 1) {
+                  const j = Math.max(0, Math.min(2, Math.round(off.current / pw)));
+                  goTo(j, true);
+                  land(j);
+                }
+              }, 700);
+            }}
             testID="screen-pager"
           >
             {PAGES.map((p, i) => {
@@ -137,7 +167,7 @@ export function ScreenPager({ mode, onChange, renderPage, between, header, topIn
               haptic("select");
               page.current = i;
               setCur(i);
-              scroller.current?.scrollTo({ x: i * pw, animated: true });
+              goTo(i, true);
               onChange(p);
             }}
             style={[s.tab, { width: tabW, marginLeft: i === 0 ? PILL_PAD : 0 }]}

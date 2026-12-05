@@ -1812,27 +1812,31 @@ void drawGare(JsonDocument& d) {
   if (clk.length()) text(CLK_R, 44, clk.c_str(), F_B24, true);
   setColors(dk);
   JsonArray rows = g["rows"];
-  int reserve = boardBands(d);
+  // V12 (B4) : plus de bande d'alerte sur l'écran Gare (le message choisi reste) ; 6 trains, rangées plus hautes
+  bool music;
+  String msg = ruleTextFor(d, &music);
+  drawBands(JsonObject(), false, msg, music);
+  int reserve = bandsReserve(false, msg.length() > 0);
   if (rows.isNull() || rows.size() == 0) {
     line(PX, 160, W - 2 * PX, g.isNull() ? String("Choisissez une gare dans l'appli (Transport › Style)") : String(arr ? "Aucune arrivée pour le moment" : "Aucun départ pour le moment"), F_R18);
     return;
   }
-  const int X_TRAIN = PX + 104, X_DEST = PX + 240, X_VOIE = W - PX - 186, H_ROW = 45;
+  const int X_TRAIN = PX + 100, X_DEST = PX + 250, X_VOIE = W - PX - 186, H_ROW = 58;
   text(PX, 92, "Heure", F_R14);
   text(X_TRAIN, 92, "Train", F_R14);
   text(X_DEST, 92, arr ? "Provenance" : "Destination", F_R14);
   text(X_VOIE, 92, "Voie", F_R14);
   text(W - PX, 92, "État", F_R14, true);
-  int fit = (H - 14 - reserve - 104) / H_ROW;  // une rangée de moins par bandeau en bas
-  int n = rows.size() < 8 ? rows.size() : 8;
+  int fit = (H - 14 - reserve - 104) / H_ROW;
+  int n = rows.size() < 6 ? rows.size() : 6;
   if (n > fit) n = fit;
   for (int i = 0; i < n; i++) {
     JsonObject r = rows[i];
-    int y = 104 + i * H_ROW, base = y + 34;
+    int y = 104 + i * H_ROW, base = y + 38;
     bool cancelled = r["cancelled"] | false;
     text(PX, base, r["time"] | "", F_B24);
-    line(X_TRAIN, base - 10, X_DEST - X_TRAIN - 10, String((const char*)(r["type"] | "")), F_B14);
-    line(X_TRAIN, base + 8, X_DEST - X_TRAIN - 10, String((const char*)(r["number"] | "")), F_R14);
+    line(X_TRAIN, base - 14, X_DEST - X_TRAIN - 10, String((const char*)(r["type"] | "")), F_B14);
+    line(X_TRAIN, base + 7, X_DEST - X_TRAIN - 10, String((const char*)(r["number"] | "")), F_R14);
     line(X_DEST, base, X_VOIE - X_DEST - 14, String((const char*)(r["dest"] | "")), F_B24);
     // V11 (C05) : voie pas encore affichée → « ? » dans une case en pointillés, jamais une case vide
     String voie = String((const char*)(r["platform"] | ""));
@@ -1840,19 +1844,19 @@ void drawGare(JsonDocument& d) {
     if (!known) voie = "?";
     int vw = textWidth(voie.c_str(), known ? F_B18 : F_R18) + 16;
     if (vw < 40) vw = 40;
-    if (known) display.drawRoundRect(X_VOIE, y + 10, vw, 32, 5, INK);
+    if (known) display.drawRoundRect(X_VOIE, y + 13, vw, 32, 5, INK);
     else
       for (int k = 0; k < vw; k += 6) {  // pointillés
-        display.drawFastHLine(X_VOIE + k, y + 10, 3, INK);
-        display.drawFastHLine(X_VOIE + k, y + 41, 3, INK);
+        display.drawFastHLine(X_VOIE + k, y + 13, 3, INK);
+        display.drawFastHLine(X_VOIE + k, y + 44, 3, INK);
       }
-    if (!known) for (int k = 0; k < 32; k += 6) { display.drawFastVLine(X_VOIE, y + 10 + k, 3, INK); display.drawFastVLine(X_VOIE + vw - 1, y + 10 + k, 3, INK); }
+    if (!known) for (int k = 0; k < 32; k += 6) { display.drawFastVLine(X_VOIE, y + 13 + k, 3, INK); display.drawFastVLine(X_VOIE + vw - 1, y + 13 + k, 3, INK); }
     centerText(X_VOIE + vw / 2, base - 1, voie, known ? F_B18 : F_R18);
     int delay = r["delay"] | 0;
     String st = cancelled ? String("Supprimé") : (delay > 0 ? String("+") + delay + " min" : String("À l'heure"));
     if (cancelled || delay > 0) {
       int sw = textWidth(st.c_str(), F_B14) + 14;
-      display.fillRoundRect(W - PX - sw, y + 12, sw, 26, 13, INK);
+      display.fillRoundRect(W - PX - sw, y + 16, sw, 26, 13, INK);
       setColors(!dk);
       text(W - PX - 7, base - 4, st.c_str(), F_B14, true);
       setColors(dk);

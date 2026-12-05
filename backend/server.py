@@ -32,6 +32,7 @@ import realtime
 import stopsdump
 from france import SIRI_BY_REGION, in_cells
 import asyncio
+import random
 from collections import OrderedDict, defaultdict
 from contextlib import asynccontextmanager
 
@@ -1357,6 +1358,17 @@ async def prim_get(path: str, params: Optional[dict] = None, timeout: float = 10
         _prim_inflight.pop(key, None)
 
 
+_PRIM_GATES: dict = {}
+
+
+def _prim_gate(fam: str) -> asyncio.Semaphore:
+    """V12 : au plus 4 appels PRIM en même temps par famille (passages, navitia, global)."""
+    g = _PRIM_GATES.get(fam)
+    if g is None:
+        g = _PRIM_GATES[fam] = asyncio.Semaphore(4)
+    return g
+
+
 async def _prim_get(path: str, params: Optional[dict] = None, timeout: float = 10) -> dict:
     fam = prim_family(path)
     day = await prim_usage_today()
@@ -1366,12 +1378,22 @@ async def _prim_get(path: str, params: Optional[dict] = None, timeout: float = 1
         logger.warning("PRIM %s : 90 %% du quota du jour utilisé", fam)
     # V10 (vitesse) : le compteur du quota s'écrit à côté, sans faire attendre la réponse
     asyncio.create_task(_count_prim(day, fam))
-    try:
-        r = await _prim_http().get(f"{PRIM_BASE}{path}", params=params, timeout=timeout,
-                                   headers={"apikey": prim_key(), "Accept": "application/json"})
-    except Exception as e:
-        note_prim(False, None, "PRIM injoignable")
-        raise
+    # V12 (bug B1, « Directions indisponibles » à Rome) : PRIM limite aussi le nombre d'appels par seconde (429 au milieu
+    # de réponses 200, relevé du 6/12) — la recherche d'une station en lance des dizaines d'un coup (les bus de chaque
+    # arrêt voisin), et l'appel des directions qui suit tombait dans le lot. Au plus 4 appels à la fois par famille, et un
+    # 429 est réessayé trois fois en s'écartant (0,6 s, 1,2 s, 2,4 s) avant d'être une vraie erreur.
+    r = None
+    for attempt in range(4):
+        async with _prim_gate(fam):
+            try:
+                r = await _prim_http().get(f"{PRIM_BASE}{path}", params=params, timeout=timeout,
+                                           headers={"apikey": prim_key(), "Accept": "application/json"})
+            except Exception as e:
+                note_prim(False, None, "PRIM injoignable")
+                raise
+        if r.status_code != 429 or attempt == 3:
+            break
+        await asyncio.sleep(0.6 * (2 ** attempt) + random.random() * 0.3)
     if r.status_code in (401, 403):
         note_prim(False, r.status_code, "Clé refusée par PRIM")
     elif r.status_code == 429:

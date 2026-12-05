@@ -1429,27 +1429,30 @@ function Gare(c: Ctx, widgets: ResolvedWidget[], g: GareView | undefined, bands:
   out.push(L(inv, hx, 43, CLK_R - hx - 90, `${g?.name ?? "Choisissez une gare"}${g?.demo ? " · démo" : ""}`, "R18"));
   if (clk) out.push(T(inv, CLK_R, 44, clk, "B24", { w: 100, align: "right" }));
   const rows = g?.rows ?? [];
-  const reserve = bandsReserve(bands);
-  out.push(...BandsNodes(c, bands));
+  // V12 (B4, maquette page 5) : plus de bande d'alerte sur l'écran Gare (elle ne servait à rien, et coupée) ; 6 trains au
+  // lieu de 7, des rangées plus hautes : le nom du train tient en entier sur sa ligne et son numéro passe dessous
+  const msgOnly: Bands = { message: bands.message }; // le message choisi reste, l'alerte part
+  const reserve = bandsReserve(msgOnly);
+  out.push(...BandsNodes(c, msgOnly));
   if (!rows.length) return [...out, T(c, PX, 160, g ? (arr ? "Aucune arrivée pour le moment" : "Aucun départ pour le moment") : "Choisissez une gare dans l’appli (Transport › Style)", "R18", { w: W - 2 * PX })];
-  const X_TRAIN = PX + 104, X_DEST = PX + 240, X_VOIE = W - PX - 186, H_ROW = 45;
+  const X_TRAIN = PX + 100, X_DEST = PX + 250, X_VOIE = W - PX - 186, H_ROW = 58;
   out.push(T(c, PX, 92, "Heure", "R14", { w: 90 }), T(c, X_TRAIN, 92, "Train", "R14", { w: 120 }), T(c, X_DEST, 92, arr ? "Provenance" : "Destination", "R14", { w: 200 }), T(c, X_VOIE, 92, "Voie", "R14", { w: 80 }), T(c, W - PX, 92, "État", "R14", { w: 80, align: "right" }));
-  const nRows = Math.min(rows.length, 8, Math.floor((SCREEN_H - 14 - reserve - 104) / H_ROW));
+  const nRows = Math.min(rows.length, 6, Math.floor((SCREEN_H - 14 - reserve - 104) / H_ROW));
   rows.slice(0, nRows).forEach((r, i) => {
     const y = 104 + i * H_ROW;
-    const base = y + 34;
+    const base = y + 38;
     out.push(T(c, PX, base, r.time, "B24", { w: 120 }));
-    out.push(L(c, X_TRAIN, base - 10, X_DEST - X_TRAIN - 10, r.type, "B14"), L(c, X_TRAIN, base + 8, X_DEST - X_TRAIN - 10, r.number, "R14"));
+    out.push(L(c, X_TRAIN, base - 14, X_DEST - X_TRAIN - 10, r.type, "B14"), L(c, X_TRAIN, base + 7, X_DEST - X_TRAIN - 10, r.number, "R14"));
     out.push(L(c, X_DEST, base, X_VOIE - X_DEST - 14, r.dest, "B24"));
     // V11 (C05) : la voie n'est pas encore affichée → « ? » dans une case en pointillés, jamais une case vide
     const voie = r.platform || "?";
     const vw = Math.max(40, textW(voie, "B18") + 16);
-    out.push(<View key={key()} style={{ position: "absolute", left: X_VOIE, top: y + 10, width: vw, height: 32, borderRadius: 5, borderWidth: 1, borderColor: c.ink, borderStyle: r.platform ? "solid" : "dashed" }} />);
+    out.push(<View key={key()} style={{ position: "absolute", left: X_VOIE, top: y + 13, width: vw, height: 32, borderRadius: 5, borderWidth: 1, borderColor: c.ink, borderStyle: r.platform ? "solid" : "dashed" }} />);
     out.push(T(c, X_VOIE + vw / 2, base - 1, voie, r.platform ? "B18" : "R18", { w: vw, align: "center" }));
     const st = r.cancelled ? "Supprimé" : r.delay > 0 ? `+${r.delay} min` : "À l’heure";
     if (r.cancelled || r.delay > 0) {
       const sw = textW(st, "B14") + 14;
-      out.push(<View key={key()} style={{ position: "absolute", left: W - PX - sw, top: y + 12, width: sw, height: 26, borderRadius: 13, backgroundColor: c.ink }} />);
+      out.push(<View key={key()} style={{ position: "absolute", left: W - PX - sw, top: y + 16, width: sw, height: 26, borderRadius: 13, backgroundColor: c.ink }} />);
       out.push(T(inv, W - PX - 7, base - 4, st, "B14", { w: sw, align: "right" }));
     } else out.push(T(c, W - PX, base - 4, st, "R14", { w: 120, align: "right" }));
     if (i < nRows - 1) out.push(hline(c, PX, y + H_ROW, W - 2 * PX));

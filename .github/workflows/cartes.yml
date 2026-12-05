@@ -52,8 +52,11 @@ jobs:
         run: |
           sudo apt-get -qq update && sudo apt-get -qq install -y tippecanoe >/dev/null
           python backend/build_tiles.py "$RUNNER_TEMP/cartes" "$RUNNER_TEMP/net.geojson"
+          # V12 (B5) : une marge plus large autour de chaque tuile (les traits épais ne s'arrêtent plus au bord d'une tuile),
+          # les points partagés entre deux traits jamais déplacés par la simplification
           tippecanoe -q -o "$RUNNER_TEMP/cartes/net.mbtiles" -l net -Z 6 -z 14 --full-detail=14 -r1 \
-            --no-feature-limit --no-tile-size-limit --simplification=2 --force "$RUNNER_TEMP/net.geojson"
+            --no-feature-limit --no-tile-size-limit --simplification=1 --buffer=64 --no-simplification-of-shared-nodes \
+            --force "$RUNNER_TEMP/net.geojson"
           ls -la "$RUNNER_TEMP/cartes/net.mbtiles"
           python -c "import sqlite3,sys;c=sqlite3.connect(sys.argv[1]);print(c.execute('select count(*),min(zoom_level),max(zoom_level) from tiles').fetchone())" "$RUNNER_TEMP/cartes/net.mbtiles"
       - name: Ranger dans la branche « cartes »
