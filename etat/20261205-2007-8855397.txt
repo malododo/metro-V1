@@ -1,0 +1,98 @@
+# État du serveur netcup — 2026-12-05 20:06 UTC
+
+## Machine
+ 21:06:38 up 6 days,  5:11,  0 users,  load average: 0.15, 0.04, 0.01
+processeurs : 2
+
+## Mémoire (Mo)
+               total        used        free      shared  buff/cache   available
+Mem:            3921        1174        1041          43        1992        2747
+Swap:           4095         352        3743
+
+## Disque
+total 78G, utilisé 44G, libre 32G (59%)
+
+## Conteneurs (3 relevés, 10 s d'écart)
+deploy-api-1	0.41%	451.5MiB / 3GiB	14.70%
+deploy-caddy-1	0.00%	73.72MiB / 3.83GiB	1.88%
+
+deploy-api-1	0.39%	451.5MiB / 3GiB	14.70%
+deploy-caddy-1	0.00%	73.72MiB / 3.83GiB	1.88%
+
+deploy-api-1	0.44%	451.5MiB / 3GiB	14.70%
+deploy-caddy-1	0.00%	73.72MiB / 3.83GiB	1.88%
+
+## Images, volumes, cache Docker
+TYPE            TOTAL     ACTIVE    SIZE      RECLAIMABLE
+Images          6         2         5.425GB   5.002GB (92%)
+Containers      2         2         40.96kB   0B (0%)
+Local Volumes   61        3         10.02GB   9.134GB (91%)
+Build Cache     210       0         1.799GB   1.469GB
+
+## Ce que le serveur dit de lui (quota PRIM par fonction, fichiers d'horaires refusés)
+{
+ "uptime_h": 84.2,
+ "live": true,
+ "usage": {
+  "passages": 824,
+  "navitia": 183,
+  "global": 0
+ },
+ "quota": {
+  "passages": 10000,
+  "navitia": 10000,
+  "global": 1000
+ },
+ "usage_by_function": {
+  "prim_departures": 891,
+  "_line_alerts": 55,
+  "prim_station_lines": 46,
+  "prim_nearby": 12,
+  "line_neighbors_api": 2,
+  "_search_idf": 1
+ },
+ "gtfs_refused": {}
+}
+
+## Sécurité · ports ouverts (en écoute)
+0.0.0.0:22
+0.0.0.0:443
+0.0.0.0:80
+[::]:22
+[::]:443
+[::]:80
+
+## Sécurité · ports publiés par Docker
+deploy-api-1  8000/tcp
+deploy-caddy-1  0.0.0.0:80->80/tcp, [::]:80->80/tcp, 0.0.0.0:443->443/tcp, [::]:443->443/tcp, 443/udp, 2019/tcp
+
+## Sécurité · SSH
+PasswordAuthentication yes
+PermitRootLogin yes
+(réglages SSH illisibles)
+
+## Sécurité · services
+ssh : active
+unattended-upgrades : active
+fail2ban : inactive
+nftables : inactive
+ufw : active
+
+## Sécurité · pare-feu
+règles qui bloquent : 0
+
+## Sécurité · mises à jour Debian en attente
+paquets : 9
+dont sécurité : 4
+
+## Sécurité · droits du fichier de secrets (.env)
+600 root:root
+
+## Sécurité · sauvegardes de la base
+(aucune tâche de sauvegarde trouvée)
+(pas de volume mongo)
+
+## Sécurité · HTTPS (en-têtes et certificat)
+server: Caddy
+server: uvicorn
+notAfter=Feb 22 18:33:12 2027 GMT
