@@ -1,0 +1,151 @@
+# Relevé du serveur — 2026-12-05 23:08 UTC
+
+## Tâches uniques faites par le serveur (deploy/once)
+### 20261206-base-et-menage
+Disque avant : utilisé 44G, libre 32G
+
+== 1. La base sur ce serveur
+ Volume deploy_mongo Creating 
+ Volume deploy_mongo Created 
+ Container deploy-mongo-1 Creating 
+ Container deploy-mongo-1 Created 
+ Container deploy-mongo-1 Starting 
+ Container deploy-mongo-1 Started 
+API arrêtée le temps de la copie (23:07 UTC)
+ Container deploy-api-1 Stopping 
+ Container deploy-api-1 Stopped 
+La copie d'Atlas a échoué : la base reste sur Atlas. Raison : 2026-12-05T23:07:40.702+0000	error parsing command line options: Invalid Options: Cannot specify different database in connection URI and command-line option ` ` was specified in the URI and `metro` was specified in the --db option
+2026-12-05T23:07:40.702+0000	try 'mongodump --help' for more information
+ Container deploy-api-1 Recreate 
+ Container deploy-api-1 Recreated 
+ Container deploy-api-1 Starting 
+ Container deploy-api-1 Started 
+API en ligne (23:07 UTC)
+
+== 2. Une copie de la base tout de suite
+(la base est encore sur Atlas : pas de copie ici)
+
+== 3. Le ménage
+Image de Playwright retirée (3,5 Go)
+Cache de construction vidé
+  volume retiré : 0a3ea4d6650421417c49… (4.0K)
+  volume retiré : 0b18cd45ee1779cb2f6d… (4.0K)
+  volume retiré : 3e4b2229407d7db51e9e… (4.0K)
+  volume retiré : 4b09bcd647793a15a58f… (4.0K)
+  volume retiré : 5a32113ec4514992ceb2… (301M)
+  volume retiré : 5d8712216f1e027b4952… (4.0K)
+  volume retiré : 6b6799ffb1839be030bc… (4.0K)
+  volume retiré : 7cb6d9640ada56a512c2… (301M)
+  volume retiré : 7e8a9d8b3a6a979b4332… (301M)
+  volume retiré : 7e81ad7b8f48d3104ee6… (4.0K)
+  volume retiré : 8a6cf610d7323db0075e… (4.0K)
+  volume retiré : 8a9faef68730c6434b20… (4.0K)
+  volume retiré : 8a672954d6e8eb9656d2… (4.0K)
+  volume retiré : 9b162ddebe5a9897ff5d… (301M)
+  volume retiré : 16d18b48ba0d2b66c5fb… (301M)
+  volume retiré : 32b99b649b25ebc8b17e… (4.0K)
+  volume retiré : 048a6695592dd75a5a3e… (4.0K)
+  volume retiré : 52f3e4e45a6453ae8c04… (301M)
+  volume retiré : 090a226e585f4e8c1177… (4.0K)
+  volume retiré : 97f0472678b91bd34541… (4.0K)
+  volume retiré : 113bfc0193c09f677eae… (4.0K)
+  volume retiré : 170aad6dde298c5ee46a… (4.0K)
+  volume retiré : 201bed45ba4600cf4977… (301M)
+  volume retiré : 535ce7ee102a7a66964d… (301M)
+  volume retiré : 653df193596e79ae4f70… (4.0K)
+  volume retiré : 3128a76079c7bd751bf5… (301M)
+  volume retiré : 4111ecc3af949aacab89… (4.0K)
+  volume retiré : 6312c2f58787e38e3613… (4.0K)
+  volume retiré : 7085fcc7528d17da0745… (301M)
+  volume retiré : 30093e3a0ee0258a28f6… (4.0K)
+  volume retiré : 842835fb1a31339c922f… (301M)
+  volume retiré : 532438401e2887306268… (301M)
+  volume retiré : a1f21240362290608f8b… (4.0K)
+  volume retiré : a95138bc52bf6568aa7e… (4.0K)
+  volume retiré : ab155d79720dc60f5799… (301M)
+  volume retiré : ac1a1f79104d92818dac… (301M)
+  volume retiré : aff9e9bd8efc81716710… (301M)
+  volume retiré : b6a6e83f77c96413a9d8… (4.0K)
+  volume retiré : b479d1ae54db4f517eed… (301M)
+  volume retiré : b00918fbab0604b1c142… (301M)
+  volume retiré : bc0ef3e2b2ad67724a43… (301M)
+  volume retiré : bf4b7b952fd882a36eb9… (301M)
+  volume retiré : c3f454407291427e2b2b… (301M)
+  volume retiré : c4bcd2968a142a413e24… (4.0K)
+  volume retiré : c9ce936d0d8cfdd169fc… (301M)
+  volume retiré : c97f87187855807c01ff… (301M)
+  volume retiré : cb9b34ba081b4fe95cbe… (301M)
+  volume retiré : cbe9f77b8b6d11814b45… (301M)
+  volume retiré : ce64313b934f602ca0c9… (301M)
+  volume retiré : d2b20e59dab1e0523390… (4.0K)
+  volume retiré : df3c8b3ae068c3f36013… (4.0K)
+  volume retiré : df266c7b9e88016e57c2… (301M)
+  volume retiré : e0d18e643e13017f0432… (301M)
+  volume retiré : e13da56a6c3a468b5098… (4.0K)
+  volume retiré : f2cc2d634b47c0e5cec0… (301M)
+  volume retiré : f5a75056b3ed9a8fdbee… (301M)
+  volume retiré : f23d38bf011467bcebef… (4.0K)
+  volume retiré : f717b0709981e9d9ece2… (4.0K)
+58 volumes inutilisés retirés
+Volumes gardés : a51fbbbe8ec9e098ee533526b3af21d562b4a4ba92c51b50fea280d175db636e deploy_cache deploy_caddy_config deploy_caddy_data deploy_mongo 
+Disque après : utilisé 31G, libre 45G
+Fini à 23:07 UTC (base : no)
+
+
+## Disque
+total 78G, utilisé 31G, libre 45G (41%)
+
+## Conteneurs
+deploy-api-1  deploy-api  Up About a minute (healthy)
+deploy-mongo-1  mongo:7  Up About a minute
+deploy-caddy-1  caddy:2  Up 6 days
+
+## Volumes (nom · utilisé par · taille · projet compose)
+
+## Images (dépôt:étiquette · taille · utilisée par un conteneur ?)
+deploy-api:latest · 331MB · libre
+mongo:7 · 1.2GB · EN SERVICE
+node:22-slim · 329MB · libre
+caddy:2 · 92MB · EN SERVICE
+alpine:3.20 · 12.2MB · libre
+
+## Cache de construction
+TYPE            TOTAL     ACTIVE    SIZE      RECLAIMABLE
+Build Cache     0         0         0B        0B
+
+## Les e-mails (/api/mail/status : sans mot de passe ni clé)
+{
+    "ready": true,
+    "smtp": {
+        "configured": false,
+        "user_set": false,
+        "password_set": false,
+        "host": "smtp.gmail.com",
+        "port": 465,
+        "from": null,
+        "paused_seconds": 0,
+        "problems": []
+    },
+    "resend": {
+        "configured": true,
+        "from": "OptiGo <o\u2022\u2022\u2022@resend.dev>",
+        "test_sender": true,
+        "problems": []
+    },
+    "last_ok": null,
+    "last_fail": {
+        "at": "2026-12-03T08:20:26.833105+00:00",
+        "via": "resend",
+        "error": "Resend : sans domaine v\u00e9rifi\u00e9, Resend n'\u00e9crit qu'\u00e0 l'adresse de votre compte Resend. V\u00e9rifiez un domaine chez Resend et mettez une adresse de ce domaine dans RESEND_FROM"
+    },
+    "hint": "Sans RESEND_FROM sur un domaine v\u00e9rifi\u00e9, Resend n'\u00e9crit qu'\u00e0 l'adresse de votre compte Resend."
+}
+
+## Les copies de la base (dossier réservé à root, lu sans rien changer)
+total 8
+drwx------    2 root     root          4096 Dec  5 23:07 .
+drwxr-xr-x   11 root     root          4096 Dec  5 23:07 ..
+-rw-r--r--    1 root     root             0 Dec  5 23:07 atlas-20261206-0007.archive.gz
+
+## La base utilisée (le nom de l'hôte seulement, jamais l'adresse complète)
+Atlas (mongodb.net)
