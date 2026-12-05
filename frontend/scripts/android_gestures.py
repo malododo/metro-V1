@@ -281,34 +281,74 @@ t0 = tiles_asked()
 sh("logcat -c")
 open_link("/carte?lat=48.8606&lon=2.347", "", 1, 12)
 shot("f1-carte", "La carte à Châtelet (zoom 16) : les lignes en tuiles")
-# V12 (point 2) : on mesure à chaque fois. Android compte lui-même les images de l'appli et celles qui ont raté leur
-# moment (dumpsys gfxinfo) : on remet le compteur à zéro, puis le robot glisse, lance et zoome la carte.
-sh(f"dumpsys gfxinfo {PKG} reset")
+# V12 (point 2) : on mesure à chaque fois. La carte se dessine dans sa propre surface (SurfaceView de MapLibre) : c'est
+# Android lui-même (SurfaceFlinger) qui donne l'heure de chaque image affichée ; une image qui arrive en retard d'un ou
+# plusieurs battements de l'écran compte comme ratée. Le robot glisse, lance et zoome la carte, et relève après chaque geste.
+def map_layer() -> str:
+    for line in sh("dumpsys SurfaceFlinger --list", timeout=30).splitlines():
+        if "SurfaceView" in line and PKG in line and "Background" not in line:
+            return line.strip()
+    return ""
+
+
+def frame_times(layer: str):
+    out = sh(f"dumpsys SurfaceFlinger --latency '{layer}'", timeout=30).split()
+    if not out:
+        return 0, []
+    period = int(out[0]) if out[0].isdigit() else 16_666_667
+    vals = [int(x) for x in out[1:] if x.lstrip("-").isdigit()]
+    rows = [vals[i:i + 3] for i in range(0, len(vals) - 2, 3)]
+    return period, [r[1] for r in rows if 0 < r[1] < 2**62]
+
+
+layer = map_layer()
+period, seen = 16_666_667, set()
+
+
+def sample():
+    global period
+    if layer:
+        period, ts = frame_times(layer)
+        seen.update(ts)
+
+
 for dx, dy in ((-350, 0), (0, -450), (420, 300)):
     sh(f"input swipe 540 1300 {540 + dx} {1300 + dy} 350")
-    time.sleep(2.5)
+    time.sleep(1.5)
+    sample()
 for dx, dy in ((-500, 0), (0, 600)):  # des lancés : un glisser court et rapide, l'élan fait le reste
     sh(f"input swipe 540 1300 {540 + dx} {1300 + dy} 90")
-    time.sleep(2.5)
+    time.sleep(1.5)
+    sample()
 sh("input tap 540 1200; sleep 0.12; input tap 540 1200")  # zoom : double toucher
-time.sleep(2.5)
-gfx = sh(f"dumpsys gfxinfo {PKG}")
-mt = re.search(r"Total frames rendered:\s*(\d+)", gfx)
-mj = re.search(r"Janky frames:\s*(\d+)\s*\(([\d.]+)%\)", gfx)
-frames = {"total": int(mt.group(1)) if mt else -1, "janky": int(mj.group(1)) if mj else -1, "pct": float(mj.group(2)) if mj else -1.0}
+time.sleep(1.5)
+sample()
+ts = sorted(seen)
+missed = 0
+shown = 0
+for a, b in zip(ts, ts[1:]):
+    gap = b - a
+    if gap > 250_000_000:  # la carte était immobile entre deux gestes : rien à compter
+        continue
+    shown += 1
+    if gap > period * 1.5:
+        missed += round(gap / period) - 1
+frames = {"layer": layer[:80], "shown": shown, "missed": missed, "pct": round(100 * missed / max(1, shown + missed), 1)}
 with open(os.path.join(OUT, "carte-images.json"), "w", encoding="utf-8") as f:
     json.dump(frames, f)
 prev = None
 try:
     with open(os.environ.get("PREV_FRAMES", ""), encoding="utf-8") as f:
         prev = json.load(f)
-except (OSError, ValueError):
+    if "shown" not in prev:  # l'ancien relevé (sans la surface de la carte) ne se compare pas
+        prev = None
+except (OSError, ValueError, TypeError):
     prev = None
 print(f"Images de la carte : {frames} (avant : {prev})", flush=True)
 # l'émulateur dessine sans carte graphique (lent, et variable d'une fois à l'autre) : on tolère 10 points de plus
-worse = bool(prev and prev.get("pct", -1) >= 0 and frames["pct"] > prev["pct"] + 10)
-check("Carte : les images ratées ne montent pas", frames["total"] > 0 and not worse,
-      f"{frames['janky']} ratées sur {frames['total']} ({frames['pct']} %)" + (f", avant {prev['pct']} %" if prev else ""))
+worse = bool(prev and frames["pct"] > prev.get("pct", 100) + 10)
+check("Carte : les images ratées ne montent pas", shown > 0 and not worse,
+      f"{missed} ratées pour {shown} affichées ({frames['pct']} %)" + (f", avant {prev['pct']} %" if prev else "") if shown else f"surface de la carte introuvable ({layer or 'aucune'})")
 shot("f2-carte-deplacee", "On fait glisser, on lance et on zoome la carte : les lignes suivent")
 t1 = tiles_asked()
 check("La carte demande ses tuiles au serveur", t1 > t0 >= 0, f"{max(t1 - t0, 0)} tuiles demandées" if t1 >= 0 else "journal du serveur illisible")
@@ -444,8 +484,11 @@ if sig:
     en = re.search(r"enabledComponents:([\s\S]*?)(?:disabledComponents:|\n\s*\n)", pkg)
     enabled = [x.strip() for x in (en.group(1) if en else "").splitlines() if "icon_" in x]
     check("Icône : la Signature est posée sur le téléphone", any(x.endswith(".icon_quai_jaune_sig") for x in enabled) and len(enabled) == 1, ", ".join(enabled) or "aucun alias activé")
-    sh("input swipe 540 2000 540 600 300")  # la liste des applis
-    time.sleep(3)
+    sh("input keyevent 284")  # la liste des applis (KEYCODE_ALL_APPS) ; sinon le geste vers le haut
+    time.sleep(2.5)
+    if "OptiGo" not in (LAST["xml"] if nodes() is not None else ""):
+        sh("input swipe 540 1700 540 300 250")
+        time.sleep(2.5)
     shot("i3-icone-liste-applis", "La liste des applis du téléphone : OptiGo avec l'icône Signature")
     sh("input keyevent KEYCODE_HOME")
     open_link("/reglages/icone", "icon-style", 2, 8)

@@ -430,6 +430,10 @@ export const NativeMap = forwardRef<VectorMapHandle, VectorMapProps>(function Na
               .catch(() => undefined);
           }
           engine.refill();
+          // V12 (point 2) : l'élan réglé dès que le style est là (le « chargement fini » de la carte peut ne jamais venir
+          // si une tuile manque), puis une seconde fois un peu après, le temps que la vue soit posée dans l'écran
+          tuneMaps(FLING_BASE_MS, FLING_THRESHOLD);
+          setTimeout(() => tuneMaps(FLING_BASE_MS, FLING_THRESHOLD), 1500);
         }}
         onDidFinishLoadingMap={() => {
           loaded.current = true;
