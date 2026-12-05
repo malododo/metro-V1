@@ -74,6 +74,15 @@ jobs:
           mkdir -p "$HOME/.gradle"
           printf '%s\n' "org.gradle.jvmargs=-Xmx2560m -XX:MaxMetaspaceSize=768m -XX:+UseParallelGC" "org.gradle.workers.max=2" "org.gradle.parallel=false" "org.gradle.caching=true" "kotlin.daemon.jvmargs=-Xmx1024m" "kotlin.compiler.execution.strategy=in-process" > "$HOME/.gradle/gradle.properties"
           free -m; df -h / | tail -1
+      # V12 : la machine de GitHub n'a qu'environ 14 Go libres ; l'APK du 5/12 s'est arrêté net (« No space left on
+      # device »). On retire d'abord ce qui ne sert pas ici (comme pour l'APK de test des gestes, qui passe) : ≈ 25 Go
+      - name: De la place sur le disque
+        run: |
+          df -h / | tail -1
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/share/swift /usr/local/share/boost /usr/local/share/powershell \
+            "$AGENT_TOOLSDIRECTORY/CodeQL" /opt/hostedtoolcache/CodeQL /opt/hostedtoolcache/go /opt/hostedtoolcache/PyPy || true
+          docker image prune -af >/dev/null 2>&1 || true
+          df -h / | tail -1
       - name: Mémoire d'appoint (échange temporaire de 4 Go)
         run: |
           if ! swapon --show | grep -q swapfile-apk; then
@@ -187,6 +196,10 @@ jobs:
         run: |
           cp frontend/android/app/build/outputs/apk/release/app-release.apk Metro.apk
           echo "Taille de l'APK : $(du -h Metro.apk | cut -f1)"
+      # V12 : un APK sans le choix d'icône (plan B ci-dessus) ne correspond plus à l'appli : il n'est pas publié
+      - name: Refuser l'APK de secours
+        run: |
+          if [ "${NO_WIDGET:-}" = "1" ]; then echo "::error::Compilé sans le widget ni le choix d'icône : pas publié (voir les étapes de compilation)"; exit 1; fi
       - name: Publier dans « Releases »
         uses: softprops/action-gh-release@v2
         with:
