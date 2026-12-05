@@ -20,7 +20,9 @@ until docker compose exec -T mongo mongosh --quiet --eval 'db.runCommand({ping: 
 
 echo "› Copie depuis Atlas (quelques minutes)"
 F=/opt/quai-backups/atlas-$(date +%F-%H%M).archive.gz
-docker compose exec -T mongo mongodump --uri="$SRC" --nsInclude="$DB.*" --archive --gzip --quiet > "$F"
+SRCDB=$(printf '%s' "$SRC" | sed -E 's#^(mongodb(\+srv)?://[^/?]+)/?[^?]*#\1/'"$DB"'#')  # V12 : la base dans l'adresse (mongodump n'a pas --nsInclude)
+case "$SRCDB" in *authSource=*) ;; *\?*) SRCDB="$SRCDB&authSource=admin" ;; *) SRCDB="$SRCDB?authSource=admin" ;; esac
+docker compose exec -T mongo mongodump --uri="$SRCDB" --archive --gzip --quiet > "$F"
 docker compose exec -T mongo mongorestore --uri=mongodb://localhost:27017 --archive --gzip --drop --quiet < "$F"
 
 A=$(docker compose exec -T mongo mongosh "$SRC" --quiet --eval "db.getSiblingDB('$DB').devices.countDocuments()" | tr -d '\r')
