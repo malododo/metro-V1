@@ -48,7 +48,7 @@ export default function Departures() {
     const e: any = live.get(l.id);
     return (
       <Pressable key={l.id} testID={`place-line-${l.id}`} onPress={() => setOpen(l)} style={({ pressed }) => [s.line, pressed && { backgroundColor: colors.surfaceTertiary }]}>
-        <View style={s.badge}><LineBadge line={l.line} /></View>
+        <View style={s.badge}><LineBadge line={l.line} narrow /></View>
         <View style={[s.lineBody, !first && { borderTopWidth: 0.5, borderTopColor: colors.border }]}>
           <Text style={s.lineName} numberOfLines={1}>
             {l.station.name}
@@ -87,7 +87,7 @@ export default function Departures() {
           <View key={pl.id} style={[s.card, { backgroundColor: g.card }]} testID={`place-card-${pl.id}`}>
             <LinePlan lines={mine} testID={`place-plan-${pl.id}`} />
             <Pressable testID={`place-${pl.id}`} onPress={() => router.push(`/lieu?id=${pl.id}` as any)} style={({ pressed }) => [s.place, mine.length ? { borderTopWidth: 0.5, borderTopColor: colors.border } : null, pressed && { backgroundColor: colors.surfaceTertiary }]}>
-              <PlaceIcon place={pl} size={34} />
+              <PlaceIcon place={pl} size={30} />
               <View style={{ flex: 1, gap: 1 }}>
                 <Text style={s.placeName} numberOfLines={1}>{pl.name}</Text>
                 <Text style={s.placeSub} numberOfLines={1}>{mine.length ? pl.address.label : `${pl.address.label} · ${t("Aucune ligne")}`}</Text>
@@ -205,12 +205,13 @@ const useStyles = makeStyles((c) => ({
   plusBtn: { width: 32, height: 32, borderRadius: 16, alignItems: "center", justifyContent: "center" },
   empty: { padding: 22, alignItems: "center", gap: 10 },
   emptyText: { fontFamily: fonts.regular, fontSize: 16, lineHeight: 22, color: c.muted, textAlign: "center" },
-  place: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 14, paddingVertical: 11 },
-  placeName: { fontFamily: fonts.semibold, fontSize: 16.5, color: c.onSurface },
-  placeSub: { fontFamily: fonts.regular, fontSize: 13, color: c.muted },
+  // V12 (point 21, A · Affiné) : le lieu 54 points (au lieu de 70), carré de 30 ; la ligne 44 (au lieu de 51)
+  place: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 14, minHeight: 54, paddingVertical: 6 },
+  placeName: { fontFamily: fonts.semibold, fontSize: 16, color: c.onSurface },
+  placeSub: { fontFamily: fonts.regular, fontSize: 12.5, color: c.muted },
   line: { flexDirection: "row", alignItems: "center", gap: 12, paddingLeft: 14 },
-  badge: { width: 34, alignItems: "center" },
-  lineBody: { flex: 1, flexDirection: "row", alignItems: "center", gap: 10, minHeight: 48, paddingRight: 16 },
+  badge: { width: 30, alignItems: "center" },
+  lineBody: { flex: 1, flexDirection: "row", alignItems: "center", gap: 10, minHeight: 44, paddingRight: 16 },
   lineName: { flex: 1, fontFamily: fonts.medium, fontSize: 15.5, color: c.onSurface },
   lineDir: { fontFamily: fonts.regular, color: c.muted },
   min: { fontFamily: fonts.bold, fontSize: 17, color: c.onSurface },

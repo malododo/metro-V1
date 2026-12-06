@@ -6,6 +6,7 @@ import { useQuery } from "@tanstack/react-query";
 import Constants from "expo-constants";
 import { useRouter } from "expo-router";
 import { useState } from "react";
+import { View } from "react-native";
 import { Text } from "@/src/components/TText";
 
 import { forgetEverything, useDevice } from "@/src/api";
@@ -16,7 +17,7 @@ import { LinesHero } from "@/src/components/LinesHero";
 import { resetTips } from "@/src/components/Tip";
 import { VersionRow } from "@/src/components/AppRows";
 import { iosAlert } from "@/src/components/Dialog";
-import { Group, Row, SubPage } from "@/src/components/IosList";
+import { Group, Row, SubPage, TINT } from "@/src/components/IosList";
 import { CHANGELOG } from "@/src/changelog";
 import { announce } from "@/src/easter";
 import { locale, t } from "@/src/i18n";
@@ -83,27 +84,33 @@ export default function About() {
       />
       {said ? <Text style={[s.said, { color: colors.brandPrimary, textAlign: "center" }]}>« {t(said)} »</Text> : null}
 
+      {/* V12 (point 27) : la vibe iOS — une petite icône de couleur devant chaque ligne, comme dans les Réglages d'iPhone */}
       <Group>
-        <Row testID="row-app-update" label="Mise à jour de l’appli" badge={waiting ? 1 : undefined} onPress={() => router.push("/reglages/mise-a-jour")} />
-      </Group>
-      <Group>
-        <Row testID="row-whats-new" label="Nouveautés" value={CHANGELOG[0]?.version ?? ""} onPress={() => router.push("/reglages/nouveautes")} />
-        <Row testID="row-help" label="Aide et signaler un souci" onPress={() => router.push("/reglages/aide")} />
-        <Row testID="row-beta" label="Programme bêta" value={beta ? t("Oui") : t("Non")} onPress={() => router.push("/reglages/beta" as any)} />
-        <Row testID="row-tutorial" label="Revoir la présentation" onPress={() => resetTips().then(restartTour).then(() => router.dismissTo("/dashboard"))} />
-      </Group>
-      <Group footer={gold ? "Vous avez trouvé la ligne d’or. ✦" : "Fait avec soin, d’un quai à l’autre."}>
-        <VersionRow plain />
-        <Row label="Logiciel de l’objet" value={device?.firmware_version != null ? `n° ${device.firmware_version}` : "—"} onPress={() => router.push("/reglages/objet")} />
-        <Row testID="about-realtime" label="Temps réel" value={coverage ? `${coverage.live} villes sur ${coverage.total}` : undefined} onPress={() => router.push("/reglages/temps-reel")} />
-        <Row testID="about-coverage" label="Couverture" value={cover ? t(`${cover.france.schedules} % des habitants`) : t("Toute la France")} onPress={() => router.push("/reglages/couverture" as any)} />
+        <Row testID="row-app-update" icon="refresh-cw" tint={TINT.blue} label="Mise à jour de l’appli" value={waiting ? undefined : up.state === "uptodate" ? "À jour" : undefined} badge={waiting ? 1 : undefined} onPress={() => router.push("/reglages/mise-a-jour")} />
       </Group>
       <Group>
-        <Row testID="row-privacy" label="Confidentialité" onPress={() => router.push("/reglages/confidentialite")} />
+        <Row testID="row-whats-new" icon="star" tint={TINT.orange} label="Nouveautés" value={CHANGELOG[0]?.version ?? ""} onPress={() => router.push("/reglages/nouveautes")} />
+        <Row testID="row-help" icon="circle-help" tint={TINT.green} label="Aide et signaler un souci" onPress={() => router.push("/reglages/aide")} />
+        <Row testID="row-beta" icon="flask-conical" tint={TINT.purple} label="Programme bêta" value={beta ? t("Oui") : t("Non")} onPress={() => router.push("/reglages/beta" as any)} />
+        <Row testID="row-tutorial" icon="play" tint={TINT.teal} label="Revoir la présentation" onPress={() => resetTips().then(restartTour).then(() => router.dismissTo("/dashboard"))} />
       </Group>
-      <Group footer="Les réglages des objets restent enregistrés : seule l’appli de ce téléphone repart de zéro.">
-        <Row testID="reset-app" label="Réinitialiser l’appli" danger chevron={false} onPress={reset} />
+      <Group footer={gold ? "Vous avez trouvé la ligne d’or. ✦" : undefined}>
+        <VersionRow />
+        <Row icon="monitor" tint={BROWN} label="Logiciel de l’objet" value={device?.firmware_version != null ? `n° ${device.firmware_version}` : "—"} onPress={() => router.push("/reglages/objet")} />
+        <Row testID="about-realtime" icon="radio" tint={TINT.green} label="Temps réel" value={coverage ? `${coverage.live} villes sur ${coverage.total}` : undefined} onPress={() => router.push("/reglages/temps-reel")} />
+        <Row testID="about-coverage" icon="map" tint={TINT.blue} label="Couverture" value={cover ? t(`${cover.france.schedules} % des habitants`) : t("Toute la France")} onPress={() => router.push("/reglages/couverture" as any)} />
       </Group>
+      <Group>
+        <Row testID="row-privacy" icon="shield" tint={TINT.blue} label="Confidentialité" onPress={() => router.push("/reglages/confidentialite")} />
+      </Group>
+      <Group>
+        <Row testID="reset-app" icon="rotate-ccw" tint={TINT.red} label="Réinitialiser l’appli…" danger chevron={false} onPress={reset} />
+      </Group>
+      {/* V12 (points 23 et 27) : la signature, deux petites lignes grises : la fin de la page se voit */}
+      <View style={s.sign} testID="about-signature">
+        <Text style={s.signText}>{`OptiGo Quai ${version}${beta ? ` · ${t("bêta")}` : ""}`}</Text>
+        <Text style={s.signText}>{t("Fait à Paris, pour les quais du monde entier")}</Text>
+      </View>
       {/* appli de développement seulement : tous les composants, en clair et en sombre */}
       {__DEV__ ? (
         <Group>
@@ -114,6 +121,10 @@ export default function About() {
   );
 }
 
-const useStyles = makeStyles(() => ({
+const BROWN = "#A2845E";
+
+const useStyles = makeStyles((c) => ({
+  sign: { alignItems: "center", marginTop: 22, gap: 2 },
+  signText: { fontFamily: fonts.regular, fontSize: 12, color: c.muted, textAlign: "center" },
   said: { fontFamily: fonts.medium, fontSize: 14, marginTop: -4, marginBottom: 8 },
 }));

@@ -12,7 +12,7 @@ import type { ScreenLine } from "@/src/components/LineSheet";
 import { Text } from "@/src/components/TText";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
 
-const ROW = 40;
+const ROW = 38; // V12 (point 21, A · Affiné) : le plan fait 46 points (6 + 38 + 2) au lieu de 50
 
 function PlanRow({ l, w, index }: { l: ScreenLine; w: number; index: number }) {
   const s = useStyles();
@@ -26,7 +26,7 @@ function PlanRow({ l, w, index }: { l: ScreenLine; w: number; index: number }) {
   });
   const nb = l.both ? null : q.data;
   const color = l.line.color?.startsWith("#") ? l.line.color : `#${l.line.color || "8E8E93"}`;
-  const y = 15;
+  const y = 14;
   const xPrev = w * 0.2;
   const xHere = w * 0.47;
   const xNext = w * 0.74;
@@ -74,14 +74,14 @@ export function LinePlan({ lines, testID }: { lines: ScreenLine[]; testID?: stri
   const [w, setW] = useState(0);
   if (!lines.length) return null;
   return (
-    <View testID={testID} style={{ paddingTop: 8, paddingBottom: 2 }} onLayout={(e) => setW(Math.floor(e.nativeEvent.layout.width))}>
+    <View testID={testID} style={{ paddingTop: 6, paddingBottom: 2 }} onLayout={(e) => setW(Math.floor(e.nativeEvent.layout.width))}>
       {w ? lines.slice(0, 3).map((l, i) => <PlanRow key={l.id} l={l} w={w} index={i} />) : <View style={{ height: ROW * Math.min(3, lines.length) }} />}
     </View>
   );
 }
 
 const useStyles = makeStyles((c) => ({
-  lab: { position: "absolute", top: 22, textAlign: "center", fontFamily: fonts.regular, fontSize: 11 },
+  lab: { position: "absolute", top: 20, textAlign: "center", fontFamily: fonts.regular, fontSize: 11 },
   prev: { color: c.muted, opacity: 0.75 },
   here: { fontFamily: fonts.bold, fontSize: 12, color: c.onSurface },
   next: { fontFamily: fonts.medium, color: c.onSurface, opacity: 0.85 },

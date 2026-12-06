@@ -81,7 +81,7 @@ export default function Labo() {
         <Row testID="labo-serveur" icon="server" tint={TINT.gray} label="État du serveur" onPress={() => router.push("/reglages/labo-serveur" as any)} />
         {/* V12 : les bêta-testeurs, pour l'organisateur de la bêta (ou tant que personne ne l'organise) */}
         {beta.data?.admin || beta.data?.claimable ? (
-          <Row testID="labo-beta-testers" icon="users" tint={TINT.orange} label="Mes testeurs" value={beta.data?.admin ? `${beta.data.testers?.length ?? 0}` : undefined} onPress={() => router.push("/reglages/beta-testeurs" as any)} />
+          <Row testID="labo-beta-testers" icon="users" tint={TINT.indigo} label="Mes testeurs" value={beta.data?.admin ? `${beta.data.testers?.length ?? 0}` : undefined} onPress={() => router.push("/reglages/beta-testeurs" as any)} />
         ) : null}
       </Group>
 

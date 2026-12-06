@@ -1,6 +1,6 @@
 // Briques « à la Réglages d'iPhone » : listes groupées, lignes avec pastille d'icône, coches, interrupteurs, sous-pages.
 import Lucide from "@react-native-vector-icons/lucide";
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import React, { useEffect, useRef, useState } from "react";
 import { Animated, Easing, Modal, Pressable, ScrollView, useWindowDimensions, View } from "react-native";
 import { Text } from "@/src/components/TText";
@@ -370,12 +370,12 @@ function EmbeddedPage({ title, children, testID, right }: { title: string; child
 // 10.0 (harmonisation) : un en-tête commun — le grand titre, `lead` (une phrase : à quoi sert la page) et `action`
 // (l'action principale de la page, en gros bouton sous la phrase)
 export type PageAction = { label: string; icon?: string; onPress: () => void; testID?: string };
-export function SubPage(props: { title: string; back?: string; children: React.ReactNode; testID?: string; right?: React.ReactNode; bleed?: boolean; lead?: string; action?: PageAction }) {
+export function SubPage(props: { title: string; back?: string; children: React.ReactNode; testID?: string; right?: React.ReactNode; bleed?: boolean; lead?: string; action?: PageAction; noTitle?: boolean }) {
   const embedded = React.useContext(Embedded);
   if (embedded) return <EmbeddedPage title={props.title} testID={props.testID} right={props.right}>{props.children}</EmbeddedPage>;
   return <FullPage {...props} />;
 }
-function FullPage({ title, back = "Réglages", children, testID, right, bleed, lead, action }: { title: string; back?: string; children: React.ReactNode; testID?: string; right?: React.ReactNode; bleed?: boolean; lead?: string; action?: PageAction }) {
+function FullPage({ title, back = "Réglages", children, testID, right, bleed, lead, action, noTitle }: { title: string; back?: string; children: React.ReactNode; testID?: string; right?: React.ReactNode; bleed?: boolean; lead?: string; action?: PageAction; noTitle?: boolean }) {
   const params = useLocalSearchParams<{ from?: string }>();
   if (params?.from === "home") back = "Accueil"; // page ouverte depuis l'accueil (tuile, bouton rond, « Aujourd'hui »…)
   else if (params?.from === "ecran") back = "Écran"; // depuis « Réglages de l'écran »
@@ -390,7 +390,16 @@ function FullPage({ title, back = "Réglages", children, testID, right, bleed, l
   const fade = y.interpolate({ inputRange: [0, 40], outputRange: [1, 0], extrapolate: "clamp" });
   const [locked, setLocked] = React.useState(false);
   // un champ en bas de page reste atteignable au-dessus du clavier
-  const lift = useKeyboardLift(true);
+  // V12 (point 23) : la place du clavier n'existe que pendant qu'il est ouvert, sur la page où il est ouvert ; elle est
+  // toujours rendue quand on quitte la page (avant, revenir d'une autre page la laissait : on descendait trop bas)
+  const [focused, setFocused] = useState(true);
+  useFocusEffect(
+    React.useCallback(() => {
+      setFocused(true);
+      return () => setFocused(false);
+    }, []),
+  );
+  const lift = useKeyboardLift(focused);
   // 6.0 : le contenu s'installe en douceur à l'ouverture (léger fondu, il monte de quelques points), après le titre
   // 10.0 : les lignes des groupes arrivent en cascade (CascadeItem) ; « Réduire les animations » : rien ne bouge
   const [still] = useState(() => !!(globalThis as any).__STATIC || reduceMotionNow());
@@ -422,12 +431,13 @@ function FullPage({ title, back = "Réglages", children, testID, right, bleed, l
       <Animated.ScrollView
         scrollEnabled={!locked}
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ paddingHorizontal: bleed ? 0 : 16, paddingBottom: insets.bottom + 32 + lift.kb }}
+        contentContainerStyle={{ paddingHorizontal: bleed ? 0 : 16, paddingBottom: insets.bottom + 24 + lift.kb }}
         showsVerticalScrollIndicator={false}
         scrollEventThrottle={16}
         onScroll={Animated.event([{ nativeEvent: { contentOffset: { y } } }], { useNativeDriver: true })}
       >
-        <Animated.Text style={[s.title, bleed && { marginHorizontal: 16 }, { opacity: fade, transform: [{ scale: grow }], transformOrigin: "left center" } as any]}>{t(title)}</Animated.Text>
+        {/* V12 (point 22) : une page qui commence par son propre haut (Mise à jour : OptiGo Quai sur les lignes) n'a pas de grand titre */}
+        {noTitle ? null : <Animated.Text style={[s.title, bleed && { marginHorizontal: 16 }, { opacity: fade, transform: [{ scale: grow }], transformOrigin: "left center" } as any]}>{t(title)}</Animated.Text>}
         {lead ? <Text style={[s.lead, bleed && { marginHorizontal: 16 }]} testID="subpage-lead">{t(lead)}</Text> : null}
         {action ? (
           <PressableScale testID={action.testID ?? "subpage-action"} onPress={action.onPress} scaleTo={0.97} style={[s.action, bleed && { marginHorizontal: 16 }, { backgroundColor: colors.brandPrimary }]}>

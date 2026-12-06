@@ -16,6 +16,9 @@ import { Text } from "@/src/components/TText";
 import { getIcon, iconImage, subscribeIcon } from "@/src/appIcons";
 import { checkForUpdate, downloadUpdate, previewStatus, restartNow, setAutoUpdates, updatesAvailable, useAppUpdate } from "@/src/appUpdates";
 import { Group, SubPage, ToggleRow, useGrouped } from "@/src/components/IosList";
+import { LinesHero } from "@/src/components/LinesHero";
+import { CHANGELOG } from "@/src/changelog";
+import { useBetaToken } from "@/src/beta";
 import { locale, t } from "@/src/i18n";
 import { fonts, makeStyles, radii, useTheme } from "@/src/theme";
 
@@ -54,6 +57,7 @@ export default function AppUpdatePage() {
   const st = previewStatus(params.apercu) ?? live;
   const icon = useSyncExternalStore(subscribeIcon, getIcon, getIcon);
   const version = Constants.expoConfig?.version ?? "1.0";
+  const beta = useBetaToken();
   // en ouvrant la page : on cherche tout de suite (sauf si une mise à jour est déjà prête ou en route)
   useEffect(() => {
     if (updatesAvailable() && !["ready", "downloading", "checking"].includes(live.state)) checkForUpdate().catch(() => undefined);
@@ -124,7 +128,9 @@ export default function AppUpdatePage() {
       </>
     );
   } else {
-    // à jour, en cours de recherche, impossible de vérifier, ou appli sans mises à jour (web, développement)
+    // V12 (point 22, idée 1 « Les lignes ») : l'état sur une ligne sous le haut d'À propos — « L'appli est à jour » et
+    // l'heure de la vérification —, puis Rechercher ; dessous, les trois nouveautés de la version
+    const ok = st.state === "uptodate" || st.state === "idle";
     const line =
       st.state === "off"
         ? t("Les mises à jour arrivent ici, dans l’appli Android.")
@@ -132,34 +138,57 @@ export default function AppUpdatePage() {
           ? t("Recherche d’une mise à jour…")
           : st.state === "error"
             ? t("Impossible de vérifier pour le moment.")
-            : t("L’appli est à jour.");
+            : t("L’appli est à jour");
+    const hm = st.checkedAt ? new Date(st.checkedAt).toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit" }) : null;
     main = (
       <View style={s.ok} testID={`update-${st.state}`}>
-        <Image source={iconImage(icon)} style={s.okIcon} contentFit="contain" />
-        <Text style={s.okName}>{`OptiGo ${version}`}</Text>
-        <Text style={s.okLine}>{line}</Text>
-        {st.state !== "off" && st.state !== "checking" && when(st.checkedAt) ? <Text style={s.okWhen}>{when(st.checkedAt)}</Text> : null}
+        <Text style={s.state}>
+          {ok ? <Text style={{ color: GREEN }}>● </Text> : null}
+          <Text style={[s.stateMain, ok && { color: GREEN }]}>{line}</Text>
+          {ok && hm ? <Text style={s.stateWhen}>{` · ${t("vérifié à")} ${hm}`}</Text> : null}
+        </Text>
         {st.state === "checking" ? (
           <ActivityIndicator style={{ marginTop: 14 }} color={colors.muted} />
         ) : st.state !== "off" ? (
-          <Pressable testID="update-check" onPress={() => checkForUpdate()} style={s.ghost} hitSlop={6}>
-            <Lucide name="refresh-cw" size={17} color={colors.brandPrimary} />
-            <Text style={[s.ghostText, { color: colors.brandPrimary }]}>Rechercher</Text>
+          <Pressable testID="update-check" onPress={() => checkForUpdate()} style={[s.pill, { backgroundColor: colors.brandHalo }]} hitSlop={6}>
+            <Lucide name="refresh-cw" size={15} color={colors.brandPrimary} />
+            <Text style={[s.pillText, { color: colors.brandPrimary }]}>{t("Rechercher")}</Text>
           </Pressable>
         ) : null}
       </View>
     );
   }
+  const latest = CHANGELOG[0];
 
   return (
-    <SubPage title="Mise à jour de l’appli" back="Réglages" testID="settings-app-update">
+    <SubPage title="Mise à jour de l’appli" back="Réglages" testID="settings-app-update" noTitle>
+      {/* le même haut qu'À propos : OptiGo Quai sur les lignes de métro en fondu, la version, BÊTA */}
+      <LinesHero testID="update-hero" version={`${version}${latest?.date ? ` · ${latest.date}` : ""}`} chip={beta ? t("BÊTA") : undefined} chipTone="beta" />
       {main}
+      {latest?.items?.length ? (
+        <Group title="Dans cette version">
+          {[
+            ...latest.items.slice(0, 3).map((x, i) => (
+              <View key={`n${i}`} style={s.newRow}>
+                <View style={[s.newDot, { backgroundColor: colors.brandPrimary }]} />
+                <Text style={s.newText} numberOfLines={2}>{t(x)}</Text>
+              </View>
+            )),
+            <Pressable key="all" testID="update-all" onPress={() => router.push("/reglages/nouveautes")} style={({ pressed }: { pressed: boolean }) => [s.allRow, pressed && { backgroundColor: colors.surfaceTertiary }]}>
+              <Text style={[s.allText, { color: colors.brandPrimary }]}>{t("Tout voir")}</Text>
+              <Lucide name="chevron-right" size={16} color={colors.border} />
+            </Pressable>,
+          ]}
+        </Group>
+      ) : null}
       <Group footer="Elles se téléchargent en arrière-plan et s’installent la prochaine fois que vous ouvrez l’appli.">
         <ToggleRow testID="update-auto" label="Mises à jour automatiques" value={st.auto} onChange={setAutoUpdates} />
       </Group>
     </SubPage>
   );
 }
+
+const GREEN = "#248A3D";
 
 const useStyles = makeStyles((c) => ({
   card: { marginTop: 16, borderRadius: radii.card, padding: 18 },
@@ -179,7 +208,17 @@ const useStyles = makeStyles((c) => ({
   bigText: { fontFamily: fonts.semibold, fontSize: 17 },
   ghost: { marginTop: 10, height: 46, borderRadius: 23, flexDirection: "row", gap: 6, alignItems: "center", justifyContent: "center" },
   ghostText: { fontFamily: fonts.regular, fontSize: 17 },
-  ok: { alignItems: "center", marginTop: 28, marginBottom: 6, paddingHorizontal: 16 },
+  ok: { alignItems: "center", marginTop: -18, marginBottom: 4, paddingHorizontal: 16 },
+  state: { textAlign: "center", fontSize: 14 },
+  stateMain: { fontFamily: fonts.semibold, fontSize: 14, color: c.muted },
+  stateWhen: { fontFamily: fonts.regular, fontSize: 14, color: c.muted },
+  pill: { marginTop: 14, height: 36, borderRadius: 18, paddingHorizontal: 16, flexDirection: "row", gap: 6, alignItems: "center", justifyContent: "center" },
+  pillText: { fontFamily: fonts.semibold, fontSize: 15 },
+  allRow: { flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 16, minHeight: 46 },
+  allText: { fontFamily: fonts.regular, fontSize: 16 },
+  newRow: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 12 },
+  newDot: { width: 6, height: 6, borderRadius: 3 },
+  newText: { flex: 1, fontFamily: fonts.regular, fontSize: 15, color: c.onSurface },
   okIcon: { width: 84, height: 84, borderRadius: 20 },
   okName: { fontFamily: fonts.semibold, fontSize: 20, letterSpacing: -0.3, color: c.onSurface, marginTop: 14 },
   okLine: { fontFamily: fonts.regular, fontSize: 15, color: c.muted, marginTop: 4, textAlign: "center" },

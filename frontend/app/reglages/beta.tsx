@@ -5,17 +5,19 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Constants from "expo-constants";
 import { useRouter } from "expo-router";
 import { useState } from "react";
-import { ActivityIndicator, Switch, View } from "react-native";
+import { ActivityIndicator, Pressable, View } from "react-native";
 
 import { haptic } from "@/src/a11y";
 import { checkForUpdate } from "@/src/appUpdates";
 import { fetchBeta, joinBeta, leaveBeta, useBetaToken } from "@/src/beta";
 import { iosAlert } from "@/src/components/Dialog";
-import { Group, Row, SubPage, useGrouped } from "@/src/components/IosList";
+import { Group, Row, SubPage, TINT, useGrouped } from "@/src/components/IosList";
+import { Sheet } from "@/src/components/Sheet";
+import { CHANGELOG } from "@/src/changelog";
 import { LinesHero } from "@/src/components/LinesHero";
 import { ReportSheet } from "@/src/components/ReportSheet";
 import { Text, TextInput } from "@/src/components/TText";
-import { PrimaryButton } from "@/src/components/ui";
+import { PrimaryButton, Toggle } from "@/src/components/ui";
 import { t } from "@/src/i18n";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
 
@@ -32,6 +34,7 @@ export default function Beta() {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [report, setReport] = useState(false);
+  const [news, setNews] = useState(false);
   const version = Constants.expoConfig?.version ?? "";
   const member = !!token;
 
@@ -96,33 +99,42 @@ export default function Beta() {
     );
 
   const latest = q.data?.latest;
+  // V12 (point 27) : le même fond qu'À propos, puis les lignes avec leurs icônes (recevoir les bêtas, version, nouveautés,
+  // avis, Mes testeurs) et « Revenir à la version normale » en rouge
   return (
     <SubPage title="Programme bêta" back="À propos" testID="settings-beta">
-      <LinesHero testID="beta-hero" version={version} chip={`${t("BÊTA")} · ${version}`} chipTone="beta" />
+      <LinesHero testID="beta-hero" version={`${version}${CHANGELOG[0]?.date ? ` · ${CHANGELOG[0].date}` : ""}`} chip={t("BÊTA")} chipTone="beta" />
       <Group>
-        <Row testID="beta-on" label="Recevoir les versions bêta" chevron={false} right={<Switch value onValueChange={(v) => (v ? undefined : leave())} />} />
-        <Row label="Version installée" value={version} chevron={false} />
+        <Row testID="beta-on" icon="flask-conical" tint={TINT.purple} label="Recevoir les versions bêta" chevron={false} right={<Toggle testID="beta-on-toggle" value onChange={(v) => (v ? undefined : leave())} />} />
+        <Row icon="info" tint={TINT.gray} label="Version installée" value={latest?.label ?? `${version} ${t("bêta")}`} chevron={false} />
       </Group>
       <Group>
-        <Row testID="beta-feedback" label="Envoyer un avis sur la bêta" onPress={() => setReport(true)} />
+        <Row testID="beta-news" icon="star" tint={TINT.orange} label="Nouveautés de la bêta" onPress={() => setNews(true)} />
+        <Row testID="beta-feedback" icon="message-square" tint={TINT.pink} label="Envoyer un avis" onPress={() => setReport(true)} />
       </Group>
-      {latest?.notes?.length ? (
-        <Group title={`${t("Nouveautés de la bêta")} · ${latest.label ?? ""}`}>
-          {latest.notes.map((n, i) => (
-            <Text key={i} style={s.note}>• {n}</Text>
-          ))}
+      {q.data?.admin ? (
+        <Group>
+          <Row testID="beta-testers" icon="users" tint={TINT.indigo} label="Mes testeurs" value={q.data.testers ? `${q.data.testers.length}` : undefined} onPress={() => router.push("/reglages/beta-testeurs" as any)} />
         </Group>
       ) : null}
-      <Group footer="On revient à la dernière version pour tous. Vos réglages restent.">
-        <Row testID="beta-leave" label="Revenir à la version normale" danger chevron={false} onPress={leave} />
-      </Group>
-      {admin}
+      <Pressable testID="beta-leave" onPress={leave} style={({ pressed }) => [s.leaveCard, { backgroundColor: pressed ? colors.surfaceTertiary : g.card }]}>
+        <Text style={[s.leaveText, { color: colors.error }]}>{t("Revenir à la version normale")}</Text>
+      </Pressable>
+      <Sheet visible={news} title={`${t("Nouveautés de la bêta")}${latest?.label ? ` · ${latest.label}` : ""}`} onClose={() => setNews(false)} testID="beta-news-sheet">
+        <Group>
+          {(latest?.notes?.length ? latest.notes : (CHANGELOG[0]?.items ?? []).slice(0, 6)).map((n, i) => (
+            <Text key={i} style={s.note}>• {t(n)}</Text>
+          ))}
+        </Group>
+      </Sheet>
       <ReportSheet visible={report} onClose={() => setReport(false)} from={`Bêta ${version}`} journal />
     </SubPage>
   );
 }
 
 const useStyles = makeStyles((c) => ({
+  leaveCard: { marginTop: 30, borderRadius: 22, minHeight: 50, alignItems: "center", justifyContent: "center" },
+  leaveText: { fontFamily: fonts.regular, fontSize: 17 },
   lead: { marginTop: 8, fontFamily: fonts.regular, fontSize: 16, lineHeight: 22, color: c.muted },
   field: { minHeight: 52, paddingHorizontal: 16, justifyContent: "center" },
   code: { fontFamily: fonts.semibold, fontSize: 22, letterSpacing: 4, textAlign: "center", color: c.onSurface, paddingVertical: 10 },
