@@ -100,6 +100,150 @@ class AppIconModule : Module() {
     }
   }
 
+  // ---------------------------------------------------------------- V13 : l'élan de la carte, calculé par nous
+  // Le moteur MapLibre lance un seul mouvement animé au lâcher du doigt (durée fixe, courbe fixe) : il paraît saccadé
+  // dès qu'une image tarde. Ici, comme Google Maps et Plans : la vitesse du doigt au lâcher, puis à chaque image de
+  // l'écran (Choreographer) la carte avance de ce que cette vitesse parcourt, et la vitesse décroît en exponentielle
+  // (constante TAU). On observe les touchers de la fenêtre sans en prendre aucun (Window.Callback enveloppé) ; l'élan
+  // ne part que si la carte a vraiment bougé sous le doigt (pas en glissant une fiche posée dessus), avec un seul doigt.
+  private var glideOn = true
+  private var cacheSet = false
+  private val TAU = 0.36 // s : plus grand = glisse plus loin
+  private val glideMaps = java.util.WeakHashMap<android.view.View, Any>()
+  private var glideMap: Any? = null
+  private var glideTracker: android.view.VelocityTracker? = null
+  private var glideMulti = false
+  private var glideMoved = false
+  private var glideCb: android.view.Choreographer.FrameCallback? = null
+  private var watchedWindow: android.view.Window? = null
+
+  private fun stopGlide() {
+    glideCb?.let { android.view.Choreographer.getInstance().removeFrameCallback(it) }
+    glideCb = null
+  }
+
+  private fun mapUnder(x: Float, y: Float): Pair<android.view.View, Any>? {
+    val loc = IntArray(2)
+    for ((v, m) in glideMaps) {
+      if (!v.isAttachedToWindow || !v.isShown) continue
+      v.getLocationOnScreen(loc)
+      if (x >= loc[0] && x <= loc[0] + v.width && y >= loc[1] && y <= loc[1] + v.height) return Pair(v, m)
+    }
+    return null
+  }
+
+  private fun onWindowTouch(e: android.view.MotionEvent) {
+    when (e.actionMasked) {
+      android.view.MotionEvent.ACTION_DOWN -> {
+        stopGlide()
+        glideTracker?.recycle()
+        glideTracker = null
+        glideMulti = false
+        glideMoved = false
+        val hit = mapUnder(e.rawX, e.rawY)
+        glideMap = hit?.second
+        if (hit != null) {
+          glideTracker = android.view.VelocityTracker.obtain()
+          glideTracker?.addMovement(e)
+        }
+      }
+      android.view.MotionEvent.ACTION_POINTER_DOWN -> glideMulti = true
+      android.view.MotionEvent.ACTION_MOVE -> glideTracker?.addMovement(e)
+      android.view.MotionEvent.ACTION_UP -> {
+        val t = glideTracker ?: return
+        t.addMovement(e)
+        t.computeCurrentVelocity(1000, 12000f)
+        var vx = t.xVelocity.toDouble()
+        var vy = t.yVelocity.toDouble()
+        t.recycle()
+        glideTracker = null
+        val map = glideMap ?: return
+        if (glideMulti || !glideMoved || Math.hypot(vx, vy) < 350.0) return
+        val scroll = try {
+          map.javaClass.getMethod("scrollBy", Float::class.javaPrimitiveType!!, Float::class.javaPrimitiveType!!)
+        } catch (x: Throwable) {
+          return
+        }
+        val ch = android.view.Choreographer.getInstance()
+        var last = 0L
+        val cb = object : android.view.Choreographer.FrameCallback {
+          override fun doFrame(now: Long) {
+            if (glideCb !== this) return
+            if (last == 0L) {
+              last = now
+              ch.postFrameCallback(this)
+              return
+            }
+            val dt = ((now - last) / 1e9).coerceIn(0.0, 0.05)
+            last = now
+            val k = Math.exp(-dt / TAU)
+            // la distance parcourue pendant dt : l'intégrale de v·e^(-t/TAU)
+            val dx = vx * TAU * (1 - k)
+            val dy = vy * TAU * (1 - k)
+            vx *= k
+            vy *= k
+            try {
+              scroll.invoke(map, dx.toFloat(), dy.toFloat())
+            } catch (x: Throwable) {
+              glideCb = null
+              return
+            }
+            if (Math.hypot(vx, vy) > 20.0) ch.postFrameCallback(this) else glideCb = null
+          }
+        }
+        glideCb = cb
+        ch.postFrameCallback(cb)
+      }
+      android.view.MotionEvent.ACTION_CANCEL -> {
+        glideTracker?.recycle()
+        glideTracker = null
+      }
+    }
+  }
+
+  private fun attachGlide(act: android.app.Activity, mv: android.view.View, map: Any): Boolean {
+    return try {
+      // la carte a-t-elle bougé sous le doigt ? (raison 1 = un geste ; les déplacements de l'appli ne comptent pas)
+      if (!glideMaps.containsKey(mv)) {
+        val ifc = Class.forName("org.maplibre.android.maps.MapLibreMap\$OnCameraMoveStartedListener")
+        val l = java.lang.reflect.Proxy.newProxyInstance(ifc.classLoader, arrayOf(ifc)) { _, m, args ->
+          when (m.name) {
+            "onCameraMoveStarted" -> {
+              if ((args?.getOrNull(0) as? Int) == 1) glideMoved = true
+              null
+            }
+            "hashCode" -> 7178
+            "equals" -> (args?.getOrNull(0) === map)
+            "toString" -> "QhGlideMove"
+            else -> null
+          }
+        }
+        map.javaClass.getMethod("addOnCameraMoveStartedListener", ifc).invoke(map, l)
+        glideMaps[mv] = map
+      }
+      val w = act.window
+      if (watchedWindow !== w) {
+        val orig = w.callback ?: return false
+        val p = java.lang.reflect.Proxy.newProxyInstance(android.view.Window.Callback::class.java.classLoader, arrayOf(android.view.Window.Callback::class.java)) { _, m, args ->
+          if (m.name == "dispatchTouchEvent" && args != null && args.isNotEmpty() && args[0] is android.view.MotionEvent) {
+            try { onWindowTouch(args[0] as android.view.MotionEvent) } catch (x: Throwable) {}
+          }
+          try {
+            if (args == null) m.invoke(orig) else m.invoke(orig, *args)
+          } catch (x: java.lang.reflect.InvocationTargetException) {
+            throw x.targetException ?: x
+          }
+        } as android.view.Window.Callback
+        w.callback = p
+        watchedWindow = w
+      }
+      true
+    } catch (e: Throwable) {
+      android.util.Log.w("QhMapTune", "élan natif absent : $e")
+      false
+    }
+  }
+
   override fun definition() = ModuleDefinition {
     Name("AppIcon")
 
@@ -444,8 +588,35 @@ class AppIconModule : Module() {
           // V13 (fluidité) : l'écran au plus haut rythme qu'il sait faire, à la même résolution (Xiaomi, Samsung… laissent
           // sinon la carte à 60 Hz, ou moins, pendant que le reste de l'appli tourne à 120)
           if (found.isNotEmpty()) requestTopRefresh(act)
+          // V13 : une mémoire de carte de 300 Mo (50 par défaut) : les quartiers déjà vus ne se rechargent plus
+          if (found.isNotEmpty() && !cacheSet) {
+            cacheSet = true
+            try {
+              val om = Class.forName("org.maplibre.android.offline.OfflineManager")
+              val inst = om.getMethod("getInstance", android.content.Context::class.java).invoke(null, act.applicationContext)
+              val cbi = Class.forName("org.maplibre.android.offline.OfflineManager\$FileSourceCallback")
+              val cbp = java.lang.reflect.Proxy.newProxyInstance(cbi.classLoader, arrayOf(cbi)) { _, m, _ ->
+                when (m.name) {
+                  "hashCode" -> 7179
+                  "equals" -> false
+                  "toString" -> "QhCache"
+                  else -> null
+                }
+              }
+              om.getMethod("setMaximumAmbientCacheSize", Long::class.javaPrimitiveType!!, cbi).invoke(inst, 300L * 1024 * 1024, cbp)
+            } catch (e: Throwable) {
+              android.util.Log.w("QhMapTune", "mémoire de carte : $e")
+            }
+          }
           for (mv in found) {
             watchFrames(mv)
+            if (android.os.Build.VERSION.SDK_INT >= 30) {
+              try {
+                val top = topRate(act).toInt()
+                if (top > 0) mapViewClass.getMethod("setMaximumFps", Int::class.javaPrimitiveType!!).invoke(mv, top)
+              } catch (e: Throwable) {
+              }
+            }
             if (android.os.Build.VERSION.SDK_INT >= 30) {
               fun surfaces(v: android.view.View) {
                 if (v is android.view.SurfaceView) {
@@ -471,7 +642,14 @@ class AppIconModule : Module() {
                       android.util.Log.w("QhMapTune", "$name absent")
                     }
                   }
-                  set("setFlingVelocityAnimationEnabled", Boolean::class.javaPrimitiveType!!, true)
+                  val map = args[0]!!
+                  // V13 : les morceaux de carte voisins chargés d'avance (moins de carrés vides en glissant)
+                  try { map.javaClass.getMethod("setPrefetchesTiles", Boolean::class.javaPrimitiveType!!).invoke(map, true) } catch (e: Throwable) {}
+                  try { map.javaClass.getMethod("setPrefetchZoomDelta", Int::class.javaPrimitiveType!!).invoke(map, 4) } catch (e: Throwable) {}
+                  // V13 : l'élan calculé par nous, image par image (ralentissement progressif, comme Google Maps) ; celui du
+                  // moteur n'est coupé que si le nôtre a bien pu se brancher
+                  val ours = glideOn && attachGlide(act, mv, map)
+                  set("setFlingVelocityAnimationEnabled", Boolean::class.javaPrimitiveType!!, !ours)
                   set("setScaleVelocityAnimationEnabled", Boolean::class.javaPrimitiveType!!, true)
                   set("setRotateVelocityAnimationEnabled", Boolean::class.javaPrimitiveType!!, true)
                   set("setFlingAnimationBaseTime", Long::class.javaPrimitiveType!!, baseMs.toLong())
@@ -497,6 +675,13 @@ class AppIconModule : Module() {
     // V13 (fluidité) : les images que le moteur de carte a vraiment dessinées depuis la dernière lecture (compteur natif :
     // les événements envoyés à l'appli pouvaient être regroupés et sous-compter). Rend [nombre, médiane, 95e centile,
     // pire intervalle en ms, rythme de l'écran en Hz] et repart de zéro.
+    // V13 : l'élan calculé par nous (vrai par défaut) ; faux : celui du moteur, au prochain réglage des cartes
+    Function("setGlide") { on: Boolean ->
+      glideOn = on
+      if (!on) stopGlide()
+      true
+    }
+
     Function("mapFrames") {
       synchronized(frameLock) {
         val g = ArrayList<Double>()

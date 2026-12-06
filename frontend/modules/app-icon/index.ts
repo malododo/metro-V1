@@ -32,6 +32,7 @@ const Native = requireOptionalNativeModule<{
   syncIconExtras?(name: string, design: string, tint: string): boolean;
   tuneMaps?(baseMs: number, threshold: number): boolean;
   mapFrames?(): number[];
+  setGlide?(on: boolean): boolean;
   onWifi?(): boolean;
 }>("AppIcon");
 
@@ -223,3 +224,5 @@ export function askBatteryUnrestricted(): boolean {
 /** V13 (fluidité) : les images que le moteur de carte a dessinées depuis la dernière lecture, comptées par Android lui-même
  *  (APK V13 et après) : [nombre, médiane, 95e centile, pire intervalle en ms, rythme de l'écran en Hz]. null sans l'APK. */
 export const mapFrames = (): number[] | null => call(() => (Native?.mapFrames ? Native.mapFrames() : null), null);
+/** V13 : l'élan de la carte calculé par l'appli (vrai) ou celui du moteur (faux) */
+export const setGlide = (on: boolean) => call(() => (Native?.setGlide ? Native.setGlide(on) : false), false);

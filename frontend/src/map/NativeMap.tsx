@@ -18,7 +18,7 @@ import { RamesLayer, type RameCenter } from "@/src/map/RamesLayer";
 import { useTheme } from "@/src/theme";
 import { tuneMaps } from "@/modules/app-icon";
 import { noteMapFrame } from "@/src/map/perf";
-import { mapFrames } from "@/modules/app-icon";
+import { mapFrames, setGlide } from "@/modules/app-icon";
 import { useLabo } from "@/src/labo";
 import type * as MLT from "@maplibre/maplibre-react-native";
 
@@ -93,6 +93,11 @@ export const NativeMap = forwardRef<VectorMapHandle, VectorMapProps>(function Na
   // en Vulkan, qui passe par sa propre surface
   const texture = Platform.OS === "android" && !VULKAN && (bench ? !!bench.texture : labo.map_texture === true);
   const lite = bench ? !!bench.lite : labo.map_lite === true;
+  // V13 : Labo › Ancien élan, changé carte ouverte : réglé tout de suite
+  useEffect(() => {
+    setGlide(labo.engine_fling !== true);
+    tuneMaps(FLING_BASE_MS, FLING_THRESHOLD);
+  }, [labo.engine_fling]);
   const noBase = !!bench?.noBase;
   const noApp = !!bench?.noApp;
   const reg = useRef<Region>({ center: p.initial, zoom: p.initialZoom, radiusM: 800 });
@@ -518,11 +523,13 @@ export const NativeMap = forwardRef<VectorMapHandle, VectorMapProps>(function Na
           engine.refill();
           // V12 (point 2) : l'élan réglé dès que le style est là (le « chargement fini » de la carte peut ne jamais venir
           // si une tuile manque), puis une seconde fois un peu après, le temps que la vue soit posée dans l'écran
+          setGlide(labo.engine_fling !== true); // V13 : l'élan calculé par l'appli (APK V13), sauf Labo › Ancien élan
           tuneMaps(FLING_BASE_MS, FLING_THRESHOLD);
           setTimeout(() => tuneMaps(FLING_BASE_MS, FLING_THRESHOLD), 1500);
         }}
         onDidFinishLoadingMap={() => {
           loaded.current = true;
+          setGlide(labo.engine_fling !== true);
           tuneMaps(FLING_BASE_MS, FLING_THRESHOLD);
         }}
         onDidFailLoadingMap={() => {

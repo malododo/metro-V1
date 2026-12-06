@@ -16,6 +16,7 @@ export type LaboId =
   | "delay_forecast" // prévision du retard
   | "share_trip" // partager mon trajet en direct
   | "fireflies" // mode Lucioles avant le réveil
+  | "engine_fling" // V13 : revenir à l'élan du moteur de carte (si le nouvel élan gêne)
   | "map_lite" // V13 : essai de fluidité, le fond de carte sans ses détails
   | "map_texture" // V13 : essai de fluidité, la carte affichée autrement sur Android (TextureView)
   | "fps"; // V11 suite (point 16) : le compteur d'images par seconde sur la carte (mesurer la fluidité)
@@ -33,6 +34,7 @@ export const LABO_FEATURES: LaboFeature[] = [
   { id: "delay_forecast", title: "Prévision du retard", text: "« Ce bus a souvent 4 min de retard le jeudi matin », avec une heure corrigée.", icon: "chart-line", tint: "#FF3B30", ready: true },
   { id: "share_trip", title: "Partager mon trajet", text: "Un lien en direct qu’un proche ouvre dans son navigateur. Il s’éteint à l’arrivée.", icon: "share-2", tint: "#5856D6", ready: true },
   { id: "fireflies", title: "Mode Lucioles", text: "Une demi-heure avant le réveil, l’écran s’éclaircit par étapes de trame.", icon: "sparkles", tint: "#FFCC00", ready: true },
+  { id: "engine_fling", title: "Ancien élan de la carte", text: "Le lancé de la carte comme avant la V13 (celui du moteur), si le nouvel élan vous gêne.", icon: "hand", tint: "#8E8E93", ready: true },
   { id: "map_lite", title: "Carte allégée", text: "Un essai de fluidité : le fond de carte sans bâtiments, petites rues ni noms de rues. Comparez l’élan avec et sans.", icon: "feather", tint: "#34C759", ready: true },
   { id: "map_texture", title: "Carte : autre affichage", text: "Un essai de fluidité sur Android : la carte s’affiche autrement. Comparez l’élan avec et sans, puis dites-nous.", icon: "layers", tint: "#30B0C7", ready: true },
   { id: "fps", title: "Images par seconde", text: "Sur la carte et sur l’accueil, un petit compteur : combien d’images par seconde, et la plus lente des dernières secondes.", icon: "gauge", tint: "#FF2D55", ready: true },
