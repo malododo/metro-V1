@@ -43,6 +43,10 @@ const IDLE_MS = 300;
 // lent (500)
 const FLING_BASE_MS = 380;
 const FLING_THRESHOLD = 500;
+// V13 : ce que l'essai « Carte allégée » retire du fond
+const LITE_OFF = ["landcover-wood", "landcover-grass", "landcover-other", "park-outline", "park-trees", "wood-trees", "landuse", "water-outline",
+  "aeroway-area", "aeroway-runway", "building", "building-3d", "rail", "boundary", "road-path", "road-minor-case", "road-sec-case", "road-pri-case",
+  "road-mw-case", "road-minor", "water-name-line", "road-name", "poi", "housenumber", "place-minor", "place-village", "qh-r-shadow"];
 // V11 suite (point 15) : les rames ont leur propre source, redessinée seule (src/map/RamesLayer.tsx)
 const RAMES_SRC = "qh-rames";
 const RAME_TAP = ["qh-r-car", "qh-r-case", "qh-r3-body", "qh-r3-roof"];
@@ -82,6 +86,7 @@ export const NativeMap = forwardRef<VectorMapHandle, VectorMapProps>(function Na
   const size = useRef({ w: 0, h: 0 });
   const [labo] = useLabo();
   const texture = Platform.OS === "android" && labo.map_texture === true;
+  const lite = labo.map_lite === true;
   const reg = useRef<Region>({ center: p.initial, zoom: p.initialZoom, radiusM: 800 });
   const cb = useRef(p);
   cb.current = p;
@@ -107,6 +112,12 @@ export const NativeMap = forwardRef<VectorMapHandle, VectorMapProps>(function Na
         if (l.source === "omt") l.layout = { ...(l.layout || {}), visibility: "none" };
         if (l.id === "esri" || l.id === "esri-ref") l.layout = { ...(l.layout || {}), visibility: "visible" };
       });
+    // V13 (essai de fluidité, Labo › « Carte allégée ») : le fond sans ses détails (bâtiments, petites rues, noms
+    // de rues, lieux, contours…) : on voit si c'est son poids qui ralentit la carte
+    if (lite)
+      st.layers.forEach((l: any) => {
+        if (LITE_OFF.includes(l.id)) l.layout = { ...(l.layout || {}), visibility: "none" };
+      });
     const layers: any[] = st.layers;
     // chaque couche de l'appli se pose juste sous la couche du style qui la suivait (même ordre que la page)
     const app = layers
@@ -125,7 +136,7 @@ export const NativeMap = forwardRef<VectorMapHandle, VectorMapProps>(function Na
     APP_SOURCES.forEach((k) => delete sources[k]);
     delete sources[RAMES_SRC];
     return { base: { ...st, sources, layers: layers.filter((l) => !isApp(l)) }, appLayers: app.filter((l) => l.source !== RAMES_SRC), ramesLayers: app.filter((l) => l.source === RAMES_SRC) };
-  }, [msg, raster]);
+  }, [msg, raster, lite]);
   const srcOpts = (msg.style as any).sources as Record<string, any>;
 
   // ------------------------------------------------------------ les données (réseau, bus, Vélib', arrêts, rames)
