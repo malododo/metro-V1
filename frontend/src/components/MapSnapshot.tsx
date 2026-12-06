@@ -63,10 +63,10 @@ export function MapSnapshot({ at, height }: { at: { lat: number; lon: number }; 
     if (!w) return;
     let live = true;
     setChecked(false);
-    storage.getItem(KEY, "").then((raw: string) => {
+    storage.getItem(KEY, "").then((raw) => {
       if (!live) return;
       try {
-        const d = raw ? JSON.parse(raw) : null;
+        const d = raw ? JSON.parse(String(raw)) : null;
         setUri(d && d.id === id && d.uri && exists(d.uri) ? d.uri : null);
       } catch {
         setUri(null);
@@ -124,6 +124,6 @@ export function MapSnapshot({ at, height }: { at: { lat: number; lon: number }; 
 }
 
 const styles = StyleSheet.create({
-  dotWrap: { ...StyleSheet.absoluteFillObject, alignItems: "center", justifyContent: "center" },
+  dotWrap: { position: "absolute", left: 0, top: 0, right: 0, bottom: 0, alignItems: "center", justifyContent: "center" },
   dot: { width: 16, height: 16, borderRadius: 8, backgroundColor: "#E5262B", borderWidth: 3, borderColor: "#FFFFFF", shadowColor: "#000", shadowOpacity: 0.25, shadowRadius: 3, shadowOffset: { width: 0, height: 1 }, elevation: 3 },
 });

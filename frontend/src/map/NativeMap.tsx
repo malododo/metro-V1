@@ -493,7 +493,7 @@ export const NativeMap = forwardRef<VectorMapHandle, VectorMapProps>(function Na
         {/* V12 (carte encore plus fluide) : ma position dessinée par le moteur de carte lui-même (deux cercles), et
             non plus une vue Android posée sur la carte, qui respirait en boucle et se recalculait à chaque image du geste */}
         {p.me ? (
-          <GeoJSONSource id="qh-me" data={meFc}>
+          <GeoJSONSource id="qh-me" data={meFc as any}>
             <Layer id="qh-me-halo" type="circle" source="qh-me" paint={{ "circle-radius": 17, "circle-color": acc, "circle-opacity": 0.2, "circle-pitch-alignment": "map" }} />
             <Layer id="qh-me-dot" type="circle" source="qh-me" paint={{ "circle-radius": 8.5, "circle-color": acc, "circle-stroke-width": 3, "circle-stroke-color": "#FFFFFF" }} />
           </GeoJSONSource>
