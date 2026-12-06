@@ -325,3 +325,26 @@ def test_audit_finds_station_far_from_its_line_and_planche_draws():
     assert rep[0]["far_n"] == 1 and rep[0]["far"][0]["name"] == "Loin" and rep[0]["ends"] == 2
     png = planche([(rep[0], [[(2.30, 48.80), (2.32, 48.80)]], [[(2.30, 48.80), (2.32, 48.80)]], [("Près", (2.31, 48.8001))])])
     assert png[:4] == b"\x89PNG"
+
+
+def _feat(code, parts):
+    return {"type": "Feature", "properties": {"kind": "line", "mode": "metro", "code": code},
+            "geometry": {"type": "MultiLineString", "coordinates": parts}}
+
+
+def test_close_gaps_refermes_partout():
+    """V12 (B5) : un bout qui s'arrête 37 m avant la suite de la même ligne est recollé ; un vrai terminus, une autre
+    ligne et une voie parallèle à côté ne bougent pas."""
+    import lines as L
+    # ligne 3 à Havre-Caumartin (vraies coordonnées) : 37 m de trou, droit devant
+    a = _feat("3", [[[2.33126, 48.87144], [2.32792, 48.87329]], [[2.32754, 48.87351], [2.32438, 48.87515]]])
+    # une autre ligne au même endroit : jamais reliée à la 3
+    b = _feat("9", [[[2.3270, 48.8738], [2.3250, 48.8745]]])
+    # terminus : la voie d'en face passe à 15 m sur le côté, pas devant
+    c = _feat("7", [[[2.30, 48.80], [2.301, 48.80]], [[2.299, 48.80014], [2.3015, 48.80014]]])
+    feats = [a, b, c]
+    assert L.close_gaps(feats) == 1
+    p = a["geometry"]["coordinates"][0]
+    assert abs(p[-1][0] - 2.32754) < 1e-6 and abs(p[-1][1] - 48.87351) < 1e-6
+    assert b["geometry"]["coordinates"] == [[[2.3270, 48.8738], [2.3250, 48.8745]]]
+    assert L.close_gaps(feats) == 0  # plus rien à refermer

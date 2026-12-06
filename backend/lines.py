@@ -908,3 +908,109 @@ def planche(pairs: list[tuple[dict, list, list, list]], cols: int = 4, size: int
     buf = io.BytesIO()
     img.save(buf, "PNG", optimize=True)
     return buf.getvalue()
+
+
+def close_gaps(feats: list[dict], max_m: float = 150.0, max_angle: float = 55.0, touch_m: float = 3.0) -> int:
+    """V12 (bug B5, « des tracés s'arrêtent puis reprennent », partout) : dans les données, un morceau de ligne s'arrête
+    souvent quelques dizaines de mètres avant le morceau suivant de la MÊME ligne (au quai d'une station, à un
+    embranchement, à la jonction de deux sources), ou bien au milieu d'un autre morceau. Chaque bout libre est prolongé
+    jusqu'au point le plus proche d'un autre morceau de la même ligne (même mode, même numéro) s'il est à moins de
+    `max_m` ET droit devant (moins de `max_angle` degrés de l'élan du morceau) : un vrai trou se referme, un vrai
+    terminus (rien devant) ou deux voies côte à côte (le voisin est sur le côté, pas devant) ne bougent pas.
+    Modifie les géométries sur place ; renvoie le nombre de trous refermés."""
+    groups: dict = defaultdict(list)  # (mode, CODE) → les morceaux (listes de points, modifiables)
+    for f in feats:
+        pr = f.get("properties") or {}
+        g = f.get("geometry") or {}
+        if pr.get("kind") not in (None, "line") or g.get("type") not in ("LineString", "MultiLineString"):
+            continue
+        if g["type"] == "LineString":
+            g["type"], g["coordinates"] = "MultiLineString", [g["coordinates"]]
+        g["coordinates"] = [[list(p) for p in part] for part in g["coordinates"]]
+        key = (pr.get("mode"), (pr.get("code") or pr.get("id") or "").upper())
+        groups[key] += [part for part in g["coordinates"] if len(part) >= 2]
+    cell = max_m
+    fixed = 0
+    for parts in groups.values():
+        if len(parts) < 2:
+            continue
+        xy = _xy(parts[0][0][1])
+        P = [[xy(p) for p in part] for part in parts]
+        where: dict = defaultdict(list)  # carreau de `cell` m → (morceau, segment)
+        for i, q in enumerate(P):
+            for s, (a, b) in enumerate(zip(q, q[1:])):
+                for cx in range(int(min(a[0], b[0]) // cell), int(max(a[0], b[0]) // cell) + 1):
+                    for cy in range(int(min(a[1], b[1]) // cell), int(max(a[1], b[1]) // cell) + 1):
+                        where[(cx, cy)].append((i, s))
+
+        def nearest(pt, skip: int, need=None):
+            """Le point d'un autre morceau le plus proche de `pt` (en mètres), éventuellement seulement droit devant."""
+            cx, cy = int(pt[0] // cell), int(pt[1] // cell)
+            best = (float("inf"), None, None)
+            for j, s in {x for a in (-1, 0, 1) for b in (-1, 0, 1) for x in where.get((cx + a, cy + b), ())}:
+                if j == skip:
+                    continue
+                (ax, ay), (bx, by) = P[j][s], P[j][s + 1]
+                dx, dy = bx - ax, by - ay
+                L2 = dx * dx + dy * dy
+                t0 = 0.0 if not L2 else max(0.0, min(1.0, ((pt[0] - ax) * dx + (pt[1] - ay) * dy) / L2))
+                # le point le plus proche ; et, s'il faut aller droit devant, aussi des points tout le long du segment
+                # (une branche qui rejoint le tronc en biais le rejoint un peu plus loin, pas à angle droit)
+                ts = [t0] if need is None else [t0] + [x / 16 for x in range(17)]
+                for t in ts:
+                    qx, qy = ax + t * dx, ay + t * dy
+                    d = math.hypot(qx - pt[0], qy - pt[1])
+                    if d >= best[0]:
+                        continue
+                    if need is not None and d > touch_m:
+                        ux, uy = need
+                        if ((qx - pt[0]) * ux + (qy - pt[1]) * uy) / d < math.cos(math.radians(max_angle)):
+                            continue  # sur le côté ou derrière : pas un trou
+                    best = (d, (j, s, t), (qx, qy))
+            return best
+
+        adds: list = []
+        linked: set = set()
+        for i, q in enumerate(P):
+            for k in (0, -1):
+                e = q[k]
+                if (i, k) in linked or nearest(e, i)[0] <= touch_m:
+                    continue  # ce bout touche déjà la ligne
+                # l'élan du morceau par ce bout : depuis un point à 30 m (ou le plus loin possible) vers le bout
+                seq = q if k == 0 else q[::-1]
+                inner, run = seq[1], 0.0
+                for a, b in zip(seq, seq[1:]):
+                    run += math.hypot(b[0] - a[0], b[1] - a[1])
+                    inner = b
+                    if run >= 30:
+                        break
+                vx, vy = e[0] - inner[0], e[1] - inner[1]
+                n = math.hypot(vx, vy)
+                if n < 1:
+                    continue
+                # deux voies côte à côte (le morceau longe déjà la ligne juste avant son bout) : on n'y touche pas
+                if nearest(inner, i)[0] < 25:
+                    continue
+                d, at, pt = nearest(e, i, (vx / n, vy / n))
+                if at is None or d > max_m:
+                    continue
+                j, s, t = at
+                src = parts[j]
+                adds.append((i, k, [src[s][0] + t * (src[s + 1][0] - src[s][0]), src[s][1] + t * (src[s + 1][1] - src[s][1])]))
+                # arrivé tout près d'un bout de l'autre morceau : ce bout-là est relié du même coup (pas deux traits)
+                for kk in (0, -1):
+                    if math.hypot(P[j][kk][0] - pt[0], P[j][kk][1] - pt[1]) <= 5:
+                        linked.add((j, kk))
+        # appliqués à la fin (les numéros des segments restent justes pendant la recherche)
+        for i, k, p in adds:
+            if k == 0:
+                parts[i].insert(0, p)
+            else:
+                parts[i].append(p)
+            fixed += 1
+    return fixed
+
+
+def count_gaps(feats: list[dict], max_m: float = 150.0, max_angle: float = 55.0) -> int:
+    """Combien de trous `close_gaps` refermerait (pour le relevé avant / après), sans rien changer."""
+    return close_gaps(json.loads(json.dumps(feats)), max_m, max_angle)

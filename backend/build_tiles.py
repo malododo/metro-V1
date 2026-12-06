@@ -12,6 +12,9 @@ import json
 import os
 import sys
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import lines as L  # noqa: E402
+
 EPS = 0.00025  # ≈ 25 m : deux morceaux d'une même ligne qui se touchent presque sont recollés
 
 
@@ -52,7 +55,7 @@ def join(parts):
 
 src, out = sys.argv[1], sys.argv[2]
 seen = set()
-n_files = n_feats = 0
+n_files = n_feats = n_gaps = 0
 lines: dict = {}  # même ligne (mêmes propriétés) → ses morceaux
 others = []
 for p in sorted(glob.glob(os.path.join(src, "*.json.gz"))):
@@ -63,6 +66,12 @@ for p in sorted(glob.glob(os.path.join(src, "*.json.gz"))):
     if not isinstance(d, dict) or d.get("type") != "FeatureCollection" or d.get("loading"):
         continue
     n_files += 1
+    # V12 (B5, 2e passe) : les trous d'une même ligne refermés (un bout qui s'arrête à quelques dizaines de mètres de la
+    # suite, ou au milieu d'un autre morceau) ; le fichier du réseau est réécrit aussi, pour la carte sans tuiles
+    gaps = L.close_gaps(d.get("features", []))
+    n_gaps += gaps
+    if gaps:
+        open(p, "wb").write(gzip.compress(json.dumps(d, ensure_ascii=False, separators=(",", ":")).encode(), 6))
     for x in d.get("features", []):
         g = x.get("geometry") or {}
         pr = x.get("properties") or {}
@@ -90,4 +99,4 @@ with open(out, "w") as f:
         x["tippecanoe"] = {"layer": "net", "minzoom": 6}
         f.write(json.dumps(x, ensure_ascii=False, separators=(",", ":")) + "\n")
         n_feats += 1
-print(f"{n_files} réseaux, {n_parts} morceaux de lignes recollés en {n_feats - len(others)} traits, {n_feats} objets → {out}")
+print(f"{n_files} réseaux, {n_gaps} trous refermés, {n_parts} morceaux de lignes recollés en {n_feats - len(others)} traits, {n_feats} objets → {out}")
