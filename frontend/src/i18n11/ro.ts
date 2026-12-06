@@ -3681,6 +3681,7 @@ const T: Record<string, string> = {
   "Les stations en double ou à côté de leur tracé": "Stații dublate sau lângă traseul lor",
   "Les feuilles se ferment en les tirant vers le bas": "Panourile se închid trăgându-le în jos",
   "La sécurité du programme bêta": "Securitatea programului beta",
+  "La carte dessine au rythme de l'écran": "Harta se desenează în ritmul ecranului",
   "Des rangées et des fiches mieux alignées": "Rânduri și fișe mai bine aliniate",
 };
 export default T;

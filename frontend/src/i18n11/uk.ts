@@ -3681,6 +3681,7 @@ const T: Record<string, string> = {
   "Les stations en double ou à côté de leur tracé": "Подвійні станції або станції поруч із лінією",
   "Les feuilles se ferment en les tirant vers le bas": "Панелі закриваються, якщо потягнути їх униз",
   "La sécurité du programme bêta": "Безпека бета-програми",
+  "La carte dessine au rythme de l'écran": "Мапа малюється в ритмі екрана",
   "Des rangées et des fiches mieux alignées": "Краще вирівняні рядки й картки",
 };
 export default T;

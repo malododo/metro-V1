@@ -3681,6 +3681,7 @@ const T: Record<string, string> = {
   "Les stations en double ou à côté de leur tracé": "Διπλοί σταθμοί ή σταθμοί δίπλα στη γραμμή τους",
   "Les feuilles se ferment en les tirant vers le bas": "Τα πάνελ κλείνουν όταν τα τραβάτε προς τα κάτω",
   "La sécurité du programme bêta": "Η ασφάλεια του προγράμματος beta",
+  "La carte dessine au rythme de l'écran": "Ο χάρτης σχεδιάζεται στον ρυθμό της οθόνης",
   "Des rangées et des fiches mieux alignées": "Καλύτερα στοιχισμένες γραμμές και κάρτες",
 };
 export default T;

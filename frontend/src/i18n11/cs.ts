@@ -3681,6 +3681,7 @@ const T: Record<string, string> = {
   "Les stations en double ou à côté de leur tracé": "Zdvojené stanice nebo stanice vedle trasy",
   "Les feuilles se ferment en les tirant vers le bas": "Panely se zavřou stažením dolů",
   "La sécurité du programme bêta": "Zabezpečení beta programu",
+  "La carte dessine au rythme de l'écran": "Mapa se vykresluje v rytmu obrazovky",
   "Des rangées et des fiches mieux alignées": "Lépe zarovnané řádky a karty",
 };
 export default T;

@@ -129,6 +129,7 @@ const FIXES12: { since: string; text: string }[] = [
   { since: "12.0.3", text: "Les stations en double ou à côté de leur tracé" },
   { since: "12.0.3", text: "Les feuilles se ferment en les tirant vers le bas" },
   { since: "12.0.4", text: "Des rangées et des fiches mieux alignées" },
+  { since: "12.0.7", text: "La carte dessine au rythme de l'écran" },
 ];
 // « 12.0.3 » comparé à « 12.0 » : nombre par nombre (une version illisible, ou d'avant la V12 : tout est montré)
 const vnum = (v: string) => (/^\d+(\.\d+)*$/.test(v) ? v.split(".").map(Number) : null);

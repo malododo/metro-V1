@@ -3681,6 +3681,7 @@ const T: Record<string, string> = {
   "Les stations en double ou à côté de leur tracé": "Les estacions duplicades o al costat del traçat",
   "Les feuilles se ferment en les tirant vers le bas": "Els panells es tanquen estirant-los cap avall",
   "La sécurité du programme bêta": "La seguretat del programa beta",
+  "La carte dessine au rythme de l'écran": "El mapa es dibuixa al ritme de la pantalla",
   "Des rangées et des fiches mieux alignées": "Files i fitxes més ben alineades",
 };
 export default T;

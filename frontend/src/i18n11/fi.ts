@@ -3681,6 +3681,7 @@ const T: Record<string, string> = {
   "Les stations en double ou à côté de leur tracé": "Kahdesti näkyvät tai reitin vierelle jääneet asemat",
   "Les feuilles se ferment en les tirant vers le bas": "Paneelit sulkeutuvat vetämällä alas",
   "La sécurité du programme bêta": "Beetaohjelman tietoturva",
+  "La carte dessine au rythme de l'écran": "Kartta piirtyy näytön tahdissa",
   "Des rangées et des fiches mieux alignées": "Siistimmin tasatut rivit ja kortit",
 };
 export default T;
