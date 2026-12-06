@@ -222,11 +222,11 @@ export function SheetBody({ drag, children }: { drag: Drag; children: React.Reac
 }
 
 /** V12.0.2 : la liste d'une feuille : elle défile, et tirée vers le bas une fois en haut, c'est la feuille qui descend */
-export const SheetScroll = React.forwardRef<ScrollView, React.ComponentProps<typeof ScrollView> & { drag: Drag }>(function SheetScroll({ drag, onScroll, ...props }, ref) {
+export const SheetScroll = React.forwardRef<any, React.ComponentProps<typeof ScrollView> & { drag: Drag }>(function SheetScroll({ drag, onScroll, ...props }, ref) {
   return (
     <GestureDetector gesture={drag.scrollGesture}>
       <ScrollView
-        ref={ref}
+        ref={ref as any}
         {...props}
         onScroll={(e) => {
           drag.onScroll(e);
