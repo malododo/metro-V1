@@ -1828,9 +1828,12 @@ localStorage.setItem("around_open", {json.dumps(json.dumps("0"))});
              wait=8000, after=lambda pg: (tap(pg, "place-line-main", 2500)))
         v12b("/reglages/compte", "v12b-compte", "32 · Compte : ma ligne en haut, Mes écrans, e-mail / mot de passe / sauvegarde")
         v12b("/reglages/compte?vue=moi", "v12b-moi", "32 · Moi : la photo, Nom, Anniversaire, Ville, Mon pas, la couleur du rond")
+        # la nuit, l'écran du banc dort (heures calmes 0 h – 6 h) : on les déplace le temps de la photo
+        put({"profile_key": "home", "profile": {"quiet_start": "12:00", "quiet_end": "12:01"}})
         put({"transport_style": "gare", "gare": {"id": "sncf:87686006", "name": "Paris Gare de Lyon", "board": "departs"}})
         v12b("/reglages/transport", "v12b-gare", "B4 · Écran Gare : 6 trains, le nom du train en entier, le numéro dessous, sans bande", wait=8000)
         put({"transport_style": "epure"})
+        put({"profile_key": "home", "profile": {"quiet_start": "00:00", "quiet_end": "06:00"}})
     if want("v12c"):
         # V12 : la page Maison (15), « En bas de l'écran » avec l'aperçu (5), « Remplacer » un raccourci de Mon écran (11, idée A)
         page = open_page(ctx, "/screen-editor?screen=home", 7000)
