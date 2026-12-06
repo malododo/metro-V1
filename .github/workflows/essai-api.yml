@@ -77,11 +77,7 @@ jobs:
           d = r.json()
           sd = d.get("ServiceDelivery", {})
           print("ResponseTimestamp", sd.get("ResponseTimestamp"))
-          for smd in sd.get("StopMonitoringDelivery", [])[:1]:
-              for v in smd.get("MonitoredStopVisit", [])[:6]:
-                  j = v.get("MonitoredVehicleJourney", {})
-                  c = j.get("MonitoredCall", {})
-                  print(j.get("LineRef"), j.get("PublishedLineName"), j.get("DestinationName"), "exp", c.get("ExpectedDepartureTime"), "aimed", c.get("AimedDepartureTime"), "arr", c.get("ExpectedArrivalTime"))
+          print("BRUT", json.dumps(d, ensure_ascii=False)[:2500])
           '
             CHEMINS=""
           fi
