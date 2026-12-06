@@ -16,6 +16,20 @@ jobs:
         env:
           CHEMINS: ${{ inputs.chemins }}
         run: |
+          # « rafale » : comme la page d'un lieu — les arrêts autour (et leurs passages) d'un coup, puis les directions
+          if [ "${CHEMINS%% *}" = rafale ]; then
+            B=https://optigoing.fr/api; t0=$(date +%s.%N)
+            one() { curl -sS -o /tmp/r.$1 --max-time 40 -w "$1 HTTP %{http_code} %{time_total} s\n" "$B$2"; }
+            one stops "/map/stops?lat=48.8818&lon=2.3189&r=1100" &
+            one stops2 "/map/stops?lat=48.8818&lon=2.3189&r=550" &
+            sleep 1
+            one dir-rome-2 "/stations/directions?station_id=stop_area:IDFM:71408&line_id=line:IDFM:C01372&lat=48.882095&lon=2.320704" &
+            one dir-villiers-3 "/stations/directions?station_id=stop_area:IDFM:71403&line_id=line:IDFM:C01373&lat=48.881522&lon=2.315584" &
+            wait
+            for f in /tmp/r.dir-*; do echo "$f: $(head -c 400 $f)"; done
+            echo "arrêts : $(head -c 300 /tmp/r.stops)"
+            CHEMINS=""
+          fi
           for p in $CHEMINS; do
             echo "=== $p"
             curl -sS --max-time 40 -w '\n(HTTP %{http_code}, %{time_total} s)\n' "https://optigoing.fr/api$p" | head -c 6000; echo
