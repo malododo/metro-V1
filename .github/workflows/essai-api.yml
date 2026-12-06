@@ -30,6 +30,42 @@ jobs:
             echo "arrêts : $(head -c 300 /tmp/r.stops)"
             CHEMINS=""
           fi
+          # « horaires » : les stations lourdes autour de quelques points de Paris, et celles dont la fiche n'a aucun départ
+          if [ "${CHEMINS%% *}" = horaires ]; then
+            python3 - <<'PY'
+          import json, urllib.request, time
+          B = "https://optigoing.fr/api"
+          def get(u):
+              return json.load(urllib.request.urlopen(B + u, timeout=40))
+          def post(u, b):
+              r = urllib.request.Request(B + u, data=json.dumps(b).encode(), headers={"Content-Type": "application/json"})
+              return json.load(urllib.request.urlopen(r, timeout=40))
+          pts = [(48.8566, 2.3522), (48.8738, 2.2950), (48.8848, 2.3430), (48.8443, 2.3740), (48.8330, 2.3260), (48.8920, 2.3200), (48.8700, 2.3800), (48.8530, 2.2700)]
+          seen, empty, total = set(), [], 0
+          for la, lo in pts:
+              try:
+                  sts = get(f"/map/stops?lat={la}&lon={lo}&r=1500").get("stations", [])
+              except Exception as e:
+                  print("stops", la, lo, e); continue
+              for st in sts:
+                  heavy = [l for l in st.get("lines", []) if l.get("mode") in ("metro", "rer", "tram")]
+                  if not heavy or st["id"] in seen:
+                      continue
+                  seen.add(st["id"]); total += 1
+                  try:
+                      r = post("/stop/next", {**st, "distance_m": 0, "lines": heavy})
+                  except Exception as e:
+                      empty.append((st["name"], st["id"], "ERREUR " + str(e)[:60])); continue
+                  for l in r.get("lines", []):
+                      if not any(d.get("minutes") for d in l.get("directions", [])):
+                          empty.append((st["name"], st["id"], l["line"]["mode"] + " " + l["line"]["code"], l["line"]["id"]))
+                  time.sleep(0.15)
+          print("stations lourdes testées :", total, " lignes sans départ :", len(empty))
+          for e in empty:
+              print("  ", e)
+          PY
+            CHEMINS=""
+          fi
           for p in $CHEMINS; do
             echo "=== $p"
             # « POST:/chemin:<json en base64> » : un appel POST (corps JSON)
