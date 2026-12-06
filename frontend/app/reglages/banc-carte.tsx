@@ -55,13 +55,28 @@ export default function BancCarte() {
   const [sent, setSent] = useState<boolean | null>(null);
   const alive = useRef(true);
 
-  const ride = async () => {
-    for (const p of ROUTE) {
-      if (!alive.current) return;
-      map.current?.easeTo?.({ ...p, ms: MOVE_MS });
-      await wait(MOVE_MS - 30); // le déplacement suivant part juste avant la fin : un mouvement continu, sans arrêt
-    }
-  };
+  // la carte avance image par image, comme sous un doigt : à chaque image de l'appli, la caméra est posée un peu plus
+  // loin sur le parcours (une courbe douce entre deux points). Avant : un déplacement animé par point, que le moteur
+  // pouvait sauter d'un coup (et alors presque aucune image à compter)
+  const ride = () =>
+    new Promise<void>((done) => {
+      const t0 = Date.now();
+      const total = (ROUTE.length - 1) * MOVE_MS;
+      const step = () => {
+        if (!alive.current) return done();
+        const t = Math.min(total, Date.now() - t0);
+        const i = Math.min(ROUTE.length - 2, Math.floor(t / MOVE_MS));
+        const k0 = (t - i * MOVE_MS) / MOVE_MS;
+        const k = k0 * k0 * (3 - 2 * k0);
+        const a = ROUTE[i];
+        const b = ROUTE[i + 1];
+        map.current?.easeTo?.({ lat: a.lat + (b.lat - a.lat) * k, lon: a.lon + (b.lon - a.lon) * k, zoom: a.zoom + (b.zoom - a.zoom) * k, ms: 0 });
+        if (t >= total) return done();
+        requestAnimationFrame(step);
+      };
+      map.current?.easeTo?.({ ...ROUTE[0], ms: 0 });
+      requestAnimationFrame(step);
+    });
 
   useEffect(() => {
     alive.current = true;

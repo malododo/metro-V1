@@ -50,8 +50,9 @@ export function startMapMeasure() {
 export function stopMapMeasure(ms: number) {
   b.on = false;
   const nat = mapFrames();
-  if (nat)
-    return { fps: ms > 0 ? Math.round((nat[0] * 1000) / ms) : 0, frames: nat[0], med: Math.round(nat[1]), p95: Math.round(nat[2]), worst: Math.round(nat[3]), slow: -1, hz: Math.round(nat[4]), src: "natif" };
+  // APK V13 : le compteur d'Android, s'il a vu des images ; sinon (écouteur pas branché) celui des événements, et on le dit
+  if (nat && nat[0] > 0)
+    return { fps: ms > 0 ? Math.round((nat[0] * 1000) / ms) : 0, frames: nat[0], med: Math.round(nat[1]), p95: Math.round(nat[2]), worst: Math.round(nat[3]), slow: b.n, hz: Math.round(nat[4]), src: "natif" };
   const g = [...b.gaps].sort((x, y) => x - y);
   const q = (p: number) => (g.length ? g[Math.min(g.length - 1, Math.floor(p * g.length))] : 0);
   return {
@@ -61,7 +62,7 @@ export function stopMapMeasure(ms: number) {
     p95: q(0.95),
     worst: g.length ? g[g.length - 1] : 0,
     slow: g.length ? Math.round((100 * g.filter((x) => x > 20).length) / g.length) : 0,
-    hz: 0,
-    src: "js",
+    hz: nat ? Math.round(nat[4]) : 0,
+    src: nat ? "js+n0" : "js",
   };
 }
