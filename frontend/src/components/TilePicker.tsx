@@ -1,5 +1,5 @@
 // V11 suite n°2, planches E, F et G : la feuille pour Changer un raccourci ou en Ajouter un. Tous les raccourcis,
-// ceux déjà là grisés (« déjà là »). Changer : un toucher, et il prend la même place et la même taille. Ajouter : on
+// V12 suite : ceux déjà là ne sont plus montrés (grisés, ils ne servaient à rien). Changer : un toucher, et il prend la même place et la même taille. Ajouter : on
 // choisit le raccourci et sa taille (seulement les tailles qui tiennent), puis « Ajouter ».
 import Lucide from "@react-native-vector-icons/lucide";
 import React, { useEffect, useState } from "react";
@@ -83,7 +83,7 @@ export function TilePicker(p: {
   return (
     <Sheet visible={p.visible} title={title} onClose={p.onClose} testID={p.testID}>
       {p.mode === "change" ? <Text style={[st.sub, { color: colors.muted }]}>{t("À la même place, à la même taille")}</Text> : null}
-      <View style={[p.look === "rows" ? st.rows : st.grid, { backgroundColor: g.card }]}>{p.items.map(cell)}</View>
+      <View style={[p.look === "rows" ? st.rows : st.grid, { backgroundColor: g.card }]}>{p.items.filter((x) => !p.present.includes(x.key)).map(cell)}</View>
       {p.mode === "add" && okSizes.length > 1 ? (
         <View style={{ marginTop: 14 }}>
           <Segmented
@@ -127,7 +127,7 @@ const st = StyleSheet.create({
 });
 
 // V12 (point 11, idée A, maquette page 24) : « Remplacer Pause » — les filtres (Tout, Sur l'écran, Le moment, Infos), les
-// vrais raccourcis en deux colonnes (ceux déjà là, grisés, « déjà là ») ; celui qu'on touche se pose déjà à sa place
+// vrais raccourcis en deux colonnes (sans ceux déjà là) ; celui qu'on touche se pose déjà à sa place
 // au-dessus, entouré de bleu, puis « Remplacer ».
 const FILTERS: { key: "all" | "ecran" | "moment" | "infos"; label: string }[] = [
   { key: "all", label: "Tout" },
@@ -155,7 +155,8 @@ function Gallery(p: Parameters<typeof TilePicker>[0] & { families: Record<string
     setSel(k);
     p.onPreview?.(k);
   };
-  const shown = p.items.filter((x) => filter === "all" || p.families[x.key] === filter);
+  // V12 suite : ceux déjà sur l'écran ne sont pas proposés
+  const shown = p.items.filter((x) => !p.present.includes(x.key) && (filter === "all" || p.families[x.key] === filter));
   return (
     <Sheet visible={p.visible} title={`${t("Remplacer")} ${p.changing ?? ""}`.trim()} grouped onClose={close} testID={p.testID}>
       <View style={st.pills}>

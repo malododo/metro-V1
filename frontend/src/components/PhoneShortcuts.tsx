@@ -353,22 +353,20 @@ export function PhoneShortcuts({ ctx = {}, testID = "phone-shortcuts", onToast }
     const x = tile(k);
     const size = sizeOf(k);
     const ring = x.on && !still ? { borderWidth: 3, borderColor: colors.onSurface } : null;
-    // V12 (point 1) : le raccourci Carte, à toutes les tailles, montre la photo de la vraie carte (MapSnapshot)
-    if (k === "map") {
+    // V12 (point 1) : le raccourci Carte montre la photo de la vraie carte (MapSnapshot) — seulement en Grand (2×2) :
+    // en Petit, un bout de carte ne veut rien dire, c'est l'icône comme les autres
+    if (k === "map" && size === 2) {
       const place = m.device?.places?.[0]?.address ?? homeAddress(m.device);
-      const h = size === 2 ? GRAND_H : 50;
       return (
-        <View style={[s.solidTile, size === 2 ? s.solidGrand : size === 1 ? s.solidWide : null, { backgroundColor: "#E9F0E6", padding: 0, paddingVertical: 0, paddingHorizontal: 0, overflow: "hidden", justifyContent: "flex-end" }, ring]}>
+        <View style={[s.solidTile, s.solidGrand, { backgroundColor: "#E9F0E6", padding: 0, paddingVertical: 0, paddingHorizontal: 0, overflow: "hidden", justifyContent: "flex-end" }, ring]}>
           {place ? (
             <View style={StyleSheet.absoluteFill} pointerEvents="none">
-              <MapSnapshot at={{ lat: place.lat, lon: place.lon }} height={h} />
+              <MapSnapshot at={{ lat: place.lat, lon: place.lon }} height={GRAND_H} />
             </View>
           ) : null}
-          {size > 0 ? (
-            <View style={[s.grandChip, size === 1 && { marginBottom: 6 }]}>
-              <Text style={s.grandChipText} numberOfLines={1}>{first?.station ?? t(x.title)}</Text>
-            </View>
-          ) : null}
+          <View style={s.grandChip}>
+            <Text style={s.grandChipText} numberOfLines={1}>{first?.station ?? t(x.title)}</Text>
+          </View>
         </View>
       );
     }
