@@ -8239,6 +8239,7 @@ class PerfRow(BaseModel):
     worst: float = 0
     slow: float = 0
     frames: int = 0
+    js: float = 0
 
 
 class PerfReport(BaseModel):

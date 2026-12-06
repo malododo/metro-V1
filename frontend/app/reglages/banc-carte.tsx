@@ -39,7 +39,7 @@ const ROUTE = [
 const MOVE_MS = 900;
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-type Result = { key: string; label: string; fps: number; med: number; p95: number; worst: number; slow: number; frames: number };
+type Result = { key: string; label: string; fps: number; med: number; p95: number; worst: number; slow: number; frames: number; js: number };
 
 export default function BancCarte() {
   const insets = useSafeAreaInsets();
@@ -56,7 +56,7 @@ export default function BancCarte() {
     for (const p of ROUTE) {
       if (!alive.current) return;
       map.current?.easeTo?.({ ...p, ms: MOVE_MS });
-      await wait(MOVE_MS + 40);
+      await wait(MOVE_MS - 30); // le déplacement suivant part juste avant la fin : un mouvement continu, sans arrêt
     }
   };
 
@@ -73,11 +73,21 @@ export default function BancCarte() {
         setPhase(`${t(st.label)}…`);
         await wait(st.bench.texture ? 3500 : 1500); // la carte recréée (autre affichage) ou le style changé
         await ride(); // encore un tour pour ce réglage (ses tuiles et ses symboles)
+        // les images de l'appli pendant la mesure (si elles chutent aussi, ce n'est pas que la carte)
+        let js = 0;
+        let raf = 0;
+        const tick = () => {
+          js++;
+          raf = requestAnimationFrame(tick);
+        };
+        raf = requestAnimationFrame(tick);
         startMapMeasure();
         const t0 = Date.now();
         await ride();
-        const r = stopMapMeasure(Date.now() - t0);
-        out.push({ key: st.key, label: st.label, ...r });
+        const ms = Date.now() - t0;
+        const r = stopMapMeasure(ms);
+        cancelAnimationFrame(raf);
+        out.push({ key: st.key, label: st.label, ...r, js: Math.round((js * 1000) / ms) });
         setResults([...out]);
       }
       setBench({});
