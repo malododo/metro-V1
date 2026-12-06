@@ -5674,8 +5674,10 @@ async def fetch_stop_departures(station: Station, line: Line, direction: Optiona
         try:
             deps, demo = await other_departures(station.id, line.id), False
         except Exception as e:  # noqa: BLE001
+            # V12.0.6 : jamais les horaires de démonstration (ceux de Paris : « Cergy le Haut » pour le tram A de
+            # Strasbourg) quand un réseau n'a pas répondu — la fiche dit « horaires indisponibles »
             logger.warning("departures %s failed: %s", station.id, e)
-            deps, demo = [], True
+            deps, demo = [], False
     elif not demo:
         # PRIM en panne un instant : on réessaie une fois, puis on garde les derniers horaires réels connus.
         # Jamais d'horaires inventés quand la clé existe (au pire : « horaires indisponibles »).
