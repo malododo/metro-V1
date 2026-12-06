@@ -540,7 +540,7 @@ function Profile() {
 }
 
 // V12 (point 32) : la page « Moi » — la photo (« Changer la photo »), puis Nom, Anniversaire, Ville et Mon pas, chacun
-// avec son icône ; dessous, la couleur de mon rond (quand il n'y a pas de photo ; aussi dans Apparence › Couleur)
+// avec son icône ; dessous, la couleur de mon rond (quand il n'y a pas de photo)
 const AVATAR_COLORS = ["#0A84FF", "#FF2D55", "#FF9500", "#34C759", "#AF52DE", "#30B0C7", "#5856D6", "#1C1C1E"];
 function MePage() {
   const s = useStyles();
@@ -629,7 +629,7 @@ function MePage() {
       </Group>
 
       {!acc.avatar ? (
-        <Group title="Couleur de mon rond" footer="Quand vous n’avez pas de photo. Aussi dans Apparence › Couleur.">
+        <Group title="Couleur de mon rond" footer="La couleur de votre rond quand vous n’avez pas de photo.">
           <View style={s.colors}>
             {AVATAR_COLORS.map((c) => {
               const dark = c === "#1C1C1E" && scheme === "dark";

@@ -59,7 +59,7 @@ export const SETTINGS_INDEX: SettingEntry[] = [
   E("telephone", "Compte", "Adresse e-mail", "mail", C.indigo, "/reglages/compte?vue=email", "e-mail adresse confirmer code"),
   E("telephone", "Compte", "Mot de passe et appareils", "key-round", C.gray, "/reglages/compte?vue=securite", "mot de passe securite deconnecter appareils"),
   E("telephone", "Compte", "Exporter ou restaurer", "cloud-upload", C.blue, "/reglages/compte?vue=sauvegarde", "sauvegarde exporter restaurer fichier"),
-  E("telephone", "Apparence", "Couleur de mon profil", "palette", C.purple, "/reglages/couleur", "couleur profil rond avatar"),
+  E("telephone", "Compte", "Couleur de mon profil", "palette", C.purple, "/reglages/compte?vue=moi", "couleur profil rond avatar"),
   E("telephone", "Mon écran", "Mes écrans", "monitor", C.blue, "/reglages/objets", "objets appareils ajouter renommer oublier"),
   // ---- Réglages du téléphone › Ce téléphone (V10, version B : des pages réunies)
   E("telephone", "Mes transports", "Notifications", "bell", C.red, "/reglages/notifications", "alerte rappel trafic prevenir notification notifications"),

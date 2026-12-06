@@ -1,15 +1,14 @@
 // Réglages › Apparence › Couleur. V12 (point 28, maquette page 10, écran 2) : l'aperçu en haut change en direct, les 11
-// couleurs avec leur nom (4 par ligne), « Pastilles à ma couleur », puis la couleur de mon rond (Mon profil).
+// couleurs avec leur nom (4 par ligne), « Pastilles à ma couleur ». La couleur de mon rond est seulement dans Compte › Moi (elle était en double ici).
 import Lucide from "@react-native-vector-icons/lucide";
 import { Pressable, View } from "react-native";
 import { Text } from "@/src/components/TText";
 
 import { Group, SubPage, ToggleRow, useGrouped } from "@/src/components/IosList";
-import { PressableScale, Toggle } from "@/src/components/ui";
+import { Toggle } from "@/src/components/ui";
 import { t, useLang } from "@/src/i18n";
 import { useMetro } from "@/src/useMetro";
 import { useGold } from "@/src/secrets";
-import { updateProfile, useAccount } from "@/src/account";
 import { Accent, accentHex, ACCENTS, fonts, makeStyles, setAccent, setAccentIcons, useAppearance, useTheme } from "@/src/theme";
 
 export default function ColorPage() {
@@ -71,38 +70,7 @@ export default function ColorPage() {
         <ToggleRow testID="accent-icons" label="Pastilles à ma couleur" value={accentIcons} onChange={setAccentIcons} />
       </Group>
 
-      <ProfileColor />
     </SubPage>
-  );
-}
-
-// La couleur du rond de profil (quand il n'y a pas de photo) : le rond lui-même, puis les 8 couleurs
-const AVATAR_COLORS = ["#0A84FF", "#FF2D55", "#FF9500", "#34C759", "#AF52DE", "#30B0C7", "#5856D6", "#1C1C1E"];
-function ProfileColor() {
-  const s = useStyles();
-  const { colors, scheme } = useTheme();
-  const { data: acc } = useAccount();
-  if (!acc || acc.avatar) return null;
-  const cur = acc.color ?? AVATAR_COLORS[0];
-  const initial = (acc.name || acc.email || "?").trim().charAt(0).toUpperCase();
-  return (
-    <Group title="Mon profil" footer="La couleur de votre rond quand vous n’avez pas de photo.">
-      <View style={s.profile}>
-        <View style={[s.avatar, { backgroundColor: cur }]}>
-          <Text style={s.avatarText}>{initial}</Text>
-        </View>
-        <View style={s.dots}>
-          {AVATAR_COLORS.map((c) => {
-            const dark = c === "#1C1C1E" && scheme === "dark";
-            return (
-              <PressableScale key={c} testID={`account-color-${c}`} onPress={() => updateProfile({ color: c }).catch(() => undefined)} scaleTo={0.85} style={[s.dotRing, cur === c && { borderColor: dark ? colors.muted : c }]}>
-                <View style={[s.dot, { backgroundColor: c }, dark && { borderWidth: 1, borderColor: colors.muted }]} />
-              </PressableScale>
-            );
-          })}
-        </View>
-      </View>
-    </Group>
   );
 }
 
@@ -123,10 +91,4 @@ const useStyles = makeStyles((c) => ({
   swatch: { width: 34, height: 34, borderRadius: 17, alignItems: "center", justifyContent: "center" },
   mine: { fontFamily: fonts.bold, fontSize: 14 },
   name: { fontFamily: fonts.regular, fontSize: 12, color: "#8E8E93" },
-  profile: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 14, paddingVertical: 12 },
-  avatar: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center" },
-  avatarText: { color: "#FFFFFF", fontFamily: fonts.semibold, fontSize: 19 },
-  dots: { flex: 1, flexDirection: "row", justifyContent: "space-between" },
-  dotRing: { width: 33, height: 33, borderRadius: 16.5, borderWidth: 2.5, borderColor: "transparent", alignItems: "center", justifyContent: "center" },
-  dot: { width: 24, height: 24, borderRadius: 12 },
 }));
