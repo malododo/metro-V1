@@ -116,7 +116,18 @@ const CHANGES: { name: string; icon: string; tint: string; items: string[] }[] =
   { name: "Aide, mises à jour et bêta", icon: "circle-help", tint: "#5856D6", items: ["À propos réunit la mise à jour, les nouveautés, l’aide et l’objet", "Aide : « Signaler un souci » en haut, et les vraies questions", "La mise à jour de l’appli, plus claire", "Programme bêta : avec un code, les nouveautés avant tout le monde"] },
   { name: "Fluidité", icon: "waves", tint: "#30B0C7", items: ["Les mêmes animations partout ; les pages grandissent depuis leur raccourci", "Les feuilles suivent le doigt quand on les tire vers le bas, et redescendent en douceur"] },
 ];
-const FIXES12 = ["Votre direction (ligne 2 à Rome)", "Mon écran après Horloge", "Les tracés coupés de la carte"];
+// 12.0.1 à 12.0.4 : les corrections de la bêta s'ajoutent à la liste
+const FIXES12 = [
+  "Votre direction (ligne 2 à Rome)",
+  "Mon écran après Horloge",
+  "Les tracés coupés de la carte",
+  "Choisir sa direction en suivant une ligne",
+  "Les horaires de certaines stations de la carte",
+  "Les stations en double ou à côté de leur tracé",
+  "Les feuilles se ferment en les tirant vers le bas",
+  "La sécurité du programme bêta",
+  "Des rangées et des fiches mieux alignées",
+];
 
 export default function WhatsNew() {
   const s = useStyles();

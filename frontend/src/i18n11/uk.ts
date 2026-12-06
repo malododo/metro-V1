@@ -3676,5 +3676,11 @@ const T: Record<string, string> = {
   "Programme bêta : avec un code, les nouveautés avant tout le monde": "Бета-програма: з кодом нове раніше за всіх",
   "Les mêmes animations partout ; les pages grandissent depuis leur raccourci": "Однакові анімації всюди; сторінки виростають зі свого ярлика",
   "Les feuilles suivent le doigt quand on les tire vers le bas, et redescendent en douceur": "Шторки йдуть за пальцем і м’яко опускаються",
+  "Choisir sa direction en suivant une ligne": "Вибір напрямку під час відстеження лінії",
+  "Les horaires de certaines stations de la carte": "Розклад деяких станцій на мапі",
+  "Les stations en double ou à côté de leur tracé": "Подвійні станції або станції поруч із лінією",
+  "Les feuilles se ferment en les tirant vers le bas": "Панелі закриваються, якщо потягнути їх униз",
+  "La sécurité du programme bêta": "Безпека бета-програми",
+  "Des rangées et des fiches mieux alignées": "Краще вирівняні рядки й картки",
 };
 export default T;

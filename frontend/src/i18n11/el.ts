@@ -3676,5 +3676,11 @@ const T: Record<string, string> = {
   "Programme bêta : avec un code, les nouveautés avant tout le monde": "Πρόγραμμα beta: με κωδικό, τα νέα πριν από όλους",
   "Les mêmes animations partout ; les pages grandissent depuis leur raccourci": "Ίδια κίνηση παντού· οι σελίδες μεγαλώνουν από τη συντόμευσή τους",
   "Les feuilles suivent le doigt quand on les tire vers le bas, et redescendent en douceur": "Τα φύλλα ακολουθούν το δάχτυλο όταν τα τραβάτε και κατεβαίνουν απαλά",
+  "Choisir sa direction en suivant une ligne": "Επιλογή κατεύθυνσης όταν ακολουθείτε μια γραμμή",
+  "Les horaires de certaines stations de la carte": "Τα δρομολόγια ορισμένων σταθμών στον χάρτη",
+  "Les stations en double ou à côté de leur tracé": "Διπλοί σταθμοί ή σταθμοί δίπλα στη γραμμή τους",
+  "Les feuilles se ferment en les tirant vers le bas": "Τα πάνελ κλείνουν όταν τα τραβάτε προς τα κάτω",
+  "La sécurité du programme bêta": "Η ασφάλεια του προγράμματος beta",
+  "Des rangées et des fiches mieux alignées": "Καλύτερα στοιχισμένες γραμμές και κάρτες",
 };
 export default T;

@@ -58,9 +58,15 @@ export default function BetaTesters() {
       { text: "Annuler", style: "cancel" },
       { text: "Donner", onPress: async () => {
         setBusy(true);
-        await promoteBeta(latest.name ?? "").catch(() => undefined);
+        // V12.0.3 : un refus (clé de l'organisateur absente, réseau) se dit, au lieu d'une vibration de réussite
+        const ok = await promoteBeta(latest.name ?? "")
+          .then(() => true)
+          .catch((e: any) => {
+            iosAlert(t("La bêta n’a pas été donnée"), e?.message || t("Pas de connexion au serveur."), [{ text: "OK" }]);
+            return false;
+          });
         setBusy(false);
-        haptic("success");
+        if (ok) haptic("success");
         refresh();
       } },
     ]);

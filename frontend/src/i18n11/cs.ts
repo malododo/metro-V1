@@ -3676,5 +3676,11 @@ const T: Record<string, string> = {
   "Programme bêta : avec un code, les nouveautés avant tout le monde": "Beta program: s kódem novinky dřív než ostatní",
   "Les mêmes animations partout ; les pages grandissent depuis leur raccourci": "Všude stejné animace; stránky vyrůstají ze své zkratky",
   "Les feuilles suivent le doigt quand on les tire vers le bas, et redescendent en douceur": "Panely sledují prst při stažení dolů a jemně sjedou",
+  "Choisir sa direction en suivant une ligne": "Volba směru při sledování linky",
+  "Les horaires de certaines stations de la carte": "Časy některých stanic na mapě",
+  "Les stations en double ou à côté de leur tracé": "Zdvojené stanice nebo stanice vedle trasy",
+  "Les feuilles se ferment en les tirant vers le bas": "Panely se zavřou stažením dolů",
+  "La sécurité du programme bêta": "Zabezpečení beta programu",
+  "Des rangées et des fiches mieux alignées": "Lépe zarovnané řádky a karty",
 };
 export default T;

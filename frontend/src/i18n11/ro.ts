@@ -3676,5 +3676,11 @@ const T: Record<string, string> = {
   "Programme bêta : avec un code, les nouveautés avant tout le monde": "Program beta: cu un cod, noutățile înaintea tuturor",
   "Les mêmes animations partout ; les pages grandissent depuis leur raccourci": "Aceleași animații peste tot; paginile cresc din scurtătura lor",
   "Les feuilles suivent le doigt quand on les tire vers le bas, et redescendent en douceur": "Foile urmează degetul când le tragi în jos și coboară lin",
+  "Choisir sa direction en suivant une ligne": "Alegerea direcției când urmărești o linie",
+  "Les horaires de certaines stations de la carte": "Orarele unor stații de pe hartă",
+  "Les stations en double ou à côté de leur tracé": "Stații dublate sau lângă traseul lor",
+  "Les feuilles se ferment en les tirant vers le bas": "Panourile se închid trăgându-le în jos",
+  "La sécurité du programme bêta": "Securitatea programului beta",
+  "Des rangées et des fiches mieux alignées": "Rânduri și fișe mai bine aliniate",
 };
 export default T;

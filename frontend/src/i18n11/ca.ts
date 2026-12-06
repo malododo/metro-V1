@@ -3676,5 +3676,11 @@ const T: Record<string, string> = {
   "Programme bêta : avec un code, les nouveautés avant tout le monde": "Programa beta: amb un codi, les novetats abans que ningú",
   "Les mêmes animations partout ; les pages grandissent depuis leur raccourci": "Les mateixes animacions arreu; les pàgines creixen des de la seva drecera",
   "Les feuilles suivent le doigt quand on les tire vers le bas, et redescendent en douceur": "Els fulls segueixen el dit quan els estires avall i baixen suaument",
+  "Choisir sa direction en suivant une ligne": "Triar la direcció en seguir una línia",
+  "Les horaires de certaines stations de la carte": "Els horaris d’algunes estacions del mapa",
+  "Les stations en double ou à côté de leur tracé": "Les estacions duplicades o al costat del traçat",
+  "Les feuilles se ferment en les tirant vers le bas": "Els panells es tanquen estirant-los cap avall",
+  "La sécurité du programme bêta": "La seguretat del programa beta",
+  "Des rangées et des fiches mieux alignées": "Files i fitxes més ben alineades",
 };
 export default T;
