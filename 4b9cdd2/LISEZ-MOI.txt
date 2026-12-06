@@ -1,0 +1,16 @@
+Captures de la vraie appli (version web, taille téléphone), 2026-12-06 00:59 UTC
+01-v12e-case.png : 16 · Régler une case : la case en direct, la taille en trois boutons, Afficher : Toujours
+02-v12e-lieux.png : 21 · Mes lieux affiné : carré 30, lieu 54, ligne 44, plan 46
+03-v12e-maj.png : 22 · Mise à jour (1 · Les lignes)
+04-v12e-apropos.png : 27 · À propos avec les icônes iOS
+05-v12e-apropos-2.png : 27 · À propos avec les icônes iOS (2)
+06-v12e-reglages-bas.png : 23 · Réglages : la page s'arrête sous le dernier groupe
+07-v12e-beta.png : 27 · Programme bêta : le même fond, les lignes avec icônes
+08-v12e-testeurs.png : 27 · Mes testeurs : le code, les testeurs avec leur initiale
+09-v12e-accueil-lignes.png : 24 · La carte des lignes de l'accueil, 56 points par rangée
+10-v12e-autour.png : 25 · Autour, à pied : un arrêt par ligne
+11-v12e-a11y.png : 26 · Accessibilité (B) : l'aperçu en haut, la taille du texte en glissière
+12-v12e-nouveautes.png : 33 · Nouveautés de la V12 (idée A)
+13-v12e-nouveautes-2.png : 33 · Nouveautés de la V12 (idée A) (2)
+14-v12e-nouveautes-3.png : 33 · Nouveautés de la V12 (idée A) (3)
+15-v12e-nouveautes-4.png : 33 · Nouveautés de la V12 (idée A) (4)
