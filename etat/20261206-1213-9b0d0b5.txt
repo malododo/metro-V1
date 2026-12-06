@@ -1,0 +1,107 @@
+# État du serveur netcup — 2026-12-06 12:12 UTC
+
+## Machine
+ 13:12:12 up 6 days, 21:17,  0 users,  load average: 0.42, 0.13, 0.09
+processeurs : 2
+
+## Mémoire (Mo)
+               total        used        free      shared  buff/cache   available
+Mem:            3921        1134         430          43        2656        2787
+Swap:           4095         346        3749
+
+## Disque
+total 78G, utilisé 31G, libre 44G (42%)
+
+## Conteneurs (3 relevés, 10 s d'écart)
+deploy-api-1	0.44%	275.4MiB / 3GiB	8.97%
+deploy-mongo-1	0.69%	350.8MiB / 700MiB	50.11%
+deploy-caddy-1	0.00%	69.43MiB / 3.83GiB	1.77%
+
+deploy-api-1	13.18%	275.5MiB / 3GiB	8.97%
+deploy-mongo-1	0.71%	350.8MiB / 700MiB	50.11%
+deploy-caddy-1	1.65%	69.45MiB / 3.83GiB	1.77%
+
+deploy-api-1	0.32%	275.4MiB / 3GiB	8.97%
+deploy-mongo-1	0.66%	350.8MiB / 700MiB	50.11%
+deploy-caddy-1	0.00%	69.42MiB / 3.83GiB	1.77%
+
+## Images, volumes, cache Docker
+TYPE            TOTAL     ACTIVE    SIZE      RECLAIMABLE
+Images          5         3         1.96GB    341.1MB (17%)
+Containers      3         3         49.15kB   0B (0%)
+Local Volumes   5         5         1.205GB   0B (0%)
+Build Cache     37        0         451.7MB   120.3MB
+
+## Ce que le serveur dit de lui (quota PRIM par fonction, fichiers d'horaires refusés)
+{
+ "uptime_h": 0.5,
+ "live": true,
+ "usage": {
+  "passages": 1186,
+  "navitia": 942,
+  "global": 74
+ },
+ "quota": {
+  "passages": 10000,
+  "navitia": 10000,
+  "global": 1000
+ },
+ "usage_by_function": {
+  "prim_departures": 290,
+  "idf_stop_for_line": 256,
+  "_line_alerts": 47,
+  "prim_station_lines": 40,
+  "_rames_fetch": 14,
+  "prim_nearby": 11,
+  "line_neighbors_api": 6,
+  "resolve_idfmap": 1,
+  "_search_idf": 1,
+  "prim_direction_groups": 1,
+  "server_status": 1
+ },
+ "gtfs_refused": {}
+}
+
+## Sécurité · ports ouverts (en écoute)
+0.0.0.0:22
+0.0.0.0:443
+0.0.0.0:80
+[::]:22
+[::]:443
+[::]:80
+
+## Sécurité · ports publiés par Docker
+deploy-api-1  8000/tcp
+deploy-mongo-1  27017/tcp
+deploy-caddy-1  0.0.0.0:80->80/tcp, [::]:80->80/tcp, 0.0.0.0:443->443/tcp, [::]:443->443/tcp, 443/udp, 2019/tcp
+
+## Sécurité · SSH
+PasswordAuthentication yes
+PermitRootLogin yes
+(réglages SSH illisibles)
+
+## Sécurité · services
+ssh : active
+unattended-upgrades : active
+fail2ban : inactive
+nftables : inactive
+ufw : active
+
+## Sécurité · pare-feu
+règles qui bloquent : 0
+
+## Sécurité · mises à jour Debian en attente
+paquets : 9
+dont sécurité : 4
+
+## Sécurité · droits du fichier de secrets (.env)
+600 root:root
+
+## Sécurité · sauvegardes de la base
+(aucune tâche de sauvegarde trouvée)
+deploy_mongo
+
+## Sécurité · HTTPS (en-têtes et certificat)
+server: Caddy
+server: uvicorn
+notAfter=Feb 22 18:33:12 2027 GMT
