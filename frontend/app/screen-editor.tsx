@@ -828,8 +828,8 @@ export default function ScreenEditor() {
                     onPress={() => (haptic("select"), resize(selW, z.w, z.h))}
                     style={[s.sizeItem, on && [s.sizeOn, { backgroundColor: colors.surface }], !ok && { opacity: 0.35 }]}
                   >
-                    <Text style={[s.sizeName, on && { fontFamily: fonts.semibold }]}>{t(z.label)}</Text>
-                    <Text style={s.sizeDim}>{`${z.w} × ${z.h}`}</Text>
+                    <Text style={[s.sizeBtnName, on && { fontFamily: fonts.semibold }]}>{t(z.label)}</Text>
+                    <Text style={s.sizeBtnDim}>{`${z.w} × ${z.h}`}</Text>
                   </Pressable>
                 );
               })}
@@ -1072,8 +1072,8 @@ const useStyles = makeStyles((c) => ({
   sizeSeg: { flexDirection: "row", borderRadius: 12, padding: 3, marginTop: 4 },
   sizeItem: { flex: 1, alignItems: "center", paddingVertical: 6, borderRadius: 9 },
   sizeOn: { shadowColor: "#000", shadowOpacity: 0.12, shadowRadius: 6, shadowOffset: { width: 0, height: 2 }, elevation: 2 },
-  sizeName: { fontFamily: fonts.medium, fontSize: 14, color: c.onSurface },
-  sizeDim: { fontFamily: fonts.regular, fontSize: 11, color: c.muted },
+  sizeBtnName: { fontFamily: fonts.medium, fontSize: 14, color: c.onSurface },
+  sizeBtnDim: { fontFamily: fonts.regular, fontSize: 11, color: c.muted },
   caseRemove: { fontFamily: fonts.regular, fontSize: 17, paddingHorizontal: 16, paddingVertical: 12 },
   homeTip: { fontFamily: fonts.regular, fontSize: 13, color: c.muted, textAlign: "center", marginTop: -2 },
   sepHead: { fontFamily: fonts.regular, fontSize: 13, color: c.muted, textTransform: "uppercase", letterSpacing: 0.3, paddingHorizontal: 16, marginTop: 6 },

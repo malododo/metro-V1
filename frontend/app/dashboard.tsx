@@ -11,7 +11,7 @@ import { GUIMARD, lineBand } from "@/src/guimard";
 import { useFocusEffect, useRouter } from "expo-router";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useAccount } from "@/src/account";
-import { ActivityIndicator, Animated, BackHandler, Easing, InteractionManager, LayoutAnimation, Linking, Platform, Pressable, RefreshControl, ScrollView, StatusBar as RNStatusBar, StyleSheet, View } from "react-native";
+import { ActivityIndicator, Animated, BackHandler, Easing, LayoutAnimation, Linking, Platform, Pressable, RefreshControl, ScrollView, StatusBar as RNStatusBar, StyleSheet, View } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import { LinearGradient } from "expo-linear-gradient";
 import { Text } from "@/src/components/TText";
@@ -129,12 +129,10 @@ export default function Dashboard() {
   // l'est déjà, CarteHost), pour s'ouvrir sans attente
   useEffect(() => {
     const id = setTimeout(() => {
-      InteractionManager.runAfterInteractions(() => {
-        try {
-          (router as any).prefetch?.("/settings");
-          (router as any).prefetch?.("/horaires");
-        } catch {}
-      });
+      try {
+        (router as any).prefetch?.("/settings");
+        (router as any).prefetch?.("/horaires");
+      } catch {}
     }, 4000);
     return () => clearTimeout(id);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps

@@ -95,7 +95,7 @@ function ThemedStack() {
         <StatusBar style={scheme === "dark" ? "light" : "dark"} />
         <PinGate>
           <Stack
-            screenOptions={({ route }: { route: { params?: Record<string, unknown> } }) => ({
+            screenOptions={({ route }: any) => ({
               headerShown: false,
               contentStyle: { backgroundColor: colors.surface },
               // V12 (point 18) : une page ouverte depuis un raccourci (« via=tile ») arrive en fondu, par-dessus la carte
