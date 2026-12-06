@@ -89,7 +89,7 @@ export default function About() {
         <Row testID="row-app-update" icon="refresh-cw" tint={TINT.blue} label="Mise à jour de l’appli" value={waiting ? undefined : up.state === "uptodate" ? "À jour" : undefined} badge={waiting ? 1 : undefined} onPress={() => router.push("/reglages/mise-a-jour")} />
       </Group>
       <Group>
-        <Row testID="row-whats-new" icon="star" tint={TINT.orange} label="Nouveautés" value={CHANGELOG[0]?.version ?? ""} onPress={() => router.push("/reglages/nouveautes")} />
+        <Row testID="row-whats-new" icon="star" tint={TINT.orange} label="Nouveautés" value={version} onPress={() => router.push("/reglages/nouveautes")} />
         <Row testID="row-help" icon="circle-help" tint={TINT.green} label="Aide et signaler un souci" onPress={() => router.push("/reglages/aide")} />
         <Row testID="row-beta" icon="flask-conical" tint={TINT.purple} label="Programme bêta" value={beta ? t("Oui") : t("Non")} onPress={() => router.push("/reglages/beta" as any)} />
         <Row testID="row-tutorial" icon="play" tint={TINT.teal} label="Revoir la présentation" onPress={() => resetTips().then(restartTour).then(() => router.dismissTo("/dashboard"))} />

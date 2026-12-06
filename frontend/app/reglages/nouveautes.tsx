@@ -5,6 +5,7 @@
 import Lucide from "@react-native-vector-icons/lucide";
 import { Image } from "expo-image";
 import { useEffect, useState, useSyncExternalStore } from "react";
+import Constants from "expo-constants";
 import { View } from "react-native";
 
 import { getIcon, iconImage, subscribeIcon } from "@/src/appIcons";
@@ -116,18 +117,32 @@ const CHANGES: { name: string; icon: string; tint: string; items: string[] }[] =
   { name: "Aide, mises à jour et bêta", icon: "circle-help", tint: "#5856D6", items: ["À propos réunit la mise à jour, les nouveautés, l’aide et l’objet", "Aide : « Signaler un souci » en haut, et les vraies questions", "La mise à jour de l’appli, plus claire", "Programme bêta : avec un code, les nouveautés avant tout le monde"] },
   { name: "Fluidité", icon: "waves", tint: "#30B0C7", items: ["Les mêmes animations partout ; les pages grandissent depuis leur raccourci", "Les feuilles suivent le doigt quand on les tire vers le bas, et redescendent en douceur"] },
 ];
-// 12.0.1 à 12.0.4 : les corrections de la bêta s'ajoutent à la liste
-const FIXES12 = [
-  "Votre direction (ligne 2 à Rome)",
-  "Mon écran après Horloge",
-  "Les tracés coupés de la carte",
-  "Choisir sa direction en suivant une ligne",
-  "Les horaires de certaines stations de la carte",
-  "Les stations en double ou à côté de leur tracé",
-  "Les feuilles se ferment en les tirant vers le bas",
-  "La sécurité du programme bêta",
-  "Des rangées et des fiches mieux alignées",
+// V12.0.4 : les corrections suivent la version de l'appli installée (celle d'À propos) : chacune avec la version qui
+// l'apporte ; on ne montre que celles déjà sur le téléphone
+const FIXES12: { since: string; text: string }[] = [
+  { since: "12.0", text: "Votre direction (ligne 2 à Rome)" },
+  { since: "12.0", text: "Mon écran après Horloge" },
+  { since: "12.0", text: "Les tracés coupés de la carte" },
+  { since: "12.0.2", text: "Choisir sa direction en suivant une ligne" },
+  { since: "12.0.2", text: "La sécurité du programme bêta" },
+  { since: "12.0.3", text: "Les horaires de certaines stations de la carte" },
+  { since: "12.0.3", text: "Les stations en double ou à côté de leur tracé" },
+  { since: "12.0.3", text: "Les feuilles se ferment en les tirant vers le bas" },
+  { since: "12.0.4", text: "Des rangées et des fiches mieux alignées" },
 ];
+// « 12.0.3 » comparé à « 12.0 » : nombre par nombre (une version illisible, ou d'avant la V12 : tout est montré)
+const vnum = (v: string) => (/^\d+(\.\d+)*$/.test(v) ? v.split(".").map(Number) : null);
+function atLeast(v: string, since: string) {
+  const a = vnum(v);
+  const b = vnum(since);
+  if (!a || !b || a[0] < 12) return true;
+  for (let i = 0; i < Math.max(a.length, b.length); i++) {
+    const x = a[i] ?? 0;
+    const y = b[i] ?? 0;
+    if (x !== y) return x > y;
+  }
+  return true;
+}
 
 export default function WhatsNew() {
   const s = useStyles();
@@ -135,13 +150,16 @@ export default function WhatsNew() {
   const [sheet, setSheet] = useState<"fixes" | "older" | null>(null);
   const icon = useSyncExternalStore(subscribeIcon, getIcon, getIcon);
   const rel = CHANGELOG[0];
+  // la version installée (celle d'À propos et de Mise à jour), et les corrections qu'elle contient
+  const version = Constants.expoConfig?.version ?? "";
+  const fixes = FIXES12.filter((x) => atLeast(version, x.since)).map((x) => x.text);
   useEffect(() => {
     markNewsSeen(); // le résumé de l'accueil ne revient plus
     installedAt(rel?.version ?? "").catch(() => undefined);
   }, [rel?.version]);
   return (
     <SubPage title="Nouveautés" back="À propos" testID="whats-new">
-      <LinesHero testID="whats-new-version" version={t("Version 12 · décembre 2026")} />
+      <LinesHero testID="whats-new-version" version={vnum(version) && vnum(version)![0] >= 12 ? t("Version 12 · décembre 2026").replace("12", version) : t("Version 12 · décembre 2026")} />
 
       <Text style={s.big}>{t("Les points forts")}</Text>
       {STRONG.map((f, i) => (
@@ -184,14 +202,14 @@ export default function WhatsNew() {
 
       {/* repliés : les corrections et les versions précédentes */}
       <Group>
-        <Row testID="news-fixes" icon="check" tint={TINT.green} label={`${FIXES12.length} ${t("corrections")}`} sub={FIXES12.map((x, i) => (i ? t(x).charAt(0).toLowerCase() + t(x).slice(1) : t(x))).join(", ")} onPress={() => setSheet("fixes")} />
+        <Row testID="news-fixes" icon="check" tint={TINT.green} label={`${fixes.length} ${t("corrections")}`} sub={fixes.map((x, i) => (i ? t(x).charAt(0).toLowerCase() + t(x).slice(1) : t(x))).join(", ")} onPress={() => setSheet("fixes")} />
         <Row testID="news-older" icon="clock" tint={TINT.gray} label="Versions précédentes" onPress={() => setSheet("older")} />
       </Group>
       <View style={{ height: 30 }} />
 
       <Sheet visible={sheet === "fixes"} title={t("Corrections")} onClose={() => setSheet(null)} testID="news-fixes-sheet">
         <View style={{ gap: 10, paddingBottom: 8 }}>
-          {FIXES12.map((x) => (
+          {fixes.map((x) => (
             <View key={x} style={s.note}>
               <Text style={s.dot}>•</Text>
               <Text style={s.noteText}>{t(x)}</Text>
