@@ -66,6 +66,21 @@ jobs:
           PY
             CHEMINS=""
           fi
+          # « base » : quelle base l'API utilise (hôte seulement, sans mot de passe) et combien de comptes et d'appareils elle contient
+          if [ "${CHEMINS%% *}" = base ]; then
+            docker exec deploy-api-1 python -c '
+          import os, re, asyncio
+          from motor.motor_asyncio import AsyncIOMotorClient
+          u = os.environ.get("MONGO_URL", "")
+          print("hôte de la base :", re.sub(r"//[^@/]*@", "//***@", u).split("?")[0])
+          async def m():
+              db = AsyncIOMotorClient(u, serverSelectionTimeoutMS=8000)[os.environ.get("DB_NAME", "test")]
+              for c in ("users", "devices", "settings"):
+                  print(c, await db[c].estimated_document_count())
+          asyncio.run(m())
+          '
+            CHEMINS=""
+          fi
           # « ports » : le serveur joint-il le SMTP de Gmail ? (hôte et conteneur, IPv4 et IPv6, 465 et 587)
           if [ "${CHEMINS%% *}" = ports ]; then
             for p in 465 587 25; do
