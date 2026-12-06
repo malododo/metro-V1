@@ -44,6 +44,7 @@ const RAMES_SRC = "qh-rames";
 const RAME_TAP = ["qh-r-car", "qh-r-case", "qh-r3-body", "qh-r3-roof"];
 type AppSource = (typeof APP_SOURCES)[number];
 const TAP = ["qh-hub", "qh-st", "qh-hub-x", "qh-st-x", "qh-bus", "qh-bus-cluster"];
+const ST_LAYERS = ["qh-hub", "qh-st", "qh-hub-x", "qh-st-x"];
 // les arbres ronds des parcs (Cartoon, Nuit douce) : les mêmes dessins que la page, faits d'avance (assets/map)
 const TREES: Record<string, number> = {
   "qh-tree-7CC46A-4E8E3E": require("../../assets/map/qh-tree-7CC46A-4E8E3E.png"),
@@ -165,9 +166,48 @@ export const NativeMap = forwardRef<VectorMapHandle, VectorMapProps>(function Na
 
   // ------------------------------------------------------------ la station choisie : ses lignes ressortent
   const sel = p.selected;
+  // V12 suite : le rond de la station choisie se pose sur la station dessinée le long du tracé (les stations sont
+  // dessinées sur leurs lignes, à quelques dizaines de mètres de leur vraie position : deux ronds différents sinon)
+  const selKey = sel ? `${sel.lat},${sel.lon}` : "";
+  const [snap, setSnap] = useState<{ key: string; at: number[] } | null>(null);
+  useEffect(() => {
+    if (!sel) return;
+    let on = true;
+    const find = async () => {
+      try {
+        const pt: any = await mapRef.current?.project?.([sel.lon, sel.lat]);
+        const x = Array.isArray(pt) ? pt[0] : pt?.x;
+        const y = Array.isArray(pt) ? pt[1] : pt?.y;
+        if (x == null || !mapRef.current?.queryRenderedFeatures) return;
+        const feats = (await mapRef.current.queryRenderedFeatures([[x - 80, y - 80], [x + 80, y + 80]], { layers: ST_LAYERS })) ?? [];
+        const nm = (v: any) => String(v ?? "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]/g, "");
+        let best: number[] | null = null;
+        let bd = 400; // au plus 400 m entre la vraie position et le dessin
+        for (const f of feats) {
+          const c = f.geometry?.coordinates;
+          const pr = f.properties ?? {};
+          if (!c) continue;
+          const same = (pr.lat0 != null && Math.abs(pr.lat0 - sel.lat) < 2e-4 && Math.abs(pr.lon0 - sel.lon) < 2e-4) || (!!sel.name && nm(pr.name) === nm(sel.name));
+          const d = dM(c, [sel.lon, sel.lat]);
+          if (same && d < bd) {
+            bd = d;
+            best = c;
+          }
+        }
+        if (on && best) setSnap({ key: selKey, at: best });
+      } catch {}
+    };
+    find();
+    const t2 = setTimeout(find, 500); // après le mouvement de la carte vers la station
+    return () => {
+      on = false;
+      clearTimeout(t2);
+    };
+  }, [selKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  const selAt = sel ? (snap?.key === selKey ? snap.at : [sel.lon, sel.lat]) : null;
   const selFc = useMemo(
-    () => (sel ? { type: "FeatureCollection", features: [{ type: "Feature", geometry: { type: "Point", coordinates: [sel.lon, sel.lat] }, properties: { color: sel.color || acc } }] } : EMPTY),
-    [sel?.lat, sel?.lon, sel?.color, acc], // eslint-disable-line react-hooks/exhaustive-deps
+    () => (sel && selAt ? { type: "FeatureCollection", features: [{ type: "Feature", geometry: { type: "Point", coordinates: selAt }, properties: { color: sel.color || acc } }] } : EMPTY),
+    [selAt?.[0], selAt?.[1], sel?.color, acc], // eslint-disable-line react-hooks/exhaustive-deps
   );
   const hl = sel?.hl && sel.hl.length ? sel.hl : null;
   const meFc = useMemo(
@@ -370,7 +410,7 @@ export const NativeMap = forwardRef<VectorMapHandle, VectorMapProps>(function Na
         } catch {}
         const c2 = best.geometry.coordinates;
         // V11 (D25) : la station est dessinée sur ses tracés ; on garde sa vraie position pour la suite
-        cb.current.onStopPress?.(pr.id, { id: pr.id, name: pr.name, lat: pr.lat0 != null ? pr.lat0 : c2[1], lon: pr.lon0 != null ? pr.lon0 : c2[0], lines });
+        cb.current.onStopPress?.(pr.id, { id: pr.id, name: pr.name, lat: pr.lat0 != null ? pr.lat0 : c2[1], lon: pr.lon0 != null ? pr.lon0 : c2[0], lines, drawn: { lat: c2[1], lon: c2[0] } });
         return;
       }
     }

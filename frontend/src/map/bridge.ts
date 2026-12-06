@@ -19,7 +19,7 @@ export type Region = { center: LatLon; zoom: number; radiusM: number };
  *  celles que le serveur envoie avec les tracés. */
 export type VectorStop = { id: string; lat: number; lon: number; name: string; color: string; big: boolean; hub?: boolean; modes: string };
 /** Une station touchée sur la carte : ce que la carte sait d'elle (les lignes viennent du serveur avec les tracés). */
-export type TappedStop = { id: string; name: string; lat: number; lon: number; lines: Line[] };
+export type TappedStop = { id: string; name: string; lat: number; lon: number; lines: Line[]; drawn?: LatLon };
 /** V10 : ce que la page de la carte a trouvé autour de la vue (voir onNear). */
 export type NearStops = { lat: number; lon: number; covered: boolean; list: MapStop[] | null };
 /** Les choix du bouton Calques. */
@@ -47,7 +47,8 @@ export type VectorMapProps = {
   satHere?: boolean;
   stops: VectorStop[];
   /** `hide` : la hauteur cachée par la fiche en bas ; la carte se décale si la station serait dessous */
-  selected: (LatLon & { color?: string; hide?: number; hl?: string[] }) | null;
+  // name : pour poser le rond de la station choisie sur la station dessinée le long du tracé
+  selected: (LatLon & { color?: string; hide?: number; hl?: string[]; name?: string }) | null;
   me: LatLon | null;
   pin: LatLon | null;
   pinColor?: string;

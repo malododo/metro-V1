@@ -13,7 +13,7 @@ import Lucide from "@react-native-vector-icons/lucide";
 import * as Location from "expo-location";
 import { useRouter } from "expo-router";
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { ActivityIndicator, Animated, Keyboard, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { ActivityIndicator, Animated, Easing, Keyboard, PanResponder, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AddressResult, api, Device, fetchMapStops, homeAddress, Line, MapStop, MODE_LABEL, placeIcon, reverseAddress, searchAddress, searchStations, SearchStation, TransitMode, useDevice } from "@/src/api";
@@ -49,7 +49,7 @@ const HEAVY: TransitMode[] = ["metro", "rer", "train", "tram"];
 const isHub = (lines: Line[]) => new Set((lines ?? []).filter((l) => HEAVY.includes(l.mode as TransitMode)).map((l) => `${l.mode}:${l.code}`)).size >= 2;
 const km = (m: number) => (m < 950 ? `${Math.max(50, Math.round(m / 50) * 50)} m` : `${(m / 1000).toFixed(1).replace(".", ",")} km`);
 
-type Sel = { kind: "stop"; stop: MapStop } | { kind: "pin"; at: LatLon; address: AddressResult | null } | null;
+type Sel = { kind: "stop"; stop: MapStop; at?: LatLon } | { kind: "pin"; at: LatLon; address: AddressResult | null } | null;
 
 // 10.0 (Labo, « Rame en mouvement ») : la prochaine rame de chaque ligne suivie, posée sur le tracé en amont de sa
 // station, à la distance que la rame parcourt en ce qu'il reste de minutes (vitesse moyenne du mode, arrêts compris) ;
@@ -164,6 +164,8 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
   };
   const answered = useRef(false);
   const card = useRef(new Animated.Value(sel ? 1 : 0)).current;
+  // V12 suite : les fiches du bas suivent le doigt quand on les tire vers le bas (avant : il fallait toucher la carte)
+  const stDrag = useDragToClose(() => setSel(null), !!sel);
   const center = region?.center ?? start;
   const satHere = satelliteHere(center.lat, center.lon);
   const velibOk = velibHere(center.lat, center.lon);
@@ -393,7 +395,7 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
     haptic("select");
     setPop(null);
     setFollowed(null);
-    setSel({ kind: "stop", stop: st });
+    setSel({ kind: "stop", stop: st, at: tapped?.drawn }); // at : la station dessinée sur ses lignes, où poser le rond
     Keyboard.dismiss();
   };
 
@@ -496,6 +498,7 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
   };
   const riding = ride && !!rame;
   const bottomSheet = riding ? null : deep ? "deep" : iso ? "line" : rame ? "rame" : null;
+  const btDrag = useDragToClose(() => (bottomSheet === "deep" ? setDeep(null) : bottomSheet === "line" ? setIso(null) : closeRame()), !!bottomSheet);
 
   return (
     <View style={[s.page, { backgroundColor: colors.surfaceSecondary }]} testID="map-page">
@@ -510,7 +513,7 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
           look={look}
           satHere={satHere}
           stops={vstops}
-          selected={selStop ? { lat: selStop.lat, lon: selStop.lon, color: (selStop.lines.find((l) => l.mode !== "bus") ?? selStop.lines[0])?.color || colors.brandPrimary, hide: 360 + insets.bottom, hl: selStop.lines.filter((l) => l.mode !== "bus").map((l) => `${l.mode}:${(l.code ?? "").toUpperCase()}`) } : null}
+          selected={selStop ? { lat: (sel?.kind === "stop" && sel.at ? sel.at : selStop).lat, lon: (sel?.kind === "stop" && sel.at ? sel.at : selStop).lon, name: selStop.name, color: (selStop.lines.find((l) => l.mode !== "bus") ?? selStop.lines[0])?.color || colors.brandPrimary, hide: 360 + insets.bottom, hl: selStop.lines.filter((l) => l.mode !== "bus").map((l) => `${l.mode}:${(l.code ?? "").toUpperCase()}`) } : null}
           me={me}
           pin={sel?.kind === "pin" ? sel.at : null}
           pinColor={colors.brandPrimary}
@@ -735,7 +738,9 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
       {/* en bas : la station ou l'endroit choisi */}
       <Animated.View
         pointerEvents={sel ? "auto" : "none"}
-        style={[s.card, { backgroundColor: colors.surface, paddingBottom: insets.bottom + 16, opacity: card, transform: [{ translateY: card.interpolate({ inputRange: [0, 1], outputRange: [260, 0] }) }] }]}
+        style={[s.card, { backgroundColor: colors.surface, paddingBottom: insets.bottom + 16, opacity: card, transform: [{ translateY: Animated.add(card.interpolate({ inputRange: [0, 1], outputRange: [260, 0] }), stDrag.y) }] }]}
+        onLayout={stDrag.onLayout}
+        {...stDrag.panHandlers}
         testID="map-card"
       >
         {selStop ? (
@@ -860,7 +865,7 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
 
       {labo.fps ? <FpsMeter top={insets.top + 8 + 50 + 12} /> : null}
       {bottomSheet ? (
-        <View style={[s.card, { backgroundColor: colors.surface, paddingBottom: insets.bottom + 22 }]} testID="map-rame-card">
+        <Animated.View style={[s.card, { backgroundColor: colors.surface, paddingBottom: insets.bottom + 22, transform: [{ translateY: btDrag.y }] }]} onLayout={btDrag.onLayout} {...btDrag.panHandlers} testID="map-rame-card">
           <View style={[s.grab, { backgroundColor: colors.divider }]} />
           {bottomSheet === "rame" && rame ? (
             <RameSheet
@@ -876,7 +881,7 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
           ) : bottomSheet === "deep" && deep ? (
             <DeepSheet k={deep.k} hide={deep.hideStreets} onK={(k) => setDeep({ ...deep, k })} onHide={() => setDeep({ ...deep, hideStreets: !deep.hideStreets })} onClose={() => setDeep(null)} />
           ) : null}
-        </View>
+        </Animated.View>
       ) : null}
       <StationSheet
         station={sheetStation}
@@ -886,6 +891,34 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
       />
     </View>
   );
+}
+
+// V12 suite : une fiche du bas qu'on tire vers le bas (par la barre ou n'importe où) suit le doigt ; au-delà d'un tiers de
+// sa hauteur, ou d'un geste vif, elle se ferme, sinon elle revient en douceur
+function useDragToClose(onClose: () => void, shown: boolean) {
+  const y = useRef(new Animated.Value(0)).current;
+  const h = useRef(320);
+  const close = useRef(onClose);
+  close.current = onClose;
+  const panHandlers = useMemo(() => {
+    const back = () => Animated.spring(y, { toValue: 0, useNativeDriver: true, damping: 22, stiffness: 260, mass: 0.9 }).start();
+    return PanResponder.create({
+      onMoveShouldSetPanResponder: (_e, g) => g.dy > 6 && Math.abs(g.dy) > Math.abs(g.dx) * 1.4,
+      onMoveShouldSetPanResponderCapture: (_e, g) => g.dy > 12 && Math.abs(g.dy) > Math.abs(g.dx) * 1.8,
+      onPanResponderTerminationRequest: () => false,
+      onPanResponderMove: (_e, g) => y.setValue(g.dy > 0 ? g.dy : g.dy / 8),
+      onPanResponderRelease: (_e, g) => {
+        if (g.dy > h.current / 3 || (g.vy > 0.9 && g.dy > 20)) {
+          Animated.timing(y, { toValue: h.current + 60, duration: 200, easing: Easing.out(Easing.quad), useNativeDriver: true }).start(() => close.current());
+        } else back();
+      },
+      onPanResponderTerminate: back,
+    }).panHandlers;
+  }, [y]);
+  useEffect(() => {
+    if (shown) y.setValue(0);
+  }, [shown, y]);
+  return { y, panHandlers, onLayout: (e: any) => (h.current = e.nativeEvent.layout.height) };
 }
 
 // ------------------------------------------------------------ dessins des repères
