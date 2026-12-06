@@ -6,8 +6,8 @@
 // Gardés de la 9.0 : réveil progressif, durée de la répétition (snooze), suppression.
 import Lucide from "@react-native-vector-icons/lucide";
 import { useEffect, useState } from "react";
-import { Modal, Pressable, ScrollView, View, Animated, useWindowDimensions } from "react-native";
-import { SHEET_APRON, useKeyboardLift, SheetDim, useSheetDrag } from "@/src/components/Sheet";
+import { Pressable, View, useWindowDimensions } from "react-native";
+import { SHEET_APRON, useKeyboardLift, SheetDim, useSheetDrag, SheetBody, SheetModal, SheetScroll } from "@/src/components/Sheet";
 import { Text, TextInput } from "@/src/components/TText";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -170,11 +170,11 @@ export function AlarmSheet({
   };
 
   return (
-    <Modal visible={drag.shown} transparent animationType="none" onRequestClose={onClose} statusBarTranslucent>
+    <SheetModal drag={drag} onRequestClose={onClose} statusBarTranslucent>
       <SheetDim fade={drag.fade} />
       <View style={{ flex: 1 }} onLayout={lift.onLayout}>
         <Pressable style={s.backdrop} onPress={onClose} testID="alarm-backdrop">
-          <Animated.View style={drag.style} onLayout={drag.onLayout} {...drag.panHandlers}>
+          <SheetBody drag={drag}>
             <Pressable style={[s.sheet, { maxHeight: winH * 0.94 - lift.kb + SHEET_APRON, marginBottom: -SHEET_APRON, paddingBottom: SHEET_APRON + insets.bottom + 24 + lift.kb }]} testID="alarm-sheet">
               <View style={s.grabber} />
               <View style={s.head}>
@@ -188,7 +188,7 @@ export function AlarmSheet({
                   <Text style={[s.headLink, { fontFamily: fonts.semibold }]}>Enregistrer</Text>
                 </PressableScale>
               </View>
-              <ScrollView contentContainerStyle={{ gap: 18, paddingBottom: 8 }} showsVerticalScrollIndicator={false} onScroll={drag.onScroll} scrollEventThrottle={drag.scrollEventThrottle}>
+              <SheetScroll drag={drag} contentContainerStyle={{ gap: 18, paddingBottom: 8 }} showsVerticalScrollIndicator={false}>
                 <View style={s.card}>
                   <WheelGroup>
                     <Wheel cyclic testID="alarm-hour" labels={HOURS} value={h} onChange={(v) => setTime(v, m)} />
@@ -301,12 +301,12 @@ export function AlarmSheet({
                     <Text style={[s.rowLabel, { color: colors.error }]}>Supprimer le réveil</Text>
                   </PressableScale>
                 ) : null}
-              </ScrollView>
+              </SheetScroll>
             </Pressable>
-          </Animated.View>
+          </SheetBody>
         </Pressable>
       </View>
-    </Modal>
+    </SheetModal>
   );
 }
 

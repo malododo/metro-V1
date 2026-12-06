@@ -6,7 +6,7 @@ import Lucide from "@react-native-vector-icons/lucide";
 import * as Location from "expo-location";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useRef, useState } from "react";
-import { ActivityIndicator, Keyboard, Linking, Modal, Pressable, View } from "react-native";
+import { ActivityIndicator, Keyboard, Linking, Pressable, StyleSheet, View } from "react-native";
 import { Text, TextInput } from "@/src/components/TText";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -18,6 +18,7 @@ import { PressableScale, PrimaryButton, SelectionCircle, SetupScaffold } from "@
 import { draft, startDraft } from "@/src/draft";
 import { pickOnMap } from "@/src/mapPick";
 import { PlaceAddress } from "@/src/components/PlaceAddress";
+import { SheetBody, SheetDim, SheetModal, useSheetDrag } from "@/src/components/Sheet";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
 
 type PermState = null | "explain" | "blocked";
@@ -54,6 +55,8 @@ function SetupAddress() {
   const [error, setError] = useState<string | null>(null);
   const [locating, setLocating] = useState(false);
   const [perm, setPerm] = useState<PermState>(null);
+  // V12.0.2 : la feuille « Trouver vos stations » se tire vers le bas, comme les autres
+  const permDrag = useSheetDrag(() => setPerm(null), !!perm);
   const skipSearch = useRef(!!initial);
   const around = useStopsAround(selected ? { lat: selected.lat, lon: selected.lon } : null, device?.profiles?.home?.pace ?? "normal");
   // V10 : la liste de l'étape suivante (les arrêts de chaque mode) se prépare pendant qu'on regarde la carte
@@ -276,9 +279,12 @@ function SetupAddress() {
         </View>
       </KeyboardAwareScrollView>
 
-      <Modal visible={!!perm} transparent animationType="fade" onRequestClose={() => setPerm(null)}>
-        <Pressable style={s.backdrop} onPress={() => setPerm(null)} testID="location-permission-backdrop">
-          <Pressable style={[s.sheet, { paddingBottom: insets.bottom + 24 }]} testID="location-permission-sheet">
+      <SheetModal drag={permDrag} onRequestClose={() => setPerm(null)}>
+        <SheetDim fade={permDrag.fade} />
+        <Pressable style={StyleSheet.absoluteFill} onPress={() => setPerm(null)} testID="location-permission-backdrop" />
+        <View style={s.backdrop} pointerEvents="box-none">
+          <SheetBody drag={permDrag}>
+          <View style={[s.sheet, { paddingBottom: insets.bottom + 24 }]} testID="location-permission-sheet">
             <View style={s.sheetIcon}>
               <Lucide name="navigation" size={24} color={colors.brandPrimary} />
             </View>
@@ -296,9 +302,10 @@ function SetupAddress() {
             <PressableScale testID="location-cancel-button" style={s.sheetCancel} onPress={() => setPerm(null)}>
               <Text style={s.sheetCancelText}>Plus tard</Text>
             </PressableScale>
-          </Pressable>
-        </Pressable>
-      </Modal>
+          </View>
+          </SheetBody>
+        </View>
+      </SheetModal>
     </SetupScaffold>
   );
 }
@@ -334,7 +341,7 @@ const useStyles = makeStyles((c) => ({
   city: { fontFamily: fonts.regular, fontSize: 13, color: c.muted },
   thumb: { width: 52, height: 52, borderRadius: 12, overflow: "hidden" },
   others: { fontFamily: fonts.regular, fontSize: 13, color: c.muted, textTransform: "uppercase", letterSpacing: 0.3, paddingHorizontal: 12, marginTop: 6 },
-  backdrop: { flex: 1, backgroundColor: c.backdrop, justifyContent: "flex-end" },
+  backdrop: { flex: 1, justifyContent: "flex-end" }, // le fond assombri : SheetDim
   sheet: { backgroundColor: c.surface, borderTopLeftRadius: 28, borderTopRightRadius: 28, padding: 24, gap: 16 },
   sheetIcon: {
     width: 56,

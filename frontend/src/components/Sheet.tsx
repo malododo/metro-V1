@@ -2,6 +2,7 @@
 import Lucide from "@react-native-vector-icons/lucide";
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Animated, Dimensions, Easing, Keyboard, Modal, PanResponder, Platform, Pressable, ScrollView, StatusBar, StyleSheet, useWindowDimensions, View } from "react-native";
+import { GestureDetector, GestureHandlerRootView, useNativeGesture, usePanGesture } from "react-native-gesture-handler";
 import { Text } from "@/src/components/TText";
 import { ScrollLock, ScrollNudge } from "@/src/components/ScrollLock";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -58,7 +59,8 @@ export function useSheetDrag(onClose: () => void, visible: boolean) {
   // fenêtre reste ouverte (`shown`) le temps que la feuille soit sortie de l'écran
   const fade = useRef(new Animated.Value(visible ? 1 : 0)).current;
   const [shown, setShown] = useState(visible);
-  const live = useRef({ onClose, top: true, locked: false, shown: visible, h: 0 });
+  const [lockedNow, setLockedNow] = useState(false);
+  const live = useRef({ onClose, top: true, locked: false, shown: visible, h: 0, base: null as number | null });
   live.current.onClose = onClose;
   // 8.0 : la feuille monte d'en bas avec un ressort (le fond, lui, s'assombrit en fondu) — au lieu de glisser d'un bloc
   // avec son fond gris
@@ -109,21 +111,59 @@ export function useSheetDrag(onClose: () => void, visible: boolean) {
           fade.setValue(1 - Math.min(1, Math.max(0, g.dy) / sheetH()));
         },
         // lâchée au-delà du tiers de sa hauteur (ou lancée vers le bas) : elle se ferme ; sinon elle revient en place
-        onPanResponderRelease: (_e, g) => {
-          if (g.dy > sheetH() / 3 || g.vy > 1.1) {
-            Keyboard.dismiss();
-            const rest = Math.max(120, Math.min(260, ((sheetH() - g.dy) / Math.max(0.6, g.vy)) | 0));
-            Animated.parallel([
-              Animated.timing(drag, { toValue: Math.max(sheetH(), g.dy) + SHEET_APRON, duration: rest, easing: Easing.out(Easing.quad), useNativeDriver: true }),
-              Animated.timing(fade, { toValue: 0, duration: rest, useNativeDriver: true }),
-            ]).start(() => live.current.onClose());
-          } else back();
-        },
+        onPanResponderRelease: (_e, g) => release(g.dy, g.vy),
         onPanResponderTerminate: () => back(),
       }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [drag, fade],
   );
+  function move(dy: number) {
+    drag.setValue(dy > 0 ? dy : dy / 8);
+    fade.setValue(1 - Math.min(1, Math.max(0, dy) / sheetH()));
+  }
+  // vy : en points par milliseconde
+  function release(dy: number, vy: number) {
+    if (dy > sheetH() / 3 || (vy > 1.1 && dy > 10)) {
+      Keyboard.dismiss();
+      const rest = Math.max(120, Math.min(260, ((sheetH() - dy) / Math.max(0.6, vy)) | 0));
+      Animated.parallel([
+        Animated.timing(drag, { toValue: Math.max(sheetH(), dy) + SHEET_APRON, duration: rest, easing: Easing.out(Easing.quad), useNativeDriver: true }),
+        Animated.timing(fade, { toValue: 0, duration: rest, useNativeDriver: true }),
+      ]).start(() => live.current.onClose());
+    } else back();
+  }
+  // V12.0.2 : la feuille se tire vers le bas de n'importe où, y compris depuis sa liste (avant, sur Android, la liste
+  // prenait le doigt : seule la barre du haut marchait). Le défilement et ce geste vont ensemble : tant que la liste
+  // n'est pas en haut, elle défile ; arrivée en haut, c'est la feuille qui descend, depuis ce point-là.
+  const scrollGesture = useNativeGesture({});
+  const gesture = usePanGesture({
+    runOnJS: true,
+    enabled: !lockedNow,
+    activeOffsetY: 10,
+    failOffsetX: [-24, 24],
+    simultaneousWith: scrollGesture,
+    onActivate: () => {
+      live.current.base = null;
+    },
+    onUpdate: (e: { translationY: number }) => {
+      if (live.current.locked) return;
+      if (!live.current.top) {
+        if (live.current.base != null) {
+          live.current.base = null;
+          move(0);
+        }
+        return;
+      }
+      if (live.current.base == null) live.current.base = e.translationY;
+      move(e.translationY - live.current.base);
+    },
+    onDeactivate: (e: { translationY: number; velocityY: number }) => {
+      if (live.current.base == null) return;
+      const dy = e.translationY - live.current.base;
+      live.current.base = null;
+      release(dy, e.velocityY / 1000);
+    },
+  });
   function sheetH() {
     return live.current.h > 80 ? live.current.h : Dimensions.get("window").height * 0.6;
   }
@@ -141,8 +181,12 @@ export function useSheetDrag(onClose: () => void, visible: boolean) {
     // V10.5 : pendant qu'on réordonne une liste au doigt dans la feuille, elle ne se ferme pas en glissant vers le bas
     lock: (on: boolean) => {
       live.current.locked = on;
+      setLockedNow(on);
     },
     panHandlers: pan.panHandlers,
+    /** V12.0.2 : le geste de la feuille (à donner à SheetBody) et celui de sa liste (à SheetScroll) */
+    gesture,
+    scrollGesture,
     style: { transform: [{ translateY: drag }] },
     /** la hauteur de la feuille (le tiers au-delà duquel elle se ferme) : à poser sur la vue qui porte `style` */
     onLayout: (e: { nativeEvent: { layout: { height: number } } }) => {
@@ -154,6 +198,45 @@ export function useSheetDrag(onClose: () => void, visible: boolean) {
     scrollEventThrottle: 16,
   };
 }
+
+type Drag = ReturnType<typeof useSheetDrag>;
+
+/** V12.0.2 : la fenêtre d'une feuille, avec ce qu'il faut pour les gestes (une fenêtre Modal d'Android en a besoin) */
+export function SheetModal({ drag, onRequestClose, children, statusBarTranslucent }: { drag: Drag; onRequestClose: () => void; children: React.ReactNode; statusBarTranslucent?: boolean }) {
+  return (
+    <Modal visible={drag.shown} transparent animationType="none" onRequestClose={onRequestClose} statusBarTranslucent={statusBarTranslucent}>
+      <GestureHandlerRootView style={{ flex: 1 }}>{children}</GestureHandlerRootView>
+    </Modal>
+  );
+}
+
+/** V12.0.2 : le corps d'une feuille, qu'on tire vers le bas de n'importe où */
+export function SheetBody({ drag, children }: { drag: Drag; children: React.ReactNode }) {
+  return (
+    <GestureDetector gesture={drag.gesture}>
+      <Animated.View style={drag.style} onLayout={drag.onLayout} collapsable={false}>
+        {children}
+      </Animated.View>
+    </GestureDetector>
+  );
+}
+
+/** V12.0.2 : la liste d'une feuille : elle défile, et tirée vers le bas une fois en haut, c'est la feuille qui descend */
+export const SheetScroll = React.forwardRef<ScrollView, React.ComponentProps<typeof ScrollView> & { drag: Drag }>(function SheetScroll({ drag, onScroll, ...props }, ref) {
+  return (
+    <GestureDetector gesture={drag.scrollGesture}>
+      <ScrollView
+        ref={ref}
+        {...props}
+        onScroll={(e) => {
+          drag.onScroll(e);
+          onScroll?.(e);
+        }}
+        scrollEventThrottle={16}
+      />
+    </GestureDetector>
+  );
+});
 
 /** V12.1 : le fond assombri des feuilles, qui s'éclaircit pendant que la feuille redescend (le fond touché pour fermer
  *  reste à chaque feuille, transparent, par-dessus) */
@@ -221,7 +304,7 @@ export function Sheet({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visible]);
   return (
-    <Modal visible={drag.shown} transparent animationType="none" onRequestClose={onClose} statusBarTranslucent>
+    <SheetModal drag={drag} onRequestClose={onClose} statusBarTranslucent>
       <SheetDim fade={drag.fade} />
       <View style={{ flex: 1 }} onLayout={onLayout}>
         {/* V11 (BUG 3) : le fond qu'on touche pour fermer est posé DERRIÈRE la feuille, et non plus autour d'elle. Avant, la
@@ -229,7 +312,7 @@ export function Sheet({
             prenaient le doigt avant la liste, qui ne défilait plus (« Personnaliser cette page » restait coupée). */}
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} testID={testID ? `${testID}-backdrop` : undefined} />
         <View style={s.backdrop} pointerEvents="box-none">
-          <Animated.View style={drag.style} onLayout={drag.onLayout} {...drag.panHandlers}>
+          <SheetBody drag={drag}>
             <View style={[s.sheet, grouped && { backgroundColor: scheme === "dark" ? colors.surface : colors.surfaceSecondary }, { marginBottom: -SHEET_APRON, paddingBottom: SHEET_APRON + insets.bottom + navBar + 16 + kb }]} testID={testID}>
               <View style={s.grabZone}>
                 <View style={s.grabber} />
@@ -240,7 +323,8 @@ export function Sheet({
                   {right}
                 </View>
               )}
-              <ScrollView
+              <SheetScroll
+                drag={drag}
                 ref={scrollRef}
                 style={{ maxHeight: kb ? 300 : listMax, flexGrow: 0 }}
                 nestedScrollEnabled
@@ -249,21 +333,19 @@ export function Sheet({
                 keyboardShouldPersistTaps="handled"
                 onScroll={(e: any) => {
                   scrollAt.current.y = e.nativeEvent.contentOffset.y;
-                  drag.onScroll(e);
                 }}
                 onLayout={(e: any) => (scrollAt.current.view = e.nativeEvent.layout.height)}
                 onContentSizeChange={(_w: number, h: number) => (scrollAt.current.content = h)}
-                scrollEventThrottle={drag.scrollEventThrottle}
               >
                 <ScrollNudge.Provider value={nudge}>
                   <ScrollLock.Provider value={lockScroll}>{children}</ScrollLock.Provider>
                 </ScrollNudge.Provider>
-              </ScrollView>
+              </SheetScroll>
             </View>
-          </Animated.View>
+          </SheetBody>
         </View>
       </View>
-    </Modal>
+    </SheetModal>
   );
 }
 

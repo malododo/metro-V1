@@ -1,7 +1,7 @@
 import Lucide from "@react-native-vector-icons/lucide";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, Animated, Modal, Pressable, ScrollView, View } from "react-native";
-import { SHEET_APRON, useKeyboardLift, SheetDim, useSheetDrag } from "@/src/components/Sheet";
+import { ActivityIndicator, Pressable, View } from "react-native";
+import { SHEET_APRON, useKeyboardLift, SheetDim, useSheetDrag, SheetBody, SheetModal, SheetScroll } from "@/src/components/Sheet";
 import { Text, TextInput } from "@/src/components/TText";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -56,11 +56,11 @@ export function CitySheet({
   const list = results ?? PRESET_CITIES;
 
   return (
-    <Modal visible={drag.shown} transparent animationType="none" onRequestClose={onClose} statusBarTranslucent>
+    <SheetModal drag={drag} onRequestClose={onClose} statusBarTranslucent>
       <SheetDim fade={drag.fade} />
       <View style={{ flex: 1 }} onLayout={lift.onLayout}>
       <Pressable style={s.backdrop} onPress={onClose} testID="city-sheet-backdrop">
-        <Animated.View style={drag.style} onLayout={drag.onLayout} {...drag.panHandlers}>
+        <SheetBody drag={drag}>
         <Pressable style={[s.sheet, { marginBottom: -SHEET_APRON, paddingBottom: SHEET_APRON + insets.bottom + 16 + lift.kb }]} testID="city-sheet">
           <View style={s.grabber} />
           <Text style={s.title}>{title}</Text>
@@ -77,7 +77,7 @@ export function CitySheet({
             />
             {loading ? <ActivityIndicator color={colors.muted} /> : null}
           </View>
-          <ScrollView style={{ maxHeight: lift.kb ? 220 : 380 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} onScroll={drag.onScroll} scrollEventThrottle={drag.scrollEventThrottle}>
+          <SheetScroll drag={drag} style={{ maxHeight: lift.kb ? 220 : 380 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
             <View style={s.card}>
               {allowHome && !results ? (
                 <Pressable testID="city-option-home" onPress={() => onSelect(null)} style={[s.row, s.divider]}>
@@ -105,12 +105,12 @@ export function CitySheet({
                 </View>
               ) : null}
             </View>
-          </ScrollView>
+          </SheetScroll>
         </Pressable>
-        </Animated.View>
+        </SheetBody>
       </Pressable>
       </View>
-    </Modal>
+    </SheetModal>
   );
 }
 
