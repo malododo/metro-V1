@@ -66,6 +66,25 @@ jobs:
           PY
             CHEMINS=""
           fi
+          # « cts:<arrêt> » : la réponse brute du SIRI de la CTS (Strasbourg), lue depuis le conteneur (la clé y reste)
+          if [ "${CHEMINS%%:*}" = cts ]; then
+            docker exec -e REF="${CHEMINS#cts:}" deploy-api-1 python -c '
+          import os, httpx, json
+          k = os.environ.get("CTS_API_TOKEN", "").strip()
+          print("clé présente :", bool(k))
+          r = httpx.get("https://api.cts-strasbourg.eu/v1/siri/2.0/stop-monitoring", params={"MonitoringRef": os.environ["REF"]}, auth=(k, ""), timeout=20)
+          print("HTTP", r.status_code)
+          d = r.json()
+          sd = d.get("ServiceDelivery", {})
+          print("ResponseTimestamp", sd.get("ResponseTimestamp"))
+          for smd in sd.get("StopMonitoringDelivery", [])[:1]:
+              for v in smd.get("MonitoredStopVisit", [])[:6]:
+                  j = v.get("MonitoredVehicleJourney", {})
+                  c = j.get("MonitoredCall", {})
+                  print(j.get("LineRef"), j.get("PublishedLineName"), j.get("DestinationName"), "exp", c.get("ExpectedDepartureTime"), "aimed", c.get("AimedDepartureTime"), "arr", c.get("ExpectedArrivalTime"))
+          '
+            CHEMINS=""
+          fi
           for p in $CHEMINS; do
             echo "=== $p"
             # « POST:/chemin:<json en base64> » : un appel POST (corps JSON)
