@@ -3,7 +3,7 @@
 // Police, Icône de l'appli. Chaque réglage a sa sous-page (couleur.tsx, police-appli.tsx, icone.tsx).
 import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
-import { Pressable, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 import { Text } from "@/src/components/TText";
 
 import { APP_FONTS } from "@/src/appFonts";
@@ -48,7 +48,8 @@ function ThemeTile({ dark, on, onPress }: { dark: boolean; on: boolean; onPress:
   const s = useStyles();
   const { colors } = useTheme();
   const g = useGrouped();
-  const card = dark ? "rgba(18,18,22,0.78)" : "rgba(255,255,255,0.72)";
+  // des cadres pleins, comme les widgets de l'iPhone (transparents, le bleu passait à travers)
+  const card = dark ? "#1C1C24" : "#FFFFFF";
   const bar = dark ? "rgba(235,235,245,0.5)" : "rgba(60,60,67,0.45)";
   const ink = dark ? "#FFFFFF" : "#1C1C1E";
   const label = dark ? "Sombre" : "Clair";
@@ -68,7 +69,7 @@ function ThemeTile({ dark, on, onPress }: { dark: boolean; on: boolean; onPress:
               { code: "12", color: "#00814F", min: "4 min" },
               { code: "4", color: "#BE418D", min: "9 min" },
             ].map((r) => (
-              <View key={r.code} style={[s.mini, { backgroundColor: card }]}>
+              <View key={r.code} style={[s.mini, dark ? s.miniDark : s.miniLight, { backgroundColor: card }]}>
                 <View style={[s.miniBadge, { backgroundColor: r.color }]}>
                   <Text style={s.miniCode}>{r.code}</Text>
                 </View>
@@ -92,11 +93,14 @@ const useStyles = makeStyles((c) => ({
   tileCell: { alignItems: "center" },
   ringOut: { borderRadius: 30, borderWidth: 2.5, padding: 0 },
   ringIn: { borderRadius: 27.5, borderWidth: 3.5 },
-  tile: { width: 140, height: 126, borderRadius: 24, paddingHorizontal: 11, gap: 8, justifyContent: "center" },
-  mini: { borderRadius: 12, paddingHorizontal: 9, paddingVertical: 8, flexDirection: "row", alignItems: "center", gap: 7 },
+  // la même marge des quatre côtés (12) ; les deux cadres remplissent la vignette, leurs coins suivent les siens (24 − 12)
+  tile: { width: 140, height: 126, borderRadius: 24, padding: 12, gap: 8 },
+  mini: { flex: 1, borderRadius: 12, paddingHorizontal: 9, flexDirection: "row", alignItems: "center", gap: 7 },
+  miniLight: { shadowColor: "#000028", shadowOpacity: 0.18, shadowRadius: 3, shadowOffset: { width: 0, height: 1 }, elevation: 1 },
+  miniDark: { borderWidth: StyleSheet.hairlineWidth, borderColor: "rgba(255,255,255,0.12)" },
   miniBadge: { width: 18, height: 18, borderRadius: 9, alignItems: "center", justifyContent: "center" },
   miniCode: { color: "#FFFFFF", fontFamily: fonts.bold, fontSize: 10 },
   miniBar: { height: 4, borderRadius: 2 },
-  miniMin: { fontFamily: fonts.bold, fontSize: 13 },
+  miniMin: { fontFamily: fonts.bold, fontSize: 14 },
   tileLabel: { fontFamily: fonts.regular, fontSize: 15, marginTop: 12, color: c.onSurface },
 }));
