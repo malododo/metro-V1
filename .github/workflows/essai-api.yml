@@ -77,6 +77,6 @@ jobs:
             curl -sS --max-time 40 -w '\n(HTTP %{http_code}, %{time_total} s)\n' "https://optigoing.fr/api$p" | head -c 6000; echo
           done
           echo "=== journal de l'API : les directions demandées (3 dernières heures)"
-          docker logs --since 3h deploy-api-1 2>&1 | grep -E "stations/directions|directions failed|Traceback|Error" | grep -v estimated-timetable | tail -n 60 || true
+          docker logs --since 3h deploy-api-1 2>&1 | grep -iE "stations/directions|directions failed|departures .* failed|siri|strasbourg|cts|Traceback|Error" | grep -v estimated-timetable | tail -n 60 || true
           echo "=== redémarrages de l'API"
           docker inspect -f '{{.State.StartedAt}}' deploy-api-1 || true
