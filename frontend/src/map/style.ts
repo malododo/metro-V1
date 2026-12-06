@@ -220,7 +220,10 @@ export function mapStyle(o: StyleOpts): MapStyle {
     id: hub ? "qh-hub-name" : "qh-st-name", type: "symbol", source: "qh-net", minzoom,
     filter: ["all", ["==", ["get", "kind"], "st"], ["==", ["get", "hub"], hub], anyMode("heavy", heavy)],
     layout: { "text-field": ["get", "name"], "text-font": B, "text-size": size, "text-anchor": "left", "text-offset": [offset, 0],
-      "text-max-width": 9, "text-optional": true, "symbol-sort-key": hub ? 0 : 1, ...vis(heavy.length > 0) },
+      // V12.0.6 (fluidité) : plus de « symbol-sort-key » (une seule valeur par couche : il ne servait à rien, et il fait
+      // saccader le zoom des couches très remplies — MapLibre, ticket 3223) ; les grandes stations passent avant par
+      // l'ordre des couches
+      "text-max-width": 9, "text-optional": true, ...vis(heavy.length > 0) },
     paint: { "text-color": p.stLabel, "text-halo-color": p.halo, "text-halo-width": 1.6 },
   });
 
@@ -389,8 +392,9 @@ export function mapStyle(o: StyleOpts): MapStyle {
       layout: { "text-field": ["to-string", ["get", "bikes"]], "text-font": B, "text-size": 10, "text-allow-overlap": true, "text-ignore-placement": true, ...vis(o.show.velib) },
       paint: { "text-color": "#FFFFFF" } },
     // ---------------------------------------------------------------- noms des stations (au-dessus des noms de rues)
-    stName(1, simple ? 12 : 11.4, lin(11.4, 10.5, 14, 12.5, 17, 14.5), 0.95),
+    // les petites stations d'abord, les grandes au-dessus : une couche du dessus place ses noms en premier
     stName(0, simple ? 14.2 : all ? 12.4 : 13, lin(13, 10.5, 17, 13.5), 0.85),
+    stName(1, simple ? 12 : 11.4, lin(11.4, 10.5, 14, 12.5, 17, 14.5), 0.95),
     { id: "qh-bus-name", type: "symbol", source: "qh-bus", minzoom: all ? 14.6 : 15.2, filter: ["!", ["has", "point_count"]],
       layout: { "text-field": ["get", "name"], "text-font": R, "text-size": lin(15, 10.5, 18, 12.5), "text-anchor": "left", "text-offset": [0.8, 0], "text-max-width": 9, "text-optional": true, ...vis(busOn) },
       paint: { "text-color": p.busLabel, "text-halo-color": p.halo, "text-halo-width": 1.4 } },

@@ -811,3 +811,8 @@ def parse_trip_updates(data: bytes) -> dict[str, dict[str, int]]:
             if trip_id and stops:
                 out.setdefault(trip_id, {}).update(stops)
     return out
+
+
+# V12.0.6 : la recherche par mots de l'horaire complet, aussi pour l'index des stations (Île-de-France : réponse tout de
+# suite, sans attendre PRIM)
+StopIndex.search = Gtfs.search

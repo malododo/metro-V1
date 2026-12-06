@@ -4717,6 +4717,24 @@ async def prim_all_lines(stop_area_id: str) -> List[Line]:
     return lines
 
 
+async def _search_idf_local(q: str) -> tuple[list, list]:
+    """V12.0.6 : les stations d'Île-de-France trouvées dans l'index fait par GitHub (sur le serveur, sans attendre PRIM,
+    qui met 1 à 3 s) ; les identifiants « idfmap: » sont retrouvés chez PRIM au moment des horaires et des directions."""
+    ix = stop_index("idf")
+    if not ix or prim_key() is None:
+        return [], []
+    out = []
+    for st in ix.search(q, 8):
+        ls = []
+        for x in st["lines"]:
+            code = x["code"][1:] if x["mode"] == "metro" and re.fullmatch(r"M\d+b?", x["code"]) else x["code"]
+            ls.append({"id": f"line:{x['id']}", "code": code, "color": x["color"], "text_color": x["text_color"], "mode": repair_mode(code, x["mode"])})
+        if ls:
+            out.append({"id": f"idfmap:{st['id']}", "name": st["name"], "city": "", "lat": st["lat"], "lon": st["lon"], "network": "idf",
+                        "network_label": "Île-de-France", "modes": sorted({x["mode"] for x in ls}), "lines": ls})
+    return out, []
+
+
 async def _search_idf(q: str) -> tuple[list, list]:
     if prim_key() is None:
         n = norm(q)
@@ -4802,6 +4820,8 @@ async def stations_search(q: str, lat: Optional[float] = None, lon: Optional[flo
     hit = cache_get(key)
     if hit is None:
         jobs = [_search_idf(q)]
+        if lat is None or haversine_m(lat, lon, 48.86, 2.35) < 150_000:
+            jobs.append(_search_idf_local(q))  # V12.0.6 : tout de suite, en attendant PRIM
         from gtfs import query_words
         qw = set(query_words(q))
         for net, meta in NETWORKS.items():
@@ -4823,7 +4843,11 @@ async def stations_search(q: str, lat: Optional[float] = None, lon: Optional[flo
         # V11 suite n°2 (fluidité) : on répond avec les sources prêtes en 2,5 s ; les plus lentes finissent en arrière-plan
         # et la recherche complète est gardée pour la fois suivante (avant : la plus lente, jusqu'à 20 s, faisait attendre)
         tasks = [asyncio.ensure_future(asyncio.wait_for(j, 20)) for j in jobs]
-        done, pending = await asyncio.wait(tasks, timeout=2.5)
+        # V12.0.6 : des stations déjà trouvées (l'index du serveur) au bout de 0,6 s : on répond, la suite arrive au
+        # second appel de l'appli ; sinon on attend jusqu'à 2,5 s comme avant
+        done, pending = await asyncio.wait(tasks, timeout=0.6)
+        if pending and not any(t.done() and not t.cancelled() and t.exception() is None and t.result()[0] for t in tasks):
+            done, pending = await asyncio.wait(tasks, timeout=1.9)
 
         def collect(ts):
             st, ln, bad = [], [], False

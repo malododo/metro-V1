@@ -37,8 +37,10 @@ const IDLE_MS = 300;
 // V12 (point 2) : un élan comme Google Maps (réglages du moteur, voir modules/app-icon : tuneMaps) — le lancé glisse
 // plus longtemps et plus doucement (300 ms de base au lieu de 150), part dès un geste plus lent, et le zoom à deux
 // doigts continue un peu après le lâcher
-const FLING_BASE_MS = 300;
-const FLING_THRESHOLD = 650;
+// V12.0.6 : encore un peu plus de glisse, comme Plans et Google Maps : 380 ms de base, et l'élan part dès un geste plus
+// lent (500)
+const FLING_BASE_MS = 380;
+const FLING_THRESHOLD = 500;
 // V11 suite (point 15) : les rames ont leur propre source, redessinée seule (src/map/RamesLayer.tsx)
 const RAMES_SRC = "qh-rames";
 const RAME_TAP = ["qh-r-car", "qh-r-case", "qh-r3-body", "qh-r3-roof"];
