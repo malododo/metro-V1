@@ -73,7 +73,7 @@ export function LineSheet({ line: opened, places, onClose }: { line: ScreenLine 
   };
   // les 3 prochains passages : les minutes et l'heure (d'après les heures de passage envoyées par le serveur)
   const now = Date.now() / 1000;
-  const next = (((entry as any)?.epochs ?? []) as number[]).filter((x) => x >= now - 30).slice(0, 3);
+  const next = [...new Set(((entry as any)?.epochs ?? []) as number[])].filter((x) => x >= now - 30).slice(0, 3);
 
   const header = (
     <View style={s.head}>
@@ -200,5 +200,5 @@ const useStyles = makeStyles((c) => ({
   noTimes: { flex: 1, textAlign: "center", fontFamily: fonts.regular, fontSize: 15, color: c.muted, paddingVertical: 4 },
   remove: { borderRadius: 22, minHeight: 48, alignItems: "center", justifyContent: "center", marginTop: 16 },
   removeText: { fontFamily: fonts.regular, fontSize: 17 },
-  noteText: { fontFamily: fonts.regular, fontSize: 12, color: c.muted, paddingHorizontal: 30, marginTop: -6 },
+  noteText: { fontFamily: fonts.regular, fontSize: 12, color: c.muted, paddingHorizontal: 16, marginTop: 2 },
 }));

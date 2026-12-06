@@ -1831,6 +1831,32 @@ localStorage.setItem("around_open", {json.dumps(json.dumps("0"))});
         put({"transport_style": "gare", "gare": {"id": "sncf:87686006", "name": "Paris Gare de Lyon", "board": "departs"}})
         v12b("/reglages/transport", "v12b-gare", "B4 · Écran Gare : 6 trains, le nom du train en entier, le numéro dessous, sans bande", wait=8000)
         put({"transport_style": "epure"})
+    if want("v12c"):
+        # V12 : la page Maison (15), « En bas de l'écran » avec l'aperçu (5), « Remplacer » un raccourci de Mon écran (11, idée A)
+        page = open_page(ctx, "/screen-editor?screen=home", 7000)
+        shot(page, "v12c-maison", "15 · Maison : phrase courte, l'aperçu dans le cadre en bois, l'astuce en une ligne")
+        scroll_all(page)
+        shot(page, "v12c-maison-bas", "15 · Maison (bas) : Mes cases / Modèles, puis Séparation")
+        page.close()
+        page = open_page(ctx, "/reglages/barre-info", 6000)
+        shot(page, "v12c-en-bas", "5 · En bas de l'écran : l'aperçu de l'écran en direct en haut")
+        page.close()
+        try:
+            page = open_page(ctx, "/dashboard", 7000)
+            box = page.get_by_test_id("quick-alarm").first.bounding_box()
+            if box:
+                page.mouse.move(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
+                page.mouse.down()
+                page.wait_for_timeout(900)
+                page.mouse.up()
+                page.wait_for_timeout(900)
+            tap(page, "shortcut-menu-change", 1500)
+            shot(page, "v12c-remplacer", "11 · Remplacer Réveil : filtres, vrais raccourcis en 2 colonnes, déjà là grisés")
+            tap(page, "screen-tile-picker-photo", 1200)
+            shot(page, "v12c-remplacer-apercu", "11 · Photo touchée : posée à la place du Réveil au-dessus, puis Remplacer")
+            page.close()
+        except Exception as e:  # noqa: BLE001
+            done.append(f"remplacer impossible : {e}"[:200])
     if want("sombre"):
         # Le même accueil en sombre (Réglages › Apparence › Sombre)
         dark = browser.new_context(viewport={"width": 393, "height": 852}, device_scale_factor=2, is_mobile=True, has_touch=True,
