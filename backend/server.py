@@ -4337,7 +4337,9 @@ async def station_directions(station_id: str, line_id: str, lat: Optional[float]
         # que PRIM ne connaît pas (404 → « Les deux directions s'afficheront » pour toutes les lignes) : on passe d'abord par
         # son vrai identifiant, comme pour suivre une ligne
         if station_id.startswith("idfmap:"):
-            station_id = await resolve_idfmap(station_id, "", lat, lon)
+            # V12.0.3 : la zone d'arrêt de cette ligne-là (le numéro de la carte n'est pas toujours celui de PRIM)
+            station_id = (await idf_stop_for_line(Station(id=station_id, name="", lat=lat, lon=lon), Line(id=line_id, code=""))
+                          if lat is not None and lon is not None else await resolve_idfmap(station_id, "", lat, lon))
         groups = await prim_direction_groups(station_id, line_id, lat, lon)
         return {"demo": False, "directions": [g["name"] for g in groups], "groups": groups}
     except Exception as e:
@@ -4446,7 +4448,7 @@ async def add_line(device_id: str, body: LineIn, request: Request = None, x_pin:
     # les directions, le plan de la ligne et les horaires le retrouvent ensuite
     if body.station.id.startswith("idfmap:") and prim_key() is not None:
         try:
-            body.station.id = await resolve_idfmap(body.station.id, body.station.name, body.station.lat, body.station.lon)
+            body.station.id = await idf_stop_for_line(body.station, body.line)
         except Exception as e:  # noqa: BLE001 — sans PRIM, la ligne est gardée telle quelle
             logger.info("idfmap %s : %s", body.station.id, e)
     before = dev.to_mongo()
@@ -5606,6 +5608,39 @@ DAYS_LONG = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "diman
 MONTHS_LONG = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"]
 
 
+async def idf_stop_for_line(station: Station, line: Line) -> str:
+    """V12.0.3 : une station de la carte d'Île-de-France (« idfmap:IDFM:26983 », ou un numéro sans « IDFM: ») → la zone
+    d'arrêt PRIM de CETTE ligne. Le numéro du fichier de la carte n'est pas toujours celui que PRIM attend pour les
+    passages (Porte de Clignancourt, Porte d'Orléans, Saint-Michel, le funiculaire… : fiche sans aucun départ). On
+    cherche autour de la station la zone d'arrêt desservie par la ligne (même nom d'abord), gardée 7 jours."""
+    key = f"idfline:{station.id}:{line.id}"
+    if (hit := cache_get(key)) is not None:
+        return hit
+    found = None
+    try:
+        data = await prim_get(f"/v2/navitia/coord/{station.lon};{station.lat}/places_nearby",
+                              {"type[]": "stop_area", "distance": 450, "count": 10, "depth": 0, "filter": f"line.id={line.id}"})
+        best = None
+        for p in data.get("places_nearby", []):
+            sa = p.get("stop_area") or {}
+            if not sa.get("id"):
+                continue
+            score = (0 if norm(sa.get("name", "")) == norm(station.name) else 1, float(p.get("distance") or 9999))
+            if best is None or score < best[0]:
+                best = (score, sa["id"])
+        found = best[1] if best else None
+    except Exception as e:  # noqa: BLE001
+        logger.info("idf stop for line %s %s : %s", station.id, line.id, e)
+    if not found:
+        try:
+            found = await resolve_idfmap(station.id, station.name, station.lat, station.lon)
+        except Exception:  # noqa: BLE001
+            found = None
+    if found:
+        cache_set(key, found, 7 * 86400)
+    return found or station.id
+
+
 async def fetch_stop_departures(station: Station, line: Line, direction: Optional[str], both: bool,
                                 now: datetime, group: Optional[List[str]] = None) -> tuple[List[dict], bool]:
     """Départs à venir d'un arrêt (PRIM, repli démo). Renvoie (départs filtrés par direction, démo ?)."""
@@ -5620,14 +5655,15 @@ async def fetch_stop_departures(station: Station, line: Line, direction: Optiona
     elif not demo:
         # PRIM en panne un instant : on réessaie une fois, puis on garde les derniers horaires réels connus.
         # Jamais d'horaires inventés quand la clé existe (au pire : « horaires indisponibles »).
+        sid = await idf_stop_for_line(station, line) if station.id.startswith("idfmap:") else station.id
         for attempt in range(2):
             try:
-                deps = await prim_departures(station.id, line.id)
+                deps = await prim_departures(sid, line.id)
                 asyncio.create_task(record_delays(station, line, deps, now))
                 break
             except Exception as e:  # noqa: BLE001
                 logger.warning("PRIM departures failed (%s): %s", attempt + 1, e)
-                deps = cache_get(f"deps:{station.id}:{line.id}", stale=True) or []
+                deps = cache_get(f"deps:{sid}:{line.id}", stale=True) or []
                 if attempt == 0:
                     await asyncio.sleep(0.6)
     if demo:

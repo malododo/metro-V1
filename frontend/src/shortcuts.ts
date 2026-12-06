@@ -120,6 +120,8 @@ export const WIDE_KEY = { phone: "phone_shortcuts_wide_v1", screen: "screen_tile
 // V11 suite, point 8 : un raccourci de Mes transports peut aussi passer en « grand » (deux places, deux fois plus haut :
 // un petit tableau) ; gardé à part, la liste « wide » restant celle des deux places
 export const GRAND_KEY = "phone_shortcuts_grand_v1";
+// V12.0.3 : « Tout le long » (toute la largeur, deux rangées) — le raccourci Carte
+export const FULL_KEY = "phone_shortcuts_full_v1";
 
 // Les tuiles de Mon écran (Message, Dessin, Réveil, Fond noir…) : leur dessin à elles (tuile blanche, rond de couleur)
 export type ScreenTileKey = "message" | "drawing" | "alarm" | "dark" | "pause" | "photo" | "refresh" | "timer" | "birthday" | "weather";

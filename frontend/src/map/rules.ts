@@ -21,11 +21,44 @@ export function netUseStored(cur: NetHeld | undefined, stored: NetResp | null): 
   return !!(stored && (stored.features ?? []).length && !(cur && cur.full));
 }
 type AppStop = { id: string; lat: number; lon: number; name: string; color: string; big: boolean; hub?: boolean; modes: string };
-export function netExtras(list: AppStop[], ids: Record<string, 1>): AppStop[] {
+// V12.0.3 : les stations du réseau rangées par carreau (≈ 500 m), pour savoir vite s'il y en a une à côté
+export type NetPts = Record<string, { lon: number; lat: number; n: string }[]>;
+const cellOf = (lon: number, lat: number) => `${Math.floor(lon / 0.005)}:${Math.floor(lat / 0.005)}`;
+export const normName = (s: string) =>
+  (s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\b(metro|gare|station|tram)\b/g, "").replace(/[^a-z0-9]/g, "");
+export function netPoints(feats: Feat[]): NetPts {
+  const out: NetPts = {};
+  for (const f of feats) {
+    const pr = f.properties || {};
+    if (pr.kind !== "st") continue;
+    const c = f.geometry?.coordinates;
+    if (!c) continue;
+    const pts = pr.lon0 != null ? [[pr.lon0, pr.lat0], c] : [c]; // la vraie position et le dessin sur le tracé
+    for (const [lon, lat] of pts) (out[cellOf(lon, lat)] ??= []).push({ lon, lat, n: normName(pr.name) });
+  }
+  return out;
+}
+/** une station du réseau déjà là : à moins de 150 m, ou à moins de 400 m avec le même nom */
+function nearNet(s: AppStop, pts: NetPts): boolean {
+  const n = normName(s.name);
+  const cx = Math.floor(s.lon / 0.005);
+  const cy = Math.floor(s.lat / 0.005);
+  for (let dx = -1; dx <= 1; dx++)
+    for (let dy = -1; dy <= 1; dy++)
+      for (const p of pts[`${cx + dx}:${cy + dy}`] ?? []) {
+        const d = hav(s.lat, s.lon, p.lat, p.lon);
+        if (d < 150 || (d < 400 && n && p.n && (p.n.includes(n) || n.includes(p.n)))) return true;
+      }
+  return false;
+}
+/** Les grandes stations de l'appli (arrêts autour) absentes du réseau dessiné. V12.0.3 : une station du réseau à côté
+ *  (autre identifiant, position réelle à côté du dessin) compte comme la même — avant, deux ronds pour une station. */
+export function netExtras(list: AppStop[], ids: Record<string, 1>, pts?: NetPts): AppStop[] {
   const out: AppStop[] = [];
   const seen: Record<string, 1> = {};
   for (const s of list ?? []) {
     if (!s || !s.big || ids[s.id] || seen[s.id]) continue;
+    if (pts && nearNet(s, pts)) continue;
     seen[s.id] = 1;
     out.push(s);
   }

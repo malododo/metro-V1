@@ -23,7 +23,7 @@ import { PressableScale } from "@/src/components/ui";
 import { t } from "@/src/i18n";
 import { useAccount } from "@/src/account";
 import { useLabo } from "@/src/labo";
-import { GRAND_KEY, MAX_SHORTCUTS, SHORTCUTS, ShortcutKey, shortcutAvailable, shortcutMeta, useShortcuts, useStoredList, WIDE_KEY } from "@/src/shortcuts";
+import { FULL_KEY, GRAND_KEY, MAX_SHORTCUTS, SHORTCUTS, ShortcutKey, shortcutAvailable, shortcutMeta, useShortcuts, useStoredList, WIDE_KEY } from "@/src/shortcuts";
 import { shareActiveTrip, useActiveTrip } from "@/src/trip";
 import { fonts, makeStyles, useTheme, radii } from "@/src/theme";
 import { useMetro } from "@/src/useMetro";
@@ -92,7 +92,9 @@ export function minutesUntil(hm: string, now = new Date()) {
 export const PHONE_ROW_H = 76;
 export const PHONE_GAP_Y = 12;
 export const GRAND_H = PHONE_ROW_H + PHONE_GAP_Y + 50;
-const SIZE_NAMES = ["Petit · 1 place", "Large · 2 places", "Grand · 4 places"];
+const SIZE_NAMES = ["Petit · 1 place", "Large · 2 places", "Grand · 4 places", "Tout le long · 8 places"];
+// V12.0.3 : seule la carte va « tout le long » (toute la largeur, deux rangées), comme sur la maquette
+const maxSizeOf = (k: ShortcutKey) => (k === "map" ? 3 : 2);
 export function PhoneShortcuts({ ctx = {}, testID = "phone-shortcuts", onToast }: { ctx?: ShortcutCtx; testID?: string; solid?: boolean; onToast?: (text: string, undo?: () => void) => void }) {
   const s = useStyles();
   const g = useGrouped();
@@ -130,14 +132,16 @@ export function PhoneShortcuts({ ctx = {}, testID = "phone-shortcuts", onToast }
     setPicker(null);
     if (was) {
       // même place, même taille
-      const sz = sizeOf(was);
+      const sz = Math.min(sizeOf(was), maxSizeOf(k)); // un autre raccourci à la place de la carte « tout le long » : Grand
       setKeys(keys.map((x) => (x === was ? k : x)));
       saveWide(sz === 1 ? [...wide.filter((x) => x !== was && x !== k), k] : wide.filter((x) => x !== was && x !== k));
       saveGrand(sz === 2 ? [...grand.filter((x) => x !== was && x !== k), k] : grand.filter((x) => x !== was && x !== k));
+      saveFull(sz === 3 ? [...full.filter((x) => x !== was && x !== k), k] : full.filter((x) => x !== was && x !== k));
     } else {
       setKeys([...keys, k]);
       saveWide(size === 1 ? [...wide.filter((x) => x !== k), k] : wide.filter((x) => x !== k));
       saveGrand(size === 2 ? [...grand.filter((x) => x !== k), k] : grand.filter((x) => x !== k));
+      saveFull(full.filter((x) => x !== k));
     }
   };
   const openAdd = useCallback(() => setPicker({}), []);
@@ -188,11 +192,14 @@ export function PhoneShortcuts({ ctx = {}, testID = "phone-shortcuts", onToast }
   // (deux places, deux fois plus haut : un petit tableau). Quatre places au plus ; agrandir pousse le voisin.
   const [grandRaw, saveGrand] = useStoredList(GRAND_KEY, []);
   const grand = grandRaw as ShortcutKey[];
-  const sizeOf = (k: ShortcutKey): 0 | 1 | 2 => (grand.includes(k) ? 2 : wide.includes(k) ? 1 : 0);
+  const [fullRaw, saveFull] = useStoredList(FULL_KEY, []);
+  const full = fullRaw as ShortcutKey[];
+  const sizeOf = (k: ShortcutKey): 0 | 1 | 2 | 3 => (full.includes(k) && k === "map" ? 3 : grand.includes(k) ? 2 : wide.includes(k) ? 1 : 0);
     // V11 suite n°2, point 1 (bug 7) et planche D : jamais un voisin retiré en douce ; la grille ne demande qu'une taille qui tient
-  const setSize = (k: ShortcutKey, size: 0 | 1 | 2) => {
+  const setSize = (k: ShortcutKey, size: 0 | 1 | 2 | 3) => {
     saveWide(size === 1 ? [...wide.filter((x) => x !== k), k] : wide.filter((x) => x !== k));
     saveGrand(size === 2 ? [...grand.filter((x) => x !== k), k] : grand.filter((x) => x !== k));
+    saveFull(size === 3 ? [...full.filter((x) => x !== k), k] : full.filter((x) => x !== k));
   };
   // ce qu'un raccourci agrandi dit tout de suite (maquette « Un raccourci agrandi montre plus », validée)
   const first = (v?.transit ?? []).find((e) => e.visible !== false && e.state === "ok" && e.minutes != null);
@@ -353,9 +360,9 @@ export function PhoneShortcuts({ ctx = {}, testID = "phone-shortcuts", onToast }
     const x = tile(k);
     const size = sizeOf(k);
     const ring = x.on && !still ? { borderWidth: 3, borderColor: colors.onSurface } : null;
-    // V12 (point 1) : le raccourci Carte montre la photo de la vraie carte (MapSnapshot) — seulement en Grand (2×2) :
-    // en Petit, un bout de carte ne veut rien dire, c'est l'icône comme les autres
-    if (k === "map" && size === 2) {
+    // V12 (point 1) : le raccourci Carte montre la photo de la vraie carte (MapSnapshot) — en Grand (2×2) et « Tout le
+    // long » (V12.0.3) : en Petit, un bout de carte ne veut rien dire, c'est l'icône comme les autres
+    if (k === "map" && size >= 2) {
       const place = m.device?.places?.[0]?.address ?? homeAddress(m.device);
       return (
         <View style={[s.solidTile, s.solidGrand, { backgroundColor: "#E9F0E6", padding: 0, paddingVertical: 0, paddingHorizontal: 0, overflow: "hidden", justifyContent: "flex-end" }, ring]}>
@@ -441,9 +448,10 @@ export function PhoneShortcuts({ ctx = {}, testID = "phone-shortcuts", onToast }
         radius={15}
         sizeOf={sizeOf}
         render={(k) => cellOf(k)}
-        frameOf={(size, w, h) => (size === 2 ? { x: 0, y: 0, w, h: h - (PHONE_ROW_H - 50) } : size === 1 ? { x: 0, y: 0, w, h: 50 } : { x: (w - 50) / 2, y: 0, w: 50, h: 50 })}
+        frameOf={(size, w, h) => (size >= 2 ? { x: 0, y: 0, w, h: h - (PHONE_ROW_H - 50) } : size === 1 ? { x: 0, y: 0, w, h: 50 } : { x: (w - 50) / 2, y: 0, w: 50, h: 50 })}
         onOrder={setKeys}
-        onSize={(k, n) => setSize(k, n as 0 | 1 | 2)}
+        onSize={(k, n) => setSize(k, n as 0 | 1 | 2 | 3)}
+        maxSizeOf={maxSizeOf}
         onRemove={remove}
         onChange={(k) => setPicker({ replace: k })}
         onAdd={openAdd}

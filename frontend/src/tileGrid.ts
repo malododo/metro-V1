@@ -5,12 +5,14 @@
 
 export type Span = { w: number; h: number };
 export type Placed<K> = { k: K; c: number; r: number; w: number; h: number };
-export type GridSpec = { cols: number; rows: number; maxSize: number };
+// full : une 4e taille, « Tout le long » (toute la largeur, deux rangées) — seulement pour les raccourcis qui la permettent
+export type GridSpec = { cols: number; rows: number; maxSize: number; full?: boolean };
 
-export const PHONE_GRID: GridSpec = { cols: 4, rows: 2, maxSize: 2 };
+export const PHONE_GRID: GridSpec = { cols: 4, rows: 2, maxSize: 2, full: true };
 export const SCREEN_GRID: GridSpec = { cols: 2, rows: 3, maxSize: 1 };
 
 export function spanOf(size: number, g: GridSpec): Span {
+  if (size >= 3 && g.full) return { w: g.cols, h: Math.min(2, g.rows) }; // V12.0.3 : « Tout le long »
   const s = Math.max(0, Math.min(g.maxSize, size));
   if (s === 0) return { w: 1, h: 1 };
   if (s === 1) return { w: Math.min(2, g.cols), h: 1 };
@@ -61,11 +63,12 @@ export function canAdd<K>(keys: K[], sizeOf: (k: K) => number, size: number, g: 
 }
 
 /** La taille que vise le doigt qui tire l'arc du coin (dx, dy en points ; cw, rh : une colonne, une rangée). */
-export function sizeFromDrag(base: number, dx: number, dy: number, cw: number, rh: number, g: GridSpec): number {
+export function sizeFromDrag(base: number, dx: number, dy: number, cw: number, rh: number, g: GridSpec, max = g.maxSize): number {
   const b = spanOf(base, g);
-  const w = Math.max(1, Math.min(2, b.w + Math.round(dx / Math.max(1, cw))));
+  const full = max >= 3 && !!g.full;
+  const w = Math.max(1, Math.min(full ? g.cols : 2, b.w + Math.round(dx / Math.max(1, cw))));
   const h = g.maxSize >= 2 ? Math.max(1, Math.min(2, b.h + Math.round(dy / Math.max(1, rh)))) : 1;
-  if (h >= 2) return 2;
+  if (h >= 2) return full && w >= g.cols ? 3 : 2;
   return w >= 2 ? 1 : 0;
 }
 

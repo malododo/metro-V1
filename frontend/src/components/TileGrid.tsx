@@ -42,6 +42,8 @@ export type TileGridProps<K extends string> = {
   frameOf: (size: number, w: number, h: number) => Frame;
   onOrder: (keys: K[]) => void;
   onSize: (k: K, size: number) => void;
+  /** V12.0.3 : la plus grande taille permise à ce raccourci (par défaut celle de la grille ; 3 = « Tout le long ») */
+  maxSizeOf?: (k: K) => number;
   onRemove: (k: K) => void;
   onChange: (k: K) => void;
   onAdd: () => void;
@@ -125,11 +127,11 @@ export function TileGrid<K extends string>(p: TileGridProps<K>) {
     sizeLabel: () => P.current.sizeName(P.current.sizeOf(k)),
     canStep: (d) => {
       const n = P.current.sizeOf(k) + d;
-      return n >= 0 && n <= P.current.spec.maxSize && fitsWith(P.current.keys, P.current.sizeOf, k, n, P.current.spec);
+      return n >= 0 && n <= (P.current.maxSizeOf?.(k) ?? P.current.spec.maxSize) && fitsWith(P.current.keys, P.current.sizeOf, k, n, P.current.spec);
     },
     onStep: (d) => {
       const n = P.current.sizeOf(k) + d;
-      if (n < 0 || n > P.current.spec.maxSize) return;
+      if (n < 0 || n > (P.current.maxSizeOf?.(k) ?? P.current.spec.maxSize)) return;
       if (fitsWith(P.current.keys, P.current.sizeOf, k, n, P.current.spec)) {
         haptic("select");
         P.current.onSize(k, n);
@@ -146,7 +148,7 @@ export function TileGrid<K extends string>(p: TileGridProps<K>) {
         patchTileFocus({ phase: "size" });
       }
       const cur = P.current.sizeOf(k);
-      const want = sizeFromDrag(sizeRef.current.base, dx, dy, cwRef.current + P.current.gapX, P.current.rowH + P.current.gapY, P.current.spec);
+      const want = sizeFromDrag(sizeRef.current.base, dx, dy, cwRef.current + P.current.gapX, P.current.rowH + P.current.gapY, P.current.spec, P.current.maxSizeOf?.(k) ?? P.current.spec.maxSize);
       if (want === cur) {
         setGhost(null);
         patchTileFocus({ noRoom: false });

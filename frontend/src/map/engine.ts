@@ -11,6 +11,8 @@ import { diskGet, diskPut, diskDelete } from "@/src/map/diskCache";
 import {
   netExtras,
   netExtrasSig,
+  netPoints,
+  NetPts,
   netReplace,
   netUseStored,
   NetHeld,
@@ -70,6 +72,7 @@ export class MapEngine {
   private wholeSig = "";
   private wholeIdsSig = "";
   private wholeIds: Record<string, 1> = {};
+  private wholePts: NetPts = {};
   private cells: Record<string, CellHeld> = {};
   private cellUse = 0;
   private netVer = 0;
@@ -400,6 +403,7 @@ export class MapEngine {
       this.wholeIdsSig = ws;
       this.wholeIds = {};
       wk.forEach((k) => this.whole[k].data.forEach((f) => f.properties.kind === "st" && (this.wholeIds[f.properties.id] = 1)));
+      this.wholePts = netPoints(wk.flatMap((k) => this.whole[k].data));
     }
     if (ws !== this.wholeSig) {
       this.wholeSig = ws;
@@ -419,7 +423,9 @@ export class MapEngine {
       this.emit("qh-net", { type: "FeatureCollection", features: feats });
     }
     // les grandes stations de l'appli absentes du réseau : leur propre petite source
-    const extra = netExtras(this.appStops, this.wholeIds);
+    // V12.0.3 : avec les tuiles, les stations sont déjà dessinées : tant que le réseau de la vue n'est pas là (pour
+    // comparer), aucune station en plus (sinon deux ronds pour une même station)
+    const extra = this.tiles && !wk.length ? [] : netExtras(this.appStops, this.wholeIds, this.wholePts);
     const xs = netExtrasSig(extra);
     if (xs !== this.extraSig) {
       this.extraSig = xs;

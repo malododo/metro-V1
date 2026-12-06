@@ -494,7 +494,7 @@ def station_feature(st: dict) -> Optional[dict]:
 
 
 # ---------------------------------------------------------------------- Île-de-France (IDFM)
-def snap_stations(feats: list[dict], max_m: float = 150.0) -> int:
+def snap_stations(feats: list[dict], max_m: float = 350.0) -> int:
     """V11 (D25) : chaque station dessinée SUR ses propres tracés, là où sont ses quais, et non au centre de la zone
     d'arrêt (souvent à côté des lignes). Seulement pour l'affichage : la vraie position reste dans `lat0`/`lon0` (c'est
     elle qu'on donne pour un trajet). Une station plus loin que `max_m` de ses tracés ne bouge pas (on ne déplace pas
@@ -536,10 +536,12 @@ def snap_stations(feats: list[dict], max_m: float = 150.0) -> int:
         except ValueError:
             continue
         keys = {(l.get("mode"), (l.get("code") or "").upper()) for l in ls if l.get("mode") in HEAVY}
-        traces = [by_line[k] for k in keys if by_line.get(k)]
+        traces = [by_line[k] for k in sorted(keys, key=str) if by_line.get(k)]  # ordre fixe : même résultat à chaque fois
         if not traces:
             continue
-        q = tuple(f["geometry"]["coordinates"])
+        # V12.0.3 : toujours depuis la vraie position (une station déjà posée se repose, elle ne glisse pas d'une fois sur
+        # l'autre) ; jusqu'à 350 m (avant 150 : « Gare Thiers » à Nice, 280 m, restait à côté de son tram)
+        q = (pr["lon0"], pr["lat0"]) if "lon0" in pr else tuple(f["geometry"]["coordinates"])
         xy = _xy(q[1])
         cands = [c for c in (nearest(t, q, xy) for t in traces) if c[0] is not None and c[1] <= max_m]
         if not cands:
