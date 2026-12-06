@@ -69,7 +69,7 @@ jobs:
           # « ports » : le serveur joint-il le SMTP de Gmail ? (hôte et conteneur, IPv4 et IPv6, 465 et 587)
           if [ "${CHEMINS%% *}" = ports ]; then
             for p in 465 587 25; do
-              for f in -4 -6; do timeout 8 bash -c "curl $f -s -o /dev/null --connect-timeout 6 telnet://smtp.gmail.com:$p </dev/null" ; echo "hôte $f port $p : code $?"; done
+              for f in -4 -6; do rc=0; timeout 8 curl $f -s -o /dev/null --connect-timeout 6 telnet://smtp.gmail.com:$p </dev/null || rc=$?; echo "hôte $f port $p : code $rc (124/28 = injoignable, 0 = joint)"; done
             done
             docker exec deploy-api-1 python -c '
           import socket
