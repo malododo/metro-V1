@@ -136,7 +136,9 @@ const useStyles = makeStyles((c) => ({
   seg: { marginTop: 18 },
   icons: { flexDirection: "row", flexWrap: "wrap", paddingHorizontal: 6, paddingTop: 16, paddingBottom: 14, rowGap: 12 },
   iconCell: { alignItems: "center", width: "33.33%" },
-  iconRing: { width: 68, height: 68, padding: 3, borderRadius: 21, borderWidth: 2.5, marginBottom: 6 },
+  // l'anneau suit la forme de l'icône : ses coins (≈ 22 % de 57 = 12,7) + l'espace (3) + le trait (2,5) ≈ 18 ; à 21, il était
+  // plus rond que l'icône
+  iconRing: { width: 68, height: 68, padding: 3, borderRadius: 18, borderWidth: 2.5, marginBottom: 6 },
   iconImg: { width: 57, height: 57 },
   iconLabel: { fontFamily: fonts.regular, fontSize: 13, color: c.muted },
   dots: { flexDirection: "row", flexWrap: "wrap", paddingHorizontal: 6, paddingVertical: 14, rowGap: 10 },
