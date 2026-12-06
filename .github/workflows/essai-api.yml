@@ -66,6 +66,18 @@ jobs:
           PY
             CHEMINS=""
           fi
+          # « maplibre » : les versions du moteur de carte publiées (variantes) et celle que prend notre bibliothèque React Native
+          if [ "${CHEMINS%% *}" = maplibre ]; then
+            for a in android-sdk android-sdk-opengl android-sdk-vulkan android-sdk-vulkan-opengl; do
+              echo "== $a : $(curl -fsS https://repo1.maven.org/maven2/org/maplibre/gl/$a/maven-metadata.xml | grep -oE '<version>1[3-9][^<]*' | sed 's/<version>//' | grep -v pre | tail -8 | tr '\n' ' ')"
+            done
+            mkdir -p /tmp/mlrn && cd /tmp/mlrn && curl -fsSL https://registry.npmjs.org/@maplibre/maplibre-react-native/-/maplibre-react-native-11.3.3.tgz | tar xz
+            echo "== gradle.properties de maplibre-react-native 11.3.3 :"; cat package/android/gradle.properties 2>/dev/null | grep -i maplibre
+            echo "== build.gradle (dépendances) :"; grep -nE "android-sdk|nativeVariant|nativeVersion" package/android/build.gradle | head -20
+            echo "== plugin Expo :"; grep -rnE "nativeVariant|nativeVersion" package/plugin package/lib 2>/dev/null | grep -v "\.map:" | head -10
+            echo "== MapLibre.getInstance dans la bibliothèque :"; grep -rn "MapLibre.getInstance" package/android/src | head -5
+            CHEMINS=""
+          fi
           # « base » : quelle base l'API utilise (hôte seulement, sans mot de passe) et combien de comptes et d'appareils elle contient
           if [ "${CHEMINS%% *}" = base ]; then
             docker exec deploy-api-1 python -c '
