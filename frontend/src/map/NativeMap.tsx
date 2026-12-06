@@ -44,6 +44,18 @@ const IDLE_MS = 300;
 // lent (500)
 const FLING_BASE_MS = 380;
 const FLING_THRESHOLD = 500;
+// V13 : notre fond de carte d'Île-de-France (serveur : /api/map/base) — demandé une fois par lancement de l'appli
+type BaseInfo = { available: boolean; version: number | null; bounds: number[] };
+let baseInfo: BaseInfo | null = null;
+let baseAsk: Promise<BaseInfo | null> | null = null;
+function askBase(): Promise<BaseInfo | null> {
+  if (!baseAsk)
+    baseAsk = fetch(`${BACKEND}/api/map/base.json`)
+      .then((r) => r.json())
+      .then((j) => (baseInfo = j && j.available ? (j as BaseInfo) : null))
+      .catch(() => null);
+  return baseAsk;
+}
 // V13 : l'APK V13 (celui qui sait compter les images de la carte) dessine la carte en Vulkan
 const VULKAN = Platform.OS === "android" && mapFrames() != null;
 // V13 : ce que l'essai « Carte allégée » retire du fond
@@ -99,6 +111,14 @@ export const NativeMap = forwardRef<VectorMapHandle, VectorMapProps>(function Na
     tuneMaps(FLING_BASE_MS, FLING_THRESHOLD);
   }, [labo.engine_fling]);
   const noBase = !!bench?.noBase;
+  const [base, setBase] = useState<BaseInfo | null>(baseInfo);
+  useEffect(() => {
+    if (!baseInfo) askBase().then((b) => b && setBase(b));
+  }, []);
+  // le fond OptiGo : demandé (Labo ou banc d'essai), prêt sur le serveur, et la carte s'ouvre dans sa zone
+  const inBase = (b: BaseInfo | null) =>
+    !!b && p.initial.lon >= b.bounds[0] && p.initial.lon <= b.bounds[2] && p.initial.lat >= b.bounds[1] && p.initial.lat <= b.bounds[3];
+  const ourBase = (bench ? !!bench.ourBase : labo.map_base === true) && inBase(base);
   const noApp = !!bench?.noApp;
   const reg = useRef<Region>({ center: p.initial, zoom: p.initialZoom, radiusM: 800 });
   const cb = useRef(p);
@@ -127,6 +147,15 @@ export const NativeMap = forwardRef<VectorMapHandle, VectorMapProps>(function Na
       });
     // V13 (essai de fluidité, Labo › « Carte allégée ») : le fond sans ses détails (bâtiments, petites rues, noms
     // de rues, lieux, contours…) : on voit si c'est son poids qui ralentit la carte
+    if (ourBase && base && st.sources?.omt)
+      st.sources.omt = {
+        type: "vector",
+        tiles: [`${BACKEND}/api/map/base/{z}/{x}/{y}.pbf?v=${base.version ?? 0}`],
+        minzoom: 0,
+        maxzoom: 14,
+        bounds: base.bounds,
+        attribution: st.sources.omt.attribution,
+      };
     if (lite || noBase)
       st.layers.forEach((l: any) => {
         if ((lite && LITE_OFF.includes(l.id)) || (noBase && l.source === "omt")) l.layout = { ...(l.layout || {}), visibility: "none" };
@@ -149,7 +178,7 @@ export const NativeMap = forwardRef<VectorMapHandle, VectorMapProps>(function Na
     APP_SOURCES.forEach((k) => delete sources[k]);
     delete sources[RAMES_SRC];
     return { base: { ...st, sources, layers: layers.filter((l) => !isApp(l)) }, appLayers: app.filter((l) => l.source !== RAMES_SRC), ramesLayers: app.filter((l) => l.source === RAMES_SRC) };
-  }, [msg, raster, lite, noBase]);
+  }, [msg, raster, lite, noBase, ourBase, base?.version]);
   const srcOpts = (msg.style as any).sources as Record<string, any>;
 
   // ------------------------------------------------------------ les données (réseau, bus, Vélib', arrêts, rames)

@@ -22,6 +22,7 @@ type Step = { key: string; label: string; bench: MapBench };
 const STEPS: Step[] = [
   { key: "normale", label: "Carte normale", bench: {} },
   { key: "allegee", label: "Fond allégé", bench: { lite: true } },
+  { key: "optigo", label: "Fond OptiGo", bench: { ourBase: true } },
   { key: "sans-fond", label: "Sans fond de carte", bench: { noBase: true } },
   { key: "sans-lignes", label: "Sans nos lignes ni stations", bench: { noApp: true } },
   // l'autre affichage (TextureView) : seulement avec l'ancien moteur OpenGL (l'APK V13 dessine en Vulkan)

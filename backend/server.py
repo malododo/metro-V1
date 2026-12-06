@@ -6454,6 +6454,52 @@ async def map_tile(z: int, x: int, y: int):
     return Response(content=data, media_type="application/x-protobuf", headers=headers)
 
 
+# V13 (fluidité) : notre fond de carte pour l'Île-de-France (format OpenMapTiles, fait par GitHub avec Planetiler :
+# .github/workflows/fond-carte.yml), posé dans /opt/quai-cartes/basemap. Même lecture simple que les tuiles des lignes.
+BASEMAP_FILE = Path(os.environ.get("BASEMAP_FILE") or "/cartes-root/basemap/idf.mbtiles")
+BASEMAP_BOUNDS = [1.40, 48.10, 3.60, 49.25]  # ouest, sud, est, nord : l'Île-de-France et un peu autour
+_BASE: dict = {"db": None, "mtime": 0.0}
+
+
+def _base_db():
+    import sqlite3
+    try:
+        mt = BASEMAP_FILE.stat().st_mtime
+    except OSError:
+        return None
+    if _BASE["db"] is None or _BASE["mtime"] != mt:
+        try:
+            if _BASE["db"] is not None:
+                _BASE["db"].close()
+        except Exception:  # noqa: BLE001
+            pass
+        _BASE["db"] = sqlite3.connect(f"file:{BASEMAP_FILE}?mode=ro&immutable=1", uri=True, check_same_thread=False)
+        _BASE["mtime"] = mt
+    return _BASE["db"]
+
+
+@api_router.get("/map/base.json")
+async def map_base_info():
+    db = _base_db()
+    return {"available": db is not None, "version": int(_BASE["mtime"]) if db is not None else None, "minzoom": 0, "maxzoom": 14,
+            "bounds": BASEMAP_BOUNDS}
+
+
+@api_router.get("/map/base/{z}/{x}/{y}.pbf")
+async def map_base_tile(z: int, x: int, y: int):
+    db = _base_db()
+    if db is None or not (0 <= z <= 14):
+        return Response(status_code=204)
+    row = db.execute("SELECT tile_data FROM tiles WHERE zoom_level=? AND tile_column=? AND tile_row=?", (z, x, (1 << z) - 1 - y)).fetchone()
+    headers = {"Cache-Control": "public, max-age=86400"}
+    if not row or not row[0]:
+        return Response(status_code=204, headers=headers)
+    data = bytes(row[0])
+    if data[:2] == b"\x1f\x8b":
+        headers["Content-Encoding"] = "gzip"
+    return Response(content=data, media_type="application/x-protobuf", headers=headers)
+
+
 @api_router.get("/labo/serveur")
 async def labo_serveur():
     """V12 (1/12) : Réglages › Labo › État du serveur. La mémoire maintenant (cgroup du conteneur), la dernière mesure de la

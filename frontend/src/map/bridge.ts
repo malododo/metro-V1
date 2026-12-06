@@ -40,7 +40,7 @@ export type VectorMapHandle = {
   easeTo?: (o: { lat: number; lon: number; zoom: number; ms: number }) => void;
 };
 /** V13 : le banc d'essai de la fluidité règle la carte lui-même (sans toucher aux réglages du Labo) */
-export type MapBench = { lite?: boolean; noBase?: boolean; noApp?: boolean; texture?: boolean };
+export type MapBench = { lite?: boolean; noBase?: boolean; noApp?: boolean; texture?: boolean; ourBase?: boolean };
 export type VectorMapProps = {
   initial: LatLon;
   initialZoom: number;

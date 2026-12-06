@@ -1,0 +1,49 @@
+name: Fond de carte Île-de-France
+
+# V13 (fluidité de la carte) : notre propre fond de carte pour l'Île-de-France, au même format qu'OpenFreeMap
+# (OpenMapTiles), fabriqué par Planetiler depuis OpenStreetMap (Geofabrik), sans les couches que l'appli ne dessine pas
+# (numéros des maisons, sommets, aéroports nommés). Servi par notre serveur (/api/map/base/{z}/{x}/{y}.pbf) : plus près
+# du téléphone qu'OpenFreeMap, et la base du mode hors ligne. Le fichier va sur le serveur (/opt/quai-cartes/basemap),
+# trop gros pour une branche Git.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 3 * * 2" # chaque mardi, 4 h 17 à Paris : les changements d'OpenStreetMap de la semaine
+
+jobs:
+  fabriquer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Planetiler (OpenMapTiles, Île-de-France)
+        run: |
+          mkdir -p "$RUNNER_TEMP/data"
+          docker run --rm -e JAVA_TOOL_OPTIONS="-Xmx6g" -v "$RUNNER_TEMP/data":/data ghcr.io/onthegomap/planetiler:latest \
+            --download --area=ile-de-france --output=/data/idf.mbtiles --force \
+            --maxzoom=14 --exclude-layers=housenumber,mountain_peak,aerodrome_label \
+            --nodemap-type=sparsearray --storage=ram
+          ls -la "$RUNNER_TEMP/data/idf.mbtiles"
+          python3 -c "import sqlite3,sys;c=sqlite3.connect(sys.argv[1]);print('tuiles, zoom min, zoom max :', c.execute('select count(*),min(zoom_level),max(zoom_level) from tiles').fetchone())" "$RUNNER_TEMP/data/idf.mbtiles"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fond-idf
+          path: ${{ runner.temp }}/data/idf.mbtiles
+          retention-days: 3
+          compression-level: 0
+
+  installer:
+    needs: fabriquer
+    runs-on: [self-hosted, netcup]
+    timeout-minutes: 20
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: fond-idf
+          path: ${{ runner.temp }}/fond
+      - name: Poser le fond sur le serveur
+        run: |
+          ls -la "$RUNNER_TEMP/fond"
+          # recopié à côté puis renommé : le serveur ne lit jamais un fichier à moitié écrit
+          docker run --rm -v /opt/quai-cartes:/x -v "$RUNNER_TEMP/fond":/in:ro alpine:3.20 sh -c \
+            'mkdir -p /x/basemap && cp /in/idf.mbtiles /x/basemap/idf.new && mv /x/basemap/idf.new /x/basemap/idf.mbtiles && ls -la /x/basemap'
+          curl -fsS "https://optigoing.fr/api/map/base.json" || true
