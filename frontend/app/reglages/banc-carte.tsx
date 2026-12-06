@@ -8,6 +8,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { mapFrames } from "@/modules/app-icon";
 import { BACKEND, ensureDeviceId } from "@/src/api";
 import { Text } from "@/src/components/TText";
 import { getLang, t } from "@/src/i18n";
@@ -23,7 +24,8 @@ const STEPS: Step[] = [
   { key: "allegee", label: "Fond allégé", bench: { lite: true } },
   { key: "sans-fond", label: "Sans fond de carte", bench: { noBase: true } },
   { key: "sans-lignes", label: "Sans nos lignes ni stations", bench: { noApp: true } },
-  ...(Platform.OS === "android" ? [{ key: "texture", label: "Autre affichage", bench: { texture: true } }] : []),
+  // l'autre affichage (TextureView) : seulement avec l'ancien moteur OpenGL (l'APK V13 dessine en Vulkan)
+  ...(Platform.OS === "android" && !mapFrames() ? [{ key: "texture", label: "Autre affichage", bench: { texture: true } }] : []),
 ];
 // le parcours : des déplacements et des zooms dans Paris, comme un doigt qui lance et zoome (zoom du moteur de carte)
 const ROUTE = [
@@ -39,7 +41,7 @@ const ROUTE = [
 const MOVE_MS = 900;
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-type Result = { key: string; label: string; fps: number; med: number; p95: number; worst: number; slow: number; frames: number; js: number };
+type Result = { key: string; label: string; fps: number; med: number; p95: number; worst: number; slow: number; frames: number; js: number; hz: number; src: string };
 
 export default function BancCarte() {
   const insets = useSafeAreaInsets();
@@ -140,7 +142,7 @@ export default function BancCarte() {
             <View key={r.key} style={s.row}>
               <Text style={s.label} numberOfLines={1}>{t(r.label)}</Text>
               <Text style={[s.num, { color: r.fps >= 55 ? "#34C759" : r.fps >= 35 ? "#FFCC00" : "#FF453A" }]}>{`${r.fps} i/s`}</Text>
-              <Text style={s.small}>{`${r.p95} ms · ${r.slow} %`}</Text>
+              <Text style={s.small}>{`${r.med}/${r.p95} ms`}</Text>
             </View>
           ))}
         </ScrollView>

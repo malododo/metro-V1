@@ -31,6 +31,7 @@ const Native = requireOptionalNativeModule<{
   pinWidget(name: string): boolean;
   syncIconExtras?(name: string, design: string, tint: string): boolean;
   tuneMaps?(baseMs: number, threshold: number): boolean;
+  mapFrames?(): number[];
   onWifi?(): boolean;
 }>("AppIcon");
 
@@ -218,3 +219,7 @@ export function askBatteryUnrestricted(): boolean {
     return false;
   }
 }
+
+/** V13 (fluidité) : les images que le moteur de carte a dessinées depuis la dernière lecture, comptées par Android lui-même
+ *  (APK V13 et après) : [nombre, médiane, 95e centile, pire intervalle en ms, rythme de l'écran en Hz]. null sans l'APK. */
+export const mapFrames = (): number[] | null => call(() => (Native?.mapFrames ? Native.mapFrames() : null), null);

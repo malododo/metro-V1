@@ -18,6 +18,7 @@ import { RamesLayer, type RameCenter } from "@/src/map/RamesLayer";
 import { useTheme } from "@/src/theme";
 import { tuneMaps } from "@/modules/app-icon";
 import { noteMapFrame } from "@/src/map/perf";
+import { mapFrames } from "@/modules/app-icon";
 import { useLabo } from "@/src/labo";
 import type * as MLT from "@maplibre/maplibre-react-native";
 
@@ -43,6 +44,8 @@ const IDLE_MS = 300;
 // lent (500)
 const FLING_BASE_MS = 380;
 const FLING_THRESHOLD = 500;
+// V13 : l'APK V13 (celui qui sait compter les images de la carte) dessine la carte en Vulkan
+const VULKAN = Platform.OS === "android" && mapFrames() != null;
 // V13 : ce que l'essai « Carte allégée » retire du fond
 const LITE_OFF = ["landcover-wood", "landcover-grass", "landcover-other", "park-outline", "park-trees", "wood-trees", "landuse", "water-outline",
   "aeroway-area", "aeroway-runway", "building", "building-3d", "rail", "boundary", "road-path", "road-minor-case", "road-sec-case", "road-pri-case",
@@ -86,7 +89,9 @@ export const NativeMap = forwardRef<VectorMapHandle, VectorMapProps>(function Na
   const size = useRef({ w: 0, h: 0 });
   const [labo] = useLabo();
   const bench = p.bench;
-  const texture = Platform.OS === "android" && (bench ? !!bench.texture : labo.map_texture === true);
+  // l'autre affichage (TextureView) : seulement avec l'ancien moteur OpenGL ; l'APK V13 (compteur natif présent) dessine
+  // en Vulkan, qui passe par sa propre surface
+  const texture = Platform.OS === "android" && !VULKAN && (bench ? !!bench.texture : labo.map_texture === true);
   const lite = bench ? !!bench.lite : labo.map_lite === true;
   const noBase = !!bench?.noBase;
   const noApp = !!bench?.noApp;

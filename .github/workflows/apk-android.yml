@@ -196,6 +196,8 @@ jobs:
         run: |
           cp frontend/android/app/build/outputs/apk/release/app-release.apk Metro.apk
           echo "Taille de l'APK : $(du -h Metro.apk | cut -f1)"
+          # V13 : quel moteur de carte est dans l'APK (Vulkan ou OpenGL) : ses bibliothèques natives
+          unzip -l Metro.apk | grep -iE "maplibre|mbgl|vulkan" || true
       # V12 : un APK sans le choix d'icône (plan B ci-dessus) ne correspond plus à l'appli : il n'est pas publié
       - name: Refuser l'APK de secours
         run: |

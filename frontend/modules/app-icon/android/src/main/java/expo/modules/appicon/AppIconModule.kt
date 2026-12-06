@@ -37,6 +37,69 @@ class AppIconModule : Module() {
     }
   }
 
+  // V13 (fluidité) : l'heure de chaque image dessinée par la carte (les 4000 dernières), lue par mapFrames()
+  private val frameLock = Any()
+  private val frameTimes = LongArray(4000)
+  private var frameHead = 0
+  private var frameCount = 0
+  private val watched = java.util.Collections.newSetFromMap(java.util.WeakHashMap<Any, Boolean>())
+
+  private fun noteFrame() {
+    synchronized(frameLock) {
+      frameTimes[frameHead] = System.nanoTime()
+      frameHead = (frameHead + 1) % frameTimes.size
+      frameCount++
+    }
+  }
+
+  // MapView.addOnDidFinishRenderingFrameListener, par son nom (la signature de l'écouteur change selon les versions du
+  // moteur : on compte chaque appel, quels que soient ses arguments)
+  private fun watchFrames(mv: Any) {
+    if (watched.contains(mv)) return
+    try {
+      val ifc = Class.forName("org.maplibre.android.maps.MapView\$OnDidFinishRenderingFrameListener")
+      val l = java.lang.reflect.Proxy.newProxyInstance(ifc.classLoader, arrayOf(ifc)) { _, m, args ->
+        when (m.name) {
+          "onDidFinishRenderingFrame" -> { noteFrame(); null }
+          "hashCode" -> 7177
+          "equals" -> (args?.getOrNull(0) === mv)
+          "toString" -> "QhFrames"
+          else -> null
+        }
+      }
+      mv.javaClass.getMethod("addOnDidFinishRenderingFrameListener", ifc).invoke(mv, l)
+      watched.add(mv)
+    } catch (e: Throwable) {
+      android.util.Log.w("QhMapTune", "compteur d'images absent : $e")
+    }
+  }
+
+  private fun topRate(act: android.app.Activity): Float {
+    if (android.os.Build.VERSION.SDK_INT < 30) return 0f
+    return try {
+      val d = act.display ?: return 0f
+      val cur = d.mode
+      d.supportedModes.filter { it.physicalWidth == cur.physicalWidth && it.physicalHeight == cur.physicalHeight }.maxOf { it.refreshRate }
+    } catch (e: Throwable) {
+      0f
+    }
+  }
+
+  private fun requestTopRefresh(act: android.app.Activity) {
+    if (android.os.Build.VERSION.SDK_INT < 30) return
+    try {
+      val d = act.display ?: return
+      val cur = d.mode
+      val best = d.supportedModes.filter { it.physicalWidth == cur.physicalWidth && it.physicalHeight == cur.physicalHeight }.maxByOrNull { it.refreshRate } ?: return
+      val lp = act.window.attributes
+      if (lp.preferredDisplayModeId != best.modeId) {
+        lp.preferredDisplayModeId = best.modeId
+        act.window.attributes = lp
+      }
+    } catch (e: Throwable) {
+    }
+  }
+
   override fun definition() = ModuleDefinition {
     Name("AppIcon")
 
@@ -378,7 +441,24 @@ class AppIconModule : Module() {
             if (v is android.view.ViewGroup) for (i in 0 until v.childCount) walk(v.getChildAt(i))
           }
           walk(act.window.decorView)
+          // V13 (fluidité) : l'écran au plus haut rythme qu'il sait faire, à la même résolution (Xiaomi, Samsung… laissent
+          // sinon la carte à 60 Hz, ou moins, pendant que le reste de l'appli tourne à 120)
+          if (found.isNotEmpty()) requestTopRefresh(act)
           for (mv in found) {
+            watchFrames(mv)
+            if (android.os.Build.VERSION.SDK_INT >= 30) {
+              fun surfaces(v: android.view.View) {
+                if (v is android.view.SurfaceView) {
+                  try {
+                    val rate = act.display?.mode?.refreshRate ?: 120f
+                    v.holder.surface.setFrameRate(maxOf(rate, topRate(act)), android.view.Surface.FRAME_RATE_COMPATIBILITY_DEFAULT)
+                  } catch (e: Exception) {
+                  }
+                }
+                if (v is android.view.ViewGroup) for (i in 0 until v.childCount) surfaces(v.getChildAt(i))
+              }
+              surfaces(mv)
+            }
             val cb = java.lang.reflect.Proxy.newProxyInstance(cbClass.classLoader, arrayOf(cbClass)) { _, m, args ->
               if (m.name == "onMapReady" && args != null && args.isNotEmpty()) {
                 try {
@@ -412,6 +492,30 @@ class AppIconModule : Module() {
         }
       }
       true
+    }
+
+    // V13 (fluidité) : les images que le moteur de carte a vraiment dessinées depuis la dernière lecture (compteur natif :
+    // les événements envoyés à l'appli pouvaient être regroupés et sous-compter). Rend [nombre, médiane, 95e centile,
+    // pire intervalle en ms, rythme de l'écran en Hz] et repart de zéro.
+    Function("mapFrames") {
+      synchronized(frameLock) {
+        val g = ArrayList<Double>()
+        for (i in 1 until frameCount.coerceAtMost(frameTimes.size)) {
+          val a = frameTimes[(frameHead - i - 1 + frameTimes.size) % frameTimes.size]
+          val b = frameTimes[(frameHead - i + frameTimes.size) % frameTimes.size]
+          if (a > 0 && b > a) g.add((b - a) / 1_000_000.0)
+        }
+        g.sort()
+        fun q(p: Double) = if (g.isEmpty()) 0.0 else g[minOf(g.size - 1, (p * g.size).toInt())]
+        val hz = if (android.os.Build.VERSION.SDK_INT >= 30) {
+          try { appContext.currentActivity?.display?.mode?.refreshRate?.toDouble() ?: 0.0 } catch (e: Throwable) { 0.0 }
+        } else 0.0
+        val out = listOf(frameCount.toDouble(), q(0.5), q(0.95), if (g.isEmpty()) 0.0 else g.last(), hz)
+        frameCount = 0
+        frameHead = 0
+        java.util.Arrays.fill(frameTimes, 0L)
+        out
+      }
     }
 
     // V12 (point 2) : le fond de la ville ne se télécharge qu'en Wi-Fi (un réseau sans compteur)

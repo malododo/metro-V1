@@ -8240,6 +8240,8 @@ class PerfRow(BaseModel):
     slow: float = 0
     frames: int = 0
     js: float = 0
+    hz: float = 0
+    src: str = Field(default="", max_length=8)
 
 
 class PerfReport(BaseModel):

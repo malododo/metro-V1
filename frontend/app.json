@@ -229,7 +229,14 @@
       ],
       "./plugins/app-icons",
       "./plugins/app-actions",
-      "@maplibre/maplibre-react-native"
+      [
+        "@maplibre/maplibre-react-native",
+        {
+          "android": {
+            "nativeVariant": "vulkan"
+          }
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true
