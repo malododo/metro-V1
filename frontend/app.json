@@ -233,10 +233,12 @@
         "@maplibre/maplibre-react-native",
         {
           "android": {
-            "nativeVariant": "vulkan"
+            "nativeVariant": "vulkan-opengl",
+            "nativeVersion": "13.8.0"
           }
         }
-      ]
+      ],
+      "./plugins/map-backend"
     ],
     "experiments": {
       "typedRoutes": true

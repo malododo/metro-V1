@@ -784,12 +784,19 @@ export class MapEngine {
     });
     this.tick();
   }
+  private lastMov = 0;
   private tick() {
     if (this.raf || this.dead) return;
     this.raf = requestAnimationFrame(() => {
       this.raf = null;
       if (this.gest) return; // pendant le geste, rien ; repris à la fin (gesture(false))
       const now = Date.now();
+      // V13 : au plus 30 fois par seconde (chaque envoi refait toute la source dans le moteur de carte)
+      if (now - this.lastMov < 30) {
+        this.tick();
+        return;
+      }
+      this.lastMov = now;
       this.pushMov(now);
       if (Object.values(this.movs).some((m) => m.ms && now - m.t0 < m.ms)) this.tick();
     });

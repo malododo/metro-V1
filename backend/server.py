@@ -8295,6 +8295,7 @@ class PerfReport(BaseModel):
     model: str = Field(default="", max_length=80)
     os: str = Field(default="", max_length=40)
     version: str = Field(default="", max_length=20)
+    diag: str = Field(default="", max_length=1500)
     results: List[PerfRow] = Field(default_factory=list, max_length=12)
 
 

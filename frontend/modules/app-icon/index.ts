@@ -33,6 +33,9 @@ const Native = requireOptionalNativeModule<{
   tuneMaps?(baseMs: number, threshold: number): boolean;
   mapFrames?(): number[];
   setGlide?(on: boolean): boolean;
+  mapDiag?(): string;
+  setMapBackend?(v: string): boolean;
+  mapBackend?(): string[];
   onWifi?(): boolean;
 }>("AppIcon");
 
@@ -226,3 +229,9 @@ export function askBatteryUnrestricted(): boolean {
 export const mapFrames = (): number[] | null => call(() => (Native?.mapFrames ? Native.mapFrames() : null), null);
 /** V13 : l'élan de la carte calculé par l'appli (vrai) ou celui du moteur (faux) */
 export const setGlide = (on: boolean) => call(() => (Native?.setGlide ? Native.setGlide(on) : false), false);
+/** V13 : le rapport du réglage natif de la carte (moteur, cartes trouvées, écouteurs, élan…) ; null sans l'APK V13 bis */
+export const mapDiag = (): string | null => call(() => (Native?.mapDiag ? Native.mapDiag() : null), null);
+/** V13 : le moteur de la carte au prochain lancement : « vulkan », « opengl » ou « auto » */
+export const setMapBackend = (v: "vulkan" | "opengl" | "auto") => call(() => (Native?.setMapBackend ? Native.setMapBackend(v) : false), false);
+/** V13 : [moteur actif, moteur voulu] (ex. ["VULKAN", "vulkan"]) ; null sans l'APK V13 bis */
+export const mapBackend = (): string[] | null => call(() => (Native?.mapBackend ? Native.mapBackend() : null), null);

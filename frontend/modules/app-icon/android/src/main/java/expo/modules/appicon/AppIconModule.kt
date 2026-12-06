@@ -46,6 +46,7 @@ class AppIconModule : Module() {
 
   private fun noteFrame() {
     synchronized(frameLock) {
+      totalFrames++
       frameTimes[frameHead] = System.nanoTime()
       frameHead = (frameHead + 1) % frameTimes.size
       frameCount++
@@ -54,24 +55,38 @@ class AppIconModule : Module() {
 
   // MapView.addOnDidFinishRenderingFrameListener, par son nom (la signature de l'écouteur change selon les versions du
   // moteur : on compte chaque appel, quels que soient ses arguments)
+  // V13 : ce que le réglage natif a trouvé et branché (lu par mapDiag, envoyé avec le banc d'essai)
+  private val diag = java.util.concurrent.ConcurrentHashMap<String, String>()
+  private var totalFrames = 0L
+
   private fun watchFrames(mv: Any) {
     if (watched.contains(mv)) return
-    try {
-      val ifc = Class.forName("org.maplibre.android.maps.MapView\$OnDidFinishRenderingFrameListener")
-      val l = java.lang.reflect.Proxy.newProxyInstance(ifc.classLoader, arrayOf(ifc)) { _, m, args ->
-        when (m.name) {
-          "onDidFinishRenderingFrame" -> { noteFrame(); null }
-          "hashCode" -> 7177
-          "equals" -> (args?.getOrNull(0) === mv)
-          "toString" -> "QhFrames"
-          else -> null
+    val done = ArrayList<String>()
+    // chaque méthode « addOnDidFinishRenderingFrame…Listener » de la carte (le nom et les arguments de l'écouteur
+    // changent selon les versions du moteur) : on compte chaque appel, quels que soient ses arguments
+    for (m in mv.javaClass.methods) {
+      if (!m.name.startsWith("addOnDidFinishRenderingFrame") || m.parameterTypes.size != 1 || !m.parameterTypes[0].isInterface) continue
+      try {
+        val ifc = m.parameterTypes[0]
+        val l = java.lang.reflect.Proxy.newProxyInstance(ifc.classLoader, arrayOf(ifc)) { _, mm, args ->
+          when (mm.name) {
+            "hashCode" -> System.identityHashCode(mv) + 7177
+            "equals" -> false
+            "toString" -> "QhFrames"
+            else -> {
+              if (mm.name.startsWith("onDidFinishRenderingFrame")) noteFrame()
+              null
+            }
+          }
         }
+        m.invoke(mv, l)
+        done.add(m.name + "(" + ifc.simpleName + ")")
+      } catch (e: Throwable) {
+        done.add(m.name + " ÉCHEC " + e)
       }
-      mv.javaClass.getMethod("addOnDidFinishRenderingFrameListener", ifc).invoke(mv, l)
-      watched.add(mv)
-    } catch (e: Throwable) {
-      android.util.Log.w("QhMapTune", "compteur d'images absent : $e")
     }
+    watched.add(mv)
+    diag["frames"] = if (done.isEmpty()) "aucun écouteur d'images trouvé sur " + mv.javaClass.name else done.joinToString(", ")
   }
 
   private fun topRate(act: android.app.Activity): Float {
@@ -587,6 +602,7 @@ class AppIconModule : Module() {
             if (v is android.view.ViewGroup) for (i in 0 until v.childCount) walk(v.getChildAt(i))
           }
           walk(act.window.decorView)
+          diag["cartes"] = "${found.size} : " + found.joinToString(", ") { it.javaClass.simpleName + (if (it.isShown) "" else " (cachée)") }
           // V13 (fluidité) : l'écran au plus haut rythme qu'il sait faire, à la même résolution (Xiaomi, Samsung… laissent
           // sinon la carte à 60 Hz, ou moins, pendant que le reste de l'appli tourne à 120)
           if (found.isNotEmpty()) requestTopRefresh(act)
@@ -606,8 +622,10 @@ class AppIconModule : Module() {
                 }
               }
               om.getMethod("setMaximumAmbientCacheSize", Long::class.javaPrimitiveType!!, cbi).invoke(inst, 300L * 1024 * 1024, cbp)
+              diag["mémoire"] = "300 Mo"
             } catch (e: Throwable) {
               android.util.Log.w("QhMapTune", "mémoire de carte : $e")
+              diag["mémoire"] = "ÉCHEC $e"
             }
           }
           for (mv in found) {
@@ -616,7 +634,9 @@ class AppIconModule : Module() {
               try {
                 val top = topRate(act).toInt()
                 if (top > 0) mapViewClass.getMethod("setMaximumFps", Int::class.javaPrimitiveType!!).invoke(mv, top)
+                diag["plafond"] = "$top i/s"
               } catch (e: Throwable) {
+                diag["plafond"] = "ÉCHEC $e"
               }
             }
             if (android.os.Build.VERSION.SDK_INT >= 30) {
@@ -646,11 +666,17 @@ class AppIconModule : Module() {
                   }
                   val map = args[0]!!
                   // V13 : les morceaux de carte voisins chargés d'avance (moins de carrés vides en glissant)
-                  try { map.javaClass.getMethod("setPrefetchesTiles", Boolean::class.javaPrimitiveType!!).invoke(map, true) } catch (e: Throwable) {}
+                  try {
+                    map.javaClass.getMethod("setPrefetchesTiles", Boolean::class.javaPrimitiveType!!).invoke(map, true)
+                    diag["préchargement"] = "oui"
+                  } catch (e: Throwable) {
+                    diag["préchargement"] = "ÉCHEC $e"
+                  }
                   try { map.javaClass.getMethod("setPrefetchZoomDelta", Int::class.javaPrimitiveType!!).invoke(map, 4) } catch (e: Throwable) {}
                   // V13 : l'élan calculé par nous, image par image (ralentissement progressif, comme Google Maps) ; celui du
                   // moteur n'est coupé que si le nôtre a bien pu se brancher
                   val ours = glideOn && attachGlide(act, mv, map)
+                  diag["élan"] = if (ours) "le nôtre" else if (glideOn) "celui du moteur (le nôtre n'a pas pu se brancher)" else "celui du moteur (Labo)"
                   set("setFlingVelocityAnimationEnabled", Boolean::class.javaPrimitiveType!!, !ours)
                   set("setScaleVelocityAnimationEnabled", Boolean::class.javaPrimitiveType!!, true)
                   set("setRotateVelocityAnimationEnabled", Boolean::class.javaPrimitiveType!!, true)
@@ -677,6 +703,30 @@ class AppIconModule : Module() {
     // V13 (fluidité) : les images que le moteur de carte a vraiment dessinées depuis la dernière lecture (compteur natif :
     // les événements envoyés à l'appli pouvaient être regroupés et sous-compter). Rend [nombre, médiane, 95e centile,
     // pire intervalle en ms, rythme de l'écran en Hz] et repart de zéro.
+    // V13 : le rapport du réglage natif de la carte (moteur, cartes trouvées, écouteurs, élan…), pour le banc d'essai
+    Function("mapDiag") {
+      val hz = if (android.os.Build.VERSION.SDK_INT >= 30) {
+        try { appContext.currentActivity?.display?.mode?.refreshRate?.toString() ?: "?" } catch (e: Throwable) { "?" }
+      } else "?"
+      val parts = ArrayList<String>()
+      parts.add("moteur " + MapBackend.active + " (" + MapBackend.note + ")")
+      parts.add("écran $hz Hz")
+      parts.add("images vues $totalFrames")
+      for ((k, v) in diag) parts.add("$k : $v")
+      parts.joinToString(" | ")
+    }
+
+    // V13 : le moteur de la carte voulu au prochain lancement (« vulkan », « opengl », « auto »)
+    Function("setMapBackend") { v: String ->
+      val ctx = appContext.reactContext ?: return@Function false
+      MapBackend.setWanted(ctx, v)
+      true
+    }
+    Function("mapBackend") {
+      val ctx = appContext.reactContext
+      listOf(MapBackend.active, if (ctx != null) MapBackend.wanted(ctx) else "?")
+    }
+
     // V13 : l'élan calculé par nous (vrai par défaut) ; faux : celui du moteur, au prochain réglage des cartes
     Function("setGlide") { on: Boolean ->
       glideOn = on

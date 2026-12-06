@@ -55,6 +55,7 @@ export function MapSnapshot({ at, height }: { at: { lat: number; lon: number }; 
   const [w, setW] = useState(0);
   const [uri, setUri] = useState<string | null>(null);
   const [checked, setChecked] = useState(false);
+  const [noSnap, setNoSnap] = useState(false);
   const map = useRef<VectorMapHandle>(null);
   const id = `${at.lat.toFixed(4)},${at.lon.toFixed(4)}:${scheme}:${look.type}:${Math.round(w)}x${Math.round(height)}`;
 
@@ -84,7 +85,9 @@ export function MapSnapshot({ at, height }: { at: { lat: number; lon: number }; 
   const onReady = () => {
     setTimeout(async () => {
       const raw = await map.current?.snap?.();
-      if (!raw) return; // le moteur ne sait pas faire de photo : la vraie carte reste affichée
+      // V13 : le moteur ne sait pas faire de photo : la petite carte en images, et non une vraie carte gardée en vie sur
+      // l'accueil (elle dessinait encore sous la grande carte et lui prenait de la place)
+      if (!raw) return setNoSnap(true);
       const kept = keep(raw, `qh-raccourci-carte-${scheme}.png`);
       if (!kept) return;
       storage.setItem(KEY, JSON.stringify({ id, uri: kept }));
@@ -92,7 +95,7 @@ export function MapSnapshot({ at, height }: { at: { lat: number; lon: number }; 
     }, 2600);
   };
 
-  if (Platform.OS === "web" || !nativeMapAvailable) {
+  if (Platform.OS === "web" || !nativeMapAvailable || noSnap) {
     return <MiniMap at={at} zoom={ZOOM} height={height} radius={0} labels halo={false} network />;
   }
   return (

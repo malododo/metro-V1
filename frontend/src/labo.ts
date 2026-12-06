@@ -16,6 +16,7 @@ export type LaboId =
   | "delay_forecast" // prévision du retard
   | "share_trip" // partager mon trajet en direct
   | "fireflies" // mode Lucioles avant le réveil
+  | "map_opengl" // V13 : la carte dessinée par l'ancien moteur (OpenGL) au lieu de Vulkan (au prochain lancement)
   | "map_base" // V13 : le fond de carte d'OptiGo en Île-de-France (servi par notre serveur)
   | "engine_fling" // V13 : revenir à l'élan du moteur de carte (si le nouvel élan gêne)
   | "map_lite" // V13 : essai de fluidité, le fond de carte sans ses détails
@@ -35,6 +36,7 @@ export const LABO_FEATURES: LaboFeature[] = [
   { id: "delay_forecast", title: "Prévision du retard", text: "« Ce bus a souvent 4 min de retard le jeudi matin », avec une heure corrigée.", icon: "chart-line", tint: "#FF3B30", ready: true },
   { id: "share_trip", title: "Partager mon trajet", text: "Un lien en direct qu’un proche ouvre dans son navigateur. Il s’éteint à l’arrivée.", icon: "share-2", tint: "#5856D6", ready: true },
   { id: "fireflies", title: "Mode Lucioles", text: "Une demi-heure avant le réveil, l’écran s’éclaircit par étapes de trame.", icon: "sparkles", tint: "#FFCC00", ready: true },
+  { id: "map_opengl", title: "Carte : moteur OpenGL", text: "La carte dessinée par l’ancien moteur (OpenGL) au lieu de Vulkan. Prend effet au prochain lancement de l’appli. Comparez avec le banc d’essai.", icon: "cpu", tint: "#FF9500", ready: true },
   { id: "map_base", title: "Fond de carte OptiGo", text: "En Île-de-France, le fond de carte vient de notre serveur, allégé, au lieu d’OpenFreeMap. Plus léger et plus proche.", icon: "map", tint: "#5856D6", ready: true },
   { id: "engine_fling", title: "Ancien élan de la carte", text: "Le lancé de la carte comme avant la V13 (celui du moteur), si le nouvel élan vous gêne.", icon: "hand", tint: "#8E8E93", ready: true },
   { id: "map_lite", title: "Carte allégée", text: "Un essai de fluidité : le fond de carte sans bâtiments, petites rues ni noms de rues. Comparez l’élan avec et sans.", icon: "feather", tint: "#34C759", ready: true },

@@ -18,7 +18,7 @@ import { RamesLayer, type RameCenter } from "@/src/map/RamesLayer";
 import { useTheme } from "@/src/theme";
 import { tuneMaps } from "@/modules/app-icon";
 import { noteMapFrame } from "@/src/map/perf";
-import { mapFrames, setGlide } from "@/modules/app-icon";
+import { mapBackend, mapFrames, setGlide } from "@/modules/app-icon";
 import { useLabo } from "@/src/labo";
 import type * as MLT from "@maplibre/maplibre-react-native";
 
@@ -57,7 +57,8 @@ function askBase(): Promise<BaseInfo | null> {
   return baseAsk;
 }
 // V13 : l'APK V13 (celui qui sait compter les images de la carte) dessine la carte en Vulkan
-const VULKAN = Platform.OS === "android" && mapFrames() != null;
+// (APK V13 bis : les deux moteurs sont dans l'APK, celui du lancement se lit avec mapBackend)
+const VULKAN = Platform.OS === "android" && (mapBackend() ? /VULKAN/i.test(mapBackend()![0]) : mapFrames() != null);
 // V13 : ce que l'essai « Carte allégée » retire du fond
 const LITE_OFF = ["landcover-wood", "landcover-grass", "landcover-other", "park-outline", "park-trees", "wood-trees", "landuse", "water-outline",
   "aeroway-area", "aeroway-runway", "building", "building-3d", "rail", "boundary", "road-path", "road-minor-case", "road-sec-case", "road-pri-case",

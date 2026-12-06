@@ -18,6 +18,7 @@ import { useMetro } from "@/src/useMetro";
 import { router } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
 import { fetchBeta } from "@/src/beta";
+import { setMapBackend } from "@/modules/app-icon";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
 
 const BETA = "#FF9500";
@@ -46,6 +47,10 @@ export default function Labo() {
     if (id === "ink_grain") {
       m.patchDevice({ labo_ink: v }, { labo_ink: v });
       if (v && !m.device?.week_photos) router.push("/reglages/photo");
+    }
+    if (id === "map_opengl") {
+      setMapBackend(v ? "opengl" : "vulkan");
+      iosAlert(t("Moteur de la carte"), t("Fermez complètement l’appli puis rouvrez-la : la carte sera dessinée par le nouveau moteur."));
     }
     if (id === "auto_depart") {
       if (v && !(await askBackgroundLocation())) {

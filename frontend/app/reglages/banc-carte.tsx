@@ -8,7 +8,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { mapFrames } from "@/modules/app-icon";
+import { mapDiag, mapFrames } from "@/modules/app-icon";
 import { BACKEND, ensureDeviceId } from "@/src/api";
 import { Text } from "@/src/components/TText";
 import { getLang, t } from "@/src/i18n";
@@ -120,6 +120,7 @@ export default function BancCarte() {
             model: [c.Brand, c.Model].filter(Boolean).join(" ") || Platform.OS,
             os: `${Platform.OS} ${c.Release ?? Platform.Version ?? ""}`.trim(),
             version: Constants.expoConfig?.version ?? "",
+            diag: (mapDiag() ?? "pas de rapport natif").slice(0, 1500),
             results: out,
           }),
         });
@@ -162,6 +163,7 @@ export default function BancCarte() {
             </View>
           ))}
         </ScrollView>
+        {done && mapDiag() ? <Text style={[s.note, { fontSize: 11 }]} numberOfLines={6}>{mapDiag()}</Text> : null}
         {done ? (
           <Text style={s.note}>
             {sent ? t("Résultats envoyés. Merci !") : sent === false ? t("Résultats non envoyés (pas de réseau ?)") : ""}
