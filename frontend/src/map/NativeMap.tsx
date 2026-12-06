@@ -17,6 +17,8 @@ import { ATTRIBUTION, DEPTHS, VEIL } from "@/src/map/style";
 import { RamesLayer, type RameCenter } from "@/src/map/RamesLayer";
 import { useTheme } from "@/src/theme";
 import { tuneMaps } from "@/modules/app-icon";
+import { noteMapFrame } from "@/src/map/FpsMeter";
+import { useLabo } from "@/src/labo";
 import type * as MLT from "@maplibre/maplibre-react-native";
 
 // le moteur natif n'est dans l'APK qu'à partir de la V11 : sans lui, l'appli garde la carte web
@@ -78,6 +80,8 @@ export const NativeMap = forwardRef<VectorMapHandle, VectorMapProps>(function Na
   const cam = useRef<any>(null);
   const busRef = useRef<any>(null);
   const size = useRef({ w: 0, h: 0 });
+  const [labo] = useLabo();
+  const texture = Platform.OS === "android" && labo.map_texture === true;
   const reg = useRef<Region>({ center: p.initial, zoom: p.initialZoom, radiusM: 800 });
   const cb = useRef(p);
   cb.current = p;
@@ -465,7 +469,13 @@ export const NativeMap = forwardRef<VectorMapHandle, VectorMapProps>(function Na
     >
       <Map
         ref={mapRef}
+        key={texture ? "tex" : "surf"} /* l'affichage ne change pas sur une carte déjà là : elle est recréée */
         style={StyleSheet.absoluteFill}
+        // V13 (élan saccadé alors que l'appli tourne à 120 i/s) : la carte dessine au rythme de l'écran, jusqu'à 120,
+        // et pas moins que l'appli autour d'elle ; sur Android c'est un plafond, que l'écran borne de toute façon
+        preferredFramesPerSecond={120}
+        androidView={texture ? "texture" : "surface"}
+        onDidFinishRenderingFrame={labo.fps ? noteMapFrame : undefined}
         mapStyle={base}
         attribution={false}
         logo={false}
