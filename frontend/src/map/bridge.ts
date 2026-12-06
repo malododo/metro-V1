@@ -31,7 +31,12 @@ export type MapLook = { type: MapType; detail: Detail; show: Show; hide?: string
 // 10.0 (Labo) : st + back + dest — à « back » mètres en amont de la station « st », à l'opposé du terminus « dest »
 export type MovingTrain = { id: string; line: string; color: string; p?: LatLon; frac?: number; ms?: number; label?: string; st?: LatLon; back?: number; dest?: string };
 export type RamesView = { feed: RamesFeed; skew: number; sel: string | null; follow: boolean; ride: boolean; line: string | null };
-export type VectorMapHandle = { flyTo: (p: LatLon, zoom?: number) => void; region: () => Region };
+export type VectorMapHandle = {
+  flyTo: (p: LatLon, zoom?: number) => void;
+  region: () => Region;
+  /** V12 (point 1) : une photo de la carte telle qu'elle est dessinée (un fichier sur le téléphone), si le moteur sait la faire */
+  snap?: () => Promise<string | null>;
+};
 export type VectorMapProps = {
   initial: LatLon;
   initialZoom: number;

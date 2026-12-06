@@ -14,7 +14,7 @@ import * as Location from "expo-location";
 import { Alert, api, fetchJourney, homeAddress, TransitEntry, VelibStation, weatherIcon } from "@/src/api";
 import { placedWidgets } from "@/src/widget";
 import { hm } from "@/src/agenda";
-import { MiniMap } from "@/src/components/MiniMap";
+import { MapSnapshot } from "@/src/components/MapSnapshot";
 import { Group, Row, useGrouped } from "@/src/components/IosList";
 import { Sheet } from "@/src/components/Sheet";
 import { Text } from "@/src/components/TText";
@@ -349,22 +349,26 @@ export function PhoneShortcuts({ ctx = {}, testID = "phone-shortcuts", onToast }
     const x = tile(k);
     const size = sizeOf(k);
     const ring = x.on && !still ? { borderWidth: 3, borderColor: colors.onSurface } : null;
-    if (size === 2) {
-      if (k === "map") {
-        const place = m.device?.places?.[0]?.address ?? homeAddress(m.device);
-        return (
-          <View style={[s.solidTile, s.solidGrand, { backgroundColor: "#E9F0E6", padding: 0, overflow: "hidden" }, ring]}>
-            {place ? (
-              <View style={StyleSheet.absoluteFill} pointerEvents="none">
-                <MiniMap at={{ lat: place.lat, lon: place.lon }} zoom={15} height={GRAND_H} radius={0} labels halo={false} network />
-              </View>
-            ) : null}
-            <View style={s.grandChip}>
+    // V12 (point 1) : le raccourci Carte, à toutes les tailles, montre la photo de la vraie carte (MapSnapshot)
+    if (k === "map") {
+      const place = m.device?.places?.[0]?.address ?? homeAddress(m.device);
+      const h = size === 2 ? GRAND_H : 50;
+      return (
+        <View style={[s.solidTile, size === 2 ? s.solidGrand : size === 1 ? s.solidWide : null, { backgroundColor: "#E9F0E6", padding: 0, paddingVertical: 0, paddingHorizontal: 0, overflow: "hidden", justifyContent: "flex-end" }, ring]}>
+          {place ? (
+            <View style={StyleSheet.absoluteFill} pointerEvents="none">
+              <MapSnapshot at={{ lat: place.lat, lon: place.lon }} height={h} />
+            </View>
+          ) : null}
+          {size > 0 ? (
+            <View style={[s.grandChip, size === 1 && { marginBottom: 6 }]}>
               <Text style={s.grandChipText} numberOfLines={1}>{first?.station ?? t(x.title)}</Text>
             </View>
-          </View>
-        );
-      }
+          ) : null}
+        </View>
+      );
+    }
+    if (size === 2) {
       return (
         <View style={[s.solidTile, s.solidGrand, { backgroundColor: meta.tint }, ring]}>
           <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 }}>

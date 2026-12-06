@@ -73,7 +73,7 @@ export function LineSheet({ line: opened, places, onClose }: { line: ScreenLine 
   };
   // les 3 prochains passages : les minutes et l'heure (d'après les heures de passage envoyées par le serveur)
   const now = Date.now() / 1000;
-  const next = ((entry?.epochs ?? []) as number[]).filter((x) => x >= now - 30).slice(0, 3);
+  const next = (((entry as any)?.epochs ?? []) as number[]).filter((x) => x >= now - 30).slice(0, 3);
 
   const header = (
     <View style={s.head}>
@@ -84,7 +84,7 @@ export function LineSheet({ line: opened, places, onClose }: { line: ScreenLine 
       </View>
       <View style={{ flex: 1, minWidth: 0 }}>
         <Text style={s.station} numberOfLines={1}>{line.station.name}</Text>
-        <Text style={s.sub} numberOfLines={1}>{`${t(MODE_LABEL[line.line.mode] ?? "Ligne")} ${line.line.code}`}</Text>
+        <Text style={s.sub} numberOfLines={1}>{`${t(MODE_LABEL[line.line.mode ?? "metro"] ?? "Ligne")} ${line.line.code}`}</Text>
       </View>
       <Pressable testID="line-sheet-close" onPress={onClose} hitSlop={10} accessibilityLabel={t("Fermer")} style={[s.close, { backgroundColor: colors.surfaceTertiary }]}>
         <Lucide name="x" size={16} color={colors.muted} />

@@ -137,5 +137,18 @@ export const SCREEN_TILES: { key: ScreenTileKey; label: string; sub: string; ico
   { key: "weather", label: "Météo", sub: "Le temps qu’affiche l’écran, heure par heure", icon: "cloud-sun", tint: "#0A84FF" },
 ];
 export const DEFAULT_SCREEN_TILES: ScreenTileKey[] = ["message", "drawing", "alarm", "dark"];
+// V12 (point 11) : les familles de la feuille « Remplacer » (Sur l'écran, Le moment, Infos)
+export const TILE_FAMILY: Record<ScreenTileKey, "ecran" | "moment" | "infos"> = {
+  message: "ecran",
+  drawing: "ecran",
+  photo: "ecran",
+  dark: "ecran",
+  alarm: "moment",
+  pause: "moment",
+  timer: "moment",
+  birthday: "infos",
+  weather: "infos",
+  refresh: "infos",
+};
 // V11 suite n°2, point 4 : Mon écran a 6 places (2 × 3) ; d'origine Message, Dessin, Réveil, Fond noir
 export const MAX_SCREEN_TILES = 6;

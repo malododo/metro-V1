@@ -28,7 +28,13 @@ export function TilePicker(p: {
   onPick: (key: string, size: number) => void;
   onClose: () => void;
   testID: string;
+  /** V12 (point 11, idée A « Galerie avec aperçu ») : la famille de chaque raccourci (Sur l'écran, Le moment, Infos),
+   *  son état en deux mots (« 7:00 · éteint », « Une image »), et l'aperçu en place au-dessus pendant qu'on choisit */
+  families?: Record<string, "ecran" | "moment" | "infos">;
+  subs?: Record<string, string>;
+  onPreview?: (key: string | null) => void;
 }) {
+  if (p.mode === "change" && p.families) return <Gallery {...p} families={p.families} />;
   const g = useGrouped();
   const { colors, scheme } = useTheme();
   const [sel, setSel] = useState<string | null>(null);
@@ -109,4 +115,86 @@ const st = StyleSheet.create({
   rowText: { flex: 1, fontFamily: fonts.regular, fontSize: 15 },
   btn: { marginTop: 16, height: 50, borderRadius: 14, alignItems: "center", justifyContent: "center" },
   btnText: { fontFamily: fonts.bold, fontSize: 17 },
+  pills: { flexDirection: "row", gap: 6, flexWrap: "wrap" },
+  pill: { borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 },
+  pillText: { fontFamily: fonts.medium, fontSize: 13 },
+  gal: { flexDirection: "row", flexWrap: "wrap", marginHorizontal: -4, marginTop: 2 },
+  galCell: { width: "50%", padding: 4 },
+  galCard: { flexDirection: "row", alignItems: "center", gap: 10, borderRadius: 16, borderWidth: 2, paddingVertical: 10, paddingHorizontal: 10, minHeight: 60 },
+  galIcon: { width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center" },
+  galName: { fontFamily: fonts.semibold, fontSize: 15 },
+  galSub: { fontFamily: fonts.regular, fontSize: 12.5 },
 });
+
+// V12 (point 11, idée A, maquette page 24) : « Remplacer Pause » — les filtres (Tout, Sur l'écran, Le moment, Infos), les
+// vrais raccourcis en deux colonnes (ceux déjà là, grisés, « déjà là ») ; celui qu'on touche se pose déjà à sa place
+// au-dessus, entouré de bleu, puis « Remplacer ».
+const FILTERS: { key: "all" | "ecran" | "moment" | "infos"; label: string }[] = [
+  { key: "all", label: "Tout" },
+  { key: "ecran", label: "Sur l’écran" },
+  { key: "moment", label: "Le moment" },
+  { key: "infos", label: "Infos" },
+];
+function Gallery(p: Parameters<typeof TilePicker>[0] & { families: Record<string, "ecran" | "moment" | "infos"> }) {
+  const g = useGrouped();
+  const { colors, scheme } = useTheme();
+  const [sel, setSel] = useState<string | null>(null);
+  const [filter, setFilter] = useState<(typeof FILTERS)[number]["key"]>("all");
+  useEffect(() => {
+    if (p.visible) {
+      setSel(null);
+      setFilter("all");
+    }
+  }, [p.visible]);
+  const close = () => {
+    p.onPreview?.(null);
+    p.onClose();
+  };
+  const choose = (k: string) => {
+    haptic("select");
+    setSel(k);
+    p.onPreview?.(k);
+  };
+  const shown = p.items.filter((x) => filter === "all" || p.families[x.key] === filter);
+  return (
+    <Sheet visible={p.visible} title={`${t("Remplacer")} ${p.changing ?? ""}`.trim()} grouped onClose={close} testID={p.testID}>
+      <View style={st.pills}>
+        {FILTERS.map((f) => {
+          const on = f.key === filter;
+          return (
+            <Pressable key={f.key} testID={`${p.testID}-filter-${f.key}`} onPress={() => setFilter(f.key)} style={[st.pill, { backgroundColor: on ? colors.onSurface : g.card }]}>
+              <Text style={[st.pillText, { color: on ? colors.surface : colors.onSurface }]}>{t(f.label)}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
+      <View style={st.gal}>
+        {shown.map((x) => {
+          const here = p.present.includes(x.key);
+          const on = sel === x.key;
+          return (
+            <View key={x.key} style={st.galCell}>
+              <Pressable
+                testID={`${p.testID}-${x.key}`}
+                disabled={here}
+                onPress={() => choose(x.key)}
+                style={[st.galCard, { backgroundColor: g.card, borderColor: on ? colors.brandPrimary : "transparent" }, here && { opacity: 0.45 }]}
+              >
+                <View style={[st.galIcon, { backgroundColor: scheme === "dark" ? "#3A3A3C" : "#F2F2F7" }]}>
+                  <Lucide name={x.icon as any} size={18} color={x.tint} />
+                </View>
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <Text style={[st.galName, { color: colors.onSurface }]} numberOfLines={1}>{t(x.label)}</Text>
+                  <Text style={[st.galSub, { color: colors.muted }]} numberOfLines={1}>{here ? t("déjà là") : t(p.subs?.[x.key] ?? "")}</Text>
+                </View>
+              </Pressable>
+            </View>
+          );
+        })}
+      </View>
+      <PressableScale testID={`${p.testID}-replace`} disabled={!sel} onPress={() => (sel ? (p.onPreview?.(null), p.onPick(sel, 0)) : undefined)} scaleTo={0.98} style={[st.btn, { backgroundColor: colors.brandPrimary, opacity: sel ? 1 : 0.4 }]}>
+        <Text style={[st.btnText, { color: colors.onBrandPrimary }]}>{t("Remplacer")}</Text>
+      </PressableScale>
+    </Sheet>
+  );
+}

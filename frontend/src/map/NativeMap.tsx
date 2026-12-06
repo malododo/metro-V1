@@ -6,7 +6,7 @@
 // Le doigt, le zoom et le défilement passent directement par le téléphone : la fluidité de Google Maps ou de Plans.
 // Utilisée seulement si l'APK contient le moteur natif (nativeMapAvailable) et que le Labo ne demande pas l'ancienne.
 import React, { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
-import { Animated, Easing, Platform, StyleSheet, Text, View } from "react-native";
+import { Animated, Platform, StyleSheet, Text, View } from "react-native";
 import Svg, { Circle, Path } from "react-native-svg";
 
 import { BACKEND } from "@/src/api";
@@ -170,6 +170,10 @@ export const NativeMap = forwardRef<VectorMapHandle, VectorMapProps>(function Na
     [sel?.lat, sel?.lon, sel?.color, acc], // eslint-disable-line react-hooks/exhaustive-deps
   );
   const hl = sel?.hl && sel.hl.length ? sel.hl : null;
+  const meFc = useMemo(
+    () => (p.me ? { type: "FeatureCollection", features: [{ type: "Feature", geometry: { type: "Point", coordinates: [p.me.lon, p.me.lat] }, properties: {} }] } : EMPTY),
+    [p.me?.lat, p.me?.lon], // eslint-disable-line react-hooks/exhaustive-deps
+  );
   const selBack = useRef<{ center: number[]; zoom: number } | null>(null);
   const wasSel = useRef(false);
   useEffect(() => {
@@ -241,6 +245,16 @@ export const NativeMap = forwardRef<VectorMapHandle, VectorMapProps>(function Na
       // V11 suite n°2 : les tracés de la ville visée se chargent pendant le vol (pas à l'arrivée)
       flyTo: (pt: LatLon, zoom?: number) => (engine.prepare(pt.lat, pt.lon), cam.current?.flyTo({ center: [pt.lon, pt.lat], ...(zoom != null ? { zoom: zoom - 1 } : {}), duration: 1100 })),
       region: () => reg.current,
+      snap: async () => {
+        try {
+          // MapLibre React Native 11 : createStaticMapImage ; les versions d'avant : takeSnap
+          const m0 = mapRef.current;
+          const uri = m0?.createStaticMapImage ? await m0.createStaticMapImage({ output: "file" }) : await m0?.takeSnap?.(true);
+          return typeof uri === "string" && uri ? uri : null;
+        } catch {
+          return null;
+        }
+      },
     }),
     [],
   );
@@ -476,10 +490,13 @@ export const NativeMap = forwardRef<VectorMapHandle, VectorMapProps>(function Na
           );
         })}
         <RamesLayer ML={ML} layers={ramesLayers} net={data["qh-net"]} view={rv} solid={!!p.tilt || riding || close} area={area} busy={busy} onCenter={onRameCenter} />
+        {/* V12 (carte encore plus fluide) : ma position dessinée par le moteur de carte lui-même (deux cercles), et
+            non plus une vue Android posée sur la carte, qui respirait en boucle et se recalculait à chaque image du geste */}
         {p.me ? (
-          <Marker lngLat={[p.me.lon, p.me.lat]} anchor="center">
-            <MeDot color={acc} />
-          </Marker>
+          <GeoJSONSource id="qh-me" data={meFc}>
+            <Layer id="qh-me-halo" type="circle" source="qh-me" paint={{ "circle-radius": 17, "circle-color": acc, "circle-opacity": 0.2, "circle-pitch-alignment": "map" }} />
+            <Layer id="qh-me-dot" type="circle" source="qh-me" paint={{ "circle-radius": 8.5, "circle-color": acc, "circle-stroke-width": 3, "circle-stroke-color": "#FFFFFF" }} />
+          </GeoJSONSource>
         ) : null}
         {p.pin ? (
           <Marker lngLat={[p.pin.lon, p.pin.lat]} anchor="bottom">
@@ -493,32 +510,6 @@ export const NativeMap = forwardRef<VectorMapHandle, VectorMapProps>(function Na
     </View>
   );
 });
-
-// la position : un point à la couleur de l'appli, avec son halo qui respire (comme la page)
-function MeDot({ color }: { color: string }) {
-  const a = useRef(new Animated.Value(0)).current;
-  useEffect(() => {
-    const loop = Animated.loop(Animated.timing(a, { toValue: 1, duration: 2400, easing: Easing.out(Easing.quad), useNativeDriver: true }));
-    loop.start();
-    return () => loop.stop();
-  }, [a]);
-  return (
-    <View style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}>
-      <Animated.View
-        style={{
-          position: "absolute",
-          width: 44,
-          height: 44,
-          borderRadius: 22,
-          backgroundColor: color + "38",
-          opacity: a.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }),
-          transform: [{ scale: a.interpolate({ inputRange: [0, 1], outputRange: [0.4, 1.4] }) }],
-        }}
-      />
-      <View style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: color, borderWidth: 3, borderColor: "#FFFFFF", elevation: 3, shadowColor: "#000", shadowOpacity: 0.35, shadowRadius: 4, shadowOffset: { width: 0, height: 1 } }} />
-    </View>
-  );
-}
 
 // l'épingle de l'appui long, qui tombe en rebondissant (comme la page)
 function Pin({ color }: { color: string }) {

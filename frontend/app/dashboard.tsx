@@ -53,7 +53,7 @@ import { storage } from "@/src/utils/storage";
 import { fonts, makeStyles, useTheme, radii } from "@/src/theme";
 import { useMetro } from "@/src/useMetro";
 import { useTransportStyle } from "@/src/transportStyle";
-import { DEFAULT_SCREEN_TILES, MAX_SCREEN_TILES, SCREEN_TILES, ScreenTileKey, useStoredList, WIDE_KEY } from "@/src/shortcuts";
+import { DEFAULT_SCREEN_TILES, MAX_SCREEN_TILES, SCREEN_TILES, ScreenTileKey, TILE_FAMILY, useStoredList, WIDE_KEY } from "@/src/shortcuts";
 import { TileGrid } from "@/src/components/TileGrid";
 import { TileFocusLayer } from "@/src/components/TileFocusLayer";
 import { FpsMeter } from "@/src/map/FpsMeter";
@@ -367,6 +367,8 @@ export default function Dashboard() {
   const saveTiles = (l: ScreenTileKey[]) => saveTilesRaw(l); // V11 suite n°2 : la grille anime elle-même
   const [wideTiles, saveWideTiles] = useStoredList(WIDE_KEY.screen, []);
   const [tilePicker, setTilePicker] = useState<{ replace?: ScreenTileKey } | null>(null);
+  // V12 (point 11) : le raccourci touché dans « Remplacer », posé à la place de celui qu'on change pendant qu'on choisit
+  const [tilePreview, setTilePreview] = useState<ScreenTileKey | null>(null);
   const screenSize = (k: ScreenTileKey) => (wideTiles.includes(k) ? 1 : 0);
   const screenRoom = (size: number) => gridCanAdd(screenTiles, screenSize, size, SCREEN_GRID, "__new" as ScreenTileKey);
   // V11 suite, point 7 : le mode modification (une page à la fois) ; « + » en haut ouvre la liste des raccourcis
@@ -434,9 +436,22 @@ export default function Dashboard() {
       </View>
     </View>
   );
-  const quickTile = (k: ScreenTileKey, still = false): React.ReactNode => {
+  // V12 (point 11) : l'état de chaque raccourci en deux mots, pour la feuille « Remplacer »
+  const tileSubs: Record<string, string> = {
+    message: !!v?.message?.text && !v?.message?.daily && !timerOn ? "Retirer" : "Écrire",
+    drawing: drawingOn ? "Effacer" : "Dessiner",
+    alarm: firstAlarm ? `${firstAlarm.time.replace(/^0(\d)/, "$1")} · ${t(alarmOn ? "demain" : "éteint")}` : "Ajouter",
+    dark: dark ? "Allumé" : "Éteint",
+    pause: pausedLeft != null ? `Encore ${pausedLeft} min` : "Une heure",
+    photo: "Une image",
+    refresh: "Maintenant",
+    timer: timerOn ? "En cours" : "Choisir",
+    birthday: nextBday ? nextBday.name : "Ajouter",
+    weather: wxNow ? `${Math.round(wxNow.temperature)}°` : "Bientôt",
+  };
+  const quickTile = (k: ScreenTileKey, still = false, bigAs?: boolean): React.ReactNode => {
     const meta = SCREEN_TILES.find((x) => x.key === k)!;
-    const big = wideTiles.includes(k);
+    const big = bigAs ?? wideTiles.includes(k);
     // V11 suite n°2 : l'appui long est suivi par la grille (TileGrid) ; un toucher qui finit un appui long n'ouvre rien
     const lp = undefined;
     const pick = (f: () => void) => (still ? () => undefined : () => (tilePressBlocked() ? undefined : f()));
@@ -767,7 +782,16 @@ export default function Dashboard() {
               gapY={10}
               radius={24}
               sizeOf={screenSize}
-              render={(k) => quickTile(k)}
+              render={(k) =>
+                tilePreview && tilePicker?.replace === k ? (
+                  // l'aperçu en place : le raccourci choisi, à la même place et à la même taille, entouré de bleu
+                  <View style={{ borderRadius: 18, borderWidth: 2, borderStyle: "dashed", borderColor: colors.brandPrimary, padding: 2 }} testID="tile-preview">
+                    {quickTile(tilePreview, true, wideTiles.includes(k))}
+                  </View>
+                ) : (
+                  quickTile(k)
+                )
+              }
               frameOf={(_n, w, h) => ({ x: 0, y: 0, w, h })}
               onOrder={saveTiles}
               onSize={(k, n) => saveWideTiles(n ? [...wideTiles.filter((x) => x !== k), k] : wideTiles.filter((x) => x !== k))}
@@ -802,6 +826,9 @@ export default function Dashboard() {
             items={SCREEN_TILES.map((x) => ({ key: x.key, label: x.label, icon: x.icon, tint: x.tint }))}
             present={screenTiles}
             look="rows"
+            families={TILE_FAMILY}
+            subs={tileSubs}
+            onPreview={(k) => setTilePreview(k as ScreenTileKey | null)}
             sizes={() => [0, 1].map((n) => ({ value: n, label: n ? "Large" : "Petit", ok: screenRoom(n) }))}
             onPick={(key, size) => {
               const k = key as ScreenTileKey;
@@ -816,7 +843,7 @@ export default function Dashboard() {
                 saveWideTiles(size ? [...wideTiles.filter((x) => x !== k), k] : wideTiles.filter((x) => x !== k));
               }
             }}
-            onClose={() => setTilePicker(null)}
+            onClose={() => (setTilePicker(null), setTilePreview(null))}
             testID="screen-tile-picker"
           />
         </Appear>

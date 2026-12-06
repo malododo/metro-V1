@@ -631,7 +631,8 @@ export default function ScreenEditor() {
     <SubPage title={isHome ? "Maison" : "Sur mesure"} back={isHome ? "Accueil" : "Transport"} testID="screen-editor">
       <View style={{ marginTop: 14, gap: 12 }}>
         {isHome ? (
-          <Text style={s.homeLead}>{t("Le troisième écran : la maison, l’agenda, les mails… et un transport si vous voulez. Le bouton de l’objet y passe après l’horloge.")}</Text>
+          // V12 (point 15, « version simple ») : une phrase courte
+          <Text style={s.homeLead}>{t("Le troisième écran : agenda, mails, maison.")}</Text>
         ) : (
           <Segmented
             testID="layout-switch"
@@ -649,41 +650,13 @@ export default function ScreenEditor() {
           />
         )}
         {/* V11 suite, point 3 : l'aperçu de Sur mesure dans le cadre en noyer, comme partout ailleurs */}
-        {isHome ? (
+        {/* V12 (point 15) : l'écran Maison aussi dans son cadre en bois (l'aperçu se modifie tel quel, coins à tirer) */}
+        <WalnutFrame testID="editor-frame">
           <EinkPreview view={preview} fallback={{}} editor={{ selected: sel, ...grid }} />
-        ) : (
-          <WalnutFrame testID="editor-frame">
-            <EinkPreview view={preview} fallback={{}} editor={{ selected: sel, ...grid }} />
-          </WalnutFrame>
-        )}
-        {/* V10, point 13 : la séparation de l'écran Maison, juste sous l'aperçu, en trois choix */}
-        {isHome ? (
-          <View style={{ gap: 8 }}>
-            <Text style={s.sepHead}>{t("Séparation")}</Text>
-            <Segmented
-              testID="home-cards"
-              value={(() => {
-                const cur = cardsNow ?? device?.home_cards ?? "cadre";
-                return HOME_SEPS.some((x) => x.value === cur) ? cur : ("" as CardStyle);
-              })()}
-              onChange={(v: CardStyle) => {
-                setCardsNow(v);
-                updateDevice({ home_cards: v })
-                  .then(() => dash.refetch())
-                  .catch(() => (setCardsNow(null), setMsg("Enregistrement impossible")));
-              }}
-              options={HOME_SEPS.map((x) => ({ value: x.value, label: t(x.label) }))}
-            />
-          </View>
-        ) : null}
+        </WalnutFrame>
+        {isHome ? <Text style={s.homeTip} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>{t("Touchez une case pour la régler, tirez son coin")}</Text> : null}
         {/* V11 suite, point 3 : « Décrivez une case avec vos mots » et ses exemples sont retirés (ne servaient pas) */}
         {/* V11 suite, point 3 : Sur mesure sans phrases d'aide ; l'écran Maison garde la sienne */}
-        {isHome ? (
-          <View style={s.hintRow}>
-            <Lucide name="hand" size={15} color={colors.muted} />
-            <Text style={s.dragHint}>{t("Touchez « + » pour ajouter une case, une case pour la régler. Glissez-la pour la déplacer, tirez son coin pour l’agrandir.")}</Text>
-          </View>
-        ) : null}
         {msg ? <Text style={s.msg}>{t(msg)}</Text> : null}
       </View>
 
@@ -734,7 +707,7 @@ export default function ScreenEditor() {
           })}
         </View>
       ) : (
-        <Group footer={isHome ? "Chaque case s’adapte à sa taille : le texte se raccourcit, les chiffres rapetissent, rien ne déborde." : undefined}>
+        <Group>
           {ordered.map((w, i) => (
             <Row
               key={w.id}
@@ -753,6 +726,26 @@ export default function ScreenEditor() {
         </Group>
       )}
 
+        {/* V12 (point 15) : la séparation de l'écran Maison (Traits, Cadres, Rien), sous la liste des cases */}
+        {isHome ? (
+          <View style={{ gap: 8, marginTop: 26 }}>
+            <Text style={s.sepHead}>{t("Séparation")}</Text>
+            <Segmented
+              testID="home-cards"
+              value={(() => {
+                const cur = cardsNow ?? device?.home_cards ?? "cadre";
+                return HOME_SEPS.some((x) => x.value === cur) ? cur : ("" as CardStyle);
+              })()}
+              onChange={(v: CardStyle) => {
+                setCardsNow(v);
+                updateDevice({ home_cards: v })
+                  .then(() => dash.refetch())
+                  .catch(() => (setCardsNow(null), setMsg("Enregistrement impossible")));
+              }}
+              options={HOME_SEPS.map((x) => ({ value: x.value, label: t(x.label) }))}
+            />
+          </View>
+        ) : null}
       <Group title="Partager">
         <Row icon="share" tint={TINT.blue} testID="share-layout" label="Envoyer cet écran" onPress={shareLayout} />
         <View style={s.inputRow}>
@@ -1033,6 +1026,7 @@ const useStyles = makeStyles((c) => ({
   sizeCorner: { borderWidth: 2, borderColor: c.onBrandPrimary },
   inputRow: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 16, paddingVertical: 8 },
   homeLead: { fontFamily: fonts.regular, fontSize: 15, lineHeight: 21, color: c.muted, paddingHorizontal: 4 },
+  homeTip: { fontFamily: fonts.regular, fontSize: 13, color: c.muted, textAlign: "center", marginTop: -2 },
   sepHead: { fontFamily: fonts.regular, fontSize: 13, color: c.muted, textTransform: "uppercase", letterSpacing: 0.3, paddingHorizontal: 16, marginTop: 6 },
   choreRow: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 10 },
   choreName: { fontFamily: fonts.regular, fontSize: 17, color: c.onSurface },
