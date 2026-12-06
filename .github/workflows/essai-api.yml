@@ -32,6 +32,12 @@ jobs:
           fi
           for p in $CHEMINS; do
             echo "=== $p"
+            # « POST:/chemin:<json en base64> » : un appel POST (corps JSON)
+            if [ "${p%%:*}" = POST ]; then
+              r=${p#POST:}; path=${r%%:*}; body=$(echo "${r#*:}" | base64 -d)
+              curl -sS --max-time 40 -H 'Content-Type: application/json' -d "$body" -w '\n(HTTP %{http_code}, %{time_total} s)\n' "https://optigoing.fr/api$path" | head -c 6000; echo
+              continue
+            fi
             curl -sS --max-time 40 -w '\n(HTTP %{http_code}, %{time_total} s)\n' "https://optigoing.fr/api$p" | head -c 6000; echo
           done
           echo "=== journal de l'API : les directions demandées (3 dernières heures)"
