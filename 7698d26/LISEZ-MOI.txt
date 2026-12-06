@@ -1,0 +1,16 @@
+Captures de la vraie appli (version web, taille téléphone), 2026-12-06 00:18 UTC
+01-v12b-apparence.png : 28 · Apparence : les deux vignettes, Automatique, puis Couleur, Police, Icône
+02-v12b-apparence-sombre.png : 28 · Apparence en sombre
+03-v12b-couleur.png : 28 · Couleur : l'aperçu, les 11 couleurs nommées, les pastilles, mon profil
+04-v12b-couleur-bas.png : 28 · Couleur : l'aperçu, les 11 couleurs nommées, les pastilles, mon profil (bas)
+05-v12b-police.png : 28 · Police : la carte de départ dans la police choisie, puis la liste
+06-v12b-lieux.png : 29 · Mes lieux : jamais « — » (minutes, prévu, heure, demain)
+07-v12b-fiche-ligne.png : 30 · La fiche de ligne : en-tête, bande des directions, 3 passages, Réglages
+08-v12b-compte.png : 32 · Compte : ma ligne en haut, Mes écrans, e-mail / mot de passe / sauvegarde
+09-v12b-moi.png : 32 · Moi : la photo, Nom, Anniversaire, Ville, Mon pas, la couleur du rond
+10-v12b-gare.png : B4 · Écran Gare : 6 trains, le nom du train en entier, le numéro dessous, sans bande
+11-v12c-maison.png : 15 · Maison : phrase courte, l'aperçu dans le cadre en bois, l'astuce en une ligne
+12-v12c-maison-bas.png : 15 · Maison (bas) : Mes cases / Modèles, puis Séparation
+13-v12c-en-bas.png : 5 · En bas de l'écran : l'aperçu de l'écran en direct en haut
+14-v12c-remplacer.png : 11 · Remplacer Réveil : filtres, vrais raccourcis en 2 colonnes, déjà là grisés
+15-v12c-remplacer-apercu.png : 11 · Photo touchée : posée à la place du Réveil au-dessus, puis Remplacer
