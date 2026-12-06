@@ -1,7 +1,7 @@
 // V12 (point 1, maquette « Le raccourci Carte : la même carte que la grande ») : la carte du raccourci est une photo
 // prise par le vrai moteur de carte, avec le vrai style (le fond, les lignes, les stations de la grande carte, au même
 // endroit). La photo est faite une fois, gardée sur le téléphone, et refaite seulement si le lieu, le thème (clair,
-// sombre) ou la taille du raccourci changent : l'accueil reste instantané. Le point rouge du lieu au centre.
+// sombre) ou la taille du raccourci changent : l'accueil reste instantané. Le point bleu du lieu au centre (choisi le 6 décembre).
 // Pendant la toute première fois (le temps que la carte se dessine), c'est la vraie carte elle-même qu'on voit.
 // Sans moteur natif (navigateur, ancien APK) : la petite carte en images d'avant (MiniMap).
 import { Image } from "expo-image";
@@ -50,7 +50,7 @@ function exists(uri: string) {
 }
 
 export function MapSnapshot({ at, height }: { at: { lat: number; lon: number }; height: number }) {
-  const { scheme } = useTheme();
+  const { scheme, colors } = useTheme();
   const [look] = useMapLook();
   const [w, setW] = useState(0);
   const [uri, setUri] = useState<string | null>(null);
@@ -115,9 +115,10 @@ export function MapSnapshot({ at, height }: { at: { lat: number; lon: number }; 
           onReady={onReady}
         />
       ) : null}
-      {/* le point rouge du lieu */}
+      {/* le point du lieu, en bleu (à la couleur de l'appli) avec son halo, comme la maquette */}
       <View pointerEvents="none" style={styles.dotWrap}>
-        <View style={styles.dot} />
+        <View style={[styles.halo, { backgroundColor: colors.brandPrimary + "33" }]} />
+        <View style={[styles.dot, { backgroundColor: colors.brandPrimary }]} />
       </View>
     </View>
   );
@@ -125,5 +126,6 @@ export function MapSnapshot({ at, height }: { at: { lat: number; lon: number }; 
 
 const styles = StyleSheet.create({
   dotWrap: { position: "absolute", left: 0, top: 0, right: 0, bottom: 0, alignItems: "center", justifyContent: "center" },
-  dot: { width: 16, height: 16, borderRadius: 8, backgroundColor: "#E5262B", borderWidth: 3, borderColor: "#FFFFFF", shadowColor: "#000", shadowOpacity: 0.25, shadowRadius: 3, shadowOffset: { width: 0, height: 1 }, elevation: 3 },
+  halo: { position: "absolute", width: 40, height: 40, borderRadius: 20 },
+  dot: { width: 18, height: 18, borderRadius: 9, borderWidth: 3, borderColor: "#FFFFFF", shadowColor: "#000", shadowOpacity: 0.25, shadowRadius: 3, shadowOffset: { width: 0, height: 1 }, elevation: 3 },
 });

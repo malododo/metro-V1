@@ -9,7 +9,7 @@ import { Text } from "@/src/components/TText";
 
 import { delayText, Device, DirectionGroup, ExtraStop, fetchDirections, Line, MAIN_STOP_ID, patchLine, Place, removeLine, Station, useDevice } from "@/src/api";
 import { iosAlert } from "@/src/components/Dialog";
-import { Group, MenuRow, Row, TINT, ToggleRow, useGrouped } from "@/src/components/IosList";
+import { Group, MenuRow, Row, Separator, TINT, ToggleRow, useGrouped } from "@/src/components/IosList";
 import { Sheet } from "@/src/components/Sheet";
 import { LineBadge } from "@/src/components/ui";
 import { t } from "@/src/i18n";
@@ -45,7 +45,7 @@ const WALK_OPTIONS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 12, 15, 20, 25, 30];
 export function LineSheet({ line: opened, places, onClose }: { line: ScreenLine | null; places: Place[]; onClose: () => void }) {
   const s = useStyles();
   const g = useGrouped();
-  const { colors } = useTheme();
+  const { colors, scheme } = useTheme();
   const router = useRouter();
   const { data: dev } = useDevice();
   const { v } = useMetro();
@@ -78,7 +78,7 @@ export function LineSheet({ line: opened, places, onClose }: { line: ScreenLine 
   const header = (
     <View style={s.head}>
       <View style={s.bigBadge}>
-        <View style={{ transform: [{ scale: 1.3 }] }}>
+        <View style={{ transform: [{ scale: 1.45 }] }}>
           <LineBadge line={line.line} />
         </View>
       </View>
@@ -94,28 +94,31 @@ export function LineSheet({ line: opened, places, onClose }: { line: ScreenLine 
 
   return (
     <Sheet visible title={line.station.name} header={header} grouped onClose={onClose} testID="line-sheet">
-      {/* la bande des directions : un toucher pour changer de sens */}
+      <View style={s.body}>
+      {/* la bande des directions : un toucher pour changer de sens (maquette : collée sous le nom, 14 points) */}
       {groups.length >= 2 ? (
-        <View style={[s.seg, { backgroundColor: colors.surfaceTertiary }]} testID="line-directions">
+        <View style={[s.seg, { backgroundColor: scheme === "dark" ? "#2C2C2E" : "#E1E1E6" }]} testID="line-directions">
           {groups.map((gr) => {
             const on = !line.both && !!line.direction && (gr.names.includes(line.direction) || gr.name === line.direction);
             return (
               <Pressable key={gr.name} testID={`line-dir-${gr.name}`} onPress={() => onDir(gr)} style={[s.segItem, on && [s.segOn, { backgroundColor: g.card }]]}>
-                <Text style={[s.segText, on && s.segTextOn]} numberOfLines={1}>{`→ ${gr.name}`}</Text>
+                <Text style={[s.segText, on && s.segTextOn]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{`→ ${gr.name}`}</Text>
               </Pressable>
             );
           })}
         </View>
       ) : null}
 
-      <Group title="Prochains passages">
+      <Text style={s.gh}>{t("Prochains passages")}</Text>
+      <View style={[s.card, { backgroundColor: g.card }]}>
         <View style={s.times} testID="line-next">
           {next.length ? (
             next.map((x, i) => {
               const d = new Date(x * 1000);
               return (
                 <View key={i} style={s.time}>
-                  <Text style={s.timeMin} numberOfLines={1}>
+                  {/* le premier passage en plus grand, comme la maquette */}
+                  <Text style={[s.timeMin, i === 0 && s.timeFirst]} numberOfLines={1}>
                     {Math.max(0, Math.floor((x - now) / 60))}
                     <Text style={s.timeUnit}> min</Text>
                   </Text>
@@ -127,9 +130,10 @@ export function LineSheet({ line: opened, places, onClose }: { line: ScreenLine 
             <Text style={s.noTimes}>{t("Pas de passage pour le moment")}</Text>
           )}
         </View>
-      </Group>
+      </View>
 
-      <Group title="Réglages">
+      <Text style={s.gh}>{t("Réglages")}</Text>
+      <Card bg={g.card}>
         <MenuRow
           testID="line-place"
           icon="map-pin"
@@ -151,7 +155,7 @@ export function LineSheet({ line: opened, places, onClose }: { line: ScreenLine 
           onChange={(v) => patchLine(line.id, { walk_minutes: v })}
         />
         <ToggleRow testID="line-visible" icon="monitor" tint={TINT.blue} label="Sur l’écran" sub={line.visible ? undefined : "Gardée en réserve"} value={line.visible} onChange={(v) => patchLine(line.id, { visible: v })} />
-      </Group>
+      </Card>
       {/* 10.0 (Labo, « Prévision du retard ») : le retard habituel de ce créneau, d'après les passages des dernières semaines */}
       {labo.delay_forecast && entry?.delay_hint ? (
         <Group footer="Labo · Estimé d’après les passages en direct notés à cette heure, ces dernières semaines.">
@@ -159,9 +163,10 @@ export function LineSheet({ line: opened, places, onClose }: { line: ScreenLine 
         </Group>
       ) : null}
       {/* 10.0 : la fiche horaire de cette ligne à cette station (semaine, samedi, dimanche) */}
-      <Group>
+      <View style={{ height: 18 }} />
+      <Card bg={g.card}>
         <Row testID="line-timetable" icon="table-2" tint={TINT.teal} label="Fiche horaire" onPress={() => (onClose(), router.push(`/horaires?line=${encodeURIComponent(line.id)}` as any))} />
-      </Group>
+      </Card>
       <Pressable
         testID="line-remove"
         style={({ pressed }) => [s.remove, { backgroundColor: pressed ? colors.surfaceTertiary : g.card }]}
@@ -175,30 +180,52 @@ export function LineSheet({ line: opened, places, onClose }: { line: ScreenLine 
         <Text style={[s.removeText, { color: colors.error }]}>{t("Retirer cette ligne")}</Text>
       </Pressable>
       <Text style={s.noteText}>{t("Enregistré sur le téléphone, envoyé à l’écran dès que possible.")}</Text>
+      </View>
     </Sheet>
+  );
+}
+
+// une carte blanche de réglages, ses lignes séparées par un trait (comme Group, sans sa grande marge au-dessus)
+function Card({ bg, children }: { bg: string; children: React.ReactNode }) {
+  const items = React.Children.toArray(children).filter(Boolean);
+  return (
+    <View style={{ backgroundColor: bg, borderRadius: 22, overflow: "hidden" }}>
+      {items.map((c, i) => (
+        <React.Fragment key={i}>
+          {i ? <Separator /> : null}
+          {c}
+        </React.Fragment>
+      ))}
+    </View>
   );
 }
 
 const MODE_LABEL: Record<string, string> = { metro: "Ligne", rer: "RER", train: "Ligne", bus: "Bus", tram: "Tram" };
 
 const useStyles = makeStyles((c) => ({
-  head: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 2, minHeight: 44 },
-  bigBadge: { width: 40, height: 40, alignItems: "center", justifyContent: "center" },
-  station: { fontFamily: fonts.bold, fontSize: 20, letterSpacing: -0.3, color: c.onSurface },
-  sub: { fontFamily: fonts.regular, fontSize: 14, color: c.muted },
+  // mesures de la maquette (page 12) : nom 22, « Ligne 12 » 15, pastille 44, bande à 14 sous l'en-tête, titres de
+  // groupe 22 au-dessus et 7 au-dessous, 3 passages (le premier 26, les autres 20), cartes séparées de 18
+  head: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 0, minHeight: 44 },
+  bigBadge: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
+  station: { fontFamily: fonts.bold, fontSize: 22, letterSpacing: -0.3, color: c.onSurface },
+  sub: { fontFamily: fonts.regular, fontSize: 15, color: c.muted },
   close: { width: 30, height: 30, borderRadius: 15, alignItems: "center", justifyContent: "center" },
-  seg: { flexDirection: "row", borderRadius: 999, padding: 3 },
+  body: { marginTop: -14, marginHorizontal: -4 },
+  seg: { flexDirection: "row", borderRadius: 999, padding: 3, marginTop: 14 },
   segItem: { flex: 1, borderRadius: 999, paddingVertical: 8, paddingHorizontal: 8, alignItems: "center" },
-  segOn: { shadowColor: "#000", shadowOpacity: 0.12, shadowRadius: 6, shadowOffset: { width: 0, height: 2 }, elevation: 2 },
-  segText: { fontFamily: fonts.medium, fontSize: 14, color: c.onSurface },
+  segOn: { shadowColor: "#000", shadowOpacity: 0.12, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 2 },
+  segText: { fontFamily: fonts.medium, fontSize: 15, color: c.onSurface },
   segTextOn: { fontFamily: fonts.semibold },
-  times: { flexDirection: "row", paddingVertical: 12, paddingHorizontal: 8 },
-  time: { flex: 1, alignItems: "center", gap: 2 },
-  timeMin: { fontFamily: fonts.bold, fontSize: 22, color: c.onSurface },
-  timeUnit: { fontFamily: fonts.semibold, fontSize: 13 },
-  timeClock: { fontFamily: fonts.regular, fontSize: 12, color: c.muted },
+  gh: { fontFamily: fonts.regular, fontSize: 13, color: c.muted, textTransform: "uppercase", letterSpacing: 0.3, paddingHorizontal: 20, paddingTop: 22, paddingBottom: 7 },
+  card: { borderRadius: 22, overflow: "hidden" },
+  times: { flexDirection: "row", paddingVertical: 14, paddingHorizontal: 6, alignItems: "flex-end" },
+  time: { flex: 1, alignItems: "center" },
+  timeMin: { fontFamily: fonts.bold, fontSize: 20, letterSpacing: -0.4, color: c.onSurface },
+  timeFirst: { fontSize: 26 },
+  timeUnit: { fontFamily: fonts.semibold, fontSize: 13, letterSpacing: 0 },
+  timeClock: { fontFamily: fonts.regular, fontSize: 12, color: c.muted, marginTop: 1 },
   noTimes: { flex: 1, textAlign: "center", fontFamily: fonts.regular, fontSize: 15, color: c.muted, paddingVertical: 4 },
-  remove: { borderRadius: 22, minHeight: 48, alignItems: "center", justifyContent: "center", marginTop: 16 },
+  remove: { borderRadius: 22, minHeight: 50, alignItems: "center", justifyContent: "center", marginTop: 18 },
   removeText: { fontFamily: fonts.regular, fontSize: 17 },
-  noteText: { fontFamily: fonts.regular, fontSize: 12, color: c.muted, paddingHorizontal: 16, marginTop: 2 },
+  noteText: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 17, color: c.muted, paddingHorizontal: 20, paddingTop: 7 },
 }));
