@@ -188,12 +188,12 @@ export default function PlacePage() {
                 );
               };
               const subOf = (y: typeof x, withMore: boolean) => (
-                <Text style={s.lineSub} numberOfLines={1}>
+                <Text style={s.lineSub} numberOfLines={2}>
                   {`${y.walk} min ${t("à pied")}`}
                   {isFollowed(y) ? ` · ${t("la station que vous suivez")}` : null}
                   {withMore && more ? (
                     <Text style={{ color: colors.brandPrimary }} onPress={() => setOpened(open ? null : x.id)} testID={`place-stop-others-${i}`}>
-                      {` · ${t(`et ${more.list.length} autres arrêts du ${more.code}`)} ${open ? "⌃" : "›"}`}
+                      {` · ${t(more.list.length > 1 ? `et ${more.list.length} autres arrêts du ${more.code}` : `et 1 autre arrêt du ${more.code}`)} ${open ? "⌃" : "›"}`}
                     </Text>
                   ) : null}
                   {y.lines.length > 2 ? <Text style={{ color: colors.brandPrimary }}>{` · +${y.lines.length - 2} ${t("lignes")}`}</Text> : null}

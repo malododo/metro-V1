@@ -5,7 +5,9 @@
 // et infos (mise à jour, nouveautés, aide, présentation, à propos). La recherche trouve un réglage des deux côtés.
 // Le test frontend/scripts/check-settings.js échoue si une même page est listée ici et dans Réglages de l'écran.
 import Lucide from "@react-native-vector-icons/lucide";
+import Constants from "expo-constants";
 import { useAppUpdate } from "@/src/appUpdates";
+import { useBetaToken } from "@/src/beta";
 import { useRouter } from "expo-router";
 import { View } from "react-native";
 import { Text } from "@/src/components/TText";
@@ -46,6 +48,7 @@ export default function Settings() {
   const preset = prefs ? notifPreset(prefs) : "normal";
   const nLabo = laboCount(labo);
 
+  const beta = useBetaToken();
   return (
     <SubPage title="Réglages" back="Accueil" testID="settings-screen">
       {/* chercher un réglage, des deux côtés : un mot suffit (« alarme », « nuit », « police », « WhatsApp »…) */}
@@ -118,6 +121,11 @@ export default function Settings() {
           <Group>
             <Row testID="row-about" icon="info" tint={TINT.gray} label="À propos" value={`${INTERFACE_NAME} ${(CHANGELOG[0]?.version ?? "").split(".")[0]}`} badge={appUpdate.state === "available" || appUpdate.state === "ready" ? 1 : undefined} onPress={() => router.push("/reglages/apropos")} />
           </Group>
+          {/* V12 (point 23, choix 2) : la signature, deux petites lignes grises : la fin de la page se voit */}
+          <View style={s.sign} testID="settings-signature">
+            <Text style={s.signText}>{`OptiGo ${INTERFACE_NAME} ${Constants.expoConfig?.version ?? ""}${beta ? ` · ${t("bêta")}` : ""}`}</Text>
+            <Text style={s.signText}>{t("Fait à Paris, pour les quais du monde entier")}</Text>
+          </View>
         </>
       )}
     </SubPage>
@@ -129,6 +137,8 @@ const useStyles = makeStyles((c) => ({
   avatar: { width: 52, height: 52, borderRadius: 26, alignItems: "center", justifyContent: "center" },
   accName: { fontFamily: fonts.semibold, fontSize: 16, color: c.onSurface },
   accSub: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 17, color: c.muted },
+  sign: { alignItems: "center", marginTop: 16, gap: 2 },
+  signText: { fontFamily: fonts.regular, fontSize: 12, color: c.muted, textAlign: "center" },
   betaRow: { flexDirection: "row", alignItems: "center", gap: 8 },
   beta: { borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2 },
   betaText: { fontFamily: fonts.semibold, fontSize: 12, letterSpacing: 0.5 },

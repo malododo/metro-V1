@@ -809,8 +809,11 @@ export default function ScreenEditor() {
               const got = preview?.widgets?.find((x) => x.id === selW.id);
               const data = got?.data && !(got as any).pending ? got : null;
               return (
+                // une case haute (2 × 4, 4 × 4) garde une hauteur raisonnable : on la montre plus étroite, centrée
                 <WalnutFrame testID="case-preview">
-                  {data ? <EinkCase wd={data} style={(selW.settings.style ?? "normal") as any} width={caseW} /> : <View style={{ width: caseW, height: caseW * 0.3 }} />}
+                  <View style={{ alignItems: "center" }}>
+                    {data ? <EinkCase wd={data} style={(selW.settings.style ?? "normal") as any} width={Math.min(caseW, 190 / ((selW.h * 480) / (selW.w * 800)))} /> : <View style={{ width: caseW, height: caseW * 0.3 }} />}
+                  </View>
                 </WalnutFrame>
               );
             })()}
