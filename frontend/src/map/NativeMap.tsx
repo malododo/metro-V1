@@ -111,14 +111,14 @@ export const NativeMap = forwardRef<VectorMapHandle, VectorMapProps>(function Na
     tuneMaps(FLING_BASE_MS, FLING_THRESHOLD);
   }, [labo.engine_fling]);
   const noBase = !!bench?.noBase;
-  const [base, setBase] = useState<BaseInfo | null>(baseInfo);
+  const [ourInfo, setOurInfo] = useState<BaseInfo | null>(baseInfo);
   useEffect(() => {
-    if (!baseInfo) askBase().then((b) => b && setBase(b));
+    if (!baseInfo) askBase().then((b) => b && setOurInfo(b));
   }, []);
   // le fond OptiGo : demandé (Labo ou banc d'essai), prêt sur le serveur, et la carte s'ouvre dans sa zone
   const inBase = (b: BaseInfo | null) =>
     !!b && p.initial.lon >= b.bounds[0] && p.initial.lon <= b.bounds[2] && p.initial.lat >= b.bounds[1] && p.initial.lat <= b.bounds[3];
-  const ourBase = (bench ? !!bench.ourBase : labo.map_base === true) && inBase(base);
+  const ourBase = (bench ? !!bench.ourBase : labo.map_base === true) && inBase(ourInfo);
   const noApp = !!bench?.noApp;
   const reg = useRef<Region>({ center: p.initial, zoom: p.initialZoom, radiusM: 800 });
   const cb = useRef(p);
@@ -147,13 +147,13 @@ export const NativeMap = forwardRef<VectorMapHandle, VectorMapProps>(function Na
       });
     // V13 (essai de fluidité, Labo › « Carte allégée ») : le fond sans ses détails (bâtiments, petites rues, noms
     // de rues, lieux, contours…) : on voit si c'est son poids qui ralentit la carte
-    if (ourBase && base && st.sources?.omt)
+    if (ourBase && ourInfo && st.sources?.omt)
       st.sources.omt = {
         type: "vector",
-        tiles: [`${BACKEND}/api/map/base/{z}/{x}/{y}.pbf?v=${base.version ?? 0}`],
+        tiles: [`${BACKEND}/api/map/base/{z}/{x}/{y}.pbf?v=${ourInfo.version ?? 0}`],
         minzoom: 0,
         maxzoom: 14,
-        bounds: base.bounds,
+        bounds: ourInfo.bounds,
         attribution: st.sources.omt.attribution,
       };
     if (lite || noBase)
@@ -178,7 +178,7 @@ export const NativeMap = forwardRef<VectorMapHandle, VectorMapProps>(function Na
     APP_SOURCES.forEach((k) => delete sources[k]);
     delete sources[RAMES_SRC];
     return { base: { ...st, sources, layers: layers.filter((l) => !isApp(l)) }, appLayers: app.filter((l) => l.source !== RAMES_SRC), ramesLayers: app.filter((l) => l.source === RAMES_SRC) };
-  }, [msg, raster, lite, noBase, ourBase, base?.version]);
+  }, [msg, raster, lite, noBase, ourBase, ourInfo?.version]);
   const srcOpts = (msg.style as any).sources as Record<string, any>;
 
   // ------------------------------------------------------------ les données (réseau, bus, Vélib', arrêts, rames)
