@@ -158,9 +158,15 @@ export async function refreshWidget(v: DashboardView) {
   const title = [v.line?.code ? (/^\d/.test(v.line.code) ? `M${v.line.code}` : v.line.code) : null, v.station].filter(Boolean).join(" · ");
   setCountdown(title || "OptiGo", v.direction ? `→ ${v.direction}` : "", times);
   const d = await withMeeting(widgetData(v), await lastWidgetData());
-  await storage.setItem("widget_data", JSON.stringify(d));
+  // V12.0.2 (fluidité) : redessiner les widgets (des images fabriquées dans l'appli) coûte ; l'accueil relit le serveur
+  // toutes les 30 s, mais on ne redessine que si quelque chose a changé (les minutes, une perturbation…)
+  const json = JSON.stringify(d);
+  if (json === lastDrawn) return;
+  lastDrawn = json;
+  await storage.setItem("widget_data", json);
   await drawAll(d);
 }
+let lastDrawn = "";
 
 /** 10.0 : poser un widget sur l'écran d'accueil (le lanceur demande confirmation). true : la demande est partie ;
  *  false : le lanceur ne sait pas épingler (il faut le poser à la main). Le module de l'appli d'abord, puis celui de
