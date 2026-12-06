@@ -67,8 +67,7 @@ export function PassageCell({ line, entry, testID }: { line: ScreenLine; entry: 
   if (n?.none) {
     return (
       <View style={s.col} testID={testID}>
-        <Text style={s.none}>{t("Pas de")}</Text>
-        <Text style={s.none}>{t("passage")}</Text>
+        <Text style={[s.none, { maxWidth: 64 }]} numberOfLines={2}>{t("Pas de passage")}</Text>
       </View>
     );
   }
