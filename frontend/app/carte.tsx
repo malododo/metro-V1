@@ -165,7 +165,7 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
   const answered = useRef(false);
   const card = useRef(new Animated.Value(sel ? 1 : 0)).current;
   // V12 suite : les fiches du bas suivent le doigt quand on les tire vers le bas (avant : il fallait toucher la carte)
-  const stDrag = useDragToClose(() => setSel(null), !!sel);
+  const stDrag = useDragToClose(() => setSel(null), sel ? (sel.kind === "stop" ? `s:${sel.stop.id}` : `p:${sel.at.lat},${sel.at.lon}`) : null);
   const center = region?.center ?? start;
   const satHere = satelliteHere(center.lat, center.lon);
   const velibOk = velibHere(center.lat, center.lon);
@@ -498,7 +498,8 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
   };
   const riding = ride && !!rame;
   const bottomSheet = riding ? null : deep ? "deep" : iso ? "line" : rame ? "rame" : null;
-  const btDrag = useDragToClose(() => (bottomSheet === "deep" ? setDeep(null) : bottomSheet === "line" ? setIso(null) : closeRame()), !!bottomSheet);
+  // la clé change avec la fiche montrée (fermer la ligne peut laisser la rame) : la nouvelle fiche repart en place
+  const btDrag = useDragToClose(() => (bottomSheet === "deep" ? setDeep(null) : bottomSheet === "line" ? setIso(null) : closeRame()), bottomSheet);
 
   return (
     <View style={[s.page, { backgroundColor: colors.surfaceSecondary }]} testID="map-page">
@@ -895,7 +896,7 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
 
 // V12 suite : une fiche du bas qu'on tire vers le bas (par la barre ou n'importe où) suit le doigt ; au-delà d'un tiers de
 // sa hauteur, ou d'un geste vif, elle se ferme, sinon elle revient en douceur
-function useDragToClose(onClose: () => void, shown: boolean) {
+function useDragToClose(onClose: () => void, shown: string | null) {
   const y = useRef(new Animated.Value(0)).current;
   const h = useRef(320);
   const close = useRef(onClose);

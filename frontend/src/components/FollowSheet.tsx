@@ -26,6 +26,10 @@ export const lineName = (l: Line) => (l.mode === "rer" ? `RER ${l.code}` : `${t(
 export const followLabel = (l: Line) =>
   t(l.mode === "rer" ? `Suivre le RER ${l.code}` : l.mode === "bus" ? `Suivre le bus ${l.code}` : l.mode === "tram" ? `Suivre le tram ${l.code}` : l.mode === "train" ? `Suivre le train ${l.code}` : `Suivre la ligne ${l.code}`);
 
+// V12.0.2 : un arrêt d'« Autour, à pied » (« idfmap:IDFM:71408 ») et la ligne suivie, rangée par le serveur sous son vrai
+// identifiant (« stop_area:IDFM:71408 ») : la même station (même numéro, même ligne)
+const sameStop = (a: string, b: string) => a === b || a.split(":").pop() === b.split(":").pop();
+
 export function FollowSheet({ target, place, followed, onClose, onAdded, addLabel }: { target: FollowTarget | null; place: Place; followed: { stationId: string; lineId: string }[]; onClose: () => void; onAdded?: (id: string) => void; addLabel?: string }) {
   const s = useStyles();
   const g = useGrouped();
@@ -33,7 +37,7 @@ export function FollowSheet({ target, place, followed, onClose, onAdded, addLabe
   const qc = useQueryClient();
   const { data: device } = useDevice();
   const st = target?.station;
-  const firstFree = st?.lines.find((l) => !followed.some((f) => f.stationId === st.id && f.lineId === l.id)) ?? st?.lines[0] ?? null;
+  const firstFree = st?.lines.find((l) => !followed.some((f) => sameStop(f.stationId, st.id) && f.lineId === l.id)) ?? st?.lines[0] ?? null;
   const [line, setLine] = useState<Line | null>(firstFree);
   const [dir, setDir] = useState<string>("both");
   // très loin à pied (une autre ville) : on part de 30 min, à régler (train, voiture…)
@@ -88,7 +92,7 @@ export function FollowSheet({ target, place, followed, onClose, onAdded, addLabe
             <View style={[s.card, { backgroundColor: g.card }]}>
               {st.lines.slice(0, 8).map((l, i) => {
                 const on = line?.id === l.id;
-                const done = followed.some((f) => f.stationId === st.id && f.lineId === l.id);
+                const done = followed.some((f) => sameStop(f.stationId, st.id) && f.lineId === l.id);
                 return (
                   <Pressable key={l.id} testID={`follow-line-${l.code}`} onPress={() => { setLine(l); setDir("both"); }} style={[s.row, i > 0 && s.sepTop]}>
                     <LineBadge line={l} />
