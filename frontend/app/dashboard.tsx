@@ -1488,7 +1488,7 @@ function PhoneLines({ v, onOpen, prefs, overlap, footer, offlineAt, cardRef }: {
           <Pressable key={r.e.line.code} onPress={onOpen} style={({ pressed }: { pressed: boolean }) => [s.lineRowC, { opacity: pressed ? 0.6 : 1 }]} testID={`phone-line-${r.e.line.code}`}>
             <View style={s.badgeC}><LineBadge line={r.e.line} /></View>
             <View style={[s.lineBodyC, (i > 0) && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.divider }]}>
-              <View style={{ flex: 1, gap: 3 }}>
+              <View style={{ flex: 1, gap: 1 }}>
                 <Text style={s.lineNameC} numberOfLines={1}>{r.e.station}{r.e.direction ? ` → ${r.e.direction}` : ""}</Text>
                 {offlineAt != null ? (
                   <View style={s.lineStateRow}>
@@ -1673,16 +1673,18 @@ const useStyles = makeStyles((c) => ({
   linesC: { borderRadius: 22 },
   lineRowC: { flexDirection: "row", alignItems: "center", gap: 13, paddingLeft: 15 },
   badgeC: { transform: [{ scale: 0.92 }] },
-  lineBodyC: { flex: 1, flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 11, paddingRight: 17, minHeight: 64 },
-  lineNameC: { fontFamily: fonts.semibold, fontSize: 16, lineHeight: 20, color: c.onSurface },
+  // V12 (point 24, A · Plus fin) : 56 points par rangée (au lieu d'environ 68), des textes un peu plus petits ;
+  // « Trafic normal » reste dessous, plus petit
+  lineBodyC: { flex: 1, flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 7, paddingRight: 17, minHeight: 56 },
+  lineNameC: { fontFamily: fonts.semibold, fontSize: 15, lineHeight: 19, color: c.onSurface },
   lineStateRow: { flexDirection: "row", alignItems: "center", gap: 6 },
-  stateDotC: { width: 7, height: 7, borderRadius: 3.5 },
-  lineStateC: { fontFamily: fonts.medium, fontSize: 13.5, lineHeight: 18, flexShrink: 1 },
-  lineMinC: { fontFamily: fonts.bold, fontSize: 22, letterSpacing: -0.4, color: c.onSurface },
+  stateDotC: { width: 6, height: 6, borderRadius: 3 },
+  lineStateC: { fontFamily: fonts.medium, fontSize: 12, lineHeight: 16, flexShrink: 1 },
+  lineMinC: { fontFamily: fonts.bold, fontSize: 21, letterSpacing: -0.4, color: c.onSurface },
   lineMinUnitC: { fontFamily: fonts.medium, fontSize: 14, letterSpacing: 0, color: c.onSurface },
   linesFoot: { borderTopWidth: StyleSheet.hairlineWidth, marginLeft: 16 },
   // V12.1 (point 14) : « Autour de moi » en bas de la carte des lignes respire autant que la 1re ligne en haut (+8 pt)
-  aroundBarC: { paddingLeft: 0, paddingRight: 18, paddingTop: 3, paddingBottom: 11, minHeight: 64, gap: 10 },
+  aroundBarC: { paddingLeft: 0, paddingRight: 18, paddingTop: 3, paddingBottom: 9, minHeight: 56, gap: 10 },
   aroundIconC: { width: 22, alignItems: "flex-start" },
   aroundBadgesC: { flexDirection: "row", gap: 12, marginRight: 4 },
   goGlow: { position: "absolute", top: -90, right: -60, width: 240, height: 240, borderRadius: 120, opacity: 0.16 },

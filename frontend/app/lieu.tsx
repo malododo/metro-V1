@@ -62,12 +62,33 @@ export default function PlacePage() {
     placeholderData: (prev) => prev,
   });
   const limit = reach === "plus" ? 999 : Number(reach);
-  const stops = useMemo(() => aroundList(q.data?.stations ?? [], pace, 40).filter((x) => x.walk <= limit).slice(0, 15), [q.data, pace, limit]);
+  const allStops = useMemo(() => aroundList(q.data?.stations ?? [], pace, 60).filter((x) => x.walk <= limit), [q.data, pace, limit]);
+  const [opened, setOpened] = useState<string | null>(null);
   if (!place) return <SubPage title={t("Lieu")} back="Mes lieux"><Text style={s.lead}>{t("Ce lieu n’existe plus.")}</Text></SubPage>;
   const lines = screenLines(m.device).filter((l) => l.placeId === place.id);
   const followed = lines.map((l) => ({ stationId: l.station.id, lineId: l.line.id }));
   const isFollowed = (st: { id: string; name: string }) => lines.some((l) => l.station.id === st.id || norm(l.station.name) === norm(st.name));
   const live = new Map((m.v?.transit ?? []).map((e) => [e.id, e]));
+  // V12 (point 25, A · Un arrêt par ligne) : seul l'arrêt le plus proche de chaque ligne ; la station suivie reste en
+  // haut avec sa coche ; « et 8 autres arrêts du 40 » ouvre les autres arrêts de cette ligne, juste dessous
+  const lk = (l: { mode?: string; code: string }) => `${l.mode ?? ""}:${l.code}`;
+  const kept: typeof allStops = [];
+  const covered = new Set<string>();
+  for (const x of [...allStops.filter((y) => isFollowed(y)), ...allStops.filter((y) => !isFollowed(y))]) {
+    if (isFollowed(x) || x.lines.some((l) => !covered.has(lk(l)))) {
+      kept.push(x);
+      x.lines.forEach((l) => covered.add(lk(l)));
+    }
+  }
+  const extra = (x: (typeof allStops)[number]) => {
+    let best: { code: string; list: typeof allStops } | null = null;
+    for (const l of x.lines) {
+      const list = allStops.filter((y) => !kept.includes(y) && y.lines.some((z) => lk(z) === lk(l)));
+      if (list.length && (!best || list.length > best.list.length)) best = { code: l.code, list };
+    }
+    return best;
+  };
+  const stops = kept;
   const changeAddress = () => {
     startPlaceDraft(place, false);
     router.push("/setup/address?purpose=place");
@@ -142,27 +163,54 @@ export default function PlacePage() {
             {q.isLoading ? <Text style={s.empty}>{t("Recherche des arrêts autour…")}</Text> : null}
             {!q.isLoading && !stops.length ? <Text style={s.empty}>{t("Aucun arrêt à cette distance. Essayez plus loin.")}</Text> : null}
             {stops.map((x, i) => {
-              const done = isFollowed(x);
-              return (
-                <React.Fragment key={x.id}>
-                  {i ? <View style={s.sep} /> : null}
+              const more = extra(x);
+              const open = opened === x.id && more;
+              const row = (y: typeof x, key: string, sub: React.ReactNode, inner = false) => {
+                const done = isFollowed(y);
+                return (
                   <Pressable
-                    testID={`place-stop-${i}`}
-                    onPress={() => setFollow({ station: { id: x.id, name: x.name, lat: x.lat, lon: x.lon, distance_m: x.distance_m, lines: x.lines }, walk: x.walk })}
-                    style={({ pressed }) => [s.stop, pressed && { backgroundColor: colors.surfaceTertiary }]}
+                    key={key}
+                    testID={inner ? `place-stop-more-${key}` : `place-stop-${i}`}
+                    onPress={() => setFollow({ station: { id: y.id, name: y.name, lat: y.lat, lon: y.lon, distance_m: y.distance_m, lines: y.lines }, walk: y.walk })}
+                    style={({ pressed }) => [s.stop, inner && { paddingLeft: 30 }, pressed && { backgroundColor: colors.surfaceTertiary }]}
                   >
                     <View style={s.badges}>
-                      {x.lines.slice(0, 2).map((l) => <LineBadge key={`${l.mode}-${l.code}`} line={l} />)}
-                      {x.lines.length > 2 ? <Text style={s.more2}>{`+${x.lines.length - 2}`}</Text> : null}
+                      {y.lines.slice(0, 2).map((l) => <LineBadge key={`${l.mode}-${l.code}`} line={l} />)}
                     </View>
                     <View style={{ flex: 1, gap: 2 }}>
-                      <Text style={s.lineName} numberOfLines={1}>{x.name}</Text>
-                      <Text style={s.lineSub} numberOfLines={1}>{`${x.walk} min ${t("à pied")}`}</Text>
+                      <Text style={s.lineName} numberOfLines={1}>{y.name}</Text>
+                      {sub}
                     </View>
                     <View style={[s.plus, { backgroundColor: done ? colors.success : colors.brandHalo }]}>
                       <Lucide name={done ? "check" : "plus"} size={16} color={done ? "#FFFFFF" : colors.brandPrimary} />
                     </View>
                   </Pressable>
+                );
+              };
+              const subOf = (y: typeof x, withMore: boolean) => (
+                <Text style={s.lineSub} numberOfLines={1}>
+                  {`${y.walk} min ${t("à pied")}`}
+                  {isFollowed(y) ? ` · ${t("la station que vous suivez")}` : null}
+                  {withMore && more ? (
+                    <Text style={{ color: colors.brandPrimary }} onPress={() => setOpened(open ? null : x.id)} testID={`place-stop-others-${i}`}>
+                      {` · ${t(`et ${more.list.length} autres arrêts du ${more.code}`)} ${open ? "⌃" : "›"}`}
+                    </Text>
+                  ) : null}
+                  {y.lines.length > 2 ? <Text style={{ color: colors.brandPrimary }}>{` · +${y.lines.length - 2} ${t("lignes")}`}</Text> : null}
+                </Text>
+              );
+              return (
+                <React.Fragment key={x.id}>
+                  {i ? <View style={s.sep} /> : null}
+                  {row(x, x.id, subOf(x, true))}
+                  {open
+                    ? more!.list.map((y) => (
+                        <React.Fragment key={`o-${y.id}`}>
+                          <View style={s.sep} />
+                          {row(y, y.id, subOf(y, false), true)}
+                        </React.Fragment>
+                      ))
+                    : null}
                 </React.Fragment>
               );
             })}

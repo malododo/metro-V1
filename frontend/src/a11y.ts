@@ -19,12 +19,23 @@ export type A11yPrefs = {
   reduceMotion: boolean; // réduire les animations (le réglage du téléphone compte aussi)
   haptics: boolean; // vibrations au toucher
   speak: boolean; // lecteur d'écran : les départs lus en phrases
+  /** V12 (point 26) : la taille du texte, une glissière à 4 crans (0 Petit, 1 Standard, 2 Grand, 3 Très grand) ;
+   *  absente : d'après l'ancien « Gros texte » */
+  textSize?: number;
 };
 export const DEFAULT_A11Y: A11yPrefs = { bigText: false, contrast: false, reduceMotion: false, haptics: true, speak: true };
+export const TEXT_SIZES: { label: string; k: number }[] = [
+  { label: "Petit", k: 0.9 },
+  { label: "Standard", k: 1 },
+  { label: "Grand", k: 1.15 },
+  { label: "Très grand", k: 1.3 },
+];
+export const textSizeIndex = (p: A11yPrefs = prefs) => (typeof p.textSize === "number" ? Math.max(0, Math.min(3, p.textSize)) : p.bigText ? 2 : 1);
 
 // Ce qui agit déjà dans l'appli. Un chantier qui branche un réglage passe sa valeur à true ; tant qu'elle est à false,
 // la page Accessibilité affiche « bientôt » sous l'interrupteur (pas de réglage qui ne fait rien en silence).
 export const A11Y_WIRED: Record<keyof A11yPrefs, boolean> = {
+  textSize: true, // src/components/TText.tsx
   bigText: true, // src/components/TText.tsx
   contrast: true, // src/theme.ts
   reduceMotion: true, // pages (app/_layout.tsx), feuilles, listes en cascade, cartes qui deviennent pages, minutes (src/motion.ts)
@@ -51,7 +62,7 @@ export function getA11y(): A11yPrefs {
   return prefs;
 }
 export function textScale(): number {
-  return prefs.bigText ? BIG_TEXT_SCALE : 1;
+  return TEXT_SIZES[textSizeIndex()].k;
 }
 export function subscribeA11y(l: () => void) {
   return subscribe(l);

@@ -2,19 +2,23 @@
 // la version installée et sa date ; puis deux ou trois nouveautés, chacune en grande carte : un titre, une phrase, une
 // illustration dessinée (pas de captures de l'appli), les « Nouveau : … » en points, et « Essayer » qui ouvre la
 // fonction. Les corrections et les versions précédentes sont repliées en bas.
-import { useRouter } from "expo-router";
-import { useEffect, useState } from "react";
-import { Pressable, View } from "react-native";
+import Lucide from "@react-native-vector-icons/lucide";
+import { Image } from "expo-image";
+import { useEffect, useState, useSyncExternalStore } from "react";
+import { View } from "react-native";
+
+import { getIcon, iconImage, subscribeIcon } from "@/src/appIcons";
+import { LinesHero } from "@/src/components/LinesHero";
 
 import { Appear } from "@/src/components/Appear";
 import { Group, Row, SubPage, TINT, useGrouped } from "@/src/components/IosList";
-import { ArtKind, NewsArt } from "@/src/components/NewsArt";
+import type { ArtKind } from "@/src/components/NewsArt";
 import { Sheet } from "@/src/components/Sheet";
 import { Text } from "@/src/components/TText";
 import { CHANGELOG } from "@/src/changelog";
-import { locale, t } from "@/src/i18n";
+import { t } from "@/src/i18n";
 import { installedAt, markNewsSeen } from "@/src/news";
-import { fonts, makeStyles, useTheme } from "@/src/theme";
+import { fonts, makeStyles } from "@/src/theme";
 
 // les nouveautés de la version (les corrections sont à part). V11 suite (point 13, maquette « Nouveautés 11.0 ») : trois
 // cartes en tête — les raccourcis à leur place, toutes les gares avec la voie, et « Et aussi » (le reste, en points).
@@ -94,72 +98,99 @@ const FEATURES: Feature[] = [
 ];
 const FIXES = (CHANGELOG[0]?.items ?? []).filter((x) => x.startsWith("Corrections"));
 
+// V12 (point 33, idée A, maquette page 15) : dans le thème d'À propos — « OptiGo Quai » sur les lignes de couleur —, les
+// points forts, puis tout ce qui change dans la V12, rangé par endroit de l'appli ; les corrections et les versions
+// précédentes repliées en bas
+const STRONG: { icon: string | null; tint: string; title: string; sub: string }[] = [
+  { icon: null, tint: "#1C1C1E", title: "Votre icône, partout", sub: "Classique ou Signature, six dessins redessinés ; elle suit dans les applis récentes et les notifications." },
+  { icon: "map", tint: "#34C759", title: "La carte, fluide", sub: "Le fond de votre ville gardé sur le téléphone, un élan plus long et plus doux, des tracés d’un seul trait." },
+  { icon: "map-pin", tint: "#0A84FF", title: "Mes lieux, plus clairs", sub: "Une heure à côté de chaque ligne, même loin ; une fiche de ligne nette, les deux sens en un toucher." },
+  { icon: "sliders-horizontal", tint: "#8E8E93", title: "Des réglages comme sur iPhone", sub: "Apparence et Compte refaits ; l’Aide avec « Signaler un souci » et les vraies questions." },
+];
+const CHANGES: { name: string; icon: string; tint: string; items: string[] }[] = [
+  { name: "Accueil et raccourcis", icon: "layout-grid", tint: "#FF9500", items: ["Changer un raccourci : une galerie avec l’aperçu de chacun", "Le raccourci Carte montre la vraie carte, avec ses lignes", "La page glisse même quand le doigt part d’un raccourci"] },
+  { name: "Mes lieux", icon: "map-pin", tint: "#0A84FF", items: ["Un lieu, une carte : le plan de ses lignes en fondu, puis ses lignes et leurs minutes", "Les prochains passages toujours affichés : les minutes, l’heure prévue, ou « demain »", "La fiche d’une ligne refaite : les deux sens en un toucher, les trois prochains passages", "16 icônes et dix couleurs pour vos lieux, devinées d’après l’adresse", "Autour, à pied : un arrêt par ligne"] },
+  { name: "La carte", icon: "map", tint: "#34C759", items: ["Le fond de votre ville gardé sur le téléphone, téléchargé tout seul en Wi-Fi", "Un élan plus long et plus doux, comme Google Maps", "Rien ne se recharge pendant le geste", "La carte des lignes plus fine et mieux espacée"] },
+  { name: "Votre écran", icon: "monitor", tint: "#FF2D55", items: ["L’aperçu en haut de chaque réglage, sans bulle orange", "L’écran Gare plus aéré, sans bande d’alerte", "Régler une case : la case en haut, la taille en trois boutons", "La page Maison plus courte"] },
+  { name: "Réglages", icon: "sliders-horizontal", tint: "#8E8E93", items: ["Apparence : Clair ou Sombre en vignettes, puis Couleur, Police et Icône", "Compte : votre rond en haut ouvre « Moi »", "Les longues pages raccourcies, des icônes de couleur comme sur iPhone", "Accessibilité, avec un aperçu"] },
+  { name: "Aide, mises à jour et bêta", icon: "circle-help", tint: "#5856D6", items: ["À propos réunit la mise à jour, les nouveautés, l’aide et l’objet", "Aide : « Signaler un souci » en haut, et les vraies questions", "La mise à jour de l’appli, plus claire", "Programme bêta : avec un code, les nouveautés avant tout le monde"] },
+  { name: "Fluidité", icon: "waves", tint: "#30B0C7", items: ["Les mêmes animations partout ; les pages grandissent depuis leur raccourci", "Les feuilles suivent le doigt quand on les tire vers le bas, et redescendent en douceur"] },
+];
+const FIXES12 = ["Votre direction (ligne 2 à Rome)", "Mon écran après Horloge", "Les tracés coupés de la carte"];
+
 export default function WhatsNew() {
   const s = useStyles();
   const g = useGrouped();
-  const router = useRouter();
-  const { colors } = useTheme();
-  const [at, setAt] = useState<number | null>(null);
   const [sheet, setSheet] = useState<"fixes" | "older" | null>(null);
+  const icon = useSyncExternalStore(subscribeIcon, getIcon, getIcon);
   const rel = CHANGELOG[0];
   useEffect(() => {
     markNewsSeen(); // le résumé de l'accueil ne revient plus
-    installedAt(rel?.version ?? "").then(setAt).catch(() => undefined);
+    installedAt(rel?.version ?? "").catch(() => undefined);
   }, [rel?.version]);
-  const when = at ? new Date(at).toLocaleDateString(locale(), { day: "numeric", month: "long" }) : null;
-  const fixes = FIXES.length ? FIXES[0].replace(/^Corrections\s*:\s*/, "").split(/\s*;\s*/) : [];
   return (
-    <SubPage title="Nouveautés" testID="whats-new">
-      <Text style={s.version} testID="whats-new-version">
-        {`OptiGo ${(rel?.version ?? "").replace(/\.0$/, "")}${when ? ` · ${t("installée le")} ${when}` : ""}`}
-      </Text>
+    <SubPage title="Nouveautés" back="À propos" testID="whats-new">
+      <LinesHero testID="whats-new-version" version={t("Version 12 · décembre 2026")} />
 
-      {FEATURES.map((f, i) => (
-        <Appear key={f.title} delay={40 + i * 60}>
-          <View style={[s.card, { backgroundColor: g.card }]} testID={`news-${i}`}>
-            <Text style={s.title}>{t(f.title)}</Text>
-            {f.sub ? <Text style={s.sub}>{t(f.sub)}</Text> : null}
-            {f.art ? (
-              <View style={{ marginTop: 14, marginBottom: f.art === "places" || f.art === "voie" ? -6 : 0 }}>
-                <NewsArt kind={f.art} />
+      <Text style={s.big}>{t("Les points forts")}</Text>
+      {STRONG.map((f, i) => (
+        <Appear key={f.title} delay={40 + i * 50}>
+          <View style={s.feat} testID={`news-${i}`}>
+            {f.icon ? (
+              <View style={[s.featIcon, { backgroundColor: f.tint }]}>
+                <Lucide name={f.icon as any} size={24} color="#FFFFFF" />
               </View>
-            ) : null}
-            {f.notes?.length ? <Text style={s.notesHead}>{t("Notes :")}</Text> : null}
-            {(f.notes ?? f.list ?? []).map((n) => (
-              <View key={n} style={s.note}>
-                <Text style={s.dot}>•</Text>
-                <Text style={s.noteText}>{t(n)}</Text>
-              </View>
-            ))}
-            {f.go ? (
-              <Pressable testID={`news-try-${i}`} onPress={() => router.push(f.go as any)} hitSlop={8} style={{ alignSelf: "flex-start", marginTop: 12 }}>
-                <Text style={[s.go, { color: colors.brandPrimary }]}>{`${t("Essayer")} ›`}</Text>
-              </Pressable>
-            ) : null}
+            ) : (
+              <Image source={iconImage(icon)} style={s.featIcon} contentFit="contain" />
+            )}
+            <View style={{ flex: 1 }}>
+              <Text style={s.featTitle}>{t(f.title)}</Text>
+              <Text style={s.featSub}>{t(f.sub)}</Text>
+            </View>
           </View>
         </Appear>
       ))}
 
+      <Text style={[s.big, { marginTop: 18 }]}>{t("Tout ce qui change")}</Text>
+      {CHANGES.map((c) => (
+        <View key={c.name}>
+          <View style={s.secHead}>
+            <View style={[s.secIcon, { backgroundColor: c.tint }]}>
+              <Lucide name={c.icon as any} size={16} color="#FFFFFF" />
+            </View>
+            <Text style={s.secName}>{t(c.name)}</Text>
+          </View>
+          <View style={[s.secCard, { backgroundColor: g.card }]}>
+            {c.items.map((x, k) => (
+              <View key={x} style={[s.item, k > 0 && s.itemSep]}>
+                <View style={[s.itemDot, { backgroundColor: c.tint }]} />
+                <Text style={s.itemText}>{t(x)}</Text>
+              </View>
+            ))}
+          </View>
+        </View>
+      ))}
+
       {/* repliés : les corrections et les versions précédentes */}
       <Group>
-        <Row testID="news-fixes" icon="check" tint={TINT.green} label={`${fixes.length} ${t("corrections")}`} sub={fixes.slice(0, 2).map((x) => t(x.charAt(0).toUpperCase() + x.slice(1))).join(" · ")} onPress={() => setSheet("fixes")} />
+        <Row testID="news-fixes" icon="check" tint={TINT.green} label={`${FIXES12.length} ${t("corrections")}`} sub={FIXES12.map((x, i) => (i ? t(x).charAt(0).toLowerCase() + t(x).slice(1) : t(x))).join(", ")} onPress={() => setSheet("fixes")} />
         <Row testID="news-older" icon="clock" tint={TINT.gray} label="Versions précédentes" onPress={() => setSheet("older")} />
       </Group>
       <View style={{ height: 30 }} />
 
       <Sheet visible={sheet === "fixes"} title={t("Corrections")} onClose={() => setSheet(null)} testID="news-fixes-sheet">
         <View style={{ gap: 10, paddingBottom: 8 }}>
-          {fixes.map((x) => (
+          {FIXES12.map((x) => (
             <View key={x} style={s.note}>
               <Text style={s.dot}>•</Text>
-              <Text style={s.noteText}>{t(x.charAt(0).toUpperCase() + x.slice(1))}</Text>
+              <Text style={s.noteText}>{t(x)}</Text>
             </View>
           ))}
         </View>
       </Sheet>
       <Sheet visible={sheet === "older"} title={t("Versions précédentes")} onClose={() => setSheet(null)} testID="news-older-sheet">
         <View style={{ gap: 18, paddingBottom: 8 }}>
-          {CHANGELOG.slice(1).map((r) => (
+          {CHANGELOG.filter((r) => !r.version.startsWith("12")).map((r) => (
             <View key={r.version} style={{ gap: 4 }}>
               <Text style={s.oldTitle}>{`OptiGo ${r.version} · ${t(r.title)}`}</Text>
               <Text style={s.oldDate}>{r.date}</Text>
@@ -178,6 +209,19 @@ export default function WhatsNew() {
 }
 
 const useStyles = makeStyles((c) => ({
+  big: { fontFamily: fonts.bold, fontSize: 20, color: c.onSurface, paddingHorizontal: 14, marginTop: 4, marginBottom: 12 },
+  feat: { flexDirection: "row", gap: 14, paddingHorizontal: 14, marginBottom: 18, alignItems: "flex-start" },
+  featIcon: { width: 46, height: 46, borderRadius: 12, alignItems: "center", justifyContent: "center" },
+  featTitle: { fontFamily: fonts.semibold, fontSize: 16, color: c.onSurface },
+  featSub: { fontFamily: fonts.regular, fontSize: 14, lineHeight: 19, color: c.muted, marginTop: 2 },
+  secHead: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 4, paddingTop: 22, paddingBottom: 8 },
+  secIcon: { width: 26, height: 26, borderRadius: 7, alignItems: "center", justifyContent: "center" },
+  secName: { fontFamily: fonts.semibold, fontSize: 15, color: c.onSurface },
+  secCard: { borderRadius: 22, overflow: "hidden" },
+  item: { flexDirection: "row", gap: 10, paddingVertical: 10, paddingRight: 16, marginLeft: 16 },
+  itemSep: { borderTopWidth: 0.5, borderTopColor: c.divider },
+  itemDot: { width: 6, height: 6, borderRadius: 3, marginTop: 8 },
+  itemText: { flex: 1, fontFamily: fonts.regular, fontSize: 15, lineHeight: 21, color: c.onSurface },
   version: { paddingHorizontal: 4, marginTop: 2, fontFamily: fonts.regular, fontSize: 17, color: c.muted },
   card: { marginTop: 16, borderRadius: 26, paddingHorizontal: 18, paddingTop: 20, paddingBottom: 18 },
   title: { fontFamily: fonts.bold, fontSize: 23, lineHeight: 28, letterSpacing: -0.4, color: c.onSurface },

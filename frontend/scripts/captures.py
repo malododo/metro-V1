@@ -1876,6 +1876,70 @@ localStorage.setItem("around_open", {json.dumps(json.dumps("0"))});
             page.close()
         except Exception as e:  # noqa: BLE001
             done.append(f"fiche impossible : {e}"[:200])
+    if want("v12e"):
+        # V12, 2e partie : 16 (la feuille d'une case), 21 (Mes lieux affiné), 22 (Mise à jour), 23 (la fin des pages),
+        # 24 (la carte des lignes), 25 (Autour, à pied), 26 (Accessibilité), 27 (À propos, bêta), 33 (Nouveautés)
+        PLE = [{"id": "home", "name": "Domicile", "icon": "house", "address": {"label": "12 rue des Abbesses", "city": "Paris", "lat": 48.8845, "lon": 2.3387}}]
+
+        def with_placese(r, *_):
+            if r.request.method not in ("GET", "POST"):
+                return r.continue_()
+            resp = r.fetch()
+            try:
+                d = resp.json()
+                d["places"] = PLE
+                hp = (d.get("profiles") or {}).get("home") or {}
+                hp["place_id"] = "home"
+                for x in hp.get("extras") or []:
+                    x["place_id"] = "home"
+                return r.fulfill(response=resp, body=json.dumps(d))
+            except Exception:  # noqa: BLE001
+                return r.fulfill(response=resp)
+
+        BETA_ST = json.dumps({"member": True, "token": "tok-captures-quai", "admin": True, "claimable": False, "code": "QUAI-7K2P",
+                              "testers": [{"name": "Malo", "device": "a1", "version": "12.0 bêta", "seen": "2026-12-06T07:00:00Z"},
+                                          {"name": "Léa", "device": "b2", "version": "12.0 bêta", "seen": "2026-12-05T21:00:00Z"},
+                                          {"name": "Hugo", "device": "c3", "version": "11", "seen": "2026-12-03T18:00:00Z"}],
+                              "latest": {"label": "12.0 bêta", "name": "x", "created_at": "2026-12-06T09:20:00Z", "notes": ["La carte plus fluide"]}})
+
+        def v12e(route, name, note, wait=6000, after=None, scrolls=(), beta=False, phone=False):
+            try:
+                c2 = browser.new_context(viewport={"width": 393, "height": 852}, device_scale_factor=2, is_mobile=True, has_touch=True,
+                                         locale="fr-FR", timezone_id="Europe/Paris")
+                c2.add_init_script(INIT + ('localStorage.setItem("beta_token", JSON.stringify("tok-captures-quai"));\n' if beta else "")
+                                   + ("localStorage.setItem('home_page', JSON.stringify('1'));\n" if phone else ""))
+                page = c2.new_page()
+                page.route(re.compile(rf".*/devices/{CODE}(\?.*)?$"), with_placese)
+                if beta:
+                    page.route("**/api/beta/**", lambda r, *_: r.fulfill(status=200, content_type="application/json", body=BETA_ST))
+                page.goto(f"{APP}{route}", wait_until="load", timeout=90000)
+                page.wait_for_timeout(wait)
+                if after:
+                    after(page)
+                shot(page, name, note)
+                for k, dy in enumerate(scrolls):
+                    page.mouse.move(196, 500)
+                    for _ in range(max(1, dy // 300)):
+                        page.mouse.wheel(0, 300)
+                        page.wait_for_timeout(60)
+                    page.wait_for_timeout(900)
+                    shot(page, f"{name}-{k + 2}", f"{note} ({k + 2})")
+                c2.close()
+            except Exception as e:  # noqa: BLE001
+                done.append(f"{route} impossible : {e}"[:200])
+
+        v12e("/screen-editor?screen=home", "v12e-case", "16 · Régler une case : la case en direct, la taille en trois boutons, Afficher : Toujours",
+             wait=7000, after=lambda pg: tap(pg, "slot-1", 1800))
+        v12e("/departs", "v12e-lieux", "21 · Mes lieux affiné : carré 30, lieu 54, ligne 44, plan 46", wait=8000)
+        v12e("/reglages/mise-a-jour", "v12e-maj", "22 · Mise à jour (1 · Les lignes)", beta=True)
+        v12e("/reglages/apropos", "v12e-apropos", "27 · À propos avec les icônes iOS", beta=True, scrolls=(900,))
+        v12e("/settings", "v12e-reglages-bas", "23 · Réglages : la page s'arrête sous le dernier groupe", after=lambda pg: scroll_all(pg))
+        v12e("/reglages/beta", "v12e-beta", "27 · Programme bêta : le même fond, les lignes avec icônes", beta=True)
+        v12e("/reglages/beta-testeurs", "v12e-testeurs", "27 · Mes testeurs : le code, les testeurs avec leur initiale", beta=True)
+        v12e("/dashboard", "v12e-accueil-lignes", "24 · La carte des lignes de l'accueil, 56 points par rangée", wait=8000, phone=True)
+        v12e("/lieu?id=home", "v12e-autour", "25 · Autour, à pied : un arrêt par ligne", wait=12000, after=lambda pg: scroll_all(pg))
+        v12e("/reglages/accessibilite", "v12e-a11y", "26 · Accessibilité (B) : l'aperçu en haut, la taille du texte en glissière")
+        v12e("/reglages/nouveautes", "v12e-nouveautes", "33 · Nouveautés de la V12 (idée A)", scrolls=(760, 740, 2000))
     if want("sombre"):
         # Le même accueil en sombre (Réglages › Apparence › Sombre)
         dark = browser.new_context(viewport={"width": 393, "height": 852}, device_scale_factor=2, is_mobile=True, has_touch=True,
