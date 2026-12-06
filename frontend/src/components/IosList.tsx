@@ -6,7 +6,9 @@ import { Animated, Easing, Modal, Pressable, ScrollView, useWindowDimensions, Vi
 import { Text } from "@/src/components/TText";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { reduceMotionNow } from "@/src/a11y";
+import RA, { FadeIn, FadeOut, LayoutAnimationConfig, LinearTransition } from "react-native-reanimated";
+import { haptic, reduceMotionNow } from "@/src/a11y";
+import { DUR } from "@/src/motion";
 import { stillFrame } from "@/src/motion";
 import { ScrollLock } from "@/src/components/ScrollLock";
 import { useKeyboardLift } from "@/src/components/Sheet";
@@ -64,16 +66,27 @@ export function Group({ title, footer, children, testID }: { title?: string; foo
   const s = useStyles();
   const g = useGrouped();
   const items = React.Children.toArray(children).filter(Boolean);
+  const still = !!(globalThis as any).__STATIC || reduceMotionNow();
   return (
     <View style={s.group} testID={testID}>
       {title ? <Text style={s.groupTitle}>{t(title)}</Text> : null}
       <View style={[s.card, { backgroundColor: g.card }]}>
-        {items.map((child, i) => (
-          <CascadeItem key={i}>
-            {child}
-            {i < items.length - 1 ? <View style={s.sep} /> : null}
-          </CascadeItem>
-        ))}
+        {/* V12 (point 18) : la clé de chaque ligne la suit (une ligne retirée se referme, les autres glissent à leur place) */}
+        <LayoutAnimationConfig skipEntering>
+          {items.map((child, i) => (
+            <RA.View
+              key={(child as any)?.key ?? i}
+              layout={still ? undefined : LinearTransition.duration(DUR.close)}
+              entering={still ? undefined : FadeIn.duration(DUR.open)}
+              exiting={still ? undefined : FadeOut.duration(DUR.close)}
+            >
+              <CascadeItem>
+                {child}
+                {i < items.length - 1 ? <View style={s.sep} /> : null}
+              </CascadeItem>
+            </RA.View>
+          ))}
+        </LayoutAnimationConfig>
       </View>
       {footer ? <Text style={s.footer}>{t(footer)}</Text> : null}
     </View>
@@ -126,7 +139,8 @@ export function Row({
   const s = useStyles();
   const { colors } = useTheme();
   return (
-    <Pressable testID={testID} onPress={onPress} disabled={!onPress} style={({ pressed }) => [s.row, pressed && onPress ? { backgroundColor: colors.surfaceTertiary } : null]}>
+    // V12 (point 18) : chaque appui répond — la ligne s'assombrit et la vibration courte
+    <Pressable testID={testID} onPress={onPress ? () => (haptic("select"), onPress()) : undefined} disabled={!onPress} style={({ pressed }) => [s.row, pressed && onPress ? { backgroundColor: colors.surfaceTertiary } : null]}>
       {icon ? <Icon name={icon} tint={tint} /> : null}
       {/* 10.0 : rien n'est coupé — le libellé passe à la ligne, et la valeur se met dessous quand les deux ne
           tiennent pas côte à côte */}

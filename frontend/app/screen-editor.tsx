@@ -89,6 +89,14 @@ function sizeLabel(w: Widget) {
   return `${named ? `${t(named)} · ` : ""}${w.w} × ${w.h}`;
 }
 
+// V12 (point 16) : les trois tailles d'une case, en trois boutons
+const CASE_SIZES = [
+  { w: 2, h: 2, label: "Petite" },
+  { w: 4, h: 2, label: "Demi-écran" },
+  { w: 4, h: 4, label: "Grande" },
+];
+const HOURS_LABEL: Record<string, string> = { "5-12": "Le matin", "12-18": "L’après-midi", "17-23": "Le soir", "22-7": "La nuit" };
+
 // Taille d'une case (8.0) : une rangée de miniatures de l'écran, la case dessinée à chaque taille possible, de la plus
 // petite à la plus grande — on voit tout de suite ce que ça donne. Les tailles qui ne tiennent pas sont pâles.
 // 10.0 : les trois styles d'une case de transport (fiche d'une case › Style), dessinés par l'objet (gCaseStyle)
@@ -164,7 +172,7 @@ export default function ScreenEditor() {
   // la disposition modifiée ici (null : celle du profil, sinon celle que l'écran affiche par défaut)
   const [edited, setLayout] = useState<Widget[] | null>(null);
   const [sel, setSel] = useState<string | null>(null);
-  const [sheet, setSheet] = useState<null | "case" | "type" | "add" | "stop" | "velib" | "weather" | "city" | "countdown">(null);
+  const [sheet, setSheet] = useState<null | "case" | "when" | "type" | "add" | "stop" | "velib" | "weather" | "city" | "countdown">(null);
   // 9.0 : « une case décrite avec ses mots »
   const [addAt, setAddAt] = useState<{ x: number; y: number } | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
@@ -172,6 +180,7 @@ export default function ScreenEditor() {
   const [tab, setTab] = useState<"cases" | "modeles">("cases");
   const { width: screenW } = useWindowDimensions();
   const modelW = (Math.min(screenW, 520) - 32 - 12) / 2; // deux modèles par rangée
+  const caseW = Math.floor(Math.min(screenW, 520) - 40 - 24); // la case en direct, dans le cadre en bois de la feuille
   const styleW = Math.floor((Math.min(screenW, 520) - 40 - 20) / 3 - 12); // trois aperçus de style dans la feuille
   const screenReader = useScreenReader();
 
@@ -780,27 +789,51 @@ export default function ScreenEditor() {
       </Group>
 
       {/* Réglages d'une case : ce qu'elle montre, sa taille, ses options */}
-      <Sheet visible={sheet === "case" && !!selW} title={selW ? `${t("Case")} ${ordered.indexOf(selW) + 1}` : ""} onClose={() => setSheet(null)} testID="case-sheet">
+      {/* V12 (point 16, maquette page 34, choix A) : le nom de la case et « Changer » en haut, la case elle-même en direct
+          dans le cadre en bois, la taille en trois boutons, son contenu, « Afficher : Toujours » (les jours et les heures,
+          pour les rares cases qui en ont besoin), puis « Retirer cette case » */}
+      <Sheet
+        visible={sheet === "case" && !!selW}
+        title={selW ? t(WIDGET_META[selW.type].label) : ""}
+        right={
+          <Text testID="case-type" style={[s.typeChange, { color: colors.brandPrimary }]} onPress={() => setSheet("type")}>
+            {t("Changer")}
+          </Text>
+        }
+        onClose={() => setSheet(null)}
+        testID="case-sheet"
+      >
         {selW ? (
           <>
-            {/* 8.0 : ce que la case montre, en une ligne (comme une ligne de réglage) ; on touche pour changer */}
-            <Pressable
-              testID="case-type"
-              onPress={() => {
-                setSheet("type");
-              }}
-              style={({ pressed }) => [s.typeRow, { backgroundColor: colors.surfaceSecondary }, pressed && { opacity: 0.7 }]}
-            >
-              <View style={[s.typeIcon, { backgroundColor: WIDGET_META[selW.type].tint }]}>
-                <Lucide name={WIDGET_META[selW.type].icon} size={22} color="#FFFFFF" />
-              </View>
-              <View style={{ flex: 1, gap: 2 }}>
-                <Text style={s.typeName} numberOfLines={1}>{t(WIDGET_META[selW.type].label)}</Text>
-                <Text style={s.typeDesc} numberOfLines={2}>{t(WIDGET_META[selW.type].desc)}</Text>
-              </View>
-              <Text style={[s.typeChange, { color: colors.brandPrimary }]}>{t("Changer")}</Text>
-            </Pressable>
-
+            {(() => {
+              const got = preview?.widgets?.find((x) => x.id === selW.id);
+              const data = got?.data && !(got as any).pending ? got : null;
+              return (
+                <WalnutFrame testID="case-preview">
+                  {data ? <EinkCase wd={data} style={(selW.settings.style ?? "normal") as any} width={caseW} /> : <View style={{ width: caseW, height: caseW * 0.3 }} />}
+                </WalnutFrame>
+              );
+            })()}
+            <View style={[s.sizeSeg, { backgroundColor: colors.surfaceTertiary }]} accessibilityRole="radiogroup" testID="case-size">
+              {CASE_SIZES.map((z) => {
+                const on = selW.w === z.w && selW.h === z.h;
+                const ok = canSize(selW, z.w, z.h);
+                return (
+                  <Pressable
+                    key={z.label}
+                    testID={`case-size-${z.w}x${z.h}`}
+                    accessibilityRole="radio"
+                    accessibilityState={{ selected: on, disabled: !ok }}
+                    disabled={!ok}
+                    onPress={() => (haptic("select"), resize(selW, z.w, z.h))}
+                    style={[s.sizeItem, on && [s.sizeOn, { backgroundColor: colors.surface }], !ok && { opacity: 0.35 }]}
+                  >
+                    <Text style={[s.sizeName, on && { fontFamily: fonts.semibold }]}>{t(z.label)}</Text>
+                    <Text style={s.sizeDim}>{`${z.w} × ${z.h}`}</Text>
+                  </Pressable>
+                );
+              })}
+            </View>
             {/* 10.0 : « Style » (cases de transport) : trois aperçus de la case telle que l'objet la dessine. La taille ne
                 se choisit plus ici : elle se règle au doigt sur l'aperçu (avec un lecteur d'écran, les miniatures restent). */}
             {selW.type === "transit" || selW.type === "next" ? (
@@ -836,15 +869,39 @@ export default function ScreenEditor() {
                 </View>
               </>
             ) : null}
-            <Text style={s.footer}>{`${t("Taille")} : ${sizeLabel(selW)}. ${t("Elle se règle au doigt : tirez le coin de la case sur l’aperçu.")}`}</Text>
-            {screenReader ? <SizeStrip w={selW.w} h={selW.h} tint={WIDGET_META[selW.type].tint} can={(w, h) => canSize(selW, w, h)} onPick={(w, h) => resize(selW, w, h)} /> : null}
-
             {(() => {
               const rows = settingRows(selW);
-              return rows && (!Array.isArray(rows) || rows.length) ? <Group title="Contenu">{rows}</Group> : null;
+              const list = rows ? (Array.isArray(rows) ? rows : [rows]) : [];
+              const days: number[] | null = Array.isArray(selW.settings.days) ? selW.settings.days : null;
+              const hours = Array.isArray(selW.settings.hours) ? selW.settings.hours.join("-") : null;
+              const shown = [hours ? t(HOURS_LABEL[hours] ?? `${selW.settings.hours[0]} h – ${selW.settings.hours[1]} h`) : null, days ? days.map((k) => DAY_LETTERS[k]).join(" ") : null].filter(Boolean).join(" · ");
+              return (
+                <Group title={list.length ? "Contenu" : undefined}>
+                  {[
+                    ...list,
+                    <Row key="case-when" testID="case-when" icon="clock" tint={TINT.gray} label="Afficher" value={shown || "Toujours"} onPress={() => setSheet("when")} />,
+                  ]}
+                </Group>
+              );
             })()}
-            {/* 9.0 : quand la case vient sur l'écran (« le mardi », « le matin ») */}
-            <Group title="Quand l’afficher" footer="En dehors de ces jours et de ces heures, la case laisse sa place vide.">
+            <Text
+              testID="case-remove"
+              style={[s.caseRemove, { color: colors.error }]}
+              onPress={() => {
+                removeCase(selW);
+                setSheet(null);
+                setSel(null);
+              }}
+            >
+              {t("Retirer cette case")}
+            </Text>
+          </>
+        ) : null}
+      </Sheet>
+      {/* « Afficher » : les jours et les heures où la case vient sur l'écran (9.0), pour les rares cases qui en ont besoin */}
+      <Sheet visible={sheet === "when" && !!selW} title={t("Afficher")} onClose={() => setSheet("case")} testID="case-when-sheet">
+        {selW ? (
+          <Group footer="En dehors de ces jours et de ces heures, la case laisse sa place vide.">
               <View style={s.choreRow} testID="case-days">
                 <View style={[s.choreDays, { flex: 1, justifyContent: "space-between" }]}>
                   {DAY_LETTERS.map((d, k) => {
@@ -884,21 +941,7 @@ export default function ScreenEditor() {
                 ]}
                 onChange={(v) => setSetting(selW.id, { hours: v === "all" ? null : String(v).split("-").map(Number) })}
               />
-            </Group>
-            <Group>
-              <Row
-                testID="case-remove"
-                label="Retirer cette case"
-                danger
-                chevron={false}
-                onPress={() => {
-                  removeCase(selW);
-                  setSheet(null);
-                  setSel(null);
-                }}
-              />
-            </Group>
-          </>
+          </Group>
         ) : null}
       </Sheet>
       <IconSheet<WidgetType>
@@ -1026,6 +1069,12 @@ const useStyles = makeStyles((c) => ({
   sizeCorner: { borderWidth: 2, borderColor: c.onBrandPrimary },
   inputRow: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 16, paddingVertical: 8 },
   homeLead: { fontFamily: fonts.regular, fontSize: 15, lineHeight: 21, color: c.muted, paddingHorizontal: 4 },
+  sizeSeg: { flexDirection: "row", borderRadius: 12, padding: 3, marginTop: 4 },
+  sizeItem: { flex: 1, alignItems: "center", paddingVertical: 6, borderRadius: 9 },
+  sizeOn: { shadowColor: "#000", shadowOpacity: 0.12, shadowRadius: 6, shadowOffset: { width: 0, height: 2 }, elevation: 2 },
+  sizeName: { fontFamily: fonts.medium, fontSize: 14, color: c.onSurface },
+  sizeDim: { fontFamily: fonts.regular, fontSize: 11, color: c.muted },
+  caseRemove: { fontFamily: fonts.regular, fontSize: 17, paddingHorizontal: 16, paddingVertical: 12 },
   homeTip: { fontFamily: fonts.regular, fontSize: 13, color: c.muted, textAlign: "center", marginTop: -2 },
   sepHead: { fontFamily: fonts.regular, fontSize: 13, color: c.muted, textTransform: "uppercase", letterSpacing: 0.3, paddingHorizontal: 16, marginTop: 6 },
   choreRow: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 10 },

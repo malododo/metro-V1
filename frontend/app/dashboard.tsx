@@ -11,7 +11,7 @@ import { GUIMARD, lineBand } from "@/src/guimard";
 import { useFocusEffect, useRouter } from "expo-router";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useAccount } from "@/src/account";
-import { ActivityIndicator, Animated, BackHandler, Easing, LayoutAnimation, Linking, Platform, Pressable, RefreshControl, ScrollView, StatusBar as RNStatusBar, StyleSheet, View } from "react-native";
+import { ActivityIndicator, Animated, BackHandler, Easing, InteractionManager, LayoutAnimation, Linking, Platform, Pressable, RefreshControl, ScrollView, StatusBar as RNStatusBar, StyleSheet, View } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import { LinearGradient } from "expo-linear-gradient";
 import { Text } from "@/src/components/TText";
@@ -20,6 +20,7 @@ import { InstallHint } from "@/src/components/InstallHint";
 import { Rolling } from "@/src/components/Rolling";
 import { ShakeTrain } from "@/src/components/ShakeTrain";
 import { HomeTour, tourPending, tourRef } from "@/src/components/HomeTour";
+import { OpenFromLayer } from "@/src/components/OpenFrom";
 import { NEWS_VERSION, useNewsCard } from "@/src/news";
 import { useActiveTrip } from "@/src/trip";
 import { PhoneShortcuts, WeatherSheet } from "@/src/components/PhoneShortcuts";
@@ -124,6 +125,19 @@ export default function Dashboard() {
   const g = useGrouped();
   const { colors, scheme } = useTheme();
   const router = useRouter();
+  // V12 (point 18) : les pages ouvertes à l'avance — Réglages et Horaires préparés quand l'accueil est au repos (la Carte
+  // l'est déjà, CarteHost), pour s'ouvrir sans attente
+  useEffect(() => {
+    const id = setTimeout(() => {
+      InteractionManager.runAfterInteractions(() => {
+        try {
+          (router as any).prefetch?.("/settings");
+          (router as any).prefetch?.("/horaires");
+        } catch {}
+      });
+    }, 4000);
+    return () => clearTimeout(id);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const safe = useSafeAreaInsets();
   // V11 suite n°2, bug 1 : l'accueil est dessiné avant que la hauteur de la barre d'état soit connue (marge 0) ; on prend
   // la plus grande des trois mesures, pour que le titre ne passe jamais sous l'heure du téléphone
@@ -1094,6 +1108,7 @@ export default function Dashboard() {
       />
       </View>
       <TileFocusLayer />
+      <OpenFromLayer />
       {laboFlags.fps ? <FpsMeter top={insets.top + 64} /> : null}
       {toast ? (
         <View pointerEvents="box-none" style={[s.toastWrap, { bottom: insets.bottom + 96 }]}>

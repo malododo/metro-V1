@@ -6,7 +6,7 @@
 // `ctx`. Une tuile « allumée » (rappel prévu, message sur l'objet, mode nuit…) prend sa couleur.
 import Lucide from "@react-native-vector-icons/lucide";
 import { useRouter } from "expo-router";
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Platform, StyleProp, StyleSheet, View, ViewStyle } from "react-native";
 
 import * as Location from "expo-location";
@@ -15,6 +15,7 @@ import { Alert, api, fetchJourney, homeAddress, TransitEntry, VelibStation, weat
 import { placedWidgets } from "@/src/widget";
 import { hm } from "@/src/agenda";
 import { MapSnapshot } from "@/src/components/MapSnapshot";
+import { openFrom } from "@/src/components/OpenFrom";
 import { Group, Row, useGrouped } from "@/src/components/IosList";
 import { Sheet } from "@/src/components/Sheet";
 import { Text } from "@/src/components/TText";
@@ -113,7 +114,10 @@ export function PhoneShortcuts({ ctx = {}, testID = "phone-shortcuts", onToast }
   const edit = useTileEdit();
   const editing = edit.owner === "phone";
   const v = m.v;
-  const go = (to: string) => router.push(to as any);
+  // V12 (point 18) : une page ouverte depuis un raccourci grandit depuis sa place (OpenFrom), et y revient en fermant
+  const pressed = useRef<any>(null);
+  const cellRefs = useRef<Record<string, any>>({});
+  const go = (to: string) => openFrom(pressed.current, (u) => router.push(u as any), to);
   const tap = (f: () => void) => () => {
     haptic("select");
     f();
@@ -407,8 +411,8 @@ export function PhoneShortcuts({ ctx = {}, testID = "phone-shortcuts", onToast }
     const big = sizeOf(k) > 0;
     const off = !!ctx.offline && k === "alerts";
     return (
-      <PressableScale testID={`phone-${k}`} disabled={off} onPress={() => (tilePressBlocked() ? undefined : x.onPress())} scaleTo={0.94} style={s.solidInner}>
-        <View collapsable={false} style={[{ width: big ? "100%" : undefined }, off && { opacity: 0.35 }]}>
+      <PressableScale testID={`phone-${k}`} disabled={off} onPress={() => (tilePressBlocked() ? undefined : (pressed.current = cellRefs.current[k] ?? null, x.onPress()))} scaleTo={0.94} style={s.solidInner}>
+        <View ref={(r) => void (cellRefs.current[k] = r)} collapsable={false} style={[{ width: big ? "100%" : undefined }, off && { opacity: 0.35 }]}>
           {solidTile(k)}
         </View>
         {big ? null : <Text style={[s.solidLabel, off && { opacity: 0.4 }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>{x.title}</Text>}

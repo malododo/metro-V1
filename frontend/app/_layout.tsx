@@ -64,7 +64,8 @@ function useBackGuard() {
 function ThemedStack() {
   const { scheme, colors } = useTheme();
   const lang = useLang(); // changer de langue redessine toute l'appli
-  // 10.0 : les pages glissent comme sur iPhone ; « Réduire les animations » : elles apparaissent en fondu
+  // 10.0 : les pages glissent ; « Réduire les animations » : elles apparaissent en fondu. V12 (point 18) : au rythme
+  // d'Android (glissement depuis la droite, 0,3 s ; le retour au doigt depuis le bord est celui du système)
   const reduce = useReduceMotion();
   useBackGuard();
   // 8.0 : changer de langue redessine toute l'appli, mais garde l'historique (on reste sur la page Langue, un seul retour
@@ -93,7 +94,17 @@ function ThemedStack() {
       <React.Fragment key={lang}>
         <StatusBar style={scheme === "dark" ? "light" : "dark"} />
         <PinGate>
-          <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.surface }, animation: reduce ? "fade" : "ios_from_right", freezeOnBlur: true }}>
+          <Stack
+            screenOptions={({ route }: { route: { params?: Record<string, unknown> } }) => ({
+              headerShown: false,
+              contentStyle: { backgroundColor: colors.surface },
+              // V12 (point 18) : une page ouverte depuis un raccourci (« via=tile ») arrive en fondu, par-dessus la carte
+              // qui a grandi depuis le raccourci (src/components/OpenFrom.tsx)
+              animation: reduce || route.params?.via === "tile" ? "fade" : "slide_from_right",
+              animationDuration: DUR_OPEN,
+              freezeOnBlur: true,
+            })}
+          >
             <Stack.Screen name="index" options={{ animation: "fade" }} />
             <Stack.Screen name="dashboard" options={{ animation: "fade" }} />
             <Stack.Screen name="welcome" options={{ animation: "fade" }} />
@@ -190,6 +201,8 @@ function useForegroundSync() {
     };
   }, []);
 }
+
+const DUR_OPEN = 300;
 
 export default function RootLayout() {
   const [prefLoaded, setPrefLoaded] = useState(false);

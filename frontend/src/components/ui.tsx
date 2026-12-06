@@ -9,7 +9,7 @@ import type { Line } from "@/src/api";
 import { t } from "@/src/i18n";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
 import { haptic, reduceMotionNow } from "@/src/a11y";
-import { spring } from "@/src/motion";
+import { DUR, spring } from "@/src/motion";
 
 // Bouton qui s'enfonce un peu sous le doigt et revient avec un léger rebond (comme sur iPhone)
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
@@ -36,11 +36,17 @@ export function PressableScale({
 }) {
   const a = useRef(new Animated.Value(1)).current;
   // « Réduire les animations » : le bouton ne rapetisse plus sous le doigt
-  const to = (v: number) => !reduceMotionNow() && Animated.spring(a, { toValue: v, useNativeDriver: true, speed: 40, bounciness: v === 1 ? 8 : 0 }).start();
+  // V12 (point 18) : l'appui répond en 0,1 s (un léger enfoncement), et la vibration courte au toucher
+  const to = (v: number) =>
+    !reduceMotionNow() &&
+    (v === 1
+      ? Animated.spring(a, { toValue: 1, useNativeDriver: true, speed: 40, bounciness: 8 })
+      : Animated.timing(a, { toValue: v, duration: DUR.press, useNativeDriver: true })
+    ).start();
   return (
     <AnimatedPressable
       testID={testID}
-      onPress={onPress}
+      onPress={onPress ? () => (haptic("select"), onPress()) : undefined}
       onLongPress={onLongPress}
       disabled={disabled}
       hitSlop={hitSlop}

@@ -74,7 +74,11 @@ export default function Search() {
   });
   const addr = useQuery({ queryKey: ["search-addr", deb], enabled: deb.length >= 3, queryFn: () => searchAddress(deb), staleTime: 60000, placeholderData: keepPreviousData });
   const ghost = GHOSTS[norm(deb)];
-  const stations = res.data?.stations ?? [];
+  const allStations = res.data?.stations ?? [];
+  // V12 (point 18) : une longue liste s'affiche au fur et à mesure qu'on défile (12 d'abord, puis 12 de plus)
+  const [shown, setShown] = useState(12);
+  useEffect(() => setShown(12), [deb]);
+  const stations = allStations.slice(0, shown);
   const lines = res.data?.lines ?? [];
   const addresses = (addr.data ?? []).slice(0, 3);
   const nothing = res.isSuccess && !stations.length && !lines.length && !addresses.length && !ghost;
@@ -127,7 +131,15 @@ export default function Search() {
           })}
         </ScrollView>
       ) : null}
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[s.content, { paddingBottom: insets.bottom + 30 }]}>
+      <ScrollView
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={[s.content, { paddingBottom: insets.bottom + 30 }]}
+        scrollEventThrottle={100}
+        onScroll={(e) => {
+          const n = e.nativeEvent;
+          if (shown < allStations.length && n.contentOffset.y + n.layoutMeasurement.height > n.contentSize.height - 400) setShown((x) => x + 12);
+        }}
+      >
         {!deb ? (
           <View style={s.hint}>
             <Lucide name="map" size={34} color={colors.border} />
