@@ -203,6 +203,8 @@ class AppIconModule : Module() {
 
   private fun attachGlide(act: android.app.Activity, mv: android.view.View, map: Any): Boolean {
     return try {
+      // sans scrollBy, pas d'élan à nous : celui du moteur reste (exception → false)
+      map.javaClass.getMethod("scrollBy", Float::class.javaPrimitiveType!!, Float::class.javaPrimitiveType!!)
       // la carte a-t-elle bougé sous le doigt ? (raison 1 = un geste ; les déplacements de l'appli ne comptent pas)
       if (!glideMaps.containsKey(mv)) {
         val ifc = Class.forName("org.maplibre.android.maps.MapLibreMap\$OnCameraMoveStartedListener")
