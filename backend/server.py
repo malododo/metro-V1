@@ -9251,10 +9251,14 @@ def _beta_code() -> str:
 
 
 async def beta_token_ok(token: str) -> bool:
+    if not token or len(token) > 64:
+        return False
     hit = _BETA["tok"].get(token)
     if hit and time.time() - hit[0] < 60:
         return hit[1]
-    ok = bool(token) and await db.beta_testers.find_one({"token": token}, {"_id": 1}) is not None
+    ok = await db.beta_testers.find_one({"token": token}, {"_id": 1}) is not None
+    if len(_BETA["tok"]) > 5000:  # des jetons inventés ne font pas grossir la mémoire
+        _BETA["tok"].clear()
     _BETA["tok"][token] = (time.time(), ok)
     return ok
 
@@ -9269,6 +9273,29 @@ async def beta_promoted() -> frozenset:
     return val
 
 
+# V12.0.2 (sécurité) : l'identifiant d'un téléphone (6 lettres, aussi celui de l'objet, qu'on partage avec sa famille)
+# ne suffit plus pour être l'organisateur. Le téléphone de Malo reçoit une clé secrète (gardée sur lui, jamais dans une
+# adresse ni dans le journal : en-tête X-Beta-Key) ; le serveur n'en garde que l'empreinte. De même, le jeton d'un
+# testeur n'est plus rendu à qui donne seulement son identifiant.
+_beta_join_ip = guard.Window(12, 3600)  # 12 codes essayés par heure depuis une même adresse
+_beta_join_dev = guard.Window(8, 3600)
+
+
+def _key_hash(key: str) -> str:
+    return hashlib.sha256(("optigo-beta:" + key).encode()).hexdigest()
+
+
+def _hs(v) -> Optional[str]:
+    """Un en-tête lu tel quel (appelé sans FastAPI, la valeur par défaut n'est pas une chaîne)."""
+    return v if isinstance(v, str) and v else None
+
+
+def _beta_key_ok(cfg: dict, device: str, key: Optional[str]) -> bool:
+    key = _hs(key)
+    h = cfg.get("admin_key")
+    return bool(device) and cfg.get("admin") == device and bool(h) and bool(key) and hmac.compare_digest(h, _key_hash(key))
+
+
 class BetaJoin(BaseModel):
     device: str = Field(min_length=1, max_length=40)
     code: str = Field(min_length=4, max_length=20)
@@ -9279,14 +9306,24 @@ class BetaDevice(BaseModel):
     device: str = Field(min_length=1, max_length=40)
 
 
+class BetaLeave(BetaDevice):
+    token: str = Field(default="", max_length=64)
+
+
 @api_router.get("/beta/state")
-async def beta_state(request: Request, device: str = "", version: str = "", runtime: str = ""):
+async def beta_state(request: Request, device: str = "", version: str = "", runtime: str = "",
+                     x_beta_key: Optional[str] = Header(default=None), x_beta_token: Optional[str] = Header(default=None)):
+    x_beta_token = _hs(x_beta_token)
     cfg = await db.beta.find_one({"_id": "config"}) or {}
     me = await db.beta_testers.find_one({"device": device}) if device else None
+    admin = _beta_key_ok(cfg, device, x_beta_key)
     if me:
         await db.beta_testers.update_one({"_id": me["_id"]}, {"$set": {"version": version[:20], "seen": datetime.now(timezone.utc)}})
-    admin = bool(device) and cfg.get("admin") == device
-    out = {"member": bool(me), "token": me["token"] if me else None, "admin": admin, "claimable": not cfg.get("admin")}
+    # le jeton n'est rendu qu'à celui qui l'a déjà (ou à l'organisateur, pour son propre téléphone)
+    mine = bool(me) and (admin or (bool(x_beta_token) and hmac.compare_digest(me["token"], x_beta_token)))
+    out = {"member": bool(me), "token": me["token"] if mine else None, "admin": admin, "claimable": not cfg.get("admin"),
+           # le téléphone de l'organisateur d'avant la clé : il la reçoit une fois (/beta/claim)
+           "admin_setup": bool(device) and cfg.get("admin") == device and not cfg.get("admin_key")}
     promoted = await beta_promoted()
     if runtime:
         info = ota.latest_info(runtime, "android", public_url(request), beta=True, promoted=promoted)
@@ -9300,9 +9337,14 @@ async def beta_state(request: Request, device: str = "", version: str = "", runt
 
 
 @api_router.post("/beta/join")
-async def beta_join(body: BetaJoin):
+async def beta_join(body: BetaJoin, request: Request = None):
+    ip = caller_ip(request) if request is not None else "?"
+    if (not guard.local(ip) and _beta_join_ip.blocked(ip)) or _beta_join_dev.blocked(body.device):
+        raise HTTPException(429, "Trop d’essais : réessayez dans une heure.")
     cfg = await db.beta.find_one({"_id": "config"}) or {}
-    if not cfg.get("code") or body.code.strip().upper() != cfg["code"]:
+    if not cfg.get("code") or not hmac.compare_digest(body.code.strip().upper(), cfg["code"]):
+        _beta_join_ip.hit(ip)
+        _beta_join_dev.hit(body.device)
         raise HTTPException(400, "Ce code ne marche pas.")
     me = await db.beta_testers.find_one({"device": body.device})
     if me:
@@ -9315,42 +9357,54 @@ async def beta_join(body: BetaJoin):
 
 
 @api_router.post("/beta/leave")
-async def beta_leave(body: BetaDevice):
+async def beta_leave(body: BetaLeave):
+    """Quitter la bêta : seulement avec son jeton (on ne fait plus partir un autre téléphone avec son identifiant)."""
     me = await db.beta_testers.find_one({"device": body.device})
-    if me:
+    if me and body.token and hmac.compare_digest(me["token"], body.token):
         await db.beta_testers.delete_one({"_id": me["_id"]})
         _BETA["tok"].pop(me["token"], None)
     return {"ok": True}
 
 
 @api_router.post("/beta/claim")
-async def beta_claim(body: BetaDevice):
-    """Le premier téléphone qui le demande devient l'organisateur de la bêta (celui de Malo)."""
+async def beta_claim(body: BetaDevice, x_beta_key: Optional[str] = Header(default=None), x_beta_token: Optional[str] = Header(default=None)):
+    """Le premier téléphone qui le demande devient l'organisateur de la bêta (celui de Malo) et reçoit la clé secrète.
+    Le téléphone déjà organisateur avant la clé la reçoit une seule fois ; ensuite, plus personne ne peut la redemander."""
+    x_beta_key, x_beta_token = _hs(x_beta_key), _hs(x_beta_token)
     cfg = await db.beta.find_one({"_id": "config"}) or {}
     if cfg.get("admin") and cfg["admin"] != body.device:
         raise HTTPException(403, "La bêta a déjà un organisateur.")
-    await db.beta.update_one({"_id": "config"}, {"$set": {"admin": body.device, "code": cfg.get("code") or _beta_code()}}, upsert=True)
-    # V12.1 : l'organisateur est aussi testeur (sans se donner un code à lui-même) ; l'appli reprend le jeton à la relecture
+    if cfg.get("admin_key") and not _beta_key_ok(cfg, body.device, x_beta_key):
+        raise HTTPException(403, "La bêta a déjà un organisateur.")
+    if cfg.get("admin") and not cfg.get("admin_key"):
+        # l'organisateur d'avant la clé : il prouve que c'est bien son téléphone avec son jeton de testeur (que seul son
+        # téléphone a), pas seulement avec l'identifiant
+        me0 = await db.beta_testers.find_one({"device": body.device})
+        if not me0 or not x_beta_token or not hmac.compare_digest(me0["token"], x_beta_token):
+            raise HTTPException(403, "La bêta a déjà un organisateur.")
+    import secrets as _s
+    key = x_beta_key if cfg.get("admin_key") else _s.token_urlsafe(32)
+    await db.beta.update_one({"_id": "config"}, {"$set": {"admin": body.device, "admin_key": _key_hash(key), "code": cfg.get("code") or _beta_code()}}, upsert=True)
+    # V12.1 : l'organisateur est aussi testeur (sans se donner un code à lui-même)
     me = await db.beta_testers.find_one({"device": body.device})
     if not me:
-        import secrets as _s
         token = _s.token_urlsafe(18)
         await db.beta_testers.insert_one({"device": body.device, "name": "Malo", "token": token, "joined": datetime.now(timezone.utc)})
         _BETA["tok"].pop(token, None)
-        return {"ok": True, "token": token}
-    return {"ok": True, "token": me["token"]}
+        return {"ok": True, "token": token, "key": key}
+    return {"ok": True, "token": me["token"], "key": key}
 
 
-async def _beta_admin(device: str) -> dict:
+async def _beta_admin(device: str, key: Optional[str]) -> dict:
     cfg = await db.beta.find_one({"_id": "config"}) or {}
-    if not device or cfg.get("admin") != device:
+    if not _beta_key_ok(cfg, device, key):
         raise HTTPException(403, "Réservé à l’organisateur de la bêta.")
     return cfg
 
 
 @api_router.post("/beta/code")
-async def beta_new_code(body: BetaDevice):
-    await _beta_admin(body.device)
+async def beta_new_code(body: BetaDevice, x_beta_key: Optional[str] = Header(default=None)):
+    await _beta_admin(body.device, x_beta_key)
     code = _beta_code()
     await db.beta.update_one({"_id": "config"}, {"$set": {"code": code}})
     return {"code": code}
@@ -9361,9 +9415,9 @@ class BetaPromote(BetaDevice):
 
 
 @api_router.post("/beta/promote")
-async def beta_promote(body: BetaPromote):
+async def beta_promote(body: BetaPromote, x_beta_key: Optional[str] = Header(default=None)):
     """« Donner à tout le monde » : la bêta (son dossier, ex. « 0007 ») devient la mise à jour de tous."""
-    await _beta_admin(body.device)
+    await _beta_admin(body.device, x_beta_key)
     if not re.fullmatch(r"[0-9]{1,8}", body.name):
         raise HTTPException(400, "Mise à jour inconnue")
     await db.beta.update_one({"_id": "config"}, {"$addToSet": {"promoted": body.name}})
@@ -9372,9 +9426,9 @@ async def beta_promote(body: BetaPromote):
 
 
 @api_router.post("/beta/remove")
-async def beta_remove(body: BetaJoin):
+async def beta_remove(body: BetaJoin, x_beta_key: Optional[str] = Header(default=None)):
     """L'organisateur retire un testeur (code = l'identifiant de son appareil)."""
-    await _beta_admin(body.device)
+    await _beta_admin(body.device, x_beta_key)
     me = await db.beta_testers.find_one({"device": body.code})
     if me:
         await db.beta_testers.delete_one({"_id": me["_id"]})
