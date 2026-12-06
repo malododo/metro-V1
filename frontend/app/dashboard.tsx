@@ -203,6 +203,19 @@ export default function Dashboard() {
   );
   // l'accueil suit la présentation : la bonne page, et défilée jusqu'aux raccourcis de l'écran
   const pageScroll = useRef<(Scroller | null)[]>([]);
+  // V12 (point 11) : où en est le défilement de Mon écran, et la rangée de ses raccourcis (pour la montrer au-dessus de
+  // la feuille « Remplacer », où l'aperçu se pose à sa place)
+  const screenY = useRef(0);
+  const tilesBox = useRef<any>(null);
+  const showTilesAbove = () =>
+    setTimeout(
+      () =>
+        tilesBox.current?.measureInWindow?.((_x: number, y: number) => {
+          const want = insets.top + 72;
+          if (Math.abs(y - want) > 8) pageScroll.current[0]?.scrollTo({ y: Math.max(0, screenY.current + y - want), animated: true });
+        }),
+      60,
+    );
   const onTourStep = useCallback((page: 0 | 1, id: string) => {
     setHomePage(page);
     const sv = pageScroll.current[page];
@@ -772,7 +785,13 @@ export default function Dashboard() {
           {/* V11 (D18, maquette « sc3-ec ») : les tuiles de Mon écran, à votre main — appui long : Changer, Déplacer,
               Retirer, et le coin à tirer pour une tuile en grand (le Réveil montre alors l'heure et son interrupteur) */}
           {/* V11 suite, point 7 : en modification (« Modifier les raccourcis »), on glisse une tuile et on tire son coin */}
-          <View ref={tourRef("tiles")} collapsable={false}>
+          <View
+            ref={(r) => {
+              tourRef("tiles")(r);
+              tilesBox.current = r;
+            }}
+            collapsable={false}
+          >
             <TileGrid
               owner="screen"
               keys={screenTiles}
@@ -801,7 +820,7 @@ export default function Dashboard() {
                 saveTiles(screenTiles.filter((x) => x !== k));
                 flash(`${t(SCREEN_TILES.find((x) => x.key === k)!.label)} ${t("retiré")}`, () => (saveTilesRaw(before.tiles), saveWideTiles(before.wide)));
               }}
-              onChange={(k) => setTilePicker({ replace: k })}
+              onChange={(k) => (setTilePicker({ replace: k }), showTilesAbove())}
               onAdd={openTileAdd}
               canRemove={screenTiles.length > 1}
               sizeName={(n) => t(n ? "Large · toute la ligne" : "Petit · une demi-ligne")}
@@ -1059,11 +1078,13 @@ export default function Dashboard() {
                   pageScroll.current[i] = r;
                 }}
                 style={{ flex: 1 }}
-                contentContainerStyle={[s.content, { paddingBottom: insets.bottom + PILL_TOP + 16 }]}  // V12.1 (point 9) : la page s’arrête 16 points au-dessus de la pilule
+                contentContainerStyle={[s.content, { paddingBottom: insets.bottom + PILL_TOP + 16 + (i === 0 && tilePicker?.replace ? 700 : 0) }]}  // V12.1 (point 9) : la page s’arrête 16 points au-dessus de la pilule
                 showsVerticalScrollIndicator={false}
                 scrollEnabled={!tileEdit.dragging && !tileEdit.focus}
                 refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={inBand ? "#FFFFFF" : colors.muted} progressViewOffset={inBand ? insets.top : 0} />}
                 testID={i === 0 ? "dashboard-scroll" : "phone-scroll"}
+                scrollEventThrottle={32}
+                onScroll={i === 0 ? (e) => (screenY.current = e.nativeEvent.contentOffset.y) : undefined}
               >
                 {i === 0 ? screenPage : phonePage}
               </HomeVScroll>
