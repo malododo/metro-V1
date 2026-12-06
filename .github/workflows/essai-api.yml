@@ -75,7 +75,9 @@ jobs:
             echo "== gradle.properties de maplibre-react-native 11.3.3 :"; cat package/android/gradle.properties 2>/dev/null | grep -i maplibre
             echo "== build.gradle (dépendances) :"; grep -nE "android-sdk|nativeVariant|nativeVersion" package/android/build.gradle | head -20
             echo "== plugin Expo :"; grep -rnE "nativeVariant|nativeVersion" package/plugin package/lib 2>/dev/null | grep -v "\.map:" | head -10
-            echo "== MapLibre.getInstance dans la bibliothèque :"; grep -rn "MapLibre.getInstance" package/android/src | head -5
+            echo "== MapLibre.getInstance dans la bibliothèque :"; grep -rn "getInstance" package/android/src | grep -i maplibre | head -8
+            echo "== plugin Android :"; sed -n 1,80p package/lib/commonjs/plugin/android.js 2>/dev/null | grep -nE "nativeVariant|nativeVersion|gradle|Properties|key|value" | head -20
+            echo "== écouteurs d'images :"; grep -rnE "OnDidFinishRenderingFrame|addOnDidFinishRendering" package/android/src | head -6
             CHEMINS=""
           fi
           # « base » : quelle base l'API utilise (hôte seulement, sans mot de passe) et combien de comptes et d'appareils elle contient
