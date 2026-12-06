@@ -1860,6 +1860,22 @@ localStorage.setItem("around_open", {json.dumps(json.dumps("0"))});
             page.close()
         except Exception as e:  # noqa: BLE001
             done.append(f"remplacer impossible : {e}"[:200])
+    if want("v12d"):
+        # V12 (point 30, refait aux mesures de la maquette) : la fiche de ligne, un sens choisi dans la bande
+        def fiche(pg):
+            tap(pg, "place-line-main", 2500)
+            try:
+                pg.locator('[data-testid^="line-dir-"]').first.click(timeout=8000)
+                pg.wait_for_timeout(2500)
+            except Exception:  # noqa: BLE001
+                pass
+        try:
+            page = open_page(ctx, "/departs", 8000)
+            fiche(page)
+            shot(page, "v12d-fiche-ligne", "30 · La fiche de ligne aux mesures de la maquette : la bande sous le nom, les passages plus grands, moins d'écart")
+            page.close()
+        except Exception as e:  # noqa: BLE001
+            done.append(f"fiche impossible : {e}"[:200])
     if want("sombre"):
         # Le même accueil en sombre (Réglages › Apparence › Sombre)
         dark = browser.new_context(viewport={"width": 393, "height": 852}, device_scale_factor=2, is_mobile=True, has_touch=True,
