@@ -976,14 +976,26 @@ def close_gaps(feats: list[dict], max_m: float = 150.0, max_angle: float = 55.0,
                 e = q[k]
                 if (i, k) in linked or nearest(e, i)[0] <= touch_m:
                     continue  # ce bout touche déjà la ligne
+                # la pointe d'un V (les deux sens d'une ligne qui se rejoignent au terminus, à quelques mètres) : relié au
+                # bout le plus proche d'un autre morceau s'il est à moins de 20 m, quel que soit l'angle
+                tip = min(((math.hypot(P[j][kk][0] - e[0], P[j][kk][1] - e[1]), j, kk) for j in range(len(P)) if j != i for kk in (0, -1)), default=None)
+                if tip and tip[0] <= 20 and (tip[1], tip[2]) not in linked:
+                    _, j, kk = tip
+                    adds.append((i, k, list(parts[j][kk])))
+                    linked.add((j, kk))
+                    continue
                 # l'élan du morceau par ce bout : depuis un point à 30 m (ou le plus loin possible) vers le bout
+                # (un point À 30 m du bout, pris sur le trait — un morceau de 2 points peut faire 400 m)
                 seq = q if k == 0 else q[::-1]
                 inner, run = seq[1], 0.0
                 for a, b in zip(seq, seq[1:]):
-                    run += math.hypot(b[0] - a[0], b[1] - a[1])
-                    inner = b
-                    if run >= 30:
+                    h = math.hypot(b[0] - a[0], b[1] - a[1])
+                    if run + h >= 30 and h > 0:
+                        f = (30 - run) / h
+                        inner = (a[0] + f * (b[0] - a[0]), a[1] + f * (b[1] - a[1]))
                         break
+                    run += h
+                    inner = b
                 vx, vy = e[0] - inner[0], e[1] - inner[1]
                 n = math.hypot(vx, vy)
                 if n < 1:
