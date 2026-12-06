@@ -71,6 +71,7 @@ async def lifespan(_app):
     await db.shared_layouts.create_index("code", unique=True)
     await db.accounts.create_index("email", unique=True)
     await db.crashes.create_index("created_at", expireAfterSeconds=crashes.KEEP_DAYS * 86400)  # V10 : 30 jours au plus
+    await db.perf.create_index("at", expireAfterSeconds=60 * 86400)  # V13 : les bancs d'essai de la carte, 60 jours
     await account_secret()
     # V11 (fluidité du serveur) : pendant les longs calculs faits à part (tracés, stations), la boucle qui répond aux
     # téléphones reprend la main plus souvent (5 ms par défaut : les réponses simples attendaient derrière eux)
@@ -8220,6 +8221,54 @@ def log_mail_config() -> None:
     logger.info("E-mails : SMTP %s, Resend %s%s", f"réglé ({sm['host']}:{sm['port']})" if sm["ready"] else "non réglé",
                 ("réglé" + (" (expéditeur d'essai)" if rs["test_sender"] else "")) if rs["ready"] else "non réglé",
                 "" if not (sm["problems"] or rs["problems"]) else " — " + " ; ".join(sm["problems"] + rs["problems"]))
+
+
+# ---------------------------------------------------------------- V13 : le banc d'essai de la fluidité de la carte
+# Labo › « Mesurer la fluidité de la carte » : la carte se déplace seule sur un parcours, une fois par réglage, et le
+# téléphone envoie les images par seconde de chacun. Gardé 60 jours, lu avec GET /api/perf (rien de personnel : le modèle
+# du téléphone et des nombres).
+_perf_ip = guard.Window(20, 3600)
+
+
+class PerfRow(BaseModel):
+    key: str = Field(max_length=24)
+    label: str = Field(default="", max_length=60)
+    fps: float = 0
+    med: float = 0
+    p95: float = 0
+    worst: float = 0
+    slow: float = 0
+    frames: int = 0
+
+
+class PerfReport(BaseModel):
+    device: str = Field(default="", max_length=40)
+    model: str = Field(default="", max_length=80)
+    os: str = Field(default="", max_length=40)
+    version: str = Field(default="", max_length=20)
+    results: List[PerfRow] = Field(default_factory=list, max_length=12)
+
+
+@api_router.post("/perf")
+async def perf_report(body: PerfReport, request: Request):
+    ip = caller_ip(request) if request is not None else "?"
+    if _perf_ip.hit(ip):
+        raise HTTPException(429, guard.SLOW_DOWN)
+    doc = body.model_dump()
+    doc["at"] = datetime.now(timezone.utc)
+    await db.perf.insert_one(doc)
+    return {"ok": True}
+
+
+@api_router.get("/perf")
+async def perf_list(n: int = 10):
+    """Les derniers bancs d'essai (les plus récents d'abord)."""
+    out = []
+    async for d in db.perf.find({}, {"_id": 0}).sort("at", -1).limit(max(1, min(n, 50))):
+        d["at"] = d["at"].isoformat() if isinstance(d.get("at"), datetime) else d.get("at")
+        d["device"] = (d.get("device") or "")[:3] + "…"
+        out.append(d)
+    return {"runs": out}
 
 
 @api_router.get("/mail/status")

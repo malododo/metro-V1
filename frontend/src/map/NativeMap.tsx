@@ -17,7 +17,7 @@ import { ATTRIBUTION, DEPTHS, VEIL } from "@/src/map/style";
 import { RamesLayer, type RameCenter } from "@/src/map/RamesLayer";
 import { useTheme } from "@/src/theme";
 import { tuneMaps } from "@/modules/app-icon";
-import { noteMapFrame } from "@/src/map/FpsMeter";
+import { noteMapFrame } from "@/src/map/perf";
 import { useLabo } from "@/src/labo";
 import type * as MLT from "@maplibre/maplibre-react-native";
 
@@ -85,8 +85,11 @@ export const NativeMap = forwardRef<VectorMapHandle, VectorMapProps>(function Na
   const busRef = useRef<any>(null);
   const size = useRef({ w: 0, h: 0 });
   const [labo] = useLabo();
-  const texture = Platform.OS === "android" && labo.map_texture === true;
-  const lite = labo.map_lite === true;
+  const bench = p.bench;
+  const texture = Platform.OS === "android" && (bench ? !!bench.texture : labo.map_texture === true);
+  const lite = bench ? !!bench.lite : labo.map_lite === true;
+  const noBase = !!bench?.noBase;
+  const noApp = !!bench?.noApp;
   const reg = useRef<Region>({ center: p.initial, zoom: p.initialZoom, radiusM: 800 });
   const cb = useRef(p);
   cb.current = p;
@@ -114,9 +117,9 @@ export const NativeMap = forwardRef<VectorMapHandle, VectorMapProps>(function Na
       });
     // V13 (essai de fluidité, Labo › « Carte allégée ») : le fond sans ses détails (bâtiments, petites rues, noms
     // de rues, lieux, contours…) : on voit si c'est son poids qui ralentit la carte
-    if (lite)
+    if (lite || noBase)
       st.layers.forEach((l: any) => {
-        if (LITE_OFF.includes(l.id)) l.layout = { ...(l.layout || {}), visibility: "none" };
+        if ((lite && LITE_OFF.includes(l.id)) || (noBase && l.source === "omt")) l.layout = { ...(l.layout || {}), visibility: "none" };
       });
     const layers: any[] = st.layers;
     // chaque couche de l'appli se pose juste sous la couche du style qui la suivait (même ordre que la page)
@@ -136,7 +139,7 @@ export const NativeMap = forwardRef<VectorMapHandle, VectorMapProps>(function Na
     APP_SOURCES.forEach((k) => delete sources[k]);
     delete sources[RAMES_SRC];
     return { base: { ...st, sources, layers: layers.filter((l) => !isApp(l)) }, appLayers: app.filter((l) => l.source !== RAMES_SRC), ramesLayers: app.filter((l) => l.source === RAMES_SRC) };
-  }, [msg, raster, lite]);
+  }, [msg, raster, lite, noBase]);
   const srcOpts = (msg.style as any).sources as Record<string, any>;
 
   // ------------------------------------------------------------ les données (réseau, bus, Vélib', arrêts, rames)
@@ -302,6 +305,7 @@ export const NativeMap = forwardRef<VectorMapHandle, VectorMapProps>(function Na
       // V11 suite n°2 : les tracés de la ville visée se chargent pendant le vol (pas à l'arrivée)
       flyTo: (pt: LatLon, zoom?: number) => (engine.prepare(pt.lat, pt.lon), cam.current?.flyTo({ center: [pt.lon, pt.lat], ...(zoom != null ? { zoom: zoom - 1 } : {}), duration: 1100 })),
       region: () => reg.current,
+      easeTo: (o: { lat: number; lon: number; zoom: number; ms: number }) => cam.current?.easeTo({ center: [o.lon, o.lat], zoom: o.zoom, duration: o.ms }),
       snap: async () => {
         try {
           // MapLibre React Native 11 : createStaticMapImage ; les versions d'avant : takeSnap
@@ -486,7 +490,7 @@ export const NativeMap = forwardRef<VectorMapHandle, VectorMapProps>(function Na
         // et pas moins que l'appli autour d'elle ; sur Android c'est un plafond, que l'écran borne de toute façon
         preferredFramesPerSecond={120}
         androidView={texture ? "texture" : "surface"}
-        onDidFinishRenderingFrame={labo.fps ? noteMapFrame : undefined}
+        onDidFinishRenderingFrame={labo.fps || bench ? noteMapFrame : undefined}
         mapStyle={base}
         attribution={false}
         logo={false}
@@ -522,7 +526,7 @@ export const NativeMap = forwardRef<VectorMapHandle, VectorMapProps>(function Na
       >
         <Camera ref={cam} initialViewState={{ center: [p.initial.lon, p.initial.lat], zoom: p.initialZoom - 1 }} minZoom={2} maxZoom={19} />
         <Images images={TREES} />
-        {APP_SOURCES.map((id) => {
+        {(noApp ? [] : APP_SOURCES).map((id) => {
           const vec = id === "qh-net" && tiles != null;
           const kids = appLayers
             // V12 (point 2) : les 30 couches « Sous la ville » n'existent que quand on l'ouvre (avant : toujours là, cachées)
@@ -552,7 +556,7 @@ export const NativeMap = forwardRef<VectorMapHandle, VectorMapProps>(function Na
             </GeoJSONSource>
           );
         })}
-        <RamesLayer ML={ML} layers={ramesLayers} net={data["qh-net"]} view={rv} solid={!!p.tilt || riding || close} area={area} busy={busy} onCenter={onRameCenter} />
+        {noApp ? null : <RamesLayer ML={ML} layers={ramesLayers} net={data["qh-net"]} view={rv} solid={!!p.tilt || riding || close} area={area} busy={busy} onCenter={onRameCenter} />}
         {/* V12 (carte encore plus fluide) : ma position dessinée par le moteur de carte lui-même (deux cercles), et
             non plus une vue Android posée sur la carte, qui respirait en boucle et se recalculait à chaque image du geste */}
         {p.me ? (

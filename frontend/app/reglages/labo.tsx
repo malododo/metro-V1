@@ -4,7 +4,7 @@
 // Les drapeaux restent sur ce téléphone. En bas, « Signaler un souci » ouvre la feuille commune (journal joint).
 import Lucide from "@react-native-vector-icons/lucide";
 import { useState } from "react";
-import { Pressable, View } from "react-native";
+import { Platform, Pressable, View } from "react-native";
 
 import { Group, Row, SubPage, TINT, useGrouped } from "@/src/components/IosList";
 import { ReportSheet } from "@/src/components/ReportSheet";
@@ -79,6 +79,8 @@ export default function Labo() {
       {/* V12 : l'état du serveur (mémoire, temps de réponse, cartes, alerte par e-mail) */}
       <Group>
         <Row testID="labo-serveur" icon="server" tint={TINT.gray} label="État du serveur" onPress={() => router.push("/reglages/labo-serveur" as any)} />
+        {/* V13 : le banc d'essai de la fluidité de la carte (sur le téléphone, avec le moteur de carte natif) */}
+        {Platform.OS !== "web" ? <Row testID="labo-banc-carte" icon="gauge" tint={TINT.pink} label="Mesurer la fluidité de la carte" onPress={() => router.push("/reglages/banc-carte" as any)} /> : null}
         {/* V12 : les bêta-testeurs, pour l'organisateur de la bêta (ou tant que personne ne l'organise) */}
         {beta.data?.admin || beta.data?.claimable ? (
           <Row testID="labo-beta-testers" icon="users" tint={TINT.indigo} label="Mes testeurs" value={beta.data?.admin ? `${beta.data.testers?.length ?? 0}` : undefined} onPress={() => router.push("/reglages/beta-testeurs" as any)} />

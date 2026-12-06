@@ -36,7 +36,11 @@ export type VectorMapHandle = {
   region: () => Region;
   /** V12 (point 1) : une photo de la carte telle qu'elle est dessinée (un fichier sur le téléphone), si le moteur sait la faire */
   snap?: () => Promise<string | null>;
+  /** V13 (banc d'essai de la fluidité) : un déplacement animé, zoom de la carte elle-même (sans le +1 de l'appli) */
+  easeTo?: (o: { lat: number; lon: number; zoom: number; ms: number }) => void;
 };
+/** V13 : le banc d'essai de la fluidité règle la carte lui-même (sans toucher aux réglages du Labo) */
+export type MapBench = { lite?: boolean; noBase?: boolean; noApp?: boolean; texture?: boolean };
 export type VectorMapProps = {
   initial: LatLon;
   initialZoom: number;
@@ -74,6 +78,8 @@ export type VectorMapProps = {
   onGesture?: () => void;
   onReady?: () => void;
   onFail?: (why: string) => void;
+  /** V13 : le banc d'essai (compte les images, et choisit fond, nos couches et affichage) */
+  bench?: MapBench | null;
   testID?: string;
 };
 
