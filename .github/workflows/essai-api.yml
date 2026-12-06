@@ -66,6 +66,23 @@ jobs:
           PY
             CHEMINS=""
           fi
+          # « ports » : le serveur joint-il le SMTP de Gmail ? (hôte et conteneur, IPv4 et IPv6, 465 et 587)
+          if [ "${CHEMINS%% *}" = ports ]; then
+            for p in 465 587 25; do
+              for f in -4 -6; do timeout 8 bash -c "curl $f -s -o /dev/null --connect-timeout 6 telnet://smtp.gmail.com:$p </dev/null" ; echo "hôte $f port $p : code $?"; done
+            done
+            docker exec deploy-api-1 python -c '
+          import socket
+          for fam, n in ((socket.AF_INET, "IPv4"), (socket.AF_INET6, "IPv6")):
+              for p in (465, 587):
+                  try:
+                      a = socket.getaddrinfo("smtp.gmail.com", p, fam, socket.SOCK_STREAM)[0][4]
+                      s = socket.socket(fam, socket.SOCK_STREAM); s.settimeout(6); s.connect(a); s.close(); print("conteneur", n, p, "OK")
+                  except Exception as e:
+                      print("conteneur", n, p, "ÉCHEC", type(e).__name__, getattr(e, "errno", ""), e)
+          '
+            CHEMINS=""
+          fi
           # « cts:<arrêt> » : la réponse brute du SIRI de la CTS (Strasbourg), lue depuis le conteneur (la clé y reste)
           if [ "${CHEMINS%%:*}" = cts ]; then
             docker exec -e REF="${CHEMINS#cts:}" deploy-api-1 python -c '
