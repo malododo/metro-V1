@@ -77,7 +77,16 @@ jobs:
           d = r.json()
           sd = d.get("ServiceDelivery", {})
           print("ResponseTimestamp", sd.get("ResponseTimestamp"))
-          print("BRUT", json.dumps(d, ensure_ascii=False)[:2500])
+          print("BRUT", json.dumps(d, ensure_ascii=False)[:800])
+          disc = httpx.get("https://api.cts-strasbourg.eu/v1/siri/2.0/stoppoints-discovery", auth=(k, ""), timeout=30).json()
+          txt = json.dumps(disc, ensure_ascii=False)
+          i = txt.find("Homme de Fer")
+          print("DISCO", txt[max(0, i - 700):i + 300])
+          for params in ({"MonitoringRef": os.environ["REF"], "PreviewInterval": "PT1H", "MaximumStopVisits": 6},
+                         {"MonitoringRef": os.environ["REF"], "VehicleMode": "tram"},
+                         {"MonitoringRef": "HOFER", "PreviewInterval": "PT1H"}):
+              r2 = httpx.get("https://api.cts-strasbourg.eu/v1/siri/2.0/stop-monitoring", params=params, auth=(k, ""), timeout=20)
+              print("ESSAI", params, r2.status_code, r2.text[:600])
           '
             CHEMINS=""
           fi
