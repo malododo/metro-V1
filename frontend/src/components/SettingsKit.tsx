@@ -153,9 +153,11 @@ function SearchResults({ q, onGo }: { q: string; onGo: () => void }) {
 const useStyles = makeStyles((c) => ({
   search: { marginTop: 14, height: 44, borderRadius: 14, paddingHorizontal: 12, flexDirection: "row", alignItems: "center", gap: 8 },
   searchInput: { flex: 1, fontFamily: fonts.regular, fontSize: 16, color: c.onSurface, paddingVertical: 0 },
-  switchRow: { minHeight: 48, flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 10 },
+  // V12.0.3 : la même hauteur que les autres rangées (48) — l'interrupteur fait 48 de haut à lui seul ; avec 10 de marge
+  // dessus et dessous, ces rangées faisaient 68 (Accessibilité, Notifications…). La marge va au texte (s'il a 2 lignes)
+  switchRow: { minHeight: 48, flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16 },
   switchIcon: { width: 29, height: 29, borderRadius: 7, alignItems: "center", justifyContent: "center" },
-  switchBody: { flex: 1, gap: 2 },
+  switchBody: { flex: 1, gap: 2, paddingVertical: 10 },
   switchHead: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", columnGap: 8, rowGap: 4 },
   switchLabel: { flexShrink: 1, fontFamily: fonts.regular, fontSize: 16, color: c.onSurface },
   switchSub: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: c.muted },

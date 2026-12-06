@@ -210,7 +210,7 @@ const useStyles = makeStyles((c) => ({
   station: { fontFamily: fonts.bold, fontSize: 22, letterSpacing: -0.3, color: c.onSurface },
   sub: { fontFamily: fonts.regular, fontSize: 15, color: c.muted },
   close: { width: 30, height: 30, borderRadius: 15, alignItems: "center", justifyContent: "center" },
-  body: { marginTop: -14, marginHorizontal: -4 },
+  body: { marginTop: -14 }, // V12.0.3 : plus de marge négative (la liste coupait les coins des cartes sur les côtés)
   seg: { flexDirection: "row", borderRadius: 999, padding: 3, marginTop: 14 },
   segItem: { flex: 1, borderRadius: 999, paddingVertical: 8, paddingHorizontal: 8, alignItems: "center" },
   segOn: { shadowColor: "#000", shadowOpacity: 0.12, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 2 },
