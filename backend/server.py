@@ -4333,6 +4333,11 @@ async def station_directions(station_id: str, line_id: str, lat: Optional[float]
         dirs = MOCK_LINES.get(code, ("", "", []))[2]
         return {"demo": True, "directions": dirs, "groups": [{"name": n, "names": [n], "partial": []} for n in dirs]}
     try:
+        # V12 (correction) : depuis V12, « Autour, à pied » (Mes lieux) donne les arrêts du fichier d'IDFM (« idfmap:IDFM:71408 »),
+        # que PRIM ne connaît pas (404 → « Les deux directions s'afficheront » pour toutes les lignes) : on passe d'abord par
+        # son vrai identifiant, comme pour suivre une ligne
+        if station_id.startswith("idfmap:"):
+            station_id = await resolve_idfmap(station_id, "", lat, lon)
         groups = await prim_direction_groups(station_id, line_id, lat, lon)
         return {"demo": False, "directions": [g["name"] for g in groups], "groups": groups}
     except Exception as e:
@@ -4437,6 +4442,13 @@ async def add_line(device_id: str, body: LineIn, request: Request = None, x_pin:
     La toute première ligne devient le trajet principal."""
     dev = await load_device(device_id, request)
     check_pin(dev, x_pin)
+    # V12 (correction) : un arrêt d'« Autour, à pied » (« idfmap:… ») est rangé sous son vrai identifiant PRIM, pour que
+    # les directions, le plan de la ligne et les horaires le retrouvent ensuite
+    if body.station.id.startswith("idfmap:") and prim_key() is not None:
+        try:
+            body.station.id = await resolve_idfmap(body.station.id, body.station.name, body.station.lat, body.station.lon)
+        except Exception as e:  # noqa: BLE001 — sans PRIM, la ligne est gardée telle quelle
+            logger.info("idfmap %s : %s", body.station.id, e)
     before = dev.to_mongo()
     p = dev.profiles.setdefault("home", Profile(transport_count=1))
     place = next((x for x in dev.places if x.id == body.place_id), None)
