@@ -1,0 +1,21 @@
+--------- beginning of main
+I/ReactNativeJS( 3352): Running "main"
+W/ReactNativeJS( 3352): TaskManager.defineTask: the task "qh-live-trip" was defined after the JavaScript bundle finished loading.
+W/ReactNativeJS( 3352): The call was most likely inside a React component. Components are not mounted when the app is launched in the background. In that case this task will not be defined.
+W/ReactNativeJS( 3352): Call `TaskManager.defineTask` synchronously in the global scope of a module imported at startup.
+W/ReactNativeJS( 3352): TaskManager.defineTask: the task "qh-auto-depart" was defined after the JavaScript bundle finished loading.
+W/ReactNativeJS( 3352): The call was most likely inside a React component. Components are not mounted when the app is launched in the background. In that case this task will not be defined.
+W/ReactNativeJS( 3352): Call `TaskManager.defineTask` synchronously in the global scope of a module imported at startup.
+W/ReactNativeJS( 3352): MapLibre Native [WARN] [Mbgl] {Worker 3}[General]: Invalid geometry in line layer
+W/ReactNativeJS( 3352): MapLibre Native [WARN] [Mbgl] {etroeink.cero7c}[General]: Image 'qh-tree-2E5B3B-18331F' is not present in style, cannot remove
+W/ReactNativeJS( 3352): MapLibre Native [WARN] [Mbgl] {etroeink.cero7c}[General]: Image 'qh-tree-7CC46A-4E8E3E' is not present in style, cannot remove
+I/ReactNativeJS(14338): Running "main"
+W/ReactNativeJS(14338): TaskManager.defineTask: the task "qh-live-trip" was defined after the JavaScript bundle finished loading.
+W/ReactNativeJS(14338): The call was most likely inside a React component. Components are not mounted when the app is launched in the background. In that case this task will not be defined.
+W/ReactNativeJS(14338): Call `TaskManager.defineTask` synchronously in the global scope of a module imported at startup.
+W/ReactNativeJS(14338): TaskManager.defineTask: the task "qh-auto-depart" was defined after the JavaScript bundle finished loading.
+W/ReactNativeJS(14338): The call was most likely inside a React component. Components are not mounted when the app is launched in the background. In that case this task will not be defined.
+W/ReactNativeJS(14338): Call `TaskManager.defineTask` synchronously in the global scope of a module imported at startup.
+W/ReactNativeJS(14338): MapLibre Native [WARN] [Mbgl] {Worker 2}[General]: Invalid geometry in line layer
+W/ReactNativeJS(14338): MapLibre Native [WARN] [Mbgl] {etroeink.cero7c}[General]: Image 'qh-tree-2E5B3B-18331F' is not present in style, cannot remove
+W/ReactNativeJS(14338): MapLibre Native [WARN] [Mbgl] {etroeink.cero7c}[General]: Image 'qh-tree-7CC46A-4E8E3E' is not present in style, cannot remove
