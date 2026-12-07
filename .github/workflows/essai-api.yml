@@ -101,6 +101,11 @@ jobs:
               r2 = httpx.get("https://prim.iledefrance-mobilites.fr/marketplace/estimated-timetable", params={"LineRef": lr}, headers={"apikey": os.environ["PRIM_API_KEY"].strip(), "Accept": "application/json"}, timeout=60)
               n2 = sum(1 for _ in R.journeys(r2.json())) if r2.status_code == 200 else -1
               print("avec LineRef", lr, ": HTTP", r2.status_code, "·", len(r2.content) // 1024, "Ko · courses", n2, "·", r2.text[:300] if n2 <= 0 else "")
+              print("   en-têtes quota :", {k: v for k, v in r2.headers.items() if "limit" in k.lower() or "quota" in k.lower() or "remaining" in k.lower()})
+          print("en-têtes quota (globale) :", {k: v for k, v in r.headers.items() if "limit" in k.lower() or "quota" in k.lower() or "remaining" in k.lower()})
+          r3 = httpx.get("https://prim.iledefrance-mobilites.fr/marketplace/stop-monitoring", params={"LineRef": "STIF:Line::C01382:"}, headers={"apikey": os.environ["PRIM_API_KEY"].strip(), "Accept": "application/json"}, timeout=60)
+          print("stop-monitoring par ligne seule : HTTP", r3.status_code, len(r3.content) // 1024, "Ko", r3.text[:200])
+          print("   en-têtes quota :", {k: v for k, v in r3.headers.items() if "limit" in k.lower() or "quota" in k.lower() or "remaining" in k.lower()})
           js = list(R.journeys(data))
           print("courses :", len(js))
           now = time.time(); lines = collections.Counter(); okq = badq = 0; fut = past = 0; ex = None
