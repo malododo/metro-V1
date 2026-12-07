@@ -135,3 +135,47 @@ def test_codes_essayes_limites(db):
     with pytest.raises(HTTPException) as e:
         run(S.beta_join(S.BetaJoin(device="PIRATE", code="QUAI-ABCD")))
     assert e.value.status_code == 429
+
+
+def test_organisateur_rattache_au_compte(db, monkeypatch):
+    """V13 : l'organisateur retrouve la bêta après une réinstallation (clé perdue) en se reconnectant avec son adresse ;
+    un autre compte, ou un compte à l'adresse non confirmée, n'y a pas droit."""
+    comptes = {"Bearer malo": {"_id": "acc-malo", "verified": True, "name": "Matthew"},
+               "Bearer ami": {"_id": "acc-ami", "verified": True},
+               "Bearer pasconfirme": {"_id": "acc-malo", "verified": False}}
+
+    async def fake_account(authorization):
+        a = comptes.get(S._hs(authorization) or "")
+        if not a:
+            raise HTTPException(401, "Connexion nécessaire")
+        return a
+
+    monkeypatch.setattr(S, "current_account", fake_account)
+    run(db.beta.insert_one({"_id": "config", "code": "QUAI-ABCD"}))
+    # le premier téléphone, connecté, prend la bêta : son compte devient celui de l'organisateur
+    key = run(S.beta_claim(S.BetaDevice(device="MALO01"), authorization="Bearer malo"))["key"]
+    assert run(db.beta.find_one({"_id": "config"}))["admin_account"] == "acc-malo"
+    assert run(S.beta_state(None, device="MALO01", x_beta_key=key))["admin"]
+    # réinstallation : nouvel identifiant, plus de clé ; reconnecté avec son adresse → organisateur et testeur
+    st = run(S.beta_state(None, device="NEUF02", authorization="Bearer malo"))
+    assert st["admin"] and st["member"] and st["token"] and st["code"] == "QUAI-ABCD"
+    assert run(db.beta.find_one({"_id": "config"}))["admin"] == "NEUF02"
+    assert run(S.beta_new_code(S.BetaDevice(device="NEUF02"), authorization="Bearer malo"))["code"].startswith("QUAI-")
+    # un autre compte, ou une adresse pas confirmée, ou personne : rien
+    for auth in ("Bearer ami", "Bearer pasconfirme", None):
+        kw = {"authorization": auth} if auth else {}
+        assert run(S.beta_state(None, device="AUTRE3", **kw))["admin"] is False
+        with pytest.raises(HTTPException):
+            run(S.beta_new_code(S.BetaDevice(device="AUTRE3"), **kw))
+
+
+def test_organisateur_davant_rattache_en_se_connectant(db, monkeypatch):
+    async def fake_account(authorization):
+        if S._hs(authorization) == "Bearer malo":
+            return {"_id": "acc-malo", "verified": True}
+        raise HTTPException(401, "Connexion nécessaire")
+
+    monkeypatch.setattr(S, "current_account", fake_account)
+    run(db.beta.insert_one({"_id": "config", "admin": "MALO01", "admin_key": S._key_hash("cle"), "code": "QUAI-ABCD"}))
+    assert run(S.beta_state(None, device="MALO01", x_beta_key="cle", authorization="Bearer malo"))["admin"]
+    assert run(db.beta.find_one({"_id": "config"}))["admin_account"] == "acc-malo"

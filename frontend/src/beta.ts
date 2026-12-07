@@ -6,7 +6,7 @@ import Constants from "expo-constants";
 import * as Updates from "expo-updates";
 import { useSyncExternalStore } from "react";
 
-import { BACKEND, ensureDeviceId } from "@/src/api";
+import { BACKEND, ensureDeviceId, getToken } from "@/src/api";
 import { updatesAvailable } from "@/src/appUpdates";
 import { storage } from "@/src/utils/storage";
 
@@ -77,6 +77,10 @@ async function headers(): Promise<Record<string, string>> {
   const k = await loadKey();
   if (k) h["X-Beta-Key"] = k;
   if (token) h["X-Beta-Token"] = token;
+  // V13 : le compte connecté — l'organisateur de la bêta est rattaché à son adresse mail (réinstaller l'appli ne lui
+  // fait plus perdre la bêta)
+  const acc = await getToken().catch(() => null);
+  if (acc) h.Authorization = `Bearer ${acc}`;
   return h;
 }
 

@@ -9457,6 +9457,30 @@ def _beta_key_ok(cfg: dict, device: str, key: Optional[str]) -> bool:
     return bool(device) and cfg.get("admin") == device and bool(h) and bool(key) and hmac.compare_digest(h, _key_hash(key))
 
 
+async def _beta_account(authorization: Optional[str]) -> Optional[dict]:
+    """V13 : le compte connecté (en-tête Authorization), s'il y en a un et que son adresse est confirmée ; sinon None."""
+    authorization = _hs(authorization)
+    if not authorization:
+        return None
+    try:
+        acc = await current_account(authorization)
+    except HTTPException:
+        return None
+    return acc if acc.get("verified") else None
+
+
+def _beta_acc_ok(cfg: dict, acc: Optional[dict]) -> bool:
+    """V13 : l'organisateur est rattaché à son compte mail (et plus seulement au téléphone) : réinstaller l'appli ou
+    changer de téléphone ne lui fait plus perdre la bêta, il lui suffit de se reconnecter avec son adresse."""
+    return bool(acc) and bool(cfg.get("admin_account")) and hmac.compare_digest(str(cfg["admin_account"]), str(acc["_id"]))
+
+
+async def _beta_is_admin(cfg: dict, device: str, key: Optional[str], authorization: Optional[str]) -> bool:
+    if _beta_key_ok(cfg, device, key):
+        return True
+    return bool(device) and _beta_acc_ok(cfg, await _beta_account(authorization))
+
+
 class BetaJoin(BaseModel):
     device: str = Field(min_length=1, max_length=40)
     code: str = Field(min_length=4, max_length=20)
@@ -9473,11 +9497,28 @@ class BetaLeave(BetaDevice):
 
 @api_router.get("/beta/state")
 async def beta_state(request: Request, device: str = "", version: str = "", runtime: str = "",
-                     x_beta_key: Optional[str] = Header(default=None), x_beta_token: Optional[str] = Header(default=None)):
+                     x_beta_key: Optional[str] = Header(default=None), x_beta_token: Optional[str] = Header(default=None),
+                     authorization: Optional[str] = Header(default=None)):
     x_beta_token = _hs(x_beta_token)
     cfg = await db.beta.find_one({"_id": "config"}) or {}
     me = await db.beta_testers.find_one({"device": device}) if device else None
+    acc = await _beta_account(authorization)
     admin = _beta_key_ok(cfg, device, x_beta_key)
+    if admin and acc and not cfg.get("admin_account"):
+        # l'organisateur d'avant V13, connecté : son compte devient celui de l'organisateur
+        await db.beta.update_one({"_id": "config"}, {"$set": {"admin_account": str(acc["_id"])}})
+        cfg["admin_account"] = str(acc["_id"])
+    if not admin and device and _beta_acc_ok(cfg, acc):
+        # V13 : l'organisateur sur un téléphone neuf (ou après réinstallation) : reconnu par son compte, ce téléphone
+        # devient le sien et il est testeur d'office
+        admin = True
+        if cfg.get("admin") != device:
+            await db.beta.update_one({"_id": "config"}, {"$set": {"admin": device}})
+        if not me:
+            import secrets as _s
+            await db.beta_testers.insert_one({"device": device, "name": acc.get("name") or "Organisateur", "token": _s.token_urlsafe(18),
+                                             "joined": datetime.now(timezone.utc)})
+            me = await db.beta_testers.find_one({"device": device})
     if me:
         await db.beta_testers.update_one({"_id": me["_id"]}, {"$set": {"version": version[:20], "seen": datetime.now(timezone.utc)}})
     # le jeton n'est rendu qu'à celui qui l'a déjà (ou à l'organisateur, pour son propre téléphone)
@@ -9528,7 +9569,8 @@ async def beta_leave(body: BetaLeave):
 
 
 @api_router.post("/beta/claim")
-async def beta_claim(body: BetaDevice, x_beta_key: Optional[str] = Header(default=None), x_beta_token: Optional[str] = Header(default=None)):
+async def beta_claim(body: BetaDevice, x_beta_key: Optional[str] = Header(default=None), x_beta_token: Optional[str] = Header(default=None),
+                     authorization: Optional[str] = Header(default=None)):
     """Le premier téléphone qui le demande devient l'organisateur de la bêta (celui de Malo) et reçoit la clé secrète.
     Le téléphone déjà organisateur avant la clé la reçoit une seule fois ; ensuite, plus personne ne peut la redemander."""
     x_beta_key, x_beta_token = _hs(x_beta_key), _hs(x_beta_token)
@@ -9545,7 +9587,11 @@ async def beta_claim(body: BetaDevice, x_beta_key: Optional[str] = Header(defaul
             raise HTTPException(403, "La bêta a déjà un organisateur.")
     import secrets as _s
     key = x_beta_key if cfg.get("admin_key") else _s.token_urlsafe(32)
-    await db.beta.update_one({"_id": "config"}, {"$set": {"admin": body.device, "admin_key": _key_hash(key), "code": cfg.get("code") or _beta_code()}}, upsert=True)
+    sets = {"admin": body.device, "admin_key": _key_hash(key), "code": cfg.get("code") or _beta_code()}
+    acc = await _beta_account(authorization)
+    if acc:
+        sets["admin_account"] = str(acc["_id"])  # V13 : rattaché au compte mail de l'organisateur
+    await db.beta.update_one({"_id": "config"}, {"$set": sets}, upsert=True)
     # V12.1 : l'organisateur est aussi testeur (sans se donner un code à lui-même)
     me = await db.beta_testers.find_one({"device": body.device})
     if not me:
@@ -9556,16 +9602,16 @@ async def beta_claim(body: BetaDevice, x_beta_key: Optional[str] = Header(defaul
     return {"ok": True, "token": me["token"], "key": key}
 
 
-async def _beta_admin(device: str, key: Optional[str]) -> dict:
+async def _beta_admin(device: str, key: Optional[str], authorization: Optional[str] = None) -> dict:
     cfg = await db.beta.find_one({"_id": "config"}) or {}
-    if not _beta_key_ok(cfg, device, key):
+    if not await _beta_is_admin(cfg, device, key, authorization):
         raise HTTPException(403, "Réservé à l’organisateur de la bêta.")
     return cfg
 
 
 @api_router.post("/beta/code")
-async def beta_new_code(body: BetaDevice, x_beta_key: Optional[str] = Header(default=None)):
-    await _beta_admin(body.device, x_beta_key)
+async def beta_new_code(body: BetaDevice, x_beta_key: Optional[str] = Header(default=None), authorization: Optional[str] = Header(default=None)):
+    await _beta_admin(body.device, x_beta_key, authorization)
     code = _beta_code()
     await db.beta.update_one({"_id": "config"}, {"$set": {"code": code}})
     return {"code": code}
@@ -9576,9 +9622,9 @@ class BetaPromote(BetaDevice):
 
 
 @api_router.post("/beta/promote")
-async def beta_promote(body: BetaPromote, x_beta_key: Optional[str] = Header(default=None)):
+async def beta_promote(body: BetaPromote, x_beta_key: Optional[str] = Header(default=None), authorization: Optional[str] = Header(default=None)):
     """« Donner à tout le monde » : la bêta (son dossier, ex. « 0007 ») devient la mise à jour de tous."""
-    await _beta_admin(body.device, x_beta_key)
+    await _beta_admin(body.device, x_beta_key, authorization)
     if not re.fullmatch(r"[0-9]{1,8}", body.name):
         raise HTTPException(400, "Mise à jour inconnue")
     await db.beta.update_one({"_id": "config"}, {"$addToSet": {"promoted": body.name}})
@@ -9587,9 +9633,9 @@ async def beta_promote(body: BetaPromote, x_beta_key: Optional[str] = Header(def
 
 
 @api_router.post("/beta/remove")
-async def beta_remove(body: BetaJoin, x_beta_key: Optional[str] = Header(default=None)):
+async def beta_remove(body: BetaJoin, x_beta_key: Optional[str] = Header(default=None), authorization: Optional[str] = Header(default=None)):
     """L'organisateur retire un testeur (code = l'identifiant de son appareil)."""
-    await _beta_admin(body.device, x_beta_key)
+    await _beta_admin(body.device, x_beta_key, authorization)
     me = await db.beta_testers.find_one({"device": body.code})
     if me:
         await db.beta_testers.delete_one({"_id": me["_id"]})
