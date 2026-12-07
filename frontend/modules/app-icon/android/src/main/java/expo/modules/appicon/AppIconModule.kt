@@ -64,8 +64,11 @@ class AppIconModule : Module() {
     val done = ArrayList<String>()
     // chaque méthode « addOnDidFinishRenderingFrame…Listener » de la carte (le nom et les arguments de l'écouteur
     // changent selon les versions du moteur) : on compte chaque appel, quels que soient ses arguments
-    for (m in mv.javaClass.methods) {
-      if (!m.name.startsWith("addOnDidFinishRenderingFrame") || m.parameterTypes.size != 1 || !m.parameterTypes[0].isInterface) continue
+    val cands = mv.javaClass.methods.filter { it.name.startsWith("addOnDidFinishRenderingFrame") && it.parameterTypes.size == 1 && it.parameterTypes[0].isInterface }
+    // un seul écouteur : le moteur prévient par chacun à chaque image (avec les deux, chaque image comptait deux fois) ;
+    // celui avec statistiques de préférence, sinon le premier
+    val pick = cands.firstOrNull { it.parameterTypes[0].simpleName.contains("Stats") } ?: cands.firstOrNull()
+    for (m in listOfNotNull(pick)) {
       try {
         val ifc = m.parameterTypes[0]
         val l = java.lang.reflect.Proxy.newProxyInstance(ifc.classLoader, arrayOf(ifc)) { _, mm, args ->
@@ -123,7 +126,12 @@ class AppIconModule : Module() {
   // ne part que si la carte a vraiment bougé sous le doigt (pas en glissant une fiche posée dessus), avec un seul doigt.
   private var glideOn = true
   private var cacheSet = false
-  private val TAU = 0.36 // s : plus grand = glisse plus loin
+  // V13 : réglables depuis l'appli (setGlideParams), sans nouvel APK. TAU : la durée de la glisse (plus grand = plus loin,
+  // plus doux ; Plans d'Apple ≈ 0,5 s) ; BOOST : la vitesse du doigt multipliée ; MINV / MAXV : px/s
+  @Volatile private var TAU = 0.55
+  @Volatile private var BOOST = 1.0
+  @Volatile private var MINV = 250.0
+  @Volatile private var MAXV = 16000.0
   private val glideMaps = java.util.WeakHashMap<android.view.View, Any>()
   private var glideMap: Any? = null
   private var glideTracker: android.view.VelocityTracker? = null
@@ -167,34 +175,33 @@ class AppIconModule : Module() {
       android.view.MotionEvent.ACTION_UP -> {
         val t = glideTracker ?: return
         t.addMovement(e)
-        t.computeCurrentVelocity(1000, 12000f)
-        var vx = t.xVelocity.toDouble()
-        var vy = t.yVelocity.toDouble()
+        t.computeCurrentVelocity(1000, MAXV.toFloat())
+        var vx = t.xVelocity.toDouble() * BOOST
+        var vy = t.yVelocity.toDouble() * BOOST
+        val upNanos = e.eventTime * 1_000_000L // l'heure du lâcher (même horloge que Choreographer)
         t.recycle()
         glideTracker = null
         val map = glideMap ?: return
-        if (glideMulti || !glideMoved || Math.hypot(vx, vy) < 350.0) return
+        if (glideMulti || !glideMoved || Math.hypot(vx, vy) < MINV) return
         val scroll = try {
           map.javaClass.getMethod("scrollBy", Float::class.javaPrimitiveType!!, Float::class.javaPrimitiveType!!)
         } catch (x: Throwable) {
           return
         }
         val ch = android.view.Choreographer.getInstance()
-        var last = 0L
+        // V13 : la glisse part dès l'image qui suit le lâcher (avant : une image sans bouger, un petit arrêt sec), avec le
+        // chemin déjà parcouru depuis le lâcher
+        var last = upNanos
+        val tau = TAU
         val cb = object : android.view.Choreographer.FrameCallback {
           override fun doFrame(now: Long) {
             if (glideCb !== this) return
-            if (last == 0L) {
-              last = now
-              ch.postFrameCallback(this)
-              return
-            }
             val dt = ((now - last) / 1e9).coerceIn(0.0, 0.05)
             last = now
-            val k = Math.exp(-dt / TAU)
-            // la distance parcourue pendant dt : l'intégrale de v·e^(-t/TAU)
-            val dx = vx * TAU * (1 - k)
-            val dy = vy * TAU * (1 - k)
+            val k = Math.exp(-dt / tau)
+            // la distance parcourue pendant dt : l'intégrale de v·e^(-t/tau)
+            val dx = vx * tau * (1 - k)
+            val dy = vy * tau * (1 - k)
             vx *= k
             vy *= k
             try {
@@ -203,7 +210,7 @@ class AppIconModule : Module() {
               glideCb = null
               return
             }
-            if (Math.hypot(vx, vy) > 20.0) ch.postFrameCallback(this) else glideCb = null
+            if (Math.hypot(vx, vy) > 12.0) ch.postFrameCallback(this) else glideCb = null
           }
         }
         glideCb = cb
@@ -737,6 +744,57 @@ class AppIconModule : Module() {
       glideOn = on
       if (!on) stopGlide()
       true
+    }
+
+    // V13 : les réglages de l'élan, depuis l'appli (Labo › Réglage de l'élan) : durée (s), force, vitesses mini et maxi
+    Function("setGlideParams") { tau: Double, boost: Double, minV: Double, maxV: Double ->
+      TAU = tau.coerceIn(0.15, 2.0)
+      BOOST = boost.coerceIn(0.5, 3.0)
+      MINV = minV.coerceIn(50.0, 2000.0)
+      MAXV = maxV.coerceIn(2000.0, 40000.0)
+      true
+    }
+
+    // V13 : un réglage du moteur de carte par son nom, sur toutes les cartes ouvertes, pour ajuster sans nouvel APK
+    // (cible « map » = MapLibreMap, « ui » = ses UiSettings, « view » = la MapView ; arguments : nombres ou booléens).
+    // Rend ce qui s'est passé, carte par carte.
+    Function("mapTune") { target: String, method: String, args: List<Any?> ->
+      val out = ArrayList<String>()
+      val act = appContext.currentActivity ?: return@Function "pas d'activité"
+      val latch = java.util.concurrent.CountDownLatch(1)
+      act.runOnUiThread {
+        try {
+          for ((v, map) in glideMaps) {
+            val obj: Any? = when (target) {
+              "map" -> map
+              "ui" -> try { map.javaClass.getMethod("getUiSettings").invoke(map) } catch (e: Throwable) { null }
+              else -> v
+            }
+            if (obj == null) { out.add("cible absente"); continue }
+            val m = obj.javaClass.methods.firstOrNull { it.name == method && it.parameterTypes.size == args.size }
+            if (m == null) { out.add("$method absent"); continue }
+            val conv = args.mapIndexed { i, a ->
+              val t = m.parameterTypes[i]
+              when {
+                a == null -> null
+                t == Boolean::class.javaPrimitiveType || t == java.lang.Boolean::class.java -> (a as? Boolean) ?: (a.toString() == "true")
+                t == Int::class.javaPrimitiveType || t == java.lang.Integer::class.java -> (a as Number).toInt()
+                t == Long::class.javaPrimitiveType || t == java.lang.Long::class.java -> (a as Number).toLong()
+                t == Float::class.javaPrimitiveType || t == java.lang.Float::class.java -> (a as Number).toFloat()
+                t == Double::class.javaPrimitiveType || t == java.lang.Double::class.java -> (a as Number).toDouble()
+                else -> a
+              }
+            }
+            val r = m.invoke(obj, *conv.toTypedArray())
+            out.add("ok" + (if (r != null) " → $r" else ""))
+          }
+        } catch (e: Throwable) {
+          out.add("ÉCHEC $e")
+        }
+        latch.countDown()
+      }
+      latch.await(2, java.util.concurrent.TimeUnit.SECONDS)
+      if (out.isEmpty()) "aucune carte" else out.joinToString(" | ")
     }
 
     Function("mapFrames") {

@@ -85,6 +85,7 @@ export default function Labo() {
       <Group>
         <Row testID="labo-serveur" icon="server" tint={TINT.gray} label="État du serveur" onPress={() => router.push("/reglages/labo-serveur" as any)} />
         {/* V13 : le banc d'essai de la fluidité de la carte (sur le téléphone, avec le moteur de carte natif) */}
+        {Platform.OS !== "web" ? <Row testID="labo-elan" icon="move-right" tint={TINT.blue} label="Réglage de l’élan" onPress={() => router.push("/reglages/elan" as any)} /> : null}
         {Platform.OS !== "web" ? <Row testID="labo-banc-carte" icon="gauge" tint={TINT.pink} label="Mesurer la fluidité de la carte" onPress={() => router.push("/reglages/banc-carte" as any)} /> : null}
         {/* V12 : les bêta-testeurs, pour l'organisateur de la bêta (ou tant que personne ne l'organise) */}
         {beta.data?.admin || beta.data?.claimable ? (

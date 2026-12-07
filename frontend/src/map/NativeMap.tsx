@@ -17,6 +17,7 @@ import { ATTRIBUTION, DEPTHS, VEIL } from "@/src/map/style";
 import { RamesLayer, type RameCenter } from "@/src/map/RamesLayer";
 import { useTheme } from "@/src/theme";
 import { tuneMaps } from "@/modules/app-icon";
+import { loadGlide } from "@/src/map/glide";
 import { noteMapFrame } from "@/src/map/perf";
 import { mapBackend, mapFrames, setGlide } from "@/modules/app-icon";
 import { useLabo } from "@/src/labo";
@@ -556,6 +557,7 @@ export const NativeMap = forwardRef<VectorMapHandle, VectorMapProps>(function Na
           // V12 (point 2) : l'élan réglé dès que le style est là (le « chargement fini » de la carte peut ne jamais venir
           // si une tuile manque), puis une seconde fois un peu après, le temps que la vue soit posée dans l'écran
           setGlide(labo.engine_fling !== true); // V13 : l'élan calculé par l'appli (APK V13), sauf Labo › Ancien élan
+          loadGlide(); // V13 : ses réglages (Labo › Réglage de l'élan)
           tuneMaps(FLING_BASE_MS, FLING_THRESHOLD);
           setTimeout(() => tuneMaps(FLING_BASE_MS, FLING_THRESHOLD), 1500);
         }}
