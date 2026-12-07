@@ -808,8 +808,9 @@ export type ServerStatus = {
   prim_ok: boolean | null;
   prim_at: string | null;
   reason: string | null;
-  usage: { passages: number; navitia: number };
-  quota: { passages: number; navitia: number };
+  // V13 : aussi l'info trafic et la requête globale (rames en direct), quotas lus chez PRIM
+  usage: { passages: number; navitia: number; trafic?: number; global?: number };
+  quota: { passages: number; navitia: number; trafic?: number; global?: number };
   db: boolean;
 };
 export const fetchStatus = (check = false) => api<ServerStatus>(`/status${check ? "?check=true" : ""}`);
