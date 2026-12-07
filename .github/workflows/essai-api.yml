@@ -66,6 +66,22 @@ jobs:
           PY
             CHEMINS=""
           fi
+          # « ota-etat » : les mises à jour que le serveur a pour l'APK le plus récent (pour tous, et en bêta)
+          if [ "${CHEMINS%% *}" = ota-etat ]; then
+            docker exec deploy-api-1 python -c '
+          import ota, glob, os
+          base = os.environ.get("OTA_DIR") or "/ota"
+          rts = sorted({p.split("/")[-2] for p in glob.glob(base + "/current/updates/*/*/")}, key=lambda r: int(r.split("-")[-1]) if r.split("-")[-1].isdigit() else 0)
+          print("dossiers :", rts[-3:])
+          for rt in rts[-2:]:
+              for beta in (False, True):
+                  ups = ota.updates_for(rt, "android", beta=beta)
+                  print(rt, "bêta" if beta else "tous", [u.name for u in ups[:4]])
+              i = ota.latest_info(rt, "android", "https://x", beta=True)
+              print(rt, "dernière (bêta) :", (i or {}).get("version"), (i or {}).get("date"))
+          '
+            CHEMINS=""
+          fi
           # « beta-etat » : l'organisateur et les testeurs de la bêta (identifiants raccourcis) ; « beta-reprise » : la bêta
           # redevient « à prendre » (organisateur et clé effacés, le code d'invitation et les testeurs gardés) — quand
           # l'organisateur a perdu son téléphone ou réinstallé l'appli ; le premier à la prendre dans l'appli l'organise
