@@ -82,6 +82,22 @@ jobs:
           '
             CHEMINS=""
           fi
+          # « quotas » : les vrais quotas de la clé PRIM, lus dans les en-têtes (un appel de chaque famille) ; et nos limites
+          if [ "${CHEMINS%% *}" = quotas ]; then
+            docker exec deploy-api-1 python -c '
+          import os, httpx
+          H = {"apikey": os.environ["PRIM_API_KEY"].strip(), "Accept": "application/json"}
+          B = "https://prim.iledefrance-mobilites.fr/marketplace"
+          print("nos limites :", {k: v for k, v in os.environ.items() if k.startswith("PRIM_QUOTA")})
+          for n, path, prm in (("passages", "/stop-monitoring", {"MonitoringRef": "STIF:StopArea:SP:71359:"}),
+                               ("navitia", "/v2/navitia/places", {"q": "Abbesses", "count": 1}),
+                               ("globale", "/estimated-timetable", {"LineRef": "STIF:Line::C01382:"}),
+                               ("info trafic", "/v2/navitia/line_reports/line_reports", {"count": 1})):
+              r = httpx.get(B + path, params=prm, headers=H, timeout=60)
+              print(n, ": HTTP", r.status_code, {k: v for k, v in r.headers.items() if "limit" in k.lower() or "remaining" in k.lower()})
+          '
+            CHEMINS=""
+          fi
           # « rames-diag » : ce que PRIM renvoie pour les rames en direct (courses, lignes, quais reconnus, heures)
           if [ "${CHEMINS%% *}" = rames-diag ]; then
             docker exec deploy-api-1 python -c '
