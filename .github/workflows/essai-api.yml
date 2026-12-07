@@ -89,11 +89,14 @@ jobs:
           H = {"apikey": os.environ["PRIM_API_KEY"].strip(), "Accept": "application/json"}
           B = "https://prim.iledefrance-mobilites.fr/marketplace"
           print("nos limites :", {k: v for k, v in os.environ.items() if k.startswith("PRIM_QUOTA")})
-          for n, path, prm in (("passages", "/stop-monitoring", {"MonitoringRef": "STIF:StopArea:SP:71359:"}),
-                               ("navitia", "/v2/navitia/places", {"q": "Abbesses", "count": 1}),
-                               ("globale", "/estimated-timetable", {"LineRef": "STIF:Line::C01382:"}),
-                               ("info trafic", "/v2/navitia/line_reports/line_reports", {"count": 1})):
+          for n, path, prm in (("navitia lignes/line_reports", "/v2/navitia/lines/line:IDFM:C01382/line_reports", {"depth": 1, "count": 100}),
+                               ("infotrafic par ligne", "/v2/navitia/line_reports/lines/line:IDFM:C01382/line_reports", {"depth": 1, "count": 100}),
+                               ("infotrafic tout", "/v2/navitia/line_reports/line_reports", {"depth": 1, "count": 1000})):
               r = httpx.get(B + path, params=prm, headers=H, timeout=60)
+              try:
+                  d = r.json(); print("   ", len(r.content) // 1024, "Ko · lignes", len(d.get("line_reports") or []), "· perturbations", len(d.get("disruptions") or []), "· pagination", d.get("pagination"))
+              except Exception as e:
+                  print("   ", r.text[:200])
               print(n, ": HTTP", r.status_code, {k: v for k, v in r.headers.items() if "limit" in k.lower() or "remaining" in k.lower()})
           '
             CHEMINS=""
