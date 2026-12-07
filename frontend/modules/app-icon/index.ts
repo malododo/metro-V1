@@ -34,7 +34,7 @@ const Native = requireOptionalNativeModule<{
   mapFrames?(): number[];
   setGlide?(on: boolean): boolean;
   mapDiag?(): string;
-  setGlideParams?(tau: number, boost: number, minV: number, maxV: number): boolean;
+  setGlideParams?(tau: number, boost: number, minV: number, maxV: number, mode: number, friction: number): boolean;
   mapTune?(target: string, method: string, args: (number | boolean | null)[]): string;
   setMapBackend?(v: string): boolean;
   mapBackend?(): string[];
@@ -238,8 +238,8 @@ export const setMapBackend = (v: "vulkan" | "opengl" | "auto") => call(() => (Na
 /** V13 : [moteur actif, moteur voulu] (ex. ["VULKAN", "vulkan"]) ; null sans l'APK V13 bis */
 export const mapBackend = (): string[] | null => call(() => (Native?.mapBackend ? Native.mapBackend() : null), null);
 /** V13 : les réglages de l'élan (durée de la glisse en s, force, vitesses mini/maxi en px/s) ; sans effet sans l'APK V13 ter */
-export const setGlideParams = (tau: number, boost: number, minV = 250, maxV = 16000) =>
-  call(() => (Native?.setGlideParams ? Native.setGlideParams(tau, boost, minV, maxV) : false), false);
+export const setGlideParams = (tau: number, boost: number, mode = 0, friction = 0.015, minV = 250, maxV = 16000) =>
+  call(() => (Native?.setGlideParams ? Native.setGlideParams(tau, boost, minV, maxV, mode, friction) : false), false);
 /** V13 : un réglage du moteur de carte par son nom (cible « map », « ui » ou « view »), sans nouvel APK */
 export const mapTune = (target: "map" | "ui" | "view", method: string, args: (number | boolean | null)[] = []): string | null =>
   call(() => (Native?.mapTune ? Native.mapTune(target, method, args) : null), null);

@@ -132,6 +132,9 @@ class AppIconModule : Module() {
   @Volatile private var BOOST = 1.0
   @Volatile private var MINV = 250.0
   @Volatile private var MAXV = 16000.0
+  // V13 : MODE 0 = glisse d'Apple (ralentissement exponentiel, TAU) ; 1 = glisse d'Android (OverScroller, FRICTION)
+  @Volatile private var MODE = 0
+  @Volatile private var FRICTION = 0.015
   private val glideMaps = java.util.WeakHashMap<android.view.View, Any>()
   private var glideMap: Any? = null
   private var glideTracker: android.view.VelocityTracker? = null
@@ -189,6 +192,39 @@ class AppIconModule : Module() {
           return
         }
         val ch = android.view.Choreographer.getInstance()
+        if (MODE == 1) {
+          // V13 : la glisse d'Android (OverScroller, celle des listes et de Google Maps) : part vite puis ralentit en
+          // douceur ; FRICTION plus petit = plus loin
+          val sc = android.widget.OverScroller(appContext.reactContext ?: return)
+          sc.setFriction(FRICTION.toFloat())
+          val big = Int.MAX_VALUE / 4
+          sc.fling(0, 0, vx.toInt(), vy.toInt(), -big, big, -big, big)
+          var px = 0
+          var py = 0
+          val cbA = object : android.view.Choreographer.FrameCallback {
+            override fun doFrame(now: Long) {
+              if (glideCb !== this) return
+              if (!sc.computeScrollOffset()) {
+                glideCb = null
+                return
+              }
+              val dx = sc.currX - px
+              val dy = sc.currY - py
+              px = sc.currX
+              py = sc.currY
+              try {
+                if (dx != 0 || dy != 0) scroll.invoke(map, dx.toFloat(), dy.toFloat())
+              } catch (x: Throwable) {
+                glideCb = null
+                return
+              }
+              if (sc.isFinished) glideCb = null else ch.postFrameCallback(this)
+            }
+          }
+          glideCb = cbA
+          ch.postFrameCallback(cbA)
+          return
+        }
         // V13 : la glisse part dès l'image qui suit le lâcher (avant : une image sans bouger, un petit arrêt sec), avec le
         // chemin déjà parcouru depuis le lâcher
         var last = upNanos
@@ -747,7 +783,9 @@ class AppIconModule : Module() {
     }
 
     // V13 : les réglages de l'élan, depuis l'appli (Labo › Réglage de l'élan) : durée (s), force, vitesses mini et maxi
-    Function("setGlideParams") { tau: Double, boost: Double, minV: Double, maxV: Double ->
+    Function("setGlideParams") { tau: Double, boost: Double, minV: Double, maxV: Double, mode: Int, friction: Double ->
+      MODE = if (mode == 1) 1 else 0
+      FRICTION = friction.coerceIn(0.002, 0.05)
       TAU = tau.coerceIn(0.15, 2.0)
       BOOST = boost.coerceIn(0.5, 3.0)
       MINV = minV.coerceIn(50.0, 2000.0)
