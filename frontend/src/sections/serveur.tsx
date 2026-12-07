@@ -68,7 +68,7 @@ export default function ServerPage() {
         <Group title="Aujourd’hui · PRIM" footer="Visible seulement par l’organisateur de la bêta.">
           <Row icon="train-front" tint={TINT.blue} label="Passages" value={`${n(st.usage.passages)} / ${n(st.quota.passages)}`} chevron={false} />
           <Row icon="route" tint={TINT.teal} label="Itinéraires et recherches" value={`${n(st.usage.navitia)} / ${n(st.quota.navitia)}`} chevron={false} />
-          {st.quota.trafic ? <Row icon="triangle-alert" tint={TINT.orange} label="Info trafic" value={`${n(st.usage.trafic)} / ${n(st.quota.trafic)}`} chevron={false} /> : null}
+          {st.quota.trafic ? <Row icon="triangle-alert" tint={TINT.red} label="Info trafic" value={`${n(st.usage.trafic)} / ${n(st.quota.trafic)}`} chevron={false} /> : null}
           {st.quota.global ? <Row icon="radio" tint={TINT.pink} label="Rames en direct" value={`${n(st.usage.global)} / ${n(st.quota.global)}`} chevron={false} /> : null}
           <Row icon="database" tint={st.db ? TINT.green : TINT.red} label="Base de données" value={st.db ? "OK" : "Erreur"} chevron={false} />
         </Group>

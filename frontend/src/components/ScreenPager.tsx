@@ -53,11 +53,32 @@ export function ScreenPager({ mode, onChange, renderPage, between, header, topIn
   // pendant qu'il glisse), et Android ne dit pas quand il s'arrête. On note où en est le défilement et, une fois le geste
   // fini, on pose la page pile à sa place si elle n'y est pas.
   const off = useRef(idx * pw);
-  useEffect(() => {
-    const id = x.addListener(({ value }) => (off.current = value));
-    return () => x.removeListener(id);
-  }, [x]);
   const settle = useRef<any>(null);
+  // V13 (bug de l'accueil, capture du 7/12) : l'aperçu restait encore coincé entre Horloge et Maison. La V12 lisait la
+  // position par un écouteur posé sur la valeur animée (pilotée par le natif) : sous la nouvelle architecture, il ne
+  // reçoit pas toujours les valeurs, et la page « coincée » semblait bien posée. La position vient maintenant des
+  // événements de défilement eux-mêmes, et dès que le défilement s'arrête (doigt levé, geste repris par l'accueil,
+  // défilement lancé par l'appli puis interrompu), la page la plus proche est posée pile à sa place.
+  const touching = useRef(false);
+  const idle = useRef<any>(null);
+  const moving = useRef(false);
+  const frozen = useRef<React.ReactNode[]>([]);
+  const [, redraw] = useState(0);
+  const snapNearest = () => {
+    if (touching.current) return;
+    const j = Math.max(0, Math.min(PAGES.length - 1, Math.round(off.current / pw)));
+    if (Math.abs(off.current - j * pw) > 1) scroller.current?.scrollTo({ x: j * pw, animated: true });
+    if (moving.current) {
+      moving.current = false;
+      redraw((n) => n + 1); // les aperçus, figés pendant le glissement, reprennent leur vie
+    }
+    land(j);
+  };
+  const onMove = (e: any) => {
+    off.current = e.nativeEvent.contentOffset.x;
+    clearTimeout(idle.current);
+    idle.current = setTimeout(snapNearest, 180);
+  };
   const goTo = (i: number, animated: boolean) => {
     scroller.current?.scrollTo({ x: i * pw, animated });
     clearTimeout(settle.current);
@@ -65,7 +86,10 @@ export function ScreenPager({ mode, onChange, renderPage, between, header, topIn
       if (Math.abs(off.current - page.current * pw) > 1) scroller.current?.scrollTo({ x: page.current * pw, animated: false });
     }, animated ? 520 : 60);
   };
-  useEffect(() => () => clearTimeout(settle.current), []);
+  useEffect(() => () => {
+    clearTimeout(settle.current);
+    clearTimeout(idle.current);
+  }, []);
   // changement venu d'ailleurs (onglet, programme, autre téléphone) : la page glisse jusqu'à sa place
   useEffect(() => {
     if (page.current === idx) {
@@ -113,39 +137,57 @@ export function ScreenPager({ mode, onChange, renderPage, between, header, topIn
             overScrollMode="never"
             contentOffset={{ x: idx * pw, y: 0 }}
             scrollEventThrottle={16}
-            onScroll={Animated.event([{ nativeEvent: { contentOffset: { x } } }], { useNativeDriver: true })}
-            onMomentumScrollEnd={(e: any) => land(Math.max(0, Math.min(2, Math.round(e.nativeEvent.contentOffset.x / pw))))}
-            // V12 (B2) : un doigt levé sans élan (Android n'envoie alors pas de « fin d'élan ») : la page la plus proche
+            onScroll={Animated.event([{ nativeEvent: { contentOffset: { x } } }], { useNativeDriver: true, listener: onMove })}
+            onScrollBeginDrag={() => {
+              touching.current = true;
+              moving.current = true;
+            }}
+            onMomentumScrollEnd={(e: any) => {
+              off.current = e.nativeEvent.contentOffset.x;
+              touching.current = false;
+              snapNearest();
+            }}
+            // doigt levé (avec ou sans élan) : la suite se règle quand le défilement s'arrête (onMove → snapNearest)
             onScrollEndDrag={(e: any) => {
-              const i = Math.max(0, Math.min(2, Math.round(e.nativeEvent.contentOffset.x / pw)));
-              clearTimeout(settle.current);
-              settle.current = setTimeout(() => {
-                if (Math.abs(off.current - i * pw) > 1 && Math.abs(off.current - Math.round(off.current / pw) * pw) > 1) {
-                  const j = Math.max(0, Math.min(2, Math.round(off.current / pw)));
-                  goTo(j, true);
-                  land(j);
-                }
-              }, 700);
+              off.current = e.nativeEvent.contentOffset.x;
+              touching.current = false;
+              clearTimeout(idle.current);
+              idle.current = setTimeout(snapNearest, 180);
+            }}
+            onTouchCancel={() => {
+              // le geste a été repris (glissement vers « Mes transports ») : la page se pose quand même
+              edge.onTouchCancel();
+              touching.current = false;
+              clearTimeout(idle.current);
+              idle.current = setTimeout(snapNearest, 120);
             }}
             testID="screen-pager"
           >
             {PAGES.map((p, i) => {
               const range = [(i - 1) * pw, i * pw, (i + 1) * pw];
+              // V13 : pendant le glissement, l'aperçu garde le même dessin (rien n'est redessiné sous le doigt : c'était
+              // les à-coups) ; il se remet à jour dès que la page est posée
+              const node = moving.current && frozen.current[i] !== undefined ? frozen.current[i] : (frozen.current[i] = renderPage(p));
               return (
                 <Animated.View
                   key={p}
                   style={{
                     width: pw,
                     paddingHorizontal: BLEED,
+                    // la page devient une image en glissant : 12 points de plus dessous pour que l'ombre du cadre y tienne
+                    paddingBottom: 12,
+                    marginBottom: -12,
                     opacity: x.interpolate({ inputRange: range, outputRange: [0.35, 1, 0.35], extrapolate: "clamp" }),
-                    transform: [
-                      { scale: x.interpolate({ inputRange: range, outputRange: [0.9, 1, 0.9], extrapolate: "clamp" }) },
-                      { translateX: x.interpolate({ inputRange: range, outputRange: [w * 0.06, 0, -w * 0.06], extrapolate: "clamp" }) },
-                    ],
+                    // V13 : plus de zoom (les traits fins de l'aperçu e-ink scintillaient en changeant de taille à chaque
+                    // image) ; la page qui arrive glisse un peu plus vite que l'autre, comme avant
+                    transform: [{ translateX: x.interpolate({ inputRange: range, outputRange: [w * 0.06, 0, -w * 0.06], extrapolate: "clamp" }) }],
                   }}
+                  // V13 : la page entière devient une image le temps du glissement : la transparence s'applique d'un coup
+                  // (avant, Android l'appliquait à chaque morceau de l'aperçu, d'où le grésillement)
+                  renderToHardwareTextureAndroid
                   testID={`pager-${p}`}
                 >
-                  {renderPage(p)}
+                  {node}
                 </Animated.View>
               );
             })}
@@ -157,7 +199,6 @@ export function ScreenPager({ mode, onChange, renderPage, between, header, topIn
       </View>
       {/* la pilule, à cheval sur le bas du bandeau */}
       <View ref={tourRef("modes")} collapsable={false} style={[s.pill, { backgroundColor: dark ? "#2C2C2E" : "#FFFFFF" }]} testID="mode-switch">
-        <Animated.View style={[s.knob, { width: tabW, backgroundColor: P.tab, transform: [{ translateX: knob }] }]} />
         {PAGES.map((p, i) => (
           <Pressable
             key={p}
@@ -172,10 +213,23 @@ export function ScreenPager({ mode, onChange, renderPage, between, header, topIn
             }}
             style={[s.tab, { width: tabW, marginLeft: i === 0 ? PILL_PAD : 0 }]}
             hitSlop={4}
+            accessibilityState={{ selected: i === cur }}
           >
-            <Text style={[s.tabText, { color: i === cur ? "#FFFFFF" : colors.muted, fontFamily: i === cur ? fonts.semibold : fonts.regular }]}>{t(LABEL[p])}</Text>
+            <Text style={[s.tabText, { color: colors.muted, fontFamily: fonts.regular }]}>{t(LABEL[p])}</Text>
           </Pressable>
         ))}
+        {/* V13 (bug de l'accueil) : le curseur glisse avec la page et porte ses propres libellés blancs, découpés à sa
+            forme : le libellé blanc suit le curseur au pixel près. Avant, le texte passait au blanc d'un coup à l'arrivée
+            et restait blanc sur fond blanc pendant le glissement (le « grésillement » de la barre). */}
+        <Animated.View pointerEvents="none" style={[s.knob, { width: tabW, backgroundColor: P.tab, overflow: "hidden", transform: [{ translateX: knob }] }]}>
+          <Animated.View style={{ position: "absolute", top: -PILL_PAD, left: 0, flexDirection: "row", transform: [{ translateX: Animated.multiply(knob, -1) }] }}>
+            {PAGES.map((p, i) => (
+              <View key={p} style={[s.tab, { width: tabW, marginLeft: i === 0 ? PILL_PAD : 0 }]}>
+                <Text style={[s.tabText, { color: "#FFFFFF", fontFamily: fonts.semibold }]}>{t(LABEL[p])}</Text>
+              </View>
+            ))}
+          </Animated.View>
+        </Animated.View>
       </View>
     </View>
   );

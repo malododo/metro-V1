@@ -218,6 +218,16 @@ export default function Dashboard() {
   // V12 (point 11) : où en est le défilement de Mon écran, et la rangée de ses raccourcis (pour la montrer au-dessus de
   // la feuille « Remplacer », où l'aperçu se pose à sa place)
   const screenY = useRef(0);
+  // V13 (bug de l'accueil, capture du 7/12) : la page défilée passait sous l'heure du téléphone (le titre « Mon écran »
+  // et la roue sur l'heure et la batterie). Une fois la page défilée, la barre d'état prend la couleur du bandeau.
+  const [underBar, setUnderBar] = useState<[boolean, boolean]>([false, false]);
+  const underRef = useRef<[boolean, boolean]>([false, false]);
+  const noteTop = (i: number, y: number) => {
+    const u = y > 2;
+    if (underRef.current[i] === u) return;
+    underRef.current = (i === 0 ? [u, underRef.current[1]] : [underRef.current[0], u]) as [boolean, boolean];
+    setUnderBar(underRef.current);
+  };
   const tilesBox = useRef<any>(null);
   const showTilesAbove = () =>
     setTimeout(
@@ -1096,10 +1106,17 @@ export default function Dashboard() {
                 refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={inBand ? "#FFFFFF" : colors.muted} progressViewOffset={inBand ? insets.top : 0} />}
                 testID={i === 0 ? "dashboard-scroll" : "phone-scroll"}
                 scrollEventThrottle={32}
-                onScroll={i === 0 ? (e) => (screenY.current = e.nativeEvent.contentOffset.y) : undefined}
+                onScroll={(e) => {
+                  const y = e.nativeEvent.contentOffset.y;
+                  if (i === 0) screenY.current = y;
+                  if (inBand) noteTop(i, y);
+                }}
               >
                 {i === 0 ? screenPage : phonePage}
               </HomeVScroll>
+              {inBand && underBar[i] ? (
+                <View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, height: insets.top, backgroundColor: i === 0 ? bandPalette.bandTop : colors.brandPrimary }} testID={`status-backdrop-${i}`} />
+              ) : null}
             </View>
           );
         }}
