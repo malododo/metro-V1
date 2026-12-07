@@ -1,6 +1,6 @@
 // Réglages › Apparence. V12 (point 28, maquette page 10, « façon iPhone ») : la page ne garde que le thème — deux
 // grandes vignettes Clair / Sombre (la choisie entourée de bleu) et « Automatique » — puis trois lignes : Couleur,
-// Police, Icône de l'appli. V13 : la Langue en premier. Chaque réglage a sa sous-page (couleur.tsx, police-appli.tsx, icone.tsx).
+// Police, Icône de l'appli. V13 : la Langue en bas, avec ces lignes-là. Chaque réglage a sa sous-page (couleur.tsx, police-appli.tsx, icone.tsx).
 import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
 import { Pressable, StyleSheet, View } from "react-native";
@@ -25,10 +25,6 @@ export default function Appearance() {
 
   return (
     <SubPage title="Apparence" testID="settings-appearance">
-      {/* V13 : la langue, en premier (elle n'est plus dans la liste des réglages) */}
-      <Group>
-        <Row testID="row-language" icon="languages" tint={TINT.blue} label="Langue" value={getLangPref() === "auto" ? LANG_LABEL[langOf(phoneLocale())] : LANG_LABEL[getLangPref()]} onPress={() => router.push("/reglages/langue" as any)} />
-      </Group>
       <Group title="Thème" footer="En automatique, l’appli suit le thème du téléphone.">
         <View style={s.tiles}>
           <ThemeTile dark={false} on={scheme === "light"} onPress={() => setThemePreference("light")} />
@@ -42,6 +38,7 @@ export default function Appearance() {
         <Row testID="row-color" icon="palette" tint={TINT.blue} label="Couleur" value={ACCENTS[accent]?.label} onPress={() => router.push("/reglages/couleur" as any)} />
         <Row testID="row-font" icon="type" tint={TINT.gray} label="Police" value={font.label} onPress={() => router.push("/reglages/police-appli" as any)} />
         <IconRow />
+        <Row testID="row-language" icon="languages" tint={TINT.blue} label="Langue" value={getLangPref() === "auto" ? LANG_LABEL[langOf(phoneLocale())] : LANG_LABEL[getLangPref()]} onPress={() => router.push("/reglages/langue" as any)} />
       </Group>
     </SubPage>
   );
