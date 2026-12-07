@@ -1251,15 +1251,62 @@ def mock_departures(station_id: str, line_code: str, direction: Optional[str], n
 
 
 # ---------------------------------------------------------------- PRIM
-# Quotas PRIM par jour (jetons créés depuis mars 2024 : 1000 par API). Relevables si PRIM vous accorde plus.
+# Quotas PRIM par jour. V13 (7/12) : les vrais quotas de la clé sont lus dans les en-têtes des réponses de PRIM
+# (x-ratelimit-limit-day, -second) : relevé du 7/12, passages 1 000 000/j et 100/s, Navitia 20 000/j et 10/s, info trafic
+# 30 000/j et 5/s, requête globale 1 000/j. Les variables PRIM_QUOTA_* ne servent plus qu'avant la première réponse
+# (après un redémarrage) ; on garde 10 % de marge sur le quota lu, et on vise 80 % de la limite par seconde.
+PRIM_FAMILIES = ("passages", "navitia", "trafic", "global")
 PRIM_QUOTAS = {"passages": int(os.environ.get("PRIM_QUOTA_PASSAGES", "1000")),
                "navitia": int(os.environ.get("PRIM_QUOTA_NAVITIA", "1000")),
+               # V13 : l'info trafic (Messages Info Trafic) a son propre quota chez PRIM ; avant, comptée avec Navitia
+               "trafic": int(os.environ.get("PRIM_QUOTA_TRAFIC", "1000")),
                # V11 suite (point 15) : la requête globale (toutes les lignes d'un coup), pour les rames en direct
                "global": int(os.environ.get("PRIM_QUOTA_GLOBAL", "1000"))}
-_prim_usage: dict = {"day": None, "passages": 0, "navitia": 0, "global": 0}
-_prim_active: dict[str, dict[str, float]] = {"passages": {}, "navitia": {}, "global": {}}
+PRIM_PER_SECOND = {"passages": 100, "navitia": 10, "trafic": 5, "global": 2}  # avant la première réponse de PRIM
+_prim_limits: dict[str, dict] = {f: {} for f in PRIM_FAMILIES}  # lu chez PRIM : {"day", "sec", "left", "at"}
+_prim_usage: dict = {"day": None, **{f: 0 for f in PRIM_FAMILIES}}
+_prim_active: dict[str, dict[str, float]] = {f: {} for f in PRIM_FAMILIES}
 # Dernier appel à PRIM : réussi ou non, et pourquoi (affiché dans l'appli : « Horaires en temps réel »)
 _prim_last: dict = {"ok": None, "at": None, "status": None, "error": None}
+
+
+def prim_quota(fam: str) -> int:
+    """Le quota du jour qu'on s'accorde : 90 % de celui que PRIM annonce pour cette clé, sinon la variable."""
+    day = _prim_limits[fam].get("day")
+    return int(day * 0.9) if day else PRIM_QUOTAS[fam]
+
+
+def _prim_learn(fam: str, headers) -> None:
+    """Les en-têtes de PRIM : quota du jour, limite par seconde et ce qu'il reste ; le compteur du jour suit celui de
+    PRIM (qui compte aussi les appels faits ailleurs avec la même clé, et ne se perd pas au redémarrage)."""
+    def num(name):
+        try:
+            return int(headers.get(name))
+        except (TypeError, ValueError):
+            return None
+    day, sec, left = num("x-ratelimit-limit-day"), num("x-ratelimit-limit-second"), num("x-ratelimit-remaining-day")
+    lim = _prim_limits[fam]
+    if day:
+        lim["day"] = day
+    if sec:
+        lim["sec"] = sec
+    if day and left is not None:
+        lim.update(left=left, at=time.time())
+        _prim_usage[fam] = max(_prim_usage[fam], day - left)
+
+
+_PRIM_NEXT: dict[str, float] = {}
+
+
+def _prim_slot(fam: str) -> float:
+    """V13 : la cadence par seconde de PRIM (80 % de sa limite) — le moment où cet appel peut partir. Sans attente
+    quand c'est calme ; quand beaucoup de monde demande en même temps, les appels s'étalent au lieu de prendre des 429."""
+    rate = (_prim_limits[fam].get("sec") or PRIM_PER_SECOND[fam]) * 0.8
+    gap = 1.0 / max(0.5, rate)
+    now = time.monotonic()
+    at = max(now, _PRIM_NEXT.get(fam, 0.0))
+    _PRIM_NEXT[fam] = at + gap
+    return at - now
 
 
 def note_prim(ok: bool, status: Optional[int] = None, error: Optional[str] = None) -> None:
@@ -1269,16 +1316,20 @@ def note_prim(ok: bool, status: Optional[int] = None, error: Optional[str] = Non
 def prim_family(path: str) -> str:
     if path.startswith("/estimated-timetable"):
         return "global"
-    return "passages" if path.startswith("/stop-monitoring") else "navitia"
+    if path.startswith("/stop-monitoring"):
+        return "passages"
+    if "/line_reports" in path or "/traffic_reports" in path or "/disruptions" in path:
+        return "trafic"
+    return "navitia"
 
 
 async def prim_usage_today() -> str:
     """Compteurs du jour, relus dans la base au changement de jour (ils survivent ainsi à un redémarrage du serveur)."""
     day = datetime.now(PARIS).date().isoformat()
     if _prim_usage["day"] != day:
-        _prim_usage.update(day=day, passages=0, navitia=0, **{"global": 0})
+        _prim_usage.update(day=day, **{f: 0 for f in PRIM_FAMILIES})
         try:
-            for fam in ("passages", "navitia", "global"):
+            for fam in PRIM_FAMILIES:
                 doc = await db.prim_usage.find_one({"_id": f"{day}:{fam}"})
                 if doc:
                     _prim_usage[fam] = int(doc.get("n", 0))
@@ -1302,7 +1353,7 @@ async def prim_ttl(family: str, key: str, floor: int) -> Optional[int]:
     for k, t in list(active.items()):  # données demandées dans la dernière heure
         if now - t > 3600:
             del active[k]
-    return quota_interval(PRIM_QUOTAS[family], _prim_usage[family], seconds_left_today(), len(active), floor=floor)
+    return quota_interval(prim_quota(family), _prim_usage[family], seconds_left_today(), len(active), floor=floor)
 
 
 _prim_client: Optional[httpx.AsyncClient] = None
@@ -1375,7 +1426,7 @@ async def _prim_get(path: str, params: Optional[dict] = None, timeout: float = 1
     day = await prim_usage_today()
     _note_prim_fn(day)
     _prim_usage[fam] += 1
-    if _prim_usage[fam] == int(PRIM_QUOTAS[fam] * 0.9):
+    if _prim_usage[fam] == int(prim_quota(fam) * 0.9):
         logger.warning("PRIM %s : 90 %% du quota du jour utilisé", fam)
     # V10 (vitesse) : le compteur du quota s'écrit à côté, sans faire attendre la réponse
     asyncio.create_task(_count_prim(day, fam))
@@ -1385,6 +1436,8 @@ async def _prim_get(path: str, params: Optional[dict] = None, timeout: float = 1
     # 429 est réessayé trois fois en s'écartant (0,6 s, 1,2 s, 2,4 s) avant d'être une vraie erreur.
     r = None
     for attempt in range(4):
+        if (wait := _prim_slot(fam)) > 0:
+            await asyncio.sleep(wait)
         async with _prim_gate(fam):
             try:
                 r = await _prim_http().get(f"{PRIM_BASE}{path}", params=params, timeout=timeout,
@@ -1392,6 +1445,7 @@ async def _prim_get(path: str, params: Optional[dict] = None, timeout: float = 1
             except Exception as e:
                 note_prim(False, None, "PRIM injoignable")
                 raise
+        _prim_learn(fam, r.headers)
         if r.status_code != 429 or attempt == 3:
             break
         await asyncio.sleep(0.6 * (2 ** attempt) + random.random() * 0.3)
@@ -2534,7 +2588,7 @@ async def _line_alerts(line: Line) -> List[dict]:
     key = f"line_alerts:{line.id}"
     if (c := cache_get(key)) is not None:
         return c
-    ttl = await prim_ttl("navitia", key, 300)  # l'info trafic change peu : au plus toutes les 5 min
+    ttl = await prim_ttl("trafic", key, 300)  # l'info trafic change peu : au plus toutes les 5 min
     if ttl is None:
         return cache_get(key, stale=True) or []
     try:
@@ -4736,7 +4790,9 @@ async def _search_idf_local(q: str) -> tuple[list, list]:
     return out, []
 
 
-async def _search_idf(q: str) -> tuple[list, list]:
+async def _search_idf(q: str, places: bool = True) -> tuple[list, list]:
+    """`places` faux (V13) : l'index du serveur a déjà trouvé des stations — on ne demande pas les arrêts à Navitia
+    (le quota le plus serré), seulement les lignes quand on cherche une ligne (« 12 », « RER B »)."""
     if prim_key() is None:
         n = norm(q)
         hits = [s for s in mock_all_stations() if n in norm(s.name)]
@@ -4744,7 +4800,7 @@ async def _search_idf(q: str) -> tuple[list, list]:
                  "network_label": "Île-de-France", "modes": sorted({l.mode for l in s.lines}), "lines": [l.model_dump() for l in s.lines]}
                 for s in hits[:8]], []
     stations, lines = [], []
-    data = await prim_get("/v2/navitia/places", {"q": q, "type[]": "stop_area", "count": 8, "depth": 2})
+    data = await prim_get("/v2/navitia/places", {"q": q, "type[]": "stop_area", "count": 8, "depth": 2}) if places else {}
     for pl in data.get("places", []):
         sa = pl.get("stop_area") or {}
         if not sa.get("id"):
@@ -4820,9 +4876,23 @@ async def stations_search(q: str, lat: Optional[float] = None, lon: Optional[flo
     key = f"search:{norm(q)}:{int(near_ch)}:{round(lat or 0)}:{round(lon or 0)}"
     hit = cache_get(key)
     if hit is None:
-        jobs = [_search_idf(q)]
+        jobs = []
+        local_hits = False
         if lat is None or haversine_m(lat, lon, 48.86, 2.35) < 150_000:
-            jobs.append(_search_idf_local(q))  # V12.0.6 : tout de suite, en attendant PRIM
+            # V12.0.6 : l'index du serveur, tout de suite. V13 : s'il trouve des stations, Navitia n'est pas redemandé
+            # pour les arrêts (il ne l'est plus que pour les lignes, ou quand l'index ne trouve rien)
+            try:
+                local = await _search_idf_local(q)
+                local_hits = bool(local[0])
+            except Exception as e:  # noqa: BLE001
+                logger.info("search local: %s", e)
+                local = None
+            if local is not None:
+                async def _ready(v=local):
+                    return v
+                jobs.append(_ready())
+        if not local_hits or LINE_QUERY.match(q):
+            jobs.insert(0, _search_idf(q, places=not local_hits))
         from gtfs import query_words
         qw = set(query_words(q))
         for net, meta in NETWORKS.items():
@@ -6553,11 +6623,12 @@ async def server_status(check: bool = False):
     return {"uptime_h": round((time.time() - _STARTED_AT) / 3600, 1), "live": live, "prim_key": has_key, "prim_ok": _prim_last["ok"], "prim_at": _prim_last["at"],
             "prim_error": None if not has_key else _prim_last["error"],
             "reason": ("Clé PRIM absente sur le serveur" if not has_key else _prim_last["error"]),
-            "usage": {"passages": _prim_usage["passages"], "navitia": _prim_usage["navitia"], "global": _prim_usage["global"]},
+            "usage": {f: _prim_usage[f] for f in PRIM_FAMILIES},
             "rames": {k: _RAMES[k] for k in ("ok", "why", "at", "n", "quays")},
             "gtfs_refused": _gtfs_refused,
             "usage_by_function": dict(sorted(_prim_by_fn["n"].items(), key=lambda kv: -kv[1])) if _prim_by_fn["day"] == datetime.now(PARIS).date().isoformat() else {},
-            "quota": PRIM_QUOTAS, "db": db_ok, "firmware": firmware_latest(),
+            "quota": {f: prim_quota(f) for f in PRIM_FAMILIES},
+            "prim_limits": {f: {k: v for k, v in _prim_limits[f].items() if k != "at"} for f in PRIM_FAMILIES}, "db": db_ok, "firmware": firmware_latest(),
             "weather": {k: v for k, v in _wx_last.items()},
             "keys": {"sncf": bool(sncf_key()), "navitia": bool(navitia_key()), "mail": mail_ready(), "google": google_ready()},
             # 7.0 : le lien public de l'appli Android (variable APK_URL dans Render), pour le bouton du site
