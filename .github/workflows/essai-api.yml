@@ -82,6 +82,41 @@ jobs:
           '
             CHEMINS=""
           fi
+          # « rames-diag » : ce que PRIM renvoie pour les rames en direct (courses, lignes, quais reconnus, heures)
+          if [ "${CHEMINS%% *}" = rames-diag ]; then
+            docker exec deploy-api-1 python -c '
+          import os, json, time, httpx, collections, pathlib
+          import rames as R
+          d = pathlib.Path(os.environ.get("MAP_CACHE_DIR") or "/tmp/quai_map")
+          f = d / "idf_quays.json"
+          q = json.loads(f.read_text()) if f.exists() else {}
+          print("quais IDFM :", len(q), "· fichier du", time.ctime(f.stat().st_mtime) if f.exists() else "absent")
+          r = httpx.get("https://prim.iledefrance-mobilites.fr/marketplace/estimated-timetable", headers={"apikey": os.environ["PRIM_API_KEY"].strip(), "Accept": "application/json"}, timeout=90)
+          print("HTTP", r.status_code, "·", len(r.content) // 1024, "Ko")
+          data = r.json()
+          sd = (data.get("Siri") or {}).get("ServiceDelivery") or {}
+          print("ResponseTimestamp :", sd.get("ResponseTimestamp"), "· clés :", list(sd.keys())[:8])
+          js = list(R.journeys(data))
+          print("courses :", len(js))
+          now = time.time(); lines = collections.Counter(); okq = badq = 0; fut = past = 0; ex = None
+          for j in js:
+              m = R.LINE_RE.search(R._val(j.get("LineRef"))); lines[m.group(1) if m else R._val(j.get("LineRef"))[:40]] += 1
+              for c in ((j.get("EstimatedCalls") or {}).get("EstimatedCall")) or []:
+                  qq = R.QUAY_RE.search(R._val(c.get("StopPointRef")))
+                  if qq and qq.group(1) in q: okq += 1
+                  else:
+                      badq += 1; ex = ex or R._val(c.get("StopPointRef"))
+                  t = R._call_time(c, True) or R._call_time(c, False)
+                  if t is None: continue
+                  if t >= now: fut += 1
+                  else: past += 1
+          print("arrêts reconnus :", okq, "· inconnus :", badq, "(ex.", ex, ")")
+          print("heures à venir :", fut, "· passées :", past)
+          print("lignes les plus présentes :", lines.most_common(12))
+          if js: print("une course :", json.dumps(js[0], ensure_ascii=False)[:900])
+          '
+            CHEMINS=""
+          fi
           # « beta-etat » : l'organisateur et les testeurs de la bêta (identifiants raccourcis) ; « beta-reprise » : la bêta
           # redevient « à prendre » (organisateur et clé effacés, le code d'invitation et les testeurs gardés) — quand
           # l'organisateur a perdu son téléphone ou réinstallé l'appli ; le premier à la prendre dans l'appli l'organise
