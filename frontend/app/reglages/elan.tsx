@@ -38,7 +38,7 @@ export default function ReglageElan() {
       ...n,
       tau: Math.min(1.4, Math.max(0.25, round(n.tau))),
       boost: Math.min(2, Math.max(0.7, round(n.boost))),
-      friction: Math.min(0.03, Math.max(0.004, Math.round((n.friction ?? 0.012) * 1000) / 1000)),
+      friction: Math.min(0.03, Math.max(0.004, Math.round((n.friction ?? 0.015) * 10000) / 10000)),
     };
     setG(v);
     saveGlide(v);
@@ -46,15 +46,15 @@ export default function ReglageElan() {
   return (
     <SubPage title={t("Réglage de l’élan")} back={t("Labo")} testID="reglage-elan">
       <Group title={t("Style de glisse")} footer={t("Façon Apple : la carte ralentit régulièrement. Façon Google Maps : elle part plus vite puis freine en douceur.")}>
-        <Row testID="elan-apple" icon="smartphone" tint={TINT.gray} label={t("Façon Apple (Plans)")} onPress={() => put({ ...g, mode: "apple" })} chevron={false}
+        <Row testID="elan-apple" icon="smartphone" tint={TINT.gray} label={t("Façon Apple (Plans)")} onPress={() => put({ ...g, mode: "apple", tau: 0.5, boost: 1 })} chevron={false}
           right={g.mode !== "android" ? <Text style={{ color: TINT.blue, fontFamily: fonts.semibold, fontSize: 17 }}>✓</Text> : undefined} />
-        <Row testID="elan-android" icon="navigation" tint={TINT.green} label={t("Façon Google Maps")} onPress={() => put({ ...g, mode: "android" })} chevron={false}
+        <Row testID="elan-android" icon="navigation" tint={TINT.green} label={t("Façon Google Maps")} onPress={() => put({ ...g, mode: "android", friction: 0.015, boost: 1 })} chevron={false}
           right={g.mode === "android" ? <Text style={{ color: TINT.blue, fontFamily: fonts.semibold, fontSize: 17 }}>✓</Text> : undefined} />
       </Group>
       <Group footer={t("Lancez la carte du doigt pour essayer : le réglage s’applique tout de suite.")}>
         {g.mode === "android" ? (
           <Row icon="move-right" tint={TINT.blue} label={t("Distance de glisse")} sub={t("Plus : va plus loin")} chevron={false}
-            right={<Stepper testID="elan-duree" value={`${Math.round(0.012 / (g.friction ?? 0.012) * 100)} %`} onMinus={() => put({ ...g, friction: (g.friction ?? 0.012) * 1.15 })} onPlus={() => put({ ...g, friction: (g.friction ?? 0.012) / 1.15 })} />} />
+            right={<Stepper testID="elan-duree" value={`${Math.round((0.015 / (g.friction ?? 0.015)) * 100)} %`} onMinus={() => put({ ...g, friction: (g.friction ?? 0.015) * 1.15 })} onPlus={() => put({ ...g, friction: (g.friction ?? 0.015) / 1.15 })} />} />
         ) : (
           <Row icon="move-right" tint={TINT.blue} label={t("Distance de glisse")} sub={t("Plus long : va plus loin, s’arrête plus doucement")} chevron={false}
             right={<Stepper testID="elan-duree" value={`${g.tau.toFixed(2).replace(".", ",")} s`} onMinus={() => put({ ...g, tau: g.tau - 0.05 })} onPlus={() => put({ ...g, tau: g.tau + 0.05 })} />} />
@@ -63,7 +63,7 @@ export default function ReglageElan() {
           right={<Stepper testID="elan-force" value={`× ${g.boost.toFixed(2).replace(".", ",")}`} onMinus={() => put({ ...g, boost: g.boost - 0.05 })} onPlus={() => put({ ...g, boost: g.boost + 0.05 })} />} />
       </Group>
       <Group>
-        <Row testID="elan-defaut" icon="rotate-ccw" tint={TINT.gray} label={t("Par défaut")} onPress={() => put(GLIDE_DEFAULT)} chevron={false} />
+        <Row testID="elan-defaut" icon="rotate-ccw" tint={TINT.gray} label={t("Valeurs des systèmes")} onPress={() => put(GLIDE_DEFAULT)} chevron={false} />
       </Group>
     </SubPage>
   );
