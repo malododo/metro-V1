@@ -1,5 +1,5 @@
 // Plugin de configuration : déclare une icône par dessin, par style et par couleur (alias de l'activité principale) et
-// range les images dans les ressources Android. L'icône par défaut est « quai_nuit » (l'icône d'origine).
+// range les images dans les ressources Android. L'icône par défaut est « quai_bleu » (V13 ; avant : « quai_nuit »).
 // V12 (point 7) : deux styles, faits par scripts/make-app-icons.py comme les maquettes du PDF V12 :
 //   · Classique (« quai_bleu ») : premier plan blanc (les trous laissent voir le fond) sur un fond en léger dégradé ;
 //   · Signature (« quai_jaune_sig ») : fond noir en dégradé, premier plan avec son détail en couleur.
@@ -17,7 +17,7 @@ const CLASSIC = {
 const SIGNATURE = ["jaune", "bleu", "vert", "corail", "violet", "orange", "rose", "menthe", "or"];
 const SIG_BG = ["#2C2C2E", "#000000"];
 const DESIGNS = ["quai", "rame", "ticket", "ligne", "pastille", "depart"];
-const DEFAULT = "quai_nuit";
+const DEFAULT = "quai_bleu"; // V13 : bleu classique par défaut (avant : quai_nuit)
 // [dessin, couleur] ; la couleur d'une icône Signature finit par « _sig » (le nom complet : `${dessin}_${couleur}`)
 function variants() {
   const out = [];

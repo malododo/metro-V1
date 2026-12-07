@@ -25,7 +25,7 @@
     "android": {
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/adaptive-icon.png",
-        "backgroundColor": "#000000"
+        "backgroundColor": "#1F7FEF"
       },
       "package": "com.emergent.metroeink.cero7c",
       "permissions": [

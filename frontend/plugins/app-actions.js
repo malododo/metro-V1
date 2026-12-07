@@ -13,7 +13,7 @@ const SHORTCUTS_META = { $: { "android:name": "android.app.shortcuts", "android:
 const SYNONYMS = ["prochain métro", "prochain départ", "prochain bus", "prochain train", "prochain RER", "prochain tram", "next metro", "next departure", "next train", "next bus"];
 const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/'/g, "\\'");
 
-function shortcutsXml(pkg, scheme, icon = "qh_quai_nuit") {
+function shortcutsXml(pkg, scheme, icon = "qh_quai_bleu") {
   return `<?xml version="1.0" encoding="utf-8"?>
 <shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
   <capability android:name="actions.intent.OPEN_APP_FEATURE">
