@@ -9,6 +9,10 @@ const rules = path.join(__dirname, "..", "android", "app", "proguard-rules.pro")
 const KEEP = `
 # --- OptiGo 5.0 : gardés en entier (réflexion, JNI, manifeste)
 -keep class expo.modules.** { *; }
+# V13 : le moteur de carte garde ses noms (le réglage de la carte, l'élan, le compteur d'images et la mémoire de carte
+# le règlent par réflexion, nom par nom : élagué, il ne trouvait plus rien — la carte s'appelait « km2 »)
+-keep class org.maplibre.** { *; }
+-keep interface org.maplibre.** { *; }
 -keep class com.facebook.** { *; }
 -keep class com.swmansion.** { *; }
 -keep class com.th3rdwave.safeareacontext.** { *; }

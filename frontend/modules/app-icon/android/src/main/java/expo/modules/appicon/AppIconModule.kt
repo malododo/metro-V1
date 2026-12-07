@@ -692,9 +692,14 @@ class AppIconModule : Module() {
                 else -> null
               }
             }
-            mapViewClass.getMethod("getMapAsync", cbClass).invoke(mv, cb)
+            try {
+              mapViewClass.getMethod("getMapAsync", cbClass).invoke(mv, cb)
+            } catch (e: Throwable) {
+              diag["élan"] = "réglage impossible : $e"
+            }
           }
         } catch (e: Exception) {
+          diag["réglage"] = "ÉCHEC $e"
         }
       }
       true
