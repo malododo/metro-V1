@@ -16,11 +16,11 @@ function Stepper({ value, onMinus, onPlus, testID }: { value: string; onMinus: (
   return (
     <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
       <Pressable testID={`${testID}-moins`} onPress={onMinus} style={b} hitSlop={6} accessibilityLabel={t("Moins")}>
-        <Text style={{ fontFamily: fonts.semibold, fontSize: 20, color: colors.text }}>−</Text>
+        <Text style={{ fontFamily: fonts.semibold, fontSize: 20, color: colors.onSurface }}>−</Text>
       </Pressable>
-      <Text style={{ minWidth: 52, textAlign: "center", fontFamily: fonts.semibold, fontSize: 16, color: colors.text, fontVariant: ["tabular-nums"] }}>{value}</Text>
+      <Text style={{ minWidth: 52, textAlign: "center", fontFamily: fonts.semibold, fontSize: 16, color: colors.onSurface, fontVariant: ["tabular-nums"] }}>{value}</Text>
       <Pressable testID={`${testID}-plus`} onPress={onPlus} style={b} hitSlop={6} accessibilityLabel={t("Plus")}>
-        <Text style={{ fontFamily: fonts.semibold, fontSize: 20, color: colors.text }}>+</Text>
+        <Text style={{ fontFamily: fonts.semibold, fontSize: 20, color: colors.onSurface }}>+</Text>
       </Pressable>
     </View>
   );
