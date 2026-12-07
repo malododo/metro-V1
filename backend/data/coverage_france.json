@@ -19,8 +19,8 @@
    "name": "Auvergne-Rhône-Alpes",
    "communes": 4025,
    "population": 8205557,
-   "served": 3497,
-   "served_pop": 8030455,
+   "served": 3493,
+   "served_pop": 8028808,
    "live_pop": 5609216,
    "missing": [
     {
@@ -51,8 +51,8 @@
    ],
    "schedules": 98,
    "live": 68,
-   "networks": 47,
-   "live_networks": 14
+   "networks": 48,
+   "live_networks": 15
   },
   {
    "code": "75",
@@ -141,8 +141,8 @@
    ],
    "schedules": 92,
    "live": 89,
-   "networks": 37,
-   "live_networks": 19
+   "networks": 38,
+   "live_networks": 20
   },
   {
    "code": "32",
@@ -301,7 +301,7 @@
    ],
    "schedules": 96,
    "live": 68,
-   "networks": 14,
+   "networks": 13,
    "live_networks": 8
   },
   {
@@ -309,9 +309,9 @@
    "name": "Provence-Alpes-Côte d'Azur",
    "communes": 946,
    "population": 5218960,
-   "served": 758,
-   "served_pop": 5146285,
-   "live_pop": 4722306,
+   "served": 766,
+   "served_pop": 5151235,
+   "live_pop": 4729635,
    "missing": [
     {
      "code": "06095",
@@ -340,7 +340,7 @@
     }
    ],
    "schedules": 99,
-   "live": 90,
+   "live": 91,
    "networks": 39,
    "live_networks": 23
   },
@@ -349,9 +349,9 @@
    "name": "Pays de la Loire",
    "communes": 1228,
    "population": 3907156,
-   "served": 845,
-   "served_pop": 3578339,
-   "live_pop": 3574789,
+   "served": 844,
+   "served_pop": 3575114,
+   "live_pop": 3571564,
    "missing": [
     {
      "code": "85090",
@@ -397,6 +397,11 @@
      "code": "85197",
      "name": "Montréverd",
      "population": 3857
+    },
+    {
+     "code": "85097",
+     "name": "La Gaubretière",
+     "population": 3225
     },
     {
      "code": "85031",
@@ -447,11 +452,6 @@
      "code": "85211",
      "name": "Sainte-Flaive-des-Loups",
      "population": 2585
-    },
-    {
-     "code": "85246",
-     "name": "Saint-Martin-des-Noyers",
-     "population": 2560
     }
    ],
    "schedules": 92,
@@ -464,9 +464,9 @@
    "name": "Bretagne",
    "communes": 1202,
    "population": 3449370,
-   "served": 851,
-   "served_pop": 3132352,
-   "live_pop": 2798143,
+   "served": 860,
+   "served_pop": 3138672,
+   "live_pop": 2806219,
    "missing": [
     {
      "code": "56119",
@@ -571,17 +571,17 @@
    ],
    "schedules": 91,
    "live": 81,
-   "networks": 32,
-   "live_networks": 18
+   "networks": 33,
+   "live_networks": 19
   },
   {
    "code": "28",
    "name": "Normandie",
    "communes": 2644,
    "population": 3345842,
-   "served": 1589,
-   "served_pop": 2902515,
-   "live_pop": 2877756,
+   "served": 1591,
+   "served_pop": 2903562,
+   "live_pop": 2878803,
    "missing": [
     {
      "code": "50487",
@@ -1043,11 +1043,11 @@
   "schedules": 93,
   "live": 79,
   "communes": 34875,
-  "served": 24167,
-  "networks": 318,
-  "live_networks": 156
+  "served": 24181,
+  "networks": 320,
+  "live_networks": 159
  },
  "near_km": 2.5,
- "built": "2026-11-30",
+ "built": "2026-12-07",
  "source": "transport.data.gouv.fr (horaires GTFS et flux GTFS-RT), INSEE via geo.api.gouv.fr (communes, population)"
 }
