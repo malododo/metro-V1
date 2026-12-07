@@ -1,6 +1,6 @@
 // Réglages › Apparence. V12 (point 28, maquette page 10, « façon iPhone ») : la page ne garde que le thème — deux
 // grandes vignettes Clair / Sombre (la choisie entourée de bleu) et « Automatique » — puis trois lignes : Couleur,
-// Police, Icône de l'appli. Chaque réglage a sa sous-page (couleur.tsx, police-appli.tsx, icone.tsx).
+// Police, Icône de l'appli. V13 : la Langue en premier. Chaque réglage a sa sous-page (couleur.tsx, police-appli.tsx, icone.tsx).
 import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
 import { Pressable, StyleSheet, View } from "react-native";
@@ -9,7 +9,7 @@ import { Text } from "@/src/components/TText";
 import { APP_FONTS } from "@/src/appFonts";
 import { Group, Row, SubPage, TINT, ToggleRow, useGrouped } from "@/src/components/IosList";
 import { IconRow } from "@/src/components/AppRows";
-import { t, useLang } from "@/src/i18n";
+import { getLangPref, LANG_LABEL, langOf, phoneLocale, t, useLang } from "@/src/i18n";
 import { ACCENTS, fonts, makeStyles, setThemePreference, useAppearance, useTheme } from "@/src/theme";
 
 const BLUE = "#0A84FF";
@@ -25,6 +25,10 @@ export default function Appearance() {
 
   return (
     <SubPage title="Apparence" testID="settings-appearance">
+      {/* V13 : la langue, en premier (elle n'est plus dans la liste des réglages) */}
+      <Group>
+        <Row testID="row-language" icon="languages" tint={TINT.blue} label="Langue" value={getLangPref() === "auto" ? LANG_LABEL[langOf(phoneLocale())] : LANG_LABEL[getLangPref()]} onPress={() => router.push("/reglages/langue" as any)} />
+      </Group>
       <Group title="Thème" footer="En automatique, l’appli suit le thème du téléphone.">
         <View style={s.tiles}>
           <ThemeTile dark={false} on={scheme === "light"} onPress={() => setThemePreference("light")} />
