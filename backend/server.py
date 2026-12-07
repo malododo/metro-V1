@@ -1318,7 +1318,7 @@ def prim_family(path: str) -> str:
         return "global"
     if path.startswith("/stop-monitoring"):
         return "passages"
-    if "/line_reports" in path or "/traffic_reports" in path or "/disruptions" in path:
+    if path.startswith("/v2/navitia/line_reports"):  # l'API « Messages Info Trafic » (30 000/j) ; vérifié le 7/12
         return "trafic"
     return "navitia"
 
@@ -2592,7 +2592,10 @@ async def _line_alerts(line: Line) -> List[dict]:
     if ttl is None:
         return cache_get(key, stale=True) or []
     try:
-        data = await prim_get(f"/v2/navitia/lines/{line.id}/line_reports", {"depth": 1, "count": 100})
+        # V13 : par l'API « Messages Info Trafic » de PRIM (son propre quota, 30 000/j), même réponse que
+        # /v2/navitia/lines/…/line_reports (comparé le 7/12 : 1 ligne, 16 perturbations, 45 Ko), qui prenait sur le
+        # quota des itinéraires
+        data = await prim_get(f"/v2/navitia/line_reports/lines/{line.id}/line_reports", {"depth": 1, "count": 100})
     except Exception:
         if (old := cache_get(key, stale=True)) is not None:
             return old

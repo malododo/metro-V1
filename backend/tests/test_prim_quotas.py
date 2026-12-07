@@ -21,7 +21,8 @@ def setup_function(_):
 def test_familles():
     assert S.prim_family("/stop-monitoring") == "passages"
     assert S.prim_family("/estimated-timetable") == "global"
-    assert S.prim_family("/v2/navitia/lines/line:IDFM:C01382/line_reports") == "trafic"
+    assert S.prim_family("/v2/navitia/line_reports/lines/line:IDFM:C01382/line_reports") == "trafic"
+    assert S.prim_family("/v2/navitia/lines/line:IDFM:C01382/line_reports") == "navitia"  # même pot que les itinéraires
     assert S.prim_family("/v2/navitia/journeys") == "navitia"
     assert S.prim_family("/v2/navitia/places") == "navitia"
 
