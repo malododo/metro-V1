@@ -71,7 +71,7 @@ jobs:
             docker exec deploy-api-1 python -c '
           import ota, glob, os
           base = os.environ.get("OTA_DIR") or "/ota"
-          rts = sorted({p.split("/")[-2] for p in glob.glob(base + "/current/updates/*/*/")}, key=lambda r: int(r.split("-")[-1]) if r.split("-")[-1].isdigit() else 0)
+          rts = sorted([os.path.basename(p.rstrip("/")) for p in glob.glob(base + "/current/updates/*/")], key=lambda r: int(r.split("-")[-1]) if r.split("-")[-1].isdigit() else 0)
           print("dossiers :", rts[-3:])
           for rt in rts[-2:]:
               for beta in (False, True):
