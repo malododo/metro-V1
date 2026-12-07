@@ -276,6 +276,56 @@ if leave:
     else:
         check("Glisser déplace le raccourci", False, "« Carte » introuvable")
 
+# 10. V13 (bug de l'accueil, capture du 7/12) : l'aperçu Transport · Horloge · Maison doit toujours se poser pile sur une
+# page, quel que soit le geste (glissé lent lâché à mi-chemin, lancé, onglets touchés vite, geste repris au bout) ; et une
+# fois la page défilée vers le haut, la barre d'état prend la couleur du bandeau (le titre ne passe plus sous l'heure).
+def pager_state():
+    n = nodes()
+    pg = n.get("screen-pager")
+    if not pg:
+        return None, None
+    full = [k for k in ("pager-transport", "pager-clock", "pager-home") if n.get(k) and n[k]["w"] >= pg["w"] - 6 and abs(n[k]["left"] - pg["left"]) <= 6]
+    seen = {k: (n[k]["left"], n[k]["w"]) for k in ("pager-transport", "pager-clock", "pager-home") if n.get(k)}
+    return (full[0] if len(full) == 1 else None), seen
+
+
+home()
+et = find("home-tab-ecran", 20)
+if et:
+    sh(f"input tap {int(et['x'])} {int(et['y'])}")
+    time.sleep(2)
+pg = find("screen-pager", 20)
+if pg:
+    W, Y, L = pg["w"], pg["y"], pg["left"]
+    tries = [
+        ("glissé lent lâché à 40 %", lambda: drag(L + W * 0.8, Y, L + W * 0.4, Y, hold=0.1, steps=14)),
+        ("glissé lent lâché à 60 %, retour", lambda: drag(L + W * 0.2, Y, L + W * 0.8, Y, hold=0.1, steps=14)),
+        ("lancé rapide", lambda: sh(f"input swipe {int(L + W * 0.8)} {int(Y)} {int(L + W * 0.25)} {int(Y)} 90")),
+        ("lancé rapide, deux fois de suite", lambda: (sh(f"input swipe {int(L + W * 0.8)} {int(Y)} {int(L + W * 0.3)} {int(Y)} 80"),
+                                                     sh(f"input swipe {int(L + W * 0.8)} {int(Y)} {int(L + W * 0.3)} {int(Y)} 80"))),
+        ("au bout, geste vers Mes transports puis retour", lambda: drag(L + W * 0.9, Y, L + W * 0.55, Y, hold=0.1, steps=10)),
+    ]
+    for name, act in tries:
+        act()
+        time.sleep(1.6)
+        page, seen = pager_state()
+        check(f"Aperçu de l'accueil posé pile ({name})", page is not None, f"{page or 'coincé'} · {seen}")
+    for tab_id in ("mode-transport", "mode-home", "mode-clock"):
+        b = find(tab_id, 4)
+        if b:
+            sh(f"input tap {int(b['x'])} {int(b['y'])}")
+            time.sleep(0.25)
+    time.sleep(1.8)
+    page, seen = pager_state()
+    check("Aperçu de l'accueil posé pile (trois onglets touchés vite)", page == "pager-clock", f"{page or 'coincé'} · {seen}")
+    shot("k1-accueil-apercu", "L'aperçu posé sur Horloge, la pilule sous Horloge, après les gestes")
+    sh(f"input swipe {int(L + W * 0.5)} {int(Y + 600)} {int(L + W * 0.5)} {int(Y + 420)} 400")
+    time.sleep(1.2)
+    shot("k2-accueil-defile", "Accueil défilé vers le haut : la barre d'état a la couleur du bandeau, le titre ne passe plus sous l'heure")
+    check("Accueil défilé : la barre d'état a son fond", bool(nodes().get("status-backdrop-0")), "")
+else:
+    check("Aperçu de l'accueil", False, "introuvable")
+
 # 6. La carte : les lignes en tuiles, dessinées par le téléphone lui-même
 t0 = tiles_asked()
 # (pas de « logcat -c » : la carte est préparée en coulisse dès l'ouverture de l'appli, ses réglages sont écrits avant)
@@ -356,7 +406,8 @@ t1 = tiles_asked()
 check("La carte demande ses tuiles au serveur", t1 > t0 >= 0, f"{max(t1 - t0, 0)} tuiles demandées" if t1 >= 0 else "journal du serveur illisible")
 # l'élan comme Google Maps : le moteur de la carte a bien reçu ses réglages (journal « QhMapTune » du module natif)
 tune = adb("logcat", "-d", "-s", "QhMapTune", timeout=30)
-check("Carte : l'élan est réglé (lancé et zoom qui continuent)", "setFlingAnimationBaseTime = 300" in tune and "setScaleVelocityAnimationEnabled = true" in tune,
+# V12.5 : notre élan (module natif) remplace celui du moteur, qui est alors coupé (setFlingVelocityAnimationEnabled = false)
+check("Carte : l'élan est réglé (lancé et zoom qui continuent)", ("setFlingAnimationBaseTime = 300" in tune or "setFlingVelocityAnimationEnabled = false" in tune) and "setScaleVelocityAnimationEnabled = true" in tune,
       " ; ".join(x.split(": ", 1)[-1] for x in tune.strip().splitlines()[-5:]) or "aucun réglage lu")
 
 # 7. Réglages › Transport : la page, puis une ligne glissée de « En réserve » à « Sur l'écran ». Après le lâché, toutes
@@ -504,56 +555,6 @@ if sig:
         time.sleep(1)
 else:
     check("Icône : la bande Classique · Signature", False, "introuvable")
-
-# 10. V13 (bug de l'accueil, capture du 7/12) : l'aperçu Transport · Horloge · Maison doit toujours se poser pile sur une
-# page, quel que soit le geste (glissé lent lâché à mi-chemin, lancé, onglets touchés vite, geste repris au bout) ; et une
-# fois la page défilée vers le haut, la barre d'état prend la couleur du bandeau (le titre ne passe plus sous l'heure).
-def pager_state():
-    n = nodes()
-    pg = n.get("screen-pager")
-    if not pg:
-        return None, None
-    full = [k for k in ("pager-transport", "pager-clock", "pager-home") if n.get(k) and n[k]["w"] >= pg["w"] - 6 and abs(n[k]["left"] - pg["left"]) <= 6]
-    seen = {k: (n[k]["left"], n[k]["w"]) for k in ("pager-transport", "pager-clock", "pager-home") if n.get(k)}
-    return (full[0] if len(full) == 1 else None), seen
-
-
-home()
-et = find("home-tab-ecran", 20)
-if et:
-    sh(f"input tap {int(et['x'])} {int(et['y'])}")
-    time.sleep(2)
-pg = find("screen-pager", 20)
-if pg:
-    W, Y, L = pg["w"], pg["y"], pg["left"]
-    tries = [
-        ("glissé lent lâché à 40 %", lambda: drag(L + W * 0.8, Y, L + W * 0.4, Y, hold=0.1, steps=14)),
-        ("glissé lent lâché à 60 %, retour", lambda: drag(L + W * 0.2, Y, L + W * 0.8, Y, hold=0.1, steps=14)),
-        ("lancé rapide", lambda: sh(f"input swipe {int(L + W * 0.8)} {int(Y)} {int(L + W * 0.25)} {int(Y)} 90")),
-        ("lancé rapide, deux fois de suite", lambda: (sh(f"input swipe {int(L + W * 0.8)} {int(Y)} {int(L + W * 0.3)} {int(Y)} 80"),
-                                                     sh(f"input swipe {int(L + W * 0.8)} {int(Y)} {int(L + W * 0.3)} {int(Y)} 80"))),
-        ("au bout, geste vers Mes transports puis retour", lambda: drag(L + W * 0.9, Y, L + W * 0.55, Y, hold=0.1, steps=10)),
-    ]
-    for name, act in tries:
-        act()
-        time.sleep(1.6)
-        page, seen = pager_state()
-        check(f"Aperçu de l'accueil posé pile ({name})", page is not None, f"{page or 'coincé'} · {seen}")
-    for tab_id in ("mode-transport", "mode-home", "mode-clock"):
-        b = find(tab_id, 4)
-        if b:
-            sh(f"input tap {int(b['x'])} {int(b['y'])}")
-            time.sleep(0.25)
-    time.sleep(1.8)
-    page, seen = pager_state()
-    check("Aperçu de l'accueil posé pile (trois onglets touchés vite)", page == "pager-clock", f"{page or 'coincé'} · {seen}")
-    shot("k1-accueil-apercu", "L'aperçu posé sur Horloge, la pilule sous Horloge, après les gestes")
-    sh(f"input swipe {int(L + W * 0.5)} {int(Y + 600)} {int(L + W * 0.5)} {int(Y + 420)} 400")
-    time.sleep(1.2)
-    shot("k2-accueil-defile", "Accueil défilé vers le haut : la barre d'état a la couleur du bandeau, le titre ne passe plus sous l'heure")
-    check("Accueil défilé : la barre d'état a son fond", bool(nodes().get("status-backdrop-0")), "")
-else:
-    check("Aperçu de l'accueil", False, "introuvable")
 
 # Bilan
 ok = all(r[1] for r in results)
