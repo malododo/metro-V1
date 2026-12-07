@@ -7,7 +7,8 @@
 import Lucide from "@react-native-vector-icons/lucide";
 import Constants from "expo-constants";
 import { useAppUpdate } from "@/src/appUpdates";
-import { useBetaToken } from "@/src/beta";
+import { fetchBeta, useBetaToken } from "@/src/beta";
+import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
 import { View } from "react-native";
 import { Text } from "@/src/components/TText";
@@ -49,6 +50,8 @@ export default function Settings() {
   const nLabo = laboCount(labo);
 
   const beta = useBetaToken();
+  // V13 : l'état de la bêta auprès du serveur (après une réinstallation, le compte de l'organisateur la retrouve)
+  const betaState = useQuery({ queryKey: ["beta-state", "settings"], queryFn: fetchBeta, staleTime: 5 * 60_000, retry: false });
   return (
     <SubPage title="Réglages" back="Accueil" testID="settings-screen">
       {/* chercher un réglage, des deux côtés : un mot suffit (« alarme », « nuit », « police », « WhatsApp »…) */}
@@ -115,6 +118,10 @@ export default function Settings() {
               }
               onPress={() => router.push("/reglages/labo")}
             />
+            {/* V13 : les outils des testeurs (bêta, serveur, carte) : seulement pour la bêta */}
+            {beta || betaState.data?.member || betaState.data?.admin ? (
+              <Row testID="row-developpeur" icon="wrench" tint={TINT.gray} label="Développeur" onPress={() => router.push("/reglages/developpeur" as any)} />
+            ) : null}
           </Group>
 
           {/* V12 : Nouveautés et Aide et infos laissent place à une seule ligne, À propos (elles sont dedans) */}

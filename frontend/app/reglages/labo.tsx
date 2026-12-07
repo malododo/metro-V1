@@ -4,7 +4,7 @@
 // Les drapeaux restent sur ce téléphone. En bas, « Signaler un souci » ouvre la feuille commune (journal joint).
 import Lucide from "@react-native-vector-icons/lucide";
 import { useState } from "react";
-import { Platform, Pressable, View } from "react-native";
+import { Pressable, View } from "react-native";
 
 import { Group, Row, SubPage, TINT, useGrouped } from "@/src/components/IosList";
 import { ReportSheet } from "@/src/components/ReportSheet";
@@ -18,7 +18,6 @@ import { useMetro } from "@/src/useMetro";
 import { router } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
 import { fetchBeta } from "@/src/beta";
-import { setMapBackend } from "@/modules/app-icon";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
 
 const BETA = "#FF9500";
@@ -48,10 +47,6 @@ export default function Labo() {
       m.patchDevice({ labo_ink: v }, { labo_ink: v });
       if (v && !m.device?.week_photos) router.push("/reglages/photo");
     }
-    if (id === "map_opengl") {
-      setMapBackend(v ? "opengl" : "vulkan");
-      iosAlert(t("Moteur de la carte"), t("Fermez complètement l’appli puis rouvrez-la : la carte sera dessinée par le nouveau moteur."));
-    }
     if (id === "auto_depart") {
       if (v && !(await askBackgroundLocation())) {
         setLabo(id, false);
@@ -75,23 +70,19 @@ export default function Labo() {
       </View>
 
       <Group title="Fonctions en test" footer={n ? (n > 1 ? `${n} allumées` : "1 allumée") : "Tout est éteint : l’appli marche comme d’habitude."}>
-        {LABO_FEATURES.map((f) => (
+        {LABO_FEATURES.filter((f) => !f.dev).map((f) => (
           <SwitchRow key={f.id} testID={`labo-${f.id}`} icon={f.icon} tint={f.tint} label={f.title} sub={f.text} soon={!f.ready} value={f.id === "fireflies" ? !!m.device?.labo_fireflies : f.id === "ink_grain" ? !!m.device?.labo_ink : flags[f.id] === true} onChange={(v) => toggle(f.id, v)} />
         ))}
       </Group>
-      {LABO_FEATURES.some((f) => !f.ready) ? <Text style={[s.note, { color: colors.muted }]}>{t("« bientôt » : l’interrupteur est prêt, la fonction arrive dans une prochaine version.")}</Text> : null}
+      {LABO_FEATURES.some((f) => !f.dev && !f.ready) ? <Text style={[s.note, { color: colors.muted }]}>{t("« bientôt » : l’interrupteur est prêt, la fonction arrive dans une prochaine version.")}</Text> : null}
 
-      {/* V12 : l'état du serveur (mémoire, temps de réponse, cartes, alerte par e-mail) */}
-      <Group>
-        <Row testID="labo-serveur" icon="server" tint={TINT.gray} label="État du serveur" onPress={() => router.push("/reglages/labo-serveur" as any)} />
-        {/* V13 : le banc d'essai de la fluidité de la carte (sur le téléphone, avec le moteur de carte natif) */}
-        {Platform.OS !== "web" ? <Row testID="labo-elan" icon="move-right" tint={TINT.blue} label="Réglage de l’élan" onPress={() => router.push("/reglages/elan" as any)} /> : null}
-        {Platform.OS !== "web" ? <Row testID="labo-banc-carte" icon="gauge" tint={TINT.pink} label="Mesurer la fluidité de la carte" onPress={() => router.push("/reglages/banc-carte" as any)} /> : null}
-        {/* V12 : les bêta-testeurs, pour l'organisateur de la bêta (ou tant que personne ne l'organise) */}
-        {beta.data?.admin || beta.data?.claimable ? (
-          <Row testID="labo-beta-testers" icon="users" tint={TINT.indigo} label="Mes testeurs" value={beta.data?.admin ? `${beta.data.testers?.length ?? 0}` : undefined} onPress={() => router.push("/reglages/beta-testeurs" as any)} />
-        ) : null}
-      </Group>
+      {/* V13 : l'état du serveur, la carte (banc d'essai, élan, moteurs) et les testeurs sont passés dans Réglages ›
+          Développeur (réservé à la bêta). Ici ne reste que la prise de la bêta, tant que personne ne l'organise. */}
+      {beta.data?.claimable ? (
+        <Group>
+          <Row testID="labo-beta-testers" icon="users" tint={TINT.indigo} label="Mes testeurs" onPress={() => router.push("/reglages/beta-testeurs" as any)} />
+        </Group>
+      ) : null}
 
       <Pressable testID="labo-report" onPress={() => setReport(true)} style={({ pressed }: { pressed: boolean }) => [s.report, { backgroundColor: g.card }, pressed && { opacity: 0.7 }]}>
         <Lucide name="message-square-warning" size={18} color={colors.brandPrimary} />

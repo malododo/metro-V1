@@ -23,7 +23,8 @@ export type LaboId =
   | "map_texture" // V13 : essai de fluidité, la carte affichée autrement sur Android (TextureView)
   | "fps"; // V11 suite (point 16) : le compteur d'images par seconde sur la carte (mesurer la fluidité)
 
-export type LaboFeature = { id: LaboId; title: string; text: string; icon: string; tint: string; ready: boolean };
+// dev : réservé aux testeurs de la bêta (Réglages › Développeur), pas montré dans le Labo de tout le monde
+export type LaboFeature = { id: LaboId; title: string; text: string; icon: string; tint: string; ready: boolean; dev?: boolean };
 
 // Dans l'ordre du plan 10.0 (partie 10). ready : la fonction agit déjà quand on l'allume.
 export const LABO_FEATURES: LaboFeature[] = [
@@ -36,12 +37,12 @@ export const LABO_FEATURES: LaboFeature[] = [
   { id: "delay_forecast", title: "Prévision du retard", text: "« Ce bus a souvent 4 min de retard le jeudi matin », avec une heure corrigée.", icon: "chart-line", tint: "#FF3B30", ready: true },
   { id: "share_trip", title: "Partager mon trajet", text: "Un lien en direct qu’un proche ouvre dans son navigateur. Il s’éteint à l’arrivée.", icon: "share-2", tint: "#5856D6", ready: true },
   { id: "fireflies", title: "Mode Lucioles", text: "Une demi-heure avant le réveil, l’écran s’éclaircit par étapes de trame.", icon: "sparkles", tint: "#FFCC00", ready: true },
-  { id: "map_opengl", title: "Carte : moteur OpenGL", text: "La carte dessinée par l’ancien moteur (OpenGL) au lieu de Vulkan. Prend effet au prochain lancement de l’appli. Comparez avec le banc d’essai.", icon: "cpu", tint: "#FF9500", ready: true },
-  { id: "map_base", title: "Fond de carte OptiGo", text: "En Île-de-France, le fond de carte vient de notre serveur, allégé, au lieu d’OpenFreeMap. Plus léger et plus proche.", icon: "map", tint: "#5856D6", ready: true },
-  { id: "engine_fling", title: "Ancien élan de la carte", text: "Le lancé de la carte comme avant la V13 (celui du moteur), si le nouvel élan vous gêne.", icon: "hand", tint: "#8E8E93", ready: true },
-  { id: "map_lite", title: "Carte allégée", text: "Un essai de fluidité : le fond de carte sans bâtiments, petites rues ni noms de rues. Comparez l’élan avec et sans.", icon: "feather", tint: "#34C759", ready: true },
-  { id: "map_texture", title: "Carte : autre affichage", text: "Un essai de fluidité sur Android : la carte s’affiche autrement. Comparez l’élan avec et sans, puis dites-nous.", icon: "layers", tint: "#30B0C7", ready: true },
-  { id: "fps", title: "Images par seconde", text: "Sur la carte et sur l’accueil, un petit compteur : combien d’images par seconde, et la plus lente des dernières secondes.", icon: "gauge", tint: "#FF2D55", ready: true },
+  { id: "map_opengl", title: "Carte : moteur OpenGL", text: "La carte dessinée par l’ancien moteur (OpenGL) au lieu de Vulkan. Prend effet au prochain lancement de l’appli. Comparez avec le banc d’essai.", icon: "cpu", tint: "#FF9500", ready: true, dev: true },
+  { id: "map_base", title: "Fond de carte OptiGo", text: "En Île-de-France, le fond de carte vient de notre serveur, allégé, au lieu d’OpenFreeMap. Plus léger et plus proche.", icon: "map", tint: "#5856D6", ready: true, dev: true },
+  { id: "engine_fling", title: "Ancien élan de la carte", text: "Le lancé de la carte comme avant la V13 (celui du moteur), si le nouvel élan vous gêne.", icon: "hand", tint: "#8E8E93", ready: true, dev: true },
+  { id: "map_lite", title: "Carte allégée", text: "Un essai de fluidité : le fond de carte sans bâtiments, petites rues ni noms de rues. Comparez l’élan avec et sans.", icon: "feather", tint: "#34C759", ready: true, dev: true },
+  { id: "map_texture", title: "Carte : autre affichage", text: "Un essai de fluidité sur Android : la carte s’affiche autrement. Comparez l’élan avec et sans, puis dites-nous.", icon: "layers", tint: "#30B0C7", ready: true, dev: true },
+  { id: "fps", title: "Images par seconde", text: "Sur la carte et sur l’accueil, un petit compteur : combien d’images par seconde, et la plus lente des dernières secondes.", icon: "gauge", tint: "#FF2D55", ready: true, dev: true },
 ];
 
 export type LaboFlags = Partial<Record<LaboId, boolean>>;
@@ -81,7 +82,7 @@ export function setLabo(id: LaboId, on: boolean) {
 }
 /** Combien de fonctions du Labo sont allumées */
 export function laboCount(f: LaboFlags = flags) {
-  return LABO_FEATURES.filter((x) => f[x.id] === true).length;
+  return LABO_FEATURES.filter((x) => !x.dev && f[x.id] === true).length;
 }
 
 /** const [flags, setLabo] = useLabo(); flags.live_trip … */
