@@ -58,7 +58,7 @@ export const iconGlyph = (name: string) => {
 };
 
 export const ALL_ICONS = Object.keys(IMAGES);
-export const DEFAULT_ICON = "quai_bleu"; // V13 : bleu classique par défaut
+export const DEFAULT_ICON = "rame_bleu"; // V13 : la rame en bleu classique par défaut
 export const iconImage = (name: string) => IMAGES[name] ?? IMAGES[DEFAULT_ICON];
 export const iconName = (design: IconDesign, color: IconColor, style: IconStyle) => `${design}_${color}${style === "signature" ? "_sig" : ""}`;
 export const iconParts = (name: string) => {
