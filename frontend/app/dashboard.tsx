@@ -11,7 +11,7 @@ import { GUIMARD, lineBand } from "@/src/guimard";
 import { useFocusEffect, useRouter } from "expo-router";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useAccount } from "@/src/account";
-import { ActivityIndicator, Animated, BackHandler, Easing, LayoutAnimation, Linking, Platform, Pressable, RefreshControl, ScrollView, StatusBar as RNStatusBar, StyleSheet, View } from "react-native";
+import { ActivityIndicator, Animated, BackHandler, Easing, LayoutAnimation, Linking, Platform, Pressable, ScrollView, StatusBar as RNStatusBar, StyleSheet, View } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import { LinearGradient } from "expo-linear-gradient";
 import { Text } from "@/src/components/TText";
@@ -43,9 +43,10 @@ import { Sheet } from "@/src/components/Sheet";
 import { Tip } from "@/src/components/Tip";
 import { locale, t } from "@/src/i18n";
 import { PressableScale, Toggle } from "@/src/components/ui";
-import { HomeHScroll, HomeVScroll, type Scroller } from "@/src/components/HomeSwipe";
+import { HomeHScroll, type Scroller } from "@/src/components/HomeSwipe";
 import { lucideOf } from "@/src/places";
 import { HomeTabs, PILL_TOP } from "@/src/components/HomeTabs";
+import { makePullGate, PullScroll } from "@/src/components/PullScroll";
 import { ScreenPager } from "@/src/components/ScreenPager";
 import { screenLines } from "@/src/components/LineSheet";
 import { LineBadge } from "@/src/components/ui";
@@ -215,6 +216,8 @@ export default function Dashboard() {
   );
   // l'accueil suit la présentation : la bonne page, et défilée jusqu'aux raccourcis de l'écran
   const pageScroll = useRef<(Scroller | null)[]>([]);
+  // V12.5.6 : un doigt posé sur l'aperçu (Transport, Horloge, Maison) ne lance pas « tirer pour mettre à jour »
+  const pullGate = useRef(makePullGate()).current;
   // V12 (point 11) : où en est le défilement de Mon écran, et la rangée de ses raccourcis (pour la montrer au-dessus de
   // la feuille « Remplacer », où l'aperçu se pose à sa place)
   const screenY = useRef(0);
@@ -628,7 +631,6 @@ export default function Dashboard() {
   const affValue = m.mode === "transport" ? t(m.custom ? preset?.label ?? "Sur mesure" : tStyle.info.label) : AFFICHAGE[m.mode]?.value;
   const schValue = sch?.enabled ? `${sch.start} – ${sch.end}` : t("Non");
   const objValue = !v?.device.paired ? t("À relier") : v.device.online === false ? t("Hors ligne") : t("Connecté");
-  const CHOSEN: Record<DisplayMode, string> = { transport: "Transport choisi", clock: "Horloge choisie", home: "Maison choisie" };
   // la perturbation que montre l'objet ; sinon la plus grave en cours sur les lignes suivies (pas les travaux à venir)
   const onWall = state === "ok" ? v?.alert_banner ?? allAlerts.find((a) => !a.upcoming && a.kind !== "travaux") ?? null : null;
   const banner = onWall && !(seenAlerts?.[onWall.id] && Date.now() - seenAlerts[onWall.id] < 8 * 3600000) ? onWall : null;
@@ -688,6 +690,7 @@ export default function Dashboard() {
   const screenPage = (
     <>
           <ScreenPager
+            pullGate={pullGate}
             palette={bandPalette}
             header={
               <>
@@ -705,9 +708,8 @@ export default function Dashboard() {
             onChange={(to) => {
               // Maison pas encore activé : on montre la page et de quoi l'activer, sans rien changer sur l'objet
               if (to === "home" && !homeOn) return;
-              const was = m.mode;
+              // V12.5.6 : plus de bulle « Horloge choisie · Annuler » (Malo : inutile) — la pilule suffit
               m.setScreen(to, m.clockStyle);
-              flash(CHOSEN[to], () => m.setScreen(was, m.clockStyle));
             }}
             renderPage={(p) => (
               // un peu de marge dessous : l'ombre du cadre n'est pas coupée par le défilement
@@ -1095,15 +1097,19 @@ export default function Dashboard() {
           return (
             <View style={{ flex: 1, paddingTop: inBand ? 0 : insets.top }}>
               {inBand ? null : header(null, tour && i === 1, false, i === 0 ? undefined : "Mes transports")}
-              <HomeVScroll
-                ref={(r) => {
+              <PullScroll
+                ref={(r: any) => {
                   pageScroll.current[i] = r;
                 }}
+                gate={i === 0 ? pullGate : undefined}
+                refreshing={refreshing}
+                onRefresh={refresh}
+                tintColor={inBand ? "#FFFFFF" : colors.muted}
+                progressViewOffset={inBand ? insets.top : 0}
                 style={{ flex: 1 }}
                 contentContainerStyle={[s.content, { paddingBottom: insets.bottom + PILL_TOP + 16 + (i === 0 && tilePicker?.replace ? 700 : 0) }]}  // V12.1 (point 9) : la page s’arrête 16 points au-dessus de la pilule
                 showsVerticalScrollIndicator={false}
                 scrollEnabled={!tileEdit.dragging && !tileEdit.focus}
-                refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={inBand ? "#FFFFFF" : colors.muted} progressViewOffset={inBand ? insets.top : 0} />}
                 testID={i === 0 ? "dashboard-scroll" : "phone-scroll"}
                 scrollEventThrottle={32}
                 onScroll={(e) => {
@@ -1113,7 +1119,7 @@ export default function Dashboard() {
                 }}
               >
                 {i === 0 ? screenPage : phonePage}
-              </HomeVScroll>
+              </PullScroll>
               {inBand && underBar[i] ? (
                 <View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, height: insets.top, backgroundColor: i === 0 ? bandPalette.bandTop : colors.brandPrimary }} testID={`status-backdrop-${i}`} />
               ) : null}

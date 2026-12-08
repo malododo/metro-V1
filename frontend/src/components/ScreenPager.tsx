@@ -18,6 +18,7 @@ import { haptic } from "@/src/a11y";
 import { tourRef } from "@/src/components/HomeTour";
 import { BandPalette, GUIMARD } from "@/src/guimard";
 import { HomeLink, useEdgeHandoff } from "@/src/components/HomeSwipe";
+import type { PullGate } from "@/src/components/PullScroll";
 
 const LABEL: Record<DisplayMode, string> = { transport: "Transport", clock: "Horloge", home: "Maison" };
 export const PAGES: DisplayMode[] = ["transport", "clock", "home"];
@@ -26,7 +27,7 @@ const BLEED = 16;
 export const PILL_H = 44; // hauteur de la pilule : la moitié déborde du bandeau
 const PILL_PAD = 3; // marge entre la pilule et son onglet choisi
 
-export function ScreenPager({ mode, onChange, renderPage, between, header, topInset = 0, testID, palette }: {
+export function ScreenPager({ mode, onChange, renderPage, between, header, topInset = 0, testID, palette, pullGate }: {
   mode: DisplayMode;
   onChange: (m: DisplayMode) => void; // une page posée (glissement ou onglet)
   renderPage: (m: DisplayMode) => React.ReactNode;
@@ -35,6 +36,7 @@ export function ScreenPager({ mode, onChange, renderPage, between, header, topIn
   topInset?: number; // la zone de la barre d'état, au-dessus de l'en-tête
   testID?: string;
   palette?: BandPalette; // V11 suite, point 8 : les couleurs de la ligne en tête (sinon le vert Guimard)
+  pullGate?: PullGate; // V12.5.6 : le doigt sur l'aperçu retient « tirer pour mettre à jour » (sauf geste vertical)
 }) {
   const P = palette ?? GUIMARD;
   const s = useStyles();
@@ -136,6 +138,28 @@ export function ScreenPager({ mode, onChange, renderPage, between, header, topIn
   };
   // V11 (Q02) : au bout de l'aperçu (Maison), un glissement de plus passe à l'accueil « Mes transports »
   const edge = useEdgeHandoff(() => ({ offset: page.current * pw, content: PAGES.length * pw, view: pw }));
+  // V12.5.6 : le doigt posé sur l'aperçu retient le tirage de la page ; s'il part franchement vers le bas (pas de côté),
+  // on le rend : « tirer pour mettre à jour » marche aussi depuis l'aperçu
+  const t0 = useRef<{ x: number; y: number; decided: boolean } | null>(null);
+  const touchStart = (e: any) => {
+    edge.onTouchStart(e);
+    t0.current = { x: e.nativeEvent.pageX, y: e.nativeEvent.pageY, decided: false };
+    pullGate?.set(true);
+  };
+  const touchMove = (e: any) => {
+    const a = t0.current;
+    if (!a || a.decided) return;
+    const dx = Math.abs(e.nativeEvent.pageX - a.x), dy = e.nativeEvent.pageY - a.y;
+    if (dx > 10) a.decided = true; // de côté : l'aperçu glisse, la page ne bouge pas
+    else if (dy > 12 && dy > dx * 2) {
+      a.decided = true;
+      pullGate?.set(false);
+    }
+  };
+  const touchDone = () => {
+    t0.current = null;
+    pullGate?.set(false);
+  };
   const tabW = (w - 2 * PILL_PAD) / 3;
   const knob = x.interpolate({ inputRange: [0, pw, 2 * pw], outputRange: [PILL_PAD, PILL_PAD + tabW, PILL_PAD + 2 * tabW], extrapolate: "clamp" });
 
@@ -174,7 +198,10 @@ export function ScreenPager({ mode, onChange, renderPage, between, header, topIn
               }
             }}
             // V12.5.5 : doigt levé, même si Android n'envoie pas la fin du glissement (la page restait au milieu)
-            onTouchEnd={() => {
+            onTouchEnd={(e: any) => {
+              // V12.5.6 : la 12.5.5 remplaçait le bout de geste de l'accueil (au bout de Maison, vers « Mes transports »)
+              edge.onTouchEnd(e);
+              touchDone();
               if (!touching.current) return;
               touching.current = false;
               clearTimeout(idle.current);
@@ -192,8 +219,11 @@ export function ScreenPager({ mode, onChange, renderPage, between, header, topIn
               clearTimeout(idle.current);
               idle.current = setTimeout(snapNearest, 180);
             }}
+            onTouchStart={touchStart}
+            onTouchMove={touchMove}
             onTouchCancel={() => {
               // le geste a été repris (glissement vers « Mes transports ») : la page se pose quand même
+              touchDone();
               edge.onTouchCancel();
               touching.current = false;
               clearTimeout(idle.current);

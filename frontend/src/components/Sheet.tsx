@@ -60,7 +60,7 @@ export function useSheetDrag(onClose: () => void, visible: boolean) {
   const fade = useRef(new Animated.Value(visible ? 1 : 0)).current;
   const [shown, setShown] = useState(visible);
   const [lockedNow, setLockedNow] = useState(false);
-  const live = useRef({ onClose, top: true, locked: false, shown: visible, h: 0, base: null as number | null });
+  const live = useRef({ onClose, top: true, startTop: true, listY: 0, locked: false, shown: visible, h: 0, base: null as number | null });
   live.current.onClose = onClose;
   // 8.0 : la feuille monte d'en bas avec un ressort (le fond, lui, s'assombrit en fondu) — au lieu de glisser d'un bloc
   // avec son fond gris
@@ -102,8 +102,12 @@ export function useSheetDrag(onClose: () => void, visible: boolean) {
   const pan = useMemo(
     () =>
       PanResponder.create({
-        onMoveShouldSetPanResponder: (_e, g) => !live.current.locked && live.current.top && g.dy > 8 && Math.abs(g.dy) > Math.abs(g.dx) * 1.4,
-        onMoveShouldSetPanResponderCapture: (_e, g) => !live.current.locked && live.current.top && g.dy > 14 && Math.abs(g.dy) > Math.abs(g.dx) * 1.8,
+        onStartShouldSetPanResponderCapture: () => {
+          live.current.startTop = live.current.top;
+          return false;
+        },
+        onMoveShouldSetPanResponder: (_e, g) => !live.current.locked && live.current.top && live.current.startTop && g.dy > 8 && Math.abs(g.dy) > Math.abs(g.dx) * 1.4,
+        onMoveShouldSetPanResponderCapture: (_e, g) => !live.current.locked && live.current.top && live.current.startTop && g.dy > 14 && Math.abs(g.dy) > Math.abs(g.dx) * 1.8,
         onPanResponderTerminationRequest: () => false,
         // V12 (point 31) : la feuille suit le doigt, et le fond s'éclaircit à mesure qu'elle descend
         onPanResponderMove: (_e, g) => {
@@ -142,11 +146,18 @@ export function useSheetDrag(onClose: () => void, visible: boolean) {
     activeOffsetY: 10,
     failOffsetX: [-24, 24],
     simultaneousWith: scrollGesture,
+    // V12.5.6 (V13, point 2 « un geste à la fois ») : le doigt posé alors que la liste n'est pas tout en haut ne fermera
+    // pas la feuille dans ce même geste. On remonte la liste, elle s'arrête en haut ; c'est un NOUVEAU geste vers le
+    // bas qui tire la feuille (avant, la suite du même geste l'emportait et la fermait par surprise).
+    // (pris par sa barre ou son titre, au-dessus de la liste, la feuille se tire toujours)
+    onBegin: (e: { y: number }) => {
+      live.current.startTop = live.current.top || (live.current.listY > 0 && e.y < live.current.listY);
+    },
     onActivate: () => {
       live.current.base = null;
     },
     onUpdate: (e: { translationY: number }) => {
-      if (live.current.locked) return;
+      if (live.current.locked || !live.current.startTop) return;
       if (!live.current.top) {
         if (live.current.base != null) {
           live.current.base = null;
@@ -195,6 +206,10 @@ export function useSheetDrag(onClose: () => void, visible: boolean) {
     onScroll: (e: { nativeEvent: { contentOffset: { y: number } } }) => {
       live.current.top = e.nativeEvent.contentOffset.y <= 2;
     },
+    /** V12.5.6 : où commence la liste dans la feuille (au-dessus : la barre et le titre) */
+    onListLayout: (e: { nativeEvent: { layout: { y: number } } }) => {
+      live.current.listY = e.nativeEvent.layout.y;
+    },
     scrollEventThrottle: 16,
   };
 }
@@ -222,12 +237,16 @@ export function SheetBody({ drag, children }: { drag: Drag; children: React.Reac
 }
 
 /** V12.0.2 : la liste d'une feuille : elle défile, et tirée vers le bas une fois en haut, c'est la feuille qui descend */
-export const SheetScroll = React.forwardRef<any, React.ComponentProps<typeof ScrollView> & { drag: Drag }>(function SheetScroll({ drag, onScroll, ...props }, ref) {
+export const SheetScroll = React.forwardRef<any, React.ComponentProps<typeof ScrollView> & { drag: Drag }>(function SheetScroll({ drag, onScroll, onLayout, ...props }, ref) {
   return (
     <GestureDetector gesture={drag.scrollGesture}>
       <ScrollView
         ref={ref as any}
         {...props}
+        onLayout={(e) => {
+          drag.onListLayout(e);
+          onLayout?.(e);
+        }}
         onScroll={(e) => {
           drag.onScroll(e);
           onScroll?.(e);
