@@ -684,6 +684,8 @@ export type DashboardView = {
   quiet_start: string;
   quiet_end: string;
   quiet_now: boolean;
+  /** V13 (point 12) : « Voir sur l'écran maintenant » : minutes avant que la nuit reprenne */
+  night_skip_left?: number | null;
   screen_on: boolean;
   walk: { minutes: number; margin: number; pace: Pace; total: number };
   station?: string;
@@ -935,6 +937,7 @@ export async function updateDevice(body: {
   screen_corners?: ScreenCorners;
   refresh_minutes?: RefreshMinutes;
   pause_minutes?: number; // 0 = reprendre
+  night_skip_minutes?: number; // V13 : la nuit, montrer l'écran n minutes (0 : la nuit reprend)
   alarm?: Alarm;
   alarms?: Alarm[];
   screen_schedule?: ScreenSchedule;

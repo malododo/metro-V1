@@ -290,6 +290,32 @@ console.log("Bugs V10 : tous les tests passent");
   r = G.pack(["message", "drawing", "alarm", "dark"], sz({ message: 1 }), S);
   assert.deepEqual(r.placed.map((p) => [p.k, p.c, p.r, p.w]), [["message", 0, 0, 2], ["drawing", 0, 1, 1], ["alarm", 1, 1, 1], ["dark", 0, 2, 1]]);
   assert.equal(G.used(["message", "drawing"], sz({ message: 1 }), S), 3);
+  // V13 (point 11) : chaque raccourci garde la place où on l'a posé, cases vides comprises
+  {
+    const four = ["timetables", "leave", "alerts", "map"];
+    // un grand (2 × 2) seul peut aller au centre : colonnes 1 et 2
+    let q = G.moveTo(["map"], sz({ map: 2 }), P, undefined, "map", { c: 1, r: 0 });
+    assert.deepEqual(q, { map: { c: 1, r: 0 } });
+    assert.deepEqual(G.place(["map"], sz({ map: 2 }), P, q).placed.map((p) => [p.k, p.c, p.r]), [["map", 1, 0]]);
+    // un petit posé à droite laisse des cases vides avant lui ; les autres ne bougent pas
+    q = G.moveTo(four, sz({}), P, undefined, "leave", { c: 2, r: 1 });
+    assert.deepEqual(G.place(four, sz({}), P, q).placed.map((p) => [p.k, p.c, p.r]), [["timetables", 0, 0], ["leave", 2, 1], ["alerts", 2, 0], ["map", 3, 0]]);
+    // posé sur un autre : celui-ci prend la place laissée (échange)
+    q = G.moveTo(four, sz({}), P, undefined, "timetables", { c: 3, r: 0 });
+    assert.deepEqual(G.place(four, sz({}), P, q).placed.map((p) => [p.k, p.c, p.r]), [["timetables", 3, 0], ["leave", 1, 0], ["alerts", 2, 0], ["map", 0, 0]]);
+    // trop près du bord : la tuile reste entière dans la grille
+    q = G.moveTo(["map"], sz({ map: 2 }), P, undefined, "map", { c: 3, r: 1 });
+    assert.deepEqual(q, { map: { c: 2, r: 0 } });
+    // un nouveau raccourci va à la première place libre, sans déplacer les autres
+    const pl = G.place(["map", "walk"], sz({ map: 2 }), P, { map: { c: 1, r: 0 } }).placed.map((p) => [p.k, p.c, p.r]);
+    assert.deepEqual(pl, [["map", 1, 0], ["walk", 0, 0]]);
+    // agrandir : seulement s'il y a la place autour
+    assert.equal(G.fitsAt(["map", "walk"], sz({}), "map", 2, P, { map: { c: 1, r: 0 }, walk: { c: 0, r: 0 } }), true);
+    assert.equal(G.canAddAt(["map"], sz({ map: 2 }), 2, P, "walk", { map: { c: 1, r: 0 } }), false); // pas de 2e grand avec le 1er au centre
+    assert.equal(G.canAddAt(["map"], sz({ map: 2 }), 0, P, "walk", { map: { c: 1, r: 0 } }), true);
+    // sans places posées : comme avant
+    assert.deepEqual(G.place(four, sz({}), P).placed, G.pack(four, sz({}), P).placed);
+  }
   console.log("raccourcis HyperOS (grille) : ok");
 }
 

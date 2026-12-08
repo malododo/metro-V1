@@ -107,3 +107,99 @@ export function moveOver<K>(keys: K[], sizeOf: (k: K) => number, k: K, cell: { c
   if (pack(next, sizeOf, g).overflow.length) return null;
   return next;
 }
+
+// ---- V13 (point 11) : chaque raccourci garde la place où on l'a posé, cases vides comprises (comme l'écran d'accueil
+// d'un téléphone). `pos` : l'ancre (colonne, rangée) de chaque raccourci posé à la main ; ceux qui n'en ont pas (ou dont
+// la place est prise ou n'existe plus) vont à la première place libre, dans l'ordre.
+export type Pos<K extends string> = Partial<Record<K, { c: number; r: number }>>;
+
+function fitIn(c: number, r: number, w: number, h: number, g: GridSpec) {
+  return { c: Math.max(0, Math.min(g.cols - w, c)), r: Math.max(0, Math.min(g.rows - h, r)) };
+}
+
+/** Comme `pack`, mais les raccourcis posés à la main restent à leur place. */
+export function place<K extends string>(keys: K[], sizeOf: (k: K) => number, g: GridSpec, pos?: Pos<K>): { placed: Placed<K>[]; overflow: K[]; rows: number } {
+  if (!pos) return pack(keys, sizeOf, g);
+  const busy: boolean[][] = Array.from({ length: g.rows }, () => Array(g.cols).fill(false));
+  const isFree = (c: number, r: number, w: number, h: number) => {
+    if (c < 0 || r < 0 || c + w > g.cols || r + h > g.rows) return false;
+    for (let y = r; y < r + h; y++) for (let x = c; x < c + w; x++) if (busy[y][x]) return false;
+    return true;
+  };
+  const take = (c: number, r: number, w: number, h: number) => {
+    for (let y = r; y < r + h; y++) for (let x = c; x < c + w; x++) busy[y][x] = true;
+  };
+  const out = new Map<K, Placed<K>>();
+  const later: K[] = [];
+  for (const k of keys) {
+    const p = pos[k];
+    const { w, h } = spanOf(sizeOf(k), g);
+    if (p) {
+      const a = fitIn(p.c, p.r, w, h, g);
+      if (isFree(a.c, a.r, w, h)) {
+        take(a.c, a.r, w, h);
+        out.set(k, { k, c: a.c, r: a.r, w, h });
+        continue;
+      }
+    }
+    later.push(k);
+  }
+  const overflow: K[] = [];
+  for (const k of later) {
+    const { w, h } = spanOf(sizeOf(k), g);
+    let done = false;
+    for (let r = 0; r + h <= g.rows && !done; r++)
+      for (let c = 0; c + w <= g.cols && !done; c++)
+        if (isFree(c, r, w, h)) {
+          take(c, r, w, h);
+          out.set(k, { k, c, r, w, h });
+          done = true;
+        }
+    if (!done) overflow.push(k);
+  }
+  const placed = keys.map((k) => out.get(k)).filter(Boolean) as Placed<K>[];
+  return { placed, overflow, rows: placed.reduce((n, p) => Math.max(n, p.r + p.h), 0) };
+}
+
+/** Les places de tout le monde, figées (après un glisser, on garde la grille telle qu'on la voit). */
+export function posOf<K extends string>(placed: Placed<K>[]): Pos<K> {
+  const o: Pos<K> = {};
+  for (const p of placed) o[p.k] = { c: p.c, r: p.r };
+  return o;
+}
+
+/**
+ * Le raccourci `k` posé sur la place (c, r) : il y reste, même s'il laisse des cases vides avant lui. Ceux qu'il recouvre
+ * prennent la place qu'il quitte si elle leur va, sinon la première place libre. `null` : rien ne change, ou ça ne
+ * tiendrait pas.
+ */
+export function moveTo<K extends string>(keys: K[], sizeOf: (k: K) => number, g: GridSpec, pos: Pos<K> | undefined, k: K, cell: { c: number; r: number }): Pos<K> | null {
+  const now = place(keys, sizeOf, g, pos).placed;
+  const mine = now.find((p) => p.k === k);
+  if (!mine) return null;
+  const a = fitIn(cell.c, cell.r, mine.w, mine.h, g);
+  if (a.c === mine.c && a.r === mine.r) return null;
+  const hit = (p: Placed<K>) => p.k !== k && p.c < a.c + mine.w && a.c < p.c + p.w && p.r < a.r + mine.h && a.r < p.r + p.h;
+  const moved = now.filter(hit);
+  const next: Pos<K> = posOf(now.filter((p) => !hit(p)));
+  next[k] = a;
+  // les recouverts : d'abord la place laissée (même ancre, décalée d'autant), sinon la première place libre
+  for (const p of moved) {
+    next[p.k] = { c: mine.c + (p.c - a.c), r: mine.r + (p.r - a.r) };
+  }
+  // le raccourci posé passe en premier, puis ceux qui ne bougent pas, puis les recouverts
+  const order = [k, ...keys.filter((x) => x !== k && !moved.some((p) => p.k === x)), ...moved.map((p) => p.k)];
+  const res = place(order, sizeOf, g, next);
+  if (res.overflow.length) return null;
+  return posOf(res.placed);
+}
+
+/** Tout tient-il, si `k` prend la taille `size` (avec les places posées à la main) ? */
+export function fitsAt<K extends string>(keys: K[], sizeOf: (k: K) => number, k: K, size: number, g: GridSpec, pos?: Pos<K>) {
+  return place(keys, (x) => (x === k ? size : sizeOf(x)), g, pos).overflow.length === 0;
+}
+
+/** Peut-on ajouter un raccourci de taille `size`, sans bouger ceux qui sont posés ? */
+export function canAddAt<K extends string>(keys: K[], sizeOf: (k: K) => number, size: number, g: GridSpec, probe: K, pos?: Pos<K>) {
+  return place([...keys, probe], (x) => (x === probe ? size : sizeOf(x)), g, pos).overflow.length === 0;
+}

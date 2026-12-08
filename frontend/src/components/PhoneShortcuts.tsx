@@ -23,13 +23,13 @@ import { PressableScale } from "@/src/components/ui";
 import { t } from "@/src/i18n";
 import { useAccount } from "@/src/account";
 import { useLabo } from "@/src/labo";
-import { FULL_KEY, GRAND_KEY, MAX_SHORTCUTS, SHORTCUTS, ShortcutKey, shortcutAvailable, shortcutMeta, useShortcuts, useStoredList, WIDE_KEY } from "@/src/shortcuts";
+import { FULL_KEY, GRAND_KEY, MAX_SHORTCUTS, POS_KEY, readPos, SHORTCUTS, ShortcutKey, shortcutAvailable, shortcutMeta, useShortcuts, useStoredList, WIDE_KEY, writePos } from "@/src/shortcuts";
 import { shareActiveTrip, useActiveTrip } from "@/src/trip";
 import { fonts, makeStyles, useTheme, radii } from "@/src/theme";
 import { useMetro } from "@/src/useMetro";
 import { TileGrid } from "@/src/components/TileGrid";
 import { TilePicker } from "@/src/components/TilePicker";
-import { canAdd as gridCanAdd, PHONE_GRID } from "@/src/tileGrid";
+import { canAddAt, PHONE_GRID, place, posOf } from "@/src/tileGrid";
 import { setTileAdd, tilePressBlocked, useTileEdit } from "@/src/tileEdit";
 import { haptic } from "@/src/a11y";
 
@@ -134,6 +134,7 @@ export function PhoneShortcuts({ ctx = {}, testID = "phone-shortcuts", onToast }
       // même place, même taille
       const sz = Math.min(sizeOf(was), maxSizeOf(k)); // un autre raccourci à la place de la carte « tout le long » : Grand
       setKeys(keys.map((x) => (x === was ? k : x)));
+      if (pos[was]) savePos({ ...pos, [k]: pos[was], [was]: undefined }); // V13 : le nouveau prend sa place
       saveWide(sz === 1 ? [...wide.filter((x) => x !== was && x !== k), k] : wide.filter((x) => x !== was && x !== k));
       saveGrand(sz === 2 ? [...grand.filter((x) => x !== was && x !== k), k] : grand.filter((x) => x !== was && x !== k));
       saveFull(sz === 3 ? [...full.filter((x) => x !== was && x !== k), k] : full.filter((x) => x !== was && x !== k));
@@ -194,9 +195,15 @@ export function PhoneShortcuts({ ctx = {}, testID = "phone-shortcuts", onToast }
   const grand = grandRaw as ShortcutKey[];
   const [fullRaw, saveFull] = useStoredList(FULL_KEY, []);
   const full = fullRaw as ShortcutKey[];
+  // V13 (point 11) : la place posée à la main de chaque raccourci (cases vides comprises)
+  const [posRaw, savePosRaw] = useStoredList(POS_KEY, []);
+  const pos = readPos(posRaw) as Partial<Record<ShortcutKey, { c: number; r: number }>>;
+  const savePos = (o: Partial<Record<ShortcutKey, { c: number; r: number }>>) => savePosRaw(writePos(o));
   const sizeOf = (k: ShortcutKey): 0 | 1 | 2 | 3 => (full.includes(k) && k === "map" ? 3 : grand.includes(k) ? 2 : wide.includes(k) ? 1 : 0);
     // V11 suite n°2, point 1 (bug 7) et planche D : jamais un voisin retiré en douce ; la grille ne demande qu'une taille qui tient
   const setSize = (k: ShortcutKey, size: 0 | 1 | 2 | 3) => {
+    // V13 (point 11) : après un changement de taille, chacun garde la place où on le voit
+    savePos(posOf(place(keys, (x) => (x === k ? size : sizeOf(x)), PHONE_GRID, pos).placed));
     saveWide(size === 1 ? [...wide.filter((x) => x !== k), k] : wide.filter((x) => x !== k));
     saveGrand(size === 2 ? [...grand.filter((x) => x !== k), k] : grand.filter((x) => x !== k));
     saveFull(size === 3 ? [...full.filter((x) => x !== k), k] : full.filter((x) => x !== k));
@@ -407,10 +414,10 @@ export function PhoneShortcuts({ ctx = {}, testID = "phone-shortcuts", onToast }
     );
   };
   // V11 suite n°2 : « + » n'existe que dans « Modifier l'accueil » (TileGrid) ; il reste une place pour un petit ?
-  const roomFor = (size: number) => gridCanAdd(keys, sizeOf, size, PHONE_GRID, "__new" as ShortcutKey);
+  const roomFor = (size: number) => canAddAt(keys, sizeOf, size, PHONE_GRID, "__new" as ShortcutKey, pos);
   useEffect(() => {
     if (editing) setTileAdd(openAdd, roomFor(0) && rest.length > 0);
-  }, [editing, keys.join("|"), wide.join("|"), grand.join("|"), rest.length, openAdd]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [editing, keys.join("|"), wide.join("|"), grand.join("|"), posRaw.join("|"), rest.length, openAdd]); // eslint-disable-line react-hooks/exhaustive-deps
   const cellOf = (k: ShortcutKey) => {
     const x = tile(k);
     const big = sizeOf(k) > 0;
@@ -450,6 +457,8 @@ export function PhoneShortcuts({ ctx = {}, testID = "phone-shortcuts", onToast }
         render={(k) => cellOf(k)}
         frameOf={(size, w, h) => (size >= 2 ? { x: 0, y: 0, w, h: h - (PHONE_ROW_H - 50) } : size === 1 ? { x: 0, y: 0, w, h: 50 } : { x: (w - 50) / 2, y: 0, w: 50, h: 50 })}
         onOrder={setKeys}
+        pos={pos}
+        onPlace={savePos}
         onSize={(k, n) => setSize(k, n as 0 | 1 | 2 | 3)}
         maxSizeOf={maxSizeOf}
         onRemove={remove}

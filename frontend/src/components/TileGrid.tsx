@@ -12,19 +12,20 @@ import Lucide from "@react-native-vector-icons/lucide";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { GestureDetector, useExclusiveGestures, useLongPressGesture, usePanGesture, useSimultaneousGestures, useTapGesture } from "react-native-gesture-handler";
-import Animated, { runOnJS, SharedValue, useAnimatedStyle, useSharedValue, withSpring, withTiming } from "react-native-reanimated";
+import Animated, { Easing, runOnJS, SharedValue, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 
 import { haptic, reduceMotionNow } from "@/src/a11y";
 import { useHomeSwipe } from "@/src/components/HomeSwipe";
 import { Text } from "@/src/components/TText";
 import { t } from "@/src/i18n";
-import { cellAt, fitsWith, freeCells, GridSpec, moveOver, pack, sizeFromDrag } from "@/src/tileGrid";
+import { cellAt, fitsAt, freeCells, GridSpec, moveOver, moveTo, pack, place, Pos, posOf, sizeFromDrag } from "@/src/tileGrid";
 import { blockTilePress, Focus, FocusApi, patchTileFocus, setTileDragging, setTileFocus, startTileEdit, tileEditState, TileOwner, useTileEdit } from "@/src/tileEdit";
 import { fonts, useTheme } from "@/src/theme";
 
 export type Frame = { x: number; y: number; w: number; h: number };
 type Box = Frame;
-const SPRING = { damping: 20, stiffness: 240, mass: 0.8 };
+// V13 (point 11) : une animation épurée : les raccourcis glissent à leur place en 0,22 s et s'arrêtent net, sans rebond
+const SETTLE = { duration: 220, easing: Easing.out(Easing.cubic) };
 
 export type TileGridProps<K extends string> = {
   owner: TileOwner;
@@ -41,6 +42,9 @@ export type TileGridProps<K extends string> = {
   /** où est la tuile visible dans sa place (le cadre, l'arc et l'aperçu s'y accrochent) */
   frameOf: (size: number, w: number, h: number) => Frame;
   onOrder: (keys: K[]) => void;
+  /** V13 (point 11) : les places posées à la main (cases vides comprises) ; avec `onPlace`, le glisser pose où l'on veut */
+  pos?: Pos<K>;
+  onPlace?: (pos: Pos<K>) => void;
   onSize: (k: K, size: number) => void;
   /** V12.0.3 : la plus grande taille permise à ce raccourci (par défaut celle de la grille ; 3 = « Tout le long ») */
   maxSizeOf?: (k: K) => number;
@@ -68,14 +72,21 @@ export function TileGrid<K extends string>(p: TileGridProps<K>) {
   P.current = p;
   const [width, setWidth] = useState(0);
   const [dragOrder, setDragOrder] = useState<K[] | null>(null);
+  const [dragPos, setDragPos] = useState<Pos<K> | null>(null);
+  const free_ = !!p.onPlace; // V13 (point 11) : chacun garde sa place
+  const curPos = dragPos ?? p.pos;
+  const posRef = useRef<Pos<K> | undefined>(curPos);
+  posRef.current = curPos;
+  const fits = (k: K, n: number) => (P.current.onPlace ? fitsAt(P.current.keys, P.current.sizeOf, k, n, P.current.spec, P.current.pos) : fitsAt(P.current.keys, P.current.sizeOf, k, n, P.current.spec));
   const [dragKey, setDragKey] = useState<K | null>(null);
   const [ghost, setGhost] = useState<{ k: K; size: number } | null>(null);
   const order = dragOrder ?? p.keys;
   const stable = useMemo(() => [...p.keys].sort(), [p.keys.join("|")]); // eslint-disable-line react-hooks/exhaustive-deps
   const orderRef = useRef<K[]>(order);
   orderRef.current = order;
-  const sig = order.map((k) => `${k}:${p.sizeOf(k)}`).join("|");
-  const placed = useMemo(() => pack(order, p.sizeOf, p.spec).placed, [sig, p.spec]); // eslint-disable-line react-hooks/exhaustive-deps
+  const psig = free_ && curPos ? JSON.stringify(curPos) : "";
+  const sig = order.map((k) => `${k}:${p.sizeOf(k)}`).join("|") + psig;
+  const placed = useMemo(() => (free_ ? place(order, p.sizeOf, p.spec, curPos ?? {}) : pack(order, p.sizeOf, p.spec)).placed, [sig, p.spec, free_]); // eslint-disable-line react-hooks/exhaustive-deps
   const { cols, rows: maxRows } = p.spec;
   const cw = width ? (width - p.gapX * (cols - 1)) / cols : 0;
   // la largeur d'une colonne, toujours celle du moment (les gestes la lisent plus tard)
@@ -104,7 +115,7 @@ export function TileGrid<K extends string>(p: TileGridProps<K>) {
   const dragRef = useRef<{ k: K; start: Box; last: string; until: number; outside: boolean } | null>(null);
   const sizeRef = useRef<{ k: K; base: number } | null>(null);
   const boxOfKey = (k: K) => {
-    const pl = pack(orderRef.current, P.current.sizeOf, P.current.spec).placed.find((x) => x.k === k);
+    const pl = (P.current.onPlace ? place(orderRef.current, P.current.sizeOf, P.current.spec, posRef.current ?? {}) : pack(orderRef.current, P.current.sizeOf, P.current.spec)).placed.find((x) => x.k === k);
     return pl ? boxOf(pl.c, pl.r, pl.w, pl.h) : null;
   };
   const measure = (k: K, then: (rect: Box, frame: Frame) => void) => {
@@ -127,12 +138,12 @@ export function TileGrid<K extends string>(p: TileGridProps<K>) {
     sizeLabel: () => P.current.sizeName(P.current.sizeOf(k)),
     canStep: (d) => {
       const n = P.current.sizeOf(k) + d;
-      return n >= 0 && n <= (P.current.maxSizeOf?.(k) ?? P.current.spec.maxSize) && fitsWith(P.current.keys, P.current.sizeOf, k, n, P.current.spec);
+      return n >= 0 && n <= (P.current.maxSizeOf?.(k) ?? P.current.spec.maxSize) && fits(k, n);
     },
     onStep: (d) => {
       const n = P.current.sizeOf(k) + d;
       if (n < 0 || n > (P.current.maxSizeOf?.(k) ?? P.current.spec.maxSize)) return;
-      if (fitsWith(P.current.keys, P.current.sizeOf, k, n, P.current.spec)) {
+      if (fits(k, n)) {
         haptic("select");
         P.current.onSize(k, n);
         patchTileFocus({ noRoom: false });
@@ -154,7 +165,7 @@ export function TileGrid<K extends string>(p: TileGridProps<K>) {
         patchTileFocus({ noRoom: false });
         return;
       }
-      if (fitsWith(P.current.keys, P.current.sizeOf, k, want, P.current.spec)) {
+      if (fits(k, want)) {
         haptic("select");
         P.current.onSize(k, want);
         setGhost(null);
@@ -231,6 +242,11 @@ export function TileGrid<K extends string>(p: TileGridProps<K>) {
     dragRef.current = { k, start, last: "", until: 0, outside: false };
     setDragKey(k);
     setDragOrder(P.current.keys);
+    if (P.current.onPlace) {
+      const now = posOf(place(P.current.keys, P.current.sizeOf, P.current.spec, P.current.pos ?? {}).placed);
+      posRef.current = now;
+      setDragPos(now);
+    }
     setTileDragging(true);
   };
   const dragMove = (k: K, dx: number, dy: number) => {
@@ -242,10 +258,23 @@ export function TileGrid<K extends string>(p: TileGridProps<K>) {
     const h = g.spec.rows * g.rowH + (g.spec.rows - 1) * g.gapY;
     d.outside = y < -g.rowH * 0.8 || y > h + g.rowH * 0.8;
     if (d.outside || Date.now() < d.until) return;
-    const cell = cellAt(x, y, cwRef.current, g.rowH, g.gapX, g.gapY, g.spec);
+    // V13 (point 11) : la place visée est celle sous le coin haut-gauche du raccourci tenu (un grand vise sa case d'en
+    // haut à gauche), et il y reste
+    const cell = g.onPlace
+      ? cellAt(d.start.x + dx + cwRef.current / 2, d.start.y + dy + g.rowH / 2, cwRef.current, g.rowH, g.gapX, g.gapY, g.spec)
+      : cellAt(x, y, cwRef.current, g.rowH, g.gapX, g.gapY, g.spec);
     const key = `${cell.c},${cell.r}`;
     if (key === d.last) return;
     d.last = key;
+    if (g.onPlace) {
+      const np = moveTo(g.keys, g.sizeOf, g.spec, posRef.current, k, cell);
+      if (!np) return;
+      haptic("select");
+      d.until = Date.now() + 120;
+      posRef.current = np;
+      setDragPos(np);
+      return;
+    }
     const next = moveOver(orderRef.current, g.sizeOf, k, cell, g.spec);
     if (!next) return;
     haptic("select");
@@ -257,7 +286,8 @@ export function TileGrid<K extends string>(p: TileGridProps<K>) {
     const d = dragRef.current;
     if (!d || d.k !== k) return;
     const final = d.outside ? P.current.keys : orderRef.current;
-    const pl = pack(final, P.current.sizeOf, P.current.spec).placed.find((x) => x.k === k);
+    const finalPos = d.outside ? P.current.pos : posRef.current;
+    const pl = (P.current.onPlace ? place(final, P.current.sizeOf, P.current.spec, finalPos ?? {}) : pack(final, P.current.sizeOf, P.current.spec)).placed.find((x) => x.k === k);
     const sv = svs.current[k];
     if (pl && sv) {
       const b = boxOf(pl.c, pl.r, pl.w, pl.h);
@@ -267,13 +297,17 @@ export function TileGrid<K extends string>(p: TileGridProps<K>) {
       sv.by.value = b.y;
       sv.tx.value = vx - b.x;
       sv.ty.value = vy - b.y;
-      sv.tx.value = reduceMotionNow() ? 0 : withSpring(0, { damping: 16, stiffness: 260 });
-      sv.ty.value = reduceMotionNow() ? 0 : withSpring(0, { damping: 16, stiffness: 260 });
+      // V13 (point 11) : au lâcher, il se pose simplement à sa place (pas de ressort ni de rebond)
+      sv.tx.value = reduceMotionNow() ? 0 : withTiming(0, SETTLE);
+      sv.ty.value = reduceMotionNow() ? 0 : withTiming(0, SETTLE);
     }
     haptic("light");
     dragRef.current = null;
-    if (final.join("|") !== P.current.keys.join("|")) P.current.onOrder(final);
+    if (P.current.onPlace) {
+      if (!d.outside && finalPos && JSON.stringify(finalPos) !== JSON.stringify(P.current.pos ?? {})) P.current.onPlace(finalPos);
+    } else if (final.join("|") !== P.current.keys.join("|")) P.current.onOrder(final);
     setDragOrder(null);
+    setDragPos(null);
     setDragKey(null);
     setTileDragging(false);
   };
@@ -403,10 +437,10 @@ function GridTile<K extends string>(p: {
     }
     if (p.dragging) return; // celle qu'on tient reste sous le doigt ; elle se pose au lâcher
     const now = reduceMotionNow();
-    bx.value = now ? p.box.x : withSpring(p.box.x, SPRING);
-    by.value = now ? p.box.y : withSpring(p.box.y, SPRING);
-    bw.value = now ? p.box.w : withSpring(p.box.w, SPRING);
-    bh.value = now ? p.box.h : withSpring(p.box.h, SPRING);
+    bx.value = now ? p.box.x : withTiming(p.box.x, SETTLE);
+    by.value = now ? p.box.y : withTiming(p.box.y, SETTLE);
+    bw.value = now ? p.box.w : withTiming(p.box.w, SETTLE);
+    bh.value = now ? p.box.h : withTiming(p.box.h, SETTLE);
   }, [p.box.x, p.box.y, p.box.w, p.box.h]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     lift.value = reduceMotionNow() ? (p.lifted || p.dragging ? 1 : 0) : withTiming(p.lifted || p.dragging ? 1 : 0, { duration: 180 });

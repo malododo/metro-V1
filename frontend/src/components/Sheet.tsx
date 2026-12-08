@@ -275,6 +275,8 @@ export function Sheet({
   right,
   header,
   grouped,
+  half,
+  above,
   testID,
 }: {
   visible: boolean;
@@ -286,6 +288,11 @@ export function Sheet({
   header?: React.ReactNode;
   /** fond gris des pages groupées d'iPhone, les cartes blanches dessus */
   grouped?: boolean;
+  /** V13 (point 14) : la demi-feuille : elle ne monte qu'à moitié de l'écran */
+  half?: boolean;
+  /** V13 (point 14) : ce qui reste visible au-dessus de la demi-feuille (l'écran Maison dans son cadre) ; il remplace le
+   *  fond assombri et s'efface avec la feuille */
+  above?: React.ReactNode;
   testID?: string;
 }) {
   const s = useStyles();
@@ -299,7 +306,8 @@ export function Sheet({
   // petit, le bas de la liste restait sous l'écran et on ne pouvait plus l'atteindre. La hauteur suit maintenant l'écran.
   const win = useWindowDimensions();
   const navBar = Platform.OS === "android" && insets.bottom === 0 ? Math.max(0, Dimensions.get("screen").height - win.height - (StatusBar.currentHeight ?? 0)) : 0;
-  const listMax = Math.max(220, Math.min(560, win.height - insets.top - navBar - 200));
+  const fullMax = Math.max(220, Math.min(560, win.height - insets.top - navBar - 200));
+  const listMax = half ? Math.max(200, Math.min(fullMax, win.height * 0.5 - 96)) : fullMax;
   // V11 suite, point 11 : la feuille défile d'elle-même quand on tient une ligne près de son bord
   const scrollRef = useRef<any>(null);
   const scrollAt = useRef({ y: 0, view: 0, content: 0 });
@@ -324,13 +332,18 @@ export function Sheet({
   }, [visible]);
   return (
     <SheetModal drag={drag} onRequestClose={onClose} statusBarTranslucent>
-      <SheetDim fade={drag.fade} />
+      {above ? null : <SheetDim fade={drag.fade} />}
       <View style={{ flex: 1 }} onLayout={onLayout}>
         {/* V11 (BUG 3) : le fond qu'on touche pour fermer est posé DERRIÈRE la feuille, et non plus autour d'elle. Avant, la
             liste était dans deux « Pressable » imbriqués (le fond, puis la feuille pour ne pas fermer) : sur Android, ils
             prenaient le doigt avant la liste, qui ne défilait plus (« Personnaliser cette page » restait coupée). */}
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} testID={testID ? `${testID}-backdrop` : undefined} />
         <View style={s.backdrop} pointerEvents="box-none">
+          {above ? (
+            <Animated.View pointerEvents="box-none" style={{ flex: 1, opacity: drag.fade.interpolate({ inputRange: [0, 1], outputRange: [0, 1], extrapolate: "clamp" }) }}>
+              {above}
+            </Animated.View>
+          ) : null}
           <SheetBody drag={drag}>
             <View style={[s.sheet, grouped && { backgroundColor: scheme === "dark" ? colors.surface : colors.surfaceSecondary }, { marginBottom: -SHEET_APRON, paddingBottom: SHEET_APRON + insets.bottom + navBar + 16 + kb }]} testID={testID}>
               <View style={s.grabZone}>

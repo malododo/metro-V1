@@ -573,6 +573,25 @@ export default function Dashboard() {
     : t("Changer d’écran tout seul, à vos heures");
   const away = v?.away ?? null;
   const battery = v?.device.paired ? v.battery : undefined;
+  // V13 (point 12) : la nuit, l'objet garde l'horloge, mais tout se règle : l'aperçu montre l'écran du matin, et ce
+  // bandeau le dit. « Voir maintenant » : l'objet montre son écran un quart d'heure, puis la nuit reprend.
+  const nightNow = !!v?.device.paired && !!v?.quiet_now && v.toggles?.screen !== false && v.pause_minutes_left == null;
+  const nightSkip = v?.night_skip_left ?? null;
+  const [nightBusy, setNightBusy] = useState(false);
+  const skipNight = (min: number) => {
+    if (nightBusy) return;
+    setNightBusy(true);
+    haptic("select");
+    updateDevice({ night_skip_minutes: min })
+      .then(() => (m.refresh(), flash(min ? "L’écran le montre un quart d’heure" : "La nuit reprend")))
+      .catch(() => flash("Impossible pour le moment"))
+      .finally(() => setNightBusy(false));
+  };
+  const nightBand = nightNow
+    ? { title: t("La nuit, l’écran garde l’horloge"), sub: t("Vos changements s’afficheront au matin."), label: t("Voir maintenant"), icon: "eye", go: () => skipNight(15) }
+    : nightSkip
+      ? { title: t("L’écran est montré un moment"), sub: t("La nuit reprend dans un quart d’heure."), label: t("Remettre la nuit"), icon: "moon", go: () => skipNight(0) }
+      : null;
 
   // Une seule carte du moment, la plus utile
   type Card = { key: string; tint: string; icon: string; title: string; sub: string; full?: string; action?: { label: string; icon: string; done?: string | null; onPress?: () => void }; onPress?: () => void; onClose?: () => void };
@@ -775,6 +794,21 @@ export default function Dashboard() {
         </Appear>
       ) : null}
 
+      {nightBand ? (
+        <Appear key={nightNow ? "night" : "night-skip"} delay={0}>
+          <View style={[s.card, { backgroundColor: "#1C1C1E" }]} testID="moment-night">
+            <Lucide name="moon-star" size={21} color="#FFFFFF" />
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text style={s.cardTitle} numberOfLines={2}>{nightBand.title}</Text>
+              <Text style={s.cardSub} numberOfLines={2}>{nightBand.sub}</Text>
+            </View>
+            <PressableScale testID="moment-night-action" onPress={nightBand.go} style={[s.cardBtn, nightBusy && { opacity: 0.5 }]} hitSlop={6}>
+              <Lucide name={nightBand.icon as any} size={15} color="#1C1C1E" />
+              <Text style={[s.cardBtnText, { color: "#1C1C1E" }]}>{nightBand.label}</Text>
+            </PressableScale>
+          </View>
+        </Appear>
+      ) : null}
       {rec && !offline ? (
         <View style={[s.status, { backgroundColor: g.card }]} testID={`dashboard-state-${state}`}>
           <Lucide name={rec.icon as any} size={20} color={colors.muted} />
@@ -785,9 +819,9 @@ export default function Dashboard() {
         </View>
       ) : null}
         <Appear delay={135}>
-          {/* V11 (C01) : la liste suit la pilule (ou la carte du dessus) sans grand vide : les 30 points d'un groupe
-              d'iPhone ramenés à 14 */}
-          <View style={{ marginTop: -16 }}>
+          {/* V11 (C01) : la liste suit la pilule (ou la carte du dessus) sans grand vide. V13 (point 10) : les 30 points
+              d'un groupe d'iPhone annulés en entier ; il ne reste que l'écart de la page (14 points) sous la pilule */}
+          <View style={{ marginTop: -30 }}>
             <Group testID="home-list">
               {/* V11 (C03, maquette « ecran-v11 ») : chaque ligne porte sa valeur ; « Écran » devient « L'objet » */}
               <Row testID="open-display" icon={aff.icon} tint={aff.tint} label="Affichage" value={affValue} onPress={() => router.push(aff.route as any)} />

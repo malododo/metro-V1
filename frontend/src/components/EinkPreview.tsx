@@ -60,7 +60,10 @@ function EinkPreviewInner({ view, fallback, unavailableStatus, editor, frameRef,
   const line = view?.line ?? fallback.line;
   const direction = view ? view.direction : fallback.direction;
   const t = view?.toggles;
-  const off = view && !unavailableStatus && !view.screen_on && !editor;
+  // V13 (point 12) : la nuit, l'objet garde l'horloge, mais l'aperçu montre l'écran tel qu'il sera au matin : on peut
+  // tout voir et tout régler (le bandeau de l'accueil le dit). Seuls l'écran coupé et la pause restent « éteints ».
+  const nightOnly = !!view?.quiet_now && view.toggles?.screen !== false && view.pause_minutes_left == null;
+  const off = view && !unavailableStatus && !view.screen_on && !nightOnly && !editor;
   const [w, setW] = React.useState(width ?? DESIGN_W);
   React.useEffect(() => {
     if (width) setW(width);

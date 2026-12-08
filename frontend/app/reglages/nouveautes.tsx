@@ -6,7 +6,7 @@ import Lucide from "@react-native-vector-icons/lucide";
 import { Image } from "expo-image";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import Constants from "expo-constants";
-import { View } from "react-native";
+import { Pressable, View } from "react-native";
 
 import { getIcon, iconImage, subscribeIcon } from "@/src/appIcons";
 import { LinesHero } from "@/src/components/LinesHero";
@@ -19,7 +19,7 @@ import { Text } from "@/src/components/TText";
 import { CHANGELOG } from "@/src/changelog";
 import { t } from "@/src/i18n";
 import { installedAt, markNewsSeen } from "@/src/news";
-import { fonts, makeStyles } from "@/src/theme";
+import { fonts, makeStyles, useTheme } from "@/src/theme";
 
 // les nouveautés de la version (les corrections sont à part). V11 suite (point 13, maquette « Nouveautés 11.0 ») : trois
 // cartes en tête — les raccourcis à leur place, toutes les gares avec la voie, et « Et aussi » (le reste, en points).
@@ -99,37 +99,33 @@ const FEATURES: Feature[] = [
 ];
 const FIXES = (CHANGELOG[0]?.items ?? []).filter((x) => x.startsWith("Corrections"));
 
-// V12 (point 33, idée A, maquette page 15) : dans le thème d'À propos — « OptiGo Quai » sur les lignes de couleur —, les
-// points forts, puis tout ce qui change dans la V12, rangé par endroit de l'appli ; les corrections et les versions
-// précédentes repliées en bas
+// V13 (point 13) : la page de la V13 comme celle de la V12 (idée 1) — les points forts, puis tout ce qui change, rangé
+// par endroit de l'appli ; les corrections repliées en bas, une ligne courte chacune, le détail en la touchant
 const STRONG: { icon: string | null; tint: string; title: string; sub: string }[] = [
-  { icon: null, tint: "#1C1C1E", title: "Votre icône, partout", sub: "Classique ou Signature, six dessins redessinés ; elle suit dans les applis récentes et les notifications." },
-  { icon: "map", tint: "#34C759", title: "La carte, fluide", sub: "Le fond de votre ville gardé sur le téléphone, un élan plus long et plus doux, des tracés d’un seul trait." },
-  { icon: "map-pin", tint: "#0A84FF", title: "Mes lieux, plus clairs", sub: "Une heure à côté de chaque ligne, même loin ; une fiche de ligne nette, les deux sens en un toucher." },
-  { icon: "sliders-horizontal", tint: "#8E8E93", title: "Des réglages comme sur iPhone", sub: "Apparence et Compte refaits ; l’Aide avec « Signaler un souci » et les vraies questions." },
+  { icon: "clock", tint: "#FF9500", title: "Mes cadrans", sub: "Seulement vos cadrans à faire défiler, et « Ajouter un cadran » comme les widgets de l’iPhone." },
+  { icon: "lamp", tint: "#8E5A2B", title: "La famille 1900", sub: "Trois cadrans d’après les entrées de métro de Guimard : L’entrée, Le cartouche, À aiguilles." },
+  { icon: "layout-grid", tint: "#0A84FF", title: "Vos raccourcis où vous voulez", sub: "Un raccourci garde la place où vous le posez, même au milieu, et s’y pose sans rebond." },
+  { icon: "moon", tint: "#5856D6", title: "Tout se règle la nuit", sub: "L’objet garde l’horloge, mais vous voyez et changez tout ; « Voir maintenant » le montre tout de suite." },
 ];
 const CHANGES: { name: string; icon: string; tint: string; items: string[] }[] = [
-  { name: "Accueil et raccourcis", icon: "layout-grid", tint: "#FF9500", items: ["Changer un raccourci : une galerie avec l’aperçu de chacun", "Le raccourci Carte montre la vraie carte, avec ses lignes", "La page glisse même quand le doigt part d’un raccourci"] },
-  { name: "Mes lieux", icon: "map-pin", tint: "#0A84FF", items: ["Un lieu, une carte : le plan de ses lignes en fondu, puis ses lignes et leurs minutes", "Les prochains passages toujours affichés : les minutes, l’heure prévue, ou « demain »", "La fiche d’une ligne refaite : les deux sens en un toucher, les trois prochains passages", "16 icônes et dix couleurs pour vos lieux, devinées d’après l’adresse", "Autour, à pied : un arrêt par ligne"] },
-  { name: "La carte", icon: "map", tint: "#34C759", items: ["Le fond de votre ville gardé sur le téléphone, téléchargé tout seul en Wi-Fi", "Un élan plus long et plus doux, comme Google Maps", "Rien ne se recharge pendant le geste", "La carte des lignes plus fine et mieux espacée"] },
-  { name: "Votre écran", icon: "monitor", tint: "#FF2D55", items: ["L’aperçu en haut de chaque réglage, sans bulle orange", "L’écran Gare plus aéré, sans bande d’alerte", "Régler une case : la case en haut, la taille en trois boutons", "La page Maison plus courte"] },
-  { name: "Réglages", icon: "sliders-horizontal", tint: "#8E8E93", items: ["Apparence : Clair ou Sombre en vignettes, puis Couleur, Police et Icône", "Compte : votre rond en haut ouvre « Moi »", "Les longues pages raccourcies, des icônes de couleur comme sur iPhone", "Accessibilité, avec un aperçu"] },
-  { name: "Aide, mises à jour et bêta", icon: "circle-help", tint: "#5856D6", items: ["À propos réunit la mise à jour, les nouveautés, l’aide et l’objet", "Aide : « Signaler un souci » en haut, et les vraies questions", "La mise à jour de l’appli, plus claire", "Programme bêta : avec un code, les nouveautés avant tout le monde"] },
-  { name: "Fluidité", icon: "waves", tint: "#30B0C7", items: ["Les mêmes animations partout ; les pages grandissent depuis leur raccourci", "Les feuilles suivent le doigt quand on les tire vers le bas, et redescendent en douceur"] },
+  { name: "Accueil et raccourcis", icon: "layout-grid", tint: "#FF9500", items: ["Les raccourcis gardent leur place, cases vides comprises", "Un raccourci lâché se pose simplement, sans rebond", "La liste suit la pilule de plus près", "La nuit : un bandeau, et « Voir maintenant »"] },
+  { name: "Horloge", icon: "clock", tint: "#FF9500", items: ["« Mes cadrans » : seulement les vôtres, dans le cadre en noyer", "« Ajouter un cadran » : chercher, les familles, faire glisser", "L’appui long sur l’objet fait le tour de vos cadrans"] },
+  { name: "Maison", icon: "house", tint: "#34C759", items: ["Régler une case : une demi-feuille, l’écran reste visible au-dessus", "La case change de taille sous vos yeux"] },
+  { name: "La carte", icon: "map", tint: "#34C759", items: ["Jusqu’à 120 images par seconde, sans accroc", "L’élan façon Google ou façon Apple"] },
+  { name: "Fluidité", icon: "waves", tint: "#30B0C7", items: ["Un geste à la fois : les feuilles et « tirer pour mettre à jour »", "Glisser d’un écran à l’autre, sans à-coups"] },
+  { name: "Réglages", icon: "sliders-horizontal", tint: "#8E8E93", items: ["La langue rangée dans Apparence"] },
 ];
-// V12.0.4 : les corrections suivent la version de l'appli installée (celle d'À propos) : chacune avec la version qui
-// l'apporte ; on ne montre que celles déjà sur le téléphone
-const FIXES12: { since: string; text: string }[] = [
-  { since: "12.0", text: "Votre direction (ligne 2 à Rome)" },
-  { since: "12.0", text: "Mon écran après Horloge" },
-  { since: "12.0", text: "Les tracés coupés de la carte" },
-  { since: "12.0.2", text: "Choisir sa direction en suivant une ligne" },
-  { since: "12.0.2", text: "La sécurité du programme bêta" },
-  { since: "12.0.3", text: "Les horaires de certaines stations de la carte" },
-  { since: "12.0.3", text: "Les stations en double ou à côté de leur tracé" },
-  { since: "12.0.3", text: "Les feuilles se ferment en les tirant vers le bas" },
-  { since: "12.0.4", text: "Des rangées et des fiches mieux alignées" },
-  { since: "12.0.7", text: "La carte dessine au rythme de l'écran" },
+// les corrections suivent la version de l'appli installée : chacune avec la version qui l'apporte, une ligne courte, et
+// son détail (montré quand on la touche)
+const FIXES12: { since: string; text: string; detail: string }[] = [
+  { since: "12.5.4", text: "L’aperçu ne reste plus coincé", detail: "Entre deux écrans, la page se pose toujours pile, et la pilule avec." },
+  { since: "12.5.4", text: "Le titre ne passe plus sous l’heure", detail: "Une fois la page défilée, la barre du haut prend la couleur du bandeau." },
+  { since: "12.5.4", text: "Plus de grésillement en glissant", detail: "Les aperçus ne sont plus redessinés sous le doigt : la page glisse d’un bloc." },
+  { since: "12.5.5", text: "La pilule va jusqu’au bout", detail: "Toucher un onglet fait glisser la page jusqu’au bout, sans s’arrêter au milieu." },
+  { since: "12.5.5", text: "Ajouter un cadran, bien centré", detail: "Le défilé d’une famille est centré et ne revient plus au premier cadran." },
+  { since: "12.5.6", text: "Un geste à la fois", detail: "Une feuille ne se ferme plus dans la suite du même geste : il faut un nouveau geste vers le bas." },
+  { since: "12.5.6", text: "Plus de rebond entre deux écrans", detail: "La page ne descend plus quand on glisse l’aperçu sur le côté." },
+  { since: "12.5.7", text: "Moins de vide sous la pilule", detail: "La liste (Affichage, Mes lieux…) suit la pilule de près." },
 ];
 // « 12.0.3 » comparé à « 12.0 » : nombre par nombre (une version illisible, ou d'avant la V12 : tout est montré)
 const vnum = (v: string) => (/^\d+(\.\d+)*$/.test(v) ? v.split(".").map(Number) : null);
@@ -153,14 +149,17 @@ export default function WhatsNew() {
   const rel = CHANGELOG[0];
   // la version installée (celle d'À propos et de Mise à jour), et les corrections qu'elle contient
   const version = Constants.expoConfig?.version ?? "";
-  const fixes = FIXES12.filter((x) => atLeast(version, x.since)).map((x) => x.text);
+  const fixList = FIXES12.filter((x) => atLeast(version, x.since));
+  const fixes = fixList.map((x) => x.text);
+  const [open, setOpen] = useState<string | null>(null);
+  const { colors } = useTheme();
   useEffect(() => {
     markNewsSeen(); // le résumé de l'accueil ne revient plus
     installedAt(rel?.version ?? "").catch(() => undefined);
   }, [rel?.version]);
   return (
     <SubPage title="Nouveautés" back="À propos" testID="whats-new">
-      <LinesHero testID="whats-new-version" version={vnum(version) && vnum(version)![0] >= 12 ? t("Version 12 · décembre 2026").replace("12", version) : t("Version 12 · décembre 2026")} />
+      <LinesHero testID="whats-new-version" version={vnum(version) && vnum(version)![0] >= 12 ? t("Version 13 · décembre 2026").replace("13", version) : t("Version 13 · décembre 2026")} />
 
       <Text style={s.big}>{t("Les points forts")}</Text>
       {STRONG.map((f, i) => (
@@ -209,18 +208,26 @@ export default function WhatsNew() {
       <View style={{ height: 30 }} />
 
       <Sheet visible={sheet === "fixes"} title={t("Corrections")} onClose={() => setSheet(null)} testID="news-fixes-sheet">
-        <View style={{ gap: 10, paddingBottom: 8 }}>
-          {fixes.map((x) => (
-            <View key={x} style={s.note}>
-              <Text style={s.dot}>•</Text>
-              <Text style={s.noteText}>{t(x)}</Text>
-            </View>
-          ))}
+        {/* V13 (point 13) : une ligne courte par correction ; son détail s'ouvre quand on la touche */}
+        <View style={{ gap: 2, paddingBottom: 8 }}>
+          {fixList.map((x) => {
+            const on = open === x.text;
+            return (
+              <Pressable key={x.text} testID={`fix-${x.since}`} onPress={() => setOpen(on ? null : x.text)} style={s.fixRow} accessibilityRole="button" accessibilityState={{ expanded: on }}>
+                <View style={s.fixHead}>
+                  <Text style={s.dot}>•</Text>
+                  <Text style={s.noteText}>{t(x.text)}</Text>
+                  <Lucide name={on ? "chevron-up" : "chevron-down"} size={18} color={colors.muted} />
+                </View>
+                {on ? <Text style={s.fixDetail}>{t(x.detail)}</Text> : null}
+              </Pressable>
+            );
+          })}
         </View>
       </Sheet>
       <Sheet visible={sheet === "older"} title={t("Versions précédentes")} onClose={() => setSheet(null)} testID="news-older-sheet">
         <View style={{ gap: 18, paddingBottom: 8 }}>
-          {CHANGELOG.filter((r) => !r.version.startsWith("12")).map((r) => (
+          {CHANGELOG.filter((r) => !r.version.startsWith("13")).map((r) => (
             <View key={r.version} style={{ gap: 4 }}>
               <Text style={s.oldTitle}>{`OptiGo ${r.version} · ${t(r.title)}`}</Text>
               <Text style={s.oldDate}>{r.date}</Text>
@@ -261,6 +268,9 @@ const useStyles = makeStyles((c) => ({
   dot: { fontFamily: fonts.bold, fontSize: 17, lineHeight: 23, color: c.onSurface },
   noteText: { flex: 1, fontFamily: fonts.regular, fontSize: 16, lineHeight: 23, color: c.onSurface },
   go: { fontFamily: fonts.semibold, fontSize: 16 },
+  fixRow: { paddingVertical: 6 },
+  fixHead: { flexDirection: "row", gap: 10, alignItems: "center" },
+  fixDetail: { fontFamily: fonts.regular, fontSize: 15, lineHeight: 21, color: c.muted, marginLeft: 20, marginTop: 4 },
   oldTitle: { fontFamily: fonts.semibold, fontSize: 16, color: c.onSurface },
   oldDate: { fontFamily: fonts.regular, fontSize: 13, color: c.muted, marginBottom: 4 },
 }));

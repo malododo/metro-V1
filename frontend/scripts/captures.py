@@ -1940,6 +1940,61 @@ localStorage.setItem("around_open", {json.dumps(json.dumps("0"))});
         v12e("/lieu?id=home", "v12e-autour", "25 · Autour, à pied : un arrêt par ligne", wait=12000, after=lambda pg: scroll_all(pg))
         v12e("/reglages/accessibilite", "v12e-a11y", "26 · Accessibilité (B) : l'aperçu en haut, la taille du texte en glissière")
         v12e("/reglages/nouveautes", "v12e-nouveautes", "33 · Nouveautés de la V12 (idée A)", scrolls=(760, 740, 2000))
+    if want("v13"):
+        # V13 (points 10 à 14, bêta 12.5.7) : la liste sous la pilule (10), les raccourcis posés où l'on veut (11), la nuit
+        # avec son bandeau (12), les Nouveautés de la V13 (13), la demi-feuille d'une case de Maison (14)
+        def night_dash(r, *_):
+            resp = r.fetch()
+            try:
+                d = resp.json()
+                d["quiet_now"], d["screen_on"], d["pause_minutes_left"], d["night_skip_left"] = True, False, None, None
+                (d.setdefault("device", {}))["paired"] = True
+                (d.setdefault("toggles", {}))["screen"] = True
+                return r.fulfill(response=resp, body=json.dumps(d))
+            except Exception:  # noqa: BLE001
+                return r.fulfill(response=resp)
+
+        def v13(route, name, note, wait=6000, after=None, scrolls=(), phone=False, night=False, extra=""):
+            try:
+                c2 = browser.new_context(viewport={"width": 393, "height": 852}, device_scale_factor=2, is_mobile=True, has_touch=True,
+                                         locale="fr-FR", timezone_id="Europe/Paris")
+                c2.add_init_script(INIT + ("localStorage.setItem('home_page', JSON.stringify('1'));\n" if phone else "") + extra)
+                page = c2.new_page()
+                if night:
+                    page.route("**/dashboard/**", night_dash)
+                page.goto(f"{APP}{route}", wait_until="load", timeout=90000)
+                page.wait_for_timeout(wait)
+                if after:
+                    after(page)
+                shot(page, name, note)
+                for k, dy in enumerate(scrolls):
+                    page.mouse.move(196, 500)
+                    for _ in range(max(1, dy // 300)):
+                        page.mouse.wheel(0, 300)
+                        page.wait_for_timeout(60)
+                    page.wait_for_timeout(900)
+                    shot(page, f"{name}-{k + 2}", f"{note} ({k + 2})")
+                c2.close()
+            except Exception as e:  # noqa: BLE001
+                done.append(f"{route} impossible : {e}"[:200])
+
+        def ls(key, val):
+            return f"localStorage.setItem({json.dumps(key)}, {json.dumps(json.dumps(json.dumps(val)))});\n"
+
+        v13("/dashboard", "v13-10-pilule", "10 · Mon écran : la liste suit la pilule (14 points au lieu de 28)", wait=7000)
+        v13("/dashboard", "v13-12-nuit", "12 · La nuit : l'aperçu montre l'écran du matin, le bandeau et « Voir maintenant »", wait=7000, night=True)
+        free = ls("phone_shortcuts_v1", ["map", "timetables", "leave"]) + ls("phone_shortcuts_grand_v1", ["map"]) + ls("phone_shortcuts_wide_v1", []) \
+            + ls("phone_shortcuts_pos_v1", ["map@1,0", "timetables@0,1", "leave@3,0"])
+        v13("/dashboard", "v13-11-raccourcis", "11 · Mes transports : la carte en grand posée au centre, les autres à leur place, cases vides comprises",
+            wait=7000, phone=True, extra=free,
+            after=lambda pg: (pg.get_by_test_id("phone-shortcuts").first.scroll_into_view_if_needed(), pg.wait_for_timeout(600)))
+        v13("/screen-editor?screen=home", "v13-14-case", "14 · Régler une case de Maison : la demi-feuille, l'écran visible au-dessus",
+            wait=7000, after=lambda pg: tap(pg, "slot-1", 1800))
+        v13("/screen-editor?screen=home", "v13-14-demi", "14 · « Demi-écran » touché : la case s'élargit tout de suite au-dessus",
+            wait=7000, after=lambda pg: (tap(pg, "slot-1", 1800), tap(pg, "case-size-4x2", 1800)))
+        v13("/reglages/nouveautes", "v13-13-nouveautes", "13 · Nouveautés de la V13 (comme la V12)", wait=5000, scrolls=(760, 740, 2000))
+        v13("/reglages/nouveautes", "v13-13-corrections", "13 · Corrections : une ligne courte, le détail en la touchant", wait=5000,
+            after=lambda pg: (scroll_all(pg), pg.wait_for_timeout(600), tap(pg, "news-fixes", 1500), tap(pg, "fix-12.5.6", 900)))
     if want("sombre"):
         # Le même accueil en sombre (Réglages › Apparence › Sombre)
         dark = browser.new_context(viewport={"width": 393, "height": 852}, device_scale_factor=2, is_mobile=True, has_touch=True,

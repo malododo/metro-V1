@@ -730,6 +730,9 @@ class Device(BaseDocument):
     screen_corners: Literal["none", "soft", "round"] = "soft"  # coins arrondis dessinés sur l'écran
     refresh_minutes: Literal[1, 2, 5] = 1  # mode Transport : fréquence de mise à jour (batterie)
     paused_until: Optional[str] = None  # pause rapide : l'écran reste éteint jusqu'à cette date (réveil non concerné)
+    # V13 (point 12) : « Voir sur l'écran maintenant » la nuit : l'objet montre son écran au lieu de l'horloge de nuit
+    # jusqu'à cette date (15 min), puis la nuit reprend
+    night_skip_until: Optional[str] = None
     alarm: Alarm = Field(default_factory=Alarm)  # ancien champ : copie du premier réveil, gardé pour compatibilité
     alarms: List[Alarm] = Field(default_factory=lambda: [Alarm()], max_length=MAX_ALARMS)
     screen_schedule: ScreenSchedule = Field(default_factory=ScreenSchedule)
@@ -863,6 +866,7 @@ class DeviceUpdate(BaseModel):
     firmware_update: Optional[bool] = None
     new_pin: Optional[str] = Field(default=None, pattern=r"^(\d{4})?$")  # "" : retirer le code
     pause_minutes: Optional[int] = Field(default=None, ge=0, le=2880)  # 0 = reprendre ; n = pause de n minutes
+    night_skip_minutes: Optional[int] = Field(default=None, ge=0, le=120)  # V13 : la nuit, montrer l'écran n minutes (0 : fin)
     alarm: Optional[Alarm] = None  # ancien format : remplace le premier réveil
     alarms: Optional[List[Alarm]] = Field(default=None, max_length=MAX_ALARMS)
     screen_schedule: Optional[ScreenSchedule] = None
@@ -3161,6 +3165,8 @@ async def update_device(device_id: str, body: DeviceUpdate, request: Request = N
                                until=(now + timedelta(minutes=minutes)).isoformat()) if txt else None)
         if txt:  # derniers messages, pour les renvoyer d'un geste
             dev.message_history = ([txt] + [m for m in dev.message_history if m != txt])[:8]
+    if body.night_skip_minutes is not None:
+        dev.night_skip_until = (datetime.now(PARIS) + timedelta(minutes=body.night_skip_minutes)).isoformat() if body.night_skip_minutes else None
     if body.pause_minutes is not None:
         dev.paused_until = (datetime.now(PARIS) + timedelta(minutes=body.pause_minutes)).isoformat() if body.pause_minutes else None
     if body.alarm is not None and body.alarms is None:  # ancien format : un seul réveil (ignoré s'il vient avec la liste)
@@ -6243,7 +6249,9 @@ async def build_view(dev: Device, profile_key: str, layout: Optional[str] = None
         "weather_mode": p.weather_mode, "departures_count": p.departures_count,
         "demo": False, "state": "ok", "toggles": p.toggles.model_dump(),
         "quiet_start": p.quiet_start, "quiet_end": p.quiet_end,
-        "quiet_now": in_quiet(now, p.quiet_start, p.quiet_end),
+        # V13 (point 12) : « Voir sur l'écran maintenant » suspend la nuit un moment
+        "quiet_now": in_quiet(now, p.quiet_start, p.quiet_end) and pause_remaining_minutes(dev.night_skip_until, now) is None,
+        "night_skip_left": pause_remaining_minutes(dev.night_skip_until, now),
     }
     if not home:  # 10.0 : le trajet en cours (« Partir ») : l'aperçu de l'appli et l'objet montrent l'écran « En route »
         try:
@@ -9167,7 +9175,7 @@ BACKUP_EVERY = 20 * 3600
 BACKUP_KEEP = 3
 BACKUP_SKIP = {"id", "device_id", "battery_level", "wifi_ok", "last_seen", "battery_log", "members", "account_ids", "shares",
                "google", "spotify", "pin_hash", "firmware_version", "firmware_update", "mail", "messages", "now_playing", "agenda",
-               "agenda_updated", "sound_test_at", "show_qr_until", "paused_until", "screen_override_until", "photo_version",
+               "agenda_updated", "sound_test_at", "show_qr_until", "paused_until", "night_skip_until", "screen_override_until", "photo_version",
                "drawing_until", "drawing_version", "sound_file", "phone_alarm", "created_at", "places_v", "message",
                "message_history"}
 

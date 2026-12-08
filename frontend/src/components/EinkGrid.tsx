@@ -65,7 +65,7 @@ const HANDLE_R = 65; // rayon de la poignée (px de l'écran) : large, pour les 
 // l'agrandit, un toucher ouvre ses réglages. Purement visuel : les touchers passent par la surface de la grille
 // (chaque case était un calque plein écran, et le calque d'une case voisine volait le toucher de la poignée —
 // l'agrandissement ne marchait plus ; Android ignore en plus les touchers hors du cadre parent).
-function DragTile({ r, wd, on, held, grow, colors }: { r: { left: number; top: number; width: number; height: number }; wd: ResolvedWidget; on: boolean; held: "move" | "resize" | null; grow: Animated.ValueXY; colors: any }) {
+function DragTile({ r, wd, on, dim, held, grow, colors }: { r: { left: number; top: number; width: number; height: number }; wd: ResolvedWidget; on: boolean; dim?: boolean; held: "move" | "resize" | null; grow: Animated.ValueXY; colors: any }) {
   const W = r.width + 24, H = r.height + 18;
   // en agrandissant : le cadre suit le doigt (au moins une petite case)
   const w = held === "resize" ? grow.x.interpolate({ inputRange: [80 - W, 80 - W + 1], outputRange: [80, 81], extrapolateLeft: "clamp" }) : W;
@@ -83,6 +83,8 @@ function DragTile({ r, wd, on, held, grow, colors }: { r: { left: number; top: n
         borderWidth: on || held ? 4 : 3,
         borderRadius: 14,
         borderColor: on || held ? colors.brandPrimary : "rgba(120,120,128,0.55)",
+        // V13 (point 14) : une case réglée : les autres passent en retrait
+        backgroundColor: dim && !held ? "rgba(255,255,255,0.6)" : "transparent",
         shadowColor: "#000",
         shadowOpacity: held === "move" ? 0.28 : 0,
         shadowRadius: 18,
@@ -411,7 +413,7 @@ export function EinkGrid({
                   const wd = shown.find((x) => x.id === r.id);
                   // le cadre de la case qu'on agrandit part de sa taille d'avant et suit le doigt
                   if (heldFrom && heldFrom.id === r.id) r = { id: r.id, ...editorRect(heldFrom) };
-                  return wd ? <DragTile r={r} wd={wd} on={selected === r.id} held={drag?.id === r.id ? drag.kind : null} grow={grow} colors={colors} /> : null;
+                  return wd ? <DragTile r={r} wd={wd} on={selected === r.id} dim={!!selected && selected !== r.id} held={drag?.id === r.id ? drag.kind : null} grow={grow} colors={colors} /> : null;
                 }
               : numbered
               ? (r) => {

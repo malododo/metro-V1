@@ -122,6 +122,18 @@ export const WIDE_KEY = { phone: "phone_shortcuts_wide_v1", screen: "screen_tile
 export const GRAND_KEY = "phone_shortcuts_grand_v1";
 // V12.0.3 : « Tout le long » (toute la largeur, deux rangées) — le raccourci Carte
 export const FULL_KEY = "phone_shortcuts_full_v1";
+// V13 (point 11) : la place posée à la main de chaque raccourci (« clé@colonne,rangée »), cases vides comprises
+export const POS_KEY = "phone_shortcuts_pos_v1";
+export function readPos(list: string[]): Record<string, { c: number; r: number }> {
+  const o: Record<string, { c: number; r: number }> = {};
+  for (const x of list) {
+    const m = /^([^@]+)@(\d+),(\d+)$/.exec(x);
+    if (m) o[m[1]] = { c: +m[2], r: +m[3] };
+  }
+  return o;
+}
+export const writePos = (o: Record<string, { c: number; r: number } | undefined>) =>
+  Object.entries(o).filter(([, v]) => !!v).map(([k, v]) => `${k}@${v!.c},${v!.r}`);
 
 // Les tuiles de Mon écran (Message, Dessin, Réveil, Fond noir…) : leur dessin à elles (tuile blanche, rond de couleur)
 export type ScreenTileKey = "message" | "drawing" | "alarm" | "dark" | "pause" | "photo" | "refresh" | "timer" | "birthday" | "weather";

@@ -72,6 +72,18 @@ class TestNightMode:
         disp = requests.get(f"{API}/display/{DEV}", timeout=30).json()
         assert disp["night"] and disp["night"]["wake"] == e
 
+    def test_night_skip(self):
+        # V13 (point 12) : « Voir sur l'écran maintenant » : la nuit est suspendue un moment, puis reprend
+        s, e = window_around_now()
+        put(DEV, {"profile_key": "home", "profile": {"quiet_start": s, "quiet_end": e, "night_mode": True}})
+        put(DEV, {"night_skip_minutes": 15})
+        d = requests.get(f"{API}/dashboard/{DEV}", timeout=30).json()
+        assert d["quiet_now"] is False and d.get("night") is None
+        assert 0 < d["night_skip_left"] <= 15
+        put(DEV, {"night_skip_minutes": 0})
+        d = requests.get(f"{API}/dashboard/{DEV}", timeout=30).json()
+        assert d["quiet_now"] is True and d["night_skip_left"] is None
+
     def test_night_off(self):
         put(DEV, {"profile_key": "home", "profile": {"night_mode": False}})
         d = requests.get(f"{API}/dashboard/{DEV}", timeout=30).json()

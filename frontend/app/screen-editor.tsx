@@ -7,6 +7,7 @@ import * as Linking from "expo-linking";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import React, { useEffect, useMemo, useState } from "react";
 import { Pressable, ScrollView, Share, useWindowDimensions, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text, TextInput } from "@/src/components/TText";
 
 import {
@@ -155,6 +156,7 @@ export default function ScreenEditor() {
   const s = useStyles();
   const { colors } = useTheme();
   const g = useGrouped();
+  const insets = useSafeAreaInsets();
   const { data: device } = useDevice();
   const google = useGoogle();
   const profileKey = device?.active_profile ?? "home";
@@ -792,9 +794,47 @@ export default function ScreenEditor() {
       {/* V12 (point 16, maquette page 34, choix A) : le nom de la case et « Changer » en haut, la case elle-même en direct
           dans le cadre en bois, la taille en trois boutons, son contenu, « Afficher : Toujours » (les jours et les heures,
           pour les rares cases qui en ont besoin), puis « Retirer cette case » */}
+      {/* V13 (point 14, idée 4 choisie) : pour l'écran Maison, la demi-feuille. Elle ne monte qu'à moitié ; au-dessus, l'écran
+          Maison reste visible dans son cadre en noyer (la case réglée bordée de bleu, les autres en retrait) et change de
+          taille en direct. En haut de la feuille : l'icône, le nom, la taille, « OK » ; puis les trois tailles en cartes
+          dessinées, Contenu, Afficher, Changer de case ; « Retirer cette case » dans un groupe à part. */}
       <Sheet
         visible={sheet === "case" && !!selW}
         title={selW ? t(WIDGET_META[selW.type].label) : ""}
+        half={isHome}
+        above={
+          isHome && selW ? (
+            <View style={{ flex: 1, backgroundColor: g.page, paddingTop: insets.top + 12, paddingHorizontal: 16, justifyContent: "center" }} pointerEvents="box-none">
+              <WalnutFrame testID="case-above">
+                <EinkPreview view={preview} fallback={{}} editor={{ selected: sel, ...grid }} />
+              </WalnutFrame>
+              <Text style={[s.homeTip, { marginTop: 10 }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>
+                {t("Tirez le point bleu pour agrandir, ou choisissez dessous")}
+              </Text>
+            </View>
+          ) : undefined
+        }
+        header={
+          isHome && selW ? (
+            <View style={s.halfHead}>
+              <View style={[s.halfIcon, { backgroundColor: WIDGET_META[selW.type].tint }]}>
+                <Lucide name={WIDGET_META[selW.type].icon} size={19} color="#FFFFFF" />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={s.halfTitle} numberOfLines={1}>{t(WIDGET_META[selW.type].label)}</Text>
+                <Text style={s.halfSub} numberOfLines={1}>
+                  {(() => {
+                    const z = CASE_SIZES.find((x) => x.w === selW.w && x.h === selW.h);
+                    return z ? `${t(z.label)} · ${z.w} × ${z.h}` : sizeLabel(selW);
+                  })()}
+                </Text>
+              </View>
+              <Pressable testID="case-ok" onPress={() => setSheet(null)} hitSlop={8} style={[s.halfOk, { backgroundColor: colors.brandPrimary }]}>
+                <Text style={s.halfOkText}>{t("OK")}</Text>
+              </Pressable>
+            </View>
+          ) : undefined
+        }
         right={
           <Text testID="case-type" style={[s.typeChange, { color: colors.brandPrimary }]} onPress={() => setSheet("type")}>
             {t("Changer")}
@@ -803,7 +843,65 @@ export default function ScreenEditor() {
         onClose={() => setSheet(null)}
         testID="case-sheet"
       >
-        {selW ? (
+        {selW && isHome ? (
+          <>
+            <View style={s.halfSizes} accessibilityRole="radiogroup" testID="case-size">
+              {CASE_SIZES.map((z) => {
+                const on = selW.w === z.w && selW.h === z.h;
+                const ok = on || canSize(selW, z.w, z.h);
+                return (
+                  <Pressable
+                    key={z.label}
+                    testID={`case-size-${z.w}x${z.h}`}
+                    accessibilityRole="radio"
+                    accessibilityState={{ selected: on, disabled: !ok }}
+                    disabled={!ok}
+                    onPress={() => (haptic("select"), resize(selW, z.w, z.h))}
+                    style={[s.halfSize, { backgroundColor: g.card, borderColor: on ? colors.brandPrimary : "transparent" }, !ok && { opacity: 0.35 }]}
+                  >
+                    {/* le petit écran, la case dessinée à cette taille */}
+                    <View style={[s.miniScreen, { borderColor: on ? colors.brandPrimary : colors.muted }]}>
+                      <View style={{ width: (z.w / GRID_COLS) * 33, height: (z.h / GRID_ROWS) * 17, borderRadius: 2, backgroundColor: on ? colors.brandPrimary : colors.muted }} />
+                    </View>
+                    <Text style={[s.sizeBtnName, on && { fontFamily: fonts.semibold, color: colors.brandPrimary }]} numberOfLines={1}>{t(z.label)}</Text>
+                    <Text style={s.sizeBtnDim}>{`${z.w} × ${z.h}`}</Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+            {(() => {
+              const rows = settingRows(selW);
+              const list = rows ? (Array.isArray(rows) ? rows : [rows]) : [];
+              const days: number[] | null = Array.isArray(selW.settings.days) ? selW.settings.days : null;
+              const hours = Array.isArray(selW.settings.hours) ? selW.settings.hours.join("-") : null;
+              const shown = [hours ? t(HOURS_LABEL[hours] ?? `${selW.settings.hours[0]} h – ${selW.settings.hours[1]} h`) : null, days ? days.map((k) => DAY_LETTERS[k]).join(" ") : null].filter(Boolean).join(" · ");
+              return (
+                <Group title={list.length ? "Contenu" : undefined}>
+                  {[
+                    ...list,
+                    <Row key="case-when" testID="case-when" icon="clock" tint={TINT.gray} label="Afficher" value={shown || "Toujours"} onPress={() => setSheet("when")} />,
+                    <Row key="case-type" testID="case-type" icon="arrow-left-right" tint={TINT.blue} label="Changer de case" onPress={() => setSheet("type")} />,
+                  ]}
+                </Group>
+              );
+            })()}
+            <Group>
+              <Row
+                testID="case-remove"
+                icon="trash-2"
+                tint={TINT.red}
+                label="Retirer cette case"
+                danger
+                chevron={false}
+                onPress={() => {
+                  removeCase(selW);
+                  setSheet(null);
+                  setSel(null);
+                }}
+              />
+            </Group>
+          </>
+        ) : selW ? (
           <>
             {(() => {
               const got = preview?.widgets?.find((x) => x.id === selW.id);
@@ -1078,6 +1176,16 @@ const useStyles = makeStyles((c) => ({
   sizeBtnName: { fontFamily: fonts.medium, fontSize: 14, color: c.onSurface },
   sizeBtnDim: { fontFamily: fonts.regular, fontSize: 11, color: c.muted },
   caseRemove: { fontFamily: fonts.regular, fontSize: 17, paddingHorizontal: 16, paddingVertical: 12 },
+  // V13 (point 14) : la demi-feuille de l'écran Maison
+  halfHead: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 44 },
+  halfIcon: { width: 38, height: 38, borderRadius: 10, alignItems: "center", justifyContent: "center" },
+  halfTitle: { fontFamily: fonts.bold, fontSize: 19, color: c.onSurface },
+  halfSub: { fontFamily: fonts.regular, fontSize: 13.5, color: c.muted, marginTop: 1 },
+  halfOk: { height: 32, borderRadius: 16, paddingHorizontal: 16, alignItems: "center", justifyContent: "center" },
+  halfOkText: { fontFamily: fonts.semibold, fontSize: 15, color: "#FFFFFF" },
+  halfSizes: { flexDirection: "row", gap: 8 },
+  halfSize: { flex: 1, alignItems: "center", paddingTop: 10, paddingBottom: 8, borderRadius: 14, borderWidth: 2, gap: 2 },
+  miniScreen: { width: 40, height: 24, borderRadius: 5, borderWidth: 1.5, padding: 2, marginBottom: 4 },
   homeTip: { fontFamily: fonts.regular, fontSize: 13, color: c.muted, textAlign: "center", marginTop: -2 },
   sepHead: { fontFamily: fonts.regular, fontSize: 13, color: c.muted, textTransform: "uppercase", letterSpacing: 0.3, paddingHorizontal: 16, marginTop: 6 },
   choreRow: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 10 },
