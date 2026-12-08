@@ -3734,5 +3734,9 @@ const T: Record<string, string> = {
   "La liste (Affichage, Mes lieux…) suit la pilule de près.": "Seznam (Zobrazení, Moje místa…) je hned pod přepínačem.",
   "Glisser même après un court appui": "Posun funguje i po krátkém dotyku",
   "Passer d’un écran à l’autre marche aussi quand le doigt s’arrête un instant avant de partir.": "Přechod mezi obrazovkami funguje, i když se prst na okamžik zastaví, než se pohne.",
+  "Le raccourci Carte garde la vraie carte": "Zkratka Mapa ukazuje skutečnou mapu",
+  "Plus de petite carte grise de temps en temps, et plus de scintillement quand on change sa taille.": "Už žádná občasná šedá mapa a žádné blikání při změně velikosti.",
+  "La carte s’ouvre en douceur depuis un lieu": "Mapa se z místa otevírá plynule",
+  "Un fondu uni passe devant le temps que la carte arrive au lieu : plus de scintillement.": "Jednobarevné prolnutí zakryje mapu, než dorazí na místo: bez blikání.",
 };
 export default T;

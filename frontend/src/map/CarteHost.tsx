@@ -8,6 +8,8 @@ import { Animated, Platform, StyleSheet } from "react-native";
 
 import { CarteParams, CarteView } from "@/app/carte";
 import { carteWanted, onCarteWanted, requestCarte } from "@/src/map/carteStore";
+import { reduceMotionNow } from "@/src/a11y";
+import { useTheme } from "@/src/theme";
 
 export function CarteHost() {
   const path = usePathname();
@@ -27,12 +29,34 @@ export function CarteHost() {
   const visible = path === "/carte";
   const last = useRef<CarteParams>({});
   if (visible) last.current = gp as CarteParams;
+  // V12.5.9 (bug du 8/12 : depuis un lieu, l'ouverture de la carte grésillait) : la carte elle-même n'est plus jamais
+  // fondue (la transparence animée d'une vue dessinée par le moteur de carte scintille, et on voyait l'ancien endroit
+  // sauter jusqu'au lieu). Un voile uni passe par-dessus : il se pose (0,14 s), la carte est montrée ou cachée d'un
+  // coup dessous et a le temps d'aller au lieu, puis le voile s'efface (0,2 s).
+  const { scheme } = useTheme();
   const op = useRef(new Animated.Value(visible ? 1 : 0)).current;
+  const veil = useRef(new Animated.Value(0)).current;
+  const first = useRef(true);
   useEffect(() => {
-    Animated.timing(op, { toValue: visible ? 1 : 0, duration: visible ? 180 : 120, useNativeDriver: true }).start();
-  }, [visible, op]);
+    if (first.current) {
+      first.current = false;
+      return;
+    }
+    veil.stopAnimation();
+    if (reduceMotionNow()) {
+      op.setValue(visible ? 1 : 0);
+      return;
+    }
+    Animated.timing(veil, { toValue: 1, duration: visible ? 140 : 110, useNativeDriver: true }).start(({ finished }) => {
+      if (!finished) return;
+      op.setValue(visible ? 1 : 0);
+      Animated.timing(veil, { toValue: 0, delay: visible ? 200 : 40, duration: visible ? 200 : 150, useNativeDriver: true }).start();
+    });
+  }, [visible, op, veil]);
+  const veilColor = scheme === "dark" ? "#1C1C1E" : "#EFEDE8";
   if (!on) return null;
   return (
+    <>
     <Animated.View
       pointerEvents={visible ? "auto" : "none"}
       importantForAccessibility={visible ? "auto" : "no-hide-descendants"}
@@ -42,5 +66,7 @@ export function CarteHost() {
     >
       <CarteView params={last.current} visible={visible} />
     </Animated.View>
+    <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: veilColor, opacity: veil }]} />
+    </>
   );
 }

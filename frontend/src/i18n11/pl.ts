@@ -3734,5 +3734,9 @@ const T: Record<string, string> = {
   "La liste (Affichage, Mes lieux…) suit la pilule de près.": "Lista (Wyświetlanie, Moje miejsca…) jest tuż pod przełącznikiem.",
   "Glisser même après un court appui": "Przesuwanie działa też po krótkim dotknięciu",
   "Passer d’un écran à l’autre marche aussi quand le doigt s’arrête un instant avant de partir.": "Przechodzenie między ekranami działa, nawet gdy palec zatrzyma się na chwilę przed ruchem.",
+  "Le raccourci Carte garde la vraie carte": "Skrót Mapa pokazuje prawdziwą mapę",
+  "Plus de petite carte grise de temps en temps, et plus de scintillement quand on change sa taille.": "Koniec szarej mapy od czasu do czasu i migotania przy zmianie rozmiaru.",
+  "La carte s’ouvre en douceur depuis un lieu": "Mapa otwiera się płynnie z miejsca",
+  "Un fondu uni passe devant le temps que la carte arrive au lieu : plus de scintillement.": "Jednolite przejście zakrywa mapę, gdy przesuwa się do miejsca: bez migotania.",
 };
 export default T;

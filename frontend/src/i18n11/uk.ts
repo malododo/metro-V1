@@ -3734,5 +3734,9 @@ const T: Record<string, string> = {
   "La liste (Affichage, Mes lieux…) suit la pilule de près.": "Список («Відображення», «Мої місця»…) одразу під перемикачем.",
   "Glisser même après un court appui": "Гортання працює й після короткого дотику",
   "Passer d’un écran à l’autre marche aussi quand le doigt s’arrête un instant avant de partir.": "Перехід між екранами працює, навіть коли палець на мить зупиняється перед рухом.",
+  "Le raccourci Carte garde la vraie carte": "Ярлик «Карта» показує справжню мапу",
+  "Plus de petite carte grise de temps en temps, et plus de scintillement quand on change sa taille.": "Більше жодної сірої мапи час від часу й жодного мерехтіння під час зміни розміру.",
+  "La carte s’ouvre en douceur depuis un lieu": "Мапа плавно відкривається з місця",
+  "Un fondu uni passe devant le temps que la carte arrive au lieu : plus de scintillement.": "Однотонне затемнення закриває мапу, доки вона переходить до місця: без мерехтіння.",
 };
 export default T;

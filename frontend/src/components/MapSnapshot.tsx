@@ -49,28 +49,62 @@ function exists(uri: string) {
   }
 }
 
+// V12.5.9 (bug signalé le 8/12 : « il réaffiche de temps en temps cette carte » et « la transition grésille quand on
+// change la taille ») : pendant que le raccourci change de taille, sa largeur change à chaque image ; chaque largeur
+// relançait une carte et une photo (le grésillement), et une photo ratée en pleine animation faisait passer pour de bon
+// à la petite carte grise d'avant. Maintenant : la largeur n'est prise qu'une fois stable ; la dernière photo reste
+// affichée (étirée) pendant qu'on refait la nouvelle, cachée dessous ; une photo par taille et par thème est gardée
+// (changer de taille et revenir est instantané) ; une photo ratée est retentée, et la petite carte grise ne sert plus
+// que s'il n'y a jamais eu de photo.
+type Snaps = Record<string, string>;
+const MAX_SNAPS = 6;
+async function readSnaps(): Promise<Snaps> {
+  try {
+    const raw = await storage.getItem(KEY, "");
+    const d = raw ? JSON.parse(String(raw)) : null;
+    if (!d) return {};
+    if (d.id && d.uri) return { [d.id]: d.uri }; // l'ancien format : une seule photo
+    return typeof d === "object" ? (d as Snaps) : {};
+  } catch {
+    return {};
+  }
+}
+const lastShown: Record<string, string> = {}; // la dernière photo montrée de chaque lieu (et thème), quelle que soit sa taille
+
 export function MapSnapshot({ at, height }: { at: { lat: number; lon: number }; height: number }) {
   const { scheme, colors } = useTheme();
   const [look] = useMapLook();
-  const [w, setW] = useState(0);
-  const [uri, setUri] = useState<string | null>(null);
+  const [w, setW] = useState(0); // la largeur stable
+  const [uri, setUri] = useState<string | null>(null); // la photo de cette taille
+  const loc = `${at.lat.toFixed(4)},${at.lon.toFixed(4)}:${scheme}:${look.type}`;
+  const [shown, setShown] = useState<string | null>(lastShown[loc] ?? null); // ce qu'on voit pendant qu'on la fait
   const [checked, setChecked] = useState(false);
   const [noSnap, setNoSnap] = useState(false);
   const map = useRef<VectorMapHandle>(null);
+  const wait = useRef<any>(null);
+  const tries = useRef(0);
   const id = `${at.lat.toFixed(4)},${at.lon.toFixed(4)}:${scheme}:${look.type}:${Math.round(w)}x${Math.round(height)}`;
+  const idRef = useRef(id);
+  idRef.current = id;
 
   // la photo déjà faite pour ce lieu, ce thème et cette taille ?
   useEffect(() => {
     if (!w) return;
     let live = true;
     setChecked(false);
-    storage.getItem(KEY, "").then((raw) => {
+    setNoSnap(false);
+    tries.current = 0;
+    readSnaps().then((all) => {
       if (!live) return;
-      try {
-        const d = raw ? JSON.parse(String(raw)) : null;
-        setUri(d && d.id === id && d.uri && exists(d.uri) ? d.uri : null);
-      } catch {
-        setUri(null);
+      const got = all[id] && exists(all[id]) ? all[id] : null;
+      setUri(got);
+      if (got) {
+        lastShown[loc] = got;
+        setShown(got);
+      } else {
+        // une photo de ce lieu à une autre taille (gardée d'avant) : montrée, étirée, le temps de faire la bonne
+        const other = Object.entries(all).find(([k, u]) => k.startsWith(`${loc}:`) && exists(u));
+        setShown(lastShown[loc] ?? other?.[1] ?? null);
       }
       setChecked(true);
     });
@@ -78,31 +112,53 @@ export function MapSnapshot({ at, height }: { at: { lat: number; lon: number }; 
       live = false;
     };
   }, [id, w]);
+  useEffect(() => () => clearTimeout(wait.current), []);
 
-  const onLayout = (e: LayoutChangeEvent) => setW(e.nativeEvent.layout.width);
+  // la largeur n'est prise qu'une fois stable (0,35 s sans changer) : pas de carte relancée à chaque image d'une animation
+  const onLayout = (e: LayoutChangeEvent) => {
+    const nw = Math.round(e.nativeEvent.layout.width);
+    clearTimeout(wait.current);
+    if (!w) return setW(nw);
+    if (nw !== w) wait.current = setTimeout(() => setW(nw), 350);
+  };
 
   // la carte est prête : on lui laisse le temps de dessiner ses tuiles et ses lignes, puis on la prend en photo
   const onReady = () => {
-    setTimeout(async () => {
-      const raw = await map.current?.snap?.();
-      // V13 : le moteur ne sait pas faire de photo : la petite carte en images, et non une vraie carte gardée en vie sur
-      // l'accueil (elle dessinait encore sous la grande carte et lui prenait de la place)
-      if (!raw) return setNoSnap(true);
-      const kept = keep(raw, `qh-raccourci-carte-${scheme}.png`);
-      if (!kept) return;
-      storage.setItem(KEY, JSON.stringify({ id, uri: kept }));
-      setUri(`${kept}?v=${Date.now()}`);
-    }, 2600);
+    const forId = idRef.current;
+    const take = (delay: number) =>
+      setTimeout(async () => {
+        if (idRef.current !== forId) return; // la taille a changé entre-temps : une autre photo est en route
+        const raw = await Promise.resolve(map.current?.snap?.()).catch(() => null);
+        if (!raw) {
+          // V12.5.9 : une photo ratée est retentée ; la petite carte grise seulement s'il n'y a aucune photo du tout
+          if (tries.current++ < 2) return take(1800);
+          if (!lastShown[loc]) setNoSnap(true);
+          return;
+        }
+        const name = `qh-raccourci-carte-${scheme}-${Math.round(w)}x${Math.round(height)}.png`;
+        const kept = keep(raw, name);
+        if (!kept) return;
+        const all = await readSnaps();
+        const next: Snaps = { ...all, [forId]: kept };
+        const ids = Object.keys(next);
+        for (const k of ids.slice(0, Math.max(0, ids.length - MAX_SNAPS))) delete next[k];
+        storage.setItem(KEY, JSON.stringify(next));
+        const v = `${kept}?v=${Date.now()}`;
+        lastShown[loc] = v;
+        setUri(v);
+        setShown(v);
+      }, delay);
+    take(2600);
   };
 
-  if (Platform.OS === "web" || !nativeMapAvailable || noSnap) {
+  if (Platform.OS === "web" || !nativeMapAvailable || (noSnap && !shown)) {
     return <MiniMap at={at} zoom={ZOOM} height={height} radius={0} labels halo={false} network />;
   }
+  const making = !uri && checked && !!w && !noSnap;
   return (
-    <View style={{ height, width: "100%" }} onLayout={onLayout}>
-      {uri ? (
-        <Image source={{ uri }} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="none" />
-      ) : checked && w ? (
+    <View style={{ height, width: "100%", overflow: "hidden" }} onLayout={onLayout}>
+      {/* la nouvelle photo se fait dessous, la carte vivante cachée par la dernière photo (si on en a une) */}
+      {making ? (
         <VectorMap
           ref={map}
           testID="shortcut-map"
@@ -118,6 +174,7 @@ export function MapSnapshot({ at, height }: { at: { lat: number; lon: number }; 
           onReady={onReady}
         />
       ) : null}
+      {uri || shown ? <Image source={{ uri: (uri ?? shown) as string }} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="none" transition={uri && uri !== shown ? 180 : 0} /> : null}
       {/* le point du lieu, en bleu (à la couleur de l'appli) avec son halo, comme la maquette */}
       <View pointerEvents="none" style={styles.dotWrap}>
         <View style={[styles.halo, { backgroundColor: colors.brandPrimary + "33" }]} />

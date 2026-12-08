@@ -3734,5 +3734,9 @@ const T: Record<string, string> = {
   "La liste (Affichage, Mes lieux…) suit la pilule de près.": "Lista (Näyttö, Omat paikat…) seuraa heti välilehtipalkin alla.",
   "Glisser même après un court appui": "Pyyhkäisy toimii myös lyhyen painalluksen jälkeen",
   "Passer d’un écran à l’autre marche aussi quand le doigt s’arrête un instant avant de partir.": "Siirtyminen näytöstä toiseen toimii, vaikka sormi pysähtyisi hetkeksi ennen liikettä.",
+  "Le raccourci Carte garde la vraie carte": "Kartta-pikakuvake näyttää oikean kartan",
+  "Plus de petite carte grise de temps en temps, et plus de scintillement quand on change sa taille.": "Ei enää harmaata karttaa silloin tällöin eikä välkkymistä kokoa muutettaessa.",
+  "La carte s’ouvre en douceur depuis un lieu": "Kartta avautuu sujuvasti paikasta",
+  "Un fondu uni passe devant le temps que la carte arrive au lieu : plus de scintillement.": "Tasainen häivytys peittää kartan, kun se siirtyy paikkaan: ei välkkymistä.",
 };
 export default T;

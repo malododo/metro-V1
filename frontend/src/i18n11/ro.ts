@@ -3734,5 +3734,9 @@ const T: Record<string, string> = {
   "La liste (Affichage, Mes lieux…) suit la pilule de près.": "Lista (Afișare, Locurile mele…) urmează imediat sub bară.",
   "Glisser même après un court appui": "Glisarea merge și după o atingere scurtă",
   "Passer d’un écran à l’autre marche aussi quand le doigt s’arrête un instant avant de partir.": "Trecerea de la un ecran la altul merge și când degetul se oprește o clipă înainte să pornească.",
+  "Le raccourci Carte garde la vraie carte": "Scurtătura Hartă păstrează harta reală",
+  "Plus de petite carte grise de temps en temps, et plus de scintillement quand on change sa taille.": "Nu mai apare din când în când harta gri și nici pâlpâirea la schimbarea mărimii.",
+  "La carte s’ouvre en douceur depuis un lieu": "Harta se deschide lin dintr-un loc",
+  "Un fondu uni passe devant le temps que la carte arrive au lieu : plus de scintillement.": "O estompare uniformă acoperă harta până ajunge la loc: fără pâlpâire.",
 };
 export default T;

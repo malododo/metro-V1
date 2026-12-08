@@ -3734,5 +3734,9 @@ const T: Record<string, string> = {
   "La liste (Affichage, Mes lieux…) suit la pilule de près.": "Η λίστα (Προβολή, Τα μέρη μου…) ακολουθεί ακριβώς κάτω από τη μπάρα.",
   "Glisser même après un court appui": "Η σάρωση λειτουργεί και μετά από σύντομο πάτημα",
   "Passer d’un écran à l’autre marche aussi quand le doigt s’arrête un instant avant de partir.": "Η μετάβαση από οθόνη σε οθόνη λειτουργεί και όταν το δάχτυλο σταματά μια στιγμή πριν κινηθεί.",
+  "Le raccourci Carte garde la vraie carte": "Η συντόμευση Χάρτης κρατά τον πραγματικό χάρτη",
+  "Plus de petite carte grise de temps en temps, et plus de scintillement quand on change sa taille.": "Τέλος ο γκρι χάρτης που εμφανιζόταν πού και πού, και το τρεμόπαιγμα όταν αλλάζει μέγεθος.",
+  "La carte s’ouvre en douceur depuis un lieu": "Ο χάρτης ανοίγει ομαλά από ένα μέρος",
+  "Un fondu uni passe devant le temps que la carte arrive au lieu : plus de scintillement.": "Ένα απλό σβήσιμο καλύπτει τον χάρτη μέχρι να φτάσει στο μέρος: χωρίς τρεμόπαιγμα.",
 };
 export default T;

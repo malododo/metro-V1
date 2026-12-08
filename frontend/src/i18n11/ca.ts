@@ -3734,5 +3734,9 @@ const T: Record<string, string> = {
   "La liste (Affichage, Mes lieux…) suit la pilule de près.": "La llista (Visualització, Els meus llocs…) segueix de prop la barra.",
   "Glisser même après un court appui": "Lliscar funciona fins i tot després d’un toc breu",
   "Passer d’un écran à l’autre marche aussi quand le doigt s’arrête un instant avant de partir.": "Passar d’una pantalla a l’altra també funciona quan el dit s’atura un instant abans de moure’s.",
+  "Le raccourci Carte garde la vraie carte": "La drecera Mapa manté el mapa real",
+  "Plus de petite carte grise de temps en temps, et plus de scintillement quand on change sa taille.": "Ja no surt de tant en tant el mapa gris, ni parpelleja en canviar-ne la mida.",
+  "La carte s’ouvre en douceur depuis un lieu": "El mapa s’obre suaument des d’un lloc",
+  "Un fondu uni passe devant le temps que la carte arrive au lieu : plus de scintillement.": "Una fosa llisa tapa el mapa mentre arriba al lloc: sense parpelleig.",
 };
 export default T;

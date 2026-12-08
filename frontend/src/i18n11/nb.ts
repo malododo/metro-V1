@@ -3734,5 +3734,9 @@ const T: Record<string, string> = {
   "La liste (Affichage, Mes lieux…) suit la pilule de près.": "Listen (Visning, Mine steder…) følger rett under fanelinjen.",
   "Glisser même après un court appui": "Sveip virker også etter et kort trykk",
   "Passer d’un écran à l’autre marche aussi quand le doigt s’arrête un instant avant de partir.": "Bytte mellom skjermer virker også når fingeren stopper et øyeblikk før den beveger seg.",
+  "Le raccourci Carte garde la vraie carte": "Snarveien Kart beholder det ekte kartet",
+  "Plus de petite carte grise de temps en temps, et plus de scintillement quand on change sa taille.": "Ikke mer lite grått kart av og til, og ingen flimring når du endrer størrelsen.",
+  "La carte s’ouvre en douceur depuis un lieu": "Kartet åpner mykt fra et sted",
+  "Un fondu uni passe devant le temps que la carte arrive au lieu : plus de scintillement.": "En ensfarget overgang dekker kartet mens det kommer til stedet: ingen flimring.",
 };
 export default T;
