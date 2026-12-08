@@ -1,0 +1,11 @@
+Captures de la vraie appli (version web, taille téléphone), 2026-12-08 21:46 UTC
+01-v13-10-pilule.png : 10 · Mon écran : la liste suit la pilule (14 points au lieu de 28)
+02-v13-12-nuit.png : 12 · La nuit : l'aperçu montre l'écran du matin, le bandeau et « Voir maintenant »
+03-v13-11-raccourcis.png : 11 · Mes transports : la carte en grand posée au centre, les autres à leur place, cases vides comprises
+04-v13-14-case.png : 14 · Régler une case de Maison : la demi-feuille, l'écran visible au-dessus
+05-v13-14-demi.png : 14 · « Demi-écran » touché : la case s'élargit tout de suite au-dessus
+06-v13-13-nouveautes.png : 13 · Nouveautés de la V13 (comme la V12)
+07-v13-13-nouveautes-2.png : 13 · Nouveautés de la V13 (comme la V12) (2)
+08-v13-13-nouveautes-3.png : 13 · Nouveautés de la V13 (comme la V12) (3)
+09-v13-13-nouveautes-4.png : 13 · Nouveautés de la V13 (comme la V12) (4)
+10-v13-13-corrections.png : 13 · Corrections : une ligne courte, le détail en la touchant
