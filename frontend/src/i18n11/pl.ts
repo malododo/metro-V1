@@ -3732,5 +3732,7 @@ const T: Record<string, string> = {
   "La page ne descend plus quand on glisse l’aperçu sur le côté.": "Strona już nie zjeżdża, gdy przesuwasz podgląd w bok.",
   "Moins de vide sous la pilule": "Mniej pustego miejsca pod przełącznikiem",
   "La liste (Affichage, Mes lieux…) suit la pilule de près.": "Lista (Wyświetlanie, Moje miejsca…) jest tuż pod przełącznikiem.",
+  "Glisser même après un court appui": "Przesuwanie działa też po krótkim dotknięciu",
+  "Passer d’un écran à l’autre marche aussi quand le doigt s’arrête un instant avant de partir.": "Przechodzenie między ekranami działa, nawet gdy palec zatrzyma się na chwilę przed ruchem.",
 };
 export default T;

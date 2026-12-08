@@ -3732,5 +3732,7 @@ const T: Record<string, string> = {
   "La page ne descend plus quand on glisse l’aperçu sur le côté.": "Сторінка більше не з’їжджає, коли гортаєте прев’ю вбік.",
   "Moins de vide sous la pilule": "Менше порожнечі під перемикачем",
   "La liste (Affichage, Mes lieux…) suit la pilule de près.": "Список («Відображення», «Мої місця»…) одразу під перемикачем.",
+  "Glisser même après un court appui": "Гортання працює й після короткого дотику",
+  "Passer d’un écran à l’autre marche aussi quand le doigt s’arrête un instant avant de partir.": "Перехід між екранами працює, навіть коли палець на мить зупиняється перед рухом.",
 };
 export default T;

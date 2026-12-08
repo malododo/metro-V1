@@ -19,7 +19,9 @@ export const useHomeSwipe = () => useContext(HomeSwipeContext);
  *  `first` (horizontal) — il passe avant, le glissement attend qu'il échoue. Sans accueil autour : tel quel. */
 export function HomeLink({ kind, children }: { kind: "wait" | "first"; children: React.ReactElement }) {
   const home = useHomeSwipe();
-  const native = useNativeGesture(home ? (kind === "wait" ? { requireToFail: home.pan } : { block: home.pan }) : {});
+  // V12.5.8 : le même réglage d'un affichage à l'autre (la page redessinée pendant un appui ne doit jamais le refaire)
+  const cfg = React.useMemo(() => (home ? (kind === "wait" ? { requireToFail: home.pan } : { block: home.pan }) : {}), [home, kind]);
+  const native = useNativeGesture(cfg);
   if (!home) return children;
   return <GestureDetector gesture={native}>{children}</GestureDetector>;
 }

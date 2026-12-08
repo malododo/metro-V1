@@ -12,7 +12,7 @@ import Lucide from "@react-native-vector-icons/lucide";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { GestureDetector, useExclusiveGestures, useLongPressGesture, usePanGesture, useSimultaneousGestures, useTapGesture } from "react-native-gesture-handler";
-import Animated, { Easing, runOnJS, SharedValue, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
+import Animated, { Easing, runOnJS, SharedValue, useAnimatedStyle, useSharedValue, withSequence, withTiming } from "react-native-reanimated";
 
 import { haptic, reduceMotionNow } from "@/src/a11y";
 import { useHomeSwipe } from "@/src/components/HomeSwipe";
@@ -445,10 +445,19 @@ function GridTile<K extends string>(p: {
   useEffect(() => {
     lift.value = reduceMotionNow() ? (p.lifted || p.dragging ? 1 : 0) : withTiming(p.lifted || p.dragging ? 1 : 0, { duration: 180 });
   }, [p.lifted, p.dragging, lift]);
+  // V12.5.8 (Malo : « une vraiment petite animation » quand il se pose) : au lâcher, le raccourci s'enfonce à peine
+  // (3 %) puis revient à sa taille, en 0,26 s, sans ressort
+  const settle = useSharedValue(0);
+  const wasDragging = useRef(false);
+  useEffect(() => {
+    if (wasDragging.current && !p.dragging && !reduceMotionNow())
+      settle.value = withSequence(withTiming(1, { duration: 110, easing: Easing.out(Easing.quad) }), withTiming(0, { duration: 150, easing: Easing.inOut(Easing.quad) }));
+    wasDragging.current = p.dragging;
+  }, [p.dragging, settle]);
   const style = useAnimatedStyle(() => ({
     width: bw.value,
     height: bh.value,
-    transform: [{ translateX: bx.value + tx.value }, { translateY: by.value + ty.value }, { scale: 1 + 0.06 * lift.value }],
+    transform: [{ translateX: bx.value + tx.value }, { translateY: by.value + ty.value }, { scale: 1 + 0.06 * lift.value - 0.03 * settle.value }],
     zIndex: held.value ? 50 : 1,
   }));
 

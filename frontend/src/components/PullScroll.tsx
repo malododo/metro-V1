@@ -4,16 +4,20 @@
 // Et le bord de l'écran ne s'étire plus (overScrollMode « never ») : en glissant d'un écran à l'autre dans l'aperçu,
 // le doigt qui descend un peu faisait descendre puis remonter toute la page (le « knockback » vu par Malo). Pendant
 // qu'un doigt est posé sur l'aperçu (PullGate), le tirage n'est permis que si le geste est franchement vertical.
-import React, { useEffect, useRef, useState } from "react";
+import React, { useRef, useState } from "react";
 import { RefreshControl, ScrollView } from "react-native";
 
 import { HomeVScroll } from "@/src/components/HomeSwipe";
 
-export type PullGate = { held: boolean; set: (held: boolean) => void; listen: (f: (held: boolean) => void) => () => void };
+// V12.5.8 : la porte ne change plus rien à l'affichage pendant que le doigt est posé (avant, poser le doigt sur l'aperçu
+// redessinait la page, ce qui reconfigurait ses gestes : un glissement commencé après un tout petit temps d'arrêt était
+// perdu). Elle est seulement lue au moment où le tirage voudrait mettre à jour.
+export type PullGate = { held: boolean; quietUntil: number; set: (held: boolean) => void; listen: (f: (held: boolean) => void) => () => void };
 export function makePullGate(): PullGate {
   const fs = new Set<(held: boolean) => void>();
   const g: PullGate = {
     held: false,
+    quietUntil: 0,
     set: (held) => {
       if (g.held === held) return;
       g.held = held;
@@ -40,15 +44,14 @@ type Props = React.ComponentProps<typeof ScrollView> & {
 export const PullScroll = React.forwardRef<any, Props>(function PullScroll({ refreshing, onRefresh, tintColor, progressViewOffset, gate, onScroll, onScrollBeginDrag, onScrollEndDrag, onMomentumScrollEnd, ...props }, ref) {
   const y = useRef(0);
   const [free, setFree] = useState(true); // le geste en cours a commencé tout en haut
-  const [held, setHeld] = useState(false);
-  useEffect(() => (gate ? gate.listen(setHeld) : undefined), [gate]);
   const atTop = () => y.current <= 1;
   return (
     <HomeVScroll
       ref={ref}
       {...props}
       overScrollMode="never"
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} enabled={(free && !held) || refreshing} tintColor={tintColor} progressViewOffset={progressViewOffset} />}
+      // un tirage parti d'un doigt posé sur l'aperçu (et pas franchement vertical) ne met rien à jour
+      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => (gate && (gate.held || Date.now() < gate.quietUntil) ? undefined : onRefresh())} enabled={free || refreshing} tintColor={tintColor} progressViewOffset={progressViewOffset} />}
       onScroll={(e) => {
         y.current = e.nativeEvent.contentOffset.y;
         onScroll?.(e);

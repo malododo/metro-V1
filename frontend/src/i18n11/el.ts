@@ -3732,5 +3732,7 @@ const T: Record<string, string> = {
   "La page ne descend plus quand on glisse l’aperçu sur le côté.": "Η σελίδα δεν κατεβαίνει πια όταν σύρετε την προεπισκόπηση στο πλάι.",
   "Moins de vide sous la pilule": "Λιγότερο κενό κάτω από τη μπάρα",
   "La liste (Affichage, Mes lieux…) suit la pilule de près.": "Η λίστα (Προβολή, Τα μέρη μου…) ακολουθεί ακριβώς κάτω από τη μπάρα.",
+  "Glisser même après un court appui": "Η σάρωση λειτουργεί και μετά από σύντομο πάτημα",
+  "Passer d’un écran à l’autre marche aussi quand le doigt s’arrête un instant avant de partir.": "Η μετάβαση από οθόνη σε οθόνη λειτουργεί και όταν το δάχτυλο σταματά μια στιγμή πριν κινηθεί.",
 };
 export default T;

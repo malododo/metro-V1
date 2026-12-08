@@ -3732,5 +3732,7 @@ const T: Record<string, string> = {
   "La page ne descend plus quand on glisse l’aperçu sur le côté.": "La pàgina ja no baixa quan llisques la previsualització cap al costat.",
   "Moins de vide sous la pilule": "Menys buit sota la barra",
   "La liste (Affichage, Mes lieux…) suit la pilule de près.": "La llista (Visualització, Els meus llocs…) segueix de prop la barra.",
+  "Glisser même après un court appui": "Lliscar funciona fins i tot després d’un toc breu",
+  "Passer d’un écran à l’autre marche aussi quand le doigt s’arrête un instant avant de partir.": "Passar d’una pantalla a l’altra també funciona quan el dit s’atura un instant abans de moure’s.",
 };
 export default T;

@@ -126,6 +126,7 @@ const FIXES12: { since: string; text: string; detail: string }[] = [
   { since: "12.5.6", text: "Un geste à la fois", detail: "Une feuille ne se ferme plus dans la suite du même geste : il faut un nouveau geste vers le bas." },
   { since: "12.5.6", text: "Plus de rebond entre deux écrans", detail: "La page ne descend plus quand on glisse l’aperçu sur le côté." },
   { since: "12.5.7", text: "Moins de vide sous la pilule", detail: "La liste (Affichage, Mes lieux…) suit la pilule de près." },
+  { since: "12.5.8", text: "Glisser même après un court appui", detail: "Passer d’un écran à l’autre marche aussi quand le doigt s’arrête un instant avant de partir." },
 ];
 // « 12.0.3 » comparé à « 12.0 » : nombre par nombre (une version illisible, ou d'avant la V12 : tout est montré)
 const vnum = (v: string) => (/^\d+(\.\d+)*$/.test(v) ? v.split(".").map(Number) : null);

@@ -3732,5 +3732,7 @@ const T: Record<string, string> = {
   "La page ne descend plus quand on glisse l’aperçu sur le côté.": "Sidan sjunker inte längre när du sveper förhandsvisningen åt sidan.",
   "Moins de vide sous la pilule": "Mindre tomrum under flikraden",
   "La liste (Affichage, Mes lieux…) suit la pilule de près.": "Listan (Visning, Mina platser…) följer direkt under flikraden.",
+  "Glisser même après un court appui": "Svep fungerar även efter ett kort tryck",
+  "Passer d’un écran à l’autre marche aussi quand le doigt s’arrête un instant avant de partir.": "Byte mellan skärmar fungerar även när fingret stannar ett ögonblick innan det rör sig.",
 };
 export default T;

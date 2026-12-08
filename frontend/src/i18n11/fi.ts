@@ -3732,5 +3732,7 @@ const T: Record<string, string> = {
   "La page ne descend plus quand on glisse l’aperçu sur le côté.": "Sivu ei enää laskeudu, kun pyyhkäiset esikatselua sivulle.",
   "Moins de vide sous la pilule": "Vähemmän tyhjää välilehtipalkin alla",
   "La liste (Affichage, Mes lieux…) suit la pilule de près.": "Lista (Näyttö, Omat paikat…) seuraa heti välilehtipalkin alla.",
+  "Glisser même après un court appui": "Pyyhkäisy toimii myös lyhyen painalluksen jälkeen",
+  "Passer d’un écran à l’autre marche aussi quand le doigt s’arrête un instant avant de partir.": "Siirtyminen näytöstä toiseen toimii, vaikka sormi pysähtyisi hetkeksi ennen liikettä.",
 };
 export default T;

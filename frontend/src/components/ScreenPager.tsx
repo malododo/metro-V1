@@ -140,10 +140,10 @@ export function ScreenPager({ mode, onChange, renderPage, between, header, topIn
   const edge = useEdgeHandoff(() => ({ offset: page.current * pw, content: PAGES.length * pw, view: pw }));
   // V12.5.6 : le doigt posé sur l'aperçu retient le tirage de la page ; s'il part franchement vers le bas (pas de côté),
   // on le rend : « tirer pour mettre à jour » marche aussi depuis l'aperçu
-  const t0 = useRef<{ x: number; y: number; decided: boolean } | null>(null);
+  const t0 = useRef<{ x: number; y: number; decided: boolean; vertical: boolean } | null>(null);
   const touchStart = (e: any) => {
     edge.onTouchStart(e);
-    t0.current = { x: e.nativeEvent.pageX, y: e.nativeEvent.pageY, decided: false };
+    t0.current = { x: e.nativeEvent.pageX, y: e.nativeEvent.pageY, decided: false, vertical: false };
     pullGate?.set(true);
   };
   const touchMove = (e: any) => {
@@ -153,10 +153,14 @@ export function ScreenPager({ mode, onChange, renderPage, between, header, topIn
     if (dx > 10) a.decided = true; // de côté : l'aperçu glisse, la page ne bouge pas
     else if (dy > 12 && dy > dx * 2) {
       a.decided = true;
+      a.vertical = true;
       pullGate?.set(false);
     }
   };
   const touchDone = () => {
+    // V12.5.8 : le doigt levé juste avant que le tirage ne demande sa mise à jour : un geste qui n'était pas franchement
+    // vertical ne met toujours rien à jour
+    if (pullGate && t0.current && !t0.current.vertical) pullGate.quietUntil = Date.now() + 400;
     t0.current = null;
     pullGate?.set(false);
   };

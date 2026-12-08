@@ -3732,5 +3732,7 @@ const T: Record<string, string> = {
   "La page ne descend plus quand on glisse l’aperçu sur le côté.": "Pagina nu mai coboară când glisați previzualizarea în lateral.",
   "Moins de vide sous la pilule": "Mai puțin spațiu gol sub bară",
   "La liste (Affichage, Mes lieux…) suit la pilule de près.": "Lista (Afișare, Locurile mele…) urmează imediat sub bară.",
+  "Glisser même après un court appui": "Glisarea merge și după o atingere scurtă",
+  "Passer d’un écran à l’autre marche aussi quand le doigt s’arrête un instant avant de partir.": "Trecerea de la un ecran la altul merge și când degetul se oprește o clipă înainte să pornească.",
 };
 export default T;

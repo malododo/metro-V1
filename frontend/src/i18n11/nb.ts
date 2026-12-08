@@ -3732,5 +3732,7 @@ const T: Record<string, string> = {
   "La page ne descend plus quand on glisse l’aperçu sur le côté.": "Siden faller ikke lenger ned når du sveiper forhåndsvisningen til siden.",
   "Moins de vide sous la pilule": "Mindre tom plass under fanelinjen",
   "La liste (Affichage, Mes lieux…) suit la pilule de près.": "Listen (Visning, Mine steder…) følger rett under fanelinjen.",
+  "Glisser même après un court appui": "Sveip virker også etter et kort trykk",
+  "Passer d’un écran à l’autre marche aussi quand le doigt s’arrête un instant avant de partir.": "Bytte mellom skjermer virker også når fingeren stopper et øyeblikk før den beveger seg.",
 };
 export default T;

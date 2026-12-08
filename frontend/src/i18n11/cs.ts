@@ -3732,5 +3732,7 @@ const T: Record<string, string> = {
   "La page ne descend plus quand on glisse l’aperçu sur le côté.": "Stránka už nesjede dolů, když posunete náhled do strany.",
   "Moins de vide sous la pilule": "Méně prázdného místa pod přepínačem",
   "La liste (Affichage, Mes lieux…) suit la pilule de près.": "Seznam (Zobrazení, Moje místa…) je hned pod přepínačem.",
+  "Glisser même après un court appui": "Posun funguje i po krátkém dotyku",
+  "Passer d’un écran à l’autre marche aussi quand le doigt s’arrête un instant avant de partir.": "Přechod mezi obrazovkami funguje, i když se prst na okamžik zastaví, než se pohne.",
 };
 export default T;
