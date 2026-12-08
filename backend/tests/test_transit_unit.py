@@ -150,6 +150,18 @@ class Screens(unittest.TestCase):
         self.assertEqual(t.clock_style_for("epure", 29, 29, 18), "epure")
         self.assertEqual(t.clock_style_for("sun", 17, 29, 18), "digital")
         self.assertEqual(t.clock_style_for("classic", 0, 29, 18), "classic")
+        # V13 : la famille « 1900 » sur un programme d'avant
+        self.assertEqual(t.clock_style_for("cartouche", 43, 29, 18, 44), "nouveau")
+        self.assertEqual(t.clock_style_for("muguet", 43, 29, 18, 44), "analog")
+        self.assertEqual(t.clock_style_for("cartouche", 20, 29, 18, 44), "classic")
+        self.assertEqual(t.clock_style_for("muguet", 44, 29, 18, 44), "muguet")
+
+    def test_mine_or_default(self):
+        # V13 : « Mes cadrans »
+        self.assertEqual(t.mine_or_default(None, "analog"), ["stack", "analog", "nouveau", "calendar"])
+        self.assertEqual(t.mine_or_default(None, "flip"), ["flip", "stack", "analog", "nouveau"])
+        self.assertEqual(t.mine_or_default(["muguet", "muguet", "classic"], "flip"), ["muguet", "classic"])
+        self.assertEqual(len(t.mine_or_default(list(t.CLOCK_STYLES) + list(t.FAMILY_1900), "digital")), t.MINE_MAX)
 
     def test_shown_count(self):
         self.assertEqual(t.shown_count(None, [True]), 1)

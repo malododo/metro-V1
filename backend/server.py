@@ -36,7 +36,7 @@ import random
 from collections import OrderedDict, defaultdict
 from contextlib import asynccontextmanager
 
-from transit import (delay_hint_from, delay_sample, fireflies_step, first_snow_day, flap_rows, ghost_departure, season_start, NEW_CLOCK_STYLES, clock_style_for, clean_alert_text, short_alert, tiny_alert, quota_interval, precip_text, sun_times, moon_phase, birthdays_on, birthday_text, next_birthdays, battery_history, upcoming_events, event_label, BATTERY_DISPLAY, CLOCK_STYLES, MAIN_ID, MAX_ALARMS, MODE_META, RER_CODES, append_battery_log,
+from transit import (delay_hint_from, delay_sample, fireflies_step, first_snow_day, flap_rows, ghost_departure, season_start, NEW_CLOCK_STYLES, clock_style_for, mine_or_default, MINE_MAX, clean_alert_text, short_alert, tiny_alert, quota_interval, precip_text, sun_times, moon_phase, birthdays_on, birthday_text, next_birthdays, battery_history, upcoming_events, event_label, BATTERY_DISPLAY, CLOCK_STYLES, MAIN_ID, MAX_ALARMS, MODE_META, RER_CODES, append_battery_log,
                      battery_estimate, battery_shown, battery_view, clean_order, line_label, local_day_number,
                      message_left_minutes, mock_headway, next_alarm, next_screen, normalize_days, order_entries, shown_count,
                      pause_remaining_minutes, scheduled_screen, soonest, summarize_departures, traffic_adjusted,
@@ -477,7 +477,7 @@ def valid_tz(v: str):
 
 
 ClockName = Literal["digital", "classic", "stack", "dots", "flip", "analog", "station", "epure", "sun", "words", "poster", "grid", "calendar",
-                    "alarm", "nouveau"]  # 10.0 : « nouveau » = le cadran « 1900 » (secret : « 1900 » dans « Décrire »)
+                    "alarm", "nouveau", "cartouche", "muguet"]  # V13 : la famille « 1900 » — L'entrée, Le cartouche, À aiguilles
 
 
 class FaceOptions(BaseModel):
@@ -501,6 +501,17 @@ class ClockOptions(BaseModel):
     show_sun: bool = False                  # lever et coucher du soleil sous l'heure
     show_moon: bool = True                  # phase de la lune sur le calendrier
     faces: dict[ClockName, FaceOptions] = Field(default_factory=dict)  # 10.0 : réglages propres à chaque cadran
+    # V13 : « Mes cadrans » — ceux que l'on garde, dans l'ordre (le carrousel de l'appli, l'appui long sur l'objet) ;
+    # None : la liste de départ (voir transit.mine_or_default)
+    mine: Optional[list[ClockName]] = None
+
+    @field_validator("mine")
+    @classmethod
+    def _mine(cls, v):
+        if v is None:
+            return None
+        out = list(dict.fromkeys(v))[:MINE_MAX]  # sans doublon, au plus 12
+        return out or None
 
 
 ScreenName = Literal["transport", "clock", "home"]
@@ -7721,6 +7732,7 @@ HOME_FIRMWARE = 18  # premier programme de l'objet qui connaît l'écran Maison,
 MESSAGES_FIRMWARE = 21  # 6.0 : la case Messages (et les cadres de l'écran Maison)
 TRAIN_FIRMWARE = 22  # 7.0 : les trains (Transilien, TER) ont leur pastille ; avant, ils sont dessinés comme un RER
 FACES10_FIRMWARE = 29  # 10.0 : cadrans « Épuré » et « Affiche », réglages propres à chaque cadran ; thèmes de l'écran Transport
+FACES13_FIRMWARE = 44  # V13 : la famille « 1900 » (L'entrée, Le cartouche, À aiguilles) et « Mes cadrans » sur le bouton
 # 10.0 : thèmes de l'écran Transport ; un programme plus ancien montre le style le plus proche
 THEMES10_FALLBACK = {"quai": "tableau", "magazine": "epure"}
 
@@ -7809,7 +7821,7 @@ async def _display_payload(dev: Device) -> dict:
     nxt_sync = min([x for x in (nxt_switch, wake, ff_wake) if x is not None], default=None)
     latest = firmware_latest()
     want_update = dev.firmware_update and latest is not None and (dev.firmware_version or 0) < latest
-    style = clock_style_for(style, dev.firmware_version or 0, FACES10_FIRMWARE, HOME_FIRMWARE)  # cadran inconnu d'un ancien programme
+    style = clock_style_for(style, dev.firmware_version or 0, FACES10_FIRMWARE, HOME_FIRMWARE, FACES13_FIRMWARE)  # cadran inconnu d'un ancien programme
     common = {"profile": key, "clock_style": style, "battery": battery_payload(dev),
               "screen": {"corners": SCREEN_CORNERS[dev.screen_corners], "refresh": dev.refresh_minutes * 60,
                          "clean": dev.clean_minutes, "font": dev.screen_font,
@@ -7825,7 +7837,8 @@ async def _display_payload(dev: Device) -> dict:
                                                        if dev.sound.ringtone == "fichier" and dev.sound_file else {})},
               # « Écouter sur l'objet » : rejouée une fois (l'objet garde la date de la dernière écoute)
               "sound_test": dev.sound_test_at if dev.sound_test_at and now.timestamp() - dev.sound_test_at < 300 else None,
-              "clock_options": dev.clock_options.model_dump(),
+              # V13 : « Mes cadrans » toujours envoyé en entier (la liste de départ si l'on n'a rien choisi)
+              "clock_options": {**dev.clock_options.model_dump(), "mine": mine_or_default(dev.clock_options.mine, dev.clock_style)},
               "dark": ((dev.clock_options.dark if mode == "clock" else dev.transport_dark) or night) and ff_level < 6,
               "fireflies": ff_level,
               "sun": sun, "moon": moon_phase(now.astimezone(tz)),

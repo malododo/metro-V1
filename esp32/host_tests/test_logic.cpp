@@ -339,6 +339,24 @@ int main() {
     CHECK(styleFromName("nouveau") == STYLE_NOUVEAU && strcmp(styleName(STYLE_NOUVEAU), "nouveau") == 0);
     for (int i = 0; i < (int)(sizeof(STYLE_CYCLE) / sizeof(STYLE_CYCLE[0])); i++) CHECK(STYLE_CYCLE[i] != STYLE_NOUVEAU);
   }
+  // V13 : la famille « 1900 » et « Mes cadrans »
+  {
+    CHECK(styleFromName("cartouche") == STYLE_CARTOUCHE && styleFromName("muguet") == STYLE_MUGUET);
+    CHECK(styleFromName("calendar") == STYLE_CALENDAR && styleFromName("classic") == STYLE_CLASSIC);
+    for (uint8_t k = 0; k < STYLE_ALL; k++) CHECK(styleFromName(styleName(k)) == k);
+    CHECK(is1900(STYLE_NOUVEAU) && is1900(STYLE_CARTOUCHE) && is1900(STYLE_MUGUET) && !is1900(STYLE_DIGITAL));
+    const uint8_t mine[3] = {STYLE_CLASSIC, STYLE_CARTOUCHE, STYLE_CALENDAR};
+    CHECK(nextMineStyle(STYLE_CLASSIC, mine, 3) == STYLE_CARTOUCHE && nextMineStyle(STYLE_CALENDAR, mine, 3) == STYLE_CLASSIC);
+    CHECK(nextMineStyle(STYLE_SUN, mine, 3) == STYLE_CLASSIC);           // hors de la liste : le premier
+    CHECK(nextMineStyle(STYLE_DIGITAL, mine, 0) == STYLE_CLASSIC);       // pas de liste : le tour de tous
+    const uint8_t one[1] = {STYLE_MUGUET};
+    CHECK(nextMineStyle(STYLE_MUGUET, one, 1) == STYLE_MUGUET);
+    // le décor compressé : une plage noire qui passe à la ligne, une longue plage sur 2 octets
+    const uint8_t rle[] = {3, 4, 0x80 | 1, 2};  // 3 blancs, 4 noirs, 258 blancs, (reste noir)
+    int spans = 0, px = 0, firstX = -1, lastY = -1;
+    rleSpans(rle, 5, 54, [&](int x, int y, int len) { spans++; px += len; if (firstX < 0) firstX = x; lastY = y; });
+    CHECK(firstX == 3 && px == 4 + (5 * 54 - 3 - 4 - 258) && lastY == 53);
+  }
   // 10.0 (V10, point A) : changer de serveur à distance
   {
     const char* RENDER = "https://metro-api-tsrm.onrender.com/api";

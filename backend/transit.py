@@ -170,10 +170,26 @@ NEW_CLOCK_STYLES = ("stack", "dots", "sun")
 # 10.0 : « epure » (un cercle, deux aiguilles) et « poster » (Affiche : l'heure en lettres, en très grand) ; un programme
 # plus ancien montre à la place le cadran le plus proche
 FACES10_FALLBACK = {"epure": "analog", "poster": "words", "nouveau": "classic"}  # 10.0 : « nouveau » = « 1900 » (secret)
+# V13 : la famille « 1900 » ; un programme d'avant montre l'ancien « 1900 » ou les aiguilles
+FACES13_FALLBACK = {"cartouche": "nouveau", "muguet": "analog"}
+FAMILY_1900 = ("nouveau", "cartouche", "muguet")
+# V13 : « Mes cadrans » — la liste de départ (un cadran de chaque famille), le cadran de l'écran toujours dedans
+DEFAULT_MINE = ("stack", "analog", "nouveau", "calendar")
+MINE_MAX = 12
 
 
-def clock_style_for(style: str, firmware: int, faces10: int, home: int) -> str:
+def mine_or_default(mine: Optional[list], current: str) -> list:
+    """Les cadrans gardés, dans l'ordre ; sans choix, la liste de départ (le cadran de l'écran en tête s'il n'y est pas)."""
+    if mine:
+        return list(dict.fromkeys(mine))[:MINE_MAX]
+    base = list(DEFAULT_MINE)
+    return base if current in base or current not in CLOCK_STYLES + FAMILY_1900 else [current] + base[:3]
+
+
+def clock_style_for(style: str, firmware: int, faces10: int, home: int, faces13: int = 0) -> str:
     """Le cadran que le programme de l'objet sait dessiner (ancien programme : le plus proche, sinon le numérique)."""
+    if firmware < faces13 and style in FACES13_FALLBACK:
+        style = FACES13_FALLBACK[style]
     if firmware < faces10 and style in FACES10_FALLBACK:
         style = FACES10_FALLBACK[style]
     if firmware < home and style in NEW_CLOCK_STYLES:

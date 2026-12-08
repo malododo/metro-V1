@@ -1,4 +1,4 @@
-#include "art_1900.h"
+#include "art_1900b.h"
 // ------------------------------------------------------------------ horloges, réveil, batterie, bouton, buzzer
 // Inséré automatiquement dans metro_display.ino lors du téléchargement depuis l'app.
 // Utilise les variables et fonctions définies plus haut dans metro_display.ino (display, u8g2, gMode, gAlarms…).
@@ -343,7 +343,7 @@ void onButton(int ev) {
   if (ev == BTN_SHORT) nextScreen(gMode, gHomeOn);
   else if (ev == BTN_LONG) {
     if (gMode != MODE_CLOCK) return;
-    gStyle = nextClockStyle(gStyle);
+    gStyle = nextMineStyle(gStyle, gMine, gMineN);  // V13 : le tour de « Mes cadrans »
   } else if (ev == BTN_DOUBLE) {  // pause d'une heure, ou reprise : le serveur s'en charge à la synchro (tout de suite)
     gProfilePending = true;
     gForceFull = true;
@@ -583,7 +583,7 @@ const int CLOCK_MSG_H = 66;  // hauteur réservée en bas pour le message
 // Où va le message sur chaque cadran (5.0) : en bas sur un trait (la plupart), dans la colonne de droite (aiguilles,
 // gare, empilé : le cadran garde toute sa taille), sous la courbe (soleil), jamais sur la grille de lettres.
 bool msgInColumn() { return gStyle == STYLE_ANALOG || gStyle == STYLE_STATION || gStyle == STYLE_STACK; }
-bool msgNever() { return gStyle == STYLE_GRID; }
+bool msgNever() { return gStyle == STYLE_GRID || is1900(gStyle); }  // V13 : 1900 → à la place de la date
 int clockMsgH() {
   bool music;
   if (msgInColumn() || msgNever() || gStyle == STYLE_SUN) return 0;
@@ -868,44 +868,106 @@ void drawAnalogClock(time_t now, const struct tm& lt, bool station = false) {
 // ------------------------------------------------------------------ 10.0 · Affiche : l'heure en lettres, en très grand
 // « Il est » en petit, puis chaque mot de l'heure sur sa ligne, à gauche (« neuf / heures / moins dix »), en chiffres de
 // 84 px (la police de 42 px dessinée deux fois plus grande) ; en 58 px si une ligne ne tient pas. La date et la météo dessous.
-// ------------------------------------------------------------------ 10.0 : « 1900 », le cadran Art nouveau (secret)
-// Façon entrées de métro d'époque : deux tiges qui montent des coins et se recourbent, leurs lanternes, la plaque
-// « OPTIGO » entre elles sous un arc, et l'heure en grand dessous. On l'obtient en écrivant « 1900 » dans
-// « Décrire » de l'appli.
-// V10, point 19 : « 1900 », d'après l'entrée de Porte Dauphine (Guimard). La marquise en éventail, l'arc en fer à
-// cheval, les tiges, le panneau « OPTiGo » et les clôtures sont une image (art_1900.h, esp32/tools/gen_1900.py) ;
-// l'heure (chiffres de la même police, image aussi) et la date sont posées sous le panneau.
-int digits1900Width(const String& s) {
+// ------------------------------------------------------------------ V13 : la famille « 1900 » (Hector Guimard)
+// Trois cadrans d'après les entrées de métro de 1900 : « L'entrée » (deux candélabres, l'heure sur l'enseigne, la date
+// dans son cartouche, la balustrade à écussons), « Le cartouche » (l'heure dans un cadre en coup de fouet) et
+// « À aiguilles » (une tige fait le tour du cadran et tient sa lampe). Le décor est une image 1 bit compressée par
+// plages (art_1900b.h, esp32/tools/gen_1900b.py) ; l'objet y pose l'heure (chiffres à la plume, images aussi), la date
+// en capitales espacées, et les aiguilles. Le message du téléphone prend la place de la date.
+
+void drawRle(const uint8_t* data) {
+  rleSpans(data, W, H, [](int x, int y, int len) { display.drawFastHLine(x, y, len, INK); });
+}
+
+// Les chiffres « 1900 » : grands (cartouche) ou moyens (enseigne)
+void digitsNV(int cx, int cy, const String& s, bool large) {
+  const uint8_t* data = large ? DIGNVL : DIGNV;
+  const uint16_t* off = large ? DIGNVL_OFF : DIGNV_OFF;
+  const uint8_t* wd = large ? DIGNVL_W : DIGNV_W;
+  int h = large ? DIGNVL_H : DIGNV_H;
   int w = 0;
   for (unsigned i = 0; i < s.length(); i++) {
     int g = s[i] == ':' ? 10 : s[i] - '0';
-    if (g >= 0 && g <= 10) w += DIG1900_W[g] - 2;
+    if (g >= 0 && g <= 10) w += wd[g] - 2;
   }
-  return w;
-}
-void drawDigits1900(int cx, int top, const String& s) {
-  int x = cx - digits1900Width(s) / 2;
+  int x = cx - w / 2, top = cy - h / 2;
   for (unsigned i = 0; i < s.length(); i++) {
     int g = s[i] == ':' ? 10 : s[i] - '0';
     if (g < 0 || g > 10) continue;
-    display.drawBitmap(x - 1, top, DIG1900 + DIG1900_OFF[g], DIG1900_W[g], DIG1900_H, INK);
-    x += DIG1900_W[g] - 2;
+    display.drawBitmap(x - 1, top, data + off[g], wd[g], h, INK);
+    x += wd[g] - 2;
   }
 }
-void drawNouveauClock(time_t now, const struct tm& lt) {
-  display.drawBitmap(0, 0, ART_1900, W, H, INK);
-  String hm = String(lt.tm_hour) + ":" + (lt.tm_min < 10 ? "0" : "") + lt.tm_min;
-  if (const char* nw = noonWord(lt.tm_hour, lt.tm_min)) drawNoonWord(nw, W / 2, 410);
-  else drawDigits1900(W / 2, 342, hm);
-  String l1, l2;
-  clockInfo(now, lt, l1, l2);
-  String info = l1;
-  if (l2.length() && !clockMsgH()) {
-    String r = l2;
-    if (r.startsWith("Réveil")) r = String("réveil") + r.substring(String("Réveil").length());
-    info = info.length() ? info + "  ·  " + r : r;
+
+// En capitales (les lettres accentuées aussi : é → É), espacées de « track » px, centrées ; plus serré si trop large
+String upperFr(const String& s) {
+  String t = s;
+  for (unsigned i = 0; i < t.length(); i++) {
+    uint8_t c = t[i];
+    if (c >= 'a' && c <= 'z') t.setCharAt(i, c - 32);
+    else if (c == 0xC3 && i + 1 < t.length()) {
+      uint8_t d = t[i + 1];
+      if (d >= 0xA0 && d <= 0xBE && d != 0xB7) t.setCharAt(i + 1, d - 0x20);
+      i++;
+    }
   }
-  if (info.length()) centerFit(W / 2, 456, info, u8g2_font_fur14_tf, 300);
+  return t;
+}
+void spacedCaps(int cx, int base, const String& s0, int maxW, int track) {
+  String s = upperFr(s0);
+  const uint8_t* f = u8g2_font_ncenR14_tf;
+  u8g2.setFont(f);
+  int n = 0, w0 = u8g2.getUTF8Width(s.c_str());
+  for (unsigned i = 0; i < s.length(); i++) if (((uint8_t)s[i] & 0xC0) != 0x80) n++;
+  while (track > 0 && w0 + (n - 1) * track > maxW) track--;
+  if (w0 > maxW) { centerFit(cx, base, s, f, maxW); return; }
+  int x = cx - (w0 + (n - 1) * track) / 2;
+  char ch[5];
+  for (unsigned i = 0; i < s.length();) {  // lettre par lettre (UTF-8)
+    int len = 1;
+    uint8_t c = s[i];
+    if (c >= 0xF0) len = 4; else if (c >= 0xE0) len = 3; else if (c >= 0xC0) len = 2;
+    for (int k = 0; k < len && i + k < s.length(); k++) ch[k] = s[i + k];
+    ch[len] = 0;
+    u8g2.drawUTF8(x, base, ch);
+    x += u8g2.getUTF8Width(ch) + track;
+    i += len;
+  }
+}
+
+// La ligne de la date (ou le message, s'il y en a un), à sa place dans le décor
+void line1900(int cx, int base, int maxW, const struct tm& lt, bool shortDate) {
+  bool music;
+  String m = bandText(&music);
+  if (m.length()) { centerFit(cx, base, m, u8g2_font_ncenB14_tf, maxW); return; }
+  if (!gClockOpts.date) return;
+  String d = shortDate ? String(DAYS_LONG[mondayFirst(lt)]) + " " + lt.tm_mday : dateLong(lt);
+  spacedCaps(cx, base, d, maxW, shortDate ? 4 : 3);
+}
+
+String hm1900(const struct tm& lt) { return String(lt.tm_hour) + ":" + (lt.tm_min < 10 ? "0" : "") + lt.tm_min; }
+
+void drawNouveauClock(time_t, const struct tm& lt) {  // « L'entrée »
+  drawRle(ART1900_NOUVEAU);
+  digitsNV(W / 2, NV_TIME_CY, hm1900(lt), false);
+  line1900(W / 2, NV_DATE_Y + 6, NV_DATE_W, lt, false);
+}
+
+void drawCartoucheClock(time_t, const struct tm& lt) {  // « Le cartouche »
+  drawRle(ART1900_CARTOUCHE);
+  digitsNV(W / 2, CA_TIME_CY, hm1900(lt), true);
+  line1900(W / 2, CA_DATE_Y + 6, CA_DATE_W, lt, false);
+}
+
+void drawMuguetClock(time_t, const struct tm& lt) {  // « À aiguilles »
+  drawRle(ART1900_MUGUET);
+  line1900(MU_CX, MU_DATE_Y, 190, lt, true);
+  float ma = lt.tm_min * 6 * PI / 180, ha = ((lt.tm_hour % 12) + lt.tm_min / 60.0f) * 30 * PI / 180;
+  hand(MU_CX, MU_CY, ma, 140, 22, 9);
+  hand(MU_CX, MU_CY, ha, 86, 18, 14);
+  display.fillCircle(MU_CX + sin(ha) * 92, MU_CY - cos(ha) * 92, 7, INK);
+  display.fillCircle(MU_CX, MU_CY, 10, INK);
+  display.fillCircle(MU_CX, MU_CY, 3, PAPER);
 }
 
 void drawPosterClock(time_t now, const struct tm& lt) {
@@ -1247,7 +1309,8 @@ void drawClockScreenIn();
 // 10.0 : chaque cadran a ses réglages (épaisseur, séparateur, fond noir, date), sinon ceux de tous les cadrans
 void drawClockScreen(JsonDocument&) {
   ClockOpts all = gClockOpts;
-  const uint8_t* fo = gFaceOpt[gStyle < STYLE_COUNT ? gStyle : 0];
+  static const uint8_t SAME[4] = {0, 0, 0, 0};  // V13 : les cadrans 1900 suivent les réglages de tous les cadrans
+  const uint8_t* fo = gStyle < STYLE_COUNT ? gFaceOpt[gStyle] : SAME;
   gClockOpts.dark = faceBool(fo[2], all.dark);
   gClockOpts.date = faceBool(fo[3], all.date);
   gFaceWeight = faceWeight(fo[0], all.thin);
@@ -1284,6 +1347,8 @@ void drawClockScreenIn() {
   else if (gStyle == STYLE_POSTER) drawPosterClock(now, lt);
   else if (gStyle == STYLE_EPURE) drawEpureClock(now, lt);
   else if (gStyle == STYLE_NOUVEAU) drawNouveauClock(now, lt);
+  else if (gStyle == STYLE_CARTOUCHE) drawCartoucheClock(now, lt);
+  else if (gStyle == STYLE_MUGUET) drawMuguetClock(now, lt);
   else drawDigitalClock(now, lt);
   // le message en bas, sur un trait — sauf la grille de lettres (rien : elle prend tout l'écran), le chevet (sur son
   // trait), les cadrans qui le posent dans leur colonne (aiguilles, gare, empilé) et le soleil (sous sa courbe)

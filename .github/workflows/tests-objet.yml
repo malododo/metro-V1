@@ -19,3 +19,6 @@ jobs:
       - name: Logique du programme (sur ordinateur)
         working-directory: esp32/host_tests
         run: g++ -std=c++17 -I ../metro_display test_logic.cpp -o test_logic && ./test_logic
+      - name: Décors « 1900 » (V13) — décompression
+        working-directory: esp32/host_tests
+        run: g++ -std=c++17 -I ../metro_display test_art1900.cpp -o test_art1900 && mkdir -p out && ./test_art1900 out

@@ -201,6 +201,8 @@ RTC_DATA_ATTR char     gMsg[84] = "";            // message envoyé depuis le t�
 RTC_DATA_ATTR time_t   gMsgUntil = 0;
 RTC_DATA_ATTR char     gTrafficReason[48] = "";  // pourquoi un réveil est avancé
 RTC_DATA_ATTR ClockOpts gClockOpts;              // personnalisation de l'horloge (fond noir, date, météo…)
+RTC_DATA_ATTR uint8_t  gMine[MINE_MAX];          // V13 : « Mes cadrans » (ordre de l'appli), pour l'appui long
+RTC_DATA_ATTR uint8_t  gMineN = 0;
 RTC_DATA_ATTR uint8_t  gFaceOpt[STYLE_COUNT][4];  // 10.0 : réglages propres à chaque cadran (logic.h : faceWeightCode…)
 int gFaceWeight = 1, gFaceSep = 0;                // pendant le dessin d'un cadran : épaisseur (0 fine, 1, 2 grasse), séparateur
 RTC_DATA_ATTR bool     gScreenOn = true;         // interrupteur « Écran » de l'app
@@ -638,6 +640,13 @@ void applyServerState(JsonDocument& d) {
     gClockOpts.zero = co["leading_zero"] | true;
     gClockOpts.sun = co["show_sun"] | false;
     gClockOpts.moon = co["show_moon"] | true;
+    JsonArray mine = co["mine"];  // V13 : « Mes cadrans »
+    gMineN = 0;
+    for (JsonVariant v : mine) {
+      if (gMineN >= MINE_MAX) break;
+      const char* nm = v | "";
+      if (nm[0]) gMine[gMineN++] = styleFromName(nm);
+    }
     JsonObject faces = co["faces"];  // 10.0 : épaisseur, séparateur, fond noir et date de chaque cadran
     for (int k = 0; k < STYLE_COUNT; k++) {
       JsonObject f = faces[styleName(k)];

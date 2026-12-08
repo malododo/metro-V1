@@ -184,7 +184,10 @@ enum : uint8_t { MODE_TRANSPORT = 0, MODE_CLOCK = 1, MODE_HOME = 2 };
 // 10.0 : « Épuré » (un cercle, deux aiguilles) après la gare, « Affiche » (l'heure en lettres, en très grand) après les lettres
 enum : uint8_t { STYLE_DIGITAL = 0, STYLE_ANALOG = 1, STYLE_ALARM = 2, STYLE_WORDS = 3, STYLE_GRID = 4, STYLE_CALENDAR = 5, STYLE_CLASSIC = 6,
                  STYLE_FLIP = 7, STYLE_STATION = 8, STYLE_STACK = 9, STYLE_DOTS = 10, STYLE_SUN = 11, STYLE_POSTER = 12, STYLE_EPURE = 13,
-                 STYLE_NOUVEAU = 14 };  // 10.0 : « 1900 », le cadran Art nouveau (secret : hors du tour des cadrans)
+                 STYLE_NOUVEAU = 14,     // 10.0 : « 1900 » ; V13 : « L'entrée », de la famille 1900
+                 STYLE_CARTOUCHE = 15,   // V13, famille 1900 : « Le cartouche »
+                 STYLE_MUGUET = 16 };    // V13, famille 1900 : « À aiguilles » (la tige de muguet)
+const int STYLE_ALL = 17;  // tous les cadrans que l'objet sait dessiner
 const int STYLE_COUNT = 14;
 const uint8_t STYLE_CYCLE[STYLE_COUNT] = {STYLE_DIGITAL, STYLE_CLASSIC, STYLE_STACK, STYLE_DOTS, STYLE_FLIP, STYLE_ANALOG, STYLE_STATION,
                                           STYLE_EPURE, STYLE_SUN, STYLE_WORDS, STYLE_POSTER, STYLE_GRID, STYLE_CALENDAR, STYLE_ALARM};
@@ -212,6 +215,46 @@ inline uint8_t nextClockStyle(uint8_t style) {
   return STYLE_DIGITAL;
 }
 
+// V13 : « Mes cadrans » — l'appui long fait le tour des cadrans choisis dans l'appli, dans leur ordre ; sans liste
+// (ancienne appli), le tour de tous les cadrans. Un cadran hors de la liste repart du premier.
+const int MINE_MAX = 12;
+inline uint8_t nextMineStyle(uint8_t style, const uint8_t* mine, int n) {
+  if (n <= 0) return nextClockStyle(style);
+  for (int i = 0; i < n; i++)
+    if (mine[i] == style) return mine[(i + 1) % n];
+  return mine[0];
+}
+
+// V13 : décor 1 bit compressé par plages (esp32/tools/gen_1900b.py) — plages alternées blanc / noir depuis le coin haut
+// gauche, longueur sur 1 octet (< 128) ou 2 (bit haut = suite). span(x, y, len) est appelé pour chaque morceau noir.
+#ifndef pgm_read_byte
+#define pgm_read_byte(p) (*(const uint8_t*)(p))
+#endif
+template <class F>
+inline void rleSpans(const uint8_t* data, int w, int h, F span) {
+  uint32_t pos = 0, i = 0;
+  const uint32_t total = (uint32_t)w * h;
+  bool black = false;
+  while (pos < total) {
+    uint8_t b = pgm_read_byte(data + i++);
+    uint32_t n = b & 0x80 ? ((uint32_t)(b & 0x7F) << 8) | pgm_read_byte(data + i++) : b;
+    if (black) {
+      uint32_t p = pos, end = pos + n > total ? total : pos + n;
+      while (p < end) {  // une plage noire peut passer d'une ligne à la suivante
+        int y = p / w, x = p % w;
+        int len = (int)(end - p) < w - x ? (int)(end - p) : w - x;
+        span(x, y, len);
+        p += len;
+      }
+    }
+    pos += n;
+    black = !black;
+  }
+}
+
+// V13 : la famille « 1900 » (dessins d'époque, sans réglages d'épaisseur ni de séparateur)
+inline bool is1900(uint8_t style) { return style == STYLE_NOUVEAU || style == STYLE_CARTOUCHE || style == STYLE_MUGUET; }
+
 inline const char* styleName(uint8_t style) {
   switch (style) {
     case STYLE_ANALOG: return "analog";
@@ -228,6 +271,8 @@ inline const char* styleName(uint8_t style) {
     case STYLE_POSTER: return "poster";
     case STYLE_EPURE: return "epure";
     case STYLE_NOUVEAU: return "nouveau";
+    case STYLE_CARTOUCHE: return "cartouche";
+    case STYLE_MUGUET: return "muguet";
     default: return "digital";
   }
 }
@@ -239,6 +284,8 @@ inline uint8_t styleFromName(const char* s) {
   if (s[0] == 'w') return STYLE_WORDS;                  // "words"
   if (s[0] == 'g') return STYLE_GRID;                   // "grid"
   if (s[0] == 'c' && s[1] == 'l') return STYLE_CLASSIC; // "classic"
+  if (s[0] == 'c' && s[1] == 'a' && s[2] == 'r') return STYLE_CARTOUCHE;  // "cartouche" (avant « calendar »)
+  if (s[0] == 'm') return STYLE_MUGUET;                 // "muguet"
   if (s[0] == 'f') return STYLE_FLIP;                   // "flip"
   if (s[0] == 's' && s[1] == 't' && s[2] == 'a' && s[3] == 'c') return STYLE_STACK;  // "stack"
   if (s[0] == 's' && s[1] == 'u') return STYLE_SUN;     // "sun"
