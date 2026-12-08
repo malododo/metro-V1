@@ -370,6 +370,9 @@ export default function Dashboard() {
   const [toast, setToast] = useState<{ text: string; undo?: () => void } | null>(null);
   const toastTimer = useRef<any>(null);
   const flash = (text: string, undo?: () => void) => {
+    // V12.5.9 (Malo : plus de pilules qui apparaissent en bas de l'accueil quand on change un raccourci ou l'écran) :
+    // seules les erreurs (« Impossible… ») restent montrées ; le reste se voit déjà sur la page
+    if (!/impossible/i.test(text)) return;
     clearTimeout(toastTimer.current);
     setToast({ text, undo });
     toastTimer.current = setTimeout(() => setToast(null), undo ? 5000 : 2600);
