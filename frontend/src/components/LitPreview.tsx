@@ -32,11 +32,12 @@ export function useLit() {
 
 /** L'aperçu dans son cadre en bois (V12 : sans étiquette orange). `transport` : l'écran Transport, quel que soit
  *  le mode affiché en ce moment (pages Informations, Séparation, options de Transport). */
-export function LitPreview({ transport = false, testID = "preview-frame" }: { lit?: Lit; transport?: boolean; testID?: string; caption?: boolean }) {
+export function LitPreview({ transport = false, testID = "preview-frame", mapView }: { lit?: Lit; transport?: boolean; testID?: string; caption?: boolean; mapView?: (v: any) => any }) {
   const m = useMetro();
   const s = useStyles();
   const p = m.profile;
-  const view = transport && m.v ? { ...m.v, display_mode: "transport" as const } : m.v;
+  const base = transport && m.v ? { ...m.v, display_mode: "transport" as const } : m.v;
+  const view = mapView && base ? mapView(base) : base; // V13 : une page peut montrer un exemple (Séparation : deux cases)
   return (
     <View style={s.wrap}>
       <AfterTransition height={226}>

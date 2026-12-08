@@ -1,10 +1,12 @@
 // Séparation des cases (8.0, refaite en 10.0) : des miniatures de l'écran — deux cases dessinées dans chaque style.
 // En premier les quatre styles du plan (filets fins, cases arrondies, espace seul, titres inversés), en grandes cartes ;
 // dessous, « Autres styles » (traits, relief, pointillés, étiquettes) en petit : rien n'a disparu. On voit, on touche.
+import Lucide from "@react-native-vector-icons/lucide";
 import React from "react";
 import { Pressable, View } from "react-native";
 
 import { CARD_STYLES, CardStyle } from "@/src/api";
+import { useGrouped } from "@/src/components/IosList";
 import { Text } from "@/src/components/TText";
 import { t } from "@/src/i18n";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
@@ -41,67 +43,60 @@ function Mini({ k, ink, paper, z = 1 }: { k: CardStyle; ink: string; paper: stri
   );
 }
 
+// V13 (maquette « Séparation », idée A choisie le 8/12) : comme Réglages d'iPhone — une liste, le petit dessin, le nom,
+// une coche ; les quatre styles principaux, puis « Autres styles » qui s'ouvre sur place (ouvert si l'un d'eux est choisi).
+// Plus de phrase sous chaque style : l'aperçu au-dessus montre tout de suite ce que ça donne.
 export function SeparationPicker({ value, onChange, testID }: { value: CardStyle; onChange: (v: CardStyle) => void; testID?: string }) {
   const s = useStyles();
   const { colors } = useTheme();
+  const g = useGrouped();
+  const main = CARD_STYLES.filter((o) => o.main);
+  const more = CARD_STYLES.filter((o) => !o.main);
+  const [open, setOpen] = React.useState(more.some((o) => o.value === value));
   const pick = (v: CardStyle) => {
     haptic("select");
     onChange(v);
   };
-  const main = CARD_STYLES.filter((o) => o.main);
-  const more = CARD_STYLES.filter((o) => !o.main);
+  const row = (o: (typeof CARD_STYLES)[number], i: number) => {
+    const on = o.value === value;
+    return (
+      <Pressable
+        key={o.value}
+        testID={`${testID}-${o.value}`}
+        onPress={() => pick(o.value)}
+        accessibilityRole="radio"
+        accessibilityState={{ selected: on }}
+        style={({ pressed }) => [s.row, i > 0 && { borderTopWidth: 0.5, borderTopColor: colors.divider }, pressed && { opacity: 0.6 }]}
+      >
+        <View style={[s.screen, { borderColor: colors.border }]}>
+          <Mini k={o.value} ink="#1C1C1E" paper="#FFFFFF" z={0.74} />
+        </View>
+        <Text style={[s.label, on && { fontFamily: fonts.semibold }]} numberOfLines={1}>{t(o.label)}</Text>
+        {on ? <Lucide name="check" size={21} color={colors.brandPrimary} /> : null}
+      </Pressable>
+    );
+  };
   return (
     <View testID={testID}>
-      <View style={s.grid}>
-        {main.map((o) => {
-          const on = o.value === value;
-          return (
-            <Pressable
-              key={o.value}
-              testID={`${testID}-${o.value}`}
-              onPress={() => pick(o.value)}
-              style={[s.card, { borderColor: on ? colors.brandPrimary : "transparent", backgroundColor: colors.surfaceSecondary }]}
-            >
-              <View style={[s.screen, { borderColor: colors.border }]}>
-                <Mini k={o.value} ink="#1C1C1E" paper="#FFFFFF" z={1.45} />
-              </View>
-              <Text style={[s.cardLabel, on && { color: colors.brandPrimary }]} numberOfLines={1}>{t(o.label)}</Text>
-              <Text style={s.cardSub} numberOfLines={2}>{t(o.sub)}</Text>
-            </Pressable>
-          );
-        })}
-      </View>
-      <Text style={s.moreTitle}>{t("Autres styles")}</Text>
-      <View style={s.more}>
-        {more.map((o) => {
-          const on = o.value === value;
-          return (
-            <Pressable
-              key={o.value}
-              testID={`${testID}-${o.value}`}
-              onPress={() => pick(o.value)}
-              style={[s.cell, { borderColor: on ? colors.brandPrimary : "transparent", backgroundColor: colors.surfaceSecondary }]}
-            >
-              <View style={[s.screen, { borderColor: colors.border }]}>
-                <Mini k={o.value} ink="#1C1C1E" paper="#FFFFFF" z={0.8} />
-              </View>
-              <Text style={[s.label, on && { color: colors.brandPrimary, fontFamily: fonts.semibold }]} numberOfLines={1}>{t(o.label)}</Text>
-            </Pressable>
-          );
-        })}
+      <View style={[s.group, { backgroundColor: g.card }]}>{main.map(row)}</View>
+      <View style={[s.group, { backgroundColor: g.card, marginTop: 22 }]}>
+        <Pressable testID={`${testID}-more`} onPress={() => (haptic("select"), setOpen((x) => !x))} style={({ pressed }) => [s.moreRow, pressed && { opacity: 0.6 }]} accessibilityRole="button" accessibilityState={{ expanded: open }}>
+          <Text style={s.moreLabel}>{t("Autres styles")}</Text>
+          <Text style={[s.moreCount, { color: colors.muted }]}>{more.length}</Text>
+          <Lucide name={open ? "chevron-up" : "chevron-down"} size={18} color={colors.muted} />
+        </Pressable>
+        {open ? <View style={{ borderTopWidth: 0.5, borderTopColor: colors.divider }}>{more.map(row)}</View> : null}
       </View>
     </View>
   );
 }
 
 const useStyles = makeStyles((c) => ({
-  grid: { flexDirection: "row", flexWrap: "wrap", gap: 10, padding: 12 },
-  card: { flexBasis: "47%", flexGrow: 1, alignItems: "center", gap: 6, paddingTop: 12, paddingBottom: 12, paddingHorizontal: 8, borderRadius: 16, borderWidth: 2 },
-  cardLabel: { fontFamily: fonts.semibold, fontSize: 15, color: c.onSurface, marginTop: 4 },
-  cardSub: { fontFamily: fonts.regular, fontSize: 12.5, lineHeight: 16, color: c.muted, textAlign: "center" },
-  moreTitle: { fontFamily: fonts.medium, fontSize: 13, color: c.muted, paddingHorizontal: 16, paddingTop: 4 },
-  more: { flexDirection: "row", gap: 8, paddingHorizontal: 12, paddingTop: 8, paddingBottom: 12 },
-  cell: { flex: 1, alignItems: "center", gap: 6, paddingVertical: 8, borderRadius: 14, borderWidth: 2 },
-  screen: { borderRadius: 9, borderWidth: 1 },
-  label: { fontFamily: fonts.medium, fontSize: 12, color: c.muted },
+  group: { marginHorizontal: 16, marginTop: 18, borderRadius: 18, overflow: "hidden" },
+  row: { flexDirection: "row", alignItems: "center", gap: 14, minHeight: 60, paddingHorizontal: 14, paddingVertical: 8 },
+  screen: { borderRadius: 8, borderWidth: 1, overflow: "hidden" },
+  label: { flex: 1, fontFamily: fonts.regular, fontSize: 17, color: c.onSurface },
+  moreRow: { flexDirection: "row", alignItems: "center", gap: 8, minHeight: 50, paddingHorizontal: 16 },
+  moreLabel: { flex: 1, fontFamily: fonts.regular, fontSize: 17, color: c.onSurface },
+  moreCount: { fontFamily: fonts.regular, fontSize: 17 },
 }));

@@ -3738,5 +3738,6 @@ const T: Record<string, string> = {
   "Plus de petite carte grise de temps en temps, et plus de scintillement quand on change sa taille.": "Τέλος ο γκρι χάρτης που εμφανιζόταν πού και πού, και το τρεμόπαιγμα όταν αλλάζει μέγεθος.",
   "La carte s’ouvre en douceur depuis un lieu": "Ο χάρτης ανοίγει ομαλά από ένα μέρος",
   "Un fondu uni passe devant le temps que la carte arrive au lieu : plus de scintillement.": "Ένα απλό σβήσιμο καλύπτει τον χάρτη μέχρι να φτάσει στο μέρος: χωρίς τρεμόπαιγμα.",
+  "Exemple avec deux cases : votre écran n’en a qu’une, la séparation se verra dès qu’il en aura deux.": "Παράδειγμα με δύο πλαίσια: η οθόνη σας έχει μόνο ένα, ο διαχωρισμός θα φανεί μόλις γίνουν δύο.",
 };
 export default T;

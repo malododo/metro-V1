@@ -2022,6 +2022,27 @@ localStorage.setItem("around_open", {json.dumps(json.dumps("0"))});
 
         edit_shot(False, "quick-drawing", "v13e-mon-ecran", "Mon écran, Modifier : « Ajouter » au centre et « OK » sous les raccourcis")
         edit_shot(True, "phone-leave", "v13e-transports", "Mes transports, Modifier : « OK » sous les raccourcis")
+    if want("v13sep"):
+        # V13 : Réglages › Séparation refaite (idée A) : la liste, l'aperçu à deux cases, « Autres styles » ouvert
+        def sep(name, note, taps):
+            try:
+                c2 = browser.new_context(viewport={"width": 393, "height": 852}, device_scale_factor=2, is_mobile=True, has_touch=True,
+                                         locale="fr-FR", timezone_id="Europe/Paris")
+                c2.add_init_script(INIT)
+                page = c2.new_page()
+                page.goto(f"{APP}/reglages/separations", wait_until="load", timeout=90000)
+                page.wait_for_timeout(6000)
+                for tid in taps:
+                    tap(page, tid, 1500)
+                shot(page, name, note)
+                c2.close()
+            except Exception as e:  # noqa: BLE001
+                done.append(f"{name} impossible : {e}"[:200])
+
+        for k, label in [("filets", "Filets fins"), ("cadre", "Cases arrondies"), ("aere", "Espace seul"), ("noir", "Titres inversés")]:
+            sep(f"v13sep-{k}", f"Séparation (idée A) : « {label} » choisi, l'aperçu le montre", [f"separations-{k}"])
+        for k, label in [("discret", "Traits"), ("relief", "Relief"), ("pointille", "Pointillés"), ("etiquette", "Étiquettes")]:
+            sep(f"v13sep-{k}", f"Autres styles : « {label} »", ["separations-more", f"separations-{k}"])
     if want("sombre"):
         # Le même accueil en sombre (Réglages › Apparence › Sombre)
         dark = browser.new_context(viewport={"width": 393, "height": 852}, device_scale_factor=2, is_mobile=True, has_touch=True,

@@ -3738,5 +3738,6 @@ const T: Record<string, string> = {
   "Plus de petite carte grise de temps en temps, et plus de scintillement quand on change sa taille.": "Už žádná občasná šedá mapa a žádné blikání při změně velikosti.",
   "La carte s’ouvre en douceur depuis un lieu": "Mapa se z místa otevírá plynule",
   "Un fondu uni passe devant le temps que la carte arrive au lieu : plus de scintillement.": "Jednobarevné prolnutí zakryje mapu, než dorazí na místo: bez blikání.",
+  "Exemple avec deux cases : votre écran n’en a qu’une, la séparation se verra dès qu’il en aura deux.": "Příklad se dvěma bloky: vaše obrazovka má jen jeden, oddělení uvidíte, jakmile budou dva.",
 };
 export default T;

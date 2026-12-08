@@ -3738,5 +3738,6 @@ const T: Record<string, string> = {
   "Plus de petite carte grise de temps en temps, et plus de scintillement quand on change sa taille.": "Ikke mer lite grått kart av og til, og ingen flimring når du endrer størrelsen.",
   "La carte s’ouvre en douceur depuis un lieu": "Kartet åpner mykt fra et sted",
   "Un fondu uni passe devant le temps que la carte arrive au lieu : plus de scintillement.": "En ensfarget overgang dekker kartet mens det kommer til stedet: ingen flimring.",
+  "Exemple avec deux cases : votre écran n’en a qu’une, la séparation se verra dès qu’il en aura deux.": "Eksempel med to felt: skjermen din har bare ett, skillet vises så snart det er to.",
 };
 export default T;

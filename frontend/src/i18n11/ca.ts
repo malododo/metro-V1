@@ -3738,5 +3738,6 @@ const T: Record<string, string> = {
   "Plus de petite carte grise de temps en temps, et plus de scintillement quand on change sa taille.": "Ja no surt de tant en tant el mapa gris, ni parpelleja en canviar-ne la mida.",
   "La carte s’ouvre en douceur depuis un lieu": "El mapa s’obre suaument des d’un lloc",
   "Un fondu uni passe devant le temps que la carte arrive au lieu : plus de scintillement.": "Una fosa llisa tapa el mapa mentre arriba al lloc: sense parpelleig.",
+  "Exemple avec deux cases : votre écran n’en a qu’une, la séparation se verra dès qu’il en aura deux.": "Exemple amb dos blocs: la teva pantalla només en té un, la separació es veurà quan en tingui dos.",
 };
 export default T;

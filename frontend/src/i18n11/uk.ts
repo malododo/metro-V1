@@ -3738,5 +3738,6 @@ const T: Record<string, string> = {
   "Plus de petite carte grise de temps en temps, et plus de scintillement quand on change sa taille.": "Більше жодної сірої мапи час від часу й жодного мерехтіння під час зміни розміру.",
   "La carte s’ouvre en douceur depuis un lieu": "Мапа плавно відкривається з місця",
   "Un fondu uni passe devant le temps que la carte arrive au lieu : plus de scintillement.": "Однотонне затемнення закриває мапу, доки вона переходить до місця: без мерехтіння.",
+  "Exemple avec deux cases : votre écran n’en a qu’une, la séparation se verra dès qu’il en aura deux.": "Приклад із двома блоками: на вашому екрані лише один, розділення буде видно, щойно їх стане два.",
 };
 export default T;

@@ -3738,5 +3738,6 @@ const T: Record<string, string> = {
   "Plus de petite carte grise de temps en temps, et plus de scintillement quand on change sa taille.": "Nu mai apare din când în când harta gri și nici pâlpâirea la schimbarea mărimii.",
   "La carte s’ouvre en douceur depuis un lieu": "Harta se deschide lin dintr-un loc",
   "Un fondu uni passe devant le temps que la carte arrive au lieu : plus de scintillement.": "O estompare uniformă acoperă harta până ajunge la loc: fără pâlpâire.",
+  "Exemple avec deux cases : votre écran n’en a qu’une, la séparation se verra dès qu’il en aura deux.": "Exemplu cu două blocuri: ecranul dvs. are doar unul, separarea se va vedea când vor fi două.",
 };
 export default T;

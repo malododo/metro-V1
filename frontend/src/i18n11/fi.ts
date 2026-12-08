@@ -3738,5 +3738,6 @@ const T: Record<string, string> = {
   "Plus de petite carte grise de temps en temps, et plus de scintillement quand on change sa taille.": "Ei enää harmaata karttaa silloin tällöin eikä välkkymistä kokoa muutettaessa.",
   "La carte s’ouvre en douceur depuis un lieu": "Kartta avautuu sujuvasti paikasta",
   "Un fondu uni passe devant le temps que la carte arrive au lieu : plus de scintillement.": "Tasainen häivytys peittää kartan, kun se siirtyy paikkaan: ei välkkymistä.",
+  "Exemple avec deux cases : votre écran n’en a qu’une, la séparation se verra dès qu’il en aura deux.": "Esimerkki kahdella ruudulla: näytölläsi on vain yksi, erottelu näkyy, kun niitä on kaksi.",
 };
 export default T;
