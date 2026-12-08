@@ -1,0 +1,9 @@
+Captures de la vraie appli (version web, taille téléphone), 2026-12-08 23:07 UTC
+01-v13sep-filets.png : Séparation (idée A) : « Filets fins » choisi, l'aperçu le montre
+02-v13sep-cadre.png : Séparation (idée A) : « Cases arrondies » choisi, l'aperçu le montre
+03-v13sep-aere.png : Séparation (idée A) : « Espace seul » choisi, l'aperçu le montre
+04-v13sep-noir.png : Séparation (idée A) : « Titres inversés » choisi, l'aperçu le montre
+05-v13sep-discret.png : Autres styles : « Traits »
+06-v13sep-relief.png : Autres styles : « Relief »
+07-v13sep-pointille.png : Autres styles : « Pointillés »
+08-v13sep-etiquette.png : Autres styles : « Étiquettes »
