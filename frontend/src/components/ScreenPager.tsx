@@ -64,8 +64,14 @@ export function ScreenPager({ mode, onChange, renderPage, between, header, topIn
   const moving = useRef(false);
   const frozen = useRef<React.ReactNode[]>([]);
   const [, redraw] = useState(0);
+  // V12.5.5 (bug de la pilule, 8/12) : un onglet touché lançait le défilement, puis prévenait l'accueil tout de suite.
+  // L'accueil redessinait les trois aperçus pendant qu'ils glissaient (le grésillement), et sa réponse (le nouvel écran)
+  // relançait un placement SANS animation qui coupait le glissement en route (la page bloquée au milieu). Maintenant le
+  // glissement d'un onglet va jusqu'au bout, aperçus figés, et l'accueil n'est prévenu qu'une fois la page posée.
+  const animating = useRef(false);
+  const lastPw = useRef(pw);
   const snapNearest = () => {
-    if (touching.current) return;
+    if (touching.current || animating.current) return;
     const j = Math.max(0, Math.min(PAGES.length - 1, Math.round(off.current / pw)));
     if (Math.abs(off.current - j * pw) > 1) scroller.current?.scrollTo({ x: j * pw, animated: true });
     if (moving.current) {
@@ -86,19 +92,39 @@ export function ScreenPager({ mode, onChange, renderPage, between, header, topIn
       if (Math.abs(off.current - page.current * pw) > 1) scroller.current?.scrollTo({ x: page.current * pw, animated: false });
     }, animated ? 520 : 60);
   };
+  // le glissement lancé par l'appli (onglet de la pilule, écran changé ailleurs) : aperçus figés jusqu'au bout, puis la
+  // page posée pile, les aperçus remis à jour, et seulement alors l'accueil prévenu (notify)
+  const animateTo = (i: number, notify: boolean) => {
+    page.current = i;
+    setCur(i);
+    moving.current = true;
+    animating.current = true;
+    clearTimeout(idle.current);
+    clearTimeout(settle.current);
+    scroller.current?.scrollTo({ x: i * pw, animated: true });
+    settle.current = setTimeout(() => {
+      animating.current = false;
+      scroller.current?.scrollTo({ x: i * pw, animated: false }); // pile à sa place, même si le glissement a été coupé
+      off.current = i * pw;
+      moving.current = false;
+      redraw((n) => n + 1);
+      if (notify) onChange(PAGES[i]);
+    }, 430);
+  };
   useEffect(() => () => {
     clearTimeout(settle.current);
     clearTimeout(idle.current);
   }, []);
   // changement venu d'ailleurs (onglet, programme, autre téléphone) : la page glisse jusqu'à sa place
   useEffect(() => {
+    const resized = lastPw.current !== pw;
+    lastPw.current = pw;
     if (page.current === idx) {
-      goTo(idx, false);
+      // déjà là (c'est souvent la réponse à notre propre onglet) : on ne touche à rien, sauf si la largeur a changé
+      if (resized && !animating.current) goTo(idx, false);
       return;
     }
-    page.current = idx;
-    setCur(idx);
-    goTo(idx, true);
+    animateTo(idx, false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [idx, pw]);
   const land = (i: number) => {
@@ -141,6 +167,18 @@ export function ScreenPager({ mode, onChange, renderPage, between, header, topIn
             onScrollBeginDrag={() => {
               touching.current = true;
               moving.current = true;
+              // le doigt reprend la main pendant un glissement d'onglet : c'est lui qui décide
+              if (animating.current) {
+                animating.current = false;
+                clearTimeout(settle.current);
+              }
+            }}
+            // V12.5.5 : doigt levé, même si Android n'envoie pas la fin du glissement (la page restait au milieu)
+            onTouchEnd={() => {
+              if (!touching.current) return;
+              touching.current = false;
+              clearTimeout(idle.current);
+              idle.current = setTimeout(snapNearest, 220);
             }}
             onMomentumScrollEnd={(e: any) => {
               off.current = e.nativeEvent.contentOffset.x;
@@ -206,10 +244,7 @@ export function ScreenPager({ mode, onChange, renderPage, between, header, topIn
             onPress={() => {
               if (i === page.current) return;
               haptic("select");
-              page.current = i;
-              setCur(i);
-              goTo(i, true);
-              onChange(p);
+              animateTo(i, true);
             }}
             style={[s.tab, { width: tabW, marginLeft: i === 0 ? PILL_PAD : 0 }]}
             hitSlop={4}
