@@ -1995,6 +1995,33 @@ localStorage.setItem("around_open", {json.dumps(json.dumps("0"))});
         v13("/reglages/nouveautes", "v13-13-nouveautes", "13 · Nouveautés de la V13 (comme la V12)", wait=5000, scrolls=(760, 740, 2000))
         v13("/reglages/nouveautes", "v13-13-corrections", "13 · Corrections : une ligne courte, le détail en la touchant", wait=5000,
             after=lambda pg: (scroll_all(pg), pg.wait_for_timeout(600), tap(pg, "news-fixes", 1500), tap(pg, "fix-12.5.6", 900)))
+    if want("v13e"):
+        # V12.5.9 : en modification des raccourcis, « Ajouter » au centre et « OK » sous les raccourcis
+        def edit_shot(phone, key, name, note):
+            try:
+                c2 = browser.new_context(viewport={"width": 393, "height": 852}, device_scale_factor=2, is_mobile=True, has_touch=True,
+                                         locale="fr-FR", timezone_id="Europe/Paris")
+                c2.add_init_script(INIT + ("localStorage.setItem('home_page', JSON.stringify('1'));\n" if phone else ""))
+                page = c2.new_page()
+                page.goto(f"{APP}/dashboard", wait_until="load", timeout=90000)
+                page.wait_for_timeout(7000)
+                el = page.get_by_test_id(key).first
+                el.scroll_into_view_if_needed()
+                b = el.bounding_box()
+                page.mouse.move(b["x"] + b["width"] / 2, b["y"] + b["height"] / 2)
+                page.mouse.down()
+                page.wait_for_timeout(800)
+                page.mouse.up()
+                page.wait_for_timeout(700)
+                tap(page, "shortcut-menu-edit", 1400)
+                scroll_end(page)
+                shot(page, name, note)
+                c2.close()
+            except Exception as e:  # noqa: BLE001
+                done.append(f"{name} impossible : {e}"[:200])
+
+        edit_shot(False, "quick-drawing", "v13e-mon-ecran", "Mon écran, Modifier : « Ajouter » au centre et « OK » sous les raccourcis")
+        edit_shot(True, "phone-leave", "v13e-transports", "Mes transports, Modifier : « OK » sous les raccourcis")
     if want("sombre"):
         # Le même accueil en sombre (Réglages › Apparence › Sombre)
         dark = browser.new_context(viewport={"width": 393, "height": 852}, device_scale_factor=2, is_mobile=True, has_touch=True,

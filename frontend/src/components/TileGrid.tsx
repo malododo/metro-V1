@@ -19,7 +19,7 @@ import { useHomeSwipe } from "@/src/components/HomeSwipe";
 import { Text } from "@/src/components/TText";
 import { t } from "@/src/i18n";
 import { cellAt, fitsAt, freeCells, GridSpec, moveOver, moveTo, pack, place, Pos, posOf, sizeFromDrag } from "@/src/tileGrid";
-import { blockTilePress, Focus, FocusApi, patchTileFocus, setTileDragging, setTileFocus, startTileEdit, tileEditState, TileOwner, useTileEdit } from "@/src/tileEdit";
+import { blockTilePress, Focus, FocusApi, patchTileFocus, setTileDragging, setTileFocus, startTileEdit, stopTileEdit, tileEditState, TileOwner, useTileEdit } from "@/src/tileEdit";
 import { fonts, useTheme } from "@/src/theme";
 
 export type Frame = { x: number; y: number; w: number; h: number };
@@ -99,8 +99,10 @@ export function TileGrid<K extends string>(p: TileGridProps<K>) {
   };
   const used = placed.reduce((n, x) => Math.max(n, x.r + x.h), 0);
   const free = editing ? freeCells(placed, p.spec) : [];
-  const slots = editing && p.canAddMore ? (p.addSlots === "all" ? free : free.slice(0, 1)) : [];
-  const shownRows = Math.max(1, used, editing ? (p.addSlots === "all" ? maxRows : slots.length ? slots[0].r + 1 : used) : 0);
+  // V12.5.9 (Malo) : sur Mon écran, « Ajouter » n'est plus une place de la grille (elle était à gauche) : un bouton au
+  // centre, sous les raccourcis, à côté de « OK » (voir plus bas)
+  const slots = editing && p.canAddMore && p.addSlots === "all" ? free : [];
+  const shownRows = Math.max(1, used, editing && p.addSlots === "all" ? maxRows : 0);
   const H = shownRows * p.rowH + (shownRows - 1) * p.gapY;
   const hv = useSharedValue(H);
   useEffect(() => {
@@ -325,6 +327,7 @@ export function TileGrid<K extends string>(p: TileGridProps<K>) {
   const hole = dragKey ? placed.find((x) => x.k === dragKey) : undefined;
   const ghostPl = ghost ? placed.find((x) => x.k === ghost.k) : undefined;
   return (
+    <>
     <Animated.View ref={ref as any} collapsable={false} testID={p.testID} style={[{ width: "100%" }, heightStyle]} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
       {width
         ? slots.map(({ c, r }) => {
@@ -393,6 +396,22 @@ export function TileGrid<K extends string>(p: TileGridProps<K>) {
           })()
         : null}
     </Animated.View>
+    {/* V12.5.9 (Malo : « OK » était en haut, loin des raccourcis) : en modification, sous les raccourcis et au centre,
+        « Ajouter » (Mon écran) et « OK » */}
+    {editing ? (
+      <View style={st.editBar} testID={`${p.testID}-editbar`}>
+        {p.addSlots === "first" && p.canAddMore ? (
+          <Pressable testID={`${p.testID}-add`} onPress={() => (haptic("select"), p.onAdd())} accessibilityRole="button" accessibilityLabel={t("Ajouter un raccourci")} style={[st.editBtn, { borderWidth: 1.5, borderStyle: "dashed", borderColor: colors.border }]}>
+            <Lucide name="plus" size={18} color={colors.muted} />
+            <Text style={[st.addText, { color: colors.muted }]}>{t("Ajouter")}</Text>
+          </Pressable>
+        ) : null}
+        <Pressable testID="tiles-done" onPress={() => (haptic("select"), stopTileEdit())} accessibilityRole="button" style={[st.editBtn, { backgroundColor: "#0A84FF", minWidth: 96 }]}>
+          <Text style={[st.addText, { color: "#FFFFFF" }]}>{t("OK")}</Text>
+        </Pressable>
+      </View>
+    ) : null}
+    </>
   );
 }
 
@@ -557,4 +576,6 @@ const st = StyleSheet.create({
   minus: { position: "absolute", width: 22, height: 22, borderRadius: 11, alignItems: "center", justifyContent: "center", zIndex: 3, borderWidth: 1.5, borderColor: "#FFFFFF" },
   minusBar: { width: 10, height: 2.2, borderRadius: 1.1, backgroundColor: "#FFFFFF" },
   addText: { fontFamily: fonts.semibold, fontSize: 16 },
+  editBar: { flexDirection: "row", justifyContent: "center", alignItems: "center", gap: 12, marginTop: 16 },
+  editBtn: { height: 44, borderRadius: 22, paddingHorizontal: 20, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6 },
 });

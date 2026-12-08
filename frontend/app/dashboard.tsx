@@ -681,12 +681,8 @@ export default function Dashboard() {
         </Pressable>
         )}
         {tileEdit.owner === (fixedTitle ? "phone" : "screen") ? (
-          // V11 suite n°2 (planche F) : en modification, « OK » seul ; on ajoute dans les places libres de la grille
-          <View style={s.headRight}>
-            <PressableScale testID="tiles-done" onPress={() => (haptic("select"), stopTileEdit())} hitSlop={6} scaleTo={0.94} style={[s.editOk, { backgroundColor: onBand ? "#FFFFFF" : g.card }]}>
-              <Text style={[s.editOkText, { color: TINT.blue }]}>{t("OK")}</Text>
-            </PressableScale>
-          </View>
+          // V12.5.9 : « OK » est descendu sous les raccourcis (TileGrid), à côté de « Ajouter » ; rien en haut
+          <View style={s.headRight} />
         ) : (
         <View style={s.headRight}>
         {v?.demo && !fixedTitle ? (
