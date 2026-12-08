@@ -82,10 +82,19 @@ export function ScreenPager({ mode, onChange, renderPage, between, header, topIn
     }
     land(j);
   };
+  const watchdog = useRef<any>(null);
   const onMove = (e: any) => {
     off.current = e.nativeEvent.contentOffset.x;
     clearTimeout(idle.current);
     idle.current = setTimeout(snapNearest, 180);
+    // V12.5.9 (capture du 8/12 : l'aperçu encore coincé entre Horloge et Maison) : si la fin du geste n'arrive jamais
+    // (repris par l'accueil, coupé par le téléphone), on la décrète après 0,7 s sans mouvement, et la page se pose
+    clearTimeout(watchdog.current);
+    watchdog.current = setTimeout(() => {
+      touching.current = false;
+      animating.current = false;
+      snapNearest();
+    }, 700);
   };
   const goTo = (i: number, animated: boolean) => {
     scroller.current?.scrollTo({ x: i * pw, animated });
@@ -116,6 +125,7 @@ export function ScreenPager({ mode, onChange, renderPage, between, header, topIn
   useEffect(() => () => {
     clearTimeout(settle.current);
     clearTimeout(idle.current);
+    clearTimeout(watchdog.current);
   }, []);
   // changement venu d'ailleurs (onglet, programme, autre téléphone) : la page glisse jusqu'à sa place
   useEffect(() => {
@@ -137,7 +147,10 @@ export function ScreenPager({ mode, onChange, renderPage, between, header, topIn
     onChange(PAGES[i]);
   };
   // V11 (Q02) : au bout de l'aperçu (Maison), un glissement de plus passe à l'accueil « Mes transports »
-  const edge = useEdgeHandoff(() => ({ offset: page.current * pw, content: PAGES.length * pw, view: pw }));
+  // V12.5.9 (bug du 8/12 : en glissant d'un écran à l'autre, on partait parfois dans « Mes transports ») : le bout de
+  // l'aperçu se lit à la vraie position du défilement, et non à la page « posée ». Avant, une page restée entre deux
+  // écrans comptait déjà pour Maison : un glissement qui la finissait passait aussi à l'accueil voisin.
+  const edge = useEdgeHandoff(() => ({ offset: off.current, content: PAGES.length * pw, view: pw }));
   // V12.5.6 : le doigt posé sur l'aperçu retient le tirage de la page ; s'il part franchement vers le bas (pas de côté),
   // on le rend : « tirer pour mettre à jour » marche aussi depuis l'aperçu
   const t0 = useRef<{ x: number; y: number; decided: boolean; vertical: boolean } | null>(null);

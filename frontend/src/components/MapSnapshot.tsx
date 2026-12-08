@@ -82,16 +82,46 @@ export function MapSnapshot({ at, height }: { at: { lat: number; lon: number }; 
   const [noSnap, setNoSnap] = useState(false);
   const map = useRef<VectorMapHandle>(null);
   const wait = useRef<any>(null);
+  const snapT = useRef<any>(null);
+  const ready = useRef(false); // la carte vivante (cachée) a fini de se charger
   const tries = useRef(0);
   const id = `${at.lat.toFixed(4)},${at.lon.toFixed(4)}:${scheme}:${look.type}:${Math.round(w)}x${Math.round(height)}`;
-  const idRef = useRef(id);
-  idRef.current = id;
+  const cur = useRef({ id, w, height, loc, scheme });
+  cur.current = { id, w, height, loc, scheme };
 
-  // la photo déjà faite pour ce lieu, ce thème et cette taille ?
+  // la photo : prise sur la carte vivante (cachée sous la dernière photo), toujours pour la taille du moment
+  const doSnap = async () => {
+    const c = cur.current;
+    const raw = await Promise.resolve(map.current?.snap?.()).catch(() => null);
+    if (cur.current.id !== c.id) return schedule(1200); // la taille a encore changé : une nouvelle photo, plus tard
+    if (!raw) {
+      // une photo ratée est retentée ; la petite carte grise seulement s'il n'y a aucune photo du tout
+      if (tries.current++ < 2) return schedule(1800);
+      if (!lastShown[c.loc]) setNoSnap(true);
+      return;
+    }
+    const kept = keep(raw, `qh-raccourci-carte-${c.scheme}-${Math.round(c.w)}x${Math.round(c.height)}.png`);
+    if (!kept) return;
+    const all = await readSnaps();
+    const next: Snaps = { ...all, [c.id]: kept };
+    const ids = Object.keys(next);
+    for (const k of ids.slice(0, Math.max(0, ids.length - MAX_SNAPS))) delete next[k];
+    storage.setItem(KEY, JSON.stringify(next));
+    const v = `${kept}?v=${Date.now()}`;
+    lastShown[c.loc] = v;
+    setUri(v);
+    setShown(v);
+  };
+  const schedule = (delay: number) => {
+    clearTimeout(snapT.current);
+    snapT.current = setTimeout(() => void doSnap(), delay);
+  };
+
+  // la photo déjà faite pour ce lieu, ce thème et cette taille ? (V12.5.9 : la carte vivante n'est jamais démontée puis
+  // remontée d'une taille à l'autre — c'était le plantage en changeant la taille : elle reste, et reprend sa photo)
   useEffect(() => {
     if (!w) return;
     let live = true;
-    setChecked(false);
     setNoSnap(false);
     tries.current = 0;
     readSnaps().then((all) => {
@@ -101,60 +131,42 @@ export function MapSnapshot({ at, height }: { at: { lat: number; lon: number }; 
       if (got) {
         lastShown[loc] = got;
         setShown(got);
+        clearTimeout(snapT.current);
       } else {
         // une photo de ce lieu à une autre taille (gardée d'avant) : montrée, étirée, le temps de faire la bonne
         const other = Object.entries(all).find(([k, u]) => k.startsWith(`${loc}:`) && exists(u));
         setShown(lastShown[loc] ?? other?.[1] ?? null);
+        if (ready.current) schedule(1200);
       }
       setChecked(true);
     });
     return () => {
       live = false;
     };
-  }, [id, w]);
-  useEffect(() => () => clearTimeout(wait.current), []);
+  }, [id, w]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => () => (clearTimeout(wait.current), clearTimeout(snapT.current)), []);
 
-  // la largeur n'est prise qu'une fois stable (0,35 s sans changer) : pas de carte relancée à chaque image d'une animation
+  // la largeur n'est prise qu'une fois stable (0,6 s sans changer) : pendant que le raccourci change de taille, rien
+  // ne bouge dans la carte
   const onLayout = (e: LayoutChangeEvent) => {
     const nw = Math.round(e.nativeEvent.layout.width);
     clearTimeout(wait.current);
     if (!w) return setW(nw);
-    if (nw !== w) wait.current = setTimeout(() => setW(nw), 350);
+    if (nw !== w) wait.current = setTimeout(() => setW(nw), 600);
   };
 
   // la carte est prête : on lui laisse le temps de dessiner ses tuiles et ses lignes, puis on la prend en photo
   const onReady = () => {
-    const forId = idRef.current;
-    const take = (delay: number) =>
-      setTimeout(async () => {
-        if (idRef.current !== forId) return; // la taille a changé entre-temps : une autre photo est en route
-        const raw = await Promise.resolve(map.current?.snap?.()).catch(() => null);
-        if (!raw) {
-          // V12.5.9 : une photo ratée est retentée ; la petite carte grise seulement s'il n'y a aucune photo du tout
-          if (tries.current++ < 2) return take(1800);
-          if (!lastShown[loc]) setNoSnap(true);
-          return;
-        }
-        const name = `qh-raccourci-carte-${scheme}-${Math.round(w)}x${Math.round(height)}.png`;
-        const kept = keep(raw, name);
-        if (!kept) return;
-        const all = await readSnaps();
-        const next: Snaps = { ...all, [forId]: kept };
-        const ids = Object.keys(next);
-        for (const k of ids.slice(0, Math.max(0, ids.length - MAX_SNAPS))) delete next[k];
-        storage.setItem(KEY, JSON.stringify(next));
-        const v = `${kept}?v=${Date.now()}`;
-        lastShown[loc] = v;
-        setUri(v);
-        setShown(v);
-      }, delay);
-    take(2600);
+    ready.current = true;
+    schedule(2600);
   };
 
   if (Platform.OS === "web" || !nativeMapAvailable || (noSnap && !shown)) {
     return <MiniMap at={at} zoom={ZOOM} height={height} radius={0} labels halo={false} network />;
   }
   const making = !uri && checked && !!w && !noSnap;
+  // la carte vivante démontée : il faudra attendre qu'elle soit de nouveau prête
+  if (!making) ready.current = false;
   return (
     <View style={{ height, width: "100%", overflow: "hidden" }} onLayout={onLayout}>
       {/* la nouvelle photo se fait dessous, la carte vivante cachée par la dernière photo (si on en a une) */}

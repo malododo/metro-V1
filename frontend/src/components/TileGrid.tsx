@@ -15,7 +15,6 @@ import { GestureDetector, useExclusiveGestures, useLongPressGesture, usePanGestu
 import Animated, { Easing, runOnJS, SharedValue, useAnimatedStyle, useSharedValue, withSequence, withTiming } from "react-native-reanimated";
 
 import { haptic, reduceMotionNow } from "@/src/a11y";
-import { useHomeSwipe } from "@/src/components/HomeSwipe";
 import { Text } from "@/src/components/TText";
 import { t } from "@/src/i18n";
 import { cellAt, fitsAt, freeCells, GridSpec, moveOver, moveTo, pack, place, Pos, posOf, sizeFromDrag } from "@/src/tileGrid";
@@ -504,10 +503,11 @@ function GridTile<K extends string>(p: {
     // la désarme lui-même quand il finit
     onFinalize: (e) => p.onRelease(k, e.canceled),
   });
-  // le glissement d'un accueil à l'autre attend que ce geste ait échoué (un raccourci tenu garde le doigt)
-  const home = useHomeSwipe();
   const pan = usePanGesture({
-    block: home ? home.pan : undefined,
+    // V12.5.9 (bug du 8/12 : un glissement parti d'un raccourci « gelait » l'écran) : le glissement de l'accueil
+    // n'attend plus que ce geste échoue. Un geste « après appui long » n'échoue pas toujours avant que le doigt se lève :
+    // l'accueil restait donc bloqué. Maintenant le premier qui part gagne : le doigt qui glisse tout de suite change
+    // d'accueil ; tenu 0,4 s sur place, le raccourci se soulève et l'accueil est verrouillé (locked, dans HomeTabs).
     activateAfterLongPress: p.editing ? 0 : 400,
     minDistance: p.editing ? 6 : 0,
     // V12.1 (point 9) : le doigt part (plus de 10 points) avant les 0,4 s de l'appui long : le raccourci lâche tout de
