@@ -62,7 +62,7 @@ export const PLACE_ICONS = ["house", "briefcase", "tree-palm", "school", "dumbbe
 export const MAIN_STOP_ID = "main";
 export const MAX_EXTRAS = 7; // 8 lignes en tout, autant de métros, RER ou bus qu'on veut
 export type DisplayMode = "transport" | "clock" | "home";
-export type ClockStyle = "digital" | "classic" | "stack" | "dots" | "flip" | "analog" | "station" | "epure" | "sun" | "words" | "poster" | "grid" | "calendar" | "alarm" | "nouveau";
+export type ClockStyle = "digital" | "classic" | "stack" | "dots" | "flip" | "analog" | "station" | "epure" | "sun" | "words" | "poster" | "grid" | "calendar" | "alarm" | "nouveau" | "cartouche" | "muguet";
 export type ClockOptions = {
   dark: boolean;
   show_date: boolean;
@@ -75,6 +75,7 @@ export type ClockOptions = {
   show_sun?: boolean; // « Soleil 7:58 · 17:12 » sous l'heure
   show_moon?: boolean; // phase de la lune sur le calendrier
   faces?: Partial<Record<ClockStyle, FaceOptions>>; // 10.0 : réglages propres à chaque cadran
+  mine?: ClockStyle[] | null; // V13 : « Mes cadrans », dans l'ordre (absent : la liste de départ, voir mineOrDefault)
 };
 // 10.0 : ce qu'un cadran règle pour lui seul (absent : comme les autres cadrans)
 export type FaceWeight = "fin" | "normal" | "gras";
@@ -113,7 +114,7 @@ export const DEFAULT_CLOCK_OPTIONS: ClockOptions = {
 };
 // Même ordre que le bouton de l'objet (appui long)
 // Les cadrans, rangés en familles (Chiffres, Aiguilles, Mots, Infos) : même ordre que l'appui long sur le bouton de l'objet
-export type ClockFamily = "digits" | "hands" | "words" | "info";
+export type ClockFamily = "digits" | "hands" | "words" | "info" | "1900";
 export const CLOCK_STYLES: { style: ClockStyle; label: string; desc: string; family: ClockFamily; isNew?: boolean }[] = [
   { style: "digital", label: "Numérique", desc: "Chiffres de réveil, à segments", family: "digits" },
   { style: "classic", label: "Classique", desc: "De vrais chiffres, en très grand", family: "digits" },
@@ -129,15 +130,27 @@ export const CLOCK_STYLES: { style: ClockStyle; label: string; desc: string; fam
   { style: "grid", label: "Grille", desc: "Les mots de l’heure s’allument", family: "words" },
   { style: "calendar", label: "Calendrier", desc: "Le jour en grand", family: "info" },
   { style: "alarm", label: "Chevet", desc: "L’heure, le réveil et la météo", family: "info" },
+  // V13 : la famille « 1900 », d'après les entrées de métro d'Hector Guimard
+  { style: "nouveau", label: "L’entrée", desc: "Les candélabres, l’heure sur l’enseigne", family: "1900", isNew: true },
+  { style: "cartouche", label: "Le cartouche", desc: "L’heure dans un cadre en coup de fouet", family: "1900", isNew: true },
+  { style: "muguet", label: "À aiguilles", desc: "Une tige tient sa lampe au-dessus de midi", family: "1900", isNew: true },
 ];
-// 10.0 (easter egg) : « 1900 » écrit dans « Décrire » (éditeur de l'écran) ajoute ce cadran à la fin de la liste
-export const NOUVEAU_FACE: (typeof CLOCK_STYLES)[number] = { style: "nouveau", label: "1900", desc: "Façon entrées de métro d’époque", family: "info" };
-export const CLOCK_FAMILIES: { key: ClockFamily; label: string }[] = [
-  { key: "digits", label: "Chiffres" },
-  { key: "hands", label: "Aiguilles" },
-  { key: "words", label: "Mots" },
-  { key: "info", label: "Journée" },
+// V13 : les familles (« Ajouter un cadran ») et leur petite icône : un glyphe ou une icône, sur sa couleur
+export const CLOCK_FAMILIES: { key: ClockFamily; label: string; glyph?: string; icon?: string; tint: string }[] = [
+  { key: "digits", label: "Chiffres", glyph: "12", tint: "#0A84FF" },
+  { key: "hands", label: "Aiguilles", icon: "clock", tint: "#FF9500" },
+  { key: "words", label: "Mots", glyph: "Aa", tint: "#AF52DE" },
+  { key: "info", label: "Journée", icon: "sun", tint: "#FFCC00" },
+  { key: "1900", label: "1900", glyph: "M", tint: "#2F5A4C" },
 ];
+export const clockFace = (st: ClockStyle) => CLOCK_STYLES.find((c) => c.style === st) ?? CLOCK_STYLES[0];
+// V13 : « Mes cadrans » — la liste de départ (comme transit.mine_or_default du serveur), le cadran de l'écran dedans
+export const DEFAULT_MINE: ClockStyle[] = ["stack", "analog", "nouveau", "calendar"];
+export const MINE_MAX = 12;
+export function mineOrDefault(mine: ClockStyle[] | null | undefined, current: ClockStyle): ClockStyle[] {
+  if (mine?.length) return Array.from(new Set(mine)).slice(0, MINE_MAX);
+  return DEFAULT_MINE.includes(current) ? DEFAULT_MINE : [current, ...DEFAULT_MINE.slice(0, 3)];
+}
 export type BatteryDisplay = "always" | "low" | "never";
 // Coins de l'écran de l'objet : rayon en pixels (800 × 480 px pour 163 × 98 mm)
 export type ScreenCorners = "none" | "soft" | "round";

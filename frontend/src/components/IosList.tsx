@@ -370,12 +370,14 @@ function EmbeddedPage({ title, children, testID, right }: { title: string; child
 // 10.0 (harmonisation) : un en-tête commun — le grand titre, `lead` (une phrase : à quoi sert la page) et `action`
 // (l'action principale de la page, en gros bouton sous la phrase)
 export type PageAction = { label: string; icon?: string; onPress: () => void; testID?: string };
-export function SubPage(props: { title: string; back?: string; children: React.ReactNode; testID?: string; right?: React.ReactNode; bleed?: boolean; lead?: string; action?: PageAction; noTitle?: boolean }) {
+export function SubPage(props: { title: string; back?: string; children: React.ReactNode; testID?: string; right?: React.ReactNode; bleed?: boolean; lead?: string; action?: PageAction; noTitle?: boolean; fixedTitle?: boolean; footer?: React.ReactNode }) {
   const embedded = React.useContext(Embedded);
   if (embedded) return <EmbeddedPage title={props.title} testID={props.testID} right={props.right}>{props.children}</EmbeddedPage>;
   return <FullPage {...props} />;
 }
-function FullPage({ title, back = "Réglages", children, testID, right, bleed, lead, action, noTitle }: { title: string; back?: string; children: React.ReactNode; testID?: string; right?: React.ReactNode; bleed?: boolean; lead?: string; action?: PageAction; noTitle?: boolean }) {
+// V13 : fixedTitle — le titre seulement dans la barre, toujours visible (les pages « Modifier » d'iPhone) ;
+// footer — posé en bas de l'écran, au-dessus de la page qui défile (le bouton « Mettre sur l'écran » de l'Horloge)
+function FullPage({ title, back = "Réglages", children, testID, right, bleed, lead, action, noTitle, fixedTitle, footer }: { title: string; back?: string; children: React.ReactNode; testID?: string; right?: React.ReactNode; bleed?: boolean; lead?: string; action?: PageAction; noTitle?: boolean; fixedTitle?: boolean; footer?: React.ReactNode }) {
   const params = useLocalSearchParams<{ from?: string }>();
   if (params?.from === "home") back = "Accueil"; // page ouverte depuis l'accueil (tuile, bouton rond, « Aujourd'hui »…)
   else if (params?.from === "ecran") back = "Écran"; // depuis « Réglages de l'écran »
@@ -422,7 +424,7 @@ function FullPage({ title, back = "Réglages", children, testID, right, bleed, l
             {t(back)}
           </Text>
         </Pressable>
-        <Animated.Text style={[s.navTitle, { opacity: small }]} numberOfLines={1} pointerEvents="none">
+        <Animated.Text style={[s.navTitle, { opacity: fixedTitle ? 1 : small }]} numberOfLines={1} pointerEvents="none">
           {t(title)}
         </Animated.Text>
         {right ? <View style={s.navRight}>{right}</View> : null}
@@ -437,7 +439,7 @@ function FullPage({ title, back = "Réglages", children, testID, right, bleed, l
         onScroll={Animated.event([{ nativeEvent: { contentOffset: { y } } }], { useNativeDriver: true })}
       >
         {/* V12 (point 22) : une page qui commence par son propre haut (Mise à jour : OptiGo Quai sur les lignes) n'a pas de grand titre */}
-        {noTitle ? null : <Animated.Text style={[s.title, bleed && { marginHorizontal: 16 }, { opacity: fade, transform: [{ scale: grow }], transformOrigin: "left center" } as any]}>{t(title)}</Animated.Text>}
+        {noTitle || fixedTitle ? null : <Animated.Text style={[s.title, bleed && { marginHorizontal: 16 }, { opacity: fade, transform: [{ scale: grow }], transformOrigin: "left center" } as any]}>{t(title)}</Animated.Text>}
         {lead ? <Text style={[s.lead, bleed && { marginHorizontal: 16 }]} testID="subpage-lead">{t(lead)}</Text> : null}
         {action ? (
           <PressableScale testID={action.testID ?? "subpage-action"} onPress={action.onPress} scaleTo={0.97} style={[s.action, bleed && { marginHorizontal: 16 }, { backgroundColor: colors.brandPrimary }]}>
@@ -451,6 +453,7 @@ function FullPage({ title, back = "Réglages", children, testID, right, bleed, l
           {children}
         </Animated.View>
       </Animated.ScrollView>
+      {footer ?? null}
     </View>
     </Cascade.Provider>
     </ScrollLock.Provider>

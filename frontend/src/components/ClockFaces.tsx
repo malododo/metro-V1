@@ -1,0 +1,258 @@
+// V13 · Horloge « Mes cadrans » : les morceaux partagés par la page Horloge et la page « Modifier ».
+//   - FaceThumb : l'aperçu d'un cadran dans le cadre en noyer (comme au mur) ;
+//   - FamilyIcon : la petite icône d'une famille (« 12 » Chiffres, horloge Aiguilles, « Aa » Mots, soleil Journée, « M » 1900) ;
+//   - AddFaceSheet : « Ajouter un cadran », comme la galerie de widgets de l'iPhone — on cherche, ou l'on choisit une
+//     famille ; dans la famille, on fait glisser ses cadrans et l'on touche « Ajouter à Mes cadrans ».
+import Lucide from "@react-native-vector-icons/lucide";
+import React, { useMemo, useRef, useState } from "react";
+import { Pressable, ScrollView, TextInput, useWindowDimensions, View } from "react-native";
+
+import { CLOCK_FAMILIES, CLOCK_STYLES, ClockFamily, ClockStyle, DEFAULT_CLOCK_OPTIONS, faceOptions } from "@/src/api";
+import { EinkClockScaled } from "@/src/components/EinkClockCanvas";
+import { useGrouped } from "@/src/components/IosList";
+import { MiniCanvas } from "@/src/components/ModePanels";
+import { Sheet } from "@/src/components/Sheet";
+import { Text } from "@/src/components/TText";
+import { PressableScale } from "@/src/components/ui";
+import { t } from "@/src/i18n";
+import { fonts, makeStyles, useTheme } from "@/src/theme";
+import { useMetro } from "@/src/useMetro";
+import { haptic } from "@/src/a11y";
+
+/** L'aperçu d'un cadran dans le cadre en noyer ; pad et rayon suivent la taille (comme les maquettes) */
+export function FaceThumb({ style, width, shadow = true, message, testID }: { style: ClockStyle; width: number; shadow?: boolean; message?: string | null; testID?: string }) {
+  const m = useMetro();
+  const o = { ...DEFAULT_CLOCK_OPTIONS, ...(m.device?.clock_options ?? {}) };
+  const pad = width >= 200 ? 8 : width >= 120 ? 4 : 3;
+  const radius = width >= 200 ? 16 : width >= 120 ? 9 : 7;
+  return (
+    <View
+      testID={testID}
+      style={[
+        { width, backgroundColor: "#5A3E2B", borderRadius: radius, padding: pad },
+        shadow ? { shadowColor: "#2B1D12", shadowOpacity: 0.22, shadowRadius: 8, shadowOffset: { width: 0, height: 5 }, elevation: 5 } : null,
+      ]}
+    >
+      <MiniCanvas dark={faceOptions(o, style).dark} bare width={width - 2 * pad}>
+        <EinkClockScaled width={345} height={207} style={style} data={m.clockInfo} options={o} message={message ?? null} />
+      </MiniCanvas>
+    </View>
+  );
+}
+
+export function FamilyIcon({ family, size = 36 }: { family: ClockFamily; size?: number }) {
+  const f = CLOCK_FAMILIES.find((x) => x.key === family) ?? CLOCK_FAMILIES[0];
+  return (
+    <View style={{ width: size, height: size, borderRadius: Math.round(size * 0.24), backgroundColor: f.tint, alignItems: "center", justifyContent: "center" }}>
+      {f.glyph ? (
+        <Text style={[{ color: "#FFFFFF", fontSize: Math.round(size * 0.42), fontFamily: fonts.bold }, family === "1900" ? { fontFamily: "serif", fontWeight: "800" } : null]}>
+          {f.glyph}
+        </Text>
+      ) : (
+        <Lucide name={f.icon as any} size={Math.round(size * 0.55)} color="#FFFFFF" />
+      )}
+    </View>
+  );
+}
+
+const facesOf = (k: ClockFamily) => CLOCK_STYLES.filter((c) => c.family === k);
+const norm = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+
+/** « Ajouter un cadran » (idée A) : la liste des familles, puis la page d'une famille */
+export function AddFaceSheet({ visible, onClose, mine, onAdd, startFamily }: { visible: boolean; onClose: () => void; mine: ClockStyle[]; onAdd: (st: ClockStyle) => void; startFamily?: ClockFamily | null }) {
+  const [family, setFamily] = useState<ClockFamily | null>(startFamily ?? null);
+  const [q, setQ] = useState("");
+  const close = () => {
+    onClose();
+    setTimeout(() => (setFamily(null), setQ("")), 300);
+  };
+  const s = useStyles();
+  const { colors } = useTheme();
+  const head = (
+    <View style={s.nav}>
+      <Pressable hitSlop={10} onPress={() => (family ? setFamily(null) : close())} testID={family ? "addface-back" : "addface-cancel"} style={s.navSide}>
+        {family ? <Lucide name="chevron-left" size={22} color={colors.brandPrimary} /> : null}
+        <Text style={[s.navLink, { color: colors.brandPrimary }]}>{t(family ? "Retour" : "Annuler")}</Text>
+      </Pressable>
+      <Text style={s.navTitle} numberOfLines={1}>
+        {t(family ? CLOCK_FAMILIES.find((f) => f.key === family)!.label : "Ajouter un cadran")}
+      </Text>
+      <View style={s.navSide} />
+    </View>
+  );
+  return (
+    <Sheet visible={visible} title="Ajouter un cadran" onClose={close} header={head} grouped testID="addface-sheet">
+      {family ? (
+        <FamilyPager family={family} mine={mine} onAdd={(st) => (onAdd(st), close())} />
+      ) : (
+        <FamilyList q={q} setQ={setQ} mine={mine} onFamily={setFamily} onAdd={(st) => (onAdd(st), close())} />
+      )}
+    </Sheet>
+  );
+}
+
+function FamilyList({ q, setQ, mine, onFamily, onAdd }: { q: string; setQ: (s: string) => void; mine: ClockStyle[]; onFamily: (f: ClockFamily) => void; onAdd: (st: ClockStyle) => void }) {
+  const s = useStyles();
+  const g = useGrouped();
+  const { colors } = useTheme();
+  const found = q.trim() ? CLOCK_STYLES.filter((c) => norm(`${t(c.label)} ${t(c.desc)} ${t(CLOCK_FAMILIES.find((f) => f.key === c.family)!.label)}`).includes(norm(q.trim()))) : null;
+  return (
+    <View style={{ paddingHorizontal: 16 }}>
+      <View style={[s.search, { backgroundColor: colors.surfaceTertiary }]}>
+        <Lucide name="search" size={17} color={colors.muted} />
+        <TextInput value={q} onChangeText={setQ} placeholder={t("Rechercher un cadran")} placeholderTextColor={colors.muted} style={[s.searchInput, { color: colors.onSurface }]} testID="addface-search" returnKeyType="search" />
+        {q ? (
+          <Pressable hitSlop={8} onPress={() => setQ("")}>
+            <Lucide name="circle-x" size={17} color={colors.muted} />
+          </Pressable>
+        ) : null}
+      </View>
+      {found ? (
+        <View style={[s.card, { backgroundColor: g.card, marginTop: 18 }]}>
+          {found.length ? (
+            found.map((c, i) => {
+              const have = mine.includes(c.style);
+              return (
+                <Pressable key={c.style} testID={`addface-found-${c.style}`} disabled={have} onPress={() => (haptic("success"), onAdd(c.style))} style={[s.foundRow, i ? { borderTopWidth: 1, borderTopColor: colors.divider } : null]}>
+                  <FaceThumb style={c.style} width={74} shadow={false} />
+                  <View style={{ flex: 1, minWidth: 0 }}>
+                    <Text style={s.rowLabel}>{t(c.label)}</Text>
+                    <Text style={s.rowSub} numberOfLines={1}>{t(c.desc)}</Text>
+                  </View>
+                  <View style={[s.badge, { backgroundColor: have ? colors.brandPrimary : colors.brandHalo }]}>
+                    <Lucide name={have ? "check" : "plus"} size={15} color={have ? colors.onBrandPrimary : colors.brandPrimary} />
+                  </View>
+                </Pressable>
+              );
+            })
+          ) : (
+            <Text style={[s.rowSub, { padding: 16 }]}>{t("Aucun cadran ne porte ce nom.")}</Text>
+          )}
+        </View>
+      ) : (
+        <>
+          <Text style={s.section}>{t("Nouveau")}</Text>
+          <Pressable testID="addface-featured" onPress={() => (haptic("select"), onFamily("1900"))} style={[s.card, s.featured, { backgroundColor: g.card }]}>
+            <FaceThumb style="nouveau" width={130} shadow={false} />
+            <View style={{ flex: 1 }}>
+              <Text style={s.featTitle}>1900</Text>
+              <Text style={s.featSub}>{t("La bouche de métro de Guimard, l’heure sur l’enseigne.")}</Text>
+            </View>
+          </Pressable>
+          <View style={[s.card, { backgroundColor: g.card, marginTop: 22 }]}>
+            {CLOCK_FAMILIES.map((f, i) => {
+              const n = facesOf(f.key).length;
+              return (
+                <Pressable
+                  key={f.key}
+                  testID={`addface-family-${f.key}`}
+                  onPress={() => (haptic("select"), onFamily(f.key))}
+                  style={({ pressed }) => [s.famRow, i ? { borderTopWidth: 1, borderTopColor: colors.divider } : null, pressed ? { backgroundColor: colors.surfaceTertiary } : null]}
+                >
+                  <FamilyIcon family={f.key} />
+                  <View style={{ flex: 1 }}>
+                    <Text style={s.rowLabel}>{t(f.label)}</Text>
+                    <Text style={s.rowSub}>{`${n} ${t(n > 1 ? "cadrans" : "cadran")}`}</Text>
+                  </View>
+                  <Lucide name="chevron-right" size={18} color={colors.border} />
+                </Pressable>
+              );
+            })}
+          </View>
+        </>
+      )}
+    </View>
+  );
+}
+
+function FamilyPager({ family, mine, onAdd }: { family: ClockFamily; mine: ClockStyle[]; onAdd: (st: ClockStyle) => void }) {
+  const s = useStyles();
+  const { colors } = useTheme();
+  const { width: screenW } = useWindowDimensions();
+  const faces = useMemo(() => facesOf(family), [family]);
+  // on ouvre sur le premier cadran qui n'est pas encore dans Mes cadrans
+  const first = Math.max(0, faces.findIndex((c) => !mine.includes(c.style)));
+  const [i, setI] = useState(first);
+  const cardW = Math.round(Math.min(screenW - 72, 360));
+  const GAP = 10;
+  const step = cardW + GAP;
+  const side = (screenW - cardW) / 2;
+  const scroller = useRef<any>(null);
+  const face = faces[i] ?? faces[0];
+  const have = mine.includes(face.style);
+  const famLabel = t(CLOCK_FAMILIES.find((f) => f.key === family)!.label);
+  return (
+    <View>
+      <Text style={s.kicker} testID="addface-count">{`${famLabel} · ${i + 1} ${t("sur")} ${faces.length}`}</Text>
+      <ScrollView
+        ref={scroller}
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        snapToInterval={step}
+        decelerationRate="fast"
+        disableIntervalMomentum
+        contentOffset={{ x: first * step, y: 0 }}
+        onLayout={() => scroller.current?.scrollTo({ x: first * step, animated: false })}
+        contentContainerStyle={{ paddingHorizontal: side, gap: GAP, paddingVertical: 14 }}
+        onMomentumScrollEnd={(e: any) => {
+          const k = Math.max(0, Math.min(faces.length - 1, Math.round(e.nativeEvent.contentOffset.x / step)));
+          if (k !== i) haptic("select");
+          setI(k);
+        }}
+        testID="addface-pager"
+      >
+        {faces.map((c, k) => (
+          <Pressable key={c.style} onPress={() => (scroller.current?.scrollTo({ x: k * step, animated: true }), setI(k))} style={{ opacity: k === i ? 1 : 0.5 }} testID={`addface-face-${c.style}`}>
+            <FaceThumb style={c.style} width={cardW} shadow={k === i} />
+          </Pressable>
+        ))}
+      </ScrollView>
+      <Text style={s.faceName}>{t(face.label)}</Text>
+      <Text style={s.faceDesc}>{t(face.desc)}</Text>
+      <View style={s.dots}>
+        {faces.map((c, k) => (
+          <View key={c.style} style={[s.dot, { backgroundColor: k === i ? colors.onSurface : colors.border }]} />
+        ))}
+      </View>
+      <View style={{ paddingHorizontal: 16, marginTop: 40 }}>
+        {have ? (
+          <View style={[s.primary, { backgroundColor: colors.surfaceTertiary }]} testID="addface-have">
+            <Lucide name="check" size={18} color={colors.success} />
+            <Text style={[s.primaryText, { color: colors.success }]}>{t("Déjà dans Mes cadrans")}</Text>
+          </View>
+        ) : (
+          <PressableScale testID="addface-add" onPress={() => (haptic("success"), onAdd(face.style))} scaleTo={0.97} style={[s.primary, { backgroundColor: colors.brandPrimary }]}>
+            <Lucide name="plus" size={18} color={colors.onBrandPrimary} />
+            <Text style={[s.primaryText, { color: colors.onBrandPrimary }]}>{t("Ajouter à Mes cadrans")}</Text>
+          </PressableScale>
+        )}
+      </View>
+    </View>
+  );
+}
+
+const useStyles = makeStyles((c) => ({
+  nav: { flexDirection: "row", alignItems: "center", height: 52, paddingHorizontal: 12 },
+  navSide: { width: 96, flexDirection: "row", alignItems: "center" },
+  navLink: { fontFamily: fonts.regular, fontSize: 17 },
+  navTitle: { flex: 1, textAlign: "center", fontFamily: fonts.bold, fontSize: 17, color: c.onSurface },
+  search: { height: 38, borderRadius: 11, flexDirection: "row", alignItems: "center", gap: 7, paddingHorizontal: 10 },
+  searchInput: { flex: 1, fontFamily: fonts.regular, fontSize: 17, paddingVertical: 0 },
+  section: { marginTop: 18, paddingHorizontal: 4, paddingBottom: 8, fontFamily: fonts.medium, fontSize: 13.5, color: c.muted, textTransform: "uppercase", letterSpacing: 0.4 },
+  card: { borderRadius: 22, overflow: "hidden" },
+  featured: { padding: 16, flexDirection: "row", alignItems: "center", gap: 14 },
+  featTitle: { fontFamily: fonts.bold, fontSize: 17, color: c.onSurface },
+  featSub: { fontFamily: fonts.regular, fontSize: 14, lineHeight: 19, color: c.muted, marginTop: 2 },
+  famRow: { flexDirection: "row", alignItems: "center", gap: 14, paddingHorizontal: 16, paddingVertical: 11 },
+  foundRow: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 9 },
+  rowLabel: { fontFamily: fonts.regular, fontSize: 17, color: c.onSurface },
+  rowSub: { fontFamily: fonts.regular, fontSize: 13.5, color: c.muted },
+  badge: { width: 26, height: 26, borderRadius: 13, alignItems: "center", justifyContent: "center" },
+  kicker: { textAlign: "center", marginTop: 18, fontFamily: fonts.medium, fontSize: 13, letterSpacing: 1.2, textTransform: "uppercase", color: c.muted },
+  faceName: { textAlign: "center", fontFamily: fonts.bold, fontSize: 24, color: c.onSurface, marginTop: 4 },
+  faceDesc: { textAlign: "center", fontFamily: fonts.regular, fontSize: 16, color: c.muted, marginTop: 4, paddingHorizontal: 24 },
+  dots: { flexDirection: "row", justifyContent: "center", gap: 7, marginTop: 18 },
+  dot: { width: 7, height: 7, borderRadius: 4 },
+  primary: { height: 52, borderRadius: 26, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 },
+  primaryText: { fontFamily: fonts.semibold, fontSize: 17 },
+}));

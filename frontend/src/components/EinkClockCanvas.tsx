@@ -2,13 +2,26 @@
 // clock_alarm.h : l'aperçu montre exactement ce que l'objet affiche (le message en bas, les lignes qui tiennent).
 import React from "react";
 import { Image, Text, View } from "react-native";
+import Svg, { Circle, Polygon } from "react-native-svg";
 
 import { ClockOptions, ClockStyle, faceOptions } from "@/src/api";
 import { Ctx, fitText, FontKey, fontStyle, Icon, key, resetKeys, SCREEN_H, SCREEN_W, T, textW } from "@/src/components/EinkCanvas";
 import { AnalogDial, ClockData, EpureDial, frenchTime, gridWords, GRID_ROWS, SevenSegTime, StationDial } from "@/src/components/EinkClock";
+import { DIG1900, DIG1900_L, LAYOUT1900 } from "@/src/clock1900";
 import { useTheme } from "@/src/theme";
 
-const ART_1900 = require("../../assets/images/clock-1900.png");
+// V13 : la famille « 1900 » — les mêmes images que l'objet (esp32/tools/gen_1900b.py), teintées à l'encre de l'écran
+const ART_1900 = {
+  nouveau: require("../../assets/images/clock1900-nouveau.png"),
+  cartouche: require("../../assets/images/clock1900-cartouche.png"),
+  muguet: require("../../assets/images/clock1900-muguet.png"),
+} as const;
+const DIGITS_1900 = [
+  require("../../assets/images/digit1900-0.png"), require("../../assets/images/digit1900-1.png"), require("../../assets/images/digit1900-2.png"),
+  require("../../assets/images/digit1900-3.png"), require("../../assets/images/digit1900-4.png"), require("../../assets/images/digit1900-5.png"),
+  require("../../assets/images/digit1900-6.png"), require("../../assets/images/digit1900-7.png"), require("../../assets/images/digit1900-8.png"),
+  require("../../assets/images/digit1900-9.png"), require("../../assets/images/digit1900-colon.png"),
+];
 
 const W = SCREEN_W;
 const H = SCREEN_H;
@@ -28,6 +41,43 @@ function Star(c: Ctx, cx: number, cy: number, r: number) {
       ★
     </Text>
   );
+}
+// V13 · les chiffres « 1900 » (digitsNV de l'objet) : chaque chiffre est une image, centrée sur (cx, cy)
+function Digits1900(c: Ctx, cx: number, cy: number, s: string, large: boolean) {
+  const set = large ? DIG1900_L : DIG1900;
+  const gs = s.split("").map((ch) => (ch === ":" ? 10 : Number(ch))).filter((g) => g >= 0 && g <= 10);
+  const w = gs.reduce((a, g) => a + set.w[g] - 2, 0);
+  let x = cx - w / 2;
+  const top = cy - Math.floor(set.h / 2);
+  return gs.map((g) => {
+    const el = <Image key={key()} source={DIGITS_1900[g]} style={{ position: "absolute", left: x - 1, top, width: set.w[g], height: set.h, tintColor: c.ink }} />;
+    x += set.w[g] - 2;
+    return el;
+  });
+}
+// la date en capitales espacées (spacedCaps de l'objet, police New Century Schoolbook 14), ou le message à sa place
+function Line1900(c: Ctx, cx: number, base: number, maxW: number, d: ClockData, o: ClockOptions, short: boolean, message?: string | null) {
+  if (message) {
+    return (
+      <Text key={key()} numberOfLines={1} style={{ position: "absolute", left: cx - maxW / 2, top: base - 17, width: maxW, textAlign: "center", fontFamily: "serif", fontWeight: "700", fontSize: 17, lineHeight: 21, color: c.ink, includeFontPadding: false }}>
+        {message}
+      </Text>
+    );
+  }
+  if (!o.show_date) return null;
+  const s = (short ? `${DAYS_LONG[d.weekday]} ${d.day}` : `${DAYS_LONG[d.weekday]} ${d.day} ${MONTHS_LONG[d.month]}`).toUpperCase();
+  return (
+    <Text key={key()} numberOfLines={1} adjustsFontSizeToFit style={{ position: "absolute", left: cx - maxW / 2, top: base - 15, width: maxW, textAlign: "center", fontFamily: "serif", fontSize: 15.5, lineHeight: 19, letterSpacing: short ? 4 : 3, color: c.ink, includeFontPadding: false }}>
+      {s}
+    </Text>
+  );
+}
+// les aiguilles effilées du cadran « À aiguilles » (hand() de l'objet : de la base, largeur w, à la pointe, w/3)
+function hand1900(cx: number, cy: number, a: number, len: number, tail: number, w: number) {
+  const s = Math.sin(a), co = -Math.cos(a), px = -co, py = s;
+  const bx = cx - s * tail, by = cy - co * tail, tx = cx + s * len, ty = cy + co * len;
+  const hw = w / 2, tw = w / 6;
+  return `${bx + px * hw},${by + py * hw} ${bx - px * hw},${by - py * hw} ${tx - px * tw},${ty - py * tw} ${tx + px * tw},${ty + py * tw}`;
 }
 // le texte des cadrans d'époque (polices New Century Schoolbook de l'objet : ncen 24 ≈ 22 px de capitale, ncen 18 ≈ 16 px)
 function SerifC(c: Ctx, y: number, s: string, capPx: number, bold: boolean, maxW: number) {
@@ -147,7 +197,8 @@ export function ClockCanvas({ style, data, options, message }: { style: ClockSty
   // 5.0 : le message en bas sur un trait, sauf chevet (sur son trait), aiguilles / gare / empilé (dans la colonne),
   // soleil (sous la courbe) et grille de lettres (jamais)
   const inColumn = style === "analog" || style === "station" || style === "stack";
-  const msgH = message && !inColumn && style !== "alarm" && style !== "grid" && style !== "sun" ? MSG_H : 0;
+  const is1900 = style === "nouveau" || style === "cartouche" || style === "muguet";
+  const msgH = message && !inColumn && !is1900 && style !== "alarm" && style !== "grid" && style !== "sun" ? MSG_H : 0;
   const area = H - msgH;
   const out: React.ReactNode[] = [];
   const zero = o.leading_zero !== false;
@@ -386,15 +437,30 @@ export function ClockCanvas({ style, data, options, message }: { style: ClockSty
         out.push(T(on ? inv : c, x0 + cc * dx, y0 + r * dy + (on ? 9 : 7), ch, on ? "B18" : "R14", { w: 40, align: "center" }));
       }),
     );
-  } else if (style === "nouveau") {
-    // V10 · « 1900 », d'après Porte Dauphine (comme drawNouveauClock) : la même image que l'objet (marquise, arc,
-    // panneau, clôtures ; esp32/tools/gen_1900.py), l'heure et la date sous le panneau
-    out.push(<Image key={key()} source={ART_1900} style={{ position: "absolute", left: 0, top: 0, width: W, height: H, tintColor: c.ink }} />);
-    const nw = noonWord(data.hour, data.minute);
-    out.push(T(c, W / 2, 419, nw ?? hm(data.hour, data.minute), "N84", { w: 320, align: "center" }));
-    const [n1, n2] = infoLines(data, o);
-    const info = [n1, n2 && !msgH ? n2.replace(/^Réveil/, "réveil") : ""].filter(Boolean).join("  ·  ");
-    if (info) out.push(T(c, W / 2, 456, info, "R14", { w: 300, align: "center" }));
+  } else if (is1900) {
+    // V13 · la famille « 1900 » (drawNouveauClock, drawCartoucheClock, drawMuguetClock de l'objet)
+    out.push(<Image key={key()} source={ART_1900[style as keyof typeof ART_1900]} style={{ position: "absolute", left: 0, top: 0, width: W, height: H, tintColor: c.ink }} />);
+    const t = `${data.hour}:${pad(data.minute)}`;
+    if (style === "nouveau") {
+      out.push(...Digits1900(c, W / 2, LAYOUT1900.nouveau.timeCy, t, false));
+      out.push(Line1900(c, W / 2, LAYOUT1900.nouveau.dateY + 6, LAYOUT1900.nouveau.dateW, data, o, false, message));
+    } else if (style === "cartouche") {
+      out.push(...Digits1900(c, W / 2, LAYOUT1900.cartouche.timeCy, t, true));
+      out.push(Line1900(c, W / 2, LAYOUT1900.cartouche.dateY + 6, LAYOUT1900.cartouche.dateW, data, o, false, message));
+    } else {
+      const { cx, cy } = LAYOUT1900.muguet;
+      out.push(Line1900(c, cx, LAYOUT1900.muguet.dateY, 190, data, o, true, message));
+      const ma = (data.minute * Math.PI) / 30, ha = ((data.hour % 12) + data.minute / 60) * (Math.PI / 6);
+      out.push(
+        <Svg key={key()} width={W} height={H} style={{ position: "absolute", left: 0, top: 0 }}>
+          <Polygon points={hand1900(cx, cy, ma, 140, 22, 9)} fill={c.ink} />
+          <Polygon points={hand1900(cx, cy, ha, 86, 18, 14)} fill={c.ink} />
+          <Circle cx={cx + Math.sin(ha) * 92} cy={cy - Math.cos(ha) * 92} r={7} fill={c.ink} />
+          <Circle cx={cx} cy={cy} r={10} fill={c.ink} />
+          <Circle cx={cx} cy={cy} r={3} fill={c.paper} />
+        </Svg>,
+      );
+    }
   } else if (style === "poster") {
     // 10.0 · Affiche : « Il est » en petit, puis chaque mot de l'heure sur sa ligne, à gauche, en très grand (drawPosterClock)
     const [w2, w3] = frenchTime(data.hour, data.minute);
