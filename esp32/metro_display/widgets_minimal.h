@@ -296,11 +296,11 @@ const uint8_t* fitFont(const String& s, int w, const uint8_t* a, const uint8_t* 
 // V13 (Séparation) : une case de transport n'a pas de titre ; le nom de la station en tient lieu pour « Titres inversés »
 // (blanc sur bandeau noir), « Traits » (souligné d'un trait fin) et « Étiquettes » (dans un cadre arrondi). Comme
 // transitHead de l'appli (EinkCanvas.tsx). Renvoie vrai si le texte doit être écrit en blanc (à remettre après).
-bool transitHead(int x, int sx, int base, int w, JsonObject e, bool big) {
-  const uint8_t* f = big ? F_B24 : F_B18;
-  int tw = textWidth((const char*)(e["station"] | ""), f) + 4;
+bool transitHead(int x, int sx, int base, int w, const char* name, const uint8_t* f) {
+  int up = f == F_B24 ? 23 : f == F_B18 ? 19 : 16, hh = f == F_B24 ? 32 : f == F_B18 ? 26 : 22, dn = f == F_B24 ? 19 : f == F_B18 ? 12 : 9;
+  int tw = textWidth(name, f) + 4;
   if (tw > x + w - sx) tw = x + w - sx;
-  int top = base - (big ? 23 : 19), hh = big ? 32 : 26;
+  int top = base - up;
   if (gCardsBlack) {
     display.fillRoundRect(sx - 8, top, tw + 16, hh, 4, INK);
     u8g2.setForegroundColor(PAPER);
@@ -310,7 +310,7 @@ bool transitHead(int x, int sx, int base, int w, JsonObject e, bool big) {
   if (gCardsMode == 5) {
     display.drawRoundRect(sx - 9, top - 1, tw + 18, hh + 2, (hh + 2) / 2, INK);
     display.drawRoundRect(sx - 8, top, tw + 16, hh, hh / 2, INK);
-  } else if (!gCardsFrame && gCardsMode != 6 && gCardsMode != 7) display.fillRect(x, base + (big ? 19 : 12), w, 1, INK);
+  } else if (!gCardsFrame && gCardsMode != 6 && gCardsMode != 7) display.fillRect(x, base + dn, w, 1, INK);
   return false;
 }
 void transitHeadEnd(bool inv) {
@@ -324,7 +324,7 @@ void drawTransitOne(JsonObject e, int x, int y, int w, int h) {
   if (h >= 300) {
     if (h > 370) { y += (h - 345) / 2; h = 345; }  // plein écran : le bloc reste groupé, au milieu
     int bw = badge(x, y + 22, 22, e["line"]["code"] | "?", mode);
-    bool inv = transitHead(x, x + bw + 14, y + 31, w - 50, e, true);
+    bool inv = transitHead(x, x + bw + 14, y + 31, w - 50, e["station"] | "", F_B24);
     stationLine(x + bw + 14, y + 31, w - bw - 14 - 50, e, F_B24);
     transitHeadEnd(inv);
     directionLine(x, y + 74, w, e, F_R18);
@@ -350,7 +350,7 @@ void drawTransitOne(JsonObject e, int x, int y, int w, int h) {
   }
   // Case plus basse (moitié d'écran) : même ordre, en plus petit
   int bw = badge(x, y + 17, 17, e["line"]["code"] | "?", mode);
-  bool inv = transitHead(x, x + bw + 12, y + 24, w, e, false);
+  bool inv = transitHead(x, x + bw + 12, y + 24, w, e["station"] | "", F_B18);
   stationLine(x + bw + 12, y + 24, w - bw - 12, e, F_B18);
   transitHeadEnd(inv);
   int yb = y + 104;
@@ -378,7 +378,9 @@ void drawStopColumn(JsonObject e, int cx, int y, int cw, int h, int reserveRight
   bool roomy = h >= 300;
   int r = roomy ? 18 : 15;
   int bw = badge(cx, y + r, r, e["line"]["code"] | "?", e["line"]["mode"] | "metro");
+  bool inv = transitHead(cx, cx + bw + 12, y + r + 7, cw - reserveRight, e["station"] | "", F_B18);
   stationLine(cx + bw + 12, y + r + 7, cw - bw - 12 - reserveRight, e, F_B18);
+  transitHeadEnd(inv);
   if (roomy) directionLine(cx, y + 66, cw, e, F_R14);
   int yb = roomy ? y + 206 : y + 100;
   minutesText(cx, yb, e, roomy ? u8g2_font_logisoso92_tn : u8g2_font_logisoso58_tf, roomy ? F_B24 : F_B18, cx + cw);
@@ -469,7 +471,9 @@ Tile tileOf(Fmt f, int h = 999) {
 void tileLabel(const Tile& t, int x, int y, int w, const String& s, const char* code = nullptr, const char* mode = nullptr, bool warn = false) {
   int dx = 0;
   if (code) dx = badge(x, y + t.label - (t.r > 12 ? 6 : 5), t.r, code, mode) + 10;
+  bool inv = code ? transitHead(x, x + dx, y + t.label, w, s.c_str(), t.fLabel) : false;  // V13 : le nom de la station en titre
   int end = line(x + dx, y + t.label, w - dx - (warn ? WARN_W : 0), s, t.fLabel);
+  transitHeadEnd(inv);
   if (warn) warnMark(end + 8, y + t.label, t.fLabel == F_B14 ? 14 : 18);
 }
 

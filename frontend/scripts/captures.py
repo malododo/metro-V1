@@ -2037,8 +2037,7 @@ localStorage.setItem("around_open", {json.dumps(json.dumps("0"))});
                     if tid == "separations-more" and page.get_by_test_id(taps[-1]).count():
                         continue
                     tap(page, tid, 1500)
-                page.mouse.move(196, 500)
-                page.mouse.wheel(0, 300)
+                page.evaluate("() => document.querySelectorAll('div').forEach(d => { if (d.scrollHeight > d.clientHeight + 40) d.scrollTop = 0; })")
                 page.wait_for_timeout(600)
                 shot(page, name, note)
                 c2.close()

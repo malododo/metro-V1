@@ -229,16 +229,16 @@ function minutes(c: Ctx, x: number, y: number, e: Partial<TransitEntry>, f: Font
 // « Traits » et « Étiquettes » n'y changeaient rien, et l'écran Transport n'a souvent que ces cases. Le nom de la station
 // joue maintenant le rôle du titre : blanc sur un bandeau noir, souligné d'un trait fin, ou dans une étiquette (comme
 // drawTransitOne de l'objet). sx : où commence le nom (après la pastille) ; base : sa ligne ; big : grande case.
-function transitHead(c: Ctx, out: React.ReactNode[], x: number, sx: number, base: number, w: number, name: string, big: boolean): Ctx {
-  const f: FontKey = big ? "B24" : "B18";
+function transitHead(c: Ctx, out: React.ReactNode[], x: number, sx: number, base: number, w: number, name: string, f: FontKey): Ctx {
+  const up = f === "B24" ? 23 : f === "B18" ? 19 : 16, hh = f === "B24" ? 32 : f === "B18" ? 26 : 22, dn = f === "B24" ? 19 : f === "B18" ? 12 : 9;
   const tw = Math.min(x + w - sx, textW(name, f) + 4);
-  const top = base - (big ? 23 : 19), hh = big ? 32 : 26;
+  const top = base - up;
   if (CARDS_BLACK) {
     out.push(<View key={key()} style={{ position: "absolute", left: sx - 8, top, width: tw + 16, height: hh, borderRadius: 4, backgroundColor: c.ink }} />);
     return { ink: c.paper, paper: c.ink };
   }
   if (CARDS_TAG) out.push(<View key={key()} style={{ position: "absolute", left: sx - 9, top: top - 1, width: tw + 18, height: hh + 2, borderRadius: (hh + 2) / 2, borderWidth: 2, borderColor: c.ink }} />);
-  else if (!CARDS_FRAME && !CARDS_AIR && !CARDS_LINES) out.push(<View key={key()} style={{ position: "absolute", left: x, top: base + (big ? 19 : 12), width: w, height: 1, backgroundColor: c.ink }} />);
+  else if (!CARDS_FRAME && !CARDS_AIR && !CARDS_LINES) out.push(<View key={key()} style={{ position: "absolute", left: x, top: base + dn, width: w, height: 1, backgroundColor: c.ink }} />);
   return c;
 }
 function TransitOne(c: Ctx, e: Partial<TransitEntry>, x: number, y: number, w: number, h: number) {
@@ -248,7 +248,7 @@ function TransitOne(c: Ctx, e: Partial<TransitEntry>, x: number, y: number, w: n
   if (h >= 300) {
     if (h > 370) { y += (h - 345) / 2; h = 345; }
     const bw = badgeW(22, e.line?.code ?? "?", m);
-    const hc = transitHead(c, out, x, x + bw + 14, y + 31, w - 50, e.station ?? "", true);
+    const hc = transitHead(c, out, x, x + bw + 14, y + 31, w - 50, e.station ?? "", "B24");
     out.push(Badge(c, x, y + 22, 22, e.line?.code ?? "?", m), ...stationT(hc, x + bw + 14, y + 31, w - bw - 64, e, "B24"), dir(c, x, y + 74, w, e, "R18"));
     const yb = y + 206;
     const rw = e.time ? Math.max(textW(`Prochain ${MODE_WORD[m]}`, "R18"), textW(e.time, "N42")) + 20 : 0;
@@ -264,7 +264,7 @@ function TransitOne(c: Ctx, e: Partial<TransitEntry>, x: number, y: number, w: n
     return out;
   }
   const bw = badgeW(17, e.line?.code ?? "?", m);
-  const hc = transitHead(c, out, x, x + bw + 12, y + 24, w, e.station ?? "", false);
+  const hc = transitHead(c, out, x, x + bw + 12, y + 24, w, e.station ?? "", "B18");
   out.push(Badge(c, x, y + 17, 17, e.line?.code ?? "?", m), ...stationT(hc, x + bw + 12, y + 24, w - bw - 12, e, "B18"));
   const yb = y + 104;
   const rw = e.time ? Math.max(textW(`Prochain ${MODE_WORD[m]}`, "R14"), textW(e.time, "B24")) + 16 : 0;
@@ -286,7 +286,9 @@ function StopColumn(c: Ctx, e: Partial<TransitEntry>, cx: number, y: number, cw:
   const r = roomy ? 18 : 15;
   const m = mode(e);
   const bw = badgeW(r, e.line?.code ?? "?", m);
-  const out: React.ReactNode[] = [Badge(c, cx, y + r, r, e.line?.code ?? "?", m), ...stationT(c, cx + bw + 12, y + r + 7, cw - bw - 12 - reserveRight, e, "B18")];
+  const pre: React.ReactNode[] = [];
+  const hc = transitHead(c, pre, cx, cx + bw + 12, y + r + 7, cw - reserveRight, e.station ?? "", "B18");
+  const out: React.ReactNode[] = [...pre, Badge(c, cx, y + r, r, e.line?.code ?? "?", m), ...stationT(hc, cx + bw + 12, y + r + 7, cw - bw - 12 - reserveRight, e, "B18")];
   if (roomy) out.push(dir(c, cx, y + 66, cw, e, "R14"));
   const yb = roomy ? y + 206 : y + 100;
   out.push(minutes(c, cx, yb, e, roomy ? "N92" : "N58", roomy ? "B24" : "B18", cx + cw));
@@ -356,8 +358,10 @@ function tileLabel(c: Ctx, t: Tile, x: number, y: number, w: number, s: string, 
   const out: React.ReactNode[] = [];
   let dx = 0;
   if (line) { out.push(Badge(c, x, y + t.label - (t.r > 12 ? 6 : 5), t.r, line.code, line.mode)); dx = badgeW(t.r, line.code, line.mode) + 10; }
-  out.push(T(c, x + dx, y + t.label, s, t.fLabel, { w: w - dx - (warn ? WARN_W : 0) }));
-  if (warn) out.push(Warn(c, x + dx + Math.min(textW(s, t.fLabel), w - dx - WARN_W) + 8, y + t.label, t.fLabel === "B14" ? 14 : 18));
+  // V13 : le nom de la station sert de titre (bandeau noir, trait, étiquette), comme tileLabel de l'objet
+  const hc = line ? transitHead(c, out, x, x + dx, y + t.label, w, s, t.fLabel) : c;
+  out.push(T(hc, x + dx, y + t.label, s, t.fLabel, { w: w - dx - (warn ? WARN_W : 0) }));
+  if (warn) out.push(Warn(hc, x + dx + Math.min(textW(s, t.fLabel), w - dx - WARN_W) + 8, y + t.label, t.fLabel === "B14" ? 14 : 18));
   return out;
 }
 const tileValue = (c: Ctx, t: Tile, x: number, y: number, v: string, unit?: string, mark?: { e: Partial<TransitEntry>; w: number }) => {
