@@ -97,7 +97,7 @@ function FamilyList({ q, setQ, mine, onFamily, onAdd }: { q: string; setQ: (s: s
   const { colors } = useTheme();
   const found = q.trim() ? CLOCK_STYLES.filter((c) => norm(`${t(c.label)} ${t(c.desc)} ${t(CLOCK_FAMILIES.find((f) => f.key === c.family)!.label)}`).includes(norm(q.trim()))) : null;
   return (
-    <View style={{ paddingHorizontal: 16 }}>
+    <View>
       <View style={[s.search, { backgroundColor: colors.surfaceTertiary }]}>
         <Lucide name="search" size={17} color={colors.muted} />
         <TextInput value={q} onChangeText={setQ} placeholder={t("Rechercher un cadran")} placeholderTextColor={colors.muted} style={[s.searchInput, { color: colors.onSurface }]} testID="addface-search" returnKeyType="search" />
@@ -165,56 +165,77 @@ function FamilyList({ q, setQ, mine, onFamily, onAdd }: { q: string; setQ: (s: s
   );
 }
 
+// V12.5.5 (photo de Malo) : la feuille a ses marges (20 points) ; le défilé en sort pour aller d'un bord à l'autre
+// et se centre sur SA largeur mesurée (avant : celle de l'écran, la carte était décalée et coupée à droite).
+// Placé une seule fois sur le premier cadran : avant, chaque nouvelle mise en page le ramenait au premier.
+const SHEET_PAD = 20;
 function FamilyPager({ family, mine, onAdd }: { family: ClockFamily; mine: ClockStyle[]; onAdd: (st: ClockStyle) => void }) {
   const s = useStyles();
   const { colors } = useTheme();
   const { width: screenW } = useWindowDimensions();
   const faces = useMemo(() => facesOf(family), [family]);
   // on ouvre sur le premier cadran qui n'est pas encore dans Mes cadrans
-  const first = Math.max(0, faces.findIndex((c) => !mine.includes(c.style)));
+  const [first] = useState(() => Math.max(0, faces.findIndex((c) => !mine.includes(c.style))));
   const [i, setI] = useState(first);
-  const cardW = Math.round(Math.min(screenW - 72, 360));
+  const [boxW, setBoxW] = useState(0);
+  const w = boxW || screenW;
+  const cardW = Math.round(Math.min(w - 72, 360));
   const GAP = 10;
   const step = cardW + GAP;
-  const side = (screenW - cardW) / 2;
+  const side = (w - cardW) / 2;
   const scroller = useRef<any>(null);
+  const placed = useRef(false);
   const face = faces[i] ?? faces[0];
   const have = mine.includes(face.style);
   const famLabel = t(CLOCK_FAMILIES.find((f) => f.key === family)!.label);
+  const go = (k: number) => {
+    scroller.current?.scrollTo({ x: k * step, animated: true });
+    if (k !== i) haptic("select");
+    setI(k);
+  };
   return (
     <View>
       <Text style={s.kicker} testID="addface-count">{`${famLabel} · ${i + 1} ${t("sur")} ${faces.length}`}</Text>
-      <ScrollView
-        ref={scroller}
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        snapToInterval={step}
-        decelerationRate="fast"
-        disableIntervalMomentum
-        contentOffset={{ x: first * step, y: 0 }}
-        onLayout={() => scroller.current?.scrollTo({ x: first * step, animated: false })}
-        contentContainerStyle={{ paddingHorizontal: side, gap: GAP, paddingVertical: 14 }}
-        onMomentumScrollEnd={(e: any) => {
-          const k = Math.max(0, Math.min(faces.length - 1, Math.round(e.nativeEvent.contentOffset.x / step)));
-          if (k !== i) haptic("select");
-          setI(k);
-        }}
-        testID="addface-pager"
-      >
-        {faces.map((c, k) => (
-          <Pressable key={c.style} onPress={() => (scroller.current?.scrollTo({ x: k * step, animated: true }), setI(k))} style={{ opacity: k === i ? 1 : 0.5 }} testID={`addface-face-${c.style}`}>
-            <FaceThumb style={c.style} width={cardW} shadow={k === i} />
-          </Pressable>
-        ))}
-      </ScrollView>
+      <View style={{ marginHorizontal: -SHEET_PAD, height: cardW * 0.6 + 40 }} onLayout={(e) => setBoxW(Math.round(e.nativeEvent.layout.width))}>
+        {boxW ? (
+          <ScrollView
+            ref={scroller}
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            snapToInterval={step}
+            decelerationRate="fast"
+            disableIntervalMomentum
+            contentOffset={{ x: first * step, y: 0 }}
+            onLayout={() => {
+              if (placed.current) return;
+              placed.current = true;
+              scroller.current?.scrollTo({ x: first * step, animated: false });
+            }}
+            contentContainerStyle={{ paddingHorizontal: side, gap: GAP, paddingVertical: 14 }}
+            // le nom et les points suivent le doigt (pas seulement à l'arrêt)
+            scrollEventThrottle={32}
+            onScroll={(e: any) => {
+              const k = Math.max(0, Math.min(faces.length - 1, Math.round(e.nativeEvent.contentOffset.x / step)));
+              if (k !== i) (haptic("select"), setI(k));
+            }}
+            testID="addface-pager"
+          >
+            {faces.map((c, k) => (
+              <Pressable key={c.style} onPress={() => go(k)} style={{ opacity: k === i ? 1 : 0.5 }} testID={`addface-face-${c.style}`}>
+                <FaceThumb style={c.style} width={cardW} shadow={k === i} />
+              </Pressable>
+            ))}
+          </ScrollView>
+        ) : null}
+      </View>
       <Text style={s.faceName}>{t(face.label)}</Text>
-      <Text style={s.faceDesc}>{t(face.desc)}</Text>
+      <Text style={s.faceDesc} numberOfLines={2}>{t(face.desc)}</Text>
       <View style={s.dots}>
         {faces.map((c, k) => (
-          <View key={c.style} style={[s.dot, { backgroundColor: k === i ? colors.onSurface : colors.border }]} />
+          <View key={c.style} style={[s.dot, { backgroundColor: k === i ? colors.onSurface : colors.muted, opacity: k === i ? 1 : 0.35 }]} />
         ))}
       </View>
-      <View style={{ paddingHorizontal: 16, marginTop: 40 }}>
+      <View style={{ marginTop: 32 }}>
         {have ? (
           <View style={[s.primary, { backgroundColor: colors.surfaceTertiary }]} testID="addface-have">
             <Lucide name="check" size={18} color={colors.success} />
@@ -232,8 +253,8 @@ function FamilyPager({ family, mine, onAdd }: { family: ClockFamily; mine: Clock
 }
 
 const useStyles = makeStyles((c) => ({
-  nav: { flexDirection: "row", alignItems: "center", height: 52, paddingHorizontal: 12 },
-  navSide: { width: 96, flexDirection: "row", alignItems: "center" },
+  nav: { flexDirection: "row", alignItems: "center", height: 44 },
+  navSide: { width: 90, flexDirection: "row", alignItems: "center" },
   navLink: { fontFamily: fonts.regular, fontSize: 17 },
   navTitle: { flex: 1, textAlign: "center", fontFamily: fonts.bold, fontSize: 17, color: c.onSurface },
   search: { height: 38, borderRadius: 11, flexDirection: "row", alignItems: "center", gap: 7, paddingHorizontal: 10 },
@@ -250,7 +271,7 @@ const useStyles = makeStyles((c) => ({
   badge: { width: 26, height: 26, borderRadius: 13, alignItems: "center", justifyContent: "center" },
   kicker: { textAlign: "center", marginTop: 18, fontFamily: fonts.medium, fontSize: 13, letterSpacing: 1.2, textTransform: "uppercase", color: c.muted },
   faceName: { textAlign: "center", fontFamily: fonts.bold, fontSize: 24, color: c.onSurface, marginTop: 4 },
-  faceDesc: { textAlign: "center", fontFamily: fonts.regular, fontSize: 16, color: c.muted, marginTop: 4, paddingHorizontal: 24 },
+  faceDesc: { textAlign: "center", fontFamily: fonts.regular, fontSize: 16, lineHeight: 21, minHeight: 42, color: c.muted, marginTop: 4, paddingHorizontal: 8 },
   dots: { flexDirection: "row", justifyContent: "center", gap: 7, marginTop: 18 },
   dot: { width: 7, height: 7, borderRadius: 4 },
   primary: { height: 52, borderRadius: 26, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 },

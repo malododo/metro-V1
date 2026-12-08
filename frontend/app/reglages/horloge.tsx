@@ -53,7 +53,17 @@ export default function ClockSettings() {
   // un réglage du cadran regardé seulement (les autres cadrans gardent le leur)
   const setFace = (st: ClockStyle, patch: FaceOptions) => set({ faces: { ...(o.faces ?? {}), [st]: { ...(o.faces?.[st] ?? {}), ...patch } } });
   const current = m.clockStyle;
-  const mine = mineOrDefault(o.mine, current);
+  // V12.5.5 : la liste de départ est enregistrée dès la première visite. Avant, tant qu'elle ne l'était pas, elle
+  // dépendait du cadran de l'écran : « Mettre sur l'écran » la changeait, et les cartes sautaient d'une place.
+  const [firstMine] = useState(() => mineOrDefault(o.mine, current));
+  const mine = o.mine?.length ? mineOrDefault(o.mine, current) : firstMine;
+  const saved = useRef(false);
+  useEffect(() => {
+    if (saved.current || o.mine?.length || !m.device) return;
+    saved.current = true;
+    set({ mine: firstMine });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [m.device]);
   const cards: (ClockStyle | typeof ADD)[] = [...mine, ADD];
   const cardW = Math.round(Math.min(screenW - 72, 360));
   const GAP = 12;
@@ -141,10 +151,12 @@ export default function ClockSettings() {
           disableIntervalMomentum
           decelerationRate="fast"
           contentContainerStyle={{ paddingHorizontal: side, gap: GAP, paddingTop: 16, paddingBottom: 14 }}
-          onMomentumScrollEnd={(e: any) => {
+          // V12.5.5 : le nom, les points et les réglages suivent le doigt (avant : seulement une fois la carte arrêtée)
+          scrollEventThrottle={32}
+          onScroll={(e: any) => {
+            if (!touched.current) return;
             const i = Math.max(0, Math.min(cards.length - 1, Math.round(e.nativeEvent.contentOffset.x / step)));
-            if (i !== at) haptic("select");
-            setFocus(i);
+            if (i !== at) (haptic("select"), setFocus(i));
           }}
           testID="clock-gallery"
         >
@@ -176,7 +188,7 @@ export default function ClockSettings() {
       </View>
       <View style={s.dots}>
         {cards.map((c, i) => (
-          <View key={String(c)} style={[s.dot, { backgroundColor: i === at ? colors.onSurface : colors.border }]} />
+          <View key={String(c)} style={[s.dot, { backgroundColor: i === at ? colors.onSurface : colors.muted, opacity: i === at ? 1 : 0.35 }]} />
         ))}
       </View>
 
@@ -260,7 +272,7 @@ const useStyles = makeStyles((c) => ({
   addCard: { aspectRatio: 345 / 207, borderWidth: 2.5, borderStyle: "dashed", borderRadius: 16, alignItems: "center", justifyContent: "center", gap: 6 },
   addPlus: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center" },
   addText: { fontFamily: fonts.semibold, fontSize: 16 },
-  legend: { alignItems: "center", marginTop: 4, gap: 10 },
+  legend: { alignItems: "center", marginTop: 4, gap: 10, height: 74 },
   name: { fontFamily: fonts.bold, fontSize: 20, color: c.onSurface, textAlign: "center" },
   onScreen: { flexDirection: "row", alignItems: "center", gap: 6, height: 30, paddingHorizontal: 14, borderRadius: 15, backgroundColor: c.success + "1F" },
   onScreenText: { fontFamily: fonts.semibold, fontSize: 14 },
