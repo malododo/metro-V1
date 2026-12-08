@@ -230,7 +230,7 @@ function minutes(c: Ctx, x: number, y: number, e: Partial<TransitEntry>, f: Font
 // joue maintenant le rôle du titre : blanc sur un bandeau noir, souligné d'un trait fin, ou dans une étiquette (comme
 // drawTransitOne de l'objet). sx : où commence le nom (après la pastille) ; base : sa ligne ; big : grande case.
 function transitHead(c: Ctx, out: React.ReactNode[], x: number, sx: number, base: number, w: number, name: string, f: FontKey): Ctx {
-  const up = f === "B24" ? 23 : f === "B18" ? 19 : 16, hh = f === "B24" ? 32 : f === "B18" ? 26 : 22, dn = f === "B24" ? 19 : f === "B18" ? 12 : 9;
+  const up = f === "B24" ? 29 : f === "B18" ? 23 : 19, hh = f === "B24" ? 38 : f === "B18" ? 30 : 26, dn = f === "B24" ? 19 : f === "B18" ? 12 : 9;
   const tw = Math.min(x + w - sx, textW(name, f) + 4);
   const top = base - up;
   if (CARDS_BLACK) {

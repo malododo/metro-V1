@@ -297,7 +297,7 @@ const uint8_t* fitFont(const String& s, int w, const uint8_t* a, const uint8_t* 
 // (blanc sur bandeau noir), « Traits » (souligné d'un trait fin) et « Étiquettes » (dans un cadre arrondi). Comme
 // transitHead de l'appli (EinkCanvas.tsx). Renvoie vrai si le texte doit être écrit en blanc (à remettre après).
 bool transitHead(int x, int sx, int base, int w, const char* name, const uint8_t* f) {
-  int up = f == F_B24 ? 23 : f == F_B18 ? 19 : 16, hh = f == F_B24 ? 32 : f == F_B18 ? 26 : 22, dn = f == F_B24 ? 19 : f == F_B18 ? 12 : 9;
+  int up = f == F_B24 ? 29 : f == F_B18 ? 23 : 19, hh = f == F_B24 ? 38 : f == F_B18 ? 30 : 26, dn = f == F_B24 ? 19 : f == F_B18 ? 12 : 9;
   int tw = textWidth(name, f) + 4;
   if (tw > x + w - sx) tw = x + w - sx;
   int top = base - up;
