@@ -899,20 +899,7 @@ void digitsNV(int cx, int cy, const String& s, bool large) {
   }
 }
 
-// En capitales (les lettres accentuées aussi : é → É), espacées de « track » px, centrées ; plus serré si trop large
-String upperFr(const String& s) {
-  String t = s;
-  for (unsigned i = 0; i < t.length(); i++) {
-    uint8_t c = t[i];
-    if (c >= 'a' && c <= 'z') t.setCharAt(i, c - 32);
-    else if (c == 0xC3 && i + 1 < t.length()) {
-      uint8_t d = t[i + 1];
-      if (d >= 0xA0 && d <= 0xBE && d != 0xB7) t.setCharAt(i + 1, d - 0x20);
-      i++;
-    }
-  }
-  return t;
-}
+// En capitales (upperFr, widgets_minimal.h : é → É), espacées de « track » px, centrées ; plus serré si trop large
 void spacedCaps(int cx, int base, const String& s0, int maxW, int track) {
   String s = upperFr(s0);
   const uint8_t* f = u8g2_font_ncenR14_tf;
