@@ -2033,7 +2033,13 @@ localStorage.setItem("around_open", {json.dumps(json.dumps("0"))});
                 page.goto(f"{APP}/reglages/separations", wait_until="load", timeout=90000)
                 page.wait_for_timeout(6000)
                 for tid in taps:
+                    # « Autres styles » est déjà ouvert si l'un d'eux est choisi : ne pas le refermer
+                    if tid == "separations-more" and page.get_by_test_id(taps[-1]).count():
+                        continue
                     tap(page, tid, 1500)
+                page.mouse.move(196, 500)
+                page.mouse.wheel(0, 300)
+                page.wait_for_timeout(600)
                 shot(page, name, note)
                 c2.close()
             except Exception as e:  # noqa: BLE001

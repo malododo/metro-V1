@@ -225,6 +225,22 @@ function minutes(c: Ctx, x: number, y: number, e: Partial<TransitEntry>, f: Font
 }
 
 // ------------------------------------------------------------------ 1 transport : la maquette Figma
+// V13 (Séparation, « certaines ne marchent pas ») : une case de transport n'a pas de titre (cardHead) : « Titres inversés »,
+// « Traits » et « Étiquettes » n'y changeaient rien, et l'écran Transport n'a souvent que ces cases. Le nom de la station
+// joue maintenant le rôle du titre : blanc sur un bandeau noir, souligné d'un trait fin, ou dans une étiquette (comme
+// drawTransitOne de l'objet). sx : où commence le nom (après la pastille) ; base : sa ligne ; big : grande case.
+function transitHead(c: Ctx, out: React.ReactNode[], x: number, sx: number, base: number, w: number, name: string, big: boolean): Ctx {
+  const f: FontKey = big ? "B24" : "B18";
+  const tw = Math.min(x + w - sx, textW(name, f) + 4);
+  const top = base - (big ? 23 : 19), hh = big ? 32 : 26;
+  if (CARDS_BLACK) {
+    out.push(<View key={key()} style={{ position: "absolute", left: sx - 8, top, width: tw + 16, height: hh, borderRadius: 4, backgroundColor: c.ink }} />);
+    return { ink: c.paper, paper: c.ink };
+  }
+  if (CARDS_TAG) out.push(<View key={key()} style={{ position: "absolute", left: sx - 9, top: top - 1, width: tw + 18, height: hh + 2, borderRadius: (hh + 2) / 2, borderWidth: 2, borderColor: c.ink }} />);
+  else if (!CARDS_FRAME && !CARDS_AIR && !CARDS_LINES) out.push(<View key={key()} style={{ position: "absolute", left: x, top: base + (big ? 19 : 12), width: w, height: 1, backgroundColor: c.ink }} />);
+  return c;
+}
 function TransitOne(c: Ctx, e: Partial<TransitEntry>, x: number, y: number, w: number, h: number) {
   const m = mode(e);
   const out: React.ReactNode[] = [];
@@ -232,7 +248,8 @@ function TransitOne(c: Ctx, e: Partial<TransitEntry>, x: number, y: number, w: n
   if (h >= 300) {
     if (h > 370) { y += (h - 345) / 2; h = 345; }
     const bw = badgeW(22, e.line?.code ?? "?", m);
-    out.push(Badge(c, x, y + 22, 22, e.line?.code ?? "?", m), ...stationT(c, x + bw + 14, y + 31, w - bw - 64, e, "B24"), dir(c, x, y + 74, w, e, "R18"));
+    const hc = transitHead(c, out, x, x + bw + 14, y + 31, w - 50, e.station ?? "", true);
+    out.push(Badge(c, x, y + 22, 22, e.line?.code ?? "?", m), ...stationT(hc, x + bw + 14, y + 31, w - bw - 64, e, "B24"), dir(c, x, y + 74, w, e, "R18"));
     const yb = y + 206;
     const rw = e.time ? Math.max(textW(`Prochain ${MODE_WORD[m]}`, "R18"), textW(e.time, "N42")) + 20 : 0;
     out.push(minutes(c, x, yb, e, "N92", "B24", x + w - rw));
@@ -247,7 +264,8 @@ function TransitOne(c: Ctx, e: Partial<TransitEntry>, x: number, y: number, w: n
     return out;
   }
   const bw = badgeW(17, e.line?.code ?? "?", m);
-  out.push(Badge(c, x, y + 17, 17, e.line?.code ?? "?", m), ...stationT(c, x + bw + 12, y + 24, w - bw - 12, e, "B18"));
+  const hc = transitHead(c, out, x, x + bw + 12, y + 24, w, e.station ?? "", false);
+  out.push(Badge(c, x, y + 17, 17, e.line?.code ?? "?", m), ...stationT(hc, x + bw + 12, y + 24, w - bw - 12, e, "B18"));
   const yb = y + 104;
   const rw = e.time ? Math.max(textW(`Prochain ${MODE_WORD[m]}`, "R14"), textW(e.time, "B24")) + 16 : 0;
   out.push(minutes(c, x, yb, e, "N58", "B18", x + w - rw));

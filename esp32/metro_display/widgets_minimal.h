@@ -293,13 +293,40 @@ const uint8_t* fitFont(const String& s, int w, const uint8_t* a, const uint8_t* 
 //                                          6:12
 //   Partir dans 1 min
 //   Puis 6:15 · 6:18 · 6:21
+// V13 (Séparation) : une case de transport n'a pas de titre ; le nom de la station en tient lieu pour « Titres inversés »
+// (blanc sur bandeau noir), « Traits » (souligné d'un trait fin) et « Étiquettes » (dans un cadre arrondi). Comme
+// transitHead de l'appli (EinkCanvas.tsx). Renvoie vrai si le texte doit être écrit en blanc (à remettre après).
+bool transitHead(int x, int sx, int base, int w, JsonObject e, bool big) {
+  const uint8_t* f = big ? F_B24 : F_B18;
+  int tw = textWidth((const char*)(e["station"] | ""), f) + 4;
+  if (tw > x + w - sx) tw = x + w - sx;
+  int top = base - (big ? 23 : 19), hh = big ? 32 : 26;
+  if (gCardsBlack) {
+    display.fillRoundRect(sx - 8, top, tw + 16, hh, 4, INK);
+    u8g2.setForegroundColor(PAPER);
+    u8g2.setBackgroundColor(INK);
+    return true;
+  }
+  if (gCardsMode == 5) {
+    display.drawRoundRect(sx - 9, top - 1, tw + 18, hh + 2, (hh + 2) / 2, INK);
+    display.drawRoundRect(sx - 8, top, tw + 16, hh, hh / 2, INK);
+  } else if (!gCardsFrame && gCardsMode != 6 && gCardsMode != 7) display.fillRect(x, base + (big ? 19 : 12), w, 1, INK);
+  return false;
+}
+void transitHeadEnd(bool inv) {
+  if (!inv) return;
+  u8g2.setForegroundColor(INK);
+  u8g2.setBackgroundColor(PAPER);
+}
 void drawTransitOne(JsonObject e, int x, int y, int w, int h) {
   const char* mode = e["line"]["mode"] | "metro";
   bool ok = entryOkE(e);
   if (h >= 300) {
     if (h > 370) { y += (h - 345) / 2; h = 345; }  // plein écran : le bloc reste groupé, au milieu
     int bw = badge(x, y + 22, 22, e["line"]["code"] | "?", mode);
+    bool inv = transitHead(x, x + bw + 14, y + 31, w - 50, e, true);
     stationLine(x + bw + 14, y + 31, w - bw - 14 - 50, e, F_B24);
+    transitHeadEnd(inv);
     directionLine(x, y + 74, w, e, F_R18);
     int yb = y + 206;
     int rw = 0;  // la colonne de droite (« Prochain métro », l'heure) : la marque « direct / prévu » s'arrête avant
@@ -323,7 +350,9 @@ void drawTransitOne(JsonObject e, int x, int y, int w, int h) {
   }
   // Case plus basse (moitié d'écran) : même ordre, en plus petit
   int bw = badge(x, y + 17, 17, e["line"]["code"] | "?", mode);
+  bool inv = transitHead(x, x + bw + 12, y + 24, w, e, false);
   stationLine(x + bw + 12, y + 24, w - bw - 12, e, F_B18);
+  transitHeadEnd(inv);
   int yb = y + 104;
   int rw = 0;
   if (!e["time"].isNull()) {
