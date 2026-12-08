@@ -10,7 +10,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { fonts, makeStyles, useTheme } from "@/src/theme";
 import { haptic, reduceMotionNow } from "@/src/a11y";
-import { HomeSwipeContext } from "@/src/components/HomeSwipe";
+import { HomeSwipeContext, stripHold } from "@/src/components/HomeSwipe";
 
 // `tint` : couleur du texte et de l'icône quand l'onglet est choisi ; `halo` : couleur du curseur derrière lui.
 // Sans l'un ni l'autre : la couleur de l'appli (bleu) — c'est le cas de l'onglet Téléphone.
@@ -65,17 +65,20 @@ export function HomeTabs({ tabs, index, onChange, render, locked = false }: { ta
   useEffect(() => {
     lockedSV.value = locked ? 1 : 0;
   }, [locked, lockedSV]);
+  const heldG = useSharedValue(0); // ce geste a commencé sur une bande qui défile de côté
   const pan = usePanGesture({
     activeOffsetX: [-8, 8],
     failOffsetY: [-12, 12],
     onActivate: () => {
       "worklet";
+      heldG.value = stripHold.value;
+      if (heldG.value) return;
       cancelAnimation(x);
       start.value = x.value;
     },
     onUpdate: (e) => {
       "worklet";
-      if (lockedSV.value) return;
+      if (lockedSV.value || heldG.value) return;
       const w = wv.value;
       let v = start.value + e.translationX;
       if (v > 0) v /= 3; // au bord, la page résiste
@@ -86,6 +89,10 @@ export function HomeTabs({ tabs, index, onChange, render, locked = false }: { ta
       "worklet";
       const w = wv.value;
       const i = cur.value;
+      if (heldG.value) {
+        heldG.value = 0;
+        return; // la page n'a pas bougé : rien à reposer
+      }
       if (lockedSV.value) {
         x.value = withSpring(-i * w, SPRING);
         return;

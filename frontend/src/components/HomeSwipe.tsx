@@ -8,10 +8,21 @@
 import React, { createContext, useContext, useRef } from "react";
 import { NativeScrollEvent, NativeSyntheticEvent, ScrollView } from "react-native";
 import { GestureDetector, useNativeGesture } from "react-native-gesture-handler";
+import { makeMutable } from "react-native-reanimated";
 
 export type HomeSwipe = { pan: any; go: (dir: 1 | -1) => void };
 /** Version web (HomeTabs.web.tsx) : un doigt posé sur une bande qui défile de côté, et si elle est à un de ses bouts. */
 export const strip = { active: false, atStart: true, atEnd: true };
+/** V12.5.10 (capture du 8/12 : l'aperçu glissait ET la page partait vers « Mes transports ») : un doigt posé sur une bande
+ *  qui défile de côté (l'aperçu des trois écrans, les pastilles) bloque le glissement de l'accueil, lu sur le fil des
+ *  gestes. Seul le bout de la bande passe la main (onTouchEnd, plus bas). */
+export const stripHold = makeMutable(0);
+let holdTimer: any = null;
+const hold = (on: boolean) => {
+  clearTimeout(holdTimer);
+  stripHold.value = on ? 1 : 0;
+  if (on) holdTimer = setTimeout(() => (stripHold.value = 0), 4000); // jamais bloqué pour de bon
+};
 export const HomeSwipeContext = createContext<HomeSwipe | null>(null);
 export const useHomeSwipe = () => useContext(HomeSwipeContext);
 
@@ -45,15 +56,18 @@ export function useEdgeHandoff(size: () => { offset: number; content: number; vi
     onTouchStart: (e: any) => {
       const z = size();
       t0.current = { x: e.nativeEvent.pageX, off: z.offset };
+      hold(true);
       strip.active = true;
       strip.atStart = z.offset <= 2;
       strip.atEnd = z.offset >= z.content - z.view - 2;
     },
     onTouchCancel: () => {
+      hold(false);
       strip.active = false;
       t0.current = null;
     },
     onTouchEnd: (e: any) => {
+      hold(false);
       strip.active = false;
       const s0 = t0.current;
       t0.current = null;
