@@ -7,7 +7,7 @@ import * as ImageManipulator from "expo-image-manipulator";
 import * as ImagePicker from "expo-image-picker";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, Pressable, ScrollView, View } from "react-native";
+import { ActivityIndicator, Pressable, View } from "react-native";
 import { Text } from "@/src/components/TText";
 
 import { PhotoWhen, pictureSource, removePhoto, removeWeekPhotos, queueDevice, uploadPhoto, uploadWeekPhotos, useDevice, weekPhotoIndex } from "@/src/api";
@@ -159,7 +159,8 @@ export default function Photo() {
           </Pressable>
         </View>
         <Text style={s.cardHead}>{t("Quand l’afficher")}</Text>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }} testID="photo-plan">
+        {/* 10/12 (Malo, solution 1) : les cinq choix passent à la ligne, tous visibles d'un coup, sans glisser */}
+        <View style={s.whenWrap} testID="photo-plan">
           {WHEN.map((w) => {
             const on = w.value === when;
             return (
@@ -176,7 +177,7 @@ export default function Photo() {
               </Pressable>
             );
           })}
-        </ScrollView>
+        </View>
         {when === "range" ? (
           <Pressable testID="photo-hours" onPress={() => setHours(true)} style={[s.hours, { backgroundColor: colors.brandHalo }]}>
             <Text style={[s.hoursText, { color: colors.brandPrimary }]}>{`${device?.photo_start ?? "20:00"}  →  ${device?.photo_end ?? "23:00"}`}</Text>
@@ -223,6 +224,7 @@ const useStyles = makeStyles((c) => ({
   pickBtn: { flex: 1, height: 44, borderRadius: 100, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 },
   pickText: { fontFamily: fonts.semibold, fontSize: 15 },
   cardHead: { marginTop: 2, fontFamily: fonts.semibold, fontSize: 15, color: c.onSurface },
+  whenWrap: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   opt: { height: 34, borderRadius: 100, paddingHorizontal: 12, flexDirection: "row", alignItems: "center", gap: 6 },
   optText: { fontFamily: fonts.medium, fontSize: 15, color: c.onSurface },
   whenSub: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: c.muted, marginTop: -2 },
