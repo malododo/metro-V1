@@ -3851,5 +3851,8 @@ const T: Record<string, string> = {
   "Une minute environ.": "Cam un minut.",
   "Voir où": "Arată unde",
   "Étapes": "Pași",
+  "Douce": "Lină",
+  "Lente": "Lentă",
+  "Vitesse des animations": "Viteza animațiilor",
 };
 export default T;

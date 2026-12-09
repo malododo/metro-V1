@@ -45,11 +45,11 @@ export function TileFocusLayer() {
   const menuStyle = useAnimatedStyle(() => ({ opacity: appear.value, transform: [{ scale: 0.94 + 0.06 * appear.value }] }));
   const liftStyle = useAnimatedStyle(() => ({ transform: [{ scale: 1 + 0.06 * Math.min(1, appear.value * 1.6) }] }));
   const api = focus?.api;
-  // V13 (09/12, Malo : « regarde comment HyperOS 4 fait ») : comme sur HyperOS, le raccourci change de taille EN
-  // CONTINU sous le doigt. Pendant qu'on tire le coin, une copie du raccourci suit exactement le doigt (son fond s'étire,
-  // son contenu grandit ou rapetisse avec lui), bornée entre sa plus petite et sa plus grande taille ; les voisins se
-  // rangent dès qu'une nouvelle taille est franchie. Au lâcher, la copie glisse jusqu'à la taille choisie et le vrai
-  // raccourci reprend sa place. Tout est calculé sur le fil de l'affichage (rien ne dépend de l'appli pendant le geste).
+  // V13 (09/12, 2e version — Malo : « totalement bugué, base-toi sur HyperOS 4 widgets ») : comme les widgets de
+  // HyperOS, pendant qu'on tire le coin, un CADRE blanc suit le doigt en continu (borné entre la plus petite et la plus
+  // grande taille) ; le vrai raccourci, lui, reste visible et passe d'une taille à l'autre par crans, les voisins se
+  // rangent. Au lâcher, le cadre se pose sur le raccourci et s'efface. Plus de copie du contenu étirée par-dessus
+  // (c'était elle qui clignotait et se décalait). Tout le cadre est calculé sur le fil de l'affichage.
   const lx = useSharedValue(0); // le cadre au départ du geste (gauche, haut, largeur, hauteur), dans la couche
   const ly = useSharedValue(0);
   const lw = useSharedValue(0);
@@ -116,8 +116,10 @@ export function TileFocusLayer() {
       lw.value = withTiming(gw.value, { duration: DUR.small });
       lh.value = withTiming(gh.value, { duration: DUR.small }, (done) => {
         if (done && !holding.value) {
-          liveSV.value = 0;
-          runOnJS(setLive)(false);
+          // posé sur le raccourci, le cadre s'efface
+          liveSV.value = withTiming(0, { duration: DUR.small }, (d2) => {
+            if (d2 && !holding.value) runOnJS(setLive)(false);
+          });
         }
       });
       runOnJS(arcEnd)();
@@ -134,14 +136,12 @@ export function TileFocusLayer() {
   };
   const live = !!focus?.live;
   const arcStyle = useAnimatedStyle(() => {
-    const on = liveSV.value === 1;
+    const on = liveSV.value > 0;
     const x = on ? lx.value + liveW() : gx.value + gw.value;
     const y = on ? ly.value + liveH() : gy.value + gh.value;
     return { transform: [{ translateX: x - 30 }, { translateY: y - 30 }] };
   });
-  const liveStyle = useAnimatedStyle(() => ({ left: lx.value, top: ly.value, width: liveW(), height: liveH() }));
-  // le contenu grandit avec le cadre, depuis son coin haut-gauche (comme les icônes d'un dossier sur HyperOS)
-  const liveContent = useAnimatedStyle(() => ({ transform: [{ scale: Math.min(liveW() / Math.max(1, gw.value), liveH() / Math.max(1, gh.value)) }] }));
+  const liveStyle = useAnimatedStyle(() => ({ left: lx.value - 4, top: ly.value - 4, width: liveW() + 8, height: liveH() + 8, opacity: liveSV.value }));
   const focusId = focus ? `${focus.owner}:${focus.key}` : "";
   const shownFor = useRef("");
   // le cadre de la taille d'aujourd'hui (dans la couche) ; doigt levé, tout y va
@@ -215,12 +215,8 @@ export function TileFocusLayer() {
         </View>
       ) : null}
       {live ? (
-        // la copie qui suit le doigt (le vrai raccourci est caché dessous le temps du geste)
-        <Animated.View pointerEvents="none" style={[st.live, { borderRadius: api.radius, backgroundColor: dark ? "rgba(58,58,62,0.62)" : "rgba(255,255,255,0.6)" }, liveStyle]} testID="tile-live">
-          <Animated.View style={[{ position: "absolute", left: 0, top: 0, width: f.w, height: f.h, transformOrigin: "left top" } as any, liveContent]}>
-            <View style={{ position: "absolute", left: -f.x, top: -f.y, width: r.w, height: r.h }}>{api.render()}</View>
-          </Animated.View>
-        </Animated.View>
+        // le cadre qui suit le doigt, par-dessus le vrai raccourci (qui change de taille par crans)
+        <Animated.View pointerEvents="none" style={[st.live, { borderRadius: api.radius + 4 }, liveStyle]} testID="tile-live" />
       ) : null}
       {interactive ? (
         <GestureDetector gesture={arc}>
@@ -245,5 +241,5 @@ const st = StyleSheet.create({
   pill: { flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: "#1C1C1E", borderRadius: 18, paddingHorizontal: 6, paddingVertical: 5, shadowColor: "#000", shadowOpacity: 0.25, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 10 },
   pillText: { fontFamily: fonts.semibold, fontSize: 13.5, color: "#FFFFFF", paddingHorizontal: 4 },
   arc: { position: "absolute", width: 40, height: 40, zIndex: 30 },
-  live: { position: "absolute", overflow: "hidden", zIndex: 20 },
+  live: { position: "absolute", zIndex: 20, borderWidth: 2.5, borderColor: "#FFFFFF", backgroundColor: "rgba(255,255,255,0.16)", shadowColor: "#000", shadowOpacity: 0.18, shadowRadius: 6, shadowOffset: { width: 0, height: 2 }, elevation: 3 },
 });

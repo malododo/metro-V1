@@ -103,7 +103,7 @@ function ThemedStack() {
               // V12 (point 18) : une page ouverte depuis un raccourci (« via=tile ») arrive en fondu, par-dessus la carte
               // qui a grandi depuis le raccourci (src/components/OpenFrom.tsx)
               animation: reduce || route.params?.via === "tile" ? "fade" : "ios_from_right", // V13 (point 20) : façon iOS — la page arrive de la droite, l’ancienne recule un peu
-              animationDuration: DUR_OPEN,
+              animationDuration: DUR.open, // 9/12 : suit la vitesse des animations
               freezeOnBlur: true,
             })}
           >
@@ -208,8 +208,6 @@ function useForegroundSync() {
     };
   }, []);
 }
-
-const DUR_OPEN = 300;
 
 export default function RootLayout() {
   const [prefLoaded, setPrefLoaded] = useState(false);

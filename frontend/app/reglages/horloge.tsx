@@ -2,6 +2,7 @@
 // « Ajouter un cadran ». Sous le cadran regardé : son nom, « Sur l'écran » s'il y est, ses réglages et « Retirer de mes
 // cadrans » ; en bas, « Mettre sur l'écran ». « Modifier » range et enlève (page mes-cadrans) ; « Ajouter un cadran »
 // ouvre la galerie, famille par famille (AddFaceSheet). L'appui long sur le bouton de l'objet fait le tour de Mes cadrans.
+import { pagerDecel } from "@/src/motion";
 import Lucide from "@react-native-vector-icons/lucide";
 import { useRouter } from "expo-router";
 import React, { useEffect, useRef, useState } from "react";
@@ -149,7 +150,7 @@ export default function ClockSettings() {
           showsHorizontalScrollIndicator={false}
           snapToInterval={step}
           disableIntervalMomentum
-          decelerationRate="fast"
+          decelerationRate={pagerDecel()}
           contentContainerStyle={{ paddingHorizontal: side, gap: GAP, paddingTop: 16, paddingBottom: 14 }}
           // V12.5.5 : le nom, les points et les réglages suivent le doigt (avant : seulement une fois la carte arrêtée)
           scrollEventThrottle={32}

@@ -5,8 +5,9 @@
 import { useRef, useState } from "react";
 import { LayoutChangeEvent, View } from "react-native";
 
-import { A11Y_WIRED, A11yPrefs, haptic, TEXT_SIZES, textSizeIndex, useA11y } from "@/src/a11y";
-import { Group, Row, SubPage, TINT, useGrouped } from "@/src/components/IosList";
+import { A11Y_WIRED, A11yPrefs, haptic, MotionSpeed, TEXT_SIZES, textSizeIndex, useA11y } from "@/src/a11y";
+import { MOTION_SPEEDS } from "@/src/motion";
+import { Group, MenuRow, Row, SubPage, TINT, useGrouped } from "@/src/components/IosList";
 import { SwitchRow } from "@/src/components/SettingsKit";
 import { Text } from "@/src/components/TText";
 import { LineBadge } from "@/src/components/ui";
@@ -16,6 +17,22 @@ import { fonts, makeStyles, useTheme } from "@/src/theme";
 function Option({ k, icon, tint, label }: { k: keyof A11yPrefs; icon: string; tint: string; label: string }) {
   const [a11y, set] = useA11y();
   return <SwitchRow testID={`a11y-${k}`} icon={icon} tint={tint} label={label} soon={!A11Y_WIRED[k]} value={!!a11y[k]} onChange={(v) => set({ [k]: v } as Partial<A11yPrefs>)} />;
+}
+
+// 9/12 : la vitesse de toutes les animations (src/motion.ts)
+function SpeedRow() {
+  const [a11y, set] = useA11y();
+  return (
+    <MenuRow<MotionSpeed>
+      testID="a11y-motion-speed"
+      icon="gauge"
+      tint={TINT.teal}
+      label="Vitesse des animations"
+      value={a11y.motionSpeed ?? "normale"}
+      options={MOTION_SPEEDS.map((x) => ({ value: x.value, label: x.label }))}
+      onChange={(v) => set({ motionSpeed: v })}
+    />
+  );
 }
 
 // la glissière à 4 crans (Petit, Standard, Grand, Très grand), entre un petit et un grand « A »
@@ -94,6 +111,7 @@ export default function Accessibility() {
 
       <Group title="Mouvement">
         <Option k="reduceMotion" icon="move" tint={TINT.purple} label="Réduire les animations" />
+        <SpeedRow />
         <Option k="haptics" icon="vibrate" tint={TINT.orange} label="Vibrations" />
       </Group>
 

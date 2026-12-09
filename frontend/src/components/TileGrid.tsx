@@ -177,21 +177,22 @@ export function TileGrid<K extends string>(p: TileGridProps<K>) {
       // V13 (09/12) : avec une marge, pour qu'un doigt qui tremble au bord d'une case ne fasse pas grésiller la taille
       const want = sizeFromDragH(sizeRef.current.base, cur, dx, dy, cwRef.current + P.current.gapX, P.current.rowH + P.current.gapY, P.current.spec, P.current.maxSizeOf?.(k) ?? P.current.spec.maxSize);
       if (want === cur) {
-        setGhost(null);
-        patchTileFocus({ noRoom: false });
+        setGhost((g) => (g ? null : g));
+        roomIs(false);
         return;
       }
       if (fits(k, want)) {
         haptic("select");
         P.current.onSize(k, want);
         setGhost(null);
-        patchTileFocus({ noRoom: false });
+        roomIs(false);
       } else {
         setGhost((g) => {
-          if (!g || g.size !== want) haptic("warning");
+          if (g && g.k === k && g.size === want) return g;
+          haptic("warning");
           return { k, size: want };
         });
-        patchTileFocus({ noRoom: true });
+        roomIs(true);
       }
     },
     onArcEnd: () => {
@@ -206,6 +207,10 @@ export function TileGrid<K extends string>(p: TileGridProps<K>) {
       setTileDragging(false);
     },
   });
+  // 9/12 : la couche n'est redessinée que si « Plus de place » change (avant : à chaque image du geste, d'où des saccades)
+  function roomIs(no: boolean) {
+    if (!!tileEditState().focus?.noRoom !== no) patchTileFocus({ noRoom: no });
+  }
   const open = (k: K, phase: Focus["phase"]) =>
     measure(k, (rect, frame) => {
       // le doigt a pu se lever (ou glisser) avant la fin de la mesure
@@ -387,7 +392,7 @@ export function TileGrid<K extends string>(p: TileGridProps<K>) {
                 editing={editing}
                 dragging={dragKey === k}
                 lifted={focus?.key === k && focus.phase === "lift"}
-                hidden={focus?.key === k && (focus.phase === "lift" || focus.phase === "menu" || !!focus.live)}
+                hidden={focus?.key === k && (focus.phase === "lift" || focus.phase === "menu")}
                 svs={svs.current}
                 testID={p.testID}
                 canRemove={p.canRemove}

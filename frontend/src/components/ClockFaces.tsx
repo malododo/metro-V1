@@ -3,6 +3,7 @@
 //   - FamilyIcon : la petite icône d'une famille (« 12 » Chiffres, horloge Aiguilles, « Aa » Mots, soleil Journée, « M » 1900) ;
 //   - AddFaceSheet : « Ajouter un cadran », comme la galerie de widgets de l'iPhone — on cherche, ou l'on choisit une
 //     famille ; dans la famille, on fait glisser ses cadrans et l'on touche « Ajouter à Mes cadrans ».
+import { pagerDecel } from "@/src/motion";
 import Lucide from "@react-native-vector-icons/lucide";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, ScrollView, TextInput, useWindowDimensions, View } from "react-native";
@@ -234,7 +235,7 @@ function FamilyPager({ family, mine, onAdd }: { family: ClockFamily; mine: Clock
             horizontal
             showsHorizontalScrollIndicator={false}
             snapToInterval={step}
-            decelerationRate="fast"
+            decelerationRate={pagerDecel()}
             disableIntervalMomentum
             contentOffset={{ x: first * step, y: 0 }}
             onLayout={() => {

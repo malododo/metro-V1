@@ -2,7 +2,7 @@
 // mouvements de l'appli. Un ressort ou un glissement devient un saut immédiat à sa valeur ; les fondus courts restent.
 import { Animated, Easing } from "react-native";
 
-import { reduceMotionNow } from "@/src/a11y";
+import { getA11y, MotionSpeed, reduceMotionNow } from "@/src/a11y";
 
 type Val = Animated.Value | Animated.ValueXY;
 
@@ -11,10 +11,47 @@ type Val = Animated.Value | Animated.ValueXY;
  *  écrite à la main ailleurs — trois vitesses (appui 0,1 s ; petit changement 0,2 s ; ouverture 0,3 s, fermeture
  *  0,25 s), deux mouvements : un ralenti en fin de course (EASE.out) pour ce qui arrive, et un ressort doux, sans rebond
  *  visible (SPRING), pour ce qui suit le doigt ou se remet en place. */
-export const DUR = { open: 300, close: 250, press: 100, small: 200 } as const;
+// 9/12 (Malo : « un réglage pour la vitesse des animations ») : Réglages › Accessibilité › Vitesse des animations.
+// Chaque durée est multipliée par le facteur choisi au moment où l'animation part ; le ressort ralentit d'autant
+// (raideur ÷ k², amorti ÷ k : il garde la même forme, sans rebond).
+export const MOTION_SPEEDS: { value: MotionSpeed; label: string; k: number }[] = [
+  { value: "rapide", label: "Rapide", k: 0.75 },
+  { value: "normale", label: "Normale", k: 1 },
+  { value: "douce", label: "Douce", k: 1.35 },
+  { value: "lente", label: "Lente", k: 1.8 },
+];
+export function motionK(): number {
+  const v = getA11y().motionSpeed ?? "normale";
+  return MOTION_SPEEDS.find((x) => x.value === v)?.k ?? 1;
+}
+const BASE = { open: 300, close: 250, press: 100, small: 200 };
+export const DUR = {
+  get open() {
+    return Math.round(BASE.open * motionK());
+  },
+  get close() {
+    return Math.round(BASE.close * motionK());
+  },
+  get press() {
+    return Math.round(BASE.press * motionK());
+  },
+  get small() {
+    return Math.round(BASE.small * motionK());
+  },
+};
+/** Le freinage d'un carrousel à crans (cadrans de l'Horloge, écrans de l'accueil) : doux, sauf en vitesse « Rapide » */
+export const pagerDecel = (): "fast" | "normal" => (motionK() < 0.9 ? "fast" : "normal");
 export const EASE = { out: Easing.out(Easing.cubic), in: Easing.in(Easing.cubic), inOut: Easing.inOut(Easing.cubic) };
 /** Le ressort de l'appli (Animated et Reanimated) : amorti à 80 %, il se pose sans rebondir. */
-export const SPRING = { damping: 26, stiffness: 260, mass: 1 } as const;
+export const SPRING = {
+  get damping() {
+    return 26 / motionK();
+  },
+  get stiffness() {
+    return 260 / (motionK() * motionK());
+  },
+  mass: 1,
+};
 
 /** Animated.spring, ou un saut immédiat quand on réduit les animations. */
 export function spring(v: Val, cfg: Animated.SpringAnimationConfig): Animated.CompositeAnimation {

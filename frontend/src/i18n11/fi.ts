@@ -3851,5 +3851,8 @@ const T: Record<string, string> = {
   "Une minute environ.": "Noin minuutti.",
   "Voir où": "Näytä missä",
   "Étapes": "Vaiheet",
+  "Douce": "Pehmeä",
+  "Lente": "Hidas",
+  "Vitesse des animations": "Animaatioiden nopeus",
 };
 export default T;

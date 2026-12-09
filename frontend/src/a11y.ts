@@ -22,7 +22,10 @@ export type A11yPrefs = {
   /** V12 (point 26) : la taille du texte, une glissière à 4 crans (0 Petit, 1 Standard, 2 Grand, 3 Très grand) ;
    *  absente : d'après l'ancien « Gros texte » */
   textSize?: number;
+  /** 9/12 (Malo : « elles vont super vite des fois ») : la vitesse de toutes les animations de l'appli (src/motion.ts) */
+  motionSpeed?: MotionSpeed;
 };
+export type MotionSpeed = "rapide" | "normale" | "douce" | "lente";
 export const DEFAULT_A11Y: A11yPrefs = { bigText: false, contrast: false, reduceMotion: false, haptics: true, speak: true };
 export const TEXT_SIZES: { label: string; k: number }[] = [
   { label: "Petit", k: 0.9 },
@@ -41,6 +44,7 @@ export const A11Y_WIRED: Record<keyof A11yPrefs, boolean> = {
   reduceMotion: true, // pages (app/_layout.tsx), feuilles, listes en cascade, cartes qui deviennent pages, minutes (src/motion.ts)
   haptics: true, // toutes les vibrations passent par haptic()
   speak: true, // aperçu de l'écran, « Autour de moi », page « Prochain départ » (departureSentence)
+  motionSpeed: true, // src/motion.ts : DUR, SPRING et le freinage des carrousels
 };
 
 // Gros texte : chaque taille de texte de l'appli multipliée par ce facteur (titre 28 → 32, texte 16 → 18,4)

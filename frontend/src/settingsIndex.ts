@@ -84,6 +84,7 @@ export const SETTINGS_INDEX: SettingEntry[] = [
   E("telephone", "L’appli", "Accessibilité", "accessibility", C.blue, "/reglages/accessibilite", "accessibilite gros texte taille police lisible contraste animations vibrations lecteur d'ecran malvoyant"),
   E("telephone", "Accessibilité", "Gros texte", "a-large-small", C.blue, "/reglages/accessibilite", "gros texte grand taille police lire lisible"),
   E("telephone", "Accessibilité", "Réduire les animations", "move", C.purple, "/reglages/accessibilite", "animations mouvement rebond reduire"),
+  E("telephone", "Accessibilité", "Vitesse des animations", "gauge", C.teal, "/reglages/accessibilite", "vitesse animations rapide lent lente douce transitions trop vite ralentir"),
   E("telephone", "Accessibilité", "Contraste renforcé", "contrast", C.gray, "/reglages/accessibilite", "contraste lisible gris fonce net malvoyant"),
   E("telephone", "Accessibilité", "Vibrations", "vibrate", C.orange, "/reglages/accessibilite", "vibrer vibration haptique"),
   E("telephone", "Accessibilité", "Lire les départs en phrases", "audio-lines", C.green, "/reglages/accessibilite", "lecteur d'ecran talkback voiceover voix lire aveugle malvoyant"),

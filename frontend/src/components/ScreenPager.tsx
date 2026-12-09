@@ -6,6 +6,7 @@
 // et la pilule Transport · Horloge · Maison est à cheval sur le bas du bandeau (moitié sur le vert, moitié sur le
 // gris) : fond blanc, légère ombre, onglet choisi en vert #2F5A4C avec le texte blanc. Ce qu'on passe en « between »
 // (la ligne « Au mur · vu il y a … ») se place dans le bandeau, juste au-dessus de la pilule (V11).
+import { pagerDecel } from "@/src/motion";
 import React, { useEffect, useRef, useState } from "react";
 import { LinearGradient } from "expo-linear-gradient";
 import { Animated, Pressable, useWindowDimensions, View } from "react-native";
@@ -199,7 +200,7 @@ export function ScreenPager({ mode, onChange, renderPage, between, header, topIn
             {...edge}
             horizontal
             pagingEnabled
-            decelerationRate="fast"
+            decelerationRate={pagerDecel()}
             disableIntervalMomentum
             showsHorizontalScrollIndicator={false}
             overScrollMode="never"

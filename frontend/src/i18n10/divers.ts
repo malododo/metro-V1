@@ -719,6 +719,10 @@ export const D: Record<string, Row10> = {
   "Une minute environ.": ["About a minute.", "Circa un minuto.", "Etwa eine Minute.", "大约一分钟。", "Un minuto, más o menos.", "Cerca de um minuto.", "लगभग एक मिनट।", "Около минуты.", "Ongeveer een minuut.", "Yaklaşık bir dakika.", "1 分ほど。", "1분 정도."],
   "Voir où": ["Show me where", "Mostrami dove", "Zeig mir wo", "看看在哪", "Ver dónde", "Ver onde", "कहाँ है देखें", "Показать где", "Laat zien waar", "Nerede olduğunu gör", "場所を見る", "위치 보기"],
   "Étapes": ["Steps", "Passaggi", "Schritte", "步骤", "Pasos", "Passos", "चरण", "Шаги", "Stappen", "Adımlar", "手順", "단계"],
+  // 9/12 : vitesse des animations
+  "Douce": ["Gentle", "Dolce", "Sanft", "柔和", "Suave", "Suave", "मंद", "Плавная", "Zacht", "Yumuşak", "ゆったり", "부드럽게"],
+  "Lente": ["Slow", "Lenta", "Langsam", "慢", "Lenta", "Lenta", "धीमी", "Медленная", "Langzaam", "Yavaş", "ゆっくり", "느리게"],
+  "Vitesse des animations": ["Animation speed", "Velocità delle animazioni", "Animationsgeschwindigkeit", "动画速度", "Velocidad de las animaciones", "Velocidade das animações", "एनिमेशन की गति", "Скорость анимаций", "Snelheid van animaties", "Animasyon hızı", "アニメーションの速さ", "애니메이션 속도"],
 };
 
 // Gabarits avec valeurs : « Dans {0} min » (voir PATTERNS dans src/i18n.dict.ts)
