@@ -133,7 +133,9 @@ function EinkPreviewInner({ view, fallback, unavailableStatus, editor, frameRef,
         style={[
           s.canvas,
           (gridMode || clockMode) && { padding: 0 },
-          { left: (w - DESIGN_W) / 2, top: (w / (800 / 480) - DESIGN_H) / 2, transform: [{ scale: k }] },
+          // V13 (09/12, Malo : « des bords blancs bizarres sur les côtés ») : l'écran déborde d'un point tout autour du
+          // cadre arrondi — le bord du dessin n'est jamais en retrait d'une fraction de point, d'où venait le liseré
+          { left: (w - DESIGN_W) / 2, top: (w / (800 / 480) - DESIGN_H) / 2, transform: [{ scale: (w + 2) / DESIGN_W }] },
         ]}
       >
       {picture && device && pin != null ? (
@@ -272,9 +274,8 @@ function EinkPreviewInner({ view, fallback, unavailableStatus, editor, frameRef,
       ) : null}
       </View>
       </EinkInvert>
-      {/* V13 (09/12, Malo) : le trait du bord est posé PAR-DESSUS l'écran. Dessiné par le cadre lui-même, il laissait un
-          liseré blanc entre lui et ce qui est noir au bord de l'écran (l'en-tête noir du style Gare, les bandeaux) */}
-      <View pointerEvents="none" style={[s.edge, { borderRadius: radius }]} />
+      {/* V13 (09/12) : plus de trait noir autour de l'écran — au mur, le bois touche directement l'écran ; ce trait
+          (d'abord dans le cadre, puis par-dessus) laissait des bords blancs ou noirs irréguliers sur les côtés */}
     </View>
   );
 }
@@ -342,7 +343,6 @@ const useStyles = makeStyles((c) => ({
     borderRadius: 20,
     overflow: "hidden",
   },
-  edge: { position: "absolute", left: 0, top: 0, right: 0, bottom: 0, borderWidth: 1, borderColor: c.einkInk },
   canvas: { position: "absolute", width: DESIGN_W, height: DESIGN_H, padding: 15 },
   picture: { position: "absolute", left: 0, top: 0, width: DESIGN_W, height: DESIGN_H },
   night: { flex: 1, alignItems: "center", justifyContent: "center", gap: 4 },

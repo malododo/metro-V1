@@ -523,7 +523,12 @@ function GridTile<K extends string>(p: {
     // l'accueil restait donc bloqué. Maintenant le premier qui part gagne : le doigt qui glisse tout de suite change
     // d'accueil ; tenu 0,4 s sur place, le raccourci se soulève et l'accueil est verrouillé (locked, dans HomeTabs).
     activateAfterLongPress: p.editing ? 0 : 400,
-    minDistance: p.editing ? 6 : 0,
+    // V13 (09/12, la vraie cause du glissement qui ne part pas depuis un raccourci) : pas de « minDistance: 0 » hors
+    // modification. Avec 0, le moindre mouvement du doigt (1 point, avant même les 8 du glissement de l'accueil)
+    // ACTIVAIT ce geste tout de suite, sans attendre l'appui long (lu dans le code Android de la gestion des gestes :
+    // shouldActivate() passe dès que distance ≥ minDist) — il prenait le doigt, et l'accueil ne glissait plus. Sans
+    // valeur, seul l'appui long tenu 0,4 s l'active ; un doigt qui part avant échoue et laisse glisser l'accueil.
+    minDistance: p.editing ? 6 : undefined,
     // V12.1 (point 9) : le doigt part (plus de 10 points) avant les 0,4 s de l'appui long : le raccourci lâche tout de
     // suite (le geste échoue) et c'est la page qui glisse ou défile. Seul un appui long tenu garde le raccourci.
     // (pas de « ...objet » ici : le greffon des worklets ne le permet pas ; en modification, des bornes très larges)
