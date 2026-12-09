@@ -3787,5 +3787,9 @@ const T: Record<string, string> = {
   "La bande sous l’heure n’apparaît qu’une fois le bandeau passé dessous. Et plus de liseré blanc autour de l’aperçu.": "Η λωρίδα κάτω από την ώρα εμφανίζεται μόνο όταν περάσει από κάτω το banner. Και τέλος το λευκό περίγραμμα γύρω από την προεπισκόπηση.",
   "Le coin des raccourcis suit le doigt": "Η γωνία της συντόμευσης ακολουθεί το δάχτυλο",
   "Pour agrandir ou réduire : l’arc reste sous le doigt, et la taille ne grésille plus au bord d’une case.": "Για αλλαγή μεγέθους: το τόξο μένει κάτω από το δάχτυλο και το μέγεθος δεν τρεμοπαίζει πια στην άκρη ενός κελιού.",
+  "L’accueil glisse même depuis un raccourci": "Η αρχική σύρεται ακόμη κι από συντόμευση",
+  "Seul un appui tenu sur place prend le raccourci ; un doigt qui part tout de suite fait glisser l’accueil.": "Μόνο ένα πάτημα που κρατιέται στη θέση του πιάνει τη συντόμευση· ένα δάχτυλο που κινείται αμέσως σύρει την αρχική.",
+  "Le bois touche l’écran": "Το ξύλο αγγίζει την οθόνη",
+  "Plus de trait ni de liseré blanc autour de l’aperçu. Et Réglages ne descend plus trop bas après le clavier.": "Τέλος η γραμμή και το λευκό περίγραμμα γύρω από την προεπισκόπηση. Και οι Ρυθμίσεις δεν κατεβαίνουν πια υπερβολικά μετά το πληκτρολόγιο.",
 };
 export default T;

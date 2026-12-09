@@ -3787,5 +3787,9 @@ const T: Record<string, string> = {
   "La bande sous l’heure n’apparaît qu’une fois le bandeau passé dessous. Et plus de liseré blanc autour de l’aperçu.": "Pruh pod hodinami se objeví až po projetí banneru pod ním. A kolem náhledu už není bílý okraj.",
   "Le coin des raccourcis suit le doigt": "Roh zkratky sleduje prst",
   "Pour agrandir ou réduire : l’arc reste sous le doigt, et la taille ne grésille plus au bord d’une case.": "Zvětšení či zmenšení: oblouk zůstává pod prstem a velikost už na okraji políčka nebliká.",
+  "L’accueil glisse même depuis un raccourci": "Úvod se posouvá i ze zkratky",
+  "Seul un appui tenu sur place prend le raccourci ; un doigt qui part tout de suite fait glisser l’accueil.": "Zkratku vezme jen podržení na místě; prst, který se hned pohne, posune úvod.",
+  "Le bois touche l’écran": "Dřevo se dotýká obrazovky",
+  "Plus de trait ni de liseré blanc autour de l’aperçu. Et Réglages ne descend plus trop bas après le clavier.": "Kolem náhledu už není čára ani bílý okraj. A Nastavení po klávesnici už nesjíždí příliš nízko.",
 };
 export default T;

@@ -3787,5 +3787,9 @@ const T: Record<string, string> = {
   "La bande sous l’heure n’apparaît qu’une fois le bandeau passé dessous. Et plus de liseré blanc autour de l’aperçu.": "Banda de sub oră apare doar după ce bannerul a trecut pe sub ea. Și nicio margine albă în jurul previzualizării.",
   "Le coin des raccourcis suit le doigt": "Colțul scurtăturii urmează degetul",
   "Pour agrandir ou réduire : l’arc reste sous le doigt, et la taille ne grésille plus au bord d’une case.": "Pentru mărire sau micșorare: arcul rămâne sub deget, iar mărimea nu mai pâlpâie la marginea unei căsuțe.",
+  "L’accueil glisse même depuis un raccourci": "Pagina de start glisează și de pe o scurtătură",
+  "Seul un appui tenu sur place prend le raccourci ; un doigt qui part tout de suite fait glisser l’accueil.": "Doar o apăsare ținută pe loc ia scurtătura; un deget care pleacă imediat glisează pagina de start.",
+  "Le bois touche l’écran": "Lemnul atinge ecranul",
+  "Plus de trait ni de liseré blanc autour de l’aperçu. Et Réglages ne descend plus trop bas après le clavier.": "Nicio linie sau margine albă în jurul previzualizării. Iar Setările nu mai coboară prea jos după tastatură.",
 };
 export default T;

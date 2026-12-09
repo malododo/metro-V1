@@ -3787,5 +3787,9 @@ const T: Record<string, string> = {
   "La bande sous l’heure n’apparaît qu’une fois le bandeau passé dessous. Et plus de liseré blanc autour de l’aperçu.": "La franja sota l’hora només apareix quan la banda hi ha passat per sota. I ja no hi ha vora blanca al voltant de la previsualització.",
   "Le coin des raccourcis suit le doigt": "La cantonada de les dreceres segueix el dit",
   "Pour agrandir ou réduire : l’arc reste sous le doigt, et la taille ne grésille plus au bord d’une case.": "Per ampliar o reduir: l’arc es queda sota el dit i la mida ja no parpelleja a la vora d’una casella.",
+  "L’accueil glisse même depuis un raccourci": "L’inici llisca fins i tot des d’una drecera",
+  "Seul un appui tenu sur place prend le raccourci ; un doigt qui part tout de suite fait glisser l’accueil.": "Només una pulsació mantinguda agafa la drecera; un dit que es mou de seguida fa lliscar l’inici.",
+  "Le bois touche l’écran": "La fusta toca la pantalla",
+  "Plus de trait ni de liseré blanc autour de l’aperçu. Et Réglages ne descend plus trop bas après le clavier.": "Ja no hi ha línia ni vora blanca al voltant de la previsualització. I Configuració ja no baixa massa després del teclat.",
 };
 export default T;

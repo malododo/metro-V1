@@ -3787,5 +3787,9 @@ const T: Record<string, string> = {
   "La bande sous l’heure n’apparaît qu’une fois le bandeau passé dessous. Et plus de liseré blanc autour de l’aperçu.": "Pasek pod zegarem pojawia się dopiero, gdy baner przejdzie pod nim. I koniec z białą obwódką wokół podglądu.",
   "Le coin des raccourcis suit le doigt": "Róg skrótu podąża za palcem",
   "Pour agrandir ou réduire : l’arc reste sous le doigt, et la taille ne grésille plus au bord d’une case.": "Zmiana rozmiaru: łuk zostaje pod palcem, a rozmiar nie migocze już na granicy pola.",
+  "L’accueil glisse même depuis un raccourci": "Ekran główny przesuwa się nawet ze skrótu",
+  "Seul un appui tenu sur place prend le raccourci ; un doigt qui part tout de suite fait glisser l’accueil.": "Tylko przytrzymanie w miejscu chwyta skrót; palec, który od razu rusza, przesuwa ekran główny.",
+  "Le bois touche l’écran": "Drewno styka się z ekranem",
+  "Plus de trait ni de liseré blanc autour de l’aperçu. Et Réglages ne descend plus trop bas après le clavier.": "Koniec z linią i białą obwódką wokół podglądu. A Ustawienia nie zjeżdżają już za nisko po klawiaturze.",
 };
 export default T;

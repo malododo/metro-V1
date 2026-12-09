@@ -137,6 +137,8 @@ const FIXES12: { since: string; text: string; detail: string }[] = [
   { since: "12.5.15", text: "L’écran Gare suit la taille du texte", detail: "Le nom du train et son numéro ne se chevauchent plus, et les trains vont jusqu’en bas de l’écran." },
   { since: "12.5.15", text: "Plus de ligne en haut des accueils", detail: "La bande sous l’heure n’apparaît qu’une fois le bandeau passé dessous. Et plus de liseré blanc autour de l’aperçu."  },
   { since: "12.5.16", text: "Le coin des raccourcis suit le doigt", detail: "Pour agrandir ou réduire : l’arc reste sous le doigt, et la taille ne grésille plus au bord d’une case." },
+  { since: "12.5.17", text: "L’accueil glisse même depuis un raccourci", detail: "Seul un appui tenu sur place prend le raccourci ; un doigt qui part tout de suite fait glisser l’accueil." },
+  { since: "12.5.17", text: "Le bois touche l’écran", detail: "Plus de trait ni de liseré blanc autour de l’aperçu. Et Réglages ne descend plus trop bas après le clavier." },
 ];
 // « 12.0.3 » comparé à « 12.0 » : nombre par nombre (une version illisible, ou d'avant la V12 : tout est montré)
 const vnum = (v: string) => (/^\d+(\.\d+)*$/.test(v) ? v.split(".").map(Number) : null);

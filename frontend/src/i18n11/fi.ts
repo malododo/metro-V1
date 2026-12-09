@@ -3787,5 +3787,9 @@ const T: Record<string, string> = {
   "La bande sous l’heure n’apparaît qu’une fois le bandeau passé dessous. Et plus de liseré blanc autour de l’aperçu.": "Kellon alla oleva kaista näkyy vasta, kun banneri on mennyt sen alle. Eikä esikatselun ympärillä ole enää valkoista reunaa.",
   "Le coin des raccourcis suit le doigt": "Pikakuvakkeen kulma seuraa sormea",
   "Pour agrandir ou réduire : l’arc reste sous le doigt, et la taille ne grésille plus au bord d’une case.": "Koon muutos: kaari pysyy sormen alla, eikä koko enää välky ruudun reunalla.",
+  "L’accueil glisse même depuis un raccourci": "Etusivu pyyhkäistään myös pikakuvakkeesta",
+  "Seul un appui tenu sur place prend le raccourci ; un doigt qui part tout de suite fait glisser l’accueil.": "Vain paikallaan pidetty painallus ottaa pikakuvakkeen; heti liikkuva sormi pyyhkäisee etusivua.",
+  "Le bois touche l’écran": "Puu koskettaa näyttöä",
+  "Plus de trait ni de liseré blanc autour de l’aperçu. Et Réglages ne descend plus trop bas après le clavier.": "Esikatselun ympärillä ei enää ole viivaa eikä valkoista reunaa. Eikä Asetukset vieritä liian alas näppäimistön jälkeen.",
 };
 export default T;

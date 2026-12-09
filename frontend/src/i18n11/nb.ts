@@ -3787,5 +3787,9 @@ const T: Record<string, string> = {
   "La bande sous l’heure n’apparaît qu’une fois le bandeau passé dessous. Et plus de liseré blanc autour de l’aperçu.": "Stripen under klokken vises først når banneret har gått under den. Og ingen hvit kant rundt forhåndsvisningen.",
   "Le coin des raccourcis suit le doigt": "Hjørnet på snarveien følger fingeren",
   "Pour agrandir ou réduire : l’arc reste sous le doigt, et la taille ne grésille plus au bord d’une case.": "For å endre størrelse: buen blir under fingeren, og størrelsen flimrer ikke lenger i kanten av en rute.",
+  "L’accueil glisse même depuis un raccourci": "Startsiden sveipes også fra en snarvei",
+  "Seul un appui tenu sur place prend le raccourci ; un doigt qui part tout de suite fait glisser l’accueil.": "Bare et trykk holdt på stedet tar snarveien; en finger som beveger seg straks, sveiper startsiden.",
+  "Le bois touche l’écran": "Treet møter skjermen",
+  "Plus de trait ni de liseré blanc autour de l’aperçu. Et Réglages ne descend plus trop bas après le clavier.": "Ingen strek eller hvit kant rundt forhåndsvisningen. Og Innstillinger går ikke for langt ned etter tastaturet.",
 };
 export default T;

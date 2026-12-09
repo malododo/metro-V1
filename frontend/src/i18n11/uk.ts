@@ -3787,5 +3787,9 @@ const T: Record<string, string> = {
   "La bande sous l’heure n’apparaît qu’une fois le bandeau passé dessous. Et plus de liseré blanc autour de l’aperçu.": "Смуга під годинником з’являється, лише коли банер пройшов під нею. І більше немає білої облямівки довкола попереднього перегляду.",
   "Le coin des raccourcis suit le doigt": "Кут ярлика стежить за пальцем",
   "Pour agrandir ou réduire : l’arc reste sous le doigt, et la taille ne grésille plus au bord d’une case.": "Щоб змінити розмір: дуга лишається під пальцем, а розмір більше не мерехтить на межі клітинки.",
+  "L’accueil glisse même depuis un raccourci": "Головна гортається навіть з ярлика",
+  "Seul un appui tenu sur place prend le raccourci ; un doigt qui part tout de suite fait glisser l’accueil.": "Лише утримання на місці бере ярлик; палець, що одразу рушає, гортає головну.",
+  "Le bois touche l’écran": "Дерево торкається екрана",
+  "Plus de trait ni de liseré blanc autour de l’aperçu. Et Réglages ne descend plus trop bas après le clavier.": "Більше немає лінії й білої облямівки довкола попереднього перегляду. І Налаштування більше не гортаються надто низько після клавіатури.",
 };
 export default T;
