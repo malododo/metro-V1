@@ -73,7 +73,7 @@ export default function AlarmSettings() {
   };
 
   const okTone = scheme === "dark" ? "#30D158" : colors.success;
-  const diag = health.level === "ok" ? { text: "Tout va bien", tone: scheme === "dark" ? "#30D158" : colors.success, icon: "check", tint: TINT.green } : health.level === "wait" ? { text: "En route vers l’objet", tone: colors.muted, icon: "clock", tint: TINT.blue } : { text: health.problems.length === 1 ? "Un point à vérifier" : `${health.problems.length} points à vérifier`, tone: TINT.orange, icon: "triangle-alert", tint: TINT.orange };
+  const diag = health.level === "ok" ? { text: "Tout va bien", tone: scheme === "dark" ? "#30D158" : colors.success, icon: "check", tint: TINT.green } : health.level === "wait" ? { text: "En route", tone: colors.muted, icon: "clock", tint: TINT.blue } : { text: health.problems.length === 1 ? "Un point à vérifier" : `${health.problems.length} points à vérifier`, tone: TINT.orange, icon: "triangle-alert", tint: TINT.orange };
 
   return (
     <SubPage

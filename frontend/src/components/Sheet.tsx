@@ -189,6 +189,14 @@ export function useSheetDrag(onClose: () => void, visible: boolean) {
       live.current.base = null;
       release(dy, e.velocityY / 1000);
     },
+    // 9/12 (photo de Malo : une copie pâle de l'aperçu sous la feuille de l'écran Maison) : un geste repris en route
+    // (la liste, ou un geste dans l'aperçu au-dessus) ne passait pas par onDeactivate : la feuille restait un peu
+    // descendue et le fond à moitié transparent, laissant voir la page dessous. Elle revient toujours en place.
+    onFinalize: () => {
+      if (live.current.base == null) return;
+      live.current.base = null;
+      back();
+    },
   });
   function sheetH() {
     return live.current.h > 80 ? live.current.h : Dimensions.get("window").height * 0.6;
@@ -355,7 +363,7 @@ export function Sheet({
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} testID={testID ? `${testID}-backdrop` : undefined} />
         <View style={s.backdrop} pointerEvents="box-none">
           {above ? (
-            <Animated.View pointerEvents="box-none" style={{ flex: 1, opacity: drag.fade.interpolate({ inputRange: [0, 1], outputRange: [0, 1], extrapolate: "clamp" }) }}>
+            <Animated.View pointerEvents="box-none" style={{ flex: 1, opacity: drag.fade.interpolate({ inputRange: [0, 0.55, 1], outputRange: [0, 1, 1], extrapolate: "clamp" }) }}>
               {above}
             </Animated.View>
           ) : null}

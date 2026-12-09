@@ -43,12 +43,12 @@ export function PhoneHomeSheet({ visible, onClose, lines }: { visible: boolean; 
           separator={sep}
           render={(b, _i, handle, dragging) => (
             <View style={[s.dragRow, { backgroundColor: dragging ? colors.surfaceTertiary : g.card }]} testID={`phone-block-${b.key}`}>
-              {handle}
               <View style={[s.icon, { backgroundColor: b.tint }]}>
                 <Lucide name={b.icon as any} size={17} color="#FFFFFF" />
               </View>
               <Text style={s.lineName} numberOfLines={1}>{t(b.label)}</Text>
               <Toggle value={!p.hidden.includes(b.key)} onChange={(on) => toggleBlock(b.key, on)} testID={`phone-block-${b.key}-on`} />
+              {handle}
             </View>
           )}
         />
@@ -64,10 +64,10 @@ export function PhoneHomeSheet({ visible, onClose, lines }: { visible: boolean; 
             separator={sep}
             render={(l, _i, handle, dragging) => (
               <View style={[s.dragRow, { backgroundColor: dragging ? colors.surfaceTertiary : g.card }]} testID={`phone-line-${l.code}`}>
-                {handle}
                 <LineBadge line={l.line} />
                 <Text style={s.lineName} numberOfLines={1}>{l.station}</Text>
                 <Toggle value={!p.linesHidden.includes(l.code)} onChange={(on) => toggleLine(l.code, on)} testID={`phone-line-${l.code}-on`} />
+                {handle}
               </View>
             )}
           />
@@ -80,8 +80,9 @@ export function PhoneHomeSheet({ visible, onClose, lines }: { visible: boolean; 
 }
 
 const useStyles = makeStyles((c) => ({
-  dragRow: { flexDirection: "row", alignItems: "center", gap: 10, paddingLeft: 4, paddingRight: 16, height: 52 }, // V11 : toutes les lignes à la même hauteur
+  // V11 : toutes les lignes à la même hauteur ; 9/12 (Malo) : la poignée ≡ à droite, comme dans iOS
+  dragRow: { flexDirection: "row", alignItems: "center", gap: 10, paddingLeft: 16, paddingRight: 4, height: 52 },
   icon: { width: 29, height: 29, borderRadius: 7, alignItems: "center", justifyContent: "center" },
-  sep: { height: 1, marginLeft: 54 },
+  sep: { height: 1, marginLeft: 55 },
   lineName: { flex: 1, fontFamily: fonts.regular, fontSize: 16, color: c.onSurface },
 }));

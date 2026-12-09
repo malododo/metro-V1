@@ -44,8 +44,9 @@ import { Box, planLayout } from "@/src/gridLayout";
 import { EinkPreview } from "@/src/components/EinkPreview";
 import { IconSheet } from "@/src/components/IconGrid";
 import { LayoutThumb } from "@/src/components/LayoutThumb";
-import { Group, MenuRow, Row, SubPage, TINT, ToggleRow, useGrouped } from "@/src/components/IosList";
+import { Group, MenuRow, Row, SubPage, TINT, ToggleRow, useGrouped, AfterTransition } from "@/src/components/IosList";
 import { WalnutFrame } from "@/src/components/WalnutFrame";
+import { EmptyScreen } from "@/src/components/LitPreview";
 import { OptionSheet } from "@/src/components/OptionSheet";
 import { MonthGrid, Sheet } from "@/src/components/Sheet";
 import { Segmented } from "@/src/components/ui";
@@ -662,8 +663,12 @@ export default function ScreenEditor() {
         )}
         {/* V11 suite, point 3 : l'aperçu de Sur mesure dans le cadre en noyer, comme partout ailleurs */}
         {/* V12 (point 15) : l'écran Maison aussi dans son cadre en bois (l'aperçu se modifie tel quel, coins à tirer) */}
+        {/* 9/12 (Malo : « l'entrée dans Maison n'est pas la même que pour Transport et Horloge ») : comme elles, le cadre
+            est là pendant que la page glisse, l'écran vide à sa taille ; l'aperçu y apparaît en fondu à l'arrivée */}
         <WalnutFrame testID="editor-frame">
-          <EinkPreview view={preview} fallback={{}} editor={{ selected: sel, ...grid }} />
+          <AfterTransition height={0} placeholder={<EmptyScreen />}>
+            <EinkPreview view={preview} fallback={{}} editor={{ selected: sel, ...grid }} />
+          </AfterTransition>
         </WalnutFrame>
         {isHome ? <Text style={s.homeTip} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>{t("Touchez une case pour la régler, tirez son coin")}</Text> : null}
         {/* V11 suite, point 3 : « Décrivez une case avec vos mots » et ses exemples sont retirés (ne servaient pas) */}

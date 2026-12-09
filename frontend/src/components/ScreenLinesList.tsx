@@ -42,15 +42,14 @@ export function ScreenLinesList({ draggable, footer }: { draggable: boolean; foo
         <Text style={s.reserveText}>{t(draggable ? "En réserve — montez-les pour les voir sur l’écran" : "En réserve")}</Text>
       </View>
     ) : (
-      <View style={[s.sep, { marginLeft: draggable ? 92 : 64 }]} />
+      <View style={[s.sep, { marginLeft: 64 }]} />
     );
   const render = (l: ScreenLine, i: number, handle: React.ReactNode, dragging: boolean) => {
     const e = live.get(l.id);
     const off = (i >= shown || !l.visible) && !dragging;
     const pl = placeOf(l.placeId);
     return (
-      <View style={[s.line, { backgroundColor: dragging ? colors.surfaceTertiary : g.card }, !draggable && { paddingLeft: 16 }]} testID={`line-${l.id}`}>
-        {handle}
+      <View style={[s.line, { backgroundColor: dragging ? colors.surfaceTertiary : g.card }, !draggable && { paddingRight: 0 }]} testID={`line-${l.id}`}>
         <Pressable testID={`line-open-${l.id}`} onPress={() => setOpen(l)} style={[s.lineMain, off && { opacity: 0.45 }]}>
           <LineBadge line={l.line} />
           <View style={{ flex: 1, gap: 2 }}>
@@ -76,6 +75,7 @@ export function ScreenLinesList({ draggable, footer }: { draggable: boolean; foo
             <Lucide name="chevron-right" size={18} color={colors.border} />
           )}
         </Pressable>
+        {handle}
       </View>
     );
   };
@@ -119,7 +119,7 @@ export function ScreenLinesList({ draggable, footer }: { draggable: boolean; foo
 
 const useStyles = makeStyles((c) => ({
   card: { borderRadius: 22, overflow: "hidden" },
-  line: { flexDirection: "row", alignItems: "center", paddingLeft: 4 },
+  line: { flexDirection: "row", alignItems: "center", paddingLeft: 16, paddingRight: 4 }, // 9/12 : la poignée ≡ à droite
   lineMain: { flex: 1, flexDirection: "row", alignItems: "center", gap: 12, paddingRight: 14, minHeight: 60, paddingVertical: 8 },
   lineName: { fontFamily: fonts.medium, fontSize: 16, color: c.onSurface },
   lineSub: { fontFamily: fonts.regular, fontSize: 13, color: c.muted },

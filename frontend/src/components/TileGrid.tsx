@@ -477,8 +477,6 @@ function GridTile<K extends string>(p: {
   const { k } = p;
   const bx = useSharedValue(p.box.x);
   const by = useSharedValue(p.box.y);
-  const bw = useSharedValue(p.box.w);
-  const bh = useSharedValue(p.box.h);
   const tx = useSharedValue(0);
   const ty = useSharedValue(0);
   const lift = useSharedValue(0);
@@ -495,8 +493,6 @@ function GridTile<K extends string>(p: {
     const cfg = settleCfg();
     bx.value = now ? p.box.x : withTiming(p.box.x, cfg);
     by.value = now ? p.box.y : withTiming(p.box.y, cfg);
-    bw.value = now ? p.box.w : withTiming(p.box.w, cfg);
-    bh.value = now ? p.box.h : withTiming(p.box.h, cfg);
   }, [p.box.x, p.box.y, p.box.w, p.box.h]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     lift.value = reduceMotionNow() ? (p.lifted || p.dragging ? 1 : 0) : withTiming(p.lifted || p.dragging ? 1 : 0, { duration: 180 });
@@ -504,32 +500,61 @@ function GridTile<K extends string>(p: {
   // V12.5.8 (Malo : « une vraiment petite animation » quand il se pose) : au lâcher, le raccourci s'enfonce à peine
   // (3 %) puis revient à sa taille, en 0,26 s, sans ressort
   const settle = useSharedValue(0);
-  // 9/12 (vidéo HyperOS 4 de Malo, image par image) : quand la taille change, la case grandit ou rapetisse en douceur
-  // (son fond s'étire avec elle) et son contenu passe d'une mise en page à l'autre en fondu enchaîné : l'ancien dessin
-  // s'efface pendant que le nouveau apparaît, les deux dans la case qui bouge. Plus de clignotement de toute la case.
-  const fadeIn = useSharedValue(1);
-  const fadeOut = useSharedValue(0);
-  const lastSize = useRef(`${Math.round(p.box.w)}x${Math.round(p.box.h)}`);
+  // 9/12, 2e passe (Malo : « ça grésille en augmentant la taille », et la carte aussi) : la case ne change plus de
+  // largeur et de hauteur à chaque image (tout son contenu se remettait en page 60 fois par seconde : textes, carte…).
+  // Elle prend tout de suite sa nouvelle taille, mais on la DESSINE étirée depuis l'ancienne (une simple mise à
+  // l'échelle, faite par la carte graphique) qui revient à 1 en 0,22 s ; l'ancien dessin, à son ancienne taille, suit la
+  // même mise à l'échelle et s'efface. Rien ne se remet en page pendant l'animation : plus de grésillement.
+  const pr = useSharedValue(1);
+  const fromW = useSharedValue(p.box.w);
+  const fromH = useSharedValue(p.box.h);
+  const toW = useSharedValue(p.box.w);
+  const toH = useSharedValue(p.box.h);
+  const prevW = useSharedValue(p.box.w); // la taille de l'ancien dessin, qui s'efface
+  const prevH = useSharedValue(p.box.h);
+  const lastBox = useRef({ w: p.box.w, h: p.box.h });
   const lastChildren = useRef<React.ReactNode>(p.children);
-  const [prev, setPrev] = useState<React.ReactNode>(null);
+  const [prev, setPrev] = useState<{ node: React.ReactNode; w: number; h: number } | null>(null);
   useEffect(() => {
-    const key = `${Math.round(p.box.w)}x${Math.round(p.box.h)}`;
     const before = lastChildren.current;
     lastChildren.current = p.children;
-    if (key === lastSize.current) return;
-    lastSize.current = key;
-    if (reduceMotionNow()) return;
-    const d = Math.round(DUR.small * 1.15);
-    setPrev(before);
-    fadeOut.value = 1;
-    fadeOut.value = withTiming(0, { duration: Math.round(d * 0.7), easing: SETTLE_EASE }, (done) => {
+    const old = lastBox.current;
+    if (Math.round(old.w) === Math.round(p.box.w) && Math.round(old.h) === Math.round(p.box.h)) return;
+    lastBox.current = { w: p.box.w, h: p.box.h };
+    toW.value = p.box.w;
+    toH.value = p.box.h;
+    if (reduceMotionNow()) {
+      pr.value = 1;
+      return;
+    }
+    // reprise en plein vol : on part de la taille dessinée à cet instant
+    const k = pr.value;
+    fromW.value = fromW.value + (old.w - fromW.value) * k;
+    fromH.value = fromH.value + (old.h - fromH.value) * k;
+    prevW.value = old.w;
+    prevH.value = old.h;
+    setPrev({ node: before, w: old.w, h: old.h });
+    pr.value = 0;
+    pr.value = withTiming(1, settleCfg(), (done) => {
       if (done) runOnJS(setPrev)(null);
     });
-    fadeIn.value = 0;
-    fadeIn.value = withTiming(1, { duration: d, easing: SETTLE_EASE });
   }, [p.box.w, p.box.h, p.children]); // eslint-disable-line react-hooks/exhaustive-deps
-  const fadeStyle = useAnimatedStyle(() => ({ opacity: fadeIn.value }));
-  const prevStyle = useAnimatedStyle(() => ({ opacity: fadeOut.value }));
+  const curW = () => {
+    "worklet";
+    return fromW.value + (toW.value - fromW.value) * pr.value;
+  };
+  const curH = () => {
+    "worklet";
+    return fromH.value + (toH.value - fromH.value) * pr.value;
+  };
+  const newStyle = useAnimatedStyle(() => ({
+    opacity: Math.min(1, 0.25 + pr.value * 1.2),
+    transform: [{ scaleX: curW() / Math.max(1, toW.value) }, { scaleY: curH() / Math.max(1, toH.value) }],
+  }));
+  const prevStyle = useAnimatedStyle(() => ({
+    opacity: Math.max(0, 1 - pr.value * 1.5),
+    transform: [{ scaleX: curW() / Math.max(1, prevW.value) }, { scaleY: curH() / Math.max(1, prevH.value) }],
+  }));
   const wasDragging = useRef(false);
   useEffect(() => {
     if (wasDragging.current && !p.dragging && !reduceMotionNow())
@@ -537,8 +562,6 @@ function GridTile<K extends string>(p: {
     wasDragging.current = p.dragging;
   }, [p.dragging, settle]);
   const style = useAnimatedStyle(() => ({
-    width: bw.value,
-    height: bh.value,
     transform: [{ translateX: bx.value + tx.value }, { translateY: by.value + ty.value }, { scale: 1 + 0.06 * lift.value - 0.03 * settle.value }],
     zIndex: held.value ? 50 : 1,
   }));
@@ -615,15 +638,15 @@ function GridTile<K extends string>(p: {
   const gesture = useExclusiveGestures(useSimultaneousGestures(longPress, pan), tap);
   const f = p.frame;
   return (
-    <Animated.View style={[st.abs, { left: 0, top: 0 }, style, p.hidden && { opacity: 0 }]} testID={p.editing ? `${p.testID}-edit-${k}` : undefined}>
+    <Animated.View style={[st.abs, { left: 0, top: 0, width: p.box.w, height: p.box.h }, style, p.hidden && { opacity: 0 }]} testID={p.editing ? `${p.testID}-edit-${k}` : undefined}>
       <GestureDetector gesture={gesture}>
         <Animated.View collapsable={false} style={{ width: "100%", height: "100%" }} pointerEvents={p.editing ? "box-only" : "auto"}>
           {prev ? (
-            <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, prevStyle]}>
-              {prev}
+            <Animated.View pointerEvents="none" style={[st.abs, { left: 0, top: 0, width: prev.w, height: prev.h, transformOrigin: "left top" }, prevStyle]}>
+              {prev.node}
             </Animated.View>
           ) : null}
-          <Animated.View style={[{ width: "100%", height: "100%" }, fadeStyle]}>{p.children}</Animated.View>
+          <Animated.View style={[{ width: "100%", height: "100%", transformOrigin: "left top" }, newStyle]}>{p.children}</Animated.View>
         </Animated.View>
       </GestureDetector>
       {p.editing && !p.dragging ? (
