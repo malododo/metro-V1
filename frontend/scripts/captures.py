@@ -2074,7 +2074,7 @@ localStorage.setItem("around_open", {json.dumps(json.dumps("0"))});
         off("v13off-1-accueil", "Sans réseau : Horloge choisie, elle reste ; « Hors ligne · envoyé dès le retour du réseau »", "/dashboard", ["mode-clock"])
         off("v13off-2-relance", "Sans réseau, appli rouverte : l'accueil s'ouvre avec ce qui est gardé", "/dashboard", [], reload=True)
         off("v13off-3-ecran", "Sans réseau : Réglages de l'écran (Mon écran) avec le bandeau", "/mon-ecran", [])
-        off("v13off-4-reglages", "Réglages › Hors ligne : zone, Wi-Fi seulement, place prise, supprimer", "/reglages/hors-ligne", [])
+        off("v13off-4-reglages", "Réglages › Hors ligne, ouvert sans réseau : zone, Wi-Fi seulement, place prise, supprimer", "/reglages/hors-ligne", [], reload=True)
     if want("sombre"):
         # Le même accueil en sombre (Réglages › Apparence › Sombre)
         dark = browser.new_context(viewport={"width": 393, "height": 852}, device_scale_factor=2, is_mobile=True, has_touch=True,

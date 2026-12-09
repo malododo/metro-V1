@@ -20,6 +20,8 @@ export default function HorsLigne() {
   useEffect(() => {
     offlineCacheBytes().then(setBytes);
     probeNet();
+    const id = setInterval(probeNet, 20000); // la page reste juste si le réseau part (ou revient) pendant qu'elle est ouverte
+    return () => clearInterval(id);
   }, []);
   return (
     <SubPage title="Hors ligne" testID="settings-offline">
