@@ -615,6 +615,52 @@ localStorage.setItem("around_open", {json.dumps(json.dumps("0"))});
         except Exception as e:  # noqa: BLE001
             done.append(f"vidéo impossible : {e}"[:200])
 
+    if want("v13resize"):
+        # V13 (09/12) : changer la taille d'un raccourci façon HyperOS 4 (la copie suit le doigt en continu), en vidéo
+        try:
+            vctx = browser.new_context(viewport={"width": 393, "height": 852}, device_scale_factor=1, is_mobile=False, has_touch=False,
+                                       locale="fr-FR", timezone_id="Europe/Paris", record_video_dir=str(OUT / "video2"),
+                                       record_video_size={"width": 393, "height": 852})
+            vctx.add_init_script(INIT)
+            page = vctx.new_page()
+            page.goto(f"{APP}/dashboard", wait_until="load", timeout=90000)
+            page.wait_for_timeout(7000)
+            tap(page, "home-tab-telephone", 2500)
+            el = page.locator("[data-testid^='phone-']").filter(has=page.locator("svg")).first
+            bb = el.bounding_box()
+            if bb:
+                page.mouse.move(bb["x"] + bb["width"] / 2, bb["y"] + bb["height"] / 2)
+                page.mouse.down()
+                page.wait_for_timeout(900)
+                page.mouse.up()
+                page.wait_for_timeout(1200)
+                arc = page.get_by_test_id("tile-arc").first.bounding_box()
+                if arc:
+                    x0, y0 = arc["x"] + 20, arc["y"] + 20
+                    page.mouse.move(x0, y0)
+                    page.mouse.down()
+                    for i in range(1, 41):
+                        page.mouse.move(x0 + i * 4, y0 + i * 2.2)
+                        page.wait_for_timeout(30)
+                    page.wait_for_timeout(300)
+                    shot(page, "v13resize-1-pendant", "Pendant le geste : la copie suit le doigt")
+                    for i in range(40, -1, -1):
+                        page.mouse.move(x0 + i * 4, y0 + i * 2.2)
+                        page.wait_for_timeout(30)
+                    page.mouse.up()
+                    page.wait_for_timeout(1200)
+            video = page.video
+            page.close()
+            vctx.close()
+            if video:
+                path = OUT / f"{len(done) + 1:02d}-v13resize.webm"
+                video.save_as(str(path))
+                done.append(f"{path.name} : la vidéo du changement de taille")
+            import shutil
+            shutil.rmtree(OUT / "video2", ignore_errors=True)
+        except Exception as e:  # noqa: BLE001
+            done.append(f"vidéo du changement de taille impossible : {e}"[:200])
+
     if want("v13haut"):
         # V13 (09/12) : sous l'heure, la couleur du bandeau qui s'efface en douceur quand la page défile
         page = open_page(ctx, "/dashboard", 9000)

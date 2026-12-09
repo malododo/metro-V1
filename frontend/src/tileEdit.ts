@@ -20,10 +20,12 @@ export type FocusApi = {
   canStep: (d: -1 | 1) => boolean;
   onStep: (d: -1 | 1) => void;
   onArcMove: (dx: number, dy: number) => void;
+  /** V13 (façon HyperOS 4) : la plus petite et la plus grande taille possibles du raccourci tenu (son cadre visible) */
+  bounds?: () => { minW: number; minH: number; maxW: number; maxH: number };
   onArcEnd: () => void;
   onClose: () => void;
 };
-export type Focus = { owner: TileOwner; key: string; rect: TileRect; frame: TileRect; phase: "lift" | "menu" | "size"; noRoom: boolean; api: FocusApi };
+export type Focus = { owner: TileOwner; key: string; rect: TileRect; frame: TileRect; phase: "lift" | "menu" | "size"; noRoom: boolean; api: FocusApi; live?: boolean };
 type State = { owner: TileOwner | null; canAdd: boolean; onAdd: (() => void) | null; dragging: boolean; focus: Focus | null };
 
 let state: State = { owner: null, canAdd: false, onAdd: null, dragging: false, focus: null };

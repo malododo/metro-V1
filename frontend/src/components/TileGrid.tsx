@@ -18,7 +18,7 @@ import Animated, { Easing, runOnJS, SharedValue, useAnimatedStyle, useSharedValu
 import { haptic, reduceMotionNow } from "@/src/a11y";
 import { Text } from "@/src/components/TText";
 import { t } from "@/src/i18n";
-import { cellAt, fitsAt, freeCells, GridSpec, moveOver, moveTo, pack, place, Pos, posOf, sizeFromDragH } from "@/src/tileGrid";
+import { cellAt, fitsAt, freeCells, GridSpec, moveOver, moveTo, pack, place, Pos, posOf, sizeFromDragH, spanOf } from "@/src/tileGrid";
 import { blockTilePress, Focus, FocusApi, patchTileFocus, setTileDragging, setTileFocus, startTileEdit, stopTileEdit, tileEditState, TileOwner, useTileEdit } from "@/src/tileEdit";
 import { fonts, useTheme } from "@/src/theme";
 
@@ -138,6 +138,19 @@ export function TileGrid<K extends string>(p: TileGridProps<K>) {
       else if (P.current.canRemove) P.current.onRemove(k);
     },
     sizeLabel: () => P.current.sizeName(P.current.sizeOf(k)),
+    bounds: () => {
+      const g = P.current;
+      const dims = (size: number) => {
+        const sp = spanOf(size, g.spec);
+        const w = sp.w * cwRef.current + (sp.w - 1) * g.gapX;
+        const h = sp.h * g.rowH + (sp.h - 1) * g.gapY;
+        const f = g.frameOf(size, w, h);
+        return { w: f.w, h: f.h };
+      };
+      const lo = dims(0);
+      const hi = dims(g.maxSizeOf?.(k) ?? g.spec.maxSize);
+      return { minW: lo.w, minH: lo.h, maxW: Math.max(lo.w, hi.w), maxH: Math.max(lo.h, hi.h) };
+    },
     canStep: (d) => {
       const n = P.current.sizeOf(k) + d;
       return n >= 0 && n <= (P.current.maxSizeOf?.(k) ?? P.current.spec.maxSize) && fits(k, n);
@@ -374,7 +387,7 @@ export function TileGrid<K extends string>(p: TileGridProps<K>) {
                 editing={editing}
                 dragging={dragKey === k}
                 lifted={focus?.key === k && focus.phase === "lift"}
-                hidden={focus?.key === k && (focus.phase === "lift" || focus.phase === "menu")}
+                hidden={focus?.key === k && (focus.phase === "lift" || focus.phase === "menu" || !!focus.live)}
                 svs={svs.current}
                 testID={p.testID}
                 canRemove={p.canRemove}
