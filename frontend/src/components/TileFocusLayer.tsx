@@ -153,23 +153,13 @@ export function TileFocusLayer() {
           })}
         </Animated.View>
       ) : null}
-      {focus.phase === "size" ? (
-        <View style={[st.pillRow, { top: pillTop, left: pillLeft }]} testID="tile-size">
-          {focus.noRoom ? (
-            <View style={st.pill} testID="tile-noroom">
-              <Text style={st.pillText} numberOfLines={1}>{t("Plus de place : retirez-en un")}</Text>
-            </View>
-          ) : (
-            <View style={st.pill}>
-              <Pressable testID="tile-size-minus" hitSlop={8} disabled={!api.canStep(-1)} onPress={() => api.onStep(-1)} style={[st.step, !api.canStep(-1) && { opacity: 0.35 }]}>
-                <Lucide name="minus" size={14} color="#FFFFFF" />
-              </Pressable>
-              <Text style={st.pillText} numberOfLines={1}>{api.sizeLabel()}</Text>
-              <Pressable testID="tile-size-plus" hitSlop={8} onPress={() => api.onStep(1)} style={[st.step, !api.canStep(1) && { opacity: 0.35 }]}>
-                <Lucide name="plus" size={14} color="#FFFFFF" />
-              </Pressable>
-            </View>
-          )}
+      {/* V13 (09/12, Malo : « la pilule ne sert à rien, c'est lourd ») : plus de pilule − taille + pendant qu'on change la
+          taille ; on tire le coin, c'est tout. Seul « Plus de place » reste, quand le raccourci ne tient pas. */}
+      {focus.phase === "size" && focus.noRoom ? (
+        <View pointerEvents="none" style={[st.pillRow, { top: pillTop, left: pillLeft }]} testID="tile-size">
+          <View style={[st.pill, { paddingHorizontal: 12, paddingVertical: 8 }]} testID="tile-noroom">
+            <Text style={st.pillText} numberOfLines={1}>{t("Plus de place : retirez-en un")}</Text>
+          </View>
         </View>
       ) : null}
       {interactive ? (
@@ -194,6 +184,5 @@ const st = StyleSheet.create({
   pillRow: { position: "absolute", width: 190, alignItems: "center" },
   pill: { flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: "#1C1C1E", borderRadius: 18, paddingHorizontal: 6, paddingVertical: 5, shadowColor: "#000", shadowOpacity: 0.25, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 10 },
   pillText: { fontFamily: fonts.semibold, fontSize: 13.5, color: "#FFFFFF", paddingHorizontal: 4 },
-  step: { width: 26, height: 26, borderRadius: 13, backgroundColor: "#3A3A3C", alignItems: "center", justifyContent: "center" },
   arc: { position: "absolute", width: 40, height: 40, zIndex: 30 },
 });
