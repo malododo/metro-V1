@@ -3785,5 +3785,7 @@ const T: Record<string, string> = {
   "Le nom du train et son numéro ne se chevauchent plus, et les trains vont jusqu’en bas de l’écran.": "Název vlaku a číslo se už nepřekrývají a vlaky sahají až dolů.",
   "Plus de ligne en haut des accueils": "Už žádná čára nahoře na úvodních stránkách",
   "La bande sous l’heure n’apparaît qu’une fois le bandeau passé dessous. Et plus de liseré blanc autour de l’aperçu.": "Pruh pod hodinami se objeví až po projetí banneru pod ním. A kolem náhledu už není bílý okraj.",
+  "Le coin des raccourcis suit le doigt": "Roh zkratky sleduje prst",
+  "Pour agrandir ou réduire : l’arc reste sous le doigt, et la taille ne grésille plus au bord d’une case.": "Zvětšení či zmenšení: oblouk zůstává pod prstem a velikost už na okraji políčka nebliká.",
 };
 export default T;

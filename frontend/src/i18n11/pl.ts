@@ -3785,5 +3785,7 @@ const T: Record<string, string> = {
   "Le nom du train et son numéro ne se chevauchent plus, et les trains vont jusqu’en bas de l’écran.": "Nazwa i numer pociągu już się nie nakładają, a pociągi sięgają do dołu ekranu.",
   "Plus de ligne en haut des accueils": "Koniec z linią u góry ekranów głównych",
   "La bande sous l’heure n’apparaît qu’une fois le bandeau passé dessous. Et plus de liseré blanc autour de l’aperçu.": "Pasek pod zegarem pojawia się dopiero, gdy baner przejdzie pod nim. I koniec z białą obwódką wokół podglądu.",
+  "Le coin des raccourcis suit le doigt": "Róg skrótu podąża za palcem",
+  "Pour agrandir ou réduire : l’arc reste sous le doigt, et la taille ne grésille plus au bord d’une case.": "Zmiana rozmiaru: łuk zostaje pod palcem, a rozmiar nie migocze już na granicy pola.",
 };
 export default T;

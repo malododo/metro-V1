@@ -3785,5 +3785,7 @@ const T: Record<string, string> = {
   "Le nom du train et son numéro ne se chevauchent plus, et les trains vont jusqu’en bas de l’écran.": "Назва й номер потяга більше не накладаються, а потяги сягають низу екрана.",
   "Plus de ligne en haut des accueils": "Більше немає смуги вгорі головних екранів",
   "La bande sous l’heure n’apparaît qu’une fois le bandeau passé dessous. Et plus de liseré blanc autour de l’aperçu.": "Смуга під годинником з’являється, лише коли банер пройшов під нею. І більше немає білої облямівки довкола попереднього перегляду.",
+  "Le coin des raccourcis suit le doigt": "Кут ярлика стежить за пальцем",
+  "Pour agrandir ou réduire : l’arc reste sous le doigt, et la taille ne grésille plus au bord d’une case.": "Щоб змінити розмір: дуга лишається під пальцем, а розмір більше не мерехтить на межі клітинки.",
 };
 export default T;

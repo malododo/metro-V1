@@ -3785,5 +3785,7 @@ const T: Record<string, string> = {
   "Le nom du train et son numéro ne se chevauchent plus, et les trains vont jusqu’en bas de l’écran.": "Numele și numărul trenului nu se mai suprapun, iar trenurile ajung până jos.",
   "Plus de ligne en haut des accueils": "Nicio linie sus pe paginile de start",
   "La bande sous l’heure n’apparaît qu’une fois le bandeau passé dessous. Et plus de liseré blanc autour de l’aperçu.": "Banda de sub oră apare doar după ce bannerul a trecut pe sub ea. Și nicio margine albă în jurul previzualizării.",
+  "Le coin des raccourcis suit le doigt": "Colțul scurtăturii urmează degetul",
+  "Pour agrandir ou réduire : l’arc reste sous le doigt, et la taille ne grésille plus au bord d’une case.": "Pentru mărire sau micșorare: arcul rămâne sub deget, iar mărimea nu mai pâlpâie la marginea unei căsuțe.",
 };
 export default T;

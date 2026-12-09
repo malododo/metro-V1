@@ -3785,5 +3785,7 @@ const T: Record<string, string> = {
   "Le nom du train et son numéro ne se chevauchent plus, et les trains vont jusqu’en bas de l’écran.": "Junan nimi ja numero eivät enää mene päällekkäin, ja junat ulottuvat alas asti.",
   "Plus de ligne en haut des accueils": "Ei enää viivaa etusivujen yläreunassa",
   "La bande sous l’heure n’apparaît qu’une fois le bandeau passé dessous. Et plus de liseré blanc autour de l’aperçu.": "Kellon alla oleva kaista näkyy vasta, kun banneri on mennyt sen alle. Eikä esikatselun ympärillä ole enää valkoista reunaa.",
+  "Le coin des raccourcis suit le doigt": "Pikakuvakkeen kulma seuraa sormea",
+  "Pour agrandir ou réduire : l’arc reste sous le doigt, et la taille ne grésille plus au bord d’une case.": "Koon muutos: kaari pysyy sormen alla, eikä koko enää välky ruudun reunalla.",
 };
 export default T;

@@ -3785,5 +3785,7 @@ const T: Record<string, string> = {
   "Le nom du train et son numéro ne se chevauchent plus, et les trains vont jusqu’en bas de l’écran.": "Tågets namn och nummer överlappar inte längre, och tågen når ända ner.",
   "Plus de ligne en haut des accueils": "Ingen linje överst på startsidorna",
   "La bande sous l’heure n’apparaît qu’une fois le bandeau passé dessous. Et plus de liseré blanc autour de l’aperçu.": "Remsan under klockan visas först när bannern har glidit under den. Och ingen vit kant runt förhandsvisningen.",
+  "Le coin des raccourcis suit le doigt": "Genvägens hörn följer fingret",
+  "Pour agrandir ou réduire : l’arc reste sous le doigt, et la taille ne grésille plus au bord d’une case.": "För att ändra storlek: bågen stannar under fingret och storleken flimrar inte längre vid kanten av en ruta.",
 };
 export default T;

@@ -3785,5 +3785,7 @@ const T: Record<string, string> = {
   "Le nom du train et son numéro ne se chevauchent plus, et les trains vont jusqu’en bas de l’écran.": "El nom del tren i el número ja no se superposen, i els trens arriben fins a baix.",
   "Plus de ligne en haut des accueils": "Ja no hi ha cap línia a dalt dels inicis",
   "La bande sous l’heure n’apparaît qu’une fois le bandeau passé dessous. Et plus de liseré blanc autour de l’aperçu.": "La franja sota l’hora només apareix quan la banda hi ha passat per sota. I ja no hi ha vora blanca al voltant de la previsualització.",
+  "Le coin des raccourcis suit le doigt": "La cantonada de les dreceres segueix el dit",
+  "Pour agrandir ou réduire : l’arc reste sous le doigt, et la taille ne grésille plus au bord d’une case.": "Per ampliar o reduir: l’arc es queda sota el dit i la mida ja no parpelleja a la vora d’una casella.",
 };
 export default T;
