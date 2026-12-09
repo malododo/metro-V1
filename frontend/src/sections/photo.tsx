@@ -10,7 +10,7 @@ import { useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, View } from "react-native";
 import { Text } from "@/src/components/TText";
 
-import { PhotoWhen, pictureSource, removePhoto, removeWeekPhotos, updateDevice, uploadPhoto, uploadWeekPhotos, useDevice, weekPhotoIndex } from "@/src/api";
+import { PhotoWhen, pictureSource, removePhoto, removeWeekPhotos, queueDevice, uploadPhoto, uploadWeekPhotos, useDevice, weekPhotoIndex } from "@/src/api";
 import { useLabo } from "@/src/labo";
 import { Group, Row, SubPage, TINT, useGrouped } from "@/src/components/IosList";
 import { QuietHoursSheet } from "@/src/components/QuietHoursSheet";
@@ -53,7 +53,7 @@ export default function Photo() {
   // le planning change tout de suite à l'écran, puis part au serveur
   const setWhen = (patch: { photo_when?: PhotoWhen; photo_start?: string; photo_end?: string }) => {
     if (device) qc.setQueryData(["device"], { ...device, ...patch });
-    updateDevice(patch).catch(() => qc.invalidateQueries({ queryKey: ["device"] }));
+    queueDevice(patch).catch(() => qc.invalidateQueries({ queryKey: ["device"] }));
   };
 
   useEffect(() => {

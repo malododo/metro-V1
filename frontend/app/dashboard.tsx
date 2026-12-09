@@ -109,13 +109,16 @@ function SyncLine({ lastSeen, paired, onBand }: { lastSeen: string | null; paire
 
 // V10, point 7 : la seule trace du hors ligne à l'accueil. Rien à toucher : l'appli réessaie toute seule, les réglages
 // changés entre-temps partent au retour du réseau (« Envoi à l'écran… »).
+// V13, point 7 : un réglage changé hors ligne (un autre écran choisi en glissant…) attend le retour du réseau, et la
+// ligne le dit
 function OfflineLine({ onBand }: { onBand?: boolean }) {
   const s = useStyles();
+  const pending = usePendingWrites();
   return (
     <View style={s.sync} testID="dashboard-offline">
       <View style={[s.syncDot, { backgroundColor: TINT.orange }]} />
       <Text style={[s.syncText, onBand && { color: "rgba(255,255,255,0.85)" }]} numberOfLines={1}>
-        Hors ligne
+        {pending ? t("Hors ligne · envoyé dès le retour du réseau") : t("Hors ligne")}
       </Text>
     </View>
   );

@@ -5,6 +5,8 @@ import React from "react";
 import { haversine } from "@/src/geo";
 import { getLang, t } from "@/src/i18n";
 import { pinKind, pinTarget } from "@/src/pinStatus";
+import { setNetDown } from "@/src/netState";
+import { startOfflineCache } from "@/src/offlineCache";
 import { singleFlight } from "@/src/singleFlight";
 import { queryClient } from "@/src/query-client";
 export const queryClientRef = () => queryClient;
@@ -794,11 +796,18 @@ export async function api<T = any>(path: string, init?: RequestInit & { timeout?
     const target = pinTarget(path) ?? deviceIdMem;
     const pin = target ? await getPin(target) : "";
     const tok = await getToken();
-    const res = await fetch(`${BASE}${path}`, {
-      ...init,
-      signal: ctrl.signal,
-      headers: { "Content-Type": "application/json", ...(pin ? { "X-Pin": pin } : {}), ...(tok ? { Authorization: `Bearer ${tok}` } : {}), ...(init?.headers || {}) },
-    });
+    let res: Response;
+    try {
+      res = await fetch(`${BASE}${path}`, {
+        ...init,
+        signal: ctrl.signal,
+        headers: { "Content-Type": "application/json", ...(pin ? { "X-Pin": pin } : {}), ...(tok ? { Authorization: `Bearer ${tok}` } : {}), ...(init?.headers || {}) },
+      });
+    } catch (e) {
+      setNetDown(true); // V13, point 7 : pas de réponse du tout (réseau coupé, serveur injoignable)
+      throw e;
+    }
+    setNetDown(false);
     if (!res.ok) {
       let detail = "";
       try {
@@ -872,6 +881,7 @@ async function loadCachedDevice(): Promise<Device | null> {
 // (Offre gratuite de Render : le serveur s'endort après 15 min et met jusqu'à une minute à se réveiller.)
 export async function primeFromCache() {
   if (BACKEND) fetch(`${BACKEND}/health`).catch(() => undefined); // on le réveille dès l'ouverture
+  await startOfflineCache().catch(() => undefined); // V13, point 7 : le reste de l'appli, gardé pour le hors ligne
   const d = await loadCachedDevice();
   if (!d) return;
   queryClient.setQueryData(["device"], d, { updatedAt: 1 }); // « périmé » : rechargé aussitôt en arrière-plan
@@ -895,7 +905,14 @@ export function useDeviceId() {
 export async function fetchDevice(): Promise<Device> {
   const id = await ensureDeviceId();
   try {
+    // V13, point 7 : les réglages changés hors ligne partent d'abord ; s'il en reste en attente, l'appli garde ce qu'elle
+    // montre (sinon l'objet relu au retour du réseau remettait l'ancien écran le temps de l'envoi)
+    if (ops?.length) await flushWrites().catch(() => false);
     const d = await api<Device>(`/devices/${id}`, { method: "POST" });
+    if (ops?.length) {
+      const c = await loadCachedDevice();
+      if (c && c.device_id === d.device_id) return c;
+    }
     await cacheDevice(d);
     setSearchBias(homeAddress(d)); // 8.0 : les adresses cherchées autour de chez vous d'abord
     return d;
@@ -1512,12 +1529,42 @@ async function enqueue(op: Op, optimistic?: (d: Device) => Device) {
   // la même demande déjà en attente (même ligne, même lieu) : seule la dernière compte
   const i = q.findIndex((o) => o.key === op.key && o.method === op.method);
   // (deux changements d'une même ligne à la suite — lieu puis visibilité… — se cumulent au lieu de s'écraser)
-  if (i >= 0 && op.method === "PUT" && q[i].body && op.body && typeof q[i].body === "object") q[i] = { ...op, body: { ...(q[i].body as object), ...(op.body as object) } };
+  if (i >= 0 && op.method === "PUT" && q[i].body && op.body && typeof q[i].body === "object") {
+    const a = q[i].body as Record<string, any>;
+    const b = op.body as Record<string, any>;
+    const body = { ...a, ...b };
+    if (a.profile && b.profile) body.profile = { ...a.profile, ...b.profile }; // V13 : deux réglages d'un même trajet
+    q[i] = { ...op, body };
+  }
   else if (i >= 0 && op.method !== "DELETE") q[i] = op;
   else q.push(op);
   await saveOps();
   notify();
   return flushWrites();
+}
+// V13, point 7 (toute l'appli hors ligne) : un réglage de l'objet changé sans réseau n'est plus annulé. Il reste à
+// l'écran, est gardé sur le téléphone et part tout seul au retour du réseau, dans la même file que les lieux et les
+// lignes (« Hors ligne · envoyé dès le retour du réseau »). Avant, l'appli relisait l'objet et remettait l'ancien
+// réglage : glisser vers un autre écran sans réseau faisait revenir l'aperçu en arrière.
+// Les gestes « à l'instant » (son d'essai, rafraîchir, pause de n minutes, code PIN…) ne sont pas gardés : ils
+// n'auraient plus de sens une heure plus tard.
+const NOW_ONLY = ["sound_test", "clean_now", "firmware_update", "new_pin", "pause_minutes", "night_skip_minutes", "show_qr"];
+export const isOfflineError = (e: unknown) =>
+  !isPinError(e) && (!(e instanceof ApiError) || e.status >= 500 || e.status === 408 || e.status === 429);
+export async function queueDevice(body: Parameters<typeof updateDevice>[0]): Promise<Device | null> {
+  try {
+    return await updateDevice(body);
+  } catch (e) {
+    if (!isOfflineError(e) || NOW_ONLY.some((k) => k in body)) throw e;
+    const id = await ensureDeviceId();
+    const { profile_key, profile, ...top } = body;
+    await enqueue({ key: profile_key ? `device:profile:${profile_key}` : "device", method: "PUT", path: `/devices/${id}`, body }, (d) => {
+      const n = { ...d, ...(top as object) } as Device;
+      if (profile_key && profile) n.profiles = { ...n.profiles, [profile_key]: { ...n.profiles[profile_key], ...profile } };
+      return n;
+    });
+    return null;
+  }
 }
 function structuredCloneSafe<T>(x: T): T {
   return JSON.parse(JSON.stringify(x));

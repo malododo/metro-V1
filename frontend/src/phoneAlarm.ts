@@ -20,7 +20,7 @@ import {
   setAlarmRules,
 } from "@/modules/app-icon";
 import { logAlarm, setAlarmStatus, AlarmEventSource, alarmStatus } from "@/src/alarmLog";
-import { Alarm, api, ApiError, cacheDevice, DEFAULT_ALARM, Device, ensureDeviceId, MAX_ALARMS, PinError, updateDevice } from "@/src/api";
+import { Alarm, api, ApiError, cacheDevice, DEFAULT_ALARM, Device, ensureDeviceId, MAX_ALARMS, PinError, queueDevice } from "@/src/api";
 import { queryClient } from "@/src/query-client";
 import { storage } from "@/src/utils/storage";
 
@@ -272,7 +272,7 @@ export async function saveAlarmList(next: Alarm10[], prev: Alarm10[]): Promise<{
   let saved = false;
   let why: string | undefined;
   try {
-    await updateDevice({ alarms: next });
+    await queueDevice({ alarms: next });
     saved = true;
   } catch (e) {
     why = failReason(e);

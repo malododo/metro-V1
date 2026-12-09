@@ -3739,5 +3739,18 @@ const T: Record<string, string> = {
   "La carte s’ouvre en douceur depuis un lieu": "Harta se deschide lin dintr-un loc",
   "Un fondu uni passe devant le temps que la carte arrive au lieu : plus de scintillement.": "O estompare uniformă acoperă harta până ajunge la loc: fără pâlpâire.",
   "Exemple avec deux cases : votre écran n’en a qu’une, la séparation se verra dès qu’il en aura deux.": "Exemplu cu două blocuri: ecranul dvs. are doar unul, separarea se va vedea când vor fi două.",
+  "Hors ligne · envoyé dès le retour du réseau": "Offline · se trimite când revine rețeaua",
+  "Zone": "Zonă",
+  "Autour de mes lieux": "În jurul locurilor mele",
+  "Ma ville": "Orașul meu",
+  "Toute la région": "Toată regiunea",
+  "Supprimer la carte hors ligne": "Șterge harta offline",
+  "Toute l’appli": "Toată aplicația",
+  "L’accueil, Mon écran, les horaires prévus et les itinéraires déjà cherchés s’ouvrent sans réseau. Ce qui doit partir vers l’écran attend le retour du réseau.": "Acasă, Ecranul meu, orele programate și traseele deja căutate se deschid fără rețea. Ce trebuie trimis pe ecran așteaptă revenirea rețelei.",
+  "Réseau": "Rețea",
+  "En attente d’envoi": "În așteptarea trimiterii",
+  "Données gardées": "Date păstrate",
+  "Supprimer les données gardées": "Șterge datele păstrate",
+  "Source des horaires": "Sursa orarelor",
 };
 export default T;

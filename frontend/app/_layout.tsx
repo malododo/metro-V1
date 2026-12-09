@@ -13,6 +13,7 @@ import { KeyboardProvider } from "react-native-keyboard-controller";
 import { CarteHost } from "@/src/map/CarteHost";
 import { ErrorBoundary } from "@/src/components/error-boundary";
 import { installCrashHandlers, sendCrashes, setCrashPlace } from "@/src/crash";
+import { subscribeNet } from "@/src/netState";
 import { ensureDeviceId, flushWrites, isPinError, pendingCount, primeFromCache, setPin, syncTile, useDevice } from "@/src/api";
 import { registerBackground, syncAll } from "@/src/background";
 import { loadLabo } from "@/src/labo";
@@ -176,6 +177,10 @@ function useForegroundSync() {
     const retry = setInterval(() => {
       if (pendingCount()) flushWrites().catch(() => undefined);
     }, 20000);
+    // V13, point 7 : la file part dès que le serveur répond de nouveau (sans attendre les 20 s)
+    const back = subscribeNet((down) => {
+      if (!down && pendingCount()) setTimeout(() => flushWrites().catch(() => undefined), 300);
+    });
     const sub = AppState.addEventListener("change", (st) => {
       if (st === "active") {
         syncAll().catch(() => undefined);
@@ -196,6 +201,7 @@ function useForegroundSync() {
       clearTimeout(crashes);
       clearTimeout(upd);
       clearInterval(retry);
+      back();
       sub.remove();
       tap?.remove();
     };

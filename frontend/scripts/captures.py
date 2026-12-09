@@ -2048,6 +2048,33 @@ localStorage.setItem("around_open", {json.dumps(json.dumps("0"))});
             sep(f"v13sep-{k}", f"Séparation (idée A) : « {label} » choisi, l'aperçu le montre", [f"separations-{k}"])
         for k, label in [("discret", "Traits"), ("relief", "Relief"), ("pointille", "Pointillés"), ("etiquette", "Étiquettes")]:
             sep(f"v13sep-{k}", f"Autres styles : « {label} »", ["separations-more", f"separations-{k}"])
+    if want("v13off"):
+        # V13, point 7 : toute l'appli hors ligne. L'appli est ouverte avec le réseau, puis le réseau est coupé (toutes les
+        # demandes au serveur échouent) : on change d'écran, on rouvre l'appli, on ouvre Réglages › Hors ligne
+        def off(name, note, route, steps, reload=False):
+            try:
+                c2 = browser.new_context(viewport={"width": 393, "height": 852}, device_scale_factor=2, is_mobile=True, has_touch=True,
+                                         locale="fr-FR", timezone_id="Europe/Paris")
+                c2.add_init_script(INIT)
+                page = c2.new_page()
+                page.goto(f"{APP}{route}", wait_until="load", timeout=90000)
+                page.wait_for_timeout(7000)
+                page.route(re.compile(r".*/api/.*"), lambda r, *_: r.abort())
+                if reload:
+                    page.reload(wait_until="load", timeout=90000)
+                    page.wait_for_timeout(7000)
+                for tid in steps:
+                    tap(page, tid, 1500)
+                page.wait_for_timeout(9000)  # la relecture de l'objet (avant : elle remettait l'ancien écran)
+                shot(page, name, note)
+                c2.close()
+            except Exception as e:  # noqa: BLE001
+                done.append(f"{name} impossible : {e}"[:200])
+
+        off("v13off-1-accueil", "Sans réseau : Horloge choisie, elle reste ; « Hors ligne · envoyé dès le retour du réseau »", "/dashboard", ["mode-clock"])
+        off("v13off-2-relance", "Sans réseau, appli rouverte : l'accueil s'ouvre avec ce qui est gardé", "/dashboard", [], reload=True)
+        off("v13off-3-ecran", "Sans réseau : Réglages de l'écran (Mon écran) avec le bandeau", "/mon-ecran", [])
+        off("v13off-4-reglages", "Réglages › Hors ligne : zone, Wi-Fi seulement, place prise, supprimer", "/reglages/hors-ligne", [])
     if want("sombre"):
         # Le même accueil en sombre (Réglages › Apparence › Sombre)
         dark = browser.new_context(viewport={"width": 393, "height": 852}, device_scale_factor=2, is_mobile=True, has_touch=True,

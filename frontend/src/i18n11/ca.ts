@@ -3739,5 +3739,18 @@ const T: Record<string, string> = {
   "La carte s’ouvre en douceur depuis un lieu": "El mapa s’obre suaument des d’un lloc",
   "Un fondu uni passe devant le temps que la carte arrive au lieu : plus de scintillement.": "Una fosa llisa tapa el mapa mentre arriba al lloc: sense parpelleig.",
   "Exemple avec deux cases : votre écran n’en a qu’une, la séparation se verra dès qu’il en aura deux.": "Exemple amb dos blocs: la teva pantalla només en té un, la separació es veurà quan en tingui dos.",
+  "Hors ligne · envoyé dès le retour du réseau": "Sense connexió · s'enviarà quan torni la xarxa",
+  "Zone": "Zona",
+  "Autour de mes lieux": "Al voltant dels meus llocs",
+  "Ma ville": "La meva ciutat",
+  "Toute la région": "Tota la regió",
+  "Supprimer la carte hors ligne": "Esborra el mapa sense connexió",
+  "Toute l’appli": "Tota l’app",
+  "L’accueil, Mon écran, les horaires prévus et les itinéraires déjà cherchés s’ouvrent sans réseau. Ce qui doit partir vers l’écran attend le retour du réseau.": "L’inici, La meva pantalla, els horaris previstos i els itineraris ja cercats s’obren sense xarxa. El que ha d’anar a la pantalla espera que torni la xarxa.",
+  "Réseau": "Xarxa",
+  "En attente d’envoi": "Pendent d’enviar",
+  "Données gardées": "Dades desades",
+  "Supprimer les données gardées": "Esborra les dades desades",
+  "Source des horaires": "Font dels horaris",
 };
 export default T;

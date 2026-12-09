@@ -25,7 +25,7 @@ import {
   ResolvedWidget,
   SCREEN_PRESETS,
   ScreenPreset,
-  updateDevice,
+  queueDevice,
   useDevice,
   VelibStation,
   WEATHER_MODE_LABEL,
@@ -201,7 +201,7 @@ export default function ScreenEditor() {
     const prev = layout;
     setLayout(next);
     try {
-      await updateDevice({ profile_key: profileKey, profile: { [field]: next } });
+      await queueDevice({ profile_key: profileKey, profile: { [field]: next } });
       dash.refetch();
     } catch {
       setLayout(prev);
@@ -678,7 +678,7 @@ export default function ScreenEditor() {
             testID="weekend-enabled-toggle"
             label="Écran différent le week-end"
             value={!!profile?.weekend_enabled}
-            onChange={(v) => updateDevice({ profile_key: profileKey, profile: { weekend_enabled: v } }).catch(() => setMsg("Enregistrement impossible"))}
+            onChange={(v) => queueDevice({ profile_key: profileKey, profile: { weekend_enabled: v } }).catch(() => setMsg("Enregistrement impossible"))}
           />
         </Group>
       ) : null}
@@ -749,7 +749,7 @@ export default function ScreenEditor() {
               })()}
               onChange={(v: CardStyle) => {
                 setCardsNow(v);
-                updateDevice({ home_cards: v })
+                queueDevice({ home_cards: v })
                   .then(() => dash.refetch())
                   .catch(() => (setCardsNow(null), setMsg("Enregistrement impossible")));
               }}
@@ -783,7 +783,7 @@ export default function ScreenEditor() {
           sub={isHome ? "Agenda, météo, tâches et anniversaires" : "1 à 4 transports, réglés dans la page Transport"}
           danger
           chevron={false}
-          onPress={() => updateDevice({ profile_key: profileKey, profile: { [field]: null } }).then(() => {
+          onPress={() => queueDevice({ profile_key: profileKey, profile: { [field]: null } }).then(() => {
             setLayout(null);
             dash.refetch();
           }).catch(() => setMsg("Enregistrement impossible"))}

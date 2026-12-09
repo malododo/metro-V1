@@ -3739,5 +3739,18 @@ const T: Record<string, string> = {
   "La carte s’ouvre en douceur depuis un lieu": "Kartet åpner mykt fra et sted",
   "Un fondu uni passe devant le temps que la carte arrive au lieu : plus de scintillement.": "En ensfarget overgang dekker kartet mens det kommer til stedet: ingen flimring.",
   "Exemple avec deux cases : votre écran n’en a qu’une, la séparation se verra dès qu’il en aura deux.": "Eksempel med to felt: skjermen din har bare ett, skillet vises så snart det er to.",
+  "Hors ligne · envoyé dès le retour du réseau": "Frakoblet · sendes når nettet er tilbake",
+  "Zone": "Område",
+  "Autour de mes lieux": "Rundt stedene mine",
+  "Ma ville": "Byen min",
+  "Toute la région": "Hele regionen",
+  "Supprimer la carte hors ligne": "Slett frakoblet kart",
+  "Toute l’appli": "Hele appen",
+  "L’accueil, Mon écran, les horaires prévus et les itinéraires déjà cherchés s’ouvrent sans réseau. Ce qui doit partir vers l’écran attend le retour du réseau.": "Hjem, Min skjerm, planlagte tider og ruter du allerede har søkt, åpnes uten nett. Det som skal til skjermen, venter til nettet er tilbake.",
+  "Réseau": "Nettverk",
+  "En attente d’envoi": "Venter på sending",
+  "Données gardées": "Lagrede data",
+  "Supprimer les données gardées": "Slett lagrede data",
+  "Source des horaires": "Kilde for tider",
 };
 export default T;

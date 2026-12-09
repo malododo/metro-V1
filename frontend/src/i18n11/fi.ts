@@ -3739,5 +3739,18 @@ const T: Record<string, string> = {
   "La carte s’ouvre en douceur depuis un lieu": "Kartta avautuu sujuvasti paikasta",
   "Un fondu uni passe devant le temps que la carte arrive au lieu : plus de scintillement.": "Tasainen häivytys peittää kartan, kun se siirtyy paikkaan: ei välkkymistä.",
   "Exemple avec deux cases : votre écran n’en a qu’une, la séparation se verra dès qu’il en aura deux.": "Esimerkki kahdella ruudulla: näytölläsi on vain yksi, erottelu näkyy, kun niitä on kaksi.",
+  "Hors ligne · envoyé dès le retour du réseau": "Offline · lähetetään, kun verkko palaa",
+  "Zone": "Alue",
+  "Autour de mes lieux": "Paikkojeni ympäristö",
+  "Ma ville": "Kaupunkini",
+  "Toute la région": "Koko alue",
+  "Supprimer la carte hors ligne": "Poista offline-kartta",
+  "Toute l’appli": "Koko sovellus",
+  "L’accueil, Mon écran, les horaires prévus et les itinéraires déjà cherchés s’ouvrent sans réseau. Ce qui doit partir vers l’écran attend le retour du réseau.": "Etusivu, Oma näyttö, aikataulut ja jo haetut reitit aukeavat ilman verkkoa. Näytölle menevä odottaa, kunnes verkko palaa.",
+  "Réseau": "Verkko",
+  "En attente d’envoi": "Odottaa lähetystä",
+  "Données gardées": "Tallennetut tiedot",
+  "Supprimer les données gardées": "Poista tallennetut tiedot",
+  "Source des horaires": "Aikataulujen lähde",
 };
 export default T;

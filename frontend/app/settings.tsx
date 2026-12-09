@@ -78,14 +78,14 @@ export default function Settings() {
             <Lucide name="chevron-right" size={18} color={colors.border} />
           </PressableScale>
           {/* V11 (D13 · D16, maquette « reglages-v11 ») : quatre familles courtes, chaque réglage à un seul endroit */}
-          <Group title="Mes transports" footer={live === false ? "Les minutes affichées sont inventées : touchez Horaires et carte pour voir pourquoi et comment corriger." : undefined}>
+          <Group title="Mes transports" footer={live === false ? "Les minutes affichées sont inventées : touchez Horaires pour voir pourquoi et comment corriger." : undefined}>
             <Row testID="row-places" icon="map-pin" tint={TINT.teal} label="Mes lieux" value={places ? `${places}` : undefined} onPress={() => router.push("/departs")} />
             <Row testID="row-notifications" icon="bell" tint={TINT.red} label="Notifications" value={preset ? NOTIF_PRESET_LABEL[preset] : "Sur mesure"} onPress={() => router.push("/reglages/notifications")} />
             <Row
               testID="row-server"
               icon="map"
               tint={TINT.orange}
-              label="Horaires et carte"
+              label="Horaires"
               value={stErr ? "Injoignable" : st ? (live ? "À jour" : "Démo") : "…"}
               onPress={() => router.push("/reglages/donnees")}
             />
@@ -98,6 +98,8 @@ export default function Settings() {
 
           <Group title="L’appli">
             <Row testID="row-widgets" icon="layout-dashboard" tint={TINT.indigo} label="Widgets" onPress={() => router.push("/widgets")} />
+            {/* V13, point 7 : toute l'appli sans réseau (la carte gardée, ce qui attend d'être envoyé) */}
+            <Row testID="row-offline" icon="wifi-off" tint={TINT.gray} label="Hors ligne" onPress={() => router.push("/reglages/hors-ligne" as any)} />
             <AppearanceRow />
             {/* V11 (maquettes des réglages) : la langue et l'accessibilité, chacune sa ligne */}
             <Row testID="row-accessibility" icon="accessibility" tint={TINT.blue} label="Accessibilité" onPress={() => router.push("/reglages/accessibilite")} />

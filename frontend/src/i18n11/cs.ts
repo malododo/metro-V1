@@ -3739,5 +3739,18 @@ const T: Record<string, string> = {
   "La carte s’ouvre en douceur depuis un lieu": "Mapa se z místa otevírá plynule",
   "Un fondu uni passe devant le temps que la carte arrive au lieu : plus de scintillement.": "Jednobarevné prolnutí zakryje mapu, než dorazí na místo: bez blikání.",
   "Exemple avec deux cases : votre écran n’en a qu’une, la séparation se verra dès qu’il en aura deux.": "Příklad se dvěma bloky: vaše obrazovka má jen jeden, oddělení uvidíte, jakmile budou dva.",
+  "Hors ligne · envoyé dès le retour du réseau": "Offline · odešle se po návratu sítě",
+  "Zone": "Oblast",
+  "Autour de mes lieux": "Okolí mých míst",
+  "Ma ville": "Moje město",
+  "Toute la région": "Celý region",
+  "Supprimer la carte hors ligne": "Smazat offline mapu",
+  "Toute l’appli": "Celá aplikace",
+  "L’accueil, Mon écran, les horaires prévus et les itinéraires déjà cherchés s’ouvrent sans réseau. Ce qui doit partir vers l’écran attend le retour du réseau.": "Domů, Moje obrazovka, plánované časy a už hledané trasy se otevřou bez sítě. Co má jít na obrazovku, počká na návrat sítě.",
+  "Réseau": "Síť",
+  "En attente d’envoi": "Čeká na odeslání",
+  "Données gardées": "Uložená data",
+  "Supprimer les données gardées": "Smazat uložená data",
+  "Source des horaires": "Zdroj jízdních řádů",
 };
 export default T;

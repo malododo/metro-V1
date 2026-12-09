@@ -9,17 +9,17 @@ import { Platform, View } from "react-native";
 import { WebView } from "react-native-webview";
 
 import { BACKEND, homeAddress, useDevice } from "@/src/api";
-import { Group, Row, SubPage, TINT, ToggleRow } from "@/src/components/IosList";
+import { Group, MenuRow, Row, SubPage, TINT, ToggleRow } from "@/src/components/IosList";
 import { Text } from "@/src/components/TText";
 import { locale, t } from "@/src/i18n";
 import { PRELOAD_BASE, preloadHtml } from "@/src/map/preload";
 import { nativeMapAvailable } from "@/src/map/NativeMap";
-import { nativePreload } from "@/src/map/nativePreload";
+import { nativePreload, OfflineZone } from "@/src/map/nativePreload";
 import { fonts, useTheme } from "@/src/theme";
 import { storage } from "@/src/utils/storage";
 
 const KEY = "map_offline";
-type Saved = { on: boolean; wifi: boolean; at?: number; bytes?: number; items?: number };
+type Saved = { on: boolean; wifi: boolean; zone?: OfflineZone; at?: number; bytes?: number; items?: number };
 const WEEK = 7 * 86400000;
 const mb = (b?: number) => `${Math.max(0, Math.round((b ?? 0) / 1048576))} Mo`;
 
@@ -53,9 +53,9 @@ export default function MapSettings() {
   const useNative = nativeMapAvailable;
   const onMsgRef = useRef<(raw: string) => void>(() => undefined);
   const nat = useMemo(
-    () => (useNative && home && loaded ? nativePreload({ api: `${BACKEND}/api`, lat: home.lat, lon: home.lon, wifiOnly: s.wifi }, (m) => onMsgRef.current(JSON.stringify(m))) : null),
+    () => (useNative && home && loaded ? nativePreload({ api: `${BACKEND}/api`, lat: home.lat, lon: home.lon, wifiOnly: s.wifi, zone: s.zone ?? "region" }, (m) => onMsgRef.current(JSON.stringify(m))) : null),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [useNative, loaded, home?.lat, home?.lon, s.wifi],
+    [useNative, loaded, home?.lat, home?.lon, s.wifi, s.zone],
   );
   const send = (m: object) => (nat ? nat.send(m as any) : web.current?.injectJavaScript(`window.qh(${JSON.stringify(m)});true;`));
   const onMsg = (raw: string) => {
@@ -101,6 +101,23 @@ export default function MapSettings() {
           }}
         />
         {prog ? <Row testID="map-offline-progress" icon="loader" tint={TINT.teal} label="Téléchargement" value={`${pct} %`} chevron={false} /> : null}
+        {/* V13, point 7 : la zone gardée ; en changer refait le téléchargement */}
+        <MenuRow<OfflineZone>
+          testID="map-offline-zone"
+          icon="map"
+          tint={TINT.teal}
+          label="Zone"
+          value={s.zone ?? "region"}
+          options={[
+            { value: "lieux", label: t("Autour de mes lieux") },
+            { value: "ville", label: t("Ma ville") },
+            { value: "region", label: t("Toute la région") },
+          ]}
+          onChange={(zone) => {
+            save({ ...s, zone, at: s.on ? undefined : s.at });
+            setNote(null);
+          }}
+        />
         <ToggleRow testID="map-offline-wifi" icon="wifi" tint={TINT.green} label="Seulement en Wi-Fi" value={s.wifi} onChange={(wifi) => save({ ...s, wifi })} />
         {s.on && when && !prog ? <Row testID="map-offline-at" icon="refresh-cw" tint={TINT.gray} label="Mise à jour" value={when} chevron={false} onPress={() => send({ type: "start" })} /> : null}
         <Row testID="map-offline-size" icon="hard-drive" tint={TINT.gray} label="Espace utilisé" value={mb(s.bytes)} chevron={false} />
@@ -115,7 +132,7 @@ export default function MapSettings() {
       <Group>
         <Row
           testID="map-offline-clear"
-          label="Vider la carte"
+          label="Supprimer la carte hors ligne"
           danger
           chevron={false}
           onPress={() => (send({ type: "clear" }), save({ ...s, on: false, at: undefined, bytes: 0 }), setProg(null))}

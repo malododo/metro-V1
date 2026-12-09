@@ -18,9 +18,9 @@ import {
   MAX_EXTRAS,
   Profile,
   ProfileKey,
+  queueDevice,
   ScreenSchedule,
   Toggles,
-  updateDevice,
   useDevice,
 } from "@/src/api";
 import { clockData } from "@/src/components/EinkClock";
@@ -94,7 +94,7 @@ export function useMetro() {
     if (!device) return;
     qc.setQueryData(["device"], { ...device, profiles: { ...device.profiles, [profileKey]: { ...device.profiles[profileKey], ...patch } } });
     try {
-      await updateDevice({ profile_key: profileKey, profile: patch });
+      await queueDevice({ profile_key: profileKey, profile: patch }); // V13 : sans réseau, gardé et envoyé au retour
     } catch {
       qc.invalidateQueries({ queryKey: ["device"] });
     } finally {
@@ -103,11 +103,11 @@ export function useMetro() {
   };
 
   // Réglages de l'objet : mis à jour tout de suite à l'écran, puis enregistrés
-  const patchDevice = async (local: Partial<Device>, body: Parameters<typeof updateDevice>[0]) => {
+  const patchDevice = async (local: Partial<Device>, body: Parameters<typeof queueDevice>[0]) => {
     if (!device) return;
     qc.setQueryData(["device"], { ...device, ...local });
     try {
-      await updateDevice(body);
+      await queueDevice(body); // V13, point 7 : sans réseau, l'écran choisi reste et part au retour du réseau
     } catch {
       qc.invalidateQueries({ queryKey: ["device"] });
     } finally {
@@ -166,7 +166,7 @@ export function useMetro() {
       return;
     }
     qc.setQueryData(["device"], { ...device, active_profile: k });
-    await updateDevice({ active_profile: k }).catch(() => {});
+    await queueDevice({ active_profile: k }).catch(() => {});
   };
   const refresh = () => Promise.all([dash.refetch(), qc.invalidateQueries({ queryKey: ["device"] })]);
 

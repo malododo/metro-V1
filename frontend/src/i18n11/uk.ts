@@ -3739,5 +3739,18 @@ const T: Record<string, string> = {
   "La carte s’ouvre en douceur depuis un lieu": "Мапа плавно відкривається з місця",
   "Un fondu uni passe devant le temps que la carte arrive au lieu : plus de scintillement.": "Однотонне затемнення закриває мапу, доки вона переходить до місця: без мерехтіння.",
   "Exemple avec deux cases : votre écran n’en a qu’une, la séparation se verra dès qu’il en aura deux.": "Приклад із двома блоками: на вашому екрані лише один, розділення буде видно, щойно їх стане два.",
+  "Hors ligne · envoyé dès le retour du réseau": "Офлайн · надішлемо, щойно з'явиться мережа",
+  "Zone": "Зона",
+  "Autour de mes lieux": "Навколо моїх місць",
+  "Ma ville": "Моє місто",
+  "Toute la région": "Увесь регіон",
+  "Supprimer la carte hors ligne": "Видалити офлайн-карту",
+  "Toute l’appli": "Увесь застосунок",
+  "L’accueil, Mon écran, les horaires prévus et les itinéraires déjà cherchés s’ouvrent sans réseau. Ce qui doit partir vers l’écran attend le retour du réseau.": "Головна, Мій екран, розклад і вже знайдені маршрути відкриваються без мережі. Те, що має йти на екран, чекає на повернення мережі.",
+  "Réseau": "Мережа",
+  "En attente d’envoi": "Очікує надсилання",
+  "Données gardées": "Збережені дані",
+  "Supprimer les données gardées": "Видалити збережені дані",
+  "Source des horaires": "Джерело розкладу",
 };
 export default T;

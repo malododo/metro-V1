@@ -24,7 +24,10 @@ const around = (lat: number, lon: number, km: number): [number, number, number, 
   return [lon - dlo, lat - dla, lon + dlo, lat + dla];
 };
 
-export function nativePreload(o: { api: string; lat: number; lon: number; wifiOnly: boolean }, post: (m: any) => void) {
+// V13, point 7 (Réglages › Hors ligne) : la zone gardée — autour de mes lieux (12 km), ma ville (25 km) ou toute la région
+// du réseau (l'Île-de-France entière à Paris) ; « Seulement en Wi-Fi » attend vraiment le Wi-Fi
+export type OfflineZone = "lieux" | "ville" | "region";
+export function nativePreload(o: { api: string; lat: number; lon: number; wifiOnly: boolean; zone?: OfflineZone }, post: (m: any) => void) {
   const OM = ML?.OfflineManager;
   let stop = false;
   let busy = false;
@@ -48,6 +51,10 @@ export function nativePreload(o: { api: string; lat: number; lon: number; wifiOn
       if (!OM) post({ type: "error", why: "pas de moteur natif" });
       return;
     }
+    if (o.wifiOnly && !onWifi()) {
+      post({ type: "wait" }); // « En attente du Wi-Fi. »
+      return;
+    }
     busy = true;
     stop = false;
     try {
@@ -55,12 +62,12 @@ export function nativePreload(o: { api: string; lat: number; lon: number; wifiOn
       // la page Réglages garde l'interrupteur (le moteur natif ne dit pas le type de réseau ici)
       // le réseau entier et les arrêts de la région, dans la réserve de la carte native
       const nu = `${o.api}/map/network?lat=${o.lat.toFixed(2)}&lon=${o.lon.toFixed(2)}`;
-      let box = around(o.lat, o.lon, 25);
+      let box = around(o.lat, o.lon, o.zone === "lieux" ? 12 : 25);
       try {
         const t = await (await fetch(nu)).text();
         const d = JSON.parse(t);
         if (!d.loading) diskPut(nu, t);
-        if (Array.isArray(d.bbox) && d.bbox.length === 4) box = d.bbox;
+        if ((o.zone ?? "region") === "region" && Array.isArray(d.bbox) && d.bbox.length === 4) box = d.bbox;
       } catch {}
       try {
         const su = stopsUrl(o.api, o.lat, o.lon);

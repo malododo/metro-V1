@@ -3739,5 +3739,18 @@ const T: Record<string, string> = {
   "La carte s’ouvre en douceur depuis un lieu": "Ο χάρτης ανοίγει ομαλά από ένα μέρος",
   "Un fondu uni passe devant le temps que la carte arrive au lieu : plus de scintillement.": "Ένα απλό σβήσιμο καλύπτει τον χάρτη μέχρι να φτάσει στο μέρος: χωρίς τρεμόπαιγμα.",
   "Exemple avec deux cases : votre écran n’en a qu’une, la séparation se verra dès qu’il en aura deux.": "Παράδειγμα με δύο πλαίσια: η οθόνη σας έχει μόνο ένα, ο διαχωρισμός θα φανεί μόλις γίνουν δύο.",
+  "Hors ligne · envoyé dès le retour du réseau": "Εκτός σύνδεσης · θα σταλεί με την επιστροφή του δικτύου",
+  "Zone": "Περιοχή",
+  "Autour de mes lieux": "Γύρω από τα μέρη μου",
+  "Ma ville": "Η πόλη μου",
+  "Toute la région": "Όλη η περιοχή",
+  "Supprimer la carte hors ligne": "Διαγραφή χάρτη εκτός σύνδεσης",
+  "Toute l’appli": "Όλη η εφαρμογή",
+  "L’accueil, Mon écran, les horaires prévus et les itinéraires déjà cherchés s’ouvrent sans réseau. Ce qui doit partir vers l’écran attend le retour du réseau.": "Η αρχική, η Οθόνη μου, τα προγραμματισμένα δρομολόγια και οι διαδρομές που ήδη αναζήτησες ανοίγουν χωρίς δίκτυο. Ό,τι πρέπει να σταλεί στην οθόνη περιμένει την επιστροφή του δικτύου.",
+  "Réseau": "Δίκτυο",
+  "En attente d’envoi": "Σε αναμονή αποστολής",
+  "Données gardées": "Αποθηκευμένα δεδομένα",
+  "Supprimer les données gardées": "Διαγραφή αποθηκευμένων δεδομένων",
+  "Source des horaires": "Πηγή δρομολογίων",
 };
 export default T;

@@ -8,7 +8,7 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import { Pressable, View } from "react-native";
 
-import { api, ensureDeviceId, updateDevice, useDevice } from "@/src/api";
+import { api, ensureDeviceId, queueDevice, useDevice } from "@/src/api";
 import { iosAlert } from "@/src/components/Dialog";
 import { Group, MenuOption, MenuRow, Row, SubPage, TINT, ToggleRow, useGrouped } from "@/src/components/IosList";
 import { Text, TextInput } from "@/src/components/TText";
@@ -67,7 +67,7 @@ export default function Notifs() {
 
   const patch = (p: Record<string, unknown>) => {
     if (device) qc.setQueryData(["device"], { ...device, ...p });
-    updateDevice(p as any).catch(() => qc.invalidateQueries({ queryKey: ["device"] }));
+    queueDevice(p as any).catch(() => qc.invalidateQueries({ queryKey: ["device"] }));
   };
   const reload = () => {
     m.refetch();

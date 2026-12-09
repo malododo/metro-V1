@@ -10,6 +10,7 @@ import RA, { FadeIn, FadeOut, LayoutAnimationConfig, LinearTransition } from "re
 import { haptic, reduceMotionNow } from "@/src/a11y";
 import { DUR } from "@/src/motion";
 import { stillFrame } from "@/src/motion";
+import { OfflineStrip } from "@/src/components/OfflineStrip";
 import { ScrollLock } from "@/src/components/ScrollLock";
 import { useKeyboardLift } from "@/src/components/Sheet";
 import { PressableScale, Toggle } from "@/src/components/ui";
@@ -441,6 +442,7 @@ function FullPage({ title, back = "Réglages", children, testID, right, bleed, l
         {/* V12 (point 22) : une page qui commence par son propre haut (Mise à jour : OptiGo Quai sur les lignes) n'a pas de grand titre */}
         {noTitle || fixedTitle ? null : <Animated.Text style={[s.title, bleed && { marginHorizontal: 16 }, { opacity: fade, transform: [{ scale: grow }], transformOrigin: "left center" } as any]}>{t(title)}</Animated.Text>}
         {lead ? <Text style={[s.lead, bleed && { marginHorizontal: 16 }]} testID="subpage-lead">{t(lead)}</Text> : null}
+        <OfflineStrip inset={bleed ? 16 : 0} />
         {action ? (
           <PressableScale testID={action.testID ?? "subpage-action"} onPress={action.onPress} scaleTo={0.97} style={[s.action, bleed && { marginHorizontal: 16 }, { backgroundColor: colors.brandPrimary }]}>
             {action.icon ? <Lucide name={action.icon as any} size={18} color={colors.onBrandPrimary} /> : null}

@@ -3739,5 +3739,18 @@ const T: Record<string, string> = {
   "La carte s’ouvre en douceur depuis un lieu": "Mapa otwiera się płynnie z miejsca",
   "Un fondu uni passe devant le temps que la carte arrive au lieu : plus de scintillement.": "Jednolite przejście zakrywa mapę, gdy przesuwa się do miejsca: bez migotania.",
   "Exemple avec deux cases : votre écran n’en a qu’une, la séparation se verra dès qu’il en aura deux.": "Przykład z dwoma blokami: twój ekran ma tylko jeden, podział będzie widać, gdy będą dwa.",
+  "Hors ligne · envoyé dès le retour du réseau": "Offline · wyślemy po powrocie sieci",
+  "Zone": "Obszar",
+  "Autour de mes lieux": "Wokół moich miejsc",
+  "Ma ville": "Moje miasto",
+  "Toute la région": "Cały region",
+  "Supprimer la carte hors ligne": "Usuń mapę offline",
+  "Toute l’appli": "Cała aplikacja",
+  "L’accueil, Mon écran, les horaires prévus et les itinéraires déjà cherchés s’ouvrent sans réseau. Ce qui doit partir vers l’écran attend le retour du réseau.": "Ekran główny, Mój ekran, rozkłady i wyszukane już trasy otwierają się bez sieci. To, co ma trafić na ekran, czeka na powrót sieci.",
+  "Réseau": "Sieć",
+  "En attente d’envoi": "Oczekuje na wysłanie",
+  "Données gardées": "Zapisane dane",
+  "Supprimer les données gardées": "Usuń zapisane dane",
+  "Source des horaires": "Źródło rozkładów",
 };
 export default T;
