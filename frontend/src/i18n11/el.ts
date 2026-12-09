@@ -3862,5 +3862,7 @@ const T: Record<string, string> = {
   "Pour changer la taille, un cadre suit le doigt et le raccourci change par crans. Accessibilité › Vitesse des animations. Widgets passe dans Mes transports.": "Για αλλαγή μεγέθους, ένα πλαίσιο ακολουθεί το δάχτυλο και η συντόμευση αλλάζει σε βήματα. Προσβασιμότητα › Ταχύτητα κινούμενων εικόνων. Τα widgets μεταφέρθηκαν στις Μετακινήσεις μου.",
   "La bulle de l’objet toujours là": "Η φούσκα της συσκευής πάντα εκεί",
   "Batterie et version toujours affichées, le bouton seulement s’il y a une mise à jour. L’accueil ne reste plus entre deux écrans.": "Μπαταρία και έκδοση πάντα ορατές, το κουμπί μόνο όταν υπάρχει ενημέρωση. Η αρχική δεν κολλάει πια ανάμεσα σε δύο οθόνες.",
+  "La taille des raccourcis, comme sur HyperOS 4": "Το μέγεθος των συντομεύσεων, όπως στο HyperOS 4",
+  "Tire l’arc : passé la moitié d’une case, le raccourci prend la taille suivante en douceur, son contenu change en fondu et les autres se rangent. L’arc reste au coin.": "Τράβηξε το τόξο: μετά από μισό κελί η συντόμευση παίρνει ομαλά το επόμενο μέγεθος, το περιεχόμενο αλλάζει με σβήσιμο και οι άλλες κάνουν χώρο. Το τόξο μένει στη γωνία.",
 };
 export default T;

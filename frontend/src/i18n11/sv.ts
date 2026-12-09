@@ -3862,5 +3862,7 @@ const T: Record<string, string> = {
   "Pour changer la taille, un cadre suit le doigt et le raccourci change par crans. Accessibilité › Vitesse des animations. Widgets passe dans Mes transports.": "När du ändrar storlek följer en ram fingret och genvägen ändras stegvis. Tillgänglighet › Animationshastighet. Widgetar har flyttats till Mina resor.",
   "La bulle de l’objet toujours là": "Enhetens bubbla alltid synlig",
   "Batterie et version toujours affichées, le bouton seulement s’il y a une mise à jour. L’accueil ne reste plus entre deux écrans.": "Batteri och version visas alltid, knappen bara vid en uppdatering. Startsidan fastnar inte längre mellan två skärmar.",
+  "La taille des raccourcis, comme sur HyperOS 4": "Genvägarnas storlek som på HyperOS 4",
+  "Tire l’arc : passé la moitié d’une case, le raccourci prend la taille suivante en douceur, son contenu change en fondu et les autres se rangent. L’arc reste au coin.": "Dra i bågen: efter en halv ruta får genvägen mjukt nästa storlek, innehållet tonar över och de andra flyttar på sig. Bågen stannar i hörnet.",
 };
 export default T;

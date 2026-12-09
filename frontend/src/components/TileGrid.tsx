@@ -25,7 +25,10 @@ import { fonts, useTheme } from "@/src/theme";
 export type Frame = { x: number; y: number; w: number; h: number };
 type Box = Frame;
 // V13 (point 11) : une animation épurée : les raccourcis glissent à leur place en 0,22 s et s'arrêtent net, sans rebond
-const SETTLE = { duration: DUR.small, easing: Easing.out(Easing.cubic) }; // V13 (point 20) : la vitesse « petit changement »
+// V13 (point 20) : la vitesse « petit changement » ; 9/12 : lue à chaque fois (Vitesse des animations), et un peu plus
+// longue, comme le dossier qui change de taille dans la vidéo HyperOS 4 de Malo (environ 0,22 s, ralenti à la fin)
+const SETTLE_EASE = Easing.out(Easing.cubic);
+const settleCfg = () => ({ duration: Math.round(DUR.small * 1.15), easing: SETTLE_EASE });
 
 export type TileGridProps<K extends string> = {
   owner: TileOwner;
@@ -319,8 +322,8 @@ export function TileGrid<K extends string>(p: TileGridProps<K>) {
       sv.tx.value = vx - b.x;
       sv.ty.value = vy - b.y;
       // V13 (point 11) : au lâcher, il se pose simplement à sa place (pas de ressort ni de rebond)
-      sv.tx.value = reduceMotionNow() ? 0 : withTiming(0, SETTLE);
-      sv.ty.value = reduceMotionNow() ? 0 : withTiming(0, SETTLE);
+      sv.tx.value = reduceMotionNow() ? 0 : withTiming(0, settleCfg());
+      sv.ty.value = reduceMotionNow() ? 0 : withTiming(0, settleCfg());
     }
     haptic("light");
     dragRef.current = null;
@@ -489,10 +492,11 @@ function GridTile<K extends string>(p: {
     }
     if (p.dragging) return; // celle qu'on tient reste sous le doigt ; elle se pose au lâcher
     const now = reduceMotionNow();
-    bx.value = now ? p.box.x : withTiming(p.box.x, SETTLE);
-    by.value = now ? p.box.y : withTiming(p.box.y, SETTLE);
-    bw.value = now ? p.box.w : withTiming(p.box.w, SETTLE);
-    bh.value = now ? p.box.h : withTiming(p.box.h, SETTLE);
+    const cfg = settleCfg();
+    bx.value = now ? p.box.x : withTiming(p.box.x, cfg);
+    by.value = now ? p.box.y : withTiming(p.box.y, cfg);
+    bw.value = now ? p.box.w : withTiming(p.box.w, cfg);
+    bh.value = now ? p.box.h : withTiming(p.box.h, cfg);
   }, [p.box.x, p.box.y, p.box.w, p.box.h]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     lift.value = reduceMotionNow() ? (p.lifted || p.dragging ? 1 : 0) : withTiming(p.lifted || p.dragging ? 1 : 0, { duration: 180 });
@@ -500,17 +504,32 @@ function GridTile<K extends string>(p: {
   // V12.5.8 (Malo : « une vraiment petite animation » quand il se pose) : au lâcher, le raccourci s'enfonce à peine
   // (3 %) puis revient à sa taille, en 0,26 s, sans ressort
   const settle = useSharedValue(0);
-  // V12.5.9 (« quand j'augmente et je réduis la taille, ça grésille ») : le dessin d'un raccourci change d'un coup avec sa
-  // taille pendant que son cadre glisse ; il s'efface à peine et revient (0,22 s) pour que le changement soit doux
-  const fade = useSharedValue(1);
+  // 9/12 (vidéo HyperOS 4 de Malo, image par image) : quand la taille change, la case grandit ou rapetisse en douceur
+  // (son fond s'étire avec elle) et son contenu passe d'une mise en page à l'autre en fondu enchaîné : l'ancien dessin
+  // s'efface pendant que le nouveau apparaît, les deux dans la case qui bouge. Plus de clignotement de toute la case.
+  const fadeIn = useSharedValue(1);
+  const fadeOut = useSharedValue(0);
   const lastSize = useRef(`${Math.round(p.box.w)}x${Math.round(p.box.h)}`);
+  const lastChildren = useRef<React.ReactNode>(p.children);
+  const [prev, setPrev] = useState<React.ReactNode>(null);
   useEffect(() => {
-    const k = `${Math.round(p.box.w)}x${Math.round(p.box.h)}`;
-    if (k === lastSize.current) return;
-    lastSize.current = k;
-    if (!reduceMotionNow()) fade.value = withSequence(withTiming(0.35, { duration: 70 }), withTiming(1, { duration: 150, easing: Easing.out(Easing.quad) }));
-  }, [p.box.w, p.box.h, fade]);
-  const fadeStyle = useAnimatedStyle(() => ({ opacity: fade.value }));
+    const key = `${Math.round(p.box.w)}x${Math.round(p.box.h)}`;
+    const before = lastChildren.current;
+    lastChildren.current = p.children;
+    if (key === lastSize.current) return;
+    lastSize.current = key;
+    if (reduceMotionNow()) return;
+    const d = Math.round(DUR.small * 1.15);
+    setPrev(before);
+    fadeOut.value = 1;
+    fadeOut.value = withTiming(0, { duration: Math.round(d * 0.7), easing: SETTLE_EASE }, (done) => {
+      if (done) runOnJS(setPrev)(null);
+    });
+    fadeIn.value = 0;
+    fadeIn.value = withTiming(1, { duration: d, easing: SETTLE_EASE });
+  }, [p.box.w, p.box.h, p.children]); // eslint-disable-line react-hooks/exhaustive-deps
+  const fadeStyle = useAnimatedStyle(() => ({ opacity: fadeIn.value }));
+  const prevStyle = useAnimatedStyle(() => ({ opacity: fadeOut.value }));
   const wasDragging = useRef(false);
   useEffect(() => {
     if (wasDragging.current && !p.dragging && !reduceMotionNow())
@@ -598,8 +617,13 @@ function GridTile<K extends string>(p: {
   return (
     <Animated.View style={[st.abs, { left: 0, top: 0 }, style, p.hidden && { opacity: 0 }]} testID={p.editing ? `${p.testID}-edit-${k}` : undefined}>
       <GestureDetector gesture={gesture}>
-        <Animated.View collapsable={false} style={[{ width: "100%", height: "100%" }, fadeStyle]} pointerEvents={p.editing ? "box-only" : "auto"}>
-          {p.children}
+        <Animated.View collapsable={false} style={{ width: "100%", height: "100%" }} pointerEvents={p.editing ? "box-only" : "auto"}>
+          {prev ? (
+            <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, prevStyle]}>
+              {prev}
+            </Animated.View>
+          ) : null}
+          <Animated.View style={[{ width: "100%", height: "100%" }, fadeStyle]}>{p.children}</Animated.View>
         </Animated.View>
       </GestureDetector>
       {p.editing && !p.dragging ? (

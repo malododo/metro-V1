@@ -8,13 +8,13 @@ import Lucide from "@react-native-vector-icons/lucide";
 import React, { useEffect, useRef, useState } from "react";
 import { BackHandler, Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
 import { GestureDetector, usePanGesture } from "react-native-gesture-handler";
-import Animated, { runOnJS, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
+import Animated, { Easing, runOnJS, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import Svg, { Path } from "react-native-svg";
 
 import { reduceMotionNow } from "@/src/a11y";
 import { Text } from "@/src/components/TText";
 import { t } from "@/src/i18n";
-import { closeTileFocus, patchTileFocus, TileAction, useTileEdit } from "@/src/tileEdit";
+import { closeTileFocus, TileAction, useTileEdit } from "@/src/tileEdit";
 import { fonts, useTheme } from "@/src/theme";
 
 const MENU: { key: TileAction; label: string; icon: string; danger?: boolean }[] = [
@@ -45,120 +45,48 @@ export function TileFocusLayer() {
   const menuStyle = useAnimatedStyle(() => ({ opacity: appear.value, transform: [{ scale: 0.94 + 0.06 * appear.value }] }));
   const liftStyle = useAnimatedStyle(() => ({ transform: [{ scale: 1 + 0.06 * Math.min(1, appear.value * 1.6) }] }));
   const api = focus?.api;
-  // V13 (09/12, 2e version — Malo : « totalement bugué, base-toi sur HyperOS 4 widgets ») : comme les widgets de
-  // HyperOS, pendant qu'on tire le coin, un CADRE blanc suit le doigt en continu (borné entre la plus petite et la plus
-  // grande taille) ; le vrai raccourci, lui, reste visible et passe d'une taille à l'autre par crans, les voisins se
-  // rangent. Au lâcher, le cadre se pose sur le raccourci et s'efface. Plus de copie du contenu étirée par-dessus
-  // (c'était elle qui clignotait et se décalait). Tout le cadre est calculé sur le fil de l'affichage.
-  const lx = useSharedValue(0); // le cadre au départ du geste (gauche, haut, largeur, hauteur), dans la couche
-  const ly = useSharedValue(0);
-  const lw = useSharedValue(0);
-  const lh = useSharedValue(0);
-  const tx = useSharedValue(0); // le déplacement du doigt
-  const ty = useSharedValue(0);
-  const gx = useSharedValue(0); // le cadre de la taille d'aujourd'hui
+  // V13 (09/12, 3e version, d'après la vidéo HyperOS 4 de Malo regardée image par image) : pendant qu'on tire l'arc,
+  // RIEN ne suit le doigt. Tant qu'il n'a pas franchi la moitié d'une case, rien ne bouge ; dès qu'il la franchit, la
+  // case passe à la taille suivante en douceur (0,22 s, ralenti à la fin), son contenu change en fondu enchaîné et les
+  // voisins se rangent. L'arc reste accroché au coin de la case et bouge AVEC elle, au même rythme (pas sous le doigt).
+  const gx = useSharedValue(0); // le cadre de la case (dans la couche) : l'arc est à son coin bas-droit
   const gy = useSharedValue(0);
   const gw = useSharedValue(1);
   const gh = useSharedValue(1);
-  const minW = useSharedValue(0);
-  const minH = useSharedValue(0);
-  const maxW = useSharedValue(9999);
-  const maxH = useSharedValue(9999);
-  const holding = useSharedValue(0);
-  const liveSV = useSharedValue(0); // 1 du début du geste jusqu'à ce que la copie soit posée
   const apiRef = useRef(api);
   apiRef.current = api;
   const arcMove = React.useCallback((dx: number, dy: number) => apiRef.current?.onArcMove(dx, dy), []);
   const arcEnd = React.useCallback(() => apiRef.current?.onArcEnd(), []);
-  const setLive = React.useCallback((on: boolean) => {
-    if (on) {
-      const b = apiRef.current?.bounds?.();
-      if (b) {
-        minW.value = b.minW;
-        minH.value = b.minH;
-        maxW.value = b.maxW;
-        maxH.value = b.maxH;
-      }
-    }
-    patchTileFocus({ live: on });
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const arc = usePanGesture({
     minDistance: 0,
-    onActivate: () => {
-      "worklet";
-      holding.value = 1;
-      liveSV.value = 1;
-      // le geste part du cadre tel qu'il est maintenant (y compris s'il glissait encore vers sa place)
-      lx.value = gx.value;
-      ly.value = gy.value;
-      lw.value = gw.value;
-      lh.value = gh.value;
-      tx.value = 0;
-      ty.value = 0;
-      runOnJS(setLive)(true);
-    },
     onUpdate: (e) => {
       "worklet";
-      tx.value = e.translationX;
-      ty.value = e.translationY;
       runOnJS(arcMove)(e.translationX, e.translationY);
     },
     onDeactivate: () => {
       "worklet";
-      holding.value = 0;
-      // la copie part de là où le doigt l'a laissée et glisse jusqu'à la taille choisie
-      lw.value = Math.min(maxW.value, Math.max(minW.value, lw.value + tx.value));
-      lh.value = Math.min(maxH.value, Math.max(minH.value, lh.value + ty.value));
-      tx.value = 0;
-      ty.value = 0;
-      lx.value = withTiming(gx.value, { duration: DUR.small });
-      ly.value = withTiming(gy.value, { duration: DUR.small });
-      lw.value = withTiming(gw.value, { duration: DUR.small });
-      lh.value = withTiming(gh.value, { duration: DUR.small }, (done) => {
-        if (done && !holding.value) {
-          // posé sur le raccourci, le cadre s'efface
-          liveSV.value = withTiming(0, { duration: DUR.small }, (d2) => {
-            if (d2 && !holding.value) runOnJS(setLive)(false);
-          });
-        }
-      });
       runOnJS(arcEnd)();
     },
   });
-  // la taille vivante : celle du doigt, bornée
-  const liveW = () => {
-    "worklet";
-    return Math.min(maxW.value, Math.max(minW.value, lw.value + tx.value));
-  };
-  const liveH = () => {
-    "worklet";
-    return Math.min(maxH.value, Math.max(minH.value, lh.value + ty.value));
-  };
-  const live = !!focus?.live;
-  const arcStyle = useAnimatedStyle(() => {
-    const on = liveSV.value > 0;
-    const x = on ? lx.value + liveW() : gx.value + gw.value;
-    const y = on ? ly.value + liveH() : gy.value + gh.value;
-    return { transform: [{ translateX: x - 30 }, { translateY: y - 30 }] };
-  });
-  const liveStyle = useAnimatedStyle(() => ({ left: lx.value - 4, top: ly.value - 4, width: liveW() + 8, height: liveH() + 8, opacity: liveSV.value }));
+  const arcStyle = useAnimatedStyle(() => ({ transform: [{ translateX: gx.value + gw.value - 30 }, { translateY: gy.value + gh.value - 30 }] }));
   const focusId = focus ? `${focus.owner}:${focus.key}` : "";
   const shownFor = useRef("");
   // le cadre de la taille d'aujourd'hui (dans la couche) ; doigt levé, tout y va
   const goal = focus ? { x: focus.rect.x - origin.x + focus.frame.x, y: focus.rect.y - origin.y + focus.frame.y, w: focus.frame.w, h: focus.frame.h } : null;
   React.useLayoutEffect(() => {
     if (!goal) return;
-    if (shownFor.current !== focusId || holding.value) {
+    if (shownFor.current !== focusId || reduceMotionNow()) {
       shownFor.current = focusId;
       gx.value = goal.x;
       gy.value = goal.y;
       gw.value = goal.w;
       gh.value = goal.h;
     } else {
-      gx.value = withTiming(goal.x, { duration: DUR.small });
-      gy.value = withTiming(goal.y, { duration: DUR.small });
-      gw.value = withTiming(goal.w, { duration: DUR.small });
-      gh.value = withTiming(goal.h, { duration: DUR.small });
+      const cfg = { duration: Math.round(DUR.small * 1.15), easing: Easing.out(Easing.cubic) }; // comme la case (TileGrid)
+      gx.value = withTiming(goal.x, cfg);
+      gy.value = withTiming(goal.y, cfg);
+      gw.value = withTiming(goal.w, cfg);
+      gh.value = withTiming(goal.h, cfg);
     }
   }, [goal?.x, goal?.y, goal?.w, goal?.h, focusId]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -214,10 +142,6 @@ export function TileFocusLayer() {
           </View>
         </View>
       ) : null}
-      {live ? (
-        // le cadre qui suit le doigt, par-dessus le vrai raccourci (qui change de taille par crans)
-        <Animated.View pointerEvents="none" style={[st.live, { borderRadius: api.radius + 4 }, liveStyle]} testID="tile-live" />
-      ) : null}
       {interactive ? (
         <GestureDetector gesture={arc}>
           <Animated.View collapsable={false} hitSlop={14} style={[st.arc, { left: 0, top: 0 }, arcStyle]} testID="tile-arc" accessibilityRole="adjustable" accessibilityLabel={t("Changer la taille")}>
@@ -241,5 +165,4 @@ const st = StyleSheet.create({
   pill: { flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: "#1C1C1E", borderRadius: 18, paddingHorizontal: 6, paddingVertical: 5, shadowColor: "#000", shadowOpacity: 0.25, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 10 },
   pillText: { fontFamily: fonts.semibold, fontSize: 13.5, color: "#FFFFFF", paddingHorizontal: 4 },
   arc: { position: "absolute", width: 40, height: 40, zIndex: 30 },
-  live: { position: "absolute", zIndex: 20, borderWidth: 2.5, borderColor: "#FFFFFF", backgroundColor: "rgba(255,255,255,0.16)", shadowColor: "#000", shadowOpacity: 0.18, shadowRadius: 6, shadowOffset: { width: 0, height: 2 }, elevation: 3 },
 });

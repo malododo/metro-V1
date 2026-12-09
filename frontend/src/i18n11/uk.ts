@@ -3862,5 +3862,7 @@ const T: Record<string, string> = {
   "Pour changer la taille, un cadre suit le doigt et le raccourci change par crans. Accessibilité › Vitesse des animations. Widgets passe dans Mes transports.": "Під час зміни розміру рамка йде за пальцем, а ярлик змінюється кроками. Доступність › Швидкість анімацій. Віджети перенесено до «Мій транспорт».",
   "La bulle de l’objet toujours là": "Плашка пристрою завжди на місці",
   "Batterie et version toujours affichées, le bouton seulement s’il y a une mise à jour. L’accueil ne reste plus entre deux écrans.": "Батарея і версія видно завжди, кнопка — лише коли є оновлення. Головний екран більше не застрягає між двома екранами.",
+  "La taille des raccourcis, comme sur HyperOS 4": "Розмір ярликів як у HyperOS 4",
+  "Tire l’arc : passé la moitié d’une case, le raccourci prend la taille suivante en douceur, son contenu change en fondu et les autres se rangent. L’arc reste au coin.": "Тягни дугу: після половини клітинки ярлик плавно набуває наступного розміру, вміст змінюється з розчиненням, інші звільняють місце. Дуга лишається в куті.",
 };
 export default T;

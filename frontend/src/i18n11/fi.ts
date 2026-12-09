@@ -3862,5 +3862,7 @@ const T: Record<string, string> = {
   "Pour changer la taille, un cadre suit le doigt et le raccourci change par crans. Accessibilité › Vitesse des animations. Widgets passe dans Mes transports.": "Kokoa muutettaessa kehys seuraa sormea ja pikakuvake muuttuu askelittain. Saavutettavuus › Animaatioiden nopeus. Widgetit siirtyivät kohtaan Omat kulkuyhteydet.",
   "La bulle de l’objet toujours là": "Laitteen kupla näkyy aina",
   "Batterie et version toujours affichées, le bouton seulement s’il y a une mise à jour. L’accueil ne reste plus entre deux écrans.": "Akku ja versio näkyvät aina, painike vain päivityksen tullessa. Aloitusnäyttö ei enää jää kahden näytön väliin.",
+  "La taille des raccourcis, comme sur HyperOS 4": "Pikakuvakkeiden koko kuten HyperOS 4:ssä",
+  "Tire l’arc : passé la moitié d’une case, le raccourci prend la taille suivante en douceur, son contenu change en fondu et les autres se rangent. L’arc reste au coin.": "Vedä kaaresta: puolen ruudun jälkeen pikakuvake vaihtuu pehmeästi seuraavaan kokoon, sisältö liukuu uuteen ja muut väistävät. Kaari pysyy kulmassa.",
 };
 export default T;

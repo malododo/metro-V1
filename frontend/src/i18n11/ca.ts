@@ -3862,5 +3862,7 @@ const T: Record<string, string> = {
   "Pour changer la taille, un cadre suit le doigt et le raccourci change par crans. Accessibilité › Vitesse des animations. Widgets passe dans Mes transports.": "Per canviar la mida, un marc segueix el dit i la drecera canvia per passos. Accessibilitat › Velocitat de les animacions. Ginys passa a Els meus transports.",
   "La bulle de l’objet toujours là": "La bombolla de l’objecte sempre visible",
   "Batterie et version toujours affichées, le bouton seulement s’il y a une mise à jour. L’accueil ne reste plus entre deux écrans.": "Bateria i versió sempre visibles, el botó només si hi ha actualització. L’inici ja no es queda entre dues pantalles.",
+  "La taille des raccourcis, comme sur HyperOS 4": "La mida de les dreceres, com a HyperOS 4",
+  "Tire l’arc : passé la moitié d’une case, le raccourci prend la taille suivante en douceur, son contenu change en fondu et les autres se rangent. L’arc reste au coin.": "Estira l’arc: passada mitja casella, la drecera agafa suaument la mida següent, el contingut canvia amb una fosa i les altres s’aparten. L’arc es queda a la cantonada.",
 };
 export default T;

@@ -3862,5 +3862,7 @@ const T: Record<string, string> = {
   "Pour changer la taille, un cadre suit le doigt et le raccourci change par crans. Accessibilité › Vitesse des animations. Widgets passe dans Mes transports.": "Pentru a schimba mărimea, un cadru urmează degetul și scurtătura se schimbă în trepte. Accesibilitate › Viteza animațiilor. Widgeturile trec la Transporturile mele.",
   "La bulle de l’objet toujours là": "Bula obiectului mereu vizibilă",
   "Batterie et version toujours affichées, le bouton seulement s’il y a une mise à jour. L’accueil ne reste plus entre deux écrans.": "Bateria și versiunea mereu afișate, butonul doar când există o actualizare. Ecranul principal nu mai rămâne între două ecrane.",
+  "La taille des raccourcis, comme sur HyperOS 4": "Mărimea scurtăturilor, ca pe HyperOS 4",
+  "Tire l’arc : passé la moitié d’une case, le raccourci prend la taille suivante en douceur, son contenu change en fondu et les autres se rangent. L’arc reste au coin.": "Trage de arc: după jumătate de căsuță, scurtătura trece lin la mărimea următoare, conținutul se schimbă prin estompare, iar celelalte fac loc. Arcul rămâne în colț.",
 };
 export default T;

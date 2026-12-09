@@ -3862,5 +3862,7 @@ const T: Record<string, string> = {
   "Pour changer la taille, un cadre suit le doigt et le raccourci change par crans. Accessibilité › Vitesse des animations. Widgets passe dans Mes transports.": "Při změně velikosti sleduje prst rámeček a zkratka se mění po krocích. Přístupnost › Rychlost animací. Widgety jsou teď v Moje doprava.",
   "La bulle de l’objet toujours là": "Bublina zařízení je vždy vidět",
   "Batterie et version toujours affichées, le bouton seulement s’il y a une mise à jour. L’accueil ne reste plus entre deux écrans.": "Baterie a verze jsou vždy vidět, tlačítko jen při aktualizaci. Úvod už neuvízne mezi dvěma obrazovkami.",
+  "La taille des raccourcis, comme sur HyperOS 4": "Velikost zkratek jako v HyperOS 4",
+  "Tire l’arc : passé la moitié d’une case, le raccourci prend la taille suivante en douceur, son contenu change en fondu et les autres se rangent. L’arc reste au coin.": "Táhni za oblouk: po půlce políčka zkratka plynule přejde na další velikost, obsah se prolne a ostatní uhnou. Oblouk zůstane v rohu.",
 };
 export default T;

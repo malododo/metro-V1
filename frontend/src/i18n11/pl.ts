@@ -3862,5 +3862,7 @@ const T: Record<string, string> = {
   "Pour changer la taille, un cadre suit le doigt et le raccourci change par crans. Accessibilité › Vitesse des animations. Widgets passe dans Mes transports.": "Przy zmianie rozmiaru ramka podąża za palcem, a skrót zmienia się skokowo. Dostępność › Szybkość animacji. Widżety są teraz w Moim transporcie.",
   "La bulle de l’objet toujours là": "Dymek urządzenia zawsze widoczny",
   "Batterie et version toujours affichées, le bouton seulement s’il y a une mise à jour. L’accueil ne reste plus entre deux écrans.": "Bateria i wersja zawsze widoczne, przycisk tylko przy aktualizacji. Ekran główny nie zatrzymuje się już między dwoma ekranami.",
+  "La taille des raccourcis, comme sur HyperOS 4": "Rozmiar skrótów jak w HyperOS 4",
+  "Tire l’arc : passé la moitié d’une case, le raccourci prend la taille suivante en douceur, son contenu change en fondu et les autres se rangent. L’arc reste au coin.": "Pociągnij łuk: po połowie pola skrót płynnie przyjmuje następny rozmiar, zawartość zmienia się z przenikaniem, a inne robią miejsce. Łuk zostaje w rogu.",
 };
 export default T;
