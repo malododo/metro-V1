@@ -77,6 +77,7 @@ async def lifespan(_app):
     # téléphones reprend la main plus souvent (5 ms par défaut : les réponses simples attendaient derrière eux)
     import sys as _sys
     _sys.setswitchinterval(0.0005)
+    await mailer_doc(fresh=True)  # V13, point 9 : le compte Gmail expéditeur (pour mail_ready dès le démarrage)
     log_mail_config()  # 10.0 : ce qui est réglé pour les e-mails, sans secret, dans le journal de Render
     task = asyncio.create_task(keep_awake()) if os.environ.get("RENDER_EXTERNAL_URL") and os.environ.get("KEEP_AWAKE", "1") != "0" else None
     # V10 : sur le VPS (pas de RENDER_EXTERNAL_URL), WARM_MAP=1 dans deploy/docker-compose.yml prépare aussi la carte d'avance
@@ -4094,9 +4095,17 @@ async def _rames_fetch() -> None:
         _RAMES.update(ok=False, why="PRIM injoignable", next=now + 300)
         logger.warning("rames : %s", e)
         return
+    nj = sum(1 for _ in rames_mod.journeys(data))
     lst = await asyncio.to_thread(rames_mod.parse_et, data, quays, _rames_lines(tr), time.time())
     del data
-    _RAMES.update(list=lst, at=int(time.time()), ok=True, why=None, n=len(lst), quays=len(quays))
+    if not nj:
+        # V13, point 9 : depuis le 7/12 au soir, PRIM répond « rien » pour toutes les lignes d'un coup (ligne par ligne,
+        # ça marche) : c'est une panne chez PRIM. Le téléphone le dit, et on ne redemande que dans 10 min (quota du jour)
+        h = datetime.now(PARIS).hour
+        _RAMES.update(list=[], at=int(time.time()), ok=False, why=("Pas de rames la nuit" if 2 <= h < 5 else "PRIM ne donne pas les rames en ce moment"), n=0,
+                      quays=len(quays), next=now + 600, empty_since=_RAMES.get("empty_since") or int(time.time()))
+        return
+    _RAMES.update(list=lst, at=int(time.time()), ok=True, why=None, n=len(lst), quays=len(quays), empty_since=None)
 
 
 async def rames_loop():
@@ -4121,7 +4130,8 @@ async def map_rames(w: float = Query(default=2.0, ge=-180, le=180), s: float = Q
     _RAMES["seen"] = time.time()
     box = (min(w, e), min(s, n), max(w, e), max(s, n))
     lst = [r for r in _RAMES["list"] if rames_mod.in_box(r, box)]
-    return {"at": _RAMES["at"], "now": int(time.time()), "ok": _RAMES["ok"], "why": _RAMES["why"], "rames": lst[:900]}
+    return {"at": _RAMES["at"], "now": int(time.time()), "ok": _RAMES["ok"], "why": _RAMES["why"], "n": _RAMES["n"],
+            "empty_since": _RAMES.get("empty_since"), "rames": lst[:900]}
 
 
 # V11 suite n°2 (fluidité de la carte) : les réseaux qui ont métro, tram ou RER — préparés d'avance, et proposés au
@@ -7318,6 +7328,8 @@ async def google_callback(request: Request, code: str = "", state: str = "", err
         return google_page("Pas relié", "Google n'a pas donné son accord, ou le lien a expiré. Recommencez depuis l'appli.", False)
     device_id = entry[0]
     what = entry[2] if len(entry) > 2 else "tasks"
+    if what == "mailer":
+        return await mailer_callback(request, code)
     try:
         async with httpx.AsyncClient(timeout=12) as c:
             r = await c.post(GOOGLE_TOKEN, data={"code": code, "client_id": os.environ.get("GOOGLE_CLIENT_ID", ""), "client_secret": os.environ.get("GOOGLE_CLIENT_SECRET", ""),
@@ -8185,7 +8197,7 @@ def resend_settings() -> dict:
 
 
 def mail_ready() -> bool:
-    return smtp_settings()["ready"] or resend_settings()["ready"]
+    return bool((_MAILER["doc"] or {}).get("refresh")) or smtp_settings()["ready"] or resend_settings()["ready"]
 
 
 def mask_email(text: str) -> str:
@@ -8299,6 +8311,65 @@ async def note_mail(ok: bool, via: str, error: str = "") -> None:
         pass
 
 
+# V13, point 9 : netcup bloque l'envoi vers Gmail par les ports SMTP habituels. Les e-mails partent maintenant par l'API
+# Gmail (HTTPS) : l'organisateur de la bêta relie UNE fois le compte Gmail expéditeur depuis l'appli (Réglages › Bêta ›
+# E-mails de l'appli), avec le seul droit « envoyer » (gmail.send). Le jeton est gardé dans la base (settings, mail_gmail),
+# jamais affiché ni écrit dans un fichier ; GOOGLE_CLIENT_ID et GOOGLE_CLIENT_SECRET restent ceux déjà dans deploy/.env.
+GMAIL_SEND_SCOPE = "https://www.googleapis.com/auth/gmail.send"
+_MAILER: dict = {"doc": None, "at": 0.0, "token": None, "exp": 0.0}
+
+
+async def mailer_doc(fresh: bool = False) -> dict:
+    if fresh or _MAILER["doc"] is None or time.time() - _MAILER["at"] > 300:
+        try:
+            _MAILER["doc"] = await db.settings.find_one({"_id": "mail_gmail"}) or {}
+        except Exception:  # noqa: BLE001
+            _MAILER["doc"] = _MAILER["doc"] or {}
+        _MAILER["at"] = time.time()
+    return _MAILER["doc"] or {}
+
+
+def gmail_mime(frm: str, to: str, subject: str, text: str, html: str) -> str:
+    """Le message, encodé comme le veut l'API Gmail (« raw » en base64 URL)."""
+    from email.message import EmailMessage
+    m = EmailMessage()
+    m["From"], m["To"], m["Subject"] = frm, to, subject
+    m.set_content(re.sub(r"</?b>", "", text))
+    m.add_alternative(html, subtype="html")
+    return base64.urlsafe_b64encode(m.as_bytes()).decode().rstrip("=")
+
+
+async def _gmail_send(to: str, subject: str, text: str, html: str) -> Optional[str]:
+    """Envoie par l'API Gmail. Réponse : None si c'est parti, sinon l'erreur en clair (sans secret)."""
+    doc = await mailer_doc()
+    refresh = doc.get("refresh")
+    if not refresh:
+        return "Gmail : aucun compte expéditeur relié"
+    try:
+        async with httpx.AsyncClient(timeout=15) as c:
+            if not _MAILER["token"] or _MAILER["exp"] < time.time() + 60:
+                r = await c.post(GOOGLE_TOKEN, data={"client_id": os.environ.get("GOOGLE_CLIENT_ID", ""),
+                                                     "client_secret": os.environ.get("GOOGLE_CLIENT_SECRET", ""),
+                                                     "refresh_token": refresh, "grant_type": "refresh_token"})
+                if r.status_code != 200:
+                    _MAILER["token"] = None
+                    why = (r.json() if r.headers.get("content-type", "").startswith("application/json") else {}).get("error", r.status_code)
+                    return ("Gmail : le lien avec le compte expéditeur a expiré ou a été retiré, reliez-le de nouveau"
+                            if why == "invalid_grant" else f"Gmail : jeton refusé ({why})")
+                j = r.json()
+                _MAILER.update(token=j["access_token"], exp=time.time() + int(j.get("expires_in", 3600)))
+            frm = f"OptiGo <{doc.get('email')}>" if doc.get("email") else smtp_from()
+            r = await c.post(f"{GMAIL_API}/messages/send", headers={"Authorization": f"Bearer {_MAILER['token']}"},
+                             json={"raw": gmail_mime(frm, to, subject, text, html)})
+        if r.status_code < 300:
+            return None
+        if r.status_code == 401:
+            _MAILER["token"] = None
+        return f"Gmail : erreur {r.status_code} ({r.text[:120]})"
+    except Exception as e:  # noqa: BLE001
+        return f"Gmail injoignable : {type(e).__name__}"
+
+
 async def send_mail_info(to: str, subject: str, text: str) -> dict:
     """Envoie un e-mail : SMTP d'abord (s'il est réglé et joignable), puis Resend en secours.
     Réponse : {ok, via ("smtp", "resend" ou None), error (phrase claire, sans secret, ou None)}."""
@@ -8306,6 +8377,13 @@ async def send_mail_info(to: str, subject: str, text: str) -> dict:
         "".join(f"<p>{p}</p>" for p in text.split("\n\n")) + "<p style=\"color:#888;font-size:13px\">OptiGo</p></div>"
     sm, rs = smtp_settings(), resend_settings()
     error = None
+    # V13, point 9 : l'API Gmail d'abord (le compte expéditeur relié depuis l'appli)
+    if (await mailer_doc()).get("refresh") and google_ready():
+        error = await _gmail_send(to, subject, text, html)
+        if error is None:
+            await note_mail(True, "gmail")
+            return {"ok": True, "via": "gmail", "error": None}
+        await note_mail(False, "gmail", error)
     if sm["ready"] and time.time() >= MAIL_STATE["smtp_skip_until"]:
         try:
             await asyncio.to_thread(_smtp_send, to, subject, text, html)
@@ -8317,8 +8395,8 @@ async def send_mail_info(to: str, subject: str, text: str) -> dict:
                 MAIL_STATE["smtp_skip_until"] = time.time() + SMTP_PAUSE
             await note_mail(False, "smtp", error)
     if not rs["ready"]:
-        if not sm["ready"]:
-            error = "Aucun envoi d'e-mails réglé sur le serveur : ajoutez RESEND_API_KEY (et RESEND_FROM) dans Render"
+        if not sm["ready"] and not error:
+            error = "Aucun envoi d'e-mails réglé : reliez le compte Gmail expéditeur (Réglages › Bêta › E-mails de l'appli)"
             await note_mail(False, "aucun", error)
         elif not error:  # SMTP en pause après un blocage, et pas de Resend
             error = "SMTP injoignable depuis le serveur, et Resend n'est pas réglé (RESEND_API_KEY)"
@@ -8421,8 +8499,10 @@ async def mail_status():
     """10.0 : diagnostic des e-mails, sans aucun secret — ce qui est réglé dans Render et le dernier envoi réussi ou raté."""
     await load_mail_state()
     sm, rs = smtp_settings(), resend_settings()
+    gm = await mailer_doc()
     pause = max(0, int(MAIL_STATE["smtp_skip_until"] - time.time()))
-    return {"ready": sm["ready"] or rs["ready"],
+    return {"ready": bool(gm.get("refresh")) or sm["ready"] or rs["ready"],
+            "gmail": {"linked": bool(gm.get("refresh")), "from": mask_email(gm.get("email") or "") or None},
             "smtp": {"configured": sm["ready"], "user_set": bool(sm["user"]), "password_set": bool(sm["password"]),
                      "host": sm["host"], "port": sm["port"], "from": mask_email(smtp_from()) if sm["ready"] else None,
                      "paused_seconds": pause, "problems": sm["problems"]},
@@ -9737,6 +9817,86 @@ async def beta_remove(body: BetaJoin, x_beta_key: Optional[str] = Header(default
         _BETA["tok"].pop(me["token"], None)
     return {"ok": True}
 
+
+# V13, point 9 : le compte Gmail qui envoie les e-mails de l'appli (codes de confirmation, mot de passe oublié, alertes de
+# la veille). Relié une fois par l'organisateur de la bêta, avec le seul droit d'envoyer.
+@api_router.post("/beta/mailer/link")
+async def beta_mailer_link(body: BetaDevice, request: Request, x_beta_key: Optional[str] = Header(default=None),
+                           authorization: Optional[str] = Header(default=None)):
+    await _beta_admin(body.device, x_beta_key, authorization)
+    if not google_ready():
+        raise HTTPException(503, "GOOGLE_CLIENT_ID et GOOGLE_CLIENT_SECRET manquent sur le serveur")
+    state = secrets.token_urlsafe(24)
+    now = time.time()
+    for k in [k for k, v in _google_states.items() if v[1] < now]:
+        _google_states.pop(k, None)
+    _google_states[state] = (body.device, now + 900, "mailer")
+    from urllib.parse import urlencode
+    q = urlencode({"client_id": os.environ["GOOGLE_CLIENT_ID"], "redirect_uri": f"{public_url(request)}/api/google/callback",
+                   "response_type": "code", "scope": "openid email " + GMAIL_SEND_SCOPE, "access_type": "offline",
+                   "prompt": "consent", "state": state})
+    return {"url": f"{GOOGLE_AUTH}?{q}"}
+
+
+async def mailer_callback(request: Request, code: str) -> Response:
+    back = "frontend://reglages/beta-testeurs"
+    try:
+        async with httpx.AsyncClient(timeout=12) as c:
+            r = await c.post(GOOGLE_TOKEN, data={"code": code, "client_id": os.environ.get("GOOGLE_CLIENT_ID", ""),
+                                                 "client_secret": os.environ.get("GOOGLE_CLIENT_SECRET", ""),
+                                                 "redirect_uri": f"{public_url(request)}/api/google/callback", "grant_type": "authorization_code"})
+        j = r.json()
+    except Exception:  # noqa: BLE001
+        return google_page("Pas relié", "Google ne répond pas. Réessayez dans un instant.", False, back=back)
+    if r.status_code != 200 or not j.get("refresh_token") or GMAIL_SEND_SCOPE not in (j.get("scope") or ""):
+        return google_page("Pas relié", "Google n'a pas donné le droit d'envoyer des e-mails. Recommencez et cochez la case.", False, back=back)
+    email = ""
+    try:
+        payload = j.get("id_token", "").split(".")[1]
+        email = json.loads(base64.urlsafe_b64decode(payload + "=" * (-len(payload) % 4))).get("email", "")
+    except Exception:  # noqa: BLE001
+        pass
+    await db.settings.update_one({"_id": "mail_gmail"}, {"$set": {"refresh": j["refresh_token"], "email": email[:120], "at": time.time()}}, upsert=True)
+    _MAILER.update(doc=None, token=j.get("access_token"), exp=time.time() + int(j.get("expires_in", 3600)))
+    await mailer_doc(fresh=True)
+    res = await send_mail_info(email, "OptiGo : les e-mails partent par Gmail",
+                               "C'est fait : les e-mails de l'appli partent maintenant de ce compte, par l'API Gmail.") if email else {"ok": False}
+    return google_page("Gmail relié", "Les e-mails de l'appli partent maintenant de ce compte." + (" Un e-mail d'essai vient de partir." if res.get("ok") else ""),
+                       True, back=back)
+
+
+@api_router.get("/beta/mailer")
+async def beta_mailer_state(device: str = "", x_beta_key: Optional[str] = Header(default=None), authorization: Optional[str] = Header(default=None)):
+    await _beta_admin(device, x_beta_key, authorization)
+    await load_mail_state()
+    gm = await mailer_doc(fresh=True)
+    return {"linked": bool(gm.get("refresh")), "email": gm.get("email") or None, "ready": google_ready(),
+            "last_ok": MAIL_STATE["last_ok"], "last_fail": MAIL_STATE["last_fail"]}
+
+
+@api_router.post("/beta/mailer/test")
+async def beta_mailer_test(body: BetaDevice, x_beta_key: Optional[str] = Header(default=None), authorization: Optional[str] = Header(default=None)):
+    await _beta_admin(body.device, x_beta_key, authorization)
+    gm = await mailer_doc(fresh=True)
+    if not gm.get("email"):
+        raise HTTPException(409, "Aucun compte Gmail relié")
+    res = await send_mail_info(gm["email"], "OptiGo : e-mail d'essai", "Cet e-mail d'essai est bien parti du serveur.")
+    return {"ok": res["ok"], "via": res["via"], "error": res["error"]}
+
+
+@api_router.post("/beta/mailer/unlink")
+async def beta_mailer_unlink(body: BetaDevice, x_beta_key: Optional[str] = Header(default=None), authorization: Optional[str] = Header(default=None)):
+    await _beta_admin(body.device, x_beta_key, authorization)
+    gm = await mailer_doc(fresh=True)
+    if gm.get("refresh"):
+        try:
+            async with httpx.AsyncClient(timeout=8) as c:
+                await c.post("https://oauth2.googleapis.com/revoke", params={"token": gm["refresh"]})
+        except Exception:  # noqa: BLE001
+            pass
+    await db.settings.delete_one({"_id": "mail_gmail"})
+    _MAILER.update(doc={}, at=time.time(), token=None, exp=0.0)
+    return {"ok": True}
 
 
 try:  # les routes du site (/api/site/…) : si elles cassaient, l'appli et l'objet continuent de marcher

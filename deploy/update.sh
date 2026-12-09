@@ -80,7 +80,8 @@ if [ ! -f "$STAMP" ] || [ -n "$(find "$STAMP" -mtime +6 2>/dev/null)" ]; then
   echo "Ménage Docker fait"
 fi
 # V11 (Q01) : une copie de la base chaque nuit (relevé du 29/11 : aucune sauvegarde trouvée). L'adresse de la base est
-# lue dans deploy/.env sans jamais être affichée ; les copies restent sur ce serveur, lisibles par root seulement, 14 jours.
+# lue dans deploy/.env sans jamais être affichée ; les copies restent sur ce serveur, lisibles par root seulement.
+# V13, point 9 : les 7 dernières seulement (une semaine), et un petit relevé sans secret pour le diagnostic.
 BK=/opt/quai-backup
 BSTAMP=$BK/.stamp
 if [ ! -f "$BSTAMP" ] || [ -n "$(find "$BSTAMP" -mmin +1380 2>/dev/null)" ]; then
@@ -98,12 +99,21 @@ if [ ! -f "$BSTAMP" ] || [ -n "$(find "$BSTAMP" -mmin +1380 2>/dev/null)" ]; the
     fi
     if [ "$BOK" = 1 ]; then
       chmod 600 "$F"; touch "$BSTAMP"; echo "Copie de la base faite"
-      find "$BK" -name 'base-*.archive.gz' -mtime +14 -delete
+      ls -1t "$BK"/base-*.archive.gz 2>/dev/null | tail -n +8 | xargs -r rm -f
     else
       echo "Copie de la base ratée"
     fi
   fi
   unset MURL
 fi
+# V13, point 9 : le relevé des sauvegardes (noms, tailles, dates) et où est la base — jamais d'adresse ni de mot de passe
+{
+  echo "Relevé du $(date '+%d/%m %H:%M')"
+  if grep -qE '^MONGO_URL=("?)mongodb://mongo:' /opt/quai/deploy/.env 2>/dev/null; then echo "Base : sur ce serveur"; else echo "Base : ailleurs (Atlas ?)"; fi
+  if grep -qE '^MONGO_URL_ATLAS=.+' /opt/quai/deploy/.env 2>/dev/null; then echo "Secours Atlas noté dans .env : oui"; else echo "Secours Atlas noté dans .env : non"; fi
+  echo "Sauvegardes ($BK) :"
+  ls -lht --time-style='+%d/%m %H:%M' "$BK"/base-*.archive.gz 2>/dev/null | awk '{n=$NF; sub(/.*\//, "", n); print "  "$6" "$7"  "$5"  "n}' || true
+  [ -n "$(ls "$BK"/base-*.archive.gz 2>/dev/null)" ] || echo "  (aucune)"
+} > /opt/quai-once/sauvegardes.txt 2>/dev/null && chmod 644 /opt/quai-once/sauvegardes.txt || true
 exit 0
 }

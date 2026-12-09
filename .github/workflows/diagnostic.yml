@@ -26,6 +26,12 @@ jobs:
             curl -sS -o /tmp/r.json -w "$u -> %{http_code} en %{time_total} s, %{size_download} octets\n" --max-time 120 "$B$u" || echo "$u -> pas de réponse"
             head -c 300 /tmp/r.json; echo
           done
+          echo "--- V13, point 9 : rames en direct (la carte doit être ouverte depuis moins de 3 min : on la « regarde » d'abord)"
+          curl -sS --max-time 30 -o /dev/null "$B/api/map/rames"; sleep 75
+          curl -sS --max-time 30 "$B/api/map/rames?w=2.2&s=48.8&e=2.45&n=48.92" | python3 -c "import json,sys; j=json.load(sys.stdin); print({k: j.get(k) for k in ('ok','why','n','at','now','empty_since')}, 'dans la zone :', len(j.get('rames') or []))" || true
+          echo "--- V13, point 9 : e-mails (sans secret) et sauvegardes de la base"
+          curl -sS --max-time 30 "$B/api/mail/status"; echo
+          cat /opt/quai-once/sauvegardes.txt 2>/dev/null || echo "(pas encore de relevé des sauvegardes)"
           echo "--- Plantages de l'appli (7 derniers jours, regroupés)"
           curl -sS --max-time 60 "$B/api/crash/summary" | python3 -m json.tool | head -c 6000; echo
           echo "--- V11 suite, point 4 : tableau d'une gare (Paris Gare de Lyon), départs puis arrivées"

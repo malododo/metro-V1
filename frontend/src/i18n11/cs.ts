@@ -3752,5 +3752,15 @@ const T: Record<string, string> = {
   "Données gardées": "Uložená data",
   "Supprimer les données gardées": "Smazat uložená data",
   "Source des horaires": "Zdroj jízdních řádů",
+  "E-mails de l’appli": "E-maily aplikace",
+  "Relier un compte Gmail": "Propojit účet Gmail",
+  "Envoyer un e-mail d’essai": "Odeslat zkušební e-mail",
+  "Délier ce compte": "Odpojit tento účet",
+  "Délier ce compte Gmail ?": "Odpojit tento účet Gmail?",
+  "Les e-mails de l’appli ne partiront plus tant qu’un autre compte n’est pas relié.": "E-maily aplikace se nebudou odesílat, dokud nepropojíte jiný účet.",
+  "Les codes de confirmation et les alertes du serveur partent de ce compte Gmail, par l’API Gmail.": "Potvrzovací kódy a upozornění serveru odcházejí z tohoto účtu Gmail přes Gmail API.",
+  "Dernier échec": "Poslední selhání",
+  "Parti par Gmail : regardez la boîte de réception.": "Odesláno přes Gmail: podívejte se do schránky.",
+  "Pas parti": "Neodesláno",
 };
 export default T;

@@ -7,7 +7,9 @@ import Lucide from "@react-native-vector-icons/lucide";
 import { Pressable, Share, StyleSheet, View } from "react-native";
 
 import { haptic } from "@/src/a11y";
-import { claimBeta, fetchBeta, newBetaCode, promoteBeta, removeTester } from "@/src/beta";
+import * as WebBrowser from "expo-web-browser";
+
+import { claimBeta, fetchBeta, fetchMailer, linkMailer, newBetaCode, promoteBeta, removeTester, testMailer, unlinkMailer } from "@/src/beta";
 import { iosAlert } from "@/src/components/Dialog";
 import { Group, Row, SubPage, TINT } from "@/src/components/IosList";
 import { Initials } from "@/src/components/Sheet";
@@ -30,6 +32,9 @@ export default function BetaTesters() {
   const st = q.data;
   const { colors } = useTheme();
   const mine = useDevice().data?.device_id;
+  // V13, point 9 : les e-mails de l'appli partent par l'API Gmail, du compte relié ici
+  const mq = useQuery({ queryKey: ["beta-mailer"], queryFn: fetchMailer, staleTime: 15_000, enabled: !!st?.admin, retry: 0 });
+  const [mailNote, setMailNote] = useState<string | null>(null);
 
   if (st && !st.admin)
     return (
@@ -107,6 +112,60 @@ export default function BetaTesters() {
         ) : (
           <Row label="Personne ne teste encore" chevron={false} />
         )}
+      </Group>
+      <Group
+        title="E-mails de l’appli"
+        footer={mailNote ?? (mq.data?.last_fail && (!mq.data.last_ok || mq.data.last_fail.at > mq.data.last_ok.at) ? `${t("Dernier échec")} : ${mq.data.last_fail.error}` : "Les codes de confirmation et les alertes du serveur partent de ce compte Gmail, par l’API Gmail.")}
+      >
+        <Row
+          testID="beta-mailer"
+          icon="mail"
+          tint={TINT.red}
+          label={mq.data?.linked ? (mq.data.email ?? "Gmail") : "Relier un compte Gmail"}
+          value={mq.isLoading ? "…" : mq.data?.linked ? t("Relié") : undefined}
+          chevron={!mq.data?.linked}
+          onPress={
+            mq.data?.linked
+              ? undefined
+              : async () => {
+                  setMailNote(null);
+                  const r = await linkMailer().catch((e: any) => (setMailNote(e?.message || t("Pas de connexion au serveur.")), null));
+                  if (r?.url) {
+                    await WebBrowser.openAuthSessionAsync(r.url, "frontend://reglages/beta-testeurs").catch(() => undefined);
+                    qc.invalidateQueries({ queryKey: ["beta-mailer"] });
+                  }
+                }
+          }
+        />
+        {mq.data?.linked ? (
+          <>
+            <Row
+              testID="beta-mailer-test"
+              icon="send"
+              tint={TINT.blue}
+              label="Envoyer un e-mail d’essai"
+              chevron={false}
+              onPress={async () => {
+                setMailNote(t("Envoi…"));
+                const r = await testMailer().catch((e: any) => ({ ok: false, via: null, error: e?.message ?? null }));
+                setMailNote(r.ok ? t("Parti par Gmail : regardez la boîte de réception.") : `${t("Pas parti")} : ${r.error ?? ""}`);
+                qc.invalidateQueries({ queryKey: ["beta-mailer"] });
+              }}
+            />
+            <Row
+              testID="beta-mailer-unlink"
+              label="Délier ce compte"
+              danger
+              chevron={false}
+              onPress={() =>
+                iosAlert(t("Délier ce compte Gmail ?"), t("Les e-mails de l’appli ne partiront plus tant qu’un autre compte n’est pas relié."), [
+                  { text: "Annuler", style: "cancel" },
+                  { text: "Délier", style: "destructive", onPress: () => unlinkMailer().finally(() => qc.invalidateQueries({ queryKey: ["beta-mailer"] })) },
+                ])
+              }
+            />
+          </>
+        ) : null}
       </Group>
       <Group title="Bêta en cours">
         {latest ? (

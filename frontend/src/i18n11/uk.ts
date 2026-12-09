@@ -3752,5 +3752,15 @@ const T: Record<string, string> = {
   "Données gardées": "Збережені дані",
   "Supprimer les données gardées": "Видалити збережені дані",
   "Source des horaires": "Джерело розкладу",
+  "E-mails de l’appli": "Листи застосунку",
+  "Relier un compte Gmail": "Під’єднати Gmail",
+  "Envoyer un e-mail d’essai": "Надіслати тестовий лист",
+  "Délier ce compte": "Від’єднати цей обліковий запис",
+  "Délier ce compte Gmail ?": "Від’єднати цей Gmail?",
+  "Les e-mails de l’appli ne partiront plus tant qu’un autre compte n’est pas relié.": "Листи застосунку не надсилатимуться, доки не під’єднано інший обліковий запис.",
+  "Les codes de confirmation et les alertes du serveur partent de ce compte Gmail, par l’API Gmail.": "Коди підтвердження та сповіщення сервера надходять із цього Gmail через API Gmail.",
+  "Dernier échec": "Остання помилка",
+  "Parti par Gmail : regardez la boîte de réception.": "Надіслано через Gmail: перевірте вхідні.",
+  "Pas parti": "Не надіслано",
 };
 export default T;

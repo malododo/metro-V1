@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # V10, point 2 bis : sauvegarde de la base du serveur (lancée chaque nuit par quai-backup.timer, installé par db-copy.sh).
-# Les 14 dernières restent dans /opt/quai-backups.
+# Les 7 dernières restent dans /opt/quai-backups (V13, point 9).
 #   bash /opt/quai/deploy/db-backup.sh --check   relit la dernière sauvegarde dans une base d'essai, compte les écrans,
 #                                                puis efface la base d'essai (rien n'est touché dans la vraie base)
 set -euo pipefail
@@ -22,5 +22,5 @@ fi
 
 F="$D/quai-$(date +%F).archive.gz"
 docker compose exec -T mongo mongodump --db="$DB" --archive --gzip --quiet > "$F.tmp" && mv "$F.tmp" "$F"
-ls -1t "$D"/quai-*.archive.gz | tail -n +15 | xargs -r rm -f
+ls -1t "$D"/quai-*.archive.gz | tail -n +8 | xargs -r rm -f
 echo "Sauvegarde : $F ($(du -h "$F" | cut -f1))"

@@ -133,3 +133,17 @@ export const claimBeta = async () => {
 export const newBetaCode = async () => post("code", { device: await ensureDeviceId() });
 export const promoteBeta = async (name: string) => post("promote", { device: await ensureDeviceId(), name });
 export const removeTester = async (device: string) => post("remove", { device: await ensureDeviceId(), code: device, name: "" });
+
+// V13, point 9 : le compte Gmail qui envoie les e-mails de l'appli (netcup bloque les ports SMTP vers Gmail : ils partent
+// par l'API Gmail). L'organisateur le relie une fois ; rien de secret ne passe par le téléphone.
+export type MailerState = { linked: boolean; email: string | null; ready: boolean; last_ok: { at: string; via: string } | null; last_fail: { at: string; via: string; error: string } | null };
+export async function fetchMailer(): Promise<MailerState> {
+  const device = await ensureDeviceId();
+  const r = await fetch(`${BACKEND}/api/beta/mailer?device=${encodeURIComponent(device)}`, { headers: await headers() });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(typeof j?.detail === "string" ? j.detail : "Pas de connexion au serveur.");
+  return j as MailerState;
+}
+export const linkMailer = async (): Promise<{ url: string }> => post("mailer/link", { device: await ensureDeviceId() });
+export const testMailer = async (): Promise<{ ok: boolean; via: string | null; error: string | null }> => post("mailer/test", { device: await ensureDeviceId() });
+export const unlinkMailer = async () => post("mailer/unlink", { device: await ensureDeviceId() });

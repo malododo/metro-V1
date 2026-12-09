@@ -3752,5 +3752,15 @@ const T: Record<string, string> = {
   "Données gardées": "Zapisane dane",
   "Supprimer les données gardées": "Usuń zapisane dane",
   "Source des horaires": "Źródło rozkładów",
+  "E-mails de l’appli": "E-maile aplikacji",
+  "Relier un compte Gmail": "Połącz konto Gmail",
+  "Envoyer un e-mail d’essai": "Wyślij e-mail testowy",
+  "Délier ce compte": "Odłącz to konto",
+  "Délier ce compte Gmail ?": "Odłączyć to konto Gmail?",
+  "Les e-mails de l’appli ne partiront plus tant qu’un autre compte n’est pas relié.": "E-maile aplikacji nie będą wysyłane, dopóki nie połączysz innego konta.",
+  "Les codes de confirmation et les alertes du serveur partent de ce compte Gmail, par l’API Gmail.": "Kody potwierdzenia i alerty serwera wychodzą z tego konta Gmail przez API Gmaila.",
+  "Dernier échec": "Ostatni błąd",
+  "Parti par Gmail : regardez la boîte de réception.": "Wysłano przez Gmail: sprawdź skrzynkę.",
+  "Pas parti": "Nie wysłano",
 };
 export default T;

@@ -3752,5 +3752,15 @@ const T: Record<string, string> = {
   "Données gardées": "Gemte data",
   "Supprimer les données gardées": "Slet gemte data",
   "Source des horaires": "Kilde til tider",
+  "E-mails de l’appli": "Appens e-mails",
+  "Relier un compte Gmail": "Tilknyt en Gmail-konto",
+  "Envoyer un e-mail d’essai": "Send en testmail",
+  "Délier ce compte": "Fjern tilknytningen",
+  "Délier ce compte Gmail ?": "Fjern tilknytningen til denne Gmail-konto?",
+  "Les e-mails de l’appli ne partiront plus tant qu’un autre compte n’est pas relié.": "Appens e-mails sendes ikke, før en anden konto er tilknyttet.",
+  "Les codes de confirmation et les alertes du serveur partent de ce compte Gmail, par l’API Gmail.": "Bekræftelseskoder og serveradvarsler sendes fra denne Gmail-konto via Gmail-API’et.",
+  "Dernier échec": "Seneste fejl",
+  "Parti par Gmail : regardez la boîte de réception.": "Sendt via Gmail: tjek indbakken.",
+  "Pas parti": "Ikke sendt",
 };
 export default T;

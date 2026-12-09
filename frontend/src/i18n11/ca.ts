@@ -3752,5 +3752,15 @@ const T: Record<string, string> = {
   "Données gardées": "Dades desades",
   "Supprimer les données gardées": "Esborra les dades desades",
   "Source des horaires": "Font dels horaris",
+  "E-mails de l’appli": "Correus de l’app",
+  "Relier un compte Gmail": "Enllaça un compte de Gmail",
+  "Envoyer un e-mail d’essai": "Envia un correu de prova",
+  "Délier ce compte": "Desenllaça aquest compte",
+  "Délier ce compte Gmail ?": "Vols desenllaçar aquest compte de Gmail?",
+  "Les e-mails de l’appli ne partiront plus tant qu’un autre compte n’est pas relié.": "Els correus de l’app no s’enviaran fins que enllacis un altre compte.",
+  "Les codes de confirmation et les alertes du serveur partent de ce compte Gmail, par l’API Gmail.": "Els codis de confirmació i els avisos del servidor surten d’aquest compte de Gmail, per l’API de Gmail.",
+  "Dernier échec": "Última fallada",
+  "Parti par Gmail : regardez la boîte de réception.": "Enviat per Gmail: mira la safata d’entrada.",
+  "Pas parti": "No enviat",
 };
 export default T;

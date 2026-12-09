@@ -3752,5 +3752,15 @@ const T: Record<string, string> = {
   "Données gardées": "Tallennetut tiedot",
   "Supprimer les données gardées": "Poista tallennetut tiedot",
   "Source des horaires": "Aikataulujen lähde",
+  "E-mails de l’appli": "Sovelluksen sähköpostit",
+  "Relier un compte Gmail": "Yhdistä Gmail-tili",
+  "Envoyer un e-mail d’essai": "Lähetä testiviesti",
+  "Délier ce compte": "Poista tilin yhteys",
+  "Délier ce compte Gmail ?": "Poistetaanko Gmail-tilin yhteys?",
+  "Les e-mails de l’appli ne partiront plus tant qu’un autre compte n’est pas relié.": "Sovelluksen viestejä ei lähetetä, ennen kuin toinen tili yhdistetään.",
+  "Les codes de confirmation et les alertes du serveur partent de ce compte Gmail, par l’API Gmail.": "Vahvistuskoodit ja palvelimen hälytykset lähtevät tältä Gmail-tililtä Gmail-rajapinnan kautta.",
+  "Dernier échec": "Viimeisin virhe",
+  "Parti par Gmail : regardez la boîte de réception.": "Lähetetty Gmailin kautta: katso saapuneet.",
+  "Pas parti": "Ei lähetetty",
 };
 export default T;

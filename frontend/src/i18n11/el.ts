@@ -3752,5 +3752,15 @@ const T: Record<string, string> = {
   "Données gardées": "Αποθηκευμένα δεδομένα",
   "Supprimer les données gardées": "Διαγραφή αποθηκευμένων δεδομένων",
   "Source des horaires": "Πηγή δρομολογίων",
+  "E-mails de l’appli": "Email της εφαρμογής",
+  "Relier un compte Gmail": "Σύνδεση λογαριασμού Gmail",
+  "Envoyer un e-mail d’essai": "Αποστολή δοκιμαστικού email",
+  "Délier ce compte": "Αποσύνδεση λογαριασμού",
+  "Délier ce compte Gmail ?": "Αποσύνδεση αυτού του Gmail;",
+  "Les e-mails de l’appli ne partiront plus tant qu’un autre compte n’est pas relié.": "Τα email της εφαρμογής δεν θα στέλνονται μέχρι να συνδεθεί άλλος λογαριασμός.",
+  "Les codes de confirmation et les alertes du serveur partent de ce compte Gmail, par l’API Gmail.": "Οι κωδικοί επιβεβαίωσης και οι ειδοποιήσεις του διακομιστή στέλνονται από αυτόν τον λογαριασμό μέσω του Gmail API.",
+  "Dernier échec": "Τελευταία αποτυχία",
+  "Parti par Gmail : regardez la boîte de réception.": "Στάλθηκε μέσω Gmail: δες τα εισερχόμενα.",
+  "Pas parti": "Δεν στάλθηκε",
 };
 export default T;

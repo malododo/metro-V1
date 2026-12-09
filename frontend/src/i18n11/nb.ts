@@ -3752,5 +3752,15 @@ const T: Record<string, string> = {
   "Données gardées": "Lagrede data",
   "Supprimer les données gardées": "Slett lagrede data",
   "Source des horaires": "Kilde for tider",
+  "E-mails de l’appli": "Appens e-poster",
+  "Relier un compte Gmail": "Koble til en Gmail-konto",
+  "Envoyer un e-mail d’essai": "Send en test-e-post",
+  "Délier ce compte": "Koble fra denne kontoen",
+  "Délier ce compte Gmail ?": "Koble fra denne Gmail-kontoen?",
+  "Les e-mails de l’appli ne partiront plus tant qu’un autre compte n’est pas relié.": "Appens e-poster sendes ikke før en annen konto er koblet til.",
+  "Les codes de confirmation et les alertes du serveur partent de ce compte Gmail, par l’API Gmail.": "Bekreftelseskoder og servervarsler sendes fra denne Gmail-kontoen via Gmail-API-et.",
+  "Dernier échec": "Siste feil",
+  "Parti par Gmail : regardez la boîte de réception.": "Sendt via Gmail: sjekk innboksen.",
+  "Pas parti": "Ikke sendt",
 };
 export default T;

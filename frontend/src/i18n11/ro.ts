@@ -3752,5 +3752,15 @@ const T: Record<string, string> = {
   "Données gardées": "Date păstrate",
   "Supprimer les données gardées": "Șterge datele păstrate",
   "Source des horaires": "Sursa orarelor",
+  "E-mails de l’appli": "E-mailurile aplicației",
+  "Relier un compte Gmail": "Conectează un cont Gmail",
+  "Envoyer un e-mail d’essai": "Trimite un e-mail de test",
+  "Délier ce compte": "Deconectează acest cont",
+  "Délier ce compte Gmail ?": "Deconectezi acest cont Gmail?",
+  "Les e-mails de l’appli ne partiront plus tant qu’un autre compte n’est pas relié.": "E-mailurile aplicației nu mai pleacă până nu conectezi alt cont.",
+  "Les codes de confirmation et les alertes du serveur partent de ce compte Gmail, par l’API Gmail.": "Codurile de confirmare și alertele serverului pleacă din acest cont Gmail, prin API-ul Gmail.",
+  "Dernier échec": "Ultimul eșec",
+  "Parti par Gmail : regardez la boîte de réception.": "Trimis prin Gmail: verifică inboxul.",
+  "Pas parti": "Netrimis",
 };
 export default T;
