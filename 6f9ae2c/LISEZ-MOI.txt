@@ -1,0 +1,5 @@
+Captures de la vraie appli (version web, taille téléphone), 2026-12-09 19:04 UTC
+01-v13installer-1-navigateur.png : Installer le programme : depuis le navigateur
+02-v13installer-2-arduino.png : Installer le programme : avec Arduino
+03-v13installer-3-voir-ou.png : Voir où : la partition
+04-v13installer-4-objet.png : L'objet : la ligne Installer le programme
