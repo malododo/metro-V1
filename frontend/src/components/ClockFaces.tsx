@@ -4,7 +4,7 @@
 //   - AddFaceSheet : « Ajouter un cadran », comme la galerie de widgets de l'iPhone — on cherche, ou l'on choisit une
 //     famille ; dans la famille, on fait glisser ses cadrans et l'on touche « Ajouter à Mes cadrans ».
 import Lucide from "@react-native-vector-icons/lucide";
-import React, { useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, ScrollView, TextInput, useWindowDimensions, View } from "react-native";
 
 import { CLOCK_FAMILIES, CLOCK_STYLES, ClockFamily, ClockStyle, DEFAULT_CLOCK_OPTIONS, faceOptions } from "@/src/api";
@@ -185,6 +185,25 @@ function FamilyPager({ family, mine, onAdd }: { family: ClockFamily; mine: Clock
   const side = (w - cardW) / 2;
   const scroller = useRef<any>(null);
   const placed = useRef(false);
+  // V13 (09/12, capture de Malo : « Ajouter » sous un cadran déjà ajouté) : sur Android, « contentOffset » ne fait rien
+  // et le premier scrollTo partait parfois avant que les cadrans soient posés : la bande restait sur un autre cadran
+  // (Empilé, déjà ajouté) pendant que le nom et le bouton parlaient de celui d'après (Points). La bande est replacée
+  // jusqu'à ce qu'elle y soit, et le cadran choisi suit toujours la place réelle de la bande.
+  const offset = useRef<number | null>(null); // la place réelle de la bande (null : pas encore connue)
+  const moved = useRef(false); // le doigt a pris la bande : on ne la replace plus
+  const place = () => {
+    if (!moved.current) scroller.current?.scrollTo({ x: first * step, animated: false });
+  };
+  useEffect(() => {
+    if (!boxW) return;
+    const ids = [30, 120, 300].map((ms) => setTimeout(place, ms));
+    const check = setTimeout(() => {
+      if (moved.current || offset.current == null) return;
+      const k = Math.max(0, Math.min(faces.length - 1, Math.round(offset.current / step)));
+      setI(k);
+    }, 450);
+    return () => (ids.forEach(clearTimeout), clearTimeout(check));
+  }, [boxW]); // eslint-disable-line react-hooks/exhaustive-deps
   const face = faces[i] ?? faces[0];
   const have = mine.includes(face.style);
   const famLabel = t(CLOCK_FAMILIES.find((f) => f.key === family)!.label);
@@ -209,12 +228,17 @@ function FamilyPager({ family, mine, onAdd }: { family: ClockFamily; mine: Clock
             onLayout={() => {
               if (placed.current) return;
               placed.current = true;
-              scroller.current?.scrollTo({ x: first * step, animated: false });
+              place();
+            }}
+            onContentSizeChange={place}
+            onScrollBeginDrag={() => {
+              moved.current = true;
             }}
             contentContainerStyle={{ paddingHorizontal: side, gap: GAP, paddingVertical: 14 }}
             // le nom et les points suivent le doigt (pas seulement à l'arrêt)
             scrollEventThrottle={32}
             onScroll={(e: any) => {
+              offset.current = e.nativeEvent.contentOffset.x;
               const k = Math.max(0, Math.min(faces.length - 1, Math.round(e.nativeEvent.contentOffset.x / step)));
               if (k !== i) (haptic("select"), setI(k));
             }}
