@@ -7,7 +7,8 @@ import Lucide from "@react-native-vector-icons/lucide";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, ScrollView, TextInput, useWindowDimensions, View } from "react-native";
 
-import { CLOCK_FAMILIES, CLOCK_STYLES, ClockFamily, ClockStyle, DEFAULT_CLOCK_OPTIONS, faceOptions } from "@/src/api";
+import { CLOCK_FAMILIES, CLOCK_STYLES, ClockFamily, ClockStyle, CORNER_PX, DEFAULT_CLOCK_OPTIONS, faceOptions, ScreenCorners } from "@/src/api";
+import { WALNUT } from "@/src/components/WalnutFrame";
 import { EinkClockScaled } from "@/src/components/EinkClockCanvas";
 import { useGrouped } from "@/src/components/IosList";
 import { MiniCanvas } from "@/src/components/ModePanels";
@@ -19,25 +20,34 @@ import { fonts, makeStyles, useTheme } from "@/src/theme";
 import { useMetro } from "@/src/useMetro";
 import { haptic } from "@/src/a11y";
 
-/** L'aperçu d'un cadran dans le cadre en noyer ; pad et rayon suivent la taille (comme les maquettes) */
+/** L'aperçu d'un cadran dans le cadre en noyer.
+ * V13 (09/12, Malo : « les cadres ne sont pas égaux entre eux, reprendre les mêmes cadres ») : c'est le vrai cadre
+ * de l'accueil (WALNUT : bois de 8, coins de 16 ; l'écran aux coins réglés dans Réglages › Écran), dessiné à sa
+ * taille réelle (361 de large) puis réduit d'un bloc. Toutes les vignettes sont donc la même image à une autre
+ * échelle : mêmes proportions du bois, mêmes coins, et le cadran posé exactement comme au mur. */
+const FRAME_W = 361; // le grand aperçu de l'accueil, cadre compris
+const SCREEN_W = FRAME_W - 2 * 8;
+const SCREEN_H = (SCREEN_W * 480) / 800;
 export function FaceThumb({ style, width, shadow = true, message, testID }: { style: ClockStyle; width: number; shadow?: boolean; message?: string | null; testID?: string }) {
   const m = useMetro();
   const o = { ...DEFAULT_CLOCK_OPTIONS, ...(m.device?.clock_options ?? {}) };
-  // V13 (09/12) : les mêmes proportions que le grand aperçu de l'accueil (bois de 8 pour 361 de large, coins de 16), et
-  // un écran aux coins concentriques à ceux du bois — comme le vrai cadre, quelle que soit la taille de la vignette
-  const pad = Math.max(2.5, (width * 8) / 361);
-  const radius = Math.max(5, (width * 16) / 361);
+  const k = width / FRAME_W;
+  const fullH = SCREEN_H + 16;
+  const corner = Math.max(6, (CORNER_PX[(m.device?.screen_corners ?? "soft") as ScreenCorners] * SCREEN_W) / 800);
   return (
-    <View
-      testID={testID}
-      style={[
-        { width, backgroundColor: "#5A3E2B", borderRadius: radius, padding: pad },
-        shadow ? { shadowColor: "#2B1D12", shadowOpacity: 0.22, shadowRadius: 8, shadowOffset: { width: 0, height: 5 }, elevation: 5 } : null,
-      ]}
-    >
-      <MiniCanvas dark={faceOptions(o, style).dark} bare width={width - 2 * pad} radius={Math.max(2, radius - pad)}>
-        <EinkClockScaled width={345} height={207} style={style} data={m.clockInfo} options={o} message={message ?? null} />
-      </MiniCanvas>
+    <View testID={testID} style={{ width, height: fullH * k }}>
+      <View
+        pointerEvents="none"
+        style={[
+          WALNUT,
+          { position: "absolute", width: FRAME_W, left: (width - FRAME_W) / 2, top: (fullH * k - fullH) / 2, transform: [{ scale: k }] },
+          shadow ? null : { shadowOpacity: 0, elevation: 0 },
+        ]}
+      >
+        <MiniCanvas dark={faceOptions(o, style).dark} bare width={SCREEN_W} radius={corner}>
+          <EinkClockScaled width={345} height={207} style={style} data={m.clockInfo} options={o} message={message ?? null} />
+        </MiniCanvas>
+      </View>
     </View>
   );
 }
