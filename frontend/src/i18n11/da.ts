@@ -3877,5 +3877,9 @@ const T: Record<string, string> = {
   "Appareil photo": "Kamera",
   "Certaines heures": "Bestemte tider",
   "L’objet garde les réveils, même sans Wi‑Fi.": "Enheden gemmer alarmerne, selv uden Wi‑Fi.",
+  "Envoyer à l’écran, plus simple": "Send til skærmen, enklere",
+  "L’écran en petit montre ce que vous écrivez ; tout tient dans une carte, Durée et Signer en capsules. Dessin et Photo suivent le même modèle.": "Den lille skærm viser det, du skriver; alt er i ét kort, Varighed og Underskriv som kapsler. Tegning og Foto følger samme model.",
+  "Réveils : l’envoi en petite pastille": "Alarmer: afsendelsen som et lille mærke",
+  "« En route » puis « Sur l’objet », à côté des jours. Et les raccourcis changent de taille sans grésiller.": "“På vej” og så “På enheden” ved siden af dagene. Og genveje skifter størrelse uden flimren.",
 };
 export default T;

@@ -149,6 +149,8 @@ const FIXES12: { since: string; text: string; detail: string }[] = [
   { since: "12.5.20", text: "Raccourcis façon widgets HyperOS, et la vitesse des animations", detail: "Pour changer la taille, un cadre suit le doigt et le raccourci change par crans. Accessibilité › Vitesse des animations. Widgets passe dans Mes transports." },
   { since: "12.5.21", text: "La bulle de l’objet toujours là", detail: "Batterie et version toujours affichées, le bouton seulement s’il y a une mise à jour. L’accueil ne reste plus entre deux écrans." },
   { since: "12.5.22", text: "La taille des raccourcis, comme sur HyperOS 4", detail: "Tire l’arc : passé la moitié d’une case, le raccourci prend la taille suivante en douceur, son contenu change en fondu et les autres se rangent. L’arc reste au coin." },
+  { since: "12.5.23", text: "Envoyer à l’écran, plus simple", detail: "L’écran en petit montre ce que vous écrivez ; tout tient dans une carte, Durée et Signer en capsules. Dessin et Photo suivent le même modèle." },
+  { since: "12.5.23", text: "Réveils : l’envoi en petite pastille", detail: "« En route » puis « Sur l’objet », à côté des jours. Et les raccourcis changent de taille sans grésiller." },
 ];
 // « 12.0.3 » comparé à « 12.0 » : nombre par nombre (une version illisible, ou d'avant la V12 : tout est montré)
 const vnum = (v: string) => (/^\d+(\.\d+)*$/.test(v) ? v.split(".").map(Number) : null);

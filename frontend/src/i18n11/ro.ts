@@ -3877,5 +3877,9 @@ const T: Record<string, string> = {
   "Appareil photo": "Cameră",
   "Certaines heures": "Anumite ore",
   "L’objet garde les réveils, même sans Wi‑Fi.": "Obiectul păstrează alarmele, chiar și fără Wi‑Fi.",
+  "Envoyer à l’écran, plus simple": "Trimite pe ecran, mai simplu",
+  "L’écran en petit montre ce que vous écrivez ; tout tient dans une carte, Durée et Signer en capsules. Dessin et Photo suivent le même modèle.": "Ecranul mic arată ce scrii; totul într-un card, Durata și Semnătura în capsule. Desenul și Fotografia urmează același model.",
+  "Réveils : l’envoi en petite pastille": "Alarme: trimiterea într-o mică etichetă",
+  "« En route » puis « Sur l’objet », à côté des jours. Et les raccourcis changent de taille sans grésiller.": "„Pe drum”, apoi „Pe obiect”, lângă zile. Iar scurtăturile își schimbă mărimea fără pâlpâire.",
 };
 export default T;

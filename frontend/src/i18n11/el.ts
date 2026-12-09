@@ -3877,5 +3877,9 @@ const T: Record<string, string> = {
   "Appareil photo": "Κάμερα",
   "Certaines heures": "Ορισμένες ώρες",
   "L’objet garde les réveils, même sans Wi‑Fi.": "Η συσκευή κρατά τα ξυπνητήρια, ακόμη και χωρίς Wi‑Fi.",
+  "Envoyer à l’écran, plus simple": "Αποστολή στην οθόνη, πιο απλά",
+  "L’écran en petit montre ce que vous écrivez ; tout tient dans une carte, Durée et Signer en capsules. Dessin et Photo suivent le même modèle.": "Η μικρή οθόνη δείχνει ό,τι γράφεις· όλα σε μία κάρτα, Διάρκεια και Υπογραφή σε κάψουλες. Σχέδιο και Φωτογραφία ακολουθούν το ίδιο μοτίβο.",
+  "Réveils : l’envoi en petite pastille": "Ξυπνητήρια: η αποστολή σε μικρή ετικέτα",
+  "« En route » puis « Sur l’objet », à côté des jours. Et les raccourcis changent de taille sans grésiller.": "«Καθ’ οδόν» και μετά «Στη συσκευή», δίπλα στις μέρες. Και οι συντομεύσεις αλλάζουν μέγεθος χωρίς τρεμόπαιγμα.",
 };
 export default T;

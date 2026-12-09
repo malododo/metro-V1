@@ -3877,5 +3877,9 @@ const T: Record<string, string> = {
   "Appareil photo": "Fotoaparát",
   "Certaines heures": "Určité hodiny",
   "L’objet garde les réveils, même sans Wi‑Fi.": "Zařízení si budíky pamatuje i bez Wi‑Fi.",
+  "Envoyer à l’écran, plus simple": "Odeslat na obrazovku, jednodušeji",
+  "L’écran en petit montre ce que vous écrivez ; tout tient dans une carte, Durée et Signer en capsules. Dessin et Photo suivent le même modèle.": "Malá obrazovka ukazuje, co píšeš; vše je v jedné kartě, Doba a Podpis jako kapsle. Kresba a Fotka mají stejný vzor.",
+  "Réveils : l’envoi en petite pastille": "Budíky: odesílání jako malý štítek",
+  "« En route » puis « Sur l’objet », à côté des jours. Et les raccourcis changent de taille sans grésiller.": "„Na cestě“, pak „V zařízení“, vedle dnů. A zkratky mění velikost bez blikání.",
 };
 export default T;

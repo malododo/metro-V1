@@ -3877,5 +3877,9 @@ const T: Record<string, string> = {
   "Appareil photo": "Камера",
   "Certaines heures": "Певні години",
   "L’objet garde les réveils, même sans Wi‑Fi.": "Пристрій зберігає будильники навіть без Wi‑Fi.",
+  "Envoyer à l’écran, plus simple": "Надсилання на екран — простіше",
+  "L’écran en petit montre ce que vous écrivez ; tout tient dans une carte, Durée et Signer en capsules. Dessin et Photo suivent le même modèle.": "Маленький екран показує те, що ви пишете; усе в одній картці, тривалість і підпис — капсулами. Малюнок і фото влаштовані так само.",
+  "Réveils : l’envoi en petite pastille": "Будильники: надсилання — маленькою плашкою",
+  "« En route » puis « Sur l’objet », à côté des jours. Et les raccourcis changent de taille sans grésiller.": "«У дорозі», потім «На пристрої» — поруч із днями. І ярлики змінюють розмір без мерехтіння.",
 };
 export default T;
