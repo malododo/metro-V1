@@ -89,6 +89,8 @@ export default function Settings() {
               value={stErr ? "Injoignable" : st ? (live ? "À jour" : "Démo") : "…"}
               onPress={() => router.push("/reglages/donnees")}
             />
+            {/* 9/12 (Malo) : les widgets servent aux transports autant qu'à l'appli ; ici, la partie courte */}
+            <Row testID="row-widgets" icon="layout-dashboard" tint={TINT.indigo} label="Widgets" onPress={() => router.push("/widgets")} />
           </Group>
 
           <Group title="Mon écran">
@@ -97,7 +99,6 @@ export default function Settings() {
           </Group>
 
           <Group title="L’appli">
-            <Row testID="row-widgets" icon="layout-dashboard" tint={TINT.indigo} label="Widgets" onPress={() => router.push("/widgets")} />
             {/* V13, point 7 : toute l'appli sans réseau (la carte gardée, ce qui attend d'être envoyé) */}
             <Row testID="row-offline" icon="wifi-off" tint={TINT.gray} label="Hors ligne" onPress={() => router.push("/reglages/hors-ligne" as any)} />
             <AppearanceRow />
