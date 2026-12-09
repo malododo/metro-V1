@@ -41,7 +41,7 @@ export default function ScreenSettings() {
 
       <Group title="Ce que l’écran montre">
         <Row testID="row-agenda" icon="calendar-days" tint={TINT.pink} label="Agenda" onPress={() => go("/reglages/agenda")} />
-        <Row testID="row-notifs" icon="message-square" tint={TINT.blue} label="Messages du téléphone" value={notifs ? `${notifs} ${t(notifs > 1 ? "allumés" : "allumé")}` : "Non"} onPress={() => go("/reglages/notifs")} />
+        <Row testID="row-notifs" icon="message-square" tint={TINT.blue} label="Messages" value={notifs ? `${notifs} ${t(notifs > 1 ? "allumés" : "allumé")}` : "Non"} onPress={() => go("/reglages/notifs")} />
         <Row testID="row-send" icon="send" tint={TINT.teal} label="Envoyer à l’écran" onPress={() => go("/reglages/envoyer")} />
       </Group>
 

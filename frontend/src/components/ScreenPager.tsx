@@ -6,7 +6,6 @@
 // et la pilule Transport · Horloge · Maison est à cheval sur le bas du bandeau (moitié sur le vert, moitié sur le
 // gris) : fond blanc, légère ombre, onglet choisi en vert #2F5A4C avec le texte blanc. Ce qu'on passe en « between »
 // (la ligne « Au mur · vu il y a … ») se place dans le bandeau, juste au-dessus de la pilule (V11).
-import { pagerDecel } from "@/src/motion";
 import React, { useEffect, useRef, useState } from "react";
 import { LinearGradient } from "expo-linear-gradient";
 import { Animated, Pressable, useWindowDimensions, View } from "react-native";
@@ -77,7 +76,10 @@ export function ScreenPager({ mode, onChange, renderPage, between, header, topIn
   const snapNearest = () => {
     if (touching.current || animating.current) return;
     const j = Math.max(0, Math.min(PAGES.length - 1, Math.round(off.current / pw)));
-    if (Math.abs(off.current - j * pw) > 1) scroller.current?.scrollTo({ x: j * pw, animated: true });
+    // 9/12 (capture de Malo : encore coincé entre Horloge et Maison) : la position lue peut être en retard sur le vrai
+    // défilement (les événements n'arrivent pas toujours quand le geste est repris par l'accueil) ; on pose donc la page
+    // à chaque fois, même si elle semble déjà à sa place (sans effet si elle y est vraiment)
+    scroller.current?.scrollTo({ x: j * pw, animated: Math.abs(off.current - j * pw) > 1 });
     if (moving.current) {
       moving.current = false;
       redraw((n) => n + 1); // les aperçus, figés pendant le glissement, reprennent leur vie
@@ -91,6 +93,10 @@ export function ScreenPager({ mode, onChange, renderPage, between, header, topIn
     idle.current = setTimeout(snapNearest, 180);
     // V12.5.9 (capture du 8/12 : l'aperçu encore coincé entre Horloge et Maison) : si la fin du geste n'arrive jamais
     // (repris par l'accueil, coupé par le téléphone), on la décrète après 0,7 s sans mouvement, et la page se pose
+    armWatchdog();
+  };
+  // si plus rien ne bouge 0,7 s après le dernier mouvement ou le doigt levé, la page se pose, quoi qu'il arrive
+  const armWatchdog = () => {
     clearTimeout(watchdog.current);
     watchdog.current = setTimeout(() => {
       touching.current = false;
@@ -200,7 +206,7 @@ export function ScreenPager({ mode, onChange, renderPage, between, header, topIn
             {...edge}
             horizontal
             pagingEnabled
-            decelerationRate={pagerDecel()}
+            decelerationRate="fast"
             disableIntervalMomentum
             showsHorizontalScrollIndicator={false}
             overScrollMode="never"
@@ -225,6 +231,7 @@ export function ScreenPager({ mode, onChange, renderPage, between, header, topIn
               touching.current = false;
               clearTimeout(idle.current);
               idle.current = setTimeout(snapNearest, 220);
+              armWatchdog();
             }}
             onMomentumScrollEnd={(e: any) => {
               off.current = e.nativeEvent.contentOffset.x;
@@ -247,6 +254,7 @@ export function ScreenPager({ mode, onChange, renderPage, between, header, topIn
               touching.current = false;
               clearTimeout(idle.current);
               idle.current = setTimeout(snapNearest, 120);
+              armWatchdog();
             }}
             testID="screen-pager"
           >

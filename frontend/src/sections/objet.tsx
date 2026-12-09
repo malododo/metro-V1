@@ -47,25 +47,22 @@ export default function DeviceSettings() {
           <Text style={s.status}>{t(status)}</Text>
           {vd?.paired ? <Text style={s.ago}>{t(ago(vd?.last_seen ?? d?.last_seen))}</Text> : null}
         </View>
-        {vd?.paired ? (
-          <View style={s.stats}>
-            <View style={s.stat}>
-              <Text style={s.statValue}>{level != null ? `${level} %` : "—"}</Text>
-              <Text style={s.statLabel}>{t("Batterie")}</Text>
-            </View>
-            <View style={[s.sep, { backgroundColor: colors.divider }]} />
-            <View style={s.stat}>
-              <Text style={s.statValue}>{pending ? `${cur ?? "—"} → ${latest}` : `${cur ?? "—"}`}</Text>
-              <Text style={s.statLabel}>{t(pending ? "À la prochaine connexion" : newer || latest == null ? "Version" : "À jour")}</Text>
-            </View>
+        {/* 9/12 (Malo) : la bulle Batterie · Version est toujours là ; le bouton n'apparaît que s'il y a quelque chose à
+            faire : installer le programme (objet pas encore relié) ou mettre à jour */}
+        <View style={s.stats}>
+          <View style={s.stat}>
+            <Text style={s.statValue}>{vd?.paired && level != null ? `${level} %` : "—"}</Text>
+            <Text style={s.statLabel}>{t("Batterie")}</Text>
           </View>
-        ) : (
-          <>
-            <Text style={s.help}>{t("Pour commencer, installe le programme sur l’objet : c’est expliqué pas à pas.")}</Text>
-            <PrimaryButton testID="device-install" label={t("Installer le programme")} onPress={() => router.push("/reglages/installer" as any)} />
-          </>
-        )}
-        {newer && !pending ? (
+          <View style={[s.sep, { backgroundColor: colors.divider }]} />
+          <View style={s.stat}>
+            <Text style={s.statValue}>{pending ? `${cur ?? "—"} → ${latest}` : `${cur ?? "—"}`}</Text>
+            <Text style={s.statLabel}>{t(pending ? "À la prochaine connexion" : newer || latest == null ? "Version" : "À jour")}</Text>
+          </View>
+        </View>
+        {!vd?.paired ? (
+          <PrimaryButton testID="device-install" label={t("Installer le programme")} onPress={() => router.push("/reglages/installer" as any)} />
+        ) : newer && !pending ? (
           <PrimaryButton testID="firmware-update" label={`${t("Mettre à jour vers la version")} ${latest}`} onPress={() => m.patchDevice({ firmware_update: true }, { firmware_update: true })} />
         ) : null}
         {pending ? (
