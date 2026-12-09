@@ -1,0 +1,4 @@
+Captures de la vraie appli (version web, taille téléphone), 2026-12-09 18:11 UTC
+01-v13anim-transitions.webm : la vidéo des transitions
+02-v13haut-1-mon-ecran.png : Mon écran, défilé : le haut s'efface sous l'heure
+03-v13haut-2-mes-transports.png : Mes transports, défilé
