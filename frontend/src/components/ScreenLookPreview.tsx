@@ -3,6 +3,7 @@ import { View } from "react-native";
 
 import { AfterTransition } from "@/src/components/IosList";
 import { EinkPreview } from "@/src/components/EinkPreview";
+import { EmptyScreen } from "@/src/components/LitPreview";
 import { WalnutFrame } from "@/src/components/WalnutFrame";
 import { useMetro } from "@/src/useMetro";
 
@@ -10,11 +11,11 @@ export function ScreenLookPreview({ testID = "preview-frame" }: { testID?: strin
   const m = useMetro();
   return (
     <View style={{ marginTop: 16, paddingBottom: 6 }}>
-      <AfterTransition height={226}>
-        <WalnutFrame testID={testID}>
+      <WalnutFrame testID={testID}>
+        <AfterTransition height={0} placeholder={<EmptyScreen />}>
           <EinkPreview view={m.v} fallback={{ station: m.profile?.station?.name, line: m.profile?.line }} />
-        </WalnutFrame>
-      </AfterTransition>
+        </AfterTransition>
+      </WalnutFrame>
     </View>
   );
 }

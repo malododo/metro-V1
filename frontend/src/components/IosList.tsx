@@ -1,6 +1,6 @@
 // Briques « à la Réglages d'iPhone » : listes groupées, lignes avec pastille d'icône, coches, interrupteurs, sous-pages.
 import Lucide from "@react-native-vector-icons/lucide";
-import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
+import { useFocusEffect, useLocalSearchParams, useNavigation, useRouter } from "expo-router";
 import React, { useEffect, useRef, useState } from "react";
 import { Animated, Easing, Modal, Pressable, ScrollView, useWindowDimensions, View } from "react-native";
 import { Text } from "@/src/components/TText";
@@ -309,13 +309,29 @@ export function PopMenu<T extends string | number>({
 }
 
 // Section qui ne se monte qu'après l'animation d'ouverture de la page (aperçus lourds : la page glisse sans à-coups)
-export function AfterTransition({ children, height }: { children: React.ReactNode; height: number }) {
+export function AfterTransition({ children, height, placeholder }: { children: React.ReactNode; height: number; placeholder?: React.ReactNode }) {
+  // V13 (09/12, Malo : « l'entrée dans Affichage est bizarre, un peu buguée ») : l'aperçu naissait d'un coup au milieu
+  // du glissement, dans une place vide d'une autre hauteur (le contenu sautait de quelques points). Maintenant : la
+  // place a déjà la forme de l'aperçu (`placeholder`, le cadre vide), et l'aperçu y apparaît en fondu une fois la page
+  // arrivée (fin de la transition, ou 450 ms au plus tard).
+  const nav = useNavigation();
   const [ready, setReady] = useState(!!(globalThis as any).__QUAI_RENDER_ALL); // aperçus figés (captures du banc d'essai)
   useEffect(() => {
-    const t = setTimeout(() => setReady(true), 280);
-    return () => clearTimeout(t);
+    if (ready) return;
+    let done = false;
+    const go = () => {
+      if (!done) (done = true), setReady(true);
+    };
+    const off = (nav as any)?.addListener?.("transitionEnd", (e: any) => (e?.data?.closing ? undefined : go()));
+    const timer = setTimeout(go, 450);
+    return () => {
+      clearTimeout(timer);
+      off?.();
+    };
   }, []);
-  return ready ? <>{children}</> : <View style={{ height }} />;
+  if (!ready) return <>{placeholder ?? <View style={{ height }} />}</>;
+  const still = !!(globalThis as any).__STATIC || !!(globalThis as any).__QUAI_RENDER_ALL || reduceMotionNow();
+  return still ? <>{children}</> : <RA.View entering={FadeIn.duration(DUR.small)}>{children}</RA.View>;
 }
 
 // Sous-page : bouton retour, grand titre, contenu défilant sur fond groupé

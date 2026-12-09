@@ -9,7 +9,8 @@ import { View } from "react-native";
 import { EinkPreview } from "@/src/components/EinkPreview";
 import { AfterTransition } from "@/src/components/IosList";
 import { WalnutFrame } from "@/src/components/WalnutFrame";
-import { fonts, makeStyles } from "@/src/theme";
+import { CORNER_PX, ScreenCorners } from "@/src/api";
+import { fonts, makeStyles, useTheme } from "@/src/theme";
 import { useMetro } from "@/src/useMetro";
 
 /** Ce qui est allumé : une phrase, et la hauteur (0 = haut de l'aperçu, 1 = bas) où elle se pose. */
@@ -40,14 +41,26 @@ export function LitPreview({ transport = false, testID = "preview-frame", mapVie
   const view = mapView && base ? mapView(base) : base; // V13 : une page peut montrer un exemple (Séparation : deux cases)
   return (
     <View style={s.wrap}>
-      <AfterTransition height={226}>
-        <View>
-          <WalnutFrame testID={testID}>
-            <EinkPreview view={view as any} fallback={{ station: p?.station?.name, line: p?.line, direction: p?.both_directions ? null : p?.direction }} />
-          </WalnutFrame>
-        </View>
-      </AfterTransition>
+      <WalnutFrame testID={testID}>
+        <AfterTransition height={0} placeholder={<EmptyScreen dark={!!(view as any)?.transport_dark && transport} />}>
+          <EinkPreview view={view as any} fallback={{ station: p?.station?.name, line: p?.line, direction: p?.both_directions ? null : p?.direction }} />
+        </AfterTransition>
+      </WalnutFrame>
     </View>
+  );
+}
+
+/** L'écran vide, à la taille et aux coins exacts de l'aperçu : il tient la place pendant que la page arrive. */
+export function EmptyScreen({ dark = false }: { dark?: boolean }) {
+  const m = useMetro();
+  const { colors } = useTheme();
+  const [w, setW] = useState(0);
+  const radius = Math.max(6, (CORNER_PX[(m.device?.screen_corners ?? "soft") as ScreenCorners] * w) / 800);
+  return (
+    <View
+      onLayout={(e: { nativeEvent: { layout: { width: number } } }) => setW(e.nativeEvent.layout.width)}
+      style={{ width: "100%", aspectRatio: 800 / 480, borderRadius: radius, backgroundColor: dark ? colors.einkInk : colors.einkBg }}
+    />
   );
 }
 
