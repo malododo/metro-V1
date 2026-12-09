@@ -3795,5 +3795,11 @@ const T: Record<string, string> = {
   "Une seule façon de bouger dans toute l’appli : les pages arrivent comme sur iOS, les feuilles et les boutons se posent sans rebondir, et plus rien n’arrive en cascade.": "Jeden sposób ruchu w całej aplikacji: strony wjeżdżają jak w iOS, panele i przyciski osiadają bez odbicia, nic już nie pojawia się kaskadowo.",
   "Un fondu sous l’heure": "Wygaszenie pod zegarem",
   "Quand la page défile, ce qui passe sous l’heure et les notifications s’efface en douceur. La pilule de taille des raccourcis est retirée.": "Przy przewijaniu to, co przechodzi pod zegarem i powiadomieniami, łagodnie znika. Pigułka rozmiaru skrótów została usunięta.",
+  "Le programme de l’objet se télécharge de nouveau": "Program urządzenia znów się pobiera",
+  "« Programme à téléverser » donnait un fichier incomplet depuis les cadrans 1900 : il est de nouveau complet.": "„Program do wgrania” od tarcz 1900 dawał niepełny plik: znów jest kompletny.",
+  "Changer la taille d’un raccourci, comme sur HyperOS": "Zmiana rozmiaru skrótu jak w HyperOS",
+  "La case suit le doigt en continu, puis se pose sur la grille. L’arc reste sur la case, même si la page défile.": "Kafelek płynnie podąża za palcem, a potem układa się w siatce. Łuk zostaje na kafelku, nawet gdy strona się przewija.",
+  "Des cadrans dans leur vrai cadre": "Tarcze w prawdziwej ramce",
+  "Les vignettes ont le même cadre en noyer que l’accueil, et « Ajouter » parle toujours du cadran affiché. En entrant dans Affichage, l’aperçu ne saute plus.": "Miniatury mają tę samą orzechową ramkę co ekran główny, a „Dodaj” zawsze dotyczy pokazanej tarczy. Po wejściu w Wyświetlanie podgląd już nie skacze.",
 };
 export default T;

@@ -3795,5 +3795,11 @@ const T: Record<string, string> = {
   "Une seule façon de bouger dans toute l’appli : les pages arrivent comme sur iOS, les feuilles et les boutons se posent sans rebondir, et plus rien n’arrive en cascade.": "Один рух на весь застосунок: сторінки з’являються як в iOS, панелі й кнопки стають на місце без відскоку, нічого більше не виїжджає каскадом.",
   "Un fondu sous l’heure": "Згасання під годинником",
   "Quand la page défile, ce qui passe sous l’heure et les notifications s’efface en douceur. La pilule de taille des raccourcis est retirée.": "Під час прокручування те, що проходить під годинником і сповіщеннями, м’яко зникає. Плашку розміру ярликів прибрано.",
+  "Le programme de l’objet se télécharge de nouveau": "Програма пристрою знову завантажується",
+  "« Programme à téléverser » donnait un fichier incomplet depuis les cadrans 1900 : il est de nouveau complet.": "«Програма для завантаження» після циферблатів 1900 давала неповний файл: тепер він знову повний.",
+  "Changer la taille d’un raccourci, comme sur HyperOS": "Розмір ярлика змінюється як у HyperOS",
+  "La case suit le doigt en continu, puis se pose sur la grille. L’arc reste sur la case, même si la page défile.": "Плитка плавно йде за пальцем, а потім стає на сітку. Дуга лишається на плитці, навіть коли сторінка прокручується.",
+  "Des cadrans dans leur vrai cadre": "Циферблати у справжній рамці",
+  "Les vignettes ont le même cadre en noyer que l’accueil, et « Ajouter » parle toujours du cadran affiché. En entrant dans Affichage, l’aperçu ne saute plus.": "Мініатюри мають ту саму горіхову рамку, що й головний екран, а «Додати» завжди стосується показаного циферблата. При вході у «Відображення» прев’ю більше не стрибає.",
 };
 export default T;

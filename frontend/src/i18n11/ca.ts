@@ -3795,5 +3795,11 @@ const T: Record<string, string> = {
   "Une seule façon de bouger dans toute l’appli : les pages arrivent comme sur iOS, les feuilles et les boutons se posent sans rebondir, et plus rien n’arrive en cascade.": "Una sola manera de moure’s a tota l’app: les pàgines arriben com a l’iOS, fulls i botons es posen sense rebotar i ja res no arriba en cascada.",
   "Un fondu sous l’heure": "Un fos sota l’hora",
   "Quand la page défile, ce qui passe sous l’heure et les notifications s’efface en douceur. La pilule de taille des raccourcis est retirée.": "Quan la pàgina es desplaça, el que passa sota l’hora i les notificacions s’esvaeix suaument. S’ha tret la píndola de mida de les dreceres.",
+  "Le programme de l’objet se télécharge de nouveau": "El programa de l’objecte es torna a descarregar",
+  "« Programme à téléverser » donnait un fichier incomplet depuis les cadrans 1900 : il est de nouveau complet.": "«Programa per carregar» donava un fitxer incomplet des de les esferes 1900: torna a ser complet.",
+  "Changer la taille d’un raccourci, comme sur HyperOS": "Canviar la mida d’una drecera, com a HyperOS",
+  "La case suit le doigt en continu, puis se pose sur la grille. L’arc reste sur la case, même si la page défile.": "La casella segueix el dit de manera contínua i després es col·loca a la graella. L’arc es queda a la casella, encara que la pàgina es desplaci.",
+  "Des cadrans dans leur vrai cadre": "Esferes al seu marc real",
+  "Les vignettes ont le même cadre en noyer que l’accueil, et « Ajouter » parle toujours du cadran affiché. En entrant dans Affichage, l’aperçu ne saute plus.": "Les miniatures tenen el mateix marc de noguera que l’inici, i «Afegir» parla sempre de l’esfera mostrada. En entrar a Visualització, la previsualització ja no salta.",
 };
 export default T;

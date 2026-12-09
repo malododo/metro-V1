@@ -3795,5 +3795,11 @@ const T: Record<string, string> = {
   "Une seule façon de bouger dans toute l’appli : les pages arrivent comme sur iOS, les feuilles et les boutons se posent sans rebondir, et plus rien n’arrive en cascade.": "O singură mișcare în toată aplicația: paginile intră ca pe iOS, panourile și butoanele se așază fără să sară și nimic nu mai apare în cascadă.",
   "Un fondu sous l’heure": "O estompare sub oră",
   "Quand la page défile, ce qui passe sous l’heure et les notifications s’efface en douceur. La pilule de taille des raccourcis est retirée.": "Când pagina derulează, ce trece sub oră și notificări se estompează ușor. Pastila de mărime a scurtăturilor a fost scoasă.",
+  "Le programme de l’objet se télécharge de nouveau": "Programul obiectului se descarcă din nou",
+  "« Programme à téléverser » donnait un fichier incomplet depuis les cadrans 1900 : il est de nouveau complet.": "„Programul de încărcat” dădea un fișier incomplet de la cadranele 1900: e din nou complet.",
+  "Changer la taille d’un raccourci, comme sur HyperOS": "Schimbi mărimea unei scurtături, ca pe HyperOS",
+  "La case suit le doigt en continu, puis se pose sur la grille. L’arc reste sur la case, même si la page défile.": "Caseta urmează degetul continuu, apoi se așază pe grilă. Arcul rămâne pe casetă, chiar dacă pagina derulează.",
+  "Des cadrans dans leur vrai cadre": "Cadrane în rama lor reală",
+  "Les vignettes ont le même cadre en noyer que l’accueil, et « Ajouter » parle toujours du cadran affiché. En entrant dans Affichage, l’aperçu ne saute plus.": "Miniaturile au aceeași ramă de nuc ca ecranul principal, iar „Adaugă” se referă mereu la cadranul afișat. La intrarea în Afișare, previzualizarea nu mai sare.",
 };
 export default T;

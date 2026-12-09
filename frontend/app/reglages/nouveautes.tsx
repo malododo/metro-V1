@@ -141,6 +141,9 @@ const FIXES12: { since: string; text: string; detail: string }[] = [
   { since: "12.5.17", text: "Le bois touche l’écran", detail: "Plus de trait ni de liseré blanc autour de l’aperçu. Et Réglages ne descend plus trop bas après le clavier." },
   { since: "12.5.18", text: "Des mouvements plus doux et plus simples", detail: "Une seule façon de bouger dans toute l’appli : les pages arrivent comme sur iOS, les feuilles et les boutons se posent sans rebondir, et plus rien n’arrive en cascade." },
   { since: "12.5.18", text: "Un fondu sous l’heure", detail: "Quand la page défile, ce qui passe sous l’heure et les notifications s’efface en douceur. La pilule de taille des raccourcis est retirée." },
+  { since: "12.5.19", text: "Le programme de l’objet se télécharge de nouveau", detail: "« Programme à téléverser » donnait un fichier incomplet depuis les cadrans 1900 : il est de nouveau complet." },
+  { since: "12.5.19", text: "Changer la taille d’un raccourci, comme sur HyperOS", detail: "La case suit le doigt en continu, puis se pose sur la grille. L’arc reste sur la case, même si la page défile." },
+  { since: "12.5.19", text: "Des cadrans dans leur vrai cadre", detail: "Les vignettes ont le même cadre en noyer que l’accueil, et « Ajouter » parle toujours du cadran affiché. En entrant dans Affichage, l’aperçu ne saute plus." },
 ];
 // « 12.0.3 » comparé à « 12.0 » : nombre par nombre (une version illisible, ou d'avant la V12 : tout est montré)
 const vnum = (v: string) => (/^\d+(\.\d+)*$/.test(v) ? v.split(".").map(Number) : null);

@@ -3795,5 +3795,11 @@ const T: Record<string, string> = {
   "Une seule façon de bouger dans toute l’appli : les pages arrivent comme sur iOS, les feuilles et les boutons se posent sans rebondir, et plus rien n’arrive en cascade.": "Yksi liiketapa koko sovelluksessa: sivut tulevat kuten iOS:ssä, paneelit ja painikkeet asettuvat pomppimatta, eikä mikään enää tule porrastettuna.",
   "Un fondu sous l’heure": "Häivytys kellon alla",
   "Quand la page défile, ce qui passe sous l’heure et les notifications s’efface en douceur. La pilule de taille des raccourcis est retirée.": "Kun sivua vieritetään, kellon ja ilmoitusten alta kulkeva häivytetään pehmeästi. Pikakuvakkeiden kokopilleri on poistettu.",
+  "Le programme de l’objet se télécharge de nouveau": "Laitteen ohjelma latautuu taas",
+  "« Programme à téléverser » donnait un fichier incomplet depuis les cadrans 1900 : il est de nouveau complet.": "”Ladattava ohjelma” antoi 1900-kellotaulujen jälkeen vajaan tiedoston: se on taas täydellinen.",
+  "Changer la taille d’un raccourci, comme sur HyperOS": "Muuta pikakuvakkeen kokoa kuten HyperOS:ssä",
+  "La case suit le doigt en continu, puis se pose sur la grille. L’arc reste sur la case, même si la page défile.": "Ruutu seuraa sormea sulavasti ja asettuu sitten ruudukkoon. Kaari pysyy ruudussa, vaikka sivu vierisi.",
+  "Des cadrans dans leur vrai cadre": "Kellotaulut oikeassa kehyksessään",
+  "Les vignettes ont le même cadre en noyer que l’accueil, et « Ajouter » parle toujours du cadran affiché. En entrant dans Affichage, l’aperçu ne saute plus.": "Pikkukuvilla on sama pähkinäpuukehys kuin aloitusnäytöllä, ja ”Lisää” koskee aina näkyvää kellotaulua. Näyttö-sivulle mentäessä esikatselu ei enää hypähdä.",
 };
 export default T;

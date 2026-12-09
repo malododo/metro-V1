@@ -3795,5 +3795,11 @@ const T: Record<string, string> = {
   "Une seule façon de bouger dans toute l’appli : les pages arrivent comme sur iOS, les feuilles et les boutons se posent sans rebondir, et plus rien n’arrive en cascade.": "Ένας μόνο τρόπος κίνησης σε όλη την εφαρμογή: οι σελίδες μπαίνουν όπως στο iOS, φύλλα και κουμπιά κάθονται χωρίς αναπήδηση και τίποτα δεν έρχεται πια κλιμακωτά.",
   "Un fondu sous l’heure": "Σβήσιμο κάτω από την ώρα",
   "Quand la page défile, ce qui passe sous l’heure et les notifications s’efface en douceur. La pilule de taille des raccourcis est retirée.": "Όταν η σελίδα κυλά, ό,τι περνά κάτω από την ώρα και τις ειδοποιήσεις σβήνει απαλά. Το χάπι μεγέθους των συντομεύσεων αφαιρέθηκε.",
+  "Le programme de l’objet se télécharge de nouveau": "Το πρόγραμμα της συσκευής κατεβαίνει ξανά",
+  "« Programme à téléverser » donnait un fichier incomplet depuis les cadrans 1900 : il est de nouveau complet.": "Το «Πρόγραμμα για ανέβασμα» έδινε ελλιπές αρχείο από τα καντράν 1900: είναι ξανά πλήρες.",
+  "Changer la taille d’un raccourci, comme sur HyperOS": "Αλλαγή μεγέθους συντόμευσης, όπως στο HyperOS",
+  "La case suit le doigt en continu, puis se pose sur la grille. L’arc reste sur la case, même si la page défile.": "Το πλακίδιο ακολουθεί συνεχώς το δάχτυλο και μετά κάθεται στο πλέγμα. Το τόξο μένει πάνω του, ακόμη κι αν η σελίδα κυλά.",
+  "Des cadrans dans leur vrai cadre": "Καντράν στο πραγματικό τους πλαίσιο",
+  "Les vignettes ont le même cadre en noyer que l’accueil, et « Ajouter » parle toujours du cadran affiché. En entrant dans Affichage, l’aperçu ne saute plus.": "Οι μικρογραφίες έχουν το ίδιο πλαίσιο καρυδιάς με την αρχική, και το «Προσθήκη» αφορά πάντα το καντράν που φαίνεται. Ανοίγοντας την Προβολή, η προεπισκόπηση δεν πηδά πια.",
 };
 export default T;

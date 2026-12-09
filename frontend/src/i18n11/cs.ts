@@ -3795,5 +3795,11 @@ const T: Record<string, string> = {
   "Une seule façon de bouger dans toute l’appli : les pages arrivent comme sur iOS, les feuilles et les boutons se posent sans rebondir, et plus rien n’arrive en cascade.": "Jeden způsob pohybu v celé aplikaci: stránky přijíždějí jako v iOS, panely a tlačítka dosednou bez odskoku a nic už nepřichází postupně.",
   "Un fondu sous l’heure": "Přechod pod hodinami",
   "Quand la page défile, ce qui passe sous l’heure et les notifications s’efface en douceur. La pilule de taille des raccourcis est retirée.": "Při posouvání stránky to, co projíždí pod hodinami a oznámeními, jemně zmizí. Pilulka velikosti zkratek je pryč.",
+  "Le programme de l’objet se télécharge de nouveau": "Program zařízení se znovu stahuje",
+  "« Programme à téléverser » donnait un fichier incomplet depuis les cadrans 1900 : il est de nouveau complet.": "„Program k nahrání“ dával od ciferníků 1900 neúplný soubor: je zase úplný.",
+  "Changer la taille d’un raccourci, comme sur HyperOS": "Změna velikosti zkratky jako v HyperOS",
+  "La case suit le doigt en continu, puis se pose sur la grille. L’arc reste sur la case, même si la page défile.": "Dlaždice plynule sleduje prst a pak se usadí v mřížce. Oblouk zůstane na dlaždici, i když se stránka posouvá.",
+  "Des cadrans dans leur vrai cadre": "Ciferníky ve skutečném rámečku",
+  "Les vignettes ont le même cadre en noyer que l’accueil, et « Ajouter » parle toujours du cadran affiché. En entrant dans Affichage, l’aperçu ne saute plus.": "Náhledy mají stejný ořechový rámeček jako úvodní obrazovka a „Přidat“ se vždy týká zobrazeného ciferníku. Při otevření Zobrazení už náhled neposkočí.",
 };
 export default T;

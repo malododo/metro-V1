@@ -3795,5 +3795,11 @@ const T: Record<string, string> = {
   "Une seule façon de bouger dans toute l’appli : les pages arrivent comme sur iOS, les feuilles et les boutons se posent sans rebondir, et plus rien n’arrive en cascade.": "Ett enda sätt att röra sig i hela appen: sidor glider in som på iOS, ark och knappar landar utan att studsa och inget kommer i kaskad längre.",
   "Un fondu sous l’heure": "En toning under klockan",
   "Quand la page défile, ce qui passe sous l’heure et les notifications s’efface en douceur. La pilule de taille des raccourcis est retirée.": "När sidan rullar tonas det som passerar under klockan och aviseringarna mjukt ut. Storlekspillret för genvägar är borta.",
+  "Le programme de l’objet se télécharge de nouveau": "Enhetens program laddas ner igen",
+  "« Programme à téléverser » donnait un fichier incomplet depuis les cadrans 1900 : il est de nouveau complet.": "”Program att ladda upp” gav en ofullständig fil sedan 1900-urtavlorna: den är komplett igen.",
+  "Changer la taille d’un raccourci, comme sur HyperOS": "Ändra storlek på en genväg, som på HyperOS",
+  "La case suit le doigt en continu, puis se pose sur la grille. L’arc reste sur la case, même si la page défile.": "Rutan följer fingret mjukt och lägger sig sedan i rutnätet. Bågen stannar på rutan, även när sidan rullar.",
+  "Des cadrans dans leur vrai cadre": "Urtavlor i sin riktiga ram",
+  "Les vignettes ont le même cadre en noyer que l’accueil, et « Ajouter » parle toujours du cadran affiché. En entrant dans Affichage, l’aperçu ne saute plus.": "Miniatyrerna har samma valnötsram som startsidan, och ”Lägg till” gäller alltid urtavlan som visas. När du öppnar Visning hoppar förhandsvisningen inte längre.",
 };
 export default T;
