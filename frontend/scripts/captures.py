@@ -588,6 +588,33 @@ localStorage.setItem("around_open", {json.dumps(json.dumps("0"))});
         page.close()
         put({"transport_style": "epure"})
 
+    if want("v13anim"):
+        # V13, point 20 : une courte vidéo des transitions (accueils, aperçu des écrans, pages, retour). Dans le navigateur :
+        # le glissement des pages n'est pas celui du téléphone (ios_from_right n'existe que sur Android et iOS).
+        try:
+            vctx = browser.new_context(viewport={"width": 393, "height": 852}, device_scale_factor=1, is_mobile=True, has_touch=True,
+                                       locale="fr-FR", timezone_id="Europe/Paris", record_video_dir=str(OUT / "video"),
+                                       record_video_size={"width": 393, "height": 852})
+            vctx.add_init_script(INIT)
+            page = vctx.new_page()
+            page.goto(f"{APP}/dashboard", wait_until="load", timeout=90000)
+            page.wait_for_timeout(7000)
+            for tid, ms in (("mode-clock", 1600), ("mode-home", 1600), ("mode-transport", 1600), ("home-tab-telephone", 1800),
+                            ("home-tab-ecran", 1800), ("open-settings", 1800), ("subpage-back", 1600), ("frame-transport", 1800),
+                            ("subpage-back", 1600)):
+                tap(page, tid, ms)
+            video = page.video
+            page.close()
+            vctx.close()
+            if video:
+                path = OUT / f"{len(done) + 1:02d}-v13anim-transitions.webm"
+                video.save_as(str(path))
+                done.append(f"{path.name} : la vidéo des transitions")
+            import shutil
+            shutil.rmtree(OUT / "video", ignore_errors=True)
+        except Exception as e:  # noqa: BLE001
+            done.append(f"vidéo impossible : {e}"[:200])
+
     if want("v13haut"):
         # V13 (09/12) : sous l'heure, la couleur du bandeau qui s'efface en douceur quand la page défile
         page = open_page(ctx, "/dashboard", 9000)
