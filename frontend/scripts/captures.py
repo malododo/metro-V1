@@ -594,6 +594,8 @@ localStorage.setItem("around_open", {json.dumps(json.dumps("0"))});
             put({"transport_style": "gare", "gare": {"id": "sncf:87686006", "name": "Paris Gare de Lyon", "board": "departs", "trains": tr}})
             page = open_page(ctx, "/reglages/transport", 9000)
             shot(page, name, f"Transport › Gare, trains : {tr}")
+            if tr == "grandes" and tap(page, "transport-gare-trains", 2500):
+                shot(page, "v13gare-1b-menu-trains", "Le menu « Trains » ouvert")
             page.close()
         # V13 (09/12) : avec le texte agrandi (Taille du texte, crans 4 et 6), plus rien ne se chevauche
         for step in (4, 6):

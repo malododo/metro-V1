@@ -3773,5 +3773,11 @@ const T: Record<string, string> = {
   "Même après avoir bougé les raccourcis : ce sont ses voisins qui se poussent.": "Även efter flytt: grannarna flyttar på sig.",
   "Gare : grandes lignes ou RER": "Station: fjärrtåg eller RER",
   "Tous, Grandes lignes (TGV, OUIGO, Intercités, TER) ou RER avec les Transilien. Avant la voie, le hall ; les RER, qui n’ont pas de voie, montrent « — ».": "Alla, Fjärrtåg (TGV, OUIGO, Intercités, TER) eller RER med Transilien. Före spåret hallen; RER utan spår visar ”—”.",
+  "Tous les trains": "Alla tåg",
+  "RER et Transilien": "RER och Transilien",
+  "TGV, OUIGO, Intercités, TER": "TGV, OUIGO, Intercités, TER",
+  "Les trains qui partent, et leur destination": "Avgående tåg och vart de ska",
+  "Les trains qui arrivent, et d’où ils viennent": "Ankommande tåg och var de kommer ifrån",
+  "La voie s’affiche une vingtaine de minutes avant le départ ; avant, le hall. Les RER n’en ont pas.": "Spåret visas ungefär tjugo minuter före avgång, innan dess hallen. RER har inget.",
 };
 export default T;

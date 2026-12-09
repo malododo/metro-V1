@@ -3773,5 +3773,11 @@ const T: Record<string, string> = {
   "Même après avoir bougé les raccourcis : ce sont ses voisins qui se poussent.": "Навіть після переміщення: сусіди посуваються.",
   "Gare : grandes lignes ou RER": "Вокзал: далекі або RER",
   "Tous, Grandes lignes (TGV, OUIGO, Intercités, TER) ou RER avec les Transilien. Avant la voie, le hall ; les RER, qui n’ont pas de voie, montrent « — ».": "Усі, далекі (TGV, OUIGO, Intercités, TER) або RER із Transilien. До колії — зала; RER без колії показують «—».",
+  "Tous les trains": "Усі потяги",
+  "RER et Transilien": "RER і Transilien",
+  "TGV, OUIGO, Intercités, TER": "TGV, OUIGO, Intercités, TER",
+  "Les trains qui partent, et leur destination": "Потяги, що відправляються, і куди вони їдуть",
+  "Les trains qui arrivent, et d’où ils viennent": "Потяги, що прибувають, і звідки вони",
+  "La voie s’affiche une vingtaine de minutes avant le départ ; avant, le hall. Les RER n’en ont pas.": "Колія з’являється хвилин за двадцять до відправлення, до того — зала. У RER її немає.",
 };
 export default T;

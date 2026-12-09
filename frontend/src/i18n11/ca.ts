@@ -3773,5 +3773,11 @@ const T: Record<string, string> = {
   "Même après avoir bougé les raccourcis : ce sont ses voisins qui se poussent.": "Fins i tot després de moure les dreceres: són les veïnes les que s’aparten.",
   "Gare : grandes lignes ou RER": "Estació: llarga distància o RER",
   "Tous, Grandes lignes (TGV, OUIGO, Intercités, TER) ou RER avec les Transilien. Avant la voie, le hall ; les RER, qui n’ont pas de voie, montrent « — ».": "Tots, Llarga distància (TGV, OUIGO, Intercités, TER) o RER amb els Transilien. Abans de la via, el vestíbul; els RER, sense via, mostren «—».",
+  "Tous les trains": "Tots els trens",
+  "RER et Transilien": "RER i Transilien",
+  "TGV, OUIGO, Intercités, TER": "TGV, OUIGO, Intercités, TER",
+  "Les trains qui partent, et leur destination": "Els trens que surten i la seva destinació",
+  "Les trains qui arrivent, et d’où ils viennent": "Els trens que arriben i d’on vénen",
+  "La voie s’affiche une vingtaine de minutes avant le départ ; avant, le hall. Les RER n’en ont pas.": "La via apareix uns vint minuts abans de la sortida; abans, el vestíbul. Els RER no en tenen.",
 };
 export default T;

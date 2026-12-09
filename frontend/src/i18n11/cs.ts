@@ -3773,5 +3773,11 @@ const T: Record<string, string> = {
   "Même après avoir bougé les raccourcis : ce sont ses voisins qui se poussent.": "I po přesunutí zkratek: ustoupí sousední.",
   "Gare : grandes lignes ou RER": "Nádraží: dálkové nebo RER",
   "Tous, Grandes lignes (TGV, OUIGO, Intercités, TER) ou RER avec les Transilien. Avant la voie, le hall ; les RER, qui n’ont pas de voie, montrent « — ».": "Vše, Dálkové (TGV, OUIGO, Intercités, TER) nebo RER s Transilien. Před kolejí hala; RER bez koleje ukazují „—“.",
+  "Tous les trains": "Všechny vlaky",
+  "RER et Transilien": "RER a Transilien",
+  "TGV, OUIGO, Intercités, TER": "TGV, OUIGO, Intercités, TER",
+  "Les trains qui partent, et leur destination": "Odjíždějící vlaky a jejich cíl",
+  "Les trains qui arrivent, et d’où ils viennent": "Přijíždějící vlaky a odkud jedou",
+  "La voie s’affiche une vingtaine de minutes avant le départ ; avant, le hall. Les RER n’en ont pas.": "Kolej se ukáže asi dvacet minut před odjezdem, předtím hala. RER ji nemají.",
 };
 export default T;

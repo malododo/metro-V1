@@ -272,6 +272,9 @@ function EinkPreviewInner({ view, fallback, unavailableStatus, editor, frameRef,
       ) : null}
       </View>
       </EinkInvert>
+      {/* V13 (09/12, Malo) : le trait du bord est posé PAR-DESSUS l'écran. Dessiné par le cadre lui-même, il laissait un
+          liseré blanc entre lui et ce qui est noir au bord de l'écran (l'en-tête noir du style Gare, les bandeaux) */}
+      <View pointerEvents="none" style={[s.edge, { borderRadius: radius }]} />
     </View>
   );
 }
@@ -336,11 +339,10 @@ const useStyles = makeStyles((c) => ({
     width: "100%",
     aspectRatio: 800 / 480,
     backgroundColor: c.einkBg,
-    borderColor: c.einkInk,
-    borderWidth: 1,
     borderRadius: 20,
     overflow: "hidden",
   },
+  edge: { position: "absolute", left: 0, top: 0, right: 0, bottom: 0, borderWidth: 1, borderColor: c.einkInk },
   canvas: { position: "absolute", width: DESIGN_W, height: DESIGN_H, padding: 15 },
   picture: { position: "absolute", left: 0, top: 0, width: DESIGN_W, height: DESIGN_H },
   night: { flex: 1, alignItems: "center", justifyContent: "center", gap: 4 },

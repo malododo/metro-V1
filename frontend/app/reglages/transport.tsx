@@ -3,16 +3,19 @@
 // « Mes lignes, dans l'ordre » (rangées à la poignée, celles en trop en réserve) avec « Ajouter une ligne » ; les options
 // du style ; et « Informations › 4 sur 4 », la sous-page des informations sous les minutes. Mes lieux ne règle plus le
 // nombre de lignes (un seul endroit).
+import Lucide from "@react-native-vector-icons/lucide";
+import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
 import { useState } from "react";
+import { View } from "react-native";
 import { Text } from "@/src/components/TText";
 
-import { cardStyleLabel } from "@/src/api";
+import { api, cardStyleLabel } from "@/src/api";
 import { LitPreview, useLit } from "@/src/components/LitPreview";
 import { GareSheet } from "@/src/components/GareSheet";
 import { TransportLines } from "@/src/components/TransportLines";
-import { Group, MenuOption, MenuRow, Row, SubPage, TINT, ToggleRow } from "@/src/components/IosList";
-import { Segmented } from "@/src/components/ui";
+import { Group, MenuOption, MenuRow, Row, SubPage, TINT, ToggleRow, useGrouped } from "@/src/components/IosList";
+import { PressableScale } from "@/src/components/ui";
 import { t } from "@/src/i18n";
 import { fonts, makeStyles } from "@/src/theme";
 import { Beside, useTransportStyle } from "@/src/transportStyle";
@@ -25,6 +28,51 @@ const BESIDE: MenuOption<Beside>[] = [
   { value: "journee", label: "Agenda et anniversaires", sub: "L’un au-dessus de l’autre" },
 ];
 const BESIDE_SHORT: Record<Beside, string> = { rien: "Rien", agenda: "Agenda", anniv: "Anniversaires", journee: "Les deux" };
+// V13 (09/12, Malo : idée A, avec la gare en vedette de l'idée C) : le tableau et les trains en petits menus
+type Board = "departs" | "arrivees";
+type Trains = "tous" | "grandes" | "rer";
+const BOARDS: MenuOption<Board>[] = [
+  { value: "departs", label: "Départs", sub: "Les trains qui partent, et leur destination" },
+  { value: "arrivees", label: "Arrivées", sub: "Les trains qui arrivent, et d’où ils viennent" },
+];
+const TRAINS: MenuOption<Trains>[] = [
+  { value: "tous", label: "Tous les trains" },
+  { value: "grandes", label: "Grandes lignes", sub: "TGV, OUIGO, Intercités, TER" },
+  { value: "rer", label: "RER et Transilien" },
+];
+const TRAINS_SHORT: Record<Trains, string> = { tous: "Tous", grandes: "Grandes lignes", rer: "RER" };
+
+/** La gare en vedette : son nom, ses trains, « Changer » (maquette V13, idée C). */
+function GareCard({ onChange }: { onChange: () => void }) {
+  const m = useMetro();
+  const g = useGrouped();
+  const s = useStyles();
+  const gare = m.device?.gare;
+  const kinds = useQuery({
+    queryKey: ["gares", gare?.name ?? ""],
+    enabled: !!gare?.name,
+    queryFn: () => api<{ gares: { id: string; name: string; kinds?: string }[] }>(`/gares?q=${encodeURIComponent(gare!.name)}`),
+    staleTime: 86400000,
+  }).data?.gares?.find((x) => x.id === gare?.id)?.kinds;
+  return (
+    <PressableScale testID="transport-gare" onPress={onChange} scaleTo={0.98} style={[s.gareCard, { backgroundColor: g.card }]}>
+      <View style={[s.gareIcon, { backgroundColor: TINT.indigo }]}>
+        <Lucide name="train-front" size={20} color="#FFFFFF" />
+      </View>
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <Text style={s.gareName} numberOfLines={1}>
+          {gare?.name ?? t("Choisir une gare")}
+        </Text>
+        {gare && kinds ? (
+          <Text style={s.gareKinds} numberOfLines={1}>
+            {kinds}
+          </Text>
+        ) : null}
+      </View>
+      <Text style={s.gareChange}>{t(gare ? "Changer" : "Choisir")}</Text>
+    </PressableScale>
+  );
+}
 
 /** Combien des quatre informations sont allumées (« Informations › 3 sur 4 »). */
 function infosOn(m: ReturnType<typeof useMetro>) {
@@ -60,50 +108,52 @@ export default function TransportSettings() {
         </>
       ) : null}
 
-      {/* V11 (D17) : l'onglet du tableau d'une grande gare, comme sur les quais : les départs ou les arrivées */}
-      {style === "gare" && m.device?.gare ? (
+      {/* V13 (09/12, Malo : idée A + la gare en vedette) : la gare en carte, puis une seule liste — Tableau et Trains en
+          petits menus, Fond noir */}
+      {style === "gare" ? (
         <>
-          <Text style={s.head}>{t("Tableau")}</Text>
-          <Segmented
-            testID="transport-gare-board"
-            value={m.device.gare.board ?? "departs"}
-            onChange={(v) => {
-              const gare = { ...m.device!.gare!, board: v };
-              m.patchDevice({ gare }, { gare });
-            }}
-            options={[
-              { value: "departs" as const, label: t("Départs") },
-              { value: "arrivees" as const, label: t("Arrivées") },
-            ]}
-          />
-          {/* V13 (09/12, Malo) : les grandes lignes ou les RER et Transilien — sinon, dans une grande gare de Paris, les
-              RER remplissent tout le tableau */}
-          <Text style={s.head}>{t("Trains")}</Text>
-          <Segmented
-            testID="transport-gare-trains"
-            value={m.device.gare.trains ?? "tous"}
-            onChange={(v) => {
-              const gare = { ...m.device!.gare!, trains: v };
-              m.patchDevice({ gare }, { gare });
-            }}
-            options={[
-              { value: "tous" as const, label: t("Tous") },
-              { value: "grandes" as const, label: t("Grandes lignes") },
-              { value: "rer" as const, label: t("RER") }, // avec les Transilien (dit dans la note du bas)
-            ]}
-          />
+          <GareCard onChange={() => setGareSheet(true)} />
+          {m.device?.gare ? (
+            <Group>
+              <MenuRow<Board>
+                testID="transport-gare-board"
+                icon="list"
+                tint={TINT.blue}
+                label="Tableau"
+                value={m.device.gare.board ?? "departs"}
+                options={BOARDS}
+                onChange={(v) => {
+                  const gare = { ...m.device!.gare!, board: v };
+                  m.patchDevice({ gare }, { gare });
+                }}
+              />
+              <MenuRow<Trains>
+                testID="transport-gare-trains"
+                icon="train-front-tunnel"
+                tint={TINT.green}
+                label="Trains"
+                value={m.device.gare.trains ?? "tous"}
+                valueLabel={TRAINS_SHORT[m.device.gare.trains ?? "tous"]}
+                options={TRAINS}
+                onChange={(v) => {
+                  const gare = { ...m.device!.gare!, trains: v };
+                  m.patchDevice({ gare }, { gare });
+                }}
+              />
+              <ToggleRow icon="moon" tint={TINT.indigo} label="Fond noir" value={!!m.device?.transport_dark} onChange={(x) => (m.patchDevice({ transport_dark: x }, { transport_dark: x }), light(x ? t("Fond noir, texte blanc") : t("Fond blanc, texte noir"), 0.5))} testID="toggle-transport-dark" />
+            </Group>
+          ) : null}
+          <Text style={s.note}>{t("La voie s’affiche une vingtaine de minutes avant le départ ; avant, le hall. Les RER n’en ont pas.")}</Text>
         </>
       ) : null}
 
+      {style !== "gare" ? (
       <Group title={`${t("Options")} · ${t(cur.label)}`}>
         {style === "epure" ? (
           <MenuRow testID="transport-beside" icon="columns-2" tint={TINT.pink} label="À droite" value={beside ?? "rien"} valueLabel={BESIDE_SHORT[beside ?? "rien"]} options={BESIDE} onChange={setBeside} />
         ) : null}
         {style === "londres" ? (
           <ToggleRow icon="sun" tint={TINT.yellow} label="Fond blanc" value={!!m.device?.london_light} onChange={(x) => m.patchDevice({ london_light: x }, { london_light: x })} testID="toggle-london-light" />
-        ) : null}
-        {style === "gare" ? (
-          <Row testID="transport-gare" icon="train-front" tint={TINT.indigo} label="Gare" value={m.device?.gare?.name ?? "Choisir"} onPress={() => setGareSheet(true)} />
         ) : null}
         {style === "custom" ? (
           <Row testID="transport-edit-layout" icon="layout-grid" tint={TINT.blue} label="Modifier les cases" sub="Glisser, agrandir, ajouter, retirer" onPress={() => router.push("/screen-editor")} />
@@ -125,15 +175,8 @@ export default function TransportSettings() {
             testID="toggle-footer"
           />
         ) : null}
-        {style !== "gare" ? (
-          <Row testID="transport-separation" icon="layout-grid" tint={TINT.teal} label="Séparation" value={t(cardStyleLabel(m.device?.card_style ?? "discret"))} onPress={() => router.push("/reglages/separations" as any)} />
-        ) : null}
+        <Row testID="transport-separation" icon="layout-grid" tint={TINT.teal} label="Séparation" value={t(cardStyleLabel(m.device?.card_style ?? "discret"))} onPress={() => router.push("/reglages/separations" as any)} />
       </Group>
-      {style === "gare" ? (
-        <Text style={s.note}>
-          {t("Horaires réels, et retards en direct quand la SNCF ou les CFF les publient.")}{" "}
-          {t("Grandes lignes : TGV, OUIGO, Intercités, TER. RER : avec les Transilien. La voie s’affiche une vingtaine de minutes avant le départ (avant, le hall) ; les RER n’en ont pas.")}
-        </Text>
       ) : null}
 
       {style !== "gare" ? (
@@ -150,4 +193,9 @@ export default function TransportSettings() {
 const useStyles = makeStyles((c) => ({
   head: { marginTop: 22, marginBottom: 8, paddingHorizontal: 16, fontFamily: fonts.regular, fontSize: 13, color: c.muted, textTransform: "uppercase", letterSpacing: 0.3 },
   note: { paddingHorizontal: 16, paddingTop: 6, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: c.muted },
+  gareCard: { flexDirection: "row", alignItems: "center", gap: 12, marginTop: 22, marginBottom: 22, paddingVertical: 12, paddingHorizontal: 14, borderRadius: 18 },
+  gareIcon: { width: 36, height: 36, borderRadius: 9, alignItems: "center", justifyContent: "center" },
+  gareName: { fontFamily: fonts.semibold, fontSize: 18, color: c.onSurface },
+  gareKinds: { fontFamily: fonts.regular, fontSize: 13, color: c.muted, marginTop: 1 },
+  gareChange: { fontFamily: fonts.regular, fontSize: 16, color: c.brandPrimary },
 }));

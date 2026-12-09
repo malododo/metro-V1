@@ -3773,5 +3773,11 @@ const T: Record<string, string> = {
   "Même après avoir bougé les raccourcis : ce sont ses voisins qui se poussent.": "Myös siirtämisen jälkeen: naapurit väistävät.",
   "Gare : grandes lignes ou RER": "Asema: kaukojunat tai RER",
   "Tous, Grandes lignes (TGV, OUIGO, Intercités, TER) ou RER avec les Transilien. Avant la voie, le hall ; les RER, qui n’ont pas de voie, montrent « — ».": "Kaikki, Kaukojunat (TGV, OUIGO, Intercités, TER) tai RER Transilienin kanssa. Ennen raidetta halli; raiteettomat RER-junat näyttävät ”—”.",
+  "Tous les trains": "Kaikki junat",
+  "RER et Transilien": "RER ja Transilien",
+  "TGV, OUIGO, Intercités, TER": "TGV, OUIGO, Intercités, TER",
+  "Les trains qui partent, et leur destination": "Lähtevät junat ja niiden määränpää",
+  "Les trains qui arrivent, et d’où ils viennent": "Saapuvat junat ja mistä ne tulevat",
+  "La voie s’affiche une vingtaine de minutes avant le départ ; avant, le hall. Les RER n’en ont pas.": "Raide näkyy noin kaksikymmentä minuuttia ennen lähtöä, sitä ennen halli. RER-junilla sitä ei ole.",
 };
 export default T;

@@ -3773,5 +3773,11 @@ const T: Record<string, string> = {
   "Même après avoir bougé les raccourcis : ce sont ses voisins qui se poussent.": "Nawet po przesunięciu skrótów: to sąsiednie się przesuwają.",
   "Gare : grandes lignes ou RER": "Dworzec: dalekobieżne lub RER",
   "Tous, Grandes lignes (TGV, OUIGO, Intercités, TER) ou RER avec les Transilien. Avant la voie, le hall ; les RER, qui n’ont pas de voie, montrent « — ».": "Wszystkie, Dalekobieżne (TGV, OUIGO, Intercités, TER) lub RER z Transilien. Przed torem hala; RER bez toru pokazują „—”.",
+  "Tous les trains": "Wszystkie pociągi",
+  "RER et Transilien": "RER i Transilien",
+  "TGV, OUIGO, Intercités, TER": "TGV, OUIGO, Intercités, TER",
+  "Les trains qui partent, et leur destination": "Odjeżdżające pociągi i ich cel",
+  "Les trains qui arrivent, et d’où ils viennent": "Przyjeżdżające pociągi i skąd jadą",
+  "La voie s’affiche une vingtaine de minutes avant le départ ; avant, le hall. Les RER n’en ont pas.": "Tor pojawia się ok. dwudziestu minut przed odjazdem, wcześniej hala. RER go nie mają.",
 };
 export default T;
