@@ -1883,7 +1883,9 @@ void drawGare(JsonDocument& d) {
   if (trainW > 170) trainW = 170;
   const int X_TRAIN = PX + textWidth("00:00", F_B24) + 14, X_DEST = X_TRAIN + trainW + 16, X_VOIE = W - PX - stW - 18 - voieW;
   int area = H - 12 - reserve - 104;
-  int n = area / 52;
+  int cs = capOf(F_B14), gap = cs * 45 / 100 < 5 ? 5 : cs * 45 / 100;
+  int minRow = 2 * cs + gap + 14 < 52 ? 52 : 2 * cs + gap + 14;  // les deux lignes du train tiennent toujours
+  int n = area / minRow;
   if (n > nAll) n = nAll;
   if (n < 1) n = 1;
   int H_ROW = area / n;
@@ -1893,7 +1895,6 @@ void drawGare(JsonDocument& d) {
   text(X_DEST, 92, arr ? "Provenance" : "Destination", F_R14);
   text(X_VOIE, 92, "Voie", F_R14);
   text(W - PX, 92, "État", F_R14, true);
-  int cs = capOf(F_B14), gap = cs * 45 / 100 < 5 ? 5 : cs * 45 / 100;
   int cB24 = capOf(F_B24), cB18 = capOf(F_B18), cR18 = capOf(F_R18), cR14 = capOf(F_R14);
   for (int i = 0; i < n; i++) {
     JsonObject r = rows[i];
