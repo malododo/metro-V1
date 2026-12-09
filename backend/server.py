@@ -6893,7 +6893,30 @@ async def coverage_france():
     return hit
 
 
-SKETCH_HEADERS = ("logic.h", "widgets_minimal.h", "clock_alarm.h", "art_1900.h")  # art_1900.h : inclus par clock_alarm.h
+SKETCH_HEADERS = ("logic.h", "widgets_minimal.h", "clock_alarm.h", "art_1900b.h")  # pour mémoire ; voir sketch_source
+
+
+def sketch_source(folder: Path, code: str, api: str) -> str:
+    """V13 (09/12, Malo : « Programme à téléverser ne marche pas ») : le programme de l'objet en un seul fichier.
+    Chaque « #include "x.h" » d'un fichier du dossier est remplacé par ce fichier, à tous les niveaux et une seule fois.
+    Avant, la liste des fichiers était écrite à la main : art_1900.h, renommé art_1900b.h le 8/12, manquait — le serveur
+    répondait une erreur au lieu du programme."""
+    seen: set = set()
+
+    def inline(text: str) -> str:
+        def rep(m):
+            name = m.group(1)
+            f = folder / name
+            if not f.is_file():
+                return m.group(0)  # un fichier d'Arduino (driver/rtc_io.h…) : laissé tel quel
+            if name in seen:
+                return f"// {name} : déjà inclus plus haut"
+            seen.add(name)
+            return inline(f.read_text(encoding="utf-8"))
+        return re.sub(r'^[ \t]*#include "([^"]+)"[ \t]*$', rep, text, flags=re.M)
+
+    src = inline((folder / "metro_display.ino").read_text(encoding="utf-8"))
+    return src.replace("{{PAIRING_CODE}}", code).replace("{{API_BASE}}", api)
 
 
 @api_router.get("/esp32/firmware.bin")
@@ -7725,11 +7748,7 @@ async def esp32_sketch(device_id: str, request: Request):
     dev = await load_device(device_id)
     proto = request.headers.get("x-forwarded-proto", request.url.scheme).split(",")[0]
     host = request.headers.get("x-forwarded-host") or request.headers.get("host")
-    folder = ROOT_DIR.parent / "esp32" / "metro_display"
-    src = (folder / "metro_display.ino").read_text(encoding="utf-8")
-    for header in SKETCH_HEADERS:  # un seul fichier autonome à téléverser
-        src = src.replace(f'#include "{header}"', (folder / header).read_text(encoding="utf-8"))
-    src = src.replace("{{PAIRING_CODE}}", dev.device_id).replace("{{API_BASE}}", f"{proto}://{host}/api")
+    src = sketch_source(ROOT_DIR.parent / "esp32" / "metro_display", dev.device_id, f"{proto}://{host}/api")
     return PlainTextResponse(src, headers={"Content-Disposition": 'attachment; filename="metro_display.ino"'})
 
 
