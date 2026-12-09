@@ -325,6 +325,18 @@ export function TileGrid<K extends string>(p: TileGridProps<K>) {
     const id = setTimeout(() => measure(focus.key as K, (rect, frame) => patchTileFocus({ rect, frame })), focus.phase === "size" ? 0 : 260);
     return () => clearTimeout(id);
   }, [fsig]); // eslint-disable-line react-hooks/exhaustive-deps
+  // V13 (09/12, capture de Malo : l'arc flottait à côté de la case, la bulle sortait de l'écran) : la place du raccourci
+  // était mesurée une seule fois, à l'ouverture ; si la page défilait juste après (l'accueil remonte les raccourcis pour
+  // les montrer), tout restait à l'ancienne place. Elle est relue un peu après l'ouverture, le temps que la page s'arrête.
+  const fid = focus ? `${focus.owner}:${focus.key}` : "";
+  useEffect(() => {
+    if (!focus || focus.owner !== P.current.owner) return;
+    const ids = [150, 450, 900].map((ms) => setTimeout(() => {
+      const f = tileEditState().focus;
+      if (f && f.owner === P.current.owner && f.key === focus.key) measure(focus.key as K, (rect, frame) => patchTileFocus({ rect, frame }));
+    }, ms));
+    return () => ids.forEach(clearTimeout);
+  }, [fid]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => setTileDragging(false), []);
 
   const hole = dragKey ? placed.find((x) => x.k === dragKey) : undefined;
