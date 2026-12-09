@@ -481,7 +481,7 @@ def valid_tz(v: str):
 
 
 ClockName = Literal["digital", "classic", "stack", "dots", "flip", "analog", "station", "epure", "sun", "words", "poster", "grid", "calendar",
-                    "alarm", "nouveau", "cartouche", "muguet"]  # V13 : la famille « 1900 » — L'entrée, Le cartouche, À aiguilles
+                    "alarm", "nouveau", "cartouche", "muguet", "plaque", "indicateur"]  # V13 : la famille « 1900 » — L'entrée, Le cartouche, À aiguilles, La plaque, L'indicateur
 
 
 class FaceOptions(BaseModel):
@@ -7830,6 +7830,7 @@ MESSAGES_FIRMWARE = 21  # 6.0 : la case Messages (et les cadres de l'écran Mais
 TRAIN_FIRMWARE = 22  # 7.0 : les trains (Transilien, TER) ont leur pastille ; avant, ils sont dessinés comme un RER
 FACES10_FIRMWARE = 29  # 10.0 : cadrans « Épuré » et « Affiche », réglages propres à chaque cadran ; thèmes de l'écran Transport
 FACES13_FIRMWARE = 44  # V13 : la famille « 1900 » (L'entrée, Le cartouche, À aiguilles) et « Mes cadrans » sur le bouton
+FACES13B_FIRMWARE = 54  # 9/12 : « La plaque » et « L'indicateur »
 # 10.0 : thèmes de l'écran Transport ; un programme plus ancien montre le style le plus proche
 THEMES10_FALLBACK = {"quai": "tableau", "magazine": "epure"}
 
@@ -7918,7 +7919,11 @@ async def _display_payload(dev: Device) -> dict:
     nxt_sync = min([x for x in (nxt_switch, wake, ff_wake) if x is not None], default=None)
     latest = firmware_latest()
     want_update = dev.firmware_update and latest is not None and (dev.firmware_version or 0) < latest
-    style = clock_style_for(style, dev.firmware_version or 0, FACES10_FIRMWARE, HOME_FIRMWARE, FACES13_FIRMWARE)  # cadran inconnu d'un ancien programme
+    fw = dev.firmware_version or 0
+    style = clock_style_for(style, fw, FACES10_FIRMWARE, HOME_FIRMWARE, FACES13_FIRMWARE, FACES13B_FIRMWARE)  # cadran inconnu d'un ancien programme
+    # 9/12 : la liste de l'appui long aussi (un programme d'avant prendrait « plaque » pour l'affiche)
+    mine = list(dict.fromkeys(clock_style_for(x, fw, FACES10_FIRMWARE, HOME_FIRMWARE, FACES13_FIRMWARE, FACES13B_FIRMWARE)
+                              for x in mine_or_default(dev.clock_options.mine, dev.clock_style)))
     common = {"profile": key, "clock_style": style, "battery": battery_payload(dev),
               "screen": {"corners": SCREEN_CORNERS[dev.screen_corners], "refresh": dev.refresh_minutes * 60,
                          "clean": dev.clean_minutes, "font": dev.screen_font,
@@ -7935,7 +7940,7 @@ async def _display_payload(dev: Device) -> dict:
               # « Écouter sur l'objet » : rejouée une fois (l'objet garde la date de la dernière écoute)
               "sound_test": dev.sound_test_at if dev.sound_test_at and now.timestamp() - dev.sound_test_at < 300 else None,
               # V13 : « Mes cadrans » toujours envoyé en entier (la liste de départ si l'on n'a rien choisi)
-              "clock_options": {**dev.clock_options.model_dump(), "mine": mine_or_default(dev.clock_options.mine, dev.clock_style)},
+              "clock_options": {**dev.clock_options.model_dump(), "mine": mine},
               "dark": ((dev.clock_options.dark if mode == "clock" else dev.transport_dark) or night) and ff_level < 6,
               "fireflies": ff_level,
               "sun": sun, "moon": moon_phase(now.astimezone(tz)),

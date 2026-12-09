@@ -3801,5 +3801,9 @@ const T: Record<string, string> = {
   "La case suit le doigt en continu, puis se pose sur la grille. L’arc reste sur la case, même si la page défile.": "Kafelek płynnie podąża za palcem, a potem układa się w siatce. Łuk zostaje na kafelku, nawet gdy strona się przewija.",
   "Des cadrans dans leur vrai cadre": "Tarcze w prawdziwej ramce",
   "Les vignettes ont le même cadre en noyer que l’accueil, et « Ajouter » parle toujours du cadran affiché. En entrant dans Affichage, l’aperçu ne saute plus.": "Miniatury mają tę samą orzechową ramkę co ekran główny, a „Dodaj” zawsze dotyczy pokazanej tarczy. Po wejściu w Wyświetlanie podgląd już nie skacze.",
+  "La plaque": "Tabliczka",
+  "L’heure sur la plaque émaillée d’une station": "Godzina na emaliowanej tabliczce stacji",
+  "L’indicateur": "Wskaźnik",
+  "Une ampoule s’allume toutes les 5 minutes": "Co 5 minut zapala się żarówka",
 };
 export default T;

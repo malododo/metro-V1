@@ -880,7 +880,8 @@ void drawRle(const uint8_t* data) {
 }
 
 // Les chiffres « 1900 » : grands (cartouche) ou moyens (enseigne)
-void digitsNV(int cx, int cy, const String& s, bool large) {
+void digitsNV(int cx, int cy, const String& s, bool large, int32_t inkArg = -1) {
+  uint16_t ink = inkArg < 0 ? INK : (uint16_t)inkArg;  // 9/12 : la plaque les veut en blanc sur l'émail
   const uint8_t* data = large ? DIGNVL : DIGNV;
   const uint16_t* off = large ? DIGNVL_OFF : DIGNV_OFF;
   const uint8_t* wd = large ? DIGNVL_W : DIGNV_W;
@@ -894,7 +895,7 @@ void digitsNV(int cx, int cy, const String& s, bool large) {
   for (unsigned i = 0; i < s.length(); i++) {
     int g = s[i] == ':' ? 10 : s[i] - '0';
     if (g < 0 || g > 10) continue;
-    display.drawBitmap(x - 1, top, data + off[g], wd[g], h, INK);
+    display.drawBitmap(x - 1, top, data + off[g], wd[g], h, ink);
     x += wd[g] - 2;
   }
 }
@@ -955,6 +956,34 @@ void drawMuguetClock(time_t, const struct tm& lt) {  // « À aiguilles »
   display.fillCircle(MU_CX + sin(ha) * 92, MU_CY - cos(ha) * 92, 7, INK);
   display.fillCircle(MU_CX, MU_CY, 10, INK);
   display.fillCircle(MU_CX, MU_CY, 3, PAPER);
+}
+
+// 9/12 (Malo : « la plaque et l'indicateur ») — « La plaque » : l'heure et la date en blanc sur la plaque émaillée
+void drawPlaqueClock(time_t, const struct tm& lt) {
+  drawRle(ART1900_PLAQUE);
+  digitsNV(W / 2, PQ_TIME_CY, hm1900(lt), true, PAPER);
+  u8g2.setForegroundColor(PAPER);
+  u8g2.setBackgroundColor(INK);
+  line1900(W / 2, PQ_DATE_Y + 6, PQ_DATE_W, lt, false);
+  u8g2.setForegroundColor(INK);
+  u8g2.setBackgroundColor(PAPER);
+}
+
+// « L'indicateur » : d'après le plan lumineux de 1937 ; 12 ampoules, une toutes les 5 minutes (indicatorLit, logic.h) :
+// celles des minutes passées sont pleines, celle de la minute en cours est cerclée avec un point
+void drawIndicateurClock(time_t, const struct tm& lt) {
+  drawRle(ART1900_INDICATEUR);
+  digitsNV(W / 2, IN_TIME_CY, hm1900(lt), true);
+  line1900(W / 2, IN_DATE_Y, IN_DATE_W, lt, false);
+  int lit = indicatorLit(lt.tm_min);
+  for (int i = 0; i <= lit && i < 12; i++) {
+    int x = IN_X0 + (IN_X1 - IN_X0) * i / 11;
+    display.fillCircle(x, IN_LINE_Y, 15, INK);
+    if (i == lit) {
+      display.fillCircle(x, IN_LINE_Y, 10, PAPER);
+      display.fillCircle(x, IN_LINE_Y, 5, INK);
+    }
+  }
 }
 
 void drawPosterClock(time_t now, const struct tm& lt) {
@@ -1336,6 +1365,8 @@ void drawClockScreenIn() {
   else if (gStyle == STYLE_NOUVEAU) drawNouveauClock(now, lt);
   else if (gStyle == STYLE_CARTOUCHE) drawCartoucheClock(now, lt);
   else if (gStyle == STYLE_MUGUET) drawMuguetClock(now, lt);
+  else if (gStyle == STYLE_PLAQUE) drawPlaqueClock(now, lt);
+  else if (gStyle == STYLE_INDICATEUR) drawIndicateurClock(now, lt);
   else drawDigitalClock(now, lt);
   // le message en bas, sur un trait — sauf la grille de lettres (rien : elle prend tout l'écran), le chevet (sur son
   // trait), les cadrans qui le posent dans leur colonne (aiguilles, gare, empilé) et le soleil (sous sa courbe)

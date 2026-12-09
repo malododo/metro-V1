@@ -3801,5 +3801,9 @@ const T: Record<string, string> = {
   "La case suit le doigt en continu, puis se pose sur la grille. L’arc reste sur la case, même si la page défile.": "Caseta urmează degetul continuu, apoi se așază pe grilă. Arcul rămâne pe casetă, chiar dacă pagina derulează.",
   "Des cadrans dans leur vrai cadre": "Cadrane în rama lor reală",
   "Les vignettes ont le même cadre en noyer que l’accueil, et « Ajouter » parle toujours du cadran affiché. En entrant dans Affichage, l’aperçu ne saute plus.": "Miniaturile au aceeași ramă de nuc ca ecranul principal, iar „Adaugă” se referă mereu la cadranul afișat. La intrarea în Afișare, previzualizarea nu mai sare.",
+  "La plaque": "Plăcuța",
+  "L’heure sur la plaque émaillée d’une station": "Ora pe plăcuța emailată a unei stații",
+  "L’indicateur": "Indicatorul",
+  "Une ampoule s’allume toutes les 5 minutes": "Un bec se aprinde la fiecare 5 minute",
 };
 export default T;

@@ -3801,5 +3801,9 @@ const T: Record<string, string> = {
   "La case suit le doigt en continu, puis se pose sur la grille. L’arc reste sur la case, même si la page défile.": "Rutan följer fingret mjukt och lägger sig sedan i rutnätet. Bågen stannar på rutan, även när sidan rullar.",
   "Des cadrans dans leur vrai cadre": "Urtavlor i sin riktiga ram",
   "Les vignettes ont le même cadre en noyer que l’accueil, et « Ajouter » parle toujours du cadran affiché. En entrant dans Affichage, l’aperçu ne saute plus.": "Miniatyrerna har samma valnötsram som startsidan, och ”Lägg till” gäller alltid urtavlan som visas. När du öppnar Visning hoppar förhandsvisningen inte längre.",
+  "La plaque": "Skylten",
+  "L’heure sur la plaque émaillée d’une station": "Klockan på en stations emaljskylt",
+  "L’indicateur": "Visaren",
+  "Une ampoule s’allume toutes les 5 minutes": "En lampa tänds var 5:e minut",
 };
 export default T;

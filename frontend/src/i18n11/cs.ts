@@ -3801,5 +3801,9 @@ const T: Record<string, string> = {
   "La case suit le doigt en continu, puis se pose sur la grille. L’arc reste sur la case, même si la page défile.": "Dlaždice plynule sleduje prst a pak se usadí v mřížce. Oblouk zůstane na dlaždici, i když se stránka posouvá.",
   "Des cadrans dans leur vrai cadre": "Ciferníky ve skutečném rámečku",
   "Les vignettes ont le même cadre en noyer que l’accueil, et « Ajouter » parle toujours du cadran affiché. En entrant dans Affichage, l’aperçu ne saute plus.": "Náhledy mají stejný ořechový rámeček jako úvodní obrazovka a „Přidat“ se vždy týká zobrazeného ciferníku. Při otevření Zobrazení už náhled neposkočí.",
+  "La plaque": "Cedule",
+  "L’heure sur la plaque émaillée d’une station": "Čas na smaltované ceduli stanice",
+  "L’indicateur": "Ukazatel",
+  "Une ampoule s’allume toutes les 5 minutes": "Každých 5 minut se rozsvítí žárovka",
 };
 export default T;

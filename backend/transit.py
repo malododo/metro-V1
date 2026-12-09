@@ -172,7 +172,9 @@ NEW_CLOCK_STYLES = ("stack", "dots", "sun")
 FACES10_FALLBACK = {"epure": "analog", "poster": "words", "nouveau": "classic"}  # 10.0 : « nouveau » = « 1900 » (secret)
 # V13 : la famille « 1900 » ; un programme d'avant montre l'ancien « 1900 » ou les aiguilles
 FACES13_FALLBACK = {"cartouche": "nouveau", "muguet": "analog"}
-FAMILY_1900 = ("nouveau", "cartouche", "muguet")
+# 9/12 : « La plaque » et « L'indicateur » ; un programme d'avant montre le cartouche ou l'entrée
+FACES13B_FALLBACK = {"plaque": "cartouche", "indicateur": "nouveau"}
+FAMILY_1900 = ("nouveau", "cartouche", "muguet", "plaque", "indicateur")
 # V13 : « Mes cadrans » — la liste de départ (un cadran de chaque famille), le cadran de l'écran toujours dedans
 DEFAULT_MINE = ("stack", "analog", "nouveau", "calendar")
 MINE_MAX = 12
@@ -186,8 +188,10 @@ def mine_or_default(mine: Optional[list], current: str) -> list:
     return base if current in base or current not in CLOCK_STYLES + FAMILY_1900 else [current] + base[:3]
 
 
-def clock_style_for(style: str, firmware: int, faces10: int, home: int, faces13: int = 0) -> str:
+def clock_style_for(style: str, firmware: int, faces10: int, home: int, faces13: int = 0, faces13b: int = 0) -> str:
     """Le cadran que le programme de l'objet sait dessiner (ancien programme : le plus proche, sinon le numérique)."""
+    if firmware < faces13b and style in FACES13B_FALLBACK:
+        style = FACES13B_FALLBACK[style]
     if firmware < faces13 and style in FACES13_FALLBACK:
         style = FACES13_FALLBACK[style]
     if firmware < faces10 and style in FACES10_FALLBACK:

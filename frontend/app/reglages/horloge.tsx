@@ -20,7 +20,7 @@ import { useMetro } from "@/src/useMetro";
 import { haptic } from "@/src/a11y";
 
 const HAS = (styles: ClockStyle[]) => (st: ClockStyle) => styles.includes(st);
-const withDate = HAS(["digital", "classic", "stack", "dots", "flip", "analog", "station", "epure", "sun", "words", "poster", "alarm", "nouveau", "cartouche", "muguet"]);
+const withDate = HAS(["digital", "classic", "stack", "dots", "flip", "analog", "station", "epure", "sun", "words", "poster", "alarm", "nouveau", "cartouche", "muguet", "plaque", "indicateur"]);
 const withWeather = HAS(["digital", "classic", "stack", "dots", "flip", "analog", "station", "epure", "sun", "words", "poster", "calendar"]);
 const withAlarm = HAS(["digital", "classic", "stack", "dots", "flip", "analog", "station", "words", "poster", "calendar"]);
 // 10.0 : réglages propres à chaque cadran (épaisseur, séparateur, date, blanc sur noir), dessinés par l'objet

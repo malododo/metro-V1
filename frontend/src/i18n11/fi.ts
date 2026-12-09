@@ -3801,5 +3801,9 @@ const T: Record<string, string> = {
   "La case suit le doigt en continu, puis se pose sur la grille. L’arc reste sur la case, même si la page défile.": "Ruutu seuraa sormea sulavasti ja asettuu sitten ruudukkoon. Kaari pysyy ruudussa, vaikka sivu vierisi.",
   "Des cadrans dans leur vrai cadre": "Kellotaulut oikeassa kehyksessään",
   "Les vignettes ont le même cadre en noyer que l’accueil, et « Ajouter » parle toujours du cadran affiché. En entrant dans Affichage, l’aperçu ne saute plus.": "Pikkukuvilla on sama pähkinäpuukehys kuin aloitusnäytöllä, ja ”Lisää” koskee aina näkyvää kellotaulua. Näyttö-sivulle mentäessä esikatselu ei enää hypähdä.",
+  "La plaque": "Kyltti",
+  "L’heure sur la plaque émaillée d’une station": "Aika aseman emalikyltissä",
+  "L’indicateur": "Osoitin",
+  "Une ampoule s’allume toutes les 5 minutes": "Lamppu syttyy 5 minuutin välein",
 };
 export default T;

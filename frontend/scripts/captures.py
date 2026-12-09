@@ -668,6 +668,25 @@ localStorage.setItem("around_open", {json.dumps(json.dumps("0"))});
         except Exception as e:  # noqa: BLE001
             done.append(f"vidéo du changement de taille impossible : {e}"[:200])
 
+    if want("v13plaque"):
+        # 9/12 : les deux nouveaux cadrans 1900 choisis par Malo, « La plaque » et « L'indicateur », dans Réglages › Horloge
+        put({"clock_style": "plaque", "clock_options": {"mine": ["plaque", "indicateur", "nouveau", "digital"]}})
+        page = open_page(ctx, "/reglages/horloge", 8000)
+        shot(page, "v13plaque-1-la-plaque", "Horloge : La plaque")
+        page.close()
+        put({"clock_style": "indicateur"})
+        page = open_page(ctx, "/reglages/horloge", 8000)
+        shot(page, "v13plaque-2-l-indicateur", "Horloge : L'indicateur")
+        page.close()
+        put({"clock_style": "plaque", "clock_options": {"mine": ["plaque", "indicateur", "nouveau", "digital"], "dark": True}})
+        page = open_page(ctx, "/reglages/horloge", 8000)
+        shot(page, "v13plaque-3-blanc-sur-noir", "La plaque, blanc sur noir")
+        page.close()
+        page = open_page(ctx, "/reglages/mes-cadrans", 8000)
+        shot(page, "v13plaque-4-mes-cadrans", "Mes cadrans, avec les deux nouveaux")
+        page.close()
+        put({"clock_style": "digital", "clock_options": {"mine": None, "dark": False}})
+
     if want("v13cadres"):
         # V13 (09/12) : les vignettes des cadrans dans leur cadre en noyer (coins concentriques, sans trait gris)
         page = open_page(ctx, "/reglages/mes-cadrans", 8000)

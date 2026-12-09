@@ -345,6 +345,10 @@ int main() {
     CHECK(styleFromName("calendar") == STYLE_CALENDAR && styleFromName("classic") == STYLE_CLASSIC);
     for (uint8_t k = 0; k < STYLE_ALL; k++) CHECK(styleFromName(styleName(k)) == k);
     CHECK(is1900(STYLE_NOUVEAU) && is1900(STYLE_CARTOUCHE) && is1900(STYLE_MUGUET) && !is1900(STYLE_DIGITAL));
+    // 9/12 : la plaque et l'indicateur ; « plaque » ne doit pas devenir l'affiche, ni l'inverse
+    CHECK(styleFromName("plaque") == STYLE_PLAQUE && styleFromName("poster") == STYLE_POSTER && styleFromName("indicateur") == STYLE_INDICATEUR);
+    CHECK(is1900(STYLE_PLAQUE) && is1900(STYLE_INDICATEUR) && !is1900(STYLE_POSTER));
+    CHECK(indicatorLit(0) == 0 && indicatorLit(4) == 0 && indicatorLit(5) == 1 && indicatorLit(29) == 5 && indicatorLit(59) == 11);
     const uint8_t mine[3] = {STYLE_CLASSIC, STYLE_CARTOUCHE, STYLE_CALENDAR};
     CHECK(nextMineStyle(STYLE_CLASSIC, mine, 3) == STYLE_CARTOUCHE && nextMineStyle(STYLE_CALENDAR, mine, 3) == STYLE_CLASSIC);
     CHECK(nextMineStyle(STYLE_SUN, mine, 3) == STYLE_CLASSIC);           // hors de la liste : le premier

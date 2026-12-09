@@ -21,5 +21,7 @@ int main(int argc, char** argv) {
   snprintf(p, sizeof p, "%s/nouveau.pbm", dir); dump(ART1900_NOUVEAU, p);
   snprintf(p, sizeof p, "%s/cartouche.pbm", dir); dump(ART1900_CARTOUCHE, p);
   snprintf(p, sizeof p, "%s/muguet.pbm", dir); dump(ART1900_MUGUET, p);
+  snprintf(p, sizeof p, "%s/plaque.pbm", dir); dump(ART1900_PLAQUE, p);
+  snprintf(p, sizeof p, "%s/indicateur.pbm", dir); dump(ART1900_INDICATEUR, p);
   return 0;
 }

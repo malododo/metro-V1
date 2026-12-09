@@ -64,7 +64,7 @@ export const PLACE_ICONS = ["house", "briefcase", "tree-palm", "school", "dumbbe
 export const MAIN_STOP_ID = "main";
 export const MAX_EXTRAS = 7; // 8 lignes en tout, autant de métros, RER ou bus qu'on veut
 export type DisplayMode = "transport" | "clock" | "home";
-export type ClockStyle = "digital" | "classic" | "stack" | "dots" | "flip" | "analog" | "station" | "epure" | "sun" | "words" | "poster" | "grid" | "calendar" | "alarm" | "nouveau" | "cartouche" | "muguet";
+export type ClockStyle = "digital" | "classic" | "stack" | "dots" | "flip" | "analog" | "station" | "epure" | "sun" | "words" | "poster" | "grid" | "calendar" | "alarm" | "nouveau" | "cartouche" | "muguet" | "plaque" | "indicateur";
 export type ClockOptions = {
   dark: boolean;
   show_date: boolean;
@@ -136,6 +136,9 @@ export const CLOCK_STYLES: { style: ClockStyle; label: string; desc: string; fam
   { style: "nouveau", label: "L’entrée", desc: "Les candélabres, l’heure sur l’enseigne", family: "1900", isNew: true },
   { style: "cartouche", label: "Le cartouche", desc: "L’heure dans un cadre en coup de fouet", family: "1900", isNew: true },
   { style: "muguet", label: "À aiguilles", desc: "Une tige tient sa lampe au-dessus de midi", family: "1900", isNew: true },
+  // 9/12 (Malo choisit la plaque et l'indicateur parmi les idées de maquettes)
+  { style: "plaque", label: "La plaque", desc: "L’heure sur la plaque émaillée d’une station", family: "1900", isNew: true },
+  { style: "indicateur", label: "L’indicateur", desc: "Une ampoule s’allume toutes les 5 minutes", family: "1900", isNew: true },
 ];
 // V13 : les familles (« Ajouter un cadran ») et leur petite icône : un glyphe ou une icône, sur sa couleur
 export const CLOCK_FAMILIES: { key: ClockFamily; label: string; glyph?: string; icon?: string; tint: string }[] = [

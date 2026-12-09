@@ -155,6 +155,11 @@ class Screens(unittest.TestCase):
         self.assertEqual(t.clock_style_for("muguet", 43, 29, 18, 44), "analog")
         self.assertEqual(t.clock_style_for("cartouche", 20, 29, 18, 44), "classic")
         self.assertEqual(t.clock_style_for("muguet", 44, 29, 18, 44), "muguet")
+        # 9/12 : la plaque et l'indicateur sur un programme d'avant (puis en cascade sur un très ancien)
+        self.assertEqual(t.clock_style_for("plaque", 53, 29, 18, 44, 54), "cartouche")
+        self.assertEqual(t.clock_style_for("indicateur", 53, 29, 18, 44, 54), "nouveau")
+        self.assertEqual(t.clock_style_for("plaque", 43, 29, 18, 44, 54), "nouveau")
+        self.assertEqual(t.clock_style_for("indicateur", 54, 29, 18, 44, 54), "indicateur")
 
     def test_mine_or_default(self):
         # V13 : « Mes cadrans »

@@ -15,6 +15,8 @@ const ART_1900 = {
   nouveau: require("../../assets/images/clock1900-nouveau.png"),
   cartouche: require("../../assets/images/clock1900-cartouche.png"),
   muguet: require("../../assets/images/clock1900-muguet.png"),
+  plaque: require("../../assets/images/clock1900-plaque.png"),
+  indicateur: require("../../assets/images/clock1900-indicateur.png"),
 } as const;
 const DIGITS_1900 = [
   require("../../assets/images/digit1900-0.png"), require("../../assets/images/digit1900-1.png"), require("../../assets/images/digit1900-2.png"),
@@ -72,6 +74,8 @@ function Line1900(c: Ctx, cx: number, base: number, maxW: number, d: ClockData, 
     </Text>
   );
 }
+/** L'ampoule de la minute en cours (0 à 11) ; celles d'avant sont allumées (indicatorLit de logic.h) */
+export const indicatorLit = (minute: number) => Math.max(0, Math.min(11, Math.floor(minute / 5)));
 // les aiguilles effilées du cadran « À aiguilles » (hand() de l'objet : de la base, largeur w, à la pointe, w/3)
 function hand1900(cx: number, cy: number, a: number, len: number, tail: number, w: number) {
   const s = Math.sin(a), co = -Math.cos(a), px = -co, py = s;
@@ -197,7 +201,7 @@ export function ClockCanvas({ style, data, options, message }: { style: ClockSty
   // 5.0 : le message en bas sur un trait, sauf chevet (sur son trait), aiguilles / gare / empilé (dans la colonne),
   // soleil (sous la courbe) et grille de lettres (jamais)
   const inColumn = style === "analog" || style === "station" || style === "stack";
-  const is1900 = style === "nouveau" || style === "cartouche" || style === "muguet";
+  const is1900 = style === "nouveau" || style === "cartouche" || style === "muguet" || style === "plaque" || style === "indicateur";
   const msgH = message && !inColumn && !is1900 && style !== "alarm" && style !== "grid" && style !== "sun" ? MSG_H : 0;
   const area = H - msgH;
   const out: React.ReactNode[] = [];
@@ -447,6 +451,32 @@ export function ClockCanvas({ style, data, options, message }: { style: ClockSty
     } else if (style === "cartouche") {
       out.push(...Digits1900(c, W / 2, LAYOUT1900.cartouche.timeCy, t, true));
       out.push(Line1900(c, W / 2, LAYOUT1900.cartouche.dateY + 6, LAYOUT1900.cartouche.dateW, data, o, false, message));
+    } else if (style === "plaque") {
+      // 9/12 · La plaque (drawPlaqueClock) : l'heure et la date en blanc sur l'émail
+      const inv: Ctx = { ink: c.paper, paper: c.ink };
+      out.push(...Digits1900(inv, W / 2, LAYOUT1900.plaque.timeCy, t, true));
+      out.push(Line1900(inv, W / 2, LAYOUT1900.plaque.dateY + 6, LAYOUT1900.plaque.dateW, data, o, false, message));
+    } else if (style === "indicateur") {
+      // 9/12 · L'indicateur (drawIndicateurClock) : 12 ampoules, celles des minutes passées pleines, celle de la minute
+      // en cours cerclée avec un point (indicatorLit de logic.h)
+      const L = LAYOUT1900.indicateur;
+      out.push(...Digits1900(c, W / 2, L.timeCy, t, true));
+      out.push(Line1900(c, W / 2, L.dateY, L.dateW, data, o, false, message));
+      const lit = indicatorLit(data.minute);
+      out.push(
+        <Svg key={key()} width={W} height={H} style={{ position: "absolute", left: 0, top: 0 }}>
+          {Array.from({ length: lit + 1 }, (_, i) => {
+            const x = L.x0 + ((L.x1 - L.x0) * i) / 11;
+            return (
+              <React.Fragment key={i}>
+                <Circle cx={x} cy={L.lineY} r={15} fill={c.ink} />
+                {i === lit ? <Circle cx={x} cy={L.lineY} r={10} fill={c.paper} /> : null}
+                {i === lit ? <Circle cx={x} cy={L.lineY} r={5} fill={c.ink} /> : null}
+              </React.Fragment>
+            );
+          })}
+        </Svg>,
+      );
     } else {
       const { cx, cy } = LAYOUT1900.muguet;
       out.push(Line1900(c, cx, LAYOUT1900.muguet.dateY, 190, data, o, true, message));

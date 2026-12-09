@@ -186,8 +186,10 @@ enum : uint8_t { STYLE_DIGITAL = 0, STYLE_ANALOG = 1, STYLE_ALARM = 2, STYLE_WOR
                  STYLE_FLIP = 7, STYLE_STATION = 8, STYLE_STACK = 9, STYLE_DOTS = 10, STYLE_SUN = 11, STYLE_POSTER = 12, STYLE_EPURE = 13,
                  STYLE_NOUVEAU = 14,     // 10.0 : « 1900 » ; V13 : « L'entrée », de la famille 1900
                  STYLE_CARTOUCHE = 15,   // V13, famille 1900 : « Le cartouche »
-                 STYLE_MUGUET = 16 };    // V13, famille 1900 : « À aiguilles » (la tige de muguet)
-const int STYLE_ALL = 17;  // tous les cadrans que l'objet sait dessiner
+                 STYLE_MUGUET = 16,      // V13, famille 1900 : « À aiguilles » (la tige de muguet)
+                 STYLE_PLAQUE = 17,      // 9/12, famille 1900 : « La plaque » (plaque émaillée sur le carrelage)
+                 STYLE_INDICATEUR = 18 };  // 9/12, famille 1900 : « L'indicateur » (le plan lumineux de 1937)
+const int STYLE_ALL = 19;  // tous les cadrans que l'objet sait dessiner
 const int STYLE_COUNT = 14;
 const uint8_t STYLE_CYCLE[STYLE_COUNT] = {STYLE_DIGITAL, STYLE_CLASSIC, STYLE_STACK, STYLE_DOTS, STYLE_FLIP, STYLE_ANALOG, STYLE_STATION,
                                           STYLE_EPURE, STYLE_SUN, STYLE_WORDS, STYLE_POSTER, STYLE_GRID, STYLE_CALENDAR, STYLE_ALARM};
@@ -253,7 +255,12 @@ inline void rleSpans(const uint8_t* data, int w, int h, F span) {
 }
 
 // V13 : la famille « 1900 » (dessins d'époque, sans réglages d'épaisseur ni de séparateur)
-inline bool is1900(uint8_t style) { return style == STYLE_NOUVEAU || style == STYLE_CARTOUCHE || style == STYLE_MUGUET; }
+inline bool is1900(uint8_t style) {
+  return style == STYLE_NOUVEAU || style == STYLE_CARTOUCHE || style == STYLE_MUGUET || style == STYLE_PLAQUE || style == STYLE_INDICATEUR;
+}
+
+// « L'indicateur » : l'ampoule de la minute en cours (0 à 11, une toutes les 5 minutes) ; celles d'avant sont allumées
+inline int indicatorLit(int minute) { return minute < 0 ? 0 : minute > 59 ? 11 : minute / 5; }
 
 inline const char* styleName(uint8_t style) {
   switch (style) {
@@ -273,6 +280,8 @@ inline const char* styleName(uint8_t style) {
     case STYLE_NOUVEAU: return "nouveau";
     case STYLE_CARTOUCHE: return "cartouche";
     case STYLE_MUGUET: return "muguet";
+    case STYLE_PLAQUE: return "plaque";
+    case STYLE_INDICATEUR: return "indicateur";
     default: return "digital";
   }
 }
@@ -292,7 +301,9 @@ inline uint8_t styleFromName(const char* s) {
   if (s[0] == 'd' && s[1] == 'o') return STYLE_DOTS;    // "dots"
   if (s[0] == 's') return STYLE_STATION;                // "station"
   if (s[0] == 'c') return STYLE_CALENDAR;               // "calendar"
+  if (s[0] == 'p' && s[1] == 'l') return STYLE_PLAQUE;  // "plaque" (avant « poster »)
   if (s[0] == 'p') return STYLE_POSTER;                 // "poster"
+  if (s[0] == 'i') return STYLE_INDICATEUR;             // "indicateur"
   if (s[0] == 'e') return STYLE_EPURE;                  // "epure"
   if (s[0] == 'n') return STYLE_NOUVEAU;                // "nouveau"
   return STYLE_DIGITAL;

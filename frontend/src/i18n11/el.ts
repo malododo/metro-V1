@@ -3801,5 +3801,9 @@ const T: Record<string, string> = {
   "La case suit le doigt en continu, puis se pose sur la grille. L’arc reste sur la case, même si la page défile.": "Το πλακίδιο ακολουθεί συνεχώς το δάχτυλο και μετά κάθεται στο πλέγμα. Το τόξο μένει πάνω του, ακόμη κι αν η σελίδα κυλά.",
   "Des cadrans dans leur vrai cadre": "Καντράν στο πραγματικό τους πλαίσιο",
   "Les vignettes ont le même cadre en noyer que l’accueil, et « Ajouter » parle toujours du cadran affiché. En entrant dans Affichage, l’aperçu ne saute plus.": "Οι μικρογραφίες έχουν το ίδιο πλαίσιο καρυδιάς με την αρχική, και το «Προσθήκη» αφορά πάντα το καντράν που φαίνεται. Ανοίγοντας την Προβολή, η προεπισκόπηση δεν πηδά πια.",
+  "La plaque": "Η πινακίδα",
+  "L’heure sur la plaque émaillée d’une station": "Η ώρα στη σμαλτωμένη πινακίδα ενός σταθμού",
+  "L’indicateur": "Ο δείκτης",
+  "Une ampoule s’allume toutes les 5 minutes": "Μια λάμπα ανάβει κάθε 5 λεπτά",
 };
 export default T;

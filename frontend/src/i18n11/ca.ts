@@ -3801,5 +3801,9 @@ const T: Record<string, string> = {
   "La case suit le doigt en continu, puis se pose sur la grille. L’arc reste sur la case, même si la page défile.": "La casella segueix el dit de manera contínua i després es col·loca a la graella. L’arc es queda a la casella, encara que la pàgina es desplaci.",
   "Des cadrans dans leur vrai cadre": "Esferes al seu marc real",
   "Les vignettes ont le même cadre en noyer que l’accueil, et « Ajouter » parle toujours du cadran affiché. En entrant dans Affichage, l’aperçu ne saute plus.": "Les miniatures tenen el mateix marc de noguera que l’inici, i «Afegir» parla sempre de l’esfera mostrada. En entrar a Visualització, la previsualització ja no salta.",
+  "La plaque": "La placa",
+  "L’heure sur la plaque émaillée d’une station": "L’hora a la placa esmaltada d’una estació",
+  "L’indicateur": "L’indicador",
+  "Une ampoule s’allume toutes les 5 minutes": "Una bombeta s’encén cada 5 minuts",
 };
 export default T;

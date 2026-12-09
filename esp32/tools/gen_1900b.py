@@ -5,6 +5,10 @@
     la date dans son cartouche, une balustrade basse à écussons « M » ;
   · « cartouche » — Le cartouche : l'heure dans un cadre en coup de fouet, bourgeons et volutes ;
   · « muguet » — À aiguilles : une tige fait le tour du cadran et tient sa lampe au-dessus de midi.
+  · « plaque » — La plaque (9/12, choisie par Malo) : l'heure en blanc sur la plaque émaillée d'une station, posée sur le
+    carrelage biseauté du quai (rivets, double filet) ;
+  · « indicateur » — L'indicateur (9/12) : d'après le plan lumineux de 1937 ; un bandeau « Indicateur lumineux
+    d'itinéraires », l'heure, et une ligne de 12 ampoules (une toutes les 5 minutes) que l'objet allume au fil de l'heure.
 
 Le décor de chaque cadran est une image 1 bit, compressée par plages (RLE) pour tenir dans la mémoire du programme ;
 l'objet y pose l'heure (chiffres « 1900 » dessinés pour OptiGo, images aussi), la date, et les aiguilles du 3e.
@@ -19,6 +23,8 @@ import sys
 
 from PIL import Image, ImageDraw, ImageFont
 
+SERIF_BOLD = "/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf"
+
 S = 3
 W, H = 800, 480
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -32,6 +38,8 @@ LAYOUT = {
     "nouveau": {"time_cy": 224, "date_y": 330, "date_w": 290},
     "cartouche": {"time_cy": 226, "date_y": 334, "date_w": 300},
     "muguet": {"cx": 400, "cy": 262, "r": 170, "date_y": 206},
+    "plaque": {"time_cy": 210, "date_y": 324, "date_w": 440},
+    "indicateur": {"time_cy": 188, "date_y": 290, "date_w": 440, "line_y": 362, "x0": 96, "x1": 704},
 }
 DIGIT_H = 104  # L'entrée (l'enseigne)
 DIGIT_H_L = 124  # le cartouche, plus grand  # hauteur des chiffres de l'heure (px)
@@ -292,6 +300,62 @@ def art_muguet():
     return c.bits()
 
 
+# ------------------------------------------------------------------ 4 · La plaque (plaque émaillée sur le carrelage du quai)
+def art_plaque():
+    c = Canvas()
+    d, k = c.d, S
+    # le carrelage biseauté : joints de 2 px, carreaux de 56 × 28 en quinconce, sous une frise pleine
+    tw, th, y = 56, 28, 14
+    r = 0
+    while y < H:
+        d.rectangle([0, y * k, W * k, (y + 2) * k], fill=0)
+        x = -(tw // 2 if r % 2 else 0)
+        while x < W:
+            if x > 0:
+                d.rectangle([x * k, y * k, (x + 2) * k, min(y + th, H) * k], fill=0)
+            x += tw
+        y += th
+        r += 1
+    d.rectangle([0, 0, W * k, 14 * k], fill=0)
+    # la plaque, avec un joint large autour ; double filet et quatre rivets
+    d.rounded_rectangle([78 * k, 96 * k, 722 * k, 384 * k], 30 * k, fill=255)
+    d.rounded_rectangle([92 * k, 110 * k, 708 * k, 370 * k], 22 * k, fill=0)
+    d.rounded_rectangle([106 * k, 124 * k, 694 * k, 356 * k], 14 * k, outline=255, width=3 * k)
+    d.rounded_rectangle([114 * k, 132 * k, 686 * k, 348 * k], 10 * k, outline=255, width=2 * k)
+    for x, yy in ((126, 144), (674, 144), (126, 336), (674, 336)):
+        c.ellipse(x, yy, 6, 6, fill=255)
+        c.ellipse(x, yy, 2.4, 2.4, fill=0)
+    d.rectangle([270 * k, 291 * k, 530 * k, 293 * k], fill=255)  # le filet entre l'heure et la date
+    return c.bits()
+
+
+# ------------------------------------------------------------------ 5 · L'indicateur (le plan lumineux de 1937)
+def art_indicateur():
+    L = LAYOUT["indicateur"]
+    c = Canvas()
+    d, k = c.d, S
+    d.rounded_rectangle([24 * k, 22 * k, 776 * k, 458 * k], 16 * k, outline=0, width=6 * k)
+    d.rounded_rectangle([24 * k, 22 * k, 776 * k, 80 * k], 16 * k, fill=0)
+    d.rectangle([24 * k, 60 * k, 776 * k, 80 * k], fill=0)
+    f = ImageFont.truetype(SERIF_BOLD, 21 * k)
+    title, track = "INDICATEUR LUMINEUX D’ITINÉRAIRES", 5
+    ws = [d.textlength(ch, font=f) for ch in title]
+    x = W * k / 2 - (sum(ws) + track * k * (len(title) - 1)) / 2
+    for ch, w in zip(title, ws):
+        d.text((x, 60 * k), ch, font=f, fill=255, anchor="ls")
+        x += w + track * k
+    # la ligne et ses 12 ampoules éteintes (anneaux) ; l'objet remplit celles des minutes passées
+    y, x0, x1 = L["line_y"], L["x0"], L["x1"]
+    d.rounded_rectangle([x0 * k, (y - 4) * k, x1 * k, (y + 4) * k], 4 * k, fill=0)
+    fl = ImageFont.truetype(SERIF_BOLD, 17 * k)
+    for i in range(12):
+        bx = x0 + i * (x1 - x0) / 11
+        c.ellipse(bx, y, 13, 13, fill=0)
+        c.ellipse(bx, y, 9, 9, fill=255)
+        d.text((bx * k, (y + 52) * k), f"{i * 5:02d}", font=fl, fill=0, anchor="ms")
+    return c.bits()
+
+
 # ------------------------------------------------------------------ les chiffres « 1900 » (plume large)
 D = {
     "0": ["M50 12 C 82 12, 90 58, 90 88 C 90 132, 74 160, 48 160 C 20 160, 10 128, 10 90 C 10 46, 22 12, 50 12 Z"],
@@ -402,7 +466,7 @@ def to_png(img, path):
 
 
 def main():
-    arts = {"nouveau": art_entree(), "cartouche": art_cartouche(), "muguet": art_muguet()}
+    arts = {"nouveau": art_entree(), "cartouche": art_cartouche(), "muguet": art_muguet(), "plaque": art_plaque(), "indicateur": art_indicateur()}
     hdr = ["// V13 — la famille « 1900 » (Guimard) : décors 1 bit compressés par plages, et les chiffres. Fait par esp32/tools/gen_1900b.py\n",
            "#pragma once\n#include <stdint.h>\n#ifndef PROGMEM\n#define PROGMEM\n#endif\n"]
     sizes = {}
@@ -431,13 +495,19 @@ def main():
     hdr.append(f"const int NV_TIME_CY = {L['nouveau']['time_cy']}, NV_DATE_Y = {L['nouveau']['date_y']}, NV_DATE_W = {L['nouveau']['date_w']};\n")
     hdr.append(f"const int CA_TIME_CY = {L['cartouche']['time_cy']}, CA_DATE_Y = {L['cartouche']['date_y']}, CA_DATE_W = {L['cartouche']['date_w']};\n")
     hdr.append(f"const int MU_CX = {L['muguet']['cx']}, MU_CY = {L['muguet']['cy']}, MU_R = {L['muguet']['r']}, MU_DATE_Y = {L['muguet']['date_y']};\n")
+    hdr.append(f"const int PQ_TIME_CY = {L['plaque']['time_cy']}, PQ_DATE_Y = {L['plaque']['date_y']}, PQ_DATE_W = {L['plaque']['date_w']};\n")
+    I = L["indicateur"]
+    hdr.append(f"const int IN_TIME_CY = {I['time_cy']}, IN_DATE_Y = {I['date_y']}, IN_DATE_W = {I['date_w']}, IN_LINE_Y = {I['line_y']}, IN_X0 = {I['x0']}, IN_X1 = {I['x1']};\n")
     open(OUT_H, "w").write("".join(hdr))
     ts = ("// V13 — la famille « 1900 » : mise en page partagée avec l'objet (clock_alarm.h). Fait par esp32/tools/gen_1900b.py\n"
           f"export const DIG1900 = {{ h: {digits['DIGNV'][0]}, w: [{', '.join(map(str, digits['DIGNV'][1]))}], size: {DIGIT_H} }};\n"
           f"export const DIG1900_L = {{ h: {digits['DIGNVL'][0]}, w: [{', '.join(map(str, digits['DIGNVL'][1]))}], size: {DIGIT_H_L} }};\n"
           f"export const LAYOUT1900 = {{ nouveau: {{ timeCy: {L['nouveau']['time_cy']}, dateY: {L['nouveau']['date_y']}, dateW: {L['nouveau']['date_w']} }}, "
           f"cartouche: {{ timeCy: {L['cartouche']['time_cy']}, dateY: {L['cartouche']['date_y']}, dateW: {L['cartouche']['date_w']} }}, "
-          f"muguet: {{ cx: {L['muguet']['cx']}, cy: {L['muguet']['cy']}, r: {L['muguet']['r']}, dateY: {L['muguet']['date_y']} }} }} as const;\n")
+          f"muguet: {{ cx: {L['muguet']['cx']}, cy: {L['muguet']['cy']}, r: {L['muguet']['r']}, dateY: {L['muguet']['date_y']} }}, "
+          f"plaque: {{ timeCy: {L['plaque']['time_cy']}, dateY: {L['plaque']['date_y']}, dateW: {L['plaque']['date_w']} }}, "
+          f"indicateur: {{ timeCy: {L['indicateur']['time_cy']}, dateY: {L['indicateur']['date_y']}, dateW: {L['indicateur']['date_w']}, "
+          f"lineY: {L['indicateur']['line_y']}, x0: {L['indicateur']['x0']}, x1: {L['indicateur']['x1']} }} }} as const;\n")
     open(OUT_TS, "w").write(ts)
     print("octets :", sizes)
     if len(sys.argv) > 1:

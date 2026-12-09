@@ -3801,5 +3801,9 @@ const T: Record<string, string> = {
   "La case suit le doigt en continu, puis se pose sur la grille. L’arc reste sur la case, même si la page défile.": "Плитка плавно йде за пальцем, а потім стає на сітку. Дуга лишається на плитці, навіть коли сторінка прокручується.",
   "Des cadrans dans leur vrai cadre": "Циферблати у справжній рамці",
   "Les vignettes ont le même cadre en noyer que l’accueil, et « Ajouter » parle toujours du cadran affiché. En entrant dans Affichage, l’aperçu ne saute plus.": "Мініатюри мають ту саму горіхову рамку, що й головний екран, а «Додати» завжди стосується показаного циферблата. При вході у «Відображення» прев’ю більше не стрибає.",
+  "La plaque": "Табличка",
+  "L’heure sur la plaque émaillée d’une station": "Час на емальованій табличці станції",
+  "L’indicateur": "Покажчик",
+  "Une ampoule s’allume toutes les 5 minutes": "Кожні 5 хвилин загоряється лампочка",
 };
 export default T;
