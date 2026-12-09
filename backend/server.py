@@ -2302,6 +2302,12 @@ async def gc_rows(uic: str, arr: bool) -> Optional[List[dict]]:
         kind = str(e.get("trainType") or "")
         if line and kind.upper() in ("TRANSILIEN", "RER"):
             kind = ("RER " if len(str(line)) == 1 and str(line) in "ABCDE" else "") + str(line)
+        # V13 (09/12) : un train qui finit ici n'est pas un départ (ni un train qui en part, une arrivée) — la source en
+        # glisse parfois un, quand la desserte change (« Paris Gare de Lyon » en destination d'un départ de Gare de Lyon)
+        here = norm(str(e.get("stationName") or ""))
+        other = norm(str((traffic.get("origin") if arr else traffic.get("destination")) or ""))
+        if here and other == here:
+            continue
         pf = e.get("platform") or {}
         plat = pf.get("track") or ""
         local = str(e.get("trainType") or "").upper() in ("TRANSILIEN", "RER")

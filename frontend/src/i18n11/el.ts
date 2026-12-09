@@ -3769,5 +3769,9 @@ const T: Record<string, string> = {
   "Trains": "Τρένα",
   "Grandes lignes": "Μεγάλες γραμμές",
   "Grandes lignes : TGV, OUIGO, Intercités, TER. RER : avec les Transilien. La voie s’affiche une vingtaine de minutes avant le départ (avant, le hall) ; les RER n’en ont pas.": "Μεγάλες γραμμές: TGV, OUIGO, Intercités, TER. RER: μαζί με τα Transilien. Η αποβάθρα εμφανίζεται περίπου είκοσι λεπτά πριν (πριν, η αίθουσα)· τα RER δεν έχουν.",
+  "Un raccourci agrandi reste à sa place": "Μια μεγεθυμένη συντόμευση μένει στη θέση της",
+  "Même après avoir bougé les raccourcis : ce sont ses voisins qui se poussent.": "Ακόμη και μετά τη μετακίνηση: μετακινούνται οι γειτονικές.",
+  "Gare : grandes lignes ou RER": "Σταθμός: μεγάλες γραμμές ή RER",
+  "Tous, Grandes lignes (TGV, OUIGO, Intercités, TER) ou RER avec les Transilien. Avant la voie, le hall ; les RER, qui n’ont pas de voie, montrent « — ».": "Όλα, Μεγάλες γραμμές (TGV, OUIGO, Intercités, TER) ή RER με Transilien. Πριν την αποβάθρα, η αίθουσα· τα RER χωρίς αποβάθρα δείχνουν «—».",
 };
 export default T;

@@ -3769,5 +3769,9 @@ const T: Record<string, string> = {
   "Trains": "Pociągi",
   "Grandes lignes": "Dalekobieżne",
   "Grandes lignes : TGV, OUIGO, Intercités, TER. RER : avec les Transilien. La voie s’affiche une vingtaine de minutes avant le départ (avant, le hall) ; les RER n’en ont pas.": "Dalekobieżne: TGV, OUIGO, Intercités, TER. RER: z Transilien. Tor pojawia się ok. dwudziestu minut przed odjazdem (wcześniej hala); RER go nie mają.",
+  "Un raccourci agrandi reste à sa place": "Powiększony skrót zostaje na miejscu",
+  "Même après avoir bougé les raccourcis : ce sont ses voisins qui se poussent.": "Nawet po przesunięciu skrótów: to sąsiednie się przesuwają.",
+  "Gare : grandes lignes ou RER": "Dworzec: dalekobieżne lub RER",
+  "Tous, Grandes lignes (TGV, OUIGO, Intercités, TER) ou RER avec les Transilien. Avant la voie, le hall ; les RER, qui n’ont pas de voie, montrent « — ».": "Wszystkie, Dalekobieżne (TGV, OUIGO, Intercités, TER) lub RER z Transilien. Przed torem hala; RER bez toru pokazują „—”.",
 };
 export default T;

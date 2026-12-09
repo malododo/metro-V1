@@ -1880,8 +1880,10 @@ void drawGare(JsonDocument& d) {
     if (!known && hint == "—") {
       centerText(X_VOIE + 20, base - 1, hint, F_R18);
     } else {
-      if (!known) voie = hint.length() ? hint : String("?");
-      int vw = textWidth(voie.c_str(), known ? F_B18 : F_R18) + 16;
+      bool hall = !known && hint.length() > 0;  // « Hall 1 » plus petit : il laisse la place à l'état
+      if (!known) voie = hall ? hint : String("?");
+      const uint8_t* vf = known ? F_B18 : (hall ? F_R14 : F_R18);
+      int vw = textWidth(voie.c_str(), vf) + 16;
       if (vw < 40) vw = 40;
       if (known) display.drawRoundRect(X_VOIE, y + 13, vw, 32, 5, INK);
       else
@@ -1890,7 +1892,7 @@ void drawGare(JsonDocument& d) {
           display.drawFastHLine(X_VOIE + k, y + 44, 3, INK);
         }
       if (!known) for (int k = 0; k < 32; k += 6) { display.drawFastVLine(X_VOIE, y + 13 + k, 3, INK); display.drawFastVLine(X_VOIE + vw - 1, y + 13 + k, 3, INK); }
-      centerText(X_VOIE + vw / 2, base - 1, voie, known ? F_B18 : F_R18);
+      centerText(X_VOIE + vw / 2, base - (hall ? 3 : 1), voie, vf);
     }
     int delay = r["delay"] | 0;
     String st = cancelled ? String("Supprimé") : (delay > 0 ? String("+") + delay + " min" : String("À l'heure"));

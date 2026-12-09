@@ -1472,9 +1472,10 @@ function Gare(c: Ctx, widgets: ResolvedWidget[], g: GareView | undefined, bands:
     if (!r.platform && r.hint === "—") out.push(T(c, X_VOIE + 20, base - 1, "—", "R18", { w: 40, align: "center" }));
     else {
       const voie = r.platform || r.hint || "?";
-      const vw = Math.max(40, textW(voie, "B18") + 16);
+      const f = r.platform ? "B18" : r.hint ? "R14" : "R18"; // « Hall 1 » plus petit : il laisse la place à l'état
+      const vw = Math.max(40, textW(voie, f) + 16);
       out.push(<View key={key()} style={{ position: "absolute", left: X_VOIE, top: y + 13, width: vw, height: 32, borderRadius: 5, borderWidth: 1, borderColor: c.ink, borderStyle: r.platform ? "solid" : "dashed" }} />);
-      out.push(T(c, X_VOIE + vw / 2, base - 1, voie, r.platform ? "B18" : "R18", { w: vw, align: "center" }));
+      out.push(T(c, X_VOIE + vw / 2, base - (f === "R14" ? 3 : 1), voie, f, { w: vw, align: "center" }));
     }
     const st = r.cancelled ? "Supprimé" : r.delay > 0 ? `+${r.delay} min` : "À l’heure";
     if (r.cancelled || r.delay > 0) {

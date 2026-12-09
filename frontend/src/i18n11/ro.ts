@@ -3769,5 +3769,9 @@ const T: Record<string, string> = {
   "Trains": "Trenuri",
   "Grandes lignes": "Lungă distanță",
   "Grandes lignes : TGV, OUIGO, Intercités, TER. RER : avec les Transilien. La voie s’affiche une vingtaine de minutes avant le départ (avant, le hall) ; les RER n’en ont pas.": "Lungă distanță: TGV, OUIGO, Intercités, TER. RER: cu Transilien. Linia apare cu vreo douăzeci de minute înainte de plecare (înainte, holul); RER nu au.",
+  "Un raccourci agrandi reste à sa place": "O scurtătură mărită rămâne pe loc",
+  "Même après avoir bougé les raccourcis : ce sont ses voisins qui se poussent.": "Chiar și după mutare: vecinele se dau la o parte.",
+  "Gare : grandes lignes ou RER": "Gară: lungă distanță sau RER",
+  "Tous, Grandes lignes (TGV, OUIGO, Intercités, TER) ou RER avec les Transilien. Avant la voie, le hall ; les RER, qui n’ont pas de voie, montrent « — ».": "Toate, Lungă distanță (TGV, OUIGO, Intercités, TER) sau RER cu Transilien. Înainte de linie, holul; RER fără linie arată „—”.",
 };
 export default T;
