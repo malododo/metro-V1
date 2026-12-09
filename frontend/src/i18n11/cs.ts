@@ -3766,5 +3766,8 @@ const T: Record<string, string> = {
   "L’accueil, Mon écran, les horaires prévus et les itinéraires déjà cherchés s’ouvrent sans réseau. Un écran choisi en glissant reste choisi, et part vers l’objet au retour du réseau.": "Domů, Moje obrazovka, plánované časy a hledané trasy se otevřou bez sítě. Obrazovka zvolená přejetím zůstane zvolená a po návratu sítě odejde do zařízení.",
   "Réglages › Hors ligne": "Nastavení › Offline",
   "La zone de la carte gardée, Seulement en Wi-Fi, la place prise, ce qui attend d’être envoyé, et Supprimer.": "Uložená oblast mapy, Jen přes Wi-Fi, zabrané místo, co čeká na odeslání, a Smazat.",
+  "Trains": "Vlaky",
+  "Grandes lignes": "Dálkové",
+  "Grandes lignes : TGV, OUIGO, Intercités, TER. RER : avec les Transilien. La voie s’affiche une vingtaine de minutes avant le départ (avant, le hall) ; les RER n’en ont pas.": "Dálkové: TGV, OUIGO, Intercités, TER. RER: včetně Transilien. Kolej se ukáže asi dvacet minut před odjezdem (předtím hala); RER ji nemají.",
 };
 export default T;

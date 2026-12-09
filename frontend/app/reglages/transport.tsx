@@ -76,6 +76,22 @@ export default function TransportSettings() {
               { value: "arrivees" as const, label: t("Arrivées") },
             ]}
           />
+          {/* V13 (09/12, Malo) : les grandes lignes ou les RER et Transilien — sinon, dans une grande gare de Paris, les
+              RER remplissent tout le tableau */}
+          <Text style={s.head}>{t("Trains")}</Text>
+          <Segmented
+            testID="transport-gare-trains"
+            value={m.device.gare.trains ?? "tous"}
+            onChange={(v) => {
+              const gare = { ...m.device!.gare!, trains: v };
+              m.patchDevice({ gare }, { gare });
+            }}
+            options={[
+              { value: "tous" as const, label: t("Tous") },
+              { value: "grandes" as const, label: t("Grandes lignes") },
+              { value: "rer" as const, label: t("RER") }, // avec les Transilien (dit dans la note du bas)
+            ]}
+          />
         </>
       ) : null}
 
@@ -113,7 +129,12 @@ export default function TransportSettings() {
           <Row testID="transport-separation" icon="layout-grid" tint={TINT.teal} label="Séparation" value={t(cardStyleLabel(m.device?.card_style ?? "discret"))} onPress={() => router.push("/reglages/separations" as any)} />
         ) : null}
       </Group>
-      {style === "gare" ? <Text style={s.note}>{t("Horaires réels, et retards en direct quand la SNCF ou les CFF les publient.")}</Text> : null}
+      {style === "gare" ? (
+        <Text style={s.note}>
+          {t("Horaires réels, et retards en direct quand la SNCF ou les CFF les publient.")}{" "}
+          {t("Grandes lignes : TGV, OUIGO, Intercités, TER. RER : avec les Transilien. La voie s’affiche une vingtaine de minutes avant le départ (avant, le hall) ; les RER n’en ont pas.")}
+        </Text>
+      ) : null}
 
       {style !== "gare" ? (
         <Group>

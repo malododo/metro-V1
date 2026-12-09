@@ -3766,5 +3766,8 @@ const T: Record<string, string> = {
   "L’accueil, Mon écran, les horaires prévus et les itinéraires déjà cherchés s’ouvrent sans réseau. Un écran choisi en glissant reste choisi, et part vers l’objet au retour du réseau.": "Η αρχική, η Οθόνη μου, τα δρομολόγια και οι διαδρομές που αναζήτησες ανοίγουν χωρίς δίκτυο. Μια οθόνη που διάλεξες με σάρωση μένει επιλεγμένη και φεύγει για τη συσκευή μόλις επιστρέψει το δίκτυο.",
   "Réglages › Hors ligne": "Ρυθμίσεις › Εκτός σύνδεσης",
   "La zone de la carte gardée, Seulement en Wi-Fi, la place prise, ce qui attend d’être envoyé, et Supprimer.": "Η περιοχή του χάρτη, Μόνο με Wi-Fi, ο χώρος, ό,τι περιμένει αποστολή και Διαγραφή.",
+  "Trains": "Τρένα",
+  "Grandes lignes": "Μεγάλες γραμμές",
+  "Grandes lignes : TGV, OUIGO, Intercités, TER. RER : avec les Transilien. La voie s’affiche une vingtaine de minutes avant le départ (avant, le hall) ; les RER n’en ont pas.": "Μεγάλες γραμμές: TGV, OUIGO, Intercités, TER. RER: μαζί με τα Transilien. Η αποβάθρα εμφανίζεται περίπου είκοσι λεπτά πριν (πριν, η αίθουσα)· τα RER δεν έχουν.",
 };
 export default T;

@@ -3766,5 +3766,8 @@ const T: Record<string, string> = {
   "L’accueil, Mon écran, les horaires prévus et les itinéraires déjà cherchés s’ouvrent sans réseau. Un écran choisi en glissant reste choisi, et part vers l’objet au retour du réseau.": "Ekran główny, Mój ekran, rozkłady i wyszukane trasy otwierają się bez sieci. Ekran wybrany przesunięciem zostaje wybrany i trafia do urządzenia po powrocie sieci.",
   "Réglages › Hors ligne": "Ustawienia › Offline",
   "La zone de la carte gardée, Seulement en Wi-Fi, la place prise, ce qui attend d’être envoyé, et Supprimer.": "Zapisany obszar mapy, Tylko Wi-Fi, zajęte miejsce, oczekujące na wysłanie i Usuń.",
+  "Trains": "Pociągi",
+  "Grandes lignes": "Dalekobieżne",
+  "Grandes lignes : TGV, OUIGO, Intercités, TER. RER : avec les Transilien. La voie s’affiche une vingtaine de minutes avant le départ (avant, le hall) ; les RER n’en ont pas.": "Dalekobieżne: TGV, OUIGO, Intercités, TER. RER: z Transilien. Tor pojawia się ok. dwudziestu minut przed odjazdem (wcześniej hala); RER go nie mają.",
 };
 export default T;

@@ -1437,7 +1437,7 @@ function London(c: Ctx, widgets: ResolvedWidget[], bands: Bands = {}) {
   return out;
 }
 // Grande gare : trains au départ (heure, train, destination, voie, état)
-export type GareView = { name: string; rows: { time: string; type: string; number: string; dest: string; platform: string; delay: number; cancelled: boolean }[]; demo?: boolean; board?: "departs" | "arrivees" } | null;
+export type GareView = { name: string; rows: { time: string; type: string; number: string; dest: string; platform: string; hint?: string; delay: number; cancelled: boolean }[]; demo?: boolean; board?: "departs" | "arrivees" } | null;
 function Gare(c: Ctx, widgets: ResolvedWidget[], g: GareView | undefined, bands: Bands = {}) {
   const W = SCREEN_W;
   const inv: Ctx = { ink: c.paper, paper: c.ink };
@@ -1466,11 +1466,16 @@ function Gare(c: Ctx, widgets: ResolvedWidget[], g: GareView | undefined, bands:
     out.push(T(c, PX, base, r.time, "B24", { w: 120 }));
     out.push(L(c, X_TRAIN, base - 14, X_DEST - X_TRAIN - 10, r.type, "B14"), L(c, X_TRAIN, base + 7, X_DEST - X_TRAIN - 10, r.number, "R14"));
     out.push(L(c, X_DEST, base, X_VOIE - X_DEST - 14, r.dest, "B24"));
-    // V11 (C05) : la voie n'est pas encore affichée → « ? » dans une case en pointillés, jamais une case vide
-    const voie = r.platform || "?";
-    const vw = Math.max(40, textW(voie, "B18") + 16);
-    out.push(<View key={key()} style={{ position: "absolute", left: X_VOIE, top: y + 13, width: vw, height: 32, borderRadius: 5, borderWidth: 1, borderColor: c.ink, borderStyle: r.platform ? "solid" : "dashed" }} />);
-    out.push(T(c, X_VOIE + vw / 2, base - 1, voie, r.platform ? "B18" : "R18", { w: vw, align: "center" }));
+    // V11 (C05) : la voie n'est pas encore affichée → « ? » dans une case en pointillés, jamais une case vide.
+    // V13 (09/12) : avant la voie, le hall s'il est connu (« Hall 1 »), en pointillés ; un RER ou un Transilien, dont la
+    // source ne donne jamais la voie : un simple « — », sans case
+    if (!r.platform && r.hint === "—") out.push(T(c, X_VOIE + 20, base - 1, "—", "R18", { w: 40, align: "center" }));
+    else {
+      const voie = r.platform || r.hint || "?";
+      const vw = Math.max(40, textW(voie, "B18") + 16);
+      out.push(<View key={key()} style={{ position: "absolute", left: X_VOIE, top: y + 13, width: vw, height: 32, borderRadius: 5, borderWidth: 1, borderColor: c.ink, borderStyle: r.platform ? "solid" : "dashed" }} />);
+      out.push(T(c, X_VOIE + vw / 2, base - 1, voie, r.platform ? "B18" : "R18", { w: vw, align: "center" }));
+    }
     const st = r.cancelled ? "Supprimé" : r.delay > 0 ? `+${r.delay} min` : "À l’heure";
     if (r.cancelled || r.delay > 0) {
       const sw = textW(st, "B14") + 14;

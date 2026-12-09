@@ -315,6 +315,25 @@ console.log("Bugs V10 : tous les tests passent");
     assert.equal(G.canAddAt(["map"], sz({ map: 2 }), 0, P, "walk", { map: { c: 1, r: 0 } }), true);
     // sans places posées : comme avant
     assert.deepEqual(G.place(four, sz({}), P).placed, G.pack(four, sz({}), P).placed);
+    // V13 (bug du 09/12) : après avoir bougé les raccourcis, agrandir la Carte (au 2e rang de la liste de dessus, à la
+    // 2e colonne) la gardait pas en place : elle sautait en bas. Elle reste ; c'est le voisin recouvert qui se pousse.
+    {
+      const moved = { timetables: { c: 0, r: 0 }, map: { c: 1, r: 0 }, alerts: { c: 2, r: 0 }, leave: { c: 3, r: 0 } };
+      let n = G.resizeAt(four, sz({}), P, moved, "map", 1);
+      assert.deepEqual(n.map, { c: 1, r: 0 });
+      const after = G.place(four, sz({ map: 1 }), P, n).placed.map((p) => [p.k, p.c, p.r]);
+      assert.deepEqual(after.find((x) => x[0] === "map"), ["map", 1, 0]);
+      assert.deepEqual(after.find((x) => x[0] === "leave"), ["leave", 3, 0]);
+      assert.deepEqual(after.find((x) => x[0] === "alerts"), ["alerts", 0, 1]);
+      // en grand (2 × 2) : toujours en place, les autres en dessous / à côté
+      n = G.resizeAt(four, sz({}), P, moved, "map", 2);
+      assert.deepEqual(n.map, { c: 1, r: 0 });
+      // au bord droit : poussé vers l'intérieur, entier
+      n = G.resizeAt(four, sz({}), P, moved, "leave", 1);
+      assert.deepEqual(n.leave, { c: 2, r: 0 });
+      // trop grand pour la place qui reste : refusé, rien ne bouge
+      assert.equal(G.resizeAt(["a", "b", "c", "d", "e", "f", "g"], sz({}), P, undefined, "a", 2), null);
+    }
   }
   console.log("raccourcis HyperOS (grille) : ok");
 }

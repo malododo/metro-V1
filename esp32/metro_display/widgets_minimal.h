@@ -1871,20 +1871,27 @@ void drawGare(JsonDocument& d) {
     line(X_TRAIN, base - 14, X_DEST - X_TRAIN - 10, String((const char*)(r["type"] | "")), F_B14);
     line(X_TRAIN, base + 7, X_DEST - X_TRAIN - 10, String((const char*)(r["number"] | "")), F_R14);
     line(X_DEST, base, X_VOIE - X_DEST - 14, String((const char*)(r["dest"] | "")), F_B24);
-    // V11 (C05) : voie pas encore affichée → « ? » dans une case en pointillés, jamais une case vide
+    // V11 (C05) : voie pas encore affichée → « ? » dans une case en pointillés, jamais une case vide.
+    // V13 (09/12) : avant la voie, le hall s'il est connu (« Hall 1 ») ; un RER ou un Transilien (jamais de voie dans
+    // la source) : un simple « — », sans case
     String voie = String((const char*)(r["platform"] | ""));
+    String hint = String((const char*)(r["hint"] | ""));
     bool known = voie.length() > 0;
-    if (!known) voie = "?";
-    int vw = textWidth(voie.c_str(), known ? F_B18 : F_R18) + 16;
-    if (vw < 40) vw = 40;
-    if (known) display.drawRoundRect(X_VOIE, y + 13, vw, 32, 5, INK);
-    else
-      for (int k = 0; k < vw; k += 6) {  // pointillés
-        display.drawFastHLine(X_VOIE + k, y + 13, 3, INK);
-        display.drawFastHLine(X_VOIE + k, y + 44, 3, INK);
-      }
-    if (!known) for (int k = 0; k < 32; k += 6) { display.drawFastVLine(X_VOIE, y + 13 + k, 3, INK); display.drawFastVLine(X_VOIE + vw - 1, y + 13 + k, 3, INK); }
-    centerText(X_VOIE + vw / 2, base - 1, voie, known ? F_B18 : F_R18);
+    if (!known && hint == "—") {
+      centerText(X_VOIE + 20, base - 1, hint, F_R18);
+    } else {
+      if (!known) voie = hint.length() ? hint : String("?");
+      int vw = textWidth(voie.c_str(), known ? F_B18 : F_R18) + 16;
+      if (vw < 40) vw = 40;
+      if (known) display.drawRoundRect(X_VOIE, y + 13, vw, 32, 5, INK);
+      else
+        for (int k = 0; k < vw; k += 6) {  // pointillés
+          display.drawFastHLine(X_VOIE + k, y + 13, 3, INK);
+          display.drawFastHLine(X_VOIE + k, y + 44, 3, INK);
+        }
+      if (!known) for (int k = 0; k < 32; k += 6) { display.drawFastVLine(X_VOIE, y + 13 + k, 3, INK); display.drawFastVLine(X_VOIE + vw - 1, y + 13 + k, 3, INK); }
+      centerText(X_VOIE + vw / 2, base - 1, voie, known ? F_B18 : F_R18);
+    }
     int delay = r["delay"] | 0;
     String st = cancelled ? String("Supprimé") : (delay > 0 ? String("+") + delay + " min" : String("À l'heure"));
     if (cancelled || delay > 0) {

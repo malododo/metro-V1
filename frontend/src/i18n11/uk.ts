@@ -3766,5 +3766,8 @@ const T: Record<string, string> = {
   "L’accueil, Mon écran, les horaires prévus et les itinéraires déjà cherchés s’ouvrent sans réseau. Un écran choisi en glissant reste choisi, et part vers l’objet au retour du réseau.": "Головна, Мій екран, розклад і знайдені маршрути відкриваються без мережі. Екран, вибраний свайпом, лишається вибраним і йде на пристрій, щойно повернеться мережа.",
   "Réglages › Hors ligne": "Налаштування › Офлайн",
   "La zone de la carte gardée, Seulement en Wi-Fi, la place prise, ce qui attend d’être envoyé, et Supprimer.": "Збережена зона мапи, лише Wi-Fi, зайняте місце, що чекає надсилання, і Видалити.",
+  "Trains": "Потяги",
+  "Grandes lignes": "Далекі",
+  "Grandes lignes : TGV, OUIGO, Intercités, TER. RER : avec les Transilien. La voie s’affiche une vingtaine de minutes avant le départ (avant, le hall) ; les RER n’en ont pas.": "Далекі: TGV, OUIGO, Intercités, TER. RER: разом із Transilien. Колія з’являється хвилин за двадцять до відправлення (до того — зала); у RER її немає.",
 };
 export default T;

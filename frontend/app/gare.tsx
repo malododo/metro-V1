@@ -15,7 +15,7 @@ import { t } from "@/src/i18n";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
 
 type Board = "departs" | "arrivees";
-type Row = { time: string; type: string; number: string; dest: string; platform: string; delay: number; cancelled: boolean };
+type Row = { time: string; type: string; number: string; dest: string; platform: string; hint?: string; delay: number; cancelled: boolean };
 type Resp = { id: string; board: Board; rows: Row[]; demo: boolean; source: string; updated: string };
 
 const addMin = (hm: string, d: number) => {
@@ -30,6 +30,8 @@ export default function GarePage() {
   const g = useGrouped();
   const { colors, scheme } = useTheme();
   const [board, setBoard] = useState<Board>(b0 === "arrivees" ? "arrivees" : "departs");
+  // V13 (09/12) : tous les trains, les grandes lignes ou les RER et Transilien
+  const [trains, setTrains] = useState<"tous" | "grandes" | "rer">("tous");
   // la gare par son nom quand on vient d'une station (Horaires › la station) : la grande gare du même nom
   const found = useQuery({
     queryKey: ["gare-id", name ?? ""],
@@ -39,9 +41,9 @@ export default function GarePage() {
   });
   const id = idParam ?? found.data?.gares?.[0]?.id;
   const q = useQuery({
-    queryKey: ["gare-board", id ?? "", board],
+    queryKey: ["gare-board", id ?? "", board, trains],
     enabled: !!id,
-    queryFn: () => api<Resp>(`/gares/board?id=${encodeURIComponent(id!)}&board=${board}`, { timeout: 30000 }),
+    queryFn: () => api<Resp>(`/gares/board?id=${encodeURIComponent(id!)}&board=${board}&trains=${trains}`, { timeout: 30000 }),
     refetchInterval: 60000,
   });
   const green = scheme === "dark" ? "#30D158" : "#1F9D47";
@@ -60,6 +62,20 @@ export default function GarePage() {
             { value: "arrivees" as const, label: t("Arrivées") },
           ]}
         />
+        {id?.startsWith("sncf:") ? (
+          <View style={{ marginTop: 10 }}>
+            <Segmented
+              testID="gare-trains"
+              value={trains}
+              onChange={setTrains}
+              options={[
+                { value: "tous" as const, label: t("Tous") },
+                { value: "grandes" as const, label: t("Grandes lignes") },
+                { value: "rer" as const, label: t("RER") },
+              ]}
+            />
+          </View>
+        ) : null}
       </View>
       <View style={s.head}>
         <Text style={s.headText}>{t(arr ? "Heure · Provenance" : "Heure · Destination")}</Text>
@@ -97,7 +113,7 @@ export default function GarePage() {
                       <Text style={s.voieText}>{r.platform}</Text>
                     </View>
                   ) : (
-                    <Text style={s.voieUnknown}>{t("voie ?")}</Text>
+                    <Text style={s.voieUnknown}>{r.hint === "—" ? "—" : r.hint ? r.hint : t("voie ?")}</Text>
                   )}
                 </View>
               </React.Fragment>

@@ -3766,5 +3766,8 @@ const T: Record<string, string> = {
   "L’accueil, Mon écran, les horaires prévus et les itinéraires déjà cherchés s’ouvrent sans réseau. Un écran choisi en glissant reste choisi, et part vers l’objet au retour du réseau.": "Etusivu, Oma näyttö, aikataulut ja haetut reitit aukeavat ilman verkkoa. Pyyhkäisemällä valittu näyttö pysyy valittuna ja lähtee laitteelle, kun verkko palaa.",
   "Réglages › Hors ligne": "Asetukset › Offline",
   "La zone de la carte gardée, Seulement en Wi-Fi, la place prise, ce qui attend d’être envoyé, et Supprimer.": "Tallennettu kartta-alue, Vain Wi-Fi, käytetty tila, lähetystä odottavat ja Poista.",
+  "Trains": "Junat",
+  "Grandes lignes": "Kaukojunat",
+  "Grandes lignes : TGV, OUIGO, Intercités, TER. RER : avec les Transilien. La voie s’affiche une vingtaine de minutes avant le départ (avant, le hall) ; les RER n’en ont pas.": "Kaukojunat: TGV, OUIGO, Intercités, TER. RER: Transilien mukaan lukien. Raide näkyy noin kaksikymmentä minuuttia ennen lähtöä (sitä ennen halli); RER-junilla sitä ei ole.",
 };
 export default T;

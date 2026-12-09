@@ -158,6 +158,9 @@ class GareChoice(BaseModel):
     id: str = Field(max_length=40)
     name: str = Field(max_length=60)
     board: Literal["departs", "arrivees"] = "departs"  # V11 (D17) : l'onglet du tableau, choisi dans l'appli
+    # V13 (09/12, Malo) : quels trains — tous, les grandes lignes (TGV, OUIGO, Intercités, TER…) ou les RER et Transilien.
+    # Dans une gare comme Paris Gare de Lyon, les RER passent si souvent qu'ils remplissaient tout le tableau.
+    trains: Literal["tous", "grandes", "rer"] = "tous"
 
 
 class Address(BaseModel):
@@ -2299,20 +2302,47 @@ async def gc_rows(uic: str, arr: bool) -> Optional[List[dict]]:
         kind = str(e.get("trainType") or "")
         if line and kind.upper() in ("TRANSILIEN", "RER"):
             kind = ("RER " if len(str(line)) == 1 and str(line) in "ABCDE" else "") + str(line)
-        plat = (e.get("platform") or {}).get("track") or ""
+        pf = e.get("platform") or {}
+        plat = pf.get("track") or ""
+        local = str(e.get("trainType") or "").upper() in ("TRANSILIEN", "RER")
+        # V13 (09/12) : la voie n'est annoncée qu'une vingtaine de minutes avant le départ (comme sur les écrans en gare).
+        # Avant, le tableau montre le hall s'il est connu (« Hall 1 »). Les RER et Transilien n'ont jamais de voie dans
+        # cette source : « — » plutôt qu'un « ? » qui ne se remplit jamais.
+        hint = ""
+        if str(pf.get("trackGroupTitle") or "").lower() == "hall" and pf.get("trackGroupValue"):
+            hint = f"Hall {pf.get('trackGroupValue')}"[:8]
+        elif local:
+            hint = "—"
         rows.append({"time": hhmm(sched), "type": kind, "number": str(e.get("missionCode") or e.get("trainNumber") or ""),
                      "dest": str((traffic.get("origin") if arr else traffic.get("destination")) or ""),
-                     "platform": str(plat) if (e.get("platform") or {}).get("isTrackactive", True) else "",
+                     "platform": str(plat) if pf.get("isTrackactive", True) else "", "hint": hint, "local": local,
                      "delay": max(0, round((act - sched).total_seconds() / 60)),
                      "cancelled": status.lower() in ("cancelled", "deleted", "supprime", "supprimé")})
     return rows
 
 
-async def gare_rows(gid: str, now: datetime, board: str = "departs") -> tuple[List[dict], bool]:
+def is_local_train(r: dict) -> bool:
+    """V13 : un RER ou un Transilien (« RER D », « H », « Transilien »…), par opposition aux grandes lignes."""
+    if "local" in r:
+        return bool(r["local"])
+    t = str(r.get("type") or "").strip().upper()
+    return t.startswith("RER") or t == "TRANSILIEN" or bool(re.fullmatch(r"[A-Z]", t))
+
+
+def pick_trains(rows: List[dict], trains: str) -> List[dict]:
+    if trains == "grandes":
+        return [r for r in rows if not is_local_train(r)]
+    if trains == "rer":
+        return [r for r in rows if is_local_train(r)]
+    return rows
+
+
+async def gare_rows(gid: str, now: datetime, board: str = "departs", trains: str = "tous") -> tuple[List[dict], bool]:
     """Les 8 prochains trains au départ (heure, type, numéro, destination, voie, retard, supprimé).
-    V11 (D17) : board="arrivees" — les 8 prochains trains à l'arrivée, la gare d'origine à la place de la destination."""
+    V11 (D17) : board="arrivees" — les 8 prochains trains à l'arrivée, la gare d'origine à la place de la destination.
+    V13 : trains="grandes" ou "rer" — seulement les grandes lignes, ou seulement les RER et Transilien."""
     arr = board == "arrivees"
-    key = f"gare:{gid}" + (":arr" if arr else "")
+    key = f"gare:{gid}" + (":arr" if arr else "") + ("" if trains == "tous" else f":{trains}")
     if (c := cache_get(key)) is not None:
         return c, False
     rows: List[dict] = []
@@ -2351,11 +2381,13 @@ async def gare_rows(gid: str, now: datetime, board: str = "departs") -> tuple[Li
                 rows.append({"time": hhmm(base), "type": di.get("commercial_mode", ""), "number": di.get("headsign", ""),
                              "dest": dest, "platform": "", "delay": max(0, round((t - base).total_seconds() / 60)), "cancelled": False})
         else:
-            return demo_gare_rows(gid, now, arr), True
+            return pick_trains(demo_gare_rows(gid, now, arr), trains), True
     except Exception as e:  # noqa: BLE001
         logger.warning("gare %s failed: %s", gid, e)
-        return demo_gare_rows(gid, now, arr), True
-    rows = [{**r, "dest": r["dest"][:40], "type": r["type"][:14]} for r in rows[:8]]
+        return pick_trains(demo_gare_rows(gid, now, arr), trains), True
+    if not gid.startswith("ch:"):
+        rows = pick_trains(rows, trains)
+    rows = [{**{k: v for k, v in r.items() if k != "local"}, "dest": r["dest"][:40], "type": r["type"][:14]} for r in rows[:8]]
     cache_set(key, rows, 60)
     return rows, False
 
@@ -2407,14 +2439,15 @@ async def list_gares(q: str = ""):
 
 
 @api_router.get("/gares/board")
-async def gare_board(id: str = Query(..., max_length=40), board: Literal["departs", "arrivees"] = "departs"):
+async def gare_board(id: str = Query(..., max_length=40), board: Literal["departs", "arrivees"] = "departs",
+                     trains: Literal["tous", "grandes", "rer"] = "tous"):
     """V11 (D17) : le tableau d'une grande gare pour l'appli (Horaires › une gare) : départs ou arrivées, avec
     l'heure prévue, le train, la destination (ou la provenance), la voie si la gare l'annonce, le retard, supprimé."""
     if not re.fullmatch(r"(sncf:\d{8}|ch:\d{5,9})", id):
         raise HTTPException(status_code=400, detail="gare inconnue")
     now = datetime.now(PARIS)
-    rows, demo = await gare_rows(id, now, board)
-    return {"id": id, "board": board, "rows": rows, "demo": demo, "source": "CFF" if id.startswith("ch:") else "SNCF",
+    rows, demo = await gare_rows(id, now, board, trains)
+    return {"id": id, "board": board, "trains": trains, "rows": rows, "demo": demo, "source": "CFF" if id.startswith("ch:") else "SNCF",
             "updated": now.strftime("%H:%M")}
 
 
@@ -3109,7 +3142,7 @@ async def update_device(device_id: str, body: DeviceUpdate, request: Request = N
     # V11 suite, point 4 : une gare (ou un onglet) qui change → son tableau se prépare tout de suite, pour que l'objet,
     # à son prochain passage, n'attende pas le chargement des horaires
     if body.gare:
-        asyncio.create_task(gare_rows(body.gare.id, datetime.now(PARIS), body.gare.board))
+        asyncio.create_task(gare_rows(body.gare.id, datetime.now(PARIS), body.gare.board, body.gare.trains))
     if body.active_profile:
         dev.active_profile = body.active_profile
     now = datetime.now(PARIS)
@@ -6460,8 +6493,8 @@ async def build_view(dev: Device, profile_key: str, layout: Optional[str] = None
     view["music"] = music_now(dev, now)
     view["london_light"] = dev.london_light
     if dev.transport_style == "gare" and dev.gare:  # aperçu du style « Gare » dans l'appli
-        rows, gdemo = await gare_rows(dev.gare.id, now, dev.gare.board)
-        view["gare"] = {"id": dev.gare.id, "name": dev.gare.name, "rows": rows, "demo": gdemo, "board": dev.gare.board}
+        rows, gdemo = await gare_rows(dev.gare.id, now, dev.gare.board, dev.gare.trains)
+        view["gare"] = {"id": dev.gare.id, "name": dev.gare.name, "rows": rows, "demo": gdemo, "board": dev.gare.board, "trains": dev.gare.trains}
     view["agenda_next"] = agenda_view([e.model_dump() for e in dev.agenda], now, tz, 3)
     view["birthdays_today"] = birthdays_on([b.model_dump() for b in dev.birthdays], now.astimezone(tz).date())
     view["sun"] = sun_view(p, now)
@@ -7900,7 +7933,7 @@ async def _display_payload(dev: Device) -> dict:
     board = dev.transport_style in ("tableau", "londres") and not v.get("widgets_custom")  # tableaux fixes : sans bandeau
     if dev.transport_style == "gare":  # grande gare : les trains au départ
         if dev.gare:
-            rows, gdemo = await gare_rows(dev.gare.id, now, dev.gare.board)
+            rows, gdemo = await gare_rows(dev.gare.id, now, dev.gare.board, dev.gare.trains)
             common["gare"] = {"id": dev.gare.id, "name": dev.gare.name, "rows": rows, "demo": gdemo, "board": dev.gare.board}
         else:
             common["gare"] = None

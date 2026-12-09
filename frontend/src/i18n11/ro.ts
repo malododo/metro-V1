@@ -3766,5 +3766,8 @@ const T: Record<string, string> = {
   "L’accueil, Mon écran, les horaires prévus et les itinéraires déjà cherchés s’ouvrent sans réseau. Un écran choisi en glissant reste choisi, et part vers l’objet au retour du réseau.": "Acasă, Ecranul meu, orele programate și traseele căutate se deschid fără rețea. Un ecran ales prin glisare rămâne ales și pleacă spre obiect când revine rețeaua.",
   "Réglages › Hors ligne": "Setări › Offline",
   "La zone de la carte gardée, Seulement en Wi-Fi, la place prise, ce qui attend d’être envoyé, et Supprimer.": "Zona hărții păstrată, Doar pe Wi-Fi, spațiul ocupat, ce așteaptă trimiterea și Șterge.",
+  "Trains": "Trenuri",
+  "Grandes lignes": "Lungă distanță",
+  "Grandes lignes : TGV, OUIGO, Intercités, TER. RER : avec les Transilien. La voie s’affiche une vingtaine de minutes avant le départ (avant, le hall) ; les RER n’en ont pas.": "Lungă distanță: TGV, OUIGO, Intercités, TER. RER: cu Transilien. Linia apare cu vreo douăzeci de minute înainte de plecare (înainte, holul); RER nu au.",
 };
 export default T;

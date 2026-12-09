@@ -3766,5 +3766,8 @@ const T: Record<string, string> = {
   "L’accueil, Mon écran, les horaires prévus et les itinéraires déjà cherchés s’ouvrent sans réseau. Un écran choisi en glissant reste choisi, et part vers l’objet au retour du réseau.": "Hem, Min skärm, tidtabeller och sökta resvägar öppnas utan nät. En skärm du väljer med ett svep förblir vald och skickas till enheten när nätet är tillbaka.",
   "Réglages › Hors ligne": "Inställningar › Offline",
   "La zone de la carte gardée, Seulement en Wi-Fi, la place prise, ce qui attend d’être envoyé, et Supprimer.": "Det sparade kartområdet, Bara wifi, använt utrymme, det som väntar på att skickas, och Radera.",
+  "Trains": "Tåg",
+  "Grandes lignes": "Fjärrtåg",
+  "Grandes lignes : TGV, OUIGO, Intercités, TER. RER : avec les Transilien. La voie s’affiche une vingtaine de minutes avant le départ (avant, le hall) ; les RER n’en ont pas.": "Fjärrtåg: TGV, OUIGO, Intercités, TER. RER: med Transilien. Spåret visas ungefär tjugo minuter före avgång (innan dess hallen); RER har inget.",
 };
 export default T;

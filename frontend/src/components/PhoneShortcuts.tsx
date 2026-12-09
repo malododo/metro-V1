@@ -29,7 +29,7 @@ import { fonts, makeStyles, useTheme, radii } from "@/src/theme";
 import { useMetro } from "@/src/useMetro";
 import { TileGrid } from "@/src/components/TileGrid";
 import { TilePicker } from "@/src/components/TilePicker";
-import { canAddAt, PHONE_GRID, place, posOf } from "@/src/tileGrid";
+import { canAddAt, PHONE_GRID, resizeAt } from "@/src/tileGrid";
 import { setTileAdd, tilePressBlocked, useTileEdit } from "@/src/tileEdit";
 import { haptic } from "@/src/a11y";
 
@@ -203,7 +203,10 @@ export function PhoneShortcuts({ ctx = {}, testID = "phone-shortcuts", onToast }
     // V11 suite n°2, point 1 (bug 7) et planche D : jamais un voisin retiré en douce ; la grille ne demande qu'une taille qui tient
   const setSize = (k: ShortcutKey, size: 0 | 1 | 2 | 3) => {
     // V13 (point 11) : après un changement de taille, chacun garde la place où on le voit
-    savePos(posOf(place(keys, (x) => (x === k ? size : sizeOf(x)), PHONE_GRID, pos).placed));
+    // V13 (09/12) : le raccourci agrandi reste où il est, ce sont les voisins qui se poussent
+    const next = resizeAt(keys, sizeOf, PHONE_GRID, pos, k, size);
+    if (!next) return;
+    savePos(next);
     saveWide(size === 1 ? [...wide.filter((x) => x !== k), k] : wide.filter((x) => x !== k));
     saveGrand(size === 2 ? [...grand.filter((x) => x !== k), k] : grand.filter((x) => x !== k));
     saveFull(size === 3 ? [...full.filter((x) => x !== k), k] : full.filter((x) => x !== k));

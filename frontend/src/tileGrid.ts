@@ -194,9 +194,24 @@ export function moveTo<K extends string>(keys: K[], sizeOf: (k: K) => number, g:
   return posOf(res.placed);
 }
 
+/**
+ * V13 (bug de Malo, 09/12) : `k` change de taille sur place. Il garde sa place (poussé vers l'intérieur s'il touche le
+ * bord) et ce sont les voisins qu'il recouvre qui vont à la première place libre. Avant, si un voisin passait avant lui
+ * dans la liste, c'est le raccourci agrandi qui sautait ailleurs (souvent en bas) : ça arrivait surtout après avoir
+ * bougé les raccourcis. `null` : ça ne tiendrait pas.
+ */
+export function resizeAt<K extends string>(keys: K[], sizeOf: (k: K) => number, g: GridSpec, pos: Pos<K> | undefined, k: K, size: number): Pos<K> | null {
+  const now = place(keys, sizeOf, g, pos).placed;
+  const at = posOf(now);
+  const order = [k, ...keys.filter((x) => x !== k)];
+  const res = place(order, (x) => (x === k ? size : sizeOf(x)), g, at);
+  if (res.overflow.length) return null;
+  return posOf(res.placed);
+}
+
 /** Tout tient-il, si `k` prend la taille `size` (avec les places posées à la main) ? */
 export function fitsAt<K extends string>(keys: K[], sizeOf: (k: K) => number, k: K, size: number, g: GridSpec, pos?: Pos<K>) {
-  return place(keys, (x) => (x === k ? size : sizeOf(x)), g, pos).overflow.length === 0;
+  return resizeAt(keys, sizeOf, g, pos, k, size) !== null;
 }
 
 /** Peut-on ajouter un raccourci de taille `size`, sans bouger ceux qui sont posés ? */

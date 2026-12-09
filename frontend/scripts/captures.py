@@ -588,6 +588,19 @@ localStorage.setItem("around_open", {json.dumps(json.dumps("0"))});
         page.close()
         put({"transport_style": "epure"})
 
+    if want("v13gare"):
+        # V13 (09/12) : dans une grande gare, les grandes lignes ou les RER et Transilien ; le hall avant la voie
+        for tr, name in (("grandes", "v13gare-1-grandes-lignes"), ("rer", "v13gare-2-rer"), ("tous", "v13gare-3-tous")):
+            put({"transport_style": "gare", "gare": {"id": "sncf:87686006", "name": "Paris Gare de Lyon", "board": "departs", "trains": tr}})
+            page = open_page(ctx, "/reglages/transport", 9000)
+            shot(page, name, f"Transport › Gare, trains : {tr}")
+            page.close()
+        page = open_page(ctx, "/gare?id=sncf%3A87686006&name=Paris%20Gare%20de%20Lyon", 9000)
+        tap(page, "gare-trains-grandes", 7000)
+        shot(page, "v13gare-4-horaires", "Horaires › Paris Gare de Lyon, Grandes lignes")
+        page.close()
+        put({"transport_style": "epure"})
+
     if want("v11b"):
         # V11, deuxième série : chaque page comparée à sa maquette (doc V11)
         put({"transport_style": "epure", "card_style": "filets"})
