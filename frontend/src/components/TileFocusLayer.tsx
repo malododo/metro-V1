@@ -44,19 +44,68 @@ export function TileFocusLayer() {
   const menuStyle = useAnimatedStyle(() => ({ opacity: appear.value, transform: [{ scale: 0.94 + 0.06 * appear.value }] }));
   const liftStyle = useAnimatedStyle(() => ({ transform: [{ scale: 1 + 0.06 * Math.min(1, appear.value * 1.6) }] }));
   const api = focus?.api;
+  // V13 (09/12, Malo : « ça suit pas mon doigt et ça grésille ») : l'arc suit le doigt, tout le temps. Avant, il restait
+  // au coin de l'ancienne taille puis sautait au nouveau coin un quart de seconde après chaque changement. Maintenant :
+  // tx/ty = le déplacement du doigt ; off = le décalage entre le coin du départ et le coin d'aujourd'hui (quand la
+  // taille change, le coin bouge, mais l'arc reste sous le doigt) ; au lâcher, il glisse jusqu'au nouveau coin.
+  const tx = useSharedValue(0);
+  const ty = useSharedValue(0);
+  const offX = useSharedValue(0);
+  const offY = useSharedValue(0);
+  const holding = useSharedValue(0);
   const arcMove = (dx: number, dy: number) => api?.onArcMove(dx, dy);
   const arcEnd = () => api?.onArcEnd();
   const arc = usePanGesture({
-    minDistance: 2,
+    minDistance: 0,
+    onActivate: () => {
+      "worklet";
+      holding.value = 1;
+      // ce qui restait du geste d'avant passe dans le décalage : l'arc ne saute pas quand le doigt le reprend
+      offX.value = offX.value + tx.value;
+      offY.value = offY.value + ty.value;
+      tx.value = 0;
+      ty.value = 0;
+    },
     onUpdate: (e) => {
       "worklet";
+      tx.value = e.translationX;
+      ty.value = e.translationY;
       runOnJS(arcMove)(e.translationX, e.translationY);
     },
     onDeactivate: () => {
       "worklet";
+      holding.value = 0;
+      // au lâcher : l'arc glisse jusqu'au coin de la taille choisie
+      tx.value = withTiming(-offX.value, { duration: 200 });
+      ty.value = withTiming(-offY.value, { duration: 200 });
       runOnJS(arcEnd)();
     },
   });
+  const arcStyle = useAnimatedStyle(() => ({ transform: [{ translateX: offX.value + tx.value }, { translateY: offY.value + ty.value }] }));
+  const r0 = focus ? { x: focus.rect.x + focus.frame.x + focus.frame.w, y: focus.rect.y + focus.frame.y + focus.frame.h } : null;
+  const lastCorner = useRef<{ x: number; y: number } | null>(null);
+  const focusId = focus ? `${focus.owner}:${focus.key}` : "";
+  useEffect(() => {
+    // un autre raccourci : on repart de zéro
+    tx.value = 0;
+    ty.value = 0;
+    offX.value = 0;
+    offY.value = 0;
+    lastCorner.current = null;
+  }, [focusId]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!r0) return;
+    const was = lastCorner.current;
+    lastCorner.current = r0;
+    if (!was || (was.x === r0.x && was.y === r0.y)) return;
+    // le coin a bougé (nouvelle taille) : l'arc ne bouge pas à l'écran ; doigt levé, il glisse jusqu'au nouveau coin
+    offX.value += was.x - r0.x;
+    offY.value += was.y - r0.y;
+    if (!holding.value) {
+      tx.value = withTiming(-offX.value, { duration: 200 });
+      ty.value = withTiming(-offY.value, { duration: 200 });
+    }
+  }, [r0?.x, r0?.y]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!focus || !api) return <View ref={ref} pointerEvents="none" style={StyleSheet.absoluteFill} onLayout={() => ref.current?.measureInWindow((x: number, y: number) => setOrigin({ x, y }))} />;
   const r = { x: focus.rect.x - origin.x, y: focus.rect.y - origin.y, w: focus.rect.w, h: focus.rect.h };
@@ -123,12 +172,12 @@ export function TileFocusLayer() {
       ) : null}
       {interactive ? (
         <GestureDetector gesture={arc}>
-          <View collapsable={false} style={[st.arc, { left: corner.x - 30, top: corner.y - 30 }]} testID="tile-arc" accessibilityRole="adjustable" accessibilityLabel={t("Changer la taille")}>
+          <Animated.View collapsable={false} hitSlop={14} style={[st.arc, { left: corner.x - 30, top: corner.y - 30 }, arcStyle]} testID="tile-arc" accessibilityRole="adjustable" accessibilityLabel={t("Changer la taille")}>
             <Svg width={40} height={40} viewBox="0 0 40 40">
               <Path d="M34 10 A24 24 0 0 1 10 34" stroke="rgba(0,0,0,0.25)" strokeWidth={8} fill="none" strokeLinecap="round" />
               <Path d="M34 10 A24 24 0 0 1 10 34" stroke="#FFFFFF" strokeWidth={5.5} fill="none" strokeLinecap="round" />
             </Svg>
-          </View>
+          </Animated.View>
         </GestureDetector>
       ) : null}
     </View>

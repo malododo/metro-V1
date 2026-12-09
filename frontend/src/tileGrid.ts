@@ -72,6 +72,25 @@ export function sizeFromDrag(base: number, dx: number, dy: number, cw: number, r
   return w >= 2 ? 1 : 0;
 }
 
+/**
+ * V13 (09/12, Malo : « ça grésille ») : comme `sizeFromDrag`, mais avec une marge. Chaque côté ne change qu'une fois le
+ * doigt bien passé (aux deux tiers de la case suivante), et ne revient qu'une fois bien revenu : au bord d'une case, le
+ * moindre tremblement du doigt ne fait plus passer la taille d'avant en arrière à chaque image.
+ */
+export function sizeFromDragH(base: number, cur: number, dx: number, dy: number, cw: number, rh: number, g: GridSpec, max = g.maxSize): number {
+  const b = spanOf(base, g);
+  const c = spanOf(cur, g);
+  const full = max >= 3 && !!g.full;
+  const keep = (f: number, now: number, lo: number, hi: number) => {
+    const n = Math.abs(f - now) < 0.65 ? now : Math.round(f);
+    return Math.max(lo, Math.min(hi, n));
+  };
+  const w = keep(b.w + dx / Math.max(1, cw), c.w, 1, full ? g.cols : 2);
+  const h = g.maxSize >= 2 ? keep(b.h + dy / Math.max(1, rh), c.h, 1, 2) : 1;
+  if (h >= 2) return full && w >= g.cols ? 3 : 2;
+  return w >= 2 ? 1 : 0;
+}
+
 /** La place (colonne, rangée) sous un point de la grille. */
 export function cellAt(x: number, y: number, cw: number, rh: number, gapX: number, gapY: number, g: GridSpec) {
   const c = Math.max(0, Math.min(g.cols - 1, Math.floor(x / (cw + gapX))));

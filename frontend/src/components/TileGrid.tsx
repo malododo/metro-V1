@@ -17,7 +17,7 @@ import Animated, { Easing, runOnJS, SharedValue, useAnimatedStyle, useSharedValu
 import { haptic, reduceMotionNow } from "@/src/a11y";
 import { Text } from "@/src/components/TText";
 import { t } from "@/src/i18n";
-import { cellAt, fitsAt, freeCells, GridSpec, moveOver, moveTo, pack, place, Pos, posOf, sizeFromDrag } from "@/src/tileGrid";
+import { cellAt, fitsAt, freeCells, GridSpec, moveOver, moveTo, pack, place, Pos, posOf, sizeFromDragH } from "@/src/tileGrid";
 import { blockTilePress, Focus, FocusApi, patchTileFocus, setTileDragging, setTileFocus, startTileEdit, stopTileEdit, tileEditState, TileOwner, useTileEdit } from "@/src/tileEdit";
 import { fonts, useTheme } from "@/src/theme";
 
@@ -160,7 +160,8 @@ export function TileGrid<K extends string>(p: TileGridProps<K>) {
         patchTileFocus({ phase: "size" });
       }
       const cur = P.current.sizeOf(k);
-      const want = sizeFromDrag(sizeRef.current.base, dx, dy, cwRef.current + P.current.gapX, P.current.rowH + P.current.gapY, P.current.spec, P.current.maxSizeOf?.(k) ?? P.current.spec.maxSize);
+      // V13 (09/12) : avec une marge, pour qu'un doigt qui tremble au bord d'une case ne fasse pas grésiller la taille
+      const want = sizeFromDragH(sizeRef.current.base, cur, dx, dy, cwRef.current + P.current.gapX, P.current.rowH + P.current.gapY, P.current.spec, P.current.maxSizeOf?.(k) ?? P.current.spec.maxSize);
       if (want === cur) {
         setGhost(null);
         patchTileFocus({ noRoom: false });
@@ -318,7 +319,9 @@ export function TileGrid<K extends string>(p: TileGridProps<K>) {
   const fsig = fb ? `${fb.c},${fb.r},${fb.w},${fb.h},${width}` : "";
   useEffect(() => {
     if (!focus || !fb) return;
-    const id = setTimeout(() => measure(focus.key as K, (rect, frame) => patchTileFocus({ rect, frame })), 260);
+    // V13 (09/12) : pendant qu'on tire le coin, tout de suite (la place se calcule, elle n'attend pas l'animation) : le
+    // coin suit la nouvelle taille sans à-coup
+    const id = setTimeout(() => measure(focus.key as K, (rect, frame) => patchTileFocus({ rect, frame })), focus.phase === "size" ? 0 : 260);
     return () => clearTimeout(id);
   }, [fsig]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => setTileDragging(false), []);

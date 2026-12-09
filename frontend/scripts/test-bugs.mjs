@@ -278,6 +278,15 @@ console.log("Bugs V10 : tous les tests passent");
   assert.equal(G.sizeFromDrag(2, 170, 0, 74, 84, P, 3), 3);
   assert.equal(G.sizeFromDrag(2, 170, 0, 74, 84, P), 2);
   assert.equal(G.sizeFromDrag(3, -170, 0, 74, 84, P, 3), 2);
+  // V13 (09/12) : avec une marge — au bord d'une case, un tremblement du doigt ne change plus la taille
+  assert.equal(G.sizeFromDragH(0, 0, 40, 0, 74, 84, P), 0); // à peine plus de la moitié : on reste petit
+  assert.equal(G.sizeFromDragH(0, 0, 52, 0, 74, 84, P), 1); // bien passé : large
+  assert.equal(G.sizeFromDragH(0, 1, 34, 0, 74, 84, P), 1); // revenu un peu en deçà : on reste large
+  assert.equal(G.sizeFromDragH(0, 1, 20, 0, 74, 84, P), 0); // bien revenu : petit
+  assert.equal(G.sizeFromDragH(1, 1, 0, 56, 74, 84, P), 2); // vers le bas : grand
+  assert.equal(G.sizeFromDragH(2, 2, 0, -50, 74, 84, P), 2);
+  assert.equal(G.sizeFromDragH(2, 2, 0, -60, 74, 84, P), 1);
+  assert.equal(G.sizeFromDragH(0, 0, 180, 180, 170, 70, S), 1); // jamais « grand » sur Mon écran
   assert.equal(G.pack(["map", "leave"], (k) => (k === "map" ? 3 : 0), P).overflow.length, 1); // la carte prend les 8 places
   // glisser : Me prévenir tenu sur la place de Trafic → Trafic recule (planche B)
   assert.deepEqual(G.moveOver(["timetables", "leave", "alerts", "map"], sz({}), "leave", { c: 2, r: 0 }, P), ["timetables", "alerts", "leave", "map"]);
