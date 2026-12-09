@@ -59,7 +59,7 @@ function GareCard({ onChange }: { onChange: () => void }) {
   // les trains de la gare, d'après son tableau : les grandes lignes, puis « RER » s'il en passe (« TGV INOUI · OUIGO · RER »)
   const gl = useGareRows(gare?.id, "grandes");
   const rer = useGareRows(gare?.id, "rer");
-  const kinds = gl || rer ? [...new Set((gl ?? []).map((r) => r.type.trim()).filter(Boolean))].slice(0, 3).concat(rer?.length ? ["RER"] : []).join(" · ") : undefined;
+  const kinds = gl || rer ? [...new Set((gl ?? []).map((r) => (/^TGV/i.test(r.type.trim()) ? "TGV" : r.type.trim())).filter(Boolean))].slice(0, 2).concat(rer?.length ? ["RER"] : []).join(" · ") : undefined;
   return (
     <PressableScale testID="transport-gare" onPress={onChange} scaleTo={0.98} style={[s.gareCard, { backgroundColor: g.card }]}>
       <View style={[s.gareIcon, { backgroundColor: TINT.indigo }]}>
