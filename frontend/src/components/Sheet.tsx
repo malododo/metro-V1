@@ -24,6 +24,10 @@ export function useKeyboardLift(visible: boolean) {
       area.current.open = true;
       setTimeout(() => {
         const a = area.current;
+        // V13 (09/12, capture de Malo : Réglages descendait beaucoup trop bas, une hauteur de clavier vide sous
+        // « À propos ») : le clavier refermé entre-temps (moins de 0,08 s, ou un « affiché » en retard d'Android)
+        // laissait sa place pour de bon. On ne la garde que si le clavier est vraiment ouvert à cet instant.
+        if (!a.open || !Keyboard.isVisible()) return setKb(0);
         setKb(a.base && a.now < a.base - 40 ? 0 : h);
       }, 80);
     });
@@ -37,6 +41,17 @@ export function useKeyboardLift(visible: boolean) {
       setKb(0);
     };
   }, [visible]);
+  // filet de sécurité : certains téléphones (HyperOS) ne disent pas toujours que le clavier s'est refermé
+  useEffect(() => {
+    if (!kb) return;
+    const id = setInterval(() => {
+      if (!Keyboard.isVisible()) {
+        area.current.open = false;
+        setKb(0);
+      }
+    }, 600);
+    return () => clearInterval(id);
+  }, [kb]);
   const onLayout = (e: { nativeEvent: { layout: { height: number } } }) => {
     const h = e.nativeEvent.layout.height;
     if (!area.current.open) area.current.base = h;
