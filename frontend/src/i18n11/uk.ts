@@ -3762,5 +3762,9 @@ const T: Record<string, string> = {
   "Dernier échec": "Остання помилка",
   "Parti par Gmail : regardez la boîte de réception.": "Надіслано через Gmail: перевірте вхідні.",
   "Pas parti": "Не надіслано",
+  "Toute l’appli sans réseau": "Увесь застосунок без мережі",
+  "L’accueil, Mon écran, les horaires prévus et les itinéraires déjà cherchés s’ouvrent sans réseau. Un écran choisi en glissant reste choisi, et part vers l’objet au retour du réseau.": "Головна, Мій екран, розклад і знайдені маршрути відкриваються без мережі. Екран, вибраний свайпом, лишається вибраним і йде на пристрій, щойно повернеться мережа.",
+  "Réglages › Hors ligne": "Налаштування › Офлайн",
+  "La zone de la carte gardée, Seulement en Wi-Fi, la place prise, ce qui attend d’être envoyé, et Supprimer.": "Збережена зона мапи, лише Wi-Fi, зайняте місце, що чекає надсилання, і Видалити.",
 };
 export default T;

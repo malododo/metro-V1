@@ -129,6 +129,8 @@ const FIXES12: { since: string; text: string; detail: string }[] = [
   { since: "12.5.8", text: "Glisser même après un court appui", detail: "Passer d’un écran à l’autre marche aussi quand le doigt s’arrête un instant avant de partir." },
   { since: "12.5.9", text: "Le raccourci Carte garde la vraie carte", detail: "Plus de petite carte grise de temps en temps, et plus de scintillement quand on change sa taille." },
   { since: "12.5.9", text: "La carte s’ouvre en douceur depuis un lieu", detail: "Un fondu uni passe devant le temps que la carte arrive au lieu : plus de scintillement." },
+  { since: "12.5.13", text: "Toute l’appli sans réseau", detail: "L’accueil, Mon écran, les horaires prévus et les itinéraires déjà cherchés s’ouvrent sans réseau. Un écran choisi en glissant reste choisi, et part vers l’objet au retour du réseau." },
+  { since: "12.5.13", text: "Réglages › Hors ligne", detail: "La zone de la carte gardée, Seulement en Wi-Fi, la place prise, ce qui attend d’être envoyé, et Supprimer." },
 ];
 // « 12.0.3 » comparé à « 12.0 » : nombre par nombre (une version illisible, ou d'avant la V12 : tout est montré)
 const vnum = (v: string) => (/^\d+(\.\d+)*$/.test(v) ? v.split(".").map(Number) : null);

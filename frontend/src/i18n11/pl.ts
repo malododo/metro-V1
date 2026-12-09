@@ -3762,5 +3762,9 @@ const T: Record<string, string> = {
   "Dernier échec": "Ostatni błąd",
   "Parti par Gmail : regardez la boîte de réception.": "Wysłano przez Gmail: sprawdź skrzynkę.",
   "Pas parti": "Nie wysłano",
+  "Toute l’appli sans réseau": "Cała aplikacja bez sieci",
+  "L’accueil, Mon écran, les horaires prévus et les itinéraires déjà cherchés s’ouvrent sans réseau. Un écran choisi en glissant reste choisi, et part vers l’objet au retour du réseau.": "Ekran główny, Mój ekran, rozkłady i wyszukane trasy otwierają się bez sieci. Ekran wybrany przesunięciem zostaje wybrany i trafia do urządzenia po powrocie sieci.",
+  "Réglages › Hors ligne": "Ustawienia › Offline",
+  "La zone de la carte gardée, Seulement en Wi-Fi, la place prise, ce qui attend d’être envoyé, et Supprimer.": "Zapisany obszar mapy, Tylko Wi-Fi, zajęte miejsce, oczekujące na wysłanie i Usuń.",
 };
 export default T;

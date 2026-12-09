@@ -3,7 +3,7 @@
 import React from "react";
 import { View } from "react-native";
 
-import { usePendingWrites } from "@/src/api";
+import { probeNet, usePendingWrites } from "@/src/api";
 import { Text } from "@/src/components/TText";
 import { t } from "@/src/i18n";
 import { useNetDown } from "@/src/netState";
@@ -13,6 +13,9 @@ export function OfflineStrip({ inset = 0 }: { inset?: number }) {
   const down = useNetDown();
   const pending = usePendingWrites();
   const { colors } = useTheme();
+  React.useEffect(() => {
+    probeNet();
+  }, []);
   if (!down) return null;
   return (
     <View

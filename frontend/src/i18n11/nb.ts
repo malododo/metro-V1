@@ -3762,5 +3762,9 @@ const T: Record<string, string> = {
   "Dernier échec": "Siste feil",
   "Parti par Gmail : regardez la boîte de réception.": "Sendt via Gmail: sjekk innboksen.",
   "Pas parti": "Ikke sendt",
+  "Toute l’appli sans réseau": "Hele appen uten nett",
+  "L’accueil, Mon écran, les horaires prévus et les itinéraires déjà cherchés s’ouvrent sans réseau. Un écran choisi en glissant reste choisi, et part vers l’objet au retour du réseau.": "Hjem, Min skjerm, planlagte tider og søkte ruter åpnes uten nett. En skjerm valgt med sveip forblir valgt og sendes til enheten når nettet er tilbake.",
+  "Réglages › Hors ligne": "Innstillinger › Frakoblet",
+  "La zone de la carte gardée, Seulement en Wi-Fi, la place prise, ce qui attend d’être envoyé, et Supprimer.": "Det lagrede kartområdet, Bare wifi, brukt plass, det som venter på sending, og Slett.",
 };
 export default T;

@@ -3762,5 +3762,9 @@ const T: Record<string, string> = {
   "Dernier échec": "Última fallada",
   "Parti par Gmail : regardez la boîte de réception.": "Enviat per Gmail: mira la safata d’entrada.",
   "Pas parti": "No enviat",
+  "Toute l’appli sans réseau": "Tota l’app sense xarxa",
+  "L’accueil, Mon écran, les horaires prévus et les itinéraires déjà cherchés s’ouvrent sans réseau. Un écran choisi en glissant reste choisi, et part vers l’objet au retour du réseau.": "L’inici, La meva pantalla, els horaris previstos i els itineraris ja cercats s’obren sense xarxa. Una pantalla triada lliscant queda triada i va a l’aparell quan torna la xarxa.",
+  "Réglages › Hors ligne": "Configuració › Sense connexió",
+  "La zone de la carte gardée, Seulement en Wi-Fi, la place prise, ce qui attend d’être envoyé, et Supprimer.": "La zona del mapa desada, Només amb wifi, l’espai ocupat, el que espera enviar-se i Esborrar.",
 };
 export default T;

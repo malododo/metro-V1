@@ -825,6 +825,16 @@ export async function api<T = any>(path: string, init?: RequestInit & { timeout?
   }
 }
 
+// V13, point 7 : une page qui montre l'état du réseau (Réglages › Hors ligne, le bandeau des réglages) le vérifie elle-même
+// en ouvrant — une petite demande au serveur, au plus toutes les 20 s (avant, « Connecté » restait affiché tant
+// qu'aucune autre demande n'avait échoué)
+let probedAt = 0;
+export async function probeNet() {
+  if (Date.now() - probedAt < 20000) return;
+  probedAt = Date.now();
+  await api("/ping", { timeout: 6000 }).catch(() => undefined);
+}
+
 // État du serveur : horaires en temps réel (clé PRIM acceptée) ou démonstration
 export type ServerStatus = {
   live: boolean;

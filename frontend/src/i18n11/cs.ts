@@ -3762,5 +3762,9 @@ const T: Record<string, string> = {
   "Dernier échec": "Poslední selhání",
   "Parti par Gmail : regardez la boîte de réception.": "Odesláno přes Gmail: podívejte se do schránky.",
   "Pas parti": "Neodesláno",
+  "Toute l’appli sans réseau": "Celá aplikace bez sítě",
+  "L’accueil, Mon écran, les horaires prévus et les itinéraires déjà cherchés s’ouvrent sans réseau. Un écran choisi en glissant reste choisi, et part vers l’objet au retour du réseau.": "Domů, Moje obrazovka, plánované časy a hledané trasy se otevřou bez sítě. Obrazovka zvolená přejetím zůstane zvolená a po návratu sítě odejde do zařízení.",
+  "Réglages › Hors ligne": "Nastavení › Offline",
+  "La zone de la carte gardée, Seulement en Wi-Fi, la place prise, ce qui attend d’être envoyé, et Supprimer.": "Uložená oblast mapy, Jen přes Wi-Fi, zabrané místo, co čeká na odeslání, a Smazat.",
 };
 export default T;

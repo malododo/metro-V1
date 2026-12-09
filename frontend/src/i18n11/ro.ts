@@ -3762,5 +3762,9 @@ const T: Record<string, string> = {
   "Dernier échec": "Ultimul eșec",
   "Parti par Gmail : regardez la boîte de réception.": "Trimis prin Gmail: verifică inboxul.",
   "Pas parti": "Netrimis",
+  "Toute l’appli sans réseau": "Toată aplicația fără rețea",
+  "L’accueil, Mon écran, les horaires prévus et les itinéraires déjà cherchés s’ouvrent sans réseau. Un écran choisi en glissant reste choisi, et part vers l’objet au retour du réseau.": "Acasă, Ecranul meu, orele programate și traseele căutate se deschid fără rețea. Un ecran ales prin glisare rămâne ales și pleacă spre obiect când revine rețeaua.",
+  "Réglages › Hors ligne": "Setări › Offline",
+  "La zone de la carte gardée, Seulement en Wi-Fi, la place prise, ce qui attend d’être envoyé, et Supprimer.": "Zona hărții păstrată, Doar pe Wi-Fi, spațiul ocupat, ce așteaptă trimiterea și Șterge.",
 };
 export default T;

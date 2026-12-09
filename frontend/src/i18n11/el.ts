@@ -3762,5 +3762,9 @@ const T: Record<string, string> = {
   "Dernier échec": "Τελευταία αποτυχία",
   "Parti par Gmail : regardez la boîte de réception.": "Στάλθηκε μέσω Gmail: δες τα εισερχόμενα.",
   "Pas parti": "Δεν στάλθηκε",
+  "Toute l’appli sans réseau": "Όλη η εφαρμογή χωρίς δίκτυο",
+  "L’accueil, Mon écran, les horaires prévus et les itinéraires déjà cherchés s’ouvrent sans réseau. Un écran choisi en glissant reste choisi, et part vers l’objet au retour du réseau.": "Η αρχική, η Οθόνη μου, τα δρομολόγια και οι διαδρομές που αναζήτησες ανοίγουν χωρίς δίκτυο. Μια οθόνη που διάλεξες με σάρωση μένει επιλεγμένη και φεύγει για τη συσκευή μόλις επιστρέψει το δίκτυο.",
+  "Réglages › Hors ligne": "Ρυθμίσεις › Εκτός σύνδεσης",
+  "La zone de la carte gardée, Seulement en Wi-Fi, la place prise, ce qui attend d’être envoyé, et Supprimer.": "Η περιοχή του χάρτη, Μόνο με Wi-Fi, ο χώρος, ό,τι περιμένει αποστολή και Διαγραφή.",
 };
 export default T;

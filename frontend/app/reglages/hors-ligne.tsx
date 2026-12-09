@@ -3,7 +3,7 @@
 // stations, itinéraires déjà cherchés) et les réglages qui attendent le retour du réseau pour partir vers l'objet.
 import React, { useEffect, useState } from "react";
 
-import { flushWrites, usePendingWrites } from "@/src/api";
+import { flushWrites, probeNet, usePendingWrites } from "@/src/api";
 import { Group, Row, Section, SubPage, TINT } from "@/src/components/IosList";
 import { t } from "@/src/i18n";
 import { useNetDown } from "@/src/netState";
@@ -19,6 +19,7 @@ export default function HorsLigne() {
   const [sending, setSending] = useState(false);
   useEffect(() => {
     offlineCacheBytes().then(setBytes);
+    probeNet();
   }, []);
   return (
     <SubPage title="Hors ligne" testID="settings-offline">

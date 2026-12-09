@@ -8494,6 +8494,12 @@ async def perf_list(n: int = 10):
     return {"runs": out}
 
 
+@api_router.get("/ping")
+async def ping():
+    """V13, point 7 : la plus petite réponse possible — le téléphone vérifie qu'il joint le serveur (hors ligne ou pas)."""
+    return {"ok": True}
+
+
 @api_router.get("/mail/status")
 async def mail_status():
     """10.0 : diagnostic des e-mails, sans aucun secret — ce qui est réglé dans Render et le dernier envoi réussi ou raté."""
