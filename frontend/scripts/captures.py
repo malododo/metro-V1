@@ -588,6 +588,19 @@ localStorage.setItem("around_open", {json.dumps(json.dumps("0"))});
         page.close()
         put({"transport_style": "epure"})
 
+    if want("v13haut"):
+        # V13 (09/12) : sous l'heure, la couleur du bandeau qui s'efface en douceur quand la page défile
+        page = open_page(ctx, "/dashboard", 9000)
+        page.get_by_test_id("dashboard-scroll").first.evaluate("el => el.scrollTo(0, 260)")
+        page.wait_for_timeout(1200)
+        shot(page, "v13haut-1-mon-ecran", "Mon écran, défilé : le haut s'efface sous l'heure")
+        if tap(page, "home-tab-telephone", 2500):
+            page.get_by_test_id("phone-scroll").first.evaluate("el => el.scrollTo(0, 300)")
+            page.wait_for_timeout(1200)
+            shot(page, "v13haut-2-mes-transports", "Mes transports, défilé")
+            tap(page, "home-tab-ecran", 800)
+        page.close()
+
     if want("v13gare"):
         # V13 (09/12) : dans une grande gare, les grandes lignes ou les RER et Transilien ; le hall avant la voie
         for tr, name in (("grandes", "v13gare-1-grandes-lignes"), ("rer", "v13gare-2-rer"), ("tous", "v13gare-3-tous")):

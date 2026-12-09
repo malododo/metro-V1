@@ -233,8 +233,10 @@ export default function Dashboard() {
   // et sur Mes transports elle était plus foncée que le haut du dégradé — une ligne nette en haut des deux accueils.
   const bandH = useRef<[number, number]>([0, 0]);
   const noteTop = (i: number, y: number) => {
-    const h = bandH.current[i];
-    const u = h > 0 ? y > h - insets.top - 1 : y > 2;
+    // V13 (09/12, Malo : « le haut de l'écran avec l'heure et les notifications, ça rend moche ») : dès que la page
+    // défile, un fondu de la couleur du bandeau passe sous l'heure, comme sur iOS et HyperOS — ce qui défile dessous
+    // s'efface en douceur au lieu de passer sous les icônes. (Un vrai flou demande un module de plus dans l'APK.)
+    const u = y > 2;
     if (underRef.current[i] === u) return;
     underRef.current = (i === 0 ? [u, underRef.current[1]] : [underRef.current[0], u]) as [boolean, boolean];
     setUnderBar(underRef.current);
@@ -1170,9 +1172,7 @@ export default function Dashboard() {
               >
                 {i === 0 ? screenPage : phonePage}
               </PullScroll>
-              {inBand && underBar[i] ? (
-                <View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, height: insets.top, backgroundColor: i === 0 ? bandPalette.bandBottom : mixHex(colors.brandPrimary, "#000000", 0.1) }} testID={`status-backdrop-${i}`} />
-              ) : null}
+              {inBand && underBar[i] ? <StatusFade top={insets.top} color={i === 0 ? bandPalette.bandTop : mixHex(colors.brandPrimary, "#FFFFFF", 0.2)} testID={`status-backdrop-${i}`} /> : null}
             </View>
           );
         }}
@@ -1860,3 +1860,22 @@ const useStyles = makeStyles((c) => ({
   aroundMinSoft: { fontFamily: fonts.medium, fontSize: 13, color: c.muted },
   list: { borderRadius: radii.card, overflow: "hidden" },
 }));
+
+// V13 (09/12) : sous l'heure et les notifications, la couleur du bandeau, pleine en haut puis qui s'efface sur 28 points
+const withAlpha = (hex: string, a: number) => {
+  const h = hex.replace("#", "");
+  const n = parseInt(h.length === 3 ? h.replace(/./g, "$&$&") : h.slice(0, 6), 16);
+  return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
+};
+function StatusFade({ top, color, testID }: { top: number; color: string; testID?: string }) {
+  const h = top + 28;
+  return (
+    <LinearGradient
+      pointerEvents="none"
+      testID={testID}
+      colors={[withAlpha(color, 1), withAlpha(color, 0.96), withAlpha(color, 0.55), withAlpha(color, 0)]}
+      locations={[0, Math.max(0.1, (top - 4) / h), Math.min(0.95, (top + 10) / h), 1]}
+      style={{ position: "absolute", top: 0, left: 0, right: 0, height: h }}
+    />
+  );
+}
