@@ -1478,7 +1478,7 @@ function Gare(c: Ctx, widgets: ResolvedWidget[], g: GareView | undefined, bands:
   // une rangée doit tenir les deux lignes du train : avec le plus grand texte, 5 trains au lieu de 6
   const minRow = Math.max(52, 2 * cs + gap + 14);
   const nRows = Math.max(1, Math.min(shown.length, Math.floor(area / minRow)));
-  const H_ROW = Math.min(76, area / nRows);
+  const H_ROW = Math.min(96, area / nRows); // toute la hauteur (au plus 96 px quand il y a peu de trains)
   out.push(T(c, PX, 92, "Heure", "R14", { w: X_TRAIN - PX }), T(c, X_TRAIN, 92, "Train", "R14", { w: trainW }), T(c, X_DEST, 92, arr ? "Provenance" : "Destination", "R14", { w: X_VOIE - X_DEST }), T(c, X_VOIE, 92, "Voie", "R14", { w: voieW }), T(c, W - PX, 92, "État", "R14", { w: stW, align: "right" }));
   shown.slice(0, nRows).forEach((r, i) => {
     const y = 104 + i * H_ROW;

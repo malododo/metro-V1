@@ -1889,7 +1889,7 @@ void drawGare(JsonDocument& d) {
   if (n > nAll) n = nAll;
   if (n < 1) n = 1;
   int H_ROW = area / n;
-  if (H_ROW > 76) H_ROW = 76;
+  if (H_ROW > 96) H_ROW = 96;  // toute la hauteur (au plus 96 px quand il y a peu de trains)
   text(PX, 92, "Heure", F_R14);
   text(X_TRAIN, 92, "Train", F_R14);
   text(X_DEST, 92, arr ? "Provenance" : "Destination", F_R14);
