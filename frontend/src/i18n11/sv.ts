@@ -3881,5 +3881,7 @@ const T: Record<string, string> = {
   "L’écran en petit montre ce que vous écrivez ; tout tient dans une carte, Durée et Signer en capsules. Dessin et Photo suivent le même modèle.": "Den lilla skärmen visar det du skriver; allt i ett kort, Längd och Signera som kapslar. Teckning och Foto följer samma modell.",
   "Réveils : l’envoi en petite pastille": "Larm: sändningen som en liten etikett",
   "« En route » puis « Sur l’objet », à côté des jours. Et les raccourcis changent de taille sans grésiller.": "”På väg” och sedan ”På enheten” bredvid dagarna. Och genvägar byter storlek utan flimmer.",
+  "Photo : tous les moments visibles": "Foto: alla tidpunkter synliga",
+  "« Quand l’afficher » passe à la ligne : plus besoin de glisser pour voir Week-end et Toujours.": "”När den visas” bryts över flera rader: inget svep behövs för att se Helg och Alltid.",
 };
 export default T;

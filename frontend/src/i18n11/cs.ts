@@ -3881,5 +3881,7 @@ const T: Record<string, string> = {
   "L’écran en petit montre ce que vous écrivez ; tout tient dans une carte, Durée et Signer en capsules. Dessin et Photo suivent le même modèle.": "Malá obrazovka ukazuje, co píšeš; vše je v jedné kartě, Doba a Podpis jako kapsle. Kresba a Fotka mají stejný vzor.",
   "Réveils : l’envoi en petite pastille": "Budíky: odesílání jako malý štítek",
   "« En route » puis « Sur l’objet », à côté des jours. Et les raccourcis changent de taille sans grésiller.": "„Na cestě“, pak „V zařízení“, vedle dnů. A zkratky mění velikost bez blikání.",
+  "Photo : tous les moments visibles": "Fotka: všechny časy na očích",
+  "« Quand l’afficher » passe à la ligne : plus besoin de glisser pour voir Week-end et Toujours.": "„Kdy zobrazit“ se zalamuje: už není třeba posouvat, abys viděl Víkend a Vždy.",
 };
 export default T;

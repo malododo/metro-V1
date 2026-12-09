@@ -3881,5 +3881,7 @@ const T: Record<string, string> = {
   "L’écran en petit montre ce que vous écrivez ; tout tient dans une carte, Durée et Signer en capsules. Dessin et Photo suivent le même modèle.": "La pantalla petita mostra el que escrius; tot cap en una targeta, Durada i Signar en càpsules. Dibuix i Foto segueixen el mateix model.",
   "Réveils : l’envoi en petite pastille": "Alarmes: l’enviament en una petita píndola",
   "« En route » puis « Sur l’objet », à côté des jours. Et les raccourcis changent de taille sans grésiller.": "«En camí» i després «A l’objecte», al costat dels dies. I les dreceres canvien de mida sense parpelleig.",
+  "Photo : tous les moments visibles": "Foto: tots els moments visibles",
+  "« Quand l’afficher » passe à la ligne : plus besoin de glisser pour voir Week-end et Toujours.": "«Quan mostrar-la» passa a diverses línies: ja no cal lliscar per veure Cap de setmana i Sempre.",
 };
 export default T;

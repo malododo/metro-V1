@@ -3881,5 +3881,7 @@ const T: Record<string, string> = {
   "L’écran en petit montre ce que vous écrivez ; tout tient dans une carte, Durée et Signer en capsules. Dessin et Photo suivent le même modèle.": "Pieni näyttö näyttää kirjoittamasi; kaikki yhdessä kortissa, Kesto ja Allekirjoitus kapseleina. Piirros ja Kuva samaa mallia.",
   "Réveils : l’envoi en petite pastille": "Herätykset: lähetys pienenä merkkinä",
   "« En route » puis « Sur l’objet », à côté des jours. Et les raccourcis changent de taille sans grésiller.": "”Matkalla”, sitten ”Laitteessa”, päivien vieressä. Ja pikakuvakkeiden koko muuttuu välkkymättä.",
+  "Photo : tous les moments visibles": "Kuva: kaikki ajankohdat näkyvissä",
+  "« Quand l’afficher » passe à la ligne : plus besoin de glisser pour voir Week-end et Toujours.": "”Milloin näytetään” rivittyy: Viikonloppu ja Aina näkyvät pyyhkäisemättä.",
 };
 export default T;

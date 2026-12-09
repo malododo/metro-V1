@@ -3881,5 +3881,7 @@ const T: Record<string, string> = {
   "L’écran en petit montre ce que vous écrivez ; tout tient dans une carte, Durée et Signer en capsules. Dessin et Photo suivent le même modèle.": "Маленький екран показує те, що ви пишете; усе в одній картці, тривалість і підпис — капсулами. Малюнок і фото влаштовані так само.",
   "Réveils : l’envoi en petite pastille": "Будильники: надсилання — маленькою плашкою",
   "« En route » puis « Sur l’objet », à côté des jours. Et les raccourcis changent de taille sans grésiller.": "«У дорозі», потім «На пристрої» — поруч із днями. І ярлики змінюють розмір без мерехтіння.",
+  "Photo : tous les moments visibles": "Фото: усі варіанти на виду",
+  "« Quand l’afficher » passe à la ligne : plus besoin de glisser pour voir Week-end et Toujours.": "«Коли показувати» переноситься на кілька рядків: більше не треба гортати, щоб побачити «Вихідні» й «Завжди».",
 };
 export default T;

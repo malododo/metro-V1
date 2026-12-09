@@ -3881,5 +3881,7 @@ const T: Record<string, string> = {
   "L’écran en petit montre ce que vous écrivez ; tout tient dans une carte, Durée et Signer en capsules. Dessin et Photo suivent le même modèle.": "Ecranul mic arată ce scrii; totul într-un card, Durata și Semnătura în capsule. Desenul și Fotografia urmează același model.",
   "Réveils : l’envoi en petite pastille": "Alarme: trimiterea într-o mică etichetă",
   "« En route » puis « Sur l’objet », à côté des jours. Et les raccourcis changent de taille sans grésiller.": "„Pe drum”, apoi „Pe obiect”, lângă zile. Iar scurtăturile își schimbă mărimea fără pâlpâire.",
+  "Photo : tous les moments visibles": "Fotografie: toate momentele vizibile",
+  "« Quand l’afficher » passe à la ligne : plus besoin de glisser pour voir Week-end et Toujours.": "„Când s-o afișăm” trece pe mai multe rânduri: nu mai e nevoie să glisezi pentru Weekend și Mereu.",
 };
 export default T;
