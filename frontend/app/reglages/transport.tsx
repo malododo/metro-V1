@@ -42,18 +42,24 @@ const TRAINS: MenuOption<Trains>[] = [
 ];
 const TRAINS_SHORT: Record<Trains, string> = { tous: "Tous", grandes: "Grandes lignes", rer: "RER" };
 
+function useGareRows(id: string | undefined, trains: Trains) {
+  return useQuery({
+    queryKey: ["gare-board", id ?? "", "departs", trains],
+    enabled: !!id && id.startsWith("sncf:"),
+    queryFn: () => api<{ rows: { type: string }[] }>(`/gares/board?id=${encodeURIComponent(id!)}&board=departs&trains=${trains}`, { timeout: 30000 }),
+    staleTime: 600000,
+  }).data?.rows;
+}
 /** La gare en vedette : son nom, ses trains, « Changer » (maquette V13, idée C). */
 function GareCard({ onChange }: { onChange: () => void }) {
   const m = useMetro();
   const g = useGrouped();
   const s = useStyles();
   const gare = m.device?.gare;
-  const kinds = useQuery({
-    queryKey: ["gares", gare?.name ?? ""],
-    enabled: !!gare?.name,
-    queryFn: () => api<{ gares: { id: string; name: string; kinds?: string }[] }>(`/gares?q=${encodeURIComponent(gare!.name)}`),
-    staleTime: 86400000,
-  }).data?.gares?.find((x) => x.id === gare?.id)?.kinds;
+  // les trains de la gare, d'après son tableau : les grandes lignes, puis « RER » s'il en passe (« TGV INOUI · OUIGO · RER »)
+  const gl = useGareRows(gare?.id, "grandes");
+  const rer = useGareRows(gare?.id, "rer");
+  const kinds = gl || rer ? [...new Set((gl ?? []).map((r) => r.type.trim()).filter(Boolean))].slice(0, 3).concat(rer?.length ? ["RER"] : []).join(" · ") : undefined;
   return (
     <PressableScale testID="transport-gare" onPress={onChange} scaleTo={0.98} style={[s.gareCard, { backgroundColor: g.card }]}>
       <View style={[s.gareIcon, { backgroundColor: TINT.indigo }]}>
@@ -193,7 +199,7 @@ export default function TransportSettings() {
 const useStyles = makeStyles((c) => ({
   head: { marginTop: 22, marginBottom: 8, paddingHorizontal: 16, fontFamily: fonts.regular, fontSize: 13, color: c.muted, textTransform: "uppercase", letterSpacing: 0.3 },
   note: { paddingHorizontal: 16, paddingTop: 6, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: c.muted },
-  gareCard: { flexDirection: "row", alignItems: "center", gap: 12, marginTop: 22, marginBottom: 22, paddingVertical: 12, paddingHorizontal: 14, borderRadius: 18 },
+  gareCard: { flexDirection: "row", alignItems: "center", gap: 12, marginTop: 22, marginBottom: 0, paddingVertical: 12, paddingHorizontal: 14, borderRadius: 18 },
   gareIcon: { width: 36, height: 36, borderRadius: 9, alignItems: "center", justifyContent: "center" },
   gareName: { fontFamily: fonts.semibold, fontSize: 18, color: c.onSurface },
   gareKinds: { fontFamily: fonts.regular, fontSize: 13, color: c.muted, marginTop: 1 },
