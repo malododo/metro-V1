@@ -20,3 +20,11 @@ def test_choix_des_trains():
 def test_choix_garde():
     assert S.GareChoice(id="sncf:87686006", name="Paris Gare de Lyon").trains == "tous"
     assert S.GareChoice(id="sncf:87686006", name="x", trains="grandes").trains == "grandes"
+
+
+def test_autour_de_moi_pas_les_trains_qui_arrivent():
+    """V13 (09/12, Malo à Saint-Lazare) : un train qui finit ici n'est pas un départ."""
+    assert S.ends_here("Paris Saint-Lazare", "Saint-Lazare")
+    assert S.ends_here("Paris Saint-Lazare", "Haussmann Saint-Lazare")
+    assert not S.ends_here("Saint-Denis", "Saint-Lazare")
+    assert not S.ends_here("Nanterre-La-Folie", "Haussmann Saint-Lazare")

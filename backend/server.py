@@ -4279,6 +4279,25 @@ async def map_velib(lat: float = Query(ge=-90, le=90), lon: float = Query(ge=-18
 AROUND_REACH = {"metro": 900, "rer": 1500, "train": 1500, "tram": 700, "bus": 450}  # jusqu'où l'on va à pied, par mode
 
 
+_HERE_GENERIC = {"gare", "paris", "de", "du", "des", "la", "le", "les", "l", "d", "station", "rer", "sncf", "et"}
+
+
+def ends_here(dest: str, here: str) -> bool:
+    """V13 (09/12, Malo à Saint-Lazare) : ce train finit ici (« Paris Saint-Lazare » vu depuis « Saint-Lazare » ou
+    « Haussmann Saint-Lazare ») : il arrive, il ne part pas. Les mots distinctifs de la destination sont tous dans le nom
+    de l'arrêt (sans « gare », « Paris », « de »…)."""
+    a, b = norm(dest), norm(here)
+    if not a or not b:
+        return False
+    if a == b:
+        return True
+    def words(x: str) -> set:
+        x = unicodedata.normalize("NFKD", re.sub(r"\(.*?\)", "", x or "")).encode("ascii", "ignore").decode().lower()
+        return {w for w in re.split(r"[^a-z0-9]+", x) if w and w not in _HERE_GENERIC}
+    wa, wb = words(dest), words(here)
+    return bool(wa) and wa <= wb
+
+
 def group_by_destination(deps: List[dict], here: str, now: datetime) -> List[dict]:
     """Les deux prochains départs de chaque direction (Autour de moi). V11 suite n°2, bug 5 : les directions sont
     regroupées par leur nom simplifié (« Cergy le Haut » et « Cergy-le-Haut » sont la même), sinon le 2e départ d'une
@@ -4288,7 +4307,7 @@ def group_by_destination(deps: List[dict], here: str, now: datetime) -> List[dic
     for d in sorted(deps, key=lambda d: d["time"]):
         dest = clean_place(d["destination"]) or "?"
         key = norm(dest)
-        if key == norm(here):  # le terminus, c'est ici : ces trains-là ne repartent pas
+        if ends_here(dest, here):  # le terminus, c'est ici : ces trains-là arrivent, ils ne repartent pas
             continue
         names.setdefault(key, dest)
         by_dest.setdefault(key, []).append(max(0, round((d["time"] - now).total_seconds() / 60)))
