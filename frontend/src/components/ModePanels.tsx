@@ -7,7 +7,7 @@ import { EinkInvert, makeStyles, useTheme } from "@/src/theme";
 
 // ------------------------------------------------------------------ vignette e-ink (mise à l'échelle)
 // width connue d'avance : la vignette se dessine dès la première image (pas d'attente de la mise en page)
-export function MiniCanvas({ children, dark, testID, bare, width }: { children: React.ReactNode; dark?: boolean; testID?: string; bare?: boolean; width?: number }) {
+export function MiniCanvas({ children, dark, testID, bare, width, radius }: { children: React.ReactNode; dark?: boolean; testID?: string; bare?: boolean; width?: number; radius?: number }) {
   const s = useStyles();
   const { colors } = useTheme();
   const [measured, setW] = useState(0);
@@ -16,7 +16,9 @@ export function MiniCanvas({ children, dark, testID, bare, width }: { children: 
   return (
     <View
       testID={testID}
-      style={[s.mini, dark && { backgroundColor: colors.einkInk, borderColor: colors.einkInk }]}
+      // V13 (09/12, Malo : « l'intérieur du cadre est mal refait, les angles pas comme les vrais ») : dans le cadre en
+      // noyer, l'écran a les mêmes coins que le grand aperçu (rayon donné par le cadre) et plus de trait gris autour
+      style={[s.mini, radius != null && { borderRadius: radius, borderWidth: 0 }, dark && { backgroundColor: colors.einkInk, borderColor: colors.einkInk }]}
       onLayout={width ? undefined : (e: { nativeEvent: { layout: { width: number } } }) => setW(e.nativeEvent.layout.width)}
     >
       {w > 0 ? (
@@ -29,7 +31,7 @@ export function MiniCanvas({ children, dark, testID, bare, width }: { children: 
             padding: bare ? 0 : 15,
             left: (w - DESIGN_W) / 2,
             top: (w / (800 / 480) - DESIGN_H) / 2,
-            transform: [{ scale: k }],
+            transform: [{ scale: radius != null ? (w + 2) / DESIGN_W : k }], // dans un cadre : déborde d'un point, sans liseré
           }}
         >
           <EinkInvert value={!!dark}>{children}</EinkInvert>

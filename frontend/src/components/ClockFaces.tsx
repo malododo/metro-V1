@@ -23,8 +23,10 @@ import { haptic } from "@/src/a11y";
 export function FaceThumb({ style, width, shadow = true, message, testID }: { style: ClockStyle; width: number; shadow?: boolean; message?: string | null; testID?: string }) {
   const m = useMetro();
   const o = { ...DEFAULT_CLOCK_OPTIONS, ...(m.device?.clock_options ?? {}) };
-  const pad = width >= 200 ? 8 : width >= 120 ? 4 : 3;
-  const radius = width >= 200 ? 16 : width >= 120 ? 9 : 7;
+  // V13 (09/12) : les mêmes proportions que le grand aperçu de l'accueil (bois de 8 pour 361 de large, coins de 16), et
+  // un écran aux coins concentriques à ceux du bois — comme le vrai cadre, quelle que soit la taille de la vignette
+  const pad = Math.max(2.5, (width * 8) / 361);
+  const radius = Math.max(5, (width * 16) / 361);
   return (
     <View
       testID={testID}
@@ -33,7 +35,7 @@ export function FaceThumb({ style, width, shadow = true, message, testID }: { st
         shadow ? { shadowColor: "#2B1D12", shadowOpacity: 0.22, shadowRadius: 8, shadowOffset: { width: 0, height: 5 }, elevation: 5 } : null,
       ]}
     >
-      <MiniCanvas dark={faceOptions(o, style).dark} bare width={width - 2 * pad}>
+      <MiniCanvas dark={faceOptions(o, style).dark} bare width={width - 2 * pad} radius={Math.max(2, radius - pad)}>
         <EinkClockScaled width={345} height={207} style={style} data={m.clockInfo} options={o} message={message ?? null} />
       </MiniCanvas>
     </View>

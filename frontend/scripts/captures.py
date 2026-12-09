@@ -661,6 +661,15 @@ localStorage.setItem("around_open", {json.dumps(json.dumps("0"))});
         except Exception as e:  # noqa: BLE001
             done.append(f"vidéo du changement de taille impossible : {e}"[:200])
 
+    if want("v13cadres"):
+        # V13 (09/12) : les vignettes des cadrans dans leur cadre en noyer (coins concentriques, sans trait gris)
+        page = open_page(ctx, "/reglages/mes-cadrans", 8000)
+        shot(page, "v13cadres-1-mes-cadrans", "Mes cadrans : les vignettes dans le cadre en noyer")
+        page.close()
+        page = open_page(ctx, "/reglages/horloge", 8000)
+        shot(page, "v13cadres-2-horloge", "Horloge : la grande vignette")
+        page.close()
+
     if want("v13haut"):
         # V13 (09/12) : sous l'heure, la couleur du bandeau qui s'efface en douceur quand la page défile
         page = open_page(ctx, "/dashboard", 9000)
