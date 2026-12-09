@@ -3779,5 +3779,11 @@ const T: Record<string, string> = {
   "Les trains qui partent, et leur destination": "Τα τρένα που φεύγουν και ο προορισμός τους",
   "Les trains qui arrivent, et d’où ils viennent": "Τα τρένα που φτάνουν και από πού έρχονται",
   "La voie s’affiche une vingtaine de minutes avant le départ ; avant, le hall. Les RER n’en ont pas.": "Η αποβάθρα εμφανίζεται περίπου είκοσι λεπτά πριν· πριν, η αίθουσα. Τα RER δεν έχουν.",
+  "Transport › Gare, plus simple": "Μεταφορές › Σταθμός, πιο απλά",
+  "La gare en vedette avec ses trains et « Changer », puis Tableau, Trains et Fond noir dans une seule liste.": "Ο σταθμός πάνω με τα τρένα του και «Αλλαγή», μετά Πίνακας, Τρένα και Μαύρο φόντο σε μία λίστα.",
+  "L’écran Gare suit la taille du texte": "Η οθόνη Σταθμός ακολουθεί το μέγεθος κειμένου",
+  "Le nom du train et son numéro ne se chevauchent plus, et les trains vont jusqu’en bas de l’écran.": "Το όνομα και ο αριθμός του τρένου δεν επικαλύπτονται πια και τα τρένα φτάνουν ως κάτω.",
+  "Plus de ligne en haut des accueils": "Καμία γραμμή πια στην κορυφή των αρχικών",
+  "La bande sous l’heure n’apparaît qu’une fois le bandeau passé dessous. Et plus de liseré blanc autour de l’aperçu.": "Η λωρίδα κάτω από την ώρα εμφανίζεται μόνο όταν περάσει από κάτω το banner. Και τέλος το λευκό περίγραμμα γύρω από την προεπισκόπηση.",
 };
 export default T;

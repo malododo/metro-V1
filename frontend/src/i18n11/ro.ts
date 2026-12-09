@@ -3779,5 +3779,11 @@ const T: Record<string, string> = {
   "Les trains qui partent, et leur destination": "Trenurile care pleacă și destinația lor",
   "Les trains qui arrivent, et d’où ils viennent": "Trenurile care sosesc și de unde vin",
   "La voie s’affiche une vingtaine de minutes avant le départ ; avant, le hall. Les RER n’en ont pas.": "Linia apare cu vreo douăzeci de minute înainte de plecare; înainte, holul. RER nu au.",
+  "Transport › Gare, plus simple": "Transport › Gară, mai simplu",
+  "La gare en vedette avec ses trains et « Changer », puis Tableau, Trains et Fond noir dans une seule liste.": "Gara sus cu trenurile ei și „Schimbă”, apoi Panou, Trenuri și Fundal negru într-o singură listă.",
+  "L’écran Gare suit la taille du texte": "Ecranul Gară urmează mărimea textului",
+  "Le nom du train et son numéro ne se chevauchent plus, et les trains vont jusqu’en bas de l’écran.": "Numele și numărul trenului nu se mai suprapun, iar trenurile ajung până jos.",
+  "Plus de ligne en haut des accueils": "Nicio linie sus pe paginile de start",
+  "La bande sous l’heure n’apparaît qu’une fois le bandeau passé dessous. Et plus de liseré blanc autour de l’aperçu.": "Banda de sub oră apare doar după ce bannerul a trecut pe sub ea. Și nicio margine albă în jurul previzualizării.",
 };
 export default T;

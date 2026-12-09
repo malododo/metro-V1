@@ -3779,5 +3779,11 @@ const T: Record<string, string> = {
   "Les trains qui partent, et leur destination": "Потяги, що відправляються, і куди вони їдуть",
   "Les trains qui arrivent, et d’où ils viennent": "Потяги, що прибувають, і звідки вони",
   "La voie s’affiche une vingtaine de minutes avant le départ ; avant, le hall. Les RER n’en ont pas.": "Колія з’являється хвилин за двадцять до відправлення, до того — зала. У RER її немає.",
+  "Transport › Gare, plus simple": "Транспорт › Вокзал, простіше",
+  "La gare en vedette avec ses trains et « Changer », puis Tableau, Trains et Fond noir dans une seule liste.": "Вокзал угорі з його потягами та «Змінити», далі Табло, Потяги й Чорне тло в одному списку.",
+  "L’écran Gare suit la taille du texte": "Екран «Вокзал» підлаштовується під розмір тексту",
+  "Le nom du train et son numéro ne se chevauchent plus, et les trains vont jusqu’en bas de l’écran.": "Назва й номер потяга більше не накладаються, а потяги сягають низу екрана.",
+  "Plus de ligne en haut des accueils": "Більше немає смуги вгорі головних екранів",
+  "La bande sous l’heure n’apparaît qu’une fois le bandeau passé dessous. Et plus de liseré blanc autour de l’aperçu.": "Смуга під годинником з’являється, лише коли банер пройшов під нею. І більше немає білої облямівки довкола попереднього перегляду.",
 };
 export default T;

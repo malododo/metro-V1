@@ -3779,5 +3779,11 @@ const T: Record<string, string> = {
   "Les trains qui partent, et leur destination": "Avgående tåg och vart de ska",
   "Les trains qui arrivent, et d’où ils viennent": "Ankommande tåg och var de kommer ifrån",
   "La voie s’affiche une vingtaine de minutes avant le départ ; avant, le hall. Les RER n’en ont pas.": "Spåret visas ungefär tjugo minuter före avgång, innan dess hallen. RER har inget.",
+  "Transport › Gare, plus simple": "Transport › Station, enklare",
+  "La gare en vedette avec ses trains et « Changer », puis Tableau, Trains et Fond noir dans une seule liste.": "Stationen överst med sina tåg och ”Ändra”, sedan Tavla, Tåg och Svart bakgrund i en lista.",
+  "L’écran Gare suit la taille du texte": "Stationsskärmen följer textstorleken",
+  "Le nom du train et son numéro ne se chevauchent plus, et les trains vont jusqu’en bas de l’écran.": "Tågets namn och nummer överlappar inte längre, och tågen når ända ner.",
+  "Plus de ligne en haut des accueils": "Ingen linje överst på startsidorna",
+  "La bande sous l’heure n’apparaît qu’une fois le bandeau passé dessous. Et plus de liseré blanc autour de l’aperçu.": "Remsan under klockan visas först när bannern har glidit under den. Och ingen vit kant runt förhandsvisningen.",
 };
 export default T;

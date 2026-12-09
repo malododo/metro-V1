@@ -3779,5 +3779,11 @@ const T: Record<string, string> = {
   "Les trains qui partent, et leur destination": "Els trens que surten i la seva destinació",
   "Les trains qui arrivent, et d’où ils viennent": "Els trens que arriben i d’on vénen",
   "La voie s’affiche une vingtaine de minutes avant le départ ; avant, le hall. Les RER n’en ont pas.": "La via apareix uns vint minuts abans de la sortida; abans, el vestíbul. Els RER no en tenen.",
+  "Transport › Gare, plus simple": "Transport › Estació, més senzill",
+  "La gare en vedette avec ses trains et « Changer », puis Tableau, Trains et Fond noir dans une seule liste.": "L’estació destacada amb els seus trens i «Canvia», després Taulell, Trens i Fons negre en una sola llista.",
+  "L’écran Gare suit la taille du texte": "La pantalla Estació segueix la mida del text",
+  "Le nom du train et son numéro ne se chevauchent plus, et les trains vont jusqu’en bas de l’écran.": "El nom del tren i el número ja no se superposen, i els trens arriben fins a baix.",
+  "Plus de ligne en haut des accueils": "Ja no hi ha cap línia a dalt dels inicis",
+  "La bande sous l’heure n’apparaît qu’une fois le bandeau passé dessous. Et plus de liseré blanc autour de l’aperçu.": "La franja sota l’hora només apareix quan la banda hi ha passat per sota. I ja no hi ha vora blanca al voltant de la previsualització.",
 };
 export default T;

@@ -3779,5 +3779,11 @@ const T: Record<string, string> = {
   "Les trains qui partent, et leur destination": "Odjeżdżające pociągi i ich cel",
   "Les trains qui arrivent, et d’où ils viennent": "Przyjeżdżające pociągi i skąd jadą",
   "La voie s’affiche une vingtaine de minutes avant le départ ; avant, le hall. Les RER n’en ont pas.": "Tor pojawia się ok. dwudziestu minut przed odjazdem, wcześniej hala. RER go nie mają.",
+  "Transport › Gare, plus simple": "Transport › Dworzec, prościej",
+  "La gare en vedette avec ses trains et « Changer », puis Tableau, Trains et Fond noir dans une seule liste.": "Dworzec na górze z pociągami i „Zmień”, potem Tablica, Pociągi i Czarne tło na jednej liście.",
+  "L’écran Gare suit la taille du texte": "Ekran Dworzec dopasowuje się do rozmiaru tekstu",
+  "Le nom du train et son numéro ne se chevauchent plus, et les trains vont jusqu’en bas de l’écran.": "Nazwa i numer pociągu już się nie nakładają, a pociągi sięgają do dołu ekranu.",
+  "Plus de ligne en haut des accueils": "Koniec z linią u góry ekranów głównych",
+  "La bande sous l’heure n’apparaît qu’une fois le bandeau passé dessous. Et plus de liseré blanc autour de l’aperçu.": "Pasek pod zegarem pojawia się dopiero, gdy baner przejdzie pod nim. I koniec z białą obwódką wokół podglądu.",
 };
 export default T;

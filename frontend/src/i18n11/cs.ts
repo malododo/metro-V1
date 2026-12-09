@@ -3779,5 +3779,11 @@ const T: Record<string, string> = {
   "Les trains qui partent, et leur destination": "Odjíždějící vlaky a jejich cíl",
   "Les trains qui arrivent, et d’où ils viennent": "Přijíždějící vlaky a odkud jedou",
   "La voie s’affiche une vingtaine de minutes avant le départ ; avant, le hall. Les RER n’en ont pas.": "Kolej se ukáže asi dvacet minut před odjezdem, předtím hala. RER ji nemají.",
+  "Transport › Gare, plus simple": "Doprava › Nádraží, jednodušeji",
+  "La gare en vedette avec ses trains et « Changer », puis Tableau, Trains et Fond noir dans une seule liste.": "Nádraží nahoře s vlaky a „Změnit“, pak Tabule, Vlaky a Černé pozadí v jednom seznamu.",
+  "L’écran Gare suit la taille du texte": "Obrazovka Nádraží sleduje velikost textu",
+  "Le nom du train et son numéro ne se chevauchent plus, et les trains vont jusqu’en bas de l’écran.": "Název vlaku a číslo se už nepřekrývají a vlaky sahají až dolů.",
+  "Plus de ligne en haut des accueils": "Už žádná čára nahoře na úvodních stránkách",
+  "La bande sous l’heure n’apparaît qu’une fois le bandeau passé dessous. Et plus de liseré blanc autour de l’aperçu.": "Pruh pod hodinami se objeví až po projetí banneru pod ním. A kolem náhledu už není bílý okraj.",
 };
 export default T;

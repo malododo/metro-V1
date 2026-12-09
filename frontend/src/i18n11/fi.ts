@@ -3779,5 +3779,11 @@ const T: Record<string, string> = {
   "Les trains qui partent, et leur destination": "Lähtevät junat ja niiden määränpää",
   "Les trains qui arrivent, et d’où ils viennent": "Saapuvat junat ja mistä ne tulevat",
   "La voie s’affiche une vingtaine de minutes avant le départ ; avant, le hall. Les RER n’en ont pas.": "Raide näkyy noin kaksikymmentä minuuttia ennen lähtöä, sitä ennen halli. RER-junilla sitä ei ole.",
+  "Transport › Gare, plus simple": "Liikenne › Asema, yksinkertaisemmin",
+  "La gare en vedette avec ses trains et « Changer », puis Tableau, Trains et Fond noir dans une seule liste.": "Asema ylhäällä junineen ja ”Vaihda”, sitten Taulu, Junat ja Musta tausta yhdessä listassa.",
+  "L’écran Gare suit la taille du texte": "Asemanäyttö seuraa tekstikokoa",
+  "Le nom du train et son numéro ne se chevauchent plus, et les trains vont jusqu’en bas de l’écran.": "Junan nimi ja numero eivät enää mene päällekkäin, ja junat ulottuvat alas asti.",
+  "Plus de ligne en haut des accueils": "Ei enää viivaa etusivujen yläreunassa",
+  "La bande sous l’heure n’apparaît qu’une fois le bandeau passé dessous. Et plus de liseré blanc autour de l’aperçu.": "Kellon alla oleva kaista näkyy vasta, kun banneri on mennyt sen alle. Eikä esikatselun ympärillä ole enää valkoista reunaa.",
 };
 export default T;

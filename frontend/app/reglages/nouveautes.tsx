@@ -133,6 +133,9 @@ const FIXES12: { since: string; text: string; detail: string }[] = [
   { since: "12.5.13", text: "Réglages › Hors ligne", detail: "La zone de la carte gardée, Seulement en Wi-Fi, la place prise, ce qui attend d’être envoyé, et Supprimer." },
   { since: "12.5.14", text: "Un raccourci agrandi reste à sa place", detail: "Même après avoir bougé les raccourcis : ce sont ses voisins qui se poussent." },
   { since: "12.5.14", text: "Gare : grandes lignes ou RER", detail: "Tous, Grandes lignes (TGV, OUIGO, Intercités, TER) ou RER avec les Transilien. Avant la voie, le hall ; les RER, qui n’ont pas de voie, montrent « — »." },
+  { since: "12.5.15", text: "Transport › Gare, plus simple", detail: "La gare en vedette avec ses trains et « Changer », puis Tableau, Trains et Fond noir dans une seule liste." },
+  { since: "12.5.15", text: "L’écran Gare suit la taille du texte", detail: "Le nom du train et son numéro ne se chevauchent plus, et les trains vont jusqu’en bas de l’écran." },
+  { since: "12.5.15", text: "Plus de ligne en haut des accueils", detail: "La bande sous l’heure n’apparaît qu’une fois le bandeau passé dessous. Et plus de liseré blanc autour de l’aperçu."  },
 ];
 // « 12.0.3 » comparé à « 12.0 » : nombre par nombre (une version illisible, ou d'avant la V12 : tout est montré)
 const vnum = (v: string) => (/^\d+(\.\d+)*$/.test(v) ? v.split(".").map(Number) : null);
