@@ -1,11 +1,9 @@
 // Réglages de l'écran › L'objet : son état (connexion, batterie, version et mise à jour par le Wi‑Fi), puis la batterie,
 // le code PIN et le bouton en sous-pages, et le programme à téléverser.
 import { useRouter } from "expo-router";
-import * as WebBrowser from "expo-web-browser";
 import { Pressable, StyleSheet, View } from "react-native";
 import { Text } from "@/src/components/TText";
 
-import { BACKEND } from "@/src/api";
 import { Group, Row, SubPage, TINT, useGrouped } from "@/src/components/IosList";
 import { PrimaryButton } from "@/src/components/ui";
 import { t } from "@/src/i18n";
@@ -29,7 +27,6 @@ export default function DeviceSettings() {
   const m = useMetro();
   const d = m.device;
   const vd = m.v?.device;
-  const code = d?.device_id ?? "——————";
   const cur = d?.firmware_version ?? null;
   const latest = d?.firmware_latest ?? null;
   const newer = latest != null && (cur == null || cur < latest);
@@ -63,7 +60,10 @@ export default function DeviceSettings() {
             </View>
           </View>
         ) : (
-          <Text style={s.help}>{t("Branchez l’objet, puis rejoignez le Wi‑Fi « OptiGo » avec ce téléphone.")}</Text>
+          <>
+            <Text style={s.help}>{t("Pour commencer, installe le programme sur l’objet : c’est expliqué pas à pas.")}</Text>
+            <PrimaryButton testID="device-install" label={t("Installer le programme")} onPress={() => router.push("/reglages/installer" as any)} />
+          </>
         )}
         {newer && !pending ? (
           <PrimaryButton testID="firmware-update" label={`${t("Mettre à jour vers la version")} ${latest}`} onPress={() => m.patchDevice({ firmware_update: true }, { firmware_update: true })} />
@@ -82,12 +82,14 @@ export default function DeviceSettings() {
       </Group>
 
       <Group>
+        {/* 9/12 (maquette validée) : une sous-page pas à pas remplace le simple fichier « Programme à téléverser » */}
         <Row
           testID="download-esp32-sketch-button"
           icon="cpu"
-          tint={TINT.gray}
-          label="Programme à téléverser"
-          onPress={() => WebBrowser.openBrowserAsync(`${BACKEND}/api/esp32/sketch/${code}`)}
+          tint={TINT.indigo}
+          label="Installer le programme"
+          sub="Pas à pas · environ 10 min"
+          onPress={() => router.push("/reglages/installer" as any)}
         />
       </Group>
     </SubPage>

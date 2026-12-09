@@ -1,5 +1,5 @@
 from fastapi import FastAPI, APIRouter, HTTPException, Request, Header, Query
-from fastapi.responses import FileResponse, PlainTextResponse, Response
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, PlainTextResponse, Response
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
@@ -6926,6 +6926,69 @@ async def esp32_firmware():
     if not path.exists():
         raise HTTPException(404, "No firmware built yet")
     return FileResponse(str(path), media_type="application/octet-stream")
+
+
+# ---------------------------------------------------------------- 9/12 : installer le programme depuis le navigateur
+# L'appli (L'objet › Installer le programme) envoie le lien de cette page à l'ordinateur. Chrome ou Edge y écrivent le
+# programme compilé par GitHub dans l'objet, par le câble (ESP Web Tools, Web Serial). Le code d'appairage se tape
+# ensuite dans le portail Wi-Fi « OptiGo » ; l'adresse du serveur est dans le programme (public_api.h).
+INSTALL_PARTS = (("bootloader", 0x1000), ("partitions", 0x8000), ("boot_app0", 0xE000), ("firmware", 0x10000))
+
+
+def install_manifest(version: Optional[int], have: set) -> Optional[dict]:
+    """Le manifeste d'ESP Web Tools, ou None si une des quatre parties manque encore (pas encore compilée)."""
+    if any(name not in have for name, _ in INSTALL_PARTS):
+        return None
+    return {"name": "OptiGo", "version": str(version or ""), "new_install_prompt_erase": True,
+            "builds": [{"chipFamily": "ESP32", "parts": [{"path": f"/api/esp32/install/{n}.bin", "offset": off} for n, off in INSTALL_PARTS]}]}
+
+
+@api_router.get("/esp32/install/manifest.json")
+async def esp32_install_manifest():
+    have = {n for n, _ in INSTALL_PARTS if (FIRMWARE_DIR / f"{n}.bin").is_file()}
+    m = install_manifest(firmware_latest(), have)
+    if not m:
+        raise HTTPException(404, "Not built yet")
+    return JSONResponse(m, headers={"Cache-Control": "no-store"})
+
+
+@api_router.get("/esp32/install/{part}.bin")
+async def esp32_install_part(part: str):
+    if part not in {n for n, _ in INSTALL_PARTS} or not (FIRMWARE_DIR / f"{part}.bin").is_file():
+        raise HTTPException(404, "No such part")
+    return FileResponse(str(FIRMWARE_DIR / f"{part}.bin"), media_type="application/octet-stream")
+
+
+def installer_page(code: str) -> str:
+    code = re.sub(r"[^A-Z0-9]", "", (code or "").upper())[:6]
+    step_code = (f'Choisis ton Wi‑Fi et tape ton code : <b class=code>{code}</b>' if code
+                 else "Choisis ton Wi‑Fi et tape le code affiché dans l’appli (L’objet › Installer le programme).")
+    return f"""<!doctype html><html lang=fr><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
+<title>Installer le programme · OptiGo</title>
+<script type=module src="https://unpkg.com/esp-web-tools@10/dist/web/install-button.js?module"></script>
+<style>body{{font-family:-apple-system,system-ui,"Segoe UI",sans-serif;background:#F2F2F7;color:#1C1C1E;margin:0}}
+main{{max-width:560px;margin:0 auto;padding:40px 20px}}h1{{font-size:32px;margin:0 0 6px;letter-spacing:-.5px}}
+.sub{{color:#6C6C70;margin:0 0 22px;line-height:1.4}}.card{{background:#fff;border-radius:22px;overflow:hidden}}
+.st{{display:flex;gap:14px;padding:16px;border-top:.5px solid #E5E5EA}}.st:first-child{{border-top:none}}
+.n{{flex:none;width:28px;height:28px;border-radius:14px;background:#0A84FF;color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center}}
+.t{{font-weight:600}}.d{{color:#6C6C70;font-size:15px;margin-top:3px;line-height:1.4}}
+button{{margin-top:12px;height:50px;padding:0 26px;border:0;border-radius:25px;background:#0A84FF;color:#fff;font:600 17px -apple-system,system-ui,sans-serif;cursor:pointer}}
+.code{{font-family:ui-monospace,Menlo,monospace;letter-spacing:2px;background:#F2F2F7;border-radius:8px;padding:2px 8px}}
+.warn{{color:#C46A00;font-size:15px;margin-top:10px}}</style></head><body><main>
+<h1>Installer le programme</h1><p class=sub>Branche l’objet à cet ordinateur avec le câble USB‑C, puis suis les étapes.</p>
+<div class=card>
+<div class=st><span class=n>1</span><div><div class=t>Branche l’objet</div><div class=d>Directement sur l’ordinateur, sans hub.</div></div></div>
+<div class=st><span class=n>2</span><div><div class=t>Installe le programme</div><div class=d>Choisis le port de l’objet quand Chrome le demande. Une minute environ.</div>
+<esp-web-install-button manifest="/api/esp32/install/manifest.json"><button slot=activate>Installer</button>
+<div slot=unsupported class=warn>Ce navigateur ne sait pas parler à l’objet : ouvre cette page dans Chrome ou Edge, sur un ordinateur.</div>
+<div slot=not-allowed class=warn>Cette page doit être ouverte en https.</div></esp-web-install-button></div></div>
+<div class=st><span class=n>3</span><div><div class=t>Rejoins le Wi‑Fi « OptiGo » avec ton téléphone</div><div class=d>{step_code}</div></div></div>
+</div></main></body></html>"""
+
+
+@api_router.get("/installer")
+async def installer(code: str = ""):
+    return HTMLResponse(installer_page(code))
 
 
 # ---------------------------------------------------------------- photo de la semaine, dessin du téléphone

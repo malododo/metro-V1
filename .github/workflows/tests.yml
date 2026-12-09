@@ -33,7 +33,7 @@ jobs:
         run: pip install -r backend/requirements.txt pytest pytest-xdist requests
       - name: Tests de calcul
         working-directory: backend
-        run: python -m pytest -q tests/test_transit_unit.py tests/test_gtfs.py tests/test_geo.py tests/test_rame.py tests/test_widget_days.py tests/test_modes.py tests/test_objet_10.py tests/test_guard.py tests/test_crashes.py tests/test_stopsdump.py tests/test_ota.py tests/test_itineraire_10.py tests/test_same_direction.py tests/test_directions_idfmap.py tests/test_beta_securite.py tests/test_around_dest.py tests/test_prim_quotas.py tests/test_mail_gmail.py tests/test_gare_trains.py tests/test_sketch.py
+        run: python -m pytest -q tests/test_transit_unit.py tests/test_gtfs.py tests/test_geo.py tests/test_rame.py tests/test_widget_days.py tests/test_modes.py tests/test_objet_10.py tests/test_guard.py tests/test_crashes.py tests/test_stopsdump.py tests/test_ota.py tests/test_itineraire_10.py tests/test_same_direction.py tests/test_directions_idfmap.py tests/test_beta_securite.py tests/test_around_dest.py tests/test_prim_quotas.py tests/test_mail_gmail.py tests/test_gare_trains.py tests/test_sketch.py tests/test_installer.py
       - name: Lancer le serveur (données de démonstration, sans clé PRIM)
         working-directory: backend
         env:

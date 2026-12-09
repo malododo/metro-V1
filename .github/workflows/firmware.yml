@@ -32,7 +32,11 @@ jobs:
           arduino-cli lib update-index
           arduino-cli lib install GxEPD2 U8g2_for_Adafruit_GFX ArduinoJson WiFiManager "Adafruit GFX Library"
       - name: Compiler
+        env:
+          BACKEND_URL: ${{ vars.BACKEND_URL }}
         run: |
+          # 9/12 : l'adresse du serveur, pour un objet installé depuis le navigateur (sans adresse écrite dans le programme)
+          if [ -n "$BACKEND_URL" ]; then printf '#define PUBLIC_API_BASE "%s/api"\n' "${BACKEND_URL%/}" > esp32/metro_display/public_api.h; fi
           arduino-cli compile \
             --fqbn "esp32:esp32:esp32:PartitionScheme=min_spiffs" \
             --build-property "compiler.cpp.extra_flags=-DFW_VERSION=${{ github.run_number }}" \
@@ -45,6 +49,12 @@ jobs:
         run: |
           mkdir -p esp32/build
           cp out/metro_display.ino.bin esp32/build/firmware.bin
+          # 9/12 : de quoi installer depuis le navigateur (ESP Web Tools) : chargeur de démarrage, partitions, boot_app0
+          if [ -f out/metro_display.ino.bootloader.bin ]; then cp out/metro_display.ino.bootloader.bin esp32/build/bootloader.bin; fi
+          if [ -f out/metro_display.ino.partitions.bin ]; then cp out/metro_display.ino.partitions.bin esp32/build/partitions.bin; fi
+          b0=$(find ~/.arduino15/packages/esp32/hardware -name boot_app0.bin 2>/dev/null | head -1)
+          if [ -n "$b0" ]; then cp "$b0" esp32/build/boot_app0.bin; fi
+          rm -f esp32/metro_display/public_api.h
           echo "${{ github.run_number }}" > esp32/build/version.txt
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

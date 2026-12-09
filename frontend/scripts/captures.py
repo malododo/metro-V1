@@ -668,6 +668,23 @@ localStorage.setItem("around_open", {json.dumps(json.dumps("0"))});
         except Exception as e:  # noqa: BLE001
             done.append(f"vidéo du changement de taille impossible : {e}"[:200])
 
+    if want("v13installer"):
+        # 9/12 : L'objet › Installer le programme (maquette validée par Malo), les deux chemins
+        page = open_page(ctx, "/reglages/installer", 8000)
+        shot(page, "v13installer-1-navigateur", "Installer le programme : depuis le navigateur")
+        try:
+            page.get_by_text("Avec Arduino").first.click(timeout=8000)
+            page.wait_for_timeout(1200)
+        except Exception as e:  # noqa: BLE001
+            done.append(f"« Avec Arduino » introuvable : {e}"[:160])
+        shot(page, "v13installer-2-arduino", "Installer le programme : avec Arduino")
+        if tap(page, "install-where", 1500):
+            shot(page, "v13installer-3-voir-ou", "Voir où : la partition")
+        page.close()
+        page = open_page(ctx, "/reglages/objet", 8000)
+        shot(page, "v13installer-4-objet", "L'objet : la ligne Installer le programme")
+        page.close()
+
     if want("v13plaque"):
         # 9/12 : les deux nouveaux cadrans 1900 choisis par Malo, « La plaque » et « L'indicateur », dans Réglages › Horloge
         put({"clock_style": "plaque", "clock_options": {"mine": ["plaque", "indicateur", "nouveau", "digital"]}})

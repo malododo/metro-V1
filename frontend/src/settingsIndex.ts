@@ -29,6 +29,7 @@ export const SETTINGS_INDEX: SettingEntry[] = [
   E("telephone", "Mes lieux", "Absence et voyage", "plane", C.teal, "/departs", "voyage vacances absent absence parti retour"),
   E("ecran", "Réveils et son", "Son", "volume-2", C.orange, "/reglages/reveils", "volume sonnerie bip melodie carillon musique du reveil"),
   E("ecran", "L’objet", "Batterie", "battery-medium", C.green, "/reglages/batterie", "charge autonomie pile recharger"),
+  E("ecran", "L’objet", "Installer le programme", "cpu", C.indigo, "/reglages/installer", "televerser téléverser arduino usb cable navigateur chrome flasher installer programme"),
   E("ecran", "Réglages de l’écran", "L’objet", "rectangle-horizontal", C.gray, "/reglages/objet", "wifi wi-fi connexion connecte programme firmware mise a jour code appairage qr bouton"),
   // ---- Réglages de l'écran › Ce que l'écran montre
   E("ecran", "Ce que l’écran montre", "Envoyer à l’écran", "send", C.teal, "/reglages/envoyer", "envoyer message mot texte bandeau ecrire pensee du jour"),

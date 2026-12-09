@@ -51,6 +51,15 @@
 // Pour recommencer : maintenez le bouton BOOT pendant 3 s au démarrage.
 const char* DEFAULT_PAIRING_CODE = "{{PAIRING_CODE}}";
 const char* DEFAULT_API_BASE = "{{API_BASE}}";    // ex. https://metro-api-xxxx.onrender.com/api
+// 9/12 : installé depuis le navigateur (programme compilé par GitHub, sans code ni adresse écrits dedans) : l'adresse du
+// serveur est donnée à la compilation (public_api.h, écrit par .github/workflows/firmware.yml) ; le code se tape dans
+// le portail Wi-Fi « OptiGo »
+#if __has_include("public_api.h")
+#include "public_api.h"
+#endif
+#ifndef PUBLIC_API_BASE
+#define PUBLIC_API_BASE ""
+#endif
 String API_BASE;                                  // gardée dans la carte : un programme mis à jour à distance la retrouve
 #ifndef FW_VERSION
 #define FW_VERSION 0                              // numéro donné par GitHub (Actions › Programme de l'objet) ; 0 = téléversé à la main
@@ -1307,6 +1316,7 @@ void setup() {
   {
     String savedApi = prefs.getString("api", ""), defAtSwitch = prefs.getString("api_def", "");
     API_BASE = bootApi(DEFAULT_API_BASE, savedApi.c_str(), defAtSwitch.c_str());
+    if (!API_BASE.length()) API_BASE = PUBLIC_API_BASE;  // 9/12 : premier démarrage après une installation par le navigateur
     if (savedApi != API_BASE) prefs.putString("api", API_BASE);
   }
   loadAlarms();
