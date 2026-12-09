@@ -93,7 +93,8 @@ export function HomeTabs({ tabs, index, onChange, render, locked = false }: { ta
         heldG.value = 0;
         return; // la page n'a pas bougé : rien à reposer
       }
-      if (lockedSV.value) {
+      // V12.5.12 : arrêté parce que le doigt est sur une bande qui défile de côté : la page revient à sa place
+      if (lockedSV.value || stripHold.value) {
         x.value = withSpring(-i * w, SPRING);
         return;
       }
