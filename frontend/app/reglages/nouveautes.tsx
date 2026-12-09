@@ -147,6 +147,7 @@ const FIXES12: { since: string; text: string; detail: string }[] = [
   { since: "12.5.20", text: "Deux nouveaux cadrans 1900", detail: "La plaque : l’heure sur la plaque émaillée d’une station. L’indicateur : une ampoule s’allume toutes les 5 minutes. Sur l’objet, avec la mise à jour du programme n°54." },
   { since: "12.5.20", text: "Installer le programme, pas à pas", detail: "L’objet › Installer le programme : depuis le navigateur ou avec Arduino. La page passe au vert dès que l’objet se connecte." },
   { since: "12.5.20", text: "Raccourcis façon widgets HyperOS, et la vitesse des animations", detail: "Pour changer la taille, un cadre suit le doigt et le raccourci change par crans. Accessibilité › Vitesse des animations. Widgets passe dans Mes transports." },
+  { since: "12.5.21", text: "La bulle de l’objet toujours là", detail: "Batterie et version toujours affichées, le bouton seulement s’il y a une mise à jour. L’accueil ne reste plus entre deux écrans." },
 ];
 // « 12.0.3 » comparé à « 12.0 » : nombre par nombre (une version illisible, ou d'avant la V12 : tout est montré)
 const vnum = (v: string) => (/^\d+(\.\d+)*$/.test(v) ? v.split(".").map(Number) : null);

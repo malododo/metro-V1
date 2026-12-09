@@ -3860,5 +3860,7 @@ const T: Record<string, string> = {
   "L’objet › Installer le programme : depuis le navigateur ou avec Arduino. La page passe au vert dès que l’objet se connecte.": "Enhet › Installera programmet: från webbläsaren eller med Arduino. Sidan blir grön så fort enheten ansluter.",
   "Raccourcis façon widgets HyperOS, et la vitesse des animations": "Genvägar som HyperOS-widgetar och animationshastighet",
   "Pour changer la taille, un cadre suit le doigt et le raccourci change par crans. Accessibilité › Vitesse des animations. Widgets passe dans Mes transports.": "När du ändrar storlek följer en ram fingret och genvägen ändras stegvis. Tillgänglighet › Animationshastighet. Widgetar har flyttats till Mina resor.",
+  "La bulle de l’objet toujours là": "Enhetens bubbla alltid synlig",
+  "Batterie et version toujours affichées, le bouton seulement s’il y a une mise à jour. L’accueil ne reste plus entre deux écrans.": "Batteri och version visas alltid, knappen bara vid en uppdatering. Startsidan fastnar inte längre mellan två skärmar.",
 };
 export default T;

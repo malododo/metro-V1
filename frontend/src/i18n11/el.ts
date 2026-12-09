@@ -3860,5 +3860,7 @@ const T: Record<string, string> = {
   "L’objet › Installer le programme : depuis le navigateur ou avec Arduino. La page passe au vert dès que l’objet se connecte.": "Συσκευή › Εγκατάσταση προγράμματος: από τον browser ή με Arduino. Η σελίδα γίνεται πράσινη μόλις συνδεθεί η συσκευή.",
   "Raccourcis façon widgets HyperOS, et la vitesse des animations": "Συντομεύσεις σαν τα widgets του HyperOS και ταχύτητα κινούμενων εικόνων",
   "Pour changer la taille, un cadre suit le doigt et le raccourci change par crans. Accessibilité › Vitesse des animations. Widgets passe dans Mes transports.": "Για αλλαγή μεγέθους, ένα πλαίσιο ακολουθεί το δάχτυλο και η συντόμευση αλλάζει σε βήματα. Προσβασιμότητα › Ταχύτητα κινούμενων εικόνων. Τα widgets μεταφέρθηκαν στις Μετακινήσεις μου.",
+  "La bulle de l’objet toujours là": "Η φούσκα της συσκευής πάντα εκεί",
+  "Batterie et version toujours affichées, le bouton seulement s’il y a une mise à jour. L’accueil ne reste plus entre deux écrans.": "Μπαταρία και έκδοση πάντα ορατές, το κουμπί μόνο όταν υπάρχει ενημέρωση. Η αρχική δεν κολλάει πια ανάμεσα σε δύο οθόνες.",
 };
 export default T;

@@ -3860,5 +3860,7 @@ const T: Record<string, string> = {
   "L’objet › Installer le programme : depuis le navigateur ou avec Arduino. La page passe au vert dès que l’objet se connecte.": "Obiect › Instalează programul: din browser sau cu Arduino. Pagina devine verde imediat ce obiectul se conectează.",
   "Raccourcis façon widgets HyperOS, et la vitesse des animations": "Scurtături ca widgeturile HyperOS și viteza animațiilor",
   "Pour changer la taille, un cadre suit le doigt et le raccourci change par crans. Accessibilité › Vitesse des animations. Widgets passe dans Mes transports.": "Pentru a schimba mărimea, un cadru urmează degetul și scurtătura se schimbă în trepte. Accesibilitate › Viteza animațiilor. Widgeturile trec la Transporturile mele.",
+  "La bulle de l’objet toujours là": "Bula obiectului mereu vizibilă",
+  "Batterie et version toujours affichées, le bouton seulement s’il y a une mise à jour. L’accueil ne reste plus entre deux écrans.": "Bateria și versiunea mereu afișate, butonul doar când există o actualizare. Ecranul principal nu mai rămâne între două ecrane.",
 };
 export default T;
