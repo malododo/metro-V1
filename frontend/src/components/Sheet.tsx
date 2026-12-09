@@ -8,7 +8,7 @@ import { ScrollLock, ScrollNudge } from "@/src/components/ScrollLock";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { reduceMotionNow } from "@/src/a11y";
-import { stillFrame } from "@/src/motion";
+import { DUR, EASE, SPRING, stillFrame } from "@/src/motion";
 import { MONTHS } from "@/src/birthdays";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
 
@@ -93,9 +93,9 @@ export function useSheetDrag(onClose: () => void, visible: boolean) {
         return Animated.timing(fade, { toValue: 1, duration: 180, useNativeDriver: true }).start();
       }
       drag.setValue(Math.min(700, Dimensions.get("window").height * 0.7));
-      Animated.timing(fade, { toValue: 1, duration: 220, useNativeDriver: true }).start();
+      Animated.timing(fade, { toValue: 1, duration: DUR.open, easing: EASE.out, useNativeDriver: true }).start();
       // amortissement ≈ 0,69 : environ 5 % de dépassement (une trentaine de points), puis la feuille se pose
-      Animated.spring(drag, { toValue: 0, useNativeDriver: true, damping: 20, stiffness: 230, mass: 0.9 }).start();
+      Animated.spring(drag, { toValue: 0, useNativeDriver: true, ...SPRING }).start();
       return;
     }
     if (!live.current.shown) return;
@@ -107,10 +107,10 @@ export function useSheetDrag(onClose: () => void, visible: boolean) {
     };
     if ((globalThis as any).__STATIC) return done();
     const out = still
-      ? Animated.timing(fade, { toValue: 0, duration: 160, useNativeDriver: true })
+      ? Animated.timing(fade, { toValue: 0, duration: DUR.small, useNativeDriver: true })
       : Animated.parallel([
-          Animated.timing(drag, { toValue: Dimensions.get("window").height, duration: 250, easing: Easing.in(Easing.cubic), useNativeDriver: true }),
-          Animated.timing(fade, { toValue: 0, duration: 250, useNativeDriver: true }),
+          Animated.timing(drag, { toValue: Dimensions.get("window").height, duration: DUR.close, easing: EASE.in, useNativeDriver: true }),
+          Animated.timing(fade, { toValue: 0, duration: DUR.close, useNativeDriver: true }),
         ]);
     out.start(done);
   }, [visible, drag, fade]);
@@ -195,8 +195,8 @@ export function useSheetDrag(onClose: () => void, visible: boolean) {
   }
   function back() {
     Animated.parallel([
-      Animated.spring(drag, { toValue: 0, useNativeDriver: true, damping: 22, stiffness: 260, mass: 0.9 }),
-      Animated.timing(fade, { toValue: 1, duration: 200, useNativeDriver: true }),
+      Animated.spring(drag, { toValue: 0, useNativeDriver: true, ...SPRING }),
+      Animated.timing(fade, { toValue: 1, duration: DUR.small, useNativeDriver: true }),
     ]).start();
   }
   return {

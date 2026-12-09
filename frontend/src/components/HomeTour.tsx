@@ -6,6 +6,7 @@
 // Horloge, Maison ; 3 les réglages. Réglages › « Revoir la présentation » la relance. Elle remplace les cinq pages
 // qui défilaient avant le premier réglage (app/tutoriel.tsx).
 // Ce qu'on montre est repéré par `tourRef(id)` posé sur la vue (son cadre est mesuré à l'écran, étape par étape).
+import { DUR, EASE } from "@/src/motion";
 import Lucide from "@react-native-vector-icons/lucide";
 import React, { useEffect, useRef, useState } from "react";
 import { Animated, Easing, Modal, Pressable, useWindowDimensions, View } from "react-native";
@@ -79,7 +80,7 @@ export function HomeTour({ visible, onDone, onStep }: { visible: boolean; onDone
         const p = st.pad;
         setBox({ x: x - p, y: y - p, w: w + 2 * p, h: hh + 2 * p });
         a.setValue(reduceMotionNow() ? 1 : 0);
-        Animated.timing(a, { toValue: 1, duration: 240, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
+        Animated.timing(a, { toValue: 1, duration: DUR.small, easing: EASE.out, useNativeDriver: true }).start();
       });
     }, moved ? 650 : 280);
     return () => {

@@ -24,7 +24,7 @@ import { DEFAULT_PREFS, loadPrefs, loadRecipes, savePrefs, type RecipeStore, typ
 import { WIDGETS, type WidgetData, type WidgetLine } from "@/src/widget/QuaiWidget";
 import type { SpotWeather } from "@/src/widget/weather";
 import { haptic } from "@/src/a11y";
-import { spring } from "@/src/motion";
+import { DUR, spring, SPRING } from "@/src/motion";
 
 // les widgets à ajouter, dans l'ordre de la page (nom Android, nom, phrase, taille en cases)
 type Kind = { name: string; label: string; sub: string; cols: number; rows: number; icon: string };
@@ -124,9 +124,9 @@ export default function Widgets() {
     setToast({ ok, text });
     toastV.setValue(0);
     Animated.sequence([
-      spring(toastV, { toValue: 1, useNativeDriver: true, speed: 16, bounciness: 6 }),
+      spring(toastV, { toValue: 1, useNativeDriver: true, ...SPRING }),
       Animated.delay(2600),
-      Animated.timing(toastV, { toValue: 0, duration: 220, useNativeDriver: true }),
+      Animated.timing(toastV, { toValue: 0, duration: DUR.small, useNativeDriver: true }),
     ]).start(() => setToast(null));
   };
   const add = async (k: Kind) => {

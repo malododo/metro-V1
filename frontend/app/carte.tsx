@@ -38,7 +38,7 @@ import { answerPick, MapPick } from "@/src/mapPick";
 import { requestCarte } from "@/src/map/carteStore";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
 import { haptic } from "@/src/a11y";
-import { spring } from "@/src/motion";
+import { spring, SPRING } from "@/src/motion";
 
 const STOPS_FROM = 13.5; // en dessous, trop d'arrêts : on invite à zoomer (carte en images)
 const HUBS_FROM = 10; // carte vectorielle : les grandes correspondances se montrent dès ce zoom (src/map/style.ts, qh-hub)
@@ -252,7 +252,7 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
 
   // la carte de sélection monte d'en bas
   useEffect(() => {
-    spring(card, { toValue: sel ? 1 : 0, useNativeDriver: true, speed: 16, bounciness: 4 }).start();
+    spring(card, { toValue: sel ? 1 : 0, useNativeDriver: true, ...SPRING }).start();
   }, [sel, card]);
 
   // recherche : stations et lieux, au fil de la frappe
@@ -902,7 +902,7 @@ function useDragToClose(onClose: () => void, shown: string | null) {
   const close = useRef(onClose);
   close.current = onClose;
   const panHandlers = useMemo(() => {
-    const back = () => Animated.spring(y, { toValue: 0, useNativeDriver: true, damping: 22, stiffness: 260, mass: 0.9 }).start();
+    const back = () => Animated.spring(y, { toValue: 0, useNativeDriver: true, ...SPRING }).start();
     return PanResponder.create({
       onMoveShouldSetPanResponder: (_e, g) => g.dy > 6 && Math.abs(g.dy) > Math.abs(g.dx) * 1.4,
       onMoveShouldSetPanResponderCapture: (_e, g) => g.dy > 12 && Math.abs(g.dy) > Math.abs(g.dx) * 1.8,

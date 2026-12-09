@@ -3,6 +3,7 @@
 // sous la barre du haut, avec le cercle de marche autour du lieu. Elle se fond dans la page en bas (dégradé), et le lieu
 // (son icône, son nom, son adresse) est posé sur ce fondu. La carte ne bouge pas sous le doigt (la page défile) ; la
 // toucher ouvre la grande carte autour du lieu. Sans moteur natif (vieil APK) : la carte en images, même mise en page.
+import { DUR, EASE } from "@/src/motion";
 import React, { useEffect, useRef, useState } from "react";
 import { Animated, Pressable, StyleSheet, View } from "react-native";
 
@@ -37,7 +38,7 @@ export function PlaceMapHeader({ at, page, onOpen, children, testID = "place-map
   const lift = () => {
     if (lifted.current) return;
     lifted.current = true;
-    Animated.timing(veil, { toValue: 0, delay: 120, duration: 260, useNativeDriver: true }).start();
+    Animated.timing(veil, { toValue: 0, delay: 120, duration: DUR.open, easing: EASE.out, useNativeDriver: true }).start();
   };
   useEffect(() => {
     const a = setTimeout(() => setMounted(true), 350);

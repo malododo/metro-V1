@@ -10,6 +10,7 @@
 // Gardés : favoris, récents, options (profil, modes à éviter), « Rien ne presse », à pied ou à vélo, le prochain
 // rendez-vous de l'agenda, le réveil pour ce trajet, le partage, l'empreinte carbone.
 // Île-de-France (calculateur d'IDFM, temps réel), Suisse, trajets directs des réseaux en données ouvertes.
+import { SPRING } from "@/src/motion";
 import Lucide from "@react-native-vector-icons/lucide";
 import { useQuery } from "@tanstack/react-query";
 import { pickOnMap } from "@/src/mapPick";
@@ -1170,7 +1171,7 @@ function RouteEditor({ visible, from, to, field, initial, places, recents, near,
     );
   };
   useEffect(() => {
-    Animated.spring(halo, { toValue: active === "from" ? 0 : 1, useNativeDriver: true, speed: 22, bounciness: 3 }).start();
+    Animated.spring(halo, { toValue: active === "from" ? 0 : 1, useNativeDriver: true, ...SPRING }).start();
   }, [active, halo]);
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={onClose} statusBarTranslucent>

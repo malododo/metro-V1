@@ -1,5 +1,6 @@
 // Boîte de dialogue à la manière d'iPhone (au lieu de l'alerte Android) : carte translucide au centre, titre, texte,
 // boutons séparés par des filets fins ; « Annuler » en gras, l'action destructive en rouge. Elle apparaît en douceur.
+import { DUR, EASE } from "@/src/motion";
 import React, { useEffect, useRef, useSyncExternalStore } from "react";
 import { Animated, Easing, Modal, Pressable, View } from "react-native";
 import { Text } from "@/src/components/TText";
@@ -34,12 +35,12 @@ export function DialogHost() {
   useEffect(() => {
     if (d) {
       a.setValue(0);
-      Animated.timing(a, { toValue: 1, duration: 220, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
+      Animated.timing(a, { toValue: 1, duration: DUR.small, easing: EASE.out, useNativeDriver: true }).start();
     }
   }, [d, a]);
   if (!d) return null;
   const close = (b?: DialogButton) => {
-    Animated.timing(a, { toValue: 0, duration: 140, useNativeDriver: true }).start(() => {
+    Animated.timing(a, { toValue: 0, duration: DUR.small, easing: EASE.in, useNativeDriver: true }).start(() => {
       set(null);
       b?.onPress?.();
     });

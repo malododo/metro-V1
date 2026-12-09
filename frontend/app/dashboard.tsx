@@ -66,7 +66,7 @@ import { objectConfirm } from "@/src/phoneAlarm";
 import { sortByNext, daysUntil, whenLabel } from "@/src/birthdays";
 import { usePlace } from "@/src/usePlace";
 import { departureSentence, haptic, reduceMotionNow, useA11y } from "@/src/a11y";
-import { move, spring } from "@/src/motion";
+import { DUR, EASE, move, spring, SPRING } from "@/src/motion";
 
 type UiState = "ok" | "no_metro" | "offline" | "nowifi" | "network";
 
@@ -168,7 +168,7 @@ export default function Dashboard() {
   useFocusEffect(
     useCallback(() => {
       setFocused(true);
-      spring(spin, { toValue: 0, useNativeDriver: true, speed: 8, bounciness: 6 }).start();
+      spring(spin, { toValue: 0, useNativeDriver: true, ...SPRING }).start();
       return () => setFocused(false);
     }, [spin]),
   );
@@ -1420,7 +1420,7 @@ function Around({ embedded = false }: { embedded?: boolean }) {
     storage.getItem("around_open", "").then((v) => setOpen(String(v) === "1")).catch(() => undefined);
   }, []);
   const toggle = () => {
-    if (Platform.OS !== "web") LayoutAnimation.configureNext(LayoutAnimation.create(220, LayoutAnimation.Types.easeInEaseOut, LayoutAnimation.Properties.opacity));
+    if (Platform.OS !== "web") LayoutAnimation.configureNext(LayoutAnimation.create(DUR.small, LayoutAnimation.Types.easeInEaseOut, LayoutAnimation.Properties.opacity));
     haptic("select");
     setOpen((o) => {
       storage.setItem("around_open", o ? "0" : "1").catch(() => undefined);
@@ -1616,12 +1616,14 @@ function AlertBanner({ a, onOpen, onClose }: { a: any; onOpen: () => void; onClo
   );
 }
 
-function Appear({ children, delay }: { children: React.ReactNode; delay: number }) {
+// V13 (point 20, épuré) : une seule entrée douce pour tout ce qui arrive ensemble — plus de décalage d'une carte à
+// l'autre (« delay » est gardé pour ne rien casser, mais ignoré) ; un fondu et 6 points de montée, en 0,3 s
+function Appear({ children }: { children: React.ReactNode; delay?: number }) {
   const a = useRef(new Animated.Value(0)).current;
   useEffect(() => {
-    move(a, { toValue: 1, duration: 380, delay, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
-  }, [a, delay]);
-  return <Animated.View style={{ opacity: a, transform: [{ translateY: a.interpolate({ inputRange: [0, 1], outputRange: [12, 0] }) }] }}>{children}</Animated.View>;
+    move(a, { toValue: 1, duration: DUR.open, easing: EASE.out, useNativeDriver: true }).start();
+  }, [a]);
+  return <Animated.View style={{ opacity: a, transform: [{ translateY: a.interpolate({ inputRange: [0, 1], outputRange: [6, 0] }) }] }}>{children}</Animated.View>;
 }
 
 // V11 suite, point 7 (proposé) : le dessin ou la photo qui est sur l'objet, en petit, dans son cadre en noyer
@@ -1653,7 +1655,7 @@ function ShortcutTile({ icon, label, state, color, on, onPress, onLongPress, tes
   const a = useRef(new Animated.Value(on ? 1 : 0)).current;
   useEffect(() => {
     // V11 (Q05) : un fondu d'opacité (sur le fil natif) au lieu d'un mélange de couleurs (sur le fil JavaScript)
-    Animated.timing(a, { toValue: on ? 1 : 0, duration: 200, useNativeDriver: true }).start();
+    Animated.timing(a, { toValue: on ? 1 : 0, duration: DUR.small, useNativeDriver: true }).start();
   }, [on, a]);
   return (
     <PressableScale testID={testID} onPress={onPress} onLongPress={onLongPress} style={[s.sc, { backgroundColor: g.card }]} scaleTo={0.96} accessibilityLabel={`${t(label)}, ${t(state)}`}>

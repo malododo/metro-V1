@@ -8,7 +8,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import RA, { FadeIn, FadeOut, LayoutAnimationConfig, LinearTransition } from "react-native-reanimated";
 import { haptic, reduceMotionNow } from "@/src/a11y";
-import { DUR } from "@/src/motion";
+import { DUR, EASE } from "@/src/motion";
 import { stillFrame } from "@/src/motion";
 import { OfflineStrip } from "@/src/components/OfflineStrip";
 import { ScrollLock } from "@/src/components/ScrollLock";
@@ -46,21 +46,9 @@ export const TINT = {
 const Cascade = React.createContext<{ born: number; next: () => number } | null>(null);
 const CASCADE_MS = 30;
 function CascadeItem({ children }: { children: React.ReactNode }) {
-  const c = React.useContext(Cascade);
-  const [a] = useState(() => {
-    const t = stillFrame("cascadeT"); // banc d'essai : la cascade arrêtée t ms après l'ouverture
-    if (c && t != null) {
-      const p = Math.max(0, Math.min(1, (t - Math.min(c.next(), 14) * CASCADE_MS) / 260));
-      return { v: new Animated.Value(1 - Math.pow(1 - p, 3)), delay: -1 };
-    }
-    if (!c || (globalThis as any).__STATIC || Date.now() - c.born > 600 || reduceMotionNow()) return null;
-    return { v: new Animated.Value(0), delay: Math.min(c.next(), 14) * CASCADE_MS };
-  });
-  useEffect(() => {
-    if (a && a.delay >= 0) Animated.timing(a.v, { toValue: 1, duration: 260, delay: a.delay, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
-  }, [a]);
-  if (!a) return <View>{children}</View>;
-  return <Animated.View style={{ opacity: a.v.interpolate({ inputRange: [0, 1], outputRange: [0, 1] }), transform: [{ translateY: a.v.interpolate({ inputRange: [0, 1], outputRange: [10, 0] }) }] }}>{children}</Animated.View>;
+  // V13 (point 20, épuré) : plus de cascade ligne par ligne. La page arrive d'un seul mouvement (celui de la page
+  // elle-même) ; trois animations l'une sur l'autre (la page, son contenu, chaque ligne) faisaient brouillon.
+  return <View>{children}</View>;
 }
 
 export function Group({ title, footer, children, testID }: { title?: string; footer?: string; children: React.ReactNode; testID?: string }) {
@@ -265,7 +253,7 @@ export function PopMenu<T extends string | number>({
   useEffect(() => {
     if (anchor) {
       a.setValue(0);
-      Animated.timing(a, { toValue: 1, duration: 170, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
+      Animated.timing(a, { toValue: 1, duration: DUR.small, easing: EASE.out, useNativeDriver: true }).start();
     }
   }, [anchor, a]);
   if (!anchor) return null;
@@ -405,11 +393,8 @@ function FullPage({ title, back = "Réglages", children, testID, right, bleed, l
   const lift = useKeyboardLift(focused);
   // 6.0 : le contenu s'installe en douceur à l'ouverture (léger fondu, il monte de quelques points), après le titre
   // 10.0 : les lignes des groupes arrivent en cascade (CascadeItem) ; « Réduire les animations » : rien ne bouge
-  const [still] = useState(() => !!(globalThis as any).__STATIC || reduceMotionNow());
-  const enter = useRef(new Animated.Value(still ? 1 : 0)).current;
-  React.useEffect(() => {
-    if (!still) Animated.timing(enter, { toValue: 1, duration: 320, delay: 40, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
-  }, [enter, still]);
+  // V13 (point 20, épuré) : le contenu ne fond plus et ne monte plus après coup : il arrive avec la page qui glisse
+  const enter = useRef(new Animated.Value(1)).current;
   const [cascade] = useState(() => {
     let n = 0;
     return { born: Date.now(), next: () => n++ };

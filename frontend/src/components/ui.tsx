@@ -9,7 +9,7 @@ import type { Line } from "@/src/api";
 import { t } from "@/src/i18n";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
 import { haptic, reduceMotionNow } from "@/src/a11y";
-import { DUR, spring } from "@/src/motion";
+import { DUR, EASE, spring, SPRING } from "@/src/motion";
 
 // Bouton qui s'enfonce un peu sous le doigt et revient avec un léger rebond (comme sur iPhone)
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
@@ -40,7 +40,7 @@ export function PressableScale({
   const to = (v: number) =>
     !reduceMotionNow() &&
     (v === 1
-      ? Animated.spring(a, { toValue: 1, useNativeDriver: true, speed: 40, bounciness: 8 })
+      ? Animated.spring(a, { toValue: 1, useNativeDriver: true, ...SPRING })
       : Animated.timing(a, { toValue: v, duration: DUR.press, useNativeDriver: true })
     ).start();
   return (
@@ -127,7 +127,7 @@ export function Toggle({ value, onChange, testID }: { value: boolean; onChange: 
   const s = useStyles();
   const x = useRef(new Animated.Value(value ? 20 : 0)).current;
   useEffect(() => {
-    Animated.timing(x, { toValue: value ? 20 : 0, duration: 180, useNativeDriver: true }).start();
+    Animated.timing(x, { toValue: value ? 20 : 0, duration: DUR.small, easing: EASE.out, useNativeDriver: true }).start();
   }, [value, x]);
   return (
     <Pressable
@@ -165,7 +165,7 @@ export function Segmented<T extends string>({
   const idx = Math.max(0, options.findIndex((o) => o.value === value));
   const x = useRef(new Animated.Value(idx)).current;
   useEffect(() => {
-    spring(x, { toValue: idx, useNativeDriver: true, speed: 16, bounciness: 5 }).start();
+    spring(x, { toValue: idx, useNativeDriver: true, ...SPRING }).start();
   }, [idx, x]);
   const segW = w ? (w - 6) / options.length : 0;
   const last = Math.max(1, options.length - 1);

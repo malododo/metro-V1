@@ -3,6 +3,7 @@
 // (Changer, Modifier l'accueil, Retirer) et l'arc blanc du coin. Tirer l'arc (ou toucher − et +) change la taille :
 // le flou part, une pastille « Large · 2 places » reste au-dessus du raccourci, « Plus de place : retirez-en un » si ça
 // ne tient pas. Toucher à côté (ou retour) ferme tout.
+import { DUR } from "@/src/motion";
 import Lucide from "@react-native-vector-icons/lucide";
 import React, { useEffect, useRef, useState } from "react";
 import { BackHandler, Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
@@ -34,7 +35,7 @@ export function TileFocusLayer() {
   const phase = focus?.phase ?? null;
   useEffect(() => {
     appear.value = 0;
-    if (phase) appear.value = reduceMotionNow() ? 1 : withTiming(1, { duration: 200 });
+    if (phase) appear.value = reduceMotionNow() ? 1 : withTiming(1, { duration: DUR.small });
   }, [phase, focus?.key, appear]);
   useEffect(() => {
     if (!focus) return;
@@ -83,8 +84,8 @@ export function TileFocusLayer() {
       cy.value = cy.value + ty.value;
       tx.value = 0;
       ty.value = 0;
-      cx.value = withTiming(goalX.value, { duration: 200 });
-      cy.value = withTiming(goalY.value, { duration: 200 });
+      cx.value = withTiming(goalX.value, { duration: DUR.small });
+      cy.value = withTiming(goalY.value, { duration: DUR.small });
       runOnJS(arcEnd)();
     },
   });
@@ -105,8 +106,8 @@ export function TileFocusLayer() {
       tx.value = 0;
       ty.value = 0;
     } else if (!holding.value) {
-      cx.value = withTiming(goal.x, { duration: 200 });
-      cy.value = withTiming(goal.y, { duration: 200 });
+      cx.value = withTiming(goal.x, { duration: DUR.small });
+      cy.value = withTiming(goal.y, { duration: DUR.small });
     }
   }, [goal?.x, goal?.y, focusId]); // eslint-disable-line react-hooks/exhaustive-deps
 

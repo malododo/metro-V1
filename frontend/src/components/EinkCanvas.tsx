@@ -1,6 +1,7 @@
 // L'écran Transport et les cases « Sur mesure », dessinés dans l'espace de l'écran (800 × 480 px)
 // avec exactement les mêmes positions que l'objet (esp32/metro_display/widgets_minimal.h).
 // L'aperçu de l'appli est donc fidèle au pixel près ; seules les polices diffèrent (Inter au lieu de Helvetica / Logisoso).
+import { SPRING } from "@/src/motion";
 import Lucide from "@react-native-vector-icons/lucide";
 import React from "react";
 import { Animated, Text, View } from "react-native";
@@ -1534,7 +1535,7 @@ function Slide({ id, left, top, lift, children }: { id: string; left: number; to
     if (from) SETTLE.delete(id);
     if (p.left !== left || p.top !== top || from) {
       a.setValue(from ?? { x: p.left - left, y: p.top - top });
-      Animated.spring(a, { toValue: { x: 0, y: 0 }, useNativeDriver: true, speed: 18, bounciness: 4 }).start();
+      Animated.spring(a, { toValue: { x: 0, y: 0 }, useNativeDriver: true, ...SPRING }).start();
     }
     prev.current = { left, top };
   }, [left, top, id, a]);

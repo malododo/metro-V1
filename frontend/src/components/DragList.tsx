@@ -1,6 +1,7 @@
 // Liste qu'on réordonne au doigt (7.0), comme l'écran « Modifier » d'iOS : on attrape la poignée ≡ d'une ligne, elle se
 // soulève et suit le doigt, les autres glissent pour lui faire la place ; on la lâche, l'ordre est enregistré. Les
 // lignes peuvent avoir des hauteurs différentes (mesurées). Pendant le geste, la page ne défile plus (ScrollLock).
+import { SPRING } from "@/src/motion";
 import Lucide from "@react-native-vector-icons/lucide";
 import React, { useContext, useMemo, useRef, useState } from "react";
 import { Animated, PanResponder, useWindowDimensions, View } from "react-native";
@@ -66,7 +67,7 @@ export function DragList<T>({ items, keyOf, render, onOrder, separator, keepSepa
     keys.forEach((k, j) => {
       if (j === from) return;
       const v = from < to && j > from && j <= to ? -hh : from > to && j < from && j >= to ? hh : 0;
-      Animated.spring(shiftOf(k), { toValue: v, useNativeDriver: false, speed: 22, bounciness: 4 }).start();
+      Animated.spring(shiftOf(k), { toValue: v, useNativeDriver: false, ...SPRING }).start();
     });
   };
 
@@ -142,7 +143,7 @@ export function DragList<T>({ items, keyOf, render, onOrder, separator, keepSepa
       else for (let j = to; j < from; j++) target -= heights.current[keys[j]] ?? 64;
     }
     const heldKey = keys[from];
-    Animated.spring(shiftOf(heldKey), { toValue: target, useNativeDriver: false, speed: 24, bounciness: 3 }).start(() => {
+    Animated.spring(shiftOf(heldKey), { toValue: target, useNativeDriver: false, ...SPRING }).start(() => {
       if (commit && to !== from) {
         const next = [...keys];
         const [k] = next.splice(from, 1);

@@ -5,6 +5,7 @@
 // visible au-dessus de la fiche et ses lignes qui ressortent, retour à la vue d'avant en fermant la fiche).
 // Le doigt, le zoom et le défilement passent directement par le téléphone : la fluidité de Google Maps ou de Plans.
 // Utilisée seulement si l'APK contient le moteur natif (nativeMapAvailable) et que le Labo ne demande pas l'ancienne.
+import { SPRING } from "@/src/motion";
 import React, { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
 import { Animated, Platform, StyleSheet, Text, View } from "react-native";
 import Svg, { Circle, Path } from "react-native-svg";
@@ -628,7 +629,7 @@ export const NativeMap = forwardRef<VectorMapHandle, VectorMapProps>(function Na
 function Pin({ color }: { color: string }) {
   const a = useRef(new Animated.Value(0)).current;
   useEffect(() => {
-    Animated.spring(a, { toValue: 1, damping: 9, stiffness: 180, mass: 0.7, useNativeDriver: true }).start();
+    Animated.spring(a, { toValue: 1, ...SPRING, useNativeDriver: true }).start();
   }, [a]);
   return (
     <Animated.View style={{ opacity: a, transform: [{ translateY: a.interpolate({ inputRange: [0, 1], outputRange: [-26, 0] }) }, { scale: a.interpolate({ inputRange: [0, 1], outputRange: [0.7, 1] }) }] }}>

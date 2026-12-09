@@ -7,6 +7,7 @@
 // (Android), les barres du système s'effacent ; papier le jour, encre la nuit, et si on veut une veilleuse : seulement
 // l'heure, en gris sur noir. Pour les écrans OLED, le contenu se décale de quelques pixels chaque minute.
 // Les boutons s'effacent d'eux-mêmes ; on touche pour les revoir. Se règle dans Réglages › Mode tableau.
+import { DUR } from "@/src/motion";
 import Lucide from "@react-native-vector-icons/lucide";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import React, { useEffect, useRef, useState } from "react";
@@ -35,7 +36,7 @@ export default function Board() {
   // les boutons s'effacent au bout de 5 s ; un toucher les rappelle
   const poke = () => {
     setChrome(true);
-    Animated.timing(fade, { toValue: 1, duration: 180, useNativeDriver: true }).start();
+    Animated.timing(fade, { toValue: 1, duration: DUR.small, useNativeDriver: true }).start();
     clearTimeout(hideT.current);
     if (STATIC) return;
     hideT.current = setTimeout(() => Animated.timing(fade, { toValue: 0, duration: 600, useNativeDriver: true }).start(() => setChrome(false)), 5000);

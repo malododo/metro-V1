@@ -1,3 +1,4 @@
+import { DUR, EASE } from "@/src/motion";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { useFonts } from "expo-font";
 import * as Notifications from "expo-notifications";
@@ -80,7 +81,7 @@ function ThemedStack() {
       return;
     }
     veil.setValue(1);
-    Animated.timing(veil, { toValue: 0, duration: 380, delay: 90, useNativeDriver: true }).start();
+    Animated.timing(veil, { toValue: 0, duration: DUR.open, delay: 90, easing: EASE.out, useNativeDriver: true }).start();
     const back = (globalThis as any).__afterLang as string | undefined;
     (globalThis as any).__afterLang = undefined;
     // seulement si le redessin a perdu la page (sinon on l'ouvrirait deux fois)
@@ -101,7 +102,7 @@ function ThemedStack() {
               contentStyle: { backgroundColor: colors.surface },
               // V12 (point 18) : une page ouverte depuis un raccourci (« via=tile ») arrive en fondu, par-dessus la carte
               // qui a grandi depuis le raccourci (src/components/OpenFrom.tsx)
-              animation: reduce || route.params?.via === "tile" ? "fade" : "slide_from_right",
+              animation: reduce || route.params?.via === "tile" ? "fade" : "ios_from_right", // V13 (point 20) : façon iOS — la page arrive de la droite, l’ancienne recule un peu
               animationDuration: DUR_OPEN,
               freezeOnBlur: true,
             })}

@@ -6,7 +6,7 @@ import { Animated, Easing, StyleProp, TextStyle, View } from "react-native";
 
 import { useReduceMotion } from "@/src/a11y";
 import { Text } from "@/src/components/TText";
-import { stillFrame } from "@/src/motion";
+import { DUR, EASE, stillFrame } from "@/src/motion";
 
 export function Rolling({ value, style, testID }: { value: string | number; style?: StyleProp<TextStyle>; testID?: string }) {
   const reduce = useReduceMotion();
@@ -29,7 +29,7 @@ export function Rolling({ value, style, testID }: { value: string | number; styl
     setPrev(old);
     k.setValue(0);
     const done = setTimeout(() => setPrev(null), 600);
-    Animated.timing(k, { toValue: 1, duration: 420, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start(() => {
+    Animated.timing(k, { toValue: 1, duration: DUR.open, easing: EASE.out, useNativeDriver: true }).start(() => {
       clearTimeout(done);
       setPrev(null);
     });

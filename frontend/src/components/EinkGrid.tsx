@@ -1,5 +1,6 @@
 // Aperçu de l'écran Transport / « Sur mesure » : le dessin de l'objet (EinkCanvas, 800 × 480 px) mis à l'échelle.
 // numbered : affiche le numéro de chaque case (éditeur « Sur mesure ») ; selected : la case en cours de réglage.
+import { DUR, SPRING } from "@/src/motion";
 import Lucide from "@react-native-vector-icons/lucide";
 import { useQuery } from "@tanstack/react-query";
 import React, { useContext, useMemo, useRef, useState } from "react";
@@ -192,7 +193,7 @@ export function EinkGrid({
       const kind = st.kind;
       setDrag((d) => (d ? { ...d, target: st.origin ?? d.target, plan: null, ok: true } : d));
       const v = kind === "move" ? pan : grow;
-      Animated.spring(v, { toValue: { x: 0, y: 0 }, useNativeDriver: kind === "move", speed: 20, bounciness: 6 }).start(() => reset());
+      Animated.spring(v, { toValue: { x: 0, y: 0 }, useNativeDriver: kind === "move", ...SPRING }).start(() => reset());
     };
     const update = (dx: number, dy: number) => {
       if (!st.origin) return;
@@ -204,7 +205,7 @@ export function EinkGrid({
       st.plan = sameRect(tg, st.origin) ? null : planLayout(boxes(), tg.id, tg);
       const ok = sameRect(tg, st.origin) || !!st.plan;
       // les autres cases glissent vers leur nouvelle place (au lieu de sauter)
-      if (Platform.OS !== "web") LayoutAnimation.configureNext(LayoutAnimation.create(170, LayoutAnimation.Types.easeInEaseOut, LayoutAnimation.Properties.opacity));
+      if (Platform.OS !== "web") LayoutAnimation.configureNext(LayoutAnimation.create(DUR.small, LayoutAnimation.Types.easeInEaseOut, LayoutAnimation.Properties.opacity));
       setDrag({ id: tg.id, kind: st.kind, target: tg, plan: st.plan, ok });
       haptic("select");
     };

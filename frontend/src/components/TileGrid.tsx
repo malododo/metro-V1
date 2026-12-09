@@ -8,6 +8,7 @@
 // - « Modifier l'accueil » : un cadre et un « − » sur chaque tuile, un « + » dans les places libres (seul endroit où
 //   l'on ajoute), on glisse directement ; toucher une tuile montre son arc et − / +.
 // Le placement (sans trou, 8 places au plus…) vient de src/tileGrid.ts, testé à part.
+import { DUR } from "@/src/motion";
 import Lucide from "@react-native-vector-icons/lucide";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
@@ -24,7 +25,7 @@ import { fonts, useTheme } from "@/src/theme";
 export type Frame = { x: number; y: number; w: number; h: number };
 type Box = Frame;
 // V13 (point 11) : une animation épurée : les raccourcis glissent à leur place en 0,22 s et s'arrêtent net, sans rebond
-const SETTLE = { duration: 220, easing: Easing.out(Easing.cubic) };
+const SETTLE = { duration: DUR.small, easing: Easing.out(Easing.cubic) }; // V13 (point 20) : la vitesse « petit changement »
 
 export type TileGridProps<K extends string> = {
   owner: TileOwner;
