@@ -144,6 +144,9 @@ const FIXES12: { since: string; text: string; detail: string }[] = [
   { since: "12.5.19", text: "Le programme de l’objet se télécharge de nouveau", detail: "« Programme à téléverser » donnait un fichier incomplet depuis les cadrans 1900 : il est de nouveau complet." },
   { since: "12.5.19", text: "Changer la taille d’un raccourci, comme sur HyperOS", detail: "La case suit le doigt en continu, puis se pose sur la grille. L’arc reste sur la case, même si la page défile." },
   { since: "12.5.19", text: "Des cadrans dans leur vrai cadre", detail: "Les vignettes ont le même cadre en noyer que l’accueil, et « Ajouter » parle toujours du cadran affiché. En entrant dans Affichage, l’aperçu ne saute plus." },
+  { since: "12.5.20", text: "Deux nouveaux cadrans 1900", detail: "La plaque : l’heure sur la plaque émaillée d’une station. L’indicateur : une ampoule s’allume toutes les 5 minutes. Sur l’objet, avec la mise à jour du programme n°54." },
+  { since: "12.5.20", text: "Installer le programme, pas à pas", detail: "L’objet › Installer le programme : depuis le navigateur ou avec Arduino. La page passe au vert dès que l’objet se connecte." },
+  { since: "12.5.20", text: "Raccourcis façon widgets HyperOS, et la vitesse des animations", detail: "Pour changer la taille, un cadre suit le doigt et le raccourci change par crans. Accessibilité › Vitesse des animations. Widgets passe dans Mes transports." },
 ];
 // « 12.0.3 » comparé à « 12.0 » : nombre par nombre (une version illisible, ou d'avant la V12 : tout est montré)
 const vnum = (v: string) => (/^\d+(\.\d+)*$/.test(v) ? v.split(".").map(Number) : null);

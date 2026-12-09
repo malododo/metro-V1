@@ -3854,5 +3854,11 @@ const T: Record<string, string> = {
   "Douce": "Ήπια",
   "Lente": "Αργή",
   "Vitesse des animations": "Ταχύτητα κινούμενων εικόνων",
+  "Deux nouveaux cadrans 1900": "Δύο νέα καντράν 1900",
+  "La plaque : l’heure sur la plaque émaillée d’une station. L’indicateur : une ampoule s’allume toutes les 5 minutes. Sur l’objet, avec la mise à jour du programme n°54.": "Η πινακίδα: η ώρα στη σμαλτωμένη πινακίδα ενός σταθμού. Ο δείκτης: μια λάμπα ανάβει κάθε 5 λεπτά. Στη συσκευή, με την ενημέρωση προγράμματος αρ. 54.",
+  "Installer le programme, pas à pas": "Εγκατάσταση προγράμματος βήμα βήμα",
+  "L’objet › Installer le programme : depuis le navigateur ou avec Arduino. La page passe au vert dès que l’objet se connecte.": "Συσκευή › Εγκατάσταση προγράμματος: από τον browser ή με Arduino. Η σελίδα γίνεται πράσινη μόλις συνδεθεί η συσκευή.",
+  "Raccourcis façon widgets HyperOS, et la vitesse des animations": "Συντομεύσεις σαν τα widgets του HyperOS και ταχύτητα κινούμενων εικόνων",
+  "Pour changer la taille, un cadre suit le doigt et le raccourci change par crans. Accessibilité › Vitesse des animations. Widgets passe dans Mes transports.": "Για αλλαγή μεγέθους, ένα πλαίσιο ακολουθεί το δάχτυλο και η συντόμευση αλλάζει σε βήματα. Προσβασιμότητα › Ταχύτητα κινούμενων εικόνων. Τα widgets μεταφέρθηκαν στις Μετακινήσεις μου.",
 };
 export default T;

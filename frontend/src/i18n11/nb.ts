@@ -3854,5 +3854,11 @@ const T: Record<string, string> = {
   "Douce": "Myk",
   "Lente": "Sakte",
   "Vitesse des animations": "Animasjonshastighet",
+  "Deux nouveaux cadrans 1900": "To nye 1900-urskiver",
+  "La plaque : l’heure sur la plaque émaillée d’une station. L’indicateur : une ampoule s’allume toutes les 5 minutes. Sur l’objet, avec la mise à jour du programme n°54.": "Skiltet: klokka på en stasjons emaljeskilt. Viseren: en pære tennes hvert 5. minutt. På enheten med programoppdatering nr. 54.",
+  "Installer le programme, pas à pas": "Installer programmet, steg for steg",
+  "L’objet › Installer le programme : depuis le navigateur ou avec Arduino. La page passe au vert dès que l’objet se connecte.": "Enhet › Installer programmet: fra nettleseren eller med Arduino. Siden blir grønn så snart enheten kobler til.",
+  "Raccourcis façon widgets HyperOS, et la vitesse des animations": "Snarveier som HyperOS-widgeter, og animasjonshastighet",
+  "Pour changer la taille, un cadre suit le doigt et le raccourci change par crans. Accessibilité › Vitesse des animations. Widgets passe dans Mes transports.": "For å endre størrelse følger en ramme fingeren, og snarveien endres i trinn. Tilgjengelighet › Animasjonshastighet. Widgeter er flyttet til Min transport.",
 };
 export default T;

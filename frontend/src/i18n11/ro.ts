@@ -3854,5 +3854,11 @@ const T: Record<string, string> = {
   "Douce": "Lină",
   "Lente": "Lentă",
   "Vitesse des animations": "Viteza animațiilor",
+  "Deux nouveaux cadrans 1900": "Două cadrane 1900 noi",
+  "La plaque : l’heure sur la plaque émaillée d’une station. L’indicateur : une ampoule s’allume toutes les 5 minutes. Sur l’objet, avec la mise à jour du programme n°54.": "Plăcuța: ora pe plăcuța emailată a unei stații. Indicatorul: un bec se aprinde la fiecare 5 minute. Pe obiect, cu actualizarea programului nr. 54.",
+  "Installer le programme, pas à pas": "Instalează programul, pas cu pas",
+  "L’objet › Installer le programme : depuis le navigateur ou avec Arduino. La page passe au vert dès que l’objet se connecte.": "Obiect › Instalează programul: din browser sau cu Arduino. Pagina devine verde imediat ce obiectul se conectează.",
+  "Raccourcis façon widgets HyperOS, et la vitesse des animations": "Scurtături ca widgeturile HyperOS și viteza animațiilor",
+  "Pour changer la taille, un cadre suit le doigt et le raccourci change par crans. Accessibilité › Vitesse des animations. Widgets passe dans Mes transports.": "Pentru a schimba mărimea, un cadru urmează degetul și scurtătura se schimbă în trepte. Accesibilitate › Viteza animațiilor. Widgeturile trec la Transporturile mele.",
 };
 export default T;

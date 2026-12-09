@@ -3854,5 +3854,11 @@ const T: Record<string, string> = {
   "Douce": "Suau",
   "Lente": "Lenta",
   "Vitesse des animations": "Velocitat de les animacions",
+  "Deux nouveaux cadrans 1900": "Dues esferes 1900 noves",
+  "La plaque : l’heure sur la plaque émaillée d’une station. L’indicateur : une ampoule s’allume toutes les 5 minutes. Sur l’objet, avec la mise à jour du programme n°54.": "La placa: l’hora a la placa esmaltada d’una estació. L’indicador: una bombeta s’encén cada 5 minuts. A l’objecte, amb l’actualització del programa núm. 54.",
+  "Installer le programme, pas à pas": "Instal·la el programa, pas a pas",
+  "L’objet › Installer le programme : depuis le navigateur ou avec Arduino. La page passe au vert dès que l’objet se connecte.": "Objecte › Instal·la el programa: des del navegador o amb Arduino. La pàgina es posa verda quan l’objecte es connecta.",
+  "Raccourcis façon widgets HyperOS, et la vitesse des animations": "Dreceres com els ginys d’HyperOS i velocitat de les animacions",
+  "Pour changer la taille, un cadre suit le doigt et le raccourci change par crans. Accessibilité › Vitesse des animations. Widgets passe dans Mes transports.": "Per canviar la mida, un marc segueix el dit i la drecera canvia per passos. Accessibilitat › Velocitat de les animacions. Ginys passa a Els meus transports.",
 };
 export default T;

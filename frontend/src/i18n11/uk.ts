@@ -3854,5 +3854,11 @@ const T: Record<string, string> = {
   "Douce": "Плавна",
   "Lente": "Повільна",
   "Vitesse des animations": "Швидкість анімацій",
+  "Deux nouveaux cadrans 1900": "Два нові циферблати 1900",
+  "La plaque : l’heure sur la plaque émaillée d’une station. L’indicateur : une ampoule s’allume toutes les 5 minutes. Sur l’objet, avec la mise à jour du programme n°54.": "Табличка: час на емальованій табличці станції. Покажчик: кожні 5 хвилин загоряється лампочка. На пристрої — з оновленням програми № 54.",
+  "Installer le programme, pas à pas": "Встановлення програми крок за кроком",
+  "L’objet › Installer le programme : depuis le navigateur ou avec Arduino. La page passe au vert dès que l’objet se connecte.": "Пристрій › Встановити програму: через браузер або Arduino. Сторінка стає зеленою, щойно пристрій підключиться.",
+  "Raccourcis façon widgets HyperOS, et la vitesse des animations": "Ярлики як віджети HyperOS і швидкість анімацій",
+  "Pour changer la taille, un cadre suit le doigt et le raccourci change par crans. Accessibilité › Vitesse des animations. Widgets passe dans Mes transports.": "Під час зміни розміру рамка йде за пальцем, а ярлик змінюється кроками. Доступність › Швидкість анімацій. Віджети перенесено до «Мій транспорт».",
 };
 export default T;

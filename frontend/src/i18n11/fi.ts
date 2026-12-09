@@ -3854,5 +3854,11 @@ const T: Record<string, string> = {
   "Douce": "Pehmeä",
   "Lente": "Hidas",
   "Vitesse des animations": "Animaatioiden nopeus",
+  "Deux nouveaux cadrans 1900": "Kaksi uutta 1900-kellotaulua",
+  "La plaque : l’heure sur la plaque émaillée d’une station. L’indicateur : une ampoule s’allume toutes les 5 minutes. Sur l’objet, avec la mise à jour du programme n°54.": "Kyltti: aika aseman emalikyltissä. Osoitin: lamppu syttyy 5 minuutin välein. Laitteessa ohjelmapäivityksellä nro 54.",
+  "Installer le programme, pas à pas": "Ohjelman asennus vaihe vaiheelta",
+  "L’objet › Installer le programme : depuis le navigateur ou avec Arduino. La page passe au vert dès que l’objet se connecte.": "Laite › Asenna ohjelma: selaimesta tai Arduinolla. Sivu muuttuu vihreäksi heti, kun laite yhdistää.",
+  "Raccourcis façon widgets HyperOS, et la vitesse des animations": "Pikakuvakkeet kuin HyperOS-widgetit ja animaatioiden nopeus",
+  "Pour changer la taille, un cadre suit le doigt et le raccourci change par crans. Accessibilité › Vitesse des animations. Widgets passe dans Mes transports.": "Kokoa muutettaessa kehys seuraa sormea ja pikakuvake muuttuu askelittain. Saavutettavuus › Animaatioiden nopeus. Widgetit siirtyivät kohtaan Omat kulkuyhteydet.",
 };
 export default T;
