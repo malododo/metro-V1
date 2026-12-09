@@ -626,8 +626,15 @@ localStorage.setItem("around_open", {json.dumps(json.dumps("0"))});
             page.goto(f"{APP}/dashboard", wait_until="load", timeout=90000)
             page.wait_for_timeout(7000)
             tap(page, "home-tab-telephone", 2500)
-            el = page.locator("[data-testid^='phone-']").filter(has=page.locator("svg")).first
-            bb = el.bounding_box()
+            page.wait_for_timeout(3000)
+            bb = page.evaluate("""() => {
+                const els = [...document.querySelectorAll("[data-testid^='phone-']")]
+                  .filter(e => !/^phone-(scroll|block|line)/.test(e.dataset.testid));
+                for (const e of els) { const r = e.getBoundingClientRect();
+                  if (r.width > 60 && r.height > 50 && r.top > 80 && r.bottom < innerHeight - 40) return {x: r.x, y: r.y, width: r.width, height: r.height}; }
+                return null; }""")
+            if not bb:
+                shot(page, "v13resize-0-ecran", "Raccourci introuvable : l'écran tel quel")
             if bb:
                 page.mouse.move(bb["x"] + bb["width"] / 2, bb["y"] + bb["height"] / 2)
                 page.mouse.down()
