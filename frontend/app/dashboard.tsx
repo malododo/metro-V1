@@ -228,8 +228,13 @@ export default function Dashboard() {
   // et la roue sur l'heure et la batterie). Une fois la page défilée, la barre d'état prend la couleur du bandeau.
   const [underBar, setUnderBar] = useState<[boolean, boolean]>([false, false]);
   const underRef = useRef<[boolean, boolean]>([false, false]);
+  // V13 (09/12, Malo) : la bande sous l'heure (en haut) n'apparaît qu'une fois le bandeau entièrement passé dessous.
+  // Avant, elle se posait dès 2 points de défilement, d'une couleur unie : elle coupait le grand rond clair du bandeau,
+  // et sur Mes transports elle était plus foncée que le haut du dégradé — une ligne nette en haut des deux accueils.
+  const bandH = useRef<[number, number]>([0, 0]);
   const noteTop = (i: number, y: number) => {
-    const u = y > 2;
+    const h = bandH.current[i];
+    const u = h > 0 ? y > h - insets.top - 1 : y > 2;
     if (underRef.current[i] === u) return;
     underRef.current = (i === 0 ? [u, underRef.current[1]] : [underRef.current[0], u]) as [boolean, boolean];
     setUnderBar(underRef.current);
@@ -711,6 +716,9 @@ export default function Dashboard() {
   const screenPage = (
     <>
           <ScreenPager
+            onBandLayout={(h) => {
+              bandH.current[0] = h;
+            }}
             pullGate={pullGate}
             palette={bandPalette}
             header={
@@ -941,7 +949,13 @@ export default function Dashboard() {
         <Appear delay={60}>
           {/* l'itinéraire au centre de la page : « Où allez-vous ? », vos lieux et vos trajets favoris en un toucher */}
           {/* V10.5 (version C) : un bandeau à la couleur de l'appli, la recherche en pilule blanche */}
-          <View style={[s.goCard, { backgroundColor: colors.brandPrimary, overflow: "hidden" }, band && [s.goBand, { paddingTop: insets.top }]]} testID="phone-journey-card">
+          <View
+            style={[s.goCard, { backgroundColor: colors.brandPrimary, overflow: "hidden" }, band && [s.goBand, { paddingTop: insets.top }]]}
+            testID="phone-journey-card"
+            onLayout={(e) => {
+              bandH.current[1] = e.nativeEvent.layout.y + e.nativeEvent.layout.height;
+            }}
+          >
             {band ? (
               <>
                 {/* V10.5 (maquette C3) : dégradé de la couleur de l'appli, du plus clair en haut au plus foncé en bas */}
@@ -1157,7 +1171,7 @@ export default function Dashboard() {
                 {i === 0 ? screenPage : phonePage}
               </PullScroll>
               {inBand && underBar[i] ? (
-                <View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, height: insets.top, backgroundColor: i === 0 ? bandPalette.bandTop : colors.brandPrimary }} testID={`status-backdrop-${i}`} />
+                <View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, height: insets.top, backgroundColor: i === 0 ? bandPalette.bandBottom : mixHex(colors.brandPrimary, "#000000", 0.1) }} testID={`status-backdrop-${i}`} />
               ) : null}
             </View>
           );

@@ -27,7 +27,7 @@ const BLEED = 16;
 export const PILL_H = 44; // hauteur de la pilule : la moitié déborde du bandeau
 const PILL_PAD = 3; // marge entre la pilule et son onglet choisi
 
-export function ScreenPager({ mode, onChange, renderPage, between, header, topInset = 0, testID, palette, pullGate }: {
+export function ScreenPager({ mode, onChange, renderPage, between, header, topInset = 0, testID, palette, pullGate, onBandLayout }: {
   mode: DisplayMode;
   onChange: (m: DisplayMode) => void; // une page posée (glissement ou onglet)
   renderPage: (m: DisplayMode) => React.ReactNode;
@@ -36,6 +36,7 @@ export function ScreenPager({ mode, onChange, renderPage, between, header, topIn
   topInset?: number; // la zone de la barre d'état, au-dessus de l'en-tête
   testID?: string;
   palette?: BandPalette; // V11 suite, point 8 : les couleurs de la ligne en tête (sinon le vert Guimard)
+  onBandLayout?: (bottom: number) => void; // V13 : le bas du bandeau, pour la bande sous l'heure
   pullGate?: PullGate; // V12.5.6 : le doigt sur l'aperçu retient « tirer pour mettre à jour » (sauf geste vertical)
 }) {
   const P = palette ?? GUIMARD;
@@ -183,7 +184,7 @@ export function ScreenPager({ mode, onChange, renderPage, between, header, topIn
   return (
     <View testID={testID}>
       {/* le bandeau vert : dégradé, grand rond clair en haut à droite, coins du bas arrondis ; il sort de la marge (16) */}
-      <View style={[s.band, { paddingTop: topInset }]} testID="home-band">
+      <View style={[s.band, { paddingTop: topInset }]} testID="home-band" onLayout={(e) => onBandLayout?.(e.nativeEvent.layout.y + e.nativeEvent.layout.height)}>
         <View pointerEvents="none" style={[s.bandOver, { backgroundColor: P.bandTop }]} />
         <View pointerEvents="none" style={s.bandFill}>
           <LinearGradient pointerEvents="none" colors={[P.bandTop, P.bandBottom]} style={{ flex: 1 }} />

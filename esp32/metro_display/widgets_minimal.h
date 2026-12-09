@@ -1854,55 +1854,88 @@ void drawGare(JsonDocument& d) {
     line(PX, 160, W - 2 * PX, g.isNull() ? String("Choisissez une gare dans l'appli (Transport › Style)") : String(arr ? "Aucune arrivée pour le moment" : "Aucun départ pour le moment"), F_R18);
     return;
   }
-  const int X_TRAIN = PX + 100, X_DEST = PX + 250, X_VOIE = W - PX - 186, H_ROW = 58;
+  // V13 (09/12, Malo) : les colonnes se calent sur ce qu'elles contiennent et sur la taille du texte choisie — avant,
+  // des places fixes faisaient chevaucher le nom du train et son numéro (petit texte agrandi), et le hall touchait
+  // l'état. Les rangées se partagent toute la hauteur de l'écran.
+  int nAll = rows.size() < 6 ? rows.size() : 6;
+  auto capOf = [](const uint8_t* f) { u8g2.setFont(f); return (int)u8g2.getFontAscent(); };
+  auto stOf = [](JsonObject r) {
+    int dl = r["delay"] | 0;
+    return (r["cancelled"] | false) ? String("Supprimé") : (dl > 0 ? String("+") + dl + " min" : String("À l'heure"));
+  };
+  int stW = textWidth("À l'heure", F_R14), voieW = 40, trainW = textWidth("Train", F_R14);
+  for (int i = 0; i < nAll; i++) {
+    JsonObject r = rows[i];
+    String st = stOf(r);
+    bool pill = (r["cancelled"] | false) || (r["delay"] | 0) > 0;
+    int w = pill ? textWidth(st.c_str(), F_B14) + 14 : textWidth(st.c_str(), F_R14);
+    if (w > stW) stW = w;
+    String pl = String((const char*)(r["platform"] | "")), hn = String((const char*)(r["hint"] | ""));
+    if (pl.length()) w = textWidth(pl.c_str(), F_B18) + 16;
+    else if (hn.length() && hn != "—") w = textWidth(hn.c_str(), F_R14) + 16;
+    else w = 40;
+    if (w > voieW) voieW = w;
+    w = textWidth((const char*)(r["type"] | ""), F_B14);
+    int w2 = textWidth((const char*)(r["number"] | ""), F_R14);
+    if (w2 > w) w = w2;
+    if (w > trainW) trainW = w;
+  }
+  if (trainW > 170) trainW = 170;
+  const int X_TRAIN = PX + textWidth("00:00", F_B24) + 14, X_DEST = X_TRAIN + trainW + 16, X_VOIE = W - PX - stW - 18 - voieW;
+  int area = H - 12 - reserve - 104;
+  int n = area / 52;
+  if (n > nAll) n = nAll;
+  if (n < 1) n = 1;
+  int H_ROW = area / n;
+  if (H_ROW > 76) H_ROW = 76;
   text(PX, 92, "Heure", F_R14);
   text(X_TRAIN, 92, "Train", F_R14);
   text(X_DEST, 92, arr ? "Provenance" : "Destination", F_R14);
   text(X_VOIE, 92, "Voie", F_R14);
   text(W - PX, 92, "État", F_R14, true);
-  int fit = (H - 14 - reserve - 104) / H_ROW;
-  int n = rows.size() < 6 ? rows.size() : 6;
-  if (n > fit) n = fit;
+  int cs = capOf(F_B14), gap = cs * 45 / 100 < 5 ? 5 : cs * 45 / 100;
+  int cB24 = capOf(F_B24), cB18 = capOf(F_B18), cR18 = capOf(F_R18), cR14 = capOf(F_R14);
   for (int i = 0; i < n; i++) {
     JsonObject r = rows[i];
-    int y = 104 + i * H_ROW, base = y + 38;
+    int y = 104 + i * H_ROW, mid = y + H_ROW / 2, base = mid + cB24 / 2;
     bool cancelled = r["cancelled"] | false;
     text(PX, base, r["time"] | "", F_B24);
-    line(X_TRAIN, base - 14, X_DEST - X_TRAIN - 10, String((const char*)(r["type"] | "")), F_B14);
-    line(X_TRAIN, base + 7, X_DEST - X_TRAIN - 10, String((const char*)(r["number"] | "")), F_R14);
+    int b1 = mid - (2 * cs + gap) / 2 + cs;
+    line(X_TRAIN, b1, trainW, String((const char*)(r["type"] | "")), F_B14);
+    line(X_TRAIN, b1 + cs + gap, trainW, String((const char*)(r["number"] | "")), F_R14);
     line(X_DEST, base, X_VOIE - X_DEST - 14, String((const char*)(r["dest"] | "")), F_B24);
-    // V11 (C05) : voie pas encore affichée → « ? » dans une case en pointillés, jamais une case vide.
-    // V13 (09/12) : avant la voie, le hall s'il est connu (« Hall 1 ») ; un RER ou un Transilien (jamais de voie dans
-    // la source) : un simple « — », sans case
+    // V11 (C05) : voie pas encore affichée → « ? » en pointillés ; V13 : avant la voie, le hall (« Hall 1 ») ; un RER
+    // ou un Transilien (jamais de voie dans la source) : un simple « — », sans case
     String voie = String((const char*)(r["platform"] | ""));
     String hint = String((const char*)(r["hint"] | ""));
     bool known = voie.length() > 0;
+    int bh = cB18 + 14 < 32 ? 32 : cB18 + 14, by = mid - bh / 2;
     if (!known && hint == "—") {
-      centerText(X_VOIE + 20, base - 1, hint, F_R18);
+      centerText(X_VOIE + 20, mid + cR18 / 2, hint, F_R18);
     } else {
-      bool hall = !known && hint.length() > 0;  // « Hall 1 » plus petit : il laisse la place à l'état
+      bool hall = !known && hint.length() > 0;
       if (!known) voie = hall ? hint : String("?");
       const uint8_t* vf = known ? F_B18 : (hall ? F_R14 : F_R18);
       int vw = textWidth(voie.c_str(), vf) + 16;
       if (vw < 40) vw = 40;
-      if (known) display.drawRoundRect(X_VOIE, y + 13, vw, 32, 5, INK);
-      else
+      if (known) display.drawRoundRect(X_VOIE, by, vw, bh, 5, INK);
+      else {
         for (int k = 0; k < vw; k += 6) {  // pointillés
-          display.drawFastHLine(X_VOIE + k, y + 13, 3, INK);
-          display.drawFastHLine(X_VOIE + k, y + 44, 3, INK);
+          display.drawFastHLine(X_VOIE + k, by, 3, INK);
+          display.drawFastHLine(X_VOIE + k, by + bh - 1, 3, INK);
         }
-      if (!known) for (int k = 0; k < 32; k += 6) { display.drawFastVLine(X_VOIE, y + 13 + k, 3, INK); display.drawFastVLine(X_VOIE + vw - 1, y + 13 + k, 3, INK); }
-      centerText(X_VOIE + vw / 2, base - (hall ? 3 : 1), voie, vf);
+        for (int k = 0; k < bh; k += 6) { display.drawFastVLine(X_VOIE, by + k, 3, INK); display.drawFastVLine(X_VOIE + vw - 1, by + k, 3, INK); }
+      }
+      centerText(X_VOIE + vw / 2, mid + (known ? cB18 : hall ? cR14 : cR18) / 2, voie, vf);
     }
-    int delay = r["delay"] | 0;
-    String st = cancelled ? String("Supprimé") : (delay > 0 ? String("+") + delay + " min" : String("À l'heure"));
-    if (cancelled || delay > 0) {
-      int sw = textWidth(st.c_str(), F_B14) + 14;
-      display.fillRoundRect(W - PX - sw, y + 16, sw, 26, 13, INK);
+    String st = stOf(r);
+    if (cancelled || (r["delay"] | 0) > 0) {
+      int sw = textWidth(st.c_str(), F_B14) + 14, ph = cs + 12;
+      display.fillRoundRect(W - PX - sw, mid - ph / 2, sw, ph, ph / 2, INK);
       setColors(!dk);
-      text(W - PX - 7, base - 4, st.c_str(), F_B14, true);
+      text(W - PX - 7, mid + cs / 2, st.c_str(), F_B14, true);
       setColors(dk);
-    } else text(W - PX, base - 4, st.c_str(), F_R14, true);
+    } else text(W - PX, mid + cR14 / 2, st.c_str(), F_R14, true);
     if (i < n - 1) display.fillRect(PX, y + H_ROW, W - 2 * PX, 1, INK);
   }
 }

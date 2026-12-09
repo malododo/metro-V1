@@ -595,6 +595,13 @@ localStorage.setItem("around_open", {json.dumps(json.dumps("0"))});
             page = open_page(ctx, "/reglages/transport", 9000)
             shot(page, name, f"Transport › Gare, trains : {tr}")
             page.close()
+        # V13 (09/12) : avec le texte agrandi (Taille du texte, crans 4 et 6), plus rien ne se chevauche
+        for step in (4, 6):
+            put({"transport_style": "gare", "text_step": step, "gare": {"id": "sncf:87686006", "name": "Paris Gare de Lyon", "board": "departs", "trains": "grandes"}})
+            page = open_page(ctx, "/reglages/transport", 9000)
+            shot(page, f"v13gare-5-texte-{step}", f"Gare, texte agrandi (cran {step})")
+            page.close()
+        put({"text_step": 3})
         page = open_page(ctx, "/gare?id=sncf%3A87686006&name=Paris%20Gare%20de%20Lyon", 9000)
         tap(page, "gare-trains-grandes", 7000)
         shot(page, "v13gare-4-horaires", "Horaires › Paris Gare de Lyon, Grandes lignes")

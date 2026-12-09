@@ -1457,33 +1457,54 @@ function Gare(c: Ctx, widgets: ResolvedWidget[], g: GareView | undefined, bands:
   const reserve = bandsReserve(msgOnly);
   out.push(...BandsNodes(c, msgOnly));
   if (!rows.length) return [...out, T(c, PX, 160, g ? (arr ? "Aucune arrivée pour le moment" : "Aucun départ pour le moment") : "Choisissez une gare dans l’appli (Transport › Style)", "R18", { w: W - 2 * PX })];
-  const X_TRAIN = PX + 100, X_DEST = PX + 250, X_VOIE = W - PX - 186, H_ROW = 58;
-  out.push(T(c, PX, 92, "Heure", "R14", { w: 90 }), T(c, X_TRAIN, 92, "Train", "R14", { w: 120 }), T(c, X_DEST, 92, arr ? "Provenance" : "Destination", "R14", { w: 200 }), T(c, X_VOIE, 92, "Voie", "R14", { w: 80 }), T(c, W - PX, 92, "État", "R14", { w: 80, align: "right" }));
-  const nRows = Math.min(rows.length, 6, Math.floor((SCREEN_H - 14 - reserve - 104) / H_ROW));
-  rows.slice(0, nRows).forEach((r, i) => {
+  // V13 (09/12, Malo) : les colonnes se calent sur ce qu'elles contiennent et sur la taille du texte choisie (Aspect de
+  // l'écran › Taille du texte) — avant, des places fixes faisaient chevaucher le nom du train et son numéro, et le hall
+  // touchait l'état, dès que le petit texte était agrandi. Les rangées se partagent toute la hauteur de l'écran.
+  const shown = rows.slice(0, 6);
+  const stOf = (r: (typeof rows)[number]) => (r.cancelled ? "Supprimé" : r.delay > 0 ? `+${r.delay} min` : "À l’heure");
+  const stW = Math.max(textW("À l’heure", "R14"), ...shown.map((r) => (r.cancelled || r.delay > 0 ? textW(stOf(r), "B14") + 14 : textW(stOf(r), "R14"))));
+  const voieOf = (r: (typeof rows)[number]) => (r.platform ? { t: r.platform, f: "B18" as FontKey } : r.hint === "—" ? null : { t: r.hint || "?", f: (r.hint ? "R14" : "R18") as FontKey });
+  const voieW = Math.max(textW("Voie", "R14"), 40, ...shown.map((r) => {
+    const v = voieOf(r);
+    return v ? textW(v.t, v.f) + 16 : 40;
+  }));
+  const X_TRAIN = PX + Math.round(textW("00:00", "B24")) + 14;
+  const trainW = Math.min(170, Math.max(textW("Train", "R14"), ...shown.map((r) => Math.max(textW(r.type, "B14"), textW(r.number, "R14")))));
+  const X_DEST = X_TRAIN + Math.round(trainW) + 16;
+  const X_VOIE = Math.round(W - PX - stW - 18 - voieW);
+  const area = SCREEN_H - 12 - reserve - 104;
+  const nRows = Math.max(1, Math.min(shown.length, Math.floor(area / 52)));
+  const H_ROW = Math.min(76, area / nRows);
+  out.push(T(c, PX, 92, "Heure", "R14", { w: 90 }), T(c, X_TRAIN, 92, "Train", "R14", { w: trainW }), T(c, X_DEST, 92, arr ? "Provenance" : "Destination", "R14", { w: X_VOIE - X_DEST }), T(c, X_VOIE, 92, "Voie", "R14", { w: voieW }), T(c, W - PX, 92, "État", "R14", { w: stW, align: "right" }));
+  const cs = capOf("B14");
+  const gap = Math.max(5, Math.round(cs * 0.45));
+  shown.slice(0, nRows).forEach((r, i) => {
     const y = 104 + i * H_ROW;
-    const base = y + 38;
-    out.push(T(c, PX, base, r.time, "B24", { w: 120 }));
-    out.push(L(c, X_TRAIN, base - 14, X_DEST - X_TRAIN - 10, r.type, "B14"), L(c, X_TRAIN, base + 7, X_DEST - X_TRAIN - 10, r.number, "R14"));
+    const mid = y + H_ROW / 2;
+    const base = Math.round(mid + capOf("B24") / 2);
+    out.push(T(c, PX, base, r.time, "B24", { w: X_TRAIN - PX }));
+    // le train sur deux lignes, centrées dans la rangée : son nom, puis son numéro
+    const b1 = Math.round(mid - (2 * cs + gap) / 2 + cs);
+    out.push(L(c, X_TRAIN, b1, trainW, r.type, "B14"), L(c, X_TRAIN, b1 + cs + gap, trainW, r.number, "R14"));
     out.push(L(c, X_DEST, base, X_VOIE - X_DEST - 14, r.dest, "B24"));
-    // V11 (C05) : la voie n'est pas encore affichée → « ? » dans une case en pointillés, jamais une case vide.
-    // V13 (09/12) : avant la voie, le hall s'il est connu (« Hall 1 »), en pointillés ; un RER ou un Transilien, dont la
-    // source ne donne jamais la voie : un simple « — », sans case
-    if (!r.platform && r.hint === "—") out.push(T(c, X_VOIE + 20, base - 1, "—", "R18", { w: 40, align: "center" }));
+    // V11 (C05) : la voie pas encore affichée → « ? » en pointillés ; V13 : avant la voie, le hall (« Hall 1 ») ; les
+    // RER et Transilien, qui n'ont jamais de voie dans la source : un simple « — »
+    const v = voieOf(r);
+    const bh = Math.max(32, capOf("B18") + 14);
+    if (!v) out.push(T(c, X_VOIE + 20, Math.round(mid + capOf("R18") / 2), "—", "R18", { w: 40, align: "center" }));
     else {
-      const voie = r.platform || r.hint || "?";
-      const f = r.platform ? "B18" : r.hint ? "R14" : "R18"; // « Hall 1 » plus petit : il laisse la place à l'état
-      const vw = Math.max(40, textW(voie, f) + 16);
-      out.push(<View key={key()} style={{ position: "absolute", left: X_VOIE, top: y + 13, width: vw, height: 32, borderRadius: 5, borderWidth: 1, borderColor: c.ink, borderStyle: r.platform ? "solid" : "dashed" }} />);
-      out.push(T(c, X_VOIE + vw / 2, base - (f === "R14" ? 3 : 1), voie, f, { w: vw, align: "center" }));
+      const vw = Math.max(40, textW(v.t, v.f) + 16);
+      out.push(<View key={key()} style={{ position: "absolute", left: X_VOIE, top: mid - bh / 2, width: vw, height: bh, borderRadius: 5, borderWidth: 1, borderColor: c.ink, borderStyle: r.platform ? "solid" : "dashed" }} />);
+      out.push(T(c, X_VOIE + vw / 2, Math.round(mid + capOf(v.f) / 2), v.t, v.f, { w: vw, align: "center" }));
     }
-    const st = r.cancelled ? "Supprimé" : r.delay > 0 ? `+${r.delay} min` : "À l’heure";
+    const st = stOf(r);
     if (r.cancelled || r.delay > 0) {
       const sw = textW(st, "B14") + 14;
-      out.push(<View key={key()} style={{ position: "absolute", left: W - PX - sw, top: y + 16, width: sw, height: 26, borderRadius: 13, backgroundColor: c.ink }} />);
-      out.push(T(inv, W - PX - 7, base - 4, st, "B14", { w: sw, align: "right" }));
-    } else out.push(T(c, W - PX, base - 4, st, "R14", { w: 120, align: "right" }));
-    if (i < nRows - 1) out.push(hline(c, PX, y + H_ROW, W - 2 * PX));
+      const ph = cs + 12;
+      out.push(<View key={key()} style={{ position: "absolute", left: W - PX - sw, top: mid - ph / 2, width: sw, height: ph, borderRadius: ph / 2, backgroundColor: c.ink }} />);
+      out.push(T(inv, W - PX - 7, Math.round(mid + cs / 2), st, "B14", { w: sw, align: "right" }));
+    } else out.push(T(c, W - PX, Math.round(mid + cs / 2), st, "R14", { w: stW + 10, align: "right" }));
+    if (i < nRows - 1) out.push(hline(c, PX, Math.round(y + H_ROW), W - 2 * PX));
   });
   return out;
 }
