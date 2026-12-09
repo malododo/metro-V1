@@ -3791,5 +3791,9 @@ const T: Record<string, string> = {
   "Seul un appui tenu sur place prend le raccourci ; un doigt qui part tout de suite fait glisser l’accueil.": "Zkratku vezme jen podržení na místě; prst, který se hned pohne, posune úvod.",
   "Le bois touche l’écran": "Dřevo se dotýká obrazovky",
   "Plus de trait ni de liseré blanc autour de l’aperçu. Et Réglages ne descend plus trop bas après le clavier.": "Kolem náhledu už není čára ani bílý okraj. A Nastavení po klávesnici už nesjíždí příliš nízko.",
+  "Des mouvements plus doux et plus simples": "Plynulejší a jednodušší pohyby",
+  "Une seule façon de bouger dans toute l’appli : les pages arrivent comme sur iOS, les feuilles et les boutons se posent sans rebondir, et plus rien n’arrive en cascade.": "Jeden způsob pohybu v celé aplikaci: stránky přijíždějí jako v iOS, panely a tlačítka dosednou bez odskoku a nic už nepřichází postupně.",
+  "Un fondu sous l’heure": "Přechod pod hodinami",
+  "Quand la page défile, ce qui passe sous l’heure et les notifications s’efface en douceur. La pilule de taille des raccourcis est retirée.": "Při posouvání stránky to, co projíždí pod hodinami a oznámeními, jemně zmizí. Pilulka velikosti zkratek je pryč.",
 };
 export default T;

@@ -3791,5 +3791,9 @@ const T: Record<string, string> = {
   "Seul un appui tenu sur place prend le raccourci ; un doigt qui part tout de suite fait glisser l’accueil.": "Лише утримання на місці бере ярлик; палець, що одразу рушає, гортає головну.",
   "Le bois touche l’écran": "Дерево торкається екрана",
   "Plus de trait ni de liseré blanc autour de l’aperçu. Et Réglages ne descend plus trop bas après le clavier.": "Більше немає лінії й білої облямівки довкола попереднього перегляду. І Налаштування більше не гортаються надто низько після клавіатури.",
+  "Des mouvements plus doux et plus simples": "Плавніші й простіші рухи",
+  "Une seule façon de bouger dans toute l’appli : les pages arrivent comme sur iOS, les feuilles et les boutons se posent sans rebondir, et plus rien n’arrive en cascade.": "Один рух на весь застосунок: сторінки з’являються як в iOS, панелі й кнопки стають на місце без відскоку, нічого більше не виїжджає каскадом.",
+  "Un fondu sous l’heure": "Згасання під годинником",
+  "Quand la page défile, ce qui passe sous l’heure et les notifications s’efface en douceur. La pilule de taille des raccourcis est retirée.": "Під час прокручування те, що проходить під годинником і сповіщеннями, м’яко зникає. Плашку розміру ярликів прибрано.",
 };
 export default T;

@@ -3791,5 +3791,9 @@ const T: Record<string, string> = {
   "Seul un appui tenu sur place prend le raccourci ; un doigt qui part tout de suite fait glisser l’accueil.": "Doar o apăsare ținută pe loc ia scurtătura; un deget care pleacă imediat glisează pagina de start.",
   "Le bois touche l’écran": "Lemnul atinge ecranul",
   "Plus de trait ni de liseré blanc autour de l’aperçu. Et Réglages ne descend plus trop bas après le clavier.": "Nicio linie sau margine albă în jurul previzualizării. Iar Setările nu mai coboară prea jos după tastatură.",
+  "Des mouvements plus doux et plus simples": "Mișcări mai line și mai simple",
+  "Une seule façon de bouger dans toute l’appli : les pages arrivent comme sur iOS, les feuilles et les boutons se posent sans rebondir, et plus rien n’arrive en cascade.": "O singură mișcare în toată aplicația: paginile intră ca pe iOS, panourile și butoanele se așază fără să sară și nimic nu mai apare în cascadă.",
+  "Un fondu sous l’heure": "O estompare sub oră",
+  "Quand la page défile, ce qui passe sous l’heure et les notifications s’efface en douceur. La pilule de taille des raccourcis est retirée.": "Când pagina derulează, ce trece sub oră și notificări se estompează ușor. Pastila de mărime a scurtăturilor a fost scoasă.",
 };
 export default T;

@@ -3791,5 +3791,9 @@ const T: Record<string, string> = {
   "Seul un appui tenu sur place prend le raccourci ; un doigt qui part tout de suite fait glisser l’accueil.": "Μόνο ένα πάτημα που κρατιέται στη θέση του πιάνει τη συντόμευση· ένα δάχτυλο που κινείται αμέσως σύρει την αρχική.",
   "Le bois touche l’écran": "Το ξύλο αγγίζει την οθόνη",
   "Plus de trait ni de liseré blanc autour de l’aperçu. Et Réglages ne descend plus trop bas après le clavier.": "Τέλος η γραμμή και το λευκό περίγραμμα γύρω από την προεπισκόπηση. Και οι Ρυθμίσεις δεν κατεβαίνουν πια υπερβολικά μετά το πληκτρολόγιο.",
+  "Des mouvements plus doux et plus simples": "Πιο ομαλές και απλές κινήσεις",
+  "Une seule façon de bouger dans toute l’appli : les pages arrivent comme sur iOS, les feuilles et les boutons se posent sans rebondir, et plus rien n’arrive en cascade.": "Ένας μόνο τρόπος κίνησης σε όλη την εφαρμογή: οι σελίδες μπαίνουν όπως στο iOS, φύλλα και κουμπιά κάθονται χωρίς αναπήδηση και τίποτα δεν έρχεται πια κλιμακωτά.",
+  "Un fondu sous l’heure": "Σβήσιμο κάτω από την ώρα",
+  "Quand la page défile, ce qui passe sous l’heure et les notifications s’efface en douceur. La pilule de taille des raccourcis est retirée.": "Όταν η σελίδα κυλά, ό,τι περνά κάτω από την ώρα και τις ειδοποιήσεις σβήνει απαλά. Το χάπι μεγέθους των συντομεύσεων αφαιρέθηκε.",
 };
 export default T;

@@ -139,6 +139,8 @@ const FIXES12: { since: string; text: string; detail: string }[] = [
   { since: "12.5.16", text: "Le coin des raccourcis suit le doigt", detail: "Pour agrandir ou réduire : l’arc reste sous le doigt, et la taille ne grésille plus au bord d’une case." },
   { since: "12.5.17", text: "L’accueil glisse même depuis un raccourci", detail: "Seul un appui tenu sur place prend le raccourci ; un doigt qui part tout de suite fait glisser l’accueil." },
   { since: "12.5.17", text: "Le bois touche l’écran", detail: "Plus de trait ni de liseré blanc autour de l’aperçu. Et Réglages ne descend plus trop bas après le clavier." },
+  { since: "12.5.18", text: "Des mouvements plus doux et plus simples", detail: "Une seule façon de bouger dans toute l’appli : les pages arrivent comme sur iOS, les feuilles et les boutons se posent sans rebondir, et plus rien n’arrive en cascade." },
+  { since: "12.5.18", text: "Un fondu sous l’heure", detail: "Quand la page défile, ce qui passe sous l’heure et les notifications s’efface en douceur. La pilule de taille des raccourcis est retirée." },
 ];
 // « 12.0.3 » comparé à « 12.0 » : nombre par nombre (une version illisible, ou d'avant la V12 : tout est montré)
 const vnum = (v: string) => (/^\d+(\.\d+)*$/.test(v) ? v.split(".").map(Number) : null);

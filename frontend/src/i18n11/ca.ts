@@ -3791,5 +3791,9 @@ const T: Record<string, string> = {
   "Seul un appui tenu sur place prend le raccourci ; un doigt qui part tout de suite fait glisser l’accueil.": "Només una pulsació mantinguda agafa la drecera; un dit que es mou de seguida fa lliscar l’inici.",
   "Le bois touche l’écran": "La fusta toca la pantalla",
   "Plus de trait ni de liseré blanc autour de l’aperçu. Et Réglages ne descend plus trop bas après le clavier.": "Ja no hi ha línia ni vora blanca al voltant de la previsualització. I Configuració ja no baixa massa després del teclat.",
+  "Des mouvements plus doux et plus simples": "Moviments més suaus i senzills",
+  "Une seule façon de bouger dans toute l’appli : les pages arrivent comme sur iOS, les feuilles et les boutons se posent sans rebondir, et plus rien n’arrive en cascade.": "Una sola manera de moure’s a tota l’app: les pàgines arriben com a l’iOS, fulls i botons es posen sense rebotar i ja res no arriba en cascada.",
+  "Un fondu sous l’heure": "Un fos sota l’hora",
+  "Quand la page défile, ce qui passe sous l’heure et les notifications s’efface en douceur. La pilule de taille des raccourcis est retirée.": "Quan la pàgina es desplaça, el que passa sota l’hora i les notificacions s’esvaeix suaument. S’ha tret la píndola de mida de les dreceres.",
 };
 export default T;

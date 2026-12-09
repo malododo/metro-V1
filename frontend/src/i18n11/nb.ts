@@ -3791,5 +3791,9 @@ const T: Record<string, string> = {
   "Seul un appui tenu sur place prend le raccourci ; un doigt qui part tout de suite fait glisser l’accueil.": "Bare et trykk holdt på stedet tar snarveien; en finger som beveger seg straks, sveiper startsiden.",
   "Le bois touche l’écran": "Treet møter skjermen",
   "Plus de trait ni de liseré blanc autour de l’aperçu. Et Réglages ne descend plus trop bas après le clavier.": "Ingen strek eller hvit kant rundt forhåndsvisningen. Og Innstillinger går ikke for langt ned etter tastaturet.",
+  "Des mouvements plus doux et plus simples": "Mykere, enklere bevegelser",
+  "Une seule façon de bouger dans toute l’appli : les pages arrivent comme sur iOS, les feuilles et les boutons se posent sans rebondir, et plus rien n’arrive en cascade.": "Én måte å bevege seg på i hele appen: sider kommer inn som på iOS, ark og knapper lander uten å sprette, og ingenting kommer i kaskade lenger.",
+  "Un fondu sous l’heure": "En overgang under klokken",
+  "Quand la page défile, ce qui passe sous l’heure et les notifications s’efface en douceur. La pilule de taille des raccourcis est retirée.": "Når siden ruller, tones det som passerer under klokken og varslene, mykt ut. Størrelsespillen for snarveier er borte.",
 };
 export default T;

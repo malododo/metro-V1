@@ -3791,5 +3791,9 @@ const T: Record<string, string> = {
   "Seul un appui tenu sur place prend le raccourci ; un doigt qui part tout de suite fait glisser l’accueil.": "Tylko przytrzymanie w miejscu chwyta skrót; palec, który od razu rusza, przesuwa ekran główny.",
   "Le bois touche l’écran": "Drewno styka się z ekranem",
   "Plus de trait ni de liseré blanc autour de l’aperçu. Et Réglages ne descend plus trop bas après le clavier.": "Koniec z linią i białą obwódką wokół podglądu. A Ustawienia nie zjeżdżają już za nisko po klawiaturze.",
+  "Des mouvements plus doux et plus simples": "Płynniejsze i prostsze ruchy",
+  "Une seule façon de bouger dans toute l’appli : les pages arrivent comme sur iOS, les feuilles et les boutons se posent sans rebondir, et plus rien n’arrive en cascade.": "Jeden sposób ruchu w całej aplikacji: strony wjeżdżają jak w iOS, panele i przyciski osiadają bez odbicia, nic już nie pojawia się kaskadowo.",
+  "Un fondu sous l’heure": "Wygaszenie pod zegarem",
+  "Quand la page défile, ce qui passe sous l’heure et les notifications s’efface en douceur. La pilule de taille des raccourcis est retirée.": "Przy przewijaniu to, co przechodzi pod zegarem i powiadomieniami, łagodnie znika. Pigułka rozmiaru skrótów została usunięta.",
 };
 export default T;

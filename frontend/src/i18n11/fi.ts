@@ -3791,5 +3791,9 @@ const T: Record<string, string> = {
   "Seul un appui tenu sur place prend le raccourci ; un doigt qui part tout de suite fait glisser l’accueil.": "Vain paikallaan pidetty painallus ottaa pikakuvakkeen; heti liikkuva sormi pyyhkäisee etusivua.",
   "Le bois touche l’écran": "Puu koskettaa näyttöä",
   "Plus de trait ni de liseré blanc autour de l’aperçu. Et Réglages ne descend plus trop bas après le clavier.": "Esikatselun ympärillä ei enää ole viivaa eikä valkoista reunaa. Eikä Asetukset vieritä liian alas näppäimistön jälkeen.",
+  "Des mouvements plus doux et plus simples": "Pehmeämmät ja yksinkertaisemmat liikkeet",
+  "Une seule façon de bouger dans toute l’appli : les pages arrivent comme sur iOS, les feuilles et les boutons se posent sans rebondir, et plus rien n’arrive en cascade.": "Yksi liiketapa koko sovelluksessa: sivut tulevat kuten iOS:ssä, paneelit ja painikkeet asettuvat pomppimatta, eikä mikään enää tule porrastettuna.",
+  "Un fondu sous l’heure": "Häivytys kellon alla",
+  "Quand la page défile, ce qui passe sous l’heure et les notifications s’efface en douceur. La pilule de taille des raccourcis est retirée.": "Kun sivua vieritetään, kellon ja ilmoitusten alta kulkeva häivytetään pehmeästi. Pikakuvakkeiden kokopilleri on poistettu.",
 };
 export default T;
