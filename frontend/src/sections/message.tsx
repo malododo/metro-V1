@@ -8,7 +8,13 @@ import { Text, TextInput } from "@/src/components/TText";
 
 import { DAY_LETTERS, DEFAULT_DAILY, DailyMessage } from "@/src/api";
 import { countdown } from "@/src/components/EinkClock";
-import { Group, MenuRow, Row, SubPage, TINT, ToggleRow, useGrouped } from "@/src/components/IosList";
+import { EinkPreview } from "@/src/components/EinkPreview";
+import { AfterTransition, Group, Row, SubPage, TINT, ToggleRow, useGrouped } from "@/src/components/IosList";
+import { EmptyScreen } from "@/src/components/LitPreview";
+import { OptionSheet } from "@/src/components/OptionSheet";
+import { Sheet } from "@/src/components/Sheet";
+import { WalnutFrame } from "@/src/components/WalnutFrame";
+import { t } from "@/src/i18n";
 import { QuietHoursSheet } from "@/src/components/QuietHoursSheet";
 import { PrimaryButton } from "@/src/components/ui";
 import { storage } from "@/src/utils/storage";
@@ -56,117 +62,146 @@ export default function MessageSettings() {
   };
   const history = (m.v?.message_history ?? d?.message_history ?? []).filter((h) => h !== msg?.text).slice(0, 5);
 
+  // 9/12 (maquette A choisie par Malo) : l'écran entier en petit, qui suit ce que l'on tape ; une seule carte pour écrire
+  // (champ, idées, Durée et Signer en deux capsules, le bouton) ; les récents ; les messages automatiques en bas
+  const typed = text.trim();
+  const sig = sign && name ? ` — ${name}` : "";
+  const view = m.v
+    ? ({ ...m.v, message: typed ? { ...(m.v.message ?? {}), text: `${typed}${sig}`.slice(0, 80), minutes_left: 60 } : m.v.message } as typeof m.v)
+    : null;
+  const durLabel = DURATIONS.find((x) => x.value === dur)?.short ?? "3 h";
+  const [durOpen, setDurOpen] = useState(false);
+  const [dailyOpen, setDailyOpen] = useState(false);
+  const [noName, setNoName] = useState(false);
+
   return (
     <SubPage title="Messages" testID="settings-message">
-      {/* aperçu : le mot posé sur le trait, comme sur l'écran */}
-      <View style={[s.preview, { backgroundColor: g.card }]}>
-        <View style={s.rule} />
-        <Text style={[s.previewText, { backgroundColor: g.card }]} numberOfLines={1}>
-          {text.trim() || msg?.text || "Votre message, ici"}
-        </Text>
+      {/* l'écran en petit : le mot que l'on tape y apparaît tout de suite, sur son trait */}
+      <View style={{ marginTop: 16 }}>
+        <WalnutFrame testID="message-preview">
+          <AfterTransition height={0} placeholder={<EmptyScreen />}>
+            <EinkPreview view={view as any} fallback={{ station: m.profile?.station?.name, line: m.profile?.line }} />
+          </AfterTransition>
+        </WalnutFrame>
       </View>
-
-      {msg?.text ? (
-        <Group title="Sur l’écran">
-          <Row
-            testID="message-active"
-            icon="message-square"
-            tint={TINT.green}
-            label={msg.text}
-            sub={msg.daily ? "Message de chaque jour" : msg.forever ? "Jusqu’à ce que vous l’effaciez" : `Encore ${countdown(msg.minutes_left ?? 0).replace("dans ", "")}${msg.sender ? ` · de ${msg.sender}` : ""}`}
-          />
-          {!msg.daily ? <Row testID="message-clear" label="Effacer de l’écran" danger chevron={false} onPress={m.clearMessage} /> : null}
-        </Group>
-      ) : null}
-
-      <Group title="Nouveau message">
-        <View style={s.compose}>
-          <TextInput
-            testID="message-input"
-            value={text}
-            onChangeText={(t: string) => setText(t.slice(0, 80))}
-            placeholder="Un mot pour la maison…"
-            placeholderTextColor={colors.muted}
-            style={[s.input, { backgroundColor: g.page }]}
-            returnKeyType="send"
-            onSubmitEditing={() => send()}
-          />
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }} keyboardShouldPersistTaps="handled">
-            {IDEAS.map((idea) => (
-              <Pressable key={idea} onPress={() => setText(idea)} style={[s.chip, { backgroundColor: g.page }]}>
-                <Text style={s.chipText}>{idea}</Text>
-              </Pressable>
-            ))}
-          </ScrollView>
+      {msg?.text && !typed ? (
+        <View style={s.onScreen} testID="message-active">
+          <View style={[s.dot, { backgroundColor: "#34C759" }]} />
+          <Text style={s.onScreenText} numberOfLines={1}>
+            {msg.daily
+              ? t("Message de chaque jour")
+              : msg.forever
+                ? t("Sur l’écran jusqu’à ce que vous l’effaciez")
+                : `${t("Sur l’écran encore")} ${countdown(msg.minutes_left ?? 0).replace("dans ", "")}${msg.sender ? ` · ${msg.sender}` : ""}`}
+          </Text>
+          {!msg.daily ? (
+            <Pressable testID="message-clear" hitSlop={10} onPress={m.clearMessage}>
+              <Text style={s.clear}>{t("Effacer")}</Text>
+            </Pressable>
+          ) : null}
         </View>
-        <MenuRow
-          testID="message-duration"
-          icon="timer"
-          tint={TINT.orange}
-          label="Durée"
-          value={dur}
-          options={[
-            { value: "30", label: "30 minutes" },
-            { value: "60", label: "1 heure" },
-            { value: "180", label: "3 heures" },
-            { value: "480", label: "8 heures" },
-            { value: "night", label: "Jusqu’à ce soir", sub: "Effacé à minuit" },
-            { value: "0", label: "Sans fin", sub: "Jusqu’à ce que vous l’effaciez" },
-          ]}
-          onChange={setDur}
+      ) : (
+        <Text style={s.hint}>{t("L’aperçu suit ce que vous écrivez")}</Text>
+      )}
+
+      <View style={[s.card, { backgroundColor: g.card }]}>
+        <TextInput
+          testID="message-input"
+          value={text}
+          onChangeText={(v: string) => setText(v.slice(0, 80))}
+          placeholder="Un mot pour la maison…"
+          placeholderTextColor={colors.muted}
+          style={[s.input, { backgroundColor: g.page }]}
+          returnKeyType="send"
+          onSubmitEditing={() => send()}
         />
-        <ToggleRow icon="pen-line" tint={TINT.purple} label="Signer" sub={name ? `« — ${name} » à la fin` : "Votre prénom : Réglages › Famille"} value={sign && !!name} onChange={setSign} testID="message-sign" />
-        <View style={s.sendRow}>
-          <PrimaryButton testID="message-send" label="Afficher sur l’écran" disabled={!text.trim()} onPress={() => send()} />
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }} keyboardShouldPersistTaps="handled">
+          {IDEAS.map((idea) => (
+            <Pressable key={idea} onPress={() => setText(idea)} style={[s.chip, { backgroundColor: g.page }]}>
+              <Text style={s.chipText}>{t(idea)}</Text>
+            </Pressable>
+          ))}
+        </ScrollView>
+        <View style={s.opts}>
+          <Pressable testID="message-duration" onPress={() => setDurOpen(true)} style={[s.opt, { backgroundColor: g.page }]} accessibilityRole="button" accessibilityLabel={`${t("Durée")} : ${t(durLabel)}`}>
+            <Lucide name="timer" size={16} color={colors.onSurface} />
+            <Text style={s.optText}>{t(durLabel)}</Text>
+            <Lucide name="chevron-down" size={14} color={colors.muted} />
+          </Pressable>
+          <Pressable
+            testID="message-sign"
+            onPress={() => (name ? setSign(!sign) : setNoName((x) => !x))}
+            style={[s.opt, { backgroundColor: sign && name ? "rgba(10,132,255,0.14)" : g.page }]}
+            accessibilityRole="switch"
+            accessibilityState={{ checked: sign && !!name }}
+          >
+            <Lucide name="pen-line" size={16} color={sign && name ? "#0A84FF" : colors.onSurface} />
+            <Text style={[s.optText, sign && name ? { color: "#0A84FF" } : null]}>{sign && name ? `${t("Signé")} « ${name} »` : t("Signer")}</Text>
+          </Pressable>
         </View>
-      </Group>
+        {noName && !name ? <Text style={s.noName}>{t("Votre prénom : Réglages › Famille")}</Text> : null}
+        <PrimaryButton testID="message-send" label="Afficher sur l’écran" disabled={!typed} onPress={() => send()} />
+      </View>
 
       {history.length ? (
         <Group title="Récents" footer="Touchez un message pour le renvoyer.">
           {history.map((h) => (
-            <Row key={h} label={h} onPress={() => send(h)} right={<Lucide name="send" size={17} color={colors.brandPrimary} />} />
+            <Row key={h} label={h} onPress={() => send(h)} right={<Lucide name="arrow-up" size={18} color="#0A84FF" />} />
           ))}
         </Group>
       ) : null}
 
-      <Group title="Chaque jour" footer="Le message revient tout seul sur cette plage, les jours choisis. Un message envoyé passe avant.">
-        <ToggleRow icon="repeat" tint={TINT.teal} label="Message de chaque jour" value={daily.enabled} onChange={(x) => setDaily({ enabled: x })} testID="daily-toggle" />
-        {daily.enabled ? (
-          <>
-            <View style={s.compose}>
-              <TextInput
-                testID="daily-input"
-                value={dailyText}
-                onChangeText={(t: string) => setDailyText(t.slice(0, 80))}
-                onEndEditing={() => setDaily({ text: dailyText.trim() })}
-                placeholder="Bonne journée !"
-                placeholderTextColor={colors.muted}
-                style={[s.input, { backgroundColor: g.page }]}
-              />
-            </View>
-            <Row icon="clock" tint={TINT.orange} testID="daily-hours" label="Horaires" value={`${daily.start} – ${daily.end}`} onPress={() => setHours(true)} />
-            <View style={s.days}>
-              {DAY_LETTERS.map((l, i) => {
-                const on = daily.days.includes(i);
-                return (
-                  <Pressable
-                    key={i}
-                    testID={`daily-day-${i}`}
-                    onPress={() => setDaily({ days: on ? daily.days.filter((x) => x !== i) : [...daily.days, i].sort() })}
-                    style={[s.day, { backgroundColor: on ? colors.brandPrimary : g.page }]}
-                  >
-                    <Text style={[s.dayText, on && { color: colors.onBrandPrimary }]}>{l}</Text>
-                  </Pressable>
-                );
-              })}
-            </View>
-          </>
-        ) : null}
-      </Group>
-
-      <Group title="Pensée du jour" footer="Une courte phrase, différente chaque jour, quand rien d’autre n’est écrit sur le trait.">
+      <Group title="Automatique">
+        <Row icon="repeat" tint={TINT.teal} testID="daily-open" label="Message de chaque jour" value={daily.enabled ? `${daily.start} – ${daily.end}` : "Non"} onPress={() => setDailyOpen(true)} />
         <ToggleRow icon="quote" tint={TINT.indigo} label="Pensée du jour" value={!!d?.quote_of_day} onChange={(x) => m.patchDevice({ quote_of_day: x }, { quote_of_day: x })} testID="quote-toggle" />
       </Group>
+
+      <OptionSheet
+        visible={durOpen}
+        title={t("Durée")}
+        value={dur}
+        options={DURATIONS.map((x) => ({ value: x.value, label: t(x.label) }))}
+        onClose={() => setDurOpen(false)}
+        onSelect={(v) => (setDur(v), setDurOpen(false))}
+        testID="message-duration-sheet"
+      />
+
+      <Sheet visible={dailyOpen} title={t("Message de chaque jour")} onClose={() => setDailyOpen(false)} grouped testID="daily-sheet">
+        <Group footer="Le message revient tout seul sur cette plage, les jours choisis. Un message envoyé passe avant.">
+          <ToggleRow icon="repeat" tint={TINT.teal} label="Message de chaque jour" value={daily.enabled} onChange={(x) => setDaily({ enabled: x })} testID="daily-toggle" />
+          {daily.enabled ? (
+            <>
+              <View style={s.compose}>
+                <TextInput
+                  testID="daily-input"
+                  value={dailyText}
+                  onChangeText={(v: string) => setDailyText(v.slice(0, 80))}
+                  onEndEditing={() => setDaily({ text: dailyText.trim() })}
+                  placeholder="Bonne journée !"
+                  placeholderTextColor={colors.muted}
+                  style={[s.input, { backgroundColor: g.page }]}
+                />
+              </View>
+              <Row icon="clock" tint={TINT.orange} testID="daily-hours" label="Horaires" value={`${daily.start} – ${daily.end}`} onPress={() => setHours(true)} />
+              <View style={s.days}>
+                {DAY_LETTERS.map((l, i) => {
+                  const on = daily.days.includes(i);
+                  return (
+                    <Pressable
+                      key={i}
+                      testID={`daily-day-${i}`}
+                      onPress={() => setDaily({ days: on ? daily.days.filter((x) => x !== i) : [...daily.days, i].sort() })}
+                      style={[s.day, { backgroundColor: on ? colors.brandPrimary : g.page }]}
+                    >
+                      <Text style={[s.dayText, on && { color: colors.onBrandPrimary }]}>{l}</Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            </>
+          ) : null}
+        </Group>
+      </Sheet>
 
       <QuietHoursSheet
         visible={hours}
@@ -184,13 +219,29 @@ export default function MessageSettings() {
   );
 }
 
+const DURATIONS = [
+  { value: "30", label: "30 minutes", short: "30 min" },
+  { value: "60", label: "1 heure", short: "1 h" },
+  { value: "180", label: "3 heures", short: "3 h" },
+  { value: "480", label: "8 heures", short: "8 h" },
+  { value: "night", label: "Jusqu’à ce soir", short: "Ce soir" },
+  { value: "0", label: "Sans fin", short: "Sans fin" },
+];
+
 const useStyles = makeStyles((c) => ({
-  preview: { marginTop: 18, borderRadius: 16, height: 74, justifyContent: "center", alignItems: "center", paddingHorizontal: 18 },
-  rule: { position: "absolute", left: 18, right: 18, height: 2, backgroundColor: c.onSurface },
-  previewText: { fontFamily: fonts.bold, fontSize: 16, color: c.onSurface, paddingHorizontal: 12, maxWidth: "80%" },
+  onScreen: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 10, marginHorizontal: 6 },
+  dot: { width: 8, height: 8, borderRadius: 4 },
+  onScreenText: { flex: 1, fontFamily: fonts.regular, fontSize: 14, color: c.muted },
+  clear: { fontFamily: fonts.medium, fontSize: 14, color: c.error },
+  hint: { marginTop: 8, textAlign: "center", fontFamily: fonts.regular, fontSize: 13, color: c.muted },
+  card: { marginTop: 16, borderRadius: 22, padding: 14, gap: 12 },
+  opts: { flexDirection: "row", gap: 8, flexWrap: "wrap" },
+  opt: { height: 34, borderRadius: 100, paddingHorizontal: 12, flexDirection: "row", alignItems: "center", gap: 6 },
+  optText: { fontFamily: fonts.medium, fontSize: 15, color: c.onSurface },
+  noName: { marginTop: -4, marginHorizontal: 4, fontFamily: fonts.regular, fontSize: 13, color: c.muted },
   compose: { padding: 12, gap: 10 },
   input: { minHeight: 44, borderRadius: 12, paddingHorizontal: 14, fontFamily: fonts.regular, fontSize: 17, color: c.onSurface },
-  chip: { height: 34, paddingHorizontal: 14, borderRadius: 17, justifyContent: "center" },
+  chip: { height: 34, paddingHorizontal: 14, borderRadius: 100, justifyContent: "center" },
   chipText: { fontFamily: fonts.regular, fontSize: 14, color: c.onSurface },
   sendRow: { padding: 12 },
   days: { flexDirection: "row", justifyContent: "space-between", paddingHorizontal: 16, paddingVertical: 10 },

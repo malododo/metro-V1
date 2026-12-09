@@ -7,23 +7,24 @@ import * as ImageManipulator from "expo-image-manipulator";
 import * as ImagePicker from "expo-image-picker";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, Pressable, View } from "react-native";
+import { ActivityIndicator, Pressable, ScrollView, View } from "react-native";
 import { Text } from "@/src/components/TText";
 
 import { PhotoWhen, pictureSource, removePhoto, removeWeekPhotos, queueDevice, uploadPhoto, uploadWeekPhotos, useDevice, weekPhotoIndex } from "@/src/api";
 import { useLabo } from "@/src/labo";
 import { Group, Row, SubPage, TINT, useGrouped } from "@/src/components/IosList";
 import { QuietHoursSheet } from "@/src/components/QuietHoursSheet";
+import { WalnutFrame } from "@/src/components/WalnutFrame";
 import { t } from "@/src/i18n";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
 
 // Le planning de la photo (le serveur décide à chaque réveil de l'objet : picture_now)
-const WHEN: { value: Exclude<PhotoWhen, "off">; label: string; sub: string; icon: string }[] = [
-  { value: "night", label: "Quand l’écran est éteint", sub: "Pendant les heures calmes, à la place de l’écran de veille", icon: "moon" },
-  { value: "pause", label: "Pendant une pause", sub: "Double appui sur le bouton de l’objet, ou « Pause » dans l’appli", icon: "pause" },
-  { value: "range", label: "À certaines heures", sub: "Chaque jour, de … à …", icon: "clock" },
-  { value: "weekend", label: "Le week-end", sub: "Samedi et dimanche, toute la journée", icon: "calendar-heart" },
-  { value: "always", label: "Toujours", sub: "L’objet devient un cadre photo", icon: "frame" },
+const WHEN: { value: Exclude<PhotoWhen, "off">; label: string; short: string; sub: string; icon: string }[] = [
+  { value: "night", label: "Quand l’écran est éteint", short: "Écran éteint", sub: "Pendant les heures calmes, à la place de l’écran de veille", icon: "moon" },
+  { value: "pause", label: "Pendant une pause", short: "Pause", sub: "Double appui sur le bouton de l’objet, ou « Pause » dans l’appli", icon: "pause" },
+  { value: "range", label: "À certaines heures", short: "Certaines heures", sub: "Chaque jour, de … à …", icon: "clock" },
+  { value: "weekend", label: "Le week-end", short: "Week-end", sub: "Samedi et dimanche, toute la journée", icon: "calendar-heart" },
+  { value: "always", label: "Toujours", short: "Toujours", sub: "L’objet devient un cadre photo", icon: "frame" },
 ];
 
 async function shrink(uri: string): Promise<string> {
@@ -113,54 +114,79 @@ export default function Photo() {
 
   return (
     <SubPage title="Photo" back="Réglages" testID="settings-photo">
-      <View style={[s.frame, { backgroundColor: g.card }]}>
-        {busy ? (
-          <View style={s.empty}>
-            <ActivityIndicator color={colors.muted} />
-            <Text style={s.emptyText}>Conversion à l’encre…</Text>
+      {/* 9/12 (maquette A choisie par Malo, comme Message et Dessin) : la photo dans le cadre de l'écran ; sous lui, ce
+          qui est sur l'écran ; une seule carte : choisir la photo, puis « Quand » en capsules (au lieu d'une longue liste) */}
+      <View style={{ marginTop: 16 }}>
+        <WalnutFrame testID="photo-frame">
+          <View style={s.frame}>
+            {busy ? (
+              <View style={s.empty}>
+                <ActivityIndicator color="#8E8E93" />
+                <Text style={s.emptyText}>{t("Conversion à l’encre…")}</Text>
+              </View>
+            ) : has && src ? (
+              <Image testID="photo-preview" source={src} style={s.image} contentFit="cover" />
+            ) : (
+              <View style={s.empty}>
+                <Lucide name="image" size={26} color="#8E8E93" />
+                <Text style={s.emptyTitle}>{t("Une photo sur l’écran")}</Text>
+              </View>
+            )}
           </View>
-        ) : has && src ? (
-          <Image testID="photo-preview" source={src} style={s.image} contentFit="cover" />
+        </WalnutFrame>
+      </View>
+      {device?.photo_version ? (
+        <View style={s.onScreen} testID="photo-active">
+          <View style={[s.dot, { backgroundColor: "#34C759" }]} />
+          <Text style={s.onScreenText} numberOfLines={1}>{`${t("Photo")} · ${t(WHEN.find((w) => w.value === when)?.label ?? "")}`}</Text>
+          <Pressable testID="photo-remove" hitSlop={10} onPress={() => removePhoto().catch(() => undefined)}>
+            <Text style={s.clear}>{t("Retirer")}</Text>
+          </Pressable>
+        </View>
+      ) : (
+        <Text style={s.tip}>{t("Convertie en noir et blanc pointillé, comme une gravure : l’écran la garde sans consommer.")}</Text>
+      )}
+
+      <View style={[s.card, { backgroundColor: g.card }]}>
+        <View style={s.pickRow}>
+          <Pressable testID="photo-library" onPress={() => pick(false)} style={({ pressed }: { pressed: boolean }) => [s.pickBtn, { backgroundColor: g.page }, pressed && { opacity: 0.6 }]}>
+            <Lucide name="images" size={18} color={colors.brandPrimary} />
+            <Text style={[s.pickText, { color: colors.brandPrimary }]}>{t("Galerie")}</Text>
+          </Pressable>
+          <Pressable testID="photo-camera" onPress={() => pick(true)} style={({ pressed }: { pressed: boolean }) => [s.pickBtn, { backgroundColor: g.page }, pressed && { opacity: 0.6 }]}>
+            <Lucide name="camera" size={18} color={colors.brandPrimary} />
+            <Text style={[s.pickText, { color: colors.brandPrimary }]}>{t("Appareil photo")}</Text>
+          </Pressable>
+        </View>
+        <Text style={s.cardHead}>{t("Quand l’afficher")}</Text>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }} testID="photo-plan">
+          {WHEN.map((w) => {
+            const on = w.value === when;
+            return (
+              <Pressable
+                key={w.value}
+                testID={`photo-when-${w.value}`}
+                onPress={() => setWhen({ photo_when: w.value })}
+                style={[s.opt, { backgroundColor: on ? "rgba(10,132,255,0.14)" : g.page }]}
+                accessibilityRole="radio"
+                accessibilityState={{ checked: on }}
+              >
+                <Lucide name={w.icon as any} size={15} color={on ? colors.brandPrimary : colors.onSurface} />
+                <Text style={[s.optText, on && { color: colors.brandPrimary }]}>{t(w.short)}</Text>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+        {when === "range" ? (
+          <Pressable testID="photo-hours" onPress={() => setHours(true)} style={[s.hours, { backgroundColor: colors.brandHalo }]}>
+            <Text style={[s.hoursText, { color: colors.brandPrimary }]}>{`${device?.photo_start ?? "20:00"}  →  ${device?.photo_end ?? "23:00"}`}</Text>
+            <Text style={[s.hoursEdit, { color: colors.brandPrimary }]}>{t("Changer")}</Text>
+          </Pressable>
         ) : (
-          <View style={s.empty}>
-            <Lucide name="image" size={34} color={colors.muted} />
-            <Text style={s.emptyTitle}>{t("Une photo sur l’écran")}</Text>
-            <Text style={s.emptyText}>Convertie en noir et blanc pointillé, comme une gravure : l’écran la garde sans consommer.</Text>
-          </View>
+          <Text style={s.whenSub}>{t(WHEN.find((w) => w.value === when)?.sub ?? "")}</Text>
         )}
       </View>
-
-      {/* d'abord quand, puis la photo : on sait à quoi elle servira avant de la choisir */}
-      <>
-          <Text style={s.head}>{has ? t("Quand l’afficher") : `1. ${t("Quand l’afficher")}`}</Text>
-          <View style={[s.plan, { backgroundColor: g.card }]} testID="photo-plan">
-            {WHEN.map((w, i) => {
-              const on = w.value === when;
-              return (
-                <View key={w.value}>
-                  <Pressable testID={`photo-when-${w.value}`} onPress={() => setWhen({ photo_when: w.value })} style={({ pressed }: { pressed: boolean }) => [s.option, pressed && { backgroundColor: colors.surfaceTertiary }]}>
-                    <View style={[s.optIcon, { backgroundColor: on ? colors.brandPrimary : colors.surfaceTertiary }]}>
-                      <Lucide name={w.icon as any} size={17} color={on ? colors.onBrandPrimary : colors.muted} />
-                    </View>
-                    <View style={{ flex: 1, gap: 1 }}>
-                      <Text style={[s.optLabel, on && { fontFamily: fonts.semibold }]}>{t(w.label)}</Text>
-                      <Text style={s.optSub}>{w.value === "range" && on ? `Chaque jour, de ${device?.photo_start ?? "20:00"} à ${device?.photo_end ?? "23:00"}` : t(w.sub)}</Text>
-                    </View>
-                    {on ? <Lucide name="check" size={20} color={colors.brandPrimary} /> : null}
-                  </Pressable>
-                  {w.value === "range" && on ? (
-                    <Pressable testID="photo-hours" onPress={() => setHours(true)} style={[s.hours, { backgroundColor: colors.brandHalo }]}>
-                      <Text style={[s.hoursText, { color: colors.brandPrimary }]}>{`${device?.photo_start ?? "20:00"}  →  ${device?.photo_end ?? "23:00"}`}</Text>
-                      <Text style={[s.hoursEdit, { color: colors.brandPrimary }]}>{t("Changer")}</Text>
-                    </Pressable>
-                  ) : null}
-                  {i < WHEN.length - 1 ? <View style={s.sep} /> : null}
-                </View>
-              );
-            })}
-          </View>
-          <Text style={s.footer}>{t("Le dessin envoyé du téléphone passe avant la photo. En dehors de ces moments, l’écran montre vos départs ou l’horloge.")}</Text>
-      </>
+      <Text style={s.footer}>{err ? t(err) : t("Le dessin envoyé du téléphone passe avant la photo. En dehors de ces moments, l’écran montre vos départs ou l’horloge.")}</Text>
 
       {grain ? (
         <Group title="Photos de la semaine" footer="Labo · Une photo par semaine, à tour de rôle, avec du grain et l’heure dans un coin. Elles passent avant la photo ci-dessous.">
@@ -169,15 +195,6 @@ export default function Photo() {
         </Group>
       ) : null}
 
-      <Group title={device?.photo_version ? "Changer de photo" : `2. ${t("Choisir une photo")}`} footer={err ?? "Recadrée au format de l’écran. Les visages et les paysages contrastés rendent le mieux."}>
-        <Row testID="photo-library" icon="images" tint={TINT.blue} label="Dans la galerie" onPress={() => pick(false)} />
-        <Row testID="photo-camera" icon="camera" tint={TINT.gray} label="Prendre une photo" onPress={() => pick(true)} />
-      </Group>
-      {device?.photo_version ? (
-        <Group>
-          <Row testID="photo-remove" label="Retirer la photo" danger chevron={false} onPress={() => removePhoto().catch(() => undefined)} />
-        </Group>
-      ) : null}
       <QuietHoursSheet
         visible={hours}
         title={t("Heures de la photo")}
@@ -195,10 +212,23 @@ export default function Photo() {
 }
 
 const useStyles = makeStyles((c) => ({
-  frame: { marginTop: 20, width: "100%", borderRadius: 16, overflow: "hidden", aspectRatio: 5 / 3 },
+  frame: { width: "100%", borderRadius: 8, overflow: "hidden", aspectRatio: 5 / 3, backgroundColor: "#F5F4EF" },
+  onScreen: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 10, marginHorizontal: 6 },
+  dot: { width: 8, height: 8, borderRadius: 4 },
+  onScreenText: { flex: 1, fontFamily: fonts.regular, fontSize: 14, color: c.muted },
+  clear: { fontFamily: fonts.medium, fontSize: 14, color: c.error },
+  tip: { marginTop: 8, marginHorizontal: 12, textAlign: "center", fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: c.muted },
+  card: { marginTop: 16, borderRadius: 22, padding: 14, gap: 12 },
+  pickRow: { flexDirection: "row", gap: 8 },
+  pickBtn: { flex: 1, height: 44, borderRadius: 100, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 },
+  pickText: { fontFamily: fonts.semibold, fontSize: 15 },
+  cardHead: { marginTop: 2, fontFamily: fonts.semibold, fontSize: 15, color: c.onSurface },
+  opt: { height: 34, borderRadius: 100, paddingHorizontal: 12, flexDirection: "row", alignItems: "center", gap: 6 },
+  optText: { fontFamily: fonts.medium, fontSize: 15, color: c.onSurface },
+  whenSub: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: c.muted, marginTop: -2 },
   image: { width: "100%", height: "100%" },
   empty: { flex: 1, alignItems: "center", justifyContent: "center", gap: 8, paddingHorizontal: 28 },
-  emptyTitle: { fontFamily: fonts.semibold, fontSize: 17, color: c.onSurface },
+  emptyTitle: { fontFamily: fonts.semibold, fontSize: 15, color: "#3A3A3C" },
   emptyText: { fontFamily: fonts.regular, fontSize: 14, lineHeight: 19, color: c.muted, textAlign: "center" },
   head: { marginTop: 24, marginBottom: 8, paddingHorizontal: 4, fontFamily: fonts.semibold, fontSize: 20, color: c.onSurface, letterSpacing: -0.3 },
   plan: { borderRadius: 16, overflow: "hidden" },
@@ -206,7 +236,7 @@ const useStyles = makeStyles((c) => ({
   optIcon: { width: 32, height: 32, borderRadius: 9, alignItems: "center", justifyContent: "center" },
   optLabel: { fontFamily: fonts.regular, fontSize: 16, color: c.onSurface },
   optSub: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 17, color: c.muted },
-  hours: { marginLeft: 58, marginRight: 14, marginBottom: 12, borderRadius: 12, paddingHorizontal: 14, height: 44, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  hours: { borderRadius: 12, paddingHorizontal: 14, height: 44, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   hoursText: { fontFamily: fonts.bold, fontSize: 18, fontVariant: ["tabular-nums"] },
   hoursEdit: { fontFamily: fonts.semibold, fontSize: 14 },
   sep: { height: 0.5, marginLeft: 58, backgroundColor: c.border },

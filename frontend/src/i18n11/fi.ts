@@ -3864,5 +3864,18 @@ const T: Record<string, string> = {
   "Batterie et version toujours affichées, le bouton seulement s’il y a une mise à jour. L’accueil ne reste plus entre deux écrans.": "Akku ja versio näkyvät aina, painike vain päivityksen tullessa. Aloitusnäyttö ei enää jää kahden näytön väliin.",
   "La taille des raccourcis, comme sur HyperOS 4": "Pikakuvakkeiden koko kuten HyperOS 4:ssä",
   "Tire l’arc : passé la moitié d’une case, le raccourci prend la taille suivante en douceur, son contenu change en fondu et les autres se rangent. L’arc reste au coin.": "Vedä kaaresta: puolen ruudun jälkeen pikakuvake vaihtuu pehmeästi seuraavaan kokoon, sisältö liukuu uuteen ja muut väistävät. Kaari pysyy kulmassa.",
+  "L’aperçu suit ce que vous écrivez": "Esikatselu seuraa kirjoittamaasi",
+  "Sur l’écran jusqu’à ce que vous l’effaciez": "Näytöllä, kunnes poistat sen",
+  "Signé": "Allekirjoitettu",
+  "30 min": "30 min",
+  "Ce soir": "Tänä iltana",
+  "2 h": "2 h",
+  "4 h": "4 h",
+  "Un dessin est affiché jusqu’à": "Piirros näkyy klo",
+  "Touchez « T » pour écrire un mot, puis faites-le glisser.": "Napauta ”T” kirjoittaaksesi sanan ja vedä se sitten.",
+  "Galerie": "Galleria",
+  "Appareil photo": "Kamera",
+  "Certaines heures": "Tiettyinä aikoina",
+  "L’objet garde les réveils, même sans Wi‑Fi.": "Laite säilyttää herätykset myös ilman Wi‑Fiä.",
 };
 export default T;

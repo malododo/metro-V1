@@ -8,7 +8,10 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Path } from "react-native-svg";
 
 import { removeDrawing, sendDrawing, Stroke, useDevice } from "@/src/api";
-import { Group, MenuOption, MenuRow, Row, SubPage, TINT, useGrouped } from "@/src/components/IosList";
+import { SubPage, useGrouped } from "@/src/components/IosList";
+import { OptionSheet } from "@/src/components/OptionSheet";
+import { WalnutFrame } from "@/src/components/WalnutFrame";
+import { t } from "@/src/i18n";
 import { Sheet } from "@/src/components/Sheet";
 import { PressableScale, PrimaryButton } from "@/src/components/ui";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
@@ -16,12 +19,12 @@ import { fonts, makeStyles, useTheme } from "@/src/theme";
 const W = 1000; // coordonnées envoyées : 0–1000 en largeur, 0–600 en hauteur (format de l'écran)
 const H = 600;
 const PX: Record<number, number> = { 1: 4, 2: 8, 3: 14, 4: 22 }; // épaisseur en points de l'écran (800 de large)
-const DURATIONS: MenuOption<number>[] = [
-  { value: 30, label: "30 minutes" },
-  { value: 60, label: "1 heure" },
-  { value: 120, label: "2 heures" },
-  { value: 240, label: "4 heures" },
-  { value: 1440, label: "Jusqu’à demain" },
+const DURATIONS: { value: number; label: string; short: string }[] = [
+  { value: 30, label: "30 minutes", short: "30 min" },
+  { value: 60, label: "1 heure", short: "1 h" },
+  { value: 120, label: "2 heures", short: "2 h" },
+  { value: 240, label: "4 heures", short: "4 h" },
+  { value: 1440, label: "Jusqu’à demain", short: "Jusqu’à demain" },
 ];
 
 const pathOf = (pts: number[], k: number) => {
@@ -125,7 +128,7 @@ function Canvas({ box, rotated, strokes, current, texts, width, onStroke, onText
       {...pan.panHandlers}
       testID={testID}
       style={[
-        { width: box, height: box * 0.6, backgroundColor: "#F5F4EF", borderRadius: 16, overflow: "hidden" },
+        { width: box, height: box * 0.6, backgroundColor: "#F5F4EF", borderRadius: rotated ? 16 : 8, overflow: "hidden" },
         rotated ? { transform: [{ rotate: "90deg" }] } : null,
       ]}
     >
@@ -173,6 +176,7 @@ export default function Drawing() {
   const [textSheet, setTextSheet] = useState(false);
   const [draftText, setDraftText] = useState("");
   const [draftSize, setDraftSize] = useState<1 | 2 | 3 | 4>(2);
+  const [durOpen, setDurOpen] = useState(false);
   const active = device?.drawing_until && new Date(device.drawing_until).getTime() > Date.now() ? device.drawing_until : null;
   const empty = !strokes.length && !texts.length;
   const win = Dimensions.get("window");
@@ -216,55 +220,78 @@ export default function Drawing() {
     }
   };
 
+  // 9/12 (maquette A, et capture de Malo : la rangée débordait, la poubelle coupée) : les quatre épaisseurs dans une
+  // capsule, puis T, Annuler et Effacer en ronds ; tout se partage la largeur et ne déborde plus
   const tools = (
     <View style={s.tools}>
-      <View style={s.widths}>
+      <View style={[s.widths, { backgroundColor: g.page }]}>
         {([1, 2, 3, 4] as const).map((wv) => (
-          <PressableScale key={wv} testID={`drawing-width-${wv}`} onPress={() => setWidth(wv)} style={[s.tool, { backgroundColor: width === wv ? colors.brandPrimary : g.card }]} scaleTo={0.9}>
-            <View style={{ width: 4 + wv * 4, height: 4 + wv * 4, borderRadius: 20, backgroundColor: width === wv ? colors.onBrandPrimary : colors.onSurface }} />
+          <PressableScale key={wv} testID={`drawing-width-${wv}`} onPress={() => setWidth(wv)} style={[s.wbtn, width === wv && { backgroundColor: colors.brandPrimary }]} scaleTo={0.9} accessibilityLabel={`${t("Épaisseur")} ${wv}`}>
+            <View style={{ width: 3 + wv * 3.5, height: 3 + wv * 3.5, borderRadius: 20, backgroundColor: width === wv ? colors.onBrandPrimary : colors.onSurface }} />
           </PressableScale>
         ))}
       </View>
-      <View style={s.widths}>
-        <PressableScale testID="drawing-text" onPress={() => setTextSheet(true)} style={[s.tool, { backgroundColor: g.card }]} scaleTo={0.9}>
-          <Lucide name="type" size={20} color={colors.onSurface} />
-        </PressableScale>
-        <PressableScale testID="drawing-undo" onPress={undo} style={[s.tool, { backgroundColor: g.card }]} scaleTo={0.9} disabled={!history.length}>
-          <Lucide name="undo-2" size={20} color={history.length ? colors.onSurface : colors.border} />
-        </PressableScale>
-        <PressableScale testID="drawing-clear" onPress={() => (setStrokes([]), setTexts([]), setHistory([]))} style={[s.tool, { backgroundColor: g.card }]} scaleTo={0.9} disabled={empty}>
-          <Lucide name="trash-2" size={20} color={!empty ? colors.error : colors.border} />
-        </PressableScale>
-      </View>
+      <PressableScale testID="drawing-text" onPress={() => setTextSheet(true)} style={[s.tool, { backgroundColor: g.page }]} scaleTo={0.9}>
+        <Lucide name="type" size={19} color={colors.onSurface} />
+      </PressableScale>
+      <PressableScale testID="drawing-undo" onPress={undo} style={[s.tool, { backgroundColor: g.page }]} scaleTo={0.9} disabled={!history.length}>
+        <Lucide name="undo-2" size={19} color={history.length ? colors.onSurface : colors.border} />
+      </PressableScale>
+      <PressableScale testID="drawing-clear" onPress={() => (setStrokes([]), setTexts([]), setHistory([]))} style={[s.tool, { backgroundColor: g.page }]} scaleTo={0.9} disabled={empty}>
+        <Lucide name="trash-2" size={19} color={!empty ? colors.error : colors.border} />
+      </PressableScale>
     </View>
   );
   const canvasProps = { strokes, texts, width, onStroke: addStroke, onTextMove: moveText, current: { pts, set: setPts } };
 
   return (
     <SubPage title="Dessin" back="Réglages" testID="settings-drawing">
-      <View style={s.canvasWrap} onLayout={(e: { nativeEvent: { layout: { width: number } } }) => setBox(e.nativeEvent.layout.width)}>
-        {box > 0 && !full ? <Canvas box={box} rotated={false} testID="drawing-canvas" {...canvasProps} /> : null}
-        <Pressable testID="drawing-fullscreen" onPress={() => setFull(true)} style={s.expand} hitSlop={8}>
-          <Lucide name="maximize-2" size={18} color="#3A3A3C" />
-        </Pressable>
+      {/* 9/12 (maquette A choisie par Malo, Dessin et Photo suivent Message) : le cadre de l'écran, où l'on dessine ; sous
+          lui, ce qui est sur l'écran ; une seule carte (outils, durée en capsule, le bouton) */}
+      <View style={{ marginTop: 16 }}>
+        <WalnutFrame testID="drawing-frame">
+          <View style={s.canvasWrap} onLayout={(e: { nativeEvent: { layout: { width: number } } }) => setBox(e.nativeEvent.layout.width)}>
+            {box > 0 && !full ? <Canvas box={box} rotated={false} testID="drawing-canvas" {...canvasProps} /> : null}
+            <Pressable testID="drawing-fullscreen" onPress={() => setFull(true)} style={s.expand} hitSlop={8}>
+              <Lucide name="maximize-2" size={16} color="#3A3A3C" />
+            </Pressable>
+          </View>
+        </WalnutFrame>
       </View>
-      {tools}
-      <Text style={s.tipText}>Touchez « T » pour écrire un mot, puis faites-le glisser où vous voulez.</Text>
-
-      <Group footer="Le dessin remplace l’écran habituel pendant ce temps, puis tout revient. Un appui sur le bouton de l’objet ne l’efface pas : retirez-le d’ici.">
-        <MenuRow testID="drawing-duration" icon="timer" tint={TINT.orange} label="Afficher" value={minutes} options={DURATIONS} onChange={setMinutes} />
-      </Group>
-
-      <View style={{ marginTop: 18 }}>
-        <PrimaryButton testID="drawing-send" label={sent ?? "Envoyer sur l’écran"} loading={busy} disabled={empty} onPress={send} />
-      </View>
-
       {active ? (
-        <Group title="Sur l’écran">
-          <Row testID="drawing-active" icon="image" tint={TINT.yellow} label="Un dessin est affiché" value={`jusqu’à ${hm(active)}`} chevron={false} />
-          <Row testID="drawing-remove" label="Retirer le dessin" danger chevron={false} onPress={() => removeDrawing().then(() => setSent(null)).catch(() => undefined)} />
-        </Group>
-      ) : null}
+        <View style={s.onScreen} testID="drawing-active">
+          <View style={[s.dot, { backgroundColor: "#34C759" }]} />
+          <Text style={s.onScreenText} numberOfLines={1}>{`${t("Un dessin est affiché jusqu’à")} ${hm(active)}`}</Text>
+          <Pressable testID="drawing-remove" hitSlop={10} onPress={() => removeDrawing().then(() => setSent(null)).catch(() => undefined)}>
+            <Text style={s.clear}>{t("Retirer")}</Text>
+          </Pressable>
+        </View>
+      ) : (
+        <Text style={s.tipText}>{t("Touchez « T » pour écrire un mot, puis faites-le glisser.")}</Text>
+      )}
+
+      <View style={[s.card, { backgroundColor: g.card }]}>
+        {tools}
+        <View style={s.opts}>
+          <Pressable testID="drawing-duration" onPress={() => setDurOpen(true)} style={[s.opt, { backgroundColor: g.page }]} accessibilityRole="button">
+            <Lucide name="timer" size={16} color={colors.onSurface} />
+            <Text style={s.optText}>{t(DURATIONS.find((x) => x.value === minutes)?.short ?? "2 h")}</Text>
+            <Lucide name="chevron-down" size={14} color={colors.muted} />
+          </Pressable>
+        </View>
+        <PrimaryButton testID="drawing-send" label={sent ?? "Afficher sur l’écran"} loading={busy} disabled={empty} onPress={send} />
+      </View>
+      <Text style={s.foot}>{t("Le dessin remplace l’écran habituel pendant ce temps, puis tout revient. Un appui sur le bouton de l’objet ne l’efface pas : retirez-le d’ici.")}</Text>
+
+      <OptionSheet
+        visible={durOpen}
+        title={t("Afficher")}
+        value={String(minutes)}
+        options={DURATIONS.map((x) => ({ value: String(x.value), label: t(x.label) }))}
+        onClose={() => setDurOpen(false)}
+        onSelect={(v) => (setMinutes(Number(v)), setDurOpen(false))}
+        testID="drawing-duration-sheet"
+      />
 
       <Modal visible={full} animationType="fade" onRequestClose={() => setFull(false)} statusBarTranslucent>
         <View style={[s.fullRoot, { backgroundColor: colors.surface, paddingTop: insets.top, paddingBottom: insets.bottom }]}>
@@ -323,9 +350,19 @@ export default function Drawing() {
 }
 
 const useStyles = makeStyles((c) => ({
-  canvasWrap: { marginTop: 20, width: "100%", aspectRatio: 5 / 3 },
-  expand: { position: "absolute", right: 10, top: 10, width: 34, height: 34, borderRadius: 17, backgroundColor: "rgba(255,255,255,0.85)", alignItems: "center", justifyContent: "center" },
-  tipText: { marginTop: 10, fontFamily: fonts.regular, fontSize: 13, color: c.muted, textAlign: "center" },
+  canvasWrap: { width: "100%", aspectRatio: 5 / 3 },
+  expand: { position: "absolute", right: 8, top: 8, width: 30, height: 30, borderRadius: 15, backgroundColor: "rgba(255,255,255,0.85)", alignItems: "center", justifyContent: "center" },
+  tipText: { marginTop: 8, fontFamily: fonts.regular, fontSize: 13, color: c.muted, textAlign: "center" },
+  onScreen: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 10, marginHorizontal: 6 },
+  dot: { width: 8, height: 8, borderRadius: 4 },
+  onScreenText: { flex: 1, fontFamily: fonts.regular, fontSize: 14, color: c.muted },
+  clear: { fontFamily: fonts.medium, fontSize: 14, color: c.error },
+  card: { marginTop: 16, borderRadius: 22, padding: 14, gap: 12 },
+  opts: { flexDirection: "row", gap: 8, flexWrap: "wrap" },
+  opt: { height: 34, borderRadius: 100, paddingHorizontal: 12, flexDirection: "row", alignItems: "center", gap: 6 },
+  optText: { fontFamily: fonts.medium, fontSize: 15, color: c.onSurface },
+  foot: { marginTop: 8, marginHorizontal: 16, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: c.muted },
+  wbtn: { flex: 1, height: 36, borderRadius: 100, alignItems: "center", justifyContent: "center" },
   fullRoot: { flex: 1 },
   fullCanvas: { flex: 1, alignItems: "center", justifyContent: "center" },
   fullBar: { flexDirection: "row", justifyContent: "center", gap: 10, paddingVertical: 12 },
@@ -335,7 +372,7 @@ const useStyles = makeStyles((c) => ({
   canvas: { marginTop: 20, width: "100%", aspectRatio: 5 / 3, borderRadius: 16, borderWidth: 1, overflow: "hidden" },
   hint: { position: "absolute", left: 0, right: 0, top: 0, bottom: 0, alignItems: "center", justifyContent: "center", gap: 6 },
   hintText: { fontFamily: fonts.regular, fontSize: 15, color: "#8E8E93" },
-  tools: { marginTop: 14, flexDirection: "row", justifyContent: "space-between" },
-  widths: { flexDirection: "row", gap: 8 },
-  tool: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center" },
+  tools: { flexDirection: "row", alignItems: "center", gap: 8 },
+  widths: { flex: 1, flexDirection: "row", borderRadius: 100, padding: 3, minWidth: 0 },
+  tool: { width: 42, height: 42, borderRadius: 21, alignItems: "center", justifyContent: "center" },
 }));

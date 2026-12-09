@@ -3864,5 +3864,18 @@ const T: Record<string, string> = {
   "Batterie et version toujours affichées, le bouton seulement s’il y a une mise à jour. L’accueil ne reste plus entre deux écrans.": "Batteri og versjon alltid vist, knappen bare ved en oppdatering. Startsiden stopper ikke lenger mellom to skjermer.",
   "La taille des raccourcis, comme sur HyperOS 4": "Størrelsen på snarveier, som på HyperOS 4",
   "Tire l’arc : passé la moitié d’une case, le raccourci prend la taille suivante en douceur, son contenu change en fondu et les autres se rangent. L’arc reste au coin.": "Dra i buen: etter en halv rute får snarveien mykt neste størrelse, innholdet tones over og de andre gir plass. Buen blir i hjørnet.",
+  "L’aperçu suit ce que vous écrivez": "Forhåndsvisningen følger det du skriver",
+  "Sur l’écran jusqu’à ce que vous l’effaciez": "På skjermen til du sletter den",
+  "Signé": "Signert",
+  "30 min": "30 min",
+  "Ce soir": "I kveld",
+  "2 h": "2 t",
+  "4 h": "4 t",
+  "Un dessin est affiché jusqu’à": "En tegning vises til",
+  "Touchez « T » pour écrire un mot, puis faites-le glisser.": "Trykk på «T» for å skrive et ord, og dra det så.",
+  "Galerie": "Galleri",
+  "Appareil photo": "Kamera",
+  "Certaines heures": "Bestemte tider",
+  "L’objet garde les réveils, même sans Wi‑Fi.": "Enheten beholder alarmene, selv uten Wi‑Fi.",
 };
 export default T;

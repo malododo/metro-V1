@@ -3864,5 +3864,18 @@ const T: Record<string, string> = {
   "Batterie et version toujours affichées, le bouton seulement s’il y a une mise à jour. L’accueil ne reste plus entre deux écrans.": "Батарея і версія видно завжди, кнопка — лише коли є оновлення. Головний екран більше не застрягає між двома екранами.",
   "La taille des raccourcis, comme sur HyperOS 4": "Розмір ярликів як у HyperOS 4",
   "Tire l’arc : passé la moitié d’une case, le raccourci prend la taille suivante en douceur, son contenu change en fondu et les autres se rangent. L’arc reste au coin.": "Тягни дугу: після половини клітинки ярлик плавно набуває наступного розміру, вміст змінюється з розчиненням, інші звільняють місце. Дуга лишається в куті.",
+  "L’aperçu suit ce que vous écrivez": "Попередній перегляд показує те, що ви пишете",
+  "Sur l’écran jusqu’à ce que vous l’effaciez": "На екрані, доки ви не зітрете",
+  "Signé": "Підписано",
+  "30 min": "30 хв",
+  "Ce soir": "Увечері",
+  "2 h": "2 год",
+  "4 h": "4 год",
+  "Un dessin est affiché jusqu’à": "Малюнок показано до",
+  "Touchez « T » pour écrire un mot, puis faites-le glisser.": "Торкніться «T», щоб написати слово, потім перетягніть його.",
+  "Galerie": "Галерея",
+  "Appareil photo": "Камера",
+  "Certaines heures": "Певні години",
+  "L’objet garde les réveils, même sans Wi‑Fi.": "Пристрій зберігає будильники навіть без Wi‑Fi.",
 };
 export default T;

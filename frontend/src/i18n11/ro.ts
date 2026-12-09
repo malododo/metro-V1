@@ -3864,5 +3864,18 @@ const T: Record<string, string> = {
   "Batterie et version toujours affichées, le bouton seulement s’il y a une mise à jour. L’accueil ne reste plus entre deux écrans.": "Bateria și versiunea mereu afișate, butonul doar când există o actualizare. Ecranul principal nu mai rămâne între două ecrane.",
   "La taille des raccourcis, comme sur HyperOS 4": "Mărimea scurtăturilor, ca pe HyperOS 4",
   "Tire l’arc : passé la moitié d’une case, le raccourci prend la taille suivante en douceur, son contenu change en fondu et les autres se rangent. L’arc reste au coin.": "Trage de arc: după jumătate de căsuță, scurtătura trece lin la mărimea următoare, conținutul se schimbă prin estompare, iar celelalte fac loc. Arcul rămâne în colț.",
+  "L’aperçu suit ce que vous écrivez": "Previzualizarea urmează ce scrii",
+  "Sur l’écran jusqu’à ce que vous l’effaciez": "Pe ecran până îl ștergi",
+  "Signé": "Semnat",
+  "30 min": "30 min",
+  "Ce soir": "Diseară",
+  "2 h": "2 h",
+  "4 h": "4 h",
+  "Un dessin est affiché jusqu’à": "Un desen e afișat până la",
+  "Touchez « T » pour écrire un mot, puis faites-le glisser.": "Atinge „T” ca să scrii un cuvânt, apoi trage-l.",
+  "Galerie": "Galerie",
+  "Appareil photo": "Cameră",
+  "Certaines heures": "Anumite ore",
+  "L’objet garde les réveils, même sans Wi‑Fi.": "Obiectul păstrează alarmele, chiar și fără Wi‑Fi.",
 };
 export default T;

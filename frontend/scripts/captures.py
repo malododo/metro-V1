@@ -668,6 +668,27 @@ localStorage.setItem("around_open", {json.dumps(json.dumps("0"))});
         except Exception as e:  # noqa: BLE001
             done.append(f"vidéo du changement de taille impossible : {e}"[:200])
 
+    if want("v13send"):
+        # 9/12 : Envoyer à l'écran selon la maquette A (Message, Dessin, Photo), et Réveils et son peaufiné
+        page = open_page(ctx, "/reglages/envoyer", 8000)
+        try:
+            page.get_by_test_id("message-input").first.fill("Bonne journée !")
+            page.wait_for_timeout(1200)
+        except Exception as e:  # noqa: BLE001
+            done.append(f"champ du message introuvable : {e}"[:160])
+        shot(page, "v13send-1-message", "Envoyer à l'écran : Message")
+        for i, (lab, name) in enumerate((("Dessin", "dessin"), ("Photo", "photo")), start=2):
+            try:
+                page.get_by_text(lab, exact=True).first.click(timeout=8000)
+                page.wait_for_timeout(1500)
+            except Exception as e:  # noqa: BLE001
+                done.append(f"onglet {lab} introuvable : {e}"[:160])
+            shot(page, f"v13send-{i}-{name}", f"Envoyer à l'écran : {lab}")
+        page.close()
+        page = open_page(ctx, "/reglages/reveils", 8000)
+        shot(page, "v13send-4-reveils", "Réveils et son")
+        page.close()
+
     if want("v13installer"):
         # 9/12 : L'objet › Installer le programme (maquette validée par Malo), les deux chemins
         page = open_page(ctx, "/reglages/installer", 8000)

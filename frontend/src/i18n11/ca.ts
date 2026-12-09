@@ -3864,5 +3864,18 @@ const T: Record<string, string> = {
   "Batterie et version toujours affichées, le bouton seulement s’il y a une mise à jour. L’accueil ne reste plus entre deux écrans.": "Bateria i versió sempre visibles, el botó només si hi ha actualització. L’inici ja no es queda entre dues pantalles.",
   "La taille des raccourcis, comme sur HyperOS 4": "La mida de les dreceres, com a HyperOS 4",
   "Tire l’arc : passé la moitié d’une case, le raccourci prend la taille suivante en douceur, son contenu change en fondu et les autres se rangent. L’arc reste au coin.": "Estira l’arc: passada mitja casella, la drecera agafa suaument la mida següent, el contingut canvia amb una fosa i les altres s’aparten. L’arc es queda a la cantonada.",
+  "L’aperçu suit ce que vous écrivez": "La previsualització segueix el que escrius",
+  "Sur l’écran jusqu’à ce que vous l’effaciez": "A la pantalla fins que l’esborris",
+  "Signé": "Signat",
+  "30 min": "30 min",
+  "Ce soir": "Aquest vespre",
+  "2 h": "2 h",
+  "4 h": "4 h",
+  "Un dessin est affiché jusqu’à": "Es mostra un dibuix fins a les",
+  "Touchez « T » pour écrire un mot, puis faites-le glisser.": "Toca «T» per escriure una paraula i després arrossega-la.",
+  "Galerie": "Galeria",
+  "Appareil photo": "Càmera",
+  "Certaines heures": "Certes hores",
+  "L’objet garde les réveils, même sans Wi‑Fi.": "L’objecte guarda les alarmes, fins i tot sense Wi‑Fi.",
 };
 export default T;

@@ -309,13 +309,17 @@ export function PopMenu<T extends string | number>({
 }
 
 // Section qui ne se monte qu'après l'animation d'ouverture de la page (aperçus lourds : la page glisse sans à-coups)
+/** 9/12 : à l'intérieur d'une page déjà arrivée (changement d'onglet d'Envoyer à l'écran), l'aperçu se dessine tout de
+ * suite, sans attendre une fin de transition qui ne viendra pas */
+export const AlreadyArrived = React.createContext(false);
 export function AfterTransition({ children, height, placeholder }: { children: React.ReactNode; height: number; placeholder?: React.ReactNode }) {
   // V13 (09/12, Malo : « l'entrée dans Affichage est bizarre, un peu buguée ») : l'aperçu naissait d'un coup au milieu
   // du glissement, dans une place vide d'une autre hauteur (le contenu sautait de quelques points). Maintenant : la
   // place a déjà la forme de l'aperçu (`placeholder`, le cadre vide), et l'aperçu y apparaît en fondu une fois la page
   // arrivée (fin de la transition, ou 450 ms au plus tard).
   const nav = useNavigation();
-  const [ready, setReady] = useState(!!(globalThis as any).__QUAI_RENDER_ALL); // aperçus figés (captures du banc d'essai)
+  const arrived = React.useContext(AlreadyArrived);
+  const [ready, setReady] = useState(arrived || !!(globalThis as any).__QUAI_RENDER_ALL); // aperçus figés (captures du banc d'essai)
   useEffect(() => {
     if (ready) return;
     let done = false;

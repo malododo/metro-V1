@@ -3864,5 +3864,18 @@ const T: Record<string, string> = {
   "Batterie et version toujours affichées, le bouton seulement s’il y a une mise à jour. L’accueil ne reste plus entre deux écrans.": "Μπαταρία και έκδοση πάντα ορατές, το κουμπί μόνο όταν υπάρχει ενημέρωση. Η αρχική δεν κολλάει πια ανάμεσα σε δύο οθόνες.",
   "La taille des raccourcis, comme sur HyperOS 4": "Το μέγεθος των συντομεύσεων, όπως στο HyperOS 4",
   "Tire l’arc : passé la moitié d’une case, le raccourci prend la taille suivante en douceur, son contenu change en fondu et les autres se rangent. L’arc reste au coin.": "Τράβηξε το τόξο: μετά από μισό κελί η συντόμευση παίρνει ομαλά το επόμενο μέγεθος, το περιεχόμενο αλλάζει με σβήσιμο και οι άλλες κάνουν χώρο. Το τόξο μένει στη γωνία.",
+  "L’aperçu suit ce que vous écrivez": "Η προεπισκόπηση ακολουθεί ό,τι γράφεις",
+  "Sur l’écran jusqu’à ce que vous l’effaciez": "Στην οθόνη μέχρι να το σβήσεις",
+  "Signé": "Υπογεγραμμένο",
+  "30 min": "30 λεπ.",
+  "Ce soir": "Απόψε",
+  "2 h": "2 ώρ.",
+  "4 h": "4 ώρ.",
+  "Un dessin est affiché jusqu’à": "Ένα σχέδιο εμφανίζεται μέχρι τις",
+  "Touchez « T » pour écrire un mot, puis faites-le glisser.": "Πάτα «T» για να γράψεις μια λέξη και μετά σύρε την.",
+  "Galerie": "Συλλογή",
+  "Appareil photo": "Κάμερα",
+  "Certaines heures": "Ορισμένες ώρες",
+  "L’objet garde les réveils, même sans Wi‑Fi.": "Η συσκευή κρατά τα ξυπνητήρια, ακόμη και χωρίς Wi‑Fi.",
 };
 export default T;

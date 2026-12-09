@@ -3864,5 +3864,18 @@ const T: Record<string, string> = {
   "Batterie et version toujours affichées, le bouton seulement s’il y a une mise à jour. L’accueil ne reste plus entre deux écrans.": "Bateria i wersja zawsze widoczne, przycisk tylko przy aktualizacji. Ekran główny nie zatrzymuje się już między dwoma ekranami.",
   "La taille des raccourcis, comme sur HyperOS 4": "Rozmiar skrótów jak w HyperOS 4",
   "Tire l’arc : passé la moitié d’une case, le raccourci prend la taille suivante en douceur, son contenu change en fondu et les autres se rangent. L’arc reste au coin.": "Pociągnij łuk: po połowie pola skrót płynnie przyjmuje następny rozmiar, zawartość zmienia się z przenikaniem, a inne robią miejsce. Łuk zostaje w rogu.",
+  "L’aperçu suit ce que vous écrivez": "Podgląd pokazuje to, co piszesz",
+  "Sur l’écran jusqu’à ce que vous l’effaciez": "Na ekranie, dopóki go nie usuniesz",
+  "Signé": "Podpisano",
+  "30 min": "30 min",
+  "Ce soir": "Dziś wieczorem",
+  "2 h": "2 h",
+  "4 h": "4 h",
+  "Un dessin est affiché jusqu’à": "Rysunek jest wyświetlany do",
+  "Touchez « T » pour écrire un mot, puis faites-le glisser.": "Dotknij „T”, aby napisać słowo, potem je przeciągnij.",
+  "Galerie": "Galeria",
+  "Appareil photo": "Aparat",
+  "Certaines heures": "Określone godziny",
+  "L’objet garde les réveils, même sans Wi‑Fi.": "Urządzenie zachowuje budziki nawet bez Wi‑Fi.",
 };
 export default T;

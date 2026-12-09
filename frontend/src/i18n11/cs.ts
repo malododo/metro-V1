@@ -3864,5 +3864,18 @@ const T: Record<string, string> = {
   "Batterie et version toujours affichées, le bouton seulement s’il y a une mise à jour. L’accueil ne reste plus entre deux écrans.": "Baterie a verze jsou vždy vidět, tlačítko jen při aktualizaci. Úvod už neuvízne mezi dvěma obrazovkami.",
   "La taille des raccourcis, comme sur HyperOS 4": "Velikost zkratek jako v HyperOS 4",
   "Tire l’arc : passé la moitié d’une case, le raccourci prend la taille suivante en douceur, son contenu change en fondu et les autres se rangent. L’arc reste au coin.": "Táhni za oblouk: po půlce políčka zkratka plynule přejde na další velikost, obsah se prolne a ostatní uhnou. Oblouk zůstane v rohu.",
+  "L’aperçu suit ce que vous écrivez": "Náhled ukazuje, co píšeš",
+  "Sur l’écran jusqu’à ce que vous l’effaciez": "Na obrazovce, dokud to nesmažeš",
+  "Signé": "Podepsáno",
+  "30 min": "30 min",
+  "Ce soir": "Dnes večer",
+  "2 h": "2 h",
+  "4 h": "4 h",
+  "Un dessin est affiché jusqu’à": "Kresba je zobrazená do",
+  "Touchez « T » pour écrire un mot, puis faites-le glisser.": "Klepni na „T“, napiš slovo a pak ho přetáhni.",
+  "Galerie": "Galerie",
+  "Appareil photo": "Fotoaparát",
+  "Certaines heures": "Určité hodiny",
+  "L’objet garde les réveils, même sans Wi‑Fi.": "Zařízení si budíky pamatuje i bez Wi‑Fi.",
 };
 export default T;

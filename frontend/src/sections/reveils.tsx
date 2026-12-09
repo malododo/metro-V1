@@ -80,8 +80,8 @@ export default function AlarmSettings() {
       title="Réveils"
       testID="settings-alarms"
       right={
-        <PressableScale testID="alarm-add" onPress={add} hitSlop={10} style={[s.plus, full && { opacity: 0.35 }]}>
-          <Lucide name="plus" size={24} color={colors.brandPrimary} />
+        <PressableScale testID="alarm-add" onPress={add} hitSlop={10} style={[s.plus, { backgroundColor: `${colors.brandPrimary}22` }, full && { opacity: 0.35 }]}>
+          <Lucide name="plus" size={20} color={colors.brandPrimary} />
         </PressableScale>
       }
     >
@@ -98,21 +98,23 @@ export default function AlarmSettings() {
                 <View style={s.row}>
                   <PressableScale testID={`alarm-open-${i}`} style={{ flex: 1 }} onPress={() => open(a.id ?? "")} scaleTo={0.98}>
                     <Text style={[s.time, !a.enabled && { color: colors.muted }, early ? { color: colors.warning } : null]}>{short(early ? early.time : a.time)}</Text>
-                    <Text style={[s.sub, early ? { color: colors.warning } : null]} numberOfLines={2}>
-                      {a.label ? <RawText>{a.label} · </RawText> : null}
-                      {subOf(a)}
-                    </Text>
+                    {/* 9/12 (maquette 1 choisie par Malo, avec la pastille) : l'état de l'envoi à côté des jours, en petite
+                        pastille — « En route » (bleu) puis « Sur l'objet » (vert) — au lieu d'une ligne sous un trait */}
+                    <View style={s.subRow}>
+                      <Text style={[s.sub, { flexShrink: 1 }, early ? { color: colors.warning } : null]} numberOfLines={2}>
+                        {a.label ? <RawText>{a.label} · </RawText> : null}
+                        {subOf(a)}
+                      </Text>
+                      {c ? (
+                        <View testID={`alarm-confirm-${i}`} style={[s.pill, { backgroundColor: c.ok ? `${okTone}22` : `${colors.brandPrimary}22` }]}>
+                          {c.ok ? <Lucide name="check" size={12} color={okTone} /> : <View style={[s.spin, { borderColor: `${colors.brandPrimary}55`, borderTopColor: colors.brandPrimary }]} />}
+                          <Text style={[s.pillText, { color: c.ok ? okTone : colors.brandPrimary }]}>{t(c.ok ? "Sur l’objet" : "En route")}</Text>
+                        </View>
+                      ) : null}
+                    </View>
                   </PressableScale>
                   <Toggle testID={`alarm-toggle-${i}`} value={a.enabled} onChange={(on) => save(list.map((x) => (x.id === a.id ? { ...x, enabled: on } : x)))} />
                 </View>
-                {c ? (
-                  <View style={s.confirm} testID={`alarm-confirm-${i}`}>
-                    {c.ok ? <Lucide name="check" size={16} color={okTone} /> : <View style={[s.spin, { borderColor: `${colors.brandPrimary}33`, borderTopColor: colors.brandPrimary }]} />}
-                    <Text style={[s.confirmText, { color: c.ok ? okTone : colors.brandPrimary }]}>
-                      {t(c.ok ? c.text : "Envoi à l’objet… il le confirmera à sa prochaine lecture")}
-                    </Text>
-                  </View>
-                ) : null}
               </View>
             );
           })
@@ -124,7 +126,7 @@ export default function AlarmSettings() {
           </PressableScale>
         )}
       </View>
-      <Text style={s.foot}>{t("L’objet garde les réveils, même sans Wi‑Fi. L’appli affiche ce que l’objet a confirmé, jamais un ancien réglage.")}</Text>
+      <Text style={s.foot}>{t("L’objet garde les réveils, même sans Wi‑Fi.")}</Text>
 
       <Group>
         <Row
@@ -178,8 +180,12 @@ export default function AlarmSettings() {
 }
 
 const useStyles = makeStyles((c) => ({
-  plus: { width: 36, height: 36, alignItems: "flex-end", justifyContent: "center" },
-  list: { marginTop: 8, gap: 10 },
+  // 9/12 : le + dans une pastille ronde (comme Horloge d'iOS), et plus d'air entre « Réveils » et la première carte
+  plus: { width: 32, height: 32, borderRadius: 16, alignItems: "center", justifyContent: "center" },
+  list: { marginTop: 16, gap: 10 },
+  subRow: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 8, marginTop: 2 },
+  pill: { flexDirection: "row", alignItems: "center", gap: 4, height: 22, paddingHorizontal: 8, borderRadius: 100 },
+  pillText: { fontFamily: fonts.semibold, fontSize: 12.5 },
   card: { borderRadius: 22, overflow: "hidden", paddingHorizontal: 16, paddingTop: 14, paddingBottom: 12 },
   row: { flexDirection: "row", alignItems: "center", gap: 12 },
   time: { fontFamily: fonts.regular, fontSize: 44, lineHeight: 52, letterSpacing: -1, color: c.onSurface, fontVariant: ["tabular-nums"] },
@@ -188,7 +194,7 @@ const useStyles = makeStyles((c) => ({
   emptyTitle: { fontFamily: fonts.semibold, fontSize: 17, color: c.onSurface },
   confirm: { flexDirection: "row", alignItems: "center", gap: 7, marginTop: 10, paddingTop: 10, borderTopWidth: 1, borderTopColor: c.divider },
   confirmText: { fontFamily: fonts.regular, fontSize: 14, lineHeight: 19, flexShrink: 1 },
-  spin: { width: 15, height: 15, borderRadius: 8, borderWidth: 2 },
+  spin: { width: 10, height: 10, borderRadius: 5, borderWidth: 1.5 },
   foot: { paddingHorizontal: 16, paddingTop: 6, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: c.muted },
   state: { flexDirection: "row", alignItems: "center", gap: 6, maxWidth: "62%" },
   stateText: { fontFamily: fonts.regular, fontSize: 16 },
