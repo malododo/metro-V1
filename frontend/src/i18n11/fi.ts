@@ -4073,5 +4073,17 @@ const T: Record<string, string> = {
   "Vers le haut pour agrandir, vers le bas pour réduire ou fermer : la feuille du bas, la fiche d’une station, la recherche.": "Ylös suurentaaksesi, alas pienentääksesi tai sulkeaksesi: alapaneeli, aseman kortti, haku.",
   "Le retour ferme d’abord ce qui est ouvert": "Takaisin sulkee ensin avoimen",
   "Le geste ou le bouton retour ferme la fiche, la feuille ou la recherche avant de quitter la carte ou l’itinéraire.": "Takaisin-ele tai -painike sulkee kortin, paneelin tai haun ennen kartalta tai reitiltä poistumista.",
+  "Boussole indisponible sur ce téléphone": "Kompassia ei ole tässä puhelimessa",
+  "La carte suit votre direction": "Kartta seuraa suuntaasi",
+  "Retour au nord": "Takaisin pohjoiseen",
+  "Tes lignes": "Linjasi",
+  "Vue": "Näkymä",
+  "1 rame ici": "1 juna täällä",
+  "À plat": "Tasainen",
+  "En 3D": "3D:nä",
+  "Revenir au nord": "Palaa pohjoiseen",
+  "Suivre ma direction": "Seuraa suuntaani",
+  "{0} rames ici": "{0} junaa täällä",
+  "Touchez pour toutes les voir.": "Napauta nähdäksesi kaikki.",
 };
 export default T;

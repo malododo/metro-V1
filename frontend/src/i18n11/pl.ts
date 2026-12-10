@@ -4073,5 +4073,17 @@ const T: Record<string, string> = {
   "Vers le haut pour agrandir, vers le bas pour réduire ou fermer : la feuille du bas, la fiche d’une station, la recherche.": "W górę, by powiększyć, w dół, by zmniejszyć lub zamknąć: dolny panel, karta stacji, wyszukiwanie.",
   "Le retour ferme d’abord ce qui est ouvert": "Wstecz najpierw zamyka to, co otwarte",
   "Le geste ou le bouton retour ferme la fiche, la feuille ou la recherche avant de quitter la carte ou l’itinéraire.": "Gest lub przycisk wstecz zamyka kartę, panel lub wyszukiwanie, zanim opuścisz mapę lub trasę.",
+  "Boussole indisponible sur ce téléphone": "Brak kompasu w tym telefonie",
+  "La carte suit votre direction": "Mapa podąża za twoim kierunkiem",
+  "Retour au nord": "Powrót na północ",
+  "Tes lignes": "Twoje linie",
+  "Vue": "Widok",
+  "1 rame ici": "1 pociąg tutaj",
+  "À plat": "Płasko",
+  "En 3D": "W 3D",
+  "Revenir au nord": "Wróć na północ",
+  "Suivre ma direction": "Podążaj za moim kierunkiem",
+  "{0} rames ici": "{0} pociągów tutaj",
+  "Touchez pour toutes les voir.": "Dotknij, by zobaczyć wszystkie.",
 };
 export default T;

@@ -4073,5 +4073,17 @@ const T: Record<string, string> = {
   "Vers le haut pour agrandir, vers le bas pour réduire ou fermer : la feuille du bas, la fiche d’une station, la recherche.": "Nahoru pro zvětšení, dolů pro zmenšení nebo zavření: spodní panel, karta stanice, hledání.",
   "Le retour ferme d’abord ce qui est ouvert": "Zpět nejdřív zavře, co je otevřené",
   "Le geste ou le bouton retour ferme la fiche, la feuille ou la recherche avant de quitter la carte ou l’itinéraire.": "Gesto nebo tlačítko zpět zavře kartu, panel nebo hledání dřív, než opustí mapu nebo trasu.",
+  "Boussole indisponible sur ce téléphone": "Kompas na tomto telefonu není",
+  "La carte suit votre direction": "Mapa sleduje váš směr",
+  "Retour au nord": "Zpět na sever",
+  "Tes lignes": "Vaše linky",
+  "Vue": "Zobrazení",
+  "1 rame ici": "1 vlak zde",
+  "À plat": "Plochá",
+  "En 3D": "Ve 3D",
+  "Revenir au nord": "Zpět na sever",
+  "Suivre ma direction": "Sledovat můj směr",
+  "{0} rames ici": "{0} vlaků zde",
+  "Touchez pour toutes les voir.": "Klepnutím zobrazíte všechny.",
 };
 export default T;

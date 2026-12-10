@@ -4073,5 +4073,17 @@ const T: Record<string, string> = {
   "Vers le haut pour agrandir, vers le bas pour réduire ou fermer : la feuille du bas, la fiche d’une station, la recherche.": "Πάνω για μεγέθυνση, κάτω για σμίκρυνση ή κλείσιμο: το κάτω φύλλο, η κάρτα σταθμού, η αναζήτηση.",
   "Le retour ferme d’abord ce qui est ouvert": "Το πίσω κλείνει πρώτα ό,τι είναι ανοιχτό",
   "Le geste ou le bouton retour ferme la fiche, la feuille ou la recherche avant de quitter la carte ou l’itinéraire.": "Η χειρονομία ή το κουμπί πίσω κλείνει την κάρτα, το φύλλο ή την αναζήτηση πριν βγεις από τον χάρτη ή τη διαδρομή.",
+  "Boussole indisponible sur ce téléphone": "Δεν υπάρχει πυξίδα σε αυτό το τηλέφωνο",
+  "La carte suit votre direction": "Ο χάρτης ακολουθεί την κατεύθυνσή σου",
+  "Retour au nord": "Επιστροφή στον βορρά",
+  "Tes lignes": "Οι γραμμές σου",
+  "Vue": "Προβολή",
+  "1 rame ici": "1 τρένο εδώ",
+  "À plat": "Επίπεδο",
+  "En 3D": "Σε 3D",
+  "Revenir au nord": "Επιστροφή στον βορρά",
+  "Suivre ma direction": "Ακολούθησε την κατεύθυνσή μου",
+  "{0} rames ici": "{0} τρένα εδώ",
+  "Touchez pour toutes les voir.": "Άγγιξε για να τις δεις όλες.",
 };
 export default T;

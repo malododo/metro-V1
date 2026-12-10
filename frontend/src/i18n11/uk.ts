@@ -4073,5 +4073,17 @@ const T: Record<string, string> = {
   "Vers le haut pour agrandir, vers le bas pour réduire ou fermer : la feuille du bas, la fiche d’une station, la recherche.": "Угору — розгорнути, униз — згорнути або закрити: нижній аркуш, картка станції, пошук.",
   "Le retour ferme d’abord ce qui est ouvert": "«Назад» спершу закриває відкрите",
   "Le geste ou le bouton retour ferme la fiche, la feuille ou la recherche avant de quitter la carte ou l’itinéraire.": "Жест або кнопка «Назад» закривають картку, аркуш чи пошук, перш ніж вийти з мапи чи маршруту.",
+  "Boussole indisponible sur ce téléphone": "Компас недоступний на цьому телефоні",
+  "La carte suit votre direction": "Мапа стежить за вашим напрямком",
+  "Retour au nord": "Знову на північ",
+  "Tes lignes": "Ваші лінії",
+  "Vue": "Вигляд",
+  "1 rame ici": "1 поїзд тут",
+  "À plat": "Пласко",
+  "En 3D": "У 3D",
+  "Revenir au nord": "Повернути на північ",
+  "Suivre ma direction": "Стежити за моїм напрямком",
+  "{0} rames ici": "{0} поїздів тут",
+  "Touchez pour toutes les voir.": "Торкніться, щоб побачити всі.",
 };
 export default T;

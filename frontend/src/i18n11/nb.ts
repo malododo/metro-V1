@@ -4073,5 +4073,17 @@ const T: Record<string, string> = {
   "Vers le haut pour agrandir, vers le bas pour réduire ou fermer : la feuille du bas, la fiche d’une station, la recherche.": "Opp for å forstørre, ned for å forminske eller lukke: det nederste arket, en stasjons kort, søket.",
   "Le retour ferme d’abord ce qui est ouvert": "Tilbake lukker først det som er åpent",
   "Le geste ou le bouton retour ferme la fiche, la feuille ou la recherche avant de quitter la carte ou l’itinéraire.": "Tilbake-bevegelse eller -knapp lukker kortet, arket eller søket før du forlater kartet eller ruten.",
+  "Boussole indisponible sur ce téléphone": "Ingen kompass på denne telefonen",
+  "La carte suit votre direction": "Kartet følger retningen din",
+  "Retour au nord": "Tilbake mot nord",
+  "Tes lignes": "Linjene dine",
+  "Vue": "Visning",
+  "1 rame ici": "1 tog her",
+  "À plat": "Flat",
+  "En 3D": "I 3D",
+  "Revenir au nord": "Tilbake mot nord",
+  "Suivre ma direction": "Følg retningen min",
+  "{0} rames ici": "{0} tog her",
+  "Touchez pour toutes les voir.": "Trykk for å se alle.",
 };
 export default T;

@@ -4073,5 +4073,17 @@ const T: Record<string, string> = {
   "Vers le haut pour agrandir, vers le bas pour réduire ou fermer : la feuille du bas, la fiche d’une station, la recherche.": "În sus pentru a mări, în jos pentru a micșora sau închide: foaia de jos, fișa unei stații, căutarea.",
   "Le retour ferme d’abord ce qui est ouvert": "Înapoi închide mai întâi ce e deschis",
   "Le geste ou le bouton retour ferme la fiche, la feuille ou la recherche avant de quitter la carte ou l’itinéraire.": "Gestul sau butonul înapoi închide fișa, foaia sau căutarea înainte de a ieși din hartă sau din itinerariu.",
+  "Boussole indisponible sur ce téléphone": "Busolă indisponibilă pe acest telefon",
+  "La carte suit votre direction": "Harta îți urmează direcția",
+  "Retour au nord": "Înapoi spre nord",
+  "Tes lignes": "Liniile tale",
+  "Vue": "Vedere",
+  "1 rame ici": "1 tren aici",
+  "À plat": "Plat",
+  "En 3D": "În 3D",
+  "Revenir au nord": "Revino la nord",
+  "Suivre ma direction": "Urmează direcția mea",
+  "{0} rames ici": "{0} trenuri aici",
+  "Touchez pour toutes les voir.": "Atinge pentru a le vedea pe toate.",
 };
 export default T;

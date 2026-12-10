@@ -8,7 +8,8 @@ import { Pressable, StyleSheet, View } from "react-native";
 
 import { Sheet } from "@/src/components/Sheet";
 import { Text } from "@/src/components/TText";
-import { Toggle } from "@/src/components/ui";
+import { LineBadge, Toggle } from "@/src/components/ui";
+import type { Line } from "@/src/api";
 import { t } from "@/src/i18n";
 import type { MapLook } from "@/src/map/bridge";
 import { DEFAULT_SHOW, Detail, DETAILS, MAP_TYPES, MapType, Show } from "@/src/map/style";
@@ -89,7 +90,10 @@ const ROWS: { k: keyof Show; label: string; icon: string; tint: string }[] = [
   { k: "bus", label: "Bus", icon: "bus", tint: "#FF9500" },
   { k: "velib", label: "Vélib’", icon: "bike", tint: "#30B0C7" },
 ];
-export function LayersSheet({ visible, look, onChange, onClose, satHere, velibHere, ramesHere, deepOn, onDeep, onSettings }: {
+export type MapView3 = "flat" | "tilt" | "deep";
+type SheetLine = { key: string; line: Line; label: string; mine: boolean };
+const RAMES_MODES = ["metro", "rer", "train", "tram"];
+export function LayersSheet({ visible, look, onChange, onClose, satHere, velibHere, ramesHere, deepOn, onDeep, onSettings, view, onView, lines, rameCount, onFollow }: {
   visible: boolean;
   look: MapLook;
   onChange: (l: MapLook) => void;
@@ -102,6 +106,13 @@ export function LayersSheet({ visible, look, onChange, onClose, satHere, velibHe
   deepOn?: boolean;
   onDeep?: (on: boolean) => void;
   onSettings?: () => void;
+  /** V13 (idée A) : la vue — à plat, en 3D, sous la ville (l'ancien bouton 3D) */
+  view?: MapView3;
+  onView?: (v: MapView3) => void;
+  /** V13 (idée A) : tes lignes et celles d'ici (l'ancien bouton aux deux ronds), à montrer ou cacher, ou à suivre */
+  lines?: SheetLine[];
+  rameCount?: Record<string, number>;
+  onFollow?: (l: Line) => void;
 }) {
   const s = useStyles();
   const { colors } = useTheme();
@@ -125,7 +136,24 @@ export function LayersSheet({ visible, look, onChange, onClose, satHere, velibHe
       {right}
     </Pressable>
   );
-  const lines = ROWS.filter((x) => x.k !== "velib" || velibHere);
+  const modes = ROWS.filter((x) => x.k !== "velib" || velibHere);
+  // tes lignes d'abord, puis les lignes lourdes d'ici (8 au plus) ; cacher une ligne cache son tracé et ses rames
+  const hide = new Set(look.hide ?? []);
+  const list = [...(lines ?? []).filter((x) => x.mine), ...(lines ?? []).filter((x) => !x.mine && (x.line.mode ?? "metro") !== "bus")].slice(0, 8);
+  const withRames = (lines ?? []).filter((x) => RAMES_MODES.includes(x.line.mode ?? "metro")).map((x) => x.key);
+  const toggleLine = (k: string) => {
+    tick();
+    const h = new Set(hide);
+    const r = new Set(look.rames ?? withRames);
+    if (h.has(k)) {
+      h.delete(k);
+      if (look.rames != null && withRames.includes(k)) r.add(k);
+    } else {
+      h.add(k);
+      r.delete(k);
+    }
+    onChange({ ...look, hide: [...h], rames: look.rames == null && !h.size ? null : [...r] });
+  };
   return (
     <Sheet visible={visible} title={t("Sur la carte")} onClose={onClose} testID="layers-sheet">
       <View style={s.types}>
@@ -154,11 +182,62 @@ export function LayersSheet({ visible, look, onChange, onClose, satHere, velibHe
       </View>
       {!satHere && look.type !== "satellite" ? <Text style={s.note}>{t("Satellite : en France seulement.")}</Text> : null}
 
-      <Text style={s.label}>{t("Lignes")}</Text>
-      <View style={[s.group, { backgroundColor: colors.surface }]}>
-        {lines.map((x, i) => row(x.icon, x.tint, x.label, undefined, <Toggle value={look.show[x.k]} onChange={(v) => setShow(x.k, v)} testID={`layers-show-${x.k}`} />, i))}
-        {row("radio", "#FF2D55", "Rames en direct", ramesHere ? `${ramesHere} ${t("ici")}` : undefined, <Toggle value={ramesOn} onChange={(v) => (tick(), onChange({ ...look, rames: v ? null : [] }))} testID="layers-rames" />, lines.length)}
-        {onDeep ? row("layers-2", "#8E8E93", "Sous la ville", t("les couloirs et les quais"), <Toggle value={!!deepOn} onChange={(v) => (tick(), onDeep(v))} testID="layers-deep" />, lines.length + 1) : null}
+      {onView ? (
+        <>
+          <Text style={s.label}>{t("Vue")}</Text>
+          <View style={[s.seg, { backgroundColor: colors.surfaceSecondary }]}>
+            {([["flat", "À plat"], ["tilt", "En 3D"], ["deep", "Sous la ville"]] as [MapView3, string][]).map(([v, label]) => {
+              const on = (view ?? "flat") === v;
+              return (
+                <Pressable key={v} testID={`layers-view-${v}`} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => (tick(), onView(v))} style={[s.segBtn, on && [s.segOn, { backgroundColor: colors.surface }]]}>
+                  <Text style={[s.segText, { color: on ? colors.onSurface : colors.muted, fontFamily: on ? fonts.semibold : fonts.medium }]}>{t(label)}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        </>
+      ) : null}
+
+      {list.length ? (
+        <>
+          <Text style={s.label}>{t("Tes lignes")}</Text>
+          <View style={[s.group, { backgroundColor: colors.surface }]}>
+            {list.map((x, i) => {
+              const n = rameCount?.[x.key] ?? 0;
+              return (
+                <View key={x.key} style={[s.row, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.divider }, hide.has(x.key) && { opacity: 0.6 }]} testID={`layers-line-${x.key}`}>
+                  <LineBadge line={x.line} />
+                  <View style={{ flex: 1 }}>
+                    <Text style={s.rowLabel} numberOfLines={1}>{x.label}</Text>
+                    {n ? <Text style={s.rowSub}>{t(n > 1 ? `${n} rames ici` : "1 rame ici")}</Text> : null}
+                  </View>
+                  {onFollow ? (
+                    <Pressable onPress={() => (tick(), onFollow(x.line))} hitSlop={8} testID={`layers-follow-${x.key}`}>
+                      <Text style={[s.follow, { color: colors.brandPrimary }]}>{t("Suivre")}</Text>
+                    </Pressable>
+                  ) : null}
+                  <Toggle value={!hide.has(x.key)} onChange={() => toggleLine(x.key)} testID={`layers-show-line-${x.key}`} />
+                </View>
+              );
+            })}
+          </View>
+        </>
+      ) : null}
+
+      <Text style={s.label}>{t("Afficher")}</Text>
+      <View style={s.chips}>
+        {modes.map((x) => {
+          const on = look.show[x.k];
+          return (
+            <Pressable key={x.k} testID={`layers-show-${x.k}`} accessibilityRole="switch" accessibilityState={{ checked: on }} onPress={() => setShow(x.k, !on)} style={[s.chip, { backgroundColor: on ? colors.onSurface : colors.surfaceSecondary }]}>
+              <Text style={[s.chipText, { color: on ? colors.surface : colors.onSurface }]}>{t(x.label === "RER et trains" ? "RER" : x.label)}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
+      <View style={[s.group, { backgroundColor: colors.surface, marginTop: 14 }]}>
+        {row("radio", "#FF2D55", "Rames en direct", ramesHere ? `${ramesHere} ${t("ici")}` : undefined, <Toggle value={ramesOn} onChange={(v) => (tick(), onChange({ ...look, rames: v ? null : [] }))} testID="layers-rames" />, 0)}
+        {onDeep && !onView ? row("layers-2", "#8E8E93", "Sous la ville", t("les couloirs et les quais"), <Toggle value={!!deepOn} onChange={(v) => (tick(), onDeep(v))} testID="layers-deep" />, 1) : null}
       </View>
 
       <Text style={s.label}>{t("Détail")}</Text>
@@ -233,6 +312,7 @@ const useStyles = makeStyles((c) => ({
   rowIcon: { width: 29, height: 29, borderRadius: 8, alignItems: "center", justifyContent: "center" },
   rowLabel: { fontFamily: fonts.regular, fontSize: 16.5, color: c.onSurface },
   rowSub: { fontFamily: fonts.regular, fontSize: 13, color: c.muted },
+  follow: { fontFamily: fonts.semibold, fontSize: 14.5, marginRight: 6 },
   type: { alignItems: "center", gap: 6, width: 78 },
   thumbRing: { borderWidth: 2.5, borderRadius: 15, padding: 1.5 },
   typeName: { fontSize: 13 },

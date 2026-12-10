@@ -183,6 +183,9 @@ export default function WhatsNew() {
   const version = Constants.expoConfig?.version ?? "";
   const fixList = FIXES12.filter((x) => atLeast(version, x.since));
   const fixes = fixList.map((x) => x.text);
+  // V13 (Malo) : la ligne ne montre que les deux plus récentes ; toutes s'ouvrent en la touchant
+  const num = (v: string) => (vnum(v) ?? [0]).reduce((a, n) => a * 1000 + n, 0);
+  const recent = [...fixList].sort((a, b) => num(b.since) - num(a.since)).map((x) => x.text);
   const [open, setOpen] = useState<string | null>(null);
   const { colors } = useTheme();
   useEffect(() => {
@@ -234,7 +237,7 @@ export default function WhatsNew() {
 
       {/* repliés : les corrections et les versions précédentes */}
       <Group>
-        <Row testID="news-fixes" icon="check" tint={TINT.green} label={`${fixes.length} ${t("corrections")}`} sub={fixes.map((x, i) => (i ? t(x).charAt(0).toLowerCase() + t(x).slice(1) : t(x))).join(", ")} onPress={() => setSheet("fixes")} />
+        <Row testID="news-fixes" icon="check" tint={TINT.green} label={`${fixes.length} ${t("corrections")}`} sub={fixes.length > 2 ? `${t(recent[0])}, ${t(recent[1]).charAt(0).toLowerCase() + t(recent[1]).slice(1)}… ${t("Touchez pour toutes les voir.")}` : fixes.map((x, i) => (i ? t(x).charAt(0).toLowerCase() + t(x).slice(1) : t(x))).join(", ")} onPress={() => setSheet("fixes")} />
         <Row testID="news-older" icon="clock" tint={TINT.gray} label="Versions précédentes" onPress={() => setSheet("older")} />
       </Group>
       <View style={{ height: 30 }} />

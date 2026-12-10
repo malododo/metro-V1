@@ -4073,5 +4073,17 @@ const T: Record<string, string> = {
   "Vers le haut pour agrandir, vers le bas pour réduire ou fermer : la feuille du bas, la fiche d’une station, la recherche.": "Amunt per ampliar, avall per reduir o tancar: el full de baix, la fitxa d’una estació, la cerca.",
   "Le retour ferme d’abord ce qui est ouvert": "Enrere tanca primer el que està obert",
   "Le geste ou le bouton retour ferme la fiche, la feuille ou la recherche avant de quitter la carte ou l’itinéraire.": "El gest o el botó enrere tanca la fitxa, el full o la cerca abans de sortir del mapa o de l’itinerari.",
+  "Boussole indisponible sur ce téléphone": "Brúixola no disponible en aquest telèfon",
+  "La carte suit votre direction": "El mapa segueix la teva direcció",
+  "Retour au nord": "Tornada al nord",
+  "Tes lignes": "Les teves línies",
+  "Vue": "Vista",
+  "1 rame ici": "1 tren aquí",
+  "À plat": "Pla",
+  "En 3D": "En 3D",
+  "Revenir au nord": "Torna al nord",
+  "Suivre ma direction": "Segueix la meva direcció",
+  "{0} rames ici": "{0} trens aquí",
+  "Touchez pour toutes les voir.": "Toca per veure-les totes.",
 };
 export default T;

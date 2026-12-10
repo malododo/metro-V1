@@ -38,6 +38,8 @@ export type VectorMapHandle = {
   snap?: () => Promise<string | null>;
   /** V13 (banc d'essai de la fluidité) : un déplacement animé, zoom de la carte elle-même (sans le +1 de l'appli) */
   easeTo?: (o: { lat: number; lon: number; zoom: number; ms: number }) => void;
+  /** V13 (Position, idée A) : tourner la carte vers un cap (0 = nord), autour d'un point si donné */
+  rotateTo?: (bearing: number, at?: LatLon) => void;
 };
 /** V13 : le banc d'essai de la fluidité règle la carte lui-même (sans toucher aux réglages du Labo) */
 export type MapBench = { lite?: boolean; noBase?: boolean; noApp?: boolean; texture?: boolean; ourBase?: boolean };
