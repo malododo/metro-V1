@@ -25,7 +25,7 @@ export type NearStops = { lat: number; lon: number; covered: boolean; list: MapS
 /** Les choix du bouton Calques. */
 // V11 suite, point 4 : `hide` — les lignes dont on cache le tracé (« mode:CODE ») ; `rames` — les lignes dont on montre les
 // rames en direct (absent : toutes)
-export type MapLook = { type: MapType; detail: Detail; show: Show; hide?: string[]; rames?: string[] | null; streets?: boolean; b3d?: boolean };
+export type MapLook = { type: MapType; detail: Detail; show: Show; hide?: string[]; rames?: string[] | null; streets?: boolean; b3d?: boolean; only?: string[] };
 /** Une rame en mouvement (Labo, pas encore activé) : un point posé sur le tracé d'une ligne (« line:IDFM:C01382 »),
  *  à une position (il se colle au tracé) ou à une fraction du parcours (0 → 1), qui glisse jusque-là en `ms`. */
 // 10.0 (Labo) : st + back + dest — à « back » mètres en amont de la station « st », à l'opposé du terminus « dest »

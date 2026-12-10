@@ -16,7 +16,7 @@
 export type MapType = "plans" | "transport" | "satellite" | "dark";
 export type Detail = "simple" | "normal" | "all";
 export type Show = { metro: boolean; rer: boolean; tram: boolean; bus: boolean; velib: boolean };
-export type StyleOpts = { type: MapType; detail: Detail; show: Show; dark: boolean; lang: string; hide?: string[]; streets?: boolean; b3d?: boolean };
+export type StyleOpts = { type: MapType; detail: Detail; show: Show; dark: boolean; lang: string; hide?: string[]; streets?: boolean; b3d?: boolean; only?: string[] };
 export type MapStyle = { version: 8; name: string; glyphs: string; light?: object; sources: Record<string, object>; layers: Layer[] };
 // une couche MapLibre (forme libre : la spécification est vérifiée par MapLibre lui-même)
 export type Layer = {
@@ -99,7 +99,7 @@ const PLANS: Pal = {
   road: "#FFFFFF", roadCase: "#D3C3A6", major: "#FFE08A", majorCase: "#D9A93F", mw: "#FFD36B", mwCase: "#C9962E", path: "#FFFFFF",
   rail: "#D6C7AE", boundary: "#B5ADC6", label: "#3D3020", labelMinor: "#7A6A55", roadLabel: "#6E5E48", waterLabel: "#2E8FB0",
   parkLabel: "#3F7A2A", halo: "rgba(255,251,240,0.95)", lineCase: "#FFFFFF", stLabel: "#2B2B2B", hubStroke: "#2B2B2B",
-  busFill: "#FFFFFF", busStroke: "#7C7C80", busLabel: "#55555A", velib: "#2A9D5C", velibOff: "#A1A1A6", lineW: 1.75, roadOpacity: 1, poi: POI_LIGHT,
+  busFill: "#FFFFFF", busStroke: "#7C7C80", busLabel: "#55555A", velib: "#2A9D5C", velibOff: "#A1A1A6", lineW: 1.25, roadOpacity: 1, poi: POI_LIGHT,
   parkLine: "#6FA85A", waterLine: "#4FA9C2", outline: 1, roadW: 1.25, tree: "#7CC46A", treeLine: "#4E8E3E",
 };
 // « Nuit douce » : la version sombre du Cartoon, en bleu nuit plutôt qu'en noir
@@ -109,18 +109,18 @@ const DARK: Pal = {
   road: "#3A4659", roadCase: "#2B3546", major: "#4A5770", majorCase: "#3A465A", mw: "#56647E", mwCase: "#3E4A60", path: "#333F52",
   rail: "#3A4659", boundary: "#5F5A70", label: "#E2E8F2", labelMinor: "#9AA6B8", roadLabel: "#A9B4C4", waterLabel: "#7FB4E0",
   parkLabel: "#8EC283", halo: "rgba(22,29,40,0.92)", lineCase: "#1E2633", stLabel: "#F2F5FA", hubStroke: "#0E131B",
-  busFill: "#2C3444", busStroke: "#A0AAB8", busLabel: "#B8C0CC", velib: "#34B86C", velibOff: "#5E6878", lineW: 1.65, roadOpacity: 1, poi: POI_DARK,
+  busFill: "#2C3444", busStroke: "#A0AAB8", busLabel: "#B8C0CC", velib: "#34B86C", velibOff: "#5E6878", lineW: 1.2, roadOpacity: 1, poi: POI_DARK,
   parkLine: "#2F5A3B", waterLine: "#1F4A70", outline: 1, roadW: 1.15, tree: "#2E5B3B", treeLine: "#18331F",
 };
 const TRANSPORT: Pal = {
   ...PLANS, land: "#F4F4F2", wood: "#E1EBDA", park: "#E3EDDC", pitch: "#E3EDDC", sand: "#F2EFE6", hospital: "#F5ECEB", school: "#F2EFE8",
   industrial: "#F0F0EE", water: "#C7DFF3", bld: "#ECECE9", bldLine: "#E2E2DF", bld3d: "#EFEFEC", roadCase: "#E4E4E1", majorCase: "#DCDCD8",
-  mw: "#FFFFFF", mwCase: "#D6D6D2", rail: "#DADAD6", label: "#4A4A4E", labelMinor: "#8A8A8F", roadLabel: "#8A8A8F", lineW: 1.35,
+  mw: "#FFFFFF", mwCase: "#D6D6D2", rail: "#DADAD6", label: "#4A4A4E", labelMinor: "#8A8A8F", roadLabel: "#8A8A8F", lineW: 1.0,
   road: "#FFFFFF", major: "#FFFFFF", outline: 0, roadW: 1, lineCase: "#FFFFFF", tree: "", treeLine: "",
 };
 const TRANSPORT_DARK: Pal = {
   ...DARK, land: "#19191B", wood: "#1C231E", park: "#1D2520", pitch: "#1D2520", water: "#172B3E", bld: "#232326", bldLine: "#2A2A2E",
-  bld3d: "#28282C", road: "#2F3034", major: "#38393E", mw: "#414248", label: "#C9C9CE", labelMinor: "#8A8A90", roadLabel: "#8A8A90", lineW: 1.35,
+  bld3d: "#28282C", road: "#2F3034", major: "#38393E", mw: "#414248", label: "#C9C9CE", labelMinor: "#8A8A90", roadLabel: "#8A8A90", lineW: 1.0,
   outline: 0, roadW: 1, tree: "", treeLine: "",
 };
 const SATELLITE: Pal = {
@@ -198,6 +198,7 @@ export function mapStyle(o: StyleOpts): MapStyle {
   const darkBase = isDarkMap(o.type, o.dark);
   // largeur d'une ligne selon son mode et le zoom (le mode est lu dans chaque palier : ["zoom"] reste en tête).
   // V10 : toutes un peu plus fines (−8 %), et le tram nettement plus fin que le métro (≈ 60 %) pour les distinguer.
+  // V13 (10/12, Malo : « les tracés prennent beaucoup de place ») : environ 30 % plus fines encore (lineW des palettes).
   const lineWidth = (k: number, extra = 0) =>
     lin(
       8.5, ["*", k, ["+", extra * 0.5, ["match", ["get", "mode"], "rer", 1.0, "train", 0.75, "tram", 0.5, "bus", 0.45, 0.85]]],
@@ -212,7 +213,9 @@ export function mapStyle(o: StyleOpts): MapStyle {
     paint: { "line-color": color, "line-width": width, "line-opacity": tunnelFade(opacity * p.roadOpacity) },
   });
   // V11 suite, point 4 : les lignes cachées une à une (« Lignes sur la carte »)
-  const shown1 = o.hide?.length ? [["!", ["in", ["concat", ["get", "mode"], ":", ["upcase", ["get", "code"]]], ["literal", o.hide]]]] : [];
+  const shown1: unknown[] = o.hide?.length ? [["!", ["in", ["concat", ["get", "mode"], ":", ["upcase", ["get", "code"]]], ["literal", o.hide]]]] : [];
+  // V13 (itinéraire) : seulement les lignes du trajet (leurs codes), pour que le trajet se lise d'un coup d'œil
+  if (o.only) shown1.push(["in", ["upcase", ["to-string", ["get", "code"]]], ["literal", o.only.map((c) => c.toUpperCase())]]);
   const lineFilter = ["all", ["==", ["get", "kind"], "line"], ["in", ["get", "mode"], ["literal", lines.filter((m) => m !== "bus")]], ...shown1];
   const busLineFilter = ["all", ["==", ["get", "kind"], "line"], ["==", ["get", "mode"], "bus"], ...shown1];
   const busLines = lines.includes("bus");

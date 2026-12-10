@@ -419,6 +419,11 @@ export default function JourneyPage() {
     }
     return features.length ? { type: "FeatureCollection", features } : null;
   }, [mapJ]);
+  // V13 (Malo, 10/12) : sur la carte du trajet, seulement ses lignes (métro, bus, RER…), pas tout le réseau
+  const tripLook = useMemo(() => {
+    const codes = mapJ ? [...new Set(mapJ.legs.flatMap((l) => (l.kind === "ride" && l.line?.code ? [String(l.line.code)] : [])))] : [];
+    return codes.length ? { ...look, only: codes } : look;
+  }, [look, mapJ]);
   const saveWake = async () => {
     const pl = tp.data?.plan;
     if (!pl || !from || !to) return;
@@ -503,7 +508,7 @@ export default function JourneyPage() {
           initialZoom={14}
           dark={scheme === "dark"}
           lang={getLang()}
-          look={look}
+          look={tripLook}
           stops={[]}
           selected={null}
           me={fromLL}
@@ -722,7 +727,7 @@ export default function JourneyPage() {
               {best ? (
                 <>
                   {!expanded ? (
-                    <RouteThumb shape={shape} a={fromLL} b={toLL} look={look} dark={scheme === "dark"} width={winW - 32} onPress={() => (haptic("select"), setExpanded(true))} />
+                    <RouteThumb shape={shape} a={fromLL} b={toLL} look={tripLook} dark={scheme === "dark"} width={winW - 32} onPress={() => (haptic("select"), setExpanded(true))} />
                   ) : null}
                   <AnswerCard j={best} deadline={deadlineTs} bars={!!deadlineTs} onPress={() => open(order[0])} testID="journey-answer" />
                   {toHome && !wakeWorth && !expanded ? (
