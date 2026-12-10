@@ -1725,7 +1725,17 @@ export type JourneyLeg =
     }
   | { kind: "walk"; minutes: number; to?: string }
   | { kind: "wait"; minutes: number };
+// V13 (point 32) : la ponctualité relevée par le serveur (backend/reliability.py). verdict null : moins de 5 jours relevés.
+export type JourneySafe = {
+  verdict: "sur" | "juste" | null;
+  margin: number | null; // minutes
+  safe_by_ts: number | null; // l'arrivée « sûre » (9 fois sur 10)
+  days: number; // jours relevés
+  series: number[]; // le retard de chaque jour, le plus ancien d'abord (premier trajet en transport)
+  transfer: { at: string; rate: number; k: number; n: number; slack: number } | null; // correspondance ratée k fois sur n
+};
 export type Journey = {
+  safe?: JourneySafe;
   dep: string;
   arr: string;
   dep_ts: number;

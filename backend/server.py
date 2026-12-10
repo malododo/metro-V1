@@ -44,6 +44,7 @@ from transit import (delay_hint_from, delay_sample, fireflies_step, first_snow_d
                      info_bar, disrupted_lines, line_warn, text_step_of)
 import music  # V10 : « En écoute » lu chez Spotify / Last.fm par le serveur
 import alarms as alarm_logic  # 10.0 : réveils (signature lue par l'objet, réveil « Téléphone », écran au réveil…)
+import reliability  # V13 (point 32) : la ponctualité relevée de chaque ligne
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
@@ -71,7 +72,10 @@ async def lifespan(_app):
     await db.shared_layouts.create_index("code", unique=True)
     await db.accounts.create_index("email", unique=True)
     await db.crashes.create_index("created_at", expireAfterSeconds=crashes.KEEP_DAYS * 86400)  # V10 : 30 jours au plus
-    await db.perf.create_index("at", expireAfterSeconds=60 * 86400)  # V13 : les bancs d'essai de la carte, 60 jours
+    await db.perf.create_index("at", expireAfterSeconds=60 * 86400)
+    # V13 (point 32) : la ponctualité relevée de chaque ligne, 60 jours
+    await db.punctuality.create_index("at", expireAfterSeconds=reliability.KEEP_DAYS * 86400)
+    await db.punctuality.create_index([("station", 1), ("line", 1), ("day", 1)])  # V13 : les bancs d'essai de la carte, 60 jours
     await account_secret()
     # V11 (fluidité du serveur) : pendant les longs calculs faits à part (tracés, stations), la boucle qui répond aux
     # téléphones reprend la main plus souvent (5 ms par défaut : les réponses simples attendaient derrière eux)
@@ -1634,7 +1638,27 @@ async def prim_departures(station_id: str, line_id: str) -> List[dict]:
         raise RuntimeError("PRIM injoignable ou jeton refusé")  # l'appelant passe en démo, signalé comme tel
     deps.sort(key=lambda x: x["time"])
     cache_set(key, deps, ttl)
+    note_punctuality(station_id, line_id, deps)
     return deps
+
+
+def note_punctuality(station_id: str, line_id: str, deps: List[dict]):
+    """V13 (point 32) : ce que cette lecture apprend de la ponctualité de la ligne, noté sans attendre (reliability.py)."""
+    try:
+        now = datetime.now(PARIS)
+        obs = reliability.observe(deps, now)
+        if not obs:
+            return
+        _id, ops = reliability.update_ops(reliability.short_id(station_id), reliability.short_id(line_id), now, obs)
+
+        async def _w():
+            try:
+                await db.punctuality.update_one({"_id": _id}, ops, upsert=True)
+            except Exception as e:  # noqa: BLE001
+                logger.debug("punctuality write failed: %s", e)
+        asyncio.get_running_loop().create_task(_w())
+    except Exception as e:  # noqa: BLE001
+        logger.debug("punctuality skipped: %s", e)
 
 
 # ---------------------------------------------------------------- autres réseaux : Nancy, Nice, Menton, Lyon, Marseille, Milan, Suisse
@@ -5583,6 +5607,9 @@ def parse_navitia_journeys(data: dict) -> List[dict]:
                              "dep": _hm(d0), "arr": _hm(d1), "dep_ts": int(d0.timestamp()), "arr_ts": int(d1.timestamp()),
                              "direction": clean_place(di.get("direction", "")), "stops": max(0, len(sdt) - 1), "stop_list": stops,
                              "disruption": note,
+                             # V13 (point 32) : l'arrêt et la ligne, pour la ponctualité relevée (reliability.py)
+                             "rel": {"station": reliability.short_id((((sec.get("from") or {}).get("stop_point") or {}).get("stop_area") or {}).get("id", "")),
+                                     "line": reliability.short_id(next((l.get("id", "") for l in di.get("links") or [] if l.get("type") == "line"), ""))},
                              "_from_sp": ((sec.get("from") or {}).get("stop_point") or {}).get("id", ""),
                              "_to_sp": ((sec.get("to") or {}).get("stop_point") or {}).get("id", "")})
             elif t in ("street_network", "transfer", "crow_fly") and dur >= 60:
@@ -5782,8 +5809,44 @@ async def journey(from_id: str, to_id: str, from_name: str = "", to_name: str = 
     except Exception as e:  # noqa: BLE001
         logger.warning("journey %s → %s failed: %s", from_id, to_id, e)
         raise HTTPException(502, "Journey unavailable")
+    try:  # V13 (point 32) : « sûr » ou « juste », d'après la ponctualité relevée
+        await add_safety(res.get("journeys") or [], int(when.timestamp()) if arrive else None)
+    except Exception as e:  # noqa: BLE001
+        logger.debug("safety skipped: %s", e)
     cache_set(key, res, 5 if res.get("loading") else 60)
     return res
+
+
+async def punctuality_docs(keys: List[tuple]) -> List[dict]:
+    """Les relevés des 60 derniers jours pour ces (arrêt, ligne)."""
+    keys = [k for k in keys if k]
+    if not keys:
+        return []
+    q = {"station": {"$in": sorted({k[0] for k in keys})}, "line": {"$in": sorted({k[1] for k in keys})},
+         "day": {"$gte": reliability.since(datetime.now(PARIS))}}
+    return await db.punctuality.find(q, {"_id": 0, "station": 1, "line": 1, "day": 1, "hour": 1, "wk": 1, "max_delay": 1,
+                                          "max_gap": 1, "gap_sum": 1, "gap_n": 1}).to_list(5000)
+
+
+def safety_of(j: dict, docs: List[dict], deadline_ts: Optional[int]) -> dict:
+    """Le verdict d'un trajet (reliability.trip_verdict) à partir des relevés déjà lus."""
+    stats = []
+    for l in j.get("legs", []):
+        if l.get("kind") != "ride":
+            continue
+        r = l.get("rel") or {}
+        when = datetime.fromtimestamp(l.get("dep_ts") or j["dep_ts"], PARIS)
+        mine = [d for d in docs if d.get("station") == r.get("station") and d.get("line") == r.get("line")] if r.get("station") else []
+        stats.append(reliability.summarize(mine, when.hour, when))
+    v = reliability.trip_verdict(j, stats, deadline_ts)
+    v["series"] = [x for _, x in v["series"]]
+    return v
+
+
+async def add_safety(journeys: List[dict], deadline_ts: Optional[int]):
+    docs = await punctuality_docs([k for j in journeys for k in reliability.keys_of(j)])
+    for j in journeys:
+        j["safe"] = safety_of(j, docs, deadline_ts)
 
 
 # ---------------------------------------------------------------- dashboard
