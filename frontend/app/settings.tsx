@@ -91,6 +91,7 @@ export default function Settings() {
             />
             {/* 9/12 (Malo) : les widgets servent aux transports autant qu'à l'appli ; ici, la partie courte */}
             <Row testID="row-widgets" icon="layout-dashboard" tint={TINT.indigo} label="Widgets" onPress={() => router.push("/widgets")} />
+            <Row testID="row-house" icon="house" tint={TINT.orange} label="La maison" onPress={() => router.push("/reglages/maison" as any)} />
           </Group>
 
           <Group title="Mon écran">

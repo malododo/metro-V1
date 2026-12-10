@@ -45,6 +45,8 @@ export default function AlarmSettings() {
       iosAlert(t("Pas posé dans l’Horloge"), `${t(whyText(r.clock.find((x) => x !== "ok")))}. ${t("Le réveil est bien sur l’objet.")}`);
   };
   const open = (id: string) => {
+    // V13 (point 32) : un réveil de trajet a sa page (arriver à, prêt en, sonner plus tôt)
+    if (list.find((a) => a.id === id)?.trip) return router.push(`/reglages/reveil-trajet?id=${encodeURIComponent(id)}`);
     setDraft(id === "new" ? (newAlarm(list) as Alarm10) : (list.find((a) => a.id === id) ?? null));
     setEdit(id);
   };
@@ -66,6 +68,11 @@ export default function AlarmSettings() {
   const subOf = (a: Alarm10) => {
     const v = live.find((x) => x.id === a.id);
     if (a.held) return t("En attente · l’objet suit le téléphone");
+    if (a.trip) {
+      // V13 (point 32) : « Trajet · Travail à 9:00 », ou l'avance du jour et sa raison
+      if (a.enabled && v?.plan?.advance) return t(`Avancé de ${v.plan.advance} min · ${v.adjusted?.reason ?? ""}`);
+      return `${t("Trajet")} · ${t(`${a.trip.to_name} à ${a.trip.arrive_by.replace(/^0/, "")}`)} · ${daysText(a)}`;
+    }
     if (a.enabled && v?.adjusted) return t(`Avancé de ${a.traffic_advance} min · ${v.adjusted.reason}`);
     const parts = [daysText(a)];
     if (a.screen) parts.push(t(`${SCREEN_NAME[a.screen]} sur l’objet`));

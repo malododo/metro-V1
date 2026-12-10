@@ -78,7 +78,9 @@ const railOf = (c: string, fallback: string) => (!c || /^#0{3,6}$/i.test(c) ? fa
 const walkOf = (j: Journey) => j.walk_minutes ?? j.legs.reduce((a, l) => a + (l.kind === "walk" ? l.minutes : 0), 0);
 
 export default function JourneyPage() {
-  const params = useLocalSearchParams<{ from?: string; to?: string; pick?: string; here?: string }>();
+  const params = useLocalSearchParams<{ from?: string; to?: string; pick?: string; here?: string; who?: string }>();
+  // V13 (point 32) : ouvert depuis Réglages › La maison pour régler le trajet du matin de quelqu'un
+  const whoParam = (params.who ?? "").slice(0, 30);
   const s = useStyles();
   const g = useGrouped();
   const { colors } = useTheme();
@@ -98,7 +100,12 @@ export default function JourneyPage() {
   const [to, setTo] = useState<End | null>(() => parse(params.to));
   const [picking, setPicking] = useState<"from" | "to" | null>(params.pick === "to" ? "to" : null);
   const [pickQuery, setPickQuery] = useState("");
-  const [when, setWhen] = useState<When>({ mode: "now", at: new Date() });
+  const [when, setWhen] = useState<When>(() => {
+    if (!params.who) return { mode: "now", at: new Date() };
+    const d = new Date(Date.now() + 86400000);
+    d.setHours(8, 30, 0, 0);
+    return { mode: "arrive", at: d };
+  });
   const [profile, setProfile] = useState<JourneyProfile>("best");
   const [avoid, setAvoid] = useState<string[]>([]);
   const [sheet, setSheet] = useState<null | "time" | "options">(null);
@@ -391,7 +398,9 @@ export default function JourneyPage() {
     const pl = tp.data?.plan;
     if (!pl || !from || !to) return;
     const today = new Date();
-    const keep = m.alarms.filter((a) => a.id !== "trip" && !(a.once && a.once < `${today.getFullYear()}-${pad(today.getMonth() + 1)}-${pad(today.getDate())}`));
+    const who = whoParam || (account.data?.name ?? "").slice(0, 30);
+    const alarmId = `trip-${(whoParam || "moi").normalize("NFD").replace(/[^A-Za-z0-9]/g, "").slice(0, 12).toLowerCase() || "moi"}`;
+    const keep = m.alarms.filter((a) => a.id !== alarmId && !(a.once && a.once < `${today.getFullYear()}-${pad(today.getMonth() + 1)}-${pad(today.getDate())}`));
     if (keep.length >= 4) return flash(t("Quatre réveils au plus : libérez-en un dans Réveils"));
     const [rh, rm] = pl.ring_hm.split(":").map(Number);
     const ring = new Date(when.at);
@@ -399,8 +408,8 @@ export default function JourneyPage() {
     m.saveAlarms([
       ...keep,
       {
-        id: "trip",
-        label: to.name.slice(0, 30),
+        id: alarmId,
+        label: (whoParam ? `${whoParam} · ${to.name}` : to.name).slice(0, 30),
         enabled: true,
         time: `${pad(rh)}:${pad(rm)}`,
         days: [(ring.getDay() + 6) % 7],
@@ -408,7 +417,7 @@ export default function JourneyPage() {
         snooze_minutes: 9,
         gentle: true,
         traffic_advance: 20,
-        trip: { from_id: from.id, from_name: from.name.slice(0, 80), to_id: to.id, to_name: to.name.slice(0, 80), arrive_by: arriveHm, prep, max_advance: 20, on_object: true, who: (account.data?.name ?? "").slice(0, 30) },
+        trip: { from_id: from.id, from_name: from.name.slice(0, 80), to_id: to.id, to_name: to.name.slice(0, 80), arrive_by: arriveHm, prep, max_advance: 20, on_object: !whoParam, who, ring: !whoParam },
       },
     ]);
     haptic("success");

@@ -255,6 +255,7 @@ class TripAlarm(BaseModel):
     max_advance: int = Field(default=20, ge=0, le=60)
     on_object: bool = True  # l'objet montre le départ (pourquoi il a sonné, « Partez dans 6 min »)
     who: str = Field(default="", max_length=30)  # V13 : qui part (la maison)
+    ring: bool = True  # sonner sur l'objet (non : le trajet du matin de quelqu'un d'autre, pour « Ce matin à la maison »)
 
 
 class Alarm(BaseModel):
@@ -6227,6 +6228,8 @@ def alarm_view(a: Alarm, now: datetime, tz: str, reason: Optional[str] = None, p
            **alarm_logic.public_alarm_extras(a.model_dump(), adj)}
     if a.trip and plan and nxt and plan.get("day") == nxt.strftime("%Y-%m-%d"):
         out["plan"] = tripplan.summary(plan, ZoneInfo(tz))
+    if a.trip and not a.trip.ring:  # le trajet de quelqu'un d'autre : l'objet ne sonne pas pour lui
+        out.update(enabled=False, silent=True, next=None, adjusted=None, next_in_minutes=None)
     if a.once:  # l'objet ne connaît que les jours de la semaine : ce jour-là seulement, et coupé une fois passé
         out["days"] = [nxt.weekday()] if nxt else []
         out["enabled"] = bool(a.enabled and nxt and (nxt - local).total_seconds() < 6 * 86400)

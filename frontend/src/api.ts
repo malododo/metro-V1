@@ -188,7 +188,7 @@ export type Alarm = {
   plan?: TripPlan | null; // calculé par le serveur : le plan du jour (tripplan.py)
 };
 // V13 (point 32) : « arriver à Travail à 9:00, prêt en 45 min » — le serveur règle le réveil chaque matin
-export type TripAlarm = { from_id: string; from_name: string; to_id: string; to_name: string; arrive_by: string; prep: number; max_advance: number; on_object: boolean; who?: string };
+export type TripAlarm = { from_id: string; from_name: string; to_id: string; to_name: string; arrive_by: string; prep: number; max_advance: number; on_object: boolean; who?: string; ring?: boolean };
 export type TripPlan = {
   day: string;
   ring: string;
@@ -213,6 +213,8 @@ export async function fetchTripPlan(o: { from: { id: string; name: string }; to:
   const q = new URLSearchParams({ from_id: o.from.id, to_id: o.to.id, from_name: o.from.name, to_name: o.to.name, arrive_by: o.arriveBy, day: o.day, prep: String(o.prep), max_advance: String(o.maxAdvance ?? 20) });
   return api<{ plan: TripPlan | null; journey: Journey | null; journeys: Journey[]; demo?: boolean }>(`/trip_plan?${q.toString()}`);
 }
+export type HouseSettings = { morning: boolean; start: string; end: string; days: number[]; incoming: boolean; beep: boolean };
+export const DEFAULT_HOUSE: HouseSettings = { morning: true, start: "07:00", end: "09:00", days: [0, 1, 2, 3, 4], incoming: true, beep: false };
 export const DEFAULT_ALARM: Alarm = { id: "a1", label: "", enabled: false, time: "07:00", days: [0, 1, 2, 3, 4], snooze_minutes: 9, gentle: true, traffic_advance: 0 };
 export const MAX_ALARMS = 4;
 export const TRAFFIC_ADVANCE_OPTIONS = [0, 10, 15, 20, 30];
@@ -612,6 +614,7 @@ export type Device = {
   screen_override_until?: string | null;
   message?: DeviceMessage | null;
   members?: Member[];
+  house?: HouseSettings; // V13 (point 32) : Réglages › La maison
   shares?: { email: string; by: string; at: string }[]; // partagé par e-mail avec ces comptes
   battery_estimate?: BatteryEstimate;
   auto_dark?: AutoDark;
