@@ -787,10 +787,17 @@ localStorage.setItem("around_open", {json.dumps(json.dumps("0"))});
             pg.wait_for_timeout(wait)
             return pg
 
-        page = iopen("/itineraire", 10000)
+        page = iopen("/itineraire", 12000)
         try:  # le tracé est-il bien sur la carte ? (noté dans LISEZ-MOI)
             fr = [f for f in page.frames if f != page.main_frame]
-            info = fr[0].evaluate("JSON.stringify({src: !!(map && map.getSource('qh-shape')), layer: !!(map && map.getLayer('qh-shape')), n: shape ? shape.features.length : -1, raster: raster, zoom: map.getZoom()})") if fr else "pas d'iframe"
+            info = fr[0].evaluate("""JSON.stringify({n: shape ? shape.features.length : -1, raster: raster, zoom: map.getZoom(),
+                rendered: map.queryRenderedFeatures({layers: ['qh-shape', 'qh-shape-walk']}).length,
+                data: JSON.stringify(map.getSource('qh-shape').serialize().data).slice(0, 300),
+                vis: map.getLayoutProperty('qh-shape', 'visibility'), filter: map.getFilter('qh-shape'),
+                color: map.getPaintProperty('qh-shape', 'line-color'), width: map.getPaintProperty('qh-shape', 'line-width'),
+                order: map.getStyle().layers.map(function(l){return l.id}).filter(function(i){return /esri|qh-shape|qh-veil|qh-line$/.test(i)}),
+                veil: JSON.stringify(map.getSource('qh-veil').serialize().data).slice(0, 120),
+                center: map.getCenter(), bounds: map.getBounds().toArray()})""") if fr else "pas d'iframe"
             done.append(f"(carte itinéraire : {info})")
         except Exception as e:  # noqa: BLE001
             done.append(f"(carte itinéraire : {e})")
