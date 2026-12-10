@@ -36,7 +36,7 @@ import random
 from collections import OrderedDict, defaultdict
 from contextlib import asynccontextmanager
 
-from transit import (delay_hint_from, delay_sample, fireflies_step, first_snow_day, flap_rows, ghost_departure, season_start, NEW_CLOCK_STYLES, clock_style_for, mine_or_default, MINE_MAX, clean_alert_text, short_alert, tiny_alert, quota_interval, precip_text, sun_times, moon_phase, birthdays_on, birthday_text, next_birthdays, battery_history, upcoming_events, event_label, BATTERY_DISPLAY, CLOCK_STYLES, MAIN_ID, MAX_ALARMS, MODE_META, RER_CODES, append_battery_log,
+from transit import (parse_hhmm, delay_hint_from, delay_sample, fireflies_step, first_snow_day, flap_rows, ghost_departure, season_start, NEW_CLOCK_STYLES, clock_style_for, mine_or_default, MINE_MAX, clean_alert_text, short_alert, tiny_alert, quota_interval, precip_text, sun_times, moon_phase, birthdays_on, birthday_text, next_birthdays, battery_history, upcoming_events, event_label, BATTERY_DISPLAY, CLOCK_STYLES, MAIN_ID, MAX_ALARMS, MODE_META, RER_CODES, append_battery_log,
                      battery_estimate, battery_shown, battery_view, clean_order, line_label, local_day_number,
                      message_left_minutes, mock_headway, next_alarm, next_screen, normalize_days, order_entries, shown_count,
                      pause_remaining_minutes, scheduled_screen, soonest, summarize_departures, traffic_adjusted,
@@ -45,6 +45,7 @@ from transit import (delay_hint_from, delay_sample, fireflies_step, first_snow_d
 import music  # V10 : « En écoute » lu chez Spotify / Last.fm par le serveur
 import alarms as alarm_logic  # 10.0 : réveils (signature lue par l'objet, réveil « Téléphone », écran au réveil…)
 import reliability  # V13 (point 32) : la ponctualité relevée de chaque ligne
+import tripplan  # V13 (point 32) : le réveil de trajet
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
@@ -88,8 +89,11 @@ async def lifespan(_app):
     warm_on = os.environ.get("WARM_MAP") == "1" or (os.environ.get("RENDER_EXTERNAL_URL") and os.environ.get("WARM_MAP", "1") != "0")
     warm = asyncio.create_task(warm_map()) if warm_on else None
     rames_task = asyncio.create_task(rames_loop())  # V11 suite (point 15) : ne fait rien tant qu'aucune carte n'est ouverte
+    punct_task = asyncio.create_task(punct_loop()) if prim_key() else None  # V13 (point 32)
     yield
     rames_task.cancel()
+    if punct_task:
+        punct_task.cancel()
     if task:
         task.cancel()
     if warm:
@@ -225,6 +229,21 @@ class Place(BaseModel):
 MAX_PLACES = 8
 
 
+class TripAlarm(BaseModel):
+    """V13 (point 32) : le réveil de trajet. « Arriver à Travail à 9:00, prêt en 45 min » : le serveur règle le réveil
+    chaque matin d'après le trajet du jour et sa marge relevée (tripplan.py). L'heure du réveil (`time`) est celle d'un
+    jour normal ; elle n'est jamais retardée, et avancée de `max_advance` minutes au plus."""
+    from_id: str = Field(min_length=1, max_length=80)
+    from_name: str = Field(default="", max_length=80)
+    to_id: str = Field(min_length=1, max_length=80)
+    to_name: str = Field(default="", max_length=80)
+    arrive_by: str = Field(default="09:00", pattern=HHMM_PATTERN)
+    prep: int = Field(default=45, ge=5, le=180)
+    max_advance: int = Field(default=20, ge=0, le=60)
+    on_object: bool = True  # l'objet montre le départ (pourquoi il a sonné, « Partez dans 6 min »)
+    who: str = Field(default="", max_length=30)  # V13 : qui part (la maison)
+
+
 class Alarm(BaseModel):
     """Réveil de l'objet. Indépendant de l'écran éteint et des heures calmes (mode pause)."""
     id: str = Field(default="a1", min_length=1, max_length=20)
@@ -244,6 +263,7 @@ class Alarm(BaseModel):
     # V11 (D28) : éteint à la main dans l'appli. Le réveil « Téléphone » reste alors éteint même si le téléphone renvoie
     # son prochain réveil (avant, il se rallumait à chaque ouverture de l'appli). Rallumé à la main : False.
     user_off: bool = False
+    trip: Optional[TripAlarm] = None  # V13 (point 32) : réveil de trajet
 
     @field_validator("days")
     @classmethod
@@ -745,6 +765,7 @@ class Device(BaseDocument):
     night_skip_until: Optional[str] = None
     alarm: Alarm = Field(default_factory=Alarm)  # ancien champ : copie du premier réveil, gardé pour compatibilité
     alarms: List[Alarm] = Field(default_factory=lambda: [Alarm()], max_length=MAX_ALARMS)
+    trip_plans: dict[str, dict] = Field(default_factory=dict)  # V13 (point 32) : le plan du jour de chaque réveil de trajet
     screen_schedule: ScreenSchedule = Field(default_factory=ScreenSchedule)
     screen_override_until: Optional[str] = None  # écran choisi à la main : prioritaire sur le planning jusqu'à cette date
     message: Optional[Message] = None
@@ -6061,16 +6082,22 @@ def clock_view(now: datetime, tz: str) -> dict:
             "dst": "eu" if alarm_logic.eu_dst(tz, local.year) else None}
 
 
-def alarm_view(a: Alarm, now: datetime, tz: str, reason: Optional[str] = None) -> dict:
+def alarm_view(a: Alarm, now: datetime, tz: str, reason: Optional[str] = None, plans: Optional[dict] = None) -> dict:
     local = now.astimezone(ZoneInfo(tz))
     nxt = next_alarm(a.model_dump(), local)
-    adj = traffic_adjusted(nxt, a.traffic_advance, reason, local) if nxt else None
+    plan = (plans or {}).get(a.id) if a.trip else None
+    if a.trip:  # V13 : le réveil de trajet suit son plan du jour (tripplan.py), pas l'avance « trafic perturbé »
+        adj = tripplan.adjusted_of(plan, nxt) if nxt else None
+    else:
+        adj = traffic_adjusted(nxt, a.traffic_advance, reason, local) if nxt else None
     ring = datetime.fromisoformat(adj["ring"]) if adj else nxt
     # « adjusted » : l'heure effective quand la ligne est perturbée (l'objet la lit depuis toujours, pour ce jour-là
     # seulement, et garde l'heure normale en mémoire) ; « effective » : la même chose pour l'appli
     out = {**a.model_dump(), "next": nxt.isoformat() if nxt else None, "adjusted": adj,
            "next_in_minutes": int((ring - local).total_seconds() // 60) if ring else None,
            **alarm_logic.public_alarm_extras(a.model_dump(), adj)}
+    if a.trip and plan and nxt and plan.get("day") == nxt.strftime("%Y-%m-%d"):
+        out["plan"] = tripplan.summary(plan, ZoneInfo(tz))
     if a.once:  # l'objet ne connaît que les jours de la semaine : ce jour-là seulement, et coupé une fois passé
         out["days"] = [nxt.weekday()] if nxt else []
         out["enabled"] = bool(a.enabled and nxt and (nxt - local).total_seconds() < 6 * 86400)
@@ -6079,9 +6106,98 @@ def alarm_view(a: Alarm, now: datetime, tz: str, reason: Optional[str] = None) -
 
 def alarms_view(dev: Device, now: datetime, tz: str, reason: Optional[str] = None) -> tuple[list, dict]:
     """Tous les réveils + celui qui sonnera le plus tôt (pour l'écran et le résumé de l'appli)."""
-    views = [alarm_view(a, now, tz, reason) for a in dev.alarms]
+    views = [alarm_view(a, now, tz, reason, dev.trip_plans) for a in dev.alarms]
     first = soonest(views) or (views[0] if views else alarm_view(Alarm(), now, tz))
     return views, first
+
+
+def _arrive_dt(nxt: datetime, arrive_by: str) -> datetime:
+    h, m = parse_hhmm(arrive_by)
+    out = nxt.replace(hour=h, minute=m, second=0, microsecond=0)
+    return out if out > nxt else out + timedelta(days=1)
+
+
+async def refresh_trip_plans(dev: Device, now: datetime, tz: str):
+    """V13 (point 32) : le plan du jour de chaque réveil de trajet (tripplan.py), recalculé de 4 h 30 au départ, au plus
+    toutes les 15 min, quand l'objet ou l'appli passent. Une erreur du calculateur garde le plan d'avant."""
+    changed = False
+    local = now.astimezone(ZoneInfo(tz))
+    for a in dev.alarms:
+        if not (a.trip and a.enabled):
+            continue
+        nxt = next_alarm(a.model_dump(), local)
+        if not nxt:
+            continue
+        arrive = _arrive_dt(nxt, a.trip.arrive_by)
+        if not tripplan.due(dev.trip_plans.get(a.id), nxt, local, arrive):
+            continue
+        try:
+            res = await journey(from_id=a.trip.from_id, to_id=a.trip.to_id, from_name=a.trip.from_name, to_name=a.trip.to_name,
+                                at=arrive.strftime("%Y-%m-%dT%H:%M"), arrive=True, profile="best", avoid="", count=5)
+        except Exception as e:  # noqa: BLE001
+            logger.info("trip plan %s: %s", a.id, e)
+            continue
+        js = res.get("journeys") or []
+        j = tripplan.choose(js, int(arrive.timestamp()))
+        usual = next((x for x in js if tripplan.disruption_of(x)), None)
+        new = tripplan.plan(a.trip.model_dump(), j, nxt, local, usual)
+        if new:
+            dev.trip_plans[a.id] = new
+            changed = True
+    if changed:
+        keep = {k: v for k, v in dev.trip_plans.items() if any(x.id == k for x in dev.alarms)}
+        dev.trip_plans = keep
+        await db.devices.update_one({"_id": ObjectId(dev.id)}, {"$set": {"trip_plans": keep}})
+
+
+@api_router.get("/trip_plan")
+async def trip_plan_preview(from_id: str, to_id: str, arrive_by: str = Query(..., pattern=HHMM_PATTERN), day: str = Query(..., pattern=r"^\d{4}-\d{2}-\d{2}$"),
+                            from_name: str = "", to_name: str = "", prep: int = Query(45, ge=5, le=180), max_advance: int = Query(20, ge=0, le=60)):
+    """V13 (point 32) : « Demain matin » — pour arriver à `arrive_by` le jour `day`, prêt en `prep` minutes : le trajet
+    choisi, l'heure du réveil d'un jour normal, le départ, l'arrivée et l'arrivée sûre (A1, A2 des maquettes)."""
+    h, m = parse_hhmm(arrive_by)
+    try:
+        d = datetime.strptime(day, "%Y-%m-%d")
+    except ValueError:
+        raise HTTPException(422, "Bad day")
+    arrive = datetime(d.year, d.month, d.day, h, m, tzinfo=PARIS)
+    res = await journey(from_id=from_id, to_id=to_id, from_name=from_name, to_name=to_name, at=arrive.strftime("%Y-%m-%dT%H:%M"),
+                        arrive=True, profile="best", avoid="", count=5)
+    js = res.get("journeys") or []
+    j = tripplan.choose(js, int(arrive.timestamp()))
+    if not j:
+        return {"plan": None, "journey": None, "journeys": js, "demo": res.get("demo", False)}
+    trip = {"prep": prep, "max_advance": max_advance, "arrive_by": arrive_by, "to_name": to_name}
+    base = tripplan.usual_ring(j, prep, PARIS)
+    p = tripplan.plan(trip, j, base, datetime.now(PARIS))
+    return {"plan": tripplan.summary(p, PARIS), "journey": j, "journeys": js, "demo": res.get("demo", False)}
+
+
+async def punct_loop():
+    """V13 (point 32) : autour du départ de chaque réveil de trajet (20 min avant à 25 min après), le serveur lit les
+    passages du premier arrêt toutes les 2 min : la ponctualité de la ligne s'apprend les jours où l'on part."""
+    while True:
+        await asyncio.sleep(120)
+        try:
+            now = datetime.now(PARIS).timestamp()
+            seen = set()
+            async for d in db.devices.find({"trip_plans": {"$exists": True, "$ne": {}}}, {"trip_plans": 1}).limit(500):
+                for pl in (d.get("trip_plans") or {}).values():
+                    rel, dep = pl.get("rel") or {}, pl.get("dep_ts") or 0
+                    if not rel.get("station") or not rel.get("line") or not (dep - 1200 <= now <= dep + 1500):
+                        continue
+                    k = (rel["station"], rel["line"])
+                    if k in seen:
+                        continue
+                    seen.add(k)
+                    try:
+                        await prim_departures(f"stop_area:IDFM:{k[0]}", f"line:IDFM:{k[1]}")
+                    except Exception as e:  # noqa: BLE001
+                        logger.debug("punct poll %s: %s", k, e)
+        except asyncio.CancelledError:
+            raise
+        except Exception as e:  # noqa: BLE001
+            logger.debug("punct loop: %s", e)
 
 
 def needs_traffic(dev: Device, now: datetime, tz: Optional[str] = None) -> bool:
@@ -6408,6 +6524,7 @@ async def build_view(dev: Device, profile_key: str, layout: Optional[str] = None
     view["battery_display"] = dev.battery_display
     view["battery"] = {**battery_view(dev.battery_level), "estimate": battery_estimate(dev.battery_log, now)}
     view["clock"] = clock_view(now, p.timezone)
+    await refresh_trip_plans(dev, now, p.timezone)  # V13 (point 32)
     view["alarms"], view["alarm"] = alarms_view(dev, now, p.timezone)
     view["message"] = effective_message(dev, now, ZoneInfo(p.timezone))
     view["message_history"] = dev.message_history
@@ -8031,6 +8148,7 @@ async def _display_payload(dev: Device) -> dict:
     paused = pause_remaining_minutes(dev.paused_until, now)
     mode, style, nxt_switch = effective_screen(dev, now)
     left = message_left_minutes(dev.message.model_dump() if dev.message else None, now)
+    await refresh_trip_plans(dev, now, p.timezone)  # V13 (point 32) : le réveil de trajet du jour
     alarms, first = alarms_view(dev, now, p.timezone)
     tz = ZoneInfo(p.timezone)
     away = away_view(dev, now, tz)
