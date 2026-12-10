@@ -1,0 +1,19 @@
+Captures de la vraie appli (version web, taille téléphone), 2026-12-10 19:35 UTC
+01-carte-paris.png : la carte de Paris de loin : plus de traits gris tout droits
+02-carte-trinite.png : Trinité – Notre-Dame-de-Lorette de près : la ligne 12 entière
+03-carte-tram.png : porte de Versailles : le tram (T2, T3a) plus fin que le métro (12)
+04-v13itin-1-reponse.png : Itinéraire › Vers Travail : la réponse (Partez dans…), Partir, Prévenir · Sur l'objet · La maison · Partager
+05-v13itin-2-autres.png : Les autres trajets, du plus sûr au moins sûr
+06-v13itin-3-prevenir.png : Me prévenir : pour partir, pour descendre, si le trajet change, aussi sur l'objet
+07-v13itin-4-maison.png : Prévenir la maison
+appui sur journey-close difficile : 0 élément(s) [] — Locator.click: Timeout 8000ms exceeded. Call log: - waiting for get_by_test_id("journey-close").first
+appui sur journey-close impossible : Locator.click: Timeout 4000ms exceeded.
+Call log:
+  - waiting for get_by_test_id("journey-close").first
+
+10-v13itin-5-depart.png : Itinéraire : d'où, où, quand, tes lieux, récents
+11-v13itin-6-demain.png : Arriver à 9:00 demain : le réveil et le départ, calculés ensemble
+12-v13itin-7-marge.png : Demain : le trajet et sa marge
+13-v13itin-8-reveil.png : Réglages › Réveils › Réveil de trajet
+14-v13itin-9-reveils.png : Réveils : le réveil de trajet dans la liste
+15-v13itin-10-la-maison.png : Réglages › La maison
