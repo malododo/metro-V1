@@ -13,7 +13,7 @@ import Lucide from "@react-native-vector-icons/lucide";
 import * as Location from "expo-location";
 import { useRouter } from "expo-router";
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { ActivityIndicator, Animated, Easing, Keyboard, PanResponder, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { ActivityIndicator, Animated, Easing, Keyboard, PanResponder, Pressable, ScrollView, Share, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AddressResult, api, Device, fetchMapStops, homeAddress, Line, MapStop, MODE_LABEL, placeIcon, reverseAddress, searchAddress, searchStations, SearchStation, TransitMode, useDevice } from "@/src/api";
@@ -26,11 +26,14 @@ import { StationSheet } from "@/src/components/StationSheet";
 import { LatLon, MapMarker, Region, TileMap } from "@/src/components/TileMap";
 import { TappedStop, VectorMap, VectorStop } from "@/src/components/VectorMap";
 import { Text, TextInput } from "@/src/components/TText";
-import { LineBadge, PressableScale } from "@/src/components/ui";
+import { LineBadge, PressableScale, Segmented } from "@/src/components/ui";
+import { Sheet } from "@/src/components/Sheet";
+import { lucideOf, PLACE_TINT } from "@/src/places";
+import { askNotifications, replaceScheduled } from "@/src/notify";
 import { getLang, t } from "@/src/i18n";
 import { useMapLook } from "@/src/map/LayersSheet";
 import { satelliteHere, velibHere } from "@/src/map/style";
-import { ClockBar, DeepSheet, LineSheet, liveState, PanelBody, PanelHead, RameSheet, RideBar, RideStops, useRames } from "@/src/map/RamesUi";
+import { DeepSheet, LineSheet, liveState, PanelBody, RameSheet, RideBar, RideStops, useRames } from "@/src/map/RamesUi";
 import type { Rame } from "@/src/map/rames";
 import { FpsMeter } from "@/src/map/FpsMeter";
 import { FollowBar, LayersPop, lineKey, LinesPop, MapLine } from "@/src/map/LinesUi";
@@ -152,6 +155,16 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
   const [deep, setDeep] = useState<{ k: number; hideStreets: boolean } | null>(null);
   // V11 suite, point 4 : « Lignes sur la carte » ouvert, et la ligne suivie (touchée dans « Autour »)
   const [followed, setFollowed] = useState<Line | null>(null);
+  // V13 (refonte de la carte) : la feuille du bas au repos (réduite à la recherche ou non), « Prévenir avant le passage »
+  const [restSmall, setRestSmall] = useState(false);
+  const [restH, setRestH] = useState(0);
+  const [toast, setToast] = useState<string | null>(null);
+  useEffect(() => {
+    if (!toast) return;
+    const id = setTimeout(() => setToast(null), 3500);
+    return () => clearTimeout(id);
+  }, [toast]);
+  const [warnRow, setWarnRow] = useState<{ line: Line; destination: string; minutes: number[]; station: string; walk: number } | null>(null);
   const metro = useMetro();
   const [labo] = useLabo();
   const [savedLook, saveLook] = useMapLook();
@@ -413,6 +426,25 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
     staleTime: 30000,
   });
   const nextRows = (next.data?.lines ?? []).flatMap((l) => l.directions.filter((d) => d.minutes.length).map((d) => ({ line: l.line, ...d }))).slice(0, 4);
+  // V13 : la marche jusqu'à la station touchée (depuis ma position), et le meilleur passage : celui qu'on attrape en partant le plus tôt
+  const walkTo = (p: { lat: number; lon: number } | null) => {
+    if (!me || !p) return null;
+    const m = Math.hypot((p.lat - me.lat) * 111000, (p.lon - me.lon) * 111000 * Math.cos((me.lat * Math.PI) / 180));
+    const w = Math.max(1, Math.round((m * 1.25) / 80));
+    return w <= 30 ? { m, w } : null;
+  };
+  const selWalk = walkTo(selStop);
+  const bestRow = useMemo(() => {
+    const w = selWalk?.w ?? 0;
+    let out: { i: number; m: number; leave: number } | null = null;
+    nextRows.forEach((r, i) => {
+      const m = r.minutes.find((x) => x >= w);
+      if (m == null) return;
+      if (!out || m - w < out.leave) out = { i, m, leave: m - w };
+    });
+    return out as { i: number; m: number; leave: number } | null;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [next.data, selWalk?.w]);
   // le lieu de départ d'une ligne ajoutée : celui choisi, sinon le plus proche de la station (le temps de marche part de là)
   const fromPlace = useMemo(() => {
     if (placeId) return places.find((p) => p.id === placeId) ?? null;
@@ -426,6 +458,41 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
     const d = (st: MapStop) => Math.hypot((st.lat - at.lat) * 111000, (st.lon - at.lon) * 111000 * Math.cos((at.lat * Math.PI) / 180));
     return Object.values(stops).map((st) => ({ st, d: d(st) })).filter((x) => x.d < 600).sort((a, b) => a.d - b.d).slice(0, 3);
   }, [sel, stops]);
+
+  // V13 : « Près de vous », la station la plus proche de ma position (métro, RER, tram d'abord) et son prochain passage
+  const nearest = useMemo(() => {
+    if (!me) return null;
+    const d = (st: MapStop) => Math.hypot((st.lat - me.lat) * 111000, (st.lon - me.lon) * 111000 * Math.cos((me.lat * Math.PI) / 180));
+    const all = Object.values(stops).map((st) => ({ st, d: d(st) })).filter((x) => x.d < 1200);
+    const heavy = all.filter((x) => (x.st.modes ?? []).some((m) => m !== "bus"));
+    const pick = (heavy.length ? heavy : all).sort((a, b) => a.d - b.d)[0];
+    return pick ?? null;
+  }, [stops, me]);
+  const nearNext = useQuery({
+    queryKey: ["stop-next", nearest?.st.id ?? ""],
+    enabled: !!nearest && onScreen,
+    queryFn: () =>
+      api<{ lines: { line: Line; directions: { destination: string; minutes: number[] }[] }[] }>("/stop/next", {
+        method: "POST",
+        body: JSON.stringify({ id: nearest!.st.id, name: nearest!.st.name, lat: nearest!.st.lat, lon: nearest!.st.lon, distance_m: 0, lines: nearest!.st.lines }),
+        timeout: 20000,
+      }),
+    staleTime: 30000,
+  });
+  const nearRow = useMemo(() => {
+    const w = nearest ? Math.max(1, Math.round((nearest.d * 1.25) / 80)) : 0;
+    const rows = (nearNext.data?.lines ?? []).flatMap((l) => l.directions.map((d) => ({ line: l.line, destination: d.destination, m: d.minutes.find((x) => x >= w), more: d.minutes.filter((x) => x >= w).slice(1, 3) })));
+    const ok = rows.filter((r) => r.m != null).sort((a, b) => (a.m as number) - (b.m as number));
+    return ok[0] ?? null;
+  }, [nearNext.data, nearest]);
+  const goTo = (name: string, lat: number, lon: number, icon = "map-pin") =>
+    router.push({ pathname: "/itineraire", params: { here: "1", to: JSON.stringify({ id: `${lon.toFixed(5)};${lat.toFixed(5)}`, name, icon }) } } as any);
+  const shareStop = (st: MapStop) => {
+    const r = bestRow ? nextRows[bestRow.i] : null;
+    const msg = r ? `${st.name} · ${t(MODE_LABEL[(r.line.mode ?? "metro") as TransitMode])} ${r.line.code} → ${r.destination} · ${bestRow!.m} min` : st.name;
+    Share.share({ message: `${msg}\nhttps://www.google.com/maps/search/?api=1&query=${st.lat},${st.lon}` }).catch(() => undefined);
+  };
+  const followOf = (st: MapStop) => (bestRow ? nextRows[bestRow.i]?.line : null) ?? st.lines.find((l) => l.mode !== "bus") ?? st.lines[0] ?? null;
 
   const title = params.title || (want === "lines" ? t("Choisir une station") : t("Choisir sur la carte"));
   const showResults = !!results && q.trim().length >= 2;
@@ -567,99 +634,16 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
           <RideStops r={rame} bottom={insets.bottom + 24} />
         </>
       ) : null}
-      <View style={[s.top, { paddingTop: insets.top + 8 }, riding && { display: "none" }]} pointerEvents="box-none">
-        {!panel && followed ? null : !panel ? (
-          <ClockBar live={live} onBack={() => router.back()} onOpen={() => (setSel(null), setPanel(true))} onSearch={() => (setSel(null), setPanel(true))} />
-        ) : (
-          <View style={[s.panel, { backgroundColor: colors.surface }]}>
-            <PanelHead live={live} onBack={() => router.back()} onClose={() => (Keyboard.dismiss(), setQ(""), setPanel(false))} />
-            <View style={[s.search, { backgroundColor: colors.surfaceSecondary }]}>
-              <Lucide name="search" size={18} color={colors.muted} />
-              <TextInput
-                value={q}
-                onChangeText={setQ}
-                placeholder={want === "lines" || params.title ? title : t("Une station, une ligne, une adresse…")}
-                placeholderTextColor={colors.muted}
-                style={[s.input, { color: colors.onSurface }]}
-                returnKeyType="search"
-                autoFocus
-                testID="map-search"
-              />
-              {searching ? <ActivityIndicator size="small" color={colors.muted} /> : q ? (
-                <Pressable onPress={() => setQ("")} hitSlop={8}>
-                  <Lucide name="circle-x" size={18} color={colors.muted} />
-                </Pressable>
-              ) : null}
-            </View>
-            {!q.trim() ? (
-              <PanelBody
-                alerts={(metro.v?.alerts ?? []) as any}
-                show={look.show}
-                onShow={(k, on) => setLook({ ...savedLook, show: { ...savedLook.show, [k]: on } })}
-                velibHere={velibOk}
-                onDeep={() => (setPanel(false), setRameId(null), setIso(null), setDeep({ k: 1, hideStreets: false }))}
-              />
-            ) : (
-              <View style={{ height: 10 }} />
-            )}
-          </View>
-        )}
-        {panel && showResults ? (
-          <View style={[s.results, { backgroundColor: colors.surface }]}>
-            <ScrollView keyboardShouldPersistTaps="handled" style={{ maxHeight: 340 }}>
-              {results!.stations.map((st) => (
-                <Pressable
-                  key={st.id}
-                  style={({ pressed }) => [s.res, pressed && { backgroundColor: colors.surfaceSecondary }]}
-                  onPress={() => {
-                    Keyboard.dismiss();
-                    setQ("");
-                    map.current?.flyTo({ lat: st.lat, lon: st.lon }, 16.5);
-                    const ms: MapStop = { id: st.id, name: st.name, lat: st.lat, lon: st.lon, distance_m: 0, modes: (st.modes ?? []) as TransitMode[], lines: st.lines ?? [] };
-                    setStops((o) => ({ ...o, [ms.id]: o[ms.id] ?? ms }));
-                    setSel({ kind: "stop", stop: ms });
-                  }}
-                >
-                  <View style={[s.resIcon, { backgroundColor: colors.surfaceSecondary }]}>
-                    <Lucide name="train-front" size={17} color={colors.onSurface} />
-                  </View>
-                  <View style={{ flex: 1 }}>
-                    <Text style={s.resTitle} numberOfLines={1}>{st.name}</Text>
-                    <View style={s.resLines}>{(st.lines ?? []).slice(0, 6).map((l: Line) => <MiniBadge key={l.id} line={l} />)}</View>
-                  </View>
-                </Pressable>
-              ))}
-              {results!.places.map((a) => (
-                <Pressable
-                  key={a.id}
-                  style={({ pressed }) => [s.res, pressed && { backgroundColor: colors.surfaceSecondary }]}
-                  onPress={() => {
-                    Keyboard.dismiss();
-                    setQ("");
-                    const at = { lat: a.lat, lon: a.lon };
-                    map.current?.flyTo(at, 16.5);
-                    setSel({ kind: "pin", at, address: a });
-                  }}
-                >
-                  <View style={[s.resIcon, { backgroundColor: colors.surfaceSecondary }]}>
-                    <Lucide name={placeIcon(a) as any} size={17} color={colors.onSurface} />
-                  </View>
-                  <View style={{ flex: 1 }}>
-                    <Text style={s.resTitle} numberOfLines={1}>{a.label}</Text>
-                    {a.city ? <Text style={s.resSub} numberOfLines={1}>{a.city}</Text> : null}
-                  </View>
-                </Pressable>
-              ))}
-              {!results!.stations.length && !results!.places.length && !searching ? <Text style={s.empty}>{t("Rien trouvé. Essayez un autre nom, ou cherchez sur la carte.")}</Text> : null}
-            </ScrollView>
-          </View>
-        ) : null}
-      </View>
-
+      {/* V13 (refonte de la carte) : en haut, seulement le bouton retour en verre ; chercher se fait dans la feuille du bas */}
+      {!riding && !panel && !followed ? (
+        <Pressable onPress={() => router.back()} style={[s.glass, { top: insets.top + 8, left: 12, backgroundColor: colors.surface }]} testID="map-back" accessibilityRole="button" accessibilityLabel={t("Retour")}>
+          <Lucide name="chevron-left" size={23} color={colors.onSurface} />
+        </Pressable>
+      ) : null}
       {/* V11 suite n°2, point 6 (maquette « 8-carte-cote ») : à droite, la colonne qui reste la même — Calques, Lignes, 3D,
           Position ; Calques et Lignes ouvrent une bulle à côté. Plus rien en bas au repos. */}
       {!panel && !riding ? (
-        <View style={[s.side, { top: insets.top + 8 + (followed ? 56 : 50) + 12, backgroundColor: colors.surface }]}>
+        <View style={[s.side, { top: insets.top + 8 + (followed ? 56 + 12 : 0), backgroundColor: colors.surface }]}>
           {vector ? (
             <Pressable onPress={() => (haptic("select"), Keyboard.dismiss(), setSel(null), setPop(pop === "layers" ? null : "layers"))} style={[s.sideBtn, s.sideTop, pop === "layers" && { backgroundColor: "#1C1C1E" }]} testID="map-layers" accessibilityRole="button" accessibilityState={{ expanded: pop === "layers" }} accessibilityLabel={t("Calques")}>
               <Lucide name="layers" size={21} color={pop === "layers" ? "#FFFFFF" : colors.onSurface} />
@@ -708,7 +692,7 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
           deepOn={!!deep}
           onDeep={(on) => (on ? (setRameId(null), setIso(null), setPop(null), setDeep({ k: 1, hideStreets: false })) : setDeep(null))}
           satHere={satHere}
-          top={insets.top + 8 + (followed ? 56 : 50) + 12}
+          top={insets.top + 8 + (followed ? 56 + 12 : 0)}
           right={12 + 46 + 8}
         />
       ) : null}
@@ -719,23 +703,192 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
           onLook={setLook}
           alerts={(metro.v?.alerts ?? []) as any}
           onFollow={(l) => (setSel(null), setRameId(null), setPop(null), setFollowed(l))}
-          top={insets.top + 8 + (followed ? 56 : 50) + 12}
+          top={insets.top + 8 + (followed ? 56 + 12 : 0)}
           right={12 + 46 + 8}
         />
       ) : null}
       {followed && !panel && !riding ? <FollowBar line={followed} rames={rameList} alerts={(metro.v?.alerts ?? []) as any} center={center} onClose={() => setFollowed(null)} top={insets.top + 8} /> : null}
       {bottomSheet || riding || panel ? null : loading && !visible.length && zoom >= (vector ? STATIONS_FROM : STOPS_FROM) ? (
-        <View style={[s.hint, { bottom: 40 + insets.bottom, backgroundColor: colors.surface }]} pointerEvents="none">
+        <View style={[s.hint, { bottom: (!sel && !panel && !followed ? restH : 0) + 16 + (sel || followed ? insets.bottom + 24 : 0), backgroundColor: colors.surface }]} pointerEvents="none">
           <ActivityIndicator size="small" color={colors.muted} />
           <Text style={s.hintText}>{t("Les arrêts arrivent…")}</Text>
         </View>
       ) : !vector && zoom < STOPS_FROM && !sel ? (
-        <View style={[s.hint, { bottom: 40 + insets.bottom, backgroundColor: colors.surface }]} pointerEvents="none">
+        <View style={[s.hint, { bottom: (!sel && !panel && !followed ? restH : 0) + 16 + (sel || followed ? insets.bottom + 24 : 0), backgroundColor: colors.surface }]} pointerEvents="none">
           <Lucide name="zoom-in" size={15} color={colors.muted} />
           <Text style={s.hintText}>{t("Zoomez pour voir les arrêts")}</Text>
         </View>
       ) : null}
 
+      {/* V13 · 1 « La carte au repos » : la feuille basse — chercher, tes lieux, la station la plus proche. On touche la
+          barre pour la réduire à la recherche. */}
+      {!panel && !sel && !bottomSheet && !riding && !followed ? (
+        <View style={[s.rest, { backgroundColor: colors.surfaceSecondary, paddingBottom: insets.bottom + 14 }]} onLayout={(e) => setRestH(e.nativeEvent.layout.height)} testID="map-rest">
+          <Pressable onPress={() => (haptic("select"), setRestSmall((x) => !x))} hitSlop={10} style={{ paddingVertical: 6 }} accessibilityLabel={t(restSmall ? "Agrandir" : "Réduire")}>
+            <View style={[s.grab, { backgroundColor: colors.divider, marginTop: 0, marginBottom: 0 }]} />
+          </Pressable>
+          <Pressable onPress={() => (haptic("select"), setSel(null), setPop(null), setPanel(true))} style={[s.restSearch, { backgroundColor: colors.surfaceTertiary }]} testID="map-rest-search" accessibilityRole="search">
+            <Lucide name="search" size={18} color={colors.muted} />
+            <Text style={[s.restSearchText, { color: colors.muted }]} numberOfLines={1}>{want === "lines" && params.for !== "timetable" ? t("Où allez-vous ?") : title}</Text>
+          </Pressable>
+          {!restSmall && want === "lines" && places.length ? (
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.chips} style={{ marginHorizontal: -16 }}>
+              {places.map((p) => (
+                <Pressable key={p.id} onPress={() => (haptic("select"), goTo(p.name, p.address.lat, p.address.lon, p.icon || "map-pin"))} style={[s.chip, { backgroundColor: colors.surface }]} testID={`map-place-${p.id}`}>
+                  <View style={[s.chipIcon, { backgroundColor: (PLACE_TINT as any)[p.icon] ?? colors.brandPrimary }]}>
+                    <Lucide name={lucideOf(p.icon) as any} size={14} color="#FFFFFF" />
+                  </View>
+                  <Text style={s.chipText} numberOfLines={1}>{p.name}</Text>
+                </Pressable>
+              ))}
+            </ScrollView>
+          ) : null}
+          {!restSmall && want === "lines" ? (
+            <>
+              <Text style={s.secHead}>{t("Près de vous")}</Text>
+              {!me ? (
+                <View style={{ gap: 10 }}>
+                  <View style={[s.group, s.nearCard, { backgroundColor: colors.surface }]}>
+                    <View style={[s.meIcon, { backgroundColor: colors.brandPrimary }]}>
+                      <Lucide name="navigation" size={19} color="#FFFFFF" />
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <Text style={s.resTitle}>{t("Où êtes-vous ?")}</Text>
+                      <Text style={s.resSub} numberOfLines={2}>{t("Pour les stations proches et le temps à pied")}</Text>
+                    </View>
+                  </View>
+                  <PressableScale onPress={locate} scaleTo={0.97} style={[s.cta, { marginTop: 0, backgroundColor: colors.brandPrimary }]} testID="map-rest-locate">
+                    <Text style={[s.ctaText, { color: colors.onBrandPrimary }]}>{t("Activer la position")}</Text>
+                  </PressableScale>
+                </View>
+              ) : nearest ? (
+                <Pressable onPress={() => (map.current?.flyTo({ lat: nearest.st.lat, lon: nearest.st.lon }, 16.5), pressStop(nearest.st.id))} style={[s.group, s.nearCard, { backgroundColor: colors.surface }]} testID="map-rest-near">
+                  {nearRow ? <LineBadge line={nearRow.line} /> : (nearest.st.lines[0] ? <LineBadge line={nearest.st.lines[0]} /> : null)}
+                  <View style={{ flex: 1 }}>
+                    <Text style={s.resTitle} numberOfLines={1}>{`${nearest.st.name} · ${Math.max(1, Math.round((nearest.d * 1.25) / 80))} ${t("min à pied")}`}</Text>
+                    <Text style={s.resSub} numberOfLines={1}>{nearRow ? (nearRow.more.length ? t(`puis ${nearRow.more.join(" et ")} min`) : `→ ${nearRow.destination}`) : nearNext.isLoading ? t("Les passages arrivent…") : t("Pas de passage annoncé")}</Text>
+                  </View>
+                  {nearRow ? (
+                    <Text style={[s.nearMin, { color: colors.success }]}>
+                      {nearRow.m}
+                      <Text style={s.nearUnit}> min</Text>
+                    </Text>
+                  ) : null}
+                </Pressable>
+              ) : (
+                <Text style={[s.resSub, { paddingHorizontal: 4 }]}>{t("Les arrêts arrivent…")}</Text>
+              )}
+            </>
+          ) : null}
+        </View>
+      ) : null}
+      {/* V13 · 2 « Chercher » : la feuille monte en entier ; stations d'abord (avec leurs lignes), puis les adresses ;
+          sans texte, l'info trafic et les calques rapides (l'ancien panneau du haut) */}
+      {panel ? (
+        <View style={[s.fullSheet, { top: insets.top + 12, backgroundColor: colors.surfaceSecondary }]} testID="map-search-sheet">
+          <View style={[s.grab, { backgroundColor: colors.divider, marginTop: 8, marginBottom: 8 }]} />
+          <View style={s.searchRow}>
+            <View style={[s.search, { flex: 1, marginTop: 0, marginHorizontal: 0, backgroundColor: colors.surface, borderColor: colors.brandPrimary, borderWidth: 2 }]}>
+              <Lucide name="search" size={18} color={colors.muted} />
+              <TextInput
+                value={q}
+                onChangeText={setQ}
+                placeholder={want === "lines" && params.for !== "timetable" ? t("Où allez-vous ?") : title}
+                placeholderTextColor={colors.muted}
+                style={[s.input, { color: colors.onSurface }]}
+                returnKeyType="search"
+                autoFocus
+                testID="map-search"
+              />
+              {searching ? <ActivityIndicator size="small" color={colors.muted} /> : q ? (
+                <Pressable onPress={() => setQ("")} hitSlop={8}>
+                  <Lucide name="circle-x" size={18} color={colors.muted} />
+                </Pressable>
+              ) : null}
+            </View>
+            <Pressable onPress={() => (Keyboard.dismiss(), setQ(""), setPanel(false))} hitSlop={8} testID="map-search-cancel">
+              <Text style={[s.cancel, { color: colors.brandPrimary }]}>{t("Annuler")}</Text>
+            </Pressable>
+          </View>
+          <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: insets.bottom + 30 }}>
+            {!q.trim() ? (
+              <View style={[s.panelBody, { backgroundColor: colors.surface }]}>
+                <PanelBody
+                  alerts={(metro.v?.alerts ?? []) as any}
+                  show={look.show}
+                  onShow={(k, on) => setLook({ ...savedLook, show: { ...savedLook.show, [k]: on } })}
+                  velibHere={velibOk}
+                  onDeep={() => (setPanel(false), setRameId(null), setIso(null), setDeep({ k: 1, hideStreets: false }))}
+                />
+              </View>
+            ) : showResults ? (
+              <>
+                {results!.stations.length ? <Text style={s.secHead}>{t("Stations")}</Text> : null}
+                {results!.stations.length ? (
+                  <View style={[s.group, { backgroundColor: colors.surface }]}>
+                    {results!.stations.map((st, i) => (
+                      <Pressable
+                        key={st.id}
+                        style={({ pressed }) => [s.res, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.divider }, pressed && { backgroundColor: colors.surfaceSecondary }]}
+                        onPress={() => {
+                          Keyboard.dismiss();
+                          setQ("");
+                          setPanel(false);
+                          map.current?.flyTo({ lat: st.lat, lon: st.lon }, 16.5);
+                          const ms: MapStop = { id: st.id, name: st.name, lat: st.lat, lon: st.lon, distance_m: 0, modes: (st.modes ?? []) as TransitMode[], lines: st.lines ?? [] };
+                          setStops((o) => ({ ...o, [ms.id]: o[ms.id] ?? ms }));
+                          setSel({ kind: "stop", stop: ms });
+                        }}
+                      >
+                        <View style={[s.resIcon, { backgroundColor: colors.onSurface }]}>
+                          <Lucide name="train-front" size={17} color={colors.surface} />
+                        </View>
+                        <View style={{ flex: 1 }}>
+                          <Text style={s.resTitle} numberOfLines={1}>{st.name}</Text>
+                          <View style={s.resLines}>
+                            {(st.lines ?? []).slice(0, 6).map((l: Line) => <MiniBadge key={l.id} line={l} />)}
+                            {walkTo(st) ? <Text style={s.resSub}>{` · ${km(walkTo(st)!.m)}`}</Text> : null}
+                          </View>
+                        </View>
+                        <Lucide name="chevron-right" size={17} color={colors.muted} />
+                      </Pressable>
+                    ))}
+                  </View>
+                ) : null}
+                {results!.places.length ? <Text style={s.secHead}>{t("Adresses")}</Text> : null}
+                {results!.places.length ? (
+                  <View style={[s.group, { backgroundColor: colors.surface }]}>
+                    {results!.places.map((a, i) => (
+                      <Pressable
+                        key={a.id}
+                        style={({ pressed }) => [s.res, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.divider }, pressed && { backgroundColor: colors.surfaceSecondary }]}
+                        onPress={() => {
+                          Keyboard.dismiss();
+                          setQ("");
+                          setPanel(false);
+                          const at = { lat: a.lat, lon: a.lon };
+                          map.current?.flyTo(at, 16.5);
+                          setSel({ kind: "pin", at, address: a });
+                        }}
+                      >
+                        <View style={[s.resIcon, { backgroundColor: "#8E8E93" }]}>
+                          <Lucide name={placeIcon(a) as any} size={17} color="#FFFFFF" />
+                        </View>
+                        <View style={{ flex: 1 }}>
+                          <Text style={s.resTitle} numberOfLines={1}>{a.label}</Text>
+                          {a.city || walkTo(a) ? <Text style={s.resSub} numberOfLines={1}>{[a.city, walkTo(a) ? km(walkTo(a)!.m) : ""].filter(Boolean).join(" · ")}</Text> : null}
+                        </View>
+                        <Lucide name="chevron-right" size={17} color={colors.muted} />
+                      </Pressable>
+                    ))}
+                  </View>
+                ) : null}
+                {!results!.stations.length && !results!.places.length && !searching ? <Text style={s.empty}>{t("Rien trouvé. Essayez un autre nom, ou cherchez sur la carte.")}</Text> : null}
+              </>
+            ) : null}
+          </ScrollView>
+        </View>
+      ) : null}
       {/* en bas : la station ou l'endroit choisi */}
       <Animated.View
         pointerEvents={sel ? "auto" : "none"}
@@ -746,57 +899,61 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
       >
         {selStop ? (
           <>
-            {/* V11 (C08 · D30, maquette « carte-v11 ») : une fiche courte — le nom, la ligne et la marche, les prochains
-                départs de chaque sens, puis « Y aller » et « Suivre la ligne » */}
+            {/* V13 · 3 « Une station touchée » : « Partez dans 1 min » pour le meilleur passage (la marche comprise), puis
+                les autres directions ; Y aller, Suivre la ligne ; Prévenir, Mon écran, Partager */}
             <View style={[s.grab, { backgroundColor: colors.divider }]} />
             <View style={s.cardHead}>
               <Text style={[s.cardTitle, { flex: 1 }]} numberOfLines={1}>{selStop.name}</Text>
-              <Pressable onPress={() => setSel(null)} hitSlop={10} testID="map-card-close" accessibilityLabel={t("Fermer")}>
-                <Lucide name="x" size={22} color={colors.muted} />
+              <Pressable onPress={() => setSel(null)} hitSlop={10} style={[s.closeBtn, { backgroundColor: colors.surfaceTertiary }]} testID="map-card-close" accessibilityLabel={t("Fermer")}>
+                <Lucide name="x" size={16} color={colors.muted} />
               </Pressable>
             </View>
-            <Text style={s.cardSub} numberOfLines={1}>
-              {[
-                (() => {
-                  const l = selStop.lines.find((x) => x.mode !== "bus") ?? selStop.lines[0];
-                  return l ? `${t(MODE_LABEL[(l.mode ?? "metro") as TransitMode])} ${l.code}${selStop.lines.length > 1 ? ` +${selStop.lines.length - 1}` : ""}` : "";
-                })(),
-                (() => {
-                  // la marche seulement quand elle a du sens (moins de 30 min)
-                  if (!me) return "";
-                  const w = Math.max(1, Math.round(Math.hypot((selStop.lat - me.lat) * 111000, (selStop.lon - me.lon) * 111000 * Math.cos((me.lat * Math.PI) / 180)) / 80));
-                  return w <= 30 ? `${w} ${t("min à pied")}` : "";
-                })(),
-                next.data?.traffic?.normal ? t("Trafic normal").toLowerCase() : "",
-              ]
-                .filter(Boolean)
-                .join(" · ")}
-            </Text>
+            <View style={s.subRow}>
+              {selStop.lines.filter((l) => l.mode !== "bus").slice(0, 5).map((l) => <MiniBadge key={l.id} line={l} />)}
+              <Text style={s.cardSub} numberOfLines={1}>
+                {[selWalk ? km(selWalk.m) : "", selWalk ? `${selWalk.w} ${t("min à pied")}` : "", next.data?.traffic?.normal ? t("Trafic normal").toLowerCase() : ""].filter(Boolean).map((x, i) => (i || selStop.lines.some((l) => l.mode !== "bus") ? ` · ${x}` : x)).join("")}
+              </Text>
+            </View>
             {next.data?.traffic && !next.data.traffic.normal && next.data.traffic.text ? (
               <Text style={[s.cardSub, { color: scheme === "dark" ? "#FF9F0A" : "#C2410C", marginTop: 2 }]} numberOfLines={2} testID="map-card-traffic">
                 {next.data.traffic.text}
               </Text>
             ) : null}
-            <View style={[s.nextBox, { borderTopColor: colors.divider }]} testID="map-card-next">
-              {next.isLoading ? (
-                <ActivityIndicator size="small" color={colors.muted} style={{ paddingVertical: 10 }} />
-              ) : nextRows.length ? (
-                nextRows.map((r, i) => (
-                  <View key={`${r.line.id}-${r.destination}`} style={[s.nextRow, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.divider }]}>
-                    <LineBadge line={r.line} />
-                    <Text style={s.nextDest} numberOfLines={1}>{`→ ${r.destination}`}</Text>
-                    <Text style={s.nextMin}>
-                      {r.minutes[0]}
-                      <Text style={s.nextUnit}> min</Text>
-                    </Text>
-                    <Text style={s.nextThen}>{r.minutes[1] != null ? String(r.minutes[1]) : ""}</Text>
-                  </View>
-                ))
-              ) : (
-                <View style={s.cardLines}>{selStop.lines.slice(0, 10).map((l) => <LineBadge key={l.id} line={l} />)}</View>
-              )}
-            </View>
-            {want === "lines" && places.length > 1 ? (
+            {next.isLoading ? (
+              <ActivityIndicator size="small" color={colors.muted} style={{ paddingVertical: 14 }} />
+            ) : nextRows.length ? (
+              <>
+                {bestRow ? (
+                  <Pressable onPress={() => setWarnRow({ ...nextRows[bestRow.i], station: selStop.name, walk: selWalk?.w ?? 0 })} style={[s.bestBox, { backgroundColor: colors.surfaceSecondary }]} testID="map-card-best">
+                    <View style={s.subRow}>
+                      <MiniBadge line={nextRows[bestRow.i].line} />
+                      <Text style={s.cardSub} numberOfLines={1}>{`${t("vers")} ${nextRows[bestRow.i].destination} · ${t(`passe dans ${bestRow.m} min`)}`}</Text>
+                    </View>
+                    <Text style={s.bestTitle} numberOfLines={1}>{bestRow.leave <= 0 ? t("Partez maintenant") : t(`Partez dans ${bestRow.leave} min`)}</Text>
+                  </Pressable>
+                ) : null}
+                <View testID="map-card-next">
+                  {nextRows.map((r, i) =>
+                    bestRow && i === bestRow.i ? null : (
+                      <Pressable key={`${r.line.id}-${r.destination}`} onPress={() => setWarnRow({ ...r, station: selStop.name, walk: selWalk?.w ?? 0 })} style={[s.nextRow, { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.divider }]}>
+                        <LineBadge line={r.line} />
+                        <View style={{ flex: 1 }}>
+                          <Text style={s.nextDest} numberOfLines={1}>{r.destination}</Text>
+                          {r.minutes.length > 1 ? <Text style={s.cardSub}>{t(`puis ${r.minutes.slice(1, 3).join(" et ")} min`)}</Text> : null}
+                        </View>
+                        <Text style={[s.nextMin, { color: colors.success }]}>
+                          {r.minutes[0]}
+                          <Text style={s.nextUnit}> min</Text>
+                        </Text>
+                      </Pressable>
+                    ),
+                  )}
+                </View>
+              </>
+            ) : (
+              <View style={s.cardLines}>{selStop.lines.slice(0, 10).map((l) => <LineBadge key={l.id} line={l} />)}</View>
+            )}
+            {want === "lines" && places.length > 1 && params.for === "timetable" ? (
               <View style={s.fromRow}>
                 <Text style={[s.cardSub, { flexShrink: 0 }]}>{t("Depuis")}</Text>
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
@@ -812,20 +969,47 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
                 </ScrollView>
               </View>
             ) : null}
-            {want === "lines" ? (
-              <View style={s.ctaRow}>
-                <PressableScale
-                  testID="map-go"
-                  onPress={() => router.push({ pathname: "/itineraire", params: { here: "1", to: JSON.stringify({ id: `${selStop.lon.toFixed(5)};${selStop.lat.toFixed(5)}`, name: selStop.name, icon: "train-front" }) } } as any)}
-                  scaleTo={0.97}
-                  style={[s.cta, { flex: 1, backgroundColor: colors.brandPrimary }]}
-                >
-                  <Text style={[s.ctaText, { color: colors.onBrandPrimary }]}>{t("Y aller")}</Text>
-                </PressableScale>
-                <PressableScale testID="map-choose-stop" onPress={() => chooseStop(selStop)} scaleTo={0.97} style={[s.cta, { flex: 1, backgroundColor: colors.brandHalo }]}>
-                  <Text style={[s.ctaText, { color: colors.brandPrimary }]}>{t("Suivre la ligne")}</Text>
-                </PressableScale>
-              </View>
+            {want === "lines" && params.for === "timetable" ? (
+              <PressableScale testID="map-choose-stop" onPress={() => chooseStop(selStop)} scaleTo={0.97} style={[s.cta, { backgroundColor: colors.brandPrimary }]}>
+                <Text style={[s.ctaText, { color: colors.onBrandPrimary }]}>{t("Choisir cette station")}</Text>
+              </PressableScale>
+            ) : want === "lines" ? (
+              <>
+                <View style={s.ctaRow}>
+                  <PressableScale testID="map-go" onPress={() => goTo(selStop.name, selStop.lat, selStop.lon, "train-front")} scaleTo={0.97} style={[s.cta, s.ctaIcon, { flex: 1, backgroundColor: colors.brandPrimary }]}>
+                    <Lucide name="navigation" size={17} color={colors.onBrandPrimary} />
+                    <Text style={[s.ctaText, { color: colors.onBrandPrimary }]}>{t("Y aller")}</Text>
+                  </PressableScale>
+                  <PressableScale
+                    testID="map-follow-line"
+                    onPress={() => {
+                      const l = followOf(selStop);
+                      if (!l) return;
+                      haptic("select");
+                      setSel(null);
+                      setRameId(null);
+                      setPop(null);
+                      setFollowed(l);
+                    }}
+                    scaleTo={0.97}
+                    style={[s.cta, { flex: 1, backgroundColor: colors.brandHalo }]}
+                  >
+                    <Text style={[s.ctaText, { color: colors.brandPrimary }]}>{t("Suivre la ligne")}</Text>
+                  </PressableScale>
+                </View>
+                <View style={s.acts}>
+                  {[
+                    { icon: "bell", label: "Prévenir", on: () => bestRow && setWarnRow({ ...nextRows[bestRow.i], station: selStop.name, walk: selWalk?.w ?? 0 }), id: "map-act-warn", off: !bestRow },
+                    { icon: "monitor", label: "Mon écran", on: () => chooseStop(selStop), id: "map-act-screen", off: false },
+                    { icon: "share", label: "Partager", on: () => shareStop(selStop), id: "map-act-share", off: false },
+                  ].map((x) => (
+                    <PressableScale key={x.id} testID={x.id} onPress={x.off ? undefined : x.on} scaleTo={0.96} style={[s.act, { backgroundColor: colors.surfaceSecondary, opacity: x.off ? 0.45 : 1 }]}>
+                      <Lucide name={x.icon as any} size={19} color={colors.brandPrimary} />
+                      <Text style={[s.actText, { color: colors.brandPrimary }]} numberOfLines={1}>{t(x.label)}</Text>
+                    </PressableScale>
+                  ))}
+                </View>
+              </>
             ) : (
               <PressableScale testID="map-choose-stop" onPress={() => chooseStop(selStop)} scaleTo={0.97} style={[s.cta, { backgroundColor: colors.brandPrimary }]}>
                 <Text style={[s.ctaText, { color: colors.onBrandPrimary }]}>{t("Choisir cette station")}</Text>
@@ -847,6 +1031,12 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
                 ))}
               </View>
             ) : null}
+            {want === "lines" && params.for !== "timetable" ? (
+              <PressableScale testID="map-pin-go" onPress={() => goTo(sel.address?.label ?? t("Cet endroit"), sel.at.lat, sel.at.lon)} scaleTo={0.97} style={[s.cta, s.ctaIcon, { backgroundColor: colors.brandPrimary }]}>
+                <Lucide name="navigation" size={17} color={colors.onBrandPrimary} />
+                <Text style={[s.ctaText, { color: colors.onBrandPrimary }]}>{t("Y aller")}</Text>
+              </PressableScale>
+            ) : null}
             {want !== "lines" ? (
               <PressableScale
                 testID="map-choose-place"
@@ -864,7 +1054,7 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
         ) : null}
       </Animated.View>
 
-      {labo.fps ? <FpsMeter top={insets.top + 8 + 50 + 12} /> : null}
+      {labo.fps ? <FpsMeter top={insets.top + 8 + 56} /> : null}
       {bottomSheet ? (
         <Animated.View style={[s.card, { backgroundColor: colors.surface, paddingBottom: insets.bottom + 22, transform: [{ translateY: btDrag.y }] }]} onLayout={btDrag.onLayout} {...btDrag.panHandlers} testID="map-rame-card">
           <View style={[s.grab, { backgroundColor: colors.divider }]} />
@@ -884,6 +1074,13 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
           ) : null}
         </Animated.View>
       ) : null}
+      <PassageWarn row={warnRow} onClose={() => setWarnRow(null)} onDone={(msg) => (setWarnRow(null), setToast(msg))} />
+      {toast ? (
+        <View style={[s.hint, { bottom: (!sel && !panel && !followed ? restH : 260) + 16, backgroundColor: colors.surface }]} pointerEvents="none" testID="map-toast">
+          <Lucide name="bell" size={15} color={colors.brandPrimary} />
+          <Text style={s.hintText}>{toast}</Text>
+        </View>
+      ) : null}
       <StationSheet
         station={sheetStation}
         place={fromPlace ? { id: fromPlace.id, lat: fromPlace.address.lat, lon: fromPlace.address.lon } : null}
@@ -891,6 +1088,79 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
         onLine={params.for === "timetable" ? (st, l) => router.push({ pathname: "/horaires", params: { any: JSON.stringify({ station: { id: st.id, name: st.name, lat: st.lat, lon: st.lon }, line: l }), via: "map" } } as any) : undefined}
       />
     </View>
+  );
+}
+
+// V13 · 6 « Prévenir avant le passage » : on choisit le métro (le bon, avec la marche, est coché d'office), puis quand
+// être prévenu ; une seule notification, posée sur le téléphone
+type WarnRow = { line: Line; destination: string; minutes: number[]; station: string; walk: number };
+function PassageWarn({ row, onClose, onDone }: { row: WarnRow | null; onClose: () => void; onDone: (msg: string) => void }) {
+  const s = useStyles();
+  const { colors } = useTheme();
+  const [pick, setPick] = useState(0);
+  const [when, setWhen] = useState<"leave" | "five" | "pass">("leave");
+  const [base, setBase] = useState(Date.now());
+  const times = (row?.minutes ?? []).slice(0, 3);
+  useEffect(() => {
+    if (!row) return;
+    setBase(Date.now());
+    const i = row.minutes.slice(0, 3).findIndex((m) => m >= row.walk);
+    setPick(i < 0 ? 0 : i);
+    setWhen(row.walk > 0 ? "leave" : "five");
+  }, [row]);
+  if (!row) return <Sheet visible={false} title="" onClose={onClose}>{null}</Sheet>;
+  const hm = (d: Date) => `${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}`;
+  const passAt = (m: number) => new Date(base + m * 60000);
+  const m = times[pick] ?? times[0] ?? 0;
+  const lead = when === "leave" ? row.walk : when === "five" ? 5 : 0;
+  const at = new Date(base + Math.max(0, m - lead) * 60000);
+  const tooLate = at.getTime() <= Date.now() + 30000;
+  const go = async () => {
+    const ok = await askNotifications();
+    if (!ok) return onDone(t("Notifications coupées : autorisez-les dans les réglages du téléphone."));
+    if (tooLate) return onDone(t("C’est déjà l’heure : partez maintenant !"));
+    const body = `${t(MODE_LABEL[(row.line.mode ?? "metro") as TransitMode])} ${row.line.code} · ${row.station} → ${row.destination} · ${t(`passe à ${hm(passAt(m))}`)}`;
+    await replaceScheduled("passage-", [{ id: "passage-1", title: when === "leave" ? t("C’est l’heure de partir") : when === "five" ? t("Votre métro passe dans 5 min") : t("Votre métro arrive"), body, date: at, channel: "traffic", data: { url: "/carte" } }]);
+    haptic("success");
+    onDone(t(`On vous prévient à ${hm(at)}.`));
+  };
+  return (
+    <Sheet visible={!!row} title={t("Prévenir avant le passage")} onClose={onClose} testID="map-warn-sheet">
+      <View style={[s.subRow, { marginBottom: 8 }]}>
+        <MiniBadge line={row.line} />
+        <Text style={s.cardSub} numberOfLines={1}>{`${row.station} · ${t("vers")} ${row.destination}`}</Text>
+      </View>
+      <Text style={s.secHead}>{t("Quel passage ?")}</Text>
+      <View style={[s.group, { backgroundColor: colors.surface }]}>
+        {times.map((x, i) => (
+          <Pressable key={i} onPress={() => (haptic("select"), setPick(i))} style={[s.res, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.divider }]} testID={`map-warn-${i}`}>
+            <View style={{ flex: 1 }}>
+              <Text style={s.resTitle}>{hm(passAt(x))}</Text>
+              <Text style={s.resSub}>{x >= row.walk && row.walk > 0 && i === times.findIndex((y) => y >= row.walk) ? t(`dans ${x} min · le bon si vous partez dans ${Math.max(0, x - row.walk)} min`) : t(`dans ${x} min`)}</Text>
+            </View>
+            {i === pick ? <Lucide name="check" size={20} color={colors.brandPrimary} /> : null}
+          </Pressable>
+        ))}
+      </View>
+      <Text style={s.secHead}>{t("Me prévenir")}</Text>
+      <Segmented
+        options={[
+          { value: "leave", label: t("Quand partir") },
+          { value: "five", label: t("5 min avant") },
+          { value: "pass", label: t("Au passage") },
+        ]}
+        value={when}
+        onChange={(v) => setWhen(v as typeof when)}
+        testID="map-warn-when"
+      />
+      <Text style={[s.resSub, { marginTop: 8, paddingHorizontal: 4 }]}>
+        {when === "leave" ? (row.walk > 0 ? t(`Avec vos ${row.walk} min à pied, on vous prévient à ${hm(at)}.`) : t(`On vous prévient à ${hm(at)}.`)) : t(`On vous prévient à ${hm(at)}.`)}
+      </Text>
+      <PressableScale onPress={go} scaleTo={0.97} style={[s.cta, s.ctaIcon, { marginTop: 14, backgroundColor: colors.brandPrimary }]} testID="map-warn-go">
+        <Lucide name="bell" size={17} color={colors.onBrandPrimary} />
+        <Text style={[s.ctaText, { color: colors.onBrandPrimary }]}>{tooLate ? t("Partez maintenant") : t(`Prévenir à ${hm(at)}`)}</Text>
+      </PressableScale>
+    </Sheet>
   );
 }
 
@@ -1022,6 +1292,32 @@ const useStyles = makeStyles((c) => ({
   cardTitle: { fontFamily: fonts.bold, fontSize: 21, letterSpacing: -0.4, color: c.onSurface },
   cardSub: { fontFamily: fonts.regular, fontSize: 13.5, color: c.muted },
   cardLines: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
+  glass: { position: "absolute", width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", elevation: 5, shadowColor: "#000", shadowOpacity: 0.14, shadowRadius: 8, shadowOffset: { width: 0, height: 2 } },
+  rest: { position: "absolute", left: 0, right: 0, bottom: 0, borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingHorizontal: 16, paddingTop: 4, elevation: 10, shadowColor: "#000", shadowOpacity: 0.12, shadowRadius: 18, shadowOffset: { width: 0, height: -2 } },
+  restSearch: { height: 44, borderRadius: 12, flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 12, marginTop: 4 },
+  restSearchText: { fontFamily: fonts.regular, fontSize: 17, flex: 1 },
+  chips: { gap: 8, paddingHorizontal: 16, paddingTop: 12 },
+  chip: { flexDirection: "row", alignItems: "center", gap: 7, height: 38, borderRadius: 19, paddingLeft: 5, paddingRight: 13 },
+  chipIcon: { width: 28, height: 28, borderRadius: 14, alignItems: "center", justifyContent: "center" },
+  chipText: { fontFamily: fonts.semibold, fontSize: 15, color: c.onSurface, maxWidth: 140 },
+  secHead: { fontFamily: fonts.regular, fontSize: 13, color: c.muted, textTransform: "uppercase", letterSpacing: 0.3, paddingHorizontal: 4, marginTop: 16, marginBottom: 7 },
+  group: { borderRadius: 14, overflow: "hidden" },
+  nearCard: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 14, paddingVertical: 12 },
+  nearMin: { fontFamily: fonts.bold, fontSize: 24, fontVariant: ["tabular-nums"] },
+  nearUnit: { fontFamily: fonts.semibold, fontSize: 14 },
+  meIcon: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" },
+  fullSheet: { position: "absolute", left: 0, right: 0, bottom: 0, borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingHorizontal: 16, elevation: 14, shadowColor: "#000", shadowOpacity: 0.16, shadowRadius: 22, shadowOffset: { width: 0, height: -2 } },
+  searchRow: { flexDirection: "row", alignItems: "center", gap: 12 },
+  cancel: { fontFamily: fonts.regular, fontSize: 17 },
+  panelBody: { borderRadius: 14, marginTop: 14, paddingVertical: 4 },
+  closeBtn: { width: 30, height: 30, borderRadius: 15, alignItems: "center", justifyContent: "center" },
+  subRow: { flexDirection: "row", alignItems: "center", gap: 5, flexWrap: "nowrap" },
+  bestBox: { borderRadius: 16, paddingHorizontal: 14, paddingVertical: 12, marginTop: 6, gap: 2 },
+  bestTitle: { fontFamily: fonts.bold, fontSize: 26, letterSpacing: -0.5, color: c.onSurface },
+  ctaIcon: { flexDirection: "row", gap: 8 },
+  acts: { flexDirection: "row", gap: 8, marginTop: 4 },
+  act: { flex: 1, height: 58, borderRadius: 14, alignItems: "center", justifyContent: "center", gap: 3 },
+  actText: { fontFamily: fonts.medium, fontSize: 12.5 },
   cta: { height: 50, borderRadius: 25, alignItems: "center", justifyContent: "center", marginTop: 8 },
   ctaRow: { flexDirection: "row", gap: 10 },
   grab: { alignSelf: "center", width: 36, height: 5, borderRadius: 3, marginTop: -10, marginBottom: 2 },

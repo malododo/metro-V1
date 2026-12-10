@@ -362,7 +362,10 @@ export default function JourneyPage() {
   const insets = useSafeAreaInsets();
   const [look] = useMapLook();
   const { scheme } = useTheme();
-  const [full, setFull] = useState(false);
+  // V13 (idée B, choisie le 10 déc.) : l'itinéraire est une page ; la carte du trajet est une vignette dans la réponse,
+  // qu'on agrandit (la carte en grand, avec la réponse et Partir dessous)
+  const [expanded, setExpanded] = useState(false);
+  const cameWithTo = useRef(!!params.to).current;
   const llOf = (e: End | null) => {
     const r = e ? /^(-?\d+(?:\.\d+)?);(-?\d+(?:\.\d+)?)$/.exec(e.id) : null;
     return r ? { lon: Number(r[1]), lat: Number(r[2]) } : null;
@@ -462,7 +465,7 @@ export default function JourneyPage() {
     await go(j);
     if (homeOn && toHome && from && to) putHomeTrip(j, from.name, to.name, account.data?.name ?? "").catch(() => undefined);
   };
-  const sheetH = full ? winH - insets.top - 64 : Math.round(winH * (from && to ? 0.62 : 0.56));
+  const sheetH = Math.round(winH * 0.44);
   const mapBottom = sheetH - 24;
 
   // la carte cadre le trajet (ou les deux bouts) dans la partie visible, au-dessus de la fiche
@@ -472,15 +475,17 @@ export default function JourneyPage() {
     if (shape) for (const f of (shape as any).features) pts.push(...f.geometry.coordinates);
     if (fromLL) pts.push([fromLL.lon, fromLL.lat]);
     if (toLL) pts.push([toLL.lon, toLL.lat]);
-    if (!pts.length) return;
+    if (!pts.length || !expanded) return;
     const v = frameOf(pts, winW, winH - mapBottom, insets.top + 64, 36);
     const id = setTimeout(() => mapRef.current?.flyTo(v.center, v.zoom), 250);
     return () => clearTimeout(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [frameKey]);
+  }, [frameKey, expanded]);
 
   return (
     <View style={s.mapPage} testID="journey">
+      {expanded && best ? (
+        <>
       <View style={[StyleSheet.absoluteFill, { bottom: mapBottom }]}>
         <VectorMap
           ref={mapRef}
@@ -497,17 +502,37 @@ export default function JourneyPage() {
           testID="journey-map"
         />
       </View>
-      <Pressable onPress={() => router.back()} style={[s.glass, { top: insets.top + 8, left: 16 }]} testID="journey-back" accessibilityRole="button" accessibilityLabel={t("Retour")}>
+      <Pressable onPress={() => (haptic("select"), setExpanded(false))} style={[s.glass, { top: insets.top + 8, left: 16 }]} testID="journey-map-close" accessibilityRole="button" accessibilityLabel={t("Retour")}>
         <Lucide name="chevron-left" size={22} color="#1C1C1E" />
       </Pressable>
 
-      <View style={[s.mapSheet, { height: sheetH, backgroundColor: colors.surfaceSecondary }]} testID="journey-sheet">
-        <Pressable onPress={() => (haptic("select"), setFull((x) => !x))} hitSlop={12} style={s.grabZone} testID="journey-grab" accessibilityLabel={t(full ? "Réduire" : "Agrandir")}>
-          <View style={[s.grab, { backgroundColor: colors.border }]} />
-        </Pressable>
-        <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: insets.bottom + 28 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+        </>
+      ) : (
+        <View style={[s.pageHead, { paddingTop: insets.top + 6 }]}>
+          <Pressable
+            onPress={() => (from && to && !cameWithTo ? (setTo(null), setDetail(null)) : router.back())}
+            hitSlop={10}
+            style={s.backRow}
+            testID="journey-back"
+            accessibilityRole="button"
+          >
+            <Lucide name="chevron-left" size={24} color={colors.brandPrimary} />
+            <Text style={[s.backText, { color: colors.brandPrimary }]}>{t(from && to && !cameWithTo ? "Itinéraire" : "Retour")}</Text>
+          </Pressable>
+          <Text style={s.pageTitle} numberOfLines={1}>{from && to ? `${t("Vers")} ${to.name}` : t("Itinéraire")}</Text>
+          {from && to ? <Text style={s.sheetSubtitle} numberOfLines={1}>{`${t("Depuis")} ${from.icon === "locate" ? t("ma position") : from.name}`}</Text> : null}
+        </View>
+      )}
+
+      <View style={expanded && best ? [s.mapSheet, { height: sheetH, backgroundColor: colors.surfaceSecondary }] : { flex: 1 }} testID="journey-sheet">
+        {expanded && best ? (
+          <View style={s.grabZone}>
+            <View style={[s.grab, { backgroundColor: colors.border }]} />
+          </View>
+        ) : null}
+        <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingTop: expanded && best ? 0 : 8, paddingBottom: insets.bottom + 28 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
           {/* le trajet lancé par « Partir », tant qu'on n'est pas arrivé */}
-          {active ? (
+          {active && !(expanded && best) ? (
             <View style={[s.active, { marginTop: 0, marginBottom: 12, backgroundColor: colors.success + "1A" }]} testID="journey-active">
               <View style={[s.activeDot, { backgroundColor: colors.success }]} />
               <View style={{ flex: 1, gap: 4 }}>
@@ -529,15 +554,17 @@ export default function JourneyPage() {
           ) : null}
 
           {/* le titre : « Itinéraire », puis « Vers École · Depuis ma position » une fois l'arrivée choisie */}
+          {expanded && best ? (
           <View style={s.sheetTitleRow}>
             <View style={{ flex: 1 }}>
               <Text style={s.sheetTitle} numberOfLines={1}>{from && to ? `${t("Vers")} ${to.name}` : t("Itinéraire")}</Text>
               {from && to ? <Text style={s.sheetSubtitle} numberOfLines={1}>{`${t("Depuis")} ${from.icon === "locate" ? t("ma position") : from.name}`}</Text> : null}
             </View>
-            <Pressable onPress={() => (from && to ? (setTo(null), setDetail(null)) : router.back())} hitSlop={10} style={[s.closeBtn, { backgroundColor: colors.surfaceTertiary }]} testID="journey-close" accessibilityLabel={t("Fermer")}>
+            <Pressable onPress={() => (haptic("select"), setExpanded(false))} hitSlop={10} style={[s.closeBtn, { backgroundColor: colors.surfaceTertiary }]} testID="journey-close" accessibilityLabel={t("Fermer")}>
               <Lucide name="x" size={16} color={colors.muted} />
             </Pressable>
           </View>
+          ) : null}
 
           {!from || !to ? (
             <>
@@ -610,6 +637,7 @@ export default function JourneyPage() {
           ) : (
             <>
               {/* « Maintenant ▾ » et « Préférences ▾ » en pastilles, l'étoile du favori */}
+              {!expanded ? (
               <View style={s.pillRow}>
                 <Pressable testID="journey-when" onPress={() => setSheet("time")} hitSlop={6} style={[s.pill, { backgroundColor: g.card }]}>
                   <Text style={[s.pillText, { color: colors.brandPrimary }]} numberOfLines={1}>{when.mode === "now" ? t("Maintenant") : whenLabel}</Text>
@@ -624,9 +652,10 @@ export default function JourneyPage() {
                   <Lucide name="star" size={16} color={fav ? colors.brandPrimary : colors.onSurface} />
                 </Pressable>
               </View>
+              ) : null}
 
               {/* A1 · « Arriver à » plus tard : le réveil et le départ, calculés ensemble */}
-              {wakeWorth ? (
+              {wakeWorth && !expanded ? (
                 <View testID="journey-wake">
                   <View style={[s.wakeGroup, { backgroundColor: g.card }]}>
                     <Pressable style={s.wakeRow} onPress={() => setSheet("time")} testID="journey-wake-when">
@@ -681,8 +710,11 @@ export default function JourneyPage() {
               {/* 5 · la réponse : un trajet conseillé, avec sa marge */}
               {best ? (
                 <>
+                  {!expanded ? (
+                    <RouteThumb shape={shape} a={fromLL} b={toLL} look={look} dark={scheme === "dark"} width={winW - 32} onPress={() => (haptic("select"), setExpanded(true))} />
+                  ) : null}
                   <AnswerCard j={best} deadline={deadlineTs} bars={!!deadlineTs} onPress={() => open(order[0])} testID="journey-answer" />
-                  {toHome && !wakeWorth ? (
+                  {toHome && !wakeWorth && !expanded ? (
                     <View style={[s.wakeGroup, { backgroundColor: g.card, marginTop: 12 }]}>
                       <ToggleRow icon="house" tint="#FF9500" label="Prévenir la maison" sub="L’objet de l’entrée montre ton arrivée" value={homeOn} onChange={setHome} testID="journey-home-toggle" />
                     </View>
@@ -699,13 +731,13 @@ export default function JourneyPage() {
                       { icon: "share", label: "Partager", onPress: () => share(best), testID: "journey-act-share" },
                     ]}
                   />
-                  {rest.length ? (
+                  {rest.length && !expanded ? (
                     <Pressable testID="journey-more" onPress={() => (haptic("select"), setMore((x) => !x))} style={[s.moreRow, { backgroundColor: g.card }]}>
                       <Text style={[s.moreText, { color: colors.brandPrimary }]}>{t(more ? "Masquer les autres trajets" : `${rest.length} autre${rest.length > 1 ? "s" : ""} trajet${rest.length > 1 ? "s" : ""}`)}</Text>
                       <Lucide name={more ? "chevron-up" : "chevron-down"} size={16} color={colors.muted} />
                     </Pressable>
                   ) : null}
-                  {more ? (
+                  {more && !expanded ? (
                     <View style={{ marginTop: 10 }} testID="journey-others">
                       {rest.map((i) => (
                         <OtherCard key={`${js[i].dep_ts}-${i}`} j={js[i]} title={otherTitle(js, i, order[0])} deadline={deadlineTs} onPress={() => open(i)} testID={`journey-other-${i}`} />
@@ -720,7 +752,7 @@ export default function JourneyPage() {
                 </>
               ) : null}
 
-              {easy ? (
+              {easy && !expanded ? (
                 <PressableScale testID="journey-easy" onPress={() => open(easy.i)} scaleTo={0.98} style={[s.easy, { backgroundColor: colors.success + "1A" }]}>
                   <View style={[s.suggestIcon, { backgroundColor: colors.success }]}>
                     <Lucide name="coffee" size={18} color="#FFFFFF" />
@@ -731,7 +763,7 @@ export default function JourneyPage() {
                   </View>
                 </PressableScale>
               ) : null}
-              {walk ? (
+              {walk && !expanded ? (
                 <PressableScale
                   testID="journey-walk"
                   onPress={() => {
@@ -753,9 +785,9 @@ export default function JourneyPage() {
                   <Lucide name="external-link" size={16} color={colors.brandPrimary} />
                 </PressableScale>
               ) : null}
-              {js.length && toPlace ? <Text style={s.foot}>{(/^[aeiouyhàâéèêëîïôûAEIOUYHÀÂÉÈÊËÎÏÔÛ]/.test(to.name) ? t(`Heures à la porte d’${to.name}, marche comprise.`) : t(`Heures à la porte de ${to.name}, marche comprise.`))}</Text> : null}
+              {js.length && toPlace && !expanded ? <Text style={s.foot}>{(/^[aeiouyhàâéèêëîïôûAEIOUYHÀÂÉÈÊËÎÏÔÛ]/.test(to.name) ? t(`Heures à la porte d’${to.name}, marche comprise.`) : t(`Heures à la porte de ${to.name}, marche comprise.`))}</Text> : null}
               {q.data?.demo ? <Text style={s.foot}>{t("Démonstration : ajoutez la clé PRIM pour les vrais trajets.")}</Text> : null}
-              {js.length && when.mode === "now" && !later ? <Text style={s.foot}>{t("Mis à jour chaque minute. Temps réel quand le réseau le fournit.")}</Text> : null}
+              {js.length && when.mode === "now" && !later && !expanded ? <Text style={s.foot}>{t("Mis à jour chaque minute. Temps réel quand le réseau le fournit.")}</Text> : null}
             </>
           )}
           {toast ? <Text style={[s.toast, { color: colors.brandPrimary }]} testID="journey-toast">{toast}</Text> : null}
@@ -842,6 +874,38 @@ export default function JourneyPage() {
         <Text style={s.sheetNote}>{t(toHome ? "Pas de lien à envoyer : la maison voit ton arrivée sur l’objet, et ça s’efface quand tu arrives." : "Pour les trajets vers ton premier lieu (Maison) : la maison voit ton arrivée sur l’objet, sans lien à envoyer.")}</Text>
       </Sheet>
     </View>
+  );
+}
+
+// V13 (idée B) : la carte du trajet en vignette, au-dessus de la réponse ; on la touche pour l'agrandir
+function RouteThumb({ shape, a, b, look, dark, width, onPress }: { shape: object | null; a: { lat: number; lon: number } | null; b: { lat: number; lon: number } | null; look: any; dark: boolean; width: number; onPress: () => void }) {
+  const s = useStyles();
+  const ref = useRef<VectorMapHandle>(null);
+  const H = 176;
+  const pts: [number, number][] = [];
+  if (shape) for (const f of (shape as any).features) pts.push(...f.geometry.coordinates);
+  if (a) pts.push([a.lon, a.lat]);
+  if (b) pts.push([b.lon, b.lat]);
+  const v = pts.length ? frameOf(pts, width, H, 22, 22) : null;
+  const key = v ? `${v.center.lat.toFixed(5)},${v.center.lon.toFixed(5)},${v.zoom.toFixed(2)}` : "";
+  const [first] = useState(v);
+  useEffect(() => {
+    if (!v) return;
+    const id = setTimeout(() => ref.current?.flyTo(v.center, v.zoom), 300);
+    return () => clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key]);
+  if (!first) return null;
+  return (
+    <Pressable onPress={onPress} style={s.thumb} testID="journey-thumb" accessibilityRole="button" accessibilityLabel={t("Agrandir la carte")}>
+      <View style={StyleSheet.absoluteFill} pointerEvents="none">
+        <VectorMap ref={ref} initial={first.center} initialZoom={first.zoom} dark={dark} lang={getLang()} look={look} stops={[]} selected={null} me={a} pin={b} shape={shape} testID="journey-thumb-map" />
+      </View>
+      <View style={s.thumbChip} pointerEvents="none">
+        <Lucide name="maximize-2" size={13} color="#0A84FF" />
+        <Text style={s.thumbChipText}>{t("Agrandir")}</Text>
+      </View>
+    </Pressable>
   );
 }
 
@@ -1630,6 +1694,13 @@ const useStyles = makeStyles((c) => ({
   // V13 (point 32) : l'itinéraire sur la carte
   mapPage: { flex: 1, backgroundColor: c.surfaceSecondary },
   glass: { position: "absolute", width: 44, height: 44, borderRadius: 22, backgroundColor: "rgba(255,255,255,0.94)", alignItems: "center", justifyContent: "center", shadowColor: "#000", shadowOpacity: 0.14, shadowRadius: 10, shadowOffset: { width: 0, height: 2 }, elevation: 4 },
+  pageHead: { paddingHorizontal: 16, paddingBottom: 6 },
+  backRow: { flexDirection: "row", alignItems: "center", marginLeft: -6, alignSelf: "flex-start", paddingVertical: 4 },
+  backText: { fontFamily: fonts.regular, fontSize: 17 },
+  pageTitle: { fontFamily: fonts.bold, fontSize: 32, color: c.onSurface, letterSpacing: -0.5, marginTop: 6 },
+  thumb: { height: 176, borderRadius: 16, overflow: "hidden", marginBottom: 10 },
+  thumbChip: { position: "absolute", right: 8, bottom: 8, flexDirection: "row", alignItems: "center", gap: 4, backgroundColor: "rgba(255,255,255,0.94)", borderRadius: 12, paddingHorizontal: 9, paddingVertical: 5 },
+  thumbChipText: { fontFamily: fonts.semibold, fontSize: 12.5, color: "#0A84FF" },
   mapSheet: { position: "absolute", left: 0, right: 0, bottom: 0, borderTopLeftRadius: 30, borderTopRightRadius: 30, shadowColor: "#000", shadowOpacity: 0.12, shadowRadius: 22, shadowOffset: { width: 0, height: -4 }, elevation: 12 },
   grabZone: { alignItems: "center", paddingTop: 8, paddingBottom: 8 },
   grab: { width: 38, height: 5, borderRadius: 3 },
