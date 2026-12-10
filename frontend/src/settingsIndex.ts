@@ -76,6 +76,9 @@ export const SETTINGS_INDEX: SettingEntry[] = [
   E("telephone", "Widgets", "Créer un widget", "sparkles", C.indigo, "/widgets?tab=creer", "decrire compose mes mots widget meteo metro du matin"),
   E("telephone", "Widgets", "Apparence des widgets", "layout-dashboard", C.indigo, "/widgets", "widget clair sombre minutes heures toucher xiaomi hyperos demarrage automatique batterie"),
   E("telephone", "Ce téléphone", "Carte", "map", C.green, "/carte?want=lines", "plan carte stations arrets autour ou trouver"),
+  E("telephone", "Mes transports", "Réglages de la carte", "map", C.green, "/reglages/carte", "carte ouvrir sur ma position fond plan sombre satellite mode sombre detail lignes rames en direct elan prevenir station"),
+  E("telephone", "Carte", "Ouvrir sur", "navigation", C.blue, "/reglages/carte", "carte ouvrir position maison derniere"),
+  E("telephone", "Carte", "Mode sombre de la carte", "moon", C.indigo, "/reglages/carte", "carte sombre nuit"),
   E("telephone", "Ce téléphone", "Itinéraire", "route", C.blue, "/itineraire", "trajet aller chemin"),
   // ---- Réglages du téléphone › L'appli
   E("telephone", "L’appli", "Apparence", "palette", C.blue, "/reglages/apparence", "theme couleur sombre clair accent police de l'appli apparence icone"),

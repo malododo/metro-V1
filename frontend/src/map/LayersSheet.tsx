@@ -4,10 +4,11 @@
 // carte (src/map/mapHtml.ts compare le style). Satellite : les photos de l'IGN, en France seulement (sans clé).
 import Lucide from "@react-native-vector-icons/lucide";
 import React, { useEffect, useState } from "react";
-import { Pressable, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 
 import { Sheet } from "@/src/components/Sheet";
 import { Text } from "@/src/components/TText";
+import { Toggle } from "@/src/components/ui";
 import { t } from "@/src/i18n";
 import type { MapLook } from "@/src/map/bridge";
 import { DEFAULT_SHOW, Detail, DETAILS, MAP_TYPES, MapType, Show } from "@/src/map/style";
@@ -48,24 +49,45 @@ export function parseLook(raw: unknown): MapLook {
   };
 }
 
-/** Les choix du bouton Calques, gardés dans le téléphone. */
+/** Les choix du bouton Calques, gardés dans le téléphone. V13 : partagés en direct entre la carte ouverte (gardée vivante)
+ *  et Réglages › Carte. */
+let lookNow: MapLook | null = null;
+const lookSubs = new Set<(l: MapLook) => void>();
 export function useMapLook(): [MapLook, (l: MapLook) => void] {
-  const [look, setLook] = useState<MapLook>(() => (globalThis as any).__MAPLOOK ?? DEFAULT_LOOK);
+  const [look, setLook] = useState<MapLook>(() => (globalThis as any).__MAPLOOK ?? lookNow ?? DEFAULT_LOOK);
   useEffect(() => {
     let live = true;
-    storage.getItem(KEY, "").then((raw) => live && raw && setLook(parseLook(raw)));
+    lookSubs.add(setLook);
+    if (!(globalThis as any).__MAPLOOK)
+      storage.getItem(KEY, "").then((raw) => {
+        if (!live || !raw) return;
+        const l = lookNow ?? parseLook(raw);
+        lookNow = l;
+        setLook(l);
+      });
     return () => {
       live = false;
+      lookSubs.delete(setLook);
     };
   }, []);
   const save = (l: MapLook) => {
-    setLook(l);
+    lookNow = l;
+    lookSubs.forEach((f) => f(l));
     storage.setItem(KEY, JSON.stringify(l));
   };
   return [look, save];
 }
 
-export function LayersSheet({ visible, look, onChange, onClose, satHere, velibHere }: {
+// V13 · 8 « Sur la carte » (le bouton des calques) : le fond en vignettes, les lignes à montrer (interrupteurs, façon
+// Réglages d'iPhone), les rames en direct, « Sous la ville », le détail, et un lien vers Réglages › Carte
+const ROWS: { k: keyof Show; label: string; icon: string; tint: string }[] = [
+  { k: "metro", label: "Métro", icon: "train-front", tint: "#0A84FF" },
+  { k: "rer", label: "RER et trains", icon: "train-track", tint: "#AF52DE" },
+  { k: "tram", label: "Tram", icon: "tram-front", tint: "#34C759" },
+  { k: "bus", label: "Bus", icon: "bus", tint: "#FF9500" },
+  { k: "velib", label: "Vélib’", icon: "bike", tint: "#5AC8FA" },
+];
+export function LayersSheet({ visible, look, onChange, onClose, satHere, velibHere, ramesHere, deepOn, onDeep, onSettings }: {
   visible: boolean;
   look: MapLook;
   onChange: (l: MapLook) => void;
@@ -74,12 +96,36 @@ export function LayersSheet({ visible, look, onChange, onClose, satHere, velibHe
   satHere: boolean;
   /** Vélib' : Paris et sa métropole */
   velibHere: boolean;
+  ramesHere?: number;
+  deepOn?: boolean;
+  onDeep?: (on: boolean) => void;
+  onSettings?: () => void;
 }) {
   const s = useStyles();
   const { colors } = useTheme();
   const tick = () => haptic("select");
+  const ramesOn = look.rames == null || look.rames.length > 0;
+  const setShow = (k: keyof Show, on: boolean) => {
+    const next = { ...look.show, [k]: on };
+    if (k !== "velib" && !next.metro && !next.rer && !next.tram && !next.bus) return; // au moins un mode reste
+    tick();
+    onChange({ ...look, show: next });
+  };
+  const row = (icon: string, tint: string, label: string, sub: string | undefined, right: React.ReactNode, i: number, onPress?: () => void, testID?: string) => (
+    <Pressable key={label} onPress={onPress} disabled={!onPress} testID={testID} style={[s.row, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.divider }]}>
+      <View style={[s.rowIcon, { backgroundColor: tint }]}>
+        <Lucide name={icon as any} size={16} color="#FFFFFF" />
+      </View>
+      <View style={{ flex: 1 }}>
+        <Text style={s.rowLabel}>{t(label)}</Text>
+        {sub ? <Text style={s.rowSub}>{sub}</Text> : null}
+      </View>
+      {right}
+    </Pressable>
+  );
+  const lines = ROWS.filter((x) => x.k !== "velib" || velibHere);
   return (
-    <Sheet visible={visible} title={t("Calques")} onClose={onClose} testID="layers-sheet">
+    <Sheet visible={visible} title={t("Sur la carte")} onClose={onClose} testID="layers-sheet">
       <View style={s.types}>
         {MAP_TYPES.map((ty) => {
           const on = look.type === ty;
@@ -97,7 +143,7 @@ export function LayersSheet({ visible, look, onChange, onClose, satHere, velibHe
               <View style={[s.thumbRing, { borderColor: on ? colors.brandPrimary : "transparent" }]}>
                 <Thumb type={ty} />
               </View>
-              <Text style={[s.typeName, { color: on ? colors.onSurface : colors.muted, fontFamily: on ? fonts.semibold : fonts.regular }]} numberOfLines={1}>
+              <Text style={[s.typeName, { color: on ? colors.brandPrimary : colors.muted, fontFamily: on ? fonts.semibold : fonts.regular }]} numberOfLines={1}>
                 {t(TYPE_NAME[ty])}
               </Text>
             </Pressable>
@@ -106,24 +152,11 @@ export function LayersSheet({ visible, look, onChange, onClose, satHere, velibHe
       </View>
       {!satHere && look.type !== "satellite" ? <Text style={s.note}>{t("Satellite : en France seulement.")}</Text> : null}
 
-      <Text style={s.label}>{t("Afficher")}</Text>
-      <View style={s.chips}>
-        {SHOW.filter((x) => x.k !== "velib" || velibHere).map(({ k, label }) => {
-          const on = look.show[k];
-          return (
-            <Pressable
-              key={k}
-              testID={`layers-show-${k}`}
-              accessibilityRole="switch"
-              accessibilityState={{ checked: on }}
-              onPress={() => (tick(), onChange({ ...look, show: { ...look.show, [k]: !on } }))}
-              style={[s.chip, { backgroundColor: on ? colors.onSurface : colors.surfaceSecondary }]}
-            >
-              {on ? <Lucide name="check" size={15} color={colors.surface} /> : null}
-              <Text style={[s.chipText, { color: on ? colors.surface : colors.onSurface }]}>{t(label)}</Text>
-            </Pressable>
-          );
-        })}
+      <Text style={s.label}>{t("Lignes")}</Text>
+      <View style={[s.group, { backgroundColor: colors.surface }]}>
+        {lines.map((x, i) => row(x.icon, x.tint, x.label, undefined, <Toggle value={look.show[x.k]} onChange={(v) => setShow(x.k, v)} testID={`layers-show-${x.k}`} />, i))}
+        {row("radio", "#FF3B30", "Rames en direct", ramesHere ? `${ramesHere} ${t("ici")}` : undefined, <Toggle value={ramesOn} onChange={(v) => (tick(), onChange({ ...look, rames: v ? null : [] }))} testID="layers-rames" />, lines.length)}
+        {onDeep ? row("layers-2", "#8E8E93", "Sous la ville", t("les couloirs et les quais"), <Toggle value={!!deepOn} onChange={(v) => (tick(), onDeep(v))} testID="layers-deep" />, lines.length + 1) : null}
       </View>
 
       <Text style={s.label}>{t("Détail")}</Text>
@@ -145,6 +178,11 @@ export function LayersSheet({ visible, look, onChange, onClose, satHere, velibHe
         })}
       </View>
       <Text style={s.note}>{t(look.detail === "simple" ? "Les lignes et les grandes stations, sans le reste." : look.detail === "all" ? "Tout : les lieux, les numéros des rues et les lignes de bus." : "Les rues, les lieux connus et toutes les stations.")}</Text>
+      {onSettings ? (
+        <View style={[s.group, { backgroundColor: colors.surface, marginTop: 14 }]}>
+          {row("settings", "#8E8E93", "Réglages de la carte", undefined, <Lucide name="chevron-right" size={18} color={colors.muted} />, 0, onSettings, "layers-settings")}
+        </View>
+      ) : null}
     </Sheet>
   );
 }
@@ -188,6 +226,11 @@ function Thumb({ type }: { type: MapType }) {
 
 const useStyles = makeStyles((c) => ({
   types: { flexDirection: "row", justifyContent: "space-between", paddingHorizontal: 16, paddingTop: 4 },
+  group: { marginHorizontal: 16, borderRadius: 14, overflow: "hidden" },
+  row: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 50, paddingHorizontal: 14, paddingVertical: 6 },
+  rowIcon: { width: 29, height: 29, borderRadius: 8, alignItems: "center", justifyContent: "center" },
+  rowLabel: { fontFamily: fonts.regular, fontSize: 16.5, color: c.onSurface },
+  rowSub: { fontFamily: fonts.regular, fontSize: 13, color: c.muted },
   type: { alignItems: "center", gap: 6, width: 78 },
   thumbRing: { borderWidth: 2.5, borderRadius: 15, padding: 1.5 },
   typeName: { fontSize: 13 },
