@@ -1,0 +1,13 @@
+Captures de la vraie appli (version web, taille téléphone), 2026-12-10 09:02 UTC
+(carte itinéraire : {"n":1,"raster":true,"zoom":11.45089772776301,"rendered":0,"data":"{\"type\":\"FeatureCollection\",\"features\":[{\"type\":\"Feature\",\"geometry\":{\"type\":\"LineString\",\"coordinates\":[[2.3381,48.8845],[2.3347,48.85489],[2.3211,48.8422]]},\"properties\":{\"color\":\"#FFCD00\"}}]}","filter":["all",["==",["geometry-type"],"LineString"],["!=",["get","walk"],1]],"color":["coalesce",["get","color"],"#0A84FF"],"width":["interpolate",["linear"],["zoom"],10,3,16,7],"order":["esri","qh-veil","qh-line","qh-shape","qh-shape-walk","esri-ref"],"veil":"{\"type\":\"FeatureCollection\",\"features\":[]}","center":{"lng":2.3295999999999992,"lat":48.86632859938857},"bounds":[[2.2802449721678215,48.8375712683584],[2.378955027835218,48.8950694139852]]})
+(journey : [[('walk', False), ('ride', True), ('walk', False)]])
+03-v13itin-1-reponse.png : Itinéraire › Vers Travail : la réponse (Partez dans…), Partir, Prévenir · Sur l'objet · La maison · Partager
+04-v13itin-2-autres.png : Les autres trajets, du plus sûr au moins sûr
+05-v13itin-3-prevenir.png : Me prévenir : pour partir, pour descendre, si le trajet change, aussi sur l'objet
+06-v13itin-4-maison.png : Prévenir la maison
+07-v13itin-5-depart.png : Itinéraire : d'où, où, quand, tes lieux, récents
+08-v13itin-6-demain.png : Arriver à 9:00 demain : le réveil et le départ, calculés ensemble
+09-v13itin-7-marge.png : Demain : le trajet et sa marge
+10-v13itin-8-reveil.png : Réglages › Réveils › Réveil de trajet
+11-v13itin-9-reveils.png : Réveils : le réveil de trajet dans la liste
+12-v13itin-10-la-maison.png : Réglages › La maison
