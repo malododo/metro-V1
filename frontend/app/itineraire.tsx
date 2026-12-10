@@ -22,7 +22,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { fetchTripPlan } from "@/src/api";
 import { ActionRow, AnswerCard, OtherCard, orderBySafety, otherTitle, WakePlanCard } from "@/src/components/JourneyParts";
-import { VectorMap } from "@/src/components/VectorMap";
+import { VectorMap, VectorMapHandle } from "@/src/components/VectorMap";
 import { useMapLook } from "@/src/map/LayersSheet";
 import { getLang } from "@/src/i18n";
 import { fetchJourney, Journey, JourneyProfile, MODE_LABEL, placeIcon, searchAddress, searchStations, SearchStation, TransitMode, useDevice, searchRefetch } from "@/src/api";
@@ -357,7 +357,8 @@ export default function JourneyPage() {
   useEffect(() => setMore(false), [from?.id, to?.id, when.mode]);
   const [warn, setWarn] = useState<Journey | null>(null);
   const [homeSheet, setHomeSheet] = useState(false);
-  const { height: winH } = useWindowDimensions();
+  const { height: winH, width: winW } = useWindowDimensions();
+  const mapRef = useRef<VectorMapHandle>(null);
   const insets = useSafeAreaInsets();
   const [look] = useMapLook();
   const { scheme } = useTheme();
@@ -369,15 +370,6 @@ export default function JourneyPage() {
   const fromLL = llOf(from);
   const toLL = llOf(to);
   const [center] = useState(() => fromLL ?? toLL ?? (home ? { lat: home.lat, lon: home.lon } : { lat: 48.8566, lon: 2.3522 }));
-  const shape = useMemo(() => {
-    if (!shownJ) return null;
-    const features: object[] = [];
-    for (const l of shownJ.legs) {
-      if (l.kind === "wait" || !l.path || l.path.length < 2) continue;
-      features.push({ type: "Feature", geometry: { type: "LineString", coordinates: l.path }, properties: l.kind === "walk" ? { walk: 1, color: "#0A84FF" } : { color: railOf(l.line.color, "#0A84FF") } });
-    }
-    return features.length ? { type: "FeatureCollection", features } : null;
-  }, [shownJ]);
   // A1 · « Arriver à » un autre jour (ou dans plus de 2 h) : le réveil et le départ, calculés ensemble par le serveur
   const [prep, setPrepState] = useState(45);
   useEffect(() => {
@@ -400,6 +392,20 @@ export default function JourneyPage() {
     enabled: !!from && !!to && !!wakeWorth && from.id !== to.id,
     queryFn: () => fetchTripPlan({ from: from!, to: to!, arriveBy: arriveHm, day: dayKey, prep }),
   });
+  // A1 : quand le réveil est proposé, la réponse est le trajet du plan (le même départ que le réveil : pas deux heures)
+  const planJ = wakeWorth ? tp.data?.journey ?? null : null;
+  const best = planJ ?? answer;
+  const rest = planJ ? order.filter((i) => js[i].dep_ts !== planJ.dep_ts) : order.slice(1);
+  const mapJ = planJ && cur === order[0] ? planJ : shownJ;
+  const shape = useMemo(() => {
+    if (!mapJ) return null;
+    const features: object[] = [];
+    for (const l of mapJ.legs) {
+      if (l.kind === "wait" || !l.path || l.path.length < 2) continue;
+      features.push({ type: "Feature", geometry: { type: "LineString", coordinates: l.path }, properties: l.kind === "walk" ? { walk: 1, color: "#0A84FF" } : { color: railOf(l.line.color, "#0A84FF") } });
+    }
+    return features.length ? { type: "FeatureCollection", features } : null;
+  }, [mapJ]);
   const saveWake = async () => {
     const pl = tp.data?.plan;
     if (!pl || !from || !to) return;
@@ -459,10 +465,25 @@ export default function JourneyPage() {
   const sheetH = full ? winH - insets.top - 64 : Math.round(winH * (from && to ? 0.62 : 0.56));
   const mapBottom = sheetH - 24;
 
+  // la carte cadre le trajet (ou les deux bouts) dans la partie visible, au-dessus de la fiche
+  const frameKey = JSON.stringify([fromLL, toLL, shape ? (shape as any).features.map((f: any) => f.geometry.coordinates.length + ":" + f.geometry.coordinates[0]) : 0, mapBottom]);
+  useEffect(() => {
+    const pts: [number, number][] = [];
+    if (shape) for (const f of (shape as any).features) pts.push(...f.geometry.coordinates);
+    if (fromLL) pts.push([fromLL.lon, fromLL.lat]);
+    if (toLL) pts.push([toLL.lon, toLL.lat]);
+    if (!pts.length) return;
+    const v = frameOf(pts, winW, winH - mapBottom, insets.top + 64, 36);
+    const id = setTimeout(() => mapRef.current?.flyTo(v.center, v.zoom), 250);
+    return () => clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [frameKey]);
+
   return (
     <View style={s.mapPage} testID="journey">
       <View style={[StyleSheet.absoluteFill, { bottom: mapBottom }]}>
         <VectorMap
+          ref={mapRef}
           initial={center}
           initialZoom={14}
           dark={scheme === "dark"}
@@ -658,35 +679,35 @@ export default function JourneyPage() {
               {q.isSuccess && !js.length && !q.data?.loading ? <Text style={s.lead}>{t(q.data?.direct_only ? "Aucun trajet direct à cette heure (ici, seuls les trajets sans correspondance sont calculés)." : "Aucun trajet trouvé à cette heure.")}</Text> : null}
 
               {/* 5 · la réponse : un trajet conseillé, avec sa marge */}
-              {answer ? (
+              {best ? (
                 <>
-                  <AnswerCard j={answer} deadline={deadlineTs} bars={!!deadlineTs} onPress={() => open(order[0])} testID="journey-answer" />
+                  <AnswerCard j={best} deadline={deadlineTs} bars={!!deadlineTs} onPress={() => open(order[0])} testID="journey-answer" />
                   {toHome && !wakeWorth ? (
                     <View style={[s.wakeGroup, { backgroundColor: g.card, marginTop: 12 }]}>
                       <ToggleRow icon="house" tint="#FF9500" label="Prévenir la maison" sub="L’objet de l’entrée montre ton arrivée" value={homeOn} onChange={setHome} testID="journey-home-toggle" />
                     </View>
                   ) : null}
-                  <PressableScale testID="journey-go" onPress={() => goAll(answer)} scaleTo={0.97} style={[s.go, { backgroundColor: colors.brandPrimary, marginTop: 12 }]}>
+                  <PressableScale testID="journey-go" onPress={() => goAll(best)} scaleTo={0.97} style={[s.go, { backgroundColor: colors.brandPrimary, marginTop: 12 }]}>
                     <Lucide name="navigation" size={18} color={colors.onBrandPrimary} />
                     <Text style={[s.goText, { color: colors.onBrandPrimary }]}>{t("Partir")}</Text>
                   </PressableScale>
                   <ActionRow
                     acts={[
-                      { icon: "bell", label: "Prévenir", onPress: () => setWarn(answer), testID: "journey-act-warn" },
-                      { icon: "monitor", label: "Sur l’objet", onPress: () => toObject(answer), testID: "journey-act-object" },
+                      { icon: "bell", label: "Prévenir", onPress: () => setWarn(best), testID: "journey-act-warn" },
+                      { icon: "monitor", label: "Sur l’objet", onPress: () => toObject(best), testID: "journey-act-object" },
                       { icon: "house", label: "La maison", onPress: () => setHomeSheet(true), on: homeOn && toHome, testID: "journey-act-home" },
-                      { icon: "share", label: "Partager", onPress: () => share(answer), testID: "journey-act-share" },
+                      { icon: "share", label: "Partager", onPress: () => share(best), testID: "journey-act-share" },
                     ]}
                   />
-                  {order.length > 1 ? (
+                  {rest.length ? (
                     <Pressable testID="journey-more" onPress={() => (haptic("select"), setMore((x) => !x))} style={[s.moreRow, { backgroundColor: g.card }]}>
-                      <Text style={[s.moreText, { color: colors.brandPrimary }]}>{t(more ? "Masquer les autres trajets" : `${order.length - 1} autre${order.length > 2 ? "s" : ""} trajet${order.length > 2 ? "s" : ""}`)}</Text>
+                      <Text style={[s.moreText, { color: colors.brandPrimary }]}>{t(more ? "Masquer les autres trajets" : `${rest.length} autre${rest.length > 1 ? "s" : ""} trajet${rest.length > 1 ? "s" : ""}`)}</Text>
                       <Lucide name={more ? "chevron-up" : "chevron-down"} size={16} color={colors.muted} />
                     </Pressable>
                   ) : null}
                   {more ? (
                     <View style={{ marginTop: 10 }} testID="journey-others">
-                      {order.slice(1).map((i) => (
+                      {rest.map((i) => (
                         <OtherCard key={`${js[i].dep_ts}-${i}`} j={js[i]} title={otherTitle(js, i, order[0])} deadline={deadlineTs} onPress={() => open(i)} testID={`journey-other-${i}`} />
                       ))}
                       <Pressable testID="journey-later" onPress={() => setLater(new Date(js[js.length - 1].dep_ts * 1000 + 60000))} style={s.later} hitSlop={6}>
@@ -822,6 +843,30 @@ export default function JourneyPage() {
       </Sheet>
     </View>
   );
+}
+
+// le centre et le zoom (tuiles de 256 px, comme flyTo) qui montrent tous ces points dans une vue de w × h, avec des
+// marges (en haut le bouton retour)
+function frameOf(pts: [number, number][], w: number, h: number, top: number, side: number) {
+  const mx = (lon: number) => (lon + 180) / 360;
+  const my = (lat: number) => {
+    const r = (Math.max(-85, Math.min(85, lat)) * Math.PI) / 180;
+    return (1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2;
+  };
+  const xs = pts.map((p) => mx(p[0]));
+  const ys = pts.map((p) => my(p[1]));
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+  const bottom = 28;
+  const aw = Math.max(60, w - 2 * side), ah = Math.max(60, h - top - bottom);
+  const span = Math.max((x1 - x0) / aw, (y1 - y0) / ah, 1e-9);
+  const zoom = Math.max(10, Math.min(16, Math.log2(1 / (256 * span))));
+  const scale = 256 * Math.pow(2, zoom);
+  // le milieu de la boîte, décalé pour tomber au milieu de la partie libre (le haut est réservé au bouton)
+  const cx = (x0 + x1) / 2;
+  const cy = (y0 + y1) / 2 - (top - bottom) / 2 / scale;
+  const lon = cx * 360 - 180;
+  const lat = (Math.atan(Math.sinh(Math.PI * (1 - 2 * cy))) * 180) / Math.PI;
+  return { center: { lat, lon }, zoom };
 }
 
 const placeEnd = (p: { name: string; icon: string; address: { lat: number; lon: number; label?: string } }): End =>

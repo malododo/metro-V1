@@ -109,7 +109,8 @@ export default function AlarmSettings() {
                         pastille — « En route » (bleu) puis « Sur l'objet » (vert) — au lieu d'une ligne sous un trait */}
                     <View style={s.subRow}>
                       <Text style={[s.sub, { flexShrink: 1 }, early ? { color: colors.warning } : null]} numberOfLines={2}>
-                        {a.label ? <RawText>{a.label} · </RawText> : null}
+                        {a.label && !a.trip ? <RawText>{a.label} · </RawText> : null}
+                        {a.trip && a.trip.ring === false && a.trip.who ? <RawText>{a.trip.who} · </RawText> : null}
                         {subOf(a)}
                       </Text>
                       {c ? (

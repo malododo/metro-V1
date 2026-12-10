@@ -787,7 +787,18 @@ localStorage.setItem("around_open", {json.dumps(json.dumps("0"))});
             pg.wait_for_timeout(wait)
             return pg
 
-        page = iopen("/itineraire")
+        page = iopen("/itineraire", 10000)
+        try:  # le tracé est-il bien sur la carte ? (noté dans LISEZ-MOI)
+            fr = [f for f in page.frames if f != page.main_frame]
+            info = fr[0].evaluate("JSON.stringify({src: !!(map && map.getSource('qh-shape')), layer: !!(map && map.getLayer('qh-shape')), n: shape ? shape.features.length : -1, raster: raster, zoom: map.getZoom()})") if fr else "pas d'iframe"
+            done.append(f"(carte itinéraire : {info})")
+        except Exception as e:  # noqa: BLE001
+            done.append(f"(carte itinéraire : {e})")
+        try:
+            jr = requests.get(f"{API}/journey", params={"from_id": "2.33810;48.88450", "to_id": "2.32110;48.84220"}, timeout=30).json()
+            done.append(f"(journey : {[[(l.get('kind'), bool(l.get('path'))) for l in j['legs']] for j in jr.get('journeys', [])[:1]]})")
+        except Exception as e:  # noqa: BLE001
+            done.append(f"(journey : {e})")
         shot(page, "v13itin-1-reponse", "Itinéraire › Vers Travail : la réponse (Partez dans…), Partir, Prévenir · Sur l'objet · La maison · Partager")
         if tap(page, "journey-more", 1500):
             page.get_by_test_id("journey-others").first.scroll_into_view_if_needed(timeout=4000)
@@ -816,7 +827,7 @@ localStorage.setItem("around_open", {json.dumps(json.dumps("0"))});
         page.close()
         trip = {"from_id": "2.33810;48.88450", "from_name": "Maison", "to_id": "2.32110;48.84220", "to_name": "Travail", "arrive_by": "09:00",
                 "prep": 45, "max_advance": 20, "on_object": True, "who": "Malo", "ring": True}
-        put({"alarms": [{"id": "trip-moi", "label": "Travail", "enabled": True, "time": "07:24", "days": [0, 1, 2, 3, 4], "snooze_minutes": 9,
+        put({"alarms": [{"id": "trip-moi", "label": "Travail", "enabled": True, "time": "07:52", "days": [0, 1, 2, 3, 4], "snooze_minutes": 9,
                          "gentle": True, "traffic_advance": 20, "trip": trip},
                         {"id": "trip-lea", "label": "Léa · Lycée", "enabled": True, "time": "07:40", "days": [0, 1, 2, 3, 4], "snooze_minutes": 9,
                          "gentle": True, "traffic_advance": 20, "trip": {**trip, "to_name": "Lycée", "who": "Léa", "ring": False, "on_object": False}}]})
