@@ -651,12 +651,10 @@ localStorage.setItem("around_open", {json.dumps(json.dumps("0"))});
                         page.mouse.move(x0 + i * 4, y0 + i * 2.2)
                         page.wait_for_timeout(30)
                     page.wait_for_timeout(300)
-                    shot(page, "v13resize-1-pendant", "Pendant le geste : la copie suit le doigt")
-                    for i in range(40, -1, -1):
-                        page.mouse.move(x0 + i * 4, y0 + i * 2.2)
-                        page.wait_for_timeout(30)
+                    shot(page, "v13resize-1-pendant", "Pendant le geste : le cadre bleu montre la taille visée")
                     page.mouse.up()
                     page.wait_for_timeout(1200)
+                    shot(page, "v13resize-2-apres", "Au lâcher : le raccourci prend sa nouvelle taille")
             video = page.video
             page.close()
             vctx.close()

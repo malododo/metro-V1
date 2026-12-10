@@ -45,10 +45,9 @@ export function TileFocusLayer() {
   const menuStyle = useAnimatedStyle(() => ({ opacity: appear.value, transform: [{ scale: 0.94 + 0.06 * appear.value }] }));
   const liftStyle = useAnimatedStyle(() => ({ transform: [{ scale: 1 + 0.06 * Math.min(1, appear.value * 1.6) }] }));
   const api = focus?.api;
-  // V13 (09/12, 3e version, d'après la vidéo HyperOS 4 de Malo regardée image par image) : pendant qu'on tire l'arc,
-  // RIEN ne suit le doigt. Tant qu'il n'a pas franchi la moitié d'une case, rien ne bouge ; dès qu'il la franchit, la
-  // case passe à la taille suivante en douceur (0,22 s, ralenti à la fin), son contenu change en fondu enchaîné et les
-  // voisins se rangent. L'arc reste accroché au coin de la case et bouge AVEC elle, au même rythme (pas sous le doigt).
+  // V13 (10/12, 4e version) : pendant qu'on tire l'arc, un cadre bleu (TileGrid) passe de case en case dès que le doigt
+  // franchit la moitié d'une case, et les voisins se rangent ; le contenu du raccourci ne change qu'au lâcher. L'arc
+  // reste accroché au coin du cadre et bouge AVEC lui, au même rythme (pas sous le doigt).
   const gx = useSharedValue(0); // le cadre de la case (dans la couche) : l'arc est à son coin bas-droit
   const gy = useSharedValue(0);
   const gw = useSharedValue(1);
