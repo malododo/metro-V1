@@ -153,10 +153,12 @@ export class MapEngine {
   }
   gesture(on: boolean) {
     this.gest = on;
+    // V13 (10/12, point 1 du plan : « le petit accroc quand la carte s'arrête ») : ce qui attendait la fin du geste
+    // n'est plus envoyé dans la même image que la vue (view, juste après) : les tracés d'abord, les bus 120 ms plus tard
     if (!on && this.netAfterGesture) {
       this.netAfterGesture = false;
-      this.pushBus();
-      this.pushNet();
+      this.later(() => !this.gest && this.pushNet(), 16);
+      this.later(() => !this.gest && this.pushBus(), 120);
     }
     if (!on && Object.keys(this.movs).length) this.tick();
   }

@@ -3895,5 +3895,7 @@ const T: Record<string, string> = {
   "Seulement celle des 5 minutes en cours": "Лише лампочка поточних 5 хвилин",
   "Les cadrans 1900 se règlent": "Циферблати 1900 тепер налаштовуються",
   "La plaque sur le carrelage ou sur un mur uni, l’indicateur avec ses ampoules qui se remplissent ou une seule. « Ajouter un cadran » ajoute bien celui du milieu.": "Табличка на плитці або на однотонній стіні, індикатор з лампочками по черзі або лише однією. «Додати циферблат» тепер додає той, що посередині.",
+  "Carte : plus d’accroc à l’arrêt": "Мапа: без ривка під час зупинки",
+  "Quand la carte s’arrête, elle se met à jour d’abord, la page ensuite. Le raccourci Carte change de taille sans grésiller : la même photo, juste recadrée.": "Коли мапа зупиняється, спершу оновлюється вона, потім сторінка. Ярлик «Мапа» змінює розмір без мерехтіння: те саме зображення, лише обрізане.",
 };
 export default T;

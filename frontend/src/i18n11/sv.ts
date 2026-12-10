@@ -3895,5 +3895,7 @@ const T: Record<string, string> = {
   "Seulement celle des 5 minutes en cours": "Bara den för de pågående 5 minuterna",
   "Les cadrans 1900 se règlent": "1900-urtavlorna går att ställa in",
   "La plaque sur le carrelage ou sur un mur uni, l’indicateur avec ses ampoules qui se remplissent ou une seule. « Ajouter un cadran » ajoute bien celui du milieu.": "Skylten på kakel eller på en enfärgad vägg, indikatorn med lampor som fylls på eller bara en. ”Lägg till urtavla” lägger nu till den i mitten.",
+  "Carte : plus d’accroc à l’arrêt": "Karta: inget hack när den stannar",
+  "Quand la carte s’arrête, elle se met à jour d’abord, la page ensuite. Le raccourci Carte change de taille sans grésiller : la même photo, juste recadrée.": "När kartan stannar uppdateras den först och sidan sedan. Genvägen Karta byter storlek utan flimmer: samma bild, bara beskuren på nytt.",
 };
 export default T;

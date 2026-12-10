@@ -3895,5 +3895,7 @@ const T: Record<string, string> = {
   "Seulement celle des 5 minutes en cours": "Vain kuluvan 5 minuutin lamppu",
   "Les cadrans 1900 se règlent": "1900-kellotauluja voi säätää",
   "La plaque sur le carrelage ou sur un mur uni, l’indicateur avec ses ampoules qui se remplissent ou une seule. « Ajouter un cadran » ajoute bien celui du milieu.": "Kyltti laatoilla tai yksivärisellä seinällä, osoitin täyttyvillä lampuilla tai vain yhdellä. ”Lisää kellotaulu” lisää nyt keskimmäisen.",
+  "Carte : plus d’accroc à l’arrêt": "Kartta: ei enää nykäisyä pysähtyessä",
+  "Quand la carte s’arrête, elle se met à jour d’abord, la page ensuite. Le raccourci Carte change de taille sans grésiller : la même photo, juste recadrée.": "Kun kartta pysähtyy, ensin päivittyy kartta ja sitten sivu. Kartta-pikakuvake vaihtaa kokoa välkkymättä: sama kuva, vain uudelleen rajattuna.",
 };
 export default T;

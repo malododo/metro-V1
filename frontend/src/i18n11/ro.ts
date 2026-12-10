@@ -3895,5 +3895,7 @@ const T: Record<string, string> = {
   "Seulement celle des 5 minutes en cours": "Doar cel al celor 5 minute curente",
   "Les cadrans 1900 se règlent": "Cadranele 1900 se pot regla",
   "La plaque sur le carrelage ou sur un mur uni, l’indicateur avec ses ampoules qui se remplissent ou une seule. « Ajouter un cadran » ajoute bien celui du milieu.": "Plăcuța pe faianță sau pe un perete simplu, indicatorul cu becuri care se umplu sau doar unul. „Adaugă un cadran” îl adaugă acum pe cel din mijloc.",
+  "Carte : plus d’accroc à l’arrêt": "Hartă: fără sacadări la oprire",
+  "Quand la carte s’arrête, elle se met à jour d’abord, la page ensuite. Le raccourci Carte change de taille sans grésiller : la même photo, juste recadrée.": "Când harta se oprește, se actualizează întâi ea, apoi pagina. Scurtătura Hartă își schimbă mărimea fără pâlpâire: aceeași imagine, doar decupată din nou.",
 };
 export default T;

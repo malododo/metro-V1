@@ -3895,5 +3895,7 @@ const T: Record<string, string> = {
   "Seulement celle des 5 minutes en cours": "Kun den for de aktuelle 5 minutter",
   "Les cadrans 1900 se règlent": "1900-urskiverne kan indstilles",
   "La plaque sur le carrelage ou sur un mur uni, l’indicateur avec ses ampoules qui se remplissent ou une seule. « Ajouter un cadran » ajoute bien celui du milieu.": "Skiltet på fliser eller på en ensfarvet væg, indikatoren med pærer, der fyldes op, eller kun én. „Tilføj urskive“ tilføjer nu den i midten.",
+  "Carte : plus d’accroc à l’arrêt": "Kort: intet hak, når det stopper",
+  "Quand la carte s’arrête, elle se met à jour d’abord, la page ensuite. Le raccourci Carte change de taille sans grésiller : la même photo, juste recadrée.": "Når kortet stopper, opdateres det først og siden bagefter. Genvejen Kort skifter størrelse uden flimmer: det samme billede, bare beskåret igen.",
 };
 export default T;

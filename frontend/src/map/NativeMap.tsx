@@ -6,7 +6,7 @@
 // Le doigt, le zoom et le défilement passent directement par le téléphone : la fluidité de Google Maps ou de Plans.
 // Utilisée seulement si l'APK contient le moteur natif (nativeMapAvailable) et que le Labo ne demande pas l'ancienne.
 import { SPRING } from "@/src/motion";
-import React, { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
+import React, { forwardRef, startTransition, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
 import { Animated, Platform, StyleSheet, Text, View } from "react-native";
 import Svg, { Circle, Path } from "react-native-svg";
 
@@ -375,11 +375,13 @@ export const NativeMap = forwardRef<VectorMapHandle, VectorMapProps>(function Na
 
   // ------------------------------------------------------------ gestes
   const idle = useRef<any>(null);
+  const toApp = useRef<any>(null); // V13 (10/12) : l'appli (la page Carte) prévenue un peu après la carte elle-même
   const byFinger = useRef(false); // le mouvement vient du doigt (sinon : caméra de l'appli, rame suivie…)
-  useEffect(() => () => clearTimeout(idle.current), []);
+  useEffect(() => () => (clearTimeout(idle.current), clearTimeout(toApp.current)), []);
   const onRegionWillChange = (e: any) => {
     const ev = e?.nativeEvent ?? e;
     clearTimeout(idle.current); // la carte repart : ce qui attendait l'immobilité attendra encore
+    clearTimeout(toApp.current);
     if (ev?.userInteraction) {
       byFinger.current = true;
       busy.current = true;
@@ -410,9 +412,20 @@ export const NativeMap = forwardRef<VectorMapHandle, VectorMapProps>(function Na
       byFinger.current = false;
       engine.gesture(false);
       busy.current = false;
-      if (z >= 16.5 !== closeRef.current) setClose(z >= 16.5);
-      cb.current.onRegion?.(reg.current);
+      // V13 (10/12, point 1 du plan : « le petit accroc quand la carte s'arrête ») : tout partait dans la même image —
+      // la vue de la carte, puis la page Carte entière redessinée (arrêts, rames, feuille). Maintenant la carte d'abord ;
+      // la page 140 ms plus tard, en tâche de fond (startTransition : React peut s'interrompre pour laisser passer une image).
       engine.view({ lat, lon, z, w: b[0], s: b[1], e: b[2], n: b[3], radius });
+      const r = reg.current;
+      clearTimeout(toApp.current);
+      toApp.current = setTimeout(
+        () =>
+          startTransition(() => {
+            if (z >= 16.5 !== closeRef.current) setClose(z >= 16.5);
+            cb.current.onRegion?.(r);
+          }),
+        wait ? 140 : 0,
+      );
     }, wait);
   };
   const onPress = async (e: any) => {

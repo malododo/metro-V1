@@ -153,6 +153,7 @@ const FIXES12: { since: string; text: string; detail: string }[] = [
   { since: "12.5.24", text: "Photo : tous les moments visibles", detail: "« Quand l’afficher » passe à la ligne : plus besoin de glisser pour voir Week-end et Toujours." },
   { since: "12.5.23", text: "Réveils : l’envoi en petite pastille", detail: "« En route » puis « Sur l’objet », à côté des jours. Et les raccourcis changent de taille sans grésiller." },
   { since: "12.5.25", text: "Les cadrans 1900 se règlent", detail: "La plaque sur le carrelage ou sur un mur uni, l’indicateur avec ses ampoules qui se remplissent ou une seule. « Ajouter un cadran » ajoute bien celui du milieu." },
+  { since: "12.5.26", text: "Carte : plus d’accroc à l’arrêt", detail: "Quand la carte s’arrête, elle se met à jour d’abord, la page ensuite. Le raccourci Carte change de taille sans grésiller : la même photo, juste recadrée." },
 ];
 // « 12.0.3 » comparé à « 12.0 » : nombre par nombre (une version illisible, ou d'avant la V12 : tout est montré)
 const vnum = (v: string) => (/^\d+(\.\d+)*$/.test(v) ? v.split(".").map(Number) : null);

@@ -3895,5 +3895,7 @@ const T: Record<string, string> = {
   "Seulement celle des 5 minutes en cours": "Μόνο αυτή του τρέχοντος πενταλέπτου",
   "Les cadrans 1900 se règlent": "Οι πλάκες 1900 ρυθμίζονται",
   "La plaque sur le carrelage ou sur un mur uni, l’indicateur avec ses ampoules qui se remplissent ou une seule. « Ajouter un cadran » ajoute bien celui du milieu.": "Η πινακίδα σε πλακάκια ή σε μονόχρωμο τοίχο, ο δείκτης με λαμπτήρες που γεμίζουν ή μόνο έναν. Η «Προσθήκη πλάκας» προσθέτει πια αυτή στη μέση.",
+  "Carte : plus d’accroc à l’arrêt": "Χάρτης: χωρίς κόλλημα στο σταμάτημα",
+  "Quand la carte s’arrête, elle se met à jour d’abord, la page ensuite. Le raccourci Carte change de taille sans grésiller : la même photo, juste recadrée.": "Όταν ο χάρτης σταματά, ενημερώνεται πρώτα αυτός και μετά η σελίδα. Η συντόμευση Χάρτης αλλάζει μέγεθος χωρίς τρεμόπαιγμα: η ίδια εικόνα, απλώς ξανακομμένη.",
 };
 export default T;

@@ -6,7 +6,7 @@
 // Sans moteur natif (navigateur, ancien APK) : la petite carte en images d'avant (MiniMap).
 import { Image } from "expo-image";
 import React, { useEffect, useRef, useState } from "react";
-import { LayoutChangeEvent, Platform, StyleSheet, View } from "react-native";
+import { Platform, StyleSheet, useWindowDimensions, View } from "react-native";
 
 import { MiniMap } from "@/src/components/MiniMap";
 import { getLang } from "@/src/i18n";
@@ -71,10 +71,17 @@ async function readSnaps(): Promise<Snaps> {
 }
 const lastShown: Record<string, string> = {}; // la dernière photo montrée de chaque lieu (et thème), quelle que soit sa taille
 
+// V13 (10/12, point 30 du plan : « le même grésillement sur la carte ») : en changeant la taille du raccourci, la largeur
+// changeait, donc la photo aussi : une vraie carte (qui dessine sur sa propre surface, sans suivre l'animation) était
+// montée sous la photo, puis une nouvelle photo apparaissait en fondu — d'où le grésillement. Maintenant une seule photo,
+// à la largeur de l'écran : le raccourci, de n'importe quelle largeur, en montre le milieu (même hauteur, même zoom, le
+// lieu au centre). Changer de taille ne fait plus que recadrer la même image : rien à recharger.
 export function MapSnapshot({ at, height }: { at: { lat: number; lon: number }; height: number }) {
   const { scheme, colors } = useTheme();
   const [look] = useMapLook();
-  const [w, setW] = useState(0); // la largeur stable
+  const { width: screenW } = useWindowDimensions();
+  const [snapW] = useState(() => Math.round(screenW)); // la largeur de la photo, fixée une fois
+  const w = snapW;
   const [uri, setUri] = useState<string | null>(null); // la photo de cette taille
   const loc = `${at.lat.toFixed(4)},${at.lon.toFixed(4)}:${scheme}:${look.type}`;
   const [shown, setShown] = useState<string | null>(lastShown[loc] ?? null); // ce qu'on voit pendant qu'on la fait
@@ -146,15 +153,6 @@ export function MapSnapshot({ at, height }: { at: { lat: number; lon: number }; 
   }, [id, w]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => (clearTimeout(wait.current), clearTimeout(snapT.current)), []);
 
-  // la largeur n'est prise qu'une fois stable (0,6 s sans changer) : pendant que le raccourci change de taille, rien
-  // ne bouge dans la carte
-  const onLayout = (e: LayoutChangeEvent) => {
-    const nw = Math.round(e.nativeEvent.layout.width);
-    clearTimeout(wait.current);
-    if (!w) return setW(nw);
-    if (nw !== w) wait.current = setTimeout(() => setW(nw), 600);
-  };
-
   // la carte est prête : on lui laisse le temps de dessiner ses tuiles et ses lignes, puis on la prend en photo
   const onReady = () => {
     ready.current = true;
@@ -168,25 +166,27 @@ export function MapSnapshot({ at, height }: { at: { lat: number; lon: number }; 
   // la carte vivante démontée : il faudra attendre qu'elle soit de nouveau prête
   if (!making) ready.current = false;
   return (
-    <View style={{ height, width: "100%", overflow: "hidden" }} onLayout={onLayout}>
-      {/* la nouvelle photo se fait dessous, la carte vivante cachée par la dernière photo (si on en a une) */}
+    <View style={{ height, width: "100%", overflow: "hidden", alignItems: "center" }}>
+      {/* la photo se fait dessous, à la largeur de l'écran, la carte vivante cachée par la dernière photo (si on en a une) */}
       {making ? (
-        <VectorMap
-          ref={map}
-          testID="shortcut-map"
-          initial={at}
-          initialZoom={ZOOM}
-          dark={scheme === "dark"}
-          lang={getLang()}
-          look={look}
-          stops={[]}
-          selected={null}
-          me={null}
-          pin={null}
-          onReady={onReady}
-        />
+        <View style={{ position: "absolute", top: 0, width: snapW, height }}>
+          <VectorMap
+            ref={map}
+            testID="shortcut-map"
+            initial={at}
+            initialZoom={ZOOM}
+            dark={scheme === "dark"}
+            lang={getLang()}
+            look={look}
+            stops={[]}
+            selected={null}
+            me={null}
+            pin={null}
+            onReady={onReady}
+          />
+        </View>
       ) : null}
-      {uri || shown ? <Image source={{ uri: (uri ?? shown) as string }} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="none" transition={uri && uri !== shown ? 180 : 0} /> : null}
+      {uri || shown ? <Image source={{ uri: (uri ?? shown) as string }} style={{ position: "absolute", top: 0, width: snapW, height }} contentFit="cover" cachePolicy="none" transition={0} /> : null}
       {/* le point du lieu, en bleu (à la couleur de l'appli) avec son halo, comme la maquette */}
       <View pointerEvents="none" style={styles.dotWrap}>
         <View style={[styles.halo, { backgroundColor: colors.brandPrimary + "33" }]} />

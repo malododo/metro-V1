@@ -3895,5 +3895,7 @@ const T: Record<string, string> = {
   "Seulement celle des 5 minutes en cours": "Tylko ta z bieżących 5 minut",
   "Les cadrans 1900 se règlent": "Tarcze 1900 można ustawiać",
   "La plaque sur le carrelage ou sur un mur uni, l’indicateur avec ses ampoules qui se remplissent ou une seule. « Ajouter un cadran » ajoute bien celui du milieu.": "Tablica na kafelkach lub na jednolitej ścianie, wskaźnik z żarówkami zapalanymi po kolei lub tylko jedną. „Dodaj tarczę” dodaje teraz tę środkową.",
+  "Carte : plus d’accroc à l’arrêt": "Mapa: bez szarpnięcia przy zatrzymaniu",
+  "Quand la carte s’arrête, elle se met à jour d’abord, la page ensuite. Le raccourci Carte change de taille sans grésiller : la même photo, juste recadrée.": "Gdy mapa się zatrzymuje, najpierw odświeża się ona, potem strona. Skrót Mapa zmienia rozmiar bez migotania: ten sam obraz, tylko przycięty.",
 };
 export default T;

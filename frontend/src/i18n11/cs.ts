@@ -3895,5 +3895,7 @@ const T: Record<string, string> = {
   "Seulement celle des 5 minutes en cours": "Jen ta pro aktuálních 5 minut",
   "Les cadrans 1900 se règlent": "Ciferníky 1900 jdou nastavit",
   "La plaque sur le carrelage ou sur un mur uni, l’indicateur avec ses ampoules qui se remplissent ou une seule. « Ajouter un cadran » ajoute bien celui du milieu.": "Cedule na obkladech nebo na jednobarevné zdi, ukazatel s postupně svítícími žárovkami nebo jen jednou. „Přidat ciferník“ přidá ten uprostřed.",
+  "Carte : plus d’accroc à l’arrêt": "Mapa: žádné škubnutí při zastavení",
+  "Quand la carte s’arrête, elle se met à jour d’abord, la page ensuite. Le raccourci Carte change de taille sans grésiller : la même photo, juste recadrée.": "Když se mapa zastaví, aktualizuje se nejdřív ona, pak stránka. Zkratka Mapa mění velikost bez blikání: stejný obrázek, jen jinak oříznutý.",
 };
 export default T;

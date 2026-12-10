@@ -3895,5 +3895,7 @@ const T: Record<string, string> = {
   "Seulement celle des 5 minutes en cours": "Només la dels 5 minuts actuals",
   "Les cadrans 1900 se règlent": "Les esferes 1900 es poden ajustar",
   "La plaque sur le carrelage ou sur un mur uni, l’indicateur avec ses ampoules qui se remplissent ou une seule. « Ajouter un cadran » ajoute bien celui du milieu.": "La placa sobre rajoles o sobre una paret llisa, l’indicador amb bombetes que s’omplen o només una. «Afegeix una esfera» afegeix la del mig.",
+  "Carte : plus d’accroc à l’arrêt": "Mapa: sense estrebades en aturar-se",
+  "Quand la carte s’arrête, elle se met à jour d’abord, la page ensuite. Le raccourci Carte change de taille sans grésiller : la même photo, juste recadrée.": "Quan el mapa s’atura, s’actualitza primer ell i després la pàgina. La drecera Mapa canvia de mida sense parpelleig: la mateixa imatge, només retallada.",
 };
 export default T;
