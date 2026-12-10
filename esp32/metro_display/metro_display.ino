@@ -1237,6 +1237,7 @@ void updateOnce(bool full) {
     f = true;
     gDarkDrawn = dk;
   }
+  if (showDepart(f)) return;   // V13 (point 32) : le panneau de départ (et la maison) passe avant le reste
   if (showFlap(f)) return;     // 10.0 : le tableau à palettes, une minute
   if (showPicture(f)) return;  // photo de la semaine ou dessin : à la place de l'écran habituel
   if (gMode == MODE_CLOCK) {  // nouvelles infos (réveil, météo…) : redessiné seulement si quelque chose a changé

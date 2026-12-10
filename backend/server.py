@@ -5426,6 +5426,7 @@ class TripIn(BaseModel):
     next_arr_ts: Optional[int] = Field(default=None, ge=0, le=4_102_444_800)
     next_ok: bool = False  # le train d'après arrive encore à l'heure sûre
     who: str = Field(default="", max_length=30)  # « Prévenir la maison » : qui rentre
+    phone: bool = False  # « Partir » : le téléphone suit le trajet (l'objet le dit)
 
 
 @api_router.put("/devices/{device_id}/trip")
@@ -5505,6 +5506,8 @@ async def depart_panel(dev: "Device", now: datetime, tz: str) -> Optional[dict]:
         eh, em = parse_hhmm(dev.house.end)
         if sh * 60 + sm <= local.hour * 60 + local.minute <= eh * 60 + em and len(plans) >= 1:
             house = departs.house_view(plans, nts, z)
+            if house:
+                house["until"] = int(local.replace(hour=eh, minute=em, second=0, microsecond=0).timestamp())
     return departs.payload_lines(departs.panel(trips, incoming, nts, z, house))
 
 

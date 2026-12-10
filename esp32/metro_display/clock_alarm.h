@@ -1711,3 +1711,159 @@ bool idleWait(uint32_t seconds) {
 }
 
 #endif
+
+// ------------------------------------------------------------------ V13 (point 32) : le panneau de départ
+// « L'heure de partir » : d'après les maquettes du 10/12 (B1 à B3, C1, C2). Dessiné à la place de l'écran habituel
+// tant qu'il a quelque chose à dire (departKind, logic.h), redessiné chaque minute pour le compte à rebours.
+void depHead(const String& s) { text(36, 52, upperFr(s).c_str(), F_B18); }
+void depRule(int y) { display.fillRect(36, y, W - 72, 3, INK); }
+
+// Le cercle qui se vide : la part qui reste des 20 min, en arc épais, l'heure du départ au milieu
+void depRing(int cx, int cy, int r, float frac, const String& mid) {
+  display.drawCircle(cx, cy, r, INK);
+  display.drawCircle(cx, cy, r - 1, INK);
+  int steps = (int)(frac * 180);
+  for (int i = 0; i <= steps; i++) {
+    float a = -PI / 2 + i * 2 * PI / 180;
+    display.fillCircle(cx + (int)(cos(a) * (r - 1)), cy + (int)(sin(a) * (r - 1)), 8, INK);
+  }
+  centerText(cx, cy + 9, mid, F_B18);
+}
+
+// La ligne (rond noir) puis un texte ; renvoie où le texte s'arrête
+int depLine(int y, JsonObject l, const String& s, const uint8_t* f, int r = 20) {
+  int x = 36;
+  if (!l.isNull()) x += badge(36, y - 9, r, l["code"] | "?", l["mode"] | "metro") + 12;
+  return line(x, y, W - 36 - x, s, f);
+}
+
+void drawDepartCountdown(JsonObject p, int left) {
+  String to = p["to"] | "", by = p["arrive_by"] | "";
+  depHead(by.length() ? to + " · arriver à " + by : to);
+  text(36, 104, "Partez dans", F_R24);
+  String big = String(left) + " min";
+  drawText2x(32, 250, big.c_str(), u8g2_font_logisoso58_tf);
+  int total = p["total"] | 20;
+  depRing(W - 118, 132, 64, constrain((float)left / total, 0.f, 1.f), String((const char*)(p["dep"] | "")));
+  depRule(292);
+  String nx = p["next"] | "";
+  JsonArray ls = p["lines"];
+  String board = p["board"] | "";
+  depLine(340, ls[0], (board.length() ? board + " " : String("")) + (const char*)(p["dep"] | "") + (nx.length() ? String(", puis ") + nx : String("")), F_B24);
+  String safe = p["safe_by"] | "";
+  text(36, 392, (String("Arrivée ") + (const char*)(p["arr"] | "") + (safe.length() ? String(" · sûre avant ") + safe : String(""))).c_str(), F_R24);
+}
+
+void drawDepartGo(JsonObject p) {
+  depHead("C'est l'heure");
+  drawText2x(32, 214, "Partez", u8g2_font_logisoso58_tf);
+  int walk = p["walk"] | 0;
+  String board = p["board"] | "";
+  if (walk > 0 && board.length()) text(36, 262, (String(walk) + " min à pied jusqu'à " + board).c_str(), F_R24);
+  depRule(282);
+  JsonArray ls = p["lines"];
+  depLine(328, ls[0], String((const char*)(p["dep"] | "")) + " · arrivée " + (const char*)(p["arr"] | ""), F_B24);
+  String nx = p["next"] | "", na = p["next_arr"] | "";
+  if (nx.length()) depLine(374, ls[0], String("sinon ") + nx + (na.length() ? String(" · arrivée ") + na : String("")) + ((p["next_ok"] | false) ? ", encore sûr" : ""), F_R18, 14);
+  bool phone = p["phone"] | false;
+  display.drawRoundRect(36, 404, W - 72, 46, 23, INK);
+  display.drawRoundRect(37, 405, W - 74, 44, 22, INK);
+  centerFit(W / 2, 435, phone ? String("Ton téléphone suit le trajet") : String("Bon trajet !"), F_B18, W - 120);
+}
+
+void drawDepartWake(JsonObject p) {
+  depHead(String("Réveil avancé de ") + (int)(p["advance"] | 0) + " min");
+  drawText2x(32, 214, (const char*)(p["ring"] | ""), u8g2_font_logisoso58_tf);
+  depRule(234);
+  String rl = p["reason_line"] | "", rs = p["reason"] | "";
+  JsonDocument tmp;
+  JsonObject l = tmp.to<JsonObject>();
+  if (rl.length()) { l["code"] = rl; l["mode"] = "metro"; }
+  depLine(282, rl.length() ? l : JsonObject(), rs, F_B24);
+  String lt = p["lines_text"] | "";
+  text(36, 330, (String("Partez à ") + (const char*)(p["dep"] | "") + (lt.length() ? String(" : ") + lt : String(""))).c_str(), F_R24);
+  String safe = p["safe_by"] | "";
+  int prep = p["prep"] | 0;
+  String l3 = safe.length() ? String("Arrivée sûre avant ") + safe : String("Arrivée ") + (const char*)(p["arr"] | "");
+  if (prep > 0) l3 += String(" · tu as ") + prep + " min pour te préparer";
+  line(36, 372, W - 72, l3, F_R18);
+}
+
+void drawDepartIncoming(JsonObject p) {
+  depHead("Qui rentre");
+  line(36, 110, W - 72, String((const char*)(p["who"] | "")) + " arrive", F_B24);
+  drawText2x(32, 262, (String("à ") + (const char*)(p["arr"] | "")).c_str(), u8g2_font_logisoso58_tf);
+  depRule(290);
+  JsonArray bw = p["between"];
+  JsonObject ln = p["line"];
+  String where = !bw.isNull() && bw.size() == 2 ? String("entre ") + (const char*)(bw[0] | "") + " et " + (const char*)(bw[1] | "") : String("en route");
+  String code = ln.isNull() ? String("") : String((const char*)(ln["code"] | ""));
+  depLine(336, ln, (code.length() ? String("dans la ") + code + ", " : String("")) + where, F_B24);
+  int we = p["walk_end"] | 0;
+  String l2 = we > 0 ? String("Puis ") + we + " min à pied · partagé à " + (const char*)(p["shared"] | "") : String("Partagé à ") + (const char*)(p["shared"] | "");
+  line(36, 380, W - 72, l2, F_R18);
+  float pr = p["progress"] | 0.0f;
+  display.drawRoundRect(36, 420, W - 72, 14, 7, INK);
+  int fw = (int)((W - 76) * pr);
+  if (fw > 12) display.fillRoundRect(38, 422, fw, 10, 5, INK);
+}
+
+void drawDepartHouse(JsonObject p) {
+  depHead("Ce matin à la maison");
+  text(W - 36, 52, (const char*)(p["now"] | ""), F_B24, true);
+  JsonArray rows = p["rows"];
+  int y = 92, i = 0;
+  for (JsonObject r : rows) {
+    if (i) display.fillRect(36, y, W - 72, 2, INK);
+    int cy = y + 58;
+    line(36, cy + 10, 150, String((const char*)(r["who"] | "")), F_B24);
+    int x = 196;
+    JsonObject l = r["line"];
+    if (!l.isNull()) x += badge(196, cy, 22, l["code"] | "?", l["mode"] | "metro") + 14;
+    String dep = r["dep"] | "";
+    int dw = textWidth(dep.c_str(), u8g2_font_logisoso42_tf);
+    line(x, cy + 8, W - 36 - dw - 20 - x, String((const char*)(r["note"] | "")), F_R18);
+    text(W - 36 - dw, cy + 21, dep.c_str(), u8g2_font_logisoso42_tf);
+    y += 120;
+    if (++i >= 3) break;
+  }
+}
+
+JsonObject gDepNow;  // le panneau en cours (dans gLastDoc), pour drawDepartDoc
+int gDepKindNow = 0;
+void drawDepartDoc(JsonDocument&) {
+  setColors(false);
+  paperFill();
+  time_t now = time(nullptr);
+  long dep = gDepNow["dep_ts"] | 0L;
+  if (gDepKindNow == DEP_COUNTDOWN) drawDepartCountdown(gDepNow, departLeft((long)now, dep));
+  else if (gDepKindNow == DEP_GO) drawDepartGo(gDepNow);
+  else if (gDepKindNow == DEP_WAKE) drawDepartWake(gDepNow);
+  else if (gDepKindNow == DEP_INCOMING) drawDepartIncoming(gDepNow);
+  else if (gDepKindNow == DEP_HOUSE) drawDepartHouse(gDepNow);
+  drawBatteryCorner();
+}
+
+// À la place de l'écran habituel, tant que le panneau a quelque chose à dire. Renvoie true s'il est montré.
+bool showDepart(bool full) {
+  if (!gHaveDoc) return false;
+  time_t now = time(nullptr);
+  if (gAwayUntil > now || gQrUntil > now || !gScreenOn) return false;
+  JsonObject p = gLastDoc["depart"];
+  if (p.isNull()) return false;
+  int k = departKind(departKindOf(p["kind"] | ""), (long)now, p["dep_ts"] | 0L, p["until"] | 0L);
+  if (k == DEP_NONE) return false;
+  gDepNow = p;
+  gDepKindNow = k;
+  String sig = String("dep|") + k + "|" + departLeft((long)now, p["dep_ts"] | 0L) + "|";
+  String part;
+  serializeJson(p, part);
+  sig += part;
+  int lv = batteryLevel();
+  sig += batteryShown(gBatSetting, lv) ? batteryBars(lv) : -1;
+  if (sig == lastSignature && !full) return true;
+  lastSignature = sig;
+  render(full, drawDepartDoc, gLastDoc);
+  return true;
+}
+

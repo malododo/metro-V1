@@ -139,11 +139,11 @@ export async function putHomeTrip(j: Journey, from: string, to: string, who: str
 }
 
 /** V13 (point 32) · « Sur l'objet » : le compte à rebours dans l'entrée, sans lancer le suivi du téléphone. */
-export async function sendToObject(j: Journey, from: string, to: string, send: (text: string, minutes: number) => unknown): Promise<boolean> {
+export async function sendToObject(j: Journey, from: string, to: string, send: (text: string, minutes: number) => unknown, extra: Record<string, unknown> = {}): Promise<boolean> {
   send(objectText(j), screenMinutes(j)); // les programmes d'avant le 56 : le trajet en message, comme avant
   try {
     const id = await ensureDeviceId();
-    await api(`/devices/${id}/trip`, { method: "PUT", body: JSON.stringify(tripBody(j, from, to, { panel: true })) });
+    await api(`/devices/${id}/trip`, { method: "PUT", body: JSON.stringify(tripBody(j, from, to, { panel: true, ...extra })) });
     return true;
   } catch {
     return false;
@@ -151,12 +151,12 @@ export async function sendToObject(j: Journey, from: string, to: string, send: (
 }
 
 /** « Partir » : sur l'objet, au serveur, les deux rappels du téléphone, et gardé ici. `notified` : rappels posés. */
-export async function startTrip(j: Journey, from: string, to: string, send: (text: string, minutes: number) => unknown): Promise<{ notified: boolean }> {
+export async function startTrip(j: Journey, from: string, to: string, send: (text: string, minutes: number) => unknown, extra: Record<string, unknown> = {}): Promise<{ notified: boolean }> {
   const message = objectText(j);
   send(message, screenMinutes(j));
   const rides = ridesOf(j);
   ensureDeviceId()
-    .then((id) => api(`/devices/${id}/trip`, { method: "PUT", body: JSON.stringify(tripBody(j, from, to, { panel: true })) }))
+    .then((id) => api(`/devices/${id}/trip`, { method: "PUT", body: JSON.stringify(tripBody(j, from, to, { panel: true, phone: true, ...extra })) }))
     .catch(() => undefined); // l'objet affiche déjà le message : le serveur n'est qu'un plus
   const notified = await askNotifications();
   if (notified) {

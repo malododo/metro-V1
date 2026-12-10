@@ -309,6 +309,13 @@ int main() {
   // 10.0 : réglages par cadran (0 : comme les autres cadrans)
   {
     CHECK(faceWeightCode("fin") == 1 && faceWeightCode("normal") == 2 && faceWeightCode("gras") == 3 && faceWeightCode("") == 0 && faceWeightCode(nullptr) == 0);
+    // V13 (point 32) : le panneau de départ vit entre deux passages du serveur
+    CHECK(departKindOf("countdown") == DEP_COUNTDOWN && departKindOf("house") == DEP_HOUSE && departKindOf("x") == DEP_NONE && departKindOf(nullptr) == DEP_NONE);
+    CHECK(departKind(DEP_COUNTDOWN, 1000, 1000 + 360, 0) == DEP_COUNTDOWN && departLeft(1000, 1000 + 360) == 6 && departLeft(1000, 1000 + 301) == 6);
+    CHECK(departKind(DEP_COUNTDOWN, 1000, 1000 + 50, 0) == DEP_GO && departKind(DEP_GO, 1000, 1000 - 170, 0) == DEP_GO);
+    CHECK(departKind(DEP_GO, 1000, 1000 - 200, 0) == DEP_NONE && departKind(DEP_COUNTDOWN, 1000, 1000 + 1300, 0) == DEP_NONE);
+    CHECK(departKind(DEP_WAKE, 1000, 1000 + 2400, 0) == DEP_WAKE && departKind(DEP_WAKE, 1000, 1000 + 1100, 0) == DEP_COUNTDOWN);
+    CHECK(departKind(DEP_INCOMING, 1000, 0, 1500) == DEP_INCOMING && departKind(DEP_INCOMING, 1600, 0, 1500) == DEP_NONE && departKind(DEP_HOUSE, 1000, 0, 0) == DEP_NONE);
     CHECK(faceAltCode("plain", "") == 1 && faceAltCode("tiles", "") == 0 && faceAltCode("", "one") == 1 && faceAltCode("", "fill") == 0 && faceAltCode(nullptr, nullptr) == 0);
     CHECK(faceSepCode("colon") == 1 && faceSepCode("dot") == 2 && faceSepCode("none") == 3 && faceSepCode("") == 0);
     CHECK(faceWeight(0, true) == 0 && faceWeight(0, false) == 1 && faceWeight(3, true) == 2 && faceWeight(1, false) == 0);

@@ -760,3 +760,30 @@ inline const char* bootApi(const char* builtin, const char* saved, const char* b
 }
 
 #endif
+
+// ------------------------------------------------------------------ V13 (point 32) : le panneau de départ
+// Le serveur envoie « depart » (backend/departs.py) ; l'objet le fait vivre entre deux passages : le compte à rebours
+// avance chaque minute, « C'est l'heure » arrive à 1 min du départ, tout s'efface 3 min après ; « réveil avancé » laisse
+// la place au compte à rebours 20 min avant le départ ; « qui rentre » et « ce matin à la maison » jusqu'à `until`.
+enum { DEP_NONE = 0, DEP_COUNTDOWN = 1, DEP_GO = 2, DEP_WAKE = 3, DEP_INCOMING = 4, DEP_HOUSE = 5 };
+inline int departKindOf(const char* k) {
+  if (!k || !*k) return DEP_NONE;
+  if (!strcmp(k, "countdown")) return DEP_COUNTDOWN;
+  if (!strcmp(k, "go")) return DEP_GO;
+  if (!strcmp(k, "wake")) return DEP_WAKE;
+  if (!strcmp(k, "incoming")) return DEP_INCOMING;
+  if (!strcmp(k, "house")) return DEP_HOUSE;
+  return DEP_NONE;
+}
+inline int departKind(int kind, long now, long dep, long until) {
+  if (kind == DEP_INCOMING || kind == DEP_HOUSE) return (until > 0 && now <= until) ? kind : DEP_NONE;
+  if (kind < DEP_COUNTDOWN || kind > DEP_WAKE || dep <= 0) return DEP_NONE;
+  long d = dep - now;
+  if (d < -180) return DEP_NONE;
+  if (d <= 60) return DEP_GO;
+  if (d <= 1200) return DEP_COUNTDOWN;
+  return kind == DEP_WAKE ? DEP_WAKE : DEP_NONE;
+}
+// Minutes restantes, arrondies au-dessus (« Partez dans 6 min » jusqu'à 5 min 01 s)
+inline int departLeft(long now, long dep) { long s = dep - now; return s <= 0 ? 0 : (int)((s + 59) / 60); }
+

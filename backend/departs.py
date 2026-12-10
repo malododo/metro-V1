@@ -38,7 +38,7 @@ def from_trip(doc: Optional[dict]) -> Optional[dict]:
     return {"to": doc.get("to", ""), "dep_ts": int(doc["dep_ts"]), "arr_ts": int(doc.get("arr_ts") or doc["dep_ts"]),
             "safe_by_ts": doc.get("safe_by_ts"), "lines": [_line(l) for l in legs][:3], "board": first.get("from", ""),
             "board_ts": first.get("dep_ts"), "next_ts": doc.get("next_dep_ts"), "next_arr_ts": doc.get("next_arr_ts"),
-            "next_ok": bool(doc.get("next_ok")), "arrive_by": None, "who": "", "verdict": doc.get("verdict")}
+            "next_ok": bool(doc.get("next_ok")), "arrive_by": None, "who": "", "verdict": doc.get("verdict"), "phone": bool(doc.get("phone"))}
 
 
 def from_plan(plan: Optional[dict], trip: dict) -> Optional[dict]:
@@ -106,7 +106,8 @@ def panel(trips: list[dict], incoming: list[dict], now: int, tz, house: Optional
         return {"kind": kind, "to": p["to"], "arrive_by": p.get("arrive_by"), "dep": hm(p["dep_ts"], tz), "dep_ts": p["dep_ts"],
                 "arr": hm(p["arr_ts"], tz), "safe_by": hm(p["safe_by_ts"], tz) if p.get("safe_by_ts") else None,
                 "lines": p["lines"], "board": p.get("board", ""), "next": hm(nxt, tz) if nxt else None,
-                "next_arr": hm(nar, tz) if nar else None, "next_ok": bool(p.get("next_ok")), "who": p.get("who", "")}
+                "next_arr": hm(nar, tz) if nar else None, "next_ok": bool(p.get("next_ok")), "who": p.get("who", ""),
+                "phone": bool(p.get("phone"))}
     live = sorted((p for p in trips if p["dep_ts"] - now > -GO_AFTER), key=lambda p: p["dep_ts"])
     for p in live:
         if -GO_AFTER <= p["dep_ts"] - now <= GO_BEFORE:
@@ -135,5 +136,23 @@ def payload_lines(v: Optional[dict]) -> Optional[dict]:
     if not v:
         return None
     out: dict[str, Any] = dict(v)
+    if out.get("kind") == "incoming" and out.get("arr_ts"):
+        out["until"] = int(out["arr_ts"])  # l'objet l'efface tout seul à l'arrivée
     out.pop("arr_ts", None)  # l'objet garde dep_ts : il fait avancer le compte à rebours lui-même
-    return out
+    return _clean(out)
+
+
+_SUBS = {"\u2019": "'", "\u2018": "'", "\u2013": "-", "\u2014": "-", "\u2026": "...", "\u202f": " ", "\u00a0": " ", "\u2192": ">"}
+
+
+def _clean(x: Any) -> Any:
+    """Les polices de l'objet n'ont que le latin-1 : apostrophe et tirets typographiques remplacés."""
+    if isinstance(x, str):
+        for a, b in _SUBS.items():
+            x = x.replace(a, b)
+        return x
+    if isinstance(x, dict):
+        return {k: _clean(v) for k, v in x.items()}
+    if isinstance(x, list):
+        return [_clean(v) for v in x]
+    return x

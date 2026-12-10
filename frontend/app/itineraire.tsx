@@ -251,7 +251,7 @@ export default function JourneyPage() {
     rememberUsual(j);
     setDetail(null);
     haptic("success");
-    const r = await startTrip(j, from.name, to.name, (text, minutes) => m.sendMessage(text, minutes));
+    const r = await startTrip(j, from.name, to.name, (text, minutes) => m.sendMessage(text, minutes), nextOf(j));
     const leaveAt = new Date(j.dep_ts * 1000 - 2 * 60000);
     if (!r.notified) flash(t("Le trajet est sur l’objet. Autorisez les notifications pour être prévenu."));
     else flash(leaveAt.getTime() > Date.now() ? t(`C’est parti : le trajet est sur l’objet. Rappel à ${hhmm(leaveAt)}.`) : t("C’est parti : le trajet est sur l’objet. Partez maintenant !"));
@@ -423,9 +423,17 @@ export default function JourneyPage() {
     haptic("success");
     flash(t(`Réveil à ${pl.ring_hm} et départ à ${pl.dep}. Le réveil peut sonner jusqu’à 20 min plus tôt si la ligne est perturbée.`));
   };
+  // le train d'après par les mêmes lignes (« sinon 8:19 · arrivée 8:52, encore sûr » sur l'objet)
+  const nextOf = (j: Journey) => {
+    const sig = (x: Journey) => ridesOf(x).map((l) => l.line.code).join(">");
+    const n = js.filter((x) => x.dep_ts > j.dep_ts && sig(x) === sig(j)).sort((a, b) => a.dep_ts - b.dep_ts)[0];
+    if (!n) return {};
+    const okBy = deadlineTs ? (n.safe?.safe_by_ts ?? (n.arr_ts ?? n.dep_ts) + 300) <= deadlineTs : n.safe?.verdict === "sur";
+    return { next_dep_ts: n.dep_ts, next_arr_ts: n.arr_ts ?? n.dep_ts + n.minutes * 60, next_ok: !!okBy };
+  };
   const toObject = async (j: Journey) => {
     if (!from || !to) return;
-    const ok = await sendToObject(j, from.name, to.name, (text, minutes) => m.sendMessage(text, minutes));
+    const ok = await sendToObject(j, from.name, to.name, (text, minutes) => m.sendMessage(text, minutes), nextOf(j));
     haptic("success");
     flash(ok ? t("Sur l’objet : le compte à rebours jusqu’au départ.") : t("Le trajet est sur l’objet en message (serveur injoignable)."));
   };
