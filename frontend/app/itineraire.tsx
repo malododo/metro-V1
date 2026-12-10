@@ -753,7 +753,7 @@ export default function JourneyPage() {
                   <Lucide name="external-link" size={16} color={colors.brandPrimary} />
                 </PressableScale>
               ) : null}
-              {js.length && toPlace ? <Text style={s.foot}>{t(`Heures à la porte de ${to.name}, marche comprise.`)}</Text> : null}
+              {js.length && toPlace ? <Text style={s.foot}>{(/^[aeiouyhàâéèêëîïôûAEIOUYHÀÂÉÈÊËÎÏÔÛ]/.test(to.name) ? t(`Heures à la porte d’${to.name}, marche comprise.`) : t(`Heures à la porte de ${to.name}, marche comprise.`))}</Text> : null}
               {q.data?.demo ? <Text style={s.foot}>{t("Démonstration : ajoutez la clé PRIM pour les vrais trajets.")}</Text> : null}
               {js.length && when.mode === "now" && !later ? <Text style={s.foot}>{t("Mis à jour chaque minute. Temps réel quand le réseau le fournit.")}</Text> : null}
             </>

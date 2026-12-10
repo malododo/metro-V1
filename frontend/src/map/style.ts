@@ -318,9 +318,12 @@ export function mapStyle(o: StyleOpts): MapStyle {
           "circle-stroke-color": ["case", ["==", ["get", "hub"], 1], p.hubStroke, ["get", "color"]], "circle-translate": [0, 0], "circle-translate-anchor": "viewport", "circle-pitch-alignment": "viewport" } },
     ]),
     // tracés posés par l'appli (un trajet, une ligne choisie) : en trait plein, la marche en pointillés
-    { id: "qh-shape", type: "line", source: "qh-shape", filter: ["all", ["==", ["geometry-type"], "LineString"], ["!=", ["get", "walk"], 1]], layout: { "line-cap": "round", "line-join": "round" },
-      paint: { "line-color": ["coalesce", ["get", "color"], "#0A84FF"], "line-width": lin(10, 3, 16, 7) } },
-    { id: "qh-shape-walk", type: "line", source: "qh-shape", filter: ["all", ["==", ["geometry-type"], "LineString"], ["==", ["get", "walk"], 1]], layout: { "line-cap": "round", "line-join": "round" },
+    // V13 : un liseré blanc sous le trajet, pour qu'il se détache de la ligne du réseau qu'il emprunte (même couleur)
+    { id: "qh-shape-case", type: "line", source: "qh-shape", filter: ["all", ["==", ["geometry-type"], "LineString"], ["!", ["has", "walk"]]], layout: { "line-cap": "round", "line-join": "round" },
+      paint: { "line-color": "#FFFFFF", "line-width": lin(10, 7, 16, 14) } },
+    { id: "qh-shape", type: "line", source: "qh-shape", filter: ["all", ["==", ["geometry-type"], "LineString"], ["!", ["has", "walk"]]], layout: { "line-cap": "round", "line-join": "round" },
+      paint: { "line-color": ["coalesce", ["get", "color"], "#0A84FF"], "line-width": lin(10, 4, 16, 9) } },
+    { id: "qh-shape-walk", type: "line", source: "qh-shape", filter: ["all", ["==", ["geometry-type"], "LineString"], ["has", "walk"]], layout: { "line-cap": "round", "line-join": "round" },
       paint: { "line-color": ["coalesce", ["get", "color"], "#0A84FF"], "line-width": lin(10, 3, 16, 6), "line-dasharray": [0.1, 1.8] } },
     // ---------------------------------------------------------------- noms des rues, de l'eau, des lieux d'intérêt
     { id: "water-name-line", type: "symbol", source: "omt", "source-layer": "waterway", minzoom: 12, filter: cls("river", "canal"),

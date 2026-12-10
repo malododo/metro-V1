@@ -3978,6 +3978,7 @@ const T: Record<string, string> = {
   "De {0} à {1}, en semaine": "Από {0} έως {1}, καθημερινές",
   "Dernier retour possible ce soir : {0}, arrivée {1}, marche comprise.": "Τελευταία επιστροφή απόψε: {0}, άφιξη {1}, με το περπάτημα.",
   "Heures à la porte de {0}, marche comprise.": "Ώρες ως την πόρτα του {0}, με το περπάτημα.",
+  "Heures à la porte d’{0}, marche comprise.": "Ώρες ως την πόρτα του {0}, με το περπάτημα.",
   "Juste : avec les retards relevés, il peut manquer {0} min.": "Οριακό: με τις καθυστερήσεις που καταγράψαμε, μπορεί να λείψουν {0} λεπτά.",
   "La marge : {0} min": "Περιθώριο: {0} λεπτά",
   "La {0} : {1}.": "Γραμμή {0}: {1}.",

@@ -3978,6 +3978,7 @@ const T: Record<string, string> = {
   "De {0} à {1}, en semaine": "З {0} до {1}, у будні",
   "Dernier retour possible ce soir : {0}, arrivée {1}, marche comprise.": "Останнє повернення сьогодні: {0}, прибуття {1}, з пішою частиною.",
   "Heures à la porte de {0}, marche comprise.": "Час до дверей {0}, з пішою частиною.",
+  "Heures à la porte d’{0}, marche comprise.": "Час до дверей {0}, з пішою частиною.",
   "Juste : avec les retards relevés, il peut manquer {0} min.": "Впритул: з урахуванням затримок може забракнути {0} хв.",
   "La marge : {0} min": "Запас: {0} хв",
   "La {0} : {1}.": "Лінія {0}: {1}.",

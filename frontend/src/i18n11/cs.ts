@@ -3978,6 +3978,7 @@ const T: Record<string, string> = {
   "De {0} à {1}, en semaine": "Od {0} do {1}, ve všední dny",
   "Dernier retour possible ce soir : {0}, arrivée {1}, marche comprise.": "Poslední možný návrat dnes večer: {0}, příjezd {1}, včetně chůze.",
   "Heures à la porte de {0}, marche comprise.": "Časy ke dveřím {0}, včetně chůze.",
+  "Heures à la porte d’{0}, marche comprise.": "Časy ke dveřím {0}, včetně chůze.",
   "Juste : avec les retards relevés, il peut manquer {0} min.": "Těsné: s naměřenými zpožděními může chybět {0} min.",
   "La marge : {0} min": "Rezerva: {0} min",
   "La {0} : {1}.": "Linka {0}: {1}.",

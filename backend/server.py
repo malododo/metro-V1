@@ -5719,10 +5719,31 @@ def demo_path(a: str, b: str) -> Optional[list]:
     return [[round(x0, 5), round(y0, 5)], [round(x0 + (x1 - x0) * .2, 5), round(y0 + (y1 - y0) * .7, 5)], [round(x1, 5), round(y1, 5)]]
 
 
+def _nav_coord(obj: Any) -> Optional[list]:
+    """[lon, lat] d'un objet Navitia (un lieu, un arrêt) : son « coord », ou celui de l'objet qu'il porte."""
+    if not isinstance(obj, dict):
+        return None
+    for o in (obj, obj.get(obj.get("embedded_type") or ""), obj.get("stop_point"), obj.get("stop_area"), obj.get("address")):
+        c = (o or {}).get("coord") if isinstance(o, dict) else None
+        if c:
+            try:
+                lon, lat = float(c.get("lon")), float(c.get("lat"))
+            except (TypeError, ValueError):
+                continue
+            if lon or lat:
+                return [lon, lat]
+    return None
+
+
 def leg_path(sec: dict, keep: int = 60) -> Optional[list]:
-    """V13 (point 32) : le tracé d'un morceau de trajet pour la carte ([[lon, lat], …], 60 points au plus, 5 décimales)."""
+    """V13 (point 32) : le tracé d'un morceau de trajet pour la carte ([[lon, lat], …], 60 points au plus, 5 décimales).
+    Sans tracé dans la réponse : les arrêts desservis, sinon le départ et l'arrivée (des traits droits, mais un trait)."""
     pts = ((sec.get("geojson") or {}).get("coordinates")) or []
     pts = [p for p in pts if isinstance(p, (list, tuple)) and len(p) >= 2]
+    if len(pts) < 2:
+        pts = [c for c in (_nav_coord(x.get("stop_point")) for x in sec.get("stop_date_times") or []) if c]
+    if len(pts) < 2:
+        pts = [c for c in (_nav_coord(sec.get("from")), _nav_coord(sec.get("to"))) if c]
     if len(pts) < 2:
         return None
     step = max(1, math.ceil(len(pts) / keep))

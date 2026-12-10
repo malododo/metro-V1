@@ -3978,6 +3978,7 @@ const T: Record<string, string> = {
   "De {0} à {1}, en semaine": "De la {0} la {1}, în zilele lucrătoare",
   "Dernier retour possible ce soir : {0}, arrivée {1}, marche comprise.": "Ultimul retur posibil diseară: {0}, sosire {1}, cu mersul pe jos.",
   "Heures à la porte de {0}, marche comprise.": "Ore la ușa {0}, cu mersul pe jos.",
+  "Heures à la porte d’{0}, marche comprise.": "Ore la ușa {0}, cu mersul pe jos.",
   "Juste : avec les retards relevés, il peut manquer {0} min.": "La limită: cu întârzierile măsurate, pot lipsi {0} min.",
   "La marge : {0} min": "Marjă: {0} min",
   "La {0} : {1}.": "Linia {0}: {1}.",

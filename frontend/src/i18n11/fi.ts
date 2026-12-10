@@ -3978,6 +3978,7 @@ const T: Record<string, string> = {
   "De {0} à {1}, en semaine": "Klo {0}–{1}, arkisin",
   "Dernier retour possible ce soir : {0}, arrivée {1}, marche comprise.": "Viimeinen paluu tänä iltana: {0}, perillä {1}, kävely mukaan lukien.",
   "Heures à la porte de {0}, marche comprise.": "Ajat ovelle: {0}, kävely mukaan lukien.",
+  "Heures à la porte d’{0}, marche comprise.": "Ajat ovelle: {0}, kävely mukaan lukien.",
   "Juste : avec les retards relevés, il peut manquer {0} min.": "Tiukka: mitatuilla viiveillä voi puuttua {0} min.",
   "La marge : {0} min": "Varaa: {0} min",
   "La {0} : {1}.": "Linja {0}: {1}.",

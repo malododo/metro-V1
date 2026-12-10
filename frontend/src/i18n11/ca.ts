@@ -3978,6 +3978,7 @@ const T: Record<string, string> = {
   "De {0} à {1}, en semaine": "De {0} a {1}, entre setmana",
   "Dernier retour possible ce soir : {0}, arrivée {1}, marche comprise.": "Última tornada possible aquesta nit: {0}, arribada {1}, a peu inclòs.",
   "Heures à la porte de {0}, marche comprise.": "Hores a la porta de {0}, a peu inclòs.",
+  "Heures à la porte d’{0}, marche comprise.": "Hores a la porta de {0}, a peu inclòs.",
   "Juste : avec les retards relevés, il peut manquer {0} min.": "Just: amb els retards mesurats, poden faltar {0} min.",
   "La marge : {0} min": "Marge: {0} min",
   "La {0} : {1}.": "La {0}: {1}.",

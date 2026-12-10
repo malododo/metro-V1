@@ -3978,6 +3978,7 @@ const T: Record<string, string> = {
   "De {0} à {1}, en semaine": "Fra {0} til {1}, på hverdager",
   "Dernier retour possible ce soir : {0}, arrivée {1}, marche comprise.": "Siste mulige hjemreise i kveld: {0}, ankomst {1}, gange inkludert.",
   "Heures à la porte de {0}, marche comprise.": "Tider til døren ved {0}, gange inkludert.",
+  "Heures à la porte d’{0}, marche comprise.": "Tider til døren ved {0}, gange inkludert.",
   "Juste : avec les retards relevés, il peut manquer {0} min.": "Knapt: med de målte forsinkelsene kan du mangle {0} min.",
   "La marge : {0} min": "Margin: {0} min",
   "La {0} : {1}.": "Linje {0}: {1}.",
