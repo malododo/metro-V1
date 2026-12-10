@@ -12,6 +12,10 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 
 import { CarteHost } from "@/src/map/CarteHost";
+import { backInside } from "@/src/backStack";
+import { FpsMeter } from "@/src/map/FpsMeter";
+import { useLabo } from "@/src/labo";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ErrorBoundary } from "@/src/components/error-boundary";
 import { installCrashHandlers, sendCrashes, setCrashPlace } from "@/src/crash";
 import { subscribeNet } from "@/src/netState";
@@ -47,6 +51,7 @@ function useBackGuard() {
   useEffect(() => {
     if (Platform.OS !== "android") return;
     const sub = BackHandler.addEventListener("hardwareBackPress", () => {
+      if (backInside()) return true; // V13 : d'abord ce qui est ouvert dans la page (une fiche, une feuille, la recherche)
       const home = path === "/dashboard" || path === "/" || path === "/index" || path === "/welcome";
       if (!home) {
         if (router.canGoBack()) return false; // la page précédente existe : retour normal
@@ -61,6 +66,13 @@ function useBackGuard() {
     });
     return () => sub.remove();
   }, [path]);
+}
+
+// V13 (point 20) : le compteur d'images (Labo › Images par seconde) sur toute l'appli, pour mesurer chaque transition
+function GlobalFps() {
+  const [labo] = useLabo();
+  const insets = useSafeAreaInsets();
+  return labo.fps ? <FpsMeter top={insets.top + 64} /> : null;
 }
 
 function ThemedStack() {
@@ -116,6 +128,7 @@ function ThemedStack() {
           </Stack>
           {/* V11 (Q06) : la carte, gardée vivante au-dessus de l'appli, visible seulement sur /carte */}
           <CarteHost />
+          <GlobalFps />
         </PinGate>
       </React.Fragment>
       <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: colors.surfaceSecondary, opacity: veil }]} />

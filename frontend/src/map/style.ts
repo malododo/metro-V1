@@ -16,7 +16,7 @@
 export type MapType = "plans" | "transport" | "satellite" | "dark";
 export type Detail = "simple" | "normal" | "all";
 export type Show = { metro: boolean; rer: boolean; tram: boolean; bus: boolean; velib: boolean };
-export type StyleOpts = { type: MapType; detail: Detail; show: Show; dark: boolean; lang: string; hide?: string[] };
+export type StyleOpts = { type: MapType; detail: Detail; show: Show; dark: boolean; lang: string; hide?: string[]; streets?: boolean; b3d?: boolean };
 export type MapStyle = { version: 8; name: string; glyphs: string; light?: object; sources: Record<string, object>; layers: Layer[] };
 // une couche MapLibre (forme libre : la spécification est vérifiée par MapLibre lui-même)
 export type Layer = {
@@ -266,7 +266,7 @@ export function mapStyle(o: StyleOpts): MapStyle {
     { id: "building", type: "fill", source: "omt", "source-layer": "building", minzoom: 13.6, layout: vis(!sat),
       paint: { "fill-color": p.bld, "fill-outline-color": p.bldLine, "fill-opacity": lin(13.6, 0, 14.4, transport ? 0.7 : 1) } },
     { id: "building-3d", type: "fill-extrusion", source: "omt", "source-layer": "building", minzoom: 15.4, // V12 : la 3D de plus près filter: ["!=", ["get", "hide_3d"], true],
-      layout: vis(!sat && !simple),
+      layout: vis(!sat && !simple && o.b3d !== false),
       paint: {
         "fill-extrusion-color": p.bld3d,
         "fill-extrusion-height": lin(14.6, 0, 15.4, ["coalesce", ["get", "render_height"], 6]),
@@ -334,7 +334,7 @@ export function mapStyle(o: StyleOpts): MapStyle {
       paint: { "text-color": p.waterLabel, "text-halo-color": p.halo, "text-halo-width": 1.2 } },
     { id: "road-name", type: "symbol", source: "omt", "source-layer": "transportation_name", minzoom: simple ? 14.5 : 13.6, // V12 : moins de noms à la fois
       filter: simple ? cls("motorway", "trunk", "primary", "secondary") : all ? ["has", "name"] : ["!", cls("service", "path", "track")],
-      layout: { "text-field": ["coalesce", ["get", `name:${o.lang}`], ["get", "name"]], "text-font": R, "text-size": lin(13, 10, 15, 11.5, 18, 14),
+      layout: { ...vis(o.streets !== false), "text-field": ["coalesce", ["get", `name:${o.lang}`], ["get", "name"]], "text-font": R, "text-size": lin(13, 10, 15, 11.5, 18, 14),
         "symbol-placement": "line", "symbol-spacing": 420, "text-max-angle": 28, "text-letter-spacing": 0.02, "text-padding": 6 },
       paint: { "text-color": p.roadLabel, "text-halo-color": p.halo, "text-halo-width": 1.5 } },
     { id: "poi", type: "symbol", source: "omt", "source-layer": "poi", minzoom: all ? 15 : 16,
@@ -351,7 +351,7 @@ export function mapStyle(o: StyleOpts): MapStyle {
         "text-halo-color": p.halo, "text-halo-width": 1.3,
       } },
     { id: "housenumber", type: "symbol", source: "omt", "source-layer": "housenumber", minzoom: 16.5,
-      layout: { "text-field": ["get", "housenumber"], "text-font": R, "text-size": 10, ...vis(all) }, paint: { "text-color": p.labelMinor, "text-halo-color": p.halo, "text-halo-width": 1 } },
+      layout: { "text-field": ["get", "housenumber"], "text-font": R, "text-size": 10, ...vis(all && o.streets !== false) }, paint: { "text-color": p.labelMinor, "text-halo-color": p.halo, "text-halo-width": 1 } },
     // ---------------------------------------------------------------- arrêts de bus (regroupés quand on dézoome)
     { id: "qh-bus-cluster", type: "circle", source: "qh-bus", minzoom: all ? 12.6 : 13.4, filter: ["has", "point_count"], layout: vis(busOn),
       paint: { "circle-color": p.busFill, "circle-stroke-color": p.busStroke, "circle-stroke-width": 1.4, "circle-radius": ["step", ["get", "point_count"], 8, 10, 10, 30, 12] } },

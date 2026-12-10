@@ -551,8 +551,8 @@ export const NativeMap = forwardRef<VectorMapHandle, VectorMapProps>(function Na
         mapStyle={base}
         attribution={false}
         logo={false}
-        compass={false}
-        touchRotate={false}
+        compass={!!p.rotate}
+        touchRotate={!!p.rotate}
         touchPitch
         onPress={onPress}
         onLongPress={onLongPress}

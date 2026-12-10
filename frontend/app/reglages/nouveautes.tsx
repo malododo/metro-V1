@@ -102,16 +102,18 @@ const FIXES = (CHANGELOG[0]?.items ?? []).filter((x) => x.startsWith("Correction
 // V13 (point 13) : la page de la V13 comme celle de la V12 (idée 1) — les points forts, puis tout ce qui change, rangé
 // par endroit de l'appli ; les corrections repliées en bas, une ligne courte chacune, le détail en la touchant
 const STRONG: { icon: string | null; tint: string; title: string; sub: string }[] = [
+  { icon: "alarm-clock", tint: "#FF3B30", title: "L’heure de partir", sub: "Arriver à l’heure : une réponse avec sa marge « Sûr » ou « Juste », le réveil de trajet, et l’objet qui dit quand partir." },
+  { icon: "map", tint: "#34C759", title: "La carte refaite", sub: "Chercher en bas, vos lieux et la station la plus proche ; une station touchée dit « Partez dans 3 min »." },
   { icon: "clock", tint: "#FF9500", title: "Mes cadrans", sub: "Seulement vos cadrans à faire défiler, et « Ajouter un cadran » comme les widgets de l’iPhone." },
   { icon: "lamp", tint: "#8E5A2B", title: "La famille 1900", sub: "Trois cadrans d’après les entrées de métro de Guimard : L’entrée, Le cartouche, À aiguilles." },
-  { icon: "layout-grid", tint: "#0A84FF", title: "Vos raccourcis où vous voulez", sub: "Un raccourci garde la place où vous le posez, même au milieu, et s’y pose sans rebond." },
-  { icon: "moon", tint: "#5856D6", title: "Tout se règle la nuit", sub: "L’objet garde l’horloge, mais vous voyez et changez tout ; « Voir maintenant » le montre tout de suite." },
 ];
 const CHANGES: { name: string; icon: string; tint: string; items: string[] }[] = [
   { name: "Accueil et raccourcis", icon: "layout-grid", tint: "#FF9500", items: ["Les raccourcis gardent leur place, cases vides comprises", "Un raccourci lâché se pose simplement, sans rebond", "La liste suit la pilule de plus près", "La nuit : un bandeau, et « Voir maintenant »"] },
   { name: "Horloge", icon: "clock", tint: "#FF9500", items: ["« Mes cadrans » : seulement les vôtres, dans le cadre en noyer", "« Ajouter un cadran » : chercher, les familles, faire glisser", "L’appui long sur l’objet fait le tour de vos cadrans"] },
   { name: "Maison", icon: "house", tint: "#34C759", items: ["Régler une case : une demi-feuille, l’écran reste visible au-dessus", "La case change de taille sous vos yeux"] },
-  { name: "La carte", icon: "map", tint: "#34C759", items: ["Jusqu’à 120 images par seconde, sans accroc", "L’élan façon Google ou façon Apple"] },
+  { name: "Itinéraire et réveils", icon: "route", tint: "#0A84FF", items: ["Une réponse conseillée, avec sa marge « Sûr » ou « Juste »", "La carte du trajet en vignette, à agrandir", "Le réveil de trajet : réveil et départ calculés ensemble", "La maison : qui part le matin, qui rentre le soir"] },
+  { name: "La carte", icon: "map", tint: "#34C759", items: ["En bas : chercher, vos lieux et la station la plus proche", "Une station touchée dit quand partir ; tirée vers le haut, tous ses passages", "Prévenir avant le passage, d’un toucher", "« Sur la carte » et Réglages › Carte", "Jusqu’à 120 images par seconde, sans accroc"] },
+  { name: "Mon écran", icon: "monitor", tint: "#0A84FF", items: ["Le panneau de départ : « Partez dans 6 min », puis « C’est l’heure »", "Pourquoi le réveil a sonné plus tôt", "Les départs de la maison le matin, et qui rentre le soir"] },
   { name: "Fluidité", icon: "waves", tint: "#30B0C7", items: ["Un geste à la fois : les feuilles et « tirer pour mettre à jour »", "Glisser d’un écran à l’autre, sans à-coups"] },
   { name: "Réglages", icon: "sliders-horizontal", tint: "#8E8E93", items: ["La langue rangée dans Apparence"] },
 ];
@@ -153,12 +155,8 @@ const FIXES12: { since: string; text: string; detail: string }[] = [
   { since: "12.5.24", text: "Photo : tous les moments visibles", detail: "« Quand l’afficher » passe à la ligne : plus besoin de glisser pour voir Week-end et Toujours." },
   { since: "12.5.23", text: "Réveils : l’envoi en petite pastille", detail: "« En route » puis « Sur l’objet », à côté des jours. Et les raccourcis changent de taille sans grésiller." },
   { since: "12.5.25", text: "Les cadrans 1900 se règlent", detail: "La plaque sur le carrelage ou sur un mur uni, l’indicateur avec ses ampoules qui se remplissent ou une seule. « Ajouter un cadran » ajoute bien celui du milieu." },
-  { since: "12.5.28", text: "La carte : la station en grand, et ses réglages", detail: "Tirez la fiche d’une station : tous les passages, ligne par ligne. Le bouton des calques ouvre « Sur la carte ». Réglages › Carte : où elle s’ouvre, son mode sombre, les lignes, Prévenir. Un bandeau quand il n’y a pas de réseau." },
-  { since: "12.5.27", text: "La carte refaite", detail: "En bas : chercher, tes lieux en un toucher, la station la plus proche et son prochain passage. Une station touchée dit quand partir ; Prévenir avant le passage, Mon écran, Partager." },
-  { since: "12.5.27", text: "L’itinéraire redevient une page", detail: "La réponse d’abord, la carte du trajet en vignette ; on la touche pour l’agrandir. Le trajet est toujours dessiné sur la carte." },
-  { since: "12.5.26", text: "L’itinéraire sur la carte, avec sa marge", detail: "Une réponse conseillée, « Sûr » ou « Juste » d’après les vrais retards relevés chaque jour par OptiGo ; Prévenir, Sur l’objet, La maison, Partager." },
-  { since: "12.5.26", text: "Le réveil de trajet", detail: "« Arriver au Travail à 9:00, prêt en 45 min » : réveil et départ calculés ensemble, recalculés chaque matin, jusqu’à 20 min plus tôt si la ligne est perturbée, avec la raison." },
-  { since: "12.5.26", text: "L’objet, panneau de départ, et la maison", detail: "Avec le programme n°57 : pourquoi le réveil a sonné plus tôt, « Partez dans 6 min », « C’est l’heure », les départs de chacun le matin et qui rentre le soir." },
+  { since: "12.5.29", text: "Carte : les feuilles se tirent au doigt", detail: "Vers le haut pour agrandir, vers le bas pour réduire ou fermer : la feuille du bas, la fiche d’une station, la recherche." },
+  { since: "12.5.29", text: "Le retour ferme d’abord ce qui est ouvert", detail: "Le geste ou le bouton retour ferme la fiche, la feuille ou la recherche avant de quitter la carte ou l’itinéraire." },
   { since: "12.5.26", text: "Carte : plus d’accroc à l’arrêt", detail: "Quand la carte s’arrête, elle se met à jour d’abord, la page ensuite. Le raccourci Carte change de taille sans grésiller : la même photo, juste recadrée." },
 ];
 // « 12.0.3 » comparé à « 12.0 » : nombre par nombre (une version illisible, ou d'avant la V12 : tout est montré)

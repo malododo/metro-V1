@@ -6,7 +6,7 @@ import { Animated, Easing, Modal, Pressable, ScrollView, useWindowDimensions, Vi
 import { Text } from "@/src/components/TText";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import RA, { FadeIn, FadeOut, LayoutAnimationConfig, LinearTransition } from "react-native-reanimated";
+import RA, { FadeIn, FadeOutLeft, LayoutAnimationConfig, LinearTransition } from "react-native-reanimated";
 import { haptic, reduceMotionNow } from "@/src/a11y";
 import { DUR, EASE } from "@/src/motion";
 import { stillFrame } from "@/src/motion";
@@ -67,7 +67,7 @@ export function Group({ title, footer, children, testID }: { title?: string; foo
               key={(child as any)?.key ?? i}
               layout={still ? undefined : LinearTransition.duration(DUR.close)}
               entering={still ? undefined : FadeIn.duration(DUR.open)}
-              exiting={still ? undefined : FadeOut.duration(DUR.close)}
+              exiting={still ? undefined : FadeOutLeft.duration(DUR.close)}
             >
               <CascadeItem>
                 {child}

@@ -1180,7 +1180,6 @@ export default function Dashboard() {
       </View>
       <TileFocusLayer />
       <OpenFromLayer />
-      {laboFlags.fps ? <FpsMeter top={insets.top + 64} /> : null}
       {toast ? (
         <View pointerEvents="box-none" style={[s.toastWrap, { bottom: insets.bottom + 96 }]}>
           <View style={[s.toastPill, { backgroundColor: scheme === "dark" ? "#3A3A3C" : "#1C1C1E" }]} testID="home-toast">

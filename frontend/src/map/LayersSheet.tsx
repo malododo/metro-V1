@@ -46,6 +46,8 @@ export function parseLook(raw: unknown): MapLook {
     show,
     ...(strs(o.hide)?.length ? { hide: strs(o.hide) } : {}),
     ...(Array.isArray(o.rames) ? { rames: strs(o.rames) ?? [] } : {}),
+    ...(o.streets === false ? { streets: false } : {}),
+    ...(o.b3d === false ? { b3d: false } : {}),
   };
 }
 

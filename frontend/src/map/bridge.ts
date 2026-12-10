@@ -25,7 +25,7 @@ export type NearStops = { lat: number; lon: number; covered: boolean; list: MapS
 /** Les choix du bouton Calques. */
 // V11 suite, point 4 : `hide` — les lignes dont on cache le tracé (« mode:CODE ») ; `rames` — les lignes dont on montre les
 // rames en direct (absent : toutes)
-export type MapLook = { type: MapType; detail: Detail; show: Show; hide?: string[]; rames?: string[] | null };
+export type MapLook = { type: MapType; detail: Detail; show: Show; hide?: string[]; rames?: string[] | null; streets?: boolean; b3d?: boolean };
 /** Une rame en mouvement (Labo, pas encore activé) : un point posé sur le tracé d'une ligne (« line:IDFM:C01382 »),
  *  à une position (il se colle au tracé) ou à une fraction du parcours (0 → 1), qui glisse jusque-là en `ms`. */
 // 10.0 (Labo) : st + back + dest — à « back » mètres en amont de la station « st », à l'opposé du terminus « dest »
@@ -68,6 +68,8 @@ export type VectorMapProps = {
   depth?: { k: number; hideStreets: boolean } | null;
   /** la carte inclinée (bouton 3D) */
   tilt?: boolean;
+  /** V13 (Réglages › Carte) : tourner la carte avec deux doigts */
+  rotate?: boolean;
   onRegion?: (r: Region) => void;
   /** V10 : les arrêts autour de la vue, trouvés par la page dans le fichier de la région gardé sur le téléphone
    *  (src/map/stopsRules.ts). `covered` : le fichier couvre tous les réseaux du lieu ; `list` nul : pas de fichier ici. */

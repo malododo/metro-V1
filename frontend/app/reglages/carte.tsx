@@ -92,7 +92,13 @@ export default function ReglagesCarte() {
         <ToggleRow icon="radio" tint={TINT.pink} label={t("Rames en direct")} sub={t("Les métros bougent sur la carte")} value={ramesOn} onChange={(v) => setLook({ ...look, rames: v ? null : [] })} testID="carte-rames" />
       </Group>
 
+      <Group title={t("Sur la carte")}>
+        <ToggleRow icon="type" tint={TINT.orange} label={t("Noms des rues")} value={look.streets !== false} onChange={(v) => setLook({ ...look, streets: v })} testID="carte-streets" />
+        <ToggleRow icon="box" tint={TINT.purple} label={t("Bâtiments en 3D")} sub={t("De très près")} value={look.b3d !== false} onChange={(v) => setLook({ ...look, b3d: v })} testID="carte-3d" />
+      </Group>
+
       <Group title={t("Bouger la carte")}>
+        <ToggleRow icon="rotate-cw" tint={TINT.gray} label={t("Tourner avec deux doigts")} value={prefs.rotate} onChange={(v) => setPrefs({ ...prefs, rotate: v })} testID="carte-rotate" />
         <Row icon="hand" tint={TINT.pink} label={t("Élan quand on lance la carte")} value={t(glide.mode === "android" ? "Façon Google" : "Façon Apple")} onPress={() => router.push("/reglages/elan" as any)} testID="carte-elan" />
       </Group>
 

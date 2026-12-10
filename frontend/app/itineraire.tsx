@@ -48,6 +48,8 @@ import { useMetro } from "@/src/useMetro";
 import { useAgenda } from "@/src/usePhone";
 import { storage } from "@/src/utils/storage";
 import { haptic } from "@/src/a11y";
+import { useBackInside } from "@/src/backStack";
+import { usePlaceTimes } from "@/src/placeTimes";
 
 type End = { id: string; name: string; sub?: string; icon?: string };
 type When = { mode: "now" | "depart" | "arrive"; at: Date };
@@ -366,12 +368,20 @@ export default function JourneyPage() {
   // qu'on agrandit (la carte en grand, avec la réponse et Partir dessous)
   const [expanded, setExpanded] = useState(false);
   const cameWithTo = useRef(!!params.to).current;
+  // V13 : le retour (bouton ou geste) referme d'abord la carte agrandie, puis revient de « Vers … » à « Itinéraire »
+  useBackInside(true, () => {
+    if (expanded) return setExpanded(false), true;
+    if (from && to && !cameWithTo) return setTo(null), setDetail(null), true;
+    return false;
+  });
   const llOf = (e: End | null) => {
     const r = e ? /^(-?\d+(?:\.\d+)?);(-?\d+(?:\.\d+)?)$/.exec(e.id) : null;
     return r ? { lon: Number(r[1]), lat: Number(r[2]) } : null;
   };
   const fromLL = llOf(from);
   const toLL = llOf(to);
+  // V13 : la durée vers chacun de vos lieux, sur leurs pastilles (depuis le départ choisi)
+  const placeTimes = usePlaceTimes(fromLL, places.map((p) => ({ id: p.id, lat: p.address.lat, lon: p.address.lon })), !to);
   const [center] = useState(() => fromLL ?? toLL ?? (home ? { lat: home.lat, lon: home.lon } : { lat: 48.8566, lon: 2.3522 }));
   // A1 · « Arriver à » un autre jour (ou dans plus de 2 h) : le réveil et le départ, calculés ensemble par le serveur
   const [prep, setPrepState] = useState(45);
@@ -599,6 +609,7 @@ export default function JourneyPage() {
                         <Lucide name={lucideOf(p.icon) as any} size={15} color="#FFFFFF" />
                       </View>
                       <Text style={s.placeChipText} numberOfLines={1}>{p.name}</Text>
+                      {placeTimes[p.id] && from ? <Text style={s.placeChipTime}>{`${placeTimes[p.id]} min`}</Text> : null}
                     </Pressable>
                   ))}
                 </ScrollView>
@@ -1712,6 +1723,7 @@ const useStyles = makeStyles((c) => ({
   placeChip: { flexDirection: "row", alignItems: "center", gap: 7, borderRadius: 20, paddingLeft: 6, paddingRight: 12, paddingVertical: 6 },
   placeChipIcon: { width: 26, height: 26, borderRadius: 13, alignItems: "center", justifyContent: "center" },
   placeChipText: { fontFamily: fonts.semibold, fontSize: 14.5, color: c.onSurface },
+  placeChipTime: { fontFamily: fonts.regular, fontSize: 14.5, color: c.muted },
   pillRow: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: -4, marginBottom: 12 },
   pill: { flexDirection: "row", alignItems: "center", gap: 4, borderRadius: 16, paddingHorizontal: 11, paddingVertical: 6 },
   pillText: { fontFamily: fonts.semibold, fontSize: 14 },

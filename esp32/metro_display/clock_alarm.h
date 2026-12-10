@@ -1787,6 +1787,11 @@ void drawDepartWake(JsonObject p) {
   String l3 = safe.length() ? String("Arrivée sûre avant ") + safe : String("Arrivée ") + (const char*)(p["arr"] | "");
   if (prep > 0) l3 += String(" · tu as ") + prep + " min pour te préparer";
   line(36, 372, W - 72, l3, F_R18);
+  // V13 (maquette B2) : la météo du jour en bas, quand l'objet l'a (envoyée avec l'horloge et le réveil)
+  if (gWxValid) {
+    iconWeather(gWxIcon, 36, 404);
+    text(76, 428, (String(gWxNow) + "° maintenant · " + gWxMin + "° à " + gWxMax + "° aujourd'hui").c_str(), F_R18);
+  }
 }
 
 void drawDepartIncoming(JsonObject p) {

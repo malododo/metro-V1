@@ -8,8 +8,8 @@ import { storage } from "@/src/utils/storage";
 export type MapOpen = "me" | "last" | "home";
 export type MapDark = "auto" | "on" | "off";
 export type MapWarn = "leave" | "five" | "pass";
-export type MapPrefs = { open: MapOpen; dark: MapDark; warn: MapWarn };
-export const DEFAULT_MAP_PREFS: MapPrefs = { open: "last", dark: "auto", warn: "leave" };
+export type MapPrefs = { open: MapOpen; dark: MapDark; warn: MapWarn; rotate: boolean };
+export const DEFAULT_MAP_PREFS: MapPrefs = { open: "last", dark: "auto", warn: "leave", rotate: false };
 const KEY = "map_prefs_v1";
 
 let cur: MapPrefs = DEFAULT_MAP_PREFS;
@@ -28,6 +28,7 @@ export function parseMapPrefs(raw: unknown): MapPrefs {
     open: ["me", "last", "home"].includes(o.open) ? o.open : DEFAULT_MAP_PREFS.open,
     dark: ["auto", "on", "off"].includes(o.dark) ? o.dark : DEFAULT_MAP_PREFS.dark,
     warn: ["leave", "five", "pass"].includes(o.warn) ? o.warn : DEFAULT_MAP_PREFS.warn,
+    rotate: o.rotate === true,
   };
 }
 

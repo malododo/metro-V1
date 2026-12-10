@@ -42,6 +42,8 @@ import { answerPick, MapPick } from "@/src/mapPick";
 import { requestCarte } from "@/src/map/carteStore";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
 import { haptic } from "@/src/a11y";
+import { useBackInside } from "@/src/backStack";
+import { usePlaceTimes } from "@/src/placeTimes";
 import { spring, SPRING } from "@/src/motion";
 
 const STOPS_FROM = 13.5; // en dessous, trop d'arrêts : on invite à zoomer (carte en images)
@@ -185,7 +187,15 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
   const [lineFilter, setLineFilter] = useState("all");
   const card = useRef(new Animated.Value(sel ? 1 : 0)).current;
   // V12 suite : les fiches du bas suivent le doigt quand on les tire vers le bas (avant : il fallait toucher la carte)
-  const stDrag = useDragToClose(() => setSel(null), sel ? (sel.kind === "stop" ? `s:${sel.stop.id}` : `p:${sel.at.lat},${sel.at.lon}`) : null);
+  // V13 : la fiche se tire vers le haut (la station en grand) et vers le bas (plus petite, puis fermée)
+  const stDrag = useSheetDrag({
+    onUp: () => sel?.kind === "stop" && setBig(true),
+    onDown: () => (big ? setBig(false) : setSel(null)),
+    closeOnDown: () => !big,
+    shown: sel ? (sel.kind === "stop" ? `s:${sel.stop.id}` : `p:${sel.at.lat},${sel.at.lon}`) : null,
+  });
+  const restDrag = useSheetDrag({ onUp: () => setRestSmall(false), onDown: () => setRestSmall(true), closeOnDown: () => false, shown: "rest" });
+  const searchDrag = useSheetDrag({ onDown: () => (Keyboard.dismiss(), setQ(""), setPanel(false)), closeOnDown: () => true, shown: panel ? "search" : null });
   const center = region?.center ?? start;
   const satHere = satelliteHere(center.lat, center.lon);
   const velibOk = velibHere(center.lat, center.lon);
@@ -521,6 +531,7 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
     const ok = rows.filter((r) => r.m != null).sort((a, b) => (a.m as number) - (b.m as number));
     return ok[0] ?? null;
   }, [nearNext.data, nearest]);
+  const placeTimes = usePlaceTimes(me, places.map((p) => ({ id: p.id, lat: p.address.lat, lon: p.address.lon })), onScreen && want === "lines" && !sel && !panel && !restSmall);
   const goTo = (name: string, lat: number, lon: number, icon = "map-pin") =>
     router.push({ pathname: "/itineraire", params: { here: "1", to: JSON.stringify({ id: `${lon.toFixed(5)};${lat.toFixed(5)}`, name, icon }) } } as any);
   // V13 · 4 « La station en grand » : tous les passages, trois par direction, filtrés par ligne
@@ -606,6 +617,22 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
     setFollow(false);
   };
   const riding = ride && !!rame;
+  // V13 : le retour (bouton ou geste) ferme d'abord ce qui est ouvert sur la carte, une chose à la fois
+  useBackInside(onScreen, () => {
+    if (warnRow) return setWarnRow(null), true;
+    if (layersOpen) return setLayersOpen(false), true;
+    if (sheetStation) return setSheetStation(null), true;
+    if (panel) return Keyboard.dismiss(), setQ(""), setPanel(false), true;
+    if (big && sel) return setBig(false), true;
+    if (sel) return setSel(null), true;
+    if (ride) return setRide(false), setFollow(false), true;
+    if (rameId) return closeRame(), true;
+    if (iso) return setIso(null), true;
+    if (deep) return setDeep(null), true;
+    if (followed) return setFollowed(null), true;
+    if (pop) return setPop(null), true;
+    return false;
+  });
   const bottomSheet = riding ? null : deep ? "deep" : iso ? "line" : rame ? "rame" : null;
   // la clé change avec la fiche montrée (fermer la ligne peut laisser la rame) : la nouvelle fiche repart en place
   const btDrag = useDragToClose(() => (bottomSheet === "deep" ? setDeep(null) : bottomSheet === "line" ? setIso(null) : closeRame()), bottomSheet);
@@ -644,6 +671,7 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
           rames={ramesView}
           onRamePress={pressRame}
           tilt={tilt || !!deep}
+          rotate={prefs.rotate}
           depth={deep}
         />
       ) : (
@@ -769,7 +797,7 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
       {/* V13 · 1 « La carte au repos » : la feuille basse — chercher, tes lieux, la station la plus proche. On touche la
           barre pour la réduire à la recherche. */}
       {!panel && !sel && !bottomSheet && !riding && !followed ? (
-        <View style={[s.rest, { backgroundColor: colors.surfaceSecondary, paddingBottom: insets.bottom + 14 }]} onLayout={(e) => setRestH(e.nativeEvent.layout.height)} testID="map-rest">
+        <Animated.View style={[s.rest, { backgroundColor: colors.surfaceSecondary, paddingBottom: insets.bottom + 14, transform: [{ translateY: restDrag.y }] }]} onLayout={(e) => (setRestH(e.nativeEvent.layout.height), restDrag.onLayout(e))} {...restDrag.panHandlers} testID="map-rest">
           <Pressable onPress={() => (haptic("select"), setRestSmall((x) => !x))} hitSlop={10} style={{ paddingVertical: 6 }} accessibilityLabel={t(restSmall ? "Agrandir" : "Réduire")}>
             <View style={[s.grab, { backgroundColor: colors.divider, marginTop: 0, marginBottom: 0 }]} />
           </Pressable>
@@ -785,6 +813,7 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
                     <Lucide name={lucideOf(p.icon) as any} size={14} color="#FFFFFF" />
                   </View>
                   <Text style={s.chipText} numberOfLines={1}>{p.name}</Text>
+                  {placeTimes[p.id] ? <Text style={s.chipTime}>{`${placeTimes[p.id]} min`}</Text> : null}
                 </Pressable>
               ))}
             </ScrollView>
@@ -826,13 +855,15 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
               )}
             </>
           ) : null}
-        </View>
+        </Animated.View>
       ) : null}
       {/* V13 · 2 « Chercher » : la feuille monte en entier ; stations d'abord (avec leurs lignes), puis les adresses ;
           sans texte, l'info trafic et les calques rapides (l'ancien panneau du haut) */}
       {panel ? (
-        <View style={[s.fullSheet, { top: insets.top + 12, backgroundColor: colors.surfaceSecondary }]} testID="map-search-sheet">
-          <View style={[s.grab, { backgroundColor: colors.divider, marginTop: 8, marginBottom: 8 }]} />
+        <Animated.View style={[s.fullSheet, { top: insets.top + 12, backgroundColor: colors.surfaceSecondary, transform: [{ translateY: searchDrag.y }] }]} onLayout={searchDrag.onLayout} testID="map-search-sheet">
+          <View {...searchDrag.panHandlers} style={{ paddingTop: 8, paddingBottom: 8 }}>
+            <View style={[s.grab, { backgroundColor: colors.divider, marginTop: 0, marginBottom: 0 }]} />
+          </View>
           <View style={s.searchRow}>
             <View style={[s.search, { flex: 1, minWidth: 0, overflow: "hidden", marginTop: 0, marginHorizontal: 0, backgroundColor: colors.surface, borderColor: colors.brandPrimary, borderWidth: 2 }]}>
               <Lucide name="search" size={18} color={colors.muted} />
@@ -933,7 +964,7 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
               </>
             ) : null}
           </ScrollView>
-        </View>
+        </Animated.View>
       ) : null}
       {/* en bas : la station ou l'endroit choisi */}
       <Animated.View
@@ -947,6 +978,7 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
           <>
             {/* V13 · 3 « Une station touchée » : « Partez dans 1 min » pour le meilleur passage (la marche comprise), puis
                 les autres directions ; Y aller, Suivre la ligne ; Prévenir, Mon écran, Partager */}
+            <View {...(big ? stDrag.panHandlers : {})} style={{ gap: 8 }}>
             <Pressable onPress={() => (haptic("select"), setBig((x) => !x))} hitSlop={14} testID="map-card-grab" accessibilityLabel={t(big ? "Réduire" : "Agrandir")}>
               <View style={[s.grab, { backgroundColor: colors.divider }]} />
             </Pressable>
@@ -961,6 +993,7 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
               <Text style={s.cardSub} numberOfLines={1}>
                 {[selWalk ? km(selWalk.m) : "", selWalk ? `${selWalk.w} ${t("min à pied")}` : "", next.data?.traffic?.normal ? t("Trafic normal").toLowerCase() : ""].filter(Boolean).map((x, i) => (i || selStop.lines.some((l) => l.mode !== "bus") ? ` · ${x}` : x)).join("")}
               </Text>
+            </View>
             </View>
             {next.data?.traffic && !next.data.traffic.normal && next.data.traffic.text ? (
               <Text style={[s.cardSub, { color: scheme === "dark" ? "#FF9F0A" : "#C2410C", marginTop: 2 }]} numberOfLines={2} testID="map-card-traffic">
@@ -1131,7 +1164,6 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
         ) : null}
       </Animated.View>
 
-      {labo.fps ? <FpsMeter top={insets.top + 8 + 56} /> : null}
       {bottomSheet ? (
         <Animated.View style={[s.card, { backgroundColor: colors.surface, paddingBottom: insets.bottom + 22, transform: [{ translateY: btDrag.y }] }]} onLayout={btDrag.onLayout} {...btDrag.panHandlers} testID="map-rame-card">
           <View style={[s.grab, { backgroundColor: colors.divider }]} />
@@ -1239,6 +1271,46 @@ function PassageWarn({ row, defWhen, onClose, onDone }: { row: WarnRow | null; d
       </PressableScale>
     </Sheet>
   );
+}
+
+// V13 : une feuille qu'on tire au doigt, vers le haut (onUp : elle s'agrandit) comme vers le bas (onDown : elle se réduit,
+// ou se ferme si closeOnDown). Elle suit le doigt, puis revient en place ou part, sans rebond.
+function useSheetDrag(o: { onUp?: () => void; onDown?: () => void; closeOnDown: () => boolean; shown: string | null }) {
+  const y = useRef(new Animated.Value(0)).current;
+  const h = useRef(320);
+  const cb = useRef(o);
+  cb.current = o;
+  const panHandlers = useMemo(() => {
+    const back = () => Animated.spring(y, { toValue: 0, useNativeDriver: true, ...SPRING }).start();
+    return PanResponder.create({
+      onMoveShouldSetPanResponder: (_e, g) => Math.abs(g.dy) > 6 && Math.abs(g.dy) > Math.abs(g.dx) * 1.4,
+      onMoveShouldSetPanResponderCapture: (_e, g) => Math.abs(g.dy) > 14 && Math.abs(g.dy) > Math.abs(g.dx) * 1.8,
+      onPanResponderTerminationRequest: () => false,
+      onPanResponderMove: (_e, g) => y.setValue(g.dy > 0 ? g.dy : Math.max(-140, g.dy * (cb.current.onUp ? 0.45 : 0.12))),
+      onPanResponderRelease: (_e, g) => {
+        const up = g.dy < -40 || (g.vy < -0.7 && g.dy < -12);
+        const down = g.dy > Math.min(120, h.current / 3) || (g.vy > 0.8 && g.dy > 20);
+        if (up && cb.current.onUp) {
+          haptic("select");
+          cb.current.onUp();
+          back();
+        } else if (down && cb.current.onDown) {
+          if (cb.current.closeOnDown()) {
+            Animated.timing(y, { toValue: h.current + 60, duration: 200, easing: Easing.out(Easing.quad), useNativeDriver: true }).start(() => cb.current.onDown?.());
+          } else {
+            haptic("select");
+            cb.current.onDown();
+            back();
+          }
+        } else back();
+      },
+      onPanResponderTerminate: back,
+    }).panHandlers;
+  }, [y]);
+  useEffect(() => {
+    if (o.shown) y.setValue(0);
+  }, [o.shown, y]);
+  return { y, panHandlers, onLayout: (e: any) => (h.current = e.nativeEvent.layout.height) };
 }
 
 // V12 suite : une fiche du bas qu'on tire vers le bas (par la barre ou n'importe où) suit le doigt ; au-delà d'un tiers de
@@ -1383,6 +1455,7 @@ const useStyles = makeStyles((c) => ({
   chip: { flexDirection: "row", alignItems: "center", gap: 7, height: 38, borderRadius: 19, paddingLeft: 5, paddingRight: 13 },
   chipIcon: { width: 28, height: 28, borderRadius: 14, alignItems: "center", justifyContent: "center" },
   chipText: { fontFamily: fonts.semibold, fontSize: 15, color: c.onSurface, maxWidth: 140 },
+  chipTime: { fontFamily: fonts.regular, fontSize: 15, color: c.muted },
   secHead: { fontFamily: fonts.regular, fontSize: 13, color: c.muted, textTransform: "uppercase", letterSpacing: 0.3, paddingHorizontal: 4, marginTop: 16, marginBottom: 7 },
   group: { borderRadius: 14, overflow: "hidden" },
   nearCard: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 14, paddingVertical: 12 },
