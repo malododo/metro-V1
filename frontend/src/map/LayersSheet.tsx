@@ -85,7 +85,7 @@ const ROWS: { k: keyof Show; label: string; icon: string; tint: string }[] = [
   { k: "rer", label: "RER et trains", icon: "train-track", tint: "#AF52DE" },
   { k: "tram", label: "Tram", icon: "tram-front", tint: "#34C759" },
   { k: "bus", label: "Bus", icon: "bus", tint: "#FF9500" },
-  { k: "velib", label: "Vélib’", icon: "bike", tint: "#5AC8FA" },
+  { k: "velib", label: "Vélib’", icon: "bike", tint: "#30B0C7" },
 ];
 export function LayersSheet({ visible, look, onChange, onClose, satHere, velibHere, ramesHere, deepOn, onDeep, onSettings }: {
   visible: boolean;
@@ -155,7 +155,7 @@ export function LayersSheet({ visible, look, onChange, onClose, satHere, velibHe
       <Text style={s.label}>{t("Lignes")}</Text>
       <View style={[s.group, { backgroundColor: colors.surface }]}>
         {lines.map((x, i) => row(x.icon, x.tint, x.label, undefined, <Toggle value={look.show[x.k]} onChange={(v) => setShow(x.k, v)} testID={`layers-show-${x.k}`} />, i))}
-        {row("radio", "#FF3B30", "Rames en direct", ramesHere ? `${ramesHere} ${t("ici")}` : undefined, <Toggle value={ramesOn} onChange={(v) => (tick(), onChange({ ...look, rames: v ? null : [] }))} testID="layers-rames" />, lines.length)}
+        {row("radio", "#FF2D55", "Rames en direct", ramesHere ? `${ramesHere} ${t("ici")}` : undefined, <Toggle value={ramesOn} onChange={(v) => (tick(), onChange({ ...look, rames: v ? null : [] }))} testID="layers-rames" />, lines.length)}
         {onDeep ? row("layers-2", "#8E8E93", "Sous la ville", t("les couloirs et les quais"), <Toggle value={!!deepOn} onChange={(v) => (tick(), onDeep(v))} testID="layers-deep" />, lines.length + 1) : null}
       </View>
 

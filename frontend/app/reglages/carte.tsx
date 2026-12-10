@@ -89,7 +89,7 @@ export default function ReglagesCarte() {
         <ToggleRow icon="tram-front" tint={TINT.green} label={t("Tram")} value={look.show.tram} onChange={(v) => show("tram", v)} testID="carte-tram" />
         <ToggleRow icon="bus" tint={TINT.orange} label={t("Bus")} value={look.show.bus} onChange={(v) => show("bus", v)} testID="carte-bus" />
         <ToggleRow icon="bike" tint={TINT.teal} label={t("Vélib’")} value={look.show.velib} onChange={(v) => show("velib", v)} testID="carte-velib" />
-        <ToggleRow icon="radio" tint={TINT.red} label={t("Rames en direct")} sub={t("Les métros bougent sur la carte")} value={ramesOn} onChange={(v) => setLook({ ...look, rames: v ? null : [] })} testID="carte-rames" />
+        <ToggleRow icon="radio" tint={TINT.pink} label={t("Rames en direct")} sub={t("Les métros bougent sur la carte")} value={ramesOn} onChange={(v) => setLook({ ...look, rames: v ? null : [] })} testID="carte-rames" />
       </Group>
 
       <Group title={t("Bouger la carte")}>
