@@ -149,7 +149,10 @@ async function tripWatch() {
   let text: string | null = null;
   if (hit && hit.kind === "ride") text = t(`La ${hit.line.code} est perturbée : ${String(hit.disruption).slice(0, 120)}`);
   else if (!same) text = t(`Ton trajet vers ${w.dest} n’est plus proposé : regarde les autres trajets.`);
-  else if (moved != null && Math.abs(moved) >= 3) text = t(`Ton trajet vers ${w.dest} change : départ ${same.dep} au lieu de ${new Date(w.dep_ts * 1000).getHours()}:${String(new Date(w.dep_ts * 1000).getMinutes()).padStart(2, "0")}.`);
+  else if (moved != null && Math.abs(moved) >= 3) {
+    const was = `${new Date(w.dep_ts * 1000).getHours()}:${String(new Date(w.dep_ts * 1000).getMinutes()).padStart(2, "0")}`;
+    text = t(`Ton trajet vers ${w.dest} change : départ ${same.dep} au lieu de ${was}.`);
+  }
   if (!text) return;
   await notifyNow(t("Le trajet change"), text, "traffic", { url: "/itineraire" }, { always: true });
   await storage.setItem("trip_watch_v1", JSON.stringify({ ...w, sent: true }));

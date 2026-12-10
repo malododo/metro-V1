@@ -46,7 +46,7 @@ export function safeLine(j: Journey, deadline?: number | null): { text: string; 
     const n = s?.days ?? 0;
     return {
       tone: "muted",
-      text: n ? t(`On apprend encore cette ligne à cette heure : ${n} jour${n > 1 ? "s" : ""} relevé${n > 1 ? "s" : ""} sur 5.`) : t("Pas encore de relevés sur cette ligne à cette heure : on apprend."),
+      text: n > 1 ? t(`On apprend encore cette ligne à cette heure : ${n} jours relevés sur 5.`) : n === 1 ? t("On apprend encore cette ligne à cette heure : 1 jour relevé sur 5.") : t("Pas encore de relevés sur cette ligne à cette heure : on apprend."),
     };
   }
   if (s.transfer && s.verdict === "juste") {
@@ -231,8 +231,6 @@ export function OtherCard({ j, title, deadline, onPress, testID }: { j: Journey;
 export function WakePlanCard({ plan, prep, testID }: { plan: TripPlan; prep: number; testID?: string }) {
   const s = useStyles();
   const { colors } = useTheme();
-  const reserve = Math.max(0, Math.round((plan.safe_by_ts ? 0 : 0) + 0));
-  void reserve;
   return (
     <View style={[s.card, { backgroundColor: colors.surface }]} testID={testID}>
       <View style={s.planRow}>
