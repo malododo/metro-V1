@@ -68,6 +68,7 @@ export function useKeyboardLift(visible: boolean) {
 // dépassement ne laisse pas voir le fond sous elle, chaque feuille descend de SHEET_APRON sous le bord de l'écran
 // (marginBottom négatif, autant de marge intérieure en plus) : on ne voit ce tablier qu'au rebond.
 export const SHEET_APRON = 48;
+const ABOVE_TUCK = 30; // un peu plus que les arrondis du haut de la feuille (28)
 export function useSheetDrag(onClose: () => void, visible: boolean) {
   const drag = useRef(new Animated.Value(stillFrame("sheetY") ?? 0)).current;
   // V12.1 (point 10) : le fond assombri a sa propre valeur (il s'éclaircit pendant que la feuille redescend), et la
@@ -363,7 +364,10 @@ export function Sheet({
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} testID={testID ? `${testID}-backdrop` : undefined} />
         <View style={s.backdrop} pointerEvents="box-none">
           {above ? (
-            <Animated.View pointerEvents="box-none" style={{ flex: 1, opacity: drag.fade.interpolate({ inputRange: [0, 0.55, 1], outputRange: [0, 1, 1], extrapolate: "clamp" }) }}>
+            // 10/12 (photo de Malo : le bas du vrai cadre dépassait aux deux coins arrondis du haut de la feuille) : la zone
+            // du dessus descend sous la feuille de la hauteur de ses arrondis, pour que ces coins montrent son fond et
+            // jamais la page dessous
+            <Animated.View pointerEvents="box-none" style={{ flex: 1, marginBottom: -ABOVE_TUCK, opacity: drag.fade.interpolate({ inputRange: [0, 0.55, 1], outputRange: [0, 1, 1], extrapolate: "clamp" }) }}>
               {above}
             </Animated.View>
           ) : null}
