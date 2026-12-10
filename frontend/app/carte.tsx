@@ -36,7 +36,7 @@ import { DeepSheet, LineSheet, liveState, PanelBody, RameSheet, RideBar, RideSto
 import type { Rame } from "@/src/map/rames";
 import { FpsMeter } from "@/src/map/FpsMeter";
 import { FollowBar, lineKey, LinesPop, MapLine } from "@/src/map/LinesUi";
-import { LayersSheet } from "@/src/map/LayersSheet";
+import { LayersSheet, useMapLook } from "@/src/map/LayersSheet";
 import { useMapPrefs } from "@/src/map/mapPrefs";
 import { answerPick, MapPick } from "@/src/mapPick";
 import { requestCarte } from "@/src/map/carteStore";
