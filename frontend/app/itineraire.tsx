@@ -78,7 +78,7 @@ const railOf = (c: string, fallback: string) => (!c || /^#0{3,6}$/i.test(c) ? fa
 const walkOf = (j: Journey) => j.walk_minutes ?? j.legs.reduce((a, l) => a + (l.kind === "walk" ? l.minutes : 0), 0);
 
 export default function JourneyPage() {
-  const params = useLocalSearchParams<{ from?: string; to?: string; pick?: string; here?: string; who?: string }>();
+  const params = useLocalSearchParams<{ from?: string; to?: string; pick?: string; here?: string; who?: string; at?: string }>();
   // V13 (point 32) : ouvert depuis Réglages › La maison pour régler le trajet du matin de quelqu'un
   const whoParam = (params.who ?? "").slice(0, 30);
   const s = useStyles();
@@ -101,6 +101,12 @@ export default function JourneyPage() {
   const [picking, setPicking] = useState<"from" | "to" | null>(params.pick === "to" ? "to" : null);
   const [pickQuery, setPickQuery] = useState("");
   const [when, setWhen] = useState<When>(() => {
+    // « arrive:2026-12-11T09:00 » ou « depart:… » (liens de l'appli, aperçus)
+    const at = /^(arrive|depart):(\d{4}-\d{2}-\d{2}T\d{2}:\d{2})$/.exec(params.at ?? "");
+    if (at) {
+      const d = new Date(at[2]);
+      if (!isNaN(d.getTime())) return { mode: at[1] as "arrive" | "depart", at: d };
+    }
     if (!params.who) return { mode: "now", at: new Date() };
     const d = new Date(Date.now() + 86400000);
     d.setHours(8, 30, 0, 0);

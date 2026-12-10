@@ -9,6 +9,7 @@ Limites : c'est le rendu web, pas l'APK sur Android (les bulles natives, la barr
 """
 import json
 import re
+from datetime import datetime, timedelta
 import os
 import sys
 import time
@@ -761,6 +762,78 @@ localStorage.setItem("around_open", {json.dumps(json.dumps("0"))});
             done.append(f"(ajout : {e})")
         page.close()
         put({"clock_style": "digital", "clock_options": {"mine": None, "faces": {}}})
+
+    if want("v13itin"):
+        # 10/12 (point 32, « L'heure de partir ») : l'itinéraire sur la carte, la réponse et sa marge, les autres trajets,
+        # « Arriver à » demain (réveil et départ), Me prévenir, Prévenir la maison, le réveil de trajet, La maison
+        IPL = [{"id": "home", "name": "Maison", "icon": "house", "address": {"lat": 48.8845, "lon": 2.3381, "label": "Abbesses"}},
+               {"id": "work", "name": "Travail", "icon": "briefcase", "address": {"lat": 48.8422, "lon": 2.3211, "label": "Montparnasse"}},
+               {"id": "sch", "name": "École", "icon": "school", "address": {"lat": 48.8462, "lon": 2.3324, "label": "12 rue d’Assas"}}]
+
+        def with_iplaces(route):
+            try:
+                resp = route.fetch()
+                data = resp.json()
+                if isinstance(data, dict) and "device_id" in data:
+                    data["places"] = IPL
+                route.fulfill(response=resp, json=data)
+            except Exception:  # noqa: BLE001
+                route.continue_()
+
+        def iopen(route, wait=7000):
+            pg = ctx.new_page()
+            pg.route(re.compile(rf"/devices/{CODE}(\?.*)?$"), with_iplaces)
+            pg.goto(f"{APP}{route}", wait_until="networkidle", timeout=90000)
+            pg.wait_for_timeout(wait)
+            return pg
+
+        page = iopen("/itineraire")
+        shot(page, "v13itin-1-reponse", "Itinéraire › Vers Travail : la réponse (Partez dans…), Partir, Prévenir · Sur l'objet · La maison · Partager")
+        if tap(page, "journey-more", 1500):
+            page.get_by_test_id("journey-others").first.scroll_into_view_if_needed(timeout=4000)
+            page.wait_for_timeout(600)
+            shot(page, "v13itin-2-autres", "Les autres trajets, du plus sûr au moins sûr")
+        if tap(page, "journey-act-warn", 1800):
+            shot(page, "v13itin-3-prevenir", "Me prévenir : pour partir, pour descendre, si le trajet change, aussi sur l'objet")
+        page.close()
+        page = iopen("/itineraire")
+        if tap(page, "journey-act-home", 1500):
+            shot(page, "v13itin-4-maison", "Prévenir la maison")
+        page.close()
+        page = iopen("/itineraire")
+        tap(page, "journey-close", 1500)
+        shot(page, "v13itin-5-depart", "Itinéraire : d'où, où, quand, tes lieux, récents")
+        page.close()
+        tom = (datetime.now() + timedelta(days=1)).strftime("%Y-%m-%d")
+        page = iopen(f"/itineraire?at=arrive:{tom}T09:00", 9000)
+        shot(page, "v13itin-6-demain", "Arriver à 9:00 demain : le réveil et le départ, calculés ensemble")
+        try:
+            page.get_by_test_id("journey-answer").first.scroll_into_view_if_needed(timeout=4000)
+            page.wait_for_timeout(600)
+            shot(page, "v13itin-7-marge", "Demain : le trajet et sa marge")
+        except Exception:  # noqa: BLE001
+            pass
+        page.close()
+        trip = {"from_id": "2.33810;48.88450", "from_name": "Maison", "to_id": "2.32110;48.84220", "to_name": "Travail", "arrive_by": "09:00",
+                "prep": 45, "max_advance": 20, "on_object": True, "who": "Malo", "ring": True}
+        put({"alarms": [{"id": "trip-moi", "label": "Travail", "enabled": True, "time": "07:24", "days": [0, 1, 2, 3, 4], "snooze_minutes": 9,
+                         "gentle": True, "traffic_advance": 20, "trip": trip},
+                        {"id": "trip-lea", "label": "Léa · Lycée", "enabled": True, "time": "07:40", "days": [0, 1, 2, 3, 4], "snooze_minutes": 9,
+                         "gentle": True, "traffic_advance": 20, "trip": {**trip, "to_name": "Lycée", "who": "Léa", "ring": False, "on_object": False}}]})
+        try:
+            requests.post(f"{API}/devices/{CODE}/members", json={"name": "Léa"}, timeout=30)
+        except Exception:  # noqa: BLE001
+            pass
+        page = open_page(ctx, "/reglages/reveil-trajet?id=trip-moi", 6000)
+        shot(page, "v13itin-8-reveil", "Réglages › Réveils › Réveil de trajet")
+        page.close()
+        page = open_page(ctx, "/reglages/reveils", 5000)
+        shot(page, "v13itin-9-reveils", "Réveils : le réveil de trajet dans la liste")
+        page.close()
+        page = open_page(ctx, "/reglages/maison", 5000)
+        shot(page, "v13itin-10-la-maison", "Réglages › La maison")
+        page.close()
+        put({"alarms": [{"id": "a1", "label": "", "enabled": False, "time": "07:00", "days": [0, 1, 2, 3, 4], "snooze_minutes": 9, "gentle": True, "traffic_advance": 0}]})
 
     if want("v13cadres"):
         # V13 (09/12) : les vignettes des cadrans dans leur cadre en noyer (coins concentriques, sans trait gris)
