@@ -834,14 +834,14 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
         <View style={[s.fullSheet, { top: insets.top + 12, backgroundColor: colors.surfaceSecondary }]} testID="map-search-sheet">
           <View style={[s.grab, { backgroundColor: colors.divider, marginTop: 8, marginBottom: 8 }]} />
           <View style={s.searchRow}>
-            <View style={[s.search, { flex: 1, marginTop: 0, marginHorizontal: 0, backgroundColor: colors.surface, borderColor: colors.brandPrimary, borderWidth: 2 }]}>
+            <View style={[s.search, { flex: 1, minWidth: 0, overflow: "hidden", marginTop: 0, marginHorizontal: 0, backgroundColor: colors.surface, borderColor: colors.brandPrimary, borderWidth: 2 }]}>
               <Lucide name="search" size={18} color={colors.muted} />
               <TextInput
                 value={q}
                 onChangeText={setQ}
                 placeholder={want === "lines" && params.for !== "timetable" ? t("Où allez-vous ?") : title}
                 placeholderTextColor={colors.muted}
-                style={[s.input, { color: colors.onSurface }]}
+                style={[s.input, { color: colors.onSurface, minWidth: 0 }]}
                 returnKeyType="search"
                 autoFocus
                 testID="map-search"
