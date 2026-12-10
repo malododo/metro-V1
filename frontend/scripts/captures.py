@@ -835,6 +835,24 @@ localStorage.setItem("around_open", {json.dumps(json.dumps("0"))});
         page.close()
         put({"alarms": [{"id": "a1", "label": "", "enabled": False, "time": "07:00", "days": [0, 1, 2, 3, 4], "snooze_minutes": 9, "gentle": True, "traffic_advance": 0}]})
 
+    if want("v13carte"):
+        # V13 (10/12) : la carte refaite — au repos, la recherche, « Sur la carte », Réglages › Carte
+        page = open_page(ctx, "/carte?want=lines", 20000)
+        shot(page, "v13carte-1-repos", "La carte au repos : la feuille basse")
+        if tap(page, "map-rest-search", 2500):
+            try:
+                page.get_by_test_id("map-search").first.fill("Pigalle")
+                page.wait_for_timeout(5000)
+            except Exception as e:  # noqa: BLE001
+                done.append(f"recherche : {e}"[:200])
+            shot(page, "v13carte-2-chercher", "Chercher : stations puis adresses")
+            tap(page, "map-search-cancel", 1500)
+        if tap(page, "map-layers", 2500):
+            shot(page, "v13carte-3-calques", "Le bouton des calques : « Sur la carte »")
+        page.close()
+        page = open_page(ctx, "/reglages/carte", 8000)
+        shot(page, "v13carte-4-reglages", "Réglages › Carte")
+        page.close()
     if want("v13cadres"):
         # V13 (09/12) : les vignettes des cadrans dans leur cadre en noyer (coins concentriques, sans trait gris)
         page = open_page(ctx, "/reglages/mes-cadrans", 8000)
