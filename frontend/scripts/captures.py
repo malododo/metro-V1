@@ -788,24 +788,6 @@ localStorage.setItem("around_open", {json.dumps(json.dumps("0"))});
             return pg
 
         page = iopen("/itineraire", 12000)
-        try:  # le tracé est-il bien sur la carte ? (noté dans LISEZ-MOI)
-            fr = [f for f in page.frames if f != page.main_frame]
-            info = fr[0].evaluate("""JSON.stringify({n: shape ? shape.features.length : -1, raster: raster, zoom: map.getZoom(),
-                rendered: map.queryRenderedFeatures({layers: ['qh-shape', 'qh-shape-walk']}).length,
-                data: JSON.stringify(map.getSource('qh-shape').serialize().data).slice(0, 300),
-                vis: map.getLayoutProperty('qh-shape', 'visibility'), filter: map.getFilter('qh-shape'),
-                color: map.getPaintProperty('qh-shape', 'line-color'), width: map.getPaintProperty('qh-shape', 'line-width'),
-                order: map.getStyle().layers.map(function(l){return l.id}).filter(function(i){return /esri|qh-shape|qh-veil|qh-line$/.test(i)}),
-                veil: JSON.stringify(map.getSource('qh-veil').serialize().data).slice(0, 120),
-                center: map.getCenter(), bounds: map.getBounds().toArray()})""") if fr else "pas d'iframe"
-            done.append(f"(carte itinéraire : {info})")
-        except Exception as e:  # noqa: BLE001
-            done.append(f"(carte itinéraire : {e})")
-        try:
-            jr = requests.get(f"{API}/journey", params={"from_id": "2.33810;48.88450", "to_id": "2.32110;48.84220"}, timeout=30).json()
-            done.append(f"(journey : {[[(l.get('kind'), bool(l.get('path'))) for l in j['legs']] for j in jr.get('journeys', [])[:1]]})")
-        except Exception as e:  # noqa: BLE001
-            done.append(f"(journey : {e})")
         shot(page, "v13itin-1-reponse", "Itinéraire › Vers Travail : la réponse (Partez dans…), Partir, Prévenir · Sur l'objet · La maison · Partager")
         if tap(page, "journey-more", 1500):
             page.get_by_test_id("journey-others").first.scroll_into_view_if_needed(timeout=4000)
