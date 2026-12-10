@@ -801,7 +801,7 @@ localStorage.setItem("around_open", {json.dumps(json.dumps("0"))});
             shot(page, "v13itin-4-maison", "Prévenir la maison")
         page.close()
         page = iopen("/itineraire")
-        tap(page, "journey-close", 1500)
+        tap(page, "journey-back", 1500)
         shot(page, "v13itin-5-depart", "Itinéraire : d'où, où, quand, tes lieux, récents")
         page.close()
         tom = (datetime.now() + timedelta(days=1)).strftime("%Y-%m-%d")
