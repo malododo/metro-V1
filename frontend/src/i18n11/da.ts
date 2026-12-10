@@ -3883,5 +3883,17 @@ const T: Record<string, string> = {
   "« En route » puis « Sur l’objet », à côté des jours. Et les raccourcis changent de taille sans grésiller.": "“På vej” og så “På enheden” ved siden af dagene. Og genveje skifter størrelse uden flimren.",
   "Photo : tous les moments visibles": "Foto: alle tidspunkter synlige",
   "« Quand l’afficher » passe à la ligne : plus besoin de glisser pour voir Week-end et Toujours.": "“Hvornår den vises” bryder over flere linjer: ingen grund til at swipe for at se Weekend og Altid.",
+  "Fond": "Baggrund",
+  "Carrelage": "Fliser",
+  "Le carrelage blanc du quai": "Perronens hvide fliser",
+  "Uni": "Ensfarvet",
+  "La plaque seule, sur un mur uni": "Kun skiltet på en ensfarvet væg",
+  "Ampoules": "Pærer",
+  "Elles se remplissent": "De fyldes op",
+  "Une de plus toutes les 5 minutes": "Én mere hvert 5. minut",
+  "Une seule": "Kun én",
+  "Seulement celle des 5 minutes en cours": "Kun den for de aktuelle 5 minutter",
+  "Les cadrans 1900 se règlent": "1900-urskiverne kan indstilles",
+  "La plaque sur le carrelage ou sur un mur uni, l’indicateur avec ses ampoules qui se remplissent ou une seule. « Ajouter un cadran » ajoute bien celui du milieu.": "Skiltet på fliser eller på en ensfarvet væg, indikatoren med pærer, der fyldes op, eller kun én. „Tilføj urskive“ tilføjer nu den i midten.",
 };
 export default T;

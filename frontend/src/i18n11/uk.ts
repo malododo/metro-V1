@@ -3883,5 +3883,17 @@ const T: Record<string, string> = {
   "« En route » puis « Sur l’objet », à côté des jours. Et les raccourcis changent de taille sans grésiller.": "«У дорозі», потім «На пристрої» — поруч із днями. І ярлики змінюють розмір без мерехтіння.",
   "Photo : tous les moments visibles": "Фото: усі варіанти на виду",
   "« Quand l’afficher » passe à la ligne : plus besoin de glisser pour voir Week-end et Toujours.": "«Коли показувати» переноситься на кілька рядків: більше не треба гортати, щоб побачити «Вихідні» й «Завжди».",
+  "Fond": "Тло",
+  "Carrelage": "Плитка",
+  "Le carrelage blanc du quai": "Біла плитка платформи",
+  "Uni": "Однотонний",
+  "La plaque seule, sur un mur uni": "Лише табличка на однотонній стіні",
+  "Ampoules": "Лампочки",
+  "Elles se remplissent": "Загоряються по черзі",
+  "Une de plus toutes les 5 minutes": "Щоп'ять хвилин ще одна",
+  "Une seule": "Лише одна",
+  "Seulement celle des 5 minutes en cours": "Лише лампочка поточних 5 хвилин",
+  "Les cadrans 1900 se règlent": "Циферблати 1900 тепер налаштовуються",
+  "La plaque sur le carrelage ou sur un mur uni, l’indicateur avec ses ampoules qui se remplissent ou une seule. « Ajouter un cadran » ajoute bien celui du milieu.": "Табличка на плитці або на однотонній стіні, індикатор з лампочками по черзі або лише однією. «Додати циферблат» тепер додає той, що посередині.",
 };
 export default T;

@@ -301,9 +301,19 @@ def art_muguet():
 
 
 # ------------------------------------------------------------------ 4 · La plaque (plaque émaillée sur le carrelage du quai)
-def art_plaque():
+def art_plaque(tiles=True):
     c = Canvas()
     d, k = c.d, S
+    # 10/12 (Malo : « la plaque devait avoir des personnalisations ») : « Fond uni », sans le carrelage
+    if not tiles:
+        d.rounded_rectangle([92 * k, 110 * k, 708 * k, 370 * k], 22 * k, fill=0)
+        d.rounded_rectangle([106 * k, 124 * k, 694 * k, 356 * k], 14 * k, outline=255, width=3 * k)
+        d.rounded_rectangle([114 * k, 132 * k, 686 * k, 348 * k], 10 * k, outline=255, width=2 * k)
+        for x, yy in ((126, 144), (674, 144), (126, 336), (674, 336)):
+            c.ellipse(x, yy, 6, 6, fill=255)
+            c.ellipse(x, yy, 2.4, 2.4, fill=0)
+        d.rectangle([270 * k, 291 * k, 530 * k, 293 * k], fill=255)
+        return c.bits()
     # le carrelage biseauté : joints de 2 px, carreaux de 56 × 28 en quinconce, sous une frise pleine
     tw, th, y = 56, 28, 14
     r = 0
@@ -466,7 +476,7 @@ def to_png(img, path):
 
 
 def main():
-    arts = {"nouveau": art_entree(), "cartouche": art_cartouche(), "muguet": art_muguet(), "plaque": art_plaque(), "indicateur": art_indicateur()}
+    arts = {"nouveau": art_entree(), "cartouche": art_cartouche(), "muguet": art_muguet(), "plaque": art_plaque(), "plaque_uni": art_plaque(False), "indicateur": art_indicateur()}
     hdr = ["// V13 — la famille « 1900 » (Guimard) : décors 1 bit compressés par plages, et les chiffres. Fait par esp32/tools/gen_1900b.py\n",
            "#pragma once\n#include <stdint.h>\n#ifndef PROGMEM\n#define PROGMEM\n#endif\n"]
     sizes = {}

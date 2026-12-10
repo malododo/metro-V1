@@ -725,6 +725,43 @@ localStorage.setItem("around_open", {json.dumps(json.dumps("0"))});
         page.close()
         put({"clock_style": "digital", "clock_options": {"mine": None, "dark": False}})
 
+    if want("v13faces1900"):
+        # 10/12 (Malo : « aucune personnalisation pour les écrans 1900 » et « ça me met pas la bonne ») : les réglages de
+        # la plaque (Fond) et de l'indicateur (Ampoules), puis « Ajouter un cadran » › 1900 qui ajoute bien celui du milieu
+        mine = ["plaque", "indicateur", "nouveau"]
+        for st, faces, name, note in (
+            ("plaque", {"plaque": {"bg": "plain"}}, "v13faces1900-1-plaque-uni", "Horloge › La plaque, Fond : Uni"),
+            ("indicateur", {"indicateur": {"bulbs": "one"}}, "v13faces1900-2-indicateur-une", "Horloge › L'indicateur, Ampoules : Une seule"),
+        ):
+            put({"clock_style": st, "clock_options": {"mine": mine, "faces": faces}})
+            page = open_page(ctx, "/reglages/horloge", 8000)
+            shot(page, name + "-haut", note)
+            try:
+                page.mouse.move(196, 600)
+                page.mouse.wheel(0, 420)
+                page.wait_for_timeout(900)
+            except Exception:  # noqa: BLE001
+                pass
+            shot(page, name, note + " (les réglages)")
+            page.close()
+        put({"clock_style": "digital", "clock_options": {"mine": ["digital"], "faces": {}}})
+        page = open_page(ctx, "/reglages/horloge", 8000)
+        try:
+            tap(page, "clock-add-card", 900)
+            tap(page, "clock-add-card", 1500)
+            tap(page, "addface-family-1900", 1500)
+            pager = page.get_by_test_id("addface-pager").first
+            w = pager.evaluate("el => el.firstElementChild ? el.firstElementChild.firstElementChild.getBoundingClientRect().width + 10 : 0")
+            pager.evaluate(f"el => el.scrollTo({{left: {w} * 3}})")
+            page.wait_for_timeout(1500)
+            shot(page, "v13faces1900-3-ajouter-plaque", "Ajouter un cadran › 1900 : La plaque au milieu")
+            tap(page, "addface-add", 2000)
+            shot(page, "v13faces1900-4-ajoutee", "La plaque ajoutée à Mes cadrans")
+        except Exception as e:  # noqa: BLE001
+            done.append(f"(ajout : {e})")
+        page.close()
+        put({"clock_style": "digital", "clock_options": {"mine": None, "faces": {}}})
+
     if want("v13cadres"):
         # V13 (09/12) : les vignettes des cadrans dans leur cadre en noyer (coins concentriques, sans trait gris)
         page = open_page(ctx, "/reglages/mes-cadrans", 8000)

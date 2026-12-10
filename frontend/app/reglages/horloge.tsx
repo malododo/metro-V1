@@ -9,7 +9,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { Pressable, ScrollView, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { clockFace, ClockOptions, ClockStyle, DEFAULT_CLOCK_OPTIONS, FACE_SEP, FACE_WEIGHTS, FaceOptions, faceOptions, FaceSep, FaceWeight, mineOrDefault } from "@/src/api";
+import { clockFace, ClockOptions, ClockStyle, DEFAULT_CLOCK_OPTIONS, FACE_SEP, FACE_WEIGHTS, FaceBg, FaceBulbs, FaceOptions, faceOptions, FaceSep, FaceWeight, mineOrDefault } from "@/src/api";
 import { AddFaceSheet, FaceThumb } from "@/src/components/ClockFaces";
 import { bandText } from "@/src/components/EinkGrid";
 import { AfterTransition, Group, MenuRow, Row, SubPage, TINT, ToggleRow } from "@/src/components/IosList";
@@ -34,6 +34,15 @@ const SEP_OPTIONS: { value: FaceSep; label: string; sub: string }[] = [
   { value: "colon", label: "Deux points", sub: "8:05" },
   { value: "dot", label: "Un point", sub: "8·05" },
   { value: "none", label: "Aucun", sub: "8 05" },
+];
+// V13 (10/12, Malo : « sur la maquette de la plaque il devait y avoir des personnalisations ») : les réglages des 1900
+const BG_OPTIONS: { value: FaceBg; label: string; sub: string }[] = [
+  { value: "tiles", label: "Carrelage", sub: "Le carrelage blanc du quai" },
+  { value: "plain", label: "Uni", sub: "La plaque seule, sur un mur uni" },
+];
+const BULB_OPTIONS: { value: FaceBulbs; label: string; sub: string }[] = [
+  { value: "fill", label: "Elles se remplissent", sub: "Une de plus toutes les 5 minutes" },
+  { value: "one", label: "Une seule", sub: "Seulement celle des 5 minutes en cours" },
 ];
 const withSun = HAS(["digital", "classic", "stack", "dots", "flip", "analog", "station", "words", "calendar", "alarm"]);
 const withZero = HAS(["digital", "classic", "dots", "alarm"]);
@@ -209,6 +218,8 @@ export default function ClockSettings() {
               />
             ) : null}
             {FACE_SEP.includes(style) ? <MenuRow icon="ellipsis-vertical" tint={TINT.gray} testID="clock-face-sep" label="Séparateur" value={fo.sep} options={SEP_OPTIONS} onChange={(v) => setFace(style, { sep: v })} /> : null}
+            {style === "plaque" ? <MenuRow icon="layout-grid" tint="#2F5A4C" testID="clock-face-bg" label="Fond" value={fo.bg} options={BG_OPTIONS} onChange={(v) => setFace(style, { bg: v })} /> : null}
+            {style === "indicateur" ? <MenuRow icon="lightbulb" tint={TINT.orange} testID="clock-face-bulbs" label="Ampoules" value={fo.bulbs} options={BULB_OPTIONS} onChange={(v) => setFace(style, { bulbs: v })} /> : null}
             {withDate(style) ? <ToggleRow icon="calendar" tint={TINT.red} label="Date" value={fo.show_date} onChange={(x) => setFace(style, { show_date: x })} testID="clock-opt-date" /> : null}
             <ToggleRow icon="moon" tint={TINT.indigo} label="Blanc sur noir" value={fo.dark} onChange={(x) => setFace(style, { dark: x })} testID="clock-opt-dark" />
             {style === "calendar" ? <ToggleRow icon="moon-star" tint={TINT.indigo} label="Phase de la lune" value={o.show_moon !== false} onChange={(x) => set({ show_moon: x })} testID="clock-opt-moon" /> : null}

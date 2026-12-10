@@ -603,6 +603,11 @@ inline int faceWeight(uint8_t code, bool thin) { return code ? code - 1 : (thin 
 inline int faceSep(uint8_t code) { return code ? code - 1 : 0; }
 // Un réglage oui/non : celui du cadran s'il en a un, sinon celui de tous les cadrans
 inline bool faceBool(uint8_t code, bool all) { return code ? code == 2 : all; }
+// V13 (10/12) : la variante d'un cadran 1900 (0 : celle de départ ; 1 : la plaque sur fond uni, ou l'indicateur à une seule
+// ampoule allumée). « bg » et « bulbs » viennent des réglages du cadran (« plain », « one »).
+inline uint8_t faceAltCode(const char* bg, const char* bulbs) {
+  return (bg && bg[0] == 'p') || (bulbs && bulbs[0] == 'o') ? 1 : 0;
+}
 
 // ------------------------------------------------------------------ 10.0 : taille du texte à 6 crans (page Police)
 // Les trois tailles de texte de l'écran (petite, moyenne, grande : 14, 18 et 24 px dans chaque police) prennent

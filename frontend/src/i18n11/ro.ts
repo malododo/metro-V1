@@ -3883,5 +3883,17 @@ const T: Record<string, string> = {
   "« En route » puis « Sur l’objet », à côté des jours. Et les raccourcis changent de taille sans grésiller.": "„Pe drum”, apoi „Pe obiect”, lângă zile. Iar scurtăturile își schimbă mărimea fără pâlpâire.",
   "Photo : tous les moments visibles": "Fotografie: toate momentele vizibile",
   "« Quand l’afficher » passe à la ligne : plus besoin de glisser pour voir Week-end et Toujours.": "„Când s-o afișăm” trece pe mai multe rânduri: nu mai e nevoie să glisezi pentru Weekend și Mereu.",
+  "Fond": "Fundal",
+  "Carrelage": "Faianță",
+  "Le carrelage blanc du quai": "Faianța albă a peronului",
+  "Uni": "Simplu",
+  "La plaque seule, sur un mur uni": "Doar plăcuța, pe un perete simplu",
+  "Ampoules": "Becuri",
+  "Elles se remplissent": "Se umplu",
+  "Une de plus toutes les 5 minutes": "Încă unul la fiecare 5 minute",
+  "Une seule": "Doar unul",
+  "Seulement celle des 5 minutes en cours": "Doar cel al celor 5 minute curente",
+  "Les cadrans 1900 se règlent": "Cadranele 1900 se pot regla",
+  "La plaque sur le carrelage ou sur un mur uni, l’indicateur avec ses ampoules qui se remplissent ou une seule. « Ajouter un cadran » ajoute bien celui du milieu.": "Plăcuța pe faianță sau pe un perete simplu, indicatorul cu becuri care se umplu sau doar unul. „Adaugă un cadran” îl adaugă acum pe cel din mijloc.",
 };
 export default T;

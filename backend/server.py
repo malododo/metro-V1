@@ -490,6 +490,8 @@ class FaceOptions(BaseModel):
     sep: Optional[Literal["colon", "dot", "none"]] = None       # entre les heures et les minutes : « : », « · » ou rien
     dark: Optional[bool] = None                                 # blanc sur noir
     show_date: Optional[bool] = None
+    bg: Optional[Literal["tiles", "plain"]] = None              # V13 · La plaque : sur le carrelage, ou sur un mur uni
+    bulbs: Optional[Literal["fill", "one"]] = None              # V13 · L'indicateur : les ampoules se remplissent, ou une seule
 
 
 class ClockOptions(BaseModel):

@@ -3883,5 +3883,17 @@ const T: Record<string, string> = {
   "« En route » puis « Sur l’objet », à côté des jours. Et les raccourcis changent de taille sans grésiller.": "„W drodze”, potem „Na urządzeniu”, obok dni. A skróty zmieniają rozmiar bez migotania.",
   "Photo : tous les moments visibles": "Zdjęcie: wszystkie pory widoczne",
   "« Quand l’afficher » passe à la ligne : plus besoin de glisser pour voir Week-end et Toujours.": "„Kiedy pokazywać” zawija się: nie trzeba już przesuwać, by zobaczyć Weekend i Zawsze.",
+  "Fond": "Tło",
+  "Carrelage": "Kafelki",
+  "Le carrelage blanc du quai": "Białe kafelki peronu",
+  "Uni": "Jednolite",
+  "La plaque seule, sur un mur uni": "Sama tablica na jednolitej ścianie",
+  "Ampoules": "Żarówki",
+  "Elles se remplissent": "Zapalają się po kolei",
+  "Une de plus toutes les 5 minutes": "Co 5 minut o jedną więcej",
+  "Une seule": "Tylko jedna",
+  "Seulement celle des 5 minutes en cours": "Tylko ta z bieżących 5 minut",
+  "Les cadrans 1900 se règlent": "Tarcze 1900 można ustawiać",
+  "La plaque sur le carrelage ou sur un mur uni, l’indicateur avec ses ampoules qui se remplissent ou une seule. « Ajouter un cadran » ajoute bien celui du milieu.": "Tablica na kafelkach lub na jednolitej ścianie, wskaźnik z żarówkami zapalanymi po kolei lub tylko jedną. „Dodaj tarczę” dodaje teraz tę środkową.",
 };
 export default T;

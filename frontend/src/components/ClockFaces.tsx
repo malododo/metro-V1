@@ -3,7 +3,6 @@
 //   - FamilyIcon : la petite icône d'une famille (« 12 » Chiffres, horloge Aiguilles, « Aa » Mots, soleil Journée, « M » 1900) ;
 //   - AddFaceSheet : « Ajouter un cadran », comme la galerie de widgets de l'iPhone — on cherche, ou l'on choisit une
 //     famille ; dans la famille, on fait glisser ses cadrans et l'on touche « Ajouter à Mes cadrans ».
-import { pagerDecel } from "@/src/motion";
 import Lucide from "@react-native-vector-icons/lucide";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, ScrollView, TextInput, useWindowDimensions, View } from "react-native";
@@ -190,6 +189,7 @@ function FamilyPager({ family, mine, onAdd }: { family: ClockFamily; mine: Clock
   // on ouvre sur le premier cadran qui n'est pas encore dans Mes cadrans
   const [first] = useState(() => Math.max(0, faces.findIndex((c) => !mine.includes(c.style))));
   const [i, setI] = useState(first);
+  const iRef = useRef(first);
   const [boxW, setBoxW] = useState(0);
   const w = boxW || screenW;
   const cardW = Math.round(Math.min(w - 72, 360));
@@ -212,8 +212,7 @@ function FamilyPager({ family, mine, onAdd }: { family: ClockFamily; mine: Clock
     const ids = [30, 120, 300].map((ms) => setTimeout(place, ms));
     const check = setTimeout(() => {
       if (moved.current || offset.current == null) return;
-      const k = Math.max(0, Math.min(faces.length - 1, Math.round(offset.current / step)));
-      setI(k);
+      sync(offset.current, false);
     }, 450);
     return () => (ids.forEach(clearTimeout), clearTimeout(check));
   }, [boxW]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -222,9 +221,24 @@ function FamilyPager({ family, mine, onAdd }: { family: ClockFamily; mine: Clock
   const famLabel = t(CLOCK_FAMILIES.find((f) => f.key === family)!.label);
   const go = (k: number) => {
     scroller.current?.scrollTo({ x: k * step, animated: true });
-    if (k !== i) haptic("select");
+    if (k !== iRef.current) haptic("select");
+    iRef.current = k;
     setI(k);
   };
+  // V13 (10/12, capture de Malo : « 3 sur 5 · À aiguilles » sous La plaque, et le mauvais cadran ajouté) : sur Android
+  // le dernier évènement de défilement (limité à un toutes les 32 ms) se perd parfois quand la bande s'aimante.
+  // Le cadran choisi est donc recalculé à chaque arrêt (fin du doigt, fin de l'élan) et au moment d'appuyer sur Ajouter.
+  const sync = (x: number, buzz = true) => {
+    offset.current = x;
+    const k = Math.max(0, Math.min(faces.length - 1, Math.round(x / step)));
+    if (k !== iRef.current) {
+      if (buzz) haptic("select");
+      iRef.current = k;
+      setI(k);
+    }
+    return k;
+  };
+  const current = () => (offset.current == null ? iRef.current : Math.max(0, Math.min(faces.length - 1, Math.round(offset.current / step))));
   return (
     <View>
       <Text style={s.kicker} testID="addface-count">{`${famLabel} · ${i + 1} ${t("sur")} ${faces.length}`}</Text>
@@ -235,7 +249,7 @@ function FamilyPager({ family, mine, onAdd }: { family: ClockFamily; mine: Clock
             horizontal
             showsHorizontalScrollIndicator={false}
             snapToInterval={step}
-            decelerationRate={pagerDecel()}
+            decelerationRate="fast"
             disableIntervalMomentum
             contentOffset={{ x: first * step, y: 0 }}
             onLayout={() => {
@@ -250,11 +264,9 @@ function FamilyPager({ family, mine, onAdd }: { family: ClockFamily; mine: Clock
             contentContainerStyle={{ paddingHorizontal: side, gap: GAP, paddingVertical: 14 }}
             // le nom et les points suivent le doigt (pas seulement à l'arrêt)
             scrollEventThrottle={32}
-            onScroll={(e: any) => {
-              offset.current = e.nativeEvent.contentOffset.x;
-              const k = Math.max(0, Math.min(faces.length - 1, Math.round(e.nativeEvent.contentOffset.x / step)));
-              if (k !== i) (haptic("select"), setI(k));
-            }}
+            onScroll={(e: any) => sync(e.nativeEvent.contentOffset.x)}
+            onScrollEndDrag={(e: any) => sync(e.nativeEvent.contentOffset.x)}
+            onMomentumScrollEnd={(e: any) => sync(e.nativeEvent.contentOffset.x)}
             testID="addface-pager"
           >
             {faces.map((c, k) => (
@@ -279,7 +291,15 @@ function FamilyPager({ family, mine, onAdd }: { family: ClockFamily; mine: Clock
             <Text style={[s.primaryText, { color: colors.success }]}>{t("Déjà dans Mes cadrans")}</Text>
           </View>
         ) : (
-          <PressableScale testID="addface-add" onPress={() => (haptic("success"), onAdd(face.style))} scaleTo={0.97} style={[s.primary, { backgroundColor: colors.brandPrimary }]}>
+          <PressableScale testID="addface-add" onPress={() => {
+              // le cadran réellement au milieu de la bande, pas un état en retard
+              const k = current();
+              if (k !== iRef.current) sync(k * step, false);
+              const f = faces[k] ?? face;
+              if (mine.includes(f.style)) return;
+              haptic("success");
+              onAdd(f.style);
+            }} scaleTo={0.97} style={[s.primary, { backgroundColor: colors.brandPrimary }]}>
             <Lucide name="plus" size={18} color={colors.onBrandPrimary} />
             <Text style={[s.primaryText, { color: colors.onBrandPrimary }]}>{t("Ajouter à Mes cadrans")}</Text>
           </PressableScale>

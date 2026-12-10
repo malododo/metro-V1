@@ -3883,5 +3883,17 @@ const T: Record<string, string> = {
   "« En route » puis « Sur l’objet », à côté des jours. Et les raccourcis changent de taille sans grésiller.": "«En camí» i després «A l’objecte», al costat dels dies. I les dreceres canvien de mida sense parpelleig.",
   "Photo : tous les moments visibles": "Foto: tots els moments visibles",
   "« Quand l’afficher » passe à la ligne : plus besoin de glisser pour voir Week-end et Toujours.": "«Quan mostrar-la» passa a diverses línies: ja no cal lliscar per veure Cap de setmana i Sempre.",
+  "Fond": "Fons",
+  "Carrelage": "Rajoles",
+  "Le carrelage blanc du quai": "Les rajoles blanques de l'andana",
+  "Uni": "Llis",
+  "La plaque seule, sur un mur uni": "Només la placa, sobre una paret llisa",
+  "Ampoules": "Bombetes",
+  "Elles se remplissent": "S'omplen",
+  "Une de plus toutes les 5 minutes": "Una més cada 5 minuts",
+  "Une seule": "Només una",
+  "Seulement celle des 5 minutes en cours": "Només la dels 5 minuts actuals",
+  "Les cadrans 1900 se règlent": "Les esferes 1900 es poden ajustar",
+  "La plaque sur le carrelage ou sur un mur uni, l’indicateur avec ses ampoules qui se remplissent ou une seule. « Ajouter un cadran » ajoute bien celui du milieu.": "La placa sobre rajoles o sobre una paret llisa, l’indicador amb bombetes que s’omplen o només una. «Afegeix una esfera» afegeix la del mig.",
 };
 export default T;

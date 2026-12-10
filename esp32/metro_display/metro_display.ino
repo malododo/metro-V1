@@ -212,8 +212,8 @@ RTC_DATA_ATTR char     gTrafficReason[48] = "";  // pourquoi un réveil est avan
 RTC_DATA_ATTR ClockOpts gClockOpts;              // personnalisation de l'horloge (fond noir, date, météo…)
 RTC_DATA_ATTR uint8_t  gMine[MINE_MAX];          // V13 : « Mes cadrans » (ordre de l'appli), pour l'appui long
 RTC_DATA_ATTR uint8_t  gMineN = 0;
-RTC_DATA_ATTR uint8_t  gFaceOpt[STYLE_COUNT][4];  // 10.0 : réglages propres à chaque cadran (logic.h : faceWeightCode…)
-int gFaceWeight = 1, gFaceSep = 0;                // pendant le dessin d'un cadran : épaisseur (0 fine, 1, 2 grasse), séparateur
+RTC_DATA_ATTR uint8_t  gFaceOpt[STYLE_ALL][5];  // 10.0 : réglages propres à chaque cadran (logic.h : faceWeightCode…) ; V13 : aussi les 1900, et leur variante
+int gFaceWeight = 1, gFaceSep = 0, gFaceAlt = 0;              // pendant le dessin d'un cadran : épaisseur (0 fine, 1, 2 grasse), séparateur
 RTC_DATA_ATTR bool     gScreenOn = true;         // interrupteur « Écran » de l'app
 RTC_DATA_ATTR time_t   gPausedUntil = 0;         // pause rapide demandée dans l'app (0 : aucune)
 RTC_DATA_ATTR uint8_t  gBatSetting = BAT_ALWAYS; // affichage de la batterie (toujours / si faible / jamais)
@@ -657,12 +657,13 @@ void applyServerState(JsonDocument& d) {
       if (nm[0]) gMine[gMineN++] = styleFromName(nm);
     }
     JsonObject faces = co["faces"];  // 10.0 : épaisseur, séparateur, fond noir et date de chaque cadran
-    for (int k = 0; k < STYLE_COUNT; k++) {
+    for (int k = 0; k < STYLE_ALL; k++) {
       JsonObject f = faces[styleName(k)];
       gFaceOpt[k][0] = faceWeightCode(f["weight"] | "");
       gFaceOpt[k][1] = faceSepCode(f["sep"] | "");
       gFaceOpt[k][2] = f["dark"].isNull() ? 0 : (f["dark"].as<bool>() ? 2 : 1);
       gFaceOpt[k][3] = f["show_date"].isNull() ? 0 : (f["show_date"].as<bool>() ? 2 : 1);
+      gFaceOpt[k][4] = faceAltCode(f["bg"] | "", f["bulbs"] | "");  // V13 : plaque sur fond uni, indicateur à une ampoule
     }
   }
   int live = d["live"] | 0;  // l'appli est ouverte : on revient vite voir le serveur (au plus 5 min)

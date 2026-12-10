@@ -309,6 +309,7 @@ int main() {
   // 10.0 : réglages par cadran (0 : comme les autres cadrans)
   {
     CHECK(faceWeightCode("fin") == 1 && faceWeightCode("normal") == 2 && faceWeightCode("gras") == 3 && faceWeightCode("") == 0 && faceWeightCode(nullptr) == 0);
+    CHECK(faceAltCode("plain", "") == 1 && faceAltCode("tiles", "") == 0 && faceAltCode("", "one") == 1 && faceAltCode("", "fill") == 0 && faceAltCode(nullptr, nullptr) == 0);
     CHECK(faceSepCode("colon") == 1 && faceSepCode("dot") == 2 && faceSepCode("none") == 3 && faceSepCode("") == 0);
     CHECK(faceWeight(0, true) == 0 && faceWeight(0, false) == 1 && faceWeight(3, true) == 2 && faceWeight(1, false) == 0);
     CHECK(faceSep(0) == 0 && faceSep(2) == 1 && faceSep(3) == 2);

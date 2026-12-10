@@ -3883,5 +3883,17 @@ const T: Record<string, string> = {
   "« En route » puis « Sur l’objet », à côté des jours. Et les raccourcis changent de taille sans grésiller.": "«Καθ’ οδόν» και μετά «Στη συσκευή», δίπλα στις μέρες. Και οι συντομεύσεις αλλάζουν μέγεθος χωρίς τρεμόπαιγμα.",
   "Photo : tous les moments visibles": "Φωτογραφία: όλες οι στιγμές ορατές",
   "« Quand l’afficher » passe à la ligne : plus besoin de glisser pour voir Week-end et Toujours.": "Το «Πότε να εμφανίζεται» αναδιπλώνεται: δεν χρειάζεται πια σύρσιμο για το Σαββατοκύριακο και το Πάντα.",
+  "Fond": "Φόντο",
+  "Carrelage": "Πλακάκια",
+  "Le carrelage blanc du quai": "Τα λευκά πλακάκια της αποβάθρας",
+  "Uni": "Μονόχρωμο",
+  "La plaque seule, sur un mur uni": "Μόνο η πινακίδα, σε μονόχρωμο τοίχο",
+  "Ampoules": "Λαμπτήρες",
+  "Elles se remplissent": "Γεμίζουν",
+  "Une de plus toutes les 5 minutes": "Μία ακόμη κάθε 5 λεπτά",
+  "Une seule": "Μόνο μία",
+  "Seulement celle des 5 minutes en cours": "Μόνο αυτή του τρέχοντος πενταλέπτου",
+  "Les cadrans 1900 se règlent": "Οι πλάκες 1900 ρυθμίζονται",
+  "La plaque sur le carrelage ou sur un mur uni, l’indicateur avec ses ampoules qui se remplissent ou une seule. « Ajouter un cadran » ajoute bien celui du milieu.": "Η πινακίδα σε πλακάκια ή σε μονόχρωμο τοίχο, ο δείκτης με λαμπτήρες που γεμίζουν ή μόνο έναν. Η «Προσθήκη πλάκας» προσθέτει πια αυτή στη μέση.",
 };
 export default T;

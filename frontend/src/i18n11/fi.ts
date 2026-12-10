@@ -3883,5 +3883,17 @@ const T: Record<string, string> = {
   "« En route » puis « Sur l’objet », à côté des jours. Et les raccourcis changent de taille sans grésiller.": "”Matkalla”, sitten ”Laitteessa”, päivien vieressä. Ja pikakuvakkeiden koko muuttuu välkkymättä.",
   "Photo : tous les moments visibles": "Kuva: kaikki ajankohdat näkyvissä",
   "« Quand l’afficher » passe à la ligne : plus besoin de glisser pour voir Week-end et Toujours.": "”Milloin näytetään” rivittyy: Viikonloppu ja Aina näkyvät pyyhkäisemättä.",
+  "Fond": "Tausta",
+  "Carrelage": "Laatat",
+  "Le carrelage blanc du quai": "Laiturin valkoiset laatat",
+  "Uni": "Yksivärinen",
+  "La plaque seule, sur un mur uni": "Pelkkä kyltti yksivärisellä seinällä",
+  "Ampoules": "Lamput",
+  "Elles se remplissent": "Ne täyttyvät",
+  "Une de plus toutes les 5 minutes": "Yksi lisää 5 minuutin välein",
+  "Une seule": "Vain yksi",
+  "Seulement celle des 5 minutes en cours": "Vain kuluvan 5 minuutin lamppu",
+  "Les cadrans 1900 se règlent": "1900-kellotauluja voi säätää",
+  "La plaque sur le carrelage ou sur un mur uni, l’indicateur avec ses ampoules qui se remplissent ou une seule. « Ajouter un cadran » ajoute bien celui du milieu.": "Kyltti laatoilla tai yksivärisellä seinällä, osoitin täyttyvillä lampuilla tai vain yhdellä. ”Lisää kellotaulu” lisää nyt keskimmäisen.",
 };
 export default T;

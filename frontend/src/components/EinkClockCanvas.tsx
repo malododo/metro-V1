@@ -16,6 +16,7 @@ const ART_1900 = {
   cartouche: require("../../assets/images/clock1900-cartouche.png"),
   muguet: require("../../assets/images/clock1900-muguet.png"),
   plaque: require("../../assets/images/clock1900-plaque.png"),
+  plaque_uni: require("../../assets/images/clock1900-plaque_uni.png"), // V13 (10/12) : « Fond uni »
   indicateur: require("../../assets/images/clock1900-indicateur.png"),
 } as const;
 const DIGITS_1900 = [
@@ -443,7 +444,8 @@ export function ClockCanvas({ style, data, options, message }: { style: ClockSty
     );
   } else if (is1900) {
     // V13 · la famille « 1900 » (drawNouveauClock, drawCartoucheClock, drawMuguetClock de l'objet)
-    out.push(<Image key={key()} source={ART_1900[style as keyof typeof ART_1900]} style={{ position: "absolute", left: 0, top: 0, width: W, height: H, tintColor: c.ink }} />);
+    const art = style === "plaque" && o.bg === "plain" ? "plaque_uni" : (style as keyof typeof ART_1900);
+    out.push(<Image key={key()} source={ART_1900[art]} style={{ position: "absolute", left: 0, top: 0, width: W, height: H, tintColor: c.ink }} />);
     const t = `${data.hour}:${pad(data.minute)}`;
     if (style === "nouveau") {
       out.push(...Digits1900(c, W / 2, LAYOUT1900.nouveau.timeCy, t, false));
@@ -463,15 +465,18 @@ export function ClockCanvas({ style, data, options, message }: { style: ClockSty
       out.push(...Digits1900(c, W / 2, L.timeCy, t, true));
       out.push(Line1900(c, W / 2, L.dateY, L.dateW, data, o, false, message));
       const lit = indicatorLit(data.minute);
+      const one = o.bulbs === "one";
       out.push(
         <Svg key={key()} width={W} height={H} style={{ position: "absolute", left: 0, top: 0 }}>
           {Array.from({ length: lit + 1 }, (_, i) => {
+            // V13 (10/12) : « Une seule » : seulement l'ampoule en cours, pleine
+            if (one && i !== lit) return null;
             const x = L.x0 + ((L.x1 - L.x0) * i) / 11;
             return (
               <React.Fragment key={i}>
                 <Circle cx={x} cy={L.lineY} r={15} fill={c.ink} />
-                {i === lit ? <Circle cx={x} cy={L.lineY} r={10} fill={c.paper} /> : null}
-                {i === lit ? <Circle cx={x} cy={L.lineY} r={5} fill={c.ink} /> : null}
+                {i === lit && !one ? <Circle cx={x} cy={L.lineY} r={10} fill={c.paper} /> : null}
+                {i === lit && !one ? <Circle cx={x} cy={L.lineY} r={5} fill={c.ink} /> : null}
               </React.Fragment>
             );
           })}

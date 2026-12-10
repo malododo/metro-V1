@@ -82,7 +82,10 @@ export type ClockOptions = {
 // 10.0 : ce qu'un cadran règle pour lui seul (absent : comme les autres cadrans)
 export type FaceWeight = "fin" | "normal" | "gras";
 export type FaceSep = "colon" | "dot" | "none";
-export type FaceOptions = { weight?: FaceWeight | null; sep?: FaceSep | null; dark?: boolean | null; show_date?: boolean | null };
+export type FaceBg = "tiles" | "plain";
+export type FaceBulbs = "fill" | "one";
+// V13 (10/12) : bg (La plaque : sur le carrelage ou sur un mur uni), bulbs (L'indicateur : les ampoules se remplissent, ou une seule)
+export type FaceOptions = { weight?: FaceWeight | null; sep?: FaceSep | null; dark?: boolean | null; show_date?: boolean | null; bg?: FaceBg | null; bulbs?: FaceBulbs | null };
 // Les épaisseurs que chaque cadran sait dessiner (l'objet : clock_alarm.h), et ceux qui ont un séparateur
 export const FACE_WEIGHTS: Partial<Record<ClockStyle, FaceWeight[]>> = {
   digital: ["fin", "normal", "gras"],
@@ -96,11 +99,11 @@ export const FACE_WEIGHTS: Partial<Record<ClockStyle, FaceWeight[]>> = {
 export const FACE_SEP: ClockStyle[] = ["digital", "classic", "dots", "sun", "alarm"];
 export const FACE_DATE: ClockStyle[] = ["digital", "classic", "stack", "dots", "flip", "analog", "station", "epure", "sun", "words", "poster", "alarm"];
 /** Les options en vigueur pour un cadran : les siennes, sinon celles de tous les cadrans (comme drawClockScreen de l'objet). */
-export function faceOptions(o: ClockOptions | null | undefined, style: ClockStyle): ClockOptions & { weight: FaceWeight; sep: FaceSep } {
+export function faceOptions(o: ClockOptions | null | undefined, style: ClockStyle): ClockOptions & { weight: FaceWeight; sep: FaceSep; bg: FaceBg; bulbs: FaceBulbs } {
   const all = { ...DEFAULT_CLOCK_OPTIONS, ...(o ?? {}) };
   const f = all.faces?.[style] ?? {};
   const weight: FaceWeight = f.weight ?? (all.digits === "thin" && (style === "digital" || style === "alarm") ? "fin" : "normal");
-  return { ...all, dark: f.dark ?? all.dark, show_date: f.show_date ?? all.show_date, weight, sep: f.sep ?? "colon" };
+  return { ...all, dark: f.dark ?? all.dark, show_date: f.show_date ?? all.show_date, weight, sep: f.sep ?? "colon", bg: f.bg ?? "tiles", bulbs: f.bulbs ?? "fill" };
 }
 export const DEFAULT_CLOCK_OPTIONS: ClockOptions = {
   dark: false,

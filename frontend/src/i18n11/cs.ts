@@ -3883,5 +3883,17 @@ const T: Record<string, string> = {
   "« En route » puis « Sur l’objet », à côté des jours. Et les raccourcis changent de taille sans grésiller.": "„Na cestě“, pak „V zařízení“, vedle dnů. A zkratky mění velikost bez blikání.",
   "Photo : tous les moments visibles": "Fotka: všechny časy na očích",
   "« Quand l’afficher » passe à la ligne : plus besoin de glisser pour voir Week-end et Toujours.": "„Kdy zobrazit“ se zalamuje: už není třeba posouvat, abys viděl Víkend a Vždy.",
+  "Fond": "Pozadí",
+  "Carrelage": "Obklady",
+  "Le carrelage blanc du quai": "Bílé obklady nástupiště",
+  "Uni": "Jednobarevné",
+  "La plaque seule, sur un mur uni": "Jen cedule na jednobarevné zdi",
+  "Ampoules": "Žárovky",
+  "Elles se remplissent": "Postupně se rozsvěcují",
+  "Une de plus toutes les 5 minutes": "Každých 5 minut o jednu víc",
+  "Une seule": "Jen jedna",
+  "Seulement celle des 5 minutes en cours": "Jen ta pro aktuálních 5 minut",
+  "Les cadrans 1900 se règlent": "Ciferníky 1900 jdou nastavit",
+  "La plaque sur le carrelage ou sur un mur uni, l’indicateur avec ses ampoules qui se remplissent ou une seule. « Ajouter un cadran » ajoute bien celui du milieu.": "Cedule na obkladech nebo na jednobarevné zdi, ukazatel s postupně svítícími žárovkami nebo jen jednou. „Přidat ciferník“ přidá ten uprostřed.",
 };
 export default T;

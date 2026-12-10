@@ -960,7 +960,7 @@ void drawMuguetClock(time_t, const struct tm& lt) {  // « À aiguilles »
 
 // 9/12 (Malo : « la plaque et l'indicateur ») — « La plaque » : l'heure et la date en blanc sur la plaque émaillée
 void drawPlaqueClock(time_t, const struct tm& lt) {
-  drawRle(ART1900_PLAQUE);
+  drawRle(gFaceAlt ? ART1900_PLAQUE_UNI : ART1900_PLAQUE);  // V13 (10/12) : « Fond » carrelage ou uni
   digitsNV(W / 2, PQ_TIME_CY, hm1900(lt), true, PAPER);
   u8g2.setForegroundColor(PAPER);
   u8g2.setBackgroundColor(INK);
@@ -976,10 +976,10 @@ void drawIndicateurClock(time_t, const struct tm& lt) {
   digitsNV(W / 2, IN_TIME_CY, hm1900(lt), true);
   line1900(W / 2, IN_DATE_Y, IN_DATE_W, lt, false);
   int lit = indicatorLit(lt.tm_min);
-  for (int i = 0; i <= lit && i < 12; i++) {
+  for (int i = gFaceAlt ? lit : 0; i <= lit && i < 12; i++) {  // V13 (10/12) : « Une seule » : seulement l'ampoule en cours
     int x = IN_X0 + (IN_X1 - IN_X0) * i / 11;
     display.fillCircle(x, IN_LINE_Y, 15, INK);
-    if (i == lit) {
+    if (i == lit && !gFaceAlt) {  // « Une seule » : l'ampoule est pleine
       display.fillCircle(x, IN_LINE_Y, 10, PAPER);
       display.fillCircle(x, IN_LINE_Y, 5, INK);
     }
@@ -1325,16 +1325,18 @@ void drawClockScreenIn();
 // 10.0 : chaque cadran a ses réglages (épaisseur, séparateur, fond noir, date), sinon ceux de tous les cadrans
 void drawClockScreen(JsonDocument&) {
   ClockOpts all = gClockOpts;
-  static const uint8_t SAME[4] = {0, 0, 0, 0};  // V13 : les cadrans 1900 suivent les réglages de tous les cadrans
-  const uint8_t* fo = gStyle < STYLE_COUNT ? gFaceOpt[gStyle] : SAME;
+  static const uint8_t SAME[5] = {0, 0, 0, 0, 0};
+  const uint8_t* fo = gStyle < STYLE_ALL ? gFaceOpt[gStyle] : SAME;  // V13 (10/12) : les cadrans 1900 aussi
   gClockOpts.dark = faceBool(fo[2], all.dark);
   gClockOpts.date = faceBool(fo[3], all.date);
   gFaceWeight = faceWeight(fo[0], all.thin);
   gFaceSep = faceSep(fo[1]);
+  gFaceAlt = fo[4];
   drawClockScreenIn();
   gClockOpts = all;
   gFaceWeight = 1;
   gFaceSep = 0;
+  gFaceAlt = 0;
 }
 void drawClockScreenIn() {
   setColors(gClockOpts.dark || gRoomDark);  // fond noir choisi, ou pièce sombre (capteur de lumière)
@@ -1386,7 +1388,7 @@ void showClock(bool full) {
                gClockOpts.date + gClockOpts.weather + gClockOpts.alarm + gClockOpts.ticks + gClockOpts.thin +
                gClockOpts.numerals + gClockOpts.zero + "|" + gCorner + "|" + gBand + gClockOpts.sun + gClockOpts.moon + gMoon +
                "|" + (gQrUntil > now) + (gAwayUntil > now) + "|" + gFont + gBatStyle + gBatPercent + "|" + roomDark() + gBigText;
-  if (gStyle < STYLE_COUNT) for (int k = 0; k < 4; k++) sig += String(gFaceOpt[gStyle][k]);  // 10.0 : réglages du cadran
+  if (gStyle < STYLE_ALL) for (int k = 0; k < 5; k++) sig += String(gFaceOpt[gStyle][k]);  // 10.0 : réglages du cadran
   if (sig == lastSignature && !full) return;
   lastSignature = sig;
   JsonDocument none;
