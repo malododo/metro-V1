@@ -4,23 +4,24 @@
 // carte (src/map/mapHtml.ts compare le style). Satellite : les photos de l'IGN, en France seulement (sans clé).
 import Lucide from "@react-native-vector-icons/lucide";
 import React, { useEffect, useState } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
 
 import { Sheet } from "@/src/components/Sheet";
 import { Text } from "@/src/components/TText";
-import { LineBadge, Toggle } from "@/src/components/ui";
-import type { Line } from "@/src/api";
+import { useGrouped } from "@/src/components/IosList";
+import { LineBadge, Segmented, Toggle } from "@/src/components/ui";
+import { MODE_LABEL, type Line, type TransitMode } from "@/src/api";
 import { t } from "@/src/i18n";
 import type { MapLook } from "@/src/map/bridge";
-import { DEFAULT_SHOW, Detail, DETAILS, MAP_TYPES, MapType, Show } from "@/src/map/style";
+import { DEFAULT_SHOW, DETAILS, MAP_TYPES, MapType, Show } from "@/src/map/style";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
 import { storage } from "@/src/utils/storage";
 import { haptic } from "@/src/a11y";
 
 export const DEFAULT_LOOK: MapLook = { type: "plans", detail: "normal", show: DEFAULT_SHOW };
 const KEY = "map_look";
-const TYPE_NAME: Record<MapType, string> = { plans: "Plans", transport: "Transports", satellite: "Satellite", dark: "Sombre" };
-const DETAIL_NAME: Record<Detail, string> = { simple: "Simple", normal: "Normal", all: "Tout" };
+const GREEN = "#34C759";
+const TYPE_NAME: Record<MapType, string> = { plans: "Plan", transport: "Transports", satellite: "Satellite", dark: "Sombre" };
 const SHOW: { k: keyof Show; label: string }[] = [
   { k: "metro", label: "Métro" },
   { k: "rer", label: "RER" },
@@ -115,7 +116,9 @@ export function LayersSheet({ visible, look, onChange, onClose, satHere, velibHe
   onFollow?: (l: Line) => void;
 }) {
   const s = useStyles();
-  const { colors } = useTheme();
+  const { colors, scheme } = useTheme();
+  const win = useWindowDimensions();
+  const g = { card: useGrouped().card, chip: scheme === "dark" ? "rgba(118,118,128,0.32)" : "rgba(118,118,128,0.14)" };
   const tick = () => haptic("select");
   const ramesOn = look.rames == null || look.rames.length > 0;
   const setShow = (k: keyof Show, on: boolean) => {
@@ -125,7 +128,7 @@ export function LayersSheet({ visible, look, onChange, onClose, satHere, velibHe
     onChange({ ...look, show: next });
   };
   const row = (icon: string, tint: string, label: string, sub: string | undefined, right: React.ReactNode, i: number, onPress?: () => void, testID?: string) => (
-    <Pressable key={label} onPress={onPress} disabled={!onPress} testID={testID} style={[s.row, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.divider }]}>
+    <Pressable key={label} onPress={onPress} disabled={!onPress} testID={testID} style={[s.row, i > 0 && [s.sep, { borderTopColor: colors.divider }]]}>
       <View style={[s.rowIcon, { backgroundColor: tint }]}>
         <Lucide name={icon as any} size={16} color="#FFFFFF" />
       </View>
@@ -154,10 +157,23 @@ export function LayersSheet({ visible, look, onChange, onClose, satHere, velibHe
     }
     onChange({ ...look, hide: [...h], rames: look.rames == null && !h.size ? null : [...r] });
   };
+  // V13 (10/12, Malo : « ce n'est pas la maquette ») : exactement la maquette A1 — fond gris, cartes blanches, une croix
+  // en haut ; trois vignettes (Plan, Transports, Sombre) ; la vue dans le sélecteur habituel de l'appli (en pilule) ;
+  // tes lignes dans une carte blanche (nom, rames ici, Suivre, interrupteur vert) ; Afficher en pilules ; puis Rames en
+  // direct et Réglages de la carte dans la même carte. Le détail et Satellite sont dans Réglages › Carte (Satellite
+  // reste ici tant qu'il est choisi).
+  const types = MAP_TYPES.filter((ty) => ty !== "satellite" || look.type === "satellite");
+  const thumbW = Math.floor((win.width - 32 - (types.length - 1) * 10) / types.length);
+  const name = (l: Line) => ((l.mode ?? "metro") === "metro" ? `${t("Ligne")} ${l.code}` : `${t(MODE_LABEL[(l.mode ?? "metro") as TransitMode])} ${l.code}`);
+  const close = (
+    <Pressable onPress={onClose} hitSlop={10} accessibilityRole="button" accessibilityLabel={t("Fermer")} testID="layers-close" style={[s.x, { backgroundColor: g.chip }]}>
+      <Lucide name="x" size={17} color={colors.muted} />
+    </Pressable>
+  );
   return (
-    <Sheet visible={visible} title={t("Sur la carte")} onClose={onClose} testID="layers-sheet">
+    <Sheet visible={visible} title={t("Sur la carte")} onClose={onClose} grouped right={close} testID="layers-sheet">
       <View style={s.types}>
-        {MAP_TYPES.map((ty) => {
+        {types.map((ty) => {
           const on = look.type === ty;
           const off = ty === "satellite" && !satHere;
           return (
@@ -168,32 +184,29 @@ export function LayersSheet({ visible, look, onChange, onClose, satHere, velibHe
               accessibilityState={{ selected: on, disabled: off }}
               disabled={off}
               onPress={() => (tick(), onChange({ ...look, type: ty }))}
-              style={[s.type, off && { opacity: 0.4 }]}
+              style={[{ width: thumbW, alignItems: "center", gap: 6 }, off && { opacity: 0.4 }]}
             >
               <View style={[s.thumbRing, { borderColor: on ? colors.brandPrimary : "transparent" }]}>
-                <Thumb type={ty} />
+                <Thumb type={ty} w={thumbW - 9} />
               </View>
-              <Text style={[s.typeName, { color: on ? colors.brandPrimary : colors.muted, fontFamily: on ? fonts.semibold : fonts.regular }]} numberOfLines={1}>
+              <Text style={[s.typeName, { color: on ? colors.brandPrimary : colors.onSurface, fontFamily: on ? fonts.semibold : fonts.regular }]} numberOfLines={1}>
                 {t(TYPE_NAME[ty])}
               </Text>
             </Pressable>
           );
         })}
       </View>
-      {!satHere && look.type !== "satellite" ? <Text style={s.note}>{t("Satellite : en France seulement.")}</Text> : null}
 
       {onView ? (
         <>
           <Text style={s.label}>{t("Vue")}</Text>
-          <View style={[s.seg, { backgroundColor: colors.surfaceSecondary }]}>
-            {([["flat", "À plat"], ["tilt", "En 3D"], ["deep", "Sous la ville"]] as [MapView3, string][]).map(([v, label]) => {
-              const on = (view ?? "flat") === v;
-              return (
-                <Pressable key={v} testID={`layers-view-${v}`} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => (tick(), onView(v))} style={[s.segBtn, on && [s.segOn, { backgroundColor: colors.surface }]]}>
-                  <Text style={[s.segText, { color: on ? colors.onSurface : colors.muted, fontFamily: on ? fonts.semibold : fonts.medium }]}>{t(label)}</Text>
-                </Pressable>
-              );
-            })}
+          <View style={{ marginHorizontal: 16 }}>
+            <Segmented
+              options={[{ value: "flat", label: "À plat" }, { value: "tilt", label: "En 3D" }, { value: "deep", label: "Sous la ville" }] as { value: MapView3; label: string }[]}
+              value={view ?? "flat"}
+              onChange={(v) => (tick(), onView(v))}
+              testID="layers-view"
+            />
           </View>
         </>
       ) : null}
@@ -201,22 +214,23 @@ export function LayersSheet({ visible, look, onChange, onClose, satHere, velibHe
       {list.length ? (
         <>
           <Text style={s.label}>{t("Tes lignes")}</Text>
-          <View style={[s.group, { backgroundColor: colors.surface }]}>
+          <View style={[s.group, { backgroundColor: g.card }]}>
             {list.map((x, i) => {
               const n = rameCount?.[x.key] ?? 0;
+              const sub = n ? t(n > 1 ? `${n} rames ici` : "1 rame ici") : x.mine ? x.label : undefined;
               return (
-                <View key={x.key} style={[s.row, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.divider }, hide.has(x.key) && { opacity: 0.6 }]} testID={`layers-line-${x.key}`}>
+                <View key={x.key} style={[s.row, i > 0 && s.sep, { borderTopColor: colors.divider }, hide.has(x.key) && { opacity: 0.6 }]} testID={`layers-line-${x.key}`}>
                   <LineBadge line={x.line} />
-                  <View style={{ flex: 1 }}>
-                    <Text style={s.rowLabel} numberOfLines={1}>{x.label}</Text>
-                    {n ? <Text style={s.rowSub}>{t(n > 1 ? `${n} rames ici` : "1 rame ici")}</Text> : null}
+                  <View style={{ flex: 1, minWidth: 0 }}>
+                    <Text style={s.rowLabel} numberOfLines={1}>{name(x.line)}</Text>
+                    {sub ? <Text style={s.rowSub} numberOfLines={1}>{sub}</Text> : null}
                   </View>
                   {onFollow ? (
                     <Pressable onPress={() => (tick(), onFollow(x.line))} hitSlop={8} testID={`layers-follow-${x.key}`}>
                       <Text style={[s.follow, { color: colors.brandPrimary }]}>{t("Suivre")}</Text>
                     </Pressable>
                   ) : null}
-                  <Toggle value={!hide.has(x.key)} onChange={() => toggleLine(x.key)} testID={`layers-show-line-${x.key}`} />
+                  <Toggle value={!hide.has(x.key)} onChange={() => toggleLine(x.key)} tint={GREEN} testID={`layers-show-line-${x.key}`} />
                 </View>
               );
             })}
@@ -229,100 +243,79 @@ export function LayersSheet({ visible, look, onChange, onClose, satHere, velibHe
         {modes.map((x) => {
           const on = look.show[x.k];
           return (
-            <Pressable key={x.k} testID={`layers-show-${x.k}`} accessibilityRole="switch" accessibilityState={{ checked: on }} onPress={() => setShow(x.k, !on)} style={[s.chip, { backgroundColor: on ? colors.onSurface : colors.surfaceSecondary }]}>
+            <Pressable key={x.k} testID={`layers-show-${x.k}`} accessibilityRole="switch" accessibilityState={{ checked: on }} onPress={() => setShow(x.k, !on)} style={[s.chip, { backgroundColor: on ? colors.onSurface : g.chip }]}>
               <Text style={[s.chipText, { color: on ? colors.surface : colors.onSurface }]}>{t(x.label === "RER et trains" ? "RER" : x.label)}</Text>
             </Pressable>
           );
         })}
       </View>
-      <View style={[s.group, { backgroundColor: colors.surface, marginTop: 14 }]}>
-        {row("radio", "#FF2D55", "Rames en direct", ramesHere ? `${ramesHere} ${t("ici")}` : undefined, <Toggle value={ramesOn} onChange={(v) => (tick(), onChange({ ...look, rames: v ? null : [] }))} testID="layers-rames" />, 0)}
-        {onDeep && !onView ? row("layers-2", "#8E8E93", "Sous la ville", t("les couloirs et les quais"), <Toggle value={!!deepOn} onChange={(v) => (tick(), onDeep(v))} testID="layers-deep" />, 1) : null}
-      </View>
-
-      <Text style={s.label}>{t("Détail")}</Text>
-      <View style={[s.seg, { backgroundColor: colors.surfaceSecondary }]}>
-        {DETAILS.map((d) => {
-          const on = look.detail === d;
-          return (
-            <Pressable
-              key={d}
-              testID={`layers-detail-${d}`}
-              accessibilityRole="button"
-              accessibilityState={{ selected: on }}
-              onPress={() => (tick(), onChange({ ...look, detail: d }))}
-              style={[s.segBtn, on && [s.segOn, { backgroundColor: colors.surface }]]}
-            >
-              <Text style={[s.segText, { color: on ? colors.onSurface : colors.muted, fontFamily: on ? fonts.semibold : fonts.medium }]}>{t(DETAIL_NAME[d])}</Text>
-            </Pressable>
-          );
-        })}
-      </View>
-      <Text style={s.note}>{t(look.detail === "simple" ? "Les lignes et les grandes stations, sans le reste." : look.detail === "all" ? "Tout : les lieux, les numéros des rues et les lignes de bus." : "Les rues, les lieux connus et toutes les stations.")}</Text>
-      {onSettings ? (
-        <View style={[s.group, { backgroundColor: colors.surface, marginTop: 14 }]}>
-          {row("settings", "#8E8E93", "Réglages de la carte", undefined, <Lucide name="chevron-right" size={18} color={colors.muted} />, 0, onSettings, "layers-settings")}
+      <View style={[s.group, { backgroundColor: g.card, marginTop: 18 }]}>
+        <View style={s.row}>
+          <Text style={[s.rowLabel, { flex: 1 }]}>{t("Rames en direct")}</Text>
+          <Toggle value={ramesOn} onChange={(v) => (tick(), onChange({ ...look, rames: v ? null : [] }))} tint={GREEN} testID="layers-rames" />
         </View>
-      ) : null}
+        {onDeep && !onView ? (
+          <View style={[s.row, s.sep, { borderTopColor: colors.divider }]}>
+            <Text style={[s.rowLabel, { flex: 1 }]}>{t("Sous la ville")}</Text>
+            <Toggle value={!!deepOn} onChange={(v) => (tick(), onDeep(v))} tint={GREEN} testID="layers-deep" />
+          </View>
+        ) : null}
+        {onSettings ? row("settings", "#8E8E93", "Réglages de la carte", undefined, <Lucide name="chevron-right" size={18} color={colors.muted} />, 1, onSettings, "layers-settings") : null}
+      </View>
     </Sheet>
   );
 }
 
 // ------------------------------------------------------------------ les vignettes, dessinées (aucune image à charger)
-function Thumb({ type }: { type: MapType }) {
-  const box = { width: 72, height: 54, borderRadius: 12, overflow: "hidden" as const };
-  if (type === "plans")
-    return (
-      <View style={[box, { backgroundColor: "#F5F2EA" }]}>
-        <View style={{ position: "absolute", left: -6, right: -6, top: 30, height: 18, backgroundColor: "#AED3F2", transform: [{ rotate: "-8deg" }] }} />
-        <View style={{ position: "absolute", left: 6, top: 6, width: 22, height: 16, borderRadius: 4, backgroundColor: "#D5E7C6" }} />
-        <View style={{ position: "absolute", left: 40, top: -4, width: 5, height: 64, backgroundColor: "#FFFFFF", transform: [{ rotate: "14deg" }] }} />
-        <View style={{ position: "absolute", left: -4, top: 22, width: 84, height: 4, backgroundColor: "#FFFFFF" }} />
-      </View>
-    );
-  if (type === "transport")
-    return (
-      <View style={[box, { backgroundColor: "#F4F4F2" }]}>
-        <View style={{ position: "absolute", left: 18, top: -10, width: 6, height: 80, borderRadius: 3, backgroundColor: "#00814F", transform: [{ rotate: "38deg" }] }} />
-        <View style={{ position: "absolute", left: 38, top: -10, width: 6, height: 80, borderRadius: 3, backgroundColor: "#6ECA97", transform: [{ rotate: "38deg" }] }} />
-        <View style={{ position: "absolute", left: 30, top: 20, width: 12, height: 12, borderRadius: 6, backgroundColor: "#FFFFFF", borderWidth: 2, borderColor: "#1C1C1E" }} />
-      </View>
-    );
+function Thumb({ type, w }: { type: MapType; w: number }) {
+  const h = Math.round(w * 0.62);
+  const box = { width: w, height: h, borderRadius: 11, overflow: "hidden" as const };
+  // un bout de plan : des rues, un parc, une grande avenue, et la ligne qui traverse avec sa station
+  const pal =
+    type === "plans"
+      ? { bg: "#F3EDE1", street: "#FFFFFF", big: "#F6D58A", park: "#CFE5BD", water: "#B7D7F0", line: "#007852", edge: "#FFFFFF" }
+      : type === "transport"
+        ? { bg: "#EEEEEC", street: "#FFFFFF", big: "#E2E2DF", park: "#E4E8E1", water: "#D9DEE3", line: "#5B5B5B", edge: "#FFFFFF" }
+        : { bg: "#24262B", street: "#33363C", big: "#40434A", park: "#283229", water: "#1C2C3D", line: "#5FC9A2", edge: "#24262B" };
   if (type === "satellite")
     return (
       <View style={[box, { backgroundColor: "#4E5D3C" }]}>
-        <View style={{ position: "absolute", left: 30, top: 0, width: 50, height: 30, backgroundColor: "#6B6A5A" }} />
-        <View style={{ position: "absolute", left: -6, right: -6, top: 36, height: 12, backgroundColor: "#2F4A57", transform: [{ rotate: "-6deg" }] }} />
-        <View style={{ position: "absolute", left: 26, top: -4, width: 3, height: 64, backgroundColor: "rgba(255,255,255,0.45)", transform: [{ rotate: "10deg" }] }} />
+        <View style={{ position: "absolute", left: w * 0.4, top: 0, width: w * 0.7, height: h * 0.55, backgroundColor: "#6B6A5A" }} />
+        <View style={{ position: "absolute", left: -6, right: -6, top: h * 0.66, height: h * 0.2, backgroundColor: "#2F4A57", transform: [{ rotate: "-6deg" }] }} />
+        <View style={{ position: "absolute", left: w * 0.55, top: -10, width: 6, height: h + 20, borderRadius: 3, backgroundColor: "#5FC9A2", transform: [{ rotate: "10deg" }] }} />
       </View>
     );
   return (
-    <View style={[box, { backgroundColor: "#1D1E21" }]}>
-      <View style={{ position: "absolute", left: -6, right: -6, top: 32, height: 14, backgroundColor: "#15324D", transform: [{ rotate: "-8deg" }] }} />
-      <View style={{ position: "absolute", left: 40, top: -4, width: 5, height: 64, backgroundColor: "#46474D", transform: [{ rotate: "14deg" }] }} />
-      <View style={{ position: "absolute", left: -4, top: 20, width: 84, height: 3, backgroundColor: "#3A3B40" }} />
+    <View style={[box, { backgroundColor: pal.bg }]}>
+      <View style={{ position: "absolute", left: w * 0.06, top: h * 0.1, width: w * 0.28, height: h * 0.3, borderRadius: 4, backgroundColor: pal.park }} />
+      <View style={{ position: "absolute", left: -10, right: -10, top: h * 0.74, height: h * 0.16, backgroundColor: pal.water, transform: [{ rotate: "-7deg" }] }} />
+      {[0.22, 0.52].map((y) => (
+        <View key={y} style={{ position: "absolute", left: -10, width: w + 20, top: h * y, height: 3, backgroundColor: pal.street, transform: [{ rotate: "-4deg" }] }} />
+      ))}
+      {[0.2, 0.78].map((x) => (
+        <View key={x} style={{ position: "absolute", top: -10, height: h + 20, left: w * x, width: 3, backgroundColor: pal.street, transform: [{ rotate: "12deg" }] }} />
+      ))}
+      <View style={{ position: "absolute", left: -10, width: w + 20, top: h * 0.38, height: 5, backgroundColor: pal.big, transform: [{ rotate: "9deg" }] }} />
+      <View style={{ position: "absolute", left: w * 0.52, top: -12, width: 8, height: h + 24, borderRadius: 4, backgroundColor: pal.line, borderWidth: 1.5, borderColor: pal.edge, transform: [{ rotate: "16deg" }] }} />
+      <View style={{ position: "absolute", left: w * 0.52 - 3, top: h * 0.12, width: 13, height: 13, borderRadius: 7, backgroundColor: "#FFFFFF", borderWidth: 2.5, borderColor: pal.line }} />
     </View>
   );
 }
 
 const useStyles = makeStyles((c) => ({
-  types: { flexDirection: "row", justifyContent: "space-between", paddingHorizontal: 16, paddingTop: 4 },
+  types: { flexDirection: "row", justifyContent: "space-between", paddingHorizontal: 16, paddingTop: 6 },
   group: { marginHorizontal: 16, borderRadius: 14, overflow: "hidden" },
-  row: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 50, paddingHorizontal: 14, paddingVertical: 6 },
+  row: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 52, paddingHorizontal: 16, paddingVertical: 7 },
+  sep: { borderTopWidth: StyleSheet.hairlineWidth },
   rowIcon: { width: 29, height: 29, borderRadius: 8, alignItems: "center", justifyContent: "center" },
-  rowLabel: { fontFamily: fonts.regular, fontSize: 16.5, color: c.onSurface },
-  rowSub: { fontFamily: fonts.regular, fontSize: 13, color: c.muted },
-  follow: { fontFamily: fonts.semibold, fontSize: 14.5, marginRight: 6 },
-  type: { alignItems: "center", gap: 6, width: 78 },
-  thumbRing: { borderWidth: 2.5, borderRadius: 15, padding: 1.5 },
-  typeName: { fontSize: 13 },
-  label: { fontFamily: fonts.semibold, fontSize: 13, color: c.muted, textTransform: "uppercase", letterSpacing: 0.4, paddingHorizontal: 20, marginTop: 22, marginBottom: 10 },
+  rowLabel: { fontFamily: fonts.regular, fontSize: 17, color: c.onSurface },
+  rowSub: { fontFamily: fonts.regular, fontSize: 13, color: c.muted, marginTop: 1 },
+  follow: { fontFamily: fonts.medium, fontSize: 16, marginRight: 8 },
+  thumbRing: { borderWidth: 2.5, borderRadius: 14, padding: 2 },
+  typeName: { fontSize: 15 },
+  label: { fontFamily: fonts.regular, fontSize: 13, color: c.muted, textTransform: "uppercase", letterSpacing: 0.2, paddingHorizontal: 20, marginTop: 22, marginBottom: 8 },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 8, paddingHorizontal: 16 },
-  chip: { flexDirection: "row", alignItems: "center", gap: 5, height: 40, paddingHorizontal: 16, borderRadius: 14 },
+  chip: { height: 38, paddingHorizontal: 16, borderRadius: 19, alignItems: "center", justifyContent: "center" },
   chipText: { fontFamily: fonts.semibold, fontSize: 16 },
-  seg: { flexDirection: "row", marginHorizontal: 16, borderRadius: 14, padding: 3 },
-  segBtn: { flex: 1, height: 38, borderRadius: 11, alignItems: "center", justifyContent: "center" },
-  segOn: { elevation: 2, shadowColor: "#000", shadowOpacity: 0.1, shadowRadius: 4, shadowOffset: { width: 0, height: 1 } },
-  segText: { fontSize: 16 },
-  note: { fontFamily: fonts.regular, fontSize: 13, color: c.muted, paddingHorizontal: 20, marginTop: 10, marginBottom: 4 },
+  x: { width: 30, height: 30, borderRadius: 15, alignItems: "center", justifyContent: "center" },
 }));

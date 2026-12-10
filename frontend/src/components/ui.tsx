@@ -122,7 +122,7 @@ export function SelectionCircle({ selected }: { selected: boolean }) {
   );
 }
 
-export function Toggle({ value, onChange, testID }: { value: boolean; onChange: (v: boolean) => void; testID: string }) {
+export function Toggle({ value, onChange, testID, tint }: { value: boolean; onChange: (v: boolean) => void; testID: string; tint?: string }) {
   const { colors } = useTheme();
   const s = useStyles();
   const x = useRef(new Animated.Value(value ? 20 : 0)).current;
@@ -140,7 +140,7 @@ export function Toggle({ value, onChange, testID }: { value: boolean; onChange: 
       accessibilityState={{ checked: value }}
       style={s.toggleHit}
     >
-      <View style={[s.track, { backgroundColor: value ? colors.brandPrimary : colors.toggleOff }]}>
+      <View style={[s.track, { backgroundColor: value ? tint ?? colors.brandPrimary : colors.toggleOff }]}>
         <Animated.View style={[s.thumb, { transform: [{ translateX: x }] }]} />
       </View>
     </Pressable>
