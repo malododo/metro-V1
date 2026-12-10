@@ -1425,21 +1425,31 @@ void drawQuai(JsonDocument& d) {
   gBatOnInk = true;
   if (!n) { line(PX, BAND + 70, W - 2 * PX, "Aucun transport choisi", F_R18); return; }
   int avail = H - BAND - 10 - (reserve ? reserve - 6 : 0);
-  int rh = avail / (n < 3 ? 3 : n);  // deux lignes : des rangées comme pour trois (le bas reste libre)
-  if (rh > 110) rh = 110;
+  // V13 (Malo : « l'écran ne prend pas toute la place ») : les rangées se partagent toute la hauteur ; grandes (une ou deux
+  // lignes), les minutes en plus grand et, sous le terminus, la station et les passages suivants
+  int rh = avail / n;
+  bool tall = rh >= 150, huge = rh >= 300;
   for (int i = 0; i < n; i++) {
     JsonObject e = es[i];
     bool ok = entryOkE(e);
-    int y = BAND + i * rh, cy = y + rh / 2;
-    int bw = badge(PX, cy, 20, e["line"]["code"] | "?", e["line"]["mode"] | "metro") + 18;
+    int y = BAND + i * rh, cy = y + rh / 2 - (tall ? 12 : 0);
+    int bw = badge(PX, cy, tall ? 24 : 20, e["line"]["code"] | "?", e["line"]["mode"] | "metro") + 18;
     JsonArray f = e["following"];
     String nxt = ok && f.size() ? String(f[0].as<const char*>()) : String("");
-    const int NEXT_W = 96, MIN_W = 120;
+    const int NEXT_W = 96, MIN_W = tall ? (huge ? 220 : 160) : 120;
     line(PX + bw, cy + 9, W - 2 * PX - bw - NEXT_W - MIN_W, upperFr(destOf(e)), F_B24);
     String num = ok ? minNum(e) : String("-");
-    text(W - PX - NEXT_W, cy + 21, num.c_str(), u8g2_font_logisoso42_tf, true);
+    if (huge) text(W - PX - NEXT_W, cy + 46, num.c_str(), u8g2_font_logisoso92_tn, true);
+    else if (tall) text(W - PX - NEXT_W, cy + 29, num.c_str(), u8g2_font_logisoso58_tf, true);
+    else text(W - PX - NEXT_W, cy + 21, num.c_str(), u8g2_font_logisoso42_tf, true);
     if (nxt.length()) line(W - PX - NEXT_W + 16, cy + 9, NEXT_W - 16, nxt, F_B18, true);
-    display.fillRect(PX, y + rh - 2, W - 2 * PX, 3, INK);
+    if (tall) {
+      String st = String((const char*)(e["station"] | ""));
+      String then = thenOf(e, 2);
+      String sub = st + (st.length() && then.length() ? "  ·  " : "") + then;
+      if (sub.length()) line(PX + bw, cy + 46, W - 2 * PX - bw - NEXT_W - MIN_W, sub, F_R18);
+    }
+    if (i < n - 1 || !tall) display.fillRect(PX, y + rh - 2, W - 2 * PX, 3, INK);
   }
 }
 

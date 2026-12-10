@@ -1255,19 +1255,28 @@ function Quai(c: Ctx, widgets: ResolvedWidget[], bands: Bands = {}) {
   ];
   if (!n) return [...out, T(c, PX, BAND + 70, "Aucun transport choisi", "R18", { w: 600 })];
   const avail = SCREEN_H - BAND - 10 - (reserve ? reserve - 6 : 0);
-  const rh = Math.min(110, Math.floor(avail / Math.max(3, n)));
+  // V13 : les rangées se partagent toute la hauteur ; grandes, les minutes plus grandes et la station sous le terminus
+  const rh = Math.floor(avail / n);
+  const tall = rh >= 150, huge = rh >= 300;
   es.slice(0, n).forEach((e, i) => {
     const good = ok(e);
-    const y = BAND + i * rh, cy = y + Math.floor(rh / 2);
+    const y = BAND + i * rh, cy = y + Math.floor(rh / 2) - (tall ? 12 : 0);
     const code = e.line?.code ?? "?";
-    out.push(Badge(c, PX, cy, 20, code, mode(e)));
-    const bw = badgeW(20, code, mode(e)) + 18;
-    const NEXT_W = 96, MIN_W = 120;
+    const br = tall ? 24 : 20;
+    out.push(Badge(c, PX, cy, br, code, mode(e)));
+    const bw = badgeW(br, code, mode(e)) + 18;
+    const NEXT_W = 96, MIN_W = tall ? (huge ? 220 : 160) : 120;
     out.push(T(c, PX + bw, cy + 9, destOf(e).toUpperCase(), "B24", { w: W - 2 * PX - bw - NEXT_W - MIN_W }));
-    out.push(T(c, W - PX - NEXT_W, cy + 21, good ? minNum(e) : "-", "N42", { w: 200, align: "right" }));
+    out.push(T(c, W - PX - NEXT_W, cy + (huge ? 46 : tall ? 29 : 21), good ? minNum(e) : "-", huge ? "N92" : tall ? "N58" : "N42", { w: 260, align: "right" }));
     const nxt = good && (e.following ?? []).length ? (e.following ?? [])[0] : "";
     if (nxt) out.push(T(c, W - PX, cy + 9, nxt, "B18", { w: NEXT_W - 16, align: "right" }));
-    out.push(box(c, PX, y + rh - 2, W - 2 * PX, 3));
+    if (tall) {
+      const st = e.station ?? "";
+      const then = thenOf(e, 2);
+      const sub = st + (st && then ? "  ·  " : "") + then;
+      if (sub) out.push(T(c, PX + bw, cy + 46, sub, "R18", { w: W - 2 * PX - bw - NEXT_W - MIN_W }));
+    }
+    if (i < n - 1 || !tall) out.push(box(c, PX, y + rh - 2, W - 2 * PX, 3));
   });
   return out;
 }
@@ -1381,8 +1390,10 @@ function Board(c: Ctx, widgets: ResolvedWidget[], bands: Bands = {}) {
   }
   if (n === 2) {
     const rh = Math.floor(avail / 2);
+    // V13 : le bloc de chaque rangée centré dans sa hauteur (comme l'objet)
+    const off = rh > 150 ? Math.floor((rh - 120) / 2) - 22 : 0;
     es.slice(0, 2).forEach((e, i) => {
-      const y = top + i * rh;
+      const y = top + i * rh + off;
       const good = ok(e);
       const RIGHT = 230;
       const code = e.line?.code ?? "?";
@@ -1394,7 +1405,7 @@ function Board(c: Ctx, widgets: ResolvedWidget[], bands: Bands = {}) {
       if (then) out.push(T(c, PX, y + 132, then, "R18", { w: W - 2 * PX - RIGHT }));
       out.push(T(c, W - PX, y + 100, good ? (minUnit(e) ? <>{e.minutes}{S(c, " min", "B24")}</> : minNum(e)) : "-", "N58", { w: RIGHT, align: "right" }));
       if (good && e.time) out.push(T(c, W - PX, y + 136, `à ${e.time}`, "R18", { w: RIGHT, align: "right" }));
-      if (i === 0) out.push(hline(c, PX, y + rh - 1, W - 2 * PX));
+      if (i === 0) out.push(hline(c, PX, top + rh - 1, W - 2 * PX));
     });
     return out;
   }

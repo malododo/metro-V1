@@ -1753,10 +1753,12 @@ void drawBoard(JsonDocument& d) {
   }
   if (n == 2) {  // deux grandes rangées
     int rh = avail / 2;
+    // V13 (Malo : « l'écran ne prend pas toute la place ») : le bloc de chaque rangée (≈ 120 px) centré dans sa hauteur
+    int off = rh > 150 ? (rh - 120) / 2 - 22 : 0;
     for (int i = 0; i < 2; i++) {
       JsonObject e = es[i];
       bool ok = entryOkE(e);
-      int y = top + i * rh;
+      int y = top + i * rh + off;
       const int RIGHT = 230;
       int bw = badge(PX, y + 44, 22, e["line"]["code"] | "?", e["line"]["mode"] | "metro") + 16;
       int tw = W - 2 * PX - bw - RIGHT;
@@ -1769,7 +1771,7 @@ void drawBoard(JsonDocument& d) {
       text(W - PX - unitW, y + 100, num.c_str(), u8g2_font_logisoso58_tf, true);
       if (*minUnit(e)) text(W - PX, y + 100, "min", F_B24, true);
       if (ok && !e["time"].isNull()) text(W - PX, y + 136, (String("à ") + (const char*)(e["time"] | "")).c_str(), F_R18, true);
-      if (i == 0) display.fillRect(PX, y + rh - 1, W - 2 * PX, 1, INK);
+      if (i == 0) display.fillRect(PX, top + rh - 1, W - 2 * PX, 1, INK);
     }
     return;
   }
