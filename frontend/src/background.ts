@@ -9,7 +9,7 @@ import * as TaskManager from "expo-task-manager";
 import { Platform } from "react-native";
 
 import { syncAgenda } from "@/src/agenda";
-import { alertLabels, api, DashboardView, Device, ensureDeviceId } from "@/src/api";
+import { alertLabels, api, DashboardView, Device, ensureDeviceId, fetchJourney, TripPlan } from "@/src/api";
 import { scheduleBirthdays } from "@/src/birthdays";
 import { loadLang, t } from "@/src/i18n";
 import { loadNotifPrefs, notifyNow } from "@/src/notify";
@@ -107,6 +107,54 @@ async function eveningTraffic(view: DashboardView | null) {
   await storage.setItem("eve_notified", JSON.stringify(seen));
 }
 
+// V13 (point 32) · « Silence si tout va bien » : le réveil de trajet a sonné plus tôt (le serveur a vu la ligne
+// perturbée) : une seule alerte, avec la solution déjà prête. Rien quand tout va bien.
+export function wakeAlertText(a: { plan?: TripPlan | null }): string | null {
+  const p = a.plan;
+  if (!p || !p.advance) return null;
+  const why = p.reason?.line ? t(`La ${p.reason.line} : ${p.reason.text}.`) : p.reason?.text ? `${t(p.reason.text)}.` : "";
+  return `${why} ${t(`Ton réveil a sonné ${p.advance} min plus tôt : pars à ${p.dep}, ${p.lines_text}. Arrivée sûre avant ${p.safe_by}.`)}`.trim();
+}
+async function tripWakeAlert(view: DashboardView | null) {
+  if (!view?.alarms?.length) return;
+  const today = localDayKey();
+  for (const a of view.alarms) {
+    const text = wakeAlertText(a);
+    if (!text || a.plan?.day !== today) continue;
+    const key = `trip_wake_notified_${a.id ?? "trip"}`;
+    if (String(await storage.getItem(key, "")) === today) continue;
+    await notifyNow("OptiGo", text, "traffic", { url: "/itineraire" }, { always: true });
+    await storage.setItem(key, today);
+  }
+}
+
+// V13 (point 32) · « Si le trajet change » (Prévenir) : le trajet regardé de nouveau ; une alerte si le départ bouge
+// de 3 min ou plus, ou si une de ses lignes est perturbée. Une fois parti (ou l'heure passée), on arrête.
+async function tripWatch() {
+  let w: { from?: { id: string; name: string }; to?: { id: string; name: string }; dep_ts: number; lines: string[]; dest: string; sent?: boolean } | null = null;
+  try {
+    w = JSON.parse(String(await storage.getItem("trip_watch_v1", "null")));
+  } catch {}
+  if (!w || !w.from || !w.to) return;
+  const now = Date.now() / 1000;
+  if (now > w.dep_ts + 120) return storage.removeItem("trip_watch_v1");
+  if (w.sent || w.dep_ts - now > 3 * 3600) return;
+  const r = await fetchJourney(w.from.id, w.to.id, w.from.name, w.to.name, { at: new Date((w.dep_ts - 600) * 1000) }).catch(() => null);
+  const js = r?.journeys ?? [];
+  if (!js.length) return;
+  const sig = (j: (typeof js)[number]) => j.legs.filter((l) => l.kind === "ride").map((l) => (l.kind === "ride" ? l.line.code : "")).join(">");
+  const same = js.filter((j) => sig(j) === w!.lines.join(">")).sort((a, b) => Math.abs(a.dep_ts - w!.dep_ts) - Math.abs(b.dep_ts - w!.dep_ts))[0];
+  const hit = same?.legs.find((l) => l.kind === "ride" && l.disruption);
+  const moved = same ? Math.round((same.dep_ts - w.dep_ts) / 60) : null;
+  let text: string | null = null;
+  if (hit && hit.kind === "ride") text = t(`La ${hit.line.code} est perturbée : ${String(hit.disruption).slice(0, 120)}`);
+  else if (!same) text = t(`Ton trajet vers ${w.dest} n’est plus proposé : regarde les autres trajets.`);
+  else if (moved != null && Math.abs(moved) >= 3) text = t(`Ton trajet vers ${w.dest} change : départ ${same.dep} au lieu de ${new Date(w.dep_ts * 1000).getHours()}:${String(new Date(w.dep_ts * 1000).getMinutes()).padStart(2, "0")}.`);
+  if (!text) return;
+  await notifyNow(t("Le trajet change"), text, "traffic", { url: "/itineraire" }, { always: true });
+  await storage.setItem("trip_watch_v1", JSON.stringify({ ...w, sent: true }));
+}
+
 let running: Promise<void> | null = null;
 // Tout remettre à jour. `view` : le tableau de bord déjà chargé par l'appli (sinon on le demande au serveur).
 // fromTask : appelé par la tâche de fond (WorkManager), appli fermée.
@@ -128,6 +176,8 @@ export function syncAll(view?: DashboardView | null, fromTask = false) {
       await syncAgenda().catch(() => undefined);
       if (dev) await scheduleBirthdays(dev.birthdays ?? []).catch(() => undefined);
       await morningTraffic(dev, v).catch(() => undefined);
+      await tripWakeAlert(v).catch(() => undefined);
+      await tripWatch().catch(() => undefined);
       await eveningTraffic(v).catch(() => undefined);
       if (v) await refreshWidget(v).catch(() => undefined);
     } finally {

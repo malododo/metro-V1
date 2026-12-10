@@ -184,7 +184,35 @@ export type Alarm = {
   once?: string | null; // 6.0 : « AAAA-MM-JJ » : une seule fois (réveil d'un trajet)
   next?: string | null;
   next_in_minutes?: number | null;
+  trip?: TripAlarm | null; // V13 (point 32) : réveil de trajet
+  plan?: TripPlan | null; // calculé par le serveur : le plan du jour (tripplan.py)
 };
+// V13 (point 32) : « arriver à Travail à 9:00, prêt en 45 min » — le serveur règle le réveil chaque matin
+export type TripAlarm = { from_id: string; from_name: string; to_id: string; to_name: string; arrive_by: string; prep: number; max_advance: number; on_object: boolean; who?: string };
+export type TripPlan = {
+  day: string;
+  ring: string;
+  ring_hm: string;
+  advance: number; // minutes plus tôt que l'heure réglée (0 : jour normal)
+  dep_ts: number;
+  arr_ts: number;
+  safe_by_ts: number;
+  dep: string;
+  arr: string;
+  safe_by: string;
+  verdict: "sur" | "juste" | null;
+  days: number;
+  lines: { code: string; color: string; text_color: string; mode: TransitMode }[];
+  lines_text: string;
+  from: string;
+  to_name: string;
+  tight: boolean;
+  reason: { line: string; text: string } | null;
+};
+export async function fetchTripPlan(o: { from: { id: string; name: string }; to: { id: string; name: string }; arriveBy: string; day: string; prep: number; maxAdvance?: number }) {
+  const q = new URLSearchParams({ from_id: o.from.id, to_id: o.to.id, from_name: o.from.name, to_name: o.to.name, arrive_by: o.arriveBy, day: o.day, prep: String(o.prep), max_advance: String(o.maxAdvance ?? 20) });
+  return api<{ plan: TripPlan | null; journey: Journey | null; journeys: Journey[]; demo?: boolean }>(`/trip_plan?${q.toString()}`);
+}
 export const DEFAULT_ALARM: Alarm = { id: "a1", label: "", enabled: false, time: "07:00", days: [0, 1, 2, 3, 4], snooze_minutes: 9, gentle: true, traffic_advance: 0 };
 export const MAX_ALARMS = 4;
 export const TRAFFIC_ADVANCE_OPTIONS = [0, 10, 15, 20, 30];
@@ -1721,9 +1749,10 @@ export type JourneyLeg =
       stops: number;
       stop_list?: JourneyStop[];
       disruption?: string | null;
+      path?: [number, number][] | null; // V13 (point 32) : le tracé pour la carte ([lon, lat])
       position?: RamePosition;
     }
-  | { kind: "walk"; minutes: number; to?: string }
+  | { kind: "walk"; minutes: number; to?: string; path?: [number, number][] | null }
   | { kind: "wait"; minutes: number };
 // V13 (point 32) : la ponctualité relevée par le serveur (backend/reliability.py). verdict null : moins de 5 jours relevés.
 export type JourneySafe = {

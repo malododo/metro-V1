@@ -46,6 +46,7 @@ import music  # V10 : « En écoute » lu chez Spotify / Last.fm par le serveur
 import alarms as alarm_logic  # 10.0 : réveils (signature lue par l'objet, réveil « Téléphone », écran au réveil…)
 import reliability  # V13 (point 32) : la ponctualité relevée de chaque ligne
 import tripplan  # V13 (point 32) : le réveil de trajet
+import departs  # V13 (point 32) : le panneau de départ de l'objet, et la maison
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
@@ -76,7 +77,9 @@ async def lifespan(_app):
     await db.perf.create_index("at", expireAfterSeconds=60 * 86400)
     # V13 (point 32) : la ponctualité relevée de chaque ligne, 60 jours
     await db.punctuality.create_index("at", expireAfterSeconds=reliability.KEEP_DAYS * 86400)
-    await db.punctuality.create_index([("station", 1), ("line", 1), ("day", 1)])  # V13 : les bancs d'essai de la carte, 60 jours
+    await db.punctuality.create_index([("station", 1), ("line", 1), ("day", 1)])
+    await db.home_trips.create_index("until", expireAfterSeconds=0)  # « Prévenir la maison » : effacé après l'arrivée
+    await db.home_trips.create_index("device_id")  # V13 : les bancs d'essai de la carte, 60 jours
     await account_secret()
     # V11 (fluidité du serveur) : pendant les longs calculs faits à part (tracés, stations), la boucle qui répond aux
     # téléphones reprend la main plus souvent (5 ms par défaut : les réponses simples attendaient derrière eux)
@@ -227,6 +230,16 @@ class Place(BaseModel):
 
 
 MAX_PLACES = 8
+
+
+class HouseSettings(BaseModel):
+    """V13 (point 32) · Réglages › La maison : ce que l'objet de l'entrée montre pour toute la maison."""
+    morning: bool = True                 # les départs du matin de chacun
+    start: str = Field(default="07:00", pattern=HHMM_PATTERN)
+    end: str = Field(default="09:00", pattern=HHMM_PATTERN)
+    days: List[int] = Field(default_factory=lambda: [0, 1, 2, 3, 4])
+    incoming: bool = True                # qui rentre (« Prévenir la maison »)
+    beep: bool = False                   # l'objet sonne une fois au départ
 
 
 class TripAlarm(BaseModel):
@@ -766,6 +779,7 @@ class Device(BaseDocument):
     alarm: Alarm = Field(default_factory=Alarm)  # ancien champ : copie du premier réveil, gardé pour compatibilité
     alarms: List[Alarm] = Field(default_factory=lambda: [Alarm()], max_length=MAX_ALARMS)
     trip_plans: dict[str, dict] = Field(default_factory=dict)  # V13 (point 32) : le plan du jour de chaque réveil de trajet
+    house: HouseSettings = Field(default_factory=HouseSettings)  # V13 (point 32) : la maison
     screen_schedule: ScreenSchedule = Field(default_factory=ScreenSchedule)
     screen_override_until: Optional[str] = None  # écran choisi à la main : prioritaire sur le planning jusqu'à cette date
     message: Optional[Message] = None
@@ -900,6 +914,7 @@ class DeviceUpdate(BaseModel):
     night_skip_minutes: Optional[int] = Field(default=None, ge=0, le=120)  # V13 : la nuit, montrer l'écran n minutes (0 : fin)
     alarm: Optional[Alarm] = None  # ancien format : remplace le premier réveil
     alarms: Optional[List[Alarm]] = Field(default=None, max_length=MAX_ALARMS)
+    house: Optional[HouseSettings] = None  # V13 (point 32) : Réglages › La maison
     screen_schedule: Optional[ScreenSchedule] = None
     message_text: Optional[str] = Field(default=None, max_length=80)  # "" = effacer
     message_minutes: Optional[int] = Field(default=None, ge=1, le=1440)
@@ -3204,7 +3219,7 @@ async def update_device(device_id: str, body: DeviceUpdate, request: Request = N
               "agenda_on_screen", "away_alarms", "firmware_update", "screen_font", "transport_style", "london_light", "gare", "battery_style",
               "battery_percent", "sound", "message_daily", "quote_of_day", "photo_when", "screen_text", "light_sensor",
               "music_band", "music_seconds", "card_style", "home_cards", "photo_start", "photo_end", "follow_phone_alarm", "home_enabled", "mail_on",
-              "messages_on", "messages_text", "info_alerts", "info_lead", "bold_digits", "labo_fireflies", "labo_ink"):
+              "messages_on", "messages_text", "info_alerts", "info_lead", "bold_digits", "labo_fireflies", "labo_ink", "house"):
         if getattr(body, k) is not None:
             setattr(dev, k, getattr(body, k))
     # 10.0 : la taille à 6 crans tient aussi l'ancien réglage à jour (lu par le programme n°23 et les anciennes appli) ;
@@ -3241,6 +3256,12 @@ async def update_device(device_id: str, body: DeviceUpdate, request: Request = N
             # du réveil « Téléphone » restent ceux reçus du téléphone (avant, l'objet sonnait à l'ancienne heure)
             new_alarms = [Alarm(**a) for a in alarm_logic.merge_phone_alarm(alarm_logic.as_dicts(dev.alarms),
                                                                              alarm_logic.as_dicts(new_alarms))]
+        # V13 (point 32) : un réveil de trajet changé (ou retiré) refait son plan du jour
+        old_trips = {a.id: (a.trip.model_dump() if a.trip else None) for a in dev.alarms}
+        for a in new_alarms:
+            if old_trips.get(a.id) != (a.trip.model_dump() if a.trip else None) or a.time != next((x.time for x in dev.alarms if x.id == a.id), a.time):
+                dev.trip_plans.pop(a.id, None)
+        dev.trip_plans = {k: v for k, v in dev.trip_plans.items() if any(a.id == k and a.trip for a in new_alarms)}
         dev.alarms = new_alarms
         dev.alarm = new_alarms[0] if new_alarms else Alarm()
     if body.clean_now:
@@ -5378,6 +5399,15 @@ class TripLegIn(BaseModel):
     dep_ts: Optional[int] = None
     arr_ts: Optional[int] = None
     car: Optional[str] = Field(default=None, max_length=40)  # « Montez en queue (voiture 4 sur 5) »
+    stops: List["TripStopIn"] = Field(default_factory=list, max_length=40)  # V13 : où en est le train (« entre Anvers et Pigalle »)
+
+
+class TripStopIn(BaseModel):
+    name: str = Field(default="", max_length=40)
+    ts: int = Field(ge=0, le=4_102_444_800)
+
+
+TripLegIn.model_rebuild()
 
 
 class TripIn(BaseModel):
@@ -5388,6 +5418,13 @@ class TripIn(BaseModel):
     dep_ts: int = Field(ge=0, le=4_102_444_800)
     arr_ts: int = Field(ge=0, le=4_102_444_800)
     legs: List[TripLegIn] = Field(default_factory=list, max_length=8)
+    safe_by_ts: Optional[int] = Field(default=None, ge=0, le=4_102_444_800)  # V13 (point 32) : l'arrivée sûre
+    verdict: Optional[Literal["sur", "juste"]] = None
+    panel: bool = False  # V13 : l'objet en fait son panneau de départ (programme 56 et plus)
+    next_dep_ts: Optional[int] = Field(default=None, ge=0, le=4_102_444_800)  # le train d'après (« sinon 8:19 »)
+    next_arr_ts: Optional[int] = Field(default=None, ge=0, le=4_102_444_800)
+    next_ok: bool = False  # le train d'après arrive encore à l'heure sûre
+    who: str = Field(default="", max_length=30)  # « Prévenir la maison » : qui rentre
 
 
 @api_router.put("/devices/{device_id}/trip")
@@ -5400,6 +5437,74 @@ async def put_trip(device_id: str, body: TripIn, request: Request = None, x_pin:
     # un nouveau trajet n'hérite pas du lien partagé du précédent (le lien d'avant s'éteint)
     await db.trips.update_one({"_id": dev.device_id}, {"$set": doc, "$unset": {"share": ""}}, upsert=True)
     return {"ok": True, "trip": trip_view(doc, int(time.time()))}
+
+
+class HomeTripIn(TripIn):
+    who: str = Field(default="", max_length=30)
+
+
+@api_router.put("/devices/{device_id}/home_trip")
+async def put_home_trip(device_id: str, body: HomeTripIn, request: Request = None, x_pin: Optional[str] = Header(default=None)):
+    """V13 (point 32) · « Prévenir la maison » : le trajet vers Maison, montré par l'objet de l'entrée (« Léa arrive à
+    17:52 ») jusqu'à l'arrivée. Un par personne ; s'efface tout seul 10 min après l'arrivée."""
+    dev = await load_device(device_id, request)
+    check_pin(dev, x_pin)
+    if body.arr_ts < body.dep_ts:
+        raise HTTPException(422, "Arrival before departure")
+    who = (body.who or "").strip() or "Quelqu'un"
+    doc = {**body.model_dump(by_alias=True), "who": who, "device_id": dev.device_id, "shared_ts": int(time.time()),
+           "until": datetime.fromtimestamp(body.arr_ts + 600, timezone.utc)}
+    await db.home_trips.update_one({"_id": f"{dev.device_id}|{who}"}, {"$set": doc}, upsert=True)
+    return {"ok": True, "view": departs.incoming_view(doc, int(time.time()), PARIS)}
+
+
+@api_router.delete("/devices/{device_id}/home_trip")
+async def delete_home_trip(device_id: str, who: str = "", request: Request = None, x_pin: Optional[str] = Header(default=None)):
+    dev = await load_device(device_id, request)
+    check_pin(dev, x_pin)
+    await db.home_trips.delete_one({"_id": f"{dev.device_id}|{(who or '').strip() or 'Quelqu' + chr(39) + 'un'}"})
+    return {"ok": True}
+
+
+COUNTDOWN_S = departs.COUNTDOWN_MIN * 60
+
+
+async def depart_panel(dev: "Device", now: datetime, tz: str) -> Optional[dict]:
+    """V13 (point 32) : le panneau de départ de l'objet (departs.py) : « Partir » / « Sur l'objet », les réveils de
+    trajet du jour, qui rentre, et ce matin à la maison."""
+    z = ZoneInfo(tz)
+    nts = int(now.timestamp())
+    trips = []
+    try:
+        doc = await db.trips.find_one({"_id": dev.device_id})
+        if (p := departs.from_trip(doc)) is not None:
+            trips.append(p)
+    except Exception as e:  # noqa: BLE001
+        logger.debug("depart trip: %s", e)
+    today = now.astimezone(z).strftime("%Y-%m-%d")
+    plans = []
+    for a in dev.alarms:
+        pl = dev.trip_plans.get(a.id) if a.trip and a.enabled else None
+        if pl and pl.get("day") == today:
+            p = departs.from_plan(pl, a.trip.model_dump())
+            if p:
+                plans.append(p)
+                if a.trip.on_object:
+                    trips.append(p)
+    incoming = []
+    if dev.house.incoming:
+        try:
+            incoming = await db.home_trips.find({"device_id": dev.device_id}).to_list(10)
+        except Exception as e:  # noqa: BLE001
+            logger.debug("depart home trips: %s", e)
+    house = None
+    local = now.astimezone(z)
+    if dev.house.morning and local.weekday() in dev.house.days:
+        sh, sm = parse_hhmm(dev.house.start)
+        eh, em = parse_hhmm(dev.house.end)
+        if sh * 60 + sm <= local.hour * 60 + local.minute <= eh * 60 + em and len(plans) >= 1:
+            house = departs.house_view(plans, nts, z)
+    return departs.payload_lines(departs.panel(trips, incoming, nts, z, house))
 
 
 @api_router.get("/devices/{device_id}/trip")
@@ -5601,6 +5706,28 @@ def add_rame_hints(legs: List[dict], final_to: str = "") -> None:
         l.pop("_to_sp", None)
 
 
+def demo_path(a: str, b: str) -> Optional[list]:
+    """Démonstration (sans clé PRIM) : un tracé en coude entre deux points « lon;lat », pour voir le trajet sur la carte."""
+    try:
+        (x0, y0), (x1, y1) = [tuple(float(v) for v in z.split(";")) for z in (a, b)]
+    except (ValueError, TypeError):
+        return None
+    return [[round(x0, 5), round(y0, 5)], [round(x0 + (x1 - x0) * .2, 5), round(y0 + (y1 - y0) * .7, 5)], [round(x1, 5), round(y1, 5)]]
+
+
+def leg_path(sec: dict, keep: int = 60) -> Optional[list]:
+    """V13 (point 32) : le tracé d'un morceau de trajet pour la carte ([[lon, lat], …], 60 points au plus, 5 décimales)."""
+    pts = ((sec.get("geojson") or {}).get("coordinates")) or []
+    pts = [p for p in pts if isinstance(p, (list, tuple)) and len(p) >= 2]
+    if len(pts) < 2:
+        return None
+    step = max(1, math.ceil(len(pts) / keep))
+    out = pts[::step]
+    if out[-1] != pts[-1]:
+        out.append(pts[-1])
+    return [[round(float(p[0]), 5), round(float(p[1]), 5)] for p in out]
+
+
 def parse_navitia_journeys(data: dict) -> List[dict]:
     dis = navitia_disruptions(data)
     out = []
@@ -5632,9 +5759,11 @@ def parse_navitia_journeys(data: dict) -> List[dict]:
                              "rel": {"station": reliability.short_id((((sec.get("from") or {}).get("stop_point") or {}).get("stop_area") or {}).get("id", "")),
                                      "line": reliability.short_id(next((l.get("id", "") for l in di.get("links") or [] if l.get("type") == "line"), ""))},
                              "_from_sp": ((sec.get("from") or {}).get("stop_point") or {}).get("id", ""),
-                             "_to_sp": ((sec.get("to") or {}).get("stop_point") or {}).get("id", "")})
+                             "_to_sp": ((sec.get("to") or {}).get("stop_point") or {}).get("id", ""),
+                             "path": leg_path(sec)})
             elif t in ("street_network", "transfer", "crow_fly") and dur >= 60:
-                legs.append({"kind": "walk", "minutes": round(dur / 60), "to": clean_place((sec.get("to") or {}).get("name", ""))})
+                legs.append({"kind": "walk", "minutes": round(dur / 60), "to": clean_place((sec.get("to") or {}).get("name", "")),
+                             "path": leg_path(sec, 30)})
             elif t == "waiting" and dur >= 60:
                 legs.append({"kind": "wait", "minutes": round(dur / 60)})
         if not any(l["kind"] == "ride" for l in legs):
@@ -5803,7 +5932,7 @@ async def journey(from_id: str, to_id: str, from_name: str = "", to_name: str = 
                                  "arr_ts": int((base + timedelta(minutes=k + m - 1)).timestamp()), "direction": "Château de Vincennes", "stops": 7,
                                  "stop_list": [{"name": f"Station {i + 1}", "time": _hm(base + timedelta(minutes=k + 3 + 2 * i)),
                                                 "ts": int((base + timedelta(minutes=k + 3 + 2 * i)).timestamp())} for i in range(8)],
-                                 "disruption": None},
+                                 "disruption": None, "path": demo_path(from_id, to_id)},
                                 {"kind": "walk", "minutes": 1, "to": to_name or "Arrivée"}]}
                       for k in (3, 7, 11)])
         else:
@@ -6140,7 +6269,7 @@ async def refresh_trip_plans(dev: Device, now: datetime, tz: str):
         js = res.get("journeys") or []
         j = tripplan.choose(js, int(arrive.timestamp()))
         usual = next((x for x in js if tripplan.disruption_of(x)), None)
-        new = tripplan.plan(a.trip.model_dump(), j, nxt, local, usual)
+        new = tripplan.plan(a.trip.model_dump(), j, nxt, local, usual, tripplan.following(js, j), int(arrive.timestamp()))
         if new:
             dev.trip_plans[a.id] = new
             changed = True
@@ -8198,7 +8327,21 @@ async def _display_payload(dev: Device) -> dict:
               "clock": clock_view(now, p.timezone), "alarm": first, "alarms": alarms,
               # prochain changement d'écran prévu (ou moment utile pour un réveil) : l'objet se synchronise à ce moment-là
               "next_switch": int(nxt_sync.timestamp()) if nxt_sync else None,
-              "message": effective_message(dev, now, tz)}
+              "message": effective_message(dev, now, tz),
+              # V13 (point 32) : le panneau de départ (programme 56 et plus ; les autres l'ignorent)
+              "depart": await depart_panel(dev, now, p.timezone)}
+    if common["depart"]:
+        dd = common["depart"]
+        soon = [x for x in (dd.get("dep_ts"),) if x]
+        # l'objet revient pour le compte à rebours (il le fait avancer lui-même chaque minute), pour « C'est l'heure » et
+        # toutes les 5 min pendant qu'une personne rentre
+        pts = [datetime.fromtimestamp(x + o, PARIS) for x in soon for o in (-COUNTDOWN_S, -60, 200)]
+        if dd.get("kind") == "incoming":
+            pts.append(now + timedelta(minutes=5))
+        future = [x for x in pts if (x - now).total_seconds() >= 20]
+        if future:
+            cand = min(future)
+            common["next_switch"] = int(min(cand.timestamp(), common["next_switch"] or cand.timestamp()))
     if mode == "clock":
         # Mode horloge : pas d'appel PRIM. Les heures calmes ne coupent pas l'horloge (c'est déjà l'affichage de nuit) ;
         # l'interrupteur « Écran » et la pause rapide, si.

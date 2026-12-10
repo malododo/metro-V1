@@ -101,38 +101,62 @@ export function useActiveTrip(): ActiveTrip | null {
   return x;
 }
 
+/** Le trajet pour le serveur (/devices/{id}/trip) : l'objet en fait son panneau de départ (programme 56 et plus). */
+export function tripBody(j: Journey, from: string, to: string, extra: Record<string, unknown> = {}) {
+  const rides = ridesOf(j);
+  return {
+    from_name: from.slice(0, 80),
+    to: to.slice(0, 80),
+    dep: j.dep,
+    arr: j.arr,
+    dep_ts: j.dep_ts,
+    arr_ts: arrivalTs(j),
+    safe_by_ts: j.safe?.safe_by_ts ?? null,
+    verdict: j.safe?.verdict ?? null,
+    legs: rides.slice(0, 8).map((l) => ({
+      code: l.line.code.slice(0, 8),
+      color: l.line.color,
+      text_color: l.line.text_color,
+      mode: l.line.mode,
+      from: (l.from ?? "").slice(0, 60),
+      dep: (l.dep ?? "").slice(0, 8),
+      to: l.to.slice(0, 60),
+      direction: (l.direction ?? "").slice(0, 60),
+      dep_ts: l.dep_ts ?? null,
+      arr_ts: l.arr_ts ?? null,
+      car: l.position ? rameShort(l.position).slice(0, 40) : null,
+      stops: (l.stop_list ?? []).slice(0, 40).map((x) => ({ name: x.name.slice(0, 40), ts: x.ts })),
+    })),
+    ...extra,
+  };
+}
+
+/** V13 (point 32) · « Prévenir la maison » : le trajet vers Maison, que l'objet de l'entrée montre (« Léa arrive à 17:52 »).
+ * `who` : le prénom du compte (sinon « Quelqu'un »). S'efface tout seul à l'arrivée. */
+export async function putHomeTrip(j: Journey, from: string, to: string, who: string) {
+  const id = await ensureDeviceId();
+  await api(`/devices/${id}/home_trip`, { method: "PUT", body: JSON.stringify(tripBody(j, from, to, { who: (who || "").trim().slice(0, 30) })) });
+}
+
+/** V13 (point 32) · « Sur l'objet » : le compte à rebours dans l'entrée, sans lancer le suivi du téléphone. */
+export async function sendToObject(j: Journey, from: string, to: string, send: (text: string, minutes: number) => unknown): Promise<boolean> {
+  send(objectText(j), screenMinutes(j)); // les programmes d'avant le 56 : le trajet en message, comme avant
+  try {
+    const id = await ensureDeviceId();
+    await api(`/devices/${id}/trip`, { method: "PUT", body: JSON.stringify(tripBody(j, from, to, { panel: true })) });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /** « Partir » : sur l'objet, au serveur, les deux rappels du téléphone, et gardé ici. `notified` : rappels posés. */
 export async function startTrip(j: Journey, from: string, to: string, send: (text: string, minutes: number) => unknown): Promise<{ notified: boolean }> {
   const message = objectText(j);
   send(message, screenMinutes(j));
   const rides = ridesOf(j);
   ensureDeviceId()
-    .then((id) =>
-      api(`/devices/${id}/trip`, {
-        method: "PUT",
-        body: JSON.stringify({
-          from_name: from.slice(0, 80),
-          to: to.slice(0, 80),
-          dep: j.dep,
-          arr: j.arr,
-          dep_ts: j.dep_ts,
-          arr_ts: arrivalTs(j),
-          legs: rides.slice(0, 8).map((l) => ({
-            code: l.line.code.slice(0, 8),
-            color: l.line.color,
-            text_color: l.line.text_color,
-            mode: l.line.mode,
-            from: (l.from ?? "").slice(0, 60),
-            dep: (l.dep ?? "").slice(0, 8),
-            to: l.to.slice(0, 60),
-            direction: (l.direction ?? "").slice(0, 60),
-            dep_ts: l.dep_ts ?? null,
-            arr_ts: l.arr_ts ?? null,
-            car: l.position ? rameShort(l.position).slice(0, 40) : null,
-          })),
-        }),
-      }),
-    )
+    .then((id) => api(`/devices/${id}/trip`, { method: "PUT", body: JSON.stringify(tripBody(j, from, to, { panel: true })) }))
     .catch(() => undefined); // l'objet affiche déjà le message : le serveur n'est qu'un plus
   const notified = await askNotifications();
   if (notified) {

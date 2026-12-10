@@ -17,9 +17,14 @@ import { pickOnMap } from "@/src/mapPick";
 import { router, useLocalSearchParams } from "expo-router";
 import * as Location from "expo-location";
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { ActivityIndicator, Animated, Linking, Modal, Platform, Pressable, ScrollView, Share, View, StyleSheet } from "react-native";
+import { ActivityIndicator, Animated, Linking, Modal, Platform, Pressable, ScrollView, Share, View, StyleSheet, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { fetchTripPlan } from "@/src/api";
+import { ActionRow, AnswerCard, OtherCard, orderBySafety, otherTitle, WakePlanCard } from "@/src/components/JourneyParts";
+import { VectorMap } from "@/src/components/VectorMap";
+import { useMapLook } from "@/src/map/LayersSheet";
+import { getLang } from "@/src/i18n";
 import { fetchJourney, Journey, JourneyProfile, MODE_LABEL, placeIcon, searchAddress, searchStations, SearchStation, TransitMode, useDevice, searchRefetch } from "@/src/api";
 import { SubPage, TINT, ToggleRow, useGrouped } from "@/src/components/IosList";
 import { Sheet } from "@/src/components/Sheet";
@@ -35,7 +40,7 @@ import { tomorrow } from "@/src/dates";
 import { lucideOf, PLACE_TINT } from "@/src/places";
 import { RamePos } from "@/src/components/RamePos";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
-import { ridesOf, shareActiveTrip, startTrip, stopTrip, useActiveTrip } from "@/src/trip";
+import { putHomeTrip, ridesOf, scheduleLeave, scheduleWake, sendToObject, shareActiveTrip, startTrip, stopTrip, useActiveTrip } from "@/src/trip";
 import { Crowd, crowding } from "@/src/crowding";
 import { useLabo } from "@/src/labo";
 import { useAccount } from "@/src/account";
@@ -326,198 +331,392 @@ export default function JourneyPage() {
   };
   const shown = detail != null && detail < js.length ? js[detail] : null;
 
+  // ------------------------------------------------------------------ V13 (point 32) : l'itinéraire sur la carte
+  const deadlineTs = arriveBy ? Math.round(when.at.getTime() / 1000) : null;
+  const order = useMemo(() => orderBySafety(js, deadlineTs), [js, deadlineTs]);
+  useEffect(() => {
+    if (order.length) setSel(order[0]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [js]);
+  const answer = order.length ? js[order[0]] : null;
+  const shownJ = js[cur] ?? answer;
+  const [more, setMore] = useState(false);
+  useEffect(() => setMore(false), [from?.id, to?.id, when.mode]);
+  const [warn, setWarn] = useState<Journey | null>(null);
+  const [homeSheet, setHomeSheet] = useState(false);
+  const { height: winH } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  const [look] = useMapLook();
+  const { scheme } = useTheme();
+  const [full, setFull] = useState(false);
+  const llOf = (e: End | null) => {
+    const r = e ? /^(-?\d+(?:\.\d+)?);(-?\d+(?:\.\d+)?)$/.exec(e.id) : null;
+    return r ? { lon: Number(r[1]), lat: Number(r[2]) } : null;
+  };
+  const fromLL = llOf(from);
+  const toLL = llOf(to);
+  const [center] = useState(() => fromLL ?? toLL ?? (home ? { lat: home.lat, lon: home.lon } : { lat: 48.8566, lon: 2.3522 }));
+  const shape = useMemo(() => {
+    if (!shownJ) return null;
+    const features: object[] = [];
+    for (const l of shownJ.legs) {
+      if (l.kind === "wait" || !l.path || l.path.length < 2) continue;
+      features.push({ type: "Feature", geometry: { type: "LineString", coordinates: l.path }, properties: l.kind === "walk" ? { walk: 1, color: "#0A84FF" } : { color: railOf(l.line.color, "#0A84FF") } });
+    }
+    return features.length ? { type: "FeatureCollection", features } : null;
+  }, [shownJ]);
+  // A1 · « Arriver à » un autre jour (ou dans plus de 2 h) : le réveil et le départ, calculés ensemble par le serveur
+  const [prep, setPrepState] = useState(45);
+  useEffect(() => {
+    storage.getItem(PLAN_KEY, "").then((x) => {
+      try {
+        const v = JSON.parse(String(x));
+        if (PREPS.includes(v.prep)) setPrepState(v.prep);
+      } catch {}
+    });
+  }, []);
+  const setPrep = (n: number) => {
+    setPrepState(n);
+    storage.setItem(PLAN_KEY, JSON.stringify({ prep: n })).catch(() => undefined);
+  };
+  const wakeWorth = arriveBy && when.at.getTime() - Date.now() > 2 * 3600000;
+  const dayKey = `${when.at.getFullYear()}-${pad(when.at.getMonth() + 1)}-${pad(when.at.getDate())}`;
+  const arriveHm = `${pad(when.at.getHours())}:${pad(when.at.getMinutes())}`;
+  const tp = useQuery({
+    queryKey: ["trip_plan", from?.id, to?.id, dayKey, arriveHm, prep],
+    enabled: !!from && !!to && !!wakeWorth && from.id !== to.id,
+    queryFn: () => fetchTripPlan({ from: from!, to: to!, arriveBy: arriveHm, day: dayKey, prep }),
+  });
+  const saveWake = async () => {
+    const pl = tp.data?.plan;
+    if (!pl || !from || !to) return;
+    const today = new Date();
+    const keep = m.alarms.filter((a) => a.id !== "trip" && !(a.once && a.once < `${today.getFullYear()}-${pad(today.getMonth() + 1)}-${pad(today.getDate())}`));
+    if (keep.length >= 4) return flash(t("Quatre réveils au plus : libérez-en un dans Réveils"));
+    const [rh, rm] = pl.ring_hm.split(":").map(Number);
+    const ring = new Date(when.at);
+    ring.setHours(rh, rm, 0, 0);
+    m.saveAlarms([
+      ...keep,
+      {
+        id: "trip",
+        label: to.name.slice(0, 30),
+        enabled: true,
+        time: `${pad(rh)}:${pad(rm)}`,
+        days: [(ring.getDay() + 6) % 7],
+        once: dayKey,
+        snooze_minutes: 9,
+        gentle: true,
+        traffic_advance: 20,
+        trip: { from_id: from.id, from_name: from.name.slice(0, 80), to_id: to.id, to_name: to.name.slice(0, 80), arrive_by: arriveHm, prep, max_advance: 20, on_object: true, who: (account.data?.name ?? "").slice(0, 30) },
+      },
+    ]);
+    haptic("success");
+    flash(t(`Réveil à ${pl.ring_hm} et départ à ${pl.dep}. Le réveil peut sonner jusqu’à 20 min plus tôt si la ligne est perturbée.`));
+  };
+  const toObject = async (j: Journey) => {
+    if (!from || !to) return;
+    const ok = await sendToObject(j, from.name, to.name, (text, minutes) => m.sendMessage(text, minutes));
+    haptic("success");
+    flash(ok ? t("Sur l’objet : le compte à rebours jusqu’au départ.") : t("Le trajet est sur l’objet en message (serveur injoignable)."));
+  };
+  const [homeOn, setHomeOn] = useState(false);
+  useEffect(() => {
+    storage.getItem("home_notify_v1", "0").then((x) => setHomeOn(String(x) === "1")).catch(() => undefined);
+  }, []);
+  const setHome = (v: boolean) => {
+    setHomeOn(v);
+    storage.setItem("home_notify_v1", v ? "1" : "0").catch(() => undefined);
+  };
+  const toHome = !!to && !!places[0] && to.id === placeEnd(places[0]).id;
+  const goAll = async (j: Journey) => {
+    await go(j);
+    if (homeOn && toHome && from && to) putHomeTrip(j, from.name, to.name, account.data?.name ?? "").catch(() => undefined);
+  };
+  const sheetH = full ? winH - insets.top - 64 : Math.round(winH * (from && to ? 0.62 : 0.56));
+  const mapBottom = sheetH - 24;
+
   return (
-    <SubPage title="Itinéraire" back="Accueil" testID="journey">
-      {/* le trajet lancé par « Partir », tant qu'on n'est pas arrivé */}
-      {active ? (
-        <View style={[s.active, { backgroundColor: colors.success + "1A" }]} testID="journey-active">
-          <View style={[s.activeDot, { backgroundColor: colors.success }]} />
-          <View style={{ flex: 1, gap: 4 }}>
-            <Text style={s.activeTitle} numberOfLines={1}>{t(`En route vers ${active.to}`)}</Text>
-            <View style={s.chain}>
-              {active.lines.slice(0, 4).map((l, k) => (
-                <LineBadge key={k} line={{ id: `${k}`, code: l.code, color: l.color, text_color: l.text_color, mode: l.mode }} />
-              ))}
-              <Text style={s.activeSub} numberOfLines={1}>{`${t("Départ")} ${active.dep} · ${t("arrivée")} ${active.arr}`}</Text>
+    <View style={s.mapPage} testID="journey">
+      <View style={[StyleSheet.absoluteFill, { bottom: mapBottom }]}>
+        <VectorMap
+          initial={center}
+          initialZoom={14}
+          dark={scheme === "dark"}
+          lang={getLang()}
+          look={look}
+          stops={[]}
+          selected={null}
+          me={fromLL}
+          pin={toLL}
+          shape={shape}
+          testID="journey-map"
+        />
+      </View>
+      <Pressable onPress={() => router.back()} style={[s.glass, { top: insets.top + 8, left: 16 }]} testID="journey-back" accessibilityRole="button" accessibilityLabel={t("Retour")}>
+        <Lucide name="chevron-left" size={22} color="#1C1C1E" />
+      </Pressable>
+
+      <View style={[s.mapSheet, { height: sheetH, backgroundColor: colors.surfaceSecondary }]} testID="journey-sheet">
+        <Pressable onPress={() => (haptic("select"), setFull((x) => !x))} hitSlop={12} style={s.grabZone} testID="journey-grab" accessibilityLabel={t(full ? "Réduire" : "Agrandir")}>
+          <View style={[s.grab, { backgroundColor: colors.border }]} />
+        </Pressable>
+        <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: insets.bottom + 28 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+          {/* le trajet lancé par « Partir », tant qu'on n'est pas arrivé */}
+          {active ? (
+            <View style={[s.active, { marginTop: 0, marginBottom: 12, backgroundColor: colors.success + "1A" }]} testID="journey-active">
+              <View style={[s.activeDot, { backgroundColor: colors.success }]} />
+              <View style={{ flex: 1, gap: 4 }}>
+                <Text style={s.activeTitle} numberOfLines={1}>{t(`En route vers ${active.to}`)}</Text>
+                <View style={s.chain}>
+                  {active.lines.slice(0, 4).map((l, k) => (
+                    <LineBadge key={k} line={{ id: `${k}`, code: l.code, color: l.color, text_color: l.text_color, mode: l.mode }} />
+                  ))}
+                  <Text style={s.activeSub} numberOfLines={1}>{`${t("Départ")} ${active.dep} · ${t("arrivée")} ${active.arr}`}</Text>
+                </View>
+              </View>
+              <Pressable testID="journey-share" hitSlop={10} onPress={() => shareActiveTrip(account.data?.name ?? "").then((ok) => !ok && flash(t("Partage impossible pour l’instant. Réessayez dans un moment.")))} style={[s.activeStop, { backgroundColor: g.card }]} accessibilityRole="button" accessibilityLabel={t("Partager mon trajet")}>
+                <Lucide name="share-2" size={16} color={colors.brandPrimary} />
+              </Pressable>
+              <Pressable testID="journey-stop" hitSlop={10} onPress={() => stopTrip((ours) => (m.device?.message?.text === ours ? m.clearMessage() : undefined))} style={[s.activeStop, { backgroundColor: g.card }]}>
+                <Text style={[s.activeStopText, { color: colors.error }]}>{t("Arrêter")}</Text>
+              </Pressable>
             </View>
-          </View>
-          {labo.share_trip ? (
-            <Pressable testID="journey-share" hitSlop={10} onPress={() => shareActiveTrip(account.data?.name ?? "").then((ok) => !ok && flash(t("Partage impossible pour l’instant. Réessayez dans un moment.")))} style={[s.activeStop, { backgroundColor: g.card }]} accessibilityRole="button" accessibilityLabel={t("Partager mon trajet")}>
-              <Lucide name="share-2" size={16} color={colors.brandPrimary} />
-            </Pressable>
           ) : null}
-          <Pressable
-            testID="journey-stop"
-            hitSlop={10}
-            onPress={() => stopTrip((ours) => (m.device?.message?.text === ours ? m.clearMessage() : undefined))}
-            style={[s.activeStop, { backgroundColor: g.card }]}
-          >
-            <Text style={[s.activeStopText, { color: colors.error }]}>{t("Arrêter")}</Text>
-          </Pressable>
-        </View>
-      ) : null}
 
-      {/* Départ et Arrivée dans une seule carte, le bouton pour les inverser à droite */}
-      <View style={[s.ends, { backgroundColor: g.card }]} testID="journey-ends">
-        <View style={{ flex: 1 }}>
-          <EndRow kind="from" end={from} onPress={() => (setPickQuery(""), setPicking("from"))} testID="journey-from" />
-          <View style={[s.endSep, { backgroundColor: colors.border }]} />
-          <EndRow kind="to" end={to} onPress={() => (setPickQuery(""), setPicking("to"))} testID="journey-to" />
-        </View>
-        <Pressable
-          testID="journey-swap"
-          accessibilityLabel={t("Inverser le départ et l’arrivée")}
-          onPress={() => (haptic("select"), setFrom(to), setTo(from))}
-          hitSlop={8}
-          style={[s.swap, { backgroundColor: colors.brandHalo }]}
-        >
-          <Lucide name="arrow-up-down" size={18} color={colors.brandPrimary} />
-        </Pressable>
+          {/* le titre : « Itinéraire », puis « Vers École · Depuis ma position » une fois l'arrivée choisie */}
+          <View style={s.sheetTitleRow}>
+            <View style={{ flex: 1 }}>
+              <Text style={s.sheetTitle} numberOfLines={1}>{from && to ? `${t("Vers")} ${to.name}` : t("Itinéraire")}</Text>
+              {from && to ? <Text style={s.sheetSubtitle} numberOfLines={1}>{`${t("Depuis")} ${from.icon === "locate" ? t("ma position") : from.name}`}</Text> : null}
+            </View>
+            <Pressable onPress={() => (from && to ? (setTo(null), setDetail(null)) : router.back())} hitSlop={10} style={[s.closeBtn, { backgroundColor: colors.surfaceTertiary }]} testID="journey-close" accessibilityLabel={t("Fermer")}>
+              <Lucide name="x" size={16} color={colors.muted} />
+            </Pressable>
+          </View>
+
+          {!from || !to ? (
+            <>
+              {/* Départ et Arrivée dans une seule carte, le bouton pour les inverser à droite */}
+              <View style={[s.ends, { marginTop: 4, backgroundColor: g.card }]} testID="journey-ends">
+                <View style={{ flex: 1 }}>
+                  <EndRow kind="from" end={from} onPress={() => (setPickQuery(""), setPicking("from"))} testID="journey-from" />
+                  <View style={[s.endSep, { backgroundColor: colors.border }]} />
+                  <EndRow kind="to" end={to} onPress={() => (setPickQuery(""), setPicking("to"))} testID="journey-to" />
+                </View>
+                <Pressable testID="journey-swap" accessibilityLabel={t("Inverser le départ et l’arrivée")} onPress={() => (haptic("select"), setFrom(to), setTo(from))} hitSlop={8} style={[s.swap, { backgroundColor: colors.brandHalo }]}>
+                  <Lucide name="arrow-up-down" size={18} color={colors.brandPrimary} />
+                </Pressable>
+              </View>
+              <View style={{ marginTop: 12 }}>
+                <Segmented
+                  options={[
+                    { value: "now", label: t("Maintenant") },
+                    { value: "depart", label: t("Partir à…") },
+                    { value: "arrive", label: t("Arriver à…") },
+                  ]}
+                  value={when.mode}
+                  onChange={(v) => (v === "now" ? setWhen({ mode: "now", at: new Date() }) : (setWhen({ mode: v as When["mode"], at: when.at }), setSheet("time")))}
+                  testID="journey-mode"
+                />
+              </View>
+              {places.length ? (
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.placeChips} style={{ marginHorizontal: -16 }}>
+                  {places.map((p, i) => (
+                    <Pressable key={i} testID={`journey-place-${i}`} onPress={() => (haptic("select"), from ? setTo(placeEnd(p)) : setFrom(placeEnd(p)))} style={[s.placeChip, { backgroundColor: g.card }]}>
+                      <View style={[s.placeChipIcon, { backgroundColor: PLACE_TINT[p.icon] ?? colors.brandPrimary }]}>
+                        <Lucide name={lucideOf(p.icon) as any} size={15} color="#FFFFFF" />
+                      </View>
+                      <Text style={s.placeChipText} numberOfLines={1}>{p.name}</Text>
+                    </Pressable>
+                  ))}
+                </ScrollView>
+              ) : null}
+              {nextEvent ? (
+                <PressableScale
+                  testID="journey-event"
+                  onPress={() => {
+                    setWhen({ mode: "arrive", at: new Date(nextEvent.start - 5 * 60000) });
+                    setPickQuery(nextEvent.location ?? "");
+                    setPicking("to");
+                  }}
+                  scaleTo={0.98}
+                  style={[s.suggest, { backgroundColor: g.card }]}
+                >
+                  <View style={[s.suggestIcon, { backgroundColor: "#FF2D55" }]}>
+                    <Lucide name="calendar-clock" size={18} color="#FFFFFF" />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={s.suggestTitle} numberOfLines={1}>{`${nextEvent.title} · ${hhmm(new Date(nextEvent.start))}`}</Text>
+                    <Text style={s.suggestSub} numberOfLines={1}>{`${t("Y aller")} · ${nextEvent.location}`}</Text>
+                  </View>
+                  <Lucide name="chevron-right" size={18} color={colors.muted} />
+                </PressableScale>
+              ) : null}
+              {favs.length ? <Text style={s.head}>{t("Favoris")}</Text> : null}
+              {favs.map(([a, b]) => (
+                <TripRow key={`f-${a.id}-${b.id}`} a={a} b={b} icon="star" onPress={() => (setFrom(a), setTo(b))} />
+              ))}
+              {recent.length ? <Text style={s.head}>{t("Récents")}</Text> : null}
+              {recent.map(([a, b]) => (
+                <TripRow key={`r-${a.id}-${b.id}`} a={a} b={b} icon="history" onPress={() => (setFrom(a), setTo(b))} />
+              ))}
+              {!favs.length && !recent.length ? <Text style={s.lead}>{t("Choisissez un départ et une arrivée : un de vos lieux, une station ou une adresse.")}</Text> : null}
+            </>
+          ) : (
+            <>
+              {/* « Maintenant ▾ » et « Préférences ▾ » en pastilles, l'étoile du favori */}
+              <View style={s.pillRow}>
+                <Pressable testID="journey-when" onPress={() => setSheet("time")} hitSlop={6} style={[s.pill, { backgroundColor: g.card }]}>
+                  <Text style={[s.pillText, { color: colors.brandPrimary }]} numberOfLines={1}>{when.mode === "now" ? t("Maintenant") : whenLabel}</Text>
+                  <Lucide name="chevron-down" size={13} color={colors.brandPrimary} />
+                </Pressable>
+                <Pressable testID="journey-options" onPress={() => setSheet("options")} hitSlop={6} style={[s.pill, { backgroundColor: optCount ? colors.brandHalo : g.card }]}>
+                  <Text style={[s.pillText, { color: colors.brandPrimary }]}>{optCount ? `${t("Préférences")} · ${optCount}` : t("Préférences")}</Text>
+                  <Lucide name="chevron-down" size={13} color={colors.brandPrimary} />
+                </Pressable>
+                <View style={{ flex: 1 }} />
+                <Pressable testID="journey-fav" accessibilityLabel={t(fav ? "Retirer des favoris" : "Ajouter aux favoris")} onPress={toggleFav} hitSlop={6} style={[s.iconBtn, { backgroundColor: fav ? colors.brandHalo : g.card }]}>
+                  <Lucide name="star" size={16} color={fav ? colors.brandPrimary : colors.onSurface} />
+                </Pressable>
+              </View>
+
+              {/* A1 · « Arriver à » plus tard : le réveil et le départ, calculés ensemble */}
+              {wakeWorth ? (
+                <View testID="journey-wake">
+                  <View style={[s.wakeGroup, { backgroundColor: g.card }]}>
+                    <Pressable style={s.wakeRow} onPress={() => setSheet("time")} testID="journey-wake-when">
+                      <View style={[s.wakeIcon, { backgroundColor: "#FF3B30" }]}>
+                        <Lucide name="clock" size={16} color="#FFFFFF" />
+                      </View>
+                      <View style={{ flex: 1 }}>
+                        <Text style={s.wakeLabel}>{t("Pour")}</Text>
+                        <Text style={s.wakeSub}>{sameDay(when.at, tomorrow()) ? t("Demain") : when.at.toLocaleDateString(locale(), { weekday: "long", day: "numeric", month: "long" })}</Text>
+                      </View>
+                      <Text style={s.wakeValue}>{hhmm(when.at)}</Text>
+                      <Lucide name="chevron-right" size={16} color={colors.muted} />
+                    </Pressable>
+                    <View style={[s.wakeSep, { backgroundColor: colors.divider }]} />
+                    <Pressable style={s.wakeRow} onPress={() => (haptic("select"), setPrep(PREPS[(PREPS.indexOf(prep) + 1) % PREPS.length]))} testID="journey-wake-prep">
+                      <View style={[s.wakeIcon, { backgroundColor: "#34C759" }]}>
+                        <Lucide name="house" size={16} color="#FFFFFF" />
+                      </View>
+                      <View style={{ flex: 1 }}>
+                        <Text style={s.wakeLabel}>{t("Prêt en")}</Text>
+                        <Text style={s.wakeSub}>{t("Le temps de te préparer")}</Text>
+                      </View>
+                      <Text style={s.wakeValue}>{`${prep} min`}</Text>
+                      <Lucide name="chevron-right" size={16} color={colors.muted} />
+                    </Pressable>
+                  </View>
+                  <Text style={s.head}>{t("Ce qu’OptiGo propose")}</Text>
+                  {tp.data?.plan ? (
+                    <>
+                      <WakePlanCard plan={tp.data.plan} prep={prep} testID="journey-wake-plan" />
+                      <PressableScale testID="journey-wake-save" onPress={saveWake} scaleTo={0.97} style={[s.go, { backgroundColor: colors.brandPrimary, marginTop: 14 }]}>
+                        <Text style={[s.goText, { color: colors.onBrandPrimary }]}>{t("Régler le réveil et le départ")}</Text>
+                      </PressableScale>
+                      <Text style={s.foot}>{t("Le réveil sonne sur l’objet. Il peut sonner jusqu’à 20 min plus tôt si la ligne est perturbée.")}</Text>
+                    </>
+                  ) : tp.isLoading ? (
+                    <ActivityIndicator color={colors.muted} style={{ marginTop: 16 }} />
+                  ) : (
+                    <Text style={s.lead}>{t("Aucun trajet trouvé pour cette heure.")}</Text>
+                  )}
+                  <Text style={s.head}>{t("Le trajet")}</Text>
+                </View>
+              ) : null}
+
+              {past ? <Text style={s.lead} testID="journey-past">{t("Pas encore de machine à remonter le temps : cette heure est passée. Choisissez une heure à venir.")}</Text> : null}
+              {from.id === to.id ? <Text style={s.lead} testID="journey-same">{t("Vous y êtes déjà ! Le trajet le plus rapide : ne pas bouger.")}</Text> : null}
+              {q.isLoading ? <ActivityIndicator color={colors.muted} style={{ marginTop: 30 }} /> : null}
+              {q.isError ? <Text style={s.lead}>{t("Itinéraire indisponible entre ces deux points (réseaux différents, ou serveur injoignable).")}</Text> : null}
+              {q.data?.loading ? <Text style={s.lead}>{t("Lecture des horaires de ce réseau, une petite minute…")}</Text> : null}
+              {q.isSuccess && !js.length && !q.data?.loading ? <Text style={s.lead}>{t(q.data?.direct_only ? "Aucun trajet direct à cette heure (ici, seuls les trajets sans correspondance sont calculés)." : "Aucun trajet trouvé à cette heure.")}</Text> : null}
+
+              {/* 5 · la réponse : un trajet conseillé, avec sa marge */}
+              {answer ? (
+                <>
+                  <AnswerCard j={answer} deadline={deadlineTs} bars={!!deadlineTs} onPress={() => open(order[0])} testID="journey-answer" />
+                  {toHome && !wakeWorth ? (
+                    <View style={[s.wakeGroup, { backgroundColor: g.card, marginTop: 12 }]}>
+                      <ToggleRow icon="house" tint="#FF9500" label="Prévenir la maison" sub="L’objet de l’entrée montre ton arrivée" value={homeOn} onChange={setHome} testID="journey-home-toggle" />
+                    </View>
+                  ) : null}
+                  <PressableScale testID="journey-go" onPress={() => goAll(answer)} scaleTo={0.97} style={[s.go, { backgroundColor: colors.brandPrimary, marginTop: 12 }]}>
+                    <Lucide name="navigation" size={18} color={colors.onBrandPrimary} />
+                    <Text style={[s.goText, { color: colors.onBrandPrimary }]}>{t("Partir")}</Text>
+                  </PressableScale>
+                  <ActionRow
+                    acts={[
+                      { icon: "bell", label: "Prévenir", onPress: () => setWarn(answer), testID: "journey-act-warn" },
+                      { icon: "monitor", label: "Sur l’objet", onPress: () => toObject(answer), testID: "journey-act-object" },
+                      { icon: "house", label: "La maison", onPress: () => setHomeSheet(true), on: homeOn && toHome, testID: "journey-act-home" },
+                      { icon: "share", label: "Partager", onPress: () => share(answer), testID: "journey-act-share" },
+                    ]}
+                  />
+                  {order.length > 1 ? (
+                    <Pressable testID="journey-more" onPress={() => (haptic("select"), setMore((x) => !x))} style={[s.moreRow, { backgroundColor: g.card }]}>
+                      <Text style={[s.moreText, { color: colors.brandPrimary }]}>{t(more ? "Masquer les autres trajets" : `${order.length - 1} autre${order.length > 2 ? "s" : ""} trajet${order.length > 2 ? "s" : ""}`)}</Text>
+                      <Lucide name={more ? "chevron-up" : "chevron-down"} size={16} color={colors.muted} />
+                    </Pressable>
+                  ) : null}
+                  {more ? (
+                    <View style={{ marginTop: 10 }} testID="journey-others">
+                      {order.slice(1).map((i) => (
+                        <OtherCard key={`${js[i].dep_ts}-${i}`} j={js[i]} title={otherTitle(js, i, order[0])} deadline={deadlineTs} onPress={() => open(i)} testID={`journey-other-${i}`} />
+                      ))}
+                      <Pressable testID="journey-later" onPress={() => setLater(new Date(js[js.length - 1].dep_ts * 1000 + 60000))} style={s.later} hitSlop={6}>
+                        <Text style={[s.laterText, { color: colors.brandPrimary }]}>{t("Plus tard")}</Text>
+                        <Lucide name="chevron-down" size={16} color={colors.brandPrimary} />
+                      </Pressable>
+                      <Text style={s.foot}>{t("« Sûr » et « juste » : d’après ce que notre serveur relève chaque jour sur ces lignes.")}</Text>
+                    </View>
+                  ) : null}
+                </>
+              ) : null}
+
+              {easy ? (
+                <PressableScale testID="journey-easy" onPress={() => open(easy.i)} scaleTo={0.98} style={[s.easy, { backgroundColor: colors.success + "1A" }]}>
+                  <View style={[s.suggestIcon, { backgroundColor: colors.success }]}>
+                    <Lucide name="coffee" size={18} color="#FFFFFF" />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={[s.suggestTitle, { color: colors.success }]}>{t("Rien ne presse")}</Text>
+                    <Text style={s.easyText}>{t(`Partez à ${js[easy.i].dep}, ${easy.gain} min plus tard : vous arriverez aussi à ${js[easy.i].arr}.`)}</Text>
+                  </View>
+                </PressableScale>
+              ) : null}
+              {walk ? (
+                <PressableScale
+                  testID="journey-walk"
+                  onPress={() => {
+                    const bike = walk.kind === "bike";
+                    const web = `https://www.google.com/maps/dir/?api=1&origin=${walk.a.lat},${walk.a.lon}&destination=${walk.b.lat},${walk.b.lon}&travelmode=${bike ? "bicycling" : "walking"}`;
+                    const url = Platform.OS === "android" ? `google.navigation:q=${walk.b.lat},${walk.b.lon}&mode=${bike ? "b" : "w"}` : web;
+                    Linking.openURL(url).catch(() => Linking.openURL(web).catch(() => undefined));
+                  }}
+                  scaleTo={0.98}
+                  style={[s.easy, { backgroundColor: colors.brandHalo }]}
+                >
+                  <View style={[s.suggestIcon, { backgroundColor: colors.brandPrimary }]}>
+                    <Lucide name={walk.kind === "bike" ? "bike" : "footprints"} size={18} color="#FFFFFF" />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={[s.suggestTitle, { color: colors.brandPrimary }]}>{t(walk.kind === "bike" ? "Plus rapide à vélo" : walk.faster ? "Plus rapide à pied" : "À pied, c’est presque pareil")}</Text>
+                    <Text style={s.easyText}>{walk.kind === "bike" ? t(`Environ ${walk.minutes} min à vélo, avec un vélo en libre-service.`) : t(`Environ ${walk.minutes} min de marche, sans attendre ni changer.`)}</Text>
+                  </View>
+                  <Lucide name="external-link" size={16} color={colors.brandPrimary} />
+                </PressableScale>
+              ) : null}
+              {js.length && toPlace ? <Text style={s.foot}>{t(`Heures à la porte de ${to.name}, marche comprise.`)}</Text> : null}
+              {q.data?.demo ? <Text style={s.foot}>{t("Démonstration : ajoutez la clé PRIM pour les vrais trajets.")}</Text> : null}
+              {js.length && when.mode === "now" && !later ? <Text style={s.foot}>{t("Mis à jour chaque minute. Temps réel quand le réseau le fournit.")}</Text> : null}
+            </>
+          )}
+          {toast ? <Text style={[s.toast, { color: colors.brandPrimary }]} testID="journey-toast">{toast}</Text> : null}
+        </ScrollView>
       </View>
-
-      {/* « Partir maintenant ▾ » (partir à, arriver à), les options et le favori */}
-      <View style={s.whenRow}>
-        {/* maquette « itin-v11 » : deux pastilles blanches, « Arriver avant 9:00 ▾ » puis « Marge 10 min » */}
-        <Pressable testID="journey-when" onPress={() => setSheet("time")} hitSlop={8} style={[s.when, s.marginChip, { backgroundColor: g.card }]}>
-          <Text style={[s.whenText, { color: colors.onSurface }]} numberOfLines={1}>{whenLabel}</Text>
-          <Lucide name="chevron-down" size={16} color={colors.onSurface} />
-        </Pressable>
-        {arriveBy ? (
-          <Pressable
-            testID="journey-margin"
-            onPress={() => setMargin([0, 5, 10, 15, 20][([0, 5, 10, 15, 20].indexOf(margin) + 1) % 5])}
-            hitSlop={6}
-            style={[s.marginChip, { backgroundColor: g.card }]}
-            accessibilityLabel={t("Marge avant l’heure")}
-          >
-            <Text style={s.marginText}>{margin ? t(`Marge ${margin} min`) : t("Sans marge")}</Text>
-          </Pressable>
-        ) : null}
-        <View style={{ flex: 1 }} />
-        <Pressable testID="journey-options" accessibilityLabel={t("Options")} onPress={() => setSheet("options")} hitSlop={6} style={[s.iconBtn, { backgroundColor: optCount ? colors.brandHalo : g.card }]}>
-          <Lucide name="sliders-horizontal" size={17} color={optCount ? colors.brandPrimary : colors.onSurface} />
-          {optCount ? <Text style={[s.iconBtnCount, { color: colors.brandPrimary }]}>{String(optCount)}</Text> : null}
-        </Pressable>
-        {from && to ? (
-          <Pressable testID="journey-fav" accessibilityLabel={t(fav ? "Retirer des favoris" : "Ajouter aux favoris")} onPress={toggleFav} hitSlop={6} style={[s.iconBtn, { backgroundColor: fav ? colors.brandHalo : g.card }]}>
-            <Lucide name="star" size={17} color={fav ? colors.brandPrimary : colors.onSurface} />
-          </Pressable>
-        ) : null}
-      </View>
-
-      {nextEvent ? (
-        <PressableScale
-          testID="journey-event"
-          onPress={() => {
-            setWhen({ mode: "arrive", at: new Date(nextEvent.start - 5 * 60000) });
-            setPickQuery(nextEvent.location ?? "");
-            setPicking("to");
-          }}
-          scaleTo={0.98}
-          style={[s.suggest, { backgroundColor: g.card }]}
-        >
-          <View style={[s.suggestIcon, { backgroundColor: "#FF2D55" }]}>
-            <Lucide name="calendar-clock" size={18} color="#FFFFFF" />
-          </View>
-          <View style={{ flex: 1 }}>
-            <Text style={s.suggestTitle} numberOfLines={1}>{`${nextEvent.title} · ${hhmm(new Date(nextEvent.start))}`}</Text>
-            <Text style={s.suggestSub} numberOfLines={1}>{`${t("Y aller")} · ${nextEvent.location}`}</Text>
-          </View>
-          <Lucide name="chevron-right" size={18} color={colors.muted} />
-        </PressableScale>
-      ) : null}
-
-      {!from || !to ? (
-        <>
-          {favs.length ? <Text style={s.head}>{t("Favoris")}</Text> : null}
-          {favs.map(([a, b]) => (
-            <TripRow key={`f-${a.id}-${b.id}`} a={a} b={b} icon="star" onPress={() => (setFrom(a), setTo(b))} />
-          ))}
-          {recent.length ? <Text style={s.head}>{t("Récents")}</Text> : null}
-          {recent.map(([a, b]) => (
-            <TripRow key={`r-${a.id}-${b.id}`} a={a} b={b} icon="history" onPress={() => (setFrom(a), setTo(b))} />
-          ))}
-          {!favs.length && !recent.length ? <Text style={s.lead}>{t("Choisissez un départ et une arrivée : un de vos lieux, une station ou une adresse.")}</Text> : null}
-        </>
-      ) : null}
-
-      {past ? <Text style={s.lead} testID="journey-past">{t("Pas encore de machine à remonter le temps : cette heure est passée. Choisissez une heure à venir.")}</Text> : null}
-      {from && to && from.id === to.id ? <Text style={s.lead} testID="journey-same">{t("Vous y êtes déjà ! Le trajet le plus rapide : ne pas bouger.")}</Text> : null}
-      {q.isLoading ? <ActivityIndicator color={colors.muted} style={{ marginTop: 30 }} /> : null}
-      {q.isError ? <Text style={s.lead}>{t("Itinéraire indisponible entre ces deux points (réseaux différents, ou serveur injoignable).")}</Text> : null}
-      {q.data?.loading ? <Text style={s.lead}>{t("Lecture des horaires de ce réseau, une petite minute…")}</Text> : null}
-      {q.isSuccess && !js.length && !q.data?.loading ? <Text style={s.lead}>{t(q.data?.direct_only ? "Aucun trajet direct à cette heure (ici, seuls les trajets sans correspondance sont calculés)." : "Aucun trajet trouvé à cette heure.")}</Text> : null}
-
-      {easy ? (
-        <View ref={easyRef} collapsable={false}>
-        <PressableScale testID="journey-easy" onPress={() => measureRect(easyRef, (r) => open(easy.i, r))} scaleTo={0.98} style={[s.easy, { backgroundColor: colors.success + "1A" }]}>
-          <View style={[s.suggestIcon, { backgroundColor: colors.success }]}>
-            <Lucide name="coffee" size={18} color="#FFFFFF" />
-          </View>
-          <View style={{ flex: 1 }}>
-            <Text style={[s.suggestTitle, { color: colors.success }]}>{t("Rien ne presse")}</Text>
-            <Text style={s.easyText}>{t(`Partez à ${js[easy.i].dep}, ${easy.gain} min plus tard : vous arriverez aussi à ${js[easy.i].arr}.`)}</Text>
-          </View>
-        </PressableScale>
-        </View>
-      ) : null}
-
-      {walk ? (
-        <PressableScale
-          testID="journey-walk"
-          onPress={() => {
-            const bike = walk.kind === "bike";
-            const web = `https://www.google.com/maps/dir/?api=1&origin=${walk.a.lat},${walk.a.lon}&destination=${walk.b.lat},${walk.b.lon}&travelmode=${bike ? "bicycling" : "walking"}`;
-            const url = Platform.OS === "android" ? `google.navigation:q=${walk.b.lat},${walk.b.lon}&mode=${bike ? "b" : "w"}` : web;
-            Linking.openURL(url).catch(() => Linking.openURL(web).catch(() => undefined));
-          }}
-          scaleTo={0.98}
-          style={[s.easy, { backgroundColor: colors.brandHalo }]}
-        >
-          <View style={[s.suggestIcon, { backgroundColor: colors.brandPrimary }]}>
-            <Lucide name={walk.kind === "bike" ? "bike" : "footprints"} size={18} color="#FFFFFF" />
-          </View>
-          <View style={{ flex: 1 }}>
-            <Text style={[s.suggestTitle, { color: colors.brandPrimary }]}>{t(walk.kind === "bike" ? "Plus rapide à vélo" : walk.faster ? "Plus rapide à pied" : "À pied, c’est presque pareil")}</Text>
-            <Text style={s.easyText}>{walk.kind === "bike" ? t(`Environ ${walk.minutes} min à vélo, avec un vélo en libre-service.`) : t(`Environ ${walk.minutes} min de marche, sans attendre ni changer.`)}</Text>
-          </View>
-          <Lucide name="external-link" size={16} color={colors.brandPrimary} />
-        </PressableScale>
-      ) : null}
-
-      {js.length && (fromPlace || toPlace) ? <Text style={s.head}>{t(fromPlace ? "Départs de chez vous" : "Départs")}</Text> : null}
-      {groups.map(({ i, same }) => {
-        const j = js[i];
-        return (
-          <JourneyCard
-            key={`${j.dep_ts}-${i}`}
-            j={j}
-            v={verdicts[i]}
-            on={i === cur || same.includes(cur)}
-            onPress={(r) => open(i, r)}
-            testID={`journey-card-${i}`}
-            deadline={arriveBy ? when.at : null}
-            place={toPlace ? to!.name : null}
-            same={same.map((k) => ({ dep: js[k].dep, k }))}
-            onSame={(k) => (setSel(k), open(k, null))}
-          />
-        );
-      })}
-      {js.length && toPlace ? <Text style={s.foot}>{t(`Heures à la porte de ${to!.name}, marche comprise.`)}</Text> : null}
-      {js.length ? (
-        <PressableScale testID="journey-go" onPress={() => go(js[cur])} scaleTo={0.97} style={[s.go, { backgroundColor: colors.brandPrimary, marginTop: 14 }]}>
-          <Text style={[s.goText, { color: colors.onBrandPrimary }]}>{`${t("Partir")} · ${js[cur].dep}`}</Text>
-        </PressableScale>
-      ) : null}
-      {js.length ? (
-        <Pressable testID="journey-later" onPress={() => setLater(new Date(js[js.length - 1].dep_ts * 1000 + 60000))} style={s.later} hitSlop={6}>
-          <Text style={[s.laterText, { color: colors.brandPrimary }]}>{t("Plus tard")}</Text>
-          <Lucide name="chevron-down" size={16} color={colors.brandPrimary} />
-        </Pressable>
-      ) : null}
-      {toast ? <Text style={[s.toast, { color: colors.brandPrimary }]} testID="journey-toast">{toast}</Text> : null}
-      {q.data?.demo ? <Text style={s.foot}>{t("Démonstration : ajoutez la clé PRIM pour les vrais trajets.")}</Text> : null}
-      {js.length && when.mode === "now" && !later ? <Text style={s.foot}>{t("Mis à jour chaque minute. Temps réel quand le réseau le fournit.")}</Text> : null}
 
       <JourneyDetail
         j={shown}
@@ -527,7 +726,7 @@ export default function JourneyPage() {
         to={to?.name ?? ""}
         rect={detailFrom}
         onClose={() => setDetail(null)}
-        onGo={go}
+        onGo={goAll}
         onShare={share}
         onPlan={(j) => (setDetail(null), setPlan(j))}
         notes={shown ? notesFor(shown) : []}
@@ -591,7 +790,14 @@ export default function JourneyPage() {
         </View>
         <Text style={[s.sheetNote, { marginTop: 6 }]}>{t("Les options s’appliquent en Île-de-France ; ailleurs, le trajet le plus direct est proposé.")}</Text>
       </Sheet>
-    </SubPage>
+      <WarnSheet j={warn} dest={to?.name ?? ""} ends={from && to ? { from, to } : null} onClose={() => setWarn(null)} onObject={(j) => toObject(j)} onDone={(msg) => (setWarn(null), flash(msg))} />
+      <Sheet visible={homeSheet} title={t("Prévenir la maison")} onClose={() => setHomeSheet(false)} testID="journey-home-sheet">
+        <View style={{ marginHorizontal: -16 }}>
+          <ToggleRow icon="house" tint="#FF9500" label="Prévenir la maison" sub="L’objet de l’entrée montre ton arrivée" value={homeOn} onChange={setHome} testID="journey-home-sheet-toggle" />
+        </View>
+        <Text style={s.sheetNote}>{t(toHome ? "Pas de lien à envoyer : la maison voit ton arrivée sur l’objet, et ça s’efface quand tu arrives." : "Pour les trajets vers ton premier lieu (Maison) : la maison voit ton arrivée sur l’objet, sans lien à envoyer.")}</Text>
+      </Sheet>
+    </View>
   );
 }
 
@@ -1004,6 +1210,82 @@ function WakePlan({ j, dest, onClose, onDone }: { j: Journey | null; dest: strin
 }
 
 
+// V13 (point 32) · « Prévenir » : pour partir, pour descendre, si le trajet change ; son ou vibreur ; et le compte à
+// rebours sur l'objet (maquette « Me prévenir »). « Si le trajet change » : la vérification de fond (src/background.ts)
+// regarde le trajet toutes les 15 min environ et prévient si le départ change de 3 min ou plus, ou si une ligne est perturbée.
+const WATCH_KEY = "trip_watch_v1";
+function WarnSheet({ j, dest, ends, onClose, onObject, onDone }: { j: Journey | null; dest: string; ends: { from: End; to: End } | null; onClose: () => void; onObject: (j: Journey) => void; onDone: (msg: string) => void }) {
+  const s = useStyles();
+  const { colors } = useTheme();
+  const [leave, setLeave] = useState(true);
+  const [alight, setAlight] = useState(true);
+  const [change, setChange] = useState(true);
+  const [how, setHow] = useState<"son" | "vibrer" | "deux">("deux");
+  const [obj, setObj] = useState(true);
+  useEffect(() => {
+    storage.getItem("trip_warn_prefs_v1", "").then((x) => {
+      try {
+        const v = JSON.parse(String(x));
+        if (typeof v.leave === "boolean") setLeave(v.leave);
+        if (typeof v.alight === "boolean") setAlight(v.alight);
+        if (typeof v.change === "boolean") setChange(v.change);
+        if (v.how) setHow(v.how);
+        if (typeof v.obj === "boolean") setObj(v.obj);
+      } catch {}
+    });
+  }, []);
+  if (!j) return <Sheet visible={false} title="" onClose={onClose}>{null}</Sheet>;
+  const rides = ridesOf(j);
+  const last = rides[rides.length - 1];
+  const leaveAt = new Date(j.dep_ts * 1000 - 3 * 60000);
+  const save = async () => {
+    storage.setItem("trip_warn_prefs_v1", JSON.stringify({ leave, alight, change, how, obj })).catch(() => undefined);
+    const ok = await askNotifications();
+    if (ok) {
+      if (leave) await scheduleLeave(j, dest);
+      else await replaceScheduled("trip-leave-", []);
+      if (alight) await scheduleWake(j);
+      else await replaceScheduled("trip-wake-", []);
+    }
+    if (change && ends)
+      storage.setItem(WATCH_KEY, JSON.stringify({ from: { id: ends.from.id, name: ends.from.name }, to: { id: ends.to.id, name: ends.to.name }, dep_ts: j.dep_ts, arr_ts: j.arr_ts ?? null, dest, lines: rides.map((l) => l.line.code), how })).catch(() => undefined);
+    else storage.removeItem(WATCH_KEY).catch(() => undefined);
+    if (obj) onObject(j);
+    haptic("success");
+    onDone(ok ? t(`C’est noté : prévenu à ${hhmm(leaveAt)} pour partir.`) : t("Autorisez les notifications pour être prévenu."));
+  };
+  const Row = ({ icon, tint, label, sub, value, onChange, testID }: { icon: string; tint: string; label: string; sub: string; value: boolean; onChange: (v: boolean) => void; testID: string }) => (
+    <ToggleRow icon={icon} tint={tint} label={label} sub={sub} value={value} onChange={onChange} testID={testID} />
+  );
+  return (
+    <Sheet visible={!!j} title={t("Me prévenir")} onClose={onClose} testID="journey-warn-sheet">
+      <Text style={s.sheetNote}>{`${t("Ma position")} → ${dest} · ${j.dep} → ${j.arr}`}</Text>
+      <View style={{ marginHorizontal: -16 }}>
+        <Row icon="clock" tint="#FF9500" label="Pour partir" sub={t(`${hhmm(leaveAt)} · 3 min avant de partir`)} value={leave} onChange={setLeave} testID="warn-leave" />
+        <Row icon="bell" tint="#007852" label="Pour descendre" sub={last ? t(`Un arrêt avant ${last.to}`) : t("Un arrêt avant la fin")} value={alight} onChange={setAlight} testID="warn-alight" />
+        <Row icon="triangle-alert" tint="#FF3B30" label="Si le trajet change" sub={t("Retard, panne, quai changé")} value={change} onChange={setChange} testID="warn-change" />
+      </View>
+      <Text style={[s.sheetHead, { marginTop: 8 }]}>{t("Comment")}</Text>
+      <Segmented
+        options={[
+          { value: "son", label: t("Son") },
+          { value: "vibrer", label: t("Vibrer") },
+          { value: "deux", label: t("Les deux") },
+        ]}
+        value={how}
+        onChange={(v) => setHow(v as typeof how)}
+        testID="warn-how"
+      />
+      <View style={{ marginHorizontal: -16, marginTop: 8 }}>
+        <Row icon="monitor" tint="#AF52DE" label="Aussi sur mon écran" sub={t("L’objet montre le compte à rebours")} value={obj} onChange={setObj} testID="warn-object" />
+      </View>
+      <PressableScale testID="warn-ok" onPress={save} scaleTo={0.97} style={[s.planSave, { backgroundColor: colors.brandPrimary }]}>
+        <Text style={[s.planSaveText, { color: colors.onBrandPrimary }]}>{t("OK")}</Text>
+      </PressableScale>
+    </Sheet>
+  );
+}
+
 // Heure du trajet : maintenant, partir à, arriver à — un jour (aujourd'hui, demain…) et une heure à la roue
 function TimeSheet({ visible, value, onClose, onSave }: { visible: boolean; value: When; onClose: () => void; onSave: (w: When) => void }) {
   const s = useStyles();
@@ -1277,6 +1559,32 @@ function PickRow({ icon, tint, title, sub, onPress }: { icon: string; tint: stri
 
 
 const useStyles = makeStyles((c) => ({
+  // V13 (point 32) : l'itinéraire sur la carte
+  mapPage: { flex: 1, backgroundColor: c.surfaceSecondary },
+  glass: { position: "absolute", width: 44, height: 44, borderRadius: 22, backgroundColor: "rgba(255,255,255,0.94)", alignItems: "center", justifyContent: "center", shadowColor: "#000", shadowOpacity: 0.14, shadowRadius: 10, shadowOffset: { width: 0, height: 2 }, elevation: 4 },
+  mapSheet: { position: "absolute", left: 0, right: 0, bottom: 0, borderTopLeftRadius: 30, borderTopRightRadius: 30, shadowColor: "#000", shadowOpacity: 0.12, shadowRadius: 22, shadowOffset: { width: 0, height: -4 }, elevation: 12 },
+  grabZone: { alignItems: "center", paddingTop: 8, paddingBottom: 8 },
+  grab: { width: 38, height: 5, borderRadius: 3 },
+  sheetTitleRow: { flexDirection: "row", alignItems: "flex-start", marginBottom: 10, marginTop: 2 },
+  sheetTitle: { fontFamily: fonts.bold, fontSize: 24, color: c.onSurface, letterSpacing: -0.3 },
+  sheetSubtitle: { fontFamily: fonts.regular, fontSize: 14, color: c.muted, marginTop: 2 },
+  closeBtn: { width: 30, height: 30, borderRadius: 15, alignItems: "center", justifyContent: "center" },
+  placeChips: { flexDirection: "row", gap: 8, paddingHorizontal: 16, paddingTop: 12 },
+  placeChip: { flexDirection: "row", alignItems: "center", gap: 7, borderRadius: 20, paddingLeft: 6, paddingRight: 12, paddingVertical: 6 },
+  placeChipIcon: { width: 26, height: 26, borderRadius: 13, alignItems: "center", justifyContent: "center" },
+  placeChipText: { fontFamily: fonts.semibold, fontSize: 14.5, color: c.onSurface },
+  pillRow: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: -4, marginBottom: 12 },
+  pill: { flexDirection: "row", alignItems: "center", gap: 4, borderRadius: 16, paddingHorizontal: 11, paddingVertical: 6 },
+  pillText: { fontFamily: fonts.semibold, fontSize: 14 },
+  wakeGroup: { borderRadius: 18, overflow: "hidden" },
+  wakeRow: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 56, paddingHorizontal: 14 },
+  wakeIcon: { width: 29, height: 29, borderRadius: 8, alignItems: "center", justifyContent: "center" },
+  wakeLabel: { fontFamily: fonts.regular, fontSize: 16.5, color: c.onSurface },
+  wakeSub: { fontFamily: fonts.regular, fontSize: 13, color: c.muted },
+  wakeValue: { fontFamily: fonts.regular, fontSize: 16.5, color: c.muted },
+  wakeSep: { height: 0.5, marginLeft: 55 },
+  moreRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", borderRadius: 16, paddingHorizontal: 14, minHeight: 48, marginTop: 12 },
+  moreText: { fontFamily: fonts.regular, fontSize: 16.5 },
   // trajet en cours
   active: { marginTop: 14, borderRadius: 22, padding: 14, flexDirection: "row", alignItems: "center", gap: 12 },
   activeDot: { width: 10, height: 10, borderRadius: 5 },

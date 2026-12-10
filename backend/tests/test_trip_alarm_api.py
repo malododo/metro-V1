@@ -69,3 +69,28 @@ def test_journey_has_safety(s):
     assert r.status_code == 200
     for j in r.json()["journeys"]:
         assert "safe" in j and j["safe"]["verdict"] is None  # rien de relevé en essai
+
+
+def test_home_trip_and_house(s, dev):
+    import time
+    now = int(time.time())
+    body = {"from_name": "Lycée", "to": "Maison", "dep": "17:31", "arr": "17:52", "dep_ts": now - 600, "arr_ts": now + 900, "who": "Léa",
+            "legs": [{"code": "2", "mode": "metro", "from": "Barbès", "to": "Pigalle", "dep_ts": now - 300, "arr_ts": now + 300,
+                      "stops": [{"name": "Barbès", "ts": now - 300}, {"name": "Anvers", "ts": now - 60}, {"name": "Pigalle", "ts": now + 300}]}]}
+    r = s.put(f"{API}/devices/{dev}/home_trip", json=body)
+    assert r.status_code == 200, r.text
+    v = r.json()["view"]
+    assert v["kind"] == "incoming" and v["who"] == "Léa" and v["between"] == ["Anvers", "Pigalle"]
+    assert s.put(f"{API}/devices/{dev}", json={"house": {"morning": True, "start": "07:00", "end": "09:00", "incoming": True, "beep": False}}).status_code == 200
+    assert s.get(f"{API}/devices/{dev}").json()["house"]["incoming"] is True
+    assert s.delete(f"{API}/devices/{dev}/home_trip", params={"who": "Léa"}).status_code == 200
+
+
+def test_trip_panel_flag(s, dev):
+    import time
+    now = int(time.time())
+    body = {"from_name": "Maison", "to": "École", "dep": "21:26", "arr": "21:53", "dep_ts": now + 300, "arr_ts": now + 1800,
+            "panel": True, "safe_by_ts": now + 2100, "verdict": "sur", "next_dep_ts": now + 600, "next_arr_ts": now + 2100, "next_ok": True,
+            "legs": [{"code": "12", "mode": "metro", "from": "Abbesses", "dep_ts": now + 480, "arr_ts": now + 1500}]}
+    assert s.put(f"{API}/devices/{dev}/trip", json=body).status_code == 200
+    assert s.delete(f"{API}/devices/{dev}/trip").status_code == 200

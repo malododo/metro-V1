@@ -62,7 +62,17 @@ def disruption_of(j: dict) -> Optional[tuple[str, str]]:
     return None
 
 
-def plan(trip: dict, journey: Optional[dict], base_ring: datetime, now: datetime, usual: Optional[dict] = None) -> Optional[dict]:
+def following(journeys: list[dict], chosen: Optional[dict]) -> Optional[dict]:
+    """Le trajet d'après par les mêmes lignes (« sinon 8:19 »), s'il y en a un."""
+    if not chosen:
+        return None
+    sig = lambda j: ">".join(l["code"] for l in lines_of(j))  # noqa: E731
+    later = [j for j in journeys if j.get("dep_ts", 0) > chosen["dep_ts"] and sig(j) == sig(chosen)]
+    return min(later, key=lambda j: j["dep_ts"]) if later else None
+
+
+def plan(trip: dict, journey: Optional[dict], base_ring: datetime, now: datetime, usual: Optional[dict] = None,
+         after: Optional[dict] = None, deadline_ts: Optional[int] = None) -> Optional[dict]:
     """Le plan du jour, ou None (aucun trajet). `trip` : {prep, max_advance, arrive_by, to_name}. `usual` : le trajet
     d'habitude (le plan d'un jour normal), pour dire quelle ligne a changé."""
     if not journey:
@@ -90,7 +100,10 @@ def plan(trip: dict, journey: Optional[dict], base_ring: datetime, now: datetime
             "lines": [{k: l.get(k) for k in ("code", "color", "text_color", "mode")} for l in lines_of(journey)],
             "lines_text": lines_text(journey), "from": next((l.get("from") for l in journey.get("legs", []) if l.get("kind") == "ride"), ""),
             "to_name": trip.get("to_name", ""), "tight": want < earliest, "reason": reason,
-            "rel": next((l.get("rel") for l in journey.get("legs", []) if l.get("kind") == "ride" and l.get("rel")), None)}
+            "rel": next((l.get("rel") for l in journey.get("legs", []) if l.get("kind") == "ride" and l.get("rel")), None),
+            "next_dep_ts": int(after["dep_ts"]) if after else None,
+            "next_arr_ts": int(after.get("arr_ts") or after["dep_ts"]) if after else None,
+            "next_ok": bool(after and deadline_ts and safe_by(after) <= deadline_ts)}
 
 
 def due(plan_: Optional[dict], base_ring: datetime, now: datetime, arrive_by: datetime) -> bool:
