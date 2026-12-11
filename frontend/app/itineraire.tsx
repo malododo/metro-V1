@@ -700,10 +700,10 @@ export default function JourneyPage() {
               rouge) ; le champ qu'on remplit est bleu, on y écrit directement ; le bouton pour inverser à droite */}
           {!expanded ? (
             <View style={[s.tCard, { backgroundColor: g.card }]} testID="journey-ends">
-              <View style={s.tRail} pointerEvents="none">
+              <View style={s.qRail} pointerEvents="none">
                 <View style={[s.tRing, { borderColor: colors.brandPrimary }]} />
                 {[0, 1, 2, 3, 4, 5].map((k) => (
-                  <View key={k} style={[s.tDot, { backgroundColor: colors.border }]} />
+                  <View key={k} style={[s.qDot, { backgroundColor: colors.border }]} />
                 ))}
                 <Lucide name="map-pin" size={15} color="#FF3B30" />
               </View>
@@ -783,7 +783,7 @@ export default function JourneyPage() {
                 {(res.data?.stations ?? []).length || (addr.data ?? []).length ? (
                   <View style={[s.tList, { backgroundColor: g.card }]}>
                     {(res.data?.stations ?? []).slice(0, 6).map((st, i) => (
-                      <Pressable key={st.id} testID={`route-station-${i}`} onPress={() => pick({ id: st.id, name: st.name, sub: [st.city, st.network_label].filter(Boolean).join(" · ") })} style={({ pressed }) => [s.tRow, i > 0 && [s.tRowSep, { borderTopColor: colors.divider }], pressed && { backgroundColor: colors.surfaceTertiary }]}>
+                      <Pressable key={st.id} testID={`route-station-${i}`} onPress={() => pick({ id: st.id, name: st.name, sub: [st.city, st.network_label].filter(Boolean).join(" · ") })} style={({ pressed }) => [s.qRow, i > 0 && [s.tRowSep, { borderTopColor: colors.divider }], pressed && { backgroundColor: colors.surfaceTertiary }]}>
                         <View style={[s.tRound, { backgroundColor: colors.brandHalo }]}>
                           {st.lines?.[0] ? <LineBadge line={st.lines[0]} /> : <Lucide name={(MODE_ICON_OF[st.modes?.[0] ?? "metro"] ?? "map-pin") as any} size={17} color={colors.brandPrimary} />}
                         </View>
@@ -798,7 +798,7 @@ export default function JourneyPage() {
                       const d = near ? Math.round(haversine(near.lat, near.lon, x.lat, x.lon)) : null;
                       const first = i === 0 && !(res.data?.stations ?? []).length;
                       return (
-                        <Pressable key={x.id} testID={`route-addr-${i}`} onPress={() => pick(coordEnd(x.street || x.label, x.lat, x.lon, { sub: x.city }))} style={({ pressed }) => [s.tRow, !first && [s.tRowSep, { borderTopColor: colors.divider }], pressed && { backgroundColor: colors.surfaceTertiary }]}>
+                        <Pressable key={x.id} testID={`route-addr-${i}`} onPress={() => pick(coordEnd(x.street || x.label, x.lat, x.lon, { sub: x.city }))} style={({ pressed }) => [s.qRow, !first && [s.tRowSep, { borderTopColor: colors.divider }], pressed && { backgroundColor: colors.surfaceTertiary }]}>
                           <View style={[s.tRound, { backgroundColor: "#FF3B301A" }]}>
                             <Lucide name={placeIcon(x) as any} size={17} color="#FF3B30" />
                           </View>
@@ -1094,7 +1094,7 @@ function TripLine({ first, icon, a, b, mins, onPress }: { first: boolean; icon: 
   const s = useStyles();
   const { colors } = useTheme();
   return (
-    <Pressable onPress={onPress} style={({ pressed }) => [s.tRow, !first && [s.tRowSep, { borderTopColor: colors.divider }], pressed && { backgroundColor: colors.surfaceTertiary }]} testID={`journey-trip-${b.id}`}>
+    <Pressable onPress={onPress} style={({ pressed }) => [s.qRow, !first && [s.tRowSep, { borderTopColor: colors.divider }], pressed && { backgroundColor: colors.surfaceTertiary }]} testID={`journey-trip-${b.id}`}>
       <View style={[s.tRound, { backgroundColor: colors.surfaceTertiary }]}>
         <Lucide name={icon as any} size={17} color={icon === "star" ? "#FF9500" : colors.muted} />
       </View>
@@ -1127,7 +1127,7 @@ function InlineTime({ value, onChange }: { value: Date; onChange: (d: Date) => v
     return i === 0 ? t("Aujourd’hui") : i === 1 ? t("Demain") : d.toLocaleDateString(locale(), { weekday: "short", day: "numeric" });
   });
   return (
-    <View style={[s.tTime, { backgroundColor: g.card }]} testID="journey-time-inline">
+    <View style={[s.qTime, { backgroundColor: g.card }]} testID="journey-time-inline">
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
         {days.map((d, i) => (
           <Pressable key={i} onPress={() => (haptic("select"), setDay(i), apply(i, h, mi))} style={[s.tDay, { backgroundColor: day === i ? colors.onSurface : colors.surfaceTertiary }]} testID={`journey-day-${i}`}>
@@ -2042,9 +2042,9 @@ const useStyles = makeStyles((c) => ({
   tNavRight: { marginLeft: "auto", width: 40, height: 36, alignItems: "center", justifyContent: "center" },
   tNavDot: { position: "absolute", right: 7, top: 6, width: 7, height: 7, borderRadius: 4 },
   tCard: { flexDirection: "row", alignItems: "center", borderRadius: 22, paddingVertical: 8, paddingLeft: 12, paddingRight: 12, marginTop: 4 },
-  tRail: { width: 18, alignItems: "center", marginRight: 6, gap: 3 },
+  qRail: { width: 18, alignItems: "center", marginRight: 6, gap: 3 },
   tRing: { width: 12, height: 12, borderRadius: 6, borderWidth: 3 },
-  tDot: { width: 2, height: 2, borderRadius: 1 },
+  qDot: { width: 2, height: 2, borderRadius: 1 },
   tField: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: 14, borderWidth: 1.5, borderColor: "transparent" },
   tLabel: { fontFamily: fonts.regular, fontSize: 12.5, color: c.muted },
   tInputRow: { flexDirection: "row", alignItems: "center", gap: 6, minHeight: 26 },
@@ -2057,7 +2057,7 @@ const useStyles = makeStyles((c) => ({
   tPill: { flex: 1, alignItems: "center", justifyContent: "center", paddingVertical: 8, borderRadius: 100, paddingHorizontal: 4 },
   tPillOn: { shadowColor: "#000", shadowOpacity: 0.1, shadowRadius: 6, shadowOffset: { width: 0, height: 2 }, elevation: 2 },
   tPillText: { fontSize: 15 },
-  tTime: { borderRadius: 22, padding: 12, marginTop: 12 },
+  qTime: { borderRadius: 22, padding: 12, marginTop: 12 },
   tDay: { paddingHorizontal: 13, paddingVertical: 7, borderRadius: 100 },
   tDayText: { fontFamily: fonts.semibold, fontSize: 14 },
   tHead: { fontFamily: fonts.regular, fontSize: 13, color: c.muted, textTransform: "uppercase", letterSpacing: 0.3, marginTop: 22, marginBottom: 8, marginLeft: 16 },
@@ -2070,7 +2070,7 @@ const useStyles = makeStyles((c) => ({
   tTileName: { fontFamily: fonts.semibold, fontSize: 15, color: c.onSurface, marginTop: 9 },
   tTileSub: { fontFamily: fonts.regular, fontSize: 12.5, color: c.muted, marginTop: 1 },
   tList: { borderRadius: 22, overflow: "hidden" },
-  tRow: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 14, paddingVertical: 10 },
+  qRow: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 14, paddingVertical: 10 },
   tRowSep: { borderTopWidth: StyleSheet.hairlineWidth },
   tRound: { width: 34, height: 34, borderRadius: 17, alignItems: "center", justifyContent: "center" },
   tRowTitle: { fontFamily: fonts.semibold, fontSize: 16, color: c.onSurface },
