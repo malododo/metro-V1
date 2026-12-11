@@ -7,13 +7,14 @@
 import Lucide from "@react-native-vector-icons/lucide";
 import Constants from "expo-constants";
 import { useAppUpdate } from "@/src/appUpdates";
-import { fetchBeta, useBetaToken } from "@/src/beta";
-import { useQuery } from "@tanstack/react-query";
+import { useBetaToken } from "@/src/beta";
+import { useShowAdmin } from "@/src/adminView";
+import { useNetDown } from "@/src/netState";
 import { useRouter } from "expo-router";
 import { View } from "react-native";
 import { Text } from "@/src/components/TText";
 
-import { useServerStatus, useMyDevices } from "@/src/api";
+import { usePendingWrites, useServerStatus, useMyDevices } from "@/src/api";
 import { INTERFACE_NAME } from "@/src/components/LinesHero";
 import { CHANGELOG } from "@/src/changelog";
 import { useMetro } from "@/src/useMetro";
@@ -28,6 +29,20 @@ import { NOTIF_PRESET_LABEL, notifPreset } from "@/src/notify";
 import { PressableScale } from "@/src/components/ui";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
 import { useNotifPrefs } from "@/src/usePhone";
+
+// V13 (10/12) : l'étiquette « ADMIN » des lignes de l'organisateur (avec le chevron, comme « BÊTA » de Labo)
+function AdminTag() {
+  const s = useStyles();
+  const { colors } = useTheme();
+  return (
+    <View style={s.betaRow}>
+      <View style={s.adm}>
+        <Text style={s.admText}>ADMIN</Text>
+      </View>
+      <Lucide name="chevron-right" size={18} color={colors.border} />
+    </View>
+  );
+}
 
 export default function Settings() {
   const appUpdate = useAppUpdate();
@@ -51,13 +66,35 @@ export default function Settings() {
 
   const beta = useBetaToken();
   // V13 : l'état de la bêta auprès du serveur (après une réinstallation, le compte de l'organisateur la retrouve)
-  const betaState = useQuery({ queryKey: ["beta-state", "settings"], queryFn: fetchBeta, staleTime: 5 * 60_000, retry: false });
+  const showAdmin = useShowAdmin();
+  const netDown = useNetDown();
+  const pending = usePendingWrites();
+  // V13 (10/12) : le bandeau d'un souci, en haut, seulement quand il y en a un
+  const trouble = netDown
+    ? { icon: "wifi-off", title: "Hors ligne", sub: pending ? t(pending > 1 ? `${pending} envois attendent le réseau · horaires prévus` : "1 envoi attend le réseau · horaires prévus") : t("Les minutes viennent des horaires prévus"), to: "/reglages/hors-ligne" }
+    : stErr
+      ? { icon: "cloud-off", title: "Serveur injoignable", sub: t("Les minutes viennent des horaires prévus"), to: "/reglages/donnees" }
+      : live === false
+        ? { icon: "triangle-alert", title: "Horaires en démo", sub: t("Les minutes affichées sont inventées : touchez pour voir pourquoi."), to: "/reglages/donnees" }
+        : null;
   return (
     <SubPage title="Réglages" back="Accueil" testID="settings-screen">
       {/* chercher un réglage, des deux côtés : un mot suffit (« alarme », « nuit », « police », « WhatsApp »…) */}
       {search.field}
       {search.results ?? (
         <>
+          {trouble ? (
+            <PressableScale testID="settings-trouble" onPress={() => router.push(trouble.to as any)} scaleTo={0.98} style={[s.trouble, { backgroundColor: g.card }]}>
+              <View style={[s.troubleIcon, { backgroundColor: TINT.orange }]}>
+                <Lucide name={trouble.icon as any} size={17} color="#FFFFFF" />
+              </View>
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text style={s.troubleTitle}>{t(trouble.title)}</Text>
+                <Text style={s.accSub} numberOfLines={2}>{trouble.sub}</Text>
+              </View>
+              <Lucide name="chevron-right" size={18} color={colors.border} />
+            </PressableScale>
+          ) : null}
           {/* Compte */}
           <PressableScale testID="row-account" onPress={() => router.push("/reglages/compte")} scaleTo={0.98} style={[s.account, { backgroundColor: g.card }]}>
             {acc ? (
@@ -77,35 +114,47 @@ export default function Settings() {
             </View>
             <Lucide name="chevron-right" size={18} color={colors.border} />
           </PressableScale>
-          {/* V11 (D13 · D16, maquette « reglages-v11 ») : quatre familles courtes, chaque réglage à un seul endroit */}
-          <Group title="Mes transports" footer={live === false ? "Les minutes affichées sont inventées : touchez Horaires pour voir pourquoi et comment corriger." : undefined}>
+          {/* V13 (10/12, maquettes v13-reglages-4 et 5, validées) : 10 lignes pour tout le monde ; Horaires et Développeur
+              seulement pour l'organisateur, « Vue admin » allumée (Réglages › Compte). Un état (hors ligne, horaires en démo,
+              serveur injoignable) n'a plus sa ligne : un bandeau en haut, seulement quand il le faut. */}
+          <Group title="Mes transports">
             <Row testID="row-places" icon="map-pin" tint={TINT.teal} label="Mes lieux" value={places ? `${places}` : undefined} onPress={() => router.push("/departs")} />
             <Row testID="row-notifications" icon="bell" tint={TINT.red} label="Notifications" value={preset ? NOTIF_PRESET_LABEL[preset] : "Sur mesure"} onPress={() => router.push("/reglages/notifications")} />
-            <Row
-              testID="row-server"
-              icon="map"
-              tint={TINT.orange}
-              label="Horaires"
-              value={stErr ? "Injoignable" : st ? (live ? "À jour" : "Démo") : "…"}
-              onPress={() => router.push("/reglages/donnees")}
-            />
-            {/* 9/12 (Malo) : les widgets servent aux transports autant qu'à l'appli ; ici, la partie courte */}
-            <Row testID="row-widgets" icon="layout-dashboard" tint={TINT.indigo} label="Widgets" onPress={() => router.push("/widgets")} />
-            <Row testID="row-house" icon="house" tint={TINT.orange} label="La maison" onPress={() => router.push("/reglages/maison" as any)} />
             <Row testID="row-map" icon="map" tint={TINT.green} label="Carte" onPress={() => router.push("/reglages/carte" as any)} />
+            <Row testID="row-house" icon="house" tint={TINT.orange} label="La maison" onPress={() => router.push("/reglages/maison" as any)} />
+            {showAdmin ? (
+              <Row
+                testID="row-server"
+                icon="map"
+                tint={TINT.orange}
+                label="Horaires"
+                value={stErr ? "Injoignable" : st ? (live ? "À jour" : "Démo") : "…"}
+                right={<AdminTag />}
+                onPress={() => router.push("/reglages/donnees")}
+              />
+            ) : null}
           </Group>
 
+          {/* V13 (10/12) : seule ligne de son groupe, et importante : un peu plus haute (62 au lieu de 48), moins que le Compte */}
           <Group title="Mon écran">
-            <Row testID="row-screens" icon="monitor" tint={TINT.blue} label="Mes écrans" value={`${screens.length}`} onPress={() => router.push("/reglages/objets")} />
-            <Row testID="elsewhere-screen-settings" icon="rectangle-horizontal" tint={TINT.gray} label="Réglages de l’écran" onPress={() => router.push("/mon-ecran")} />
+            <PressableScale testID="row-screens" onPress={() => router.push("/reglages/objets")} scaleTo={0.99} style={s.screensRow}>
+              <View style={[s.screensIcon, { backgroundColor: TINT.blue }]}>
+                <Lucide name="monitor" size={19} color="#FFFFFF" />
+              </View>
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text style={s.screensLabel}>{t("Mes écrans")}</Text>
+                {screens.length ? <Text style={s.screensSub} numberOfLines={1}>{screens.map((d) => d.name).join(" · ")}</Text> : null}
+              </View>
+              <Text style={s.screensValue}>{`${screens.length}`}</Text>
+              <Lucide name="chevron-right" size={18} color={colors.border} />
+            </PressableScale>
           </Group>
 
           <Group title="L’appli">
-            {/* V13, point 7 : toute l'appli sans réseau (la carte gardée, ce qui attend d'être envoyé) */}
-            <Row testID="row-offline" icon="wifi-off" tint={TINT.gray} label="Hors ligne" onPress={() => router.push("/reglages/hors-ligne" as any)} />
             <AppearanceRow />
             {/* V11 (maquettes des réglages) : la langue et l'accessibilité, chacune sa ligne */}
             <Row testID="row-accessibility" icon="accessibility" tint={TINT.blue} label="Accessibilité" onPress={() => router.push("/reglages/accessibilite")} />
+            <Row testID="row-widgets" icon="layout-dashboard" tint={TINT.indigo} label="Widgets" onPress={() => router.push("/widgets")} />
             <Row
               testID="row-labo"
               icon="flask-conical"
@@ -122,10 +171,7 @@ export default function Settings() {
               }
               onPress={() => router.push("/reglages/labo")}
             />
-            {/* V13 : les outils des testeurs (bêta, serveur, carte) : seulement pour la bêta */}
-            {beta || betaState.data?.member || betaState.data?.admin ? (
-              <Row testID="row-developpeur" icon="wrench" tint={TINT.gray} label="Développeur" onPress={() => router.push("/reglages/developpeur" as any)} />
-            ) : null}
+            {showAdmin ? <Row testID="row-developpeur" icon="wrench" tint={TINT.gray} label="Développeur" right={<AdminTag />} onPress={() => router.push("/reglages/developpeur" as any)} /> : null}
           </Group>
 
           {/* V12 : Nouveautés et Aide et infos laissent place à une seule ligne, À propos (elles sont dedans) */}
@@ -153,4 +199,14 @@ const useStyles = makeStyles((c) => ({
   betaRow: { flexDirection: "row", alignItems: "center", gap: 8 },
   beta: { borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2 },
   betaText: { fontFamily: fonts.semibold, fontSize: 12, letterSpacing: 0.5 },
+  adm: { borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2, backgroundColor: "rgba(28,28,30,0.08)" },
+  admText: { fontFamily: fonts.semibold, fontSize: 11, letterSpacing: 0.5, color: c.muted },
+  screensRow: { minHeight: 62, flexDirection: "row", alignItems: "center", gap: 13, paddingHorizontal: 14, paddingVertical: 9 },
+  screensIcon: { width: 34, height: 34, borderRadius: 9, alignItems: "center", justifyContent: "center" },
+  screensLabel: { fontFamily: fonts.semibold, fontSize: 17, color: c.onSurface },
+  screensSub: { fontFamily: fonts.regular, fontSize: 13, color: c.muted, marginTop: 1 },
+  screensValue: { fontFamily: fonts.regular, fontSize: 17, color: c.muted, marginRight: 4 },
+  trouble: { marginTop: 16, borderRadius: 16, padding: 12, paddingHorizontal: 14, flexDirection: "row", alignItems: "center", gap: 12 },
+  troubleIcon: { width: 30, height: 30, borderRadius: 8, alignItems: "center", justifyContent: "center" },
+  troubleTitle: { fontFamily: fonts.semibold, fontSize: 15, color: c.onSurface },
 }));

@@ -8,8 +8,8 @@ import { Pressable, View } from "react-native";
 import { Text, TextInput } from "@/src/components/TText";
 
 import { countLabel, useAccount } from "@/src/account";
-import { ApiError, deleteScreen, DeviceTraces, fetchTraces, forgetMyDevice, MyDevice, newDevice, PinError, renameMyDevice, switchDevice, useDevice, useMyDevices } from "@/src/api";
-import { Group, Row, SubPage, TINT } from "@/src/components/IosList";
+import { ApiError, deleteScreen, DeviceTraces, fetchTraces, forgetMyDevice, MyDevice, newDevice, PinError, renameMyDevice, switchDevice, useDevice, useMyDevices, useScreenStates } from "@/src/api";
+import { Group, Row, SubPage, TINT, useGrouped } from "@/src/components/IosList";
 import { Sheet } from "@/src/components/Sheet";
 import { PressableScale, PrimaryButton } from "@/src/components/ui";
 import { getLang, t } from "@/src/i18n";
@@ -33,6 +33,15 @@ export default function MyScreens() {
   const [doomed, setDoomed] = useState<MyDevice | null>(null);
   useEffect(() => setName(info?.name ?? ""), [info]);
   const cur = device?.device_id;
+  const g = useGrouped();
+  const { data: states } = useScreenStates();
+  const onlineOf = (id: string): boolean | null => {
+    const st = states?.find((x) => x.id === id);
+    return st && st.online != null ? !!st.online : null;
+  };
+  const saveName = () => {
+    if (info && name.trim() && name.trim() !== info.name) renameMyDevice(info.id, name.trim()).then(() => refetch()).catch(() => undefined);
+  };
 
   const go = async (id: string) => {
     if (id === cur) return;
@@ -42,15 +51,21 @@ export default function MyScreens() {
 
   return (
     <SubPage title="Mes écrans" back="Accueil" testID="settings-screens" lead="Tous vos OptiGo : ceux de ce téléphone, et ceux de vos proches.">
-      <Group title="Sur ce téléphone" footer="Chaque écran garde son trajet, ses réveils et son affichage. Touchez-en un pour le régler.">
+      <Group title="Sur ce téléphone" footer="Chaque écran garde son trajet, ses réveils et son affichage. Touchez-en un pour le régler ; ⓘ pour son nom et son code.">
         {list.map((d) => (
           <Pressable key={d.id} testID={`screen-${d.id}`} onPress={() => go(d.id)} style={({ pressed }) => [s.row, pressed && { backgroundColor: colors.surfaceTertiary }]}>
             <View style={[s.icon, { backgroundColor: d.id === cur ? TINT.blue : TINT.gray }]}>
-              <Lucide name="monitor" size={17} color="#FFFFFF" />
+              <Lucide name="monitor" size={19} color="#FFFFFF" />
             </View>
             <View style={{ flex: 1 }}>
               <Text style={s.label}>{d.name}</Text>
-              <Text style={s.sub}>{d.id === cur ? `Réglé en ce moment · ${d.id}` : `Code ${d.id}`}</Text>
+              {/* V13 (10/12, maquette v13-reglages-5) : le point vert « Connecté » (ou gris « En veille »), puis l'écran réglé */}
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
+                {onlineOf(d.id) != null ? <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: onlineOf(d.id) ? "#34C759" : "#8E8E93" }} /> : null}
+                <Text style={s.sub} numberOfLines={1}>
+                  {[onlineOf(d.id) == null ? null : t(onlineOf(d.id) ? "Connecté" : "En veille"), d.id === cur ? t("réglé en ce moment") : `${t("code")} ${d.id}`].filter(Boolean).join(" · ")}
+                </Text>
+              </View>
             </View>
             {d.id === cur ? <Lucide name="check" size={20} color={colors.brandPrimary} /> : null}
             <Pressable testID={`screen-info-${d.id}`} hitSlop={10} onPress={() => setInfo(d)}>
@@ -61,39 +76,34 @@ export default function MyScreens() {
         <Row testID="screen-add" icon="plus" tint={TINT.blue} label="Ajouter un écran" chevron={false} onPress={() => setAdding(true)} />
       </Group>
 
-      <Sheet visible={!!info} title="Écran" onClose={() => setInfo(null)} testID="screen-info-sheet">
-        <View style={{ gap: 14 }}>
-          <TextInput testID="screen-name" value={name} onChangeText={(t: string) => setName(t.slice(0, 30))} placeholder="Nom (Entrée, Chambre…)" placeholderTextColor={colors.muted} style={[s.input, { backgroundColor: colors.surfaceSecondary }]} />
-          <Text style={s.code}>Code d’appairage : {info?.id}</Text>
-          <PrimaryButton
-            testID="screen-rename"
-            label="Enregistrer"
-            disabled={!name.trim()}
-            onPress={async () => {
-              if (info) await renameMyDevice(info.id, name);
-              await refetch();
-              setInfo(null);
-            }}
+      <Group title="Chez un proche">
+        <Row testID="screen-join-row" icon="qr-code" tint={TINT.purple} label="Rejoindre l’écran d’un proche" sub="Avec son code ou son QR code" onPress={() => router.push("/reglages/partage-rejoindre" as any)} />
+      </Group>
+
+      {/* V13 (10/12, maquette v13-reglages-5) : son nom (gardé dès qu'on le change), son code ; Régler cet écran,
+          Partager avec un proche ; Retirer cet écran (la feuille dit d'abord ce qui part avec lui) */}
+      <Sheet visible={!!info} title={info?.name ?? t("Écran")} onClose={() => (saveName(), setInfo(null))} grouped testID="screen-info-sheet">
+        <View style={{ gap: 8, paddingHorizontal: 16 }}>
+          <TextInput
+            testID="screen-name"
+            value={name}
+            onChangeText={(x: string) => setName(x.slice(0, 30))}
+            onBlur={saveName}
+            onSubmitEditing={saveName}
+            returnKeyType="done"
+            placeholder={t("Nom (Entrée, Chambre…)")}
+            placeholderTextColor={colors.muted}
+            style={[s.input, { backgroundColor: g.card }]}
           />
-          {info && info.id !== cur ? (
-            <Pressable
-              testID="screen-forget"
-              style={{ alignSelf: "center", padding: 8 }}
-              onPress={async () => {
-                await forgetMyDevice(info.id);
-                await refetch();
-                setInfo(null);
-              }}
-            >
-              <Text style={{ fontFamily: fonts.regular, fontSize: 16, color: colors.error }}>Oublier sur ce téléphone</Text>
-            </Pressable>
-          ) : null}
-          {info ? (
-            <Pressable testID="screen-delete" style={{ alignSelf: "center", padding: 8 }} onPress={() => (setDoomed(info), setInfo(null))}>
-              <Text style={{ fontFamily: fonts.semibold, fontSize: 16, color: colors.error }}>{t("Supprimer définitivement…")}</Text>
-            </Pressable>
-          ) : null}
+          <Text style={s.code}>{`${t("Code d’appairage")} : ${info?.id ?? ""}`}</Text>
         </View>
+        <Group>
+          <Row testID="screen-open" icon="settings" tint={TINT.blue} label="Régler cet écran" onPress={() => info && (saveName(), setInfo(null), info.id === cur ? router.push("/mon-ecran") : go(info.id))} />
+          <Row testID="screen-share" icon="users" tint={TINT.purple} label="Partager avec un proche" onPress={() => info && (saveName(), setInfo(null), info.id === cur ? router.push("/reglages/partage" as any) : switchDevice(info.id).then(() => router.push("/reglages/partage" as any)))} />
+        </Group>
+        <Group>
+          <Row testID="screen-delete" label="Retirer cet écran" danger chevron={false} onPress={() => info && (setDoomed(info), setInfo(null))} />
+        </Group>
       </Sheet>
 
       <DeleteSheet
@@ -238,9 +248,9 @@ const useStyles = makeStyles((c) => ({
   delText: { flex: 1, fontFamily: fonts.regular, fontSize: 15, lineHeight: 21, color: c.onSurface },
   redBtn: { marginTop: 18, height: 52, borderRadius: 14, alignItems: "center", justifyContent: "center" },
   redBtnText: { fontFamily: fonts.semibold, fontSize: 17, color: "#FFFFFF" },
-  row: { minHeight: 58, paddingHorizontal: 16, paddingVertical: 8, flexDirection: "row", alignItems: "center", gap: 12 },
-  icon: { width: 29, height: 29, borderRadius: 7, alignItems: "center", justifyContent: "center" },
-  label: { fontFamily: fonts.regular, fontSize: 17, color: c.onSurface },
+  row: { minHeight: 66, paddingHorizontal: 16, paddingVertical: 8, flexDirection: "row", alignItems: "center", gap: 12 },
+  icon: { width: 34, height: 34, borderRadius: 9, alignItems: "center", justifyContent: "center" },
+  label: { fontFamily: fonts.semibold, fontSize: 17, color: c.onSurface },
   sub: { fontFamily: fonts.regular, fontSize: 13, color: c.muted },
   input: { minHeight: 48, borderRadius: 12, paddingHorizontal: 14, fontFamily: fonts.regular, fontSize: 17, color: c.onSurface },
   code: { fontFamily: fonts.regular, fontSize: 14, color: c.muted, paddingHorizontal: 4 },

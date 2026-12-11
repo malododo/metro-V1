@@ -761,6 +761,54 @@ localStorage.setItem("around_open", {json.dumps(json.dumps("0"))});
         page.close()
         put({"clock_style": "digital", "clock_options": {"mine": None, "faces": {}}})
 
+    if want("v1331"):
+        # 11/12 (12.5.31) : les raccourcis redessinés dans le cadre ajusté, Réglages v2, Mes écrans et sa feuille ⓘ,
+        # la feuille du trajet descendue jusqu'à la pilule
+        page = open_page(ctx, "/dashboard", 5000)
+        if tap(page, "home-tab-telephone", 2500):
+            try:
+                page.get_by_test_id("phone-shortcuts").first.scroll_into_view_if_needed(timeout=4000)
+            except Exception:  # noqa: BLE001
+                pass
+            page.wait_for_timeout(1200)
+            shot(page, "v1331-1-raccourcis", "Mes transports : les raccourcis redessinés, dans le cadre ajusté")
+            tap(page, "home-tab-ecran", 800)
+        page.close()
+        page = open_page(ctx, "/settings", 5000)
+        shot(page, "v1331-2-reglages", "Réglages : 10 lignes ; Mes écrans un peu plus haute")
+        page.close()
+        page = open_page(ctx, "/reglages/objets", 5000)
+        shot(page, "v1331-3-ecrans", "Réglages › Mes écrans : l'état de chaque écran ; Chez un proche")
+        try:
+            page.locator('[data-testid^="screen-info-"]').first.click(timeout=5000)
+            page.wait_for_timeout(1400)
+            shot(page, "v1331-4-ecran-i", "ⓘ : nom, code ; Régler cet écran, Partager avec un proche ; Retirer cet écran")
+        except Exception as e:  # noqa: BLE001
+            done.append(f"v1331 ⓘ impossible : {e}"[:200])
+        page.close()
+        IPL2 = [{"id": "work", "name": "Travail", "icon": "briefcase", "address": {"lat": 48.8422, "lon": 2.3211, "label": "Montparnasse"}}]
+
+        def with_iplaces2(route):
+            try:
+                resp = route.fetch()
+                data = resp.json()
+                if isinstance(data, dict) and "device_id" in data:
+                    data["places"] = IPL2
+                route.fulfill(response=resp, json=data)
+            except Exception:  # noqa: BLE001
+                route.continue_()
+        page = ctx.new_page()
+        page.route(re.compile(rf"/devices/{CODE}(\?.*)?$"), with_iplaces2)
+        page.goto(f"{APP}/itineraire", wait_until="networkidle", timeout=90000)
+        page.wait_for_timeout(12000)
+        if tap(page, "journey-thumb", 3000):
+            shot(page, "v1331-5-trajet", "Le trajet agrandi : la feuille et sa pilule")
+            if tap(page, "journey-grab", 1800):
+                shot(page, "v1331-6-pilule", "Feuille descendue : seule la pilule reste ; la carte prend tout l'écran")
+                if tap(page, "journey-grab", 1500):
+                    shot(page, "v1331-7-remontee", "Un toucher sur la pilule : la feuille revient")
+        page.close()
+
     if want("v13itin"):
         # 10/12 (point 32, « L'heure de partir ») : l'itinéraire sur la carte, la réponse et sa marge, les autres trajets,
         # « Arriver à » demain (réveil et départ), Me prévenir, Prévenir la maison, le réveil de trajet, La maison

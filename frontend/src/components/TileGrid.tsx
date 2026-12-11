@@ -10,7 +10,7 @@
 // Le placement (sans trou, 8 places au plus…) vient de src/tileGrid.ts, testé à part.
 import { DUR } from "@/src/motion";
 import Lucide from "@react-native-vector-icons/lucide";
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { GestureDetector, useExclusiveGestures, useLongPressGesture, usePanGesture, useSimultaneousGestures, useTapGesture } from "react-native-gesture-handler";
 import Animated, { Easing, FadeOut, runOnJS, SharedValue, useAnimatedStyle, useSharedValue, withSequence, withTiming } from "react-native-reanimated";
@@ -78,6 +78,20 @@ export function TileGrid<K extends string>(p: TileGridProps<K>) {
   const [dragPos, setDragPos] = useState<Pos<K> | null>(null);
   const free_ = !!p.onPlace; // V13 (point 11) : chacun garde sa place
   const curPos = dragPos ?? p.pos;
+  const holdUntil = useRef<{ pos: string | null; order: string | null } | null>(null);
+  const holdT = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // la page a enregistré la nouvelle place (ou le nouvel ordre) : on lâche la copie locale, dans la même image
+  const savedSig = `${JSON.stringify(p.pos ?? {})}#${p.keys.join("|")}`;
+  useLayoutEffect(() => {
+    const h = holdUntil.current;
+    if (!h) return;
+    if ((h.pos != null && JSON.stringify(p.pos ?? {}) === h.pos) || (h.order != null && p.keys.join("|") === h.order)) {
+      holdUntil.current = null;
+      if (holdT.current) clearTimeout(holdT.current);
+      setDragOrder(null);
+      setDragPos(null);
+    }
+  }, [savedSig]); // eslint-disable-line react-hooks/exhaustive-deps
   const posRef = useRef<Pos<K> | undefined>(curPos);
   posRef.current = curPos;
   const fits = (k: K, n: number) => (P.current.onPlace ? fitsAt(P.current.keys, P.current.sizeOf, k, n, P.current.spec, P.current.pos) : fitsAt(P.current.keys, P.current.sizeOf, k, n, P.current.spec));
@@ -138,6 +152,30 @@ export function TileGrid<K extends string>(p: TileGridProps<K>) {
     ref.current.measureInWindow((ox: number, oy: number) => then({ x: ox + b.x, y: oy + b.y, w: b.w, h: b.h }, P.current.frameOf(size, b.w, b.h)));
   };
 
+  const lastArc = useRef<{ k: K; dx: number; dy: number } | null>(null);
+  const pend = useRef<{ want: number; k: K } | null>(null);
+  const pendT = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const wantOf = (k: K, dx: number, dy: number, cur: number) =>
+    sizeFromDragH(sizeRef.current?.base ?? P.current.sizeOf(k), cur, dx, dy, cwRef.current + P.current.gapX, P.current.rowH + P.current.gapY, P.current.spec, P.current.maxSizeOf?.(k) ?? P.current.spec.maxSize);
+  const applyWant = (k: K, want: number) => {
+    if (want === effOf(k)) return;
+    if (fits(k, want)) {
+      haptic("select");
+      showPreview(k, want);
+      setGhost(null);
+      roomIs(false);
+    } else {
+      setGhost((g) => {
+        if (g && g.k === k && g.size === want) return g;
+        haptic("warning");
+        return { k, size: want };
+      });
+      roomIs(true);
+    }
+  };
+  useEffect(() => () => {
+    if (pendT.current) clearTimeout(pendT.current);
+  }, []);
   const api = (k: K): FocusApi => ({
     render: () => P.current.render(k, P.current.sizeOf(k)),
     radius: P.current.radius,
@@ -184,29 +222,44 @@ export function TileGrid<K extends string>(p: TileGridProps<K>) {
         setTileDragging(true);
         patchTileFocus({ phase: "size" });
       }
+      lastArc.current = { k, dx, dy };
       const cur = effOf(k);
       // avec une marge, pour qu'un doigt qui tremble au bord d'une case ne fasse pas changer la taille sans arrêt
-      const want = sizeFromDragH(sizeRef.current.base, cur, dx, dy, cwRef.current + P.current.gapX, P.current.rowH + P.current.gapY, P.current.spec, P.current.maxSizeOf?.(k) ?? P.current.spec.maxSize);
+      const want = wantOf(k, dx, dy, cur);
       if (want === cur) {
+        pend.current = null;
+        if (pendT.current) clearTimeout(pendT.current);
         setGhost((g) => (g ? null : g));
         roomIs(false);
         return;
       }
-      if (fits(k, want)) {
-        haptic("select");
-        showPreview(k, want);
-        setGhost(null);
-        roomIs(false);
-      } else {
-        setGhost((g) => {
-          if (g && g.k === k && g.size === want) return g;
-          haptic("warning");
-          return { k, size: want };
-        });
-        roomIs(true);
-      }
+      // V13 (10/12, Malo : « pour aller en 2×2, il passe souvent par le 2×1 ») : un doigt qui part en biais franchit
+      // d'abord une colonne, puis une rangée ; la taille de passage s'affichait un instant. Une nouvelle taille n'est montrée
+      // que si le doigt la vise encore 0,1 s plus tard (ou au lâcher) : on va droit à celle qu'on veut.
+      if (pend.current?.want === want) return;
+      pend.current = { want, k };
+      if (pendT.current) clearTimeout(pendT.current);
+      pendT.current = setTimeout(() => {
+        pendT.current = null;
+        const p = pend.current;
+        const l = lastArc.current;
+        if (!p || !sizeRef.current || !l || l.k !== p.k) return;
+        const again = wantOf(p.k, l.dx, l.dy, effOf(p.k));
+        pend.current = null;
+        if (again === p.want) applyWant(p.k, p.want);
+      }, 100);
     },
     onArcEnd: () => {
+      // au lâcher : la taille visée à cet instant, même si le doigt n'a pas attendu 0,1 s
+      if (pendT.current) clearTimeout(pendT.current);
+      pendT.current = null;
+      const l = lastArc.current;
+      if (pend.current && l && l.k === pend.current.k && sizeRef.current) {
+        const again = wantOf(l.k, l.dx, l.dy, effOf(l.k));
+        if (again === pend.current.want) applyWant(l.k, again);
+      }
+      pend.current = null;
+      lastArc.current = null;
       sizeRef.current = null;
       setGhost(null);
       setTileDragging(false);
@@ -223,6 +276,10 @@ export function TileGrid<K extends string>(p: TileGridProps<K>) {
       }
     },
     onClose: () => {
+      if (pendT.current) clearTimeout(pendT.current);
+      pendT.current = null;
+      pend.current = null;
+      lastArc.current = null;
       sizeRef.current = null;
       setGhost(null);
       setTileDragging(false);
@@ -295,6 +352,8 @@ export function TileGrid<K extends string>(p: TileGridProps<K>) {
   const dragStart = (k: K) => {
     if (session.current.dragged && dragRef.current) return;
     session.current.dragged = true;
+    holdUntil.current = null;
+    if (holdT.current) clearTimeout(holdT.current);
     blockTilePress();
     if (tileEditState().focus) setTileFocus(null);
     const start = boxOfKey(k);
@@ -363,11 +422,31 @@ export function TileGrid<K extends string>(p: TileGridProps<K>) {
     }
     haptic("light");
     dragRef.current = null;
+    // V13 (11/12, Malo : « un saut d'image quand je change l'ordre ») : la place choisie reste affichée jusqu'à ce que la
+    // page l'ait enregistrée (avant, pendant une image, le raccourci revenait à son ancienne place puis sautait à la nouvelle)
+    let held = false;
     if (P.current.onPlace) {
-      if (!d.outside && finalPos && JSON.stringify(finalPos) !== JSON.stringify(P.current.pos ?? {})) P.current.onPlace(finalPos);
-    } else if (final.join("|") !== P.current.keys.join("|")) P.current.onOrder(final);
-    setDragOrder(null);
-    setDragPos(null);
+      if (!d.outside && finalPos && JSON.stringify(finalPos) !== JSON.stringify(P.current.pos ?? {})) {
+        holdUntil.current = { pos: JSON.stringify(finalPos), order: null };
+        P.current.onPlace(finalPos);
+        held = true;
+      }
+    } else if (final.join("|") !== P.current.keys.join("|")) {
+      holdUntil.current = { pos: null, order: final.join("|") };
+      P.current.onOrder(final);
+      held = true;
+    }
+    if (held) {
+      if (holdT.current) clearTimeout(holdT.current);
+      holdT.current = setTimeout(() => {
+        holdUntil.current = null;
+        setDragOrder(null);
+        setDragPos(null);
+      }, 700);
+    } else {
+      setDragOrder(null);
+      setDragPos(null);
+    }
     setDragKey(null);
     setTileDragging(false);
   };
@@ -579,8 +658,8 @@ function GridTile<K extends string>(p: {
     dim.value = reduceMotionNow() ? (p.resizing ? 1 : 0) : withTiming(p.resizing ? 1 : 0, { duration: 160 });
   }, [p.resizing, dim]);
   const newStyle = useAnimatedStyle(() => ({
-    opacity: (0.15 + 0.85 * appear.value) * (1 - 0.45 * dim.value),
-    transform: [{ scale: 0.97 + 0.03 * appear.value }],
+    opacity: (0.45 + 0.55 * appear.value) * (1 - 0.4 * dim.value),
+    transform: [{ scale: 0.985 + 0.015 * appear.value }],
   }));
   const wasDragging = useRef(false);
   useEffect(() => {

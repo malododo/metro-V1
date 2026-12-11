@@ -17,7 +17,7 @@ import { pickOnMap } from "@/src/mapPick";
 import { router, useLocalSearchParams } from "expo-router";
 import * as Location from "expo-location";
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { ActivityIndicator, Animated, Linking, Modal, Platform, Pressable, ScrollView, Share, View, StyleSheet, useWindowDimensions } from "react-native";
+import { ActivityIndicator, Animated, Linking, Modal, PanResponder, Platform, Pressable, ScrollView, Share, View, StyleSheet, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { fetchTripPlan } from "@/src/api";
@@ -370,6 +370,7 @@ export default function JourneyPage() {
   const cameWithTo = useRef(!!params.to).current;
   // V13 : le retour (bouton ou geste) referme d'abord la carte agrandie, puis revient de « Vers … » à « Itinéraire »
   useBackInside(true, () => {
+    if (expanded && down) return sheetTo(false), true;
     if (expanded) return setExpanded(false), true;
     if (from && to && !cameWithTo) return setTo(null), setDetail(null), true;
     return false;
@@ -481,7 +482,44 @@ export default function JourneyPage() {
     if (homeOn && toHome && from && to) putHomeTrip(j, from.name, to.name, account.data?.name ?? "").catch(() => undefined);
   };
   const sheetH = Math.round(winH * 0.44);
-  const mapBottom = sheetH - 24;
+  // V13 (10/12, Malo, maquette v13-trajet-pilule) : la feuille se descend jusqu'à ne laisser que sa pilule ; la carte prend
+  // alors tout l'écran (et se recadre sur le trajet). On tire la pilule vers le haut (ou on la touche) : elle revient.
+  const PEEK = 44 + insets.bottom;
+  const [down, setDown] = useState(false);
+  const sheetDy = useRef(new Animated.Value(0)).current;
+  const downRef = useRef(false);
+  downRef.current = down;
+  const sheetTo = (d: boolean) => {
+    setDown(d);
+    if (d) haptic("select");
+    Animated.spring(sheetDy, { toValue: d ? sheetH - PEEK : 0, useNativeDriver: true, ...SPRING }).start();
+  };
+  useEffect(() => {
+    if (!expanded && down) {
+      setDown(false);
+      sheetDy.setValue(0);
+    }
+  }, [expanded]); // eslint-disable-line react-hooks/exhaustive-deps
+  const pan = useMemo(
+    () =>
+      PanResponder.create({
+        onStartShouldSetPanResponder: () => true,
+        onMoveShouldSetPanResponder: (_e, g) => Math.abs(g.dy) > 4,
+        onPanResponderMove: (_e, g) => {
+          const base = downRef.current ? sheetH - PEEK : 0;
+          sheetDy.setValue(Math.max(0, Math.min(sheetH - PEEK, base + g.dy)));
+        },
+        onPanResponderRelease: (_e, g) => {
+          if (Math.abs(g.dy) < 6 && Math.abs(g.vy) < 0.2) return sheetTo(!downRef.current); // un toucher sur la pilule
+          const base = downRef.current ? sheetH - PEEK : 0;
+          const at = base + g.dy;
+          sheetTo(g.vy > 0.5 ? true : g.vy < -0.5 ? false : at > (sheetH - PEEK) / 2);
+        },
+        onPanResponderTerminate: () => sheetTo(downRef.current),
+      }),
+    [sheetH, PEEK], // eslint-disable-line react-hooks/exhaustive-deps
+  );
+  const mapBottom = down ? PEEK - 20 : sheetH - 24;
 
   // la carte cadre le trajet (ou les deux bouts) dans la partie visible, au-dessus de la fiche
   const frameKey = JSON.stringify([fromLL, toLL, shape ? (shape as any).features.map((f: any) => f.geometry.coordinates.length + ":" + f.geometry.coordinates[0]) : 0, mapBottom]);
@@ -539,9 +577,9 @@ export default function JourneyPage() {
         </View>
       )}
 
-      <View style={expanded && best ? [s.mapSheet, { height: sheetH, backgroundColor: colors.surfaceSecondary }] : { flex: 1 }} testID="journey-sheet">
+      <Animated.View style={expanded && best ? [s.mapSheet, { height: sheetH, backgroundColor: colors.surfaceSecondary, transform: [{ translateY: sheetDy }] }] : { flex: 1 }} testID="journey-sheet">
         {expanded && best ? (
-          <View style={s.grabZone}>
+          <View style={[s.grabZone, { paddingTop: 10, paddingBottom: 12 }]} {...pan.panHandlers} testID="journey-grab" accessibilityRole="adjustable" accessibilityLabel={t(down ? "Remonter la feuille" : "Descendre la feuille")}>
             <View style={[s.grab, { backgroundColor: colors.border }]} />
           </View>
         ) : null}
@@ -808,7 +846,7 @@ export default function JourneyPage() {
           )}
           {toast ? <Text style={[s.toast, { color: colors.brandPrimary }]} testID="journey-toast">{toast}</Text> : null}
         </ScrollView>
-      </View>
+      </Animated.View>
 
       <JourneyDetail
         j={shown}

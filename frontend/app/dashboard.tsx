@@ -1743,7 +1743,7 @@ const useStyles = makeStyles((c) => ({
   gearBig: { width: 44, height: 44, borderRadius: 22, backgroundColor: "rgba(255,255,255,0.2)" },
   goTitleBand: { fontSize: 27, lineHeight: 32, letterSpacing: -0.5, marginTop: 13, marginBottom: 14 },
   goFieldBand: { height: 48, borderRadius: 24, paddingHorizontal: 17, gap: 11 },
-  shortCard: { borderRadius: 22, paddingHorizontal: 0, paddingTop: 16, paddingBottom: 17, marginTop: -2 },
+  shortCard: { borderRadius: 22, paddingHorizontal: 0, paddingTop: 12, paddingBottom: 12, marginTop: -2 }, // V13 (10/12) : le cadre ajusté
   linesC: { borderRadius: 22 },
   lineRowC: { flexDirection: "row", alignItems: "center", gap: 13, paddingLeft: 15 },
   badgeC: { transform: [{ scale: 0.92 }] },

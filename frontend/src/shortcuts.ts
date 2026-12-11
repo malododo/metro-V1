@@ -148,7 +148,7 @@ export const SCREEN_TILES: { key: ScreenTileKey; label: string; sub: string; ico
   { key: "refresh", label: "Rafraîchir", sub: "Redessiner l’écran, sans traces", icon: "refresh-cw", tint: "#0A84FF" },
   { key: "timer", label: "Minuteur", sub: "Un compte à rebours sur l’écran", icon: "timer", tint: "#FF3B30" },
   { key: "birthday", label: "Anniversaire", sub: "Le prochain, en grand sur l’écran", icon: "cake", tint: "#AF52DE" },
-  { key: "weather", label: "Météo", sub: "Le temps qu’affiche l’écran, heure par heure", icon: "cloud-sun", tint: "#0A84FF" },
+  // V13 (10/12, Malo) : plus de Météo ici — l'écran l'affiche déjà ; une Météo déjà posée disparaît d'elle-même
 ];
 export const DEFAULT_SCREEN_TILES: ScreenTileKey[] = ["message", "drawing", "alarm", "dark"];
 // V12 (point 11) : les familles de la feuille « Remplacer » (Sur l'écran, Le moment, Infos)

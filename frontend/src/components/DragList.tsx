@@ -3,7 +3,7 @@
 // lignes peuvent avoir des hauteurs différentes (mesurées). Pendant le geste, la page ne défile plus (ScrollLock).
 import { SPRING } from "@/src/motion";
 import Lucide from "@react-native-vector-icons/lucide";
-import React, { useContext, useMemo, useRef, useState } from "react";
+import React, { useContext, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Animated, PanResponder, useWindowDimensions, View } from "react-native";
 
 import { ScrollLock } from "@/src/components/IosList";
@@ -78,6 +78,7 @@ export function DragList<T>({ items, keyOf, render, onOrder, separator, keepSepa
       onPanResponderTerminationRequest: () => false,
       onShouldBlockNativeResponder: () => true,
       onPanResponderGrant: (_e, g) => {
+        if (pending.current) settle(live.current.items.map(keyOf));
         st.keys = live.current.items.map(keyOf);
         st.from = st.to = st.keys.indexOf(key);
         st.dy = 0;
@@ -144,21 +145,41 @@ export function DragList<T>({ items, keyOf, render, onOrder, separator, keepSepa
     }
     const heldKey = keys[from];
     Animated.spring(shiftOf(heldKey), { toValue: target, useNativeDriver: false, ...SPRING }).start(() => {
+      lock(false);
       if (commit && to !== from) {
         const next = [...keys];
         const [k] = next.splice(from, 1);
         next.splice(to, 0, k);
+        // V13 (11/12, Malo : « un saut d'image quand je change l'ordre ») : avant, les décalages revenaient à zéro tout de
+        // suite, alors que la liste n'avait pas encore été redessinée dans le nouvel ordre : pendant une image, la ligne
+        // lâchée revenait à son ancienne place, puis sautait à la nouvelle. Maintenant les décalages restent tels quels
+        // jusqu'à ce que la liste arrive dans le nouvel ordre, et reviennent à zéro dans la même image (voir plus bas).
+        pending.current = { keys: next, old: keys.join("|"), timer: setTimeout(() => settle(keys), 700) };
         live.current.onOrder(next);
+        setHeld(null);
+        return;
       }
-      keys.forEach((k) => {
-        shiftOf(k).stopAnimation();
-        shiftOf(k).setValue(0);
-        scaleOf(k).setValue(1);
-      });
+      settle(keys);
       setHeld(null);
-      lock(false);
     });
   };
+  const pending = useRef<{ keys: string[]; old: string; timer: ReturnType<typeof setTimeout> } | null>(null);
+  const settle = (keys: string[]) => {
+    if (pending.current) clearTimeout(pending.current.timer);
+    pending.current = null;
+    keys.forEach((k) => {
+      shiftOf(k).stopAnimation();
+      shiftOf(k).setValue(0);
+      scaleOf(k).setValue(1);
+    });
+  };
+  // la liste vient d'arriver dans le nouvel ordre : on efface les décalages avant que l'image ne soit affichée
+  const order = items.map(keyOf).join("|");
+  useLayoutEffect(() => {
+    const p = pending.current;
+    // (dans l'ordre voulu, ou dans un autre ordre si la page en décide autrement : la liste a changé, on repart de zéro)
+    if (p && order !== p.old) settle(order.split("|"));
+  }, [order]); // eslint-disable-line react-hooks/exhaustive-deps
   const pans = useMemo(() => new Map<string, ReturnType<typeof makePan>>(), []);
   const panOf = (k: string) => {
     if (!pans.has(k)) pans.set(k, makePan(k));

@@ -7,11 +7,12 @@
 import Lucide from "@react-native-vector-icons/lucide";
 import { useRouter } from "expo-router";
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { Platform, StyleProp, StyleSheet, View, ViewStyle } from "react-native";
+import { Platform, StyleProp, StyleSheet, useWindowDimensions, View, ViewStyle } from "react-native";
 
 import * as Location from "expo-location";
 
-import { Alert, api, fetchJourney, homeAddress, TransitEntry, VelibStation, weatherIcon } from "@/src/api";
+import { Alert, api, fetchJourney, homeAddress, Line, TransitEntry, VelibStation, weatherIcon } from "@/src/api";
+import { ShortcutTile, TileData, tileBg } from "@/src/components/ShortcutTiles";
 import { placedWidgets } from "@/src/widget";
 import { hm } from "@/src/agenda";
 import { MapSnapshot } from "@/src/components/MapSnapshot";
@@ -63,7 +64,7 @@ const metersBetween = (a: { lat: number; lon: number }, b: { lat: number; lon: n
   const y = (b.lat - a.lat) * k;
   return Math.sqrt(x * x + y * y) * 6371000;
 };
-type Extra = { home?: { min: number; dep: string; codes: string[] } | null; velib?: { bikes: number; docks: number; m: number } | null; widgets?: number };
+type Extra = { home?: { min: number; dep: string; codes: string[]; lines?: Line[] } | null; velib?: { name: string; bikes: number; docks: number; m: number }[] | null; widgets?: number };
 
 export type ShortcutCtx = {
   leave?: { sub: string; on: boolean; onPress: () => void };
@@ -98,9 +99,13 @@ const maxSizeOf = (k: ShortcutKey) => (k === "map" ? 3 : 2);
 export function PhoneShortcuts({ ctx = {}, testID = "phone-shortcuts", onToast }: { ctx?: ShortcutCtx; testID?: string; solid?: boolean; onToast?: (text: string, undo?: () => void) => void }) {
   const s = useStyles();
   const g = useGrouped();
-  const { colors } = useTheme();
+  const { colors, scheme } = useTheme();
   const router = useRouter();
   const m = useMetro();
+  // V13 (10/12) : le cadre ajusté — 12 points de marge, des cases carrées séparées de 10 points
+  const win = useWindowDimensions();
+  const [gw, setGw] = useState(() => win.width - 32 - 24);
+  const cw = Math.max(40, (gw - 3 * 10) / 4);
   const [weather, setWeather] = useState(false);
   const [labo] = useLabo();
   const trip = useActiveTrip();
@@ -217,9 +222,9 @@ export function PhoneShortcuts({ ctx = {}, testID = "phone-shortcuts", onToast }
   const alertList = ctx.alerts?.list ?? [];
   const homePlace = m.device?.places?.find((x) => x.icon === "house") ?? m.device?.places?.[0];
   const homeAddr = homePlace?.address ?? homeAddress(m.device);
-  const wantHome = keys.includes("home") && sizeOf("home") > 0 && !!homeAddr;
-  const wantVelib = keys.includes("velib") && sizeOf("velib") > 0;
-  const wantWidgets = keys.includes("widgets") && sizeOf("widgets") > 0;
+  const wantHome = keys.includes("home") && !!homeAddr;
+  const wantVelib = keys.includes("velib");
+  const wantWidgets = keys.includes("widgets");
   const [extra, setExtra] = useState<Extra>({});
   const [tick, setTick] = useState(0);
   useEffect(() => {
@@ -236,13 +241,14 @@ export function PhoneShortcuts({ ctx = {}, testID = "phone-shortcuts", onToast }
         const r = await cached(`home:${from}`, 5 * 60000, () => fetchJourney(from, `${homeAddr.lon.toFixed(5)};${homeAddr.lat.toFixed(5)}`)).catch(() => null);
         const j = r && !r.demo ? r.journeys?.[0] : undefined;
         const codes = (j?.legs ?? []).flatMap((l) => (l.kind === "ride" ? [l.line.code] : []));
-        if (alive) setExtra((x) => ({ ...x, home: j ? { min: j.minutes, dep: j.dep, codes } : null }));
+        const rides = (j?.legs ?? []).flatMap((l) => (l.kind === "ride" ? [l.line as Line] : []));
+        if (alive) setExtra((x) => ({ ...x, home: j ? { min: j.minutes, dep: j.dep, codes, lines: rides } : null }));
       } else if (alive) setExtra((x) => ({ ...x, home: null }));
       const at = me ?? homeAddr;
       if (wantVelib && at) {
         const r = await cached(`velib:${at.lat.toFixed(3)}:${at.lon.toFixed(3)}`, 60000, () => api<{ demo: boolean; stations: VelibStation[] }>(`/velib/nearby?lat=${at.lat}&lon=${at.lon}`)).catch(() => null);
-        const st = r && !r.demo ? r.stations?.[0] : undefined;
-        if (alive) setExtra((x) => ({ ...x, velib: st && (st.distance_m ?? 0) < 1500 ? { bikes: st.mechanical + st.ebike, docks: st.docks, m: st.distance_m ?? 0 } : null }));
+        const near = (r && !r.demo ? r.stations ?? [] : []).filter((st) => (st.distance_m ?? 0) < 1500).slice(0, 3);
+        if (alive) setExtra((x) => ({ ...x, velib: near.length ? near.map((st) => ({ name: st.name, bikes: st.mechanical + st.ebike, docks: st.docks, m: st.distance_m ?? 0 })) : null }));
       }
       if (wantWidgets) {
         const n = (await placedWidgets().catch(() => [])).length;
@@ -253,184 +259,36 @@ export function PhoneShortcuts({ ctx = {}, testID = "phone-shortcuts", onToast }
       alive = false;
     };
   }, [wantHome, wantVelib, wantWidgets, homeAddr?.lat, homeAddr?.lon, tick]);
-  const rich = (k: ShortcutKey): { head: string; sub: string } => {
-    const meta = shortcutMeta(k);
-    switch (k) {
-      case "leave": {
-        if (!first || first.leave == null) return { head: t(meta.short), sub: ctx.leave?.sub ?? t(meta.sub) };
-        const at = hm(Date.now() + Math.max(0, first.leave) * 60000);
-        return { head: first.leave <= 0 ? t("Partez maintenant") : `${t("Dans")} ${first.leave} min`, sub: ctx.leave?.on ? ctx.leave.sub : `${t("Partez à")} ${at}` };
-      }
-      case "alerts": {
-        const n = ctx.alerts?.count ?? 0;
-        if (!n) return { head: t("Trafic normal"), sub: t("Sur vos lignes") };
-        const a = alertList[0];
-        const codes = a?.line_codes?.length ? a.line_codes.join(", ") : "";
-        return { head: n > 1 ? `${n} ${t("perturbations")}` : codes ? `${codes} ${t(ALERT_SHORT[a?.level ?? 1])}` : t("Perturbation"), sub: a?.title ?? "" };
-      }
-      case "timetables":
-        return first ? { head: `${first.line.code} · ${first.time ?? `${first.minutes} min`}`, sub: first.following?.length ? `${t("puis")} ${first.following.slice(0, 2).join(" · ")}` : first.station } : { head: t(meta.short), sub: t(meta.sub) };
-      case "map":
-        return { head: t(meta.short), sub: first?.station ?? t("Autour de vous") };
-      case "weather": {
-        const wx = v?.weather;
-        return wx ? { head: `${Math.round(wx.temperature)}°`, sub: t(wx.precip ?? "Pas de pluie dans les 12 heures") } : { head: t(meta.short), sub: t(meta.sub) };
-      }
-      case "lastmetro":
-        return { head: ctx.lastMetro ? `${t("Vers")} ${ctx.lastMetro.at}` : t(meta.short), sub: ctx.lastMetro?.on ? t("Rappel 30 min avant ✓") : t("Toucher : rappel 30 min avant") };
-      case "walk": {
-        const p = m.profile;
-        const w = p?.station ? Math.max(1, p.walk_auto + p.walk_adjust) : null;
-        return { head: w != null ? `${w} min` : t(meta.short), sub: t("Temps de marche") };
-      }
-      case "home": {
-        const h = extra.home;
-        if (h) return { head: `${h.min} min`, sub: `${t("Départ")} ${h.dep}${h.codes.length ? ` · ${h.codes.slice(0, 3).join(` ${t("puis")} `)}` : ""}` };
-        return { head: t(meta.short), sub: homePlace?.name ?? t("L’itinéraire depuis là où vous êtes") };
-      }
-      case "share":
-        return trip ? { head: t("En route"), sub: `${t("Arrivée")} ${trip.arr} · ${t("toucher pour partager")}` } : { head: t(meta.short), sub: t(meta.sub) };
-      case "velib": {
-        const b = extra.velib;
-        return b ? { head: `${b.bikes} ${t(b.bikes > 1 ? "vélos" : "vélo")}`, sub: `${t("à")} ${b.m} m · ${b.docks} ${t(b.docks > 1 ? "places libres" : "place libre")}` } : { head: t(meta.short), sub: t(meta.sub) };
-      }
-      case "widgets": {
-        const n = extra.widgets ?? 0;
-        return n ? { head: `${n} ${t(n > 1 ? "posés" : "posé")}`, sub: t("Touchez pour en créer un") } : { head: t(meta.short), sub: t(meta.sub) };
-      }
-      default:
-        return { head: t(meta.short), sub: t(meta.sub) };
-    }
-  };
-  // en grand : un petit tableau (maquette « Grand (4 places) » : l'icône et le nom en haut, la réponse au milieu,
-  // le détail en bas ; la carte remplit toute la tuile)
-  const dot = (e: TransitEntry, d = 16, ring = false) => (
-    <View key={e.id} style={[{ width: d, height: d, borderRadius: d / 2, backgroundColor: e.line.color ?? "#1C1C1E", alignItems: "center", justifyContent: "center" }, ring && { borderWidth: 2, borderColor: "#FFFFFF", width: d + 4, height: d + 4, borderRadius: d / 2 + 2 }]}>
-      <Text allowFontScaling={false} style={{ fontFamily: fonts.bold, fontSize: d * 0.56, lineHeight: d * 0.7, color: e.line.text_color ?? "#FFFFFF" }}>{e.line.code}</Text>
-    </View>
-  );
-  const grandBody = (k: ShortcutKey) => {
-    if (k === "leave" && first && first.leave != null) {
-      const at = hm(Date.now() + Math.max(0, first.leave) * 60000);
-      return (
-        <>
-          {first.leave <= 0 ? (
-            <Text style={s.grandHead} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>{t("Partez")}</Text>
-          ) : (
-            <Text style={s.grandBig} numberOfLines={1}>
-              {String(first.leave)}
-              <Text style={s.grandBigUnit}> min</Text>
-            </Text>
-          )}
-          <Text style={s.grandFoot} numberOfLines={1}>{`${t("Partez à")} ${at} · ${first.line.code} ${first.station}`}</Text>
-        </>
-      );
-    }
-    if (k === "alerts" && lines.length) {
-      const bad = lines.filter((e) => alertList.some((a) => a.line_codes?.includes(e.line.code)));
-      const ok = lines.filter((e) => !bad.includes(e));
-      const and = (xs: TransitEntry[]) => xs.map((e) => e.line.code).join(xs.length === 2 ? ` ${t("et")} ` : ", ");
-      const level = alertList.find((a) => a.line_codes?.includes(bad[0]?.line.code ?? ""))?.level ?? 1;
-      return (
-        <>
-          <View style={{ flexDirection: "row", gap: 4 }}>{lines.map((e) => dot(e, 16, true))}</View>
-          <Text style={s.grandLines} numberOfLines={2}>
-            {bad.length ? `${and(bad)} : ${t(ALERT_SHORT[level])}` : t("Trafic normal")}
-            {bad.length && ok.length ? <Text style={{ opacity: 0.85, fontFamily: fonts.medium }}>{`\n${and(ok)} : ${t("normal")}`}</Text> : null}
-          </Text>
-        </>
-      );
-    }
-    if (k === "timetables" && lines.length) {
-      const two = lines.slice(0, 2);
-      return (
-        <>
-          <View style={{ gap: 3 }}>
-            {two.map((e) => (
-              <View key={e.id} style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
-                {dot(e, 14)}
-                <Text style={s.grandLines} numberOfLines={1}>{[e.time, ...(e.following ?? []).slice(0, 1)].filter(Boolean).join(" · ")}</Text>
-              </View>
-            ))}
-          </View>
-          <Text style={[s.grandFoot, { opacity: 0.85 }]} numberOfLines={1}>{[...new Set(two.map((e) => e.station))].join(" · ")}</Text>
-        </>
-      );
-    }
-    const r = rich(k);
-    return (
-      <>
-        <Text style={s.grandHead} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>{r.head}</Text>
-        <Text style={s.grandFoot} numberOfLines={1}>{r.sub}</Text>
-      </>
-    );
-  };
-  const solidTile = (k: ShortcutKey, still = false) => {
-    const meta = shortcutMeta(k);
-    const x = tile(k);
-    const size = sizeOf(k);
-    const ring = x.on && !still ? { borderWidth: 3, borderColor: colors.onSurface } : null;
-    // V12 (point 1) : le raccourci Carte montre la photo de la vraie carte (MapSnapshot) — en Grand (2×2) et « Tout le
-    // long » (V12.0.3) : en Petit, un bout de carte ne veut rien dire, c'est l'icône comme les autres
-    if (k === "map" && size >= 2) {
-      const place = m.device?.places?.[0]?.address ?? homeAddress(m.device);
-      return (
-        <View style={[s.solidTile, s.solidGrand, { backgroundColor: "#E9F0E6", padding: 0, paddingVertical: 0, paddingHorizontal: 0, overflow: "hidden", justifyContent: "flex-end" }, ring]}>
-          {place ? (
-            <View style={StyleSheet.absoluteFill} pointerEvents="none">
-              <MapSnapshot at={{ lat: place.lat, lon: place.lon }} height={GRAND_H} />
-            </View>
-          ) : null}
-          <View style={s.grandChip}>
-            <Text style={s.grandChipText} numberOfLines={1}>{first?.station ?? t(x.title)}</Text>
-          </View>
-        </View>
-      );
-    }
-    if (size === 2) {
-      return (
-        <View style={[s.solidTile, s.solidGrand, { backgroundColor: meta.tint }, ring]}>
-          <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
-            <Lucide name={(x.icon ?? meta.icon) as any} size={20} color="#FFFFFF" />
-            <Text style={s.grandTitle} numberOfLines={1}>{x.title}</Text>
-          </View>
-          {grandBody(k)}
-        </View>
-      );
-    }
-    if (size === 1) {
-      const r = rich(k);
-      return (
-        <View style={[s.solidTile, s.solidWide, { backgroundColor: meta.tint }, ring]}>
-          <Lucide name={(x.icon ?? meta.icon) as any} size={22} color="#FFFFFF" />
-          <View style={{ flex: 1, minWidth: 0 }}>
-            <Text style={s.solidWideText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>{r.head}</Text>
-            <Text style={s.solidWideSub} numberOfLines={1}>{r.sub}</Text>
-          </View>
-        </View>
-      );
-    }
-    return (
-      <View style={[s.solidTile, { backgroundColor: meta.tint }, ring]}>
-        <Lucide name={(x.icon ?? meta.icon) as any} size={24} color="#FFFFFF" />
-      </View>
-    );
-  };
   // V11 suite n°2 : « + » n'existe que dans « Modifier l'accueil » (TileGrid) ; il reste une place pour un petit ?
   const roomFor = (size: number) => canAddAt(keys, sizeOf, size, PHONE_GRID, "__new" as ShortcutKey, pos);
   useEffect(() => {
     if (editing) setTileAdd(openAdd, roomFor(0) && rest.length > 0);
   }, [editing, keys.join("|"), wide.join("|"), grand.join("|"), posRaw.join("|"), rest.length, openAdd]); // eslint-disable-line react-hooks/exhaustive-deps
+  // V13 (10/12, catalogue validé) : chaque raccourci est une case gris clair qui remplit sa place, son nom dedans
+  const tdata: TileData = {
+    first,
+    entries: (v?.transit ?? []).filter((e) => e.visible !== false && e.state === "ok"),
+    alerts: alertList,
+    lastMetro: ctx.lastMetro ? { at: ctx.lastMetro.at, on: ctx.lastMetro.on } : undefined,
+    weather: (v?.weather as TileData["weather"]) ?? null,
+    home: extra.home ?? null,
+    homeName: homePlace?.name,
+    velib: extra.velib ?? null,
+    widgets: extra.widgets,
+    walkStation: typeof (m.profile as any)?.station === "string" ? (m.profile as any).station : ((m.profile as any)?.station?.name ?? null),
+    trip: trip ? { arr: trip.arr, lines: trip.lines as Line[] } : null,
+    mapAt: (m.device?.places?.[0]?.address ?? homeAddress(m.device)) || null,
+    mapLabel: first?.station,
+    cell: cw,
+  };
   const cellOf = (k: ShortcutKey) => {
     const x = tile(k);
-    const big = sizeOf(k) > 0;
     const off = !!ctx.offline && k === "alerts";
     return (
-      <PressableScale testID={`phone-${k}`} disabled={off} onPress={() => (tilePressBlocked() ? undefined : (pressed.current = cellRefs.current[k] ?? null, x.onPress()))} scaleTo={0.94} style={s.solidInner}>
-        <View ref={(r) => void (cellRefs.current[k] = r)} collapsable={false} style={[{ width: big ? "100%" : undefined }, off && { opacity: 0.35 }]}>
-          {solidTile(k)}
+      <PressableScale testID={`phone-${k}`} disabled={off} onPress={() => (tilePressBlocked() ? undefined : (pressed.current = cellRefs.current[k] ?? null, x.onPress()))} scaleTo={0.96} style={{ width: "100%", height: "100%" }}>
+        <View ref={(r) => void (cellRefs.current[k] = r)} collapsable={false} accessibilityLabel={x.title} style={[s.cellBox, { backgroundColor: tileBg(colors, scheme === "dark") }, off && { opacity: 0.35 }]}>
+          <ShortcutTile k={k} size={sizeOf(k)} d={tdata} title={k === "leave" ? (ctx.leave?.sub ?? x.title) : x.title} />
         </View>
-        {big ? null : <Text style={[s.solidLabel, off && { opacity: 0.4 }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>{x.title}</Text>}
       </PressableScale>
     );
   };
@@ -447,18 +305,18 @@ export function PhoneShortcuts({ ctx = {}, testID = "phone-shortcuts", onToast }
   const items = rest.length || picker ? SHORTCUTS.filter((x) => shortcutAvailable(x.key, labo)).map((x) => ({ key: x.key, label: x.short, icon: x.icon, tint: x.tint })) : [];
   return (
     <>
-      <View style={{ paddingHorizontal: 14 }}>
+      <View style={{ paddingHorizontal: 12 }} onLayout={(e) => setGw(Math.round(e.nativeEvent.layout.width - 24))}>
       <TileGrid
         owner="phone"
         keys={keys}
         spec={PHONE_GRID}
-        rowH={PHONE_ROW_H}
+        rowH={cw}
         gapX={10}
-        gapY={PHONE_GAP_Y}
-        radius={15}
+        gapY={10}
+        radius={12}
         sizeOf={sizeOf}
         render={(k) => cellOf(k)}
-        frameOf={(size, w, h) => (size >= 2 ? { x: 0, y: 0, w, h: h - (PHONE_ROW_H - 50) } : size === 1 ? { x: 0, y: 0, w, h: 50 } : { x: (w - 50) / 2, y: 0, w: 50, h: 50 })}
+        frameOf={(_size, w, h) => ({ x: 0, y: 0, w, h })}
         onOrder={setKeys}
         pos={pos}
         onPlace={savePos}
@@ -553,6 +411,7 @@ const useStyles = makeStyles((c) => ({
   solidRow: { flexDirection: "row", gap: 10, alignItems: "flex-start" },
   solidCell: { flex: 1, alignItems: "center", gap: 8 },
   solidInner: { width: "100%", alignItems: "center", gap: 8 },
+  cellBox: { width: "100%", height: "100%", borderRadius: 12, overflow: "hidden" },
   solidTile: { width: 50, height: 50, borderRadius: 15, alignItems: "center", justifyContent: "center" },
   solidAdd: { borderWidth: 1.5, borderStyle: "dashed" },
   solidLabel: { fontFamily: fonts.medium, fontSize: 13, color: c.onSurface, opacity: 0.82, textAlign: "center" },

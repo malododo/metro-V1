@@ -19,6 +19,7 @@ import * as ImagePicker from "expo-image-picker";
 import { iosAlert } from "@/src/components/Dialog";
 import { Group, MenuRow, Row, SubPage, TINT, ToggleRow, useGrouped } from "@/src/components/IosList";
 import { locale, t } from "@/src/i18n";
+import { useAdminView, useIsOrganizer } from "@/src/adminView";
 import { Sheet } from "@/src/components/Sheet";
 import { PressableScale, PrimaryButton } from "@/src/components/ui";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
@@ -31,6 +32,19 @@ const YEARS = [0, ...Array.from({ length: 100 }, (_, i) => new Date().getFullYea
 // V12.1 (point 6, maquette « Le compte, plus simple ») : la page Compte ne garde que l'essentiel ; trois sous-pages,
 // dans le même fichier : ?vue=sauvegarde (exporter ou restaurer), ?vue=securite (mot de passe et appareils),
 // ?vue=partages (les écrans partagés avec moi)
+// V13 (10/12, Malo) : l'organisateur de la bêta, et lui seul, choisit de voir les outils d'admin (Horaires, Développeur)
+// ou l'appli exactement comme tout le monde ; l'interrupteur reste ici dans les deux cas
+function OrganizerGroup() {
+  const org = useIsOrganizer();
+  const [on, setOn] = useAdminView();
+  if (!org) return null;
+  return (
+    <Group title="Organisateur · toi seul" footer="Allumée : Horaires et Développeur s’affichent dans les Réglages. Éteinte : tu vois l’appli exactement comme tout le monde. Ce réglage n’apparaît que sur le compte de l’organisateur, et il reste ici dans les deux cas.">
+      <ToggleRow testID="account-admin-view" icon="shield" tint="#1C1C1E" label="Vue admin" value={on} onChange={setOn} />
+    </Group>
+  );
+}
+
 export default function AccountPage() {
   const { data: acc, isLoading } = useAccount();
   const { vue } = useLocalSearchParams<{ vue?: string }>();
@@ -505,15 +519,17 @@ function Profile() {
 
       {!acc.email_verified ? <VerifyCard acc={acc} /> : null}
 
-      <Group>
-        <Row testID="account-screens" icon="monitor" tint={TINT.blue} label="Mes écrans" value={String(acc.devices.length)} onPress={() => router.push("/reglages/objets")} />
-        <Row testID="account-shared" icon="users" tint={TINT.green} label="Partagés avec moi" value={String(acc.shared.length)} onPress={() => router.push("/reglages/compte?vue=partages" as any)} />
-      </Group>
-
       <Group footer={`${acc.email}${acc.email_verified ? ` · ${t("confirmée")}` : ""}`}>
         <Row testID="account-email" icon="mail" tint={TINT.indigo} label="Adresse e-mail" onPress={() => router.push("/reglages/compte?vue=email" as any)} />
         <Row testID="account-security" icon="key-round" tint={TINT.gray} label="Mot de passe et appareils" onPress={() => router.push("/reglages/compte?vue=securite" as any)} />
         <Row testID="account-backup" icon="cloud" tint={TINT.blue} label="Sauvegarde" value={auto ? "Auto" : "Non"} onPress={() => router.push("/reglages/compte?vue=sauvegarde" as any)} />
+      </Group>
+
+      <OrganizerGroup />
+
+      <Group title="Mes écrans">
+        <Row testID="account-screens" icon="monitor" tint={TINT.blue} label="Mes écrans" value={String(acc.devices.length)} onPress={() => router.push("/reglages/objets")} />
+        <Row testID="account-shared" icon="users" tint={TINT.green} label="Partagés avec moi" value={String(acc.shared.length)} onPress={() => router.push("/reglages/compte?vue=partages" as any)} />
       </Group>
 
       <Pressable testID="account-logout" onPress={() => logout().then(() => router.back())} style={({ pressed }) => [s.logoutCard, { backgroundColor: pressed ? colors.surfaceTertiary : g.card }]}>

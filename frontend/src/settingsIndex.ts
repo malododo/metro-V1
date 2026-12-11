@@ -69,7 +69,7 @@ export const SETTINGS_INDEX: SettingEntry[] = [
   E("telephone", "Notifications", "Rappels de l’agenda", "calendar-days", C.pink, "/reglages/notifications", "rendez-vous rappel calendrier agenda"),
   E("telephone", "Notifications", "Dernier métro", "moon-star", C.indigo, "/reglages/notifications", "dernier metro soir rentrer"),
   E("telephone", "Notifications", "Réveil du téléphone", "alarm-clock", C.orange, "/reglages/reveil-telephone", "horloge alarme telephone android relier suivre reveil du telephone heure du coucher heures suivies"),
-  E("telephone", "Mes transports", "Widgets", "layout-dashboard", C.indigo, "/widgets", "ecran d'accueil android widget widgets"),
+  E("telephone", "L’appli", "Widgets", "layout-dashboard", C.indigo, "/widgets", "ecran d'accueil android widget widgets"),
   E("telephone", "Mes transports", "La maison", "house", C.orange, "/reglages/maison", "famille foyer depart du matin qui rentre prevenir la maison entree objet"),
   E("telephone", "La maison", "Les départs du matin", "monitor", C.blue, "/reglages/maison", "depart matin famille objet entree"),
   E("telephone", "La maison", "Qui rentre", "house", C.orange, "/reglages/maison", "rentrer arrivee prevenir maison partage trajet"),
