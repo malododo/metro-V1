@@ -921,6 +921,8 @@ export default function JourneyPage() {
                     j={best}
                     deadline={deadlineTs}
                     arriveAt={arriveBy ? when.at : null}
+                    from={from ? (from.icon === "locate" ? t("Ma position") : t(from.name)) : ""}
+                    to={to ? t(to.name) : ""}
                     onPress={() => open(order[0])}
                     thumb={
                       !expanded && !wakeWorth ? (
@@ -1160,15 +1162,18 @@ function InlineTime({ value, onChange }: { value: Date; onChange: (d: Date) => v
   );
 }
 /** la réponse : la marge, « Partez dans 2 min » en grand, l'arrivée à droite, le trajet, la vignette de la carte */
-function HeroCard({ j, deadline, arriveAt, onPress, thumb }: { j: Journey; deadline: number | null; arriveAt: Date | null; onPress: () => void; thumb: React.ReactNode }) {
+function HeroCard({ j, deadline, arriveAt, from, to, onPress, thumb }: { j: Journey; deadline: number | null; arriveAt: Date | null; from: string; to: string; onPress: () => void; thumb: React.ReactNode }) {
   const s = useStyles();
   const { colors } = useTheme();
+  // V13 (11/12, Malo) : « Le détail ⌄ » sous la réponse : la frise du trajet se déplie dans la carte ; « Tout le détail »
+  // ouvre la feuille (Vérifier mon retour, le CO₂…)
+  const [open, setOpen] = useState(false);
   const n = ridesOf(j).length;
   const mins = Math.round((j.dep_ts * 1000 - Date.now()) / 60000);
   const arrTs = (j as any).arr_ts ?? j.dep_ts + j.minutes * 60;
   const dayWord = (d: Date) => (sameDay(d, new Date()) ? "" : sameDay(d, tomorrow()) ? ` ${t("demain")}` : ` ${d.toLocaleDateString(locale(), { weekday: "long" })}`);
   return (
-    <PressableScale onPress={() => (haptic("select"), onPress())} scaleTo={0.99} style={[s.hero, { backgroundColor: colors.surface }]} testID="journey-answer">
+    <PressableScale onPress={() => (haptic("select"), setOpen((x) => !x))} scaleTo={0.99} style={[s.hero, { backgroundColor: colors.surface }]} testID="journey-answer">
       <View style={{ flexDirection: "row", alignItems: "flex-start" }}>
         <View style={{ flex: 1, minWidth: 0 }}>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
@@ -1208,6 +1213,21 @@ function HeroCard({ j, deadline, arriveAt, onPress, thumb }: { j: Journey; deadl
           {arriveAt && deadline ? `· ${t("arrivée")} ${j.arr} · ${Math.max(0, Math.round((deadline - arrTs) / 60))} ${t("min de marge")}` : `· ${t("départ")} ${j.dep}`}
         </Text>
       </View>
+      <Pressable onPress={() => (haptic("select"), setOpen((x) => !x))} hitSlop={8} style={s.heroMore} testID="journey-answer-more" accessibilityRole="button">
+        <Text style={[s.heroMoreText, { color: colors.brandPrimary }]}>{t("Le détail")}</Text>
+        <Lucide name={open ? "chevron-up" : "chevron-down"} size={16} color={colors.brandPrimary} />
+      </Pressable>
+      {open ? (
+        <View style={{ marginTop: 6 }} testID="journey-answer-detail">
+          <View style={s.timeline}>
+            <JourneyFrise j={j} from={from} to={to} />
+          </View>
+          <Pressable onPress={() => (haptic("select"), onPress())} hitSlop={8} style={s.heroMore} testID="journey-answer-full">
+            <Text style={[s.heroMoreText, { color: colors.brandPrimary }]}>{t("Tout le détail")}</Text>
+            <Lucide name="chevron-right" size={16} color={colors.brandPrimary} />
+          </Pressable>
+        </View>
+      ) : null}
       {thumb ? <View style={{ marginTop: 12 }}>{thumb}</View> : null}
     </PressableScale>
   );
@@ -1434,17 +1454,14 @@ function CrowdChip({ c, testID }: { c: Crowd; testID: string }) {
   );
 }
 
-function JourneyDetail({ j, v, calm, from, to, rect, onClose, onGo, onShare, onPlan, notes = [], onReturn, returnText }: {
-  j: Journey | null; v: Verdict10 | null; calm: Calm | null; from: string; to: string; rect: Rect | null; onClose: () => void; onGo: (j: Journey) => void; onShare: (j: Journey) => void; onPlan: (j: Journey) => void;
-  notes?: { strong: string; text: string; tone: "warn" | "info"; testID: string }[]; onReturn?: () => void; returnText?: string | null;
-}) {
+/** V13 (11/12) : la frise d'un trajet (les heures, la marche, la ligne, où monter, les arrêts à déplier) ; dans la feuille
+ *  du détail, et dépliée sous la réponse de la page Trajet (« Le détail ») */
+function JourneyFrise({ j, from, to }: { j: Journey; from: string; to: string }) {
   const s = useStyles();
-  const g = useGrouped();
   const { colors } = useTheme();
   const [stopsOpen, setStopsOpen] = useState<number | null>(null);
   const [lab] = useLabo();
   useEffect(() => setStopsOpen(null), [j?.dep_ts]);
-  if (!j) return null;
   const gray = colors.muted + "59";
   const legs = j.legs;
   // la couleur du rail juste avant / juste après une étape : la ligne prise, ou le gris de la marche
@@ -1528,6 +1545,17 @@ function JourneyDetail({ j, v, calm, from, to, rect, onClose, onGo, onShare, onP
         <Text style={s.tTitle} numberOfLines={1}>{to}</Text>
       </TRow>,
     );
+  return <>{rows}</>;
+}
+
+function JourneyDetail({ j, v, calm, from, to, rect, onClose, onGo, onShare, onPlan, notes = [], onReturn, returnText }: {
+  j: Journey | null; v: Verdict10 | null; calm: Calm | null; from: string; to: string; rect: Rect | null; onClose: () => void; onGo: (j: Journey) => void; onShare: (j: Journey) => void; onPlan: (j: Journey) => void;
+  notes?: { strong: string; text: string; tone: "warn" | "info"; testID: string }[]; onReturn?: () => void; returnText?: string | null;
+}) {
+  const s = useStyles();
+  const g = useGrouped();
+  const { colors } = useTheme();
+  if (!j) return null;
   const far = j.dep_ts * 1000 - Date.now() > 50 * 60000;
   // V11 (maquette « itin-detail-v11 ») : le détail monte en feuille par-dessus la liste (on voit encore d'où l'on vient) :
   // « 8:12 → 8:39 », la durée et l'arrivée, ce qui change, la frise, puis « Partir » et « Vérifier mon retour »
@@ -1560,7 +1588,7 @@ function JourneyDetail({ j, v, calm, from, to, rect, onClose, onGo, onShare, onP
             </Text>
           </View>
         ))}
-        <View style={s.timeline} testID="journey-timeline">{rows}</View>
+        <View style={s.timeline} testID="journey-timeline"><JourneyFrise j={j} from={from} to={to} /></View>
         <View style={{ flexDirection: "row", gap: 10 }}>
           <PressableScale testID="journey-detail-go" onPress={() => onGo(j)} scaleTo={0.97} style={[s.go, { flex: 1, backgroundColor: colors.brandPrimary }]}>
             <Text style={[s.goText, { color: colors.onBrandPrimary }]}>{t("Partir")}</Text>
@@ -2099,6 +2127,8 @@ const useStyles = makeStyles((c) => ({
   heroSmall: { fontFamily: fonts.regular, fontSize: 13, color: c.muted },
   heroArr: { fontFamily: fonts.bold, fontSize: 24, letterSpacing: -0.5, color: c.onSurface },
   heroChain: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: 12, flexWrap: "wrap" },
+  heroMore: { flexDirection: "row", alignItems: "center", gap: 3, alignSelf: "flex-start", marginTop: 10, paddingVertical: 2 },
+  heroMoreText: { fontFamily: fonts.semibold, fontSize: 15 },
   heroChainText: { flexShrink: 1, fontFamily: fonts.regular, fontSize: 14, color: c.onSurface, opacity: 0.85 },
   rActs: { flexDirection: "row", justifyContent: "space-between", marginTop: 14, paddingHorizontal: 4 },
   rAct: { width: 78, alignItems: "center" },

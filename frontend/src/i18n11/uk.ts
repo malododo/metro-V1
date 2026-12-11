@@ -4183,5 +4183,9 @@ const T: Record<string, string> = {
   "Ajouter une ligne, une station pour les horaires, un lieu ou un trajet : la carte n’a plus que ce qu’il faut (une barre en bas, Annuler), et la station touchée va droit au choix de sa ligne.": "Додати лінію, станцію для розкладу, місце чи маршрут: на карті лише потрібне (панель унизу, «Скасувати»), а натиснута станція одразу веде до вибору лінії.",
   "Trafic ouvre l’info trafic": "«Рух» відкриває інформацію",
   "Le raccourci Trafic ouvre toujours l’info trafic, même quand tout roule ; dans « Ajouter un raccourci », plus d’aperçu en double.": "Ярлик «Рух» завжди відкриває інформацію, навіть коли все гаразд; у «Додати ярлик» більше немає подвійного перегляду.",
+  "Le détail": "Докладно",
+  "Tout le détail": "Усі подробиці",
+  "Le détail du trajet, dans la réponse": "Подробиці маршруту — просто у відповіді",
+  "Sous « Partez dans… », « Le détail » déplie la frise du trajet (les heures, la marche, où monter, les arrêts) ; « Tout le détail » ouvre le reste. Les pastilles sous « Où allez-vous ? » glissent de nouveau avec leur élan, sans faire bouger la page. Le cadre Début / Fin est mieux dessiné.": "Під «Виходьте за…» кнопка «Докладно» розгортає перебіг маршруту (час, пішки, де сідати, зупинки); «Усі подробиці» — решту. Мітки під «Куди?» знову ковзають з розгоном, сторінка не смикається. Рамка Початок / Кінець помітніша.",
 };
 export default T;

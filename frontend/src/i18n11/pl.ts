@@ -4183,5 +4183,9 @@ const T: Record<string, string> = {
   "Ajouter une ligne, une station pour les horaires, un lieu ou un trajet : la carte n’a plus que ce qu’il faut (une barre en bas, Annuler), et la station touchée va droit au choix de sa ligne.": "Dodawanie linii, stacji do rozkładu, miejsca lub trasy: mapa pokazuje tylko to, co trzeba (pasek na dole, Anuluj), a dotknięta stacja prowadzi od razu do wyboru linii.",
   "Trafic ouvre l’info trafic": "Ruch otwiera informacje o ruchu",
   "Le raccourci Trafic ouvre toujours l’info trafic, même quand tout roule ; dans « Ajouter un raccourci », plus d’aperçu en double.": "Skrót Ruch zawsze otwiera informacje, nawet gdy wszystko jeździ; w „Dodaj skrót” nie ma już podwójnego podglądu.",
+  "Le détail": "Szczegóły",
+  "Tout le détail": "Wszystkie szczegóły",
+  "Le détail du trajet, dans la réponse": "Szczegóły trasy, w samej odpowiedzi",
+  "Sous « Partez dans… », « Le détail » déplie la frise du trajet (les heures, la marche, où monter, les arrêts) ; « Tout le détail » ouvre le reste. Les pastilles sous « Où allez-vous ? » glissent de nouveau avec leur élan, sans faire bouger la page. Le cadre Début / Fin est mieux dessiné.": "Pod „Wyjdź za…” przycisk „Szczegóły” rozwija przebieg trasy (godziny, pieszo, gdzie wsiąść, przystanki); „Wszystkie szczegóły” otwiera resztę. Etykiety pod „Dokąd?” znów przesuwają się z rozpędem, a strona nie skacze. Ramka Początek / Koniec jest wyraźniejsza.",
 };
 export default T;

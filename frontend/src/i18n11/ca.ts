@@ -4183,5 +4183,9 @@ const T: Record<string, string> = {
   "Ajouter une ligne, une station pour les horaires, un lieu ou un trajet : la carte n’a plus que ce qu’il faut (une barre en bas, Annuler), et la station touchée va droit au choix de sa ligne.": "Afegir una línia, una estació per als horaris, un lloc o un trajecte: el mapa només mostra el necessari (una barra a baix, Cancel·la) i l’estació tocada porta directament a triar-ne la línia.",
   "Trafic ouvre l’info trafic": "Trànsit obre la info de trànsit",
   "Le raccourci Trafic ouvre toujours l’info trafic, même quand tout roule ; dans « Ajouter un raccourci », plus d’aperçu en double.": "La drecera Trànsit obre sempre la info, encara que tot vagi bé; a «Afegir una drecera» ja no hi ha vista prèvia doble.",
+  "Le détail": "El detall",
+  "Tout le détail": "Tot el detall",
+  "Le détail du trajet, dans la réponse": "El detall del trajecte, a la resposta",
+  "Sous « Partez dans… », « Le détail » déplie la frise du trajet (les heures, la marche, où monter, les arrêts) ; « Tout le détail » ouvre le reste. Les pastilles sous « Où allez-vous ? » glissent de nouveau avec leur élan, sans faire bouger la page. Le cadre Début / Fin est mieux dessiné.": "Sota «Surt d’aquí…», «El detall» desplega el recorregut (hores, a peu, on pujar, parades); «Tot el detall» obre la resta. Les pastilles sota «On vas?» tornen a lliscar amb impuls, sense moure la pàgina. El requadre Inici / Fi es veu millor.",
 };
 export default T;

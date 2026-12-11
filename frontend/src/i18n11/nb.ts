@@ -4183,5 +4183,9 @@ const T: Record<string, string> = {
   "Ajouter une ligne, une station pour les horaires, un lieu ou un trajet : la carte n’a plus que ce qu’il faut (une barre en bas, Annuler), et la station touchée va droit au choix de sa ligne.": "Legg til en linje, en stasjon for rutetider, et sted eller en rute: kartet viser bare det som trengs (en linje nederst, Avbryt), og en trykket stasjon går rett til valg av linje.",
   "Trafic ouvre l’info trafic": "Trafikk åpner trafikkinfo",
   "Le raccourci Trafic ouvre toujours l’info trafic, même quand tout roule ; dans « Ajouter un raccourci », plus d’aperçu en double.": "Snarveien Trafikk åpner alltid trafikkinfo, også når alt går; i «Legg til snarvei» er det ikke lenger dobbel forhåndsvisning.",
+  "Le détail": "Detaljer",
+  "Tout le détail": "Alle detaljer",
+  "Le détail du trajet, dans la réponse": "Rutens detaljer, rett i svaret",
+  "Sous « Partez dans… », « Le détail » déplie la frise du trajet (les heures, la marche, où monter, les arrêts) ; « Tout le détail » ouvre le reste. Les pastilles sous « Où allez-vous ? » glissent de nouveau avec leur élan, sans faire bouger la page. Le cadre Début / Fin est mieux dessiné.": "Under «Gå om…» folder «Detaljer» ut forløpet (tider, gange, hvor du går på, stopp); «Alle detaljer» åpner resten. Merkene under «Hvor skal du?» glir igjen med fart, uten at siden hopper. Rammen Start / Slutt er tydeligere.",
 };
 export default T;

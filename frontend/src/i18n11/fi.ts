@@ -4183,5 +4183,9 @@ const T: Record<string, string> = {
   "Ajouter une ligne, une station pour les horaires, un lieu ou un trajet : la carte n’a plus que ce qu’il faut (une barre en bas, Annuler), et la station touchée va droit au choix de sa ligne.": "Linjan, aikataulun aseman, paikan tai reitin lisäys: kartalla on vain tarpeellinen (palkki alhaalla, Kumoa), ja napautettu asema vie suoraan linjan valintaan.",
   "Trafic ouvre l’info trafic": "Liikenne avaa liikennetiedot",
   "Le raccourci Trafic ouvre toujours l’info trafic, même quand tout roule ; dans « Ajouter un raccourci », plus d’aperçu en double.": "Liikenne-pikakuvake avaa aina liikennetiedot, vaikka kaikki kulkee; ”Lisää pikakuvake” -kohdassa ei enää kaksoisesikatselua.",
+  "Le détail": "Tiedot",
+  "Tout le détail": "Kaikki tiedot",
+  "Le détail du trajet, dans la réponse": "Reitin tiedot suoraan vastauksessa",
+  "Sous « Partez dans… », « Le détail » déplie la frise du trajet (les heures, la marche, où monter, les arrêts) ; « Tout le détail » ouvre le reste. Les pastilles sous « Où allez-vous ? » glissent de nouveau avec leur élan, sans faire bouger la page. Le cadre Début / Fin est mieux dessiné.": "”Lähde … päästä” -kohdan alla ”Tiedot” avaa reitin kulun (ajat, kävely, mistä nousta, pysäkit); ”Kaikki tiedot” avaa loput. ”Minne?”-kohdan tunnisteet liukuvat taas vauhdilla, eikä sivu hypi. Alku / Loppu -kehys erottuu paremmin.",
 };
 export default T;

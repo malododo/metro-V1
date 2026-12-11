@@ -322,7 +322,7 @@ const PRESETS: { label: string; start: string; end: string }[] = [
 const useStyles = makeStyles((c) => ({
   dialHint: { fontFamily: fonts.regular, fontSize: 14, lineHeight: 19, color: c.muted, textAlign: "center", paddingHorizontal: 12, marginTop: 14, marginBottom: 6 },
   presets: { flexDirection: "row", gap: 8, marginTop: 10 },
-  times: { marginTop: 14, borderRadius: 16, borderWidth: StyleSheet.hairlineWidth, overflow: "hidden" },
+  times: { marginTop: 14, borderRadius: 16, borderWidth: 1.5, overflow: "hidden" },
   timeRow: { flexDirection: "row", alignItems: "center", paddingHorizontal: 14, paddingVertical: 11 },
   timeLabel: { flex: 1, fontFamily: fonts.regular, fontSize: 17 },
   timePill: { borderRadius: 8, paddingHorizontal: 11, paddingVertical: 5 },

@@ -4183,5 +4183,9 @@ const T: Record<string, string> = {
   "Ajouter une ligne, une station pour les horaires, un lieu ou un trajet : la carte n’a plus que ce qu’il faut (une barre en bas, Annuler), et la station touchée va droit au choix de sa ligne.": "Lägg till en linje, en station för tidtabellen, en plats eller resväg: kartan visar bara det som behövs (en list nederst, Avbryt), och en tryckt station går direkt till val av linje.",
   "Trafic ouvre l’info trafic": "Trafik öppnar trafikinfo",
   "Le raccourci Trafic ouvre toujours l’info trafic, même quand tout roule ; dans « Ajouter un raccourci », plus d’aperçu en double.": "Genvägen Trafik öppnar alltid trafikinfo, även när allt går; i ”Lägg till genväg” finns ingen dubbel förhandsvisning.",
+  "Le détail": "Detaljer",
+  "Tout le détail": "Alla detaljer",
+  "Le détail du trajet, dans la réponse": "Resvägens detaljer, direkt i svaret",
+  "Sous « Partez dans… », « Le détail » déplie la frise du trajet (les heures, la marche, où monter, les arrêts) ; « Tout le détail » ouvre le reste. Les pastilles sous « Où allez-vous ? » glissent de nouveau avec leur élan, sans faire bouger la page. Le cadre Début / Fin est mieux dessiné.": "Under ”Gå om…” fäller ”Detaljer” ut resvägens förlopp (tider, gång, var du kliver på, hållplatser); ”Alla detaljer” öppnar resten. Etiketterna under ”Vart?” glider igen med fart, utan att sidan hoppar. Ramen Start / Slut syns bättre.",
 };
 export default T;

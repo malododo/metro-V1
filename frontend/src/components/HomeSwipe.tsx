@@ -45,6 +45,10 @@ export function HomeLink({ kind, children }: { kind: "wait" | "first"; children:
           ? { requireToFail: home.pan }
           : {
               block: home.pan,
+              // V13 (11/12, Malo : les pastilles sous « Où allez-vous ? » n'avaient plus d'élan et la page montait et
+              // descendait pendant le glissement) : une fois la bande partie de côté, rien ne lui prend plus le doigt —
+              // ni le défilement vertical de la page (qui la coupait en plein élan)
+              disallowInterruption: true,
               onBegin: () => {
                 "worklet";
                 if (tag != null) GestureStateManager.fail(tag);

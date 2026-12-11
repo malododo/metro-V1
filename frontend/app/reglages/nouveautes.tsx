@@ -122,6 +122,7 @@ const CHANGES: { name: string; icon: string; tint: string; items: string[] }[] =
 // les corrections suivent la version de l'appli installée : chacune avec la version qui l'apporte, une ligne courte, et
 // son détail (montré quand on la touche)
 const FIXES12: { since: string; text: string; detail: string }[] = [
+  { since: "12.5.36", text: "Le détail du trajet, dans la réponse", detail: "Sous « Partez dans… », « Le détail » déplie la frise du trajet (les heures, la marche, où monter, les arrêts) ; « Tout le détail » ouvre le reste. Les pastilles sous « Où allez-vous ? » glissent de nouveau avec leur élan, sans faire bouger la page. Le cadre Début / Fin est mieux dessiné." },
   { since: "12.5.35", text: "Choisir sur la carte, sans détour", detail: "Ajouter une ligne, une station pour les horaires, un lieu ou un trajet : la carte n’a plus que ce qu’il faut (une barre en bas, Annuler), et la station touchée va droit au choix de sa ligne." },
   { since: "12.5.35", text: "Trafic ouvre l’info trafic", detail: "Le raccourci Trafic ouvre toujours l’info trafic, même quand tout roule ; dans « Ajouter un raccourci », plus d’aperçu en double." },
   { since: "12.5.34", text: "Les heures d’un moment, plus simples", detail: "Programme › Nouveau moment : Matin, Journée, Soirée, Nuit en un toucher, puis Début et Fin sur deux lignes, avec une petite roue par quart d’heure. Le grand cadran est parti, la feuille est plus courte." },

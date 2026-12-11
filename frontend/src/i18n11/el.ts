@@ -4183,5 +4183,9 @@ const T: Record<string, string> = {
   "Ajouter une ligne, une station pour les horaires, un lieu ou un trajet : la carte n’a plus que ce qu’il faut (une barre en bas, Annuler), et la station touchée va droit au choix de sa ligne.": "Προσθήκη γραμμής, σταθμού για δρομολόγια, μέρους ή διαδρομής: ο χάρτης δείχνει μόνο ό,τι χρειάζεται (μια μπάρα κάτω, Ακύρωση) και ο σταθμός που πατάτε οδηγεί κατευθείαν στην επιλογή γραμμής.",
   "Trafic ouvre l’info trafic": "Η Κυκλοφορία ανοίγει τις πληροφορίες",
   "Le raccourci Trafic ouvre toujours l’info trafic, même quand tout roule ; dans « Ajouter un raccourci », plus d’aperçu en double.": "Η συντόμευση Κυκλοφορία ανοίγει πάντα τις πληροφορίες, ακόμη κι όταν όλα κυλούν· στην «Προσθήκη συντόμευσης» όχι πια διπλή προεπισκόπηση.",
+  "Le détail": "Λεπτομέρειες",
+  "Tout le détail": "Όλες οι λεπτομέρειες",
+  "Le détail du trajet, dans la réponse": "Οι λεπτομέρειες της διαδρομής, μέσα στην απάντηση",
+  "Sous « Partez dans… », « Le détail » déplie la frise du trajet (les heures, la marche, où monter, les arrêts) ; « Tout le détail » ouvre le reste. Les pastilles sous « Où allez-vous ? » glissent de nouveau avec leur élan, sans faire bouger la page. Le cadre Début / Fin est mieux dessiné.": "Κάτω από το «Φύγετε σε…», οι «Λεπτομέρειες» ανοίγουν τη ροή της διαδρομής (ώρες, περπάτημα, πού να ανεβείτε, στάσεις)· «Όλες οι λεπτομέρειες» ανοίγουν τα υπόλοιπα. Τα κουμπιά κάτω από το «Πού πάτε;» γλιστρούν ξανά με ορμή, χωρίς να κουνιέται η σελίδα. Το πλαίσιο Αρχή / Τέλος φαίνεται καλύτερα.",
 };
 export default T;

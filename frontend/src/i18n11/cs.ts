@@ -4183,5 +4183,9 @@ const T: Record<string, string> = {
   "Ajouter une ligne, une station pour les horaires, un lieu ou un trajet : la carte n’a plus que ce qu’il faut (une barre en bas, Annuler), et la station touchée va droit au choix de sa ligne.": "Přidání linky, stanice pro jízdní řád, místa nebo trasy: mapa ukazuje jen to potřebné (lišta dole, Zrušit) a klepnutá stanice vede rovnou k výběru linky.",
   "Trafic ouvre l’info trafic": "Provoz otevře informace o provozu",
   "Le raccourci Trafic ouvre toujours l’info trafic, même quand tout roule ; dans « Ajouter un raccourci », plus d’aperçu en double.": "Zkratka Provoz vždy otevře informace, i když vše jezdí; v „Přidat zkratku“ už není dvojí náhled.",
+  "Le détail": "Podrobnosti",
+  "Tout le détail": "Všechny podrobnosti",
+  "Le détail du trajet, dans la réponse": "Podrobnosti trasy přímo v odpovědi",
+  "Sous « Partez dans… », « Le détail » déplie la frise du trajet (les heures, la marche, où monter, les arrêts) ; « Tout le détail » ouvre le reste. Les pastilles sous « Où allez-vous ? » glissent de nouveau avec leur élan, sans faire bouger la page. Le cadre Début / Fin est mieux dessiné.": "Pod „Vyražte za…“ rozbalí „Podrobnosti“ průběh trasy (časy, chůze, kde nastoupit, zastávky); „Všechny podrobnosti“ otevře zbytek. Štítky pod „Kam?“ zase kloužou se setrvačností a stránka neposkakuje. Rámeček Začátek / Konec je výraznější.",
 };
 export default T;

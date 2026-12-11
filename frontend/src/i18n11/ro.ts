@@ -4183,5 +4183,9 @@ const T: Record<string, string> = {
   "Ajouter une ligne, une station pour les horaires, un lieu ou un trajet : la carte n’a plus que ce qu’il faut (une barre en bas, Annuler), et la station touchée va droit au choix de sa ligne.": "Adăugarea unei linii, a unei stații pentru orar, a unui loc sau traseu: harta arată doar ce trebuie (o bară jos, Anulează), iar stația atinsă duce direct la alegerea liniei.",
   "Trafic ouvre l’info trafic": "Trafic deschide informațiile de trafic",
   "Le raccourci Trafic ouvre toujours l’info trafic, même quand tout roule ; dans « Ajouter un raccourci », plus d’aperçu en double.": "Scurtătura Trafic deschide mereu informațiile, chiar când totul merge; în „Adaugă o scurtătură” nu mai e previzualizare dublă.",
+  "Le détail": "Detalii",
+  "Tout le détail": "Toate detaliile",
+  "Le détail du trajet, dans la réponse": "Detaliile traseului, chiar în răspuns",
+  "Sous « Partez dans… », « Le détail » déplie la frise du trajet (les heures, la marche, où monter, les arrêts) ; « Tout le détail » ouvre le reste. Les pastilles sous « Où allez-vous ? » glissent de nouveau avec leur élan, sans faire bouger la page. Le cadre Début / Fin est mieux dessiné.": "Sub „Pleacă în…”, „Detalii” desfășoară traseul (ore, mers pe jos, unde urci, stații); „Toate detaliile” deschide restul. Etichetele de sub „Unde mergi?” alunecă iar cu avânt, fără să miște pagina. Chenarul Început / Sfârșit se vede mai bine.",
 };
 export default T;
