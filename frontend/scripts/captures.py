@@ -825,6 +825,27 @@ localStorage.setItem("around_open", {json.dumps(json.dumps("0"))});
                 route.fulfill(response=resp, json=data)
             except Exception:  # noqa: BLE001
                 route.continue_()
+        page = open_page(ctx, "/dashboard", 5000)
+        if tap(page, "home-tab-telephone", 2500):
+            try:
+                page.get_by_test_id("phone-shortcuts").first.scroll_into_view_if_needed(timeout=4000)
+            except Exception:  # noqa: BLE001
+                pass
+            page.wait_for_timeout(1000)
+            try:
+                bb = page.get_by_test_id("phone-timetables").first.bounding_box(timeout=4000)
+                page.mouse.move(bb["x"] + bb["width"] / 2, bb["y"] + bb["height"] / 2)
+                page.mouse.down()
+                page.wait_for_timeout(700)
+                page.mouse.up()
+                page.wait_for_timeout(500)
+            except Exception as e:  # noqa: BLE001
+                done.append(f"v1332 appui long impossible : {e}"[:200])
+            if tap(page, "shortcut-menu-edit", 1200) and tap(page, "phone-shortcuts-add", 1800):
+                shot(page, "v1332-0a-ajouter", "Ajouter un raccourci : chaque case montre le vrai raccourci dessiné")
+                if tap(page, "shortcut-picker-velib", 1500) or tap(page, "shortcut-picker-lastMetro", 1500):
+                    shot(page, "v1332-0b-apercu", "Un raccourci choisi : son aperçu à la taille choisie")
+        page.close()
         page = ctx.new_page()
         page.route(re.compile(rf"/devices/{CODE}(\?.*)?$"), with_iplaces3)
         page.goto(f"{APP}/itineraire", wait_until="networkidle", timeout=90000)

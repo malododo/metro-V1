@@ -222,9 +222,9 @@ export function PhoneShortcuts({ ctx = {}, testID = "phone-shortcuts", onToast }
   const alertList = ctx.alerts?.list ?? [];
   const homePlace = m.device?.places?.find((x) => x.icon === "house") ?? m.device?.places?.[0];
   const homeAddr = homePlace?.address ?? homeAddress(m.device);
-  const wantHome = keys.includes("home") && !!homeAddr;
-  const wantVelib = keys.includes("velib");
-  const wantWidgets = keys.includes("widgets");
+  const wantHome = (keys.includes("home") || !!picker) && !!homeAddr;
+  const wantVelib = keys.includes("velib") || !!picker;
+  const wantWidgets = keys.includes("widgets") || !!picker;
   const [extra, setExtra] = useState<Extra>({});
   const [tick, setTick] = useState(0);
   useEffect(() => {
@@ -343,6 +343,10 @@ export function PhoneShortcuts({ ctx = {}, testID = "phone-shortcuts", onToast }
         onPick={(k, size) => choose(k as ShortcutKey, size)}
         onClose={() => setPicker(null)}
         testID="shortcut-picker"
+        cell={cw}
+        gap={10}
+        tileBg={tileBg(colors, scheme === "dark")}
+        renderTile={(k, size) => <ShortcutTile k={k as ShortcutKey} size={size} d={tdata} title={t(shortcutMeta(k as ShortcutKey).short)} />}
       />
       {keys.includes("weather") ? <WeatherSheet visible={weather} onClose={() => setWeather(false)} cardBg={g.card} /> : null}
     </>

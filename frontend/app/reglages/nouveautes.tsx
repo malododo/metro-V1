@@ -123,6 +123,7 @@ const CHANGES: { name: string; icon: string; tint: string; items: string[] }[] =
 // son détail (montré quand on la touche)
 const FIXES12: { since: string; text: string; detail: string }[] = [
   { since: "12.5.32", text: "Chercher un trajet, sans détour", detail: "Plus de fenêtre qui s’ouvre puis d’ancienne page Itinéraire au retour : tout se fait sur la page Trajet, et Retour ramène là d’où vous venez." },
+  { since: "12.5.32", text: "Ajouter un raccourci, avec ses vrais dessins", detail: "La feuille montre chaque raccourci tel qu’il sera sur l’accueil, et celui qu’on choisit s’affiche à la taille choisie avant de l’ajouter." },
   { since: "12.5.31", text: "Plus de saut en changeant l’ordre", detail: "Dans Personnaliser cette page, Mes cadrans, les lignes et l’accueil : ce qu’on lâche se pose à sa place, sans revenir un instant en arrière." },
   { since: "12.5.31", text: "La taille d’un raccourci, sans détour", detail: "Pour passer en 2×2, plus de passage par 2×1 : une taille n’apparaît que si le doigt la vise vraiment. Le contenu n’est plus recréé pendant le geste." },
   { since: "12.5.4", text: "L’aperçu ne reste plus coincé", detail: "Entre deux écrans, la page se pose toujours pile, et la pilule avec." },

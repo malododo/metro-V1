@@ -33,6 +33,13 @@ export function TilePicker(p: {
   families?: Record<string, "ecran" | "moment" | "infos">;
   subs?: Record<string, string>;
   onPreview?: (key: string | null) => void;
+  /** V13 (12.5.32) : les raccourcis dessinés comme sur l'accueil : chaque case montre le vrai raccourci en petit, et
+   *  celui qu'on choisit s'affiche en grand, à la taille choisie, au-dessus du bouton */
+  renderTile?: (key: string, size: number) => React.ReactNode;
+  /** la taille d'une place (côté d'un petit raccourci) et l'écart entre deux places, en points */
+  cell?: number;
+  gap?: number;
+  tileBg?: string;
 }) {
   if (p.mode === "change" && p.families) return <Gallery {...p} families={p.families} />;
   const g = useGrouped();
@@ -68,6 +75,21 @@ export function TilePicker(p: {
           <Text style={[st.rowText, { color: colors.onSurface }]} numberOfLines={1}>{t(x.label)}</Text>
         </Pressable>
       );
+    if (p.renderTile && p.cell) {
+      const k = MINI / p.cell;
+      return (
+        <Pressable key={x.key} testID={`${p.testID}-${x.key}`} disabled={here} onPress={() => pick(x.key)} style={[st.sq, here && { opacity: 0.35 }]}>
+          <View style={[st.mini, { borderColor: on ? colors.brandPrimary : "transparent" }]}>
+            <View pointerEvents="none" style={{ width: MINI, height: MINI, borderRadius: 12, overflow: "hidden", backgroundColor: p.tileBg }}>
+              <View style={{ position: "absolute", left: (MINI - p.cell) / 2, top: (MINI - p.cell) / 2, width: p.cell, height: p.cell, transform: [{ scale: k }] }}>{p.renderTile(x.key, 0)}</View>
+            </View>
+          </View>
+          <Text style={[st.sqText, { color: on ? colors.brandPrimary : colors.onSurface }]} numberOfLines={2}>
+            {t(x.label)}
+          </Text>
+        </Pressable>
+      );
+    }
     return (
       <Pressable key={x.key} testID={`${p.testID}-${x.key}`} disabled={here} onPress={() => pick(x.key)} style={[st.sq, here && { opacity: 0.35 }]}>
         <View style={[st.sqTile, { backgroundColor: x.tint }, on && { borderWidth: 3, borderColor: colors.brandPrimary }]}>
@@ -84,6 +106,21 @@ export function TilePicker(p: {
     <Sheet visible={p.visible} title={title} onClose={p.onClose} testID={p.testID}>
       {p.mode === "change" ? <Text style={[st.sub, { color: colors.muted }]}>{t("À la même place, à la même taille")}</Text> : null}
       <View style={[p.look === "rows" ? st.rows : st.grid, { backgroundColor: g.card }]}>{p.items.filter((x) => !p.present.includes(x.key)).map(cell)}</View>
+      {p.mode === "add" && sel && p.renderTile && p.cell ? (
+        <View style={[st.preview, { backgroundColor: g.card }]} testID={`${p.testID}-preview`}>
+          {(() => {
+            const c = p.cell!;
+            const gp = p.gap ?? 10;
+            const w = size === 0 ? c : 2 * c + gp;
+            const h = size >= 2 ? 2 * c + gp : c;
+            return (
+              <View pointerEvents="none" style={{ width: w, height: h, borderRadius: 12, overflow: "hidden", backgroundColor: p.tileBg }}>
+                {p.renderTile!(sel, size)}
+              </View>
+            );
+          })()}
+        </View>
+      ) : null}
       {p.mode === "add" && okSizes.length > 1 ? (
         <View style={{ marginTop: 14 }}>
           <Segmented
@@ -103,7 +140,10 @@ export function TilePicker(p: {
   );
 }
 
+const MINI = 60;
 const st = StyleSheet.create({
+  mini: { padding: 2, borderRadius: 15, borderWidth: 2.5 },
+  preview: { marginTop: 14, borderRadius: 18, paddingVertical: 18, alignItems: "center", justifyContent: "center" },
   sub: { fontFamily: fonts.regular, fontSize: 14, marginTop: -4, marginBottom: 12 },
   grid: { borderRadius: 18, paddingVertical: 16, paddingHorizontal: 6, flexDirection: "row", flexWrap: "wrap", rowGap: 16 },
   sq: { width: "25%", alignItems: "center", gap: 6 },
