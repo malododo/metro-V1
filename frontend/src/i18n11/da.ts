@@ -4175,5 +4175,13 @@ const T: Record<string, string> = {
   "Dans les raccourcis larges, la dernière ligne tient dans la case ; Horaires en grand montre ses directions sous le titre.": "I brede genveje passer sidste linje i feltet; store Køreplaner viser retningerne under titlen.",
   "Les heures d’un moment, plus simples": "Et øjebliks tider, enklere",
   "Programme › Nouveau moment : Matin, Journée, Soirée, Nuit en un toucher, puis Début et Fin sur deux lignes, avec une petite roue par quart d’heure. Le grand cadran est parti, la feuille est plus courte.": "Program › Nyt øjeblik: Morgen, Dag, Aften, Nat med ét tryk, derefter Start og Slut på to linjer med et lille hjul i kvarterer. Den store skive er væk, og arket er kortere.",
+  "Touchez la carte à l’endroit voulu, ou une station.": "Tryk på kortet, hvor du vil, eller på en station.",
+  "Touchez une station, ou un endroit de la carte.": "Tryk på en station eller et sted på kortet.",
+  "Touchez une station pour voir ses horaires.": "Tryk på en station for at se køreplanen.",
+  "Touchez une station, puis choisissez sa ligne.": "Tryk på en station, og vælg så linjen.",
+  "Choisir sur la carte, sans détour": "Vælg på kortet uden omveje",
+  "Ajouter une ligne, une station pour les horaires, un lieu ou un trajet : la carte n’a plus que ce qu’il faut (une barre en bas, Annuler), et la station touchée va droit au choix de sa ligne.": "Tilføj en linje, en station til køreplanen, et sted eller en rute: kortet viser kun det nødvendige (en bjælke nederst, Annuller), og en trykket station går direkte til valg af linje.",
+  "Trafic ouvre l’info trafic": "Trafik åbner trafikinfo",
+  "Le raccourci Trafic ouvre toujours l’info trafic, même quand tout roule ; dans « Ajouter un raccourci », plus d’aperçu en double.": "Genvejen Trafik åbner altid trafikinfo, også når alt kører; i »Tilføj en genvej« er der ikke længere dobbelt forhåndsvisning.",
 };
 export default T;

@@ -4175,5 +4175,13 @@ const T: Record<string, string> = {
   "Dans les raccourcis larges, la dernière ligne tient dans la case ; Horaires en grand montre ses directions sous le titre.": "În scurtăturile late, ultimul rând încape; Orarul mare arată direcțiile sub titlu.",
   "Les heures d’un moment, plus simples": "Orele unui moment, mai simplu",
   "Programme › Nouveau moment : Matin, Journée, Soirée, Nuit en un toucher, puis Début et Fin sur deux lignes, avec une petite roue par quart d’heure. Le grand cadran est parti, la feuille est plus courte.": "Program › Moment nou: Dimineață, Zi, Seară, Noapte dintr-o atingere, apoi Început și Sfârșit pe două rânduri, cu o rotiță din sfert în sfert de oră. Cadranul mare a dispărut, foaia e mai scurtă.",
+  "Touchez la carte à l’endroit voulu, ou une station.": "Atinge harta în locul dorit sau o stație.",
+  "Touchez une station, ou un endroit de la carte.": "Atinge o stație sau un loc de pe hartă.",
+  "Touchez une station pour voir ses horaires.": "Atinge o stație ca să-i vezi orarul.",
+  "Touchez une station, puis choisissez sa ligne.": "Atinge o stație, apoi alege linia.",
+  "Choisir sur la carte, sans détour": "Alege pe hartă, fără ocolișuri",
+  "Ajouter une ligne, une station pour les horaires, un lieu ou un trajet : la carte n’a plus que ce qu’il faut (une barre en bas, Annuler), et la station touchée va droit au choix de sa ligne.": "Adăugarea unei linii, a unei stații pentru orar, a unui loc sau traseu: harta arată doar ce trebuie (o bară jos, Anulează), iar stația atinsă duce direct la alegerea liniei.",
+  "Trafic ouvre l’info trafic": "Trafic deschide informațiile de trafic",
+  "Le raccourci Trafic ouvre toujours l’info trafic, même quand tout roule ; dans « Ajouter un raccourci », plus d’aperçu en double.": "Scurtătura Trafic deschide mereu informațiile, chiar când totul merge; în „Adaugă o scurtătură” nu mai e previzualizare dublă.",
 };
 export default T;

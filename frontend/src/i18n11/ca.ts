@@ -4175,5 +4175,13 @@ const T: Record<string, string> = {
   "Dans les raccourcis larges, la dernière ligne tient dans la case ; Horaires en grand montre ses directions sous le titre.": "A les dreceres amples, l’última línia hi cap; Horaris en gran mostra les direccions sota el títol.",
   "Les heures d’un moment, plus simples": "Les hores d’un moment, més senzilles",
   "Programme › Nouveau moment : Matin, Journée, Soirée, Nuit en un toucher, puis Début et Fin sur deux lignes, avec une petite roue par quart d’heure. Le grand cadran est parti, la feuille est plus courte.": "Programa › Nou moment: Matí, Dia, Vespre, Nit amb un toc, després Inici i Fi en dues línies, amb una roda per quarts d’hora. El gran dial ja no hi és i el full és més curt.",
+  "Touchez la carte à l’endroit voulu, ou une station.": "Toca el mapa al lloc que vulguis, o una estació.",
+  "Touchez une station, ou un endroit de la carte.": "Toca una estació, o un lloc del mapa.",
+  "Touchez une station pour voir ses horaires.": "Toca una estació per veure’n els horaris.",
+  "Touchez une station, puis choisissez sa ligne.": "Toca una estació i després tria’n la línia.",
+  "Choisir sur la carte, sans détour": "Triar al mapa, sense embolics",
+  "Ajouter une ligne, une station pour les horaires, un lieu ou un trajet : la carte n’a plus que ce qu’il faut (une barre en bas, Annuler), et la station touchée va droit au choix de sa ligne.": "Afegir una línia, una estació per als horaris, un lloc o un trajecte: el mapa només mostra el necessari (una barra a baix, Cancel·la) i l’estació tocada porta directament a triar-ne la línia.",
+  "Trafic ouvre l’info trafic": "Trànsit obre la info de trànsit",
+  "Le raccourci Trafic ouvre toujours l’info trafic, même quand tout roule ; dans « Ajouter un raccourci », plus d’aperçu en double.": "La drecera Trànsit obre sempre la info, encara que tot vagi bé; a «Afegir una drecera» ja no hi ha vista prèvia doble.",
 };
 export default T;

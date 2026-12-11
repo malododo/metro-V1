@@ -4175,5 +4175,13 @@ const T: Record<string, string> = {
   "Dans les raccourcis larges, la dernière ligne tient dans la case ; Horaires en grand montre ses directions sous le titre.": "У широких ярликах останній рядок уміщається; великий «Розклад» показує напрямки під заголовком.",
   "Les heures d’un moment, plus simples": "Години моменту — простіше",
   "Programme › Nouveau moment : Matin, Journée, Soirée, Nuit en un toucher, puis Début et Fin sur deux lignes, avec une petite roue par quart d’heure. Le grand cadran est parti, la feuille est plus courte.": "Розклад › Новий момент: Ранок, День, Вечір, Ніч одним дотиком, далі Початок і Кінець у два рядки з маленьким колесом по чверті години. Великого циферблата більше немає, панель коротша.",
+  "Touchez la carte à l’endroit voulu, ou une station.": "Торкніться потрібного місця на карті або станції.",
+  "Touchez une station, ou un endroit de la carte.": "Торкніться станції або місця на карті.",
+  "Touchez une station pour voir ses horaires.": "Торкніться станції, щоб побачити розклад.",
+  "Touchez une station, puis choisissez sa ligne.": "Торкніться станції, потім виберіть лінію.",
+  "Choisir sur la carte, sans détour": "Вибір на карті без зайвого",
+  "Ajouter une ligne, une station pour les horaires, un lieu ou un trajet : la carte n’a plus que ce qu’il faut (une barre en bas, Annuler), et la station touchée va droit au choix de sa ligne.": "Додати лінію, станцію для розкладу, місце чи маршрут: на карті лише потрібне (панель унизу, «Скасувати»), а натиснута станція одразу веде до вибору лінії.",
+  "Trafic ouvre l’info trafic": "«Рух» відкриває інформацію",
+  "Le raccourci Trafic ouvre toujours l’info trafic, même quand tout roule ; dans « Ajouter un raccourci », plus d’aperçu en double.": "Ярлик «Рух» завжди відкриває інформацію, навіть коли все гаразд; у «Додати ярлик» більше немає подвійного перегляду.",
 };
 export default T;

@@ -106,21 +106,6 @@ export function TilePicker(p: {
     <Sheet visible={p.visible} title={title} onClose={p.onClose} testID={p.testID}>
       {p.mode === "change" ? <Text style={[st.sub, { color: colors.muted }]}>{t("À la même place, à la même taille")}</Text> : null}
       <View style={[p.look === "rows" ? st.rows : st.grid, { backgroundColor: g.card }]}>{p.items.filter((x) => !p.present.includes(x.key)).map(cell)}</View>
-      {p.mode === "add" && sel && p.renderTile && p.cell ? (
-        <View style={[st.preview, { backgroundColor: g.card }]} testID={`${p.testID}-preview`}>
-          {(() => {
-            const c = p.cell!;
-            const gp = p.gap ?? 10;
-            const w = size === 0 ? c : 2 * c + gp;
-            const h = size >= 2 ? 2 * c + gp : c;
-            return (
-              <View pointerEvents="none" style={{ width: w, height: h, borderRadius: 12, overflow: "hidden", backgroundColor: p.tileBg }}>
-                {p.renderTile!(sel, size)}
-              </View>
-            );
-          })()}
-        </View>
-      ) : null}
       {p.mode === "add" && okSizes.length > 1 ? (
         <View style={{ marginTop: 14 }}>
           <Segmented

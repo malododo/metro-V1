@@ -4175,5 +4175,13 @@ const T: Record<string, string> = {
   "Dans les raccourcis larges, la dernière ligne tient dans la case ; Horaires en grand montre ses directions sous le titre.": "Στις φαρδιές συντομεύσεις η τελευταία γραμμή χωράει· τα μεγάλα Δρομολόγια δείχνουν τις κατευθύνσεις κάτω από τον τίτλο.",
   "Les heures d’un moment, plus simples": "Οι ώρες μιας στιγμής, πιο απλά",
   "Programme › Nouveau moment : Matin, Journée, Soirée, Nuit en un toucher, puis Début et Fin sur deux lignes, avec une petite roue par quart d’heure. Le grand cadran est parti, la feuille est plus courte.": "Πρόγραμμα › Νέα στιγμή: Πρωί, Μέρα, Βράδυ, Νύχτα με ένα άγγιγμα, μετά Αρχή και Τέλος σε δύο γραμμές, με μικρό τροχό ανά τέταρτο. Ο μεγάλος δίσκος έφυγε, το φύλλο είναι πιο κοντό.",
+  "Touchez la carte à l’endroit voulu, ou une station.": "Πατήστε στο σημείο του χάρτη που θέλετε ή σε έναν σταθμό.",
+  "Touchez une station, ou un endroit de la carte.": "Πατήστε σε έναν σταθμό ή σε ένα σημείο του χάρτη.",
+  "Touchez une station pour voir ses horaires.": "Πατήστε σε έναν σταθμό για να δείτε τα δρομολόγια.",
+  "Touchez une station, puis choisissez sa ligne.": "Πατήστε σε έναν σταθμό και μετά διαλέξτε γραμμή.",
+  "Choisir sur la carte, sans détour": "Επιλογή στον χάρτη χωρίς περιστροφές",
+  "Ajouter une ligne, une station pour les horaires, un lieu ou un trajet : la carte n’a plus que ce qu’il faut (une barre en bas, Annuler), et la station touchée va droit au choix de sa ligne.": "Προσθήκη γραμμής, σταθμού για δρομολόγια, μέρους ή διαδρομής: ο χάρτης δείχνει μόνο ό,τι χρειάζεται (μια μπάρα κάτω, Ακύρωση) και ο σταθμός που πατάτε οδηγεί κατευθείαν στην επιλογή γραμμής.",
+  "Trafic ouvre l’info trafic": "Η Κυκλοφορία ανοίγει τις πληροφορίες",
+  "Le raccourci Trafic ouvre toujours l’info trafic, même quand tout roule ; dans « Ajouter un raccourci », plus d’aperçu en double.": "Η συντόμευση Κυκλοφορία ανοίγει πάντα τις πληροφορίες, ακόμη κι όταν όλα κυλούν· στην «Προσθήκη συντόμευσης» όχι πια διπλή προεπισκόπηση.",
 };
 export default T;

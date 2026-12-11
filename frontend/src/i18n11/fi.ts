@@ -4175,5 +4175,13 @@ const T: Record<string, string> = {
   "Dans les raccourcis larges, la dernière ligne tient dans la case ; Horaires en grand montre ses directions sous le titre.": "Leveissä pikakuvakkeissa viimeinen rivi mahtuu ruutuun; iso Aikataulut näyttää suunnat otsikon alla.",
   "Les heures d’un moment, plus simples": "Hetken ajat, yksinkertaisemmin",
   "Programme › Nouveau moment : Matin, Journée, Soirée, Nuit en un toucher, puis Début et Fin sur deux lignes, avec une petite roue par quart d’heure. Le grand cadran est parti, la feuille est plus courte.": "Ohjelma › Uusi hetki: Aamu, Päivä, Ilta, Yö yhdellä napautuksella, sitten Alku ja Loppu kahdella rivillä pienellä varttirullalla. Iso kellotaulu on poissa ja paneeli lyhyempi.",
+  "Touchez la carte à l’endroit voulu, ou une station.": "Napauta haluamaasi kohtaa kartalla tai asemaa.",
+  "Touchez une station, ou un endroit de la carte.": "Napauta asemaa tai kohtaa kartalla.",
+  "Touchez une station pour voir ses horaires.": "Napauta asemaa nähdäksesi aikataulun.",
+  "Touchez une station, puis choisissez sa ligne.": "Napauta asemaa ja valitse sitten linja.",
+  "Choisir sur la carte, sans détour": "Valitse kartalta ilman kiertoteitä",
+  "Ajouter une ligne, une station pour les horaires, un lieu ou un trajet : la carte n’a plus que ce qu’il faut (une barre en bas, Annuler), et la station touchée va droit au choix de sa ligne.": "Linjan, aikataulun aseman, paikan tai reitin lisäys: kartalla on vain tarpeellinen (palkki alhaalla, Kumoa), ja napautettu asema vie suoraan linjan valintaan.",
+  "Trafic ouvre l’info trafic": "Liikenne avaa liikennetiedot",
+  "Le raccourci Trafic ouvre toujours l’info trafic, même quand tout roule ; dans « Ajouter un raccourci », plus d’aperçu en double.": "Liikenne-pikakuvake avaa aina liikennetiedot, vaikka kaikki kulkee; ”Lisää pikakuvake” -kohdassa ei enää kaksoisesikatselua.",
 };
 export default T;

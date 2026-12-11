@@ -4175,5 +4175,13 @@ const T: Record<string, string> = {
   "Dans les raccourcis larges, la dernière ligne tient dans la case ; Horaires en grand montre ses directions sous le titre.": "I brede snarveier får siste linje plass; store Rutetider viser retningene under tittelen.",
   "Les heures d’un moment, plus simples": "Tidene for et øyeblikk, enklere",
   "Programme › Nouveau moment : Matin, Journée, Soirée, Nuit en un toucher, puis Début et Fin sur deux lignes, avec une petite roue par quart d’heure. Le grand cadran est parti, la feuille est plus courte.": "Program › Nytt øyeblikk: Morgen, Dag, Kveld, Natt med ett trykk, så Start og Slutt på to linjer med et lite hjul per kvarter. Den store skiven er borte, og arket er kortere.",
+  "Touchez la carte à l’endroit voulu, ou une station.": "Trykk på kartet der du vil, eller på en stasjon.",
+  "Touchez une station, ou un endroit de la carte.": "Trykk på en stasjon eller et sted på kartet.",
+  "Touchez une station pour voir ses horaires.": "Trykk på en stasjon for å se rutetidene.",
+  "Touchez une station, puis choisissez sa ligne.": "Trykk på en stasjon, og velg så linjen.",
+  "Choisir sur la carte, sans détour": "Velg på kartet uten omveier",
+  "Ajouter une ligne, une station pour les horaires, un lieu ou un trajet : la carte n’a plus que ce qu’il faut (une barre en bas, Annuler), et la station touchée va droit au choix de sa ligne.": "Legg til en linje, en stasjon for rutetider, et sted eller en rute: kartet viser bare det som trengs (en linje nederst, Avbryt), og en trykket stasjon går rett til valg av linje.",
+  "Trafic ouvre l’info trafic": "Trafikk åpner trafikkinfo",
+  "Le raccourci Trafic ouvre toujours l’info trafic, même quand tout roule ; dans « Ajouter un raccourci », plus d’aperçu en double.": "Snarveien Trafikk åpner alltid trafikkinfo, også når alt går; i «Legg til snarvei» er det ikke lenger dobbel forhåndsvisning.",
 };
 export default T;

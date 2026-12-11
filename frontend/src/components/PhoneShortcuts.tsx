@@ -169,8 +169,7 @@ export function PhoneShortcuts({ ctx = {}, testID = "phone-shortcuts", onToast }
         };
       }
       case "alerts": {
-        const n = ctx.alerts?.count ?? 0;
-        return { title: t(meta.short), onPress: () => (n && ctx.alerts ? ctx.alerts.onOpen() : go("/reglages/notifications?from=home")) };
+        return { title: t(meta.short), onPress: () => (ctx.alerts ? ctx.alerts.onOpen() : go("/carte?want=lines")) }; // V13 (11/12) : toujours l'info trafic, même quand tout roule
       }
       case "leave":
         return { title: t(meta.short), on: ctx.leave?.on, onPress: () => (ctx.leave ? ctx.leave.onPress() : go("/reglages/notifications?from=home")) };

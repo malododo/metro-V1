@@ -102,7 +102,7 @@ let lastView: { center: LatLon; zoom: number } | null = null;
 // V11 (Q06) : la carte reste vivante. La route /carte n'affiche qu'une place vide ; la vraie carte (CarteView) est posée
 // au-dessus de l'appli par CarteHost (src/map/CarteHost.tsx), une seule fois, puis cachée quand on la quitte et montrée
 // de nouveau quand on revient : pas de page de carte à relancer, les lignes sont déjà là, même endroit, même zoom.
-export type CarteParams = { want?: string; place?: string; lat?: string; lon?: string; title?: string; for?: string; layer?: string };
+export type CarteParams = { want?: string; place?: string; lat?: string; lon?: string; title?: string; for?: string; layer?: string; pick?: string };
 
 export default function CartePlaceholder() {
   const { colors } = useTheme();
@@ -116,6 +116,10 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const want = (params.want as "lines" | "place" | "any") || "lines";
+  // V13 (11/12, Malo : « Choisir sur la carte » doit faire seulement ce qu'on a demandé) : la carte ouverte pour choisir
+  // (une ligne à ajouter, une station pour les horaires, un lieu, un départ ou une arrivée) n'a plus les boutons de la
+  // carte normale : une barre en bas (ce qu'on choisit, chercher, Annuler), et une station touchée va droit au choix
+  const pick = want !== "lines" || params.pick === "1" || params.for === "timetable";
   const { data: device } = useDevice();
   const trains = useMovingTrains(device, onScreen);
   const places = device?.places ?? [];
@@ -165,7 +169,7 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
   const [restFull, setRestFull] = useState(0);
   const [restTop, setRestTop] = useState(0);
   const restY = useRef(new Animated.Value(0)).current;
-  const restOff = restSmall && restFull && restTop ? Math.max(0, restFull - restTop - insets.bottom - 14) : 0;
+  const restOff = !pick && restSmall && restFull && restTop ? Math.max(0, restFull - restTop - insets.bottom - 14) : 0;
   const restH = restFull - restOff;
   useEffect(() => {
     spring(restY, { toValue: restOff, useNativeDriver: true, ...SPRING }).start();
@@ -487,6 +491,12 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
     haptic("select");
     setPop(null);
     setFollowed(null);
+    // en mode choix : la station touchée, c'est le choix (ses lignes pour en ajouter une, ou la station pour l'itinéraire)
+    if (pick && (want === "any" || (want === "lines" && params.for !== "timetable"))) {
+      Keyboard.dismiss();
+      chooseStop(st);
+      return;
+    }
     setSel({ kind: "stop", stop: st, at: tapped?.drawn }); // at : la station dessinée sur ses lignes, où poser le rond
     Keyboard.dismiss();
   };
@@ -825,12 +835,12 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
           Position ; Calques et Lignes ouvrent une bulle à côté. Plus rien en bas au repos. */}
       {!panel && !riding ? (
         <View style={[s.side, { top: insets.top + 8 + (followed ? 56 + 12 : 0), backgroundColor: colors.surface }]}>
-          {vector ? (
+          {vector && !pick ? (
             <Pressable onPress={() => (haptic("select"), Keyboard.dismiss(), setSel(null), setPop(null), setLayersOpen(true))} style={[s.sideBtn, s.sideTop]} testID="map-layers" accessibilityRole="button" accessibilityLabel={t("Sur la carte")}>
               <Lucide name="layers" size={21} color={colors.onSurface} />
             </Pressable>
           ) : null}
-          {vector ? <View style={[s.sideSep, { backgroundColor: colors.surfaceTertiary }]} /> : null}
+          {vector && !pick ? <View style={[s.sideSep, { backgroundColor: colors.surfaceTertiary }]} /> : null}
           <Pressable onPress={pressLocate} style={[s.sideBtn, s.sideBottom, locMode === 1 && { backgroundColor: colors.brandHalo }, locMode === 2 && { backgroundColor: colors.brandPrimary }]} testID="map-locate" accessibilityRole="button" accessibilityLabel={t(locMode === 2 ? "Revenir au nord" : locMode === 1 ? "Suivre ma direction" : "Ma position")}>
             <Lucide name={locMode === 2 ? "compass" : "navigation"} size={19} color={locMode === 2 ? "#FFFFFF" : colors.brandPrimary} />
           </Pressable>
@@ -874,7 +884,26 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
 
       {/* V13 · 1 « La carte au repos » : la feuille basse — chercher, tes lieux, la station la plus proche. On touche la
           barre pour la réduire à la recherche. */}
-      {!panel && !sel && !bottomSheet && !riding && !followed ? (
+      {pick && !panel && !sel && !bottomSheet && !riding ? (
+        <View style={[s.rest, { backgroundColor: colors.surfaceSecondary, paddingBottom: insets.bottom + 14, paddingTop: 14 }]} onLayout={(e) => setRestFull(e.nativeEvent.layout.height)} testID="map-pick-bar">
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+            <View style={{ flex: 1 }}>
+              <Text style={s.pickTitle} numberOfLines={1}>{title}</Text>
+              <Text style={s.resSub} numberOfLines={2}>
+                {t(want === "place" ? "Touchez la carte à l’endroit voulu, ou une station." : want === "any" ? "Touchez une station, ou un endroit de la carte." : params.for === "timetable" ? "Touchez une station pour voir ses horaires." : "Touchez une station, puis choisissez sa ligne.")}
+              </Text>
+            </View>
+            <Pressable onPress={() => (haptic("select"), router.back())} hitSlop={10} testID="map-pick-cancel" accessibilityRole="button">
+              <Text style={[s.pickCancel, { color: colors.brandPrimary }]}>{t("Annuler")}</Text>
+            </Pressable>
+          </View>
+          <Pressable onPress={() => (haptic("select"), setSel(null), setPop(null), setPanel(true))} style={[s.restSearch, { backgroundColor: colors.surfaceTertiary, marginTop: 12 }]} testID="map-pick-search">
+            <Lucide name="search" size={18} color={colors.muted} />
+            <Text style={[s.restSearchText, { color: colors.muted }]} numberOfLines={1}>{t(want === "place" ? "Une adresse, une station…" : "Chercher une station")}</Text>
+          </Pressable>
+        </View>
+      ) : null}
+      {!pick && !panel && !sel && !bottomSheet && !riding && !followed ? (
         <Animated.View style={[s.rest, { backgroundColor: colors.surfaceSecondary, paddingBottom: insets.bottom + 14, transform: [{ translateY: restShift }] }]} onLayout={(e) => (setRestFull(e.nativeEvent.layout.height), restDrag.onLayout(e))} {...restDrag.panHandlers} testID="map-rest">
           <View onLayout={(e) => setRestTop(e.nativeEvent.layout.y + e.nativeEvent.layout.height)}>
           <Pressable onPress={() => (haptic("select"), setRestSmall((x) => !x))} hitSlop={10} style={{ paddingVertical: 6 }} accessibilityLabel={t(restSmall ? "Agrandir" : "Réduire")}>
@@ -994,7 +1023,8 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
                           map.current?.flyTo({ lat: st.lat, lon: st.lon }, 16.5);
                           const ms: MapStop = { id: st.id, name: st.name, lat: st.lat, lon: st.lon, distance_m: 0, modes: (st.modes ?? []) as TransitMode[], lines: st.lines ?? [] };
                           setStops((o) => ({ ...o, [ms.id]: o[ms.id] ?? ms }));
-                          setSel({ kind: "stop", stop: ms });
+                          if (pick && (want === "any" || (want === "lines" && params.for !== "timetable"))) chooseStop(ms);
+                          else setSel({ kind: "stop", stop: ms });
                         }}
                       >
                         <View style={[s.resIcon, { backgroundColor: colors.onSurface }]}>
@@ -1221,7 +1251,7 @@ export function CarteView({ params, visible: onScreen }: { params: CarteParams; 
                 ))}
               </View>
             ) : null}
-            {want === "lines" && params.for !== "timetable" ? (
+            {want === "lines" && params.for !== "timetable" && !pick ? (
               <PressableScale testID="map-pin-go" onPress={() => goTo(sel.address?.label ?? t("Cet endroit"), sel.at.lat, sel.at.lon)} scaleTo={0.97} style={[s.cta, s.ctaIcon, { backgroundColor: colors.brandPrimary }]}>
                 <Lucide name="navigation" size={17} color={colors.onBrandPrimary} />
                 <Text style={[s.ctaText, { color: colors.onBrandPrimary }]}>{t("Y aller")}</Text>
@@ -1529,6 +1559,8 @@ const useStyles = makeStyles((c) => ({
   bigTimes: { flexDirection: "row", alignItems: "baseline", gap: 12 },
   glass: { position: "absolute", width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", elevation: 5, shadowColor: "#000", shadowOpacity: 0.14, shadowRadius: 8, shadowOffset: { width: 0, height: 2 } },
   rest: { position: "absolute", left: 0, right: 0, bottom: 0, borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingHorizontal: 16, paddingTop: 4, elevation: 10, shadowColor: "#000", shadowOpacity: 0.12, shadowRadius: 18, shadowOffset: { width: 0, height: -2 } },
+  pickTitle: { fontFamily: fonts.bold, fontSize: 19, color: c.onSurface },
+  pickCancel: { fontFamily: fonts.regular, fontSize: 17 },
   restSearch: { height: 44, borderRadius: 12, flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 12, marginTop: 4 },
   restSearchText: { fontFamily: fonts.regular, fontSize: 17, flex: 1 },
   chips: { gap: 8, paddingHorizontal: 16, paddingTop: 12 },

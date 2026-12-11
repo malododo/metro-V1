@@ -809,6 +809,15 @@ localStorage.setItem("around_open", {json.dumps(json.dumps("0"))});
                     shot(page, "v1331-7-remontee", "Un toucher sur la pilule : la feuille revient")
         page.close()
 
+    if want("v1335"):
+        # 11/12 (12.5.35) : la carte ouverte pour choisir (ajouter une ligne, les horaires) : seulement la barre de choix
+        page = open_page(ctx, "/carte?want=lines&pick=1", 9000)
+        shot(page, "v1335-1-ajouter-ligne", "Ajouter une ligne › Choisir sur la carte : la barre de choix, Annuler, sans les boutons de la carte")
+        page.close()
+        page = open_page(ctx, "/carte?want=lines&for=timetable", 9000)
+        shot(page, "v1335-2-horaires", "Horaires › Choisir sur la carte : la même barre")
+        page.close()
+
     if want("v1334"):
         # 11/12 (12.5.34) : Nouveau moment, maquette v13-heure A (Début / Fin en lignes, la petite roue)
         page = open_page(ctx, "/reglages/planning?from=home", 4000)

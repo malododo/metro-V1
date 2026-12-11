@@ -4175,5 +4175,13 @@ const T: Record<string, string> = {
   "Dans les raccourcis larges, la dernière ligne tient dans la case ; Horaires en grand montre ses directions sous le titre.": "W szerokich skrótach ostatni wiersz się mieści; duże Rozkłady pokazują kierunki pod tytułem.",
   "Les heures d’un moment, plus simples": "Godziny chwili, prościej",
   "Programme › Nouveau moment : Matin, Journée, Soirée, Nuit en un toucher, puis Début et Fin sur deux lignes, avec une petite roue par quart d’heure. Le grand cadran est parti, la feuille est plus courte.": "Program › Nowa chwila: Rano, Dzień, Wieczór, Noc jednym dotknięciem, potem Początek i Koniec w dwóch wierszach, z małym kółkiem co kwadrans. Duża tarcza zniknęła, panel jest krótszy.",
+  "Touchez la carte à l’endroit voulu, ou une station.": "Dotknij wybranego miejsca na mapie albo stacji.",
+  "Touchez une station, ou un endroit de la carte.": "Dotknij stacji albo miejsca na mapie.",
+  "Touchez une station pour voir ses horaires.": "Dotknij stacji, aby zobaczyć rozkład.",
+  "Touchez une station, puis choisissez sa ligne.": "Dotknij stacji, potem wybierz linię.",
+  "Choisir sur la carte, sans détour": "Wybór na mapie bez okrążania",
+  "Ajouter une ligne, une station pour les horaires, un lieu ou un trajet : la carte n’a plus que ce qu’il faut (une barre en bas, Annuler), et la station touchée va droit au choix de sa ligne.": "Dodawanie linii, stacji do rozkładu, miejsca lub trasy: mapa pokazuje tylko to, co trzeba (pasek na dole, Anuluj), a dotknięta stacja prowadzi od razu do wyboru linii.",
+  "Trafic ouvre l’info trafic": "Ruch otwiera informacje o ruchu",
+  "Le raccourci Trafic ouvre toujours l’info trafic, même quand tout roule ; dans « Ajouter un raccourci », plus d’aperçu en double.": "Skrót Ruch zawsze otwiera informacje, nawet gdy wszystko jeździ; w „Dodaj skrót” nie ma już podwójnego podglądu.",
 };
 export default T;

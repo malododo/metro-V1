@@ -4175,5 +4175,13 @@ const T: Record<string, string> = {
   "Dans les raccourcis larges, la dernière ligne tient dans la case ; Horaires en grand montre ses directions sous le titre.": "I breda genvägar får sista raden plats; stora Tidtabeller visar riktningarna under rubriken.",
   "Les heures d’un moment, plus simples": "Ett ögonblicks tider, enklare",
   "Programme › Nouveau moment : Matin, Journée, Soirée, Nuit en un toucher, puis Début et Fin sur deux lignes, avec une petite roue par quart d’heure. Le grand cadran est parti, la feuille est plus courte.": "Program › Nytt ögonblick: Morgon, Dag, Kväll, Natt med ett tryck, sedan Start och Slut på två rader med ett litet hjul i kvartar. Den stora urtavlan är borta och bladet är kortare.",
+  "Touchez la carte à l’endroit voulu, ou une station.": "Tryck på kartan där du vill, eller på en station.",
+  "Touchez une station, ou un endroit de la carte.": "Tryck på en station eller en plats på kartan.",
+  "Touchez une station pour voir ses horaires.": "Tryck på en station för att se tidtabellen.",
+  "Touchez une station, puis choisissez sa ligne.": "Tryck på en station och välj sedan linjen.",
+  "Choisir sur la carte, sans détour": "Välj på kartan utan omvägar",
+  "Ajouter une ligne, une station pour les horaires, un lieu ou un trajet : la carte n’a plus que ce qu’il faut (une barre en bas, Annuler), et la station touchée va droit au choix de sa ligne.": "Lägg till en linje, en station för tidtabellen, en plats eller resväg: kartan visar bara det som behövs (en list nederst, Avbryt), och en tryckt station går direkt till val av linje.",
+  "Trafic ouvre l’info trafic": "Trafik öppnar trafikinfo",
+  "Le raccourci Trafic ouvre toujours l’info trafic, même quand tout roule ; dans « Ajouter un raccourci », plus d’aperçu en double.": "Genvägen Trafik öppnar alltid trafikinfo, även när allt går; i ”Lägg till genväg” finns ingen dubbel förhandsvisning.",
 };
 export default T;

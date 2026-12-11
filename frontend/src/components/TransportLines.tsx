@@ -166,7 +166,7 @@ export function TransportLines() {
         followed={lines.map((l) => ({ stationId: l.station.id, lineId: l.line.id }))}
         onMap={() => {
           setAdding(false);
-          router.push("/carte?want=lines" as any);
+          router.push("/carte?want=lines&pick=1" as any);
         }}
         onAdded={(id) => setPendingNew(id)}
         onClose={() => setAdding(false)}

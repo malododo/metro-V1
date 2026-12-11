@@ -4175,5 +4175,13 @@ const T: Record<string, string> = {
   "Dans les raccourcis larges, la dernière ligne tient dans la case ; Horaires en grand montre ses directions sous le titre.": "V širokých zkratkách se poslední řádek vejde; velké Jízdní řády ukazují směry pod nadpisem.",
   "Les heures d’un moment, plus simples": "Časy chvíle, jednodušeji",
   "Programme › Nouveau moment : Matin, Journée, Soirée, Nuit en un toucher, puis Début et Fin sur deux lignes, avec une petite roue par quart d’heure. Le grand cadran est parti, la feuille est plus courte.": "Program › Nová chvíle: Ráno, Den, Večer, Noc jedním klepnutím, pak Začátek a Konec na dvou řádcích s malým kolečkem po čtvrthodinách. Velký ciferník zmizel, list je kratší.",
+  "Touchez la carte à l’endroit voulu, ou une station.": "Klepněte na místo na mapě, nebo na stanici.",
+  "Touchez une station, ou un endroit de la carte.": "Klepněte na stanici, nebo na místo na mapě.",
+  "Touchez une station pour voir ses horaires.": "Klepnutím na stanici zobrazíte jízdní řád.",
+  "Touchez une station, puis choisissez sa ligne.": "Klepněte na stanici a pak vyberte linku.",
+  "Choisir sur la carte, sans détour": "Výběr na mapě bez oklik",
+  "Ajouter une ligne, une station pour les horaires, un lieu ou un trajet : la carte n’a plus que ce qu’il faut (une barre en bas, Annuler), et la station touchée va droit au choix de sa ligne.": "Přidání linky, stanice pro jízdní řád, místa nebo trasy: mapa ukazuje jen to potřebné (lišta dole, Zrušit) a klepnutá stanice vede rovnou k výběru linky.",
+  "Trafic ouvre l’info trafic": "Provoz otevře informace o provozu",
+  "Le raccourci Trafic ouvre toujours l’info trafic, même quand tout roule ; dans « Ajouter un raccourci », plus d’aperçu en double.": "Zkratka Provoz vždy otevře informace, i když vše jezdí; v „Přidat zkratku“ už není dvojí náhled.",
 };
 export default T;
