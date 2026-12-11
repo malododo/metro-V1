@@ -80,8 +80,8 @@ function Badge({ line, size = 16 }: { line: Line; size?: number }) {
 function Lab({ icon, name, color, small }: { icon: string; name: string; color: string; small?: boolean }) {
   return (
     <View style={{ flexDirection: "row", alignItems: "center", gap: small ? 3 : 4 }}>
-      <Lucide name={icon as any} size={small ? 12 : 13} color={color} />
-      <Text allowFontScaling={false} numberOfLines={1} style={{ flexShrink: 1, fontFamily: fonts.semibold, fontSize: small ? 11 : 12, color }}>{name}</Text>
+      <Lucide name={icon as any} size={small ? 11 : 13} color={color} />
+      <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ flexShrink: 1, fontFamily: fonts.semibold, fontSize: small ? 10.5 : 12, color }}>{name}</Text>
     </View>
   );
 }
@@ -97,14 +97,14 @@ function Big({ text, unit, size = 24, color }: { text: string; unit?: string; si
 function Foot({ text, color, bold }: { text: string; color?: string; bold?: boolean }) {
   const { colors } = useTheme();
   return (
-    <Text allowFontScaling={false} numberOfLines={1} style={{ marginTop: 2, fontFamily: bold ? fonts.semibold : fonts.medium, fontSize: 11, color: color ?? colors.muted }}>
+    <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ marginTop: 2, fontFamily: bold ? fonts.semibold : fonts.medium, fontSize: 10.5, color: color ?? colors.muted }}>
       {text}
     </Text>
   );
 }
 const Fill = () => <View style={{ flex: 1 }} />;
-function Col({ children, pad = 9 }: { children: React.ReactNode; pad?: number }) {
-  return <View style={{ flex: 1, padding: pad, paddingHorizontal: pad + 1 }}>{children}</View>;
+function Col({ children, pad = 8 }: { children: React.ReactNode; pad?: number }) {
+  return <View style={{ flex: 1, padding: pad, paddingHorizontal: pad }}>{children}</View>;
 }
 /** large : le texte à gauche, le dessin à droite (le texte s'arrête avant le dessin : rien n'est coupé) */
 function Wide({ children, art }: { children: React.ReactNode; art: React.ReactNode }) {
