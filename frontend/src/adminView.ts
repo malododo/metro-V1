@@ -18,9 +18,9 @@ export function useAdminView(): [boolean, (v: boolean) => void] {
     let live = true;
     subs.add(setV);
     if (now == null)
-      storage.getItem(KEY, "").then((raw) => {
+      storage.getItem<boolean>(KEY, true).then((raw) => {
         if (!live) return;
-        now = raw !== "0";
+        now = raw !== false;
         setV(now);
       });
     return () => {
@@ -31,7 +31,7 @@ export function useAdminView(): [boolean, (v: boolean) => void] {
   const set = (x: boolean) => {
     now = x;
     subs.forEach((f) => f(x));
-    storage.setItem(KEY, x ? "1" : "0");
+    storage.setItem(KEY, x);
   };
   return [v, set];
 }

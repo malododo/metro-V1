@@ -36,7 +36,7 @@ export default function MyScreens() {
   const g = useGrouped();
   const { data: states } = useScreenStates();
   const onlineOf = (id: string): boolean | null => {
-    const st = states?.find((x) => x.id === id);
+    const st = states?.[id];
     return st && st.online != null ? !!st.online : null;
   };
   const saveName = () => {
