@@ -4163,5 +4163,7 @@ const T: Record<string, string> = {
   "Pour arriver à {0}": "Per arribar a les {0}",
   "Réveil à {0} · {1} min pour te préparer (touchez pour changer).": "Despertador a les {0} · {1} min per preparar-te (toca per canviar).",
   "{0} de plus": "{0} més",
+  "Ajouter un raccourci, avec ses vrais dessins": "Afegir una drecera, amb el seu dibuix real",
+  "La feuille montre chaque raccourci tel qu’il sera sur l’accueil, et celui qu’on choisit s’affiche à la taille choisie avant de l’ajouter.": "El full mostra cada drecera tal com quedarà a l’inici, i la triada apareix a la mida escollida abans d’afegir-la.",
 };
 export default T;

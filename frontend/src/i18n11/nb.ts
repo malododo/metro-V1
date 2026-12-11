@@ -4163,5 +4163,7 @@ const T: Record<string, string> = {
   "Pour arriver à {0}": "For å være fremme {0}",
   "Réveil à {0} · {1} min pour te préparer (touchez pour changer).": "Vekking {0} · {1} min til å gjøre deg klar (trykk for å endre).",
   "{0} de plus": "{0} til",
+  "Ajouter un raccourci, avec ses vrais dessins": "Legg til en snarvei med ekte utseende",
+  "La feuille montre chaque raccourci tel qu’il sera sur l’accueil, et celui qu’on choisit s’affiche à la taille choisie avant de l’ajouter.": "Arket viser hver snarvei slik den blir på forsiden, og den valgte vises i valgt størrelse før du legger den til.",
 };
 export default T;

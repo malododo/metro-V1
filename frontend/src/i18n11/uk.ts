@@ -4163,5 +4163,7 @@ const T: Record<string, string> = {
   "Pour arriver à {0}": "Щоб прибути о {0}",
   "Réveil à {0} · {1} min pour te préparer (touchez pour changer).": "Будильник о {0} · {1} хв на збори (торкніться, щоб змінити).",
   "{0} de plus": "Ще {0}",
+  "Ajouter un raccourci, avec ses vrais dessins": "Додати ярлик зі справжнім виглядом",
+  "La feuille montre chaque raccourci tel qu’il sera sur l’accueil, et celui qu’on choisit s’affiche à la taille choisie avant de l’ajouter.": "Панель показує кожен ярлик таким, яким він буде на головній, а вибраний — у вибраному розмірі перед додаванням.",
 };
 export default T;

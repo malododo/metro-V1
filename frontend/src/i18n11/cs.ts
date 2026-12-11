@@ -4163,5 +4163,7 @@ const T: Record<string, string> = {
   "Pour arriver à {0}": "Abyste dorazili v {0}",
   "Réveil à {0} · {1} min pour te préparer (touchez pour changer).": "Budík v {0} · {1} min na přípravu (klepnutím změníte).",
   "{0} de plus": "Dalších {0}",
+  "Ajouter un raccourci, avec ses vrais dessins": "Přidat zkratku i s jejím skutečným vzhledem",
+  "La feuille montre chaque raccourci tel qu’il sera sur l’accueil, et celui qu’on choisit s’affiche à la taille choisie avant de l’ajouter.": "List ukazuje každou zkratku tak, jak bude vypadat na úvodní stránce, a vybraná se před přidáním zobrazí ve zvolené velikosti.",
 };
 export default T;

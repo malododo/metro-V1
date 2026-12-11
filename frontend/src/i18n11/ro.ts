@@ -4163,5 +4163,7 @@ const T: Record<string, string> = {
   "Pour arriver à {0}": "Ca să ajungi la {0}",
   "Réveil à {0} · {1} min pour te préparer (touchez pour changer).": "Alarmă la {0} · {1} min să te pregătești (atinge pentru a schimba).",
   "{0} de plus": "Încă {0}",
+  "Ajouter un raccourci, avec ses vrais dessins": "Adaugă o scurtătură, cu aspectul ei real",
+  "La feuille montre chaque raccourci tel qu’il sera sur l’accueil, et celui qu’on choisit s’affiche à la taille choisie avant de l’ajouter.": "Foaia arată fiecare scurtătură așa cum va fi pe pagina principală, iar cea aleasă apare la mărimea aleasă înainte de a o adăuga.",
 };
 export default T;

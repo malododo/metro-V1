@@ -4163,5 +4163,7 @@ const T: Record<string, string> = {
   "Pour arriver à {0}": "Ollaksesi perillä {0}",
   "Réveil à {0} · {1} min pour te préparer (touchez pour changer).": "Herätys {0} · {1} min valmistautumiseen (muuta napauttamalla).",
   "{0} de plus": "{0} lisää",
+  "Ajouter un raccourci, avec ses vrais dessins": "Lisää pikakuvake oikealla ulkoasullaan",
+  "La feuille montre chaque raccourci tel qu’il sera sur l’accueil, et celui qu’on choisit s’affiche à la taille choisie avant de l’ajouter.": "Paneeli näyttää jokaisen pikakuvakkeen sellaisena kuin se näkyy etusivulla, ja valittu näkyy valitussa koossa ennen lisäämistä.",
 };
 export default T;

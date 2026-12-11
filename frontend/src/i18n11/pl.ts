@@ -4163,5 +4163,7 @@ const T: Record<string, string> = {
   "Pour arriver à {0}": "Aby dotrzeć o {0}",
   "Réveil à {0} · {1} min pour te préparer (touchez pour changer).": "Budzik o {0} · {1} min na przygotowanie (dotknij, aby zmienić).",
   "{0} de plus": "Jeszcze {0}",
+  "Ajouter un raccourci, avec ses vrais dessins": "Dodaj skrót z jego prawdziwym wyglądem",
+  "La feuille montre chaque raccourci tel qu’il sera sur l’accueil, et celui qu’on choisit s’affiche à la taille choisie avant de l’ajouter.": "Arkusz pokazuje każdy skrót tak, jak będzie wyglądał na stronie głównej, a wybrany pojawia się w wybranym rozmiarze przed dodaniem.",
 };
 export default T;

@@ -4163,5 +4163,7 @@ const T: Record<string, string> = {
   "Pour arriver à {0}": "Για να φτάσετε στις {0}",
   "Réveil à {0} · {1} min pour te préparer (touchez pour changer).": "Ξυπνητήρι στις {0} · {1} λεπτά για ετοιμασία (πατήστε για αλλαγή).",
   "{0} de plus": "{0} ακόμη",
+  "Ajouter un raccourci, avec ses vrais dessins": "Προσθήκη συντόμευσης με την πραγματική της εμφάνιση",
+  "La feuille montre chaque raccourci tel qu’il sera sur l’accueil, et celui qu’on choisit s’affiche à la taille choisie avant de l’ajouter.": "Το φύλλο δείχνει κάθε συντόμευση όπως θα είναι στην αρχική, και αυτή που διαλέγετε εμφανίζεται στο μέγεθος που επιλέξατε πριν την προσθέσετε.",
 };
 export default T;
