@@ -1085,7 +1085,7 @@ function PlaceTile({ icon, tint, name, sub, onPress, testID }: { icon: string; t
       <View style={[s.tTileIcon, { backgroundColor: tint }]}>
         <Lucide name={icon as any} size={19} color="#FFFFFF" />
       </View>
-      <Text style={s.tTileName} numberOfLines={1}>{name}</Text>
+      <Text style={s.tTileName} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>{name}</Text>
       {sub ? <Text style={s.tTileSub} numberOfLines={1}>{sub}</Text> : null}
     </PressableScale>
   );
@@ -2049,7 +2049,7 @@ const useStyles = makeStyles((c) => ({
   tLabel: { fontFamily: fonts.regular, fontSize: 12.5, color: c.muted },
   tInputRow: { flexDirection: "row", alignItems: "center", gap: 6, minHeight: 26 },
   tValue: { flex: 1, fontFamily: fonts.semibold, fontSize: 17, color: c.onSurface },
-  tInput: { flex: 1, fontFamily: fonts.semibold, fontSize: 17, paddingVertical: 0, paddingHorizontal: 0 },
+  tInput: { flex: 1, fontFamily: fonts.semibold, fontSize: 17, paddingVertical: 0, paddingHorizontal: 0, outlineStyle: "none" } as any,
   tClear: { width: 18, height: 18, borderRadius: 9, alignItems: "center", justifyContent: "center" },
   tSep: { height: StyleSheet.hairlineWidth, marginHorizontal: 12, marginVertical: 2 },
   tSwap: { width: 38, height: 38, borderRadius: 19, alignItems: "center", justifyContent: "center", marginLeft: 8 },
