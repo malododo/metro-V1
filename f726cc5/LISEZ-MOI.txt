@@ -1,0 +1,10 @@
+Captures de la vraie appli (version web, taille téléphone), 2026-12-11 07:46 UTC
+01-v1333-1-trajet.png : Trajet : la vignette ne montre que le morceau pris
+appui sur journey-thumb difficile : 0 élément(s) [] — Locator.click: Timeout 8000ms exceeded. Call log: - waiting for get_by_test_id("journey-thumb").first
+appui sur journey-thumb impossible : Locator.click: Timeout 4000ms exceeded.
+Call log:
+  - waiting for get_by_test_id("journey-thumb").first
+
+04-v1333-5-carte.png : La Carte au repos
+05-v1333-6-carte-haut.png : Feuille tirée vers le haut : toujours collée en bas
+06-v1333-7-raccourcis.png : Les raccourcis : rien de coupé
